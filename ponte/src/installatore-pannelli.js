@@ -1432,6 +1432,40 @@ export class Installatore {
     }
   }
 
+  /* La tabella della partizione «resource» (RSCE) e le misure delle sue
+   * immagini. Solo lettura: `dd` dal pannello, e i conti qui. */
+  async _laPartizioneDelLogo(indirizzo) {
+    const P = "/dev/block/by-name/resource";
+    try {
+      const testa = await this.adb.shellBinaria(
+        indirizzo,
+        `dd if=${P} bs=512 count=33 2>/dev/null`,
+        {
+          attesa: 20_000,
+        },
+      );
+      const voci = tabellaRsce(Buffer.from(testa));
+      if (!voci) return "non e' una partizione RSCE";
+      const righe = [`${voci.length} voci (blocchi da 512 byte)`];
+      for (const v of voci) {
+        let forma = "";
+        if (/\.bmp$/i.test(v.nome)) {
+          const bmp = await this.adb
+            .shellBinaria(indirizzo, `dd if=${P} bs=512 skip=${v.blocco} count=1 2>/dev/null`, {
+              attesa: 10_000,
+            })
+            .catch(() => null);
+          const m = bmp ? misureBmp(Buffer.from(bmp)) : null;
+          if (m) forma = ` · ${m.larga}x${m.alta}, ${m.bit} bit, compressione ${m.compressione}`;
+        }
+        righe.push(`${v.nome}: blocco ${v.blocco}, ${v.byte} byte${forma}`);
+      }
+      return righe.join("\n");
+    } catch (e) {
+      return `? ${e.message || e}`;
+    }
+  }
+
   /* La fotografia di un tentativo di prima e' ancora sul pannello, intera? */
   async _fotoCe(indirizzo, foto) {
     const nomi = Object.keys(foto?.partizioni || {});
@@ -2562,7 +2596,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|la plancia si vede' | tail -n 12",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | tail -n 16",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di
@@ -2590,10 +2624,11 @@ export class Installatore {
     /* Il logo SONOFF dell'accensione, prima di Android: sui Rockchip sta
      * nella partizione «resource», insieme all'albero dei dispositivi. Qui
      * si legge e basta: quanto e' grande e cosa c'e' dentro. */
-    await chiedi(
-      "Il logo dell'accensione",
-      'P=/dev/block/by-name/resource; [ -e $P ] || P=$(ls /dev/block/platform/*/by-name/resource 2>/dev/null | head -n 1); echo "resource: $P $(blockdev --getsize64 $P 2>/dev/null) byte"; dd if=$P bs=512 count=3 2>/dev/null | od -A d -c | head -n 48',
-    );
+    /* Il logo dell'accensione: la partizione «resource» dei Rockchip
+     * (RSCE), letta e basta. La sua tabella — nome, posto e misura di ogni
+     * pezzo — e per le immagini larghezza, altezza e formato: un logo
+     * GdAHome al suo posto deve avere la stessa forma. */
+    righe.push(`== Il logo dell'accensione ==\n${await this._laPartizioneDelLogo(indirizzo)}`);
     /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
      * o uboot sui Rockchip), prima di Android. */
     await chiedi(
@@ -2712,6 +2747,35 @@ export const BORDI_DELLO_SCHERMO = [
   '  r="$r $(px $x $y)"; done; echo "$lato:$r"; done',
   'rm -f "$F"',
 ].join("\n");
+
+/* La tabella di una partizione «resource» dei Rockchip: un'intestazione
+ * «RSCE» (blocco 0, il numero delle voci a 12 byte), poi una voce per blocco:
+ * «ENTR», il nome (256 byte), il blocco dove comincia e la misura in byte.
+ * `null` se non e' RSCE. */
+export function tabellaRsce(buf) {
+  if (!buf || buf.length < 512 || buf.toString("latin1", 0, 4) !== "RSCE") return null;
+  const blocchiTesta = buf[9] || 1;
+  const quante = buf.readUInt32LE(12);
+  const voci = [];
+  for (let i = 0; i < quante; i += 1) {
+    const o = (blocchiTesta + i) * 512;
+    if (o + 512 > buf.length || buf.toString("latin1", o, o + 4) !== "ENTR") break;
+    const nome = buf.toString("latin1", o + 4, o + 260).replace(/\0.*$/s, "");
+    voci.push({ nome, blocco: buf.readUInt32LE(o + 260), byte: buf.readUInt32LE(o + 264) });
+  }
+  return voci;
+}
+
+/* Le misure di una BMP dalla sua intestazione. */
+export function misureBmp(buf) {
+  if (!buf || buf.length < 34 || buf.toString("latin1", 0, 2) !== "BM") return null;
+  return {
+    larga: buf.readInt32LE(18),
+    alta: Math.abs(buf.readInt32LE(22)),
+    bit: buf.readUInt16LE(28),
+    compressione: buf.readUInt32LE(30),
+  };
+}
 
 /* Eseguito dentro la pagina del pannello (`_alMicroscopio`): la misura della
  * finestra, se qualcosa sborda a destra, e gli elementi che stanno negli

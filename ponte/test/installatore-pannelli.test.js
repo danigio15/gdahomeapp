@@ -14,6 +14,8 @@ import {
   PROGRAMMI_DI_SONOFF,
   ALTRE_SUPERFLUE,
   CARTELLE_DI_SONOFF,
+  tabellaRsce,
+  misureBmp,
   DA_SALVARE,
   DI_SONOFF,
 } from "../src/installatore-pannelli.js";
@@ -1321,4 +1323,36 @@ test("l'animazione d'avvio nuova arriva sui pannelli gia' installati, solo se e'
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/* Il logo dell'accensione: la tabella della partizione «resource» dei
+ * Rockchip, come l'ha letta il Salone (12 voci, la prima rk-kernel.dtb al
+ * blocco 13, 102960 byte), e le misure di una BMP. */
+test("la tabella RSCE e le misure delle sue immagini", () => {
+  const b = Buffer.alloc(512 * 4);
+  b.write("RSCE", 0, "latin1");
+  b[8] = 1;
+  b[9] = 1;
+  b[10] = 1;
+  b.writeUInt32LE(2, 12);
+  b.write("ENTR", 512, "latin1");
+  b.write("rk-kernel.dtb", 516, "latin1");
+  b.writeUInt32LE(13, 512 + 260);
+  b.writeUInt32LE(102960, 512 + 264);
+  b.write("ENTR", 1024, "latin1");
+  b.write("logo.bmp", 1028, "latin1");
+  b.writeUInt32LE(215, 1024 + 260);
+  b.writeUInt32LE(6300, 1024 + 264);
+  assert.deepEqual(tabellaRsce(b), [
+    { nome: "rk-kernel.dtb", blocco: 13, byte: 102960 },
+    { nome: "logo.bmp", blocco: 215, byte: 6300 },
+  ]);
+  assert.equal(tabellaRsce(Buffer.alloc(512)), null);
+  const h = Buffer.alloc(54);
+  h.write("BM", 0, "latin1");
+  h.writeInt32LE(1280, 18);
+  h.writeInt32LE(-720, 22);
+  h.writeUInt16LE(8, 28);
+  h.writeUInt32LE(1, 30);
+  assert.deepEqual(misureBmp(h), { larga: 1280, alta: 720, bit: 8, compressione: 1 });
 });
