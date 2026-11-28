@@ -411,7 +411,7 @@ import {
   volumeDopoIlPasso,
   waitForHostedBridge,
   wattsFromState
-} from "../../chunk-3MNWMON7.js";
+} from "../../chunk-BN6YHP4T.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -125567,7 +125567,7 @@ function togliLaTela() {
   fermaIlBattito();
   doc?.getElementById(ID2)?.remove();
   const copriva = doc?.documentElement?.classList?.contains?.("dm-muro-acceso");
-  doc?.documentElement?.classList?.remove("dm-muro-acceso", "dm-muro-chiaro");
+  doc?.documentElement?.classList?.remove("dm-muro-acceso", "dm-muro-chiaro", "dm-muro-riposo");
   if (copriva) {
     doc?.dispatchEvent?.(new root.Event("visibilitychange"));
     root.dispatchEvent?.(new root.CustomEvent("dashboardmodern:states-ready", { detail: {} }));
@@ -125679,6 +125679,7 @@ function disegna9() {
   try {
     if (guardaLeLuci(muro)) regolaLaLuce();
     corpo6 = state121.riposo ? riposo(muro) : `${paginaIntera(pagina3, muro)}${finestra6()}`;
+    classeSeCambia(doc.documentElement, "dm-muro-riposo", Boolean(state121.riposo));
     corpo6 += avvisoGrande2();
     corpo6 += pillolaDellaLuce(muro);
     segna(centraleDelMuro(muro.pagine[0]));
@@ -126928,6 +126929,7 @@ html.dm-muro-acceso body>header,html.dm-muro-acceso body>section.page{visibility
  * lampo su un pannello scuro. */
 html.dm-muro-acceso,html.dm-muro-acceso body{background:#0c1322!important}
 html.dm-muro-acceso.dm-muro-chiaro,html.dm-muro-acceso.dm-muro-chiaro body{background:#f0f4f8!important}
+html.dm-muro-acceso.dm-muro-riposo,html.dm-muro-acceso.dm-muro-riposo body{background:#05080f!important}
 html.dm-solo-muro #editor-modal .ed-tabs,html.dm-solo-muro #editor-modal #dm-alberatura-famiglie,html.dm-solo-muro #editor-modal .dm-cerca-config,html.dm-solo-muro #editor-modal .dm-alberatura-titolo-famiglia{display:none!important}
 #editor-modal .mu-tutto-il-config{display:none}
 html.dm-solo-muro #editor-modal .mu-tutto-il-config{display:inline-flex;align-items:center;gap:6px;margin-right:8px;padding:8px 14px;border-radius:12px;border:none;background:var(--accent,#3b82f6);color:#fff;font-weight:800;font-size:13px;cursor:pointer}

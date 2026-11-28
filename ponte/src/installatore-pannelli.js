@@ -2547,7 +2547,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|la plancia si vede' | head -n 8",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|la plancia si vede' | tail -n 12",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di

@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.57
+
+- **Via la striscia chiara di lato sul pannello a riposo.** La cattura dello
+  schermo del Salone l'ha trovata: una colonna di un pixel col colore dello
+  sfondo chiaro della pagina, rimasta scoperta sul bordo sotto il riposo
+  nero. A riposo ora anche il fondo della pagina è scuro.
+- L'analisi, nella parte «Avvio», mostra le righe più recenti dell'app (prima
+  si fermava alle prime e tagliava quelle che servono).
+
 ## 1.19.56
 
 - **All'accensione la plancia arriva prima.** Dall'analisi del Salone,

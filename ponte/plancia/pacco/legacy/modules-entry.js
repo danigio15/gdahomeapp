@@ -34,7 +34,7 @@ import {
   stepReporter,
   stradaAppenaCaduta,
   strategieDellaTelecamera
-} from "../chunk-3MNWMON7.js";
+} from "../chunk-BN6YHP4T.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
