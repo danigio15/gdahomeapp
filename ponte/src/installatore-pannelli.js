@@ -171,6 +171,12 @@ export const ALTRE_SUPERFLUE =
   "^(org\\.chromium\\.webview_shell|acr\\.browser\\..*|org\\.fdroid\\..*|com\\.termux(\\..*)?|com\\.rockchip\\.devicetest|com\\.DeviceTest|com\\.cghs\\.stresstest|com\\.android\\.gl2jni|android\\.rk\\.RockVideoPlayer)$";
 /* I programmi Sonoff che init lancia da se', per nome del file. */
 export const PROGRAMMI_DI_SONOFF = ["zgateway"];
+/* Le cartelle intere del software Sonoff fuori dalle app: la pila Zigbee di
+ * Silicon Labs che Sonoff usa per il suo gateway. Tolto zgateway, sul
+ * Corridoio ci girava ancora mosquitto, il server MQTT di Sonoff, dalla
+ * stessa cartella. Si fermano i programmi che ne vengono e la cartella va da
+ * parte tutta. */
+export const CARTELLE_DI_SONOFF = ["/vendor/bin/siliconlabs_host"];
 /* Le app Android inutili a muro: si tolgono per avere memoria (SUPERFLUE_RE). */
 export const SUPERFLUE =
   "^com\\.android\\.(browser|calendar|contacts|dialer|mms|email|exchange|gallery3d|gallery|music|musicfx|camera2?|deskclock|calculator2|soundrecorder|quicksearchbox|launcher3?|wallpaper\\.livepicker|wallpapercropper|dreams\\..*|printspooler|bips|egg|htmlviewer|bookmarkprovider|galaxy4|noisefield|phasebeam|magicsmoke|musicvis|stk|calllogbackup|cellbroadcastreceiver|emergency|smspush|onetimeinitializer|apps\\.tag|printservice\\.recommendation|traceur|companiondevicemanager|wallpaper|webview\\.shell)$";
@@ -285,6 +291,14 @@ function righeDeiProgrammiSonoff() {
     '    FERMI="$FERMI $servizi"; echo "RESTA $nome (fermato, e fermato a ogni accensione)"',
     "  fi; via_no=0",
     "done",
+    `for dir in ${CARTELLE_DI_SONOFF.join(" ")}; do`,
+    '  [ -d "$dir" ] || continue',
+    '  nome=$(basename "$dir")',
+    '  grep -q "^$nome|" $R/manifest.txt 2>/dev/null && continue',
+    '  for p in /proc/[0-9]*; do e=$(readlink $p/exe 2>/dev/null); case "$e" in "$dir"/*) kill ${p#/proc/} 2>/dev/null ;; esac; done',
+    '  case "$dir" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 ;; esac',
+    '  if mv "$dir" $R/$nome.removed 2>/dev/null; then echo "$nome|$dir" >> $R/manifest.txt; echo "TOLTA $nome (programmi Sonoff, $dir)"; else echo "RESTA $nome ($dir non si sposta)"; fi',
+    "done",
     'if [ -n "$(echo $FERMI)" ]; then',
     "  { echo '# GdAHome OS: i programmi Sonoff fermi (installatore-pannelli.js)'; echo 'on property:sys.boot_completed=1'; for s in $FERMI; do echo \"    stop $s\"; done; } > /system/etc/init/gdahome-sonoff.rc",
     "  chmod 644 /system/etc/init/gdahome-sonoff.rc; chcon u:object_r:system_file:s0 /system/etc/init/gdahome-sonoff.rc 2>/dev/null || true",
@@ -386,8 +400,8 @@ export function scriptDiSistema() {
  * l'animazione d'avvio nuova («GdAHome» e non «GDAHOME»), rimessa. 5: le app
  * che Android non lasciava togliere (NSPanelTools) e i programmi Sonoff
  * lanciati da init (zgateway). 6: l'animazione del 120 in orizzontale, e
- * piu' leggera. */
-export const RITOCCO = 6;
+ * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). */
+export const RITOCCO = 7;
 export function scriptDelRitocco() {
   return [
     ...INTESTAZIONE(),
@@ -415,10 +429,16 @@ export function scriptDelRipristino() {
     "for R in /system/gdahome-removed /data/gdahome-removed-system; do",
     "  [ -d $R ] || continue",
     "  [ -f $R/bootanimation.zip.orig ] || [ -f /system/gdahome-removed/bootanimation.zip.orig ] || [ -f /data/gdahome-removed-system/bootanimation.zip.orig ] || rm -f /system/media/bootanimation.zip",
-    '  [ -f $R/manifest.txt ] && while IFS="|" read -r pkg via; do',
+    /* All'indietro: l'ultima cosa tolta torna per prima. Una cartella tolta
+     * dopo un suo file (zgateway, poi la sua cartella) torna prima, e il file
+     * ritrova il suo posto. */
+    '  [ -f $R/manifest.txt ] && { tac $R/manifest.txt 2>/dev/null || cat $R/manifest.txt; } | while IFS="|" read -r pkg via; do',
     '    case "$via" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 ;; esac',
-    '    [ -e $R/$pkg.removed ] && mv $R/$pkg.removed "$via" && { restorecon -R "$via" 2>/dev/null; echo "RIMESSA $pkg"; }',
-    "  done < $R/manifest.txt",
+    '    [ -e $R/$pkg.removed ] && mkdir -p "$(dirname "$via")" && mv $R/$pkg.removed "$via" && { restorecon -R "$via" 2>/dev/null; echo "RIMESSA $pkg"; }',
+    "  done",
+    /* Il giro sopra sta in una pipe, e quello che segna resta li': /vendor si
+     * richiude se nel manifesto c'era qualcosa di suo. */
+    "  grep -q '|/vendor/' $R/manifest.txt 2>/dev/null && VEN=1",
     "  [ -f $R/bootanimation.zip.orig ] && mv $R/bootanimation.zip.orig /system/media/bootanimation.zip",
     "  [ -f $R/oem-bootanimation.zip.orig ] && mkdir -p /oem/media && mv $R/oem-bootanimation.zip.orig /oem/media/bootanimation.zip && echo RIMESSA animazione Sonoff",
     "  [ -f $R/build.prop.orig ] && cp -p $R/build.prop.orig /system/build.prop",

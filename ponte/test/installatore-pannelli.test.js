@@ -13,6 +13,7 @@ import {
   RITOCCO,
   PROGRAMMI_DI_SONOFF,
   ALTRE_SUPERFLUE,
+  CARTELLE_DI_SONOFF,
   DA_SALVARE,
   DI_SONOFF,
 } from "../src/installatore-pannelli.js";
@@ -108,6 +109,15 @@ test("le app che Android non lascia togliere e i programmi Sonoff di init si tol
     assert.match(s, /\/vendor\/\*\) mount -o rw,remount \/vendor/);
     assert.match(s, /pm uninstall "\$pkg" 2>&1 <\/dev\/null/);
   }
+  /* La pila Zigbee di Sonoff (mosquitto, accanto a zgateway): la cartella
+   * intera, coi suoi programmi fermati prima. */
+  assert.ok(CARTELLE_DI_SONOFF.includes("/vendor/bin/siliconlabs_host"));
+  for (const s of [scriptDiSistema(), scriptDelRitocco()]) {
+    assert.match(s, /for dir in \/vendor\/bin\/siliconlabs_host; do/);
+    assert.match(s, /mv "\$dir" \$R\/\$nome\.removed/);
+  }
+  /* Il ripristino rimette all'indietro: la cartella prima del suo file. */
+  assert.match(scriptDelRipristino(), /tac \$R\/manifest\.txt/);
   /* Il ripristino rimette anche loro, e toglie il file che li fermava. */
   const r = scriptDelRipristino();
   assert.match(r, /restorecon -R "\$via"/);
