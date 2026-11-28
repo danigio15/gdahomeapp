@@ -102,3 +102,29 @@ test("al tocco la card della luce cambia subito, e il disegno arriva dopo", asyn
   assert.match(muro, /alterna\(entita, "light", "toggle", undefined, bersaglio\)/);
   assert.match(muro, /fotogramma\(\(\) => fotogramma\(\(\) => disegna\(\)\)\)/);
 });
+
+/* «La barra laterale bianca c'e' ancora»: la cattura dello schermo del
+ * Salone ha trovato una colonna di un pixel a 244 (lo sfondo chiaro della
+ * pagina, #f0f4f8) sotto il riposo nero. A riposo il fondo della pagina e'
+ * scuro anche lui. */
+test("a riposo il fondo della pagina e' scuro, anche col tema chiaro", async () => {
+  const muro = await read("../src/sections/plancia-a-muro-section.js");
+  assert.match(muro, /classeSeCambia\(doc\.documentElement, "dm-muro-riposo", Boolean\(state\.riposo\)\)/);
+  assert.match(
+    muro,
+    /html\.dm-muro-acceso\.dm-muro-riposo,html\.dm-muro-acceso\.dm-muro-riposo body\{background:#05080f!important\}/,
+  );
+  /* Dopo la regola del tema chiaro: a parita' di peso vince l'ultima. */
+  assert.ok(muro.indexOf("dm-muro-riposo body{background") > muro.indexOf("dm-muro-chiaro body{background"));
+  assert.match(muro, /classList\?\.remove\("dm-muro-acceso", "dm-muro-chiaro", "dm-muro-riposo"\)/);
+});
+
+/* «I testi non entrano tutti nella card»: sull'86 «Lampadario C…»,
+ * «Corridoio Bag…». Il nome della luce va su due righe, poi i puntini. */
+test("il nome della luce sta su due righe prima dei puntini", async () => {
+  const muro = await read("../src/sections/plancia-a-muro-section.js");
+  const regola = muro.match(/\.mu-luce-a \.mu-fam-nome\.mu-osw\{[^}]*\}/)?.[0] || "";
+  assert.match(regola, /-webkit-line-clamp:2/);
+  assert.match(regola, /white-space:normal/);
+  assert.doesNotMatch(regola, /white-space:nowrap/);
+});

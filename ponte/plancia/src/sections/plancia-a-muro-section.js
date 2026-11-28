@@ -5205,7 +5205,7 @@ function togliLaTela() {
   fermaIlBattito();
   doc?.getElementById(ID)?.remove();
   const copriva = doc?.documentElement?.classList?.contains?.("dm-muro-acceso");
-  doc?.documentElement?.classList?.remove("dm-muro-acceso", "dm-muro-chiaro");
+  doc?.documentElement?.classList?.remove("dm-muro-acceso", "dm-muro-chiaro", "dm-muro-riposo");
   /* Sotto il muro la plancia non si ridisegnava (`planciaVisibile`): tolto il
    * muro, le si dice di guardare di nuovo, come quando torna in primo piano. */
   if (copriva) {
@@ -5369,6 +5369,11 @@ export function disegna() {
   try {
     if (guardaLeLuci(muro)) regolaLaLuce();
     corpo = state.riposo ? riposo(muro) : `${paginaIntera(pagina, muro)}${finestra()}`;
+    /* A riposo anche il fondo della pagina e' scuro. Sul Salone, col tema
+     * chiaro, lo sfondo della pagina (#f0f4f8) restava visibile per un pixel
+     * sul bordo, sotto il riposo nero: la «striscia bianca di lato», che la
+     * cattura dello schermo ha trovato (244 contro 9). */
+    classeSeCambia(doc.documentElement, "dm-muro-riposo", Boolean(state.riposo));
     corpo += avvisoGrande();
     corpo += pillolaDellaLuce(muro);
     /* Il riposo si sveglia per l'antifurto anche quando non lo mostra. */
@@ -6972,6 +6977,7 @@ html.dm-muro-acceso body>header,html.dm-muro-acceso body>section.page{visibility
  * lampo su un pannello scuro. */
 html.dm-muro-acceso,html.dm-muro-acceso body{background:#0c1322!important}
 html.dm-muro-acceso.dm-muro-chiaro,html.dm-muro-acceso.dm-muro-chiaro body{background:#f0f4f8!important}
+html.dm-muro-acceso.dm-muro-riposo,html.dm-muro-acceso.dm-muro-riposo body{background:#05080f!important}
 html.dm-solo-muro #editor-modal .ed-tabs,html.dm-solo-muro #editor-modal #dm-alberatura-famiglie,html.dm-solo-muro #editor-modal .dm-cerca-config,html.dm-solo-muro #editor-modal .dm-alberatura-titolo-famiglia{display:none!important}
 #editor-modal .mu-tutto-il-config{display:none}
 html.dm-solo-muro #editor-modal .mu-tutto-il-config{display:inline-flex;align-items:center;gap:6px;margin-right:8px;padding:8px 14px;border-radius:12px;border:none;background:var(--accent,#3b82f6);color:#fff;font-weight:800;font-size:13px;cursor:pointer}
@@ -7954,7 +7960,7 @@ ${MURO} .mu-luce-ic svg{width:55%;height:55%}
 ${MURO} .mu-luce-pct{font-family:Oswald,Inter,sans-serif;font-weight:500;font-size:clamp(22px,min(22cqh,15cqw),40px);line-height:1;color:#92400e;background:#fff7e6;box-shadow:inset 0 0 0 1.5px #fbbf24;border-radius:12px;padding:5px 10px 6px}
 ${MURO} .mu-luce-pct small{font-size:.45em;margin-left:2px}
 ${MURO} .mu-luce-giu{min-width:0}
-${MURO} .mu-luce-a .mu-fam-nome.mu-osw{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+${MURO} .mu-luce-a .mu-fam-nome.mu-osw{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:0;white-space:normal;overflow:hidden;overflow-wrap:break-word;text-overflow:ellipsis;line-height:1.12}
 ${MURO} .mu-luce-st{font-size:clamp(11px,9cqh,14px);font-weight:600;color:var(--text-dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-luce-a.mu-luce-on{background:var(--card-bg);box-shadow:none}
 ${MURO} .mu-luce-a.mu-luce-on .mu-luce-ic{background:#fff7e6;color:#d97706;box-shadow:inset 0 0 0 1.5px #fbbf24}

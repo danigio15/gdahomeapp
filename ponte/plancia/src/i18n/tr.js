@@ -6284,8 +6284,8 @@ export default Object.freeze({
   Then: "Sonra",
   "tonight at ${alle}": "bu gece ${alle}",
   "Tonight at ${alle}": "Bu gece ${alle}",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.":
-    "Hangisi önce gelirse. Sınır evcc'den okunur: orada değiştirirsen burada da değişir.",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.":
+    "Hangisi önce gelirse. Sınır evcc'den okunur: orada değiştirirsen burada da değişir. Şarj zaman aralığında durursa kendiliğinden yeniden başlar; elle başlatırsanız yine de belirlenen saatte durur.",
   Smart: "Akıllı",
   "Show options": "Seçenekleri göster",
   "— choose —": "— seç —",

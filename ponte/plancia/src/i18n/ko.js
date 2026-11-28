@@ -6263,8 +6263,8 @@ export default Object.freeze({
   Then: "그다음",
   "tonight at ${alle}": "오늘 밤 ${alle}",
   "Tonight at ${alle}": "오늘 밤 ${alle}",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.":
-    "먼저 도달하는 쪽에서 멈춥니다. 한도는 evcc에서 읽어 옵니다: 거기서 바꾸면 여기도 바뀝니다.",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.":
+    "먼저 도달하는 쪽에서 멈춥니다. 한도는 evcc에서 읽어 옵니다: 거기서 바꾸면 여기도 바뀝니다. 시간대 중에 충전이 멈추면 저절로 다시 시작합니다. 직접 시작한 경우에도 정해진 시간에 멈춥니다.",
   Smart: "스마트",
   "Show options": "옵션 보기",
   "— choose —": "— 선택 —",

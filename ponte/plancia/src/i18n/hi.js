@@ -6269,8 +6269,8 @@ export default Object.freeze({
   Then: "फिर",
   "tonight at ${alle}": "आज रात ${alle} बजे",
   "Tonight at ${alle}": "आज रात ${alle} बजे",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.":
-    "जो पहले हो। सीमा evcc से पढ़ी जाती है: वहाँ बदलें तो यहाँ भी बदलेगी।",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.":
+    "जो पहले हो। सीमा evcc से पढ़ी जाती है: वहाँ बदलें तो यहाँ भी बदलेगी। अगर समय-सीमा के दौरान चार्जिंग रुक जाए तो यह अपने आप फिर शुरू हो जाती है; अगर आप इसे हाथ से शुरू करते हैं, तो भी यह तय समय पर रुक जाती है।",
   Smart: "स्मार्ट",
   "Show options": "विकल्प दिखाएँ",
   "— choose —": "— चुनें —",

@@ -6304,8 +6304,8 @@ export default Object.freeze({
   Then: "Затем",
   "tonight at ${alle}": "сегодня ночью в ${alle}",
   "Tonight at ${alle}": "Сегодня ночью в ${alle}",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.":
-    "Что наступит раньше. Лимит берётся из evcc: измените его там — изменится и здесь.",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.":
+    "Что наступит раньше. Лимит берётся из evcc: измените его там — изменится и здесь. Если зарядка прервётся в течение интервала, она возобновится сама; если вы запустите её вручную, она всё равно остановится в заданное время.",
   Smart: "Умный",
   "Show options": "Показать параметры",
   "— choose —": "— выбрать —",

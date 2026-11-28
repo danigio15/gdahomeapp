@@ -6174,8 +6174,8 @@ export default Object.freeze({
   Then: "之后",
   "tonight at ${alle}": "今晚 ${alle}",
   "Tonight at ${alle}": "今晚 ${alle}",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.":
-    "以先到者为准。上限读取自 evcc：在那里更改，这里也会随之改变。",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.":
+    "以先到者为准。上限读取自 evcc：在那里更改，这里也会随之改变。如果在时段内充电中断，会自动重新开始；如果你手动启动，也会在设定的时间停止。",
   Smart: "智能",
   "Show options": "显示选项",
   "— choose —": "— 选择 —",

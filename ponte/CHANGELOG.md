@@ -14,6 +14,38 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.57
+
+- **La ricarica notturna riparte se si interrompe, e si ferma sempre
+  all'ora stabilita.** Prima un'auto staccata anche un attimo chiudeva la
+  notte (e non ripartiva più), e una modalità cambiata durante la notte la
+  faceva da parte (e alle 5 non si fermava più). Ora, dentro la fascia:
+  - se evcc cambia modalità, la casa rimette Veloce (al più ogni due minuti,
+    al più sei volte a notte);
+  - se l'auto si stacca, la notte resta aperta: rimessa la spina, riparte;
+  - se l'auto è collegata ma ferma, con la batteria sotto il limite, dopo
+    cinque minuti la si sveglia (al più due volte a notte);
+  - se la ricarica la avvii tu a mano, all'ora stabilita si ferma lo stesso;
+  - se la batteria è al limite, non si fa niente.
+- **Via la striscia chiara di lato sul pannello a riposo.** La cattura dello
+  schermo del Salone l'ha trovata: una colonna di un pixel col colore dello
+  sfondo chiaro della pagina, rimasta scoperta sul bordo sotto il riposo
+  nero. A riposo ora anche il fondo della pagina è scuro.
+- **Il pannello del Corridoio va di nuovo a riposo.** Il suo sensore di
+  prossimità non dice 0 o 1 come quello del Salone: dà una misura che non va
+  mai a zero (12, 14, 18… a stanza vuota), e l'app la leggeva come «c'è
+  sempre qualcuno». Ora, se il sensore misura, l'app impara il suo valore a
+  stanza vuota e «vicino» è uno scarto netto sopra quello.
+- **I nomi delle luci si leggono tutti.** Sul pannello piccolo «Lampadario
+  Cucina» e «Corridoio Bagno» finivano coi puntini: ora il nome va su due
+  righe.
+- **L'analisi prova la rete con pacchetti più piccoli** quando verso il
+  pannello va lenta: sul Corridoio arrivano 0,07 MB/s e si perdono i
+  pacchetti grandi, ed è per questo che la plancia ci mette più di un minuto
+  ad apparire dopo un aggiornamento (79 secondi misurati).
+- L'analisi, nella parte «Avvio», mostra le righe più recenti dell'app (prima
+  si fermava alle prime e tagliava quelle che servono).
+
 ## 1.19.56
 
 - **All'accensione la plancia arriva prima.** Dall'analisi del Salone,

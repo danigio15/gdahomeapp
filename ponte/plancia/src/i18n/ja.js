@@ -6287,8 +6287,8 @@ export default Object.freeze({
   Then: "その後",
   "tonight at ${alle}": "今夜${alle}",
   "Tonight at ${alle}": "今夜${alle}",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.":
-    "早いほうで停止します。上限はevccから読み取ります：そちらで変えるとここも変わります。",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.":
+    "早いほうで停止します。上限はevccから読み取ります：そちらで変えるとここも変わります。時間帯の途中で充電が止まると自動で再開します。手動で開始した場合も、設定した時刻に停止します。",
   Smart: "スマート",
   "Show options": "オプションを表示",
   "— choose —": "— 選択 —",

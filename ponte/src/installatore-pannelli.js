@@ -1404,11 +1404,26 @@ export class Installatore {
       const prima = await giro();
       const sveglia = await this._svegliaLaRete(indirizzo);
       const dopo = await giro();
-      return [
+      const righe = [
         `Wi-Fi com'era: ${prima}`,
         sveglia ? sveglia : "risparmio Wi-Fi: nessun comando per spegnerlo su questo pannello",
         `Wi-Fi sveglio: ${dopo}`,
-      ].join("\n");
+      ];
+      /* Verso il Corridoio arrivano 0,07 MB/s, e i ping grandi (1500 byte)
+       * si perdono quando i piccoli passano. Se e' la misura dei pacchetti, con
+       * pacchetti piu' piccoli il trasferimento riparte: si prova, e si torna
+       * com'era. */
+      if (!/verso il pannello: (?:[1-9]|0,[2-9])/.test(dopo)) {
+        try {
+          await this.adb.shell(indirizzo, "ip link set wlan0 mtu 1280", { root: true });
+          righe.push(`pacchetti piu' piccoli (MTU 1280): ${await giro()}`);
+        } finally {
+          await this.adb
+            .shell(indirizzo, "ip link set wlan0 mtu 1500", { root: true })
+            .catch(() => {});
+        }
+      }
+      return righe.join("\n");
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await this.adb
@@ -2547,7 +2562,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|la plancia si vede' | head -n 8",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|la plancia si vede' | tail -n 12",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di
@@ -2577,7 +2592,7 @@ export class Installatore {
      * si legge e basta: quanto e' grande e cosa c'e' dentro. */
     await chiedi(
       "Il logo dell'accensione",
-      "P=/dev/block/by-name/resource; [ -e $P ] || P=$(ls /dev/block/platform/*/by-name/resource 2>/dev/null | head -n 1); echo \"resource: $P $(blockdev --getsize64 $P 2>/dev/null) byte\"; dd if=$P bs=512 count=64 2>/dev/null | tr -c '[:print:]' '\\n' | grep -E '.{4,}' | grep -iE 'RSCE|logo|bmp|dtb|png' | head -n 12",
+      'P=/dev/block/by-name/resource; [ -e $P ] || P=$(ls /dev/block/platform/*/by-name/resource 2>/dev/null | head -n 1); echo "resource: $P $(blockdev --getsize64 $P 2>/dev/null) byte"; dd if=$P bs=512 count=3 2>/dev/null | od -A d -c | head -n 48',
     );
     /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
      * o uboot sui Rockchip), prima di Android. */
