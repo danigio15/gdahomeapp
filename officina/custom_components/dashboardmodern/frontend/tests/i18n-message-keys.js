@@ -7375,7 +7375,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Which rooms show up on Home, with the temperature and how many things are on: one tap takes you into the room. As many as you like; none ticked means no block at all.",
   "Which sections are visible",
   "Which way were you facing?",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.",
   "Whiskers",
   "White",
   "WHITE",

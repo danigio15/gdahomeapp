@@ -411,7 +411,7 @@ import {
   volumeDopoIlPasso,
   waitForHostedBridge,
   wattsFromState
-} from "../../chunk-2UGWA4QK.js";
+} from "../../chunk-EJOTPEH6.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -7339,7 +7339,7 @@ var SOURCE_INDEX = Object.freeze({
   "Quelle scelte qui, in quest'ordine: ognuna col suo stato e i suoi tasti, quelli che la sua centrale accetta": "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts",
   "Quelle trovate in rete e quelle da riparare": "Those found on the network and those to repair",
   "Quelli scelti qui, in quest'ordine": "The ones chosen here, in this order",
-  "Quello che arriva prima. Il limite lo legge da evcc: se lo cambi lì, cambia anche qui.": "Whichever comes first. The limit is read from evcc: change it there and it changes here too.",
+  "Quello che arriva prima. Il limite lo legge da evcc: se lo cambi lì, cambia anche qui. Se nella fascia la ricarica si interrompe, riparte da sola; se la avvii a mano, si ferma lo stesso all'ora stabilita.": "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.",
   "Quello che l'assistente ha capito di luci, prese e porte: dal nome, dalla stanza, dalla marca, dalle automazioni e dalle abitudini. Se sbaglia, correggilo con un tocco.": "What the assistant understood about lights, sockets and doors: from the name, the room, the brand, the automations and the habits. If it's wrong, fix it with a tap.",
   "Quello che l'integrazione pubblica accanto al lettore — l'interruttore dell'alimentazione di una TV, la tendina della sorgente, una scena: entità button.*, select.*, switch.* (e input_*, script.*, scene.*). Un telecomando remote.* si accende e si spegne; scritto remote.nome:comando (per esempio remote.ampli:volume_up) manda quel comando. Compaiono sulla scheda sotto i comandi del brano.": "What the integration publishes next to the player — a TV's power switch, the input dropdown, a scene: button.*, select.*, switch.* entities (plus input_*, script.*, scene.*). A remote.* turns on and off; written remote.name:command (for example remote.amp:volume_up) it sends that command. They appear on the card under the playback controls.",
   "Quello che la voce «Cottura» degli Elettrodomestici legge e preme. Un comando è un'entità (button, switch, number, script) oppure un servizio con i suoi parametri: philips_airfryer.adjust_time time=60 method=add. Si mostra solo il tasto che ha la sua casella, e solo se risponde.": "What the “Cooking” entry of Appliances reads and presses. A control is an entity (button, switch, number, script) or a service with its parameters: philips_airfryer.adjust_time time=60 method=add. A button only shows up when its field is filled in, and only if it answers.",
@@ -28871,6 +28871,8 @@ var IMPOSTAZIONI_DI_SERIE = Object.freeze({
 });
 var GRAZIA_DEL_COMANDO = 3 * MINUTO;
 var ESITO_VALE = 18 * ORA2;
+var RIPRESA_OGNI = 2 * MINUTO;
+var FERMA_DA = 5 * MINUTO;
 var ORA_BUONA = /^([01]\d|2[0-3]):[0-5]\d$/;
 function leggiJson(valore3) {
   if (valore3 && typeof valore3 === "object") return valore3;
@@ -28991,6 +28993,9 @@ function entitaDellaRicarica(risolvi5, { batteria = "" } = {}) {
     limite: unici2(limite),
     cavo: unici2([leggi4(RIFERIMENTI.cavo), ...diEvcc("binary_sensor.@connected")]),
     stato: unici2([leggi4(RIFERIMENTI.stato)]),
+    /* Se sta caricando adesso: quello di evcc. Senza, la notte non sa
+     * distinguere «ferma» da «in carica», e non sveglia l'auto. */
+    carica: unici2(diEvcc("binary_sensor.@charging")),
     energia: unici2([
       leggi4(RIFERIMENTI.energia),
       ...diEvcc("sensor.@charged_energy", "sensor.@session_energy")
@@ -29061,12 +29066,20 @@ function letturaDellAuto(entita4, stati4) {
     const qualcunoLoDice = [...entita4?.cavo || [], ...entita4?.stato || []].some((id) => di(id));
     collegata = qualcunoLoDice ? null : true;
   }
+  const inCarica = primo([...entita4?.stato || [], ...entita4?.carica || []], (stato3) => {
+    if (!stato3 || MUTO3.test(pulito19(stato3.state))) return null;
+    const codice = codiceDellaRicarica({ stato: stato3.state, collegata });
+    if (codice === "C") return true;
+    if (codice === "B") return false;
+    return null;
+  });
   return {
     modo,
     opzioni: opzioni2,
     soc: laBatteria(entita4?.soc),
     limite: primo(entita4?.limite, percentuale2),
     collegata,
+    inCarica,
     kwh: primo(entita4?.energia, kilowattora)
   };
 }
@@ -29451,8 +29464,8 @@ function scheletro() {
     <div class="dm-rn-coppia"><span class="dm-rn-nome">${esc(t("Si ferma", "Stops"))}</span><b class="dm-rn-valore" data-rn="ferma"></b></div>
     <small class="dm-rn-nota">${esc(
     t(
-      "Quello che arriva prima. Il limite lo legge da evcc: se lo cambi lì, cambia anche qui.",
-      "Whichever comes first. The limit is read from evcc: change it there and it changes here too."
+      "Quello che arriva prima. Il limite lo legge da evcc: se lo cambi lì, cambia anche qui. Se nella fascia la ricarica si interrompe, riparte da sola; se la avvii a mano, si ferma lo stesso all'ora stabilita.",
+      "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time."
     )
   )}</small>
   </div>

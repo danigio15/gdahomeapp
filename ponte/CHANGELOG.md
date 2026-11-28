@@ -16,6 +16,17 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.57
 
+- **La ricarica notturna riparte se si interrompe, e si ferma sempre
+  all'ora stabilita.** Prima un'auto staccata anche un attimo chiudeva la
+  notte (e non ripartiva più), e una modalità cambiata durante la notte la
+  faceva da parte (e alle 5 non si fermava più). Ora, dentro la fascia:
+  - se evcc cambia modalità, la casa rimette Veloce (al più ogni due minuti,
+    al più sei volte a notte);
+  - se l'auto si stacca, la notte resta aperta: rimessa la spina, riparte;
+  - se l'auto è collegata ma ferma, con la batteria sotto il limite, dopo
+    cinque minuti la si sveglia (al più due volte a notte);
+  - se la ricarica la avvii tu a mano, all'ora stabilita si ferma lo stesso;
+  - se la batteria è al limite, non si fa niente.
 - **Via la striscia chiara di lato sul pannello a riposo.** La cattura dello
   schermo del Salone l'ha trovata: una colonna di un pixel col colore dello
   sfondo chiaro della pagina, rimasta scoperta sul bordo sotto il riposo

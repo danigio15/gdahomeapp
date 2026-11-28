@@ -85,6 +85,20 @@ export const GRAZIA_DEL_COMANDO = 3 * MINUTO;
  * legge stamattina, non la settimana dopo. */
 export const ESITO_VALE = 18 * ORA;
 
+/* «Quando la ricarica parte e per qualche motivo si interrompe, se si e'
+ * ancora nella fascia la devi far ripartire, e finire all'orario stabilito.»
+ *
+ * Dentro la fascia la notte si difende: se evcc cambia modalita' si rimette
+ * quella della notte, al piu' ogni RIPRESA_OGNI e al piu' RIPRESE_MAX volte
+ * (un evcc che si rimette da solo su un'altra modalita' non diventa una lite
+ * di tutta la notte); se l'auto resta collegata e ferma, con la batteria sotto
+ * il limite, per FERMA_DA si sveglia — modalita' spenta e subito di nuovo
+ * quella della notte — al piu' SVEGLIE_MAX volte. */
+export const RIPRESA_OGNI = 2 * MINUTO;
+export const RIPRESE_MAX = 6;
+export const FERMA_DA = 5 * MINUTO;
+export const SVEGLIE_MAX = 2;
+
 const ORA_BUONA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function leggiJson(valore) {
@@ -307,6 +321,9 @@ export function entitaDellaRicarica(risolvi, { batteria = "" } = {}) {
     limite: unici(limite),
     cavo: unici([leggi(RIFERIMENTI.cavo), ...diEvcc("binary_sensor.@connected")]),
     stato: unici([leggi(RIFERIMENTI.stato)]),
+    /* Se sta caricando adesso: quello di evcc. Senza, la notte non sa
+     * distinguere «ferma» da «in carica», e non sveglia l'auto. */
+    carica: unici(diEvcc("binary_sensor.@charging")),
     energia: unici([
       leggi(RIFERIMENTI.energia),
       ...diEvcc("sensor.@charged_energy", "sensor.@session_energy"),
@@ -422,12 +439,24 @@ export function letturaDellAuto(entita, stati) {
     const qualcunoLoDice = [...(entita?.cavo || []), ...(entita?.stato || [])].some((id) => di(id));
     collegata = qualcunoLoDice ? null : true;
   }
+  /* In carica (C), collegata e ferma (B), o non si sa: serve a capire se la
+   * ricarica della notte si e' fermata con l'auto ancora attaccata. */
+  const inCarica = primo([...(entita?.stato || []), ...(entita?.carica || [])], (stato) => {
+    /* Un'entita' che non c'e' non dice niente: senza, il cavo collegato da
+     * solo diventerebbe «ferma», e si sveglierebbe un'auto che carica. */
+    if (!stato || MUTO.test(pulito(stato.state))) return null;
+    const codice = codiceDellaRicarica({ stato: stato.state, collegata });
+    if (codice === "C") return true;
+    if (codice === "B") return false;
+    return null;
+  });
   return {
     modo,
     opzioni,
     soc: laBatteria(entita?.soc),
     limite: primo(entita?.limite, percentuale),
     collegata,
+    inCarica,
     kwh: primo(entita?.energia, kilowattora),
   };
 }
@@ -544,6 +573,12 @@ export function memoriaPulita(dato) {
             kwhLetti: numero(s.kwhLetti),
             caricati: numero(s.caricati) ?? 0,
             kwhNoti: s.kwhNoti === true,
+            adottata: s.adottata === true,
+            riprese: numero(s.riprese) ?? 0,
+            ripresoIl: numero(s.ripresoIl),
+            fermaDal: numero(s.fermaDal),
+            sveglie: numero(s.sveglie) ?? 0,
+            svegliaIl: numero(s.svegliaIl),
           }
         : null,
     chiusa: pulito(d.chiusa),
@@ -583,6 +618,7 @@ export function laNotte({ impostazioni, memoria, auto = {}, adesso, prezzo = nul
     soc: Number.isFinite(auto.soc) ? auto.soc : null,
     limite: Number.isFinite(auto.limite) ? auto.limite : null,
     collegata: auto.collegata === true ? true : auto.collegata === false ? false : null,
+    inCarica: auto.inCarica === true ? true : auto.inCarica === false ? false : null,
     kwh: Number.isFinite(auto.kwh) ? auto.kwh : null,
   };
   const euro = Number.isFinite(prezzo) && prezzo > 0 ? prezzo : null;
@@ -603,54 +639,132 @@ export function laNotte({ impostazioni, memoria, auto = {}, adesso, prezzo = nul
       costo: s.kwhNoti && euro ? arrotonda(s.caricati * euro) : null,
       ...piu,
     });
-    /* Qualcuno ha cambiato modalita' a mano: ha ragione lui. Ma non nei primi
-     * istanti, quando evcc dice ancora quella di prima perche' non ha ancora
-     * ripubblicato la nostra. */
+    const pieno = lettura.soc !== null && lettura.limite !== null && lettura.soc >= lettura.limite;
+    const motivo = adesso >= s.fine ? "orario" : pieno ? "limite" : !imp.attiva ? "spenta" : "";
+    if (motivo) {
+      const voluto = imp.poi === "prima" ? s.modoPrima || "off" : imp.poi;
+      const modo = modoPerEvcc(voluto, lettura.opzioni);
+      const comando = modo && !stessoModo(modo, lettura.modo) ? { modo } : null;
+      return {
+        memoria: {
+          sessione: null,
+          chiusa: s.notte,
+          esito: conti({ tipo: "finita", motivo, poi: modo || lettura.modo }),
+        },
+        comando,
+        perche: motivo,
+      };
+    }
+    /* Staccata, dentro la fascia: la notte non si chiude. Si aspetta che
+     * torni la spina, e allora si riparte (sotto). */
+    if (lettura.collegata === false)
+      return niente("staccata-aspetto", { ...prima, sessione: { ...s, fermaDal: null } });
+    /* La modalita' non e' piu' quella della notte. Nei primi istanti e'
+     * evcc che non ha ancora ripubblicato la nostra; dopo una sveglia e'
+     * la nostra modalita' spenta, e si riaccende subito; se no la ricarica
+     * si e' interrotta, e si rimette — senza litigare. */
     if (lettura.modo && !stessoModo(lettura.modo, s.modoMesso)) {
       const inRitardo =
         !s.confermato &&
         adesso - s.messoIl < GRAZIA_DEL_COMANDO &&
         stessoModo(lettura.modo, s.modoPrima);
-      if (!inRitardo)
-        return niente("a-mano", {
-          sessione: null,
-          chiusa: s.notte,
-          esito: conti({ tipo: "a-mano", modo: lettura.modo }),
-        });
-      return niente("aspetto-evcc", { ...prima, sessione: s });
+      if (inRitardo) return niente("aspetto-evcc", { ...prima, sessione: s });
+      const dopoLaSveglia = s.svegliaIl !== null && adesso - s.svegliaIl < GRAZIA_DEL_COMANDO;
+      if (!dopoLaSveglia) {
+        if (s.riprese >= RIPRESE_MAX) return niente("non-insisto", { ...prima, sessione: s });
+        if (s.ripresoIl !== null && adesso - s.ripresoIl < RIPRESA_OGNI)
+          return niente("riprovo-tra-poco", { ...prima, sessione: s });
+      }
+      return {
+        memoria: {
+          ...prima,
+          sessione: {
+            ...s,
+            messoIl: adesso,
+            confermato: false,
+            modoPrima: s.modoPrima,
+            riprese: dopoLaSveglia ? s.riprese : s.riprese + 1,
+            ripresoIl: dopoLaSveglia ? s.ripresoIl : adesso,
+            svegliaIl: null,
+            fermaDal: null,
+          },
+        },
+        comando: { modo: s.modoMesso },
+        perche: dopoLaSveglia ? "sveglia" : "riparte",
+      };
     }
     const confermata = lettura.modo ? { ...s, confermato: true } : s;
-    const motivo =
-      adesso >= s.fine
-        ? "orario"
-        : lettura.soc !== null && lettura.limite !== null && lettura.soc >= lettura.limite
-          ? "limite"
-          : lettura.collegata === false
-            ? "staccata"
-            : !imp.attiva
-              ? "spenta"
-              : "";
-    if (!motivo) return niente("in-corso", { ...prima, sessione: confermata });
-    const voluto = imp.poi === "prima" ? s.modoPrima : imp.poi;
-    const modo = modoPerEvcc(voluto, lettura.opzioni);
-    const comando = modo && !stessoModo(modo, lettura.modo) ? { modo } : null;
+    /* Collegata, nella modalita' della notte, ma ferma (evcc dice «collegata»
+     * e non «in carica») con la batteria sotto il limite: dopo FERMA_DA la si
+     * sveglia. Con la batteria che non si legge non si sveglia niente: piena
+     * o no, non si sa. */
+    const ferma =
+      lettura.collegata === true &&
+      lettura.inCarica === false &&
+      lettura.soc !== null &&
+      lettura.limite !== null &&
+      lettura.soc < lettura.limite;
+    if (!ferma)
+      return niente("in-corso", { ...prima, sessione: { ...confermata, fermaDal: null } });
+    const fermaDal = confermata.fermaDal ?? adesso;
+    const spento = modoPerEvcc("off", lettura.opzioni);
+    if (adesso - fermaDal < FERMA_DA || confermata.sveglie >= SVEGLIE_MAX || !spento)
+      return niente("ferma", { ...prima, sessione: { ...confermata, fermaDal } });
     return {
       memoria: {
-        sessione: null,
-        chiusa: s.notte,
-        esito: conti({ tipo: "finita", motivo, poi: modo || lettura.modo }),
+        ...prima,
+        sessione: {
+          ...confermata,
+          fermaDal: null,
+          sveglie: confermata.sveglie + 1,
+          svegliaIl: adesso,
+        },
       },
-      comando,
-      perche: motivo,
+      comando: { modo: spento },
+      perche: "sveglio-l-auto",
     };
   }
 
   /* ── nessuna notte in corso: si comincia? ── */
   if (!imp.attiva) return niente("spenta");
   if (!fascia.dentro) return niente("fuori-fascia");
-  if (prima.chiusa === fascia.notte) return niente("notte-chiusa");
   if (!imp.giorni[fascia.giorno]) return niente("giorno-spento");
   if (!lettura.modo) return niente("evcc-muto");
+  /* Avviata a mano dentro la fascia, a notte gia' chiusa (sopra la soglia,
+   * piena, finita prima): la si prende in carico, cosi' all'ora stabilita si
+   * ferma come le altre. */
+  const deiNotte = modoPerEvcc(imp.inFascia, lettura.opzioni);
+  if (prima.chiusa === fascia.notte) {
+    if (lettura.collegata === true && deiNotte && stessoModo(lettura.modo, deiNotte))
+      return {
+        memoria: {
+          sessione: {
+            notte: fascia.notte,
+            inizio: adesso,
+            fine: fascia.fine,
+            modoPrima: "",
+            modoMesso: deiNotte,
+            messoIl: adesso,
+            confermato: true,
+            socInizio: lettura.soc,
+            kwhLetti: lettura.kwh,
+            caricati: 0,
+            kwhNoti: lettura.kwh !== null,
+            adottata: true,
+            riprese: RIPRESE_MAX,
+            ripresoIl: null,
+            fermaDal: null,
+            sveglie: SVEGLIE_MAX,
+            svegliaIl: null,
+          },
+          chiusa: prima.chiusa,
+          esito: prima.esito,
+        },
+        comando: null,
+        perche: "adottata",
+      };
+    return niente("notte-chiusa");
+  }
   if (lettura.collegata !== true) return niente("aspetto-l-auto");
   const chiudi = (esito) =>
     niente(esito.tipo, {
@@ -678,6 +792,12 @@ export function laNotte({ impostazioni, memoria, auto = {}, adesso, prezzo = nul
         kwhLetti: lettura.kwh,
         caricati: 0,
         kwhNoti: lettura.kwh !== null,
+        adottata: false,
+        riprese: 0,
+        ripresoIl: null,
+        fermaDal: null,
+        sveglie: 0,
+        svegliaIl: null,
       },
       chiusa: prima.chiusa,
       esito: prima.esito,

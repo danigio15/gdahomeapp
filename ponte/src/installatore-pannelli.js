@@ -2592,7 +2592,7 @@ export class Installatore {
      * si legge e basta: quanto e' grande e cosa c'e' dentro. */
     await chiedi(
       "Il logo dell'accensione",
-      "P=/dev/block/by-name/resource; [ -e $P ] || P=$(ls /dev/block/platform/*/by-name/resource 2>/dev/null | head -n 1); echo \"resource: $P $(blockdev --getsize64 $P 2>/dev/null) byte\"; dd if=$P bs=512 count=3 2>/dev/null | od -A d -c | head -n 48",
+      'P=/dev/block/by-name/resource; [ -e $P ] || P=$(ls /dev/block/platform/*/by-name/resource 2>/dev/null | head -n 1); echo "resource: $P $(blockdev --getsize64 $P 2>/dev/null) byte"; dd if=$P bs=512 count=3 2>/dev/null | od -A d -c | head -n 48',
     );
     /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
      * o uboot sui Rockchip), prima di Android. */

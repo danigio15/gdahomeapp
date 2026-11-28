@@ -35690,7 +35690,7 @@ function installSegnalazioniSection() {
 senzaCadere(installSegnalazioniSection);
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "1.19.57", "dashboardVersion": "1.19.57", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-11-28T20:54:28+00:00", "commit": "0ff2a86da2eec5e86e719d9c94ef6a0f2cc7d450", "assetHash": "1dddb6bf81f0f01b" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "1.19.57", "dashboardVersion": "1.19.57", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-11-28T21:07:20+00:00", "commit": "fe286d90cdb6ed09c7d07852c9bd520f7bb31b20", "assetHash": "e3d3fe5d3354a449" });
 
 export {
   faseInParole,

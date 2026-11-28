@@ -6311,8 +6311,8 @@ export default Object.freeze({
   Then: "Depois",
   "tonight at ${alle}": "esta noite às ${alle}",
   "Tonight at ${alle}": "Esta noite às ${alle}",
-  "Whichever comes first. The limit is read from evcc: change it there and it changes here too.":
-    "O que chegar primeiro. O limite é lido do evcc: se o mudares lá, muda também aqui.",
+  "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.":
+    "O que chegar primeiro. O limite é lido do evcc: se o mudares lá, muda também aqui. Se o carregamento parar durante a faixa, ele recomeça sozinho; se você iniciá-lo manualmente, ele para mesmo assim no horário definido.",
   Smart: "Inteligente",
   "Show options": "Mostrar opções",
   "— choose —": "— escolher —",

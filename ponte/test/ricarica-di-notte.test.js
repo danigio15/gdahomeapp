@@ -4,8 +4,9 @@
  * Quello che deve restare vero: alle 23, con l'auto collegata e la batteria
  * sotto la soglia, evcc va in Veloce ricordandosi com'era; si ferma al limite
  * di evcc o alle 5, quello che viene prima, e va su «Poi»; una modalita'
- * cambiata a mano chiude la notte e alla fine non si tocca niente; un'auto
- * staccata chiude la notte e rimette «Poi»; la fascia attraversa la mezzanotte
+ * che si interrompe nella fascia riparte (evcc rimesso su Veloce, l'auto
+ * ferma svegliata, la spina rimessa), senza litigare; una avviata a mano
+ * nella fascia si ferma all'ora stabilita; una piena non si tocca; la fascia attraversa la mezzanotte
  * e il giorno che conta e' quello in cui comincia; un riavvio nel mezzo non
  * perde niente; il prezzo e' quello della F3, poi quello unico, poi nessuno.
  */
@@ -28,6 +29,8 @@ import {
   prezzoDellaNotte,
   prossimaFascia,
   stessoModo,
+  FERMA_DA,
+  RIPRESE_MAX,
 } from "../plancia/src/core/ricarica-di-notte.js";
 import {
   RicaricaDiNotte,
@@ -300,85 +303,154 @@ test("o alle 5, quello che arriva prima; «Come prima» rimette la modalita' ric
   assert.deepEqual(f2.comando, { modo: "smart" });
 });
 
-test("una modalita' cambiata a mano chiude la notte: alla fine non si tocca niente", () => {
+/* «Quando la ricarica parte e per qualche motivo si interrompe, se si e'
+ * ancora nella fascia la devi far ripartire, e finire all'orario stabilito.
+ * Se viene avviata a mano, deve fermarsi lo stesso. Se e' completa, niente.» */
+const partita = () => {
   const parte = laNotte({ impostazioni: ACCESA, memoria: {}, auto: auto(), adesso: alle(16, 23) });
-  /* Subito dopo evcc dice ancora quella di prima: non e' una mano, e' evcc
-   * che non ha ancora ripubblicato. */
+  return laNotte({
+    impostazioni: ACCESA,
+    memoria: parte.memoria,
+    auto: auto({ modo: "now", inCarica: true }),
+    adesso: alle(16, 23, 2),
+  }).memoria;
+};
+
+test("evcc che cambia modalita' nella fascia: si rimette Veloce, senza litigare", () => {
+  /* Subito dopo il comando evcc dice ancora quella di prima: si aspetta. */
+  const parte = laNotte({ impostazioni: ACCESA, memoria: {}, auto: auto(), adesso: alle(16, 23) });
   const inRitardo = laNotte({
     impostazioni: ACCESA,
     memoria: parte.memoria,
     auto: auto({ modo: "pv" }),
     adesso: alle(16, 23, 1),
   });
-  assert.ok(inRitardo.memoria.sessione, "nella grazia del comando la notte continua");
-  const confermata = laNotte({
+  assert.equal(inRitardo.comando, null);
+  assert.ok(inRitardo.memoria.sessione);
+  /* Poi evcc torna su un'altra modalita': la ricarica si e' interrotta. */
+  const riparte = laNotte({
     impostazioni: ACCESA,
-    memoria: inRitardo.memoria,
-    auto: auto({ modo: "now" }),
-    adesso: alle(16, 23, 2),
-  });
-  const aMano = laNotte({
-    impostazioni: ACCESA,
-    memoria: confermata.memoria,
+    memoria: partita(),
     auto: auto({ modo: "pv" }),
-    adesso: alle(17, 1),
+    adesso: alle(17, 1, 0),
   });
-  assert.equal(aMano.comando, null);
-  assert.equal(aMano.memoria.sessione, null);
-  assert.equal(aMano.memoria.esito.tipo, "a-mano");
-  /* Alle 5 nessuno la rimette su Spento, e non riparte. */
-  assert.equal(
-    laNotte({
+  assert.deepEqual(riparte.comando, { modo: "now" });
+  assert.equal(riparte.perche, "riparte");
+  assert.equal(riparte.memoria.sessione.riprese, 1);
+  /* Un minuto dopo, se evcc la rimette ancora altrove, non si insiste subito. */
+  const presto = laNotte({
+    impostazioni: ACCESA,
+    memoria: riparte.memoria,
+    auto: auto({ modo: "pv" }),
+    adesso: alle(17, 1, 1),
+  });
+  assert.equal(presto.comando, null);
+  /* E dopo RIPRESE_MAX volte ci si arrende, ma alle 5 si ferma lo stesso. */
+  let memoria = riparte.memoria;
+  for (let k = 0; k < RIPRESE_MAX + 2; k += 1)
+    memoria = laNotte({
       impostazioni: ACCESA,
-      memoria: aMano.memoria,
+      memoria,
       auto: auto({ modo: "pv" }),
-      adesso: alle(17, 2),
-    }).comando,
-    null,
-  );
-  assert.equal(
-    laNotte({
-      impostazioni: ACCESA,
-      memoria: aMano.memoria,
-      auto: auto({ modo: "pv" }),
-      adesso: alle(17, 5, 1),
-    }).comando,
-    null,
-  );
-  /* Ma la notte dopo si', da capo. */
-  assert.deepEqual(
-    laNotte({
-      impostazioni: ACCESA,
-      memoria: aMano.memoria,
-      auto: auto({ modo: "pv" }),
-      adesso: alle(17, 23),
-    }).comando,
-    {
-      modo: "now",
-    },
-  );
+      adesso: alle(17, 1, 3 * (k + 1)),
+    }).memoria;
+  assert.equal(memoria.sessione.riprese, RIPRESE_MAX);
+  const alleCinque = laNotte({
+    impostazioni: ACCESA,
+    memoria,
+    auto: auto({ modo: "now" }),
+    adesso: alle(17, 5, 1),
+  });
+  assert.deepEqual(alleCinque.comando, { modo: "off" });
+  assert.equal(alleCinque.memoria.esito.motivo, "orario");
 });
 
-test("l'auto staccata chiude la notte e rimette «Poi»", () => {
-  const parte = laNotte({ impostazioni: ACCESA, memoria: {}, auto: auto(), adesso: alle(16, 23) });
+test("staccata nella fascia: la notte non si chiude, e quando torna la spina riparte", () => {
   const via = laNotte({
     impostazioni: ACCESA,
-    memoria: parte.memoria,
+    memoria: partita(),
     auto: auto({ modo: "now", collegata: false, kwh: 0 }),
     adesso: alle(17, 0, 30),
   });
-  assert.deepEqual(via.comando, { modo: "off" });
-  assert.equal(via.memoria.esito.motivo, "staccata");
-  /* Rimessa la spina nella stessa notte non riparte: la notte e' chiusa. */
-  assert.equal(
+  assert.equal(via.comando, null);
+  assert.ok(via.memoria.sessione, "la notte resta aperta");
+  /* Rimessa la spina, evcc si e' rimesso su Solare: si rimette Veloce. */
+  const torna = laNotte({
+    impostazioni: ACCESA,
+    memoria: via.memoria,
+    auto: auto({ modo: "pv" }),
+    adesso: alle(17, 1),
+  });
+  assert.deepEqual(torna.comando, { modo: "now" });
+  /* Staccata fino alle 5: alle 5 si mette «Poi». */
+  const fine = laNotte({
+    impostazioni: ACCESA,
+    memoria: via.memoria,
+    auto: auto({ modo: "now", collegata: false }),
+    adesso: alle(17, 5, 1),
+  });
+  assert.deepEqual(fine.comando, { modo: "off" });
+});
+
+test("collegata ma ferma sotto il limite: dopo cinque minuti la si sveglia, al piu' due volte", () => {
+  const ferma = (memoria, minuti) =>
     laNotte({
       impostazioni: ACCESA,
-      memoria: via.memoria,
-      auto: auto({ modo: "off" }),
-      adesso: alle(17, 1),
-    }).comando,
-    null,
-  );
+      memoria,
+      auto: auto({ modo: "now", inCarica: false, soc: 50 }),
+      adesso: alle(17, 1, minuti),
+    });
+  let d = ferma(partita(), 0);
+  assert.equal(d.comando, null);
+  d = ferma(d.memoria, FERMA_DA / MINUTO);
+  assert.deepEqual(d.comando, { modo: "off" });
+  assert.equal(d.perche, "sveglio-l-auto");
+  /* evcc spento dalla sveglia: si riaccende subito, senza contarla come lite. */
+  const riaccesa = laNotte({
+    impostazioni: ACCESA,
+    memoria: d.memoria,
+    auto: auto({ modo: "off" }),
+    adesso: alle(17, 1, FERMA_DA / MINUTO + 1),
+  });
+  assert.deepEqual(riaccesa.comando, { modo: "now" });
+  assert.equal(riaccesa.perche, "sveglia");
+  assert.equal(riaccesa.memoria.sessione.riprese, 0);
+  /* Piena al limite e ferma: non si sveglia niente, si chiude. */
+  const piena = laNotte({
+    impostazioni: ACCESA,
+    memoria: partita(),
+    auto: auto({ modo: "now", inCarica: false, soc: 80, limite: 80 }),
+    adesso: alle(17, 2),
+  });
+  assert.equal(piena.memoria.esito.motivo, "limite");
+});
+
+test("avviata a mano nella fascia, a notte chiusa: alle 5 si ferma lo stesso", () => {
+  /* Stanotte non partiva: sopra la soglia. */
+  const sopra = impostazioniPulite({ attiva: true, sotto: 60 });
+  const non = laNotte({
+    impostazioni: sopra,
+    memoria: {},
+    auto: auto({ soc: 70 }),
+    adesso: alle(16, 23),
+  });
+  assert.equal(non.memoria.esito.tipo, "non-parte");
+  /* Qualcuno la mette su Veloce a mano: la notte la prende in carico. */
+  const presa = laNotte({
+    impostazioni: sopra,
+    memoria: non.memoria,
+    auto: auto({ soc: 70, modo: "now" }),
+    adesso: alle(17, 0, 30),
+  });
+  assert.equal(presa.perche, "adottata");
+  assert.equal(presa.comando, null);
+  const fine = laNotte({
+    impostazioni: sopra,
+    memoria: presa.memoria,
+    auto: auto({ soc: 75, modo: "now" }),
+    adesso: alle(17, 5, 1),
+  });
+  assert.deepEqual(fine.comando, { modo: "off" });
 });
 
 test("gia' piena al limite di evcc: non parte", () => {
@@ -447,8 +519,20 @@ test("la lettura dell'auto: Wh in kWh, il cavo, e chi non lo dice e' collegata",
     soc: 42.4,
     limite: 80,
     collegata: true,
+    inCarica: null,
     kwh: 6.8,
   });
+  /* Se sta caricando lo dice evcc: «charging» acceso o spento. */
+  assert.equal(
+    letturaDellAuto(entita, { ...stati, "binary_sensor.evcc_lp1_charging": { state: "on" } })
+      .inCarica,
+    true,
+  );
+  assert.equal(
+    letturaDellAuto(entita, { ...stati, "binary_sensor.evcc_lp1_charging": { state: "off" } })
+      .inCarica,
+    false,
+  );
   assert.equal(
     letturaDellAuto(entita, { ...stati, "binary_sensor.evcc_lp1_connected": { state: "off" } })
       .collegata,

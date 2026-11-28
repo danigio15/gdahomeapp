@@ -453,8 +453,8 @@ function scheletro() {
     <div class="dm-rn-coppia"><span class="dm-rn-nome">${esc(t("Si ferma", "Stops"))}</span><b class="dm-rn-valore" data-rn="ferma"></b></div>
     <small class="dm-rn-nota">${esc(
       t(
-        "Quello che arriva prima. Il limite lo legge da evcc: se lo cambi lì, cambia anche qui.",
-        "Whichever comes first. The limit is read from evcc: change it there and it changes here too.",
+        "Quello che arriva prima. Il limite lo legge da evcc: se lo cambi lì, cambia anche qui. Se nella fascia la ricarica si interrompe, riparte da sola; se la avvii a mano, si ferma lo stesso all'ora stabilita.",
+        "Whichever comes first. The limit is read from evcc: change it there and it changes here too. If charging stops during the window it restarts by itself; if you start it by hand, it still stops at the set time.",
       ),
     )}</small>
   </div>
