@@ -2527,7 +2527,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome' | head -n 6",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|la plancia si vede' | head -n 8",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di
@@ -2546,6 +2546,12 @@ export class Installatore {
       true,
       40_000,
     );
+    /* I bordi dello schermo, come li disegna Android: una cattura (raw, senza
+     * PNG) e la luminosita' dei pixel dal bordo verso l'interno, a meta' di
+     * ognuno dei quattro lati. Sul Salone a riposo si vede una striscia
+     * chiara di lato: se nella cattura c'e', la disegna il software; se non
+     * c'e', e' il vetro o la luce dello schermo. */
+    await chiedi("Lo schermo, ai bordi", BORDI_DELLO_SCHERMO, true, 60_000);
     /* Il logo SONOFF dell'accensione, prima di Android: sui Rockchip sta
      * nella partizione «resource», insieme all'albero dei dispositivi. Qui
      * si legge e basta: quanto e' grande e cosa c'e' dentro. */
@@ -2656,6 +2662,22 @@ export function filiAlLavoro(pkg, secondi = 8) {
 /* Il profilo della plancia detto in chiaro: quanto del tempo il filo della
  * pagina ha lavorato (script, stili, impaginazione: da Performance.getMetrics),
  * e le funzioni che si sono prese di piu', col file e la riga. */
+/* La cattura dello schermo e i suoi bordi (vedi l'analisi). La cattura e'
+ * nel verso dello schermo, non in quello in cui sta il pannello: i quattro
+ * lati si dicono tutti. Numeri da 0 (nero) a 255 (bianco), dal pixel sul
+ * bordo verso l'interno. */
+export const BORDI_DELLO_SCHERMO = [
+  "F=/data/local/tmp/gda-schermo.raw",
+  'screencap "$F" 2>/dev/null || { echo "la cattura non riesce"; exit 0; }',
+  'set -- $(od -An -tu4 -N8 "$F"); W=$1; H=$2',
+  'echo "cattura ${W}x${H} · dal bordo: 0 1 2 3 4 6 8 12 16 24 32 48"',
+  'px() { o=$(( 12 + ($2 * W + $1) * 4 )); set -- $(dd if="$F" bs=1 skip=$o count=3 2>/dev/null | od -An -tu1); [ $# -ge 3 ] || { echo -; return; }; echo $(( ($1 + $2 + $3) / 3 )); }',
+  'for lato in sopra sotto sinistra destra; do r=""; for i in 0 1 2 3 4 6 8 12 16 24 32 48; do',
+  "  case $lato in sopra) x=$((W / 2)); y=$i ;; sotto) x=$((W / 2)); y=$((H - 1 - i)) ;; sinistra) x=$i; y=$((H / 2)) ;; destra) x=$((W - 1 - i)); y=$((H / 2)) ;; esac",
+  '  r="$r $(px $x $y)"; done; echo "$lato:$r"; done',
+  'rm -f "$F"',
+].join("\n");
+
 /* Eseguito dentro la pagina del pannello (`_alMicroscopio`): la misura della
  * finestra, se qualcosa sborda a destra, e gli elementi che stanno negli
  * ultimi pixel del bordo destro, a tre altezze, con la loro misura. */

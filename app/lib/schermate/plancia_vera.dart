@@ -28,6 +28,7 @@ import '../auto/qui.dart' as auto;
 import '../casa/collegamento.dart';
 import '../casa/impostazioni.dart';
 import '../licenza/licenza.dart' show ComeStaLaLicenza;
+import '../muro/sul_muro.dart' show sulMuro;
 import '../parole.dart';
 import '../plancia/il_fondo.dart';
 import '../plancia/servitore_qui/qui.dart';
@@ -306,6 +307,10 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
   void _ilVeloHaAspettato() {
     _scadenzaDelVelo = null;
     if (!mounted || _siVede) return;
+    /* Sul pannello a muro, nel registro di Android: l'analisi dell'add-on
+     * lo mette accanto ai passi dell'accensione, e si vede quanto del minuto
+     * d'avvio e' della plancia. */
+    if (sulMuro) debugPrint('GdAHome Muro: la plancia si vede');
     setState(() => _siVede = true);
   }
 
