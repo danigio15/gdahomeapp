@@ -12,4 +12,4 @@ import "../src/sections/beta25-real-device-fixes-section.js";
 import "../src/sections/beta25-compatibility-section.js";
 import "../src/sections/beta26-real-device-stability-section.js";
 import "../src/sections/segnalazioni-section.js";
-export const BUILD_INFO = Object.freeze({"generated":true,"integrationVersion":"1.19.57","dashboardVersion":"1.19.57","moduleVersion":14,"schemaVersion":4,"date":"2026-11-28T20:37:03+00:00","commit":"2ab4bfebc1168da155a46245324d8ddc58e99cb8","assetHash":"12ad9073a4c19238"});
+export const BUILD_INFO = Object.freeze({"generated":true,"integrationVersion":"1.19.57","dashboardVersion":"1.19.57","moduleVersion":14,"schemaVersion":4,"date":"2026-11-28T20:54:28+00:00","commit":"0ff2a86da2eec5e86e719d9c94ef6a0f2cc7d450","assetHash":"1dddb6bf81f0f01b"});

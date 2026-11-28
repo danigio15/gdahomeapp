@@ -20,6 +20,18 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   schermo del Salone l'ha trovata: una colonna di un pixel col colore dello
   sfondo chiaro della pagina, rimasta scoperta sul bordo sotto il riposo
   nero. A riposo ora anche il fondo della pagina è scuro.
+- **Il pannello del Corridoio va di nuovo a riposo.** Il suo sensore di
+  prossimità non dice 0 o 1 come quello del Salone: dà una misura che non va
+  mai a zero (12, 14, 18… a stanza vuota), e l'app la leggeva come «c'è
+  sempre qualcuno». Ora, se il sensore misura, l'app impara il suo valore a
+  stanza vuota e «vicino» è uno scarto netto sopra quello.
+- **I nomi delle luci si leggono tutti.** Sul pannello piccolo «Lampadario
+  Cucina» e «Corridoio Bagno» finivano coi puntini: ora il nome va su due
+  righe.
+- **L'analisi prova la rete con pacchetti più piccoli** quando verso il
+  pannello va lenta: sul Corridoio arrivano 0,07 MB/s e si perdono i
+  pacchetti grandi, ed è per questo che la plancia ci mette più di un minuto
+  ad apparire dopo un aggiornamento (79 secondi misurati).
 - L'analisi, nella parte «Avvio», mostra le righe più recenti dell'app (prima
   si fermava alle prime e tagliava quelle che servono).
 

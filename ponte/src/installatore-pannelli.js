@@ -1404,11 +1404,26 @@ export class Installatore {
       const prima = await giro();
       const sveglia = await this._svegliaLaRete(indirizzo);
       const dopo = await giro();
-      return [
+      const righe = [
         `Wi-Fi com'era: ${prima}`,
         sveglia ? sveglia : "risparmio Wi-Fi: nessun comando per spegnerlo su questo pannello",
         `Wi-Fi sveglio: ${dopo}`,
-      ].join("\n");
+      ];
+      /* Verso il Corridoio arrivano 0,07 MB/s, e i ping grandi (1500 byte)
+       * si perdono quando i piccoli passano. Se e' la misura dei pacchetti, con
+       * pacchetti piu' piccoli il trasferimento riparte: si prova, e si torna
+       * com'era. */
+      if (!/verso il pannello: (?:[1-9]|0,[2-9])/.test(dopo)) {
+        try {
+          await this.adb.shell(indirizzo, "ip link set wlan0 mtu 1280", { root: true });
+          righe.push(`pacchetti piu' piccoli (MTU 1280): ${await giro()}`);
+        } finally {
+          await this.adb
+            .shell(indirizzo, "ip link set wlan0 mtu 1500", { root: true })
+            .catch(() => {});
+        }
+      }
+      return righe.join("\n");
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await this.adb

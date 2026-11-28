@@ -7960,7 +7960,7 @@ ${MURO} .mu-luce-ic svg{width:55%;height:55%}
 ${MURO} .mu-luce-pct{font-family:Oswald,Inter,sans-serif;font-weight:500;font-size:clamp(22px,min(22cqh,15cqw),40px);line-height:1;color:#92400e;background:#fff7e6;box-shadow:inset 0 0 0 1.5px #fbbf24;border-radius:12px;padding:5px 10px 6px}
 ${MURO} .mu-luce-pct small{font-size:.45em;margin-left:2px}
 ${MURO} .mu-luce-giu{min-width:0}
-${MURO} .mu-luce-a .mu-fam-nome.mu-osw{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+${MURO} .mu-luce-a .mu-fam-nome.mu-osw{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:0;white-space:normal;overflow:hidden;overflow-wrap:break-word;text-overflow:ellipsis;line-height:1.12}
 ${MURO} .mu-luce-st{font-size:clamp(11px,9cqh,14px);font-weight:600;color:var(--text-dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-luce-a.mu-luce-on{background:var(--card-bg);box-shadow:none}
 ${MURO} .mu-luce-a.mu-luce-on .mu-luce-ic{background:#fff7e6;color:#d97706;box-shadow:inset 0 0 0 1.5px #fbbf24}

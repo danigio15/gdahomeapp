@@ -118,3 +118,13 @@ test("a riposo il fondo della pagina e' scuro, anche col tema chiaro", async () 
   assert.ok(muro.indexOf("dm-muro-riposo body{background") > muro.indexOf("dm-muro-chiaro body{background"));
   assert.match(muro, /classList\?\.remove\("dm-muro-acceso", "dm-muro-chiaro", "dm-muro-riposo"\)/);
 });
+
+/* «I testi non entrano tutti nella card»: sull'86 «Lampadario C…»,
+ * «Corridoio Bag…». Il nome della luce va su due righe, poi i puntini. */
+test("il nome della luce sta su due righe prima dei puntini", async () => {
+  const muro = await read("../src/sections/plancia-a-muro-section.js");
+  const regola = muro.match(/\.mu-luce-a \.mu-fam-nome\.mu-osw\{[^}]*\}/)?.[0] || "";
+  assert.match(regola, /-webkit-line-clamp:2/);
+  assert.match(regola, /white-space:normal/);
+  assert.doesNotMatch(regola, /white-space:nowrap/);
+});

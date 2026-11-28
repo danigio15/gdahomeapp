@@ -24,6 +24,7 @@ import io.flutter.embedding.engine.FlutterEngineCache
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
+import com.gdahome.gdahome.sensori.Prossimita
 
 /*
  * Una FlutterFragmentActivity e non una FlutterActivity.
@@ -242,6 +243,9 @@ class MainActivity : FlutterFragmentActivity() {
             ""
         }
 
+    private var prossimitaCheMisura = false
+    private val prossimita = Prossimita()
+
     private var sensoriVoluti: Set<String> = emptySet()
     private var sensoriInAscolto = false
     private var vicinoDetto: Boolean? = null
@@ -259,10 +263,22 @@ class MainActivity : FlutterFragmentActivity() {
                      * la regola di Android il pannello si sentiva sempre
                      * «vicino» (o mai), e la prossimita' non faceva niente. */
                     val valore = evento.values[0]
-                    val vicino = if (prossimitaAlContrario) {
-                        valore > 0f
-                    } else {
-                        valore < minOf(evento.sensor.maximumRange, 5f)
+                    /* Non tutti gli NSPanel dicono 0 e 1. Quello da 86 del
+                     * Corridoio dice una misura che non va mai a zero (12,
+                     * 14, 18… a stanza vuota): letta come «1 = qualcuno», il
+                     * pannello si sentiva sempre qualcuno davanti e non
+                     * andava mai a riposo. Un valore che non e' ne' 0 ne' 1
+                     * dice che il sensore misura: allora vale lo scarto dal
+                     * suo fondo ([Prossimita]). */
+                    if (prossimitaAlContrario && valore != 0f && valore != 1f) {
+                        /* Solo sull'NSPanel: altrove un sensore dice 0 o il
+                         * suo massimo (5 cm), e non misura niente. */
+                        prossimitaCheMisura = true
+                    }
+                    val vicino = when {
+                        prossimitaCheMisura -> prossimita.vicino(valore, vicinoDetto == true)
+                        prossimitaAlContrario -> valore > 0f
+                        else -> valore < minOf(evento.sensor.maximumRange, 5f)
                     }
                     if (vicino == vicinoDetto) return
                     vicinoDetto = vicino
