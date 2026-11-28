@@ -14,6 +14,28 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.56
+
+- **All'accensione la plancia arriva prima.** Dall'analisi del Salone,
+  Android è pronto in 32 secondi; poi GdAHome OS disegnava la sua schermata
+  (4 secondi, a pannello appena acceso), aspettava ancora mezzo secondo e
+  solo dopo apriva GdAHome. Ora apre GdAHome per prima cosa, e la sua
+  schermata si prepara dietro.
+- **Via anche mosquitto, il server MQTT di Sonoff.** Sul Corridoio girava
+  ancora, dalla stessa cartella di zgateway: la pila Zigbee di Silicon Labs
+  che Sonoff usa per il suo gateway. Ora la cartella va da parte tutta, coi
+  suoi programmi fermati prima (ritocco 7). «Rimetti Sonoff» la rimette, e
+  rimette le cose all'indietro: la cartella prima del suo file.
+- **Fra i programmi che partono all'avvio non c'è più niente di Sonoff**
+  (sul Salone, e sul Corridoio con questa versione): restano Android, i pezzi
+  della scheda Rockchip e GdAHome.
+- **L'analisi dice quando la plancia si vede**, accanto ai passi
+  dell'accensione: si sa quanto del minuto d'avvio è della plancia.
+- **L'analisi fotografa i bordi dello schermo**: per la striscia chiara sul
+  lato del Salone a riposo. Nella pagina della plancia non c'è (lo schermo
+  di riposo la copre fino all'ultimo pixel): se non c'è nemmeno nella
+  cattura di Android, è il vetro o la luce dello schermo.
+
 ## 1.19.55
 
 - **Sul pannello a muro niente tasto dell'assistente.** Il cerchio blu in

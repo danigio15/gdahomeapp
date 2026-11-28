@@ -171,6 +171,12 @@ export const ALTRE_SUPERFLUE =
   "^(org\\.chromium\\.webview_shell|acr\\.browser\\..*|org\\.fdroid\\..*|com\\.termux(\\..*)?|com\\.rockchip\\.devicetest|com\\.DeviceTest|com\\.cghs\\.stresstest|com\\.android\\.gl2jni|android\\.rk\\.RockVideoPlayer)$";
 /* I programmi Sonoff che init lancia da se', per nome del file. */
 export const PROGRAMMI_DI_SONOFF = ["zgateway"];
+/* Le cartelle intere del software Sonoff fuori dalle app: la pila Zigbee di
+ * Silicon Labs che Sonoff usa per il suo gateway. Tolto zgateway, sul
+ * Corridoio ci girava ancora mosquitto, il server MQTT di Sonoff, dalla
+ * stessa cartella. Si fermano i programmi che ne vengono e la cartella va da
+ * parte tutta. */
+export const CARTELLE_DI_SONOFF = ["/vendor/bin/siliconlabs_host"];
 /* Le app Android inutili a muro: si tolgono per avere memoria (SUPERFLUE_RE). */
 export const SUPERFLUE =
   "^com\\.android\\.(browser|calendar|contacts|dialer|mms|email|exchange|gallery3d|gallery|music|musicfx|camera2?|deskclock|calculator2|soundrecorder|quicksearchbox|launcher3?|wallpaper\\.livepicker|wallpapercropper|dreams\\..*|printspooler|bips|egg|htmlviewer|bookmarkprovider|galaxy4|noisefield|phasebeam|magicsmoke|musicvis|stk|calllogbackup|cellbroadcastreceiver|emergency|smspush|onetimeinitializer|apps\\.tag|printservice\\.recommendation|traceur|companiondevicemanager|wallpaper|webview\\.shell)$";
@@ -285,6 +291,14 @@ function righeDeiProgrammiSonoff() {
     '    FERMI="$FERMI $servizi"; echo "RESTA $nome (fermato, e fermato a ogni accensione)"',
     "  fi; via_no=0",
     "done",
+    `for dir in ${CARTELLE_DI_SONOFF.join(" ")}; do`,
+    '  [ -d "$dir" ] || continue',
+    '  nome=$(basename "$dir")',
+    '  grep -q "^$nome|" $R/manifest.txt 2>/dev/null && continue',
+    '  for p in /proc/[0-9]*; do e=$(readlink $p/exe 2>/dev/null); case "$e" in "$dir"/*) kill ${p#/proc/} 2>/dev/null ;; esac; done',
+    '  case "$dir" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 ;; esac',
+    '  if mv "$dir" $R/$nome.removed 2>/dev/null; then echo "$nome|$dir" >> $R/manifest.txt; echo "TOLTA $nome (programmi Sonoff, $dir)"; else echo "RESTA $nome ($dir non si sposta)"; fi',
+    "done",
     'if [ -n "$(echo $FERMI)" ]; then',
     "  { echo '# GdAHome OS: i programmi Sonoff fermi (installatore-pannelli.js)'; echo 'on property:sys.boot_completed=1'; for s in $FERMI; do echo \"    stop $s\"; done; } > /system/etc/init/gdahome-sonoff.rc",
     "  chmod 644 /system/etc/init/gdahome-sonoff.rc; chcon u:object_r:system_file:s0 /system/etc/init/gdahome-sonoff.rc 2>/dev/null || true",
@@ -386,8 +400,8 @@ export function scriptDiSistema() {
  * l'animazione d'avvio nuova («GdAHome» e non «GDAHOME»), rimessa. 5: le app
  * che Android non lasciava togliere (NSPanelTools) e i programmi Sonoff
  * lanciati da init (zgateway). 6: l'animazione del 120 in orizzontale, e
- * piu' leggera. */
-export const RITOCCO = 6;
+ * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). */
+export const RITOCCO = 7;
 export function scriptDelRitocco() {
   return [
     ...INTESTAZIONE(),
@@ -415,10 +429,16 @@ export function scriptDelRipristino() {
     "for R in /system/gdahome-removed /data/gdahome-removed-system; do",
     "  [ -d $R ] || continue",
     "  [ -f $R/bootanimation.zip.orig ] || [ -f /system/gdahome-removed/bootanimation.zip.orig ] || [ -f /data/gdahome-removed-system/bootanimation.zip.orig ] || rm -f /system/media/bootanimation.zip",
-    '  [ -f $R/manifest.txt ] && while IFS="|" read -r pkg via; do',
+    /* All'indietro: l'ultima cosa tolta torna per prima. Una cartella tolta
+     * dopo un suo file (zgateway, poi la sua cartella) torna prima, e il file
+     * ritrova il suo posto. */
+    '  [ -f $R/manifest.txt ] && { tac $R/manifest.txt 2>/dev/null || cat $R/manifest.txt; } | while IFS="|" read -r pkg via; do',
     '    case "$via" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 ;; esac',
-    '    [ -e $R/$pkg.removed ] && mv $R/$pkg.removed "$via" && { restorecon -R "$via" 2>/dev/null; echo "RIMESSA $pkg"; }',
-    "  done < $R/manifest.txt",
+    '    [ -e $R/$pkg.removed ] && mkdir -p "$(dirname "$via")" && mv $R/$pkg.removed "$via" && { restorecon -R "$via" 2>/dev/null; echo "RIMESSA $pkg"; }',
+    "  done",
+    /* Il giro sopra sta in una pipe, e quello che segna resta li': /vendor si
+     * richiude se nel manifesto c'era qualcosa di suo. */
+    "  grep -q '|/vendor/' $R/manifest.txt 2>/dev/null && VEN=1",
     "  [ -f $R/bootanimation.zip.orig ] && mv $R/bootanimation.zip.orig /system/media/bootanimation.zip",
     "  [ -f $R/oem-bootanimation.zip.orig ] && mkdir -p /oem/media && mv $R/oem-bootanimation.zip.orig /oem/media/bootanimation.zip && echo RIMESSA animazione Sonoff",
     "  [ -f $R/build.prop.orig ] && cp -p $R/build.prop.orig /system/build.prop",
@@ -2527,7 +2547,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome' | head -n 6",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|la plancia si vede' | head -n 8",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di
@@ -2546,6 +2566,12 @@ export class Installatore {
       true,
       40_000,
     );
+    /* I bordi dello schermo, come li disegna Android: una cattura (raw, senza
+     * PNG) e la luminosita' dei pixel dal bordo verso l'interno, a meta' di
+     * ognuno dei quattro lati. Sul Salone a riposo si vede una striscia
+     * chiara di lato: se nella cattura c'e', la disegna il software; se non
+     * c'e', e' il vetro o la luce dello schermo. */
+    await chiedi("Lo schermo, ai bordi", BORDI_DELLO_SCHERMO, true, 60_000);
     /* Il logo SONOFF dell'accensione, prima di Android: sui Rockchip sta
      * nella partizione «resource», insieme all'albero dei dispositivi. Qui
      * si legge e basta: quanto e' grande e cosa c'e' dentro. */
@@ -2656,6 +2682,22 @@ export function filiAlLavoro(pkg, secondi = 8) {
 /* Il profilo della plancia detto in chiaro: quanto del tempo il filo della
  * pagina ha lavorato (script, stili, impaginazione: da Performance.getMetrics),
  * e le funzioni che si sono prese di piu', col file e la riga. */
+/* La cattura dello schermo e i suoi bordi (vedi l'analisi). La cattura e'
+ * nel verso dello schermo, non in quello in cui sta il pannello: i quattro
+ * lati si dicono tutti. Numeri da 0 (nero) a 255 (bianco), dal pixel sul
+ * bordo verso l'interno. */
+export const BORDI_DELLO_SCHERMO = [
+  "F=/data/local/tmp/gda-schermo.raw",
+  'screencap "$F" 2>/dev/null || { echo "la cattura non riesce"; exit 0; }',
+  'set -- $(od -An -tu4 -N8 "$F"); W=$1; H=$2',
+  'echo "cattura ${W}x${H} · dal bordo: 0 1 2 3 4 6 8 12 16 24 32 48"',
+  'px() { o=$(( 12 + ($2 * W + $1) * 4 )); set -- $(dd if="$F" bs=1 skip=$o count=3 2>/dev/null | od -An -tu1); [ $# -ge 3 ] || { echo -; return; }; echo $(( ($1 + $2 + $3) / 3 )); }',
+  'for lato in sopra sotto sinistra destra; do r=""; for i in 0 1 2 3 4 6 8 12 16 24 32 48; do',
+  "  case $lato in sopra) x=$((W / 2)); y=$i ;; sotto) x=$((W / 2)); y=$((H - 1 - i)) ;; sinistra) x=$i; y=$((H / 2)) ;; destra) x=$((W - 1 - i)); y=$((H / 2)) ;; esac",
+  '  r="$r $(px $x $y)"; done; echo "$lato:$r"; done',
+  'rm -f "$F"',
+].join("\n");
+
 /* Eseguito dentro la pagina del pannello (`_alMicroscopio`): la misura della
  * finestra, se qualcosa sborda a destra, e gli elementi che stanno negli
  * ultimi pixel del bordo destro, a tre altezze, con la loro misura. */
