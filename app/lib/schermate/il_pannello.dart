@@ -157,7 +157,7 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
     if (!mounted) return;
     setState(() {
       _lavora = false;
-      if (r != null && cosa['cosa'] != 'riavvia') _zigbee = r;
+      if (r != null && cosa['cosa'] == 'zigbee') _zigbee = r;
     });
   }
 
@@ -432,6 +432,37 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
           ),
         ),
         const SizedBox(height: 16),
+        /* L'aggiornamento parte da solo (poco dopo che l'add-on si aggiorna, poi
+         * ogni sei ore); questo lo chiede adesso. Lo fa l'add-on: installa
+         * sopra, e l'app si riapre da sola. */
+        FilledButton.tonalIcon(
+          key: const Key('pannello-aggiorna'),
+          icon: const Icon(Icons.system_update_alt_rounded),
+          label: Text(
+            inLingua(it: 'Aggiorna il software', en: 'Update the software'),
+          ),
+          onPressed: _lavora
+              ? null
+              : () async {
+                  await _faiAllaCasa({'cosa': 'aggiorna'});
+                  if (!mounted || _guaio.isNotEmpty) return;
+                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        inLingua(
+                          it:
+                              'Aggiornamento partito: se c\'è qualcosa di nuovo, '
+                              'l\'app si chiude e si riapre da sola.',
+                          en:
+                              'Update started: if there is something new, '
+                              'the app closes and reopens by itself.',
+                        ),
+                      ),
+                    ),
+                  );
+                },
+        ),
+        const SizedBox(height: 12),
         FilledButton.tonalIcon(
           key: const Key('pannello-riavvia'),
           icon: const Icon(Icons.restart_alt_rounded),

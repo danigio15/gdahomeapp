@@ -998,6 +998,14 @@ export class Pannelli {
       await this.installatore.riavvia({ indirizzo: pannello.indirizzo });
       return { fatto: true };
     }
+    /* «Perche' non metti un tasto aggiorna sulla plancia?» Dal menu del
+     * pannello: l'aggiornamento parte come dalla console, e la risposta torna
+     * subito — l'app che lo chiede e' una di quelle che si reinstallano. */
+    if (detto.cosa === "aggiorna") {
+      if (this.lavori.has(pannello.id)) return { avviato: true, gia: true };
+      this._aggiorna(pannello);
+      return { avviato: true };
+    }
     if (detto.cosa === "zigbee") {
       if (typeof this.installatore.zigbee !== "function") return { attivo: false };
       return this.installatore.zigbee({

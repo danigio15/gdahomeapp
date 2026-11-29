@@ -1057,6 +1057,15 @@ test("il pannello chiede alla casa di riavviarsi o dello Zigbee: solo per se ste
       indirizzo: "10.0.0.1",
       attivo: null,
     });
+    /* «Aggiorna il software» dal menu del pannello: parte subito, come dalla
+     * console, e due tocchi non fanno due aggiornamenti. */
+    assert.deepEqual(await pannelli.dalPannello("dm_s", { cosa: "aggiorna" }), { avviato: true });
+    assert.deepEqual(await pannelli.dalPannello("dm_s", { cosa: "aggiorna" }), {
+      avviato: true,
+      gia: true,
+    });
+    await finoAllaFine(pannelli, "pm_s");
+    assert.equal(inst.fatti.filter((f) => f === "aggiorna").length, 1);
     /* Un telefono non e' un pannello. */
     await assert.rejects(
       () => pannelli.dalPannello("dm_telefono", { cosa: "riavvia" }),

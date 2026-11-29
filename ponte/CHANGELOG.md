@@ -27,7 +27,9 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   capovolto: giralo», per il verso. «Rimetti il software Sonoff» rimette
   prima anche il logo SONOFF, dalla copia.
 - **«Aggiorna il software» nel menu del pannello**, per non aspettare il giro
-  automatico.
+  automatico: nella console, e anche sul pannello stesso, nel menu di lato
+  sotto «Informazioni», accanto a «Riavvia il pannello». L'aggiornamento lo fa
+  l'add-on, e l'app si riapre da sola.
 - **Il tasto della luce si riempie giusto.** Al tocco di una luce spenta
   compariva prima una striscia gialla in fondo, sotto «Spenta», e il tasto si
   riempiva solo quando rispondeva la casa; spegnendola restava scritto
