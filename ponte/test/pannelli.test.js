@@ -1066,3 +1066,62 @@ test("il pannello chiede alla casa di riavviarsi o dello Zigbee: solo per se ste
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/* «Il logo GdAHome deve essere sostituito a prescindere, non a scelta
+ * dell'utente.» Il giro degli aggiornamenti lo mette su ogni pannello
+ * GdAHome OS acceso (non sui leggeri, che non hanno il root), e il ritorno a
+ * Sonoff rimette prima il logo SONOFF dalla copia. */
+test("il logo GdAHome si mette da solo, e Sonoff si riporta il suo", async () => {
+  const dir = cartella();
+  try {
+    const loghi = [];
+    const pezzi = { os: { codice: 620, nome: "2.0.0" }, muro: { codice: 621, nome: "1.19.37" } };
+    const installatore = {
+      versioniDeiPezzi: () => pezzi,
+      async versioniSulPannello() {
+        return pezzi;
+      },
+      daAggiornare: () => [],
+      async logoDellAccensione({ indirizzo, cosa, soloConLaCopia = false }) {
+        loghi.push({ indirizzo, cosa, soloConLaCopia });
+        return { fatto: true, logo: cosa === "sonoff" ? "sonoff" : "diritto", giro: 90 };
+      },
+      async sonoff() {
+        loghi.push({ cosa: "software sonoff" });
+        return { fatto: true };
+      },
+    };
+    const adb = {
+      async provaCollegamento() {
+        return { ok: true, causa: "" };
+      },
+    };
+    const pannelli = new Pannelli({ cartella: dir, adb, installatore, licenze: premium });
+    pannelli.archivio.dati.pannelli.push(
+      { id: "pm_a", indirizzo: "192.168.1.100", stato: "pronto", ritocco: RITOCCO },
+      {
+        id: "pm_b",
+        indirizzo: "192.168.1.120",
+        stato: "pronto",
+        percorso: "leggero",
+        ritocco: RITOCCO,
+      },
+    );
+    await pannelli.controllaGliAggiornamenti();
+    assert.deepEqual(loghi, [
+      { indirizzo: "192.168.1.100", cosa: "gdahome", soloConLaCopia: false },
+    ]);
+    assert.equal(pannelli.archivio.dati.pannelli[0].logo, "diritto");
+
+    /* Rimettere Sonoff: prima il logo, solo se la copia c'e', poi il resto. */
+    loghi.length = 0;
+    await pannelli.azione("pm_a", "sonoff");
+    await finoAllaFine(pannelli, "pm_a");
+    assert.deepEqual(loghi, [
+      { indirizzo: "192.168.1.100", cosa: "sonoff", soloConLaCopia: true },
+      { cosa: "software sonoff" },
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -14,6 +14,23 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.61
+
+- **Il logo GdAHome all'accensione adesso funziona.** Sul Salone si fermava
+  con «Qualcosa non ha funzionato»: la copia di sicurezza della partizione
+  stava in una cartella che solo il root può leggere, e `adb` la scarica
+  senza root. Ora passa da `/data/local/tmp` e da lì se ne va. Non era stato
+  scritto niente: la copia viene prima di ogni scrittura.
+- **Il logo non è una scelta.** Si mette da solo su ogni pannello con
+  GdAHome OS: dopo l'installazione, dopo ogni aggiornamento e al giro degli
+  aggiornamenti; se c'è già non si riscrive. Nel menu resta solo «Logo
+  capovolto: giralo», per il verso. «Rimetti il software Sonoff» rimette
+  prima anche il logo SONOFF, dalla copia.
+- **«Aggiorna il software» nel menu del pannello**, per non aspettare il giro
+  automatico.
+- Se il logo non va, la console dice il perché vero, non «Qualcosa non ha
+  funzionato».
+
 ## 1.19.60
 
 - **Il logo GdAHome all'accensione.** Il logo SONOFF che compare appena si

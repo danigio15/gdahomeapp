@@ -2261,7 +2261,7 @@ export class Installatore {
    *
    * `cosa`: «gdahome» lo mette, «gira» lo capovolge (se esce a testa in giu'),
    * «sonoff» rimette quello di prima, dalla copia. */
-  async logoDellAccensione({ indirizzo, cosa = "gdahome" }) {
+  async logoDellAccensione({ indirizzo, cosa = "gdahome", soloConLaCopia = false }) {
     if (!["gdahome", "gira", "sonoff"].includes(cosa))
       throw perUtente("Non so cosa fare col logo.");
     if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
@@ -2292,7 +2292,10 @@ export class Installatore {
       await this.adb.getprop(indirizzo, "ro.sf.hwrotation").catch(() => ""),
     );
 
-    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine);
+    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine, { soloConLaCopia });
+    /* Senza copia (e chi chiede non la vuole fare) il logo non e' mai stato
+     * cambiato da qui: niente da fare. */
+    if (!copia) return { fatto: false, senzaCopia: true, giro };
     const originali = new Map(
       loghi.map((v) => [v.nome, copia.subarray(v.blocco * 512, v.blocco * 512 + v.byte)]),
     );
@@ -2341,7 +2344,7 @@ export class Installatore {
   /* La copia della partizione del logo, fino a `fine` blocchi: dall'add-on se
    * c'e', se no dal pannello, se no la si fa adesso. Una copia che non ha la
    * stessa tabella della partizione di adesso non vale. */
-  async _laCopiaDelLogo(indirizzo, P, voci, fine) {
+  async _laCopiaDelLogo(indirizzo, P, voci, fine, { soloConLaCopia = false } = {}) {
     const seriale =
       String(await this.adb.getprop(indirizzo, "ro.serialno").catch(() => ""))
         .trim()
@@ -2374,6 +2377,7 @@ export class Installatore {
       .shell(indirizzo, `ls ${sulPannello} 2>/dev/null`, { root: true })
       .catch(() => "");
     if (!String(ce).includes("resource-originale")) {
+      if (soloConLaCopia) return null;
       await this.adb.shell(
         indirizzo,
         `mkdir -p /data/local/gdahome && dd if=${P} of=${sulPannello} bs=512 count=${fine} 2>/dev/null && chmod 644 ${sulPannello} && sync`,
@@ -2385,7 +2389,18 @@ export class Installatore {
     )
       .trim()
       .split(/\s+/)[0];
-    await this.adb.pull(indirizzo, sulPannello, daPrendere);
+    /* `adb pull` sul pannello non e' root, e la cartella della copia si':
+     * passa da `/data/local/tmp`, che adb sa leggere, e da li' se ne va. */
+    const ponte = "/data/local/tmp/gda-resource.img";
+    await this.adb.shell(indirizzo, `cp ${sulPannello} ${ponte} && chmod 644 ${ponte}`, {
+      root: true,
+      attesa: 60_000,
+    });
+    try {
+      await this.adb.pull(indirizzo, ponte, daPrendere);
+    } finally {
+      await this.adb.shell(indirizzo, `rm -f ${ponte}`, { root: true }).catch(() => {});
+    }
     const buf = readFileSync(daPrendere);
     if (md5(buf) !== suo || !uguale(buf)) {
       rmSync(daPrendere, { force: true });

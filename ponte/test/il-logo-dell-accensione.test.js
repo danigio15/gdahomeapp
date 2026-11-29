@@ -124,6 +124,9 @@ function pannelloFinto({ conImpronta = false, giro = "90", guasto = null } = {})
       return leggiDd(riga);
     },
     async pull(_i, remoto, locale) {
+      /* Come sul pannello vero: adb pull non e' root. */
+      if (!remoto.startsWith("/data/local/tmp/"))
+        throw new Error(`adb: ${remoto}: Permission denied`);
       writeFileSync(locale, file.get(remoto));
     },
     async push(_i, locale, remoto) {
@@ -136,6 +139,18 @@ function pannelloFinto({ conImpronta = false, giro = "90", guasto = null } = {})
       if (/^mkdir -p \/data\/local\/gdahome && dd if=/.test(riga)) {
         const m = /of=(\S+) bs=512 count=(\d+)/.exec(riga);
         file.set(m[1], Buffer.from(disco.subarray(0, Number(m[2]) * 512)));
+        return "";
+      }
+      /* La copia passa da /data/local/tmp: adb pull non e' root, e solo da
+       * li' sa leggere. */
+      if (/^cp (\S+) (\S+) && chmod 644/.test(riga)) {
+        const [, da, a] = /^cp (\S+) (\S+)/.exec(riga);
+        if (!a.startsWith("/data/local/tmp/")) throw new Error("adb non legge li'");
+        file.set(a, Buffer.from(file.get(da)));
+        return "";
+      }
+      if (/^rm -f (\S+)$/.test(riga)) {
+        file.delete(riga.slice(6));
         return "";
       }
       if (/^md5sum (\S+)$/.test(riga)) return `${md5(file.get(riga.slice(7)))}  x`;
@@ -410,6 +425,26 @@ test("una copia che non corrisponde piu' alla partizione ferma tutto", async () 
       /non corrisponde piu'/,
     );
     assert.equal(adb.scritture.length, 0);
+  } finally {
+    ins._pulisci();
+  }
+});
+
+test("per rimettere SONOFF senza copia non si fa niente, e la copia non si crea", async () => {
+  const adb = pannelloFinto();
+  const prima = Buffer.from(adb.disco);
+  const ins = installatore(adb);
+  try {
+    const esito = await ins.logoDellAccensione({
+      indirizzo: "x",
+      cosa: "sonoff",
+      soloConLaCopia: true,
+    });
+    assert.equal(esito.fatto, false);
+    assert.equal(esito.senzaCopia, true);
+    assert.equal(adb.file.size, 0);
+    assert.equal(adb.scritture.length, 0);
+    assert.deepEqual(adb.disco, prima);
   } finally {
     ins._pulisci();
   }
