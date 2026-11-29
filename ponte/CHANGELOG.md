@@ -33,8 +33,18 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   riempiva solo quando rispondeva la casa; spegnendola restava scritto
   «Accesa» sul tasto già spento. Ora il tasto sa anche da spento fin dove si
   riempirà, e la scritta cambia insieme al colore.
+- **Il logo anche sul Corridoio (86).** Le sue immagini SONOFF hanno
+  tavolozze più corte (239 e 210 colori) e tre sono la stessa icona girata di
+  un quarto: prima si sarebbero scartate senza dirlo. Ora il disegno GdAHome
+  si porta al numero di colori dello stampo, e ogni icona girata riceve il
+  logo girato allo stesso modo. Se nessun logo si sa riempire, la console lo
+  dice invece di dire «fatto».
 - Se il logo non va, la console dice il perché vero, non «Qualcosa non ha
   funzionato».
+- **La prossimità nell'analisi.** GdAHome Muro scrive nel registro le misure
+  del sensore (al più una ogni due secondi) e ogni «vicino»/«lontano» col
+  fondo che ha imparato; l'analisi le mostra nella sezione «La prossimità».
+  Serve a capire perché un pannello non va a riposo.
 
 ## 1.19.60
 

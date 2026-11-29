@@ -2321,6 +2321,13 @@ export class Installatore {
     else voluto = adesso === "capovolto" ? "capovolto" : "diritto";
     if (voluto === adesso) return { fatto: true, logo: adesso, giro, gia: true };
 
+    /* Nessun logo che si sappia riempire: lo si dice, invece di dire «fatto». */
+    if (voluto !== "sonoff" && !piani[voluto].scrivere.length)
+      throw perUtente(
+        `Nessun logo di questo pannello si sa riempire (${piani[voluto].saltati
+          .map((x) => `${x.nome}: ${x.perche}`)
+          .join("; ")}): non tocco niente.`,
+      );
     const pezzi =
       voluto === "sonoff"
         ? loghi.map((v) => ({ ...v, dati: originali.get(v.nome) }))
@@ -2941,6 +2948,13 @@ export class Installatore {
       "Sensori",
       "dumpsys sensorservice 2>/dev/null | grep -iE -A2 'proximity|light' | head -n 30",
     );
+    /* Cosa decide GdAHome Muro col sensore di prossimita': le misure (una
+     * ogni due secondi al piu') e ogni «vicino»/«lontano», col fondo che ha
+     * imparato. Un pannello che non va mai a riposo si spiega qui. */
+    await chiedi(
+      "La prossimità",
+      "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | tail -n 30",
+    );
     await chiedi("Sullo schermo", "dumpsys window | grep -m1 mCurrentFocus");
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
      * dopo la pulizia («NSPanelTools» sul Corridoio) si vede qui, col suo
@@ -2961,7 +2975,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | tail -n 16",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | grep -v 'GdAHome Muro: prossimit' | tail -n 16",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di

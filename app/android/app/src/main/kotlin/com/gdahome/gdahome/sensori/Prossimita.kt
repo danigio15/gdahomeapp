@@ -23,4 +23,7 @@ class Prossimita(private val scartoMinimo: Float = 8f) {
         if (!vicino) fondo += (valore - fondo) / 50f
         return vicino
     }
+
+    /** Il fondo imparato, per il registro: «-» finche' non c'e'. */
+    fun fondoDetto(): String = if (fondo.isNaN()) "-" else "%.1f".format(fondo)
 }
