@@ -150,6 +150,9 @@ android {
     if (sulMuro) {
         sourceSets.getByName("release") {
             manifest.srcFile("src/muro/AndroidManifest.xml")
+            /* Il fondo blu notte mentre parte (launch_background, i temi):
+             * sopra quello chiaro dell'app del telefono. */
+            res.srcDirs("src/muro/res")
         }
     }
 

@@ -82,6 +82,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../muro/sul_muro.dart';
 import '../parole.dart';
 import '../vestito/marchio.dart';
 
@@ -377,7 +378,10 @@ class _CaricamentoDellaPlanciaState extends State<CaricamentoDellaPlancia>
 
   @override
   Widget build(BuildContext context) {
-    final scuro = Theme.of(context).brightness == Brightness.dark;
+    /* Sul pannello l'attesa e' sempre blu notte: e' il seguito
+     * dell'animazione d'avvio e della schermata di GdAHome OS, e un fondo
+     * chiaro in mezzo era un lampo in piu' prima della plancia. */
+    final scuro = sulMuro || Theme.of(context).brightness == Brightness.dark;
     final calmo = _calmo;
     final nome = widget.nome?.trim() ?? '';
     final via = _UscitaInCorso.di(context);

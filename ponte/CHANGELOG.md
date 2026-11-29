@@ -14,6 +14,30 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.70
+
+- **L'animazione d'avvio è il logo dell'accensione che gira.** Stesso
+  fondo, stesso marchio, stessa scritta del logo che si vede appena acceso:
+  cambia solo l'anello d'oro, che si mette a girare. Niente più bagliore,
+  raggi ed entrata. E pesa un quarto: Android decodifica solo il riquadro
+  col disegno, non lo schermo intero, e ha più processore per accendersi.
+- **Nell'analisi, chi si apre prima della plancia.** Le app che Android
+  avvia mentre l'animazione è ancora sullo schermo: dicono dove vanno i
+  secondi fra «schermo pronto» e la fine dell'animazione.
+- **Nell'analisi, cosa serve per GdAHome OS senza Android.** Solo lettura:
+  kernel e driver del pannello (schermo, tocco, Wi-Fi, grafica), le
+  partizioni con la loro misura e come si riavvia verso quella di ripiego.
+  È il primo passo per provare un sistema tutto nostro sul pannello vero
+  senza perdere Android.
+- **L'accensione del pannello, tutta dello stesso colore.** Fra l'animazione
+  d'avvio e la plancia lo schermo cambiava sei volte: lampo bianco, nero,
+  «Riapro GdAHome tra 3…», l'attesa azzurra. Ora dall'animazione alla
+  plancia è tutto blu notte: GdAHome Muro parte di quel colore e la sua
+  attesa sul pannello è scura.
+- **Niente più conto alla rovescia all'accensione.** GdAHome OS apriva
+  GdAHome e poi, ad avvio finito, si rimetteva davanti e la riapriva dopo tre
+  secondi: alcuni secondi e tre schermate in più. Ora non succede.
+
 ## 1.19.69
 
 - **Il logo dentro boot, anche con l'impronta già vecchia.** Sul Salone
