@@ -310,7 +310,8 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
     /* Sul pannello a muro, nel registro di Android: l'analisi dell'add-on
      * lo mette accanto ai passi dell'accensione, e si vede quanto del minuto
      * d'avvio e' della plancia. */
-    if (sulMuro) debugPrint('GdAHome Muro: la plancia si vede');
+    if (sulMuro)
+      debugPrint('GdAHome Muro: la plancia si vede (scadenza del velo)');
     setState(() => _siVede = true);
   }
 
@@ -333,6 +334,10 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
     _scadenzaDelVelo?.cancel();
     _scadenzaDelVelo = null;
     if (!mounted || _siVede) return;
+    /* La pagina ha detto da se' che si vede: e' il caso buono, e nel registro
+     * del pannello deve esserci come quello della scadenza. */
+    if (sulMuro)
+      debugPrint('GdAHome Muro: la plancia si vede (detto dalla pagina)');
     setState(() => _siVede = true);
   }
 
