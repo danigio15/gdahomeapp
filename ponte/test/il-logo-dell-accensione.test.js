@@ -105,6 +105,10 @@ function pannelloFinto({
   giro = "90",
   guasto = null,
   soloLettura = false,
+  /* Il toybox del Salone: «dd: conv option disabled». */
+  senzaConv = false,
+  /* Un dd che con `1<>` non scrive al posto giusto: la prova lo scopre. */
+  apriStorto = false,
 } = {}) {
   const disco = partizione({ conImpronta });
   /* Il segno di sola lettura del kernel: con lui acceso `dd` non scrive. */
@@ -168,6 +172,24 @@ function pannelloFinto({
       }
       if (/^md5sum (\S+)$/.test(riga)) return `${md5(file.get(riga.slice(7)))}  x`;
       if (/\| md5sum$/.test(riga)) return `${md5(leggiDd(riga))}  -`;
+      if (/^dd if=\/dev\/zero of=\/dev\/null .*conv=notrunc/.test(riga))
+        return senzaConv ? "dd: conv option disabled\nuscita=1" : "1+0 records in\nuscita=0";
+      if (riga.includes("gda-prova-dd.bin")) {
+        const atteso = Buffer.alloc(8 * 512);
+        atteso.write("GdAHome-prova-dd", (apriStorto ? 0 : 3) * 512, "latin1");
+        return `${md5(atteso)}  /data/local/tmp/gda-prova-dd.bin`;
+      }
+      if (/ 1<>\/dev\/block\//.test(riga)) {
+        if (!senzaConv) throw new Error("il modo «apri» solo quando conv manca");
+        const m = /dd if=(\S+) bs=512 seek=(\d+) count=(\d+) /.exec(riga);
+        let dati = file.get(m[1]).subarray(0, Number(m[3]) * 512);
+        scritture.push({ blocco: Number(m[2]), blocchi: Number(m[3]), modo: "apri" });
+        if (guasto && scritture.length === guasto) dati = Buffer.alloc(dati.length, 1);
+        if (!chiusa) dati.copy(disco, Number(m[2]) * 512);
+        return chiusa
+          ? "uscita=1\ndd: write error: Operation not permitted"
+          : "uscita=0\n1+0 records in";
+      }
       if (/^blockdev --getro /.test(riga)) return chiusa ? "1" : "0";
       if (/^blockdev --set(rw|ro) /.test(riga)) {
         chiusa = riga.includes("--setro");
@@ -177,6 +199,7 @@ function pannelloFinto({
       if (/^dmesg/.test(riga)) return chiusa ? "mmcblk1p4: write to read-only device" : "";
       if (/^dd if=\S+ of=\/dev\/block/.test(riga)) {
         const m = /dd if=(\S+) of=\S+ bs=512 seek=(\d+) count=(\d+)/.exec(riga);
+        if (senzaConv) return "dd: conv option disabled\nuscita=1";
         if (chiusa) return "dd: /dev/block/by-name/resource: Operation not permitted\nuscita=1";
         let dati = file.get(m[1]).subarray(0, Number(m[3]) * 512);
         scritture.push({ blocco: Number(m[2]), blocchi: Number(m[3]) });
@@ -559,6 +582,41 @@ test("la partizione in sola lettura si apre per scrivere e si richiude", async (
     assert.equal(adb.chiusa, true);
     assert.deepEqual(new Set(adb.giri), new Set(["rw", "ro"]));
     assert.equal(adb.giri.at(-1), "ro");
+  } finally {
+    ins._pulisci();
+  }
+});
+
+/* Il Salone: il toybox non conosce conv=notrunc («conv option disabled»).
+ * Si scrive con `1<>`, dopo averlo provato su un file usa e getta. */
+test("dd senza conv: si scrive con <>, provato prima su un file", async () => {
+  const adb = pannelloFinto({ senzaConv: true });
+  const ins = installatore(adb);
+  try {
+    const esito = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(esito.logo, "diritto");
+    assert.ok(adb.scritture.length > 0);
+    assert.ok(adb.scritture.every((w) => w.modo === "apri"));
+    /* E si rilegge per quello che e': il nostro. */
+    const ancora = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(ancora.gia, true);
+  } finally {
+    ins._pulisci();
+  }
+});
+
+/* Se anche la prova con <> non torna, non si scrive niente. */
+test("dd senza conv e <> che non scrive al posto giusto: non si tocca niente", async () => {
+  const adb = pannelloFinto({ senzaConv: true, apriStorto: true });
+  const prima = Buffer.from(adb.disco);
+  const ins = installatore(adb);
+  try {
+    await assert.rejects(
+      ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
+      /non sa scrivere a meta' di un file/,
+    );
+    assert.equal(adb.scritture.length, 0);
+    assert.deepEqual(adb.disco, prima);
   } finally {
     ins._pulisci();
   }

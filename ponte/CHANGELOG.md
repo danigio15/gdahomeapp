@@ -16,6 +16,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.64
 
+- **Il logo GdAHome si scrive anche sul Salone.** Il messaggio nuovo della
+  1.19.63 ha detto il perché: «dd: conv option disabled». Il `dd` del
+  pannello non conosce l'opzione per scrivere a metà della partizione, e si
+  fermava senza scrivere niente: il disco non era mai cambiato. Ora, quando
+  manca, si scrive in un altro modo che non tronca niente, provato prima su
+  un file usa e getta: se la prova non torna, non si scrive.
 - **GdAHome anche sui display con Android 7**, come lo Shelly Wall Display.
   GdAHome Muro e GdAHome OS adesso girano dal 7 in su: il limite dell'8
   veniva dalla pagina Salute del telefono, che sul pannello non c'è. In

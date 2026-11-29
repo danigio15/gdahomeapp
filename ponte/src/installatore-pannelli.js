@@ -1543,7 +1543,7 @@ export class Installatore {
       const scrivibile = await this.adb
         .shell(
           indirizzo,
-          `d=$(readlink -f ${P}); echo "sola lettura: $(blockdev --getro $d 2>&1) · $d"; dmesg 2>/dev/null | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 5`,
+          `d=$(readlink -f ${P}); echo "sola lettura: $(blockdev --getro $d 2>&1) · $d"; dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 5`,
           { root: true, attesa: 15_000 },
         )
         .catch((e) => `sola lettura: ? ${e.message || e}`);
@@ -2540,8 +2540,13 @@ export class Installatore {
       if (nuova) scritture.push({ blocco: pezzo.posto, dati: nuova, prima: riga });
     }
     for (const s of scritture) {
-      const { ok, perche } = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
+      const { ok, perche, riletto } = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
       if (!ok) {
+        /* Se il disco non e' cambiato non c'e' niente da rimettere. */
+        if (riletto === md5(Buffer.from(s.prima)))
+          throw perUtente(
+            `${pezzo.nome}: la scrittura non e' andata (${perche}). Il disco non e' cambiato; non ho continuato.`,
+          );
         const rimesso = await this._scriviBlocchi(indirizzo, P, s.blocco, Buffer.from(s.prima))
           .then((r) => r.ok)
           .catch(() => false);
@@ -2554,6 +2559,37 @@ export class Installatore {
         );
       }
     }
+  }
+
+  /* Come `dd` sa scrivere a meta' della partizione senza toccare il resto.
+   * «conv»: conosce `conv=notrunc`. «apri»: non lo conosce (il toybox del
+   * Salone dice «conv option disabled»), e si scrive sulla sua uscita aperta
+   * in lettura e scrittura (`1<>`), che non tronca niente; prima pero' lo si
+   * prova su un file usa e getta, e si controlla che il pezzo sia finito al
+   * posto giusto e il resto sia rimasto com'era. "" se nessuno dei due va: e
+   * allora non si scrive. Una volta per pannello. */
+  async _comeScriveDd(indirizzo) {
+    this._modiDiDd ??= new Map();
+    if (this._modiDiDd.has(indirizzo)) return this._modiDiDd.get(indirizzo);
+    const root = (riga) =>
+      this.adb.shell(indirizzo, riga, { root: true, attesa: 30_000 }).then(String);
+    let modo = "";
+    const conv = await root(
+      'dd if=/dev/zero of=/dev/null bs=512 count=1 conv=notrunc 2>&1; echo "uscita=$?"',
+    ).catch(() => "");
+    if (/uscita=0\b/.test(conv) && !/disabled|unknown|invalid|bad/i.test(conv)) modo = "conv";
+    else {
+      const f = "/data/local/tmp/gda-prova-dd.bin";
+      const pezzo = "GdAHome-prova-dd";
+      const atteso = Buffer.alloc(8 * 512);
+      atteso.write(pezzo, 3 * 512, "latin1");
+      const detto = await root(
+        `dd if=/dev/zero of=${f} bs=512 count=8 2>/dev/null; printf '${pezzo}' > ${f}.p; dd if=${f}.p bs=512 seek=3 count=1 2>/dev/null 1<>${f}; md5sum ${f}; rm -f ${f} ${f}.p`,
+      ).catch(() => "");
+      if (String(detto).trim().split(/\s+/)[0] === md5(atteso)) modo = "apri";
+    }
+    this._modiDiDd.set(indirizzo, modo);
+    return modo;
   }
 
   /* `dati` (blocchi interi) dal blocco `blocco` in poi, e la rilettura dal
@@ -2585,10 +2621,20 @@ export class Installatore {
       }
       if (arrivato !== voluto)
         return { ok: false, perche: "il pezzo arriva sul pannello diverso da come parte" };
+      const modo = await this._comeScriveDd(indirizzo);
+      if (!modo)
+        return {
+          ok: false,
+          perche:
+            "dd sul pannello non sa scrivere a meta' di un file senza troncarlo (niente conv=notrunc, e la prova con <> non torna): non scrivo",
+        };
       chiusa = prima(await root(`blockdev --getro ${P} 2>/dev/null`).catch(() => "")) === "1";
       if (chiusa) await root(`blockdev --setrw ${P}`).catch(() => "");
+      const errori = "/data/local/tmp/gda-dd.txt";
       const detto = await root(
-        `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>&1; echo "uscita=$?"; sync; echo 3 > /proc/sys/vm/drop_caches`,
+        modo === "conv"
+          ? `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>&1; echo "uscita=$?"; sync; echo 3 > /proc/sys/vm/drop_caches`
+          : `dd if=${remoto} bs=512 seek=${blocco} count=${n} 2>${errori} 1<>${P}; echo "uscita=$?"; cat ${errori}; rm -f ${errori}; sync; echo 3 > /proc/sys/vm/drop_caches`,
         60_000,
       );
       const riletto = prima(
@@ -2596,7 +2642,7 @@ export class Installatore {
       );
       if (riletto === voluto) return { ok: true, perche: "" };
       const kernel = await root(
-        "dmesg 2>/dev/null | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 3",
+        "dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 3",
       ).catch(() => "");
       const dd = detto
         .split("\n")
@@ -2605,11 +2651,12 @@ export class Installatore {
         .join(" / ");
       const parti = [
         riletto === md5(Buffer.alloc(0)) ? "la rilettura e' vuota" : "la rilettura e' diversa",
+        modo === "apri" ? "scritto con <> (dd senza conv)" : "",
         `dd: ${dd || "niente"}`,
         chiusa ? "la partizione era in sola lettura (aperta per la scrittura)" : "",
         String(kernel).trim() ? `kernel: ${String(kernel).trim().split("\n").join(" / ")}` : "",
       ].filter(Boolean);
-      return { ok: false, perche: parti.join("; ") };
+      return { ok: false, perche: parti.join("; "), riletto };
     } finally {
       if (chiusa) await root(`blockdev --setro ${P}`).catch(() => "");
       rmSync(dirname(locale), { recursive: true, force: true });
