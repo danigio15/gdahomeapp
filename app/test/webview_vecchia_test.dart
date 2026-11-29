@@ -13,9 +13,6 @@ void main() {
   testWidgets('la schermata dice la versione e cosa fare', (tester) async {
     await tester.pumpWidget(const AppWebViewVecchia(versione: 52));
     expect(find.textContaining('la 52'), findsOneWidget);
-    expect(
-      find.textContaining('la aggiorna da solo'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('la aggiorna da solo'), findsOneWidget);
   });
 }
