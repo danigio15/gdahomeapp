@@ -1460,7 +1460,7 @@ test("la WebView dalla cartella condivisa si mette solo se quella del pannello e
     assert.equal(await ins._aggiornaLaWebview("x"), "");
     writeFileSync(join(copie, "webview.apk"), "apk");
     assert.equal(ins.webviewDaMettere(), join(copie, "webview.apk"));
-    assert.equal(await ins._aggiornaLaWebview("x"), "WebView aggiornata");
+    assert.equal(await ins._aggiornaLaWebview("x"), "WebView aggiornata (webview.apk)");
     assert.deepEqual(installati, [join(copie, "webview.apk")]);
     rifiuta = true;
     assert.match(
@@ -1471,6 +1471,106 @@ test("la WebView dalla cartella condivisa si mette solo se quella del pannello e
     rifiuta = false;
     assert.equal(await ins._aggiornaLaWebview("x"), "");
     assert.equal(installati.length, 1);
+  } finally {
+    rmSync(pezzi, { recursive: true, force: true });
+    rmSync(copie, { recursive: true, force: true });
+  }
+});
+
+/* Il certificato «platform» delle chiavi di prova di Android (pubblico). */
+const PLATFORM_DI_PROVA = `-----BEGIN CERTIFICATE-----
+MIIEqDCCA5CgAwIBAgIJALOZgIbQVs/6MA0GCSqGSIb3DQEBBAUAMIGUMQswCQYD
+VQQGEwJVUzETMBEGA1UECBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNTW91bnRhaW4g
+VmlldzEQMA4GA1UEChMHQW5kcm9pZDEQMA4GA1UECxMHQW5kcm9pZDEQMA4GA1UE
+AxMHQW5kcm9pZDEiMCAGCSqGSIb3DQEJARYTYW5kcm9pZEBhbmRyb2lkLmNvbTAe
+Fw0wODA0MTUyMjQwNTBaFw0zNTA5MDEyMjQwNTBaMIGUMQswCQYDVQQGEwJVUzET
+MBEGA1UECBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNTW91bnRhaW4gVmlldzEQMA4G
+A1UEChMHQW5kcm9pZDEQMA4GA1UECxMHQW5kcm9pZDEQMA4GA1UEAxMHQW5kcm9p
+ZDEiMCAGCSqGSIb3DQEJARYTYW5kcm9pZEBhbmRyb2lkLmNvbTCCASAwDQYJKoZI
+hvcNAQEBBQADggENADCCAQgCggEBAJx4BZKsDV04HN6qZezIpgBuNkgMbXIHsSAR
+vlCGOqvitV0Amt9xRtbyICKAx81Ne9smJDuKgGwms0sTdSOkkmgiSQTcAUk+fArP
+GgXIdPabA3tgMJ2QdNJCgOFrrSqHNDYZUer3KkgtCbIEsYdeEqyYwap3PWgAuer9
+5W1Yvtjo2hb5o2AJnDeoNKbf7be2tEoEngeiafzPLFSW8s821k35CjuNjzSjuqtM
+9TNxqydxmzulh1StDFP8FOHbRdUeI0+76TybpO35zlQmE1DsU1YHv2mi/0qgfbX3
+6iANCabBtJ4hQC+J7RGQiTqrWpGA8VLoL4WkV1PPX8GQccXuyCcCAQOjgfwwgfkw
+HQYDVR0OBBYEFE/koLPdnLop9x1yh8Tnw48ghsKZMIHJBgNVHSMEgcEwgb6AFE/k
+oLPdnLop9x1yh8Tnw48ghsKZoYGapIGXMIGUMQswCQYDVQQGEwJVUzETMBEGA1UE
+CBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNTW91bnRhaW4gVmlldzEQMA4GA1UEChMH
+QW5kcm9pZDEQMA4GA1UECxMHQW5kcm9pZDEQMA4GA1UEAxMHQW5kcm9pZDEiMCAG
+CSqGSIb3DQEJARYTYW5kcm9pZEBhbmRyb2lkLmNvbYIJALOZgIbQVs/6MAwGA1Ud
+EwQFMAMBAf8wDQYJKoZIhvcNAQEEBQADggEBAFclUbjZOh9z3g9tRp+G2tZwFAAp
+PIigzXzXeLc9r8wZf6t25iEuVsHHYc/EL9cz3lLFCuCIFM78CjtaGkNGBU2Cnx2C
+tCsgSL+ItdFJKe+F9g7dEtctVWV+IuPoXQTIMdYT0Zk4u4mCJH+jISVroS0dao+S
+6h2xw3Mxe6DAN/DRr/ZFrvIkl5+6bnoUvAJccbmBOM7z3fwFlhfPJIRc97QNY4L3
+J17XOElatuWTG5QhdlxJG3L7aOCA29tYwgKdNHyLMozkPvaosVUz7fvpib1qSN1L
+IC7alMarjdW4OZID2q4u1EYjLk/pvZYTlMYwDlE448/Shebk5INTjLixs1c=
+-----END CERTIFICATE-----`;
+
+/* Un APK finto: solo la firma v1, con dentro il certificato. */
+function apkFirmato(pem) {
+  const der = Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ""), "base64");
+  /* Un PKCS#7 finto basta: la firma si legge cercando il certificato. */
+  const blocco = Buffer.concat([Buffer.from([0x30, 0x80, 0, 0]), der, Buffer.alloc(8)]);
+  const nome = Buffer.from("META-INF/CERT.RSA");
+  const locale = Buffer.alloc(30);
+  locale.writeUInt32LE(0x04034b50, 0);
+  locale.writeUInt32LE(blocco.length, 18);
+  locale.writeUInt32LE(blocco.length, 22);
+  locale.writeUInt16LE(nome.length, 26);
+  const centrale = Buffer.alloc(46);
+  centrale.writeUInt32LE(0x02014b50, 0);
+  centrale.writeUInt32LE(blocco.length, 20);
+  centrale.writeUInt32LE(blocco.length, 24);
+  centrale.writeUInt16LE(nome.length, 28);
+  centrale.writeUInt32LE(0, 42);
+  const corpo = Buffer.concat([locale, nome, blocco]);
+  const dir = Buffer.concat([centrale, nome]);
+  const fine = Buffer.alloc(22);
+  fine.writeUInt32LE(0x06054b50, 0);
+  fine.writeUInt16LE(1, 8);
+  fine.writeUInt16LE(1, 10);
+  fine.writeUInt32LE(dir.length, 12);
+  fine.writeUInt32LE(corpo.length, 16);
+  return Buffer.concat([corpo, dir, fine]);
+}
+
+/* Lo Shelly Wall Display: WebView 51 di sistema, Android 7 che non la dice
+ * in dumpsys webviewupdate, firmata con la chiave di prova «platform». */
+test("la WebView di Chromium si mette con la stessa chiave di quella del pannello", async () => {
+  const pezzi = mkdtempSync(join(tmpdir(), "wv-pezzi-"));
+  const copie = mkdtempSync(join(tmpdir(), "wv-copie-"));
+  try {
+    writeFileSync(join(pezzi, "webview-testkey.apk"), "t");
+    writeFileSync(join(pezzi, "webview-platform.apk"), "p");
+    const provate = [];
+    const comandi = [];
+    let versione = "51.0.2704.91";
+    const adb = {
+      async shell(_i, riga) {
+        comandi.push(riga);
+        if (riga.startsWith("dumpsys webviewupdate")) return "scelta: com.android.webview";
+        if (riga.startsWith("dumpsys package com.android.webview"))
+          return `    versionName=${versione}`;
+        if (riga.startsWith("pm path com.android.webview"))
+          return "package:/system/app/webview/webview.apk";
+        return "";
+      },
+      async pull(_i, _remoto, locale) {
+        writeFileSync(locale, apkFirmato(PLATFORM_DI_PROVA));
+      },
+      async install(_i, apk) {
+        provate.push(apk.split("/").pop());
+      },
+    };
+    const ins = new Installatore({ adb, cartellaDeiPezzi: pezzi, cartellaDelleCopie: copie });
+    assert.equal(await ins._aggiornaLaWebview("x"), "WebView aggiornata (webview-platform.apk)");
+    assert.deepEqual(provate, ["webview-platform.apk"]);
+    /* E GdAHome Muro si riapre, per usarla subito. */
+    assert.ok(comandi.some((c) => c.startsWith("am force-stop com.gdahome.muro")));
+    /* Con la 119 sopra non si rimette piu'. */
+    versione = "119.0.6045.0";
+    assert.equal(await ins._aggiornaLaWebview("x"), "");
+    assert.equal(provate.length, 1);
   } finally {
     rmSync(pezzi, { recursive: true, force: true });
     rmSync(copie, { recursive: true, force: true });

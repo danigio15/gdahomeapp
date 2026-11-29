@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(const AppWebViewVecchia(versione: 52));
     expect(find.textContaining('la 52'), findsOneWidget);
     expect(
-      find.textContaining('/share/gdahome-os/webview.apk'),
+      find.textContaining('la aggiorna da solo'),
       findsOneWidget,
     );
   });

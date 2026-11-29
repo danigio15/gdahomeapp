@@ -73,9 +73,9 @@ class AppWebViewVecchia extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Metti l\'APK di una WebView recente in '
-                    '/share/gdahome-os/webview.apk su Home Assistant e '
-                    'reinstalla il pannello dalla console di GdAHome.',
+                    'L\'add-on GdAHome la aggiorna da solo: lascia il pannello '
+                    'acceso e collegato. Se questo display non la accetta, la '
+                    'console di GdAHome lo dice.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Color(0xFF94A3B8),
