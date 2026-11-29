@@ -14,6 +14,16 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.68
+
+- **Il logo dentro boot: l'impronta Rockchip.** Sul Salone la copia di
+  `boot` ora arriva intera, ma l'add-on si fermava (giustamente): l'impronta
+  della testata non era quella di Android standard. Ora si provano sulla
+  copia le ricette note (SHA-1 o SHA-256, testata v0, v1 o v2 con dtbo e
+  dtb) e si scrive solo se una torna al byte con l'impronta che c'è; poi la
+  si rifà con la stessa ricetta. Se nessuna torna, non si tocca niente e il
+  messaggio dice com'è fatta la testata.
+
 ## 1.19.67
 
 - **Il logo dentro boot: la copia arriva a pezzi.** Sul Salone la copia di

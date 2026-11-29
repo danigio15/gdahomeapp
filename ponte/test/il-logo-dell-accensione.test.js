@@ -685,20 +685,28 @@ test("l'analisi legge le risorse dentro l'immagine boot", async () => {
 /* Un'immagine boot come quella del Salone: testata «ANDROID!», kernel, e le
  * risorse (la tabella RSCE coi loghi SONOFF) nella parte «second», con
  * l'impronta di mkbootimg nella testata. */
-function immagineBoot({ impronta = "giusta" } = {}) {
+function immagineBoot({ impronta = "giusta", ricetta = null, versione = 0 } = {}) {
   const pagina = 2048;
   const kernel = Buffer.alloc(5000, 7);
   const risorse = partizione();
   const inizioSecond = pagina * (1 + Math.ceil(kernel.length / pagina));
-  const img = Buffer.alloc(inizioSecond + risorse.length + 4096);
+  const img = Buffer.alloc(inizioSecond + risorse.length + 4096 + 8192);
   img.write("ANDROID!", 0, "latin1");
+  img.writeUInt32LE(versione, 40);
+  if (versione === 2) {
+    /* Il dtb dopo la second, nell'impronta anche lui. */
+    const inizioDtb = inizioSecond + pagina * Math.ceil(risorse.length / pagina);
+    img.writeUInt32LE(0, 1632);
+    img.writeUInt32LE(3000, 1648);
+    img.fill(5, inizioDtb, inizioDtb + 3000);
+  }
   img.writeUInt32LE(kernel.length, 8);
   img.writeUInt32LE(0, 16);
   img.writeUInt32LE(risorse.length, 24);
   img.writeUInt32LE(pagina, 36);
   kernel.copy(img, pagina);
   risorse.copy(img, inizioSecond);
-  const id = impronteDellImmagine(img).nuova;
+  const id = impronteDellImmagine(img, ricetta).nuova;
   if (impronta === "giusta") id.copy(img, 576);
   if (impronta === "strana") Buffer.alloc(32, 9).copy(img, 576);
   return img;
@@ -734,7 +742,7 @@ test("un boot con un'impronta che non so rifare non si tocca, e si dice", async 
   try {
     await assert.rejects(
       ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
-      /dentro boot no: l'impronta dell'immagine boot non e' una che so rifare/,
+      /dentro boot no: l'impronta dell'immagine boot non e' una che so rifare \(testata v0, impronta di 32 byte/,
     );
     assert.deepEqual(boot, prima);
     assert.ok(adb.scritture.every((w) => !w.dove.endsWith("/boot")));
@@ -789,3 +797,25 @@ test("la copia arriva a pezzi, e un pull interrotto si riprova", async () => {
     ins._pulisci();
   }
 });
+
+/* I Rockchip a volte fanno l'impronta con SHA-256, o con la testata v2 e il
+ * dtb dentro: la ricetta giusta si trova sulla copia e si usa per rifarla. */
+for (const [nome, opzioni] of [
+  ["SHA-256", { ricetta: { algoritmo: "sha256", quanti: 3, misure: true } }],
+  ["testata v2 col dtb", { versione: 2, ricetta: { algoritmo: "sha1", quanti: 5, misure: true } }],
+]) {
+  test(`boot con l'impronta ${nome}: si riconosce e si rifa' uguale`, async () => {
+    const boot = immagineBoot(opzioni);
+    const adb = pannelloFinto({ boot });
+    const ins = installatore(adb);
+    try {
+      const esito = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+      assert.equal(esito.boot.fatto, true);
+      const dopo = impronteDellImmagine(boot);
+      assert.equal(dopo.valida, true);
+      assert.deepEqual(dopo.ricetta, opzioni.ricetta);
+    } finally {
+      ins._pulisci();
+    }
+  });
+}
