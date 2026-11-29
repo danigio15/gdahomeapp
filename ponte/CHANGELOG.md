@@ -14,6 +14,18 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.58
+
+- **L'analisi misura l'avvio della plancia passo per passo.** Sul Salone,
+  dall'app che parte alla plancia che si vede passano 32–35 secondi anche con
+  la plancia già sul pannello. L'app del pannello ora scrive nel registro
+  quando il suo servitore è pronto, quando la pagina comincia e quando è
+  caricata: si vede dove se ne va il tempo.
+- **L'analisi legge la tabella della partizione del logo SONOFF** (la
+  «resource» dei Rockchip): ogni pezzo col suo posto e la sua misura, e per
+  le immagini larghezza, altezza e formato. Solo lettura: serve a preparare
+  un logo GdAHome della stessa forma.
+
 ## 1.19.57
 
 - **La ricarica notturna riparte se si interrompe, e si ferma sempre

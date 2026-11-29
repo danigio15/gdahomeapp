@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show TargetPlatform, debugPrint, defaultTargetPlatform;
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart'
@@ -21,6 +21,7 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import '../../casa/fuori.dart';
 import '../../casa/la_finestra.dart' show permessoDelMicrofono;
 import '../../casa/lo_schermo.dart';
+import '../../muro/sul_muro.dart' show sulMuro;
 import '../../plancia/il_fondo.dart';
 import '../../plancia/premesse.dart'
     show ilMenuDalTelefono, laPlanciaHaIlSuoVelo, laPlanciaSiVede;
@@ -84,7 +85,13 @@ WebViewController costruisciIlControllore({
     ..setBackgroundColor(sfondo.withValues(alpha: 1))
     ..setNavigationDelegate(
       NavigationDelegate(
+        /* Sul pannello a muro, nel registro di Android: insieme a «la
+         * plancia si vede» dicono dove se ne va il tempo dell'avvio. */
+        onPageStarted: (_) {
+          if (sulMuro) debugPrint('GdAHome Muro: la pagina comincia');
+        },
         onPageFinished: (_) {
+          if (sulMuro) debugPrint('GdAHome Muro: la pagina è caricata');
           if (iPhone) unawaited(_vibraSullIPhone(controllore));
           quandoCaricata();
         },
