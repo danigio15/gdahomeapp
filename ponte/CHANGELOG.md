@@ -16,6 +16,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.59
 
+- **«Riavvia» riavvia davvero.** Il tasto mandava il riavvio al pannello e
+  taceva qualunque errore: la console diceva «si sta riavviando» a un
+  pannello acceso da dodici ore. Ora si prova il modo più diretto di Android,
+  poi gli altri due, e si guarda che il pannello si sia spento o sia
+  ripartito; se resta acceso come prima, o non risponde, la console lo dice.
 - **L'analisi disegna i loghi dell'accensione.** Nella partizione del logo
   SONOFF ci sono quattro immagini (750×1334 e 750×750, non compresse, a 256
   colori): l'analisi le disegna a caratteri, per sapere qual è quella che si

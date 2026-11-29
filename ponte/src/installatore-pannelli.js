@@ -2114,10 +2114,55 @@ export class Installatore {
       await this.adb.shell(indirizzo, r, { root: false }).catch(() => {});
   }
 
+  /* Il riavvio, e la prova che c'e' stato. «Il tasto riavvia non lo fa
+   * realmente»: prima si mandava `svc power reboot || reboot` e qualunque
+   * errore si taceva, e la console diceva «si sta riavviando» a un pannello
+   * acceso da dodici ore. Adesso si prova il modo piu' diretto di Android
+   * (`sys.powerctl`, quello che usa init), poi gli altri due, e dopo ognuno si
+   * guarda: un pannello che smette di rispondere, o che risponde acceso da
+   * meno di prima, si e' riavviato. Torna se ce l'ha fatta. */
   async _riavvia(indirizzo) {
-    await this.adb
-      .shell(indirizzo, "svc power reboot || reboot", { root: true, attesa: 15_000 })
-      .catch(() => {});
+    /* Da quanti secondi e' acceso: `null` se non risponde (si sta spegnendo),
+     * `undefined` se risponde qualcosa che non si legge (non vale come
+     * spento). */
+    const accesoDa = async () => {
+      let detto;
+      try {
+        detto = await this.adb.shell(indirizzo, "cut -d' ' -f1 /proc/uptime", {
+          root: false,
+          attesa: 8_000,
+        });
+      } catch (_e) {
+        return null;
+      }
+      const n = Number.parseFloat(String(detto).trim());
+      return Number.isFinite(n) ? n : undefined;
+    };
+    const prima = await accesoDa();
+    /* Un pannello che non dice da quanto e' acceso non si puo' controllare:
+     * si manda il riavvio, e basta, come si e' sempre fatto. */
+    if (!Number.isFinite(prima)) {
+      await this.adb
+        .shell(
+          indirizzo,
+          "sync; setprop sys.powerctl reboot; sleep 3; svc power reboot || reboot",
+          {
+            root: true,
+            attesa: 15_000,
+          },
+        )
+        .catch(() => {});
+      return true;
+    }
+    for (const comando of ["sync; setprop sys.powerctl reboot", "svc power reboot", "reboot"]) {
+      await this.adb.shell(indirizzo, comando, { root: true, attesa: 15_000 }).catch(() => {});
+      for (let k = 0; k < 10; k += 1) {
+        const ora = await accesoDa();
+        if (ora === null || (Number.isFinite(ora) && ora < prima)) return true;
+        await dorme(this.pausaDelRiavvio ?? 1_500);
+      }
+    }
+    return false;
   }
 
   /* Dopo il riavvio: si aspetta che il pannello torni e finisca di partire,
@@ -2180,8 +2225,13 @@ export class Installatore {
     return { fatto: true };
   }
 
-  riavvia({ indirizzo }) {
-    return this._riavvia(indirizzo).then(() => ({ fatto: true }));
+  async riavvia({ indirizzo }) {
+    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    if (!(await this._riavvia(indirizzo)))
+      throw perUtente(
+        "Il pannello non si e' riavviato: risponde ancora acceso come prima. Riprova, o staccalo un attimo dalla corrente.",
+      );
+    return { fatto: true };
   }
 
   /* Le versioni dei pezzi che l'add-on ha con se', scritte dalla CI accanto

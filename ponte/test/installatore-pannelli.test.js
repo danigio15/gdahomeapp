@@ -1385,3 +1385,42 @@ test("una BMP a 256 colori, disegnata a caratteri nel verso giusto", () => {
   assert.equal(disegno[7], `  |${" ".repeat(32)}|`);
   assert.equal(bmpACaratteri(Buffer.from("niente")), "");
 });
+
+/* «Il tasto riavvia non lo fa realmente»: il riavvio si prova, e se il
+ * pannello resta acceso come prima la console lo dice. */
+test("riavviare: si guarda che il pannello si sia riavviato davvero", async () => {
+  const comandi = [];
+  let acceso = 42_000;
+  let spento = false;
+  const adb = {
+    connetti: async () => true,
+    shell: async (_i, comando) => {
+      comandi.push(comando);
+      if (comando.startsWith("cut -d")) {
+        if (spento) throw new Error("device offline");
+        return `${acceso}.12\n`;
+      }
+      if (comando.includes("sys.powerctl")) spento = true;
+      return "";
+    },
+  };
+  const inst = new Installatore({ adb, cartellaDeiPezzi: tmpdir() });
+  inst.pausaDelRiavvio = 1;
+  assert.deepEqual(await inst.riavvia({ indirizzo: "1.2.3.4" }), { fatto: true });
+  assert.ok(comandi.some((c) => c.includes("setprop sys.powerctl reboot")));
+  /* Un pannello che non si spegne con nessuno dei tre modi: si dice. */
+  const fermo = {
+    connetti: async () => true,
+    shell: async (_i, comando) => (comando.startsWith("cut -d") ? `${acceso}.0\n` : ""),
+  };
+  const ostinato = new Installatore({ adb: fermo, cartellaDeiPezzi: tmpdir() });
+  ostinato.pausaDelRiavvio = 1;
+  await assert.rejects(ostinato.riavvia({ indirizzo: "1.2.3.4" }), /non si e' riavviato/);
+  /* Un pannello che non risponde: si dice anche questo. */
+  const muto = new Installatore({
+    adb: { connetti: async () => false, shell: async () => "" },
+    cartellaDeiPezzi: tmpdir(),
+  });
+  await assert.rejects(muto.riavvia({ indirizzo: "1.2.3.4" }), /non risponde/);
+  acceso += 0;
+});
