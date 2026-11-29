@@ -1494,6 +1494,16 @@ export class Installatore {
       righe.push(
         `rotazione dello schermo: ${String(giro).trim().replace(/\s+/g, " ") || "non detta"}`,
       );
+      /* Se la partizione si lascia scrivere: il segno di sola lettura del
+       * kernel, e cosa dice il kernel dell'eMMC. */
+      const scrivibile = await this.adb
+        .shell(
+          indirizzo,
+          `d=$(readlink -f ${P}); echo "sola lettura: $(blockdev --getro $d 2>&1) · $d"; dmesg 2>/dev/null | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 5`,
+          { root: true, attesa: 15_000 },
+        )
+        .catch((e) => `sola lettura: ? ${e.message || e}`);
+      righe.push(String(scrivibile).trim());
       return righe.join("\n");
     } catch (e) {
       return `? ${e.message || e}`;
@@ -2487,45 +2497,78 @@ export class Installatore {
       if (nuova) scritture.push({ blocco: pezzo.posto, dati: nuova, prima: riga });
     }
     for (const s of scritture) {
-      const ok = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
+      const { ok, perche } = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
       if (!ok) {
-        await this._scriviBlocchi(indirizzo, P, s.blocco, Buffer.from(s.prima)).catch(() => false);
+        const rimesso = await this._scriviBlocchi(indirizzo, P, s.blocco, Buffer.from(s.prima))
+          .then((r) => r.ok)
+          .catch(() => false);
         throw perUtente(
-          `${pezzo.nome}: la scrittura non si rilegge uguale. Ho rimesso l'originale; non ho continuato.`,
+          `${pezzo.nome}: la scrittura non si rilegge uguale (${perche}). ${
+            rimesso
+              ? "Ho rimesso l'originale"
+              : "L'originale non si rilegge uguale neanche lui: la copia e' al sicuro nell'add-on"
+          }; non ho continuato.`,
         );
       }
     }
   }
 
   /* `dati` (blocchi interi) dal blocco `blocco` in poi, e la rilettura dal
-   * disco, con la cache svuotata. */
+   * disco, con la cache svuotata. Torna `{ ok, perche }`: quando la rilettura
+   * non torna, `perche` dice cosa ha visto — il pezzo arrivato diverso, cosa
+   * ha risposto `dd`, se la partizione e' in sola lettura, cosa dice il
+   * kernel — perche' «non si rilegge uguale» da solo non dice dove guardare.
+   *
+   * Una partizione segnata in sola lettura (`blockdev --getro` = 1) si apre
+   * per la scrittura e poi si richiude com'era. */
   async _scriviBlocchi(indirizzo, P, blocco, dati) {
     const n = dati.length / 512;
     const locale = join(mkdtempSync(join(tmpdir(), "gda-logo-")), "pezzo.bin");
     writeFileSync(locale, dati);
     const remoto = "/data/local/tmp/gda-logo.bin";
+    const voluto = md5(dati);
+    const prima = (testo) =>
+      String(testo ?? "")
+        .trim()
+        .split(/\s+/)[0];
+    const root = (riga, attesa = 30_000) =>
+      this.adb.shell(indirizzo, riga, { root: true, attesa }).then(String);
+    let chiusa = false;
     try {
-      await this.adb.push(indirizzo, locale, remoto);
-      const arrivato = String(await this.adb.shell(indirizzo, `md5sum ${remoto}`, { root: true }))
-        .trim()
-        .split(/\s+/)[0];
-      if (arrivato !== md5(dati)) return false;
-      await this.adb.shell(
-        indirizzo,
-        `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>/dev/null; sync; echo 3 > /proc/sys/vm/drop_caches`,
-        { root: true, attesa: 60_000 },
+      let arrivato = "";
+      for (let prova = 0; prova < 2 && arrivato !== voluto; prova += 1) {
+        await this.adb.push(indirizzo, locale, remoto);
+        arrivato = prima(await root(`md5sum ${remoto}`));
+      }
+      if (arrivato !== voluto)
+        return { ok: false, perche: "il pezzo arriva sul pannello diverso da come parte" };
+      chiusa = prima(await root(`blockdev --getro ${P} 2>/dev/null`).catch(() => "")) === "1";
+      if (chiusa) await root(`blockdev --setrw ${P}`).catch(() => "");
+      const detto = await root(
+        `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>&1; echo "uscita=$?"; sync; echo 3 > /proc/sys/vm/drop_caches`,
+        60_000,
       );
-      const riletto = String(
-        await this.adb.shell(
-          indirizzo,
-          `dd if=${P} bs=512 skip=${blocco} count=${n} 2>/dev/null | md5sum`,
-          { root: true, attesa: 30_000 },
-        ),
-      )
-        .trim()
-        .split(/\s+/)[0];
-      return riletto === md5(dati);
+      const riletto = prima(
+        await root(`dd if=${P} bs=512 skip=${blocco} count=${n} 2>/dev/null | md5sum`),
+      );
+      if (riletto === voluto) return { ok: true, perche: "" };
+      const kernel = await root(
+        "dmesg 2>/dev/null | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 3",
+      ).catch(() => "");
+      const dd = detto
+        .split("\n")
+        .map((r) => r.trim())
+        .filter(Boolean)
+        .join(" / ");
+      const parti = [
+        riletto === md5(Buffer.alloc(0)) ? "la rilettura e' vuota" : "la rilettura e' diversa",
+        `dd: ${dd || "niente"}`,
+        chiusa ? "la partizione era in sola lettura (aperta per la scrittura)" : "",
+        String(kernel).trim() ? `kernel: ${String(kernel).trim().split("\n").join(" / ")}` : "",
+      ].filter(Boolean);
+      return { ok: false, perche: parti.join("; ") };
     } finally {
+      if (chiusa) await root(`blockdev --setro ${P}`).catch(() => "");
       rmSync(dirname(locale), { recursive: true, force: true });
     }
   }
