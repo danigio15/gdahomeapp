@@ -598,7 +598,13 @@ test("i file della plancia vengono dall'add-on, senza andare in Home Assistant",
   const dove = await con.rispondi({ id: 1, type: TIPO_PLANCIA }, { chiChiede: CHI_DI_PROVA });
   assert.equal(dove.success, true);
   assert.equal(dove.result.base, plancia.base);
-  assert.deepEqual(dove.result.varianti, ["dashboard-en.html", "dashboard.html"]);
+  /* Le due pagine, e le loro gemelle del pannello a muro. */
+  assert.deepEqual(dove.result.varianti, [
+    "dashboard-en.html",
+    "dashboard.html",
+    "muro-en.html",
+    "muro.html",
+  ]);
 
   const pagina = await con.rispondi(
     {

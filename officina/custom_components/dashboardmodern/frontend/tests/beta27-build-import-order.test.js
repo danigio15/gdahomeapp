@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 
+/* L'elenco dei ritocchi, che prima stava in testa al `build-info.js` generato. */
 const generator = fs.readFileSync(
-  new URL("../../../../scripts/generate_build_info.py", import.meta.url),
+  new URL("../legacy/ritocchi-del-telefono.js", import.meta.url),
   "utf8",
 );
 const runtime = fs.readFileSync(

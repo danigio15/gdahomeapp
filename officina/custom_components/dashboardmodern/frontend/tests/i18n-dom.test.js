@@ -12,6 +12,10 @@ import test from "node:test";
 
 import { registerCatalog, resetCatalogs, resetLocale, setLocale } from "../src/core/i18n.js";
 import { OPT_OUT_ATTRIBUTE, translateSource, translateTree } from "../src/core/i18n-dom.js";
+/* L'indice delle parole registrato subito, come fa la plancia intera (primo
+ * import di `section-runtime.js`). Il pannello a muro lo chiede solo quando
+ * serve: `l-indice-arriva-quando-serve.test.js`. */
+import "../src/core/l-indice-subito.js";
 
 const NODE_FILTER = { SHOW_TEXT: 4, SHOW_ELEMENT: 1, FILTER_ACCEPT: 1, FILTER_REJECT: 2 };
 

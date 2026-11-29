@@ -67,6 +67,14 @@ const CON_IMPRONTA = ["legacy", "src", CARTELLA_DEL_PACCO];
 /* Le pagine della plancia, quelle che si riscrivono col pacchetto. */
 const LA_PAGINA = /^legacy\/dashboard[^/]*\.html$/;
 
+/* La pagina del pannello a muro: `muro.html` per l'italiano, `muro-en.html`
+ * per l'inglese. Non esiste sul disco: e' la pagina della stessa lingua
+ * (`dashboard.html`, `dashboard-en.html`) servita con gli ingressi del solo
+ * pannello — vedi `laPaginaImpacchettata` con `muro`. C'e' solo quando c'e' il
+ * pacchetto: sciolta, la plancia del muro non si sa servire, e l'app torna da
+ * se' alla pagina intera. */
+const LA_PAGINA_DEL_MURO = /^legacy\/muro(-[a-z]{2})?\.html$/;
+
 /* Quello che sta fuori dall'impronta, e si serve com'e'. */
 const FISSE = new Set(["avatars", "brands"]);
 
@@ -218,15 +226,24 @@ export class Plancia {
     return `${BASE}/${this.impronta}`;
   }
 
-  /* Le pagine che ci sono davvero: `dashboard.html`, `dashboard-en.html`. */
+  /* Le pagine che ci sono davvero: `dashboard.html`, `dashboard-en.html`. E,
+   * quando c'e' il pacchetto, le loro gemelle del pannello a muro:
+   * `muro.html`, `muro-en.html` (vedi `LA_PAGINA_DEL_MURO`). */
   varianti() {
+    let pagine;
     try {
-      return readdirSync(join(this.cartella, "legacy"))
+      pagine = readdirSync(join(this.cartella, "legacy"))
         .filter((nome) => /^dashboard.*\.html$/.test(nome))
         .sort();
     } catch (_errore) {
       return [];
     }
+    if (!this.pacco.pacco?.perIlMuro?.length) return pagine;
+    const delMuro = pagine
+      .map((nome) => /^dashboard(-[a-z]{2})?\.html$/.exec(nome))
+      .filter(Boolean)
+      .map((trovato) => `muro${trovato[1] || ""}.html`);
+    return [...pagine, ...delMuro.sort()];
   }
 
   /* Da dove viene, per chi vuole saperlo: lo scrive lo script che la porta. */
@@ -322,15 +339,23 @@ export class Plancia {
     const tipo = TIPI[extname(relativi[relativi.length - 1]).toLowerCase()];
     if (!tipo) return null;
 
+    const relativo = relativi.join("/");
+    const delMuro = LA_PAGINA_DEL_MURO.exec(relativo);
+    if (delMuro) {
+      if (!this.pacco.pacco?.perIlMuro?.length) return null;
+      const dove = resolve(this.cartella, "legacy", `dashboard${delMuro[1] || ""}.html`);
+      return { relativo, tipo, dove, muro: true };
+    }
+
     const dove = resolve(this.cartella, ...relativi);
     if (!dove.startsWith(this.cartella + sep)) return null;
-    return { relativo: relativi.join("/"), tipo, dove };
+    return { relativo, tipo, dove };
   }
 
   leggi(percorso, quale = null) {
     const suo = this._dove(percorso);
     if (!suo) return questoNo();
-    const { relativo, tipo, dove } = suo;
+    const { relativo, tipo, dove, muro } = suo;
     try {
       if (!statSync(dove).isFile()) return questoNo();
       /* E qui la plancia prende la faccia di gdahome: il logo, il velo
@@ -344,8 +369,15 @@ export class Plancia {
       let corpo = readFileSync(dove);
       /* La pagina, coi moduli del pacchetto al posto dei sorgenti sciolti:
        * da quattrocento file a una ventina. Vedi `pacco-della-plancia.js`. */
-      const { pacco } = LA_PAGINA.test(relativo) ? this.pacco : { pacco: null };
-      if (pacco) corpo = Buffer.from(laPaginaImpacchettata(corpo.toString("utf8"), pacco.file));
+      const { pacco } = muro || LA_PAGINA.test(relativo) ? this.pacco : { pacco: null };
+      /* Sul pannello a muro, la stessa pagina con gli ingressi del solo
+       * pannello e i soli moduli che quelli importano. */
+      if (pacco && muro)
+        corpo = Buffer.from(
+          laPaginaImpacchettata(corpo.toString("utf8"), pacco.perIlMuro, { muro: true }),
+        );
+      else if (pacco)
+        corpo = Buffer.from(laPaginaImpacchettata(corpo.toString("utf8"), pacco.perLaPlancia));
       const vestito = vestiDiGdahome(
         relativo,
         corpo,

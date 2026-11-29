@@ -4,7 +4,8 @@ import {
   azioneDelTocco,
   espandiGriglia,
   statoDelDispositivo
-} from "./chunk-HNM3TMKW.js";
+} from "./chunk-JCQ73HYS.js";
+import "./chunk-4JB7FPEY.js";
 
 // src/sections/casa-3d/pianta.js
 var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

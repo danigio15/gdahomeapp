@@ -169,7 +169,8 @@ test("il guscio dice perché il nome del flusso non vale, in tutte e due le ling
 });
 
 test("la fila del guscio sceglie con quello che sa la plancia", () => {
-  const moduli = leggi("../legacy/modules-entry.js");
+  /* Nel nucleo dei moduli, comune alla plancia intera e al pannello a muro. */
+  const moduli = leggi("../legacy/nucleo-dei-moduli.js");
   assert.match(moduli, /strategieDellaTelecamera: strategieDellaTelecameraDiCasa,/);
   const involucro = moduli.slice(moduli.indexOf("function strategieDellaTelecameraDiCasa"));
   const corpo = involucro.slice(0, involucro.indexOf("\n}\n"));

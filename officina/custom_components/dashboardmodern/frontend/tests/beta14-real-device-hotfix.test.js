@@ -61,15 +61,11 @@ test("shared room catalog preserves historical Temperature glyph aliases", () =>
 });
 
 test("beta14 hotfix loads after the beta12 glyph owner in both sentinels", async () => {
-  const buildInfo = await readFile(
-    new URL("../legacy/build-info.js", import.meta.url),
+  const ritocchi = await readFile(
+    new URL("../legacy/ritocchi-del-telefono.js", import.meta.url),
     "utf8",
   );
-  const generator = await readFile(
-    new URL("../../../../scripts/generate_build_info.py", import.meta.url),
-    "utf8",
-  );
-  for (const source of [buildInfo, generator]) {
+  for (const source of [ritocchi]) {
     const beta12 = source.indexOf("beta12-room-color-lock-section.js");
     const beta14 = source.indexOf("beta14-real-device-hotfix-section.js");
     assert.ok(beta12 >= 0, "beta12 owner import is present");
