@@ -14,6 +14,17 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.70
+
+- **L'accensione del pannello, tutta dello stesso colore.** Fra l'animazione
+  d'avvio e la plancia lo schermo cambiava sei volte: lampo bianco, nero,
+  «Riapro GdAHome tra 3…», l'attesa azzurra. Ora dall'animazione alla
+  plancia è tutto blu notte: GdAHome Muro parte di quel colore e la sua
+  attesa sul pannello è scura.
+- **Niente più conto alla rovescia all'accensione.** GdAHome OS apriva
+  GdAHome e poi, ad avvio finito, si rimetteva davanti e la riapriva dopo tre
+  secondi: alcuni secondi e tre schermate in più. Ora non succede.
+
 ## 1.19.69
 
 - **Il logo dentro boot, anche con l'impronta già vecchia.** Sul Salone

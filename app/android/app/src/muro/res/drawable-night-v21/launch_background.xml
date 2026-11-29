@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GdAHome Muro: il pannello si accende blu notte (l'animazione d'avvio, la
+     schermata di GdAHome OS) e l'app parte dello stesso blu, non chiara: niente
+     lampo bianco fra l'avvio e la plancia. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/fondo_scuro" />
+</layer-list>
