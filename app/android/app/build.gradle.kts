@@ -119,7 +119,10 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Almeno Android 8 (API 26): Health Connect, che porta le misure
         // dell'orologio nella pagina Salute (#227), da li' in giu' non c'e'.
-        minSdk = maxOf(flutter.minSdkVersion, 26)
+        // GdAHome Muro la Salute non ce l'ha (`strumenti/app-del-muro.mjs`), e
+        // sul muro ci sono display con Android 7 (lo Shelly Wall Display):
+        // Android 7 (API 24), che e' anche il minimo dei suoi plugin.
+        minSdk = maxOf(flutter.minSdkVersion, if (sulMuro) 24 else 26)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

@@ -510,6 +510,45 @@ export class Installatore {
     return existsSync(this._pezzo(nome));
   }
 
+  /* La WebView da mettere su un pannello che l'ha troppo vecchia: quella
+   * dell'add-on, se la porta, o quella che si mette a mano nella cartella
+   * condivisa (`/share/gdahome-os/webview.apk`). Una WebView recente per
+   * Android 7 (la 119, l'ultima per il 7) e' un APK di chi la fa: l'add-on
+   * non la ridistribuisce, la installa se gliela si da'. "" se non c'e'. */
+  webviewDaMettere() {
+    if (this._ceIlPezzo("webview.apk")) return this._pezzo("webview.apk");
+    const data = join(this.copie, "webview.apk");
+    return existsSync(data) ? data : "";
+  }
+
+  /* Mette la WebView, se c'e' e il pannello l'ha vecchia. Torna cosa e'
+   * successo, a parole, o "" se non c'era niente da fare. Senza root Android
+   * accetta solo una WebView firmata come quella che gia' conosce: se la
+   * rifiuta lo si dice, e il pannello resta com'era. */
+  async _aggiornaLaWebview(indirizzo, { root = false } = {}) {
+    const apk = this.webviewDaMettere();
+    if (!apk) return "";
+    const detto = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          "dumpsys webviewupdate 2>/dev/null | grep -i -m1 'current webview package'",
+          {
+            root,
+          },
+        )
+        .catch(() => ""),
+    );
+    const m = /\(([\w.]+),\s*(\d+)\./.exec(detto);
+    if (m && Number(m[2]) >= 108) return "";
+    try {
+      await this.adb.install(indirizzo, apk);
+      return "WebView aggiornata";
+    } catch (e) {
+      return `la WebView non si e' aggiornata (${String(e?.message || e).split("\n")[0]})`;
+    }
+  }
+
   /* Quale app del pannello, per il suo processore: quella a 32 bit solo se il
    * pannello non sa fare i 64 e l'add-on ce l'ha; nel dubbio i 64, che e'
    * quello di tutti i pannelli visti finora. */
@@ -829,9 +868,11 @@ export class Installatore {
       if (!(await this.adb.connetti(indirizzo)))
         return { errore: "Il pannello non risponde piu'.", passoRotto: 0 };
       const chi = await this.riconosci(indirizzo);
-      if (Number.parseInt(chi.android, 10) < 8)
+      /* Android 7 basta: e' il minimo di GdAHome Muro e di GdAHome OS (lo
+       * Shelly Wall Display ha il 7.0). */
+      if (Number.parseInt(chi.android, 10) < 7)
         return {
-          errore: `Serve Android 8 o piu' nuovo: questo ha Android ${chi.android}.`,
+          errore: `Serve Android 7 o piu' nuovo: questo ha Android ${chi.android}.`,
           passoRotto: 0,
         };
       fase(0)(`${chi.nome || "Pannello Android"} · Android ${chi.android}`, 100);
@@ -866,6 +907,9 @@ export class Installatore {
         nome: "GdAHome OS",
         dice: (t, pc) => fase(2)(t, 45 + Math.round((pc ?? 0) * 0.45)),
       });
+      /* La WebView, se e' vecchia e c'e' quella da mettere. */
+      const webview = await this._aggiornaLaWebview(indirizzo);
+      if (webview) fase(2)(webview, 91);
       fase(2)("GdAHome OS diventa la schermata home, lo schermo resta acceso…", 92);
       await this._impostazioniLeggere(indirizzo);
       /* Il software del produttore si spegne solo adesso, con GdAHome gia'
@@ -1844,9 +1888,8 @@ export class Installatore {
         permessi: true,
         dice: dentro(1),
       });
-      /* La WebView, se c'e' il pezzo e serve. */
-      if (this._ceIlPezzo("webview.apk"))
-        await this.adb.install(indirizzo, this._pezzo("webview.apk")).catch(() => {});
+      /* La WebView, se c'e' e serve. */
+      await this._aggiornaLaWebview(indirizzo, { root: true });
       /* I pezzi di sistema. */
       a(2, "Copio GdAHome OS sul pannello…");
       await this._portaSu(indirizzo, osApk, `${tmp}/GdAHome-OS.apk`, "GdAHome OS", dentro(2));

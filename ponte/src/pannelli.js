@@ -403,17 +403,17 @@ export class Pannelli {
   }
 
   /* La verifica di un pannello leggero (Shelly, display Android): ADB basta,
-   * root non serve; Android 8 o piu' nuovo (l'app GdAHome Muro), un po' di
+   * root non serve; Android 7 o piu' nuovo (l'app GdAHome Muro), un po' di
    * posto per le due app, una WebView recente. Niente copia di sicurezza. */
   async _verificaLeggera(pulito, chi) {
     const verifiche = [{ esito: "bene", detto: "ADB acceso: per questo pannello non serve root" }];
     let adatto = true;
-    if (Number.parseInt(chi.android, 10) >= 8)
+    if (Number.parseInt(chi.android, 10) >= 7)
       verifiche.push({ esito: "bene", detto: `Android ${chi.android}` });
     else {
       verifiche.push({
         esito: "male",
-        detto: `Android ${chi.android || "?"}: GdAHome Muro chiede Android 8 o piu' nuovo`,
+        detto: `Android ${chi.android || "?"}: GdAHome Muro chiede Android 7 o piu' nuovo`,
       });
       adatto = false;
     }
@@ -568,7 +568,7 @@ export class Pannelli {
     if (!grande) return { esito: "giallo", detto: "Versione della WebView non letta" };
     const chi = nome ? ` (${nome})` : "";
     if (grande < 108) {
-      if (this.installatore._ceIlPezzo?.("webview.apk"))
+      if (this.installatore.webviewDaMettere?.())
         return {
           esito: "giallo",
           detto: `WebView ${grande}${chi}: si aggiorna durante l'installazione`,
@@ -576,7 +576,7 @@ export class Pannelli {
         };
       return {
         esito: "male",
-        detto: `WebView ${grande}${chi}: la plancia chiede la 108 o piu' nuova, e questo add-on non porta una WebView da mettere`,
+        detto: `WebView ${grande}${chi}: la plancia chiede la 108 o piu' nuova. Metti l'APK di una WebView recente (per Android 7 la 119) in /share/gdahome-os/webview.apk e ricontrolla: l'installazione la mette`,
         webviewVecchia: true,
         troppoVecchia: true,
       };

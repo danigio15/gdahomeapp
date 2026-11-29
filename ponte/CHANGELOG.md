@@ -14,6 +14,23 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.64
+
+- **GdAHome anche sui display con Android 7**, come lo Shelly Wall Display.
+  GdAHome Muro e GdAHome OS adesso girano dal 7 in su: il limite dell'8
+  veniva dalla pagina Salute del telefono, che sul pannello non c'è. In
+  GdAHome OS la notifica del servizio usava una funzione che c'è solo
+  dall'8, e sul 7 il servizio non sarebbe partito.
+- **La WebView si legge anche su Android 7**, e si dice quale pacchetto la
+  fa. Una WebView troppo vecchia per la plancia (sotto la 108) non è più
+  «si aggiorna durante l'installazione» quando non c'era niente da mettere.
+  Si può mettere l'APK di una WebView recente (per Android 7 la 119) in
+  `/share/gdahome-os/webview.apk`: la verifica lo vede e l'installazione la
+  mette, se Android la accetta.
+- **Shelly Wall Display: la sequenza vera** per accendere l'ADB è
+  H F H H F F F F. E nella verifica non c'è più la frase che diceva che il
+  software del produttore si spegne tutto: l'app Shelly resta.
+
 ## 1.19.63
 
 - **Il logo dell'accensione prova a scrivere anche dove il pannello non si
