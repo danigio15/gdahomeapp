@@ -1630,8 +1630,11 @@ export class Installatore {
       const voci = tabellaRsce(tabella);
       if (!voci)
         return `-- dentro ${parte}: second di ${second} byte al blocco ${blocco0}, ma non e' una tabella RSCE`;
+      const id = testa.subarray(576, 608);
+      const coda = id.subarray(20).every((b) => b === 0) ? "20 byte" : "32 byte";
       const righe = [
         `-- dentro ${parte}: risorse al blocco ${blocco0} (${second} byte), ${voci.length} voci`,
+        `testata v${testa.readUInt32LE(40)} · impronta di ${coda} ${id.subarray(0, 6).toString("hex")}…`,
       ];
       for (const v of voci) {
         let forma = "";
@@ -2588,12 +2591,15 @@ export class Installatore {
     if (!relative?.length) return null;
     const assolute = (voci) =>
       voci.map((v) => ({ ...v, blocco: v.blocco + forma.base, posto: v.posto + forma.base }));
+    /* La ricetta dell'impronta trovata sulla copia (`controlla`), per
+     * rifarla uguale sui dati nuovi. */
+    let ricetta = null;
     return {
       nome: "boot",
       P,
       voci: assolute(relative),
       /* La copia deve arrivare fino alla fine della parte «second». */
-      fine: forma.base + Math.ceil(forma.second / 512),
+      fine: Math.ceil(forma.fine / 512),
       leggiVoci: (buf) => {
         const f = formaDellImmagine(buf);
         if (!f || f.base !== forma.base) return null;
@@ -2602,17 +2608,17 @@ export class Installatore {
       },
       /* Prima di scrivere: l'impronta della testata si sa rifare? */
       controlla: (copia) => {
-        if (!impronteDellImmagine(copia).valida)
-          return "l'impronta dell'immagine boot non e' una che so rifare: non la tocco";
+        const imp = impronteDellImmagine(copia);
+        if (!imp.valida)
+          return `l'impronta dell'immagine boot non e' una che so rifare (${imp.descrizione}): non la tocco`;
+        ricetta = imp.ricetta;
         return "";
       },
       /* Dopo: la testata con l'impronta nuova, sui dati come sono adesso. */
       testata: (copia, pezzi) => {
-        const nuova = Buffer.from(
-          copia.subarray(0, (forma.base + Math.ceil(forma.second / 512)) * 512),
-        );
+        const nuova = Buffer.from(copia.subarray(0, Math.ceil(forma.fine / 512) * 512));
         for (const p of pezzi) p.dati.copy(nuova, p.blocco * 512);
-        const imp = impronteDellImmagine(nuova);
+        const imp = impronteDellImmagine(nuova, ricetta);
         /* Valida era sulla copia (`controlla`): qui i dati sono gia' i nuovi. */
         if (!imp.nuova || !imp.serve) return null;
         /* L'impronta sta a 576 byte: nel secondo blocco della testata. Si
@@ -3653,46 +3659,85 @@ export function formaDellImmagine(buf) {
   const inizioRamdisk = pagina * (1 + pagine(kernel));
   const inizioSecond = inizioRamdisk + pagina * pagine(ramdisk);
   if (inizioSecond % 512) return null;
+  /* Le testate v1 e v2 (Android 9 e 10, ma anche certi Rockchip prima)
+   * hanno dopo la «second» il dtbo di recovery e il dtb, e l'impronta li
+   * comprende. Nella v0 a 40 c'e' un campo che vale 0. */
+  const versione = buf.readUInt32LE(40);
+  const legge = (o) => (buf.length >= o + 4 ? buf.readUInt32LE(o) : 0);
+  const dtbo = versione === 1 || versione === 2 ? legge(1632) : 0;
+  const dtb = versione === 2 ? legge(1648) : 0;
+  const inizioDtbo = inizioSecond + pagina * pagine(second);
+  const inizioDtb = inizioDtbo + pagina * pagine(dtbo);
   return {
     kernel,
     ramdisk,
     second,
+    dtbo,
+    dtb,
     pagina,
-    extra: buf.readUInt32LE(40),
+    versione,
     inizioKernel: pagina,
     inizioRamdisk,
     inizioSecond,
+    inizioDtbo,
+    inizioDtb,
     base: inizioSecond / 512,
+    /* Fin dove serve leggere per rifare l'impronta. */
+    fine: Math.max(inizioSecond + second, dtbo ? inizioDtbo + dtbo : 0, dtb ? inizioDtb + dtb : 0),
   };
 }
 
-/* L'impronta nella testata (`id`, 32 byte a 576): mkbootimg la fa SHA-1 di
- * kernel, ramdisk e second, ognuno seguito dalla sua misura. Si rifa' sui
- * dati della copia e si confronta: `valida` se e' quella (o se e' vuota),
- * `serve` se c'e' da rifarla, `nuova` i 32 byte giusti per questi dati. */
-export function impronteDellImmagine(buf) {
+/* L'impronta nella testata (`id`, 32 byte a 576). mkbootimg di Android la
+ * fa SHA-1 di kernel, ramdisk e second, ognuno seguito dalla sua misura (e
+ * dalla v1 il dtbo, dalla v2 il dtb); i Rockchip a volte con SHA-256, o con
+ * piu' o meno pezzi. Si provano le ricette sulla copia e vale solo quella che
+ * torna al byte con l'impronta che c'e': `valida` se una torna (o se e'
+ * vuota), `ricetta` quale, `nuova` l'impronta con quella ricetta su questi
+ * dati, `descrizione` per dire cosa c'e' quando nessuna torna. */
+export function impronteDellImmagine(buf, ricettaNota = null) {
   const f = formaDellImmagine(buf);
-  if (!f) return { valida: false };
-  const fine = f.inizioSecond + f.second;
-  if (buf.length < fine) return { valida: false };
-  const id = buf.subarray(576, 608);
+  if (!f) return { valida: false, descrizione: "non e' un'immagine Android" };
+  if (buf.length < f.fine) return { valida: false, descrizione: "copia piu' corta dell'immagine" };
+  const id = Buffer.from(buf.subarray(576, 608));
   const vuota = id.every((b) => b === 0);
   const misura = (n) => {
     const b = Buffer.alloc(4);
     b.writeUInt32LE(n);
     return b;
   };
-  const sha = createHash("sha1");
-  sha.update(buf.subarray(f.inizioKernel, f.inizioKernel + f.kernel));
-  sha.update(misura(f.kernel));
-  sha.update(buf.subarray(f.inizioRamdisk, f.inizioRamdisk + f.ramdisk));
-  sha.update(misura(f.ramdisk));
-  sha.update(buf.subarray(f.inizioSecond, f.inizioSecond + f.second));
-  sha.update(misura(f.second));
-  const nuova = Buffer.alloc(32);
-  sha.digest().copy(nuova);
-  if (vuota) return { valida: true, serve: false, nuova };
-  return { valida: nuova.equals(Buffer.from(id)), serve: true, nuova };
+  const pezzi = [
+    [f.inizioKernel, f.kernel],
+    [f.inizioRamdisk, f.ramdisk],
+    [f.inizioSecond, f.second],
+    [f.inizioDtbo, f.dtbo],
+    [f.inizioDtb, f.dtb],
+  ];
+  const calcola = ({ algoritmo, quanti, misure }) => {
+    const sha = createHash(algoritmo);
+    for (const [da, n] of pezzi.slice(0, quanti)) {
+      sha.update(buf.subarray(da, da + n));
+      if (misure) sha.update(misura(n));
+    }
+    const nuova = Buffer.alloc(32);
+    sha.digest().copy(nuova);
+    return nuova;
+  };
+  const ricette = [];
+  for (const algoritmo of ["sha1", "sha256"])
+    for (const quanti of [3, 4, 5])
+      for (const misure of [true, false]) ricette.push({ algoritmo, quanti, misure });
+  if (ricettaNota)
+    return { valida: true, serve: !vuota, ricetta: ricettaNota, nuova: calcola(ricettaNota) };
+  if (vuota) return { valida: true, serve: false, ricetta: ricette[0], nuova: calcola(ricette[0]) };
+  for (const ricetta of ricette) {
+    const nuova = calcola(ricetta);
+    if (nuova.equals(id)) return { valida: true, serve: true, ricetta, nuova };
+  }
+  const coda = id.subarray(20).every((b) => b === 0) ? "20 byte (SHA-1?)" : "32 byte (SHA-256?)";
+  return {
+    valida: false,
+    descrizione: `testata v${f.versione}, impronta di ${coda} ${id.subarray(0, 6).toString("hex")}…, kernel ${f.kernel}, ramdisk ${f.ramdisk}, second ${f.second}, dtbo ${f.dtbo}, dtb ${f.dtb}`,
+  };
 }
 
 export function tabellaRsce(buf) {
