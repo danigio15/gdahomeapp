@@ -18,6 +18,7 @@ import { gzipSync } from "node:zlib";
 import {
   bloccoDellaVoce,
   bmpDelLogo,
+  giroRispetto,
   eCapovolta,
   giroDelloSchermo,
   leggiIlTimbro,
@@ -124,6 +125,9 @@ function pannelloFinto({ conImpronta = false, giro = "90", guasto = null } = {})
       return leggiDd(riga);
     },
     async pull(_i, remoto, locale) {
+      /* Come sul pannello vero: adb pull non e' root. */
+      if (!remoto.startsWith("/data/local/tmp/"))
+        throw new Error(`adb: ${remoto}: Permission denied`);
       writeFileSync(locale, file.get(remoto));
     },
     async push(_i, locale, remoto) {
@@ -136,6 +140,18 @@ function pannelloFinto({ conImpronta = false, giro = "90", guasto = null } = {})
       if (/^mkdir -p \/data\/local\/gdahome && dd if=/.test(riga)) {
         const m = /of=(\S+) bs=512 count=(\d+)/.exec(riga);
         file.set(m[1], Buffer.from(disco.subarray(0, Number(m[2]) * 512)));
+        return "";
+      }
+      /* La copia passa da /data/local/tmp: adb pull non e' root, e solo da
+       * li' sa leggere. */
+      if (/^cp (\S+) (\S+) && chmod 644/.test(riga)) {
+        const [, da, a] = /^cp (\S+) (\S+)/.exec(riga);
+        if (!a.startsWith("/data/local/tmp/")) throw new Error("adb non legge li'");
+        file.set(a, Buffer.from(file.get(da)));
+        return "";
+      }
+      if (/^rm -f (\S+)$/.test(riga)) {
+        file.delete(riga.slice(6));
         return "";
       }
       if (/^md5sum (\S+)$/.test(riga)) return `${md5(file.get(riga.slice(7)))}  x`;
@@ -413,4 +429,100 @@ test("una copia che non corrisponde piu' alla partizione ferma tutto", async () 
   } finally {
     ins._pulisci();
   }
+});
+
+test("per rimettere SONOFF senza copia non si fa niente, e la copia non si crea", async () => {
+  const adb = pannelloFinto();
+  const prima = Buffer.from(adb.disco);
+  const ins = installatore(adb);
+  try {
+    const esito = await ins.logoDellAccensione({
+      indirizzo: "x",
+      cosa: "sonoff",
+      soloConLaCopia: true,
+    });
+    assert.equal(esito.fatto, false);
+    assert.equal(esito.senzaCopia, true);
+    assert.equal(adb.file.size, 0);
+    assert.equal(adb.scritture.length, 0);
+    assert.deepEqual(adb.disco, prima);
+  } finally {
+    ins._pulisci();
+  }
+});
+
+/* L'86: quattro loghi 480x480, con tavolozze corte (239 e 210 colori), e tre
+ * che sono la stessa icona in tre versi. */
+function bmpCorta(larga, alta, colori, pixel) {
+  const passo = Math.ceil(larga / 4) * 4;
+  const dati = 14 + 40 + colori * 4;
+  const b = Buffer.alloc(dati + passo * alta + 2);
+  b.write("BM", 0, "latin1");
+  b.writeUInt32LE(b.length, 2);
+  b.writeUInt32LE(dati, 10);
+  b.writeUInt32LE(40, 14);
+  b.writeInt32LE(larga, 18);
+  b.writeInt32LE(alta, 22);
+  b.writeUInt16LE(1, 26);
+  b.writeUInt16LE(8, 28);
+  b.writeUInt32LE(colori, 46);
+  for (let i = 0; i < colori; i += 1)
+    b.fill(Math.round((i * 255) / (colori - 1)), 54 + i * 4, 54 + i * 4 + 3);
+  for (let y = 0; y < alta; y += 1)
+    for (let x = 0; x < larga; x += 1) b[dati + (alta - 1 - y) * passo + x] = pixel(x, y);
+  return b;
+}
+/* Un'icona «L» in alto a sinistra, girata di `giro` in senso orario. */
+const icona = (giro) => (x, y) => {
+  const n = 480;
+  const [X, Y] =
+    giro === 90
+      ? [y, n - 1 - x]
+      : giro === 180
+        ? [n - 1 - x, n - 1 - y]
+        : giro === 270
+          ? [n - 1 - y, x]
+          : [x, y];
+  const l =
+    (X > 100 && X < 160 && Y > 100 && Y < 380) || (X > 100 && X < 300 && Y > 320 && Y < 380);
+  return l ? 200 : 3;
+};
+
+test("l'86: tavolozze corte, e le icone girate di un quarto si riconoscono", () => {
+  const t = leggiIlTimbro(timbroFinto());
+  const originali = new Map([
+    ["logo1.bmp", bmpCorta(480, 480, 239, icona(0))],
+    ["logo2.bmp", bmpCorta(480, 480, 239, icona(90))],
+    ["logo3.bmp", bmpCorta(480, 480, 239, icona(270))],
+    [
+      "logo.bmp",
+      bmpCorta(480, 480, 210, (x, y) => (y > 200 && y < 260 && x > 60 && x < 420 ? 200 : 3)),
+    ],
+  ]);
+  let blocco = 100;
+  const voci = [...originali].map(([nome, b]) => {
+    const v = { nome, blocco, byte: b.length };
+    blocco += Math.ceil(b.length / 512) + 1;
+    return v;
+  });
+  const { scrivere, saltati } = pianoDelLogo(voci, originali, t, { giro: 0 });
+  assert.deepEqual(saltati, []);
+  const giri = Object.fromEntries(scrivere.map((p) => [p.nome, p.giro]));
+  assert.deepEqual(giri, { "logo.bmp": 0, "logo1.bmp": 0, "logo2.bmp": 90, "logo3.bmp": 270 });
+  for (const p of scrivere) {
+    const o = originali.get(p.nome);
+    /* Stessa lunghezza, stessa intestazione, e nessun indice oltre la
+     * tavolozza corta. */
+    assert.equal(p.dati.length, o.length);
+    assert.deepEqual(p.dati.subarray(0, 54), o.subarray(0, 54));
+    const colori = o.readUInt32LE(46);
+    const dati = o.readUInt32LE(10);
+    const pixel = p.dati.subarray(dati, dati + 480 * 480);
+    assert.ok(
+      pixel.reduce((m, v) => Math.max(m, v), 0) < colori,
+      `${p.nome}: indice oltre la tavolozza`,
+    );
+  }
+  assert.equal(giroRispetto(originali.get("logo1.bmp"), originali.get("logo2.bmp")), 90);
+  assert.equal(giroRispetto(originali.get("logo1.bmp"), originali.get("logo.bmp")), null);
 });

@@ -41,6 +41,7 @@ import { installConnectionRecoverySection } from "./connection-recovery-section.
 import { installLiveUiSection } from "./live-ui-section.js";
 import { installTelecameraWebRtc } from "./telecamera-webrtc-section.js";
 import { installMediaPlayer } from "./media-player-section.js";
+import { installaLoStileDeiRiquadri } from "./lo-stile-dei-riquadri.js";
 import { installPlanciaAMuro } from "./plancia-a-muro-section.js";
 import { dichiaraDipinta } from "./la-plancia-e-dipinta.js";
 import { senzaCadere } from "./shared.js";
@@ -67,6 +68,7 @@ export const SEZIONI_DEL_MURO = Object.freeze([
   "live-ui",
   "telecamera-webrtc",
   "media-player",
+  "lo-stile-dei-riquadri",
   "plancia-a-muro",
 ]);
 
@@ -101,6 +103,8 @@ export function installMuroRuntime() {
     senzaCadere(installTelecameraWebRtc);
     /* Lo sfoglio della musica che il pannello apre dal suo lettore. */
     senzaCadere(installMediaPlayer);
+    /* Il foglio delle tessere col disegno: senza, sul pannello uscivano nude. */
+    senzaCadere(installaLoStileDeiRiquadri);
     senzaCadere(installPlanciaAMuro);
 
     root[RUNTIME_KEY] = Object.freeze({

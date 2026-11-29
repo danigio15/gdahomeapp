@@ -14,18 +14,19 @@ import {
   installStateEventGate,
   installTavolozzeSection,
   installThemeFoundationSection
-} from "../../chunk-MHN7R3H5.js";
+} from "../../chunk-RM2YRW7R.js";
 import {
-  CONFIG_KEYS
-} from "../../chunk-V7QWGKHW.js";
+  CONFIG_KEYS,
+  installaLoStileDeiRiquadri
+} from "../../chunk-ZPO7PZZG.js";
 import {
   installHostedBridgeGuard,
   installTelecameraWebRtc
-} from "../../chunk-5AWQSAWH.js";
+} from "../../chunk-LSIFGPHS.js";
 import "../../chunk-4JB7FPEY.js";
 import {
   senzaCadere
-} from "../../chunk-Z33ELZ7A.js";
+} from "../../chunk-PJ5DGNRX.js";
 
 // src/sections/muro-runtime.js
 var root = globalThis;
@@ -46,6 +47,7 @@ var SEZIONI_DEL_MURO = Object.freeze([
   "live-ui",
   "telecamera-webrtc",
   "media-player",
+  "lo-stile-dei-riquadri",
   "plancia-a-muro"
 ]);
 function installMuroRuntime() {
@@ -73,6 +75,7 @@ function installMuroRuntime() {
     senzaCadere(installLiveUiSection);
     senzaCadere(installTelecameraWebRtc);
     senzaCadere(installMediaPlayer);
+    senzaCadere(installaLoStileDeiRiquadri);
     senzaCadere(installPlanciaAMuro);
     root[RUNTIME_KEY] = Object.freeze({
       installed: true,

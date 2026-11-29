@@ -6715,6 +6715,7 @@ export {
   stileInLinea,
   finestraVisibile,
   fuocoDallaFinestra,
+  immagineMarkup,
   fondoMarkup,
   classeDelFondo,
   riquadroConImmagineMarkup,

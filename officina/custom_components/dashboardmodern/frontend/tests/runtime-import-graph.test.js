@@ -1756,8 +1756,10 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // della dipintura, alzata da tutti e due i runtime) e
   // `core/l-indice-subito.js` (l'indice delle parole registrato subito per la
   // plancia intera; il pannello italiano non lo scarica).
+  // 588 con `sections/lo-stile-dei-riquadri.js`: il foglio delle tessere
+  // con l'immagine, da solo, perche' lo installa anche il pannello a muro.
   assert.ok(
-    relative.length <= 587,
+    relative.length <= 588,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

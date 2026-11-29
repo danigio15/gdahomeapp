@@ -2066,6 +2066,11 @@
           pannelloNuovo.id = uno.id;
           vaiA("nuovo-pannello");
         });
+        /* L'aggiornamento parte da solo (poco dopo l'avvio dell'add-on, poi
+         * ogni sei ore): questo lo fa partire adesso. */
+        voce(due("Aggiorna il software", "Update the software"), "", function () {
+          fallo(uno, "aggiorna");
+        });
         voce(due("Riavvia", "Restart"), "", function () {
           fallo(uno, "riavvia").then(function () {
             avvisa(
@@ -2080,17 +2085,11 @@
         voce(due("Analisi hardware", "Hardware check"), "", function () {
           analizza(uno);
         });
-        /* Il logo dell'accensione (quello che il pannello mostra prima di
-         * Android): metterlo, capovolgerlo se esce a testa in giu', o
-         * rimettere quello di SONOFF dalla copia. */
-        voce(due("Logo GdAHome all'accensione", "GdAHome boot logo"), "", function () {
-          ilLogo(uno, "logo");
-        });
+        /* Il logo GdAHome all'accensione si mette da solo (installazione,
+         * aggiornamento, giro degli aggiornamenti). Qui solo il verso, se
+         * esce a testa in giu'. */
         voce(due("Logo capovolto: giralo", "Logo upside down: flip it"), "", function () {
           ilLogo(uno, "logogira");
-        });
-        voce(due("Rimetti il logo SONOFF", "Put the SONOFF logo back"), "", function () {
-          ilLogo(uno, "logovia");
         });
         voce(ilRitornoDelPannello(uno).voce, "toglie", function () {
           rimettiETogli(uno);

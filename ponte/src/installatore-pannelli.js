@@ -2261,7 +2261,7 @@ export class Installatore {
    *
    * `cosa`: «gdahome» lo mette, «gira» lo capovolge (se esce a testa in giu'),
    * «sonoff» rimette quello di prima, dalla copia. */
-  async logoDellAccensione({ indirizzo, cosa = "gdahome" }) {
+  async logoDellAccensione({ indirizzo, cosa = "gdahome", soloConLaCopia = false }) {
     if (!["gdahome", "gira", "sonoff"].includes(cosa))
       throw perUtente("Non so cosa fare col logo.");
     if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
@@ -2292,7 +2292,10 @@ export class Installatore {
       await this.adb.getprop(indirizzo, "ro.sf.hwrotation").catch(() => ""),
     );
 
-    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine);
+    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine, { soloConLaCopia });
+    /* Senza copia (e chi chiede non la vuole fare) il logo non e' mai stato
+     * cambiato da qui: niente da fare. */
+    if (!copia) return { fatto: false, senzaCopia: true, giro };
     const originali = new Map(
       loghi.map((v) => [v.nome, copia.subarray(v.blocco * 512, v.blocco * 512 + v.byte)]),
     );
@@ -2318,6 +2321,13 @@ export class Installatore {
     else voluto = adesso === "capovolto" ? "capovolto" : "diritto";
     if (voluto === adesso) return { fatto: true, logo: adesso, giro, gia: true };
 
+    /* Nessun logo che si sappia riempire: lo si dice, invece di dire «fatto». */
+    if (voluto !== "sonoff" && !piani[voluto].scrivere.length)
+      throw perUtente(
+        `Nessun logo di questo pannello si sa riempire (${piani[voluto].saltati
+          .map((x) => `${x.nome}: ${x.perche}`)
+          .join("; ")}): non tocco niente.`,
+      );
     const pezzi =
       voluto === "sonoff"
         ? loghi.map((v) => ({ ...v, dati: originali.get(v.nome) }))
@@ -2341,7 +2351,7 @@ export class Installatore {
   /* La copia della partizione del logo, fino a `fine` blocchi: dall'add-on se
    * c'e', se no dal pannello, se no la si fa adesso. Una copia che non ha la
    * stessa tabella della partizione di adesso non vale. */
-  async _laCopiaDelLogo(indirizzo, P, voci, fine) {
+  async _laCopiaDelLogo(indirizzo, P, voci, fine, { soloConLaCopia = false } = {}) {
     const seriale =
       String(await this.adb.getprop(indirizzo, "ro.serialno").catch(() => ""))
         .trim()
@@ -2374,6 +2384,7 @@ export class Installatore {
       .shell(indirizzo, `ls ${sulPannello} 2>/dev/null`, { root: true })
       .catch(() => "");
     if (!String(ce).includes("resource-originale")) {
+      if (soloConLaCopia) return null;
       await this.adb.shell(
         indirizzo,
         `mkdir -p /data/local/gdahome && dd if=${P} of=${sulPannello} bs=512 count=${fine} 2>/dev/null && chmod 644 ${sulPannello} && sync`,
@@ -2385,7 +2396,18 @@ export class Installatore {
     )
       .trim()
       .split(/\s+/)[0];
-    await this.adb.pull(indirizzo, sulPannello, daPrendere);
+    /* `adb pull` sul pannello non e' root, e la cartella della copia si':
+     * passa da `/data/local/tmp`, che adb sa leggere, e da li' se ne va. */
+    const ponte = "/data/local/tmp/gda-resource.img";
+    await this.adb.shell(indirizzo, `cp ${sulPannello} ${ponte} && chmod 644 ${ponte}`, {
+      root: true,
+      attesa: 60_000,
+    });
+    try {
+      await this.adb.pull(indirizzo, ponte, daPrendere);
+    } finally {
+      await this.adb.shell(indirizzo, `rm -f ${ponte}`, { root: true }).catch(() => {});
+    }
     const buf = readFileSync(daPrendere);
     if (md5(buf) !== suo || !uguale(buf)) {
       rmSync(daPrendere, { force: true });
@@ -2926,6 +2948,13 @@ export class Installatore {
       "Sensori",
       "dumpsys sensorservice 2>/dev/null | grep -iE -A2 'proximity|light' | head -n 30",
     );
+    /* Cosa decide GdAHome Muro col sensore di prossimita': le misure (una
+     * ogni due secondi al piu') e ogni «vicino»/«lontano», col fondo che ha
+     * imparato. Un pannello che non va mai a riposo si spiega qui. */
+    await chiedi(
+      "La prossimità",
+      "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | tail -n 30",
+    );
     await chiedi("Sullo schermo", "dumpsys window | grep -m1 mCurrentFocus");
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
      * dopo la pulizia («NSPanelTools» sul Corridoio) si vede qui, col suo
@@ -2946,7 +2975,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | tail -n 16",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | grep -v 'GdAHome Muro: prossimit' | tail -n 16",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di

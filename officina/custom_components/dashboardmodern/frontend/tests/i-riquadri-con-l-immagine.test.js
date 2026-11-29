@@ -377,18 +377,21 @@ test("a muro: la luce, l'entita' e la scena con l'immagine sono riquadri con l'i
   });
   const html = anteprimaDellaPagina(muro, 0, FONTE);
   const riquadri = html.match(/<(div|button)[^>]*class="dm-rq [^"]*"[^>]*>/g) || [];
-  assert.equal(riquadri.length, 3, html.slice(0, 400));
-  /* La luce: il suo interruttore in vetro e i dati del tocco di sempre. */
-  assert.match(riquadri[0], /data-mu-card="0" data-mu-entita="light\.terrazza"/);
+  assert.equal(riquadri.length, 2, html.slice(0, 400));
+  /* La luce: la stessa tessera «tutta tasto» di tutte le luci, col disegno
+   * come fondo e senza interruttore («i pulsanti luce sono rimasti vecchi,
+   * con l'interruttore: non creiamo disomogeneita'»). */
   assert.match(
     html,
-    /class="dm-rq-int [^"]*" data-mu-fa="interruttore" data-mu-entita="light\.terrazza"/,
+    /class="mu-carta mu-card mu-luce mu-luce-a[^"]*mu-luce-con-foto"[^>]*data-mu-card="0" data-mu-entita="light\.terrazza"/,
   );
+  assert.match(html, /<img class="mu-luce-foto" src="[^"]*albero/);
+  assert.doesNotMatch(html, /data-mu-fa="interruttore" data-mu-entita="light\.terrazza"/);
   /* L'entita' resta un tasto che fa il gesto del suo dominio. */
-  assert.match(riquadri[1], /^<button type="button" class="dm-rq [^"]*mu-tessera/);
-  assert.match(riquadri[1], /data-mu-fa="entita" data-mu-entita="switch\.proiettore"/);
+  assert.match(riquadri[0], /^<button type="button" class="dm-rq [^"]*mu-tessera/);
+  assert.match(riquadri[0], /data-mu-fa="entita" data-mu-entita="switch\.proiettore"/);
   /* La scena: il tocco fa partire l'azione. */
-  assert.match(riquadri[2], /data-mu-fa="azione" data-mu-azione="Buonanotte"/);
+  assert.match(riquadri[1], /data-mu-fa="azione" data-mu-azione="Buonanotte"/);
   /* Il posto senza immagine e' la tessera di sempre. */
   assert.match(
     html,

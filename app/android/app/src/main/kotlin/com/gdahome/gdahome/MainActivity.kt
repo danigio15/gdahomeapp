@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import com.gdahome.gdahome.auto.IlNavigatoreInAuto
@@ -249,6 +250,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var sensoriVoluti: Set<String> = emptySet()
     private var sensoriInAscolto = false
     private var vicinoDetto: Boolean? = null
+    private var misuraDettaAlle = 0L
     private var luceDettaAlle = 0L
 
     private val ascoltatore = object : SensorEventListener {
@@ -280,7 +282,21 @@ class MainActivity : FlutterFragmentActivity() {
                         prossimitaAlContrario -> valore > 0f
                         else -> valore < minOf(evento.sensor.maximumRange, 5f)
                     }
+                    /* Nel registro, per l'analisi dell'add-on (sezione «La
+                     * prossimita'»): le misure al piu' una ogni due secondi, e
+                     * ogni decisione. Senza, da fuori non si capisce se il
+                     * pannello non va a riposo perche' crede di avere
+                     * qualcuno davanti. */
+                    val adesso = SystemClock.elapsedRealtime()
+                    if (adesso - misuraDettaAlle >= 2000L) {
+                        misuraDettaAlle = adesso
+                        Log.i("GdAHome", "GdAHome Muro: prossimità misura $valore (fondo ${prossimita.fondoDetto()})")
+                    }
                     if (vicino == vicinoDetto) return
+                    Log.i(
+                        "GdAHome",
+                        "GdAHome Muro: prossimità ${if (vicino) "vicino" else "lontano"} (misura $valore, fondo ${prossimita.fondoDetto()})",
+                    )
                     vicinoDetto = vicino
                     canale.invokeMethod("sensore", mapOf("tipo" to "prossimita", "vicino" to vicino))
                 }

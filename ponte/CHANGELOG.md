@@ -14,6 +14,53 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.61
+
+- **Il logo GdAHome all'accensione adesso funziona.** Sul Salone si fermava
+  con «Qualcosa non ha funzionato»: la copia di sicurezza della partizione
+  stava in una cartella che solo il root può leggere, e `adb` la scarica
+  senza root. Ora passa da `/data/local/tmp` e da lì se ne va. Non era stato
+  scritto niente: la copia viene prima di ogni scrittura.
+- **Il logo non è una scelta.** Si mette da solo su ogni pannello con
+  GdAHome OS: dopo l'installazione, dopo ogni aggiornamento e al giro degli
+  aggiornamenti; se c'è già non si riscrive. Nel menu resta solo «Logo
+  capovolto: giralo», per il verso. «Rimetti il software Sonoff» rimette
+  prima anche il logo SONOFF, dalla copia.
+- **«Aggiorna il software» nel menu del pannello**, per non aspettare il giro
+  automatico: nella console, e anche sul pannello stesso, nel menu di lato
+  sotto «Informazioni», accanto a «Riavvia il pannello». L'aggiornamento lo fa
+  l'add-on, e l'app si riapre da sola.
+- **Il tasto della luce si riempie giusto.** Al tocco di una luce spenta
+  compariva prima una striscia gialla in fondo, sotto «Spenta», e il tasto si
+  riempiva solo quando rispondeva la casa; spegnendola restava scritto
+  «Accesa» sul tasto già spento. Ora il tasto sa anche da spento fin dove si
+  riempirà, e la scritta cambia insieme al colore.
+- **Tutti i tasti luce della plancia a muro sono uguali.** Una luce col
+  disegno (o la foto) scelto in configurazione usciva ancora come riquadro con
+  l'immagine e l'interruttore piccolo; ora è la stessa tessera «tutta tasto»
+  delle altre, su ogni schermo (pannello, tablet, browser), col disegno come
+  fondo: spenta il disegno è spento, accesa ci sale sopra l'ambra fin dove è
+  la luminosità.
+- **Le tessere col disegno sul pannello avevano perso lo stile**: la pagina
+  leggera del pannello (1.19.59) non caricava il foglio dei riquadri con
+  l'immagine. Ora lo carica.
+- **Sui tasti delle luci niente più «Spenta»/«Accesa».** Sull'86, sotto un
+  nome su due righe, la parola usciva dal tasto. Lo stato lo dice il colore,
+  e la luminosità il riquadrino in alto; la parola resta solo per «Non
+  trovata».
+- **Il logo anche sul Corridoio (86).** Le sue immagini SONOFF hanno
+  tavolozze più corte (239 e 210 colori) e tre sono la stessa icona girata di
+  un quarto: prima si sarebbero scartate senza dirlo. Ora il disegno GdAHome
+  si porta al numero di colori dello stampo, e ogni icona girata riceve il
+  logo girato allo stesso modo. Se nessun logo si sa riempire, la console lo
+  dice invece di dire «fatto».
+- Se il logo non va, la console dice il perché vero, non «Qualcosa non ha
+  funzionato».
+- **La prossimità nell'analisi.** GdAHome Muro scrive nel registro le misure
+  del sensore (al più una ogni due secondi) e ogni «vicino»/«lontano» col
+  fondo che ha imparato; l'analisi le mostra nella sezione «La prossimità».
+  Serve a capire perché un pannello non va a riposo.
+
 ## 1.19.60
 
 - **Il logo GdAHome all'accensione.** Il logo SONOFF che compare appena si

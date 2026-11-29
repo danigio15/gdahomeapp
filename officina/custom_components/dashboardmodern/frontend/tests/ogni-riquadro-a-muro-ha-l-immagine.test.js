@@ -223,7 +223,10 @@ test("a muro ogni posto con l'immagine e' un riquadro con l'immagine, coi suoi c
   const muro = pagina(POSTI.map(conImmagine));
   const html = anteprimaDellaPagina(muro, 0, FONTE);
   const trovati = riquadri(html);
-  assert.equal(trovati.length, POSTI.length, "un riquadro con l'immagine per ogni posto");
+  /* Tutti tranne la luce, che col disegno e' la tessera «tutta tasto» di
+   * tutte le luci, col disegno come fondo (vedi sotto). */
+  const luci = POSTI.filter((p) => comandoPulito(p)?.tipo === "luce").length;
+  assert.equal(trovati.length, POSTI.length - luci, "un riquadro con l'immagine per ogni posto");
   /* La batteria dice il suo numero, non «Acceso». */
   assert.match(html, /data-mu-entita="sensor\.casa_battery_soc"[^>]*>[\s\S]*?<span>76 %<\/span>/);
   assert.match(
@@ -255,9 +258,13 @@ test("a muro ogni posto con l'immagine e' un riquadro con l'immagine, coi suoi c
         `data-mu-fa="piu" data-mu-estremo="${estremo}" data-mu-entita="climate\\.termostato"`,
       ),
     );
-  /* La luce: l'interruttore e la barra della luminosita'. */
-  assert.match(html, /data-mu-fa="interruttore" data-mu-entita="light\.tavolo"/);
-  assert.match(html, /data-mu-cursore="luce" data-mu-entita="light\.tavolo"/);
+  /* La luce: tutta tasto col disegno sotto, niente interruttore e niente
+   * barra (la luminosita' si regola trascinando il dito sulla tessera). */
+  assert.match(
+    html,
+    /class="mu-carta mu-card mu-luce mu-luce-a[^"]*mu-luce-con-foto"[^>]*data-mu-entita="light\.tavolo"/,
+  );
+  assert.doesNotMatch(html, /data-mu-fa="interruttore" data-mu-entita="light\.tavolo"/);
 });
 
 test("l'editor offre l'immagine a ogni posto pieno, e l'anteprima parla come il tablet", () => {
@@ -313,7 +320,8 @@ test("le pagine che si riempiono da sole e la regia mostrano l'immagine", () => 
       { modello: "telecamera", telecamera: { entita: "camera.cancello", immagine: IMMAGINE } },
     ],
   });
-  assert.equal(riquadri(anteprimaDellaPagina(muro, 0, FONTE)).length, 1, "luci");
+  /* Le luci col disegno: la tessera delle luci, col disegno come fondo. */
+  assert.match(anteprimaDellaPagina(muro, 0, FONTE), /mu-luce-con-foto[\s\S]*?<img class="mu-luce-foto"/, "luci");
   assert.equal(riquadri(anteprimaDellaPagina(muro, 1, FONTE)).length, 1, "tapparelle");
   assert.equal(riquadri(anteprimaDellaPagina(muro, 2, FONTE)).length, 1, "clima");
   assert.match(

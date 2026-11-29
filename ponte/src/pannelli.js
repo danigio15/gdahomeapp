@@ -708,6 +708,8 @@ export class Pannelli {
     /* La copia di sicurezza e' sul pannello: ora, a GdAHome acceso, va su
      * Home Assistant per conto suo. */
     this._portaLaCopia(pannello);
+    /* E il logo GdAHome all'accensione al posto di quello SONOFF. */
+    this._ilLogoGdAHome(pannello);
     /* Il lavoro finito resta un attimo a schermo, poi sparisce dal prossimo
      * elenco: la riga torna quella normale, accesa. */
     setTimeout(() => {
@@ -910,6 +912,9 @@ export class Pannelli {
         if (esito.avviso) return void passi.male(3, esito.avviso);
         passi.finito();
         setTimeout(() => this.lavori.delete(pannello.id), 5000).unref?.();
+        /* Anche dopo un aggiornamento: e' il modo in cui il logo arriva sui
+         * pannelli installati prima che ci fosse. */
+        this._ilLogoGdAHome(pannello);
       })
       .catch((e) => passi.male(0, messaggioDi(e)));
     return { avviato: true, finito };
@@ -955,6 +960,8 @@ export class Pannelli {
         await finito;
         aggiornati += 1;
       }
+      /* E il logo dell'accensione, se non e' ancora il nostro. */
+      if (installaDaSolo) await this._ilLogoGdAHome(pannello);
     }
     this._salva();
     return { controllati, aggiornati };
@@ -990,6 +997,14 @@ export class Pannelli {
     if (detto.cosa === "riavvia") {
       await this.installatore.riavvia({ indirizzo: pannello.indirizzo });
       return { fatto: true };
+    }
+    /* «Perche' non metti un tasto aggiorna sulla plancia?» Dal menu del
+     * pannello: l'aggiornamento parte come dalla console, e la risposta torna
+     * subito — l'app che lo chiede e' una di quelle che si reinstallano. */
+    if (detto.cosa === "aggiorna") {
+      if (this.lavori.has(pannello.id)) return { avviato: true, gia: true };
+      this._aggiorna(pannello);
+      return { avviato: true };
     }
     if (detto.cosa === "zigbee") {
       if (typeof this.installatore.zigbee !== "function") return { attivo: false };
@@ -1033,18 +1048,56 @@ export class Pannelli {
     if (gia && !gia.fatto) return { avviato: true, dal: gia.dal };
     const uno = { fatto: false, dal: this.adesso(), esito: null, errore: "" };
     this._loghiInCorso.set(pannello.id, uno);
-    this.installatore
+    const lavoro = this.installatore
       .logoDellAccensione({ indirizzo: pannello.indirizzo, cosa })
       .then((esito) => {
         uno.esito = esito;
+        /* Com'e' rimasto, per la riga del pannello e per il giro dopo. */
+        if (esito?.logo) pannello.logo = esito.logo;
+        pannello.logoErrore = "";
       })
       .catch((e) => {
-        uno.errore = messaggioDi(e);
+        /* Qui il perche' vero, anche quando non e' scritto per l'utente:
+         * «Qualcosa non ha funzionato» sul logo non dice dove guardare. */
+        uno.errore = e?.perUtente
+          ? e.message
+          : `Il logo non e' andato: ${String(e?.message || e).split("\n")[0]}`;
+        pannello.logoErrore = uno.errore;
       })
       .finally(() => {
         uno.fatto = true;
+        this._salva();
       });
+    /* Chi lo fa partire da dentro (il giro, l'installazione) puo' aspettarlo;
+     * fuori dalla risposta, che e' JSON. */
+    Object.defineProperty(uno, "lavoro", { value: lavoro, enumerable: false });
     return { avviato: true, dal: uno.dal };
+  }
+
+  /* Il logo GdAHome all'accensione non e' una scelta: c'e' su ogni pannello
+   * con GdAHome OS. Lo mettono l'installazione, l'aggiornamento e il giro
+   * degli aggiornamenti; se c'e' gia' (diritto o girato) non si riscrive. Non
+   * sui pannelli leggeri: senza root la partizione del logo non si tocca. */
+  async _ilLogoGdAHome(pannello) {
+    if (pannello.percorso === "leggero") return;
+    if (typeof this.installatore.logoDellAccensione !== "function") return;
+    if (this._loghiInCorso?.get(pannello.id)?.fatto === false) return;
+    try {
+      this._ilLogo(pannello, "gdahome");
+      await this._loghiInCorso.get(pannello.id).lavoro;
+    } catch (_e) {
+      /* Il logo non ferma niente: l'errore resta sul pannello. */
+    }
+  }
+
+  /* Prima di rimettere Sonoff, il suo logo: dalla copia, se c'e'. Senza copia
+   * il logo non e' mai stato cambiato, e non c'e' niente da rimettere. */
+  async _rimettiIlLogoSonoff(pannello) {
+    if (pannello.percorso === "leggero") return;
+    if (typeof this.installatore.logoDellAccensione !== "function") return;
+    await this.installatore
+      .logoDellAccensione({ indirizzo: pannello.indirizzo, cosa: "sonoff", soloConLaCopia: true })
+      .catch(() => {});
   }
 
   _statoDelLogo(pannello) {
@@ -1073,8 +1126,14 @@ export class Pannelli {
       "Ripristino",
       "Riavvio",
     ]);
-    this.installatore
-      .sonoff({ indirizzo: pannello.indirizzo, avanti: ({ passo }) => passi.passo(passo) })
+    /* Prima il logo di Sonoff, finche' GdAHome OS e il root ci sono. */
+    this._rimettiIlLogoSonoff(pannello)
+      .then(() =>
+        this.installatore.sonoff({
+          indirizzo: pannello.indirizzo,
+          avanti: ({ passo }) => passi.passo(passo),
+        }),
+      )
       .then((esito) => {
         if (esito.errore) return passi.male(0, esito.errore);
         /* Rimesso Sonoff, il pannello esce dalla casa come un telefono tolto. */

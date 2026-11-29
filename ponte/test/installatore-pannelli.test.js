@@ -683,6 +683,7 @@ test("l'analisi chiede tutto, e una domanda che non risponde non ferma le altre"
     "Scheda video",
     "Disegno di GdAHome Muro",
     "Sensori",
+    "La prossimità",
     "Rete",
     "Abbinamento",
     "Animazione d'avvio",
@@ -694,6 +695,11 @@ test("l'analisi chiede tutto, e una domanda che non risponde non ferma le altre"
     assert.match(rapporto, new RegExp(`== ${titolo} ==`));
   assert.match(rapporto, /NSPanel Pro/);
   assert.match(rapporto, /== Chi usa il processore ==\n\? scaduto/);
+  /* L'avvio non si riempie delle misure della prossimita': hanno la loro sezione. */
+  assert.ok(
+    chiesti.some(([c]) => c.includes("grep -v 'GdAHome Muro: prossimit'")),
+    "l'avvio non esclude le righe della prossimita'",
+  );
   assert.ok(chiesti.every(([, attesa]) => [20_000, 40_000, 60_000].includes(attesa)));
 });
 
