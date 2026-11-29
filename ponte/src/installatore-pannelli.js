@@ -2823,6 +2823,12 @@ export class Installatore {
           dice: fase(1),
         });
       else fase(1)("Gia' all'ultima versione", 100);
+      /* E la WebView, a ogni aggiornamento: se quella del pannello e' vecchia
+       * e c'e' quella da mettere (nella cartella condivisa), la si mette. */
+      const webview = await this._aggiornaLaWebview(indirizzo, {
+        root: percorso !== "leggero",
+      }).catch(() => "");
+      if (webview) fase(1)(webview, 100);
 
       /* Il ritocco e' del sistema: su un pannello leggero non c'e' niente da
        * ritoccare, e senza root non si potrebbe. Li' si rimettono le sue

@@ -21,6 +21,9 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   dentro l'app: GdAHome Muro cadeva a ogni apertura. Ora l'app chiede prima
   ad Android che WebView c'è; sotto la 108 non apre la plancia e dice quale
   versione c'è e cosa fare.
+- **La WebView si aggiorna da sola anche negli aggiornamenti**, non solo
+  alla prima installazione: se quella del pannello è sotto la 108 e in
+  `/share/gdahome-os/webview.apk` c'è quella da mettere, l'add-on la mette.
 - **Chrome e la WebView in uso non si spengono mai** nell'installazione
   senza root: su Android 7 spesso è Chrome a fare da WebView.
 - **La WebView si legge davvero nella verifica**: Android scrive la versione
