@@ -1312,8 +1312,14 @@ function luminosita(id) {
   if (state.inAttesa[id]?.luminosita !== undefined) return state.inAttesa[id].luminosita;
   const b = numero(attributi(id).brightness);
   if (!acceso(id)) return 0;
-  return b === null ? 100 : Math.max(1, Math.round((b / 255) * 100));
+  const p = b === null ? 100 : Math.max(1, Math.round((b / 255) * 100));
+  ultimaLuminosita.set(id, p);
+  return p;
 }
+/* L'ultima luminosita' vista di ogni luce: da spenta Home Assistant non la
+ * dice, e la tessera deve sapere fin dove riempirsi quando la si riaccende
+ * (`cardLuce`, `cambiaLaCartaSubito`). */
+const ultimaLuminosita = new Map();
 const dimmerabile = (id) => {
   const modi = attributi(id).supported_color_modes;
   if (Array.isArray(modi)) return modi.some((m) => m !== "onoff");
@@ -1436,7 +1442,11 @@ function cardLuce(c, i) {
    * il dito sulla tessera la si regola (`gestoDellaLuce`). Niente
    * interruttore piccolo in un angolo: il tocco giusto e' tutta la tessera.
    * Niente vetri e niente ombre sfocate: sul pannello costano fotogrammi. */
-  const riempi = on ? (dimmer ? pct : 100) : 0;
+  /* Anche da spenta la tessera sa fin dove si riempira': il riempimento lo
+   * nasconde la classe (`:not(.mu-luce-on)`), non il numero. Col numero a
+   * zero, il tocco la colorava subito ma al minimo — una striscia gialla in
+   * fondo, sotto «Spenta» — e il resto arrivava con lo stato vero. */
+  const riempi = dimmer ? (on ? pct : ultimaLuminosita.get(id) || 100) : 100;
   const parola = manca
     ? t("Non trovata", "Not found")
     : on
@@ -5562,6 +5572,17 @@ export function cambiaLaCartaSubito(carta, accesa) {
   if (!carta?.classList?.contains?.("mu-luce")) return false;
   carta.classList.toggle("mu-luce-on", accesa);
   carta.setAttribute?.("aria-pressed", String(accesa));
+  /* E la parola insieme al colore: prima restava «Spenta» sulla tessera gia'
+   * gialla, e «Accesa» su quella gia' spenta, finche' non rispondeva la casa. */
+  const st = carta.querySelector?.("[data-mu-luce-st]");
+  if (st) {
+    const p = Number.parseInt(carta.style?.getPropertyValue?.("--p"), 10);
+    st.textContent = !accesa
+      ? t("Spenta", "Off")
+      : carta.classList.contains("mu-dimmer") && p > 0
+        ? `${t("Accesa", "On")} · ${p}%`
+        : t("Accesa", "On");
+  }
   return true;
 }
 

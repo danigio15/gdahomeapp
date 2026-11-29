@@ -95,11 +95,33 @@ test("al tocco la card della luce cambia subito, e il disegno arriva dopo", asyn
   assert.equal(attributi["aria-pressed"], "true");
   assert.equal(cambiaLaCartaSubito(carta, false), true);
   assert.ok(!classi.has("mu-luce-on"));
+
+  /* La parola cambia insieme al colore («Animazione tasto luce non
+   * corretta»: restava «Spenta» sulla tessera gia' gialla), e una luce
+   * dimmerabile dice fin dove si riaccende. */
+  const parola = { textContent: "Spenta" };
+  const dimmer = {
+    classList: {
+      contains: (c) => classi.has(c) || c === "mu-dimmer",
+      toggle: (c, si) => (si ? classi.add(c) : classi.delete(c)),
+    },
+    setAttribute() {},
+    style: { getPropertyValue: (k) => (k === "--p" ? "40" : "") },
+    querySelector: (q) => (q === "[data-mu-luce-st]" ? parola : null),
+  };
+  cambiaLaCartaSubito(dimmer, true);
+  assert.equal(parola.textContent, "Accesa · 40%");
+  cambiaLaCartaSubito(dimmer, false);
+  assert.equal(parola.textContent, "Spenta");
   /* Una card che non e' di una luce non si tocca: la fa il disegno. */
   const altra = { classList: { contains: () => false, toggle: () => assert.fail() } };
   assert.equal(cambiaLaCartaSubito(altra, true), false);
   const muro = await read("../src/sections/plancia-a-muro-section.js");
   assert.match(muro, /alterna\(entita, "light", "toggle", undefined, bersaglio\)/);
+  /* Da spenta la tessera tiene il suo riempimento (lo nasconde la classe):
+   * col numero a zero il tocco la colorava al minimo, una striscia in fondo. */
+  assert.match(muro, /const riempi = dimmer \? \(on \? pct : ultimaLuminosita\.get\(id\) \|\| 100\) : 100;/);
+  assert.match(muro, /\.mu-luce-a:not\(\.mu-luce-on\) \.mu-luce-riempi\{transform:scaleY\(0\)\}/);
   assert.match(muro, /fotogramma\(\(\) => fotogramma\(\(\) => disegna\(\)\)\)/);
 });
 

@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-KACNOOF5.js";
+} from "./chunk-4YMQAY46.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-CBN5HBVL.js";
+} from "./chunk-ES232S2U.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -34293,8 +34293,11 @@ function luminosita(id) {
   if (state25.inAttesa[id]?.luminosita !== void 0) return state25.inAttesa[id].luminosita;
   const b2 = numero14(attributi(id).brightness);
   if (!acceso(id)) return 0;
-  return b2 === null ? 100 : Math.max(1, Math.round(b2 / 255 * 100));
+  const p = b2 === null ? 100 : Math.max(1, Math.round(b2 / 255 * 100));
+  ultimaLuminosita.set(id, p);
+  return p;
 }
+var ultimaLuminosita = /* @__PURE__ */ new Map();
 var dimmerabile = (id) => {
   const modi = attributi(id).supported_color_modes;
   if (Array.isArray(modi)) return modi.some((m) => m !== "onoff");
@@ -34358,7 +34361,7 @@ function cardLuce(c, i) {
     comandi: dimmer ? `<div class="mu-bar dm-rq-barra" data-mu-cursore="luce" data-mu-entita="${esc(id)}" aria-label="${esc(t("Luminosità", "Brightness"))}"><i style="width:${on ? pct : 0}%"></i>${on ? `<u style="left:${pct}%"></u>` : ""}</div>` : ""
   });
   if (conImmagine2) return conImmagine2;
-  const riempi = on ? dimmer ? pct : 100 : 0;
+  const riempi = dimmer ? on ? pct : ultimaLuminosita.get(id) || 100 : 100;
   const parola = manca ? t("Non trovata", "Not found") : on ? dimmer ? `${t("Accesa", "On")} · ${pct}%` : t("Accesa", "On") : t("Spenta", "Off");
   return `<div class="mu-carta mu-card mu-luce mu-luce-a ${on ? "mu-luce-on" : ""} ${dimmer ? "mu-dimmer" : ""} " style="--acc:${ACCENTI.luce};--p:${riempi}" data-mu-card="${i}" data-mu-entita="${esc(id)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${nomeDi3(id, c.nome)}, ${parola}`)}">
     <i class="mu-luce-riempi" aria-hidden="true"></i>
@@ -37143,6 +37146,11 @@ function cambiaLaCartaSubito(carta, accesa) {
   if (!carta?.classList?.contains?.("mu-luce")) return false;
   carta.classList.toggle("mu-luce-on", accesa);
   carta.setAttribute?.("aria-pressed", String(accesa));
+  const st = carta.querySelector?.("[data-mu-luce-st]");
+  if (st) {
+    const p = Number.parseInt(carta.style?.getPropertyValue?.("--p"), 10);
+    st.textContent = !accesa ? t("Spenta", "Off") : carta.classList.contains("mu-dimmer") && p > 0 ? `${t("Accesa", "On")} · ${p}%` : t("Accesa", "On");
+  }
   return true;
 }
 function disegnaDopoIlColore() {

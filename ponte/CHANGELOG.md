@@ -28,6 +28,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   prima anche il logo SONOFF, dalla copia.
 - **«Aggiorna il software» nel menu del pannello**, per non aspettare il giro
   automatico.
+- **Il tasto della luce si riempie giusto.** Al tocco di una luce spenta
+  compariva prima una striscia gialla in fondo, sotto «Spenta», e il tasto si
+  riempiva solo quando rispondeva la casa; spegnendola restava scritto
+  «Accesa» sul tasto già spento. Ora il tasto sa anche da spento fin dove si
+  riempirà, e la scritta cambia insieme al colore.
 - Se il logo non va, la console dice il perché vero, non «Qualcosa non ha
   funzionato».
 
