@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-5GRRBJFE.js";
+} from "./chunk-OOWLWXK5.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-H7VESLUV.js";
+} from "./chunk-PK6FSCDX.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -23247,7 +23247,11 @@ function stili() {
   installStyle(
     "dm-radio-style",
     `
-    #${PAGINA_MEDIA} .dm-radio{display:grid;gap:12px;margin:0 4px 14px;padding:16px;border-radius:24px;
+    /* Una colonna che non si allarga col contenuto: la fila dei lettori scorre
+     * di lato (overflow-x), e con la colonna «auto» della griglia la larghezza
+     * diventava quella di tutti i lettori in fila — il riquadro usciva dallo
+     * schermo, e «Cerca», le radio italiane e il piede con lui. */
+    #${PAGINA_MEDIA} .dm-radio{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 4px 14px;padding:16px;border-radius:24px;
       background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0);
       box-shadow:0 18px 40px -30px rgba(2,6,23,.55)}
     .dm-radio-testa{display:flex;align-items:center;gap:12px}
@@ -23256,6 +23260,7 @@ function stili() {
     .dm-radio-testa b{display:block;font-size:16px;font-weight:850;color:var(--text,#0f172a)}
     .dm-radio-testa small{font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
     .dm-radio-vuoto{margin:0;font-size:13px;line-height:1.45;color:var(--text-dim,#64748b)}
+    .dm-radio-dove,.dm-radio-cerca,.dm-radio-pronte{grid-template-columns:minmax(0,1fr)}
     .dm-radio-dove{display:grid;gap:6px}
     .dm-radio-dove>span{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
       color:var(--text-dim,#64748b)}

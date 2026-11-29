@@ -20,10 +20,18 @@ import 'casa/impostazioni.dart';
 import 'main.dart';
 import 'muro/avvio_muro.dart';
 import 'muro/sul_muro.dart';
+import 'muro/webview_vecchia.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   sulMuro = true;
+  /* Prima di tutto la WebView: una troppo vecchia per la plancia, su
+   * Android 7, faceva chiudere l'app a ogni apertura. Qui si dice e basta. */
+  final webview = await versioneDellaWebView();
+  if (webviewTroppoVecchia(webview)) {
+    runApp(AppWebViewVecchia(versione: webview!));
+    return;
+  }
   /* La lingua NON la decide il pannello: un NSPanel esce di fabbrica con
    * Android in inglese, e la plancia di una casa italiana parlava inglese.
    * Resta quella di serie dell'app (`laLingua`), che e' quella della casa. */

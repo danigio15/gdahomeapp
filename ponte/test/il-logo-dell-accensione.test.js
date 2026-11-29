@@ -621,3 +621,36 @@ test("dd senza conv e <> che non scrive al posto giusto: non si tocca niente", a
     ins._pulisci();
   }
 });
+
+/* Il logo che si vede all'accensione puo' stare dentro l'immagine `boot`
+ * (la parte «second»): l'analisi la legge e la mostra. */
+test("l'analisi legge le risorse dentro l'immagine boot", async () => {
+  const pagina = 2048;
+  const kernel = 5000;
+  const risorse = partizione();
+  const boot = Buffer.alloc(pagina * (1 + Math.ceil(kernel / pagina)) + risorse.length);
+  boot.write("ANDROID!", 0, "latin1");
+  boot.writeUInt32LE(kernel, 8);
+  boot.writeUInt32LE(0, 16);
+  boot.writeUInt32LE(risorse.length, 24);
+  boot.writeUInt32LE(pagina, 36);
+  risorse.copy(boot, pagina * (1 + Math.ceil(kernel / pagina)));
+  const adb = {
+    async shellBinaria(_i, riga) {
+      const m = /dd if=(\S+) bs=512(?: skip=(\d+))? count=(\d+)/.exec(riga);
+      if (!m[1].endsWith("/boot")) return Buffer.alloc(0);
+      const da = Number(m[2] || 0) * 512;
+      return boot.subarray(da, da + Number(m[3]) * 512);
+    },
+  };
+  const ins = installatore(adb);
+  try {
+    const detto = await ins._leRisorseDentro("x", "boot");
+    const blocco0 = (pagina * (1 + Math.ceil(kernel / pagina))) / 512;
+    assert.match(detto, new RegExp(`^-- dentro boot: risorse al blocco ${blocco0} `));
+    assert.match(detto, /logo\.bmp: blocco \d+, \d+ byte · \d+x\d+, 8 bit, compressione 0\n/);
+    assert.match(await ins._leRisorseDentro("x", "recovery"), /non e' un'immagine Android/);
+  } finally {
+    ins._pulisci();
+  }
+});

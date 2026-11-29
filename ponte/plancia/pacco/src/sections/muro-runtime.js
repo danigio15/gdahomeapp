@@ -14,15 +14,15 @@ import {
   installStateEventGate,
   installTavolozzeSection,
   installThemeFoundationSection
-} from "../../chunk-VQRHZLV5.js";
+} from "../../chunk-7PCTH63S.js";
 import {
   CONFIG_KEYS,
   installaLoStileDeiRiquadri
-} from "../../chunk-5GRRBJFE.js";
+} from "../../chunk-OOWLWXK5.js";
 import {
   installHostedBridgeGuard,
   installTelecameraWebRtc
-} from "../../chunk-H7VESLUV.js";
+} from "../../chunk-PK6FSCDX.js";
 import "../../chunk-4JB7FPEY.js";
 import {
   senzaCadere

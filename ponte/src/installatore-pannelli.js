@@ -532,7 +532,7 @@ export class Installatore {
       await this.adb
         .shell(
           indirizzo,
-          "dumpsys webviewupdate 2>/dev/null | grep -i -m1 'current webview package'",
+          "dumpsys webviewupdate 2>/dev/null | grep -i -m1 -E '(current|preferred) webview package'",
           {
             root,
           },
@@ -781,6 +781,17 @@ export class Installatore {
     const tenere = new RegExp(DA_TENERE);
     const superflue = new RegExp(SUPERFLUE);
     const casa = String(casaDiPrima || "").split("/")[0];
+    /* La WebView che Android usa adesso: su Android 7 spesso e' Chrome
+     * (`com.android.chrome`), che non si chiama «webview» e che il produttore
+     * puo' aver messo come app aggiunta. Spenta lei, GdAHome Muro non ha con
+     * cosa disegnare e si chiude all'avvio (lo Shelly Wall Display). */
+    const webviewInUso = (/(?:current|preferred) webview package[^\n]*?\(([\w.]+),/i.exec(
+      String(
+        await this.adb
+          .shell(indirizzo, "dumpsys webviewupdate 2>/dev/null", { root: false })
+          .catch(() => ""),
+      ),
+    ) || [])[1];
     /* Le app aggiunte da qualcuno (`-3`): si spengono anche quelle. */
     const aggiunte = new Set(
       String(
@@ -792,7 +803,8 @@ export class Installatore {
     );
     return elenco.filter((pkg) => {
       if (tenere.test(pkg) || /^com\.gdahome\./.test(pkg)) return false;
-      if (/^com\.google\.android\.(gms|gsf)$|webview/i.test(pkg)) return false;
+      if (/^com\.google\.android\.(gms|gsf)$|webview|chrome/i.test(pkg)) return false;
+      if (pkg === webviewInUso) return false;
       if (famiglia === "shelly" && /shelly/i.test(pkg)) return false;
       return pkg === casa || superflue.test(pkg) || aggiunte.has(pkg);
     });
@@ -1483,6 +1495,66 @@ export class Installatore {
     }
   }
 
+  /* Le risorse (RSCE) dentro un'immagine Android di avvio (`boot`,
+   * `recovery`): la testata «ANDROID!» dice dove sta la parte «second», e
+   * li' c'e' una tabella come quella della partizione `resource`. Solo
+   * lettura. */
+  async _leRisorseDentro(indirizzo, parte) {
+    const P = `/dev/block/by-name/${parte}`;
+    try {
+      const testa = Buffer.from(
+        await this.adb.shellBinaria(indirizzo, `dd if=${P} bs=512 count=4 2>/dev/null`, {
+          attesa: 15_000,
+        }),
+      );
+      if (testa.length < 64 || testa.toString("latin1", 0, 8) !== "ANDROID!")
+        return `-- dentro ${parte}: non e' un'immagine Android`;
+      const kernel = testa.readUInt32LE(8);
+      const ramdisk = testa.readUInt32LE(16);
+      const second = testa.readUInt32LE(24);
+      const pagina = testa.readUInt32LE(36) || 2048;
+      const pagine = (n) => Math.ceil(n / pagina);
+      if (!second) return `-- dentro ${parte}: niente risorse (second vuota)`;
+      const inizio = pagina * (1 + pagine(kernel) + pagine(ramdisk));
+      if (inizio % 512) return `-- dentro ${parte}: risorse a ${inizio} byte, non a blocchi`;
+      const blocco0 = inizio / 512;
+      const tabella = Buffer.from(
+        await this.adb.shellBinaria(
+          indirizzo,
+          `dd if=${P} bs=512 skip=${blocco0} count=64 2>/dev/null`,
+          { attesa: 15_000 },
+        ),
+      );
+      const voci = tabellaRsce(tabella);
+      if (!voci)
+        return `-- dentro ${parte}: second di ${second} byte al blocco ${blocco0}, ma non e' una tabella RSCE`;
+      const righe = [
+        `-- dentro ${parte}: risorse al blocco ${blocco0} (${second} byte), ${voci.length} voci`,
+      ];
+      for (const v of voci) {
+        let forma = "";
+        if (/^logo[^/]*\.bmp$/i.test(v.nome)) {
+          const tutta = await this.adb
+            .shellBinaria(
+              indirizzo,
+              `dd if=${P} bs=512 skip=${blocco0 + v.blocco} count=${Math.ceil(v.byte / 512)} 2>/dev/null`,
+              { attesa: 60_000 },
+            )
+            .catch(() => null);
+          const m = tutta ? misureBmp(Buffer.from(tutta)) : null;
+          if (m) forma = ` · ${m.larga}x${m.alta}, ${m.bit} bit, compressione ${m.compressione}`;
+          const disegno =
+            tutta && m?.bit === 8 && m.compressione === 0 ? bmpACaratteri(Buffer.from(tutta)) : "";
+          if (disegno) forma += `\n${disegno}`;
+        }
+        righe.push(`${v.nome}: blocco ${blocco0 + v.blocco}, ${v.byte} byte${forma}`);
+      }
+      return righe.join("\n");
+    } catch (e) {
+      return `-- dentro ${parte}: ? ${e.message || e}`;
+    }
+  }
+
   /* La tabella della partizione «resource» (RSCE) e le misure delle sue
    * immagini. Solo lettura: `dd` dal pannello, e i conti qui. */
   async _laPartizioneDelLogo(indirizzo) {
@@ -1548,6 +1620,13 @@ export class Installatore {
         )
         .catch((e) => `sola lettura: ? ${e.message || e}`);
       righe.push(String(scrivibile).trim());
+      /* Il logo che si vede puo' non venire da qui: il programma d'avvio dei
+       * Rockchip cerca le risorse prima dentro l'immagine `boot` (la parte
+       * «second» dell'immagine Android), e solo se non ci sono nella
+       * partizione `resource`. Sul Salone il logo GdAHome era scritto qui e
+       * all'accensione usciva ancora SONOFF. */
+      for (const parte of ["boot", "recovery"])
+        righe.push(await this._leRisorseDentro(indirizzo, parte));
       return righe.join("\n");
     } catch (e) {
       return `? ${e.message || e}`;
@@ -2744,6 +2823,12 @@ export class Installatore {
           dice: fase(1),
         });
       else fase(1)("Gia' all'ultima versione", 100);
+      /* E la WebView, a ogni aggiornamento: se quella del pannello e' vecchia
+       * e c'e' quella da mettere (nella cartella condivisa), la si mette. */
+      const webview = await this._aggiornaLaWebview(indirizzo, {
+        root: percorso !== "leggero",
+      }).catch(() => "");
+      if (webview) fase(1)(webview, 100);
 
       /* Il ritocco e' del sistema: su un pannello leggero non c'e' niente da
        * ritoccare, e senza root non si potrebbe. Li' si rimettono le sue
@@ -3021,9 +3106,13 @@ export class Installatore {
     if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
     const pkg = this.muroPackage;
     const righe = [];
+    /* Un pannello senza root (lo Shelly, un display Android): le stesse
+     * domande, senza `su`. Quelle che il root lo vogliono davvero rispondono
+     * di meno, ma il resto si legge. */
+    const conRoot = (await this.adb.root?.(indirizzo).catch(() => "")) === "0";
     const chiedi = async (titolo, comando, root = true, attesa = 20_000) => {
       const detto = await this.adb
-        .shell(indirizzo, comando, { root, attesa })
+        .shell(indirizzo, comando, { root: root && conRoot, attesa })
         .catch((e) => `? ${e.message}`);
       righe.push(`== ${titolo} ==\n${String(detto).trim() || "(niente)"}`);
     };
@@ -3179,6 +3268,20 @@ export class Installatore {
     await chiedi(
       "Registro di GdAHome Muro",
       "logcat -d -t 400 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | tail -n 40",
+    );
+    /* Se un'app si e' chiusa da sola («GdAHome has stopped»): il perche',
+     * dal registro dei crash, e la WebView che Android usa e quali app sono
+     * spente — senza WebView la plancia non parte. */
+    await chiedi(
+      "Le app che si sono chiuse",
+      "logcat -d -b crash 2>/dev/null | tail -n 60; logcat -d 2>/dev/null | grep -A25 'FATAL EXCEPTION' | tail -n 60",
+      false,
+      40_000,
+    );
+    await chiedi(
+      "La WebView",
+      `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v · $(pm path $p 2>/dev/null | head -n1)"; done; echo "-- il sistema: debuggable=$(getprop ro.debuggable) tipo=$(getprop ro.build.type) chiavi=$(getprop ro.build.tags)"; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
+      false,
     );
     await this.adb.stacca(indirizzo);
     return righe.join("\n\n");
