@@ -14,6 +14,27 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.65
+
+- **Shelly Wall Display: niente più app che si chiude da sola.** La WebView
+  dello Shelly è troppo vecchia per la plancia, e su Android 7 la WebView sta
+  dentro l'app: GdAHome Muro cadeva a ogni apertura. Ora l'app chiede prima
+  ad Android che WebView c'è; sotto la 108 non apre la plancia e dice quale
+  versione c'è e cosa fare.
+- **Chrome e la WebView in uso non si spengono mai** nell'installazione
+  senza root: su Android 7 spesso è Chrome a fare da WebView.
+- **La WebView si legge davvero nella verifica**: Android scrive la versione
+  rientrata, e la ricerca voleva un solo spazio.
+- **L'analisi gira anche senza root** (lo Shelly), con il motivo dei crash e
+  lo stato della WebView.
+- **Logo dell'accensione**: sul Salone il logo GdAHome adesso è scritto nella
+  partizione `resource`, ma all'accensione esce ancora SONOFF. L'analisi
+  legge anche le risorse dentro le immagini `boot` e `recovery`, per trovare
+  da dove viene.
+- **Musica: il riquadro della radio resta nello schermo.** Con lo schermo
+  stretto o il testo grande «Cerca», le radio italiane e il piede uscivano
+  dal bordo destro.
+
 ## 1.19.64
 
 - **Il logo GdAHome si scrive anche sul Salone.** Il messaggio nuovo della
