@@ -16,6 +16,14 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.70
 
+- **L'animazione d'avvio è il logo dell'accensione che gira.** Stesso
+  fondo, stesso marchio, stessa scritta del logo che si vede appena acceso:
+  cambia solo l'anello d'oro, che si mette a girare. Niente più bagliore,
+  raggi ed entrata. E pesa un quarto: Android decodifica solo il riquadro
+  col disegno, non lo schermo intero, e ha più processore per accendersi.
+- **Nell'analisi, chi si apre prima della plancia.** Le app che Android
+  avvia mentre l'animazione è ancora sullo schermo: dicono dove vanno i
+  secondi fra «schermo pronto» e la fine dell'animazione.
 - **L'accensione del pannello, tutta dello stesso colore.** Fra l'animazione
   d'avvio e la plancia lo schermo cambiava sei volte: lampo bianco, nero,
   «Riapro GdAHome tra 3…», l'attesa azzurra. Ora dall'animazione alla

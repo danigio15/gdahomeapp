@@ -3485,11 +3485,13 @@ export class Installatore {
     );
     /* L'avvio: dove se ne va il minuto prima della plancia. Android scrive i
      * suoi passi (`boot_progress_*`, in millisecondi dall'accensione) nel
-     * registro degli eventi; l'app quando si mostra. Si legge bene solo
+     * registro degli eventi; l'app quando si mostra. Chi si apre prima della
+     * plancia (la home di ripiego di Android, la tastiera, la barra) dice cosa
+     * tiene accesa l'animazione dopo enable_screen. Si legge bene solo
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | grep -v 'GdAHome Muro: prossimit' | tail -n 16",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; echo '-- chi si apre prima della plancia:'; logcat -b events -d 2>/dev/null | grep -E 'am_proc_start|am_create_activity|am_finish_activity|am_on_resume_called' | head -n 24; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | grep -v 'GdAHome Muro: prossimit' | tail -n 16",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di
