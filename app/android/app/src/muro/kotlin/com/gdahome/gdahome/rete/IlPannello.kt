@@ -37,6 +37,7 @@ object IlPannello {
             runCatching {
                 when (chiamata.method) {
                     "stato" -> risposta.success(stato(app))
+                    "webview" -> risposta.success(webview(app))
                     "luminosita" -> {
                         val valore = (chiamata.arguments as? Number)?.toInt()?.coerceIn(1, 255) ?: 128
                         val scritta = scriviSistema(app, Settings.System.SCREEN_BRIGHTNESS, valore)
@@ -116,5 +117,15 @@ object IlPannello {
             "produttore" to Build.MANUFACTURER,
             "android" to Build.VERSION.RELEASE,
         )
+    }
+
+    /* La WebView che disegnera' la plancia, prima di aprirla: dal suo user
+     * agent («Chrome/52.0…»), che c'e' da Android 4.2. Su Android 7 la WebView
+     * gira dentro l'app, e una troppo vecchia per la plancia la faceva chiudere
+     * (lo Shelly Wall Display): `lib/muro/webview_vecchia.dart` lo dice prima. */
+    private fun webview(context: Context): Map<String, Any?> {
+        val ua = runCatching { android.webkit.WebSettings.getDefaultUserAgent(context) }.getOrNull()
+        val versione = ua?.let { Regex("Chrome/(\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+        return mapOf("versione" to versione, "ua" to ua)
     }
 }
