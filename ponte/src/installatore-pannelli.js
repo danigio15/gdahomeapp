@@ -2609,13 +2609,26 @@ export class Installatore {
       /* Prima di scrivere: l'impronta della testata si sa rifare? */
       controlla: (copia) => {
         const imp = impronteDellImmagine(copia);
-        if (!imp.valida)
-          return `l'impronta dell'immagine boot non e' una che so rifare (${imp.descrizione}): non la tocco`;
-        ricetta = imp.ricetta;
-        return "";
+        if (imp.valida) {
+          ricetta = imp.ricetta;
+          return "";
+        }
+        /* Un'impronta che non torna con nessuna ricetta sui dati di adesso,
+         * su un pannello che si accende: e' gia' vecchia, e il programma
+         * d'avvio non la controlla (sul Salone: SHA-1, testata v0, nessuna
+         * ricetta). Allora si scrivono i loghi e la testata resta com'e':
+         * l'impronta non tornava prima e non torna dopo, come adesso. Solo se
+         * la copia e' intera e la testata si legge. */
+        if (imp.descrizione && /^testata v/.test(imp.descrizione)) {
+          ricetta = null;
+          return "";
+        }
+        return `l'impronta dell'immagine boot non e' una che so rifare (${imp.descrizione}): non la tocco`;
       },
       /* Dopo: la testata con l'impronta nuova, sui dati come sono adesso. */
       testata: (copia, pezzi) => {
+        /* L'impronta era gia' vecchia: la testata non si tocca. */
+        if (!ricetta) return null;
         const nuova = Buffer.from(copia.subarray(0, Math.ceil(forma.fine / 512) * 512));
         for (const p of pezzi) p.dati.copy(nuova, p.blocco * 512);
         const imp = impronteDellImmagine(nuova, ricetta);

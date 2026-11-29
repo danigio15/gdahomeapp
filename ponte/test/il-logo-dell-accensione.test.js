@@ -734,18 +734,20 @@ test("il logo si scrive anche dentro boot, e l'impronta della testata si rifa'",
   }
 });
 
-test("un boot con un'impronta che non so rifare non si tocca, e si dice", async () => {
+/* Il Salone: l'impronta della testata non torna con nessuna ricetta sui dati
+ * di adesso, e il pannello si accende lo stesso: il programma d'avvio non la
+ * controlla. Si scrivono i loghi, la testata resta com'era. */
+test("un boot con l'impronta gia' vecchia: i loghi si scrivono, la testata resta", async () => {
   const boot = immagineBoot({ impronta: "strana" });
-  const prima = Buffer.from(boot);
+  const testata = Buffer.from(boot.subarray(0, 2048));
   const adb = pannelloFinto({ boot });
   const ins = installatore(adb);
   try {
-    await assert.rejects(
-      ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
-      /dentro boot no: l'impronta dell'immagine boot non e' una che so rifare \(testata v0, impronta di 32 byte/,
-    );
-    assert.deepEqual(boot, prima);
-    assert.ok(adb.scritture.every((w) => !w.dove.endsWith("/boot")));
+    const esito = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(esito.boot.fatto, true);
+    assert.ok(esito.scritti.some((n) => n.startsWith("boot/")));
+    assert.deepEqual(boot.subarray(0, 2048), testata);
+    assert.ok(adb.scritture.every((w) => !(w.dove.endsWith("/boot") && w.blocco === 0)));
   } finally {
     ins._pulisci();
   }

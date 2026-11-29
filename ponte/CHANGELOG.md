@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.69
+
+- **Il logo dentro boot, anche con l'impronta già vecchia.** Sul Salone
+  l'impronta nella testata di `boot` non torna con nessuna ricetta sui dati
+  di adesso, eppure il pannello si accende: il programma d'avvio non la
+  controlla. Allora si scrivono i loghi e la testata resta com'è (l'impronta
+  non tornava prima e non torna dopo). Copia di sicurezza, riletture e
+  ripristino restano.
+
 ## 1.19.68
 
 - **Il logo dentro boot: l'impronta Rockchip.** Sul Salone la copia di
