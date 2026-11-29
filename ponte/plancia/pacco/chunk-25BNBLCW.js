@@ -21,7 +21,7 @@ import {
   spentoAMano,
   stradaScelta,
   strategieDellaTelecamera
-} from "./chunk-NB7PTZJP.js";
+} from "./chunk-LSIFGPHS.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
@@ -42,7 +42,7 @@ import {
   runtimeMetrics,
   t,
   writeJsonIfChanged
-} from "./chunk-Z33ELZ7A.js";
+} from "./chunk-PJ5DGNRX.js";
 
 // src/core/appliance-program.js
 var clean2 = (value) => String(value ?? "").trim();

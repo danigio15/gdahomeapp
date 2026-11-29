@@ -35,6 +35,15 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   riempiva solo quando rispondeva la casa; spegnendola restava scritto
   «Accesa» sul tasto già spento. Ora il tasto sa anche da spento fin dove si
   riempirà, e la scritta cambia insieme al colore.
+- **Tutti i tasti luce della plancia a muro sono uguali.** Una luce col
+  disegno (o la foto) scelto in configurazione usciva ancora come riquadro con
+  l'immagine e l'interruttore piccolo; ora è la stessa tessera «tutta tasto»
+  delle altre, su ogni schermo (pannello, tablet, browser), col disegno come
+  fondo: spenta il disegno è spento, accesa ci sale sopra l'ambra fin dove è
+  la luminosità.
+- **Le tessere col disegno sul pannello avevano perso lo stile**: la pagina
+  leggera del pannello (1.19.59) non caricava il foglio dei riquadri con
+  l'immagine. Ora lo carica.
 - **Sui tasti delle luci niente più «Spenta»/«Accesa».** Sull'86, sotto un
   nome su due righe, la parola usciva dal tasto. Lo stato lo dice il colore,
   e la luminosità il riquadrino in alto; la parola resta solo per «Non

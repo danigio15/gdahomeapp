@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-P5BAUCBU.js";
+} from "./chunk-ZPO7PZZG.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-NB7PTZJP.js";
+} from "./chunk-LSIFGPHS.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -132,6 +132,7 @@ import {
   ilCambioTocca,
   ilContoEsattoDelleFasce,
   ilGiornoDelPicco,
+  immagineMarkup,
   immaginePulita,
   initLocale,
   insiemeInvertiti,
@@ -180,7 +181,7 @@ import {
   windowOpenFromState,
   wrapFunction,
   writeJsonIfChanged
-} from "./chunk-Z33ELZ7A.js";
+} from "./chunk-PJ5DGNRX.js";
 
 // src/core/entita-configurate.js
 var ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
@@ -34342,7 +34343,6 @@ function vestito(argomenti) {
   return riquadroConImmagineMarkup(argomenti);
 }
 var tastoDiVetro = ({ classi = "", dati = "", scritta, etichetta, extra = "" }) => `<button type="button" class="dm-rq-dt ${classi}" ${dati} aria-label="${esc(etichetta)}"${extra}>${scritta}</button>`;
-var interruttoreDiVetro = (id, on, etichetta) => `<button type="button" class="dm-rq-int ${on ? "on" : ""}" data-mu-fa="interruttore" data-mu-entita="${esc(id)}" aria-pressed="${on}" aria-label="${esc(etichetta)}"><i></i></button>`;
 var segnoDiVetro = (vetro) => vetro?.tipo === "int" ? `<span class="dm-rq-int ${vetro.on ? "on" : ""}" aria-hidden="true"><i></i></span>` : vetro?.tipo === "tasto" ? `<span class="dm-rq-tasto" aria-hidden="true"><b></b>${esc(vetro.testo)}</span>` : "";
 function cardLuce(c, i) {
   const id = c.entita;
@@ -34350,21 +34350,13 @@ function cardLuce(c, i) {
   const pct = luminosita(id);
   const dimmer = dimmerabile(id);
   const manca = !stato(id);
-  const conImmagine2 = cardConImmagine(c, i, {
-    nome: nomeDi3(id, c.nome),
-    stato: manca ? t("Non trovata", "Not found") : on ? dimmer ? `${t("Accesa", "On")} · ${pct}%` : t("Accesa", "On") : t("Spenta", "Off"),
-    acceso: on,
-    accento: ACCENTI.luce,
-    destra: interruttoreDiVetro(id, on, nomeDi3(id, c.nome)),
-    dati: `data-mu-entita="${esc(id)}"`,
-    /* La luminosita' resta: la barra di sempre, sul velo sotto lo stato. */
-    comandi: dimmer ? `<div class="mu-bar dm-rq-barra" data-mu-cursore="luce" data-mu-entita="${esc(id)}" aria-label="${esc(t("Luminosità", "Brightness"))}"><i style="width:${on ? pct : 0}%"></i>${on ? `<u style="left:${pct}%"></u>` : ""}</div>` : ""
-  });
-  if (conImmagine2) return conImmagine2;
+  const foto = immaginePulita(c?.immagine) ? immagineMarkup(c.immagine, "mu-luce-foto") : "";
   const riempi = dimmer ? on ? pct : ultimaLuminosita.get(id) || 100 : 100;
   const parola = manca ? t("Non trovata", "Not found") : on ? dimmer ? `${t("Accesa", "On")} · ${pct}%` : t("Accesa", "On") : t("Spenta", "Off");
-  return `<div class="mu-carta mu-card mu-luce mu-luce-a ${on ? "mu-luce-on" : ""} ${dimmer ? "mu-dimmer" : ""} ${manca ? "mu-luce-manca" : ""}" style="--acc:${ACCENTI.luce};--p:${riempi}" data-mu-card="${i}" data-mu-entita="${esc(id)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${nomeDi3(id, c.nome)}, ${parola}`)}">
-    <i class="mu-luce-riempi" aria-hidden="true"></i>
+  if (facciaPresa)
+    facciaPresa.presa ||= { stato: parola, acceso: on, accento: ACCENTI.luce, destra: "", comandi: "" };
+  return `<div class="mu-carta mu-card mu-luce mu-luce-a ${on ? "mu-luce-on" : ""} ${dimmer ? "mu-dimmer" : ""} ${manca ? "mu-luce-manca" : ""} ${foto ? "mu-luce-con-foto" : ""}" style="--acc:${ACCENTI.luce};--p:${riempi}" data-mu-card="${i}" data-mu-entita="${esc(id)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${nomeDi3(id, c.nome)}, ${parola}`)}">
+    ${foto ? `${foto}<span class="mu-luce-velo" aria-hidden="true"></span>` : ""}<i class="mu-luce-riempi" aria-hidden="true"></i>
     <div class="mu-luce-su"><span class="mu-luce-ic">${bulbo("currentColor")}</span>${dimmer && on ? `<b class="mu-luce-pct" data-mu-luce-pct>${pct}<small>%</small></b>` : ""}</div>
     <div class="mu-luce-giu"><div class="mu-osw mu-fam-nome mu-n">${esc(nomeDi3(id, c.nome))}</div><div class="mu-luce-st" data-mu-luce-st>${esc(parola)}</div></div></div>`;
 }
@@ -39265,6 +39257,15 @@ ${MURO} .mu-luce-a.mu-luce-on{background:var(--card-bg);box-shadow:none}
 ${MURO} .mu-luce-a.mu-luce-on .mu-luce-ic{background:#fff7e6;color:#d97706;box-shadow:inset 0 0 0 1.5px #fbbf24}
 ${MURO} .mu-luce-a.mu-luce-on .mu-fam-nome{color:#3b2300}
 ${MURO} .mu-luce-a.mu-luce-on .mu-luce-st{color:#6b4200}
+/* La luce col disegno: lo stesso tasto, col disegno sotto. Spenta il disegno
+ * e' spento, accesa si accende e ci passa sopra l'ambra, piu' leggera; il
+ * nome resta bianco, su un velo che lo fa leggere su ogni disegno. */
+${MURO} .mu-luce-a>.mu-luce-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:grayscale(.6) brightness(.78)}
+${MURO} .mu-luce-a.mu-luce-on>.mu-luce-foto{filter:saturate(1.1)}
+${MURO} .mu-luce-a>.mu-luce-velo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(4,9,20,.12) 0%,rgba(4,9,20,.18) 45%,rgba(4,9,20,.72) 100%)}
+${MURO} .mu-luce-con-foto .mu-luce-riempi{opacity:.55}
+${MURO} .mu-luce-con-foto .mu-fam-nome,${MURO} .mu-luce-con-foto.mu-luce-on .mu-fam-nome{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+${MURO} .mu-luce-con-foto .mu-luce-st,${MURO} .mu-luce-con-foto.mu-luce-on .mu-luce-st{color:rgba(255,255,255,.85)}
 ${MURO} .mu-luce-a:active{transform:scale(.985)}
 ${MURO} .mu-verbo{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;
   background:color-mix(in srgb,var(--text) 5%,var(--card-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent)}
