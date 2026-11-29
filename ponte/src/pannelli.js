@@ -822,6 +822,12 @@ export class Pannelli {
     if (cosa === "analizza") return this._analizza(pannello);
     if (cosa === "rapporto") return this._rapporto(pannello);
     if (cosa === "sonoff") return this._sonoff(pannello);
+    /* Il logo dell'accensione: metterlo, capovolgerlo, rimettere SONOFF. In
+     * sottofondo come l'analisi — copia, scrittura e rilettura su un Wi-Fi
+     * lento sono minuti — e «logostato» dice a che punto e'. */
+    const delLogo = { logo: "gdahome", logogira: "gira", logovia: "sonoff" }[cosa];
+    if (delLogo) return this._ilLogo(pannello, delLogo);
+    if (cosa === "logostato") return this._statoDelLogo(pannello);
     const e = new Error("Azione sconosciuta.");
     e.perUtente = true;
     throw e;
@@ -1014,6 +1020,37 @@ export class Pannelli {
         una.fatto = true;
       });
     return { avviata: true, dal: una.dal };
+  }
+
+  _ilLogo(pannello, cosa) {
+    if (typeof this.installatore.logoDellAccensione !== "function") {
+      const e = new Error("Questo add-on non sa cambiare il logo.");
+      e.perUtente = true;
+      throw e;
+    }
+    this._loghiInCorso ??= new Map();
+    const gia = this._loghiInCorso.get(pannello.id);
+    if (gia && !gia.fatto) return { avviato: true, dal: gia.dal };
+    const uno = { fatto: false, dal: this.adesso(), esito: null, errore: "" };
+    this._loghiInCorso.set(pannello.id, uno);
+    this.installatore
+      .logoDellAccensione({ indirizzo: pannello.indirizzo, cosa })
+      .then((esito) => {
+        uno.esito = esito;
+      })
+      .catch((e) => {
+        uno.errore = messaggioDi(e);
+      })
+      .finally(() => {
+        uno.fatto = true;
+      });
+    return { avviato: true, dal: uno.dal };
+  }
+
+  _statoDelLogo(pannello) {
+    const uno = this._loghiInCorso?.get(pannello.id);
+    if (!uno) return { fatto: true, errore: "Nessun lavoro sul logo in corso." };
+    return { ...uno, secondi: Math.round((this.adesso() - uno.dal) / 1000) };
   }
 
   _rapporto(pannello) {

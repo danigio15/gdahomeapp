@@ -14,6 +14,24 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.60
+
+- **Il logo GdAHome all'accensione.** Il logo SONOFF che compare appena si
+  accende il pannello, prima di Android, lo disegna il bootloader da quattro
+  immagini nella partizione «resource». Nel menu di ogni pannello ci sono
+  tre voci nuove: «Logo GdAHome all'accensione», «Logo capovolto: giralo» (se
+  al riavvio esce a testa in giù) e «Rimetti il logo SONOFF». Nella stessa
+  partizione c'è l'albero dei dispositivi, senza il quale il pannello non
+  parte: per questo prima si fa una copia della partizione (sul pannello e in
+  `/share/gdahome-os/logo-dell-accensione/`, controllata da tutte e due le
+  parti), poi si scrivono solo le immagini dei loghi, lunghe al byte come
+  quelle di SONOFF, e ogni scrittura si rilegge dal disco; se non torna, si
+  rimette subito l'originale. Un logo che non è né quello di SONOFF né il
+  nostro non si tocca.
+- **Il registro del pannello dice quando la plancia si vede** anche quando lo
+  dice la pagina stessa, non solo alla scadenza del velo: l'analisi trova il
+  momento esatto.
+
 ## 1.19.59
 
 - **Il pannello riceve solo la sua plancia.** Al pannello a muro l'add-on

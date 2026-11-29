@@ -9,6 +9,7 @@ pannello a muro (`src/installatore-pannelli.js`, che li cerca in `/app/muro`):
 | `gdaserial-arm64-v8a`   | il ponte UART ↔ TCP per il chip Zigbee del pannello                         |
 | `bootanimation-86.zip`  | l'animazione d'avvio del NSPanel Pro 86 (480×480)                           |
 | `bootanimation-120.zip` | l'animazione d'avvio del NSPanel Pro 120 (750×1334)                         |
+| `logo-gdahome.bin`      | il disegno del logo dell'accensione, a 256 colori (`os/make_logo.py`)       |
 
 **Nella repository non ci sono, ed è voluto**: sono file costruiti. Li fa la
 CI (`.github/workflows/immagini-add-on.yml`, lavoro «I pezzi di GdAHome OS»)

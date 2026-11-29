@@ -78,11 +78,13 @@ jobs:
             -o pezzi/gdaserial-arm64-v8a \
             "sorgente-os/${{ steps.da.outputs.cartella }}/native/gdaserial.c"
           file pezzi/gdaserial-arm64-v8a
-      - name: Le animazioni d'avvio
-        run: cp sorgente-os/${{ steps.da.outputs.cartella }}/os/bootanimation-*.zip pezzi/
+      - name: Le animazioni d'avvio, e il logo dell'accensione
+        run: |
+          cp sorgente-os/${{ steps.da.outputs.cartella }}/os/bootanimation-*.zip pezzi/
+          cp sorgente-os/${{ steps.da.outputs.cartella }}/os/logo-gdahome.bin pezzi/
       - name: Ci sono tutti
         run: |
-          for pezzo in GdAHome-OS.apk gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip; do
+          for pezzo in GdAHome-OS.apk gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin; do
             test -s "pezzi/$pezzo" || { echo "manca $pezzo"; exit 1; }
           done
           ls -la pezzi
@@ -277,7 +279,7 @@ jobs:
         run: |
           docker run --rm --platform ${{ matrix.piattaforma }} --entrypoint sh \
             ghcr.io/${{ github.repository_owner }}/gdahome-${{ matrix.arch }}:${{ steps.dati.outputs.versione }} \
-            -c 'for p in GdAHome-OS.apk GdAHome-Muro.apk GdAHome-Muro-arm.apk versioni.json gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip; do test -s /app/muro/$p || { echo "manca /app/muro/$p"; exit 1; }; done; ls -la /app/muro'
+            -c 'for p in GdAHome-OS.apk GdAHome-Muro.apk GdAHome-Muro-arm.apk versioni.json gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin; do test -s /app/muro/$p || { echo "manca /app/muro/$p"; exit 1; }; done; ls -la /app/muro'
       - name: Pubblica gdahome-${{ matrix.arch }}
         if: github.ref == 'refs/heads/main'
         run: docker push ghcr.io/${{ github.repository_owner }}/gdahome-${{ matrix.arch }}:${{ steps.dati.outputs.versione }}
