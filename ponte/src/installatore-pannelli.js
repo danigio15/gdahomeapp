@@ -3280,7 +3280,7 @@ export class Installatore {
     );
     await chiedi(
       "La WebView",
-      `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v"; done; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
+      `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v · $(pm path $p 2>/dev/null | head -n1)"; done; echo "-- il sistema: debuggable=$(getprop ro.debuggable) tipo=$(getprop ro.build.type) chiavi=$(getprop ro.build.tags)"; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
       false,
     );
     await this.adb.stacca(indirizzo);
