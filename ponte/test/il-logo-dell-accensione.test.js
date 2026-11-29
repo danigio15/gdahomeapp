@@ -24,7 +24,7 @@ import {
   leggiIlTimbro,
   pianoDelLogo,
 } from "../src/il-logo-dell-accensione.js";
-import { Installatore, tabellaRsce } from "../src/installatore-pannelli.js";
+import { Installatore, impronteDellImmagine, tabellaRsce } from "../src/installatore-pannelli.js";
 
 const md5 = (b) => createHash("md5").update(b).digest("hex");
 
@@ -109,6 +109,8 @@ function pannelloFinto({
   senzaConv = false,
   /* Un dd che con `1<>` non scrive al posto giusto: la prova lo scopre. */
   apriStorto = false,
+  /* Un'immagine boot con le sue risorse dentro (il Salone). */
+  boot = null,
 } = {}) {
   const disco = partizione({ conImpronta });
   /* Il segno di sola lettura del kernel: con lui acceso `dd` non scrive. */
@@ -117,9 +119,11 @@ function pannelloFinto({
   const file = new Map();
   const scritture = [];
   const P = "/dev/block/by-name/resource";
+  const dischi = new Map([[P, disco]]);
+  if (boot) dischi.set("/dev/block/by-name/boot", boot);
   const leggiDd = (riga) => {
     const m = /dd if=(\S+) bs=512(?: skip=(\d+))? count=(\d+)/.exec(riga);
-    const da = m[1] === P ? disco : file.get(m[1]);
+    const da = dischi.get(m[1]) || file.get(m[1]);
     const inizio = Number(m[2] || 0) * 512;
     return da.subarray(inizio, inizio + Number(m[3]) * 512);
   };
@@ -154,8 +158,8 @@ function pannelloFinto({
       if (riga.startsWith("ls "))
         return [...file.keys()].filter((f) => riga.includes(f)).join("\n");
       if (/^mkdir -p \/data\/local\/gdahome && dd if=/.test(riga)) {
-        const m = /of=(\S+) bs=512 count=(\d+)/.exec(riga);
-        file.set(m[1], Buffer.from(disco.subarray(0, Number(m[2]) * 512)));
+        const m = /dd if=(\S+) of=(\S+) bs=512 count=(\d+)/.exec(riga);
+        file.set(m[2], Buffer.from(dischi.get(m[1]).subarray(0, Number(m[3]) * 512)));
         return "";
       }
       /* La copia passa da /data/local/tmp: adb pull non e' root, e solo da
@@ -182,10 +186,11 @@ function pannelloFinto({
       if (/ 1<>\/dev\/block\//.test(riga)) {
         if (!senzaConv) throw new Error("il modo «apri» solo quando conv manca");
         const m = /dd if=(\S+) bs=512 seek=(\d+) count=(\d+) /.exec(riga);
+        const dove = / 1<>([^\s;]+)/.exec(riga)[1];
         let dati = file.get(m[1]).subarray(0, Number(m[3]) * 512);
-        scritture.push({ blocco: Number(m[2]), blocchi: Number(m[3]), modo: "apri" });
+        scritture.push({ blocco: Number(m[2]), blocchi: Number(m[3]), modo: "apri", dove });
         if (guasto && scritture.length === guasto) dati = Buffer.alloc(dati.length, 1);
-        if (!chiusa) dati.copy(disco, Number(m[2]) * 512);
+        if (!chiusa) dati.copy(dischi.get(dove), Number(m[2]) * 512);
         return chiusa
           ? "uscita=1\ndd: write error: Operation not permitted"
           : "uscita=0\n1+0 records in";
@@ -198,13 +203,13 @@ function pannelloFinto({
       }
       if (/^dmesg/.test(riga)) return chiusa ? "mmcblk1p4: write to read-only device" : "";
       if (/^dd if=\S+ of=\/dev\/block/.test(riga)) {
-        const m = /dd if=(\S+) of=\S+ bs=512 seek=(\d+) count=(\d+)/.exec(riga);
+        const m = /dd if=(\S+) of=(\S+) bs=512 seek=(\d+) count=(\d+)/.exec(riga);
         if (senzaConv) return "dd: conv option disabled\nuscita=1";
         if (chiusa) return "dd: /dev/block/by-name/resource: Operation not permitted\nuscita=1";
-        let dati = file.get(m[1]).subarray(0, Number(m[3]) * 512);
-        scritture.push({ blocco: Number(m[2]), blocchi: Number(m[3]) });
+        let dati = file.get(m[1]).subarray(0, Number(m[4]) * 512);
+        scritture.push({ blocco: Number(m[3]), blocchi: Number(m[4]), dove: m[2] });
         if (guasto && scritture.length === guasto) dati = Buffer.alloc(dati.length, 1);
-        dati.copy(disco, Number(m[2]) * 512);
+        dati.copy(dischi.get(m[2]), Number(m[3]) * 512);
         return "";
       }
       return "";
@@ -650,6 +655,100 @@ test("l'analisi legge le risorse dentro l'immagine boot", async () => {
     assert.match(detto, new RegExp(`^-- dentro boot: risorse al blocco ${blocco0} `));
     assert.match(detto, /logo\.bmp: blocco \d+, \d+ byte · \d+x\d+, 8 bit, compressione 0\n/);
     assert.match(await ins._leRisorseDentro("x", "recovery"), /non e' un'immagine Android/);
+  } finally {
+    ins._pulisci();
+  }
+});
+
+/* Un'immagine boot come quella del Salone: testata «ANDROID!», kernel, e le
+ * risorse (la tabella RSCE coi loghi SONOFF) nella parte «second», con
+ * l'impronta di mkbootimg nella testata. */
+function immagineBoot({ impronta = "giusta" } = {}) {
+  const pagina = 2048;
+  const kernel = Buffer.alloc(5000, 7);
+  const risorse = partizione();
+  const inizioSecond = pagina * (1 + Math.ceil(kernel.length / pagina));
+  const img = Buffer.alloc(inizioSecond + risorse.length + 4096);
+  img.write("ANDROID!", 0, "latin1");
+  img.writeUInt32LE(kernel.length, 8);
+  img.writeUInt32LE(0, 16);
+  img.writeUInt32LE(risorse.length, 24);
+  img.writeUInt32LE(pagina, 36);
+  kernel.copy(img, pagina);
+  risorse.copy(img, inizioSecond);
+  const id = impronteDellImmagine(img).nuova;
+  if (impronta === "giusta") id.copy(img, 576);
+  if (impronta === "strana") Buffer.alloc(32, 9).copy(img, 576);
+  return img;
+}
+
+test("il logo si scrive anche dentro boot, e l'impronta della testata si rifa'", async () => {
+  const boot = immagineBoot();
+  const adb = pannelloFinto({ boot });
+  const ins = installatore(adb);
+  try {
+    const esito = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(esito.logo, "diritto");
+    assert.equal(esito.boot.fatto, true);
+    assert.ok(esito.scritti.some((n) => n.startsWith("boot/")));
+    /* La testata nuova torna coi dati nuovi. */
+    assert.equal(impronteDellImmagine(boot).valida, true);
+    assert.ok(adb.scritture.some((w) => w.dove.endsWith("/boot") && w.blocco === 0));
+    /* E la seconda volta non si riscrive niente. */
+    const prima = adb.scritture.length;
+    const ancora = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(ancora.gia, true);
+    assert.equal(adb.scritture.length, prima);
+  } finally {
+    ins._pulisci();
+  }
+});
+
+test("un boot con un'impronta che non so rifare non si tocca, e si dice", async () => {
+  const boot = immagineBoot({ impronta: "strana" });
+  const prima = Buffer.from(boot);
+  const adb = pannelloFinto({ boot });
+  const ins = installatore(adb);
+  try {
+    await assert.rejects(
+      ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
+      /dentro boot no: l'impronta dell'immagine boot non e' una che so rifare/,
+    );
+    assert.deepEqual(boot, prima);
+    assert.ok(adb.scritture.every((w) => !w.dove.endsWith("/boot")));
+  } finally {
+    ins._pulisci();
+  }
+});
+
+test("un boot senza impronta si scrive e la testata resta com'era", async () => {
+  const boot = immagineBoot({ impronta: "vuota" });
+  const adb = pannelloFinto({ boot });
+  const ins = installatore(adb);
+  try {
+    const esito = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(esito.boot.fatto, true);
+    assert.ok(boot.subarray(576, 608).every((b) => b === 0));
+    assert.ok(adb.scritture.every((w) => !(w.dove.endsWith("/boot") && w.blocco === 0)));
+  } finally {
+    ins._pulisci();
+  }
+});
+
+/* Dentro boot e' tutto o niente: un pezzo che non si rilegge rimette come
+ * prima anche quelli gia' scritti, e l'immagine torna identica. */
+test("un errore dentro boot rimette tutto boot com'era", async () => {
+  const boot = immagineBoot();
+  const prima = Buffer.from(boot);
+  /* I quattro loghi di resource, poi il primo di boot; il secondo si guasta. */
+  const adb = pannelloFinto({ boot, guasto: 6 });
+  const ins = installatore(adb);
+  try {
+    await assert.rejects(
+      ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
+      /dentro boot no: .*non si rilegge uguale/,
+    );
+    assert.deepEqual(boot, prima);
   } finally {
     ins._pulisci();
   }

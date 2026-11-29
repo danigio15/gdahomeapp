@@ -14,6 +14,22 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.66
+
+- **Il logo GdAHome anche dove l'accensione lo prende davvero.** Sul Salone
+  il logo era scritto nella partizione `resource`, ma il programma d'avvio
+  dei Rockchip lo prende prima dall'immagine `boot`, che ha le sue risorse
+  dentro: lì c'era ancora SONOFF. Ora il logo si scrive anche dentro `boot`,
+  con la sua copia di sicurezza, ogni pezzo riletto, e l'impronta della
+  testata rifatta. Un `boot` con un'impronta che non si sa rifare non si
+  tocca; un errore a metà rimette `boot` identico a prima.
+- **Shelly e display MediaTek: via le app di fabbrica inutili.** Collaudi,
+  registro di debug, esploratore file, mappa Baidu, SIM, campioni: si
+  spengono come le app inutili dei Sonoff. L'app Shelly, il termico e la
+  connettività restano.
+- **L'analisi dice chi ha firmato la WebView**: se è una chiave di prova
+  pubblica di Android, una WebView nuova si potrà mettere senza root.
+
 ## 1.19.65
 
 - **Shelly Wall Display: niente più app che si chiude da sola.** La WebView

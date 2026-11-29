@@ -34,6 +34,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { scappa } from "./adb.js";
+import { chiHaFirmato, firmeDellApk } from "./la-firma-dell-apk.js";
 import {
   bloccoDellaVoce,
   giroDelloSchermo,
@@ -187,6 +188,15 @@ export const CARTELLE_DI_SONOFF = ["/vendor/bin/siliconlabs_host"];
 /* Le app Android inutili a muro: si tolgono per avere memoria (SUPERFLUE_RE). */
 export const SUPERFLUE =
   "^com\\.android\\.(browser|calendar|contacts|dialer|mms|email|exchange|gallery3d|gallery|music|musicfx|camera2?|deskclock|calculator2|soundrecorder|quicksearchbox|launcher3?|wallpaper\\.livepicker|wallpapercropper|dreams\\..*|printspooler|bips|egg|htmlviewer|bookmarkprovider|galaxy4|noisefield|phasebeam|magicsmoke|musicvis|stk|calllogbackup|cellbroadcastreceiver|emergency|smspush|onetimeinitializer|apps\\.tag|printservice\\.recommendation|traceur|companiondevicemanager|wallpaper|webview\\.shell)$";
+
+/* Le app di fabbrica dei display MediaTek (lo Shelly Wall Display) che a
+ * muro non servono: collaudi di fabbrica (MMITest, WiFiTest, BtTool), il
+ * registro di debug (MTKLogger, che scrive di continuo), l'esploratore file,
+ * la mappa Baidu, le schede SIM, l'accensione programmata, i campioni. Non le
+ * app che tengono in piedi il display: termico, connettivita', DRM, la
+ * fotocamera, e l'app Shelly (rele' e sensori). */
+export const SUPERFLUE_DEI_DISPLAY =
+  "^(com\\.mediatek\\.(mtklogger|filemanager|lbs\\.em2\\.ui|mdmlsample|wifitest|bluetooth\\.dtt|calendarimporter|miravision\\.ui|omacp|schpwronoff|sensorhub\\.ui|duraspeed|batterywarning|dataprotection|atci\\.service)|com\\.wlcom\\..*|com\\.baidu\\..*|org\\.simalliance\\..*|vStudio\\.Android\\.Camera360)$";
 
 /* Le righe che aprono in scrittura /system e /oem. /oem e' la partizione di
  * Sonoff: li' stanno la sua animazione d'avvio — che Android 8.1 cerca PRIMA
@@ -780,6 +790,7 @@ export class Installatore {
       .filter(Boolean);
     const tenere = new RegExp(DA_TENERE);
     const superflue = new RegExp(SUPERFLUE);
+    const deiDisplay = new RegExp(SUPERFLUE_DEI_DISPLAY);
     const casa = String(casaDiPrima || "").split("/")[0];
     /* La WebView che Android usa adesso: su Android 7 spesso e' Chrome
      * (`com.android.chrome`), che non si chiama «webview» e che il produttore
@@ -806,7 +817,7 @@ export class Installatore {
       if (/^com\.google\.android\.(gms|gsf)$|webview|chrome/i.test(pkg)) return false;
       if (pkg === webviewInUso) return false;
       if (famiglia === "shelly" && /shelly/i.test(pkg)) return false;
-      return pkg === casa || superflue.test(pkg) || aggiunte.has(pkg);
+      return pkg === casa || superflue.test(pkg) || deiDisplay.test(pkg) || aggiunte.has(pkg);
     });
   }
 
@@ -1492,6 +1503,43 @@ export class Installatore {
       await this.adb
         .shell(indirizzo, "rm -f /data/local/tmp/gda-rete.bin", { root: true })
         .catch(() => {});
+    }
+  }
+
+  /* Con che chiave e' firmata la WebView del pannello: per sapere se una
+   * WebView nuova si puo' mettere sopra senza root (`la-firma-dell-apk.js`).
+   * L'APK di sistema si legge anche senza root. */
+  async _firmaDellaWebView(indirizzo) {
+    const scelta = String(
+      await this.adb
+        .shell(indirizzo, "settings get global webview_provider 2>/dev/null", {
+          root: false,
+          attesa: 20_000,
+        })
+        .catch(() => ""),
+    ).trim();
+    const pkg = /^[\w.]+$/.test(scelta) && scelta !== "null" ? scelta : "com.android.webview";
+    const percorso = (/package:(\S+)/.exec(
+      String(
+        await this.adb
+          .shell(indirizzo, `pm path ${pkg} 2>/dev/null`, { root: false, attesa: 20_000 })
+          .catch(() => ""),
+      ),
+    ) || [])[1];
+    if (!percorso) return `${pkg}: non trovata`;
+    const dir = mkdtempSync(join(tmpdir(), "gda-webview-"));
+    try {
+      const locale = join(dir, "webview.apk");
+      await this.adb.pull(indirizzo, percorso, locale);
+      const firme = firmeDellApk(readFileSync(locale));
+      return [
+        `${pkg} (${percorso}): ${chiHaFirmato(firme)}`,
+        ...firme.map((f) => `  ${f.file} ${f.impronta}${f.chiave ? ` = ${f.chiave}` : ""}`),
+      ].join("\n");
+    } catch (e) {
+      return `${pkg}: ? ${String(e?.message || e).split("\n")[0]}`;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   }
 
@@ -2397,21 +2445,8 @@ export class Installatore {
     if (!["gdahome", "gira", "sonoff"].includes(cosa))
       throw perUtente("Non so cosa fare col logo.");
     if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
-    const P = "/dev/block/by-name/resource";
     const radice = await this.adb.shell(indirizzo, "id -u", { root: true }).catch(() => "");
     if (String(radice).trim() !== "0") throw perUtente("Sul pannello manca il permesso di root.");
-    const testa = await this.adb
-      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 20_000 })
-      .catch(() => null);
-    const voci = testa ? tabellaRsce(Buffer.from(testa)) : null;
-    if (!voci?.length)
-      throw perUtente(
-        "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
-      );
-    const loghi = voci.filter((v) => /^logo[^/]*\.bmp$/i.test(v.nome));
-    if (!loghi.length) throw perUtente("Nella partizione del logo non trovo nessun logo.");
-    const fine = Math.max(...voci.map((v) => v.blocco + Math.ceil(v.byte / 512)));
-
     let timbro = null;
     try {
       timbro = leggiIlTimbro(readFileSync(this._pezzo("logo-gdahome.bin")));
@@ -2424,10 +2459,133 @@ export class Installatore {
       await this.adb.getprop(indirizzo, "ro.sf.hwrotation").catch(() => ""),
     );
 
-    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine, { soloConLaCopia });
+    /* Prima la partizione `resource`; poi le risorse dentro l'immagine `boot`,
+     * dove il programma d'avvio dei Rockchip guarda per prima: sul Salone il
+     * logo GdAHome era in `resource` e all'accensione usciva SONOFF da `boot`.
+     * Ogni posto con la sua copia, i suoi controlli e le sue riletture. */
+    const risorse = await this._ilLogoNelPosto({
+      indirizzo,
+      luogo: await this._luogoResource(indirizzo),
+      cosa,
+      soloConLaCopia,
+      timbro,
+      giro,
+    });
+    const luogoBoot = await this._luogoBoot(indirizzo);
+    let boot = null;
+    if (luogoBoot?.errore) boot = { fatto: false, perche: luogoBoot.errore };
+    else if (luogoBoot)
+      boot = await this._ilLogoNelPosto({
+        indirizzo,
+        luogo: luogoBoot,
+        cosa,
+        soloConLaCopia,
+        timbro,
+        giro,
+      }).catch((e) => ({ fatto: false, perche: e.message || String(e) }));
+    await this.adb
+      .shell(indirizzo, "rm -f /data/local/tmp/gda-logo.bin", { root: true })
+      .catch(() => {});
+    /* Quello che si vede e' quello di `boot`, se c'e': un `boot` che non si e'
+     * potuto cambiare si dice, anche se `resource` e' andato. */
+    if (boot && !boot.fatto && !boot.senzaCopia && cosa !== "sonoff")
+      throw perUtente(`Il logo in resource c'e', ma dentro boot no: ${boot.perche}`);
+    const visto = boot?.fatto ? boot : risorse;
+    return {
+      ...risorse,
+      logo: visto.logo ?? risorse.logo,
+      gia: Boolean(risorse.gia && (!boot || boot.gia)),
+      scritti: [...(risorse.scritti || []), ...(boot?.scritti || []).map((n) => `boot/${n}`)],
+      boot: boot ? { fatto: boot.fatto, logo: boot.logo, gia: Boolean(boot.gia) } : null,
+    };
+  }
+
+  /* La partizione `resource`: la tabella RSCE dal blocco 0. */
+  async _luogoResource(indirizzo) {
+    const P = "/dev/block/by-name/resource";
+    const testa = await this.adb
+      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 20_000 })
+      .catch(() => null);
+    const voci = testa ? tabellaRsce(Buffer.from(testa)) : null;
+    if (!voci?.length)
+      throw perUtente(
+        "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
+      );
+    return { nome: "resource", P, voci, leggiVoci: (buf) => tabellaRsce(buf) };
+  }
+
+  /* Le risorse dentro l'immagine `boot` (la parte «second»), coi blocchi
+   * contati dall'inizio della partizione. Null se `boot` non ne ha; `errore`
+   * se ne ha ma l'immagine ha un'impronta che non so rifare (allora non si
+   * tocca: il programma d'avvio potrebbe controllarla). */
+  async _luogoBoot(indirizzo) {
+    const P = "/dev/block/by-name/boot";
+    const testa = await this.adb
+      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=4 2>/dev/null`, { attesa: 15_000 })
+      .catch(() => null);
+    const forma = testa ? formaDellImmagine(Buffer.from(testa)) : null;
+    if (!forma?.second) return null;
+    const tabella = await this.adb
+      .shellBinaria(indirizzo, `dd if=${P} bs=512 skip=${forma.base} count=64 2>/dev/null`, {
+        attesa: 15_000,
+      })
+      .catch(() => null);
+    const relative = tabella ? tabellaRsce(Buffer.from(tabella)) : null;
+    if (!relative?.length) return null;
+    const assolute = (voci) =>
+      voci.map((v) => ({ ...v, blocco: v.blocco + forma.base, posto: v.posto + forma.base }));
+    return {
+      nome: "boot",
+      P,
+      voci: assolute(relative),
+      /* La copia deve arrivare fino alla fine della parte «second». */
+      fine: forma.base + Math.ceil(forma.second / 512),
+      leggiVoci: (buf) => {
+        const f = formaDellImmagine(buf);
+        if (!f || f.base !== forma.base) return null;
+        const v = tabellaRsce(buf.subarray(f.base * 512));
+        return v ? assolute(v) : null;
+      },
+      /* Prima di scrivere: l'impronta della testata si sa rifare? */
+      controlla: (copia) => {
+        if (!impronteDellImmagine(copia).valida)
+          return "l'impronta dell'immagine boot non e' una che so rifare: non la tocco";
+        return "";
+      },
+      /* Dopo: la testata con l'impronta nuova, sui dati come sono adesso. */
+      testata: (copia, pezzi) => {
+        const nuova = Buffer.from(
+          copia.subarray(0, (forma.base + Math.ceil(forma.second / 512)) * 512),
+        );
+        for (const p of pezzi) p.dati.copy(nuova, p.blocco * 512);
+        const imp = impronteDellImmagine(nuova);
+        /* Valida era sulla copia (`controlla`): qui i dati sono gia' i nuovi. */
+        if (!imp.nuova || !imp.serve) return null;
+        /* L'impronta sta a 576 byte: nel secondo blocco della testata. Si
+         * riscrivono i primi due, interi. */
+        const blocchi = Buffer.from(copia.subarray(0, 1024));
+        imp.nuova.copy(blocchi, 576);
+        return blocchi;
+      },
+    };
+  }
+
+  /* Il logo in un posto (`resource`, o le risorse dentro `boot`). */
+  async _ilLogoNelPosto({ indirizzo, luogo, cosa, soloConLaCopia, timbro, giro }) {
+    const { P, voci } = luogo;
+    const loghi = voci.filter((v) => /^logo[^/]*\.bmp$/i.test(v.nome));
+    if (!loghi.length) throw perUtente(`In ${luogo.nome} non trovo nessun logo.`);
+    const fine = Math.max(luogo.fine || 0, ...voci.map((v) => v.blocco + Math.ceil(v.byte / 512)));
+    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine, {
+      soloConLaCopia,
+      nome: luogo.nome,
+      leggiVoci: luogo.leggiVoci,
+    });
     /* Senza copia (e chi chiede non la vuole fare) il logo non e' mai stato
      * cambiato da qui: niente da fare. */
     if (!copia) return { fatto: false, senzaCopia: true, giro };
+    const problema = luogo.controlla?.(copia);
+    if (problema) return { fatto: false, perche: problema, giro };
     const originali = new Map(
       loghi.map((v) => [v.nome, copia.subarray(v.blocco * 512, v.blocco * 512 + v.byte)]),
     );
@@ -2445,7 +2603,7 @@ export class Installatore {
      * riconosce. */
     if (adesso === "altro" && cosa !== "sonoff")
       throw perUtente(
-        "Il logo sul pannello non e' ne' quello di SONOFF della copia ne' il nostro: non lo tocco.",
+        `Il logo in ${luogo.nome} non e' ne' quello di SONOFF della copia ne' il nostro: non lo tocco.`,
       );
     let voluto;
     if (cosa === "sonoff") voluto = "sonoff";
@@ -2467,10 +2625,35 @@ export class Installatore {
             ...voci.find((v) => v.nome === p.nome),
             dati: p.dati,
           }));
-    for (const pezzo of pezzi) await this._scriviIlPezzo(indirizzo, P, voci, copia, pezzo, fine);
-    await this.adb
-      .shell(indirizzo, "rm -f /data/local/tmp/gda-logo.bin", { root: true })
-      .catch(() => {});
+    /* Tutto o niente: se un pezzo non va, quelli gia' scritti tornano come
+     * nella copia, testata compresa. */
+    const scritti = [];
+    try {
+      for (const pezzo of pezzi) {
+        await this._scriviIlPezzo(indirizzo, P, voci, copia, pezzo, fine);
+        scritti.push(pezzo);
+      }
+      const testata = luogo.testata?.(copia, pezzi);
+      if (testata) {
+        const { ok, perche } = await this._scriviBlocchi(indirizzo, P, 0, testata);
+        if (!ok) throw perUtente(`la testata di ${luogo.nome} non si rilegge uguale (${perche})`);
+      }
+    } catch (e) {
+      for (const pezzo of scritti) {
+        const blocchi = Math.ceil(pezzo.byte / 512);
+        await this._scriviBlocchi(
+          indirizzo,
+          P,
+          pezzo.blocco,
+          Buffer.from(copia.subarray(pezzo.blocco * 512, (pezzo.blocco + blocchi) * 512)),
+        ).catch(() => null);
+      }
+      if (luogo.testata)
+        await this._scriviBlocchi(indirizzo, P, 0, Buffer.from(copia.subarray(0, 1024))).catch(
+          () => null,
+        );
+      throw e;
+    }
     return {
       fatto: true,
       logo: voluto,
@@ -2483,16 +2666,22 @@ export class Installatore {
   /* La copia della partizione del logo, fino a `fine` blocchi: dall'add-on se
    * c'e', se no dal pannello, se no la si fa adesso. Una copia che non ha la
    * stessa tabella della partizione di adesso non vale. */
-  async _laCopiaDelLogo(indirizzo, P, voci, fine, { soloConLaCopia = false } = {}) {
+  async _laCopiaDelLogo(
+    indirizzo,
+    P,
+    voci,
+    fine,
+    { soloConLaCopia = false, nome = "resource", leggiVoci = tabellaRsce } = {},
+  ) {
     const seriale =
       String(await this.adb.getprop(indirizzo, "ro.serialno").catch(() => ""))
         .trim()
         .replace(/[^A-Za-z0-9_-]/g, "") || String(indirizzo).replace(/[^0-9.]/g, "");
     const cartella = join(this.copie, "logo-dell-accensione");
-    const locale = join(cartella, `resource-${seriale}.img`);
-    const sulPannello = "/data/local/gdahome/resource-originale.img";
+    const locale = join(cartella, `${nome}-${seriale}.img`);
+    const sulPannello = `/data/local/gdahome/${nome}-originale.img`;
     const uguale = (buf) => {
-      const sue = buf && buf.length >= fine * 512 ? tabellaRsce(buf) : null;
+      const sue = buf && buf.length >= fine * 512 ? leggiVoci(buf) : null;
       return (
         sue &&
         sue.length === voci.length &&
@@ -2511,11 +2700,11 @@ export class Installatore {
       return buf.subarray(0, fine * 512);
     }
     mkdirSync(cartella, { recursive: true });
-    const daPrendere = join(cartella, `.resource-${seriale}.in-arrivo`);
+    const daPrendere = join(cartella, `.${nome}-${seriale}.in-arrivo`);
     const ce = await this.adb
       .shell(indirizzo, `ls ${sulPannello} 2>/dev/null`, { root: true })
       .catch(() => "");
-    if (!String(ce).includes("resource-originale")) {
+    if (!String(ce).includes(`${nome}-originale`)) {
       if (soloConLaCopia) return null;
       await this.adb.shell(
         indirizzo,
@@ -2530,7 +2719,7 @@ export class Installatore {
       .split(/\s+/)[0];
     /* `adb pull` sul pannello non e' root, e la cartella della copia si':
      * passa da `/data/local/tmp`, che adb sa leggere, e da li' se ne va. */
-    const ponte = "/data/local/tmp/gda-resource.img";
+    const ponte = `/data/local/tmp/gda-${nome}.img`;
     await this.adb.shell(indirizzo, `cp ${sulPannello} ${ponte} && chmod 644 ${ponte}`, {
       root: true,
       attesa: 60_000,
@@ -3283,6 +3472,7 @@ export class Installatore {
       `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v · $(pm path $p 2>/dev/null | head -n1)"; done; echo "-- il sistema: debuggable=$(getprop ro.debuggable) tipo=$(getprop ro.build.type) chiavi=$(getprop ro.build.tags)"; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
       false,
     );
+    righe.push(`== Chi ha firmato la WebView ==\n${await this._firmaDellaWebView(indirizzo)}`);
     await this.adb.stacca(indirizzo);
     return righe.join("\n\n");
   }
@@ -3367,6 +3557,60 @@ export const BORDI_DELLO_SCHERMO = [
  * «RSCE» (blocco 0, il numero delle voci a 12 byte), poi una voce per blocco:
  * «ENTR», il nome (256 byte), il blocco dove comincia e la misura in byte.
  * `null` se non e' RSCE. */
+/* La forma di un'immagine Android di avvio (testata «ANDROID!»): dove
+ * cominciano le sue parti, in byte e (la «second») in blocchi da 512. */
+export function formaDellImmagine(buf) {
+  if (!buf || buf.length < 608 || buf.toString("latin1", 0, 8) !== "ANDROID!") return null;
+  const kernel = buf.readUInt32LE(8);
+  const ramdisk = buf.readUInt32LE(16);
+  const second = buf.readUInt32LE(24);
+  const pagina = buf.readUInt32LE(36) || 2048;
+  const pagine = (n) => Math.ceil(n / pagina);
+  const inizioRamdisk = pagina * (1 + pagine(kernel));
+  const inizioSecond = inizioRamdisk + pagina * pagine(ramdisk);
+  if (inizioSecond % 512) return null;
+  return {
+    kernel,
+    ramdisk,
+    second,
+    pagina,
+    extra: buf.readUInt32LE(40),
+    inizioKernel: pagina,
+    inizioRamdisk,
+    inizioSecond,
+    base: inizioSecond / 512,
+  };
+}
+
+/* L'impronta nella testata (`id`, 32 byte a 576): mkbootimg la fa SHA-1 di
+ * kernel, ramdisk e second, ognuno seguito dalla sua misura. Si rifa' sui
+ * dati della copia e si confronta: `valida` se e' quella (o se e' vuota),
+ * `serve` se c'e' da rifarla, `nuova` i 32 byte giusti per questi dati. */
+export function impronteDellImmagine(buf) {
+  const f = formaDellImmagine(buf);
+  if (!f) return { valida: false };
+  const fine = f.inizioSecond + f.second;
+  if (buf.length < fine) return { valida: false };
+  const id = buf.subarray(576, 608);
+  const vuota = id.every((b) => b === 0);
+  const misura = (n) => {
+    const b = Buffer.alloc(4);
+    b.writeUInt32LE(n);
+    return b;
+  };
+  const sha = createHash("sha1");
+  sha.update(buf.subarray(f.inizioKernel, f.inizioKernel + f.kernel));
+  sha.update(misura(f.kernel));
+  sha.update(buf.subarray(f.inizioRamdisk, f.inizioRamdisk + f.ramdisk));
+  sha.update(misura(f.ramdisk));
+  sha.update(buf.subarray(f.inizioSecond, f.inizioSecond + f.second));
+  sha.update(misura(f.second));
+  const nuova = Buffer.alloc(32);
+  sha.digest().copy(nuova);
+  if (vuota) return { valida: true, serve: false, nuova };
+  return { valida: nuova.equals(Buffer.from(id)), serve: true, nuova };
+}
+
 export function tabellaRsce(buf) {
   if (!buf || buf.length < 512 || buf.toString("latin1", 0, 4) !== "RSCE") return null;
   const blocchiTesta = buf[9] || 1;
