@@ -2384,6 +2384,19 @@ code {
   background: var(--acceso-soft);
 }
 
+/* Il logo dell'accensione che non e' andato: l'etichetta e, sotto, il perche'. */
+.chip.rosso {
+  color: var(--male);
+  background: var(--male-soft);
+}
+
+.elenco .nome .perche-del-logo {
+  display: block;
+  font-size: 12px;
+  color: var(--male);
+  overflow-wrap: anywhere;
+}
+
 .elenco .nome b.attesa {
   color: var(--giallo);
 }

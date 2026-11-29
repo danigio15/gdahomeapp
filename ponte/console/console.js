@@ -1933,6 +1933,20 @@
         );
         rigaDelNome.appendChild(plancia);
       }
+      /* Il logo dell'accensione lo mette l'add-on da solo: qui com'e' andato. */
+      var logoMale = uno.stato === "pronto" && uno.percorso !== "leggero" && uno.logoErrore;
+      if (uno.stato === "pronto" && uno.percorso !== "leggero" && !alLavoro) {
+        var logo = vediPagina.createElement("span");
+        if (logoMale) {
+          logo.className = "chip rosso";
+          logo.textContent = due("logo SONOFF: non cambiato", "SONOFF logo: not replaced");
+          logo.title = uno.logoErrore;
+        } else if (uno.logo === "diritto" || uno.logo === "capovolto") {
+          logo.className = "chip blu";
+          logo.textContent = due("logo GdAHome", "GdAHome logo");
+        } else logo = null;
+        if (logo) rigaDelNome.appendChild(logo);
+      }
       if (uno.aggiornabile && !alLavoro) {
         var nuovo = vediPagina.createElement("span");
         nuovo.className = "chip giallo";
@@ -1976,6 +1990,12 @@
       sotto.appendChild(quando);
       sotto.appendChild(vediPagina.createTextNode(" · " + resto.join(" · ")));
       nome.appendChild(sotto);
+      if (logoMale && !alLavoro) {
+        var perche = vediPagina.createElement("span");
+        perche.className = "perche-del-logo";
+        perche.textContent = due("Logo: ", "Logo: ") + uno.logoErrore;
+        nome.appendChild(perche);
+      }
       if (alLavoro) nome.appendChild(iPassi(uno.lavoro));
       else if (uno.viaggio) nome.appendChild(ilViaggio(uno.viaggio));
       riga.appendChild(nome);
@@ -2088,6 +2108,11 @@
         /* Il logo GdAHome all'accensione si mette da solo (installazione,
          * aggiornamento, giro degli aggiornamenti). Qui solo il verso, se
          * esce a testa in giu'. */
+        /* Se il giro non ce l'ha fatta, lo si riprova da qui. */
+        if (uno.logoErrore)
+          voce(due("Riprova il logo GdAHome", "Retry the GdAHome logo"), "", function () {
+            ilLogo(uno, "logo");
+          });
         voce(due("Logo capovolto: giralo", "Logo upside down: flip it"), "", function () {
           ilLogo(uno, "logogira");
         });

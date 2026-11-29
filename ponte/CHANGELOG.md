@@ -14,6 +14,18 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.62
+
+- **Com'è andato il logo dell'accensione, si vede.** Il logo GdAHome lo
+  mette l'add-on da solo, ma quando non ci riusciva il perché restava
+  nascosto: sul Salone e sul Corridoio era ancora quello SONOFF, senza una
+  parola. Ora la riga del pannello in console dice «logo GdAHome», oppure
+  «logo SONOFF: non cambiato» con sotto il motivo per intero.
+- **«Riprova il logo GdAHome»** nel menu del pannello, quando l'ultimo
+  tentativo è andato male.
+- **L'analisi ha la sezione «Il logo GdAHome, detto dall'add-on»**: l'esito
+  dell'ultimo tentativo, l'ora e i loghi lasciati com'erano, col perché.
+
 ## 1.19.61
 
 - **Il logo GdAHome all'accensione adesso funziona.** Sul Salone si fermava
