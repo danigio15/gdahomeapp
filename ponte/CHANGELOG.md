@@ -16,6 +16,14 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.66
 
+- **La WebView nuova si mette da sola sui display con Android 7.** Lo Shelly
+  Wall Display ha la WebView 51, la plancia chiede la 108. L'add-on porta la
+  WebView di Chromium 119 (libera, l'ultima per Android 7), firmata con le
+  chiavi di prova pubbliche di Android: i display col sistema di prova
+  («test-keys», come lo Shelly) la accettano sopra la loro, senza root.
+  L'add-on guarda prima chi firma la WebView del pannello e prova quella con
+  la stessa chiave; se è del produttore, lo dice. Dopo, GdAHome Muro si
+  riapre e usa la WebView nuova. L'utente non fa niente.
 - **Il logo GdAHome anche dove l'accensione lo prende davvero.** Sul Salone
   il logo era scritto nella partizione `resource`, ma il programma d'avvio
   dei Rockchip lo prende prima dall'immagine `boot`, che ha le sue risorse

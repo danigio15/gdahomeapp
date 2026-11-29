@@ -82,9 +82,41 @@ jobs:
         run: |
           cp sorgente-os/${{ steps.da.outputs.cartella }}/os/bootanimation-*.zip pezzi/
           cp sorgente-os/${{ steps.da.outputs.cartella }}/os/logo-gdahome.bin pezzi/
+      # La WebView per i display senza root con Android 7 (lo Shelly Wall
+      # Display ha la 51, la plancia chiede la 108): la WebView di Chromium
+      # 119, l'ultima per Android 7, libera (licenza BSD di Chromium), dal
+      # deposito ufficiale delle build di Chromium. Senza root Android la
+      # mette sopra quella di sistema solo se e' firmata con la stessa chiave:
+      # i display con il sistema di prova («test-keys») hanno le chiavi
+      # pubbliche di Android, e la si firma con quelle. L'add-on sceglie la
+      # firma guardando quella del pannello (`la-firma-dell-apk.js`).
+      - name: La WebView di Chromium per Android 7
+        run: |
+          set -euo pipefail
+          rev=1204232
+          curl -fsSL --retry 3 -o cw.zip "https://storage.googleapis.com/chromium-browser-snapshots/Android/$rev/chrome-android.zip"
+          unzip -q -j cw.zip chrome-android/apks/SystemWebView.apk -d wv
+          echo "8c5d4bcd84b29da47aa10ba440ea948a49c4acc9864f02ea21c24baeace4c576  wv/SystemWebView.apk" | sha256sum -c -
+          chiavi=https://raw.githubusercontent.com/aosp-mirror/platform_build/master/target/product/security
+          for f in testkey.pk8 testkey.x509.pem platform.pk8 platform.x509.pem; do
+            curl -fsSL --retry 3 -o "wv/$f" "$chiavi/$f"
+          done
+          (cd wv && sha256sum -c - <<'FINE'
+          495675d32e89a149d5abe191f4e9c0e218b9068714e9b53a7c91e164a0741a23  testkey.pk8
+          a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823f526e6dbde  testkey.x509.pem
+          1ad8ef556870edb70f69a9d3c112544c07de5162ba440d84d33f8bb0c5962875  platform.pk8
+          9837de028f460c35cc8d3fa45f14eecce30f6fbfe4b93d399aef1acb80c20d14  platform.x509.pem
+          FINE
+          )
+          firma="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner"
+          for k in testkey platform; do
+            "$firma" sign --key "wv/$k.pk8" --cert "wv/$k.x509.pem" --out "pezzi/webview-$k.apk" wv/SystemWebView.apk
+            "$firma" verify --min-sdk-version 24 "pezzi/webview-$k.apk"
+          done
+          rm -rf wv cw.zip
       - name: Ci sono tutti
         run: |
-          for pezzo in GdAHome-OS.apk gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin; do
+          for pezzo in GdAHome-OS.apk gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin webview-testkey.apk webview-platform.apk; do
             test -s "pezzi/$pezzo" || { echo "manca $pezzo"; exit 1; }
           done
           ls -la pezzi
@@ -279,7 +311,7 @@ jobs:
         run: |
           docker run --rm --platform ${{ matrix.piattaforma }} --entrypoint sh \
             ghcr.io/${{ github.repository_owner }}/gdahome-${{ matrix.arch }}:${{ steps.dati.outputs.versione }} \
-            -c 'for p in GdAHome-OS.apk GdAHome-Muro.apk GdAHome-Muro-arm.apk versioni.json gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin; do test -s /app/muro/$p || { echo "manca /app/muro/$p"; exit 1; }; done; ls -la /app/muro'
+            -c 'for p in GdAHome-OS.apk GdAHome-Muro.apk GdAHome-Muro-arm.apk versioni.json gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin webview-testkey.apk webview-platform.apk; do test -s /app/muro/$p || { echo "manca /app/muro/$p"; exit 1; }; done; ls -la /app/muro'
       - name: Pubblica gdahome-${{ matrix.arch }}
         if: github.ref == 'refs/heads/main'
         run: docker push ghcr.io/${{ github.repository_owner }}/gdahome-${{ matrix.arch }}:${{ steps.dati.outputs.versione }}

@@ -520,43 +520,110 @@ export class Installatore {
     return existsSync(this._pezzo(nome));
   }
 
-  /* La WebView da mettere su un pannello che l'ha troppo vecchia: quella
-   * dell'add-on, se la porta, o quella che si mette a mano nella cartella
-   * condivisa (`/share/gdahome-os/webview.apk`). Una WebView recente per
-   * Android 7 (la 119, l'ultima per il 7) e' un APK di chi la fa: l'add-on
-   * non la ridistribuisce, la installa se gliela si da'. "" se non c'e'. */
-  webviewDaMettere() {
-    if (this._ceIlPezzo("webview.apk")) return this._pezzo("webview.apk");
+  /* Le WebView da mettere su un pannello che l'ha troppo vecchia, in ordine
+   * di prova: quella messa a mano nella cartella condivisa
+   * (`/share/gdahome-os/webview.apk`) o portata come `webview.apk`, poi la
+   * WebView di Chromium che l'add-on porta, firmata con le chiavi di prova
+   * pubbliche di Android (`webview-testkey.apk`, `webview-platform.apk`,
+   * dalla CI). `chiave`: quella che firma la WebView del pannello, se si sa
+   * — va per prima la sua. */
+  webviewDaProvare(chiave = "") {
+    const elenco = [];
+    if (this._ceIlPezzo("webview.apk")) elenco.push(this._pezzo("webview.apk"));
     const data = join(this.copie, "webview.apk");
-    return existsSync(data) ? data : "";
+    if (existsSync(data)) elenco.push(data);
+    const varianti = ["testkey", "platform"].sort((a, b) => (b === chiave) - (a === chiave));
+    for (const k of varianti)
+      if (this._ceIlPezzo(`webview-${k}.apk`)) elenco.push(this._pezzo(`webview-${k}.apk`));
+    return elenco;
   }
 
-  /* Mette la WebView, se c'e' e il pannello l'ha vecchia. Torna cosa e'
-   * successo, a parole, o "" se non c'era niente da fare. Senza root Android
-   * accetta solo una WebView firmata come quella che gia' conosce: se la
-   * rifiuta lo si dice, e il pannello resta com'era. */
-  async _aggiornaLaWebview(indirizzo, { root = false } = {}) {
-    const apk = this.webviewDaMettere();
-    if (!apk) return "";
+  /** Se c'e' una WebView da mettere: per la verifica. */
+  webviewDaMettere() {
+    return this.webviewDaProvare()[0] || "";
+  }
+
+  /* La WebView del pannello: il pacchetto e la versione grande. Su Android 7
+   * `dumpsys webviewupdate` non la dice: allora dalla scelta di Android e dal
+   * pacchetto. */
+  async _laWebviewDelPannello(indirizzo, { root = false } = {}) {
     const detto = String(
       await this.adb
         .shell(
           indirizzo,
-          "dumpsys webviewupdate 2>/dev/null | grep -i -m1 -E '(current|preferred) webview package'",
-          {
-            root,
-          },
+          `dumpsys webviewupdate 2>/dev/null | grep -i -m1 -E '(current|preferred) webview package'; echo "scelta: $(settings get global webview_provider 2>/dev/null)"`,
+          { root, attesa: 20_000 },
         )
         .catch(() => ""),
     );
-    const m = /\(([\w.]+),\s*(\d+)\./.exec(detto);
-    if (m && Number(m[2]) >= 108) return "";
+    const m = /webview package[^\n]*?\(([\w.]+),\s*(\d+)\./i.exec(detto);
+    if (m) return { pkg: m[1], grande: Number(m[2]) };
+    const scelta = (/^scelta: ([\w.]+)\s*$/m.exec(detto) || [])[1];
+    const pkg = scelta && scelta !== "null" ? scelta : "com.android.webview";
+    const v = String(
+      await this.adb
+        .shell(indirizzo, `dumpsys package ${pkg} 2>/dev/null | grep -m1 versionName`, {
+          root,
+          attesa: 20_000,
+        })
+        .catch(() => ""),
+    );
+    return { pkg, grande: Number((/versionName=(\d+)\./.exec(v) || [])[1]) || 0 };
+  }
+
+  /* Con che chiave e' firmata la WebView `pkg` del pannello: `chiave` e' il
+   * nome della chiave di prova di Android, "" se e' del produttore, null se
+   * non si e' letta. */
+  async _chiaveDellaWebView(indirizzo, pkg) {
+    const percorso = (/package:(\S+)/.exec(
+      String(
+        await this.adb
+          .shell(indirizzo, `pm path ${pkg} 2>/dev/null`, { root: false, attesa: 20_000 })
+          .catch(() => ""),
+      ),
+    ) || [])[1];
+    if (!percorso) return { chiave: null, firme: [], percorso: "" };
+    const dir = mkdtempSync(join(tmpdir(), "gda-webview-"));
     try {
-      await this.adb.install(indirizzo, apk);
-      return "WebView aggiornata";
+      const locale = join(dir, "webview.apk");
+      await this.adb.pull(indirizzo, percorso, locale);
+      const firme = firmeDellApk(readFileSync(locale));
+      const nota = firme.find((f) => f.chiave);
+      return { chiave: nota ? nota.chiave : firme.length ? "" : null, firme, percorso };
     } catch (e) {
-      return `la WebView non si e' aggiornata (${String(e?.message || e).split("\n")[0]})`;
+      return { chiave: null, firme: [], percorso, errore: String(e?.message || e).split("\n")[0] };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
+  }
+
+  /* Mette la WebView se quella del pannello e' sotto la 108. Prima si guarda
+   * chi la firma: firmata dal produttore, senza root non c'e' niente da fare;
+   * con una chiave di prova si prova prima la nostra con la stessa chiave.
+   * Torna cosa e' successo, a parole, o "" se non c'era niente da fare. Una
+   * WebView messa riapre GdAHome Muro, che la usa subito. */
+  async _aggiornaLaWebview(indirizzo, { root = false } = {}) {
+    if (!this.webviewDaProvare().length) return "";
+    const { pkg, grande } = await this._laWebviewDelPannello(indirizzo, { root });
+    if (grande >= 108) return "";
+    const firma = await this._chiaveDellaWebView(indirizzo, pkg);
+    const daProvare = this.webviewDaProvare(firma.chiave || "");
+    /* Del produttore: le nostre non passano. Restano quelle messe a mano. */
+    const nostre = (apk) => /webview-(testkey|platform)\.apk$/.test(apk);
+    const elenco = firma.chiave === "" ? daProvare.filter((a) => !nostre(a)) : daProvare;
+    if (!elenco.length)
+      return `la WebView ${grande || "?"} e' firmata dal produttore: senza root non si aggiorna`;
+    let ultimo = "";
+    for (const apk of elenco) {
+      try {
+        await this.adb.install(indirizzo, apk);
+        await this._riapriIlMuro(indirizzo);
+        return `WebView aggiornata (${basename(apk)})`;
+      } catch (e) {
+        ultimo = String(e?.message || e).split("\n")[0];
+      }
+    }
+    return `la WebView non si e' aggiornata (${ultimo})`;
   }
 
   /* Quale app del pannello, per il suo processore: quella a 32 bit solo se il
@@ -1510,37 +1577,19 @@ export class Installatore {
    * WebView nuova si puo' mettere sopra senza root (`la-firma-dell-apk.js`).
    * L'APK di sistema si legge anche senza root. */
   async _firmaDellaWebView(indirizzo) {
-    const scelta = String(
-      await this.adb
-        .shell(indirizzo, "settings get global webview_provider 2>/dev/null", {
-          root: false,
-          attesa: 20_000,
-        })
-        .catch(() => ""),
-    ).trim();
-    const pkg = /^[\w.]+$/.test(scelta) && scelta !== "null" ? scelta : "com.android.webview";
-    const percorso = (/package:(\S+)/.exec(
-      String(
-        await this.adb
-          .shell(indirizzo, `pm path ${pkg} 2>/dev/null`, { root: false, attesa: 20_000 })
-          .catch(() => ""),
-      ),
-    ) || [])[1];
+    const { pkg } = await this._laWebviewDelPannello(indirizzo);
+    const { firme, percorso, errore } = await this._chiaveDellaWebView(indirizzo, pkg);
     if (!percorso) return `${pkg}: non trovata`;
-    const dir = mkdtempSync(join(tmpdir(), "gda-webview-"));
-    try {
-      const locale = join(dir, "webview.apk");
-      await this.adb.pull(indirizzo, percorso, locale);
-      const firme = firmeDellApk(readFileSync(locale));
-      return [
-        `${pkg} (${percorso}): ${chiHaFirmato(firme)}`,
-        ...firme.map((f) => `  ${f.file} ${f.impronta}${f.chiave ? ` = ${f.chiave}` : ""}`),
-      ].join("\n");
-    } catch (e) {
-      return `${pkg}: ? ${String(e?.message || e).split("\n")[0]}`;
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    if (errore) return `${pkg}: ? ${errore}`;
+    return [
+      `${pkg} (${percorso}): ${chiHaFirmato(firme)}`,
+      ...firme.map((f) => `  ${f.file} ${f.impronta}${f.chiave ? ` = ${f.chiave}` : ""}`),
+      `da provare: ${
+        this.webviewDaProvare()
+          .map((a) => basename(a))
+          .join(", ") || "nessuna"
+      }`,
+    ].join("\n");
   }
 
   /* Le risorse (RSCE) dentro un'immagine Android di avvio (`boot`,
