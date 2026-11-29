@@ -33,6 +33,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   riempiva solo quando rispondeva la casa; spegnendola restava scritto
   «Accesa» sul tasto già spento. Ora il tasto sa anche da spento fin dove si
   riempirà, e la scritta cambia insieme al colore.
+- **Sui tasti delle luci niente più «Spenta»/«Accesa».** Sull'86, sotto un
+  nome su due righe, la parola usciva dal tasto. Lo stato lo dice il colore,
+  e la luminosità il riquadrino in alto; la parola resta solo per «Non
+  trovata».
 - **Il logo anche sul Corridoio (86).** Le sue immagini SONOFF hanno
   tavolozze più corte (239 e 210 colori) e tre sono la stessa icona girata di
   un quarto: prima si sarebbero scartate senza dirlo. Ora il disegno GdAHome

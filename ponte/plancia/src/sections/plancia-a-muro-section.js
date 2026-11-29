@@ -1454,7 +1454,7 @@ function cardLuce(c, i) {
         ? `${t("Accesa", "On")} · ${pct}%`
         : t("Accesa", "On")
       : t("Spenta", "Off");
-  return `<div class="mu-carta mu-card mu-luce mu-luce-a ${on ? "mu-luce-on" : ""} ${dimmer ? "mu-dimmer" : ""} " style="--acc:${ACCENTI.luce};--p:${riempi}" data-mu-card="${i}" data-mu-entita="${esc(id)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${nomeDi(id, c.nome)}, ${parola}`)}">
+  return `<div class="mu-carta mu-card mu-luce mu-luce-a ${on ? "mu-luce-on" : ""} ${dimmer ? "mu-dimmer" : ""} ${manca ? "mu-luce-manca" : ""}" style="--acc:${ACCENTI.luce};--p:${riempi}" data-mu-card="${i}" data-mu-entita="${esc(id)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${nomeDi(id, c.nome)}, ${parola}`)}">
     <i class="mu-luce-riempi" aria-hidden="true"></i>
     <div class="mu-luce-su"><span class="mu-luce-ic">${bulbo("currentColor")}</span>${dimmer && on ? `<b class="mu-luce-pct" data-mu-luce-pct>${pct}<small>%</small></b>` : ""}</div>
     <div class="mu-luce-giu"><div class="mu-osw mu-fam-nome mu-n">${esc(nomeDi(id, c.nome))}</div><div class="mu-luce-st" data-mu-luce-st>${esc(parola)}</div></div></div>`;
@@ -7994,6 +7994,11 @@ ${MURO} .mu-luce-pct small{font-size:.45em;margin-left:2px}
 ${MURO} .mu-luce-giu{min-width:0}
 ${MURO} .mu-luce-a .mu-fam-nome.mu-osw{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:0;white-space:normal;overflow:hidden;overflow-wrap:break-word;text-overflow:ellipsis;line-height:1.12}
 ${MURO} .mu-luce-st{font-size:clamp(11px,9cqh,14px);font-weight:600;color:var(--text-dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* «Spenta» non entrava sull'86 sotto un nome su due righe: lo stato lo dice
+ * il colore della tessera (e la percentuale il riquadrino in alto). La parola
+ * resta solo per «Non trovata», che dal colore non si capisce; e per chi
+ * legge lo schermo resta nell'aria-label. */
+${MURO} .mu-luce-a:not(.mu-luce-manca) .mu-luce-st{display:none}
 ${MURO} .mu-luce-a.mu-luce-on{background:var(--card-bg);box-shadow:none}
 ${MURO} .mu-luce-a.mu-luce-on .mu-luce-ic{background:#fff7e6;color:#d97706;box-shadow:inset 0 0 0 1.5px #fbbf24}
 ${MURO} .mu-luce-a.mu-luce-on .mu-fam-nome{color:#3b2300}
