@@ -257,7 +257,15 @@ export class Adb {
     const causa = perche(unito);
     /* `adb` a volte esce 0 e scrive l'errore su stdout (i vecchi server). */
     if (codice !== 0 || causa) {
-      throw new ErroreAdb((errore || fuori || "adb ha risposto male").trim().split("\n")[0], {
+      /* La prima riga che dice qualcosa: non l'avanzamento di pull e push
+       * («[ 97%] /data/local/tmp/…»), che prima diventava l'errore. */
+      const righe = (errore || fuori || "adb ha risposto male")
+        .split(/[\r\n]+/)
+        .map((r) => r.trim())
+        .filter(Boolean);
+      const vera =
+        righe.find((r) => !/^\[\s*\d+%\]/.test(r)) || righe.at(-1) || "adb ha risposto male";
+      throw new ErroreAdb(vera, {
         causa,
         uscita: unito,
       });

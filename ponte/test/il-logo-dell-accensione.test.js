@@ -111,11 +111,15 @@ function pannelloFinto({
   apriStorto = false,
   /* Un'immagine boot con le sue risorse dentro (il Salone). */
   boot = null,
+  /* Quanti `adb pull` si interrompono prima di riuscire (il Wi-Fi). */
+  pullRotti = 0,
 } = {}) {
   const disco = partizione({ conImpronta });
   /* Il segno di sola lettura del kernel: con lui acceso `dd` non scrive. */
   let chiusa = soloLettura;
   const giri = [];
+  const pezziCopiati = [];
+  let pullDaRompere = pullRotti;
   const file = new Map();
   const scritture = [];
   const P = "/dev/block/by-name/resource";
@@ -131,6 +135,7 @@ function pannelloFinto({
     disco,
     file,
     scritture,
+    pezziCopiati,
     giri,
     get chiusa() {
       return chiusa;
@@ -148,6 +153,10 @@ function pannelloFinto({
       /* Come sul pannello vero: adb pull non e' root. */
       if (!remoto.startsWith("/data/local/tmp/"))
         throw new Error(`adb: ${remoto}: Permission denied`);
+      if (pullDaRompere > 0) {
+        pullDaRompere -= 1;
+        throw new Error(`[ 97%] ${remoto}`);
+      }
       writeFileSync(locale, file.get(remoto));
     },
     async push(_i, locale, remoto) {
@@ -160,6 +169,19 @@ function pannelloFinto({
       if (/^mkdir -p \/data\/local\/gdahome && dd if=/.test(riga)) {
         const m = /dd if=(\S+) of=(\S+) bs=512 count=(\d+)/.exec(riga);
         file.set(m[2], Buffer.from(dischi.get(m[1]).subarray(0, Number(m[3]) * 512)));
+        return "";
+      }
+      /* A pezzi: dalla copia sul pannello a /data/local/tmp. */
+      if (/^dd if=(\S+) of=(\/data\/local\/tmp\/\S+) bs=512 skip=(\d+) count=(\d+)/.test(riga)) {
+        const [, da, a, skip, quanti] = /^dd if=(\S+) of=(\S+) bs=512 skip=(\d+) count=(\d+)/.exec(
+          riga,
+        );
+        const sorgente = file.get(da);
+        file.set(
+          a,
+          Buffer.from(sorgente.subarray(skip * 512, (Number(skip) + Number(quanti)) * 512)),
+        );
+        pezziCopiati.push(Number(quanti));
         return "";
       }
       /* La copia passa da /data/local/tmp: adb pull non e' root, e solo da
@@ -749,6 +771,20 @@ test("un errore dentro boot rimette tutto boot com'era", async () => {
       /dentro boot no: .*non si rilegge uguale/,
     );
     assert.deepEqual(boot, prima);
+  } finally {
+    ins._pulisci();
+  }
+});
+
+/* La copia arriva a pezzi da 4 MB, e un pezzo interrotto si rimanda. */
+test("la copia arriva a pezzi, e un pull interrotto si riprova", async () => {
+  const boot = immagineBoot();
+  const adb = pannelloFinto({ boot, pullRotti: 2 });
+  const ins = installatore(adb);
+  try {
+    const esito = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(esito.boot.fatto, true);
+    assert.ok(adb.pezziCopiati.every((n) => n <= 8192));
   } finally {
     ins._pulisci();
   }

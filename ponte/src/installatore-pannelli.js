@@ -1063,6 +1063,11 @@ export class Installatore {
       "settings put system screen_off_timeout 2147483647",
       "settings put global stay_on_while_plugged_in 7",
       "settings put secure screensaver_enabled 0",
+      /* Le opzioni sviluppatore che disegnano sopra la plancia: la posizione
+       * del dito («P: 0/1 dX dY…» in alto, sullo Shelly) e i tocchi. Si
+       * accendono facile mentre si apre l'ADB coi tocchi di fila. */
+      "settings put system pointer_location 0",
+      "settings put system show_touches 0",
       "settings put global window_animation_scale 0",
       "settings put global transition_animation_scale 0",
       "settings put global animator_duration_scale 0.5",
@@ -2767,18 +2772,48 @@ export class Installatore {
       .trim()
       .split(/\s+/)[0];
     /* `adb pull` sul pannello non e' root, e la cartella della copia si':
-     * passa da `/data/local/tmp`, che adb sa leggere, e da li' se ne va. */
-    const ponte = `/data/local/tmp/gda-${nome}.img`;
-    await this.adb.shell(indirizzo, `cp ${sulPannello} ${ponte} && chmod 644 ${ponte}`, {
-      root: true,
-      attesa: 60_000,
-    });
+     * passa da `/data/local/tmp`, che adb sa leggere, e da li' se ne va. A
+     * pezzi da 4 MB, ognuno con la sua impronta e tre prove: sul Salone la
+     * copia di boot (24 MB) si interrompeva sul Wi-Fi al 97%. */
+    const ponte = `/data/local/tmp/gda-${nome}.parte`;
+    const PEZZO = 8192;
+    const pezzi = [];
     try {
-      await this.adb.pull(indirizzo, ponte, daPrendere);
+      for (let da = 0; da < fine; da += PEZZO) {
+        const quanti = Math.min(PEZZO, fine - da);
+        await this.adb.shell(
+          indirizzo,
+          `dd if=${sulPannello} of=${ponte} bs=512 skip=${da} count=${quanti} 2>/dev/null && chmod 644 ${ponte}`,
+          { root: true, attesa: 60_000 },
+        );
+        const atteso = String(
+          await this.adb.shell(indirizzo, `md5sum ${ponte}`, { root: true, attesa: 30_000 }),
+        )
+          .trim()
+          .split(/\s+/)[0];
+        let arrivato = null;
+        let ultimo = null;
+        for (let prova = 0; prova < 3 && !arrivato; prova += 1) {
+          try {
+            await this.adb.pull(indirizzo, ponte, daPrendere);
+            const letto = readFileSync(daPrendere);
+            if (md5(letto) === atteso) arrivato = letto;
+            else ultimo = new Error("un pezzo e' arrivato diverso");
+          } catch (e) {
+            ultimo = e;
+          }
+        }
+        if (!arrivato)
+          throw perUtente(
+            `La copia di ${nome} non arriva dal pannello (${String(ultimo?.message || ultimo).split("\n")[0]}): non tocco niente.`,
+          );
+        pezzi.push(arrivato);
+      }
     } finally {
       await this.adb.shell(indirizzo, `rm -f ${ponte}`, { root: true }).catch(() => {});
+      rmSync(daPrendere, { force: true });
     }
-    const buf = readFileSync(daPrendere);
+    const buf = Buffer.concat(pezzi);
     if (md5(buf) !== suo || !uguale(buf)) {
       rmSync(daPrendere, { force: true });
       throw perUtente(
