@@ -16,6 +16,7 @@ import {
   CARTELLE_DI_SONOFF,
   tabellaRsce,
   misureBmp,
+  bmpACaratteri,
   DA_SALVARE,
   DI_SONOFF,
 } from "../src/installatore-pannelli.js";
@@ -1355,4 +1356,32 @@ test("la tabella RSCE e le misure delle sue immagini", () => {
   h.writeUInt16LE(8, 28);
   h.writeUInt32LE(1, 30);
   assert.deepEqual(misureBmp(h), { larga: 1280, alta: 720, bit: 8, compressione: 1 });
+});
+
+/* I loghi dell'accensione disegnati a caratteri: per vedere qual e' quello di
+ * SONOFF e in che verso e'. Una BMP a 256 colori dal basso: il chiaro in alto
+ * a sinistra resta in alto a sinistra. */
+test("una BMP a 256 colori, disegnata a caratteri nel verso giusto", () => {
+  const W = 64;
+  const H = 32;
+  const passo = Math.ceil(W / 4) * 4;
+  const testa = Buffer.alloc(54);
+  const tavolozza = Buffer.alloc(1024);
+  for (let i = 0; i < 256; i += 1) tavolozza.fill(i, i * 4, i * 4 + 3);
+  const pixel = Buffer.alloc(passo * H);
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1) if (H - 1 - y < 8 && x < 16) pixel[y * passo + x] = 255;
+  testa.write("BM", 0, "latin1");
+  testa.writeUInt32LE(54 + 1024, 10);
+  testa.writeUInt32LE(40, 14);
+  testa.writeInt32LE(W, 18);
+  testa.writeInt32LE(H, 22);
+  testa.writeUInt16LE(8, 28);
+  testa.writeUInt32LE(0, 30);
+  testa.writeUInt32LE(256, 46);
+  const disegno = bmpACaratteri(Buffer.concat([testa, tavolozza, pixel]), 32).split("\n");
+  assert.equal(disegno.length, 8);
+  assert.equal(disegno[0], `  |${"#".repeat(8)}${" ".repeat(24)}|`);
+  assert.equal(disegno[7], `  |${" ".repeat(32)}|`);
+  assert.equal(bmpACaratteri(Buffer.from("niente")), "");
 });

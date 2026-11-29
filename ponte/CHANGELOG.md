@@ -14,6 +14,14 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.59
+
+- **L'analisi disegna i loghi dell'accensione.** Nella partizione del logo
+  SONOFF ci sono quattro immagini (750×1334 e 750×750, non compresse, a 256
+  colori): l'analisi le disegna a caratteri, per sapere qual è quella che si
+  vede e in che verso è, e dice come è girato lo schermo. Sempre solo
+  lettura: serve a scrivere un logo GdAHome della stessa forma al suo posto.
+
 ## 1.19.58
 
 - **L'analisi misura l'avvio della plancia passo per passo.** Sul Salone,

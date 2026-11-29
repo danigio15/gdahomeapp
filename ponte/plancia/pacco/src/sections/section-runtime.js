@@ -411,7 +411,7 @@ import {
   volumeDopoIlPasso,
   waitForHostedBridge,
   wattsFromState
-} from "../../chunk-SQGIU3LF.js";
+} from "../../chunk-TIJ5EYPW.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,

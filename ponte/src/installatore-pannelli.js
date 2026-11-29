@@ -1457,9 +1457,35 @@ export class Installatore {
             .catch(() => null);
           const m = bmp ? misureBmp(Buffer.from(bmp)) : null;
           if (m) forma = ` · ${m.larga}x${m.alta}, ${m.bit} bit, compressione ${m.compressione}`;
+          /* I loghi grandi, disegnati a caratteri: per sapere qual e' quello
+           * di SONOFF e in che verso e' (lo schermo del 120 e' verticale,
+           * montato in orizzontale). */
+          if (m && /^logo/i.test(v.nome) && m.bit === 8 && m.compressione === 0) {
+            const tutta = await this.adb
+              .shellBinaria(
+                indirizzo,
+                `dd if=${P} bs=512 skip=${v.blocco} count=${Math.ceil(v.byte / 512)} 2>/dev/null`,
+                { attesa: 60_000 },
+              )
+              .catch(() => null);
+            const disegno = tutta ? bmpACaratteri(Buffer.from(tutta)) : "";
+            if (disegno) forma += `\n${disegno}`;
+          }
         }
         righe.push(`${v.nome}: blocco ${v.blocco}, ${v.byte} byte${forma}`);
       }
+      const giro = await this.adb
+        .shell(
+          indirizzo,
+          "getprop ro.sf.hwrotation; getprop ro.surface_flinger.primary_display_orientation",
+          {
+            attesa: 10_000,
+          },
+        )
+        .catch(() => "");
+      righe.push(
+        `rotazione dello schermo: ${String(giro).trim().replace(/\s+/g, " ") || "non detta"}`,
+      );
       return righe.join("\n");
     } catch (e) {
       return `? ${e.message || e}`;
@@ -2764,6 +2790,45 @@ export function tabellaRsce(buf) {
     voci.push({ nome, blocco: buf.readUInt32LE(o + 260), byte: buf.readUInt32LE(o + 264) });
   }
   return voci;
+}
+
+/* Una BMP a 256 colori, non compressa, disegnata a caratteri: `larga`
+ * colonne, le righe in proporzione (un carattere e' alto il doppio di quanto
+ * e' largo). Il chiaro e' «#», lo scuro e' spazio. Vuoto se non e' una BMP
+ * che si sa leggere. */
+export function bmpACaratteri(buf, larga = 48) {
+  const m = misureBmp(buf);
+  if (!m || m.bit !== 8 || m.compressione !== 0) return "";
+  const dati = buf.readUInt32LE(10);
+  const testa = buf.readUInt32LE(14);
+  const colori = buf.readUInt32LE(46) || 256;
+  const tavolozza = 14 + testa;
+  const passo = Math.ceil(m.larga / 4) * 4;
+  const dalBasso = buf.readInt32LE(22) > 0;
+  const luce = (indice) => {
+    const o = tavolozza + Math.min(indice, colori - 1) * 4;
+    if (o + 2 >= buf.length) return 0;
+    return 0.114 * buf[o] + 0.587 * buf[o + 1] + 0.299 * buf[o + 2];
+  };
+  const alta = Math.max(1, Math.round((larga * m.alta) / m.larga / 2));
+  const cw = m.larga / larga;
+  const ch = m.alta / alta;
+  const righe = [];
+  for (let r = 0; r < alta; r += 1) {
+    let riga = "";
+    for (let c = 0; c < larga; c += 1) {
+      let massimo = 0;
+      for (let y = Math.floor(r * ch); y < Math.floor((r + 1) * ch); y += 2)
+        for (let x = Math.floor(c * cw); x < Math.floor((c + 1) * cw); x += 2) {
+          const fila = dalBasso ? m.alta - 1 - y : y;
+          const o = dati + fila * passo + x;
+          if (o < buf.length) massimo = Math.max(massimo, luce(buf[o]));
+        }
+      riga += massimo > 160 ? "#" : massimo > 90 ? "+" : massimo > 40 ? "." : " ";
+    }
+    righe.push(`  |${riga}|`);
+  }
+  return righe.join("\n");
 }
 
 /* Le misure di una BMP dalla sua intestazione. */
