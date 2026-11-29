@@ -100,8 +100,16 @@ function partizione({ conImpronta = false } = {}) {
 
 /* Un adb che fa da pannello: la partizione e i file stanno in memoria, e i
  * comandi che l'installatore manda si eseguono sul serio. */
-function pannelloFinto({ conImpronta = false, giro = "90", guasto = null } = {}) {
+function pannelloFinto({
+  conImpronta = false,
+  giro = "90",
+  guasto = null,
+  soloLettura = false,
+} = {}) {
   const disco = partizione({ conImpronta });
+  /* Il segno di sola lettura del kernel: con lui acceso `dd` non scrive. */
+  let chiusa = soloLettura;
+  const giri = [];
   const file = new Map();
   const scritture = [];
   const P = "/dev/block/by-name/resource";
@@ -115,6 +123,10 @@ function pannelloFinto({ conImpronta = false, giro = "90", guasto = null } = {})
     disco,
     file,
     scritture,
+    giri,
+    get chiusa() {
+      return chiusa;
+    },
     async connetti() {
       return true;
     },
@@ -156,8 +168,16 @@ function pannelloFinto({ conImpronta = false, giro = "90", guasto = null } = {})
       }
       if (/^md5sum (\S+)$/.test(riga)) return `${md5(file.get(riga.slice(7)))}  x`;
       if (/\| md5sum$/.test(riga)) return `${md5(leggiDd(riga))}  -`;
+      if (/^blockdev --getro /.test(riga)) return chiusa ? "1" : "0";
+      if (/^blockdev --set(rw|ro) /.test(riga)) {
+        chiusa = riga.includes("--setro");
+        giri.push(chiusa ? "ro" : "rw");
+        return "";
+      }
+      if (/^dmesg/.test(riga)) return chiusa ? "mmcblk1p4: write to read-only device" : "";
       if (/^dd if=\S+ of=\/dev\/block/.test(riga)) {
         const m = /dd if=(\S+) of=\S+ bs=512 seek=(\d+) count=(\d+)/.exec(riga);
+        if (chiusa) return "dd: /dev/block/by-name/resource: Operation not permitted\nuscita=1";
         let dati = file.get(m[1]).subarray(0, Number(m[3]) * 512);
         scritture.push({ blocco: Number(m[2]), blocchi: Number(m[3]) });
         if (guasto && scritture.length === guasto) dati = Buffer.alloc(dati.length, 1);
@@ -365,7 +385,7 @@ test("una scrittura che non si rilegge uguale rimette l'originale e si ferma", a
   try {
     await assert.rejects(
       ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
-      /non si rilegge uguale/,
+      /non si rilegge uguale \(la rilettura e' diversa; dd: niente\)\. Ho rimesso l'originale/,
     );
     assert.deepEqual(adb.disco, prima);
   } finally {
@@ -525,4 +545,21 @@ test("l'86: tavolozze corte, e le icone girate di un quarto si riconoscono", () 
   }
   assert.equal(giroRispetto(originali.get("logo1.bmp"), originali.get("logo2.bmp")), 90);
   assert.equal(giroRispetto(originali.get("logo1.bmp"), originali.get("logo.bmp")), null);
+});
+
+/* Una partizione che il kernel tiene in sola lettura: si apre, si scrive, si
+ * richiude com'era. */
+test("la partizione in sola lettura si apre per scrivere e si richiude", async () => {
+  const adb = pannelloFinto({ soloLettura: true });
+  const ins = installatore(adb);
+  try {
+    const esito = await ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" });
+    assert.equal(esito.logo, "diritto");
+    assert.ok(adb.scritture.length > 0);
+    assert.equal(adb.chiusa, true);
+    assert.deepEqual(new Set(adb.giri), new Set(["rw", "ro"]));
+    assert.equal(adb.giri.at(-1), "ro");
+  } finally {
+    ins._pulisci();
+  }
 });

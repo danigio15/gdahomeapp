@@ -14,6 +14,18 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.63
+
+- **Il logo dell'accensione prova a scrivere anche dove il pannello non si
+  lascia.** Sul Salone il logo GdAHome si scriveva ma rileggendolo non era
+  lui: l'add-on rimetteva l'originale e si fermava. Se il kernel tiene la
+  partizione del logo in sola lettura, ora la apre per la scrittura e poi la
+  richiude com'era; un pezzo arrivato rovinato sul pannello si rimanda.
+- **Quando la scrittura non torna, si sa perché.** Il messaggio dice cosa ha
+  risposto la scrittura, se la partizione era in sola lettura e cosa dice il
+  pannello della sua memoria. L'analisi, nella sezione del logo, dice se la
+  partizione si lascia scrivere.
+
 ## 1.19.62
 
 - **Com'è andato il logo dell'accensione, si vede.** Il logo GdAHome lo
