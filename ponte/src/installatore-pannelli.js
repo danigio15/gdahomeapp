@@ -510,6 +510,45 @@ export class Installatore {
     return existsSync(this._pezzo(nome));
   }
 
+  /* La WebView da mettere su un pannello che l'ha troppo vecchia: quella
+   * dell'add-on, se la porta, o quella che si mette a mano nella cartella
+   * condivisa (`/share/gdahome-os/webview.apk`). Una WebView recente per
+   * Android 7 (la 119, l'ultima per il 7) e' un APK di chi la fa: l'add-on
+   * non la ridistribuisce, la installa se gliela si da'. "" se non c'e'. */
+  webviewDaMettere() {
+    if (this._ceIlPezzo("webview.apk")) return this._pezzo("webview.apk");
+    const data = join(this.copie, "webview.apk");
+    return existsSync(data) ? data : "";
+  }
+
+  /* Mette la WebView, se c'e' e il pannello l'ha vecchia. Torna cosa e'
+   * successo, a parole, o "" se non c'era niente da fare. Senza root Android
+   * accetta solo una WebView firmata come quella che gia' conosce: se la
+   * rifiuta lo si dice, e il pannello resta com'era. */
+  async _aggiornaLaWebview(indirizzo, { root = false } = {}) {
+    const apk = this.webviewDaMettere();
+    if (!apk) return "";
+    const detto = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          "dumpsys webviewupdate 2>/dev/null | grep -i -m1 'current webview package'",
+          {
+            root,
+          },
+        )
+        .catch(() => ""),
+    );
+    const m = /\(([\w.]+),\s*(\d+)\./.exec(detto);
+    if (m && Number(m[2]) >= 108) return "";
+    try {
+      await this.adb.install(indirizzo, apk);
+      return "WebView aggiornata";
+    } catch (e) {
+      return `la WebView non si e' aggiornata (${String(e?.message || e).split("\n")[0]})`;
+    }
+  }
+
   /* Quale app del pannello, per il suo processore: quella a 32 bit solo se il
    * pannello non sa fare i 64 e l'add-on ce l'ha; nel dubbio i 64, che e'
    * quello di tutti i pannelli visti finora. */
@@ -829,9 +868,11 @@ export class Installatore {
       if (!(await this.adb.connetti(indirizzo)))
         return { errore: "Il pannello non risponde piu'.", passoRotto: 0 };
       const chi = await this.riconosci(indirizzo);
-      if (Number.parseInt(chi.android, 10) < 8)
+      /* Android 7 basta: e' il minimo di GdAHome Muro e di GdAHome OS (lo
+       * Shelly Wall Display ha il 7.0). */
+      if (Number.parseInt(chi.android, 10) < 7)
         return {
-          errore: `Serve Android 8 o piu' nuovo: questo ha Android ${chi.android}.`,
+          errore: `Serve Android 7 o piu' nuovo: questo ha Android ${chi.android}.`,
           passoRotto: 0,
         };
       fase(0)(`${chi.nome || "Pannello Android"} · Android ${chi.android}`, 100);
@@ -866,6 +907,9 @@ export class Installatore {
         nome: "GdAHome OS",
         dice: (t, pc) => fase(2)(t, 45 + Math.round((pc ?? 0) * 0.45)),
       });
+      /* La WebView, se e' vecchia e c'e' quella da mettere. */
+      const webview = await this._aggiornaLaWebview(indirizzo);
+      if (webview) fase(2)(webview, 91);
       fase(2)("GdAHome OS diventa la schermata home, lo schermo resta acceso…", 92);
       await this._impostazioniLeggere(indirizzo);
       /* Il software del produttore si spegne solo adesso, con GdAHome gia'
@@ -1499,7 +1543,7 @@ export class Installatore {
       const scrivibile = await this.adb
         .shell(
           indirizzo,
-          `d=$(readlink -f ${P}); echo "sola lettura: $(blockdev --getro $d 2>&1) · $d"; dmesg 2>/dev/null | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 5`,
+          `d=$(readlink -f ${P}); echo "sola lettura: $(blockdev --getro $d 2>&1) · $d"; dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 5`,
           { root: true, attesa: 15_000 },
         )
         .catch((e) => `sola lettura: ? ${e.message || e}`);
@@ -1844,9 +1888,8 @@ export class Installatore {
         permessi: true,
         dice: dentro(1),
       });
-      /* La WebView, se c'e' il pezzo e serve. */
-      if (this._ceIlPezzo("webview.apk"))
-        await this.adb.install(indirizzo, this._pezzo("webview.apk")).catch(() => {});
+      /* La WebView, se c'e' e serve. */
+      await this._aggiornaLaWebview(indirizzo, { root: true });
       /* I pezzi di sistema. */
       a(2, "Copio GdAHome OS sul pannello…");
       await this._portaSu(indirizzo, osApk, `${tmp}/GdAHome-OS.apk`, "GdAHome OS", dentro(2));
@@ -2497,8 +2540,13 @@ export class Installatore {
       if (nuova) scritture.push({ blocco: pezzo.posto, dati: nuova, prima: riga });
     }
     for (const s of scritture) {
-      const { ok, perche } = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
+      const { ok, perche, riletto } = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
       if (!ok) {
+        /* Se il disco non e' cambiato non c'e' niente da rimettere. */
+        if (riletto === md5(Buffer.from(s.prima)))
+          throw perUtente(
+            `${pezzo.nome}: la scrittura non e' andata (${perche}). Il disco non e' cambiato; non ho continuato.`,
+          );
         const rimesso = await this._scriviBlocchi(indirizzo, P, s.blocco, Buffer.from(s.prima))
           .then((r) => r.ok)
           .catch(() => false);
@@ -2511,6 +2559,37 @@ export class Installatore {
         );
       }
     }
+  }
+
+  /* Come `dd` sa scrivere a meta' della partizione senza toccare il resto.
+   * «conv»: conosce `conv=notrunc`. «apri»: non lo conosce (il toybox del
+   * Salone dice «conv option disabled»), e si scrive sulla sua uscita aperta
+   * in lettura e scrittura (`1<>`), che non tronca niente; prima pero' lo si
+   * prova su un file usa e getta, e si controlla che il pezzo sia finito al
+   * posto giusto e il resto sia rimasto com'era. "" se nessuno dei due va: e
+   * allora non si scrive. Una volta per pannello. */
+  async _comeScriveDd(indirizzo) {
+    this._modiDiDd ??= new Map();
+    if (this._modiDiDd.has(indirizzo)) return this._modiDiDd.get(indirizzo);
+    const root = (riga) =>
+      this.adb.shell(indirizzo, riga, { root: true, attesa: 30_000 }).then(String);
+    let modo = "";
+    const conv = await root(
+      'dd if=/dev/zero of=/dev/null bs=512 count=1 conv=notrunc 2>&1; echo "uscita=$?"',
+    ).catch(() => "");
+    if (/uscita=0\b/.test(conv) && !/disabled|unknown|invalid|bad/i.test(conv)) modo = "conv";
+    else {
+      const f = "/data/local/tmp/gda-prova-dd.bin";
+      const pezzo = "GdAHome-prova-dd";
+      const atteso = Buffer.alloc(8 * 512);
+      atteso.write(pezzo, 3 * 512, "latin1");
+      const detto = await root(
+        `dd if=/dev/zero of=${f} bs=512 count=8 2>/dev/null; printf '${pezzo}' > ${f}.p; dd if=${f}.p bs=512 seek=3 count=1 2>/dev/null 1<>${f}; md5sum ${f}; rm -f ${f} ${f}.p`,
+      ).catch(() => "");
+      if (String(detto).trim().split(/\s+/)[0] === md5(atteso)) modo = "apri";
+    }
+    this._modiDiDd.set(indirizzo, modo);
+    return modo;
   }
 
   /* `dati` (blocchi interi) dal blocco `blocco` in poi, e la rilettura dal
@@ -2542,10 +2621,20 @@ export class Installatore {
       }
       if (arrivato !== voluto)
         return { ok: false, perche: "il pezzo arriva sul pannello diverso da come parte" };
+      const modo = await this._comeScriveDd(indirizzo);
+      if (!modo)
+        return {
+          ok: false,
+          perche:
+            "dd sul pannello non sa scrivere a meta' di un file senza troncarlo (niente conv=notrunc, e la prova con <> non torna): non scrivo",
+        };
       chiusa = prima(await root(`blockdev --getro ${P} 2>/dev/null`).catch(() => "")) === "1";
       if (chiusa) await root(`blockdev --setrw ${P}`).catch(() => "");
+      const errori = "/data/local/tmp/gda-dd.txt";
       const detto = await root(
-        `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>&1; echo "uscita=$?"; sync; echo 3 > /proc/sys/vm/drop_caches`,
+        modo === "conv"
+          ? `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>&1; echo "uscita=$?"; sync; echo 3 > /proc/sys/vm/drop_caches`
+          : `dd if=${remoto} bs=512 seek=${blocco} count=${n} 2>${errori} 1<>${P}; echo "uscita=$?"; cat ${errori}; rm -f ${errori}; sync; echo 3 > /proc/sys/vm/drop_caches`,
         60_000,
       );
       const riletto = prima(
@@ -2553,7 +2642,7 @@ export class Installatore {
       );
       if (riletto === voluto) return { ok: true, perche: "" };
       const kernel = await root(
-        "dmesg 2>/dev/null | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 3",
+        "dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 3",
       ).catch(() => "");
       const dd = detto
         .split("\n")
@@ -2562,11 +2651,12 @@ export class Installatore {
         .join(" / ");
       const parti = [
         riletto === md5(Buffer.alloc(0)) ? "la rilettura e' vuota" : "la rilettura e' diversa",
+        modo === "apri" ? "scritto con <> (dd senza conv)" : "",
         `dd: ${dd || "niente"}`,
         chiusa ? "la partizione era in sola lettura (aperta per la scrittura)" : "",
         String(kernel).trim() ? `kernel: ${String(kernel).trim().split("\n").join(" / ")}` : "",
       ].filter(Boolean);
-      return { ok: false, perche: parti.join("; ") };
+      return { ok: false, perche: parti.join("; "), riletto };
     } finally {
       if (chiusa) await root(`blockdev --setro ${P}`).catch(() => "");
       rmSync(dirname(locale), { recursive: true, force: true });

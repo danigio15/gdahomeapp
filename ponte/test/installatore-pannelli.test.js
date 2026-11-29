@@ -1432,3 +1432,47 @@ test("riavviare: si guarda che il pannello si sia riavviato davvero", async () =
   await assert.rejects(muto.riavvia({ indirizzo: "1.2.3.4" }), /non risponde/);
   acceso += 0;
 });
+
+/* Lo Shelly Wall Display ha Android 7 e una WebView vecchia: l'APK di una
+ * WebView recente messo nella cartella condivisa si installa, e solo se
+ * serve. Se Android lo rifiuta, lo si dice e si va avanti. */
+test("la WebView dalla cartella condivisa si mette solo se quella del pannello e' vecchia", async () => {
+  const pezzi = mkdtempSync(join(tmpdir(), "wv-pezzi-"));
+  const copie = mkdtempSync(join(tmpdir(), "wv-copie-"));
+  try {
+    let versione = "52.0.2743.100";
+    let rifiuta = false;
+    const installati = [];
+    const adb = {
+      async shell(_i, riga) {
+        if (riga.startsWith("dumpsys webviewupdate"))
+          return `Current WebView package (name, version): (com.google.android.webview, ${versione})`;
+        return "";
+      },
+      async install(_i, apk) {
+        if (rifiuta)
+          throw new Error("adb: failed to install: INSTALL_FAILED_UPDATE_INCOMPATIBLE\naltro");
+        installati.push(apk);
+      },
+    };
+    const ins = new Installatore({ adb, cartellaDeiPezzi: pezzi, cartellaDelleCopie: copie });
+    assert.equal(ins.webviewDaMettere(), "");
+    assert.equal(await ins._aggiornaLaWebview("x"), "");
+    writeFileSync(join(copie, "webview.apk"), "apk");
+    assert.equal(ins.webviewDaMettere(), join(copie, "webview.apk"));
+    assert.equal(await ins._aggiornaLaWebview("x"), "WebView aggiornata");
+    assert.deepEqual(installati, [join(copie, "webview.apk")]);
+    rifiuta = true;
+    assert.match(
+      await ins._aggiornaLaWebview("x"),
+      /^la WebView non si e' aggiornata \(adb: failed to install: INSTALL_FAILED_UPDATE_INCOMPATIBLE\)$/,
+    );
+    versione = "119.0.6045.193";
+    rifiuta = false;
+    assert.equal(await ins._aggiornaLaWebview("x"), "");
+    assert.equal(installati.length, 1);
+  } finally {
+    rmSync(pezzi, { recursive: true, force: true });
+    rmSync(copie, { recursive: true, force: true });
+  }
+});
