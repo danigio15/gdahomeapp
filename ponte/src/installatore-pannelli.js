@@ -532,7 +532,7 @@ export class Installatore {
       await this.adb
         .shell(
           indirizzo,
-          "dumpsys webviewupdate 2>/dev/null | grep -i -m1 'current webview package'",
+          "dumpsys webviewupdate 2>/dev/null | grep -i -m1 -E '(current|preferred) webview package'",
           {
             root,
           },

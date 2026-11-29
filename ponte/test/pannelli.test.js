@@ -1215,7 +1215,8 @@ test("la WebView si legge anche dove dumpsys webviewupdate tace", async () => {
       adb: adbFinto({
         root: "1",
         "shell:settings get global webview_provider":
-          "scelta: null\npacchetto: com.android.webview versionName=52.0.2743.100",
+          /* Come lo scrive il pannello: versionName rientrato. */
+          "scelta: null\npacchetto: com.android.webview     versionName=52.0.2743.100",
       }),
       installatore,
       licenze: premium,

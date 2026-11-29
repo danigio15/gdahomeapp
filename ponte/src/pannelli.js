@@ -540,7 +540,10 @@ export class Pannelli {
       detto = String(
         await this.adb.shell(
           indirizzo,
-          `dumpsys webviewupdate 2>/dev/null; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in ${PACCHETTI.join(" ")}; do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName); [ -n "$v" ] && echo "pacchetto: $p $v"; done`,
+          /* I pacchetti: i soliti, e quelli che sul pannello si chiamano
+           * «webview» o «chrome» (un produttore puo' averla chiamata a modo
+           * suo). `versionName` arriva rientrato: si toglie lo spazio. */
+          `dumpsys webviewupdate 2>/dev/null; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in ${PACCHETTI.join(" ")} $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "pacchetto: $p $v"; done`,
           { root: false },
         ),
       );
@@ -549,15 +552,17 @@ export class Pannelli {
     }
     let nome = "";
     let grande = 0;
-    const m = /current webview package[^\n]*?\(([\w.]+),\s*(\d+)\./i.exec(detto);
+    const m = /(?:current|preferred) webview package[^\n]*?\(([\w.]+),\s*(\d+)\./i.exec(detto);
     if (m) {
       nome = m[1];
       grande = Number(m[2]);
     } else {
-      const pacchetti = [...detto.matchAll(/^pacchetto: (\S+) versionName=(\d+)\./gm)].map((x) => ({
-        nome: x[1],
-        grande: Number(x[2]),
-      }));
+      const pacchetti = [...detto.matchAll(/^pacchetto: (\S+)\s+versionName=(\d+)\./gm)].map(
+        (x) => ({
+          nome: x[1],
+          grande: Number(x[2]),
+        }),
+      );
       const scelta = /^scelta: (\S+)/m.exec(detto)?.[1] || "";
       const uno =
         pacchetti.find((p) => p.nome === scelta) ||
@@ -565,7 +570,20 @@ export class Pannelli {
         pacchetti[0];
       if (uno) ({ nome, grande } = uno);
     }
-    if (!grande) return { esito: "giallo", detto: "Versione della WebView non letta" };
+    if (!grande) {
+      /* Cosa ha detto il pannello, in breve: per capire perche' non si legge. */
+      const indizio = String(detto)
+        .split("\n")
+        .map((r) => r.trim())
+        .filter((r) => r && !/^scelta: (null)?$/.test(r))
+        .slice(0, 2)
+        .join(" / ")
+        .slice(0, 160);
+      return {
+        esito: "giallo",
+        detto: `Versione della WebView non letta${indizio ? ` (il pannello dice: ${indizio})` : " (il pannello non dice niente)"}`,
+      };
+    }
     const chi = nome ? ` (${nome})` : "";
     if (grande < 108) {
       if (this.installatore.webviewDaMettere?.())
