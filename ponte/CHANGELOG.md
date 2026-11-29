@@ -22,6 +22,9 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   copia arriva a pezzi da 4 MB, ognuno con la sua impronta, e un pezzo
   interrotto si rimanda fino a tre volte.
 - **Gli errori di adb dicono l'errore**, non l'avanzamento («[ 97%] …»).
+- **Niente più barra della posizione del dito sopra la plancia.** L'opzione
+  sviluppatore di Android che disegna «P: 0/1 dX dY…» in alto (sullo Shelly
+  si era accesa) si spegne a ogni installazione e aggiornamento.
 
 ## 1.19.66
 

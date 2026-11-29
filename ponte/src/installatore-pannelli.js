@@ -1063,6 +1063,11 @@ export class Installatore {
       "settings put system screen_off_timeout 2147483647",
       "settings put global stay_on_while_plugged_in 7",
       "settings put secure screensaver_enabled 0",
+      /* Le opzioni sviluppatore che disegnano sopra la plancia: la posizione
+       * del dito («P: 0/1 dX dY…» in alto, sullo Shelly) e i tocchi. Si
+       * accendono facile mentre si apre l'ADB coi tocchi di fila. */
+      "settings put system pointer_location 0",
+      "settings put system show_touches 0",
       "settings put global window_animation_scale 0",
       "settings put global transition_animation_scale 0",
       "settings put global animator_duration_scale 0.5",
