@@ -359,7 +359,7 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
       _accendendo = false;
     }
     if (!mounted) return;
-    if (sulMuro) debugPrint('GdAHome Muro: il servitore e\' pronto');
+    if (sulMuro) debugPrint('GdAHome Muro: il servitore è pronto');
     servitore?.leggera = widget.impostazioni.planciaLeggera;
     setState(() => _servitore = servitore);
   }

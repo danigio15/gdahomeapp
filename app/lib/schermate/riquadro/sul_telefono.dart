@@ -91,7 +91,7 @@ WebViewController costruisciIlControllore({
           if (sulMuro) debugPrint('GdAHome Muro: la pagina comincia');
         },
         onPageFinished: (_) {
-          if (sulMuro) debugPrint('GdAHome Muro: la pagina e\' caricata');
+          if (sulMuro) debugPrint('GdAHome Muro: la pagina è caricata');
           if (iPhone) unawaited(_vibraSullIPhone(controllore));
           quandoCaricata();
         },
