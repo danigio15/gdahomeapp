@@ -3578,6 +3578,29 @@ export class Installatore {
       false,
     );
     righe.push(`== Chi ha firmato la WebView ==\n${await this._firmaDellaWebView(indirizzo)}`);
+    /* Per il GdAHome OS senza Android: cosa del pannello si puo' riusare
+     * cosi' com'e' (il kernel di Sonoff con i suoi driver di schermo, tocco,
+     * Wi-Fi e grafica), quanto e' grande la partizione di ripiego
+     * («recovery») dove provarlo, e se un riavvio verso di lei resta una
+     * volta sola (il registro del reboot-mode, la «misc» vuota): cosi' la
+     * prova si fa sul pannello vero, e staccando la corrente torna Android.
+     * Solo lettura. */
+    await chiedi(
+      "Per GdAHome OS senza Android",
+      [
+        `echo "-- kernel: $(uname -r)"; echo "-- avviato con: $(tr ' ' '\\n' < /proc/cmdline | grep -vE '^$' | tr '\\n' ' ')"`,
+        `echo "-- config del kernel:"; zcat /proc/config.gz 2>/dev/null | grep -E '^CONFIG_(DRM_ROCKCHIP|ROCKCHIP_DW_MIPI_DSI|DRM_PANEL_SIMPLE|FB|DEVTMPFS|BLK_DEV_INITRD|SQUASHFS|EXT4_FS|F2FS_FS|OVERLAY_FS|MODULES|INPUT_EVDEV|MALI[A-Z0-9_]*|RTL[A-Z0-9_]*|BCMDHD|AP6[A-Z0-9_]*|WL_ROCKCHIP|SND_SOC_ROCKCHIP[A-Z0-9_]*)=' | tr '\\n' ' '; [ -f /proc/config.gz ] || echo 'non esposta'; echo`,
+        `echo "-- partizioni:"; for p in /dev/block/by-name/* /dev/block/platform/*/by-name/*; do [ -e "$p" ] || continue; d=$(readlink -f $p); s=$(cat /sys/class/block/\${d##*/}/size 2>/dev/null); echo "\${p##*/}=$((s / 2048))MB"; done | sort -u | tr '\\n' ' '; echo`,
+        `echo "-- schermo:"; ls /sys/class/drm /dev/dri /dev/graphics 2>/dev/null | tr '\\n' ' '; echo; cat /sys/class/drm/card*-*/modes 2>/dev/null | head -n 2`,
+        `echo "-- grafica:"; ls /dev 2>/dev/null | grep -iE 'mali|dri|ion|rga|vpu' | tr '\\n' ' '; echo; cat /sys/module/mali*/version /sys/module/bifrost*/version 2>/dev/null; dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mali|bifrost|panel|dsi' | head -n 8`,
+        `echo "-- tocco e tasti:"; grep -E '^N: Name' /proc/bus/input/devices 2>/dev/null`,
+        `echo "-- Wi-Fi:"; ls -l /sys/class/net/wlan0/device/driver 2>/dev/null | sed 's/.*-> //'; cat /sys/class/net/wlan0/device/uevent 2>/dev/null | tr '\\n' ' '; echo; lsmod 2>/dev/null | head -n 20; echo "-- firmware e moduli:"; ls /vendor/etc/firmware /system/etc/firmware /vendor/lib/modules /system/lib/modules 2>/dev/null | head -n 40 | tr '\\n' ' '; echo`,
+        `echo "-- riavvio verso il ripiego:"; for f in $(find /proc/device-tree -path '*reboot-mode*' -name 'mode-*' 2>/dev/null); do echo "\${f##*/}=$(od -An -tx1 $f 2>/dev/null | tr -d ' \\n')"; done | tr '\\n' ' '; echo; M=/dev/block/by-name/misc; [ -e $M ] || M=$(ls /dev/block/platform/*/by-name/misc 2>/dev/null | head -n 1); echo "misc: $(dd if=$M bs=64 count=1 2>/dev/null | tr -c '[:print:]' '.') · a 16K: $(dd if=$M bs=1024 skip=16 count=1 2>/dev/null | head -c 64 | tr -c '[:print:]' '.')"`,
+        `echo "-- memoria:"; head -n 3 /proc/meminfo | tr -s ' ' | tr '\\n' ' '; echo; echo "-- processore: $(grep -m1 -iE 'hardware|model name' /proc/cpuinfo) · $(grep -c ^processor /proc/cpuinfo) core"`,
+      ].join("; "),
+      true,
+      40_000,
+    );
     await this.adb.stacca(indirizzo);
     return righe.join("\n\n");
   }

@@ -24,6 +24,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 - **Nell'analisi, chi si apre prima della plancia.** Le app che Android
   avvia mentre l'animazione è ancora sullo schermo: dicono dove vanno i
   secondi fra «schermo pronto» e la fine dell'animazione.
+- **Nell'analisi, cosa serve per GdAHome OS senza Android.** Solo lettura:
+  kernel e driver del pannello (schermo, tocco, Wi-Fi, grafica), le
+  partizioni con la loro misura e come si riavvia verso quella di ripiego.
+  È il primo passo per provare un sistema tutto nostro sul pannello vero
+  senza perdere Android.
 - **L'accensione del pannello, tutta dello stesso colore.** Fra l'animazione
   d'avvio e la plancia lo schermo cambiava sei volte: lampo bianco, nero,
   «Riapro GdAHome tra 3…», l'attesa azzurra. Ora dall'animazione alla
