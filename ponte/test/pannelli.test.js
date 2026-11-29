@@ -382,9 +382,11 @@ test("verifica dice adatto quando root, sistema e spazio ci sono", async () => {
     assert.equal(v.adatto, true);
     assert.equal(v.modello, "86");
     assert.equal(v.android, "8.1.0");
-    /* La WebView vecchia e' un avviso giallo, non un no. */
+    /* La WebView vecchia, senza una WebView nell'add-on da mettere, e' detta
+     * per quello che e': la plancia non ci gira. */
     const wv = v.verifiche.find((r) => /WebView/.test(r.detto));
-    assert.equal(wv.esito, "giallo");
+    assert.equal(wv.esito, "male");
+    assert.match(wv.detto, /WebView 61 \(com\.android\.webview\): la plancia chiede la 108/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -862,7 +864,7 @@ test("verifica di un display senza root: niente root richiesto, copia del softwa
     assert.equal(v.nomeDelModello, "Shelly Wall Display");
     const detti = v.verifiche.map((x) => x.detto).join("\n");
     assert.match(detti, /non serve root/);
-    assert.match(detti, /si copia su Home Assistant e si spegne/);
+    assert.match(detti, /si copiano su Home Assistant e si spengono/);
     assert.match(detti, /app Shelly resta accesa/);
     assert.doesNotMatch(detti, /Manca l'accesso root/);
   } finally {
@@ -1188,6 +1190,41 @@ test("il logo andato male si legge nell'analisi, e quello andato bene pure", asy
       dopo,
       /c'e' il logo GdAHome \(.+\)\nlasciato com'era: logo_kernel\.bmp: ha 2 colori/,
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* Lo Shelly Wall Display con Android 7: `dumpsys webviewupdate` non dice
+ * niente, e la versione si legge dal pacchetto che fa da WebView. */
+test("la WebView si legge anche dove dumpsys webviewupdate tace", async () => {
+  const dir = cartella();
+  try {
+    const installatore = {
+      ...installatoreFinto(),
+      riconosci: async () => ({
+        famiglia: "shelly",
+        percorso: "leggero",
+        nome: "Shelly Wall Display",
+        schermo: "720x720",
+        android: "7.0",
+      }),
+    };
+    const pannelli = new Pannelli({
+      cartella: dir,
+      adb: adbFinto({
+        root: "1",
+        "shell:settings get global webview_provider":
+          "scelta: null\npacchetto: com.android.webview versionName=52.0.2743.100",
+      }),
+      installatore,
+      licenze: premium,
+    });
+    const v = await pannelli.verifica("10.0.0.73");
+    const wv = v.verifiche.find((r) => /WebView/.test(r.detto));
+    assert.equal(wv.detto.split(":")[0], "WebView 52 (com.android.webview)");
+    assert.equal(wv.esito, "male");
+    assert.equal(v.adatto, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

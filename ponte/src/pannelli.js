@@ -423,11 +423,15 @@ export class Pannelli {
       detto: spazio.detto,
     });
     if (spazio.grave) adatto = false;
-    verifiche.push(await this._webview(pulito));
+    const webview = await this._webview(pulito);
+    verifiche.push(webview);
+    if (webview.troppoVecchia) adatto = false;
     verifiche.push({
       esito: "bene",
       detto:
-        "Senza root: il software del produttore si copia su Home Assistant e si spegne, e gira solo GdAHome. Per tornare indietro si riaccende",
+        chi.famiglia === "shelly"
+          ? "Senza root: le app del produttore che non servono si copiano su Home Assistant e si spengono. Per tornare indietro si riaccendono"
+          : "Senza root: il software del produttore si copia su Home Assistant e si spegne, e gira solo GdAHome. Per tornare indietro si riaccende",
     });
     verifiche.push(this._spazioPerLaCopia());
     if (chi.famiglia === "shelly")
@@ -524,22 +528,60 @@ export class Pannelli {
     };
   }
 
+  /* La WebView che disegnera' la plancia, e la sua versione. Prima quella che
+   * dice Android (`dumpsys webviewupdate`); se non la dice — su Android 7 non
+   * sempre — la versione dei pacchetti che possono fare da WebView. La plancia
+   * chiede la 108 o piu' nuova: una piu' vecchia si aggiorna solo se l'add-on
+   * porta la WebView (`webview.apk`), se no il pannello non va. */
   async _webview(indirizzo) {
+    const PACCHETTI = ["com.google.android.webview", "com.android.webview", "com.android.chrome"];
+    let detto = "";
     try {
-      const detto = await this.adb.shell(indirizzo, "dumpsys webviewupdate", { root: false });
-      const m = /current webview package.*?(\d+)\.[\d.]+/is.exec(detto);
-      const grande = m ? Number(m[1]) : 0;
-      if (!grande) return { esito: "giallo", detto: "Versione della WebView non letta" };
-      if (grande < 108)
-        return {
-          esito: "giallo",
-          detto: `WebView ${grande}: si aggiorna durante l'installazione`,
-          webviewVecchia: true,
-        };
-      return { esito: "bene", detto: `WebView ${grande}` };
+      detto = String(
+        await this.adb.shell(
+          indirizzo,
+          `dumpsys webviewupdate 2>/dev/null; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in ${PACCHETTI.join(" ")}; do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName); [ -n "$v" ] && echo "pacchetto: $p $v"; done`,
+          { root: false },
+        ),
+      );
     } catch (_e) {
       return { esito: "giallo", detto: "Versione della WebView non letta" };
     }
+    let nome = "";
+    let grande = 0;
+    const m = /current webview package[^\n]*?\(([\w.]+),\s*(\d+)\./i.exec(detto);
+    if (m) {
+      nome = m[1];
+      grande = Number(m[2]);
+    } else {
+      const pacchetti = [...detto.matchAll(/^pacchetto: (\S+) versionName=(\d+)\./gm)].map((x) => ({
+        nome: x[1],
+        grande: Number(x[2]),
+      }));
+      const scelta = /^scelta: (\S+)/m.exec(detto)?.[1] || "";
+      const uno =
+        pacchetti.find((p) => p.nome === scelta) ||
+        pacchetti.find((p) => p.nome !== "com.android.chrome") ||
+        pacchetti[0];
+      if (uno) ({ nome, grande } = uno);
+    }
+    if (!grande) return { esito: "giallo", detto: "Versione della WebView non letta" };
+    const chi = nome ? ` (${nome})` : "";
+    if (grande < 108) {
+      if (this.installatore._ceIlPezzo?.("webview.apk"))
+        return {
+          esito: "giallo",
+          detto: `WebView ${grande}${chi}: si aggiorna durante l'installazione`,
+          webviewVecchia: true,
+        };
+      return {
+        esito: "male",
+        detto: `WebView ${grande}${chi}: la plancia chiede la 108 o piu' nuova, e questo add-on non porta una WebView da mettere`,
+        webviewVecchia: true,
+        troppoVecchia: true,
+      };
+    }
+    return { esito: "bene", detto: `WebView ${grande}${chi}` };
   }
 
   /* ─── I lavori ─── */
