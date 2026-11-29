@@ -105,8 +105,9 @@ test("e gli elettrodomestici seguono la regola del flusso", () => {
 test("il guscio chiede l'elenco dell'impianto che si sta guardando", () => {
   /* Il guscio storico chiama questa lista con due argomenti soli e di impianti
    * non sa niente: glielo si mette nel punto in cui la funzione pura incontra
-   * la plancia viva, cioè dove la si pubblica. */
-  const entry = readFileSync(new URL("../legacy/modules-entry.js", import.meta.url), "utf8");
+   * la plancia viva, cioè dove la si pubblica: il nucleo dei moduli, che
+   * servono tutti e due gli ingressi (la plancia intera e il pannello). */
+  const entry = readFileSync(new URL("../legacy/nucleo-dei-moduli.js", import.meta.url), "utf8");
   assert.match(entry, /const reportDelPiano = \(appliances, loads, states\) =>/);
   assert.match(entry, /plantAt\(store\.getSection\("energy"\) \|\| \{\}, impiantoAperto\(\)\)/);
   assert.match(entry, /canonicalReportDevices: reportDelPiano,/);

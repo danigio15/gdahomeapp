@@ -43,6 +43,10 @@ async function productionEntries() {
       if (absolute.endsWith(".js") && (await exists(absolute))) entries.add(absolute);
     }
   }
+  /* La pagina del pannello a muro non sta sul disco: e' `dashboard*.html`
+   * che il ponte serve con il suo ingresso al posto di `modules-entry.js`
+   * (`ponte/src/pacco-della-plancia.js`, `laPaginaImpacchettata` con `muro`). */
+  entries.add(path.join(legacyRoot, "modules-entry-muro.js"));
   return entries;
 }
 

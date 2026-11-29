@@ -4660,7 +4660,17 @@ export function apriIlMenu(come = {}) {
   return false;
 }
 
+/* La pagina del solo pannello (`muro-runtime.js`, servita al pannello a
+ * muro): la configurazione non c'e' — la plancia del pannello la sceglie e la
+ * scrive l'add-on, e l'editor non e' nemmeno nel pacchetto. */
+export function soloIlMuro() {
+  return root.__DASHBOARDMODERN_SOLO_MURO__ === true;
+}
+
 export function apriIlConfigDelMuro() {
+  /* Dove la configurazione non c'e', il dito tenuto sull'orologio (o il PIN
+   * giusto) apre l'unico menu che il pannello ha: quello di lato. */
+  if (soloIlMuro()) return apriIlMenu();
   if (typeof root.apriConfigEntita !== "function") return false;
   doc?.documentElement?.classList?.add(SOLO_MURO);
   root.apriConfigEntita();
@@ -4753,6 +4763,7 @@ function linguetta(quale) {
 }
 
 export function apriIlConfigDaFuori() {
+  if (soloIlMuro()) return false;
   state.configDaFuori = true;
   /* Una porta vecchia puo' aver gia' aperto la Config della plancia sotto il
    * pannello (l'indirizzo lo legge la pagina prima di questa sezione): la

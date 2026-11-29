@@ -12,6 +12,7 @@ import { join } from "node:path";
 
 import {
   APERTURA_DEL_PACCO,
+  chiusuraStatica,
   ilPaccoDi,
   improntaDeiSorgenti,
   laPaginaImpacchettata,
@@ -38,8 +39,27 @@ function planciaFinta({ pacco = true } = {}) {
   if (pacco) {
     mkdirSync(join(cartella, "pacco", "legacy"), { recursive: true });
     mkdirSync(join(cartella, "pacco", "src", "sections"), { recursive: true });
-    writeFileSync(join(cartella, "pacco", "legacy", "modules-entry.js"), "export {};");
+    writeFileSync(
+      join(cartella, "pacco", "legacy", "modules-entry.js"),
+      'import { c } from "../chunk-COMUNE.js";\nexport { c };',
+    );
     writeFileSync(join(cartella, "pacco", "src", "sections", "section-runtime.js"), "export {};");
+    /* I due ingressi del pannello a muro: il nucleo importa il pezzo comune
+     * anche alla plancia intera, le sezioni del muro un pezzo loro. */
+    writeFileSync(
+      join(cartella, "pacco", "legacy", "modules-entry-muro.js"),
+      'import { c } from "../chunk-COMUNE.js";\nexport { c };',
+    );
+    writeFileSync(
+      join(cartella, "pacco", "src", "sections", "muro-runtime.js"),
+      'import "../../chunk-MURO.js";\nconst dopo = () => import("../../chunk-DOPO.js");\nexport { dopo };',
+    );
+    writeFileSync(join(cartella, "pacco", "chunk-COMUNE.js"), "export const c = 1;");
+    writeFileSync(
+      join(cartella, "pacco", "chunk-MURO.js"),
+      'import { c } from "./chunk-COMUNE.js";\nexport const m = c;',
+    );
+    writeFileSync(join(cartella, "pacco", "chunk-DOPO.js"), "export {};");
     writeFileSync(join(cartella, "pacco", "chunk-ABC.js"), "export {};");
     writeFileSync(
       join(cartella, "pacco", "sorgenti.json"),
@@ -67,8 +87,16 @@ test("la pagina vera esce impacchettata: niente moduli sciolti da precaricare", 
   const pagina = plancia.leggi(`${plancia.base}/legacy/dashboard.html`).corpo.toString("utf8");
   assert.ok(pagina.includes(APERTURA_DEL_PACCO));
   assert.doesNotMatch(pagina, /rel="modulepreload" href="\.\.\/src\//);
+  /* Nemmeno i moduli sciolti accanto alla pagina: sono gia' nel pacchetto. */
+  assert.doesNotMatch(
+    pagina,
+    /rel="modulepreload" href="\.\/(nucleo-dei-moduli|ritocchi-del-telefono)\.js"/,
+  );
   const precarichi = pagina.match(/rel="modulepreload"/g) || [];
-  assert.ok(precarichi.length < 20, `${precarichi.length} precarichi: dovrebbero essere pochi`);
+  /* Una ventina: con gli ingressi del pannello a muro accanto a quelli della
+   * plancia intera, esbuild divide i pezzi comuni in qualche file in piu' —
+   * gli stessi byte, e l'app li prende comunque in un giro solo. */
+  assert.ok(precarichi.length < 25, `${precarichi.length} precarichi: dovrebbero essere pochi`);
   /* Quello che non e' un modulo resta dov'era. */
   assert.match(pagina, /bridge-prelude\.js/);
   assert.match(pagina, /dashboard-runtime-it\.js/);
@@ -151,9 +179,105 @@ test("senza pacchetto, o lasciato da parte apposta, la plancia parte come prima"
       delete process.env.PONTE_PLANCIA_SCIOLTA;
     }
     const impacchettata = new Plancia({ cartella: con });
-    assert.match(impacchettata.paccoInDueParole, /^impacchettata \(3 moduli\)$/);
+    /* Tre della plancia intera, cinque del pannello a muro. */
+    assert.match(impacchettata.paccoInDueParole, /^impacchettata \(8 moduli\)$/);
   } finally {
     rmSync(senza, { recursive: true });
     rmSync(con, { recursive: true });
   }
+});
+
+test("il pannello a muro chiede solo i suoi moduli, e quelli che importano", () => {
+  const cartella = planciaFinta();
+  try {
+    const { pacco } = ilPaccoDi(cartella);
+    assert.ok(pacco);
+    /* I due ingressi del muro, il pezzo comune e il pezzo del muro: non
+     * quello della plancia intera (`chunk-ABC`), e non quello che parte solo
+     * quando serve (`import()` di `chunk-DOPO`). */
+    assert.deepEqual([...pacco.perIlMuro].sort(), [
+      "pacco/chunk-COMUNE.js",
+      "pacco/chunk-MURO.js",
+      "pacco/legacy/modules-entry-muro.js",
+      "pacco/src/sections/muro-runtime.js",
+    ]);
+    assert.deepEqual(chiusuraStatica(cartella, ["pacco/non-c-e.js"]), []);
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+test("la pagina del muro: i suoi ingressi, i suoi moduli, e il ripiego sul muro", () => {
+  const cartella = planciaFinta();
+  try {
+    const plancia = new Plancia({ cartella });
+    assert.deepEqual(plancia.varianti(), ["dashboard.html", "muro.html"]);
+    const { stato, corpo } = plancia.leggi(`${plancia.base}/legacy/muro.html`);
+    assert.equal(stato, 200);
+    const pagina = corpo.toString("utf8");
+    const precarichi = [...pagina.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(
+      (uno) => uno[1],
+    );
+    assert.ok(precarichi.includes("../pacco/legacy/modules-entry-muro.js"));
+    assert.ok(precarichi.includes("../pacco/src/sections/muro-runtime.js"));
+    assert.ok(precarichi.includes("../pacco/chunk-MURO.js"));
+    assert.ok(!precarichi.includes("../pacco/chunk-ABC.js"));
+    assert.ok(!precarichi.some((via) => via.includes("section-runtime")));
+    /* E la pagina intera non si porta dietro i pezzi del solo pannello. */
+    const dellIntera = plancia
+      .leggi(`${plancia.base}/legacy/dashboard.html`)
+      .corpo.toString("utf8");
+    assert.doesNotMatch(dellIntera, /chunk-MURO|modules-entry-muro|muro-runtime/);
+    assert.match(dellIntera, /chunk-COMUNE/);
+    assert.match(pagina, /<script type="module" src="\.\.\/pacco\/legacy\/modules-entry-muro\.js"/);
+    assert.match(
+      pagina,
+      /__DASHBOARDMODERN_PACCO_SEZIONI__ = new URL\("\.\.\/pacco\/src\/sections\/muro-runtime\.js"/,
+    );
+    /* Se il pacchetto non arriva, il pannello torna ai SUOI sorgenti sciolti,
+     * non a tutte le sezioni del telefono. */
+    assert.match(pagina, /s\.src='\.\/modules-entry-muro\.js'/);
+    assert.match(
+      pagina,
+      /__DASHBOARDMODERN_PACCO_SEZIONI__=new URL\('\.\.\/src\/sections\/muro-runtime\.js'/,
+    );
+    /* La pagina intera non cambia. */
+    const intera = plancia.leggi(`${plancia.base}/legacy/dashboard.html`).corpo.toString("utf8");
+    assert.match(intera, /<script type="module" src="\.\.\/pacco\/legacy\/modules-entry\.js"/);
+    assert.match(intera, /pacco\/src\/sections\/section-runtime\.js/);
+    /* Una lingua che non c'e' non ha la sua pagina del muro. */
+    assert.equal(plancia.leggi(`${plancia.base}/legacy/muro-en.html`).stato, 404);
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+test("senza pacchetto la pagina del muro non c'e', e l'app apre quella intera", () => {
+  const cartella = planciaFinta({ pacco: false });
+  try {
+    const plancia = new Plancia({ cartella });
+    assert.deepEqual(plancia.varianti(), ["dashboard.html"]);
+    assert.equal(plancia.leggi(`${plancia.base}/legacy/muro.html`).stato, 404);
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+test("la plancia vera ha la pagina del muro, piu' leggera di quella intera", () => {
+  const plancia = new Plancia();
+  assert.ok(plancia.varianti().includes("muro.html"));
+  const { pacco } = ilPaccoDi(plancia.cartella);
+  const intera = chiusuraStatica(plancia.cartella, [
+    "pacco/legacy/modules-entry.js",
+    "pacco/src/sections/section-runtime.js",
+  ]);
+  const peso = (elenco) =>
+    elenco.reduce((somma, uno) => somma + readFileSync(join(plancia.cartella, uno)).length, 0);
+  /* Misurato alla 1.19.59: 2,8 MB contro 11,8. Il margine e' largo apposta:
+   * la prova dice «il pannello non si porta dietro il telefono», non un
+   * numero da inseguire. */
+  assert.ok(
+    peso(pacco.perIlMuro) * 2 < peso(intera),
+    `il pannello pesa ${peso(pacco.perIlMuro)} byte, la plancia intera ${peso(intera)}`,
+  );
 });

@@ -16,6 +16,27 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.59
 
+- **Il pannello riceve solo la sua plancia.** Al pannello a muro l'add-on
+  serviva la plancia del telefono per intero — l'Energia coi grafici, gli
+  editor della Configurazione, l'assistenza, le Segnalazioni, la Salute, la
+  Casa 3D — per poi coprirla col pannello: dodici megabyte di codice da
+  leggere ad ogni accensione, per disegnare sotto un coperchio. Adesso il
+  pannello chiede una pagina sua, `muro.html`, con dentro il pannello, il suo
+  menu di lato e le fondamenta che usano (la lingua, il tema, il filo con la
+  casa, gli stati in diretta): **2,8 MB invece di 12**. Il resto non è
+  spento: non c'è proprio, e il pannello non lo scarica. Provato in Chromium
+  con la CPU rallentata sei volte: il pannello compare in 3,4 secondi invece
+  di 12,6, con meno della metà della memoria, e le pagine sono identiche a
+  prima pixel per pixel. Un add-on di ieri non ha la pagina del muro, e
+  l'app del pannello apre quella intera come sempre.
+- **Sul pannello la configurazione non si apre più.** Il dito tenuto
+  sull'orologio (o il PIN giusto) apriva l'editor della plancia; adesso apre
+  il menu di lato, che è l'unico menu del pannello. La plancia del pannello
+  si sceglie e si configura dall'add-on.
+- **Anche la plancia del telefono pesa meno in italiano.** L'indice che
+  traduce l'italiano del guscio nelle altre lingue (mezzo megabyte) si
+  scarica solo dove serve, e in italiano la passata di traduzione non
+  percorre più la pagina a ogni cambio di stato.
 - **«Riavvia» riavvia davvero.** Il tasto mandava il riavvio al pannello e
   taceva qualunque errore: la console diceva «si sta riavviando» a un
   pannello acceso da dodici ore. Ora si prova il modo più diretto di Android,

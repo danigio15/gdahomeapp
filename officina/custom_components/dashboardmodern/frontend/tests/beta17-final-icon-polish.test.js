@@ -25,8 +25,9 @@ test("beta17 renders action choices as direct colour glyphs and shares one canon
 });
 
 test("beta18 moves picker ownership to the canonical icon engine", async () => {
+  /* L'elenco dei ritocchi, che prima stava in testa al `build-info.js` generato. */
   const generator = await readFile(
-    new URL("../../../../scripts/generate_build_info.py", import.meta.url),
+    new URL("../legacy/ritocchi-del-telefono.js", import.meta.url),
     "utf8",
   );
   const betaEntry = await readFile(new URL("../src/sections/beta-entry-section.js", import.meta.url), "utf8");

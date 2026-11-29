@@ -21,16 +21,15 @@ test("beta16 can recover a missing climate room from the configured unit name", 
 });
 
 test("beta16 runtime loads after beta14 and owns the requested mobile contracts", async () => {
-  const buildInfo = await readFile(new URL("../legacy/build-info.js", import.meta.url), "utf8");
-  const generator = await readFile(
-    new URL("../../../../scripts/generate_build_info.py", import.meta.url),
+  const ritocchi = await readFile(
+    new URL("../legacy/ritocchi-del-telefono.js", import.meta.url),
     "utf8",
   );
   const source = await readFile(
     new URL("../src/sections/beta16-real-device-layout-section.js", import.meta.url),
     "utf8",
   );
-  for (const sentinel of [buildInfo, generator]) {
+  for (const sentinel of [ritocchi]) {
     const beta14 = sentinel.indexOf("beta14-real-device-hotfix-section.js");
     const beta16 = sentinel.indexOf("beta16-real-device-layout-section.js");
     assert.ok(beta14 >= 0, "beta14 import is present");

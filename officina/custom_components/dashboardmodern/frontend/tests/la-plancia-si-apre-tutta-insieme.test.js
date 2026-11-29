@@ -25,14 +25,20 @@ import test from "node:test";
 const leggi = (percorso) => readFileSync(new URL(percorso, import.meta.url), "utf8");
 
 test("il velo aspetta la dipintura, non l'installazione", () => {
-  const runtime = leggi("../src/sections/section-runtime.js");
+  /* La bandiera la alza un modulo solo, per tutti e due i runtime: la plancia
+   * intera e quella del pannello a muro. */
+  const dipinta = leggi("../src/sections/la-plancia-e-dipinta.js");
   /* Due fotogrammi: il primo lascia girare le rAF appena messe in coda, il
    * secondo lascia dipingere il risultato. */
-  assert.match(runtime, /frame\(\(\) => frame\(alza\)\)/);
-  assert.match(runtime, /DIPINTA_KEY = "__DASHBOARDMODERN_PLANCIA_DIPINTA__"/);
+  assert.match(dipinta, /frame\(\(\) => frame\(alza\)\)/);
+  assert.match(dipinta, /DIPINTA_KEY = "__DASHBOARDMODERN_PLANCIA_DIPINTA__"/);
   /* E il guscio deve sapere che c'e' qualcuno che la dichiara: senza questa
    * bandiera continuerebbe a fidarsi di `installed`. */
-  assert.match(runtime, /dipinge: true/);
+  for (const percorso of ["../src/sections/section-runtime.js", "../src/sections/muro-runtime.js"]) {
+    const runtime = leggi(percorso);
+    assert.match(runtime, /dipinge: true/, percorso);
+    assert.match(runtime, /dichiaraDipinta\(\);/, percorso);
+  }
 
   for (const foglio of ["../legacy/dashboard-runtime-it.js", "../legacy/dashboard-runtime-en.js"]) {
     const guscio = leggi(foglio);

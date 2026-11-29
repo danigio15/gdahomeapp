@@ -42,7 +42,13 @@ test("la plancia vera portata dentro c'e', e ha la pagina in due lingue", () => 
   const plancia = new Plancia();
   assert.equal(plancia.cE, true);
   assert.match(plancia.impronta, /^[0-9a-f]{16}$/);
-  assert.deepEqual(plancia.varianti(), ["dashboard-en.html", "dashboard.html"]);
+  /* Le due pagine, e le loro gemelle del pannello a muro (`muro.html`). */
+  assert.deepEqual(plancia.varianti(), [
+    "dashboard-en.html",
+    "dashboard.html",
+    "muro-en.html",
+    "muro.html",
+  ]);
   const descritta = plancia.descrizione();
   assert.equal(descritta.base, `${BASE}/${plancia.impronta}`);
   assert.equal(descritta.profilo, "primary");

@@ -31,6 +31,8 @@ import {
 } from "../src/sections/config-persistence-section.js";
 import { registerCatalog, resetCatalogs, reverseLookup } from "../src/core/i18n.js";
 import { sourceOf } from "../src/core/i18n-dom.js";
+/* L'indice delle parole, registrato come fa la plancia intera. */
+import "../src/core/l-indice-subito.js";
 
 /* ── l'ordine di serie ─────────────────────────────────────────────────── */
 

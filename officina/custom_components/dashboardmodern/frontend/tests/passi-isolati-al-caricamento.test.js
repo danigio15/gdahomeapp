@@ -100,7 +100,8 @@ const corpo = (file, funzione) => {
 };
 
 test("l'avvio del runtime passa dai passi isolati", () => {
-  const testo = corpo("../legacy/modules-entry.js", "hydrateCanonicalRuntime");
+  /* Sta nel nucleo dei moduli, comune ai due ingressi. */
+  const testo = corpo("../legacy/nucleo-dei-moduli.js", "hydrateCanonicalRuntime");
   assert.match(testo, /runSteps\(/);
   assert.match(testo, /\["cdApplyNavVis",/);
   assert.match(testo, /\["render",/);

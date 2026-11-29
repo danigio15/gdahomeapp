@@ -87,8 +87,14 @@ WebViewController costruisciIlControllore({
       NavigationDelegate(
         /* Sul pannello a muro, nel registro di Android: insieme a «la
          * plancia si vede» dicono dove se ne va il tempo dell'avvio. */
-        onPageStarted: (_) {
-          if (sulMuro) debugPrint('GdAHome Muro: la pagina comincia');
+        onPageStarted: (indirizzo) {
+          /* Solo il nome della pagina — `muro.html` per il solo pannello —
+           * e mai l'indirizzo intero, che porta la chiave del servitore. */
+          if (sulMuro) {
+            final pagina =
+                Uri.tryParse(indirizzo)?.pathSegments.lastOrNull ?? '';
+            debugPrint('GdAHome Muro: la pagina comincia ($pagina)');
+          }
         },
         onPageFinished: (_) {
           if (sulMuro) debugPrint('GdAHome Muro: la pagina è caricata');
