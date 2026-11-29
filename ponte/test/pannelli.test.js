@@ -1134,3 +1134,61 @@ test("il logo GdAHome si mette da solo, e Sonoff si riporta il suo", async () =>
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/* Il logo che il giro non e' riuscito a mettere: il perche' resta sul
+ * pannello (la console lo mostra nella riga) e l'analisi lo scrive. */
+test("il logo andato male si legge nell'analisi, e quello andato bene pure", async () => {
+  const dir = cartella();
+  try {
+    const pezzi = { os: { codice: 620, nome: "2.0.0" }, muro: { codice: 621, nome: "1.19.37" } };
+    let rompi = true;
+    const installatore = {
+      versioniDeiPezzi: () => pezzi,
+      async versioniSulPannello() {
+        return pezzi;
+      },
+      daAggiornare: () => [],
+      async logoDellAccensione() {
+        if (rompi) throw new Error("adb: error: remote object does not exist\naltro");
+        return {
+          fatto: true,
+          logo: "diritto",
+          saltati: [{ nome: "logo_kernel.bmp", perche: "ha 2 colori" }],
+        };
+      },
+      analisi: async () => "== Dispositivo ==\nNSPanel",
+    };
+    const adb = {
+      async provaCollegamento() {
+        return { ok: true, causa: "" };
+      },
+    };
+    const pannelli = new Pannelli({ cartella: dir, adb, installatore, licenze: premium });
+    pannelli.archivio.dati.pannelli.push({
+      id: "pm_a",
+      indirizzo: "192.168.1.100",
+      stato: "pronto",
+      ritocco: RITOCCO,
+    });
+    await pannelli.controllaGliAggiornamenti();
+    const uno = pannelli.archivio.dati.pannelli[0];
+    assert.equal(uno.logoErrore, "Il logo non e' andato: adb: error: remote object does not exist");
+    assert.ok(uno.logoIl);
+    const { rapporto } = await pannelli._analisi(uno);
+    assert.match(
+      rapporto,
+      /== Il logo GdAHome, detto dall'add-on ==\nultimo tentativo andato male \(.+\): Il logo non e' andato: adb: error: remote object/,
+    );
+
+    rompi = false;
+    await pannelli.controllaGliAggiornamenti();
+    assert.equal(uno.logoErrore, "");
+    const dopo = (await pannelli._analisi(uno)).rapporto;
+    assert.match(
+      dopo,
+      /c'e' il logo GdAHome \(.+\)\nlasciato com'era: logo_kernel\.bmp: ha 2 colori/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -21,6 +21,13 @@ import { Adb, adbCE } from "./adb.js";
 import { Installatore, RITOCCO } from "./installatore-pannelli.js";
 import { join } from "node:path";
 
+/* Com'e' il logo dell'accensione, a parole. */
+const PAROLE_DEL_LOGO = Object.freeze({
+  diritto: "c'e' il logo GdAHome",
+  capovolto: "c'e' il logo GdAHome (girato)",
+  sonoff: "c'e' il logo SONOFF",
+});
+
 /* Riconosce il modello dal numero dei punti dello schermo. */
 export function modelloDalloSchermo(schermo) {
   const s = String(schermo || "").replace(/[x×]/i, "x");
@@ -1055,6 +1062,9 @@ export class Pannelli {
         /* Com'e' rimasto, per la riga del pannello e per il giro dopo. */
         if (esito?.logo) pannello.logo = esito.logo;
         pannello.logoErrore = "";
+        pannello.logoIl = this.adesso();
+        /* I loghi lasciati com'erano, col perche': nell'analisi. */
+        pannello.logoSaltati = (esito?.saltati || []).map((x) => `${x.nome}: ${x.perche}`);
       })
       .catch((e) => {
         /* Qui il perche' vero, anche quando non e' scritto per l'utente:
@@ -1063,6 +1073,7 @@ export class Pannelli {
           ? e.message
           : `Il logo non e' andato: ${String(e?.message || e).split("\n")[0]}`;
         pannello.logoErrore = uno.errore;
+        pannello.logoIl = this.adesso();
       })
       .finally(() => {
         uno.fatto = true;
@@ -1112,8 +1123,27 @@ export class Pannelli {
     return { ...una, secondi: Math.round((this.adesso() - una.dal) / 1000) };
   }
 
+  /* L'ultimo lavoro sul logo dell'accensione, com'e' andato: quello che il
+   * giro degli aggiornamenti fa da solo, senza che nessuno guardi. */
+  _comEAndatoIlLogo(pannello) {
+    if (pannello.percorso === "leggero") return "pannello leggero: il logo non si tocca";
+    const uno = this._loghiInCorso?.get(pannello.id);
+    const righe = [];
+    if (uno && !uno.fatto)
+      righe.push(`in corso da ${Math.round((this.adesso() - uno.dal) / 1000)} s`);
+    const quando = pannello.logoIl ? ` (${new Date(pannello.logoIl).toISOString()})` : "";
+    if (pannello.logoErrore)
+      righe.push(`ultimo tentativo andato male${quando}: ${pannello.logoErrore}`);
+    else if (pannello.logo)
+      righe.push(`${PAROLE_DEL_LOGO[pannello.logo] || pannello.logo}${quando}`);
+    else righe.push("nessun tentativo ancora");
+    for (const s of pannello.logoSaltati || []) righe.push(`lasciato com'era: ${s}`);
+    return righe.join("\n");
+  }
+
   async _analisi(pannello) {
     let rapporto = await this.installatore.analisi({ indirizzo: pannello.indirizzo });
+    rapporto += `\n\n== Il logo GdAHome, detto dall'add-on ==\n${this._comEAndatoIlLogo(pannello)}`;
     rapporto += `\n\n== Collegamento con la casa ==\n${this._comeECollegato(pannello)}`;
     pannello.analisi = { quando: this.adesso() };
     this._salva();
