@@ -34,6 +34,13 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { scappa } from "./adb.js";
+import {
+  bloccoDellaVoce,
+  giroDelloSchermo,
+  leggiIlTimbro,
+  md5,
+  pianoDelLogo,
+} from "./il-logo-dell-accensione.js";
 
 /* Dove tenere le copie di sicurezza: la cartella condivisa di Home Assistant,
  * che l'utente vede e puo' portare via. */
@@ -1472,7 +1479,8 @@ export class Installatore {
             if (disegno) forma += `\n${disegno}`;
           }
         }
-        righe.push(`${v.nome}: blocco ${v.blocco}, ${v.byte} byte${forma}`);
+        const impronta = v.hashSize ? ` · impronta di ${v.hashSize} byte` : "";
+        righe.push(`${v.nome}: blocco ${v.blocco}, ${v.byte} byte${impronta}${forma}`);
       }
       const giro = await this.adb
         .shell(
@@ -2234,6 +2242,272 @@ export class Installatore {
     return { fatto: true };
   }
 
+  /* ─── Il logo dell'accensione ───
+   *
+   * «Esce ancora il logo SONOFF.» Lo disegna il bootloader da una BMP nella
+   * partizione «resource» (vedi `il-logo-dell-accensione.js`). Nella stessa
+   * partizione c'e' l'albero dei dispositivi, senza il quale il pannello non
+   * parte: per questo qui le regole sono strette.
+   *
+   *  - prima di tutto la copia: la partizione fino all'ultima voce, sul
+   *    pannello (`/data/local/gdahome/`) e nell'add-on (`/share/gdahome-os`),
+   *    controllata con l'MD5 da tutte e due le parti. Si fa una volta sola, con
+   *    SONOFF ancora sopra; tutte le volte dopo si riusa quella;
+   *  - si scrivono solo i blocchi delle BMP dei loghi (e, se la voce ne porta
+   *    una, l'impronta nella sua riga della tabella), mai fuori; ogni pezzo e'
+   *    lungo come l'originale al byte;
+   *  - ogni pezzo si rilegge dal disco e si confronta; se non torna si
+   *    rimette subito l'originale.
+   *
+   * `cosa`: «gdahome» lo mette, «gira» lo capovolge (se esce a testa in giu'),
+   * «sonoff» rimette quello di prima, dalla copia. */
+  async logoDellAccensione({ indirizzo, cosa = "gdahome" }) {
+    if (!["gdahome", "gira", "sonoff"].includes(cosa))
+      throw perUtente("Non so cosa fare col logo.");
+    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    const P = "/dev/block/by-name/resource";
+    const radice = await this.adb.shell(indirizzo, "id -u", { root: true }).catch(() => "");
+    if (String(radice).trim() !== "0") throw perUtente("Sul pannello manca il permesso di root.");
+    const testa = await this.adb
+      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 20_000 })
+      .catch(() => null);
+    const voci = testa ? tabellaRsce(Buffer.from(testa)) : null;
+    if (!voci?.length)
+      throw perUtente(
+        "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
+      );
+    const loghi = voci.filter((v) => /^logo[^/]*\.bmp$/i.test(v.nome));
+    if (!loghi.length) throw perUtente("Nella partizione del logo non trovo nessun logo.");
+    const fine = Math.max(...voci.map((v) => v.blocco + Math.ceil(v.byte / 512)));
+
+    let timbro = null;
+    try {
+      timbro = leggiIlTimbro(readFileSync(this._pezzo("logo-gdahome.bin")));
+    } catch (_e) {
+      /* sotto */
+    }
+    if (!timbro && cosa !== "sonoff")
+      throw perUtente("Manca il disegno del logo in questo add-on.");
+    const giro = giroDelloSchermo(
+      await this.adb.getprop(indirizzo, "ro.sf.hwrotation").catch(() => ""),
+    );
+
+    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine);
+    const originali = new Map(
+      loghi.map((v) => [v.nome, copia.subarray(v.blocco * 512, v.blocco * 512 + v.byte)]),
+    );
+    const piani = timbro
+      ? {
+          diritto: pianoDelLogo(voci, originali, timbro, { giro, capovolto: false }),
+          capovolto: pianoDelLogo(voci, originali, timbro, { giro, capovolto: true }),
+        }
+      : null;
+
+    /* Com'e' adesso: SONOFF, GdAHome diritto, GdAHome capovolto. */
+    const adesso = await this._comEIlLogo(indirizzo, P, loghi, copia, piani);
+    /* Rimettere SONOFF dalla copia si puo' sempre: la copia e' della stessa
+     * partizione (la tabella torna). Tutto il resto solo su un logo che si
+     * riconosce. */
+    if (adesso === "altro" && cosa !== "sonoff")
+      throw perUtente(
+        "Il logo sul pannello non e' ne' quello di SONOFF della copia ne' il nostro: non lo tocco.",
+      );
+    let voluto;
+    if (cosa === "sonoff") voluto = "sonoff";
+    else if (cosa === "gira") voluto = adesso === "diritto" ? "capovolto" : "diritto";
+    else voluto = adesso === "capovolto" ? "capovolto" : "diritto";
+    if (voluto === adesso) return { fatto: true, logo: adesso, giro, gia: true };
+
+    const pezzi =
+      voluto === "sonoff"
+        ? loghi.map((v) => ({ ...v, dati: originali.get(v.nome) }))
+        : piani[voluto].scrivere.map((p) => ({
+            ...voci.find((v) => v.nome === p.nome),
+            dati: p.dati,
+          }));
+    for (const pezzo of pezzi) await this._scriviIlPezzo(indirizzo, P, voci, copia, pezzo, fine);
+    await this.adb
+      .shell(indirizzo, "rm -f /data/local/tmp/gda-logo.bin", { root: true })
+      .catch(() => {});
+    return {
+      fatto: true,
+      logo: voluto,
+      giro,
+      scritti: pezzi.map((p) => p.nome),
+      saltati: voluto === "sonoff" ? [] : piani[voluto].saltati,
+    };
+  }
+
+  /* La copia della partizione del logo, fino a `fine` blocchi: dall'add-on se
+   * c'e', se no dal pannello, se no la si fa adesso. Una copia che non ha la
+   * stessa tabella della partizione di adesso non vale. */
+  async _laCopiaDelLogo(indirizzo, P, voci, fine) {
+    const seriale =
+      String(await this.adb.getprop(indirizzo, "ro.serialno").catch(() => ""))
+        .trim()
+        .replace(/[^A-Za-z0-9_-]/g, "") || String(indirizzo).replace(/[^0-9.]/g, "");
+    const cartella = join(this.copie, "logo-dell-accensione");
+    const locale = join(cartella, `resource-${seriale}.img`);
+    const sulPannello = "/data/local/gdahome/resource-originale.img";
+    const uguale = (buf) => {
+      const sue = buf && buf.length >= fine * 512 ? tabellaRsce(buf) : null;
+      return (
+        sue &&
+        sue.length === voci.length &&
+        sue.every(
+          (v, i) =>
+            v.nome === voci[i].nome && v.blocco === voci[i].blocco && v.byte === voci[i].byte,
+        )
+      );
+    };
+    if (existsSync(locale)) {
+      const buf = readFileSync(locale);
+      if (!uguale(buf))
+        throw perUtente(
+          "La copia del logo non corrisponde piu' alla partizione del pannello: non tocco niente.",
+        );
+      return buf.subarray(0, fine * 512);
+    }
+    mkdirSync(cartella, { recursive: true });
+    const daPrendere = join(cartella, `.resource-${seriale}.in-arrivo`);
+    const ce = await this.adb
+      .shell(indirizzo, `ls ${sulPannello} 2>/dev/null`, { root: true })
+      .catch(() => "");
+    if (!String(ce).includes("resource-originale")) {
+      await this.adb.shell(
+        indirizzo,
+        `mkdir -p /data/local/gdahome && dd if=${P} of=${sulPannello} bs=512 count=${fine} 2>/dev/null && chmod 644 ${sulPannello} && sync`,
+        { root: true, attesa: 60_000 },
+      );
+    }
+    const suo = String(
+      await this.adb.shell(indirizzo, `md5sum ${sulPannello}`, { root: true, attesa: 30_000 }),
+    )
+      .trim()
+      .split(/\s+/)[0];
+    await this.adb.pull(indirizzo, sulPannello, daPrendere);
+    const buf = readFileSync(daPrendere);
+    if (md5(buf) !== suo || !uguale(buf)) {
+      rmSync(daPrendere, { force: true });
+      throw perUtente(
+        "La copia della partizione del logo non e' arrivata intera: non tocco niente.",
+      );
+    }
+    writeFileSync(locale, buf);
+    rmSync(daPrendere, { force: true });
+    return buf.subarray(0, fine * 512);
+  }
+
+  /* Com'e' il logo sul pannello adesso: «sonoff» (come la copia), «diritto»
+   * o «capovolto» (il nostro), «altro» se non e' nessuno dei tre. */
+  async _comEIlLogo(indirizzo, P, loghi, copia, piani) {
+    await this.adb
+      .shell(indirizzo, "sync; echo 3 > /proc/sys/vm/drop_caches", { root: true })
+      .catch(() => {});
+    const impronte = [];
+    for (const v of loghi) {
+      const detto = await this.adb.shell(
+        indirizzo,
+        `dd if=${P} bs=512 skip=${v.blocco} count=${Math.ceil(v.byte / 512)} 2>/dev/null | md5sum`,
+        { root: true, attesa: 30_000 },
+      );
+      impronte.push(String(detto).trim().split(/\s+/)[0]);
+    }
+    /* Si confronta a blocchi interi: la coda dell'ultimo blocco e' quella
+     * della copia, in tutti e tre i casi. */
+    const daCopia = (v) =>
+      copia.subarray(v.blocco * 512, (v.blocco + Math.ceil(v.byte / 512)) * 512);
+    const aBlocchi = (v, dati) => {
+      const intero = Buffer.from(daCopia(v));
+      if (dati) dati.copy(intero);
+      return md5(intero);
+    };
+    const tutti = (dati) => loghi.every((v, i) => impronte[i] === aBlocchi(v, dati(v)));
+    if (tutti(() => null)) return "sonoff";
+    for (const nome of ["diritto", "capovolto"]) {
+      if (!piani) break;
+      const suoi = new Map(piani[nome].scrivere.map((p) => [p.nome, p.dati]));
+      if (tutti((v) => suoi.get(v.nome) || null)) return nome;
+    }
+    return "altro";
+  }
+
+  /* Un pezzo al suo posto, a blocchi interi: i dati nuovi e, nella coda
+   * dell'ultimo blocco, quello che c'era. Poi la riga della tabella, se porta
+   * un'impronta. Ogni scrittura si rilegge dal disco; se non torna, si rimette
+   * l'originale e ci si ferma. */
+  async _scriviIlPezzo(indirizzo, P, voci, copia, pezzo, fine) {
+    const blocchi = Math.ceil(pezzo.byte / 512);
+    if (pezzo.dati.length !== pezzo.byte)
+      throw perUtente(`${pezzo.nome}: misura sbagliata, non scrivo.`);
+    const testa = Math.max(...voci.map((v) => v.posto ?? 0)) + 1;
+    const dentro = (a, n) =>
+      a >= testa &&
+      a + n <= fine &&
+      voci.every(
+        (v) =>
+          v.nome === pezzo.nome || a + n <= v.blocco || a >= v.blocco + Math.ceil(v.byte / 512),
+      );
+    if (!dentro(pezzo.blocco, blocchi))
+      throw perUtente(`${pezzo.nome}: il posto si sovrappone ad altro, non scrivo.`);
+    const intero = Buffer.from(copia.subarray(pezzo.blocco * 512, (pezzo.blocco + blocchi) * 512));
+    pezzo.dati.copy(intero);
+    const scritture = [
+      {
+        blocco: pezzo.blocco,
+        dati: intero,
+        prima: copia.subarray(pezzo.blocco * 512, (pezzo.blocco + blocchi) * 512),
+      },
+    ];
+    if (pezzo.hashSize && Number.isInteger(pezzo.posto) && pezzo.posto > 0 && pezzo.posto < testa) {
+      const riga = copia.subarray(pezzo.posto * 512, pezzo.posto * 512 + 512);
+      const nuova = bloccoDellaVoce(riga, pezzo, pezzo.dati);
+      if (nuova) scritture.push({ blocco: pezzo.posto, dati: nuova, prima: riga });
+    }
+    for (const s of scritture) {
+      const ok = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
+      if (!ok) {
+        await this._scriviBlocchi(indirizzo, P, s.blocco, Buffer.from(s.prima)).catch(() => false);
+        throw perUtente(
+          `${pezzo.nome}: la scrittura non si rilegge uguale. Ho rimesso l'originale; non ho continuato.`,
+        );
+      }
+    }
+  }
+
+  /* `dati` (blocchi interi) dal blocco `blocco` in poi, e la rilettura dal
+   * disco, con la cache svuotata. */
+  async _scriviBlocchi(indirizzo, P, blocco, dati) {
+    const n = dati.length / 512;
+    const locale = join(mkdtempSync(join(tmpdir(), "gda-logo-")), "pezzo.bin");
+    writeFileSync(locale, dati);
+    const remoto = "/data/local/tmp/gda-logo.bin";
+    try {
+      await this.adb.push(indirizzo, locale, remoto);
+      const arrivato = String(await this.adb.shell(indirizzo, `md5sum ${remoto}`, { root: true }))
+        .trim()
+        .split(/\s+/)[0];
+      if (arrivato !== md5(dati)) return false;
+      await this.adb.shell(
+        indirizzo,
+        `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>/dev/null; sync; echo 3 > /proc/sys/vm/drop_caches`,
+        { root: true, attesa: 60_000 },
+      );
+      const riletto = String(
+        await this.adb.shell(
+          indirizzo,
+          `dd if=${P} bs=512 skip=${blocco} count=${n} 2>/dev/null | md5sum`,
+          { root: true, attesa: 30_000 },
+        ),
+      )
+        .trim()
+        .split(/\s+/)[0];
+      return riletto === md5(dati);
+    } finally {
+      rmSync(dirname(locale), { recursive: true, force: true });
+    }
+  }
+
   /* Le versioni dei pezzi che l'add-on ha con se', scritte dalla CI accanto
    * agli APK (`versioni.json`): { os: {codice, nome}, muro: {codice, nome} }.
    * Null se il file non c'e' (un add-on costruito a mano). */
@@ -2836,8 +3110,18 @@ export function tabellaRsce(buf) {
   for (let i = 0; i < quante; i += 1) {
     const o = (blocchiTesta + i) * 512;
     if (o + 512 > buf.length || buf.toString("latin1", o, o + 4) !== "ENTR") break;
-    const nome = buf.toString("latin1", o + 4, o + 260).replace(/\0.*$/s, "");
-    voci.push({ nome, blocco: buf.readUInt32LE(o + 260), byte: buf.readUInt32LE(o + 264) });
+    const nome = buf.toString("latin1", o + 4, o + 224).replace(/\0.*$/s, "");
+    /* Le tabelle piu' nuove portano l'impronta del file (220 byte di nome,
+     * 32 d'impronta, la sua misura): il bootloader la controlla. Nelle
+     * vecchie quei byte sono la coda del nome, cioe' zeri. */
+    const hashSize = buf.readUInt32LE(o + 256);
+    voci.push({
+      nome,
+      blocco: buf.readUInt32LE(o + 260),
+      byte: buf.readUInt32LE(o + 264),
+      posto: blocchiTesta + i,
+      hashSize: hashSize <= 32 ? hashSize : 0,
+    });
   }
   return voci;
 }

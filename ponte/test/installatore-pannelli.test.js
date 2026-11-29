@@ -1344,9 +1344,11 @@ test("la tabella RSCE e le misure delle sue immagini", () => {
   b.write("logo.bmp", 1028, "latin1");
   b.writeUInt32LE(215, 1024 + 260);
   b.writeUInt32LE(6300, 1024 + 264);
+  /* `posto`: il blocco della sua riga; `hashSize`: l'impronta che le tabelle
+   * nuove portano (qui nessuna). */
   assert.deepEqual(tabellaRsce(b), [
-    { nome: "rk-kernel.dtb", blocco: 13, byte: 102960 },
-    { nome: "logo.bmp", blocco: 215, byte: 6300 },
+    { nome: "rk-kernel.dtb", blocco: 13, byte: 102960, posto: 1, hashSize: 0 },
+    { nome: "logo.bmp", blocco: 215, byte: 6300, posto: 2, hashSize: 0 },
   ]);
   assert.equal(tabellaRsce(Buffer.alloc(512)), null);
   const h = Buffer.alloc(54);

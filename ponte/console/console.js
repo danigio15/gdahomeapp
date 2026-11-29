@@ -2080,6 +2080,18 @@
         voce(due("Analisi hardware", "Hardware check"), "", function () {
           analizza(uno);
         });
+        /* Il logo dell'accensione (quello che il pannello mostra prima di
+         * Android): metterlo, capovolgerlo se esce a testa in giu', o
+         * rimettere quello di SONOFF dalla copia. */
+        voce(due("Logo GdAHome all'accensione", "GdAHome boot logo"), "", function () {
+          ilLogo(uno, "logo");
+        });
+        voce(due("Logo capovolto: giralo", "Logo upside down: flip it"), "", function () {
+          ilLogo(uno, "logogira");
+        });
+        voce(due("Rimetti il logo SONOFF", "Put the SONOFF logo back"), "", function () {
+          ilLogo(uno, "logovia");
+        });
         voce(ilRitornoDelPannello(uno).voce, "toglie", function () {
           rimettiETogli(uno);
         });
@@ -2275,6 +2287,84 @@
   }
 
   /* Un lavoro su un pannello: aggiorna, riavvia, analisi, sonoff. */
+  /* Il logo dell'accensione: ci mette un po' (copia, scrittura, rilettura),
+   * e alla fine dice com'e' rimasto. */
+  function ilLogo(uno, cosa) {
+    var nome = ilNomeDelPannello(uno);
+    var via = "api/pannelli/" + encodeURIComponent(uno.id);
+    avvisa(
+      "avviso-pannelli",
+      due(
+        "«" + nome + "»: preparo il logo (copia di sicurezza, scrittura, controllo)…",
+        "“" + nome + "”: preparing the logo (backup, write, check)…",
+      ),
+    );
+    var detto = function (r) {
+      var e = (r && r.esito) || {};
+      var it =
+        e.logo === "sonoff"
+          ? "c'è di nuovo il logo SONOFF"
+          : e.logo === "capovolto"
+            ? "c'è il logo GdAHome, girato di mezzo giro"
+            : "c'è il logo GdAHome";
+      var en =
+        e.logo === "sonoff"
+          ? "the SONOFF logo is back"
+          : e.logo === "capovolto"
+            ? "the GdAHome logo is there, turned half way"
+            : "the GdAHome logo is there";
+      avvisa(
+        "avviso-pannelli",
+        due(
+          "«" +
+            nome +
+            "»: " +
+            it +
+            (e.gia ? " (c'era già)" : "") +
+            ". Si vede al prossimo riavvio; se esce a testa in giù, «Logo capovolto: giralo».",
+          "“" +
+            nome +
+            "”: " +
+            en +
+            (e.gia ? " (already)" : "") +
+            ". It shows at the next restart; if it's upside down, “Logo upside down: flip it”.",
+        ),
+      );
+    };
+    var sbagli = 0;
+    var guarda = function () {
+      chiedi(via + "/logostato", { method: "POST", body: "{}" })
+        .then(function (r) {
+          sbagli = 0;
+          if (r && r.fatto) {
+            if (r.errore) avvisa("avviso-pannelli", "«" + nome + "»: " + r.errore);
+            else detto(r);
+            return;
+          }
+          avvisa(
+            "avviso-pannelli",
+            due(
+              "«" + nome + "»: lavoro sul logo… " + ((r && r.secondi) || 0) + " s",
+              "“" + nome + "”: working on the logo… " + ((r && r.secondi) || 0) + " s",
+            ),
+          );
+          setTimeout(guarda, 3000);
+        })
+        .catch(function (errore) {
+          sbagli += 1;
+          if (sbagli < 5) setTimeout(guarda, 3000);
+          else avvisa("avviso-pannelli", errore.message);
+        });
+    };
+    return chiedi(via + "/" + cosa, { method: "POST", body: "{}" })
+      .then(function () {
+        setTimeout(guarda, 1500);
+      })
+      .catch(function (errore) {
+        avvisa("avviso-pannelli", errore.message);
+      });
+  }
+
   function fallo(uno, cosa) {
     avvisa("avviso-pannelli", "");
     return chiedi("api/pannelli/" + encodeURIComponent(uno.id) + "/" + cosa, {
