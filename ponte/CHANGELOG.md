@@ -16,6 +16,17 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.71
 
+- **Le luci del pannello a muro si mettono in fila come vuoi.** Nella pagina
+  «Tutte le luci», dal config del muro, la riga «Ordine delle luci»: come
+  nella plancia (di serie, come prima), per stanza, per nome dalla A alla Z,
+  o a mano — trascinando le luci per la maniglia o con le frecce. Una luce
+  aggiunta dopo nella plancia va in fondo, una tolta sparisce.
+- **Il Clima del pannello a muro può essere quello del popup.** Nella pagina
+  Clima, la riga «Come si vede» offre le azioni rapide, uguali al popup
+  «Clima» della plancia: le linguette Freddo e Caldo, un tasto quadrato per
+  stanza che accende coi passi rapidi di ogni unità scelti nella plancia
+  principale (o spegne), e in Caldo la caldaia e le altre voci termiche col
+  loro ON e OFF. Di serie restano le schede del clima di sempre.
 - **Un pannello che perde ADB per un attimo non rovina più l'analisi (né
   l'installazione).** Se il collegamento di adb resta appeso («device
   offline») col pannello acceso — il Wi-Fi che si addormenta un attimo —
