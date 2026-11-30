@@ -17,8 +17,6 @@ export class Canale {
     this.viva = true;
     this.onMessaggio = () => {};
     this.onChiusa = () => {};
-    /* Resta per chi lo assegna — la presa cifrata lo fa con tutte le prese —
-     * ma un canale non lo chiama mai: vedi `ping`. */
     this.onPong = () => {};
   }
 
@@ -27,22 +25,27 @@ export class Canale {
     return this.chiamata.mandaSulCanale(this.numero, testo);
   }
 
-  /* Un canale non ha un battito suo, e un colpetto qui **non risponde
-   * niente**: il telefono dall'altra parte del centralino non lo riceve, e un
-   * pong inventato qui non direbbe niente di lui.
+  /* Un canale non ha un battito suo: chi tiene in vita il filo col centralino
+   * e' il filo stesso, e se quello cade cadono tutti i canali insieme; un
+   * telefono che sparisce lo chiude il centralino (cinque minuti di
+   * silenzio). Quindi un colpetto qui vuol dire soltanto «sono ancora qui», e
+   * si risponde subito di si'.
    *
-   * Prima si rispondeva subito di si', «sono ancora qui», pensando che il
-   * telefono non avesse altro modo di farsi sentire. Ce l'ha: l'app manda il
-   * suo `ping` di Home Assistant ogni mezzo minuto (`app/lib/ponte/filo.dart`,
-   * il battito), e quello arriva come un messaggio qualunque, e un messaggio
-   * sposta avanti l'ultimo segno di vita (`ponte.js`). Il pong finto invece
-   * lo spostava avanti **sempre**: un telefono morto dietro il centralino —
-   * la rete che sparisce senza che il centralino se ne accorga, l'app uccisa
-   * dal sistema — restava «collegato adesso» nella console per minuti, finche'
-   * non lo diceva il centralino, mentre il telefono vero stava cercando la
-   * casa. Adesso vale come in casa: novanta secondi senza un messaggio, e il
-   * collegamento si chiude. */
-  ping() {}
+   * Nella 1.19.73 qui non si rispondeva piu' niente, contando sui `ping`
+   * dell'app per tenere vivo il canale. Dopo, da fuori casa, sono arrivate le
+   * segnalazioni: l'app «Riconnessione…», «la casa non risponde». Non tutto
+   * quello che passa dal centralino manda un `ping` ogni mezzo minuto (le app
+   * di prima, chi aspetta in silenzio), e il ponte lo buttava fuori dopo
+   * novanta secondi. Si torna a com'era: la console puo' dire «collegato» per
+   * qualche minuto di troppo, ma nessuno viene staccato per il silenzio. */
+  ping() {
+    if (!this.viva) return;
+    try {
+      this.onPong();
+    } catch (_errore) {
+      /* Chi ascolta ha sbagliato: non e' un motivo per chiudere un canale. */
+    }
+  }
 
   chiudi(_codice, _motivo) {
     if (!this.viva) return;

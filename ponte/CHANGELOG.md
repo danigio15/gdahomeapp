@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.75
+
+- **Da fuori casa l'app torna a restare collegata.** La 1.19.73 staccava un
+  telefono collegato dal centralino dopo novanta secondi senza messaggi; non
+  tutto quello che passa dal centralino si fa sentire così spesso, e da fuori
+  casa l'app restava a «Riconnessione…». Si torna a com'era prima: chi
+  sparisce lo chiude il centralino, e il ponte non stacca nessuno per il
+  silenzio. Restano le righe d'uscita nel registro.
+
 ## 1.19.74
 
 - **All'accensione del pannello, una barra dice a che punto è.** GdAHome OS

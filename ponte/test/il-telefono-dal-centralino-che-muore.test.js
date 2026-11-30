@@ -123,40 +123,31 @@ async function entratoDalCentralino() {
   };
 }
 
-test("un telefono dal centralino che muore non resta collegato", async () => {
+test("dal centralino il silenzio non stacca un telefono: lo chiude il centralino", async () => {
+  /* Nella 1.19.73 un telefono dal centralino che taceva novanta secondi
+   * veniva chiuso dal ponte, e da fuori casa l'app restava a «Riconnessione…».
+   * Si e' tornati a com'era: il canale risponde al colpetto, e chi sparisce
+   * lo chiude il centralino. */
   const b = await entratoDalCentralino();
   try {
     const c = b.collegamento;
-    assert.equal(b.ponte.collegatiPerDispositivo().size, 1);
-
-    /* Un minuto di silenzio, e il battito passa: il colpetto parte, ma dal
-     * centralino non torna niente — e non deve inventarselo nessuno. */
-    const zittoDa = Date.now() - 60_000;
-    c.vistoIl = zittoDa;
+    /* Un minuto senza messaggi: il colpetto parte, e il canale risponde. */
+    c.vistoIl = Date.now() - 60_000;
     c._controlla();
-    assert.equal(c.chiuso, false, "un minuto di silenzio non basta");
-    assert.equal(c.vistoIl, zittoDa, "un colpetto senza risposta non e' un segno di vita");
-
-    /* Mezzo minuto dopo, ancora niente: un minuto e mezzo, come in casa. */
+    assert.equal(c.chiuso, false, "il silenzio da solo non deve staccarlo");
+    assert.ok(Date.now() - c.vistoIl < 5_000, "il colpetto sul canale vale come segno di vita");
+    /* Un colpetto ogni mezzo minuto: i novanta secondi non arrivano mai. */
     c.vistoIl -= 31_000;
     c._controlla();
-    assert.equal(c.chiuso, true, "il telefono morto doveva essere chiuso");
-    assert.equal(b.ponte.collegamenti.has(c), false);
-    assert.equal(
-      b.ponte.collegatiPerDispositivo().size,
-      0,
-      "la console non lo dice piu' collegato",
-    );
-    assert.deepEqual(b.chiamata.chiusi, [7], "il canale si chiude anche dal centralino");
+    assert.equal(c.chiuso, false);
+    assert.equal(b.ponte.collegatiPerDispositivo().size, 1);
+    assert.deepEqual(b.uscite(), []);
 
-    /* E il registro lo dice, una volta, col perche'. */
-    const uscite = b.uscite();
-    assert.equal(uscite.length, 1, JSON.stringify(b.righe));
-    assert.equal(uscite[0][0], "attenzione");
-    assert.match(
-      uscite[0][1],
-      /^Pixel di prova e' uscito da centralino 203\.0\.113\.9 dopo \d+ s: nessun segno di vita$/,
-    );
+    /* Quando e' il centralino a dire che il telefono se n'e' andato, si
+     * chiude e il registro lo dice. */
+    b.canale.finita();
+    assert.equal(c.chiuso, true);
+    assert.equal(b.uscite().length, 1);
   } finally {
     await b.spegni();
   }
