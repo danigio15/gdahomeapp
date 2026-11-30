@@ -14,8 +14,19 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
-## (prossima)
+## 1.19.74
 
+- **All'accensione del pannello, una barra dice a che punto è.** GdAHome OS
+  (l'animazione d'avvio) e GdAHome Muro mostrano lo stesso logo fermo
+  dell'accensione con sotto una barra d'oro: cresce dal primo secondo, l'app
+  la continua da dove era, e si riempie quando la plancia si vede. Niente più
+  anello che gira, iniziali o schermo vuoto fra un pezzo e l'altro. Arriva
+  sui pannelli aggiornando GdAHome OS dalla pagina «Pannelli a muro».
+- **Dopo un riavvio il pannello entra nella casa appena c'è il Wi-Fi.** L'app
+  del pannello aspettava fino a mezzo minuto fra un tentativo e l'altro: il
+  Salone è entrato nella casa 35 secondi dopo che la rete c'era già. Ora
+  riprova al più ogni tre secondi, e l'analisi dice quando il Wi-Fi si è
+  collegato e ogni passo del collegamento con la casa.
 - **Riavviare un pannello a muro dice quando è tornato.** «Riavvia», nella
   pagina «Pannelli a muro», adesso segue il pannello fino in fondo con una
   barra a tre tratti: «Si spegne», «Android si accende», «GdAHome si apre».
