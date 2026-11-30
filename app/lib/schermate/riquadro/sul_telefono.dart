@@ -21,6 +21,7 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import '../../casa/fuori.dart';
 import '../../casa/la_finestra.dart' show permessoDelMicrofono;
 import '../../casa/lo_schermo.dart';
+import '../../muro/barra_d_avvio.dart';
 import '../../muro/sul_muro.dart' show sulMuro;
 import '../../plancia/il_fondo.dart';
 import '../../plancia/premesse.dart'
@@ -94,10 +95,14 @@ WebViewController costruisciIlControllore({
             final pagina =
                 Uri.tryParse(indirizzo)?.pathSegments.lastOrNull ?? '';
             debugPrint('GdAHome Muro: la pagina comincia ($pagina)');
+            BarraDellAvvio.passo(PassoDellAvvio.paginaComincia);
           }
         },
         onPageFinished: (_) {
-          if (sulMuro) debugPrint('GdAHome Muro: la pagina è caricata');
+          if (sulMuro) {
+            debugPrint('GdAHome Muro: la pagina è caricata');
+            BarraDellAvvio.passo(PassoDellAvvio.paginaCaricata);
+          }
           if (iPhone) unawaited(_vibraSullIPhone(controllore));
           quandoCaricata();
         },
