@@ -14,6 +14,24 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.72
+
+- **L'aggiornamento compare in Home Assistant solo quando è pronto.** Prima
+  compariva appena il rilascio era fatto, una ventina di minuti prima che le
+  immagini dell'add-on fossero pubblicate: chi premeva «Aggiorna» in quel
+  momento — o sempre, se la costruzione falliva, come con la 1.19.71 — si
+  prendeva «An unknown error occurred with app …_gdahome». Ora il numero
+  nuovo arriva al negozio solo dopo che le immagini di tutte le architetture
+  sono pubblicate.
+- **Mai più «502: Bad Gateway» senza spiegazione.** Se l'add-on non riesce
+  ad avviarsi — il disco di Home Assistant pieno, la porta dell'app già presa
+  da un altro programma — prima restava acceso ma muto, e la plancia nella
+  barra laterale diceva solo «502: Bad Gateway». Ora la porta della plancia si
+  apre per prima, sempre: con la porta dell'app occupata la plancia funziona
+  lo stesso e il registro dice quale porta cambiare; e se l'avvio cade, la
+  pagina dice «GdAHome non è partito» con il motivo, e l'add-on riprova da
+  solo ogni 30 secondi.
+
 ## 1.19.71
 
 - **Le luci del pannello a muro si mettono in fila come vuoi.** Nella pagina

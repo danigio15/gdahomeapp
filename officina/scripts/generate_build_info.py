@@ -120,6 +120,13 @@ def gdahome_version() -> str:
     a ogni aggiornamento (``strumenti/sigilla-la-plancia.mjs``). Fuori dal
     deposito di gdahome resta quello del manifesto.
     """
+    # Dalla 1.19.71 il numero che si rilascia sta in ``ponte/VERSIONE``: il
+    # ``version`` del manifesto e' quello che il negozio offre, e lo scrive la
+    # CI solo quando le immagini ci sono (``immagini-add-on.yml``, «Il
+    # negozio»). La plancia dice il numero che si sta rilasciando.
+    versione = REPOSITORY / "ponte/VERSIONE"
+    if versione.is_file() and versione.read_text().strip():
+        return versione.read_text().strip()
     config = REPOSITORY / "ponte/config.yaml"
     if config.is_file():
         match = re.search(r'^version:\s*"([^"]+)"', config.read_text(), re.M)

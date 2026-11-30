@@ -18,6 +18,7 @@ COPY package.json /app/
 # sta girando. Senza questa riga `versioneDelPonte()` dentro l'add-on torna
 # vuoto, e il confronto non si puo' nemmeno fare.
 COPY config.yaml /app/
+COPY VERSIONE /app/
 COPY console/ /app/console/
 # La cartina: il file che il ponte copia nella `www` di Home Assistant perche'
 # la voce nella barra laterale sappia aprire la plancia.

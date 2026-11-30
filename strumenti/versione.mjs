@@ -38,6 +38,16 @@ import { fileURLToPath } from "node:url";
 
 const RADICE = dirname(dirname(fileURLToPath(import.meta.url)));
 const MANIFESTO = join(RADICE, "ponte", "config.yaml");
+/* Il numero che si rilascia (dalla 1.19.71). Il `version` del manifesto e'
+ * quello che il negozio di Home Assistant **offre**: se cambiava al merge,
+ * l'aggiornamento compariva prima che le immagini fossero su ghcr.io, e chi
+ * premeva «Aggiorna» in quei venti minuti — o per sempre, se la costruzione
+ * falliva — si prendeva «An unknown error occurred with app …_gdahome». Ora
+ * qui si scrive `ponte/VERSIONE`, e il manifesto lo porta avanti la CI solo a
+ * immagini pubblicate (`.github/workflows/immagini-add-on.yml`, «Il
+ * negozio»). */
+const VERSIONE_DA_RILASCIARE = join(RADICE, "ponte", "VERSIONE");
+export const laVersioneDaRilasciare = (testo) => String(testo || "").trim();
 const PUBSPEC = join(RADICE, "app", "pubspec.yaml");
 /* E il terzo posto: il numero che l'app **fa vedere**.
  *
@@ -133,10 +143,13 @@ function controlla(quale, { quattro = true } = {}) {
 /* L'add-on: il manifesto, e la versione che la plancia dice di se'. */
 function scriviLAddon(quale) {
   const pezzi = controlla(quale);
-  const manifesto = readFileSync(MANIFESTO, "utf8");
-  const prima = laVersioneDellAddon(manifesto);
-  writeFileSync(MANIFESTO, manifesto.replace(/^version: "[^"]+"$/m, `version: "${quale}"`), "utf8");
-  process.stdout.write(`l'add-on: ${prima || "?"} → ${quale}\n`);
+  const prima = existsSync(VERSIONE_DA_RILASCIARE)
+    ? laVersioneDaRilasciare(readFileSync(VERSIONE_DA_RILASCIARE, "utf8"))
+    : laVersioneDellAddon(readFileSync(MANIFESTO, "utf8"));
+  writeFileSync(VERSIONE_DA_RILASCIARE, `${quale}\n`, "utf8");
+  process.stdout.write(
+    `l'add-on: ${prima || "?"} → ${quale} (il negozio la offre quando le immagini sono pubblicate)\n`,
+  );
   /* La plancia dichiara il numero a tre cifre: il quarto e' una correzione
    * dell'add-on, e la plancia dentro e' la stessa. */
   scriviLOrigine(pezzi.slice(0, 3).join("."));
@@ -236,9 +249,12 @@ const String numeroDiQuestApp = "${nome} (${costruzione})";
 }
 
 function dimmi() {
-  const addon = laVersioneDellAddon(readFileSync(MANIFESTO, "utf8"));
+  const negozio = laVersioneDellAddon(readFileSync(MANIFESTO, "utf8"));
+  const addon = existsSync(VERSIONE_DA_RILASCIARE)
+    ? laVersioneDaRilasciare(readFileSync(VERSIONE_DA_RILASCIARE, "utf8"))
+    : negozio;
   const app = laVersioneDellApp(readFileSync(PUBSPEC, "utf8"));
-  process.stdout.write(`add-on: ${addon}\napp:    ${app}\n`);
+  process.stdout.write(`add-on: ${addon} (nel negozio: ${negozio || "?"})\napp:    ${app}\n`);
   /* E la plancia. Sta qui perche' e' il posto dove si va a guardare quando i
    * numeri non tornano, ed era proprio quello a non tornare. */
   try {
