@@ -30,25 +30,12 @@ contrario.
   mai indietro. Se l'app riparte molto dopo l'accensione (un aggiornamento)
   la barra parte dal 10%. Serve l'animazione d'avvio nuova di GdAHome OS.
 
-- **L'app non resta più a «sto cercando la casa» dopo tanti riavvii di
-  GdAHome in Home Assistant.** Con l'add-on che si riavviava molte volte di
-  fila, l'app poteva fermarsi su «casa non connessa» finché non si
-  riavviava il telefono, mentre la console diceva il telefono collegato. Le
-  strade per cui succedeva erano diverse, e ora sono chiuse tutte:
-  - se la casa si spegne proprio mentre il telefono sta entrando, dopo venti
-    secondi senza risposta l'app riprova da sola invece di aspettare per
-    sempre;
-  - riprendendo in mano il telefono mentre l'app stava entrando, il
-    tentativo vecchio si chiude e non fa più cadere quello nuovo (né spegne
-    la casa come se il telefono fosse stato staccato);
-  - un messaggio grande che non si riusciva ad aprire — la casa intera, la
-    plancia — fermava la lettura di tutto quello che veniva dopo, anche dopo
-    essersi ricollegati: ora il collegamento se ne accorge, si rifà e
-    riparte pulito;
-  - il pezzo dell'app che apre i messaggi grandi, se si blocca o si chiude,
-    adesso rinasce da solo, e intanto quei messaggi si aprono lo stesso;
-  - un tentativo di entrare che scade non lascia più collegamenti aperti
-    verso la casa.
+- **L'app non resta più a «sto cercando la casa»**: dopo tanti riavvii di
+  GdAHome in Home Assistant l'app poteva fermarsi su «casa non connessa»
+  finché non si riavviava il telefono. Ora riprova da sola se la casa non
+  risponde mentre entra, un tentativo vecchio non fa più cadere quello
+  nuovo, un messaggio grande che non si apre non blocca più tutto il resto,
+  e un tentativo scaduto non lascia collegamenti aperti.
 - **Dopo una prima apertura andata male, l'app torna a dire come va.** Se la
   prima volta la casa non rispondeva, dopo l'app non diceva più «mi sto
   ricollegando» quando il collegamento cadeva, e al ritorno non rileggeva
