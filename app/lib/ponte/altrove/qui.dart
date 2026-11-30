@@ -4,6 +4,10 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+/* Le stesse regole del telefono, anche se qui non c'e' nessun aiutante che
+ * possa cadere: chi chiama le nomina senza sapere su quale strada sta. */
+export 'comune.dart';
+
 /// Fa [lavoro] e ne torna il risultato. Qui: sullo stesso filo.
 Future<R> altrove<R>(FutureOr<R> Function() lavoro) async => await lavoro();
 

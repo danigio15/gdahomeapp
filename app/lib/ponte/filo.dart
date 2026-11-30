@@ -87,6 +87,10 @@ enum StatoDelFilo {
 /// sempre la stessa istanza.
 typedef TrovaLApprodo = Future<Approdo> Function();
 
+/// Come si legge un messaggio grande: dai byte al JSON, da qualche parte che
+/// non sia il filo che disegna lo schermo.
+typedef LeggiIGrandi = Future<Object?> Function(Uint8List grezzo);
+
 class Filo {
   Filo({
     required TrovaLApprodo approdo,
@@ -100,14 +104,17 @@ class Filo {
     this.silenzioMassimo = const Duration(seconds: 90),
     this.pazienzaAlRisveglio = const Duration(seconds: 6),
     this.attesaDellApertura = const Duration(seconds: 20),
+    this.attesaDellIngresso = const Duration(seconds: 20),
     this.attesaAFreddo = const Duration(milliseconds: 400),
     this.quantiTentativiAFreddo = 6,
     bool legameGiaVisto = false,
     this.quandoLega,
     this.quandoDiceNo,
     this.quandoEStaccato,
+    LeggiIGrandi? leggiIGrandi,
   }) : _trovaLApprodo = approdo,
        _apri = apri ?? PresaSuWebSocket.apri,
+       _leggiIGrandi = leggiIGrandi ?? _leggiAltrove,
        _legameVisto = legameGiaVisto;
 
   /// Un filo verso un indirizzo solo, che non cambia mai. Serve alle prove.
@@ -123,10 +130,12 @@ class Filo {
     Duration silenzioMassimo = const Duration(seconds: 90),
     Duration pazienzaAlRisveglio = const Duration(seconds: 6),
     Duration attesaDellApertura = const Duration(seconds: 20),
+    Duration attesaDellIngresso = const Duration(seconds: 20),
     Duration attesaAFreddo = const Duration(milliseconds: 400),
     int quantiTentativiAFreddo = 6,
     bool legameGiaVisto = false,
     void Function()? quandoLega,
+    LeggiIGrandi? leggiIGrandi,
   }) : this(
          approdo: (() async => Approdo.diretto(DaDove.daDentro, indirizzo)),
          segno: segno,
@@ -139,13 +148,25 @@ class Filo {
          silenzioMassimo: silenzioMassimo,
          pazienzaAlRisveglio: pazienzaAlRisveglio,
          attesaDellApertura: attesaDellApertura,
+         attesaDellIngresso: attesaDellIngresso,
          attesaAFreddo: attesaAFreddo,
          quantiTentativiAFreddo: quantiTentativiAFreddo,
          legameGiaVisto: legameGiaVisto,
          quandoLega: quandoLega,
+         leggiIGrandi: leggiIGrandi,
        );
 
   final TrovaLApprodo _trovaLApprodo;
+
+  /* Come si leggono i messaggi grandi: di serie altrove, nell'aiutante.
+   * Si cambia solo nelle prove, per vedere cosa succede quando una lettura
+   * resta appesa. */
+  final LeggiIGrandi _leggiIGrandi;
+
+  static Future<Object?> _leggiAltrove(Uint8List grezzo) =>
+      /* E i byte ci vanno **trasferiti**: spedirli copiati vorrebbe dire
+       * pagare qui la copia che si sta cercando di non fare. */
+      altroveCoiByte(grezzo, _daByteAlJson.convert);
 
   /// Il segno: fa entrare. Viaggia dentro il cifrato, mai in chiaro.
   final String segno;
@@ -222,6 +243,20 @@ class Filo {
   /// niente.
   final Duration attesaDellApertura;
 
+  /// Quanto si aspetta, a presa aperta e mano stretta, che la casa dica
+  /// `auth_ok`.
+  ///
+  /// E' il tratto che mancava fra [attesaDellApertura] e il battito: la presa
+  /// e' su, la stretta cifrata e' andata, e si aspetta che la casa dica
+  /// `auth_required` e poi `auth_ok`. Il battito pero' parte solo da dentro,
+  /// e prima di questa scadenza li' non guardava niente nessuno: se il filo
+  /// moriva proprio in quel momento senza chiudersi — la casa che si riavvia,
+  /// tredici volte in una mattina — il filo restava a «chiamando» per sempre,
+  /// senza piu' un tentativo, e l'app a «sto cercando la casa» finche' non si
+  /// riavviava il telefono. Mentre la console della casa, che aveva visto
+  /// entrare il telefono, lo diceva collegato.
+  final Duration attesaDellIngresso;
+
   /// Quanto si aspetta quando la rete del telefono non c'e' ancora, e quante
   /// volte prima di chiamarla caduta.
   ///
@@ -261,12 +296,23 @@ class Filo {
   /* Quello che arriva si legge **in fila**: aprire un messaggio grosso e'
    * asincrono — va altrove, e torna — e senza la fila la risposta a una
    * sottoscrizione potrebbe farsi sorpassare dal primo evento di quella
-   * stessa sottoscrizione. */
+   * stessa sottoscrizione.
+   *
+   * La fila e' **di una presa**, non del filo: quando la presa si stacca si
+   * ricomincia da una fila vuota (`_stacca`). Prima era una sola per tutta
+   * la vita del filo, e una lettura rimasta appesa — l'aiutante piantato
+   * con un messaggio grande in mano — la teneva ferma per sempre: le prese
+   * nuove ci mettevano in fondo i loro messaggi, `auth_ok` compreso, e
+   * nessuno li leggeva piu'. Quello che resta indietro nella fila vecchia
+   * lo scarta la generazione. */
   Future<void> _codaInEntrata = Future<void>.value();
 
   /* Cresce a ogni caduta: un messaggio rimasto in fila da prima non si
    * consegna piu', e' di un filo che non c'e'. */
   int _generazione = 0;
+
+  /* Il tempo massimo per entrare, a presa montata: vedi [attesaDellIngresso]. */
+  Timer? _ingresso;
 
   int _cadute = 0;
 
@@ -613,13 +659,43 @@ class Filo {
       return;
     }
 
+    /* Se c'era gia' una presa — montata e non ancora dentro, che e' quella
+     * che il risveglio lascia perdere — la si stacca **prima** di montare
+     * questa. Prima la nuova si scriveva sopra la vecchia senza chiuderla, e
+     * la vecchia restava viva e ascoltata: quando il ponte la chiudeva, dopo
+     * i suoi quindici secondi senza `auth`, la sua chiusura arrivava qui come
+     * una caduta e buttava giu' **la nuova**. E se dalla vecchia arrivava un
+     * `auth_ok`, il filo si diceva dentro e mandava comandi sulla nuova prima
+     * che si fosse presentata: la casa rispondeva `auth_invalid`, e il filo
+     * si spegneva per sempre come per un telefono staccato. */
+    if (_presa != null) _stacca();
     _presa = presa;
     _approdo = dove;
+    /* Da qui al `auth_ok` il battito non c'e' ancora: lo sostituisce questa
+     * scadenza. Vedi [attesaDellIngresso]. */
+    _ingresso?.cancel();
+    _ingresso = Timer(attesaDellIngresso, () {
+      _ingresso = null;
+      if (!identical(_presa, presa) || dentro || _spentoApposta) return;
+      _caduto(
+        inLingua(
+          it: 'la casa non ha detto auth_ok in tempo',
+          en: 'your home did not say auth_ok in time',
+        ),
+      );
+    });
+    /* Ogni cosa che arriva da una presa vale solo finche' quella presa e'
+     * la presa del filo. Staccarla cancella anche l'ascolto, ma un evento
+     * gia' partito puo' arrivare lo stesso: e una presa vecchia non deve
+     * poter far cadere, ne' far entrare, quella nuova. */
     _ascolto = presa.messaggi.listen(
-      _arrivato,
+      (grezzo) {
+        if (identical(_presa, presa)) _arrivato(grezzo);
+      },
       /* Il perche' e' quello che ha detto chi ha chiuso, quando l'ha detto:
        * vedi `PresaSuWebSocket.messaggi`. */
       onError: (Object errore) {
+        if (!identical(_presa, presa)) return;
         if (errore is PremiumRichiesto) quandoDiceNo?.call(errore);
         _caduto(
           errore is ErroreDelPonte
@@ -630,9 +706,12 @@ class Filo {
                 ),
         );
       },
-      onDone: () => _caduto(
-        inLingua(it: 'il filo si è chiuso', en: 'the connection closed'),
-      ),
+      onDone: () {
+        if (!identical(_presa, presa)) return;
+        _caduto(
+          inLingua(it: 'il filo si è chiuso', en: 'the connection closed'),
+        );
+      },
       cancelOnError: false,
     );
   }
@@ -681,9 +760,7 @@ class Filo {
   void _unMessaggio(Uint8List grezzo) {
     _messaggiArrivati += 1;
     _byteArrivati += grezzo.length;
-    /* Qualunque cosa arrivi dice che il filo e' vivo: un fiume di eventi
-     * non e' silenzio, anche se il pong ai colpetti sta in fila dietro. */
-    _vistoIl = DateTime.now();
+    /* Il filo vivo lo dice `_leggi`, non questo: vedi li'. */
     final generazione = _generazione;
     _codaInEntrata = _codaInEntrata
         .then((_) => _leggi(grezzo, generazione))
@@ -694,6 +771,17 @@ class Filo {
 
   Future<void> _leggi(Uint8List grezzo, int generazione) async {
     if (generazione != _generazione) return;
+
+    /* Qualunque cosa arrivi dice che il filo e' vivo: un fiume di eventi non
+     * e' silenzio, anche se il pong ai colpetti sta in fila dietro.
+     *
+     * Ma lo dice **quando tocca a lei**, non quando arriva. Prima si segnava
+     * all'arrivo, e una fila ferma — una lettura appesa davanti a tutti —
+     * sembrava viva finche' la casa continuava a parlare: i pong arrivavano,
+     * il battito era contento, e nessun messaggio veniva piu' letto. Un
+     * filo che riceve e non legge e' morto quanto uno che tace, e cosi' il
+     * battito lo vede: cade, la presa si stacca, e la fila riparte vuota. */
+    _vistoIl = DateTime.now();
 
     /* Quello che si e' mandato per conto di qualcun altro torna a lui,
      * qualunque cosa sia: la risposta, gli eventi, un pong. Si guarda prima
@@ -723,17 +811,31 @@ class Filo {
      * stringa in mezzo non esiste. */
     final Map<String, dynamic> detto;
     try {
-      final letto = grezzo.length < Busta.sogliaAltrove
-          ? Lavori.io.subito(
-              'messaggi letti qui',
-              () => _daByteAlJson.convert(grezzo),
-            )
-          : await Lavori.io.conto(
-              'messaggi letti altrove',
-              /* E i byte ci vanno **trasferiti**: spedirli copiati vorrebbe
-               * dire pagare qui la copia che si sta cercando di non fare. */
-              () => altroveCoiByte(grezzo, _daByteAlJson.convert),
-            );
+      Object? letto;
+      if (grezzo.length < Busta.sogliaAltrove) {
+        letto = Lavori.io.subito(
+          'messaggi letti qui',
+          () => _daByteAlJson.convert(grezzo),
+        );
+      } else {
+        try {
+          letto = await Lavori.io.conto(
+            'messaggi letti altrove',
+            () => _leggiIGrandi(grezzo),
+          );
+        } on AiutanteCaduto {
+          /* L'aiutante e' caduto con il messaggio in mano: il messaggio non
+           * ha niente che non va, e buttarlo vorrebbe dire perdere una
+           * risposta o un evento — un `get_states` che non torna, una luce
+           * che a schermo resta com'era. Lo si legge qui: i byte sono ancora
+           * questi, all'aiutante ne era partita una copia. */
+          if (generazione != _generazione) return;
+          letto = Lavori.io.subito(
+            'messaggi letti qui',
+            () => _daByteAlJson.convert(grezzo),
+          );
+        }
+      }
       if (letto is! Map<String, dynamic>) return;
       detto = letto;
     } catch (_) {
@@ -791,6 +893,9 @@ class Filo {
   }
 
   void _entrato() {
+    /* Dentro: da qui in poi il silenzio lo guarda il battito. */
+    _ingresso?.cancel();
+    _ingresso = null;
     _tentativi = 0;
     _contoDal = DateTime.now();
     /* I lavori si contano dallo stesso momento del traffico: cosi' le due
@@ -1183,6 +1288,10 @@ class Filo {
     _riprova?.cancel();
     _riprova = null;
     _tentativi = 0;
+    /* E se una presa era gia' montata, ad aspettare un `auth_ok` che non
+     * arrivava, la si stacca adesso: la bussata nuova non deve trovarsela
+     * fra i piedi, ne' sentirne la chiusura come se fosse la sua. */
+    _stacca();
     unawaited(_bussa());
   }
 
@@ -1356,6 +1465,12 @@ class Filo {
 
   void _stacca() {
     _generazione += 1;
+    /* La fila si ricomincia vuota: vedi [_codaInEntrata]. Quello che era
+     * rimasto indietro nella vecchia, se mai finisce, trova la generazione
+     * cambiata e non consegna niente. */
+    _codaInEntrata = Future<void>.value();
+    _ingresso?.cancel();
+    _ingresso = null;
     _controlloAlRisveglio?.cancel();
     _controlloAlRisveglio = null;
     _approdo = null;

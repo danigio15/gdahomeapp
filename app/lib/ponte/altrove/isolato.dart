@@ -9,11 +9,24 @@
 /// Adesso c'e' un aiutante solo: si sveglia al primo lavoro, li fa in fila, e
 /// dopo mezzo minuto che non gli si chiede niente se ne va. Se serve ancora,
 /// rinasce.
+///
+/// **E se cade, rinasce lo stesso.** Un aiutante solo vuol dire anche un
+/// guasto solo per tutti: se muore o si pianta con un lavoro in mano, chi
+/// aspettava aspetta per sempre, e da li' nessuno apre piu' una busta grande
+/// ne' legge un messaggio grande. Si e' visto: dopo una mattinata di riavvii
+/// della casa l'app restava a «sto cercando la casa» finche' non si riavviava
+/// il telefono. Adesso la morte si sente (`onExit`, `onError`), ogni lavoro
+/// ha un tempo massimo, e un aiutante che non risponde si butta: chi
+/// aspettava riceve [AiutanteCaduto], e il lavoro dopo ne sveglia uno nuovo.
 library;
 
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
+
+import 'comune.dart';
+
+export 'comune.dart';
 
 /// Dopo quanto silenzio l'aiutante se ne va a dormire. Tenerlo acceso per
 /// sempre vorrebbe dire un filo del sistema fermo li' a non fare niente;
@@ -26,6 +39,10 @@ const Duration _sonnellino = Duration(seconds: 30);
 /// testo, numeri — e il risultato torna copiato. Per questo chi lo usa passa
 /// i byte della chiave e non la chiave, e ricostruisce dentro quello che gli
 /// serve.
+///
+/// Se l'aiutante cade mentre lo fa — muore, si pianta oltre
+/// [quantoPuoDurareUnLavoroAltrove], non nasce — solleva [AiutanteCaduto]:
+/// chi l'ha chiesto puo' rifarlo da se'.
 Future<R> altrove<R>(FutureOr<R> Function() lavoro) => _Aiutante.io.fai(lavoro);
 
 /// Byte che tornano da un lavoro fatto altrove, **trasferiti**.
@@ -43,8 +60,10 @@ Future<Uint8List> byteDaAltrove(FutureOr<Uint8List> Function() lavoro) async {
 
 /// Byte dati a un lavoro fatto altrove, **trasferiti**.
 ///
-/// Stessa cosa nell'altro verso, e per lo stesso motivo. In cambio, [byte]
-/// **non si usa piu'** dopo questa chiamata: sono andati.
+/// Stessa cosa nell'altro verso, e per lo stesso motivo. Quello che parte e'
+/// una copia fatta qui (`TransferableTypedData.fromList` copia, ed e' la
+/// copia che poi non costa niente spedire): [byte] restano dove sono, e chi
+/// ha visto cadere l'aiutante li puo' ancora leggere da se'.
 Future<R> altroveCoiByte<R>(
   Uint8List byte,
   FutureOr<R> Function(Uint8List) lavoro,
@@ -69,45 +88,72 @@ class _Aiutante {
 
   static final _Aiutante io = _Aiutante._();
 
-  Future<SendPort>? _acceso;
-  ReceivePort? _da;
+  /* L'aiutante di adesso, se c'e'. Ogni volta che rinasce e' un altro: vedi
+   * [_Vita]. */
+  _Vita? _acceso;
   Timer? _sonno;
   int _prossimo = 0;
-  final _inCorso = <int, Completer<Object?>>{};
 
   Future<R> fai<R>(FutureOr<R> Function() lavoro) async {
     _sonno?.cancel();
     _sonno = null;
-    final verso = await (_acceso ??= _sveglia());
+    final vita = _acceso ??= _sveglia();
+    final verso = await vita.verso;
     /* Fra l'attesa qui sopra e la spedizione qui sotto non gira niente
      * d'altro: le microattivita' passano prima dei timer, quindi l'aiutante
-     * non puo' addormentarsi proprio adesso. */
+     * non puo' addormentarsi proprio adesso. Puo' pero' essere caduto, se
+     * la notizia e' arrivata proprio in quel giro: allora non si spedisce a
+     * nessuno. */
+    if (vita.finita) {
+      throw const AiutanteCaduto('l\'aiutante se n\'è andato prima del lavoro');
+    }
     final numero = _prossimo++;
     final aspetta = Completer<Object?>();
-    _inCorso[numero] = aspetta;
-    verso.send([numero, lavoro]);
+    vita.inCorso[numero] = aspetta;
+    /* Un tempo massimo per **ogni** lavoro, fuori dalle zone come tutto il
+     * resto: nelle prove il tempo e' finto, e un timer del tempo finto non
+     * scadrebbe mai — o resterebbe li' a far fallire la prova.
+     *
+     * Senza, un aiutante piantato teneva in mano il lavoro per sempre, e con
+     * lui chi aspettava: il filo smetteva di leggere i messaggi grandi, le
+     * buste grandi non si aprivano piu', e l'app restava a «sto cercando la
+     * casa» finche' non si riavviava il telefono. Allo scadere
+     * quell'aiutante non si aspetta piu': lo si butta, e il prossimo lavoro
+     * ne sveglia un altro. */
+    final quanto = quantoPuoDurareUnLavoroAltrove;
+    final scadenza = Zone.root.run(
+      () => Timer(quanto, () {
+        _butta(
+          vita,
+          AiutanteCaduto(
+            'l\'aiutante non ha finito in tempo (${quanto.inMilliseconds} ms)',
+          ),
+        );
+      }),
+    );
     try {
+      verso.send([numero, lavoro]);
       return await aspetta.future as R;
     } finally {
-      _inCorso.remove(numero);
+      scadenza.cancel();
+      vita.inCorso.remove(numero);
       _forseDormi();
     }
   }
 
-  Future<SendPort> _sveglia() {
+  _Vita _sveglia() {
+    final vita = _Vita();
     /* Fuori da qualunque zona: nelle prove il tempo e' finto, e un aiutante
      * che nasce dentro il tempo finto non nascerebbe mai. */
-    return Zone.root.run(() async {
-      final da = ReceivePort();
-      _da = da;
-      final prima = Completer<SendPort>();
-      da.listen((dynamic risposta) {
+    Zone.root.run(() {
+      vita.da.listen((dynamic risposta) {
         if (risposta is SendPort) {
-          if (!prima.isCompleted) prima.complete(risposta);
+          vita.svegliaScaduta?.cancel();
+          if (!vita.prima.isCompleted) vita.prima.complete(risposta);
           return;
         }
         final detto = risposta as List<Object?>;
-        final chiAspetta = _inCorso[detto[0] as int];
+        final chiAspetta = vita.inCorso[detto[0] as int];
         if (chiAspetta == null || chiAspetta.isCompleted) return;
         final male = detto[2];
         if (male == null) {
@@ -116,20 +162,58 @@ class _Aiutante {
           chiAspetta.completeError(LavoroAndatoStorto('$male'));
         }
       });
-      try {
-        await Isolate.spawn(_aiuta, da.sendPort, errorsAreFatal: false);
-      } catch (errore) {
-        da.close();
-        _da = null;
-        _acceso = null;
-        rethrow;
-      }
-      return prima.future;
+      /* Quando l'aiutante muore — finito il sonnellino, o per un guasto — lo
+       * si viene a sapere qui. Prima non lo diceva nessuno: un aiutante morto
+       * con dei lavori in mano li lasciava appesi per sempre, e il lavoro
+       * dopo andava a bussare a una porta che non si apriva piu'. */
+      vita.uscita.listen((_) {
+        _butta(vita, const AiutanteCaduto('l\'aiutante è morto'));
+      });
+      /* Un errore che nessuno ha preso, dall'altra parte: l'aiutante non e'
+       * piu' in uno stato di cui fidarsi, e i lavori che ha in mano non si sa
+       * se torneranno. Si butta, e il lavoro dopo ne sveglia uno nuovo. */
+      vita.errori.listen((dynamic errore) {
+        final detto = errore is List && errore.isNotEmpty ? errore[0] : errore;
+        _butta(vita, AiutanteCaduto('l\'aiutante è inciampato: $detto'));
+      });
+      /* Anche la nascita ha un tempo massimo: un isolato che non dice mai
+       * dove mandargli il lavoro e' uguale a uno morto. */
+      vita.svegliaScaduta = Timer(quantoPuoMetterciASvegliarsi, () {
+        if (vita.prima.isCompleted) return;
+        _butta(
+          vita,
+          const AiutanteCaduto('l\'aiutante non si è svegliato in tempo'),
+        );
+      });
+      Isolate.spawn(
+        _aiuta,
+        vita.da.sendPort,
+        errorsAreFatal: false,
+        onExit: vita.uscita.sendPort,
+        onError: vita.errori.sendPort,
+      ).then(
+        (isolato) {
+          vita.isolato = isolato;
+          /* Buttato mentre nasceva: lo si spegne appena c'e' da spegnere. */
+          if (vita.caduta) isolato.kill(priority: Isolate.immediate);
+        },
+        onError: (Object errore) {
+          _butta(vita, AiutanteCaduto('l\'aiutante non è nato: $errore'));
+        },
+      );
     });
+    return vita;
+  }
+
+  /// Questo aiutante non si usa piu': chi aspettava qualcosa da lui lo viene
+  /// a sapere adesso, e il prossimo lavoro ne sveglia uno nuovo.
+  void _butta(_Vita vita, AiutanteCaduto perche) {
+    if (identical(_acceso, vita)) _acceso = null;
+    vita.finisci(perche);
   }
 
   void _forseDormi() {
-    if (_inCorso.isNotEmpty) return;
+    if (_acceso?.inCorso.isNotEmpty ?? false) return;
     _sonno?.cancel();
     /* Anche questo fuori dalle zone: un timer da mezzo minuto dentro una
      * prova col tempo finto resterebbe li' a far fallire la prova. */
@@ -138,12 +222,65 @@ class _Aiutante {
 
   void _spegni() {
     _sonno = null;
-    if (_inCorso.isNotEmpty) return;
-    final acceso = _acceso;
+    final vita = _acceso;
+    if (vita == null || vita.inCorso.isNotEmpty) return;
     _acceso = null;
-    final da = _da;
-    _da = null;
-    acceso?.then((verso) => verso.send(null)).whenComplete(() => da?.close());
+    /* Un `null` gli dice «puoi andare»: se ne va da se', a lavori finiti. */
+    vita.verso.then((verso) => verso.send(null), onError: (Object _) {});
+    vita.finisci(null);
+  }
+}
+
+/// Una vita dell'aiutante: dalla nascita alla morte, con quello che ha in
+/// mano.
+///
+/// Sta tutta qui dentro perche' un aiutante che rinasce e' un altro, e le
+/// notizie di quello di prima — una morte che arriva tardi, un lavoro che
+/// torna dopo la scadenza — non devono toccare quello nuovo.
+class _Vita {
+  _Vita() {
+    /* Chi aspetta la nascita lo sa da [verso]; questo e' per quando la
+     * nascita fallisce e non la stava aspettando nessuno. */
+    prima.future.ignore();
+  }
+
+  final da = ReceivePort();
+  final uscita = ReceivePort();
+  final errori = ReceivePort();
+  final prima = Completer<SendPort>();
+  final inCorso = <int, Completer<Object?>>{};
+  Isolate? isolato;
+  Timer? svegliaScaduta;
+
+  /// Finita: non riceve piu' lavori, ne' notizie.
+  bool finita = false;
+
+  /// Finita per una caduta, e non per il sonnellino.
+  bool caduta = false;
+
+  Future<SendPort> get verso => prima.future;
+
+  /// Finisce questa vita. Con [perche] e' una caduta: i lavori in mano
+  /// falliscono, e l'isolato si spegne anche se stesse ancora girando. Senza
+  /// e' il sonnellino, e l'isolato se ne va da se'.
+  void finisci(AiutanteCaduto? perche) {
+    if (finita) return;
+    finita = true;
+    svegliaScaduta?.cancel();
+    da.close();
+    uscita.close();
+    errori.close();
+    if (perche == null) return;
+    caduta = true;
+    if (!prima.isCompleted) prima.completeError(perche);
+    /* `immediate`: un isolato piantato in un giro senza fine non arriverebbe
+     * mai a leggere una richiesta messa in fila. */
+    isolato?.kill(priority: Isolate.immediate);
+    final appesi = List.of(inCorso.values);
+    inCorso.clear();
+    for (final chiAspetta in appesi) {
+      if (!chiAspetta.isCompleted) chiAspetta.completeError(perche);
+    }
   }
 }
 
