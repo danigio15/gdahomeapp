@@ -74,6 +74,10 @@
 ///
 /// Le schermate che dicono qualcosa di vero — la casa non si trova, la
 /// plancia non c'e', la licenza — restano le loro: questa e' solo l'attesa.
+///
+/// Sul pannello a muro l'attesa e' un'altra, nello stesso posto: il logo
+/// dell'accensione fermo e la barra che continua quella dell'animazione
+/// d'avvio di Android (`muro/attesa_del_muro.dart`).
 library;
 
 import 'dart:math' as math;
@@ -82,6 +86,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../muro/attesa_del_muro.dart';
 import '../muro/sul_muro.dart';
 import '../parole.dart';
 import '../vestito/marchio.dart';
@@ -359,6 +364,10 @@ class _CaricamentoDellaPlanciaState extends State<CaricamentoDellaPlancia>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    /* Sul pannello l'attesa e' un'altra ([AttesaDelMuro]), col suo tempo:
+     * qui niente pezzi delle iniziali e niente orologio a ogni fotogramma,
+     * che su quel processore sono lavoro tolto alla plancia. */
+    if (sulMuro) return;
     final calmo = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     /* I pezzi del marchio per le iniziali: si chiedono una volta sola, e
      * calmi non servono. */
@@ -378,10 +387,21 @@ class _CaricamentoDellaPlanciaState extends State<CaricamentoDellaPlancia>
 
   @override
   Widget build(BuildContext context) {
-    /* Sul pannello l'attesa e' sempre blu notte: e' il seguito
-     * dell'animazione d'avvio e della schermata di GdAHome OS, e un fondo
-     * chiaro in mezzo era un lampo in piu' prima della plancia. */
-    final scuro = sulMuro || Theme.of(context).brightness == Brightness.dark;
+    /* Sul pannello l'attesa e' il seguito dell'animazione d'avvio di
+     * Android: lo stesso logo fermo e la stessa barra, che riparte da dove
+     * era e si riempie quando la plancia si vede (`muro/attesa_del_muro.dart`).
+     * Lo spettacolo qui sotto, sul muro, era un cambio grafico in piu' fra
+     * l'accensione e la plancia. */
+    if (sulMuro) {
+      return Semantics(
+        label: _perche,
+        liveRegion: true,
+        child: ExcludeSemantics(
+          child: AttesaDelMuro(uscita: _UscitaInCorso.di(context)),
+        ),
+      );
+    }
+    final scuro = Theme.of(context).brightness == Brightness.dark;
     final calmo = _calmo;
     final nome = widget.nome?.trim() ?? '';
     final via = _UscitaInCorso.di(context);
@@ -1867,6 +1887,11 @@ class UscitaDelCaricamento extends StatefulWidget {
   /// Quanto dura l'uscita calma, che sfuma soltanto.
   static const quantoSfuma = Duration(milliseconds: 260);
 
+  /// Quanto dura l'uscita sul pannello a muro: nella prima meta' la barra
+  /// si riempie ([AttesaDelMuro]), nell'ultimo 40% la schermata svanisce.
+  /// Niente cerchio che si apre: sul muro e' una barra sola, che finisce.
+  static const quantoDuraSulMuro = Duration(milliseconds: 700);
+
   @override
   State<UscitaDelCaricamento> createState() => _UscitaDelCaricamentoState();
 }
@@ -1884,9 +1909,13 @@ class _UscitaDelCaricamentoState extends State<UscitaDelCaricamento>
     animationBehavior: AnimationBehavior.preserve,
   )..addStatusListener((_) => setState(() {}));
 
-  /* Alla fine l'ultimo pezzo sfuma: il bordo d'oro non resta tagliato. */
+  /* Alla fine l'ultimo pezzo sfuma: il bordo d'oro non resta tagliato. Sul
+   * muro sfuma dopo che la barra si e' riempita. */
   late final Animation<double> _quanto = ReverseAnimation(
-    CurvedAnimation(parent: _via, curve: const Interval(0.7, 1)),
+    CurvedAnimation(
+      parent: _via,
+      curve: sulMuro ? const Interval(0.6, 1) : const Interval(0.7, 1),
+    ),
   );
 
   /* Calma, sfuma tutta, dall'inizio alla fine. */
@@ -1908,6 +1937,8 @@ class _UscitaDelCaricamentoState extends State<UscitaDelCaricamento>
       1,
       duration: _calma
           ? UscitaDelCaricamento.quantoSfuma
+          : sulMuro
+          ? UscitaDelCaricamento.quantoDuraSulMuro
           : UscitaDelCaricamento.quantoDura,
     );
   }

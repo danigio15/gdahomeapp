@@ -19,12 +19,19 @@ import 'package:flutter/widgets.dart';
 import 'casa/impostazioni.dart';
 import 'main.dart';
 import 'muro/avvio_muro.dart';
+import 'muro/barra_d_avvio.dart';
 import 'muro/sul_muro.dart';
 import 'muro/webview_vecchia.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   sulMuro = true;
+  /* Per primo, da quanto e' acceso il pannello: la barra dell'attesa riparte
+   * da dove l'ha lasciata l'animazione d'avvio di Android
+   * (`muro/barra_d_avvio.dart`). E intanto il logo dell'attesa si decodifica,
+   * cosi' c'e' gia' al primo fotogramma. */
+  await BarraDellAvvio.leggiLAccensione();
+  final ilLogo = ImmaginiDellAvvio.preparaPerLoSchermo();
   /* Prima di tutto la WebView: una troppo vecchia per la plancia, su
    * Android 7, faceva chiudere l'app a ogni apertura. Qui si dice e basta. */
   final webview = await versioneDellaWebView();
@@ -47,5 +54,6 @@ Future<void> main() async {
     pannelloAMuro: true,
   );
   await impostazioni.carica();
+  await ilLogo;
   runApp(AppDiCasa(impostazioni: impostazioni));
 }

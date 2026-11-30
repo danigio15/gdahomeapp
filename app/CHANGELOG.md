@@ -10,6 +10,17 @@ contrario.
 
 ## (prossima)
 
+- **Sul pannello a muro, all'accensione, una barra dice a che punto è.**
+  Sotto il logo dell'accensione di GdAHome OS una barra d'oro cresce dal
+  primo secondo, e l'app GdAHome Muro la continua da dove era fino a quando
+  la plancia si vede: allora si riempie e la schermata svanisce. È una barra
+  sola, con lo stesso logo fermo dall'inizio alla fine: al posto dell'attesa
+  animata dell'app (le iniziali, il lampo, i granelli) e dello schermo vuoto
+  fra l'animazione di Android e l'app. I passi veri dell'avvio — la plancia
+  che si accende, la pagina che si apre — la spingono avanti, e non torna
+  mai indietro. Se l'app riparte molto dopo l'accensione (un aggiornamento)
+  la barra parte dal 10%. Serve l'animazione d'avvio nuova di GdAHome OS.
+
 - **L'app non resta più a «sto cercando la casa» dopo tanti riavvii di
   GdAHome in Home Assistant.** Con l'add-on che si riavviava molte volte di
   fila, l'app poteva fermarsi su «casa non connessa» finché non si
