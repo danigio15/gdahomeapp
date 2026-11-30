@@ -10,6 +10,11 @@ contrario.
 
 ## (prossima)
 
+- **Sul pannello a muro la plancia arriva prima dopo un riavvio.**
+  All'accensione il Wi-Fi del pannello arriva dopo l'app, e l'app aspettava
+  fino a mezzo minuto fra un tentativo e l'altro di collegarsi alla casa: il
+  Salone è entrato 35 secondi dopo che la rete c'era già. Sul pannello ora
+  riprova al più ogni tre secondi.
 - **L'app non resta più a «sto cercando la casa» dopo tanti riavvii di
   GdAHome in Home Assistant.** Con l'add-on che si riavviava molte volte di
   fila, l'app poteva fermarsi su «casa non connessa» finché non si

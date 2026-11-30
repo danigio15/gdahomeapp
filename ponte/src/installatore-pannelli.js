@@ -3491,7 +3491,7 @@ export class Installatore {
      * poco dopo un'accensione: il registro e' corto. */
     await chiedi(
       "Avvio",
-      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; echo '-- chi si apre prima della plancia:'; logcat -b events -d 2>/dev/null | grep -E 'am_proc_start|am_create_activity|am_finish_activity|am_on_resume_called' | head -n 24; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | grep -v 'GdAHome Muro: prossimit' | tail -n 16",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; echo '-- il Wi-Fi collegato:'; logcat -d 2>/dev/null | grep -E 'CTRL-EVENT-CONNECTED|ConnectivityService: NetworkAgentInfo.*WIFI.*CONNECTED|wlan0: link becomes ready' | head -n 3; echo '-- chi si apre prima della plancia:'; logcat -b events -d 2>/dev/null | grep -E 'am_proc_start|am_create_activity|am_finish_activity|am_on_resume_called' | head -n 24; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | grep -v 'GdAHome Muro: prossimit' | tail -n 30",
     );
     /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
      * che li dichiarano fuori da quelli di Android, le partizioni montate di
