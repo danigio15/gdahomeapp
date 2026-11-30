@@ -650,6 +650,8 @@ export class Installatore {
     avanti: dillo,
     fotoDiPrima = null,
     copiaDiPrima = "",
+    /* Le fasi del riavvio finale, per la barra della console. */
+    segui = () => {},
   }) {
     /* Il passo a cui si e' arrivati: un errore inatteso si segna li', non
      * sempre sulla «Verifica». */
@@ -755,13 +757,21 @@ export class Installatore {
       fase(3)("Fatto: il foglietto e' sul pannello, entra nella casa al riavvio", 100);
 
       // 5. Riavvio, e GdAHome OS che parte davvero
+      /* Le fasi del riavvio vanno anche a `segui`, che ne fa la barra della
+       * console (spento, Android pronto, GdAHome nella casa): e' lo stesso
+       * riavvio del tasto «Riavvia», visto da qui. */
       fase(4)("Il pannello si riavvia…", 5);
-      await this._riavvia(indirizzo);
+      segui("spegne");
+      await this._riavvia(indirizzo, { visto: (come) => segui("spento", come) });
       const dopo = await this._dopoIlRiavvio(indirizzo, {
         ...this.attesaDelRiavvio,
         dice: fase(4),
+        pronto: () => segui("android"),
       });
-      if (dopo.errore) return { errore: dopo.errore, passoRotto: 4, ...daPortare };
+      if (dopo.errore) {
+        segui("fermo", { errore: dopo.errore });
+        return { errore: dopo.errore, passoRotto: 4, ...daPortare };
+      }
 
       /* E il pannello e' entrato davvero nella casa? GdAHome OS ha aperto
        * GdAHome Muro, che legge il foglietto e si collega. Se non succede, il
@@ -775,6 +785,7 @@ export class Installatore {
         dice: fase(4),
       });
       if (entrato.abbinato) fase(4)("Fatto: GdAHome OS e' attivo e il pannello e' nella casa", 100);
+      segui(entrato.abbinato ? "tornato" : "fermo", { errore: entrato.errore || "" });
       await this.adb.stacca(indirizzo);
 
       return {
@@ -2365,8 +2376,14 @@ export class Installatore {
    * acceso da dodici ore. Adesso si prova il modo piu' diretto di Android
    * (`sys.powerctl`, quello che usa init), poi gli altri due, e dopo ognuno si
    * guarda: un pannello che smette di rispondere, o che risponde acceso da
-   * meno di prima, si e' riavviato. Torna se ce l'ha fatta. */
-  async _riavvia(indirizzo) {
+   * meno di prima, si e' riavviato. Torna se ce l'ha fatta.
+   *
+   * `visto({ come, accesoDa })` dice a chi segue il riavvio (la barra della
+   * console, `il-riavvio-del-pannello.js`) come lo si e' visto andare giu':
+   * "spento" se non risponde piu', "ripartito" coi secondi da cui e' acceso
+   * se ADB non e' caduto abbastanza in fretta da vederlo e l'uptime e' gia'
+   * ripartito da capo. */
+  async _riavvia(indirizzo, { visto = () => {} } = {}) {
     /* Da quanti secondi e' acceso: `null` se non risponde (si sta spegnendo),
      * `undefined` se risponde qualcosa che non si legge (non vale come
      * spento). */
@@ -2403,7 +2420,14 @@ export class Installatore {
       await this.adb.shell(indirizzo, comando, { root: true, attesa: 15_000 }).catch(() => {});
       for (let k = 0; k < 10; k += 1) {
         const ora = await accesoDa();
-        if (ora === null || (Number.isFinite(ora) && ora < prima)) return true;
+        if (ora === null) {
+          visto({ come: "spento" });
+          return true;
+        }
+        if (Number.isFinite(ora) && ora < prima) {
+          visto({ come: "ripartito", accesoDa: ora });
+          return true;
+        }
         await dorme(this.pausaDelRiavvio ?? 1_500);
       }
     }
@@ -2415,7 +2439,12 @@ export class Installatore {
    * un'app solo al riavvio, quindi solo adesso Android accetta la schermata
    * home, i permessi e il risparmio energetico per lui — e si guarda che sia
    * davvero li'. Come `gdahome-os.sh install` dopo `aspetta_avvio`. */
-  async _dopoIlRiavvio(indirizzo, { attesa = 5 * 60_000, pausa = 5_000, dice = () => {} } = {}) {
+  /* `pronto(accesoDa)` dice a chi segue il riavvio che Android ha finito di
+   * partire, prima di quello che si fa dopo. */
+  async _dopoIlRiavvio(
+    indirizzo,
+    { attesa = 5 * 60_000, pausa = 5_000, dice = () => {}, pronto: alPronto = () => {} } = {},
+  ) {
     const partito = Date.now();
     const fino = partito + attesa;
     /* Il tempo che passa, nella riga: un pannello che si riavvia sta un paio
@@ -2443,6 +2472,7 @@ export class Installatore {
           .catch(() => "");
         if (String(avviato).trim() === "1") {
           pronto = true;
+          alPronto();
           break;
         }
       }
@@ -2470,9 +2500,9 @@ export class Installatore {
     return { fatto: true };
   }
 
-  async riavvia({ indirizzo }) {
+  async riavvia({ indirizzo, visto }) {
     if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
-    if (!(await this._riavvia(indirizzo)))
+    if (!(await this._riavvia(indirizzo, { visto })))
       throw perUtente(
         "Il pannello non si e' riavviato: risponde ancora acceso come prima. Riprova, o staccalo un attimo dalla corrente.",
       );
