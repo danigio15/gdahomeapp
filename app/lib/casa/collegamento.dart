@@ -555,8 +555,9 @@ class Collegamento {
       /* Sul pannello, nel registro di Android: l'analisi dell'add-on mette
        * queste righe accanto ai passi dell'accensione, e si vede quanto del
        * minuto d'avvio e' il filo con la casa. */
-      if (sulMuro)
+      if (sulMuro) {
         debugPrint('GdAHome Muro: il filo con la casa: ${stato.name}');
+      }
       _forseEDiNuovoDentro();
       if (stato == StatoDelFilo.dentro && _stato == null) {
         /* Dentro, e la casa non si e' ancora letta: o ci sta pensando
