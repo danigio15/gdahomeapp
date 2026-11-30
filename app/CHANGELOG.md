@@ -8,6 +8,35 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## (prossima)
+
+- **L'app non resta più a «sto cercando la casa» dopo tanti riavvii di
+  GdAHome in Home Assistant.** Con l'add-on che si riavviava molte volte di
+  fila, l'app poteva fermarsi su «casa non connessa» finché non si
+  riavviava il telefono, mentre la console diceva il telefono collegato. Le
+  strade per cui succedeva erano diverse, e ora sono chiuse tutte:
+  - se la casa si spegne proprio mentre il telefono sta entrando, dopo venti
+    secondi senza risposta l'app riprova da sola invece di aspettare per
+    sempre;
+  - riprendendo in mano il telefono mentre l'app stava entrando, il
+    tentativo vecchio si chiude e non fa più cadere quello nuovo (né spegne
+    la casa come se il telefono fosse stato staccato);
+  - un messaggio grande che non si riusciva ad aprire — la casa intera, la
+    plancia — fermava la lettura di tutto quello che veniva dopo, anche dopo
+    essersi ricollegati: ora il collegamento se ne accorge, si rifà e
+    riparte pulito;
+  - il pezzo dell'app che apre i messaggi grandi, se si blocca o si chiude,
+    adesso rinasce da solo, e intanto quei messaggi si aprono lo stesso;
+  - un tentativo di entrare che scade non lascia più collegamenti aperti
+    verso la casa.
+- **Dopo una prima apertura andata male, l'app torna a dire come va.** Se la
+  prima volta la casa non rispondeva, dopo l'app non diceva più «mi sto
+  ricollegando» quando il collegamento cadeva, e al ritorno non rileggeva
+  plancia e licenza. Ora lo fa sempre.
+- **Mettere l'app in tasca e riprenderla subito non la lascia senza casa.**
+  Se l'app tornava davanti proprio mentre stava chiudendo il collegamento,
+  poteva restare a «casa non connessa» con la casa in realtà collegata.
+
 ## 1.19.32
 
 - **Navigatore in auto, a metà schermo**: quando Android Auto divide lo

@@ -58,7 +58,14 @@ const RAFFICA = 600;
  * Un telefono che esce dal Wi-Fi non chiude niente: il socket resta li',
  * apparentemente aperto, finche' qualcuno non prova a scriverci. Senza questo
  * giro il ponte terrebbe in piedi un filo con Home Assistant per ogni telefono
- * che se n'e' andato. */
+ * che se n'e' andato.
+ *
+ * Dal centralino vale lo stesso, con una differenza: li' il colpetto non
+ * arriva al telefono (`canale.js`) e nessun pong torna indietro, quindi il
+ * segno di vita sono soltanto i messaggi veri — e l'app ne manda almeno uno
+ * ogni mezzo minuto, il suo `ping`. Un telefono morto dietro il centralino
+ * esce dopo lo stesso minuto e mezzo di uno morto in casa, invece di restare
+ * «collegato adesso» nella console finche' non se ne accorge il centralino. */
 const BATTITO = 30_000;
 const SILENZIO_MASSIMO = 90_000;
 
@@ -267,6 +274,9 @@ class Collegamento {
     this.gettoni = RAFFICA;
     this.ultimoGettone = Date.now();
     this.vistoIl = Date.now();
+    /* Quando il telefono e' entrato davvero (`auth_ok`): serve alla riga
+     * d'uscita, che dice quanto e' rimasto. */
+    this.entratoIl = null;
     this.battito = null;
     this._presentati = null;
     /* Se chi sta dall'altra parte amministra la casa, deciso alla stretta di
@@ -289,7 +299,8 @@ class Collegamento {
     this.presa.onChiusa = (motivo = "") => this._finito(motivo);
     /* Un telefono che riceve e non chiede — l'app ferma sulla home — non manda
      * niente per minuti, ed e' vivo lo stesso. Il pong e' il suo modo di dire
-     * che c'e'. */
+     * che c'e'. In casa: dal centralino il pong non c'e', e lo dicono i suoi
+     * `ping` (vedi `BATTITO`). */
     this.presa.onPong = () => {
       this.vistoIl = Date.now();
     };
@@ -647,6 +658,7 @@ class Collegamento {
     /* La presa vera, sotto quella cifrata, sa che adesso e' di qualcuno: chi
      * conta i fili ancora senza nome (`presa.js`) smette di contarla. */
     for (let presa = this.presa; presa; presa = presa.sotto) presa.presentata?.();
+    this.entratoIl = Date.now();
     this.ponte.registro?.info?.(`${dispositivo.nome} e' entrato da ${this.da}`);
     this.presa.manda(JSON.stringify({ type: "auth_ok", ha_version: NOME }));
   }
@@ -742,6 +754,9 @@ class Collegamento {
     this.chiuso = true;
     if (this.battito) clearInterval(this.battito);
     if (this._presentati) clearTimeout(this._presentati);
+    /* Chiudendo noi, la presa ci richiama in `_finito`, che trova `chiuso`
+     * e non scrive niente: la riga d'uscita si scrive qui. */
+    this._scriviLUscita(motivo);
     this.filo?.chiudi();
     this.presa.chiudi(codice, motivo);
     this.ponte.collegamenti.delete(this);
@@ -757,14 +772,43 @@ class Collegamento {
       clearTimeout(this._svuota);
       this._svuota = null;
     }
-    /* Perche' se n'e' andato. Un telefono che chiude l'app se ne va senza dire
-     * niente, e quello e' il caso normale; quando invece un motivo c'e' —
-     * l'abbiamo chiuso noi, o e' arrivato qualcosa di storto — va scritto, se
-     * no chi legge il registro non ha niente da cui partire. */
-    if (motivo && this.dispositivo) {
-      this.ponte.registro?.attenzione?.(`${this.dispositivo.nome} e' uscito: ${motivo}`);
-    }
+    this._scriviLUscita(motivo);
     this.filo?.chiudi();
     this.ponte.collegamenti.delete(this);
   }
+
+  /* Una riga d'uscita per ogni riga d'entrata: chi, da dove, dopo quanto, e
+   * perche' — o che un perche' non c'era.
+   *
+   * Prima si scriveva solo quando un motivo c'era, e solo se a chiudere era
+   * stato il telefono. Un'uscita per battito («nessun segno di vita»), che
+   * chiude il ponte, non lasciava niente; una caduta silenziosa nemmeno. Il
+   * registro di una mattina con tredici riavvii diceva tredici volte «e'
+   * entrato» e mai «e' uscito»: guardandolo, il telefono era sempre li'. Una
+   * riga per uscita e' una riga per entrata: il registro non cresce di piu'
+   * di quanto gia' crescesse per le entrate, e si legge come una storia.
+   *
+   * Solo per chi era entrato: chi apre e non si presenta non ha una riga
+   * d'entrata, e la sua uscita non direbbe niente a nessuno. */
+  _scriviLUscita(motivo = "") {
+    if (!this.dispositivo) return;
+    const quanto = durataDetta(Date.now() - (this.entratoIl ?? Date.now()));
+    const riga = `${this.dispositivo.nome} e' uscito da ${this.da} dopo ${quanto}`;
+    if (motivo) {
+      this.ponte.registro?.attenzione?.(`${riga}: ${motivo}`);
+      return;
+    }
+    this.ponte.registro?.info?.(`${riga}, senza un perche'`);
+  }
+}
+
+/* Quanto e' durato, come si dice a voce: «40 s», «12 min», «3 h 5 min». */
+export function durataDetta(millesimi) {
+  const secondi = Math.max(0, Math.round(millesimi / 1000));
+  if (secondi < 60) return `${secondi} s`;
+  const minuti = Math.floor(secondi / 60);
+  if (minuti < 60) return `${minuti} min`;
+  const ore = Math.floor(minuti / 60);
+  const resto = minuti % 60;
+  return resto ? `${ore} h ${resto} min` : `${ore} h`;
 }

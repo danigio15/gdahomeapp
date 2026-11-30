@@ -345,20 +345,28 @@ class Busta {
   Future<String> chiudi(String testo) async {
     final dodici = _nonce(mio, mando);
     final daComprimere = comprime && testo.length >= sogliaDiCompressione;
+    Future<String> qui() => Lavori.io.conto(
+      'buste chiuse qui',
+      () => _chiudiDavvero(chiave, dodici, testo, daComprimere),
+    );
     final String chiusa;
     if (testo.length < sogliaAltrove) {
-      chiusa = await Lavori.io.conto(
-        'buste chiuse qui',
-        () => _chiudiDavvero(chiave, dodici, testo, daComprimere),
-      );
+      chiusa = await qui();
     } else {
       final byte = await _byteDellaChiave();
-      chiusa = await Lavori.io.conto(
-        'buste chiuse altrove',
-        () => altrove(
-          () => _chiudiDavvero(SecretKey(byte), dodici, testo, daComprimere),
-        ),
-      );
+      chiusa = await Lavori.io
+          .conto(
+            'buste chiuse altrove',
+            () => altrove(
+              () =>
+                  _chiudiDavvero(SecretKey(byte), dodici, testo, daComprimere),
+            ),
+          )
+          /* L'aiutante e' caduto con la busta in mano: non e' la busta che
+           * non si chiude, e' chi la stava chiudendo. La si chiude qui — piu'
+           * lento, ma va — e il prossimo lavoro grande sveglia un aiutante
+           * nuovo. */
+          .onError<AiutanteCaduto>((_, _) => qui());
     }
     mando += 1;
     return chiusa;
@@ -437,18 +445,28 @@ class Busta {
     if (contatore != ricevo) throw const BustaGuasta('busta fuori ordine');
 
     final Uint8List dentro;
+    Future<Uint8List> qui() => Lavori.io.conto(
+      'buste aperte qui',
+      () => _apriDavvero(chiave, inBase64),
+    );
     try {
       if (inBase64.length < sogliaAltrove) {
-        dentro = await Lavori.io.conto(
-          'buste aperte qui',
-          () => _apriDavvero(chiave, inBase64),
-        );
+        dentro = await qui();
       } else {
         final byte = await _byteDellaChiave();
-        dentro = await Lavori.io.conto(
-          'buste aperte altrove',
-          () => byteDaAltrove(() => _apriDavvero(SecretKey(byte), inBase64)),
-        );
+        dentro = await Lavori.io
+            .conto(
+              'buste aperte altrove',
+              () =>
+                  byteDaAltrove(() => _apriDavvero(SecretKey(byte), inBase64)),
+            )
+            /* Come per chiudere: e' caduto chi la apriva, non la busta.
+             * Prima finiva nel `catch` qui sotto e diventava «la busta non si
+             * apre», cioe' «il filo e' stato toccato»: il filo cadeva, si
+             * ribussava, e alla prima busta grande — il `get_states` — si
+             * ricadeva, per sempre, perche' l'aiutante era sempre quello
+             * piantato. Qui la si apre lo stesso, sul filo principale. */
+            .onError<AiutanteCaduto>((_, _) => qui());
       }
     } on BustaGuasta {
       rethrow;
