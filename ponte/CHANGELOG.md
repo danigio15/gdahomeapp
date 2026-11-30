@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.71
+
+- **Un pannello che perde ADB per un attimo non rovina più l'analisi (né
+  l'installazione).** Se il collegamento di adb resta appeso («device
+  offline») col pannello acceso — il Wi-Fi che si addormenta un attimo —
+  l'add-on si stacca, si ricollega e riprova da solo. Prima un'analisi del
+  Corridoio era quasi tutta «device offline», col pannello che dalla casa
+  dava segni di vita ogni cinque secondi.
+
 ## 1.19.70
 
 - **L'animazione d'avvio è il logo dell'accensione che gira.** Stesso
