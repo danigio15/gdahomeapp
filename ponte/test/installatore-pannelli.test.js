@@ -1433,6 +1433,43 @@ test("riavviare: si guarda che il pannello si sia riavviato davvero", async () =
   acceso += 0;
 });
 
+/* Chi segue il riavvio (la barra della console) sa come lo si e' visto
+ * andare giu': ADB caduto, o l'uptime ripartito da capo quando ADB non cade
+ * abbastanza in fretta da vederlo. E sa quando Android e' pronto. */
+test("riavviare: si dice come lo si e' visto spegnersi, e quando Android e' pronto", async () => {
+  const pannello = (cade) => {
+    let riavviato = false;
+    return {
+      connetti: async () => true,
+      shell: async (_i, comando) => {
+        if (comando.startsWith("cut -d")) {
+          if (riavviato && cade) throw new Error("device offline");
+          return riavviato ? "4.20\n" : "36000.5\n";
+        }
+        if (comando.includes("sys.powerctl")) riavviato = true;
+        if (comando === "getprop sys.boot_completed") return "1";
+        if (comando === "pm path com.gdahome.os")
+          return "package:/system/app/GdAHomeOS/GdAHomeOS.apk";
+        return "";
+      },
+    };
+  };
+  for (const [cade, atteso] of [
+    [true, { come: "spento" }],
+    [false, { come: "ripartito", accesoDa: 4.2 }],
+  ]) {
+    const visti = [];
+    const inst = new Installatore({ adb: pannello(cade), cartellaDeiPezzi: tmpdir() });
+    inst.pausaDelRiavvio = 1;
+    await inst.riavvia({ indirizzo: "1.2.3.4", visto: (v) => visti.push(v) });
+    assert.deepEqual(visti, [atteso]);
+  }
+  const inst = new Installatore({ adb: pannello(true), cartellaDeiPezzi: tmpdir() });
+  let pronto = 0;
+  await inst._dopoIlRiavvio("1.2.3.4", { attesa: 400, pausa: 10, pronto: () => (pronto += 1) });
+  assert.equal(pronto, 1);
+});
+
 /* Lo Shelly Wall Display ha Android 7 e una WebView vecchia: l'APK di una
  * WebView recente messo nella cartella condivisa si installa, e solo se
  * serve. Se Android lo rifiuta, lo si dice e si va avanti. */

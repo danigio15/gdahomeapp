@@ -19,6 +19,13 @@
 import { Archivio } from "./archivio.js";
 import { Adb, adbCE } from "./adb.js";
 import { Installatore, RITOCCO } from "./installatore-pannelli.js";
+import {
+  IlRiavvio,
+  seguiIlRiavvio,
+  stimaDelPannello,
+  PAUSA_DEI_CONTROLLI,
+  SCADENZA_DI_UNA_FASE,
+} from "./il-riavvio-del-pannello.js";
 import { join } from "node:path";
 
 /* Com'e' il logo dell'accensione, a parole. */
@@ -65,6 +72,15 @@ export class Pannelli {
     cartellaDeiPezzi = "/app/muro",
     avvia = undefined,
     adesso = () => Date.now(),
+    /* Il sonno fra un controllo e l'altro di un riavvio seguito: finto nelle
+     * prove, insieme ad `adesso`. Non tiene sveglio il processo. */
+    dorme = (ms) =>
+      new Promise((fatto) => {
+        setTimeout(fatto, ms).unref?.();
+      }),
+    /* Ogni quanto si guarda un pannello che si riavvia, e quanto si aspetta
+     * ogni fase prima di dire che si e' fermata. */
+    riavvio = { pausa: PAUSA_DEI_CONTROLLI, scadenza: SCADENZA_DI_UNA_FASE },
     riprovaDelRifiuto = { volte: 3, pausa: 3_000 },
     collegamenti = null,
   } = {}) {
@@ -85,6 +101,8 @@ export class Pannelli {
     this.dispositivi = dispositivi;
     this.plance = plance;
     this.adesso = adesso;
+    this.dorme = dorme;
+    this.riavvio = riavvio;
     /* I lavori in corso, per pannello: non si salvano su disco, vivono quanto
      * dura il lavoro. La console li segue. */
     this.lavori = new Map();
@@ -123,7 +141,15 @@ export class Pannelli {
       const lavoro = this.lavori.get(uno.id) || null;
       return {
         ...uno,
-        lavoro: lavoro ? { ...lavoro, passi: lavoro.passi.map((p) => ({ ...p })) } : null,
+        lavoro: lavoro
+          ? {
+              ...lavoro,
+              passi: lavoro.passi.map((p) => ({ ...p })),
+              /* Un riavvio seguito: le sue fasi, la barra e i secondi, fatti
+               * adesso (la barra avanza col tempo, non solo coi controlli). */
+              riavvio: lavoro.seguito ? lavoro.seguito.vista() : null,
+            }
+          : null,
         viaggio: this._inViaggio?.get(uno.id)?.viaggio || null,
       };
     });
@@ -713,6 +739,11 @@ export class Pannelli {
 
   async _esegui(pannello, passi) {
     const leggero = pannello.percorso === "leggero";
+    /* Il riavvio alla fine dell'installazione («Riavvio: il pannello si
+     * accende con GdAHome») si vede con la stessa barra del tasto «Riavvia»,
+     * dentro il suo passo (il quinto). Le fasi le dice l'installatore, che
+     * quel riavvio lo fa e lo aspetta per conto suo. */
+    const segui = (fase, dati = {}) => this._faseDelRiavvio(pannello, passi.oggetto, fase, dati, 4);
     const esito = await this.installatore[leggero ? "installaLeggero" : "installa"]({
       indirizzo: pannello.indirizzo,
       planciaId: pannello.planciaId,
@@ -722,7 +753,11 @@ export class Pannelli {
       /* Un nuovo tentativo riusa la copia di sicurezza di quello prima. */
       fotoDiPrima: pannello.copiaDaPortare || null,
       copiaDiPrima: leggero ? "" : pannello.copia || "",
+      segui,
     });
+    /* Un riavvio rimasto a meta' (un errore inatteso dell'installatore) non
+     * resta a girare nella barra. */
+    if (esito.errore || esito.avviso) passi.oggetto.seguito?.fermo(esito.errore || esito.avviso);
     if (esito.errore) {
       passi.male(esito.passoRotto ?? 0, esito.errore);
       /* Anche a meta' strada: cosa e' stato spento e dove sta la copia, per
@@ -802,6 +837,14 @@ export class Pannelli {
   _alLavoro(id) {
     const l = this.lavori.get(id);
     return Boolean(l && !l.finito);
+  }
+
+  /* C'e' un lavoro sul pannello, anche finito ma ancora a schermo. Tranne un
+   * riavvio finito («tornato in 47 s», o fermo col suo perche'): quello resta
+   * a schermo per chi guarda, ma non tiene fermi gli aggiornamenti. */
+  _occupato(id) {
+    const l = this.lavori.get(id);
+    return Boolean(l && !(l.tipo === "riavvio" && l.finito));
   }
 
   _portaLaCopia(pannello, { riprova = 10 * 60_000, attesa = 60_000 } = {}) {
@@ -1002,9 +1045,9 @@ export class Pannelli {
     let aggiornati = 0;
     for (const pannello of this.archivio.dati.pannelli) {
       this._nomeAlDispositivo(pannello);
-      if (pannello.stato !== "pronto" || this.lavori.has(pannello.id)) {
+      if (pannello.stato !== "pronto" || this._occupato(pannello.id)) {
         /* Anche un'installazione andata male puo' aver lasciato la copia. */
-        if (pannello.copiaDaPortare && !this.lavori.has(pannello.id)) this._portaLaCopia(pannello);
+        if (pannello.copiaDaPortare && !this._occupato(pannello.id)) this._portaLaCopia(pannello);
         continue;
       }
       const prova = await this.adb.provaCollegamento(pannello.indirizzo).catch(() => null);
@@ -1045,9 +1088,161 @@ export class Pannelli {
     setInterval(giro, ogni).unref?.();
   }
 
-  async _riavvia(pannello) {
-    await this.installatore.riavvia({ indirizzo: pannello.indirizzo });
-    return { fatto: true };
+  /* ─── Il riavvio seguito ───
+   *
+   * «Riavvia» non e' piu' un comando e via: e' un lavoro, con le sue fasi e la
+   * sua barra (`il-riavvio-del-pannello.js`), che gira qui nell'add-on e non
+   * nella console — chi la chiude e la riapre trova il punto giusto — e che
+   * dice alla fine «il pannello e' tornato in 47 s». Uno per pannello: chi lo
+   * chiede di nuovo mentre gira riceve quello in corso. Torna subito; la fine
+   * e' in `finito` (non va alla console) e il momento in cui il pannello e'
+   * andato giu' in `giu`. */
+  _riavvia(pannello) {
+    const gia = this.lavori.get(pannello.id);
+    if (gia && !gia.finito) {
+      if (gia.tipo === "riavvio")
+        return conLeAttese({ avviato: true, gia: true }, gia.seguito?.attese);
+      const e = new Error("Sul pannello c'e' gia' un lavoro in corso: aspetta che finisca.");
+      e.perUtente = true;
+      throw e;
+    }
+    const passi = this._lavoro(pannello.id, "Riavvio…", [
+      { nome: "Si spegne", dettaglio: "" },
+      { nome: "Android si accende", dettaglio: "" },
+      { nome: "GdAHome si apre", dettaglio: "" },
+    ]);
+    passi.oggetto.tipo = "riavvio";
+    const seguito = this._nuovoRiavvio(pannello, passi.oggetto, null);
+    passi.passo(0, "mando il riavvio e aspetto che si spenga");
+    let giu;
+    const andatoGiu = new Promise((fatto) => (giu = fatto));
+    const prima = seguito.quandoCambia;
+    seguito.quandoCambia = (r) => {
+      prima(r);
+      if (r.fase !== "spegne") giu(r.fase === "fermo" ? { errore: r.errore } : { fatto: true });
+    };
+    const finito = seguiIlRiavvio({
+      adb: this.adb,
+      indirizzo: pannello.indirizzo,
+      riavvio: seguito,
+      manda: ({ visto }) => this.installatore.riavvia({ indirizzo: pannello.indirizzo, visto }),
+      tornata: (soglia) => this._rientratoDopo(pannello, soglia),
+      adesso: this.adesso,
+      dorme: this.dorme,
+      pausa: this.riavvio?.pausa ?? PAUSA_DEI_CONTROLLI,
+      scadenza: this.riavvio?.scadenza ?? SCADENZA_DI_UNA_FASE,
+    })
+      .catch((errore) => seguito.fermo(messaggioDi(errore)))
+      .then(() => seguito.vista());
+    seguito.attese = { finito, giu: andatoGiu };
+    return conLeAttese({ avviato: true }, seguito.attese);
+  }
+
+  /* Un riavvio seguito nuovo, attaccato al lavoro (non si vede nel lavoro
+   * cosi' com'e': all'elenco va la sua `vista()`). I passi del lavoro gli
+   * vanno dietro, cosi' anche chi guarda solo i passi — la mattonella della
+   * Casa — sa a che punto e'. `passo`: in quale passo del lavoro sta, se il
+   * lavoro e' piu' grande del riavvio (l'installazione). */
+  _nuovoRiavvio(pannello, lavoro, passo) {
+    const seguito = new IlRiavvio({
+      adesso: this.adesso,
+      stima: stimaDelPannello(pannello),
+      passo,
+    });
+    Object.defineProperty(lavoro, "seguito", {
+      value: seguito,
+      enumerable: false,
+      writable: true,
+      configurable: true,
+    });
+    seguito.quandoCambia = (r) => this._passiDelRiavvio(pannello, lavoro, r);
+    return seguito;
+  }
+
+  _passiDelRiavvio(pannello, lavoro, r) {
+    const d = r.durate();
+    const di = (n) => (n == null ? "" : `${n} s`);
+    if (lavoro.tipo === "riavvio") {
+      const [spegne, android, app] = lavoro.passi;
+      if (d.spento != null)
+        spegne.dettaglio =
+          r.come === "ripartito"
+            ? `ripartito da capo, ${di(d.spento)}`
+            : `spento in ${di(d.spento)}`;
+      if (d.android != null) android.dettaglio = `pronto in ${di(d.android)}`;
+      const k = { spegne: 0, android: 1, app: 2 };
+      if (r.fase in k) {
+        lavoro.passi.forEach((p, i) => {
+          p.stato = i < k[r.fase] ? "fatto" : i === k[r.fase] ? "adesso" : "dopo";
+        });
+      } else if (r.fase === "tornato") {
+        app.dettaglio = `GdAHome nella casa in ${di(d.tornato)}`;
+        lavoro.passi.forEach((p) => (p.stato = "fatto"));
+        lavoro.titolo = `Il pannello e' tornato in ${di(d.tornato)}`;
+        lavoro.finito = true;
+      } else if (r.fase === "fermo") {
+        const i = k[r.ferma] ?? 0;
+        lavoro.passi.forEach((p, j) => {
+          if (j < i) p.stato = "fatto";
+        });
+        lavoro.passi[i].stato = "male";
+        lavoro.errore = r.errore;
+        lavoro.finito = true;
+      }
+    }
+    if (!r.finito) return;
+    if (r.fase === "tornato" && lavoro.tipo === "riavvio") {
+      /* Com'e' andato, per la stima della prossima volta: solo un riavvio
+       * del tasto, che e' un riavvio e basta (quello dell'installazione e' il
+       * primo con GdAHome OS, piu' lento). */
+      pannello.ultimoRiavvio = { ...d, il: this.adesso() };
+      pannello.acceso = true;
+      pannello.vistoIl = this.adesso();
+      this._salva();
+    }
+    if (lavoro.tipo !== "riavvio") return;
+    /* «Tornato in 47 s» resta a schermo un po', poi la scheda torna quella
+     * di sempre. Un riavvio fermo resta di piu', col suo perche': la console
+     * pero' e' libera, e un altro «Riavvia» lo sostituisce. */
+    const quanto = r.fase === "tornato" ? 20_000 : 10 * 60_000;
+    setTimeout(() => {
+      if (this.lavori.get(pannello.id) === lavoro) this.lavori.delete(pannello.id);
+    }, quanto).unref?.();
+  }
+
+  /* Le fasi del riavvio dell'installazione, dette dall'installatore. */
+  _faseDelRiavvio(pannello, lavoro, fase, dati, passo) {
+    if (fase === "spegne") {
+      this._nuovoRiavvio(pannello, lavoro, passo);
+      return;
+    }
+    const r = lavoro.seguito;
+    if (!r) return;
+    if (fase === "spento") r.spento(dati);
+    else if (fase === "android") r.android(dati);
+    else if (fase === "tornato") r.tornato(dati);
+    else if (fase === "fermo") r.fermo(dati.errore);
+  }
+
+  /* GdAHome Muro del pannello e' rientrato nella casa dopo `soglia`? L'ora
+   * in cui e' entrato il suo filo (`Ponte.comeECollegato`), o in cui ha
+   * bussato col suo segno (`dispositivi`, `vistoIl`); 0 se non ancora; `null`
+   * se non si puo' sapere: nessun dispositivo abbinato, o tolto dalla casa. */
+  _rientratoDopo(pannello, soglia) {
+    if (!pannello.dispositivo) return null;
+    const elenco =
+      typeof this.dispositivi?.elenco === "function" ? this.dispositivi.elenco() : null;
+    const uno = elenco ? elenco.find((d) => d.id === pannello.dispositivo) : null;
+    if (elenco && !uno) return null;
+    if (!elenco && typeof this.collegamenti !== "function") return null;
+    let quando = 0;
+    if (typeof this.collegamenti === "function")
+      for (const filo of this.collegamenti(pannello.dispositivo) || []) {
+        const il = Number(filo.entratoIl);
+        if (Number.isFinite(il) && il >= soglia && (!quando || il < quando)) quando = il;
+      }
+    if (!quando && uno && Number(uno.vistoIl) >= soglia) quando = Number(uno.vistoIl);
+    return quando;
   }
 
   /* Il pannello a muro che chiede qualcosa di se' (`ponte/pannello`, dal
@@ -1061,15 +1256,24 @@ export class Pannelli {
       e.perUtente = true;
       throw e;
     }
+    /* Il riavvio chiesto dal pannello si segue come quello del tasto: la
+     * console lo vede tornare. Al pannello si risponde quando e' andato giu',
+     * come prima (o col perche', se non ci va). */
     if (detto.cosa === "riavvia") {
-      await this.installatore.riavvia({ indirizzo: pannello.indirizzo });
+      const { giu } = this._riavvia(pannello);
+      const com = await giu;
+      if (com?.errore) {
+        const e = new Error(com.errore);
+        e.perUtente = true;
+        throw e;
+      }
       return { fatto: true };
     }
     /* «Perche' non metti un tasto aggiorna sulla plancia?» Dal menu del
      * pannello: l'aggiornamento parte come dalla console, e la risposta torna
      * subito — l'app che lo chiede e' una di quelle che si reinstallano. */
     if (detto.cosa === "aggiorna") {
-      if (this.lavori.has(pannello.id)) return { avviato: true, gia: true };
+      if (this._occupato(pannello.id)) return { avviato: true, gia: true };
       this._aggiorna(pannello);
       return { avviato: true };
     }
@@ -1337,6 +1541,14 @@ function messaggioDelDemone(errore) {
     .find(Boolean);
   const dettaglio = riga ? ` (${riga.replace(/^.*?adb\s*:\s*\S+\s*/i, "").slice(0, 160)})` : "";
   return `Il programma adb dentro l'add-on non parte${dettaglio}. Riavvia l'add-on; se si ripete, mandaci il registro dell'add-on.`;
+}
+
+/* Le attese di un lavoro (`finito`, `giu`) attaccate alla risposta ma fuori
+ * dal JSON: la console riceve `{ avviato }`, chi chiama da qui le aspetta. */
+function conLeAttese(risposta, attese = {}) {
+  for (const [nome, valore] of Object.entries(attese || {}))
+    Object.defineProperty(risposta, nome, { value: valore, enumerable: false });
+  return risposta;
 }
 
 function messaggioDi(errore) {

@@ -214,6 +214,11 @@ export class Ponte {
         da: String(uno.da || "?"),
         daCasa: uno.daCasa === true,
         vistoSecondiFa: Math.round((adesso - (uno.vistoIl || adesso)) / 1000),
+        /* Quando e' entrato davvero (`auth_ok`): un pannello che si riavvia
+         * e' tornato quando un suo filo entra dopo l'accensione (vedi
+         * `il-riavvio-del-pannello.js`). Un filo vecchio, rimasto appeso dal
+         * prima, ha un'ora di prima. */
+        entratoIl: uno.entratoIl ?? null,
       }));
   }
 

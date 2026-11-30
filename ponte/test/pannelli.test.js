@@ -1042,7 +1042,9 @@ test("il pannello chiede alla casa di riavviarsi o dello Zigbee: solo per se ste
   try {
     const inst = installatoreFinto();
     inst.zigbee = async ({ indirizzo, attivo }) => ({ indirizzo, attivo });
-    const pannelli = new Pannelli({ cartella: dir, installatore: inst, licenze: premium });
+    /* Il pannello torna subito: Android pronto da tre secondi. */
+    const adb = adbFinto({ "shell:sys.boot_completed": "1\n3.00" });
+    const pannelli = new Pannelli({ cartella: dir, adb, installatore: inst, licenze: premium });
     pannelli.archivio.dati.pannelli.push({
       id: "pm_s",
       indirizzo: "10.0.0.1",
@@ -1051,6 +1053,8 @@ test("il pannello chiede alla casa di riavviarsi o dello Zigbee: solo per se ste
     });
     assert.deepEqual(await pannelli.dalPannello("dm_s", { cosa: "riavvia" }), { fatto: true });
     assert.deepEqual(inst.fatti, ["riavvia"]);
+    /* Il riavvio si segue anche quando lo chiede il pannello. */
+    assert.equal((await pannelli.lavori.get("pm_s").seguito.attese.finito).fase, "tornato");
     assert.deepEqual(await pannelli.dalPannello("dm_s", { cosa: "zigbee", attivo: true }), {
       indirizzo: "10.0.0.1",
       attivo: true,
