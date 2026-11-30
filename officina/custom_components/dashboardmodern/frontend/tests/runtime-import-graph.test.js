@@ -11,6 +11,10 @@ const dynamicImportPattern = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
 const productionEntries = Object.freeze([
   "legacy/config.js",
   "legacy/modules-entry.js",
+  /* La pagina del pannello a muro (`muro.html`, che il ponte serve al
+   * pannello): il nucleo dei moduli e il solo pannello. */
+  "legacy/modules-entry-muro.js",
+  "src/sections/muro-runtime.js",
   "panel.js",
   "dashboard-card.js",
 ]);
@@ -1743,8 +1747,24 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // (che grafica c'e', 3D o pianta, la scelta di questo dispositivo) e
   // `sections/casa-3d/pianta.js` (i piani visti dall'alto, coi dispositivi da
   // toccare, dove il 3D non c'e': un tablet col solo WebGL 1).
+  // 587 con la plancia del solo pannello a muro: `legacy/modules-entry-muro.js`
+  // e `sections/muro-runtime.js` (i due ingressi della pagina del pannello),
+  // `legacy/nucleo-dei-moduli.js` (il magazzino e le porte dei dati, comuni ai
+  // due ingressi), `legacy/ritocchi-del-telefono.js` (i ritocchi della plancia
+  // del telefono, usciti da `build-info.js` perche' chi vuole solo la versione
+  // non se li tiri dietro), `sections/la-plancia-e-dipinta.js` (la bandiera
+  // della dipintura, alzata da tutti e due i runtime) e
+  // `core/l-indice-subito.js` (l'indice delle parole registrato subito per la
+  // plancia intera; il pannello italiano non lo scarica).
+  // 588 con `sections/lo-stile-dei-riquadri.js`: il foglio delle tessere
+  // con l'immagine, da solo, perche' lo installa anche il pannello a muro.
+  // 590 con il Clima rapido anche sul pannello a muro: `core/clima-rapido.js`
+  // (quali unita' stanno in Freddo e in Caldo, com'e' un tasto, cosa fa il
+  // tocco, cosa dice la riga in fondo) e `core/voci-termiche.js` (le voci
+  // della parte Caldo, la caldaia e le altre), usciti dalle sezioni del popup
+  // perche' il pannello non le carica.
   assert.ok(
-    relative.length <= 581,
+    relative.length <= 590,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

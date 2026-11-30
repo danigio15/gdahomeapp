@@ -20,7 +20,28 @@
  * browser (docs/LICENZE.md). Questo e' uno di quelli: il pannello si accende
  * solo se il ponte dice che gdahome e' Premium. Con Base la plancia resta
  * quella di sempre, e il config a muro resta scritto per il giorno dopo. */
-import { quickClimatePresetOf, quickClimateSteps } from "../core/quick-climate.js";
+import {
+  QUICK_CLIMATE_DEFAULT,
+  normalizeQuickClimate,
+  quickClimateHint,
+  quickClimatePresetOf,
+  quickClimateSteps,
+} from "../core/quick-climate.js";
+import {
+  passiDelClimaRapido,
+  suggerimentoDelClimaRapido,
+  tastoDelClimaRapido,
+  toccoDelClimaRapido,
+  unitaDelClimaRapido,
+} from "../core/clima-rapido.js";
+import {
+  daQuantoTempo,
+  rigaTermica,
+  voceTermicaCommutabile,
+  vociTermicheVive,
+} from "../core/voci-termiche.js";
+import { accesoPerIlConsumo } from "../core/consumo-del-clima.js";
+import { iconGlyphMarkup } from "./icon-engine-section.js";
 import { passoDelClima } from "../core/scala-clima.js";
 import {
   coppiaDelTermostato,
@@ -33,6 +54,7 @@ import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
 import {
   classeDelFondo,
   fondoMarkup,
+  immagineMarkup,
   immaginePulita,
   riquadroConImmagineMarkup,
 } from "../core/immagine-del-riquadro.js";
@@ -255,6 +277,9 @@ const state = (root[KEY] ||= {
   finestra: null,
   uscito: false,
   trascina: null,
+  /* Il dito posato su una luce dimmerabile, prima di sapere se e' un tocco
+   * o un trascinamento (`muoviLaLuce`). */
+  gesto: null,
   inAttesa: {},
   pressione: null,
   swipe: null,
@@ -462,6 +487,7 @@ function fonteDiQui() {
       invertiti: readJson("cd_stati_invertiti", []),
       rapidoGlobale: readJson("cd_clima_rapido", null),
       rapidoPerUnita: readJson("cd_clima_rapido_unita", {}),
+      termico: readJson("cd_termico_caldo", null),
       feste: readJson("cd_feste", null),
     },
   );
@@ -1309,8 +1335,14 @@ function luminosita(id) {
   if (state.inAttesa[id]?.luminosita !== undefined) return state.inAttesa[id].luminosita;
   const b = numero(attributi(id).brightness);
   if (!acceso(id)) return 0;
-  return b === null ? 100 : Math.max(1, Math.round((b / 255) * 100));
+  const p = b === null ? 100 : Math.max(1, Math.round((b / 255) * 100));
+  ultimaLuminosita.set(id, p);
+  return p;
 }
+/* L'ultima luminosita' vista di ogni luce: da spenta Home Assistant non la
+ * dice, e la tessera deve sapere fin dove riempirsi quando la si riaccende
+ * (`cardLuce`, `cambiaLaCartaSubito`). */
+const ultimaLuminosita = new Map();
 const dimmerabile = (id) => {
   const modi = attributi(id).supported_color_modes;
   if (Array.isArray(modi)) return modi.some((m) => m !== "onoff");
@@ -1388,11 +1420,9 @@ function vestito(argomenti) {
  * `dati` sono quelli del tocco di sempre, `classi` dicono quale e com'e'. */
 const tastoDiVetro = ({ classi = "", dati = "", scritta, etichetta, extra = "" }) =>
   `<button type="button" class="dm-rq-dt ${classi}" ${dati} aria-label="${esc(etichetta)}"${extra}>${scritta}</button>`;
-/* L'interruttore in vetro: un tasto vero nella card della luce, un segno
- * dentro le tessere (che sono gia' un tasto, e un tasto dentro un tasto non
- * si fa). */
-const interruttoreDiVetro = (id, on, etichetta) =>
-  `<button type="button" class="dm-rq-int ${on ? "on" : ""}" data-mu-fa="interruttore" data-mu-entita="${esc(id)}" aria-pressed="${on}" aria-label="${esc(etichetta)}"><i></i></button>`;
+/* L'interruttore in vetro, dentro le tessere (che sono gia' un tasto, e un
+ * tasto dentro un tasto non si fa): solo un segno. La card della luce non ne
+ * ha piu': e' tutta tasto anche col disegno (`cardLuce`). */
 const segnoDiVetro = (vetro) =>
   vetro?.tipo === "int"
     ? `<span class="dm-rq-int ${vetro.on ? "on" : ""}" aria-hidden="true"><i></i></span>`
@@ -1406,39 +1436,39 @@ function cardLuce(c, i) {
   const pct = luminosita(id);
   const dimmer = dimmerabile(id);
   const manca = !stato(id);
-  const conImmagine = cardConImmagine(c, i, {
-    nome: nomeDi(id, c.nome),
-    stato: manca
-      ? t("Non trovata", "Not found")
-      : on
-        ? dimmer
-          ? `${t("Accesa", "On")} · ${pct}%`
-          : t("Accesa", "On")
-        : t("Spenta", "Off"),
-    acceso: on,
-    accento: ACCENTI.luce,
-    destra: interruttoreDiVetro(id, on, nomeDi(id, c.nome)),
-    dati: `data-mu-entita="${esc(id)}"`,
-    /* La luminosita' resta: la barra di sempre, sul velo sotto lo stato. */
-    comandi: dimmer
-      ? `<div class="mu-bar dm-rq-barra" data-mu-cursore="luce" data-mu-entita="${esc(id)}" aria-label="${esc(t("Luminosità", "Brightness"))}"><i style="width:${on ? pct : 0}%"></i>${on ? `<u style="left:${pct}%"></u>` : ""}</div>`
-      : "",
-  });
-  if (conImmagine) return conImmagine;
-  /* La luce nella forma della famiglia (`tessera`): il disco e lo stato in
-   * alto, l'interruttore in alto a destra, il nome grande in fondo. La barra
-   * della luminosita' viene sotto il nome, e se la casella e' bassa se ne va
-   * prima del nome (`@container` negli stili). */
-  return `<div class="mu-carta mu-card mu-fam mu-luce ${on ? "mu-accesa" : ""}" style="--acc:${ACCENTI.luce}" data-mu-card="${i}" data-mu-entita="${esc(id)}">
-    <div class="mu-riga1"><span class="mu-disco ${on ? "on" : ""}">${bulbo(on ? "#1f2937" : "var(--text-dim)")}</span><span class="mu-stato ${on ? "" : "spento"}">${esc(manca ? t("Non trovata", "Not found") : on ? (dimmer ? `${t("Accesa", "On")} · ${pct}%` : t("Accesa", "On")) : t("Spenta", "Off"))}</span>
-      <button type="button" class="mu-inter ${on ? "on" : ""}" data-mu-fa="interruttore" data-mu-entita="${esc(id)}" aria-pressed="${on}" aria-label="${esc(nomeDi(id, c.nome))}"><i></i></button></div>
-    <div class="mu-osw mu-fam-nome mu-n">${esc(nomeDi(id, c.nome))}</div>
-    ${
-      dimmer
-        ? `<div class="mu-giu"><div class="mu-giu-et"><span class="mu-et">${esc(t("Luminosità", "Brightness"))} <span class="mu-tag">DIMMER</span></span><span class="mu-stato ${on ? "" : "spento"}">${on ? `${pct}%` : "—"}</span></div>
-      <div class="mu-bar" data-mu-cursore="luce" data-mu-entita="${esc(id)}"><i style="width:${pct}%"></i>${on ? `<u style="left:${pct}%"></u>` : ""}</div></div>`
-        : ""
-    }</div>`;
+  /* «I pulsanti luce sono rimasti vecchi, con l'interruttore. Non creiamo
+   * disomogeneita'.» Una luce col disegno (o la foto) scelto in configurazione
+   * usciva come riquadro con l'immagine e l'interruttore piccolo; adesso e' la
+   * stessa tessera «tutta tasto» di tutte le altre, col disegno come fondo. */
+  const foto = immaginePulita(c?.immagine) ? immagineMarkup(c.immagine, "mu-luce-foto") : "";
+  /* «Tutta tasto»: la tessera intera e' il pulsante. Accesa si riempie
+   * d'ambra; il tocco accende e spegne, il dito tenuto apre la finestra.
+   * Una luce dimmerabile si riempie con la sua luminosita' — il riempimento
+   * parte sempre da sotto il nome, che cosi' si legge su ogni tema anche
+   * all'1%, e arriva in cima al 100%: il numero esatto e' scritto — e trascinando
+   * il dito sulla tessera la si regola (`gestoDellaLuce`). Niente
+   * interruttore piccolo in un angolo: il tocco giusto e' tutta la tessera.
+   * Niente vetri e niente ombre sfocate: sul pannello costano fotogrammi. */
+  /* Anche da spenta la tessera sa fin dove si riempira': il riempimento lo
+   * nasconde la classe (`:not(.mu-luce-on)`), non il numero. Col numero a
+   * zero, il tocco la colorava subito ma al minimo — una striscia gialla in
+   * fondo, sotto «Spenta» — e il resto arrivava con lo stato vero. */
+  const riempi = dimmer ? (on ? pct : ultimaLuminosita.get(id) || 100) : 100;
+  const parola = manca
+    ? t("Non trovata", "Not found")
+    : on
+      ? dimmer
+        ? `${t("Accesa", "On")} · ${pct}%`
+        : t("Accesa", "On")
+      : t("Spenta", "Off");
+  /* L'anteprima della configurazione (`facciaDelPosto`) prende da qui come
+   * parla la tessera: stato e acceso, e nessun interruttore. */
+  if (facciaPresa)
+    facciaPresa.presa ||= { stato: parola, acceso: on, accento: ACCENTI.luce, destra: "", comandi: "" };
+  return `<div class="mu-carta mu-card mu-luce mu-luce-a ${on ? "mu-luce-on" : ""} ${dimmer ? "mu-dimmer" : ""} ${manca ? "mu-luce-manca" : ""} ${foto ? "mu-luce-con-foto" : ""}" style="--acc:${ACCENTI.luce};--p:${riempi}" data-mu-card="${i}" data-mu-entita="${esc(id)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(`${nomeDi(id, c.nome)}, ${parola}`)}">
+    ${foto ? `${foto}<span class="mu-luce-velo" aria-hidden="true"></span>` : ""}<i class="mu-luce-riempi" aria-hidden="true"></i>
+    <div class="mu-luce-su"><span class="mu-luce-ic">${bulbo("currentColor")}</span>${dimmer && on ? `<b class="mu-luce-pct" data-mu-luce-pct>${pct}<small>%</small></b>` : ""}</div>
+    <div class="mu-luce-giu"><div class="mu-osw mu-fam-nome mu-n">${esc(nomeDi(id, c.nome))}</div><div class="mu-luce-st" data-mu-luce-st>${esc(parola)}</div></div></div>`;
 }
 
 /* ── il riquadro dei due tasti ───────────────────────────────────────────
@@ -2355,8 +2385,16 @@ export function facciaDelPosto(c, { scena = false, fonte = state.fonte } = {}) {
 }
 
 function paginaStanza(pagina) {
+  /* «Dai la possibilita' di utilizzare anche le azioni rapide impostate
+   * dalla plancia principale, uguale a come esce dal popup clima.» */
+  if (pagina.modello === "clima" && pagina.vista === "rapido") return paginaClimaRapido(pagina);
   const zona = pagina.modello === "clima" ? zonaDellaPagina(pagina) : "";
-  const comandi = comandiDellaPagina(pagina, state.fonte, zona, { aCoppia });
+  /* Il nome delle luci come si vede sul tablet: serve all'ordine «Per nome»
+   * e «Per stanza» della pagina «Tutte le luci». */
+  const comandi = comandiDellaPagina(pagina, state.fonte, zona, {
+    aCoppia,
+    nomeDi: (id, d) => nomeDi(id, d?.name),
+  });
   const elenco = MODELLI_ELENCO.includes(pagina.modello);
   /* La pagina Clima: le linguette in cima, come nella sezione Clima — Freddo,
    * Caldo e, se in casa c'e' un termostato a coppia, Termostato. */
@@ -2396,6 +2434,173 @@ function paginaStanza(pagina) {
   return `${riga}${griglia(pagina, carte, quante)}`;
 }
 
+/* ── la pagina Clima con le azioni rapide ──────────────────────────────────
+ *
+ * Come il popup «Clima» della Home: le linguette Freddo e Caldo, e per quella
+ * aperta una griglia di tasti quadrati, uno per unita' — l'icona della sua
+ * stanza, il nome, i gradi in alto a destra, colorato quando e' acceso. Il
+ * tocco accende coi passi rapidi dell'unita' scelti nella plancia principale
+ * (modalita', gradi, ventola), o spegne; in Caldo i termosifoni che sono un
+ * interruttore si accendono e si spengono, i termostati coi loro passi. Sotto,
+ * in Caldo, le voci termiche (la caldaia, il termocamino…) col loro ON e OFF,
+ * e in fondo la riga che dice cosa fa il tocco. Le decisioni sono quelle del
+ * popup, scritte una volta sola nel nucleo (`core/clima-rapido.js` e
+ * `core/voci-termiche.js`). */
+const LINGUETTE_RAPIDE = () => [
+  ["freddo", "clima", t("Freddo", "Cooling"), "#0ea5e9"],
+  ["caldo", "caldo", t("Caldo", "Heating"), "#ef4444"],
+];
+
+/* I modi come li dice la riga in fondo del popup. */
+const NOMI_DEI_MODI_RAPIDI = () => ({
+  cool: t("Raffrescamento", "Cooling"),
+  heat: t("Riscaldamento", "Heating"),
+  heat_cool: t("Automatico caldo/freddo", "Heat/cool"),
+  auto: t("Automatico", "Auto"),
+  dry: t("Deumidificazione", "Dry"),
+  fan_only: t("Solo ventola", "Fan only"),
+});
+
+/* La linguetta aperta: Freddo o Caldo. Una pagina che si apriva sul
+ * Termostato — che qui non c'e' — si apre sul Freddo. */
+const modoDellaPaginaRapida = (pagina) => (zonaDellaPagina(pagina) === "caldo" ? "caldo" : "freddo");
+
+/* La stanza di un'unita': dal suo riferimento, e se no dal suo nome — «chi
+ * chiama l'unita' come la stanza non ha configurato il legame, ma la stanza
+ * e' evidentemente quella», come nel popup. */
+function stanzaDellUnita(unita) {
+  const stanze = state.fonte?.stanze || [];
+  const uguale = (a, b) => clean(a) && clean(a).toLowerCase() === clean(b).toLowerCase();
+  const rif = clean(unita?.room_id) || clean(unita?.room);
+  return (
+    (rif && stanze.find((s) => clean(s.id) === rif || uguale(s.name, rif))) ||
+    stanze.find((s) => uguale(s.name, unita?.name)) ||
+    null
+  );
+}
+
+/* Com'e' il tasto di un'unita' adesso: quello che dice il nucleo, col tocco
+ * appena fatto che vale finche' Home Assistant non risponde. */
+function comeStaIlTastoRapido(unita, modo) {
+  const id = clean(unita?.entity);
+  for (const sensore of [unita?.consumo].map(clean).filter(Boolean)) segna(sensore);
+  const vista = tastoDelClimaRapido(stato(id), {
+    modo,
+    accesoDaiWatt: accesoPerIlConsumo(unita, allStates() || {}),
+  });
+  const atteso = state.inAttesa[id]?.acceso;
+  return typeof atteso === "boolean" ? { ...vista, acceso: atteso } : vista;
+}
+
+function tastoClimaRapido(unita, modo) {
+  const id = clean(unita.entity);
+  const { acceso: on, freddo, gradi } = comeStaIlTastoRapido(unita, modo);
+  const stanza = stanzaDellUnita(unita);
+  const misura = state.compatto ? 44 : 64;
+  const nome = clean(unita.name) || clean(stanza?.name) || nomeDi(id);
+  /* L'icona della stanza; senza, il fiocco o il termosifone del catalogo. */
+  const icona = clean(stanza?.icona)
+    ? iconGlyphMarkup("room", stanza.icona, { size: misura })
+    : iconGlyphMarkup("action", freddo ? "mdi:snowflake" : "mdi:radiator", { size: misura });
+  return `<button type="button" class="mu-cr-tasto${on ? (freddo ? " on-freddo" : " on-caldo") : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${
+    gradi ? `<span class="mu-cr-gradi">${esc(gradi)}</span>` : ""
+  }<span class="mu-cr-icona" aria-hidden="true">${icona}</span><span class="mu-cr-nome">${esc(nome)}</span></button>`;
+}
+
+/* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
+ * quanto». Si tocca quella che si accende e si spegne. */
+function rigaTermicaDelMuro(voce) {
+  const id = voce.entity;
+  segna(id);
+  const letta = rigaTermica(voce, allStates() || {});
+  const atteso = state.inAttesa[id]?.acceso;
+  const on = typeof atteso === "boolean" ? atteso : letta.acceso;
+  const da =
+    on && letta.quando ? daQuantoTempo(letta.quando, { giorni: t("giorni", "days") }) : "";
+  const tocca = voceTermicaCommutabile(id) && dominio(id) !== "dm";
+  const dentro = `<span class="mu-cr-ticona" aria-hidden="true">${esc(voce.icon)}</span><span class="mu-cr-tnome">${esc(voce.name)}</span><span class="mu-cr-tstato${on ? " on" : letta.noto ? "" : " nd"}"><i aria-hidden="true"></i>${
+    letta.noto || typeof atteso === "boolean" ? (on ? "ON" : "OFF") : "N/D"
+  }${da ? `<small>${esc(t(`da ${da}`, `for ${da}`))}</small>` : ""}</span>`;
+  return tocca
+    ? `<button type="button" class="mu-cr-riga${on ? " on" : ""}" data-mu-fa="termico" data-mu-entita="${esc(id)}" aria-pressed="${on}">${dentro}</button>`
+    : `<div class="mu-cr-riga${on ? " on" : ""}">${dentro}</div>`;
+}
+
+/* I passi di tutta la casa come li legge il popup: chi non li ha mai scritti
+ * ha quelli di sempre (freddo, ventisei gradi, ventola automatica), non «la
+ * modalita' e basta». */
+const rapidoDellaCasa = () => {
+  const r = state.fonte?.rapido || {};
+  return { perUnita: r.perUnita || {}, globale: r.globale ?? QUICK_CLIMATE_DEFAULT };
+};
+
+/* La riga in fondo, come la dice il popup. */
+function suggerimentoRapido(modo) {
+  const r = rapidoDellaCasa();
+  const quale = suggerimentoDelClimaRapido(modo, { perUnita: r.perUnita });
+  if (quale === "caldo")
+    return t("Tocca una stanza per accendere il termosifone", "Tap a room to turn on the radiator");
+  if (quale === "perUnita")
+    return t(
+      "Tocca una stanza: ogni unità accende con i suoi passi",
+      "Tap a room: each unit starts with its own steps",
+    );
+  return quickClimateHint(normalizeQuickClimate(r.globale), {
+    tap: t("Toccando una stanza", "Tapping a room"),
+    fan: t("ventola", "fan"),
+    modes: NOMI_DEI_MODI_RAPIDI(),
+  });
+}
+
+function paginaClimaRapido(pagina) {
+  const modo = modoDellaPaginaRapida(pagina);
+  const linguette = `<div class="mu-zone" role="tablist">${LINGUETTE_RAPIDE()
+    .map(
+      ([z, d, parola, acc]) =>
+        `<button type="button" role="tab" class="${z === modo ? "si" : ""}" style="--acc:${acc}" data-mu-zona="${z}" aria-selected="${z === modo}">${disegno(d, 22, `zona-${z}`)}${esc(parola)}</button>`,
+    )
+    .join("")}</div>`;
+  const unita = unitaDelClimaRapido(state.fonte?.clima || [], modo);
+  const griglia = unita.length
+    ? `<div class="mu-cr-griglia">${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div>`
+    : `<p class="mu-cr-vuoto">${esc(
+        modo === "caldo"
+          ? t("Nessun termosifone configurato", "No radiator configured")
+          : t("Nessun condizionatore configurato", "No air conditioner configured"),
+      )}</p>`;
+  /* Le voci termiche solo in Caldo, e senza voci niente pannello: N/D per
+   * sempre non e' un'informazione. */
+  const voci = modo === "caldo" ? vociTermicheVive(state.fonte?.termico, allStates() || {}) : [];
+  const termico = voci.length
+    ? `<div class="mu-cr-termico">${voci.map(rigaTermicaDelMuro).join("")}</div>`
+    : "";
+  return `${linguette}<div class="mu-cr" data-mu-clima-rapido="${modo}">${griglia}${termico}<p class="mu-cr-suggerimento">${esc(suggerimentoRapido(modo))}</p></div>`;
+}
+
+/* Il tocco su un tasto del Clima rapido: quello che il tasto mostra decide,
+ * come nel popup. Acceso si spegne; spento si accende coi passi rapidi
+ * dell'unita', distanziati. */
+function toccaIlClimaRapido(id, modo) {
+  const unita = (state.fonte?.clima || []).find((d) => clean(d.entity) === id) || { entity: id };
+  const { acceso: ora } = comeStaIlTastoRapido(unita, modo);
+  const r = rapidoDellaCasa();
+  const passi =
+    dominio(id) === "climate" && !ora
+      ? passiDelClimaRapido(id, modo, {
+          perUnita: r.perUnita,
+          globale: r.globale,
+          attributi: attributi(id),
+        })
+      : [];
+  attendi(id, "acceso", !ora);
+  for (const chiamata of toccoDelClimaRapido(id, { acceso: ora, passi })) {
+    const manda = () => comanda(chiamata.domain, chiamata.service, chiamata.data);
+    if (!chiamata.ritardo) manda();
+    else root.setTimeout?.(manda, chiamata.ritardo);
+  }
+  disegna();
+}
+
 /* La griglia della pagina: colonne e righe secondo la scelta e il verso. Sul
  * pannello piccolo al massimo tre per tre, e il resto scorre. */
 function misureDellaGriglia(pagina) {
@@ -2430,7 +2635,10 @@ function griglia(pagina, carte, quante = carte.length) {
   const adatta = forma.adatta
     ? ` mu-adatta${state.compatto && g.colonne * g.righe <= 2 ? " mu-ampia" : ""}`
     : "";
-  const stile = `--mu-col:${g.colonne};--mu-righe:${g.righe}${forma.adatta ? `;--mu-larga:${forma.larga}` : ""}`;
+  /* Le righe che i riquadri occupano davvero: col pannello verticale stretto
+   * crescono fino a riempire la pagina (vedi `--mu-righe-vere` nel foglio). */
+  const vere = Math.max(1, Math.ceil(quante / g.colonne));
+  const stile = `--mu-col:${g.colonne};--mu-righe:${g.righe};--mu-righe-vere:${vere}${forma.adatta ? `;--mu-larga:${forma.larga}` : ""}`;
   return `<div class="mu-g6${scorre}${fitta}${adatta}" style="${stile}">${carte.join("")}</div>`;
 }
 
@@ -4648,7 +4856,17 @@ export function apriIlMenu(come = {}) {
   return false;
 }
 
+/* La pagina del solo pannello (`muro-runtime.js`, servita al pannello a
+ * muro): la configurazione non c'e' — la plancia del pannello la sceglie e la
+ * scrive l'add-on, e l'editor non e' nemmeno nel pacchetto. */
+export function soloIlMuro() {
+  return root.__DASHBOARDMODERN_SOLO_MURO__ === true;
+}
+
 export function apriIlConfigDelMuro() {
+  /* Dove la configurazione non c'e', il dito tenuto sull'orologio (o il PIN
+   * giusto) apre l'unico menu che il pannello ha: quello di lato. */
+  if (soloIlMuro()) return apriIlMenu();
   if (typeof root.apriConfigEntita !== "function") return false;
   doc?.documentElement?.classList?.add(SOLO_MURO);
   root.apriConfigEntita();
@@ -4741,6 +4959,7 @@ function linguetta(quale) {
 }
 
 export function apriIlConfigDaFuori() {
+  if (soloIlMuro()) return false;
   state.configDaFuori = true;
   /* Una porta vecchia puo' aver gia' aperto la Config della plancia sotto il
    * pannello (l'indirizzo lo legge la pagina prima di questa sezione): la
@@ -5192,7 +5411,14 @@ function togliLaTela() {
   diciAlloSchermo("muro", false);
   fermaIlBattito();
   doc?.getElementById(ID)?.remove();
-  doc?.documentElement?.classList?.remove("dm-muro-acceso", "dm-muro-chiaro");
+  const copriva = doc?.documentElement?.classList?.contains?.("dm-muro-acceso");
+  doc?.documentElement?.classList?.remove("dm-muro-acceso", "dm-muro-chiaro", "dm-muro-riposo");
+  /* Sotto il muro la plancia non si ridisegnava (`planciaVisibile`): tolto il
+   * muro, le si dice di guardare di nuovo, come quando torna in primo piano. */
+  if (copriva) {
+    doc?.dispatchEvent?.(new root.Event("visibilitychange"));
+    root.dispatchEvent?.(new root.CustomEvent("dashboardmodern:states-ready", { detail: {} }));
+  }
 }
 
 /* Il pannello leggero: lo schermo piccolo, o la «Plancia leggera» dell'app,
@@ -5225,18 +5451,44 @@ function misura(nodo, muro) {
  *
  * «Sfrutta al massimo lo spazio che c'e' a sinistra: da un 4 pollici a un 15
  * gli spazi aumentano di tanto. Mantieni il nome scritto fin dove possibile,
- * poi diventano icone.» Tre gradini, dal piu' largo: tutti i nomi; il nome
- * solo della pagina aperta (`mu-molte`); solo i disegni (`mu-icone`). Si
+ * poi diventano icone.» Quattro gradini, dal piu' largo: tutti i nomi; il
+ * nome solo della pagina aperta (`mu-molte`); solo i disegni (`mu-icone`);
+ * i disegni stretti uno all'altro (`mu-minime`), per il NSPanel da 4 pollici
+ * dove il nome intero della stanza e l'ora piena non ci stavano. Si
  * prova dal primo e ci si ferma al primo che ci sta: la fila si stringe nello
  * spazio fra il titolo e l'ora, e se il contenuto e' piu' largo di lei non ci
  * sta. */
-const GRADINI_DELLE_LINGUETTE = ["", "mu-molte", "mu-icone"];
+const GRADINI_DELLE_LINGUETTE = ["", "mu-molte", "mu-icone", "mu-minime"];
 /* L'ultima misura, e di cosa. Misurare vuol dire far ricalcolare al browser
  * la pagina intera, fino a tre volte: su un pannello da quattro pollici era
  * un pezzo grosso di ogni ridisegno, e a ogni giro — l'ora che cambia, una
  * luce — la testa e' la stessa di prima. Se lo e', si rimette quello che si
  * era misurato, senza chiedere niente al browser. */
 const linguette = { chiave: "", gradino: "", minimo: "" };
+/* Quanto e' largo davvero il nome della pagina, decimali compresi.
+ *
+ * «Sul NSPanel da 4 pollici il titolo resta "SOGGIOR…".» Si misurava con
+ * `scrollWidth`, che e' un intero e che su un titolo gia' stretto dice quanto
+ * e' largo il riquadro, non il testo: «Soggiorno» in Oswald fa 116,7 pixel e
+ * il titolo ne riceveva 102, coi puntini. Il testo misurato col suo
+ * rettangolo e' quello intero, decimali compresi, e si arrotonda in su. Dove
+ * il rettangolo non c'e' (una pagina senza `Range`) resta la misura di prima. */
+function larghezzaDelTesto(nodo) {
+  const intervallo = doc.createRange?.();
+  if (intervallo) {
+    intervallo.selectNodeContents(nodo);
+    const larga = intervallo.getBoundingClientRect?.().width;
+    /* Il rettangolo e' in pixel dello schermo, gia' moltiplicati per lo
+     * `zoom` con cui il pannello si adatta (`misura`): sul 15 pollici una
+     * volta e mezza. La larghezza minima del titolo invece e' in pixel della
+     * pagina, e si divide per lo zoom vero del nodo — il suo rettangolo
+     * diviso per la sua larghezza CSS. */
+    const visto = nodo.getBoundingClientRect?.().width;
+    const zoom = visto > 0 && nodo.offsetWidth > 0 ? visto / nodo.offsetWidth : 1;
+    if (Number.isFinite(larga) && larga > 0) return larga / zoom;
+  }
+  return nodo.scrollWidth;
+}
 function adattaLeLinguette(nodo) {
   const fila = nodo.querySelector(".mu-testa .mu-pagine");
   if (!fila) return;
@@ -5259,12 +5511,14 @@ function adattaLeLinguette(nodo) {
     if (titolo && linguette.minimo) titolo.style.setProperty("--mu-tit-min", linguette.minimo);
     for (const g of GRADINI_DELLE_LINGUETTE)
       if (g) classeSeCambia(fila, g, g === linguette.gradino);
+    classeSeCambia(testa, "mu-stretta", linguette.gradino === "mu-minime");
     return;
   }
   linguette.minimo = "";
   if (nome) {
     const massimo = Number.parseFloat(getComputedStyle(nome).maxWidth);
-    const pieno = Number.isFinite(massimo) ? Math.min(nome.scrollWidth, massimo) : nome.scrollWidth;
+    const testo = larghezzaDelTesto(nome);
+    const pieno = Number.isFinite(massimo) ? Math.min(testo, massimo) : testo;
     linguette.minimo = `${Math.ceil(pieno)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette.minimo);
   }
@@ -5272,6 +5526,8 @@ function adattaLeLinguette(nodo) {
   for (const gradino of GRADINI_DELLE_LINGUETTE) {
     fila.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
     if (gradino) fila.classList.add(gradino);
+    /* All'ultimo gradino si stringono anche gli spazi della testa. */
+    classeSeCambia(testa, "mu-stretta", gradino === "mu-minime");
     linguette.gradino = gradino;
     if (testa.scrollWidth <= testa.clientWidth + 1) return;
   }
@@ -5320,6 +5576,11 @@ export function disegna() {
   try {
     if (guardaLeLuci(muro)) regolaLaLuce();
     corpo = state.riposo ? riposo(muro) : `${paginaIntera(pagina, muro)}${finestra()}`;
+    /* A riposo anche il fondo della pagina e' scuro. Sul Salone, col tema
+     * chiaro, lo sfondo della pagina (#f0f4f8) restava visibile per un pixel
+     * sul bordo, sotto il riposo nero: la «striscia bianca di lato», che la
+     * cattura dello schermo ha trovato (244 contro 9). */
+    classeSeCambia(doc.documentElement, "dm-muro-riposo", Boolean(state.riposo));
     corpo += avvisoGrande();
     corpo += pillolaDellaLuce(muro);
     /* Il riposo si sveglia per l'antifurto anche quando non lo mostra. */
@@ -5345,7 +5606,8 @@ export function disegna() {
       img,
     ]),
   );
-  if (rattoppaSeCambia(nodo.firstElementChild, corpo, { tieni: siTiene })) {
+  const cambiato = rattoppaSeCambia(nodo.firstElementChild, corpo, { tieni: siTiene });
+  if (cambiato) {
     caricaLeTelecamere(nodo, vecchie);
     /* La copertina che c'era resta la stessa immagine: niente lampo. */
     for (const img of nodo.querySelectorAll("img[data-mu-copertina]")) {
@@ -5358,7 +5620,16 @@ export function disegna() {
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
   rimettiLaVoce(nodo);
-  if (state.riposo) posizionaIlRiposo(nodo);
+  /* Misurare il riposo vuol dire far impaginare la pagina intera, adesso:
+   * dal microscopio, quasi 400 ms ogni otto secondi su un NSPanel. Si
+   * rimisura solo se qualcosa e' cambiato davvero, o lo schermo. */
+  if (state.riposo) {
+    const schermo = `${root.innerWidth || 0}x${root.innerHeight || 0}`;
+    if (cambiato || state.riposoMisurato !== schermo) {
+      posizionaIlRiposo(nodo);
+      state.riposoMisurato = schermo;
+    }
+  } else state.riposoMisurato = "";
   animaLeFeste(nodo, { ridisegna: () => disegna() });
   animaLeLuciAlMuro(nodo, {
     feste: state.fonte?.feste ?? readJson(CHIAVE_FESTE, null),
@@ -5463,11 +5734,52 @@ function attendi(id, cosa, valore) {
   }, 4000);
 }
 
-/* Il tocco che accende o spegne: la card cambia subito, il comando parte. */
-function alterna(id, domain, service, data = { entity_id: id }) {
-  attendi(id, "acceso", !acceso(id));
+/* Il tocco che accende o spegne: la card cambia subito, il comando parte.
+ *
+ * «C'e' ancora un piccolo delay su accensione luci.» La card cambiava col
+ * disegno, e il disegno era quello di tutto il muro, fatto dentro il tocco:
+ * su un NSPanel un paio di decimi prima che il colore cambiasse. Con la card
+ * in mano (`carta`), il comando parte, la card cambia colore adesso — una
+ * classe — e il disegno intero arriva al fotogramma dopo, a colore gia'
+ * cambiato. */
+function alterna(id, domain, service, data = { entity_id: id }, carta = null) {
+  const sara = !acceso(id);
+  attendi(id, "acceso", sara);
   comanda(domain, service, data);
+  if (carta && cambiaLaCartaSubito(carta, sara)) {
+    disegnaDopoIlColore();
+    return;
+  }
   disegna();
+}
+
+/** La card della luce accesa o spenta, adesso, senza aspettare il disegno. */
+export function cambiaLaCartaSubito(carta, accesa) {
+  if (!carta?.classList?.contains?.("mu-luce")) return false;
+  carta.classList.toggle("mu-luce-on", accesa);
+  carta.setAttribute?.("aria-pressed", String(accesa));
+  /* E la parola insieme al colore: prima restava «Spenta» sulla tessera gia'
+   * gialla, e «Accesa» su quella gia' spenta, finche' non rispondeva la casa. */
+  const st = carta.querySelector?.("[data-mu-luce-st]");
+  if (st) {
+    const p = Number.parseInt(carta.style?.getPropertyValue?.("--p"), 10);
+    st.textContent = !accesa
+      ? t("Spenta", "Off")
+      : carta.classList.contains("mu-dimmer") && p > 0
+        ? `${t("Accesa", "On")} · ${p}%`
+        : t("Accesa", "On");
+  }
+  return true;
+}
+
+/* Due fotogrammi: il primo dipinge la card cambiata, il secondo il resto. */
+function disegnaDopoIlColore() {
+  const fotogramma = root.requestAnimationFrame?.bind(root);
+  if (!fotogramma) {
+    disegna();
+    return;
+  }
+  fotogramma(() => fotogramma(() => disegna()));
 }
 
 /* Quando Home Assistant dice lo stesso che il tablet aspettava, l'attesa
@@ -5705,8 +6017,9 @@ function onClick(event) {
       return;
     }
     if (entita && dominio(entita) === "light") {
-      if (state.compatto) alterna(entita, "light", "toggle");
-      else apriFinestra({ tipo: "luce", entita });
+      /* «Tutta tasto»: il tocco accende e spegne, su ogni pannello. La
+       * finestra della luce si apre col dito tenuto (`onPointerDown`). */
+      alterna(entita, "light", "toggle", undefined, bersaglio);
     } else if (entita && bersaglio.querySelector?.('[data-mu-fa="interruttore"]'))
       /* Una presa nella card della luce: non ha una finestra sua, il tocco
        * la accende e la spegne. */
@@ -5802,6 +6115,17 @@ function onClick(event) {
           alterna(id, "climate", "set_hvac_mode", { entity_id: id, hvac_mode: modi[0] });
         else alterna(id, "climate", "turn_on");
       }
+      return;
+    }
+    case "clima-rapido":
+      toccaIlClimaRapido(id, bersaglio.dataset.muModoRapido === "caldo" ? "caldo" : "freddo");
+      return;
+    case "termico": {
+      /* Una voce termica del Caldo: si accende e si spegne nel suo dominio. */
+      const ora = acceso(id);
+      attendi(id, "acceso", !ora);
+      comanda(dominio(id), ora ? "turn_off" : "turn_on", { entity_id: id });
+      disegna();
       return;
     }
     case "modo":
@@ -6124,9 +6448,30 @@ function onPointerDown(event) {
     onPointerMove(event);
     return;
   }
-  /* Sul pannello piccolo, il dito tenuto su una luce apre la sua finestra. */
+  /* La luce «tutta tasto»: il tocco la accende e la spegne (`onClick`), il
+   * dito tenuto apre la sua finestra, e su una dimmerabile il dito che
+   * scorre ne regola la luminosita' (`muoviLaLuce`). Prima solo il pannello
+   * piccolo apriva la finestra col dito tenuto; adesso tutti, perche' il
+   * tocco e' diventato l'interruttore. */
   const carta = event.target?.closest?.('[data-mu-card][data-mu-entita^="light."]');
-  if (state.compatto && carta) {
+  state.gesto = null;
+  if (carta?.classList?.contains("mu-dimmer")) {
+    const id = carta.dataset.muEntita;
+    state.gesto = {
+      luce: true,
+      carta,
+      id,
+      x0: event.clientX,
+      y0: event.clientY,
+      p0: acceso(id) ? luminosita(id) : 0,
+      /* In una griglia che scorre il su e giu' e' dello scorrimento: li' la
+       * luminosita' si regola da sinistra a destra. */
+      verticale: !carta.closest?.(".mu-scorre"),
+      attivo: false,
+      ultimo: 0,
+    };
+  }
+  if (carta) {
     root.clearTimeout?.(state.pressione);
     state.pressione = root.setTimeout?.(() => {
       state.pressione = null;
@@ -6223,9 +6568,57 @@ function muoviIlFader(t, event) {
   if (Date.now() - t.ultimo >= FADER_OGNI) mandaIlFader(t, p);
 }
 
+/* Il dito che scorre su una luce dimmerabile: sotto i dieci punti e' ancora
+ * un tocco; oltre, e' la luminosita'. Parte da quella che c'e' — il dito non
+ * fa saltare la luce dove si e' posato — e la tessera si riempie mentre il
+ * dito va. Il comando parte al piu' due volte e mezzo al secondo, e l'ultimo
+ * al dito alzato: chi regola vede la luce cambiare, senza riempire la rete. */
+const LUCE_OGNI = 400;
+export function luminositaDalGesto({ p0, d, misura }) {
+  return Math.max(1, Math.min(100, Math.round(p0 + (d / (misura || 1)) * 100)));
+}
+
+function muoviLaLuce(g, event) {
+  const d = g.verticale ? g.y0 - event.clientY : event.clientX - g.x0;
+  if (!g.attivo) {
+    if (Math.abs(d) < 10) return;
+    g.attivo = true;
+    /* Non e' piu' un tocco ne' un dito tenuto: il clic che segue non spegne,
+     * la finestra non si apre, e il pannello non si ridisegna sotto il dito. */
+    root.clearTimeout?.(state.pressione);
+    state.pressione = null;
+    state.tenuto = true;
+    state.trascina = g;
+    g.carta.classList.add("mu-trascina");
+    g.carta.setPointerCapture?.(event.pointerId);
+  }
+  const r = g.carta.getBoundingClientRect();
+  const p = luminositaDalGesto({ p0: g.p0, d, misura: g.verticale ? r.height : r.width });
+  if (p === g.valore) return;
+  g.valore = p;
+  g.carta.style.setProperty("--p", String(p));
+  g.carta.classList.add("mu-luce-on");
+  const pct = g.carta.querySelector("[data-mu-luce-pct]");
+  if (pct?.firstChild) pct.firstChild.nodeValue = String(p);
+  const st = g.carta.querySelector("[data-mu-luce-st]");
+  if (st) st.textContent = `${t("Accesa", "On")} · ${p}%`;
+  if (Date.now() - g.ultimo >= LUCE_OGNI) {
+    g.ultimo = Date.now();
+    comanda("light", "turn_on", { entity_id: g.id, brightness_pct: p });
+  }
+}
+
 function onPointerMove(event) {
+  if (state.gesto && !state.gesto.attivo) {
+    muoviLaLuce(state.gesto, event);
+    return;
+  }
   const t = state.trascina;
   if (!t) return;
+  if (t.luce) {
+    muoviLaLuce(t, event);
+    return;
+  }
   if (t.fader) {
     muoviIlFader(t, event);
     return;
@@ -6243,6 +6636,19 @@ function onPointerMove(event) {
 function onPointerUp(event) {
   root.clearTimeout?.(state.pressione);
   state.pressione = null;
+  const g = state.gesto;
+  state.gesto = null;
+  if (g?.attivo) {
+    state.trascina = null;
+    g.carta.classList.remove("mu-trascina");
+    if (g.valore) {
+      attendi(g.id, "acceso", true);
+      attendi(g.id, "luminosita", g.valore);
+      comanda("light", "turn_on", { entity_id: g.id, brightness_pct: g.valore });
+    }
+    disegna();
+    return;
+  }
   const t = state.trascina;
   if (t?.fader) {
     state.trascina = null;
@@ -6800,6 +7206,7 @@ html.dm-muro-acceso body>header,html.dm-muro-acceso body>section.page{visibility
  * lampo su un pannello scuro. */
 html.dm-muro-acceso,html.dm-muro-acceso body{background:#0c1322!important}
 html.dm-muro-acceso.dm-muro-chiaro,html.dm-muro-acceso.dm-muro-chiaro body{background:#f0f4f8!important}
+html.dm-muro-acceso.dm-muro-riposo,html.dm-muro-acceso.dm-muro-riposo body{background:#05080f!important}
 html.dm-solo-muro #editor-modal .ed-tabs,html.dm-solo-muro #editor-modal #dm-alberatura-famiglie,html.dm-solo-muro #editor-modal .dm-cerca-config,html.dm-solo-muro #editor-modal .dm-alberatura-titolo-famiglia{display:none!important}
 #editor-modal .mu-tutto-il-config{display:none}
 html.dm-solo-muro #editor-modal .mu-tutto-il-config{display:inline-flex;align-items:center;gap:6px;margin-right:8px;padding:8px 14px;border-radius:12px;border:none;background:var(--accent,#3b82f6);color:#fff;font-weight:800;font-size:13px;cursor:pointer}
@@ -6840,6 +7247,50 @@ ${MURO} .mu-pag-scene,${MURO} .mu-pag-ingresso,${MURO} .mu-pag-personale,${MURO}
 ${MURO} .mu-zone{display:flex;gap:8px;padding:6px;border-radius:18px;width:max-content;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
 ${MURO} .mu-zone button{display:flex;align-items:center;gap:10px;padding:10px 22px;border:0;border-radius:13px;background:none;color:var(--text-dim);font:800 17px Inter,system-ui,sans-serif;cursor:pointer}
 ${MURO} .mu-zone button.si{color:var(--text);background:color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
+/* La pagina Clima con le azioni rapide: i tasti quadrati del popup Clima,
+ * arrotondati, coi colori del popup quando sono accesi (l'azzurro del freddo,
+ * il rosso del caldo); da spenti la carta del tema, scuro o chiaro. */
+${MURO} .mu-cr{min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:16px;padding:2px 2px 6px}
+${MURO} .mu-cr::-webkit-scrollbar{display:none}
+${MURO} .mu-cr-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
+${MURO} .mu-cr-tasto{position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:26px;overflow:hidden;text-align:center;
+  background:var(--card-bg);border:2px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08);transition:transform .12s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
+${MURO} .mu-cr-tasto:active{transform:scale(.95)}
+${MURO} .mu-cr-icona{display:grid;place-items:center;line-height:1;filter:grayscale(.45) opacity(.7);transition:filter .25s ease}
+${MURO} .mu-cr-icona .dm-icon-engine-glyph{display:grid;place-items:center}
+${MURO} .mu-cr-nome{font:700 19px/1.15 Inter,system-ui,sans-serif;color:var(--text-dim);letter-spacing:.2px;overflow-wrap:anywhere}
+${MURO} .mu-cr-gradi{position:absolute;top:12px;right:14px;font:800 16px Oswald,Inter,system-ui,sans-serif;letter-spacing:.5px;color:var(--text-dim)}
+${MURO} .mu-cr-tasto.on-freddo{background:linear-gradient(135deg,#7dd3fc 0%,#0ea5e9 100%);border-color:#0ea5e9;box-shadow:0 8px 22px rgba(14,165,233,.35)}
+${MURO} .mu-cr-tasto.on-caldo{background:linear-gradient(135deg,#fca5a5 0%,#ef4444 100%);border-color:#ef4444;box-shadow:0 8px 22px rgba(239,68,68,.35)}
+${MURO} .mu-cr-tasto.on-freddo .mu-cr-icona,${MURO} .mu-cr-tasto.on-caldo .mu-cr-icona{filter:none}
+${MURO} .mu-cr-tasto.on-freddo :is(.mu-cr-nome,.mu-cr-gradi),${MURO} .mu-cr-tasto.on-caldo :is(.mu-cr-nome,.mu-cr-gradi){color:#fff;font-weight:800}
+${MURO} .mu-cr-vuoto{margin:8px 0;text-align:center;color:var(--text-dim);font:700 18px Inter,system-ui,sans-serif}
+${MURO} .mu-cr-termico{display:flex;flex-direction:column;padding:6px 20px;border-radius:22px;background:var(--card-bg);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+${MURO} .mu-cr-riga{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;text-align:left}
+${MURO} .mu-cr-riga:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--text) 8%,transparent)}
+${MURO} button.mu-cr-riga:active{opacity:.7}
+${MURO} .mu-cr-ticona{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;font-size:21px;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+${MURO} .mu-cr-riga.on .mu-cr-ticona{box-shadow:0 4px 14px rgba(239,68,68,.3)}
+${MURO} .mu-cr-tnome{flex:1;min-width:0;font:700 18px Oswald,Inter,system-ui,sans-serif;letter-spacing:.3px;color:var(--text)}
+${MURO} .mu-cr-tstato{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 14px 7px 11px;border-radius:999px;font:800 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+${MURO} .mu-cr-tstato i{width:8px;height:8px;border-radius:50%;background:#94a3b8}
+${MURO} .mu-cr-tstato small{font-weight:700;letter-spacing:.3px;text-transform:none;opacity:.85}
+${MURO} .mu-cr-tstato.on{color:#ef4444;background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3)}
+${MURO} .mu-cr-tstato.on i{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+${MURO} .mu-cr-tstato.nd{color:#d97706;background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.25)}
+${MURO} .mu-cr-tstato.nd i{background:#d97706}
+${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
+${MURO}[data-compatto="1"] .mu-cr{gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-griglia{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-tasto{gap:8px;padding:10px;border-radius:20px}
+${MURO}[data-compatto="1"] .mu-cr-nome{font-size:15px}
+${MURO}[data-compatto="1"] .mu-cr-gradi{top:8px;right:10px;font-size:13px}
+${MURO}[data-compatto="1"] .mu-cr-termico{padding:2px 14px;border-radius:18px}
+${MURO}[data-compatto="1"] .mu-cr-riga{padding:10px 0;gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-ticona{width:34px;height:34px;flex-basis:34px;font-size:17px}
+${MURO}[data-compatto="1"] .mu-cr-tnome{font-size:15px}
+${MURO}[data-compatto="1"] .mu-cr-tstato{padding:5px 10px 5px 8px;font-size:11px}
+${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-carta::before{${GRANA_DELLA_CARTA}}
 ${MURO} .mu-carta>*{position:relative}
@@ -6890,7 +7341,11 @@ ${MURO} .mu-pill b{font-size:20px;font-weight:800;display:block;line-height:1}
 ${MURO} .mu-pill .mu-et{font-size:10.5px}
 ${MURO} .mu-g6{--mu-col:3;--mu-righe:2;--mu-gap:16px;--mu-alto:150px;display:grid;grid-template-columns:repeat(var(--mu-col),minmax(0,1fr));grid-template-rows:repeat(var(--mu-righe),minmax(0,1fr));gap:var(--mu-gap);min-height:0}
 ${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var(--mu-gap) * (var(--mu-righe) - 1)) / var(--mu-righe));overflow-y:auto;scroll-snap-type:y proximity;overscroll-behavior:contain;scrollbar-width:none}
-${MURO} .mu-pagine.mu-molte button:not(.si) span,${MURO} .mu-pagine.mu-icone button span{display:none}
+${MURO} .mu-pagine.mu-molte button:not(.si) span,${MURO} .mu-pagine.mu-icone button span,${MURO} .mu-pagine.mu-minime button span{display:none}
+${MURO} .mu-pagine.mu-minime{gap:1px;padding:2px}
+${MURO} .mu-pagine.mu-minime button{padding:6px 5px}
+${MURO} .mu-pagine.mu-minime+.mu-ora,${MURO}[data-compatto="1"] .mu-pagine.mu-minime+.mu-ora{margin-left:4px}
+${MURO} .mu-testa.mu-stretta,${MURO}[data-compatto="1"] .mu-testa.mu-stretta{gap:5px;padding-left:10px;padding-right:10px}
 ${MURO} .mu-pag-musica{grid-template-rows:auto 1fr}
 ${MURO} .mu-radio-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;
   max-height:60vh;overflow:auto;padding:2px}
@@ -7233,8 +7688,15 @@ ${MURO}.mu-anteprima[data-verso="verticale"]{width:800px;height:1280px}
 ${MURO}.mu-anteprima .mu-pagina{height:100%}
 ${MURO} .mu-g6.mu-scorre>*{scroll-snap-align:start}
 /* Sul telefono i riquadri non si allungano a riempire lo schermo: «li trovo
-   troppo grandi». Hanno un'altezza loro, e la pagina scorre se servono. */
-${MURO}[data-compatto="1"][data-verso="verticale"] .mu-g6{grid-template-rows:none!important;grid-auto-rows:var(--mu-alto,150px)!important;align-content:start;overflow-y:auto;scrollbar-width:none}
+   troppo grandi». Hanno un'altezza loro, e la pagina scorre se servono.
+
+   Ma «sul NSPanel 120 sotto resta un buco vuoto»: lo schermo verticale da
+   4,7" ha la misura di un telefono, e sei riquadri da 150 ne lasciavano un
+   quinto vuoto. Le righe allora crescono fino a riempire la pagina, ma al
+   massimo di due quinti: abbastanza per chiudere il buco di un pannello,
+   troppo poco per tornare ai riquadri enormi sul telefono. Quando i riquadri
+   sono piu' di quelli che stanno, restano da 150 e la pagina scorre. */
+${MURO}[data-compatto="1"][data-verso="verticale"] .mu-g6{grid-template-rows:none!important;grid-auto-rows:clamp(var(--mu-alto,150px),calc((100% - var(--mu-gap) * (var(--mu-righe-vere,1) - 1)) / var(--mu-righe-vere,1)),calc(var(--mu-alto,150px) * 1.4))!important;align-content:start;overflow-y:auto;scrollbar-width:none}
 /* Meno riquadri dei posti (\`grigliaPerQuanti\`): la griglia ha gia' la forma
    di quelli che ci sono, e l'ultimo di una riga corta si allarga fino in
    fondo. Sul telefono le righe partono dalla loro altezza e crescono fino a
@@ -7758,6 +8220,40 @@ ${MURO} .mu-card.mu-fam>.mu-giu{margin-top:12px}
 ${MURO} .mu-card.mu-fam>.mu-giu .mu-giu-et{margin-bottom:4px;align-items:center}
 ${MURO} .mu-card.mu-fam>.mu-bar{margin-top:12px;flex:none}
 ${MURO} .mu-card.mu-fam>.mu-seg{margin-top:12px}
+${MURO} .mu-luce-a{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+${MURO} .mu-luce-a.mu-dimmer{touch-action:none}
+${MURO} .mu-scorre>.mu-luce-a.mu-dimmer{touch-action:pan-y}
+${MURO} .mu-luce-a .mu-luce-riempi{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(calc((28 + var(--p,0) * .72) / 100));background:linear-gradient(180deg,#fcd34d,#f59e0b);pointer-events:none;will-change:transform}
+${MURO} .mu-luce-a:not(.mu-trascina) .mu-luce-riempi{transition:transform .16s ease-out}
+${MURO} .mu-luce-a:not(.mu-luce-on) .mu-luce-riempi{transform:scaleY(0)}
+${MURO} .mu-luce-a>div{position:relative}
+${MURO} .mu-luce-su{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+${MURO} .mu-luce-ic{--c:clamp(34px,min(30cqh,22cqw),56px);width:var(--c);height:var(--c);border-radius:calc(var(--c)*.32);display:grid;place-items:center;flex:none;color:var(--text-dim);background:color-mix(in srgb,var(--text) 6%,var(--card-bg))}
+${MURO} .mu-luce-ic svg{width:55%;height:55%}
+${MURO} .mu-luce-pct{font-family:Oswald,Inter,sans-serif;font-weight:500;font-size:clamp(22px,min(22cqh,15cqw),40px);line-height:1;color:#92400e;background:#fff7e6;box-shadow:inset 0 0 0 1.5px #fbbf24;border-radius:12px;padding:5px 10px 6px}
+${MURO} .mu-luce-pct small{font-size:.45em;margin-left:2px}
+${MURO} .mu-luce-giu{min-width:0}
+${MURO} .mu-luce-a .mu-fam-nome.mu-osw{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:0;white-space:normal;overflow:hidden;overflow-wrap:break-word;text-overflow:ellipsis;line-height:1.12}
+${MURO} .mu-luce-st{font-size:clamp(11px,9cqh,14px);font-weight:600;color:var(--text-dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* «Spenta» non entrava sull'86 sotto un nome su due righe: lo stato lo dice
+ * il colore della tessera (e la percentuale il riquadrino in alto). La parola
+ * resta solo per «Non trovata», che dal colore non si capisce; e per chi
+ * legge lo schermo resta nell'aria-label. */
+${MURO} .mu-luce-a:not(.mu-luce-manca) .mu-luce-st{display:none}
+${MURO} .mu-luce-a.mu-luce-on{background:var(--card-bg);box-shadow:none}
+${MURO} .mu-luce-a.mu-luce-on .mu-luce-ic{background:#fff7e6;color:#d97706;box-shadow:inset 0 0 0 1.5px #fbbf24}
+${MURO} .mu-luce-a.mu-luce-on .mu-fam-nome{color:#3b2300}
+${MURO} .mu-luce-a.mu-luce-on .mu-luce-st{color:#6b4200}
+/* La luce col disegno: lo stesso tasto, col disegno sotto. Spenta il disegno
+ * e' spento, accesa si accende e ci passa sopra l'ambra, piu' leggera; il
+ * nome resta bianco, su un velo che lo fa leggere su ogni disegno. */
+${MURO} .mu-luce-a>.mu-luce-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:grayscale(.6) brightness(.78)}
+${MURO} .mu-luce-a.mu-luce-on>.mu-luce-foto{filter:saturate(1.1)}
+${MURO} .mu-luce-a>.mu-luce-velo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(4,9,20,.12) 0%,rgba(4,9,20,.18) 45%,rgba(4,9,20,.72) 100%)}
+${MURO} .mu-luce-con-foto .mu-luce-riempi{opacity:.55}
+${MURO} .mu-luce-con-foto .mu-fam-nome,${MURO} .mu-luce-con-foto.mu-luce-on .mu-fam-nome{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+${MURO} .mu-luce-con-foto .mu-luce-st,${MURO} .mu-luce-con-foto.mu-luce-on .mu-luce-st{color:rgba(255,255,255,.85)}
+${MURO} .mu-luce-a:active{transform:scale(.985)}
 ${MURO} .mu-verbo{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;
   background:color-mix(in srgb,var(--text) 5%,var(--card-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent)}
 ${MURO} .mu-card.mu-fam .mu-riga1>.mu-varco-tasto{width:auto;height:48px;padding:0 22px;border-radius:16px;font-size:17px}
@@ -8232,6 +8728,13 @@ export function installPlanciaAMuro() {
   /* Col pannello acceso, quello che mostra arriva prima qui, da solo. */
   root.addEventListener?.(EVENTO_DEL_MURO, quandoCambia);
   root.addEventListener?.("resize", () => disegna());
+  /* I caratteri arrivano dopo la pagina: il titolo misurato col carattere di
+   * riserva e' piu' stretto di quello in Oswald, e la testa resterebbe con le
+   * misure sbagliate fino al prossimo ridisegno — su un pannello fermo, anche
+   * dei minuti, col nome tagliato. Arrivati i caratteri si ridisegna. */
+  doc.fonts?.addEventListener?.("loadingdone", () => {
+    if (state.muro?.attiva) disegna();
+  });
   /* Quello che dicono i sensori del tablet, dall'app (`lo_schermo.dart`):
    * qualcuno vicino allo schermo, o la stanza che si fa buia. */
   root.addEventListener?.("gdahome:schermo", (event) => {

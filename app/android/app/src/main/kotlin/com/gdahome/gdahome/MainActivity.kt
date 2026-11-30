@@ -11,10 +11,13 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import com.gdahome.gdahome.auto.IlNavigatoreInAuto
 import com.gdahome.gdahome.orologio.IlTramiteDellOrologio
+import com.gdahome.gdahome.rete.IlPannello
+import com.gdahome.gdahome.rete.LaReteSveglia
 import com.gdahome.gdahome.salute.LaSaluteAdAppChiusa
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -22,6 +25,7 @@ import io.flutter.embedding.engine.FlutterEngineCache
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
+import com.gdahome.gdahome.sensori.Prossimita
 
 /*
  * Una FlutterFragmentActivity e non una FlutterActivity.
@@ -65,6 +69,9 @@ class MainActivity : FlutterFragmentActivity() {
         if (IlNavigatoreInAuto.acceso(this)) IlNavigatoreInAuto.motore(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        /* Sul pannello il Wi-Fi resta sveglio (`rete/LaReteSveglia`); sul
+         * telefono non fa niente. */
+        LaReteSveglia.tieni(this)
     }
 
     override fun getCachedEngineId(): String? =
@@ -81,6 +88,9 @@ class MainActivity : FlutterFragmentActivity() {
         /* L'orologio Wear OS. Nella versione col navigatore in auto l'ha gia'
          * collegato `IlNavigatoreInAuto`; rifarlo non fa danni. */
         IlTramiteDellOrologio.collega(flutterEngine.dartExecutor.binaryMessenger, this)
+        /* Le impostazioni del pannello (Wi-Fi, schermo, suono): solo
+         * nell'app del pannello, sul telefono non fa niente. */
+        IlPannello.collega(flutterEngine.dartExecutor.binaryMessenger, this)
         /* La salute ad app chiusa: il Dart accende e spegne il giro. E il
          * giro, se trova l'app aperta, sveglia questo motore invece di
          * accenderne un altro accanto (`LaSaluteAdAppChiusa.sveglia`). */
@@ -212,9 +222,35 @@ class MainActivity : FlutterFragmentActivity() {
      * Le parole («buio», «c'e'») le sceglie Dart: qui solo i numeri.
      */
     private var canaleDellaFinestra: MethodChannel? = null
+
+    /* Il sensore di prossimita' che dice 1 per «qualcuno» e 0 per «nessuno»:
+     * quello del Sonoff NSPanel Pro. Il suo Build.MODEL e' quello della
+     * scheda («px30_evb»), non dice NSPanel: lo dice GdAHome OS, che entra nel
+     * sistema solo sull'NSPanel e scrive `ro.gdahome.os` nel build.prop. Prima
+     * valeva per tutta GdAHome Muro, e su uno Shelly o un altro display avrebbe
+     * letto il sensore al rovescio. */
+    private val prossimitaAlContrario: Boolean by lazy {
+        proprieta("ro.gdahome.os").isNotEmpty() ||
+            listOf(Build.MANUFACTURER, Build.MODEL, Build.PRODUCT, Build.DEVICE).any { nome ->
+                nome.orEmpty().contains("nspanel", ignoreCase = true) ||
+                    nome.orEmpty().contains("sonoff", ignoreCase = true)
+            }
+    }
+    /* Una proprieta' di sistema (`getprop`), "" se non c'e' o non si legge. */
+    private fun proprieta(nome: String): String =
+        try {
+            Runtime.getRuntime().exec(arrayOf("getprop", nome)).inputStream.bufferedReader().use { it.readText().trim() }
+        } catch (_: Exception) {
+            ""
+        }
+
+    private var prossimitaCheMisura = false
+    private val prossimita = Prossimita()
+
     private var sensoriVoluti: Set<String> = emptySet()
     private var sensoriInAscolto = false
     private var vicinoDetto: Boolean? = null
+    private var misuraDettaAlle = 0L
     private var luceDettaAlle = 0L
 
     private val ascoltatore = object : SensorEventListener {
@@ -223,10 +259,44 @@ class MainActivity : FlutterFragmentActivity() {
             when (evento.sensor.type) {
                 Sensor.TYPE_PROXIMITY -> {
                     /* Molti sensori dicono solo «vicino» (0) o «lontano» (il
-                     * massimo): vicino e' sotto il massimo, e sotto i 5 cm. */
-                    val massimo = evento.sensor.maximumRange
-                    val vicino = evento.values[0] < minOf(massimo, 5f)
+                     * massimo): vicino e' sotto il massimo, e sotto i 5 cm.
+                     * Il Sonoff NSPanel Pro no: dice 1 quando c'e' qualcuno e
+                     * 0 quando non c'e' nessuno, il contrario di Android. Con
+                     * la regola di Android il pannello si sentiva sempre
+                     * «vicino» (o mai), e la prossimita' non faceva niente. */
+                    val valore = evento.values[0]
+                    /* Non tutti gli NSPanel dicono 0 e 1. Quello da 86 del
+                     * Corridoio dice una misura che non va mai a zero (12,
+                     * 14, 18… a stanza vuota): letta come «1 = qualcuno», il
+                     * pannello si sentiva sempre qualcuno davanti e non
+                     * andava mai a riposo. Un valore che non e' ne' 0 ne' 1
+                     * dice che il sensore misura: allora vale lo scarto dal
+                     * suo fondo ([Prossimita]). */
+                    if (prossimitaAlContrario && valore != 0f && valore != 1f) {
+                        /* Solo sull'NSPanel: altrove un sensore dice 0 o il
+                         * suo massimo (5 cm), e non misura niente. */
+                        prossimitaCheMisura = true
+                    }
+                    val vicino = when {
+                        prossimitaCheMisura -> prossimita.vicino(valore, vicinoDetto == true)
+                        prossimitaAlContrario -> valore > 0f
+                        else -> valore < minOf(evento.sensor.maximumRange, 5f)
+                    }
+                    /* Nel registro, per l'analisi dell'add-on (sezione «La
+                     * prossimita'»): le misure al piu' una ogni due secondi, e
+                     * ogni decisione. Senza, da fuori non si capisce se il
+                     * pannello non va a riposo perche' crede di avere
+                     * qualcuno davanti. */
+                    val adesso = SystemClock.elapsedRealtime()
+                    if (adesso - misuraDettaAlle >= 2000L) {
+                        misuraDettaAlle = adesso
+                        Log.i("GdAHome", "GdAHome Muro: prossimità misura $valore (fondo ${prossimita.fondoDetto()})")
+                    }
                     if (vicino == vicinoDetto) return
+                    Log.i(
+                        "GdAHome",
+                        "GdAHome Muro: prossimità ${if (vicino) "vicino" else "lontano"} (misura $valore, fondo ${prossimita.fondoDetto()})",
+                    )
                     vicinoDetto = vicino
                     canale.invokeMethod("sensore", mapOf("tipo" to "prossimita", "vicino" to vicino))
                 }

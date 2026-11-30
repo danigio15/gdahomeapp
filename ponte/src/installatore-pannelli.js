@@ -1,0 +1,4021 @@
+/* Il lavoro grezzo su un pannello: salvare, installare, abbinare, ripristinare.
+ *
+ * `pannelli.js` decide COSA fare e segue i passi; qui c'e' il COME, via ADB
+ * (`adb.js`). E' l'oggetto che nelle prove si sostituisce con un finto: cosi'
+ * l'orchestrazione si prova senza un pannello e senza i veri file di GdAHome OS.
+ *
+ * I pezzi da mettere sul pannello — l'APK di GdAHome OS, l'app GdAHome Muro,
+ * il ponte Zigbee, le animazioni d'avvio — stanno in `cartellaDeiPezzi`.
+ * Quelli di GdAHome OS arrivano nell'immagine dell'add-on; l'app GdAHome Muro,
+ * che e' privata, la mette il centralino in `/data/muro`. Se un pezzo manca,
+ * il passo si ferma con un errore chiaro invece di lasciare il pannello a meta'.
+ *
+ * L'abbinamento alla casa non si fa qui: `abbinaPannello` (iniettato) crea il
+ * dispositivo e il suo gettone come per un telefono, e l'installatore scrive
+ * sul pannello il foglietto che GdAHome Muro legge al primo avvio. Cosi' il
+ * segreto della casa passa dalla stessa porta cifrata di sempre, non da una
+ * scorciatoia.
+ */
+import { createHash, randomBytes } from "node:crypto";
+import { createGzip } from "node:zlib";
+import {
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  statfsSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { scappa } from "./adb.js";
+import { chiHaFirmato, firmeDellApk } from "./la-firma-dell-apk.js";
+import {
+  bloccoDellaVoce,
+  giroDelloSchermo,
+  leggiIlTimbro,
+  md5,
+  pianoDelLogo,
+} from "./il-logo-dell-accensione.js";
+
+/* Dove tenere le copie di sicurezza: la cartella condivisa di Home Assistant,
+ * che l'utente vede e puo' portare via. */
+export const CARTELLA_DELLE_COPIE = "/share/gdahome-os";
+
+/* I pezzi di GdAHome OS, per modello. */
+function animazione(modello) {
+  return modello === "120" ? "bootanimation-120.zip" : "bootanimation-86.zip";
+}
+
+/* Le partizioni che si salvano prima di installare: le sole che
+ * l'installazione modifica — quella di sistema e `oem`, dove Sonoff tiene la
+ * sua animazione d'avvio e alcune app (256 MB quasi vuoti: compressa e' poco). */
+/* Il foglietto dell'abbinamento e l'esito che GdAHome Muro scrive accanto
+ * (`app/lib/muro/avvio_muro.dart`), nella cartella `files` dell'app. */
+const FOGLIETTO = "abbinamento.json";
+const ESITO = "abbinamento.esito";
+const ROVINATO = "abbinamento.rovinato";
+
+/* Che pannello e'. Tre famiglie, due strade:
+ *  - «nspanel», il Sonoff NSPanel Pro: GdAHome OS **completo**, nel sistema
+ *    (root), con la copia di sicurezza prima;
+ *  - «shelly», lo Shelly Wall Display, e «android», qualunque altro display
+ *    Android con l'ADB di rete: GdAHome **leggero**. Due app installate come
+ *    app qualunque, GdAHome OS come schermata home; il sistema non si tocca,
+ *    non serve root, non serve copia, e si torna com'era con un tasto.
+ * L'NSPanel si riconosce dalle sue due misure di schermo — il suo
+ * ro.product.model e' «px30_evb», quello della scheda — o dal nome. */
+export function famigliaDelPannello({
+  produttore = "",
+  marca = "",
+  modello = "",
+  pacchetti = "",
+  gdahomeOs = "",
+} = {}) {
+  const tutto = `${produttore} ${marca} ${modello}`.toLowerCase();
+  if (/shelly/.test(tutto)) return "shelly";
+  /* L'NSPanel si riconosce dal suo software — le app Sonoff/eWeLink — o da
+   * GdAHome OS completo gia' installato (`ro.gdahome.os` nel build.prop).
+   * Non dallo schermo: 480x480 ce l'hanno anche lo Shelly da 4" e tanti
+   * display cinesi. */
+  if (String(gdahomeOs).trim()) return "nspanel";
+  if (/sonoff|nspanel|ewelink|coolkit/i.test(`${tutto} ${pacchetti}`)) return "nspanel";
+  return "android";
+}
+/* La strada non la decide la marca, la decide il pannello: con root e il
+ * sistema scrivibile GdAHome OS va **nel sistema** (completo), come sull'NSPanel;
+ * senza, si fa tutto quello che Android permette senza root (leggero). */
+export const percorsoDelPannello = ({ root, scrivibile }) =>
+  root && scrivibile ? "completo" : "leggero";
+
+/* Come si chiama, da mostrare: «Shelly Wall Display», «Lenovo M10». */
+export function nomeDelModello({ produttore = "", marca = "", modello = "" } = {}) {
+  const pulito = (t) => String(t || "").trim();
+  const m = pulito(modello);
+  const chi = pulito(marca) || pulito(produttore);
+  if (!m) return chi;
+  if (!chi || m.toLowerCase().includes(chi.toLowerCase())) return m;
+  return `${chi.charAt(0).toUpperCase()}${chi.slice(1)} ${m}`;
+}
+
+export const DA_SALVARE = /^(system|oem)(_[ab])?$/i;
+/* Dove sta, sul pannello, la fotografia delle partizioni prima che arrivi a
+ * Home Assistant (`_fotoSulPannello`). */
+export const FOTO = "/data/local/tmp/gdahome-copia";
+
+/* L'app del pannello, una per processore: quella a 64 bit (gli NSPanel, e
+ * quasi tutti i display) e quella a 32 bit per chi ha solo quelli. Una sola
+ * con dentro tutti e due pesava il doppio, e ogni MB e' tempo sul Wi-Fi di un
+ * pannello. */
+export const MURO = "GdAHome-Muro.apk";
+
+/* Le preferenze di GdAHome OS (quelle di serie di Android, per pacchetto). */
+export const PREFERENZE_DI_GDAHOME_OS =
+  "/data/data/com.gdahome.os/shared_prefs/com.gdahome.os_preferences.xml";
+
+/* Chi risponde al reset Zigbee (ASH RST: 1a c0 38 bc 7e) con un RSTACK. */
+export const CERCA_LO_ZIGBEE = [
+  "for t in /dev/ttyS1 /dev/ttyS2 /dev/ttyS3 /dev/ttyS4 /dev/ttyS5; do",
+  '  [ -c "$t" ] || continue',
+  '  stty -F "$t" 115200 raw -echo 2>/dev/null || continue',
+  "  f=/data/local/tmp/gda-zb",
+  '  cat "$t" > $f & c=$!',
+  "  sleep 0.3",
+  "  printf '\\032\\300\\070\\274\\176' > \"$t\"",
+  "  sleep 1",
+  "  kill $c 2>/dev/null",
+  '  if od -An -tx1 $f 2>/dev/null | tr -d " \\n" | grep -q c102; then echo "ZIGBEE $t"; rm -f $f; break; fi',
+  "  rm -f $f",
+  "done",
+  "true",
+].join("\n");
+
+/* Accende o spegne lo Zigbee nelle preferenze di GdAHome OS: si ferma GdAHome
+ * OS (che non le riscriva), si tolgono le due righe e si rimettono, si
+ * ridanno il padrone e l'etichetta del file, e si riparte. */
+export function scriptDelloZigbee({ attivo, seriale }) {
+  const P = PREFERENZE_DI_GDAHOME_OS;
+  return [
+    `P=${P}`,
+    'U=$(stat -c %u "$(dirname "$(dirname "$P")")")',
+    "am force-stop com.gdahome.os",
+    '[ -f "$P" ] || { mkdir -p "$(dirname "$P")"; printf "<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>\\n<map>\\n</map>\\n" > "$P"; }',
+    'grep -v -e \'name="zigbee_enabled"\' -e \'name="zigbee_device"\' -e "</map>" "$P" > "$P.n"',
+    `printf '    <boolean name="zigbee_enabled" value="%s" />\\n    <string name="zigbee_device">%s</string>\\n</map>\\n' ${attivo ? "true" : "false"} ${scappa(seriale || "")} >> "$P.n"`,
+    'mv "$P.n" "$P"; chown "$U:$U" "$P" "$(dirname "$P")"; chmod 660 "$P"; restorecon "$P" 2>/dev/null',
+    "am start-foreground-service -n com.gdahome.os/.GdaService >/dev/null 2>&1 || am startservice -n com.gdahome.os/.GdaService >/dev/null 2>&1 || am broadcast -a android.intent.action.BOOT_COMPLETED -n com.gdahome.os/.BootReceiver >/dev/null 2>&1",
+    "echo GDA_OK",
+  ].join("\n");
+}
+
+/* Lo script che spegne il risparmio energetico del Wi-Fi (`_svegliaLaRete`):
+ * `set ps 0` a wpa_supplicant, dove ha la sua presa, e `iw` se c'e'. */
+export const SVEGLIA_LA_RETE = [
+  "for s in /data/vendor/wifi/wpa/sockets /data/misc/wifi/sockets; do",
+  '  [ -d "$s" ] && wpa_cli -p "$s" -i wlan0 set ps 0 2>/dev/null | grep -q OK && echo "risparmio Wi-Fi spento (wpa_supplicant)"',
+  "done",
+  'command -v iw >/dev/null 2>&1 && iw dev wlan0 set power_save off 2>/dev/null && echo "risparmio Wi-Fi spento (iw)"',
+  "true",
+].join("\n");
+export const MURO_ARM = "GdAHome-Muro-arm.apk";
+
+/* Le app che non si toccano MAI: senza, Android o GdAHome non funzionano.
+ * Lo stesso elenco di `gdahome-os.sh` (KEEP_RE), gia' provato sui pannelli. */
+export const DA_TENERE =
+  "^(android|com\\.android\\.(systemui|settings|phone|shell|packageinstaller|defcontainer|externalstorage|keychain|certinstaller|location\\.fused|server\\.telecom|bluetooth|nfc|proxyhandler|vpndialogs|statementservice|storagemanager|documentsui|captiveportallogin|provision|se|mtp|inputmethod\\..*|providers\\..*|webview|wallpaperbackup|backupconfirm|sharedstoragebackup|pacprocessor|carrierconfig|managedprovisioning|cts\\..*)|com\\.google\\.android\\.webview|com\\.gdahome\\..*)$";
+/* Il software Sonoff / eWeLink, riconosciuto dal nome (SONOFF_RE). */
+export const DI_SONOFF = "sonoff|ewelink|itead|coolkit|smatek|nspanel";
+/* Le altre app che un pannello a muro non usa, che non sono di Android: i
+ * collaudi della scheda Rockchip (DeviceTest, StressTest, RkDeviceTest, la
+ * stanza OpenGL), i due browser di prova, il lettore video, e quello che gli
+ * attrezzi di sblocco portano nel sistema (F-Droid, Termux). Sul Salone e sul
+ * Corridoio c'erano ancora. */
+export const ALTRE_SUPERFLUE =
+  "^(org\\.chromium\\.webview_shell|acr\\.browser\\..*|org\\.fdroid\\..*|com\\.termux(\\..*)?|com\\.rockchip\\.devicetest|com\\.DeviceTest|com\\.cghs\\.stresstest|com\\.android\\.gl2jni|android\\.rk\\.RockVideoPlayer)$";
+/* I programmi Sonoff che init lancia da se', per nome del file. */
+export const PROGRAMMI_DI_SONOFF = ["zgateway"];
+/* Le cartelle intere del software Sonoff fuori dalle app: la pila Zigbee di
+ * Silicon Labs che Sonoff usa per il suo gateway. Tolto zgateway, sul
+ * Corridoio ci girava ancora mosquitto, il server MQTT di Sonoff, dalla
+ * stessa cartella. Si fermano i programmi che ne vengono e la cartella va da
+ * parte tutta. */
+export const CARTELLE_DI_SONOFF = ["/vendor/bin/siliconlabs_host"];
+/* Le app Android inutili a muro: si tolgono per avere memoria (SUPERFLUE_RE). */
+export const SUPERFLUE =
+  "^com\\.android\\.(browser|calendar|contacts|dialer|mms|email|exchange|gallery3d|gallery|music|musicfx|camera2?|deskclock|calculator2|soundrecorder|quicksearchbox|launcher3?|wallpaper\\.livepicker|wallpapercropper|dreams\\..*|printspooler|bips|egg|htmlviewer|bookmarkprovider|galaxy4|noisefield|phasebeam|magicsmoke|musicvis|stk|calllogbackup|cellbroadcastreceiver|emergency|smspush|onetimeinitializer|apps\\.tag|printservice\\.recommendation|traceur|companiondevicemanager|wallpaper|webview\\.shell)$";
+
+/* Le app di fabbrica dei display MediaTek (lo Shelly Wall Display) che a
+ * muro non servono: collaudi di fabbrica (MMITest, WiFiTest, BtTool), il
+ * registro di debug (MTKLogger, che scrive di continuo), l'esploratore file,
+ * la mappa Baidu, le schede SIM, l'accensione programmata, i campioni. Non le
+ * app che tengono in piedi il display: termico, connettivita', DRM, la
+ * fotocamera, e l'app Shelly (rele' e sensori). */
+export const SUPERFLUE_DEI_DISPLAY =
+  "^(com\\.mediatek\\.(mtklogger|filemanager|lbs\\.em2\\.ui|mdmlsample|wifitest|bluetooth\\.dtt|calendarimporter|miravision\\.ui|omacp|schpwronoff|sensorhub\\.ui|duraspeed|batterywarning|dataprotection|atci\\.service)|com\\.wlcom\\..*|com\\.baidu\\..*|org\\.simalliance\\..*|vStudio\\.Android\\.Camera360)$";
+
+/* Le righe che aprono in scrittura /system e /oem. /oem e' la partizione di
+ * Sonoff: li' stanno la sua animazione d'avvio — che Android 8.1 cerca PRIMA
+ * di quella di /system, e quindi vince sulla nostra — e alcune sue app. */
+const APRI_IN_SCRITTURA = [
+  "mount -o rw,remount /system 2>/dev/null || mount -o rw,remount / 2>/dev/null",
+  'touch /system/.gdatest 2>/dev/null && rm -f /system/.gdatest || { echo "GDA_ERR /system non si puo\' scrivere"; exit 1; }',
+  "OEM=0; if [ -d /oem ] && mount -o rw,remount /oem 2>/dev/null && touch /oem/.gdatest 2>/dev/null; then rm -f /oem/.gdatest; OEM=1; fi",
+];
+const CHIUDI_IN_SCRITTURA = [
+  "sync",
+  "[ $OEM = 1 ] && mount -o ro,remount /oem 2>/dev/null",
+  '[ "${VEN:-0}" = 1 ] && mount -o ro,remount /vendor 2>/dev/null',
+  "mount -o ro,remount /system 2>/dev/null || mount -o ro,remount / 2>/dev/null || true",
+];
+
+/* Il cuore della pulizia: toglie le app Sonoff e superflue — quelle di
+ * /system e /oem spostate in /system/gdahome-removed, quelle di /data salvate
+ * in /data/gdahome-removed e disinstallate, ognuna scritta nel suo manifesto —
+ * e mette da parte l'animazione Sonoff di /oem. Si puo' rifare quante volte si
+ * vuole: quello che e' gia' tolto non si tocca. */
+function righeDellaPulizia() {
+  return [
+    "mkdir -p $R $D",
+    "[ -f $R/build.prop.orig ] || cp -p /system/build.prop $R/build.prop.orig",
+    /* Il launcher di adesso: su un NSPanel e' quello di Sonoff. */
+    "CASA=$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tail -n1 | cut -d/ -f1)",
+    "pm list packages -f | sed 's/^package://' > $TMP/gda-app.txt",
+    "while IFS= read -r riga; do",
+    "  pkg=$(echo \"$riga\" | sed 's/.*=//')",
+    "  apk=$(echo \"$riga\" | sed 's/=[^=]*$//')",
+    '  [ -n "$pkg" ] || continue',
+    '  echo "$pkg" | grep -Eq "$TENERE" && continue',
+    '  minuscolo=$(echo "$pkg" | tr A-Z a-z)',
+    '  if echo "$minuscolo" | grep -Eq "$SONOFF"; then perche=Sonoff',
+    '  elif [ "$pkg" = "$CASA" ] && [ "$pkg" != com.gdahome.os ]; then perche=Sonoff',
+    '  elif echo "$pkg" | grep -Eq "$SUPERFLUE"; then perche=superflua',
+    '  elif echo "$pkg" | grep -Eq "$ALTRE"; then perche=superflua',
+    /* Tutto quello che qualcuno ha aggiunto (un'app in /data che non e' di
+     * Android ne' di GdAHome, come l'app di Home Assistant): sul pannello gira
+     * solo GdAHome. Si salva in $D e si toglie, come le altre. */
+    '  elif case "$apk" in /data/*) true ;; *) false ;; esac && ! echo "$pkg" | grep -Eqi "webview"; then perche=aggiunta',
+    "  else continue; fi",
+    '  case "$apk" in',
+    "    /data/*)",
+    /* Gia' cancellata da un giro prima, aspetta solo il riavvio. */
+    '      [ -f "$apk" ] || continue',
+    '      cp "$apk" $D/$pkg.apk || { echo "RESTA $pkg (non si mette da parte)"; continue; }',
+    '      grep -qx "$pkg" $D/manifest.txt 2>/dev/null || echo "$pkg" >> $D/manifest.txt',
+    '      esito=$(pm uninstall "$pkg" 2>&1 </dev/null | tail -n1)',
+    '      if [ "$esito" = Success ]; then echo "TOLTA $pkg ($perche)"',
+    /* Un amministratore del dispositivo Android non lo lascia disinstallare
+     * («DELETE_FAILED_DEVICE_POLICY_MANAGER»): e' come NSPanelTools era
+     * rimasta sul Corridoio, in silenzio. Da root la si ferma, la si spegne
+     * e si cancella il suo pacchetto: al riavvio Android non la trova piu' e
+     * la dimentica, amministratore compreso. Il ripristino la rimette dalla
+     * copia in $D. */
+    "      else",
+    '        am force-stop "$pkg" </dev/null 2>/dev/null; pm disable "$pkg" </dev/null >/dev/null 2>&1',
+    '        cartella=$(dirname "$apk"); case "$cartella" in /data/app/?*) rm -rf "$cartella" ;; esac',
+    '        echo "TOLTA $pkg ($perche, del tutto al riavvio: ${esito:-rifiutata})"',
+    "      fi ;;",
+    "    *)",
+    '      case "$apk" in /oem/*) [ $OEM = 1 ] || { echo "RESTA $pkg (/oem non si scrive)"; continue; } ;; esac',
+    '      cartella=$(dirname "$apk"); sopra=$(basename "$cartella")',
+    '      if [ "$sopra" = app ] || [ "$sopra" = priv-app ]; then via="$apk"; else via="$cartella"; fi',
+    '      case "$SU" in "$cartella"/*) echo "RESTA $pkg (porta il root)"; continue ;; esac',
+    /* /vendor e' una partizione sua (il lettore video di Rockchip). */
+    '      case "$apk" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 || { echo "RESTA $pkg (/vendor non si scrive)"; continue; } ;; esac',
+    '      grep -q "^$pkg|" $R/manifest.txt 2>/dev/null && continue',
+    '      mv "$via" $R/$pkg.removed && echo "$pkg|$via" >> $R/manifest.txt && echo "TOLTA $pkg ($perche)" ;;',
+    "  esac",
+    "done < $TMP/gda-app.txt",
+    "rm -f $TMP/gda-app.txt",
+    ...righeDeiProgrammiSonoff(),
+    /* L'animazione Sonoff di /oem: finche' c'e', Android mostra quella. */
+    "if [ -f /oem/media/bootanimation.zip ]; then",
+    '  if [ $OEM = 1 ] && mv /oem/media/bootanimation.zip $R/oem-bootanimation.zip.orig; then echo "TOLTA animazione Sonoff (/oem)"; else echo "RESTA animazione Sonoff (/oem non si scrive)"; fi',
+    "fi",
+  ];
+}
+
+/* I programmi Sonoff che non sono app: `init` li lancia all'accensione,
+ * prima di Android, e la pulizia delle app non li vedeva. zgateway e' il
+ * gateway Zigbee di Sonoff: girava ancora sul Corridoio e teneva la porta
+ * seriale del chip Zigbee, che serve a GdAHome. Si fermano (anche il servizio
+ * di init, che se no li rilancia) e il loro file si mette da parte come le
+ * app di sistema, col suo posto nel manifesto: senza, init non li lancia
+ * piu', e il ripristino li rimette. Se il file non si puo' spostare, li ferma
+ * `gdahome-sonoff.rc` a ogni accensione. */
+function righeDeiProgrammiSonoff() {
+  return [
+    "FERMI=''",
+    `for nome in ${PROGRAMMI_DI_SONOFF.join(" ")}; do`,
+    '  grep -q "^$nome|" $R/manifest.txt 2>/dev/null && continue',
+    /* Dove sta: da quello che gira, se no nei posti dei programmi. */
+    "  via=''; pid=''",
+    '  for p in /proc/[0-9]*; do e=$(readlink $p/exe 2>/dev/null); [ "${e##*/}" = "$nome" ] && { via="$e"; pid="$pid ${p#/proc/}"; }; done',
+    '  [ -n "$via" ] || for d in /system/bin /system/xbin /vendor/bin /oem/bin; do [ -f $d/$nome ] && { via=$d/$nome; break; }; done',
+    '  [ -n "$via" ] || continue',
+    /* Il servizio di init che lo lancia: si ferma, se no lo rilancia. */
+    '  servizi=$(cat /*.rc /system/etc/init/*.rc /vendor/etc/init/*.rc /oem/etc/init/*.rc 2>/dev/null | grep -E "^service [^ ]+ [^ ]*/$nome( |$)" | sed "s/^service \\([^ ]*\\) .*/\\1/")',
+    '  for s in $servizi; do stop "$s" 2>/dev/null; done',
+    "  for x in $pid; do kill $x 2>/dev/null; done",
+    '  case "$via" in /oem/*) [ $OEM = 1 ] || via_no=1 ;; /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 ;; esac',
+    '  if [ "${via_no:-0}" != 1 ] && mv "$via" $R/$nome.removed 2>/dev/null; then',
+    '    echo "$nome|$via" >> $R/manifest.txt; echo "TOLTA $nome (programma Sonoff, $via)"',
+    "  else",
+    '    FERMI="$FERMI $servizi"; echo "RESTA $nome (fermato, e fermato a ogni accensione)"',
+    "  fi; via_no=0",
+    "done",
+    `for dir in ${CARTELLE_DI_SONOFF.join(" ")}; do`,
+    '  [ -d "$dir" ] || continue',
+    '  nome=$(basename "$dir")',
+    '  grep -q "^$nome|" $R/manifest.txt 2>/dev/null && continue',
+    '  for p in /proc/[0-9]*; do e=$(readlink $p/exe 2>/dev/null); case "$e" in "$dir"/*) kill ${p#/proc/} 2>/dev/null ;; esac; done',
+    '  case "$dir" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 ;; esac',
+    '  if mv "$dir" $R/$nome.removed 2>/dev/null; then echo "$nome|$dir" >> $R/manifest.txt; echo "TOLTA $nome (programmi Sonoff, $dir)"; else echo "RESTA $nome ($dir non si sposta)"; fi',
+    "done",
+    'if [ -n "$(echo $FERMI)" ]; then',
+    "  { echo '# GdAHome OS: i programmi Sonoff fermi (installatore-pannelli.js)'; echo 'on property:sys.boot_completed=1'; for s in $FERMI; do echo \"    stop $s\"; done; } > /system/etc/init/gdahome-sonoff.rc",
+    "  chmod 644 /system/etc/init/gdahome-sonoff.rc; chcon u:object_r:system_file:s0 /system/etc/init/gdahome-sonoff.rc 2>/dev/null || true",
+    "fi",
+  ];
+}
+
+/* La velocita'. Un PX30 lascia il processore e la scheda video al minimo
+ * finche' non c'e' lavoro, e ci mette qualche decimo a salire: il primo tocco
+ * e il primo scorrimento lo pagano, ed e' lo «scatto» che si sente. Qui:
+ *  - il processore non scende sotto due terzi della sua frequenza;
+ *  - la scheda video sta alla sua frequenza piena (governatore `performance`);
+ * scritto subito, e scritto in `/system/etc/init/gdahome.rc`, che `init`
+ * rilegge a ogni accensione — senza, al riavvio tornerebbe tutto com'era.
+ * I percorsi si cercano sul pannello, non si indovinano. Il ripristino toglie
+ * il file. Stampa «VELOCE cpu <min> gpu <governatore> <dove>». */
+function righeDellaVelocita() {
+  return [
+    "RC=/system/etc/init/gdahome.rc",
+    "CPU=''; for p in /sys/devices/system/cpu/cpufreq/policy0 /sys/devices/system/cpu/cpu0/cpufreq; do [ -f $p/scaling_available_frequencies ] && { CPU=$p; break; }; done",
+    "MIN=''",
+    'if [ -n "$CPU" ]; then',
+    "  set -- $(tr ' ' '\\n' < $CPU/scaling_available_frequencies | grep -E '^[0-9]+$' | sort -n)",
+    "  n=$#; k=$(( (n * 2 + 2) / 3 )); [ $k -lt 1 ] && k=1",
+    '  i=0; for f in "$@"; do i=$((i + 1)); [ $i -eq $k ] && MIN=$f; done',
+    "fi",
+    "GPU=''; for d in /sys/class/devfreq/*; do case \"$(basename $d)\" in *gpu*) GPU=$d ;; esac; done",
+    "GOV=''; [ -n \"$GPU\" ] && grep -qw performance $GPU/available_governors 2>/dev/null && GOV=performance",
+    "{",
+    "  echo '# GdAHome OS: il pannello sempre pronto (installatore-pannelli.js)'",
+    "  echo 'on property:sys.boot_completed=1'",
+    '  [ -n "$MIN" ] && echo "    write $CPU/scaling_min_freq $MIN"',
+    '  [ -n "$GOV" ] && echo "    write $GPU/governor $GOV"',
+    "} > $RC",
+    "chmod 644 $RC; chcon u:object_r:system_file:s0 $RC 2>/dev/null || true",
+    '[ -n "$MIN" ] && echo $MIN > $CPU/scaling_min_freq 2>/dev/null',
+    '[ -n "$GOV" ] && echo $GOV > $GPU/governor 2>/dev/null',
+    /* La WebView: rasterizzazione sulla scheda video anche dove il driver e'
+     * nella lista nera di Chromium. La legge solo dove Android lo permette
+     * (un sistema di debug); altrove non fa niente. */
+    "echo '_ --ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line",
+    'echo "VELOCE cpu ${MIN:-?} gpu ${GOV:-?} ${GPU:-}"',
+  ];
+}
+
+const INTESTAZIONE = () => [
+  "TMP=/data/local/tmp",
+  /* Dove si mettono da parte le app di sistema tolte: in /data, non in
+   * /system. Sull'86 /system e' pieno fino all'ultimo byte («mkdir:
+   * /system/gdahome-removed: No space left on device»): spostarle dentro
+   * /system non liberava niente, e GdAHome OS non ci stava. Spostate in
+   * /data, liberano il posto. Un pannello installato prima (il 120) le ha
+   * gia' in /system, e li' restano. */
+  "R=/system/gdahome-removed; [ -d $R ] || R=/data/gdahome-removed-system",
+  "D=/data/gdahome-removed",
+  `TENERE='${DA_TENERE}'`,
+  `SONOFF='${DI_SONOFF}'`,
+  `SUPERFLUE='${SUPERFLUE}'`,
+  `ALTRE='${ALTRE_SUPERFLUE}'`,
+  /* Da dove viene il root: quello non si tocca, qualunque app lo porti. */
+  'SU=$(command -v su 2>/dev/null); SU=$(readlink -f "$SU" 2>/dev/null || echo "$SU")',
+];
+
+/* Lo script che gira sul pannello, da root. La pulizia qui sopra, poi
+ * GdAHome OS, il ponte Zigbee e l'animazione d'avvio (tenendo l'originale), e
+ * l'ADB di rete fisso. Scrive «TOLTA <app>» per ognuna e finisce con GDA_OK,
+ * o GDA_ERR <perche'>. */
+export function scriptDiSistema() {
+  return [
+    ...INTESTAZIONE(),
+    ...APRI_IN_SCRITTURA,
+    ...righeDellaPulizia(),
+    "mkdir -p /system/app/GdAHomeOS",
+    'cp $TMP/GdAHome-OS.apk /system/app/GdAHomeOS/GdAHomeOS.apk || { echo "GDA_ERR GdAHome OS non si copia in /system"; exit 1; }',
+    "chmod 755 /system/app/GdAHomeOS; chmod 644 /system/app/GdAHomeOS/GdAHomeOS.apk",
+    "chcon -R u:object_r:system_file:s0 /system/app/GdAHomeOS 2>/dev/null || true",
+    "if [ -f $TMP/gdaserial ]; then cp $TMP/gdaserial /system/bin/gdaserial; chmod 755 /system/bin/gdaserial; chcon u:object_r:system_file:s0 /system/bin/gdaserial 2>/dev/null || true; fi",
+    "if [ -f $TMP/bootanimation.zip ]; then",
+    "  [ -f /system/media/bootanimation.zip ] && [ ! -f $R/bootanimation.zip.orig ] && mv /system/media/bootanimation.zip $R/bootanimation.zip.orig",
+    "  mkdir -p /system/media; cp $TMP/bootanimation.zip /system/media/bootanimation.zip; chmod 644 /system/media/bootanimation.zip",
+    "  chcon u:object_r:system_file:s0 /system/media/bootanimation.zip 2>/dev/null || true",
+    "fi",
+    /* L'ADB di rete per sempre: senza le app Sonoff nessuno lo riaccenderebbe. */
+    'grep -q "^ro.gdahome.os=" /system/build.prop || printf "\\n# GdAHome OS\\nro.gdahome.os=2\\npersist.sys.gdahome=1\\nservice.adb.tcp.port=5555\\n" >> /system/build.prop',
+    "setprop persist.adb.tcp.port 5555",
+    ...righeDellaVelocita(),
+    ...CHIUDI_IN_SCRITTURA,
+    "rm -f $TMP/GdAHome-OS.apk $TMP/bootanimation.zip $TMP/gdaserial",
+    "echo GDA_OK",
+  ].join("\n");
+}
+
+/* Il ritocco: la pulizia e la velocita', su un pannello gia' GdAHome. Serve ai pannelli
+ * installati prima che si sapesse di /oem — l'animazione Sonoff restava li' —
+ * e gira a ogni aggiornamento: se non c'e' niente da togliere, non fa niente.
+ * Quando cambia cosa toglie, si alza RITOCCO e i pannelli lo rifanno. */
+/* 1: /oem. 2: la velocita' (processore, scheda video, WebView). 3: la
+ * pulizia totale (le app aggiunte, come quella di Home Assistant). 4:
+ * l'animazione d'avvio nuova («GdAHome» e non «GDAHOME»), rimessa. 5: le app
+ * che Android non lasciava togliere (NSPanelTools) e i programmi Sonoff
+ * lanciati da init (zgateway). 6: l'animazione del 120 in orizzontale, e
+ * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). */
+export const RITOCCO = 7;
+export function scriptDelRitocco() {
+  return [
+    ...INTESTAZIONE(),
+    ...APRI_IN_SCRITTURA,
+    ...righeDellaPulizia(),
+    ...righeDellaVelocita(),
+    ...CHIUDI_IN_SCRITTURA,
+    "echo GDA_OK",
+  ].join("\n");
+}
+
+/* Lo script del ripristino: rimette quello che l'installazione ha tolto, da
+ * /system e da /data, l'animazione e il build.prop di prima. */
+export function scriptDelRipristino() {
+  return [
+    "D=/data/gdahome-removed",
+    ...APRI_IN_SCRITTURA,
+    /* Prima via GdAHome, poi dentro le app di prima: su un /system pieno
+     * (l'86) il posto per rimetterle e' quello che GdAHome libera. */
+    "rm -rf /system/app/GdAHomeOS /system/bin/gdaserial /system/etc/init/gdahome.rc /system/etc/init/gdahome-sonoff.rc",
+    "rm -f /data/local/tmp/webview-command-line",
+    `rm -rf ${FOTO}`,
+    /* Le app di sistema messe da parte: in /system (i pannelli installati
+     * prima) o in /data (gli altri). */
+    "for R in /system/gdahome-removed /data/gdahome-removed-system; do",
+    "  [ -d $R ] || continue",
+    "  [ -f $R/bootanimation.zip.orig ] || [ -f /system/gdahome-removed/bootanimation.zip.orig ] || [ -f /data/gdahome-removed-system/bootanimation.zip.orig ] || rm -f /system/media/bootanimation.zip",
+    /* All'indietro: l'ultima cosa tolta torna per prima. Una cartella tolta
+     * dopo un suo file (zgateway, poi la sua cartella) torna prima, e il file
+     * ritrova il suo posto. */
+    '  [ -f $R/manifest.txt ] && { tac $R/manifest.txt 2>/dev/null || cat $R/manifest.txt; } | while IFS="|" read -r pkg via; do',
+    '    case "$via" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 ;; esac',
+    '    [ -e $R/$pkg.removed ] && mkdir -p "$(dirname "$via")" && mv $R/$pkg.removed "$via" && { restorecon -R "$via" 2>/dev/null; echo "RIMESSA $pkg"; }',
+    "  done",
+    /* Il giro sopra sta in una pipe, e quello che segna resta li': /vendor si
+     * richiude se nel manifesto c'era qualcosa di suo. */
+    "  grep -q '|/vendor/' $R/manifest.txt 2>/dev/null && VEN=1",
+    "  [ -f $R/bootanimation.zip.orig ] && mv $R/bootanimation.zip.orig /system/media/bootanimation.zip",
+    "  [ -f $R/oem-bootanimation.zip.orig ] && mkdir -p /oem/media && mv $R/oem-bootanimation.zip.orig /oem/media/bootanimation.zip && echo RIMESSA animazione Sonoff",
+    "  [ -f $R/build.prop.orig ] && cp -p $R/build.prop.orig /system/build.prop",
+    "  rm -rf $R",
+    "done",
+    ...CHIUDI_IN_SCRITTURA,
+    '[ -f $D/manifest.txt ] && while read -r pkg; do [ -f $D/$pkg.apk ] && pm install -r $D/$pkg.apk >/dev/null 2>&1 && echo "RIMESSA $pkg"; done < $D/manifest.txt',
+    "rm -rf $D",
+    "echo GDA_OK",
+  ].join("\n");
+}
+
+export class Installatore {
+  constructor({
+    adb,
+    cartellaDeiPezzi = "/app/muro",
+    cartellaDelleCopie = CARTELLA_DELLE_COPIE,
+    abbinaPannello = null,
+    dispositivi = null,
+    scriviCopia = null,
+    muroPackage = "com.gdahome.muro",
+    attesaDelRiavvio = undefined,
+    attesaDellAbbinamento = undefined,
+    passoDellaBarra = 2_000,
+    indirizzoDiCasa = null,
+    copiaDiretta = null,
+  } = {}) {
+    this.adb = adb;
+    this.pezzi = cartellaDeiPezzi;
+    this.copie = cartellaDelleCopie;
+    this.abbinaPannello = abbinaPannello;
+    this.dispositivi = dispositivi;
+    /* Come si scrive una partizione sul disco: in streaming da adb, o un
+     * finto nelle prove. Prima non c'era nessuno: «Questo add-on non puo'
+     * scrivere la copia di sicurezza». */
+    this.scriviCopia =
+      scriviCopia ||
+      ((indirizzo, comando, dove, opzioni) =>
+        this.adb.copiaInFile(indirizzo, comando, dove, opzioni));
+    this.muroPackage = muroPackage;
+    /* Quanto aspettare il pannello dopo il riavvio: corto nelle prove. */
+    this.attesaDelRiavvio = attesaDelRiavvio;
+    /* Quanto aspettare che il pannello entri nella casa: corto nelle prove. */
+    this.attesaDellAbbinamento = attesaDellAbbinamento;
+    /* Ogni quanto la barra di una copia guarda quanto e' arrivato. */
+    this.passoDellaBarra = passoDellaBarra;
+    /* L'indirizzo dell'add-on sulla rete di casa, per la copia diretta. */
+    this.indirizzoDiCasa = indirizzoDiCasa;
+    this.copiaDiretta =
+      copiaDiretta ||
+      ((indirizzo, comando, dove, opzioni) =>
+        typeof this.adb.copiaDiretta === "function"
+          ? this.adb.copiaDiretta(indirizzo, comando, dove, opzioni)
+          : Promise.reject(Object.assign(new Error("niente copia diretta"), { causa: "diretta" })));
+  }
+
+  _pezzo(nome) {
+    return join(this.pezzi, nome);
+  }
+
+  _ceIlPezzo(nome) {
+    return existsSync(this._pezzo(nome));
+  }
+
+  /* Le WebView da mettere su un pannello che l'ha troppo vecchia, in ordine
+   * di prova: quella messa a mano nella cartella condivisa
+   * (`/share/gdahome-os/webview.apk`) o portata come `webview.apk`, poi la
+   * WebView di Chromium che l'add-on porta, firmata con le chiavi di prova
+   * pubbliche di Android (`webview-testkey.apk`, `webview-platform.apk`,
+   * dalla CI). `chiave`: quella che firma la WebView del pannello, se si sa
+   * — va per prima la sua. */
+  webviewDaProvare(chiave = "") {
+    const elenco = [];
+    if (this._ceIlPezzo("webview.apk")) elenco.push(this._pezzo("webview.apk"));
+    const data = join(this.copie, "webview.apk");
+    if (existsSync(data)) elenco.push(data);
+    const varianti = ["testkey", "platform"].sort((a, b) => (b === chiave) - (a === chiave));
+    for (const k of varianti)
+      if (this._ceIlPezzo(`webview-${k}.apk`)) elenco.push(this._pezzo(`webview-${k}.apk`));
+    return elenco;
+  }
+
+  /** Se c'e' una WebView da mettere: per la verifica. */
+  webviewDaMettere() {
+    return this.webviewDaProvare()[0] || "";
+  }
+
+  /* La WebView del pannello: il pacchetto e la versione grande. Su Android 7
+   * `dumpsys webviewupdate` non la dice: allora dalla scelta di Android e dal
+   * pacchetto. */
+  async _laWebviewDelPannello(indirizzo, { root = false } = {}) {
+    const detto = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          `dumpsys webviewupdate 2>/dev/null | grep -i -m1 -E '(current|preferred) webview package'; echo "scelta: $(settings get global webview_provider 2>/dev/null)"`,
+          { root, attesa: 20_000 },
+        )
+        .catch(() => ""),
+    );
+    const m = /webview package[^\n]*?\(([\w.]+),\s*(\d+)\./i.exec(detto);
+    if (m) return { pkg: m[1], grande: Number(m[2]) };
+    const scelta = (/^scelta: ([\w.]+)\s*$/m.exec(detto) || [])[1];
+    const pkg = scelta && scelta !== "null" ? scelta : "com.android.webview";
+    const v = String(
+      await this.adb
+        .shell(indirizzo, `dumpsys package ${pkg} 2>/dev/null | grep -m1 versionName`, {
+          root,
+          attesa: 20_000,
+        })
+        .catch(() => ""),
+    );
+    return { pkg, grande: Number((/versionName=(\d+)\./.exec(v) || [])[1]) || 0 };
+  }
+
+  /* Con che chiave e' firmata la WebView `pkg` del pannello: `chiave` e' il
+   * nome della chiave di prova di Android, "" se e' del produttore, null se
+   * non si e' letta. */
+  async _chiaveDellaWebView(indirizzo, pkg) {
+    const percorso = (/package:(\S+)/.exec(
+      String(
+        await this.adb
+          .shell(indirizzo, `pm path ${pkg} 2>/dev/null`, { root: false, attesa: 20_000 })
+          .catch(() => ""),
+      ),
+    ) || [])[1];
+    if (!percorso) return { chiave: null, firme: [], percorso: "" };
+    const dir = mkdtempSync(join(tmpdir(), "gda-webview-"));
+    try {
+      const locale = join(dir, "webview.apk");
+      await this.adb.pull(indirizzo, percorso, locale);
+      const firme = firmeDellApk(readFileSync(locale));
+      const nota = firme.find((f) => f.chiave);
+      return { chiave: nota ? nota.chiave : firme.length ? "" : null, firme, percorso };
+    } catch (e) {
+      return { chiave: null, firme: [], percorso, errore: String(e?.message || e).split("\n")[0] };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  /* Mette la WebView se quella del pannello e' sotto la 108. Prima si guarda
+   * chi la firma: firmata dal produttore, senza root non c'e' niente da fare;
+   * con una chiave di prova si prova prima la nostra con la stessa chiave.
+   * Torna cosa e' successo, a parole, o "" se non c'era niente da fare. Una
+   * WebView messa riapre GdAHome Muro, che la usa subito. */
+  async _aggiornaLaWebview(indirizzo, { root = false } = {}) {
+    if (!this.webviewDaProvare().length) return "";
+    const { pkg, grande } = await this._laWebviewDelPannello(indirizzo, { root });
+    if (grande >= 108) return "";
+    const firma = await this._chiaveDellaWebView(indirizzo, pkg);
+    const daProvare = this.webviewDaProvare(firma.chiave || "");
+    /* Del produttore: le nostre non passano. Restano quelle messe a mano. */
+    const nostre = (apk) => /webview-(testkey|platform)\.apk$/.test(apk);
+    const elenco = firma.chiave === "" ? daProvare.filter((a) => !nostre(a)) : daProvare;
+    if (!elenco.length)
+      return `la WebView ${grande || "?"} e' firmata dal produttore: senza root non si aggiorna`;
+    let ultimo = "";
+    for (const apk of elenco) {
+      try {
+        await this.adb.install(indirizzo, apk);
+        await this._riapriIlMuro(indirizzo);
+        return `WebView aggiornata (${basename(apk)})`;
+      } catch (e) {
+        ultimo = String(e?.message || e).split("\n")[0];
+      }
+    }
+    return `la WebView non si e' aggiornata (${ultimo})`;
+  }
+
+  /* Quale app del pannello, per il suo processore: quella a 32 bit solo se il
+   * pannello non sa fare i 64 e l'add-on ce l'ha; nel dubbio i 64, che e'
+   * quello di tutti i pannelli visti finora. */
+  async _muroPerIlPannello(indirizzo) {
+    const abi =
+      typeof this.adb.getprop === "function"
+        ? String(
+            (await this.adb.getprop(indirizzo, "ro.product.cpu.abilist").catch(() => "")) || "",
+          )
+        : "";
+    if (abi.trim() && !/arm64-v8a/.test(abi) && this._ceIlPezzo(MURO_ARM)) return MURO_ARM;
+    return MURO;
+  }
+
+  /* Installazione completa. `avanti({passo, dettaglio, percento})` avvisa la
+   * console a ogni passo. Torna { errore?, passoRotto?, os, app, modello, … }. */
+  async installa({
+    indirizzo,
+    planciaId,
+    utente,
+    nome,
+    avanti: dillo,
+    fotoDiPrima = null,
+    copiaDiPrima = "",
+    /* Le fasi del riavvio finale, per la barra della console. */
+    segui = () => {},
+  }) {
+    /* Il passo a cui si e' arrivati: un errore inatteso si segna li', non
+     * sempre sulla «Verifica». */
+    let passo = 0;
+    const avanti = (cosa) => {
+      passo = cosa.passo ?? passo;
+      dillo(cosa);
+    };
+    try {
+      /* 0. I pezzi ci sono? Meglio accorgersene prima di toccare il pannello. */
+      const osApk = "GdAHome-OS.apk";
+      const muroApk = await this._muroPerIlPannello(indirizzo);
+      if (!this._ceIlPezzo(osApk))
+        return { errore: "Manca GdAHome OS in questo add-on: aggiornalo.", passoRotto: 2 };
+      if (!this._ceIlPezzo(muroApk))
+        return {
+          errore: "L'app GdAHome Muro non e' ancora arrivata: serve una casa Premium collegata.",
+          passoRotto: 2,
+        };
+
+      // 1. Verifica
+      avanti({ passo: 0, dettaglio: "" });
+      if (!(await this.adb.connetti(indirizzo)))
+        return { errore: "Il pannello non risponde piu'.", passoRotto: 0 };
+      if ((await this.adb.root(indirizzo)) !== "0")
+        return { errore: "Il pannello non e' sbloccato (root).", passoRotto: 0 };
+      await this._svegliaLaRete(indirizzo);
+      const schermo = (await this._schermo(indirizzo)) || "";
+      /* Un NSPanel e' un 86 o un 120; un altro display con root va per la
+       * stessa strada, ma senza il nome e senza l'animazione d'avvio del
+       * Sonoff, che ha le misure di quei due schermi. */
+      const famiglia = (await this.riconosci(indirizzo).catch(() => null))?.famiglia || "nspanel";
+      const modello =
+        famiglia !== "nspanel" ? "" : schermo === "480x480" ? "86" : schermo ? "120" : "";
+      const android = await this.adb.getprop(indirizzo, "ro.build.version.release").catch(() => "");
+      avanti({
+        passo: 0,
+        dettaglio: `NSPanel Pro ${modello || "?"} · Android ${android} · root ok`,
+      });
+
+      // 2. Copia di sicurezza: prima la fotografia sul pannello, che e'
+      // svelta; se non c'e' posto, la copia di sempre verso Home Assistant.
+      //
+      // Un nuovo tentativo dopo un errore riusa la copia del tentativo di
+      // prima: e' quella del sistema com'era, mentre adesso potrebbe essere
+      // gia' cambiato a meta'. E non la si rifa' per niente.
+      avanti({ passo: 1, dettaglio: "Leggo le partizioni…" });
+      const riusata = fotoDiPrima && (await this._fotoCe(indirizzo, fotoDiPrima));
+      if (riusata)
+        avanti({
+          passo: 1,
+          dettaglio: "gia' fatta sul pannello, al tentativo di prima",
+          percento: 100,
+        });
+      else if (copiaDiPrima && existsSync(copiaDiPrima))
+        avanti({
+          passo: 1,
+          dettaglio: `gia' su Home Assistant, dal tentativo di prima (${basename(copiaDiPrima)})`,
+          percento: 100,
+        });
+      const foto =
+        riusata || (copiaDiPrima && existsSync(copiaDiPrima))
+          ? { gia: true }
+          : await this._fotoSulPannello(indirizzo, (dettaglio, percento) =>
+              avanti({ passo: 1, dettaglio, percento }),
+            );
+      const copia = foto.gia
+        ? {}
+        : foto.foto
+          ? { foto: foto.foto }
+          : await this._copiaDiSicurezza(
+              indirizzo,
+              nome || indirizzo,
+              (fatte, tutte, quale, percento) =>
+                avanti({
+                  passo: 1,
+                  dettaglio: quale
+                    ? `${quale} (${fatte + 1}/${tutte})`
+                    : `fatta: ${tutte} partizioni`,
+                  percento: percento ?? Math.round((fatte / tutte) * 100),
+                }),
+            );
+      if (copia.errore) return { errore: copia.errore, passoRotto: 1 };
+      /* La fotografia sul pannello va su Home Assistant dopo, in sottofondo:
+       * lo dice ogni uscita da qui in poi, anche un errore. */
+      const daPortare = copia.foto ? { copiaDaPortare: copia.foto } : {};
+
+      /* Ogni passo dice la fase in cui e', con la sua barra: «Installazione»
+       * ferma su «Copio i file sul pannello…» non diceva se andava avanti. */
+      const fase = (n) => {
+        passo = n;
+        return (testo, percento) => avanti({ passo: n, dettaglio: testo, percento });
+      };
+
+      // 3. Installazione
+      const inst = await this._installaOs(indirizzo, modello, osApk, muroApk, fase(2));
+      if (inst.errore) return { errore: inst.errore, passoRotto: 2, ...daPortare };
+      fase(2)(`Fatto: tolte ${inst.tolte ?? 0} app Sonoff e superflue`, 100);
+
+      // 4. Abbinamento
+      const abb = await this._abbina(indirizzo, { nome, utente, planciaId }, fase(3));
+      if (abb.errore) return { errore: abb.errore, passoRotto: 3, ...daPortare };
+      fase(3)("Fatto: il foglietto e' sul pannello, entra nella casa al riavvio", 100);
+
+      // 5. Riavvio, e GdAHome OS che parte davvero
+      /* Le fasi del riavvio vanno anche a `segui`, che ne fa la barra della
+       * console (spento, Android pronto, GdAHome nella casa): e' lo stesso
+       * riavvio del tasto «Riavvia», visto da qui. */
+      fase(4)("Il pannello si riavvia…", 5);
+      segui("spegne");
+      await this._riavvia(indirizzo, { visto: (come) => segui("spento", come) });
+      const dopo = await this._dopoIlRiavvio(indirizzo, {
+        ...this.attesaDelRiavvio,
+        dice: fase(4),
+        pronto: () => segui("android"),
+      });
+      if (dopo.errore) {
+        segui("fermo", { errore: dopo.errore });
+        return { errore: dopo.errore, passoRotto: 4, ...daPortare };
+      }
+
+      /* E il pannello e' entrato davvero nella casa? GdAHome OS ha aperto
+       * GdAHome Muro, che legge il foglietto e si collega. Se non succede, il
+       * sistema resta installato — non si butta via niente — ma lo si dice,
+       * e il giro degli aggiornamenti riprova l'abbinamento da solo. */
+      fase(4)("GdAHome OS e' partito: aspetto che il pannello entri nella casa…", 92);
+      const entrato = await this._controllaLAbbinamento(indirizzo, {
+        dispositivo: abb.dispositivo,
+        dal: abb.dal,
+        ...this.attesaDellAbbinamento,
+        dice: fase(4),
+      });
+      if (entrato.abbinato) fase(4)("Fatto: GdAHome OS e' attivo e il pannello e' nella casa", 100);
+      segui(entrato.abbinato ? "tornato" : "fermo", { errore: entrato.errore || "" });
+      await this.adb.stacca(indirizzo);
+
+      return {
+        abbinato: entrato.abbinato,
+        abbinatoIl: abb.dal,
+        ...(entrato.abbinato ? {} : { avviso: entrato.errore, passoRotto: 3 }),
+        ritocco: RITOCCO,
+        os: inst.os,
+        app: inst.versioni?.muro?.nome || abb.app,
+        versioni: inst.versioni || null,
+        modello,
+        schermo,
+        dispositivo: abb.dispositivo,
+        ...daPortare,
+      };
+    } catch (errore) {
+      return { errore: scusa(errore), passoRotto: passo };
+    }
+  }
+
+  /* Che pannello c'e' a questo indirizzo: famiglia, strada, nome, schermo,
+   * Android, root. Senza root si puo' fare tutto questo. */
+  async riconosci(indirizzo) {
+    const leggi = (nome) => this.adb.getprop(indirizzo, nome).catch(() => "");
+    const produttore = await leggi("ro.product.manufacturer");
+    const marca = await leggi("ro.product.brand");
+    const modello = await leggi("ro.product.model");
+    const android = await leggi("ro.build.version.release");
+    const schermo = (await this._schermo(indirizzo)) || "";
+    const gdahomeOs = await leggi("ro.gdahome.os");
+    const pacchetti = String(
+      await this.adb
+        .shell(indirizzo, "pm list packages | grep -iE 'ewelink|sonoff|coolkit' | head -n 3", {
+          root: false,
+        })
+        .catch(() => ""),
+    );
+    const famiglia = famigliaDelPannello({ produttore, marca, modello, pacchetti, gdahomeOs });
+    const root = (await this.adb.root?.(indirizzo).catch(() => "")) === "0";
+    const scrivibile = root && (await this._sistemaScrivibile(indirizzo));
+    return {
+      famiglia,
+      root,
+      scrivibile,
+      percorso: percorsoDelPannello({ root, scrivibile }),
+      /* L'NSPanel per nome, non per la sua scheda («Rockchip px30_evb»). */
+      nome:
+        famiglia === "shelly"
+          ? "Shelly Wall Display"
+          : famiglia === "nspanel"
+            ? `NSPanel Pro ${schermo === "480x480" ? "86" : "120"}`
+            : nomeDelModello({ produttore, marca, modello }),
+      schermo,
+      android,
+    };
+  }
+
+  /* /system si puo' scrivere? No con dm-verity (il sistema montato da un
+   * /dev/block/dm-…): li' GdAHome OS nel sistema non ci va. */
+  async _sistemaScrivibile(indirizzo) {
+    const detto = await this.adb
+      .shell(indirizzo, "mount | grep -E ' /system | / ' | head -n1", { root: true })
+      .catch(() => "");
+    /* Come la verifica di sempre (`pannelli.js`, gia' provata sui pannelli):
+     * scrivibile e' tutto quello che non e' dm-verity. */
+    return !/\/dev\/block\/dm-/.test(String(detto));
+  }
+
+  /* Le app da spegnere su un pannello senza root: il launcher del produttore
+   * — la sua interfaccia, il «secondo sistema» — e le app inutili a muro.
+   * Mai quelle di base di Android (DA_TENERE), mai la WebView ne' i servizi
+   * Google, mai GdAHome. Sullo Shelly la sua app resta accesa: e' lei che
+   * comanda i rele' e legge i sensori, e senza root nessun altro puo'. */
+  async _daSpegnere(indirizzo, { famiglia, casaDiPrima }) {
+    const elenco = String(
+      await this.adb.shell(indirizzo, "pm list packages -e", { root: false }).catch(() => ""),
+    )
+      .split("\n")
+      .map((r) => r.replace(/^package:/, "").trim())
+      .filter(Boolean);
+    const tenere = new RegExp(DA_TENERE);
+    const superflue = new RegExp(SUPERFLUE);
+    const deiDisplay = new RegExp(SUPERFLUE_DEI_DISPLAY);
+    const casa = String(casaDiPrima || "").split("/")[0];
+    /* La WebView che Android usa adesso: su Android 7 spesso e' Chrome
+     * (`com.android.chrome`), che non si chiama «webview» e che il produttore
+     * puo' aver messo come app aggiunta. Spenta lei, GdAHome Muro non ha con
+     * cosa disegnare e si chiude all'avvio (lo Shelly Wall Display). */
+    const webviewInUso = (/(?:current|preferred) webview package[^\n]*?\(([\w.]+),/i.exec(
+      String(
+        await this.adb
+          .shell(indirizzo, "dumpsys webviewupdate 2>/dev/null", { root: false })
+          .catch(() => ""),
+      ),
+    ) || [])[1];
+    /* Le app aggiunte da qualcuno (`-3`): si spengono anche quelle. */
+    const aggiunte = new Set(
+      String(
+        await this.adb.shell(indirizzo, "pm list packages -3 -e", { root: false }).catch(() => ""),
+      )
+        .split("\n")
+        .map((r) => r.replace(/^package:/, "").trim())
+        .filter(Boolean),
+    );
+    return elenco.filter((pkg) => {
+      if (tenere.test(pkg) || /^com\.gdahome\./.test(pkg)) return false;
+      if (/^com\.google\.android\.(gms|gsf)$|webview|chrome/i.test(pkg)) return false;
+      if (pkg === webviewInUso) return false;
+      if (famiglia === "shelly" && /shelly/i.test(pkg)) return false;
+      return pkg === casa || superflue.test(pkg) || deiDisplay.test(pkg) || aggiunte.has(pkg);
+    });
+  }
+
+  /* La copia del software di un pannello senza root: gli APK delle app che si
+   * spengono, su Home Assistant (/share/gdahome-os/<pannello>-<data>/app/),
+   * con un elenco. Se un giorno una non si riaccende, si reinstalla da qui. */
+  async _copiaDelleApp(indirizzo, nome, quali, dice = () => {}) {
+    const dir = join(this.copie, `${cartellaSicura(nome)}-${dataPerCartella(new Date())}`, "app");
+    mkdirSync(dir, { recursive: true });
+    const elenco = [];
+    for (let k = 0; k < quali.length; k += 1) {
+      const pkg = quali[k];
+      dice(`Copio ${pkg} (${k + 1}/${quali.length})…`, Math.round((k / quali.length) * 100));
+      const percorsi = String(
+        await this.adb.shell(indirizzo, `pm path ${pkg}`, { root: false }).catch(() => ""),
+      )
+        .split("\n")
+        .map((r) => r.replace(/^package:/, "").trim())
+        .filter((r) => r.endsWith(".apk"));
+      const sua = join(dir, pkg);
+      mkdirSync(sua, { recursive: true });
+      const presi = [];
+      for (const remoto of percorsi) {
+        const locale = join(sua, remoto.split("/").pop());
+        try {
+          await this.adb.pull(indirizzo, remoto, locale);
+          presi.push(remoto.split("/").pop());
+        } catch (_e) {
+          /* Un APK che senza root non si legge: l'app resta spenta, e si
+           * riaccende lo stesso. */
+        }
+      }
+      elenco.push({ pkg, apk: presi });
+    }
+    writeFileSync(join(dir, "app.json"), `${JSON.stringify(elenco, null, 2)}\n`);
+    return { dir, elenco };
+  }
+
+  /* GdAHome leggero: per lo Shelly Wall Display e per ogni display Android.
+   *
+   * Niente root, niente partizioni, niente copia di sicurezza: si installano
+   * GdAHome Muro e GdAHome OS come app qualunque, GdAHome OS diventa la
+   * schermata home, lo schermo resta acceso, e il pannello entra nella casa.
+   * Le app del produttore restano tutte: sullo Shelly i rele' e i sensori li
+   * tiene la sua app, e resta li'. Tornare com'era (`togliGdAHome`) vuol dire
+   * rimettere la home di prima e togliere le due app.
+   *
+   * Passi: 0 verifica, 1 installazione, 2 abbinamento, 3 avvio. */
+  async installaLeggero({ indirizzo, planciaId, utente, nome, avanti }) {
+    const fase = (passo) => (testo, percento) => avanti({ passo, dettaglio: testo, percento });
+    try {
+      const muroApk = await this._muroPerIlPannello(indirizzo);
+      for (const p of ["GdAHome-OS.apk", muroApk])
+        if (!this._ceIlPezzo(p))
+          return {
+            errore: "Mancano i pezzi di GdAHome in questo add-on: aggiornalo.",
+            passoRotto: 2,
+          };
+      /* La copia va su Home Assistant: senza dove scriverla, non si comincia. */
+      try {
+        mkdirSync(this.copie, { recursive: true });
+      } catch (errore) {
+        return {
+          errore: `Non riesco a creare la cartella della copia (${this.copie}): ${errore.code || errore.message}.`,
+          passoRotto: 1,
+        };
+      }
+
+      // 0. Verifica
+      fase(0)("Mi collego al pannello…", 10);
+      if (!(await this.adb.connetti(indirizzo)))
+        return { errore: "Il pannello non risponde piu'.", passoRotto: 0 };
+      const chi = await this.riconosci(indirizzo);
+      /* Android 7 basta: e' il minimo di GdAHome Muro e di GdAHome OS (lo
+       * Shelly Wall Display ha il 7.0). */
+      if (Number.parseInt(chi.android, 10) < 7)
+        return {
+          errore: `Serve Android 7 o piu' nuovo: questo ha Android ${chi.android}.`,
+          passoRotto: 0,
+        };
+      fase(0)(`${chi.nome || "Pannello Android"} · Android ${chi.android}`, 100);
+
+      // 1. La copia del software del produttore
+      /* La home di prima, per tornarci: l'ultima riga di resolve-activity. */
+      const casaDiPrima =
+        String(
+          await this.adb
+            .shell(
+              indirizzo,
+              "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
+              { root: false },
+            )
+            .catch(() => ""),
+        )
+          .trim()
+          .split("\n")
+          .pop()
+          ?.trim() || "";
+      const spente = await this._daSpegnere(indirizzo, { famiglia: chi.famiglia, casaDiPrima });
+      const copia = await this._copiaDelleApp(indirizzo, nome || indirizzo, spente, fase(1));
+      fase(1)(`Fatto: copiate ${spente.length} app del produttore su Home Assistant`, 100);
+
+      // 2. Installazione
+      await this._installaConLaBarra(indirizzo, muroApk, {
+        nome: "l'app GdAHome Muro",
+        permessi: true,
+        dice: (t, pc) => fase(2)(t, Math.round((pc ?? 0) * 0.45)),
+      });
+      await this._installaConLaBarra(indirizzo, "GdAHome-OS.apk", {
+        nome: "GdAHome OS",
+        dice: (t, pc) => fase(2)(t, 45 + Math.round((pc ?? 0) * 0.45)),
+      });
+      /* La WebView, se e' vecchia e c'e' quella da mettere. */
+      const webview = await this._aggiornaLaWebview(indirizzo);
+      if (webview) fase(2)(webview, 91);
+      fase(2)("GdAHome OS diventa la schermata home, lo schermo resta acceso…", 92);
+      await this._impostazioniLeggere(indirizzo);
+      /* Il software del produttore si spegne solo adesso, con GdAHome gia'
+       * home: il pannello non resta mai senza una schermata. */
+      for (const pkg of spente)
+        await this.adb
+          .shell(indirizzo, `pm disable-user --user 0 ${pkg}`, { root: false })
+          .catch(() => {});
+      fase(2)(`Fatto: GdAHome e' installato, ${spente.length} app del produttore spente`, 100);
+
+      // 3. Abbinamento
+      const abb = await this._abbina(indirizzo, { nome, utente, planciaId, viaApp: true }, fase(3));
+      if (abb.errore)
+        return { errore: abb.errore, passoRotto: 3, casaDiPrima, spente, copia: copia.dir };
+      fase(3)("Fatto: il foglietto e' arrivato all'app", 100);
+
+      // 4. Avvio
+      fase(4)("Apro GdAHome…", 30);
+      await this._riapriIlMuro(indirizzo);
+      await this.adb
+        .shell(indirizzo, "am start -n com.gdahome.os/.ui.AvvioActivity", { root: false })
+        .catch(() => {});
+      const entrato = await this._controllaLAbbinamento(indirizzo, {
+        dispositivo: abb.dispositivo,
+        dal: abb.dal,
+        ...this.attesaDellAbbinamento,
+        dice: fase(4),
+      });
+      if (entrato.abbinato) fase(4)("Fatto: GdAHome e' sul pannello, nella casa", 100);
+      const versioni = await this.versioniSulPannello(indirizzo);
+      await this.adb.stacca(indirizzo);
+      return {
+        os: versioni.os?.nome || "",
+        app: versioni.muro?.nome || abb.app,
+        versioni,
+        modello: "",
+        nomeDelModello: chi.nome,
+        famiglia: chi.famiglia,
+        percorso: "leggero",
+        schermo: chi.schermo,
+        casaDiPrima,
+        spente,
+        copia: copia.dir,
+        dispositivo: abb.dispositivo,
+        abbinato: entrato.abbinato,
+        abbinatoIl: abb.dal,
+        ritocco: RITOCCO,
+        ...(entrato.abbinato ? {} : { avviso: entrato.errore, passoRotto: 3 }),
+      };
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+  }
+
+  /* Le impostazioni del muro che si possono dare senza root: la home, lo
+   * schermo sempre acceso (lo spegne e lo riaccende la plancia), niente
+   * salvaschermo, animazioni corte, e le due app mai fermate dal risparmio. */
+  async _impostazioniLeggere(indirizzo) {
+    const righe = [
+      "cmd package set-home-activity com.gdahome.os/.ui.AvvioActivity",
+      "settings put system screen_off_timeout 2147483647",
+      "settings put global stay_on_while_plugged_in 7",
+      "settings put secure screensaver_enabled 0",
+      /* Le opzioni sviluppatore che disegnano sopra la plancia: la posizione
+       * del dito («P: 0/1 dX dY…» in alto, sullo Shelly) e i tocchi. Si
+       * accendono facile mentre si apre l'ADB coi tocchi di fila. */
+      "settings put system pointer_location 0",
+      "settings put system show_touches 0",
+      "settings put global window_animation_scale 0",
+      "settings put global transition_animation_scale 0",
+      "settings put global animator_duration_scale 0.5",
+      "dumpsys deviceidle whitelist +com.gdahome.os",
+      `dumpsys deviceidle whitelist +${this.muroPackage}`,
+      "appops set com.gdahome.os WRITE_SETTINGS allow",
+      `appops set ${this.muroPackage} RUN_IN_BACKGROUND allow`,
+      /* La luminosita' dal menu del pannello (`IlPannello.kt`). */
+      `appops set ${this.muroPackage} WRITE_SETTINGS allow`,
+    ];
+    for (const r of righe) await this.adb.shell(indirizzo, r, { root: false }).catch(() => {});
+  }
+
+  /* Togliere GdAHome leggero: la home di prima, lo schermo che si spegne da
+   * solo, e le due app tolte. Il pannello torna com'era: niente da
+   * ripristinare, perche' niente era stato tolto. */
+  async togliGdAHome({ indirizzo, casaDiPrima = "", spente = [], copia = "", avanti = () => {} }) {
+    try {
+      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      /* 1. Il software del produttore torna acceso: se un'app non c'e' piu',
+       * la si reinstalla dalla copia su Home Assistant. */
+      avanti({ passo: 0, dettaglio: "Riaccendo il software del produttore…" });
+      const nonTornate = [];
+      for (const pkg of spente) {
+        if (!/^[\w.]+$/.test(pkg)) continue;
+        const ce = String(
+          await this.adb.shell(indirizzo, `pm path ${pkg}`, { root: false }).catch(() => ""),
+        ).includes("package:");
+        if (!ce) {
+          const apk = join(copia, pkg);
+          const elenco = existsSync(apk) ? readdirSync(apk).filter((f) => f.endsWith(".apk")) : [];
+          if (elenco.length === 1)
+            await this.adb.install(indirizzo, join(apk, elenco[0])).catch(() => {});
+          else if (elenco.length > 1)
+            await this.adb
+              .comando?.([
+                "-s",
+                this.adb._dev?.(indirizzo) ?? indirizzo,
+                "install-multiple",
+                "-r",
+                ...elenco.map((f) => join(apk, f)),
+              ])
+              .catch(() => {});
+        }
+        const detto = await this.adb
+          .shell(indirizzo, `pm enable ${pkg}`, { root: false })
+          .catch(() => "");
+        if (!/enabled/.test(String(detto))) nonTornate.push(pkg);
+      }
+      if (/^[\w.]+\/[\w.$]+$/.test(casaDiPrima))
+        await this.adb
+          .shell(indirizzo, `cmd package set-home-activity ${casaDiPrima}`, { root: false })
+          .catch(() => {});
+      for (const r of [
+        "settings put system screen_off_timeout 60000",
+        "settings put global window_animation_scale 1",
+        "settings put global transition_animation_scale 1",
+        "settings put global animator_duration_scale 1",
+      ])
+        await this.adb.shell(indirizzo, r, { root: false }).catch(() => {});
+      if (nonTornate.length)
+        return {
+          errore: `Non si sono riaccese: ${nonTornate.join(", ")}. GdAHome resta, cosi' il pannello non rimane senza schermata: riprova.`,
+        };
+      /* 2. Solo adesso, col produttore tornato, si tolgono le app di GdAHome. */
+      avanti({ passo: 1, dettaglio: "Tolgo le app di GdAHome…" });
+      for (const pkg of [this.muroPackage, "com.gdahome.os"])
+        await this.adb.shell(indirizzo, `pm uninstall ${pkg}`, { root: false }).catch(() => {});
+      await this.adb.stacca(indirizzo);
+      return { fatto: true };
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+  }
+
+  async _schermo(indirizzo) {
+    const detto = await this.adb.shell(indirizzo, "wm size", { root: false }).catch(() => "");
+    const m = /(\d+)x(\d+)/.exec(String(detto).replace(/.*:/, ""));
+    return m ? `${m[1]}x${m[2]}` : "";
+  }
+
+  /* Le partizioni da salvare (`DA_SALVARE`) e quanto pesano: { byName, nomi,
+   * misure, totale } o { errore }. */
+  async _lePartizioni(indirizzo) {
+    let byName = "";
+    try {
+      byName = (
+        await this.adb.shell(
+          indirizzo,
+          'for d in /dev/block/by-name /dev/block/platform/*/by-name /dev/block/platform/*/*/by-name; do [ -d "$d" ] && { echo "$d"; break; }; done; true',
+          { root: true },
+        )
+      ).trim();
+    } catch (_e) {
+      /* niente */
+    }
+    if (!byName) return { errore: "Non trovo le partizioni del pannello." };
+    let nomi = [];
+    try {
+      nomi = (await this.adb.shell(indirizzo, `ls ${scappa(byName)}`, { root: true }))
+        .split(/\s+/)
+        .filter(Boolean)
+        /* Solo quella che l'installazione modifica: `system` (o system_a /
+         * system_b). Le altre non si toccano, e copiarle riempiva la
+         * cartella di Home Assistant di giga che non servono a niente. */
+        .filter((p) => DA_SALVARE.test(p));
+    } catch (_e) {
+      return { errore: "Non riesco a elencare le partizioni." };
+    }
+    if (!nomi.length) return { errore: "Non trovo la partizione di sistema del pannello." };
+
+    /* Quanto pesa, partizione per partizione. */
+    const misure = {};
+    let totale = 0;
+    for (const p of nomi) {
+      /* blockdev, e se non c'e' la misura dal kernel (settori da 512 byte). */
+      const via = scappa(`${byName}/${p}`);
+      const detto = await this.adb
+        .shell(
+          indirizzo,
+          `blockdev --getsize64 ${via} 2>/dev/null || echo $(( $(cat /sys/class/block/$(basename $(readlink -f ${via}))/size) * 512 ))`,
+          { root: true },
+        )
+        .catch(() => "");
+      const n = Number(String(detto).trim());
+      misure[p] = Number.isFinite(n) && n > 0 ? n : 0;
+      totale += misure[p];
+    }
+    return { byName, nomi, misure, totale };
+  }
+
+  /* La copia di sicurezza: ogni partizione del pannello (tranne i dati
+   * dell'utente e la cache) in /share/gdahome-os/<pannello>-<data>/, nella
+   * cartella condivisa di Home Assistant, dove chi ci abita la vede e la puo'
+   * portare via. Ogni partizione arriva in streaming (`copiaInFile`), e vale
+   * solo se byte e md5 tornano con quelli letti sul pannello. Prima di
+   * cominciare si guarda che su Home Assistant ci sia posto.
+   *
+   * Con `foto` la copia parte dai file che `_fotoSulPannello` ha gia' fatto
+   * sul pannello (`<cartella>/<partizione>.img`), non dalle partizioni: e'
+   * il viaggio in sottofondo, a GdAHome OS gia' installato. */
+  async _copiaDiSicurezza(indirizzo, nome, avanti, { foto = null } = {}) {
+    /* Una copia nuova riprova la diretta, anche se l'ultima volta non e' andata. */
+    this._senzaDiretta?.delete(indirizzo);
+    const parti = foto
+      ? {
+          nomi: Object.keys(foto.partizioni || {}),
+          misure: { ...foto.partizioni },
+          totale: Object.values(foto.partizioni || {}).reduce((a, b) => a + (Number(b) || 0), 0),
+        }
+      : await this._lePartizioni(indirizzo);
+    if (parti.errore) return parti;
+    const { byName, nomi, misure, totale } = parti;
+    if (!nomi.length) return { errore: "La copia sul pannello non dice quali partizioni ha." };
+    const quando = foto?.quando ? new Date(foto.quando) : new Date();
+
+    /* Il posto su Home Assistant, con un margine. */
+    const dir = join(this.copie, `${cartellaSicura(nome)}-${dataPerCartella(quando)}`);
+    try {
+      mkdirSync(dir, { recursive: true });
+    } catch (errore) {
+      return {
+        errore: `Non riesco a creare la cartella della copia (${this.copie}): ${errore.code || errore.message}.`,
+      };
+    }
+    const liberi = this.spazioLibero(this.copie);
+    if (liberi != null && totale && liberi < totale * 1.05 + 200 * 1024 ** 2) {
+      rmSync(dir, { recursive: true, force: true });
+      return {
+        errore: `Non c'e' posto per la copia di sicurezza su Home Assistant: servono ${inGB(totale)} GB, liberi ${inGB(liberi)} GB.`,
+      };
+    }
+
+    const righe = [];
+    let copiati = 0;
+    for (let i = 0; i < nomi.length; i += 1) {
+      const p = nomi[i];
+      /* La barra segue i byte copiati in tutto, non le partizioni: una di
+       * pochi KB e una di un giga non pesano uguale. */
+      const percento = (fattiOra) =>
+        totale ? Math.round(((copiati + fattiOra) / totale) * 100) : undefined;
+      avanti(
+        i,
+        nomi.length,
+        misure[p] ? `${p} · ${mostraByte(misure[p])} · calcolo l'impronta sul pannello…` : p,
+        percento(0),
+      );
+      try {
+        const sorgente = scappa(foto ? `${foto.cartella}/${p}.img` : `${byName}/${p}`);
+        /* L'impronta sul pannello: la copia deve tornare con questa. */
+        const atteso = String(
+          await this.adb.shell(indirizzo, `md5sum ${sorgente}`, {
+            root: true,
+            attesa: 15 * 60_000,
+          }),
+        )
+          .trim()
+          .split(/\s+/)[0];
+        const partito = Date.now();
+        const esito = await this._copiaUnaPartizione(indirizzo, {
+          sorgente,
+          /* Compressa: lo spazio vuoto dell'immagine non occupa posto. */
+          dove: join(dir, `${p}.img.gz`),
+          misura: misure[p],
+          atteso: /^[0-9a-f]{32}$/.test(atteso) ? atteso : "",
+          avanzamento: (byte, modo = "") => {
+            const secondi = Math.max(1, (Date.now() - partito) / 1000);
+            const alSecondo = byte / secondi;
+            const velocita = `${(alSecondo / 1024 ** 2).toFixed(1).replace(".", ",")} MB/s`;
+            /* Quanto manca a tutta la copia, alla velocita' di adesso. */
+            const restano = Math.max(0, totale - copiati - byte);
+            const minuti = alSecondo > 0 ? Math.ceil(restano / alSecondo / 60) : 0;
+            const manca = minuti > 0 ? ` · mancano ~${minuti} min` : "";
+            avanti(
+              i,
+              nomi.length,
+              `${p} · ${mostraByte(byte)} di ${mostraByte(misure[p] || byte)} · ${velocita}${modo ? ` ${modo}` : ""}${manca}`,
+              percento(byte),
+            );
+          },
+        });
+        if (esito.errore) {
+          /* Una copia a meta' non serve a niente: non resta su /share. */
+          rmSync(dir, { recursive: true, force: true });
+          return { errore: `Copia di ${p}: ${esito.errore}` };
+        }
+        copiati += misure[p] || 0;
+        righe.push(`${esito.md5}  ${p}.img`);
+      } catch (errore) {
+        rmSync(dir, { recursive: true, force: true });
+        return { errore: `Copia di ${p} non riuscita: ${errore.message || errore}.` };
+      }
+    }
+    /* Le impronte sono quelle delle immagini com'erano sul pannello: si
+     * verificano dopo averle scompattate (`gunzip -k system.img.gz`). */
+    writeFileSync(join(dir, "MD5SUMS"), `${righe.join("\n")}\n`);
+    writeFileSync(
+      join(dir, "info.json"),
+      `${JSON.stringify({ pannello: nome, indirizzo, quando: quando.toISOString(), partizioni: misure, compressa: "gzip" }, null, 2)}\n`,
+    );
+    avanti(nomi.length, nomi.length, "");
+    return { dir };
+  }
+
+  /* La fotografia sul pannello: le partizioni da salvare copiate in file su
+   * /data del pannello stesso, da memoria a memoria. Ci mette un minuto o
+   * due, contro la mezz'ora del Wi-Fi di un pannello lento (l'86 fa 0,5
+   * MB/s): chi installa non aspetta la rete. Il paracadute c'e' gia' prima
+   * di toccare il sistema, e verso Home Assistant ci va dopo, in sottofondo
+   * (`portaLaCopia`). Torna { foto }, { nonCiSta } se sul pannello non c'e'
+   * posto, o { errore }. */
+  /* Il risparmio energetico del Wi-Fi, spento. Col risparmio la radio del
+   * pannello dorme fra un segnale del router e l'altro: quello che manda
+   * parte subito, quello che riceve aspetta. Sugli NSPanel (Realtek) i dati
+   * da Home Assistant arrivavano a 0,1 MB/s — un'app da installare, minuti —
+   * mentre la copia nell'altro verso andava a 0,5. Un pannello e' sempre
+   * attaccato alla corrente: il risparmio non serve. Da root, per le strade
+   * che ci sono (wpa_supplicant, `iw`); dopo l'installazione lo tiene spento
+   * l'app del pannello (`LaReteSveglia`). Dice cosa ha fatto. */
+  async _svegliaLaRete(indirizzo) {
+    const detto = await this.adb
+      .shell(indirizzo, SVEGLIA_LA_RETE, { root: true, attesa: 15_000 })
+      .catch(() => "");
+    return String(detto || "").trim();
+  }
+
+  /* Lo Zigbee del pannello, come coordinatore (`ponte/pannello` dal menu del
+   * pannello). Lo tiene GdAHome OS: il chip in rete sulla porta 6638
+   * (`gdaserial`), per ZHA (`socket://`) e Zigbee2MQTT (`tcp://`, `ember`).
+   * La sua configurazione sta nelle preferenze di GdAHome OS: qui si leggono,
+   * e per accenderlo si scrivono — fermandolo prima, che non le riscriva
+   * lui, e riavviandolo dopo. La porta seriale del chip, se non c'e', si
+   * trova (`_trovaLoZigbee`). Torna { attivo, porta, indirizzo, seriale }. */
+  async zigbee({ indirizzo, attivo = null }) {
+    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    const leggi = async () => {
+      const xml = String(
+        await this.adb
+          .shell(indirizzo, `cat ${PREFERENZE_DI_GDAHOME_OS} 2>/dev/null`, { root: true })
+          .catch(() => ""),
+      );
+      const seriale = (/<string name="zigbee_device">([^<]*)</.exec(xml) || [])[1]?.trim() || "";
+      const porta = Number((/<string name="zigbee_port">\s*(\d+)\s*</.exec(xml) || [])[1]) || 6638;
+      const acceso = /<boolean name="zigbee_enabled" value="true"/.test(xml);
+      return {
+        attivo: acceso && Boolean(seriale),
+        porta,
+        indirizzo: `${indirizzo}:${porta}`,
+        seriale,
+      };
+    };
+    const prima = await leggi();
+    if (attivo === null || attivo === prima.attivo) return prima;
+    let seriale = prima.seriale;
+    if (attivo && !seriale) {
+      seriale = await this._trovaLoZigbee(indirizzo);
+      if (!seriale)
+        throw perUtente(
+          "Non trovo il chip Zigbee sulle porte seriali del pannello: nessuna risponde come un chip Zigbee.",
+        );
+    }
+    await this.adb.shell(indirizzo, scriptDelloZigbee({ attivo: Boolean(attivo), seriale }), {
+      root: true,
+      attesa: 30_000,
+    });
+    return leggi();
+  }
+
+  /* Quale porta seriale e' il chip Zigbee: a ognuna si manda il reset del
+   * protocollo del chip (ASH, il «RST» di EmberZNet) a 115200, e chi risponde
+   * con un RSTACK (`c1 02`) e' lui. Si salta la console (ttyS0). Si cerca
+   * solo con lo Zigbee spento: acceso, la porta e' gia' scritta. */
+  async _trovaLoZigbee(indirizzo) {
+    const detto = String(
+      await this.adb
+        .shell(indirizzo, CERCA_LO_ZIGBEE, { root: true, attesa: 30_000 })
+        .catch(() => ""),
+    );
+    return (/ZIGBEE (\/dev\/\S+)/.exec(detto) || [])[1] || "";
+  }
+
+  /* Dentro la plancia, sul pannello vero: per `secondi` il profilo della
+   * WebView (Chrome DevTools, dalla presa `webview_devtools_remote_<pid>` che
+   * l'app del pannello apre, inoltrata con `adb forward`). Dice quanta parte
+   * del tempo il filo della pagina lavora — script, stili, impaginazione — e
+   * le funzioni che se lo prendono. */
+  async _alMicroscopio(indirizzo, secondi = 8) {
+    if (typeof this.adb.inoltra !== "function" || typeof globalThis.WebSocket !== "function")
+      return "non misurabile qui";
+    const pid = String(
+      await this.adb.shell(indirizzo, `pidof ${this.muroPackage}`, { root: false }).catch(() => ""),
+    )
+      .trim()
+      .split(/\s+/)[0];
+    if (!pid) return "GdAHome Muro non gira";
+    const prese = String(
+      await this.adb
+        .shell(indirizzo, "grep -o 'webview_devtools_remote_[0-9]*' /proc/net/unix | sort -u", {
+          root: true,
+        })
+        .catch(() => ""),
+    )
+      .split(/\s+/)
+      .filter(Boolean);
+    const nome = prese.find((p) => p.endsWith(`_${pid}`)) || prese[0];
+    if (!nome)
+      return "la plancia non si lascia ancora guardare: serve l'app del pannello della 1.19.52 o dopo";
+    let porta = 0;
+    let ws = null;
+    try {
+      porta = await this.adb.inoltra(indirizzo, `localabstract:${nome}`);
+      const lista = await (await fetch(`http://127.0.0.1:${porta}/json`)).json();
+      const pagina =
+        lista.find((t) => t.type === "page" && /dashboardmodern/.test(t.url)) ||
+        lista.find((t) => t.type === "page");
+      if (!pagina?.webSocketDebuggerUrl) return "nessuna pagina da guardare";
+      ws = new globalThis.WebSocket(pagina.webSocketDebuggerUrl);
+      await new Promise((ok, no) => {
+        ws.onopen = ok;
+        ws.onerror = () => no(new Error("la plancia non risponde"));
+      });
+      let n = 0;
+      const attese = new Map();
+      ws.onmessage = (e) => {
+        const m = JSON.parse(String(e.data));
+        const a = attese.get(m.id);
+        if (!a) return;
+        attese.delete(m.id);
+        if (m.error) a.no(new Error(m.error.message));
+        else a.ok(m.result);
+      };
+      const cdp = (method, params = {}) =>
+        new Promise((ok, no) => {
+          n += 1;
+          attese.set(n, { ok, no });
+          ws.send(JSON.stringify({ id: n, method, params }));
+          setTimeout(() => {
+            if (attese.delete(n)) no(new Error(`${method}: nessuna risposta`));
+          }, 20_000).unref?.();
+        });
+      const metriche = async () =>
+        Object.fromEntries(
+          ((await cdp("Performance.getMetrics")).metrics || []).map((m) => [m.name, m.value]),
+        );
+      await cdp("Performance.enable");
+      await cdp("Profiler.enable");
+      await cdp("Profiler.setSamplingInterval", { interval: 2000 });
+      const prima = await metriche();
+      await cdp("Profiler.start");
+      await dorme(secondi * 1000);
+      const { profile } = await cdp("Profiler.stop");
+      const dopo = await metriche();
+      /* E cosa sta sul bordo destro della pagina: sul Salone, a riposo, c'e'
+       * una striscia chiara verticale, e da fuori non si sa chi la disegna.
+       * Se qui non c'e' niente di chiaro, la striscia e' fuori dalla pagina
+       * (l'app, o Android). */
+      const bordo = await cdp("Runtime.evaluate", {
+        expression: GUARDA_IL_BORDO,
+        returnByValue: true,
+      }).catch((e) => ({ result: { value: `? ${e.message}` } }));
+      return `${riassuntoDelProfilo(profile, prima, dopo, secondi)}\n-- il bordo destro:\n${bordo?.result?.value ?? "?"}`;
+    } catch (errore) {
+      return `non riuscita (${errore.message || errore})`;
+    } finally {
+      try {
+        ws?.close();
+      } catch (_e) {
+        /* gia' chiusa */
+      }
+      if (porta) await this.adb.togliInoltro(indirizzo, porta);
+    }
+  }
+
+  /* Quanto corre la rete nei due versi, con 3 MB per la strada diretta:
+   * da Home Assistant al pannello (come un'app che si installa) e dal
+   * pannello a Home Assistant (come la copia di sicurezza). Prima col Wi-Fi
+   * com'e', poi col risparmio energetico spento: la differenza dice se era
+   * lui. */
+  async _misuraLaRete(indirizzo) {
+    const verso = this.indirizzoDiCasa?.() || "";
+    const nc = verso ? await this._ncDelPannello(indirizzo).catch(() => "") : "";
+    if (!verso || !nc || typeof this.adb.mandaDiretto !== "function")
+      return "non misurabile (manca nc sul pannello o l'indirizzo di casa)";
+    const misura = 3 * 1024 ** 2;
+    const dir = mkdtempSync(join(tmpdir(), "gda-rete-"));
+    const prova = join(dir, "prova.bin");
+    const ritorno = join(dir, "ritorno.bin");
+    writeFileSync(prova, randomBytes(misura));
+    const mbs = (ms) =>
+      `${(misura / 1024 ** 2 / Math.max(0.001, ms / 1000)).toFixed(2).replace(".", ",")} MB/s`;
+    const giro = async () => {
+      const righe = [];
+      let t = Date.now();
+      try {
+        await this.adb.mandaDiretto(indirizzo, prova, "/data/local/tmp/gda-rete.bin", {
+          verso,
+          nc,
+          attesa: 40_000,
+          fermo: 15_000,
+        });
+        /* Mandato non vuol dire arrivato: si guarda la misura sul pannello. */
+        let arrivato = false;
+        for (let k = 0; k < 80 && !arrivato; k += 1) {
+          const n = Number(
+            String(
+              await this.adb
+                .shell(indirizzo, "stat -c %s /data/local/tmp/gda-rete.bin 2>/dev/null", {
+                  root: true,
+                  attesa: 10_000,
+                })
+                .catch(() => ""),
+            ).trim(),
+          );
+          arrivato = n === misura;
+          if (!arrivato) await dorme(250);
+        }
+        righe.push(
+          arrivato
+            ? `verso il pannello: ${mbs(Date.now() - t)}`
+            : `verso il pannello: non arrivata intera in ${Math.round((Date.now() - t) / 1000)} s`,
+        );
+      } catch (e) {
+        righe.push(`verso il pannello: non riuscita (${e.message || e})`);
+      }
+      t = Date.now();
+      try {
+        await this.copiaDiretta(
+          indirizzo,
+          `dd if=/dev/urandom bs=65536 count=${misura / 65536} 2>/dev/null`,
+          ritorno,
+          { verso, nc, limite: misura, attesa: 40_000, fermo: 15_000 },
+        );
+        righe.push(`dal pannello: ${mbs(Date.now() - t)}`);
+      } catch (e) {
+        righe.push(`dal pannello: non riuscita (${e.message || e})`);
+      }
+      return righe.join(" · ");
+    };
+    try {
+      const prima = await giro();
+      const sveglia = await this._svegliaLaRete(indirizzo);
+      const dopo = await giro();
+      const righe = [
+        `Wi-Fi com'era: ${prima}`,
+        sveglia ? sveglia : "risparmio Wi-Fi: nessun comando per spegnerlo su questo pannello",
+        `Wi-Fi sveglio: ${dopo}`,
+      ];
+      /* Verso il Corridoio arrivano 0,07 MB/s, e i ping grandi (1500 byte)
+       * si perdono quando i piccoli passano. Se e' la misura dei pacchetti, con
+       * pacchetti piu' piccoli il trasferimento riparte: si prova, e si torna
+       * com'era. */
+      if (!/verso il pannello: (?:[1-9]|0,[2-9])/.test(dopo)) {
+        try {
+          await this.adb.shell(indirizzo, "ip link set wlan0 mtu 1280", { root: true });
+          righe.push(`pacchetti piu' piccoli (MTU 1280): ${await giro()}`);
+        } finally {
+          await this.adb
+            .shell(indirizzo, "ip link set wlan0 mtu 1500", { root: true })
+            .catch(() => {});
+        }
+      }
+      return righe.join("\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await this.adb
+        .shell(indirizzo, "rm -f /data/local/tmp/gda-rete.bin", { root: true })
+        .catch(() => {});
+    }
+  }
+
+  /* Con che chiave e' firmata la WebView del pannello: per sapere se una
+   * WebView nuova si puo' mettere sopra senza root (`la-firma-dell-apk.js`).
+   * L'APK di sistema si legge anche senza root. */
+  async _firmaDellaWebView(indirizzo) {
+    const { pkg } = await this._laWebviewDelPannello(indirizzo);
+    const { firme, percorso, errore } = await this._chiaveDellaWebView(indirizzo, pkg);
+    if (!percorso) return `${pkg}: non trovata`;
+    if (errore) return `${pkg}: ? ${errore}`;
+    return [
+      `${pkg} (${percorso}): ${chiHaFirmato(firme)}`,
+      ...firme.map((f) => `  ${f.file} ${f.impronta}${f.chiave ? ` = ${f.chiave}` : ""}`),
+      `da provare: ${
+        this.webviewDaProvare()
+          .map((a) => basename(a))
+          .join(", ") || "nessuna"
+      }`,
+    ].join("\n");
+  }
+
+  /* Le risorse (RSCE) dentro un'immagine Android di avvio (`boot`,
+   * `recovery`): la testata «ANDROID!» dice dove sta la parte «second», e
+   * li' c'e' una tabella come quella della partizione `resource`. Solo
+   * lettura. */
+  async _leRisorseDentro(indirizzo, parte) {
+    const P = `/dev/block/by-name/${parte}`;
+    try {
+      const testa = Buffer.from(
+        await this.adb.shellBinaria(indirizzo, `dd if=${P} bs=512 count=4 2>/dev/null`, {
+          attesa: 15_000,
+        }),
+      );
+      if (testa.length < 64 || testa.toString("latin1", 0, 8) !== "ANDROID!")
+        return `-- dentro ${parte}: non e' un'immagine Android`;
+      const kernel = testa.readUInt32LE(8);
+      const ramdisk = testa.readUInt32LE(16);
+      const second = testa.readUInt32LE(24);
+      const pagina = testa.readUInt32LE(36) || 2048;
+      const pagine = (n) => Math.ceil(n / pagina);
+      if (!second) return `-- dentro ${parte}: niente risorse (second vuota)`;
+      const inizio = pagina * (1 + pagine(kernel) + pagine(ramdisk));
+      if (inizio % 512) return `-- dentro ${parte}: risorse a ${inizio} byte, non a blocchi`;
+      const blocco0 = inizio / 512;
+      const tabella = Buffer.from(
+        await this.adb.shellBinaria(
+          indirizzo,
+          `dd if=${P} bs=512 skip=${blocco0} count=64 2>/dev/null`,
+          { attesa: 15_000 },
+        ),
+      );
+      const voci = tabellaRsce(tabella);
+      if (!voci)
+        return `-- dentro ${parte}: second di ${second} byte al blocco ${blocco0}, ma non e' una tabella RSCE`;
+      const id = testa.subarray(576, 608);
+      const coda = id.subarray(20).every((b) => b === 0) ? "20 byte" : "32 byte";
+      const righe = [
+        `-- dentro ${parte}: risorse al blocco ${blocco0} (${second} byte), ${voci.length} voci`,
+        `testata v${testa.readUInt32LE(40)} · impronta di ${coda} ${id.subarray(0, 6).toString("hex")}…`,
+      ];
+      for (const v of voci) {
+        let forma = "";
+        if (/^logo[^/]*\.bmp$/i.test(v.nome)) {
+          const tutta = await this.adb
+            .shellBinaria(
+              indirizzo,
+              `dd if=${P} bs=512 skip=${blocco0 + v.blocco} count=${Math.ceil(v.byte / 512)} 2>/dev/null`,
+              { attesa: 60_000 },
+            )
+            .catch(() => null);
+          const m = tutta ? misureBmp(Buffer.from(tutta)) : null;
+          if (m) forma = ` · ${m.larga}x${m.alta}, ${m.bit} bit, compressione ${m.compressione}`;
+          const disegno =
+            tutta && m?.bit === 8 && m.compressione === 0 ? bmpACaratteri(Buffer.from(tutta)) : "";
+          if (disegno) forma += `\n${disegno}`;
+        }
+        righe.push(`${v.nome}: blocco ${blocco0 + v.blocco}, ${v.byte} byte${forma}`);
+      }
+      return righe.join("\n");
+    } catch (e) {
+      return `-- dentro ${parte}: ? ${e.message || e}`;
+    }
+  }
+
+  /* La tabella della partizione «resource» (RSCE) e le misure delle sue
+   * immagini. Solo lettura: `dd` dal pannello, e i conti qui. */
+  async _laPartizioneDelLogo(indirizzo) {
+    const P = "/dev/block/by-name/resource";
+    try {
+      const testa = await this.adb.shellBinaria(
+        indirizzo,
+        `dd if=${P} bs=512 count=33 2>/dev/null`,
+        {
+          attesa: 20_000,
+        },
+      );
+      const voci = tabellaRsce(Buffer.from(testa));
+      if (!voci) return "non e' una partizione RSCE";
+      const righe = [`${voci.length} voci (blocchi da 512 byte)`];
+      for (const v of voci) {
+        let forma = "";
+        if (/\.bmp$/i.test(v.nome)) {
+          const bmp = await this.adb
+            .shellBinaria(indirizzo, `dd if=${P} bs=512 skip=${v.blocco} count=1 2>/dev/null`, {
+              attesa: 10_000,
+            })
+            .catch(() => null);
+          const m = bmp ? misureBmp(Buffer.from(bmp)) : null;
+          if (m) forma = ` · ${m.larga}x${m.alta}, ${m.bit} bit, compressione ${m.compressione}`;
+          /* I loghi grandi, disegnati a caratteri: per sapere qual e' quello
+           * di SONOFF e in che verso e' (lo schermo del 120 e' verticale,
+           * montato in orizzontale). */
+          if (m && /^logo/i.test(v.nome) && m.bit === 8 && m.compressione === 0) {
+            const tutta = await this.adb
+              .shellBinaria(
+                indirizzo,
+                `dd if=${P} bs=512 skip=${v.blocco} count=${Math.ceil(v.byte / 512)} 2>/dev/null`,
+                { attesa: 60_000 },
+              )
+              .catch(() => null);
+            const disegno = tutta ? bmpACaratteri(Buffer.from(tutta)) : "";
+            if (disegno) forma += `\n${disegno}`;
+          }
+        }
+        const impronta = v.hashSize ? ` · impronta di ${v.hashSize} byte` : "";
+        righe.push(`${v.nome}: blocco ${v.blocco}, ${v.byte} byte${impronta}${forma}`);
+      }
+      const giro = await this.adb
+        .shell(
+          indirizzo,
+          "getprop ro.sf.hwrotation; getprop ro.surface_flinger.primary_display_orientation",
+          {
+            attesa: 10_000,
+          },
+        )
+        .catch(() => "");
+      righe.push(
+        `rotazione dello schermo: ${String(giro).trim().replace(/\s+/g, " ") || "non detta"}`,
+      );
+      /* Se la partizione si lascia scrivere: il segno di sola lettura del
+       * kernel, e cosa dice il kernel dell'eMMC. */
+      const scrivibile = await this.adb
+        .shell(
+          indirizzo,
+          `d=$(readlink -f ${P}); echo "sola lettura: $(blockdev --getro $d 2>&1) · $d"; dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 5`,
+          { root: true, attesa: 15_000 },
+        )
+        .catch((e) => `sola lettura: ? ${e.message || e}`);
+      righe.push(String(scrivibile).trim());
+      /* Il logo che si vede puo' non venire da qui: il programma d'avvio dei
+       * Rockchip cerca le risorse prima dentro l'immagine `boot` (la parte
+       * «second» dell'immagine Android), e solo se non ci sono nella
+       * partizione `resource`. Sul Salone il logo GdAHome era scritto qui e
+       * all'accensione usciva ancora SONOFF. */
+      for (const parte of ["boot", "recovery"])
+        righe.push(await this._leRisorseDentro(indirizzo, parte));
+      return righe.join("\n");
+    } catch (e) {
+      return `? ${e.message || e}`;
+    }
+  }
+
+  /* La fotografia di un tentativo di prima e' ancora sul pannello, intera? */
+  async _fotoCe(indirizzo, foto) {
+    const nomi = Object.keys(foto?.partizioni || {});
+    if (!foto?.cartella || !nomi.length) return false;
+    for (const p of nomi) {
+      const n = Number(
+        String(
+          await this.adb
+            .shell(indirizzo, `stat -c %s ${foto.cartella}/${p}.img 2>/dev/null`, { root: true })
+            .catch(() => ""),
+        ).trim(),
+      );
+      if (n !== Number(foto.partizioni[p])) return false;
+    }
+    return true;
+  }
+
+  async _fotoSulPannello(indirizzo, avanti = () => {}) {
+    try {
+      return await this._fotografa(indirizzo, avanti);
+    } catch (errore) {
+      /* Qualunque inciampo qui non ferma l'installazione: si torna alla
+       * copia per la rete, che c'era prima. */
+      console.error(`[pannelli] fotografia sul pannello ${indirizzo}:`, errore);
+      await this.adb.shell(indirizzo, `rm -rf ${FOTO}`, { root: true }).catch(() => {});
+      return { nonCiSta: true, perche: errore?.message || String(errore) };
+    }
+  }
+
+  async _fotografa(indirizzo, avanti) {
+    const parti = await this._lePartizioni(indirizzo);
+    if (parti.errore) return parti;
+    const { byName, nomi, misure, totale } = parti;
+    if (!totale || nomi.some((p) => !misure[p])) return { nonCiSta: true };
+    const liberi = await this._liberiSulPannello(indirizzo);
+    if (liberi == null || liberi < totale + 300 * 1024 ** 2) return { nonCiSta: true, liberi };
+    const cartella = FOTO;
+    await this.adb.shell(indirizzo, `rm -rf ${cartella}; mkdir -p ${cartella}`, { root: true });
+    const partito = Date.now();
+    let fatti = 0;
+    for (let i = 0; i < nomi.length; i += 1) {
+      const p = nomi[i];
+      const file = `${cartella}/${p}.img`;
+      const dice = (byte) => {
+        const secondi = Math.max(1, (Date.now() - partito) / 1000);
+        const alSecondo = (fatti + byte) / secondi;
+        const restano = Math.max(0, totale - fatti - byte);
+        const s = alSecondo > 0 ? Math.ceil(restano / alSecondo) : 0;
+        const manca = s > 0 ? ` · ${s < 90 ? `~${s} s` : `~${Math.ceil(s / 60)} min`}` : "";
+        avanti(
+          `${p} · ${mostraByte(byte)} di ${mostraByte(misure[p])} sul pannello${manca} (${i + 1}/${nomi.length})`,
+          Math.round(((fatti + byte) / totale) * 100),
+        );
+      };
+      dice(0);
+      let fermo = false;
+      const guarda = (async () => {
+        while (!fermo) {
+          await dorme(this.passoDellaBarra);
+          if (fermo) break;
+          const n = Number(
+            String(
+              await this.adb
+                .shell(indirizzo, `stat -c %s ${file} 2>/dev/null`, { root: true })
+                .catch(() => ""),
+            ).trim(),
+          );
+          if (!fermo && Number.isFinite(n) && n > 0) dice(Math.min(n, misure[p]));
+        }
+      })();
+      let misurato = NaN;
+      try {
+        const detto = await this.adb.shell(
+          indirizzo,
+          `dd if=${scappa(`${byName}/${p}`)} of=${file} bs=4194304 2>/dev/null; sync; stat -c %s ${file} 2>/dev/null`,
+          { root: true, attesa: 20 * 60_000 },
+        );
+        misurato = Number(String(detto).trim().split(/\s+/).pop());
+      } catch (_e) {
+        /* Si vede qui sotto: la misura non torna. */
+      } finally {
+        fermo = true;
+        await guarda;
+      }
+      if (misurato !== misure[p]) {
+        await this.adb.shell(indirizzo, `rm -rf ${cartella}`, { root: true }).catch(() => {});
+        return { errore: `la copia di ${p} sul pannello non e' completa.` };
+      }
+      fatti += misure[p];
+    }
+    return { foto: { cartella, partizioni: misure, quando: new Date().toISOString() } };
+  }
+
+  /* Ferma la copia in viaggio: si chiude chi legge la fotografia sul
+   * pannello, e la copia finisce lì (non arrivata). Serve quando sul
+   * pannello c'e' da lavorare: la linea e' una sola. */
+  async fermaLaCopia(indirizzo) {
+    /* Solo chi la legge (`dd if=…`), non chi la scrive; e la parentesi
+     * quadra fa si' che il comando non trovi se stesso. */
+    const chi = `if=${FOTO.replace(/a$/, "[a]")}`;
+    await this.adb.shell(indirizzo, `pkill -f '${chi}' 2>/dev/null; true`, {
+      root: true,
+      attesa: 15_000,
+    });
+  }
+
+  /* Il viaggio in sottofondo: la fotografia sul pannello va su Home
+   * Assistant (compressa, con le sue impronte, come la copia di sempre), e
+   * poi si toglie dal pannello. `avanti(detto, percento)`. Torna { dir }, o
+   * { errore } — con `persa` se sul pannello la fotografia non c'e' piu'. */
+  async portaLaCopia({ indirizzo, nome, foto, avanti = () => {} }) {
+    try {
+      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      await this._svegliaLaRete(indirizzo);
+      const ci = String(
+        await this.adb
+          .shell(
+            indirizzo,
+            Object.keys(foto.partizioni || {})
+              .map((p) => `[ -f ${foto.cartella}/${p}.img ] || echo MANCA`)
+              .join("; ") + "; echo FINE",
+            { root: true },
+          )
+          .catch(() => ""),
+      );
+      if (!/FINE/.test(ci)) return { errore: "Il pannello non risponde." };
+      if (/MANCA/.test(ci)) return { errore: "La copia sul pannello non c'e' piu'.", persa: true };
+      const copia = await this._copiaDiSicurezza(
+        indirizzo,
+        nome || indirizzo,
+        (_fatte, _tutte, quale, percento) => avanti(quale, percento),
+        { foto },
+      );
+      if (copia.errore) return copia;
+      await this.adb.shell(indirizzo, `rm -rf ${foto.cartella}`, { root: true }).catch(() => {});
+      return { dir: copia.dir };
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+  }
+
+  /* Una partizione, con le sue prove. Prima in streaming, due volte: dopo i
+   * dati il pannello manda 1 MB di zeri, cosi' se `exec-out` perde la fine
+   * (succede, su Android 8: «STSN incompleta, 257514 byte su 262144») perde
+   * gli zeri e non i dati; si tengono esattamente `misura` byte. Se non torna
+   * ancora, il piano B: la partizione in un file sul pannello, scaricata con
+   * `adb pull`, che conta i byte uno per uno. Torna { md5 } o { errore }. */
+  async _copiaUnaPartizione(indirizzo, { sorgente, dove, misura, atteso, avanzamento = null }) {
+    /* Senza ne' la misura ne' l'impronta del pannello non si saprebbe se la
+     * copia e' buona: una copia vuota passerebbe per buona. Meglio fermarsi
+     * prima di toccare il pannello che avere un paracadute vuoto. */
+    if (!misura && !atteso)
+      return {
+        errore: "non riesco a misurare la partizione sul pannello (ne' dimensione ne' impronta).",
+      };
+    const buona = ({ byte, md5 }) =>
+      byte > 0 && (!misura || byte === misura) && (!atteso || md5 === atteso);
+    let ultimo = null;
+
+    /* Prima la copia diretta (connessione di rete, non adb): e' la veloce.
+     * Se il pannello non riesce a collegarsi — niente `nc`, o la rete non
+     * lascia — lo si ricorda **per quel pannello e per quella copia**, e non
+     * la si riprova sulle partizioni dopo. Prima lo si ricordava per tutti i
+     * pannelli e per sempre: un inciampo solo, e ogni copia dopo andava col
+     * vecchio adb a 0,4 MB/s. */
+    const verso = this.indirizzoDiCasa?.() || "";
+    this._senzaDiretta ??= new Set();
+    const nc =
+      misura && verso && !this._senzaDiretta.has(indirizzo)
+        ? await this._ncDelPannello(indirizzo)
+        : "";
+    if (nc) {
+      /* Se il pannello sa comprimere, comprime lui: sul filo passa molto meno
+       * (vedi `copiaDiretta`). Senza coda di zeri: sulla connessione diretta
+       * non si perde niente per strada, e la misura la dice lo scompattato. */
+      const gz = await this._gzipDelPannello(indirizzo);
+      const diretta = await this.copiaDiretta(
+        indirizzo,
+        gz
+          ? `dd if=${sorgente} bs=4194304 2>/dev/null | ${gz} -1`
+          : `{ dd if=${sorgente} bs=4194304; dd if=/dev/zero bs=1048576 count=1; } 2>/dev/null`,
+        dove,
+        {
+          verso,
+          nc,
+          limite: misura,
+          avanzamento:
+            avanzamento && ((b) => avanzamento(b, gz ? "diretta, compressa" : "diretta")),
+          comprimi: !gz,
+          compressoDalPannello: Boolean(gz),
+        },
+      ).catch((e) => ({ errore: e.message || String(e), causa: e.causa }));
+      if (!diretta.errore && buona(diretta)) return { md5: diretta.md5 };
+      if (diretta.causa === "diretta") this._senzaDiretta.add(indirizzo);
+      ultimo = diretta;
+    }
+    for (let tentativo = 0; tentativo < 2; tentativo += 1) {
+      const comando = misura
+        ? `{ dd if=${sorgente} bs=4194304; dd if=/dev/zero bs=1048576 count=1; } 2>/dev/null`
+        : `dd if=${sorgente} bs=4194304 2>/dev/null`;
+      ultimo = await this.scriviCopia(indirizzo, comando, dove, {
+        limite: misura || 0,
+        comprimi: true,
+        avanzamento: avanzamento && ((b) => avanzamento(b, "via adb")),
+      }).catch((e) => ({ errore: e.message || String(e) }));
+      if (!ultimo.errore && buona(ultimo)) return { md5: ultimo.md5 };
+    }
+
+    /* Il piano B, se sul pannello c'e' posto per la partizione intera. */
+    const liberi = await this._liberiSulPannello(indirizzo);
+    if (misura && liberi != null && liberi > misura + 200 * 1024 ** 2) {
+      const tmp = "/data/local/tmp/gda-copia.img";
+      try {
+        await this.adb.shell(
+          indirizzo,
+          `dd if=${sorgente} of=${tmp} bs=4194304 2>/dev/null && chmod 644 ${tmp}`,
+          { root: true, attesa: 30 * 60_000 },
+        );
+        /* Si scarica com'e', si misura, poi si comprime e il grezzo va via. */
+        const grezzo = `${dove}.grezzo`;
+        await this.adb.pull(indirizzo, tmp, grezzo);
+        const copia = await impronta(grezzo);
+        await comprimiIlFile(grezzo, dove);
+        rmSync(grezzo, { force: true });
+        if (buona(copia)) return { md5: copia.md5 };
+        ultimo = copia;
+      } catch (errore) {
+        ultimo = { errore: errore.message || String(errore) };
+      } finally {
+        await this.adb.shell(indirizzo, `rm -f ${tmp}`, { root: true }).catch(() => {});
+      }
+    }
+    if (ultimo?.errore) return { errore: `non riuscita (${ultimo.errore}).` };
+    if (misura && ultimo && ultimo.byte !== misura)
+      return { errore: `e' incompleta (${ultimo.byte} byte su ${misura}).` };
+    return { errore: "non torna con l'originale (md5 diverso)." };
+  }
+
+  /* Il `nc` del pannello, chiesto una volta per pannello. Si ricorda solo
+   * quando c'e': un «niente» puo' essere un pannello occupato che non ha
+   * risposto, e ricordato voleva dire niente copia diretta per sempre. */
+  async _ncDelPannello(indirizzo) {
+    this._nc ??= new Map();
+    if (this._nc.has(indirizzo)) return this._nc.get(indirizzo);
+    const nc =
+      typeof this.adb.ncSulPannello === "function"
+        ? await this.adb.ncSulPannello(indirizzo).catch(() => "")
+        : "";
+    if (nc) this._nc.set(indirizzo, nc);
+    return nc;
+  }
+
+  /* Il `gzip` del pannello (o quello di toybox), o "" se non c'e'. Chiesto
+   * una volta per pannello, ricordato solo se c'e'. */
+  async _gzipDelPannello(indirizzo) {
+    this._gz ??= new Map();
+    if (this._gz.has(indirizzo)) return this._gz.get(indirizzo);
+    const detto = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          "command -v gzip 2>/dev/null || { toybox gzip --help >/dev/null 2>&1 && echo 'toybox gzip'; }",
+          { root: true, attesa: 10_000 },
+        )
+        .catch(() => ""),
+    )
+      .trim()
+      .split("\n")
+      .pop()
+      .trim();
+    const gz = /(^|\/)gzip$|^toybox gzip$/.test(detto) ? detto : "";
+    if (gz) this._gz.set(indirizzo, gz);
+    return gz;
+  }
+
+  /* I byte liberi in /data sul pannello, o null. */
+  async _liberiSulPannello(indirizzo) {
+    const detto = await this.adb
+      .shell(indirizzo, "df -k /data | tail -n1", { root: true })
+      .catch(() => "");
+    const numeri = String(detto)
+      .trim()
+      .split(/\s+/)
+      .filter((c) => /^\d+$/.test(c))
+      .map(Number);
+    /* blocchi, usati, liberi: il terzo numero, in KB. */
+    return numeri.length >= 3 ? numeri[2] * 1024 : null;
+  }
+
+  /* I byte liberi dove vanno le copie, o null se non si sa. */
+  spazioLibero(dove) {
+    /* La cartella delle copie nasce alla prima copia: prima si misura quella
+     * esistente piu' vicina (/share). Prima diceva «non misurato». */
+    let qui = dove;
+    for (let i = 0; i < 8 && qui; i += 1) {
+      try {
+        const s = statfsSync(qui);
+        return Number(s.bavail) * Number(s.bsize);
+      } catch (_e) {
+        const su = dirname(qui);
+        if (su === qui) break;
+        qui = su;
+      }
+    }
+    return null;
+  }
+
+  /* Installa GdAHome OS: l'app GdAHome Muro, GdAHome OS come app di sistema,
+   * il ponte Zigbee e l'animazione d'avvio, e **toglie il software Sonoff** e
+   * le app inutili a muro, mettendole da parte perche' «Rimetti Sonoff» le
+   * possa rimettere. E' l'installazione di `gdahome-os.sh install` (repository
+   * di GdAHome OS), fatta tutta dall'add-on. */
+  async _installaOs(indirizzo, modello, osApk, muroApk, dice = () => {}) {
+    const tmp = "/data/local/tmp";
+    /* Le fasi, nell'ordine: la barra avanza di una a ogni fase. */
+    const fasi = 6;
+    const a = (k, testo) => dice(`${testo} (${k}/${fasi})`, Math.round(((k - 1) / fasi) * 100));
+    try {
+      /* Prima l'app GdAHome Muro (l'interfaccia): se qualcosa va storto dopo,
+       * il pannello ce l'ha gia'. */
+      /* Come negli aggiornamenti: per la strada diretta e con la barra. Con
+       * `adb install` sul Wi-Fi lento dell'86 si restava minuti fermi su
+       * «Installo l'app GdAHome Muro…», senza sapere se andava avanti. */
+      const dentro = (k) => (testo, percento) =>
+        dice(
+          `${testo} (${k}/${fasi})`,
+          Math.round(((k - 1 + Math.min(100, percento ?? 0) / 100) / fasi) * 100),
+        );
+      a(1, "Installo l'app GdAHome Muro…");
+      await this._installaConLaBarra(indirizzo, muroApk, {
+        nome: "l'app GdAHome Muro",
+        permessi: true,
+        dice: dentro(1),
+      });
+      /* La WebView, se c'e' e serve. */
+      await this._aggiornaLaWebview(indirizzo, { root: true });
+      /* I pezzi di sistema. */
+      a(2, "Copio GdAHome OS sul pannello…");
+      await this._portaSu(indirizzo, osApk, `${tmp}/GdAHome-OS.apk`, "GdAHome OS", dentro(2));
+      const anim = modello ? animazione(modello) : "";
+      a(3, "Copio l'animazione d'avvio…");
+      if (anim && this._ceIlPezzo(anim))
+        await this._portaSu(
+          indirizzo,
+          anim,
+          `${tmp}/bootanimation.zip`,
+          "l'animazione d'avvio",
+          dentro(3),
+        );
+      const serial = "gdaserial-arm64-v8a";
+      a(4, "Copio il ponte Zigbee…");
+      if (this._ceIlPezzo(serial))
+        await this.adb.push(indirizzo, this._pezzo(serial), `${tmp}/gdaserial`).catch(() => {});
+
+      /* Lo script va sul pannello come file e si lancia da li': un comando di
+       * cento righe passato a `su -c` attraverso `adb exec-out` e' fragile. */
+      a(5, "Tolgo il software Sonoff e metto GdAHome OS nel sistema…");
+      await this._mandaLoScript(indirizzo, `${tmp}/gda-os.sh`, scriptDiSistema());
+      const esito = await this.adb.shell(indirizzo, `sh ${tmp}/gda-os.sh`, {
+        root: true,
+        attesa: 5 * 60_000,
+      });
+      if (!/GDA_OK/.test(esito)) {
+        const perche = (/GDA_ERR (.*)/.exec(esito) || [])[1];
+        return {
+          errore: perche
+            ? `La modifica del sistema non e' andata: ${perche}.`
+            : "La modifica del sistema non e' andata a buon fine.",
+        };
+      }
+      const tolte = (esito.match(/^TOLTA /gm) || []).length;
+
+      /* GdAHome OS come schermata home, e il sistema da pannello a muro. */
+      a(6, `Sistemo il pannello per il muro (tolte ${tolte} app)…`);
+      await this.adb
+        .shell(indirizzo, "cmd package set-home-activity com.gdahome.os/.ui.AvvioActivity", {
+          root: true,
+        })
+        .catch(() => {});
+      await this._impostazioni(indirizzo);
+      const pezzi = this.versioniDeiPezzi();
+      return { os: pezzi?.os?.nome || "2.0.0", versioni: pezzi, tolte };
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+  }
+
+  /* Scrive un file di testo sul pannello: dal disco dell'add-on con `adb
+   * push`, poi lo si intesta a root. */
+  async _mandaLoScript(indirizzo, dove, testo) {
+    const locale = join(mkdtempSync(join(tmpdir(), "gda-")), "script.sh");
+    writeFileSync(locale, `${testo}\n`);
+    try {
+      await this.adb.push(indirizzo, locale, dove);
+    } finally {
+      rmSync(dirname(locale), { recursive: true, force: true });
+    }
+  }
+
+  /* Il pannello da muro: sempre acceso (lo schermo lo gestisce GdAHome),
+   * leggero, senza scansioni in sottofondo, e GdAHome OS e GdAHome Muro mai
+   * fermati dal risparmio energetico. Come `alleggerisci` di gdahome-os.sh. */
+  async _impostazioni(indirizzo) {
+    const righe = [
+      "settings put system screen_off_timeout 2147483647",
+      "settings put global stay_on_while_plugged_in 7",
+      "settings put secure screensaver_enabled 0",
+      "settings put global policy_control immersive.full=*",
+      /* Una sola app a tutto schermo: le transizioni fra finestre non
+       * servono, e su questo chip costano fotogrammi. Le animazioni dentro
+       * le app (animator) restano, piu' corte. */
+      "settings put global window_animation_scale 0",
+      "settings put global transition_animation_scale 0",
+      "settings put global animator_duration_scale 0.5",
+      "settings put global wifi_scan_always_enabled 0",
+      "settings put global ble_scan_always_enabled 0",
+      "settings put global wifi_sleep_policy 2",
+      "settings put secure location_mode 0",
+      "settings put global package_verifier_enable 0",
+      "settings put global device_name GdAHome",
+      "settings put global adb_enabled 1",
+      "appops set com.gdahome.os WRITE_SETTINGS allow",
+      "dumpsys deviceidle whitelist +com.gdahome.os",
+      `dumpsys deviceidle whitelist +${this.muroPackage}`,
+      `appops set ${this.muroPackage} RUN_IN_BACKGROUND allow`,
+      /* La luminosita' dal menu del pannello (`IlPannello.kt`). */
+      `appops set ${this.muroPackage} WRITE_SETTINGS allow`,
+      `pm grant ${this.muroPackage} android.permission.RECORD_AUDIO`,
+    ];
+    for (const r of righe) await this.adb.shell(indirizzo, r, { root: true }).catch(() => {});
+  }
+
+  /* Fa entrare il pannello nella casa come un telefono abbinato, e scrive sul
+   * pannello il foglietto che GdAHome Muro legge al primo avvio. */
+  async _abbina(
+    indirizzo,
+    { nome, utente, planciaId, sostituisce = "", viaApp = false },
+    dice = () => {},
+  ) {
+    if (!this.abbinaPannello) return { errore: "Questo add-on non sa abbinare i pannelli." };
+    dice("Creo il pannello nella casa, come un telefono abbinato… (1/2)", 0);
+    let abb;
+    try {
+      /* `sostituisce`: un pannello che si riabbina riprende il suo posto, non
+       * ne occupa un altro (`dispositivi.abbina`). */
+      abb = await this.abbinaPannello({
+        nome,
+        utente,
+        plancia: planciaId,
+        sistema: "muro",
+        sostituisce,
+      });
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+    if (!abb?.dispositivo || !abb?.segno)
+      return { errore: "L'abbinamento non ha dato un gettone." };
+    /* Da quando si guarda se il pannello si e' collegato
+     * (`_controllaLAbbinamento`): dopo l'abbinamento, che da solo segna il
+     * dispositivo «visto adesso» quando riprende un posto. */
+    const dal = Date.now();
+    /* Il foglietto: dove entrare (la rete di casa), per chi, con quale gettone
+     * e quale plancia. GdAHome Muro lo legge e si collega come un telefono. */
+    const foglietto = JSON.stringify({
+      v: 1,
+      dispositivo: abb.dispositivo,
+      segno: abb.segno,
+      chiave: abb.chiave || "",
+      utente: utente || "",
+      plancia: planciaId || "",
+      case: abb.case || null,
+    });
+    /* Il foglietto va nella cartella dell'app GdAHome Muro, non in una cartella
+     * di root: l'app gira come utente normale e una cartella di root non la
+     * leggerebbe. Lo si scrive li' come root, poi lo si intesta all'utente
+     * dell'app (il suo uid) e gli si rimette l'etichetta SELinux della cartella,
+     * cosi' l'app lo legge come un suo file qualunque (`avvio_muro.dart`). */
+    const pkg = this.muroPackage;
+    const dir = `/data/data/${pkg}/files`;
+    /* Senza root (GdAHome leggero) la cartella dell'app non si raggiunge: il
+     * foglietto lo consegna l'app stessa, con un messaggio che solo l'ADB puo'
+     * mandarle (`IlFoglietto.kt`, protetto da DUMP, un permesso che le app
+     * non hanno). In base64: nel comando non ci sono virgolette da sbagliare. */
+    if (viaApp) {
+      try {
+        dice("Mando il foglietto all'app GdAHome Muro… (2/2)", 50);
+        const detto = await this.adb.shell(
+          indirizzo,
+          `am broadcast -f 0x20 -n ${pkg}/com.gdahome.gdahome.IlFoglietto -a com.gdahome.FOGLIETTO --es foglietto ${Buffer.from(foglietto).toString("base64")}`,
+          { root: false },
+        );
+        if (!/result=-1\b/.test(String(detto)))
+          return {
+            errore:
+              "L'app GdAHome Muro non ha preso il foglietto: aggiorna l'add-on, l'app sul pannello e' di prima.",
+          };
+      } catch (errore) {
+        return { errore: scusa(errore) };
+      }
+      return { dispositivo: abb.dispositivo, app: abb.app || "", dal };
+    }
+    try {
+      /* L'uid dell'app, da dumpsys: "userId=10234". */
+      const detto = await this.adb.shell(indirizzo, `dumpsys package ${pkg} | grep -m1 userId=`, {
+        root: true,
+      });
+      const uid = (/userId=(\d+)/.exec(detto) || [])[1];
+      if (!uid) return { errore: "L'app GdAHome Muro non risulta installata." };
+      /* Il foglietto va sul pannello come file (con `adb push`), non come
+       * testo su piu' righe dentro `su -c`: e' fragile. Poi da root lo si
+       * mette nella cartella dell'app, e **cartella e file** si intestano
+       * all'app: una cartella `files` creata da root resterebbe di root, e
+       * l'app non ci potrebbe piu' scrivere niente. */
+      dice("Mando al pannello il foglietto per entrare in casa… (2/2)", 50);
+      await this._mandaLoScript(indirizzo, "/data/local/tmp/gda-abbinamento.json", foglietto);
+      const base = `/data/data/${pkg}`;
+      const esito = await this.adb.shell(
+        indirizzo,
+        [
+          `mkdir -p ${dir}`,
+          /* L'esito di prima non vale piu': quello nuovo lo scrive l'app. */
+          `rm -f ${dir}/${ESITO} ${dir}/${ROVINATO}`,
+          `cp /data/local/tmp/gda-abbinamento.json ${dir}/abbinamento.json`,
+          `rm -f /data/local/tmp/gda-abbinamento.json`,
+          `chown ${uid}:${uid} ${dir} ${dir}/abbinamento.json`,
+          `chmod 771 ${dir}; chmod 600 ${dir}/abbinamento.json`,
+          `restorecon -R ${base} 2>/dev/null || chcon -R u:object_r:app_data_file:s0:c512,c768 ${dir} 2>/dev/null`,
+          `[ -s ${dir}/abbinamento.json ] && echo GDA_OK`,
+        ].join("; "),
+        { root: true },
+      );
+      if (!/GDA_OK/.test(esito))
+        return { errore: "Il foglietto dell'abbinamento non e' arrivato sul pannello." };
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+    return { dispositivo: abb.dispositivo, app: abb.app || "", dal };
+  }
+
+  /* Il pannello e' entrato davvero nella casa? Prima si diceva «fatto» appena
+   * il foglietto era sul pannello, e se GdAHome Muro non riusciva a leggerlo
+   * il pannello chiedeva il codice senza che nessuno lo sapesse. Adesso si
+   * guarda la casa — il dispositivo del pannello si e' fatto vedere dopo
+   * l'abbinamento — e l'esito che GdAHome Muro scrive accanto al foglietto
+   * (`avvio_muro.dart`): «OK», o «ERRORE <perche'>». Se dopo un po' l'app non
+   * ha ancora letto niente, la si apre. */
+  async _controllaLAbbinamento(
+    indirizzo,
+    { dispositivo, dal = 0, attesa = 90_000, pausa = 3_000, dice = () => {} } = {},
+  ) {
+    const dir = `/data/data/${this.muroPackage}/files`;
+    const partito = Date.now();
+    let riaperta = false;
+    let letto = "";
+    for (;;) {
+      if (this._collegato(dispositivo, dal)) return { abbinato: true };
+      letto = await this.adb
+        .shell(
+          indirizzo,
+          `cat ${dir}/${ESITO} 2>/dev/null; [ -f ${dir}/${FOGLIETTO} ] && echo GDA_FOGLIETTO`,
+          { root: true },
+        )
+        .catch(() => "");
+      const male = (/^ERRORE (.*)$/m.exec(letto) || [])[1];
+      if (male)
+        return {
+          abbinato: false,
+          errore: `GdAHome Muro non e' riuscito a entrare nella casa: ${male.trim()}.`,
+        };
+      const ok = /^OK\b/m.test(letto);
+      /* Senza la casa da guardare (sul banco) basta l'esito dell'app. */
+      if (ok && this._collegato(dispositivo, dal) === null) return { abbinato: true };
+      const passati = Date.now() - partito;
+      if (passati >= attesa) break;
+      /* Il foglietto e' ancora li' e nessun esito: l'app non e' partita. */
+      if (!riaperta && !ok && passati >= Math.min(20_000, attesa / 3)) {
+        riaperta = true;
+        await this._riapriIlMuro(indirizzo);
+      }
+      const secondi = Math.round(passati / 1000);
+      dice(
+        ok
+          ? `GdAHome Muro ha letto il foglietto: aspetto che si colleghi alla casa… ${secondi} s`
+          : `Aspetto che GdAHome Muro entri nella casa… ${secondi} s`,
+        Math.min(95, 10 + Math.round((passati / attesa) * 85)),
+      );
+      await dorme(pausa);
+    }
+    if (/^OK\b/m.test(letto))
+      return {
+        abbinato: false,
+        errore:
+          "GdAHome Muro ha letto il foglietto ma non si collega alla casa: controlla che il pannello raggiunga Home Assistant sulla rete di casa.",
+      };
+    if (/GDA_FOGLIETTO/.test(letto))
+      return {
+        abbinato: false,
+        errore: "GdAHome Muro non ha letto il foglietto dell'abbinamento: non si e' aperto.",
+      };
+    return { abbinato: false, errore: "Il pannello non si e' collegato alla casa." };
+  }
+
+  /* Il dispositivo del pannello si e' fatto vedere dalla casa dopo `dal`?
+   * `null` se non si puo' sapere (nessuna casa da guardare). */
+  _collegato(dispositivo, dal = 0) {
+    if (!dispositivo || typeof this.dispositivi?.elenco !== "function") return null;
+    const uno = this.dispositivi.elenco().find((d) => d.id === dispositivo);
+    return Boolean(uno && Number(uno.vistoIl) > dal);
+  }
+
+  /* Chiude e riapre GdAHome Muro, che al riavvio legge il foglietto. */
+  async _riapriIlMuro(indirizzo) {
+    /* Senza root: l'utente dell'ADB puo' fermare e aprire un'app, e su un
+     * display senza root `su` non c'e'. */
+    for (const r of [
+      `am force-stop ${this.muroPackage}`,
+      `monkey -p ${this.muroPackage} -c android.intent.category.LAUNCHER 1`,
+    ])
+      await this.adb.shell(indirizzo, r, { root: false }).catch(() => {});
+  }
+
+  /* Il riavvio, e la prova che c'e' stato. «Il tasto riavvia non lo fa
+   * realmente»: prima si mandava `svc power reboot || reboot` e qualunque
+   * errore si taceva, e la console diceva «si sta riavviando» a un pannello
+   * acceso da dodici ore. Adesso si prova il modo piu' diretto di Android
+   * (`sys.powerctl`, quello che usa init), poi gli altri due, e dopo ognuno si
+   * guarda: un pannello che smette di rispondere, o che risponde acceso da
+   * meno di prima, si e' riavviato. Torna se ce l'ha fatta.
+   *
+   * `visto({ come, accesoDa })` dice a chi segue il riavvio (la barra della
+   * console, `il-riavvio-del-pannello.js`) come lo si e' visto andare giu':
+   * "spento" se non risponde piu', "ripartito" coi secondi da cui e' acceso
+   * se ADB non e' caduto abbastanza in fretta da vederlo e l'uptime e' gia'
+   * ripartito da capo. */
+  async _riavvia(indirizzo, { visto = () => {} } = {}) {
+    /* Da quanti secondi e' acceso: `null` se non risponde (si sta spegnendo),
+     * `undefined` se risponde qualcosa che non si legge (non vale come
+     * spento). */
+    const accesoDa = async () => {
+      let detto;
+      try {
+        detto = await this.adb.shell(indirizzo, "cut -d' ' -f1 /proc/uptime", {
+          root: false,
+          attesa: 8_000,
+        });
+      } catch (_e) {
+        return null;
+      }
+      const n = Number.parseFloat(String(detto).trim());
+      return Number.isFinite(n) ? n : undefined;
+    };
+    const prima = await accesoDa();
+    /* Un pannello che non dice da quanto e' acceso non si puo' controllare:
+     * si manda il riavvio, e basta, come si e' sempre fatto. */
+    if (!Number.isFinite(prima)) {
+      await this.adb
+        .shell(
+          indirizzo,
+          "sync; setprop sys.powerctl reboot; sleep 3; svc power reboot || reboot",
+          {
+            root: true,
+            attesa: 15_000,
+          },
+        )
+        .catch(() => {});
+      return true;
+    }
+    for (const comando of ["sync; setprop sys.powerctl reboot", "svc power reboot", "reboot"]) {
+      await this.adb.shell(indirizzo, comando, { root: true, attesa: 15_000 }).catch(() => {});
+      for (let k = 0; k < 10; k += 1) {
+        const ora = await accesoDa();
+        if (ora === null) {
+          visto({ come: "spento" });
+          return true;
+        }
+        if (Number.isFinite(ora) && ora < prima) {
+          visto({ come: "ripartito", accesoDa: ora });
+          return true;
+        }
+        await dorme(this.pausaDelRiavvio ?? 1_500);
+      }
+    }
+    return false;
+  }
+
+  /* Dopo il riavvio: si aspetta che il pannello torni e finisca di partire,
+   * poi si fa quello che prima del riavvio non si poteva — GdAHome OS diventa
+   * un'app solo al riavvio, quindi solo adesso Android accetta la schermata
+   * home, i permessi e il risparmio energetico per lui — e si guarda che sia
+   * davvero li'. Come `gdahome-os.sh install` dopo `aspetta_avvio`. */
+  /* `pronto(accesoDa)` dice a chi segue il riavvio che Android ha finito di
+   * partire, prima di quello che si fa dopo. */
+  async _dopoIlRiavvio(
+    indirizzo,
+    { attesa = 5 * 60_000, pausa = 5_000, dice = () => {}, pronto: alPronto = () => {} } = {},
+  ) {
+    const partito = Date.now();
+    const fino = partito + attesa;
+    /* Il tempo che passa, nella riga: un pannello che si riavvia sta un paio
+     * di minuti senza dire niente, e senza un segno sembra fermo. */
+    const quanto = () => {
+      const secondi = Math.round((Date.now() - partito) / 1000);
+      /* La barra arriva all'80% verso i due minuti, poi ci resta. */
+      dice(
+        `Aspetto che il pannello torni… ${secondi} s`,
+        Math.min(80, 10 + Math.round((secondi / 120) * 70)),
+      );
+    };
+    quanto();
+    /* Il pannello ci mette un po' a spegnersi: non lo si prende mentre va giu'. */
+    for (const fine = Date.now() + Math.min(20_000, attesa / 4); Date.now() < fine;) {
+      await dorme(Math.min(2_000, Math.max(10, fine - Date.now())));
+      quanto();
+    }
+    let pronto = false;
+    while (Date.now() < fino) {
+      const ok = await this.adb.connetti(indirizzo).catch(() => false);
+      if (ok) {
+        const avviato = await this.adb
+          .shell(indirizzo, "getprop sys.boot_completed", { root: false })
+          .catch(() => "");
+        if (String(avviato).trim() === "1") {
+          pronto = true;
+          alPronto();
+          break;
+        }
+      }
+      quanto();
+      await dorme(pausa);
+    }
+    if (!pronto)
+      return {
+        errore:
+          "Il pannello non e' tornato dopo il riavvio. Aspetta qualche minuto: se non si accende con GdAHome, usa «Rimetti Sonoff» o la copia di sicurezza.",
+      };
+    dice("Il pannello e' tornato: imposto GdAHome OS come schermata home…", 90);
+    for (const r of [
+      "cmd package set-home-activity com.gdahome.os/.ui.AvvioActivity",
+      "appops set com.gdahome.os WRITE_SETTINGS allow",
+      "dumpsys deviceidle whitelist +com.gdahome.os",
+      "am start -n com.gdahome.os/.ui.AvvioActivity",
+    ])
+      await this.adb.shell(indirizzo, r, { root: true }).catch(() => {});
+    const dove = await this.adb
+      .shell(indirizzo, "pm path com.gdahome.os", { root: false })
+      .catch(() => "");
+    if (!/GdAHomeOS/.test(dove))
+      return { errore: "Dopo il riavvio GdAHome OS non risulta installato nel sistema." };
+    return { fatto: true };
+  }
+
+  async riavvia({ indirizzo, visto }) {
+    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    if (!(await this._riavvia(indirizzo, { visto })))
+      throw perUtente(
+        "Il pannello non si e' riavviato: risponde ancora acceso come prima. Riprova, o staccalo un attimo dalla corrente.",
+      );
+    return { fatto: true };
+  }
+
+  /* ─── Il logo dell'accensione ───
+   *
+   * «Esce ancora il logo SONOFF.» Lo disegna il bootloader da una BMP nella
+   * partizione «resource» (vedi `il-logo-dell-accensione.js`). Nella stessa
+   * partizione c'e' l'albero dei dispositivi, senza il quale il pannello non
+   * parte: per questo qui le regole sono strette.
+   *
+   *  - prima di tutto la copia: la partizione fino all'ultima voce, sul
+   *    pannello (`/data/local/gdahome/`) e nell'add-on (`/share/gdahome-os`),
+   *    controllata con l'MD5 da tutte e due le parti. Si fa una volta sola, con
+   *    SONOFF ancora sopra; tutte le volte dopo si riusa quella;
+   *  - si scrivono solo i blocchi delle BMP dei loghi (e, se la voce ne porta
+   *    una, l'impronta nella sua riga della tabella), mai fuori; ogni pezzo e'
+   *    lungo come l'originale al byte;
+   *  - ogni pezzo si rilegge dal disco e si confronta; se non torna si
+   *    rimette subito l'originale.
+   *
+   * `cosa`: «gdahome» lo mette, «gira» lo capovolge (se esce a testa in giu'),
+   * «sonoff» rimette quello di prima, dalla copia. */
+  async logoDellAccensione({ indirizzo, cosa = "gdahome", soloConLaCopia = false }) {
+    if (!["gdahome", "gira", "sonoff"].includes(cosa))
+      throw perUtente("Non so cosa fare col logo.");
+    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    const radice = await this.adb.shell(indirizzo, "id -u", { root: true }).catch(() => "");
+    if (String(radice).trim() !== "0") throw perUtente("Sul pannello manca il permesso di root.");
+    let timbro = null;
+    try {
+      timbro = leggiIlTimbro(readFileSync(this._pezzo("logo-gdahome.bin")));
+    } catch (_e) {
+      /* sotto */
+    }
+    if (!timbro && cosa !== "sonoff")
+      throw perUtente("Manca il disegno del logo in questo add-on.");
+    const giro = giroDelloSchermo(
+      await this.adb.getprop(indirizzo, "ro.sf.hwrotation").catch(() => ""),
+    );
+
+    /* Prima la partizione `resource`; poi le risorse dentro l'immagine `boot`,
+     * dove il programma d'avvio dei Rockchip guarda per prima: sul Salone il
+     * logo GdAHome era in `resource` e all'accensione usciva SONOFF da `boot`.
+     * Ogni posto con la sua copia, i suoi controlli e le sue riletture. */
+    const risorse = await this._ilLogoNelPosto({
+      indirizzo,
+      luogo: await this._luogoResource(indirizzo),
+      cosa,
+      soloConLaCopia,
+      timbro,
+      giro,
+    });
+    const luogoBoot = await this._luogoBoot(indirizzo);
+    let boot = null;
+    if (luogoBoot?.errore) boot = { fatto: false, perche: luogoBoot.errore };
+    else if (luogoBoot)
+      boot = await this._ilLogoNelPosto({
+        indirizzo,
+        luogo: luogoBoot,
+        cosa,
+        soloConLaCopia,
+        timbro,
+        giro,
+      }).catch((e) => ({ fatto: false, perche: e.message || String(e) }));
+    await this.adb
+      .shell(indirizzo, "rm -f /data/local/tmp/gda-logo.bin", { root: true })
+      .catch(() => {});
+    /* Quello che si vede e' quello di `boot`, se c'e': un `boot` che non si e'
+     * potuto cambiare si dice, anche se `resource` e' andato. */
+    if (boot && !boot.fatto && !boot.senzaCopia && cosa !== "sonoff")
+      throw perUtente(`Il logo in resource c'e', ma dentro boot no: ${boot.perche}`);
+    const visto = boot?.fatto ? boot : risorse;
+    return {
+      ...risorse,
+      logo: visto.logo ?? risorse.logo,
+      gia: Boolean(risorse.gia && (!boot || boot.gia)),
+      scritti: [...(risorse.scritti || []), ...(boot?.scritti || []).map((n) => `boot/${n}`)],
+      boot: boot ? { fatto: boot.fatto, logo: boot.logo, gia: Boolean(boot.gia) } : null,
+    };
+  }
+
+  /* La partizione `resource`: la tabella RSCE dal blocco 0. */
+  async _luogoResource(indirizzo) {
+    const P = "/dev/block/by-name/resource";
+    const testa = await this.adb
+      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 20_000 })
+      .catch(() => null);
+    const voci = testa ? tabellaRsce(Buffer.from(testa)) : null;
+    if (!voci?.length)
+      throw perUtente(
+        "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
+      );
+    return { nome: "resource", P, voci, leggiVoci: (buf) => tabellaRsce(buf) };
+  }
+
+  /* Le risorse dentro l'immagine `boot` (la parte «second»), coi blocchi
+   * contati dall'inizio della partizione. Null se `boot` non ne ha; `errore`
+   * se ne ha ma l'immagine ha un'impronta che non so rifare (allora non si
+   * tocca: il programma d'avvio potrebbe controllarla). */
+  async _luogoBoot(indirizzo) {
+    const P = "/dev/block/by-name/boot";
+    const testa = await this.adb
+      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=4 2>/dev/null`, { attesa: 15_000 })
+      .catch(() => null);
+    const forma = testa ? formaDellImmagine(Buffer.from(testa)) : null;
+    if (!forma?.second) return null;
+    const tabella = await this.adb
+      .shellBinaria(indirizzo, `dd if=${P} bs=512 skip=${forma.base} count=64 2>/dev/null`, {
+        attesa: 15_000,
+      })
+      .catch(() => null);
+    const relative = tabella ? tabellaRsce(Buffer.from(tabella)) : null;
+    if (!relative?.length) return null;
+    const assolute = (voci) =>
+      voci.map((v) => ({ ...v, blocco: v.blocco + forma.base, posto: v.posto + forma.base }));
+    /* La ricetta dell'impronta trovata sulla copia (`controlla`), per
+     * rifarla uguale sui dati nuovi. */
+    let ricetta = null;
+    return {
+      nome: "boot",
+      P,
+      voci: assolute(relative),
+      /* La copia deve arrivare fino alla fine della parte «second». */
+      fine: Math.ceil(forma.fine / 512),
+      leggiVoci: (buf) => {
+        const f = formaDellImmagine(buf);
+        if (!f || f.base !== forma.base) return null;
+        const v = tabellaRsce(buf.subarray(f.base * 512));
+        return v ? assolute(v) : null;
+      },
+      /* Prima di scrivere: l'impronta della testata si sa rifare? */
+      controlla: (copia) => {
+        const imp = impronteDellImmagine(copia);
+        if (imp.valida) {
+          ricetta = imp.ricetta;
+          return "";
+        }
+        /* Un'impronta che non torna con nessuna ricetta sui dati di adesso,
+         * su un pannello che si accende: e' gia' vecchia, e il programma
+         * d'avvio non la controlla (sul Salone: SHA-1, testata v0, nessuna
+         * ricetta). Allora si scrivono i loghi e la testata resta com'e':
+         * l'impronta non tornava prima e non torna dopo, come adesso. Solo se
+         * la copia e' intera e la testata si legge. */
+        if (imp.descrizione && /^testata v/.test(imp.descrizione)) {
+          ricetta = null;
+          return "";
+        }
+        return `l'impronta dell'immagine boot non e' una che so rifare (${imp.descrizione}): non la tocco`;
+      },
+      /* Dopo: la testata con l'impronta nuova, sui dati come sono adesso. */
+      testata: (copia, pezzi) => {
+        /* L'impronta era gia' vecchia: la testata non si tocca. */
+        if (!ricetta) return null;
+        const nuova = Buffer.from(copia.subarray(0, Math.ceil(forma.fine / 512) * 512));
+        for (const p of pezzi) p.dati.copy(nuova, p.blocco * 512);
+        const imp = impronteDellImmagine(nuova, ricetta);
+        /* Valida era sulla copia (`controlla`): qui i dati sono gia' i nuovi. */
+        if (!imp.nuova || !imp.serve) return null;
+        /* L'impronta sta a 576 byte: nel secondo blocco della testata. Si
+         * riscrivono i primi due, interi. */
+        const blocchi = Buffer.from(copia.subarray(0, 1024));
+        imp.nuova.copy(blocchi, 576);
+        return blocchi;
+      },
+    };
+  }
+
+  /* Il logo in un posto (`resource`, o le risorse dentro `boot`). */
+  async _ilLogoNelPosto({ indirizzo, luogo, cosa, soloConLaCopia, timbro, giro }) {
+    const { P, voci } = luogo;
+    const loghi = voci.filter((v) => /^logo[^/]*\.bmp$/i.test(v.nome));
+    if (!loghi.length) throw perUtente(`In ${luogo.nome} non trovo nessun logo.`);
+    const fine = Math.max(luogo.fine || 0, ...voci.map((v) => v.blocco + Math.ceil(v.byte / 512)));
+    const copia = await this._laCopiaDelLogo(indirizzo, P, voci, fine, {
+      soloConLaCopia,
+      nome: luogo.nome,
+      leggiVoci: luogo.leggiVoci,
+    });
+    /* Senza copia (e chi chiede non la vuole fare) il logo non e' mai stato
+     * cambiato da qui: niente da fare. */
+    if (!copia) return { fatto: false, senzaCopia: true, giro };
+    const problema = luogo.controlla?.(copia);
+    if (problema) return { fatto: false, perche: problema, giro };
+    const originali = new Map(
+      loghi.map((v) => [v.nome, copia.subarray(v.blocco * 512, v.blocco * 512 + v.byte)]),
+    );
+    const piani = timbro
+      ? {
+          diritto: pianoDelLogo(voci, originali, timbro, { giro, capovolto: false }),
+          capovolto: pianoDelLogo(voci, originali, timbro, { giro, capovolto: true }),
+        }
+      : null;
+
+    /* Com'e' adesso: SONOFF, GdAHome diritto, GdAHome capovolto. */
+    const adesso = await this._comEIlLogo(indirizzo, P, loghi, copia, piani);
+    /* Rimettere SONOFF dalla copia si puo' sempre: la copia e' della stessa
+     * partizione (la tabella torna). Tutto il resto solo su un logo che si
+     * riconosce. */
+    if (adesso === "altro" && cosa !== "sonoff")
+      throw perUtente(
+        `Il logo in ${luogo.nome} non e' ne' quello di SONOFF della copia ne' il nostro: non lo tocco.`,
+      );
+    let voluto;
+    if (cosa === "sonoff") voluto = "sonoff";
+    else if (cosa === "gira") voluto = adesso === "diritto" ? "capovolto" : "diritto";
+    else voluto = adesso === "capovolto" ? "capovolto" : "diritto";
+    if (voluto === adesso) return { fatto: true, logo: adesso, giro, gia: true };
+
+    /* Nessun logo che si sappia riempire: lo si dice, invece di dire «fatto». */
+    if (voluto !== "sonoff" && !piani[voluto].scrivere.length)
+      throw perUtente(
+        `Nessun logo di questo pannello si sa riempire (${piani[voluto].saltati
+          .map((x) => `${x.nome}: ${x.perche}`)
+          .join("; ")}): non tocco niente.`,
+      );
+    const pezzi =
+      voluto === "sonoff"
+        ? loghi.map((v) => ({ ...v, dati: originali.get(v.nome) }))
+        : piani[voluto].scrivere.map((p) => ({
+            ...voci.find((v) => v.nome === p.nome),
+            dati: p.dati,
+          }));
+    /* Tutto o niente: se un pezzo non va, quelli gia' scritti tornano come
+     * nella copia, testata compresa. */
+    const scritti = [];
+    try {
+      for (const pezzo of pezzi) {
+        await this._scriviIlPezzo(indirizzo, P, voci, copia, pezzo, fine);
+        scritti.push(pezzo);
+      }
+      const testata = luogo.testata?.(copia, pezzi);
+      if (testata) {
+        const { ok, perche } = await this._scriviBlocchi(indirizzo, P, 0, testata);
+        if (!ok) throw perUtente(`la testata di ${luogo.nome} non si rilegge uguale (${perche})`);
+      }
+    } catch (e) {
+      for (const pezzo of scritti) {
+        const blocchi = Math.ceil(pezzo.byte / 512);
+        await this._scriviBlocchi(
+          indirizzo,
+          P,
+          pezzo.blocco,
+          Buffer.from(copia.subarray(pezzo.blocco * 512, (pezzo.blocco + blocchi) * 512)),
+        ).catch(() => null);
+      }
+      if (luogo.testata)
+        await this._scriviBlocchi(indirizzo, P, 0, Buffer.from(copia.subarray(0, 1024))).catch(
+          () => null,
+        );
+      throw e;
+    }
+    return {
+      fatto: true,
+      logo: voluto,
+      giro,
+      scritti: pezzi.map((p) => p.nome),
+      saltati: voluto === "sonoff" ? [] : piani[voluto].saltati,
+    };
+  }
+
+  /* La copia della partizione del logo, fino a `fine` blocchi: dall'add-on se
+   * c'e', se no dal pannello, se no la si fa adesso. Una copia che non ha la
+   * stessa tabella della partizione di adesso non vale. */
+  async _laCopiaDelLogo(
+    indirizzo,
+    P,
+    voci,
+    fine,
+    { soloConLaCopia = false, nome = "resource", leggiVoci = tabellaRsce } = {},
+  ) {
+    const seriale =
+      String(await this.adb.getprop(indirizzo, "ro.serialno").catch(() => ""))
+        .trim()
+        .replace(/[^A-Za-z0-9_-]/g, "") || String(indirizzo).replace(/[^0-9.]/g, "");
+    const cartella = join(this.copie, "logo-dell-accensione");
+    const locale = join(cartella, `${nome}-${seriale}.img`);
+    const sulPannello = `/data/local/gdahome/${nome}-originale.img`;
+    const uguale = (buf) => {
+      const sue = buf && buf.length >= fine * 512 ? leggiVoci(buf) : null;
+      return (
+        sue &&
+        sue.length === voci.length &&
+        sue.every(
+          (v, i) =>
+            v.nome === voci[i].nome && v.blocco === voci[i].blocco && v.byte === voci[i].byte,
+        )
+      );
+    };
+    if (existsSync(locale)) {
+      const buf = readFileSync(locale);
+      if (!uguale(buf))
+        throw perUtente(
+          "La copia del logo non corrisponde piu' alla partizione del pannello: non tocco niente.",
+        );
+      return buf.subarray(0, fine * 512);
+    }
+    mkdirSync(cartella, { recursive: true });
+    const daPrendere = join(cartella, `.${nome}-${seriale}.in-arrivo`);
+    const ce = await this.adb
+      .shell(indirizzo, `ls ${sulPannello} 2>/dev/null`, { root: true })
+      .catch(() => "");
+    if (!String(ce).includes(`${nome}-originale`)) {
+      if (soloConLaCopia) return null;
+      await this.adb.shell(
+        indirizzo,
+        `mkdir -p /data/local/gdahome && dd if=${P} of=${sulPannello} bs=512 count=${fine} 2>/dev/null && chmod 644 ${sulPannello} && sync`,
+        { root: true, attesa: 60_000 },
+      );
+    }
+    const suo = String(
+      await this.adb.shell(indirizzo, `md5sum ${sulPannello}`, { root: true, attesa: 30_000 }),
+    )
+      .trim()
+      .split(/\s+/)[0];
+    /* `adb pull` sul pannello non e' root, e la cartella della copia si':
+     * passa da `/data/local/tmp`, che adb sa leggere, e da li' se ne va. A
+     * pezzi da 4 MB, ognuno con la sua impronta e tre prove: sul Salone la
+     * copia di boot (24 MB) si interrompeva sul Wi-Fi al 97%. */
+    const ponte = `/data/local/tmp/gda-${nome}.parte`;
+    const PEZZO = 8192;
+    const pezzi = [];
+    try {
+      for (let da = 0; da < fine; da += PEZZO) {
+        const quanti = Math.min(PEZZO, fine - da);
+        await this.adb.shell(
+          indirizzo,
+          `dd if=${sulPannello} of=${ponte} bs=512 skip=${da} count=${quanti} 2>/dev/null && chmod 644 ${ponte}`,
+          { root: true, attesa: 60_000 },
+        );
+        const atteso = String(
+          await this.adb.shell(indirizzo, `md5sum ${ponte}`, { root: true, attesa: 30_000 }),
+        )
+          .trim()
+          .split(/\s+/)[0];
+        let arrivato = null;
+        let ultimo = null;
+        for (let prova = 0; prova < 3 && !arrivato; prova += 1) {
+          try {
+            await this.adb.pull(indirizzo, ponte, daPrendere);
+            const letto = readFileSync(daPrendere);
+            if (md5(letto) === atteso) arrivato = letto;
+            else ultimo = new Error("un pezzo e' arrivato diverso");
+          } catch (e) {
+            ultimo = e;
+          }
+        }
+        if (!arrivato)
+          throw perUtente(
+            `La copia di ${nome} non arriva dal pannello (${String(ultimo?.message || ultimo).split("\n")[0]}): non tocco niente.`,
+          );
+        pezzi.push(arrivato);
+      }
+    } finally {
+      await this.adb.shell(indirizzo, `rm -f ${ponte}`, { root: true }).catch(() => {});
+      rmSync(daPrendere, { force: true });
+    }
+    const buf = Buffer.concat(pezzi);
+    if (md5(buf) !== suo || !uguale(buf)) {
+      rmSync(daPrendere, { force: true });
+      throw perUtente(
+        "La copia della partizione del logo non e' arrivata intera: non tocco niente.",
+      );
+    }
+    writeFileSync(locale, buf);
+    rmSync(daPrendere, { force: true });
+    return buf.subarray(0, fine * 512);
+  }
+
+  /* Com'e' il logo sul pannello adesso: «sonoff» (come la copia), «diritto»
+   * o «capovolto» (il nostro), «altro» se non e' nessuno dei tre. */
+  async _comEIlLogo(indirizzo, P, loghi, copia, piani) {
+    await this.adb
+      .shell(indirizzo, "sync; echo 3 > /proc/sys/vm/drop_caches", { root: true })
+      .catch(() => {});
+    const impronte = [];
+    for (const v of loghi) {
+      const detto = await this.adb.shell(
+        indirizzo,
+        `dd if=${P} bs=512 skip=${v.blocco} count=${Math.ceil(v.byte / 512)} 2>/dev/null | md5sum`,
+        { root: true, attesa: 30_000 },
+      );
+      impronte.push(String(detto).trim().split(/\s+/)[0]);
+    }
+    /* Si confronta a blocchi interi: la coda dell'ultimo blocco e' quella
+     * della copia, in tutti e tre i casi. */
+    const daCopia = (v) =>
+      copia.subarray(v.blocco * 512, (v.blocco + Math.ceil(v.byte / 512)) * 512);
+    const aBlocchi = (v, dati) => {
+      const intero = Buffer.from(daCopia(v));
+      if (dati) dati.copy(intero);
+      return md5(intero);
+    };
+    const tutti = (dati) => loghi.every((v, i) => impronte[i] === aBlocchi(v, dati(v)));
+    if (tutti(() => null)) return "sonoff";
+    for (const nome of ["diritto", "capovolto"]) {
+      if (!piani) break;
+      const suoi = new Map(piani[nome].scrivere.map((p) => [p.nome, p.dati]));
+      if (tutti((v) => suoi.get(v.nome) || null)) return nome;
+    }
+    return "altro";
+  }
+
+  /* Un pezzo al suo posto, a blocchi interi: i dati nuovi e, nella coda
+   * dell'ultimo blocco, quello che c'era. Poi la riga della tabella, se porta
+   * un'impronta. Ogni scrittura si rilegge dal disco; se non torna, si rimette
+   * l'originale e ci si ferma. */
+  async _scriviIlPezzo(indirizzo, P, voci, copia, pezzo, fine) {
+    const blocchi = Math.ceil(pezzo.byte / 512);
+    if (pezzo.dati.length !== pezzo.byte)
+      throw perUtente(`${pezzo.nome}: misura sbagliata, non scrivo.`);
+    const testa = Math.max(...voci.map((v) => v.posto ?? 0)) + 1;
+    const dentro = (a, n) =>
+      a >= testa &&
+      a + n <= fine &&
+      voci.every(
+        (v) =>
+          v.nome === pezzo.nome || a + n <= v.blocco || a >= v.blocco + Math.ceil(v.byte / 512),
+      );
+    if (!dentro(pezzo.blocco, blocchi))
+      throw perUtente(`${pezzo.nome}: il posto si sovrappone ad altro, non scrivo.`);
+    const intero = Buffer.from(copia.subarray(pezzo.blocco * 512, (pezzo.blocco + blocchi) * 512));
+    pezzo.dati.copy(intero);
+    const scritture = [
+      {
+        blocco: pezzo.blocco,
+        dati: intero,
+        prima: copia.subarray(pezzo.blocco * 512, (pezzo.blocco + blocchi) * 512),
+      },
+    ];
+    if (pezzo.hashSize && Number.isInteger(pezzo.posto) && pezzo.posto > 0 && pezzo.posto < testa) {
+      const riga = copia.subarray(pezzo.posto * 512, pezzo.posto * 512 + 512);
+      const nuova = bloccoDellaVoce(riga, pezzo, pezzo.dati);
+      if (nuova) scritture.push({ blocco: pezzo.posto, dati: nuova, prima: riga });
+    }
+    for (const s of scritture) {
+      const { ok, perche, riletto } = await this._scriviBlocchi(indirizzo, P, s.blocco, s.dati);
+      if (!ok) {
+        /* Se il disco non e' cambiato non c'e' niente da rimettere. */
+        if (riletto === md5(Buffer.from(s.prima)))
+          throw perUtente(
+            `${pezzo.nome}: la scrittura non e' andata (${perche}). Il disco non e' cambiato; non ho continuato.`,
+          );
+        const rimesso = await this._scriviBlocchi(indirizzo, P, s.blocco, Buffer.from(s.prima))
+          .then((r) => r.ok)
+          .catch(() => false);
+        throw perUtente(
+          `${pezzo.nome}: la scrittura non si rilegge uguale (${perche}). ${
+            rimesso
+              ? "Ho rimesso l'originale"
+              : "L'originale non si rilegge uguale neanche lui: la copia e' al sicuro nell'add-on"
+          }; non ho continuato.`,
+        );
+      }
+    }
+  }
+
+  /* Come `dd` sa scrivere a meta' della partizione senza toccare il resto.
+   * «conv»: conosce `conv=notrunc`. «apri»: non lo conosce (il toybox del
+   * Salone dice «conv option disabled»), e si scrive sulla sua uscita aperta
+   * in lettura e scrittura (`1<>`), che non tronca niente; prima pero' lo si
+   * prova su un file usa e getta, e si controlla che il pezzo sia finito al
+   * posto giusto e il resto sia rimasto com'era. "" se nessuno dei due va: e
+   * allora non si scrive. Una volta per pannello. */
+  async _comeScriveDd(indirizzo) {
+    this._modiDiDd ??= new Map();
+    if (this._modiDiDd.has(indirizzo)) return this._modiDiDd.get(indirizzo);
+    const root = (riga) =>
+      this.adb.shell(indirizzo, riga, { root: true, attesa: 30_000 }).then(String);
+    let modo = "";
+    const conv = await root(
+      'dd if=/dev/zero of=/dev/null bs=512 count=1 conv=notrunc 2>&1; echo "uscita=$?"',
+    ).catch(() => "");
+    if (/uscita=0\b/.test(conv) && !/disabled|unknown|invalid|bad/i.test(conv)) modo = "conv";
+    else {
+      const f = "/data/local/tmp/gda-prova-dd.bin";
+      const pezzo = "GdAHome-prova-dd";
+      const atteso = Buffer.alloc(8 * 512);
+      atteso.write(pezzo, 3 * 512, "latin1");
+      const detto = await root(
+        `dd if=/dev/zero of=${f} bs=512 count=8 2>/dev/null; printf '${pezzo}' > ${f}.p; dd if=${f}.p bs=512 seek=3 count=1 2>/dev/null 1<>${f}; md5sum ${f}; rm -f ${f} ${f}.p`,
+      ).catch(() => "");
+      if (String(detto).trim().split(/\s+/)[0] === md5(atteso)) modo = "apri";
+    }
+    this._modiDiDd.set(indirizzo, modo);
+    return modo;
+  }
+
+  /* `dati` (blocchi interi) dal blocco `blocco` in poi, e la rilettura dal
+   * disco, con la cache svuotata. Torna `{ ok, perche }`: quando la rilettura
+   * non torna, `perche` dice cosa ha visto — il pezzo arrivato diverso, cosa
+   * ha risposto `dd`, se la partizione e' in sola lettura, cosa dice il
+   * kernel — perche' «non si rilegge uguale» da solo non dice dove guardare.
+   *
+   * Una partizione segnata in sola lettura (`blockdev --getro` = 1) si apre
+   * per la scrittura e poi si richiude com'era. */
+  async _scriviBlocchi(indirizzo, P, blocco, dati) {
+    const n = dati.length / 512;
+    const locale = join(mkdtempSync(join(tmpdir(), "gda-logo-")), "pezzo.bin");
+    writeFileSync(locale, dati);
+    const remoto = "/data/local/tmp/gda-logo.bin";
+    const voluto = md5(dati);
+    const prima = (testo) =>
+      String(testo ?? "")
+        .trim()
+        .split(/\s+/)[0];
+    const root = (riga, attesa = 30_000) =>
+      this.adb.shell(indirizzo, riga, { root: true, attesa }).then(String);
+    let chiusa = false;
+    try {
+      let arrivato = "";
+      for (let prova = 0; prova < 2 && arrivato !== voluto; prova += 1) {
+        await this.adb.push(indirizzo, locale, remoto);
+        arrivato = prima(await root(`md5sum ${remoto}`));
+      }
+      if (arrivato !== voluto)
+        return { ok: false, perche: "il pezzo arriva sul pannello diverso da come parte" };
+      const modo = await this._comeScriveDd(indirizzo);
+      if (!modo)
+        return {
+          ok: false,
+          perche:
+            "dd sul pannello non sa scrivere a meta' di un file senza troncarlo (niente conv=notrunc, e la prova con <> non torna): non scrivo",
+        };
+      chiusa = prima(await root(`blockdev --getro ${P} 2>/dev/null`).catch(() => "")) === "1";
+      if (chiusa) await root(`blockdev --setrw ${P}`).catch(() => "");
+      const errori = "/data/local/tmp/gda-dd.txt";
+      const detto = await root(
+        modo === "conv"
+          ? `dd if=${remoto} of=${P} bs=512 seek=${blocco} count=${n} conv=notrunc 2>&1; echo "uscita=$?"; sync; echo 3 > /proc/sys/vm/drop_caches`
+          : `dd if=${remoto} bs=512 seek=${blocco} count=${n} 2>${errori} 1<>${P}; echo "uscita=$?"; cat ${errori}; rm -f ${errori}; sync; echo 3 > /proc/sys/vm/drop_caches`,
+        60_000,
+      );
+      const riletto = prima(
+        await root(`dd if=${P} bs=512 skip=${blocco} count=${n} 2>/dev/null | md5sum`),
+      );
+      if (riletto === voluto) return { ok: true, perche: "" };
+      const kernel = await root(
+        "dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mmc|write.?prot|i/o error|blk_update|read-only' | tail -n 3",
+      ).catch(() => "");
+      const dd = detto
+        .split("\n")
+        .map((r) => r.trim())
+        .filter(Boolean)
+        .join(" / ");
+      const parti = [
+        riletto === md5(Buffer.alloc(0)) ? "la rilettura e' vuota" : "la rilettura e' diversa",
+        modo === "apri" ? "scritto con <> (dd senza conv)" : "",
+        `dd: ${dd || "niente"}`,
+        chiusa ? "la partizione era in sola lettura (aperta per la scrittura)" : "",
+        String(kernel).trim() ? `kernel: ${String(kernel).trim().split("\n").join(" / ")}` : "",
+      ].filter(Boolean);
+      return { ok: false, perche: parti.join("; "), riletto };
+    } finally {
+      if (chiusa) await root(`blockdev --setro ${P}`).catch(() => "");
+      rmSync(dirname(locale), { recursive: true, force: true });
+    }
+  }
+
+  /* Le versioni dei pezzi che l'add-on ha con se', scritte dalla CI accanto
+   * agli APK (`versioni.json`): { os: {codice, nome}, muro: {codice, nome} }.
+   * Null se il file non c'e' (un add-on costruito a mano). */
+  versioniDeiPezzi() {
+    try {
+      const v = JSON.parse(readFileSync(this._pezzo("versioni.json"), "utf8"));
+      return { os: v["com.gdahome.os"] || null, muro: v[this.muroPackage] || null };
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  /* Le versioni installate sul pannello, da `dumpsys package`. Un pezzo che
+   * non c'e' torna null. */
+  async versioniSulPannello(indirizzo) {
+    const leggi = async (pkg) => {
+      const detto = await this.adb
+        .shell(indirizzo, `dumpsys package ${pkg} | grep -m2 -E 'versionCode=|versionName='`, {
+          root: false,
+        })
+        .catch(() => "");
+      const codice = Number((/versionCode=(\d+)/.exec(detto) || [])[1]);
+      const nome = (/versionName=(\S+)/.exec(detto) || [])[1] || "";
+      return Number.isFinite(codice) && codice > 0 ? { codice, nome } : null;
+    };
+    return { os: await leggi("com.gdahome.os"), muro: await leggi(this.muroPackage) };
+  }
+
+  /* Cosa c'e' da aggiornare: ogni pezzo dell'add-on piu' nuovo di quello sul
+   * pannello (o che sul pannello manca). Mai indietro: un numero piu' basso
+   * non si installa. */
+  daAggiornare(sulPannello, pezzi = this.versioniDeiPezzi()) {
+    if (!pezzi) return [];
+    const quali = [];
+    for (const chi of ["muro", "os"]) {
+      const nuovo = pezzi[chi];
+      const ce = sulPannello?.[chi];
+      if (nuovo && (!ce || nuovo.codice > ce.codice)) quali.push(chi);
+    }
+    return quali;
+  }
+
+  /* Aggiorna quello che e' indietro, installando sopra: la firma e' la
+   * stessa, quindi restano dati, abbinamento e impostazioni. Prima l'app,
+   * poi GdAHome OS, che la riapre da solo. Poi il ritocco (`scriptDelRitocco`:
+   * quello che un'installazione di prima aveva lasciato di Sonoff), e se il
+   * pannello non e' mai entrato nella casa (`abbina`) lo si riabbina: nuovo
+   * foglietto, GdAHome Muro riaperto, e si guarda che entri davvero.
+   * Passi: 0 app, 1 GdAHome OS, 2 ritocco, 3 abbinamento. */
+  async aggiorna({ indirizzo, avanti = () => {}, abbina = null, percorso = "completo" }) {
+    try {
+      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      await this._svegliaLaRete(indirizzo);
+      const prima = await this.versioniSulPannello(indirizzo);
+      const quali = this.daAggiornare(prima);
+      /* Ogni passo con la sua barra: «App GdAHome Muro» ferma su un cerchio
+       * che gira per minuti non diceva se andava avanti. */
+      const fase = (passo) => (testo, percento) => avanti({ passo, dettaglio: testo, percento });
+      avanti({ passo: 0 });
+      const muroApk = await this._muroPerIlPannello(indirizzo);
+      if (quali.includes("muro") && this._ceIlPezzo(muroApk)) {
+        await this._installaConLaBarra(indirizzo, muroApk, {
+          nome: "l'app GdAHome Muro",
+          permessi: true,
+          dice: fase(0),
+        });
+        for (const r of [
+          `dumpsys deviceidle whitelist +${this.muroPackage}`,
+          `appops set ${this.muroPackage} RUN_IN_BACKGROUND allow`,
+          /* La luminosita' dal menu del pannello (`IlPannello.kt`). */
+          `appops set ${this.muroPackage} WRITE_SETTINGS allow`,
+        ])
+          await this.adb.shell(indirizzo, r, { root: true }).catch(() => {});
+      } else fase(0)("Gia' all'ultima versione", 100);
+      avanti({ passo: 1 });
+      if (quali.includes("os") && this._ceIlPezzo("GdAHome-OS.apk"))
+        await this._installaConLaBarra(indirizzo, "GdAHome-OS.apk", {
+          nome: "GdAHome OS",
+          dice: fase(1),
+        });
+      else fase(1)("Gia' all'ultima versione", 100);
+      /* E la WebView, a ogni aggiornamento: se quella del pannello e' vecchia
+       * e c'e' quella da mettere (nella cartella condivisa), la si mette. */
+      const webview = await this._aggiornaLaWebview(indirizzo, {
+        root: percorso !== "leggero",
+      }).catch(() => "");
+      if (webview) fase(1)(webview, 100);
+
+      /* Il ritocco e' del sistema: su un pannello leggero non c'e' niente da
+       * ritoccare, e senza root non si potrebbe. Li' si rimettono le sue
+       * impostazioni (home, schermo acceso), che un utente puo' aver cambiato. */
+      const ritocco =
+        percorso === "leggero"
+          ? await this._impostazioniLeggere(indirizzo).then(() => ({ fatto: true, tolte: [] }))
+          : await this._colTempo(fase(2), "Tolgo quello che resta di Sonoff…", 30_000, () =>
+              this._ritocca(indirizzo),
+            );
+      fase(2)(
+        ritocco.fatto
+          ? `Fatto${ritocco.tolte?.length ? `: tolte ${ritocco.tolte.length} cose di Sonoff` : ""}`
+          : "Non riuscita: si riprova al prossimo giro",
+        100,
+      );
+
+      let abbinato = null;
+      let avviso = "";
+      let dispositivo = "";
+      let abbinatoIl = 0;
+      if (abbina) {
+        const fase = (testo, percento) => avanti({ passo: 3, dettaglio: testo, percento });
+        const abb = await this._abbina(
+          indirizzo,
+          {
+            nome: abbina.nome,
+            utente: abbina.utente,
+            planciaId: abbina.planciaId,
+            sostituisce: abbina.dispositivo || "",
+            viaApp: percorso === "leggero",
+          },
+          fase,
+        );
+        if (abb.errore) {
+          abbinato = false;
+          avviso = abb.errore;
+        } else {
+          dispositivo = abb.dispositivo;
+          abbinatoIl = abb.dal;
+          /* GdAHome Muro e' gia' aperto: lo si riapre, cosi' legge il foglietto. */
+          await this._riapriIlMuro(indirizzo);
+          if (percorso === "leggero")
+            await this.adb
+              .shell(indirizzo, "am start -n com.gdahome.os/.ui.AvvioActivity", { root: false })
+              .catch(() => {});
+          const entrato = await this._controllaLAbbinamento(indirizzo, {
+            dispositivo: abb.dispositivo,
+            dal: abb.dal,
+            ...this.attesaDellAbbinamento,
+            dice: fase,
+          });
+          abbinato = entrato.abbinato;
+          avviso = entrato.abbinato ? "" : entrato.errore;
+        }
+      }
+
+      const dopo = await this.versioniSulPannello(indirizzo);
+      await this.adb.stacca(indirizzo);
+      return {
+        app: dopo.muro?.nome || "",
+        os: dopo.os?.nome || "",
+        versioni: dopo,
+        aggiornati: quali,
+        ritocco: ritocco.fatto ? RITOCCO : 0,
+        tolte: ritocco.tolte || [],
+        ...(abbina ? { abbinato, dispositivo, abbinatoIl } : {}),
+        ...(avviso ? { avviso } : {}),
+      };
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+  }
+
+  /* Installa un pezzo con la sua barra vera. Prima lo copia sul pannello —
+   * e intanto guarda quanti byte sono arrivati, cosi' la barra dice MB,
+   * velocita' e quanto manca, non un tempo inventato — poi lo installa da li'
+   * con `pm install`. `adb install` faceva tutto in un colpo e non diceva
+   * niente fino alla fine: su un pannello lento, minuti di cerchio che gira. */
+  async _installaConLaBarra(indirizzo, pezzo, { nome, permessi = false, dice = () => {} }) {
+    const locale = this._pezzo(pezzo);
+    const misura = statSync(locale).size || 1;
+    const remoto = `/data/local/tmp/gda-${pezzo}`;
+    const partito = Date.now();
+    dice(`Copio ${nome} sul pannello (${mostraByte(misura)})…`, 0);
+    /* Prima la strada diretta (rete, non adb), come la copia di sicurezza ma
+     * nel verso opposto: a 0,8 MB/s un'app da 100 MB erano due minuti. */
+    if (await this._mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, partito)) {
+      return this._installaDaQui(indirizzo, remoto, { nome, permessi, dice });
+    }
+    let finito = false;
+    const copia = this.adb.push(indirizzo, locale, remoto).finally(() => {
+      finito = true;
+    });
+    /* Quanto e' arrivato: la misura del file sul pannello, ogni due secondi. */
+    const guarda = (async () => {
+      while (!finito) {
+        await dorme(this.passoDellaBarra);
+        if (finito) break;
+        const detto = await this.adb
+          .shell(indirizzo, `stat -c %s ${remoto} 2>/dev/null`, { root: false, attesa: 10_000 })
+          .catch(() => "");
+        const byte = Math.min(misura, Number(String(detto).trim()) || 0);
+        if (!byte || finito) continue;
+        const secondi = Math.max(1, (Date.now() - partito) / 1000);
+        const alSecondo = byte / secondi;
+        const minuti = Math.ceil((misura - byte) / alSecondo / 60);
+        dice(
+          `Copio ${nome}: ${mostraByte(byte)} di ${mostraByte(misura)} · ${(alSecondo / 1024 ** 2)
+            .toFixed(1)
+            .replace(".", ",")} MB/s via adb${minuti > 0 ? ` · mancano ~${minuti} min` : ""}`,
+          Math.round((byte / misura) * 85),
+        );
+      }
+    })();
+    try {
+      await copia;
+    } finally {
+      finito = true;
+      await guarda;
+    }
+    return this._installaDaQui(indirizzo, remoto, { nome, permessi, dice });
+  }
+
+  /* Manda un pezzo per la strada diretta e guarda che sul pannello sia
+   * arrivato intero. `true` se e' andata; `false` se non si puo' (niente
+   * `nc`, niente indirizzo di casa, il pannello non si collega), e allora si
+   * va con adb. Come la copia, se non va la si lascia stare per quel pannello. */
+  async _mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, partito) {
+    const verso = this.indirizzoDiCasa?.() || "";
+    this._senzaDiretta ??= new Set();
+    if (!verso || typeof this.adb.mandaDiretto !== "function") return false;
+    if (this._senzaDiretta.has(indirizzo)) return false;
+    const nc = await this._ncDelPannello(indirizzo);
+    if (!nc) return false;
+    try {
+      await this.adb.mandaDiretto(indirizzo, locale, remoto, {
+        verso,
+        nc,
+        avanzamento: (byte) => {
+          const secondi = Math.max(1, (Date.now() - partito) / 1000);
+          const alSecondo = byte / secondi;
+          const minuti = Math.ceil((misura - byte) / alSecondo / 60);
+          dice(
+            `Copio ${nome}: ${mostraByte(byte)} di ${mostraByte(misura)} · ${(alSecondo / 1024 ** 2)
+              .toFixed(1)
+              .replace(".", ",")} MB/s diretta${minuti > 0 ? ` · mancano ~${minuti} min` : ""}`,
+            Math.round((byte / misura) * 85),
+          );
+        },
+      });
+      /* Intero sul pannello? `nc` finisce di scrivere da se': si guarda. */
+      for (let k = 0; k < 20; k += 1) {
+        const detto = await this.adb
+          .shell(indirizzo, `stat -c %s ${remoto} 2>/dev/null`, { root: false, attesa: 10_000 })
+          .catch(() => "");
+        if (Number(String(detto).trim()) === misura) return true;
+        await dorme(this.passoDellaBarra / 2);
+      }
+      return false;
+    } catch (errore) {
+      if (errore?.causa === "diretta") this._senzaDiretta.add(indirizzo);
+      return false;
+    }
+  }
+
+  /* Un pezzo sul pannello, dove serve: per la strada diretta con la barra,
+   * o con `adb push` se quella non va. */
+  async _portaSu(indirizzo, pezzo, remoto, nome, dice = () => {}) {
+    const locale = this._pezzo(pezzo);
+    const misura = statSync(locale).size || 1;
+    if (await this._mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, Date.now())) return;
+    await this.adb.push(indirizzo, locale, remoto);
+  }
+
+  /* Installa da /data/local/tmp quello che c'e' gia' sul pannello. */
+  async _installaDaQui(indirizzo, remoto, { nome, permessi = false, dice = () => {} }) {
+    dice(`Installo ${nome}…`, 90);
+    const esito = await this.adb.shell(
+      indirizzo,
+      `pm install -r ${permessi ? "-g " : ""}${remoto}; rm -f ${remoto}`,
+      { root: false, attesa: 5 * 60_000 },
+    );
+    if (!/Success/.test(esito)) {
+      const perche =
+        (/Failure \[([^\]]+)\]/.exec(esito) || [])[1] || String(esito).trim().split("\n")[0];
+      throw new Error(`${nome} non si installa${perche ? ` (${perche})` : ""}.`);
+    }
+    dice(`Fatto: ${nome} aggiornata`, 100);
+  }
+
+  /* Un lavoro che non dice quanto gli manca: la barra va col tempo che passa,
+   * verso il novanta per cento di quanto ci si aspetta, coi secondi scritti.
+   * Si ferma quando il lavoro finisce. */
+  async _colTempo(dice, testo, atteso, lavoro) {
+    const partito = Date.now();
+    const tic = () => {
+      const passati = Date.now() - partito;
+      dice(
+        `${testo} ${Math.round(passati / 1000)} s`,
+        Math.min(90, Math.round((passati / atteso) * 90)),
+      );
+    };
+    tic();
+    const orologio = setInterval(tic, 1000);
+    try {
+      return await lavoro();
+    } finally {
+      clearInterval(orologio);
+    }
+  }
+
+  /* Il ritocco sul pannello: torna { fatto, tolte: [ "com.sonoff…", … ] }.
+   * Non e' un errore se non riesce: il pannello funziona lo stesso, e si
+   * riprova al prossimo giro. */
+  async _ritocca(indirizzo) {
+    try {
+      const dove = "/data/local/tmp/gda-ritocco.sh";
+      await this._mandaLoScript(indirizzo, dove, scriptDelRitocco());
+      const esito = await this.adb.shell(indirizzo, `sh ${dove}; rm -f ${dove}`, {
+        root: true,
+        attesa: 3 * 60_000,
+      });
+      const tolte = [...String(esito).matchAll(/^TOLTA (.*)$/gm)].map((m) => m[1].trim());
+      /* L'animazione d'avvio: se quella dell'add-on e' cambiata, la nuova.
+       * Non ferma il ritocco se non riesce: si riprova al giro dopo. */
+      await this._rinfrescaLAnimazione(indirizzo).catch(() => {});
+      return { fatto: /GDA_OK/.test(esito), tolte };
+    } catch (_e) {
+      return { fatto: false, tolte: [] };
+    }
+  }
+
+  /* L'animazione d'avvio dell'add-on sul pannello, se quella che c'e' e'
+   * un'altra (si guarda l'impronta): solo su un NSPanel, che ha la sua misura
+   * di schermo, e solo dove GdAHome OS e' nel sistema. */
+  async _rinfrescaLAnimazione(indirizzo) {
+    const schermo = (await this._schermo(indirizzo)) || "";
+    if (!schermo) return false;
+    const pezzo = animazione(schermo === "480x480" ? "86" : "120");
+    if (!this._ceIlPezzo(pezzo)) return false;
+    const nostra = createHash("md5")
+      .update(readFileSync(this._pezzo(pezzo)))
+      .digest("hex");
+    const detto = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          "getprop ro.gdahome.os; md5sum /system/media/bootanimation.zip 2>/dev/null",
+          { root: true },
+        )
+        .catch(() => ""),
+    );
+    if (!/^\s*\d/.test(detto)) return false;
+    if (detto.includes(nostra)) return false;
+    const tmp = "/data/local/tmp/bootanimation.zip";
+    await this._portaSu(indirizzo, pezzo, tmp, "l'animazione d'avvio");
+    const esito = await this.adb.shell(
+      indirizzo,
+      [
+        ...APRI_IN_SCRITTURA,
+        `cp ${tmp} /system/media/bootanimation.zip && chmod 644 /system/media/bootanimation.zip && chcon u:object_r:system_file:s0 /system/media/bootanimation.zip 2>/dev/null; echo FATTO $?`,
+        `rm -f ${tmp}`,
+        ...CHIUDI_IN_SCRITTURA,
+      ].join("\n"),
+      { root: true, attesa: 60_000 },
+    );
+    return /FATTO 0/.test(String(esito));
+  }
+
+  /* L'analisi del pannello: quello che serve per capire perche' va lento o
+   * cosa non va, in un testo solo da copiare. Ogni domanda ha il suo limite
+   * di tempo: una che non risponde non ferma le altre. */
+  async analisi({ indirizzo }) {
+    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    const pkg = this.muroPackage;
+    const righe = [];
+    /* Un pannello senza root (lo Shelly, un display Android): le stesse
+     * domande, senza `su`. Quelle che il root lo vogliono davvero rispondono
+     * di meno, ma il resto si legge. */
+    const conRoot = (await this.adb.root?.(indirizzo).catch(() => "")) === "0";
+    const chiedi = async (titolo, comando, root = true, attesa = 20_000) => {
+      const detto = await this.adb
+        .shell(indirizzo, comando, { root: root && conRoot, attesa })
+        .catch((e) => `? ${e.message}`);
+      righe.push(`== ${titolo} ==\n${String(detto).trim() || "(niente)"}`);
+    };
+    /* Prima di tutto, mentre chi ha chiesto l'analisi usa il pannello: dove
+     * va il processore, filo per filo, in otto secondi. `dumpsys cpuinfo`
+     * dice «GdAHome Muro 44%», ma non se e' Flutter che ridisegna la plancia
+     * (raster), la casa che arriva (ui, il Dart) o Android (main): sono tre
+     * strade diverse per renderlo piu' svelto. Lo stesso per la WebView. */
+    /* Otto secondi di misura, piu' il giro su /proc dei due processi: sui
+     * pannelli i venti secondi delle altre domande non bastavano («ci ha
+     * messo troppo»). */
+    await chiedi("Fili al lavoro (8 secondi)", filiAlLavoro(pkg, 8), true, 60_000);
+    /* E dentro la plancia, negli stessi momenti: quali funzioni tengono
+     * occupato il suo filo. «Clicco, dopo un po' la luce si accende e dopo
+     * cambia stato»: il tocco arriva tardi se il filo e' preso. */
+    righe.push(
+      `== La plancia al microscopio (8 secondi) ==\n${await this._alMicroscopio(indirizzo, 8)}`,
+    );
+    await chiedi(
+      "Dispositivo",
+      "getprop ro.product.model; getprop ro.build.version.release; getprop ro.board.platform; getprop ro.hardware; uptime",
+    );
+    await chiedi(
+      "Processore",
+      "grep -E 'Hardware|processor' /proc/cpuinfo | sort | uniq -c; for c in /sys/devices/system/cpu/cpu[0-9]*; do echo \"$(basename $c) $(cat $c/cpufreq/scaling_cur_freq 2>/dev/null)/$(cat $c/cpufreq/cpuinfo_max_freq 2>/dev/null) $(cat $c/cpufreq/scaling_governor 2>/dev/null)\"; done",
+    );
+    await chiedi(
+      "Memoria",
+      "grep -E 'MemTotal|MemFree|MemAvailable|Cached|SwapTotal|SwapFree' /proc/meminfo",
+    );
+    await chiedi(
+      "Temperatura",
+      'for z in /sys/class/thermal/thermal_zone*; do echo "$(cat $z/type 2>/dev/null) $(cat $z/temp 2>/dev/null)"; done',
+    );
+    /* `top` di Android 8.1 non prende le opzioni di quello di Linux: chi usa
+     * il processore lo dice `dumpsys cpuinfo`. */
+    await chiedi("Chi usa il processore", "dumpsys cpuinfo | head -n 16");
+    await chiedi(
+      "Scheda video",
+      "dumpsys SurfaceFlinger 2>/dev/null | grep -iE 'GLES|Vendor|Renderer' | head -n 5; getprop ro.hardware.egl; getprop debug.hwui.renderer",
+    );
+    await chiedi(
+      "Disegno di GdAHome Muro",
+      `dumpsys gfxinfo ${pkg} 2>/dev/null | grep -E 'Total frames|Janky|percentile|Number' | head -n 14`,
+    );
+    await chiedi(
+      "Memoria di GdAHome Muro",
+      `dumpsys meminfo ${pkg} 2>/dev/null | grep -E 'TOTAL|Native Heap|Graphics|GL mtrack' | head -n 6`,
+    );
+    await chiedi(
+      "App",
+      `dumpsys package ${pkg} | grep -m2 -E 'versionName|versionCode'; dumpsys package com.gdahome.os | grep -m2 -E 'versionName|versionCode'; dumpsys package com.google.android.webview | grep -m1 versionName; dumpsys package com.android.webview | grep -m1 versionName`,
+    );
+    await chiedi(
+      "Sensori",
+      "dumpsys sensorservice 2>/dev/null | grep -iE -A2 'proximity|light' | head -n 30",
+    );
+    /* Cosa decide GdAHome Muro col sensore di prossimita': le misure (una
+     * ogni due secondi al piu') e ogni «vicino»/«lontano», col fondo che ha
+     * imparato. Un pannello che non va mai a riposo si spiega qui. */
+    await chiedi(
+      "La prossimità",
+      "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | tail -n 30",
+    );
+    await chiedi("Sullo schermo", "dumpsys window | grep -m1 mCurrentFocus");
+    /* Le app che non sono di Android, col posto dove stanno: una rimasta
+     * dopo la pulizia («NSPanelTools» sul Corridoio) si vede qui, col suo
+     * nome vero. E chi e' amministratore del dispositivo: Android non lo
+     * lascia disinstallare. */
+    await chiedi(
+      "App sul pannello",
+      "pm list packages -f 2>/dev/null | sed 's/^package://' | grep -v -E '=(android|com\\.android\\.[a-z.]*)$' | sort; echo '-- amministratori:'; dumpsys device_policy 2>/dev/null | grep -E 'Owner|admin=|ComponentInfo|^ +[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+:$' | head -n 8",
+    );
+    /* I programmi Sonoff che init lancia da se' (zgateway), e da dove. */
+    await chiedi(
+      "Programmi Sonoff",
+      `for p in /proc/[0-9]*; do e=$(readlink $p/exe 2>/dev/null); case "\${e##*/}" in ${PROGRAMMI_DI_SONOFF.join("|")}) echo "gira \${p#/proc/} $e" ;; esac; done; grep -l -E '${PROGRAMMI_DI_SONOFF.join("|")}' /*.rc /system/etc/init/*.rc /vendor/etc/init/*.rc 2>/dev/null; cat /system/etc/init/gdahome-sonoff.rc 2>/dev/null; echo '-- messi da parte:'; cat /system/gdahome-removed/manifest.txt /data/gdahome-removed-system/manifest.txt 2>/dev/null | grep -v '^com\\.' | head`,
+    );
+    /* L'avvio: dove se ne va il minuto prima della plancia. Android scrive i
+     * suoi passi (`boot_progress_*`, in millisecondi dall'accensione) nel
+     * registro degli eventi; l'app quando si mostra. Chi si apre prima della
+     * plancia (la home di ripiego di Android, la tastiera, la barra) dice cosa
+     * tiene accesa l'animazione dopo enable_screen. Si legge bene solo
+     * poco dopo un'accensione: il registro e' corto. */
+    await chiedi(
+      "Avvio",
+      "echo \"acceso da $(cut -d' ' -f1 /proc/uptime) s\"; logcat -b events -d 2>/dev/null | grep -E 'boot_progress_(start|preload_start|system_run|pms_ready|ams_ready|enable_screen)|sf_stop_bootanim|wm_boot_animation_done' | head -n 12; echo '-- il Wi-Fi collegato:'; logcat -d 2>/dev/null | grep -E 'CTRL-EVENT-CONNECTED|ConnectivityService: NetworkAgentInfo.*WIFI.*CONNECTED|wlan0: link becomes ready' | head -n 3; echo '-- chi si apre prima della plancia:'; logcat -b events -d 2>/dev/null | grep -E 'am_proc_start|am_create_activity|am_finish_activity|am_on_resume_called' | head -n 24; logcat -d 2>/dev/null | grep -E 'Displayed com\\.gdahome|Start proc [0-9]+:com\\.gdahome|GdAHome Muro:' | grep -v 'GdAHome Muro: prossimit' | tail -n 30",
+    );
+    /* Cosa parte all'avvio, tutto: i servizi di init col loro stato, i file
+     * che li dichiarano fuori da quelli di Android, le partizioni montate di
+     * Sonoff, i programmi che girano adesso (non i fili del kernel) e le app
+     * che si svegliano da sole all'accensione. Per togliere quello che e' di
+     * Sonoff nome per nome, senza toccare quello che serve ad Android. */
+    await chiedi(
+      "Cosa parte all'avvio",
+      [
+        "echo '-- servizi:'; getprop | grep -E '^\\[init\\.svc\\.' | sed 's/^\\[init\\.svc\\.//; s/\\]: \\[/ = /; s/\\]$//' | sort",
+        "echo '-- dichiarati in:'; ls /system/etc/init /vendor/etc/init /oem/etc/init / 2>/dev/null | grep -E '\\.rc$' | sort -u | tr '\\n' ' '; echo",
+        "echo '-- partizioni montate:'; grep -E 'oem|smatek|STSN|stback|vendor' /proc/mounts | cut -d' ' -f1-3",
+        "echo '-- programmi:'; for p in /proc/[0-9]*; do e=$(readlink $p/exe 2>/dev/null) || continue; echo \"$e\"; done | sort | uniq -c | sort -rn | head -n 60",
+        "echo '-- app che partono da sole:'; cmd package query-receivers --brief -a android.intent.action.BOOT_COMPLETED 2>/dev/null | grep '/' | cut -d/ -f1 | sort -u | head -n 30",
+      ].join("; "),
+      true,
+      40_000,
+    );
+    /* I bordi dello schermo, come li disegna Android: una cattura (raw, senza
+     * PNG) e la luminosita' dei pixel dal bordo verso l'interno, a meta' di
+     * ognuno dei quattro lati. Sul Salone a riposo si vede una striscia
+     * chiara di lato: se nella cattura c'e', la disegna il software; se non
+     * c'e', e' il vetro o la luce dello schermo. */
+    await chiedi("Lo schermo, ai bordi", BORDI_DELLO_SCHERMO, true, 60_000);
+    /* Il logo SONOFF dell'accensione, prima di Android: sui Rockchip sta
+     * nella partizione «resource», insieme all'albero dei dispositivi. Qui
+     * si legge e basta: quanto e' grande e cosa c'e' dentro. */
+    /* Il logo dell'accensione: la partizione «resource» dei Rockchip
+     * (RSCE), letta e basta. La sua tabella — nome, posto e misura di ogni
+     * pezzo — e per le immagini larghezza, altezza e formato: un logo
+     * GdAHome al suo posto deve avere la stessa forma. */
+    righe.push(`== Il logo dell'accensione ==\n${await this._laPartizioneDelLogo(indirizzo)}`);
+    /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
+     * o uboot sui Rockchip), prima di Android. */
+    await chiedi(
+      "Partizioni",
+      "ls -l /dev/block/by-name/ /dev/block/platform/*/by-name/ 2>/dev/null | sed 's/.* \\([^ ]* -> .*\\)/\\1/' | grep -- '->' | head -n 40",
+    );
+    await chiedi(
+      "Rete",
+      /* Con la velocita' del collegamento e i pacchetti persi o rifatti:
+       * una rete lenta solo verso il pannello si vede li'. */
+      "ip -4 addr show wlan0 2>/dev/null | grep inet; dumpsys wifi 2>/dev/null | grep -m1 -E 'mWifiInfo'; ip route | head -n 3; echo '-- collegamento:'; iw dev wlan0 link 2>/dev/null | grep -E 'freq|signal|bitrate'; iw dev wlan0 station dump 2>/dev/null | grep -E 'rx bitrate|tx bitrate|tx retries|tx failed|rx drop'; tail -n 1 /proc/net/wireless 2>/dev/null; ip -s link show wlan0 2>/dev/null | tail -n 4",
+    );
+    /* Quanto ci mette il pannello a raggiungere Home Assistant: un comando
+     * luce che tarda puo' essere la rete (Wi-Fi debole, pacchetti persi) o il
+     * pannello. Il ping lo separa. */
+    const casa = this.indirizzoDiCasa?.() || "";
+    if (casa) {
+      /* Anche coi pacchetti grandi: se quelli si perdono (una MTU sbagliata
+       * fra la macchina di Home Assistant e la rete), i piccoli passano e i
+       * trasferimenti verso il pannello si fermano. */
+      await chiedi(
+        "Rete verso Home Assistant",
+        `ping -c 5 -i 0.3 -W 1 ${casa} | tail -n 2; echo "-- pacchetti grandi (1500 byte):"; ping -c 5 -i 0.3 -W 1 -s 1472 ${casa} | tail -n 2`,
+        false,
+      );
+      righe.push(`== Velocita' della rete ==\n${await this._misuraLaRete(indirizzo)}`);
+    }
+    await chiedi(
+      "Abbinamento",
+      `ls -la /data/data/${pkg}/files/ 2>/dev/null; cat /data/data/${pkg}/files/${ESITO} 2>/dev/null`,
+    );
+    await chiedi(
+      "Animazione d'avvio",
+      "ls -la /oem/media /system/media 2>/dev/null; ls /system/gdahome-removed /data/gdahome-removed-system 2>/dev/null; df /system 2>/dev/null | tail -n1",
+    );
+    await chiedi(
+      "Registro di GdAHome Muro",
+      "logcat -d -t 400 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | tail -n 40",
+    );
+    /* Se un'app si e' chiusa da sola («GdAHome has stopped»): il perche',
+     * dal registro dei crash, e la WebView che Android usa e quali app sono
+     * spente — senza WebView la plancia non parte. */
+    await chiedi(
+      "Le app che si sono chiuse",
+      "logcat -d -b crash 2>/dev/null | tail -n 60; logcat -d 2>/dev/null | grep -A25 'FATAL EXCEPTION' | tail -n 60",
+      false,
+      40_000,
+    );
+    await chiedi(
+      "La WebView",
+      `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v · $(pm path $p 2>/dev/null | head -n1)"; done; echo "-- il sistema: debuggable=$(getprop ro.debuggable) tipo=$(getprop ro.build.type) chiavi=$(getprop ro.build.tags)"; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
+      false,
+    );
+    righe.push(`== Chi ha firmato la WebView ==\n${await this._firmaDellaWebView(indirizzo)}`);
+    /* Per il GdAHome OS senza Android: cosa del pannello si puo' riusare
+     * cosi' com'e' (il kernel di Sonoff con i suoi driver di schermo, tocco,
+     * Wi-Fi e grafica), quanto e' grande la partizione di ripiego
+     * («recovery») dove provarlo, e se un riavvio verso di lei resta una
+     * volta sola (il registro del reboot-mode, la «misc» vuota): cosi' la
+     * prova si fa sul pannello vero, e staccando la corrente torna Android.
+     * Solo lettura. */
+    await chiedi(
+      "Per GdAHome OS senza Android",
+      [
+        `echo "-- kernel: $(uname -r)"; echo "-- avviato con: $(tr ' ' '\\n' < /proc/cmdline | grep -vE '^$' | tr '\\n' ' ')"`,
+        `echo "-- config del kernel:"; zcat /proc/config.gz 2>/dev/null | grep -E '^CONFIG_(DRM_ROCKCHIP|ROCKCHIP_DW_MIPI_DSI|DRM_PANEL_SIMPLE|FB|DEVTMPFS|BLK_DEV_INITRD|SQUASHFS|EXT4_FS|F2FS_FS|OVERLAY_FS|MODULES|INPUT_EVDEV|MALI[A-Z0-9_]*|RTL[A-Z0-9_]*|BCMDHD|AP6[A-Z0-9_]*|WL_ROCKCHIP|SND_SOC_ROCKCHIP[A-Z0-9_]*)=' | tr '\\n' ' '; [ -f /proc/config.gz ] || echo 'non esposta'; echo`,
+        `echo "-- partizioni:"; for p in /dev/block/by-name/* /dev/block/platform/*/by-name/*; do [ -e "$p" ] || continue; d=$(readlink -f $p); s=$(cat /sys/class/block/\${d##*/}/size 2>/dev/null); echo "\${p##*/}=$((s / 2048))MB"; done | sort -u | tr '\\n' ' '; echo`,
+        `echo "-- schermo:"; ls /sys/class/drm /dev/dri /dev/graphics 2>/dev/null | tr '\\n' ' '; echo; cat /sys/class/drm/card*-*/modes 2>/dev/null | head -n 2`,
+        `echo "-- grafica:"; ls /dev 2>/dev/null | grep -iE 'mali|dri|ion|rga|vpu' | tr '\\n' ' '; echo; cat /sys/module/mali*/version /sys/module/bifrost*/version 2>/dev/null; dmesg 2>/dev/null | grep -v 'avc:' | grep -iE 'mali|bifrost|panel|dsi' | head -n 8`,
+        `echo "-- tocco e tasti:"; grep -E '^N: Name' /proc/bus/input/devices 2>/dev/null`,
+        `echo "-- Wi-Fi:"; ls -l /sys/class/net/wlan0/device/driver 2>/dev/null | sed 's/.*-> //'; cat /sys/class/net/wlan0/device/uevent 2>/dev/null | tr '\\n' ' '; echo; lsmod 2>/dev/null | head -n 20; echo "-- firmware e moduli:"; ls /vendor/etc/firmware /system/etc/firmware /vendor/lib/modules /system/lib/modules 2>/dev/null | head -n 40 | tr '\\n' ' '; echo`,
+        `echo "-- riavvio verso il ripiego:"; for f in $(find /proc/device-tree -path '*reboot-mode*' -name 'mode-*' 2>/dev/null); do echo "\${f##*/}=$(od -An -tx1 $f 2>/dev/null | tr -d ' \\n')"; done | tr '\\n' ' '; echo; M=/dev/block/by-name/misc; [ -e $M ] || M=$(ls /dev/block/platform/*/by-name/misc 2>/dev/null | head -n 1); echo "misc: $(dd if=$M bs=64 count=1 2>/dev/null | tr -c '[:print:]' '.') · a 16K: $(dd if=$M bs=1024 skip=16 count=1 2>/dev/null | head -c 64 | tr -c '[:print:]' '.')"`,
+        `echo "-- memoria:"; head -n 3 /proc/meminfo | tr -s ' ' | tr '\\n' ' '; echo; echo "-- processore: $(grep -m1 -iE 'hardware|model name' /proc/cpuinfo) · $(grep -c ^processor /proc/cpuinfo) core"`,
+      ].join("; "),
+      true,
+      40_000,
+    );
+    await this.adb.stacca(indirizzo);
+    return righe.join("\n\n");
+  }
+
+  async sonoff({ indirizzo, avanti }) {
+    try {
+      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      avanti({ passo: 0 });
+      /* Come l'installazione: lo script va sul pannello come file. Ora rimette
+       * anche le app Sonoff che stavano in /data, salvate prima di toglierle. */
+      await this._mandaLoScript(
+        indirizzo,
+        "/data/local/tmp/gda-ripristino.sh",
+        scriptDelRipristino(),
+      );
+      const esito = await this.adb.shell(indirizzo, "sh /data/local/tmp/gda-ripristino.sh", {
+        root: true,
+        attesa: 3 * 60_000,
+      });
+      /* GdAHome OS esce, e lo schermo torna a spegnersi da solo. */
+      for (const r of [
+        "pm uninstall com.gdahome.os",
+        "settings put system screen_off_timeout 60000",
+        "settings delete global policy_control",
+        "settings put global window_animation_scale 1",
+        "settings put global transition_animation_scale 1",
+        "settings put global animator_duration_scale 1",
+      ])
+        await this.adb.shell(indirizzo, r, { root: true }).catch(() => {});
+      if (!/GDA_OK/.test(esito)) return { errore: "Il ripristino non e' andato a buon fine." };
+      avanti({ passo: 1 });
+      await this._riavvia(indirizzo);
+      await this.adb.stacca(indirizzo);
+      return { fatto: true };
+    } catch (errore) {
+      return { errore: scusa(errore) };
+    }
+  }
+}
+
+/* Lo script dei fili: per GdAHome Muro e per la WebView (il suo processo
+ * «sandboxed»), quanto ha lavorato ogni filo in `secondi`, in percento di un
+ * nucleo, i piu' occupati in cima. Dai tempi di /proc (utime+stime, in
+ * centesimi di secondo), letti due volte. */
+export function filiAlLavoro(pkg, secondi = 8) {
+  /* La WebView: il suo processo si chiama «com.android.webview:sandboxed_process0:…»
+   * (col nome del servizio dopo), e `pidof` vuole il nome esatto. Si cerca in
+   * /proc; la parentesi quadra fa si' che lo script non trovi se stesso. */
+  const pid = `$(pidof ${pkg}) $(for d in /proc/[0-9]*; do case "$(tr '\\0' ' ' < $d/cmdline 2>/dev/null)" in *webview:sandbox[e]*) echo \${d#/proc/};; esac; done)`;
+  /* Senza awk, che su Android 8 puo' mancare: i campi di /proc/…/stat dopo il
+   * nome (che puo' avere spazi), con `set --`. */
+  return [
+    `T=/data/local/tmp/gda-fili`,
+    `cpu(){ set -- $(sed 's/^.*) //' $1 2>/dev/null); echo $(( \${12:-0} + \${13:-0} )); }`,
+    `: > $T; for p in ${pid}; do for t in /proc/$p/task/*; do echo "$p/\${t##*/} $(cpu $t/stat)" >> $T; done; done`,
+    `sleep ${secondi}`,
+    `for p in ${pid}; do echo "-- $(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null | cut -c1-60)"; for t in /proc/$p/task/*; do a=$(cpu $t/stat); b=$(grep "^$p/\${t##*/} " $T | cut -d' ' -f2); d=$(( a - \${b:-$a} )); [ $d -gt 0 ] && echo "$(( d * 100 / ${secondi * 100} ))% $(cat $t/comm 2>/dev/null)"; done | sort -rn | head -n 10; done`,
+    `rm -f $T`,
+  ].join("\n");
+}
+
+/* Il profilo della plancia detto in chiaro: quanto del tempo il filo della
+ * pagina ha lavorato (script, stili, impaginazione: da Performance.getMetrics),
+ * e le funzioni che si sono prese di piu', col file e la riga. */
+/* La cattura dello schermo e i suoi bordi (vedi l'analisi). La cattura e'
+ * nel verso dello schermo, non in quello in cui sta il pannello: i quattro
+ * lati si dicono tutti. Numeri da 0 (nero) a 255 (bianco), dal pixel sul
+ * bordo verso l'interno. */
+export const BORDI_DELLO_SCHERMO = [
+  "F=/data/local/tmp/gda-schermo.raw",
+  'screencap "$F" 2>/dev/null || { echo "la cattura non riesce"; exit 0; }',
+  'set -- $(od -An -tu4 -N8 "$F"); W=$1; H=$2',
+  'echo "cattura ${W}x${H} · dal bordo: 0 1 2 3 4 6 8 12 16 24 32 48"',
+  'px() { o=$(( 12 + ($2 * W + $1) * 4 )); set -- $(dd if="$F" bs=1 skip=$o count=3 2>/dev/null | od -An -tu1); [ $# -ge 3 ] || { echo -; return; }; echo $(( ($1 + $2 + $3) / 3 )); }',
+  'for lato in sopra sotto sinistra destra; do r=""; for i in 0 1 2 3 4 6 8 12 16 24 32 48; do',
+  "  case $lato in sopra) x=$((W / 2)); y=$i ;; sotto) x=$((W / 2)); y=$((H - 1 - i)) ;; sinistra) x=$i; y=$((H / 2)) ;; destra) x=$((W - 1 - i)); y=$((H / 2)) ;; esac",
+  '  r="$r $(px $x $y)"; done; echo "$lato:$r"; done',
+  'rm -f "$F"',
+].join("\n");
+
+/* La tabella di una partizione «resource» dei Rockchip: un'intestazione
+ * «RSCE» (blocco 0, il numero delle voci a 12 byte), poi una voce per blocco:
+ * «ENTR», il nome (256 byte), il blocco dove comincia e la misura in byte.
+ * `null` se non e' RSCE. */
+/* La forma di un'immagine Android di avvio (testata «ANDROID!»): dove
+ * cominciano le sue parti, in byte e (la «second») in blocchi da 512. */
+export function formaDellImmagine(buf) {
+  if (!buf || buf.length < 608 || buf.toString("latin1", 0, 8) !== "ANDROID!") return null;
+  const kernel = buf.readUInt32LE(8);
+  const ramdisk = buf.readUInt32LE(16);
+  const second = buf.readUInt32LE(24);
+  const pagina = buf.readUInt32LE(36) || 2048;
+  const pagine = (n) => Math.ceil(n / pagina);
+  const inizioRamdisk = pagina * (1 + pagine(kernel));
+  const inizioSecond = inizioRamdisk + pagina * pagine(ramdisk);
+  if (inizioSecond % 512) return null;
+  /* Le testate v1 e v2 (Android 9 e 10, ma anche certi Rockchip prima)
+   * hanno dopo la «second» il dtbo di recovery e il dtb, e l'impronta li
+   * comprende. Nella v0 a 40 c'e' un campo che vale 0. */
+  const versione = buf.readUInt32LE(40);
+  const legge = (o) => (buf.length >= o + 4 ? buf.readUInt32LE(o) : 0);
+  const dtbo = versione === 1 || versione === 2 ? legge(1632) : 0;
+  const dtb = versione === 2 ? legge(1648) : 0;
+  const inizioDtbo = inizioSecond + pagina * pagine(second);
+  const inizioDtb = inizioDtbo + pagina * pagine(dtbo);
+  return {
+    kernel,
+    ramdisk,
+    second,
+    dtbo,
+    dtb,
+    pagina,
+    versione,
+    inizioKernel: pagina,
+    inizioRamdisk,
+    inizioSecond,
+    inizioDtbo,
+    inizioDtb,
+    base: inizioSecond / 512,
+    /* Fin dove serve leggere per rifare l'impronta. */
+    fine: Math.max(inizioSecond + second, dtbo ? inizioDtbo + dtbo : 0, dtb ? inizioDtb + dtb : 0),
+  };
+}
+
+/* L'impronta nella testata (`id`, 32 byte a 576). mkbootimg di Android la
+ * fa SHA-1 di kernel, ramdisk e second, ognuno seguito dalla sua misura (e
+ * dalla v1 il dtbo, dalla v2 il dtb); i Rockchip a volte con SHA-256, o con
+ * piu' o meno pezzi. Si provano le ricette sulla copia e vale solo quella che
+ * torna al byte con l'impronta che c'e': `valida` se una torna (o se e'
+ * vuota), `ricetta` quale, `nuova` l'impronta con quella ricetta su questi
+ * dati, `descrizione` per dire cosa c'e' quando nessuna torna. */
+export function impronteDellImmagine(buf, ricettaNota = null) {
+  const f = formaDellImmagine(buf);
+  if (!f) return { valida: false, descrizione: "non e' un'immagine Android" };
+  if (buf.length < f.fine) return { valida: false, descrizione: "copia piu' corta dell'immagine" };
+  const id = Buffer.from(buf.subarray(576, 608));
+  const vuota = id.every((b) => b === 0);
+  const misura = (n) => {
+    const b = Buffer.alloc(4);
+    b.writeUInt32LE(n);
+    return b;
+  };
+  const pezzi = [
+    [f.inizioKernel, f.kernel],
+    [f.inizioRamdisk, f.ramdisk],
+    [f.inizioSecond, f.second],
+    [f.inizioDtbo, f.dtbo],
+    [f.inizioDtb, f.dtb],
+  ];
+  const calcola = ({ algoritmo, quanti, misure }) => {
+    const sha = createHash(algoritmo);
+    for (const [da, n] of pezzi.slice(0, quanti)) {
+      sha.update(buf.subarray(da, da + n));
+      if (misure) sha.update(misura(n));
+    }
+    const nuova = Buffer.alloc(32);
+    sha.digest().copy(nuova);
+    return nuova;
+  };
+  const ricette = [];
+  for (const algoritmo of ["sha1", "sha256"])
+    for (const quanti of [3, 4, 5])
+      for (const misure of [true, false]) ricette.push({ algoritmo, quanti, misure });
+  if (ricettaNota)
+    return { valida: true, serve: !vuota, ricetta: ricettaNota, nuova: calcola(ricettaNota) };
+  if (vuota) return { valida: true, serve: false, ricetta: ricette[0], nuova: calcola(ricette[0]) };
+  for (const ricetta of ricette) {
+    const nuova = calcola(ricetta);
+    if (nuova.equals(id)) return { valida: true, serve: true, ricetta, nuova };
+  }
+  const coda = id.subarray(20).every((b) => b === 0) ? "20 byte (SHA-1?)" : "32 byte (SHA-256?)";
+  return {
+    valida: false,
+    descrizione: `testata v${f.versione}, impronta di ${coda} ${id.subarray(0, 6).toString("hex")}…, kernel ${f.kernel}, ramdisk ${f.ramdisk}, second ${f.second}, dtbo ${f.dtbo}, dtb ${f.dtb}`,
+  };
+}
+
+export function tabellaRsce(buf) {
+  if (!buf || buf.length < 512 || buf.toString("latin1", 0, 4) !== "RSCE") return null;
+  const blocchiTesta = buf[9] || 1;
+  const quante = buf.readUInt32LE(12);
+  const voci = [];
+  for (let i = 0; i < quante; i += 1) {
+    const o = (blocchiTesta + i) * 512;
+    if (o + 512 > buf.length || buf.toString("latin1", o, o + 4) !== "ENTR") break;
+    const nome = buf.toString("latin1", o + 4, o + 224).replace(/\0.*$/s, "");
+    /* Le tabelle piu' nuove portano l'impronta del file (220 byte di nome,
+     * 32 d'impronta, la sua misura): il bootloader la controlla. Nelle
+     * vecchie quei byte sono la coda del nome, cioe' zeri. */
+    const hashSize = buf.readUInt32LE(o + 256);
+    voci.push({
+      nome,
+      blocco: buf.readUInt32LE(o + 260),
+      byte: buf.readUInt32LE(o + 264),
+      posto: blocchiTesta + i,
+      hashSize: hashSize <= 32 ? hashSize : 0,
+    });
+  }
+  return voci;
+}
+
+/* Una BMP a 256 colori, non compressa, disegnata a caratteri: `larga`
+ * colonne, le righe in proporzione (un carattere e' alto il doppio di quanto
+ * e' largo). Il chiaro e' «#», lo scuro e' spazio. Vuoto se non e' una BMP
+ * che si sa leggere. */
+export function bmpACaratteri(buf, larga = 48) {
+  const m = misureBmp(buf);
+  if (!m || m.bit !== 8 || m.compressione !== 0) return "";
+  const dati = buf.readUInt32LE(10);
+  const testa = buf.readUInt32LE(14);
+  const colori = buf.readUInt32LE(46) || 256;
+  const tavolozza = 14 + testa;
+  const passo = Math.ceil(m.larga / 4) * 4;
+  const dalBasso = buf.readInt32LE(22) > 0;
+  const luce = (indice) => {
+    const o = tavolozza + Math.min(indice, colori - 1) * 4;
+    if (o + 2 >= buf.length) return 0;
+    return 0.114 * buf[o] + 0.587 * buf[o + 1] + 0.299 * buf[o + 2];
+  };
+  const alta = Math.max(1, Math.round((larga * m.alta) / m.larga / 2));
+  const cw = m.larga / larga;
+  const ch = m.alta / alta;
+  const righe = [];
+  for (let r = 0; r < alta; r += 1) {
+    let riga = "";
+    for (let c = 0; c < larga; c += 1) {
+      let massimo = 0;
+      for (let y = Math.floor(r * ch); y < Math.floor((r + 1) * ch); y += 2)
+        for (let x = Math.floor(c * cw); x < Math.floor((c + 1) * cw); x += 2) {
+          const fila = dalBasso ? m.alta - 1 - y : y;
+          const o = dati + fila * passo + x;
+          if (o < buf.length) massimo = Math.max(massimo, luce(buf[o]));
+        }
+      riga += massimo > 160 ? "#" : massimo > 90 ? "+" : massimo > 40 ? "." : " ";
+    }
+    righe.push(`  |${riga}|`);
+  }
+  return righe.join("\n");
+}
+
+/* Le misure di una BMP dalla sua intestazione. */
+export function misureBmp(buf) {
+  if (!buf || buf.length < 34 || buf.toString("latin1", 0, 2) !== "BM") return null;
+  return {
+    larga: buf.readInt32LE(18),
+    alta: Math.abs(buf.readInt32LE(22)),
+    bit: buf.readUInt16LE(28),
+    compressione: buf.readUInt32LE(30),
+  };
+}
+
+/* Eseguito dentro la pagina del pannello (`_alMicroscopio`): la misura della
+ * finestra, se qualcosa sborda a destra, e gli elementi che stanno negli
+ * ultimi pixel del bordo destro, a tre altezze, con la loro misura. */
+export const GUARDA_IL_BORDO = `(() => {
+  const w = innerWidth, h = innerHeight, d = document.documentElement;
+  const nome = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") +
+    (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\\s+/).slice(0, 3).join(".") : "");
+  const righe = ["finestra " + w + "x" + h + " · pagina larga " + d.scrollWidth + " · classi " + d.className];
+  for (const y of [0.25, 0.5, 0.75]) for (const x of [w - 1, w - 4, w - 10]) {
+    const tutti = document.elementsFromPoint(x, Math.round(h * y)).slice(0, 3);
+    righe.push(x + "," + Math.round(h * y) + ": " + tutti.map((e) => {
+      const r = e.getBoundingClientRect();
+      return nome(e) + " [" + Math.round(r.left) + "-" + Math.round(r.right) + "]";
+    }).join(" > "));
+  }
+  return righe.join("\\n");
+})()`;
+
+export function riassuntoDelProfilo(profile, prima = {}, dopo = {}, secondi = 8) {
+  const righe = [];
+  const quota = (nome) => {
+    const d = (Number(dopo[nome]) || 0) - (Number(prima[nome]) || 0);
+    return `${Math.round((d / secondi) * 100)}%`;
+  };
+  if (dopo.TaskDuration != null)
+    righe.push(
+      /* `TaskDuration` conta anche il lavoro del microscopio stesso: quello vero
+       * della plancia e' lo script, piu' stili e impaginazione. */
+      `filo della pagina: script ${quota("ScriptDuration")}, stili ${quota("RecalcStyleDuration")}, impaginazione ${quota("LayoutDuration")} (compiti col microscopio acceso: ${quota("TaskDuration")})`,
+    );
+  const nodi = new Map((profile?.nodes || []).map((n) => [n.id, n]));
+  const proprio = new Map();
+  let totale = 0;
+  const campioni = profile?.samples || [];
+  const passi = profile?.timeDeltas || [];
+  for (let i = 0; i < campioni.length; i += 1) {
+    const d = Math.max(0, Number(passi[i + 1] ?? passi[i]) || 0);
+    totale += d;
+    const nodo = nodi.get(campioni[i]);
+    const cf = nodo?.callFrame || {};
+    const file = String(cf.url || "")
+      .split("/")
+      .pop()
+      .split("?")[0];
+    const chiave = file
+      ? `${cf.functionName || "(anonima)"} ${file}:${(cf.lineNumber ?? -1) + 1}`
+      : cf.functionName || "(?)";
+    proprio.set(chiave, (proprio.get(chiave) || 0) + d);
+  }
+  if (!totale) return [...righe, "nessun campione"].join("\n");
+  const ordinate = [...proprio.entries()].sort((a, b) => b[1] - a[1]);
+  const fermo = proprio.get("(idle)") || 0;
+  righe.push(`a riposo: ${Math.round((fermo / totale) * 100)}% del tempo`);
+  for (const [chi, t] of ordinate.filter(([k]) => k !== "(idle)").slice(0, 15))
+    righe.push(
+      `${((t / totale) * 100).toFixed(1).padStart(5)}%  ${Math.round(t / 1000)} ms  ${chi}`,
+    );
+  return righe.join("\n");
+}
+
+/* «2026-11-27_1542»: si legge, e si ordina da se'. */
+function dataPerCartella(d) {
+  const due = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}_${due(d.getHours())}${due(d.getMinutes())}`;
+}
+
+const dorme = (ms) => new Promise((fatto) => setTimeout(fatto, ms));
+
+/* «256 KB», «48 MB», «1,4 GB». */
+function mostraByte(n) {
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1).replace(".", ",")} GB`;
+  if (n >= 1024 ** 2) return `${Math.round(n / 1024 ** 2)} MB`;
+  return `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+/* Comprime un file in un altro, a pezzi. */
+function comprimiIlFile(da, a) {
+  return new Promise((risolvi, rifiuta) => {
+    const fuori = createWriteStream(a);
+    fuori.on("finish", risolvi).on("error", rifiuta);
+    createReadStream(da)
+      .on("error", rifiuta)
+      .pipe(createGzip({ level: 6 }))
+      .pipe(fuori);
+  });
+}
+
+/* Byte e md5 di un file su disco, letto a pezzi. */
+function impronta(file) {
+  return new Promise((risolvi, rifiuta) => {
+    const h = createHash("md5");
+    let byte = 0;
+    createReadStream(file)
+      .on("data", (p) => {
+        byte += p.length;
+        h.update(p);
+      })
+      .on("error", rifiuta)
+      .on("end", () => risolvi({ byte, md5: h.digest("hex") }));
+  });
+}
+
+function inGB(byte) {
+  return (byte / 1024 ** 3).toFixed(1).replace(".", ",");
+}
+
+function cartellaSicura(nome) {
+  return (
+    String(nome || "pannello")
+      .replace(/[^A-Za-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "pannello"
+  );
+}
+
+function perUtente(messaggio) {
+  const e = new Error(messaggio);
+  e.perUtente = true;
+  return e;
+}
+
+function scusa(errore) {
+  if (errore?.perUtente) return errore.message;
+  if (errore?.causa === "non_raggiungibile") return "Il pannello non risponde.";
+  if (errore?.causa === "non_autorizzato")
+    return "Il pannello chiede di autorizzare questo add-on: tocca «Consenti» sullo schermo.";
+  if (errore?.causa === "spazio") return "Spazio insufficiente sul pannello.";
+  /* Il perche' vero, in breve: senza, «Qualcosa non ha funzionato» non
+   * dice dove guardare. Intero nel registro dell'add-on. */
+  console.error("[pannelli]", errore);
+  const breve = String(errore?.message || errore || "")
+    .split("\n")[0]
+    .trim()
+    .slice(0, 160);
+  return breve
+    ? `Qualcosa non ha funzionato sul pannello (${breve}). Riprova.`
+    : "Qualcosa non ha funzionato sul pannello. Riprova.";
+}

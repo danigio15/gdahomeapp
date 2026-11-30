@@ -28,6 +28,8 @@ import '../auto/qui.dart' as auto;
 import '../casa/collegamento.dart';
 import '../casa/impostazioni.dart';
 import '../licenza/licenza.dart' show ComeStaLaLicenza;
+import '../muro/barra_d_avvio.dart';
+import '../muro/sul_muro.dart' show sulMuro;
 import '../parole.dart';
 import '../plancia/il_fondo.dart';
 import '../plancia/servitore_qui/qui.dart';
@@ -306,6 +308,12 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
   void _ilVeloHaAspettato() {
     _scadenzaDelVelo = null;
     if (!mounted || _siVede) return;
+    /* Sul pannello a muro, nel registro di Android: l'analisi dell'add-on
+     * lo mette accanto ai passi dell'accensione, e si vede quanto del minuto
+     * d'avvio e' della plancia. */
+    if (sulMuro) {
+      debugPrint('GdAHome Muro: la plancia si vede (scadenza del velo)');
+    }
     setState(() => _siVede = true);
   }
 
@@ -328,6 +336,11 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
     _scadenzaDelVelo?.cancel();
     _scadenzaDelVelo = null;
     if (!mounted || _siVede) return;
+    /* La pagina ha detto da se' che si vede: e' il caso buono, e nel registro
+     * del pannello deve esserci come quello della scadenza. */
+    if (sulMuro) {
+      debugPrint('GdAHome Muro: la plancia si vede (detto dalla pagina)');
+    }
     setState(() => _siVede = true);
   }
 
@@ -354,6 +367,11 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
       _accendendo = false;
     }
     if (!mounted) return;
+    if (sulMuro) {
+      debugPrint('GdAHome Muro: il servitore è pronto');
+      /* Un passo vero dell'avvio: la barra dell'attesa va avanti. */
+      BarraDellAvvio.passo(PassoDellAvvio.servitorePronto);
+    }
     servitore?.leggera = widget.impostazioni.planciaLeggera;
     setState(() => _servitore = servitore);
   }

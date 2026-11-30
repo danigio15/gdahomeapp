@@ -782,6 +782,114 @@ void main() {
     await ponte.spegni();
   });
 
+  test('se la prima apertura non va, dopo le cadute si dicono lo stesso, e '
+      'ai ritorni la plancia si rilegge', () async {
+    /* La prima bussata della mattina trova la casa che si sta riavviando.
+     * Il filo poi entra da solo — e da li', prima, l'ascoltatore di chi
+     * riprende aveva preso il posto di quello di sempre: le cadute dopo non
+     * cambiavano piu' lo stato, e i ritorni non rileggevano piu' niente. */
+    final ponte = await PonteFinto.alza();
+    ponte.chiudeSubitoDicendo = 'casa non collegata';
+    await archivio.aggiungi(
+      nome: 'Casa',
+      segno: segnoBuono,
+      identificativo: chiBuono,
+      chiave: chiaveBuona,
+      inCasa: ponte.indirizzo,
+    );
+    collegamento = Collegamento(
+      archivio: archivio,
+      sonda: sondaChe({ponte.indirizzo}),
+    );
+    await collegamento.apri();
+    expect(collegamento.comeVa, ComeVa.irraggiungibile);
+
+    /* La casa torna, e il filo entra da solo: si riprende. */
+    ponte.chiudeSubitoDicendo = null;
+    collegamento.sveglia();
+    await _finoA(
+      () => collegamento.comeVa == ComeVa.aperta,
+      entro: const Duration(seconds: 10),
+    );
+    int lettureDellaPlancia() =>
+        ponte.arrivati.where((m) => m['type'] == 'ponte/plancia').length;
+    await _finoA(() => lettureDellaPlancia() >= 1);
+    final lettePrima = lettureDellaPlancia();
+
+    /* La casa si riavvia di nuovo: si dice che ci si sta ricollegando. */
+    for (final presa in [...ponte.prese]) {
+      await presa.chiudi();
+    }
+    await _finoA(() => collegamento.comeVa == ComeVa.inCammino);
+
+    /* E al ritorno si torna aperti, e la plancia si rilegge. */
+    collegamento.sveglia();
+    await _finoA(
+      () => collegamento.comeVa == ComeVa.aperta,
+      entro: const Duration(seconds: 10),
+    );
+    await _finoA(() => lettureDellaPlancia() > lettePrima);
+    expect(collegamento.dentro, isTrue);
+    await ponte.spegni();
+  });
+
+  test('il riposo e il risveglio uno dietro l\'altro non lasciano l\'app '
+      'senza il suo filo', () async {
+    /* L'app che va in tasca e torna davanti nello stesso mezzo secondo. La
+     * chiusura del riposo, finendo, vuotava il posto del filo — anche se nel
+     * frattempo ci si era messo quello nuovo del risveglio. Il filo nuovo
+     * restava vivo, e la casa lo vedeva collegato; l'app non lo aveva piu'. */
+    final ponte = await PonteFinto.alza();
+    await archivio.aggiungi(
+      nome: 'Casa',
+      segno: segnoBuono,
+      identificativo: chiBuono,
+      chiave: chiaveBuona,
+      inCasa: ponte.indirizzo,
+    );
+    collegamento = Collegamento(
+      archivio: archivio,
+      sonda: sondaChe({ponte.indirizzo}),
+    );
+    await collegamento.apri();
+    expect(collegamento.dentro, isTrue);
+
+    /* Il risveglio arriva un attimo dopo il riposo: qualche giro, piu' o
+     * meno, a seconda di quanto ci mette la chiusura. Si prova con tutti. */
+    for (var giri = 0; giri < 7; giri += 1) {
+      /* Chi ascolta la casa — le notifiche, il campanello, la console — e'
+       * sottoscritto al filo, e chiudere un filo con chi ascolta richiede
+       * qualche giro in piu': e' li' che l'apertura nuova sorpassava. */
+      for (var quale = 0; quale < 3; quale += 1) {
+        final eventi = await collegamento.filo!.sottoscrivi({
+          'type': 'subscribe_events',
+          'event_type': 'ascolto_$quale',
+        });
+        eventi.listen((_) {});
+      }
+
+      final riposo = collegamento.riposa();
+      for (var giro = 0; giro < giri; giro += 1) {
+        await Future<void>.value();
+      }
+      collegamento.sveglia();
+      await riposo;
+
+      await _finoA(
+        () => collegamento.comeVa == ComeVa.aperta && collegamento.dentro,
+        entro: const Duration(seconds: 5),
+      );
+      /* E resta cosi': nessuno torna a dire «in cammino» sopra la casa
+       * aperta, e il filo e' uno solo. */
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(collegamento.comeVa, ComeVa.aperta, reason: 'giri: $giri');
+      expect(collegamento.dentro, isTrue, reason: 'giri: $giri');
+      expect(collegamento.aRiposo, isFalse);
+      await _finoA(() => ponte.prese.length == 1);
+    }
+    await ponte.spegni();
+  });
+
   test('un segno rifiutato lo dice, e non finge di riprovare', () async {
     final ponte = await PonteFinto.alza();
     ponte.accettaIlSegno = false;

@@ -1,4 +1,4 @@
-/* v1 beta UI entrypoint. Imported by generated build-info so legacy and hosted dashboards share it. */
+/* v1 beta UI entrypoint. Imported by legacy/ritocchi-del-telefono.js so legacy and hosted dashboards share it. */
 import "./config-persistence-section.js";
 import "./icon-engine-section.js";
 import "./beta-compat-section.js";

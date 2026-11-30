@@ -45,6 +45,39 @@ void main() {
     expect(soloItaliano.pagina('de'), 'dashboard.html');
   });
 
+  test('sul pannello a muro si chiede la pagina del solo pannello', () {
+    PannelloDellaPlancia conVarianti(List<String> varianti) =>
+        PannelloDellaPlancia(
+          percorso: 'dashboardmodern',
+          titolo: 'x',
+          base: '/dashboardmodern_static/x',
+          istanza: '',
+          profilo: 'primary',
+          primario: true,
+          varianti: varianti,
+        );
+    final dalPonte = conVarianti(const [
+      'dashboard-en.html',
+      'dashboard.html',
+      'muro-en.html',
+      'muro.html',
+    ]);
+    expect(dalPonte.pagina('it', muro: true), 'muro.html');
+    expect(dalPonte.pagina('en', muro: true), 'muro-en.html');
+    expect(dalPonte.pagina('de', muro: true), 'muro-en.html');
+    /* Sul telefono, la pagina intera di sempre. */
+    expect(dalPonte.pagina('it'), 'dashboard.html');
+    expect(
+      dalPonte.percorsoDellaPagina('it', muro: true),
+      '/dashboardmodern_static/x/legacy/muro.html',
+    );
+
+    /* Un ponte di ieri non la elenca: il pannello apre la pagina intera. */
+    final diIeri = conVarianti(const ['dashboard-en.html', 'dashboard.html']);
+    expect(diIeri.pagina('it', muro: true), 'dashboard.html');
+    expect(diIeri.pagina('en', muro: true), 'dashboard-en.html');
+  });
+
   test('una casa senza DashboardModern non ha quel pannello', () {
     expect(
       leggiIPannelli({

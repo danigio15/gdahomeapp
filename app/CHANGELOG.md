@@ -8,6 +8,51 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## (prossima)
+
+- **Sul pannello a muro la plancia arriva prima dopo un riavvio.**
+  All'accensione il Wi-Fi del pannello arriva dopo l'app, e l'app aspettava
+  fino a mezzo minuto fra un tentativo e l'altro di collegarsi alla casa: il
+  Salone è entrato 35 secondi dopo che la rete c'era già. Sul pannello ora
+  riprova al più ogni tre secondi.
+- **Sul pannello a muro, all'accensione, una barra dice a che punto è.**
+  Sotto il logo dell'accensione di GdAHome OS una barra d'oro cresce dal
+  primo secondo, e l'app GdAHome Muro la continua da dove era fino a quando
+  la plancia si vede: allora si riempie e la schermata svanisce. È una barra
+  sola, con lo stesso logo fermo dall'inizio alla fine: al posto dell'attesa
+  animata dell'app (le iniziali, il lampo, i granelli) e dello schermo vuoto
+  fra l'animazione di Android e l'app. I passi veri dell'avvio — la plancia
+  che si accende, la pagina che si apre — la spingono avanti, e non torna
+  mai indietro. Se l'app riparte molto dopo l'accensione (un aggiornamento)
+  la barra parte dal 10%. Serve l'animazione d'avvio nuova di GdAHome OS.
+
+- **L'app non resta più a «sto cercando la casa» dopo tanti riavvii di
+  GdAHome in Home Assistant.** Con l'add-on che si riavviava molte volte di
+  fila, l'app poteva fermarsi su «casa non connessa» finché non si
+  riavviava il telefono, mentre la console diceva il telefono collegato. Le
+  strade per cui succedeva erano diverse, e ora sono chiuse tutte:
+  - se la casa si spegne proprio mentre il telefono sta entrando, dopo venti
+    secondi senza risposta l'app riprova da sola invece di aspettare per
+    sempre;
+  - riprendendo in mano il telefono mentre l'app stava entrando, il
+    tentativo vecchio si chiude e non fa più cadere quello nuovo (né spegne
+    la casa come se il telefono fosse stato staccato);
+  - un messaggio grande che non si riusciva ad aprire — la casa intera, la
+    plancia — fermava la lettura di tutto quello che veniva dopo, anche dopo
+    essersi ricollegati: ora il collegamento se ne accorge, si rifà e
+    riparte pulito;
+  - il pezzo dell'app che apre i messaggi grandi, se si blocca o si chiude,
+    adesso rinasce da solo, e intanto quei messaggi si aprono lo stesso;
+  - un tentativo di entrare che scade non lascia più collegamenti aperti
+    verso la casa.
+- **Dopo una prima apertura andata male, l'app torna a dire come va.** Se la
+  prima volta la casa non rispondeva, dopo l'app non diceva più «mi sto
+  ricollegando» quando il collegamento cadeva, e al ritorno non rileggeva
+  plancia e licenza. Ora lo fa sempre.
+- **Mettere l'app in tasca e riprenderla subito non la lascia senza casa.**
+  Se l'app tornava davanti proprio mentre stava chiudendo il collegamento,
+  poteva restare a «casa non connessa» con la casa in realtà collegata.
+
 ## 1.19.32
 
 - **Navigatore in auto, a metà schermo**: quando Android Auto divide lo

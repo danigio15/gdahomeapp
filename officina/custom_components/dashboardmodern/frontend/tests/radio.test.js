@@ -145,3 +145,18 @@ test("le radio pronte: si trovano per nome fra quelle di Radio Browser", async (
   assert.equal(stazioneDalNome(italiane, "Radio Zeta"), null);
   assert.equal(stazioneDalNome([], "RTL 102.5"), null);
 });
+
+/* «Controlla radio non è impaginata bene, vedi i margini sono sballati»: la
+ * fila dei lettori scorre di lato, e con la colonna «auto» della griglia il
+ * riquadro prendeva la larghezza di tutti i lettori in fila — «Cerca», le
+ * radio italiane e il piede uscivano dallo schermo. Le griglie del riquadro
+ * hanno una colonna che non si allarga col contenuto. */
+test("il riquadro della radio non si allarga oltre lo schermo", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const src = await readFile(new URL("../src/sections/radio-section.js", import.meta.url), "utf8");
+  assert.match(src, /\.dm-radio\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(
+    src,
+    /\.dm-radio-dove,\.dm-radio-cerca,\.dm-radio-pronte\{grid-template-columns:minmax\(0,1fr\)\}/,
+  );
+});

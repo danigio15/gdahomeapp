@@ -7,7 +7,7 @@ FROM ${BUILD_FROM}
 # E i due programmi del JPEG (`djpeg`, `cjpeg`): rimpicciolire in casa la
 # foto di una telecamera 4K per la notifica, quando Home Assistant la manda
 # intera (`src/rimpicciolisci.js`). Pochi centinaia di KB, niente npm.
-RUN apk add --no-cache nodejs libjpeg-turbo-utils
+RUN apk add --no-cache nodejs libjpeg-turbo-utils android-tools
 
 WORKDIR /app
 COPY src/ /app/src/
@@ -18,6 +18,7 @@ COPY package.json /app/
 # sta girando. Senza questa riga `versioneDelPonte()` dentro l'add-on torna
 # vuoto, e il confronto non si puo' nemmeno fare.
 COPY config.yaml /app/
+COPY VERSIONE /app/
 COPY console/ /app/console/
 # La cartina: il file che il ponte copia nella `www` di Home Assistant perche'
 # la voce nella barra laterale sappia aprire la plancia.
@@ -51,6 +52,11 @@ COPY plancia/ /app/plancia/
 # aprono niente (il perche' per intero sta in `costruisciLaPortaDellApp`,
 # `src/server.js`).
 COPY app/ /app/app/
+# I pezzi di GdAHome OS da mettere sui pannelli a muro: l'APK del sistema, il
+# ponte Zigbee, le animazioni d'avvio. Li costruisce la CI dal sorgente di
+# GdAHome OS (`muro/LEGGIMI.md`). Senza, l'installazione si fermava su «Manca
+# GdAHome OS in questo add-on».
+COPY muro/ /app/muro/
 COPY run.sh /
 RUN chmod a+x /run.sh
 

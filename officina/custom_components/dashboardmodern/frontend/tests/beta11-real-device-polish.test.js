@@ -4,15 +4,13 @@ import test from "node:test";
 
 const polishUrl = new URL("../src/sections/beta11-real-device-polish-section.js", import.meta.url);
 const entityGuardUrl = new URL("../src/sections/entity-picker-guard-section.js", import.meta.url);
-const generatorUrl = new URL("../../../../scripts/generate_build_info.py", import.meta.url);
-const sentinelUrl = new URL("../legacy/build-info.js", import.meta.url);
+/* I ritocchi si caricano da `ritocchi-del-telefono.js` (prima dalla testa di
+ * `build-info.js`, che adesso porta solo il numero di versione). */
+const sentinelUrl = new URL("../legacy/ritocchi-del-telefono.js", import.meta.url);
 
 test("beta11 is loaded after the existing beta entry in generated and source builds", async () => {
-  const [generator, sentinel] = await Promise.all([
-    readFile(generatorUrl, "utf8"),
-    readFile(sentinelUrl, "utf8"),
-  ]);
-  for (const source of [generator, sentinel]) {
+  const sentinel = await readFile(sentinelUrl, "utf8");
+  for (const source of [sentinel]) {
     const entry = source.indexOf("beta-entry-section.js");
     const beta11 = source.indexOf("beta11-real-device-polish-section.js");
     assert.ok(entry >= 0);

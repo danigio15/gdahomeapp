@@ -12,7 +12,8 @@ import test from "node:test";
 const qui = (via) => new URL(via, import.meta.url);
 
 test("le versioni della plancia sono quelle dell'add-on, anche nel pacchetto servito", () => {
-  const versione = readFileSync(qui("../config.yaml"), "utf8").match(/^version:\s*"([^"]+)"/m)[1];
+  /* Il numero che si rilascia: `VERSIONE` (il manifesto e' quello del negozio). */
+  const versione = readFileSync(qui("../VERSIONE"), "utf8").trim();
   const info = readFileSync(qui("../plancia/legacy/build-info.js"), "utf8");
   assert.match(info, new RegExp(`"integrationVersion":"${versione.replace(/\./g, "\\.")}"`));
   assert.match(info, new RegExp(`"dashboardVersion":"${versione.replace(/\./g, "\\.")}"`));

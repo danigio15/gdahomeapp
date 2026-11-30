@@ -216,7 +216,13 @@
           return {};
         })
         .then(function (corpo) {
-          if (!risposta.ok) throw new Error(laFraseDelNo(corpo));
+          if (!risposta.ok) {
+            var male = new Error(laFraseDelNo(corpo));
+            /* Il codice-macchina, se c'e' (es. "rifiutato"): la pagina lo usa
+             * per spiegare meglio, senza leggere il testo dell'errore. */
+            male.causa = corpo && corpo.causa ? String(corpo.causa) : "";
+            throw male;
+          }
           return corpo;
         });
     });
@@ -240,12 +246,14 @@
     "panoramica",
     "abbina",
     "telefoni",
+    "pannelli",
+    "nuovo-pannello",
     "plance",
     "licenza",
     "installatore",
     "avanzate",
   ];
-  var LINGUETTA_DI = { abbina: "telefoni" };
+  var LINGUETTA_DI = { abbina: "telefoni", "nuovo-pannello": "pannelli" };
   var laSezione = "panoramica";
   var sezionePrima = "";
   var richiesta = (function () {
@@ -257,6 +265,50 @@
     return vediPagina.querySelector('.sezioni [data-vai="' + nome + '"]');
   }
 
+  var attesaDellaRete = null;
+
+  /* Aspetta un pannello: cerca in rete ogni pochi secondi, e appena ne compare
+   * uno nuovo (ADB appena acceso) lo sceglie e fa partire la verifica. Cosi'
+   * l'unico gesto a mano — i tocchi sul pannello — basta: il resto parte solo. */
+  function aspettaUnPannello() {
+    fermaAttesaDellaRete();
+    var attesa = trova("attesa-rete");
+    if (attesa) attesa.hidden = false;
+    /* Un giro dopo l'altro: il prossimo parte 4 secondi dopo la FINE di
+     * quello prima. Prima ne partiva uno ogni 4 secondi comunque, e una
+     * ricerca dura fino a un minuto: si sovrapponevano a decine. */
+    var questa = { prossimo: null };
+    attesaDellaRete = questa;
+    var giro = function () {
+      chiedi("api/pannelli/rete", { method: "POST", body: "{}" })
+        .then(function (detto) {
+          if (attesaDellaRete !== questa) return;
+          var nuovo = (detto.trovati || []).find(function (uno) {
+            return !uno.gia;
+          });
+          if (nuovo) {
+            fermaAttesaDellaRete();
+            trova("indirizzo-pannello").value = nuovo.indirizzo;
+            controllaIlPannello();
+          }
+        })
+        .catch(function () {})
+        .then(function () {
+          if (attesaDellaRete === questa) questa.prossimo = setTimeout(giro, 4000);
+        });
+    };
+    giro();
+  }
+
+  function fermaAttesaDellaRete() {
+    if (attesaDellaRete) {
+      clearTimeout(attesaDellaRete.prossimo);
+      attesaDellaRete = null;
+    }
+    var attesa = trova("attesa-rete");
+    if (attesa) attesa.hidden = true;
+  }
+
   function vaiA(nome, comeSiArriva) {
     if (nome === "indietro")
       nome = sezionePrima && sezionePrima !== laSezione ? sezionePrima : "panoramica";
@@ -266,6 +318,8 @@
      * partiti (dai telefoni a «Collega l'app», e ritorno). */
     if (nome !== laSezione) sezionePrima = nome === "panoramica" ? "" : laSezione;
     laSezione = nome;
+    if (nome === "nuovo-pannello") aspettaUnPannello();
+    else fermaAttesaDellaRete();
     /* Sul telefono la testata dice dove si e': il marchio nella Casa, «‹» e
      * il nome della sezione altrove (`data-sezione` lo legge il foglio). */
     vediPagina.documentElement.setAttribute("data-sezione", nome);
@@ -1608,6 +1662,1322 @@
     return vuoto;
   }
 
+  /* ─── I pannelli a muro ─────────────────────────────────────────────────────
+   *
+   * I Sonoff NSPanel Pro della casa, con GdAHome OS. L'elenco arriva da
+   * `api/pannelli`, a parte dallo stato: i pannelli si guardano via ADB e una
+   * domanda costa qualche decimo di secondo per pannello, che nel giro dei
+   * dieci secondi della pagina non deve pesare.
+   *
+   * Una riga per pannello: com'e' fatto, cosa mostra, se e' acceso, e il suo
+   * tasto quando c'e' qualcosa da fare («Installa», «Aggiorna»). Il resto sta
+   * nel «⋯», come per i telefoni. Mentre un pannello lavora (si installa, si
+   * aggiorna) la riga mostra i passi, e la pagina lo richiede piu' spesso. */
+  var iPannelli = null;
+  var menuDelPannello = "";
+  var pannelloNuovo = { verificato: null, id: "" };
+  var giroDeiPannelli = null;
+  /* L'ultima ricerca, per il tasto «Riprova» del riquadro eWeLink: o la
+   * scansione della rete, o un indirizzo scritto a mano. */
+  var ultimaRicercaPannello = null;
+
+  /* Mostra o nasconde il riquadro «ADB di rete spento» (guida eWeLink +
+   * Riprova). Compare solo quando serve: la 5555 rifiuta, o la rete e' vuota. */
+  /* La riga «sto lavorando» sotto i tasti della tappa 2: girello e cosa si sta
+   * facendo. Vuota la nasconde. */
+  /* Il riquadro «sto lavorando» della tappa 2: cosa si fa, una barra (piena
+   * fino a `percento`, o che scorre se non si sa), e una riga di dettaglio.
+   * Senza testo si nasconde. */
+  function lavoroPannello(testo, dettaglio, percento) {
+    var riga = trova("lavoro-pannello");
+    if (!riga) return;
+    trova("lavoro-pannello-testo").textContent = testo || "";
+    trova("lavoro-pannello-dettaglio").textContent = dettaglio || "";
+    var barra = trova("lavoro-pannello-barra");
+    var dentro = barra.firstElementChild;
+    var noto = typeof percento === "number" && percento >= 0;
+    barra.classList.toggle("scorre", !noto);
+    dentro.style.width = noto ? Math.max(3, Math.min(100, percento)) + "%" : "";
+    riga.hidden = !testo;
+  }
+
+  function mostraAiutoAdbRete(mostra) {
+    var dove = trova("aiuto-adb-rete");
+    if (dove) dove.hidden = !mostra;
+  }
+
+  var MODELLI_DEI_PANNELLI = {
+    86: "NSPanel Pro 86",
+    120: "NSPanel Pro 120",
+  };
+
+  function ilModelloDelPannello(uno) {
+    return MODELLI_DEI_PANNELLI[uno.modello] || uno.nomeDelModello || due("Pannello", "Panel");
+  }
+
+  function ilNomeDelPannello(uno) {
+    return String(uno.nome || "").trim() || due("Pannello nuovo", "New panel");
+  }
+
+  function aggiornaIPannelli() {
+    clearTimeout(giroDeiPannelli);
+    giroDeiPannelli = null;
+    return chiedi("api/pannelli")
+      .then(function (detti) {
+        iPannelli = detti;
+        disegnaIPannelli(detti);
+        disegnaIlNuovoPannello();
+        /* Un pannello al lavoro si guarda ogni due secondi; gli altri al
+         * giro della pagina. */
+        var alLavoro = (detti.pannelli || []).some(function (uno) {
+          return uno.lavoro && !uno.lavoro.finito;
+        });
+        /* La copia di sicurezza che viaggia in sottofondo ha la sua barra. */
+        var inViaggio = (detti.pannelli || []).some(function (uno) {
+          return uno.viaggio;
+        });
+        /* Un riavvio finito resta a schermo un po' («tornato in 47 s»), poi
+         * l'add-on lo toglie: si guarda ancora, piu' piano, per vederlo
+         * andare via. Uno fermo resta finche' non si fa altro. */
+        var tornato = (detti.pannelli || []).some(function (uno) {
+          return uno.lavoro && uno.lavoro.riavvio && uno.lavoro.riavvio.fase === "tornato";
+        });
+        if (alLavoro) giroDeiPannelli = setTimeout(aggiornaIPannelli, 2000);
+        else if (inViaggio || tornato) giroDeiPannelli = setTimeout(aggiornaIPannelli, 4000);
+      })
+      .catch(function (errore) {
+        avvisa("avviso-pannelli", errore.message);
+      });
+  }
+
+  function avvisa(id, parole) {
+    var dove = trova(id);
+    if (!dove) return;
+    dove.textContent = parole || "";
+    dove.hidden = !parole;
+  }
+
+  /* La copia di sicurezza che va dal pannello a Home Assistant, a GdAHome
+   * gia' acceso: una riga e la sua barra. */
+  function ilViaggio(viaggio) {
+    var tutto = vediPagina.createElement("div");
+    tutto.className = "viaggio";
+    var testo = vediPagina.createElement("small");
+    testo.textContent =
+      due(
+        "Copia di sicurezza verso Home Assistant, in sottofondo",
+        "Backup copying to Home Assistant, in the background",
+      ) + (viaggio.detto ? ": " + viaggio.detto : "…");
+    tutto.appendChild(testo);
+    var barra = vediPagina.createElement("div");
+    barra.className = "barra";
+    var pieno = vediPagina.createElement("span");
+    pieno.style.width = Math.max(0, Math.min(100, Number(viaggio.percento) || 0)) + "%";
+    barra.appendChild(pieno);
+    tutto.appendChild(barra);
+    return tutto;
+  }
+
+  /* I passi di un lavoro: spuntati, quello in corso, quelli dopo. */
+  function iPassi(lavoro) {
+    var lista = vediPagina.createElement("ol");
+    lista.className = "lavoro-passi";
+    (lavoro.passi || []).forEach(function (passo, indice) {
+      var riga = vediPagina.createElement("li");
+      riga.setAttribute("data-stato", passo.stato || "dopo");
+      var segno = vediPagina.createElement("span");
+      segno.className = "segno";
+      if (passo.stato === "fatto") segno.appendChild(unDisegno("ic-spunta"));
+      if (passo.stato === "male") segno.appendChild(unDisegno("ic-attenzione"));
+      riga.appendChild(segno);
+      var parole = vediPagina.createElement("span");
+      parole.className = "parole";
+      var nome = vediPagina.createElement("b");
+      nome.textContent = passo.nome;
+      parole.appendChild(nome);
+      if (passo.dettaglio) {
+        var come = vediPagina.createElement("small");
+        come.textContent = passo.dettaglio;
+        parole.appendChild(come);
+      }
+      riga.appendChild(parole);
+      /* Il passo del riavvio (l'ultimo dell'installazione) ha la barra del
+       * riavvio seguito, a fasi, al posto di quella semplice. */
+      if (lavoro.riavvio && lavoro.riavvio.passo === indice) {
+        var delRiavvio = laBarraDelRiavvio(lavoro.riavvio);
+        delRiavvio.classList.add("nel-passo");
+        riga.appendChild(delRiavvio);
+      } else if (passo.stato === "adesso" && typeof passo.percento === "number") {
+        var barra = vediPagina.createElement("span");
+        barra.className = "barra";
+        var piena = vediPagina.createElement("i");
+        piena.style.width = Math.max(2, Math.min(100, passo.percento)) + "%";
+        barra.appendChild(piena);
+        riga.appendChild(barra);
+      }
+      lista.appendChild(riga);
+    });
+    return lista;
+  }
+
+  /* ─── Il riavvio seguito ───
+   * «Metti qualcosa che quando si riavvia fa capire quando si e' riavviato.»
+   * Il riavvio di un pannello (il tasto «Riavvia», o la fine
+   * dell'installazione) lo segue l'add-on, a fasi: si spegne, Android si
+   * accende, GdAHome si riapre e si ricollega alla casa. Qui la sua barra: tre
+   * tratti uguali, uno per fase, che si riempiono col tempo che passa secondo
+   * la stima (i tempi misurati, o quelli dell'ultima volta di quel pannello);
+   * alla fine «Il pannello e' tornato in 47 s», verde. Se una fase non arriva
+   * in tre minuti la barra si ferma gialla (l'app) o rossa (il pannello), e
+   * dice dove e cosa fare. Le parole sono tutte qui, nelle due lingue: dal
+   * ponte arrivano solo la fase, i secondi e il percento. */
+  var FASI_DEL_RIAVVIO = [
+    { fase: "spegne", nome: ["Si spegne", "Switching off"] },
+    { fase: "android", nome: ["Android si accende", "Android starts"] },
+    { fase: "app", nome: ["GdAHome si apre", "GdAHome opens"] },
+  ];
+
+  function inSecondi(n) {
+    return n == null ? "" : n + " s";
+  }
+
+  /* La riga grande: cosa succede adesso, o com'e' finita. */
+  function cosaFaIlRiavvio(r) {
+    if (r.fase === "tornato")
+      return due(
+        "Il pannello è tornato in " + inSecondi(r.durate.tornato),
+        "The panel is back in " + inSecondi(r.durate.tornato),
+      );
+    if (r.fase === "fermo") {
+      if (r.ferma === "spegne")
+        return due("Il pannello non si è spento", "The panel didn't switch off");
+      if (r.ferma === "android")
+        return due("Android non risponde ancora", "Android isn't answering yet");
+      return due("GdAHome non si è ricollegato", "GdAHome didn't reconnect");
+    }
+    var una = FASI_DEL_RIAVVIO.find(function (f) {
+      return f.fase === r.fase;
+    });
+    return una ? due(una.nome[0] + "…", una.nome[1] + "…") : due("Si riavvia…", "Restarting…");
+  }
+
+  /* La riga piccola: i secondi, e quanto ci vuole di solito; alla fine i
+   * tempi di ogni fase; da fermo, cosa fare. */
+  function comeVaIlRiavvio(r) {
+    if (r.fase === "tornato") {
+      var parti = [];
+      if (r.durate.spento != null)
+        parti.push(due("spento in ", "off in ") + inSecondi(r.durate.spento));
+      if (r.durate.android != null)
+        parti.push(due("Android pronto in ", "Android ready in ") + inSecondi(r.durate.android));
+      parti.push(
+        due("GdAHome nella casa in ", "GdAHome connected in ") + inSecondi(r.durate.tornato),
+      );
+      return parti.join(" · ");
+    }
+    if (r.fase === "fermo") {
+      if (r.ferma === "spegne")
+        return due(
+          r.errore ||
+            "Risponde ancora acceso come prima. Riprova, o staccalo un attimo dalla corrente.",
+          "It still answers as before. Try again, or unplug it for a moment.",
+        );
+      if (r.ferma === "android")
+        return due(
+          "Dopo 3 minuti Android non risponde: controlla che il pannello sia acceso e sulla rete di casa. Se lo schermo resta nero, staccalo dalla corrente per qualche secondo.",
+          "After 3 minutes Android still isn't answering: check that the panel is on and on the home network. If the screen stays black, unplug it for a few seconds.",
+        );
+      return due(
+        "Android è acceso, ma dopo 3 minuti GdAHome non è tornato nella casa. Se il pannello è fermo sul logo, riavvialo di nuovo; se mostra la plancia, controlla che arrivi a Home Assistant.",
+        "Android is on, but after 3 minutes GdAHome hasn't come back to the home. If the panel is stuck on the logo, restart it again; if it shows the dashboard, check that it reaches Home Assistant.",
+      );
+    }
+    var stima = r.stima && r.stima.tornato;
+    return (
+      inSecondi(r.secondi) +
+      (stima
+        ? r.stimaDelPannello
+          ? due(" · l'ultima volta " + stima + " s", " · last time " + stima + " s")
+          : due(" · di solito circa " + stima + " s", " · usually about " + stima + " s")
+        : "")
+    );
+  }
+
+  /* Quanto e' piena la fase `k` (0..1), dal percento e dai confini. */
+  function pienoDellaFase(r, k) {
+    var confini = r.confini || [0, 10, 54, 100];
+    var lo = confini[k];
+    var hi = confini[k + 1];
+    if (hi <= lo) return r.percento >= hi ? 1 : 0;
+    return Math.max(0, Math.min(1, (r.percento - lo) / (hi - lo)));
+  }
+
+  function laBarraDelRiavvio(r) {
+    var tutto = vediPagina.createElement("div");
+    tutto.className = "riavvio";
+    tutto.setAttribute("data-fase", r.fase);
+    if (r.fase === "fermo")
+      tutto.setAttribute("data-gravita", r.ferma === "app" ? "giallo" : "male");
+
+    var testa = vediPagina.createElement("div");
+    testa.className = "riavvio-testa";
+    var cosa = vediPagina.createElement("b");
+    cosa.textContent = cosaFaIlRiavvio(r);
+    testa.appendChild(cosa);
+    if (r.fase !== "tornato" && r.fase !== "fermo") {
+      var quanto = vediPagina.createElement("span");
+      quanto.className = "riavvio-secondi";
+      quanto.textContent = comeVaIlRiavvio(r);
+      testa.appendChild(quanto);
+    }
+    tutto.appendChild(testa);
+
+    var barra = vediPagina.createElement("div");
+    barra.className = "riavvio-barra";
+    barra.setAttribute("role", "progressbar");
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", "100");
+    barra.setAttribute("aria-valuenow", String(Math.round(r.percento || 0)));
+    barra.setAttribute("aria-label", due("Riavvio del pannello", "Panel restart"));
+    var fasi = vediPagina.createElement("ol");
+    fasi.className = "riavvio-fasi";
+    var aChe = ["spegne", "android", "app"].indexOf(r.fase === "fermo" ? r.ferma : r.fase);
+    var quandoFinisce = [r.durate.spento, r.durate.android, r.durate.tornato];
+    FASI_DEL_RIAVVIO.forEach(function (f, k) {
+      var stato =
+        r.fase === "tornato" || k < aChe
+          ? "fatto"
+          : k === aChe
+            ? r.fase === "fermo"
+              ? "male"
+              : "adesso"
+            : "dopo";
+      /* Il tratto ha lo stato della sua fase: da fermo, quelli fatti si
+       * spengono e resta colorato solo quello dove si e' fermato. */
+      var tratto = vediPagina.createElement("span");
+      tratto.className = "tratto";
+      tratto.setAttribute("data-stato", stato);
+      var pieno = vediPagina.createElement("i");
+      pieno.style.width = Math.round(pienoDellaFase(r, k) * 1000) / 10 + "%";
+      tratto.appendChild(pieno);
+      barra.appendChild(tratto);
+
+      var voce = vediPagina.createElement("li");
+      voce.setAttribute("data-stato", stato);
+      var nome = vediPagina.createElement("b");
+      nome.textContent = due(f.nome[0], f.nome[1]);
+      voce.appendChild(nome);
+      var quando = vediPagina.createElement("small");
+      quando.textContent =
+        stato === "fatto" && quandoFinisce[k] != null
+          ? due("a ", "at ") + inSecondi(quandoFinisce[k])
+          : stato === "adesso" && r.secondiDellaFase != null
+            ? inSecondi(r.secondiDellaFase)
+            : stato === "male"
+              ? due("fermo", "stuck")
+              : "";
+      voce.appendChild(quando);
+      fasi.appendChild(voce);
+    });
+    tutto.appendChild(barra);
+    tutto.appendChild(fasi);
+
+    if (r.fase === "tornato" || r.fase === "fermo") {
+      var detto = vediPagina.createElement("p");
+      detto.className = "riavvio-detto";
+      detto.textContent = comeVaIlRiavvio(r);
+      tutto.appendChild(detto);
+    }
+    return tutto;
+  }
+
+  /* La mattonella della Casa: quanti pannelli, e se uno sta lavorando cosa
+   * sta facendo adesso — cosi' anche dal telefono si vede che va avanti. */
+  function disegnaLaMattonellaDeiPannelli(pannelli) {
+    var dove = trova("riepilogo-pannelli");
+    if (!dove) return;
+    var barretta = trova("riepilogo-pannelli-barra");
+    if (barretta) barretta.hidden = true;
+    var alLavoro = pannelli.find(function (uno) {
+      return uno.lavoro && !uno.lavoro.finito;
+    });
+    /* Un riavvio, anche appena finito: si dice com'e' andato, con la sua
+     * barretta, finche' l'add-on lo tiene a schermo. */
+    var siRiavvia =
+      (alLavoro && alLavoro.lavoro.riavvio ? alLavoro : null) ||
+      (!alLavoro &&
+        pannelli.find(function (uno) {
+          return uno.lavoro && uno.lavoro.riavvio;
+        }));
+    if (siRiavvia) {
+      var r = siRiavvia.lavoro.riavvio;
+      dove.textContent =
+        (siRiavvia.nome || siRiavvia.indirizzo) +
+        " · " +
+        (r.fase === "tornato"
+          ? due("tornato in ", "back in ") + inSecondi(r.durate.tornato)
+          : r.fase === "fermo"
+            ? due("riavvio fermo: ", "restart stuck: ") + cosaFaIlRiavvio(r)
+            : due("riavvio: ", "restart: ") + cosaFaIlRiavvio(r) + " " + inSecondi(r.secondi));
+      if (barretta) {
+        barretta.hidden = false;
+        barretta.setAttribute("data-fase", r.fase);
+        if (r.fase === "fermo")
+          barretta.setAttribute("data-gravita", r.ferma === "app" ? "giallo" : "male");
+        else barretta.removeAttribute("data-gravita");
+        barretta.firstElementChild.style.width = Math.max(3, Math.min(100, r.percento)) + "%";
+      }
+      return;
+    }
+    if (alLavoro) {
+      var passo = (alLavoro.lavoro.passi || []).find(function (p) {
+        return p.stato === "adesso";
+      });
+      dove.textContent =
+        (alLavoro.nome || alLavoro.indirizzo) +
+        " · " +
+        (passo
+          ? passo.nome + (passo.dettaglio ? ": " + passo.dettaglio : "")
+          : alLavoro.lavoro.titolo);
+      return;
+    }
+    if (!pannelli.length) {
+      dove.textContent = due("Fai diventare GdAHome un NSPanel", "Turn an NSPanel into GdAHome");
+      return;
+    }
+    var aggiornabili = pannelli.filter(function (uno) {
+      return uno.aggiornabile;
+    }).length;
+    var inErrore = pannelli.filter(function (uno) {
+      return uno.stato === "errore";
+    }).length;
+    var parti = [
+      pannelli.length === 1
+        ? due("1 pannello", "1 panel")
+        : due(pannelli.length + " pannelli", pannelli.length + " panels"),
+    ];
+    if (inErrore) parti.push(due(inErrore + " da guardare", inErrore + " to check"));
+    if (aggiornabili) parti.push(due("aggiornamento pronto", "update ready"));
+    dove.textContent = parti.join(" · ");
+  }
+
+  function disegnaIPannelli(detti) {
+    var pannelli = detti.pannelli || [];
+    var premium = detti.premium === true;
+    var installati = pannelli.filter(function (uno) {
+      return uno.stato !== "sonoff";
+    }).length;
+    scriviIlNumerino("quanti-pannelli", pannelli.length);
+    disegnaLaMattonellaDeiPannelli(pannelli);
+    trova("pannelli-premium").hidden = premium;
+    trova("aggiungi-pannello").hidden = !premium || !pannelli.length;
+    trova("conteggio-pannelli").textContent = pannelli.length
+      ? due(
+          installati === 1 ? "1 con GdAHome OS" : installati + " con GdAHome OS",
+          installati + " with GdAHome OS",
+        )
+      : "";
+    avvisa(
+      "avviso-pannelli",
+      detti.adb === false
+        ? due(
+            "Questo add-on non trova ADB: aggiornalo all'ultima versione.",
+            "This add-on can't find ADB: update it to the latest version.",
+          )
+        : "",
+    );
+
+    if (inModifica.indexOf("pannello:") === 0) return;
+    var elenco = trova("elenco-pannelli");
+    elenco.textContent = "";
+    if (!pannelli.length) {
+      elenco.appendChild(
+        unVuoto(
+          "ic-pannello",
+          due("Nessun pannello, per ora", "No panels yet"),
+          due(
+            "Un Sonoff NSPanel Pro, uno Shelly Wall Display o un display Android diventa un pannello GdAHome da qui, senza computer.",
+            "A Sonoff NSPanel Pro, a Shelly Wall Display or an Android display becomes a GdAHome panel from here, with no computer.",
+          ),
+          premium ? due("Aggiungi un pannello", "Add a panel") : "",
+          "nuovo-pannello",
+        ),
+      );
+      return;
+    }
+
+    pannelli.forEach(function (uno) {
+      var riga = vediPagina.createElement("li");
+      var alLavoro = uno.lavoro && !uno.lavoro.finito;
+      riga.className = "riga-pannello" + (alLavoro ? " al-lavoro" : "");
+      riga.appendChild(
+        unaFaccia(
+          "ic-pannello",
+          uno.stato === "sonoff"
+            ? "attesa"
+            : alLavoro
+              ? "attesa"
+              : uno.stato === "errore"
+                ? "male"
+                : uno.acceso
+                  ? "bene"
+                  : "spenta",
+        ),
+      );
+
+      var nome = vediPagina.createElement("div");
+      nome.className = "nome";
+      var rigaDelNome = vediPagina.createElement("div");
+      rigaDelNome.className = "riga-del-nome";
+      var forte = vediPagina.createElement("strong");
+      forte.textContent =
+        uno.stato === "sonoff" && !uno.nome ? uno.indirizzo : ilNomeDelPannello(uno);
+      rigaDelNome.appendChild(forte);
+      var modello = vediPagina.createElement("span");
+      modello.className = "chip";
+      modello.textContent = ilModelloDelPannello(uno);
+      rigaDelNome.appendChild(modello);
+      if (uno.plancia) {
+        var plancia = vediPagina.createElement("span");
+        plancia.className = "chip blu";
+        plancia.textContent = due(
+          "plancia «" + uno.plancia + "»",
+          "“" + uno.plancia + "” dashboard",
+        );
+        rigaDelNome.appendChild(plancia);
+      }
+      /* Il logo dell'accensione lo mette l'add-on da solo: qui com'e' andato. */
+      var logoMale = uno.stato === "pronto" && uno.percorso !== "leggero" && uno.logoErrore;
+      if (uno.stato === "pronto" && uno.percorso !== "leggero" && !alLavoro) {
+        var logo = vediPagina.createElement("span");
+        if (logoMale) {
+          logo.className = "chip rosso";
+          logo.textContent = due("logo SONOFF: non cambiato", "SONOFF logo: not replaced");
+          logo.title = uno.logoErrore;
+        } else if (uno.logo === "diritto" || uno.logo === "capovolto") {
+          logo.className = "chip blu";
+          logo.textContent = due("logo GdAHome", "GdAHome logo");
+        } else logo = null;
+        if (logo) rigaDelNome.appendChild(logo);
+      }
+      if (uno.aggiornabile && !alLavoro) {
+        var nuovo = vediPagina.createElement("span");
+        nuovo.className = "chip giallo";
+        nuovo.textContent = due("aggiornamento pronto", "update ready");
+        rigaDelNome.appendChild(nuovo);
+      }
+      nome.appendChild(rigaDelNome);
+
+      var sotto = vediPagina.createElement("span");
+      var quando = vediPagina.createElement("b");
+      var resto = [];
+      if (alLavoro && uno.lavoro.tipo === "riavvio") {
+        quando.className = "attesa";
+        quando.textContent = due("Si riavvia", "Restarting");
+      } else if (alLavoro) {
+        quando.className = "attesa";
+        quando.textContent = uno.lavoro.titolo || due("Al lavoro…", "Working…");
+      } else if (uno.stato === "sonoff") {
+        quando.className = "attesa";
+        quando.textContent = due("Ancora col software Sonoff", "Still on the Sonoff software");
+        resto.push(due("pronto per GdAHome OS", "ready for GdAHome OS"));
+      } else if (uno.stato === "errore") {
+        quando.className = "male";
+        quando.textContent = uno.errore || due("Qualcosa non va", "Something is wrong");
+      } else if (uno.avviso) {
+        /* Installato ma non entrato nella casa: il perche', detto dal
+         * pannello. Il giro degli aggiornamenti riprova da solo. */
+        quando.className = "male";
+        quando.textContent = uno.avviso;
+      } else if (uno.acceso) {
+        quando.className = "vivo";
+        quando.textContent = due("Acceso adesso", "On now");
+      } else {
+        quando.textContent = due("Visto ", "Seen ") + quantoTempoFa(uno.vistoIl);
+      }
+      if (uno.os) resto.push("GdAHome OS " + uno.os);
+      if (uno.app) resto.push("app " + uno.app);
+      if (uno.utente) {
+        var di = ilNomeDellUtente(uno.utente);
+        if (di) resto.push(due("di " + di, di + "'s"));
+      }
+      /* Un pannello senza nome ha l'indirizzo come titolo: non si ripete. */
+      if (uno.nome || uno.stato !== "sonoff") resto.push(uno.indirizzo);
+      sotto.appendChild(quando);
+      sotto.appendChild(vediPagina.createTextNode(" · " + resto.join(" · ")));
+      nome.appendChild(sotto);
+      if (logoMale && !alLavoro) {
+        var perche = vediPagina.createElement("span");
+        perche.className = "perche-del-logo";
+        perche.textContent = due("Logo: ", "Logo: ") + uno.logoErrore;
+        nome.appendChild(perche);
+      }
+      /* Il riavvio del tasto «Riavvia» e' solo la sua barra (le sue fasi sono
+       * i suoi passi); quello di un'installazione finita resta sotto la riga
+       * finche' l'add-on lo tiene, con «tornato in N s». */
+      var riavvio = uno.lavoro && uno.lavoro.riavvio;
+      if (riavvio && (uno.lavoro.tipo === "riavvio" || !alLavoro))
+        nome.appendChild(laBarraDelRiavvio(riavvio));
+      else if (alLavoro) nome.appendChild(iPassi(uno.lavoro));
+      else if (uno.viaggio) nome.appendChild(ilViaggio(uno.viaggio));
+      riga.appendChild(nome);
+
+      var tasti = vediPagina.createElement("div");
+      tasti.className = "tasti stretti";
+      if (uno.stato === "sonoff" && !alLavoro) {
+        var installa = unTasto(due("Installa GdAHome OS", "Install GdAHome OS"), "");
+        installa.disabled = !premium;
+        installa.addEventListener("click", function () {
+          trova("indirizzo-pannello").value = uno.indirizzo;
+          vaiA("nuovo-pannello");
+          controllaIlPannello();
+        });
+        tasti.appendChild(installa);
+      } else if (uno.stato === "errore" && !alLavoro) {
+        /* Un'installazione andata male si riprova da qui: stesso pannello,
+         * stessa riga. Prima non c'era nessun tasto, e restava li'. */
+        var riprova = unTasto(due("Riprova l'installazione", "Retry the install"), "");
+        riprova.disabled = !premium;
+        riprova.addEventListener("click", function () {
+          trova("indirizzo-pannello").value = uno.indirizzo;
+          vaiA("nuovo-pannello");
+          controllaIlPannello();
+        });
+        tasti.appendChild(riprova);
+      } else if (uno.aggiornabile && !alLavoro) {
+        var aggiorna = unTasto(
+          uno.avviso ? due("Riprova l'abbinamento", "Retry pairing") : due("Aggiorna", "Update"),
+          "",
+        );
+        aggiorna.addEventListener("click", function () {
+          fallo(uno, "aggiorna");
+        });
+        tasti.appendChild(aggiorna);
+      }
+
+      var aperto = menuDelPannello === uno.id;
+      var treSegni = unTasto("", "tenue tre-punti");
+      treSegni.appendChild(unDisegno("ic-altro"));
+      treSegni.setAttribute("aria-label", due("Altro", "More"));
+      treSegni.setAttribute("aria-haspopup", "menu");
+      treSegni.setAttribute("aria-expanded", aperto ? "true" : "false");
+      treSegni.setAttribute("data-render", "menu-" + uno.id);
+      treSegni.disabled = alLavoro;
+      treSegni.addEventListener("click", function () {
+        menuDelPannello = menuDelPannello === uno.id ? "" : uno.id;
+        if (iPannelli) disegnaIPannelli(iPannelli);
+      });
+      tasti.appendChild(treSegni);
+      var menu = vediPagina.createElement("div");
+      menu.className = "menu";
+      menu.setAttribute("role", "menu");
+      menu.hidden = !aperto;
+      tasti.appendChild(menu);
+
+      function voce(parole, classe, quando) {
+        var tasto = unTasto(parole, "voce-menu" + (classe ? " " + classe : ""));
+        tasto.setAttribute("role", "menuitem");
+        tasto.addEventListener("click", function () {
+          menuDelPannello = "";
+          menu.hidden = true;
+          quando();
+        });
+        menu.appendChild(tasto);
+      }
+
+      if (uno.stato !== "sonoff") {
+        voce(due("Rinomina", "Rename"), "", function () {
+          rinominaQui(
+            riga,
+            "pannello:" + uno.id,
+            ilNomeDelPannello(uno),
+            40,
+            function (nuovo) {
+              return chiedi("api/pannelli/" + encodeURIComponent(uno.id), {
+                method: "PATCH",
+                body: JSON.stringify({ nome: nuovo }),
+              });
+            },
+            function (parole) {
+              avvisa("avviso-pannelli", parole);
+            },
+          );
+        });
+        voce(due("Cambia plancia", "Change dashboard"), "", function () {
+          trova("indirizzo-pannello").value = uno.indirizzo;
+          pannelloNuovo.id = uno.id;
+          vaiA("nuovo-pannello");
+        });
+        /* L'aggiornamento parte da solo (poco dopo l'avvio dell'add-on, poi
+         * ogni sei ore): questo lo fa partire adesso. */
+        voce(due("Aggiorna il software", "Update the software"), "", function () {
+          fallo(uno, "aggiorna");
+        });
+        /* Il riavvio si segue nella riga, a fasi, fino a «tornato in N s»:
+         * non serve piu' dire «torna fra un paio di minuti». */
+        voce(due("Riavvia", "Restart"), "", function () {
+          fallo(uno, "riavvia");
+        });
+        voce(due("Analisi hardware", "Hardware check"), "", function () {
+          analizza(uno);
+        });
+        /* Il logo GdAHome all'accensione si mette da solo (installazione,
+         * aggiornamento, giro degli aggiornamenti). Qui solo il verso, se
+         * esce a testa in giu'. */
+        /* Se il giro non ce l'ha fatta, lo si riprova da qui. */
+        if (uno.logoErrore)
+          voce(due("Riprova il logo GdAHome", "Retry the GdAHome logo"), "", function () {
+            ilLogo(uno, "logo");
+          });
+        voce(due("Logo capovolto: giralo", "Logo upside down: flip it"), "", function () {
+          ilLogo(uno, "logogira");
+        });
+        voce(ilRitornoDelPannello(uno).voce, "toglie", function () {
+          rimettiETogli(uno);
+        });
+      }
+      /* «Togli dall'elenco»: un pannello ancora Sonoff (mai installato) esce
+       * e basta. Uno con GdAHome sopra no: prima torna il software originale,
+       * dalla copia, e solo dopo esce — lo fa «Rimetti e togli» da solo. */
+      voce(due("Togli dall'elenco", "Remove from the list"), "toglie", function () {
+        if (uno.stato === "sonoff") return togliDallElenco(uno, false);
+        rimettiETogli(uno);
+      });
+      /* Per un pannello perso (rotto, mai piu' in rete): solo quando non
+       * risponde, e dicendo chiaro cosa resta sul pannello. */
+      if (uno.stato !== "sonoff" && !uno.acceso)
+        voce(
+          due("Togli solo dall'elenco (pannello perso)", "Remove from the list only (lost panel)"),
+          "toglie",
+          function () {
+            chiediConferma(
+              due(
+                "Togliere «" + ilNomeDelPannello(uno) + "» senza rimettere il software originale?",
+                "Remove “" +
+                  ilNomeDelPannello(uno) +
+                  "” without putting the original software back?",
+              ),
+              due(
+                "Solo per un pannello perso o rotto. GdAHome resta sopra, e nessuno lo aggiornerà né lo riporterà com'era. La copia di sicurezza resta nella cartella condivisa di Home Assistant.",
+                "Only for a lost or broken panel. GdAHome stays on it, and nobody will update it or put it back. The backup stays in Home Assistant's shared folder.",
+              ),
+              due("Togli solo dall'elenco", "Remove from the list only"),
+            ).then(function (si) {
+              if (si) togliDallElenco(uno, true);
+            });
+          },
+        );
+      riga.appendChild(tasti);
+      elenco.appendChild(riga);
+    });
+  }
+
+  /* Come si torna indietro, per quel pannello: Sonoff sull'NSPanel, il
+   * software di fabbrica su un altro con root, quello del produttore su uno
+   * senza root (riacceso, o reinstallato dalla copia). */
+  function ilRitornoDelPannello(uno) {
+    var nome = ilNomeDelPannello(uno);
+    if (uno.percorso === "leggero")
+      return {
+        voce: due("Rimetti il software del produttore", "Put the maker's software back"),
+        testo: due(
+          "Il software del produttore si riaccende (o si reinstalla dalla copia su Home Assistant), poi si tolgono le app di GdAHome e «" +
+            nome +
+            "» esce da questa casa.",
+          "The maker's software is turned back on (or reinstalled from the copy on Home Assistant), then GdAHome's apps are removed and “" +
+            nome +
+            "” leaves this home.",
+        ),
+        tasto: due("Rimetti e togli", "Put back and remove"),
+      };
+    var sonoff = !uno.famiglia || uno.famiglia === "nspanel";
+    return {
+      voce: sonoff
+        ? due("Rimetti il software Sonoff", "Put the Sonoff software back")
+        : due("Rimetti il software di fabbrica", "Put the factory software back"),
+      testo: due(
+        "«" +
+          nome +
+          "» torna com'era, dalla copia salvata quando hai installato GdAHome OS, ed esce da questa casa.",
+        "“" +
+          nome +
+          "” goes back to how it was, from the copy saved when you installed GdAHome OS, and leaves this home.",
+      ),
+      tasto: due("Rimetti e togli", "Put back and remove"),
+    };
+  }
+
+  function rimettiETogli(uno) {
+    var ritorno = ilRitornoDelPannello(uno);
+    chiediConferma(
+      due(
+        "Riportare «" + ilNomeDelPannello(uno) + "» com'era e toglierlo?",
+        "Put “" + ilNomeDelPannello(uno) + "” back and remove it?",
+      ),
+      ritorno.testo,
+      ritorno.tasto,
+    ).then(function (si) {
+      if (si) fallo(uno, "sonoff");
+    });
+  }
+
+  function togliDallElenco(uno, forza) {
+    chiedi("api/pannelli/" + encodeURIComponent(uno.id) + (forza ? "?forza=1" : ""), {
+      method: "DELETE",
+    })
+      .then(aggiornaIPannelli)
+      .catch(function (errore) {
+        avvisa("avviso-pannelli", errore.message);
+      });
+  }
+
+  /* L'analisi di un pannello, nella sua scheda: prima il tasto la chiedeva
+   * all'add-on e la risposta non si mostrava da nessuna parte. */
+  function analizza(uno) {
+    var scheda = trova("scheda-analisi");
+    var stato = trova("stato-analisi");
+    var testo = trova("testo-analisi");
+    var copia = trova("copia-analisi");
+    trova("titolo-analisi").textContent =
+      due("Analisi di «", "Check of “") + ilNomeDelPannello(uno) + due("»", "”");
+    stato.textContent = due(
+      "Chiedo al pannello come sta… ci vuole un paio di minuti: intanto usalo, scorri e accendi qualche luce.",
+      "Asking the panel how it's doing… it takes a couple of minutes: meanwhile use it, scroll and switch a few lights.",
+    );
+    testo.hidden = true;
+    copia.hidden = true;
+    scheda.hidden = false;
+    scheda.scrollIntoView({ behavior: "smooth", block: "start" });
+    /* In sottofondo: la misura della rete la fa durare un paio di minuti, e
+     * una richiesta tenuta aperta tanto cadeva per strada («Failed to
+     * fetch»). Si fa partire, e si chiede a che punto e'. */
+    var via = "api/pannelli/" + encodeURIComponent(uno.id);
+    var fatta = function (risposta) {
+      testo.textContent = (risposta && risposta.rapporto) || "";
+      testo.hidden = false;
+      copia.hidden = false;
+      stato.textContent = due(
+        "Fatto. Copialo e mandalo a chi ti aiuta: dice come sta il pannello e cosa lo rallenta.",
+        "Done. Copy it and send it to whoever is helping you: it says how the panel is doing and what slows it down.",
+      );
+    };
+    var andataMale = function (parole) {
+      stato.textContent = due("L'analisi non è riuscita: ", "The check failed: ") + parole;
+    };
+    var sbagli = 0;
+    var guarda = function () {
+      chiedi(via + "/rapporto", { method: "POST", body: "{}" })
+        .then(function (r) {
+          sbagli = 0;
+          if (r && r.fatto) {
+            if (r.errore) andataMale(r.errore);
+            else fatta(r);
+            return;
+          }
+          stato.textContent = due(
+            "Misuro il pannello e la rete… " + ((r && r.secondi) || 0) + " s (un paio di minuti).",
+            "Measuring the panel and the network… " +
+              ((r && r.secondi) || 0) +
+              " s (a couple of minutes).",
+          );
+          setTimeout(guarda, 3000);
+        })
+        .catch(function (errore) {
+          /* Un intoppo di rete della console non ferma l'analisi: si riprova. */
+          sbagli += 1;
+          if (sbagli > 5) return andataMale(errore.message);
+          setTimeout(guarda, 3000);
+        });
+    };
+    return chiedi(via + "/analizza", { method: "POST", body: "{}" })
+      .then(function () {
+        setTimeout(guarda, 3000);
+      })
+      .catch(function (errore) {
+        andataMale(errore.message);
+      });
+  }
+
+  function copiaLAnalisi() {
+    var testo = trova("testo-analisi").textContent;
+    var bottone = trova("copia-analisi");
+    var fatto = function () {
+      bottone.textContent = due("Copiato", "Copied");
+      setTimeout(function () {
+        bottone.textContent = due("Copia", "Copy");
+      }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(testo).then(fatto, function () {
+        selezionaLAnalisi();
+      });
+    } else {
+      selezionaLAnalisi();
+    }
+  }
+
+  /* Senza appunti (dentro l'ingress a volte non ci sono): si seleziona il
+   * testo, e lo si copia a mano. */
+  function selezionaLAnalisi() {
+    var intervallo = vediPagina.createRange();
+    intervallo.selectNodeContents(trova("testo-analisi"));
+    var scelta = window.getSelection();
+    scelta.removeAllRanges();
+    scelta.addRange(intervallo);
+  }
+
+  /* Un lavoro su un pannello: aggiorna, riavvia, analisi, sonoff. */
+  /* Il logo dell'accensione: ci mette un po' (copia, scrittura, rilettura),
+   * e alla fine dice com'e' rimasto. */
+  function ilLogo(uno, cosa) {
+    var nome = ilNomeDelPannello(uno);
+    var via = "api/pannelli/" + encodeURIComponent(uno.id);
+    avvisa(
+      "avviso-pannelli",
+      due(
+        "«" + nome + "»: preparo il logo (copia di sicurezza, scrittura, controllo)…",
+        "“" + nome + "”: preparing the logo (backup, write, check)…",
+      ),
+    );
+    var detto = function (r) {
+      var e = (r && r.esito) || {};
+      var it =
+        e.logo === "sonoff"
+          ? "c'è di nuovo il logo SONOFF"
+          : e.logo === "capovolto"
+            ? "c'è il logo GdAHome, girato di mezzo giro"
+            : "c'è il logo GdAHome";
+      var en =
+        e.logo === "sonoff"
+          ? "the SONOFF logo is back"
+          : e.logo === "capovolto"
+            ? "the GdAHome logo is there, turned half way"
+            : "the GdAHome logo is there";
+      avvisa(
+        "avviso-pannelli",
+        due(
+          "«" +
+            nome +
+            "»: " +
+            it +
+            (e.gia ? " (c'era già)" : "") +
+            ". Si vede al prossimo riavvio; se esce a testa in giù, «Logo capovolto: giralo».",
+          "“" +
+            nome +
+            "”: " +
+            en +
+            (e.gia ? " (already)" : "") +
+            ". It shows at the next restart; if it's upside down, “Logo upside down: flip it”.",
+        ),
+      );
+    };
+    var sbagli = 0;
+    var guarda = function () {
+      chiedi(via + "/logostato", { method: "POST", body: "{}" })
+        .then(function (r) {
+          sbagli = 0;
+          if (r && r.fatto) {
+            if (r.errore) avvisa("avviso-pannelli", "«" + nome + "»: " + r.errore);
+            else detto(r);
+            return;
+          }
+          avvisa(
+            "avviso-pannelli",
+            due(
+              "«" + nome + "»: lavoro sul logo… " + ((r && r.secondi) || 0) + " s",
+              "“" + nome + "”: working on the logo… " + ((r && r.secondi) || 0) + " s",
+            ),
+          );
+          setTimeout(guarda, 3000);
+        })
+        .catch(function (errore) {
+          sbagli += 1;
+          if (sbagli < 5) setTimeout(guarda, 3000);
+          else avvisa("avviso-pannelli", errore.message);
+        });
+    };
+    return chiedi(via + "/" + cosa, { method: "POST", body: "{}" })
+      .then(function () {
+        setTimeout(guarda, 1500);
+      })
+      .catch(function (errore) {
+        avvisa("avviso-pannelli", errore.message);
+      });
+  }
+
+  function fallo(uno, cosa) {
+    avvisa("avviso-pannelli", "");
+    return chiedi("api/pannelli/" + encodeURIComponent(uno.id) + "/" + cosa, {
+      method: "POST",
+      body: "{}",
+    })
+      .then(aggiornaIPannelli)
+      .catch(function (errore) {
+        avvisa("avviso-pannelli", errore.message);
+      });
+  }
+
+  /* ─── Il pannello nuovo, tappa per tappa ─── */
+  function laTappa(id, stato) {
+    var tappa = trova(id);
+    if (tappa) tappa.setAttribute("data-stato", stato);
+  }
+
+  function riempiLeScelte() {
+    var plance = (lUltimoStato && lUltimoStato.plance) || [];
+    /* L'elenco delle plance le descrive con `profilo` (il cassetto, che e'
+     * quello che va al pannello), `titolo` e `a_muro`. Prima qui si leggevano
+     * `id`, `nome` e `modello`, che non ci sono: usciva «undefined (non a
+     * muro)» anche per una plancia a muro, e al pannello arrivava «undefined». */
+    var aMuro = plance.filter(function (una) {
+      return una.a_muro === true;
+    });
+    var scelta = trova("plancia-pannello");
+    var prima = scelta.value;
+    scelta.textContent = "";
+    (aMuro.length ? aMuro : plance).forEach(function (una) {
+      var voce = vediPagina.createElement("option");
+      voce.value = una.profilo;
+      voce.textContent =
+        (una.titolo || una.profilo) + (una.a_muro ? "" : due(" (non a muro)", " (not a wall one)"));
+      scelta.appendChild(voce);
+    });
+    var nota = trova("nota-plancia-muro");
+    if (nota) nota.hidden = Boolean(aMuro.length) || !plance.length;
+    if (prima) scelta.value = prima;
+    chiediGliUtenti().then(function (utenti) {
+      var chi = trova("chi-pannello");
+      var primaChi = chi.value;
+      chi.textContent = "";
+      utenti.forEach(function (uno) {
+        var voce = vediPagina.createElement("option");
+        voce.value = uno.id;
+        voce.textContent = uno.nome;
+        chi.appendChild(voce);
+      });
+      if (primaChi) chi.value = primaChi;
+    });
+  }
+
+  function disegnaIlNuovoPannello() {
+    var detti = iPannelli || {};
+    var verificato = pannelloNuovo.verificato;
+    var buono = Boolean(verificato && verificato.adatto);
+    laTappa("tappa-adb", buono ? "fatto" : "adesso");
+    laTappa("tappa-indirizzo", buono ? "fatto" : "adesso");
+    laTappa("tappa-cosa", buono ? "adesso" : "dopo");
+    var lavoro = null;
+    (detti.pannelli || []).forEach(function (uno) {
+      if (uno.id === pannelloNuovo.id && uno.lavoro) lavoro = uno.lavoro;
+    });
+    laTappa(
+      "tappa-installa",
+      lavoro ? (lavoro.finito && !lavoro.errore ? "fatto" : "adesso") : buono ? "adesso" : "dopo",
+    );
+    trova("installa-pannello").disabled =
+      !buono || detti.premium !== true || Boolean(lavoro && !lavoro.finito);
+    var pronto = trova("pronto-messaggio");
+    if (pronto) pronto.hidden = !buono || Boolean(lavoro);
+    var passi = trova("passi-installazione");
+    passi.hidden = !lavoro;
+    if (lavoro) passi.replaceWith(Object.assign(iPassi(lavoro), { id: "passi-installazione" }));
+    avvisa("avviso-installa", lavoro && lavoro.errore ? lavoro.errore : "");
+  }
+
+  function disegnaLaVerifica(detto) {
+    var trovato = trova("pannello-trovato");
+    trovato.hidden = !detto;
+    /* Cosa succede premendo «Installa», detto per quel pannello: sostituire
+     * il sistema (NSPanel, o un display con root) o spegnere il software del
+     * produttore (senza root, niente riavvii). */
+    var spiega = trova("installa-spiega");
+    if (spiega)
+      spiega.textContent =
+        detto && detto.percorso === "leggero"
+          ? due(
+              "Prima si copia il software del produttore su Home Assistant, poi lo si spegne e GdAHome prende il suo posto. Niente riavvii: lascia il pannello acceso.",
+              "First the maker's software is copied to Home Assistant, then it's turned off and GdAHome takes its place. No restarts: leave the panel on.",
+            )
+          : detto && detto.famiglia && detto.famiglia !== "nspanel"
+            ? due(
+                "Prima si salva il software di fabbrica, poi lo si sostituisce. Il pannello si riavvia un paio di volte: non staccarlo.",
+                "The factory software is saved first, then replaced. The panel restarts a couple of times: don't unplug it.",
+              )
+            : due(
+                "Prima si salva il software Sonoff, poi lo si sostituisce. Il pannello si riavvia un paio di volte: non staccarlo.",
+                "The Sonoff software is saved first, then replaced. The panel restarts a couple of times: don't unplug it.",
+              );
+    if (!detto) return;
+    trova("trovato-modello").textContent =
+      (MODELLI_DEI_PANNELLI[detto.modello] ||
+        detto.nomeDelModello ||
+        due("Pannello sconosciuto", "Unknown panel")) +
+      (detto.schermo ? " · " + detto.schermo : "");
+    trova("trovato-dettagli").textContent = [
+      detto.android ? "Android " + detto.android : "",
+      detto.indirizzo,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    var lista = trova("trovato-verifiche");
+    lista.textContent = "";
+    (detto.verifiche || []).forEach(function (una) {
+      var riga = vediPagina.createElement("li");
+      riga.setAttribute("data-esito", una.esito || "bene");
+      riga.appendChild(unDisegno(una.esito === "bene" ? "ic-spunta" : "ic-attenzione"));
+      var parole = vediPagina.createElement("span");
+      parole.textContent = una.detto;
+      riga.appendChild(parole);
+      lista.appendChild(riga);
+    });
+  }
+
+  function controllaIlPannello() {
+    fermaAttesaDellaRete();
+    mostraAiutoAdbRete(false);
+    var indirizzo = trova("indirizzo-pannello").value.trim();
+    avvisa("avviso-indirizzo", "");
+    if (!/^[0-9a-zA-Z.:-]{3,64}$/.test(indirizzo)) {
+      avvisa(
+        "avviso-indirizzo",
+        due(
+          "Scrivi l'indirizzo del pannello, per esempio 192.168.1.50.",
+          "Type the panel's address, for example 192.168.1.50.",
+        ),
+      );
+      return Promise.resolve();
+    }
+    var tasto = trova("cerca-pannello");
+    tasto.disabled = true;
+    tasto.classList.add("al-lavoro");
+    pannelloNuovo.verificato = null;
+    ultimaRicercaPannello = { tipo: "indirizzo", indirizzo: indirizzo };
+    disegnaLaVerifica(null);
+    lavoroPannello(
+      due("Sto controllando il pannello " + indirizzo, "Checking the panel " + indirizzo),
+      due(
+        "Mi collego, poi guardo modello, accesso, spazio e WebView. Ci vogliono una decina di secondi.",
+        "Connecting, then model, access, space and WebView. It takes about ten seconds.",
+      ),
+    );
+    return chiedi("api/pannelli/verifica", {
+      method: "POST",
+      body: JSON.stringify({ indirizzo: indirizzo }),
+    })
+      .then(function (detto) {
+        pannelloNuovo.verificato = detto;
+        disegnaLaVerifica(detto);
+        if (detto.nome && !trova("nome-pannello").value) trova("nome-pannello").value = detto.nome;
+        riempiLeScelte();
+        disegnaIlNuovoPannello();
+      })
+      .catch(function (errore) {
+        avvisa("avviso-indirizzo", errore.message);
+        /* Solo se la 5555 rifiuta: l'ADB di rete e' spento. Allora il riquadro
+         * eWeLink col tasto Riprova; per un indirizzo sbagliato, no. */
+        if (errore.causa === "rifiutato") mostraAiutoAdbRete(true);
+      })
+      .then(function () {
+        lavoroPannello("");
+        tasto.disabled = false;
+        tasto.classList.remove("al-lavoro");
+      });
+  }
+
+  function installaIlPannello() {
+    var detto = pannelloNuovo.verificato;
+    if (!detto || !detto.adatto) return;
+    avvisa("avviso-installa", "");
+    trova("installa-pannello").disabled = true;
+    chiedi("api/pannelli", {
+      method: "POST",
+      body: JSON.stringify({
+        indirizzo: detto.indirizzo,
+        nome: trova("nome-pannello").value.trim(),
+        plancia: trova("plancia-pannello").value,
+        utente: trova("chi-pannello").value,
+      }),
+    })
+      .then(function (fatto) {
+        pannelloNuovo.id = fatto.id;
+        return aggiornaIPannelli();
+      })
+      .catch(function (errore) {
+        trova("installa-pannello").disabled = false;
+        avvisa("avviso-installa", errore.message);
+      });
+  }
+
+  /* I pannelli trovati in rete: chi ha ADB aperto sulla 5555. Un tocco
+   * scrive l'indirizzo e controlla quel pannello. */
+  function cercaInRete() {
+    fermaAttesaDellaRete();
+    var tasto = trova("cerca-in-rete");
+    var lista = trova("trovati-in-rete");
+    tasto.disabled = true;
+    tasto.classList.add("al-lavoro");
+    avvisa("avviso-indirizzo", "");
+    mostraAiutoAdbRete(false);
+    ultimaRicercaPannello = { tipo: "rete" };
+    lista.hidden = true;
+    var etichetta = tasto.querySelector("span");
+    var primaEtichetta = etichetta ? etichetta.textContent : "";
+    if (etichetta) etichetta.textContent = due("Sto cercando…", "Searching…");
+    lavoroPannello(
+      due("Sto cercando i pannelli sulla rete di casa", "Searching the home network for panels"),
+      due("Comincio…", "Starting…"),
+    );
+    /* Mentre la ricerca va, si chiede al ponte a che punto e'. */
+    var aCheVa = setInterval(function () {
+      chiedi("api/pannelli/rete")
+        .then(function (r) {
+          if (!r || !r.inCorso || !r.totale) return;
+          lavoroPannello(
+            due(
+              "Sto cercando i pannelli su " + (r.rete ? r.rete + ".x" : "rete di casa"),
+              "Searching for panels on " + (r.rete ? r.rete + ".x" : "the home network"),
+            ),
+            due(
+              r.fatti + " di " + r.totale + " indirizzi controllati · trovati " + r.trovati,
+              r.fatti + " of " + r.totale + " addresses checked · " + r.trovati + " found",
+            ),
+            Math.round((r.fatti / r.totale) * 100),
+          );
+        })
+        .catch(function () {});
+    }, 700);
+    return chiedi("api/pannelli/rete", { method: "POST", body: "{}" })
+      .then(function (detto) {
+        var trovati = detto.trovati || [];
+        lista.textContent = "";
+        lista.hidden = false;
+        if (!trovati.length) {
+          var niente = vediPagina.createElement("li");
+          niente.className = "niente";
+          var doveRete = detto.rete
+            ? detto.rete + ".x"
+            : due("la rete di casa", "the home network");
+          var contattati = detto.contattati || 0;
+          if (detto.adbRotto) {
+            /* Non e' la rete e non e' il pannello: e' adb, dentro l'add-on,
+             * che non parte. Lo si dice con la sua ragione. */
+            niente.textContent =
+              detto.perche ||
+              due(
+                "Il programma adb dentro l'add-on non parte. Riavvia l'add-on.",
+                "The adb program inside the add-on doesn't start. Restart the add-on.",
+              );
+          } else if (detto.senzaRete) {
+            /* Home Assistant non ci ha detto qual e' la rete di casa. */
+            niente.textContent = due(
+              "Non riesco a leggere la rete di casa da Home Assistant. Scrivi l'indirizzo del pannello qui sotto.",
+              "I can't read the home network from Home Assistant. Type the panel's address below.",
+            );
+          } else if (contattati > 0) {
+            /* L'add-on arriva alla rete: il pannello o ha l'ADB di rete spento,
+             * o sta su un'altra sottorete. La guida eWeLink, col tasto Riprova. */
+            niente.textContent = due(
+              "Ho contattato " +
+                contattati +
+                " dispositivi su " +
+                doveRete +
+                ", ma nessuno ha l'ADB di rete aperto.",
+              "I reached " +
+                contattati +
+                " devices on " +
+                doveRete +
+                ", but none has network ADB open.",
+            );
+            lista.appendChild(niente);
+            mostraAiutoAdbRete(true);
+            return;
+          } else {
+            /* Zero risposte su una /24 intera: l'add-on non arriva a quella
+             * rete, o il pannello sta altrove. Non e' l'ADB: e' la rete. */
+            niente.textContent = due(
+              "Non ho raggiunto nessun dispositivo su " +
+                doveRete +
+                ". Il pannello è su questa rete? Potrebbe essere su un'altra (per esempio una rete ospiti, o 192.168.0.x). Prova a scrivere il suo indirizzo qui sotto.",
+              "I didn't reach any device on " +
+                doveRete +
+                ". Is the panel on this network? It might be on another one (a guest network, or 192.168.0.x). Try typing its address below.",
+            );
+          }
+          lista.appendChild(niente);
+          return;
+        }
+        trovati.forEach(function (uno) {
+          var riga = vediPagina.createElement("li");
+          var scegli = unTasto("", "tenue scegli-pannello");
+          scegli.appendChild(unDisegno("ic-pannello"));
+          var parole = vediPagina.createElement("span");
+          var forte = vediPagina.createElement("b");
+          forte.textContent =
+            MODELLI_DEI_PANNELLI[uno.modello] || uno.nomeDelModello || due("Pannello", "Panel");
+          parole.appendChild(forte);
+          var dove = vediPagina.createElement("small");
+          /* Un pannello con l'ADB di rete acceso che aspetta il «Consenti»:
+           * si dice cosa fare, sul pannello, prima di toccarlo qui. */
+          dove.textContent =
+            uno.indirizzo +
+            (uno.gia ? due(" · già in elenco", " · already listed") : "") +
+            (uno.daAutorizzare
+              ? due(
+                  " · tocca «Consenti» sullo schermo del pannello",
+                  " · tap “Allow” on the panel's screen",
+                )
+              : "");
+          parole.appendChild(dove);
+          scegli.appendChild(parole);
+          scegli.disabled = Boolean(uno.gia);
+          scegli.addEventListener("click", function () {
+            trova("indirizzo-pannello").value = uno.indirizzo;
+            controllaIlPannello();
+          });
+          riga.appendChild(scegli);
+          lista.appendChild(riga);
+        });
+      })
+      .catch(function (errore) {
+        avvisa("avviso-indirizzo", errore.message);
+      })
+      .then(function () {
+        clearInterval(aCheVa);
+        if (etichetta) etichetta.textContent = primaEtichetta;
+        lavoroPannello("");
+        tasto.disabled = false;
+        tasto.classList.remove("al-lavoro");
+      });
+  }
+
+  trova("cerca-in-rete").addEventListener("click", cercaInRete);
+  trova("cerca-pannello").addEventListener("click", controllaIlPannello);
+  trova("indirizzo-pannello").addEventListener("keydown", function (evento) {
+    if (evento.key === "Enter") controllaIlPannello();
+  });
+  /* «Riprova»: rifà l'ultima ricerca — la scansione, o l'indirizzo scritto —
+   * dopo che l'utente ha acceso l'ADB di rete e riavviato il pannello. */
+  trova("riprova-adb").addEventListener("click", function () {
+    mostraAiutoAdbRete(false);
+    if (ultimaRicercaPannello && ultimaRicercaPannello.tipo === "indirizzo") controllaIlPannello();
+    else cercaInRete();
+  });
+  trova("installa-pannello").addEventListener("click", installaIlPannello);
+  trova("copia-analisi").addEventListener("click", copiaLAnalisi);
+  trova("chiudi-analisi").addEventListener("click", function () {
+    trova("scheda-analisi").hidden = true;
+  });
+  trova("aggiungi-pannello").addEventListener("click", function () {
+    pannelloNuovo = { verificato: null, id: "" };
+    ultimaRicercaPannello = null;
+    trova("indirizzo-pannello").value = "";
+    trova("nome-pannello").value = "";
+    trova("trovati-in-rete").hidden = true;
+    mostraAiutoAdbRete(false);
+    disegnaLaVerifica(null);
+    disegnaIlNuovoPannello();
+  });
+
   /* ─── Le plance ─────────────────────────────────────────────────────────────
    *
    * Una riga per plancia: come si chiama, che tipo e', chi la vede, e due
@@ -2601,6 +3971,8 @@
     /* Il tema di Home Assistant si cambia senza ricaricare questa pagina: lo
      * si riguarda a ogni giro, e costa una lettura. */
     ilTemaDiCasa();
+    /* I pannelli col loro giro: se uno sta lavorando li guarda gia' lui. */
+    if (!giroDeiPannelli) aggiornaIPannelli();
     return chiedi("api/stato")
       .then(function (stato) {
         lUltimoStato = stato;

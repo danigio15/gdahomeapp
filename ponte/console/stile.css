@@ -1521,6 +1521,19 @@ summary:focus-visible,
   margin-top: 4px;
 }
 
+/* Un tasto dal testo lungo («Installa GdAHome OS — al resto pensiamo noi»)
+ * su un telefono va a capo, invece di allargare la colonna: prima usciva
+ * dalla scheda, e la barra dei passi con lui. */
+.tappa-corpo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tappa-corpo .bottoni > button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
 .tappa-corpo .avviso {
   margin: 0;
 }
@@ -2015,6 +2028,34 @@ code {
 
 /* ─── La domanda prima di togliere ───────────────────────────────────────── */
 
+/* Gli altri pannelli (Shelly, display Android) nella tappa dell'ADB: chiusi,
+ * per chi ha un NSPanel non fanno rumore. */
+.altro-pannello {
+  margin-top: 12px;
+  border-top: 1px solid var(--bordo);
+  padding-top: 10px;
+}
+
+.altro-pannello summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Il testo dell'analisi di un pannello: va copiato com'e', quindi a spazi
+ * fissi, e scorre da se' invece di allungare la pagina. */
+.testo-analisi {
+  max-height: 60vh;
+  overflow: auto;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-piccolo, 8px);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .conferma {
   width: min(420px, calc(100% - 32px));
   padding: 24px;
@@ -2332,4 +2373,695 @@ code {
   margin: 0;
   font-size: 14px;
   line-height: 1.45;
+}
+
+/* ─── I pannelli a muro ─────────────────────────────────────────────────────
+   La riga di un pannello e' quella dei telefoni; in piu' i passi di un lavoro
+   (installazione, aggiornamento) sotto il nome, e nella pagina del pannello
+   nuovo le verifiche e i campi. */
+.chip.blu {
+  color: var(--acceso);
+  background: var(--acceso-soft);
+}
+
+/* Il logo dell'accensione che non e' andato: l'etichetta e, sotto, il perche'. */
+.chip.rosso {
+  color: var(--male);
+  background: var(--male-soft);
+}
+
+.elenco .nome .perche-del-logo {
+  display: block;
+  font-size: 12px;
+  color: var(--male);
+  overflow-wrap: anywhere;
+}
+
+.elenco .nome b.attesa {
+  color: var(--giallo);
+}
+
+.elenco .nome b.male {
+  color: var(--male);
+}
+
+.riga-pannello .nome {
+  min-width: 0;
+}
+
+.lavoro-passi {
+  list-style: none;
+  margin: 12px 0 2px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.lavoro-passi > li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: start;
+  column-gap: 10px;
+  color: var(--terzo);
+}
+
+.lavoro-passi .segno {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--linea-forte);
+}
+
+.lavoro-passi .segno .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.lavoro-passi .parole {
+  display: grid;
+  gap: 1px;
+  line-height: 1.35;
+}
+
+.lavoro-passi .parole b {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.lavoro-passi .parole small {
+  font-size: 12.5px;
+}
+
+.lavoro-passi > li[data-stato="fatto"] {
+  color: var(--tenue);
+}
+
+.lavoro-passi > li[data-stato="fatto"] .segno {
+  border-color: transparent;
+  color: #fff;
+  background: var(--bene);
+}
+
+.lavoro-passi > li[data-stato="adesso"] {
+  color: var(--testo);
+}
+
+.lavoro-passi > li[data-stato="adesso"] .segno {
+  border-color: var(--acceso);
+  border-top-color: transparent;
+  animation: gira-il-segno 0.9s linear infinite;
+}
+
+.lavoro-passi > li[data-stato="male"] {
+  color: var(--male);
+}
+
+.lavoro-passi > li[data-stato="male"] .segno {
+  border-color: transparent;
+  color: var(--male);
+  background: var(--male-soft);
+}
+
+.lavoro-passi .barra {
+  grid-column: 2;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--linea);
+}
+
+.lavoro-passi .barra > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acceso);
+}
+
+.viaggio {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.viaggio small {
+  color: var(--tenue);
+}
+
+.viaggio .barra {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--linea);
+}
+
+.viaggio .barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acceso);
+}
+
+/* Il riavvio seguito di un pannello (`laBarraDelRiavvio` in console.js):
+ * cosa succede adesso, tre tratti uguali — uno per fase — che si riempiono,
+ * e sotto i nomi delle fasi coi secondi. Blu mentre va, verde quando il
+ * pannello e' tornato, giallo o rosso se una fase non e' arrivata. */
+.riavvio {
+  --riavvio-pieno: var(--acceso);
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--acceso-soft);
+}
+
+.riavvio[data-fase="tornato"] {
+  --riavvio-pieno: var(--bene);
+  background: var(--bene-soft);
+}
+
+.riavvio[data-gravita="giallo"] {
+  --riavvio-pieno: var(--giallo);
+  background: var(--giallo-soft);
+}
+
+.riavvio[data-gravita="male"] {
+  --riavvio-pieno: var(--male);
+  background: var(--male-soft);
+}
+
+.riavvio.nel-passo {
+  grid-column: 2;
+  margin-top: 6px;
+}
+
+.riavvio-testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.riavvio-testa > b {
+  color: var(--testo);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.riavvio[data-fase="tornato"] .riavvio-testa > b {
+  color: var(--bene);
+}
+
+.riavvio[data-gravita="giallo"] .riavvio-testa > b {
+  color: var(--giallo);
+}
+
+.riavvio[data-gravita="male"] .riavvio-testa > b {
+  color: var(--male);
+}
+
+.riavvio-secondi {
+  color: var(--tenue);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.riavvio-barra {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.riavvio-barra .tratto {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--linea-forte);
+}
+
+.riavvio-barra .tratto > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--riavvio-pieno);
+  transition: width 0.6s ease;
+}
+
+/* Da fermo: le fasi arrivate in grigio, quella che non e' arrivata col
+ * colore del guaio. Tutto rosso sembrava finito. */
+.riavvio[data-fase="fermo"] .tratto[data-stato="fatto"] > i {
+  background: var(--terzo);
+}
+
+.riavvio-fasi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riavvio-fasi > li {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  color: var(--terzo);
+  line-height: 1.3;
+}
+
+.riavvio-fasi > li > b {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.riavvio-fasi > li > small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.riavvio-fasi > li[data-stato="fatto"] {
+  color: var(--tenue);
+}
+
+.riavvio-fasi > li[data-stato="adesso"] {
+  color: var(--testo);
+}
+
+.riavvio-fasi > li[data-stato="male"] {
+  color: var(--riavvio-pieno);
+}
+
+.riavvio-detto {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* La barretta nella mattonella dei pannelli della Casa. */
+.mattonella-parole > span.barretta-del-riavvio {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--linea-forte);
+}
+
+.barretta-del-riavvio > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acceso);
+  transition: width 0.6s ease;
+}
+
+.barretta-del-riavvio[data-fase="tornato"] > i {
+  background: var(--bene);
+}
+
+.barretta-del-riavvio[data-gravita="giallo"] > i {
+  background: var(--giallo);
+}
+
+.barretta-del-riavvio[data-gravita="male"] > i {
+  background: var(--male);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riavvio-barra .tratto > i,
+  .barretta-del-riavvio > i {
+    transition: none;
+  }
+}
+
+@keyframes gira-il-segno {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lavoro-passi > li[data-stato="adesso"] .segno {
+    animation: none;
+    border-top-color: var(--acceso);
+  }
+}
+
+.in-riga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.campo {
+  min-width: 0;
+  flex: 1 1 200px;
+  max-width: 320px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--linea-forte);
+  background: var(--carta);
+  color: var(--testo);
+  font: inherit;
+  font-size: 16px;
+}
+
+.campi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 10px 0 8px;
+}
+
+.campi label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tenue);
+}
+
+.campi .campo,
+.campi .scelta {
+  max-width: none;
+  width: 100%;
+}
+
+.trovato {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--r);
+  background: var(--velo);
+  border: 1px solid var(--linea);
+}
+
+.trovato-testa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trovato-testa strong {
+  display: block;
+  font-size: 15px;
+}
+
+.trovato-testa span:not(.faccia) {
+  font-size: 13px;
+  color: var(--tenue);
+}
+
+.verifiche {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.verifiche li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verifiche li .ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--bene);
+}
+
+.verifiche li[data-esito="giallo"] .ic {
+  color: var(--giallo);
+}
+
+.verifiche li[data-esito="male"] {
+  color: var(--male);
+}
+
+.verifiche li[data-esito="male"] .ic {
+  color: var(--male);
+}
+
+.avviso.visibile {
+  display: block;
+}
+
+button.al-lavoro {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Il pannello nuovo: quattro tappe una sotto l'altra, anche sullo schermo
+   largo (le due colonne di «Collega l'app» sono fatte per il QR accanto). */
+@media (min-width: 0) {
+  .tappe.in-colonna {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
+  }
+}
+
+/* I pannelli trovati in rete: uno per riga, si toccano. */
+.trovati-in-rete {
+  list-style: none;
+  margin: 12px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trovati-in-rete .niente {
+  font-size: 14px;
+  color: var(--tenue);
+}
+
+.scegli-pannello {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.scegli-pannello .ic {
+  width: 22px;
+  height: 22px;
+  color: var(--acceso);
+}
+
+.scegli-pannello span {
+  display: grid;
+  line-height: 1.25;
+}
+
+.scegli-pannello small {
+  font-weight: 500;
+  color: var(--tenue);
+}
+
+/* Un pannello al lavoro ha i passi sotto il nome: la faccia e il «⋯»
+   restano in cima, accanto al nome. */
+.elenco > li.riga-pannello.al-lavoro {
+  align-items: flex-start;
+}
+
+/* L'attesa di un pannello: una riga con un girello, mentre GdAHome aspetta
+   che si accenda l'ADB. */
+.attesa-rete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 4px;
+  font-size: 14px;
+  color: var(--tenue);
+}
+
+/* «Sto cercando / sto controllando»: un riquadro che si vede, con una barra
+   che si riempie (o che scorre, quando non si sa quanto manca). */
+.lavoro-pannello {
+  margin: 14px 0 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--acceso-soft);
+  border: 1px solid var(--linea-forte);
+}
+
+.lavoro-pannello-riga {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  color: var(--acceso-forte);
+}
+
+.lavoro-pannello small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--tenue);
+}
+
+.barra-avanti {
+  position: relative;
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--linea-forte);
+}
+
+.barra-avanti > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: var(--acceso);
+  transition: width 0.4s ease;
+}
+
+/* Senza percentuale la barra scorre: «sto lavorando, non so quanto manca». */
+.barra-avanti.scorre > span {
+  width: 35%;
+  animation: barra-scorre 1.3s ease-in-out infinite;
+}
+
+@keyframes barra-scorre {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-avanti.scorre > span {
+    animation: none;
+    left: 0;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+.girello {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--linea-forte);
+  border-top-color: var(--acceso);
+  animation: gira-il-segno 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girello {
+    animation: none;
+    border-top-color: var(--linea-forte);
+  }
+}
+
+/* La guida dei passaggi che tocca all'utente: i tocchi sul pannello per
+   accendere l'ADB. Numerata, chiara, dentro la tappa. */
+.guida {
+  margin: 10px 0 12px;
+  padding-left: 0;
+  list-style: none;
+  counter-reset: guida;
+  display: grid;
+  gap: 10px;
+}
+
+.guida > li {
+  counter-increment: guida;
+  position: relative;
+  padding-left: 36px;
+  min-height: 24px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--testo);
+}
+
+.guida > li::before {
+  content: counter(guida);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--acceso-soft);
+  color: var(--acceso-forte);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.fatto-adb {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bene-soft);
+  color: var(--bene);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Il riquadro «ADB di rete spento»: compare solo quando la 5555 rifiuta o la
+   rete e' vuota. Richiamo eWeLink, poi il tasto che riprova da solo. */
+.aiuto-adb {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--giallo-soft);
+  border: 1px solid var(--linea-forte);
+}
+
+.aiuto-adb-titolo {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--giallo);
+}
+
+.aiuto-adb .nota {
+  margin: 6px 0;
+}
+
+.aiuto-adb .guida {
+  margin: 10px 0 8px;
+}
+
+.aiuto-adb .tenue-piccola {
+  font-size: 13px;
+  color: var(--tenue);
+}
+
+.aiuto-adb .bottoni {
+  margin-top: 6px;
+}
+
+/* «Il pannello è pronto, premi»: il messaggio che riduce tutto a un tasto. */
+.pronto-messaggio {
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--acceso-soft);
+  color: var(--acceso-forte);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
 }

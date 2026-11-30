@@ -12,6 +12,7 @@
 /// guasto.
 library;
 
+import '../muro/sul_muro.dart';
 import '../ponte/errori.dart';
 import '../ponte/filo.dart';
 
@@ -166,7 +167,22 @@ class PannelloDellaPlancia {
   /// Italiano e' `dashboard.html`; le altre lingue hanno il loro suffisso, e
   /// se per una lingua la pagina non c'e' si torna all'italiano, che c'e'
   /// sempre.
-  String pagina(String lingua) {
+  ///
+  /// Con [muro] — GdAHome Muro, sul pannello — e' la pagina del solo pannello
+  /// (`muro.html`, `muro-en.html`): la stessa plancia con dentro soltanto il
+  /// pannello a muro e il suo menu di lato, senza le sezioni del telefono.
+  /// Il ponte la elenca fra le [varianti] quando la sa servire; un ponte che
+  /// non la elenca — uno di ieri, o una plancia senza pacchetto — da' la
+  /// pagina intera, come sempre.
+  String pagina(String lingua, {bool muro = false}) {
+    if (muro) {
+      final delMuro = lingua == 'it' ? 'muro.html' : 'muro-$lingua.html';
+      if (varianti.contains(delMuro)) return delMuro;
+      if (lingua != 'en' && varianti.contains('muro-en.html')) {
+        return 'muro-en.html';
+      }
+      if (varianti.contains('muro.html')) return 'muro.html';
+    }
     final voluta = lingua == 'it' ? 'dashboard.html' : 'dashboard-$lingua.html';
     if (varianti.contains(voluta)) return voluta;
     if (lingua != 'en' && varianti.contains('dashboard-en.html')) {
@@ -175,8 +191,10 @@ class PannelloDellaPlancia {
     return 'dashboard.html';
   }
 
-  /// Il percorso completo della pagina, dalla radice di Home Assistant.
-  String percorsoDellaPagina(String lingua) => '$base/legacy/${pagina(lingua)}';
+  /// Il percorso completo della pagina, dalla radice di Home Assistant. Sul
+  /// pannello a muro ([sulMuro]) e' quello della pagina del solo pannello.
+  String percorsoDellaPagina(String lingua, {bool? muro}) =>
+      '$base/legacy/${pagina(lingua, muro: muro ?? sulMuro)}';
 
   @override
   String toString() => 'PannelloDellaPlancia($percorso → $base)';

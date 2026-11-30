@@ -35,7 +35,183 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # I pezzi di GdAHome OS che l'add-on mette sui pannelli a muro: l'APK del
+  # sistema, il ponte Zigbee, le animazioni d'avvio (`ponte/muro/LEGGIMI.md`).
+  # Si costruiscono una volta sola, dal sorgente di GdAHome OS al commit fissato
+  # in `ponte/muro/ORIGINE.json`, e vanno in tutte le immagini: sono per il
+  # pannello (arm64), non per la macchina dell'add-on.
+  pezzi:
+    name: I pezzi di GdAHome OS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Da dove
+        id: da
+        run: |
+          echo "repository=$(jq -r .repository ponte/muro/ORIGINE.json)" >> "$GITHUB_OUTPUT"
+          echo "cartella=$(jq -r .cartella ponte/muro/ORIGINE.json)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(jq -r .commit ponte/muro/ORIGINE.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ steps.da.outputs.repository }}
+          ref: ${{ steps.da.outputs.commit }}
+          path: sorgente-os
+          sparse-checkout: ${{ steps.da.outputs.cartella }}
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: GdAHome OS (APK)
+        working-directory: sorgente-os/${{ steps.da.outputs.cartella }}
+        run: |
+          chmod +x gradlew
+          # Maven Central a volte risponde «429 Too Many Requests» (la 1.19.71
+          # si e' fermata cosi'): si riprova, con una pausa che cresce.
+          for prova in 1 2 3; do
+            GDAHOME_OS_CODICE="${{ github.run_number }}" ./gradlew --no-daemon --stacktrace :app:assembleRelease && break
+            [ "$prova" = 3 ] && exit 1
+            echo "::warning::Gradle non e' riuscito (prova $prova), riprovo fra $((prova * 60)) secondi"
+            sleep $((prova * 60))
+          done
+          mkdir -p "$GITHUB_WORKSPACE/pezzi"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/pezzi/GdAHome-OS.apk"
+      - name: Il ponte Zigbee (gdaserial, arm64)
+        run: |
+          cc="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          "$cc" -O2 -Wall -static \
+            -o pezzi/gdaserial-arm64-v8a \
+            "sorgente-os/${{ steps.da.outputs.cartella }}/native/gdaserial.c"
+          file pezzi/gdaserial-arm64-v8a
+      - name: Le animazioni d'avvio, e il logo dell'accensione
+        run: |
+          cp sorgente-os/${{ steps.da.outputs.cartella }}/os/bootanimation-*.zip pezzi/
+          cp sorgente-os/${{ steps.da.outputs.cartella }}/os/logo-gdahome.bin pezzi/
+      # La WebView per i display senza root con Android 7 (lo Shelly Wall
+      # Display ha la 51, la plancia chiede la 108): la WebView di Chromium
+      # 119, l'ultima per Android 7, libera (licenza BSD di Chromium), dal
+      # deposito ufficiale delle build di Chromium. Senza root Android la
+      # mette sopra quella di sistema solo se e' firmata con la stessa chiave:
+      # i display con il sistema di prova («test-keys») hanno le chiavi
+      # pubbliche di Android, e la si firma con quelle. L'add-on sceglie la
+      # firma guardando quella del pannello (`la-firma-dell-apk.js`).
+      - name: La WebView di Chromium per Android 7
+        run: |
+          set -euo pipefail
+          rev=1204232
+          curl -fsSL --retry 3 -o cw.zip "https://storage.googleapis.com/chromium-browser-snapshots/Android/$rev/chrome-android.zip"
+          unzip -q -j cw.zip chrome-android/apks/SystemWebView.apk -d wv
+          echo "8c5d4bcd84b29da47aa10ba440ea948a49c4acc9864f02ea21c24baeace4c576  wv/SystemWebView.apk" | sha256sum -c -
+          chiavi=https://raw.githubusercontent.com/aosp-mirror/platform_build/master/target/product/security
+          for f in testkey.pk8 testkey.x509.pem platform.pk8 platform.x509.pem; do
+            curl -fsSL --retry 3 -o "wv/$f" "$chiavi/$f"
+          done
+          (cd wv && sha256sum -c - <<'FINE'
+          495675d32e89a149d5abe191f4e9c0e218b9068714e9b53a7c91e164a0741a23  testkey.pk8
+          a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823f526e6dbde  testkey.x509.pem
+          1ad8ef556870edb70f69a9d3c112544c07de5162ba440d84d33f8bb0c5962875  platform.pk8
+          9837de028f460c35cc8d3fa45f14eecce30f6fbfe4b93d399aef1acb80c20d14  platform.x509.pem
+          FINE
+          )
+          firma="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner"
+          for k in testkey platform; do
+            "$firma" sign --key "wv/$k.pk8" --cert "wv/$k.x509.pem" --out "pezzi/webview-$k.apk" wv/SystemWebView.apk
+            "$firma" verify --min-sdk-version 24 "pezzi/webview-$k.apk"
+          done
+          rm -rf wv cw.zip
+      - name: Ci sono tutti
+        run: |
+          for pezzo in GdAHome-OS.apk gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin webview-testkey.apk webview-platform.apk; do
+            test -s "pezzi/$pezzo" || { echo "manca $pezzo"; exit 1; }
+          done
+          ls -la pezzi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pezzi-di-gdahome-os
+          path: pezzi/
+          retention-days: 7
+
+  # L'app GdAHome Muro, l'interfaccia del pannello: viaggia con i pezzi di
+  # GdAHome OS. E' l'app di casa (`app/`) con un'altra identita'
+  # (`com.gdahome.muro`) e un altro ingresso (`lib/main_muro.dart`).
+  #
+  # Si firma con la **chiave del pannello** (CHIAVE_PANNELLO), dedicata solo a
+  # questa app: non e' quella dell'app del telefono, che resta fuori da
+  # un'immagine pubblica. Deve restare sempre la stessa: un aggiornamento si
+  # installa sopra solo se la firma e' identica. Il numero di build e' quello
+  # della corsa, che cresce sempre: un pannello non torna mai indietro.
+  app-muro:
+    name: L'app GdAHome Muro
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      # Il pannello non guida, non inquadra QR code e non conta i passi: via
+      # navigatore, lettore e salute prima di costruire
+      # (`strumenti/app-del-muro.mjs`, e `src/muro` nella parte Android).
+      - name: Via quello che sul muro non serve
+        working-directory: app
+        run: node strumenti/app-del-muro.mjs
+      - run: flutter pub get
+        working-directory: app
+      - name: La chiave del pannello
+        working-directory: app
+        env:
+          CHIAVE: ${{ secrets.CHIAVE_PANNELLO }}
+          PAROLA: ${{ secrets.CHIAVE_PANNELLO_PASSWORD }}
+        run: |
+          if [ -z "$CHIAVE" ] || [ -z "$PAROLA" ]; then
+            echo "::error::Manca la chiave del pannello: segreti CHIAVE_PANNELLO e CHIAVE_PANNELLO_PASSWORD."
+            exit 1
+          fi
+          dove="$RUNNER_TEMP/pannello.jks"
+          printf '%s' "$CHIAVE" | tr -d '[:space:]' | base64 -d > "$dove"
+          {
+            echo "storeFile=$dove"
+            echo "storePassword=$PAROLA"
+            echo "keyAlias=gdahome-pannello"
+            echo "keyPassword=$PAROLA"
+          } > android/chiave.properties
+      - name: Il pacchetto
+        working-directory: app
+        env:
+          GDAHOME_APP_ID: com.gdahome.muro
+          CORSA: ${{ github.run_number }}
+        run: |
+          versione=$(tr -d '[:space:]' < ../ponte/VERSIONE)
+          mkdir -p "$GITHUB_WORKSPACE/app-muro"
+          # Una per processore: 64 bit (GdAHome-Muro.apk, gli NSPanel e quasi
+          # tutti i display) e 32 bit (GdAHome-Muro-arm.apk). L'add-on manda
+          # a ogni pannello la sua (`_muroPerIlPannello`): una con dentro
+          # tutti e due pesava il doppio, e ogni MB e' tempo di copia sul
+          # pannello. Stesso numero di versione per tutte e due.
+          for coppia in "android-arm64 arm64-v8a GdAHome-Muro.apk" "android-arm armeabi-v7a GdAHome-Muro-arm.apk"; do
+            set -- $coppia
+            GDAHOME_ABI="$2" flutter build apk --release \
+              --target-platform "$1" \
+              --target lib/main_muro.dart \
+              --build-name="$versione" \
+              --build-number="$CORSA" \
+              --dart-define=VERSIONE="$versione-$CORSA"
+            cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/app-muro/$3"
+          done
+          ls -la "$GITHUB_WORKSPACE/app-muro"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-gdahome-muro
+          path: app-muro/
+          retention-days: 7
+
   costruisci:
+    needs: [pezzi, app-muro]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -53,12 +229,40 @@ jobs:
             piattaforma: linux/386
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pezzi-di-gdahome-os
+          path: ponte/muro/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: app-gdahome-muro
+          path: ponte/muro/
+      # Le versioni dei pezzi, lette dagli APK: l'add-on le confronta con
+      # quelle sul pannello per sapere se c'e' da aggiornare.
+      - name: Le versioni dei pezzi
+        run: |
+          aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          leggi() { "$aapt" dump badging "$1" | sed -n "s/.*versionCode='\([0-9]*\)'.*versionName='\([^']*\)'.*/\1 \2/p" | head -1; }
+          read -r os_c os_n <<<"$(leggi ponte/muro/GdAHome-OS.apk)"
+          read -r mu_c mu_n <<<"$(leggi ponte/muro/GdAHome-Muro.apk)"
+          test -n "$os_c" && test -n "$mu_c"
+          jq -n --argjson oc "$os_c" --arg on "$os_n" --argjson mc "$mu_c" --arg mn "$mu_n" \
+            '{"com.gdahome.os": {codice: $oc, nome: $on}, "com.gdahome.muro": {codice: $mc, nome: $mn}}' \
+            > ponte/muro/versioni.json
+          cat ponte/muro/versioni.json
       - name: Versione e base
         id: dati
         run: |
-          versione=$(sed -n 's/^version: "\(.*\)"$/\1/p' ponte/config.yaml)
+          # Il numero che si rilascia sta in `ponte/VERSIONE`; il manifesto
+          # dice quello che il negozio offre, e lo porta avanti «Il negozio»
+          # qui sotto, a immagini pubblicate. Dentro l'immagine il manifesto
+          # deve dire il numero dell'immagine: lo si scrive qui, solo nella
+          # copia che si costruisce.
+          versione=$(tr -d '[:space:]' < ponte/VERSIONE)
           base=$(sed -n 's/^  ${{ matrix.arch }}: //p' ponte/build.yaml)
           test -n "$versione" && test -n "$base"
+          sed -i "s/^version: \".*\"$/version: \"$versione\"/" ponte/config.yaml
+          grep -q "^version: \"$versione\"$" ponte/config.yaml
           echo "versione=$versione" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
@@ -115,6 +319,83 @@ jobs:
             console.log(inDueParole(v));
             if (v.quali?.length) console.log(v.quali.join("\n"));
             if (v.stato === "modificata" || v.stato === "senza-origine") process.exit(1);
+      # «Manca GdAHome OS in questo add-on»: i pezzi non entravano nell'immagine
+      # e l'installazione si fermava. Qui si guarda dentro quella appena fatta.
+      - name: I pezzi di GdAHome OS sono nell'immagine
+        run: |
+          docker run --rm --platform ${{ matrix.piattaforma }} --entrypoint sh \
+            ghcr.io/${{ github.repository_owner }}/gdahome-${{ matrix.arch }}:${{ steps.dati.outputs.versione }} \
+            -c 'for p in GdAHome-OS.apk GdAHome-Muro.apk GdAHome-Muro-arm.apk versioni.json gdaserial-arm64-v8a bootanimation-86.zip bootanimation-120.zip logo-gdahome.bin webview-testkey.apk webview-platform.apk; do test -s /app/muro/$p || { echo "manca /app/muro/$p"; exit 1; }; done; ls -la /app/muro'
       - name: Pubblica gdahome-${{ matrix.arch }}
         if: github.ref == 'refs/heads/main'
         run: docker push ghcr.io/${{ github.repository_owner }}/gdahome-${{ matrix.arch }}:${{ steps.dati.outputs.versione }}
+
+  # ─── Il negozio: l'aggiornamento si offre quando le immagini ci sono ─────
+  #
+  # «Hai fatto uscire l'aggiornamento su HA ma è fallito su GitHub: lo devi
+  # pubblicare dopo che ha finito, altrimenti dà errore.» Il negozio di Home
+  # Assistant legge `version` da `ponte/config.yaml` su main: prima lo cambiava
+  # il merge, e l'aggiornamento compariva subito, venti minuti prima delle
+  # immagini — e per sempre, quando la costruzione falliva (la 1.19.71: Maven
+  # rispondeva «429 Too Many Requests»). Chi premeva «Aggiorna» si prendeva
+  # «An unknown error occurred with app …_gdahome».
+  #
+  # Ora il merge cambia solo `ponte/VERSIONE`, e il manifesto lo porta avanti
+  # questo lavoro, quando TUTTE le architetture sono su ghcr.io (`needs`: se
+  # ne manca una, qui non si arriva). Il gettone di serie non accende altri
+  # workflow, quindi l'etichetta si chiede a mano, con `workflow_dispatch`.
+  negozio:
+    name: Il negozio offre l'aggiornamento
+    needs: [costruisci]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+      - name: Il manifesto dice la versione pubblicata
+        id: negozio
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUESTA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # La versione di QUESTA corsa: quella delle immagini appena pubblicate.
+          versione=$(git show "$QUESTA:ponte/VERSIONE" | tr -d '[:space:]')
+          test -n "$versione"
+          for prova in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            ora=$(sed -n 's/^version: "\(.*\)"$/\1/p' ponte/config.yaml)
+            if [ "$ora" = "$versione" ]; then
+              echo "Il negozio offre gia' la $versione."
+              echo "fatto=no" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Una corsa vecchia che finisce dopo una nuova non torna indietro.
+            if [ "$(printf '%s\n%s\n' "$ora" "$versione" | sort -V | tail -1)" != "$versione" ]; then
+              echo "Il negozio offre gia' la $ora, piu' nuova della $versione: niente da fare."
+              echo "fatto=no" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sed -i "s/^version: \".*\"$/version: \"$versione\"/" ponte/config.yaml
+            git commit -q -am "Negozio: GdAHome $versione, immagini pubblicate"
+            if git push -q origin HEAD:main; then
+              echo "fatto=si" >> "$GITHUB_OUTPUT"
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "Il negozio ora offre la $versione."
+              exit 0
+            fi
+            sleep $((prova * 5))
+          done
+          echo "::error::il manifesto non si e' potuto portare alla $versione"
+          exit 1
+      - name: L'etichetta della versione
+        if: steps.negozio.outputs.fatto == 'si'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run l-etichetta.yml --ref main -f cosa=add-on -f commit=${{ steps.negozio.outputs.sha }}

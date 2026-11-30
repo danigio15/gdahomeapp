@@ -22,7 +22,50 @@ import {
   reverseLookup,
   translate,
 } from "./i18n.js";
-import { pivotKey } from "../i18n/source-index.js";
+
+/*
+ * The Italian → English index, on demand.
+ *
+ * It is the biggest single file of the dashboard — more than half a megabyte
+ * — and an Italian page never needs it to paint: Italian is what the shell is
+ * written in. The full dashboard registers it before anything runs
+ * (`core/l-indice-subito.js`, first import of `section-runtime.js`), so
+ * nothing changes there. The wall panel's page (`muro-runtime.js`) does not:
+ * an Italian panel never downloads it, and a panel in another language asks
+ * for it the first time a lookup needs it, and translates again when it has
+ * arrived.
+ */
+let pivotDellIndice = null;
+let indiceInArrivo = null;
+
+/** Register the index lookup (`pivotKey` of `i18n/source-index.js`). */
+export function conLIndice(funzione) {
+  if (typeof funzione === "function") pivotDellIndice = funzione;
+}
+
+/** Load the index if nobody registered it. Resolves when it is usable. */
+export function chiediLIndice() {
+  if (pivotDellIndice) return Promise.resolve(true);
+  if (indiceInArrivo) return indiceInArrivo;
+  indiceInArrivo = import("../i18n/source-index.js").then(
+    (modulo) => {
+      conLIndice(modulo.pivotKey);
+      if (scheduledRoot) scheduleTranslation(scheduledRoot);
+      return true;
+    },
+    () => {
+      indiceInArrivo = null;
+      return false;
+    },
+  );
+  return indiceInArrivo;
+}
+
+function pivotKey(text) {
+  if (pivotDellIndice) return pivotDellIndice(text);
+  chiediLIndice();
+  return null;
+}
 
 /*
  * Nodes whose *text* is markup, code or user input rather than UI copy.
@@ -56,6 +99,8 @@ const TRANSLATABLE_ATTRIBUTES = Object.freeze([
 export const OPT_OUT_ATTRIBUTE = "data-dm-no-i18n";
 
 const originalText = new WeakMap();
+/* Whether a pass ever rewrote anything on this page (see `translateTree`). */
+const maiRiscritto = { fatto: false };
 const originalAttributes = new WeakMap();
 
 /*
@@ -187,6 +232,7 @@ function applyTextNode(node, locale) {
   const next = `${match[1]}${translated}${match[3]}`;
   if (next === current) return false;
   node.nodeValue = next;
+  maiRiscritto.fatto = true;
   return true;
 }
 
@@ -205,6 +251,7 @@ function applyAttributes(element, locale) {
     const translated = translateSource(source.trim(), locale);
     if (translated !== element.getAttribute(name)) {
       element.setAttribute(name, translated);
+      maiRiscritto.fatto = true;
       changed = true;
     }
   }
@@ -217,6 +264,12 @@ function applyAttributes(element, locale) {
  */
 export function translateTree(rootNode, locale = getLocale()) {
   if (!rootNode) return 0;
+  /* In Italian there is nothing to translate — the shell is written in it —
+   * and a pass only ever puts back what an earlier pass in another language
+   * rewrote. When nothing was ever rewritten, the walk is skipped: on an
+   * Italian page (a wall panel, above all) it ran on every batch of states
+   * and every tap, to change nothing. */
+  if (resolveLocale(locale) === SOURCE_LOCALE && !maiRiscritto.fatto) return 0;
   const document = rootNode.ownerDocument || rootNode;
   const view = document?.defaultView || globalThis;
   if (!view.NodeFilter || !document.createTreeWalker) return 0;

@@ -14,6 +14,884 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.74
+
+- **All'accensione del pannello, una barra dice a che punto è.** GdAHome OS
+  (l'animazione d'avvio) e GdAHome Muro mostrano lo stesso logo fermo
+  dell'accensione con sotto una barra d'oro: cresce dal primo secondo, l'app
+  la continua da dove era, e si riempie quando la plancia si vede. Niente più
+  anello che gira, iniziali o schermo vuoto fra un pezzo e l'altro. Arriva
+  sui pannelli aggiornando GdAHome OS dalla pagina «Pannelli a muro».
+- **Dopo un riavvio il pannello entra nella casa appena c'è il Wi-Fi.** L'app
+  del pannello aspettava fino a mezzo minuto fra un tentativo e l'altro: il
+  Salone è entrato nella casa 35 secondi dopo che la rete c'era già. Ora
+  riprova al più ogni tre secondi, e l'analisi dice quando il Wi-Fi si è
+  collegato e ogni passo del collegamento con la casa.
+- **Riavviare un pannello a muro dice quando è tornato.** «Riavvia», nella
+  pagina «Pannelli a muro», adesso segue il pannello fino in fondo con una
+  barra a tre tratti: «Si spegne», «Android si accende», «GdAHome si apre».
+  Accanto ci sono i secondi e quanto ci vuole di solito (dalla seconda volta,
+  quanto ci ha messo quel pannello l'ultima volta). Il pannello è tornato
+  quando GdAHome sul pannello si è ricollegato alla casa: la barra diventa
+  verde e dice «Il pannello è tornato in 47 s», con i secondi di Android e di
+  GdAHome, poi dopo un po' la scheda torna quella di sempre. Se una fase non
+  arriva in tre minuti la barra si ferma, gialla o rossa, e dice dove (Android
+  che non risponde, GdAHome che non si ricollega) e cosa fare; gli altri tasti
+  restano liberi. La stessa barra c'è nel passo «Riavvio» dell'installazione,
+  e una più piccola nella mattonella «Pannelli a muro» della Casa. Il riavvio
+  lo segue l'add-on: si può chiudere la console e riaprirla, e si ritrova il
+  punto giusto.
+
+## 1.19.73
+
+- **«Collegato adesso» vuol dire collegato davvero, anche da fuori casa.** Un
+  telefono che entrava dal tramite e poi spariva — la rete persa, l'app
+  chiusa dal sistema — restava «collegato adesso» nella console per minuti,
+  mentre l'app stava ancora cercando la casa. Ora vale come in casa: un
+  minuto e mezzo senza sentirlo, e il collegamento si chiude. L'app, aperta,
+  si fa sentire da sola ogni mezzo minuto, quindi chi la sta usando non se
+  ne accorge.
+- **Nel registro ogni uscita ha la sua riga.** Accanto a «… è entrato da …»
+  c'è sempre «… è uscito da … dopo …», col perché («nessun segno di vita»,
+  «questo dispositivo è stato staccato» …) o «senza un perché» quando il
+  telefono se n'è andato e basta. Prima si scriveva solo qualche uscita, e
+  un telefono buttato fuori dal battito non lasciava traccia: guardando il
+  registro sembrava sempre dentro.
+
+## 1.19.72
+
+- **L'aggiornamento compare in Home Assistant solo quando è pronto.** Prima
+  compariva appena il rilascio era fatto, una ventina di minuti prima che le
+  immagini dell'add-on fossero pubblicate: chi premeva «Aggiorna» in quel
+  momento — o sempre, se la costruzione falliva, come con la 1.19.71 — si
+  prendeva «An unknown error occurred with app …_gdahome». Ora il numero
+  nuovo arriva al negozio solo dopo che le immagini di tutte le architetture
+  sono pubblicate.
+- **Mai più «502: Bad Gateway» senza spiegazione.** Se l'add-on non riesce
+  ad avviarsi — il disco di Home Assistant pieno, la porta dell'app già presa
+  da un altro programma — prima restava acceso ma muto, e la plancia nella
+  barra laterale diceva solo «502: Bad Gateway». Ora la porta della plancia si
+  apre per prima, sempre: con la porta dell'app occupata la plancia funziona
+  lo stesso e il registro dice quale porta cambiare; e se l'avvio cade, la
+  pagina dice «GdAHome non è partito» con il motivo, e l'add-on riprova da
+  solo ogni 30 secondi.
+
+## 1.19.71
+
+- **Le luci del pannello a muro si mettono in fila come vuoi.** Nella pagina
+  «Tutte le luci», dal config del muro, la riga «Ordine delle luci»: come
+  nella plancia (di serie, come prima), per stanza, per nome dalla A alla Z,
+  o a mano — trascinando le luci per la maniglia o con le frecce. Una luce
+  aggiunta dopo nella plancia va in fondo, una tolta sparisce.
+- **Il Clima del pannello a muro può essere quello del popup.** Nella pagina
+  Clima, la riga «Come si vede» offre le azioni rapide, uguali al popup
+  «Clima» della plancia: le linguette Freddo e Caldo, un tasto quadrato per
+  stanza che accende coi passi rapidi di ogni unità scelti nella plancia
+  principale (o spegne), e in Caldo la caldaia e le altre voci termiche col
+  loro ON e OFF. Di serie restano le schede del clima di sempre.
+- **Un pannello che perde ADB per un attimo non rovina più l'analisi (né
+  l'installazione).** Se il collegamento di adb resta appeso («device
+  offline») col pannello acceso — il Wi-Fi che si addormenta un attimo —
+  l'add-on si stacca, si ricollega e riprova da solo. Prima un'analisi del
+  Corridoio era quasi tutta «device offline», col pannello che dalla casa
+  dava segni di vita ogni cinque secondi.
+
+## 1.19.70
+
+- **L'animazione d'avvio è il logo dell'accensione che gira.** Stesso
+  fondo, stesso marchio, stessa scritta del logo che si vede appena acceso:
+  cambia solo l'anello d'oro, che si mette a girare. Niente più bagliore,
+  raggi ed entrata. E pesa un quarto: Android decodifica solo il riquadro
+  col disegno, non lo schermo intero, e ha più processore per accendersi.
+- **Nell'analisi, chi si apre prima della plancia.** Le app che Android
+  avvia mentre l'animazione è ancora sullo schermo: dicono dove vanno i
+  secondi fra «schermo pronto» e la fine dell'animazione.
+- **Nell'analisi, cosa serve per GdAHome OS senza Android.** Solo lettura:
+  kernel e driver del pannello (schermo, tocco, Wi-Fi, grafica), le
+  partizioni con la loro misura e come si riavvia verso quella di ripiego.
+  È il primo passo per provare un sistema tutto nostro sul pannello vero
+  senza perdere Android.
+- **L'accensione del pannello, tutta dello stesso colore.** Fra l'animazione
+  d'avvio e la plancia lo schermo cambiava sei volte: lampo bianco, nero,
+  «Riapro GdAHome tra 3…», l'attesa azzurra. Ora dall'animazione alla
+  plancia è tutto blu notte: GdAHome Muro parte di quel colore e la sua
+  attesa sul pannello è scura.
+- **Niente più conto alla rovescia all'accensione.** GdAHome OS apriva
+  GdAHome e poi, ad avvio finito, si rimetteva davanti e la riapriva dopo tre
+  secondi: alcuni secondi e tre schermate in più. Ora non succede.
+
+## 1.19.69
+
+- **Il logo dentro boot, anche con l'impronta già vecchia.** Sul Salone
+  l'impronta nella testata di `boot` non torna con nessuna ricetta sui dati
+  di adesso, eppure il pannello si accende: il programma d'avvio non la
+  controlla. Allora si scrivono i loghi e la testata resta com'è (l'impronta
+  non tornava prima e non torna dopo). Copia di sicurezza, riletture e
+  ripristino restano.
+
+## 1.19.68
+
+- **Il logo dentro boot: l'impronta Rockchip.** Sul Salone la copia di
+  `boot` ora arriva intera, ma l'add-on si fermava (giustamente): l'impronta
+  della testata non era quella di Android standard. Ora si provano sulla
+  copia le ricette note (SHA-1 o SHA-256, testata v0, v1 o v2 con dtbo e
+  dtb) e si scrive solo se una torna al byte con l'impronta che c'è; poi la
+  si rifà con la stessa ricetta. Se nessuna torna, non si tocca niente e il
+  messaggio dice com'è fatta la testata.
+
+## 1.19.67
+
+- **Il logo dentro boot: la copia arriva a pezzi.** Sul Salone la copia di
+  sicurezza di `boot` (24 MB) si interrompeva sul Wi-Fi al 97% e il logo non
+  si scriveva (giustamente: senza copia intera non si tocca niente). Ora la
+  copia arriva a pezzi da 4 MB, ognuno con la sua impronta, e un pezzo
+  interrotto si rimanda fino a tre volte.
+- **Gli errori di adb dicono l'errore**, non l'avanzamento («[ 97%] …»).
+- **Niente più barra della posizione del dito sopra la plancia.** L'opzione
+  sviluppatore di Android che disegna «P: 0/1 dX dY…» in alto (sullo Shelly
+  si era accesa) si spegne a ogni installazione e aggiornamento.
+
+## 1.19.66
+
+- **La WebView nuova si mette da sola sui display con Android 7.** Lo Shelly
+  Wall Display ha la WebView 51, la plancia chiede la 108. L'add-on porta la
+  WebView di Chromium 119 (libera, l'ultima per Android 7), firmata con le
+  chiavi di prova pubbliche di Android: i display col sistema di prova
+  («test-keys», come lo Shelly) la accettano sopra la loro, senza root.
+  L'add-on guarda prima chi firma la WebView del pannello e prova quella con
+  la stessa chiave; se è del produttore, lo dice. Dopo, GdAHome Muro si
+  riapre e usa la WebView nuova. L'utente non fa niente.
+- **Il logo GdAHome anche dove l'accensione lo prende davvero.** Sul Salone
+  il logo era scritto nella partizione `resource`, ma il programma d'avvio
+  dei Rockchip lo prende prima dall'immagine `boot`, che ha le sue risorse
+  dentro: lì c'era ancora SONOFF. Ora il logo si scrive anche dentro `boot`,
+  con la sua copia di sicurezza, ogni pezzo riletto, e l'impronta della
+  testata rifatta. Un `boot` con un'impronta che non si sa rifare non si
+  tocca; un errore a metà rimette `boot` identico a prima.
+- **Shelly e display MediaTek: via le app di fabbrica inutili.** Collaudi,
+  registro di debug, esploratore file, mappa Baidu, SIM, campioni: si
+  spengono come le app inutili dei Sonoff. L'app Shelly, il termico e la
+  connettività restano.
+- **L'analisi dice chi ha firmato la WebView**: se è una chiave di prova
+  pubblica di Android, una WebView nuova si potrà mettere senza root.
+
+## 1.19.65
+
+- **Shelly Wall Display: niente più app che si chiude da sola.** La WebView
+  dello Shelly è troppo vecchia per la plancia, e su Android 7 la WebView sta
+  dentro l'app: GdAHome Muro cadeva a ogni apertura. Ora l'app chiede prima
+  ad Android che WebView c'è; sotto la 108 non apre la plancia e dice quale
+  versione c'è e cosa fare.
+- **La WebView si aggiorna da sola anche negli aggiornamenti**, non solo
+  alla prima installazione: se quella del pannello è sotto la 108 e in
+  `/share/gdahome-os/webview.apk` c'è quella da mettere, l'add-on la mette.
+- **Chrome e la WebView in uso non si spengono mai** nell'installazione
+  senza root: su Android 7 spesso è Chrome a fare da WebView.
+- **La WebView si legge davvero nella verifica**: Android scrive la versione
+  rientrata, e la ricerca voleva un solo spazio.
+- **L'analisi gira anche senza root** (lo Shelly), con il motivo dei crash e
+  lo stato della WebView.
+- **Logo dell'accensione**: sul Salone il logo GdAHome adesso è scritto nella
+  partizione `resource`, ma all'accensione esce ancora SONOFF. L'analisi
+  legge anche le risorse dentro le immagini `boot` e `recovery`, per trovare
+  da dove viene.
+- **Musica: il riquadro della radio resta nello schermo.** Con lo schermo
+  stretto o il testo grande «Cerca», le radio italiane e il piede uscivano
+  dal bordo destro.
+
+## 1.19.64
+
+- **Il logo GdAHome si scrive anche sul Salone.** Il messaggio nuovo della
+  1.19.63 ha detto il perché: «dd: conv option disabled». Il `dd` del
+  pannello non conosce l'opzione per scrivere a metà della partizione, e si
+  fermava senza scrivere niente: il disco non era mai cambiato. Ora, quando
+  manca, si scrive in un altro modo che non tronca niente, provato prima su
+  un file usa e getta: se la prova non torna, non si scrive.
+- **GdAHome anche sui display con Android 7**, come lo Shelly Wall Display.
+  GdAHome Muro e GdAHome OS adesso girano dal 7 in su: il limite dell'8
+  veniva dalla pagina Salute del telefono, che sul pannello non c'è. In
+  GdAHome OS la notifica del servizio usava una funzione che c'è solo
+  dall'8, e sul 7 il servizio non sarebbe partito.
+- **La WebView si legge anche su Android 7**, e si dice quale pacchetto la
+  fa. Una WebView troppo vecchia per la plancia (sotto la 108) non è più
+  «si aggiorna durante l'installazione» quando non c'era niente da mettere.
+  Si può mettere l'APK di una WebView recente (per Android 7 la 119) in
+  `/share/gdahome-os/webview.apk`: la verifica lo vede e l'installazione la
+  mette, se Android la accetta.
+- **Shelly Wall Display: la sequenza vera** per accendere l'ADB è
+  H F H H F F F F. E nella verifica non c'è più la frase che diceva che il
+  software del produttore si spegne tutto: l'app Shelly resta.
+
+## 1.19.63
+
+- **Il logo dell'accensione prova a scrivere anche dove il pannello non si
+  lascia.** Sul Salone il logo GdAHome si scriveva ma rileggendolo non era
+  lui: l'add-on rimetteva l'originale e si fermava. Se il kernel tiene la
+  partizione del logo in sola lettura, ora la apre per la scrittura e poi la
+  richiude com'era; un pezzo arrivato rovinato sul pannello si rimanda.
+- **Quando la scrittura non torna, si sa perché.** Il messaggio dice cosa ha
+  risposto la scrittura, se la partizione era in sola lettura e cosa dice il
+  pannello della sua memoria. L'analisi, nella sezione del logo, dice se la
+  partizione si lascia scrivere.
+
+## 1.19.62
+
+- **Com'è andato il logo dell'accensione, si vede.** Il logo GdAHome lo
+  mette l'add-on da solo, ma quando non ci riusciva il perché restava
+  nascosto: sul Salone e sul Corridoio era ancora quello SONOFF, senza una
+  parola. Ora la riga del pannello in console dice «logo GdAHome», oppure
+  «logo SONOFF: non cambiato» con sotto il motivo per intero.
+- **«Riprova il logo GdAHome»** nel menu del pannello, quando l'ultimo
+  tentativo è andato male.
+- **L'analisi ha la sezione «Il logo GdAHome, detto dall'add-on»**: l'esito
+  dell'ultimo tentativo, l'ora e i loghi lasciati com'erano, col perché.
+
+## 1.19.61
+
+- **Il logo GdAHome all'accensione adesso funziona.** Sul Salone si fermava
+  con «Qualcosa non ha funzionato»: la copia di sicurezza della partizione
+  stava in una cartella che solo il root può leggere, e `adb` la scarica
+  senza root. Ora passa da `/data/local/tmp` e da lì se ne va. Non era stato
+  scritto niente: la copia viene prima di ogni scrittura.
+- **Il logo non è una scelta.** Si mette da solo su ogni pannello con
+  GdAHome OS: dopo l'installazione, dopo ogni aggiornamento e al giro degli
+  aggiornamenti; se c'è già non si riscrive. Nel menu resta solo «Logo
+  capovolto: giralo», per il verso. «Rimetti il software Sonoff» rimette
+  prima anche il logo SONOFF, dalla copia.
+- **«Aggiorna il software» nel menu del pannello**, per non aspettare il giro
+  automatico: nella console, e anche sul pannello stesso, nel menu di lato
+  sotto «Informazioni», accanto a «Riavvia il pannello». L'aggiornamento lo fa
+  l'add-on, e l'app si riapre da sola.
+- **Il tasto della luce si riempie giusto.** Al tocco di una luce spenta
+  compariva prima una striscia gialla in fondo, sotto «Spenta», e il tasto si
+  riempiva solo quando rispondeva la casa; spegnendola restava scritto
+  «Accesa» sul tasto già spento. Ora il tasto sa anche da spento fin dove si
+  riempirà, e la scritta cambia insieme al colore.
+- **Tutti i tasti luce della plancia a muro sono uguali.** Una luce col
+  disegno (o la foto) scelto in configurazione usciva ancora come riquadro con
+  l'immagine e l'interruttore piccolo; ora è la stessa tessera «tutta tasto»
+  delle altre, su ogni schermo (pannello, tablet, browser), col disegno come
+  fondo: spenta il disegno è spento, accesa ci sale sopra l'ambra fin dove è
+  la luminosità.
+- **Le tessere col disegno sul pannello avevano perso lo stile**: la pagina
+  leggera del pannello (1.19.59) non caricava il foglio dei riquadri con
+  l'immagine. Ora lo carica.
+- **Sui tasti delle luci niente più «Spenta»/«Accesa».** Sull'86, sotto un
+  nome su due righe, la parola usciva dal tasto. Lo stato lo dice il colore,
+  e la luminosità il riquadrino in alto; la parola resta solo per «Non
+  trovata».
+- **Il logo anche sul Corridoio (86).** Le sue immagini SONOFF hanno
+  tavolozze più corte (239 e 210 colori) e tre sono la stessa icona girata di
+  un quarto: prima si sarebbero scartate senza dirlo. Ora il disegno GdAHome
+  si porta al numero di colori dello stampo, e ogni icona girata riceve il
+  logo girato allo stesso modo. Se nessun logo si sa riempire, la console lo
+  dice invece di dire «fatto».
+- Se il logo non va, la console dice il perché vero, non «Qualcosa non ha
+  funzionato».
+- **La prossimità nell'analisi.** GdAHome Muro scrive nel registro le misure
+  del sensore (al più una ogni due secondi) e ogni «vicino»/«lontano» col
+  fondo che ha imparato; l'analisi le mostra nella sezione «La prossimità».
+  Serve a capire perché un pannello non va a riposo.
+
+## 1.19.60
+
+- **Il logo GdAHome all'accensione.** Il logo SONOFF che compare appena si
+  accende il pannello, prima di Android, lo disegna il bootloader da quattro
+  immagini nella partizione «resource». Nel menu di ogni pannello ci sono
+  tre voci nuove: «Logo GdAHome all'accensione», «Logo capovolto: giralo» (se
+  al riavvio esce a testa in giù) e «Rimetti il logo SONOFF». Nella stessa
+  partizione c'è l'albero dei dispositivi, senza il quale il pannello non
+  parte: per questo prima si fa una copia della partizione (sul pannello e in
+  `/share/gdahome-os/logo-dell-accensione/`, controllata da tutte e due le
+  parti), poi si scrivono solo le immagini dei loghi, lunghe al byte come
+  quelle di SONOFF, e ogni scrittura si rilegge dal disco; se non torna, si
+  rimette subito l'originale. Un logo che non è né quello di SONOFF né il
+  nostro non si tocca.
+- **Il registro del pannello dice quando la plancia si vede** anche quando lo
+  dice la pagina stessa, non solo alla scadenza del velo: l'analisi trova il
+  momento esatto.
+
+## 1.19.59
+
+- **Il pannello riceve solo la sua plancia.** Al pannello a muro l'add-on
+  serviva la plancia del telefono per intero — l'Energia coi grafici, gli
+  editor della Configurazione, l'assistenza, le Segnalazioni, la Salute, la
+  Casa 3D — per poi coprirla col pannello: dodici megabyte di codice da
+  leggere ad ogni accensione, per disegnare sotto un coperchio. Adesso il
+  pannello chiede una pagina sua, `muro.html`, con dentro il pannello, il suo
+  menu di lato e le fondamenta che usano (la lingua, il tema, il filo con la
+  casa, gli stati in diretta): **2,8 MB invece di 12**. Il resto non è
+  spento: non c'è proprio, e il pannello non lo scarica. Provato in Chromium
+  con la CPU rallentata sei volte: il pannello compare in 3,4 secondi invece
+  di 12,6, con meno della metà della memoria, e le pagine sono identiche a
+  prima pixel per pixel. Un add-on di ieri non ha la pagina del muro, e
+  l'app del pannello apre quella intera come sempre.
+- **Sul pannello la configurazione non si apre più.** Il dito tenuto
+  sull'orologio (o il PIN giusto) apriva l'editor della plancia; adesso apre
+  il menu di lato, che è l'unico menu del pannello. La plancia del pannello
+  si sceglie e si configura dall'add-on.
+- **Anche la plancia del telefono pesa meno in italiano.** L'indice che
+  traduce l'italiano del guscio nelle altre lingue (mezzo megabyte) si
+  scarica solo dove serve, e in italiano la passata di traduzione non
+  percorre più la pagina a ogni cambio di stato.
+- **«Riavvia» riavvia davvero.** Il tasto mandava il riavvio al pannello e
+  taceva qualunque errore: la console diceva «si sta riavviando» a un
+  pannello acceso da dodici ore. Ora si prova il modo più diretto di Android,
+  poi gli altri due, e si guarda che il pannello si sia spento o sia
+  ripartito; se resta acceso come prima, o non risponde, la console lo dice.
+- **L'analisi disegna i loghi dell'accensione.** Nella partizione del logo
+  SONOFF ci sono quattro immagini (750×1334 e 750×750, non compresse, a 256
+  colori): l'analisi le disegna a caratteri, per sapere qual è quella che si
+  vede e in che verso è, e dice come è girato lo schermo. Sempre solo
+  lettura: serve a scrivere un logo GdAHome della stessa forma al suo posto.
+
+## 1.19.58
+
+- **L'analisi misura l'avvio della plancia passo per passo.** Sul Salone,
+  dall'app che parte alla plancia che si vede passano 32–35 secondi anche con
+  la plancia già sul pannello. L'app del pannello ora scrive nel registro
+  quando il suo servitore è pronto, quando la pagina comincia e quando è
+  caricata: si vede dove se ne va il tempo.
+- **L'analisi legge la tabella della partizione del logo SONOFF** (la
+  «resource» dei Rockchip): ogni pezzo col suo posto e la sua misura, e per
+  le immagini larghezza, altezza e formato. Solo lettura: serve a preparare
+  un logo GdAHome della stessa forma.
+
+## 1.19.57
+
+- **La ricarica notturna riparte se si interrompe, e si ferma sempre
+  all'ora stabilita.** Prima un'auto staccata anche un attimo chiudeva la
+  notte (e non ripartiva più), e una modalità cambiata durante la notte la
+  faceva da parte (e alle 5 non si fermava più). Ora, dentro la fascia:
+  - se evcc cambia modalità, la casa rimette Veloce (al più ogni due minuti,
+    al più sei volte a notte);
+  - se l'auto si stacca, la notte resta aperta: rimessa la spina, riparte;
+  - se l'auto è collegata ma ferma, con la batteria sotto il limite, dopo
+    cinque minuti la si sveglia (al più due volte a notte);
+  - se la ricarica la avvii tu a mano, all'ora stabilita si ferma lo stesso;
+  - se la batteria è al limite, non si fa niente.
+- **Via la striscia chiara di lato sul pannello a riposo.** La cattura dello
+  schermo del Salone l'ha trovata: una colonna di un pixel col colore dello
+  sfondo chiaro della pagina, rimasta scoperta sul bordo sotto il riposo
+  nero. A riposo ora anche il fondo della pagina è scuro.
+- **Il pannello del Corridoio va di nuovo a riposo.** Il suo sensore di
+  prossimità non dice 0 o 1 come quello del Salone: dà una misura che non va
+  mai a zero (12, 14, 18… a stanza vuota), e l'app la leggeva come «c'è
+  sempre qualcuno». Ora, se il sensore misura, l'app impara il suo valore a
+  stanza vuota e «vicino» è uno scarto netto sopra quello.
+- **I nomi delle luci si leggono tutti.** Sul pannello piccolo «Lampadario
+  Cucina» e «Corridoio Bagno» finivano coi puntini: ora il nome va su due
+  righe.
+- **L'analisi prova la rete con pacchetti più piccoli** quando verso il
+  pannello va lenta: sul Corridoio arrivano 0,07 MB/s e si perdono i
+  pacchetti grandi, ed è per questo che la plancia ci mette più di un minuto
+  ad apparire dopo un aggiornamento (79 secondi misurati).
+- L'analisi, nella parte «Avvio», mostra le righe più recenti dell'app (prima
+  si fermava alle prime e tagliava quelle che servono).
+
+## 1.19.56
+
+- **All'accensione la plancia arriva prima.** Dall'analisi del Salone,
+  Android è pronto in 32 secondi; poi GdAHome OS disegnava la sua schermata
+  (4 secondi, a pannello appena acceso), aspettava ancora mezzo secondo e
+  solo dopo apriva GdAHome. Ora apre GdAHome per prima cosa, e la sua
+  schermata si prepara dietro.
+- **Via anche mosquitto, il server MQTT di Sonoff.** Sul Corridoio girava
+  ancora, dalla stessa cartella di zgateway: la pila Zigbee di Silicon Labs
+  che Sonoff usa per il suo gateway. Ora la cartella va da parte tutta, coi
+  suoi programmi fermati prima (ritocco 7). «Rimetti Sonoff» la rimette, e
+  rimette le cose all'indietro: la cartella prima del suo file.
+- **Fra i programmi che partono all'avvio non c'è più niente di Sonoff**
+  (sul Salone, e sul Corridoio con questa versione): restano Android, i pezzi
+  della scheda Rockchip e GdAHome.
+- **L'analisi dice quando la plancia si vede**, accanto ai passi
+  dell'accensione: si sa quanto del minuto d'avvio è della plancia.
+- **L'analisi fotografa i bordi dello schermo**: per la striscia chiara sul
+  lato del Salone a riposo. Nella pagina della plancia non c'è (lo schermo
+  di riposo la copre fino all'ultimo pixel): se non c'è nemmeno nella
+  cattura di Android, è il vetro o la luce dello schermo.
+
+## 1.19.55
+
+- **Sul pannello a muro niente tasto dell'assistente.** Il cerchio blu in
+  basso a destra galleggiava sopra le luci: sul pannello non c'è più.
+- **La luce toccata cambia colore all'istante.** Prima la card cambiava col
+  disegno di tutto il pannello, fatto dentro il tocco: un paio di decimi su un
+  NSPanel. Ora il comando parte, la card cambia colore subito e il resto si
+  ridisegna al fotogramma dopo.
+- **L'avvio del 120 a schermo intero.** Il 120 sta in orizzontale, e la sua
+  animazione d'avvio era disegnata in verticale: si vedeva una fascia
+  stretta al centro, tagliata. Ora è orizzontale, e più leggera (15
+  fotogrammi al secondo invece di 25, un giro più corto): mentre Android si
+  accende ruba meno processore. Arriva anche sui pannelli già installati
+  (ritocco 6).
+- **L'analisi dice cosa parte all'avvio**, tutto: i servizi del sistema col
+  loro stato, i file che li dichiarano, le partizioni Sonoff montate, i
+  programmi che girano e le app che si svegliano da sole; quanto ci mette
+  Android ad accendersi e l'app a comparire; e cosa c'è nella partizione del
+  logo SONOFF (solo letta). Serve a togliere quello che è di Sonoff nome per
+  nome.
+- **L'analisi guarda il bordo destro della plancia**: cosa c'è negli ultimi
+  pixel, per trovare chi disegna la striscia chiara che si vede sul Salone a
+  riposo.
+- **Le feste costano meno al pannello.** Le decorazioni restano com'erano e
+  partono l'8 dicembre. Se è il periodo delle feste la
+  plancia se lo chiedeva di continuo — per ogni disegno, per ogni luce, per
+  la luce dello schermo — e dal microscopio era diventata la prima funzione
+  del Salone. Ora la risposta vale per il minuto in cui è stata data (a
+  mezzanotte cambia comunque).
+
+## 1.19.54
+
+- **Sul pannello a muro la Salute e Strava non ci sono più, nemmeno dentro la
+  plancia.** L'app del pannello la Salute non l'aveva già, ma la plancia —
+  che è la stessa pagina del telefono — continuava a cercare passi e battiti
+  fra tutte le entità di casa a ogni cambio di stato: dal microscopio sul
+  Salone era la funzione più cara. Ora l'app del pannello lo dice alla
+  plancia, e la plancia non la cerca nemmeno. Sul telefono resta com'è; e lì,
+  a pagina chiusa, la Salute si rifà al più ogni dieci secondi.
+- **Il riposo del pannello** (l'orologio che si sposta) faceva impaginare
+  tutta la pagina a ogni cambio di stato per misurarsi. Ora si rimisura solo
+  se qualcosa è cambiato davvero, o lo schermo.
+
+## 1.19.53
+
+- **La luce toccata cambia subito sul pannello.** Lo stato di quello che hai
+  appena comandato non aspetta più il mezzo secondo del gruppo né il disegno
+  di tutta la plancia: per quindici secondi passa davanti a tutto. E la
+  plancia lavora meno a ogni cambio di stato: la ricerca dei sensori delle
+  bollette, la funzione più cara sul pannello, ora costa un terzo, e quasi
+  niente quando si ripete.
+- **Via anche NSPanelTools e Fully Kiosk.** Sul Corridoio erano rimaste perché
+  Android rifiutava di disinstallarle, e la pulizia non se ne accorgeva. Ora,
+  se Android rifiuta, l'add-on le ferma, le spegne e cancella il loro
+  pacchetto: al prossimo riavvio non ci sono più. Restano salvate, e
+  «Rimetti Sonoff» le rimette.
+- **Via zgateway, il gateway Zigbee di Sonoff.** Non è un'app: lo lanciava il
+  sistema all'accensione, prima di Android, e teneva occupato il chip Zigbee
+  del pannello. Ora si ferma e si mette da parte.
+- **Via le altre app inutili** rimaste su Salone e Corridoio: i collaudi della
+  scheda Rockchip, i browser di prova, il lettore video, F-Droid e Termux. Il
+  programma del root non si tocca mai.
+- Arriva anche sui pannelli già installati, al prossimo aggiornamento
+  (ritocco 5).
+- **L'analisi** dice com'è il collegamento Wi-Fi (velocità in entrata e in
+  uscita, pacchetti rifatti e persi), se un programma Sonoff gira ancora e
+  chi è amministratore del dispositivo; «Fili al lavoro» ha il tempo che le
+  serve.
+
+## 1.19.52
+
+- **L'animazione d'avvio scrive «GdAHome»**, con le sue maiuscole e col
+  carattere dell'app (era «GDAHOME»). Arriva anche sui pannelli già
+  installati: al prossimo aggiornamento (ritocco 4) l'add-on la rimette se
+  quella sul pannello è un'altra.
+- **L'analisi elenca le app rimaste e le partizioni**: le app che non sono
+  di Android, col posto dove stanno, e chi è amministratore del dispositivo
+  (sul Corridoio era rimasta «NSPanelTools»); e le partizioni, per il logo
+  SONOFF che compare all'accensione prima di Android.
+- **L'analisi guarda dentro la plancia**: «La plancia al microscopio» — per
+  otto secondi, sul pannello vero, quanto il filo della pagina è occupato
+  (script, stili, impaginazione) e le funzioni che si prendono il tempo.
+  «Clicco, dopo un po' la luce si accende e dopo cambia stato»: il tocco
+  arriva tardi se quel filo è preso, e così si vede da chi.
+- **Il menu del pannello è fatto per il pannello**: sul muro restano la
+  Plancia e le Notifiche (il campanello), e arriva il gruppo «Pannello», con
+  lo stesso stile del menu di sempre:
+  - **Wi-Fi**: la rete, il segnale e la velocità; «Cambia rete» apre la
+    scelta delle reti di Android;
+  - **Schermo**: la luminosità e quella automatica (l'add-on dà all'app il
+    permesso di scriverla al prossimo aggiornamento del pannello);
+  - **Suono**: il volume;
+  - **Zigbee**: il chip del pannello come coordinatore, acceso e spento da
+    qui; l'add-on trova da solo la sua porta seriale e lo mette in rete per
+    ZHA (`socket://`) e Zigbee2MQTT (`tcp://`, `ember`). Come router arriverà
+    dopo: va riprogrammato il chip;
+  - **Informazioni**: modello, Android, indirizzo, e «Riavvia il pannello».
+    Abbinare telefoni, acquisti, navigatore, salute e diagnostica dell'app sul
+    pannello non ci sono più.
+- **Fra i telefoni collegati i pannelli si chiamano col loro nome**
+  («Salone», «Corridoio»), non col modello della scheda («px30_evb»), e con
+  la versione dell'app del pannello, non quella dell'app del telefono da cui
+  nasce («app 1.19.32»). Rinominare il pannello rinomina anche lui.
+- **L'analisi del pannello non cade più a metà**: con la misura della rete
+  dura un paio di minuti, e la richiesta della console tenuta aperta tanto
+  cadeva per strada («Failed to fetch»). Ora parte in sottofondo, e la
+  console chiede a che punto è ogni tre secondi, coi secondi passati.
+- **«Fili al lavoro» trova davvero la WebView**: il suo processo ha un nome
+  lungo (`com.android.webview:sandboxed_process0:…`), e la ricerca per nome
+  esatto non lo trovava.
+
+## 1.19.51
+
+- **L'86 si installa anche con /system pieno**: la sua partizione di sistema
+  è piena fino all'ultimo byte, e l'installazione si fermava con «mkdir:
+  /system/gdahome-removed: No space left on device». Le app Sonoff tolte si
+  mettevano da parte dentro /system stesso, e non liberavano niente. Ora
+  vanno in /data (`/data/gdahome-removed-system`): /system si libera, e
+  GdAHome OS ci sta. «Rimetti Sonoff» prima toglie GdAHome e poi le
+  rimette, da /data o da /system per i pannelli installati prima.
+- **Il Wi-Fi del pannello non va più in risparmio**: col risparmio
+  energetico la radio dorme fra un segnale del router e l'altro, e quello
+  che il pannello riceve arriva a scatti (le app da installare a 0,1 MB/s,
+  mentre nell'altro verso si andava a 0,5; il ping fra 9 e 46 ms). Un
+  pannello è sempre attaccato alla corrente: l'add-on spegne il risparmio
+  prima di ogni installazione, aggiornamento e copia, e l'app del pannello
+  lo tiene spento finché gira (`LaReteSveglia`). Sul telefono no.
+- **L'analisi misura la rete nei due versi**: 3 MB verso il pannello e dal
+  pannello, prima col Wi-Fi com'è e poi col risparmio spento, e il ping coi
+  pacchetti grandi (una MTU sbagliata fra la macchina di Home Assistant e
+  la rete fa passare i piccoli e fermare i trasferimenti).
+- **«Fili al lavoro» trova anche la WebView** (prima cercandola trovava lo
+  script stesso).
+
+## 1.19.50
+
+- **L'app del pannello pesa 26 MB invece di 103**: era costruita con tutto
+  quello del telefono — il navigatore (mappe, dati di colonnine, ZTL e
+  autovelox, Android Auto, Bluetooth), il lettore di QR code, la salute,
+  l'orologio — che a muro non serve. Ora si costruisce senza
+  (`app/strumenti/app-del-muro.mjs`, e `src/muro` nella parte Android), e una
+  volta per processore: 64 bit per gli NSPanel e quasi tutti i display, 32
+  bit per chi sa fare solo quelli. L'add-on manda a ogni pannello la sua.
+  Sul Wi-Fi lento dell'86 sono quattro volte meno dati a ogni installazione
+  e aggiornamento.
+- **L'analisi dice dove va il processore, filo per filo**: otto secondi di
+  misura su GdAHome Muro e sulla WebView, mentre si usa il pannello. Serve a
+  capire se la plancia pesa per Flutter che la ridisegna o per altro.
+
+## 1.19.49
+
+- **La copia in sottofondo lascia la linea all'installazione**: sull'86,
+  dopo l'aggiornamento dell'add-on, la copia di sicurezza ripartiva verso
+  Home Assistant mentre si installava, e l'app GdAHome Muro arrivava a
+  0,1 MB/s. Ora un lavoro sul pannello (installazione, aggiornamento,
+  ritorno a Sonoff) mette in pausa la copia, che riparte da sola a lavoro
+  finito, senza contarlo come un tentativo andato male.
+- **Una copia a metà non resta in «gdahome-os»**: se non arriva intera, la
+  sua cartella su Home Assistant si toglie.
+
+## 1.19.48
+
+- **Un pannello in errore si riprova**: dopo un'installazione andata male
+  la riga non aveva nessun tasto, e «Aggiungi un pannello» con lo stesso
+  indirizzo rispondeva che era «già GdAHome». Ora c'è «Riprova
+  l'installazione», e la verifica lo lascia passare.
+- **L'errore dice il perché**: «Qualcosa non ha funzionato» ora porta tra
+  parentesi la causa vera (intera nel registro dell'add-on), e si segna sul
+  passo dove è successo, non sempre sulla «Verifica».
+- **L'installazione non resta ferma su «Installo l'app GdAHome Muro…»**:
+  l'app, GdAHome OS e l'animazione d'avvio vanno sul pannello per la strada
+  diretta, con la barra, come negli aggiornamenti (prima con `adb`, lento e
+  muto sul Wi-Fi dell'86).
+- **Il nuovo tentativo riusa la copia di sicurezza di prima**: quella
+  fatta prima dell'errore è il sistema com'era; rifarla poteva fotografare
+  un sistema già cambiato a metà, e sovrapporsi a quella in viaggio verso
+  Home Assistant.
+- **Se la copia sul pannello inciampa**, l'installazione non si ferma: va
+  con la copia per la rete.
+- **Il tasto e la barra dell'installazione restano nella scheda**: sul
+  telefono il tasto lungo non andava a capo e usciva dal bordo, con la barra.
+
+## 1.19.47
+
+- **La copia di sicurezza non si aspetta più**: invece di mandarla subito
+  per il Wi-Fi (sull'86, mezz'ora e più), l'add-on la fa sul pannello
+  stesso, da memoria a memoria, in un minuto o due, e poi installa subito.
+  Il paracadute c'è già prima di toccare il sistema. La copia va su Home
+  Assistant dopo, in sottofondo, con GdAHome già acceso: la riga del
+  pannello la mostra con la sua barra, e quando è arrivata (stessa impronta
+  MD5) si cancella dal pannello. Se il pannello si riavvia o si spegne a
+  metà, riprende da solo. Senza un paio di GB liberi sul pannello si va come
+  prima, per la rete; la verifica lo dice.
+
+## 1.19.46
+
+- **La copia di sicurezza la comprime il pannello, prima di spedirla**: su un
+  pannello col Wi-Fi lento (l'86 a 0,5 MB/s anche sulla strada diretta) il
+  limite era il filo, e sul filo passava la partizione intera, per lo più
+  vuota. Ora, se il pannello sa comprimere, comprime lui (`gzip -1`): la
+  `oem` da 256 MB diventa pochi MB, la `system` molto meno di 1,5 GB.
+  L'impronta MD5 si controlla sui dati scompattati: la copia resta
+  l'immagine com'era sul pannello. La barra dice «diretta, compressa».
+- **Stanze: entrare in un elettrodomestico non lo accende più**: toccando la
+  riga della cappa (o del forno) si apriva la sua pagina simulando un tocco
+  sulla scheda, e su quella scheda il tocco è l'interruttore: si entrava e si
+  accendeva. Ora si apre il dettaglio senza comandare niente; una luce si
+  apre col suo tasto «apri», non con la levetta.
+
+## 1.19.45
+
+- **Le copie col pannello tornano veloci**: quando la copia diretta non
+  riusciva una volta sola, l'add-on se lo ricordava per tutti i pannelli e
+  fino al riavvio, e da lì ogni copia andava col vecchio adb a 0,4 MB/s. Ora
+  lo ricorda solo per quel pannello e per quella copia, e la riprova alla
+  copia dopo. La barra dice se va «diretta» o «via adb».
+- **Anche quello che si manda al pannello viaggia diretto**: l'app del
+  pannello e GdAHome OS non passano più da `adb push` (meno di 1 MB/s su
+  Android 8), ma dalla stessa connessione diretta della copia, con adb come
+  riserva; e sul pannello si guarda che siano arrivati interi.
+- **L'app del pannello più piccola**: costruita solo per i processori dei
+  pannelli (ARM), senza la parte per i PC che pesava un terzo.
+- **Il riposo del pannello non lavora più di notte**: con la plancia leggera
+  il cielo e la neve del riposo sono un'immagine ferma; e dove si muovono, il
+  giro si sveglia cinque volte al secondo, non sessanta.
+
+## 1.19.44
+
+- **Il pannello molto più svelto: la plancia non lavora più sotto il muro.**
+  L'analisi del pannello ha mostrato la plancia che usava più di un core
+  intero: sotto il muro, che non la lascia vedere, la plancia principale si
+  ridisegnava a ogni aggiornamento di Home Assistant (i riquadri della Home,
+  le persone, l'assistente). Ora si ferma finché il muro la copre, e riparte
+  quando il muro si toglie. La rete era a posto: dentro casa, 23 ms.
+- **Pulizia totale**: sul pannello resta solo quello che serve ad Android e a
+  GdAHome. Anche le app aggiunte a mano (come quella di Home Assistant,
+  trovata su un pannello) si salvano e si tolgono; «Rimetti» le riporta. I
+  pannelli già installati si puliscono da soli al giro degli aggiornamenti.
+- **Non solo NSPanel: Shelly Wall Display e display Android.** L'add-on
+  riconosce il pannello e sceglie la strada:
+  - con root e il sistema scrivibile, come sull'NSPanel: copia di
+    sicurezza, software di fabbrica messo da parte, GdAHome OS nel sistema;
+  - senza root (lo Shelly, tanti tablet): il software del produttore si
+    copia su Home Assistant e si spegne — launcher, app inutili e aggiunte —
+    e gira solo GdAHome. Sullo Shelly la sua app resta accesa per i relè e i
+    sensori.
+    Nella console ci sono le istruzioni per accendere l'ADB su ciascuno.
+- **«Togli dall'elenco» riporta prima il pannello com'era**: su un pannello
+  con GdAHome rimette il software originale e solo dopo lo toglie. Per un
+  pannello perso o rotto c'è «Togli solo dall'elenco», con l'avviso.
+- **La prossimità al contrario vale solo sull'NSPanel**: su uno Shelly o un
+  altro display il sensore si legge come vuole Android.
+
+## 1.19.43
+
+- **Pannelli a muro, l'aggiornamento con la barra**: «App GdAHome Muro» e
+  «GdAHome OS» restavano su un cerchio che gira per minuti. Ora l'add-on
+  copia il pezzo sul pannello guardando quanto è arrivato — MB, velocità e
+  quanto manca — e poi lo installa; la pulizia dice i secondi, e ogni passo
+  finisce con «Fatto». Se un pezzo non si installa, si legge il perché.
+- **«Controlla il pannello» non dice più «ADB spento» a vuoto**: un rifiuto
+  si riprova per qualche secondo prima di dirlo, e il messaggio dice la
+  prima cosa da guardare, l'indirizzo: il router può aver dato al pannello
+  un indirizzo nuovo, e a quello vecchio adesso c'è un altro apparecchio.
+  Un indirizzo che è già un pannello GdAHome si dice, invece di
+  reinstallarlo.
+- **La verifica non chiede più 2-4 GB per la copia**: era rimasto il conto
+  di quando si copiavano tutte le partizioni. Ora si salvano solo system e
+  oem, compresse: poche centinaia di MB, e fino a ~2 GB solo mentre si copia.
+- **L'analisi dice da che strada il pannello parla con la casa**: dentro
+  casa, o da fuori passando dal centralino (che allunga ogni comando).
+- **Una cifra sbagliata nell'indirizzo si vede**: «192.198.1.120» al posto
+  di «192.168.1.120» diceva solo «non risponde». Ora la console dice che
+  l'indirizzo è fuori dalla rete di casa e propone quello probabile.
+- **Il pannello torna a parlare italiano**: nella 1.19.42 GdAHome Muro
+  prendeva la lingua di Android, come il telefono, e un NSPanel esce di
+  fabbrica con Android in inglese: la plancia era passata all'inglese. Sul
+  pannello la lingua è di nuovo quella della casa.
+- **Analisi hardware**: «Chi usa il processore» ora funziona anche su
+  Android 8.1 (`dumpsys cpuinfo`), e c'è il tempo di risposta fra il pannello
+  e Home Assistant, per capire se un comando che tarda è la rete o il
+  pannello. La console mostra la versione vera dell'app del pannello.
+
+## 1.19.42
+
+- **Pannelli a muro, la copia di sicurezza non riempie più Home Assistant**:
+  si salvavano tutte le partizioni del pannello, circa 3,5 GB, anche quelle
+  che l'installazione non tocca. Ora si salva solo quella di sistema, l'unica
+  che si modifica e l'unica che serve per recuperare un pannello che non si
+  accende più; e la si salva compressa (`system.img.gz`), così lo spazio vuoto
+  dell'immagine non occupa posto. L'impronta MD5 resta quella dell'immagine
+  com'era sul pannello.
+- **Pannelli a muro, all'avvio GdAHome e non più Sonoff**: Sonoff tiene la
+  sua animazione d'avvio nella partizione `oem`, che Android 8.1 guarda prima
+  di quella di sistema, dove si metteva la nostra. Ora l'installazione apre
+  anche `oem`, mette da parte la loro animazione e toglie le app Sonoff che
+  stavano lì. «Rimetti Sonoff» rimette tutto, e la copia di sicurezza ora
+  comprende anche `oem` (quasi vuota: compressa occupa poco).
+- **Pannelli a muro, l'abbinamento si controlla davvero**: l'installazione
+  diceva «fatto» appena il foglietto era sul pannello. Se GdAHome Muro non
+  riusciva a leggerlo, il pannello chiedeva il codice e nessuno sapeva
+  perché. Ora l'app scrive com'è andata, e dopo il riavvio l'add-on aspetta
+  che il pannello entri nella casa. Se non entra lo dice col perché, e se
+  l'app non si è aperta la riapre.
+- **I pannelli già installati si sistemano da soli**: al giro degli
+  aggiornamenti (due minuti dopo l'avvio dell'add-on, poi ogni sei ore) un
+  pannello installato prima toglie quello che resta di Sonoff. Se non è mai
+  entrato nella casa, si riabbina nel suo stesso posto. Non serve
+  reinstallare niente. Nella console c'è anche il tasto «Riprova
+  l'abbinamento».
+- **Ogni passo dell'installazione dice a che punto è**, con la sua barra.
+- **Il pannello più veloce**: GdAHome Muro usava le impostazioni di un
+  telefono di oggi. Sul pannello ora la plancia è sempre leggera, senza vetri
+  sfocati e senza animazioni continue. Il riquadro della plancia lo disegna
+  Flutter invece della «composizione ibrida», che prima di Android 10 copia
+  ogni fotogramma avanti e indietro dalla scheda video e rallentava anche i
+  comandi. Le due voci nelle impostazioni dell'app, sul pannello, sono ferme.
+- **Il sensore di prossimità del pannello funziona**: il Sonoff NSPanel Pro
+  dice 1 quando c'è qualcuno e 0 quando non c'è nessuno, il contrario di
+  come fanno gli altri apparecchi Android. L'app lo leggeva alla maniera di
+  Android, e il pannello non si accorgeva mai di chi si avvicinava. L'analisi
+  del pannello ora mostra anche i sensori.
+- **Il pulsante luce nuovo sulla plancia a muro**: la tessera intera è il
+  pulsante. Un tocco accende e spegne, il dito tenuto apre la finestra della
+  luce. Accesa si riempie d'ambra; una luce dimmerabile si riempie con la
+  sua luminosità, scritta in grande, e trascinando il dito sulla tessera la
+  si regola (su e giù, o da sinistra a destra nelle pagine che scorrono).
+  Niente più interruttore piccolo nell'angolo.
+- **Il pannello ancora più svelto**: il processore non scende più sotto due
+  terzi della sua frequenza e la scheda video sta alla sua velocità piena,
+  così il primo tocco e il primo scorrimento non aspettano che il chip si
+  svegli; le transizioni fra finestre di Android sono spente; la WebView
+  disegna sulla scheda video anche dove Chromium non lo farebbe. Resta dopo
+  il riavvio, i pannelli già installati lo ricevono da soli al giro degli
+  aggiornamenti, e «Rimetti Sonoff» lo toglie. GdAHome OS non tiene più
+  accesi i sensori né il suo giro ogni due secondi quando nessuno li usa.
+- **Niente più «Di chi è questo telefono?» sul pannello**: un pannello non è
+  un telefono, e a chi appartiene l'ha già detto l'add-on abbinandolo.
+- **«Analisi hardware» mostra il risultato**: prima il tasto la chiedeva e la
+  risposta non compariva da nessuna parte. Ora si apre una scheda con
+  processore, memoria, temperatura, chi usa il processore, quanti fotogrammi
+  vanno a scatti, rete, abbinamento e animazione d'avvio, col tasto «Copia».
+  «Riavvia» dice che il pannello si sta riavviando.
+
+## 1.19.41
+
+- **Pannelli a muro, la copia di sicurezza veloce**: andava a 0,3 MB/s. Non
+  era la rete: adb di Android 8 manda un pacchetto e aspetta la conferma
+  prima del successivo, e su un pannello lento a rispondere (l'86 rispondeva
+  in 2 secondi) va a passo d'uomo. Ora i dati arrivano su una connessione
+  diretta fra pannello e add-on, che tiene in viaggio molti pacchetti e va
+  alla velocità del Wi-Fi; adb serve solo per i comandi. Se il pannello non
+  ha `nc` si torna al modo di prima. L'impronta MD5 resta la garanzia.
+- **Quanto manca**: la copia dice anche «mancano ~N min».
+- **«adb non parte (ADB server didn't ACK)»**: con la rete di Home Assistant
+  l'add-on usava la porta di adb di tutta la macchina (5037), che un altro adb
+  di casa può occupare. Ora ha la sua (5137); se il server non parte riprova
+  da capo una volta, e l'errore porta la riga del registro di adb.
+
+## 1.19.40
+
+- **Pannelli a muro, una ricerca alla volta**: mentre si aggiunge un pannello
+  la console cercava in rete ogni 4 secondi, ma una ricerca dura fino a un
+  minuto: se ne accumulavano a decine, il conteggio arrivava a «500 di 254» e
+  centinaia di connessioni intasavano adb mentre copiava il pannello. Ora la
+  ricerca successiva parte solo dopo la fine della precedente, il ponte ne fa
+  una sola alla volta, e durante un'installazione non cerca proprio.
+- **La copia di sicurezza mostra che va avanti**: «oem · 120 MB di 256 MB ·
+  4,2 MB/s», con la barra che segue i byte copiati; e mentre il pannello
+  calcola l'impronta di una partizione lo dice.
+- **Una copia ferma non resta ferma**: se per 90 secondi non arriva niente si
+  riprova, poi si passa al piano B, invece di aspettare mezz'ora.
+- **I pannelli a muro anche dal telefono**: sul telefono la console non ha le
+  linguette, e la sezione dei pannelli non si raggiungeva. Ora nella Casa c'è
+  la mattonella «Pannelli a muro», che durante un'installazione dice il passo
+  e a che punto è.
+
+## 1.19.39
+
+- **Pannelli a muro, la copia di sicurezza regge su un pannello vero**: sul
+  NSPanel la fine dell'uscita a volte si perde («STSN incompleta, 257514 byte
+  su 262144»). Ora dopo ogni partizione arriva una coda di riempimento che si
+  perde al posto dei dati; se non basta si riprova, e poi si copia la
+  partizione in un file sul pannello e la si scarica con `adb pull`. Una copia
+  vale solo se dimensione o impronta del pannello la confermano: mai più copie
+  vuote prese per buone.
+- **L'installazione arriva in fondo davvero**: il foglietto dell'abbinamento
+  arriva come file e la cartella dell'app GdAHome Muro resta dell'app; dopo il
+  riavvio l'add-on aspetta il pannello, rende GdAHome OS la schermata home e
+  controlla che ci sia. Al pannello arriva anche l'indirizzo per entrare da
+  fuori casa.
+- **La ricerca si vede**: un riquadro con la barra che si riempie e «120 di
+  254 indirizzi controllati · trovati 1»; anche il controllo del pannello ha
+  il suo riquadro.
+- **Lo spazio per la copia su Home Assistant si misura** anche prima della
+  prima copia (diceva «non misurato»).
+
+Provato per intero su un pannello simulato con adb vero, che perde la fine
+dell'uscita come il 120: verifica, copia (identica all'originale), rimozione
+di Sonoff, installazione, abbinamento, riavvio, «Rimetti Sonoff» e
+aggiornamenti.
+
+## 1.19.38
+
+- **Pannelli a muro, la copia di sicurezza si fa davvero**: l'installazione si
+  fermava su «Questo add-on non può scrivere la copia di sicurezza» (prima di
+  toccare il pannello). Ora ogni partizione arriva in streaming nella cartella
+  condivisa di Home Assistant, in `gdahome-os/<pannello>-<data>/`, e vale solo
+  se byte e impronta MD5 tornano con quelli del pannello; accanto ci sono
+  `MD5SUMS` e `info.json`. Prima di cominciare si controlla che su Home
+  Assistant ci sia posto. L'add-on ora vede la cartella condivisa (`share`).
+- **La verifica guarda lo spazio giusto**: chiedeva 2 GB liberi sul pannello,
+  dove non servono; ora chiede 200 MB sul pannello e mostra lo spazio per la
+  copia su Home Assistant.
+
+## 1.19.37
+
+- **Pannelli a muro, l'installazione arriva in fondo**: GdAHome OS e l'app
+  GdAHome Muro adesso sono dentro l'add-on (prima mancavano: «Manca GdAHome OS
+  in questo add-on»). E l'installazione **toglie davvero il software Sonoff**
+  ed eWeLink e le app inutili a muro, mettendoli da parte: «Rimetti Sonoff»
+  riporta il pannello com'era, comprese le app che stavano in /data.
+- **All'accensione si apre GdAHome**: GdAHome OS apriva l'app sbagliata e un
+  pannello appena installato diceva «GdAHome non è installata».
+- **Gli aggiornamenti arrivano da soli sui pannelli**: quando l'add-on si
+  aggiorna porta con sé GdAHome OS e l'app più nuovi; poco dopo, e poi ogni
+  sei ore, controlla i pannelli e aggiorna quelli indietro, installando sopra
+  (restano abbinamento e impostazioni). Un pannello spento si aggiorna al giro
+  dopo; nella console c'è anche il tasto «Aggiorna».
+- **La plancia a muro si sceglie per nome**: diceva «undefined (non a muro)».
+- **Ricerca e verifica dicono cosa stanno facendo**, invece di un tasto spento.
+
+## 1.19.36
+
+- **Pannelli a muro, adb parte davvero**: il programma `adb` dentro l'add-on
+  non partiva — teneva la sua chiave in una cartella che nessuno creava — e
+  ogni collegamento falliva in un istante, su qualunque indirizzo. Da lì il
+  «nessun dispositivo» della ricerca e il «non risponde» anche su un pannello
+  con la porta 5555 aperta. Ora la cartella si crea, e se adb non parte lo si
+  dice con il motivo, invece di dare la colpa alla rete.
+- **Il pannello che aspetta il «Consenti» si riconosce**: al primo
+  collegamento il pannello chiede «Consentire il debug USB?». Prima l'add-on lo
+  scambiava per un pannello che non risponde; ora la ricerca lo mostra e dice
+  di toccare «Consenti» sul suo schermo, e la verifica fa lo stesso.
+
+## 1.19.35
+
+- **Pannelli a muro, ora l'add-on arriva ai pannelli**: dove Home Assistant
+  gira in una VM o un container (per esempio su Proxmox), l'add-on stava dietro
+  la rete interna di Docker e non raggiungeva la rete di casa: la ricerca non
+  trovava niente e l'indirizzo a mano diceva «non risponde», anche con l'ADB
+  acceso sul pannello. Ora l'add-on condivide la rete di Home Assistant
+  (`host_network`) e vede i pannelli come li vede ogni altra macchina di casa.
+  È l'unico permesso ampio, ed è solo la rete: disco, device e kernel restano
+  blindati come prima.
+- **Quando non trova il pannello, dice perché**: se la porta 5555 rifiuta
+  (ADB di rete spento) compare la guida eWeLink — accendi l'ADB, e soprattutto
+  **riavvia il pannello** — con un tasto «Riprova» che riprova da solo. E la
+  ricerca dice quanti dispositivi ha contattato e su che rete, così si capisce
+  se è il pannello o la rete.
+
+## 1.19.34
+
+- **Pannelli a muro**: la ricerca in rete ora trova davvero i pannelli (prima
+  cercava su un elenco vuoto e non trovava niente). E quando si mette
+  l'indirizzo a mano, l'add-on distingue i casi: se il pannello **rifiuta la
+  porta 5555** dice che l'ADB di rete è spento — su certi firmware la sola
+  modalità sviluppatore non basta, e l'ADB di rete va acceso dalle opzioni
+  sviluppatore («Debug senza fili») o una volta con un cavo USB.
+
+## 1.19.33
+
+- **Plancia a muro sul NSPanel da 4 pollici**: il nome della stanza resta
+  intero («SOGGIORNO», non più «SOGGIOR…») e l'ora si legge tutta. Il nome
+  veniva misurato prima che arrivasse il suo carattere, e con un pixel in
+  meno; adesso la testa si rimisura appena arrivano i caratteri, e se serve
+  le linguette si stringono ancora un po'.
+- **Plancia a muro sul NSPanel 120 e sugli schermi verticali stretti**: i
+  riquadri crescono fino a riempire la pagina, senza il buco vuoto in fondo.
+  Sul telefono crescono al massimo di due quinti, così non tornano enormi.
+
 ## 1.19.32
 
 - **Allarme, il codice**: nel tastierino della plancia i pallini seguono le

@@ -34,11 +34,11 @@ test("the 1.0 beta release metadata is consistently versioned", async () => {
    * impedire una versione scritta a mano storta, non a lasciar passare tutto. */
   assert.match(releaseVersion, /^1\.\d+\.\d+(?:-(?:beta|rc)\.\d+(?:\.\d+)?)?$/);
   /* La versione che la plancia dice di se' e' quella di gdahome
-   * (`ponte/config.yaml`), non piu' quella del manifesto della vecchia
+   * (`ponte/VERSIONE`), non piu' quella del manifesto della vecchia
    * plancia: la scheda Runtime la mostra, e deve essere quella dell'add-on. */
   const gdahome = (
-    await readFile(new URL("../../../../../ponte/config.yaml", import.meta.url), "utf8")
-  ).match(/^version:\s*"([^"]+)"/m)[1];
+    await readFile(new URL("../../../../../ponte/VERSIONE", import.meta.url), "utf8")
+  ).trim();
   assert.ok(buildInfo.includes(`"integrationVersion":"${gdahome}"`));
   assert.ok(buildInfo.includes(`"dashboardVersion":"${gdahome}"`));
 

@@ -44,9 +44,22 @@ import { createEnergyReportRows, createEntityPickerField, createRenderCoordinato
 import { energyWriteInFlight, flushEnergyWrites, persistEnergyField, persistIlFotovoltaico, persistSignedSource } from "../src/core/energy-writer.js";
 import { IMPIANTO_SCELTO_KEY, plantAt, plantModel } from "../src/core/energy-plants.js";
 import { SCHEMA_VERSION } from "../src/core/device-model.js";
+/* I ritocchi della plancia del telefono, dove prima li portava `build-info.js`. */
+import "./ritocchi-del-telefono.js";
 import { BUILD_INFO } from "./build-info.js";
 import { getLocale, pick } from "../src/core/i18n.js";
 import { canonicalReportDevices, reportEntityForDevice, reportIconForDevice } from "../src/core/energy-projection.js";
+/* Per ultimo, come quando il magazzino nasceva qui sotto: dopo tutti gli
+ * altri moduli, ritocchi compresi. */
+import {
+  DATI_DEI_MODULI,
+  EVCC_DEI_MODULI,
+  TELECAMERE_DEI_MODULI,
+  hydrateCanonicalRuntime,
+  impiantoAperto,
+  reportDelPiano,
+  store,
+} from "./nucleo-dei-moduli.js";
 
 export const MODULES_VERSION = 14;
 /*
@@ -120,36 +133,8 @@ const t = (key) => {
   return entry ? pick(entry[0], entry[1]) : key;
 };
 
-const store = new DashboardStore({
-  sync: async () => {
-    globalThis.cdMarkDirty?.();
-    return globalThis.cdSyncPush?.();
-  },
-  onStatus: (status) => globalThis.dispatchEvent?.(new CustomEvent("dashboardmodern:status", { detail: status })),
-});
-/* La migrazione non puo' portare giu' la plancia (#533).
- *
- * Questa riga sta al primo livello del modulo, e sopra ci passa tutto: il ponte
- * verso le chiavi storiche, la proiezione delle sostituzioni, il coordinatore
- * dei disegni e — alla fine del file — `DashboardModernModules`. Un'eccezione
- * qui non lasciava «una migrazione a meta'»: lasciava una plancia senza NIENTE
- * di moderno, perche' il modulo smetteva di essere valutato e quell'oggetto non
- * nasceva. E' cosi' che un gruppo mancante nello stato dell'energia ha fatto
- * sparire i widget della Home, i flussi dell'Energia e la grafica del popup
- * delle finestre tutti insieme, a chi aveva quei cinque alias configurati.
- *
- * Una migrazione che inciampa e' un guaio da guardare — e infatti si scrive in
- * console — ma lo stato in memoria e' quello che e' e la plancia lo sa
- * disegnare lo stesso. Fermare tutto il resto non ripara niente: aggiunge un
- * secondo guasto, molto piu' grande, al primo. */
-try { store.migrate(); } catch (error) { globalThis.console?.error?.("[DashboardModern] migrazione dello stato non riuscita", error); }
-store.installLegacyWriteBridge();
-const applyRuntimeProjection = () =>
-  globalThis.cdApplyCanonicalOverrides?.(store.getSection("entityOverrides"));
-applyRuntimeProjection();
-store.subscribe((change) => {
-  if (change.status === "optimistic" || change.status === "rollback") applyRuntimeProjection();
-});
+/* Il magazzino, la proiezione e le porte dei dati stanno nel nucleo
+ * (`nucleo-dei-moduli.js`), che l'ingresso del pannello a muro condivide. */
 
 // The vendored UI keeps its established markup/CSS. This is the single bridge
 // that translates canonical store changes into its existing partial renderers.
@@ -223,30 +208,6 @@ createRenderCoordinator(store, {
 });
 
 let activeEnergyPanel = "flows";
-/* L'impianto che si sta configurando: la maschera mostra I SUOI campi e ogni
- * scrittura torna a lui. Senza, il secondo impianto era una quinta di teatro:
- * la scheda mostrava le entita' del primo, e quello che si scriveva finiva
- * addosso al primo — «ho configurato due impianti ma non legge i dati il
- * secondo». Con un impianto solo esce la stringa vuota, cioe' il primo, cioe'
- * esattamente com'era prima. */
-const impiantoAperto = () => String(globalThis.localStorage?.getItem(IMPIANTO_SCELTO_KEY) ?? "").trim();
-
-/* Le voci del Report, dell'impianto che si sta guardando (#527).
- *
- * Il guscio storico chiede questa lista con due argomenti soli e non sa niente
- * di impianti: l'impianto quindi glielo si mette qui, che e' l'unico punto in
- * cui la funzione pura incontra la plancia viva. Con un impianto solo `plantAt`
- * torna il primo e non cambia niente per nessuno. */
-const reportDelPiano = (appliances, loads, states) =>
-  canonicalReportDevices(
-    appliances,
-    loads,
-    states,
-    {
-      ...plantAt(store.getSection("energy") || {}, impiantoAperto()),
-      stanze: store.getSection("rooms") || [],
-    },
-  );
 function renderEnergyEditorTab(target) {
   const model = plantModel(store.getSection("energy"), impiantoAperto());
   renderEnergyEditor(globalThis.document, target, model, store.getSection("appliances"), globalThis.STATES || {},
@@ -850,22 +811,6 @@ function renderDiagnostics(target) {
   chiediComeArrivano(target);
 }
 
-/* Le strade della telecamera per la fila del guscio, con quello che la plancia
- * sa e il guscio no (#164): che flussi ha dichiarato Home Assistant, se il
- * nome del flusso go2rtc da qui si raggiunge, e quale strada il popup ha
- * appena provato col suo tempo intero. Senza, la fila sceglieva con i soli
- * attributi — che dal 2025.6 non dicono piu' niente — e a una Ring caduta sul
- * WebRTC proponeva un HLS che non ha. Quello che il guscio passa vince: lui
- * sa del browser. */
-function strategieDellaTelecameraDiCasa(cam = {}, stato = {}, opzioni = {}) {
-  const entity = String(cam?.entity ?? "").trim();
-  return strategieDellaTelecamera(cam, stato, {
-    capacita: capacitaDellaTelecamera(entity),
-    go2rtcRaggiungibile: go2rtcRaggiungibile(),
-    appenaCaduta: stradaAppenaCaduta(entity),
-    ...opzioni,
-  });
-}
 
 export const EDITOR_TAB_ALIASES = Object.freeze({
   sez0: "home", sez1: "energy", sez2: "ev", sez3: "solar", sez4: "security",
@@ -969,49 +914,9 @@ const DashboardModernModules = Object.freeze({
    * widget in Home, una scorciatoia, le fotografie della galleria. Il modulo
    * si installa da se': questa e' la maniglia, non l'interruttore. */
   apriAssistenza,
-  data: Object.freeze({
-    canonicalReportDevices: reportDelPiano,
-    getDeviceDisplayName,
-    getDeviceVisual,
-    normalizeDevice,
-    stableRoomId,
-    normalizeRooms,
-    isConfiguredRoom,
-    applianceRoomId,
-    applianceGroups,
-    applianceEnergyReport,
-    applianceMedia,
-    applianceName,
-    applianceState,
-    controllableEntity,
-    normalizeCamera,
-    normalizeCameras,
-    saveCamera,
-    removeCamera,
-  }),
-  /* Come si apre una telecamera: la scelta delle strade e delle attese sta in
-   * un modulo puro, e il runtime la chiede a lui invece di averla scritta
-   * dentro. E' l'unico modo perche' quella scelta si possa provare senza una
-   * Ring in casa. */
-  telecamere: Object.freeze({
-    strategieDellaTelecamera: strategieDellaTelecameraDiCasa,
-    daProvare,
-    diagnosi,
-    siSveglia,
-  }),
-  /* Le modalita' di ricarica: quali tasti disegnare e quale accendere. evcc le
-   * ha rinominate una volta (`pv` → `smart`) e i tasti sono rimasti spenti per
-   * giorni; adesso i nomi non stanno piu' nel guscio, stanno nell'entita', e il
-   * guscio li chiede qui. */
-  evcc: Object.freeze({
-    iModiDiEvcc,
-    ilModoAcceso,
-    eIlModoIntelligente,
-    iValoriDelSempre,
-    ilSempreEInVigore,
-    ilValoreDelSempreAcceso,
-    laFilaDelSempreServe,
-  }),
+  data: DATI_DEI_MODULI,
+  telecamere: TELECAMERE_DEI_MODULI,
+  evcc: EVCC_DEI_MODULI,
   store,
   EDITOR_REGISTRY,
   renderEditorTab,
@@ -1025,33 +930,6 @@ const DashboardModernModules = Object.freeze({
 
 globalThis.DashboardModernModules = DashboardModernModules;
 
-let canonicalRuntimeHydrated = false;
-export function hydrateCanonicalRuntime() {
-  if (canonicalRuntimeHydrated) return false;
-  if (!globalThis.__DASHBOARDMODERN_LEGACY_READY__ || globalThis.document?.readyState === "loading") {
-    globalThis.addEventListener?.("dashboardmodern:legacy-ready", hydrateCanonicalRuntime, {
-      once: true,
-    });
-    return false;
-  }
-  canonicalRuntimeHydrated = true;
-  // Ogni passo per conto suo: se uno cade, la visibilita' delle sezioni e il
-  // disegno partono lo stesso, invece di restare indietro con lui.
-  runSteps(
-    [
-      ["applyRuntimeProjection", () => applyRuntimeProjection()],
-      ["cdRebuildReportDevices", () => globalThis.cdRebuildReportDevices?.()],
-      ["buildReportSelect", () => globalThis.buildReportSelect?.()],
-      ["cdApplyNavVis", () => globalThis.cdApplyNavVis?.()],
-      ["renderAppliances", () => globalThis.renderAppliances?.()],
-      ["renderApplianceSection", () => globalThis.renderApplianceSection?.(true)],
-      ["buildDeviceCards", () => globalThis.buildDeviceCards?.()],
-      ["render", () => globalThis.render?.()],
-    ],
-    { onError: stepReporter(globalThis.console, "avvio") },
-  );
-  return true;
-}
-
+export { hydrateCanonicalRuntime };
 hydrateCanonicalRuntime();
 export default DashboardModernModules;

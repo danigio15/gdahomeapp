@@ -25,6 +25,7 @@ import {
   senzaCadere,
 } from "./shared.js";
 import { normalizzaCaldaie } from "../core/impianti-termici.js";
+import { daQuantoTempo, voceTermicaCommutabile, vociTermiche } from "../core/voci-termiche.js";
 import { openIconPicker } from "./icon-engine-section.js";
 
 const KEY = "__DASHBOARDMODERN_TERMICO_CALDO__";
@@ -62,31 +63,10 @@ function scriviCaldaiaInHome(si) {
  * cd_termico_caldo: per ora la rete si allarga. */
 const REGEX_CALDAIA = /calda|boiler|chaudi|kessel|calder|furnace|ketel|kotel/i;
 
-/* Le tre voci che il guscio teneva cablate: si seminano SOLO se la loro
- * entita' esiste davvero in questa casa — la caldaia come switch diretto, le
- * altre due dietro i vecchi slot opachi. */
-const STORICHE = Object.freeze([
-  { name: "Caldaia", entity: "switch.caldaia", icon: "🔥", diretta: true },
-  { name: "Pompa termocamino", entity: "dm.core_053", icon: "♨️", diretta: false },
-  { name: "Aspiratore canna fumaria", entity: "dm.core_047", icon: "💨", diretta: false },
-]);
-
-function normalizza(voce) {
-  const name = clean(voce?.name);
-  const entity = clean(voce?.entity);
-  if (!name || !entity.includes(".")) return null;
-  return { name, entity, icon: clean(voce?.icon) || "🔥" };
-}
-
-/** La lista delle voci, pura: dalla config se scritta, altrimenti la semina
- * storica per chi ha quelle entita' davvero. `config === null` = mai scritta;
- * `[]` = svuotata apposta, e resta vuota. */
-export function vociTermiche(config, states = {}, overrides = {}) {
-  if (Array.isArray(config)) return config.map(normalizza).filter(Boolean);
-  return STORICHE.filter((voce) =>
-    voce.diretta ? Boolean(states[voce.entity]) : Boolean(clean(overrides[voce.entity])),
-  ).map((voce) => ({ name: voce.name, entity: voce.entity, icon: voce.icon }));
-}
+/* Le voci e la loro semina stanno nel nucleo (`core/voci-termiche.js`): le
+ * disegna anche la pagina Clima del pannello a muro, che questa sezione non
+ * la carica. Qui si rimanda, per chi le chiedeva a questa porta. */
+export { vociTermiche };
 
 function leggiConfig() {
   try {
@@ -132,21 +112,10 @@ function statoDi(entity) {
 /** Da quanto tempo lo stato e' quello: «25 min», «2 h», «3 giorni».
  * Vuoto se la data non c'e' o non si legge. */
 export function daQuanto(iso) {
-  const quando = Date.parse(clean(iso));
-  if (!Number.isFinite(quando)) return "";
-  const minuti = Math.floor((Date.now() - quando) / 60000);
-  if (minuti < 0) return "";
-  if (minuti < 60) return `${Math.max(minuti, 1)} min`;
-  const ore = Math.floor(minuti / 60);
-  if (ore < 48) return `${ore} h`;
-  return `${Math.floor(ore / 24)} ${t("giorni", "days")}`;
+  return daQuantoTempo(iso, { giorni: t("giorni", "days") });
 }
 
-function commutabile(entity) {
-  const dominio = clean(entity).split(".")[0];
-  /* Anche gli slot opachi storici: dietro c'e' uno switch. */
-  return ["switch", "input_boolean", "light", "dm"].includes(dominio);
-}
+const commutabile = voceTermicaCommutabile;
 
 function riga(voce) {
   const stato = statoDi(voce.entity);

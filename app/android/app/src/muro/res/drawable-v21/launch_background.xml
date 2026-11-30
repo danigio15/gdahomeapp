@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GdAHome Muro: il pannello si accende blu notte (l'animazione d'avvio, la
+     schermata di GdAHome OS) e l'app parte dello stesso blu, non chiara: niente
+     lampo bianco fra l'avvio e la plancia.
+
+     E col disegno dell'animazione d'avvio, fermo: il logo e la barra dove
+     l'animazione si e' fermata (Android pronto, ~22 s dall'accensione). Prima
+     qui c'era solo il colore, e fra l'animazione e il primo fotogramma
+     dell'app si vedeva uno schermo vuoto; poi l'attesa dell'app
+     (`lib/muro/attesa_del_muro.dart`) riprende la barra da li'.
+
+     `avvio_muro.png` lo fa `make_bootanimation.py` con l'opzione «app» (gdahome-nspanel):
+     e' il fotogramma dell'animazione, coi suoi pixel, centrato sullo schermo
+     come lo centra Android. In `drawable-nodpi`, cosi' Android non lo scala:
+     un pixel e' un pixel. Quello del 120 sta in `drawable-long-nodpi` (lo
+     schermo largo), quello dell'86 (quadrato) in `drawable-nodpi`. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/fondo_scuro" />
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/avvio_muro" />
+    </item>
+</layer-list>

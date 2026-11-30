@@ -27,6 +27,7 @@ import {
   normalizzaScattato,
 } from "./antifurto-su-misura.js";
 import { canonicalClimateType } from "./device-model.js";
+import { vociTermicheDellaFonte } from "./voci-termiche.js";
 import { ingressiScritti } from "./le-zone-della-centrale.js";
 import { spicchioDelVento, vistaDelMeteoDa } from "./la-pagina-meteo.js";
 import { genereDelComando, partiDelComando } from "./comandi-accanto.js";
@@ -96,6 +97,22 @@ const PAGINE_CLIMA_DI_UNA_VOLTA = Object.freeze(["freddo", "caldo"]);
  * manca». Chi non l'ha mai scelta — `zona` assente, «freddo» o «caldo» —
  * resta com'era. */
 export const ZONE_DEL_CLIMA = Object.freeze(["freddo", "caldo", "termostato"]);
+/* Come si mette in fila la pagina «Tutte le luci». «Nella sezione luci mi
+ * devi dare la possibilita' di scegliere l'ordinamento delle luci»:
+ * - `plancia`: come stanno nella plancia di origine (di serie, come prima);
+ * - `stanza`: insieme quelle della stessa stanza, le stanze nell'ordine della
+ *   plancia, e dentro la stanza per nome;
+ * - `nome`: per nome, dalla A alla Z;
+ * - `mano`: come le ha messe in fila chi configura (`ordineLuci`). */
+export const ORDINI_DELLE_LUCI = Object.freeze(["plancia", "stanza", "nome", "mano"]);
+/* Le luci messe in fila a mano che una pagina ricorda: piu' di quante ne ha
+ * una casa vera. */
+export const LUCI_A_MANO_AL_MASSIMO = 200;
+/* Come si vede la pagina Clima: le schede del clima di sempre, o le azioni
+ * rapide «uguale a come esce dal popup clima» della plancia principale — le
+ * linguette Freddo e Caldo, una griglia di tasti quadrati, e il tocco che
+ * accende coi passi rapidi di ogni unita'. */
+export const VISTE_DEL_CLIMA = Object.freeze(["schede", "rapido"]);
 /* Otto pagine: quattro bastavano per una stanza, non per la cucina che e'
  * anche l'ingresso e il posto da cui si guarda il giardino. Con piu' di
  * quattro, le linguette mostrano solo il disegno e il nome di quella aperta. */
@@ -662,6 +679,15 @@ export function paginaPulita(input, indice = 0) {
      * plancia — modalita', gradi e ventola di quella stanza — o la prima
      * modalita' che il condizionatore dichiara, come prima. */
     accensione: scelta(dentro.accensione, ["rapido", "ultima"], "rapido"),
+    /* Come si vede una pagina Clima: le schede, o le azioni rapide del
+     * popup Clima della plancia principale. */
+    vista: scelta(dentro.vista, VISTE_DEL_CLIMA, "schede"),
+    /* In che ordine stanno le luci della pagina «Tutte le luci», e — con
+     * «A mano» — la fila scelta. Le luci che la plancia di origine non ha
+     * piu' si lasciano a chi la legge (`luciInOrdine`): tornano al loro
+     * posto se tornano. */
+    ordine: scelta(dentro.ordine, ORDINI_DELLE_LUCI, "plancia"),
+    ordineLuci: unici(voci(dentro.ordineLuci).map(entita)).slice(0, LUCI_A_MANO_AL_MASSIMO),
     stanza: testo(dentro.stanza, 80),
     /* `scelti` dice se i comandi li ha scelti qualcuno. Finche' e' falso la
      * pagina segue la stanza: una luce aggiunta nella principale compare da
@@ -1785,6 +1811,7 @@ export function fonteDaiValori(valori = {}) {
     invertiti: json(valori.cd_stati_invertiti, []),
     rapidoGlobale: json(valori.cd_clima_rapido, null),
     rapidoPerUnita: json(valori.cd_clima_rapido_unita, {}),
+    termico: json(valori.cd_termico_caldo, null),
     feste: json(valori.cd_feste, null),
   });
 }
@@ -1897,6 +1924,9 @@ export function fonteDalleSezioni(sezioni = {}, altro = {}) {
         /* Come nella plancia: col suo interruttore «Immagine» acceso, la sua
          * immagine o il disegno che il nome dice; spento, niente. */
         ...conImmagine({ immagine: immagineDellaStanza(s) }),
+        /* L'icona della stanza, quella scelta nella plancia: il Clima rapido
+         * del tablet la mette sul tasto dell'unita', come il popup. */
+        icona: testo(s.icon, 64),
       })),
     luci: dispositivi("lights"),
     clima: climaColTipo(dispositivi("climate"), altro.climaUnita),
@@ -1962,6 +1992,10 @@ export function fonteDalleSezioni(sezioni = {}, altro = {}) {
           : {},
     },
     invertiti: elenco(altro.invertiti),
+    /* Le voci termiche della parte Caldo (la caldaia, il termocamino…), con
+     * le entita' gia' risolte: il Clima rapido del tablet le mette sotto la
+     * griglia, come il popup. */
+    termico: vociTermicheDellaFonte(Array.isArray(altro.termico) ? altro.termico : null, overrides),
     avvisi: elenco(altro.avvisi)
       .map((a) => ({
         name: testo(a?.name, 60),
@@ -2219,6 +2253,62 @@ export function meteoDelMuro(
   };
 }
 
+/* Due nomi a confronto come li confronta chi legge: senza badare alle
+ * maiuscole e agli accenti, e «Luce 2» prima di «Luce 10». */
+const confrontaINomi = (a, b) =>
+  String(a).localeCompare(String(b), "it", { sensitivity: "base", numeric: true });
+
+/**
+ * Le luci della plancia di origine nell'ordine scelto per la pagina «Tutte le
+ * luci» (vedi `ORDINI_DELLE_LUCI`).
+ *
+ * `nomeDi(entita, luce)` e' il nome con cui la luce si vede sul tablet, se chi
+ * chiama lo sa meglio di qui (il nome di Home Assistant di una luce senza nome
+ * nella plancia); senza, il nome della plancia o l'entita'.
+ *
+ * «A mano»: prima quelle della fila scelta, nel suo ordine; quelle aggiunte
+ * dopo nella plancia di origine vanno in fondo, nell'ordine della plancia;
+ * quelle che la plancia non ha piu' non ci sono. Per stanza: le stanze
+ * nell'ordine della plancia, poi quelle che la plancia non conosce, per nome,
+ * e in fondo le luci senza stanza; dentro ogni stanza, per nome.
+ */
+export function luciInOrdine(
+  luci,
+  { ordine = "plancia", ordineLuci = [], stanze = [], nomeDi = null } = {},
+) {
+  const tutte = elenco(luci).filter((d) => d && entita(d.entity));
+  const nome = (d) =>
+    testo((typeof nomeDi === "function" && nomeDi(entita(d.entity), d)) || d.name, 120) ||
+    entita(d.entity);
+  const perNome = (a, b) =>
+    confrontaINomi(nome(a), nome(b)) || confrontaINomi(entita(a.entity), entita(b.entity));
+  if (ordine === "nome") return tutte.slice().sort(perNome);
+  if (ordine === "mano") {
+    const perId = new Map();
+    for (const d of tutte) if (!perId.has(entita(d.entity))) perId.set(entita(d.entity), d);
+    const scelte = unici(elenco(ordineLuci).map(entita)).filter((id) => perId.has(id));
+    const messe = new Set(scelte);
+    return [
+      ...scelte.map((id) => perId.get(id)),
+      ...tutte.filter((d) => !messe.has(entita(d.entity))),
+    ];
+  }
+  if (ordine === "stanza") {
+    const casa = elenco(stanze).filter((s) => s && testo(s.name));
+    const dove = (d) => {
+      const indice = casa.findIndex((s) => diStanza(d, s));
+      if (indice >= 0) return { rango: indice, stanza: "" };
+      const scritta = testo(d.room);
+      return { rango: scritta ? casa.length : casa.length + 1, stanza: scritta };
+    };
+    return tutte
+      .map((d) => ({ d, ...dove(d) }))
+      .sort((a, b) => a.rango - b.rango || confrontaINomi(a.stanza, b.stanza) || perNome(a.d, b.d))
+      .map(({ d }) => d);
+  }
+  return tutte;
+}
+
 /** I comandi che la pagina mostra adesso: quelli scelti, o quelli proposti.
  *
  * `aCoppia` dice, per entita', se e' un termostato a coppia (il caldo e il
@@ -2226,12 +2316,22 @@ export function meteoDelMuro(
  * linguetta «Termostato» e in nessun'altra. Lo sa chi ha in mano gli stati —
  * la sezione — e non questo modulo, che di stati non ne vede; chi non lo dice
  * riceve le due linguette di sempre. */
-export function comandiDellaPagina(pagina, fonte = {}, zona = "", { aCoppia = null } = {}) {
+export function comandiDellaPagina(
+  pagina,
+  fonte = {},
+  zona = "",
+  { aCoppia = null, nomeDi = null } = {},
+) {
   if (!pagina) return [];
   if (pagina.modello === "personale") return pagina.comandi;
   if (pagina.modello === "clima")
     return comandiDellElenco(zona || pagina.zona || "freddo", fonte, { aCoppia });
-  if (MODELLI_ELENCO.includes(pagina.modello)) return comandiDellElenco(pagina.modello, fonte);
+  if (MODELLI_ELENCO.includes(pagina.modello))
+    return comandiDellElenco(pagina.modello, fonte, {
+      ordine: pagina.ordine,
+      ordineLuci: pagina.ordineLuci,
+      nomeDi,
+    });
   return pagina.scelti
     ? pagina.comandi
     : comandiProposti(fonte, pagina.stanza, postiDellaPagina(pagina));
@@ -2239,18 +2339,25 @@ export function comandiDellaPagina(pagina, fonte = {}, zona = "", { aCoppia = nu
 
 /* Le pagine elenco: tutte le luci, il clima che raffresca, quello che scalda.
  * Non hanno tetto di sei: sul tablet la griglia scorre. */
-export function comandiDellElenco(modello, fonte = {}, { aCoppia = null } = {}) {
+export function comandiDellElenco(
+  modello,
+  fonte = {},
+  { aCoppia = null, ordine = "plancia", ordineLuci = [], nomeDi = null } = {},
+) {
   /* Tutto quello che la plancia chiama luce fa la card della luce, anche una
    * presa o un interruttore (`switch.*`): «nel wall le luci si vedono
    * diverse». Come nelle stanze, dove le luci proposte sono gia' tutte uguali. */
   /* L'immagine viene con la cosa: quella scelta per la luce, la tapparella o
    * il clima nella plancia di origine (`immagine` sul dispositivo) si vede
    * anche qui. */
+  /* Nell'ordine scelto nella pagina: di serie quello della plancia. */
   if (modello === "luci")
-    return elenco(fonte.luci).map((d) => {
-      const comando = comandoPulito({ tipo: "luce", entita: d.entity, immagine: d.immagine });
-      return comando && { ...comando, tipo: "luce" };
-    });
+    return luciInOrdine(fonte.luci, { ordine, ordineLuci, stanze: fonte.stanze, nomeDi }).map(
+      (d) => {
+        const comando = comandoPulito({ tipo: "luce", entita: d.entity, immagine: d.immagine });
+        return comando && { ...comando, tipo: "luce" };
+      },
+    );
   if (modello === "tapparelle")
     return elenco(fonte.tapparelle).map((d) =>
       comandoPulito({ tipo: "tapparella", entita: d.entity, immagine: d.immagine }),

@@ -29,6 +29,7 @@
  * Irrigation redesign did.
  */
 import { canonicalClimateType } from "../core/device-model.js";
+import { tastoDelClimaRapido, unitaDelClimaRapido } from "../core/clima-rapido.js";
 import { letturaValvola } from "../core/valvola-trv.js";
 import {
   gradoNellaScala,
@@ -43,7 +44,6 @@ import {
   eUnTermostatoACoppia,
   estremoDiPartenza,
   obiettiviDelClima,
-  obiettiviScritti,
   obiettivoDaMuovere,
   obiettivoMostrato,
 } from "../core/i-due-obiettivi-del-clima.js";
@@ -2227,21 +2227,19 @@ function installOverrides() {
  * pagina Clima e la scheda: la griglia adesso viene di li'. Il tasto resta
  * quello di prima — stesso vestito, stesso gesto — ma parla della casa vera. */
 function unitaDelModo(modo) {
-  const freddo = clean(modo).toLowerCase() !== "caldo";
   const grezze = readClimateUnits();
   const perEntita = new Map();
   for (const grezza of Array.isArray(grezze) ? grezze : []) {
     const entity = clean(grezza?.entity || grezza?.entity_id || grezza?.entities?.[0]);
     if (entity && !perEntita.has(entity)) perEntita.set(entity, grezza);
   }
-  const viste = new Set();
-  return climateUnits().filter((unita) => {
-    if (viste.has(unita.entity)) return false;
-    const zone = climateZones(perEntita.get(unita.entity) || {});
-    if (!zone.includes(freddo ? "freddo" : "caldo")) return false;
-    viste.add(unita.entity);
-    return true;
-  });
+  /* Quali unita' stanno in quale linguetta lo decide il nucleo
+   * (`core/clima-rapido.js`), lo stesso che usa il pannello a muro: dal tipo
+   * scritto nella configurazione, una volta sola ciascuna. */
+  return unitaDelClimaRapido(
+    climateUnits().map((unita) => ({ ...unita, type: perEntita.get(unita.entity)?.type })),
+    modo,
+  );
 }
 
 /* Il disegno di casa della stanza di un'unita', se la stanza ha un'icona.
@@ -2332,25 +2330,15 @@ function toccoCaldoTermostato(entity) {
 
 function tastoRapido(unita, states) {
   const stato = states?.[unita.entity];
-  const grezzo = clean(stato?.state).toLowerCase();
-  const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
-  /* Con la presa e la soglia l'acceso lo dicono i watt, come sulla pagina
-   * Clima (#490): acceso dal telecomando, per Home Assistant è «off». */
-  const acceso = climaAccesoDaiWatt(unita.entity, states) ?? perLEntita;
   const modo = clean(lexicalGlobal("currentClimaMode")).toLowerCase() || "freddo";
-  const freddo = modo !== "caldo";
-  let gradi = "";
-  if (freddo && stato) {
-    const obiettivo = stato.attributes?.temperature;
-    const ambiente = stato.attributes?.current_temperature;
-    /* Il termostato coi due obiettivi non ha `temperature`: il tasto
-     * scriveva «null°». Scrive la coppia, o quello che la modalita' rende
-     * vero. Chi ne ha uno solo resta com'era. */
-    const obiettivi = obiettiviDelClima(stato.attributes, grezzo);
-    if (acceso && obiettivi.doppio) gradi = obiettiviScritti(obiettivi);
-    else if (acceso && obiettivo !== undefined && obiettivo !== null) gradi = `${obiettivo}°`;
-    else if (ambiente !== undefined) gradi = `${Math.round(ambiente)}°`;
-  }
+  /* Acceso, gradi e linguetta come li decide il nucleo, lo stesso del
+   * pannello a muro: con la presa e la soglia l'acceso lo dicono i watt,
+   * come sulla pagina Clima (#490) — acceso dal telecomando, per Home
+   * Assistant è «off». */
+  const { acceso, perLEntita, freddo, gradi } = tastoDelClimaRapido(stato, {
+    modo,
+    accesoDaiWatt: climaAccesoDaiWatt(unita.entity, states),
+  });
   const tasto = doc.createElement("button");
   tasto.type = "button";
   tasto.className = `ns-clima-btn${acceso ? (freddo ? " on-clima" : " on-heat") : ""}`;

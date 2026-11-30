@@ -90,7 +90,9 @@ test("una migrazione che inciampa non porta giù tutto il resto", () => {
   /* È questa la riga che trasformava un difetto in un blackout. Tutto quello
    * che viene dopo — il ponte, la proiezione, il coordinatore, e in fondo al
    * file `DashboardModernModules` — non esisteva più. */
-  const entry = readFileSync(new URL("../legacy/modules-entry.js", import.meta.url), "utf8");
+  /* Il magazzino nasce nel nucleo dei moduli, che tutti e due gli ingressi
+   * (la plancia intera e il pannello a muro) importano. */
+  const entry = readFileSync(new URL("../legacy/nucleo-dei-moduli.js", import.meta.url), "utf8");
   assert.match(
     entry,
     /try \{ store\.migrate\(\); \} catch \(error\) \{[\s\S]{0,200}?\}\s*\n\s*store\.installLegacyWriteBridge\(\);/,

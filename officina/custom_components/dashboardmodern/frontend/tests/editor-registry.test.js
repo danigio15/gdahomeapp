@@ -187,7 +187,8 @@ test("both legacy variants expose readiness only after the public editor API and
 });
 
 test("canonical module hydrates the public runtime once after legacy readiness", async () => {
-  const source = await readFile(moduleUrl, "utf8");
+  /* The hydration lives in the module core both entries share. */
+  const source = await readFile(new URL("../legacy/nucleo-dei-moduli.js", import.meta.url), "utf8");
   const hydrate = source.slice(source.indexOf("export function hydrateCanonicalRuntime"));
   assert.match(hydrate, /canonicalRuntimeHydrated/);
   assert.match(hydrate, /__DASHBOARDMODERN_LEGACY_READY__/);

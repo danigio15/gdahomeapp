@@ -35,6 +35,7 @@ import { Identita } from "./identita.js";
 import { creaSport } from "./sport.js";
 import { Indirizzi } from "./indirizzi.js";
 import { Licenze } from "./licenze.js";
+import { Pannelli } from "./pannelli.js";
 import { laRicevutaDaFuori } from "./ricevuta-da-fuori.js";
 import { VersioneMinima } from "./versione-minima.js";
 import { UltimeDellApp, ULTIME_DI_SERIE } from "./ultime-dell-app.js";
@@ -53,6 +54,7 @@ import { Aggiornamenti } from "./aggiornamenti.js";
 import { Lavori } from "./lavori.js";
 import { Installatore } from "./installatore.js";
 import { apriIlRegistro } from "./registro.js";
+import { createServer } from "node:http";
 import { costruisciLaConsole, costruisciLaPortaDellApp, PROXY_DELL_INGRESS } from "./server.js";
 import { Registri } from "./registri.js";
 import { Notifiche } from "./notifiche.js";
@@ -400,6 +402,67 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
    * nessuno. Si mette qui e non nel costruttore delle commissioni perche' il
    * Ritorno nasce dopo: gli serve la porta vera, che la sa solo il server. */
   commissioni.ritorno = ritorno;
+
+  /* I pannelli a muro: i Sonoff NSPanel di casa con GdAHome OS. L'add-on li
+   * installa e li abbina da se', via ADB sulla rete di casa. Un pannello
+   * entra nella casa come un telefono (`dispositivi.abbina`), con gli
+   * indirizzi di casa da dare al pannello perche' sappia a chi bussare. */
+  const pannelli = new Pannelli({
+    cartella: opzioni.cartella,
+    licenze,
+    plance,
+    dispositivi,
+    collegamenti: (id) => ponte.comeECollegato(id),
+    reteDiCasa: {
+      /* L'indirizzo IPv4 di casa di questo add-on, da cui `pannelli.js` ricava
+       * la rete da cercare. `laReteDiCasa` (`da-casa.js`) torna { reti, … },
+       * non `{ mio }`: la prima rete IPv4 privata e' quella di casa. */
+      indirizzo: () => {
+        const reti = ritorno.reteDiCasa()?.reti ?? [];
+        const v4 = reti.find((r) => typeof r?.ip === "string" && r.ip.includes("."));
+        return v4?.ip || "";
+      },
+    },
+    abbinaPannello: async ({ nome, utente, plancia: _plancia, sostituisce = "" }) => {
+      const dove = (await ritorno.cosaDire?.()) ?? {};
+      const abb = dispositivi.abbina({
+        /* Un pannello che si riabbina riprende il suo posto. */
+        sostituisce,
+        nome: nome || "Pannello a muro",
+        sistema: "muro",
+        marca: "Sonoff",
+        modello: "NSPanel Pro",
+        app: opzioni.versione,
+        utente: utente || "",
+      });
+      return {
+        dispositivo: abb.dispositivo.id,
+        segno: abb.segno,
+        chiave: abb.chiave,
+        /* `casa` serve al pannello per entrare dal centralino; senza
+         * indirizzi l'app scarterebbe il foglietto, quindi se il Supervisor
+         * non li dice si mette quello della rete di casa con la porta. */
+        case: {
+          centralino: dove.centralino || "",
+          casa: dove.casa || "",
+          indirizzi: dove.indirizzi?.length
+            ? dove.indirizzi
+            : (() => {
+                const v4 = (ritorno.reteDiCasa()?.reti ?? []).find(
+                  (r) => typeof r?.ip === "string" && r.ip.includes("."),
+                );
+                return v4?.ip ? [`${v4.ip}:${opzioni.portaDellApp}`] : [];
+              })(),
+        },
+        app: opzioni.versione,
+      };
+    },
+  });
+  /* Il pannello che chiede qualcosa di se' dal suo menu (riavvio, Zigbee):
+   * arriva dal suo filo (`ponte/pannello` in `ponte.js`). */
+  ponte.alPannello = (dispositivo, detto) => pannelli.dalPannello(dispositivo, detto);
+  /* Gli aggiornamenti dei pannelli arrivano da soli: vedi `avviaIlGiro`. */
+  pannelli.avviaIlGiro();
 
   /* Il rapporto al quadro di chi ha fatto l'impianto.
    *
@@ -790,6 +853,8 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     /* Le licenze, per la scheda «Licenza»: com'e' messa la casa, e la
      * casella del codice regalo. */
     licenze,
+    /* I pannelli a muro: la linguetta «Pannelli a muro» e i suoi comandi. */
+    pannelli,
     cartellaDellaConsole: opzioni.console,
     /* Da dove arriva l'ingress del Supervisor: l'unico che puo' bussare alla
      * console. Nelle prove e' `127.0.0.1`; nell'add-on non si cambia. */
@@ -800,13 +865,36 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     cartellaDellApp: opzioni.app,
   });
 
-  await ascolta(app, opzioni.portaDellApp);
+  /* Prima la porta della console: e' quella da cui Home Assistant apre la
+   * plancia e la configurazione (l'ingress). «Da ieri non mi fa piu'
+   * accedere: 502 Bad Gateway»: l'add-on gira con la rete della macchina
+   * (`host_network`), e se la porta dell'app (8098, si sceglie nella scheda)
+   * la tiene gia' un altro programma, `listen` fallisce. Prima quella si
+   * apriva per prima: l'avvio si fermava li', la console non si apriva mai, e
+   * Home Assistant — col ponte acceso ma muto — diceva 502 per sempre. Ora la
+   * console si apre comunque, e la porta dell'app si riprova da sola. */
   await ascolta(console_, opzioni.portaDellaConsole);
+  let riprovaLaPorta = null;
+  try {
+    await ascolta(app, opzioni.portaDellApp);
+  } catch (errore) {
+    registro.attenzione(laPortaNonSiApre(opzioni.portaDellApp, errore));
+    riprovaLaPorta = setInterval(() => {
+      ascolta(app, opzioni.portaDellApp)
+        .then(() => {
+          clearInterval(riprovaLaPorta);
+          riprovaLaPorta = null;
+          registro.info(`la porta dell'app ${opzioni.portaDellApp} ora si e' aperta`);
+        })
+        .catch(() => {});
+    }, 30_000);
+    riprovaLaPorta.unref?.();
+  }
 
   /* La porta vera, non quella chiesta: sono la stessa cosa quando l'add-on
    * gira, ma nelle prove si chiede la zero e la sceglie il sistema, e un
    * indirizzo con dentro la porta zero non porterebbe da nessuna parte. */
-  ritorno.porta = app.address().port;
+  ritorno.porta = app.address()?.port || opzioni.portaDellApp;
   /* E la rete di casa si chiede subito, con la porta giusta: il primo
    * telefono che bussa la trova gia' saputa. */
   void ritorno.indirizzi();
@@ -969,7 +1057,8 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     spegnimento.chiudi();
     zigbee.spegni();
     casa.chiudiIlFiloMio();
-    await Promise.all([chiudi(app), chiudi(console_)]);
+    if (riprovaLaPorta) clearInterval(riprovaLaPorta);
+    await Promise.all([app.listening ? chiudi(app) : null, chiudi(console_)]);
   };
 
   return {
@@ -1010,6 +1099,27 @@ const ascolta = (server, porta) =>
 
 const chiudi = (server) => new Promise((ok) => server.close(ok));
 
+/* Perche' una porta non si apre, detto a chi legge il registro. */
+export function laPortaNonSiApre(porta, errore) {
+  const codice = errore?.code || "";
+  if (codice === "EADDRINUSE")
+    return `la porta ${porta} e' gia' occupata da un altro programma sulla macchina di Home Assistant: l'app non puo' bussare qui finche' non si libera. Cambia «porta_app» nella configurazione dell'add-on, o spegni chi la tiene. Riprovo ogni 30 secondi.`;
+  if (codice === "EACCES")
+    return `la porta ${porta} non si puo' aprire (permesso negato): scegline un'altra in «porta_app». Riprovo ogni 30 secondi.`;
+  return `la porta ${porta} non si apre: ${errore?.message || errore}. Riprovo ogni 30 secondi.`;
+}
+
+/* La pagina che dice perche' il ponte non e' partito. «502 Bad Gateway» non
+ * dice niente a nessuno: col ponte caduto all'avvio, la porta della console
+ * la tiene questa, e la plancia e la configurazione, aprendosi, dicono cosa e'
+ * successo e che si riprova da solo. */
+export function laPaginaDelGuasto(errore) {
+  const detto = String(errore?.message || errore || "errore sconosciuto")
+    .replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+    .slice(0, 600);
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="30"><title>GdAHome non e' partito</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#0b1220;color:#e6ecf5;margin:0;display:grid;place-items:center;min-height:100vh}main{max-width:560px;padding:24px}h1{font-size:22px;margin:0 0 8px}code{display:block;background:#162033;padding:12px;border-radius:10px;white-space:pre-wrap;word-break:break-word;color:#f6b85c}p{color:#9fb0c8}</style></head><body><main><h1>GdAHome non e' partito</h1><p>L'add-on e' acceso ma non e' riuscito ad avviarsi. Riprova da solo ogni 30 secondi, e questa pagina si ricarica da sola.</p><code>${detto}</code><p>Il dettaglio completo e' nel registro dell'add-on: Impostazioni › Componenti aggiuntivi › GdAHome › Registro.</p></main></body></html>`;
+}
+
 /* Avviato a mano — cioe' dall'add-on — invece che importato da una prova. */
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   /* Un errore che nessuno ha raccolto: si scrive, e si resta in piedi.
@@ -1030,10 +1140,42 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   };
   process.on("uncaughtException", scrivi("errore non raccolto"));
   process.on("unhandledRejection", scrivi("promessa rifiutata senza nessuno che ascolta"));
-  const avviato = await alzaIlPonte();
+  /* Se l'avvio cade, il ponte non resta acceso e muto: la porta della
+   * console la tiene la pagina del guasto, e l'avvio si riprova. Prima un
+   * errore qui veniva preso da `uncaughtException`, il processo restava vivo
+   * senza porte, Home Assistant lo dava «avviato» e la barra laterale diceva
+   * «502: Bad Gateway» per sempre. */
+  let avviato = null;
+  let guasto = null;
+  const portaDellaConsole = Number(process.env.PONTE_PORTA_CONSOLE) || 8099;
+  const prova = async () => {
+    try {
+      if (guasto) {
+        await chiudi(guasto);
+        guasto = null;
+      }
+      avviato = await alzaIlPonte();
+    } catch (errore) {
+      scrivi("il ponte non si e' alzato, riprovo fra 30 secondi")(errore);
+      const pagina = laPaginaDelGuasto(errore);
+      guasto = createServer((_domanda, risposta) => {
+        risposta.writeHead(503, {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "retry-after": "30",
+        });
+        risposta.end(pagina);
+      });
+      await ascolta(guasto, portaDellaConsole).catch(() => {});
+      setTimeout(prova, 30_000);
+    }
+  };
+  await prova();
   for (const segnale of ["SIGTERM", "SIGINT"]) {
     process.on(segnale, () => {
-      avviato.abbassa().finally(() => process.exit(0));
+      (avviato ? avviato.abbassa() : guasto ? chiudi(guasto) : Promise.resolve()).finally(() =>
+        process.exit(0),
+      );
     });
   }
 }

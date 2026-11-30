@@ -88,8 +88,11 @@ function costruisci() {
  * browser parte a fare comunque, e lasciarle vorrebbe dire scaricare tutto due
  * volte — il pacchetto E i file sciolti. */
 export function guscioImpacchettato(html) {
+  /* Anche i moduli sciolti accanto al documento (il nucleo dei moduli, i
+   * ritocchi del telefono): nel pacchetto ci sono gia'. Restano l'ingresso,
+   * che diventa la dichiarazione qui sotto, e `build-info.js`. */
   const senzaPreload = html.replace(
-    /^[ \t]*<link rel="modulepreload" href="\.\.\/src\/[^"]*">\n/gm,
+    /^[ \t]*<link rel="modulepreload" href="(?:\.\.\/src\/[^"]*|\.\/(?!modules-entry\.js"|build-info\.js")[^"/]+\.js)">\n/gm,
     "",
   );
   const dichiarazione =

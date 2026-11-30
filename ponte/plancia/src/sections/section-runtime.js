@@ -1,3 +1,5 @@
+/* Per primo: l'indice delle parole, prima di ogni modulo che disegna. */
+import "../core/l-indice-subito.js";
 import { applianceArtwork, canonicalArtworkType } from "../core/appliance-artwork.js";
 import { applianceHeroArtwork } from "../core/appliance-hero-artwork.js";
 import { createApplianceViewModel } from "../core/appliance-view-model.js";
@@ -5,6 +7,7 @@ import { CONFIG_KEYS } from "../core/chiavi-di-configurazione.js";
 import { installStateEventGate } from "../core/state-event-gate.js";
 import { installHostedBridgeGuard } from "../transport/hosted-bridge-guard.js";
 import { installGuscioQuandoServe } from "./il-guscio-disegna-quando-serve-section.js";
+import { dichiaraDipinta } from "./la-plancia-e-dipinta.js";
 import { installI18nSection } from "./i18n-section.js";
 import { installThemeFoundationSection } from "./theme-foundation-section.js";
 import { installTavolozzeSection } from "./tavolozze-section.js";
@@ -841,37 +844,10 @@ function installApplianceKpiPopups() {
   root.queueMicrotask?.(schedule);
 }
 
-/* «La plancia e' dipinta»: la bandiera che il guscio aspetta prima di
- * sciogliere il velo. Due fotogrammi dopo l'installazione — il primo per le
- * rAF che i moduli hanno appena messo in coda, il secondo per il disegno che
- * ne esce. Senza requestAnimationFrame (o in un test) si alza subito. */
-export const DIPINTA_KEY = "__DASHBOARDMODERN_PLANCIA_DIPINTA__";
-
-function dichiaraDipinta() {
-  /* La plancia a muro, quando il tablet sa gia' di esserlo, tiene il velo
-   * finche' il pannello non ha deciso: senza, sotto il velo che si toglie si
-   * vedeva la plancia classica e poi il pannello. Ha la sua scadenza. */
-  const attesa = root.__DM_MURO_DECIDE__;
-  if (attesa && typeof attesa.then === "function") {
-    attesa.then(
-      () => dichiaraDipinta(),
-      () => dichiaraDipinta(),
-    );
-    return;
-  }
-  const alza = () => {
-    root[DIPINTA_KEY] = true;
-    try {
-      root.dispatchEvent?.(new CustomEvent("dashboardmodern:plancia-dipinta", { detail: {} }));
-    } catch (_errore) {}
-  };
-  const frame = root.requestAnimationFrame;
-  if (typeof frame !== "function") {
-    alza();
-    return;
-  }
-  frame(() => frame(alza));
-}
+/* La bandiera della dipintura sta in un modulo suo: la alza anche l'ingresso
+ * del pannello a muro (`muro-runtime.js`), che di questo file non porta
+ * niente. */
+export { DIPINTA_KEY } from "./la-plancia-e-dipinta.js";
 
 export function installSectionRuntime() {
   if (root[RUNTIME_KEY]?.installed) return root[RUNTIME_KEY];
