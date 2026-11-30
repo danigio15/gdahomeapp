@@ -20,6 +20,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+
 import '../licenza/licenza.dart';
 import '../muro/sul_muro.dart';
 import '../notifiche/notifiche.dart';
@@ -485,6 +487,18 @@ class Collegamento {
     late final Filo filo;
     filo = Filo(
       approdo: () => _trova(casa),
+      /* Sul pannello a muro si riprova presto e sempre presto.
+       *
+       * Dal campo: il Salone si e' riacceso, l'app era su a 25 secondi, il
+       * Wi-Fi a circa 42 — e l'app e' entrata nella casa solo a 77. Trentacinque
+       * secondi spesi ad aspettare il tentativo dopo: l'attesa raddoppia fino
+       * a mezzo minuto, che su un telefono in tasca risparmia batteria, e un
+       * pannello attaccato alla corrente non ne ha bisogno. Qui il tetto e' di
+       * tre secondi, e i tentativi «senza rete» (il Wi-Fi che si sta ancora
+       * accendendo) non diventano cadute per tutto il primo mezzo minuto. */
+      attesaMassima: ritmoDelFilo(muro: sulMuro).attesaMassima,
+      quantiTentativiAFreddo: ritmoDelFilo(muro: sulMuro)
+          .quantiTentativiAFreddo,
       segno: casa.segno,
       chi: casa.identificativo!,
       chiave: casa.chiave!,
@@ -538,6 +552,12 @@ class Collegamento {
      * filo che tornava non rileggeva piu' ne' la plancia ne' la licenza.
      * Bastava che la prima bussata della mattina trovasse la casa spenta. */
     _guardaIlFilo = filo.stato.listen((stato) {
+      /* Sul pannello, nel registro di Android: l'analisi dell'add-on mette
+       * queste righe accanto ai passi dell'accensione, e si vede quanto del
+       * minuto d'avvio e' il filo con la casa. */
+      if (sulMuro) {
+        debugPrint('GdAHome Muro: il filo con la casa: ${stato.name}');
+      }
       _forseEDiNuovoDentro();
       if (stato == StatoDelFilo.dentro && _stato == null) {
         /* Dentro, e la casa non si e' ancora letta: o ci sta pensando
@@ -1787,3 +1807,16 @@ class _ProvaDaFuori {
     );
   }
 }
+
+/// Quanto aspetta il filo fra un tentativo e l'altro, al piu', e quanti
+/// tentativi «senza rete» (400 ms l'uno) non contano come cadute.
+///
+/// Sul pannello a muro tre secondi e trenta secondi di rete che si accende:
+/// e' attaccato alla corrente, e all'accensione il Wi-Fi arriva dopo l'app
+/// (vedi dove si crea il filo in [Collegamento]). Sul telefono resta com'era.
+@visibleForTesting
+({Duration attesaMassima, int quantiTentativiAFreddo}) ritmoDelFilo({
+  required bool muro,
+}) => muro
+    ? (attesaMassima: const Duration(seconds: 3), quantiTentativiAFreddo: 75)
+    : (attesaMassima: const Duration(seconds: 30), quantiTentativiAFreddo: 6);

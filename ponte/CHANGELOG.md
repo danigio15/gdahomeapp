@@ -14,6 +14,34 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.74
+
+- **All'accensione del pannello, una barra dice a che punto è.** GdAHome OS
+  (l'animazione d'avvio) e GdAHome Muro mostrano lo stesso logo fermo
+  dell'accensione con sotto una barra d'oro: cresce dal primo secondo, l'app
+  la continua da dove era, e si riempie quando la plancia si vede. Niente più
+  anello che gira, iniziali o schermo vuoto fra un pezzo e l'altro. Arriva
+  sui pannelli aggiornando GdAHome OS dalla pagina «Pannelli a muro».
+- **Dopo un riavvio il pannello entra nella casa appena c'è il Wi-Fi.** L'app
+  del pannello aspettava fino a mezzo minuto fra un tentativo e l'altro: il
+  Salone è entrato nella casa 35 secondi dopo che la rete c'era già. Ora
+  riprova al più ogni tre secondi, e l'analisi dice quando il Wi-Fi si è
+  collegato e ogni passo del collegamento con la casa.
+- **Riavviare un pannello a muro dice quando è tornato.** «Riavvia», nella
+  pagina «Pannelli a muro», adesso segue il pannello fino in fondo con una
+  barra a tre tratti: «Si spegne», «Android si accende», «GdAHome si apre».
+  Accanto ci sono i secondi e quanto ci vuole di solito (dalla seconda volta,
+  quanto ci ha messo quel pannello l'ultima volta). Il pannello è tornato
+  quando GdAHome sul pannello si è ricollegato alla casa: la barra diventa
+  verde e dice «Il pannello è tornato in 47 s», con i secondi di Android e di
+  GdAHome, poi dopo un po' la scheda torna quella di sempre. Se una fase non
+  arriva in tre minuti la barra si ferma, gialla o rossa, e dice dove (Android
+  che non risponde, GdAHome che non si ricollega) e cosa fare; gli altri tasti
+  restano liberi. La stessa barra c'è nel passo «Riavvio» dell'installazione,
+  e una più piccola nella mattonella «Pannelli a muro» della Casa. Il riavvio
+  lo segue l'add-on: si può chiudere la console e riaprirla, e si ritrova il
+  punto giusto.
+
 ## 1.19.73
 
 - **«Collegato adesso» vuol dire collegato davvero, anche da fuori casa.** Un

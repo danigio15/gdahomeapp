@@ -2524,6 +2524,182 @@ code {
   background: var(--acceso);
 }
 
+/* Il riavvio seguito di un pannello (`laBarraDelRiavvio` in console.js):
+ * cosa succede adesso, tre tratti uguali — uno per fase — che si riempiono,
+ * e sotto i nomi delle fasi coi secondi. Blu mentre va, verde quando il
+ * pannello e' tornato, giallo o rosso se una fase non e' arrivata. */
+.riavvio {
+  --riavvio-pieno: var(--acceso);
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--acceso-soft);
+}
+
+.riavvio[data-fase="tornato"] {
+  --riavvio-pieno: var(--bene);
+  background: var(--bene-soft);
+}
+
+.riavvio[data-gravita="giallo"] {
+  --riavvio-pieno: var(--giallo);
+  background: var(--giallo-soft);
+}
+
+.riavvio[data-gravita="male"] {
+  --riavvio-pieno: var(--male);
+  background: var(--male-soft);
+}
+
+.riavvio.nel-passo {
+  grid-column: 2;
+  margin-top: 6px;
+}
+
+.riavvio-testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.riavvio-testa > b {
+  color: var(--testo);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.riavvio[data-fase="tornato"] .riavvio-testa > b {
+  color: var(--bene);
+}
+
+.riavvio[data-gravita="giallo"] .riavvio-testa > b {
+  color: var(--giallo);
+}
+
+.riavvio[data-gravita="male"] .riavvio-testa > b {
+  color: var(--male);
+}
+
+.riavvio-secondi {
+  color: var(--tenue);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.riavvio-barra {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.riavvio-barra .tratto {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--linea-forte);
+}
+
+.riavvio-barra .tratto > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--riavvio-pieno);
+  transition: width 0.6s ease;
+}
+
+/* Da fermo: le fasi arrivate in grigio, quella che non e' arrivata col
+ * colore del guaio. Tutto rosso sembrava finito. */
+.riavvio[data-fase="fermo"] .tratto[data-stato="fatto"] > i {
+  background: var(--terzo);
+}
+
+.riavvio-fasi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riavvio-fasi > li {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  color: var(--terzo);
+  line-height: 1.3;
+}
+
+.riavvio-fasi > li > b {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.riavvio-fasi > li > small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.riavvio-fasi > li[data-stato="fatto"] {
+  color: var(--tenue);
+}
+
+.riavvio-fasi > li[data-stato="adesso"] {
+  color: var(--testo);
+}
+
+.riavvio-fasi > li[data-stato="male"] {
+  color: var(--riavvio-pieno);
+}
+
+.riavvio-detto {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* La barretta nella mattonella dei pannelli della Casa. */
+.mattonella-parole > span.barretta-del-riavvio {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--linea-forte);
+}
+
+.barretta-del-riavvio > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acceso);
+  transition: width 0.6s ease;
+}
+
+.barretta-del-riavvio[data-fase="tornato"] > i {
+  background: var(--bene);
+}
+
+.barretta-del-riavvio[data-gravita="giallo"] > i {
+  background: var(--giallo);
+}
+
+.barretta-del-riavvio[data-gravita="male"] > i {
+  background: var(--male);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riavvio-barra .tratto > i,
+  .barretta-del-riavvio > i {
+    transition: none;
+  }
+}
+
 @keyframes gira-il-segno {
   to {
     transform: rotate(360deg);

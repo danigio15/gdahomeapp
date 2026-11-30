@@ -1736,8 +1736,14 @@
         var inViaggio = (detti.pannelli || []).some(function (uno) {
           return uno.viaggio;
         });
+        /* Un riavvio finito resta a schermo un po' («tornato in 47 s»), poi
+         * l'add-on lo toglie: si guarda ancora, piu' piano, per vederlo
+         * andare via. Uno fermo resta finche' non si fa altro. */
+        var tornato = (detti.pannelli || []).some(function (uno) {
+          return uno.lavoro && uno.lavoro.riavvio && uno.lavoro.riavvio.fase === "tornato";
+        });
         if (alLavoro) giroDeiPannelli = setTimeout(aggiornaIPannelli, 2000);
-        else if (inViaggio) giroDeiPannelli = setTimeout(aggiornaIPannelli, 4000);
+        else if (inViaggio || tornato) giroDeiPannelli = setTimeout(aggiornaIPannelli, 4000);
       })
       .catch(function (errore) {
         avvisa("avviso-pannelli", errore.message);
@@ -1776,7 +1782,7 @@
   function iPassi(lavoro) {
     var lista = vediPagina.createElement("ol");
     lista.className = "lavoro-passi";
-    (lavoro.passi || []).forEach(function (passo) {
+    (lavoro.passi || []).forEach(function (passo, indice) {
       var riga = vediPagina.createElement("li");
       riga.setAttribute("data-stato", passo.stato || "dopo");
       var segno = vediPagina.createElement("span");
@@ -1795,7 +1801,13 @@
         parole.appendChild(come);
       }
       riga.appendChild(parole);
-      if (passo.stato === "adesso" && typeof passo.percento === "number") {
+      /* Il passo del riavvio (l'ultimo dell'installazione) ha la barra del
+       * riavvio seguito, a fasi, al posto di quella semplice. */
+      if (lavoro.riavvio && lavoro.riavvio.passo === indice) {
+        var delRiavvio = laBarraDelRiavvio(lavoro.riavvio);
+        delRiavvio.classList.add("nel-passo");
+        riga.appendChild(delRiavvio);
+      } else if (passo.stato === "adesso" && typeof passo.percento === "number") {
         var barra = vediPagina.createElement("span");
         barra.className = "barra";
         var piena = vediPagina.createElement("i");
@@ -1808,14 +1820,215 @@
     return lista;
   }
 
+  /* ─── Il riavvio seguito ───
+   * «Metti qualcosa che quando si riavvia fa capire quando si e' riavviato.»
+   * Il riavvio di un pannello (il tasto «Riavvia», o la fine
+   * dell'installazione) lo segue l'add-on, a fasi: si spegne, Android si
+   * accende, GdAHome si riapre e si ricollega alla casa. Qui la sua barra: tre
+   * tratti uguali, uno per fase, che si riempiono col tempo che passa secondo
+   * la stima (i tempi misurati, o quelli dell'ultima volta di quel pannello);
+   * alla fine «Il pannello e' tornato in 47 s», verde. Se una fase non arriva
+   * in tre minuti la barra si ferma gialla (l'app) o rossa (il pannello), e
+   * dice dove e cosa fare. Le parole sono tutte qui, nelle due lingue: dal
+   * ponte arrivano solo la fase, i secondi e il percento. */
+  var FASI_DEL_RIAVVIO = [
+    { fase: "spegne", nome: ["Si spegne", "Switching off"] },
+    { fase: "android", nome: ["Android si accende", "Android starts"] },
+    { fase: "app", nome: ["GdAHome si apre", "GdAHome opens"] },
+  ];
+
+  function inSecondi(n) {
+    return n == null ? "" : n + " s";
+  }
+
+  /* La riga grande: cosa succede adesso, o com'e' finita. */
+  function cosaFaIlRiavvio(r) {
+    if (r.fase === "tornato")
+      return due(
+        "Il pannello è tornato in " + inSecondi(r.durate.tornato),
+        "The panel is back in " + inSecondi(r.durate.tornato),
+      );
+    if (r.fase === "fermo") {
+      if (r.ferma === "spegne")
+        return due("Il pannello non si è spento", "The panel didn't switch off");
+      if (r.ferma === "android")
+        return due("Android non risponde ancora", "Android isn't answering yet");
+      return due("GdAHome non si è ricollegato", "GdAHome didn't reconnect");
+    }
+    var una = FASI_DEL_RIAVVIO.find(function (f) {
+      return f.fase === r.fase;
+    });
+    return una ? due(una.nome[0] + "…", una.nome[1] + "…") : due("Si riavvia…", "Restarting…");
+  }
+
+  /* La riga piccola: i secondi, e quanto ci vuole di solito; alla fine i
+   * tempi di ogni fase; da fermo, cosa fare. */
+  function comeVaIlRiavvio(r) {
+    if (r.fase === "tornato") {
+      var parti = [];
+      if (r.durate.spento != null)
+        parti.push(due("spento in ", "off in ") + inSecondi(r.durate.spento));
+      if (r.durate.android != null)
+        parti.push(due("Android pronto in ", "Android ready in ") + inSecondi(r.durate.android));
+      parti.push(
+        due("GdAHome nella casa in ", "GdAHome connected in ") + inSecondi(r.durate.tornato),
+      );
+      return parti.join(" · ");
+    }
+    if (r.fase === "fermo") {
+      if (r.ferma === "spegne")
+        return due(
+          r.errore ||
+            "Risponde ancora acceso come prima. Riprova, o staccalo un attimo dalla corrente.",
+          "It still answers as before. Try again, or unplug it for a moment.",
+        );
+      if (r.ferma === "android")
+        return due(
+          "Dopo 3 minuti Android non risponde: controlla che il pannello sia acceso e sulla rete di casa. Se lo schermo resta nero, staccalo dalla corrente per qualche secondo.",
+          "After 3 minutes Android still isn't answering: check that the panel is on and on the home network. If the screen stays black, unplug it for a few seconds.",
+        );
+      return due(
+        "Android è acceso, ma dopo 3 minuti GdAHome non è tornato nella casa. Se il pannello è fermo sul logo, riavvialo di nuovo; se mostra la plancia, controlla che arrivi a Home Assistant.",
+        "Android is on, but after 3 minutes GdAHome hasn't come back to the home. If the panel is stuck on the logo, restart it again; if it shows the dashboard, check that it reaches Home Assistant.",
+      );
+    }
+    var stima = r.stima && r.stima.tornato;
+    return (
+      inSecondi(r.secondi) +
+      (stima
+        ? r.stimaDelPannello
+          ? due(" · l'ultima volta " + stima + " s", " · last time " + stima + " s")
+          : due(" · di solito circa " + stima + " s", " · usually about " + stima + " s")
+        : "")
+    );
+  }
+
+  /* Quanto e' piena la fase `k` (0..1), dal percento e dai confini. */
+  function pienoDellaFase(r, k) {
+    var confini = r.confini || [0, 10, 54, 100];
+    var lo = confini[k];
+    var hi = confini[k + 1];
+    if (hi <= lo) return r.percento >= hi ? 1 : 0;
+    return Math.max(0, Math.min(1, (r.percento - lo) / (hi - lo)));
+  }
+
+  function laBarraDelRiavvio(r) {
+    var tutto = vediPagina.createElement("div");
+    tutto.className = "riavvio";
+    tutto.setAttribute("data-fase", r.fase);
+    if (r.fase === "fermo")
+      tutto.setAttribute("data-gravita", r.ferma === "app" ? "giallo" : "male");
+
+    var testa = vediPagina.createElement("div");
+    testa.className = "riavvio-testa";
+    var cosa = vediPagina.createElement("b");
+    cosa.textContent = cosaFaIlRiavvio(r);
+    testa.appendChild(cosa);
+    if (r.fase !== "tornato" && r.fase !== "fermo") {
+      var quanto = vediPagina.createElement("span");
+      quanto.className = "riavvio-secondi";
+      quanto.textContent = comeVaIlRiavvio(r);
+      testa.appendChild(quanto);
+    }
+    tutto.appendChild(testa);
+
+    var barra = vediPagina.createElement("div");
+    barra.className = "riavvio-barra";
+    barra.setAttribute("role", "progressbar");
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", "100");
+    barra.setAttribute("aria-valuenow", String(Math.round(r.percento || 0)));
+    barra.setAttribute("aria-label", due("Riavvio del pannello", "Panel restart"));
+    var fasi = vediPagina.createElement("ol");
+    fasi.className = "riavvio-fasi";
+    var aChe = ["spegne", "android", "app"].indexOf(r.fase === "fermo" ? r.ferma : r.fase);
+    var quandoFinisce = [r.durate.spento, r.durate.android, r.durate.tornato];
+    FASI_DEL_RIAVVIO.forEach(function (f, k) {
+      var stato =
+        r.fase === "tornato" || k < aChe
+          ? "fatto"
+          : k === aChe
+            ? r.fase === "fermo"
+              ? "male"
+              : "adesso"
+            : "dopo";
+      /* Il tratto ha lo stato della sua fase: da fermo, quelli fatti si
+       * spengono e resta colorato solo quello dove si e' fermato. */
+      var tratto = vediPagina.createElement("span");
+      tratto.className = "tratto";
+      tratto.setAttribute("data-stato", stato);
+      var pieno = vediPagina.createElement("i");
+      pieno.style.width = Math.round(pienoDellaFase(r, k) * 1000) / 10 + "%";
+      tratto.appendChild(pieno);
+      barra.appendChild(tratto);
+
+      var voce = vediPagina.createElement("li");
+      voce.setAttribute("data-stato", stato);
+      var nome = vediPagina.createElement("b");
+      nome.textContent = due(f.nome[0], f.nome[1]);
+      voce.appendChild(nome);
+      var quando = vediPagina.createElement("small");
+      quando.textContent =
+        stato === "fatto" && quandoFinisce[k] != null
+          ? due("a ", "at ") + inSecondi(quandoFinisce[k])
+          : stato === "adesso" && r.secondiDellaFase != null
+            ? inSecondi(r.secondiDellaFase)
+            : stato === "male"
+              ? due("fermo", "stuck")
+              : "";
+      voce.appendChild(quando);
+      fasi.appendChild(voce);
+    });
+    tutto.appendChild(barra);
+    tutto.appendChild(fasi);
+
+    if (r.fase === "tornato" || r.fase === "fermo") {
+      var detto = vediPagina.createElement("p");
+      detto.className = "riavvio-detto";
+      detto.textContent = comeVaIlRiavvio(r);
+      tutto.appendChild(detto);
+    }
+    return tutto;
+  }
+
   /* La mattonella della Casa: quanti pannelli, e se uno sta lavorando cosa
    * sta facendo adesso — cosi' anche dal telefono si vede che va avanti. */
   function disegnaLaMattonellaDeiPannelli(pannelli) {
     var dove = trova("riepilogo-pannelli");
     if (!dove) return;
+    var barretta = trova("riepilogo-pannelli-barra");
+    if (barretta) barretta.hidden = true;
     var alLavoro = pannelli.find(function (uno) {
       return uno.lavoro && !uno.lavoro.finito;
     });
+    /* Un riavvio, anche appena finito: si dice com'e' andato, con la sua
+     * barretta, finche' l'add-on lo tiene a schermo. */
+    var siRiavvia =
+      (alLavoro && alLavoro.lavoro.riavvio ? alLavoro : null) ||
+      (!alLavoro &&
+        pannelli.find(function (uno) {
+          return uno.lavoro && uno.lavoro.riavvio;
+        }));
+    if (siRiavvia) {
+      var r = siRiavvia.lavoro.riavvio;
+      dove.textContent =
+        (siRiavvia.nome || siRiavvia.indirizzo) +
+        " · " +
+        (r.fase === "tornato"
+          ? due("tornato in ", "back in ") + inSecondi(r.durate.tornato)
+          : r.fase === "fermo"
+            ? due("riavvio fermo: ", "restart stuck: ") + cosaFaIlRiavvio(r)
+            : due("riavvio: ", "restart: ") + cosaFaIlRiavvio(r) + " " + inSecondi(r.secondi));
+      if (barretta) {
+        barretta.hidden = false;
+        barretta.setAttribute("data-fase", r.fase);
+        if (r.fase === "fermo")
+          barretta.setAttribute("data-gravita", r.ferma === "app" ? "giallo" : "male");
+        else barretta.removeAttribute("data-gravita");
+        barretta.firstElementChild.style.width = Math.max(3, Math.min(100, r.percento)) + "%";
+      }
+      return;
+    }
     if (alLavoro) {
       var passo = (alLavoro.lavoro.passi || []).find(function (p) {
         return p.stato === "adesso";
@@ -1958,7 +2171,10 @@
       var sotto = vediPagina.createElement("span");
       var quando = vediPagina.createElement("b");
       var resto = [];
-      if (alLavoro) {
+      if (alLavoro && uno.lavoro.tipo === "riavvio") {
+        quando.className = "attesa";
+        quando.textContent = due("Si riavvia", "Restarting");
+      } else if (alLavoro) {
         quando.className = "attesa";
         quando.textContent = uno.lavoro.titolo || due("Al lavoro…", "Working…");
       } else if (uno.stato === "sonoff") {
@@ -1996,7 +2212,13 @@
         perche.textContent = due("Logo: ", "Logo: ") + uno.logoErrore;
         nome.appendChild(perche);
       }
-      if (alLavoro) nome.appendChild(iPassi(uno.lavoro));
+      /* Il riavvio del tasto «Riavvia» e' solo la sua barra (le sue fasi sono
+       * i suoi passi); quello di un'installazione finita resta sotto la riga
+       * finche' l'add-on lo tiene, con «tornato in N s». */
+      var riavvio = uno.lavoro && uno.lavoro.riavvio;
+      if (riavvio && (uno.lavoro.tipo === "riavvio" || !alLavoro))
+        nome.appendChild(laBarraDelRiavvio(riavvio));
+      else if (alLavoro) nome.appendChild(iPassi(uno.lavoro));
       else if (uno.viaggio) nome.appendChild(ilViaggio(uno.viaggio));
       riga.appendChild(nome);
 
@@ -2091,16 +2313,10 @@
         voce(due("Aggiorna il software", "Update the software"), "", function () {
           fallo(uno, "aggiorna");
         });
+        /* Il riavvio si segue nella riga, a fasi, fino a «tornato in N s»:
+         * non serve piu' dire «torna fra un paio di minuti». */
         voce(due("Riavvia", "Restart"), "", function () {
-          fallo(uno, "riavvia").then(function () {
-            avvisa(
-              "avviso-pannelli",
-              due(
-                "«" + ilNomeDelPannello(uno) + "» si sta riavviando: torna fra un paio di minuti.",
-                "“" + ilNomeDelPannello(uno) + "” is restarting: it's back in a couple of minutes.",
-              ),
-            );
-          });
+          fallo(uno, "riavvia");
         });
         voce(due("Analisi hardware", "Hardware check"), "", function () {
           analizza(uno);

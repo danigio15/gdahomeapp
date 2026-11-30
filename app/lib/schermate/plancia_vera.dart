@@ -28,6 +28,7 @@ import '../auto/qui.dart' as auto;
 import '../casa/collegamento.dart';
 import '../casa/impostazioni.dart';
 import '../licenza/licenza.dart' show ComeStaLaLicenza;
+import '../muro/barra_d_avvio.dart';
 import '../muro/sul_muro.dart' show sulMuro;
 import '../parole.dart';
 import '../plancia/il_fondo.dart';
@@ -366,7 +367,11 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
       _accendendo = false;
     }
     if (!mounted) return;
-    if (sulMuro) debugPrint('GdAHome Muro: il servitore è pronto');
+    if (sulMuro) {
+      debugPrint('GdAHome Muro: il servitore è pronto');
+      /* Un passo vero dell'avvio: la barra dell'attesa va avanti. */
+      BarraDellAvvio.passo(PassoDellAvvio.servitorePronto);
+    }
     servitore?.leggera = widget.impostazioni.planciaLeggera;
     setState(() => _servitore = servitore);
   }

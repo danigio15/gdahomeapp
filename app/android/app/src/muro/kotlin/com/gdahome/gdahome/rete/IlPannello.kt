@@ -5,6 +5,7 @@ import android.content.Intent
 import android.media.AudioManager
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -21,6 +22,7 @@ import java.net.NetworkInterface
  *   installandola (`appops`); senza, si cambia almeno quella di questa
  *   finestra, che sul muro e' sempre davanti.
  * - Suono: il volume.
+ * - Da quanto e' acceso, per la barra dell'attesa all'avvio.
  *
  * Solo nell'app del pannello: sul telefono queste cose sono di Android.
  */
@@ -38,6 +40,13 @@ object IlPannello {
                 when (chiamata.method) {
                     "stato" -> risposta.success(stato(app))
                     "webview" -> risposta.success(webview(app))
+                    /* Da quanto e' acceso il pannello, in millesimi: la barra
+                     * dell'attesa (`lib/muro/barra_d_avvio.dart`) riparte da
+                     * dove l'ha lasciata l'animazione d'avvio di Android, che
+                     * cresce coi secondi dall'accensione. Il tempo del
+                     * sistema, non dell'orologio: conta anche il sonno, e non
+                     * salta se l'ora si rimette. */
+                    "acceso" -> risposta.success(SystemClock.elapsedRealtime())
                     "luminosita" -> {
                         val valore = (chiamata.arguments as? Number)?.toInt()?.coerceIn(1, 255) ?: 128
                         val scritta = scriviSistema(app, Settings.System.SCREEN_BRIGHTNESS, valore)
