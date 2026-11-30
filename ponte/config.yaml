@@ -95,7 +95,11 @@ host_network: true
 
 # La console, dietro l'autenticazione di Home Assistant.
 ingress: true
-ingress_port: 8099
+# La porta la sceglie il Supervisor (0): con la rete della macchina
+# (`host_network`) la 8099 di sempre puo' tenerla un altro programma, e il
+# ponte non partiva piu' («EADDRINUSE 0.0.0.0:8099»). Il ponte la legge da
+# `/addons/self/info` (`src/la-porta-della-console.js`).
+ingress_port: 0
 # Nella barra di Home Assistant questa voce apre la **console del ponte**: si
 # abbinano i telefoni, si scelgono le dashboard, si apre l'indirizzo da fuori.
 # Si chiamava «gdahome» con un ponte per segno, e detta cosi' prometteva un'app
