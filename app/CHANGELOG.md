@@ -8,7 +8,11 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
-## (prossima)
+## 1.19.33
+
+- **Navigatore, vista «Corsie», i semafori**: sul viadotto non compare più il
+  segno del semaforo della strada sotto (né, da sotto, quello del viadotto
+  sopra): si vedono solo i semafori della strada su cui sei.
 
 - **Sul pannello a muro la plancia arriva prima dopo un riavvio.**
   All'accensione il Wi-Fi del pannello arriva dopo l'app, e l'app aspettava
