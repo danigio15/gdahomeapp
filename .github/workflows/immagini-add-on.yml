@@ -68,7 +68,14 @@ jobs:
         working-directory: sorgente-os/${{ steps.da.outputs.cartella }}
         run: |
           chmod +x gradlew
-          GDAHOME_OS_CODICE="${{ github.run_number }}" ./gradlew --no-daemon --stacktrace :app:assembleRelease
+          # Maven Central a volte risponde «429 Too Many Requests» (la 1.19.71
+          # si e' fermata cosi'): si riprova, con una pausa che cresce.
+          for prova in 1 2 3; do
+            GDAHOME_OS_CODICE="${{ github.run_number }}" ./gradlew --no-daemon --stacktrace :app:assembleRelease && break
+            [ "$prova" = 3 ] && exit 1
+            echo "::warning::Gradle non e' riuscito (prova $prova), riprovo fra $((prova * 60)) secondi"
+            sleep $((prova * 60))
+          done
           mkdir -p "$GITHUB_WORKSPACE/pezzi"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/pezzi/GdAHome-OS.apk"
       - name: Il ponte Zigbee (gdaserial, arm64)
@@ -179,7 +186,7 @@ jobs:
           GDAHOME_APP_ID: com.gdahome.muro
           CORSA: ${{ github.run_number }}
         run: |
-          versione=$(sed -n 's/^version: "\(.*\)"$/\1/p' ../ponte/config.yaml)
+          versione=$(tr -d '[:space:]' < ../ponte/VERSIONE)
           mkdir -p "$GITHUB_WORKSPACE/app-muro"
           # Una per processore: 64 bit (GdAHome-Muro.apk, gli NSPanel e quasi
           # tutti i display) e 32 bit (GdAHome-Muro-arm.apk). L'add-on manda
@@ -246,9 +253,16 @@ jobs:
       - name: Versione e base
         id: dati
         run: |
-          versione=$(sed -n 's/^version: "\(.*\)"$/\1/p' ponte/config.yaml)
+          # Il numero che si rilascia sta in `ponte/VERSIONE`; il manifesto
+          # dice quello che il negozio offre, e lo porta avanti «Il negozio»
+          # qui sotto, a immagini pubblicate. Dentro l'immagine il manifesto
+          # deve dire il numero dell'immagine: lo si scrive qui, solo nella
+          # copia che si costruisce.
+          versione=$(tr -d '[:space:]' < ponte/VERSIONE)
           base=$(sed -n 's/^  ${{ matrix.arch }}: //p' ponte/build.yaml)
           test -n "$versione" && test -n "$base"
+          sed -i "s/^version: \".*\"$/version: \"$versione\"/" ponte/config.yaml
+          grep -q "^version: \"$versione\"$" ponte/config.yaml
           echo "versione=$versione" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
@@ -315,3 +329,73 @@ jobs:
       - name: Pubblica gdahome-${{ matrix.arch }}
         if: github.ref == 'refs/heads/main'
         run: docker push ghcr.io/${{ github.repository_owner }}/gdahome-${{ matrix.arch }}:${{ steps.dati.outputs.versione }}
+
+  # ─── Il negozio: l'aggiornamento si offre quando le immagini ci sono ─────
+  #
+  # «Hai fatto uscire l'aggiornamento su HA ma è fallito su GitHub: lo devi
+  # pubblicare dopo che ha finito, altrimenti dà errore.» Il negozio di Home
+  # Assistant legge `version` da `ponte/config.yaml` su main: prima lo cambiava
+  # il merge, e l'aggiornamento compariva subito, venti minuti prima delle
+  # immagini — e per sempre, quando la costruzione falliva (la 1.19.71: Maven
+  # rispondeva «429 Too Many Requests»). Chi premeva «Aggiorna» si prendeva
+  # «An unknown error occurred with app …_gdahome».
+  #
+  # Ora il merge cambia solo `ponte/VERSIONE`, e il manifesto lo porta avanti
+  # questo lavoro, quando TUTTE le architetture sono su ghcr.io (`needs`: se
+  # ne manca una, qui non si arriva). Il gettone di serie non accende altri
+  # workflow, quindi l'etichetta si chiede a mano, con `workflow_dispatch`.
+  negozio:
+    name: Il negozio offre l'aggiornamento
+    needs: [costruisci]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+      - name: Il manifesto dice la versione pubblicata
+        id: negozio
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUESTA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # La versione di QUESTA corsa: quella delle immagini appena pubblicate.
+          versione=$(git show "$QUESTA:ponte/VERSIONE" | tr -d '[:space:]')
+          test -n "$versione"
+          for prova in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            ora=$(sed -n 's/^version: "\(.*\)"$/\1/p' ponte/config.yaml)
+            if [ "$ora" = "$versione" ]; then
+              echo "Il negozio offre gia' la $versione."
+              echo "fatto=no" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Una corsa vecchia che finisce dopo una nuova non torna indietro.
+            if [ "$(printf '%s\n%s\n' "$ora" "$versione" | sort -V | tail -1)" != "$versione" ]; then
+              echo "Il negozio offre gia' la $ora, piu' nuova della $versione: niente da fare."
+              echo "fatto=no" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sed -i "s/^version: \".*\"$/version: \"$versione\"/" ponte/config.yaml
+            git commit -q -am "Negozio: GdAHome $versione, immagini pubblicate"
+            if git push -q origin HEAD:main; then
+              echo "fatto=si" >> "$GITHUB_OUTPUT"
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "Il negozio ora offre la $versione."
+              exit 0
+            fi
+            sleep $((prova * 5))
+          done
+          echo "::error::il manifesto non si e' potuto portare alla $versione"
+          exit 1
+      - name: L'etichetta della versione
+        if: steps.negozio.outputs.fatto == 'si'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run l-etichetta.yml --ref main -f cosa=add-on -f commit=${{ steps.negozio.outputs.sha }}

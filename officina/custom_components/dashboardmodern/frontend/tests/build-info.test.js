@@ -8,7 +8,10 @@ import test from "node:test";
 /* La versione e' quella di gdahome (`ponte/config.yaml`), non quella
  * vecchia della plancia: la scheda Runtime la mostra. */
 const manifest = {
-  version: readFileSync("../ponte/config.yaml", "utf8").match(/^version:\s*"([^"]+)"/m)[1],
+  /* Dalla 1.19.72 il numero che si rilascia sta in `ponte/VERSIONE`: il
+   * manifesto dice quello che il negozio offre, e la CI lo porta avanti a
+   * immagini pubblicate. */
+  version: readFileSync("../ponte/VERSIONE", "utf8").trim(),
 };
 
 test("build info is generated from HEAD and exposes one canonical release version", () => {

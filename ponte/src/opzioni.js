@@ -112,6 +112,18 @@ const numero = (valore, difetto) => {
  * dove sta scritta, e chi legge una segnalazione vuole sapere quale ponte
  * l'ha mandata. */
 export function versioneDelPonte() {
+  /* Prima `VERSIONE`, il numero che si rilascia; nell'immagine il manifesto
+   * dice lo stesso (la CI lo scrive prima di costruire), fuori puo' essere
+   * ancora quello che il negozio offre. */
+  try {
+    const scritta = readFileSync(
+      fileURLToPath(new URL("../VERSIONE", import.meta.url)),
+      "utf8",
+    ).trim();
+    if (scritta) return scritta;
+  } catch (_nonCE) {
+    /* Senza, dal manifesto. */
+  }
   try {
     const manifesto = readFileSync(
       fileURLToPath(new URL("../config.yaml", import.meta.url)),

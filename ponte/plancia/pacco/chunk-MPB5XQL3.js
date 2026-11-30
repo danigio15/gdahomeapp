@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-RKHHHVZG.js";
+} from "./chunk-AGBAMH6Q.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-3SR5PPXJ.js";
+} from "./chunk-DSZUMZIL.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,

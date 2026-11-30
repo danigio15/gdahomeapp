@@ -14,6 +14,16 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.72
+
+- **L'aggiornamento compare in Home Assistant solo quando è pronto.** Prima
+  compariva appena il rilascio era fatto, una ventina di minuti prima che le
+  immagini dell'add-on fossero pubblicate: chi premeva «Aggiorna» in quel
+  momento — o sempre, se la costruzione falliva, come con la 1.19.71 — si
+  prendeva «An unknown error occurred with app …_gdahome». Ora il numero
+  nuovo arriva al negozio solo dopo che le immagini di tutte le architetture
+  sono pubblicate.
+
 ## 1.19.71
 
 - **Le luci del pannello a muro si mettono in fila come vuoi.** Nella pagina

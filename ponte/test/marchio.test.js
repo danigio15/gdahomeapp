@@ -181,9 +181,29 @@ test("il manifesto dice GdAHome tre volte: il nome, lo slug e la voce nella barr
  * comparire un aggiornamento vuoto dell'altro. Restano le regole dentro
  * ognuno: i suoi posti dicono lo stesso numero (`strumenti/versione.mjs`). */
 test("l'add-on dice lo stesso numero nei suoi due posti", () => {
+  /* Il numero che si rilascia sta in `VERSIONE`; il manifesto dice quello che
+   * il negozio offre, e lo porta avanti la CI a immagini pubblicate: o e' lo
+   * stesso, o e' indietro — mai avanti, che vorrebbe dire un aggiornamento
+   * offerto senza immagine. */
+  const scritta = readFileSync(
+    fileURLToPath(new URL("../VERSIONE", import.meta.url)),
+    "utf8",
+  ).trim();
+  const dellAddon = /^(\d+(?:\.\d+){2,3})$/.exec(scritta);
+  assert.ok(dellAddon, "VERSIONE non dice che versione e'");
   const manifesto = readFileSync(fileURLToPath(new URL("../config.yaml", import.meta.url)), "utf8");
-  const dellAddon = /^version: "([^"]+)"$/m.exec(manifesto);
-  assert.ok(dellAddon, "il manifesto non dice che versione e'");
+  const delNegozio = /^version: "([^"]+)"$/m.exec(manifesto)?.[1] || "";
+  const numeri = (v) => v.split(".").map(Number).concat([0, 0, 0, 0]).slice(0, 4);
+  const confronta = (a, b) => {
+    for (let k = 0; k < 4; k += 1)
+      if (numeri(a)[k] !== numeri(b)[k]) return numeri(a)[k] - numeri(b)[k];
+    return 0;
+  };
+  assert.ok(delNegozio, "il manifesto non dice che versione offre il negozio");
+  assert.ok(
+    confronta(delNegozio, dellAddon[1]) <= 0,
+    `il negozio offre ${delNegozio}, piu' avanti di quella che si rilascia (${dellAddon[1]})`,
+  );
   const suoi = dellAddon[1].split(".");
   assert.ok(
     (suoi.length === 3 || suoi.length === 4) && suoi.every((n) => /^\d+$/.test(n)),

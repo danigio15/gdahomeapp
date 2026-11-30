@@ -90,9 +90,10 @@ test("il CHANGELOG vero ha il capitolo della versione che stiamo per rilasciare"
   /* Questa e' la prova che tiene il giro insieme: la versione che esce dal
    * manifesto deve avere il suo capitolo, se no l'etichetta si mette e la
    * release nasce vuota. */
-  const manifesto = readFileSync(join(RADICE, "ponte", "config.yaml"), "utf8");
-  const versione = (manifesto.match(/^version: "(.*)"$/m) || [])[1];
-  assert.ok(versione, "in ponte/config.yaml c'e' una versione");
+  /* Quella che si rilascia (`ponte/VERSIONE`): l'etichetta la mette la CI
+   * quando il negozio la offre, con le note di questo capitolo. */
+  const versione = readFileSync(join(RADICE, "ponte", "VERSIONE"), "utf8").trim();
+  assert.ok(versione, "in ponte/VERSIONE c'e' una versione");
   const note = leNoteDelCambiario(versione, { radice: RADICE });
   assert.ok(note.length > COME_SI_PRENDE.length, `la ${versione} ha il suo capitolo nel CHANGELOG`);
   assert.ok(readFileSync(join(RADICE, DOVE_STA_IL_CHANGELOG), "utf8").includes(`## ${versione}`));
