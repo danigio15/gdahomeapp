@@ -338,8 +338,12 @@ class Collegamento {
     if (!_avviato || _filo == null || _aRiposo) return;
     _aRiposo = true;
     /* Un'apertura ancora in corso non riapre quello che si sta chiudendo. */
-    _aperture += 1;
+    final mia = ++_aperture;
     await _chiudiIlFilo(tieniLaPlancia: true);
+    /* E un'apertura partita **dopo**, mentre si chiudeva — l'app tornata
+     * davanti in quel mezzo secondo — e' l'ultima parola: «in cammino»
+     * detto adesso coprirebbe la casa che lei sta aprendo. */
+    if (mia != _aperture) return;
     _vai(ComeVa.inCammino);
   }
 
@@ -525,8 +529,23 @@ class Collegamento {
     );
     _filo = filo;
 
+    /* **Un** ascoltatore solo per tutta la vita di questo filo.
+     *
+     * Ce n'era un secondo, per quando la prima apertura non va
+     * ([_riprendiQuandoTorna]), e prendeva il posto di questo invece di
+     * aggiungersi. Da li' in poi il filo che cadeva non cambiava piu' lo
+     * stato — si restava «aperta» su un filo che stava ribussando — e il
+     * filo che tornava non rileggeva piu' ne' la plancia ne' la licenza.
+     * Bastava che la prima bussata della mattina trovasse la casa spenta. */
     _guardaIlFilo = filo.stato.listen((stato) {
       _forseEDiNuovoDentro();
+      if (stato == StatoDelFilo.dentro && _stato == null) {
+        /* Dentro, e la casa non si e' ancora letta: o ci sta pensando
+         * l'apertura — che e' ancora li' ad aspettare [Filo.apri] — o la
+         * prima apertura non e' andata, e allora tocca a chi riprende. */
+        if (identical(_daRiprendere, filo)) unawaited(_riprendi(filo));
+        return;
+      }
       if (stato == StatoDelFilo.dentro) {
         /* **Ed e' tornato su.**
          *
@@ -1476,19 +1495,26 @@ class Collegamento {
 
   /// Quando il filo si rialza per conto suo, si riprende da dove si era
   /// rimasti invece di restare fermi su una schermata di errore.
+  ///
+  /// Non mette un ascoltatore suo: lo dice a quello che c'e' gia' (vedi
+  /// [apri]), che a ogni ritorno del filo legge la casa se non e' ancora
+  /// letta, e se lo e' rilegge plancia e licenza — e a ogni caduta dice che
+  /// ci si sta ricollegando. Se il filo e' gia' dentro — e' tornato fra la
+  /// caduta e questa riga — si riprende subito.
   void _riprendiQuandoTorna(Filo filo) {
-    _guardaIlFilo?.cancel();
-    _guardaIlFilo = filo.stato.listen((stato) {
-      _forseEDiNuovoDentro();
-      if (stato != StatoDelFilo.dentro) return;
-      if (_stato != null) return;
-      unawaited(() async {
-        /* Anche qui, se si e' entrati per la prova, prima la licenza. */
-        if (!await _laLicenzaPrimaDiEntrare(filo)) return;
-        if (_filo != filo || _stato != null) return;
-        await _leggiLaCasa(filo);
-      }());
-    });
+    _daRiprendere = filo;
+    if (filo.dentro && _stato == null) unawaited(_riprendi(filo));
+  }
+
+  /* Il filo la cui prima apertura non e' andata: quando entra, la casa si
+   * legge da qui e non dall'apertura, che ha gia' finito. */
+  Filo? _daRiprendere;
+
+  Future<void> _riprendi(Filo filo) async {
+    /* Anche qui, se si e' entrati per la prova, prima la licenza. */
+    if (!await _laLicenzaPrimaDiEntrare(filo)) return;
+    if (_filo != filo || _stato != null) return;
+    await _leggiLaCasa(filo);
   }
 
   /// Dove bussare adesso. Chiamata dal filo a ogni tentativo.
@@ -1661,18 +1687,32 @@ class Collegamento {
   /// plancia di questa casa: vedi [riposa] e [apri].
   Future<void> _chiudiIlFilo({bool tieniLaPlancia = false}) async {
     _prova = null;
+    _daRiprendere = null;
     _rileggiLaLicenza?.cancel();
     _rileggiLaLicenza = null;
-    await _guardaIlFilo?.cancel();
-    await _guardaLaCasa?.cancel();
+    /* Prima si prende in mano quello che c'e', e si lascia il posto vuoto;
+     * poi si chiude, con calma.
+     *
+     * Prima si chiudeva e **poi** si vuotava il posto, dopo tre `await`: se
+     * nel frattempo era partita un'altra apertura — il riposo e il risveglio
+     * uno dietro l'altro, l'app che torna davanti mentre si chiudeva — quella
+     * metteva il suo filo nuovo al posto, e questa, tornando, lo cancellava.
+     * Il filo nuovo restava vivo, la casa lo vedeva collegato, e l'app non
+     * lo aveva piu': «casa non connessa» fino a riaprirla. */
+    final guardaIlFilo = _guardaIlFilo;
+    final guardaLaCasa = _guardaLaCasa;
+    final stato = _stato;
+    final filo = _filo;
     _guardaIlFilo = null;
     _guardaLaCasa = null;
-    await _stato?.stacca();
     _stato = null;
-    if (!tieniLaPlancia) _dimenticaLaPlancia();
-    await _filo?.chiudi();
     _filo = null;
     _daDove = null;
+    if (!tieniLaPlancia) _dimenticaLaPlancia();
+    await guardaIlFilo?.cancel();
+    await guardaLaCasa?.cancel();
+    await stato?.stacca();
+    await filo?.chiudi();
   }
 
   void _dimenticaLaPlancia() {

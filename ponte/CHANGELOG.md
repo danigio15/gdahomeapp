@@ -23,6 +23,19 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   prendeva «An unknown error occurred with app …_gdahome». Ora il numero
   nuovo arriva al negozio solo dopo che le immagini di tutte le architetture
   sono pubblicate.
+- **«Collegato adesso» vuol dire collegato davvero, anche da fuori casa.** Un
+  telefono che entrava dal tramite e poi spariva — la rete persa, l'app
+  chiusa dal sistema — restava «collegato adesso» nella console per minuti,
+  mentre l'app stava ancora cercando la casa. Ora vale come in casa: un
+  minuto e mezzo senza sentirlo, e il collegamento si chiude. L'app, aperta,
+  si fa sentire da sola ogni mezzo minuto, quindi chi la sta usando non se
+  ne accorge.
+- **Nel registro ogni uscita ha la sua riga.** Accanto a «… è entrato da …»
+  c'è sempre «… è uscito da … dopo …», col perché («nessun segno di vita»,
+  «questo dispositivo è stato staccato» …) o «senza un perché» quando il
+  telefono se n'è andato e basta. Prima si scriveva solo qualche uscita, e
+  un telefono buttato fuori dal battito non lasciava traccia: guardando il
+  registro sembrava sempre dentro.
 
 ## 1.19.71
 

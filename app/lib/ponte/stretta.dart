@@ -298,12 +298,25 @@ Future<PresaCifrata> stringiLaMano(
 
   sotto.manda(ciao);
 
-  await cifrata._pronta.future.timeout(
-    entro,
-    onTimeout: () => throw const PonteIrraggiungibile(
-      'la casa non ha risposto alla stretta di mano',
-    ),
-  );
+  try {
+    await cifrata._pronta.future.timeout(
+      entro,
+      onTimeout: () => throw const PonteIrraggiungibile(
+        'la casa non ha risposto alla stretta di mano',
+      ),
+    );
+  } catch (_) {
+    /* Una stretta che non va non lascia niente di aperto dietro di se'.
+     *
+     * Allo scadere la presa sotto restava li': chi chiamava aveva solo
+     * l'errore in mano, e nessuno la chiudeva piu'. Un telefono che ribussa
+     * da solo, dopo una mattinata di casa che si riavvia, se ne lasciava
+     * dietro una a ogni stretta scaduta — e dall'altra parte il ponte se le
+     * vedeva arrivare come telefoni che entrano e non si presentano. */
+    cifrata._chiusa = true;
+    unawaited(sotto.chiudi());
+    rethrow;
+  }
   return cifrata;
 }
 
@@ -625,7 +638,12 @@ class PresaCifrata implements PresaAperta {
   @override
   Future<void> chiudi() async {
     _chiusa = true;
-    if (!_uscita.isClosed) await _uscita.close();
+    /* Senza aspettare. `close` torna quando la fine e' stata consegnata a
+     * chi ascolta, e una presa che nessuno ha ancora ascoltato — chiusa fra
+     * la stretta e l'ascolto, o mai ascoltata — non la consegna a nessuno:
+     * l'attesa non finiva mai, e la presa sotto, che si chiudeva dopo,
+     * restava aperta per sempre. */
+    if (!_uscita.isClosed) unawaited(_uscita.close());
     await _sotto.chiudi();
   }
 

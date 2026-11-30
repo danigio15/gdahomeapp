@@ -30,9 +30,12 @@ const String chiaveBuona =
     '2b7e151628aed2a6abf7158809cf4f3c2b7e151628aed2a6abf7158809cf4f3c';
 
 class PonteFinto {
-  PonteFinto._(this._server);
+  PonteFinto._(this._server) : _porta = _server.port;
 
-  final HttpServer _server;
+  /* Non `final`: un ponte che si riavvia ([riavvia]) si rimette in ascolto
+   * sulla stessa porta con un server nuovo, come l'add-on vero. */
+  HttpServer _server;
+  final int _porta;
   final List<Map<String, dynamic>> arrivati = [];
   final List<TelefonoCollegato> prese = [];
 
@@ -137,6 +140,14 @@ class PonteFinto {
   /// ferma alla prima parola con `premium-richiesto`. Chi si abbina no.
   bool soloDaCasa = false;
 
+  /// Le prese che si aprono adesso fanno la stretta di mano cifrata e poi
+  /// **tacciono**: ne' `auth_required`, ne' risposte, ne' chiusura. E' la
+  /// casa che si riavvia proprio mentre il telefono entra — il socket resta
+  /// su, e dall'altra parte non c'e' piu' nessuno. Vale per le prese che si
+  /// aprono finche' e' vero: rimetterlo a `false` non sveglia quelle gia'
+  /// zitte.
+  bool zittoDopoLaStretta = false;
+
   static Future<PonteFinto> alza() async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final ponte = PonteFinto._(server);
@@ -144,8 +155,18 @@ class PonteFinto {
     return ponte;
   }
 
+  /// Si spegne — le prese si chiudono, la porta non risponde — e dopo
+  /// [spento] si riaccende **sulla stessa porta**, come l'add-on che si
+  /// riavvia: il telefono ribussa allo stesso indirizzo e deve rientrare.
+  Future<void> riavvia({Duration spento = Duration.zero}) async {
+    await spegni();
+    if (spento > Duration.zero) await Future<void>.delayed(spento);
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, _porta);
+    unawaited(_ascolta());
+  }
+
   IndirizzoDelPonte get indirizzo =>
-      IndirizzoDelPonte(casa: '127.0.0.1', porta: _server.port);
+      IndirizzoDelPonte(casa: '127.0.0.1', porta: _porta);
 
   Future<void> _ascolta() async {
     await for (final richiesta in _server) {
@@ -1669,7 +1690,12 @@ class TelefonoCollegato {
     );
   }
 
+  /* Questa presa, dopo la stretta, non dice e non ascolta piu' niente: vedi
+   * [PonteFinto.zittoDopoLaStretta]. */
+  bool _zitta = false;
+
   Future<void> _arrivato(String testo) async {
+    if (_zitta) return;
     if (_busta != null) {
       final String dentro;
       try {
@@ -1781,6 +1807,10 @@ class TelefonoCollegato {
       io: DaChi.casa,
       comprime: _ponte.conosceIlGzip && detto['gzip'] == true,
     );
+    if (_ponte.zittoDopoLaStretta) {
+      _zitta = true;
+      return;
+    }
     if (!_ponte.conosceIlTelefono) {
       /* Staccato, e detto dove lo puo' dire solo chi ha la chiave. */
       _ponte._manda(this, {
