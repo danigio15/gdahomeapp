@@ -1758,8 +1758,13 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // plancia intera; il pannello italiano non lo scarica).
   // 588 con `sections/lo-stile-dei-riquadri.js`: il foglio delle tessere
   // con l'immagine, da solo, perche' lo installa anche il pannello a muro.
+  // 590 con il Clima rapido anche sul pannello a muro: `core/clima-rapido.js`
+  // (quali unita' stanno in Freddo e in Caldo, com'e' un tasto, cosa fa il
+  // tocco, cosa dice la riga in fondo) e `core/voci-termiche.js` (le voci
+  // della parte Caldo, la caldaia e le altre), usciti dalle sezioni del popup
+  // perche' il pannello non le carica.
   assert.ok(
-    relative.length <= 588,
+    relative.length <= 590,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

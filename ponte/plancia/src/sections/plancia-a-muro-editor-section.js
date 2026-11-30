@@ -37,6 +37,7 @@ import {
   comandoPulito,
   eUnaScena,
   tipoDellEntita,
+  luciInOrdine,
   muroPulito,
   nomeDellaPersonaDelMuro,
   nuovaPagina,
@@ -688,7 +689,9 @@ const NOME_DEL_MODELLO = (modello) => MODELLI().find(([v]) => v === modello)?.[1
 
 /* Cosa mette da sola una pagina elenco, detto prima di salvarla. */
 function elencoMarkup(p, i) {
-  const comandi = comandiDellaPagina(p, state.fonte || {});
+  /* Nell'ordine scelto, coi nomi del tablet: la riga «sul tablet» li dice
+   * come li mettera' in fila. */
+  const comandi = comandiDellaPagina(p, state.fonte || {}, "", { nomeDi: (id) => nomeDi(id) });
   const spiega = {
     luci: t(
       "Si riempie da sola con tutte le luci della plancia di origine: una luce aggiunta là compare anche qui.",
@@ -715,7 +718,32 @@ function elencoMarkup(p, i) {
   )
     .map((c) => nomeDi(c.entita))
     .filter((n, k, tutti) => tutti.indexOf(n) === k);
+  const rapido = p.modello === "clima" && p.vista === "rapido";
   return `<div class="mu-ed-nota">${esc(spiega)}</div>
+    ${p.modello === "luci" ? ordineDelleLuciMarkup(p, i) : ""}
+    ${
+      p.modello === "clima"
+        ? riga(
+            t("Come si vede", "How it looks"),
+            /* «Dai la possibilita' di utilizzare anche le azioni rapide
+             * impostate dalla plancia principale, uguale a come esce dal popup
+             * clima.» */
+            rapido
+              ? t(
+                  "Come il popup Clima della plancia: le linguette Freddo e Caldo, un tasto per stanza che accende coi passi rapidi di ogni unità (modalità, gradi e ventola scelti nella scheda Clima) o spegne, e in Caldo la caldaia e le altre voci termiche.",
+                  "Like the dashboard's Climate popup: the Cooling and Heating tabs, one button per room that starts each unit with its quick steps (mode, degrees and fan chosen in the Climate tab) or turns it off, and in Heating the boiler and the other heating items.",
+                )
+              : t(
+                  "Le schede del clima, coi gradi, il meno e il più di ogni unità.",
+                  "The climate cards, with each unit's degrees and its minus and plus.",
+                ),
+            scelte(`pagine.${i}.vista`, p.vista, [
+              ["schede", t("Schede del clima", "Climate cards")],
+              ["rapido", `⚡ ${t("Azioni rapide, come il popup Clima", "Quick actions, like the Climate popup")}`],
+            ]),
+          )
+        : ""
+    }
     ${
       p.modello === "clima"
         ? riga(
@@ -731,16 +759,21 @@ function elencoMarkup(p, i) {
                   "There is no thermostat with heating and cooling yet: until there is, it opens on Cooling.",
                 )
               : "",
-            scelte(`pagine.${i}.zona`, p.zona, [
-              ["freddo", `❄️ ${t("Freddo", "Cooling")}`],
-              ["caldo", `🔥 ${t("Caldo", "Heating")}`],
-              ["termostato", `🌡️ ${t("Termostato", "Thermostat")}`],
-            ]),
+            scelte(
+              `pagine.${i}.zona`,
+              p.zona,
+              [
+                ["freddo", `❄️ ${t("Freddo", "Cooling")}`],
+                ["caldo", `🔥 ${t("Caldo", "Heating")}`],
+                ["termostato", `🌡️ ${t("Termostato", "Thermostat")}`],
+                /* Le azioni rapide hanno due linguette, come il popup. */
+              ].filter(([zona]) => !rapido || zona !== "termostato"),
+            ),
           )
         : ""
     }
     ${
-      p.modello === "clima"
+      p.modello === "clima" && !rapido
         ? riga(
             t("Il tasto ⏻ accende con", "The ⏻ button turns on with"),
             t(
@@ -755,6 +788,73 @@ function elencoMarkup(p, i) {
         : ""
     }
     <div class="mu-ed-riga"><div class="mu-ed-testo"><b>${nomi.length} ${esc(t("sul tablet", "on the tablet"))}</b><small>${esc(nomi.slice(0, 8).join(", ") + (nomi.length > 8 ? ` +${nomi.length - 8}` : "") || t("Per ora nessuna", "None yet"))}</small></div></div>`;
+}
+
+/* «Nella sezione luci mi devi dare la possibilita' di scegliere
+ * l'ordinamento delle luci.» L'ordine della pagina «Tutte le luci»: come
+ * nella plancia, per stanza, per nome, o a mano. Con «A mano» sotto c'e'
+ * l'elenco delle luci, da trascinare per la maniglia o con le frecce. */
+const ORDINI_DELLE_LUCI_IN_PAROLE = () => [
+  ["plancia", t("Come nella plancia", "As in the dashboard")],
+  ["stanza", t("Per stanza", "By room")],
+  ["nome", t("Per nome (A–Z)", "By name (A–Z)")],
+  ["mano", t("A mano", "By hand")],
+];
+
+function ordineDelleLuciMarkup(p, i) {
+  const nota = {
+    plancia: t(
+      "Nell'ordine in cui stanno nella plancia di origine.",
+      "In the order they have in the source dashboard.",
+    ),
+    stanza: t(
+      "Insieme quelle della stessa stanza, le stanze nell'ordine della plancia; dentro la stanza per nome.",
+      "Those of the same room together, rooms in the dashboard's order; by name within each room.",
+    ),
+    nome: t("Per nome, dalla A alla Z.", "By name, from A to Z."),
+    mano: t(
+      "Trascina le luci per la maniglia, o usa le frecce. Una luce aggiunta dopo nella plancia di origine va in fondo.",
+      "Drag the lights by the handle, or use the arrows. A light added later in the source dashboard goes to the bottom.",
+    ),
+  }[p.ordine];
+  return `${riga(
+    t("Ordine delle luci", "Light order"),
+    nota,
+    scelte(`pagine.${i}.ordine`, p.ordine, ORDINI_DELLE_LUCI_IN_PAROLE()),
+  )}${p.ordine === "mano" ? luciAManoMarkup(p, i) : ""}`;
+}
+
+/* Le luci nella fila scelta a mano, come le vede il tablet. */
+const luciAMano = (p) =>
+  luciInOrdine(state.fonte?.luci, { ordine: "mano", ordineLuci: p.ordineLuci });
+
+function luciAManoMarkup(p, i) {
+  const luci = luciAMano(p);
+  if (!luci.length)
+    return `<div class="mu-ed-nota">${esc(t("Nella plancia di origine non ci sono ancora luci.", "The source dashboard has no lights yet."))}</div>`;
+  const stanze = state.fonte?.stanze || [];
+  const stanzaDi = (d) =>
+    clean(stanze.find((s) => s.id === d.room_id || s.id === d.room || s.name === d.room)?.name) ||
+    clean(d.room);
+  return `<div class="mu-ed-luci-mano" data-dm-riordina data-mu-ed-elenco="${i}.ordineLuci">${luci
+    .map((d, k) => {
+      const nome = nomeDi(clean(d.entity)) || clean(d.entity);
+      const dove = stanzaDi(d);
+      return `<div class="mu-ed-luce-mano" data-dm-riordina-riga="${k}">${maniglia(nome)}<span class="mu-ed-luce-nome"><b>${esc(nome)}</b>${dove ? `<small>${esc(dove)}</small>` : ""}</span><span class="mu-ed-frecce"><button type="button" data-mu-ed-luce="${i}" data-mu-ed-da="${k}" data-mu-ed-verso="-1"${k === 0 ? " disabled" : ""} aria-label="▲">▲</button><button type="button" data-mu-ed-luce="${i}" data-mu-ed-da="${k}" data-mu-ed-verso="1"${k === luci.length - 1 ? " disabled" : ""} aria-label="▼">▼</button></span></div>`;
+    })
+    .join("")}</div>`;
+}
+
+/* Spostare una luce nella fila: si parte da quella che si vede (le luci
+ * nuove in fondo comprese) e si scrive tutta. */
+function spostaLaLuce(i, da, a) {
+  const m = structuredClone(bozza());
+  const p = m.pagine[i];
+  if (!p) return;
+  const ids = luciAMano(p).map((d) => clean(d.entity));
+  if (!ids[da] || a < 0 || a >= ids.length) return;
+  p.ordineLuci = sposta(ids, da, a);
+  state.bozza = muroPulito(m);
 }
 
 /* Gli elenchi dell'Ingresso: le partizioni, le altre letture, gli altri
@@ -1864,6 +1964,18 @@ function metti(via, valore) {
       });
       return;
     }
+    if (pezzi[2] === "ordine" && pezzi.length === 3 && valore === "mano" && !p.ordineLuci?.length) {
+      /* «A mano» parte dalla fila che si vedeva: chi passa da «Per nome»
+       * sposta una luce, non le rimette tutte in fila daccapo. */
+      p.ordineLuci = luciInOrdine(state.fonte?.luci, {
+        ordine: p.ordine,
+        stanze: state.fonte?.stanze,
+        nomeDi: (id) => nomeDi(id),
+      }).map((d) => clean(d.entity));
+      p.ordine = "mano";
+      state.bozza = muroPulito(m);
+      return;
+    }
     if (pezzi[2] === "segue") {
       p.scelti = !valore;
       if (p.scelti && !p.comandi.length) p.comandi = comandiProposti(state.fonte || {}, p.stanza);
@@ -2095,6 +2207,7 @@ function onRiordina(event) {
   const { da, a } = event.detail || {};
   if (!Number.isInteger(da) || !Number.isInteger(a)) return;
   if (elenco === "pagine") spostaLaPagina(da, a);
+  else if (elenco.endsWith(".ordineLuci")) spostaLaLuce(Number(elenco.split(".")[0]), da, a);
   else {
     const [i, lista] = elenco.split(".");
     spostaIlPosto(Number(i), lista, da, a);
@@ -2169,7 +2282,7 @@ function onClick(event) {
     return;
   }
   const el = event.target.closest(
-    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-sposta]",
+    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-sposta],[data-mu-ed-luce]",
   );
   if (!el || body.querySelector(".mu-ed-chiuso")) return;
   event.preventDefault();
@@ -2200,6 +2313,12 @@ function onClick(event) {
   if (d.muEdSposta) {
     const da = Number(d.muEdDa);
     cambiaElenco(`${d.muEdSposta}.0`, (voci) => sposta(voci, da, da + Number(d.muEdVerso)));
+    ridisegna();
+    return;
+  }
+  if (d.muEdLuce !== undefined) {
+    const da = Number(d.muEdDa);
+    spostaLaLuce(Number(d.muEdLuce), da, da + Number(d.muEdVerso));
     ridisegna();
     return;
   }
@@ -2417,6 +2536,11 @@ html[data-theme="dark"] #ed-body .mu-ed-prova{color:#7dd3fc}
 #ed-body .mu-ed-frecce button{width:28px;height:28px;border-radius:50%;border:1px solid var(--divider-color,#dbe4ee);background:none;color:var(--text-dim,#64748b);font-size:10px;cursor:pointer}
 #ed-body .mu-ed-frecce button[disabled]{opacity:.35;cursor:default}
 #ed-body .mu-ed-posti{display:grid;gap:8px;margin-top:10px}
+#ed-body .mu-ed-luci-mano{display:grid;gap:6px;margin:4px 0 10px}
+#ed-body .mu-ed-luce-mano{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 4px;border-radius:12px;border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff)}
+#ed-body .mu-ed-luce-nome{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#ed-body .mu-ed-luce-nome b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ed-body .mu-ed-luce-nome small{font-size:12px;color:var(--text-dim,#64748b)}
 #ed-body .mu-ed-posto{padding:8px 10px;border-radius:12px;border:1px solid var(--divider-color,#dbe4ee);background:var(--card-background-color,var(--card-bg,#fff))}
 #ed-body .mu-ed-posto.pieno{border-color:color-mix(in srgb,#0ea5e9 45%,var(--divider-color,#dbe4ee))}
 #ed-body .mu-ed-posto-testa{display:flex;align-items:center;gap:8px;min-height:30px}

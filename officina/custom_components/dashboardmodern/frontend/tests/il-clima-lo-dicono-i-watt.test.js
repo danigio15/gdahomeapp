@@ -123,7 +123,14 @@ test("i watt decidono anche in Home, nelle stanze e nei tasti", () => {
 
   const pagina = leggi("sections/climate-thermal-section.js");
   const rapido = pagina.slice(pagina.indexOf("function tastoRapido"));
-  assert.match(rapido.slice(0, 900), /climaAccesoDaiWatt\(unita\.entity, states\) \?\? perLEntita/);
+  /* L'acceso del tasto lo decide il nucleo del Clima rapido, lo stesso del
+   * pannello a muro: i watt, se li sanno, prima di Home Assistant. */
+  assert.match(rapido.slice(0, 900), /accesoDaiWatt: climaAccesoDaiWatt\(unita\.entity, states\)/);
+  const nucleo = leggi("core/clima-rapido.js");
+  assert.match(
+    nucleo,
+    /const acceso = typeof accesoDaiWatt === "boolean" \? accesoDaiWatt : perLEntita;/,
+  );
   /* E quando la presa e Home Assistant non sono d'accordo, il tocco fa quello
    * che il tasto mostra. */
   assert.match(rapido, /acceso !== perLEntita\) commutaClima\(unita\.entity, !acceso, "freddo"\)/);
