@@ -20,7 +20,28 @@
  * browser (docs/LICENZE.md). Questo e' uno di quelli: il pannello si accende
  * solo se il ponte dice che gdahome e' Premium. Con Base la plancia resta
  * quella di sempre, e il config a muro resta scritto per il giorno dopo. */
-import { quickClimatePresetOf, quickClimateSteps } from "../core/quick-climate.js";
+import {
+  QUICK_CLIMATE_DEFAULT,
+  normalizeQuickClimate,
+  quickClimateHint,
+  quickClimatePresetOf,
+  quickClimateSteps,
+} from "../core/quick-climate.js";
+import {
+  passiDelClimaRapido,
+  suggerimentoDelClimaRapido,
+  tastoDelClimaRapido,
+  toccoDelClimaRapido,
+  unitaDelClimaRapido,
+} from "../core/clima-rapido.js";
+import {
+  daQuantoTempo,
+  rigaTermica,
+  voceTermicaCommutabile,
+  vociTermicheVive,
+} from "../core/voci-termiche.js";
+import { accesoPerIlConsumo } from "../core/consumo-del-clima.js";
+import { iconGlyphMarkup } from "./icon-engine-section.js";
 import { passoDelClima } from "../core/scala-clima.js";
 import {
   coppiaDelTermostato,
@@ -466,6 +487,7 @@ function fonteDiQui() {
       invertiti: readJson("cd_stati_invertiti", []),
       rapidoGlobale: readJson("cd_clima_rapido", null),
       rapidoPerUnita: readJson("cd_clima_rapido_unita", {}),
+      termico: readJson("cd_termico_caldo", null),
       feste: readJson("cd_feste", null),
     },
   );
@@ -2363,8 +2385,16 @@ export function facciaDelPosto(c, { scena = false, fonte = state.fonte } = {}) {
 }
 
 function paginaStanza(pagina) {
+  /* «Dai la possibilita' di utilizzare anche le azioni rapide impostate
+   * dalla plancia principale, uguale a come esce dal popup clima.» */
+  if (pagina.modello === "clima" && pagina.vista === "rapido") return paginaClimaRapido(pagina);
   const zona = pagina.modello === "clima" ? zonaDellaPagina(pagina) : "";
-  const comandi = comandiDellaPagina(pagina, state.fonte, zona, { aCoppia });
+  /* Il nome delle luci come si vede sul tablet: serve all'ordine «Per nome»
+   * e «Per stanza» della pagina «Tutte le luci». */
+  const comandi = comandiDellaPagina(pagina, state.fonte, zona, {
+    aCoppia,
+    nomeDi: (id, d) => nomeDi(id, d?.name),
+  });
   const elenco = MODELLI_ELENCO.includes(pagina.modello);
   /* La pagina Clima: le linguette in cima, come nella sezione Clima — Freddo,
    * Caldo e, se in casa c'e' un termostato a coppia, Termostato. */
@@ -2402,6 +2432,173 @@ function paginaStanza(pagina) {
   const carte = Array.from({ length: quante }, (_, i) => cardDelPosto(comandi[i], i, zona));
   const riga = pagina.modello === "stanza" ? pillole(pagina) : linguette;
   return `${riga}${griglia(pagina, carte, quante)}`;
+}
+
+/* ── la pagina Clima con le azioni rapide ──────────────────────────────────
+ *
+ * Come il popup «Clima» della Home: le linguette Freddo e Caldo, e per quella
+ * aperta una griglia di tasti quadrati, uno per unita' — l'icona della sua
+ * stanza, il nome, i gradi in alto a destra, colorato quando e' acceso. Il
+ * tocco accende coi passi rapidi dell'unita' scelti nella plancia principale
+ * (modalita', gradi, ventola), o spegne; in Caldo i termosifoni che sono un
+ * interruttore si accendono e si spengono, i termostati coi loro passi. Sotto,
+ * in Caldo, le voci termiche (la caldaia, il termocamino…) col loro ON e OFF,
+ * e in fondo la riga che dice cosa fa il tocco. Le decisioni sono quelle del
+ * popup, scritte una volta sola nel nucleo (`core/clima-rapido.js` e
+ * `core/voci-termiche.js`). */
+const LINGUETTE_RAPIDE = () => [
+  ["freddo", "clima", t("Freddo", "Cooling"), "#0ea5e9"],
+  ["caldo", "caldo", t("Caldo", "Heating"), "#ef4444"],
+];
+
+/* I modi come li dice la riga in fondo del popup. */
+const NOMI_DEI_MODI_RAPIDI = () => ({
+  cool: t("Raffrescamento", "Cooling"),
+  heat: t("Riscaldamento", "Heating"),
+  heat_cool: t("Automatico caldo/freddo", "Heat/cool"),
+  auto: t("Automatico", "Auto"),
+  dry: t("Deumidificazione", "Dry"),
+  fan_only: t("Solo ventola", "Fan only"),
+});
+
+/* La linguetta aperta: Freddo o Caldo. Una pagina che si apriva sul
+ * Termostato — che qui non c'e' — si apre sul Freddo. */
+const modoDellaPaginaRapida = (pagina) => (zonaDellaPagina(pagina) === "caldo" ? "caldo" : "freddo");
+
+/* La stanza di un'unita': dal suo riferimento, e se no dal suo nome — «chi
+ * chiama l'unita' come la stanza non ha configurato il legame, ma la stanza
+ * e' evidentemente quella», come nel popup. */
+function stanzaDellUnita(unita) {
+  const stanze = state.fonte?.stanze || [];
+  const uguale = (a, b) => clean(a) && clean(a).toLowerCase() === clean(b).toLowerCase();
+  const rif = clean(unita?.room_id) || clean(unita?.room);
+  return (
+    (rif && stanze.find((s) => clean(s.id) === rif || uguale(s.name, rif))) ||
+    stanze.find((s) => uguale(s.name, unita?.name)) ||
+    null
+  );
+}
+
+/* Com'e' il tasto di un'unita' adesso: quello che dice il nucleo, col tocco
+ * appena fatto che vale finche' Home Assistant non risponde. */
+function comeStaIlTastoRapido(unita, modo) {
+  const id = clean(unita?.entity);
+  for (const sensore of [unita?.consumo].map(clean).filter(Boolean)) segna(sensore);
+  const vista = tastoDelClimaRapido(stato(id), {
+    modo,
+    accesoDaiWatt: accesoPerIlConsumo(unita, allStates() || {}),
+  });
+  const atteso = state.inAttesa[id]?.acceso;
+  return typeof atteso === "boolean" ? { ...vista, acceso: atteso } : vista;
+}
+
+function tastoClimaRapido(unita, modo) {
+  const id = clean(unita.entity);
+  const { acceso: on, freddo, gradi } = comeStaIlTastoRapido(unita, modo);
+  const stanza = stanzaDellUnita(unita);
+  const misura = state.compatto ? 44 : 64;
+  const nome = clean(unita.name) || clean(stanza?.name) || nomeDi(id);
+  /* L'icona della stanza; senza, il fiocco o il termosifone del catalogo. */
+  const icona = clean(stanza?.icona)
+    ? iconGlyphMarkup("room", stanza.icona, { size: misura })
+    : iconGlyphMarkup("action", freddo ? "mdi:snowflake" : "mdi:radiator", { size: misura });
+  return `<button type="button" class="mu-cr-tasto${on ? (freddo ? " on-freddo" : " on-caldo") : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${
+    gradi ? `<span class="mu-cr-gradi">${esc(gradi)}</span>` : ""
+  }<span class="mu-cr-icona" aria-hidden="true">${icona}</span><span class="mu-cr-nome">${esc(nome)}</span></button>`;
+}
+
+/* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
+ * quanto». Si tocca quella che si accende e si spegne. */
+function rigaTermicaDelMuro(voce) {
+  const id = voce.entity;
+  segna(id);
+  const letta = rigaTermica(voce, allStates() || {});
+  const atteso = state.inAttesa[id]?.acceso;
+  const on = typeof atteso === "boolean" ? atteso : letta.acceso;
+  const da =
+    on && letta.quando ? daQuantoTempo(letta.quando, { giorni: t("giorni", "days") }) : "";
+  const tocca = voceTermicaCommutabile(id) && dominio(id) !== "dm";
+  const dentro = `<span class="mu-cr-ticona" aria-hidden="true">${esc(voce.icon)}</span><span class="mu-cr-tnome">${esc(voce.name)}</span><span class="mu-cr-tstato${on ? " on" : letta.noto ? "" : " nd"}"><i aria-hidden="true"></i>${
+    letta.noto || typeof atteso === "boolean" ? (on ? "ON" : "OFF") : "N/D"
+  }${da ? `<small>${esc(t(`da ${da}`, `for ${da}`))}</small>` : ""}</span>`;
+  return tocca
+    ? `<button type="button" class="mu-cr-riga${on ? " on" : ""}" data-mu-fa="termico" data-mu-entita="${esc(id)}" aria-pressed="${on}">${dentro}</button>`
+    : `<div class="mu-cr-riga${on ? " on" : ""}">${dentro}</div>`;
+}
+
+/* I passi di tutta la casa come li legge il popup: chi non li ha mai scritti
+ * ha quelli di sempre (freddo, ventisei gradi, ventola automatica), non «la
+ * modalita' e basta». */
+const rapidoDellaCasa = () => {
+  const r = state.fonte?.rapido || {};
+  return { perUnita: r.perUnita || {}, globale: r.globale ?? QUICK_CLIMATE_DEFAULT };
+};
+
+/* La riga in fondo, come la dice il popup. */
+function suggerimentoRapido(modo) {
+  const r = rapidoDellaCasa();
+  const quale = suggerimentoDelClimaRapido(modo, { perUnita: r.perUnita });
+  if (quale === "caldo")
+    return t("Tocca una stanza per accendere il termosifone", "Tap a room to turn on the radiator");
+  if (quale === "perUnita")
+    return t(
+      "Tocca una stanza: ogni unità accende con i suoi passi",
+      "Tap a room: each unit starts with its own steps",
+    );
+  return quickClimateHint(normalizeQuickClimate(r.globale), {
+    tap: t("Toccando una stanza", "Tapping a room"),
+    fan: t("ventola", "fan"),
+    modes: NOMI_DEI_MODI_RAPIDI(),
+  });
+}
+
+function paginaClimaRapido(pagina) {
+  const modo = modoDellaPaginaRapida(pagina);
+  const linguette = `<div class="mu-zone" role="tablist">${LINGUETTE_RAPIDE()
+    .map(
+      ([z, d, parola, acc]) =>
+        `<button type="button" role="tab" class="${z === modo ? "si" : ""}" style="--acc:${acc}" data-mu-zona="${z}" aria-selected="${z === modo}">${disegno(d, 22, `zona-${z}`)}${esc(parola)}</button>`,
+    )
+    .join("")}</div>`;
+  const unita = unitaDelClimaRapido(state.fonte?.clima || [], modo);
+  const griglia = unita.length
+    ? `<div class="mu-cr-griglia">${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div>`
+    : `<p class="mu-cr-vuoto">${esc(
+        modo === "caldo"
+          ? t("Nessun termosifone configurato", "No radiator configured")
+          : t("Nessun condizionatore configurato", "No air conditioner configured"),
+      )}</p>`;
+  /* Le voci termiche solo in Caldo, e senza voci niente pannello: N/D per
+   * sempre non e' un'informazione. */
+  const voci = modo === "caldo" ? vociTermicheVive(state.fonte?.termico, allStates() || {}) : [];
+  const termico = voci.length
+    ? `<div class="mu-cr-termico">${voci.map(rigaTermicaDelMuro).join("")}</div>`
+    : "";
+  return `${linguette}<div class="mu-cr" data-mu-clima-rapido="${modo}">${griglia}${termico}<p class="mu-cr-suggerimento">${esc(suggerimentoRapido(modo))}</p></div>`;
+}
+
+/* Il tocco su un tasto del Clima rapido: quello che il tasto mostra decide,
+ * come nel popup. Acceso si spegne; spento si accende coi passi rapidi
+ * dell'unita', distanziati. */
+function toccaIlClimaRapido(id, modo) {
+  const unita = (state.fonte?.clima || []).find((d) => clean(d.entity) === id) || { entity: id };
+  const { acceso: ora } = comeStaIlTastoRapido(unita, modo);
+  const r = rapidoDellaCasa();
+  const passi =
+    dominio(id) === "climate" && !ora
+      ? passiDelClimaRapido(id, modo, {
+          perUnita: r.perUnita,
+          globale: r.globale,
+          attributi: attributi(id),
+        })
+      : [];
+  attendi(id, "acceso", !ora);
+  for (const chiamata of toccoDelClimaRapido(id, { acceso: ora, passi })) {
+    const manda = () => comanda(chiamata.domain, chiamata.service, chiamata.data);
+    if (!chiamata.ritardo) manda();
+    else root.setTimeout?.(manda, chiamata.ritardo);
+  }
+  disegna();
 }
 
 /* La griglia della pagina: colonne e righe secondo la scelta e il verso. Sul
@@ -5920,6 +6117,17 @@ function onClick(event) {
       }
       return;
     }
+    case "clima-rapido":
+      toccaIlClimaRapido(id, bersaglio.dataset.muModoRapido === "caldo" ? "caldo" : "freddo");
+      return;
+    case "termico": {
+      /* Una voce termica del Caldo: si accende e si spegne nel suo dominio. */
+      const ora = acceso(id);
+      attendi(id, "acceso", !ora);
+      comanda(dominio(id), ora ? "turn_off" : "turn_on", { entity_id: id });
+      disegna();
+      return;
+    }
     case "modo":
       apriFinestra({ tipo: "clima", entita: id, zona: zonaDiQui(id) });
       return;
@@ -7039,6 +7247,50 @@ ${MURO} .mu-pag-scene,${MURO} .mu-pag-ingresso,${MURO} .mu-pag-personale,${MURO}
 ${MURO} .mu-zone{display:flex;gap:8px;padding:6px;border-radius:18px;width:max-content;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
 ${MURO} .mu-zone button{display:flex;align-items:center;gap:10px;padding:10px 22px;border:0;border-radius:13px;background:none;color:var(--text-dim);font:800 17px Inter,system-ui,sans-serif;cursor:pointer}
 ${MURO} .mu-zone button.si{color:var(--text);background:color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
+/* La pagina Clima con le azioni rapide: i tasti quadrati del popup Clima,
+ * arrotondati, coi colori del popup quando sono accesi (l'azzurro del freddo,
+ * il rosso del caldo); da spenti la carta del tema, scuro o chiaro. */
+${MURO} .mu-cr{min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:16px;padding:2px 2px 6px}
+${MURO} .mu-cr::-webkit-scrollbar{display:none}
+${MURO} .mu-cr-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
+${MURO} .mu-cr-tasto{position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:26px;overflow:hidden;text-align:center;
+  background:var(--card-bg);border:2px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08);transition:transform .12s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
+${MURO} .mu-cr-tasto:active{transform:scale(.95)}
+${MURO} .mu-cr-icona{display:grid;place-items:center;line-height:1;filter:grayscale(.45) opacity(.7);transition:filter .25s ease}
+${MURO} .mu-cr-icona .dm-icon-engine-glyph{display:grid;place-items:center}
+${MURO} .mu-cr-nome{font:700 19px/1.15 Inter,system-ui,sans-serif;color:var(--text-dim);letter-spacing:.2px;overflow-wrap:anywhere}
+${MURO} .mu-cr-gradi{position:absolute;top:12px;right:14px;font:800 16px Oswald,Inter,system-ui,sans-serif;letter-spacing:.5px;color:var(--text-dim)}
+${MURO} .mu-cr-tasto.on-freddo{background:linear-gradient(135deg,#7dd3fc 0%,#0ea5e9 100%);border-color:#0ea5e9;box-shadow:0 8px 22px rgba(14,165,233,.35)}
+${MURO} .mu-cr-tasto.on-caldo{background:linear-gradient(135deg,#fca5a5 0%,#ef4444 100%);border-color:#ef4444;box-shadow:0 8px 22px rgba(239,68,68,.35)}
+${MURO} .mu-cr-tasto.on-freddo .mu-cr-icona,${MURO} .mu-cr-tasto.on-caldo .mu-cr-icona{filter:none}
+${MURO} .mu-cr-tasto.on-freddo :is(.mu-cr-nome,.mu-cr-gradi),${MURO} .mu-cr-tasto.on-caldo :is(.mu-cr-nome,.mu-cr-gradi){color:#fff;font-weight:800}
+${MURO} .mu-cr-vuoto{margin:8px 0;text-align:center;color:var(--text-dim);font:700 18px Inter,system-ui,sans-serif}
+${MURO} .mu-cr-termico{display:flex;flex-direction:column;padding:6px 20px;border-radius:22px;background:var(--card-bg);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+${MURO} .mu-cr-riga{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;text-align:left}
+${MURO} .mu-cr-riga:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--text) 8%,transparent)}
+${MURO} button.mu-cr-riga:active{opacity:.7}
+${MURO} .mu-cr-ticona{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;font-size:21px;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+${MURO} .mu-cr-riga.on .mu-cr-ticona{box-shadow:0 4px 14px rgba(239,68,68,.3)}
+${MURO} .mu-cr-tnome{flex:1;min-width:0;font:700 18px Oswald,Inter,system-ui,sans-serif;letter-spacing:.3px;color:var(--text)}
+${MURO} .mu-cr-tstato{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 14px 7px 11px;border-radius:999px;font:800 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+${MURO} .mu-cr-tstato i{width:8px;height:8px;border-radius:50%;background:#94a3b8}
+${MURO} .mu-cr-tstato small{font-weight:700;letter-spacing:.3px;text-transform:none;opacity:.85}
+${MURO} .mu-cr-tstato.on{color:#ef4444;background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3)}
+${MURO} .mu-cr-tstato.on i{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+${MURO} .mu-cr-tstato.nd{color:#d97706;background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.25)}
+${MURO} .mu-cr-tstato.nd i{background:#d97706}
+${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
+${MURO}[data-compatto="1"] .mu-cr{gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-griglia{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-tasto{gap:8px;padding:10px;border-radius:20px}
+${MURO}[data-compatto="1"] .mu-cr-nome{font-size:15px}
+${MURO}[data-compatto="1"] .mu-cr-gradi{top:8px;right:10px;font-size:13px}
+${MURO}[data-compatto="1"] .mu-cr-termico{padding:2px 14px;border-radius:18px}
+${MURO}[data-compatto="1"] .mu-cr-riga{padding:10px 0;gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-ticona{width:34px;height:34px;flex-basis:34px;font-size:17px}
+${MURO}[data-compatto="1"] .mu-cr-tnome{font-size:15px}
+${MURO}[data-compatto="1"] .mu-cr-tstato{padding:5px 10px 5px 8px;font-size:11px}
+${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-carta::before{${GRANA_DELLA_CARTA}}
 ${MURO} .mu-carta>*{position:relative}

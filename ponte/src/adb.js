@@ -409,11 +409,25 @@ export class Adb {
     }
   }
 
-  /* Una shell sul pannello. `root`: con `su -c` (il pannello e' sbloccato). */
-  shell(indirizzo, comando, { root = false, attesa = ATTESE.shell, binario = false } = {}) {
+  /* Una shell sul pannello. `root`: con `su -c` (il pannello e' sbloccato).
+   *
+   * Un «device offline» a meta' lavoro e' il collegamento di adb rimasto
+   * appeso (il Wi-Fi del pannello che si e' addormentato un attimo), non il
+   * pannello spento: si stacca, si ricollega e si riprova una volta. Visto
+   * sul campo: un'analisi intera di «device offline» con il pannello acceso,
+   * che dalla casa dava segni di vita ogni cinque secondi. */
+  async shell(indirizzo, comando, { root = false, attesa = ATTESE.shell, binario = false } = {}) {
     const dev = this._dev(indirizzo);
     const riga = root ? `su -c ${scappa(comando)}` : comando;
-    return this.comando(["-s", dev, "exec-out", riga], { attesa, binario });
+    const prova = () => this.comando(["-s", dev, "exec-out", riga], { attesa, binario });
+    try {
+      return await prova();
+    } catch (errore) {
+      if (errore?.causa !== "offline") throw errore;
+      await this.stacca(indirizzo);
+      if (!(await this.connetti(indirizzo).catch(() => false))) throw errore;
+      return prova();
+    }
   }
 
   /* L'uscita binaria di un comando root, tutta in memoria: solo per cose

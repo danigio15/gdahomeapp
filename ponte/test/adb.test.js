@@ -132,7 +132,12 @@ test("provaCollegamento distingue rifiutato da irraggiungibile", async () => {
 function fintoPerComando(risposte) {
   const avvia = (_programma, argomenti) => {
     const chiave = Object.keys(risposte).find((k) => argomenti.includes(k)) ?? "*";
-    const { fuori = "", errore = "", codice = 0 } = risposte[chiave] ?? {};
+    const risposta = risposte[chiave];
+    const {
+      fuori = "",
+      errore = "",
+      codice = 0,
+    } = (typeof risposta === "function" ? risposta() : risposta) ?? {};
     const p = new EventEmitter();
     p.stdout = new EventEmitter();
     p.stderr = new EventEmitter();
@@ -147,6 +152,52 @@ function fintoPerComando(risposte) {
   };
   return avvia;
 }
+
+test("un «device offline» a meta' lavoro: si ricollega e riprova una volta", async () => {
+  let volte = 0;
+  const chiesti = [];
+  const adb = new Adb({
+    avvia: (programma, argomenti) => {
+      chiesti.push(
+        argomenti.find((a) => ["exec-out", "connect", "disconnect", "get-state"].includes(a)),
+      );
+      return fintoPerComando({
+        "exec-out": () =>
+          (volte += 1) === 1
+            ? { errore: "error: device offline", codice: 1 }
+            : { fuori: "px30_evb" },
+        connect: { fuori: "connected to 192.168.1.120:5555" },
+        "get-state": { fuori: "device" },
+        disconnect: { fuori: "disconnected" },
+      })(programma, argomenti);
+    },
+    chiave: null,
+  });
+  assert.equal(await adb.shell("192.168.1.120", "getprop ro.product.device"), "px30_evb");
+  assert.deepEqual(chiesti.filter(Boolean), [
+    "exec-out",
+    "disconnect",
+    "connect",
+    "get-state",
+    "exec-out",
+  ]);
+});
+
+test("offline anche dopo il ricollegamento: l'errore resta quello di prima", async () => {
+  const adb = new Adb({
+    avvia: fintoPerComando({
+      "exec-out": { errore: "error: device offline", codice: 1 },
+      connect: { fuori: "failed to connect to 192.168.1.120:5555" },
+      "get-state": { errore: "error: device '192.168.1.120:5555' not found", codice: 1 },
+      disconnect: { fuori: "" },
+    }),
+    chiave: null,
+  });
+  await assert.rejects(
+    () => adb.shell("192.168.1.120", "echo"),
+    (e) => e.causa === "offline",
+  );
+});
 
 test("il server di adb che non parte non diventa «non risponde»: lancia «demone»", async () => {
   /* E' il guasto vero visto dal campo: senza la cartella della chiave il
