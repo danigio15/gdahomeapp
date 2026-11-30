@@ -41,6 +41,7 @@ import { VersioneMinima } from "./versione-minima.js";
 import { UltimeDellApp, ULTIME_DI_SERIE } from "./ultime-dell-app.js";
 import { CHIAVE_PUBBLICA_LICENZE } from "./chiave-licenze.js";
 import { Dispositivi, telefoniOltreBase } from "./dispositivi.js";
+import { portaDellaConsole as chiediLaPortaDellaConsole } from "./la-porta-della-console.js";
 import { leggiLeOpzioni } from "./opzioni.js";
 import { Ponte } from "./ponte.js";
 import { Portiere } from "./portiere.js";
@@ -873,6 +874,10 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
    * apriva per prima: l'avvio si fermava li', la console non si apriva mai, e
    * Home Assistant — col ponte acceso ma muto — diceva 502 per sempre. Ora la
    * console si apre comunque, e la porta dell'app si riprova da sola. */
+  /* Se l'avvio cade piu' avanti, queste porte vanno chiuse: tenute aperte da
+   * un avvio a meta', il tentativo dopo le trovava «gia' in uso» e il ponte
+   * girava in tondo per sempre (vedi `chiudiLeAperte`). */
+  aperteDallAvvio.push(console_, app);
   await ascolta(console_, opzioni.portaDellaConsole);
   let riprovaLaPorta = null;
   try {
@@ -1099,6 +1104,16 @@ const ascolta = (server, porta) =>
 
 const chiudi = (server) => new Promise((ok) => server.close(ok));
 
+/* Le porte aperte dall'avvio in corso. Un avvio che cade dopo aver aperto la
+ * console la lasciava aperta: il tentativo di mezzo minuto dopo trovava la
+ * sua stessa porta «gia' in uso» (EADDRINUSE), cadeva di nuovo, e cosi' per
+ * sempre — nemmeno la pagina del guasto riusciva a prenderla. */
+const aperteDallAvvio = [];
+async function chiudiLeAperte() {
+  const aperte = aperteDallAvvio.splice(0);
+  await Promise.all(aperte.map((server) => (server.listening ? chiudi(server) : null)));
+}
+
 /* Perche' una porta non si apre, detto a chi legge il registro. */
 export function laPortaNonSiApre(porta, errore) {
   const codice = errore?.code || "";
@@ -1147,16 +1162,24 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    * «502: Bad Gateway» per sempre. */
   let avviato = null;
   let guasto = null;
-  const portaDellaConsole = Number(process.env.PONTE_PORTA_CONSOLE) || 8099;
+  /* La porta dell'ingress la sceglie il Supervisor (`ingress_port: 0`): con la
+   * rete della macchina la 8099 puo' tenerla qualcun altro. */
+  const { porta: portaDellaConsole, da: portaDa } = await chiediLaPortaDellaConsole();
+  if (portaDa === "supervisor")
+    process.stdout.write(
+      `[ponte] la console e' sulla porta ${portaDellaConsole}, scelta dal Supervisor\n`,
+    );
   const prova = async () => {
     try {
       if (guasto) {
         await chiudi(guasto);
         guasto = null;
       }
-      avviato = await alzaIlPonte();
+      avviato = await alzaIlPonte({ ...leggiLeOpzioni(), portaDellaConsole });
+      aperteDallAvvio.length = 0;
     } catch (errore) {
       scrivi("il ponte non si e' alzato, riprovo fra 30 secondi")(errore);
+      await chiudiLeAperte().catch(() => {});
       const pagina = laPaginaDelGuasto(errore);
       guasto = createServer((_domanda, risposta) => {
         risposta.writeHead(503, {

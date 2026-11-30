@@ -14,6 +14,19 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.75
+
+- **L'add-on riparte anche quando la porta 8099 è occupata.** Dalla 1.19.35
+  l'add-on usa la rete della macchina di Home Assistant, e la porta della
+  console (8099) poteva tenerla un altro programma: il ponte non partiva e
+  riprovava per sempre («EADDRINUSE 0.0.0.0:8099»), e l'app non entrava né
+  da fuori né, a volte, da casa. Adesso la porta la sceglie Home Assistant
+  fra quelle libere. E un avvio andato storto non si tiene più occupate le
+  sue porte.
+- **Allarme, il codice**: nel tastierino della plancia i pallini compaiono
+  mentre scrivi, uno per cifra, come sulla plancia a muro. Prima erano
+  quattro fissi, e un codice da sei cifre sembrava non entrare.
+
 ## 1.19.74
 
 - **All'accensione del pannello, una barra dice a che punto è.** GdAHome OS
