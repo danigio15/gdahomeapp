@@ -1,0 +1,179 @@
+/* Il Clima rapido sul pannello a muro: la griglia che si adatta allo schermo
+ * e le stanze disegnate.
+ *
+ * «Adegua queste icone alla grandezza dello schermo che la visualizza e vedi
+ * se solo per la plancia a muro le puoi fare piu' belle.» Qui si tengono
+ * ferme le due decisioni del nucleo — quante colonne per quante stanze in
+ * quale spazio, e quale disegno per quale stanza — e il modo in cui il
+ * pannello le usa: i tasti dentro il contenitore che il foglio interroga, il
+ * disegno nel tondo, la bolla col fiocco o con la fiamma da acceso.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFile } from "node:fs/promises";
+
+import {
+  DISEGNI_DELLE_STANZE,
+  STANZE_DISPOSTE,
+  disegnoDellaStanzaAlMuro,
+  disposizioneDelClimaRapido,
+  soglieDelClimaRapido,
+  stanzaDisegnata,
+} from "../src/core/il-clima-rapido-al-muro.js";
+
+const sezione = await readFile(
+  new URL("../src/sections/plancia-a-muro-section.js", import.meta.url),
+  "utf8",
+);
+const disposta = (n, rapporto) => {
+  const { colonne, righe } = disposizioneDelClimaRapido(n, rapporto);
+  return `${colonne}x${righe}`;
+};
+
+/* ── la disposizione ───────────────────────────────────────────────────── */
+
+test("le stanze si dispongono secondo quante sono e la forma dello spazio", () => {
+  /* Una sola: una carta, comunque sia lo spazio. */
+  assert.equal(disposta(1, 0.5), "1x1");
+  assert.equal(disposta(1, 3), "1x1");
+  /* Due: affiancate nello spazio largo, una sopra l'altra in quello alto. */
+  assert.equal(disposta(2, 2), "2x1");
+  assert.equal(disposta(2, 0.7), "1x2");
+  /* Quattro: in fila sulla striscia del tablet in orizzontale, due per due
+   * nello spazio quasi quadrato del tablet in piedi o del 4 pollici. */
+  assert.equal(disposta(4, 2.6), "4x1");
+  assert.equal(disposta(4, 1.3), "2x2");
+  assert.equal(disposta(4, 0.9), "2x2");
+  assert.equal(disposta(4, 0.4), "1x4");
+  /* Sei: tre per due nel largo, due per tre nell'alto, tutte in fila solo
+   * sulla striscia lunga. */
+  assert.equal(disposta(6, 1.6), "3x2");
+  assert.equal(disposta(6, 0.8), "2x3");
+  assert.equal(disposta(6, 4), "6x1");
+  /* Cinque: come sei, con un posto vuoto, non cinque in colonna. */
+  assert.equal(disposta(5, 1.5), "3x2");
+  assert.equal(disposta(5, 0.9), "2x3");
+});
+
+test("ogni disposizione ha posto per tutte, e nessuna ha una riga vuota", () => {
+  for (let n = 1; n <= STANZE_DISPOSTE; n += 1)
+    for (const rapporto of [0.2, 0.45, 0.7, 1, 1.33, 1.78, 2.4, 3.5, 6]) {
+      const { colonne, righe } = disposizioneDelClimaRapido(n, rapporto);
+      assert.ok(colonne * righe >= n, `${n} in ${colonne}x${righe}`);
+      assert.ok(colonne * (righe - 1) < n, `${n} in ${colonne}x${righe}: una riga vuota`);
+    }
+  /* Valori strani: una stanza e lo spazio quadrato. */
+  assert.deepEqual(disposizioneDelClimaRapido(0, Number.NaN), { colonne: 1, righe: 1 });
+  assert.deepEqual(disposizioneDelClimaRapido("3", -2), { colonne: 2, righe: 2 });
+});
+
+test("le soglie coprono tutti i rapporti, in ordine, e dicono la stessa cosa del calcolo", () => {
+  for (let n = 1; n <= STANZE_DISPOSTE; n += 1) {
+    const tratti = soglieDelClimaRapido(n);
+    assert.equal(tratti[0].da, 0);
+    assert.equal(tratti.at(-1).fino, Infinity);
+    for (let i = 1; i < tratti.length; i += 1) {
+      assert.equal(tratti[i].da, tratti[i - 1].fino);
+      assert.ok(tratti[i].da > tratti[i - 1].da);
+      /* Poco dentro ogni tratto vale la sua disposizione. */
+      const dentro = tratti[i].da * 1.02;
+      assert.deepEqual(disposizioneDelClimaRapido(n, dentro), {
+        colonne: tratti[i].colonne,
+        righe: tratti[i].righe,
+      });
+    }
+  }
+  assert.deepEqual(
+    soglieDelClimaRapido(4).map((t) => `${t.colonne}x${t.righe}`),
+    ["1x4", "2x2", "4x1"],
+  );
+});
+
+/* ── il disegno della stanza ───────────────────────────────────────────── */
+
+test("il disegno viene dall'icona della stanza, poi dal nome, poi la casetta", () => {
+  const da = (stanza) => disegnoDellaStanzaAlMuro(stanza).disegno;
+  /* Le icone che si scelgono di piu'. */
+  assert.equal(da({ icona: "mdi:sofa" }), "soggiorno");
+  assert.equal(da({ icona: "mdi:sofa-outline" }), "soggiorno");
+  assert.equal(da({ icona: "mdi:television" }), "soggiorno");
+  assert.equal(da({ icona: "mdi:stove" }), "cucina");
+  assert.equal(da({ icona: "mdi:fridge-outline" }), "cucina");
+  assert.equal(da({ icona: "mdi:bed" }), "camera");
+  assert.equal(da({ icona: "mdi:bed-king-outline" }), "camera");
+  assert.equal(da({ icona: "mdi:teddy-bear" }), "cameretta");
+  assert.equal(da({ icona: "mdi:baby-face-outline" }), "cameretta");
+  assert.equal(da({ icona: "mdi:shower" }), "bagno");
+  assert.equal(da({ icona: "mdi:bathtub-outline" }), "bagno");
+  assert.equal(da({ icona: "mdi:desk" }), "studio");
+  assert.equal(da({ icona: "mdi:door-open" }), "ingresso");
+  assert.equal(da({ icona: "mdi:table-chair" }), "pranzo");
+  assert.equal(da({ icona: "mdi:silverware-fork-knife" }), "pranzo");
+  assert.equal(da({ icona: "mdi:washing-machine" }), "lavanderia");
+  assert.equal(da({ icona: "mdi:glass-wine" }), "taverna");
+  assert.equal(da({ icona: "mdi:garage" }), "garage");
+  assert.equal(da({ icona: "mdi:home" }), "casa");
+  /* L'icona vale piu' del nome: «Zona notte» col divano e' un soggiorno. */
+  assert.equal(da({ icona: "mdi:sofa", nome: "Zona notte" }), "soggiorno");
+  /* Senza icona, il nome, con l'ordine giusto. */
+  assert.equal(da({ nome: "Salone" }), "soggiorno");
+  assert.equal(da({ nome: "Sala da pranzo" }), "pranzo");
+  assert.equal(da({ nome: "Cucina e pranzo" }), "cucina");
+  assert.equal(da({ nome: "Camera da letto" }), "camera");
+  assert.equal(da({ nome: "Cameretta dei bimbi" }), "cameretta");
+  assert.equal(da({ nome: "Bagno camera" }), "bagno");
+  assert.equal(da({ nome: "Taverna sotto il garage" }), "garage");
+  assert.equal(da({ nome: "Tavernetta" }), "taverna");
+  assert.equal(da({ nome: "Lavanderia" }), "lavanderia");
+  assert.equal(da({ nome: "Ufficio" }), "studio");
+  assert.equal(da({ nome: "Corridoio" }), "ingresso");
+  assert.equal(da({ nome: "Clima camera" }), "camera");
+  /* Un nome che non dice niente e nessuna icona: la casetta. */
+  assert.equal(da({ nome: "Zona Pippo" }), "casa");
+  assert.equal(da({}), "casa");
+  /* Un'icona scelta che qui non ha disegno resta la sua. */
+  assert.deepEqual(disegnoDellaStanzaAlMuro({ icona: "mdi:flower", nome: "Veranda" }), {
+    disegno: "",
+    glifo: "mdi:flower",
+  });
+});
+
+test("ogni disegno esiste nei tre stati, con le sfumature sue e la stoffa dello stato", () => {
+  for (const chiave of DISEGNI_DELLE_STANZE) {
+    const spento = stanzaDisegnata(chiave, "spento", "x");
+    assert.match(spento, /^<svg class="mu-cr-disegno" viewBox="0 0 64 64"/, chiave);
+    /* Ogni riferimento risponde a una sfumatura dichiarata nello stesso disegno. */
+    const dichiarate = new Set([...spento.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+    for (const [, id] of spento.matchAll(/url\(#([^)]+)\)/g))
+      assert.ok(dichiarate.has(id), `${chiave}: ${id} non dichiarata`);
+    assert.doesNotMatch(spento, /@[A-Z]/, chiave);
+    /* La stoffa cambia con lo stato. */
+    const freddo = stanzaDisegnata(chiave, "freddo", "x");
+    const caldo = stanzaDisegnata(chiave, "caldo", "x");
+    assert.notEqual(freddo, spento, chiave);
+    assert.notEqual(caldo, freddo, chiave);
+  }
+  assert.match(stanzaDisegnata("soggiorno", "freddo", "a"), /#5cc8f7/);
+  assert.match(stanzaDisegnata("soggiorno", "caldo", "a"), /#fb923c/);
+  /* Due posti, due nomi: i colori non si rubano. */
+  assert.match(stanzaDisegnata("camera", "spento", "climate.uno"), /id="crs-climate-uno-T"/);
+  assert.equal(stanzaDisegnata("piscina"), "");
+});
+
+/* ── il pannello ───────────────────────────────────────────────────────── */
+
+test("il pannello mette i tasti nel contenitore e chiede la disposizione al foglio", () => {
+  assert.match(sezione, /<div class="mu-cr-griglia \$\{quante\}"><div class="mu-cr-tasti">/);
+  assert.match(
+    sezione,
+    /unita\.length <= STANZE_DISPOSTE \? `mu-cr-n\$\{unita\.length\}` : "mu-cr-tante"/,
+  );
+  assert.match(sezione, /container:mu-cr \/ size/);
+  assert.match(sezione, /@container mu-cr \$\{domanda\}/);
+  assert.match(sezione, /\.mu-cr-tasto\{container-type:size;/);
+  /* Icona, nome e gradi crescono con la carta. */
+  assert.match(sezione, /\.mu-cr-icona\{width:clamp\(40px,min\(54cqh,66cqw\),190px\)/);
+  assert.match(sezione, /\.mu-cr-nome\{margin-top:clamp\([^}]*font-size:clamp\(12px,/);
+  /* Solo sul muro: il popup della plancia non sa dei disegni. */
+  assert.match(sezione, /stanzaDisegnata\(scelta\.disegno, stato, `cr-\$\{id\}`\)/);
+});

@@ -1763,8 +1763,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // tocco, cosa dice la riga in fondo) e `core/voci-termiche.js` (le voci
   // della parte Caldo, la caldaia e le altre), usciti dalle sezioni del popup
   // perche' il pannello non le carica.
+  // 591 con `core/il-clima-rapido-al-muro.js`: quante colonne per quante
+  // stanze nella pagina Clima rapido del pannello a muro, e le stanze
+  // disegnate dei suoi tasti.
   assert.ok(
-    relative.length <= 590,
+    relative.length <= 591,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

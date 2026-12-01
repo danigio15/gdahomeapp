@@ -35,6 +35,14 @@ import {
   unitaDelClimaRapido,
 } from "../core/clima-rapido.js";
 import {
+  CARTA_ALTA,
+  CARTA_LARGA,
+  STANZE_DISPOSTE,
+  disegnoDellaStanzaAlMuro,
+  soglieDelClimaRapido,
+  stanzaDisegnata,
+} from "../core/il-clima-rapido-al-muro.js";
+import {
   daQuantoTempo,
   rigaTermica,
   voceTermicaCommutabile,
@@ -987,7 +995,8 @@ function menuLaterale(muro) {
 function paginaIntera(pagina, muro) {
   const lato = menuDiLato(muro, state.verso, state.compatto);
   const luci = fasciaDellaPagina(pagina, muro);
-  return `<div class="mu-pagina mu-pag-${pagina.modello}${lato ? " mu-con-lato" : ""}${luci ? " mu-con-luci" : ""}">${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}${luci}</div>`;
+  const rapido = pagina.modello === "clima" && pagina.vista === "rapido" ? " mu-pag-rapido" : "";
+  return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${luci ? " mu-con-luci" : ""}">${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}${luci}</div>`;
 }
 
 /* ── le luci di casa (`le-luci-al-muro.js`) ─────────────────────────────────
@@ -2492,19 +2501,36 @@ function comeStaIlTastoRapido(unita, modo) {
   return typeof atteso === "boolean" ? { ...vista, acceso: atteso } : vista;
 }
 
+/* L'icona del tasto, solo qui sul muro: la stanza disegnata — il divano, il
+ * letto, l'orsetto… (`core/il-clima-rapido-al-muro.js`) — in un tondo che
+ * cresce con la carta, con la stoffa del colore dello stato. Acceso, in
+ * alto a destra del tondo la bolla col fiocco o con la fiamma, i disegni
+ * delle linguette. Una stanza con un'icona che qui non ha un disegno tiene la
+ * sua, nel tondo. */
+function iconaDelTastoRapido(id, unita, stanza, { on, freddo }) {
+  const scelta = disegnoDellaStanzaAlMuro({
+    icona: clean(stanza?.icona),
+    nome: [clean(stanza?.name), clean(unita.name)].filter(Boolean).join(" "),
+  });
+  const stato = on ? (freddo ? "freddo" : "caldo") : "spento";
+  const figura = scelta.disegno
+    ? stanzaDisegnata(scelta.disegno, stato, `cr-${id}`)
+    : `<span class="mu-cr-glifo">${iconGlyphMarkup("room", scelta.glifo, { size: 72 })}</span>`;
+  const bolla = on
+    ? `<span class="mu-cr-bolla">${disegno(freddo ? "clima" : "caldo", 24, `cr-bolla-${id}`)}</span>`
+    : "";
+  return `<span class="mu-cr-icona" data-mu-stanza="${esc(scelta.disegno || "glifo")}" aria-hidden="true">${figura}${bolla}</span>`;
+}
+
 function tastoClimaRapido(unita, modo) {
   const id = clean(unita.entity);
   const { acceso: on, freddo, gradi } = comeStaIlTastoRapido(unita, modo);
   const stanza = stanzaDellUnita(unita);
-  const misura = state.compatto ? 44 : 64;
   const nome = clean(unita.name) || clean(stanza?.name) || nomeDi(id);
-  /* L'icona della stanza; senza, il fiocco o il termosifone del catalogo. */
-  const icona = clean(stanza?.icona)
-    ? iconGlyphMarkup("room", stanza.icona, { size: misura })
-    : iconGlyphMarkup("action", freddo ? "mdi:snowflake" : "mdi:radiator", { size: misura });
+  const icona = iconaDelTastoRapido(id, unita, stanza, { on, freddo });
   return `<button type="button" class="mu-cr-tasto${on ? (freddo ? " on-freddo" : " on-caldo") : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${
     gradi ? `<span class="mu-cr-gradi">${esc(gradi)}</span>` : ""
-  }<span class="mu-cr-icona" aria-hidden="true">${icona}</span><span class="mu-cr-nome">${esc(nome)}</span></button>`;
+  }${icona}<span class="mu-cr-nome">${esc(nome)}</span></button>`;
 }
 
 /* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
@@ -2561,8 +2587,12 @@ function paginaClimaRapido(pagina) {
     )
     .join("")}</div>`;
   const unita = unitaDelClimaRapido(state.fonte?.clima || [], modo);
+  /* La griglia e' il contenitore che il foglio di stile interroga: quante
+   * stanze lo dice la classe, quanto e' largo rispetto all'alto lo sa lui
+   * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
+  const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
   const griglia = unita.length
-    ? `<div class="mu-cr-griglia">${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div>`
+    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti">${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
     : `<p class="mu-cr-vuoto">${esc(
         modo === "caldo"
           ? t("Nessun termosifone configurato", "No radiator configured")
@@ -7296,6 +7326,33 @@ export async function rileggi({ forza = false } = {}) {
   lasciaIlVelo();
 }
 
+/* Quante colonne e quante righe per la griglia del Clima rapido, scritte come
+ * domande al suo contenitore: per ogni numero di stanze, le disposizioni con
+ * il rapporto (largo diviso alto) in cui valgono, calcolate dal nucleo
+ * (`soglieDelClimaRapido`). Senza risposta vale quella di uno spazio largo
+ * una volta e mezzo l'alto, il pannello orizzontale piu' comune. */
+function cssDellaGrigliaRapida(MURO) {
+  const centesimi = (r) => `${Math.round(r * 100)}/100`;
+  const righe = [];
+  for (let n = 1; n <= STANZE_DISPOSTE; n += 1) {
+    const tratti = soglieDelClimaRapido(n);
+    const regola = (t) => `${MURO} .mu-cr-n${n} .mu-cr-tasti{--col:${t.colonne};--rig:${t.righe}}`;
+    const solita = tratti.find((t) => t.da <= 1.5 && 1.5 < t.fino) || tratti[0];
+    righe.push(regola(solita));
+    for (const t of tratti) {
+      if (t === solita) continue;
+      const domanda = [
+        t.da > 0 ? `(min-aspect-ratio:${centesimi(t.da)})` : "",
+        Number.isFinite(t.fino) ? `(max-aspect-ratio:${centesimi(t.fino)})` : "",
+      ]
+        .filter(Boolean)
+        .join(" and ");
+      righe.push(`@container mu-cr ${domanda}{${regola(t)}}`);
+    }
+  }
+  return righe.join("\n");
+}
+
 function stili() {
   /* Le stesse regole valgono per il pannello e per la sua anteprima nel
    * config (`.mu-anteprima`). */
@@ -7365,19 +7422,32 @@ ${MURO} .mu-zone button.si{color:var(--text);background:color-mix(in srgb,var(--
 /* La pagina Clima con le azioni rapide: i tasti quadrati del popup Clima,
  * arrotondati, coi colori del popup quando sono accesi (l'azzurro del freddo,
  * il rosso del caldo); da spenti la carta del tema, scuro o chiaro. */
+${MURO} .mu-pag-rapido{grid-template-rows:auto auto minmax(0,1fr)}
+/* La pagina che scorre si allarga sul margine della pagina: l'alone dei tasti
+ * accesi non si taglia dritto sul bordo. */
+${MURO} .mu-pag-rapido>.mu-cr{margin:0 -16px;padding:4px 16px 8px}
+${MURO}[data-compatto="1"] .mu-pag-rapido>.mu-cr{margin:0 -8px;padding:4px 8px 6px}
 ${MURO} .mu-cr{min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:16px;padding:2px 2px 6px}
 ${MURO} .mu-cr::-webkit-scrollbar{display:none}
-${MURO} .mu-cr-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
+${MURO} .mu-cr-tasti{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
 ${MURO} .mu-cr-tasto{position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:26px;overflow:hidden;text-align:center;
   background:var(--card-bg);border:2px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08);transition:transform .12s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
 ${MURO} .mu-cr-tasto:active{transform:scale(.95)}
-${MURO} .mu-cr-icona{display:grid;place-items:center;line-height:1;filter:grayscale(.45) opacity(.7);transition:filter .25s ease}
-${MURO} .mu-cr-icona .dm-icon-engine-glyph{display:grid;place-items:center}
+${MURO} .mu-cr-icona{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center;line-height:1;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff 0%,#edf1f6 58%,#dbe3ed 100%);box-shadow:inset 0 0 0 1px rgba(15,23,42,.07),0 8px 18px -10px rgba(15,23,42,.35)}
+${MURO}[data-tema="dark"] .mu-cr-icona{background:radial-gradient(circle at 34% 28%,#3a4a66 0%,#253149 62%,#1b2439 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 10px 20px -10px rgba(0,0,0,.7)}
+${MURO} .mu-cr-tasto.on-freddo .mu-cr-icona{background:radial-gradient(circle at 34% 28%,#fff 0%,#eef9ff 60%,#cfeafc 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 12px 24px -12px rgba(3,105,161,.75)}
+${MURO} .mu-cr-tasto.on-caldo .mu-cr-icona{background:radial-gradient(circle at 34% 28%,#fff 0%,#fff3ea 60%,#ffd8c4 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 12px 24px -12px rgba(153,27,27,.75)}
+${MURO} .mu-cr-disegno{display:block;width:80%;height:80%}
+${MURO} .mu-cr-glifo{display:grid;place-items:center;width:62%;height:62%;opacity:.85}
+${MURO} .mu-cr-glifo .dm-icon-engine-glyph{display:grid;place-items:center;width:100%;height:100%}
+${MURO} .mu-cr-glifo svg{width:100%;height:100%}
+${MURO} .mu-cr-bolla{position:absolute;top:0;right:0;width:32%;height:32%;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 3px 8px -2px rgba(15,23,42,.35)}
+${MURO} .mu-cr-bolla .dm-oggetto{width:74%!important;height:74%!important}
 ${MURO} .mu-cr-nome{font:700 19px/1.15 Inter,system-ui,sans-serif;color:var(--text-dim);letter-spacing:.2px;overflow-wrap:anywhere}
 ${MURO} .mu-cr-gradi{position:absolute;top:12px;right:14px;font:800 16px Oswald,Inter,system-ui,sans-serif;letter-spacing:.5px;color:var(--text-dim)}
 ${MURO} .mu-cr-tasto.on-freddo{background:linear-gradient(135deg,#7dd3fc 0%,#0ea5e9 100%);border-color:#0ea5e9;box-shadow:0 8px 22px rgba(14,165,233,.35)}
 ${MURO} .mu-cr-tasto.on-caldo{background:linear-gradient(135deg,#fca5a5 0%,#ef4444 100%);border-color:#ef4444;box-shadow:0 8px 22px rgba(239,68,68,.35)}
-${MURO} .mu-cr-tasto.on-freddo .mu-cr-icona,${MURO} .mu-cr-tasto.on-caldo .mu-cr-icona{filter:none}
 ${MURO} .mu-cr-tasto.on-freddo :is(.mu-cr-nome,.mu-cr-gradi),${MURO} .mu-cr-tasto.on-caldo :is(.mu-cr-nome,.mu-cr-gradi){color:#fff;font-weight:800}
 ${MURO} .mu-cr-vuoto{margin:8px 0;text-align:center;color:var(--text-dim);font:700 18px Inter,system-ui,sans-serif}
 ${MURO} .mu-cr-termico{display:flex;flex-direction:column;padding:6px 20px;border-radius:22px;background:var(--card-bg);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08)}
@@ -7396,8 +7466,9 @@ ${MURO} .mu-cr-tstato.nd{color:#d97706;background:rgba(217,119,6,.1);border-colo
 ${MURO} .mu-cr-tstato.nd i{background:#d97706}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
 ${MURO}[data-compatto="1"] .mu-cr{gap:10px}
-${MURO}[data-compatto="1"] .mu-cr-griglia{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-tasti{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-tasto{gap:8px;padding:10px;border-radius:20px}
+${MURO}[data-compatto="1"] .mu-cr-icona{width:64px;height:64px}
 ${MURO}[data-compatto="1"] .mu-cr-nome{font-size:15px}
 ${MURO}[data-compatto="1"] .mu-cr-gradi{top:8px;right:10px;font-size:13px}
 ${MURO}[data-compatto="1"] .mu-cr-termico{padding:2px 14px;border-radius:18px}
@@ -7406,6 +7477,30 @@ ${MURO}[data-compatto="1"] .mu-cr-ticona{width:34px;height:34px;flex-basis:34px;
 ${MURO}[data-compatto="1"] .mu-cr-tnome{font-size:15px}
 ${MURO}[data-compatto="1"] .mu-cr-tstato{padding:5px 10px 5px 8px;font-size:11px}
 ${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
+/* La griglia che si adatta allo schermo (vedi \`cssDellaGrigliaRapida\`).
+ * Quello qui sopra resta per i browser senza contenitori. */
+@supports (container-type:size){
+${MURO} .mu-cr-griglia:not(.mu-cr-tante){position:relative;flex:1 1 auto;min-height:220px;container:mu-cr / size}
+${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante){min-height:150px}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
+  --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
+  --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
+  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
+  position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
+  max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
+${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{container-type:size;flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
+  padding:calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{width:clamp(40px,min(54cqh,66cqw),190px);height:clamp(40px,min(54cqh,66cqw),190px)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,5cqh,16px);font-size:clamp(12px,min(9.5cqw,8.6cqh),28px);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{top:clamp(6px,6cqmin,18px);right:clamp(8px,7cqmin,20px);font-size:clamp(12px,min(9cqw,8cqh),26px)}
+/* La carta bassa (il 4 pollici con le voci del Caldo sotto): il nome su una
+ * riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
+@container (max-height:120px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+${cssDellaGrigliaRapida(MURO)}
+}
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-carta::before{${GRANA_DELLA_CARTA}}
 ${MURO} .mu-carta>*{position:relative}
