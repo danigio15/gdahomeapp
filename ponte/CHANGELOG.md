@@ -14,6 +14,20 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.77
+
+- **Pannello a muro da 4 pollici, il clima col nome intero.** Con tre caselle
+  per riga il disegno e i gradi si prendevano la riga e del nome restava
+  l'iniziale («C.», «S.», «B.»). Quando la casella ha l'altezza, in alto ci
+  sono il disegno e i gradi e sotto il nome intero, fino a due righe.
+- **Pannello a muro, le linguette in alto rispondono subito.** Cambiare pagina
+  era lento: la pagina nuova si disegnava dentro il tocco e ogni volta si
+  rimisuravano titolo e linguette. Ora la linguetta si accende subito, la
+  pagina arriva un attimo dopo, e le misure si ricordano per pagina.
+- **L'analisi di un pannello legge meglio la prossimità e i fili.** Le ultime
+  misure del sensore di prossimità ora si trovano, e la sezione «Fili al
+  lavoro» non resta vuota se un processo finisce mentre la si legge.
+
 ## 1.19.76
 
 - **Il registro dei pannelli a muro torna leggibile.** GdAHome Muro scriveva
