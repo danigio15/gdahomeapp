@@ -5982,8 +5982,14 @@ export default Object.freeze({
   "Battery power": "배터리 전력",
   "Battery: charge": "배터리: 충전량",
   "Battery: power": "배터리: 전력",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "큰 실시간 숫자. 비워 두면 원본 대시보드의 에너지 섹션에서 그 방향대로 가져옵니다.",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "큰 실시간 숫자. 원본 대시보드의 에너지 섹션에서 그 방향 그대로 자동으로 가져옵니다.",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "비워 두면 원본 대시보드의 에너지 섹션에서 그 방향으로 가져옵니다. 바꿀 것만 고르세요.",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "원본 대시보드에 에너지 섹션이 없습니다. 여기서 센서를 고르세요.",
+  "✏️ Change the entities": "✏️ 엔터티 변경",
+  "chosen here": "여기서 선택함",
   "Charging power": "충전 전력",
   "Discharging power": "방전 전력",
   "Drawn from the grid": "전력망에서 받음",

@@ -6004,8 +6004,14 @@ export default Object.freeze({
   "Battery power": "バッテリー電力",
   "Battery: charge": "バッテリー：残量",
   "Battery: power": "バッテリー：電力",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "大きなライブ数値。空欄の場合は元のダッシュボードのエネルギー欄から、その向きのまま取得します。",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "大きなライブ数値。元のダッシュボードのエネルギーセクションから、その向きのまま自動で取得します。",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "空のままなら、元のダッシュボードのエネルギーセクションからその向きで取得します。変更したいものだけ選んでください。",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "元のダッシュボードにエネルギーセクションがありません。ここでセンサーを選んでください。",
+  "✏️ Change the entities": "✏️ エンティティを変更",
+  "chosen here": "ここで選択",
   "Charging power": "充電電力",
   "Discharging power": "放電電力",
   "Drawn from the grid": "系統から買電",

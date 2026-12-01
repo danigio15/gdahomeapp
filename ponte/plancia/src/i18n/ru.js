@@ -6022,8 +6022,14 @@ export default Object.freeze({
   "Battery power": "Мощность батареи",
   "Battery: charge": "Батарея: заряд",
   "Battery: power": "Батарея: мощность",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Крупные цифры в реальном времени. Если пусто, берутся из раздела «Энергия» исходной панели, с её направлением.",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Крупные значения в реальном времени, берутся сами из раздела «Энергия» исходной панели, с его направлением.",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Если оставить пустыми, берутся из раздела «Энергия» исходной панели с его направлением: выберите только те, что нужно изменить.",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "В исходной панели нет раздела «Энергия»: выберите датчики здесь.",
+  "✏️ Change the entities": "✏️ Изменить объекты",
+  "chosen here": "выбрано здесь",
   "Charging power": "Мощность заряда",
   "Discharging power": "Мощность разряда",
   "Drawn from the grid": "Взято из сети",

@@ -6027,8 +6027,14 @@ export default Object.freeze({
   "Battery power": "Potência da bateria",
   "Battery: charge": "Bateria: carga",
   "Battery: power": "Bateria: potência",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Números grandes ao vivo. Deixados vazios, vêm da secção Energia do painel de origem, com o seu sentido.",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Números grandes ao vivo, obtidos sozinhos da secção Energia do painel de origem, com o seu sentido.",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Vazios, vêm da secção Energia do painel de origem, com o seu sentido: escolhe só os que queres mudar.",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "O painel de origem não tem secção Energia: escolhe aqui os sensores.",
+  "✏️ Change the entities": "✏️ Mudar as entidades",
+  "chosen here": "escolhida aqui",
   "Charging power": "Potência de carga",
   "Discharging power": "Potência de descarga",
   "Drawn from the grid": "Retirado da rede",

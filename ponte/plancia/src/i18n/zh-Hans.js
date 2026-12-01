@@ -5896,8 +5896,13 @@ export default Object.freeze({
   "Battery power": "电池功率",
   "Battery: charge": "电池：电量",
   "Battery: power": "电池：功率",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "实时大数字。留空时取自来源仪表板的能源部分，并沿用其方向。",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "实时大数字，自动取自源仪表盘的“能源”部分，方向与之相同。",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "留空时，取自源仪表盘的“能源”部分，方向与之相同：只选择要更改的。",
+  "The source dashboard has no Energy section: pick the sensors here.": "源仪表盘没有“能源”部分：请在此选择传感器。",
+  "✏️ Change the entities": "✏️ 更改实体",
+  "chosen here": "在此选择",
   "Charging power": "充电功率",
   "Discharging power": "放电功率",
   "Drawn from the grid": "从电网取电",

@@ -5987,8 +5987,14 @@ export default Object.freeze({
   "Battery power": "बैटरी पावर",
   "Battery: charge": "बैटरी: चार्ज",
   "Battery: power": "बैटरी: पावर",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "बड़े लाइव अंक। खाली छोड़ने पर ये स्रोत डैशबोर्ड के ऊर्जा अनुभाग से, उसकी दिशा के साथ, आते हैं।",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "बड़े लाइव अंक, स्रोत डैशबोर्ड के ऊर्जा अनुभाग से अपने आप लिए जाते हैं, उसी दिशा के साथ।",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "खाली छोड़ने पर, ये स्रोत डैशबोर्ड के ऊर्जा अनुभाग से उसी दिशा के साथ आते हैं: केवल वही चुनें जिन्हें बदलना है।",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "स्रोत डैशबोर्ड में ऊर्जा अनुभाग नहीं है: यहाँ सेंसर चुनें।",
+  "✏️ Change the entities": "✏️ एंटिटी बदलें",
+  "chosen here": "यहाँ चुना गया",
   "Charging power": "चार्जिंग पावर",
   "Discharging power": "डिस्चार्जिंग पावर",
   "Drawn from the grid": "ग्रिड से लिया गया",

@@ -6002,8 +6002,14 @@ export default Object.freeze({
   "Battery power": "Batarya gücü",
   "Battery: charge": "Batarya: şarj",
   "Battery: power": "Batarya: güç",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Büyük canlı sayılar. Boş bırakılırsa kaynak panonun Enerji bölümünden, onun yönüyle alınır.",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Büyük canlı değerler, kaynak panonun Enerji bölümünden kendiliğinden, onun yönüyle alınır.",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Boş bırakılırsa kaynak panonun Enerji bölümünden onun yönüyle alınır: yalnızca değiştirmek istediklerini seç.",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "Kaynak panoda Enerji bölümü yok: sensörleri burada seç.",
+  "✏️ Change the entities": "✏️ Varlıkları değiştir",
+  "chosen here": "burada seçildi",
   "Charging power": "Şarj gücü",
   "Discharging power": "Deşarj gücü",
   "Drawn from the grid": "Şebekeden çekilen",

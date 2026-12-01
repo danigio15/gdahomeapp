@@ -5961,8 +5961,14 @@ export default Object.freeze({
   "Battery power": "قدرة البطارية",
   "Battery: charge": "البطارية: الشحن",
   "Battery: power": "البطارية: القدرة",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "أرقام كبيرة مباشرة. إن تُركت فارغة تؤخذ من قسم الطاقة في اللوحة المصدر، باتجاهها.",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "أرقام كبيرة مباشرة، تُؤخذ تلقائيًا من قسم الطاقة في لوحة المصدر، باتجاهه نفسه.",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "إذا تُركت فارغة، تُؤخذ من قسم الطاقة في لوحة المصدر باتجاهه: اختر فقط ما تريد تغييره.",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "لوحة المصدر لا تحتوي على قسم الطاقة: اختر المستشعرات هنا.",
+  "✏️ Change the entities": "✏️ تغيير الكيانات",
+  "chosen here": "مختار هنا",
   "Charging power": "قدرة الشحن",
   "Discharging power": "قدرة التفريغ",
   "Drawn from the grid": "مأخوذ من الشبكة",

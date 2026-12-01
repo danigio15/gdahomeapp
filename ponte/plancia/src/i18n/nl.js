@@ -6025,8 +6025,14 @@ export default Object.freeze({
   "Battery power": "Batterijvermogen",
   "Battery: charge": "Batterij: lading",
   "Battery: power": "Batterij: vermogen",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Grote live getallen. Leeg gelaten komen ze uit de sectie Energie van het brondashboard, met de richting daarvan.",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Grote live cijfers, vanzelf overgenomen uit de Energie-sectie van het brondashboard, met diens richting.",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Leeg gelaten komen ze uit de Energie-sectie van het brondashboard, met diens richting: kies alleen wat je wilt wijzigen.",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "Het brondashboard heeft geen Energie-sectie: kies hier de sensoren.",
+  "✏️ Change the entities": "✏️ Entiteiten wijzigen",
+  "chosen here": "hier gekozen",
   "Charging power": "Laadvermogen",
   "Discharging power": "Ontlaadvermogen",
   "Drawn from the grid": "Van het net afgenomen",
