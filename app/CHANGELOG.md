@@ -8,6 +8,27 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.34
+
+- **Navigatore, la mappa sotto l'auto non resta vuota.** Dopo tanta
+  autostrada un pezzo di mappa poteva non arrivare più: adesso i pezzi
+  vicini passano davanti a quelli lontani, uno che non arriva si richiede, e
+  se il disegno si ferma riparte da solo.
+- **Navigatore, strade e rotonde più giuste.** Le corsie non cambiano
+  larghezza a metà carreggiata, sulle strade principali non compaiono più
+  edifici sull'asfalto, e una rotonda a terra non sale più insieme al
+  cavalcavia di una sua uscita.
+- **Navigatore, il percorso si legge meglio.** La fascia del percorso è più
+  chiara e ha i bordi luminosi, di giorno e di notte, e nelle rotonde la
+  freccia resta finché non sei uscito.
+- **Android Auto, comandi più a portata.** A mezzo schermo i tasti
+  rispondono di nuovo al tocco, Segnala e l'audio sono fra i comandi rapidi
+  e la ricerca è nel Menu; sugli schermi bassi le indicazioni sono più
+  piccole e non coprono la strada.
+- **Sul pannello a muro il registro torna leggibile.** Il sensore di
+  prossimità scriveva una riga ogni due secondi; ora scrive solo quando
+  cambia qualcosa, più una misura al minuto.
+
 ## 1.19.33
 
 - **Navigatore, vista «Corsie», i semafori**: sul viadotto non compare più il
