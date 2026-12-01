@@ -491,9 +491,21 @@ test("in Freddo: le linguette, un tasto quadrato per unita', i gradi e il colore
     html,
     /class="mu-cr-tasto" data-mu-fa="clima-rapido" data-mu-entita="climate\.camera"[^>]*><span class="mu-cr-gradi">23°<\/span>/,
   );
-  /* L'icona della stanza, e senza stanza il fiocco del catalogo. */
-  assert.match(html, /data-mu-entita="climate\.salone"[\s\S]*?data-token="mdi:sofa"/);
-  assert.match(html, /data-mu-entita="climate\.camera"[\s\S]*?data-token="mdi:snowflake"/);
+  /* La stanza disegnata, solo qui sul muro: dall'icona della stanza (il
+   * divano del salone), e senza stanza dal nome dell'unita' (la camera);
+   * acceso, la stoffa del freddo e la bolla col fiocco. */
+  assert.match(
+    html,
+    /data-mu-entita="climate\.salone"[^>]*>(?:(?!<\/button>)[\s\S])*?data-mu-stanza="soggiorno"[^>]*><svg class="mu-cr-disegno"(?:(?!<\/button>)[\s\S])*?#5cc8f7(?:(?!<\/button>)[\s\S])*?class="mu-cr-bolla"/,
+  );
+  assert.match(
+    html,
+    /data-mu-entita="climate\.camera"[^>]*>(?:(?!<\/button>)[\s\S])*?data-mu-stanza="camera"/,
+  );
+  assert.doesNotMatch(
+    html,
+    /data-mu-entita="climate\.camera"[^>]*>(?:(?!<\/button>)[\s\S])*?mu-cr-bolla/,
+  );
   assert.match(html, /<span class="mu-cr-nome">Salone<\/span>/);
   /* Niente voci termiche in Freddo, e la riga coi passi di tutta la casa. */
   assert.doesNotMatch(html, /mu-cr-termico/);
@@ -509,7 +521,10 @@ test("in Caldo: i termosifoni, le voci termiche col loro ON e OFF, e il suggerim
   const html = disegnata("caldo");
   assert.match(html, /data-mu-zona="caldo" aria-selected="true"/);
   assert.match(html, /class="mu-cr-tasto on-caldo"[^>]*data-mu-entita="input_boolean\.termo_bagno"/);
-  assert.match(html, /data-mu-entita="input_boolean\.termo_bagno"[\s\S]*?data-token="mdi:shower"/);
+  assert.match(
+    html,
+    /data-mu-entita="input_boolean\.termo_bagno"[^>]*>(?:(?!<\/button>)[\s\S])*?data-mu-stanza="bagno"(?:(?!<\/button>)[\s\S])*?#fb923c/,
+  );
   /* In Caldo il popup non scrive gradi. */
   assert.doesNotMatch(html, /mu-cr-gradi/);
   assert.match(html, /<div class="mu-cr-termico">/);
@@ -555,10 +570,12 @@ test("senza unita' lo dice, e le schede di sempre restano quelle di serie", () =
   assert.match(schede, /mu-g6/);
 });
 
-test("il tocco del tablet passa dal nucleo, e il foglio ha i tasti quadrati per i due temi", () => {
+test("il tocco del tablet passa dal nucleo, e il foglio ha i tasti per i due temi", () => {
   assert.match(sezione, /case "clima-rapido":\s*toccaIlClimaRapido\(/);
   assert.match(sezione, /toccoDelClimaRapido\(id, \{ acceso: ora, passi \}\)/);
   assert.match(sezione, /case "termico": \{/);
+  /* Quadrati dove i contenitori non ci sono; dove ci sono, la carta prende
+   * la misura che la griglia le da' (`il-clima-rapido-al-muro.test.js`). */
   assert.match(sezione, /\.mu-cr-tasto\{position:relative;aspect-ratio:1\/1;/);
   assert.match(sezione, /\.mu-cr-tasto\.on-freddo\{background:linear-gradient\(135deg,#7dd3fc 0%,#0ea5e9 100%\)/);
   assert.match(sezione, /\.mu-cr-tasto\.on-caldo\{background:linear-gradient\(135deg,#fca5a5 0%,#ef4444 100%\)/);
