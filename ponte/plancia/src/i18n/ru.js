@@ -4380,6 +4380,8 @@ export default Object.freeze({
   fields: "полей",
   "fields connected": "полей подключено",
   "fields filled in": "полей заполнено",
+  "In the room ${qui}": "В комнате ${qui}",
+  "Set to ${obiettivo}": "Установлено ${obiettivo}",
   "for ${da}": "уже ${da}",
   from: "из",
   "from Appliances": "из «Приборов»",

@@ -4367,6 +4367,8 @@ export default Object.freeze({
   fields: "項目",
   "fields connected": "項目を接続しました",
   "fields filled in": "件の欄を入力しました",
+  "In the room ${qui}": "室内 ${qui}",
+  "Set to ${obiettivo}": "設定 ${obiettivo}",
   "for ${da}": "${da} 前から",
   from: "発",
   "from Appliances": "家電から",

@@ -4405,6 +4405,8 @@ export default Object.freeze({
   fields: "champs",
   "fields connected": "champs connectés",
   "fields filled in": "champs remplis",
+  "In the room ${qui}": "Dans la pièce ${qui}",
+  "Set to ${obiettivo}": "Réglé sur ${obiettivo}",
   "for ${da}": "depuis ${da}",
   from: "de",
   "from Appliances": "depuis Appareils",

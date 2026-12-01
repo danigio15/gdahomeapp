@@ -4366,6 +4366,8 @@ export default Object.freeze({
   fields: "alan",
   "fields connected": "alan bağlandı",
   "fields filled in": "alan dolduruldu",
+  "In the room ${qui}": "Odada ${qui}",
+  "Set to ${obiettivo}": "Ayarlanan ${obiettivo}",
   "for ${da}": "${da} süredir",
   from: "kalkış",
   "from Appliances": "Cihazlar'dan",

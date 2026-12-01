@@ -4384,6 +4384,8 @@ export default Object.freeze({
   fields: "campos",
   "fields connected": "campos ligados",
   "fields filled in": "campos preenchidos",
+  "In the room ${qui}": "Na divisão ${qui}",
+  "Set to ${obiettivo}": "Definido para ${obiettivo}",
   "for ${da}": "há ${da}",
   from: "de",
   "from Appliances": "de Eletrodomésticos",

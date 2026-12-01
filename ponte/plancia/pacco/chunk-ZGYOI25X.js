@@ -40,7 +40,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-FT64NVQW.js";
+} from "./chunk-UVXBTZLO.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -77,7 +77,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-WCIEJQOQ.js";
+} from "./chunk-A53HBU35.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -906,7 +906,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-4FQ2VKO7.js").then(
+  indiceInArrivo = import("./source-index-WNKUGK7R.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -23898,13 +23898,19 @@ function unitaDelClimaRapido(unita2, modo) {
     return true;
   });
 }
+function gradiConLaVirgola(valore) {
+  const n = Math.round(Number(valore) * 10) / 10;
+  return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+}
 function tastoDelClimaRapido(stato3, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito12(stato3?.state).toLowerCase();
   const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
   const acceso2 = typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
   const freddo = modoDelClimaRapido(modo) === "freddo";
   let gradi4 = "";
-  if (freddo && stato3) {
+  let impostati = "";
+  let ambienteScritto = "";
+  if (stato3) {
     const obiettivo2 = stato3.attributes?.temperature;
     const ambiente = stato3.attributes?.current_temperature;
     const obiettivi = obiettiviDelClima(stato3.attributes, grezzo);
@@ -23912,8 +23918,13 @@ function tastoDelClimaRapido(stato3, { modo = "freddo", accesoDaiWatt = null } =
     else if (acceso2 && obiettivo2 !== void 0 && obiettivo2 !== null) gradi4 = `${obiettivo2}°`;
     else if (ambiente !== void 0 && ambiente !== null && Number.isFinite(Number(ambiente)))
       gradi4 = `${Math.round(Number(ambiente))}°`;
+    if (obiettivi.doppio) impostati = obiettiviScritti(obiettivi);
+    else if (obiettivo2 !== void 0 && obiettivo2 !== null && Number.isFinite(Number(obiettivo2)))
+      impostati = `${gradiConLaVirgola(obiettivo2)}°`;
+    if (ambiente !== void 0 && ambiente !== null && Number.isFinite(Number(ambiente)))
+      ambienteScritto = `${gradiConLaVirgola(ambiente)}°`;
   }
-  return { acceso: acceso2, perLEntita, freddo, gradi: gradi4 };
+  return { acceso: acceso2, perLEntita, freddo, gradi: gradi4, impostati, ambiente: ambienteScritto };
 }
 function passiDelClimaRapido(entity, modo, { perUnita = {}, globale = null, attributi: attributi2 = null } = {}) {
   const zona = modoDelClimaRapido(modo);
@@ -37232,13 +37243,16 @@ function iconaDelTastoRapido(id, unita2, stanza, { on, freddo }) {
   const bolla = on ? `<span class="mu-cr-bolla">${disegno(freddo ? "clima" : "caldo", 24, `cr-bolla-${id}`)}</span>` : "";
   return `<span class="mu-cr-icona" data-mu-stanza="${esc(scelta2.disegno || "glifo")}" aria-hidden="true">${figura}${bolla}</span>`;
 }
+var TERMOMETRO_DEL_TASTO = '<svg class="mu-cr-termometro" viewBox="0 0 12 24" aria-hidden="true"><path d="M6 2a2.5 2.5 0 0 0-2.5 2.5v9.6a5 5 0 1 0 5 0V4.5A2.5 2.5 0 0 0 6 2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="18" r="2.6" fill="currentColor"/><path d="M6 9v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function tastoClimaRapido(unita2, modo) {
   const id = clean(unita2.entity);
-  const { acceso: on, freddo, gradi: gradi4 } = comeStaIlTastoRapido(unita2, modo);
+  const { acceso: on, freddo, gradi: gradi4, impostati, ambiente } = comeStaIlTastoRapido(unita2, modo);
   const stanza = stanzaDellUnita(unita2);
   const nome = clean(unita2.name) || clean(stanza?.name) || nomeDi3(id);
   const icona2 = iconaDelTastoRapido(id, unita2, stanza, { on, freddo });
-  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${gradi4 ? `<span class="mu-cr-gradi">${esc(gradi4)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span></button>`;
+  const qui = ambiente;
+  const obiettivo2 = impostati || (qui ? "" : gradi4);
+  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${obiettivo2 ? `<span class="mu-cr-gradi" aria-label="${esc(t(`Impostati ${obiettivo2}`, `Set to ${obiettivo2}`))}">${esc(obiettivo2)}</span>` : ""}${qui ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span></button>`;
 }
 function rigaTermicaDelMuro(voce2) {
   const id = voce2.entity;
@@ -40948,6 +40962,9 @@ ${MURO} .mu-cr-gradi{position:absolute;top:12px;right:14px;font:800 16px Oswald,
 ${MURO} .mu-cr-tasto.on-freddo{background:linear-gradient(135deg,#7dd3fc 0%,#0ea5e9 100%);border-color:#0ea5e9;box-shadow:0 8px 22px rgba(14,165,233,.35)}
 ${MURO} .mu-cr-tasto.on-caldo{background:linear-gradient(135deg,#fca5a5 0%,#ef4444 100%);border-color:#ef4444;box-shadow:0 8px 22px rgba(239,68,68,.35)}
 ${MURO} .mu-cr-tasto.on-freddo :is(.mu-cr-nome,.mu-cr-gradi),${MURO} .mu-cr-tasto.on-caldo :is(.mu-cr-nome,.mu-cr-gradi){color:#fff;font-weight:800}
+${MURO} .mu-cr-ambiente{position:absolute;top:12px;left:14px;display:inline-flex;align-items:center;gap:4px;font:700 15px Oswald,Inter,system-ui,sans-serif;letter-spacing:.4px;color:var(--text-dim);opacity:.9}
+${MURO} .mu-cr-termometro{width:.62em;height:1.24em;flex:none}
+${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-ambiente{color:rgba(255,255,255,.9)}
 ${MURO} .mu-cr-vuoto{margin:8px 0;text-align:center;color:var(--text-dim);font:700 18px Inter,system-ui,sans-serif}
 ${MURO} .mu-cr-termico{display:flex;flex-direction:column;padding:6px 20px;border-radius:22px;background:var(--card-bg);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08)}
 ${MURO} .mu-cr-riga{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;text-align:left}
@@ -40970,6 +40987,7 @@ ${MURO}[data-compatto="1"] .mu-cr-tasto{gap:8px;padding:10px;border-radius:20px}
 ${MURO}[data-compatto="1"] .mu-cr-icona{width:64px;height:64px}
 ${MURO}[data-compatto="1"] .mu-cr-nome{font-size:15px}
 ${MURO}[data-compatto="1"] .mu-cr-gradi{top:8px;right:10px;font-size:13px}
+${MURO}[data-compatto="1"] .mu-cr-ambiente{top:8px;left:10px;font-size:12px}
 ${MURO}[data-compatto="1"] .mu-cr-termico{padding:2px 14px;border-radius:18px}
 ${MURO}[data-compatto="1"] .mu-cr-riga{padding:10px 0;gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-ticona{width:34px;height:34px;flex-basis:34px;font-size:17px}
@@ -40995,6 +41013,7 @@ ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{width:clamp(40px,min(54cqh
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,5cqh,16px);font-size:clamp(12px,min(9.5cqw,8.6cqh),28px);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{top:clamp(6px,6cqmin,18px);right:clamp(8px,7cqmin,20px);font-size:clamp(12px,min(9cqw,8cqh),26px)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{top:clamp(6px,6cqmin,18px);left:clamp(8px,7cqmin,20px);font-size:clamp(11px,min(7.5cqw,6.8cqh),22px)}
 /* La carta bassa (il 4 pollici con le voci del Caldo sotto): il nome su una
  * riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
 @container (max-height:120px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}

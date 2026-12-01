@@ -4291,6 +4291,8 @@ export default Object.freeze({
   fields: "个字段",
   "fields connected": "个字段已连接",
   "fields filled in": "栏已填好",
+  "In the room ${qui}": "室内 ${qui}",
+  "Set to ${obiettivo}": "设定为 ${obiettivo}",
   "for ${da}": "已 ${da}",
   from: "出发地",
   "from Appliances": "来自“家电”",

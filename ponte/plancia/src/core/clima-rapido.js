@@ -66,6 +66,12 @@ export function unitaDelClimaRapido(unita, modo) {
   });
 }
 
+/* I gradi come si leggono: 20,5 e non 20.5; 21 e non 21,0. */
+function gradiConLaVirgola(valore) {
+  const n = Math.round(Number(valore) * 10) / 10;
+  return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+}
+
 /**
  * Com'e' un tasto adesso.
  *
@@ -73,9 +79,13 @@ export function unitaDelClimaRapido(unita, modo) {
  * - `acceso`: quello che il tasto mostra. Con la presa e la soglia lo dicono
  *   i watt (#490) — `accesoDaiWatt`, `null` quando non lo sanno — e un clima
  *   acceso dal telecomando, per Home Assistant «off», e' acceso lo stesso;
- * - `gradi`: in Freddo, acceso, l'obiettivo (la coppia per un termostato coi
- *   due obiettivi); spento, la temperatura della stanza arrotondata. In Caldo
- *   niente, come nel popup.
+ * - `gradi`: acceso, l'obiettivo (la coppia per un termostato coi due
+ *   obiettivi); spento, la temperatura della stanza arrotondata. In Freddo e
+ *   in Caldo: «su clima caldo non si vedono i gradi impostati e quelli della
+ *   stanza» — il termostato del caldo li ha come il condizionatore;
+ * - `impostati`: l'obiettivo (o la coppia), acceso o spento, quando c'e';
+ * - `ambiente`: la temperatura della stanza col suo decimale, quando c'e'.
+ *   Un termosifone che e' solo un interruttore non ha ne' l'uno ne' l'altra.
  */
 export function tastoDelClimaRapido(stato, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito(stato?.state).toLowerCase();
@@ -83,7 +93,9 @@ export function tastoDelClimaRapido(stato, { modo = "freddo", accesoDaiWatt = nu
   const acceso = typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
   const freddo = modoDelClimaRapido(modo) === "freddo";
   let gradi = "";
-  if (freddo && stato) {
+  let impostati = "";
+  let ambienteScritto = "";
+  if (stato) {
     const obiettivo = stato.attributes?.temperature;
     const ambiente = stato.attributes?.current_temperature;
     /* Il termostato coi due obiettivi non ha `temperature`: il tasto
@@ -94,8 +106,13 @@ export function tastoDelClimaRapido(stato, { modo = "freddo", accesoDaiWatt = nu
     else if (acceso && obiettivo !== undefined && obiettivo !== null) gradi = `${obiettivo}°`;
     else if (ambiente !== undefined && ambiente !== null && Number.isFinite(Number(ambiente)))
       gradi = `${Math.round(Number(ambiente))}°`;
+    if (obiettivi.doppio) impostati = obiettiviScritti(obiettivi);
+    else if (obiettivo !== undefined && obiettivo !== null && Number.isFinite(Number(obiettivo)))
+      impostati = `${gradiConLaVirgola(obiettivo)}°`;
+    if (ambiente !== undefined && ambiente !== null && Number.isFinite(Number(ambiente)))
+      ambienteScritto = `${gradiConLaVirgola(ambiente)}°`;
   }
-  return { acceso, perLEntita, freddo, gradi };
+  return { acceso, perLEntita, freddo, gradi, impostati, ambiente: ambienteScritto };
 }
 
 /**
