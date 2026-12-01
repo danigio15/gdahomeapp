@@ -4378,6 +4378,8 @@ export default Object.freeze({
   fields: "pola",
   "fields connected": "pól podłączonych",
   "fields filled in": "wypełnionych pól",
+  "In the room ${qui}": "W pokoju ${qui}",
+  "Set to ${obiettivo}": "Ustawiono ${obiettivo}",
   "for ${da}": "od ${da}",
   from: "z",
   "from Appliances": "z Urządzeń",

@@ -4354,6 +4354,8 @@ export default Object.freeze({
   fields: "खाने",
   "fields connected": "फ़ील्ड जुड़े",
   "fields filled in": "खाने भरे गए",
+  "In the room ${qui}": "कमरे में ${qui}",
+  "Set to ${obiettivo}": "सेट ${obiettivo}",
   "for ${da}": "${da} से",
   from: "से",
   "from Appliances": "उपकरणों से",

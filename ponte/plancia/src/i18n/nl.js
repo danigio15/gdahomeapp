@@ -4382,6 +4382,8 @@ export default Object.freeze({
   fields: "velden",
   "fields connected": "velden verbonden",
   "fields filled in": "velden ingevuld",
+  "In the room ${qui}": "In de kamer ${qui}",
+  "Set to ${obiettivo}": "Ingesteld op ${obiettivo}",
   "for ${da}": "sinds ${da}",
   from: "van",
   "from Appliances": "uit Apparaten",

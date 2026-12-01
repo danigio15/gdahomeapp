@@ -332,7 +332,7 @@ test("le unita' di ogni linguetta sono quelle del popup, una volta sola", () => 
   assert.match(popup, /tastoDelClimaRapido\(stato, \{/);
 });
 
-test("il tasto: acceso, i gradi in Freddo, niente gradi in Caldo, e i watt prima di tutto", () => {
+test("il tasto: acceso, i gradi impostati e della stanza in Freddo e in Caldo, e i watt prima di tutto", () => {
   const acceso = { state: "cool", attributes: { temperature: 24, current_temperature: 26.4 } };
   const spento = { state: "off", attributes: { temperature: 24, current_temperature: 22.6 } };
   assert.deepEqual(tastoDelClimaRapido(acceso, { modo: "freddo" }), {
@@ -340,9 +340,18 @@ test("il tasto: acceso, i gradi in Freddo, niente gradi in Caldo, e i watt prima
     perLEntita: true,
     freddo: true,
     gradi: "24°",
+    impostati: "24°",
+    ambiente: "26,4°",
   });
   assert.equal(tastoDelClimaRapido(spento, { modo: "freddo" }).gradi, "23°");
-  assert.equal(tastoDelClimaRapido(acceso, { modo: "caldo" }).gradi, "");
+  /* «Su clima caldo non si vedono i gradi impostati e quelli della stanza»:
+   * il termostato del caldo li ha come il condizionatore. */
+  assert.equal(tastoDelClimaRapido(acceso, { modo: "caldo" }).gradi, "24°");
+  assert.equal(tastoDelClimaRapido(acceso, { modo: "caldo" }).impostati, "24°");
+  assert.equal(tastoDelClimaRapido(spento, { modo: "caldo" }).ambiente, "22,6°");
+  /* Un termosifone che e' solo un interruttore non ha gradi. */
+  const termo = tastoDelClimaRapido({ state: "on", attributes: {} }, { modo: "caldo" });
+  assert.deepEqual([termo.gradi, termo.impostati, termo.ambiente], ["", "", ""]);
   assert.equal(tastoDelClimaRapido(acceso, { modo: "caldo" }).freddo, false);
   /* Il termostato coi due obiettivi scrive la coppia, non «null°». */
   const coppia = {
@@ -485,11 +494,11 @@ test("in Freddo: le linguette, un tasto quadrato per unita', i gradi e il colore
   assert.equal(tasti.length, 2);
   assert.match(
     html,
-    /class="mu-cr-tasto on-freddo" data-mu-fa="clima-rapido" data-mu-entita="climate\.salone" data-mu-modo-rapido="freddo" aria-pressed="true"><span class="mu-cr-gradi">24°<\/span>/,
+    /class="mu-cr-tasto on-freddo" data-mu-fa="clima-rapido" data-mu-entita="climate\.salone" data-mu-modo-rapido="freddo" aria-pressed="true"><span class="mu-cr-gradi" aria-label="Impostati 24°">24°<\/span><span class="mu-cr-ambiente" aria-label="Nella stanza 26,4°"><svg class="mu-cr-termometro"[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg>26,4°<\/span>/,
   );
   assert.match(
     html,
-    /class="mu-cr-tasto" data-mu-fa="clima-rapido" data-mu-entita="climate\.camera"[^>]*><span class="mu-cr-gradi">23°<\/span>/,
+    /class="mu-cr-tasto" data-mu-fa="clima-rapido" data-mu-entita="climate\.camera"[^>]*><span class="mu-cr-ambiente" aria-label="Nella stanza 22,6°">(?:(?!<\/span>)[\s\S])*22,6°<\/span>/,
   );
   /* La stanza disegnata, solo qui sul muro: dall'icona della stanza (il
    * divano del salone), e senza stanza dal nome dell'unita' (la camera);
@@ -525,8 +534,13 @@ test("in Caldo: i termosifoni, le voci termiche col loro ON e OFF, e il suggerim
     html,
     /data-mu-entita="input_boolean\.termo_bagno"[^>]*>(?:(?!<\/button>)[\s\S])*?data-mu-stanza="bagno"(?:(?!<\/button>)[\s\S])*?#fb923c/,
   );
-  /* In Caldo il popup non scrive gradi. */
-  assert.doesNotMatch(html, /mu-cr-gradi/);
+  /* In Caldo i gradi del termostato, come in Freddo; il termosifone che e'
+   * solo un interruttore non ne ha. */
+  assert.match(html, /data-mu-entita="climate\.salone"[^>]*><span class="mu-cr-gradi" aria-label="Impostati 24°">24°<\/span>/);
+  assert.doesNotMatch(
+    html,
+    /data-mu-entita="input_boolean\.termo_bagno"[^>]*>(?:(?!<\/button>)[\s\S])*?mu-cr-(?:gradi|ambiente)/,
+  );
   assert.match(html, /<div class="mu-cr-termico">/);
   assert.match(
     html,

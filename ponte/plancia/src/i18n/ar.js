@@ -4332,6 +4332,8 @@ export default Object.freeze({
   fields: "خانات",
   "fields connected": "حقول مرتبطة",
   "fields filled in": "حقول مُلئت",
+  "In the room ${qui}": "في الغرفة ${qui}",
+  "Set to ${obiettivo}": "مضبوط على ${obiettivo}",
   "for ${da}": "منذ ${da}",
   from: "من",
   "from Appliances": "من الأجهزة",

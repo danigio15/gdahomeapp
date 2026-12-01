@@ -4355,6 +4355,8 @@ export default Object.freeze({
   fields: "칸",
   "fields connected": "개 항목 연결됨",
   "fields filled in": "칸이 채워졌습니다",
+  "In the room ${qui}": "실내 ${qui}",
+  "Set to ${obiettivo}": "설정 ${obiettivo}",
   "for ${da}": "${da} 전부터",
   from: "출발",
   "from Appliances": "가전에서",
