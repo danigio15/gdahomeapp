@@ -3492,12 +3492,14 @@ export class Installatore {
       "Sensori",
       "dumpsys sensorservice 2>/dev/null | grep -iE -A2 'proximity|light' | head -n 30",
     );
-    /* Cosa decide GdAHome Muro col sensore di prossimita': le misure (una
-     * ogni due secondi al piu') e ogni «vicino»/«lontano», col fondo che ha
-     * imparato. Un pannello che non va mai a riposo si spiega qui. */
+    /* Cosa decide GdAHome Muro col sensore di prossimita': ogni «vicino»/
+     * «lontano», con la misura e il fondo che ha imparato, e poi le ultime
+     * misure a stanza ferma (una al minuto). Le decisioni prima e per conto
+     * loro: mescolate alle misure finivano fuori dalle ultime trenta righe. Un
+     * pannello che non va mai a riposo si spiega qui. */
     await chiedi(
       "La prossimità",
-      "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | tail -n 30",
+      "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | grep -v 'prossimit. misura' | tail -n 20; echo '-- le ultime misure:'; logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit. misura' | tail -n 8",
     );
     await chiedi("Sullo schermo", "dumpsys window | grep -m1 mCurrentFocus");
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
@@ -3589,9 +3591,13 @@ export class Installatore {
       "Animazione d'avvio",
       "ls -la /oem/media /system/media 2>/dev/null; ls /system/gdahome-removed /data/gdahome-removed-system 2>/dev/null; df /system 2>/dev/null | tail -n1",
     );
+    /* Senza le righe di SELinux («avc: denied»): il pannello e' permissivo e
+     * ne scrive una per ogni file che la diagnosi stessa legge, col nome
+     * dell'app dentro. Sulle ultime 400 righe erano solo quelle, e il registro
+     * vero dell'app non si vedeva piu'. */
     await chiedi(
       "Registro di GdAHome Muro",
-      "logcat -d -t 400 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | tail -n 40",
+      "logcat -d -t 3000 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | grep -v 'avc: denied' | grep -v 'GdAHome Muro: prossimit' | tail -n 40",
     );
     /* Se un'app si e' chiusa da sola («GdAHome has stopped»): il perche',
      * dal registro dei crash, e la WebView che Android usa e quali app sono

@@ -14,6 +14,20 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.76
+
+- **Il registro dei pannelli a muro torna leggibile.** GdAHome Muro scriveva
+  una misura del sensore di prossimità ogni due secondi, e il registro del
+  pannello si riempiva solo di quelle: le righe che servono a capire un
+  problema (l'avvio, la rete, gli errori) sparivano prima che qualcuno le
+  leggesse. Ora resta ogni «vicino»/«lontano», con la sua misura, e una
+  misura al minuto.
+- **L'analisi di un pannello mostra il registro vero dell'app.** Su alcuni
+  pannelli la sezione «Registro di GdAHome Muro» era piena delle righe che
+  l'analisi stessa lasciava leggendo i file; adesso si saltano. E nella
+  sezione «La prossimità» i «vicino»/«lontano» stanno prima, per conto loro,
+  sopra le ultime misure.
+
 ## 1.19.75
 
 - **L'add-on riparte anche quando la porta 8099 è occupata.** Dalla 1.19.35

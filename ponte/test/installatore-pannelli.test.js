@@ -700,6 +700,21 @@ test("l'analisi chiede tutto, e una domanda che non risponde non ferma le altre"
     chiesti.some(([c]) => c.includes("grep -v 'GdAHome Muro: prossimit'")),
     "l'avvio non esclude le righe della prossimita'",
   );
+  /* Nemmeno il registro dell'app: le misure lo riempivano tutto. */
+  assert.ok(
+    chiesti.some(
+      ([c]) =>
+        c.startsWith("logcat -d -t 3000") &&
+        c.includes("grep -v 'avc: denied'") &&
+        c.includes("grep -v 'GdAHome Muro: prossimit'"),
+    ),
+    "il registro di GdAHome Muro non esclude le righe della prossimita'",
+  );
+  /* E nella sua sezione le decisioni stanno per conto loro, prima delle misure. */
+  assert.ok(
+    chiesti.some(([c]) => c.includes("grep -v 'prossimit. misura' | tail -n 20")),
+    "la prossimita' non separa le decisioni dalle misure",
+  );
   assert.ok(chiesti.every(([, attesa]) => [20_000, 40_000, 60_000].includes(attesa)));
 });
 
