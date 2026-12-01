@@ -38,6 +38,7 @@ import { STILI_DEL_RIPOSO, secondiPerFoto } from "./il-riposo-vivo.js";
 import { isDerivedEntity, powerPairSource, signedSource } from "./signed-energy.js";
 import { isCharging, nomeDellaPersona, personViewModel } from "./person-model.js";
 import { stanzaAllAperto, temperatureEntries } from "./room-overview.js";
+import { autoDallaPlancia, autoPulita } from "./la-ricarica-al-muro.js";
 
 export const CHIAVE_MURO = "cd_muro";
 
@@ -74,6 +75,11 @@ export const MODELLI = Object.freeze([
   "energia",
   "musica",
   "meteo",
+  /* «Crea anche una sezione Auto dove poter gestire la ricarica auto
+   * elettrica»: la batteria dell'auto, lo stato del cavo, la potenza e quando
+   * finisce, e i tasti per avviare, fermare, cambiare la corrente, la
+   * modalita' e il limite. Vedi `la-ricarica-al-muro.js`. */
+  "auto",
   /* «Cerca di creare una cosa del genere per wall»: le pagine di una regia —
    * un pannello da sala riunioni, da auditorium, da chiesa — dove a muro non
    * si accendono le luci ma si alzano i microfoni, si gira la telecamera e si
@@ -698,6 +704,8 @@ export function paginaPulita(input, indice = 0) {
     riga,
     ingresso: ingressoPulito(dentro.ingresso),
     energia: energiaPulita(dentro.energia),
+    /* Le entita' della pagina Auto: vuote, quelle della plancia di origine. */
+    auto: autoPulita(dentro.auto),
     /* I lettori della pagina Musica: vuoto, quelli della plancia di origine. */
     lettori: [...new Set((Array.isArray(dentro.lettori) ? dentro.lettori : []).map(entita))]
       .filter((id) => id.startsWith("media_player."))
@@ -1947,6 +1955,9 @@ export function fonteDalleSezioni(sezioni = {}, altro = {}) {
      * come lo legge la plancia: «il meteo non ridice con quello che e' messo
      * nella config». Vuoto, il tablet fa come la plancia senza scelta. */
     meteo: entita(overrides["dm.home_meteo"]) || entita(overrides["dm.core_055"]),
+    /* La pagina Auto della plancia di origine: la vettura in uso e la sua
+     * colonnina, come le ha mappate lei. */
+    auto: autoDallaPlancia(overrides),
     /* Anche quelle spente in Home: non si contano fra chi e' in casa, ma il
      * loro nome di casa serve lo stesso a una card del tablet che le mostra. */
     persone: elenco(altro.persone)

@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-CTQYOAMU.js";
+} from "./chunk-RAX2K4MY.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -4618,6 +4618,58 @@ function installConfigPersistenceSection() {
 }
 senzaCadere(installConfigPersistenceSection);
 
+// src/core/stato-della-ricarica.js
+var clean5 = (value) => String(value ?? "").trim();
+var GUASTO = /\b(error|errore|fault|guast|fehler|failure|failed)\b/i;
+var STACCATO = /\b(disconnect\w*|scollegat\w*|staccat\w*|unplug\w*|not[ _-]?connected|no[ _-]?vehicle|no[ _-]?car|nessun\w* (auto|veicolo))\b/i;
+var NON_IN_CARICA = /\b(not[ _-]?charging|non in carica|discharg\w*|charg\w* (complete|finished|done|stopped|paused)|complete|finished|done|stopped|paused|suspended\w*|waiting|ready|pronta|attesa|completat\w*|in pausa|programmat\w*|rigenerazion\w*)\b/i;
+var IN_CARICA = /\b(charging|in carica|ricarica in corso|ricaricando|l[äa]dt|laden|cargando|en charge)\b/i;
+var ATTACCATO = /\b(connected|collegat\w*|plugged|plug|attaccat\w*|occupied|preparing|angeschlossen|conectad\w*|branch[ée]e?)\b/i;
+var SPENTO = /^(off|false|0|idle|none|available|free|libero|nessuno|standby|inactive)$/i;
+var ACCESO = /^(on|true|1|active|attiv[ao])$/i;
+var MUTO = /^(unknown|unavailable|none|)$/i;
+function codiceDellaRicarica({ stato, collegata = null, potenza = null } = {}) {
+  const grezzo = clean5(stato);
+  const spazi = grezzo.replace(/_/g, " ");
+  const watt = Number(potenza);
+  const carica = Number.isFinite(watt) && watt > 10;
+  const attaccata = collegata === true;
+  const staccata = collegata === false;
+  if (/^[aA]$/.test(grezzo)) return "A";
+  if (/^[bB]$/.test(grezzo)) return "B";
+  if (/^[cCdD]$/.test(grezzo)) return "C";
+  if (/^[fF]$/.test(grezzo)) return "F";
+  if (!MUTO.test(grezzo)) {
+    if (GUASTO.test(spazi)) return "F";
+    if (STACCATO.test(spazi)) return "A";
+    if (NON_IN_CARICA.test(spazi)) return staccata ? "A" : "B";
+    if (IN_CARICA.test(spazi)) return "C";
+    if (ATTACCATO.test(spazi)) return carica ? "C" : "B";
+    if (ACCESO.test(grezzo)) return "C";
+    if (SPENTO.test(grezzo)) return attaccata || carica ? "B" : staccata ? "A" : "N";
+  }
+  if (carica) return "C";
+  if (attaccata) return "B";
+  if (staccata) return "A";
+  return "";
+}
+var LETTERE = Object.freeze(["A", "B", "C", "F", "N"]);
+var CAVO_DENTRO = /^(on|true|1|home|connected|plugged|collegato|attaccato)$/i;
+var CAVO_FUORI = /^(off|false|0|not_home|disconnected|unplugged|scollegato|staccato)$/i;
+var CAVO_LETTERA_FUORI = /^[aA]$/;
+var CAVO_LETTERA_DENTRO = /^[bBcCdD]$/;
+function cavoDalloStato(stato) {
+  const grezzo = clean5(stato);
+  if (CAVO_LETTERA_DENTRO.test(grezzo)) return true;
+  if (CAVO_LETTERA_FUORI.test(grezzo)) return false;
+  if (CAVO_DENTRO.test(grezzo)) return true;
+  if (CAVO_FUORI.test(grezzo)) return false;
+  return null;
+}
+function eUnaLettera(stato) {
+  return /^[abcdfABCDF]$/.test(clean5(stato));
+}
+
 // src/core/energy-calculations.js
 var number = (value) => {
   const parsed = Number(value);
@@ -7109,21 +7161,21 @@ function contoDelleEsclusioni(righe = []) {
 }
 
 // src/core/varchi-in-configurazione.js
-var clean5 = (value) => String(value ?? "").trim();
+var clean6 = (value) => String(value ?? "").trim();
 var CLASSI_DEL_VARCO = Object.freeze(["door", "window", "opening", "garage_door"]);
 function eUnVarco(entity, stato) {
-  const id = clean5(entity);
+  const id = clean6(entity);
   if (!id.startsWith("binary_sensor.")) return false;
-  return CLASSI_DEL_VARCO.includes(clean5(stato?.attributes?.device_class));
+  return CLASSI_DEL_VARCO.includes(clean6(stato?.attributes?.device_class));
 }
 var MUTI2 = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 function comeStaIlVarco(entity, stato, invertiti) {
-  const grezzo = clean5(stato?.state).toLowerCase();
+  const grezzo = clean6(stato?.state).toLowerCase();
   if (MUTI2.has(grezzo)) return "";
   const acceso = grezzo === "on" || grezzo === "open" || grezzo === "true";
   const chiuso = grezzo === "off" || grezzo === "closed" || grezzo === "false";
   if (!acceso && !chiuso) return "";
-  const aperta = apertaSecondoVerso(acceso, invertiti?.has?.(clean5(entity)) === true);
+  const aperta = apertaSecondoVerso(acceso, invertiti?.has?.(clean6(entity)) === true);
   return aperta ? "aperto" : "chiuso";
 }
 function contaIVarchi(entities = [], states = {}, invertiti) {
@@ -7131,7 +7183,7 @@ function contaIVarchi(entities = [], states = {}, invertiti) {
   let chiusi = 0;
   let muti = 0;
   for (const entity of entities) {
-    const stato = states?.[clean5(entity)];
+    const stato = states?.[clean6(entity)];
     if (!eUnVarco(entity, stato)) continue;
     const come = comeStaIlVarco(entity, stato, invertiti);
     if (come === "aperto") aperti += 1;
@@ -7142,19 +7194,19 @@ function contaIVarchi(entities = [], states = {}, invertiti) {
 }
 
 // src/core/varchi-di-casa.js
-var clean6 = (valore) => String(valore ?? "").trim();
+var clean7 = (valore) => String(valore ?? "").trim();
 var CHIAVE_VARCHI = "cd_varchi";
 var CAMPO_TIPO = "tipo";
 var TIPI_DEL_VARCO = Object.freeze(["porta", "finestra"]);
 var CAMPI_IN_PIU = Object.freeze([CAMPO_ESCLUSIONE, CAMPO_TIPO]);
 function tipoDelVarco({ entity, classe, tipo } = {}, finestre = null) {
-  const scritto2 = clean6(tipo);
+  const scritto2 = clean7(tipo);
   if (TIPI_DEL_VARCO.includes(scritto2)) return scritto2;
-  if (finestre?.has?.(clean6(entity))) return "finestra";
-  return clean6(classe) === "window" ? "finestra" : "porta";
+  if (finestre?.has?.(clean7(entity))) return "finestra";
+  return clean7(classe) === "window" ? "finestra" : "porta";
 }
 function eUnContatto(entity) {
-  return clean6(entity).startsWith("binary_sensor.");
+  return clean7(entity).startsWith("binary_sensor.");
 }
 var DISEGNI = Object.freeze({
   door: "door",
@@ -7163,17 +7215,17 @@ var DISEGNI = Object.freeze({
   opening: "doorway"
 });
 function disegnoDelVarco(classe) {
-  return DISEGNI[clean6(classe)] || "door";
+  return DISEGNI[clean7(classe)] || "door";
 }
 function normalizzaVarchi(stored) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const elenco = (valori) => (Array.isArray(valori) ? valori : []).map(clean6).filter((entity) => entity.includes(".")).filter((entity, indice, tutti) => tutti.indexOf(entity) === indice);
+  const elenco = (valori) => (Array.isArray(valori) ? valori : []).map(clean7).filter((entity) => entity.includes(".")).filter((entity, indice, tutti) => tutti.indexOf(entity) === indice);
   const nomi = {};
   for (const [entity, nome] of Object.entries(
     dato.nomi && typeof dato.nomi === "object" ? dato.nomi : {}
   )) {
-    const id = clean6(entity);
-    const scritto2 = clean6(nome);
+    const id = clean7(entity);
+    const scritto2 = clean7(nome);
     if (id.includes(".") && scritto2) nomi[id] = scritto2;
   }
   return { escluse: elenco(dato.escluse), aggiunte: elenco(dato.aggiunte), nomi };
@@ -7182,7 +7234,7 @@ function contattiDichiaratiNelleFinestre(righe) {
   const presi = [];
   for (const item of Array.isArray(righe) ? righe : [])
     for (const entity of [contactEntity(item), inferriataEntity(item)]) {
-      const id = clean6(entity);
+      const id = clean7(entity);
       if (id.includes(".")) presi.push(id);
     }
   return [...new Set(presi)];
@@ -7205,14 +7257,14 @@ function varchiDaImportare(states = {}, config, nomeDi = (entity) => entity) {
     if (!aggiunto && !eUnVarco(entity, stato)) continue;
     righe.push({
       entity,
-      name: scelte.nomi[entity] || clean6(nomeDi(entity)) || entity,
-      icon: disegnoDelVarco(clean6(stato?.attributes?.device_class) || "door")
+      name: scelte.nomi[entity] || clean7(nomeDi(entity)) || entity,
+      icon: disegnoDelVarco(clean7(stato?.attributes?.device_class) || "door")
     });
   }
   return righe.sort((a, b) => a.name.localeCompare(b.name));
 }
 function eUnVarcoDiCasa(entity, stato, config) {
-  const id = clean6(entity);
+  const id = clean7(entity);
   if (!id) return false;
   const dichiarate = righeDichiarate(config, CAMPI_IN_PIU);
   if (dichiarate) return dichiarate.some((riga) => riga.entity === id);
@@ -7229,7 +7281,7 @@ function varchiConfigurati(states = {}, config) {
   );
 }
 function istanteDelCambio(stato) {
-  const quando = Date.parse(clean6(stato?.last_changed) || clean6(stato?.last_updated) || "");
+  const quando = Date.parse(clean7(stato?.last_changed) || clean7(stato?.last_updated) || "");
   return Number.isFinite(quando) ? quando : null;
 }
 function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entity, finestre = null, dispositivi = null) {
@@ -7237,7 +7289,7 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
   const scelte = normalizzaVarchi(config);
   const letta = (entity, nome, icona, esclusione, tipoScritto = "") => {
     const stato = states?.[entity];
-    const classe = clean6(stato?.attributes?.device_class) || "door";
+    const classe = clean7(stato?.attributes?.device_class) || "door";
     const { interruttore, trovato } = lInterruttoreDelVarco(
       entity,
       esclusione,
@@ -7246,13 +7298,13 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
     );
     return {
       entity,
-      name: clean6(nome) || clean6(nomeDi(entity)) || entity,
+      name: clean7(nome) || clean7(nomeDi(entity)) || entity,
       classe,
-      glifo: clean6(icona) || disegnoDelVarco(classe),
+      glifo: clean7(icona) || disegnoDelVarco(classe),
       /* Porta o finestra (#162), e se lo ha detto qualcuno o lo si e' dedotto:
        * la scheda mostra la differenza, la fascia sotto il meteo usa il primo. */
       tipo: tipoDelVarco({ entity, classe, tipo: tipoScritto }, finestre),
-      tipoScritto: TIPI_DEL_VARCO.includes(clean6(tipoScritto)) ? clean6(tipoScritto) : "",
+      tipoScritto: TIPI_DEL_VARCO.includes(clean7(tipoScritto)) ? clean7(tipoScritto) : "",
       stato: comeStaIlVarco(entity, stato, invertiti),
       /* Escluso dall'antifurto, o no (#136). Sono due campi e non uno perche'
        * sono due domande diverse: `esclusione` dice se questo varco si PUO'
@@ -7286,7 +7338,7 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
 function contoDeiVarchi(righe = []) {
   const tutte = Array.isArray(righe) ? righe : [];
   const aperti = tutte.filter((riga) => riga?.stato === "aperto");
-  const muti = tutte.filter((riga) => !clean6(riga?.stato));
+  const muti = tutte.filter((riga) => !clean7(riga?.stato));
   const aperteDiTipo = (quale) => aperti.filter(
     (riga) => eUnContatto(riga.entity) && (riga.tipo || tipoDelVarco(riga)) === quale
   );
@@ -7297,7 +7349,7 @@ function contoDeiVarchi(righe = []) {
     chiusi: tutte.length - aperti.length - muti.length,
     muti: muti.length,
     totale: tutte.length,
-    nomi: aperti.map((riga) => clean6(riga.name)).filter(Boolean),
+    nomi: aperti.map((riga) => clean7(riga.name)).filter(Boolean),
     /* Le righe aperte, non solo quante sono (#482).
      *
      * La fascia sotto il meteo dice «3 varchi aperti» e mette i nomi nel
@@ -7414,6 +7466,9 @@ export {
   CONFIG_KEYS,
   currentProfile,
   bridgeRequest,
+  codiceDellaRicarica,
+  cavoDalloStato,
+  eUnaLettera,
   nonNegative,
   periodDelta,
   sumEnergy,
