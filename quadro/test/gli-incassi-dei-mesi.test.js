@@ -34,7 +34,9 @@ test("un mensile paga ogni mese dall'inizio all'ultimo periodo", () => {
     periodo: roma("2026-11-09T10:00:00+01:00"),
     pagato: roma("2026-12-09T10:00:00+01:00"),
   });
-  const giorni = iPagamentiDellAbbonamento(riga, ORA).map((q) => new Date(q).toISOString().slice(0, 10));
+  const giorni = iPagamentiDellAbbonamento(riga, ORA).map((q) =>
+    new Date(q).toISOString().slice(0, 10),
+  );
   assert.deepEqual(giorni, ["2026-11-09", "2026-10-09", "2026-09-09"]);
 });
 
@@ -51,18 +53,49 @@ test("dopo la prova gratuita il primo pagamento e' alla fine della prova", () =>
 });
 
 test("una prova in corso, un rimborso e un acquisto di prova non pagano", () => {
-  const base = { inizio: roma("2026-11-25T10:00:00+01:00"), pagato: roma("2026-12-09T10:00:00+01:00") };
-  assert.deepEqual(iPagamentiDellAbbonamento(mensile({ ...base, prova: true, fuInProva: true }), ORA), []);
-  assert.deepEqual(iPagamentiDellAbbonamento(mensile({ ...base, finito: "acquisto-rimborsato" }), ORA), []);
+  const base = {
+    inizio: roma("2026-11-25T10:00:00+01:00"),
+    pagato: roma("2026-12-09T10:00:00+01:00"),
+  };
+  assert.deepEqual(
+    iPagamentiDellAbbonamento(mensile({ ...base, prova: true, fuInProva: true }), ORA),
+    [],
+  );
+  assert.deepEqual(
+    iPagamentiDellAbbonamento(mensile({ ...base, finito: "acquisto-rimborsato" }), ORA),
+    [],
+  );
   assert.deepEqual(iPagamentiDellAbbonamento(mensile({ ...base, sandbox: true }), ORA), []);
 });
 
 test("i mesi: il mese finito resta, quello in corso coincide con «Incassato»", () => {
   const righe = [
-    mensile({ inizio: roma("2026-09-09T10:00:00+02:00"), periodo: roma("2026-11-09T10:00:00+01:00"), pagato: roma("2026-12-09T10:00:00+01:00") }),
-    mensile({ inizio: roma("2026-11-20T10:00:00+01:00"), periodo: roma("2026-11-20T10:00:00+01:00"), pagato: roma("2026-12-20T10:00:00+01:00") }),
-    { ...mensile(), piano: "annuale", prezzo: 49.99, inizio: roma("2026-10-03T10:00:00+02:00"), periodo: roma("2026-10-03T10:00:00+02:00"), pagato: roma("2027-10-03T10:00:00+02:00") },
-    { ...mensile(), valuta: "USD", prezzo: 4.58, inizio: roma("2026-11-30T23:30:00+01:00"), periodo: roma("2026-11-30T23:30:00+01:00"), pagato: roma("2026-12-30T23:30:00+01:00") },
+    mensile({
+      inizio: roma("2026-09-09T10:00:00+02:00"),
+      periodo: roma("2026-11-09T10:00:00+01:00"),
+      pagato: roma("2026-12-09T10:00:00+01:00"),
+    }),
+    mensile({
+      inizio: roma("2026-11-20T10:00:00+01:00"),
+      periodo: roma("2026-11-20T10:00:00+01:00"),
+      pagato: roma("2026-12-20T10:00:00+01:00"),
+    }),
+    {
+      ...mensile(),
+      piano: "annuale",
+      prezzo: 49.99,
+      inizio: roma("2026-10-03T10:00:00+02:00"),
+      periodo: roma("2026-10-03T10:00:00+02:00"),
+      pagato: roma("2027-10-03T10:00:00+02:00"),
+    },
+    {
+      ...mensile(),
+      valuta: "USD",
+      prezzo: 4.58,
+      inizio: roma("2026-11-30T23:30:00+01:00"),
+      periodo: roma("2026-11-30T23:30:00+01:00"),
+      pagato: roma("2026-12-30T23:30:00+01:00"),
+    },
   ];
   const mesi = gliIncassiDeiMesi(righe, ORA, 4);
   assert.equal(mesi.length, 4);
