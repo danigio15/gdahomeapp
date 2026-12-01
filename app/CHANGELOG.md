@@ -8,6 +8,17 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.36
+
+- **Navigatore, le aree di servizio.** L'archivio era vuoto: ora ci sono le
+  aree di servizio e di sosta delle autostrade italiane e dei Paesi vicini,
+  con cosa offrono (carburanti, ricarica, bar, ristorante, bagni).
+- **Navigatore, i Tutor e gli autovelox aggiornati.** Più tratte Tutor, con i
+  semafori e le postazioni; niente più autovelox contati due volte vicino ai
+  confini.
+- **Navigatore, più colonnine di ricarica.** L'archivio delle colonnine è
+  aggiornato, in Italia e nei Paesi vicini.
+
 ## 1.19.35
 
 - **Navigatore, il traffico si aggiorna durante il viaggio.** Prima le code
