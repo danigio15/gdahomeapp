@@ -712,7 +712,7 @@ test("l'analisi chiede tutto, e una domanda che non risponde non ferma le altre"
   );
   /* E nella sua sezione le decisioni stanno per conto loro, prima delle misure. */
   assert.ok(
-    chiesti.some(([c]) => c.includes("grep -v 'prossimit. misura' | tail -n 20")),
+    chiesti.some(([c]) => c.includes("grep -v 'prossimit[^ ]* misura' | tail -n 20")),
     "la prossimita' non separa le decisioni dalle misure",
   );
   assert.ok(chiesti.every(([, attesa]) => [20_000, 40_000, 60_000].includes(attesa)));

@@ -3496,10 +3496,11 @@ export class Installatore {
      * «lontano», con la misura e il fondo che ha imparato, e poi le ultime
      * misure a stanza ferma (una al minuto). Le decisioni prima e per conto
      * loro: mescolate alle misure finivano fuori dalle ultime trenta righe. Un
-     * pannello che non va mai a riposo si spiega qui. */
+     * pannello che non va mai a riposo si spiega qui. «prossimit[^ ]*» e non
+     * «prossimit.»: la «à» sono due byte, e il grep del pannello conta byte. */
     await chiedi(
       "La prossimità",
-      "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | grep -v 'prossimit. misura' | tail -n 20; echo '-- le ultime misure:'; logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit. misura' | tail -n 8",
+      "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | grep -v 'prossimit[^ ]* misura' | tail -n 20; echo '-- le ultime misure:'; logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit[^ ]* misura' | tail -n 8",
     );
     await chiedi("Sullo schermo", "dumpsys window | grep -m1 mCurrentFocus");
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
@@ -3688,13 +3689,18 @@ export function filiAlLavoro(pkg, secondi = 8) {
   const pid = `$(pidof ${pkg}) $(for d in /proc/[0-9]*; do case "$(tr '\\0' ' ' < $d/cmdline 2>/dev/null)" in *webview:sandbox[e]*) echo \${d#/proc/};; esac; done)`;
   /* Senza awk, che su Android 8 puo' mancare: i campi di /proc/…/stat dopo il
    * nome (che puo' avere spazi), con `set --`. */
+  /* Tutto con gli errori zitti: un processo che finisce mentre lo si legge
+   * («can't open /proc/9895/cmdline») scriveva sugli errori, e la sezione
+   * restava solo con quell'errore invece dei fili. */
   return [
+    `{`,
     `T=/data/local/tmp/gda-fili`,
     `cpu(){ set -- $(sed 's/^.*) //' $1 2>/dev/null); echo $(( \${12:-0} + \${13:-0} )); }`,
     `: > $T; for p in ${pid}; do for t in /proc/$p/task/*; do echo "$p/\${t##*/} $(cpu $t/stat)" >> $T; done; done`,
     `sleep ${secondi}`,
     `for p in ${pid}; do echo "-- $(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null | cut -c1-60)"; for t in /proc/$p/task/*; do a=$(cpu $t/stat); b=$(grep "^$p/\${t##*/} " $T | cut -d' ' -f2); d=$(( a - \${b:-$a} )); [ $d -gt 0 ] && echo "$(( d * 100 / ${secondi * 100} ))% $(cat $t/comm 2>/dev/null)"; done | sort -rn | head -n 10; done`,
     `rm -f $T`,
+    `} 2>/dev/null`,
   ].join("\n");
 }
 

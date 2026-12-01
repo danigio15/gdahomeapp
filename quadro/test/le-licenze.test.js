@@ -2003,7 +2003,9 @@ test("Google dice com'e' fatto l'abbonamento, e la Gestione lo conta (e i tester
     const pagato = detto.elenco.find((uno) => uno.sog === ALTRA);
     const disdetto = detto.elenco.find((uno) => uno.sog === TERZA);
     /* Gli incassi del mese dipendono da che giorno e' oggi: si guardano dopo. */
-    const { incassato, pagamenti, inizioDelMese, ...fermi } = detto.conti;
+    /* `mesi` dipende da quando gira la prova: la provano gli incassi dei mesi. */
+    const { incassato, pagamenti, inizioDelMese, mesi, ...fermi } = detto.conti;
+    assert.equal(mesi.length, 12);
     assert.deepEqual(fermi, {
       /* Ognuno in un gruppo solo: 2 paganti + 1 prova + 0 finiti + 1 test. */
       tutti: 4,

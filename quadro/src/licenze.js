@@ -609,6 +609,72 @@ export function lInizioDelMese(ora, fuso = "Europe/Rome") {
   return mezzanotte - scarto(prima);
 }
 
+/**
+ * I pagamenti di un abbonamento, ricostruiti dai suoi periodi: dall'ultimo
+ * periodo pagato (`ilGiornoDelPagamento`) all'indietro, un periodo del piano
+ * alla volta, fino all'inizio dell'abbonamento (dopo la prova gratuita, se
+ * c'e' stata). In ordine, dal piu' recente.
+ *
+ * «E' cambiato il mese e non so quanto devo incassare nel mese precedente e
+ * quelli passati»: il quadro tiene l'ultima ricevuta di ogni abbonamento, e
+ * «Incassato» il primo del mese tornava a zero senza lasciare traccia del
+ * mese finito. I periodi pero' si sanno: un mensile cominciato il 9
+ * settembre e pagato l'ultima volta il 9 novembre ha pagato il 9 settembre,
+ * il 9 ottobre e il 9 novembre. E' una ricostruzione: suppone che si sia
+ * rinnovato ogni volta, allo stesso prezzo di adesso — un abbonamento
+ * fermato e ripreso conta anche i mesi di mezzo.
+ *
+ * Un piano che non si sa ha solo l'ultimo pagamento; una prova in corso, un
+ * rimborso e gli acquisti di prova nessuno.
+ */
+export function iPagamentiDellAbbonamento(riga, ora = Date.now()) {
+  const GIORNO = 24 * 60 * 60 * 1000;
+  const ultimo = ilGiornoDelPagamento(riga, ora);
+  if (ultimo === null) return [];
+  const mesi = MESI_DEL_PIANO[riga?.piano];
+  if (!mesi || typeof riga?.inizio !== "number") return [ultimo];
+  /* Il primo pagamento: all'inizio, o dopo i quattordici giorni della prova.
+   * Un giorno di margine per le ore diverse dei due negozi. */
+  const dal = riga.inizio + (riga.fuInProva ? 12 * GIORNO : -GIORNO);
+  const pagamenti = [];
+  for (let k = 0; k < 240; k++) {
+    const quando = k ? mesiDopo(ultimo, -mesi * k) : ultimo;
+    if (quando < dal) break;
+    pagamenti.push(quando);
+  }
+  return pagamenti.length ? pagamenti : [ultimo];
+}
+
+/**
+ * Gli incassi mese per mese, gli ultimi [quanti] mesi fino a quello di
+ * [ora] compreso, dal piu' recente: `{inizio, incassato, pagamenti}` come
+ * l'«Incassato» del mese (valuta per valuta, IVA compresa e prima della
+ * commissione del negozio), coi pagamenti ricostruiti dai periodi
+ * (`iPagamentiDellAbbonamento`). Il mese in corso coincide con l'«Incassato».
+ */
+export function gliIncassiDeiMesi(righe, ora = Date.now(), quanti = 12) {
+  const mesi = [];
+  let inizio = lInizioDelMese(ora);
+  for (let k = 0; k < quanti; k++) {
+    mesi.push({ inizio, incassato: {}, pagamenti: 0 });
+    inizio = lInizioDelMese(inizio - 1);
+  }
+  const ilPiuVecchio = mesi[mesi.length - 1].inizio;
+  for (const riga of righe) {
+    if (riga?.sandbox) continue;
+    for (const quando of iPagamentiDellAbbonamento(riga, ora)) {
+      if (quando < ilPiuVecchio) break;
+      const mese = mesi.find((uno) => quando >= uno.inizio);
+      if (!mese) continue;
+      mese.pagamenti += 1;
+      if (!(riga.prezzo > 0) || !riga.valuta) continue;
+      mese.incassato[riga.valuta] =
+        Math.round(((mese.incassato[riga.valuta] || 0) + riga.prezzo) * 100) / 100;
+    }
+  }
+  return mesi;
+}
+
 export function contaGliAbbonamenti(tutte, ora = Date.now()) {
   const GIORNO = 24 * 60 * 60 * 1000;
   const righe = tutte.filter((riga) => !riga.sandbox);
@@ -715,6 +781,8 @@ export function contaGliAbbonamenti(tutte, ora = Date.now()) {
     incassato,
     pagamenti: pagatiNelMese.length,
     inizioDelMese,
+    /* I mesi passati, ricostruiti dai periodi: vedi `gliIncassiDeiMesi`. */
+    mesi: gliIncassiDeiMesi(righe, ora),
     prossimoIncasso: inArrivo[0] ?? null,
   };
 }

@@ -5465,6 +5465,14 @@ const GRADINI_DELLE_LINGUETTE = ["", "mu-molte", "mu-icone", "mu-minime"];
  * luce — la testa e' la stessa di prima. Se lo e', si rimette quello che si
  * era misurato, senza chiedere niente al browser. */
 const linguette = { chiave: "", gradino: "", minimo: "" };
+/* Le misure gia' fatte, una per testa: pagina, schermo, caratteri. Ogni
+ * cambio di pagina cambia il titolo, e con la chiave sola di prima ogni
+ * tocco su una linguetta rimisurava tutto da capo — titolo, gradini, e a ogni
+ * gradino la pagina intera impaginata di nuovo. Su un NSPanel era il grosso
+ * del tempo fra il tocco e la pagina nuova. La seconda volta che si torna su
+ * una pagina la misura c'e' gia'. */
+const MISURE_DELLE_LINGUETTE = new Map();
+const MISURE_TENUTE = 32;
 /* Quanto e' largo davvero il nome della pagina, decimali compresi.
  *
  * «Sul NSPanel da 4 pollici il titolo resta "SOGGIOR…".» Si misurava con
@@ -5497,17 +5505,25 @@ function adattaLeLinguette(nodo) {
    * linguette perdano i nomi; il nome della pagina invece resta intero. */
   const titolo = testa.querySelector(".mu-titolo");
   const nome = titolo?.querySelector(".mu-tit");
+  /* Nella chiave le cifre contano tutte uguali: l'ora e i gradi in alto
+   * cambiano ogni minuto, la larghezza quasi mai. E senza la classe che la
+   * misura stessa mette, perche' la stessa testa abbia sempre la stessa
+   * chiave. */
   const chiave = [
     root.innerWidth,
     root.innerHeight,
     state.accanto || 0,
     nodo.dataset.verso,
     doc.fonts?.status,
-    testa.className,
-    testa.textContent,
+    testa.className.replace(/\bmu-stretta\b/g, "").trim(),
+    (testa.textContent || "").replace(/\d/g, "0"),
     fila.childElementCount,
   ].join("|");
-  if (chiave === linguette.chiave) {
+  const ricordata = chiave === linguette.chiave ? linguette : MISURE_DELLE_LINGUETTE.get(chiave);
+  if (ricordata) {
+    linguette.chiave = chiave;
+    linguette.minimo = ricordata.minimo;
+    linguette.gradino = ricordata.gradino;
     if (titolo && linguette.minimo) titolo.style.setProperty("--mu-tit-min", linguette.minimo);
     for (const g of GRADINI_DELLE_LINGUETTE)
       if (g) classeSeCambia(fila, g, g === linguette.gradino);
@@ -5529,7 +5545,14 @@ function adattaLeLinguette(nodo) {
     /* All'ultimo gradino si stringono anche gli spazi della testa. */
     classeSeCambia(testa, "mu-stretta", gradino === "mu-minime");
     linguette.gradino = gradino;
-    if (testa.scrollWidth <= testa.clientWidth + 1) return;
+    if (testa.scrollWidth <= testa.clientWidth + 1) break;
+  }
+  /* Si ricorda solo una misura fatta coi caratteri gia' arrivati: con quelli
+   * di riserva le larghezze sono altre. */
+  if (doc.fonts?.status !== "loading") {
+    if (MISURE_DELLE_LINGUETTE.size >= MISURE_TENUTE)
+      MISURE_DELLE_LINGUETTE.delete(MISURE_DELLE_LINGUETTE.keys().next().value);
+    MISURE_DELLE_LINGUETTE.set(chiave, { minimo: linguette.minimo, gradino: linguette.gradino });
   }
 }
 
@@ -5984,6 +6007,20 @@ function cifra(k) {
   disegna();
 }
 
+/* Il disegno al fotogramma dopo: quello di adesso fa vedere il tocco. Uno solo
+ * in coda, anche con due tocchi in fila: disegna la pagina dell'ultimo. */
+let disegnoInCoda = false;
+function disegnaFraUnAttimo() {
+  if (disegnoInCoda) return;
+  const via = () => {
+    disegnoInCoda = false;
+    disegna();
+  };
+  if (typeof root.requestAnimationFrame !== "function") return via();
+  disegnoInCoda = true;
+  root.requestAnimationFrame(() => root.setTimeout(via, 0));
+}
+
 function onClick(event) {
   const luci = event.target?.closest?.(
     '[data-mu-fa="luci-quiete"],[data-mu-fa="luci-tutte"],[data-mu-luci] [data-feste-entita]',
@@ -6000,9 +6037,20 @@ function onClick(event) {
   const bersaglio = event.target?.closest?.("[data-mu-fa],[data-mu-pagina],[data-mu-card]");
   if (!bersaglio) return;
   if (bersaglio.dataset.muPagina !== undefined) {
-    state.pagina = Number(bersaglio.dataset.muPagina) || 0;
+    const pagina = Number(bersaglio.dataset.muPagina) || 0;
+    if (pagina === state.pagina && !state.finestra) return;
+    state.pagina = pagina;
     state.finestra = null;
-    disegna();
+    /* Prima la linguetta, poi la pagina. «Lentissimo nel cambiare le schede
+     * in alto»: il disegno della pagina nuova si faceva dentro il tocco, e
+     * fino alla fine non si vedeva niente, nemmeno la linguetta premuta. Ora
+     * la linguetta si accende subito, il disegno arriva al fotogramma dopo. */
+    for (const tasto of (event.currentTarget || doc).querySelectorAll?.("[data-mu-pagina]") || []) {
+      const si = Number(tasto.dataset.muPagina) === pagina;
+      classeSeCambia(tasto, "si", si);
+      tasto.setAttribute?.("aria-selected", String(si));
+    }
+    disegnaFraUnAttimo();
     return;
   }
   const fa = bersaglio.dataset.muFa;
@@ -8266,6 +8314,20 @@ ${MURO} .mu-clima-mini .mu-mini-alto{justify-content:flex-start;gap:8px;min-widt
 ${MURO} .mu-clima-mini .mu-mini-alto>.mu-nome{flex:1 1 auto;min-width:0}
 ${MURO} .mu-card.mu-clima-mini .mu-mini-alto .mu-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-clima-mini .mu-sotto{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Il nome su una riga sua, quando la casella ha l'altezza per farlo. Sul 4
+ * pollici, tre caselle per riga, il disegno e i gradi si prendevano quasi
+ * tutta la larghezza e del nome restava l'iniziale: «C.», «S.», «B.», sei
+ * caselle tutte uguali e nessuno capiva quale fosse il bagno. In alto il
+ * disegno e i gradi, sotto il nome intero (fino a due righe), in fondo il
+ * meno e il piu'. Nelle caselle basse (la griglia tre per tre) resta tutto su
+ * una riga, come prima: li' una riga in piu' spingeva fuori i tasti. */
+@container (min-height:96px){
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"chip t" "nome nome";align-items:center;column-gap:8px;row-gap:clamp(4px,5cqh,12px)}
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto>.mu-chip{grid-area:chip}
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto>.mu-mini-t{grid-area:t;justify-self:end}
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto>.mu-nome{grid-area:nome}
+  ${MURO} .mu-g6>.mu-card.mu-clima-mini .mu-mini-alto .mu-n{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:break-word;line-height:1.15}
+}
 /* Le misure che seguono la casella: solo dentro la griglia, dove la casella
  * ha un'altezza sua. */
 ${MURO} .mu-g6>.mu-card.mu-fam .mu-riga1{gap:clamp(6px,4cqw,14px)}

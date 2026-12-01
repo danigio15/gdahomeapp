@@ -3896,6 +3896,73 @@
 
       /* ─── I numeri in cima ───────────────────────────────────────────── */
 
+      .incassi-mesi {
+        margin-top: 16px;
+      }
+      .im-elenco {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 2px;
+      }
+      .im-riga {
+        display: grid;
+        grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) minmax(0, 12.5rem);
+        grid-template-areas: "mese barra soldi" "mese barra quanti";
+        align-items: center;
+        column-gap: 14px;
+        padding: 9px 4px;
+        border-top: 1px solid var(--linea);
+      }
+      .im-riga:first-child {
+        border-top: 0;
+      }
+      .im-mese {
+        grid-area: mese;
+        font-weight: 650;
+      }
+      .im-mese small {
+        display: block;
+        font-weight: 500;
+        opacity: 0.6;
+      }
+      .im-barra {
+        grid-area: barra;
+        height: 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, currentColor 8%, transparent);
+        overflow: hidden;
+      }
+      .im-barra i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #7c5cff;
+      }
+      .im-adesso .im-barra i {
+        background: color-mix(in srgb, #7c5cff 55%, transparent);
+      }
+      .im-soldi {
+        grid-area: soldi;
+        text-align: right;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .im-quanti {
+        grid-area: quanti;
+        text-align: right;
+        font-size: 0.85em;
+        opacity: 0.65;
+      }
+      @media (max-width: 30rem) {
+        .im-riga {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 10.5rem);
+          grid-template-areas: "mese soldi" "barra quanti";
+          row-gap: 6px;
+        }
+      }
+
       .kpi-griglia {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7966,6 +8033,7 @@
 
           <div class="titoletto"><span>Licenze e soldi</span><button type="button" class="comeUnLink" data-vai="abbonamenti">Tutte le licenze</button></div>
           ${/* già HTML */ iNumeriDelleLicenze()}
+          ${/* già HTML */ gliIncassiDeiMesi()}
 
           <div class="titoletto"><span>Case e installatori</span></div>
           <div class="griglia griglia-3 piccoli">
@@ -9762,9 +9830,15 @@
         const notaRicorrente = k.pagantiRinnovano
           ? `da ${plurale(k.pagantiRinnovano, "pagante che rinnova", "paganti che rinnovano")}`
           : "nessuno si rinnova";
+        /* Il mese finito, sotto, finche' in questo non e' entrato niente: il
+         * primo del mese «Incassato» torna a zero, e non si sapeva piu' quanto
+         * era entrato il mese prima. */
+        const ilMesePrima = A?.conti?.mesi?.[1];
         const notaIncassato = pagamenti
           ? `a ${mese} · ${plurale(pagamenti, "pagamento", "pagamenti")}`
-          : `nessun pagamento a ${mese}`;
+          : ilMesePrima?.pagamenti
+            ? `nessuno a ${mese} · ${ilMeseDetto(ilMesePrima.inizio)}: ${lIncassatoDetto(ilMesePrima.incassato)}`
+            : `nessun pagamento a ${mese}`;
         const nomeIncassato = "Incassato";
         return `
           <div class="kpi-griglia">
@@ -9775,6 +9849,55 @@
             ${/* già HTML */ carta("k-soldi", nomeIncassato, pagamenti && incassato === "0 €" ? "—" : incassato, "", notaIncassato, "I soldi che i clienti hanno già pagato questo mese, anche chi poi ha disdetto. IVA inclusa, prima della commissione di Apple e Google (dal 15% al 30%): il netto sta in App Store Connect e nella Play Console.")}
             ${/* già HTML */ leCase}
           </div>`;
+      }
+
+      /* Gli incassi mese per mese, dal piu' recente, fino a un anno.
+       *
+       * «E' cambiato il mese e non so quanto devo incassare nel mese
+       * precedente e quelli passati.» Il quadro tiene l'ultima ricevuta di
+       * ogni abbonamento: i mesi passati sono ricostruiti dai periodi
+       * (`gliIncassiDeiMesi` in src/licenze.js), e lo dice. Una riga per mese
+       * dal primo con un pagamento: il nome, una barra lunga quanto gli euro
+       * del mese rispetto al mese migliore, quanto e quanti pagamenti. */
+      function gliIncassiDeiMesi() {
+        const mesi = ABBONAMENTI?.conti?.mesi;
+        if (!Array.isArray(mesi) || !mesi.length) return "";
+        let fino = mesi.length;
+        while (fino > 1 && !mesi[fino - 1].pagamenti) fino -= 1;
+        const visti = mesi.slice(0, fino);
+        if (!visti.some((uno) => uno.pagamenti)) return "";
+        const inEuro = (uno) => Number(uno.incassato?.EUR) || 0;
+        const ilMassimo = Math.max(1, ...visti.map(inEuro));
+        const totale = {};
+        for (const uno of visti)
+          for (const [valuta, valore] of Object.entries(uno.incassato || {}))
+            totale[valuta] = Math.round(((totale[valuta] || 0) + valore) * 100) / 100;
+        const ilNome = (quando) => {
+          const detto = ilMeseDetto(quando);
+          const anno = new Date(quando).toLocaleDateString("it-IT", {
+            year: "numeric",
+            timeZone: "Europe/Rome",
+          });
+          return `${detto.charAt(0).toUpperCase()}${detto.slice(1)} ${anno}`;
+        };
+        const righe = visti
+          .map((uno, i) => {
+            const quanto = (inEuro(uno) / ilMassimo) * 100;
+            return `<li class="im-riga${i === 0 ? " im-adesso" : ""}">
+              <span class="im-mese">${testo(ilNome(uno.inizio))}${i === 0 ? ` <small>in corso</small>` : ""}</span>
+              <span class="im-barra" aria-hidden="true"><i style="width: ${quanto.toFixed(1)}%"></i></span>
+              <span class="im-soldi">${testo(uno.pagamenti ? lIncassatoDetto(uno.incassato) : "—")}</span>
+              <span class="im-quanti">${testo(uno.pagamenti ? plurale(uno.pagamenti, "pagamento", "pagamenti") : "nessun pagamento")}</span>
+            </li>`;
+          })
+          .join("");
+        const quantoInTutto = `${plurale(visti.length, "mese", "mesi")} · ${lIncassatoDetto(totale)}`;
+        return `
+          <section class="scheda incassi-mesi">
+            <h3><span class="tondino">${LE_ICONE["calendario"]}</span>Incassi dei mesi<span class="conta">${testo(quantoInTutto)}</span></h3>
+            <p class="sotto">IVA inclusa, prima della commissione di Apple e Google. I mesi passati sono ricostruiti dai periodi degli abbonamenti: si suppone che ognuno si sia rinnovato ogni volta, al prezzo di adesso. Il netto vero sta in App Store Connect e nella Play Console.</p>
+            <ol class="im-elenco">${/* già HTML */ righe}</ol>
+          </section>`;
       }
 
       /* «In arrivo»: quello che succede nei prossimi trenta giorni, in ordine

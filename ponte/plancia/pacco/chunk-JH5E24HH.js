@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-4X77I3EF.js";
+} from "./chunk-HPRQRHRS.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-XCA35XOA.js";
+} from "./chunk-YYRNQ4ER.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -37501,6 +37501,8 @@ function misura2(nodo, muro) {
 }
 var GRADINI_DELLE_LINGUETTE = ["", "mu-molte", "mu-icone", "mu-minime"];
 var linguette2 = { chiave: "", gradino: "", minimo: "" };
+var MISURE_DELLE_LINGUETTE = /* @__PURE__ */ new Map();
+var MISURE_TENUTE = 32;
 function larghezzaDelTesto(nodo) {
   const intervallo = doc.createRange?.();
   if (intervallo) {
@@ -37524,11 +37526,15 @@ function adattaLeLinguette(nodo) {
     state25.accanto || 0,
     nodo.dataset.verso,
     doc.fonts?.status,
-    testa2.className,
-    testa2.textContent,
+    testa2.className.replace(/\bmu-stretta\b/g, "").trim(),
+    (testa2.textContent || "").replace(/\d/g, "0"),
     fila2.childElementCount
   ].join("|");
-  if (chiave === linguette2.chiave) {
+  const ricordata = chiave === linguette2.chiave ? linguette2 : MISURE_DELLE_LINGUETTE.get(chiave);
+  if (ricordata) {
+    linguette2.chiave = chiave;
+    linguette2.minimo = ricordata.minimo;
+    linguette2.gradino = ricordata.gradino;
     if (titolo && linguette2.minimo) titolo.style.setProperty("--mu-tit-min", linguette2.minimo);
     for (const g of GRADINI_DELLE_LINGUETTE)
       if (g) classeSeCambia(fila2, g, g === linguette2.gradino);
@@ -37549,7 +37555,12 @@ function adattaLeLinguette(nodo) {
     if (gradino) fila2.classList.add(gradino);
     classeSeCambia(testa2, "mu-stretta", gradino === "mu-minime");
     linguette2.gradino = gradino;
-    if (testa2.scrollWidth <= testa2.clientWidth + 1) return;
+    if (testa2.scrollWidth <= testa2.clientWidth + 1) break;
+  }
+  if (doc.fonts?.status !== "loading") {
+    if (MISURE_DELLE_LINGUETTE.size >= MISURE_TENUTE)
+      MISURE_DELLE_LINGUETTE.delete(MISURE_DELLE_LINGUETTE.keys().next().value);
+    MISURE_DELLE_LINGUETTE.set(chiave, { minimo: linguette2.minimo, gradino: linguette2.gradino });
   }
 }
 function disegna2() {
@@ -37893,6 +37904,17 @@ function cifra2(k) {
   }
   disegna2();
 }
+var disegnoInCoda = false;
+function disegnaFraUnAttimo() {
+  if (disegnoInCoda) return;
+  const via = () => {
+    disegnoInCoda = false;
+    disegna2();
+  };
+  if (typeof root.requestAnimationFrame !== "function") return via();
+  disegnoInCoda = true;
+  root.requestAnimationFrame(() => root.setTimeout(via, 0));
+}
 function onClick7(event) {
   const luci = event.target?.closest?.(
     '[data-mu-fa="luci-quiete"],[data-mu-fa="luci-tutte"],[data-mu-luci] [data-feste-entita]'
@@ -37909,9 +37931,16 @@ function onClick7(event) {
   const bersaglio = event.target?.closest?.("[data-mu-fa],[data-mu-pagina],[data-mu-card]");
   if (!bersaglio) return;
   if (bersaglio.dataset.muPagina !== void 0) {
-    state25.pagina = Number(bersaglio.dataset.muPagina) || 0;
+    const pagina = Number(bersaglio.dataset.muPagina) || 0;
+    if (pagina === state25.pagina && !state25.finestra) return;
+    state25.pagina = pagina;
     state25.finestra = null;
-    disegna2();
+    for (const tasto of (event.currentTarget || doc).querySelectorAll?.("[data-mu-pagina]") || []) {
+      const si = Number(tasto.dataset.muPagina) === pagina;
+      classeSeCambia(tasto, "si", si);
+      tasto.setAttribute?.("aria-selected", String(si));
+    }
+    disegnaFraUnAttimo();
     return;
   }
   const fa = bersaglio.dataset.muFa;
@@ -39910,6 +39939,20 @@ ${MURO} .mu-clima-mini .mu-mini-alto{justify-content:flex-start;gap:8px;min-widt
 ${MURO} .mu-clima-mini .mu-mini-alto>.mu-nome{flex:1 1 auto;min-width:0}
 ${MURO} .mu-card.mu-clima-mini .mu-mini-alto .mu-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-clima-mini .mu-sotto{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Il nome su una riga sua, quando la casella ha l'altezza per farlo. Sul 4
+ * pollici, tre caselle per riga, il disegno e i gradi si prendevano quasi
+ * tutta la larghezza e del nome restava l'iniziale: «C.», «S.», «B.», sei
+ * caselle tutte uguali e nessuno capiva quale fosse il bagno. In alto il
+ * disegno e i gradi, sotto il nome intero (fino a due righe), in fondo il
+ * meno e il piu'. Nelle caselle basse (la griglia tre per tre) resta tutto su
+ * una riga, come prima: li' una riga in piu' spingeva fuori i tasti. */
+@container (min-height:96px){
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"chip t" "nome nome";align-items:center;column-gap:8px;row-gap:clamp(4px,5cqh,12px)}
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto>.mu-chip{grid-area:chip}
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto>.mu-mini-t{grid-area:t;justify-self:end}
+  ${MURO} .mu-g6>.mu-clima-mini .mu-mini-alto>.mu-nome{grid-area:nome}
+  ${MURO} .mu-g6>.mu-card.mu-clima-mini .mu-mini-alto .mu-n{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:break-word;line-height:1.15}
+}
 /* Le misure che seguono la casella: solo dentro la griglia, dove la casella
  * ha un'altezza sua. */
 ${MURO} .mu-g6>.mu-card.mu-fam .mu-riga1{gap:clamp(6px,4cqw,14px)}
