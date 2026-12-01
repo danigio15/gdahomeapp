@@ -514,7 +514,8 @@ export function movimentoDellaFoto(nome = "") {
 export function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
   const foto = Number(larghezza) / Number(altezza);
   const schermo = Number(schermoL) / Number(schermoA);
-  if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo)) return false;
+  if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo))
+    return false;
   /* Quanto della foto si vede, sul lato che si taglia. */
   const visto = foto > schermo ? schermo / foto : foto / schermo;
   return visto < resta;

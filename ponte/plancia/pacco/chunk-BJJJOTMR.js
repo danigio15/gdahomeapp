@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-JMTI3KUC.js";
+} from "./chunk-SYCHRGIV.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-VFRJBYA5.js";
+} from "./chunk-JRMIXC2F.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -903,7 +903,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-YAFPVIPE.js").then(
+  indiceInArrivo = import("./source-index-57WSPS7D.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -19370,7 +19370,8 @@ function movimentoDellaFoto(nome = "") {
 function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
   const foto = Number(larghezza) / Number(altezza);
   const schermo = Number(schermoL) / Number(schermoA);
-  if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo)) return false;
+  if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo))
+    return false;
   const visto = foto > schermo ? schermo / foto : foto / schermo;
   return visto < resta;
 }
