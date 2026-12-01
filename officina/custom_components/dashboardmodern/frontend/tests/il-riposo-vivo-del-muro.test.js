@@ -19,6 +19,8 @@ import {
   misuraRidotta,
   momentoDelGiorno,
   movimentoDellaFoto,
+  movimentoDellaFotoIntera,
+  vaMostrataIntera,
   ordineDelleFoto,
   oreDelSole,
   riposoDiNotte,
@@ -355,4 +357,30 @@ test("la foto si rimpicciolisce al lato lungo di 1920, e mai si ingrandisce", ()
   assert.deepEqual(misuraRidotta(1280, 800), { larghezza: 1280, altezza: 800 });
   assert.deepEqual(misuraRidotta(4000, 1000, 320), { larghezza: 320, altezza: 80 });
   assert.deepEqual(misuraRidotta(0, 0), { larghezza: 1, altezza: 1 });
+});
+
+test("la foto troppo diversa dallo schermo si mostra intera, le altre lo riempiono", () => {
+  // Una foto 4:3 sul pannello quadrato: se ne vedrebbero tre quarti.
+  assert.equal(vaMostrataIntera(4000, 3000, 480, 480), true);
+  // Una 16:9 sul pannello largo 890x500: quasi uguale, lo riempie.
+  assert.equal(vaMostrataIntera(1920, 1080, 890, 500), false);
+  // Una foto in piedi sul pannello largo: intera.
+  assert.equal(vaMostrataIntera(3000, 4000, 1280, 800), true);
+  // Quadrata sul quadrato, e una 5:4 sul quadrato (si taglia un quinto scarso).
+  assert.equal(vaMostrataIntera(1000, 1000, 480, 480), false);
+  assert.equal(vaMostrataIntera(1250, 1000, 480, 480), false);
+  // Misure che non ci sono: come prima, riempie.
+  assert.equal(vaMostrataIntera(0, 0, 480, 480), false);
+  assert.equal(vaMostrataIntera(4000, 3000, 0, 0), false);
+});
+
+test("la foto intera respira senza spostarsi", () => {
+  for (const nome of ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb", "cccccccccccccccc"]) {
+    const { da, a } = movimentoDellaFotoIntera(nome);
+    for (const p of [da, a]) {
+      assert.equal(p.x, 0);
+      assert.equal(p.y, 0);
+      assert.ok(p.scala >= 1 && p.scala <= 1.06, `scala ${p.scala}`);
+    }
+  }
 });

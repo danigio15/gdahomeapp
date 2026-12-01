@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-7FVO7M7M.js";
+} from "./chunk-JMTI3KUC.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-CTQYOAMU.js";
+} from "./chunk-VFRJBYA5.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -19367,6 +19367,18 @@ function movimentoDellaFoto(nome = "") {
     a: { scala: fisso(a.scala), x: fisso(a.x), y: fisso(a.y) }
   };
 }
+function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
+  const foto = Number(larghezza) / Number(altezza);
+  const schermo = Number(schermoL) / Number(schermoA);
+  if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo)) return false;
+  const visto = foto > schermo ? schermo / foto : foto / schermo;
+  return visto < resta;
+}
+function movimentoDellaFotoIntera(nome = "") {
+  const { da, a } = movimentoDellaFoto(nome);
+  const piano2 = (p) => ({ scala: Math.round((1 + (p.scala - 1) * 0.2) * 1e3) / 1e3, x: 0, y: 0 });
+  return { da: piano2(da), a: piano2(a) };
+}
 function misuraRidotta(larghezza, altezza, lato = LATO_DELLA_FOTO) {
   const w = Math.max(1, Math.round(Number(larghezza) || 1));
   const h = Math.max(1, Math.round(Number(altezza) || 1));
@@ -25733,7 +25745,7 @@ function animaLaCornice(riposo2) {
   };
   state22.cornice = c;
   doc?.addEventListener?.("visibilitychange", c.allaVista);
-  const gia = posto.querySelector("img[data-mu-foto]");
+  const gia = posto.querySelector("[data-mu-foto]");
   if (gia) {
     c.attuale = gia.dataset.muFoto;
     prossima(c, state22.ogni * 1e3);
@@ -25762,25 +25774,39 @@ async function mostraLaProssima(c, tentativi = 0) {
     prossima(c, 6e4);
     return;
   }
-  const img = doc.createElement("img");
-  img.className = "mu-foto";
-  img.alt = "";
-  img.decoding = "async";
-  img.dataset.muFoto = dopo.nome;
-  img.src = url;
+  const foto = doc.createElement("img");
+  foto.className = "mu-foto-img";
+  foto.alt = "";
+  foto.decoding = "async";
+  foto.src = url;
   try {
-    await img.decode?.();
+    await foto.decode?.();
   } catch (_errore) {
   }
   if (state22.cornice !== c) return;
-  const vecchie = [...c.posto.querySelectorAll("img[data-mu-foto]")];
+  const intera = vaMostrataIntera(
+    foto.naturalWidth,
+    foto.naturalHeight,
+    c.posto.clientWidth,
+    c.posto.clientHeight
+  );
+  const img = doc.createElement("div");
+  img.className = intera ? "mu-foto mu-foto-intera" : "mu-foto";
+  img.dataset.muFoto = dopo.nome;
+  if (intera) {
+    const fondo = foto.cloneNode();
+    fondo.className = "mu-foto-fondo";
+    img.append(fondo);
+  }
+  img.append(foto);
+  const vecchie = [...c.posto.querySelectorAll("[data-mu-foto]")];
   const durata3 = state22.ogni + DISSOLVENZA + 2;
   if (c.fermo) {
     img.style.opacity = "1";
     c.posto.append(img);
     for (const v of vecchie) v.remove();
   } else {
-    const { da, a } = movimentoDellaFoto(dopo.nome);
+    const { da, a } = (intera ? movimentoDellaFotoIntera : movimentoDellaFoto)(dopo.nome);
     const posa = (p) => `translate(${p.x}%, ${p.y}%) scale(${p.scala})`;
     img.style.opacity = vecchie.length ? "0" : "1";
     img.style.transform = posa(da);
@@ -25818,8 +25844,13 @@ ${muro} .mu-vivo-blocco .mu-tocca{color:rgba(255,255,255,.75);opacity:1}
 ${muro} .mu-vivo-blocco .mu-riposo-consiglio{text-shadow:none}
 /* La cornice: le foto una sull'altra, il velo in basso per leggere l'ora. */
 ${muro} .mu-cornice-foto{position:absolute;inset:0;overflow:hidden}
-${muro} .mu-cornice-foto .mu-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform,opacity;
+${muro} .mu-cornice-foto .mu-foto{position:absolute;inset:0;overflow:hidden;will-change:transform,opacity;
   transform-origin:50% 50%;backface-visibility:hidden}
+${muro} .mu-foto>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+${muro} .mu-foto-intera>.mu-foto-img{object-fit:contain}
+/* Il fondo della foto intera: la stessa foto, sfocata una volta sola (non si
+ * muove da sola: si muove col suo quadro). */
+${muro} .mu-foto-fondo{transform:scale(1.2);filter:blur(24px) brightness(.62) saturate(1.15)}
 ${muro} .mu-cornice-velo{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;
   background:linear-gradient(0deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.28) 45%,rgba(0,0,0,0) 100%)}
 ${muro} .mu-riposo.mu-cornice .mu-cornice-blocco{left:5.5%;top:auto;bottom:7%;align-items:flex-start;gap:4px;max-width:min(88%,900px);

@@ -502,6 +502,35 @@ export function movimentoDellaFoto(nome = "") {
 }
 
 /**
+ * La foto va mostrata intera, e non a riempire lo schermo?
+ *
+ * «Ho messo una foto sullo sfondo, ma su quello piccolo non e' centrata.»
+ * Una foto larga sul pannello quadrato, riempiendolo, perdeva un quarto per
+ * lato: la persona sul bordo restava a meta'. Se per riempire lo schermo si
+ * taglia piu' di un quinto della foto, la foto si mostra intera, e il posto
+ * che resta lo copre la stessa foto, sfocata. Quando le proporzioni sono
+ * vicine a quelle dello schermo la foto lo riempie, come prima.
+ */
+export function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
+  const foto = Number(larghezza) / Number(altezza);
+  const schermo = Number(schermoL) / Number(schermoA);
+  if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo)) return false;
+  /* Quanto della foto si vede, sul lato che si taglia. */
+  const visto = foto > schermo ? schermo / foto : foto / schermo;
+  return visto < resta;
+}
+
+/**
+ * Il movimento di una foto mostrata intera: solo un respiro, senza
+ * spostarsi, perche' un bordo della foto non esca dallo schermo.
+ */
+export function movimentoDellaFotoIntera(nome = "") {
+  const { da, a } = movimentoDellaFoto(nome);
+  const piano = (p) => ({ scala: Math.round((1 + (p.scala - 1) * 0.2) * 1000) / 1000, x: 0, y: 0 });
+  return { da: piano(da), a: piano(a) };
+}
+
+/**
  * La misura a cui si rimpicciolisce una foto: il lato lungo al massimo
  * `lato`, le proporzioni come sono, e mai piu' grande dell'originale.
  */
