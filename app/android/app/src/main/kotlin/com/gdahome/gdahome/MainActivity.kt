@@ -283,12 +283,14 @@ class MainActivity : FlutterFragmentActivity() {
                         else -> valore < minOf(evento.sensor.maximumRange, 5f)
                     }
                     /* Nel registro, per l'analisi dell'add-on (sezione «La
-                     * prossimita'»): le misure al piu' una ogni due secondi, e
-                     * ogni decisione. Senza, da fuori non si capisce se il
-                     * pannello non va a riposo perche' crede di avere
-                     * qualcuno davanti. */
+                     * prossimita'»): ogni decisione, con la misura e il fondo,
+                     * e una misura al minuto per sapere com'e' il sensore a
+                     * stanza ferma. Era una ogni due secondi: il registro di
+                     * Android si riempiva solo di quelle, e le righe che
+                     * servivano (l'avvio, la rete, gli errori) uscivano dal
+                     * fondo prima che qualcuno le leggesse. */
                     val adesso = SystemClock.elapsedRealtime()
-                    if (adesso - misuraDettaAlle >= 2000L) {
+                    if (misuraDettaAlle == 0L || adesso - misuraDettaAlle >= 60_000L) {
                         misuraDettaAlle = adesso
                         Log.i("GdAHome", "GdAHome Muro: prossimità misura $valore (fondo ${prossimita.fondoDetto()})")
                     }
