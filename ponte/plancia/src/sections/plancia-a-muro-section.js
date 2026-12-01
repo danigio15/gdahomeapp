@@ -180,6 +180,9 @@ import {
   ambientiDellaFonte,
   altreMisureDellaPagina,
   energiaDellaPagina,
+  disposizioneDelFlusso,
+  ilFlussoDelMuro,
+  stradaDelFlusso,
   entitaDelMeteoDelMuro,
   meteoDelMuro,
   potenzaConIlSegno,
@@ -3040,135 +3043,311 @@ const potenzaScritta = (watt) =>
     ? `${decimale(Math.abs(watt) / 1000, 1)} kW`
     : `${decimale(Math.abs(watt), 0)} W`;
 
+/* ── la pagina Energia: il flusso ──────────────────────────────────────────
+ *
+ * «Cerca di creare qualcosa di più bello, non card statiche: immagina un
+ * Flow. Però deve essere veloce e fluido, non perdiamo mai la fluidità del
+ * NSPanel.» Il sole, la rete, la batteria e la casa — quelli che ci sono —
+ * in un rombo, collegati da strade su cui l'energia corre nel suo verso. Chi
+ * decide nodi, strade, versi e gradini e' il nucleo (`ilFlussoDelMuro`,
+ * `disposizioneDelFlusso`, `stradaDelFlusso`); qui c'e' la mano che disegna.
+ *
+ * Fluido vuol dire tre cose:
+ * - un solo SVG, e il movimento e' solo CSS: lo `stroke-dashoffset` dei
+ *   trattini, niente JavaScript a ogni fotogramma, niente filtri;
+ * - uno stato di Home Assistant cambia testi, classi e qualche attributo,
+ *   non l'SVG: i pezzi sono sempre gli stessi (`rattoppaSeCambia`) e i
+ *   trattini non ripartono da capo. La velocita' e' un gradino (`g0`…`g4`),
+ *   che cambia solo quando la potenza cambia davvero;
+ * - si ferma tutto con «riduci animazioni» (restano le frecce, ferme),
+ *   quando la pagina non si vede e sotto una finestra aperta. A riposo la
+ *   pagina non c'e' proprio.
+ *
+ * Il palco e' misurato una volta per schermo (`misuraIlFlusso`): l'SVG ha le
+ * misure vere del suo posto, cosi' le pillole restano pillole e i trattini
+ * trattini, dal NSPanel quadrato al 15 pollici. Le «altre misure» stanno
+ * sotto, in una fila di tessere piccole. */
+const COLORI_DEL_FLUSSO = Object.freeze({
+  casa: "#0ea5e9",
+  solare: "#f59e0b",
+  rete: "#8b5cf6",
+  cede: "#10b981",
+  batteria: "#10b981",
+  scarica: "#f97316",
+});
+const DISEGNI_DEL_FLUSSO = Object.freeze({
+  casa: "home",
+  solare: "solare",
+  rete: "energia",
+  batteria: "batterie",
+});
+/* Il palco misurato: per quale schermo, e quanto e' largo e alto. */
+const palcoDelFlusso = { chiave: "", w: 0, h: 0, timer: 0 };
+/* Il gradino di ogni strada al giro prima: per scendere serve un margine. */
+const gradiniDelFlusso = {};
+
+/* Quanto e' larga una scritta, a occhio: le cifre di Inter in grassetto, la
+ * «W» che e' larga, la virgola e lo spazio stretti. Basta per scegliere la
+ * misura che ci sta, senza chiedere al browser di misurare. */
+function larghezzaStimata(testo, px) {
+  let em = 0;
+  for (const c of String(testo || "")) {
+    if (c === " " || c === "," || c === "." || c === "·") em += 0.3;
+    else if (c === "W" || c === "M" || c === "%" || c === "—") em += 0.95;
+    else if (/[A-Z]/.test(c)) em += 0.72;
+    else em += 0.62;
+  }
+  return em * px;
+}
+const misuraCheCiSta = (testo, px, largo) =>
+  Math.round(Math.min(px, (px * largo) / Math.max(1, larghezzaStimata(testo, px))) * 10) / 10;
+
+/* Le colonne della fila delle altre misure: fino a quattro in fila, oltre in
+ * due file. */
+const colonneDelleAltre = (n) => (n <= 4 ? n : Math.ceil(n / 2));
+
+/* Il palco che ci si aspetta, prima di averlo misurato: lo schermo nelle
+ * misure del pannello (`scala`), meno la testa, i margini e la fila delle
+ * altre misure. Sbagliare di poco non e' un guaio — l'SVG si adatta senza
+ * stirarsi — e dopo il primo disegno c'e' la misura vera. */
+function palcoStimato(altre) {
+  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state.accanto || 0));
+  const altezza = root.innerHeight || 800;
+  const s = scala(state.verso, larghezza, altezza);
+  const W = larghezza / s;
+  const H = altezza / s;
+  const c = state.compatto;
+  const fuori = c ? 10 : 22;
+  const spazio = c ? 10 : 16;
+  const dentro = c ? 8 : 18;
+  const righe = altre ? Math.ceil(altre / colonneDelleAltre(altre)) : 0;
+  const fila = (c ? 54 : 88) + spazio;
+  const chiave = `${Math.round(W)}x${Math.round(H)}|${righe}|${c ? "c" : ""}${state.verso}`;
+  const w = Math.round(W - 2 * fuori - 2 * dentro);
+  const h = Math.round(H - 2 * fuori - (c ? 60 : 116) - spazio - righe * fila - 2 * dentro);
+  return { chiave, w: Math.max(200, w), h: Math.max(140, h) };
+}
+
+/* Dopo il disegno: il palco si misura una volta per schermo, quando il
+ * browser ha gia' impaginato (un attimo dopo, non nel mezzo del disegno), e
+ * se la misura vera e' diversa da quella stimata si ridisegna una volta. */
+function misuraIlFlusso(nodo) {
+  const palco = nodo?.querySelector?.("[data-mu-fl-palco]");
+  if (!palco || palco.dataset.muFlPalco === palcoDelFlusso.chiave || palcoDelFlusso.timer) return;
+  palcoDelFlusso.timer = root.setTimeout?.(() => {
+    palcoDelFlusso.timer = 0;
+    const qui = doc?.getElementById(ID)?.querySelector?.("[data-mu-fl-palco]");
+    if (!qui || !qui.isConnected) return;
+    const w = qui.clientWidth;
+    const h = qui.clientHeight;
+    if (!(w > 40 && h > 40)) return;
+    const [usataW, usataH] = String(qui.dataset.muFlMisura || "").split("x").map(Number);
+    palcoDelFlusso.chiave = qui.dataset.muFlPalco;
+    palcoDelFlusso.w = w;
+    palcoDelFlusso.h = h;
+    if (Math.abs(usataW - w) > 2 || Math.abs(usataH - h) > 2) disegna();
+  }, 30);
+}
+
+/* La pagina non si vede (un'altra app davanti, lo schermo spento): i
+ * trattini si fermano dove sono. */
+function fermaIlFlussoSeNonSiVede() {
+  const flusso = doc?.getElementById(ID)?.querySelector?.(".mu-fl");
+  if (flusso) attributoSeCambia(flusso, "data-fermo", doc.visibilityState === "hidden" ? "1" : "");
+}
+
+/* Le parole e i colori di un nodo. */
+function facciaDelNodo(n) {
+  const w = n.watt;
+  const scritta = w === null ? "—" : potenzaScritta(w);
+  if (n.k === "solare")
+    return {
+      nome: t("Solare", "Solar"),
+      valore: scritta,
+      stato: n.verso === "produce" ? t("Produce", "Producing") : n.verso ? t("Fermo", "Idle") : "",
+      colore: COLORI_DEL_FLUSSO.solare,
+    };
+  if (n.k === "rete") {
+    const cede = n.verso === "cede";
+    return {
+      nome: t("Rete", "Grid"),
+      valore: scritta,
+      stato: cede
+        ? t("Cede", "Exporting")
+        : n.verso === "preleva"
+          ? t("Preleva", "Importing")
+          : n.verso
+            ? t("In pari", "Balanced")
+            : "",
+      colore: cede ? COLORI_DEL_FLUSSO.cede : COLORI_DEL_FLUSSO.rete,
+    };
+  }
+  if (n.k === "batteria") {
+    const corre = n.verso === "carica" || n.verso === "scarica";
+    const parola =
+      n.verso === "carica"
+        ? t("In carica", "Charging")
+        : n.verso === "scarica"
+          ? t("In scarica", "Discharging")
+          : n.verso
+            ? t("Ferma", "Idle")
+            : "";
+    return {
+      nome: t("Batteria", "Battery"),
+      valore: n.soc !== null ? `${decimale(n.soc, 0)}%` : scritta,
+      stato: corre && n.soc !== null ? `${parola} · ${potenzaScritta(w)}` : parola,
+      corto: parola,
+      colore: COLORI_DEL_FLUSSO.batteria,
+      coloreStato:
+        n.verso === "scarica"
+          ? COLORI_DEL_FLUSSO.scarica
+          : n.verso === "carica"
+            ? COLORI_DEL_FLUSSO.batteria
+            : "",
+      soc: n.soc,
+    };
+  }
+  return {
+    nome: t("Casa", "Home"),
+    valore: scritta,
+    stato: n.verso === "consuma" ? t("Consuma", "Using") : "",
+    colore: COLORI_DEL_FLUSSO.casa,
+  };
+}
+
+/* Un nodo: la pillola, il disegno, il nome, il numero grande e cosa fa.
+ *
+ * Larga (il tablet): il disegno in un tondo a sinistra, a destra il nome
+ * piccolo, il numero e cosa fa. Bassa (il NSPanel): il disegno piccolo con
+ * la parola accanto, e sotto il numero per tutta la larghezza. */
+function nodoDelFlusso(n, p) {
+  const f = facciaDelNodo(n);
+  const { w, h } = p;
+  const r = Math.round(h * 0.26);
+  const tondo = (x) => Math.round(x * 10) / 10;
+  const attivo = n.verso && !["fermo", "ferma", "pari"].includes(n.verso);
+  const icona = (x, y, lato) =>
+    oggettoWidget(DISEGNI_DEL_FLUSSO[n.k], "", `muro-fl-${n.k}`).replace(
+      'class="dm-oggetto"',
+      `class="dm-oggetto" x="${tondo(x)}" y="${tondo(y)}" width="${tondo(lato)}" height="${tondo(lato)}"`,
+    );
+  const coloreStato = f.coloreStato || (attivo ? f.colore : "");
+  const stile = `--acc:${f.colore}${coloreStato ? `;--st:${coloreStato}` : ""}`;
+  let dentro;
+  if (h >= 92 && w / h >= 2.1) {
+    const cx = h * 0.5;
+    const cy = h * 0.5;
+    const rc = h * 0.33;
+    const x = h * 0.98;
+    const largo = w - x - h * 0.14;
+    const giro = 2 * Math.PI * (rc + 5);
+    const anello =
+      f.soc !== undefined && f.soc !== null
+        ? `<circle class="mu-fl-soc-fondo" cx="${tondo(cx)}" cy="${tondo(cy)}" r="${tondo(rc + 5)}"/><circle class="mu-fl-soc" cx="${tondo(cx)}" cy="${tondo(cy)}" r="${tondo(rc + 5)}" stroke-dasharray="${tondo((giro * f.soc) / 100)} ${tondo(giro)}" transform="rotate(-90 ${tondo(cx)} ${tondo(cy)})"/>`
+        : "";
+    const et = Math.round(h * 0.125);
+    const st = misuraCheCiSta(f.stato, Math.round(h * 0.15), largo);
+    dentro = `<circle class="mu-fl-chip" cx="${tondo(cx)}" cy="${tondo(cy)}" r="${tondo(rc)}"/>${anello}${icona(cx - rc * 0.62, cy - rc * 0.62, rc * 1.24)}
+      <text class="mu-fl-et" x="${tondo(x)}" y="${tondo(h * 0.3)}" font-size="${et}">${esc(f.nome.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo(x)}" y="${tondo(h * 0.665)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.37), largo)}">${esc(f.valore)}</text>
+      <text class="mu-fl-st" x="${tondo(x)}" y="${tondo(h * 0.87)}" font-size="${st}">${esc(f.stato)}</text>`;
+  } else {
+    const m = h * 0.15;
+    const lato = h * 0.3;
+    const x = m + lato + h * 0.08;
+    const parola = (n.k === "batteria" ? f.corto : n.k === "rete" ? f.stato : "") || f.nome;
+    dentro = `${icona(m, h * 0.1, lato)}
+      <text class="mu-fl-et" x="${tondo(x)}" y="${tondo(h * 0.33)}" font-size="${misuraCheCiSta(parola.toLocaleUpperCase(locale()), Math.round(h * 0.15), w - x - m)}">${esc(parola.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo(m)}" y="${tondo(h * 0.84)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.44), w - 2 * m)}">${esc(f.valore)}</text>`;
+  }
+  return `<g class="mu-fl-nodo${attivo ? " vivo" : ""}" data-k="${n.k}" transform="translate(${p.x} ${p.y})" style="${stile}"><rect class="mu-fl-pill" width="${tondo(w)}" height="${tondo(h)}" rx="${r}"/>${dentro}</g>`;
+}
+
+/* Una strada: il binario tenue, la scia che corre e la freccia ferma. */
+function stradaDelFlussoMarkup(arco, posti, raggio) {
+  const s = stradaDelFlusso(posti, arco.da, arco.a, { raggio });
+  if (!s) return "";
+  const { x, y, angolo } = s.freccia;
+  return `<g class="mu-fl-strada g${arco.gradino}" data-da="${arco.da}" data-mu-fl-strada="${arco.id}"><path class="mu-fl-binario" d="${s.d}"/><path class="mu-fl-scia" d="${s.d}"/><path class="mu-fl-freccia" d="M-8 -8L7 0L-8 8Z" transform="translate(${x} ${y}) rotate(${angolo})"/></g>`;
+}
+
+/* Le misure in più: il nome dell'entità sopra, il valore grande. Una
+ * potenza si scrive come le altre (W o kW); il resto col suo numero e la
+ * sua unità. */
+function valoreDellAltra(id) {
+  const s = stato(id);
+  const unita = clean(s?.attributes?.unit_of_measurement);
+  const v = numero(s?.state);
+  return /^k?w$/i.test(unita)
+    ? potenza(id).testo
+    : v === null
+      ? clean(s?.state) || "—"
+      : `${decimale(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}${unita ? ` ${unita}` : ""}`;
+}
+
 function paginaEnergia(pagina) {
   const e = energiaDellaPagina(pagina, state.fonte || {});
-  const tessere = [];
-  if (e.casa) {
-    const p = potenza(e.casa);
-    tessere.push([
-      "casa",
-      "home",
-      "#0ea5e9",
-      t("Consuma la casa", "House uses"),
-      p.testo,
-      nomeDi(e.casa),
-      "",
-    ]);
-  }
-  if (e.solare) {
-    const p = potenza(e.solare);
-    tessere.push([
-      "solare",
-      "solare",
-      "#f59e0b",
-      t("Produce il solare", "Solar makes"),
-      p.testo,
-      nomeDi(e.solare),
-      "",
-    ]);
-  }
-  /* La rete e la batteria col loro verso (`potenzaConIlSegno`): con un
-   * sensore col segno, o con due sensori sempre positivi. */
   const watt = (id) => potenza(id).valore;
-  const scambio = potenzaConIlSegno(
-    { segno: e.rete, positivo: e.prelievo, negativo: e.immissione, girata: e.reteGirata },
-    watt,
+  const altre = altreMisureDellaPagina(pagina);
+  /* Le letture coi versi della plancia (`potenzaConIlSegno`): con un sensore
+   * col segno, o con due sensori sempre positivi. Una misura che non c'e' —
+   * non scelta, o scelta ma sparita da Home Assistant — resta `undefined`, e
+   * il suo nodo non si disegna. Una che c'e' ma non risponde scrive «—». */
+  const ce = (...ids) => ids.some((id) => id && stato(id));
+  const letture = {};
+  if (ce(e.casa)) letture.casa = watt(e.casa);
+  if (ce(e.solare)) letture.solare = watt(e.solare);
+  if (ce(e.rete, e.prelievo, e.immissione))
+    letture.rete = potenzaConIlSegno(
+      { segno: e.rete, positivo: e.prelievo, negativo: e.immissione, girata: e.reteGirata },
+      watt,
+    );
+  if (ce(e.potenzaBatteria, e.scarica, e.carica))
+    letture.batteria = potenzaConIlSegno(
+      { segno: e.potenzaBatteria, positivo: e.scarica, negativo: e.carica, girata: e.batteriaGirata },
+      watt,
+    );
+  if (ce(e.batteria)) letture.soc = numero(stato(e.batteria)?.state);
+  const flusso = ilFlussoDelMuro(letture, gradiniDelFlusso);
+  for (const a of flusso.archi) gradiniDelFlusso[a.id] = a.gradino;
+  const tessereAltre = altre.map(
+    (id, n) =>
+      `<div class="mu-carta mu-fl-altra${classeDellaTessera(`altra-${n}`)}" data-mu-misura="altra-${n}">${fondoDellaTessera(`altra-${n}`)}<span class="mu-et">${esc(nomeDi(id))}</span><b>${esc(valoreDellAltra(id))}</b></div>`,
   );
-  if (e.rete || e.prelievo || e.immissione) {
-    const cede = scambio !== null && scambio < 0;
-    const parola =
-      scambio === null
-        ? t("Rete", "Grid")
-        : cede
-          ? t("Cede alla rete", "To the grid")
-          : t("Preleva dalla rete", "From the grid");
-    tessere.push([
-      "rete",
-      "energia",
-      cede ? "#10b981" : "#8b5cf6",
-      parola,
-      scambio === null ? "—" : potenzaScritta(Math.abs(scambio)),
-      nomeDi((cede ? e.immissione : e.prelievo) || e.rete || e.prelievo || e.immissione),
-      "",
-    ]);
+  if (flusso.vuoto) {
+    if (!altre.length)
+      return griglia(pagina, [
+        vuoto(0, t("Scegli le misure nel config", "Choose the readings in the config")),
+      ]);
+    /* Solo misure in più: le tessere grandi di sempre. */
+    const carte = altre.map(
+      (id, n) =>
+        `<div class="mu-carta mu-card mu-accesa mu-energia${classeDellaTessera(`altra-${n}`)}" style="--acc:#64748b" data-mu-card="${n}" data-mu-misura="altra-${n}">${fondoDellaTessera(`altra-${n}`)}
+      <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:54px">${disegno("energia", 32, `en-altra-${n}`)}</span><span class="mu-et">${esc(nomeDi(id))}</span></div>
+      <div class="mu-grande">${esc(valoreDellAltra(id))}</div></div>`,
+    );
+    return griglia({ ...pagina, griglia: Math.max(grigliaPer(carte.length), 4) }, carte);
   }
-  const flusso = potenzaConIlSegno(
-    { segno: e.potenzaBatteria, positivo: e.scarica, negativo: e.carica, girata: e.batteriaGirata },
-    watt,
+  /* Il palco: quello misurato per questo schermo, o quello che ci si aspetta.
+   * L'anteprima nel config non e' lo schermo del pannello: va a stima. */
+  const stima = palcoStimato(altre.length);
+  const misurato = !anteprimaInCorso && palcoDelFlusso.chiave === stima.chiave;
+  const W = misurato ? palcoDelFlusso.w : stima.w;
+  const H = misurato ? palcoDelFlusso.h : stima.h;
+  const { posti, pillola } = disposizioneDelFlusso(
+    flusso.nodi.map((n) => n.k),
+    { larghezza: W, altezza: H },
   );
-  /* Sotto i 30 W la batteria e' ferma: l'inverter che la tiene in pari non
-   * e' una carica. */
-  const cosaFa =
-    flusso === null || Math.abs(flusso) < 30
-      ? flusso === null
-        ? null
-        : { testo: t("Ferma", "Idle"), colore: "#94a3b8" }
-      : flusso > 0
-        ? {
-            testo: `${t("In scarica", "Discharging")} · ${potenzaScritta(flusso)}`,
-            colore: "#f97316",
-          }
-        : {
-            testo: `${t("In carica", "Charging")} · ${potenzaScritta(-flusso)}`,
-            colore: "#10b981",
-          };
-  if (e.batteria) {
-    const v = numero(stato(e.batteria)?.state);
-    tessere.push([
-      "batteria",
-      "batterie",
-      cosaFa?.colore === "#f97316" ? "#f97316" : "#10b981",
-      t("Batteria", "Battery"),
-      v === null ? "—" : `${decimale(v, 0)}%`,
-      nomeDi(e.batteria),
-      cosaFa
-        ? `<div class="mu-cosa-fa" style="color:${cosaFa.colore}">${esc(cosaFa.testo)}</div>`
-        : "",
-    ]);
-  } else if (cosaFa) {
-    /* Senza la carica in % resta la potenza: la tessera dice cosa fa. */
-    tessere.push([
-      "batteria",
-      "batterie",
-      cosaFa.colore,
-      t("Batteria", "Battery"),
-      flusso !== null && Math.abs(flusso) >= 30 ? potenzaScritta(Math.abs(flusso)) : cosaFa.testo,
-      nomeDi(e.potenzaBatteria || e.scarica || e.carica),
-      flusso !== null && Math.abs(flusso) >= 30
-        ? `<div class="mu-cosa-fa" style="color:${cosaFa.colore}">${esc(flusso > 0 ? t("In scarica", "Discharging") : t("In carica", "Charging"))}</div>`
-        : "",
-    ]);
-  }
-  /* Le misure in più: il nome dell'entità sopra, il valore grande. Una
-   * potenza si scrive come le altre (W o kW); il resto col suo numero e la
-   * sua unità. */
-  altreMisureDellaPagina(pagina).forEach((id, n) => {
-    const s = stato(id);
-    const unita = clean(s?.attributes?.unit_of_measurement);
-    const v = numero(s?.state);
-    const valore = /^k?w$/i.test(unita)
-      ? potenza(id).testo
-      : v === null
-        ? clean(s?.state) || "—"
-        : `${decimale(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}${unita ? ` ${unita}` : ""}`;
-    tessere.push([`altra-${n}`, "energia", "#64748b", nomeDi(id), valore, "", ""]);
-  });
-  if (!tessere.length)
-    return griglia(pagina, [
-      vuoto(0, t("Scegli le misure nel config", "Choose the readings in the config")),
-    ]);
-  const carte = tessere.map(
-    ([k, d, acc, etichetta, valore, sotto, extra], i) =>
-      `<div class="mu-carta mu-card mu-accesa mu-energia${classeDellaTessera(k)}" style="--acc:${acc}" data-mu-card="${i}" data-mu-misura="${k}">${fondoDellaTessera(k)}
-      <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:54px">${disegno(d, 32, `en-${k}`)}</span><span class="mu-et">${esc(etichetta)}</span></div>
-      <div class="mu-grande">${esc(valore)}</div>${extra || ""}<div class="mu-sotto">${esc(sotto)}</div></div>`,
-  );
-  /* Le tessere stanno tutte nella griglia: con le misure in più si allarga
-   * da sola (6, 8, 12), senza scorrere. */
-  return griglia(
-    { ...pagina, griglia: Math.max(grigliaPer(carte.length), carte.length <= 4 ? 4 : 0) },
-    carte,
-  );
+  const raggio = Math.round(Math.min(34, pillola.h * 0.34));
+  const strade = flusso.archi.map((a) => stradaDelFlussoMarkup(a, posti, raggio)).join("");
+  const nodi = flusso.nodi.map((n) => nodoDelFlusso(n, posti[n.k])).join("");
+  /* Sotto una finestra aperta il flusso non si vede: si ferma. */
+  const sotto = state.finestra ? " mu-fl-sotto" : "";
+  const fermo = doc?.visibilityState === "hidden" ? "1" : "";
+  const fila = tessereAltre.length
+    ? `<div class="mu-fl-altre" style="--mu-fl-col:${colonneDelleAltre(tessereAltre.length)}">${tessereAltre.join("")}</div>`
+    : "";
+  return `<div class="mu-fl-pagina${fila ? " con-altre" : ""}"><div class="mu-carta mu-fl mu-energia${sotto}${classeDellaTessera("casa")}" style="--acc:#0ea5e9" data-fermo="${fermo}" data-mu-misura="casa">${fondoDellaTessera("casa")}<div class="mu-fl-palco" data-mu-fl-palco="${stima.chiave}" data-mu-fl-misura="${W}x${H}"><svg class="mu-fl-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(t("Flusso dell'energia", "Energy flow"))}"><g class="mu-fl-strade">${strade}</g><g class="mu-fl-nodi">${nodi}</g></svg></div></div>${fila}</div>`;
 }
 
 /* ── la pagina Meteo ──────────────────────────────────────────────────────
@@ -5645,6 +5824,7 @@ export function disegna() {
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
+  misuraIlFlusso(nodo);
   rimettiLaVoce(nodo);
   /* Misurare il riposo vuol dire far impaginare la pagina intera, adesso:
    * dal microscopio, quasi 400 ms ogni otto secondi su un NSPanel. Si
@@ -7585,7 +7765,62 @@ ${MURO} .mu-ambiente .mu-target{margin-top:auto;flex-wrap:wrap}
 ${MURO} .mu-cam{padding:8px}
 ${MURO} .mu-cam .mu-video{height:100%;min-height:0}
 ${MURO} .mu-energia .mu-grande{margin-top:auto;font-size:72px}
-${MURO} .mu-energia .mu-cosa-fa{font-size:22px;font-weight:600;margin-top:4px}
+/* La pagina Energia: il flusso in una carta grande, le altre misure in fila
+   sotto. L'SVG sta in un suo strato (\`will-change\`): i trattini che corrono
+   ridisegnano lui solo, non la carta con la sua grana. Si muove solo lo
+   \`stroke-dashoffset\` delle scie; il passo e' un gradino (\`g1\`…\`g4\`), lo
+   spessore pure. */
+${MURO} .mu-fl-pagina{display:flex;flex-direction:column;gap:16px;min-height:0}
+${MURO} .mu-fl{flex:1 1 auto;display:flex;min-height:0;padding:18px;border-radius:28px}
+${MURO} .mu-fl-palco{position:relative;flex:1 1 auto;min-width:0;min-height:0}
+${MURO} .mu-fl-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}
+${MURO} .mu-fl .dm-oggetto{filter:none}
+${MURO} .mu-fl-pill{fill:color-mix(in srgb,var(--acc) 6%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 26%,transparent);stroke-width:2}
+${MURO} .mu-fl-nodo.vivo .mu-fl-pill{fill:color-mix(in srgb,var(--acc) 11%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 62%,transparent);stroke-width:2.5}
+${MURO} .mu-fl-chip{fill:color-mix(in srgb,var(--acc) 15%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 30%,transparent);stroke-width:1.5}
+${MURO} .mu-fl-soc-fondo,${MURO} .mu-fl-soc{fill:none;stroke-width:5}
+${MURO} .mu-fl-soc-fondo{stroke:color-mix(in srgb,var(--acc) 16%,transparent)}
+${MURO} .mu-fl-soc{stroke:var(--acc);stroke-linecap:round}
+${MURO} .mu-fl-et{fill:var(--text-dim);font-weight:900;letter-spacing:.1em}
+${MURO} .mu-fl-v{fill:var(--acc);font-weight:800;letter-spacing:-.02em}
+${MURO} .mu-fl-st{fill:var(--st,var(--text-dim));font-weight:700}
+/* Un nodo fermo (il sole di notte, la rete in pari) ha il numero spento; la
+   batteria no: la sua carica si legge anche da ferma. */
+${MURO} .mu-fl-nodo:not(.vivo):not([data-k="batteria"]) .mu-fl-v{fill:color-mix(in srgb,var(--acc) 40%,var(--text-dim))}
+${MURO} .mu-fl-strada{--c:#94a3b8}
+${MURO} .mu-fl-strada[data-da="solare"]{--c:#f59e0b}
+${MURO} .mu-fl-strada[data-da="rete"]{--c:#8b5cf6}
+${MURO} .mu-fl-strada[data-da="batteria"]{--c:#10b981}
+${MURO} .mu-fl-binario{fill:none;stroke:color-mix(in srgb,var(--text) 9%,transparent);stroke-width:4;stroke-linecap:round}
+${MURO} .mu-fl-strada:not(.g0) .mu-fl-binario{stroke:color-mix(in srgb,var(--c) 20%,transparent)}
+${MURO} .mu-fl-scia{fill:none;stroke:var(--c);stroke-linecap:round;stroke-dasharray:12 32;animation:mu-fl-corre 1.6s linear infinite}
+${MURO} .mu-fl-strada.g0 .mu-fl-scia,${MURO} .mu-fl-freccia{display:none}
+${MURO} .g1 .mu-fl-scia{stroke-width:5px;animation-duration:1.8s}
+${MURO} .g2 .mu-fl-scia{stroke-width:7px;animation-duration:1.15s}
+${MURO} .g3 .mu-fl-scia{stroke-width:9px;animation-duration:.75s}
+${MURO} .g4 .mu-fl-scia{stroke-width:11px;animation-duration:.5s}
+${MURO} .g1 .mu-fl-binario{stroke-width:9px}
+${MURO} .g2 .mu-fl-binario{stroke-width:12px}
+${MURO} .g3 .mu-fl-binario{stroke-width:15px}
+${MURO} .g4 .mu-fl-binario{stroke-width:18px}
+@keyframes mu-fl-corre{to{stroke-dashoffset:-44}}
+${MURO} .mu-fl[data-fermo="1"] .mu-fl-scia,${MURO} .mu-fl.mu-fl-sotto .mu-fl-scia{animation-play-state:paused}
+/* Con «riduci animazioni» le scie stanno ferme e piene, e il verso lo dice
+   una freccia a meta' strada. */
+@media (prefers-reduced-motion:reduce){
+  ${MURO} .mu-fl-scia{animation:none;stroke-dasharray:none;opacity:.5}
+  ${MURO} .mu-fl-strada:not(.g0) .mu-fl-freccia{display:inline;fill:var(--c);stroke:var(--card-bg);stroke-width:2.5;stroke-linejoin:round;paint-order:stroke}
+}
+${MURO} .mu-fl-altre{flex:none;display:grid;grid-template-columns:repeat(var(--mu-fl-col,4),minmax(0,1fr));gap:16px}
+${MURO} .mu-fl-altra{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;height:88px;padding:12px 20px;border-radius:22px}
+${MURO} .mu-fl-altra .mu-et,${MURO} .mu-fl-altra b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${MURO} .mu-fl-altra b{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.02em}
+${MURO}[data-compatto="1"] .mu-fl-pagina{gap:10px}
+${MURO}[data-compatto="1"] .mu-fl{padding:8px;border-radius:20px}
+${MURO}[data-compatto="1"] .mu-fl-altre{gap:8px}
+${MURO}[data-compatto="1"] .mu-fl-altra{height:54px;gap:3px;padding:6px 10px;border-radius:14px}
+${MURO}[data-compatto="1"] .mu-fl-altra .mu-et{font-size:9.5px;letter-spacing:.06em}
+${MURO}[data-compatto="1"] .mu-fl-altra b{font-size:20px}
 /* La pagina Meteo: adesso a sinistra, i prossimi giorni a destra, le ore
    sotto per tutta la larghezza. Sul pannello piccolo le ore salgono a destra
    sotto i giorni; in verticale tutto in colonna. */
@@ -8881,6 +9116,7 @@ export function installPlanciaAMuro() {
     if (doc.visibilityState === "visible" && state.muro?.attiva)
       rileggi({ forza: true }).catch(() => {});
   });
+  doc.addEventListener?.("visibilitychange", fermaIlFlussoSeNonSiVede);
   root.addEventListener?.("storage", (event) => {
     if (String(event?.key || "").endsWith(CHIAVE_MURO)) ancora();
   });

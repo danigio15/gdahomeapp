@@ -5709,10 +5709,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Vazio: a da divisão da primeira página",
   "Every blind in the house": "Todos os estores da casa",
   "from the dashboard": "do painel",
-  "From the grid": "Da rede",
   "Grid exchange": "Troca com a rede",
   "House consumption": "Consumo da casa",
-  "House uses": "A casa consome",
   "How many cards on screen; the rest scroll": "Quantos cartões no ecrã; o resto desliza",
   "How many slots, and how big. In portrait columns and rows swap":
     "Quantos lugares e de que tamanho. Na vertical, colunas e linhas trocam",
@@ -5732,13 +5730,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Positivo é consumido da rede, negativo é injetado",
   "Power, in W or kW": "Potência, em W ou kW",
   "Right now, at home": "Agora mesmo, em casa",
-  "Solar makes": "O solar produz",
   "Solar production": "Produção solar",
   "Temperature · Humidity · Lights": "Temperatura · Humidade · Luzes",
   "Temperature on the rest screen": "Temperatura no ecrã de repouso",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "As câmaras do painel de origem, todas juntas; um toque abre uma em ecrã inteiro.",
-  "To the grid": "Para a rede",
   "Unsaved changes: the tablet sees them after «Save».":
     "Alterações não guardadas: o tablet vê-as depois de «Guardar».",
   "Empty: the ones from the dashboard's Music section": "Vazio: os da secção Música do painel",
@@ -6027,8 +6023,6 @@ export default Object.freeze({
   "Battery power": "Potência da bateria",
   "Battery: charge": "Bateria: carga",
   "Battery: power": "Bateria: potência",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Números grandes ao vivo. Deixados vazios, vêm da secção Energia do painel de origem, com o seu sentido.",
   "Charging power": "Potência de carga",
   "Discharging power": "Potência de descarga",
   "Drawn from the grid": "Retirado da rede",
@@ -8576,4 +8570,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "Os cartões de clima, com os graus, o menos e o mais de cada unidade.",
   "The source dashboard has no lights yet.": "O painel de origem ainda não tem luzes.",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "As do mesmo cômodo juntas, os cômodos na ordem do painel; dentro do cômodo por nome.",
+  "✏️ Change the entities": "✏️ Alterar as entidades",
+  "Balanced": "Equilibrada",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Números grandes ao vivo, tirados sozinhos da secção Energia do painel de origem, com o seu sentido.",
+  "chosen here": "escolhida aqui",
+  "Exporting": "A injetar",
+  "Importing": "A consumir da rede",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Deixadas vazias, vêm da secção Energia do painel de origem, com o seu sentido: escolhe só as que queres mudar.",
+  "Producing": "A produzir",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "O painel de origem não tem secção Energia: escolhe aqui os sensores.",
+  "Using": "A consumir",
 });

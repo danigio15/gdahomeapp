@@ -5672,10 +5672,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "खाली: पहले पेज के कमरे का",
   "Every blind in the house": "घर के सभी ब्लाइंड्स",
   "from the dashboard": "डैशबोर्ड से",
-  "From the grid": "ग्रिड से",
   "Grid exchange": "ग्रिड के साथ आदान-प्रदान",
   "House consumption": "घर की खपत",
-  "House uses": "घर उपयोग कर रहा है",
   "How many cards on screen; the rest scroll": "स्क्रीन पर कितने कार्ड; बाकी स्क्रॉल होते हैं",
   "How many slots, and how big. In portrait columns and rows swap":
     "कितने स्लॉट और कितने बड़े। पोर्ट्रेट में कॉलम और पंक्तियाँ बदल जाती हैं",
@@ -5695,13 +5693,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "धनात्मक लिया जाता है, ऋणात्मक दिया जाता है",
   "Power, in W or kW": "पावर, W या kW में",
   "Right now, at home": "अभी, घर पर",
-  "Solar makes": "सौर बना रहा है",
   "Solar production": "सौर उत्पादन",
   "Temperature · Humidity · Lights": "तापमान · नमी · लाइटें",
   "Temperature on the rest screen": "विश्राम स्क्रीन पर तापमान",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "स्रोत डैशबोर्ड के कैमरे, सब एक साथ; एक टैप एक को पूरी स्क्रीन पर खोलता है।",
-  "To the grid": "ग्रिड को",
   "Unsaved changes: the tablet sees them after «Save».":
     "बिना सहेजे बदलाव: टैबलेट उन्हें «सहेजें» के बाद देखेगा।",
   "Empty: the ones from the dashboard's Music section": "खाली: डैशबोर्ड के संगीत अनुभाग वाले",
@@ -5987,8 +5983,6 @@ export default Object.freeze({
   "Battery power": "बैटरी पावर",
   "Battery: charge": "बैटरी: चार्ज",
   "Battery: power": "बैटरी: पावर",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "बड़े लाइव अंक। खाली छोड़ने पर ये स्रोत डैशबोर्ड के ऊर्जा अनुभाग से, उसकी दिशा के साथ, आते हैं।",
   "Charging power": "चार्जिंग पावर",
   "Discharging power": "डिस्चार्जिंग पावर",
   "Drawn from the grid": "ग्रिड से लिया गया",
@@ -8526,4 +8520,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "क्लाइमेट कार्ड, हर यूनिट की डिग्री और उसके माइनस और प्लस के साथ।",
   "The source dashboard has no lights yet.": "स्रोत डैशबोर्ड में अभी कोई लाइट नहीं है।",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "एक ही कमरे की लाइटें साथ, कमरे डैशबोर्ड के क्रम में; कमरे के भीतर नाम से।",
+  "✏️ Change the entities": "✏️ एंटिटी बदलें",
+  "Balanced": "संतुलित",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "बड़े लाइव अंक, स्रोत डैशबोर्ड के ऊर्जा अनुभाग से अपने आप, उसकी दिशा के साथ, लिए जाते हैं।",
+  "chosen here": "यहाँ चुना गया",
+  "Exporting": "ग्रिड को दे रहा है",
+  "Importing": "ग्रिड से ले रहा है",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "खाली छोड़ने पर ये स्रोत डैशबोर्ड के ऊर्जा अनुभाग से, उसकी दिशा के साथ, आते हैं: केवल वही चुनें जिन्हें बदलना है।",
+  "Producing": "उत्पादन कर रहा है",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "स्रोत डैशबोर्ड में ऊर्जा अनुभाग नहीं है: सेंसर यहाँ चुनें।",
+  "Using": "खपत कर रहा है",
 });

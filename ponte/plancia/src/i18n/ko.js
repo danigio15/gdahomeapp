@@ -5667,10 +5667,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "비워 두면 첫 페이지 방의 센서",
   "Every blind in the house": "집 안의 모든 블라인드",
   "from the dashboard": "대시보드에서",
-  "From the grid": "전력망에서",
   "Grid exchange": "전력망 교환",
   "House consumption": "집 소비 전력",
-  "House uses": "집 사용량",
   "How many cards on screen; the rest scroll": "화면에 표시할 카드 수; 나머지는 스크롤",
   "How many slots, and how big. In portrait columns and rows swap":
     "칸 수와 크기. 세로 방향에서는 열과 행이 바뀝니다",
@@ -5690,13 +5688,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "양수는 수전, 음수는 송전",
   "Power, in W or kW": "전력, W 또는 kW",
   "Right now, at home": "지금, 집에서",
-  "Solar makes": "태양광 생산 중",
   "Solar production": "태양광 발전량",
   "Temperature · Humidity · Lights": "온도 · 습도 · 조명",
   "Temperature on the rest screen": "대기 화면 온도",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "원본 대시보드의 카메라를 한꺼번에; 탭하면 하나를 전체 화면으로 엽니다.",
-  "To the grid": "전력망으로",
   "Unsaved changes: the tablet sees them after «Save».":
     "저장되지 않은 변경 사항: «저장» 후 태블릿에 반영됩니다.",
   "Empty: the ones from the dashboard's Music section": "비워 두면: 대시보드 음악 섹션의 플레이어",
@@ -5982,8 +5978,6 @@ export default Object.freeze({
   "Battery power": "배터리 전력",
   "Battery: charge": "배터리: 충전량",
   "Battery: power": "배터리: 전력",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "큰 실시간 숫자. 비워 두면 원본 대시보드의 에너지 섹션에서 그 방향대로 가져옵니다.",
   "Charging power": "충전 전력",
   "Discharging power": "방전 전력",
   "Drawn from the grid": "전력망에서 받음",
@@ -8513,4 +8507,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "각 장치의 온도와 빼기·더하기가 있는 공조 카드.",
   "The source dashboard has no lights yet.": "원본 대시보드에 아직 조명이 없습니다.",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "같은 방의 조명끼리, 방은 대시보드 순서로; 방 안에서는 이름순.",
+  "✏️ Change the entities": "✏️ 엔터티 변경",
+  "Balanced": "균형",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "큰 실시간 숫자. 원본 대시보드의 에너지 섹션에서 그 방향대로 자동으로 가져옵니다.",
+  "chosen here": "여기서 선택함",
+  "Exporting": "송전 중",
+  "Importing": "수전 중",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "비워 두면 원본 대시보드의 에너지 섹션에서 그 방향대로 가져옵니다. 바꿀 것만 고르세요.",
+  "Producing": "생산 중",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "원본 대시보드에 에너지 섹션이 없습니다. 여기서 센서를 고르세요.",
+  "Using": "소비 중",
 });

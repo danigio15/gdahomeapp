@@ -5725,10 +5725,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Leer: die des Raums der ersten Seite",
   "Every blind in the house": "Alle Rollläden im Haus",
   "from the dashboard": "aus dem Dashboard",
-  "From the grid": "Aus dem Netz",
   "Grid exchange": "Netzaustausch",
   "House consumption": "Hausverbrauch",
-  "House uses": "Das Haus verbraucht",
   "How many cards on screen; the rest scroll":
     "Wie viele Karten auf dem Bildschirm; der Rest scrollt",
   "How many slots, and how big. In portrait columns and rows swap":
@@ -5750,13 +5748,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Positiv wird bezogen, negativ eingespeist",
   "Power, in W or kW": "Leistung, in W oder kW",
   "Right now, at home": "Gerade jetzt, zu Hause",
-  "Solar makes": "Die Sonne liefert",
   "Solar production": "Solarproduktion",
   "Temperature · Humidity · Lights": "Temperatur · Luftfeuchtigkeit · Licht",
   "Temperature on the rest screen": "Temperatur auf dem Ruhebildschirm",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "Die Kameras des Quell-Dashboards, alle zusammen; ein Tippen öffnet eine im Vollbild.",
-  "To the grid": "Ins Netz",
   "Unsaved changes: the tablet sees them after «Save».":
     "Ungespeicherte Änderungen: das Tablet sieht sie nach «Speichern».",
   "Empty: the ones from the dashboard's Music section":
@@ -6046,8 +6042,6 @@ export default Object.freeze({
   "Battery power": "Batterieleistung",
   "Battery: charge": "Batterie: Ladestand",
   "Battery: power": "Batterie: Leistung",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Große Live-Werte. Leer gelassen, kommen sie aus dem Energie-Bereich des Quell-Dashboards, mit dessen Richtung.",
   "Charging power": "Ladeleistung",
   "Discharging power": "Entladeleistung",
   "Drawn from the grid": "Aus dem Netz bezogen",
@@ -8605,4 +8599,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "Die Klimakarten, mit den Graden, dem Minus und dem Plus jeder Einheit.",
   "The source dashboard has no lights yet.": "Das Quell-Dashboard hat noch keine Lichter.",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "Die desselben Raums zusammen, Räume in der Reihenfolge des Dashboards; innerhalb des Raums nach Name.",
+  "✏️ Change the entities": "✏️ Entitäten ändern",
+  "Balanced": "Ausgeglichen",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Große Live-Werte, von selbst aus dem Energie-Bereich des Quell-Dashboards übernommen, mit dessen Richtung.",
+  "chosen here": "hier gewählt",
+  "Exporting": "Einspeisung",
+  "Importing": "Bezug",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Leer gelassen, kommen sie aus dem Energie-Bereich des Quell-Dashboards, mit dessen Richtung: wähle nur die, die du ändern willst.",
+  "Producing": "Erzeugt",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "Das Quell-Dashboard hat keinen Energie-Bereich: wähle die Sensoren hier.",
+  "Using": "Verbraucht",
 });

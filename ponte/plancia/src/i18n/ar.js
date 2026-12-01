@@ -5646,10 +5646,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "فارغ: مستشعر غرفة الصفحة الأولى",
   "Every blind in the house": "كل ستائر المنزل",
   "from the dashboard": "من اللوحة",
-  "From the grid": "من الشبكة",
   "Grid exchange": "التبادل مع الشبكة",
   "House consumption": "استهلاك المنزل",
-  "House uses": "يستهلك المنزل",
   "How many cards on screen; the rest scroll": "كم بطاقة على الشاشة؛ الباقي يتمرر",
   "How many slots, and how big. In portrait columns and rows swap":
     "كم خانة وبأي حجم. في الوضع العمودي تتبادل الأعمدة والصفوف",
@@ -5670,13 +5668,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "الموجب سحب، والسالب ضخ",
   "Power, in W or kW": "القدرة، بالواط أو الكيلوواط",
   "Right now, at home": "الآن، في المنزل",
-  "Solar makes": "تنتج الشمس",
   "Solar production": "الإنتاج الشمسي",
   "Temperature · Humidity · Lights": "الحرارة · الرطوبة · الأضواء",
   "Temperature on the rest screen": "الحرارة على شاشة الراحة",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "كاميرات اللوحة المصدر، كلها معًا؛ لمسة تفتح إحداها بملء الشاشة.",
-  "To the grid": "إلى الشبكة",
   "Unsaved changes: the tablet sees them after «Save».":
     "تغييرات غير محفوظة: يراها الجهاز اللوحي بعد «حفظ».",
   "Empty: the ones from the dashboard's Music section": "فارغ: الموجودة في قسم الموسيقى في اللوحة",
@@ -5961,8 +5957,6 @@ export default Object.freeze({
   "Battery power": "قدرة البطارية",
   "Battery: charge": "البطارية: الشحن",
   "Battery: power": "البطارية: القدرة",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "أرقام كبيرة مباشرة. إن تُركت فارغة تؤخذ من قسم الطاقة في اللوحة المصدر، باتجاهها.",
   "Charging power": "قدرة الشحن",
   "Discharging power": "قدرة التفريغ",
   "Drawn from the grid": "مأخوذ من الشبكة",
@@ -8491,4 +8485,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "بطاقات المناخ، مع درجات كل وحدة وزري الناقص والزائد.",
   "The source dashboard has no lights yet.": "لا توجد أضواء في لوحة المصدر بعد.",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "أضواء الغرفة نفسها معًا، والغرف بترتيب اللوحة؛ وداخل الغرفة حسب الاسم.",
+  "✏️ Change the entities": "✏️ تغيير الكيانات",
+  "Balanced": "متوازنة",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "أرقام كبيرة مباشرة، تؤخذ تلقائيًا من قسم الطاقة في اللوحة المصدر، باتجاهها.",
+  "chosen here": "مختارة هنا",
+  "Exporting": "تصدير إلى الشبكة",
+  "Importing": "سحب من الشبكة",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "إن تُركت فارغة تؤخذ من قسم الطاقة في اللوحة المصدر، باتجاهها: اختر فقط ما تريد تغييره.",
+  "Producing": "ينتج",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "اللوحة المصدر ليس فيها قسم الطاقة: اختر المستشعرات هنا.",
+  "Using": "يستهلك",
 });

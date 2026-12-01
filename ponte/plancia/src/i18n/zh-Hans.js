@@ -5587,10 +5587,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "留空：使用第一页房间的传感器",
   "Every blind in the house": "家中所有百叶窗",
   "from the dashboard": "来自仪表板",
-  "From the grid": "从电网取电",
   "Grid exchange": "与电网交换",
   "House consumption": "家庭用电",
-  "House uses": "家庭用电",
   "How many cards on screen; the rest scroll": "屏幕上显示几张卡片；其余可滚动",
   "How many slots, and how big. In portrait columns and rows swap":
     "格子数量和大小。竖屏时行列互换",
@@ -5610,13 +5608,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "正值为取电，负值为送电",
   "Power, in W or kW": "功率，单位 W 或 kW",
   "Right now, at home": "此刻，在家",
-  "Solar makes": "太阳能发电",
   "Solar production": "太阳能发电量",
   "Temperature · Humidity · Lights": "温度 · 湿度 · 灯光",
   "Temperature on the rest screen": "待机屏幕温度",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "源仪表板的所有摄像头；轻点可全屏打开一个。",
-  "To the grid": "送入电网",
   "Unsaved changes: the tablet sees them after «Save».":
     "未保存的更改：点击「保存」后平板才会看到。",
   "Empty: the ones from the dashboard's Music section": "留空：使用仪表板音乐部分中的播放器",
@@ -5896,8 +5892,6 @@ export default Object.freeze({
   "Battery power": "电池功率",
   "Battery: charge": "电池：电量",
   "Battery: power": "电池：功率",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "实时大数字。留空时取自来源仪表板的能源部分，并沿用其方向。",
   "Charging power": "充电功率",
   "Discharging power": "放电功率",
   "Drawn from the grid": "从电网取电",
@@ -8411,4 +8405,16 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "空调卡片，带有每台设备的温度及其减号和加号。",
   "The source dashboard has no lights yet.": "源仪表板中还没有灯光。",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "同一房间的灯光放在一起，房间按仪表板顺序；房间内按名称。",
+  "✏️ Change the entities": "✏️ 更改实体",
+  "Balanced": "平衡",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "实时大数字，自动取自来源仪表板的能源部分，并沿用其方向。",
+  "chosen here": "在此选择",
+  "Exporting": "向电网送电",
+  "Importing": "从电网取电",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "留空时取自来源仪表板的能源部分，并沿用其方向：只选择要更改的。",
+  "Producing": "发电中",
+  "The source dashboard has no Energy section: pick the sensors here.": "来源仪表板没有能源部分：请在此选择传感器。",
+  "Using": "用电中",
 });

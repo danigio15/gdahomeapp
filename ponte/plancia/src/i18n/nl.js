@@ -5707,10 +5707,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Leeg: die van de kamer van de eerste pagina",
   "Every blind in the house": "Alle rolluiken in huis",
   "from the dashboard": "uit het dashboard",
-  "From the grid": "Van het net",
   "Grid exchange": "Uitwisseling met het net",
   "House consumption": "Verbruik van het huis",
-  "House uses": "Het huis verbruikt",
   "How many cards on screen; the rest scroll": "Hoeveel kaarten op het scherm; de rest scrolt",
   "How many slots, and how big. In portrait columns and rows swap":
     "Hoeveel plekken en hoe groot. Staand wisselen kolommen en rijen",
@@ -5730,13 +5728,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Positief wordt afgenomen, negatief teruggeleverd",
   "Power, in W or kW": "Vermogen, in W of kW",
   "Right now, at home": "Op dit moment, thuis",
-  "Solar makes": "De zon levert",
   "Solar production": "Zonne-opbrengst",
   "Temperature · Humidity · Lights": "Temperatuur · Luchtvochtigheid · Lichten",
   "Temperature on the rest screen": "Temperatuur op het rustscherm",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "De camera's van het brondashboard, allemaal samen; een tik opent er een op volledig scherm.",
-  "To the grid": "Naar het net",
   "Unsaved changes: the tablet sees them after «Save».":
     "Niet-opgeslagen wijzigingen: de tablet ziet ze na «Opslaan».",
   "Empty: the ones from the dashboard's Music section":
@@ -6025,8 +6021,6 @@ export default Object.freeze({
   "Battery power": "Batterijvermogen",
   "Battery: charge": "Batterij: lading",
   "Battery: power": "Batterij: vermogen",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Grote live getallen. Leeg gelaten komen ze uit de sectie Energie van het brondashboard, met de richting daarvan.",
   "Charging power": "Laadvermogen",
   "Discharging power": "Ontlaadvermogen",
   "Drawn from the grid": "Van het net afgenomen",
@@ -8577,4 +8571,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "De klimaatkaarten, met de graden, de min en de plus van elke unit.",
   "The source dashboard has no lights yet.": "Het brondashboard heeft nog geen lampen.",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "Die van dezelfde kamer samen, kamers in de volgorde van het dashboard; binnen de kamer op naam.",
+  "✏️ Change the entities": "✏️ Entiteiten wijzigen",
+  "Balanced": "In balans",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Grote live getallen, vanzelf uit de sectie Energie van het brondashboard, met de richting daarvan.",
+  "chosen here": "hier gekozen",
+  "Exporting": "Teruglevering",
+  "Importing": "Afname",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Leeg gelaten komen ze uit de sectie Energie van het brondashboard, met de richting daarvan: kies alleen wat je wilt wijzigen.",
+  "Producing": "Produceert",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "Het brondashboard heeft geen sectie Energie: kies hier de sensoren.",
+  "Using": "Verbruikt",
 });

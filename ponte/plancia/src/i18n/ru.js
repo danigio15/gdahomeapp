@@ -5705,10 +5705,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Пусто: из комнаты первой страницы",
   "Every blind in the house": "Все жалюзи в доме",
   "from the dashboard": "из панели",
-  "From the grid": "Из сети",
   "Grid exchange": "Обмен с сетью",
   "House consumption": "Потребление дома",
-  "House uses": "Дом потребляет",
   "How many cards on screen; the rest scroll":
     "Сколько карточек на экране; остальные прокручиваются",
   "How many slots, and how big. In portrait columns and rows swap":
@@ -5729,13 +5727,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Положительное — потребление, отрицательное — отдача",
   "Power, in W or kW": "Мощность, в Вт или кВт",
   "Right now, at home": "Прямо сейчас, дома",
-  "Solar makes": "Солнце даёт",
   "Solar production": "Солнечная выработка",
   "Temperature · Humidity · Lights": "Температура · Влажность · Свет",
   "Temperature on the rest screen": "Температура на экране покоя",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "Камеры исходной панели, все вместе; касание открывает одну на весь экран.",
-  "To the grid": "В сеть",
   "Unsaved changes: the tablet sees them after «Save».":
     "Несохранённые изменения: планшет увидит их после «Сохранить».",
   "Empty: the ones from the dashboard's Music section": "Пусто: те, что в разделе «Музыка» панели",
@@ -6022,8 +6018,6 @@ export default Object.freeze({
   "Battery power": "Мощность батареи",
   "Battery: charge": "Батарея: заряд",
   "Battery: power": "Батарея: мощность",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Крупные цифры в реальном времени. Если пусто, берутся из раздела «Энергия» исходной панели, с её направлением.",
   "Charging power": "Мощность заряда",
   "Discharging power": "Мощность разряда",
   "Drawn from the grid": "Взято из сети",
@@ -8563,4 +8557,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "Карточки климата с градусами, минусом и плюсом каждого блока.",
   "The source dashboard has no lights yet.": "На исходной панели пока нет светильников.",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "Светильники одной комнаты вместе, комнаты в порядке панели; внутри комнаты — по имени.",
+  "✏️ Change the entities": "✏️ Изменить сущности",
+  "Balanced": "В балансе",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Крупные цифры в реальном времени, сами берутся из раздела «Энергия» исходной панели, с её направлением.",
+  "chosen here": "выбрано здесь",
+  "Exporting": "Отдаёт в сеть",
+  "Importing": "Берёт из сети",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Если пусто, берутся из раздела «Энергия» исходной панели, с её направлением: выберите только те, что нужно изменить.",
+  "Producing": "Производит",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "В исходной панели нет раздела «Энергия»: выберите датчики здесь.",
+  "Using": "Потребляет",
 });

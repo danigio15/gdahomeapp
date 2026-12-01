@@ -5685,10 +5685,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "空欄: 最初のページの部屋のもの",
   "Every blind in the house": "家中のブラインド",
   "from the dashboard": "ダッシュボードから",
-  "From the grid": "系統から",
   "Grid exchange": "系統との電力のやり取り",
   "House consumption": "家の消費電力",
-  "House uses": "家の消費",
   "How many cards on screen; the rest scroll": "画面に表示するカード数。残りはスクロール",
   "How many slots, and how big. In portrait columns and rows swap":
     "スロットの数と大きさ。縦向きでは列と行が入れ替わります",
@@ -5708,13 +5706,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "正は買電、負は売電",
   "Power, in W or kW": "電力 (W または kW)",
   "Right now, at home": "今、家で",
-  "Solar makes": "太陽光の発電",
   "Solar production": "太陽光発電量",
   "Temperature · Humidity · Lights": "温度 · 湿度 · 照明",
   "Temperature on the rest screen": "待機画面の温度",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "元のダッシュボードのカメラをまとめて表示。タップで1台を全画面で開きます。",
-  "To the grid": "系統へ",
   "Unsaved changes: the tablet sees them after «Save».":
     "未保存の変更: 「保存」後にタブレットに反映されます。",
   "Empty: the ones from the dashboard's Music section":
@@ -6004,8 +6000,6 @@ export default Object.freeze({
   "Battery power": "バッテリー電力",
   "Battery: charge": "バッテリー：残量",
   "Battery: power": "バッテリー：電力",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "大きなライブ数値。空欄の場合は元のダッシュボードのエネルギー欄から、その向きのまま取得します。",
   "Charging power": "充電電力",
   "Discharging power": "放電電力",
   "Drawn from the grid": "系統から買電",
@@ -8544,4 +8538,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "空調カード。各ユニットの温度とマイナス・プラス付き。",
   "The source dashboard has no lights yet.": "元のダッシュボードにはまだライトがありません。",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "同じ部屋のライトをまとめ、部屋はダッシュボードの順、部屋の中では名前順。",
+  "✏️ Change the entities": "✏️ エンティティを変更",
+  "Balanced": "均衡",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "大きなライブ数値。元のダッシュボードのエネルギー欄から自動で、その向きのまま取得します。",
+  "chosen here": "ここで選択",
+  "Exporting": "売電中",
+  "Importing": "買電中",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "空欄の場合は元のダッシュボードのエネルギー欄から、その向きのまま取得します。変更したいものだけ選んでください。",
+  "Producing": "発電中",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "元のダッシュボードにエネルギー欄がありません。ここでセンサーを選んでください。",
+  "Using": "消費中",
 });

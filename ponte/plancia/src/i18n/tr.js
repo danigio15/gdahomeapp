@@ -5683,10 +5683,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Boş: ilk sayfanın odasındaki",
   "Every blind in the house": "Evdeki tüm panjurlar",
   "from the dashboard": "panodan",
-  "From the grid": "Şebekeden",
   "Grid exchange": "Şebeke alışverişi",
   "House consumption": "Ev tüketimi",
-  "House uses": "Ev tüketiyor",
   "How many cards on screen; the rest scroll": "Ekranda kaç kart; gerisi kayar",
   "How many slots, and how big. In portrait columns and rows swap":
     "Kaç yer ve ne büyüklükte. Dikeyde sütunlar ve satırlar yer değiştirir",
@@ -5706,13 +5704,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Pozitif çekilir, negatif verilir",
   "Power, in W or kW": "Güç, W veya kW",
   "Right now, at home": "Şu anda, evde",
-  "Solar makes": "Güneş üretiyor",
   "Solar production": "Güneş üretimi",
   "Temperature · Humidity · Lights": "Sıcaklık · Nem · Işıklar",
   "Temperature on the rest screen": "Dinlenme ekranındaki sıcaklık",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "Kaynak panonun kameraları, hepsi bir arada; bir dokunuş birini tam ekran açar.",
-  "To the grid": "Şebekeye",
   "Unsaved changes: the tablet sees them after «Save».":
     "Kaydedilmemiş değişiklikler: tablet bunları «Kaydet»ten sonra görür.",
   "Empty: the ones from the dashboard's Music section": "Boş: panonun Müzik bölümündekiler",
@@ -6002,8 +5998,6 @@ export default Object.freeze({
   "Battery power": "Batarya gücü",
   "Battery: charge": "Batarya: şarj",
   "Battery: power": "Batarya: güç",
-  "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.":
-    "Büyük canlı sayılar. Boş bırakılırsa kaynak panonun Enerji bölümünden, onun yönüyle alınır.",
   "Charging power": "Şarj gücü",
   "Discharging power": "Deşarj gücü",
   "Drawn from the grid": "Şebekeden çekilen",
@@ -8544,4 +8538,17 @@ export default Object.freeze({
   "The climate cards, with each unit's degrees and its minus and plus.": "Her birimin derecesi, eksisi ve artısıyla iklim kartları.",
   "The source dashboard has no lights yet.": "Kaynak panelde henüz ışık yok.",
   "Those of the same room together, rooms in the dashboard's order; by name within each room.": "Aynı odadakiler bir arada, odalar panelin sırasıyla; oda içinde ada göre.",
+  "✏️ Change the entities": "✏️ Varlıkları değiştir",
+  "Balanced": "Dengede",
+  "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.":
+    "Büyük canlı sayılar, kaynak panonun Enerji bölümünden kendiliğinden, onun yönüyle alınır.",
+  "chosen here": "burada seçildi",
+  "Exporting": "Şebekeye veriyor",
+  "Importing": "Şebekeden çekiyor",
+  "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.":
+    "Boş bırakılırsa kaynak panonun Enerji bölümünden, onun yönüyle alınır: yalnızca değiştirmek istediklerini seç.",
+  "Producing": "Üretiyor",
+  "The source dashboard has no Energy section: pick the sensors here.":
+    "Kaynak panonun Enerji bölümü yok: sensörleri burada seç.",
+  "Using": "Tüketiyor",
 });
