@@ -67,8 +67,6 @@ import {
   calendarioPulito,
   capacitaDellaBatteria,
   caselleSolariDa,
-  cavoDalloStato,
-  codiceDellaRicarica,
   comandoAccensione,
   comandoLivello,
   comandoObiettivo,
@@ -84,7 +82,6 @@ import {
   eDellaWallbox,
   eIlTotaleTravestito,
   eUnaBatteria,
-  eUnaLettera,
   eUnaMoto,
   eUnaPresenzaStabile,
   editedVehicle,
@@ -182,7 +179,7 @@ import {
   vehiclePhoto,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-SWINHXBA.js";
+} from "../../chunk-SL6SAWIX.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -215,7 +212,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-D5OXUPKB.js";
+} from "../../chunk-HBYCIIBB.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -232,10 +229,12 @@ import {
   BLOCCHI,
   BLOCCO_DEL_METEO,
   BLOCCO_INTESTAZIONE,
+  CAMPI_DELL_AUTO,
   CAMPI_DEUMIDIFICATORE,
   CAMPO_INGRESSI,
   CAMPO_ZONE,
   CANALI_PER_GRUPPO,
+  CAPACITA_DI_SERIE,
   CAPELLI,
   CARNAGIONI,
   CASELLA_DELLO_SCATTATO,
@@ -270,6 +269,7 @@ import {
   COSE_ACCANTO,
   DIPINTA_KEY,
   DOMINI_DELLE_LUCI,
+  DOMINI_DELL_AUTO,
   DOMINI_DEL_CAMPANELLO,
   EVENTO_FOTO_DEL_RIPOSO,
   EVENTO_PIATTAFORME,
@@ -345,6 +345,7 @@ import {
   apriLaSchedaDellEntita,
   assistAcceso,
   attesaPer,
+  autoDellaPagina,
   avatar3dACaso,
   avvisoPulito,
   cEQualcunoInCasa,
@@ -399,6 +400,7 @@ import {
   domandaStatistiche,
   domandaStoriaLeggera,
   durataDellaDeriva,
+  durataInParole,
   eNotteAllOra,
   eRiservata,
   eScattatoAdesso,
@@ -437,6 +439,7 @@ import {
   ilModoChiedeIlCodice,
   ilVerdettoPeggiore,
   impiantoScelto,
+  inKilowatt,
   inMillimetri,
   indirizzoDellaFoto,
   ingressiDellaCentrale,
@@ -488,6 +491,7 @@ import {
   mettiILoghiDelleRadio,
   mettiLaScena,
   miniaturaInMemoria,
+  minutiDallaDurata,
   modoCheDisinserisce,
   modoDalServizio,
   modoSuMisuraAcceso,
@@ -523,9 +527,11 @@ import {
   opzioniDelCampanello,
   opzioniDellAssistente,
   oraDi,
+  oraDiArrivo,
   oraPulita,
   ordineDeiBlocchi,
   ordinePossibile,
+  oreEMinuti,
   overridesPerCentrale,
   parolaDelQuando,
   parolaDellaCondizione,
@@ -544,7 +550,9 @@ import {
   preparaLEditorDelRadar,
   previsioniDelMeteo,
   prezzoUnicoDiAcquisto,
+  proposteDellAuto,
   qualcheSogliaScritta,
+  quandoFinisce,
   quickClimateHint,
   quickClimatePresetOf,
   quickClimateSteps,
@@ -591,6 +599,7 @@ import {
   tastoDelClimaRapido,
   telecamereDellaFonte,
   telecamereVisibili,
+  tempoDellaRicarica,
   tintaDellaPagina,
   tipoDelCampanello,
   tipoDellEntita,
@@ -614,7 +623,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EUUHTCMR.js";
+} from "../../chunk-H3KKCZHK.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -637,6 +646,8 @@ import {
   canonicalArtworkType,
   carBrandVisual,
   catalogLabel,
+  cavoDalloStato,
+  codiceDellaRicarica,
   comeStaIlVarco,
   conLaRiga,
   conLeRighe,
@@ -649,6 +660,7 @@ import {
   disegnoGiaNellaCasella,
   eUnContatto,
   eUnVarco,
+  eUnaLettera,
   energyBalance,
   energyCost,
   energyPercentages,
@@ -703,7 +715,7 @@ import {
   varchiConfigurati,
   varchiDaImportare,
   varchiDiCasa
-} from "../../chunk-ZA5FMGMV.js";
+} from "../../chunk-LSABAVXZ.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -787,10 +799,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-JSWEYDUW.js";
+} from "../../chunk-HYLA6PTL.js";
 import {
   pivotKey
-} from "../../chunk-DBBU5GWL.js";
+} from "../../chunk-SUNULXPO.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -4460,8 +4472,8 @@ function residuoNonMisurato(casa3, misurati = [], period = "instant") {
   if (totale === null || totale < 0) return null;
   let somma4 = 0;
   for (const valore3 of misurati) {
-    const numero51 = finiteOrNull2(valore3);
-    if (numero51 !== null && numero51 > 0) somma4 += numero51;
+    const numero50 = finiteOrNull2(valore3);
+    if (numero50 !== null && numero50 > 0) somma4 += numero50;
   }
   const resto = totale - somma4;
   const minimo = period === "instant" ? RESIDUO_MINIMO_W : RESIDUO_MINIMO_KWH;
@@ -6714,8 +6726,8 @@ var pulito6 = (valore3) => String(valore3 ?? "").trim();
 var minuscolo = (valore3) => pulito6(valore3).toLowerCase();
 var finito = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
-  const numero51 = Number(String(valore3).replace(",", "."));
-  return Number.isFinite(numero51) ? numero51 : null;
+  const numero50 = Number(String(valore3).replace(",", "."));
+  return Number.isFinite(numero50) ? numero50 : null;
 };
 var senzaSeparatori = (valore3) => minuscolo(valore3).replace(/[\s_\-.]+/g, "");
 var MUTO = /^(unknown|unavailable|none|null|)$/i;
@@ -6942,8 +6954,8 @@ var eUnEntita = (testo3) => /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/.test(testo3);
 function valoreDelParametro(grezzo2) {
   const testo3 = pulito6(grezzo2);
   if (/^(true|false)$/i.test(testo3)) return testo3.toLowerCase() === "true";
-  const numero51 = finito(testo3);
-  if (numero51 != null && /^-?\d+([.,]\d+)?$/.test(testo3)) return numero51;
+  const numero50 = finito(testo3);
+  if (numero50 != null && /^-?\d+([.,]\d+)?$/.test(testo3)) return numero50;
   return testo3;
 }
 function leggiIlComando(testo3, states = {}) {
@@ -7327,7 +7339,7 @@ function parolaDellaFase(lettura4) {
   if (lettura4.fase === "pronta") return suo(lettura4, t("Pronta", "Ready"), t("Pronto", "Ready"));
   return suo(lettura4, t("Spenta", "Off"), t("Spento", "Off"));
 }
-function durataInParole(secondi) {
+function durataInParole2(secondi) {
   if (secondi == null) return "";
   if (secondi < 60) return t("meno di un minuto", "under a minute");
   const minuti2 = minutiCheMancano(secondi);
@@ -7337,7 +7349,7 @@ function durataInParole(secondi) {
   return resto ? t(`${ore3} h ${resto} min`, `${ore3} h ${resto} min`) : t(`${ore3} h`, `${ore3} h`);
 }
 function prontaFra(lettura4) {
-  const durata5 = durataInParole(lettura4.rimasti);
+  const durata5 = durataInParole2(lettura4.rimasti);
   return suo(
     lettura4,
     t(`Pronta fra ${durata5}`, `Ready in ${durata5}`),
@@ -12142,7 +12154,7 @@ function letturaDellaVoce(voce2, states = {}, resolve = (valore3) => valore3, li
   const grezzo2 = pulito12(stato?.state).toLowerCase();
   const muto2 = MUTI2.has(grezzo2);
   const dominio7 = entity2.split(".")[0] || "";
-  const numero51 = Number(stato?.state);
+  const numero50 = Number(stato?.state);
   const presenti = stato?.attributes && typeof stato.attributes === "object" ? stato.attributes : {};
   const attributi = [];
   for (const scelto of voce2.attributi || []) {
@@ -12168,7 +12180,7 @@ function letturaDellaVoce(voce2, states = {}, resolve = (valore3) => valore3, li
     acceso: !muto2 && STATI_ACCESI.has(grezzo2),
     /* Un numero con la sua unita' si mostra com'e'; il resto e' una parola di
      * stato, e la traduce chi disegna. */
-    numero: Number.isFinite(numero51) && grezzo2 !== "" && !MUTI2.has(grezzo2) ? numero51 : null,
+    numero: Number.isFinite(numero50) && grezzo2 !== "" && !MUTI2.has(grezzo2) ? numero50 : null,
     unita: pulito12(stato?.attributes?.unit_of_measurement),
     stato: muto2 ? "" : pulito12(stato?.state),
     comandabile: COMANDABILI.has(dominio7),
@@ -12489,88 +12501,10 @@ function nomeDellaLettura(nome, { unita: unita3 = "" } = {}) {
   return parole5.join(" ");
 }
 
-// src/core/il-tempo-della-ricarica.js
-var CAPACITA_DI_SERIE = 70;
-var numero5 = (valore3) => {
-  if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
-  const letto = Number(valore3);
-  return Number.isFinite(letto) ? letto : null;
-};
-function inKilowatt(potenza2, unita3 = "") {
-  const letto = numero5(potenza2);
-  if (letto === null) return null;
-  const nome = String(unita3 || "").trim().toLowerCase();
-  if (nome === "kw") return letto;
-  if (nome === "w") return letto / 1e3;
-  return letto > 100 ? letto / 1e3 : letto;
-}
-function tempoDellaRicarica({
-  codice = "",
-  soc = null,
-  target = null,
-  kilowatt = null,
-  capacita = CAPACITA_DI_SERIE,
-  minutiDellAuto = null
-} = {}) {
-  const adesso2 = numero5(soc);
-  const limite = numero5(target);
-  const potenza2 = numero5(kilowatt);
-  const pacco = numero5(capacita) || CAPACITA_DI_SERIE;
-  if (adesso2 !== null && adesso2 >= 100) return { stato: "completa", minuti: null };
-  if (adesso2 !== null && limite !== null && adesso2 >= limite)
-    return { stato: "raggiunto", minuti: null };
-  const dettiDallAuto = numero5(minutiDellAuto);
-  if (codice === "C" && dettiDallAuto !== null && dettiDallAuto > 0)
-    return { stato: "carica", minuti: Math.max(1, Math.round(dettiDallAuto)) };
-  if (codice !== "C" || potenza2 === null || potenza2 <= 0 || adesso2 === null || limite === null)
-    return { stato: "attesa", minuti: null };
-  const kwh3 = (limite - adesso2) / 100 * pacco;
-  if (kwh3 <= 0) return { stato: "raggiunto", minuti: null };
-  return { stato: "carica", minuti: Math.max(1, Math.round(kwh3 / potenza2 * 60)) };
-}
-function oreEMinuti(minuti2) {
-  const totale = numero5(minuti2);
-  if (totale === null || totale < 0) return "";
-  return `${Math.floor(totale / 60)}H ${totale % 60}M`;
-}
-function oraDiArrivo(minuti2, adesso2 = Date.now()) {
-  const totale = numero5(minuti2);
-  if (totale === null || totale < 0) return null;
-  return new Date(adesso2 + totale * 6e4);
-}
-function minutiDallaDurata(valore3, unita3 = "") {
-  const letto = numero5(typeof valore3 === "string" ? valore3.trim() : valore3);
-  if (letto === null || letto < 0) return null;
-  const nome = String(unita3 || "").trim().toLowerCase();
-  if (nome === "s") return letto / 60;
-  if (nome === "h") return letto * 60;
-  if (nome === "d") return letto * 1440;
-  return letto;
-}
-function durataInParole2(minuti2) {
-  const totale = numero5(minuti2);
-  if (totale === null || totale < 0) return "";
-  const tondo2 = Math.round(totale);
-  if (tondo2 < 60) return `${tondo2} min`;
-  const ore3 = Math.floor(tondo2 / 60);
-  const resto = tondo2 % 60;
-  return resto ? `${ore3} h ${resto} min` : `${ore3} h`;
-}
-function quandoFinisce(minuti2, adesso2 = Date.now()) {
-  const fine = oraDiArrivo(minuti2, adesso2);
-  if (!fine) return null;
-  const oggi = new Date(adesso2);
-  const domani2 = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() + 1);
-  const dopodomani = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() + 2);
-  const ora6 = `${fine.getHours()}:${String(fine.getMinutes()).padStart(2, "0")}`;
-  const giorno2 = fine < domani2 ? "oggi" : fine < dopodomani ? "domani" : "poi";
-  return { giorno: giorno2, ora: ora6, fine };
-}
-
 // src/core/auto-termica.js
 var pulito13 = (valore3) => String(valore3 ?? "").trim();
 var minuscolo3 = (valore3) => pulito13(valore3).toLowerCase();
-var numero6 = (valore3) => {
+var numero5 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || pulito13(valore3) === "") return null;
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
@@ -12977,14 +12911,14 @@ function senzaParentesi(etichetta3) {
 }
 function coordinateDelLuogo(attributi) {
   const a = attributi && typeof attributi === "object" ? attributi : {};
-  const lat = numero6(a.latitude ?? a.lat);
-  const lon = numero6(a.longitude ?? a.lon ?? a.lng);
+  const lat = numero5(a.latitude ?? a.lat);
+  const lon = numero5(a.longitude ?? a.lon ?? a.lng);
   if (lat === null || lon === null) return null;
   if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || lat === 0 && lon === 0) return null;
   const testo3 = (valore3) => typeof valore3 === "string" ? valore3.trim() : "";
   const via = [testo3(a.street), testo3(a.house_number)].filter(Boolean).join(" ");
   const indirizzo = testo3(a.address) || testo3(a.formatted_address) || testo3(a.indirizzo) || [via, testo3(a.city) || testo3(a.town)].filter(Boolean).join(", ");
-  const precisione = numero6(a.gps_accuracy);
+  const precisione = numero5(a.gps_accuracy);
   return { lat, lon, precisione: precisione === null ? null : Math.max(0, precisione), indirizzo };
 }
 function linkDellaMappa(coordinate) {
@@ -13042,7 +12976,7 @@ function allarmeDalloStato(stato) {
   return null;
 }
 function batteriaDalloStato(stato, unita3 = "", { classe: classe3 = "" } = {}) {
-  const n = numero6(minuscolo3(stato));
+  const n = numero5(minuscolo3(stato));
   if (n === null) return null;
   const dichiarata = pulito13(unita3);
   if (/^mv$/i.test(dichiarata)) return { valore: n / 1e3, unita: "V" };
@@ -13064,7 +12998,7 @@ function laBatteriaDellaCasella(stato, entita3 = "") {
   const attributi = stato.attributes || {};
   const unita3 = pulito13(attributi.unit_of_measurement);
   const classe3 = minuscolo3(attributi.device_class);
-  const n = numero6(grezzo2.replace(",", "."));
+  const n = numero5(grezzo2.replace(",", "."));
   if (n === null) return { soc: null, servizio: null };
   const nomi = `${pulito13(entita3 || stato.entity_id)} ${pulito13(attributi.friendly_name)}`;
   const tensione = /^m?v$/i.test(unita3) || classe3 === "voltage";
@@ -13106,7 +13040,7 @@ function istanteDetto(quando5, { lingua: lingua9 = "it", adesso: adesso2 = Date.
 function pneumaticiDalloStato(stato, unita3 = "") {
   const voce2 = minuscolo3(stato);
   if (!voce2) return null;
-  const n = numero6(voce2);
+  const n = numero5(voce2);
   if (n !== null) return { pressione: n, unita: pulito13(unita3) || "bar", avviso: null };
   if (/^(on|true|low|bass[ao]|warning|avviso|problem)$/.test(voce2))
     return { pressione: null, unita: "", avviso: true };
@@ -13152,7 +13086,7 @@ function letturaTermica(mappa2 = {}, states = {}, resolve = null) {
     if (!muto2)
       switch (voce2.tipo) {
         case "percento": {
-          const n = numero6(grezzo2);
+          const n = numero5(grezzo2);
           valore3 = n === null ? null : Math.max(0, Math.min(100, n));
           break;
         }
@@ -13165,7 +13099,7 @@ function letturaTermica(mappa2 = {}, states = {}, resolve = null) {
         case "km":
         case "litri":
         case "misura":
-          valore3 = numero6(grezzo2);
+          valore3 = numero5(grezzo2);
           break;
         case "marcia":
           valore3 = marciaDalloStato(grezzo2);
@@ -13212,9 +13146,9 @@ function letturaTermica(mappa2 = {}, states = {}, resolve = null) {
   fuori.batteriaServizioUnita = servizio2 ? servizio2.unita : "%";
   const autonomia = statoDi7("dm.ev_autonomia");
   const odometro = statoDi7("dm.ev_odometro");
-  fuori.autonomia = autonomia.entity ? numero6(autonomia.stato?.state) : null;
+  fuori.autonomia = autonomia.entity ? numero5(autonomia.stato?.state) : null;
   fuori.autonomiaUnita = pulito13(autonomia.stato?.attributes?.unit_of_measurement) || "km";
-  fuori.odometro = odometro.entity ? numero6(odometro.stato?.state) : null;
+  fuori.odometro = odometro.entity ? numero5(odometro.stato?.state) : null;
   fuori.odometroUnita = pulito13(odometro.stato?.attributes?.unit_of_measurement) || "km";
   fuori.attenzione = fuori.allarme === "scattato" || fuori.portiere === "aperte" && fuori.motore === false || pneumaticiInAvviso(fuori) || fuori.carburante !== null && fuori.carburante !== void 0 && fuori.carburante <= 10;
   fuori.qualcosa = Object.keys(fuori.caselle).length > 0;
@@ -14952,8 +14886,8 @@ function sincronizzaCapacita(casella7) {
 function scriviLaCapacita(valore3) {
   const { auto, casa: casa3 } = diChiParlaLaScheda();
   const scritto3 = clean(valore3).replace(",", ".");
-  const numero51 = Number(scritto3);
-  const nuovo = scritto3 === "" ? "" : Number.isFinite(numero51) && numero51 > 0 ? scritto3 : null;
+  const numero50 = Number(scritto3);
+  const nuovo = scritto3 === "" ? "" : Number.isFinite(numero50) && numero50 > 0 ? scritto3 : null;
   if (nuovo === null) return false;
   if (!casa3 && !auto) {
     state14.capacitaInBozza = nuovo;
@@ -16025,7 +15959,7 @@ senzaCadere(installAutoTermica);
 // src/core/le-voci-del-target.js
 var clean9 = (value) => String(value ?? "").trim();
 var QUANTE_AL_MASSIMO = 25;
-var numero7 = (valore3) => {
+var numero6 = (valore3) => {
   const letto = Number(valore3);
   return Number.isFinite(letto) ? letto : null;
 };
@@ -16034,8 +15968,8 @@ function vocePerOpzione(opzione) {
   if (!valore3) return null;
   return { valore: valore3, testo: /^\d+(?:[.,]\d+)?$/.test(valore3) ? `${valore3}%` : valore3 };
 }
-function quanteCifre(numero51) {
-  const scritto3 = String(numero51);
+function quanteCifre(numero50) {
+  const scritto3 = String(numero50);
   if (scritto3.includes("e") || scritto3.includes("E") || !scritto3.includes(".")) return 0;
   return scritto3.split(".")[1].length;
 }
@@ -16052,9 +15986,9 @@ function primoScalino(min, suo2, max, mio) {
   return min;
 }
 function vociDaiNumeri(attributi) {
-  const min = numero7(attributi?.min);
-  const max = numero7(attributi?.max);
-  const passo = numero7(attributi?.step);
+  const min = numero6(attributi?.min);
+  const max = numero6(attributi?.max);
+  const passo = numero6(attributi?.step);
   if (min === null || max === null || max <= min) return [];
   const suo2 = passo && passo > 0 ? passo : 1;
   let mio = suo2;
@@ -16090,8 +16024,8 @@ function conQuellaDiAdesso(voci3, stato) {
   const scritto3 = clean9(stato?.state).replace(",", ".");
   const adesso2 = Number.parseFloat(scritto3);
   if (!Number.isFinite(adesso2)) return voci3;
-  const min = numero7(stato?.attributes?.min);
-  const max = numero7(stato?.attributes?.max);
+  const min = numero6(stato?.attributes?.min);
+  const max = numero6(stato?.attributes?.max);
   if (min !== null && adesso2 < min || max !== null && adesso2 > max) return voci3;
   const suo2 = { valore: scritto3, testo: `${scritto3}%` };
   return [...voci3, suo2].sort(
@@ -16368,7 +16302,7 @@ function statoUmanoEV(codice) {
   if (voce2 === "n") return t("Non in carica", "Not charging");
   return "";
 }
-var numero8 = (valore3) => {
+var numero7 = (valore3) => {
   const letto = Number.parseFloat(String(valore3 ?? "").replace(",", "."));
   return Number.isFinite(letto) ? letto : null;
 };
@@ -16389,8 +16323,8 @@ function quantoManca() {
   const codice = codiceDellaRicaricaAdesso();
   return tempoDellaRicarica({
     codice,
-    soc: numero8(liveState("dm.ev_batteria_auto")?.state),
-    target: numero8(liveState("dm.ev_target_soc")?.state),
+    soc: numero7(liveState("dm.ev_batteria_auto")?.state),
+    target: numero7(liveState("dm.ev_target_soc")?.state),
     kilowatt: kilowattDellaColonnina() ?? kilowattDellAuto(),
     minutiDellAuto: codice === "C" ? minutiDettiDallAuto() : null,
     /* La capacita' si chiede solo quando serve, cioe' quando c'e' un conto da
@@ -16421,7 +16355,7 @@ function fineInParole(esito2, adesso2 = Date.now()) {
 function paroleCorteDelTempo(esito2) {
   if (esito2?.stato === "completa") return t("Carica completa", "Fully charged");
   if (esito2?.stato === "raggiunto") return t("Target raggiunto", "Target reached");
-  if (esito2?.stato === "carica" && esito2.minuti != null) return durataInParole2(esito2.minuti);
+  if (esito2?.stato === "carica" && esito2.minuti != null) return durataInParole(esito2.minuti);
   return t("In attesa", "Standing by");
 }
 function fineCorta(esito2, adesso2 = Date.now()) {
@@ -16497,7 +16431,7 @@ function scriviLaSessione() {
   const stato = liveState("dm.ev_energia_sessione");
   const grezzo2 = clean(stato?.state);
   const muto2 = !grezzo2 || /^(unknown|unavailable|none)$/i.test(grezzo2);
-  const kwh3 = muto2 ? null : inKilowattora(numero8(grezzo2), stato?.attributes?.unit_of_measurement);
+  const kwh3 = muto2 ? null : inKilowattora(numero7(grezzo2), stato?.attributes?.unit_of_measurement);
   const testo3 = kwh3 === null ? "—" : lEnergiaInParole(kwh3, { decimali: Math.abs(kwh3) < 10 ? 2 : 1 });
   const perche7 = kwh3 !== null ? "" : stato ? t(
     "Il contatore della sessione non sta rispondendo.",
@@ -16558,7 +16492,7 @@ if (doc?.readyState === "loading") {
 
 // src/core/pool-model.js
 var clean10 = (value) => String(value ?? "").trim();
-var numero9 = (value) => {
+var numero8 = (value) => {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -16628,10 +16562,10 @@ function poolRunKey(pool = {}, index = 0) {
 }
 function poolTargetHours(pool = {}, temperature = null) {
   if (pool.autoHours) {
-    const temp = numero9(temperature);
+    const temp = numero8(temperature);
     if (temp !== null) return Math.round(Math.min(12, Math.max(2, temp / 2)) * 2) / 2;
   }
-  const hours = numero9(pool.filterHours);
+  const hours = numero8(pool.filterHours);
   return hours === null || hours <= 0 ? 8 : hours;
 }
 function poolRunToday(stored = {}, today = "") {
@@ -16644,7 +16578,7 @@ var SCALDABAGNI_KEY = "cd_scaldabagni";
 var BASE_ACQUA = 15;
 var TOLLERANZA = 0.5;
 var clean11 = (value) => String(value ?? "").trim();
-var numero10 = (valore3) => {
+var numero9 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const dato2 = Number(valore3);
   return Number.isFinite(dato2) ? dato2 : null;
@@ -16690,18 +16624,18 @@ function entitaDiUnoScaldabagno(row) {
   ].map(clean11).filter(Boolean);
 }
 function quotaVersoObiettivo(temperatura, obiettivo, base = BASE_ACQUA) {
-  const ora6 = numero10(temperatura);
-  const meta = numero10(obiettivo);
+  const ora6 = numero9(temperatura);
+  const meta = numero9(obiettivo);
   if (ora6 === null || meta === null) return null;
-  const fondo = numero10(base) ?? BASE_ACQUA;
+  const fondo = numero9(base) ?? BASE_ACQUA;
   const corsa = meta - fondo;
   if (corsa <= 0) return ora6 >= meta ? 1 : 0;
   return Math.min(1, Math.max(0, (ora6 - fondo) / corsa));
 }
 function statoScaldabagno({ acceso: acceso5, temperatura, obiettivo } = {}) {
   if (acceso5 === false) return "spento";
-  const ora6 = numero10(temperatura);
-  const meta = numero10(obiettivo);
+  const ora6 = numero9(temperatura);
+  const meta = numero9(obiettivo);
   if (acceso5 === null && ora6 === null) return "ignoto";
   if (ora6 === null || meta === null) return acceso5 === true ? "scalda" : "ignoto";
   return ora6 >= meta - TOLLERANZA ? "pronto" : "scalda";
@@ -16720,16 +16654,16 @@ function letturaScaldabagno(row = {}, states = {}, resolve = (value) => value) {
   };
   const principale = leggi3(row.entity);
   const attributi = principale?.attributes || {};
-  const temperatura = numero10(attributi.current_temperature) ?? numero10(leggi3(row.temperatura)?.state);
-  const obiettivoAttributo = numero10(attributi.temperature);
-  const obiettivo = obiettivoAttributo ?? numero10(leggi3(row.obiettivo)?.state) ?? /* L'obiettivo puo' stare su un termostato — «target preso dall'entita' del
+  const temperatura = numero9(attributi.current_temperature) ?? numero9(leggi3(row.temperatura)?.state);
+  const obiettivoAttributo = numero9(attributi.temperature);
+  const obiettivo = obiettivoAttributo ?? numero9(leggi3(row.obiettivo)?.state) ?? /* L'obiettivo puo' stare su un termostato — «target preso dall'entita' del
    * termostato» — e li' e' un attributo, non lo stato. */
-  numero10(leggi3(row.obiettivo)?.attributes?.temperature);
+  numero9(leggi3(row.obiettivo)?.attributes?.temperature);
   const interruttore6 = leggi3(row.interruttore);
   const acceso5 = accesoDalloStato2(interruttore6?.state) ?? (principale ? accesoDalloStato2(principale.state) : null);
-  const potenza2 = numero10(leggi3(row.potenza)?.state);
-  const energia = numero10(leggi3(row.energia)?.state);
-  const base = numero10(attributi.min_temp) ?? BASE_ACQUA;
+  const potenza2 = numero9(leggi3(row.potenza)?.state);
+  const energia = numero9(leggi3(row.energia)?.state);
+  const base = numero9(attributi.min_temp) ?? BASE_ACQUA;
   const vera2 = (riferimento2) => {
     const chiave2 = clean11(riferimento2);
     if (!chiave2) return "";
@@ -16795,7 +16729,7 @@ var CASELLE_UPS = Object.freeze([
   { campo: "temperatura", tipo: "gradi" }
 ]);
 var clean12 = (value) => String(value ?? "").trim();
-var numero11 = (valore3) => {
+var numero10 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const dato2 = Number(valore3);
   return Number.isFinite(dato2) ? dato2 : null;
@@ -16846,7 +16780,7 @@ function elencoUps(stored) {
   const presi = /* @__PURE__ */ new Set();
   return grezzi.map((gruppo2, posizione) => normalizzaUps(gruppo2, posizione)).filter((gruppo2) => gruppo2.name || entitaDellUps(gruppo2).length).map((gruppo2) => {
     let uid = gruppo2[CAMPO_UID_UPS];
-    for (let numero51 = 2; presi.has(uid); numero51 += 1) uid = `${gruppo2[CAMPO_UID_UPS]}-${numero51}`;
+    for (let numero50 = 2; presi.has(uid); numero50 += 1) uid = `${gruppo2[CAMPO_UID_UPS]}-${numero50}`;
     presi.add(uid);
     return uid === gruppo2[CAMPO_UID_UPS] ? gruppo2 : { ...gruppo2, [CAMPO_UID_UPS]: uid };
   });
@@ -16881,13 +16815,13 @@ function entitaDellUps(config) {
 function statoUps({ rete, batteria, scarica: scarica2 } = {}) {
   if (rete === false) return scarica2 === true ? "scarica" : "batteria";
   if (rete === true) {
-    const carica2 = numero11(batteria);
+    const carica2 = numero10(batteria);
     return carica2 !== null && carica2 < BATTERIA_BASSA ? "ricarica" : "rete";
   }
   return "ignoto";
 }
 function autonomiaInMinuti(stato) {
-  const grezza = numero11(stato?.state);
+  const grezza = numero10(stato?.state);
   if (grezza === null) return null;
   const convertita = inMinuti(grezza, stato?.attributes?.unit_of_measurement);
   if (convertita === null) return grezza;
@@ -16911,17 +16845,17 @@ function letturaUps(config, states = {}, resolve = (value) => value) {
   const dallaCasella = reteEntita ? reteDalloStato(reteEntita.state) : null;
   const dallaCasellaGirata = dallaCasella === null ? null : dato2.invertita ? !dallaCasella : dallaCasella;
   const rete = dallaCasellaGirata ?? (statoEntita ? reteDalloStato(statoEntita.state) : null);
-  const batteria = numero11(leggi3(dato2.batteria)?.state);
+  const batteria = numero10(leggi3(dato2.batteria)?.state);
   const scarica2 = (statoEntita ? batteriaScaricaDalloStato(statoEntita.state) : false) || batteria !== null && batteria < BATTERIA_BASSA;
   return {
     name: dato2.name,
     rete,
     batteria,
-    carico: numero11(leggi3(dato2.carico)?.state),
+    carico: numero10(leggi3(dato2.carico)?.state),
     autonomia: autonomiaInMinuti(leggi3(dato2.autonomia)),
-    tensione: numero11(leggi3(dato2.tensione)?.state),
-    potenza: numero11(leggi3(dato2.potenza)?.state),
-    temperatura: numero11(leggi3(dato2.temperatura)?.state),
+    tensione: numero10(leggi3(dato2.tensione)?.state),
+    potenza: numero10(leggi3(dato2.potenza)?.state),
+    temperatura: numero10(leggi3(dato2.temperatura)?.state),
     scarica: scarica2,
     stato: statoUps({ rete, batteria, scarica: scarica2 }),
     /* Quando la scatola chiede attenzione: la rete caduta, o la batteria sotto
@@ -17080,7 +17014,7 @@ function eventoModificabile(evento, capacita) {
 function eventoCancellabile(evento, capacita) {
   return Boolean(capacita?.cancella && clean13(evento?.uid));
 }
-var due = (numero51) => String(numero51).padStart(2, "0");
+var due = (numero50) => String(numero50).padStart(2, "0");
 function giornoDiCasella(istante7) {
   const quando5 = new Date(istante7);
   return `${quando5.getFullYear()}-${due(quando5.getMonth() + 1)}-${due(quando5.getDate())}`;
@@ -17090,13 +17024,13 @@ function oraDiCasella(istante7) {
   return `${due(quando5.getHours())}:${due(quando5.getMinutes())}`;
 }
 function istanteDaCaselle(giorno2, ora6) {
-  const [anno, mese, numero51] = clean13(giorno2).split("-").map(Number);
-  if (!Number.isFinite(anno) || !Number.isFinite(mese) || !Number.isFinite(numero51)) return null;
+  const [anno, mese, numero50] = clean13(giorno2).split("-").map(Number);
+  if (!Number.isFinite(anno) || !Number.isFinite(mese) || !Number.isFinite(numero50)) return null;
   const [ore3, minuti2] = clean13(ora6).split(":").map(Number);
   return new Date(
     anno,
     mese - 1,
-    numero51,
+    numero50,
     Number.isFinite(ore3) ? ore3 : 0,
     Number.isFinite(minuti2) ? minuti2 : 0,
     0,
@@ -17304,9 +17238,9 @@ function etichettaDelGiorno(giorno2, adesso2 = Date.now(), parole5 = PAROLE_CALE
   if (giorno2 === oggi) return dette.oggi;
   const domani2 = chiaveDelGiorno2(ilGiornoDopo(adesso2));
   if (giorno2 === domani2) return dette.domani;
-  const [anno, mese, numero51] = clean13(giorno2).split("-").map(Number);
+  const [anno, mese, numero50] = clean13(giorno2).split("-").map(Number);
   if (!Number.isFinite(anno)) return clean13(giorno2);
-  const data = new Date(anno, mese - 1, numero51);
+  const data = new Date(anno, mese - 1, numero50);
   try {
     return data.toLocaleDateString(lingua9 || void 0, {
       weekday: "long",
@@ -17835,7 +17769,7 @@ senzaCadere(installCalendarioModifica);
 // src/core/allerte-model.js
 var pulito15 = (valore3) => String(valore3 ?? "").trim();
 var minuscolo4 = (valore3) => pulito15(valore3).toLowerCase();
-var numero12 = (valore3) => {
+var numero11 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || pulito15(valore3) === "") return null;
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
@@ -17908,7 +17842,7 @@ function attributo2(stato, nomi) {
 }
 var MIGLIA_IN_KM = 1.609344;
 function inChilometri(valore3, unita3) {
-  const n = numero12(valore3);
+  const n = numero11(valore3);
   if (n == null) return null;
   const u = pulito15(unita3).toLowerCase();
   if (u === "mi" || u === "mile" || u === "miles" || u === "miglia") return n * MIGLIA_IN_KM;
@@ -17926,8 +17860,8 @@ var piuAlto = (...livelli) => livelli.reduce(
 function leggiTerremoti(voce2, stati4) {
   const principale = stati4.entity;
   const dominio7 = voce2.entity.split(".")[0];
-  const conteggio = dominio7 === "geo_location" ? null : numero12(principale?.state);
-  const magnitudo = numero12(stati4.magnitudo?.state) ?? numero12(
+  const conteggio = dominio7 === "geo_location" ? null : numero11(principale?.state);
+  const magnitudo = numero11(stati4.magnitudo?.state) ?? numero11(
     attributo2(principale, ["magnitude", "magnitudo", "mag", "last_magnitude", "max_magnitude"])
   );
   const distanza3 = inChilometri(stati4.distanza?.state, stati4.distanza?.attributes?.unit_of_measurement) ?? (dominio7 === "geo_location" ? inChilometri(principale?.state, principale?.attributes?.unit_of_measurement) : inChilometri(attributo2(principale, ["distance", "distanza", "last_distance"]), null));
@@ -17990,7 +17924,7 @@ function leggiMeteo(voce2, stati4) {
 }
 var FULMINI_RECENTI_MS = 60 * 60 * 1e3;
 function leggiFulmini(voce2, stati4, adesso2) {
-  const conteggio = numero12(stati4.entity?.state);
+  const conteggio = numero11(stati4.entity?.state);
   const distanza3 = inChilometri(stati4.distanza?.state, stati4.distanza?.attributes?.unit_of_measurement) ?? inChilometri(attributo2(stati4.entity, ["distance", "distanza"]), null);
   const quando5 = daQuando(stati4.entity) ?? daQuando(stati4.distanza);
   const recente = quando5 == null || adesso2 - quando5 <= FULMINI_RECENTI_MS;
@@ -18025,7 +17959,7 @@ function livelloDellaParola(parola2) {
 function leggiUnPolline(chiave2, stato) {
   if (!stato || MUTI3.has(minuscolo4(stato.state))) return null;
   const unita3 = pulito15(stato?.attributes?.unit_of_measurement);
-  const indice = numero12(minuscolo4(stato.state));
+  const indice = numero11(minuscolo4(stato.state));
   const categoria = pulito15(
     attributo2(stato, ["Category", "category", "level", "level_text", "livello"])
   );
@@ -18044,7 +17978,7 @@ function leggiPollini(voce2, stati4) {
   const principale = stati4.entity;
   const grezzo2 = minuscolo4(principale?.state);
   const unita3 = pulito15(principale?.attributes?.unit_of_measurement);
-  const indice = numero12(grezzo2);
+  const indice = numero11(grezzo2);
   let livello = livelloDellIndice(indice, unita3);
   if (livello === null) {
     const parola2 = grezzo2 || minuscolo4(attributo2(principale, ["level", "level_text", "livello"]));
@@ -18098,7 +18032,7 @@ function leggiUnDisagio(stato) {
   if (!stato || MUTI3.has(minuscolo4(stato.state))) return null;
   const grezzo2 = parolaNormalizzata(stato.state);
   const unita3 = pulito15(stato?.attributes?.unit_of_measurement);
-  const gradi10 = gradiInCelsius(numero12(minuscolo4(stato.state)), unita3);
+  const gradi10 = gradiInCelsius(numero11(minuscolo4(stato.state)), unita3);
   let livello = "quiete";
   if (gradi10 != null) {
     if (gradi10 >= 41) livello = "allarme";
@@ -18163,15 +18097,15 @@ function luogoDelVolo(volo, lato) {
 function leggiVoli(voce2, stati4) {
   const principale = stati4.entity;
   const elenco11 = Array.isArray(principale?.attributes?.flights) ? principale.attributes.flights : [];
-  const conteggio = numero12(principale?.state) ?? elenco11.length;
+  const conteggio = numero11(principale?.state) ?? elenco11.length;
   const voci3 = elenco11.slice(0, VOLI_MOSTRATI).map((volo) => ({
     numero: pulito15(volo?.flight_number || volo?.callsign || volo?.id),
     compagnia: pulito15(volo?.airline_short || volo?.airline || volo?.airline_iata),
     aereo: pulito15(volo?.aircraft_model || volo?.aircraft_code),
     /* La targa dell'aeroplano: chi guarda in su e fotografa la cerca. */
     targa: pulito15(volo?.aircraft_registration),
-    quota: numero12(volo?.altitude),
-    distanza: numero12(volo?.distance),
+    quota: numero11(volo?.altitude),
+    distanza: numero11(volo?.distance),
     da: luogoDelVolo(volo, "origin"),
     a: luogoDelVolo(volo, "destination")
   }));
@@ -18181,7 +18115,7 @@ var SCIOPERI_MOSTRATI = 5;
 function leggiScioperi(voce2, stati4, adesso2) {
   const principale = stati4.entity;
   const elenco11 = Array.isArray(attributo2(principale, ["strikes", "scioperi", "events"])) ? attributo2(principale, ["strikes", "scioperi", "events"]) : [];
-  const conteggio = numero12(principale?.state) ?? elenco11.length;
+  const conteggio = numero11(principale?.state) ?? elenco11.length;
   const oggi = new Date(adesso2);
   const voci3 = elenco11.slice(0, SCIOPERI_MOSTRATI).map((sciopero) => {
     const quando5 = Date.parse(
@@ -18217,7 +18151,7 @@ function leggiTreni(voce2, stati4) {
   const principale = stati4.entity;
   const grezzo2 = pulito15(principale?.state);
   const soppresso = SOPPRESSO.test(grezzo2) || SOPPRESSO.test(pulito15(attributo2(principale, ["stato", "status", "state_text"])));
-  const ritardo = numero12(grezzo2) ?? numero12(attributo2(principale, ["ritardo", "delay", "delay_minutes", "minuti_ritardo"]));
+  const ritardo = numero11(grezzo2) ?? numero11(attributo2(principale, ["ritardo", "delay", "delay_minutes", "minuti_ritardo"]));
   const treno = pulito15(
     attributo2(principale, ["treno", "train", "train_number", "numero_treno", "categoria"])
   );
@@ -19098,7 +19032,7 @@ senzaCadere(installAllerte);
 
 // src/core/citofono-e-posta.js
 var clean14 = (valore3) => String(valore3 ?? "").trim();
-var numero13 = (valore3) => {
+var numero12 = (valore3) => {
   const n = Number.parseFloat(String(valore3 ?? "").replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
@@ -19131,7 +19065,7 @@ function comandoDiApertura(entity2, states = {}) {
   const verbo = APERTURE[dominio7];
   if (!verbo) return null;
   if (dominio7 === "lock") {
-    const funzioni = numero13(states?.[pulita3]?.attributes?.supported_features) || 0;
+    const funzioni = numero12(states?.[pulita3]?.attributes?.supported_features) || 0;
     const scatta = (funzioni & SERRATURA_APRE) === SERRATURA_APRE;
     return {
       domain: dominio7,
@@ -19157,7 +19091,7 @@ function normalizzaCitofono(input = {}, indice = 0) {
 }
 function normalizzaCassetta(input = {}, indice = 0) {
   const dato2 = input && typeof input === "object" && !Array.isArray(input) ? input : {};
-  const soglia3 = numero13(dato2.soglia);
+  const soglia3 = numero12(dato2.soglia);
   return conservaIlConfigurato(
     {
       id: clean14(dato2.id) || `cassetta-${indice + 1}`,
@@ -19211,7 +19145,7 @@ var muto = (stato) => {
 };
 function apertaAdesso(stato, soglia3) {
   if (!stato || muto(stato)) return null;
-  const lux = numero13(stato.state);
+  const lux = numero12(stato.state);
   if (lux !== null) return lux >= soglia3;
   return acceso(stato);
 }
@@ -19239,13 +19173,13 @@ function letturaDellaCassetta(voce2 = {}, states = {}, ritiriAMano2 = null, arri
   const ritiro = conf.ritiro ? states?.[conf.ritiro] : null;
   const soloSportello = !conf.posta && Boolean(conf.ritiro);
   const aperta2 = conf.ritiro ? apertaAdesso(ritiro, conf.soglia) : null;
-  const visto = numero13(arriviVisti2?.[conf.id]);
+  const visto = numero12(arriviVisti2?.[conf.id]);
   const arrivata = soloSportello ? aperta2 === true ? quando2(ritiro) : visto : !conf.posta ? null : acceso(posta) ? quando2(posta) : visto ?? quando2(posta);
   const daSensore = soloSportello || !conf.ritiro ? null : quando2(ritiro);
-  const aMano = numero13(ritiriAMano2?.[conf.id]);
+  const aMano = numero12(ritiriAMano2?.[conf.id]);
   const ritirata = daSensore === null ? aMano : aMano === null ? daSensore : Math.max(daSensore, aMano);
   const sorgente = conf.posta ? posta : soloSportello ? ritiro : null;
-  const contatore = conf.contatore ? numero13(states?.[conf.contatore]?.state) : null;
+  const contatore = conf.contatore ? numero12(states?.[conf.contatore]?.state) : null;
   return {
     id: conf.id,
     nome: conf.nome || clean14(sorgente?.attributes?.friendly_name) || conf.posta || conf.ritiro,
@@ -19284,7 +19218,7 @@ function arriviDaRicordare(input = {}, states = {}, visti = null) {
     const aperto2 = soloSportello ? apertaAdesso(sorgente, voce2.soglia) === true : acceso(sorgente);
     if (!aperto2) continue;
     const salita = quando2(sorgente);
-    if (salita === null || numero13(prima[voce2.id]) === salita) continue;
+    if (salita === null || numero12(prima[voce2.id]) === salita) continue;
     if (dopo === prima) dopo = { ...prima };
     dopo[voce2.id] = salita;
   }
@@ -19726,16 +19660,16 @@ function installCitofono() {
 senzaCadere(installCitofono);
 
 // src/core/giorni-alla-soglia.js
-var numero14 = (valore3) => {
+var numero13 = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
 var GIORNO_MS = 864e5;
 function giorniAllaSoglia(serie2, { soglia: soglia3, salto = 1, punti: minimoDiPunti = 3, giorni: minimoDiGiorni = 0 } = {}) {
-  const limite = numero14(soglia3);
+  const limite = numero13(soglia3);
   if (limite === null) return null;
-  const punti = (Array.isArray(serie2) ? serie2 : []).map((voce2) => ({ x: Number(voce2?.quando) / GIORNO_MS, y: numero14(voce2?.valore) })).filter((p) => Number.isFinite(p.x) && p.y !== null).sort((a, b) => a.x - b.x);
+  const punti = (Array.isArray(serie2) ? serie2 : []).map((voce2) => ({ x: Number(voce2?.quando) / GIORNO_MS, y: numero13(voce2?.valore) })).filter((p) => Number.isFinite(p.x) && p.y !== null).sort((a, b) => a.x - b.x);
   let inizio = 0;
   for (let i = 1; i < punti.length; i += 1) if (punti[i].y > punti[i - 1].y + salto) inizio = i;
   const usati = punti.slice(inizio);
@@ -19759,7 +19693,7 @@ function giorniAllaSoglia(serie2, { soglia: soglia3, salto = 1, punti: minimoDiP
 // src/core/medie-di-ogni-ora.js
 var H = 36e5;
 var pulito17 = (valore3) => String(valore3 ?? "").trim();
-var numero15 = (valore3) => {
+var numero14 = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -19784,12 +19718,12 @@ function inizioDelSecchiello(voce2) {
 }
 function serieDelleMedieDiOgniOra(risposta, entity2) {
   const elenco11 = risposta?.[pulito17(entity2)];
-  return (Array.isArray(elenco11) ? elenco11 : []).map((voce2) => ({ quando: inizioDelSecchiello(voce2), valore: numero15(voce2?.mean) })).filter((punto3) => punto3.quando !== null && punto3.valore !== null).map((punto3) => ({ quando: punto3.quando + H / 2, valore: punto3.valore })).sort((a, b) => a.quando - b.quando);
+  return (Array.isArray(elenco11) ? elenco11 : []).map((voce2) => ({ quando: inizioDelSecchiello(voce2), valore: numero14(voce2?.mean) })).filter((punto3) => punto3.quando !== null && punto3.valore !== null).map((punto3) => ({ quando: punto3.quando + H / 2, valore: punto3.valore })).sort((a, b) => a.quando - b.quando);
 }
 
 // src/core/l-acquario-di-casa.js
 var pulito18 = (valore3) => String(valore3 ?? "").trim();
-var numero16 = (valore3) => {
+var numero15 = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -19946,7 +19880,7 @@ function righeDaImportare(states = {}, config, nomeDi15 = (entity2) => entity2, 
     const genere = genereDelSensore(entity2, stato, tipo);
     if (!genere || !generi.includes(genere)) continue;
     const grezzo2 = pulito18(stato?.state).toLowerCase();
-    if (entity2.startsWith("sensor.") && !MUTI4.has(grezzo2) && numero16(stato?.state) === null)
+    if (entity2.startsWith("sensor.") && !MUTI4.has(grezzo2) && numero15(stato?.state) === null)
       continue;
     righe4.push({
       entity: entity2,
@@ -20009,7 +19943,7 @@ function letturaDellaRiga(riga4, states = {}, nomeDi15 = (entity2) => entity2, t
       basso: tace2 ? null : classe3 === "moisture" ? !acceso5 : acceso5
     });
   }
-  const valore3 = tace2 ? null : numero16(stato?.state);
+  const valore3 = tace2 ? null : numero15(stato?.state);
   const muto2 = valore3 === null;
   if (genere === "livello")
     return Object.freeze({
@@ -20017,12 +19951,12 @@ function letturaDellaRiga(riga4, states = {}, nomeDi15 = (entity2) => entity2, t
       muto: muto2,
       binario: false,
       valore: valore3,
-      soglia: numero16(riga4?.soglia),
+      soglia: numero15(riga4?.soglia),
       basso: null
     });
   const serie2 = forcellaDiSerie(genere, base.unita, tipo);
-  const minimo = numero16(riga4?.minimo) ?? serie2?.minimo ?? null;
-  const massimo = numero16(riga4?.massimo) ?? serie2?.massimo ?? null;
+  const minimo = numero15(riga4?.minimo) ?? serie2?.minimo ?? null;
+  const massimo = numero15(riga4?.massimo) ?? serie2?.massimo ?? null;
   const forcella = minimo !== null && massimo !== null && massimo > minimo;
   return Object.freeze({
     ...base,
@@ -20042,7 +19976,7 @@ function livelliDaSeguire(letture = []) {
   ).map((lettura4) => lettura4.entity);
 }
 function nellaForcella(valore3, minimo, massimo) {
-  const n = numero16(valore3);
+  const n = numero15(valore3);
   if (n === null || minimo === null || massimo === null) return "";
   if (n < minimo) return "low";
   if (n > massimo) return "high";
@@ -20068,7 +20002,7 @@ function mezzanotte(ms) {
   return giorno2.getTime();
 }
 function cambioDAcqua(config, adesso2) {
-  const ogni = Math.max(1, Math.round(numero16(config?.ogni) ?? CAMBIO_OGNI_GIORNI));
+  const ogni = Math.max(1, Math.round(numero15(config?.ogni) ?? CAMBIO_OGNI_GIORNI));
   const ultimo = Date.parse(pulito18(config?.cambio));
   if (!Number.isFinite(ultimo))
     return { ultimo: null, ogni, giorni: null, fra: null, scaduto: false };
@@ -20085,7 +20019,7 @@ function conIlCambio(config, quando5) {
   return fuori;
 }
 function puliziaDelTerrario(config, adesso2) {
-  const scritto3 = numero16(config?.ogni);
+  const scritto3 = numero15(config?.ogni);
   const ultimo = Date.parse(pulito18(config?.pulizia));
   if (scritto3 === null && !Number.isFinite(ultimo)) return null;
   if (scritto3 !== null) return cambioDAcqua({ ogni: scritto3, cambio: config?.pulizia }, adesso2);
@@ -20124,7 +20058,7 @@ function comeStaLAcquario(letture = [], { serie: serie2 = {}, config = {}, adess
   return {
     tipo: tipoValido(config?.specie),
     vasca: nomeDellaVasca(config),
-    litri: numero16(config?.litri),
+    litri: numero15(config?.litri),
     misure,
     livelli,
     comandi,
@@ -20416,12 +20350,12 @@ var SOGLIE_DI_SERIE = Object.freeze({
   collare: 20
 });
 var CHIAVI_SOGLIE = Object.freeze(Object.keys(SOGLIE_DI_SERIE));
-var numero17 = (valore3) => {
+var numero16 = (valore3) => {
   const letto = Number.parseFloat(valore3);
   return Number.isFinite(letto) ? letto : null;
 };
 function sogliaScritta(valore3, difetto) {
-  const letto = numero17(valore3);
+  const letto = numero16(valore3);
   if (letto === null || letto < 0) return difetto;
   return letto;
 }
@@ -20658,7 +20592,7 @@ function minutiDa(stato, adesso2) {
   const riferimento2 = Number(adesso2);
   if (!Number.isFinite(riferimento2) || riferimento2 <= 0) return null;
   if (/^-?\d+(?:[.,]\d+)?$/.test(valore3)) {
-    const letto = numero17(valore3.replace(",", "."));
+    const letto = numero16(valore3.replace(",", "."));
     if (letto === null) return null;
     if (letto > 1e12) return Math.max(0, Math.round((riferimento2 - letto) / 6e4));
     if (letto > 1e9) return Math.max(0, Math.round((riferimento2 - letto * 1e3) / 6e4));
@@ -20706,7 +20640,7 @@ function lettura(campo6, entita3, states, adesso2) {
     voce2.minuti = minutiDa(stato, adesso2);
     return voce2;
   }
-  const letto = numero17(grezzo2);
+  const letto = numero16(grezzo2);
   if (letto !== null) voce2.valore = letto;
   else if (SCARSO.test(grezzo2)) voce2.scarso = true;
   else if (!PIENO.test(grezzo2)) voce2.scarso = false;
@@ -20847,18 +20781,18 @@ function minutiDelGiorno(ora6) {
   if (!pezzi2) return null;
   return Number(pezzi2[1]) * 60 + Number(pezzi2[2]);
 }
-function numero18(value) {
+function numero17(value) {
   if (value === null || value === void 0 || clean15(value) === "") return null;
   const convertito = Number(value);
   return Number.isFinite(convertito) ? convertito : null;
 }
 function percentuale3(value) {
-  const convertito = numero18(value);
+  const convertito = numero17(value);
   if (convertito == null) return null;
   return Math.max(0, Math.min(100, convertito));
 }
 function durata(value) {
-  const convertito = numero18(value);
+  const convertito = numero17(value);
   if (convertito == null || convertito <= 0) return null;
   return Math.max(1, Math.min(480, Math.round(convertito)));
 }
@@ -26746,8 +26680,8 @@ function testoLettura(voce2) {
   }
   if (voce2.minuti !== null) return quantoFa(voce2.minuti);
   if (voce2.valore !== null) {
-    const numero51 = Math.round(voce2.valore * 10) / 10;
-    return voce2.unita ? `${numero51} ${voce2.unita}` : String(numero51);
+    const numero50 = Math.round(voce2.valore * 10) / 10;
+    return voce2.unita ? `${numero50} ${voce2.unita}` : String(numero50);
   }
   return voce2.stato;
 }
@@ -27167,7 +27101,7 @@ function installAnimaliSection() {
 
 // src/core/contatori-di-casa.js
 var pulito20 = (valore3) => String(valore3 ?? "").trim();
-var numero19 = (valore3) => {
+var numero18 = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -27214,7 +27148,7 @@ function litriPerUnita(unita3) {
   return LITRI_PER_UNITA[u] ?? LITRI_PER_UNITA[u.toLowerCase()] ?? null;
 }
 function comeSiDiceIlVolume(litri2) {
-  const n = numero19(litri2);
+  const n = numero18(litri2);
   if (n === null) return null;
   if (Math.abs(n) < 1e3) return { valore: Math.round(n), unita: "L", decimali: 0 };
   const metri = n / 1e3;
@@ -27239,7 +27173,7 @@ function litriAlMinutoPerUnita(unita3) {
   return LITRI_AL_MINUTO[pulito20(unita3)] ?? null;
 }
 function inLitriAlMinuto(valore3, unita3) {
-  const n = numero19(valore3);
+  const n = numero18(valore3);
   const fattore = litriAlMinutoPerUnita(unita3);
   return n === null || fattore === null ? null : n * fattore;
 }
@@ -27253,30 +27187,30 @@ function barPerUnita(unita3) {
   return BAR_PER_UNITA[pulito20(unita3)] ?? null;
 }
 function inBar2(valore3, unita3) {
-  const n = numero19(valore3);
+  const n = numero18(valore3);
   const fattore = barPerUnita(unita3);
   return n === null || fattore === null ? null : n * fattore;
 }
 var FORCELLA_DELLA_PRESSIONE = Object.freeze({ minimo: 2, massimo: 4 });
 function giudizioDellaPressione(bar, { minimo, massimo } = {}) {
-  const valore3 = numero19(bar);
+  const valore3 = numero18(bar);
   if (valore3 === null) return "";
-  const basso = numero19(minimo) ?? FORCELLA_DELLA_PRESSIONE.minimo;
-  const alto = numero19(massimo) ?? FORCELLA_DELLA_PRESSIONE.massimo;
+  const basso = numero18(minimo) ?? FORCELLA_DELLA_PRESSIONE.minimo;
+  const alto = numero18(massimo) ?? FORCELLA_DELLA_PRESSIONE.massimo;
   if (valore3 < basso) return "low";
   if (valore3 > alto) return "high";
   return "ok";
 }
 var KWH_PER_METRO_CUBO = 10.7;
 function kwhDelGas(metriCubi2, coefficiente = KWH_PER_METRO_CUBO) {
-  const m = numero19(metriCubi2);
-  const c = numero19(coefficiente);
+  const m = numero18(metriCubi2);
+  const c = numero18(coefficiente);
   if (m === null) return null;
   return m * (c !== null && c > 0 ? c : KWH_PER_METRO_CUBO);
 }
 function quantoCosta(metriCubi2, prezzoAlMetroCubo) {
-  const m = numero19(metriCubi2);
-  const p = numero19(prezzoAlMetroCubo);
+  const m = numero18(metriCubi2);
+  const p = numero18(prezzoAlMetroCubo);
   if (m === null || p === null || p <= 0) return null;
   return m * p;
 }
@@ -27351,7 +27285,7 @@ function letturaDelContatore(riga4, stato, nomeDi15 = (entity2) => entity2) {
   const entity2 = pulito20(riga4?.entity);
   const genere = genereValido2(riga4?.genere) || genereDelSensore2(entity2, stato) || "acqua";
   const unita3 = pulito20(stato?.attributes?.unit_of_measurement);
-  const grezzo2 = MUTI6.has(pulito20(stato?.state).toLowerCase()) ? null : numero19(stato?.state);
+  const grezzo2 = MUTI6.has(pulito20(stato?.state).toLowerCase()) ? null : numero18(stato?.state);
   return Object.freeze({
     entity: entity2,
     name: pulito20(riga4?.name) || pulito20(nomeDi15(entity2)) || entity2,
@@ -27363,11 +27297,11 @@ function letturaDelContatore(riga4, stato, nomeDi15 = (entity2) => entity2) {
     bar: genere === "pressione" ? inBar2(grezzo2, unita3) : null,
     litriAlMinuto: genere === "portata" ? inLitriAlMinuto(grezzo2, unita3) : null,
     da: istanteDelCambio2(stato),
-    prezzo: numero19(riga4?.prezzo),
-    coefficiente: numero19(riga4?.coefficiente),
-    minimo: numero19(riga4?.minimo),
-    massimo: numero19(riga4?.massimo),
-    soglia: numero19(riga4?.soglia)
+    prezzo: numero18(riga4?.prezzo),
+    coefficiente: numero18(riga4?.coefficiente),
+    minimo: numero18(riga4?.minimo),
+    massimo: numero18(riga4?.massimo),
+    soglia: numero18(riga4?.soglia)
   });
 }
 function contatoriDiCasa(states = {}, config, nomeDi15 = (entity2) => entity2) {
@@ -27426,7 +27360,7 @@ function consumiDallaRisposta(risposta, entity2, adesso2) {
     somme[dove3] = (somme[dove3] ?? 0) + valore3;
   };
   for (const { quando: quando5, voce: voce2 } of elenco11) {
-    const cambio = numero19(voce2.change);
+    const cambio = numero18(voce2.change);
     if (cambio === null) continue;
     const meta = quando5 + GIORNO_MS3 / 2;
     const giorno2 = chiaveDelGiorno3(meta);
@@ -27453,7 +27387,7 @@ function domandaDelleOre(entita3, adesso2) {
   };
 }
 function oreDallaRisposta(risposta, entity2) {
-  return secchielli(risposta, entity2).map(({ voce: voce2 }) => numero19(voce2.change));
+  return secchielli(risposta, entity2).map(({ voce: voce2 }) => numero18(voce2.change));
 }
 function domandaDelSale(entita3, adesso2) {
   return {
@@ -27466,12 +27400,12 @@ function domandaDelSale(entita3, adesso2) {
   };
 }
 function serieDalleStatistiche(risposta, entity2) {
-  return secchielli(risposta, entity2).map(({ quando: quando5, voce: voce2 }) => ({ quando: quando5 + GIORNO_MS3 / 2, valore: numero19(voce2.mean) })).filter((punto3) => punto3.valore !== null);
+  return secchielli(risposta, entity2).map(({ quando: quando5, voce: voce2 }) => ({ quando: quando5 + GIORNO_MS3 / 2, valore: numero18(voce2.mean) })).filter((punto3) => punto3.valore !== null);
 }
 function serieDallaStoria(righe4) {
   const perGiorno = /* @__PURE__ */ new Map();
   for (const riga4 of Array.isArray(righe4) ? righe4 : []) {
-    const valore3 = numero19(riga4?.stato);
+    const valore3 = numero18(riga4?.stato);
     if (valore3 === null || !Number.isFinite(riga4?.quando)) continue;
     const chiave2 = chiaveDelGiorno3(riga4.quando);
     const prima = perGiorno.get(chiave2);
@@ -27483,10 +27417,10 @@ function serieDallaStoria(righe4) {
 var ORE_PRIMA_DELLA_PERDITA = 3;
 var PAUSA_CHE_NON_FERMA_MS = 60 * 1e3;
 function scorreDa(righe4, { adesso: adesso2, da = -Infinity, soglia: soglia3 = 0 } = {}) {
-  const limite = numero19(soglia3) ?? 0;
+  const limite = numero18(soglia3) ?? 0;
   return avvioDallaStoria(righe4, {
     inFunzione: (stato) => {
-      const n = numero19(stato);
+      const n = numero18(stato);
       return n !== null && n > limite;
     },
     adesso: adesso2,
@@ -27497,17 +27431,17 @@ function scorreDa(righe4, { adesso: adesso2, da = -Infinity, soglia: soglia3 = 0
 function giudizioDellaPerdita(scorre, { adesso: adesso2, ore: ore3 = ORE_PRIMA_DELLA_PERDITA } = {}) {
   if (!scorre || !Number.isFinite(scorre.quando)) return { perdita: false, ore: 0 };
   const durata5 = Math.max(0, (Number(adesso2) - scorre.quando) / 36e5);
-  const soglia3 = numero19(ore3) ?? ORE_PRIMA_DELLA_PERDITA;
+  const soglia3 = numero18(ore3) ?? ORE_PRIMA_DELLA_PERDITA;
   return { perdita: durata5 >= soglia3, ore: durata5, certo: scorre.certo !== false };
 }
 function nessunaOraFerma(ore3) {
-  const elenco11 = (Array.isArray(ore3) ? ore3 : []).map(numero19);
+  const elenco11 = (Array.isArray(ore3) ? ore3 : []).map(numero18);
   if (elenco11.length < 24) return false;
   return elenco11.slice(-24).every((consumo) => consumo !== null && consumo > 0);
 }
 var SALE_DA_RICOMPRARE = 10;
 function giorniDiSale(serie2, { soglia: soglia3 = SALE_DA_RICOMPRARE } = {}) {
-  return giorniAllaSoglia(serie2, { soglia: numero19(soglia3) ?? SALE_DA_RICOMPRARE, salto: 1 });
+  return giorniAllaSoglia(serie2, { soglia: numero18(soglia3) ?? SALE_DA_RICOMPRARE, salto: 1 });
 }
 function comeStaIlSale(lettura4, serie2 = []) {
   const soglia3 = lettura4?.soglia ?? SALE_DA_RICOMPRARE;
@@ -27523,7 +27457,7 @@ function comeStaIlSale(lettura4, serie2 = []) {
   let livello = null;
   if (pulito20(lettura4.unita) === "%") livello = valore3;
   else {
-    const massimo = Math.max(valore3, ...punti.map((p) => numero19(p?.valore) ?? 0));
+    const massimo = Math.max(valore3, ...punti.map((p) => numero18(p?.valore) ?? 0));
     livello = massimo > 0 ? valore3 / massimo * 100 : null;
   }
   return {
@@ -27584,7 +27518,7 @@ function storiaConAdesso(storia, lettura4) {
     const ultima = righe4.reduce((a, b) => b.quando > (a?.quando ?? -Infinity) ? b : a, null);
     const quando5 = Number.isFinite(lettura4.da) ? lettura4.da : ultima?.quando ?? -Infinity;
     if (!ultima || quando5 >= ultima.quando) righe4.push({ stato: String(lettura4.valore), quando: quando5 });
-    else if (numero19(ultima.stato) !== lettura4.valore)
+    else if (numero18(ultima.stato) !== lettura4.valore)
       righe4.push({ stato: String(lettura4.valore), quando: ultima.quando });
   }
   return righe4;
@@ -28468,7 +28402,7 @@ senzaCadere(installContatori);
 
 // src/core/le-piante-di-casa.js
 var pulito21 = (valore3) => String(valore3 ?? "").trim();
-var numero20 = (valore3) => {
+var numero19 = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -28533,7 +28467,7 @@ function pianteDaImportare(states = {}, config, nomeDi15 = (entity2) => entity2)
 }
 var MUTI7 = /* @__PURE__ */ new Set(["", "unknown", "unavailable", "none"]);
 function lettura2(stato) {
-  return MUTI7.has(pulito21(stato?.state).toLowerCase()) ? null : numero20(stato?.state);
+  return MUTI7.has(pulito21(stato?.state).toLowerCase()) ? null : numero19(stato?.state);
 }
 function istanteDelCambio3(stato) {
   const quando5 = Date.parse(pulito21(stato?.last_changed) || pulito21(stato?.last_updated) || "");
@@ -28547,8 +28481,8 @@ function letturaDellaPianta(riga4, states = {}, nomeDi15 = (entity2) => entity2)
   const stato = states?.[entity2];
   const umidita = lettura2(stato);
   const temperatura = pulito21(riga4?.temperatura);
-  const minimo = numero20(riga4?.minimo) ?? TERRA_ASCIUTTA;
-  const massimo = numero20(riga4?.massimo) ?? TERRA_ZUPPA;
+  const minimo = numero19(riga4?.minimo) ?? TERRA_ASCIUTTA;
+  const massimo = numero19(riga4?.massimo) ?? TERRA_ZUPPA;
   return Object.freeze({
     entity: entity2,
     name: pulito21(riga4?.name) || pulito21(nomeDi15(entity2)) || entity2,
@@ -28592,7 +28526,7 @@ function pioggiaInArrivo(previsioni, { adesso: adesso2, ore: ore3 = ORE_DI_PIOGG
   const voci3 = (Array.isArray(previsioni) ? previsioni : []).map((voce2) => ({
     quando: Date.parse(pulito21(voce2?.datetime)),
     mm: inMillimetri(voce2?.precipitation, unita3),
-    probabilita: numero20(voce2?.precipitation_probability)
+    probabilita: numero19(voce2?.precipitation_probability)
   })).filter((voce2) => Number.isFinite(voce2.quando)).sort((a, b) => a.quando - b.quando);
   if (!voci3.length) return null;
   const conta4 = (voce2) => voce2.mm !== null && voce2.mm > 0 && (voce2.probabilita === null || voce2.probabilita >= PROBABILITA_CHE_CONTA);
@@ -28639,7 +28573,7 @@ function giorniAllaSete(serie2, lettura4) {
   });
 }
 function nellaForcella2(valore3, minimo, massimo) {
-  const n = numero20(valore3);
+  const n = numero19(valore3);
   if (n === null) return "";
   if (n < minimo) return "low";
   if (n > massimo) return "high";
@@ -29195,7 +29129,7 @@ senzaCadere(installPiante);
 
 // src/core/l-accumulo-di-casa.js
 var pulito22 = (valore3) => String(valore3 ?? "").trim();
-var numero21 = (valore3) => {
+var numero20 = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -29436,7 +29370,7 @@ function misura2(states, entity2) {
   const stato = states?.[id];
   const grezzo2 = pulito22(stato?.state).toLowerCase();
   if (!stato || MUTI8.has(grezzo2)) return null;
-  const valore3 = numero21(stato.state);
+  const valore3 = numero20(stato.state);
   if (valore3 === null) return null;
   return { valore: valore3, unita: unitaDi3(stato) };
 }
@@ -29473,7 +29407,7 @@ function capacitaScritta(riga4, states) {
     const letta2 = misura2(states, entity2);
     return letta2 ? { valore: letta2.valore, unita: letta2.unita } : null;
   }
-  const valore3 = numero21(riga4?.capacita);
+  const valore3 = numero20(riga4?.capacita);
   if (valore3 === null || valore3 <= 0) return null;
   return { valore: valore3, unita: /kwh/i.test(pulito22(riga4?.unita)) ? "kWh" : "Ah" };
 }
@@ -29532,7 +29466,7 @@ function letturaDelPacco(riga4, states = {}, nomeDi15 = (entity2) => entity2) {
   const energiaKwh = energiaLetta ?? (soc !== null && capacitaKwh !== null ? soc / 100 * capacitaKwh : null);
   const deltaBms = inMillivolt(misura2(states, riga4?.delta));
   const delta = deltaBms !== null ? Math.round(deltaBms) : celle.delta;
-  const soglia3 = numero21(riga4?.soglia) ?? SOGLIA_DELTA_MV;
+  const soglia3 = numero20(riga4?.soglia) ?? SOGLIA_DELTA_MV;
   return Object.freeze({
     entity: entity2,
     name: pulito22(riga4?.name) || pulito22(nomeDi15(entity2)) || entity2,
@@ -29580,17 +29514,17 @@ function minutiAllaFine({ verso: verso2, potenza: potenza2, energiaKwh, capacita
   return null;
 }
 function daDove(verso2, potenza2, casa3 = {}) {
-  const watt5 = Math.abs(numero21(potenza2) ?? 0);
+  const watt5 = Math.abs(numero20(potenza2) ?? 0);
   if (!watt5) return null;
   if (verso2 === "carica") {
-    const solare = numero21(casa3?.solare);
-    const rete = numero21(casa3?.rete);
+    const solare = numero20(casa3?.solare);
+    const rete = numero20(casa3?.rete);
     if (solare !== null && solare >= watt5 / 2) return "solare";
     if (rete !== null && rete >= watt5 / 2) return "rete";
     return null;
   }
   if (verso2 === "scarica") {
-    const consumo = numero21(casa3?.casa);
+    const consumo = numero20(casa3?.casa);
     return consumo !== null && consumo > 0 ? "casa" : null;
   }
   return null;
@@ -29715,11 +29649,11 @@ function pacchiInParole(pacchi) {
   const celle = new Set(pacchi.map((pacco) => pacco.celle.length));
   if (tipi.size !== 1 || tipi.has("altro")) return quanti3;
   const [tipo] = tipi;
-  const [numero51] = celle;
-  if (celle.size !== 1 || !numero51) return `${quanti3}${SPAZIO4}${tipoInParole(tipo)}`;
+  const [numero50] = celle;
+  if (celle.size !== 1 || !numero50) return `${quanti3}${SPAZIO4}${tipoInParole(tipo)}`;
   return t(
-    `${quanti3} ${tipoInParole(tipo)} da ${numero51} celle`,
-    `${quanti3} of ${tipoInParole(tipo)}, ${numero51} cells each`
+    `${quanti3} ${tipoInParole(tipo)} da ${numero50} celle`,
+    `${quanti3} of ${tipoInParole(tipo)}, ${numero50} cells each`
   );
 }
 function deltaInParole(delta) {
@@ -29956,7 +29890,7 @@ var CAMPI_VMC = Object.freeze([
   ...INTERRUTTORI.map((voce2) => voce2.chiave),
   ...NUMERI2.map((voce2) => voce2.chiave)
 ]);
-var numero22 = (valore3) => {
+var numero21 = (valore3) => {
   const letto = Number.parseFloat(valore3);
   return Number.isFinite(letto) ? letto : null;
 };
@@ -30005,7 +29939,7 @@ function letturaNumero(entita3, states) {
   return {
     entita: id,
     muto: muto2,
-    valore: muto2 ? null : numero22(grezzo2),
+    valore: muto2 ? null : numero21(grezzo2),
     unita: pulito23(stato?.attributes?.unit_of_measurement)
   };
 }
@@ -30019,9 +29953,9 @@ function letturaInterruttore(entita3, states) {
 }
 var SALTO_MINIMO = 3;
 function recuperoDiCalore(esterna, immissione, ripresa) {
-  const fuori = numero22(esterna);
-  const dentro2 = numero22(ripresa);
-  const mandata = numero22(immissione);
+  const fuori = numero21(esterna);
+  const dentro2 = numero21(ripresa);
+  const mandata = numero21(immissione);
   if (fuori === null || dentro2 === null || mandata === null) return null;
   const salto = dentro2 - fuori;
   if (Math.abs(salto) < SALTO_MINIMO) return null;
@@ -30103,7 +30037,7 @@ var PERIODI = Object.freeze([
 var ORE_DI_SERIE = 24;
 var ORE_MASSIME = 24 * 366;
 var MINIMO_MS = 6e4;
-var numero23 = (valore3) => {
+var numero22 = (valore3) => {
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
 };
@@ -30116,11 +30050,11 @@ function istante(valore3) {
   return Date.parse(testo3);
 }
 function periodoDaOre(ore3) {
-  const n = numero23(ore3);
+  const n = numero22(ore3);
   return PERIODI.find((periodo) => periodo.ore === n) || null;
 }
 function intervalloDaOre(ore3, adesso2 = Date.now()) {
-  const n = numero23(ore3);
+  const n = numero22(ore3);
   if (n === null || n <= 0) return null;
   const durata5 = Math.min(n, ORE_MASSIME) * ORA3;
   return { start: adesso2 - durata5, end: adesso2, ore: durata5 / ORA3, personalizzato: false };
@@ -30158,7 +30092,7 @@ function chiaveDellIntervallo(intervallo2) {
   if (!intervallo2.personalizzato) return `${intervallo2.ore}h`;
   return `${Math.floor(intervallo2.start / MINIMO_MS)}-${Math.floor(intervallo2.end / MINIMO_MS)}`;
 }
-var oreDi = (intervallo2) => numero23(intervallo2?.ore ?? intervallo2?.hours) ?? ORE_DI_SERIE;
+var oreDi = (intervallo2) => numero22(intervallo2?.ore ?? intervallo2?.hours) ?? ORE_DI_SERIE;
 function granularita(intervallo2) {
   const ore3 = oreDi(intervallo2);
   if (ore3 <= 48) return "ore";
@@ -30931,19 +30865,19 @@ function aspettaDiEssereFatto(stato) {
   return pulito25(stato.state).toLowerCase() === "on";
 }
 var SI_INSTALLA = 1;
-function numero24(valore3) {
+function numero23(valore3) {
   const quanto = Number(valore3);
   return Number.isFinite(quanto) ? quanto : 0;
 }
 function siInstalla(attributi) {
   if (attributi?.supported_features === void 0 || attributi?.supported_features === null)
     return true;
-  return (numero24(attributi?.supported_features) & SI_INSTALLA) !== 0;
+  return (numero23(attributi?.supported_features) & SI_INSTALLA) !== 0;
 }
 function staAndando(attributi) {
   if (attributi?.in_progress === true) return true;
-  if (numero24(attributi?.in_progress) > 0) return true;
-  return numero24(attributi?.update_percentage) > 0;
+  if (numero23(attributi?.in_progress) > 0) return true;
+  return numero23(attributi?.update_percentage) > 0;
 }
 function nomeDi2(stato) {
   const attributi = stato?.attributes || {};
@@ -31329,9 +31263,9 @@ var NOME_DI_CARTUCCIA = /(inchiostro|cartuccia|toner|ink|cartridge|marker|nero|b
 function percentuale4(stato) {
   const grezzo2 = pulito28(stato?.state);
   if (STATI_MUTI.has(minuscolo7(grezzo2))) return null;
-  const numero51 = Number(grezzo2.replace(",", "."));
-  if (!Number.isFinite(numero51)) return null;
-  return Math.min(100, Math.max(0, Math.round(numero51)));
+  const numero50 = Number(grezzo2.replace(",", "."));
+  if (!Number.isFinite(numero50)) return null;
+  return Math.min(100, Math.max(0, Math.round(numero50)));
 }
 function nomeLeggibile2(entity2, stato) {
   const amichevole = pulito28(stato?.attributes?.friendly_name);
@@ -31446,8 +31380,8 @@ function letturaDellaStampante(voce2, states = {}, resolve = (valore3) => valore
 function percentualeLibera(stato) {
   const grezzo2 = pulito28(stato?.state);
   if (STATI_MUTI.has(minuscolo7(grezzo2))) return null;
-  const numero51 = Number(grezzo2.replace(",", "."));
-  return Number.isFinite(numero51) ? numero51 : null;
+  const numero50 = Number(grezzo2.replace(",", "."));
+  return Number.isFinite(numero50) ? numero50 : null;
 }
 function lettureDelleStampanti(stored, states = {}, resolve) {
   return normalizzaStampanti(stored).map((voce2) => letturaDellaStampante(voce2, states, resolve));
@@ -32826,7 +32760,7 @@ if (doc?.readyState === "loading") {
 var DOMINIO_PROXMOX = "proxmoxve";
 var clean19 = (valore3) => String(valore3 ?? "").trim();
 var MUTI11 = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
-var numero25 = (stato) => {
+var numero24 = (stato) => {
   const s = clean19(stato?.state);
   if (MUTI11.has(s.toLowerCase())) return null;
   const n = Number(s);
@@ -32877,7 +32811,7 @@ function lettura3(mappa2, chiave2, states) {
   if (!stato) return null;
   return {
     entity: id,
-    valore: numero25(stato),
+    valore: numero24(stato),
     testo: clean19(stato.state),
     unita: clean19(stato.attributes?.unit_of_measurement),
     attributi: stato.attributes || {},
@@ -34306,7 +34240,7 @@ function dimenticaLOrdine() {
 }
 
 // src/sections/finestre/la-pressione.js
-function numero26(valore3) {
+function numero25(valore3) {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const letto = Number(valore3);
   return Number.isFinite(letto) ? letto : null;
@@ -34314,7 +34248,7 @@ function numero26(valore3) {
 var unito = (testo3) => String(testo3 ?? "").replace(/ (?=\S+$)/, " ");
 var PRESSIONE_NORMA = Object.freeze({ min: 1.5, max: 4, fondo: 6 });
 function comeStaLaPressione(bar, norma = PRESSIONE_NORMA) {
-  const valore3 = numero26(bar);
+  const valore3 = numero25(bar);
   if (valore3 == null) return "";
   if (valore3 < norma.min) return "bassa";
   if (valore3 > norma.max) return "alta";
@@ -34363,7 +34297,7 @@ function lineaDellaPressione(punti, norma = PRESSIONE_NORMA) {
   )}</small><small>${esc(t("adesso", "now"))}</small></span></div>`;
 }
 function casellaDellaPressione(riga4, storia, norma = PRESSIONE_NORMA) {
-  const bar = numero26(riga4?.raw);
+  const bar = numero25(riga4?.raw);
   if (bar == null) return "";
   const come = comeStaLaPressione(bar, norma);
   const cifre3 = (valore3) => formatNumber(valore3, Number.isInteger(valore3) ? 0 : 1);
@@ -34380,7 +34314,7 @@ function casellaDellaPressione(riga4, storia, norma = PRESSIONE_NORMA) {
 function storiaDellaPressione(riga4) {
   const entita3 = clean(riga4?.entity);
   if (!entita3) return null;
-  const vivo2 = numero26(riga4?.raw);
+  const vivo2 = numero25(riga4?.raw);
   try {
     return puntiDi(
       entita3,
@@ -34394,7 +34328,7 @@ function storiaDellaPressione(riga4) {
 
 // src/sections/finestre/proposti.js
 var P2 = ":is(#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
-function numero27(valore3) {
+function numero26(valore3) {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const letto = Number(valore3);
   return Number.isFinite(letto) ? letto : null;
@@ -34405,7 +34339,7 @@ var kwh = (valore3) => unito2(lEnergiaInParole(valore3, { lingua: locale() }));
 var gradi3 = (valore3) => `${formatNumber(valore3, 1)}°`;
 var titoletto = (testo3) => `<h4 class="dm-w-titoletto">${esc(testo3)}</h4>`;
 function daQuanto3(quando5, adesso2 = Date.now()) {
-  const inizio = numero27(quando5);
+  const inizio = numero26(quando5);
   if (inizio == null || inizio > adesso2) return "";
   const minuti2 = Math.floor((adesso2 - inizio) / 6e4);
   if (minuti2 < 1) return t("da poco", "just now");
@@ -34430,8 +34364,8 @@ function daDoveArriva({ casa: casa3 = null, sole = null, batteria = null, rete =
   return quote.filter(([, valore3]) => valore3 > 0).map(([fonte, valore3]) => ({ fonte, quota: valore3 / totale * 100 }));
 }
 function autoconsumoDiOggi(oggi = {}) {
-  const prodotto2 = numero27(oggi?.solar);
-  const dato2 = numero27(oggi?.gridExport);
+  const prodotto2 = numero26(oggi?.solar);
+  const dato2 = numero26(oggi?.gridExport);
   if (prodotto2 == null || dato2 == null || !(prodotto2 > 0)) return null;
   return Math.max(0, Math.min(100, (prodotto2 - dato2) / prodotto2 * 100));
 }
@@ -34443,14 +34377,14 @@ function nomeDellaFonte(fonte) {
 function disegnaEnergia(widget) {
   const righe4 = Array.isArray(widget?.rows) ? widget.rows : [];
   const di = (gruppo2) => righe4.find((riga4) => riga4?.group === gruppo2) || null;
-  const casa3 = numero27(di("house")?.watts);
-  const sole = numero27(di("solar")?.watts);
-  const rete = numero27(di("grid")?.watts);
+  const casa3 = numero26(di("house")?.watts);
+  const sole = numero26(di("solar")?.watts);
+  const rete = numero26(di("grid")?.watts);
   const batteria = di("battery");
-  const battW = numero27(batteria?.watts);
-  const soc = numero27(batteria?.soc);
+  const battW = numero26(batteria?.watts);
+  const soc = numero26(batteria?.soc);
   const oggi = widget?.oggi || {};
-  const casaOggi = numero27(oggi.house ?? widget?.today);
+  const casaOggi = numero26(oggi.house ?? widget?.today);
   const quote = daDoveArriva({ casa: casa3, sole, batteria: battW, rete });
   const barra3 = quote.length ? `<div class="dm-f-energia-barra" role="img" aria-label="${esc(
     quote.map((q) => `${nomeDellaFonte(q.fonte)} ${Math.round(q.quota)}%`).join(", ")
@@ -34476,11 +34410,11 @@ function disegnaEnergia(widget) {
         <span class="dm-f-energia-ic" aria-hidden="true">☀️</span>
         <span class="dm-f-num">${esc(watt2(sole))}</span>
         <span class="dm-f-energia-nome">${esc(t("Solare", "Solar"))}</span>
-        ${numero27(oggi.solar) != null ? `<span class="dm-f-energia-sotto">${esc(t("oggi", "today"))} ${esc(kwh(oggi.solar))}</span>` : ""}
+        ${numero26(oggi.solar) != null ? `<span class="dm-f-energia-sotto">${esc(t("oggi", "today"))} ${esc(kwh(oggi.solar))}</span>` : ""}
       </div>`);
   if (rete != null) {
-    const preso2 = numero27(oggi.gridImport);
-    const dato2 = numero27(oggi.gridExport);
+    const preso2 = numero26(oggi.gridImport);
+    const dato2 = numero26(oggi.gridExport);
     const delGiorno2 = [
       preso2 != null ? `<span class="dm-f-giu" title="${esc(t("Prelevata oggi", "Imported today"))}">↓ ${esc(formatNumber(preso2, 1))}</span>` : "",
       dato2 != null ? `<span class="dm-f-su" title="${esc(t("Immessa oggi", "Exported today"))}">↑ ${esc(formatNumber(dato2, 1))}</span>` : ""
@@ -34496,8 +34430,8 @@ function disegnaEnergia(widget) {
   if (batteria) {
     const piena = soc == null ? null : Math.max(0, Math.min(100, Math.round(soc)));
     const come = battW == null ? "" : battW > 10 ? `${t("scarica", "discharging")} ${watt2(battW)}` : battW < -10 ? `${t("in carica", "charging")} ${watt2(-battW)}` : t("ferma", "idle");
-    const scaricata = numero27(oggi.batteryDischarged);
-    const caricata = numero27(oggi.batteryCharged);
+    const scaricata = numero26(oggi.batteryDischarged);
+    const caricata = numero26(oggi.batteryCharged);
     const verso2 = [
       scaricata != null ? `<span class="dm-f-giu" title="${esc(t("Scaricata oggi", "Discharged today"))}">↓ ${esc(formatNumber(scaricata, 1))}</span>` : "",
       caricata != null ? `<span class="dm-f-su" title="${esc(t("Caricata oggi", "Charged today"))}">↑ ${esc(formatNumber(caricata, 1))}</span>` : ""
@@ -34519,8 +34453,8 @@ function disegnaEnergia(widget) {
     delGiorno.push(
       `<div><small>${esc(t("Autoconsumo", "Self-consumption"))}</small><span class="dm-f-num">${Math.round(autoconsumo)}%</span></div>`
     );
-  const prezzo = numero27(widget?.prezzoKwh);
-  const preso = numero27(oggi.gridImport);
+  const prezzo = numero26(widget?.prezzoKwh);
+  const preso = numero26(oggi.gridImport);
   if (prezzo != null && prezzo > 0 && preso != null)
     delGiorno.push(
       `<div><small>${esc(t("Spesa stimata", "Estimated cost"))}</small><span class="dm-f-num">${esc(
@@ -34585,7 +34519,7 @@ function coloreDeiGradi(valore3, fahrenheit = false) {
   return "#ef4444";
 }
 function disegnaTemperatura(widget) {
-  const stanze3 = (Array.isArray(widget?.rows) ? widget.rows : []).filter((riga4) => numero27(riga4?.temperature) != null).map((riga4) => ({ ...riga4, temperature: Number(riga4.temperature) })).sort((a, b) => b.temperature - a.temperature);
+  const stanze3 = (Array.isArray(widget?.rows) ? widget.rows : []).filter((riga4) => numero26(riga4?.temperature) != null).map((riga4) => ({ ...riga4, temperature: Number(riga4.temperature) })).sort((a, b) => b.temperature - a.temperature);
   if (!stanze3.length) return `<p class="dm-w-empty">${esc(t("Nessuna lettura", "No reading"))}</p>`;
   const diCasa = stanze3.filter((riga4) => !riga4.fuori);
   const misurate = diCasa.length ? diCasa : stanze3.slice(0, 1);
@@ -34607,7 +34541,7 @@ function disegnaTemperatura(widget) {
     </section>`;
   const elenco11 = [...diCasa, ...stanze3.filter((riga4) => riga4.fuori)].map((riga4) => {
     const larga = ampiezza > 0 ? Math.min(100, Math.max(10, 10 + 90 * (riga4.temperature - fredda.temperature) / ampiezza)) : 60;
-    const umidita = numero27(riga4.humidity);
+    const umidita = numero26(riga4.humidity);
     return `<div class="dm-f-temperatura-stanza">
         <span class="dm-f-temperatura-ic" aria-hidden="true">${esc(roomGlyph(riga4.icon || riga4.name))}</span>
         <span class="dm-f-temperatura-nome"><b>${esc(riga4.name)}</b><i style="--w:${larga.toFixed(
@@ -34709,7 +34643,7 @@ function eChiusa(riga4) {
   const grezzo2 = clean(riga4?.stato);
   if (riga4?.on === false) return true;
   if (grezzo2 && CHIUSO.test(grezzo2)) return true;
-  const valore3 = numero27(riga4?.raw);
+  const valore3 = numero26(riga4?.raw);
   return valore3 != null && valore3 === 0;
 }
 var RUOTE2 = Object.freeze({
@@ -34746,9 +34680,9 @@ function casella(nome, valore3, sotto = "", disegno7 = "") {
   return disegno7 ? `<div class="dm-f-ev-cas dm-f-ev-cas-ic"><span class="dm-f-ev-cas-dis" aria-hidden="true">${disegnoDelCatalogo(disegno7, 26)}</span><span>${testo3}</span></div>` : `<div class="dm-f-ev-cas">${testo3}</div>`;
 }
 function disegnaUnAuto(vettura, righe4, conNome) {
-  const percentuale5 = numero27(vettura.percentuale);
-  const km = numero27(vettura.km);
-  const target = numero27(vettura.target);
+  const percentuale5 = numero26(vettura.percentuale);
+  const km = numero26(vettura.km);
+  const target = numero26(vettura.target);
   const kw = vettura.inCarica ? inKilowatt(vettura.kw) : null;
   const chip = vettura.ricarica ? `<span class="dm-f-ev-chip" data-carica="${vettura.inCarica ? "true" : "false"}"><i aria-hidden="true"></i>${esc(
     [
@@ -34834,7 +34768,7 @@ function disegnaUnAuto(vettura, righe4, conNome) {
   else if (dallaCarica) dove3.push(casella(nomeSenzaAuto(dallaCarica), esc(dallaCarica.value)));
   const ruote = {};
   for (const riga4 of righe4) {
-    if (numero27(riga4.raw) == null) continue;
+    if (numero26(riga4.raw) == null) continue;
     const quale = ruotaDellaRiga(riga4);
     if (quale && !ruote[quale]) ruote[quale] = riga4;
   }
@@ -35081,7 +35015,7 @@ var MISURE_SOLARE = Object.freeze([
 ]);
 var RESISTENZA_PIENA = 2e3;
 function casellaDellaResistenza(riga4, pompa) {
-  const watt5 = numero27(riga4?.raw);
+  const watt5 = numero26(riga4?.raw);
   if (watt5 == null) return "";
   const pieno = Math.max(RESISTENZA_PIENA, watt5);
   const quota = watt5 > 0 ? Math.max(3, Math.min(100, Math.round(watt5 / pieno * 100))) : 0;
@@ -35119,7 +35053,7 @@ function fraseDelSolare(pannello, boiler2, pompa) {
 function disegnaSolare(widget) {
   const righe4 = Array.isArray(widget?.rows) ? widget.rows : [];
   const daRif = (ref) => righe4.find((riga4) => riga4?.ref === ref) || null;
-  const misura7 = (ref) => numero27(daRif(ref)?.raw);
+  const misura7 = (ref) => numero26(daRif(ref)?.raw);
   const pannello = misura7("dm.boiler_sonda_temperatura_1");
   const alto = misura7("dm.boiler_sonda_temperatura_3");
   const basso = misura7("dm.boiler_sonda_temperatura_2");
@@ -38581,7 +38515,7 @@ var COMANDI_DELLA_VASCA = Object.freeze({
 function barraChimica({ chiave: chiave2, nome, valore: valore3, minimo, massimo, scalaDa, scalaA, cifre: cifre3 }) {
   const da = Math.min(scalaDa, valore3);
   const a = Math.max(scalaA, valore3);
-  const posto = (numero51) => Math.round((numero51 - da) / (a - da) * 1e3) / 10;
+  const posto = (numero50) => Math.round((numero50 - da) / (a - da) * 1e3) / 10;
   return `<div class="dm-f-piscina-chimica" data-dm-f-chimica="${chiave2}" data-bene="${valore3 >= minimo && valore3 <= massimo}">
     <b>${esc(nome)}<em>${esc(`${formatNumber(minimo, cifre3)}–${formatNumber(massimo, cifre3)}`)}</em></b>
     <span class="dm-f-piscina-fascia"><u style="left:${posto(minimo)}%;right:${100 - posto(massimo)}%"></u><s style="left:${posto(valore3)}%"></s></span>
@@ -39082,7 +39016,7 @@ var COLORI2 = Object.freeze({
 });
 var FINESTRE_SERVIZI = Object.freeze(Object.keys(COLORI2));
 var P6 = ":is(#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
-var numero28 = (valore3) => {
+var numero27 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
@@ -39290,9 +39224,9 @@ function quantoBagnata(pianta) {
   return (pianta.stato === "asciutta" ? -1e3 : 0) + umidita;
 }
 function terraMarkup(lettura4) {
-  const umidita = numero28(lettura4.umidita);
-  const minimo = Math.max(0, Math.min(100, numero28(lettura4.minimo) ?? 25));
-  const massimo = Math.max(minimo, Math.min(100, numero28(lettura4.massimo) ?? 70));
+  const umidita = numero27(lettura4.umidita);
+  const minimo = Math.max(0, Math.min(100, numero27(lettura4.minimo) ?? 25));
+  const massimo = Math.max(minimo, Math.min(100, numero27(lettura4.massimo) ?? 70));
   return `<span class="dm-f-piante-terra" aria-hidden="true" style="--min:${minimo}%;--max:${massimo}%">${umidita === null ? "" : `<i style="--x:${Math.max(1, Math.min(99, umidita)).toFixed(0)}%"></i>`}</span>`;
 }
 function parolaDellaTerra(pianta) {
@@ -39939,7 +39873,7 @@ function avvisoGrande(riga4, adesso2) {
 }
 function numeroDellaFonte(riga4) {
   const lettura4 = riga4.lettura || {};
-  const km = numero28(lettura4.distanza);
+  const km = numero27(lettura4.distanza);
   if (km !== null) {
     const scritto3 = `${formatNumber(km, km < 10 ? 1 : 0)} km`;
     if (lettura4.chiave === "fulmini") return [scritto3, t("il più vicino", "the closest")];
@@ -40052,7 +39986,7 @@ function schedaStampante(lettura4) {
       "time to order a refill."
     )}`
   )}</p>` : "";
-  const pagine = numero28(lettura4.pagine);
+  const pagine = numero27(lettura4.pagine);
   const sotto = [stato, pagine !== null ? `${formatNumber(pagine, 0)} ${t("pagine", "pages")}` : ""].filter(Boolean).join(" · ");
   return `<article class="dm-f-stampanti-st"${chiede ? ' data-chiede="true"' : ""}>
       <div class="dm-f-stampanti-capo">
@@ -40640,9 +40574,9 @@ function finestraMinipc(widget) {
     )}</span></div>`;
   });
   const rete = ["scarica", "invia", "ping"].map((chiave2) => [chiave2, di(chiave2)]).filter(([, riga4]) => riga4).map(([chiave2, riga4]) => {
-    const { numero: numero51, unita: unita3 } = numeroEUnita(riga4.value);
+    const { numero: numero50, unita: unita3 } = numeroEUnita(riga4.value);
     const nome = chiave2 === "scarica" ? `⬇ ${t("Scarica", "Download")}` : chiave2 === "invia" ? `⬆ ${t("Invia", "Upload")}` : "Ping";
-    return `<div class="dm-f-pc-cas"><small>${esc(nome)}</small><span class="dm-f-num">${esc(numero51)}</span><em>${esc(unita3)}</em></div>`;
+    return `<div class="dm-f-pc-cas"><small>${esc(nome)}</small><span class="dm-f-num">${esc(numero50)}</span><em>${esc(unita3)}</em></div>`;
   });
   return `<div class="dm-f dm-f-minipc">${eroe2}${quote.length ? `<h4 class="dm-f-tit">${esc(t("Quanto è pieno", "How full"))}</h4>${quote.join("")}` : ""}${rete.length ? `<h4 class="dm-f-tit">${esc(t("La rete", "Network"))}</h4><div class="dm-f-pc-tre">${rete.join("")}</div>` : ""}</div>`;
 }
@@ -40952,12 +40886,12 @@ function finestraSegnalazioni(widget) {
   const conversazioni = Array.isArray(conto.conversazioni) ? conto.conversazioni : [];
   const MOSTRATE = 3;
   const attesa = conversazioni.length ? `<h4 class="dm-f-tit">${esc(t("Ti stanno aspettando", "Waiting for you"))}</h4>${conversazioni.slice(-MOSTRATE).reverse().map((voce2) => {
-    const numero51 = Number(voce2?.number) || 0;
+    const numero50 = Number(voce2?.number) || 0;
     const stato = voce2?.stato === "in-carico" ? t("in lavorazione", "in progress") : voce2?.stato === "inviato" ? t("mai aperta", "never opened") : "";
-    const sotto = [numero51 ? `#${numero51}` : "", clean(voce2?.autore), stato].filter(Boolean).join(" · ");
+    const sotto = [numero50 ? `#${numero50}` : "", clean(voce2?.autore), stato].filter(Boolean).join(" · ");
     return `<div class="dm-f-seg-att">
             <span class="dm-f-seg-av" aria-hidden="true">${esc(iniziali(voce2?.autore))}</span>
-            <span class="dm-f-seg-n"><b data-dm-no-i18n>${esc(clean(voce2?.title) || `#${numero51}`)}</b><em>${esc(sotto)}</em></span>
+            <span class="dm-f-seg-n"><b data-dm-no-i18n>${esc(clean(voce2?.title) || `#${numero50}`)}</b><em>${esc(sotto)}</em></span>
             <span class="dm-f-seg-badge" title="${esc(t("Messaggi nuovi", "New messages"))}">${Number(voce2?.messages) || 1}</span>
           </div>`;
   }).join("")}${conversazioni.length > MOSTRATE ? `<p class="dm-f-seg-altre">${esc(t("e altre:", "and more:"))} ${conversazioni.length - MOSTRATE}</p>` : ""}` : "";
@@ -41915,16 +41849,16 @@ function pilotaDelCuoreMarkup(r, seguito) {
   const inTesta = chi === primo || chi.posizione === 1;
   const distacco = inTesta ? secondo ? `+${Math.max(0, chi.punti - secondo.punti)}` : "—" : `−${Math.max(0, (primo?.punti ?? chi.punti) - chi.punti)}`;
   const ultima = rigaDelPreferito(r.ultima?.risultati || [], chi.id);
-  const numero51 = (valore3, nome) => `<span><b>${esc(valore3)}</b><small>${esc(nome)}</small></span>`;
+  const numero50 = (valore3, nome) => `<span><b>${esc(valore3)}</b><small>${esc(nome)}</small></span>`;
   return `<div class="dm-sport-cuore" style="--c:${coloreDi(r, chi)}">
       <div class="dm-sport-cuore-testa"><span>${esc(
     mio ? t("Il tuo pilota", "Your rider") : t("In testa al mondiale", "Championship leader")
   )}</span><strong>${chi.numero ? `<i>#${esc(chi.numero)}</i> ` : ""}${esc(nomePilota(r, chi))}</strong><small>${squadraDi(r, chi, 18)}</small></div>
       <div class="dm-sport-cuore-numeri">
-        ${numero51(conN(t("{n}°", "#{n}"), chi.posizione), t("Mondiale", "Standing"))}
-        ${numero51(chi.punti, t("Punti", "Points"))}
-        ${numero51(distacco, inTesta ? t("Sul secondo", "Ahead of 2nd") : t("Dal primo", "Behind leader"))}
-        ${ultima ? numero51(ultima.posizione ? conN(t("{n}°", "#{n}"), ultima.posizione) : "–", t("Ultima gara", "Last race")) : ""}
+        ${numero50(conN(t("{n}°", "#{n}"), chi.posizione), t("Mondiale", "Standing"))}
+        ${numero50(chi.punti, t("Punti", "Points"))}
+        ${numero50(distacco, inTesta ? t("Sul secondo", "Ahead of 2nd") : t("Dal primo", "Behind leader"))}
+        ${ultima ? numero50(ultima.posizione ? conN(t("{n}°", "#{n}"), ultima.posizione) : "–", t("Ultima gara", "Last race")) : ""}
       </div>
     </div>`;
 }
@@ -43061,7 +42995,7 @@ registraFinestra("sport", {
 
 // src/core/strava.js
 var clean20 = (v) => String(v ?? "").trim();
-var numero29 = (v) => {
+var numero28 = (v) => {
   if (v === null || v === void 0 || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
@@ -43125,7 +43059,7 @@ function leMisure(activityId, states) {
     const s = clean20(stato?.state);
     if (!s || s === "unknown" || s === "unavailable") continue;
     misure[chiave2] = chiave2 === "data" ? s : {
-      valore: numero29(s),
+      valore: numero28(s),
       unita: clean20(a.unit_of_measurement),
       testo: clean20(a.formatted_time || a.formatted_pace)
     };
@@ -43164,7 +43098,7 @@ function statisticheDiStrava(states = {}) {
   for (const [entity2, stato] of Object.entries(states || {})) {
     const a = stato?.attributes || {};
     const nome = clean20(a.friendly_name);
-    const valore3 = numero29(stato?.state);
+    const valore3 = numero28(stato?.state);
     if (valore3 === null) continue;
     const m = STATISTICA.exec(nome);
     if (m) {
@@ -43200,7 +43134,7 @@ function vistaDiStrava(states = {}) {
   };
 }
 function durataStrava(secondi) {
-  const s = numero29(secondi);
+  const s = numero28(secondi);
   if (s === null || s < 0) return "";
   const ore3 = Math.floor(s / 3600);
   const minuti2 = Math.floor(s % 3600 / 60);
@@ -43211,8 +43145,8 @@ function durataStrava(secondi) {
 function settimaneDalleStatistiche(righe4 = []) {
   const ordinate2 = (Array.isArray(righe4) ? righe4 : []).map((r) => ({
     inizio: typeof r?.start === "number" ? r.start < 1e12 ? r.start * 1e3 : r.start : Date.parse(r?.start),
-    cambio: numero29(r?.change),
-    stato: numero29(r?.state ?? r?.max)
+    cambio: numero28(r?.change),
+    stato: numero28(r?.state ?? r?.max)
   })).filter((r) => Number.isFinite(r.inizio)).sort((a, b) => a.inizio - b.inizio);
   let prima = null;
   return ordinate2.map((r) => {
@@ -43227,7 +43161,7 @@ function settimaneDalleStatistiche(righe4 = []) {
 var CHIAVE_SALUTE = "cd_salute";
 var OBIETTIVO_PASSI = 1e4;
 var clean21 = (v) => String(v ?? "").trim();
-var numero30 = (v) => {
+var numero29 = (v) => {
   if (v === null || v === void 0 || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
@@ -43346,7 +43280,7 @@ function misuraDelSensore(entity2, stato) {
 }
 function configurazioneSalute(grezza) {
   const c = grezza && typeof grezza === "object" ? grezza : {};
-  const obiettivo = Math.round(numero30(c.obiettivoPassi) ?? OBIETTIVO_PASSI);
+  const obiettivo = Math.round(numero29(c.obiettivoPassi) ?? OBIETTIVO_PASSI);
   const scelte4 = {};
   for (const chiave2 of MISURE_SALUTE) {
     const v = clean21(c.scelte?.[chiave2]);
@@ -43379,7 +43313,7 @@ function candidatiSalute(states = {}) {
 function letturaDi(entity2, stato, chiave2) {
   const a = stato?.attributes || {};
   const s = clean21(stato?.state);
-  const valore3 = numero30(s);
+  const valore3 = numero29(s);
   if (valore3 === null) return null;
   let unita3 = clean21(a.unit_of_measurement);
   let v = valore3;
@@ -43483,15 +43417,15 @@ function giorniUniti(principali = [], altri = [], classe3 = "") {
   return [...perGiorno.values()].sort((a, b) => a.inizio - b.inizio);
 }
 function durataSonno(minuti2) {
-  const m = numero30(minuti2);
+  const m = numero29(minuti2);
   if (m === null || m < 0) return "";
   const ore3 = Math.floor(m / 60);
   const resto = Math.round(m % 60);
   return ore3 ? `${ore3} h ${String(resto).padStart(2, "0")}` : `${resto} min`;
 }
 function fasciaPressione(sistolica, diastolica) {
-  const s = numero30(sistolica);
-  const d = numero30(diastolica);
+  const s = numero29(sistolica);
+  const d = numero29(diastolica);
   if (s === null || d === null) return "";
   if (s >= 140 || d >= 90) return "alta";
   if (s >= 130 || d >= 85) return "normale-alta";
@@ -43508,9 +43442,9 @@ function giorniDalleStatistiche(righe4 = [], classe3 = "") {
   return (Array.isArray(righe4) ? righe4 : []).map((r) => {
     const inizio = istante3(r?.start);
     if (inizio === null) return null;
-    const cambio = numero30(r?.change);
-    const massimo = numero30(r?.max) ?? numero30(r?.state);
-    const media3 = numero30(r?.mean);
+    const cambio = numero29(r?.change);
+    const massimo = numero29(r?.max) ?? numero29(r?.state);
+    const media3 = numero29(r?.mean);
     let valore3;
     if (somma4)
       valore3 = cambio !== null && cambio >= 0 && cambio <= (massimo ?? Infinity) ? cambio : massimo;
@@ -43519,7 +43453,7 @@ function giorniDalleStatistiche(righe4 = [], classe3 = "") {
   }).filter(Boolean).sort((a, b) => a.inizio - b.inizio);
 }
 function riassuntoDeiGiorni(giorni = [], classe3 = "") {
-  const valori = (Array.isArray(giorni) ? giorni : []).map((g) => numero30(g?.valore)).filter((v) => v !== null);
+  const valori = (Array.isArray(giorni) ? giorni : []).map((g) => numero29(g?.valore)).filter((v) => v !== null);
   if (!valori.length) return { media: null, minimo: null, massimo: null, totale: null, quanti: 0 };
   const somma4 = valori.reduce((a, b) => a + b, 0);
   return {
@@ -43535,7 +43469,7 @@ function puntiConFascia(righe4 = [], classe3 = "") {
   const conFascia = new Map(
     (Array.isArray(righe4) ? righe4 : []).map((r) => [
       istante3(r?.start),
-      { minimo: numero30(r?.min), massimo: numero30(r?.max) }
+      { minimo: numero29(r?.min), massimo: numero29(r?.max) }
     ])
   );
   return giorniDalleStatistiche(righe4, classe3).map((g) => {
@@ -46021,7 +45955,7 @@ function schedaCalendario(entity2) {
 }
 function orarioPerIlServizio(istante7) {
   const quando5 = new Date(istante7);
-  const due5 = (numero51) => String(numero51).padStart(2, "0");
+  const due5 = (numero50) => String(numero50).padStart(2, "0");
   return `${quando5.getFullYear()}-${due5(quando5.getMonth() + 1)}-${due5(quando5.getDate())} ${due5(
     quando5.getHours()
   )}:${due5(quando5.getMinutes())}:${due5(quando5.getSeconds())}`;
@@ -46348,7 +46282,7 @@ function rigaClima(states, unit) {
   const raw = clean(current?.state).toLowerCase();
   const attributi = current?.attributes || {};
   const elenco11 = (valori) => Array.isArray(valori) ? valori.map(clean).filter(Boolean) : [];
-  const numero51 = (valore3, difetto = null) => Number.isFinite(Number(valore3)) ? Number(valore3) : difetto;
+  const numero50 = (valore3, difetto = null) => Number.isFinite(Number(valore3)) ? Number(valore3) : difetto;
   const scala = scalaDellUnita(attributi);
   const obiettivi = obiettiviDelClima(attributi, raw);
   return {
@@ -46366,11 +46300,11 @@ function rigaClima(states, unit) {
      * com'e', e nessun tasto le arriva. */
     disponibile: Boolean(current) && raw !== "unavailable" && raw !== "unknown" && raw !== "",
     mode: raw,
-    ambient: numero51(attributi.current_temperature),
+    ambient: numero50(attributi.current_temperature),
     /* Per chi ne ha due, quello che la modalita' rende vero — il basso in
      * caldo, l'alto in freddo — e `null` in automatico: la coppia la porta
      * `obiettivi`, e chi ha posto per un numero solo la scrive intera. */
-    target: obiettivi.doppio ? obiettivoMostrato(obiettivi) : numero51(attributi.temperature),
+    target: obiettivi.doppio ? obiettivoMostrato(obiettivi) : numero50(attributi.temperature),
     obiettivi,
     /* Quello che serve al pannello della rotella: cosa l'unita' accetta, e
      * dove sta adesso. Sono attributi che Home Assistant pubblica gia' —
@@ -46410,7 +46344,7 @@ function rigaClima(states, unit) {
     minima: scala[0],
     massima: scala[1],
     passo: passoDelClima(attributi),
-    umidita: numero51(attributi.current_humidity),
+    umidita: numero50(attributi.current_humidity),
     azione: clean(attributi.hvac_action),
     /* Che macchina e', non solo cosa sta facendo adesso: un termosifone
      * spento resta un termosifone, e il fiocco di neve sopra un
@@ -47499,10 +47433,10 @@ function rigaDaEntita(states, entity2, glifo = "•") {
   const grezzo2 = clean(stato?.state);
   if (STATI_MUTI2.test(grezzo2)) return null;
   const nome = friendlyName(states, chiave2);
-  const numero51 = numOf(states, chiave2);
-  if (numero51 != null) {
+  const numero50 = numOf(states, chiave2);
+  if (numero50 != null) {
     const unita3 = clean(stato?.attributes?.unit_of_measurement);
-    const cifre3 = Number.isInteger(numero51) || Math.abs(numero51) >= 100 ? 0 : 1;
+    const cifre3 = Number.isInteger(numero50) || Math.abs(numero50) >= 100 ? 0 : 1;
     return {
       glyph: glifo,
       /* Il nome senza la parola che il numero dice gia': «Temperatura Pannello
@@ -47511,9 +47445,9 @@ function rigaDaEntita(states, entity2, glifo = "•") {
        * abita la casa, e quello dell'entita', scritto dall'integrazione. */
       name: nomeDellaLettura(nome, { unita: unita3 }),
       entity: chiave2,
-      raw: numero51,
+      raw: numero50,
       unit: unita3,
-      value: `${formatNumber(numero51, cifre3)}${unita3 ? ` ${unita3}` : ""}`
+      value: `${formatNumber(numero50, cifre3)}${unita3 ? ` ${unita3}` : ""}`
     };
   }
   const daQuando3 = Date.parse(stato?.last_changed ?? stato?.last_updated ?? "");
@@ -48529,8 +48463,8 @@ function misuraDelMiniPC(casella7, dato2, states) {
   const attesa = clean(casella7.unita);
   const sua = clean(states?.[dato2.entity]?.attributes?.unit_of_measurement);
   const unita3 = sua || attesa;
-  const numero51 = Number(dato2.value);
-  const cifre3 = !sua || sua === attesa ? casella7.cifre : Number.isInteger(numero51) ? 0 : 1;
+  const numero50 = Number(dato2.value);
+  const cifre3 = !sua || sua === attesa ? casella7.cifre : Number.isInteger(numero50) ? 0 : 1;
   const scritto3 = formatNumber(dato2.value, cifre3);
   if (!unita3) return scritto3;
   return unita3 === "%" ? `${scritto3}%` : `${scritto3} ${unita3}`;
@@ -49163,7 +49097,7 @@ function valvoleDellaFinestra(states, fuori) {
 function avvisoAttivo(avviso4, current) {
   const raw = String(current?.state ?? "");
   const stato = raw.toLowerCase();
-  const numero51 = Number.parseFloat(raw);
+  const numero50 = Number.parseFloat(raw);
   const soglia3 = Number.parseFloat(avviso4?.value);
   switch (clean(avviso4?.cond)) {
     case "off":
@@ -49183,9 +49117,9 @@ function avvisoAttivo(avviso4, current) {
     case "neq":
       return stato !== String(avviso4?.value ?? "").toLowerCase();
     case "gt":
-      return !Number.isNaN(numero51) && !Number.isNaN(soglia3) && numero51 > soglia3;
+      return !Number.isNaN(numero50) && !Number.isNaN(soglia3) && numero50 > soglia3;
     case "lt":
-      return !Number.isNaN(numero51) && !Number.isNaN(soglia3) && numero51 < soglia3;
+      return !Number.isNaN(numero50) && !Number.isNaN(soglia3) && numero50 < soglia3;
     default:
       return [
         "on",
@@ -50148,7 +50082,7 @@ function firmaDellaFaccia(widget) {
 function tileMarkup(widget, index = 0) {
   const open = state45.expanded === widget.key;
   const giaVista = viste().has(widget.key) ? ' data-dm-seen="true"' : "";
-  const { numero: numero51, unita: unita3 } = dividiValore(widget.value);
+  const { numero: numero50, unita: unita3 } = dividiValore(widget.value);
   return `<button type="button" class="dm-tile" data-dm-widget="${widget.key}" data-open="${open}"${giaVista}
       data-alert="${Boolean(widget.alert)}" data-acceso="${tesseraAccesa(widget)}"
       style="--dm-widget-accent:${widget.accent};--dm-tile-i:${index}" aria-expanded="${open}" aria-label="${esc(widget.label)}">
@@ -50158,7 +50092,7 @@ function tileMarkup(widget, index = 0) {
         <span class="dm-tile-label" data-dm-tile-label>${esc(widget.label)}</span>
         ${widget.menu ? `<span class="dm-tile-menu" aria-hidden="true">⋮</span>` : ""}
       </span>
-      <span class="dm-tile-val"><b class="dm-tile-value" data-dm-tile-value data-dm-len="${misuraValore(widget.value)}">${esc(numero51)}</b><i class="dm-tile-unit" data-dm-tile-unit data-simbolo="${unitaSimbolo(unita3)}">${esc(unita3)}</i></span>
+      <span class="dm-tile-val"><b class="dm-tile-value" data-dm-tile-value data-dm-len="${misuraValore(widget.value)}">${esc(numero50)}</b><i class="dm-tile-unit" data-dm-tile-unit data-simbolo="${unitaSimbolo(unita3)}">${esc(unita3)}</i></span>
       <span class="dm-tile-fondo">
         <span class="dm-tile-testo">
           <small class="dm-tile-caption"><span class="dm-tile-scroll" data-dm-tile-caption>${esc(widget.caption)}</span></small>
@@ -50750,9 +50684,9 @@ function coppiaDellaFinestraMarkup(riga4) {
   }).join("");
 }
 function gradiScritti(valore3) {
-  const numero51 = Number(valore3);
-  if (valore3 === null || valore3 === void 0 || !Number.isFinite(numero51)) return "--°";
-  return `${formatNumber(numero51, Number.isInteger(numero51) ? 0 : 1)}°`;
+  const numero50 = Number(valore3);
+  if (valore3 === null || valore3 === void 0 || !Number.isFinite(numero50)) return "--°";
+  return `${formatNumber(numero50, Number.isInteger(numero50) ? 0 : 1)}°`;
 }
 var GLIFO_MENO_PICCOLO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg>';
 var GLIFO_PIU_PICCOLO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>';
@@ -54901,8 +54835,8 @@ function conLaStanza(scelte4, stanza2, accesa3, _stanze = null) {
 // src/core/le-stanze-per-piano.js
 var pulito32 = (valore3) => String(valore3 ?? "").trim();
 var conta3 = (valore3) => {
-  const numero51 = Number(valore3);
-  return Number.isFinite(numero51) && numero51 > 0 ? Math.round(numero51) : 0;
+  const numero50 = Number(valore3);
+  return Number.isFinite(numero50) && numero50 > 0 ? Math.round(numero50) : 0;
 };
 function stanzePerPiano(pagine, { piani = [] } = {}) {
   const elenco11 = Array.isArray(pagine) ? pagine.filter(Boolean) : [];
@@ -54998,7 +54932,7 @@ function blocchiDellaTavola(pagina3 = null) {
   };
   return blocchi.map((blocco2, arrivo) => ({ blocco: blocco2, arrivo })).sort((a, b) => posto(a.blocco) - posto(b.blocco) || a.arrivo - b.arrivo).map(({ blocco: blocco2 }) => blocco2);
 }
-var numero31 = (valore3) => {
+var numero30 = (valore3) => {
   const n = Number.parseFloat(clean22(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
@@ -55021,13 +54955,13 @@ function climaDellaStanza(entita3 = [], states = {}) {
      * prende l'estremo che la modalita' rende vero (il basso in caldo, l'alto
      * in freddo). In automatico i numeri sono due, e in un posto da uno solo
      * non se ne sceglie uno a caso: non si scrive. */
-    obiettivo: numero31(attributi.temperature) ?? obiettivoMostrato(obiettiviDelClima(attributi, stato)),
-    ambiente: numero31(attributi.current_temperature)
+    obiettivo: numero30(attributi.temperature) ?? obiettivoMostrato(obiettiviDelClima(attributi, stato)),
+    ambiente: numero30(attributi.current_temperature)
   };
 }
 function comeStaLaCopertura(stato = null, { invertita = false } = {}) {
   const parola2 = statoSecondoVerso(stato?.state, invertita);
-  const dichiarata = posizioneSecondoVerso(numero31(stato?.attributes?.current_position), invertita);
+  const dichiarata = posizioneSecondoVerso(numero30(stato?.attributes?.current_position), invertita);
   const posizione = dichiarata !== null ? Math.round(dichiarata) : parola2 === "open" || parola2 === "on" ? 100 : parola2 === "closed" || parola2 === "off" ? 0 : null;
   if (parola2 === "opening") return { posizione, stato: "sale" };
   if (parola2 === "closing") return { posizione, stato: "scende" };
@@ -55375,13 +55309,13 @@ var FERMI_DELLO_SLIDER = Object.freeze([
 ]);
 var MINIMO_MINUTI = FERMI_DELLO_SLIDER[0];
 var MASSIMO_MINUTI = FERMI_DELLO_SLIDER.at(-1);
-var numero32 = (valore3) => {
+var numero31 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
 };
 function normalizzaIMinuti(valore3) {
-  const grezzo2 = numero32(valore3);
+  const grezzo2 = numero31(valore3);
   if (grezzo2 === null || grezzo2 <= 0) return 0;
   const dentro2 = Math.min(Math.max(Math.round(grezzo2), MINIMO_MINUTI), MASSIMO_MINUTI);
   let scelto = FERMI_DELLO_SLIDER[0];
@@ -55396,13 +55330,13 @@ function fermoDeiMinuti(minuti2) {
   return FERMI_DELLO_SLIDER.indexOf(scelto);
 }
 function minutiDelFermo(posizione) {
-  const indice = Math.trunc(numero32(posizione) ?? -1);
+  const indice = Math.trunc(numero31(posizione) ?? -1);
   if (indice < 0) return 0;
   return FERMI_DELLO_SLIDER[Math.min(indice, FERMI_DELLO_SLIDER.length - 1)];
 }
 var inglese2 = (locale3) => !String(locale3 ?? "it").toLowerCase().startsWith("it");
 function durataScritta(minuti2, locale3 = "it") {
-  const totale = Math.max(0, Math.round(numero32(minuti2) ?? 0));
+  const totale = Math.max(0, Math.round(numero31(minuti2) ?? 0));
   if (!totale) return "";
   const ore3 = Math.floor(totale / 60);
   const resto = totale % 60;
@@ -55411,8 +55345,8 @@ function durataScritta(minuti2, locale3 = "it") {
   return inglese2(locale3) ? `${ore3}h ${resto}m` : `${ore3} h ${resto}`;
 }
 function quantoManca3(scadenzaMs, adessoMs) {
-  const fine = numero32(scadenzaMs);
-  const adesso2 = numero32(adessoMs);
+  const fine = numero31(scadenzaMs);
+  const adesso2 = numero31(adessoMs);
   if (fine === null || adesso2 === null) return { armato: false, scaduto: false, restaMs: 0 };
   const resta = fine - adesso2;
   if (resta <= 0) return { armato: true, scaduto: true, restaMs: 0, minuti: 0 };
@@ -55435,7 +55369,7 @@ function timerVivi(mappa2, adessoMs) {
   const vivi = {};
   for (const [entita3, scadenza] of Object.entries(mappa2 || {})) {
     const quanto = quantoManca3(scadenza, adessoMs);
-    if (quanto.armato && !quanto.scaduto) vivi[entita3] = numero32(scadenza);
+    if (quanto.armato && !quanto.scaduto) vivi[entita3] = numero31(scadenza);
   }
   return vivi;
 }
@@ -55491,8 +55425,8 @@ function normalizzaIMesi(stored) {
   if (!Array.isArray(stored)) return [];
   const dentro2 = /* @__PURE__ */ new Set();
   for (const voce2 of stored) {
-    const numero51 = Math.trunc(Number(voce2));
-    if (Number.isFinite(numero51) && numero51 >= 1 && numero51 <= 12) dentro2.add(numero51);
+    const numero50 = Math.trunc(Number(voce2));
+    if (Number.isFinite(numero50) && numero50 >= 1 && numero50 <= 12) dentro2.add(numero50);
   }
   if (dentro2.size >= 12) return [];
   return [...dentro2].sort((a, b) => a - b);
@@ -57835,9 +57769,9 @@ function gradoDopoIlPasso(attributi, verso2, base) {
   return Math.round(dentro2 * 100) / 100;
 }
 function gradoScritto(valore3) {
-  const numero51 = Number(valore3);
-  if (!Number.isFinite(numero51)) return "--";
-  return String(Math.round(numero51 * 10) / 10);
+  const numero50 = Number(valore3);
+  if (!Number.isFinite(numero50)) return "--";
+  return String(Math.round(numero50 * 10) / 10);
 }
 function scalaDellaPresa(presa) {
   const reading = climateReading(presa.entity);
@@ -59445,9 +59379,9 @@ function vistaDellaPagina() {
 function letturaScritta(grezzo2, coda) {
   const valore3 = clean(grezzo2);
   if (!valore3 || valore3 === "unknown" || valore3 === "unavailable") return "—";
-  const numero51 = Number(valore3);
-  if (!Number.isFinite(numero51)) return `${valore3}${coda}`;
-  return `${formatNumber(numero51, coda === "%" ? 0 : 1)}${coda}`;
+  const numero50 = Number(valore3);
+  if (!Number.isFinite(numero50)) return `${valore3}${coda}`;
+  return `${formatNumber(numero50, coda === "%" ? 0 : 1)}${coda}`;
 }
 function valoreLetto(entity2, coda, states) {
   return letturaScritta(states?.[entity2]?.state, coda);
@@ -60562,7 +60496,7 @@ function stanzeScelte() {
 function disegnoDellaStanza4(icona2) {
   return iconGlyphHtml(icona2, { size: 34, kind: "room", fallback: "🛋️" });
 }
-var numero33 = (entity2, states) => {
+var numero32 = (entity2, states) => {
   const grezzo2 = clean(states?.[clean(entity2)]?.state).replace(",", ".");
   const valore3 = Number.parseFloat(grezzo2);
   return Number.isFinite(valore3) ? valore3 : null;
@@ -60581,8 +60515,8 @@ var OGGETTO_DEL_BLOCCO = Object.freeze({
   altro: "evidenza"
 });
 function riassuntoDellaStanza(pagina3, states = allStates()) {
-  const gradi10 = numero33(pagina3?.temp, states);
-  const umidita = numero33(pagina3?.hum, states);
+  const gradi10 = numero32(pagina3?.temp, states);
+  const umidita = numero32(pagina3?.hum, states);
   let accese = 0;
   const perTipo = [];
   for (const blocco2 of pagina3?.blocchi || []) {
@@ -62186,7 +62120,7 @@ function cerchiDelleStanze({
 
 // src/core/kwh-dalla-potenza.js
 var pulito36 = (valore3) => String(valore3 ?? "").trim();
-var numero34 = (valore3) => {
+var numero33 = (valore3) => {
   if (valore3 === "" || valore3 == null) return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -62220,7 +62154,7 @@ function kwhDallaPotenza(risposta, entity2, unita3 = "W") {
   let wattora = 0;
   let ore3 = 0;
   for (const voce2 of elenco11) {
-    const media3 = numero34(voce2?.mean);
+    const media3 = numero33(voce2?.mean);
     if (media3 === null) continue;
     wattora += Math.max(0, media3) * fattore;
     ore3 += 1;
@@ -62249,7 +62183,7 @@ function righeDellaStoria2(risposta, entity2) {
   if (!Array.isArray(elenco11)) return [];
   return elenco11.map((voce2) => ({
     quando: istante4(voce2?.lc ?? voce2?.lu ?? voce2?.last_changed ?? voce2?.last_updated),
-    valore: numero34(voce2?.s ?? voce2?.state)
+    valore: numero33(voce2?.s ?? voce2?.state)
   })).filter((riga4) => riga4.quando !== null).sort((a, b) => a.quando - b.quando);
 }
 function kwhDallaStoriaDellaPotenza(risposta, entity2, unita3 = "W", inizio, adesso2) {
@@ -63042,11 +62976,11 @@ function misureDelCarico(lato) {
   });
 }
 function regoleDelCarico(lato) {
-  const { numero: numero51, nome, icona: icona2, disegno: disegno7 } = misureDelCarico(lato);
+  const { numero: numero50, nome, icona: icona2, disegno: disegno7 } = misureDelCarico(lato);
   return [
     `#page-energy .n-load{width:${lato}px!important;height:${lato}px!important}`,
     `#page-energy .n-load .node-label{font-size:${nome}px!important;letter-spacing:0!important}`,
-    `#page-energy :is(#view-ist,#view-day,#view-month) .n-load span:not(.dual-val){font-size:${numero51}px!important}`,
+    `#page-energy :is(#view-ist,#view-day,#view-month) .n-load span:not(.dual-val){font-size:${numero50}px!important}`,
     `#page-energy .n-load .node-icon{font-size:${icona2}px!important}`,
     `#page-energy .n-load .node-icon svg{width:${disegno7}px!important;height:${disegno7}px!important}`
   ].join("\n    ");
@@ -65943,8 +65877,8 @@ function famiglie(appliance) {
       continue;
     }
     if (STATI_MUTI3.test(grezzo2)) continue;
-    const numero51 = Number.parseFloat(grezzo2.replace(",", "."));
-    if (Number.isFinite(numero51)) {
+    const numero50 = Number.parseFloat(grezzo2.replace(",", "."));
+    if (Number.isFinite(numero50)) {
       const unit = clean(stato?.attributes?.unit_of_measurement);
       misure.push({
         entity: entity2,
@@ -67736,8 +67670,8 @@ function rifaiLaScheda() {
   } catch (_errore) {
   }
 }
-function quante(numero51) {
-  return numero51 === 1 ? t("1 stanza", "1 room") : `${numero51} ${t("stanze", "rooms")}`;
+function quante(numero50) {
+  return numero50 === 1 ? t("1 stanza", "1 room") : `${numero50} ${t("stanze", "rooms")}`;
 }
 function pannelloDeiPiani(piani, senza = [], { chiede = "", rinomina: rinomina3 = "", segnoAperto = "", errore = "" } = {}) {
   const tutte = piani.reduce((totale, piano) => totale + piano.stanze.length, 0) + senza.length;
@@ -68113,7 +68047,7 @@ if (doc?.readyState === "loading")
 else senzaCadere(installIPianiSection);
 
 // src/core/il-report-delle-fasce.js
-var numero35 = (valore3) => {
+var numero34 = (valore3) => {
   const dato2 = Number(valore3);
   return Number.isFinite(dato2) ? dato2 : null;
 };
@@ -68125,8 +68059,8 @@ function quandoDellaRiga(riga4) {
 function kwhPerOra(righe4) {
   const tutte = (Array.isArray(righe4) ? righe4 : []).map((riga4) => ({
     quando: quandoDellaRiga(riga4),
-    cresciuto: numero35(riga4?.change),
-    somma: numero35(riga4?.sum)
+    cresciuto: numero34(riga4?.change),
+    somma: numero34(riga4?.sum)
   })).filter((riga4) => riga4.quando !== null).sort((una, altra) => una.quando - altra.quando);
   if (tutte.length && tutte.every((riga4) => riga4.cresciuto !== null))
     return tutte.filter((riga4) => riga4.cresciuto > 0).map((riga4) => ({ quando: riga4.quando, kwh: riga4.cresciuto }));
@@ -68152,7 +68086,7 @@ function vuoto2(quante2) {
 function reportDelleFasce(righe4, fasceSalvate2, { prezzoUnico: prezzoUnico2 = 0, totale = null } = {}) {
   const config = normalizzaLeFasce(fasceSalvate2);
   const quante2 = config.voci.length;
-  const unico = Math.max(0, numero35(prezzoUnico2) || 0);
+  const unico = Math.max(0, numero34(prezzoUnico2) || 0);
   if (!quante2 || !leFasceValgono(config)) return null;
   const prezzoDi = (indice) => {
     const suo2 = config.voci[indice]?.prezzo;
@@ -68177,7 +68111,7 @@ function reportDelleFasce(righe4, fasceSalvate2, { prezzoUnico: prezzoUnico2 = 0
     casella7.kwh += ora6.kwh;
     casella7.euro += ora6.kwh * prezzoDi(quale);
   }
-  const tutti = numero35(totale);
+  const tutti = numero34(totale);
   const scoperti = tutti === null ? 0 : Math.max(0, tutti - spiegati);
   const mediaPesata = prezzoMedioDelleFasce(config, unico);
   const euroSpiegati = kwhPerFascia.reduce(
@@ -68872,9 +68806,9 @@ function misuraDelGrafico(chiave2) {
   return MISURE6.find((misura7) => misura7.chiave === pulito38(chiave2)) || MISURE6[0];
 }
 function scriviIlValore(valore3, misura7 = MISURE6[0], virgola = ",") {
-  const numero51 = Number(valore3);
-  if (!Number.isFinite(numero51)) return "—";
-  return `${numero51.toFixed(misura7.decimali).replace(".", virgola)}${misura7.unita}`;
+  const numero50 = Number(valore3);
+  if (!Number.isFinite(numero50)) return "—";
+  return `${numero50.toFixed(misura7.decimali).replace(".", virgola)}${misura7.unita}`;
 }
 function serieSpente(stored) {
   const elenco11 = Array.isArray(stored?.spente) ? stored.spente : [];
@@ -69076,8 +69010,8 @@ function tacche2(min, max) {
   }
   return valori;
 }
-function valore(numero51, misura7 = misuraDelGrafico(state67.misura)) {
-  return scriviIlValore(numero51, misura7, t(",", "."));
+function valore(numero50, misura7 = misuraDelGrafico(state67.misura)) {
+  return scriviIlValore(numero50, misura7, t(",", "."));
 }
 function rowsFor2(entity2, hours) {
   return serieDi(entity2, hours);
@@ -74191,14 +74125,14 @@ function trovaIlCampo(corpo6, parole5) {
   }
   return null;
 }
-function accendi(campo6, numero51) {
+function accendi(campo6, numero50) {
   spegniLaLuce();
   if (!campo6) return false;
   campo6.classList.add(LUCE);
   campo6.scrollIntoView?.({ block: "start", inline: "nearest" });
   const segno4 = doc.createElement("span");
   segno4.className = SEGNO2;
-  segno4.textContent = String(numero51);
+  segno4.textContent = String(numero50);
   segno4.setAttribute("aria-hidden", "true");
   const sopra = campo6.offsetParent || campo6.parentElement;
   if (sopra && root.getComputedStyle?.(sopra)?.position === "static") sopra.style.position = "relative";
@@ -81134,7 +81068,7 @@ function diventaInParole(chi, stato) {
   const a = statoInParole3(stato);
   return coppia(`${chi} diventa ${a.it}`.trim(), `${chi} becomes ${a.en}`.trim());
 }
-var numero36 = (x) => {
+var numero35 = (x) => {
   const n = Number(x);
   return Number.isFinite(n) ? String(Math.round(n * 10) / 10).replace(".", ",") : "";
 };
@@ -81210,7 +81144,7 @@ function servizioCrudo(servizio2, { chi = "", dati = {} } = {}) {
   if (dominio7 === "climate" || dominio7 === "water_heater") {
     if (nome === "set_temperature") {
       const gradi10 = d.temperature ?? d.target_temp_high ?? d.target_temp_low;
-      return gradi10 !== void 0 && numero36(gradi10) ? coppia(`imposta ${chi} a ${numero36(gradi10)}°`, `set ${chi} to ${numeroEn(gradi10)}°`) : su2("regola", "adjust");
+      return gradi10 !== void 0 && numero35(gradi10) ? coppia(`imposta ${chi} a ${numero35(gradi10)}°`, `set ${chi} to ${numeroEn(gradi10)}°`) : su2("regola", "adjust");
     }
     if (nome === "set_hvac_mode") {
       const modo = pulito45(d.hvac_mode).toLowerCase();
@@ -81336,7 +81270,7 @@ function tastoDi(subtype) {
   const m = /^(?:button_?|b)?(\d{1,2})$/i.exec(pulito45(subtype));
   return m ? m[1] : "";
 }
-var soglia = (x) => x === void 0 || x === null || x === "" ? "" : numero36(x);
+var soglia = (x) => x === void 0 || x === null || x === "" ? "" : numero35(x);
 var sogliaEn = (x) => x === void 0 || x === null || x === "" ? "" : numeroEn(x);
 function innescoDelDispositivoInParole(innesco, chi = "") {
   const tipo = pulito45(innesco?.type).toLowerCase();
@@ -85920,7 +85854,7 @@ function mediaEPeso(righe4, inizio, fine, leggi3, dove3 = () => true) {
   return { media: peso ? somma4 / peso : null, peso };
 }
 var IMPIANTI_DEL_CLIMA = Object.freeze(["caldo", "freddo"]);
-var numero37 = (valore3) => {
+var numero36 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
@@ -85941,11 +85875,11 @@ var AZIONI2 = Object.freeze({
 });
 function obiettivoDellaRiga(impianto, riga4) {
   const a = riga4?.a || {};
-  const unico = numero37(a.temperature);
+  const unico = numero36(a.temperature);
   if (unico !== null) return unico;
-  return numero37(impianto === "freddo" ? a.target_temp_high : a.target_temp_low);
+  return numero36(impianto === "freddo" ? a.target_temp_high : a.target_temp_low);
 }
-var ambienteDellaRiga = (riga4) => numero37(riga4?.a?.current_temperature);
+var ambienteDellaRiga = (riga4) => numero36(riga4?.a?.current_temperature);
 function chiedePer(impianto, riga4, valvola = null) {
   const accesa3 = accesaPer(impianto, riga4);
   if (accesa3 === null) return null;
@@ -85968,7 +85902,7 @@ function generatoreAcceso(entity2, riga4, impianto = "caldo") {
     if (azione) return AZIONI2[impianto]?.has(azione) ?? false;
     return stato.toLowerCase() !== "off";
   }
-  const valore3 = numero37(stato);
+  const valore3 = numero36(stato);
   if (valore3 !== null && !["switch", "binary_sensor", "input_boolean"].includes(DOMINIO2(entity2))) {
     const unita3 = pulito46(riga4?.a?.unit_of_measurement).toLowerCase();
     if (unita3 === "w") return valore3 > SOGLIA_WATT_DEL_GENERATORE;
@@ -86078,7 +86012,7 @@ function interseca(primi, secondi) {
   return unisci(fuori);
 }
 function wattDellaRiga(riga4) {
-  const valore3 = numero37(riga4?.s);
+  const valore3 = numero36(riga4?.s);
   if (valore3 === null) return null;
   return pulito46(riga4?.a?.unit_of_measurement).toLowerCase() === "kw" ? valore3 * 1e3 : valore3;
 }
@@ -86091,7 +86025,7 @@ function consumoNelPeriodo(u, storie, inizio, fine) {
   ).toLowerCase();
   if (unita3 && unita3 !== "w" && unita3 !== "kw") return null;
   if (!righe4.some((r) => wattDellaRiga(r) !== null)) return null;
-  const soglia3 = numero37(u?.soglia_consumo) ?? SOGLIA_WATT_DEL_GENERATORE;
+  const soglia3 = numero36(u?.soglia_consumo) ?? SOGLIA_WATT_DEL_GENERATORE;
   const lavora = intervalliDove(righe4, inizio, fine, (riga4) => {
     const watt5 = wattDellaRiga(riga4);
     return watt5 === null ? null : watt5 >= soglia3;
@@ -86304,7 +86238,7 @@ function unitaDelleStatistiche(unita3) {
   if (/^[mkMG]?Wh$/.test(u)) return UNITA_DELLE_STATISTICHE.energy;
   return u;
 }
-var numero38 = (valore3) => {
+var numero37 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
@@ -86318,11 +86252,11 @@ function oreDelleStatistiche(risposta, id) {
   const elenco11 = Array.isArray(risposta?.[id]) ? risposta[id] : [];
   return elenco11.map((voce2) => ({
     t: istanteMs(voce2?.start),
-    mean: numero38(voce2?.mean),
-    max: numero38(voce2?.max),
-    min: numero38(voce2?.min),
-    change: numero38(voce2?.change),
-    state: numero38(voce2?.state)
+    mean: numero37(voce2?.mean),
+    max: numero37(voce2?.max),
+    min: numero37(voce2?.min),
+    change: numero37(voce2?.change),
+    state: numero37(voce2?.state)
   })).filter((voce2) => voce2.t !== null).sort((x, y) => x.t - y.t);
 }
 function indiceDellOra(secchielli2, t2) {
@@ -86385,7 +86319,7 @@ function riassuntoDalleStatistiche({
     const unitaDelConsumo = pulito47(unitaDi5(u.consumo)).toLowerCase();
     const comeEnergia = pulito47(u.consumo) && tipoDellaMisura(unitaDelConsumo) === "energia";
     const scala = comeEnergia ? UNITA_IN_KWH[unitaDelConsumo] ?? 1 : UNITA_MILLE[unitaDelConsumo] || 1;
-    const soglia3 = numero38(u.soglia_consumo) ?? SOGLIA_WATT_DEL_GENERATORE;
+    const soglia3 = numero37(u.soglia_consumo) ?? SOGLIA_WATT_DEL_GENERATORE;
     const haValvola = valvola?.some(Boolean);
     const haConsumo = consumo?.some(Boolean);
     const consumoDiQuesto = haConsumo && (!doppia || stagioneDelFresco === (impianto === "freddo"));
@@ -87963,34 +87897,34 @@ if (doc?.readyState === "loading") {
 
 // src/core/fondo-di-sistema.js
 var FONDO_MASSIMO = 96;
-var numero39 = (valore3) => {
+var numero38 = (valore3) => {
   const n = Number(valore3);
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 function fondoDiSistema(proprio, ospite3, giaLasciato = 0, sottoLaFinestra = 0) {
-  const mio = numero39(proprio);
-  const suo2 = Math.max(0, numero39(ospite3) - numero39(giaLasciato));
+  const mio = numero38(proprio);
+  const suo2 = Math.max(0, numero38(ospite3) - numero38(giaLasciato));
   const valore3 = Math.min(FONDO_MASSIMO, Math.max(mio, suo2));
-  if (valore3 > 0 && Math.abs(numero39(sottoLaFinestra) - valore3) <= 2) return 0;
+  if (valore3 > 0 && Math.abs(numero38(sottoLaFinestra) - valore3) <= 2) return 0;
   return valore3;
 }
 function fuoriDallaFinestra(schermo, finestra3) {
-  const largo = numero39(schermo?.width);
-  const alto = numero39(schermo?.height);
-  const w = numero39(finestra3?.innerWidth);
-  const h = numero39(finestra3?.innerHeight);
+  const largo = numero38(schermo?.width);
+  const alto = numero38(schermo?.height);
+  const w = numero38(finestra3?.innerWidth);
+  const h = numero38(finestra3?.innerHeight);
   if (!alto || !h) return 0;
   const coricata = w > h;
   const altezza = coricata === largo > alto ? alto : largo;
   return Math.max(0, altezza - h);
 }
 function inPixel(valore3) {
-  return `${Math.round(numero39(valore3))}px`;
+  return `${Math.round(numero38(valore3))}px`;
 }
 var CIMA_MASSIMA = 96;
 function cimaDiSistema(proprio, ospite3, giaLasciatoSopra2 = 0) {
-  const mio = numero39(proprio);
-  const suo2 = Math.max(0, numero39(ospite3) - numero39(giaLasciatoSopra2));
+  const mio = numero38(proprio);
+  const suo2 = Math.max(0, numero38(ospite3) - numero38(giaLasciatoSopra2));
   return Math.min(CIMA_MASSIMA, Math.max(mio, suo2));
 }
 function laCorniceNellaCima(finestra3) {
@@ -94357,14 +94291,14 @@ function foglioArrivato() {
   }
   return false;
 }
-function riprova(nodo4, numero51) {
+function riprova(nodo4, numero50) {
   const href = String(nodo4.getAttribute("href") || "");
   if (!href) return false;
   const separatore = href.includes("?") ? "&" : "?";
   const nuovo = root.document.createElement("link");
   nuovo.rel = "stylesheet";
-  nuovo.dataset.dmFoglioRiprovato = String(numero51);
-  nuovo.href = `${href}${separatore}dm-riprova=${numero51}`;
+  nuovo.dataset.dmFoglioRiprovato = String(numero50);
+  nuovo.href = `${href}${separatore}dm-riprova=${numero50}`;
   nodo4.after(nuovo);
   return true;
 }
@@ -94374,10 +94308,10 @@ function controllaFoglio() {
   const nodo4 = collegamento();
   if (!nodo4) return true;
   if (state111.tentativi >= ATTESE.length) return false;
-  const numero51 = state111.tentativi + 1;
+  const numero50 = state111.tentativi + 1;
   const attesa = ATTESE[state111.tentativi];
-  state111.tentativi = numero51;
-  riprova(nodo4, numero51);
+  state111.tentativi = numero50;
+  riprova(nodo4, numero50);
   root.setTimeout?.(controllaFoglio, attesa);
   return false;
 }
@@ -95232,12 +95166,12 @@ if (doc?.readyState === "loading") {
 // src/core/il-dito-scorre-o-tocca.js
 var SCARTO_DEL_TOCCO = 12;
 var SCARTO_DEL_TRASCINAMENTO = 40;
-var numero40 = (valore3) => Number.isFinite(+valore3) ? +valore3 : null;
+var numero39 = (valore3) => Number.isFinite(+valore3) ? +valore3 : null;
 function quantoSiEMosso(partenza, arrivo) {
-  const x0 = numero40(partenza?.x);
-  const y0 = numero40(partenza?.y);
-  const x1 = numero40(arrivo?.x);
-  const y1 = numero40(arrivo?.y);
+  const x0 = numero39(partenza?.x);
+  const y0 = numero39(partenza?.y);
+  const x1 = numero39(arrivo?.x);
+  const y1 = numero39(arrivo?.y);
   if (x0 === null || y0 === null || x1 === null || y1 === null) return null;
   return Math.hypot(x1 - x0, y1 - y0);
 }
@@ -95250,8 +95184,8 @@ function haScorsoDavvero(prima, adesso2) {
   if (!prima || !adesso2) return false;
   const chiavi = /* @__PURE__ */ new Set([...Object.keys(prima), ...Object.keys(adesso2)]);
   for (const chiave2 of chiavi) {
-    const a = numero40(prima[chiave2]);
-    const b = numero40(adesso2[chiave2]);
+    const a = numero39(prima[chiave2]);
+    const b = numero39(adesso2[chiave2]);
     if (a === null || b === null) continue;
     if (a !== b) return true;
   }
@@ -95751,9 +95685,9 @@ async function caricaLeFoto(file) {
   try {
     const tutte = scelte4.length;
     for (const [n, uno3] of scelte4.entries()) {
-      const numero51 = n + 1;
+      const numero50 = n + 1;
       diciDelleFoto(
-        t(`Carico la foto ${numero51} di ${tutte}…`, `Uploading photo ${numero51} of ${tutte}…`)
+        t(`Carico la foto ${numero50} di ${tutte}…`, `Uploading photo ${numero50} of ${tutte}…`)
       );
       await caricaUnaFoto(uno3);
       fatte2 += 1;
@@ -95961,6 +95895,7 @@ var MODELLI2 = () => [
   ["energia", t("Energia", "Energy")],
   ["musica", t("Musica", "Music")],
   ["meteo", t("Meteo", "Weather")],
+  ["auto", t("Auto", "Car")],
   ["mixer", t("Mixer audio", "Audio mixer")],
   ["telecamera", t("Telecamera con comandi", "Camera with controls")],
   ["comandi", t("Comandi di regia", "Control buttons")]
@@ -95978,11 +95913,111 @@ var DISEGNO_DI_SERIE = {
   energia: "energia",
   musica: "media",
   meteo: "meteo",
+  auto: "ev",
   mixer: "media",
   telecamera: "telecamere",
   comandi: "azioni"
 };
 var NOME_DEL_MODELLO = (modello) => MODELLI2().find(([v]) => v === modello)?.[1] || "";
+var CAMPI_DELL_AUTO_SCRITTI = () => ({
+  batteria: [t("Batteria dell'auto", "Car battery"), t("In %", "In %")],
+  autonomia: [t("Autonomia", "Range"), t("In km o mi", "In km or mi")],
+  stato: [
+    t("Stato della ricarica", "Charging state"),
+    t("Quello che dice la colonnina o l'auto", "What the charger or the car says")
+  ],
+  cavo: [
+    t("Cavo collegato", "Cable plugged in"),
+    t("Il sensore che dice se l'auto è attaccata", "The sensor that says whether the car is plugged in")
+  ],
+  potenza: [t("Potenza di ricarica", "Charge power"), t("In W o kW", "In W or kW")],
+  energia: [t("Energia della sessione", "Session energy"), t("In kWh", "In kWh")],
+  tempo: [t("Tempo alla fine", "Time to full"), t("Quanto manca, in minuti o ore", "How long is left, in minutes or hours")],
+  fine: [t("Ora di fine", "End time"), t("Quando finisce, se l'auto lo dice", "When it ends, if the car says so")],
+  comando: [
+    t("Avvia e ferma", "Start and stop"),
+    t("Un interruttore, o il tasto che avvia", "A switch, or the button that starts")
+  ],
+  ferma: [t("Tasto che ferma", "Stop button"), t("Solo se «Avvia e ferma» è un tasto", "Only if «Start and stop» is a button")],
+  corrente: [
+    t("Corrente di ricarica", "Charging current"),
+    t("Un numero o una tendina, in A", "A number or a dropdown, in A")
+  ],
+  modalita: [
+    t("Modalità", "Mode"),
+    t("Per esempio solare, veloce, programmata", "For example solar, fast, scheduled")
+  ],
+  limite: [t("Limite di carica", "Charge limit"), t("Un numero in %", "A number in %")]
+});
+function proposteDellaPagina(p) {
+  const prese = autoDellaPagina(p, state117.fonte || {});
+  const gia = Object.fromEntries(CAMPI_DELL_AUTO.map((k) => [k, prese[k]]));
+  return proposteDellAuto(allStates() || {}, gia);
+}
+function conLeProposte(pagina3) {
+  if (pagina3?.modello !== "auto") return pagina3;
+  return { ...pagina3, auto: { ...pagina3.auto, ...proposteDellaPagina(pagina3) } };
+}
+function autoMarkup(p, i) {
+  const via = `pagine.${i}`;
+  const prese = autoDellaPagina(p, state117.fonte || {});
+  const scritti = CAMPI_DELL_AUTO_SCRITTI();
+  const dallaPlancia = CAMPI_DELL_AUTO.filter((k) => prese.da[k] === "plancia");
+  const aMano = state117.autoAMano?.[via] ?? !dallaPlancia.length;
+  const quale = (aperto2) => `<button type="button" class="mu-ed-piu" data-mu-ed-auto-a-mano="${esc(via)}" data-mu-ed-valore="${aperto2}">${esc(
+    aperto2 ? t("✏️ Cambia le entità", "✏️ Change the entities") : t("Fatto", "Done")
+  )}</button>`;
+  const spiega = `<div class="mu-ed-nota">${esc(
+    t(
+      "La ricarica dell'auto, da lontano: la batteria grande, lo stato del cavo, la potenza e quando finisce; e i tasti per avviare e fermare, la corrente, la modalità e il limite. Ci sono solo i pezzi che hanno un'entità.",
+      "Car charging, from across the room: the big battery, the cable state, the power and when it ends; and the buttons to start and stop, the current, the mode and the limit. Only the parts that have an entity show up."
+    )
+  )}</div>`;
+  if (!aMano) {
+    const righe4 = CAMPI_DELL_AUTO.filter((k) => prese[k]).map(
+      (k) => `<div class="mu-ed-riga" data-mu-ed-auto-campo="${k}"><div class="mu-ed-testo"><b>${esc(scritti[k][0])}</b><small>${esc(nomeDi8(prese[k]))}${prese.da[k] === "qui" ? ` · ${esc(t("scelta qui", "chosen here"))}` : ""}</small></div></div>`
+    ).join("");
+    return `${spiega}<div class="mu-ed-nota">${esc(
+      t(
+        "Prese da sole dalla pagina Auto della plancia di origine: la vettura in uso e la sua colonnina.",
+        "Taken on their own from the source dashboard's Car page: the car in use and its charger."
+      )
+    )}</div>${righe4}${quale(true)}`;
+  }
+  const proposte = proposteDellaPagina(p);
+  const quante2 = Object.keys(proposte).length;
+  const campo6 = (k) => {
+    const [titolo3, nota2] = scritti[k];
+    const sua = !p.auto[k] && prese.da[k] === "plancia" ? prese[k] : "";
+    const proposta = !p.auto[k] && !sua ? proposte[k] : "";
+    const sotto = sua ? `${nota2} · ${t("dalla plancia", "from the dashboard")}: ${nomeDi8(sua)}` : proposta ? `${nota2} · ${t("proposta", "suggested")}: ${nomeDi8(proposta)}` : nota2;
+    return riga3(
+      titolo3,
+      sotto,
+      cerca(`${via}.auto.${k}`, p.auto[k], {
+        domini: DOMINI_DELL_AUTO[k].join(","),
+        segnaposto: sua || proposta || t("Entità", "Entity")
+      })
+    );
+  };
+  return `${spiega}<div class="mu-ed-nota">${esc(
+    dallaPlancia.length ? t(
+      "Vuote, si prendono dalla pagina Auto della plancia di origine: scegli solo quelle da cambiare.",
+      "Left empty, they come from the source dashboard's Car page: pick only the ones to change."
+    ) : t(
+      "La plancia di origine non ha una pagina Auto: scegli qui le entità dell'auto e della colonnina.",
+      "The source dashboard has no Car page: pick the car and charger entities here."
+    )
+  )}</div>
+    ${quante2 ? `<button type="button" class="mu-ed-piu" data-mu-ed-auto-proposte="${esc(via)}">${esc(
+    t(`✨ Usa le proposte (${quante2})`, `✨ Use the suggestions (${quante2})`)
+  )}</button>` : ""}
+    <div class="mu-ed-sotto-titolo">${esc(t("Cosa si vede", "What you see"))}</div>
+    ${["batteria", "autonomia", "stato", "cavo", "potenza", "energia", "tempo", "fine"].map(campo6).join("")}
+    <div class="mu-ed-sotto-titolo">${esc(t("Cosa si comanda", "What you control"))}</div>
+    ${["comando", "ferma", "corrente", "modalita", "limite"].map(campo6).join("")}
+    ${dallaPlancia.length ? quale(false) : ""}`;
+}
 function elencoMarkup2(p, i) {
   const comandi = comandiDellaPagina(p, state117.fonte || {}, "", { nomeDi: (id) => nomeDi8(id) });
   const spiega = {
@@ -96320,6 +96355,8 @@ function paginaMarkup(p, i, tutte) {
         "Choose the weather entity in More settings › Weather, or add a weather integration in Home Assistant"
       )
     )}</small></div></div>`;
+  } else if (p.modello === "auto") {
+    dentro2 = autoMarkup(p, i);
   } else if (p.modello === "mixer") {
     dentro2 = mixerMarkup(p, i);
   } else if (p.modello === "telecamera") {
@@ -96452,6 +96489,7 @@ function tessereDellaPagina(p) {
     return lettori2.map((id) => [`lettore:${id}`, nomeDi8(id)]);
   }
   if (p.modello === "meteo") return [["adesso", t("Meteo", "Weather")]];
+  if (p.modello === "auto") return [["auto", t("Auto", "Car")]];
   if (p.modello === "ingresso")
     return [
       ["allarme", t("Antifurto", "Alarm")],
@@ -96595,7 +96633,7 @@ function comandiMarkup2(p, i) {
   )}</div><div class="mu-ed-posti">${voci3}</div>
   ${riga3(t("Tasto «Ferma tutto»", "«Stop all» button"), t("Vuoto: preme lo stop di ogni comando", "Empty: presses every command's stop"), `${p.fermaTutto.attivo ? cerca(`${via}.fermaTutto.entita`, p.fermaTutto.entita, { domini: DA_PREMERE_O_TELECOMANDO }) : ""}${p.fermaTutto.attivo && telecomando(p.fermaTutto.entita) ? campoComando(`${via}.fermaTutto.comando`, p.fermaTutto.comando || "", t("Vuoto: spegne", "Empty: turns off")) : ""}${interruttore2(`${via}.fermaTutto.attivo`, p.fermaTutto.attivo, "ferma-tutto")}`)}`;
 }
-var SENZA_GRIGLIA = ["ingresso", "energia", "musica", "meteo", "mixer", "telecamera", "comandi"];
+var SENZA_GRIGLIA = ["ingresso", "energia", "musica", "meteo", "auto", "mixer", "telecamera", "comandi"];
 var GRIGLIE_SCRITTE = () => Object.entries(GRIGLIE).map(([n, g]) => [n, `${g.colonne}×${g.righe}`]);
 function colori(via, valore3) {
   const pallini2 = [["", ""], ...COLORI_DELLE_PAGINE.map((c) => [c, c])];
@@ -97090,7 +97128,7 @@ function metti5(via, valore3) {
     }
     if (pezzi2[2] === "modello" && p.modello !== valore3) {
       m.pagine[i] = {
-        ...nuovaPagina(valore3, state117.fonte || {}, i),
+        ...conLeProposte(nuovaPagina(valore3, state117.fonte || {}, i)),
         id: p.id,
         titolo: p.titolo,
         disegno: p.disegno,
@@ -97196,6 +97234,24 @@ function onClick29(event) {
     ridisegna13();
     return;
   }
+  const autoAMano = event.target.closest("[data-mu-ed-auto-a-mano]");
+  if (autoAMano) {
+    event.preventDefault();
+    const via = autoAMano.dataset.muEdAutoAMano;
+    state117.autoAMano = { ...state117.autoAMano || {}, [via]: autoAMano.dataset.muEdValore === "true" };
+    ridisegna13();
+    return;
+  }
+  const proposte = event.target.closest("[data-mu-ed-auto-proposte]");
+  if (proposte) {
+    event.preventDefault();
+    const m = structuredClone(bozza());
+    const i = Number(proposte.dataset.muEdAutoProposte.split(".")[1]);
+    if (m.pagine[i]) m.pagine[i] = conLeProposte(m.pagine[i]);
+    state117.bozza = muroPulito(m);
+    ridisegna13();
+    return;
+  }
   const togli6 = event.target.closest("[data-mu-ed-foto-togli]");
   if (togli6) {
     event.preventDefault();
@@ -97293,7 +97349,7 @@ function onClick29(event) {
   } else if (d.muEdMetti) metti5(d.muEdMetti, d.muEdValore);
   else if (d.muEdNuova) {
     const m = structuredClone(bozza());
-    m.pagine.push(nuovaPagina(d.muEdNuova, state117.fonte || {}, m.pagine.length));
+    m.pagine.push(conLeProposte(nuovaPagina(d.muEdNuova, state117.fonte || {}, m.pagine.length)));
     state117.bozza = muroPulito(m);
     state117.aperta = state117.bozza.pagine.length - 1;
   } else if (d.muEdCopia !== void 0) {
@@ -98401,18 +98457,18 @@ function ricaricaDellaBatteria(entity2, righe4 = []) {
     (riga4) => pulito51(riga4?.battery).toLowerCase() === chiave2
   ) || null;
 }
-var numero41 = (valore3) => {
+var numero40 = (valore3) => {
   const n = Number(valore3);
   return Number.isFinite(n) ? n : null;
 };
 function letturaDellaSoglia(entity2, stato) {
   if (!eSogliaDiRicarica(entity2)) return null;
-  const valore3 = numero41(stato?.state);
+  const valore3 = numero40(stato?.state);
   if (valore3 === null) return null;
   const attributi = stato?.attributes || {};
-  const min = numero41(attributi.min) ?? 0;
-  const dichiarato = numero41(attributi.max);
-  const passo = numero41(attributi.step);
+  const min = numero40(attributi.min) ?? 0;
+  const dichiarato = numero40(attributi.max);
+  const passo = numero40(attributi.step);
   return Object.freeze({
     entity: pulito51(entity2),
     valore: valore3,
@@ -98424,7 +98480,7 @@ function letturaDellaSoglia(entity2, stato) {
 }
 function comandoDellaSoglia(entity2, valore3) {
   if (!eSogliaDiRicarica(entity2)) return null;
-  const n = numero41(valore3);
+  const n = numero40(valore3);
   if (n === null) return null;
   const domain = pulito51(entity2).toLowerCase().split(".")[0];
   return { domain, service: "set_value", data: { entity_id: pulito51(entity2), value: n } };
@@ -101518,22 +101574,22 @@ function durataStimata(bozza3) {
 var CONSUMO_DI_SERIE = 17;
 var MINIME_ALL_ARRIVO = Object.freeze([10, 15, 20, 30]);
 var POTENZE_DELLE_COLONNINE = Object.freeze([50, 100, 150]);
-var numero42 = (valore3) => {
+var numero41 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const n = Number.parseFloat(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
 function consumoStimato({ kwh: kwh3, carica: carica2, autonomia } = {}) {
-  const pacco = numero42(kwh3);
-  const percento8 = numero42(carica2);
-  const km = numero42(autonomia);
+  const pacco = numero41(kwh3);
+  const percento8 = numero41(carica2);
+  const km = numero41(autonomia);
   if (pacco === null || percento8 === null || km === null || km < 10 || percento8 < 5)
     return CONSUMO_DI_SERIE;
   const consumo = pacco * percento8 / 100 / km * 100;
   return consumo >= 8 && consumo <= 40 ? Math.round(consumo * 10) / 10 : CONSUMO_DI_SERIE;
 }
 function consumoMisurato(stato) {
-  const n = numero42(stato?.state);
+  const n = numero41(stato?.state);
   if (n === null || n <= 0) return null;
   const unita3 = String(stato?.attributes?.unit_of_measurement ?? "").trim().toLowerCase().replace(/\s+/g, "");
   const MIGLIO = 1.609344;
@@ -101549,8 +101605,8 @@ function consumoMisurato(stato) {
 }
 function caricaAllaPartenza(scelta3, adesso2, obiettivo = null) {
   if (scelta3 === 100 || scelta3 === "100") return 100;
-  const ora6 = numero42(adesso2);
-  const fino = numero42(obiettivo);
+  const ora6 = numero41(adesso2);
+  const fino = numero41(obiettivo);
   if (scelta3 === "obiettivo" && fino !== null) return Math.max(fino, ora6 ?? 0);
   return ora6;
 }
@@ -101559,12 +101615,12 @@ function laStradaInFila(bozza3, partenza) {
   const tappe = Array.isArray(bozza3?.tappe) ? bozza3.tappe : [];
   if (guida === null || !Number.isFinite(partenza) || !tappe.length) return [];
   const tappeKm = Array.isArray(bozza3?.soste?.tappeKm) ? bozza3.soste.tappeKm : [];
-  const kmTotali = numero42(bozza3.stima?.km) ?? numero42(tappeKm[tappeKm.length - 1]);
+  const kmTotali = numero41(bozza3.stima?.km) ?? numero41(tappeKm[tappeKm.length - 1]);
   const alKm = (km) => kmTotali ? guida * Math.min(km, kmTotali) / kmTotali : 0;
   const fermate = [
     ...tappe.slice(0, -1).map((posto, i) => ({
       tipo: "tappa",
-      km: numero42(tappeKm[i]),
+      km: numero41(tappeKm[i]),
       sostaMin: Number(posto?.sostaMin) || 0,
       posto,
       n: i + 1
@@ -111951,8 +112007,8 @@ function valoreDi4(entity2) {
   }
   const unita3 = clean(s.attributes?.unit_of_measurement);
   const n = Number(v);
-  const numero51 = Number.isFinite(n) && v !== "" ? String(Math.round(n * 10) / 10).replace(".", ",") : v;
-  return unita3 ? `${numero51} ${unita3}` : numero51;
+  const numero50 = Number.isFinite(n) && v !== "" ? String(Math.round(n * 10) / 10).replace(".", ",") : v;
+  return unita3 ? `${numero50} ${unita3}` : numero50;
 }
 function nomeDellEntita2(e, d) {
   const s = stati2()[e.id];
@@ -113168,8 +113224,8 @@ function valoreDi5(entity2) {
   if (d === "input_button") return t("Premi", "Press");
   const unita3 = clean(s.attributes?.unit_of_measurement);
   const n = Number(v);
-  const numero51 = Number.isFinite(n) && /^-?\d/.test(v) ? String(Math.round(n * 100) / 100).replace(".", ",") : v;
-  return unita3 ? `${numero51} ${unita3}` : numero51;
+  const numero50 = Number.isFinite(n) && /^-?\d/.test(v) ? String(Math.round(n * 100) / 100).replace(".", ",") : v;
+  return unita3 ? `${numero50} ${unita3}` : numero50;
 }
 var cerca4 = (testo3, parole5) => !clean(parole5) || clean(testo3).toLowerCase().includes(clean(parole5).toLowerCase());
 var disegni4 = 0;
@@ -114058,7 +114114,7 @@ senzaCadere(installAutoOMoto);
 // src/core/la-nuova-auto.js
 var ORA7 = 36e5;
 var GIORNO3 = 24 * ORA7;
-var numero43 = (valore3) => {
+var numero42 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -114147,7 +114203,7 @@ function oreDiRicarica(auto = [], rete = null, prezzo = () => null, altre = {}) 
     const mappa2 = /* @__PURE__ */ new Map();
     for (const riga4 of righe4) {
       const t2 = istante6(riga4);
-      const n = numero43(riga4?.change);
+      const n = numero42(riga4?.change);
       if (t2 !== null && n !== null) mappa2.set(t2, (mappa2.get(t2) || 0) + Math.max(0, n));
     }
     return mappa2;
@@ -114161,7 +114217,7 @@ function oreDiRicarica(auto = [], rete = null, prezzo = () => null, altre = {}) 
   const ore3 = [];
   for (const riga4 of Array.isArray(auto) ? auto : []) {
     const t2 = istante6(riga4);
-    const kwh3 = numero43(riga4?.change);
+    const kwh3 = numero42(riga4?.change);
     if (t2 === null || kwh3 === null || kwh3 <= 0) continue;
     let presa = null;
     if (sappiamoLaRete) presa = Math.min(kwh3, dallaRete.get(t2) || 0);
@@ -114170,7 +114226,7 @@ function oreDiRicarica(auto = [], rete = null, prezzo = () => null, altre = {}) 
       presa = kwh3 - Math.min(kwh3, Math.max(0, eccedenza));
     }
     const pagata = presa === null ? kwh3 : presa;
-    const tariffa = numero43(prezzo(t2));
+    const tariffa = numero42(prezzo(t2));
     ore3.push({
       inizio: t2,
       kwh: kwh3,
@@ -114254,7 +114310,7 @@ function kmDeiGiorni(righe4 = [], inizio, fine) {
   const perGiorno = /* @__PURE__ */ new Map();
   for (const riga4 of Array.isArray(righe4) ? righe4 : []) {
     const t2 = istante6(riga4);
-    const n = numero43(riga4?.change);
+    const n = numero42(riga4?.change);
     if (t2 === null || n === null || n < 0) continue;
     if (n > 2e3) continue;
     const g = inizioDelGiorno(t2);
@@ -114266,7 +114322,7 @@ function kmDeiGiorni(righe4 = [], inizio, fine) {
   return giorni;
 }
 function kmDeiGiorniDallaStoria(righe4 = [], inizio, fine) {
-  const letture = (Array.isArray(righe4) ? righe4 : []).map((r) => ({ quando: Number(r?.quando), n: numero43(r?.stato) })).filter((r) => Number.isFinite(r.quando) && r.n !== null).sort((a, b) => a.quando - b.quando);
+  const letture = (Array.isArray(righe4) ? righe4 : []).map((r) => ({ quando: Number(r?.quando), n: numero42(r?.stato) })).filter((r) => Number.isFinite(r.quando) && r.n !== null).sort((a, b) => a.quando - b.quando);
   const crescite = [];
   for (let i = 1; i < letture.length; i += 1) {
     const salto = letture[i].n - letture[i - 1].n;
@@ -114275,10 +114331,10 @@ function kmDeiGiorniDallaStoria(righe4 = [], inizio, fine) {
   return kmDeiGiorni(crescite, inizio, fine);
 }
 function kmDiOggi(righe4 = [], adesso2 = null) {
-  const ora6 = numero43(adesso2);
+  const ora6 = numero42(adesso2);
   if (ora6 === null) return null;
   const elenco11 = (Array.isArray(righe4) ? righe4 : []).filter((r) => Number.isFinite(r?.quando)).sort((a, b) => a.quando - b.quando);
-  const prima = elenco11.map((r) => numero43(r?.stato)).find((n) => n !== null && n !== void 0);
+  const prima = elenco11.map((r) => numero42(r?.stato)).find((n) => n !== null && n !== void 0);
   if (prima === void 0 || prima === null) return null;
   const km = ora6 - prima;
   if (km < 0 || km > 2e3) return null;
@@ -114288,10 +114344,10 @@ function laPercentuale(stato, entita3 = "") {
   if (!stato) return null;
   const dominio7 = String(entita3 || stato.entity_id || "").split(".")[0];
   const attr = stato.attributes || {};
-  const valore3 = numero43(stato.state);
+  const valore3 = numero42(stato.state);
   const opzioni2 = Array.isArray(attr.options) ? attr.options : [];
   if (dominio7 === "select" || dominio7 === "input_select" || opzioni2.length) {
-    const voci3 = opzioni2.map((voce2) => ({ id: String(voce2), n: numero43(String(voce2).replace("%", "")) })).filter((voce2) => voce2.n !== null).sort((a, b) => a.n - b.n);
+    const voci3 = opzioni2.map((voce2) => ({ id: String(voce2), n: numero42(String(voce2).replace("%", "")) })).filter((voce2) => voce2.n !== null).sort((a, b) => a.n - b.n);
     if (!voci3.length) return null;
     return {
       libera: false,
@@ -114304,14 +114360,14 @@ function laPercentuale(stato, entita3 = "") {
     };
   }
   const scrivibile = dominio7 === "number" || dominio7 === "input_number";
-  const min = numero43(attr.min) ?? 0;
-  const max = numero43(attr.max) ?? 100;
-  const passo = numero43(attr.step) || 1;
+  const min = numero42(attr.min) ?? 0;
+  const max = numero42(attr.max) ?? 100;
+  const passo = numero42(attr.step) || 1;
   return { libera: scrivibile, scrivibile, min, max: Math.max(min, max), passo, valore: valore3, voci: [] };
 }
 function percentualeConsentita(info, voluto) {
   if (!info) return null;
-  const n = numero43(voluto);
+  const n = numero42(voluto);
   if (n === null) return null;
   if (info.voci?.length) {
     let migliore = info.voci[0];
@@ -114353,9 +114409,9 @@ function lePercentualiBasse(info, sotto = SOGLIA_DEI_TASTI) {
   return [...new Set(basse)].filter((n) => n !== null && n < sotto);
 }
 function kmAllaPercentuale(autonomia, batteria, percentuale5) {
-  const km = numero43(autonomia);
-  const soc = numero43(batteria);
-  const p = numero43(percentuale5);
+  const km = numero42(autonomia);
+  const soc = numero42(batteria);
+  const p = numero42(percentuale5);
   if (km === null || soc === null || p === null || soc <= 0) return null;
   return Math.round(km / soc * p);
 }
@@ -114425,11 +114481,11 @@ function lettoreDi(car, inUso) {
     const v = clean(s?.state);
     return s && !/^(unknown|unavailable|none|)$/i.test(v) ? s : null;
   };
-  const numero51 = (ref) => {
+  const numero50 = (ref) => {
     const n = Number(String(vivo2(ref)?.state ?? "").replace(",", "."));
     return Number.isFinite(n) && vivo2(ref) ? n : null;
   };
-  return { entita: entita3, stato, vivo: vivo2, numero: numero51, stati: stati4 };
+  return { entita: entita3, stato, vivo: vivo2, numero: numero50, stati: stati4 };
 }
 var PRIMA_CHE_C_E = (lettore, refs) => {
   for (const ref of refs) {
@@ -114709,7 +114765,7 @@ function cartaAdesso(l) {
     const fine = quandoFinisce(tempo.minuti);
     pronta2 = fine?.ora || "";
     const giorno2 = fine?.giorno === "oggi" ? t("oggi", "today") : fine?.giorno === "domani" ? t("domani", "tomorrow") : "";
-    quando5 = [giorno2, `${t("tra", "in")} ${durataInParole2(tempo.minuti)}`].filter(Boolean).join(" · ");
+    quando5 = [giorno2, `${t("tra", "in")} ${durataInParole(tempo.minuti)}`].filter(Boolean).join(" · ");
   } else if (tempo?.stato === "completa" || tempo?.stato === "raggiunto") {
     pronta2 = "✓";
     quando5 = t("Già carica", "Already charged");
@@ -115900,7 +115956,7 @@ function installLaNuovaAuto() {
 senzaCadere(installLaNuovaAuto);
 
 // src/core/le-fasce-del-dispositivo.js
-var numero44 = (valore3) => {
+var numero43 = (valore3) => {
   const letto = Number(valore3);
   return Number.isFinite(letto) ? letto : null;
 };
@@ -115909,7 +115965,7 @@ function leFasceDelDispositivo({ dispositivo: dispositivo3 = [], casa: casa3 = [
   const config = normalizzaLeFasce(fasceSalvate2);
   const quante2 = config.voci.length;
   if (!quante2 || !leFasceValgono(config)) return null;
-  const unico = Math.max(0, numero44(prezzoUnico2) || 0);
+  const unico = Math.max(0, numero43(prezzoUnico2) || 0);
   const prezzoDi = (indice) => {
     const suo2 = config.voci[indice]?.prezzo;
     return suo2 === null || suo2 === void 0 ? unico : suo2;
@@ -116400,23 +116456,23 @@ function cosaScalda(w) {
   return w > RESISTENZA_OLTRE_W ? "resistenza" : "on";
 }
 var PASSI = 6;
-var numero45 = (valore3) => {
+var numero44 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || String(valore3).trim() === "") return null;
   const n = Number(String(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
 function passiDelFlusso(delta) {
-  const d = numero45(delta);
+  const d = numero44(delta);
   return Math.max(1, Math.min(PASSI, 1 + Math.round(Math.max(0, d ?? 0) / 6)));
 }
 function caloreDelPannello(gradi10) {
-  const g = numero45(gradi10);
+  const g = numero44(gradi10);
   if (g === null) return 0;
   return Math.max(0, Math.min(1, (g - 30) / 60));
 }
 function ilMotoDelSolare({ delta, pannello, potenza: potenza2 } = {}) {
   const n = passiDelFlusso(delta);
-  const w = numero45(potenza2);
+  const w = numero44(potenza2);
   return {
     ciclo: `${(PERIODO / n).toFixed(4)}s`,
     rotore: `${(PERIODO / (n * 2)).toFixed(4)}s`,
@@ -116439,7 +116495,7 @@ function lettureDelMoto(states = {}, risolvi5 = (rif) => rif) {
       entita3 = "";
     }
     const stato = entita3 && entita3 !== rif ? states?.[entita3] : null;
-    let valore3 = numero45(stato?.state);
+    let valore3 = numero44(stato?.state);
     const unita3 = String(stato?.attributes?.unit_of_measurement || "").toLowerCase();
     if (valore3 !== null && chiave2 === "potenza" && unita3 === "kw") valore3 *= 1e3;
     fuori[chiave2] = valore3;
@@ -121505,12 +121561,12 @@ var POSTI = Object.freeze({
 function targhetta2(posto, etichetta3, valore3, unita3, colore4, cifre3 = 1) {
   if (valore3 == null) return "";
   const salita = laMisuraDallUnita(valore3, unita3, { decimali: cifre3 });
-  const numero51 = salita ? salita.numero : NUMERO2(valore3, cifre3);
+  const numero50 = salita ? salita.numero : NUMERO2(valore3, cifre3);
   const sigla = salita ? ` ${salita.unita}` : unita3;
   return `<div class="dm-ups-nodo dm-ups-nodo-plate" data-dm-ups-posto="${esc(posto)}" data-dm-pezzo="${esc(posto)}" style="${POSTI[posto]}">
     <div class="dm-ups-plate">
       <span class="dm-ups-plate-lbl">${esc(etichetta3)}</span>
-      <b class="dm-ups-plate-val" style="color:${colore4}">${esc(numero51)}<i>${esc(sigla)}</i></b>
+      <b class="dm-ups-plate-val" style="color:${colore4}">${esc(numero50)}<i>${esc(sigla)}</i></b>
     </div>
   </div>`;
 }
@@ -123230,7 +123286,7 @@ function lunediDiOggi() {
   const oggi = /* @__PURE__ */ new Date();
   const indietro = (oggi.getDay() + 6) % 7;
   const lunedi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - indietro);
-  const due5 = (numero51) => String(numero51).padStart(2, "0");
+  const due5 = (numero50) => String(numero50).padStart(2, "0");
   return `${lunedi.getFullYear()}-${due5(lunedi.getMonth() + 1)}-${due5(lunedi.getDate())}`;
 }
 function nomeDelGiorno(inizio, indice) {
@@ -127787,7 +127843,7 @@ function sensoriDellaBolletta(states = {}, salvate4 = {}, adesso2 = Date.now()) 
   return { ...fuori };
 }
 var MUTI16 = /* @__PURE__ */ new Set(["", "unknown", "unavailable", "none", "null"]);
-function numero46(valore3) {
+function numero45(valore3) {
   const n = Number(clean27(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 }
@@ -127816,7 +127872,7 @@ function laBolletta(states = {}, salvate4 = {}) {
       valore: null,
       data: null
     };
-    if (!muto2 && (voce2.tipo === "euro" || voce2.tipo === "numero")) riga4.valore = numero46(grezzo2);
+    if (!muto2 && (voce2.tipo === "euro" || voce2.tipo === "numero")) riga4.valore = numero45(grezzo2);
     if (!muto2 && voce2.tipo === "data") {
       const quando5 = Date.parse(grezzo2);
       riga4.data = Number.isFinite(quando5) ? quando5 : null;
@@ -128837,7 +128893,7 @@ function occhioDaMostrare(states) {
   };
 }
 var lingua7 = () => locale() || "it";
-var numero47 = (v, cifre3 = 0) => Number(v).toLocaleString(lingua7(), {
+var numero46 = (v, cifre3 = 0) => Number(v).toLocaleString(lingua7(), {
   maximumFractionDigits: cifre3,
   minimumFractionDigits: cifre3
 });
@@ -128885,23 +128941,23 @@ function meteoMarkup(occhio2, states) {
   if (!m?.stato) return "";
   const a = m.stato.attributes || {};
   const p = previsioniDelMeteo(m.id, () => ridisegna32());
-  const gradi10 = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? "" : `${numero47(v)}°`;
+  const gradi10 = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? "" : `${numero46(v)}°`;
   const oggi = oggiFraMassimaEMinima(p.giornaliere);
   const misure = [];
   const misura7 = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
   if (misura7(a.humidity) !== null)
-    misure.push(["💧", t("Umidità", "Humidity"), `${numero47(a.humidity)}%`]);
+    misure.push(["💧", t("Umidità", "Humidity"), `${numero46(a.humidity)}%`]);
   if (misura7(a.wind_speed) !== null)
     misure.push([
       "💨",
       t("Vento", "Wind"),
-      `${numero47(a.wind_speed)} ${clean(a.wind_speed_unit) || "km/h"}`
+      `${numero46(a.wind_speed)} ${clean(a.wind_speed_unit) || "km/h"}`
     ]);
   if (misura7(a.pressure) !== null)
     misure.push([
       "🧭",
       t("Pressione", "Pressure"),
-      `${numero47(a.pressure)} ${clean(a.pressure_unit) || "hPa"}`
+      `${numero46(a.pressure)} ${clean(a.pressure_unit) || "hPa"}`
     ]);
   const tramonto = Date.parse(clean(states["sun.sun"]?.attributes?.next_setting));
   if (Number.isFinite(tramonto))
@@ -129018,7 +129074,7 @@ function meteoFinestra(occhio2, states) {
     const corpo7 = ore3.length ? `<ul class="oc-ore">${ore3.map(
       (o) => `<li><span>${segnoDelTempo(o.condition)}</span><b>${esc(
         ora5(o.datetime, { hour: "2-digit", minute: "2-digit" })
-      )}</b><strong>${esc(numero47(o.temperature))}°</strong>${o.precipitation ? `<small>💧 ${esc(numero47(o.precipitation, 1))} mm</small>` : "<small></small>"}</li>`
+      )}</b><strong>${esc(numero46(o.temperature))}°</strong>${o.precipitation ? `<small>💧 ${esc(numero46(o.precipitation, 1))} mm</small>` : "<small></small>"}</li>`
     ).join("")}</ul>` : `<p class="oc-vuoto">${esc(p.pronte ? t("Nessun dato orario", "No hourly data") : t("Arrivano le previsioni…", "Loading forecast…"))}</p>`;
     return finestraMarkup(
       `<button type="button" class="oc-indietro" data-oc="giorni" aria-label="${esc(t("Indietro", "Back"))}">←</button>${titolo3}`,
@@ -129030,8 +129086,8 @@ function meteoFinestra(occhio2, states) {
     (g) => `<li><button type="button" data-oc="giorno" data-oc-giorno="${esc(clean(g.datetime).slice(0, 10))}">
             <span class="oc-g-segno">${segnoDelTempo(g.condition)}</span>
             <span class="oc-g-nome">${esc(iniziale(ora5(g.datetime, { weekday: "long", day: "numeric" })))}</span>
-            <span class="oc-g-temp">${g.templow != null ? `<i>${esc(numero47(g.templow))}°</i>` : ""}<b>${esc(
-      numero47(g.temperature)
+            <span class="oc-g-temp">${g.templow != null ? `<i>${esc(numero46(g.templow))}°</i>` : ""}<b>${esc(
+      numero46(g.temperature)
     )}°</b></span>
           </button></li>`
   ).join("")}</ul>` : `<p class="oc-vuoto">${esc(p.pronte ? t("Nessuna previsione", "No forecast") : t("Arrivano le previsioni…", "Loading forecast…"))}</p>`;
@@ -129062,11 +129118,11 @@ function energiaFinestra(occhio2, states) {
 }
 function potenzaInParole2(v) {
   if (v == null) return "—";
-  return Math.abs(v) >= 1e3 ? `${numero47(v / 1e3, 2)} kW` : `${numero47(Math.round(v))} W`;
+  return Math.abs(v) >= 1e3 ? `${numero46(v / 1e3, 2)} kW` : `${numero46(Math.round(v))} W`;
 }
 function valoreDelNodo(v, f) {
   if (f.unita === "W") return potenzaInParole2(v);
-  return v == null ? "—" : `${numero47(v, 1)} kWh`;
+  return v == null ? "—" : `${numero46(v, 1)} kWh`;
 }
 function dueVersi(f, entra, esce) {
   const a = f.nodi[entra];
@@ -129077,7 +129133,7 @@ function dueVersi(f, entra, esce) {
     if ((b ?? 0) > soglia3) return `<span class="oc-n-val">▲ ${esc(potenzaInParole2(b))}</span>`;
     return `<span class="oc-n-val">${a == null && b == null ? "—" : "0 W"}</span>`;
   }
-  const n = (v) => v == null ? "—" : numero47(v, 1);
+  const n = (v) => v == null ? "—" : numero46(v, 1);
   return `<span class="oc-n-val oc-n-doppio"><b>▼ ${esc(n(a))}</b><b>▲ ${esc(n(b))}</b><small>kWh</small></span>`;
 }
 function flussoMarkup3(f) {
@@ -129109,7 +129165,7 @@ function flussoMarkup3(f) {
     "🔋",
     "#15803d",
     dueVersi(f, "carica", "scarica"),
-    f.soc != null ? `<span class="oc-n-soc">${esc(numero47(f.soc))}%</span>` : ""
+    f.soc != null ? `<span class="oc-n-soc">${esc(numero46(f.soc))}%</span>` : ""
   )}
       ${nodo4("casa", t("Casa", "Home"), "🏠", "#3b82f6", `<span class="oc-n-val">${esc(valoreDelNodo(nodi2.casa, f))}</span>`)}
     </div>`;
@@ -130548,7 +130604,7 @@ var profilo2 = () => {
     return "primary";
   }
 };
-var numero48 = (v, cifre3 = 1) => Number(v).toLocaleString(locale() || "it", { maximumFractionDigits: cifre3 });
+var numero47 = (v, cifre3 = 1) => Number(v).toLocaleString(locale() || "it", { maximumFractionDigits: cifre3 });
 function perche5(motivo) {
   switch (motivo) {
     case "grande":
@@ -130631,7 +130687,7 @@ function corpoMarkup20() {
   const guai = S.errore ? `<p class="c3mm-errore">⚠️ ${esc(S.errore)}</p>` : "";
   const lavoro = S.lavoro ? `<p class="c3mm-lavoro">⏳ ${esc(S.lavoro)}</p>` : "";
   const nome = salvato2?.nome || "";
-  const quanti3 = numero48(S.triangoli, 0);
+  const quanti3 = numero47(S.triangoli, 0);
   const inUso = salvato2 ? `<section class="c3mm-scheda">
         <p><b>${esc(t(`Modello in uso: ${nome}`, `Model in use: ${nome}`))}</b></p>
         <div class="c3mm-riga">
@@ -130664,11 +130720,11 @@ function corpoMarkup20() {
   const anteprima3 = S.forma ? `<section class="c3mm-scheda">
         <div class="c3mm-tela" data-c3mm-tela></div>
         <p class="c3mm-piccolo">${esc(t("Controlla le misure: la persona accanto è alta 1,75 m.", "Check the size: the person next to it is 1.75 m tall."))}</p>
-        <p><b>${esc(t("Misure", "Size"))}</b> · ${esc(`${numero48(misure[0])} × ${numero48(misure[2])} × ${numero48(misure[1])} m`)}${S.triangoli ? ` · <span class="c3mm-piccolo">${esc(numero48(S.triangoli, 0))} △</span>` : ""}</p>
+        <p><b>${esc(t("Misure", "Size"))}</b> · ${esc(`${numero47(misure[0])} × ${numero47(misure[2])} × ${numero47(misure[1])} m`)}${S.triangoli ? ` · <span class="c3mm-piccolo">${esc(numero47(S.triangoli, 0))} △</span>` : ""}</p>
         <div class="c3mm-gruppo"><span>${esc(t("Unità del file", "File units"))}</span>${["m", "cm", "mm", "in", "ft"].map((u) => scelta2("unita", u, u, imp.unita === u)).join("")}</div>
         <div class="c3mm-gruppo"><span>${esc(t("Asse in alto", "Up axis"))}</span>${scelta2("su", "y", "Y ↑", imp.su === "y")}${scelta2("su", "z", "Z ↑", imp.su === "z")}</div>
         <div class="c3mm-gruppo"><span>${esc(t("Verso", "Facing"))}</span>${[0, 90, 180, -90].map((r) => scelta2("rot", r, `${r < 0 ? 270 : r}°`, imp.rot === r)).join("")}</div>
-        <label class="c3mm-gruppo"><span>${esc(t("Lato lungo", "Longest side"))}</span><input class="c3mm-in" data-c3mm-lato inputmode="decimal" value="${esc(numero48(Math.max(misure[0], misure[2]), 2))}"> m</label>
+        <label class="c3mm-gruppo"><span>${esc(t("Lato lungo", "Longest side"))}</span><input class="c3mm-in" data-c3mm-lato inputmode="decimal" value="${esc(numero47(Math.max(misure[0], misure[2]), 2))}"> m</label>
         ${S.triangoli > TRIANGOLI_DA_AVVISO ? `<p class="c3mm-avviso">⚠️ ${esc(t(`Il modello è molto pesante (${quanti3} triangoli): su un tablet lento si aprirà la casa generata.`, `The model is very heavy (${quanti3} triangles): on a slow tablet the generated house will open.`))}</p>` : ""}
         ${S.avvisi.includes("immagini") || S.lato > 4096 ? `<p class="c3mm-avviso">⚠️ ${esc(t("Ha molte immagini: potrebbe essere lento.", "It has many images: it may be slow."))}</p>` : ""}
         <div class="c3mm-riga">
@@ -140263,7 +140319,7 @@ var KEY179 = "__DASHBOARDMODERN_CASA3D_CREA__";
 var ID5 = "dm-c3c";
 var state178 = root[KEY179] ||= { installed: false, S: null, modello: null, premium: null };
 var due4 = (coppia2) => t(...coppia2);
-var numero49 = (v, cifre3 = 1) => Number(v).toFixed(cifre3).replace(".", t(",", "."));
+var numero48 = (v, cifre3 = 1) => Number(v).toFixed(cifre3).replace(".", t(",", "."));
 var PASSI2 = [
   ["Planimetria", "Floor plan"],
   ["Scala", "Scale"],
@@ -140851,7 +140907,7 @@ function disegnaLaTela() {
           const [a, b] = S.punti.map((p) => aSchermo(...p));
           sopra.insertAdjacentHTML(
             "beforeend",
-            `<div class="c3c-misura" style="left:${(a[0] + b[0]) / 2}px;top:${(a[1] + b[1]) / 2}px">${esc(numero49(S.metri, 2))} m</div>`
+            `<div class="c3c-misura" style="left:${(a[0] + b[0]) / 2}px;top:${(a[1] + b[1]) / 2}px">${esc(numero48(S.metri, 2))} m</div>`
           );
         }
       }
@@ -140909,7 +140965,7 @@ function disegnaPianta() {
     const [x, y] = aSchermo(s.sx / PASSO2 - x0, s.sy / PASSO2 - y0), nf = (S.foto[s.id] || []).length;
     sopra.insertAdjacentHTML(
       "beforeend",
-      `<div class="c3c-nome-st" style="left:${x}px;top:${y}px">${S.fuori.has(s.id) ? "🌳 " : S.balconi?.has(s.id) ? "🪴 " : ""}${esc(nomeDi14(s.id))}<i>${esc(numero49(s.area))} m²${nf ? ` · 📷 ${nf}` : ""}</i></div>`
+      `<div class="c3c-nome-st" style="left:${x}px;top:${y}px">${S.fuori.has(s.id) ? "🌳 " : S.balconi?.has(s.id) ? "🪴 " : ""}${esc(nomeDi14(s.id))}<i>${esc(numero48(s.area))} m²${nf ? ` · 📷 ${nf}` : ""}</i></div>`
     );
   }
   if (S.passo === P12.stanze)
@@ -141125,7 +141181,7 @@ function pPlanimetria() {
       ${S.lavoro ? `<div class="c3c-lavoro">⏳ ${esc(S.lavoro)}</div>` : ""}
       ${S.avviso ? `<div class="c3c-lavoro">⚠️ ${esc(S.avviso)}${S.dettaglio ? `<small class="c3c-dettaglio" translate="no">${esc(S.dettaglio)}</small>` : ""}</div>` : ""}
       ${dwgScelta()}
-      ${S.dritta && !S.dwg ? nota(`✓ ${esc(t("Raddrizzata di", "Straightened by"))} ${esc(numero49(Math.abs(S.angolo)))}°${S.prospettiva ? ` · ${esc(t("prospettiva corretta", "perspective corrected"))}` : ""} · ${S.dritta.width}×${S.dritta.height} px`) : ""}
+      ${S.dritta && !S.dwg ? nota(`✓ ${esc(t("Raddrizzata di", "Straightened by"))} ${esc(numero48(Math.abs(S.angolo)))}°${S.prospettiva ? ` · ${esc(t("prospettiva corretta", "perspective corrected"))}` : ""} · ${S.dritta.width}×${S.dritta.height} px`) : ""}
       ${S.dritta && !S.dwg && S.arredata ? nota(`✓ ${esc(t("pianta arredata a colori: muri, finestre e arredi letti dai colori", "colour furnished plan: walls, windows and furniture read from the colours"))}`) : ""}
       ${S.dritta && !S.dwg && S.sovrapposti ? notaDelleIcone(S.sovrapposti) : ""}`
   ) + scheda7(
@@ -141181,7 +141237,7 @@ function provenienzaDellaScala(S) {
   }
 }
 function notaDellaScala(S) {
-  const cm = S.scalaAvviso, metri = S.metri ? numero49(S.centimetri ? S.metri / 100 : S.metri, 2) : "";
+  const cm = S.scalaAvviso, metri = S.metri ? numero48(S.centimetri ? S.metri / 100 : S.metri, 2) : "";
   if (cm)
     return nota(
       `⚠️ ${esc(t(`Con questa misura i muri esterni sarebbero spessi ${cm} cm: controlla la misura, in metri (10,92 e non 1092).`, `With this length the outer walls would be ${cm} cm thick: check the length, in metres (10.92, not 1092).`))}`
@@ -141195,7 +141251,7 @@ function pScala() {
   return scheda7(
     `📏 <b>${esc(t("La scala", "The scale"))}</b>`,
     `${nota(esc(t("La misura l'ho già ricavata: non serve scrivere niente. Se la conosci meglio, correggila qui, o tocca i due estremi di una misura che conosci (una quota scritta, una porta di 80 cm).", "I've already worked out the length: you don't need to enter anything. If you know it better, correct it here, or tap both ends of a length you know (a written dimension, an 80 cm door).")))}
-      <label class="c3c-metri"><input class="c3c-in" data-c3c-metri inputmode="decimal" value="${S.metri ? esc(numero49(S.metri, 2)) : ""}" placeholder="${esc(t("es. 4,20", "e.g. 4.20"))}"> <span>${esc(t("metri", "metres"))}</span></label>
+      <label class="c3c-metri"><input class="c3c-in" data-c3c-metri inputmode="decimal" value="${S.metri ? esc(numero48(S.metri, 2)) : ""}" placeholder="${esc(t("es. 4,20", "e.g. 4.20"))}"> <span>${esc(t("metri", "metres"))}</span></label>
       ${S.mpp ? nota(esc(t(`1 metro = ${Math.round(1 / S.mpp)} pixel della foto`, `1 metre = ${Math.round(1 / S.mpp)} photo pixels`))) : ""}
       <div data-c3c="notaScala">${notaDellaScala(S)}</div>
       ${S.lavoro ? `<div class="c3c-lavoro">⏳ ${esc(S.lavoro)}</div>` : ""}`
@@ -141287,7 +141343,7 @@ function pStanze() {
       (s, k) => `<div class="c3c-stanza${S.sel === s.id ? " si" : ""}${S.fuori.has(s.id) ? " fuori" : ""}" data-c3c-stanza="${s.id}">
             <span class="c3c-pall" style="background:${COLORI_STANZE[k % COLORI_STANZE.length]}"></span>
             <div class="c3c-stanza-campi">${sceltaDellaStanza(s)}</div>
-            <span class="c3c-m">${esc(numero49(s.area))} m²</span>
+            <span class="c3c-m">${esc(numero48(s.area))} m²</span>
             <button type="button" class="c3c-ch${S.balconi?.has(s.id) ? " si" : ""}" data-c3c-balcone="${s.id}" title="${esc(t("È un balcone", "It's a balcony"))}">🪴</button>
             <button type="button" class="c3c-ch${S.fuori.has(s.id) ? " si" : ""}" data-c3c-fuori="${s.id}" title="${esc(t("È fuori casa", "It's outside"))}">🌳</button>
           </div>`
@@ -141607,9 +141663,9 @@ function pStanzeDalleFoto() {
           <button type="button" class="c3c-x" data-c3c-sftogli="${r.id}" aria-label="${esc(t("Togli", "Remove"))}">✕</button>
         </div>
         <div class="c3c-sf-mis">
-          <label class="c3c-metri"><input class="c3c-in" data-c3c-sfmis="${r.id}:l" inputmode="decimal" value="${esc(numero49(r.larghezza, 1))}" aria-label="${esc(t("larghezza", "width"))}"> <span>m</span></label>
+          <label class="c3c-metri"><input class="c3c-in" data-c3c-sfmis="${r.id}:l" inputmode="decimal" value="${esc(numero48(r.larghezza, 1))}" aria-label="${esc(t("larghezza", "width"))}"> <span>m</span></label>
           <span aria-hidden="true">×</span>
-          <label class="c3c-metri"><input class="c3c-in" data-c3c-sfmis="${r.id}:p" inputmode="decimal" value="${esc(numero49(r.profondita, 1))}" aria-label="${esc(t("profondità", "depth"))}"> <span>m</span></label>
+          <label class="c3c-metri"><input class="c3c-in" data-c3c-sfmis="${r.id}:p" inputmode="decimal" value="${esc(numero48(r.profondita, 1))}" aria-label="${esc(t("profondità", "depth"))}"> <span>m</span></label>
           <em>${esc(comeMai)}</em>
         </div>
         <div class="c3c-sf-foto">
@@ -141687,7 +141743,7 @@ function disegnaPiantaDalleFoto() {
     const nome = S.stanzeFoto.find((x) => x.id === r.id)?.nome || nomeDi14(r.id), [px, py] = aSchermo(X(r.x + r.larghezza / 2), Y(r.y + r.profondita / 2));
     sopra.insertAdjacentHTML(
       "beforeend",
-      `<div class="c3c-nome-st" style="left:${px}px;top:${py}px">${esc(nome)}<i>${esc(numero49(r.larghezza, 1))}×${esc(numero49(r.profondita, 1))} m</i></div>`
+      `<div class="c3c-nome-st" style="left:${px}px;top:${py}px">${esc(nome)}<i>${esc(numero48(r.larghezza, 1))}×${esc(numero48(r.profondita, 1))} m</i></div>`
     );
   }
 }
@@ -142116,8 +142172,8 @@ async function usaPdf(file) {
   try {
     const [lib, dati] = await Promise.all([caricaPdfjs(), file.arrayBuffer()]);
     const documento = await lib.getDocument({ data: new Uint8Array(dati) }).promise;
-    const leggi3 = async (numero51) => {
-      const pagina4 = await documento.getPage(numero51);
+    const leggi3 = async (numero50) => {
+      const pagina4 = await documento.getPage(numero50);
       const uno4 = pagina4.getViewport({ scale: 1 });
       let scritte2 = [];
       try {
@@ -142514,7 +142570,7 @@ function dwgScelta() {
   );
   return `<div class="c3c-dwg"><b>${esc(domanda2)}</b>
     <div class="c3c-dwg-piani">${S.dwg.piani.map(
-    (p, i) => `<button type="button" class="c3c-dwg-piano" data-c3c-dwg="${i}"><img alt="" src="${p.anteprima}"><span>${esc(p.nome || t(`Piano ${i + 1}`, `Floor ${i + 1}`))}</span><small>${esc(numero49(p.larghezzaMetri, 1))} × ${esc(numero49(p.profonditaMetri, 1))} m</small></button>`
+    (p, i) => `<button type="button" class="c3c-dwg-piano" data-c3c-dwg="${i}"><img alt="" src="${p.anteprima}"><span>${esc(p.nome || t(`Piano ${i + 1}`, `Floor ${i + 1}`))}</span><small>${esc(numero48(p.larghezzaMetri, 1))} × ${esc(numero48(p.profonditaMetri, 1))} m</small></button>`
   ).join("")}</div></div>`;
 }
 function riconosci() {
@@ -143339,8 +143395,8 @@ function alScrivere(ev) {
         [r.larghezza, r.profondita] = MISURE_DI_SERIE2[tipo];
         const n2 = nodo3();
         const l = n2?.querySelector(`[data-c3c-sfmis="${r.id}:l"]`), p = n2?.querySelector(`[data-c3c-sfmis="${r.id}:p"]`);
-        if (l) l.value = numero49(r.larghezza, 1);
-        if (p) p.value = numero49(r.profondita, 1);
+        if (l) l.value = numero48(r.larghezza, 1);
+        if (p) p.value = numero48(r.profondita, 1);
       }
     }
     return disegnaLaTela();
@@ -144263,7 +144319,7 @@ senzaCadere(installMacchineEditor);
 
 // src/core/nodi-del-cluster.js
 var clean30 = (valore3) => String(valore3 ?? "").trim();
-var numero50 = (valore3) => {
+var numero49 = (valore3) => {
   const n = Number.parseFloat(String(valore3 ?? "").replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
@@ -144275,7 +144331,7 @@ var SOGLIE3 = Object.freeze({
   temperatura: Object.freeze({ alto: 70, critico: 85 })
 });
 function livelloDella(valore3, soglie = SOGLIE3.carico) {
-  const n = numero50(valore3);
+  const n = numero49(valore3);
   if (n === null) return "";
   if (n >= soglie.critico) return "critico";
   if (n >= soglie.alto) return "alto";
@@ -144343,7 +144399,7 @@ function misura6(entity2, states, soglie) {
   if (!id) return null;
   const stato = states?.[id];
   if (!stato) return null;
-  const valore3 = numero50(stato.state);
+  const valore3 = numero49(stato.state);
   if (valore3 === null) return null;
   const unita3 = clean30(stato.attributes?.unit_of_measurement);
   return {

@@ -213,6 +213,12 @@ import {
 } from "../core/plancia-a-muro.js";
 import { kioskAttivo, setKioskMode } from "./beta12-room-color-lock-section.js";
 import {
+  autoDellaPagina,
+  toccoDellaRicarica,
+  vistaDellaRicarica,
+} from "../core/la-ricarica-al-muro.js";
+import { paginaDellaRicarica, stileDellaRicaricaAlMuro } from "./la-ricarica-al-muro.js";
+import {
   comandoDelDispositivo,
   genereDelComando,
   partiDelComando,
@@ -786,6 +792,7 @@ const MODELLI_SCRITTI = () => ({
   energia: t("Energia", "Energy"),
   musica: t("Musica", "Music"),
   meteo: t("Meteo", "Weather"),
+  auto: t("Auto", "Car"),
   mixer: t("Audio", "Audio"),
   telecamera: t("Telecamera", "Camera"),
   comandi: t("Comandi", "Controls"),
@@ -803,6 +810,7 @@ const SOTTO = () => ({
   energia: t("Adesso, in casa", "Right now, at home"),
   musica: t("Cosa suona in casa", "What's playing at home"),
   meteo: t("Adesso · Ora per ora · Prossimi giorni", "Now · Hour by hour · Next days"),
+  auto: t("Batteria · Ricarica · Comandi", "Battery · Charging · Controls"),
   mixer: t("Livelli e muto di ogni canale", "Level and mute for every channel"),
   telecamera: t("Movimento · Zoom · Preset", "Pan · Zoom · Presets"),
   comandi: t("Avvio e spegnimento", "Start and shutdown"),
@@ -820,6 +828,7 @@ const DISEGNO_DEL_MODELLO = {
   energia: "energia",
   musica: "media",
   meteo: "meteo",
+  auto: "ev",
   mixer: "media",
   telecamera: "telecamere",
   comandi: "azioni",
@@ -837,6 +846,7 @@ const ACCENTO_DEL_MODELLO = {
   energia: "#10b981",
   musica: "#ec4899",
   meteo: "#0ea5e9",
+  auto: "#06b6d4",
   mixer: "#f59e0b",
   telecamera: "#0ea5e9",
   comandi: "#10b981",
@@ -4171,6 +4181,42 @@ function paginaComandi(pagina) {
     ${ferma}</div>`;
 }
 
+/* ── la pagina Auto (`la-ricarica-al-muro.js`) ──────────────────────────────
+ *
+ * Le entita' le sceglie il config della pagina, o le prende dalla pagina Auto
+ * della plancia di origine; quello che si vede lo legge il nucleo. Qui si
+ * aggiunge solo quello che il tablet aspetta dopo un tocco: il tasto, la
+ * corrente, la modalita' e il limite cambiano subito, prima che Home
+ * Assistant risponda. */
+function paginaAuto(pagina) {
+  const auto = autoDellaPagina(pagina, state.fonte || {});
+  for (const [campo, id] of Object.entries(auto)) if (campo !== "da" && id) segna(id);
+  const adesso = Date.now();
+  const vista = vistaDellaRicarica(auto, allStates() || {}, adesso);
+  const atteso = (id, cosa) => (id ? state.inAttesa[id]?.[cosa] : undefined);
+  const tasto = vista.comando;
+  if (tasto && ["switch", "input_boolean"].includes(tasto.chiamata?.domain)) {
+    const acceso = atteso(tasto.entita, "acceso");
+    if (typeof acceso === "boolean")
+      vista.comando = { ...tasto, acceso, azione: acceso ? "ferma" : "avvia" };
+  }
+  for (const campo of ["corrente", "limite"]) {
+    const valore = atteso(vista[campo]?.id, "valore");
+    if (typeof valore === "number") vista[campo] = { ...vista[campo], valore };
+  }
+  const scelta = atteso(vista.modalita?.id, "scelta");
+  if (typeof scelta === "string") vista.modalita = { ...vista.modalita, accesa: scelta };
+  return `<div class="mu-ev-fuori">${paginaDellaRicarica({
+    vista,
+    accento: accentoDi(pagina),
+    dove: `${anteprimaInCorso ? "ed-" : ""}${pagina.id}`,
+    adesso,
+    /* La foto della propria auto, se c'e': prende il posto del disegno. */
+    classe: classeDellaTessera("auto"),
+    fondo: fondoDellaTessera("auto"),
+  })}</div>`;
+}
+
 function corpoDellaPagina(pagina) {
   if (pagina.modello === "scene") return paginaScene(pagina);
   if (pagina.modello === "ingresso") return paginaIngresso(pagina);
@@ -4179,6 +4225,7 @@ function corpoDellaPagina(pagina) {
   if (pagina.modello === "energia") return paginaEnergia(pagina);
   if (pagina.modello === "musica") return paginaMusica(pagina);
   if (pagina.modello === "meteo") return paginaMeteo(pagina);
+  if (pagina.modello === "auto") return paginaAuto(pagina);
   if (pagina.modello === "mixer") return paginaMixer(pagina);
   if (pagina.modello === "telecamera") return paginaTelecamera(pagina);
   if (pagina.modello === "comandi") return paginaComandi(pagina);
@@ -6253,6 +6300,28 @@ function onClick(event) {
     case "mp-gruppo":
       apriFinestra({ tipo: "gruppo", entita: id });
       return;
+    case "ev": {
+      /* Un tasto della pagina Auto: il nucleo dice quale servizio, e cosa
+       * mostrare subito. */
+      const pagina = state.muro?.pagine?.[state.pagina];
+      const d = bersaglio.dataset;
+      const fatto = toccoDellaRicarica(
+        {
+          cosa: d.muEv,
+          campo: d.muCampo,
+          verso: d.muVerso,
+          valore: d.muValore,
+          mostrato: d.muMostrato,
+        },
+        autoDellaPagina(pagina, state.fonte || {}),
+        allStates() || {},
+      );
+      if (!fatto) return;
+      attendi(fatto.attesa.id, fatto.attesa.cosa, fatto.attesa.valore);
+      comanda(fatto.chiamata.domain, fatto.chiamata.service, fatto.chiamata.data);
+      disegna();
+      return;
+    }
     case "mp-unisci": {
       const capo = lettoreOra({ entita: id });
       const altro = bersaglio.dataset.muAltro;
@@ -7786,6 +7855,7 @@ ${MURO}[data-compatto="1"] .mu-mt-vuoto{padding:18px;gap:10px}
 ${MURO}[data-compatto="1"] .mu-mt-vuoto>b{font-size:20px}
 ${MURO}[data-compatto="1"] .mu-mt-vuoto>span:last-child{font-size:13px}
 ${MURO}[data-compatto="1"] .mu-mt-vuoto .mu-chip{--c:64px!important}
+${stileDellaRicaricaAlMuro(MURO, ID)}
 /* La pagina Meteo con la stazione: quella della plancia, adattata al muro.
    «Adesso» per tutta la larghezza come in plancia; sotto, a sinistra, «La mia
    stazione» con le tessere su quattro colonne e due file (il vento largo

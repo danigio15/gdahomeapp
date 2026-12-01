@@ -1766,8 +1766,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 591 con `core/il-clima-rapido-al-muro.js`: quante colonne per quante
   // stanze nella pagina Clima rapido del pannello a muro, e le stanze
   // disegnate dei suoi tasti.
+  // 593 con la pagina Auto del muro: `core/la-ricarica-al-muro.js` (le
+  // entita' della ricarica, le proposte, lo stato e i tocchi) e
+  // `sections/la-ricarica-al-muro.js` (l'auto e i suoi tasti, disegnati).
   assert.ok(
-    relative.length <= 591,
+    relative.length <= 593,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

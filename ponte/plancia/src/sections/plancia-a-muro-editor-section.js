@@ -49,6 +49,12 @@ import {
 } from "../core/plancia-a-muro.js";
 import { CHIAVI_OGGETTI, oggettoWidget } from "../core/oggetti-widget.js";
 import { eUnTermostatoACoppia } from "../core/i-due-obiettivi-del-clima.js";
+import {
+  CAMPI_DELL_AUTO,
+  DOMINI_DELL_AUTO,
+  autoDellaPagina,
+  proposteDellAuto,
+} from "../core/la-ricarica-al-muro.js";
 import { ensureTitoloDellaSezione, riordinaLeLinguette } from "./alberatura-del-config-section.js";
 import { bridgeRequest, currentProfile } from "./config-persistence-section.js";
 import {
@@ -664,6 +670,7 @@ const MODELLI = () => [
   ["energia", t("Energia", "Energy")],
   ["musica", t("Musica", "Music")],
   ["meteo", t("Meteo", "Weather")],
+  ["auto", t("Auto", "Car")],
   ["mixer", t("Mixer audio", "Audio mixer")],
   ["telecamera", t("Telecamera con comandi", "Camera with controls")],
   ["comandi", t("Comandi di regia", "Control buttons")],
@@ -681,11 +688,142 @@ const DISEGNO_DI_SERIE = {
   energia: "energia",
   musica: "media",
   meteo: "meteo",
+  auto: "ev",
   mixer: "media",
   telecamera: "telecamere",
   comandi: "azioni",
 };
 const NOME_DEL_MODELLO = (modello) => MODELLI().find(([v]) => v === modello)?.[1] || "";
+
+/* ── la pagina Auto ──────────────────────────────────────────────────────────
+ *
+ * Le entita' della ricarica, con quello che ognuna deve essere. Come per
+ * l'Energia: con la pagina Auto nella plancia di origine la pagina e' gia'
+ * fatta, e si dice soltanto cosa prende; le caselle si aprono a chi vuole
+ * cambiarle. Quello che la plancia non ha lo propongono le entita' di Home
+ * Assistant che somigliano a un'auto o a una colonnina (`proposteDellAuto`),
+ * gia' quando la pagina nasce. */
+const CAMPI_DELL_AUTO_SCRITTI = () => ({
+  batteria: [t("Batteria dell'auto", "Car battery"), t("In %", "In %")],
+  autonomia: [t("Autonomia", "Range"), t("In km o mi", "In km or mi")],
+  stato: [
+    t("Stato della ricarica", "Charging state"),
+    t("Quello che dice la colonnina o l'auto", "What the charger or the car says"),
+  ],
+  cavo: [
+    t("Cavo collegato", "Cable plugged in"),
+    t("Il sensore che dice se l'auto è attaccata", "The sensor that says whether the car is plugged in"),
+  ],
+  potenza: [t("Potenza di ricarica", "Charge power"), t("In W o kW", "In W or kW")],
+  energia: [t("Energia della sessione", "Session energy"), t("In kWh", "In kWh")],
+  tempo: [t("Tempo alla fine", "Time to full"), t("Quanto manca, in minuti o ore", "How long is left, in minutes or hours")],
+  fine: [t("Ora di fine", "End time"), t("Quando finisce, se l'auto lo dice", "When it ends, if the car says so")],
+  comando: [
+    t("Avvia e ferma", "Start and stop"),
+    t("Un interruttore, o il tasto che avvia", "A switch, or the button that starts"),
+  ],
+  ferma: [t("Tasto che ferma", "Stop button"), t("Solo se «Avvia e ferma» è un tasto", "Only if «Start and stop» is a button")],
+  corrente: [
+    t("Corrente di ricarica", "Charging current"),
+    t("Un numero o una tendina, in A", "A number or a dropdown, in A"),
+  ],
+  modalita: [
+    t("Modalità", "Mode"),
+    t("Per esempio solare, veloce, programmata", "For example solar, fast, scheduled"),
+  ],
+  limite: [t("Limite di carica", "Charge limit"), t("Un numero in %", "A number in %")],
+});
+
+/* Le proposte per i campi che non hanno niente, ne' qui ne' dalla plancia. */
+function proposteDellaPagina(p) {
+  const prese = autoDellaPagina(p, state.fonte || {});
+  const gia = Object.fromEntries(CAMPI_DELL_AUTO.map((k) => [k, prese[k]]));
+  return proposteDellAuto(allStates() || {}, gia);
+}
+
+/* Una pagina Auto appena nata prende le proposte: sono scelte come le altre,
+ * e si cambiano quando si vuole. */
+function conLeProposte(pagina) {
+  if (pagina?.modello !== "auto") return pagina;
+  return { ...pagina, auto: { ...pagina.auto, ...proposteDellaPagina(pagina) } };
+}
+
+function autoMarkup(p, i) {
+  const via = `pagine.${i}`;
+  const prese = autoDellaPagina(p, state.fonte || {});
+  const scritti = CAMPI_DELL_AUTO_SCRITTI();
+  const dallaPlancia = CAMPI_DELL_AUTO.filter((k) => prese.da[k] === "plancia");
+  const aMano = state.autoAMano?.[via] ?? !dallaPlancia.length;
+  const quale = (aperto) =>
+    `<button type="button" class="mu-ed-piu" data-mu-ed-auto-a-mano="${esc(via)}" data-mu-ed-valore="${aperto}">${esc(
+      aperto ? t("✏️ Cambia le entità", "✏️ Change the entities") : t("Fatto", "Done"),
+    )}</button>`;
+  const spiega = `<div class="mu-ed-nota">${esc(
+    t(
+      "La ricarica dell'auto, da lontano: la batteria grande, lo stato del cavo, la potenza e quando finisce; e i tasti per avviare e fermare, la corrente, la modalità e il limite. Ci sono solo i pezzi che hanno un'entità.",
+      "Car charging, from across the room: the big battery, the cable state, the power and when it ends; and the buttons to start and stop, the current, the mode and the limit. Only the parts that have an entity show up.",
+    ),
+  )}</div>`;
+  if (!aMano) {
+    const righe = CAMPI_DELL_AUTO.filter((k) => prese[k])
+      .map(
+        (k) =>
+          `<div class="mu-ed-riga" data-mu-ed-auto-campo="${k}"><div class="mu-ed-testo"><b>${esc(scritti[k][0])}</b><small>${esc(nomeDi(prese[k]))}${
+            prese.da[k] === "qui" ? ` · ${esc(t("scelta qui", "chosen here"))}` : ""
+          }</small></div></div>`,
+      )
+      .join("");
+    return `${spiega}<div class="mu-ed-nota">${esc(
+      t(
+        "Prese da sole dalla pagina Auto della plancia di origine: la vettura in uso e la sua colonnina.",
+        "Taken on their own from the source dashboard's Car page: the car in use and its charger.",
+      ),
+    )}</div>${righe}${quale(true)}`;
+  }
+  const proposte = proposteDellaPagina(p);
+  const quante = Object.keys(proposte).length;
+  const campo = (k) => {
+    const [titolo, nota] = scritti[k];
+    const sua = !p.auto[k] && prese.da[k] === "plancia" ? prese[k] : "";
+    const proposta = !p.auto[k] && !sua ? proposte[k] : "";
+    const sotto = sua
+      ? `${nota} · ${t("dalla plancia", "from the dashboard")}: ${nomeDi(sua)}`
+      : proposta
+        ? `${nota} · ${t("proposta", "suggested")}: ${nomeDi(proposta)}`
+        : nota;
+    return riga(
+      titolo,
+      sotto,
+      cerca(`${via}.auto.${k}`, p.auto[k], {
+        domini: DOMINI_DELL_AUTO[k].join(","),
+        segnaposto: sua || proposta || t("Entità", "Entity"),
+      }),
+    );
+  };
+  return `${spiega}<div class="mu-ed-nota">${esc(
+    dallaPlancia.length
+      ? t(
+          "Vuote, si prendono dalla pagina Auto della plancia di origine: scegli solo quelle da cambiare.",
+          "Left empty, they come from the source dashboard's Car page: pick only the ones to change.",
+        )
+      : t(
+          "La plancia di origine non ha una pagina Auto: scegli qui le entità dell'auto e della colonnina.",
+          "The source dashboard has no Car page: pick the car and charger entities here.",
+        ),
+  )}</div>
+    ${
+      quante
+        ? `<button type="button" class="mu-ed-piu" data-mu-ed-auto-proposte="${esc(via)}">${esc(
+            t(`✨ Usa le proposte (${quante})`, `✨ Use the suggestions (${quante})`),
+          )}</button>`
+        : ""
+    }
+    <div class="mu-ed-sotto-titolo">${esc(t("Cosa si vede", "What you see"))}</div>
+    ${["batteria", "autonomia", "stato", "cavo", "potenza", "energia", "tempo", "fine"].map(campo).join("")}
+    <div class="mu-ed-sotto-titolo">${esc(t("Cosa si comanda", "What you control"))}</div>
+    ${["comando", "ferma", "corrente", "modalita", "limite"].map(campo).join("")}
+    ${dallaPlancia.length ? quale(false) : ""}`;
+}
 
 /* Cosa mette da sola una pagina elenco, detto prima di salvarla. */
 function elencoMarkup(p, i) {
@@ -1133,6 +1271,8 @@ function paginaMarkup(p, i, tutte) {
             "Choose the weather entity in More settings › Weather, or add a weather integration in Home Assistant",
           ),
     )}</small></div></div>`;
+  } else if (p.modello === "auto") {
+    dentro = autoMarkup(p, i);
   } else if (p.modello === "mixer") {
     dentro = mixerMarkup(p, i);
   } else if (p.modello === "telecamera") {
@@ -1296,6 +1436,7 @@ export function tessereDellaPagina(p) {
     return lettori.map((id) => [`lettore:${id}`, nomeDi(id)]);
   }
   if (p.modello === "meteo") return [["adesso", t("Meteo", "Weather")]];
+  if (p.modello === "auto") return [["auto", t("Auto", "Car")]];
   if (p.modello === "ingresso")
     return [
       ["allarme", t("Antifurto", "Alarm")],
@@ -1483,7 +1624,7 @@ function comandiMarkup(p, i) {
 
 /* Le pagine che la griglia non la scelgono: l'ingresso ha la sua forma,
  * l'energia le sue quattro tessere. */
-const SENZA_GRIGLIA = ["ingresso", "energia", "musica", "meteo", "mixer", "telecamera", "comandi"];
+const SENZA_GRIGLIA = ["ingresso", "energia", "musica", "meteo", "auto", "mixer", "telecamera", "comandi"];
 const GRIGLIE_SCRITTE = () =>
   Object.entries(GRIGLIE).map(([n, g]) => [n, `${g.colonne}×${g.righe}`]);
 
@@ -2146,7 +2287,7 @@ function metti(via, valore) {
     }
     if (pezzi[2] === "modello" && p.modello !== valore) {
       m.pagine[i] = {
-        ...nuovaPagina(valore, state.fonte || {}, i),
+        ...conLeProposte(nuovaPagina(valore, state.fonte || {}, i)),
         id: p.id,
         titolo: p.titolo,
         disegno: p.disegno,
@@ -2281,6 +2422,25 @@ function onClick(event) {
     ridisegna();
     return;
   }
+  /* La pagina Auto: le caselle aperte o chiuse, e le proposte prese. */
+  const autoAMano = event.target.closest("[data-mu-ed-auto-a-mano]");
+  if (autoAMano) {
+    event.preventDefault();
+    const via = autoAMano.dataset.muEdAutoAMano;
+    state.autoAMano = { ...(state.autoAMano || {}), [via]: autoAMano.dataset.muEdValore === "true" };
+    ridisegna();
+    return;
+  }
+  const proposte = event.target.closest("[data-mu-ed-auto-proposte]");
+  if (proposte) {
+    event.preventDefault();
+    const m = structuredClone(bozza());
+    const i = Number(proposte.dataset.muEdAutoProposte.split(".")[1]);
+    if (m.pagine[i]) m.pagine[i] = conLeProposte(m.pagine[i]);
+    state.bozza = muroPulito(m);
+    ridisegna();
+    return;
+  }
   /* Togliere una foto della cornice: il primo tocco chiede, il secondo toglie. */
   const togli = event.target.closest("[data-mu-ed-foto-togli]");
   if (togli) {
@@ -2395,7 +2555,7 @@ function onClick(event) {
   } else if (d.muEdMetti) metti(d.muEdMetti, d.muEdValore);
   else if (d.muEdNuova) {
     const m = structuredClone(bozza());
-    m.pagine.push(nuovaPagina(d.muEdNuova, state.fonte || {}, m.pagine.length));
+    m.pagine.push(conLeProposte(nuovaPagina(d.muEdNuova, state.fonte || {}, m.pagine.length)));
     state.bozza = muroPulito(m);
     state.aperta = state.bozza.pagine.length - 1;
   } else if (d.muEdCopia !== undefined) {
