@@ -21,11 +21,6 @@ contrario.
 - **Navigatore, il percorso si legge meglio.** La fascia del percorso è più
   chiara e ha i bordi luminosi, di giorno e di notte, e nelle rotonde la
   freccia resta finché non sei uscito.
-- **Navigatore, il Tutor.** I portali del Tutor non sono più trattati come
-  autovelox fissi: il navigatore dice «Inizio Tutor» e «Fine Tutor tra…» e
-  mostra la tua media nel tratto.
-- **Navigatore, la prossima area di servizio.** In autostrada si vede la
-  prossima area di servizio o di sosta, sul telefono e in Android Auto.
 - **Android Auto, comandi più a portata.** A mezzo schermo i tasti
   rispondono di nuovo al tocco, Segnala e l'audio sono fra i comandi rapidi
   e la ricerca è nel Menu; sugli schermi bassi le indicazioni sono più
