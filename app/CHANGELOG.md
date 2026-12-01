@@ -8,6 +8,25 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.35
+
+- **Navigatore, il traffico si aggiorna durante il viaggio.** Prima le code
+  erano quelle del momento in cui si calcolava il percorso: in una coda nata
+  dopo la linea restava verde. Ora il traffico si rilegge ogni due minuti (ogni
+  minuto andando piano o con una coda vicina), con l'arrivo e i minuti di
+  traffico che seguono.
+- **Navigatore, fermi in coda la linea non è più verde.** Quasi fermi per più
+  di un minuto su una strada veloce, il tratto davanti diventa rosso anche se
+  la coda non è ancora segnalata; torna normale ripartendo.
+- **Vista «Corsie», il traffico sulla corsia giusta.** Le code sulle altre
+  strade sono una tinta della corsia vera, nella metà del loro senso di
+  marcia, senza uscire sul marciapiede; nelle rotonde la linea del percorso
+  resta sull'anello; dove la mappa sa di una coda, il percorso si colora.
+- **Android Auto, quanto è traffico.** Sotto il tempo che resta si legge «9
+  min + 14 min di traffico»: il viaggio senza coda e la coda a parte.
+- **CarPlay, la lente e la casa una volta sola.** Da fermi stavano sia in
+  alto sia a lato della mappa; ora solo a lato.
+
 ## 1.19.34
 
 - **Navigatore, la mappa sotto l'auto non resta vuota.** Dopo tanta

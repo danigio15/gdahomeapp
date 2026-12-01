@@ -578,7 +578,7 @@ packages:
     description:
       path: "packages/gdanav_app"
       ref: main
-      resolved-ref: 56c3a4f9f3ee88d3f2c152f37457a7969316d286
+      resolved-ref: ba9246c6c2c59418ec1733f658f0b1b5766a4aeb
       url: "https://github.com/danigio15/gdanav.git"
     source: git
     version: "0.1.0"
@@ -586,8 +586,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/gdanav_core"
-      ref: 56c3a4f9f3ee88d3f2c152f37457a7969316d286
-      resolved-ref: 56c3a4f9f3ee88d3f2c152f37457a7969316d286
+      ref: ba9246c6c2c59418ec1733f658f0b1b5766a4aeb
+      resolved-ref: ba9246c6c2c59418ec1733f658f0b1b5766a4aeb
       url: "https://github.com/danigio15/gdanav.git"
     source: git
     version: "0.1.0"
