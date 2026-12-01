@@ -5104,6 +5104,9 @@ function tela() {
     nodo.addEventListener("pointermove", onPointerMove);
     nodo.addEventListener("pointerup", onPointerUp);
     nodo.addEventListener("pointercancel", onPointerUp);
+    /* Il dito tenuto non apre il menu del browser ne' seleziona: sul muro
+     * il dito tenuto e' gia' un gesto nostro (la finestra della luce). */
+    nodo.addEventListener("contextmenu", (event) => event.preventDefault());
   }
   return nodo;
 }
@@ -6449,7 +6452,20 @@ function percentualeDalDito(event, barra, verticale, minimo = 1) {
   return Math.max(minimo, Math.min(100, Math.round(p * 100)));
 }
 
+/* Dove il dito si e' posato, per il tocco che parte al dito alzato
+ * (`toccoDalDito`). */
+const TOCCO_SCOSTAMENTO = 18;
+const BERSAGLI_DEL_TOCCO = "[data-mu-fa],[data-mu-pagina],[data-mu-card],[data-mu-zona],[data-mu-luci] [data-feste-entita]";
+
 function onPointerDown(event) {
+  state.dito =
+    event.isPrimary === false
+      ? null
+      : {
+          x: event.clientX,
+          y: event.clientY,
+          bersaglio: event.target?.closest?.(BERSAGLI_DEL_TOCCO) || null,
+        };
   /* «Spegni tutte» sul riposo non sveglia: il dito che lo preme non e'
    * qualcuno che vuole il pannello, e la luce dello schermo non sale. */
   const quieto = event.target?.closest?.("[data-mu-fa]");
@@ -6722,6 +6738,57 @@ function onPointerUp(event) {
   }
   /* Niente swipe: «per cambiare sezione solo premere sul tab». Un dito che
    * scorre su un tablet a muro spesso non voleva cambiare pagina. */
+  toccoDalDito(event);
+}
+
+/* Il tocco parte al dito alzato, non al clic del browser.
+ *
+ * «Al primo tocco e' sempre lento, poi fa difficolta' a prendere il tab e non
+ * prende il comando.» Nel video il primo tocco su una linguetta, col dito
+ * tenuto quasi un secondo, non faceva niente; il secondo, piu' svelto, si'.
+ * Il browser del tablet fa diventare clic solo un tocco breve e fermo: il
+ * dito tenuto mezzo secondo diventa una «pressione lunga», quello che scivola
+ * di qualche pixel uno scorrimento, e in tutti e due i casi il clic non
+ * arriva — e la linguetta, la luce, il tasto restano li'. Sul muro un dito
+ * che si posa e si alza sullo stesso tasto, senza essersi mosso, e' un
+ * tocco, quanto che sia durato. Il clic del browser che arriva dopo, se
+ * arriva, e' lo stesso tocco: si ferma (`ingoiaIlClicDelDito`). */
+function toccoDalDito(event) {
+  const d = state.dito;
+  state.dito = null;
+  if (!d?.bersaglio || event.type !== "pointerup" || event.isPrimary === false) return;
+  /* Il dito tenuto su una luce ha gia' aperto la sua finestra. */
+  if (state.tenuto) return;
+  if (Math.hypot(event.clientX - d.x, event.clientY - d.y) > TOCCO_SCOSTAMENTO) return;
+  const sotto = doc.elementFromPoint?.(event.clientX, event.clientY) || event.target;
+  if (!d.bersaglio.isConnected || sotto?.closest?.(BERSAGLI_DEL_TOCCO) !== d.bersaglio) return;
+  ingoiaIlClicDelDito();
+  onClick({
+    target: sotto,
+    currentTarget: event.currentTarget,
+    preventDefault() {},
+    stopPropagation() {},
+  });
+}
+
+/* Il clic del browser dopo un tocco gia' fatto al dito alzato: arriva subito,
+ * o non arriva. Si ferma il primo, prima di tutti — anche se il disegno nel
+ * frattempo ha messo sotto il dito un altro tasto, che non va premuto. */
+function ingoiaIlClicDelDito() {
+  if (!doc?.addEventListener) return;
+  const togli = () => {
+    root.clearTimeout?.(scade);
+    doc.removeEventListener("click", ingoia, true);
+    doc.removeEventListener("pointerdown", togli, true);
+  };
+  const ingoia = (event) => {
+    togli();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const scade = root.setTimeout?.(togli, 800);
+  doc.addEventListener("click", ingoia, true);
+  doc.addEventListener("pointerdown", togli, true);
 }
 
 /* ── il tempo che passa ──────────────────────────────────────────────────── */
@@ -7392,6 +7459,8 @@ ${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var
 ${MURO} .mu-pagine.mu-molte button:not(.si) span,${MURO} .mu-pagine.mu-icone button span,${MURO} .mu-pagine.mu-minime button span{display:none}
 ${MURO} .mu-pagine.mu-minime{gap:1px;padding:2px}
 ${MURO} .mu-pagine.mu-minime button{padding:6px 5px}
+${MURO} .mu-pagine button{position:relative;-webkit-touch-callout:none}
+${MURO} .mu-pagine button::after{content:"";position:absolute;inset:-8px -3px}
 ${MURO} .mu-pagine.mu-minime+.mu-ora,${MURO}[data-compatto="1"] .mu-pagine.mu-minime+.mu-ora{margin-left:4px}
 ${MURO} .mu-testa.mu-stretta,${MURO}[data-compatto="1"] .mu-testa.mu-stretta{gap:5px;padding-left:10px;padding-right:10px}
 ${MURO} .mu-pag-musica{grid-template-rows:auto 1fr}

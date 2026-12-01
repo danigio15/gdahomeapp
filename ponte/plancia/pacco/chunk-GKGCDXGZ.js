@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-HPRQRHRS.js";
+} from "./chunk-NBTKMX2F.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-YYRNQ4ER.js";
+} from "./chunk-RZXX34TO.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -37255,6 +37255,7 @@ function tela() {
     nodo.addEventListener("pointermove", onPointerMove);
     nodo.addEventListener("pointerup", onPointerUp);
     nodo.addEventListener("pointercancel", onPointerUp);
+    nodo.addEventListener("contextmenu", (event) => event.preventDefault());
   }
   return nodo;
 }
@@ -38299,7 +38300,14 @@ function percentualeDalDito(event, barra, verticale, minimo = 1) {
   const p = verticale ? 1 - (event.clientY - r.top) / r.height : (event.clientX - r.left) / r.width;
   return Math.max(minimo, Math.min(100, Math.round(p * 100)));
 }
+var TOCCO_SCOSTAMENTO = 18;
+var BERSAGLI_DEL_TOCCO = "[data-mu-fa],[data-mu-pagina],[data-mu-card],[data-mu-zona],[data-mu-luci] [data-feste-entita]";
 function onPointerDown(event) {
+  state25.dito = event.isPrimary === false ? null : {
+    x: event.clientX,
+    y: event.clientY,
+    bersaglio: event.target?.closest?.(BERSAGLI_DEL_TOCCO) || null
+  };
   const quieto = event.target?.closest?.("[data-mu-fa]");
   if (quieto && !ilToccoSveglia({ riposo: state25.riposo, fa: quieto.dataset.muFa })) return;
   tocco();
@@ -38512,6 +38520,41 @@ function onPointerUp(event) {
     disegna2();
     return;
   }
+  toccoDalDito(event);
+}
+function toccoDalDito(event) {
+  const d = state25.dito;
+  state25.dito = null;
+  if (!d?.bersaglio || event.type !== "pointerup" || event.isPrimary === false) return;
+  if (state25.tenuto) return;
+  if (Math.hypot(event.clientX - d.x, event.clientY - d.y) > TOCCO_SCOSTAMENTO) return;
+  const sotto = doc.elementFromPoint?.(event.clientX, event.clientY) || event.target;
+  if (!d.bersaglio.isConnected || sotto?.closest?.(BERSAGLI_DEL_TOCCO) !== d.bersaglio) return;
+  ingoiaIlClicDelDito();
+  onClick7({
+    target: sotto,
+    currentTarget: event.currentTarget,
+    preventDefault() {
+    },
+    stopPropagation() {
+    }
+  });
+}
+function ingoiaIlClicDelDito() {
+  if (!doc?.addEventListener) return;
+  const togli = () => {
+    root.clearTimeout?.(scade);
+    doc.removeEventListener("click", ingoia, true);
+    doc.removeEventListener("pointerdown", togli, true);
+  };
+  const ingoia = (event) => {
+    togli();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const scade = root.setTimeout?.(togli, 800);
+  doc.addEventListener("click", ingoia, true);
+  doc.addEventListener("pointerdown", togli, true);
 }
 function battito2() {
   const muro = state25.muro;
@@ -39017,6 +39060,8 @@ ${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var
 ${MURO} .mu-pagine.mu-molte button:not(.si) span,${MURO} .mu-pagine.mu-icone button span,${MURO} .mu-pagine.mu-minime button span{display:none}
 ${MURO} .mu-pagine.mu-minime{gap:1px;padding:2px}
 ${MURO} .mu-pagine.mu-minime button{padding:6px 5px}
+${MURO} .mu-pagine button{position:relative;-webkit-touch-callout:none}
+${MURO} .mu-pagine button::after{content:"";position:absolute;inset:-8px -3px}
 ${MURO} .mu-pagine.mu-minime+.mu-ora,${MURO}[data-compatto="1"] .mu-pagine.mu-minime+.mu-ora{margin-left:4px}
 ${MURO} .mu-testa.mu-stretta,${MURO}[data-compatto="1"] .mu-testa.mu-stretta{gap:5px;padding-left:10px;padding-right:10px}
 ${MURO} .mu-pag-musica{grid-template-rows:auto 1fr}
