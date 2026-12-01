@@ -5705,10 +5705,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Пусто: из комнаты первой страницы",
   "Every blind in the house": "Все жалюзи в доме",
   "from the dashboard": "из панели",
-  "From the grid": "Из сети",
   "Grid exchange": "Обмен с сетью",
   "House consumption": "Потребление дома",
-  "House uses": "Дом потребляет",
   "How many cards on screen; the rest scroll":
     "Сколько карточек на экране; остальные прокручиваются",
   "How many slots, and how big. In portrait columns and rows swap":
@@ -5729,13 +5727,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Положительное — потребление, отрицательное — отдача",
   "Power, in W or kW": "Мощность, в Вт или кВт",
   "Right now, at home": "Прямо сейчас, дома",
-  "Solar makes": "Солнце даёт",
   "Solar production": "Солнечная выработка",
   "Temperature · Humidity · Lights": "Температура · Влажность · Свет",
   "Temperature on the rest screen": "Температура на экране покоя",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "Камеры исходной панели, все вместе; касание открывает одну на весь экран.",
-  "To the grid": "В сеть",
   "Unsaved changes: the tablet sees them after «Save».":
     "Несохранённые изменения: планшет увидит их после «Сохранить».",
   "Empty: the ones from the dashboard's Music section": "Пусто: те, что в разделе «Музыка» панели",
@@ -8608,4 +8604,9 @@ export default Object.freeze({
   "What you control": "Чем вы управляете",
   "What you see": "Что вы видите",
   "When it ends, if the car says so": "Когда закончится, если автомобиль это сообщает",
+  "Balanced": "В балансе",
+  "Exporting": "Отдаёт в сеть",
+  "Importing": "Берёт из сети",
+  "Producing": "Производит",
+  "Using": "Потребляет",
 });

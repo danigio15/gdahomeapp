@@ -24,6 +24,7 @@ import {
   inOrdine,
   kioskAttivo,
   lEnergiaInParole,
+  laPotenzaInParole,
   nomeDellaFamigliaCon,
   nomeProgressivo,
   nonNegative,
@@ -39,7 +40,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-LSABAVXZ.js";
+} from "./chunk-FT64NVQW.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -76,7 +77,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-HYLA6PTL.js";
+} from "./chunk-WCIEJQOQ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -905,7 +906,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-4W6WXHGJ.js").then(
+  indiceInArrivo = import("./source-index-4FQ2VKO7.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -8975,10 +8976,10 @@ var NOMI_DEL_CENTRO = {
   suona: () => t("Riproduci", "Play")
 };
 function comandiMediaMarkup(riga2) {
-  const centro = ilTastoCentrale(riga2);
+  const centro2 = ilTastoCentrale(riga2);
   return `<div class="dm-mp-comandi">
     ${riga2.puo.precedente ? tastoMarkup(riga2, "precedente", t("Brano precedente", "Previous track"), GLIFI.precedente) : ""}
-    ${centro ? tastoMarkup(riga2, "centro", NOMI_DEL_CENTRO[centro](), GLIFI[centro]) : ""}
+    ${centro2 ? tastoMarkup(riga2, "centro", NOMI_DEL_CENTRO[centro2](), GLIFI[centro2]) : ""}
     ${riga2.puo.successivo ? tastoMarkup(riga2, "successivo", t("Brano successivo", "Next track"), GLIFI.successivo) : ""}
     ${/* Scegliere cosa suonare, dove prima si poteva solo alzare il volume a
    * quello che suonava gia'. Il tasto c'e' solo se quel lettore sa
@@ -14823,8 +14824,8 @@ function finestraDiTessere(lat, lon, opzioni2 = {}) {
   const alto = Math.max(64, numero5(opzioni2.altoPx) || lato);
   const tessera3 = numero5(opzioni2.lato) || LATO_TESSERA;
   const zoom = numero5(opzioni2.zoom) === null ? zoomPerRaggio(dove, numero5(opzioni2.raggioKm) || 30, Math.min(lato, alto)) : Math.max(ZOOM_MINIMO, Math.min(ZOOM_MASSIMO, Math.round(numero5(opzioni2.zoom))));
-  const centro = tesseraDelPunto(dove, quanto, zoom);
-  const centroPx = { x: centro.x * tessera3, y: centro.y * tessera3 };
+  const centro2 = tesseraDelPunto(dove, quanto, zoom);
+  const centroPx = { x: centro2.x * tessera3, y: centro2.y * tessera3 };
   const origine = { x: centroPx.x - lato / 2, y: centroPx.y - alto / 2 };
   const primaX = Math.floor(origine.x / tessera3);
   const primaY = Math.floor(origine.y / tessera3);
@@ -26384,6 +26385,63 @@ function conLaFoto(storia, quando2, immagine) {
   );
 }
 
+// src/core/energy-flow-truth.js
+var positivo2 = (value) => Number.isFinite(value) && value > 0 ? value : 0;
+function allocateSourceFlows({ solar = 0, grid = 0, battery = 0 } = {}) {
+  const sole = positivo2(Number(solar));
+  const prelievo = positivo2(Number(grid));
+  const immissione = positivo2(-Number(grid));
+  const scarica = positivo2(Number(battery));
+  const carica = positivo2(-Number(battery));
+  const solarToBattery = Math.min(sole, carica);
+  const resto = sole - solarToBattery;
+  const solarToGrid = Math.min(resto, immissione);
+  const solarToHome = resto - solarToGrid;
+  const gridToBattery = Math.min(prelievo, carica - solarToBattery);
+  const gridToHome = prelievo - gridToBattery;
+  const batteryToGrid = Math.min(scarica, immissione - solarToGrid);
+  const batteryToHome = scarica - batteryToGrid;
+  return {
+    solarToHome,
+    solarToBattery,
+    solarToGrid,
+    gridToHome,
+    gridToBattery,
+    batteryToHome,
+    batteryToGrid
+  };
+}
+var entraInCasa = ({ solar = 0, grid = 0, battery = 0 }) => positivo2(solar) + positivo2(grid) + positivo2(battery);
+var esceDaCasa = ({ grid = 0, battery = 0, home = 0 }) => positivo2(home) + positivo2(-grid) + positivo2(-battery);
+var QUANTE_VOLTE_TROPPO = 2;
+var SCARTO_CHE_CONTA_W = 300;
+function loSbilancio(letto) {
+  const dentro2 = entraInCasa(letto);
+  const fuori = esceDaCasa(letto);
+  const manca = fuori - dentro2;
+  if (manca < SCARTO_CHE_CONTA_W) return null;
+  if (fuori <= dentro2 * QUANTE_VOLTE_TROPPO) return null;
+  return { entra: dentro2, esce: fuori, manca };
+}
+function laQuadraturaNonTorna(letture2 = {}) {
+  const quali = ["solar", "grid", "battery", "home"];
+  const letto = {};
+  for (const quale of quali) {
+    const valore = letture2?.[quale];
+    if (typeof valore !== "number" || !Number.isFinite(valore)) return null;
+    letto[quale] = valore;
+  }
+  const sbilancio = loSbilancio(letto);
+  if (!sbilancio) return null;
+  const chi = ["battery", "grid"].find((quale) => !loSbilancio({ ...letto, [quale]: -letto[quale] })) ?? "";
+  return { ...sbilancio, chi };
+}
+function batteryReadout(battery = 0, format = (watt) => laPotenzaInParole(watt)) {
+  const value = Number(battery);
+  if (!Number.isFinite(value) || value === 0) return null;
+  return value < 0 ? `▼ ${format(-value)}` : `▲ ${format(value)}`;
+}
+
 // src/core/il-tempo-della-ricarica.js
 var CAPACITA_DI_SERIE = 70;
 var numero10 = (valore) => {
@@ -28039,9 +28097,9 @@ function energiaDellaPagina(pagina, fonte = {}) {
     batteriaGirata: batteria.girata
   };
 }
-function potenzaConIlSegno({ segno: segno3, positivo: positivo2, negativo, girata }, watt) {
-  if (positivo2 || negativo) {
-    const piu = positivo2 ? watt(positivo2) : 0;
+function potenzaConIlSegno({ segno: segno3, positivo: positivo3, negativo, girata }, watt) {
+  if (positivo3 || negativo) {
+    const piu = positivo3 ? watt(positivo3) : 0;
     const meno = negativo ? watt(negativo) : 0;
     if (piu === null && meno === null) return null;
     return (piu ?? 0) - (meno ?? 0);
@@ -28049,6 +28107,172 @@ function potenzaConIlSegno({ segno: segno3, positivo: positivo2, negativo, girat
   if (!segno3) return null;
   const v = watt(segno3);
   return v === null ? null : girata ? -v : v;
+}
+var SOGLIA_DEL_FLUSSO_AL_MURO = 30;
+var GRADINI_DEL_FLUSSO = Object.freeze([SOGLIA_DEL_FLUSSO_AL_MURO, 500, 1500, 3500]);
+function gradinoDelFlusso(watt, prima = 0) {
+  const w = Math.abs(Number(watt));
+  if (!Number.isFinite(w)) return 0;
+  const g = GRADINI_DEL_FLUSSO.filter((soglia) => w >= soglia).length;
+  const p = Number.isInteger(prima) ? prima : 0;
+  if (p > 0 && g === p - 1 && w >= GRADINI_DEL_FLUSSO[p - 1] * 0.9) return p;
+  return g;
+}
+var NODI_DEL_FLUSSO_AL_MURO = Object.freeze(["solare", "rete", "casa", "batteria"]);
+var wattDelFlusso = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+function cosaFaIlNodo(k, watt) {
+  if (watt === null) return "";
+  const fermo = Math.abs(watt) < SOGLIA_DEL_FLUSSO_AL_MURO;
+  if (k === "solare") return fermo ? "fermo" : "produce";
+  if (k === "rete") return fermo ? "pari" : watt > 0 ? "preleva" : "cede";
+  if (k === "batteria") return fermo ? "ferma" : watt > 0 ? "scarica" : "carica";
+  return fermo ? "fermo" : "consuma";
+}
+function ilFlussoDelMuro(letture2 = {}, prima = {}) {
+  const l = letture2 && typeof letture2 === "object" ? letture2 : {};
+  const ce = {
+    solare: l.solare !== void 0,
+    rete: l.rete !== void 0,
+    batteria: l.batteria !== void 0 || l.soc !== void 0
+  };
+  const solare = wattDelFlusso(l.solare);
+  const rete = wattDelFlusso(l.rete);
+  const batteria = wattDelFlusso(l.batteria);
+  const soc = wattDelFlusso(l.soc);
+  const fonti = ce.solare || ce.rete || ce.batteria;
+  ce.casa = l.casa !== void 0 || fonti;
+  let casa2 = wattDelFlusso(l.casa);
+  if (l.casa === void 0 && fonti && [solare, rete, batteria].some((v) => v !== null))
+    casa2 = Math.max(0, solare ?? 0) + (rete ?? 0) + (batteria ?? 0);
+  const watt = { solare, rete, batteria, casa: casa2 };
+  const nodi = NODI_DEL_FLUSSO_AL_MURO.filter((k) => ce[k]).map((k) => ({
+    k,
+    watt: watt[k],
+    soc: k === "batteria" && soc !== null ? Math.max(0, Math.min(100, soc)) : null,
+    verso: cosaFaIlNodo(k, watt[k])
+  }));
+  const f = allocateSourceFlows({
+    solar: Math.max(0, solare ?? 0),
+    grid: rete ?? 0,
+    battery: batteria ?? 0
+  });
+  const strade = [
+    ["solare", "casa", f.solarToHome],
+    ["rete", "casa", f.gridToHome],
+    ["batteria", "casa", f.batteryToHome],
+    ["solare", "rete", f.solarToGrid],
+    ["solare", "batteria", f.solarToBattery],
+    f.batteryToGrid > f.gridToBattery ? ["batteria", "rete", f.batteryToGrid] : ["rete", "batteria", f.gridToBattery]
+  ];
+  const vecchi = prima && typeof prima === "object" ? prima : {};
+  const archi = strade.filter(([da, a]) => ce[da] && ce[a]).map(([da, a, w]) => {
+    const id = [da, a].sort().join("-");
+    const quanto = Math.max(0, Math.round(w || 0));
+    return { id, da, a, watt: quanto, gradino: gradinoDelFlusso(quanto, vecchi[id]) };
+  });
+  return { nodi, archi, vuoto: !nodi.length };
+}
+function disposizioneDelFlusso(chiavi2 = [], { larghezza = 1200, altezza = 600 } = {}) {
+  const W = Math.max(200, Number(larghezza) || 0);
+  const H3 = Math.max(120, Number(altezza) || 0);
+  const c = new Set(Array.isArray(chiavi2) ? chiavi2 : []);
+  const sopra = c.has("solare");
+  const sotto = c.has("batteria");
+  const mezzo = ["rete", "casa"].filter((k) => c.has(k));
+  const file = 1 + Number(sopra) + Number(sotto);
+  const perFila = file === 3 ? 4.1 : file === 2 ? 2.8 : 1.7;
+  let h = Math.min(H3 / perFila, file === 3 ? 150 : file === 2 ? 175 : 200);
+  const w = Math.min(h * 2.6, W * (mezzo.length > 1 ? 0.4 : 0.46));
+  h = Math.min(h, w / 1.8);
+  const largo = Math.min(W, Math.max(w * 3.1, (file > 1 ? H3 : h) * 2.7));
+  const vuoto2 = file > 1 ? Math.min((H3 - file * h) / (file - 1), h * 1.6) : 0;
+  const alto = file * h + (file - 1) * vuoto2;
+  const x0 = (W - largo) / 2;
+  const y0 = (H3 - alto) / 2;
+  const fila2 = (n) => y0 + n * (h + vuoto2);
+  const yMezzo = fila2(sopra ? 1 : 0);
+  const posti = {};
+  const metti = (k, x, y) => {
+    posti[k] = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w, h };
+  };
+  const conDueInMezzo = mezzo.length > 1 || !c.has("casa");
+  const xColonna = conDueInMezzo ? (W - w) / 2 : x0;
+  if (c.has("rete")) metti("rete", x0, yMezzo);
+  if (c.has("casa"))
+    metti("casa", mezzo.length > 1 || sopra || sotto ? x0 + largo - w : (W - w) / 2, yMezzo);
+  if (sopra) metti("solare", xColonna, fila2(0));
+  if (sotto) metti("batteria", xColonna, fila2(file - 1));
+  return { posti, larghezza: W, altezza: H3, pillola: { w, h } };
+}
+var centro = (p) => ({ x: p.x + p.w / 2, y: p.y + p.h / 2 });
+var decimo = (v) => Math.round(v * 10) / 10;
+function stradaDelFlusso(posti, da, a, { raggio = 28 } = {}) {
+  const A = posti?.[da];
+  const B = posti?.[a];
+  if (!A || !B) return null;
+  const ca = centro(A);
+  const cb = centro(B);
+  let punti;
+  if (Math.abs(ca.y - cb.y) < 1) {
+    const y = ca.y;
+    punti = ca.x < cb.x ? [
+      { x: A.x + A.w, y },
+      { x: B.x, y }
+    ] : [
+      { x: A.x, y },
+      { x: B.x + B.w, y }
+    ];
+  } else {
+    const inMezzo = (k) => k === "rete" || k === "casa";
+    const [R, M, rovescia] = inMezzo(da) && !inMezzo(a) ? [B, A, true] : [A, B, false];
+    const cr = centro(R);
+    const cm = centro(M);
+    const giu = cm.y > cr.y;
+    const yR = giu ? R.y + R.h : R.y;
+    const yM = giu ? M.y : M.y + M.h;
+    if (inMezzo(da) === inMezzo(a) || cm.x > R.x - 1 && cm.x < R.x + R.w + 1) {
+      const x = inMezzo(da) === inMezzo(a) ? cr.x : cm.x;
+      punti = [
+        { x, y: yR },
+        { x, y: yM }
+      ];
+    } else {
+      const xR = cm.x > cr.x ? R.x + R.w : R.x;
+      punti = [
+        { x: xR, y: cr.y },
+        { x: cm.x, y: cr.y },
+        { x: cm.x, y: yM }
+      ];
+    }
+    if (rovescia) punti.reverse();
+  }
+  return { d: tracciato(punti, raggio), freccia: frecciaDelTratto(punti) };
+}
+function tracciato(punti, raggio) {
+  const [p0, p1, p2] = punti;
+  if (!p2) return `M${decimo(p0.x)} ${decimo(p0.y)}L${decimo(p1.x)} ${decimo(p1.y)}`;
+  const l1 = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+  const l2 = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+  const r = Math.max(0, Math.min(raggio, l1 * 0.9, l2 * 0.9));
+  const a = { x: p1.x - (p1.x - p0.x) / l1 * r, y: p1.y - (p1.y - p0.y) / l1 * r };
+  const b2 = { x: p1.x + (p2.x - p1.x) / l2 * r, y: p1.y + (p2.y - p1.y) / l2 * r };
+  return `M${decimo(p0.x)} ${decimo(p0.y)}L${decimo(a.x)} ${decimo(a.y)}Q${decimo(p1.x)} ${decimo(p1.y)} ${decimo(b2.x)} ${decimo(b2.y)}L${decimo(p2.x)} ${decimo(p2.y)}`;
+}
+function frecciaDelTratto(punti) {
+  let meglio = null;
+  for (let i = 0; i < punti.length - 1; i++) {
+    const p2 = punti[i];
+    const q2 = punti[i + 1];
+    const l = Math.hypot(q2.x - p2.x, q2.y - p2.y);
+    if (!meglio || l > meglio.l) meglio = { p: p2, q: q2, l };
+  }
+  const { p, q } = meglio;
+  const t2 = punti.length > 2 ? 0.5 : 0.36;
+  return {
+    x: decimo(p.x + (q.x - p.x) * t2),
+    y: decimo(p.y + (q.y - p.y) * t2),
+    angolo: Math.round(Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI)
+  };
 }
 function versiDellaPlancia(energy) {
   const modello2 = energy && typeof energy === "object" ? energy : {};
@@ -37190,7 +37414,7 @@ function tastoMusica(l, comando, nome, { grande = false, etichetta = "" } = {}) 
   return `<button type="button" class="mu-tondo${grande ? " grande pieno" : ""}" data-mu-fa="mp" data-mu-cmd="${comando}" data-mu-entita="${esc(l.entity)}" aria-label="${esc(etichetta || nome)}">${glifo(nome, grande ? 40 : 28)}</button>`;
 }
 function lettoreGrande(l) {
-  const centro = ilTastoCentrale(l);
+  const centro2 = ilTastoCentrale(l);
   const punto = posizioneOra(l);
   const volume = l.volume === null ? null : Math.round(l.volume * 100);
   const sotto = [l.artista, l.album].filter(Boolean).join(" · ");
@@ -37214,7 +37438,7 @@ function lettoreGrande(l) {
     ${punto ? `<div class="mu-mp-tempo"><span data-mu-mp-ora>${esc(orologio(punto.secondi))}</span><span class="mu-bar"><i data-mu-mp-avanza style="width:${(punto.quota * 100).toFixed(1)}%"></i></span><span>${esc(orologio(punto.durata))}</span></div>` : ""}
     <div class="mu-mp-tasti">
       ${l.puo.precedente && !l.spento ? tastoMusica(l, "precedente", "precedente", { etichetta: t("Brano precedente", "Previous track") }) : ""}
-      ${centro ? tastoMusica(l, "centro", centro === "pausa" ? "pausa" : centro === "accendi" ? "accendi" : "suona", { grande: true, etichetta: centro === "pausa" ? t("Pausa", "Pause") : centro === "accendi" ? t("Accendi", "Turn on") : t("Riproduci", "Play") }) : ""}
+      ${centro2 ? tastoMusica(l, "centro", centro2 === "pausa" ? "pausa" : centro2 === "accendi" ? "accendi" : "suona", { grande: true, etichetta: centro2 === "pausa" ? t("Pausa", "Pause") : centro2 === "accendi" ? t("Accendi", "Turn on") : t("Riproduci", "Play") }) : ""}
       ${l.puo.successivo && !l.spento ? tastoMusica(l, "successivo", "successivo", { etichetta: t("Brano successivo", "Next track") }) : ""}
     </div>
     ${!l.spento && (l.puo.volume || l.puo.passiVolume) ? `<div class="mu-mp-volume">
@@ -37290,13 +37514,13 @@ function bottoneDelGruppo(l) {
   return `<button type="button" class="mu-mp-gruppo${insieme ? " si" : ""}" data-mu-fa="mp-gruppo" data-mu-entita="${esc(l.entity)}" aria-label="${esc(t("Gruppo", "Group"))}">${glifo("gruppo", 24)}<span>${esc(t("Gruppo", "Group"))}${insieme ? ` · ${insieme + 1}` : ""}</span></button>`;
 }
 function rigaDelLettore(l, scelto) {
-  const centro = ilTastoCentrale(l);
+  const centro2 = ilTastoCentrale(l);
   const compagni = compagniDelGruppo(l);
   const riga2 = (compagni.length ? `${t("In gruppo con", "Grouped with")} ${compagni.map((id) => nomeDi3(id)).join(", ")} · ` : "") + (l.titolo ? [l.titolo, l.artista].filter(Boolean).join(" · ") : parolaDelLettore(l));
   return `<div class="mu-carta mu-mp-riga${l.entity === scelto ? " si" : ""}${l.suona ? " mu-accesa" : ""}${classeDellaTessera(`lettore:${l.entity}`)}" style="--acc:#ec4899" data-mu-fa="mp-scegli" data-mu-entita="${esc(l.entity)}" role="button" tabindex="0">${fondoDellaTessera(`lettore:${l.entity}`)}
     ${l.copertina ? `<img class="mu-mp-mini" data-mu-copertina="${esc(l.copertina)}" src="${esc(l.copertina)}" alt="">` : `<span class="mu-mp-mini mu-mp-arte-vuota">${disegno("media", 30, `mpr-${l.entity}`)}</span>`}
     <div class="mu-nome"><div class="mu-n">${esc(l.nome)}</div><div class="mu-sotto">${l.suona ? '<i class="mu-mp-onde" aria-hidden="true"><b></b><b></b><b></b></i>' : ""}${esc(riga2)}</div></div>
-    ${centro ? tastoMusica(l, "centro", centro === "pausa" ? "pausa" : centro === "accendi" ? "accendi" : "suona", { etichetta: l.nome }) : ""}
+    ${centro2 ? tastoMusica(l, "centro", centro2 === "pausa" ? "pausa" : centro2 === "accendi" ? "accendi" : "suona", { etichetta: l.nome }) : ""}
   </div>`;
 }
 function paginaMusica(pagina) {
@@ -37356,104 +37580,212 @@ function potenza2(id) {
   };
 }
 var potenzaScritta = (watt) => Math.abs(watt) >= 1e3 ? `${decimale2(Math.abs(watt) / 1e3, 1)} kW` : `${decimale2(Math.abs(watt), 0)} W`;
+var COLORI_DEL_FLUSSO = Object.freeze({
+  casa: "#0ea5e9",
+  solare: "#f59e0b",
+  rete: "#8b5cf6",
+  cede: "#10b981",
+  batteria: "#10b981",
+  scarica: "#f97316"
+});
+var DISEGNI_DEL_FLUSSO = Object.freeze({
+  casa: "home",
+  solare: "solare",
+  rete: "energia",
+  batteria: "batterie"
+});
+var palcoDelFlusso = { chiave: "", w: 0, h: 0, timer: 0 };
+var gradiniDelFlusso = {};
+function larghezzaStimata(testo3, px) {
+  let em = 0;
+  for (const c of String(testo3 || "")) {
+    if (c === " " || c === "," || c === "." || c === "·") em += 0.3;
+    else if (c === "W" || c === "M" || c === "%" || c === "—") em += 0.95;
+    else if (/[A-Z]/.test(c)) em += 0.72;
+    else em += 0.62;
+  }
+  return em * px;
+}
+var misuraCheCiSta = (testo3, px, largo) => Math.round(Math.min(px, px * largo / Math.max(1, larghezzaStimata(testo3, px))) * 10) / 10;
+var colonneDelleAltre = (n) => n <= 4 ? n : Math.ceil(n / 2);
+function palcoStimato(altre) {
+  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state25.accanto || 0));
+  const altezza = root.innerHeight || 800;
+  const s = scala(state25.verso, larghezza, altezza);
+  const W = larghezza / s;
+  const H3 = altezza / s;
+  const c = state25.compatto;
+  const fuori = c ? 10 : 22;
+  const spazio = c ? 10 : 16;
+  const dentro2 = c ? 8 : 18;
+  const righe = altre ? Math.ceil(altre / colonneDelleAltre(altre)) : 0;
+  const fila2 = (c ? 54 : 88) + spazio;
+  const chiave = `${Math.round(W)}x${Math.round(H3)}|${righe}|${c ? "c" : ""}${state25.verso}`;
+  const w = Math.round(W - 2 * fuori - 2 * dentro2);
+  const h = Math.round(H3 - 2 * fuori - (c ? 60 : 116) - spazio - righe * fila2 - 2 * dentro2);
+  return { chiave, w: Math.max(200, w), h: Math.max(140, h) };
+}
+function misuraIlFlusso(nodo) {
+  const palco2 = nodo?.querySelector?.("[data-mu-fl-palco]");
+  if (!palco2 || palco2.dataset.muFlPalco === palcoDelFlusso.chiave || palcoDelFlusso.timer) return;
+  palcoDelFlusso.timer = root.setTimeout?.(() => {
+    palcoDelFlusso.timer = 0;
+    const qui = doc?.getElementById(ID)?.querySelector?.("[data-mu-fl-palco]");
+    if (!qui || !qui.isConnected) return;
+    const w = qui.clientWidth;
+    const h = qui.clientHeight;
+    if (!(w > 40 && h > 40)) return;
+    const [usataW, usataH] = String(qui.dataset.muFlMisura || "").split("x").map(Number);
+    palcoDelFlusso.chiave = qui.dataset.muFlPalco;
+    palcoDelFlusso.w = w;
+    palcoDelFlusso.h = h;
+    if (Math.abs(usataW - w) > 2 || Math.abs(usataH - h) > 2) disegna2();
+  }, 30);
+}
+function fermaIlFlussoSeNonSiVede() {
+  const flusso = doc?.getElementById(ID)?.querySelector?.(".mu-fl");
+  if (flusso) attributoSeCambia(flusso, "data-fermo", doc.visibilityState === "hidden" ? "1" : "");
+}
+function facciaDelNodo(n) {
+  const w = n.watt;
+  const scritta = w === null ? "—" : potenzaScritta(w);
+  if (n.k === "solare")
+    return {
+      nome: t("Solare", "Solar"),
+      valore: scritta,
+      stato: n.verso === "produce" ? t("Produce", "Producing") : n.verso ? t("Fermo", "Idle") : "",
+      colore: COLORI_DEL_FLUSSO.solare
+    };
+  if (n.k === "rete") {
+    const cede = n.verso === "cede";
+    return {
+      nome: t("Rete", "Grid"),
+      valore: scritta,
+      stato: cede ? t("Cede", "Exporting") : n.verso === "preleva" ? t("Preleva", "Importing") : n.verso ? t("In pari", "Balanced") : "",
+      colore: cede ? COLORI_DEL_FLUSSO.cede : COLORI_DEL_FLUSSO.rete
+    };
+  }
+  if (n.k === "batteria") {
+    const corre = n.verso === "carica" || n.verso === "scarica";
+    const parola = n.verso === "carica" ? t("In carica", "Charging") : n.verso === "scarica" ? t("In scarica", "Discharging") : n.verso ? t("Ferma", "Idle") : "";
+    return {
+      nome: t("Batteria", "Battery"),
+      valore: n.soc !== null ? `${decimale2(n.soc, 0)}%` : scritta,
+      stato: corre && n.soc !== null ? `${parola} · ${potenzaScritta(w)}` : parola,
+      corto: parola,
+      colore: COLORI_DEL_FLUSSO.batteria,
+      coloreStato: n.verso === "scarica" ? COLORI_DEL_FLUSSO.scarica : n.verso === "carica" ? COLORI_DEL_FLUSSO.batteria : "",
+      soc: n.soc
+    };
+  }
+  return {
+    nome: t("Casa", "Home"),
+    valore: scritta,
+    stato: n.verso === "consuma" ? t("Consuma", "Using") : "",
+    colore: COLORI_DEL_FLUSSO.casa
+  };
+}
+function nodoDelFlusso(n, p) {
+  const f = facciaDelNodo(n);
+  const { w, h } = p;
+  const r = Math.round(h * 0.26);
+  const tondo2 = (x) => Math.round(x * 10) / 10;
+  const attivo = n.verso && !["fermo", "ferma", "pari"].includes(n.verso);
+  const icona2 = (x, y, lato) => oggettoWidget(DISEGNI_DEL_FLUSSO[n.k], "", `muro-fl-${n.k}`).replace(
+    'class="dm-oggetto"',
+    `class="dm-oggetto" x="${tondo2(x)}" y="${tondo2(y)}" width="${tondo2(lato)}" height="${tondo2(lato)}"`
+  );
+  const coloreStato = f.coloreStato || (attivo ? f.colore : "");
+  const stile2 = `--acc:${f.colore}${coloreStato ? `;--st:${coloreStato}` : ""}`;
+  let dentro2;
+  if (h >= 92 && w / h >= 2.1) {
+    const cx = h * 0.5;
+    const cy = h * 0.5;
+    const rc = h * 0.33;
+    const x = h * 0.98;
+    const largo = w - x - h * 0.14;
+    const giro = 2 * Math.PI * (rc + 5);
+    const anello = f.soc !== void 0 && f.soc !== null ? `<circle class="mu-fl-soc-fondo" cx="${tondo2(cx)}" cy="${tondo2(cy)}" r="${tondo2(rc + 5)}"/><circle class="mu-fl-soc" cx="${tondo2(cx)}" cy="${tondo2(cy)}" r="${tondo2(rc + 5)}" stroke-dasharray="${tondo2(giro * f.soc / 100)} ${tondo2(giro)}" transform="rotate(-90 ${tondo2(cx)} ${tondo2(cy)})"/>` : "";
+    const et = Math.round(h * 0.125);
+    const st = misuraCheCiSta(f.stato, Math.round(h * 0.15), largo);
+    dentro2 = `<circle class="mu-fl-chip" cx="${tondo2(cx)}" cy="${tondo2(cy)}" r="${tondo2(rc)}"/>${anello}${icona2(cx - rc * 0.62, cy - rc * 0.62, rc * 1.24)}
+      <text class="mu-fl-et" x="${tondo2(x)}" y="${tondo2(h * 0.3)}" font-size="${et}">${esc(f.nome.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo2(x)}" y="${tondo2(h * 0.665)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.37), largo)}">${esc(f.valore)}</text>
+      <text class="mu-fl-st" x="${tondo2(x)}" y="${tondo2(h * 0.87)}" font-size="${st}">${esc(f.stato)}</text>`;
+  } else {
+    const m = h * 0.15;
+    const lato = h * 0.3;
+    const x = m + lato + h * 0.08;
+    const parola = (n.k === "batteria" ? f.corto : n.k === "rete" ? f.stato : "") || f.nome;
+    dentro2 = `${icona2(m, h * 0.1, lato)}
+      <text class="mu-fl-et" x="${tondo2(x)}" y="${tondo2(h * 0.33)}" font-size="${misuraCheCiSta(parola.toLocaleUpperCase(locale()), Math.round(h * 0.15), w - x - m)}">${esc(parola.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo2(m)}" y="${tondo2(h * 0.84)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.44), w - 2 * m)}">${esc(f.valore)}</text>`;
+  }
+  return `<g class="mu-fl-nodo${attivo ? " vivo" : ""}" data-k="${n.k}" transform="translate(${p.x} ${p.y})" style="${stile2}"><rect class="mu-fl-pill" width="${tondo2(w)}" height="${tondo2(h)}" rx="${r}"/>${dentro2}</g>`;
+}
+function stradaDelFlussoMarkup(arco, posti, raggio) {
+  const s = stradaDelFlusso(posti, arco.da, arco.a, { raggio });
+  if (!s) return "";
+  const { x, y, angolo } = s.freccia;
+  return `<g class="mu-fl-strada g${arco.gradino}" data-da="${arco.da}" data-mu-fl-strada="${arco.id}"><path class="mu-fl-binario" d="${s.d}"/><path class="mu-fl-scia" d="${s.d}"/><path class="mu-fl-freccia" d="M-8 -8L7 0L-8 8Z" transform="translate(${x} ${y}) rotate(${angolo})"/></g>`;
+}
+function valoreDellAltra(id) {
+  const s = stato2(id);
+  const unita2 = clean(s?.attributes?.unit_of_measurement);
+  const v = numero18(s?.state);
+  return /^k?w$/i.test(unita2) ? potenza2(id).testo : v === null ? clean(s?.state) || "—" : `${decimale2(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}${unita2 ? ` ${unita2}` : ""}`;
+}
 function paginaEnergia(pagina) {
   const e = energiaDellaPagina(pagina, state25.fonte || {});
-  const tessere = [];
-  if (e.casa) {
-    const p = potenza2(e.casa);
-    tessere.push([
-      "casa",
-      "home",
-      "#0ea5e9",
-      t("Consuma la casa", "House uses"),
-      p.testo,
-      nomeDi3(e.casa),
-      ""
-    ]);
-  }
-  if (e.solare) {
-    const p = potenza2(e.solare);
-    tessere.push([
-      "solare",
-      "solare",
-      "#f59e0b",
-      t("Produce il solare", "Solar makes"),
-      p.testo,
-      nomeDi3(e.solare),
-      ""
-    ]);
-  }
   const watt = (id) => potenza2(id).valore;
-  const scambio = potenzaConIlSegno(
-    { segno: e.rete, positivo: e.prelievo, negativo: e.immissione, girata: e.reteGirata },
-    watt
+  const altre = altreMisureDellaPagina(pagina);
+  const ce = (...ids) => ids.some((id) => id && stato2(id));
+  const letture2 = {};
+  if (ce(e.casa)) letture2.casa = watt(e.casa);
+  if (ce(e.solare)) letture2.solare = watt(e.solare);
+  if (ce(e.rete, e.prelievo, e.immissione))
+    letture2.rete = potenzaConIlSegno(
+      { segno: e.rete, positivo: e.prelievo, negativo: e.immissione, girata: e.reteGirata },
+      watt
+    );
+  if (ce(e.potenzaBatteria, e.scarica, e.carica))
+    letture2.batteria = potenzaConIlSegno(
+      { segno: e.potenzaBatteria, positivo: e.scarica, negativo: e.carica, girata: e.batteriaGirata },
+      watt
+    );
+  if (ce(e.batteria)) letture2.soc = numero18(stato2(e.batteria)?.state);
+  const flusso = ilFlussoDelMuro(letture2, gradiniDelFlusso);
+  for (const a of flusso.archi) gradiniDelFlusso[a.id] = a.gradino;
+  const tessereAltre = altre.map(
+    (id, n) => `<div class="mu-carta mu-fl-altra${classeDellaTessera(`altra-${n}`)}" data-mu-misura="altra-${n}">${fondoDellaTessera(`altra-${n}`)}<span class="mu-et">${esc(nomeDi3(id))}</span><b>${esc(valoreDellAltra(id))}</b></div>`
   );
-  if (e.rete || e.prelievo || e.immissione) {
-    const cede = scambio !== null && scambio < 0;
-    const parola = scambio === null ? t("Rete", "Grid") : cede ? t("Cede alla rete", "To the grid") : t("Preleva dalla rete", "From the grid");
-    tessere.push([
-      "rete",
-      "energia",
-      cede ? "#10b981" : "#8b5cf6",
-      parola,
-      scambio === null ? "—" : potenzaScritta(Math.abs(scambio)),
-      nomeDi3((cede ? e.immissione : e.prelievo) || e.rete || e.prelievo || e.immissione),
-      ""
-    ]);
+  if (flusso.vuoto) {
+    if (!altre.length)
+      return griglia(pagina, [
+        vuoto(0, t("Scegli le misure nel config", "Choose the readings in the config"))
+      ]);
+    const carte = altre.map(
+      (id, n) => `<div class="mu-carta mu-card mu-accesa mu-energia${classeDellaTessera(`altra-${n}`)}" style="--acc:#64748b" data-mu-card="${n}" data-mu-misura="altra-${n}">${fondoDellaTessera(`altra-${n}`)}
+      <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:54px">${disegno("energia", 32, `en-altra-${n}`)}</span><span class="mu-et">${esc(nomeDi3(id))}</span></div>
+      <div class="mu-grande">${esc(valoreDellAltra(id))}</div></div>`
+    );
+    return griglia({ ...pagina, griglia: Math.max(grigliaPer(carte.length), 4) }, carte);
   }
-  const flusso = potenzaConIlSegno(
-    { segno: e.potenzaBatteria, positivo: e.scarica, negativo: e.carica, girata: e.batteriaGirata },
-    watt
+  const stima = palcoStimato(altre.length);
+  const misurato = !anteprimaInCorso && palcoDelFlusso.chiave === stima.chiave;
+  const W = misurato ? palcoDelFlusso.w : stima.w;
+  const H3 = misurato ? palcoDelFlusso.h : stima.h;
+  const { posti, pillola } = disposizioneDelFlusso(
+    flusso.nodi.map((n) => n.k),
+    { larghezza: W, altezza: H3 }
   );
-  const cosaFa = flusso === null || Math.abs(flusso) < 30 ? flusso === null ? null : { testo: t("Ferma", "Idle"), colore: "#94a3b8" } : flusso > 0 ? {
-    testo: `${t("In scarica", "Discharging")} · ${potenzaScritta(flusso)}`,
-    colore: "#f97316"
-  } : {
-    testo: `${t("In carica", "Charging")} · ${potenzaScritta(-flusso)}`,
-    colore: "#10b981"
-  };
-  if (e.batteria) {
-    const v = numero18(stato2(e.batteria)?.state);
-    tessere.push([
-      "batteria",
-      "batterie",
-      cosaFa?.colore === "#f97316" ? "#f97316" : "#10b981",
-      t("Batteria", "Battery"),
-      v === null ? "—" : `${decimale2(v, 0)}%`,
-      nomeDi3(e.batteria),
-      cosaFa ? `<div class="mu-cosa-fa" style="color:${cosaFa.colore}">${esc(cosaFa.testo)}</div>` : ""
-    ]);
-  } else if (cosaFa) {
-    tessere.push([
-      "batteria",
-      "batterie",
-      cosaFa.colore,
-      t("Batteria", "Battery"),
-      flusso !== null && Math.abs(flusso) >= 30 ? potenzaScritta(Math.abs(flusso)) : cosaFa.testo,
-      nomeDi3(e.potenzaBatteria || e.scarica || e.carica),
-      flusso !== null && Math.abs(flusso) >= 30 ? `<div class="mu-cosa-fa" style="color:${cosaFa.colore}">${esc(flusso > 0 ? t("In scarica", "Discharging") : t("In carica", "Charging"))}</div>` : ""
-    ]);
-  }
-  altreMisureDellaPagina(pagina).forEach((id, n) => {
-    const s = stato2(id);
-    const unita2 = clean(s?.attributes?.unit_of_measurement);
-    const v = numero18(s?.state);
-    const valore = /^k?w$/i.test(unita2) ? potenza2(id).testo : v === null ? clean(s?.state) || "—" : `${decimale2(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}${unita2 ? ` ${unita2}` : ""}`;
-    tessere.push([`altra-${n}`, "energia", "#64748b", nomeDi3(id), valore, "", ""]);
-  });
-  if (!tessere.length)
-    return griglia(pagina, [
-      vuoto(0, t("Scegli le misure nel config", "Choose the readings in the config"))
-    ]);
-  const carte = tessere.map(
-    ([k, d, acc, etichetta, valore, sotto, extra], i) => `<div class="mu-carta mu-card mu-accesa mu-energia${classeDellaTessera(k)}" style="--acc:${acc}" data-mu-card="${i}" data-mu-misura="${k}">${fondoDellaTessera(k)}
-      <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:54px">${disegno(d, 32, `en-${k}`)}</span><span class="mu-et">${esc(etichetta)}</span></div>
-      <div class="mu-grande">${esc(valore)}</div>${extra || ""}<div class="mu-sotto">${esc(sotto)}</div></div>`
-  );
-  return griglia(
-    { ...pagina, griglia: Math.max(grigliaPer(carte.length), carte.length <= 4 ? 4 : 0) },
-    carte
-  );
+  const raggio = Math.round(Math.min(34, pillola.h * 0.34));
+  const strade = flusso.archi.map((a) => stradaDelFlussoMarkup(a, posti, raggio)).join("");
+  const nodi = flusso.nodi.map((n) => nodoDelFlusso(n, posti[n.k])).join("");
+  const sotto = state25.finestra ? " mu-fl-sotto" : "";
+  const fermo = doc?.visibilityState === "hidden" ? "1" : "";
+  const fila2 = tessereAltre.length ? `<div class="mu-fl-altre" style="--mu-fl-col:${colonneDelleAltre(tessereAltre.length)}">${tessereAltre.join("")}</div>` : "";
+  return `<div class="mu-fl-pagina${fila2 ? " con-altre" : ""}"><div class="mu-carta mu-fl mu-energia${sotto}${classeDellaTessera("casa")}" style="--acc:#0ea5e9" data-fermo="${fermo}" data-mu-misura="casa">${fondoDellaTessera("casa")}<div class="mu-fl-palco" data-mu-fl-palco="${stima.chiave}" data-mu-fl-misura="${W}x${H3}"><svg class="mu-fl-svg" viewBox="0 0 ${W} ${H3}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(t("Flusso dell'energia", "Energy flow"))}"><g class="mu-fl-strade">${strade}</g><g class="mu-fl-nodi">${nodi}</g></svg></div></div>${fila2}</div>`;
 }
 var SIGLE_DEL_VENTO = () => [
   t("N", "N"),
@@ -39213,6 +39545,7 @@ function disegna2() {
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
+  misuraIlFlusso(nodo);
   rimettiLaVoce(nodo);
   if (state25.riposo) {
     const schermo = `${root.innerWidth || 0}x${root.innerHeight || 0}`;
@@ -40846,7 +41179,62 @@ ${MURO} .mu-ambiente .mu-target{margin-top:auto;flex-wrap:wrap}
 ${MURO} .mu-cam{padding:8px}
 ${MURO} .mu-cam .mu-video{height:100%;min-height:0}
 ${MURO} .mu-energia .mu-grande{margin-top:auto;font-size:72px}
-${MURO} .mu-energia .mu-cosa-fa{font-size:22px;font-weight:600;margin-top:4px}
+/* La pagina Energia: il flusso in una carta grande, le altre misure in fila
+   sotto. L'SVG sta in un suo strato (\`will-change\`): i trattini che corrono
+   ridisegnano lui solo, non la carta con la sua grana. Si muove solo lo
+   \`stroke-dashoffset\` delle scie; il passo e' un gradino (\`g1\`…\`g4\`), lo
+   spessore pure. */
+${MURO} .mu-fl-pagina{display:flex;flex-direction:column;gap:16px;min-height:0}
+${MURO} .mu-fl{flex:1 1 auto;display:flex;min-height:0;padding:18px;border-radius:28px}
+${MURO} .mu-fl-palco{position:relative;flex:1 1 auto;min-width:0;min-height:0}
+${MURO} .mu-fl-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}
+${MURO} .mu-fl .dm-oggetto{filter:none}
+${MURO} .mu-fl-pill{fill:color-mix(in srgb,var(--acc) 6%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 26%,transparent);stroke-width:2}
+${MURO} .mu-fl-nodo.vivo .mu-fl-pill{fill:color-mix(in srgb,var(--acc) 11%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 62%,transparent);stroke-width:2.5}
+${MURO} .mu-fl-chip{fill:color-mix(in srgb,var(--acc) 15%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 30%,transparent);stroke-width:1.5}
+${MURO} .mu-fl-soc-fondo,${MURO} .mu-fl-soc{fill:none;stroke-width:5}
+${MURO} .mu-fl-soc-fondo{stroke:color-mix(in srgb,var(--acc) 16%,transparent)}
+${MURO} .mu-fl-soc{stroke:var(--acc);stroke-linecap:round}
+${MURO} .mu-fl-et{fill:var(--text-dim);font-weight:900;letter-spacing:.1em}
+${MURO} .mu-fl-v{fill:var(--acc);font-weight:800;letter-spacing:-.02em}
+${MURO} .mu-fl-st{fill:var(--st,var(--text-dim));font-weight:700}
+/* Un nodo fermo (il sole di notte, la rete in pari) ha il numero spento; la
+   batteria no: la sua carica si legge anche da ferma. */
+${MURO} .mu-fl-nodo:not(.vivo):not([data-k="batteria"]) .mu-fl-v{fill:color-mix(in srgb,var(--acc) 40%,var(--text-dim))}
+${MURO} .mu-fl-strada{--c:#94a3b8}
+${MURO} .mu-fl-strada[data-da="solare"]{--c:#f59e0b}
+${MURO} .mu-fl-strada[data-da="rete"]{--c:#8b5cf6}
+${MURO} .mu-fl-strada[data-da="batteria"]{--c:#10b981}
+${MURO} .mu-fl-binario{fill:none;stroke:color-mix(in srgb,var(--text) 9%,transparent);stroke-width:4;stroke-linecap:round}
+${MURO} .mu-fl-strada:not(.g0) .mu-fl-binario{stroke:color-mix(in srgb,var(--c) 20%,transparent)}
+${MURO} .mu-fl-scia{fill:none;stroke:var(--c);stroke-linecap:round;stroke-dasharray:12 32;animation:mu-fl-corre 1.6s linear infinite}
+${MURO} .mu-fl-strada.g0 .mu-fl-scia,${MURO} .mu-fl-freccia{display:none}
+${MURO} .g1 .mu-fl-scia{stroke-width:5px;animation-duration:1.8s}
+${MURO} .g2 .mu-fl-scia{stroke-width:7px;animation-duration:1.15s}
+${MURO} .g3 .mu-fl-scia{stroke-width:9px;animation-duration:.75s}
+${MURO} .g4 .mu-fl-scia{stroke-width:11px;animation-duration:.5s}
+${MURO} .g1 .mu-fl-binario{stroke-width:9px}
+${MURO} .g2 .mu-fl-binario{stroke-width:12px}
+${MURO} .g3 .mu-fl-binario{stroke-width:15px}
+${MURO} .g4 .mu-fl-binario{stroke-width:18px}
+@keyframes mu-fl-corre{to{stroke-dashoffset:-44}}
+${MURO} .mu-fl[data-fermo="1"] .mu-fl-scia,${MURO} .mu-fl.mu-fl-sotto .mu-fl-scia{animation-play-state:paused}
+/* Con «riduci animazioni» le scie stanno ferme e piene, e il verso lo dice
+   una freccia a meta' strada. */
+@media (prefers-reduced-motion:reduce){
+  ${MURO} .mu-fl-scia{animation:none;stroke-dasharray:none;opacity:.5}
+  ${MURO} .mu-fl-strada:not(.g0) .mu-fl-freccia{display:inline;fill:var(--c);stroke:var(--card-bg);stroke-width:2.5;stroke-linejoin:round;paint-order:stroke}
+}
+${MURO} .mu-fl-altre{flex:none;display:grid;grid-template-columns:repeat(var(--mu-fl-col,4),minmax(0,1fr));gap:16px}
+${MURO} .mu-fl-altra{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;height:88px;padding:12px 20px;border-radius:22px}
+${MURO} .mu-fl-altra .mu-et,${MURO} .mu-fl-altra b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${MURO} .mu-fl-altra b{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.02em}
+${MURO}[data-compatto="1"] .mu-fl-pagina{gap:10px}
+${MURO}[data-compatto="1"] .mu-fl{padding:8px;border-radius:20px}
+${MURO}[data-compatto="1"] .mu-fl-altre{gap:8px}
+${MURO}[data-compatto="1"] .mu-fl-altra{height:54px;gap:3px;padding:6px 10px;border-radius:14px}
+${MURO}[data-compatto="1"] .mu-fl-altra .mu-et{font-size:9.5px;letter-spacing:.06em}
+${MURO}[data-compatto="1"] .mu-fl-altra b{font-size:20px}
 /* La pagina Meteo: adesso a sinistra, i prossimi giorni a destra, le ore
    sotto per tutta la larghezza. Sul pannello piccolo le ore salgono a destra
    sotto i giorni; in verticale tutto in colonna. */
@@ -42114,6 +42502,7 @@ function installPlanciaAMuro() {
       rileggi({ forza: true }).catch(() => {
       });
   });
+  doc.addEventListener?.("visibilitychange", fermaIlFlussoSeNonSiVede);
   root.addEventListener?.("storage", (event) => {
     if (String(event?.key || "").endsWith(CHIAVE_MURO)) ancora();
   });
@@ -42679,6 +43068,9 @@ export {
   ordinePossibile,
   lIntestazioneStaInCima,
   conIlBloccoInPrimoPiano,
+  allocateSourceFlows,
+  laQuadraturaNonTorna,
+  batteryReadout,
   OMBRA_DELLA_CARTA,
   FONDO_DELLA_CARTA,
   GRANA_DELLA_CARTA,

@@ -1422,14 +1422,11 @@ const telecomando = (id) => String(id || "").startsWith("remote.");
 export function tessereDellaPagina(p) {
   const f = state.fonte || {};
   if (p.modello === "energia") {
+    /* Il flusso e' una carta sola: l'immagine sta sotto tutto il disegno, e
+     * tiene la chiave della vecchia tessera della casa — chi ce l'aveva messa
+     * la ritrova li'. */
     const altre = (p.energia?.altre || []).map((id, n) => [`altra-${n}`, nomeDi(id)]);
-    return [
-      ["casa", t("Consumo della casa", "House consumption")],
-      ["solare", t("Produzione solare", "Solar production")],
-      ["rete", t("Rete", "Grid")],
-      ["batteria", t("Batteria", "Battery")],
-      ...altre,
-    ];
+    return [["casa", t("Flusso dell'energia", "Energy flow")], ...altre];
   }
   if (p.modello === "musica") {
     const lettori = p.lettori.length ? p.lettori : lettoriDellaPagina({}, f).map((l) => l.entita);

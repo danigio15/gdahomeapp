@@ -179,7 +179,7 @@ import {
   vehiclePhoto,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-SL6SAWIX.js";
+} from "../../chunk-HOQAXUW6.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -212,7 +212,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-HBYCIIBB.js";
+} from "../../chunk-X4C5RUCX.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -337,6 +337,7 @@ import {
   alarmHiddenModes,
   alarmModes,
   alarmVisibleModes,
+  allocateSourceFlows,
   altoparlantiAlexa,
   ambientiDellaFonte,
   anteprimaDellaPagina,
@@ -348,6 +349,7 @@ import {
   autoDellaPagina,
   avatar3dACaso,
   avvisoPulito,
+  batteryReadout,
   cEQualcunoInCasa,
   caricaUnaFoto,
   caselleDelTurno,
@@ -471,6 +473,7 @@ import {
   intervalloDelGiorno,
   istantaneaInViaggio,
   lIntestazioneStaInCima,
+  laQuadraturaNonTorna,
   latitudine,
   leOreDalRecorder,
   leggiData,
@@ -623,7 +626,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-H3KKCZHK.js";
+} from "../../chunk-2XUZDKDB.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -715,7 +718,7 @@ import {
   varchiConfigurati,
   varchiDaImportare,
   varchiDiCasa
-} from "../../chunk-LSABAVXZ.js";
+} from "../../chunk-FT64NVQW.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -799,10 +802,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-HYLA6PTL.js";
+} from "../../chunk-WCIEJQOQ.js";
 import {
   pivotKey
-} from "../../chunk-SUNULXPO.js";
+} from "../../chunk-W3GQ2N2L.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -3709,63 +3712,6 @@ function spostaNellElenco(elenco11, indice, passo = -1) {
   return lista7;
 }
 
-// src/core/energy-flow-truth.js
-var positivo = (value) => Number.isFinite(value) && value > 0 ? value : 0;
-function allocateSourceFlows({ solar = 0, grid = 0, battery = 0 } = {}) {
-  const sole = positivo(Number(solar));
-  const prelievo = positivo(Number(grid));
-  const immissione = positivo(-Number(grid));
-  const scarica2 = positivo(Number(battery));
-  const carica2 = positivo(-Number(battery));
-  const solarToBattery = Math.min(sole, carica2);
-  const resto = sole - solarToBattery;
-  const solarToGrid = Math.min(resto, immissione);
-  const solarToHome = resto - solarToGrid;
-  const gridToBattery = Math.min(prelievo, carica2 - solarToBattery);
-  const gridToHome = prelievo - gridToBattery;
-  const batteryToGrid = Math.min(scarica2, immissione - solarToGrid);
-  const batteryToHome = scarica2 - batteryToGrid;
-  return {
-    solarToHome,
-    solarToBattery,
-    solarToGrid,
-    gridToHome,
-    gridToBattery,
-    batteryToHome,
-    batteryToGrid
-  };
-}
-var entraInCasa = ({ solar = 0, grid = 0, battery = 0 }) => positivo(solar) + positivo(grid) + positivo(battery);
-var esceDaCasa = ({ grid = 0, battery = 0, home = 0 }) => positivo(home) + positivo(-grid) + positivo(-battery);
-var QUANTE_VOLTE_TROPPO = 2;
-var SCARTO_CHE_CONTA_W = 300;
-function loSbilancio(letto) {
-  const dentro2 = entraInCasa(letto);
-  const fuori = esceDaCasa(letto);
-  const manca = fuori - dentro2;
-  if (manca < SCARTO_CHE_CONTA_W) return null;
-  if (fuori <= dentro2 * QUANTE_VOLTE_TROPPO) return null;
-  return { entra: dentro2, esce: fuori, manca };
-}
-function laQuadraturaNonTorna(letture = {}) {
-  const quali = ["solar", "grid", "battery", "home"];
-  const letto = {};
-  for (const quale of quali) {
-    const valore3 = letture?.[quale];
-    if (typeof valore3 !== "number" || !Number.isFinite(valore3)) return null;
-    letto[quale] = valore3;
-  }
-  const sbilancio = loSbilancio(letto);
-  if (!sbilancio) return null;
-  const chi = ["battery", "grid"].find((quale) => !loSbilancio({ ...letto, [quale]: -letto[quale] })) ?? "";
-  return { ...sbilancio, chi };
-}
-function batteryReadout(battery = 0, format = (watt5) => laPotenzaInParole(watt5)) {
-  const value = Number(battery);
-  if (!Number.isFinite(value) || value === 0) return null;
-  return value < 0 ? `▼ ${format(-value)}` : `▲ ${format(value)}`;
-}
-
 // src/core/posizioni-nei-disegni.js
 var CHIAVE_DISEGNI = "cd_disegni";
 var VARIANTI = Object.freeze(["computer", "telefono"]);
@@ -4803,7 +4749,7 @@ function sceltaDelFlusso(acceso5) {
 var SOGLIA_DEL_FLUSSO_W = 10;
 var NODI_DEL_FLUSSO = Object.freeze(["solare", "rete", "casa", "batteria", "auto"]);
 var numero2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
-var positivo2 = (v) => v != null && v > 0 ? v : 0;
+var positivo = (v) => v != null && v > 0 ? v : 0;
 function versoDel(k, watt5) {
   if (watt5 == null) return "";
   const fermo = Math.abs(watt5) < SOGLIA_DEL_FLUSSO_W;
@@ -4845,11 +4791,11 @@ function ilFlussoDiCasa(letture = {}, { auto = null } = {}) {
   if (ceAuto) metti6("auto", numero2(auto.watt), numero2(auto.soc));
   if (vuoto5) return { nodi: [], archi: [], vuoto: true };
   const f = allocateSourceFlows({
-    solar: positivo2(solare),
+    solar: positivo(solare),
     grid: rete ?? 0,
     battery: batteria ?? 0
   });
-  const verso2 = (da, a, watt5, sempre = false) => ({ da, a, watt: positivo2(watt5), sempre });
+  const verso2 = (da, a, watt5, sempre = false) => ({ da, a, watt: positivo(watt5), sempre });
   const tutti = [
     verso2("solare", "casa", f.solarToHome, true),
     verso2("rete", "casa", f.gridToHome, true),
@@ -96476,13 +96422,7 @@ function tessereDellaPagina(p) {
   const f = state117.fonte || {};
   if (p.modello === "energia") {
     const altre = (p.energia?.altre || []).map((id, n) => [`altra-${n}`, nomeDi8(id)]);
-    return [
-      ["casa", t("Consumo della casa", "House consumption")],
-      ["solare", t("Produzione solare", "Solar production")],
-      ["rete", t("Rete", "Grid")],
-      ["batteria", t("Batteria", "Battery")],
-      ...altre
-    ];
+    return [["casa", t("Flusso dell'energia", "Energy flow")], ...altre];
   }
   if (p.modello === "musica") {
     const lettori2 = p.lettori.length ? p.lettori : lettoriDellaPagina({}, f).map((l) => l.entita);

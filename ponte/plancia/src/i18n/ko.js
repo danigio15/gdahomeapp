@@ -5667,10 +5667,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "비워 두면 첫 페이지 방의 센서",
   "Every blind in the house": "집 안의 모든 블라인드",
   "from the dashboard": "대시보드에서",
-  "From the grid": "전력망에서",
   "Grid exchange": "전력망 교환",
   "House consumption": "집 소비 전력",
-  "House uses": "집 사용량",
   "How many cards on screen; the rest scroll": "화면에 표시할 카드 수; 나머지는 스크롤",
   "How many slots, and how big. In portrait columns and rows swap":
     "칸 수와 크기. 세로 방향에서는 열과 행이 바뀝니다",
@@ -5690,13 +5688,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "양수는 수전, 음수는 송전",
   "Power, in W or kW": "전력, W 또는 kW",
   "Right now, at home": "지금, 집에서",
-  "Solar makes": "태양광 생산 중",
   "Solar production": "태양광 발전량",
   "Temperature · Humidity · Lights": "온도 · 습도 · 조명",
   "Temperature on the rest screen": "대기 화면 온도",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "원본 대시보드의 카메라를 한꺼번에; 탭하면 하나를 전체 화면으로 엽니다.",
-  "To the grid": "전력망으로",
   "Unsaved changes: the tablet sees them after «Save».":
     "저장되지 않은 변경 사항: «저장» 후 태블릿에 반영됩니다.",
   "Empty: the ones from the dashboard's Music section": "비워 두면: 대시보드 음악 섹션의 플레이어",
@@ -8558,4 +8554,9 @@ export default Object.freeze({
   "What you control": "제어하는 것",
   "What you see": "보이는 것",
   "When it ends, if the car says so": "차량이 알려 주면 종료 시각",
+  "Balanced": "균형",
+  "Exporting": "송전 중",
+  "Importing": "수전 중",
+  "Producing": "생산 중",
+  "Using": "소비 중",
 });

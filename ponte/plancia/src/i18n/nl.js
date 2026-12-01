@@ -5707,10 +5707,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Leeg: die van de kamer van de eerste pagina",
   "Every blind in the house": "Alle rolluiken in huis",
   "from the dashboard": "uit het dashboard",
-  "From the grid": "Van het net",
   "Grid exchange": "Uitwisseling met het net",
   "House consumption": "Verbruik van het huis",
-  "House uses": "Het huis verbruikt",
   "How many cards on screen; the rest scroll": "Hoeveel kaarten op het scherm; de rest scrolt",
   "How many slots, and how big. In portrait columns and rows swap":
     "Hoeveel plekken en hoe groot. Staand wisselen kolommen en rijen",
@@ -5730,13 +5728,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Positief wordt afgenomen, negatief teruggeleverd",
   "Power, in W or kW": "Vermogen, in W of kW",
   "Right now, at home": "Op dit moment, thuis",
-  "Solar makes": "De zon levert",
   "Solar production": "Zonne-opbrengst",
   "Temperature · Humidity · Lights": "Temperatuur · Luchtvochtigheid · Lichten",
   "Temperature on the rest screen": "Temperatuur op het rustscherm",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "De camera's van het brondashboard, allemaal samen; een tik opent er een op volledig scherm.",
-  "To the grid": "Naar het net",
   "Unsaved changes: the tablet sees them after «Save».":
     "Niet-opgeslagen wijzigingen: de tablet ziet ze na «Opslaan».",
   "Empty: the ones from the dashboard's Music section":
@@ -8622,4 +8618,9 @@ export default Object.freeze({
   "What you control": "Wat je bedient",
   "What you see": "Wat je ziet",
   "When it ends, if the car says so": "Wanneer het klaar is, als de auto het zegt",
+  "Balanced": "In balans",
+  "Exporting": "Teruglevering",
+  "Importing": "Afname",
+  "Producing": "Produceert",
+  "Using": "Verbruikt",
 });

@@ -36,6 +36,7 @@ import { immagineDellaStanza } from "./disegno-automatico-della-stanza.js";
 import { lettoriConfigurati } from "./media-player.js";
 import { STILI_DEL_RIPOSO, secondiPerFoto } from "./il-riposo-vivo.js";
 import { isDerivedEntity, powerPairSource, signedSource } from "./signed-energy.js";
+import { allocateSourceFlows } from "./energy-flow-truth.js";
 import { isCharging, nomeDellaPersona, personViewModel } from "./person-model.js";
 import { stanzaAllAperto, temperatureEntries } from "./room-overview.js";
 import { autoDallaPlancia, autoPulita } from "./la-ricarica-al-muro.js";
@@ -1478,6 +1479,276 @@ export function potenzaConIlSegno({ segno, positivo, negativo, girata }, watt) {
   if (!segno) return null;
   const v = watt(segno);
   return v === null ? null : girata ? -v : v;
+}
+
+/* ── il flusso dell'energia sul muro ─────────────────────────────────────
+ *
+ * «Cerca di creare qualcosa di più bello, non card statiche: immagina un
+ * Flow. Però deve essere veloce e fluido, non perdiamo mai la fluidità del
+ * NSPanel.» La pagina Energia del pannello era quattro tessere con un numero
+ * grande. Adesso e' il flusso: il sole, la rete, la batteria e la casa,
+ * collegati da strade su cui l'energia corre nel suo verso, piu' svelta e
+ * piu' grossa quanto piu' ne passa.
+ *
+ * Qui c'e' la parte che decide, senza DOM: quali nodi ci sono, quali strade e
+ * in che verso, a che gradino corre ognuna, e dove sta ogni cosa. I conti
+ * sono quelli dell'Energia della plancia (`allocateSourceFlows`), coi versi di
+ * `potenzaConIlSegno`: rete positiva si preleva, batteria positiva si scarica.
+ *
+ * Sul pannello il flusso e' solo CSS: la sezione disegna una volta e poi
+ * cambia testi e classi. La velocita' non e' un numero che si riscrive a ogni
+ * stato — ogni durata nuova sposterebbe i trattini — ma un gradino su cinque,
+ * che cambia solo quando la potenza cambia davvero. */
+
+/* Sotto i 30 W non corre niente: e' la soglia sotto cui la batteria e'
+ * «Ferma» (l'inverter che la tiene in pari non e' una carica) e il sole di
+ * notte, coi suoi 2 W di rumore, non produce. */
+export const SOGLIA_DEL_FLUSSO_AL_MURO = 30;
+/* Dove comincia ogni gradino: fermo, piano, andante, svelto, di corsa. */
+export const GRADINI_DEL_FLUSSO = Object.freeze([SOGLIA_DEL_FLUSSO_AL_MURO, 500, 1500, 3500]);
+
+/**
+ * Il gradino di una strada, da 0 (ferma) a 4, per i watt che ci passano.
+ *
+ * `prima` e' il gradino che la strada aveva: per scendere bisogna passare la
+ * soglia di un dieci per cento, cosi' un consumo che balla intorno ai 500 W
+ * non fa cambiare passo ai trattini a ogni stato.
+ */
+export function gradinoDelFlusso(watt, prima = 0) {
+  const w = Math.abs(Number(watt));
+  if (!Number.isFinite(w)) return 0;
+  const g = GRADINI_DEL_FLUSSO.filter((soglia) => w >= soglia).length;
+  const p = Number.isInteger(prima) ? prima : 0;
+  if (p > 0 && g === p - 1 && w >= GRADINI_DEL_FLUSSO[p - 1] * 0.9) return p;
+  return g;
+}
+
+/* I nodi del flusso, nell'ordine in cui si leggono. */
+export const NODI_DEL_FLUSSO_AL_MURO = Object.freeze(["solare", "rete", "casa", "batteria"]);
+
+const wattDelFlusso = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/* Che cosa sta facendo un nodo, in una parola che la sezione traduce. */
+function cosaFaIlNodo(k, watt) {
+  if (watt === null) return "";
+  const fermo = Math.abs(watt) < SOGLIA_DEL_FLUSSO_AL_MURO;
+  if (k === "solare") return fermo ? "fermo" : "produce";
+  if (k === "rete") return fermo ? "pari" : watt > 0 ? "preleva" : "cede";
+  if (k === "batteria") return fermo ? "ferma" : watt > 0 ? "scarica" : "carica";
+  return fermo ? "fermo" : "consuma";
+}
+
+/**
+ * I nodi e le strade del flusso.
+ *
+ * `letture`: `solare`, `rete`, `batteria`, `casa` in watt e `soc` in percento.
+ * Una lettura `undefined` vuol dire che il sensore non c'e' — e il nodo non
+ * si disegna: senza fotovoltaico niente sole. `null` vuol dire che c'e' ma
+ * non si sa adesso: il nodo resta, col suo «—». La casa c'e' sempre quando
+ * c'e' qualcosa che la alimenta; senza il suo sensore il suo consumo e'
+ * quello che entra (sole, rete, batteria).
+ *
+ * `prima`: i gradini di prima, per strada (`{ "casa-solare": 2 }`).
+ *
+ * Le strade sono sempre le stesse per gli stessi nodi — sei al massimo, con
+ * lo stesso `id` qualunque sia il verso — cosi' chi disegna tiene i suoi
+ * pezzi e cambia solo le classi. Rete e batteria hanno una strada sola,
+ * percorsa nel verso in cui passa qualcosa.
+ */
+export function ilFlussoDelMuro(letture = {}, prima = {}) {
+  const l = letture && typeof letture === "object" ? letture : {};
+  const ce = {
+    solare: l.solare !== undefined,
+    rete: l.rete !== undefined,
+    batteria: l.batteria !== undefined || l.soc !== undefined,
+  };
+  const solare = wattDelFlusso(l.solare);
+  const rete = wattDelFlusso(l.rete);
+  const batteria = wattDelFlusso(l.batteria);
+  const soc = wattDelFlusso(l.soc);
+  const fonti = ce.solare || ce.rete || ce.batteria;
+  ce.casa = l.casa !== undefined || fonti;
+  let casa = wattDelFlusso(l.casa);
+  if (l.casa === undefined && fonti && [solare, rete, batteria].some((v) => v !== null))
+    casa = Math.max(0, solare ?? 0) + (rete ?? 0) + (batteria ?? 0);
+  const watt = { solare, rete, batteria, casa };
+  const nodi = NODI_DEL_FLUSSO_AL_MURO.filter((k) => ce[k]).map((k) => ({
+    k,
+    watt: watt[k],
+    soc: k === "batteria" && soc !== null ? Math.max(0, Math.min(100, soc)) : null,
+    verso: cosaFaIlNodo(k, watt[k]),
+  }));
+  const f = allocateSourceFlows({
+    solar: Math.max(0, solare ?? 0),
+    grid: rete ?? 0,
+    battery: batteria ?? 0,
+  });
+  const strade = [
+    ["solare", "casa", f.solarToHome],
+    ["rete", "casa", f.gridToHome],
+    ["batteria", "casa", f.batteryToHome],
+    ["solare", "rete", f.solarToGrid],
+    ["solare", "batteria", f.solarToBattery],
+    f.batteryToGrid > f.gridToBattery
+      ? ["batteria", "rete", f.batteryToGrid]
+      : ["rete", "batteria", f.gridToBattery],
+  ];
+  const vecchi = prima && typeof prima === "object" ? prima : {};
+  const archi = strade
+    .filter(([da, a]) => ce[da] && ce[a])
+    .map(([da, a, w]) => {
+      const id = [da, a].sort().join("-");
+      const quanto = Math.max(0, Math.round(w || 0));
+      return { id, da, a, watt: quanto, gradino: gradinoDelFlusso(quanto, vecchi[id]) };
+    });
+  return { nodi, archi, vuoto: !nodi.length };
+}
+
+/**
+ * Dove sta ogni nodo, nel palco largo `larghezza` e alto `altezza`.
+ *
+ * Un rombo: il sole in alto, la batteria in basso, la rete a sinistra e la
+ * casa a destra, come nel flusso di Home Assistant. Le file che non ci sono
+ * non lasciano un buco — senza batteria il sole sta sopra e rete e casa
+ * sotto — e una casa senza rete sta a destra, col sole e la batteria nella
+ * colonna di sinistra. Ogni nodo e' una pillola: `{x, y, w, h}` in unita' del
+ * palco, con la stessa misura per tutti.
+ */
+export function disposizioneDelFlusso(chiavi = [], { larghezza = 1200, altezza = 600 } = {}) {
+  const W = Math.max(200, Number(larghezza) || 0);
+  const H = Math.max(120, Number(altezza) || 0);
+  const c = new Set(Array.isArray(chiavi) ? chiavi : []);
+  const sopra = c.has("solare");
+  const sotto = c.has("batteria");
+  const mezzo = ["rete", "casa"].filter((k) => c.has(k));
+  const file = 1 + Number(sopra) + Number(sotto);
+  /* L'altezza di una pillola: le file, e fra una fila e l'altra almeno lo
+   * spazio per una strada che si vede. */
+  const perFila = file === 3 ? 4.1 : file === 2 ? 2.8 : 1.7;
+  /* Con meno file le pillole crescono: il numero si legge da piu' lontano. */
+  let h = Math.min(H / perFila, file === 3 ? 150 : file === 2 ? 175 : 200);
+  /* Due pillole affiancate in mezzo, e fra loro una strada: al massimo il
+   * 40% del palco ciascuna. Una pillola resta larga (non una torre). */
+  const w = Math.min(h * 2.6, W * (mezzo.length > 1 ? 0.4 : 0.46));
+  h = Math.min(h, w / 1.8);
+  /* Il rombo non si stira: su un palco molto largo o molto alto si stringe
+   * nel mezzo, con le strade abbastanza lunghe da vedersi. */
+  const largo = Math.min(W, Math.max(w * 3.1, (file > 1 ? H : h) * 2.7));
+  const vuoto = file > 1 ? Math.min((H - file * h) / (file - 1), h * 1.6) : 0;
+  const alto = file * h + (file - 1) * vuoto;
+  const x0 = (W - largo) / 2;
+  const y0 = (H - alto) / 2;
+  const fila = (n) => y0 + n * (h + vuoto);
+  const yMezzo = fila(sopra ? 1 : 0);
+  const posti = {};
+  const metti = (k, x, y) => {
+    posti[k] = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w, h };
+  };
+  const conDueInMezzo = mezzo.length > 1 || !c.has("casa");
+  const xColonna = conDueInMezzo ? (W - w) / 2 : x0;
+  if (c.has("rete")) metti("rete", x0, yMezzo);
+  if (c.has("casa"))
+    metti("casa", mezzo.length > 1 || sopra || sotto ? x0 + largo - w : (W - w) / 2, yMezzo);
+  if (sopra) metti("solare", xColonna, fila(0));
+  if (sotto) metti("batteria", xColonna, fila(file - 1));
+  return { posti, larghezza: W, altezza: H, pillola: { w, h } };
+}
+
+const centro = (p) => ({ x: p.x + p.w / 2, y: p.y + p.h / 2 });
+const decimo = (v) => Math.round(v * 10) / 10;
+
+/**
+ * La strada fra due nodi, da `da` verso `a`: il tracciato SVG e dove mettere
+ * la freccia ferma (per chi ha chiesto di ridurre le animazioni).
+ *
+ * Fra due nodi della stessa fila o colonna una linea diritta, da bordo a
+ * bordo. Fra il sole (o la batteria) e un nodo di mezzo un gomito
+ * arrotondato: esce di fianco, in orizzontale, e scende (o sale) dritto nel
+ * nodo. Se i due si sovrappongono in larghezza, una linea diritta in giu'.
+ */
+export function stradaDelFlusso(posti, da, a, { raggio = 28 } = {}) {
+  const A = posti?.[da];
+  const B = posti?.[a];
+  if (!A || !B) return null;
+  const ca = centro(A);
+  const cb = centro(B);
+  let punti;
+  if (Math.abs(ca.y - cb.y) < 1) {
+    const y = ca.y;
+    punti =
+      ca.x < cb.x
+        ? [
+            { x: A.x + A.w, y },
+            { x: B.x, y },
+          ]
+        : [
+            { x: A.x, y },
+            { x: B.x + B.w, y },
+          ];
+  } else {
+    /* Chi sta nella fila di mezzo riceve la strada dall'alto o dal basso. */
+    const inMezzo = (k) => k === "rete" || k === "casa";
+    const [R, M, rovescia] = inMezzo(da) && !inMezzo(a) ? [B, A, true] : [A, B, false];
+    const cr = centro(R);
+    const cm = centro(M);
+    const giu = cm.y > cr.y;
+    const yR = giu ? R.y + R.h : R.y;
+    const yM = giu ? M.y : M.y + M.h;
+    if (inMezzo(da) === inMezzo(a) || (cm.x > R.x - 1 && cm.x < R.x + R.w + 1)) {
+      /* Stessa colonna (il sole sopra la batteria), o il nodo di mezzo
+       * proprio sotto: diritta. */
+      const x = inMezzo(da) === inMezzo(a) ? cr.x : cm.x;
+      punti = [
+        { x, y: yR },
+        { x, y: yM },
+      ];
+    } else {
+      const xR = cm.x > cr.x ? R.x + R.w : R.x;
+      punti = [
+        { x: xR, y: cr.y },
+        { x: cm.x, y: cr.y },
+        { x: cm.x, y: yM },
+      ];
+    }
+    if (rovescia) punti.reverse();
+  }
+  return { d: tracciato(punti, raggio), freccia: frecciaDelTratto(punti) };
+}
+
+/* Il tracciato di una spezzata, con l'angolo arrotondato. */
+function tracciato(punti, raggio) {
+  const [p0, p1, p2] = punti;
+  if (!p2) return `M${decimo(p0.x)} ${decimo(p0.y)}L${decimo(p1.x)} ${decimo(p1.y)}`;
+  const l1 = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+  const l2 = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+  const r = Math.max(0, Math.min(raggio, l1 * 0.9, l2 * 0.9));
+  const a = { x: p1.x - ((p1.x - p0.x) / l1) * r, y: p1.y - ((p1.y - p0.y) / l1) * r };
+  const b = { x: p1.x + ((p2.x - p1.x) / l2) * r, y: p1.y + ((p2.y - p1.y) / l2) * r };
+  return (
+    `M${decimo(p0.x)} ${decimo(p0.y)}L${decimo(a.x)} ${decimo(a.y)}` +
+    `Q${decimo(p1.x)} ${decimo(p1.y)} ${decimo(b.x)} ${decimo(b.y)}L${decimo(p2.x)} ${decimo(p2.y)}`
+  );
+}
+
+/* La freccia sta sul tratto piu' lungo, girata nel verso della strada: a
+ * meta' del gomito, e un po' prima della meta' su una diritta — la strada
+ * fra il sole e la batteria incrocia quella fra la rete e la casa proprio a
+ * meta', e due frecce li' si coprirebbero. */
+function frecciaDelTratto(punti) {
+  let meglio = null;
+  for (let i = 0; i < punti.length - 1; i++) {
+    const p = punti[i];
+    const q = punti[i + 1];
+    const l = Math.hypot(q.x - p.x, q.y - p.y);
+    if (!meglio || l > meglio.l) meglio = { p, q, l };
+  }
+  const { p, q } = meglio;
+  const t = punti.length > 2 ? 0.5 : 0.36;
+  return {
+    x: decimo(p.x + (q.x - p.x) * t),
+    y: decimo(p.y + (q.y - p.y) * t),
+    angolo: Math.round((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI),
+  };
 }
 
 /* Come la plancia legge rete e batteria dalla sua scheda Energia: il sensore

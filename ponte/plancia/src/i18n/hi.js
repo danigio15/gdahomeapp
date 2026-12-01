@@ -5672,10 +5672,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "खाली: पहले पेज के कमरे का",
   "Every blind in the house": "घर के सभी ब्लाइंड्स",
   "from the dashboard": "डैशबोर्ड से",
-  "From the grid": "ग्रिड से",
   "Grid exchange": "ग्रिड के साथ आदान-प्रदान",
   "House consumption": "घर की खपत",
-  "House uses": "घर उपयोग कर रहा है",
   "How many cards on screen; the rest scroll": "स्क्रीन पर कितने कार्ड; बाकी स्क्रॉल होते हैं",
   "How many slots, and how big. In portrait columns and rows swap":
     "कितने स्लॉट और कितने बड़े। पोर्ट्रेट में कॉलम और पंक्तियाँ बदल जाती हैं",
@@ -5695,13 +5693,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "धनात्मक लिया जाता है, ऋणात्मक दिया जाता है",
   "Power, in W or kW": "पावर, W या kW में",
   "Right now, at home": "अभी, घर पर",
-  "Solar makes": "सौर बना रहा है",
   "Solar production": "सौर उत्पादन",
   "Temperature · Humidity · Lights": "तापमान · नमी · लाइटें",
   "Temperature on the rest screen": "विश्राम स्क्रीन पर तापमान",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "स्रोत डैशबोर्ड के कैमरे, सब एक साथ; एक टैप एक को पूरी स्क्रीन पर खोलता है।",
-  "To the grid": "ग्रिड को",
   "Unsaved changes: the tablet sees them after «Save».":
     "बिना सहेजे बदलाव: टैबलेट उन्हें «सहेजें» के बाद देखेगा।",
   "Empty: the ones from the dashboard's Music section": "खाली: डैशबोर्ड के संगीत अनुभाग वाले",
@@ -8571,4 +8567,9 @@ export default Object.freeze({
   "What you control": "आप क्या नियंत्रित करते हैं",
   "What you see": "आप क्या देखते हैं",
   "When it ends, if the car says so": "कब खत्म होगी, अगर कार बताए",
+  "Balanced": "संतुलित",
+  "Exporting": "ग्रिड को दे रहा है",
+  "Importing": "ग्रिड से ले रहा है",
+  "Producing": "उत्पादन कर रहा है",
+  "Using": "खपत कर रहा है",
 });

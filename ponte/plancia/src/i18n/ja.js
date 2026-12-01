@@ -5685,10 +5685,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "空欄: 最初のページの部屋のもの",
   "Every blind in the house": "家中のブラインド",
   "from the dashboard": "ダッシュボードから",
-  "From the grid": "系統から",
   "Grid exchange": "系統との電力のやり取り",
   "House consumption": "家の消費電力",
-  "House uses": "家の消費",
   "How many cards on screen; the rest scroll": "画面に表示するカード数。残りはスクロール",
   "How many slots, and how big. In portrait columns and rows swap":
     "スロットの数と大きさ。縦向きでは列と行が入れ替わります",
@@ -5708,13 +5706,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "正は買電、負は売電",
   "Power, in W or kW": "電力 (W または kW)",
   "Right now, at home": "今、家で",
-  "Solar makes": "太陽光の発電",
   "Solar production": "太陽光発電量",
   "Temperature · Humidity · Lights": "温度 · 湿度 · 照明",
   "Temperature on the rest screen": "待機画面の温度",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "元のダッシュボードのカメラをまとめて表示。タップで1台を全画面で開きます。",
-  "To the grid": "系統へ",
   "Unsaved changes: the tablet sees them after «Save».":
     "未保存の変更: 「保存」後にタブレットに反映されます。",
   "Empty: the ones from the dashboard's Music section":
@@ -8589,4 +8585,9 @@ export default Object.freeze({
   "What you control": "操作するもの",
   "What you see": "表示されるもの",
   "When it ends, if the car says so": "車が知らせる場合の終了時刻",
+  "Balanced": "均衡",
+  "Exporting": "売電中",
+  "Importing": "買電中",
+  "Producing": "発電中",
+  "Using": "消費中",
 });

@@ -5683,10 +5683,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Boş: ilk sayfanın odasındaki",
   "Every blind in the house": "Evdeki tüm panjurlar",
   "from the dashboard": "panodan",
-  "From the grid": "Şebekeden",
   "Grid exchange": "Şebeke alışverişi",
   "House consumption": "Ev tüketimi",
-  "House uses": "Ev tüketiyor",
   "How many cards on screen; the rest scroll": "Ekranda kaç kart; gerisi kayar",
   "How many slots, and how big. In portrait columns and rows swap":
     "Kaç yer ve ne büyüklükte. Dikeyde sütunlar ve satırlar yer değiştirir",
@@ -5706,13 +5704,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Pozitif çekilir, negatif verilir",
   "Power, in W or kW": "Güç, W veya kW",
   "Right now, at home": "Şu anda, evde",
-  "Solar makes": "Güneş üretiyor",
   "Solar production": "Güneş üretimi",
   "Temperature · Humidity · Lights": "Sıcaklık · Nem · Işıklar",
   "Temperature on the rest screen": "Dinlenme ekranındaki sıcaklık",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "Kaynak panonun kameraları, hepsi bir arada; bir dokunuş birini tam ekran açar.",
-  "To the grid": "Şebekeye",
   "Unsaved changes: the tablet sees them after «Save».":
     "Kaydedilmemiş değişiklikler: tablet bunları «Kaydet»ten sonra görür.",
   "Empty: the ones from the dashboard's Music section": "Boş: panonun Müzik bölümündekiler",
@@ -8589,4 +8585,9 @@ export default Object.freeze({
   "What you control": "Kontrol ettikleriniz",
   "What you see": "Gördükleriniz",
   "When it ends, if the car says so": "Araç söylerse, ne zaman biteceği",
+  "Balanced": "Dengede",
+  "Exporting": "Şebekeye veriyor",
+  "Importing": "Şebekeden çekiyor",
+  "Producing": "Üretiyor",
+  "Using": "Tüketiyor",
 });

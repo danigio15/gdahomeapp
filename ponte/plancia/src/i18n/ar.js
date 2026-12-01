@@ -5646,10 +5646,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "فارغ: مستشعر غرفة الصفحة الأولى",
   "Every blind in the house": "كل ستائر المنزل",
   "from the dashboard": "من اللوحة",
-  "From the grid": "من الشبكة",
   "Grid exchange": "التبادل مع الشبكة",
   "House consumption": "استهلاك المنزل",
-  "House uses": "يستهلك المنزل",
   "How many cards on screen; the rest scroll": "كم بطاقة على الشاشة؛ الباقي يتمرر",
   "How many slots, and how big. In portrait columns and rows swap":
     "كم خانة وبأي حجم. في الوضع العمودي تتبادل الأعمدة والصفوف",
@@ -5670,13 +5668,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "الموجب سحب، والسالب ضخ",
   "Power, in W or kW": "القدرة، بالواط أو الكيلوواط",
   "Right now, at home": "الآن، في المنزل",
-  "Solar makes": "تنتج الشمس",
   "Solar production": "الإنتاج الشمسي",
   "Temperature · Humidity · Lights": "الحرارة · الرطوبة · الأضواء",
   "Temperature on the rest screen": "الحرارة على شاشة الراحة",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "كاميرات اللوحة المصدر، كلها معًا؛ لمسة تفتح إحداها بملء الشاشة.",
-  "To the grid": "إلى الشبكة",
   "Unsaved changes: the tablet sees them after «Save».":
     "تغييرات غير محفوظة: يراها الجهاز اللوحي بعد «حفظ».",
   "Empty: the ones from the dashboard's Music section": "فارغ: الموجودة في قسم الموسيقى في اللوحة",
@@ -8536,4 +8532,9 @@ export default Object.freeze({
   "What you control": "ما تتحكم به",
   "What you see": "ما تراه",
   "When it ends, if the car says so": "متى ينتهي، إن أخبرت السيارة بذلك",
+  "Balanced": "متوازنة",
+  "Exporting": "تصدير إلى الشبكة",
+  "Importing": "سحب من الشبكة",
+  "Producing": "ينتج",
+  "Using": "يستهلك",
 });

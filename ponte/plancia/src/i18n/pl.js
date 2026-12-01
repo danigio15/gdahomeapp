@@ -5704,10 +5704,8 @@ export default Object.freeze({
   "Empty: the one of the first page's room": "Puste: ta z pokoju pierwszej strony",
   "Every blind in the house": "Wszystkie rolety w domu",
   "from the dashboard": "z pulpitu",
-  "From the grid": "Z sieci",
   "Grid exchange": "Wymiana z siecią",
   "House consumption": "Zużycie domu",
-  "House uses": "Dom zużywa",
   "How many cards on screen; the rest scroll": "Ile kart na ekranie; reszta się przewija",
   "How many slots, and how big. In portrait columns and rows swap":
     "Ile miejsc i jak dużych. W pionie kolumny i wiersze się zamieniają",
@@ -5728,13 +5726,11 @@ export default Object.freeze({
   "Positive is drawn, negative is fed in": "Dodatnie: pobór, ujemne: oddawanie",
   "Power, in W or kW": "Moc, w W lub kW",
   "Right now, at home": "W tej chwili, w domu",
-  "Solar makes": "Słońce daje",
   "Solar production": "Produkcja słoneczna",
   "Temperature · Humidity · Lights": "Temperatura · Wilgotność · Światła",
   "Temperature on the rest screen": "Temperatura na ekranie spoczynku",
   "The source dashboard's cameras, all together; a tap opens one full screen.":
     "Kamery pulpitu źródłowego, wszystkie razem; dotknięcie otwiera jedną na pełnym ekranie.",
-  "To the grid": "Do sieci",
   "Unsaved changes: the tablet sees them after «Save».":
     "Niezapisane zmiany: tablet zobaczy je po «Zapisz».",
   "Empty: the ones from the dashboard's Music section": "Puste: te z sekcji Muzyka pulpitu",
@@ -8609,4 +8605,9 @@ export default Object.freeze({
   "What you control": "Czym sterujesz",
   "What you see": "Co widzisz",
   "When it ends, if the car says so": "Kiedy się kończy, jeśli auto to podaje",
+  "Balanced": "W równowadze",
+  "Exporting": "Oddaje",
+  "Importing": "Pobiera",
+  "Producing": "Produkuje",
+  "Using": "Zużywa",
 });
