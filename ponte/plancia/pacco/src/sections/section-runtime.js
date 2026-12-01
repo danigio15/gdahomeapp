@@ -182,7 +182,7 @@ import {
   vehiclePhoto,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-PQKO4RXW.js";
+} from "../../chunk-3WCKJ5XH.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -215,7 +215,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-VNUY2G2I.js";
+} from "../../chunk-AXRMCRY2.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -614,7 +614,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-RITQSZVU.js";
+} from "../../chunk-X2ROMYYE.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -703,7 +703,7 @@ import {
   varchiConfigurati,
   varchiDaImportare,
   varchiDiCasa
-} from "../../chunk-FKYPEGLP.js";
+} from "../../chunk-7FVO7M7M.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -787,7 +787,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-UH7N5TNG.js";
+} from "../../chunk-CTQYOAMU.js";
 import {
   pivotKey
 } from "../../chunk-47MLLZGF.js";
@@ -96136,6 +96136,17 @@ function cambiaElenco(via, cambia3) {
   state117.bozza = muroPulito(m);
   return true;
 }
+var CHIAVI_DELL_ENERGIA = () => [
+  ["casa", t("Consumo della casa", "House consumption")],
+  ["solare", t("Produzione solare", "Solar production")],
+  ["rete", t("Scambio con la rete", "Grid exchange")],
+  ["prelievo", t("Prelievo dalla rete", "Drawn from the grid")],
+  ["immissione", t("Immissione in rete", "Fed into the grid")],
+  ["batteria", t("Batteria: carica", "Battery: charge")],
+  ["potenzaBatteria", t("Potenza della batteria", "Battery power")],
+  ["carica", t("Potenza in carica", "Charging power")],
+  ["scarica", t("Potenza in scarica", "Discharging power")]
+];
 function paginaMarkup(p, i, tutte) {
   const f = state117.fonte || {};
   const via = `pagine.${i}`;
@@ -96215,50 +96226,70 @@ function paginaMarkup(p, i, tutte) {
     ].map(
       ([v, testo3]) => `<button type="button" class="${v === acceso5 ? "si" : ""}" data-mu-ed-modo-energia="${esc(chi)}" data-mu-ed-via="${esc(via)}" data-mu-ed-valore="${v}">${esc(testo3)}</button>`
     ).join("")}</span>`;
-    dentro2 = `<div class="mu-ed-nota">${esc(
-      t(
-        "Numeri grandi, dal vivo. Vuoti, si prendono dalla sezione Energia della plancia di origine, col verso che ha lì.",
-        "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction."
-      )
-    )}</div>
+    const dallaPlancia = CHIAVI_DELL_ENERGIA().filter(([k]) => sue[k]);
+    const aMano = state117.energiaAMano?.[via] ?? !dallaPlancia.length;
+    const quale = (aperto2) => `<button type="button" class="mu-ed-piu" data-mu-ed-energia-a-mano="${esc(via)}" data-mu-ed-valore="${aperto2}">${esc(
+      aperto2 ? t("✏️ Cambia le entità", "✏️ Change the entities") : t("Fatto", "Done")
+    )}</button>`;
+    const prese = CHIAVI_DELL_ENERGIA().filter(([k]) => p.energia[k] || sue[k]).map(
+      ([k, nome]) => `<div class="mu-ed-riga"><div class="mu-ed-testo"><b>${esc(nome)}</b><small>${esc(nomeDi8(p.energia[k] || sue[k]))}${p.energia[k] ? ` · ${esc(t("scelta qui", "chosen here"))}` : ""}</small></div></div>`
+    ).join("");
+    if (!aMano) {
+      dentro2 = `<div class="mu-ed-nota">${esc(
+        t(
+          "Numeri grandi, dal vivo, presi da soli dalla sezione Energia della plancia di origine, col verso che ha lì.",
+          "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction."
+        )
+      )}</div>${prese}${quale(true)}`;
+    } else {
+      dentro2 = `<div class="mu-ed-nota">${esc(
+        dallaPlancia.length ? t(
+          "Vuote, si prendono dalla sezione Energia della plancia di origine, col verso che ha lì: scegli solo quelle da cambiare.",
+          "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change."
+        ) : t(
+          "La plancia di origine non ha la sezione Energia: scegli qui i sensori.",
+          "The source dashboard has no Energy section: pick the sensors here."
+        )
+      )}</div>
     ${misura7("casa", t("Consumo della casa", "House consumption"), t("Potenza, in W o kW", "Power, in W or kW"))}
     ${misura7("solare", t("Produzione solare", "Solar production"), t("Potenza, in W o kW", "Power, in W or kW"))}
     ${riga3(t("Rete: come la misuri", "Grid: how you measure it"), t("Un sensore col segno, o due separati", "One signed sensor, or two separate ones"), modo("rete", reteDue))}
     ${reteDue ? `${misura7("prelievo", t("Prelievo dalla rete", "Drawn from the grid"), t("Potenza presa dalla rete", "Power taken from the grid"))}
     ${misura7("immissione", t("Immissione in rete", "Fed into the grid"), t("Potenza ceduta alla rete", "Power fed into the grid"))}` : misura7(
-      "rete",
-      t("Scambio con la rete", "Grid exchange"),
-      t("Positivo si preleva, negativo si cede", "Positive is drawn, negative is fed in")
-    )}
+        "rete",
+        t("Scambio con la rete", "Grid exchange"),
+        t("Positivo si preleva, negativo si cede", "Positive is drawn, negative is fed in")
+      )}
     ${misura7("batteria", t("Batteria: carica", "Battery: charge"), t("In %", "In %"))}
     ${riga3(t("Batteria: potenza", "Battery: power"), t("Un sensore col segno, o due separati", "One signed sensor, or two separate ones"), modo("batteria", batteriaDue))}
     ${batteriaDue ? `${misura7("carica", t("Potenza in carica", "Charging power"), t("Quanto entra nella batteria", "What goes into the battery"))}
     ${misura7("scarica", t("Potenza in scarica", "Discharging power"), t("Quanto esce dalla batteria", "What comes out of the battery"))}` : misura7(
-      "potenzaBatteria",
-      t("Potenza della batteria", "Battery power"),
-      t("Positivo si scarica, negativo si carica", "Positive discharges, negative charges")
-    )}
+        "potenzaBatteria",
+        t("Potenza della batteria", "Battery power"),
+        t("Positivo si scarica, negativo si carica", "Positive discharges, negative charges")
+      )}
     ${riga3(
-      t("Inverti il segno", "Flip the sign"),
-      t(
-        "Se il tuo inverter li scrive al contrario: la rete positiva quando cede, la batteria positiva quando carica",
-        "If your inverter writes them the other way round: grid positive when feeding in, battery positive when charging"
-      ),
-      `<span class="mu-ed-versi">${esc(t("Rete", "Grid"))} ${interruttore2(`${via}.energia.invertiRete`, p.energia.invertiRete === true, "inverti-rete")} ${esc(t("Batteria", "Battery"))} ${interruttore2(`${via}.energia.invertiBatteria`, p.energia.invertiBatteria === true, "inverti-batteria")}</span>`
-    )}
+        t("Inverti il segno", "Flip the sign"),
+        t(
+          "Se il tuo inverter li scrive al contrario: la rete positiva quando cede, la batteria positiva quando carica",
+          "If your inverter writes them the other way round: grid positive when feeding in, battery positive when charging"
+        ),
+        `<span class="mu-ed-versi">${esc(t("Rete", "Grid"))} ${interruttore2(`${via}.energia.invertiRete`, p.energia.invertiRete === true, "inverti-rete")} ${esc(t("Batteria", "Battery"))} ${interruttore2(`${via}.energia.invertiBatteria`, p.energia.invertiBatteria === true, "inverti-batteria")}</span>`
+      )}
     ${riga3(
-      t("Altre misure", "More readings"),
-      t(
-        "Fino a 8 in più: una presa, la pompa di calore, l'auto in carica, i kWh di oggi",
-        "Up to 8 more: a socket, the heat pump, the car charging, today's kWh"
-      ),
-      `<span class="mu-ed-lettori">${Array.from(
-        { length: Math.min((p.energia.altre || []).length + 1, ALTRE_MISURE_AL_MASSIMO) },
-        (_, k) => cerca(`${via}.energia.altre.${k}`, (p.energia.altre || [])[k] || "", {
-          domini: "sensor"
-        })
-      ).join("")}</span>`
-    )}`;
+        t("Altre misure", "More readings"),
+        t(
+          "Fino a 8 in più: una presa, la pompa di calore, l'auto in carica, i kWh di oggi",
+          "Up to 8 more: a socket, the heat pump, the car charging, today's kWh"
+        ),
+        `<span class="mu-ed-lettori">${Array.from(
+          { length: Math.min((p.energia.altre || []).length + 1, ALTRE_MISURE_AL_MASSIMO) },
+          (_, k) => cerca(`${via}.energia.altre.${k}`, (p.energia.altre || [])[k] || "", {
+            domini: "sensor"
+          })
+        ).join("")}</span>`
+      )}${dallaPlancia.length ? quale(false) : ""}`;
+    }
   } else if (p.modello === "musica") {
     const sue = lettoriDellaPagina({}, f);
     const campi = Math.min(p.lettori.length + 1, LETTORI_AL_MASSIMO);
@@ -97184,6 +97215,14 @@ function onClick29(event) {
     event.preventDefault();
     const o = opzioniDelCampanello(bozza().pagine?.[Number(prova2.dataset.muEdProva)]?.ingresso);
     suonaIlCampanello(o.suono, o.volume, { ripeti: false });
+    return;
+  }
+  const aMano = event.target.closest("[data-mu-ed-energia-a-mano]");
+  if (aMano) {
+    event.preventDefault();
+    const via = aMano.dataset.muEdEnergiaAMano;
+    state117.energiaAMano = { ...state117.energiaAMano || {}, [via]: aMano.dataset.muEdValore === "true" };
+    ridisegna13();
     return;
   }
   const modo = event.target.closest("[data-mu-ed-modo-energia]");

@@ -37,7 +37,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-FKYPEGLP.js";
+} from "./chunk-7FVO7M7M.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -74,7 +74,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-UH7N5TNG.js";
+} from "./chunk-CTQYOAMU.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -39401,7 +39401,7 @@ ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-ora-segno{font-size:18px}
 ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-ora>b{font-size:16px}
 ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-ora>small{display:none}
 ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-scheda{gap:4px}
-${MURO} .mu-anteprima{position:relative;width:1280px;height:800px;border-radius:18px;pointer-events:none;background:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--card-bg) 70%,transparent),transparent 60%),var(--bg-sculpted)}
+${MURO}.mu-anteprima{position:relative;width:1280px;height:800px;border-radius:18px;pointer-events:none;background:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--card-bg) 70%,transparent),transparent 60%),var(--bg-sculpted)}
 ${MURO}.mu-anteprima[data-verso="verticale"]{width:800px;height:1280px}
 ${MURO}.mu-anteprima .mu-pagina{height:100%}
 /* Sul telefono i riquadri non si allungano a riempire lo schermo: «li trovo

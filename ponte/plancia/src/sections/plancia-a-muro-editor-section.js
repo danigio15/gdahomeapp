@@ -902,6 +902,19 @@ function cambiaElenco(via, cambia) {
   return true;
 }
 
+/* Le misure della pagina Energia, coi nomi che si leggono nel riassunto. */
+const CHIAVI_DELL_ENERGIA = () => [
+  ["casa", t("Consumo della casa", "House consumption")],
+  ["solare", t("Produzione solare", "Solar production")],
+  ["rete", t("Scambio con la rete", "Grid exchange")],
+  ["prelievo", t("Prelievo dalla rete", "Drawn from the grid")],
+  ["immissione", t("Immissione in rete", "Fed into the grid")],
+  ["batteria", t("Batteria: carica", "Battery: charge")],
+  ["potenzaBatteria", t("Potenza della batteria", "Battery power")],
+  ["carica", t("Potenza in carica", "Charging power")],
+  ["scarica", t("Potenza in scarica", "Discharging power")],
+];
+
 function paginaMarkup(p, i, tutte) {
   const f = state.fonte || {};
   const via = `pagine.${i}`;
@@ -998,11 +1011,43 @@ function paginaMarkup(p, i, tutte) {
             `<button type="button" class="${v === acceso ? "si" : ""}" data-mu-ed-modo-energia="${esc(chi)}" data-mu-ed-via="${esc(via)}" data-mu-ed-valore="${v}">${esc(testo)}</button>`,
         )
         .join("")}</span>`;
+    /* «Se seleziono Energia non mi deve chiedere le entità: si basa su una
+     * plancia, le deve prendere in automatico.» Con la sezione Energia nella
+     * plancia di origine la pagina e' gia' fatta: si dice cosa prende, e le
+     * caselle per cambiarle si aprono solo a chi lo chiede. Senza, servono. */
+    const dallaPlancia = CHIAVI_DELL_ENERGIA().filter(([k]) => sue[k]);
+    const aMano = state.energiaAMano?.[via] ?? !dallaPlancia.length;
+    const quale = (aperto) =>
+      `<button type="button" class="mu-ed-piu" data-mu-ed-energia-a-mano="${esc(via)}" data-mu-ed-valore="${aperto}">${esc(
+        aperto ? t("✏️ Cambia le entità", "✏️ Change the entities") : t("Fatto", "Done"),
+      )}</button>`;
+    const prese = CHIAVI_DELL_ENERGIA()
+      .filter(([k]) => p.energia[k] || sue[k])
+      .map(
+        ([k, nome]) =>
+          `<div class="mu-ed-riga"><div class="mu-ed-testo"><b>${esc(nome)}</b><small>${esc(nomeDi(p.energia[k] || sue[k]))}${
+            p.energia[k] ? ` · ${esc(t("scelta qui", "chosen here"))}` : ""
+          }</small></div></div>`,
+      )
+      .join("");
+    if (!aMano) {
+      dentro = `<div class="mu-ed-nota">${esc(
+        t(
+          "Numeri grandi, dal vivo, presi da soli dalla sezione Energia della plancia di origine, col verso che ha lì.",
+          "Big live numbers, taken on their own from the source dashboard's Energy section, with its direction.",
+        ),
+      )}</div>${prese}${quale(true)}`;
+    } else {
     dentro = `<div class="mu-ed-nota">${esc(
-      t(
-        "Numeri grandi, dal vivo. Vuoti, si prendono dalla sezione Energia della plancia di origine, col verso che ha lì.",
-        "Big live numbers. Left empty, they come from the source dashboard's Energy section, with its direction.",
-      ),
+      dallaPlancia.length
+        ? t(
+            "Vuote, si prendono dalla sezione Energia della plancia di origine, col verso che ha lì: scegli solo quelle da cambiare.",
+            "Left empty, they come from the source dashboard's Energy section, with its direction: pick only the ones to change.",
+          )
+        : t(
+            "La plancia di origine non ha la sezione Energia: scegli qui i sensori.",
+            "The source dashboard has no Energy section: pick the sensors here.",
+          ),
     )}</div>
     ${misura("casa", t("Consumo della casa", "House consumption"), t("Potenza, in W o kW", "Power, in W or kW"))}
     ${misura("solare", t("Produzione solare", "Solar production"), t("Potenza, in W o kW", "Power, in W or kW"))}
@@ -1050,7 +1095,8 @@ function paginaMarkup(p, i, tutte) {
             domini: "sensor",
           }),
       ).join("")}</span>`,
-    )}`;
+    )}${dallaPlancia.length ? quale(false) : ""}`;
+    }
   } else if (p.modello === "musica") {
     const sue = lettoriDellaPagina({}, f);
     /* Un campo per lettore scelto, e uno vuoto per aggiungerne un altro. */
@@ -2258,6 +2304,14 @@ function onClick(event) {
     event.preventDefault();
     const o = opzioniDelCampanello(bozza().pagine?.[Number(prova.dataset.muEdProva)]?.ingresso);
     suonaIlCampanello(o.suono, o.volume, { ripeti: false });
+    return;
+  }
+  const aMano = event.target.closest("[data-mu-ed-energia-a-mano]");
+  if (aMano) {
+    event.preventDefault();
+    const via = aMano.dataset.muEdEnergiaAMano;
+    state.energiaAMano = { ...(state.energiaAMano || {}), [via]: aMano.dataset.muEdValore === "true" };
+    ridisegna();
     return;
   }
   const modo = event.target.closest("[data-mu-ed-modo-energia]");
