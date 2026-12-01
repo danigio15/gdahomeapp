@@ -3591,9 +3591,13 @@ export class Installatore {
       "Animazione d'avvio",
       "ls -la /oem/media /system/media 2>/dev/null; ls /system/gdahome-removed /data/gdahome-removed-system 2>/dev/null; df /system 2>/dev/null | tail -n1",
     );
+    /* Senza le righe di SELinux («avc: denied»): il pannello e' permissivo e
+     * ne scrive una per ogni file che la diagnosi stessa legge, col nome
+     * dell'app dentro. Sulle ultime 400 righe erano solo quelle, e il registro
+     * vero dell'app non si vedeva piu'. */
     await chiedi(
       "Registro di GdAHome Muro",
-      "logcat -d -t 400 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | grep -v 'GdAHome Muro: prossimit' | tail -n 40",
+      "logcat -d -t 3000 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | grep -v 'avc: denied' | grep -v 'GdAHome Muro: prossimit' | tail -n 40",
     );
     /* Se un'app si e' chiusa da sola («GdAHome has stopped»): il perche',
      * dal registro dei crash, e la WebView che Android usa e quali app sono

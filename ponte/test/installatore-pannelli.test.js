@@ -703,7 +703,10 @@ test("l'analisi chiede tutto, e una domanda che non risponde non ferma le altre"
   /* Nemmeno il registro dell'app: le misure lo riempivano tutto. */
   assert.ok(
     chiesti.some(
-      ([c]) => c.startsWith("logcat -d -t 400") && c.includes("grep -v 'GdAHome Muro: prossimit'"),
+      ([c]) =>
+        c.startsWith("logcat -d -t 3000") &&
+        c.includes("grep -v 'avc: denied'") &&
+        c.includes("grep -v 'GdAHome Muro: prossimit'"),
     ),
     "il registro di GdAHome Muro non esclude le righe della prossimita'",
   );
