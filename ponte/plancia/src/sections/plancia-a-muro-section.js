@@ -35,6 +35,14 @@ import {
   unitaDelClimaRapido,
 } from "../core/clima-rapido.js";
 import {
+  CARTA_ALTA,
+  CARTA_LARGA,
+  STANZE_DISPOSTE,
+  disegnoDellaStanzaAlMuro,
+  soglieDelClimaRapido,
+  stanzaDisegnata,
+} from "../core/il-clima-rapido-al-muro.js";
+import {
   daQuantoTempo,
   rigaTermica,
   voceTermicaCommutabile,
@@ -180,6 +188,9 @@ import {
   ambientiDellaFonte,
   altreMisureDellaPagina,
   energiaDellaPagina,
+  disposizioneDelFlusso,
+  ilFlussoDelMuro,
+  stradaDelFlusso,
   entitaDelMeteoDelMuro,
   meteoDelMuro,
   potenzaConIlSegno,
@@ -204,6 +215,12 @@ import {
   verso,
 } from "../core/plancia-a-muro.js";
 import { kioskAttivo, setKioskMode } from "./beta12-room-color-lock-section.js";
+import {
+  autoDellaPagina,
+  toccoDellaRicarica,
+  vistaDellaRicarica,
+} from "../core/la-ricarica-al-muro.js";
+import { paginaDellaRicarica, stileDellaRicaricaAlMuro } from "./la-ricarica-al-muro.js";
 import {
   comandoDelDispositivo,
   genereDelComando,
@@ -778,6 +795,7 @@ const MODELLI_SCRITTI = () => ({
   energia: t("Energia", "Energy"),
   musica: t("Musica", "Music"),
   meteo: t("Meteo", "Weather"),
+  auto: t("Auto", "Car"),
   mixer: t("Audio", "Audio"),
   telecamera: t("Telecamera", "Camera"),
   comandi: t("Comandi", "Controls"),
@@ -795,6 +813,7 @@ const SOTTO = () => ({
   energia: t("Adesso, in casa", "Right now, at home"),
   musica: t("Cosa suona in casa", "What's playing at home"),
   meteo: t("Adesso · Ora per ora · Prossimi giorni", "Now · Hour by hour · Next days"),
+  auto: t("Batteria · Ricarica · Comandi", "Battery · Charging · Controls"),
   mixer: t("Livelli e muto di ogni canale", "Level and mute for every channel"),
   telecamera: t("Movimento · Zoom · Preset", "Pan · Zoom · Presets"),
   comandi: t("Avvio e spegnimento", "Start and shutdown"),
@@ -812,6 +831,7 @@ const DISEGNO_DEL_MODELLO = {
   energia: "energia",
   musica: "media",
   meteo: "meteo",
+  auto: "ev",
   mixer: "media",
   telecamera: "telecamere",
   comandi: "azioni",
@@ -829,6 +849,7 @@ const ACCENTO_DEL_MODELLO = {
   energia: "#10b981",
   musica: "#ec4899",
   meteo: "#0ea5e9",
+  auto: "#06b6d4",
   mixer: "#f59e0b",
   telecamera: "#0ea5e9",
   comandi: "#10b981",
@@ -987,7 +1008,8 @@ function menuLaterale(muro) {
 function paginaIntera(pagina, muro) {
   const lato = menuDiLato(muro, state.verso, state.compatto);
   const luci = fasciaDellaPagina(pagina, muro);
-  return `<div class="mu-pagina mu-pag-${pagina.modello}${lato ? " mu-con-lato" : ""}${luci ? " mu-con-luci" : ""}">${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}${luci}</div>`;
+  const rapido = pagina.modello === "clima" && pagina.vista === "rapido" ? " mu-pag-rapido" : "";
+  return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${luci ? " mu-con-luci" : ""}">${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}${luci}</div>`;
 }
 
 /* ── le luci di casa (`le-luci-al-muro.js`) ─────────────────────────────────
@@ -2492,19 +2514,36 @@ function comeStaIlTastoRapido(unita, modo) {
   return typeof atteso === "boolean" ? { ...vista, acceso: atteso } : vista;
 }
 
+/* L'icona del tasto, solo qui sul muro: la stanza disegnata — il divano, il
+ * letto, l'orsetto… (`core/il-clima-rapido-al-muro.js`) — in un tondo che
+ * cresce con la carta, con la stoffa del colore dello stato. Acceso, in
+ * alto a destra del tondo la bolla col fiocco o con la fiamma, i disegni
+ * delle linguette. Una stanza con un'icona che qui non ha un disegno tiene la
+ * sua, nel tondo. */
+function iconaDelTastoRapido(id, unita, stanza, { on, freddo }) {
+  const scelta = disegnoDellaStanzaAlMuro({
+    icona: clean(stanza?.icona),
+    nome: [clean(stanza?.name), clean(unita.name)].filter(Boolean).join(" "),
+  });
+  const stato = on ? (freddo ? "freddo" : "caldo") : "spento";
+  const figura = scelta.disegno
+    ? stanzaDisegnata(scelta.disegno, stato, `cr-${id}`)
+    : `<span class="mu-cr-glifo">${iconGlyphMarkup("room", scelta.glifo, { size: 72 })}</span>`;
+  const bolla = on
+    ? `<span class="mu-cr-bolla">${disegno(freddo ? "clima" : "caldo", 24, `cr-bolla-${id}`)}</span>`
+    : "";
+  return `<span class="mu-cr-icona" data-mu-stanza="${esc(scelta.disegno || "glifo")}" aria-hidden="true">${figura}${bolla}</span>`;
+}
+
 function tastoClimaRapido(unita, modo) {
   const id = clean(unita.entity);
   const { acceso: on, freddo, gradi } = comeStaIlTastoRapido(unita, modo);
   const stanza = stanzaDellUnita(unita);
-  const misura = state.compatto ? 44 : 64;
   const nome = clean(unita.name) || clean(stanza?.name) || nomeDi(id);
-  /* L'icona della stanza; senza, il fiocco o il termosifone del catalogo. */
-  const icona = clean(stanza?.icona)
-    ? iconGlyphMarkup("room", stanza.icona, { size: misura })
-    : iconGlyphMarkup("action", freddo ? "mdi:snowflake" : "mdi:radiator", { size: misura });
+  const icona = iconaDelTastoRapido(id, unita, stanza, { on, freddo });
   return `<button type="button" class="mu-cr-tasto${on ? (freddo ? " on-freddo" : " on-caldo") : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${
     gradi ? `<span class="mu-cr-gradi">${esc(gradi)}</span>` : ""
-  }<span class="mu-cr-icona" aria-hidden="true">${icona}</span><span class="mu-cr-nome">${esc(nome)}</span></button>`;
+  }${icona}<span class="mu-cr-nome">${esc(nome)}</span></button>`;
 }
 
 /* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
@@ -2561,8 +2600,12 @@ function paginaClimaRapido(pagina) {
     )
     .join("")}</div>`;
   const unita = unitaDelClimaRapido(state.fonte?.clima || [], modo);
+  /* La griglia e' il contenitore che il foglio di stile interroga: quante
+   * stanze lo dice la classe, quanto e' largo rispetto all'alto lo sa lui
+   * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
+  const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
   const griglia = unita.length
-    ? `<div class="mu-cr-griglia">${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div>`
+    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti">${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
     : `<p class="mu-cr-vuoto">${esc(
         modo === "caldo"
           ? t("Nessun termosifone configurato", "No radiator configured")
@@ -3040,135 +3083,311 @@ const potenzaScritta = (watt) =>
     ? `${decimale(Math.abs(watt) / 1000, 1)} kW`
     : `${decimale(Math.abs(watt), 0)} W`;
 
+/* ── la pagina Energia: il flusso ──────────────────────────────────────────
+ *
+ * «Cerca di creare qualcosa di più bello, non card statiche: immagina un
+ * Flow. Però deve essere veloce e fluido, non perdiamo mai la fluidità del
+ * NSPanel.» Il sole, la rete, la batteria e la casa — quelli che ci sono —
+ * in un rombo, collegati da strade su cui l'energia corre nel suo verso. Chi
+ * decide nodi, strade, versi e gradini e' il nucleo (`ilFlussoDelMuro`,
+ * `disposizioneDelFlusso`, `stradaDelFlusso`); qui c'e' la mano che disegna.
+ *
+ * Fluido vuol dire tre cose:
+ * - un solo SVG, e il movimento e' solo CSS: lo `stroke-dashoffset` dei
+ *   trattini, niente JavaScript a ogni fotogramma, niente filtri;
+ * - uno stato di Home Assistant cambia testi, classi e qualche attributo,
+ *   non l'SVG: i pezzi sono sempre gli stessi (`rattoppaSeCambia`) e i
+ *   trattini non ripartono da capo. La velocita' e' un gradino (`g0`…`g4`),
+ *   che cambia solo quando la potenza cambia davvero;
+ * - si ferma tutto con «riduci animazioni» (restano le frecce, ferme),
+ *   quando la pagina non si vede e sotto una finestra aperta. A riposo la
+ *   pagina non c'e' proprio.
+ *
+ * Il palco e' misurato una volta per schermo (`misuraIlFlusso`): l'SVG ha le
+ * misure vere del suo posto, cosi' le pillole restano pillole e i trattini
+ * trattini, dal NSPanel quadrato al 15 pollici. Le «altre misure» stanno
+ * sotto, in una fila di tessere piccole. */
+const COLORI_DEL_FLUSSO = Object.freeze({
+  casa: "#0ea5e9",
+  solare: "#f59e0b",
+  rete: "#8b5cf6",
+  cede: "#10b981",
+  batteria: "#10b981",
+  scarica: "#f97316",
+});
+const DISEGNI_DEL_FLUSSO = Object.freeze({
+  casa: "home",
+  solare: "solare",
+  rete: "energia",
+  batteria: "batterie",
+});
+/* Il palco misurato: per quale schermo, e quanto e' largo e alto. */
+const palcoDelFlusso = { chiave: "", w: 0, h: 0, timer: 0 };
+/* Il gradino di ogni strada al giro prima: per scendere serve un margine. */
+const gradiniDelFlusso = {};
+
+/* Quanto e' larga una scritta, a occhio: le cifre di Inter in grassetto, la
+ * «W» che e' larga, la virgola e lo spazio stretti. Basta per scegliere la
+ * misura che ci sta, senza chiedere al browser di misurare. */
+function larghezzaStimata(testo, px) {
+  let em = 0;
+  for (const c of String(testo || "")) {
+    if (c === " " || c === "," || c === "." || c === "·") em += 0.3;
+    else if (c === "W" || c === "M" || c === "%" || c === "—") em += 0.95;
+    else if (/[A-Z]/.test(c)) em += 0.72;
+    else em += 0.62;
+  }
+  return em * px;
+}
+const misuraCheCiSta = (testo, px, largo) =>
+  Math.round(Math.min(px, (px * largo) / Math.max(1, larghezzaStimata(testo, px))) * 10) / 10;
+
+/* Le colonne della fila delle altre misure: fino a quattro in fila, oltre in
+ * due file. */
+const colonneDelleAltre = (n) => (n <= 4 ? n : Math.ceil(n / 2));
+
+/* Il palco che ci si aspetta, prima di averlo misurato: lo schermo nelle
+ * misure del pannello (`scala`), meno la testa, i margini e la fila delle
+ * altre misure. Sbagliare di poco non e' un guaio — l'SVG si adatta senza
+ * stirarsi — e dopo il primo disegno c'e' la misura vera. */
+function palcoStimato(altre) {
+  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state.accanto || 0));
+  const altezza = root.innerHeight || 800;
+  const s = scala(state.verso, larghezza, altezza);
+  const W = larghezza / s;
+  const H = altezza / s;
+  const c = state.compatto;
+  const fuori = c ? 10 : 22;
+  const spazio = c ? 10 : 16;
+  const dentro = c ? 8 : 18;
+  const righe = altre ? Math.ceil(altre / colonneDelleAltre(altre)) : 0;
+  const fila = (c ? 54 : 88) + spazio;
+  const chiave = `${Math.round(W)}x${Math.round(H)}|${righe}|${c ? "c" : ""}${state.verso}`;
+  const w = Math.round(W - 2 * fuori - 2 * dentro);
+  const h = Math.round(H - 2 * fuori - (c ? 60 : 116) - spazio - righe * fila - 2 * dentro);
+  return { chiave, w: Math.max(200, w), h: Math.max(140, h) };
+}
+
+/* Dopo il disegno: il palco si misura una volta per schermo, quando il
+ * browser ha gia' impaginato (un attimo dopo, non nel mezzo del disegno), e
+ * se la misura vera e' diversa da quella stimata si ridisegna una volta. */
+function misuraIlFlusso(nodo) {
+  const palco = nodo?.querySelector?.("[data-mu-fl-palco]");
+  if (!palco || palco.dataset.muFlPalco === palcoDelFlusso.chiave || palcoDelFlusso.timer) return;
+  palcoDelFlusso.timer = root.setTimeout?.(() => {
+    palcoDelFlusso.timer = 0;
+    const qui = doc?.getElementById(ID)?.querySelector?.("[data-mu-fl-palco]");
+    if (!qui || !qui.isConnected) return;
+    const w = qui.clientWidth;
+    const h = qui.clientHeight;
+    if (!(w > 40 && h > 40)) return;
+    const [usataW, usataH] = String(qui.dataset.muFlMisura || "").split("x").map(Number);
+    palcoDelFlusso.chiave = qui.dataset.muFlPalco;
+    palcoDelFlusso.w = w;
+    palcoDelFlusso.h = h;
+    if (Math.abs(usataW - w) > 2 || Math.abs(usataH - h) > 2) disegna();
+  }, 30);
+}
+
+/* La pagina non si vede (un'altra app davanti, lo schermo spento): i
+ * trattini si fermano dove sono. */
+function fermaIlFlussoSeNonSiVede() {
+  const flusso = doc?.getElementById(ID)?.querySelector?.(".mu-fl");
+  if (flusso) attributoSeCambia(flusso, "data-fermo", doc.visibilityState === "hidden" ? "1" : "");
+}
+
+/* Le parole e i colori di un nodo. */
+function facciaDelNodo(n) {
+  const w = n.watt;
+  const scritta = w === null ? "—" : potenzaScritta(w);
+  if (n.k === "solare")
+    return {
+      nome: t("Solare", "Solar"),
+      valore: scritta,
+      stato: n.verso === "produce" ? t("Produce", "Producing") : n.verso ? t("Fermo", "Idle") : "",
+      colore: COLORI_DEL_FLUSSO.solare,
+    };
+  if (n.k === "rete") {
+    const cede = n.verso === "cede";
+    return {
+      nome: t("Rete", "Grid"),
+      valore: scritta,
+      stato: cede
+        ? t("Cede", "Exporting")
+        : n.verso === "preleva"
+          ? t("Preleva", "Importing")
+          : n.verso
+            ? t("In pari", "Balanced")
+            : "",
+      colore: cede ? COLORI_DEL_FLUSSO.cede : COLORI_DEL_FLUSSO.rete,
+    };
+  }
+  if (n.k === "batteria") {
+    const corre = n.verso === "carica" || n.verso === "scarica";
+    const parola =
+      n.verso === "carica"
+        ? t("In carica", "Charging")
+        : n.verso === "scarica"
+          ? t("In scarica", "Discharging")
+          : n.verso
+            ? t("Ferma", "Idle")
+            : "";
+    return {
+      nome: t("Batteria", "Battery"),
+      valore: n.soc !== null ? `${decimale(n.soc, 0)}%` : scritta,
+      stato: corre && n.soc !== null ? `${parola} · ${potenzaScritta(w)}` : parola,
+      corto: parola,
+      colore: COLORI_DEL_FLUSSO.batteria,
+      coloreStato:
+        n.verso === "scarica"
+          ? COLORI_DEL_FLUSSO.scarica
+          : n.verso === "carica"
+            ? COLORI_DEL_FLUSSO.batteria
+            : "",
+      soc: n.soc,
+    };
+  }
+  return {
+    nome: t("Casa", "Home"),
+    valore: scritta,
+    stato: n.verso === "consuma" ? t("Consuma", "Using") : "",
+    colore: COLORI_DEL_FLUSSO.casa,
+  };
+}
+
+/* Un nodo: la pillola, il disegno, il nome, il numero grande e cosa fa.
+ *
+ * Larga (il tablet): il disegno in un tondo a sinistra, a destra il nome
+ * piccolo, il numero e cosa fa. Bassa (il NSPanel): il disegno piccolo con
+ * la parola accanto, e sotto il numero per tutta la larghezza. */
+function nodoDelFlusso(n, p) {
+  const f = facciaDelNodo(n);
+  const { w, h } = p;
+  const r = Math.round(h * 0.26);
+  const tondo = (x) => Math.round(x * 10) / 10;
+  const attivo = n.verso && !["fermo", "ferma", "pari"].includes(n.verso);
+  const icona = (x, y, lato) =>
+    oggettoWidget(DISEGNI_DEL_FLUSSO[n.k], "", `muro-fl-${n.k}`).replace(
+      'class="dm-oggetto"',
+      `class="dm-oggetto" x="${tondo(x)}" y="${tondo(y)}" width="${tondo(lato)}" height="${tondo(lato)}"`,
+    );
+  const coloreStato = f.coloreStato || (attivo ? f.colore : "");
+  const stile = `--acc:${f.colore}${coloreStato ? `;--st:${coloreStato}` : ""}`;
+  let dentro;
+  if (h >= 92 && w / h >= 2.1) {
+    const cx = h * 0.5;
+    const cy = h * 0.5;
+    const rc = h * 0.33;
+    const x = h * 0.98;
+    const largo = w - x - h * 0.14;
+    const giro = 2 * Math.PI * (rc + 5);
+    const anello =
+      f.soc !== undefined && f.soc !== null
+        ? `<circle class="mu-fl-soc-fondo" cx="${tondo(cx)}" cy="${tondo(cy)}" r="${tondo(rc + 5)}"/><circle class="mu-fl-soc" cx="${tondo(cx)}" cy="${tondo(cy)}" r="${tondo(rc + 5)}" stroke-dasharray="${tondo((giro * f.soc) / 100)} ${tondo(giro)}" transform="rotate(-90 ${tondo(cx)} ${tondo(cy)})"/>`
+        : "";
+    const et = Math.round(h * 0.125);
+    const st = misuraCheCiSta(f.stato, Math.round(h * 0.15), largo);
+    dentro = `<circle class="mu-fl-chip" cx="${tondo(cx)}" cy="${tondo(cy)}" r="${tondo(rc)}"/>${anello}${icona(cx - rc * 0.62, cy - rc * 0.62, rc * 1.24)}
+      <text class="mu-fl-et" x="${tondo(x)}" y="${tondo(h * 0.3)}" font-size="${et}">${esc(f.nome.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo(x)}" y="${tondo(h * 0.665)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.37), largo)}">${esc(f.valore)}</text>
+      <text class="mu-fl-st" x="${tondo(x)}" y="${tondo(h * 0.87)}" font-size="${st}">${esc(f.stato)}</text>`;
+  } else {
+    const m = h * 0.15;
+    const lato = h * 0.3;
+    const x = m + lato + h * 0.08;
+    const parola = (n.k === "batteria" ? f.corto : n.k === "rete" ? f.stato : "") || f.nome;
+    dentro = `${icona(m, h * 0.1, lato)}
+      <text class="mu-fl-et" x="${tondo(x)}" y="${tondo(h * 0.33)}" font-size="${misuraCheCiSta(parola.toLocaleUpperCase(locale()), Math.round(h * 0.15), w - x - m)}">${esc(parola.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo(m)}" y="${tondo(h * 0.84)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.44), w - 2 * m)}">${esc(f.valore)}</text>`;
+  }
+  return `<g class="mu-fl-nodo${attivo ? " vivo" : ""}" data-k="${n.k}" transform="translate(${p.x} ${p.y})" style="${stile}"><rect class="mu-fl-pill" width="${tondo(w)}" height="${tondo(h)}" rx="${r}"/>${dentro}</g>`;
+}
+
+/* Una strada: il binario tenue, la scia che corre e la freccia ferma. */
+function stradaDelFlussoMarkup(arco, posti, raggio) {
+  const s = stradaDelFlusso(posti, arco.da, arco.a, { raggio });
+  if (!s) return "";
+  const { x, y, angolo } = s.freccia;
+  return `<g class="mu-fl-strada g${arco.gradino}" data-da="${arco.da}" data-mu-fl-strada="${arco.id}"><path class="mu-fl-binario" d="${s.d}"/><path class="mu-fl-scia" d="${s.d}"/><path class="mu-fl-freccia" d="M-8 -8L7 0L-8 8Z" transform="translate(${x} ${y}) rotate(${angolo})"/></g>`;
+}
+
+/* Le misure in più: il nome dell'entità sopra, il valore grande. Una
+ * potenza si scrive come le altre (W o kW); il resto col suo numero e la
+ * sua unità. */
+function valoreDellAltra(id) {
+  const s = stato(id);
+  const unita = clean(s?.attributes?.unit_of_measurement);
+  const v = numero(s?.state);
+  return /^k?w$/i.test(unita)
+    ? potenza(id).testo
+    : v === null
+      ? clean(s?.state) || "—"
+      : `${decimale(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}${unita ? ` ${unita}` : ""}`;
+}
+
 function paginaEnergia(pagina) {
   const e = energiaDellaPagina(pagina, state.fonte || {});
-  const tessere = [];
-  if (e.casa) {
-    const p = potenza(e.casa);
-    tessere.push([
-      "casa",
-      "home",
-      "#0ea5e9",
-      t("Consuma la casa", "House uses"),
-      p.testo,
-      nomeDi(e.casa),
-      "",
-    ]);
-  }
-  if (e.solare) {
-    const p = potenza(e.solare);
-    tessere.push([
-      "solare",
-      "solare",
-      "#f59e0b",
-      t("Produce il solare", "Solar makes"),
-      p.testo,
-      nomeDi(e.solare),
-      "",
-    ]);
-  }
-  /* La rete e la batteria col loro verso (`potenzaConIlSegno`): con un
-   * sensore col segno, o con due sensori sempre positivi. */
   const watt = (id) => potenza(id).valore;
-  const scambio = potenzaConIlSegno(
-    { segno: e.rete, positivo: e.prelievo, negativo: e.immissione, girata: e.reteGirata },
-    watt,
+  const altre = altreMisureDellaPagina(pagina);
+  /* Le letture coi versi della plancia (`potenzaConIlSegno`): con un sensore
+   * col segno, o con due sensori sempre positivi. Una misura che non c'e' —
+   * non scelta, o scelta ma sparita da Home Assistant — resta `undefined`, e
+   * il suo nodo non si disegna. Una che c'e' ma non risponde scrive «—». */
+  const ce = (...ids) => ids.some((id) => id && stato(id));
+  const letture = {};
+  if (ce(e.casa)) letture.casa = watt(e.casa);
+  if (ce(e.solare)) letture.solare = watt(e.solare);
+  if (ce(e.rete, e.prelievo, e.immissione))
+    letture.rete = potenzaConIlSegno(
+      { segno: e.rete, positivo: e.prelievo, negativo: e.immissione, girata: e.reteGirata },
+      watt,
+    );
+  if (ce(e.potenzaBatteria, e.scarica, e.carica))
+    letture.batteria = potenzaConIlSegno(
+      { segno: e.potenzaBatteria, positivo: e.scarica, negativo: e.carica, girata: e.batteriaGirata },
+      watt,
+    );
+  if (ce(e.batteria)) letture.soc = numero(stato(e.batteria)?.state);
+  const flusso = ilFlussoDelMuro(letture, gradiniDelFlusso);
+  for (const a of flusso.archi) gradiniDelFlusso[a.id] = a.gradino;
+  const tessereAltre = altre.map(
+    (id, n) =>
+      `<div class="mu-carta mu-fl-altra${classeDellaTessera(`altra-${n}`)}" data-mu-misura="altra-${n}">${fondoDellaTessera(`altra-${n}`)}<span class="mu-et">${esc(nomeDi(id))}</span><b>${esc(valoreDellAltra(id))}</b></div>`,
   );
-  if (e.rete || e.prelievo || e.immissione) {
-    const cede = scambio !== null && scambio < 0;
-    const parola =
-      scambio === null
-        ? t("Rete", "Grid")
-        : cede
-          ? t("Cede alla rete", "To the grid")
-          : t("Preleva dalla rete", "From the grid");
-    tessere.push([
-      "rete",
-      "energia",
-      cede ? "#10b981" : "#8b5cf6",
-      parola,
-      scambio === null ? "—" : potenzaScritta(Math.abs(scambio)),
-      nomeDi((cede ? e.immissione : e.prelievo) || e.rete || e.prelievo || e.immissione),
-      "",
-    ]);
+  if (flusso.vuoto) {
+    if (!altre.length)
+      return griglia(pagina, [
+        vuoto(0, t("Scegli le misure nel config", "Choose the readings in the config")),
+      ]);
+    /* Solo misure in più: le tessere grandi di sempre. */
+    const carte = altre.map(
+      (id, n) =>
+        `<div class="mu-carta mu-card mu-accesa mu-energia${classeDellaTessera(`altra-${n}`)}" style="--acc:#64748b" data-mu-card="${n}" data-mu-misura="altra-${n}">${fondoDellaTessera(`altra-${n}`)}
+      <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:54px">${disegno("energia", 32, `en-altra-${n}`)}</span><span class="mu-et">${esc(nomeDi(id))}</span></div>
+      <div class="mu-grande">${esc(valoreDellAltra(id))}</div></div>`,
+    );
+    return griglia({ ...pagina, griglia: Math.max(grigliaPer(carte.length), 4) }, carte);
   }
-  const flusso = potenzaConIlSegno(
-    { segno: e.potenzaBatteria, positivo: e.scarica, negativo: e.carica, girata: e.batteriaGirata },
-    watt,
+  /* Il palco: quello misurato per questo schermo, o quello che ci si aspetta.
+   * L'anteprima nel config non e' lo schermo del pannello: va a stima. */
+  const stima = palcoStimato(altre.length);
+  const misurato = !anteprimaInCorso && palcoDelFlusso.chiave === stima.chiave;
+  const W = misurato ? palcoDelFlusso.w : stima.w;
+  const H = misurato ? palcoDelFlusso.h : stima.h;
+  const { posti, pillola } = disposizioneDelFlusso(
+    flusso.nodi.map((n) => n.k),
+    { larghezza: W, altezza: H },
   );
-  /* Sotto i 30 W la batteria e' ferma: l'inverter che la tiene in pari non
-   * e' una carica. */
-  const cosaFa =
-    flusso === null || Math.abs(flusso) < 30
-      ? flusso === null
-        ? null
-        : { testo: t("Ferma", "Idle"), colore: "#94a3b8" }
-      : flusso > 0
-        ? {
-            testo: `${t("In scarica", "Discharging")} · ${potenzaScritta(flusso)}`,
-            colore: "#f97316",
-          }
-        : {
-            testo: `${t("In carica", "Charging")} · ${potenzaScritta(-flusso)}`,
-            colore: "#10b981",
-          };
-  if (e.batteria) {
-    const v = numero(stato(e.batteria)?.state);
-    tessere.push([
-      "batteria",
-      "batterie",
-      cosaFa?.colore === "#f97316" ? "#f97316" : "#10b981",
-      t("Batteria", "Battery"),
-      v === null ? "—" : `${decimale(v, 0)}%`,
-      nomeDi(e.batteria),
-      cosaFa
-        ? `<div class="mu-cosa-fa" style="color:${cosaFa.colore}">${esc(cosaFa.testo)}</div>`
-        : "",
-    ]);
-  } else if (cosaFa) {
-    /* Senza la carica in % resta la potenza: la tessera dice cosa fa. */
-    tessere.push([
-      "batteria",
-      "batterie",
-      cosaFa.colore,
-      t("Batteria", "Battery"),
-      flusso !== null && Math.abs(flusso) >= 30 ? potenzaScritta(Math.abs(flusso)) : cosaFa.testo,
-      nomeDi(e.potenzaBatteria || e.scarica || e.carica),
-      flusso !== null && Math.abs(flusso) >= 30
-        ? `<div class="mu-cosa-fa" style="color:${cosaFa.colore}">${esc(flusso > 0 ? t("In scarica", "Discharging") : t("In carica", "Charging"))}</div>`
-        : "",
-    ]);
-  }
-  /* Le misure in più: il nome dell'entità sopra, il valore grande. Una
-   * potenza si scrive come le altre (W o kW); il resto col suo numero e la
-   * sua unità. */
-  altreMisureDellaPagina(pagina).forEach((id, n) => {
-    const s = stato(id);
-    const unita = clean(s?.attributes?.unit_of_measurement);
-    const v = numero(s?.state);
-    const valore = /^k?w$/i.test(unita)
-      ? potenza(id).testo
-      : v === null
-        ? clean(s?.state) || "—"
-        : `${decimale(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}${unita ? ` ${unita}` : ""}`;
-    tessere.push([`altra-${n}`, "energia", "#64748b", nomeDi(id), valore, "", ""]);
-  });
-  if (!tessere.length)
-    return griglia(pagina, [
-      vuoto(0, t("Scegli le misure nel config", "Choose the readings in the config")),
-    ]);
-  const carte = tessere.map(
-    ([k, d, acc, etichetta, valore, sotto, extra], i) =>
-      `<div class="mu-carta mu-card mu-accesa mu-energia${classeDellaTessera(k)}" style="--acc:${acc}" data-mu-card="${i}" data-mu-misura="${k}">${fondoDellaTessera(k)}
-      <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:54px">${disegno(d, 32, `en-${k}`)}</span><span class="mu-et">${esc(etichetta)}</span></div>
-      <div class="mu-grande">${esc(valore)}</div>${extra || ""}<div class="mu-sotto">${esc(sotto)}</div></div>`,
-  );
-  /* Le tessere stanno tutte nella griglia: con le misure in più si allarga
-   * da sola (6, 8, 12), senza scorrere. */
-  return griglia(
-    { ...pagina, griglia: Math.max(grigliaPer(carte.length), carte.length <= 4 ? 4 : 0) },
-    carte,
-  );
+  const raggio = Math.round(Math.min(34, pillola.h * 0.34));
+  const strade = flusso.archi.map((a) => stradaDelFlussoMarkup(a, posti, raggio)).join("");
+  const nodi = flusso.nodi.map((n) => nodoDelFlusso(n, posti[n.k])).join("");
+  /* Sotto una finestra aperta il flusso non si vede: si ferma. */
+  const sotto = state.finestra ? " mu-fl-sotto" : "";
+  const fermo = doc?.visibilityState === "hidden" ? "1" : "";
+  const fila = tessereAltre.length
+    ? `<div class="mu-fl-altre" style="--mu-fl-col:${colonneDelleAltre(tessereAltre.length)}">${tessereAltre.join("")}</div>`
+    : "";
+  return `<div class="mu-fl-pagina${fila ? " con-altre" : ""}"><div class="mu-carta mu-fl mu-energia${sotto}${classeDellaTessera("casa")}" style="--acc:#0ea5e9" data-fermo="${fermo}" data-mu-misura="casa">${fondoDellaTessera("casa")}<div class="mu-fl-palco" data-mu-fl-palco="${stima.chiave}" data-mu-fl-misura="${W}x${H}"><svg class="mu-fl-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(t("Flusso dell'energia", "Energy flow"))}"><g class="mu-fl-strade">${strade}</g><g class="mu-fl-nodi">${nodi}</g></svg></div></div>${fila}</div>`;
 }
 
 /* ── la pagina Meteo ──────────────────────────────────────────────────────
@@ -4141,6 +4360,42 @@ function paginaComandi(pagina) {
     ${ferma}</div>`;
 }
 
+/* ── la pagina Auto (`la-ricarica-al-muro.js`) ──────────────────────────────
+ *
+ * Le entita' le sceglie il config della pagina, o le prende dalla pagina Auto
+ * della plancia di origine; quello che si vede lo legge il nucleo. Qui si
+ * aggiunge solo quello che il tablet aspetta dopo un tocco: il tasto, la
+ * corrente, la modalita' e il limite cambiano subito, prima che Home
+ * Assistant risponda. */
+function paginaAuto(pagina) {
+  const auto = autoDellaPagina(pagina, state.fonte || {});
+  for (const [campo, id] of Object.entries(auto)) if (campo !== "da" && id) segna(id);
+  const adesso = Date.now();
+  const vista = vistaDellaRicarica(auto, allStates() || {}, adesso);
+  const atteso = (id, cosa) => (id ? state.inAttesa[id]?.[cosa] : undefined);
+  const tasto = vista.comando;
+  if (tasto && ["switch", "input_boolean"].includes(tasto.chiamata?.domain)) {
+    const acceso = atteso(tasto.entita, "acceso");
+    if (typeof acceso === "boolean")
+      vista.comando = { ...tasto, acceso, azione: acceso ? "ferma" : "avvia" };
+  }
+  for (const campo of ["corrente", "limite"]) {
+    const valore = atteso(vista[campo]?.id, "valore");
+    if (typeof valore === "number") vista[campo] = { ...vista[campo], valore };
+  }
+  const scelta = atteso(vista.modalita?.id, "scelta");
+  if (typeof scelta === "string") vista.modalita = { ...vista.modalita, accesa: scelta };
+  return `<div class="mu-ev-fuori">${paginaDellaRicarica({
+    vista,
+    accento: accentoDi(pagina),
+    dove: `${anteprimaInCorso ? "ed-" : ""}${pagina.id}`,
+    adesso,
+    /* La foto della propria auto, se c'e': prende il posto del disegno. */
+    classe: classeDellaTessera("auto"),
+    fondo: fondoDellaTessera("auto"),
+  })}</div>`;
+}
+
 function corpoDellaPagina(pagina) {
   if (pagina.modello === "scene") return paginaScene(pagina);
   if (pagina.modello === "ingresso") return paginaIngresso(pagina);
@@ -4149,6 +4404,7 @@ function corpoDellaPagina(pagina) {
   if (pagina.modello === "energia") return paginaEnergia(pagina);
   if (pagina.modello === "musica") return paginaMusica(pagina);
   if (pagina.modello === "meteo") return paginaMeteo(pagina);
+  if (pagina.modello === "auto") return paginaAuto(pagina);
   if (pagina.modello === "mixer") return paginaMixer(pagina);
   if (pagina.modello === "telecamera") return paginaTelecamera(pagina);
   if (pagina.modello === "comandi") return paginaComandi(pagina);
@@ -5104,6 +5360,9 @@ function tela() {
     nodo.addEventListener("pointermove", onPointerMove);
     nodo.addEventListener("pointerup", onPointerUp);
     nodo.addEventListener("pointercancel", onPointerUp);
+    /* Il dito tenuto non apre il menu del browser ne' seleziona: sul muro
+     * il dito tenuto e' gia' un gesto nostro (la finestra della luce). */
+    nodo.addEventListener("contextmenu", (event) => event.preventDefault());
   }
   return nodo;
 }
@@ -5642,6 +5901,7 @@ export function disegna() {
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
+  misuraIlFlusso(nodo);
   rimettiLaVoce(nodo);
   /* Misurare il riposo vuol dire far impaginare la pagina intera, adesso:
    * dal microscopio, quasi 400 ms ogni otto secondi su un NSPanel. Si
@@ -6220,6 +6480,28 @@ function onClick(event) {
     case "mp-gruppo":
       apriFinestra({ tipo: "gruppo", entita: id });
       return;
+    case "ev": {
+      /* Un tasto della pagina Auto: il nucleo dice quale servizio, e cosa
+       * mostrare subito. */
+      const pagina = state.muro?.pagine?.[state.pagina];
+      const d = bersaglio.dataset;
+      const fatto = toccoDellaRicarica(
+        {
+          cosa: d.muEv,
+          campo: d.muCampo,
+          verso: d.muVerso,
+          valore: d.muValore,
+          mostrato: d.muMostrato,
+        },
+        autoDellaPagina(pagina, state.fonte || {}),
+        allStates() || {},
+      );
+      if (!fatto) return;
+      attendi(fatto.attesa.id, fatto.attesa.cosa, fatto.attesa.valore);
+      comanda(fatto.chiamata.domain, fatto.chiamata.service, fatto.chiamata.data);
+      disegna();
+      return;
+    }
     case "mp-unisci": {
       const capo = lettoreOra({ entita: id });
       const altro = bersaglio.dataset.muAltro;
@@ -6449,7 +6731,20 @@ function percentualeDalDito(event, barra, verticale, minimo = 1) {
   return Math.max(minimo, Math.min(100, Math.round(p * 100)));
 }
 
+/* Dove il dito si e' posato, per il tocco che parte al dito alzato
+ * (`toccoDalDito`). */
+const TOCCO_SCOSTAMENTO = 18;
+const BERSAGLI_DEL_TOCCO = "[data-mu-fa],[data-mu-pagina],[data-mu-card],[data-mu-zona],[data-mu-luci] [data-feste-entita]";
+
 function onPointerDown(event) {
+  state.dito =
+    event.isPrimary === false
+      ? null
+      : {
+          x: event.clientX,
+          y: event.clientY,
+          bersaglio: event.target?.closest?.(BERSAGLI_DEL_TOCCO) || null,
+        };
   /* «Spegni tutte» sul riposo non sveglia: il dito che lo preme non e'
    * qualcuno che vuole il pannello, e la luce dello schermo non sale. */
   const quieto = event.target?.closest?.("[data-mu-fa]");
@@ -6722,6 +7017,57 @@ function onPointerUp(event) {
   }
   /* Niente swipe: «per cambiare sezione solo premere sul tab». Un dito che
    * scorre su un tablet a muro spesso non voleva cambiare pagina. */
+  toccoDalDito(event);
+}
+
+/* Il tocco parte al dito alzato, non al clic del browser.
+ *
+ * «Al primo tocco e' sempre lento, poi fa difficolta' a prendere il tab e non
+ * prende il comando.» Nel video il primo tocco su una linguetta, col dito
+ * tenuto quasi un secondo, non faceva niente; il secondo, piu' svelto, si'.
+ * Il browser del tablet fa diventare clic solo un tocco breve e fermo: il
+ * dito tenuto mezzo secondo diventa una «pressione lunga», quello che scivola
+ * di qualche pixel uno scorrimento, e in tutti e due i casi il clic non
+ * arriva — e la linguetta, la luce, il tasto restano li'. Sul muro un dito
+ * che si posa e si alza sullo stesso tasto, senza essersi mosso, e' un
+ * tocco, quanto che sia durato. Il clic del browser che arriva dopo, se
+ * arriva, e' lo stesso tocco: si ferma (`ingoiaIlClicDelDito`). */
+function toccoDalDito(event) {
+  const d = state.dito;
+  state.dito = null;
+  if (!d?.bersaglio || event.type !== "pointerup" || event.isPrimary === false) return;
+  /* Il dito tenuto su una luce ha gia' aperto la sua finestra. */
+  if (state.tenuto) return;
+  if (Math.hypot(event.clientX - d.x, event.clientY - d.y) > TOCCO_SCOSTAMENTO) return;
+  const sotto = doc.elementFromPoint?.(event.clientX, event.clientY) || event.target;
+  if (!d.bersaglio.isConnected || sotto?.closest?.(BERSAGLI_DEL_TOCCO) !== d.bersaglio) return;
+  ingoiaIlClicDelDito();
+  onClick({
+    target: sotto,
+    currentTarget: event.currentTarget,
+    preventDefault() {},
+    stopPropagation() {},
+  });
+}
+
+/* Il clic del browser dopo un tocco gia' fatto al dito alzato: arriva subito,
+ * o non arriva. Si ferma il primo, prima di tutti — anche se il disegno nel
+ * frattempo ha messo sotto il dito un altro tasto, che non va premuto. */
+function ingoiaIlClicDelDito() {
+  if (!doc?.addEventListener) return;
+  const togli = () => {
+    root.clearTimeout?.(scade);
+    doc.removeEventListener("click", ingoia, true);
+    doc.removeEventListener("pointerdown", togli, true);
+  };
+  const ingoia = (event) => {
+    togli();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const scade = root.setTimeout?.(togli, 800);
+  doc.addEventListener("click", ingoia, true);
+  doc.addEventListener("pointerdown", togli, true);
 }
 
 /* ── il tempo che passa ──────────────────────────────────────────────────── */
@@ -7229,6 +7575,33 @@ export async function rileggi({ forza = false } = {}) {
   lasciaIlVelo();
 }
 
+/* Quante colonne e quante righe per la griglia del Clima rapido, scritte come
+ * domande al suo contenitore: per ogni numero di stanze, le disposizioni con
+ * il rapporto (largo diviso alto) in cui valgono, calcolate dal nucleo
+ * (`soglieDelClimaRapido`). Senza risposta vale quella di uno spazio largo
+ * una volta e mezzo l'alto, il pannello orizzontale piu' comune. */
+function cssDellaGrigliaRapida(MURO) {
+  const centesimi = (r) => `${Math.round(r * 100)}/100`;
+  const righe = [];
+  for (let n = 1; n <= STANZE_DISPOSTE; n += 1) {
+    const tratti = soglieDelClimaRapido(n);
+    const regola = (t) => `${MURO} .mu-cr-n${n} .mu-cr-tasti{--col:${t.colonne};--rig:${t.righe}}`;
+    const solita = tratti.find((t) => t.da <= 1.5 && 1.5 < t.fino) || tratti[0];
+    righe.push(regola(solita));
+    for (const t of tratti) {
+      if (t === solita) continue;
+      const domanda = [
+        t.da > 0 ? `(min-aspect-ratio:${centesimi(t.da)})` : "",
+        Number.isFinite(t.fino) ? `(max-aspect-ratio:${centesimi(t.fino)})` : "",
+      ]
+        .filter(Boolean)
+        .join(" and ");
+      righe.push(`@container mu-cr ${domanda}{${regola(t)}}`);
+    }
+  }
+  return righe.join("\n");
+}
+
 function stili() {
   /* Le stesse regole valgono per il pannello e per la sua anteprima nel
    * config (`.mu-anteprima`). */
@@ -7298,19 +7671,32 @@ ${MURO} .mu-zone button.si{color:var(--text);background:color-mix(in srgb,var(--
 /* La pagina Clima con le azioni rapide: i tasti quadrati del popup Clima,
  * arrotondati, coi colori del popup quando sono accesi (l'azzurro del freddo,
  * il rosso del caldo); da spenti la carta del tema, scuro o chiaro. */
+${MURO} .mu-pag-rapido{grid-template-rows:auto auto minmax(0,1fr)}
+/* La pagina che scorre si allarga sul margine della pagina: l'alone dei tasti
+ * accesi non si taglia dritto sul bordo. */
+${MURO} .mu-pag-rapido>.mu-cr{margin:0 -16px;padding:4px 16px 8px}
+${MURO}[data-compatto="1"] .mu-pag-rapido>.mu-cr{margin:0 -8px;padding:4px 8px 6px}
 ${MURO} .mu-cr{min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:16px;padding:2px 2px 6px}
 ${MURO} .mu-cr::-webkit-scrollbar{display:none}
-${MURO} .mu-cr-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
+${MURO} .mu-cr-tasti{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
 ${MURO} .mu-cr-tasto{position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:26px;overflow:hidden;text-align:center;
   background:var(--card-bg);border:2px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08);transition:transform .12s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
 ${MURO} .mu-cr-tasto:active{transform:scale(.95)}
-${MURO} .mu-cr-icona{display:grid;place-items:center;line-height:1;filter:grayscale(.45) opacity(.7);transition:filter .25s ease}
-${MURO} .mu-cr-icona .dm-icon-engine-glyph{display:grid;place-items:center}
+${MURO} .mu-cr-icona{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center;line-height:1;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff 0%,#edf1f6 58%,#dbe3ed 100%);box-shadow:inset 0 0 0 1px rgba(15,23,42,.07),0 8px 18px -10px rgba(15,23,42,.35)}
+${MURO}[data-tema="dark"] .mu-cr-icona{background:radial-gradient(circle at 34% 28%,#3a4a66 0%,#253149 62%,#1b2439 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 10px 20px -10px rgba(0,0,0,.7)}
+${MURO} .mu-cr-tasto.on-freddo .mu-cr-icona{background:radial-gradient(circle at 34% 28%,#fff 0%,#eef9ff 60%,#cfeafc 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 12px 24px -12px rgba(3,105,161,.75)}
+${MURO} .mu-cr-tasto.on-caldo .mu-cr-icona{background:radial-gradient(circle at 34% 28%,#fff 0%,#fff3ea 60%,#ffd8c4 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 12px 24px -12px rgba(153,27,27,.75)}
+${MURO} .mu-cr-disegno{display:block;width:80%;height:80%}
+${MURO} .mu-cr-glifo{display:grid;place-items:center;width:62%;height:62%;opacity:.85}
+${MURO} .mu-cr-glifo .dm-icon-engine-glyph{display:grid;place-items:center;width:100%;height:100%}
+${MURO} .mu-cr-glifo svg{width:100%;height:100%}
+${MURO} .mu-cr-bolla{position:absolute;top:0;right:0;width:32%;height:32%;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 3px 8px -2px rgba(15,23,42,.35)}
+${MURO} .mu-cr-bolla .dm-oggetto{width:74%!important;height:74%!important}
 ${MURO} .mu-cr-nome{font:700 19px/1.15 Inter,system-ui,sans-serif;color:var(--text-dim);letter-spacing:.2px;overflow-wrap:anywhere}
 ${MURO} .mu-cr-gradi{position:absolute;top:12px;right:14px;font:800 16px Oswald,Inter,system-ui,sans-serif;letter-spacing:.5px;color:var(--text-dim)}
 ${MURO} .mu-cr-tasto.on-freddo{background:linear-gradient(135deg,#7dd3fc 0%,#0ea5e9 100%);border-color:#0ea5e9;box-shadow:0 8px 22px rgba(14,165,233,.35)}
 ${MURO} .mu-cr-tasto.on-caldo{background:linear-gradient(135deg,#fca5a5 0%,#ef4444 100%);border-color:#ef4444;box-shadow:0 8px 22px rgba(239,68,68,.35)}
-${MURO} .mu-cr-tasto.on-freddo .mu-cr-icona,${MURO} .mu-cr-tasto.on-caldo .mu-cr-icona{filter:none}
 ${MURO} .mu-cr-tasto.on-freddo :is(.mu-cr-nome,.mu-cr-gradi),${MURO} .mu-cr-tasto.on-caldo :is(.mu-cr-nome,.mu-cr-gradi){color:#fff;font-weight:800}
 ${MURO} .mu-cr-vuoto{margin:8px 0;text-align:center;color:var(--text-dim);font:700 18px Inter,system-ui,sans-serif}
 ${MURO} .mu-cr-termico{display:flex;flex-direction:column;padding:6px 20px;border-radius:22px;background:var(--card-bg);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 2px 8px rgba(15,23,42,.08)}
@@ -7329,8 +7715,9 @@ ${MURO} .mu-cr-tstato.nd{color:#d97706;background:rgba(217,119,6,.1);border-colo
 ${MURO} .mu-cr-tstato.nd i{background:#d97706}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
 ${MURO}[data-compatto="1"] .mu-cr{gap:10px}
-${MURO}[data-compatto="1"] .mu-cr-griglia{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+${MURO}[data-compatto="1"] .mu-cr-tasti{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-tasto{gap:8px;padding:10px;border-radius:20px}
+${MURO}[data-compatto="1"] .mu-cr-icona{width:64px;height:64px}
 ${MURO}[data-compatto="1"] .mu-cr-nome{font-size:15px}
 ${MURO}[data-compatto="1"] .mu-cr-gradi{top:8px;right:10px;font-size:13px}
 ${MURO}[data-compatto="1"] .mu-cr-termico{padding:2px 14px;border-radius:18px}
@@ -7339,6 +7726,30 @@ ${MURO}[data-compatto="1"] .mu-cr-ticona{width:34px;height:34px;flex-basis:34px;
 ${MURO}[data-compatto="1"] .mu-cr-tnome{font-size:15px}
 ${MURO}[data-compatto="1"] .mu-cr-tstato{padding:5px 10px 5px 8px;font-size:11px}
 ${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
+/* La griglia che si adatta allo schermo (vedi \`cssDellaGrigliaRapida\`).
+ * Quello qui sopra resta per i browser senza contenitori. */
+@supports (container-type:size){
+${MURO} .mu-cr-griglia:not(.mu-cr-tante){position:relative;flex:1 1 auto;min-height:220px;container:mu-cr / size}
+${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante){min-height:150px}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
+  --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
+  --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
+  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
+  position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
+  max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
+${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{container-type:size;flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
+  padding:calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{width:clamp(40px,min(54cqh,66cqw),190px);height:clamp(40px,min(54cqh,66cqw),190px)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,5cqh,16px);font-size:clamp(12px,min(9.5cqw,8.6cqh),28px);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{top:clamp(6px,6cqmin,18px);right:clamp(8px,7cqmin,20px);font-size:clamp(12px,min(9cqw,8cqh),26px)}
+/* La carta bassa (il 4 pollici con le voci del Caldo sotto): il nome su una
+ * riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
+@container (max-height:120px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+${cssDellaGrigliaRapida(MURO)}
+}
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-carta::before{${GRANA_DELLA_CARTA}}
 ${MURO} .mu-carta>*{position:relative}
@@ -7388,10 +7799,12 @@ ${MURO} .mu-pill .mu-chip{--c:38px}
 ${MURO} .mu-pill b{font-size:20px;font-weight:800;display:block;line-height:1}
 ${MURO} .mu-pill .mu-et{font-size:10.5px}
 ${MURO} .mu-g6{--mu-col:3;--mu-righe:2;--mu-gap:16px;--mu-alto:150px;display:grid;grid-template-columns:repeat(var(--mu-col),minmax(0,1fr));grid-template-rows:repeat(var(--mu-righe),minmax(0,1fr));gap:var(--mu-gap);min-height:0}
-${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var(--mu-gap) * (var(--mu-righe) - 1)) / var(--mu-righe));overflow-y:auto;scroll-snap-type:y proximity;overscroll-behavior:contain;scrollbar-width:none}
+${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var(--mu-gap) * (var(--mu-righe) - 1)) / var(--mu-righe));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 ${MURO} .mu-pagine.mu-molte button:not(.si) span,${MURO} .mu-pagine.mu-icone button span,${MURO} .mu-pagine.mu-minime button span{display:none}
 ${MURO} .mu-pagine.mu-minime{gap:1px;padding:2px}
 ${MURO} .mu-pagine.mu-minime button{padding:6px 5px}
+${MURO} .mu-pagine button{position:relative;-webkit-touch-callout:none}
+${MURO} .mu-pagine button::after{content:"";position:absolute;inset:-8px -3px}
 ${MURO} .mu-pagine.mu-minime+.mu-ora,${MURO}[data-compatto="1"] .mu-pagine.mu-minime+.mu-ora{margin-left:4px}
 ${MURO} .mu-testa.mu-stretta,${MURO}[data-compatto="1"] .mu-testa.mu-stretta{gap:5px;padding-left:10px;padding-right:10px}
 ${MURO} .mu-pag-musica{grid-template-rows:auto 1fr}
@@ -7516,7 +7929,62 @@ ${MURO} .mu-ambiente .mu-target{margin-top:auto;flex-wrap:wrap}
 ${MURO} .mu-cam{padding:8px}
 ${MURO} .mu-cam .mu-video{height:100%;min-height:0}
 ${MURO} .mu-energia .mu-grande{margin-top:auto;font-size:72px}
-${MURO} .mu-energia .mu-cosa-fa{font-size:22px;font-weight:600;margin-top:4px}
+/* La pagina Energia: il flusso in una carta grande, le altre misure in fila
+   sotto. L'SVG sta in un suo strato (\`will-change\`): i trattini che corrono
+   ridisegnano lui solo, non la carta con la sua grana. Si muove solo lo
+   \`stroke-dashoffset\` delle scie; il passo e' un gradino (\`g1\`…\`g4\`), lo
+   spessore pure. */
+${MURO} .mu-fl-pagina{display:flex;flex-direction:column;gap:16px;min-height:0}
+${MURO} .mu-fl{flex:1 1 auto;display:flex;min-height:0;padding:18px;border-radius:28px}
+${MURO} .mu-fl-palco{position:relative;flex:1 1 auto;min-width:0;min-height:0}
+${MURO} .mu-fl-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}
+${MURO} .mu-fl .dm-oggetto{filter:none}
+${MURO} .mu-fl-pill{fill:color-mix(in srgb,var(--acc) 6%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 26%,transparent);stroke-width:2}
+${MURO} .mu-fl-nodo.vivo .mu-fl-pill{fill:color-mix(in srgb,var(--acc) 11%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 62%,transparent);stroke-width:2.5}
+${MURO} .mu-fl-chip{fill:color-mix(in srgb,var(--acc) 15%,var(--card-bg));stroke:color-mix(in srgb,var(--acc) 30%,transparent);stroke-width:1.5}
+${MURO} .mu-fl-soc-fondo,${MURO} .mu-fl-soc{fill:none;stroke-width:5}
+${MURO} .mu-fl-soc-fondo{stroke:color-mix(in srgb,var(--acc) 16%,transparent)}
+${MURO} .mu-fl-soc{stroke:var(--acc);stroke-linecap:round}
+${MURO} .mu-fl-et{fill:var(--text-dim);font-weight:900;letter-spacing:.1em}
+${MURO} .mu-fl-v{fill:var(--acc);font-weight:800;letter-spacing:-.02em}
+${MURO} .mu-fl-st{fill:var(--st,var(--text-dim));font-weight:700}
+/* Un nodo fermo (il sole di notte, la rete in pari) ha il numero spento; la
+   batteria no: la sua carica si legge anche da ferma. */
+${MURO} .mu-fl-nodo:not(.vivo):not([data-k="batteria"]) .mu-fl-v{fill:color-mix(in srgb,var(--acc) 40%,var(--text-dim))}
+${MURO} .mu-fl-strada{--c:#94a3b8}
+${MURO} .mu-fl-strada[data-da="solare"]{--c:#f59e0b}
+${MURO} .mu-fl-strada[data-da="rete"]{--c:#8b5cf6}
+${MURO} .mu-fl-strada[data-da="batteria"]{--c:#10b981}
+${MURO} .mu-fl-binario{fill:none;stroke:color-mix(in srgb,var(--text) 9%,transparent);stroke-width:4;stroke-linecap:round}
+${MURO} .mu-fl-strada:not(.g0) .mu-fl-binario{stroke:color-mix(in srgb,var(--c) 20%,transparent)}
+${MURO} .mu-fl-scia{fill:none;stroke:var(--c);stroke-linecap:round;stroke-dasharray:12 32;animation:mu-fl-corre 1.6s linear infinite}
+${MURO} .mu-fl-strada.g0 .mu-fl-scia,${MURO} .mu-fl-freccia{display:none}
+${MURO} .g1 .mu-fl-scia{stroke-width:5px;animation-duration:1.8s}
+${MURO} .g2 .mu-fl-scia{stroke-width:7px;animation-duration:1.15s}
+${MURO} .g3 .mu-fl-scia{stroke-width:9px;animation-duration:.75s}
+${MURO} .g4 .mu-fl-scia{stroke-width:11px;animation-duration:.5s}
+${MURO} .g1 .mu-fl-binario{stroke-width:9px}
+${MURO} .g2 .mu-fl-binario{stroke-width:12px}
+${MURO} .g3 .mu-fl-binario{stroke-width:15px}
+${MURO} .g4 .mu-fl-binario{stroke-width:18px}
+@keyframes mu-fl-corre{to{stroke-dashoffset:-44}}
+${MURO} .mu-fl[data-fermo="1"] .mu-fl-scia,${MURO} .mu-fl.mu-fl-sotto .mu-fl-scia{animation-play-state:paused}
+/* Con «riduci animazioni» le scie stanno ferme e piene, e il verso lo dice
+   una freccia a meta' strada. */
+@media (prefers-reduced-motion:reduce){
+  ${MURO} .mu-fl-scia{animation:none;stroke-dasharray:none;opacity:.5}
+  ${MURO} .mu-fl-strada:not(.g0) .mu-fl-freccia{display:inline;fill:var(--c);stroke:var(--card-bg);stroke-width:2.5;stroke-linejoin:round;paint-order:stroke}
+}
+${MURO} .mu-fl-altre{flex:none;display:grid;grid-template-columns:repeat(var(--mu-fl-col,4),minmax(0,1fr));gap:16px}
+${MURO} .mu-fl-altra{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;height:88px;padding:12px 20px;border-radius:22px}
+${MURO} .mu-fl-altra .mu-et,${MURO} .mu-fl-altra b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${MURO} .mu-fl-altra b{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.02em}
+${MURO}[data-compatto="1"] .mu-fl-pagina{gap:10px}
+${MURO}[data-compatto="1"] .mu-fl{padding:8px;border-radius:20px}
+${MURO}[data-compatto="1"] .mu-fl-altre{gap:8px}
+${MURO}[data-compatto="1"] .mu-fl-altra{height:54px;gap:3px;padding:6px 10px;border-radius:14px}
+${MURO}[data-compatto="1"] .mu-fl-altra .mu-et{font-size:9.5px;letter-spacing:.06em}
+${MURO}[data-compatto="1"] .mu-fl-altra b{font-size:20px}
 /* La pagina Meteo: adesso a sinistra, i prossimi giorni a destra, le ore
    sotto per tutta la larghezza. Sul pannello piccolo le ore salgono a destra
    sotto i giorni; in verticale tutto in colonna. */
@@ -7622,6 +8090,7 @@ ${MURO}[data-compatto="1"] .mu-mt-vuoto{padding:18px;gap:10px}
 ${MURO}[data-compatto="1"] .mu-mt-vuoto>b{font-size:20px}
 ${MURO}[data-compatto="1"] .mu-mt-vuoto>span:last-child{font-size:13px}
 ${MURO}[data-compatto="1"] .mu-mt-vuoto .mu-chip{--c:64px!important}
+${stileDellaRicaricaAlMuro(MURO, ID)}
 /* La pagina Meteo con la stazione: quella della plancia, adattata al muro.
    «Adesso» per tutta la larghezza come in plancia; sotto, a sinistra, «La mia
    stazione» con le tessere su quattro colonne e due file (il vento largo
@@ -7731,10 +8200,9 @@ ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-ora-segno{font-size:18px}
 ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-ora>b{font-size:16px}
 ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-ora>small{display:none}
 ${MURO}[data-compatto="1"] .mu-mt-stazione .mu-mt-scheda{gap:4px}
-${MURO} .mu-anteprima{position:relative;width:1280px;height:800px;border-radius:18px;pointer-events:none;background:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--card-bg) 70%,transparent),transparent 60%),var(--bg-sculpted)}
+${MURO}.mu-anteprima{position:relative;width:1280px;height:800px;border-radius:18px;pointer-events:none;background:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--card-bg) 70%,transparent),transparent 60%),var(--bg-sculpted)}
 ${MURO}.mu-anteprima[data-verso="verticale"]{width:800px;height:1280px}
 ${MURO}.mu-anteprima .mu-pagina{height:100%}
-${MURO} .mu-g6.mu-scorre>*{scroll-snap-align:start}
 /* Sul telefono i riquadri non si allungano a riempire lo schermo: «li trovo
    troppo grandi». Hanno un'altezza loro, e la pagina scorre se servono.
 
@@ -8813,6 +9281,7 @@ export function installPlanciaAMuro() {
     if (doc.visibilityState === "visible" && state.muro?.attiva)
       rileggi({ forza: true }).catch(() => {});
   });
+  doc.addEventListener?.("visibilitychange", fermaIlFlussoSeNonSiVede);
   root.addEventListener?.("storage", (event) => {
     if (String(event?.key || "").endsWith(CHIAVE_MURO)) ancora();
   });

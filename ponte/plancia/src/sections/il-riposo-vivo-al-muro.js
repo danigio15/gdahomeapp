@@ -29,6 +29,8 @@ import {
   fotogrammiDelCielo,
   mescola,
   movimentoDellaFoto,
+  movimentoDellaFotoIntera,
+  vaMostrataIntera,
   fotoSuccessiva,
 } from "../core/il-riposo-vivo.js";
 import { indirizzoDellaFoto } from "./le-foto-del-riposo.js";
@@ -675,7 +677,7 @@ function animaLaCornice(riposo) {
   doc?.addEventListener?.("visibilitychange", c.allaVista);
   /* Una foto c'e' gia' (il pannello si e' ridisegnato tenendo la cornice):
    * si continua da li'. */
-  const gia = posto.querySelector("img[data-mu-foto]");
+  const gia = posto.querySelector("[data-mu-foto]");
   if (gia) {
     c.attuale = gia.dataset.muFoto;
     prossima(c, state.ogni * 1000);
@@ -707,26 +709,42 @@ async function mostraLaProssima(c, tentativi = 0) {
     prossima(c, 60_000);
     return;
   }
-  const img = doc.createElement("img");
-  img.className = "mu-foto";
-  img.alt = "";
-  img.decoding = "async";
-  img.dataset.muFoto = dopo.nome;
-  img.src = url;
+  const foto = doc.createElement("img");
+  foto.className = "mu-foto-img";
+  foto.alt = "";
+  foto.decoding = "async";
+  foto.src = url;
   try {
-    await img.decode?.();
+    await foto.decode?.();
   } catch (_errore) {
     /* Si mostra lo stesso: decode non c'e' dappertutto. */
   }
   if (state.cornice !== c) return;
-  const vecchie = [...c.posto.querySelectorAll("img[data-mu-foto]")];
+  /* La foto nel suo quadro: intera, con la stessa foto sfocata dietro, se
+   * riempiendo lo schermo se ne perderebbe troppa (`vaMostrataIntera`). */
+  const intera = vaMostrataIntera(
+    foto.naturalWidth,
+    foto.naturalHeight,
+    c.posto.clientWidth,
+    c.posto.clientHeight,
+  );
+  const img = doc.createElement("div");
+  img.className = intera ? "mu-foto mu-foto-intera" : "mu-foto";
+  img.dataset.muFoto = dopo.nome;
+  if (intera) {
+    const fondo = foto.cloneNode();
+    fondo.className = "mu-foto-fondo";
+    img.append(fondo);
+  }
+  img.append(foto);
+  const vecchie = [...c.posto.querySelectorAll("[data-mu-foto]")];
   const durata = state.ogni + DISSOLVENZA + 2;
   if (c.fermo) {
     img.style.opacity = "1";
     c.posto.append(img);
     for (const v of vecchie) v.remove();
   } else {
-    const { da, a } = movimentoDellaFoto(dopo.nome);
+    const { da, a } = (intera ? movimentoDellaFotoIntera : movimentoDellaFoto)(dopo.nome);
     const posa = (p) => `translate(${p.x}%, ${p.y}%) scale(${p.scala})`;
     img.style.opacity = vecchie.length ? "0" : "1";
     img.style.transform = posa(da);
@@ -769,8 +787,13 @@ ${muro} .mu-vivo-blocco .mu-tocca{color:rgba(255,255,255,.75);opacity:1}
 ${muro} .mu-vivo-blocco .mu-riposo-consiglio{text-shadow:none}
 /* La cornice: le foto una sull'altra, il velo in basso per leggere l'ora. */
 ${muro} .mu-cornice-foto{position:absolute;inset:0;overflow:hidden}
-${muro} .mu-cornice-foto .mu-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform,opacity;
+${muro} .mu-cornice-foto .mu-foto{position:absolute;inset:0;overflow:hidden;will-change:transform,opacity;
   transform-origin:50% 50%;backface-visibility:hidden}
+${muro} .mu-foto>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+${muro} .mu-foto-intera>.mu-foto-img{object-fit:contain}
+/* Il fondo della foto intera: la stessa foto, sfocata una volta sola (non si
+ * muove da sola: si muove col suo quadro). */
+${muro} .mu-foto-fondo{transform:scale(1.2);filter:blur(24px) brightness(.62) saturate(1.15)}
 ${muro} .mu-cornice-velo{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;
   background:linear-gradient(0deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.28) 45%,rgba(0,0,0,0) 100%)}
 ${muro} .mu-riposo.mu-cornice .mu-cornice-blocco{left:5.5%;top:auto;bottom:7%;align-items:flex-start;gap:4px;max-width:min(88%,900px);
