@@ -510,6 +510,7 @@ export class Installatore {
     attesaDelRiavvio = undefined,
     attesaDellAbbinamento = undefined,
     passoDellaBarra = 2_000,
+    copiaFerma = 90_000,
     indirizzoDiCasa = null,
     copiaDiretta = null,
   } = {}) {
@@ -532,6 +533,8 @@ export class Installatore {
     this.attesaDellAbbinamento = attesaDellAbbinamento;
     /* Ogni quanto la barra di una copia guarda quanto e' arrivato. */
     this.passoDellaBarra = passoDellaBarra;
+    /* Dopo quanto una copia che non avanza si considera ferma. */
+    this.copiaFerma = copiaFerma;
     /* L'indirizzo dell'add-on sulla rete di casa, per la copia diretta. */
     this.indirizzoDiCasa = indirizzoDiCasa;
     this.copiaDiretta =
@@ -3326,7 +3329,11 @@ export class Installatore {
    * velocita' e quanto manca, non un tempo inventato — poi lo installa da li'
    * con `pm install`. `adb install` faceva tutto in un colpo e non diceva
    * niente fino alla fine: su un pannello lento, minuti di cerchio che gira. */
-  async _installaConLaBarra(indirizzo, pezzo, { nome, permessi = false, dice = () => {} }) {
+  async _installaConLaBarra(
+    indirizzo,
+    pezzo,
+    { nome, permessi = false, dice = () => {}, giro = 0 },
+  ) {
     const locale = this._pezzo(pezzo);
     const misura = statSync(locale).size || 1;
     const remoto = `/data/local/tmp/gda-${pezzo}`;
@@ -3338,10 +3345,19 @@ export class Installatore {
       return this._installaDaQui(indirizzo, remoto, { nome, permessi, dice });
     }
     let finito = false;
+    let fermo = false;
     const copia = this.adb.push(indirizzo, locale, remoto).finally(() => {
       finito = true;
     });
-    /* Quanto e' arrivato: la misura del file sul pannello, ogni due secondi. */
+    /* Quanto e' arrivato: la misura del file sul pannello, ogni due secondi.
+     *
+     * «Copio l'app GdAHome Muro: 1 MB di 26 MB · 0,0 MB/s via adb · mancano
+     * ~226 min» sull'86: la copia si era fermata e restava li' fino al limite
+     * di adb, dieci minuti, senza dire niente. Se per un minuto e mezzo non
+     * arriva niente, si stacca il collegamento (la copia cade subito) e si
+     * riprova una volta da capo. */
+    let ultimi = -1;
+    let dal = Date.now();
     const guarda = (async () => {
       while (!finito) {
         await dorme(this.passoDellaBarra);
@@ -3350,6 +3366,14 @@ export class Installatore {
           .shell(indirizzo, `stat -c %s ${remoto} 2>/dev/null`, { root: false, attesa: 10_000 })
           .catch(() => "");
         const byte = Math.min(misura, Number(String(detto).trim()) || 0);
+        if (byte !== ultimi) {
+          ultimi = byte;
+          dal = Date.now();
+        } else if (Date.now() - dal > this.copiaFerma) {
+          fermo = true;
+          await this.adb.stacca(indirizzo);
+          break;
+        }
         if (!byte || finito) continue;
         const secondi = Math.max(1, (Date.now() - partito) / 1000);
         const alSecondo = byte / secondi;
@@ -3364,9 +3388,19 @@ export class Installatore {
     })();
     try {
       await copia;
+    } catch (errore) {
+      if (!fermo) throw errore;
     } finally {
       finito = true;
       await guarda;
+    }
+    if (fermo) {
+      if (giro > 0 || !(await this.adb.connetti(indirizzo)))
+        throw new Error(
+          `La copia di ${nome} verso il pannello si ferma: la sua rete non regge. Riavvialo (⋯ › Riavvia) e poi premi Aggiorna.`,
+        );
+      dice(`La copia di ${nome} si era fermata: riprovo…`, 0);
+      return this._installaConLaBarra(indirizzo, pezzo, { nome, permessi, dice, giro: giro + 1 });
     }
     return this._installaDaQui(indirizzo, remoto, { nome, permessi, dice });
   }
