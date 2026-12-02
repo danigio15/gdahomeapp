@@ -119,10 +119,30 @@ function perche(uscita) {
   )
     return "non_raggiungibile";
   if (t.includes("device offline")) return "offline";
+  /* «device '…' not found»: il pannello non e' piu' nell'elenco del server —
+   * un altro lavoro lo ha staccato, o il server e' ripartito. Non e' un file
+   * che manca («not found», qui sotto): e' il collegamento, e si rifa'. */
+  if (/device '[^']*' not found|no devices\/emulators found/.test(t)) return "staccato";
   if (t.includes("no such file") || t.includes("not found")) return "manca";
   if (t.includes("not enough space") || t.includes("no space left")) return "spazio";
   if (t.includes("read-only")) return "sola_lettura";
+  /* Il collegamento caduto a meta' comando: adb scrive «error: closed», o
+   * che non riesce piu' a leggere la risposta. Solo le righe di adb, intere:
+   * le stesse parole dentro l'uscita di un comando non sono un errore. */
+  if (
+    /^(adb: )?error: (closed|failed to read copy response|.*connection reset.*|.*broken pipe.*)$/m.test(
+      t,
+    )
+  )
+    return "caduto";
   return "";
+}
+
+/* Quale comando di adb era: il primo argomento che non e' `-s <pannello>`.
+ * «adb -s ci ha messo troppo» non diceva quale. */
+function qualeComando(argomenti) {
+  const a = argomenti[0] === "-s" ? argomenti.slice(2) : argomenti;
+  return a[0] || "";
 }
 
 export class ErroreAdb extends Error {
@@ -210,7 +230,12 @@ export class Adb {
         } catch (_e) {
           /* Gia' morto. */
         }
-        rifiuta(new ErroreAdb(`adb ${argomenti[0] || ""} ci ha messo troppo`, { causa: "tempo" }));
+        rifiuta(
+          new ErroreAdb(
+            `adb ${qualeComando(argomenti)} ci ha messo troppo (piu' di ${Math.round(attesa / 1000)} s)`,
+            { causa: "tempo" },
+          ),
+        );
       }, attesa);
 
       proc.on("error", (errore) => {
@@ -279,8 +304,8 @@ export class Adb {
 
   /* Si collega al pannello. Torna true se risponde, false se rifiuta o non
    * c'e'; lancia solo se `adb` stesso manca. */
-  async connetti(indirizzo) {
-    return (await this.provaCollegamento(indirizzo)).ok;
+  async connetti(indirizzo, opzioni = {}) {
+    return (await this.provaCollegamento(indirizzo, opzioni)).ok;
   }
 
   /* Come `connetti`, ma dice **perche'** non e' andata, cosi' la console puo'
@@ -291,7 +316,10 @@ export class Adb {
    *  - "irraggiungibile": nessuna risposta — indirizzo sbagliato, pannello
    *    spento, o l'add-on non arriva a quella rete;
    *  - "" quando e' andata. Lancia solo se `adb` stesso manca. */
-  async provaCollegamento(indirizzo) {
+  /*  - "offline": il pannello era collegato, il collegamento e' caduto e il
+   *    server di adb non l'ha ancora ripreso (vedi sotto). Con `pazienza`
+   *    (millisecondi) lo si aspetta. */
+  async provaCollegamento(indirizzo, { daCapo = false, pazienza = 0, fino = 0 } = {}) {
     const dev = this._dev(indirizzo);
     try {
       const detto = await this.comando(["connect", dev], { attesa: ATTESE.svelto });
@@ -300,6 +328,43 @@ export class Adb {
          * mostra «Consentire il debug USB?» e finche' non si tocca Consenti
          * resta «unauthorized» (o «offline» mentre ci pensa). */
         const stato = await this._statoDopoIlCollegamento(dev);
+        /* «already connected» e poi «offline»: non e' un pannello che aspetta
+         * il «Consenti», e' un collegamento di prima rimasto appeso. Il server
+         * di adb tiene d'occhio i suoi pannelli con un colpetto al secondo:
+         * dopo una decina di secondi senza risposta — il Wi-Fi che si pianta
+         * un attimo — li segna «offline» e riprova per conto suo, coi suoi
+         * tempi: provato col vero adb 34, fino a un minuto dopo che il
+         * pannello e' tornato. Intanto a ogni `connect` risponde «already
+         * connected». Era il «Riavvia» fermo al primo passo su «Il pannello
+         * non risponde», col pannello acceso e collegato alla casa.
+         *
+         * Prima si prova a staccarlo e a ricollegarsi da capo, una volta: per
+         * un collegamento mai nato (una porta aperta e muta) basta. Uno che
+         * il server sta gia' riprendendo, invece, non si lascia staccare
+         * («disconnected», ma resta in elenco) ne' sveltire (`adb reconnect`
+         * non cambia niente): si puo' solo aspettare che lo riprenda, e chi
+         * ha `pazienza` lo aspetta. Finisce in due modi: o il server lo
+         * riprende («device»), o lo lascia cadere dall'elenco — e allora un
+         * `connect` nuovo va subito. */
+        if (stato === "offline" && /already connected/i.test(detto)) {
+          if (!daCapo) {
+            await this.stacca(indirizzo);
+            return await this.provaCollegamento(indirizzo, {
+              daCapo: true,
+              fino: Date.now() + pazienza,
+            });
+          }
+          while (Date.now() < fino) {
+            await new Promise((fatto) =>
+              setTimeout(fatto, Math.max(1, Math.min(1_000, fino - Date.now()))),
+            );
+            const ora = await this.stato(dev);
+            if (ora === "device") return { ok: true, causa: "" };
+            if (ora !== "offline")
+              return await this.provaCollegamento(indirizzo, { daCapo: true, fino });
+          }
+          return { ok: false, causa: "offline" };
+        }
         if (stato === "unauthorized" || stato === "offline")
           return { ok: false, causa: "non_autorizzato" };
         return { ok: true, causa: "" };
@@ -416,16 +481,27 @@ export class Adb {
    * pannello spento: si stacca, si ricollega e si riprova una volta. Visto
    * sul campo: un'analisi intera di «device offline» con il pannello acceso,
    * che dalla casa dava segni di vita ogni cinque secondi. */
-  async shell(indirizzo, comando, { root = false, attesa = ATTESE.shell, binario = false } = {}) {
+  /* `pazienza`: quanto aspettare che il server di adb riprenda un
+   * collegamento caduto (vedi `provaCollegamento`) prima di arrendersi. Chi
+   * guarda proprio se il pannello e' andato giu' (il riavvio) la mette a 0. */
+  async shell(
+    indirizzo,
+    comando,
+    { root = false, attesa = ATTESE.shell, binario = false, pazienza = 15_000 } = {},
+  ) {
     const dev = this._dev(indirizzo);
     const riga = root ? `su -c ${scappa(comando)}` : comando;
     const prova = () => this.comando(["-s", dev, "exec-out", riga], { attesa, binario });
     try {
       return await prova();
     } catch (errore) {
-      if (errore?.causa !== "offline") throw errore;
+      /* Lo stesso per «device … not found» («staccato»): un altro lavoro ha
+       * chiuso il collegamento (la fine di un'analisi, una ricerca in rete).
+       * In tutti e due i casi il comando non e' nemmeno partito: rifarlo non
+       * lo fa due volte. Non cosi' per uno caduto a meta' («caduto»). */
+      if (errore?.causa !== "offline" && errore?.causa !== "staccato") throw errore;
       await this.stacca(indirizzo);
-      if (!(await this.connetti(indirizzo).catch(() => false))) throw errore;
+      if (!(await this.connetti(indirizzo, { pazienza }).catch(() => false))) throw errore;
       return prova();
     }
   }
@@ -762,6 +838,12 @@ export class Adb {
       fermo = this.fermoDellaCopia,
       attesa = ATTESE.push,
       attesaDelCollegamento = 20_000,
+      /* Da quale byte: una copia fermata a meta' riprende da li', e il
+       * pannello accoda (`>>`) invece di ricominciare. */
+      da = 0,
+      /* Chi guarda la copia da fuori (la misura sul pannello) la ferma da
+       * qui: causa «fermo». */
+      segnale = null,
     } = {},
   ) {
     return new Promise((risolvi, rifiuta) => {
@@ -778,6 +860,7 @@ export class Adb {
         clearTimeout(scade);
         clearTimeout(nessuno);
         clearInterval(guardia);
+        segnale?.removeEventListener?.("abort", fermata);
         try {
           server.close();
         } catch (_e) {
@@ -786,16 +869,26 @@ export class Adb {
         /* Andato tutto: `nc` sul pannello sta finendo di scrivere, e chiudere
          * adesso la sua sessione potrebbe tagliargli la coda. La si chiude
          * dopo, quando chi chiama ha gia' guardato la misura. */
-        const chiudi = () => proc?.kill?.("SIGKILL");
+        let dopo = null;
+        const chiudi = () => {
+          clearTimeout(dopo);
+          presa?.destroy();
+          proc?.kill?.("SIGKILL");
+        };
         if (errore) {
           chiudi();
-          presa?.destroy();
           rifiuta(errore);
         } else {
-          setTimeout(chiudi, 30_000).unref?.();
+          dopo = setTimeout(chiudi, 30_000);
+          dopo.unref?.();
+          /* `chiudi`: chi chiama, guardata la misura, chiude subito. Prima di
+           * riprovare per un'altra strada non deve restare un `nc` che scrive
+           * ancora nello stesso file. Fuori dal JSON. */
+          Object.defineProperty(esito, "chiudi", { value: chiudi, enumerable: false });
           risolvi(esito);
         }
       };
+      const fermata = () => fine(new ErroreAdb("l'invio e' stato fermato", { causa: "fermo" }));
       const scade = setTimeout(
         () => fine(new ErroreAdb("l'invio ci ha messo troppo", { causa: "tempo" })),
         attesa,
@@ -820,6 +913,11 @@ export class Adb {
         },
         Math.min(5_000, Math.max(50, fermo / 3)),
       );
+      if (segnale?.aborted) {
+        fermata();
+        return;
+      }
+      segnale?.addEventListener?.("abort", fermata, { once: true });
       server.on("error", (e) =>
         fine(new ErroreAdb(`invio diretto: ${e.message}`, { causa: "diretta" })),
       );
@@ -831,10 +929,13 @@ export class Adb {
         s.on("data", () => {
           /* Il pannello non manda niente: se manda, si ignora. */
         });
+        /* Collegato, e poi caduto: e' la rete, non la strada diretta che
+         * manca («diretta» e' per chi non si collega affatto). */
         s.on("error", (e) =>
-          fine(new ErroreAdb(`invio diretto: ${e.message}`, { causa: "diretta" })),
+          fine(new ErroreAdb(`invio diretto: ${e.message}`, { causa: "caduto" })),
         );
-        const leggi = createReadStream(locale);
+        const leggi = createReadStream(locale, { start: da });
+        mandati = da;
         leggi.on("data", (pezzo) => {
           mandati += pezzo.length;
           ultimoDato = Date.now();
@@ -854,7 +955,11 @@ export class Adb {
       });
       server.listen(0, "0.0.0.0", () => {
         const porta = server.address().port;
-        const riga = `sleep 900 | ${nc} ${verso} ${porta} > ${scappa(remoto)}`;
+        /* Lo `sleep` dura quanto puo' durare la copia. Era fisso a 900 s: a
+         * 0,02 MB/s 26 MB sono piu' di venti minuti, e al quindicesimo `nc`
+         * restava senza il suo ingresso. */
+        const tenuta = Math.max(900, Math.ceil(attesa / 1000) + 60);
+        const riga = `sleep ${tenuta} | ${nc} ${verso} ${porta} ${da > 0 ? ">>" : ">"} ${scappa(remoto)}`;
         try {
           proc = this.avvia(
             this.programma,
@@ -888,9 +993,101 @@ export class Adb {
     });
   }
 
-  push(indirizzo, daLocale, aRemoto) {
-    return this.comando(["-s", this._dev(indirizzo), "push", daLocale, aRemoto], {
-      attesa: ATTESE.push,
+  /* `attesa`: chi guarda da se' che la copia avanzi (`Installatore`, che legge
+   * la misura sul pannello) puo' allungarla — dieci minuti fissi non bastano
+   * a 26 MB su un Wi-Fi a 0,02 MB/s, che pure va avanti. */
+  push(indirizzo, daLocale, aRemoto, { attesa = ATTESE.push } = {}) {
+    return this.comando(["-s", this._dev(indirizzo), "push", daLocale, aRemoto], { attesa });
+  }
+
+  /* Accoda a un file del pannello il resto di un file di qui, da `da` byte in
+   * poi (`adb exec-in "cat >> file"`): e' la copia che si puo' **riprendere**.
+   * `adb push` ricomincia sempre da zero, e se cade a meta' il pannello
+   * cancella quello che era arrivato; qui quello che e' arrivato resta, e il
+   * giro dopo manda solo quello che manca. Torna { byte } quando adb ha preso
+   * tutto: gli ultimi byte sono ancora in viaggio, e che siano arrivati lo
+   * guarda chi chiama, dalla misura sul pannello. `segnale` (un AbortSignal)
+   * la ferma: causa «fermo». */
+  appendi(indirizzo, locale, remoto, { da = 0, attesa = ATTESE.push, segnale = null } = {}) {
+    this._preparaLaChiave();
+    return new Promise((risolvi, rifiuta) => {
+      let proc;
+      try {
+        proc = this.avvia(
+          this.programma,
+          /* Da zero si scrive da capo (`>`): un avanzo che non si e' riusciti
+           * a togliere non resta sotto ai byte nuovi. */
+          ["-s", this._dev(indirizzo), "exec-in", `cat ${da > 0 ? ">>" : ">"} ${scappa(remoto)}`],
+          { stdio: ["pipe", "ignore", "pipe"], env: this._ambiente() },
+        );
+      } catch (errore) {
+        rifiuta(new ErroreAdb(`adb non si avvia: ${errore.message}`, { causa: "niente_adb" }));
+        return;
+      }
+      let finito = false;
+      let mandati = 0;
+      const errori = [];
+      const leggi = createReadStream(locale, { start: da });
+      const fine = (errore) => {
+        if (finito) return;
+        finito = true;
+        clearTimeout(scade);
+        segnale?.removeEventListener?.("abort", ferma);
+        leggi.destroy();
+        if (errore) {
+          try {
+            proc.kill?.("SIGKILL");
+          } catch (_e) {
+            /* Gia' morto. */
+          }
+          rifiuta(errore);
+        } else risolvi({ byte: mandati });
+      };
+      const ferma = () => fine(new ErroreAdb("la copia e' stata fermata", { causa: "fermo" }));
+      const scade = setTimeout(
+        () => fine(new ErroreAdb("la copia ci ha messo troppo", { causa: "tempo" })),
+        attesa,
+      );
+      if (segnale?.aborted) {
+        ferma();
+        return;
+      }
+      segnale?.addEventListener?.("abort", ferma, { once: true });
+      proc.on("error", (errore) =>
+        fine(
+          new ErroreAdb(
+            errore.code === "ENOENT"
+              ? "adb non e' installato in questo add-on"
+              : `adb: ${errore.message}`,
+            { causa: errore.code === "ENOENT" ? "niente_adb" : "" },
+          ),
+        ),
+      );
+      proc.stderr?.on?.("data", (p) => errori.push(p));
+      proc.stdin?.on?.("error", () => {
+        /* adb se n'e' andato: lo dice `close`, col suo perche'. */
+      });
+      leggi.on("data", (pezzo) => {
+        mandati += pezzo.length;
+        if (!proc.stdin.write(pezzo)) {
+          leggi.pause();
+          proc.stdin.once("drain", () => leggi.resume());
+        }
+      });
+      leggi.on("error", (e) =>
+        fine(new ErroreAdb(`non riesco a leggere ${locale}: ${e.message}`, { causa: "file" })),
+      );
+      leggi.on("end", () => proc.stdin.end());
+      proc.on("close", (codice) => {
+        const testo = Buffer.concat(errori).toString("utf8");
+        if (codice !== 0 || perche(testo))
+          return fine(
+            new ErroreAdb(testo.trim().split("\n")[0] || `adb e' uscito con ${codice}`, {
+              uscita: testo,
+            }),
+          );
+        fine(null);
+      });
     });
   }
 

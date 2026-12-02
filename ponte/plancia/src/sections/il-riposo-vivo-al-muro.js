@@ -686,6 +686,46 @@ function animaLaCornice(riposo) {
   return true;
 }
 
+/* Il fondo della foto intera: la stessa foto, sfocata e scurita, che riempie
+ * lo schermo dietro di lei.
+ *
+ * Prima era la foto una seconda volta, con `filter:blur(24px)` nel foglio di
+ * stile: il browser la sfocava a schermo intero ogni volta che dipingeva quel
+ * pezzo, e per farlo decodificava la foto una seconda volta, a un'altra
+ * misura. Di uno sfondo sfocato pero' i particolari non si vedono: lo si
+ * dipinge una volta sola su una tela otto volte piu' piccola, sfocata otto
+ * volte di meno, e il browser poi la allarga e basta. Misurato sul 120,
+ * entrando nel riposo con una foto in piedi: 10 ms di raster invece di 52, e
+ * 15 di decodifica invece di 30.
+ *
+ * Torna la tela, o `null` dove la tela non sa sfocare (`filter` nel contesto
+ * non c'e' dappertutto): li' resta la foto col suo filtro. */
+const RIDUZIONE_DEL_FONDO = 8;
+const SFOCATURA_DEL_FONDO = 24;
+
+export function fondoDipinto(foto, larghezza, altezza, documento = doc) {
+  const fw = Number(foto?.naturalWidth) || 0;
+  const fh = Number(foto?.naturalHeight) || 0;
+  if (!(fw > 0 && fh > 0 && larghezza > 0 && altezza > 0)) return null;
+  const tela = documento?.createElement?.("canvas");
+  const x = tela?.getContext?.("2d");
+  if (!x || typeof x.filter !== "string") return null;
+  tela.width = Math.max(1, Math.round(larghezza / RIDUZIONE_DEL_FONDO));
+  tela.height = Math.max(1, Math.round(altezza / RIDUZIONE_DEL_FONDO));
+  /* Riempie la tela come `object-fit:cover`: al centro, tagliando il di piu'. */
+  const k = Math.max(tela.width / fw, tela.height / fh);
+  const w = fw * k;
+  const h = fh * k;
+  try {
+    x.filter = `blur(${SFOCATURA_DEL_FONDO / RIDUZIONE_DEL_FONDO}px) brightness(.62) saturate(1.15)`;
+    x.drawImage(foto, (tela.width - w) / 2, (tela.height - h) / 2, w, h);
+  } catch (_errore) {
+    return null;
+  }
+  tela.className = "mu-foto-fondo";
+  return tela;
+}
+
 function prossima(c, fra) {
   root.clearTimeout?.(c.timer);
   c.timer = root.setTimeout?.(() => {
@@ -733,8 +773,11 @@ async function mostraLaProssima(c, tentativi = 0) {
   img.className = intera ? "mu-foto mu-foto-intera" : "mu-foto";
   img.dataset.muFoto = dopo.nome;
   if (intera) {
-    const fondo = foto.cloneNode();
-    fondo.className = "mu-foto-fondo";
+    let fondo = fondoDipinto(foto, c.posto.clientWidth, c.posto.clientHeight);
+    if (!fondo) {
+      fondo = foto.cloneNode();
+      fondo.className = "mu-foto-fondo";
+    }
     img.append(fondo);
   }
   img.append(foto);
@@ -790,6 +833,11 @@ ${muro} .mu-vivo-blocco .mu-riposo-aree{color:rgba(255,255,255,.9)}
 ${muro} .mu-vivo-blocco .mu-riposo-aree b{color:#fff}
 ${muro} .mu-vivo-blocco .mu-tocca{color:rgba(255,255,255,.75);opacity:1}
 ${muro} .mu-vivo-blocco .mu-riposo-consiglio{text-shadow:none}
+/* Sul pannello leggero il blocco dell'ora c'e' subito, senza la dissolvenza
+ * d'ingresso («mu-appari»): e' un'animazione d'opacita', la fa il compositore,
+ * ma sono due secondi di quadri composti a tutto schermo (misurato: 110 contro
+ * 1 o 2) e uno strato che, col \`both\`, resta per sempre. */
+${muro}[data-leggero="1"] .mu-vivo-blocco,${muro}[data-leggero="1"] .mu-cornice-blocco{animation:none}
 /* La cornice: le foto una sull'altra, il velo in basso per leggere l'ora. */
 ${muro} .mu-cornice-foto{position:absolute;inset:0;overflow:hidden}
 ${muro} .mu-cornice-foto .mu-foto{position:absolute;inset:0;overflow:hidden;will-change:transform,opacity;
@@ -799,6 +847,8 @@ ${muro} .mu-foto-intera>.mu-foto-img{object-fit:contain}
 /* Il fondo della foto intera: la stessa foto, sfocata una volta sola (non si
  * muove da sola: si muove col suo quadro). */
 ${muro} .mu-foto-fondo{transform:scale(1.2);filter:blur(24px) brightness(.62) saturate(1.15)}
+/* Dipinto su una tela (\`fondoDipinto\`) e' gia' sfocato: qui si allarga e basta. */
+${muro} .mu-foto>canvas.mu-foto-fondo{position:absolute;inset:0;width:100%;height:100%;filter:none}
 ${muro} .mu-cornice-velo{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;
   background:linear-gradient(0deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.28) 45%,rgba(0,0,0,0) 100%)}
 ${muro} .mu-riposo.mu-cornice .mu-cornice-blocco{left:5.5%;top:auto;bottom:7%;align-items:flex-start;gap:4px;max-width:min(88%,900px);

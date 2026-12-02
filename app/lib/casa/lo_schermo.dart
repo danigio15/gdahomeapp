@@ -46,6 +46,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../misure/polso.dart';
 import 'la_finestra.dart' show canaleDellaFinestra;
 
 /// Il nome del canale che la plancia cerca.
@@ -434,6 +435,7 @@ Future<void> _accordaISensori() async {
  * `{tipo: "prossimita", vicino: true}`. */
 Future<Object?> _dalSensore(MethodCall chiamata) async {
   if (chiamata.method != 'sensore') return null;
+  Polso.io.lettureDeiSensori += 1;
   final detto = chiamata.arguments;
   if (detto is! Map) return null;
   await loSchermoSente(

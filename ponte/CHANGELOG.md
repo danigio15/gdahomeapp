@@ -14,6 +14,39 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.83
+
+- **Pannello a muro, la plancia torna a disegnarsi come prima.** Sugli
+  NSPanel mostrarla direttamente con Android la rendeva più lenta (il doppio
+  del tempo per ogni immagine): torna il modo di prima, più fluido su questi
+  pannelli.
+- **Pannello a muro, meno lavoro per disegnare.** Sui pannelli la pagina
+  Energia non tiene più il pannello occupato a ridisegnare: i trattini del
+  flusso restano fermi e la pagina si apre in un attimo. La pagina Luci usa
+  meno strati, il riposo entra senza dissolvenza e lo sfondo sfocato della
+  cornice si disegna una volta sola. L'aspetto resta lo stesso.
+- **Pannelli a muro, un lavoro alla volta.** Aggiornamento, analisi,
+  riavvio e logo non si accavallano più sullo stesso pannello: chi arriva
+  dopo si sente dire cosa c'è in corso. Un aggiornamento fallito si
+  riprova al giro dopo invece di lasciare il pannello «occupato».
+- **Pannelli a muro, le copie riprendono da dove erano.** Su una rete lenta
+  la copia dell'app non si taglia più dopo dieci minuti: va avanti finché
+  avanza, riprende dal punto in cui era arrivata e alla fine si controlla
+  che sia intera.
+- **Pannelli a muro, «non risponde» detto meglio.** Dopo un'interruzione
+  del Wi-Fi l'add-on aspetta fino a un minuto che il pannello torni
+  raggiungibile, e distingue un pannello spento da uno con l'ADB chiuso o
+  da autorizzare.
+- **Installazione su pannelli e tablet non conosciuti, più prudente.** La
+  pulizia non tocca più l'installatore di pacchetti di Android, la WebView
+  e la tastiera in uso anche se aggiornate, né le sovrapposizioni di
+  sistema; l'ADB di rete si fissa prima di togliere qualcosa. Sui
+  dispositivi che non sono NSPanel né Shelly la verifica mostra in giallo
+  cosa verrebbe tolto.
+- **Analisi del pannello più completa.** Dice quanti dati arrivano dalla
+  casa, quanti arrivano due volte e quanti fotogrammi disegna il pannello:
+  servono a misurare le prossime migliorie prima di farle uscire.
+
 ## 1.19.82
 
 - **Analisi del pannello completa anche con un Wi-Fi in difficoltà.** La

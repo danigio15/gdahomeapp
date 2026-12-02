@@ -1417,7 +1417,11 @@ class RiquadroDellaPlanciaState extends State<RiquadroDellaPlancia> {
   Widget build(BuildContext context) => riquadro.riquadroDelWebView(
     _controllore!,
     ibrido: widget.ibrido,
-    nativo: sulMuro,
+    /* Spenta: sull'NSPanel la plancia mostrata da Android disegnava piu'
+     * piano della tessitura di Flutter (a riposo, con la cornice: 48 ms a
+     * immagine invece di 25, tutte in ritardo invece di quattro su dieci).
+     * Il codice resta (`riquadro/nativa.dart`) per provarla altrove. */
+    nativo: false,
   );
 }
 

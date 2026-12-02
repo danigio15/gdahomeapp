@@ -150,3 +150,87 @@ test("il nome della luce sta su due righe prima dei puntini", async () => {
   assert.match(regola, /white-space:normal/);
   assert.doesNotMatch(regola, /white-space:nowrap/);
 });
+
+/* ── Dalla misura del disegno ──────────────────────────────────────────────
+ *
+ * Con lo stesso motore della WebView del pannello (Chrome 129) si e' contato
+ * non lo script ma il disegno: quanti quadri si dipingono, quanti strati si
+ * compongono, quanto costa rasterizzarli. Queste prove tengono ferme le
+ * correzioni che la misura ha chiesto. */
+const regola = (foglio, selettore) =>
+  foglio
+    .split("\n")
+    .filter((riga) => riga.includes(selettore))
+    .join("\n");
+
+test("sul pannello leggero i trattini del flusso stanno fermi e l'SVG non ha uno strato suo", () => {
+  /* Un giro solo di `stroke-dashoffset` erano cento quadri dipinti dal filo
+   * principale a ogni ingresso nella pagina Energia. */
+  assert.match(muro, /\[data-leggero="1"\] \.mu-fl-scia\{animation:none\}/);
+  assert.match(muro, /\[data-leggero="1"\] \.mu-fl-svg\{will-change:auto\}/);
+  /* Dopo la regola che li fa correre: a parita' di peso vince l'ultima. */
+  assert.ok(
+    muro.indexOf('[data-leggero="1"] .mu-fl-scia{animation:none}') >
+      muro.indexOf(".mu-fl-scia{fill:none"),
+  );
+  /* Dove non e' leggero corrono come prima. */
+  assert.match(muro, /\.mu-fl-scia\{[^}]*animation:mu-fl-corre 1\.6s linear infinite\}/);
+});
+
+test("il riempimento della luce ha uno strato suo solo sotto il dito che trascina", () => {
+  /* Sempre acceso, `will-change` faceva di ogni luce tre strati. */
+  const riempimento = regola(muro, ".mu-luce-a .mu-luce-riempi{position:absolute");
+  assert.ok(riempimento, "la regola del riempimento c'e'");
+  assert.doesNotMatch(riempimento, /will-change/);
+  assert.match(muro, /\.mu-luce-a\.mu-trascina \.mu-luce-riempi\{will-change:transform\}/);
+  assert.match(muro, /g\.carta\.classList\.add\("mu-trascina"\)/);
+  assert.match(muro, /g\.carta\.classList\.remove\("mu-trascina"\)/);
+});
+
+test("sul pannello leggero il blocco del riposo vivo c'e' subito, senza dissolvenza", async () => {
+  const { stileDelRiposoVivo } = await import("../src/sections/il-riposo-vivo-al-muro.js");
+  const foglio = stileDelRiposoVivo("#x");
+  assert.match(
+    foglio,
+    /#x\[data-leggero="1"\] \.mu-vivo-blocco,#x\[data-leggero="1"\] \.mu-cornice-blocco\{animation:none\}/,
+  );
+});
+
+test("il fondo della foto intera si dipinge una volta, su una tela piccola gia' sfocata", async () => {
+  const { fondoDipinto, stileDelRiposoVivo } =
+    await import("../src/sections/il-riposo-vivo-al-muro.js");
+  const disegni = [];
+  const tela = {
+    width: 0,
+    height: 0,
+    className: "",
+    getContext: () => ({
+      filter: "none",
+      drawImage(...argomenti) {
+        disegni.push({ filtro: this.filter, argomenti });
+      },
+    }),
+  };
+  const documento = { createElement: (nome) => (nome === "canvas" ? tela : null) };
+  /* Una foto in piedi su uno schermo sdraiato da 890×500. */
+  const foto = { naturalWidth: 1280, naturalHeight: 1920 };
+  assert.equal(fondoDipinto(foto, 890, 500, documento), tela);
+  assert.equal(tela.className, "mu-foto-fondo");
+  /* Un ottavo dello schermo, e un ottavo della sfocatura di prima (24px). */
+  assert.deepEqual([tela.width, tela.height], [111, 63]);
+  assert.equal(disegni.length, 1);
+  assert.equal(disegni[0].filtro, "blur(3px) brightness(.62) saturate(1.15)");
+  /* Riempie la tela come `object-fit:cover`: larga quanto lei, al centro. */
+  const [, x, y, w, h] = disegni[0].argomenti;
+  assert.equal(x, 0);
+  assert.equal(w, 111);
+  assert.ok(Math.abs(h - 166.5) < 0.01);
+  assert.ok(Math.abs(y - (63 - 166.5) / 2) < 0.01);
+  /* Dove la tela non sa sfocare, o la foto non ha misure, resta com'era. */
+  const senzaFiltro = { createElement: () => ({ getContext: () => ({ drawImage() {} }) }) };
+  assert.equal(fondoDipinto(foto, 890, 500, senzaFiltro), null);
+  assert.equal(fondoDipinto({ naturalWidth: 0, naturalHeight: 0 }, 890, 500, documento), null);
+  assert.equal(fondoDipinto(foto, 0, 0, documento), null);
+  /* La tela non si sfoca una seconda volta nel foglio di stile. */
+  assert.match(stileDelRiposoVivo("#x"), /#x \.mu-foto>canvas\.mu-foto-fondo\{[^}]*filter:none\}/);
+});
