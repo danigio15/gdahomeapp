@@ -277,6 +277,7 @@ function filoNelPonte({ setaccio: opzioni, mucchio = false } = {}) {
   const collegamento = ponte.accogli(presa, { da: "192.0.2.10", mucchio });
   return {
     collegamento,
+    ponte,
     alTelefono,
     allaCasa,
     dalTelefono: (t) => presa.onMessaggio(t),
@@ -307,6 +308,12 @@ test("nel ponte: la pagina chiede, il ponte setaccia, e il tenuto parte in mucch
   for (let i = 0; i < 70; i += 1) f.dallaCasa(evento(5, `sensor.rumore_${i}`));
   assert.equal(f.alTelefono.length, prima + 1, "al telefono solo la luce");
   assert.equal(f.collegamento.setaccio.stato().tenutiAdesso, 70);
+  /* L'analisi del pannello lo vede, da `comeECollegato`. */
+  const visto = f.ponte.comeECollegato("pannello-1")[0].setaccio;
+  assert.equal(visto.attivo, true);
+  assert.equal(visto.entita, 1);
+  assert.equal(visto.passati, 1);
+  assert.equal(visto.tenuti, 70);
 
   /* La pagina esce dal pannello: tutto quello che si teneva parte, in due
    * mucchi (al massimo sessanta per mucchio). */
