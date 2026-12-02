@@ -3714,9 +3714,6 @@ export class Installatore {
         `ping -c 5 -i 0.3 -W 1 ${casa} | tail -n 2; echo "-- pacchetti grandi (1500 byte):"; ping -c 5 -i 0.3 -W 1 -s 1472 ${casa} | tail -n 2`,
         false,
       );
-      righe.push(
-        `== Velocita' della rete ==\n${await entro(this._misuraLaRete(indirizzo), 150_000)}`,
-      );
     }
     await chiedi(
       "Abbinamento",
@@ -3774,6 +3771,14 @@ export class Installatore {
       true,
       40_000,
     );
+    /* La velocita' della rete per ultima: manda dei megabyte avanti e
+     * indietro, e su un Wi-Fi in difficolta' tiene occupato il pannello per
+     * minuti. Era a meta', e dopo di lei ogni domanda «ci ha messo troppo»
+     * (l'analisi del Salone): adesso non guasta piu' le altre. */
+    if (casa)
+      righe.push(
+        `== Velocita' della rete ==\n${await entro(this._misuraLaRete(indirizzo), 120_000)}`,
+      );
     await this.adb.stacca(indirizzo);
     return righe.join("\n\n");
   }
