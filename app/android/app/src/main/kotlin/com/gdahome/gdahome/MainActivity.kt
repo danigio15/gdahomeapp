@@ -2,6 +2,7 @@ package com.gdahome.gdahome
 
 import android.Manifest
 import android.app.KeyguardManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -9,6 +10,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
@@ -22,10 +25,12 @@ import com.gdahome.gdahome.salute.LaSaluteAdAppChiusa
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.embedding.engine.renderer.FlutterUiDisplayListener
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
 import com.gdahome.gdahome.sensori.Prossimita
+import java.lang.ref.WeakReference
 
 /*
  * Una FlutterFragmentActivity e non una FlutterActivity.
@@ -35,7 +40,7 @@ import com.gdahome.gdahome.sensori.Prossimita
  * FlutterActivity normale il volto e l'impronta non falliscono con un errore
  * chiaro — sollevano `no_fragment_activity`, che e' un guasto e non un «no».
  */
-class MainActivity : FlutterFragmentActivity() {
+class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
     /*
      * Nella versione col navigatore in auto il motore e' uno per il telefono
      * e per la macchina, e lo tiene `IlNavigatoreInAuto`: se Android Auto
@@ -66,7 +71,20 @@ class MainActivity : FlutterFragmentActivity() {
      * `Servitore.margini`), come su Android 15.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
-        if (IlNavigatoreInAuto.acceso(this)) IlNavigatoreInAuto.motore(this)
+        motoreSuo = intent?.getBooleanExtra(MOTORE_SUO, false) == true
+        riaperta = intent?.getBooleanExtra(RIAPERTA, false) == true
+        if (IlNavigatoreInAuto.acceso(this) && !motoreSuo) evitaIlMotoreCheNonDisegna()
+        if (IlNavigatoreInAuto.acceso(this) && !motoreSuo) {
+            /* Nel registro, prima di prenderlo: com'era il motore che si
+             * trova. «acceso da auto» e' quello che Android Auto ha acceso
+             * senza schermo, ed e' il caso da guardare quando l'app resta sul
+             * marchio. */
+            Log.i(TAG, "GdAHome avvio: activity, motore condiviso: ${IlNavigatoreInAuto.comeEAcceso()}")
+            motoreGiaAcceso = FlutterEngineCache.getInstance().contains(IlNavigatoreInAuto.MOTORE)
+            IlNavigatoreInAuto.motore(this)
+        } else {
+            Log.i(TAG, "GdAHome avvio: activity, motore suo" + if (riaperta) " (riaperta dalla guardia)" else "")
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         /* Sul pannello il Wi-Fi resta sveglio (`rete/LaReteSveglia`); sul
@@ -75,7 +93,195 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun getCachedEngineId(): String? =
-        if (IlNavigatoreInAuto.acceso(this)) IlNavigatoreInAuto.MOTORE else super.getCachedEngineId()
+        if (IlNavigatoreInAuto.acceso(this) && !motoreSuo) IlNavigatoreInAuto.MOTORE else super.getCachedEngineId()
+
+    /* ─── La guardia del primo disegno ───────────────────────────────────
+     *
+     * Dal campo: l'app aperta dopo aver guidato con Android Auto restava sul
+     * marchio del sistema, il fondo scuro col logo, «non si ricollega», e ne
+     * usciva solo riavviando il telefono. Il marchio resta finche' Flutter
+     * non disegna il primo fotogramma (`delayFirstAndroidViewDraw` di
+     * FlutterFragment): se il motore che si prende per nome non disegna — il
+     * suo Dart fermo, o fermo prima di `runApp`, o rimasto in uno stato da
+     * cui non esce — nessuno lo dice, e il motore resta li', acceso per
+     * l'auto e col processo tenuto su dal servizio in primo piano della
+     * posizione. Ogni apertura ritrovava lo stesso motore.
+     *
+     * Adesso, se dopo [attesaDelPrimoDisegno] con l'activity davanti il
+     * primo fotogramma non c'e':
+     *  1. si scrive nel registro (`GdAHome avvio:`), con chi ha acceso il
+     *     motore e da quanto;
+     *  2. si chiede al Dart «ci sei?» (`gdahome/avvio`): se risponde, nel
+     *     registro va il suo diario dell'avvio, che dice dove si e' fermato;
+     *  3. col motore condiviso, si riparte. Se si e' in macchina e il Dart
+     *     risponde, il motore resta all'auto — il viaggio in corso e' li' —
+     *     e il telefono riparte con un motore suo. Altrimenti il motore si
+     *     toglie dalla cache e se ne accende uno nuovo, per il telefono e per
+     *     l'auto (`IlNavigatoreInAuto.motore` ricollega i canali dell'auto
+     *     al nuovo, e il suo Dart chiede da se' se si e' in macchina).
+     *
+     * Quello vecchio si spegne solo se il suo Dart ha risposto: spegnere un
+     * motore aspetta il suo filo del Dart, e se quel filo e' fermo l'activity
+     * si fermerebbe con lui. Uno che non risponde resta acceso fuori dalla
+     * cache, e se ne va col processo.
+     *
+     * Si rifa' una volta per apertura (l'activity riaperta dalla guardia non
+     * riprova) e al piu' [QUANTE_RIPARTENZE] volte per processo: un motore
+     * nuovo che non disegna nemmeno lui non e' un motore rimasto storto, e
+     * ripartire ancora non servirebbe. Col motore suo (la gdahome senza
+     * navigatore, il pannello a muro) si scrive nel registro e basta. */
+    private val orologio = Handler(Looper.getMainLooper())
+    private var motoreSuo = false
+    private var riaperta = false
+    private var motoreGiaAcceso = false
+    private var disegnato = false
+    private var motoreAttaccato: FlutterEngine? = null
+    private var motoreDaSpegnere: FlutterEngine? = null
+    private var davantiDa = 0L
+
+    private val guardiaDelPrimoDisegno = Runnable { primoDisegnoInRitardo() }
+
+    /* Il motore che era gia' acceso ha gia' fatto partire il Dart: il primo
+     * disegno e' questione di un attimo. Uno acceso adesso deve partire da
+     * zero, e un telefono lento ci mette di piu'. */
+    private val attesaDelPrimoDisegno: Long
+        get() = if (motoreGiaAcceso) 10_000L else 20_000L
+
+    override fun onFlutterUiDisplayed() {
+        if (!disegnato && davantiDa != 0L) {
+            Log.i(TAG, "GdAHome avvio: primo fotogramma dopo ${SystemClock.elapsedRealtime() - davantiDa} ms")
+        }
+        disegnato = true
+        orologio.removeCallbacks(guardiaDelPrimoDisegno)
+    }
+
+    /* La superficie se n'e' andata (l'app dietro, lo schermo spento): al
+     * ritorno deve disegnare di nuovo, e la guardia torna a guardare. */
+    override fun onFlutterUiNoLongerDisplayed() {
+        disegnato = false
+    }
+
+    private fun primoDisegnoInRitardo() {
+        if (disegnato || isFinishing || isDestroyed) return
+        val motore = motoreAttaccato ?: return
+        val condiviso = IlNavigatoreInAuto.acceso(this) && !motoreSuo
+        val quale = if (condiviso) "condiviso, ${IlNavigatoreInAuto.comeEAcceso()}" else "suo"
+        Log.w(TAG, "GdAHome avvio: nessun fotogramma dopo ${attesaDelPrimoDisegno / 1000}s (motore $quale)")
+        var risposto = false
+        fun detto(cosa: String, vivo: Boolean) {
+            if (risposto) return
+            risposto = true
+            Log.w(TAG, "GdAHome avvio: $cosa")
+            decidi(motore, condiviso, vivo)
+        }
+        val silenzio = Runnable { detto("il Dart non risponde", false) }
+        orologio.postDelayed(silenzio, ATTESA_DEL_DART)
+        try {
+            MethodChannel(motore.dartExecutor.binaryMessenger, AVVIO).invokeMethod(
+                "ciSei",
+                null,
+                object : MethodChannel.Result {
+                    override fun success(risultato: Any?) {
+                        orologio.removeCallbacks(silenzio)
+                        detto("il Dart risponde: $risultato", true)
+                    }
+
+                    override fun error(
+                        codice: String,
+                        messaggio: String?,
+                        dettagli: Any?,
+                    ) {
+                        orologio.removeCallbacks(silenzio)
+                        detto("il Dart risponde con un errore: $codice $messaggio", true)
+                    }
+
+                    /* Risponde, ma la domanda non la conosce: il Dart c'e', e
+                     * non e' ancora arrivato ad ascoltarla. */
+                    override fun notImplemented() {
+                        orologio.removeCallbacks(silenzio)
+                        detto("il Dart risponde, ma non ascolta ancora la domanda", true)
+                    }
+                },
+            )
+        } catch (errore: Exception) {
+            orologio.removeCallbacks(silenzio)
+            detto("la domanda al Dart non parte: $errore", false)
+        }
+    }
+
+    private fun decidi(
+        motore: FlutterEngine,
+        condiviso: Boolean,
+        dartVivo: Boolean,
+    ) {
+        if (disegnato || isFinishing || isDestroyed) {
+            Log.i(TAG, "GdAHome avvio: intanto ha disegnato, non si rifà niente")
+            return
+        }
+        if (!condiviso || riaperta || ripartenze >= QUANTE_RIPARTENZE) {
+            Log.w(TAG, "GdAHome avvio: non si riparte (condiviso: $condiviso, riaperta: $riaperta, ripartenze: $ripartenze)")
+            return
+        }
+        ripartenze += 1
+        if (dartVivo && IlNavigatoreInAuto.inMacchina) {
+            Log.w(TAG, "GdAHome avvio: in auto il motore resta all'auto, il telefono riparte con un motore suo")
+            nonDisegna = WeakReference(motore)
+            riapri(suo = true)
+            return
+        }
+        Log.w(TAG, "GdAHome avvio: si riparte con un motore nuovo (il vecchio si spegne: $dartVivo)")
+        IlNavigatoreInAuto.scarta(motore)
+        if (dartVivo) motoreDaSpegnere = motore
+        riapri(suo = false)
+    }
+
+    /* Il motore condiviso che la guardia ha lasciato all'auto perche' sul
+     * telefono non disegnava: finche' e' lui nella cache, le aperture dopo
+     * non aspettano di nuovo la guardia, e il telefono usa un motore suo.
+     * Scesi dalla macchina non serve piu' a nessuno: si toglie dalla cache, e
+     * il telefono torna a quello condiviso, nuovo. Non si spegne (vedi sopra:
+     * puo' essere il suo filo del disegno a essere fermo); se ne va col
+     * processo. */
+    private fun evitaIlMotoreCheNonDisegna() {
+        val quello = nonDisegna?.get() ?: return
+        if (FlutterEngineCache.getInstance().get(IlNavigatoreInAuto.MOTORE) !== quello) {
+            nonDisegna = null
+            return
+        }
+        if (IlNavigatoreInAuto.inMacchina) {
+            Log.w(TAG, "GdAHome avvio: il motore condiviso non disegnava, resta all'auto: il telefono usa un motore suo")
+            motoreSuo = true
+        } else {
+            Log.w(TAG, "GdAHome avvio: il motore che non disegnava si toglie, l'auto non c'è più")
+            IlNavigatoreInAuto.scarta(quello)
+            nonDisegna = null
+        }
+    }
+
+    /* Un'activity nuova e non `recreate()`: ricreata, il frammento di Flutter
+     * tornerebbe col nome del motore scritto dentro. Lo stesso intent: un
+     * link `gdahome://` che il motore fermo non ha letto lo legge il nuovo. */
+    private fun riapri(suo: Boolean) {
+        val nuova =
+            Intent(intent).apply {
+                setClass(this@MainActivity, MainActivity::class.java)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                putExtra(MOTORE_SUO, suo)
+                putExtra(RIAPERTA, true)
+            }
+        startActivity(nuova)
+        finish()
+    }
+
+    override fun onDestroy() {
+        orologio.removeCallbacksAndMessages(null)
+        super.onDestroy()
+        /* Dopo `super`: il frammento ha gia' staccato il motore da questa
+         * activity (`cleanUpFlutterEngine`), e il motore nuovo e' gia' nella
+         * cache al suo posto. */
+        motoreDaSpegnere?.let { runCatching { it.destroy() } }
+        motoreDaSpegnere = null
+    }
 
     /*
      * La finestra riservata, quando il lucchetto e' acceso
@@ -85,6 +291,7 @@ class MainActivity : FlutterFragmentActivity() {
      */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        motoreAttaccato = flutterEngine
         /* L'orologio Wear OS. Nella versione col navigatore in auto l'ha gia'
          * collegato `IlNavigatoreInAuto`; rifarlo non fa danni. */
         IlTramiteDellOrologio.collega(flutterEngine.dartExecutor.binaryMessenger, this)
@@ -180,12 +387,21 @@ class MainActivity : FlutterFragmentActivity() {
                         if (guardia == null || !guardia.isKeyguardLocked) {
                             risposta.success(true)
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            /* Una domanda alla volta, e una risposta sola: se
+                             * l'activity se ne va prima che il sistema
+                             * risponda, la risposta e' «no»
+                             * (`cleanUpFlutterEngine`), e il Dart non resta ad
+                             * aspettarla su un motore che sopravvive. */
+                            sbloccoInAttesa?.success(false)
+                            sbloccoInAttesa = risposta
                             guardia.requestDismissKeyguard(
                                 this,
                                 object : KeyguardManager.KeyguardDismissCallback() {
-                                    override fun onDismissSucceeded() = risposta.success(true)
-                                    override fun onDismissCancelled() = risposta.success(false)
-                                    override fun onDismissError() = risposta.success(false)
+                                    override fun onDismissSucceeded() = rispondiAlloSblocco(risposta, true)
+
+                                    override fun onDismissCancelled() = rispondiAlloSblocco(risposta, false)
+
+                                    override fun onDismissError() = rispondiAlloSblocco(risposta, false)
                                 },
                             )
                         } else {
@@ -216,6 +432,16 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private var microfonoInAttesa: MethodChannel.Result? = null
+    private var sbloccoInAttesa: MethodChannel.Result? = null
+
+    private fun rispondiAlloSblocco(
+        risposta: MethodChannel.Result,
+        si: Boolean,
+    ) {
+        if (sbloccoInAttesa !== risposta) return
+        sbloccoInAttesa = null
+        risposta.success(si)
+    }
 
     /*
      * I sensori del tablet a muro (#224), per la luminosita' del pannello:
@@ -345,11 +571,18 @@ class MainActivity : FlutterFragmentActivity() {
         super.onPause()
         (getSystemService(SENSOR_SERVICE) as? SensorManager)?.unregisterListener(ascoltatore)
         sensoriInAscolto = false
+        /* La guardia del primo disegno conta solo con l'activity davanti. */
+        orologio.removeCallbacks(guardiaDelPrimoDisegno)
     }
 
     override fun onResume() {
         super.onResume()
         if (sensoriVoluti.isNotEmpty()) accordaISensori()
+        if (!disegnato) {
+            davantiDa = SystemClock.elapsedRealtime()
+            orologio.removeCallbacks(guardiaDelPrimoDisegno)
+            orologio.postDelayed(guardiaDelPrimoDisegno, attesaDelPrimoDisegno)
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -405,6 +638,15 @@ class MainActivity : FlutterFragmentActivity() {
     /* Il motore puo' restare acceso dopo l'activity: la finestra invece e'
      * di questa, e il filo che la tocca se ne va con lei. */
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        /* Le domande ancora aperte col sistema: il motore resta acceso dopo
+         * l'activity, e un Dart che aspetta una risposta che non arriva piu'
+         * resta ad aspettarla per sempre. Si risponde «no». */
+        microfonoInAttesa?.success(false)
+        microfonoInAttesa = null
+        sbloccoInAttesa?.success(false)
+        sbloccoInAttesa = null
+        orologio.removeCallbacks(guardiaDelPrimoDisegno)
+        if (motoreAttaccato === flutterEngine) motoreAttaccato = null
         sensoriVoluti = emptySet()
         accordaISensori()
         canaleDellaFinestra = null
@@ -423,5 +665,23 @@ class MainActivity : FlutterFragmentActivity() {
     private companion object {
         const val FINESTRA = "gdahome/finestra"
         const val MICROFONO = 4201
+        const val TAG = "GdAHome"
+
+        /** Lo stesso nome di `canaleDellAvvio` in `lib/misure/diario_dell_avvio.dart`. */
+        const val AVVIO = "gdahome/avvio"
+
+        /* Gli extra dell'activity riaperta dalla guardia del primo disegno. */
+        const val MOTORE_SUO = "gdahome.motore_suo"
+        const val RIAPERTA = "gdahome.riaperta_dalla_guardia"
+
+        const val ATTESA_DEL_DART = 3_000L
+        const val QUANTE_RIPARTENZE = 2
+
+        /* Per processo: vedi la guardia del primo disegno. */
+        var ripartenze = 0
+
+        /* Vedi [evitaIlMotoreCheNonDisegna]. Debole: non tiene acceso lui
+         * un motore che nessun altro tiene. */
+        var nonDisegna: WeakReference<FlutterEngine>? = null
     }
 }

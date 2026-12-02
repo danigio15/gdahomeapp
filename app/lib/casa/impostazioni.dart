@@ -110,7 +110,17 @@ class Impostazioni {
   Stream<void> get cambiamenti => _cambiamenti.stream;
 
   /// Legge quello che c'era: si chiama una volta, all'avvio.
-  Future<void> carica() async {
+  ///
+  /// Chi la chiama mentre si sta gia' leggendo aspetta la stessa lettura:
+  /// `main` aspetta il file al piu' qualche secondo, e se tarda va avanti, e
+  /// il portone che lo trova non ancora letto lo richiede — senza questo,
+  /// due letture insieme dello stesso file.
+  Future<void> carica() =>
+      _inLettura ??= _carica().whenComplete(() => _inLettura = null);
+
+  Future<void>? _inLettura;
+
+  Future<void> _carica() async {
     try {
       final testo = await _dispensa.leggi();
       if (testo != null && testo.isNotEmpty) {

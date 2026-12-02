@@ -39,6 +39,7 @@ import '../casa/cruscotto.dart';
 import '../casa/impostazioni.dart';
 import '../casa/la_guardia.dart';
 import '../casa/zigbee.dart';
+import '../misure/diario_dell_avvio.dart';
 import '../misure/lavori.dart';
 import '../plancia/il_fondo.dart';
 import '../vestito/marchio.dart';
@@ -521,6 +522,11 @@ class _HomeState extends State<Home> {
       'schermo': Misure.io.riassunto,
       'lavori': Lavori.io.riassunto,
       'plancia': widget.impostazioni.riassunto,
+      /* Com'e' andato l'avvio, e quello di prima: dopo un riavvio del
+       * telefono e' il secondo a dire dove l'app si era fermata
+       * (`misure/diario_dell_avvio.dart`). */
+      'avvio': DiarioDellAvvio.io.riassunto,
+      if (DiarioDellAvvio.io.precedente case final prima?) 'avvio_prima': prima,
     };
   }
 
