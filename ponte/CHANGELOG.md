@@ -14,6 +14,14 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.82
+
+- **Analisi del pannello completa anche con un Wi-Fi in difficoltà.** La
+  misura della velocità della rete, che manda alcuni megabyte avanti e
+  indietro, ora è l'ultima parte dell'analisi: su un Wi-Fi lento teneva
+  occupato il pannello per minuti e tutte le parti dopo di lei restavano
+  senza risposta.
+
 ## 1.19.81
 
 - **Pannelli a muro, l'aggiornamento non resta fermo nella copia.** Se la
