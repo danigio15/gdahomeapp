@@ -8653,4 +8653,5 @@ export default Object.freeze({
   "Importing": "Bezug",
   "Producing": "Erzeugt",
   "Using": "Verbraucht",
+  "Valve ${valvola.aperta}% open": "Ventil zu ${valvola.aperta}% offen",
 });

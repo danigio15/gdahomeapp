@@ -38,6 +38,8 @@ import {
   CARTA_ALTA,
   CARTA_LARGA,
   misureDellaGrigliaRapida,
+  testoDellaCartaRapida,
+  altezzaPerIlTesto,
   STANZE_DISPOSTE,
   disegnoDellaStanzaAlMuro,
   soglieDelClimaRapido,
@@ -102,6 +104,7 @@ import {
   storiaDellaStazione,
   vistaDelMeteo,
 } from "./meteo-section.js";
+import { letturaValvola } from "../core/valvola-trv.js";
 import { oggettoWidget } from "../core/oggetti-widget.js";
 import { CHIAVE_FESTE, festePulite, luciAccese } from "../core/feste.js";
 import { cieloDellaScena } from "../core/scena-delle-luci.js";
@@ -2521,7 +2524,7 @@ function stanzaDellUnita(unita) {
  * appena fatto che vale finche' Home Assistant non risponde. */
 function comeStaIlTastoRapido(unita, modo) {
   const id = clean(unita?.entity);
-  for (const sensore of [unita?.consumo].map(clean).filter(Boolean)) segna(sensore);
+  for (const sensore of [unita?.consumo, unita?.valvola].map(clean).filter(Boolean)) segna(sensore);
   const vista = tastoDelClimaRapido(stato(id), {
     modo,
     accesoDaiWatt: accesoPerIlConsumo(unita, allStates() || {}),
@@ -2555,7 +2558,23 @@ function iconaDelTastoRapido(id, unita, stanza, { on, freddo }) {
 const TERMOMETRO_DEL_TASTO =
   '<svg class="mu-cr-termometro" viewBox="0 0 12 24" aria-hidden="true"><path d="M6 2a2.5 2.5 0 0 0-2.5 2.5v9.6a5 5 0 1 0 5 0V4.5A2.5 2.5 0 0 0 6 2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="18" r="2.6" fill="currentColor"/><path d="M6 9v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-function tastoClimaRapido(unita, modo) {
+/* La valvola termostatica del termosifone (#300): quanto e' aperta, dalla sua
+ * entita' o dagli attributi del termostato. `null` se non la dice nessuno. */
+function valvolaDelTastoRapido(unita) {
+  const id = clean(unita?.entity);
+  const propria = clean(unita?.valvola);
+  return letturaValvola({ stato: propria ? stato(propria) : null, attributi: attributi(id) });
+}
+
+/* La riga della valvola sotto il nome: la barretta piena quanto e' aperta, e
+ * il numero. «Fai uscire anche la percentuale di apertura della valvola.» */
+function rigaDellaValvola(valvola) {
+  if (!valvola) return "";
+  const parole = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  return `<span class="mu-cr-valvola" aria-label="${esc(parole)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+}
+
+function tastoClimaRapido(unita, modo, valvola = valvolaDelTastoRapido(unita)) {
   const id = clean(unita.entity);
   const { acceso: on, freddo, gradi, impostati, ambiente } = comeStaIlTastoRapido(unita, modo);
   const stanza = stanzaDellUnita(unita);
@@ -2575,7 +2594,7 @@ function tastoClimaRapido(unita, modo) {
     qui
       ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>`
       : ""
-  }${icona}<span class="mu-cr-nome">${esc(nome)}</span></button>`;
+  }${icona}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola)}</button>`;
 }
 
 /* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
@@ -2632,25 +2651,78 @@ function suggerimentoRapido(modo) {
  * pannello, una volta dopo il disegno, e colonne, righe e misura della carta
  * le calcola il nucleo (`misureDellaGrigliaRapida`) e le scrive in pixel. Il
  * foglio di stile resta solo il primo valore, finche' la misura non c'e'. */
-const grigliaRapida = { w: 0, h: 0 };
+const grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false };
 const SPAZIO_FRA_I_TASTI = () => (state.compatto ? 10 : 16);
 
-function stileDellaGrigliaRapida(quante, gw = grigliaRapida.w, gh = grigliaRapida.h) {
-  const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI());
-  return m ? `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px` : "";
+/* I nomi delle stanze, per il testo della carta: la lunghezza del piu' lungo
+ * e la sua parola piu' lunga. */
+function misuraDeiNomi(nomi) {
+  let lunghezza = 0;
+  let parola = 0;
+  for (const nome of nomi) {
+    const n = String(nome || "").trim();
+    lunghezza = Math.max(lunghezza, n.length);
+    for (const p of n.split(/\s+/)) parola = Math.max(parola, p.length);
+  }
+  return { lunghezza, parola };
 }
+
+function stileDellaGrigliaRapida(quante, gw = grigliaRapida.w, gh = grigliaRapida.h, nomi = grigliaRapida.nomi) {
+  const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI());
+  if (!m) return "";
+  const { lunghezza, parola } = misuraDeiNomi(nomi || []);
+  const t = testoDellaCartaRapida(m.w, m.h, lunghezza, parola, grigliaRapida.valvola);
+  return `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px;--lato-js:${t.lato}px;--fnome-js:${t.corpo}px;--rnome-js:${t.righe};--sopra-js:${t.sopra}px;--mnome-js:${t.spazio}px;--valvola-js:${t.valvola}px`;
+}
+const righeDelNome = (stile) => /--rnome-js:(\d)/.exec(stile || "")?.[1] || "";
 
 function misuraLaGrigliaRapida(nodo) {
   const griglia = nodo?.querySelector?.(".mu-cr-griglia:not(.mu-cr-tante)");
   const tasti = griglia?.querySelector?.(".mu-cr-tasti");
   if (!tasti) return;
   const w = Math.round(griglia.clientWidth);
-  const h = Math.round(griglia.clientHeight);
+  let h = Math.round(griglia.clientHeight);
   if (!(w > 40 && h > 40)) return;
+  const nomi = [...tasti.querySelectorAll(".mu-cr-nome")].map((n) => n.textContent);
+  const quante = tasti.children.length;
+  grigliaRapida.valvola = Boolean(tasti.querySelector(".mu-cr-valvola"));
+  /* Le carte troppo basse per il nome: la griglia si allunga quanto serve e
+   * la pagina scorre (\`altezzaPerIlTesto\`). Il minimo resta finche' non
+   * cambiano larghezza, stanze o nomi: misurato una volta, non a ogni giro. */
+  const chiave = `${w}|${quante}|${nomi.join("|")}|${state.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}`;
+  if (chiave !== grigliaRapida.chiave) {
+    grigliaRapida.chiave = chiave;
+    grigliaRapida.minimo = 0;
+    if (griglia.style.minHeight) {
+      griglia.style.minHeight = "";
+      h = Math.round(griglia.clientHeight);
+    }
+    const { lunghezza, parola } = misuraDeiNomi(nomi);
+    const serve = altezzaPerIlTesto(
+      quante,
+      w,
+      h,
+      SPAZIO_FRA_I_TASTI(),
+      lunghezza,
+      parola,
+      grigliaRapida.valvola,
+    );
+    if (serve) {
+      grigliaRapida.minimo = serve;
+      griglia.style.minHeight = `${grigliaRapida.minimo}px`;
+      h = Math.round(griglia.clientHeight);
+    }
+  } else if (grigliaRapida.minimo && griglia.style.minHeight !== `${grigliaRapida.minimo}px`) {
+    griglia.style.minHeight = `${grigliaRapida.minimo}px`;
+    h = Math.round(griglia.clientHeight);
+  }
   grigliaRapida.w = w;
   grigliaRapida.h = h;
-  const stile = stileDellaGrigliaRapida(tasti.children.length, w, h);
+  grigliaRapida.nomi = nomi;
+  const stile = stileDellaGrigliaRapida(quante, w, h, nomi);
   if (stile && tasti.getAttribute("style") !== stile) tasti.setAttribute("style", stile);
+  const righe = righeDelNome(stile);
+  if (righe && tasti.dataset.nome !== righe) tasti.dataset.nome = righe;
 }
 
 function paginaClimaRapido(pagina) {
@@ -2666,10 +2738,15 @@ function paginaClimaRapido(pagina) {
    * stanze lo dice la classe, quanto e' largo rispetto all'alto lo sa lui
    * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
   const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
+  const valvole = unita.map(valvolaDelTastoRapido);
+  grigliaRapida.valvola = valvole.some(Boolean);
+  const stileRapido = stileDellaGrigliaRapida(unita.length);
   const griglia = unita.length
-    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti"${
-          stileDellaGrigliaRapida(unita.length) ? ` style="${stileDellaGrigliaRapida(unita.length)}"` : ""
-        }>${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
+    ? `<div class="mu-cr-griglia ${quante}"${
+        grigliaRapida.minimo ? ` style="min-height:${grigliaRapida.minimo}px"` : ""
+      }><div class="mu-cr-tasti"${
+        stileRapido ? ` style="${stileRapido}" data-nome="${righeDelNome(stileRapido)}"` : ""
+      }>${unita.map((u, i) => tastoClimaRapido(u, modo, valvole[i])).join("")}</div></div>`
     : `<p class="mu-cr-vuoto">${esc(
         modo === "caldo"
           ? t("Nessun termosifone configurato", "No radiator configured")
@@ -5454,6 +5531,11 @@ function avviaIlBattito() {
     giri += 1;
     battito();
     rinfrescaLeTelecamere();
+    /* Il setaccio si ridice prima che scada (al primo giro, poi ogni due
+     * minuti), e l'orecchio sul bus si ricontrolla anche qui: col setaccio
+     * acceso gli eventi di stato, che lo ricontrollavano, sono pochi. */
+    if (giri % 8 === 1) diciAlPonte(true);
+    controllaLOrecchio();
     if (giri % 40 === 0) rileggi({ forza: true }).catch(() => {});
     /* Un ponte di prima, che le revisioni non le sa dire: la configurazione
      * si rilegge intera, ma ogni minuto e non ogni dieci secondi. */
@@ -5504,7 +5586,13 @@ export async function guardaLeRevisioni() {
   state.guardando = true;
   let risposta = null;
   try {
-    risposta = await bridgeRequest("ponte/config/revisioni", { profili });
+    /* Sulla presa del guscio, che c'e' gia'. `bridgeRequest` apre una presa
+     * nuova a ogni domanda: ogni dieci secondi, sul pannello, erano una
+     * stretta di mano WebSocket, una cucitura nuova nell'app e un `auth_ok`,
+     * sul filo principale di Android, per pochi byte di risposta. Solo se la
+     * presa del guscio non c'e' (si sta ricollegando) si fa come prima. */
+    const domanda = "ponte/config/revisioni";
+    risposta = await (chiediSullaPresa(domanda, { profili }) ?? bridgeRequest(domanda, { profili }));
   } catch (errore) {
     if (/non conosco|unknown/i.test(String(errore?.message || ""))) state.revisioniNo = true;
     return false;
@@ -5529,6 +5617,210 @@ export async function guardaLeRevisioni() {
     disegna();
   }
   return quiCambiata || fonteCambiata;
+}
+
+/* ── una domanda al ponte sulla presa del guscio ───────────────────────────
+ *
+ * La stessa strada di `ascoltaLaFonte`: il numero dal contatore del guscio
+ * (`msgId`), la risposta da chi aspetta nel suo elenco (`pendingWsCallbacks`),
+ * che la consegna e poi la dimentica. Torna `null` se la presa non c'e' o non
+ * e' aperta: chi chiede decide cosa fare senza. */
+export function chiediSullaPresa(type, payload = {}, { attesa = 8000 } = {}) {
+  const socket = lexicalGlobal("ws");
+  const pending = lexicalGlobal("pendingWsCallbacks");
+  if (!socket || socket.readyState !== 1 || !pending) return null;
+  let id;
+  try {
+    id = Number(root.eval("msgId++"));
+  } catch (_errore) {
+    return null;
+  }
+  if (!Number.isFinite(id)) return null;
+  return new Promise((resolve, reject) => {
+    let timer = 0;
+    const gestore = (messaggio) => {
+      if (messaggio?.type !== "result") return;
+      root.clearTimeout?.(timer);
+      if (messaggio.success === false) {
+        const errore = new Error(messaggio.error?.message || `${type} failed`);
+        if (messaggio.error?.code) errore.code = String(messaggio.error.code);
+        reject(errore);
+      } else resolve(messaggio.result);
+    };
+    timer =
+      root.setTimeout?.(() => {
+        if (pending[id] === gestore) delete pending[id];
+        reject(new Error(`${type} timed out`));
+      }, attesa) || 0;
+    pending[id] = gestore;
+    try {
+      socket.send(JSON.stringify({ id, type, ...payload }));
+    } catch (errore) {
+      delete pending[id];
+      root.clearTimeout?.(timer);
+      reject(errore);
+    }
+  });
+}
+
+/* ── il setaccio degli stati: al ponte, cosa mostra il pannello ────────────
+ *
+ * «Il tablet e' lento a rispondere ai tocchi.» Sul pannello vero arrivavano
+ * diciotto cambi di stato al secondo, a riposo: ognuno attraversava il Wi-Fi,
+ * si decifrava sul filo principale di Android — lo stesso dei tocchi —
+ * passava nella pagina, e qui il cancello degli stati (`state-event-gate.js`)
+ * quasi sempre lo buttava. Il cancello sa gia' cosa si mostra (`eInVista`):
+ * adesso lo si dice anche al ponte (`ponte/src/setaccio.js`), che a questo
+ * pannello manda subito solo quello, e il resto lo tiene — l'ultimo stato di
+ * ogni entita' — e lo manda quando lo si mostra, quando lo si comanda, quando
+ * si esce dal pannello, o al piu' dopo cinque minuti.
+ *
+ * Solo nell'app del pannello a muro (`__GDAHOME_MURO__`), e solo col pannello
+ * a schermo: uscendo, si dice «tutto» e la plancia di sotto ritrova i suoi
+ * stati. Un ponte che non lo sa fare, o la casella «stati_al_muro» spenta
+ * nella scheda dell'add-on, rispondono di no: allora non si chiede piu' per
+ * dieci minuti, e arriva tutto come prima. Se la pagina smette di ridirlo, il
+ * ponte dopo cinque minuti torna da solo a mandare tutto. */
+export const AL_MURO = "ponte/stati/al-muro";
+const RIDILLO_OGNI = 2 * 60 * 1000;
+const VALE_PER = 5 * 60 * 1000;
+const DOPO_UN_NO = 10 * 60 * 1000;
+const setaccio = {
+  attivo: false,
+  firma: "",
+  socket: null,
+  detto: 0,
+  no: 0,
+  perche: "",
+  inCorso: false,
+  ancora: false,
+  timer: 0,
+  sveglia: null,
+  risposta: null,
+};
+
+/**
+ * Cosa dire al ponte: quello che il pannello ha disegnato, piu' quello che
+ * deve sentire anche quando non lo disegna — gli avvisi, le centrali, il
+ * campanello, il sensore che lo sveglia — e, a riposo, quello che mostrera'
+ * appena qualcuno lo tocca, cosi' al risveglio non c'e' niente di vecchio.
+ */
+export function cosaDireAlPonte({
+  vista = null,
+  sveglia = null,
+  fonte = null,
+  muro = null,
+  campanelli = [],
+} = {}) {
+  const entita = new Set();
+  const domini = new Set();
+  const metti = (id) => {
+    const pulito = clean(id);
+    if (pulito) entita.add(pulito);
+  };
+  for (const una of [vista, sveglia]) {
+    for (const id of una?.ids || []) metti(id);
+    for (const d of una?.domini || []) if (clean(d)) domini.add(clean(d));
+  }
+  for (const id of fonte?.centrali || []) metti(id);
+  for (const avviso of fonte?.avvisi || []) for (const id of avviso?.entita || []) metti(id);
+  metti(fonte?.antifurto?.scattato?.entita);
+  for (const c of campanelli || []) metti(c?.id);
+  if (muro?.risveglio?.attivo) metti(muro.risveglio.entita);
+  if (muro?.pagine?.length) metti(centraleDelMuro(muro.pagine[0]));
+  return { entita: [...entita].sort(), domini: [...domini].sort() };
+}
+
+function setaccioPossibile() {
+  return (
+    root.__GDAHOME_MURO__ === true &&
+    Boolean(root.__DASHBOARDMODERN_HOSTED__) &&
+    Boolean(state.muro?.attiva) &&
+    state.premium === true &&
+    !state.uscito
+  );
+}
+
+/* Dopo un ridisegno, non a ogni ridisegno: una finestra che si apre ne fa
+ * tre o quattro di fila. */
+function programmaIlSetaccio() {
+  if (!setaccioPossibile() || setaccio.timer) return;
+  setaccio.timer = root.setTimeout?.(() => {
+    setaccio.timer = 0;
+    diciAlPonte();
+  }, 300);
+}
+
+function diciAlPonte(rinnova = false) {
+  if (!setaccioPossibile()) return;
+  const adesso = Date.now();
+  if (setaccio.no && adesso - setaccio.no < DOPO_UN_NO) return;
+  if (setaccio.inCorso) {
+    setaccio.ancora = true;
+    return;
+  }
+  const socket = lexicalGlobal("ws");
+  const cosa = cosaDireAlPonte({
+    vista: inVista,
+    sveglia: state.riposo ? setaccio.sveglia : null,
+    fonte: state.fonte,
+    muro: state.muro,
+    campanelli: campanelliDelMuro(),
+  });
+  const firma = JSON.stringify(cosa);
+  /* La stessa cosa, sulla stessa presa, detta da poco: niente da ridire. Una
+   * presa nuova vuol dire un guscio ricollegato, cioe' sottoscrizioni nuove
+   * che il ponte non setaccia finche' non lo si ridice. */
+  if (
+    !rinnova &&
+    setaccio.attivo &&
+    firma === setaccio.firma &&
+    socket === setaccio.socket &&
+    adesso - setaccio.detto < RIDILLO_OGNI
+  )
+    return;
+  const domanda = chiediSullaPresa(AL_MURO, { ...cosa, dura: VALE_PER });
+  if (!domanda) return;
+  setaccio.inCorso = true;
+  domanda
+    .then(
+      (risposta) => {
+        setaccio.attivo = risposta?.al_muro === true;
+        setaccio.firma = firma;
+        setaccio.socket = socket;
+        setaccio.detto = Date.now();
+        setaccio.no = 0;
+        setaccio.perche = "";
+        setaccio.risposta = risposta || null;
+      },
+      (errore) => {
+        setaccio.attivo = false;
+        setaccio.firma = "";
+        setaccio.perche = String(errore?.code || errore?.message || errore);
+        /* Un no del ponte vale dieci minuti; una domanda rimasta senza
+         * risposta (la presa che cade) si riprova fra mezzo minuto. */
+        setaccio.no = errore?.code ? Date.now() : Date.now() - DOPO_UN_NO + 30_000;
+      },
+    )
+    .finally(() => {
+      setaccio.inCorso = false;
+      if (setaccio.ancora) {
+        setaccio.ancora = false;
+        programmaIlSetaccio();
+      }
+    });
+}
+
+/* Il pannello se ne va (uscito, spento, l'editor aperto): la plancia di sotto
+ * torna a vedere tutto, e quello che il ponte teneva arriva adesso. */
+function lasciaTuttoAlSetaccio() {
+  if (setaccio.timer) root.clearTimeout?.(setaccio.timer);
+  setaccio.timer = 0;
+  if (!setaccio.attivo) return;
+  setaccio.attivo = false;
+  setaccio.firma = "";
+  setaccio.sveglia = null;
+  chiediSullaPresa(AL_MURO, { tutto: true })?.catch(() => {});
 }
 
 /* Lo schermo, dentro l'app: «lo spegni schermo toglie l'orologio, ma lascia
@@ -5737,6 +6029,7 @@ function restituisciLoSchermo() {
 }
 
 function togliLaTela() {
+  lasciaTuttoAlSetaccio();
   fermaLeFeste();
   fermaIlRiposoVivo();
   smettiDiSquillare();
@@ -5944,9 +6237,13 @@ export function disegna() {
     /* Il riposo si sveglia per l'antifurto anche quando non lo mostra. */
     segna(centraleDelMuro(muro.pagine[0]));
     inVista = raccolta;
+    /* Quello che si vede da svegli: a riposo lo si dice lo stesso al ponte,
+     * perche' e' quello che il pannello mostrera' al primo tocco. */
+    if (!state.riposo) setaccio.sveglia = raccolta;
   } finally {
     raccolta = null;
   }
+  programmaIlSetaccio();
   /* Mentre il dito trascina un cursore non si ridisegna: la barra la muove il
    * dito, e un aggiornamento di Home Assistant a meta' la farebbe saltare. */
   if (state.trascina) return;
@@ -7793,6 +8090,14 @@ ${MURO} .mu-cr-tstato.on{color:#ef4444;background:rgba(239,68,68,.12);border-col
 ${MURO} .mu-cr-tstato.on i{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
 ${MURO} .mu-cr-tstato.nd{color:#d97706;background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.25)}
 ${MURO} .mu-cr-tstato.nd i{background:#d97706}
+/* La valvola del termosifone sotto il nome: barretta e numero. */
+${MURO} .mu-cr-valvola{display:flex;align-items:center;gap:6px;width:min(100%,150px);margin-top:6px;font:700 13px/1.3 Oswald,Inter,system-ui,sans-serif;letter-spacing:.4px;color:var(--text-dim)}
+${MURO} .mu-cr-valvola i{position:relative;flex:1 1 auto;height:5px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--text) 14%,transparent)}
+${MURO} .mu-cr-valvola i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--ap);border-radius:inherit;background:#f97316}
+${MURO} .mu-cr-valvola b{flex:none;font-weight:700;min-width:3ch;text-align:right}
+${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola{color:rgba(255,255,255,.95)}
+${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i{background:rgba(255,255,255,.32)}
+${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i::after{background:#fff}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
 ${MURO}[data-compatto="1"] .mu-cr{gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-tasti{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
@@ -7821,17 +8126,21 @@ ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
-  padding:calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
+  padding:var(--sopra-js,calc(var(--h) * .07)) calc(var(--h) * .07) calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
 /* Icona, nome e gradi crescono con la carta: le sue misure (--w, --h), non
  * la carta come contenitore, che su quei pannelli la faceva sparire. */
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px);width:var(--lato);height:var(--lato)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,calc(var(--h) * .05),16px);font-size:clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px);
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:var(--lato-js,clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px));width:var(--lato);height:var(--lato)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:var(--mnome-js,clamp(4px,calc(var(--h) * .05),16px));font-size:var(--fnome-js,clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px));
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;overflow-wrap:break-word}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);right:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(12px,min(calc(var(--w) * .09),calc(var(--h) * .08)),26px)}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);left:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(11px,min(calc(var(--w) * .075),calc(var(--h) * .068)),22px)}
 /* La griglia bassa (il 4 pollici con le voci del Caldo sotto): il nome su
  * una riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
-@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-valvola{flex:none;margin-top:4px;height:calc(var(--valvola-js,22px) - 4px);font-size:clamp(11px,min(calc(var(--w) * .085),calc(var(--h) * .075)),18px)}
+@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti:not([data-nome]) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+/* Il nome su una riga o su due lo decide il conto delle misure
+ * (\`testoDellaCartaRapida\`), non l'altezza della griglia. */
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti[data-nome="1"] .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis}
 ${cssDellaGrigliaRapida(MURO)}
 }
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}
@@ -9411,6 +9720,8 @@ export function installPlanciaAMuro() {
     },
     stato: () => ({ ...state, trascina: null }),
     luce: () => ({ ...luce }),
+    /* Cosa si e' detto al ponte, per l'analisi e per il banco. */
+    setaccio: () => ({ ...setaccio, socket: undefined, timer: undefined, sveglia: undefined }),
   };
   ancora();
   return true;

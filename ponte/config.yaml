@@ -423,11 +423,24 @@ options:
     chiave: ""
 
   # ─────────────────────────────────────────────────────────────────────────
-  # AVANZATE — due numeri che nessuno cambia mai.
+  # AVANZATE — cose che non cambia quasi nessuno.
   # ─────────────────────────────────────────────────────────────────────────
   avanzate:
     porta_app: 8098
     registro: info
+    # Ai pannelli a muro solo gli stati che mostrano (`src/setaccio.js`).
+    #
+    # Acceso, la pagina di un pannello a muro dice al ponte quali entita'
+    # mostra, e il ponte a quel pannello manda subito solo quelle: le altre le
+    # tiene, l'ultimo stato di ognuna, e gliele manda appena il pannello le
+    # mostra o le comanda, o al piu' dopo cinque minuti. Meno lavoro per un
+    # pannello lento, che altrimenti apre e butta quasi tutto quello che la
+    # casa dice.
+    #
+    # Spento (di serie), ogni pannello riceve tutto, come prima. Si accende per
+    # provarlo e si misura con «Analisi hardware» prima e dopo; si toglie se un
+    # pannello sembra in ritardo su qualcosa che dovrebbe vedere subito.
+    stati_al_muro: false
 
 schema:
   # ─────────────────────────────────────────────────────────────────────────
@@ -481,8 +494,10 @@ schema:
     chiave: password?
 
   # ─────────────────────────────────────────────────────────────────────────
-  # AVANZATE — due numeri che nessuno cambia mai.
+  # AVANZATE — cose che non cambia quasi nessuno.
   # ─────────────────────────────────────────────────────────────────────────
   avanzate:
     porta_app: int(1024,65535)
     registro: list(debug|info|attenzione|errore)
+    # Facoltativa: una scheda di prima non ce l'ha, e vale accesa.
+    stati_al_muro: bool?

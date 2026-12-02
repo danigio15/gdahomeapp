@@ -7122,6 +7122,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Valve",
   "Valve (valve) or switch (switch); empty uses valve.chiave_solare_termico",
   "valve ${aperta}",
+  "Valve ${valvola.aperta}% open",
   "Valve with a position (cover): open above zero",
   "Valve: not answering",
   "Vampire",

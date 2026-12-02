@@ -8624,4 +8624,5 @@ export default Object.freeze({
   "Importing": "A consumir da rede",
   "Producing": "A produzir",
   "Using": "A consumir",
+  "Valve ${valvola.aperta}% open": "Válvula aberta a ${valvola.aperta}%",
 });

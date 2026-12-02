@@ -547,6 +547,78 @@ void main() {
     await filo.chiudi();
   });
 
+  test('un evento col numero in fondo, come lo scrive Home Assistant, '
+      'si rinumera senza leggerlo', () async {
+    final filo = filoCon();
+    await filo.apri();
+    final tornati = <Instradato>[];
+    final numero = filo.instrada({
+      'type': 'subscribe_events',
+      'event_type': 'state_changed',
+    }, tornati.add);
+    await _finoA(() => tornati.isNotEmpty, entro: const Duration(seconds: 3));
+
+    int letti() =>
+        Lavori.io.tutti
+            .where((uno) => uno.cosa == 'messaggi letti qui')
+            .firstOrNull
+            ?.quante ??
+        0;
+    final primaDiLeggere = letti();
+    const cosa = {
+      'event_type': 'state_changed',
+      'data': {
+        'entity_id': 'sensor.potenza',
+        'old_state': {
+          'state': '1',
+          'context': {'id': 'a', 'user_id': null},
+        },
+        'new_state': {
+          'state': '2',
+          'context': {'id': 'b', 'user_id': null},
+        },
+      },
+      'origin': 'LOCAL',
+    };
+    ponte.eventoComeHomeAssistant(numero, cosa);
+    await _finoA(() => tornati.length == 2, entro: const Duration(seconds: 3));
+    final venuto = tornati.last;
+    expect(venuto.id, numero);
+    expect(venuto.tipo, 'event');
+    expect(letti(), primaDiLeggere, reason: 'riconosciuto dai due capi');
+    final testo = utf8.decode(venuto.conNumero(7));
+    expect(testo, endsWith(',"id":7}'));
+    expect(jsonDecode(testo), {'type': 'event', 'event': cosa, 'id': 7});
+    expect(venuto.conNumero(numero), same(venuto.byte));
+
+    /* Un «id» anche dentro l'evento non confonde: conta quello della radice,
+     * in fondo. */
+    for (final presa in List.of(ponte.prese)) {
+      presa.manda(
+        '{"type":"event","event":{"event_type":"x","data":{"id":5}},'
+        '"id":$numero}',
+      );
+    }
+    await _finoA(() => tornati.length == 3, entro: const Duration(seconds: 3));
+    final otto = jsonDecode(utf8.decode(tornati.last.conNumero(8)));
+    expect(otto['id'], 8);
+    expect(otto['event']['data']['id'], 5);
+
+    /* E un evento che finisce con l'«id» di un oggetto annidato non ha la
+     * coda della radice: si legge tutto, e il numero resta quello vero. */
+    for (final presa in List.of(ponte.prese)) {
+      presa.manda(
+        '{"type":"event","id":$numero,"event":{"event_type":"x",'
+        '"data":{"id":5}}}',
+      );
+    }
+    await _finoA(() => tornati.length == 4, entro: const Duration(seconds: 3));
+    final nove = jsonDecode(utf8.decode(tornati.last.conNumero(9)));
+    expect(nove['id'], 9);
+    expect(nove['event']['data']['id'], 5);
+    await filo.chiudi();
+  });
+
   test(
     'dopo una caduta chi mandava per conto suo non riceve più niente',
     () async {

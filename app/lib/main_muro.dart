@@ -17,16 +17,22 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'casa/impostazioni.dart';
+import 'esperimenti.dart';
 import 'main.dart';
 import 'muro/avvio_muro.dart';
 import 'muro/barra_d_avvio.dart';
 import 'muro/polso_del_muro.dart';
 import 'muro/sul_muro.dart';
 import 'muro/webview_vecchia.dart';
+import 'ponte/cifra.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   sulMuro = true;
+  /* Le buste dalla casa si aprono nell'aiutante, non sul filo principale di
+   * Android, che qui e' anche quello dei tocchi (`ponte/cifra.dart`,
+   * `sogliaAltrovePerAprire`). `ESPERIMENTI=buste-qui` lo spegne. */
+  if (!esperimentoAcceso(busteQui)) Busta.sogliaAltrovePerAprire = 0;
   /* Per primo, da quanto e' acceso il pannello: la barra dell'attesa riparte
    * da dove l'ha lasciata l'animazione d'avvio di Android
    * (`muro/barra_d_avvio.dart`). E intanto il logo dell'attesa si decodifica,

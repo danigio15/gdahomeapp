@@ -8592,4 +8592,5 @@ export default Object.freeze({
   "Importing": "買電中",
   "Producing": "発電中",
   "Using": "消費中",
+  "Valve ${valvola.aperta}% open": "バルブ開度 ${valvola.aperta}%",
 });

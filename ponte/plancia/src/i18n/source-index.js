@@ -7340,6 +7340,7 @@ export const SOURCE_INDEX = Object.freeze({
   "Valvola": "Valve",
   "Valvola (valve) o interruttore (switch); vuota usa valve.chiave_solare_termico": "Valve (valve) or switch (switch); empty uses valve.chiave_solare_termico",
   "valvola ${aperta}": "valve ${aperta}",
+  "Valvola aperta al ${valvola.aperta}%": "Valve ${valvola.aperta}% open",
   "Valvola con posizione (cover): aperta sopra lo zero": "Valve with a position (cover): open above zero",
   "Valvola dell'acqua": "Water valve",
   "Valvola della zona": "Zone valve",

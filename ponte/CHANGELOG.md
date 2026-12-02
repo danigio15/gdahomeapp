@@ -14,6 +14,24 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.84
+
+- **Pannello a muro, la pagina Caldo entra tutta.** Con tante stanze le
+  carte non vanno più a capo fuori dallo schermo, e i nomi lunghi si
+  dividono su due righe invece di essere tagliati o di finire sopra
+  l'icona.
+- **Pannello a muro, la valvola dei termosifoni.** Sotto il nome della
+  stanza c'è quanto è aperta la valvola, con una barretta. Il tocco sulla
+  carta fa quello che faceva: accende o spegne il riscaldamento.
+- **Plancia, il popup del Clima come il pannello a muro.** Le carte del
+  clima rapido hanno lo stesso disegno del pannello: icona della stanza,
+  temperatura impostata, quella della stanza e la valvola aperta.
+- **Pannelli a muro, solo gli stati che servono (da provare).** Una casella
+  nuova, «stati_al_muro», fa arrivare subito al pannello solo le entità che
+  ha a schermo e le altre al più ogni cinque minuti. È spenta: accendila,
+  e confronta «Analisi hardware» prima e dopo; se un pannello sembra in
+  ritardo su qualcosa, spegnila.
+
 ## 1.19.83
 
 - **Pannello a muro, la plancia torna a disegnarsi come prima.** Sugli

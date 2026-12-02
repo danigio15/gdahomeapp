@@ -8574,4 +8574,5 @@ export default Object.freeze({
   "Importing": "ग्रिड से ले रहा है",
   "Producing": "उत्पादन कर रहा है",
   "Using": "खपत कर रहा है",
+  "Valve ${valvola.aperta}% open": "वाल्व ${valvola.aperta}% खुला",
 });

@@ -8625,4 +8625,5 @@ export default Object.freeze({
   "Importing": "Afname",
   "Producing": "Produceert",
   "Using": "Verbruikt",
+  "Valve ${valvola.aperta}% open": "Klep ${valvola.aperta}% open",
 });

@@ -8539,4 +8539,5 @@ export default Object.freeze({
   "Importing": "سحب من الشبكة",
   "Producing": "ينتج",
   "Using": "يستهلك",
+  "Valve ${valvola.aperta}% open": "الصمام مفتوح بنسبة ${valvola.aperta}%",
 });

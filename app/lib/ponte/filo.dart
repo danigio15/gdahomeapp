@@ -1541,6 +1541,7 @@ class Instradato {
       tipo = testa.tipo,
       successo = testa.successo,
       _dopoIlNumero = testa.dopoIlNumero,
+      _numeroInCoda = testa.numeroInCoda,
       _detto = null;
 
   Instradato._daMappa(Map<String, dynamic> detto)
@@ -1549,6 +1550,7 @@ class Instradato {
       tipo = detto['type'] as String?,
       successo = detto['success'] as bool?,
       _dopoIlNumero = null,
+      _numeroInCoda = null,
       _detto = detto;
 
   /// Il messaggio, byte, col numero del filo.
@@ -1564,6 +1566,9 @@ class Instradato {
   final bool? successo;
 
   final int? _dopoIlNumero;
+
+  /// Dove cominciano le cifre del numero, quando sta in coda.
+  final int? _numeroInCoda;
   final Map<String, dynamic>? _detto;
 
   /// Il messaggio come testo. Costa una copia: chi puo' fare coi byte la
@@ -1596,11 +1601,17 @@ class Instradato {
     if (dopo != null) {
       if (altro == id) return byte;
       return Lavori.io.subito('rinumerati per la plancia', () {
-        final testa = inByte('{"id": $altro');
+        /* Il numero in testa: si rifa' la testa. In coda (gli eventi di Home
+         * Assistant): si cambiano le cifre e basta, il resto resta dov'e'. */
+        final da = _numeroInCoda ?? 0;
+        final nuovo = inByte(
+          _numeroInCoda == null ? '{"id": $altro' : '$altro',
+        );
         final quanti = byte.length - dopo;
-        return Uint8List(testa.length + quanti)
-          ..setRange(0, testa.length, testa)
-          ..setRange(testa.length, testa.length + quanti, byte, dopo);
+        return Uint8List(da + nuovo.length + quanti)
+          ..setRange(0, da, byte)
+          ..setRange(da, da + nuovo.length, nuovo)
+          ..setRange(da + nuovo.length, da + nuovo.length + quanti, byte, dopo);
       });
     }
     return inByte(jsonEncode({...detto, 'id': altro}));
@@ -1612,20 +1623,72 @@ class Instradato {
 Uint8List inByte(String testo) => utf8.encode(testo);
 
 /* La testa di un messaggio di Home Assistant: `{"id": 5, "type": "result",
- * "success": true, …}`. Home Assistant e il ponte scrivono cosi' — il numero
- * per primo, poi il tipo — e chi arriva qui fatto diversamente si legge per
- * intero, come sempre. */
+ * "success": true, …}`. Le risposte Home Assistant e il ponte le scrivono
+ * cosi' — il numero per primo, poi il tipo.
+ *
+ * **Gli eventi no.** Home Assistant un evento lo scrive una volta sola per
+ * tutti quelli che lo ascoltano (`cached_event_message`), e il numero di
+ * ognuno lo attacca in fondo: `{"type":"event","event":{…},"id":12}`. Qui
+ * si leggeva solo la forma col numero in testa, e allora ogni cambio di stato
+ * — cioe' quasi tutto quello che arriva a un pannello a muro — si leggeva
+ * per intero sul filo principale e poi si riscriveva da capo per la pagina
+ * (`Instradato._daMappa`, `conNumero`): sul pannello vero «messaggi letti
+ * qui» a ogni busta. Adesso un evento con la testa `{"type":"event"` e la
+ * coda `,"id":12}` si riconosce dai due capi, e per la pagina si cambiano
+ * solo le cifre. La coda vale solo per la radice: un oggetto annidato che
+ * finisce con un suo `"id"` lascia dietro un'altra graffa, e allora la coda
+ * non torna e si legge tutto, come prima. */
 class _Testa {
-  const _Testa(this.id, this.tipo, this.successo, this.dopoIlNumero);
+  const _Testa(
+    this.id,
+    this.tipo,
+    this.successo,
+    this.dopoIlNumero, {
+    this.numeroInCoda,
+  });
 
   final int id;
   final String tipo;
   final bool? successo;
+
+  /// Dove riprende il messaggio dopo il numero (in testa: dopo `{"id":N`; in
+  /// coda: dopo le cifre).
   final int dopoIlNumero;
+
+  /// Per il numero in coda: dove cominciano le sue cifre.
+  final int? numeroInCoda;
 
   static final _forma = RegExp(
     r'^\{\s*"id"\s*:\s*(\d+)(\s*,\s*"type"\s*:\s*"([a-z_]+)"(?:\s*,\s*"success"\s*:\s*(true|false))?)',
   );
+
+  static final _eventoSenzaNumero = RegExp(r'^\{\s*"type"\s*:\s*"event"\s*,');
+  static final _coda = RegExp(r',\s*"id"\s*:\s*(\d{1,15})\s*\}\s*$');
+
+  /// Quanti byte si guardano in coda: `,"id":123456789}` e un po' di spazi.
+  static const int quantoSiGuardaInCoda = 40;
+
+  static _Testa? _inCoda(Uint8List grezzo, String testa) {
+    if (!_eventoSenzaNumero.hasMatch(testa)) return null;
+    final da = grezzo.length > quantoSiGuardaInCoda
+        ? grezzo.length - quantoSiGuardaInCoda
+        : 0;
+    final trovato = _coda.firstMatch(
+      String.fromCharCodes(Uint8List.sublistView(grezzo, da)),
+    );
+    if (trovato == null) return null;
+    final id = int.tryParse(trovato.group(1)!);
+    if (id == null) return null;
+    final cifre =
+        da + trovato.start + trovato.group(0)!.indexOf(trovato.group(1)!);
+    return _Testa(
+      id,
+      'event',
+      null,
+      cifre + trovato.group(1)!.length,
+      numeroInCoda: cifre,
+    );
+  }
 
   /// Quanti byte si guardano in testa. La parte che serve —
   /// `{"id": 12345, "type": "result", "success": true` — sta dentro sessanta;
@@ -1645,8 +1708,9 @@ class _Testa {
     final finestra = grezzo.length <= quantoSiGuarda
         ? grezzo
         : Uint8List.sublistView(grezzo, 0, quantoSiGuarda);
-    final trovato = _forma.matchAsPrefix(String.fromCharCodes(finestra));
-    if (trovato == null) return null;
+    final testa = String.fromCharCodes(finestra);
+    final trovato = _forma.matchAsPrefix(testa);
+    if (trovato == null) return _inCoda(grezzo, testa);
     /* La finestra e' finita mentre la testa continuava: quello che si e'
      * letto puo' essere una testa **tagliata** — un `"success": tru` che
      * finisce sul bordo si legge come un messaggio senza `success` — e una

@@ -8,6 +8,17 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.39
+
+- **L'app non resta più ferma sul logo.** Se all'avvio qualcosa non
+  risponde, dopo pochi secondi l'app parte lo stesso, e quello che è
+  successo resta scritto nel diario dell'avvio.
+- **Pannello a muro, i tocchi più pronti.** I messaggi che arrivano dalla
+  casa si aprono fuori dal filo che risponde ai tocchi.
+- **Navigatore, le uscite in autostrada.** Nella vista «Corsie» niente
+  barriere nel triangolo fra la carreggiata e la rampa d'uscita, e il
+  percorso sta su una corsia sola.
+
 ## 1.19.38
 
 - **Navigatore, i palazzi non stanno più sulla strada.** Nella scena 3D

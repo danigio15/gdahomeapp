@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'aggiornamento_obbligatorio.dart';
@@ -20,6 +21,7 @@ import 'auto/qui.dart' as al_lauto;
 import 'casa/archivio_delle_case.dart';
 import 'casa/cassaforte.dart';
 import 'casa/collegamento.dart';
+import 'casa/dispensa/dispensa.dart' show dispensaDiQuestoSistema;
 import 'casa/il_lucchetto.dart';
 import 'casa/impostazioni.dart';
 import 'casa/la_finestra.dart';
@@ -40,6 +42,7 @@ import 'schermate/misure.dart';
 import 'schermate/navigatore_qui/qui.dart' as navigatore;
 import 'schermate/novita.dart' show LeNovitaDellApp;
 import 'licenza/negozio.dart';
+import 'misure/diario_dell_avvio.dart';
 import 'casa/lo_schermo.dart' show loSchermoRimetti;
 import 'schermate/plancia_vera.dart';
 import 'salute/ad_app_chiusa.dart';
@@ -175,6 +178,21 @@ Future<bool> statoDavanti(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  /* Il diario dell'avvio (`misure/diario_dell_avvio.dart`): per primo, cosi'
+   * se l'app si ferma prima di farsi vedere si sa dove. «Senza schermo» e'
+   * il motore acceso da Android Auto prima che qualcuno apra l'app. */
+  final diario = DiarioDellAvvio.io;
+  diario.passo(
+    WidgetsBinding.instance.lifecycleState == null
+        ? 'main, senza schermo'
+        : 'main, ${WidgetsBinding.instance.lifecycleState!.name}',
+  );
+  _ascoltaLaDomandaDellAvvio(diario);
+  if (!kIsWeb) {
+    unawaited(
+      diario.ricordaIlPrecedente(dispensaDiQuestoSistema(nome: 'avvio.txt')),
+    );
+  }
   /* **Niente app a tutto schermo.**
    *
    * L'avevo accesa perche' la plancia sembrasse una pagina sola invece che
@@ -203,12 +221,24 @@ Future<void> main() async {
   ]);
   /* Le impostazioni si leggono **prima** del primo disegno: dentro c'e' il
    * lucchetto, e l'app deve sapere se va coperta prima di mostrare la casa.
-   * E' un file piccolo, e intanto si vede la schermata d'avvio del sistema. */
+   * E' un file piccolo, e intanto si vede la schermata d'avvio del sistema.
+   *
+   * Ma con un tetto: e' l'unica cosa che si aspetta prima di `runApp`, e
+   * passa da un canale col sistema (la cartella dell'app). Se non risponde,
+   * senza tetto il primo fotogramma non arriva mai, e l'app resta sul
+   * marchio del sistema per sempre. Oltre il tetto si parte lo stesso: il
+   * portone le trova non ancora lette, e decide il lucchetto quando arrivano
+   * (come gia' fa dove l'app la monta qualcun altro). */
   final impostazioni = Impostazioni(
     sulTelefono: !kIsWeb,
     android: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
   );
-  await impostazioni.carica();
+  final lette = await aspettaAlPiu(
+    impostazioni.carica,
+    attesaDelleImpostazioni,
+    seFallisce: (errore) => diario.passo('impostazioni: $errore'),
+  );
+  diario.passo('impostazioni: ${lette.nome}');
   /* Il navigatore in auto, dove c'e': se si sale in macchina, gdanav si
    * accende anche senza aprire la sua sezione, e l'auto della plancia gli
    * arriva anche senza la schermata. */
@@ -251,6 +281,62 @@ Future<void> main() async {
    * centralino. Nel browser e nelle costruzioni di prova non fa niente. */
   accendiLaVersioneMinima();
   runApp(AppDiCasa(impostazioni: impostazioni));
+  diario.passo('runApp');
+  _segnaIlPrimoFotogramma(diario);
+}
+
+/// Quanto `main` aspetta le impostazioni prima di disegnare comunque.
+const attesaDelleImpostazioni = Duration(seconds: 4);
+
+/// Quanto il portone aspetta il filo con la casa prima di far vedere l'app
+/// comunque (vedi [_PortoneState._accendi]).
+///
+/// Si vede lo stesso: con la casa ancora «in cammino» la home mostra la
+/// stessa attesa della plancia, nello stesso punto e con lo stesso tempo
+/// (`schermate/caricamento.dart`). Cambia solo che da li' in poi lo stato lo
+/// dice la home — «Non trovo la casa», «Sto continuando a provare», col menu
+/// e «Riprova» — invece di un'attesa che non sa di essere ferma.
+const attesaDelFiloAllAvvio = Duration(seconds: 10);
+
+/// «Ci sei?» dalla parte nativa, quando il primo fotogramma tarda: si
+/// risponde col diario. Se il Dart non risponde affatto, `MainActivity` lo
+/// scrive nel registro, ed e' gia' una risposta.
+void _ascoltaLaDomandaDellAvvio(DiarioDellAvvio diario) {
+  if (kIsWeb) return;
+  const MethodChannel(canaleDellAvvio).setMethodCallHandler((chiamata) async {
+    if (chiamata.method != 'ciSei') return null;
+    return diario.riassunto;
+  });
+}
+
+/// Il primo fotogramma **sullo schermo**, non solo composto: un motore
+/// acceso da Android Auto compone senza schermo, e questo arriva solo quando
+/// un'activity lo mostra davvero. E il passo dopo, «davanti» e «dietro»,
+/// per sapere se e quando un'activity si e' attaccata.
+void _segnaIlPrimoFotogramma(DiarioDellAvvio diario) {
+  final legame = WidgetsBinding.instance;
+  unawaited(
+    legame.waitUntilFirstFrameRasterized.then(
+      (_) => diario.passo('primo fotogramma a schermo'),
+    ),
+  );
+  legame.addObserver(_OcchioDellAvvio(diario));
+}
+
+class _OcchioDellAvvio with WidgetsBindingObserver {
+  _OcchioDellAvvio(this.diario);
+  final DiarioDellAvvio diario;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState stato) {
+    /* Solo quelli che dicono qualcosa: «hidden» e «inactive» passano in un
+     * attimo fra gli altri due. */
+    if (stato == AppLifecycleState.resumed ||
+        stato == AppLifecycleState.paused ||
+        stato == AppLifecycleState.detached) {
+      diario.passo('app ${stato.name}');
+    }
+  }
 }
 
 class AppDiCasa extends StatefulWidget {
@@ -410,6 +496,7 @@ class Portone extends StatefulWidget {
     this.impostazioni,
     this.guardia,
     this.link,
+    this.attesaDelFilo = attesaDelFiloAllAvvio,
   });
 
   final Cassaforte? cassaforte;
@@ -424,6 +511,10 @@ class Portone extends StatefulWidget {
   /// Di serie quelli del telefono; nelle prove che passano la cassaforte da
   /// fuori nessuno, se non se ne mettono di finti.
   final Stream<Uri>? link;
+
+  /// Quanto si aspetta il filo con la casa prima di far vedere l'app
+  /// comunque: vedi [attesaDelFiloAllAvvio]. Nelle prove si accorcia.
+  final Duration attesaDelFilo;
 
   @override
   State<Portone> createState() => _PortoneState();
@@ -784,6 +875,14 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState stato) {
     if (stato == AppLifecycleState.resumed) {
+      /* Davanti, e ancora l'attesa dell'avvio: nel registro, con l'ultimo
+       * passo fatto. E' la riga da cercare quando l'app «resta sul logo». */
+      if (!_pronto) {
+        DiarioDellAvvio.io.passo(
+          'davanti, ma il portone non è pronto (ultimo passo: '
+          '${DiarioDellAvvio.io.ultimo})',
+        );
+      }
       unawaited(loSchermoRimetti());
       _seNonTorna?.cancel();
       _seNonTorna = null;
@@ -1051,8 +1150,44 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
      * riconnette, cambia approdo, cambia casa — e riavviarlo a ogni
      * ricostruzione vorrebbe dire buttare giu' il filo ogni volta che gira lo
      * schermo. E se in macchina l'ha gia' aperto il servizio dell'auto, qui
-     * non si rifa' niente. */
-    await apriIlFiloConLaCasa(_collegamento);
+     * non si rifa' niente.
+     *
+     * **Con un tetto, e senza lasciar salire gli errori.** Qui c'era un
+     * `await` e basta, e «pronto» arrivava solo dopo: la cassaforte, la
+     * licenza, la casa da trovare, la plancia da chiedere. Se una di quelle
+     * cose lanciava, «pronto» non arrivava piu'; se una non rispondeva, lo
+     * stesso. E questa funzione gira **una volta per motore**: nella
+     * versione col navigatore in auto il motore resta acceso fra
+     * un'apertura e l'altra (lo tiene Android Auto, e il processo con lui),
+     * quindi ogni apertura ritrovava la stessa attesa ferma — il marchio sul
+     * fondo scuro — fino a un riavvio del telefono. Adesso il filo si
+     * aspetta al piu' [Portone.attesaDelFilo]; dopo, l'app si fa vedere, e
+     * lo stato della casa lo dice la home, che si aggiorna da sola. */
+    final diario = DiarioDellAvvio.io;
+    diario.passo('portone: apro il filo');
+    final esito = await aspettaAlPiu(
+      () => apriIlFiloConLaCasa(_collegamento),
+      widget.attesaDelFilo,
+      seFallisce: (errore) => diario.passo('portone: il filo, $errore'),
+    );
+    diario.passo('portone: il filo, ${esito.nome}');
+    /* L'elenco delle case pero' si aspetta: e' sul telefono, e senza averlo
+     * letto la home direbbe «aggiungi una casa» a chi una casa ce l'ha — e
+     * un abbinamento fatto da li' riscriverebbe l'archivio. Si riprova, con
+     * calma, finche' non si legge; ogni giro finisce nel diario. */
+    var pausa = const Duration(seconds: 2);
+    while (!_collegamento.archivio.aperto) {
+      diario.passo('portone: le case non si leggono ancora');
+      await Future<void>.delayed(pausa);
+      if (!mounted) return;
+      if (pausa < const Duration(seconds: 30)) pausa *= 2;
+      await aspettaAlPiu(
+        () => apriIlFiloConLaCasa(_collegamento),
+        widget.attesaDelFilo,
+        seFallisce: (errore) => diario.passo('portone: le case, $errore'),
+      );
+      if (!mounted) return;
+    }
     /* L'installazione nuova: nessuna casa, e nessuna versione delle novita'
      * scritta. Si segna questa e basta — chi ha appena scaricato l'app non
      * deve trovarsi davanti «Novità della versione…» di un'app che non ha mai
@@ -1077,6 +1212,7 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
     final conCosa = await _daChiedereAllApertura();
     if (!mounted) return;
     unawaited(_laFinestra());
+    diario.passo('portone: pronto');
     _cambiaIlVelo(() {
       _pronto = true;
       if (conCosa != null) {

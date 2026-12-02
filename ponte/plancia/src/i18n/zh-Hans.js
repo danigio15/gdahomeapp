@@ -8458,4 +8458,5 @@ export default Object.freeze({
   "Importing": "从电网取电",
   "Producing": "发电中",
   "Using": "用电中",
+  "Valve ${valvola.aperta}% open": "阀门开度 ${valvola.aperta}%",
 });

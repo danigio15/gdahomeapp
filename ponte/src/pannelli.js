@@ -1064,7 +1064,15 @@ export class Pannelli {
     return fili
       .map(
         (f) =>
-          `${f.daCasa ? "dentro casa" : "da fuori (centralino)"} · da ${f.da} · ultimo segno ${f.vistoSecondiFa} s fa`,
+          `${f.daCasa ? "dentro casa" : "da fuori (centralino)"} · da ${f.da} · ultimo segno ${f.vistoSecondiFa} s fa` +
+          /* Il setaccio degli stati (`setaccio.js`), se il pannello l'ha
+           * chiesto: quante entita' mostra, e quanti cambi sono passati, si
+           * sono tenuti e sono partiti dopo. Spento o mai chiesto: niente. */
+          (f.setaccio
+            ? ` · stati al muro: ${f.setaccio.entita} entita' e ${f.setaccio.domini} domini, ` +
+              `${f.setaccio.passati} passati subito, ${f.setaccio.tenuti} tenuti ` +
+              `(${f.setaccio.lasciati} partiti dopo, ${f.setaccio.tenutiAdesso} in attesa)`
+            : ""),
       )
       .join("\n");
   }

@@ -25,6 +25,12 @@ final Set<String> _accesi = {
 /// pagina: vedi `plancia/cucitura.dart`, «Le sottoscrizioni in comune».
 const statiCondivisi = 'stati-condivisi';
 
+/// Il contrario di un esperimento: sul pannello a muro le buste che arrivano
+/// si aprono nell'aiutante (`Busta.sogliaAltrovePerAprire`, acceso da
+/// `main_muro.dart`), e questo nome lo spegne — si torna ad aprirle sul filo
+/// principale come prima, per confrontare.
+const busteQui = 'buste-qui';
+
 /// Se l'esperimento [nome] e' acceso in questa costruzione dell'app.
 bool esperimentoAcceso(String nome) => _accesi.contains(nome);
 
