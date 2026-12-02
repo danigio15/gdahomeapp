@@ -14,6 +14,22 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.79
+
+- **Pannello a muro più svelto nel cambiare scheda.** Sui pannelli Android
+  (NSPanel) la plancia la mostra direttamente Android, invece di passare
+  ogni fotogramma attraverso l'app: il tocco su Luci, Clima, Energia o Auto
+  cambia pagina senza aspettare.
+- **Clima rapido, la scheda Caldo si vede sugli NSPanel.** Al posto dei
+  tasti c'erano solo dei puntini rossi: ora i termostati si vedono tutti,
+  con i gradi impostati e quelli della stanza.
+- **Pagina Auto con la foto della tua auto.** Il pannello prende da solo la
+  foto che l'auto ha nella sezione Auto della plancia, ferma o col cavo
+  attaccato, al posto del disegno.
+- **Cornice foto a schermo pieno.** La foto riempie lo schermo, centrata e
+  ferma, sia sul pannello quadrato sia su quello largo; resta intera con lo
+  sfondo sfocato solo quando riempire ne taglierebbe quasi metà.
+
 ## 1.19.78
 
 - **Pannello a muro, la pagina Energia diventa un flusso.** Solare, rete,

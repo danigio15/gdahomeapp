@@ -96,6 +96,10 @@ class MainActivity : FlutterFragmentActivity() {
          * accenderne un altro accanto (`LaSaluteAdAppChiusa.sveglia`). */
         LaSaluteAdAppChiusa.collega(flutterEngine.dartExecutor.binaryMessenger, this)
         FlutterEngineCache.getInstance().put(LaSaluteAdAppChiusa.MOTORE_DELL_APP, flutterEngine)
+        /* Sul pannello a muro la plancia la mostra Android, fuori da Flutter
+         * (`LaPlanciaNativa`). Il canale c'e' anche sul telefono: nessuno lo
+         * chiama. */
+        planciaNativa = LaPlanciaNativa(this, flutterEngine).also { it.collega() }
         val canale = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FINESTRA)
         canaleDellaFinestra = canale
         canale
@@ -404,6 +408,8 @@ class MainActivity : FlutterFragmentActivity() {
         sensoriVoluti = emptySet()
         accordaISensori()
         canaleDellaFinestra = null
+        planciaNativa?.scollega()
+        planciaNativa = null
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FINESTRA).setMethodCallHandler(null)
         val cache = FlutterEngineCache.getInstance()
         if (cache.get(LaSaluteAdAppChiusa.MOTORE_DELL_APP) === flutterEngine) {
@@ -411,6 +417,8 @@ class MainActivity : FlutterFragmentActivity() {
         }
         super.cleanUpFlutterEngine(flutterEngine)
     }
+
+    private var planciaNativa: LaPlanciaNativa? = null
 
     private companion object {
         const val FINESTRA = "gdahome/finestra"

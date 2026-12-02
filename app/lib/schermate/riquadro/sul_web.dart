@@ -527,9 +527,10 @@ void _tira(String maniglia, String ordine) {
   }
 }
 
-/// Nel browser il riquadro e' uno solo: la scelta della composizione e' di
-/// Android.
+/// Nel browser il riquadro e' uno solo: la scelta della composizione, e la
+/// plancia mostrata da Android sul pannello a muro, sono di Android.
 Widget riquadroDelWebView(
   WebViewController controllore, {
   required bool ibrido,
+  bool nativo = false,
 }) => WebViewWidget(controller: controllore);

@@ -40,6 +40,7 @@ import 'barra.dart' show nomeDelTastoDellaBarra, nomeDelleCase;
 import 'caricamento.dart';
 import 'da_dove.dart';
 import 'premium.dart';
+import 'riquadro/nativa_segnale.dart';
 import 'riquadro/qui.dart' as riquadro;
 
 /// Un servitore acceso a parte, invece di quello che l'app si apre da se'.
@@ -897,6 +898,18 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
       });
     }
 
+    /* Sul pannello la plancia la mostra Android sopra Flutter
+     * (`riquadro/nativa.dart`): si fa vedere solo quando non c'e' niente di
+     * Flutter da mostrarle davanti, l'attesa o l'errore. */
+    if (sulMuro) {
+      final siVede = _perche == null && !_veloSu;
+      if (planciaNativaPuoVedersi.value != siVede) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          planciaNativaPuoVedersi.value = siVede;
+        });
+      }
+    }
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -1401,8 +1414,11 @@ class RiquadroDellaPlanciaState extends State<RiquadroDellaPlancia> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      riquadro.riquadroDelWebView(_controllore!, ibrido: widget.ibrido);
+  Widget build(BuildContext context) => riquadro.riquadroDelWebView(
+    _controllore!,
+    ibrido: widget.ibrido,
+    nativo: sulMuro,
+  );
 }
 
 /// Un velo sopra il riquadro, col fondo dell'app: copre la pagina finche'

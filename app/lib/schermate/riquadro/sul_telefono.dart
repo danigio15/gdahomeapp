@@ -30,6 +30,7 @@ import '../../parole.dart';
 import '../da_parte.dart' show planciaCopertaDelTutto;
 import 'biglietto.dart';
 import 'gli_errori.dart';
+import 'nativa.dart';
 import 'pagine.dart';
 
 /// Un controllore pronto a caricare la plancia.
@@ -816,8 +817,17 @@ Future<ComeEAndataInAuto> premiPerLAuto(
 Widget riquadroDelWebView(
   WebViewController controllore, {
   required bool ibrido,
+  bool nativo = false,
 }) {
   final piattaforma = controllore.platform;
+  /* Sul pannello a muro la mostra Android, fuori da Flutter
+   * (`nativa.dart`): Flutter non la ricompone piu' a ogni fotogramma. */
+  if (nativo && piattaforma is AndroidWebViewController) {
+    return PlanciaNativa(
+      controllore: piattaforma,
+      ripiego: WebViewWidget(controller: controllore),
+    );
+  }
   if (ibrido && piattaforma is AndroidWebViewController) {
     final vista = WebViewWidget.fromPlatformCreationParams(
       params: AndroidWebViewWidgetCreationParams(
