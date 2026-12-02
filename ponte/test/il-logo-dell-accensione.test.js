@@ -473,7 +473,7 @@ test("senza la partizione che conosco, non si tocca niente", async () => {
   try {
     await assert.rejects(
       ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
-      /non ha la partizione del logo/,
+      /logo in un formato che non conosco/,
     );
     assert.equal(adb.scritture.length, 0);
     assert.deepEqual(readdirSync(ins._copie), []);
@@ -821,3 +821,28 @@ for (const [nome, opzioni] of [
     }
   });
 }
+
+test("una lettura del logo che non riesce non dice «non c'e'»: si riprova e si dice di riprovare", async () => {
+  const adb = pannelloFinto();
+  let letture = 0;
+  adb.shellBinaria = async () => {
+    letture += 1;
+    throw new Error("device offline");
+  };
+  const shell = adb.shell.bind(adb);
+  adb.shell = async (indirizzo, comando, opzioni) =>
+    /by-name\/resource; do/.test(comando)
+      ? "/dev/block/platform/ff390000.dwmmc/by-name/resource\n"
+      : shell(indirizzo, comando, opzioni);
+  const ins = installatore(adb);
+  try {
+    await assert.rejects(
+      ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
+      /Non sono riuscito a leggere la partizione del logo/,
+    );
+    assert.equal(letture, 2);
+    assert.equal(adb.scritture.length, 0);
+  } finally {
+    ins._pulisci();
+  }
+});

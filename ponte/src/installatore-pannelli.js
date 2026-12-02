@@ -1430,7 +1430,9 @@ export class Installatore {
     let ws = null;
     try {
       porta = await this.adb.inoltra(indirizzo, `localabstract:${nome}`);
-      const lista = await (await fetch(`http://127.0.0.1:${porta}/json`)).json();
+      const lista = await (
+        await fetch(`http://127.0.0.1:${porta}/json`, { signal: AbortSignal.timeout(10_000) })
+      ).json();
       const pagina =
         lista.find((t) => t.type === "page" && /dashboardmodern/.test(t.url)) ||
         lista.find((t) => t.type === "page");
@@ -1439,6 +1441,9 @@ export class Installatore {
       await new Promise((ok, no) => {
         ws.onopen = ok;
         ws.onerror = () => no(new Error("la plancia non risponde"));
+        /* Una presa che accetta e poi tace: senza questo l'analisi restava
+         * appesa per sempre («Misuro il pannello… 5407 s»). */
+        setTimeout(() => no(new Error("la plancia non risponde")), 10_000).unref?.();
       });
       let n = 0;
       const attese = new Map();
@@ -2589,14 +2594,39 @@ export class Installatore {
 
   /* La partizione `resource`: la tabella RSCE dal blocco 0. */
   async _luogoResource(indirizzo) {
-    const P = "/dev/block/by-name/resource";
-    const testa = await this.adb
-      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 20_000 })
-      .catch(() => null);
-    const voci = testa ? tabellaRsce(Buffer.from(testa)) : null;
+    /* Dove sta la partizione: di solito `/dev/block/by-name`, ma su alcuni
+     * pannelli il nome c'e' solo sotto `/dev/block/platform/<scheda>/by-name`
+     * (l'86 della prova: «non ha la partizione del logo che conosco»). */
+    const trovata = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          'for p in /dev/block/by-name/resource /dev/block/platform/*/by-name/resource /dev/block/platform/*/*/by-name/resource; do [ -e "$p" ] && echo "$p" && break; done',
+          { root: true, attesa: 15_000 },
+        )
+        .catch(() => ""),
+    )
+      .trim()
+      .split(/\s+/)[0];
+    const P = trovata || "/dev/block/by-name/resource";
+    /* Una lettura che non riesce (il Wi-Fi che si addormenta) non vuol dire
+     * «la partizione non c'e'»: si riprova una volta, e se ancora niente si
+     * dice che non si e' potuta leggere. */
+    let testa = null;
+    for (let giro = 0; giro < 2 && !testa; giro += 1)
+      testa = await this.adb
+        .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 30_000 })
+        .catch(() => null);
+    if (!testa || !testa.length)
+      throw perUtente(
+        trovata
+          ? "Non sono riuscito a leggere la partizione del logo: riprova fra poco."
+          : "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
+      );
+    const voci = tabellaRsce(Buffer.from(testa));
     if (!voci?.length)
       throw perUtente(
-        "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
+        "Questo pannello ha il logo in un formato che non conosco: non tocco niente.",
       );
     return { nome: "resource", P, voci, leggiVoci: (buf) => tabellaRsce(buf) };
   }
@@ -3451,7 +3481,7 @@ export class Installatore {
      * occupato il suo filo. «Clicco, dopo un po' la luce si accende e dopo
      * cambia stato»: il tocco arriva tardi se il filo e' preso. */
     righe.push(
-      `== La plancia al microscopio (8 secondi) ==\n${await this._alMicroscopio(indirizzo, 8)}`,
+      `== La plancia al microscopio (8 secondi) ==\n${await entro(this._alMicroscopio(indirizzo, 8), 60_000)}`,
     );
     await chiedi(
       "Dispositivo",
@@ -3556,7 +3586,9 @@ export class Installatore {
      * (RSCE), letta e basta. La sua tabella — nome, posto e misura di ogni
      * pezzo — e per le immagini larghezza, altezza e formato: un logo
      * GdAHome al suo posto deve avere la stessa forma. */
-    righe.push(`== Il logo dell'accensione ==\n${await this._laPartizioneDelLogo(indirizzo)}`);
+    righe.push(
+      `== Il logo dell'accensione ==\n${await entro(this._laPartizioneDelLogo(indirizzo), 120_000)}`,
+    );
     /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
      * o uboot sui Rockchip), prima di Android. */
     await chiedi(
@@ -3582,7 +3614,9 @@ export class Installatore {
         `ping -c 5 -i 0.3 -W 1 ${casa} | tail -n 2; echo "-- pacchetti grandi (1500 byte):"; ping -c 5 -i 0.3 -W 1 -s 1472 ${casa} | tail -n 2`,
         false,
       );
-      righe.push(`== Velocita' della rete ==\n${await this._misuraLaRete(indirizzo)}`);
+      righe.push(
+        `== Velocita' della rete ==\n${await entro(this._misuraLaRete(indirizzo), 150_000)}`,
+      );
     }
     await chiedi(
       "Abbinamento",
@@ -3614,7 +3648,9 @@ export class Installatore {
       `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v · $(pm path $p 2>/dev/null | head -n1)"; done; echo "-- il sistema: debuggable=$(getprop ro.debuggable) tipo=$(getprop ro.build.type) chiavi=$(getprop ro.build.tags)"; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
       false,
     );
-    righe.push(`== Chi ha firmato la WebView ==\n${await this._firmaDellaWebView(indirizzo)}`);
+    righe.push(
+      `== Chi ha firmato la WebView ==\n${await entro(this._firmaDellaWebView(indirizzo), 60_000)}`,
+    );
     /* Per il GdAHome OS senza Android: cosa del pannello si puo' riusare
      * cosi' com'e' (il kernel di Sonoff con i suoi driver di schermo, tocco,
      * Wi-Fi e grafica), quanto e' grande la partizione di ripiego
@@ -3897,6 +3933,22 @@ export function misureBmp(buf) {
 /* Eseguito dentro la pagina del pannello (`_alMicroscopio`): la misura della
  * finestra, se qualcosa sborda a destra, e gli elementi che stanno negli
  * ultimi pixel del bordo destro, a tre altezze, con la loro misura. */
+/* Una parte dell'analisi che non risponde non deve fermare tutte le altre:
+ * passato il tempo, al suo posto si scrive che ci ha messo troppo, e
+ * l'analisi va avanti. («Misuro il pannello e la rete… 5407 s»: la misura
+ * della plancia era rimasta appesa a una presa che non rispondeva.) */
+export function entro(lavoro, ms) {
+  let timer;
+  const scaduto = new Promise((ok) => {
+    timer = setTimeout(() => ok(`? ci ha messo troppo (piu' di ${Math.round(ms / 1000)} s)`), ms);
+    timer.unref?.();
+  });
+  return Promise.race([
+    Promise.resolve(lavoro).catch((e) => `? ${e?.message || e}`),
+    scaduto,
+  ]).finally(() => clearTimeout(timer));
+}
+
 export const GUARDA_IL_BORDO = `(() => {
   const w = innerWidth, h = innerHeight, d = document.documentElement;
   const nome = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") +
