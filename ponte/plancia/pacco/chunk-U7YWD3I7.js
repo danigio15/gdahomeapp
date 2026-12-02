@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-IF3TH3ZV.js";
+} from "./chunk-FMVTCWYP.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-XBCUBHGT.js";
+} from "./chunk-X34VK3OB.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -24003,9 +24003,10 @@ function disposizioneDelClimaRapido(quante2, rapporto) {
 }
 var RAPPORTO_MINIMO = 0.15;
 var RAPPORTO_MASSIMO = 12;
+var RESPIRO = 2;
 function misureDellaGrigliaRapida(quante2, larga, alta, spazio = 16) {
-  const gw = Number(larga);
-  const gh = Number(alta);
+  const gw = Number(larga) - RESPIRO;
+  const gh = Number(alta) - RESPIRO;
   if (!(gw > 40) || !(gh > 40)) return null;
   const { colonne, righe } = disposizioneDelClimaRapido(quante2, gw / gh);
   const cw = (gw - (colonne - 1) * spazio) / colonne;

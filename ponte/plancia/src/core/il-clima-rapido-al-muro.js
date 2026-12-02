@@ -92,10 +92,17 @@ const RAPPORTO_MASSIMO = 12;
  * pixel, perche' quel browser i calcoli del foglio di stile, con le misure
  * del contenitore, li faceva diversamente. Fatti qui sono gli stessi
  * dappertutto. `null` se lo spazio non si sa.
+ *
+ * «Guarda e sistema»: sul 120, sei stanze nel Caldo uscivano cinque sopra e
+ * una sotto, tagliate in alto e sopra la Caldaia. Le carte riempivano la riga
+ * al pixel (6 x 113 + 5 x 10 = 728), ma il browser misura lo spazio intero
+ * (728) quando e' 727 e qualcosa: la sesta non ci stava piu' e andava a capo.
+ * Si lascia un margine di `RESPIRO` pixel per lato.
  */
+const RESPIRO = 2;
 export function misureDellaGrigliaRapida(quante, larga, alta, spazio = 16) {
-  const gw = Number(larga);
-  const gh = Number(alta);
+  const gw = Number(larga) - RESPIRO;
+  const gh = Number(alta) - RESPIRO;
   if (!(gw > 40) || !(gh > 40)) return null;
   const { colonne, righe } = disposizioneDelClimaRapido(quante, gw / gh);
   const cw = (gw - (colonne - 1) * spazio) / colonne;

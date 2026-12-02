@@ -204,6 +204,27 @@ test("le misure dei tasti in pixel: le stesse dappertutto, anche dove il foglio 
   const piccolo = misureDellaGrigliaRapida(4, 452, 250, 10);
   assert.ok(piccolo.w > 80 && piccolo.h > 80, JSON.stringify(piccolo));
   assert.ok(piccolo.righe * piccolo.h + (piccolo.righe - 1) * 10 <= 250);
+  /* Sul 120 (compatto, spazio 10): la riga piena non arriva al pixel dello
+   * spazio misurato, che il browser arrotonda. Se ci arrivasse, l'ultima
+   * carta andrebbe a capo e le righe uscirebbero dalla griglia. */
+  for (const [larga, alta] of [
+    [728, 150],
+    [727, 150],
+    [452, 120],
+    [1000, 200],
+  ]) {
+    for (let quante = 1; quante <= 12; quante += 1) {
+      const m = misureDellaGrigliaRapida(quante, larga, alta, 10);
+      assert.ok(
+        m.colonne * m.w + (m.colonne - 1) * 10 <= larga - 1,
+        JSON.stringify({ quante, larga, m }),
+      );
+      assert.ok(
+        m.righe * m.h + (m.righe - 1) * 10 <= alta - 1,
+        JSON.stringify({ quante, alta, m }),
+      );
+    }
+  }
   /* Lo spazio che non si sa: niente misure, vale il foglio di stile. */
   assert.equal(misureDellaGrigliaRapida(4, 0, 0), null);
 });
