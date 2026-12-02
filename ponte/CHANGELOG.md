@@ -14,6 +14,14 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.81
+
+- **Pannelli a muro, l'aggiornamento non resta fermo nella copia.** Se la
+  copia dell'app verso il pannello non avanza per un minuto e mezzo, l'add-on
+  si ricollega e riprova da capo. Se si ferma di nuovo lo dice chiaramente
+  (la rete del pannello non regge: riavvialo e aggiorna), invece di restare
+  ore su «mancano ~226 min».
+
 ## 1.19.80
 
 - **Pannelli a muro: sul pannello resta solo GdAHome.** L'installazione non

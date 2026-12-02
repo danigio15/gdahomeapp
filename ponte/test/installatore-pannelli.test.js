@@ -1672,3 +1672,52 @@ test("lo script di sistema tiene l'hardware e toglie il resto del produttore", (
   assert.match(script, /\[ "\$pkg" != "\$WEBVIEW" \]/);
   assert.match(script, /\[ "\$pkg" != "\$TASTIERA" \]/);
 });
+
+test("una copia via adb che si ferma: si ricollega e riprova, poi lo dice", async () => {
+  const dir = pezzi();
+  try {
+    const fatti = [];
+    let push = 0;
+    const adb = {
+      async connetti() {
+        fatti.push("connetti");
+        return true;
+      },
+      async stacca() {
+        fatti.push("stacca");
+        sblocca?.();
+      },
+      push() {
+        push += 1;
+        /* La copia resta appesa finche' il collegamento non cade. */
+        return new Promise((_ok, no) => {
+          sblocca = () => no(new Error("device offline"));
+        });
+      },
+      async shell(_i, c) {
+        if (c.startsWith("stat -c %s")) return "1048576";
+        return "";
+      },
+    };
+    let sblocca = null;
+    const inst = new Installatore({
+      adb,
+      cartellaDeiPezzi: dir,
+      cartellaDelleCopie: join(dir, "copie"),
+      passoDellaBarra: 5,
+      copiaFerma: 30,
+    });
+    const detti = [];
+    await assert.rejects(
+      inst._installaConLaBarra("1.2.3.4", "GdAHome-OS.apk", {
+        nome: "GdAHome OS",
+        dice: (t) => detti.push(t),
+      }),
+      /si ferma: la sua rete non regge/,
+    );
+    assert.equal(push, 2);
+    assert.ok(detti.some((t) => /si era fermata: riprovo/.test(t)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
