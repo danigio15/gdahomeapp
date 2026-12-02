@@ -28,6 +28,8 @@ import {
 } from "./il-riavvio-del-pannello.js";
 import { join } from "node:path";
 
+/* Il tempo massimo di un'analisi intera, prima di dire che non ha finito. */
+const ANALISI_AL_MASSIMO = 10 * 60_000;
 /* Com'e' il logo dell'accensione, a parole. */
 const PAROLE_DEL_LOGO = Object.freeze({
   diritto: "c'e' il logo GdAHome",
@@ -1295,14 +1297,23 @@ export class Pannelli {
     if (gia && !gia.fatto) return { avviata: true, dal: gia.dal };
     const una = { fatto: false, dal: this.adesso(), rapporto: "", errore: "" };
     this._analisiInCorso.set(pannello.id, una);
+    /* Un tetto a tutta l'analisi: anche se una parte restasse appesa senza
+     * il suo limite, dopo dieci minuti si dice e si puo' rifare. */
+    const tetto = setTimeout(() => {
+      if (una.fatto) return;
+      una.errore = "L'analisi ci ha messo troppo: il pannello non ha risposto a tutto. Riprova.";
+      una.fatto = true;
+    }, ANALISI_AL_MASSIMO);
+    tetto.unref?.();
     this._analisi(pannello)
       .then(({ rapporto }) => {
-        una.rapporto = rapporto;
+        if (!una.fatto) una.rapporto = rapporto;
       })
       .catch((e) => {
-        una.errore = messaggioDi(e);
+        if (!una.fatto) una.errore = messaggioDi(e);
       })
       .finally(() => {
+        clearTimeout(tetto);
         una.fatto = true;
       });
     return { avviata: true, dal: una.dal };

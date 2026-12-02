@@ -1628,3 +1628,47 @@ test("la WebView di Chromium si mette con la stessa chiave di quella del pannell
     rmSync(copie, { recursive: true, force: true });
   }
 });
+
+test("tiene solo quello che serve: il resto del produttore va via, anche quello mai visto", async () => {
+  const adb = {
+    async shell(_i, c) {
+      if (c === "pm list packages -e")
+        return [
+          "android",
+          "com.android.systemui",
+          "com.gdahome.muro",
+          "com.google.android.webview",
+          "com.acme.meteo",
+          "com.acme.negozio",
+          "com.acme.thermalmanager",
+          "com.acme.core",
+          "com.acme.tastiera",
+          "com.acme.overlay.display",
+          "com.sonoff.qualcosa",
+        ]
+          .map((p) => `package:${p}`)
+          .join("\n");
+      if (c === "pm list packages -3 -e") return "";
+      if (c.startsWith("dumpsys webviewupdate"))
+        return "Current WebView package (name, version): (com.google.android.webview, 129.0)";
+      if (c === "settings get secure default_input_method") return "com.acme.tastiera/.Ime";
+      /* `com.acme.core` Android la tiene accesa sempre. */
+      if (c.startsWith("for p in ")) return c.includes("com.acme.core") ? "com.acme.core\n" : "";
+      return "";
+    },
+  };
+  const inst = new Installatore({ adb, cartellaDeiPezzi: "/x", cartellaDelleCopie: "/y" });
+  const spente = await inst._daSpegnere("1.2.3.4", { famiglia: "android", casaDiPrima: "" });
+  assert.deepEqual(spente.sort(), ["com.acme.meteo", "com.acme.negozio", "com.sonoff.qualcosa"]);
+});
+
+test("lo script di sistema tiene l'hardware e toglie il resto del produttore", () => {
+  const script = scriptDiSistema();
+  assert.match(script, /HARDWARE='/);
+  assert.match(script, /perche=produttore/);
+  /* Mai una persistente, mai la WebView ne' la tastiera in uso. */
+  assert.match(script, /grep -m1 -q PERSISTENT/);
+  assert.match(script, /case "\$apk" in \*\/framework\/\*\) continue ;; esac/);
+  assert.match(script, /\[ "\$pkg" != "\$WEBVIEW" \]/);
+  assert.match(script, /\[ "\$pkg" != "\$TASTIERA" \]/);
+});

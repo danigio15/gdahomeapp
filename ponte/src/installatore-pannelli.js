@@ -198,6 +198,24 @@ export const SUPERFLUE =
 export const SUPERFLUE_DEI_DISPLAY =
   "^(com\\.mediatek\\.(mtklogger|filemanager|lbs\\.em2\\.ui|mdmlsample|wifitest|bluetooth\\.dtt|calendarimporter|miravision\\.ui|omacp|schpwronoff|sensorhub\\.ui|duraspeed|batterywarning|dataprotection|atci\\.service)|com\\.wlcom\\..*|com\\.baidu\\..*|org\\.simalliance\\..*|vStudio\\.Android\\.Camera360)$";
 
+/* «Un sistema che elimini tutto su quel dispositivo e carichi solo le cose
+ * nostre.» Non si toglie piu' un elenco di app conosciute (Sonoff, i
+ * collaudi, le superflue): si tiene un elenco di quello che serve, e il resto
+ * va via, su qualunque pannello o tablet Android, anche uno mai visto.
+ *
+ * Quello che serve, oltre a Android di base (DA_TENERE) e a GdAHome:
+ *  - quello che tiene in piedi l'hardware di QUEL dispositivo — il termico,
+ *    la rete e il Wi-Fi, il Bluetooth, i sensori, lo schermo, il DRM — che
+ *    ogni produttore chiama a modo suo, ma con queste parole dentro;
+ *  - le app «persistenti» (Android le tiene accese sempre: senza, il sistema
+ *    non parte o si riavvia), lette dal pannello;
+ *  - la WebView in uso, la tastiera in uso, i servizi Google se ci sono;
+ *  - le sovrapposizioni (overlay/rro) e i moduli di Android 10+.
+ * Tutto quello che va via si mette da parte o si spegne, mai si cancella: il
+ * ripristino rimette il software del produttore com'era. */
+export const DELL_HARDWARE =
+  "(thermal|termic|ims|telephony|telecom|wifi|wlan|connectivity|networkstack|tethering|bluetooth|nfc|drm|widevine|sensor|power|battery|display|hwc|overlay|rro|resources|ext\\.(services|shared)|permissioncontroller|modulemetadata|cellbroadcast\\.service|mediaprovider|media\\.module|swcodec|webview|trichrome|inputmethod|keyboard|tts|^com\\.google\\.android\\.(gms|gsf)$)";
+
 /* Le righe che aprono in scrittura /system e /oem. /oem e' la partizione di
  * Sonoff: li' stanno la sua animazione d'avvio — che Android 8.1 cerca PRIMA
  * di quella di /system, e quindi vince sulla nostra — e alcune sue app. */
@@ -229,6 +247,9 @@ function righeDellaPulizia() {
     "  pkg=$(echo \"$riga\" | sed 's/.*=//')",
     "  apk=$(echo \"$riga\" | sed 's/=[^=]*$//')",
     '  [ -n "$pkg" ] || continue',
+    /* Le risorse del sistema (`/system/framework`, `/vendor/framework`): sono
+     * Android, anche quando portano il nome del produttore. Mai. */
+    '  case "$apk" in */framework/*) continue ;; esac',
     '  echo "$pkg" | grep -Eq "$TENERE" && continue',
     '  minuscolo=$(echo "$pkg" | tr A-Z a-z)',
     '  if echo "$minuscolo" | grep -Eq "$SONOFF"; then perche=Sonoff',
@@ -239,6 +260,10 @@ function righeDellaPulizia() {
      * Android ne' di GdAHome, come l'app di Home Assistant): sul pannello gira
      * solo GdAHome. Si salva in $D e si toglie, come le altre. */
     '  elif case "$apk" in /data/*) true ;; *) false ;; esac && ! echo "$pkg" | grep -Eqi "webview"; then perche=aggiunta',
+    /* Tutto il resto del produttore: via, se non tiene in piedi l'hardware
+     * (DELL_HARDWARE), se non e' la WebView o la tastiera in uso, e se
+     * Android non la tiene accesa sempre (persistente). */
+    '  elif ! echo "$minuscolo" | grep -Eq "$HARDWARE" && [ "$pkg" != "$WEBVIEW" ] && [ "$pkg" != "$TASTIERA" ] && ! dumpsys package "$pkg" 2>/dev/null | grep -m1 -q PERSISTENT; then perche=produttore',
     "  else continue; fi",
     '  case "$apk" in',
     "    /data/*)",
@@ -375,6 +400,10 @@ const INTESTAZIONE = () => [
   `SONOFF='${DI_SONOFF}'`,
   `SUPERFLUE='${SUPERFLUE}'`,
   `ALTRE='${ALTRE_SUPERFLUE}'`,
+  `HARDWARE='${DELL_HARDWARE}'`,
+  /* La WebView e la tastiera che Android usa adesso: non si toccano. */
+  "WEBVIEW=$(dumpsys webviewupdate 2>/dev/null | sed -n 's/.*Current WebView package (name, version): (\\([^,]*\\),.*/\\1/p' | head -n1)",
+  "TASTIERA=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1)",
   /* Da dove viene il root: quello non si tocca, qualunque app lo porti. */
   'SU=$(command -v su 2>/dev/null); SU=$(readlink -f "$SU" 2>/dev/null || echo "$SU")',
 ];
@@ -417,8 +446,9 @@ export function scriptDiSistema() {
  * l'animazione d'avvio nuova («GdAHome» e non «GDAHOME»), rimessa. 5: le app
  * che Android non lasciava togliere (NSPanelTools) e i programmi Sonoff
  * lanciati da init (zgateway). 6: l'animazione del 120 in orizzontale, e
- * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). */
-export const RITOCCO = 7;
+ * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). 8: si tiene solo
+ * quello che serve e il resto del produttore va via (DELL_HARDWARE). */
+export const RITOCCO = 8;
 export function scriptDelRitocco() {
   return [
     ...INTESTAZIONE(),
@@ -890,13 +920,49 @@ export class Installatore {
         .map((r) => r.replace(/^package:/, "").trim())
         .filter(Boolean),
     );
-    return elenco.filter((pkg) => {
+    const tastiera = String(
+      await this.adb
+        .shell(indirizzo, "settings get secure default_input_method", { root: false })
+        .catch(() => ""),
+    )
+      .trim()
+      .split("/")[0];
+    const hardware = new RegExp(DELL_HARDWARE, "i");
+    const candidate = elenco.filter((pkg) => {
       if (tenere.test(pkg) || /^com\.gdahome\./.test(pkg)) return false;
-      if (/^com\.google\.android\.(gms|gsf)$|webview|chrome/i.test(pkg)) return false;
-      if (pkg === webviewInUso) return false;
+      if (/webview|chrome/i.test(pkg) || hardware.test(pkg)) return false;
+      if (pkg === webviewInUso || pkg === tastiera) return false;
+      /* Sullo Shelly la sua app resta: e' lei che comanda i rele' e legge i
+       * sensori per Home Assistant, e senza root nessun altro puo' farlo.
+       * Spenta lei, le luci collegate ai rele' non si comandano piu'. */
       if (famiglia === "shelly" && /shelly/i.test(pkg)) return false;
-      return pkg === casa || superflue.test(pkg) || deiDisplay.test(pkg) || aggiunte.has(pkg);
+      return true;
     });
+    /* Quelle conosciute vanno via comunque; le altre solo se Android non le
+     * tiene accese sempre (persistenti): una persistente spenta puo' non far
+     * ripartire il sistema. */
+    const sicure = (pkg) =>
+      pkg === casa || superflue.test(pkg) || deiDisplay.test(pkg) || aggiunte.has(pkg);
+    const daChiedere = candidate.filter((pkg) => !sicure(pkg));
+    const persistenti = new Set(
+      daChiedere.length
+        ? String(
+            await this.adb
+              .shell(
+                indirizzo,
+                /* Persistenti, o risorse del sistema (in una cartella
+                 * `framework`): restano tutte e due. */
+                `for p in ${daChiedere.join(" ")}; do if dumpsys package "$p" 2>/dev/null | grep -m1 -q PERSISTENT || pm path "$p" 2>/dev/null | grep -q /framework/; then echo "$p"; fi; done`,
+                { root: false, attesa: 120_000 },
+              )
+              .catch(() => daChiedere.join("\n")),
+          )
+            .split("\n")
+            .map((r) => r.trim())
+            .filter(Boolean)
+        : [],
+    );
+    return candidate.filter((pkg) => sicure(pkg) || !persistenti.has(pkg));
   }
 
   /* La copia del software di un pannello senza root: gli APK delle app che si
@@ -1430,7 +1496,9 @@ export class Installatore {
     let ws = null;
     try {
       porta = await this.adb.inoltra(indirizzo, `localabstract:${nome}`);
-      const lista = await (await fetch(`http://127.0.0.1:${porta}/json`)).json();
+      const lista = await (
+        await fetch(`http://127.0.0.1:${porta}/json`, { signal: AbortSignal.timeout(10_000) })
+      ).json();
       const pagina =
         lista.find((t) => t.type === "page" && /dashboardmodern/.test(t.url)) ||
         lista.find((t) => t.type === "page");
@@ -1439,6 +1507,9 @@ export class Installatore {
       await new Promise((ok, no) => {
         ws.onopen = ok;
         ws.onerror = () => no(new Error("la plancia non risponde"));
+        /* Una presa che accetta e poi tace: senza questo l'analisi restava
+         * appesa per sempre («Misuro il pannello… 5407 s»). */
+        setTimeout(() => no(new Error("la plancia non risponde")), 10_000).unref?.();
       });
       let n = 0;
       const attese = new Map();
@@ -2589,14 +2660,39 @@ export class Installatore {
 
   /* La partizione `resource`: la tabella RSCE dal blocco 0. */
   async _luogoResource(indirizzo) {
-    const P = "/dev/block/by-name/resource";
-    const testa = await this.adb
-      .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 20_000 })
-      .catch(() => null);
-    const voci = testa ? tabellaRsce(Buffer.from(testa)) : null;
+    /* Dove sta la partizione: di solito `/dev/block/by-name`, ma su alcuni
+     * pannelli il nome c'e' solo sotto `/dev/block/platform/<scheda>/by-name`
+     * (l'86 della prova: «non ha la partizione del logo che conosco»). */
+    const trovata = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          'for p in /dev/block/by-name/resource /dev/block/platform/*/by-name/resource /dev/block/platform/*/*/by-name/resource; do [ -e "$p" ] && echo "$p" && break; done',
+          { root: true, attesa: 15_000 },
+        )
+        .catch(() => ""),
+    )
+      .trim()
+      .split(/\s+/)[0];
+    const P = trovata || "/dev/block/by-name/resource";
+    /* Una lettura che non riesce (il Wi-Fi che si addormenta) non vuol dire
+     * «la partizione non c'e'»: si riprova una volta, e se ancora niente si
+     * dice che non si e' potuta leggere. */
+    let testa = null;
+    for (let giro = 0; giro < 2 && !testa; giro += 1)
+      testa = await this.adb
+        .shellBinaria(indirizzo, `dd if=${P} bs=512 count=64 2>/dev/null`, { attesa: 30_000 })
+        .catch(() => null);
+    if (!testa || !testa.length)
+      throw perUtente(
+        trovata
+          ? "Non sono riuscito a leggere la partizione del logo: riprova fra poco."
+          : "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
+      );
+    const voci = tabellaRsce(Buffer.from(testa));
     if (!voci?.length)
       throw perUtente(
-        "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
+        "Questo pannello ha il logo in un formato che non conosco: non tocco niente.",
       );
     return { nome: "resource", P, voci, leggiVoci: (buf) => tabellaRsce(buf) };
   }
@@ -3451,7 +3547,7 @@ export class Installatore {
      * occupato il suo filo. «Clicco, dopo un po' la luce si accende e dopo
      * cambia stato»: il tocco arriva tardi se il filo e' preso. */
     righe.push(
-      `== La plancia al microscopio (8 secondi) ==\n${await this._alMicroscopio(indirizzo, 8)}`,
+      `== La plancia al microscopio (8 secondi) ==\n${await entro(this._alMicroscopio(indirizzo, 8), 60_000)}`,
     );
     await chiedi(
       "Dispositivo",
@@ -3556,7 +3652,9 @@ export class Installatore {
      * (RSCE), letta e basta. La sua tabella — nome, posto e misura di ogni
      * pezzo — e per le immagini larghezza, altezza e formato: un logo
      * GdAHome al suo posto deve avere la stessa forma. */
-    righe.push(`== Il logo dell'accensione ==\n${await this._laPartizioneDelLogo(indirizzo)}`);
+    righe.push(
+      `== Il logo dell'accensione ==\n${await entro(this._laPartizioneDelLogo(indirizzo), 120_000)}`,
+    );
     /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
      * o uboot sui Rockchip), prima di Android. */
     await chiedi(
@@ -3582,7 +3680,9 @@ export class Installatore {
         `ping -c 5 -i 0.3 -W 1 ${casa} | tail -n 2; echo "-- pacchetti grandi (1500 byte):"; ping -c 5 -i 0.3 -W 1 -s 1472 ${casa} | tail -n 2`,
         false,
       );
-      righe.push(`== Velocita' della rete ==\n${await this._misuraLaRete(indirizzo)}`);
+      righe.push(
+        `== Velocita' della rete ==\n${await entro(this._misuraLaRete(indirizzo), 150_000)}`,
+      );
     }
     await chiedi(
       "Abbinamento",
@@ -3614,7 +3714,9 @@ export class Installatore {
       `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v · $(pm path $p 2>/dev/null | head -n1)"; done; echo "-- il sistema: debuggable=$(getprop ro.debuggable) tipo=$(getprop ro.build.type) chiavi=$(getprop ro.build.tags)"; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
       false,
     );
-    righe.push(`== Chi ha firmato la WebView ==\n${await this._firmaDellaWebView(indirizzo)}`);
+    righe.push(
+      `== Chi ha firmato la WebView ==\n${await entro(this._firmaDellaWebView(indirizzo), 60_000)}`,
+    );
     /* Per il GdAHome OS senza Android: cosa del pannello si puo' riusare
      * cosi' com'e' (il kernel di Sonoff con i suoi driver di schermo, tocco,
      * Wi-Fi e grafica), quanto e' grande la partizione di ripiego
@@ -3897,6 +3999,22 @@ export function misureBmp(buf) {
 /* Eseguito dentro la pagina del pannello (`_alMicroscopio`): la misura della
  * finestra, se qualcosa sborda a destra, e gli elementi che stanno negli
  * ultimi pixel del bordo destro, a tre altezze, con la loro misura. */
+/* Una parte dell'analisi che non risponde non deve fermare tutte le altre:
+ * passato il tempo, al suo posto si scrive che ci ha messo troppo, e
+ * l'analisi va avanti. («Misuro il pannello e la rete… 5407 s»: la misura
+ * della plancia era rimasta appesa a una presa che non rispondeva.) */
+export function entro(lavoro, ms) {
+  let timer;
+  const scaduto = new Promise((ok) => {
+    timer = setTimeout(() => ok(`? ci ha messo troppo (piu' di ${Math.round(ms / 1000)} s)`), ms);
+    timer.unref?.();
+  });
+  return Promise.race([
+    Promise.resolve(lavoro).catch((e) => `? ${e?.message || e}`),
+    scaduto,
+  ]).finally(() => clearTimeout(timer));
+}
+
 export const GUARDA_IL_BORDO = `(() => {
   const w = innerWidth, h = innerHeight, d = document.documentElement;
   const nome = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") +

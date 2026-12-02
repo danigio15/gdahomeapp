@@ -14,6 +14,22 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.80
+
+- **Pannelli a muro: sul pannello resta solo GdAHome.** L'installazione non
+  toglie più soltanto le app Sonoff e Shelly che conosce: tiene Android di
+  base, quello che fa funzionare l'hardware del dispositivo e GdAHome, e
+  toglie tutto il resto del produttore, anche su un pannello o tablet mai
+  visto. Si può sempre tornare indietro con «Rimetti il software del
+  produttore». Sullo Shelly Wall Display la sua app resta, perché comanda i
+  relè e i sensori. I pannelli già installati si ripuliscono al prossimo
+  aggiornamento.
+- **L'analisi del pannello non resta più ferma.** Una parte che non risponde
+  viene saltata dopo un tempo massimo, e l'analisi arriva sempre alla fine.
+- **Il logo d'avvio sui pannelli che lo tengono altrove.** La partizione del
+  logo si cerca anche dove la tengono alcuni NSPanel; se la lettura non
+  riesce si riprova e si dice di riprovare.
+
 ## 1.19.79
 
 - **Pannello a muro più svelto nel cambiare scheda.** Sui pannelli Android
