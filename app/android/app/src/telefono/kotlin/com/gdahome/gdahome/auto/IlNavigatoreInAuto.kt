@@ -29,6 +29,8 @@ import android.content.pm.ApplicationInfo
 import android.location.Location
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
@@ -63,13 +65,42 @@ object IlNavigatoreInAuto {
     @Volatile private var inAuto = false
     private var canale: MethodChannel? = null
 
+    /* Chi ha acceso il motore che c'e' adesso, e quando: per il registro,
+     * quando l'app resta sul marchio (`MainActivity`, la guardia del primo
+     * disegno). «auto» vuol dire acceso senza schermo, da Android Auto. */
+    @Volatile private var accesoDa = ""
+    @Volatile private var accesoAlle = 0L
+
     /** Se questa e' la versione col navigatore in auto. */
     fun acceso(context: Context): Boolean = context.resources.getBoolean(R.bool.navigatore_in_auto)
 
+    /** Se adesso c'e' una sessione di Android Auto. */
+    val inMacchina: Boolean get() = inAuto
+
+    /** Il motore che c'e' nella cache, in una riga: chi l'ha acceso e da quanto. */
+    fun comeEAcceso(): String {
+        if (FlutterEngineCache.getInstance().get(MOTORE) == null) return "nessun motore"
+        val secondi = (SystemClock.elapsedRealtime() - accesoAlle) / 1000
+        return "acceso da $accesoDa ${secondi}s fa, in auto: $inAuto"
+    }
+
+    /**
+     * Toglie dalla cache [motore], se e' ancora quello: il prossimo che chiede
+     * [motore] ne trova uno nuovo. Spegnerlo e' di chi chiama — e solo se il
+     * suo Dart risponde, vedi `MainActivity`.
+     */
+    fun scarta(motore: FlutterEngine) {
+        val cache = FlutterEngineCache.getInstance()
+        if (cache.get(MOTORE) === motore) cache.remove(MOTORE)
+    }
+
     /** Il motore dell'app, lo stesso per il telefono e per l'auto. */
-    fun motore(context: Context): FlutterEngine {
+    fun motore(context: Context, da: String = "telefono"): FlutterEngine {
         val cache = FlutterEngineCache.getInstance()
         cache.get(MOTORE)?.let { return it }
+        accesoDa = da
+        accesoAlle = SystemClock.elapsedRealtime()
+        Log.i("GdAHome", "GdAHome avvio: motore nuovo, acceso da $da (in auto: $inAuto)")
         val motore = FlutterEngine(context.applicationContext)
         /* Un motore spento sembra acceso e non risponde: se un giorno lo
          * spegne qualcuno, la cache non lo da' piu' a nessuno, e il prossimo
@@ -110,7 +141,7 @@ object IlNavigatoreInAuto {
     /** Si e' saliti in macchina: il motore c'e', e gdanav si accende. */
     fun salito(context: Context) {
         inAuto = true
-        motore(context)
+        motore(context, "auto")
         canale?.invokeMethod("accendi", null)
     }
 

@@ -17,6 +17,14 @@ object IlNavigatoreInAuto {
 
     fun acceso(context: Context): Boolean = false
 
-    fun motore(context: Context): FlutterEngine =
+    val inMacchina: Boolean get() = false
+
+    fun comeEAcceso(): String = "nessun motore"
+
+    @Suppress("UNUSED_PARAMETER")
+    fun scarta(motore: FlutterEngine) {}
+
+    @Suppress("UNUSED_PARAMETER")
+    fun motore(context: Context, da: String = "telefono"): FlutterEngine =
         throw IllegalStateException("Sul pannello a muro il navigatore in auto non c'e'.")
 }
