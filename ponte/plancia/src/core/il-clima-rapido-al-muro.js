@@ -116,14 +116,19 @@ const tra = (min, x, max) => Math.min(max, Math.max(min, x));
  * parola piu' lunga: si misura a occhio, 0,62 del corpo per lettera (Inter
  * grassetto), un po' largo apposta.
  */
-export function testoDellaCartaRapida(w, h, lunghezza = 0, parola = 0) {
+export function testoDellaCartaRapida(w, h, lunghezza = 0, parola = 0, valvola = false) {
   const poco = Math.min(w, h);
   const bordo = 4;
   const margine = h * 0.07;
   /* I gradi in alto: Oswald, che ha la riga alta una volta e mezza il corpo. */
   const fasciaAlta = tra(6, poco * 0.06, 18) + tra(12, Math.min(w * 0.09, h * 0.08), 26) * 1.5;
   const sopra = Math.max(margine, fasciaAlta + 2);
-  const dentroAlto = h - sopra - margine - bordo - 4;
+  /* La riga della valvola sotto il nome (quanto e' aperta), se qualche
+   * termosifone della griglia ne ha una: la stessa per tutte le carte. */
+  const valvolaAlta = valvola
+    ? Math.round(tra(11, Math.min(w * 0.085, h * 0.075), 18) * 1.3 + 4)
+    : 0;
+  const dentroAlto = h - sopra - margine - bordo - 4 - valvolaAlta;
   const dentroLargo = w - 2 * margine - bordo;
   const spazioNome = tra(3, h * 0.05, 16);
   const latoPieno = tra(40, Math.min(h * 0.54, w * 0.66), 190);
@@ -155,6 +160,7 @@ export function testoDellaCartaRapida(w, h, lunghezza = 0, parola = 0) {
     righe,
     sopra: Math.round(sopra),
     spazio: Math.round(spazioNome),
+    valvola: valvolaAlta,
     entra,
   };
 }
@@ -166,10 +172,18 @@ export function testoDellaCartaRapida(w, h, lunghezza = 0, parola = 0) {
  * sarebbero troppo basse: la griglia si allunga a questa misura e la pagina
  * scorre, invece di tagliare i nomi. `0` se gia' entra in `alta`.
  */
-export function altezzaPerIlTesto(quante, larga, alta, spazio = 16, lunghezza = 0, parola = 0) {
+export function altezzaPerIlTesto(
+  quante,
+  larga,
+  alta,
+  spazio = 16,
+  lunghezza = 0,
+  parola = 0,
+  valvola = false,
+) {
   const entra = (h) => {
     const m = misureDellaGrigliaRapida(quante, larga, h, spazio);
-    return !m || testoDellaCartaRapida(m.w, m.h, lunghezza, parola).entra;
+    return !m || testoDellaCartaRapida(m.w, m.h, lunghezza, parola, valvola).entra;
   };
   if (entra(alta)) return 0;
   const massimo = Math.max(alta, 3 * 240);

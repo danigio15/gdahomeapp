@@ -104,6 +104,7 @@ import {
   storiaDellaStazione,
   vistaDelMeteo,
 } from "./meteo-section.js";
+import { letturaValvola } from "../core/valvola-trv.js";
 import { oggettoWidget } from "../core/oggetti-widget.js";
 import { CHIAVE_FESTE, festePulite, luciAccese } from "../core/feste.js";
 import { cieloDellaScena } from "../core/scena-delle-luci.js";
@@ -2523,7 +2524,7 @@ function stanzaDellUnita(unita) {
  * appena fatto che vale finche' Home Assistant non risponde. */
 function comeStaIlTastoRapido(unita, modo) {
   const id = clean(unita?.entity);
-  for (const sensore of [unita?.consumo].map(clean).filter(Boolean)) segna(sensore);
+  for (const sensore of [unita?.consumo, unita?.valvola].map(clean).filter(Boolean)) segna(sensore);
   const vista = tastoDelClimaRapido(stato(id), {
     modo,
     accesoDaiWatt: accesoPerIlConsumo(unita, allStates() || {}),
@@ -2557,7 +2558,23 @@ function iconaDelTastoRapido(id, unita, stanza, { on, freddo }) {
 const TERMOMETRO_DEL_TASTO =
   '<svg class="mu-cr-termometro" viewBox="0 0 12 24" aria-hidden="true"><path d="M6 2a2.5 2.5 0 0 0-2.5 2.5v9.6a5 5 0 1 0 5 0V4.5A2.5 2.5 0 0 0 6 2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="18" r="2.6" fill="currentColor"/><path d="M6 9v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-function tastoClimaRapido(unita, modo) {
+/* La valvola termostatica del termosifone (#300): quanto e' aperta, dalla sua
+ * entita' o dagli attributi del termostato. `null` se non la dice nessuno. */
+function valvolaDelTastoRapido(unita) {
+  const id = clean(unita?.entity);
+  const propria = clean(unita?.valvola);
+  return letturaValvola({ stato: propria ? stato(propria) : null, attributi: attributi(id) });
+}
+
+/* La riga della valvola sotto il nome: la barretta piena quanto e' aperta, e
+ * il numero. «Fai uscire anche la percentuale di apertura della valvola.» */
+function rigaDellaValvola(valvola) {
+  if (!valvola) return "";
+  const parole = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  return `<span class="mu-cr-valvola" aria-label="${esc(parole)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+}
+
+function tastoClimaRapido(unita, modo, valvola = valvolaDelTastoRapido(unita)) {
   const id = clean(unita.entity);
   const { acceso: on, freddo, gradi, impostati, ambiente } = comeStaIlTastoRapido(unita, modo);
   const stanza = stanzaDellUnita(unita);
@@ -2577,7 +2594,7 @@ function tastoClimaRapido(unita, modo) {
     qui
       ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>`
       : ""
-  }${icona}<span class="mu-cr-nome">${esc(nome)}</span></button>`;
+  }${icona}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola)}</button>`;
 }
 
 /* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
@@ -2634,7 +2651,7 @@ function suggerimentoRapido(modo) {
  * pannello, una volta dopo il disegno, e colonne, righe e misura della carta
  * le calcola il nucleo (`misureDellaGrigliaRapida`) e le scrive in pixel. Il
  * foglio di stile resta solo il primo valore, finche' la misura non c'e'. */
-const grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "" };
+const grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false };
 const SPAZIO_FRA_I_TASTI = () => (state.compatto ? 10 : 16);
 
 /* I nomi delle stanze, per il testo della carta: la lunghezza del piu' lungo
@@ -2654,8 +2671,8 @@ function stileDellaGrigliaRapida(quante, gw = grigliaRapida.w, gh = grigliaRapid
   const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI());
   if (!m) return "";
   const { lunghezza, parola } = misuraDeiNomi(nomi || []);
-  const t = testoDellaCartaRapida(m.w, m.h, lunghezza, parola);
-  return `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px;--lato-js:${t.lato}px;--fnome-js:${t.corpo}px;--rnome-js:${t.righe};--sopra-js:${t.sopra}px;--mnome-js:${t.spazio}px`;
+  const t = testoDellaCartaRapida(m.w, m.h, lunghezza, parola, grigliaRapida.valvola);
+  return `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px;--lato-js:${t.lato}px;--fnome-js:${t.corpo}px;--rnome-js:${t.righe};--sopra-js:${t.sopra}px;--mnome-js:${t.spazio}px;--valvola-js:${t.valvola}px`;
 }
 const righeDelNome = (stile) => /--rnome-js:(\d)/.exec(stile || "")?.[1] || "";
 
@@ -2668,10 +2685,11 @@ function misuraLaGrigliaRapida(nodo) {
   if (!(w > 40 && h > 40)) return;
   const nomi = [...tasti.querySelectorAll(".mu-cr-nome")].map((n) => n.textContent);
   const quante = tasti.children.length;
+  grigliaRapida.valvola = Boolean(tasti.querySelector(".mu-cr-valvola"));
   /* Le carte troppo basse per il nome: la griglia si allunga quanto serve e
    * la pagina scorre (\`altezzaPerIlTesto\`). Il minimo resta finche' non
    * cambiano larghezza, stanze o nomi: misurato una volta, non a ogni giro. */
-  const chiave = `${w}|${quante}|${nomi.join("|")}|${state.compatto ? 1 : 0}`;
+  const chiave = `${w}|${quante}|${nomi.join("|")}|${state.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}`;
   if (chiave !== grigliaRapida.chiave) {
     grigliaRapida.chiave = chiave;
     grigliaRapida.minimo = 0;
@@ -2680,7 +2698,15 @@ function misuraLaGrigliaRapida(nodo) {
       h = Math.round(griglia.clientHeight);
     }
     const { lunghezza, parola } = misuraDeiNomi(nomi);
-    const serve = altezzaPerIlTesto(quante, w, h, SPAZIO_FRA_I_TASTI(), lunghezza, parola);
+    const serve = altezzaPerIlTesto(
+      quante,
+      w,
+      h,
+      SPAZIO_FRA_I_TASTI(),
+      lunghezza,
+      parola,
+      grigliaRapida.valvola,
+    );
     if (serve) {
       grigliaRapida.minimo = serve;
       griglia.style.minHeight = `${grigliaRapida.minimo}px`;
@@ -2712,13 +2738,15 @@ function paginaClimaRapido(pagina) {
    * stanze lo dice la classe, quanto e' largo rispetto all'alto lo sa lui
    * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
   const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
+  const valvole = unita.map(valvolaDelTastoRapido);
+  grigliaRapida.valvola = valvole.some(Boolean);
   const stileRapido = stileDellaGrigliaRapida(unita.length);
   const griglia = unita.length
     ? `<div class="mu-cr-griglia ${quante}"${
         grigliaRapida.minimo ? ` style="min-height:${grigliaRapida.minimo}px"` : ""
       }><div class="mu-cr-tasti"${
         stileRapido ? ` style="${stileRapido}" data-nome="${righeDelNome(stileRapido)}"` : ""
-      }>${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
+      }>${unita.map((u, i) => tastoClimaRapido(u, modo, valvole[i])).join("")}</div></div>`
     : `<p class="mu-cr-vuoto">${esc(
         modo === "caldo"
           ? t("Nessun termosifone configurato", "No radiator configured")
@@ -7842,6 +7870,14 @@ ${MURO} .mu-cr-tstato.on{color:#ef4444;background:rgba(239,68,68,.12);border-col
 ${MURO} .mu-cr-tstato.on i{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
 ${MURO} .mu-cr-tstato.nd{color:#d97706;background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.25)}
 ${MURO} .mu-cr-tstato.nd i{background:#d97706}
+/* La valvola del termosifone sotto il nome: barretta e numero. */
+${MURO} .mu-cr-valvola{display:flex;align-items:center;gap:6px;width:min(100%,150px);margin-top:6px;font:700 13px/1.3 Oswald,Inter,system-ui,sans-serif;letter-spacing:.4px;color:var(--text-dim)}
+${MURO} .mu-cr-valvola i{position:relative;flex:1 1 auto;height:5px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--text) 14%,transparent)}
+${MURO} .mu-cr-valvola i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--ap);border-radius:inherit;background:#f97316}
+${MURO} .mu-cr-valvola b{flex:none;font-weight:700;min-width:3ch;text-align:right}
+${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola{color:rgba(255,255,255,.95)}
+${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i{background:rgba(255,255,255,.32)}
+${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i::after{background:#fff}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
 ${MURO}[data-compatto="1"] .mu-cr{gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-tasti{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
@@ -7880,6 +7916,7 @@ ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{--poco:min(var(--w),var(--
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);left:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(11px,min(calc(var(--w) * .075),calc(var(--h) * .068)),22px)}
 /* La griglia bassa (il 4 pollici con le voci del Caldo sotto): il nome su
  * una riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-valvola{flex:none;margin-top:4px;height:calc(var(--valvola-js,22px) - 4px);font-size:clamp(11px,min(calc(var(--w) * .085),calc(var(--h) * .075)),18px)}
 @container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti:not([data-nome]) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
 /* Il nome su una riga o su due lo decide il conto delle misure
  * (\`testoDellaCartaRapida\`), non l'altezza della griglia. */

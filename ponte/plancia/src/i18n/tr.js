@@ -8592,4 +8592,5 @@ export default Object.freeze({
   "Importing": "Şebekeden çekiyor",
   "Producing": "Üretiyor",
   "Using": "Tüketiyor",
+  "Valve ${valvola.aperta}% open": "Vana %${valvola.aperta} açık",
 });

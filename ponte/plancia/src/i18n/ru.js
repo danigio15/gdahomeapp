@@ -8611,4 +8611,5 @@ export default Object.freeze({
   "Importing": "Берёт из сети",
   "Producing": "Производит",
   "Using": "Потребляет",
+  "Valve ${valvola.aperta}% open": "Клапан открыт на ${valvola.aperta}%",
 });

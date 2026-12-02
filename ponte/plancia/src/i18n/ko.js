@@ -8561,4 +8561,5 @@ export default Object.freeze({
   "Importing": "수전 중",
   "Producing": "생산 중",
   "Using": "소비 중",
+  "Valve ${valvola.aperta}% open": "밸브 ${valvola.aperta}% 열림",
 });

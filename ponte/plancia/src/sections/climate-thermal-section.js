@@ -30,6 +30,8 @@
  */
 import { canonicalClimateType } from "../core/device-model.js";
 import { tastoDelClimaRapido, unitaDelClimaRapido } from "../core/clima-rapido.js";
+import { disegnoDellaStanzaAlMuro, stanzaDisegnata } from "../core/il-clima-rapido-al-muro.js";
+import { oggettoWidget } from "../core/oggetti-widget.js";
 import { letturaValvola } from "../core/valvola-trv.js";
 import {
   gradoNellaScala,
@@ -62,10 +64,7 @@ import {
 import { chiSiVede, comeSiLeggeIlPeriodo, normalizzaIMesi } from "../core/stagione-del-clima.js";
 import { roomOrderRank } from "../core/room-overview.js";
 import { chiamaClima, commutaClima } from "./climate-power-section.js";
-import {
-  apriIlFoglioDiScelta,
-  chiudiIlFoglioDiScelta,
-} from "./foglio-di-scelta-section.js";
+import { apriIlFoglioDiScelta, chiudiIlFoglioDiScelta } from "./foglio-di-scelta-section.js";
 import {
   STILE_VMC,
   firmaDelleVmc,
@@ -201,7 +200,7 @@ const copy = () => ({
   warmUp: t("Alza il caldo", "Raise the heating"),
   coldDown: t("Abbassa il freddo", "Lower the cooling"),
   coldUp: t("Alza il freddo", "Raise the cooling"),
-  onLabel:t("Accesi", "Running"),
+  onLabel: t("Accesi", "Running"),
   ambient: t("Ambiente medio", "Average room"),
   allOn: t("Accendi tutto", "Turn all on"),
   allOff: t("Spegni tutto", "Turn all off"),
@@ -221,8 +220,7 @@ const copy = () => ({
   timerOff: t("Spegnimento", "Switch-off"),
   timerAria: t("Quanto resta accesa", "How long it stays on"),
   timerVia: t("Togli lo spegnimento", "Remove the switch-off"),
-  fuoriStagione: (quante) =>
-    t(`${quante} fuori stagione`, `${quante} out of season`),
+  fuoriStagione: (quante) => t(`${quante} fuori stagione`, `${quante} out of season`),
   coldOutOfSeason: t("Condizionatori fuori stagione", "Air conditioners out of season"),
   warmOutOfSeason: t("Termosifoni fuori stagione", "Radiators out of season"),
   seasonHint: (periodo) =>
@@ -599,7 +597,11 @@ function skeletonMarkup(labels) {
 
 function emptyMarkup(zone, labels) {
   const vuota =
-    zone === "caldo" ? labels.emptyWarm : zone === "termostato" ? labels.emptyThermostat : labels.emptyCold;
+    zone === "caldo"
+      ? labels.emptyWarm
+      : zone === "termostato"
+        ? labels.emptyThermostat
+        : labels.emptyCold;
   return `<div class="dm-cl-empty">
       <span class="dm-cl-empty-ic" aria-hidden="true">${facciaDellaZona(zone, labels).icona}</span>
       <strong>${esc(vuota)}</strong>
@@ -951,7 +953,8 @@ function groupedMarkup(units, labels, zona = "") {
         `<div class="dm-cl-piano" data-dm-disposizione="${esc(
           `${zona ? `${zona}-` : ""}${pianoNellaChiave(floor)}`,
         )}" data-dm-disp-nome="${esc(floor || t("Le carte", "The cards"))}">${corpo}</div>`;
-      if (!conStanze) return `${heading}${dentro(ordinate.map((unit) => cardMarkup(unit, labels)).join(""))}`;
+      if (!conStanze)
+        return `${heading}${dentro(ordinate.map((unit) => cardMarkup(unit, labels)).join(""))}`;
       let ultima = null;
       const corpo = ordinate
         .map((unit) => {
@@ -1151,9 +1154,7 @@ export function coppiaDellaCard(entity, attributi, adesso = Date.now()) {
   const attesa = coppieInAttesa.get(chiave);
   if (!attesa) return vera;
   const confermata =
-    vera &&
-    Math.abs(vera.basso - attesa.basso) < 0.05 &&
-    Math.abs(vera.alto - attesa.alto) < 0.05;
+    vera && Math.abs(vera.basso - attesa.basso) < 0.05 && Math.abs(vera.alto - attesa.alto) < 0.05;
   if (confermata || adesso > attesa.scade || !vera) {
     coppieInAttesa.delete(chiave);
     return vera;
@@ -1187,7 +1188,8 @@ function paintTermostato(card, unit, reading, labels) {
     }
   }
   const ambient = card.querySelector("[data-dm-cl-ambient]");
-  if (ambient) ambient.textContent = reading.ambient === null ? "--°" : `${reading.ambient.toFixed(1)}°`;
+  if (ambient)
+    ambient.textContent = reading.ambient === null ? "--°" : `${reading.ambient.toFixed(1)}°`;
   const caption = card.querySelector("[data-dm-cl-mode-cap]");
   if (caption) caption.textContent = modeCaption(reading, labels);
   paintModo(card, unit);
@@ -1324,7 +1326,8 @@ function gradiNellaFinestra(finestra, info) {
   const casella = doc?.getElementById?.("cp-temp-val");
   const testata = finestra?.querySelector?.(".clima-temp-display");
   if (!casella || !testata) return false;
-  if (finestra.dataset.dmCpfObiettivo !== info.obiettivo) finestra.dataset.dmCpfObiettivo = info.obiettivo;
+  if (finestra.dataset.dmCpfObiettivo !== info.obiettivo)
+    finestra.dataset.dmCpfObiettivo = info.obiettivo;
   let coppia = testata.querySelector("[data-dm-cpf-coppia]");
   if (info.obiettivo !== "doppio") {
     if (casella.dataset.dmClDoppio) delete casella.dataset.dmClDoppio;
@@ -1531,7 +1534,11 @@ function paintSummary(shell, units, states, labels) {
   const subtitle = shell.querySelector("[data-dm-cl-sub]");
   if (subtitle) {
     const family =
-      zone === "caldo" ? labels.radiators : zone === "termostato" ? labels.thermostats : labels.coolers;
+      zone === "caldo"
+        ? labels.radiators
+        : zone === "termostato"
+          ? labels.thermostats
+          : labels.coolers;
     const count = inZone.length === 1 ? labels.unitsOne : labels.units(inZone.length);
     subtitle.textContent = inZone.length ? `${family} · ${count}` : family;
   }
@@ -1574,7 +1581,9 @@ function paintZoneTabs(shell, units) {
      * altre due cose che la linguetta sa di se', e arriva dopo il guscio
      * perche' il richiamo passa da `wrapFunction`. Sono linguette (`tab`),
      * e col Report aperto la scelta e' il Report, non la zona. */
-    const scelta = String(tab.classList.contains(`active-${zone}`) && !shell.hasAttribute("data-dm-rcl-aperto"));
+    const scelta = String(
+      tab.classList.contains(`active-${zone}`) && !shell.hasAttribute("data-dm-rcl-aperto"),
+    );
     if (tab.getAttribute("aria-selected") !== scelta) tab.setAttribute("aria-selected", scelta);
     if (tab.hasAttribute("aria-pressed")) tab.removeAttribute("aria-pressed");
   }
@@ -1966,8 +1975,7 @@ function dipingiPresa(presa) {
    * spenta): con la carta girata il grande e' l'ambiente e non si tocca. */
   if (!cartaInvertita()) {
     const target = presa.card.querySelector("[data-dm-cl-target]");
-    if (target)
-      target.innerHTML = `${gradoScritto(presa.grado)}<span class="dm-cl-deg">°</span>`;
+    if (target) target.innerHTML = `${gradoScritto(presa.grado)}<span class="dm-cl-deg">°</span>`;
   }
 }
 
@@ -2119,7 +2127,9 @@ function installTemperatureStep() {
  * la pagina sulla prima zona che ha qualcosa. */
 function accendiLaZona(zona) {
   for (const voce of ZONE_DEL_CLIMA) {
-    doc?.getElementById?.(`clima-page-mode-${voce}`)?.classList.toggle(`active-${voce}`, voce === zona);
+    doc
+      ?.getElementById?.(`clima-page-mode-${voce}`)
+      ?.classList.toggle(`active-${voce}`, voce === zona);
     doc?.querySelector?.(`.clima-zone-${voce}`)?.classList.toggle("show", voce === zona);
   }
 }
@@ -2248,6 +2258,63 @@ function unitaDelModo(modo) {
  * «Bagno e Camera da Letto non sono congrue, esce la fiamma» — dal NOME
  * dell'unita': chi chiama l'unita' come la stanza non ha configurato il
  * legame, ma la stanza e' evidentemente quella. */
+function stanzaDellUnitaRapida(riferimento, nomeUnita) {
+  let stanze = [];
+  try {
+    stanze = root.cdRoomList?.() || [];
+  } catch (_error) {
+    stanze = [];
+  }
+  const cerca = (chiave) =>
+    chiave
+      ? stanze.find(
+          (voce) =>
+            clean(voce?.id) === chiave || clean(voce?.name).toLowerCase() === chiave.toLowerCase(),
+        )
+      : null;
+  return cerca(clean(riferimento)) || cerca(clean(nomeUnita)) || null;
+}
+
+/* L'icona del tasto come sul pannello a muro: il disegno della stanza nel
+ * tondo (il divano, il letto, la vasca…), con la stoffa del colore dello
+ * stato, e da acceso la bollina col fuoco o col fiocco. «Adegua stesso stile
+ * anche il popup della plancia principale.» Se la stanza ha un'icona che non
+ * ha un disegno, resta la sua icona, nel tondo. */
+function iconaRapidaComeAlMuro(unita, { acceso, freddo }) {
+  const stanza = stanzaDellUnitaRapida(unita.room, unita.name);
+  const scelta = disegnoDellaStanzaAlMuro({
+    icona: clean(stanza?.icon),
+    nome: [clean(stanza?.name), clean(unita.name)].filter(Boolean).join(" "),
+  });
+  const stato = acceso ? (freddo ? "freddo" : "caldo") : "spento";
+  const dove = `qc-${clean(unita.entity).replace(/[^a-z0-9_-]/gi, "-")}`;
+  let figura = "";
+  if (scelta.disegno) figura = stanzaDisegnata(scelta.disegno, stato, dove);
+  else
+    figura = `<span class="ns-cr-glifo">${disegnoDellaStanza(unita.room, unita.name) || disegnoDelModo(freddo)}</span>`;
+  const bolla = acceso
+    ? `<span class="ns-cr-bolla">${oggettoWidget(freddo ? "clima" : "caldo", freddo ? "❄️" : "🔥", `${dove}-bolla`)}</span>`
+    : "";
+  return `<span class="ns-cr-icona" aria-hidden="true">${figura}${bolla}</span>`;
+}
+
+/* La valvola termostatica del termosifone (#300), sotto il nome: la barretta
+ * piena quanto e' aperta e il numero, come sul pannello a muro. «Fai uscire
+ * anche la percentuale di apertura della valvola.» Il tocco non cambia. */
+function rigaDellaValvolaRapida(unita, stato) {
+  const valvola = letturaValvola({
+    stato: unita.valvola ? resolvedState(unita.valvola, allStates()) : null,
+    attributi: stato?.attributes || null,
+  });
+  if (!valvola) return "";
+  const parole = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  return `<span class="ns-cr-valvola" aria-label="${esc(parole)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+}
+
+/* Il termometro dei gradi della stanza, del colore del testo. */
+const TERMOMETRO_RAPIDO =
+  '<svg class="ns-cr-termometro" viewBox="0 0 12 24" aria-hidden="true"><path d="M6 2a2.5 2.5 0 0 0-2.5 2.5v9.6a5 5 0 1 0 5 0V4.5A2.5 2.5 0 0 0 6 2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="18" r="2.6" fill="currentColor"/><path d="M6 9v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
 function disegnoDellaStanza(riferimento, nomeUnita) {
   let stanze = [];
   try {
@@ -2335,13 +2402,13 @@ function tastoRapido(unita, states) {
    * pannello a muro: con la presa e la soglia l'acceso lo dicono i watt,
    * come sulla pagina Clima (#490) — acceso dal telecomando, per Home
    * Assistant è «off». */
-  const { acceso, perLEntita, freddo, gradi } = tastoDelClimaRapido(stato, {
+  const { acceso, perLEntita, freddo, gradi, impostati, ambiente } = tastoDelClimaRapido(stato, {
     modo,
     accesoDaiWatt: climaAccesoDaiWatt(unita.entity, states),
   });
   const tasto = doc.createElement("button");
   tasto.type = "button";
-  tasto.className = `ns-clima-btn${acceso ? (freddo ? " on-clima" : " on-heat") : ""}`;
+  tasto.className = `ns-clima-btn ns-cr${acceso ? (freddo ? " on-clima" : " on-heat") : ""}`;
   tasto.setAttribute("data-entity", unita.entity);
   tasto.onclick = () => {
     /* Il tasto di sempre decide da Home Assistant. Quando i watt dicono
@@ -2353,16 +2420,19 @@ function tastoRapido(unita, states) {
     else root.nsToggleTerm?.(unita.entity);
   };
   const nome = clean(unita.name) || clean(unita.room) || unita.entity;
-  /* L'icona e' quella della STANZA, dal catalogo dei disegni di casa: prima
-   * bastava avere una stanza per ritrovarsi una porta (🚪) — «che c'entra
-   * l'icona porta nel clima». Senza stanza (nemmeno per nome), o senza
-   * disegno, parla il modo — ma col disegno di casa, non con l'emoji. */
-  const disegno = disegnoDellaStanza(unita.room, unita.name) || disegnoDelModo(freddo);
-  const icona = freddo ? "❄️" : "🔥";
+  /* Lo stesso tasto del pannello a muro: il disegno della stanza nel tondo,
+   * in alto a sinistra col termometro i gradi della stanza adesso, in alto a
+   * destra quelli impostati. Un termosifone che e' solo un interruttore non
+   * ha ne' gli uni ne' gli altri. */
+  const qui = ambiente;
+  const obiettivo = impostati || (qui ? "" : gradi);
+  tasto.setAttribute("aria-pressed", String(Boolean(acceso)));
   tasto.innerHTML =
-    `${gradi ? `<span class="ns-clima-btn-temp">${esc(gradi)}</span>` : ""}` +
-    `<span class="ns-clima-btn-icon">${disegno || esc(icona)}</span>` +
-    `<span class="ns-clima-btn-name">${esc(nome)}</span>`;
+    `${obiettivo ? `<span class="ns-clima-btn-temp" aria-label="${esc(t(`Impostati ${obiettivo}`, `Set to ${obiettivo}`))}">${esc(obiettivo)}</span>` : ""}` +
+    `${qui ? `<span class="ns-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_RAPIDO}${esc(qui)}</span>` : ""}` +
+    `<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita, { acceso, freddo })}</span>` +
+    `<span class="ns-clima-btn-name">${esc(nome)}</span>` +
+    rigaDellaValvolaRapida(unita, stato);
   return tasto;
 }
 
@@ -2421,7 +2491,14 @@ function pannelloNellaFinestra(entity) {
     ospite?.remove();
     finestra.querySelector("[data-dm-cpf-ora]")?.remove();
     finestra.querySelector("[data-dm-cpf-coppia]")?.remove();
-    for (const chiave of ["dmCpf", "dmCpfTono", "dmCpfAcceso", "dmCpfPotenza", "dmCpfObiettivo", "dmCpfDisponibile"])
+    for (const chiave of [
+      "dmCpf",
+      "dmCpfTono",
+      "dmCpfAcceso",
+      "dmCpfPotenza",
+      "dmCpfObiettivo",
+      "dmCpfDisponibile",
+    ])
       delete finestra.dataset[chiave];
     /* Senza pannello si torna a quello che c'era: e' meglio di niente. */
     for (const nodo of [modalita, ventola]) nodo?.style?.removeProperty("display");
@@ -2530,7 +2607,10 @@ function intestazioneDellaFinestra(entity) {
     Boolean(parola) && nomeScritto.toLocaleLowerCase() === parola.toLocaleLowerCase();
   /* Sempre «Stanza · Tipo», la stessa riga per tutte le unita'; si toglie
    * solo il pezzo che e' il nome stesso — «Salone» sopra «Salone». */
-  if (stanza) stanza.textContent = [ugualeAlNome(luogo) ? "" : luogo, ugualeAlNome(tipo) ? "" : tipo].filter(Boolean).join(" · ");
+  if (stanza)
+    stanza.textContent = [ugualeAlNome(luogo) ? "" : luogo, ugualeAlNome(tipo) ? "" : tipo]
+      .filter(Boolean)
+      .join(" · ");
   return true;
 }
 
@@ -2700,6 +2780,40 @@ function climaRapidoCss() {
 #quick-clima-modal .ns-clima-btn.on-clima .ns-clima-btn-icon,
 #quick-clima-modal .ns-clima-btn.on-heat .ns-clima-btn-icon{filter:none!important}
 #quick-clima-modal .ns-clima-btn-icon svg{display:block}
+/* Il tasto come sul pannello a muro (\`plancia-a-muro-section.js\`, .mu-cr-*):
+ * il disegno della stanza in un tondo, i gradi della stanza e quelli
+ * impostati in alto, il nome sotto, su due righe se serve. */
+/* Quadrato quanto basta, e piu' alto quando il nome va su due righe o c'e'
+ * la valvola: le carte di una riga crescono insieme, niente si taglia. */
+#quick-clima-modal .ns-clima-btn.ns-cr{gap:8px!important;padding:30px 10px 12px!important;border-radius:26px!important;aspect-ratio:auto!important;min-height:150px}
+#quick-clima-modal .ns-clima-btn.ns-cr>*{flex-shrink:0}
+#quick-clima-modal .ns-clima-btn.ns-cr .ns-clima-btn-icon{filter:none!important;font-size:0!important;line-height:0!important;display:flex!important;justify-content:center!important;width:100%!important}
+#quick-clima-modal .ns-cr-icona{position:relative;display:grid;place-items:center;width:clamp(58px,44%,104px);flex:none;aspect-ratio:1/1;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff 0%,#edf1f6 58%,#dbe3ed 100%);box-shadow:inset 0 0 0 1px rgba(15,23,42,.07),0 8px 18px -10px rgba(15,23,42,.35)}
+html[data-theme="dark"] #quick-clima-modal .ns-cr-icona{background:radial-gradient(circle at 34% 28%,#3a4a66 0%,#253149 62%,#1b2439 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 10px 20px -10px rgba(0,0,0,.7)}
+#quick-clima-modal .ns-clima-btn.on-clima .ns-cr-icona{background:radial-gradient(circle at 34% 28%,#fff 0%,#eef9ff 60%,#cfeafc 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 12px 24px -12px rgba(3,105,161,.75)}
+#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-icona{background:radial-gradient(circle at 34% 28%,#fff 0%,#fff3ea 60%,#ffd8c4 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 12px 24px -12px rgba(153,27,27,.75)}
+#quick-clima-modal .ns-cr-icona>svg{display:block;width:80%;height:80%}
+#quick-clima-modal .ns-cr-glifo{display:grid;place-items:center;width:62%;height:62%;opacity:.85}
+#quick-clima-modal .ns-cr-glifo svg{width:100%;height:100%}
+#quick-clima-modal .ns-cr-bolla{position:absolute;top:0;right:0;width:32%;height:32%;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 3px 8px -2px rgba(15,23,42,.35);font-size:12px;line-height:1}
+#quick-clima-modal .ns-cr-bolla .dm-oggetto,#quick-clima-modal .ns-cr-bolla svg{width:74%!important;height:74%!important}
+#quick-clima-modal .ns-clima-btn.ns-cr .ns-clima-btn-name{font-size:15px;line-height:1.15;overflow-wrap:break-word;max-width:100%;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#quick-clima-modal .ns-clima-btn.ns-cr .ns-clima-btn-temp{top:10px;right:12px;font-size:14px}
+#quick-clima-modal .ns-cr-ambiente{position:absolute;top:10px;left:12px;display:inline-flex;align-items:center;gap:3px;
+  font:700 13px 'Oswald',sans-serif;letter-spacing:.4px;color:#94a3b8;opacity:.95}
+#quick-clima-modal .ns-cr-termometro{width:.62em;height:1.24em;flex:none}
+html[data-theme="dark"] #quick-clima-modal .ns-clima-btn.ns-cr:not(.on-clima):not(.on-heat) .ns-clima-btn-name{color:#cbd5e1}
+#quick-clima-modal .ns-cr-valvola{display:flex;align-items:center;gap:6px;width:min(100%,130px);font:700 12px/1.2 'Oswald',sans-serif;letter-spacing:.4px;color:#64748b}
+#quick-clima-modal .ns-cr-valvola i{position:relative;flex:1 1 auto;height:5px;border-radius:99px;overflow:hidden;background:rgba(100,116,139,.2)}
+#quick-clima-modal .ns-cr-valvola i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--ap);border-radius:inherit;background:#f97316}
+#quick-clima-modal .ns-cr-valvola b{flex:none;min-width:3ch;text-align:right}
+#quick-clima-modal .ns-clima-btn.on-clima .ns-cr-valvola,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-valvola{color:rgba(255,255,255,.95)}
+#quick-clima-modal .ns-clima-btn.on-clima .ns-cr-valvola i,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-valvola i{background:rgba(255,255,255,.32)}
+#quick-clima-modal .ns-clima-btn.on-clima .ns-cr-valvola i::after,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-valvola i::after{background:#fff}
+html[data-theme="dark"] #quick-clima-modal .ns-clima-btn.ns-cr:not(.on-clima):not(.on-heat) .ns-cr-valvola{color:#cbd5e1}
+#quick-clima-modal .ns-clima-btn.on-clima .ns-cr-ambiente,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-ambiente{color:rgba(255,255,255,.92)}
 `;
 }
 

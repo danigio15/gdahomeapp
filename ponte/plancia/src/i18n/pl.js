@@ -8612,4 +8612,5 @@ export default Object.freeze({
   "Importing": "Pobiera",
   "Producing": "Produkuje",
   "Using": "Zużywa",
+  "Valve ${valvola.aperta}% open": "Zawór otwarty w ${valvola.aperta}%",
 });

@@ -264,3 +264,23 @@ test("sul pannello piccolo la griglia si allunga invece di tagliare i nomi", () 
   /* Dove c'e' posto, niente da allungare. */
   assert.equal(altezzaPerIlTesto(6, 728, 150, 10, 22, 10), 0);
 });
+
+test("la valvola del termosifone ha la sua riga, e il nome entra lo stesso", () => {
+  const senza = testoDellaCartaRapida(137, 113, 22, 10);
+  const con = testoDellaCartaRapida(137, 113, 22, 10, true);
+  assert.equal(senza.valvola, 0);
+  assert.ok(con.valvola > 10, JSON.stringify(con));
+  /* La riga si prende dall'icona, non dal nome. */
+  assert.ok(con.lato < senza.lato);
+  assert.ok(
+    con.sopra + con.lato + con.spazio + con.righe * con.corpo * 1.15 + con.valvola <=
+      113 - 113 * 0.07 - 4,
+  );
+  /* Sul muro e nel popup: barretta e numero, e il tocco resta quello di prima. */
+  assert.match(sezione, /function rigaDellaValvola\(valvola\)/);
+  assert.match(
+    sezione,
+    /<span class="mu-cr-nome">\$\{esc\(nome\)\}<\/span>\$\{rigaDellaValvola\(valvola\)\}/,
+  );
+  assert.match(sezione, /data-mu-fa="clima-rapido" data-mu-entita=/);
+});
