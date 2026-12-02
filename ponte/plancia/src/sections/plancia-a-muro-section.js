@@ -8823,7 +8823,13 @@ ${MURO} .mu-card.mu-fam>.mu-seg{margin-top:12px}
 ${MURO} .mu-luce-a{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 ${MURO} .mu-luce-a.mu-dimmer{touch-action:none}
 ${MURO} .mu-scorre>.mu-luce-a.mu-dimmer{touch-action:pan-y}
-${MURO} .mu-luce-a .mu-luce-riempi{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(calc((28 + var(--p,0) * .72) / 100));background:linear-gradient(180deg,#fcd34d,#f59e0b);pointer-events:none;will-change:transform}
+${MURO} .mu-luce-a .mu-luce-riempi{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(calc((28 + var(--p,0) * .72) / 100));background:linear-gradient(180deg,#fcd34d,#f59e0b);pointer-events:none}
+/* Lo strato suo il riempimento lo prende solo mentre il dito lo trascina.
+ * Con \`will-change\` sempre acceso ogni luce era uno strato, e quello che le
+ * sta sopra (il disco, il nome) altri due: misurato sul 120, la pagina Luci
+ * con otto luci faceva venti strati da comporre (14,7 MB) invece di sei
+ * (10,6 MB). */
+${MURO} .mu-luce-a.mu-trascina .mu-luce-riempi{will-change:transform}
 ${MURO} .mu-luce-a:not(.mu-trascina) .mu-luce-riempi{transition:transform .16s ease-out}
 ${MURO} .mu-luce-a:not(.mu-luce-on) .mu-luce-riempi{transform:scaleY(0)}
 ${MURO} .mu-luce-a>div{position:relative}
@@ -9232,6 +9238,16 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
 #${ID}[data-leggero="1"] .mu-mp-arte{box-shadow:none}
 #${ID}[data-leggero="1"] .mu-velo{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,8,15,.8)}
 #${ID}[data-leggero="1"] *,#${ID}[data-leggero="1"] *::before,#${ID}[data-leggero="1"] *::after{transition:none!important}
+/* I trattini del flusso sul pannello leggero stanno fermi da subito. Con la
+ * «Plancia leggera» dell'app facevano gia' un giro solo e poi si fermavano
+ * (\`animation-iteration-count:1\`), ma quel giro muove lo
+ * \`stroke-dashoffset\`, che il compositore non sa animare: a ogni ingresso
+ * nella pagina Energia erano un centinaio di quadri dipinti dal filo
+ * principale in due secondi (misurato: 105 quadri contro 3). Fermi sono
+ * come restavano dopo il giro. E senza trattini che corrono l'SVG non ha
+ * piu' bisogno di uno strato suo. */
+#${ID}[data-leggero="1"] .mu-fl-scia{animation:none}
+#${ID}[data-leggero="1"] .mu-fl-svg{will-change:auto}
 ${stileDelleFesteAlMuro(MURO)}
 ${stileDelleLuciAlMuro(MURO)}
 ${stileDelRiposoVivo(MURO)}

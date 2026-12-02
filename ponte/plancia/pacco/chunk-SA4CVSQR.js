@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-YSU2J3GV.js";
+} from "./chunk-IF3TH3ZV.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-IIBOU52V.js";
+} from "./chunk-XBCUBHGT.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -26159,6 +26159,29 @@ function animaLaCornice(riposo2) {
   } else prossima(c, 0);
   return true;
 }
+var RIDUZIONE_DEL_FONDO = 8;
+var SFOCATURA_DEL_FONDO = 24;
+function fondoDipinto(foto, larghezza, altezza, documento = doc) {
+  const fw = Number(foto?.naturalWidth) || 0;
+  const fh = Number(foto?.naturalHeight) || 0;
+  if (!(fw > 0 && fh > 0 && larghezza > 0 && altezza > 0)) return null;
+  const tela2 = documento?.createElement?.("canvas");
+  const x = tela2?.getContext?.("2d");
+  if (!x || typeof x.filter !== "string") return null;
+  tela2.width = Math.max(1, Math.round(larghezza / RIDUZIONE_DEL_FONDO));
+  tela2.height = Math.max(1, Math.round(altezza / RIDUZIONE_DEL_FONDO));
+  const k = Math.max(tela2.width / fw, tela2.height / fh);
+  const w = fw * k;
+  const h = fh * k;
+  try {
+    x.filter = `blur(${SFOCATURA_DEL_FONDO / RIDUZIONE_DEL_FONDO}px) brightness(.62) saturate(1.15)`;
+    x.drawImage(foto, (tela2.width - w) / 2, (tela2.height - h) / 2, w, h);
+  } catch (_errore) {
+    return null;
+  }
+  tela2.className = "mu-foto-fondo";
+  return tela2;
+}
 function prossima(c, fra) {
   root.clearTimeout?.(c.timer);
   c.timer = root.setTimeout?.(() => {
@@ -26201,8 +26224,11 @@ async function mostraLaProssima(c, tentativi = 0) {
   img.className = intera ? "mu-foto mu-foto-intera" : "mu-foto";
   img.dataset.muFoto = dopo.nome;
   if (intera) {
-    const fondo = foto.cloneNode();
-    fondo.className = "mu-foto-fondo";
+    let fondo = fondoDipinto(foto, c.posto.clientWidth, c.posto.clientHeight);
+    if (!fondo) {
+      fondo = foto.cloneNode();
+      fondo.className = "mu-foto-fondo";
+    }
     img.append(fondo);
   }
   img.append(foto);
@@ -26250,6 +26276,11 @@ ${muro} .mu-vivo-blocco .mu-riposo-aree{color:rgba(255,255,255,.9)}
 ${muro} .mu-vivo-blocco .mu-riposo-aree b{color:#fff}
 ${muro} .mu-vivo-blocco .mu-tocca{color:rgba(255,255,255,.75);opacity:1}
 ${muro} .mu-vivo-blocco .mu-riposo-consiglio{text-shadow:none}
+/* Sul pannello leggero il blocco dell'ora c'e' subito, senza la dissolvenza
+ * d'ingresso («mu-appari»): e' un'animazione d'opacita', la fa il compositore,
+ * ma sono due secondi di quadri composti a tutto schermo (misurato: 110 contro
+ * 1 o 2) e uno strato che, col \`both\`, resta per sempre. */
+${muro}[data-leggero="1"] .mu-vivo-blocco,${muro}[data-leggero="1"] .mu-cornice-blocco{animation:none}
 /* La cornice: le foto una sull'altra, il velo in basso per leggere l'ora. */
 ${muro} .mu-cornice-foto{position:absolute;inset:0;overflow:hidden}
 ${muro} .mu-cornice-foto .mu-foto{position:absolute;inset:0;overflow:hidden;will-change:transform,opacity;
@@ -26259,6 +26290,8 @@ ${muro} .mu-foto-intera>.mu-foto-img{object-fit:contain}
 /* Il fondo della foto intera: la stessa foto, sfocata una volta sola (non si
  * muove da sola: si muove col suo quadro). */
 ${muro} .mu-foto-fondo{transform:scale(1.2);filter:blur(24px) brightness(.62) saturate(1.15)}
+/* Dipinto su una tela (\`fondoDipinto\`) e' gia' sfocato: qui si allarga e basta. */
+${muro} .mu-foto>canvas.mu-foto-fondo{position:absolute;inset:0;width:100%;height:100%;filter:none}
 ${muro} .mu-cornice-velo{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;
   background:linear-gradient(0deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.28) 45%,rgba(0,0,0,0) 100%)}
 ${muro} .mu-riposo.mu-cornice .mu-cornice-blocco{left:5.5%;top:auto;bottom:7%;align-items:flex-start;gap:4px;max-width:min(88%,900px);
@@ -42111,7 +42144,13 @@ ${MURO} .mu-card.mu-fam>.mu-seg{margin-top:12px}
 ${MURO} .mu-luce-a{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 ${MURO} .mu-luce-a.mu-dimmer{touch-action:none}
 ${MURO} .mu-scorre>.mu-luce-a.mu-dimmer{touch-action:pan-y}
-${MURO} .mu-luce-a .mu-luce-riempi{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(calc((28 + var(--p,0) * .72) / 100));background:linear-gradient(180deg,#fcd34d,#f59e0b);pointer-events:none;will-change:transform}
+${MURO} .mu-luce-a .mu-luce-riempi{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(calc((28 + var(--p,0) * .72) / 100));background:linear-gradient(180deg,#fcd34d,#f59e0b);pointer-events:none}
+/* Lo strato suo il riempimento lo prende solo mentre il dito lo trascina.
+ * Con \`will-change\` sempre acceso ogni luce era uno strato, e quello che le
+ * sta sopra (il disco, il nome) altri due: misurato sul 120, la pagina Luci
+ * con otto luci faceva venti strati da comporre (14,7 MB) invece di sei
+ * (10,6 MB). */
+${MURO} .mu-luce-a.mu-trascina .mu-luce-riempi{will-change:transform}
 ${MURO} .mu-luce-a:not(.mu-trascina) .mu-luce-riempi{transition:transform .16s ease-out}
 ${MURO} .mu-luce-a:not(.mu-luce-on) .mu-luce-riempi{transform:scaleY(0)}
 ${MURO} .mu-luce-a>div{position:relative}
@@ -42520,6 +42559,16 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
 #${ID}[data-leggero="1"] .mu-mp-arte{box-shadow:none}
 #${ID}[data-leggero="1"] .mu-velo{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,8,15,.8)}
 #${ID}[data-leggero="1"] *,#${ID}[data-leggero="1"] *::before,#${ID}[data-leggero="1"] *::after{transition:none!important}
+/* I trattini del flusso sul pannello leggero stanno fermi da subito. Con la
+ * «Plancia leggera» dell'app facevano gia' un giro solo e poi si fermavano
+ * (\`animation-iteration-count:1\`), ma quel giro muove lo
+ * \`stroke-dashoffset\`, che il compositore non sa animare: a ogni ingresso
+ * nella pagina Energia erano un centinaio di quadri dipinti dal filo
+ * principale in due secondi (misurato: 105 quadri contro 3). Fermi sono
+ * come restavano dopo il giro. E senza trattini che corrono l'SVG non ha
+ * piu' bisogno di uno strato suo. */
+#${ID}[data-leggero="1"] .mu-fl-scia{animation:none}
+#${ID}[data-leggero="1"] .mu-fl-svg{will-change:auto}
 ${stileDelleFesteAlMuro(MURO)}
 ${stileDelleLuciAlMuro(MURO)}
 ${stileDelRiposoVivo(MURO)}
