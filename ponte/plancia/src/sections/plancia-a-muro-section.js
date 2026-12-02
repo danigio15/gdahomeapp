@@ -37,6 +37,7 @@ import {
 import {
   CARTA_ALTA,
   CARTA_LARGA,
+  misureDellaGrigliaRapida,
   STANZE_DISPOSTE,
   disegnoDellaStanzaAlMuro,
   soglieDelClimaRapido,
@@ -2622,20 +2623,22 @@ function suggerimentoRapido(modo) {
   });
 }
 
-/* Lo spazio della griglia del Clima rapido, misurato.
+/* Lo spazio della griglia del Clima rapido, misurato, e i tasti in pixel.
  *
- * «Non carica il tab Caldo»: sugli NSPanel, al posto dei tasti, quattro
- * puntini rossi. La misura dei tasti la davano le unita' del contenitore
- * (`cqw`, `cqh`), e il browser di quei pannelli le risolveva a zero: tasti
- * grandi un punto, di cui si vedeva solo l'ombra. Adesso la larghezza e
- * l'altezza della griglia le misura il pannello, una volta dopo il disegno,
- * e le scrive in pixel (`--gw`, `--gh`); le unita' del contenitore restano
- * solo il primo valore, finche' la misura non c'e'. */
+ * «Non carica il tab Caldo»: sugli NSPanel (WebView 129), al posto dei
+ * tasti, quattro puntini rossi. Riprodotto con lo stesso Chrome 129: i tasti
+ * venivano 4x4 pixel, perche' quel browser i calcoli del foglio di stile con
+ * le unita' del contenitore li fa a modo suo. Adesso la griglia la misura il
+ * pannello, una volta dopo il disegno, e colonne, righe e misura della carta
+ * le calcola il nucleo (`misureDellaGrigliaRapida`) e le scrive in pixel. Il
+ * foglio di stile resta solo il primo valore, finche' la misura non c'e'. */
 const grigliaRapida = { w: 0, h: 0 };
-const misuraDellaGrigliaRapida = () =>
-  grigliaRapida.w > 40 && grigliaRapida.h > 40
-    ? ` style="--gw:${grigliaRapida.w}px;--gh:${grigliaRapida.h}px"`
-    : "";
+const SPAZIO_FRA_I_TASTI = () => (state.compatto ? 10 : 16);
+
+function stileDellaGrigliaRapida(quante, gw = grigliaRapida.w, gh = grigliaRapida.h) {
+  const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI());
+  return m ? `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px` : "";
+}
 
 function misuraLaGrigliaRapida(nodo) {
   const griglia = nodo?.querySelector?.(".mu-cr-griglia:not(.mu-cr-tante)");
@@ -2646,8 +2649,8 @@ function misuraLaGrigliaRapida(nodo) {
   if (!(w > 40 && h > 40)) return;
   grigliaRapida.w = w;
   grigliaRapida.h = h;
-  if (tasti.style.getPropertyValue("--gw") !== `${w}px`) tasti.style.setProperty("--gw", `${w}px`);
-  if (tasti.style.getPropertyValue("--gh") !== `${h}px`) tasti.style.setProperty("--gh", `${h}px`);
+  const stile = stileDellaGrigliaRapida(tasti.children.length, w, h);
+  if (stile && tasti.getAttribute("style") !== stile) tasti.setAttribute("style", stile);
 }
 
 function paginaClimaRapido(pagina) {
@@ -2664,7 +2667,9 @@ function paginaClimaRapido(pagina) {
    * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
   const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
   const griglia = unita.length
-    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti"${misuraDellaGrigliaRapida()}>${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
+    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti"${
+          stileDellaGrigliaRapida(unita.length) ? ` style="${stileDellaGrigliaRapida(unita.length)}"` : ""
+        }>${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
     : `<p class="mu-cr-vuoto">${esc(
         modo === "caldo"
           ? t("Nessun termosifone configurato", "No radiator configured")
@@ -7807,11 +7812,11 @@ ${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
 @supports (container-type:size){
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante){position:relative;flex:1 1 auto;min-height:220px;container:mu-cr / size}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante){min-height:150px}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;--gw:100cqw;--gh:100cqh;
-  --cw:calc((var(--gw) - (var(--col) - 1) * var(--gap)) / var(--col));
-  --ch:calc((var(--gh) - (var(--rig) - 1) * var(--gap)) / var(--rig));
-  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,calc(var(--gh) * .52)));
-  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,calc(var(--gw) * .46)));
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
+  --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
+  --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
+  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
   position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}

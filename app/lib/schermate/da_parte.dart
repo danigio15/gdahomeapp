@@ -21,11 +21,21 @@ import 'da_parte_qui/qui.dart' as pagina;
 /// appena il menu comincia a chiudersi.
 final planciaCopertaDelTutto = ValueNotifier<bool>(false);
 
+/// Se la barra copre la plancia anche solo in parte, mentre si apre.
+///
+/// Sul pannello a muro la plancia la mostra Android sopra Flutter
+/// (`riquadro/nativa.dart`): il menu che entra deve vedersi, e lei si fa
+/// trasparente finche' il menu non si richiude.
+final planciaCopertaInParte = ValueNotifier<bool>(false);
+
 class LaPlanciaDaParte {
   const LaPlanciaDaParte();
 
   /// Se il riquadro della plancia si fa da parte, perche' la barra lo copre.
-  void siFaDaParte(bool si) => pagina.laPlanciaSiFaDaParte(si);
+  void siFaDaParte(bool si) {
+    planciaCopertaInParte.value = si;
+    pagina.laPlanciaSiFaDaParte(si);
+  }
 
   /// Se la barra la copre del tutto ([planciaCopertaDelTutto]).
   void copertaDelTutto(bool si) => planciaCopertaDelTutto.value = si;
