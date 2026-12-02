@@ -18,6 +18,8 @@ import {
   disegnoDellaStanzaAlMuro,
   disposizioneDelClimaRapido,
   misureDellaGrigliaRapida,
+  testoDellaCartaRapida,
+  altezzaPerIlTesto,
   soglieDelClimaRapido,
   stanzaDisegnata,
 } from "../src/core/il-clima-rapido-al-muro.js";
@@ -166,7 +168,7 @@ test("ogni disegno esiste nei tre stati, con le sfumature sue e la stoffa dello 
 test("il pannello mette i tasti nel contenitore e chiede la disposizione al foglio", () => {
   assert.match(
     sezione,
-    /<div class="mu-cr-griglia \$\{quante\}"><div class="mu-cr-tasti"\$\{\s*stileDellaGrigliaRapida\(unita\.length\)/,
+    /<div class="mu-cr-griglia \$\{quante\}"\$\{[^]*?<div class="mu-cr-tasti"\$\{\s*stileRapido \? ` style="\$\{stileRapido\}" data-nome=/,
   );
   assert.match(
     sezione,
@@ -185,9 +187,12 @@ test("il pannello mette i tasti nel contenitore e chiede la disposizione al fogl
   /* Icona, nome e gradi crescono con la carta. */
   assert.match(
     sezione,
-    /\.mu-cr-icona\{--lato:clamp\(40px,min\(calc\(var\(--h\) \* \.54\),calc\(var\(--w\) \* \.66\)\),190px\)/,
+    /\.mu-cr-icona\{--lato:var\(--lato-js,clamp\(40px,min\(calc\(var\(--h\) \* \.54\),calc\(var\(--w\) \* \.66\)\),190px\)/,
   );
-  assert.match(sezione, /\.mu-cr-nome\{margin-top:clamp\([^}]*font-size:clamp\(12px,/);
+  assert.match(
+    sezione,
+    /\.mu-cr-nome\{margin-top:var\(--mnome-js,clamp\([^}]*font-size:var\(--fnome-js,clamp\(12px,/,
+  );
   /* Solo sul muro: il popup della plancia non sa dei disegni. */
   assert.match(sezione, /stanzaDisegnata\(scelta\.disegno, stato, `cr-\$\{id\}`\)/);
 });
@@ -227,4 +232,35 @@ test("le misure dei tasti in pixel: le stesse dappertutto, anche dove il foglio 
   }
   /* Lo spazio che non si sa: niente misure, vale il foglio di stile. */
   assert.equal(misureDellaGrigliaRapida(4, 0, 0), null);
+});
+
+test("il nome della stanza entra intero nella carta, e i gradi non vanno sopra l'icona", () => {
+  /* Il 120 col Caldo: sei carte 112x129, «Termostato zona giorno». */
+  const t = testoDellaCartaRapida(112, 129, 22, 10);
+  assert.equal(t.righe, 2);
+  assert.ok(t.entra, JSON.stringify(t));
+  assert.ok(t.lato >= 36 && t.corpo >= 10, JSON.stringify(t));
+  /* Icona, spazio e due righe stanno sotto la fascia dei gradi. */
+  assert.ok(
+    t.sopra + t.lato + t.spazio + 2 * t.corpo * 1.15 <= 129 - 129 * 0.07 - 4,
+    JSON.stringify(t),
+  );
+  /* Un nome corto resta su una riga, con l'icona grande. */
+  const corto = testoDellaCartaRapida(112, 129, 5, 5);
+  assert.equal(corto.righe, 1);
+  assert.ok(corto.lato > t.lato);
+  /* La parola lunga non si spezza: il corpo scende finche' ci sta. */
+  const lunga = testoDellaCartaRapida(112, 129, 14, 14);
+  assert.ok(lunga.corpo < testoDellaCartaRapida(112, 129, 6, 6).corpo, JSON.stringify(lunga));
+  assert.ok(14 * 0.62 * lunga.corpo <= 112 - 2 * 129 * 0.07 - 4 + 0.01, JSON.stringify(lunga));
+});
+
+test("sul pannello piccolo la griglia si allunga invece di tagliare i nomi", () => {
+  /* L'86 col Caldo: sei stanze in 452x150, carte troppo basse. */
+  const serve = altezzaPerIlTesto(6, 452, 150, 10, 22, 10);
+  assert.ok(serve > 150, String(serve));
+  const m = misureDellaGrigliaRapida(6, 452, serve, 10);
+  assert.ok(testoDellaCartaRapida(m.w, m.h, 22, 10).entra);
+  /* Dove c'e' posto, niente da allungare. */
+  assert.equal(altezzaPerIlTesto(6, 728, 150, 10, 22, 10), 0);
 });

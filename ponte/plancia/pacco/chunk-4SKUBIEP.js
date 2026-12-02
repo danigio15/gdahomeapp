@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-FMVTCWYP.js";
+} from "./chunk-4OU7F247.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-X34VK3OB.js";
+} from "./chunk-I3ROGEMX.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -24004,6 +24004,52 @@ function disposizioneDelClimaRapido(quante2, rapporto) {
 var RAPPORTO_MINIMO = 0.15;
 var RAPPORTO_MASSIMO = 12;
 var RESPIRO = 2;
+var tra = (min, x, max) => Math.min(max, Math.max(min, x));
+function testoDellaCartaRapida(w, h, lunghezza = 0, parola = 0) {
+  const poco = Math.min(w, h);
+  const bordo = 4;
+  const margine = h * 0.07;
+  const fasciaAlta = tra(6, poco * 0.06, 18) + tra(12, Math.min(w * 0.09, h * 0.08), 26) * 1.5;
+  const sopra = Math.max(margine, fasciaAlta + 2);
+  const dentroAlto = h - sopra - margine - bordo - 4;
+  const dentroLargo = w - 2 * margine - bordo;
+  const spazioNome = tra(3, h * 0.05, 16);
+  const latoPieno = tra(40, Math.min(h * 0.54, w * 0.66), 190);
+  const PER_LETTERA = 0.62;
+  let corpo = tra(12, Math.min(w * 0.095, h * 0.086), 28);
+  if (parola > 0) corpo = Math.min(corpo, dentroLargo / (parola * PER_LETTERA));
+  const corpoPer = (righe2) => lunghezza > 0 ? Math.min(corpo, dentroLargo * righe2 * 0.9 / (lunghezza * PER_LETTERA)) : corpo;
+  const latoCon = (righe2, c2) => Math.min(latoPieno, dentroAlto - spazioNome - righe2 * c2 * 1.15);
+  let righe = 1;
+  let c = Math.max(10, corpoPer(1));
+  if (corpoPer(1) < corpo || lunghezza * PER_LETTERA * c > dentroLargo) {
+    const c2 = Math.max(10, corpoPer(2));
+    if (latoCon(2, c2) >= Math.max(36, latoPieno * 0.6)) {
+      righe = 2;
+      c = c2;
+    }
+  }
+  const lato = Math.max(24, latoCon(righe, c));
+  const entra = lato >= 36 && (righe === 2 || lunghezza * PER_LETTERA * c <= dentroLargo);
+  return {
+    lato: Math.floor(lato),
+    corpo: Math.floor(c * 10) / 10,
+    righe,
+    sopra: Math.round(sopra),
+    spazio: Math.round(spazioNome),
+    entra
+  };
+}
+function altezzaPerIlTesto(quante2, larga, alta, spazio = 16, lunghezza = 0, parola = 0) {
+  const entra = (h) => {
+    const m = misureDellaGrigliaRapida(quante2, larga, h, spazio);
+    return !m || testoDellaCartaRapida(m.w, m.h, lunghezza, parola).entra;
+  };
+  if (entra(alta)) return 0;
+  const massimo = Math.max(alta, 3 * 240);
+  for (let h = Math.ceil(alta) + 4; h <= massimo; h += 4) if (entra(h)) return h;
+  return massimo;
+}
 function misureDellaGrigliaRapida(quante2, larga, alta, spazio = 16) {
   const gw = Number(larga) - RESPIRO;
   const gh = Number(alta) - RESPIRO;
@@ -27879,11 +27925,11 @@ var IGNOTO = /* @__PURE__ */ new Set(["", "unavailable", "unknown"]);
 var VOLUME_SET = 4;
 var VOLUME_MUTE = 8;
 var arrotonda2 = (n) => Number(Number(n).toFixed(6));
-var tra = (n, min, max) => Math.min(max, Math.max(min, n));
+var tra2 = (n, min, max) => Math.min(max, Math.max(min, n));
 function posizioneDelValore(valore, min = 0, max = 1) {
   const v = Number(valore);
   if (!Number.isFinite(v) || !(Number(max) > Number(min))) return 0;
-  return tra((v - min) / (max - min), 0, 1);
+  return tra2((v - min) / (max - min), 0, 1);
 }
 function scalaDellaMisura(canale, a, unita2, accanto = null) {
   const dichiarata = (k) => Number.isFinite(Number(a?.[k])) && a?.[k] !== "" && a?.[k] !== null ? Number(a[k]) : null;
@@ -27971,9 +28017,9 @@ function letturaDelCanale(canale, stati = {}) {
     const proprio = !muto && (tutto || Boolean(f & VOLUME_MUTE));
     const lettura2 = {
       ...base,
-      valore: ce2 ? tra(volume, 0, 1) : null,
+      valore: ce2 ? tra2(volume, 0, 1) : null,
       unita: "%",
-      posizione: ce2 ? tra(volume, 0, 1) : 0,
+      posizione: ce2 ? tra2(volume, 0, 1) : 0,
       muove: ce2 && (tutto || Boolean(f & VOLUME_SET)),
       puoMuto: Boolean(muto) || tutto || Boolean(f & VOLUME_MUTE),
       mutoSaDire: mutoInterruttore || proprio,
@@ -28001,13 +28047,13 @@ function letturaDelCanale(canale, stati = {}) {
   return lettura;
 }
 function valoreDallaPosizione(posizione, lettura) {
-  const p = tra(Number(posizione) || 0, 0, 1);
+  const p = tra2(Number(posizione) || 0, 0, 1);
   if (lettura?.tipo === "volume") return arrotonda2(Math.round(p * 100) / 100);
   const min = Number(lettura?.min) || 0;
   const max = Number(lettura?.max) > min ? Number(lettura.max) : min + 100;
   const passo = Number(lettura?.passo) > 0 ? Number(lettura.passo) : 1;
   const grezzo = min + p * (max - min);
-  return arrotonda2(tra(min + Math.round((grezzo - min) / passo) * passo, min, max));
+  return arrotonda2(tra2(min + Math.round((grezzo - min) / passo) * passo, min, max));
 }
 function servizioDelFader(canale, posizione, lettura) {
   const id = canale?.entita || lettura?.entita || "";
@@ -37388,23 +37434,61 @@ function suggerimentoRapido(modo) {
     modes: NOMI_DEI_MODI_RAPIDI()
   });
 }
-var grigliaRapida = { w: 0, h: 0 };
+var grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "" };
 var SPAZIO_FRA_I_TASTI = () => state25.compatto ? 10 : 16;
-function stileDellaGrigliaRapida(quante2, gw = grigliaRapida.w, gh = grigliaRapida.h) {
-  const m = misureDellaGrigliaRapida(quante2, gw, gh, SPAZIO_FRA_I_TASTI());
-  return m ? `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px` : "";
+function misuraDeiNomi(nomi2) {
+  let lunghezza = 0;
+  let parola = 0;
+  for (const nome of nomi2) {
+    const n = String(nome || "").trim();
+    lunghezza = Math.max(lunghezza, n.length);
+    for (const p of n.split(/\s+/)) parola = Math.max(parola, p.length);
+  }
+  return { lunghezza, parola };
 }
+function stileDellaGrigliaRapida(quante2, gw = grigliaRapida.w, gh = grigliaRapida.h, nomi2 = grigliaRapida.nomi) {
+  const m = misureDellaGrigliaRapida(quante2, gw, gh, SPAZIO_FRA_I_TASTI());
+  if (!m) return "";
+  const { lunghezza, parola } = misuraDeiNomi(nomi2 || []);
+  const t2 = testoDellaCartaRapida(m.w, m.h, lunghezza, parola);
+  return `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px;--lato-js:${t2.lato}px;--fnome-js:${t2.corpo}px;--rnome-js:${t2.righe};--sopra-js:${t2.sopra}px;--mnome-js:${t2.spazio}px`;
+}
+var righeDelNome = (stile2) => /--rnome-js:(\d)/.exec(stile2 || "")?.[1] || "";
 function misuraLaGrigliaRapida(nodo) {
   const griglia2 = nodo?.querySelector?.(".mu-cr-griglia:not(.mu-cr-tante)");
   const tasti = griglia2?.querySelector?.(".mu-cr-tasti");
   if (!tasti) return;
   const w = Math.round(griglia2.clientWidth);
-  const h = Math.round(griglia2.clientHeight);
+  let h = Math.round(griglia2.clientHeight);
   if (!(w > 40 && h > 40)) return;
+  const nomi2 = [...tasti.querySelectorAll(".mu-cr-nome")].map((n) => n.textContent);
+  const quante2 = tasti.children.length;
+  const chiave = `${w}|${quante2}|${nomi2.join("|")}|${state25.compatto ? 1 : 0}`;
+  if (chiave !== grigliaRapida.chiave) {
+    grigliaRapida.chiave = chiave;
+    grigliaRapida.minimo = 0;
+    if (griglia2.style.minHeight) {
+      griglia2.style.minHeight = "";
+      h = Math.round(griglia2.clientHeight);
+    }
+    const { lunghezza, parola } = misuraDeiNomi(nomi2);
+    const serve = altezzaPerIlTesto(quante2, w, h, SPAZIO_FRA_I_TASTI(), lunghezza, parola);
+    if (serve) {
+      grigliaRapida.minimo = serve;
+      griglia2.style.minHeight = `${grigliaRapida.minimo}px`;
+      h = Math.round(griglia2.clientHeight);
+    }
+  } else if (grigliaRapida.minimo && griglia2.style.minHeight !== `${grigliaRapida.minimo}px`) {
+    griglia2.style.minHeight = `${grigliaRapida.minimo}px`;
+    h = Math.round(griglia2.clientHeight);
+  }
   grigliaRapida.w = w;
   grigliaRapida.h = h;
-  const stile2 = stileDellaGrigliaRapida(tasti.children.length, w, h);
+  grigliaRapida.nomi = nomi2;
+  const stile2 = stileDellaGrigliaRapida(quante2, w, h, nomi2);
   if (stile2 && tasti.getAttribute("style") !== stile2) tasti.setAttribute("style", stile2);
+  const righe = righeDelNome(stile2);
+  if (righe && tasti.dataset.nome !== righe) tasti.dataset.nome = righe;
 }
 function paginaClimaRapido(pagina) {
   const modo = modoDellaPaginaRapida(pagina);
@@ -37413,7 +37497,8 @@ function paginaClimaRapido(pagina) {
   ).join("")}</div>`;
   const unita2 = unitaDelClimaRapido(state25.fonte?.clima || [], modo);
   const quante2 = unita2.length <= STANZE_DISPOSTE ? `mu-cr-n${unita2.length}` : "mu-cr-tante";
-  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"><div class="mu-cr-tasti"${stileDellaGrigliaRapida(unita2.length) ? ` style="${stileDellaGrigliaRapida(unita2.length)}"` : ""}>${unita2.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
+  const stileRapido = stileDellaGrigliaRapida(unita2.length);
+  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"${grigliaRapida.minimo ? ` style="min-height:${grigliaRapida.minimo}px"` : ""}><div class="mu-cr-tasti"${stileRapido ? ` style="${stileRapido}" data-nome="${righeDelNome(stileRapido)}"` : ""}>${unita2.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
     modo === "caldo" ? t("Nessun termosifone configurato", "No radiator configured") : t("Nessun condizionatore configurato", "No air conditioner configured")
   )}</p>`;
   const voci2 = modo === "caldo" ? vociTermicheVive(state25.fonte?.termico, allStates() || {}) : [];
@@ -41143,17 +41228,20 @@ ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
-  padding:calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
+  padding:var(--sopra-js,calc(var(--h) * .07)) calc(var(--h) * .07) calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
 /* Icona, nome e gradi crescono con la carta: le sue misure (--w, --h), non
  * la carta come contenitore, che su quei pannelli la faceva sparire. */
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px);width:var(--lato);height:var(--lato)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,calc(var(--h) * .05),16px);font-size:clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px);
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:var(--lato-js,clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px));width:var(--lato);height:var(--lato)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:var(--mnome-js,clamp(4px,calc(var(--h) * .05),16px));font-size:var(--fnome-js,clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px));
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;overflow-wrap:break-word}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);right:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(12px,min(calc(var(--w) * .09),calc(var(--h) * .08)),26px)}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);left:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(11px,min(calc(var(--w) * .075),calc(var(--h) * .068)),22px)}
 /* La griglia bassa (il 4 pollici con le voci del Caldo sotto): il nome su
  * una riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
-@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti:not([data-nome]) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+/* Il nome su una riga o su due lo decide il conto delle misure
+ * (\`testoDellaCartaRapida\`), non l'altezza della griglia. */
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti[data-nome="1"] .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis}
 ${cssDellaGrigliaRapida(MURO)}
 }
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}

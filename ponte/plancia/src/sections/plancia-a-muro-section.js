@@ -38,6 +38,8 @@ import {
   CARTA_ALTA,
   CARTA_LARGA,
   misureDellaGrigliaRapida,
+  testoDellaCartaRapida,
+  altezzaPerIlTesto,
   STANZE_DISPOSTE,
   disegnoDellaStanzaAlMuro,
   soglieDelClimaRapido,
@@ -2632,25 +2634,69 @@ function suggerimentoRapido(modo) {
  * pannello, una volta dopo il disegno, e colonne, righe e misura della carta
  * le calcola il nucleo (`misureDellaGrigliaRapida`) e le scrive in pixel. Il
  * foglio di stile resta solo il primo valore, finche' la misura non c'e'. */
-const grigliaRapida = { w: 0, h: 0 };
+const grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "" };
 const SPAZIO_FRA_I_TASTI = () => (state.compatto ? 10 : 16);
 
-function stileDellaGrigliaRapida(quante, gw = grigliaRapida.w, gh = grigliaRapida.h) {
-  const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI());
-  return m ? `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px` : "";
+/* I nomi delle stanze, per il testo della carta: la lunghezza del piu' lungo
+ * e la sua parola piu' lunga. */
+function misuraDeiNomi(nomi) {
+  let lunghezza = 0;
+  let parola = 0;
+  for (const nome of nomi) {
+    const n = String(nome || "").trim();
+    lunghezza = Math.max(lunghezza, n.length);
+    for (const p of n.split(/\s+/)) parola = Math.max(parola, p.length);
+  }
+  return { lunghezza, parola };
 }
+
+function stileDellaGrigliaRapida(quante, gw = grigliaRapida.w, gh = grigliaRapida.h, nomi = grigliaRapida.nomi) {
+  const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI());
+  if (!m) return "";
+  const { lunghezza, parola } = misuraDeiNomi(nomi || []);
+  const t = testoDellaCartaRapida(m.w, m.h, lunghezza, parola);
+  return `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px;--lato-js:${t.lato}px;--fnome-js:${t.corpo}px;--rnome-js:${t.righe};--sopra-js:${t.sopra}px;--mnome-js:${t.spazio}px`;
+}
+const righeDelNome = (stile) => /--rnome-js:(\d)/.exec(stile || "")?.[1] || "";
 
 function misuraLaGrigliaRapida(nodo) {
   const griglia = nodo?.querySelector?.(".mu-cr-griglia:not(.mu-cr-tante)");
   const tasti = griglia?.querySelector?.(".mu-cr-tasti");
   if (!tasti) return;
   const w = Math.round(griglia.clientWidth);
-  const h = Math.round(griglia.clientHeight);
+  let h = Math.round(griglia.clientHeight);
   if (!(w > 40 && h > 40)) return;
+  const nomi = [...tasti.querySelectorAll(".mu-cr-nome")].map((n) => n.textContent);
+  const quante = tasti.children.length;
+  /* Le carte troppo basse per il nome: la griglia si allunga quanto serve e
+   * la pagina scorre (\`altezzaPerIlTesto\`). Il minimo resta finche' non
+   * cambiano larghezza, stanze o nomi: misurato una volta, non a ogni giro. */
+  const chiave = `${w}|${quante}|${nomi.join("|")}|${state.compatto ? 1 : 0}`;
+  if (chiave !== grigliaRapida.chiave) {
+    grigliaRapida.chiave = chiave;
+    grigliaRapida.minimo = 0;
+    if (griglia.style.minHeight) {
+      griglia.style.minHeight = "";
+      h = Math.round(griglia.clientHeight);
+    }
+    const { lunghezza, parola } = misuraDeiNomi(nomi);
+    const serve = altezzaPerIlTesto(quante, w, h, SPAZIO_FRA_I_TASTI(), lunghezza, parola);
+    if (serve) {
+      grigliaRapida.minimo = serve;
+      griglia.style.minHeight = `${grigliaRapida.minimo}px`;
+      h = Math.round(griglia.clientHeight);
+    }
+  } else if (grigliaRapida.minimo && griglia.style.minHeight !== `${grigliaRapida.minimo}px`) {
+    griglia.style.minHeight = `${grigliaRapida.minimo}px`;
+    h = Math.round(griglia.clientHeight);
+  }
   grigliaRapida.w = w;
   grigliaRapida.h = h;
-  const stile = stileDellaGrigliaRapida(tasti.children.length, w, h);
+  grigliaRapida.nomi = nomi;
+  const stile = stileDellaGrigliaRapida(quante, w, h, nomi);
   if (stile && tasti.getAttribute("style") !== stile) tasti.setAttribute("style", stile);
+  const righe = righeDelNome(stile);
+  if (righe && tasti.dataset.nome !== righe) tasti.dataset.nome = righe;
 }
 
 function paginaClimaRapido(pagina) {
@@ -2666,10 +2712,13 @@ function paginaClimaRapido(pagina) {
    * stanze lo dice la classe, quanto e' largo rispetto all'alto lo sa lui
    * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
   const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
+  const stileRapido = stileDellaGrigliaRapida(unita.length);
   const griglia = unita.length
-    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti"${
-          stileDellaGrigliaRapida(unita.length) ? ` style="${stileDellaGrigliaRapida(unita.length)}"` : ""
-        }>${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
+    ? `<div class="mu-cr-griglia ${quante}"${
+        grigliaRapida.minimo ? ` style="min-height:${grigliaRapida.minimo}px"` : ""
+      }><div class="mu-cr-tasti"${
+        stileRapido ? ` style="${stileRapido}" data-nome="${righeDelNome(stileRapido)}"` : ""
+      }>${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
     : `<p class="mu-cr-vuoto">${esc(
         modo === "caldo"
           ? t("Nessun termosifone configurato", "No radiator configured")
@@ -7821,17 +7870,20 @@ ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
-  padding:calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
+  padding:var(--sopra-js,calc(var(--h) * .07)) calc(var(--h) * .07) calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
 /* Icona, nome e gradi crescono con la carta: le sue misure (--w, --h), non
  * la carta come contenitore, che su quei pannelli la faceva sparire. */
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px);width:var(--lato);height:var(--lato)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,calc(var(--h) * .05),16px);font-size:clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px);
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:var(--lato-js,clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px));width:var(--lato);height:var(--lato)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:var(--mnome-js,clamp(4px,calc(var(--h) * .05),16px));font-size:var(--fnome-js,clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px));
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;overflow-wrap:break-word}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);right:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(12px,min(calc(var(--w) * .09),calc(var(--h) * .08)),26px)}
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);left:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(11px,min(calc(var(--w) * .075),calc(var(--h) * .068)),22px)}
 /* La griglia bassa (il 4 pollici con le voci del Caldo sotto): il nome su
  * una riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
-@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti:not([data-nome]) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+/* Il nome su una riga o su due lo decide il conto delle misure
+ * (\`testoDellaCartaRapida\`), non l'altezza della griglia. */
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti[data-nome="1"] .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis}
 ${cssDellaGrigliaRapida(MURO)}
 }
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}

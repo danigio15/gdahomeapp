@@ -100,6 +100,83 @@ const RAPPORTO_MASSIMO = 12;
  * Si lascia un margine di `RESPIRO` pixel per lato.
  */
 const RESPIRO = 2;
+const tra = (min, x, max) => Math.min(max, Math.max(min, x));
+
+/**
+ * Dentro la carta larga `w` e alta `h`: quanto grande l'icona, il nome su
+ * quante righe e di che corpo, e quanto spazio lasciare in alto ai gradi.
+ *
+ * «Controlla il testo della parte Caldo, vedo che non entra tutto»: con la
+ * griglia bassa il nome stava su una riga sola coi puntini («Camera da L…»,
+ * «Termostato …»), e i gradi in alto finivano sopra l'icona. Qui si fa il
+ * conto vero: la fascia dei gradi in alto, poi l'icona e il nome sotto. Se
+ * c'e' posto per due righe il nome va a capo (anche rimpicciolendo un po'
+ * l'icona); il corpo del nome scende finche' la parola piu' lunga ci sta.
+ * `lunghezza` e' il numero di lettere del nome piu' lungo, `parola` della sua
+ * parola piu' lunga: si misura a occhio, 0,62 del corpo per lettera (Inter
+ * grassetto), un po' largo apposta.
+ */
+export function testoDellaCartaRapida(w, h, lunghezza = 0, parola = 0) {
+  const poco = Math.min(w, h);
+  const bordo = 4;
+  const margine = h * 0.07;
+  /* I gradi in alto: Oswald, che ha la riga alta una volta e mezza il corpo. */
+  const fasciaAlta = tra(6, poco * 0.06, 18) + tra(12, Math.min(w * 0.09, h * 0.08), 26) * 1.5;
+  const sopra = Math.max(margine, fasciaAlta + 2);
+  const dentroAlto = h - sopra - margine - bordo - 4;
+  const dentroLargo = w - 2 * margine - bordo;
+  const spazioNome = tra(3, h * 0.05, 16);
+  const latoPieno = tra(40, Math.min(h * 0.54, w * 0.66), 190);
+  const PER_LETTERA = 0.62;
+  let corpo = tra(12, Math.min(w * 0.095, h * 0.086), 28);
+  /* La parola piu' lunga non si spezza: il corpo scende finche' ci sta. */
+  if (parola > 0) corpo = Math.min(corpo, dentroLargo / (parola * PER_LETTERA));
+  const corpoPer = (righe) =>
+    lunghezza > 0
+      ? Math.min(corpo, (dentroLargo * righe * 0.9) / (lunghezza * PER_LETTERA))
+      : corpo;
+  const latoCon = (righe, c) => Math.min(latoPieno, dentroAlto - spazioNome - righe * c * 1.15);
+  let righe = 1;
+  let c = Math.max(10, corpoPer(1));
+  /* Due righe quando il nome su una non ci sta, e l'icona resta un'icona. */
+  if (corpoPer(1) < corpo || lunghezza * PER_LETTERA * c > dentroLargo) {
+    const c2 = Math.max(10, corpoPer(2));
+    if (latoCon(2, c2) >= Math.max(36, latoPieno * 0.6)) {
+      righe = 2;
+      c = c2;
+    }
+  }
+  const lato = Math.max(24, latoCon(righe, c));
+  /* Entra tutto: l'icona e' ancora un'icona e il nome si legge intero. */
+  const entra = lato >= 36 && (righe === 2 || lunghezza * PER_LETTERA * c <= dentroLargo);
+  return {
+    lato: Math.floor(lato),
+    corpo: Math.floor(c * 10) / 10,
+    righe,
+    sopra: Math.round(sopra),
+    spazio: Math.round(spazioNome),
+    entra,
+  };
+}
+
+/**
+ * L'altezza minima della griglia (larga `larga`, con `quante` stanze) in cui
+ * icona e nome di ogni carta entrano (`testoDellaCartaRapida(...).entra`).
+ * Sul pannello da quattro pollici, col Caldo e le sue voci sotto, le carte
+ * sarebbero troppo basse: la griglia si allunga a questa misura e la pagina
+ * scorre, invece di tagliare i nomi. `0` se gia' entra in `alta`.
+ */
+export function altezzaPerIlTesto(quante, larga, alta, spazio = 16, lunghezza = 0, parola = 0) {
+  const entra = (h) => {
+    const m = misureDellaGrigliaRapida(quante, larga, h, spazio);
+    return !m || testoDellaCartaRapida(m.w, m.h, lunghezza, parola).entra;
+  };
+  if (entra(alta)) return 0;
+  const massimo = Math.max(alta, 3 * 240);
+  for (let h = Math.ceil(alta) + 4; h <= massimo; h += 4) if (entra(h)) return h;
+  return massimo;
+}
+
 export function misureDellaGrigliaRapida(quante, larga, alta, spazio = 16) {
   const gw = Number(larga) - RESPIRO;
   const gh = Number(alta) - RESPIRO;
