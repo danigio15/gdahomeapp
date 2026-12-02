@@ -1629,6 +1629,15 @@ class PonteFinto {
     });
   }
 
+  /// Un evento come lo scrive Home Assistant (`cached_event_message`): prima
+  /// il tipo e l'evento, e il numero **in fondo**.
+  void eventoComeHomeAssistant(int id, Map<String, dynamic> cosa) {
+    final senza = jsonEncode({'type': 'event', 'event': cosa});
+    for (final presa in List.of(prese)) {
+      presa.manda('${senza.substring(0, senza.length - 1)},"id":$id}');
+    }
+  }
+
   /// Manda un evento a chi si e' sottoscritto con quel numero.
   void evento(int id, Map<String, dynamic> cosa) {
     for (final presa in List.of(prese)) {

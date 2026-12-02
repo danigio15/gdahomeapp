@@ -304,6 +304,20 @@ class Busta {
   /// scompattare, insieme, un paio di millesimi.
   static const int sogliaAltrove = 8 * 1024;
 
+  /// La stessa soglia, ma solo per **aprire** le buste che arrivano.
+  ///
+  /// Di serie e' [sogliaAltrove]. Sul pannello a muro e' zero
+  /// (`main_muro.dart`): li' «sotto, il costo di spedire il lavoro e' piu'
+  /// del lavoro» non e' vero. Il processore e' un Cortex-A35, e una busta
+  /// da mezzo chilobyte — un cambio di stato — si apriva in due millesimi e
+  /// mezzo, sul filo principale di Android che e' anche quello dei tocchi;
+  /// diciotto al secondo erano quasi un ventesimo di quel filo, a schermo
+  /// fermo. Mandarla all'aiutante (che e' uno solo e resta acceso, vedi
+  /// `altrove/isolato.dart`) costa da questa parte una spedizione e una
+  /// risposta: al banco un terzo di quello che costava aprirla qui. Quello
+  /// che si chiude resta com'era: dal pannello parte poco.
+  static int sogliaAltrovePerAprire = sogliaAltrove;
+
   Uint8List? _chiaveByte;
 
   Future<Uint8List> _byteDellaChiave() async =>
@@ -450,7 +464,7 @@ class Busta {
       () => _apriDavvero(chiave, inBase64),
     );
     try {
-      if (inBase64.length < sogliaAltrove) {
+      if (inBase64.length < sogliaAltrovePerAprire) {
         dentro = await qui();
       } else {
         final byte = await _byteDellaChiave();

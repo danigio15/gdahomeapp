@@ -181,7 +181,7 @@ configuration:
   avanzate:
     name: Avanzate
     description: >-
-      Due numeri che non cambia quasi nessuno. Se non sai cosa sono, vanno bene cosi'.
+      Cose che non cambia quasi nessuno. Se non sai cosa sono, vanno bene cosi'.
     fields:
       porta_app:
         name: La porta su cui bussa l'app
@@ -193,3 +193,9 @@ configuration:
         description: >-
           Quanto l'add-on racconta di se' nella scheda «Registro». «info» va bene
           sempre; «debug» serve quando c'e' qualcosa da capire, e riempie.
+      stati_al_muro:
+        name: Ai pannelli a muro solo gli stati che mostrano
+        description: >-
+          Acceso, un pannello a muro riceve subito solo le entita' che ha a schermo,
+          e le altre al piu' ogni cinque minuti: meno lavoro per un pannello lento. Spegnilo
+          se un pannello sembra in ritardo su qualcosa: riceve di nuovo tutto.

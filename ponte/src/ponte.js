@@ -27,6 +27,7 @@ import { Chiacchieroni } from "./chiacchieroni.js";
 import { TUTTE_CHIUSE, eUnaCommissione, no } from "./commissioni.js";
 import { passaLaDogana, senzaIGettoniDelleTelecamere } from "./dogana.js";
 import { NOME } from "./marchio.js";
+import { AL_MURO, OGNI_DI_SERIE, Setaccio } from "./setaccio.js";
 
 /* Il telefono riabbinato che stacca quello che era prima: vedi
  * `sostituisci` in `dispositivi.js`. */
@@ -101,6 +102,9 @@ const FINESTRA_DEL_MUCCHIO = 1000;
  * entita' che cambiano insieme — parte subito invece di gonfiare un messaggio
  * che poi va spezzato in pezzi da mezzo megabyte. */
 const MUCCHIO_MASSIMO = 60;
+/* E un mucchio fatto dal setaccio non passa questi caratteri: uno stato con
+ * le previsioni di una settimana dentro e' gia' un mucchio da solo. */
+const MUCCHIO_IN_BYTE = 256 * 1024;
 /* Il segno del mucchio. Non e' JSON apposta: un JSON non contiene mai un
  * ritorno a capo vero — dentro una stringa e' `\n`, due caratteri — quindi
  * spezzare su quello e' esatto, e non costa ne' una lettura ne' una
@@ -120,7 +124,7 @@ export const SEGNO_DEL_MUCCHIO = "mucchio\n";
 const eUnEvento = (testo) => /"type"\s*:\s*"event"/.test(testo.slice(0, 200));
 
 export class Ponte {
-  constructor({ casa, dispositivi, registro, commissioni = null, utenti = null }) {
+  constructor({ casa, dispositivi, registro, commissioni = null, utenti = null, setaccio = {} }) {
     this.casa = casa;
     this.dispositivi = dispositivi;
     this.registro = registro;
@@ -146,6 +150,14 @@ export class Ponte {
      * al minuto vede il numero e non i nomi, e i nomi sono tutto il rimedio.
      * Vedi `chiacchieroni.js`. */
     this.chiacchieroni = new Chiacchieroni();
+    /* Il setaccio degli stati dei pannelli a muro (`setaccio.js`): uno per
+     * filo, e solo se la scheda dell'add-on non l'ha spento. Spento, la
+     * domanda della pagina riceve un no e il pannello riceve tutto, come
+     * prima. */
+    this.setaccio = {
+      acceso: setaccio?.acceso !== false,
+      ogni: Number(setaccio?.ogni) > 0 ? Number(setaccio.ogni) : OGNI_DI_SERIE,
+    };
     /* Ogni volta che l'elenco degli utenti si rinfresca, i telefoni di chi in
      * Home Assistant non c'e' piu' — o c'e' ma e' stato spento — si staccano
      * dal filo: vedi `_fuoriChiNonCE`. */
@@ -219,6 +231,8 @@ export class Ponte {
          * `il-riavvio-del-pannello.js`). Un filo vecchio, rimasto appeso dal
          * prima, ha un'ora di prima. */
         entratoIl: uno.entratoIl ?? null,
+        /* Il setaccio degli stati di quel filo, se il pannello l'ha chiesto. */
+        setaccio: uno.setaccio?.attivo ? uno.setaccio.stato() : null,
       }));
   }
 
@@ -295,8 +309,16 @@ class Collegamento {
      * richiesta contata. In casa non c'e' niente da risparmiare, e un ritardo
      * pagato per niente e' solo un ritardo. */
     this.faIlMucchio = mucchio === true && String(da).startsWith("centralino");
+    /* Se dall'altra parte un mucchio lo si sa aprire: serve al setaccio, che
+     * quello che ha tenuto lo lascia andare tutto insieme. */
+    this.saIlMucchio = mucchio === true;
     this._mucchio = [];
     this._svuota = null;
+    /* Il setaccio degli stati: guarda nascere le sottoscrizioni fin da
+     * subito, e setaccia solo quando la pagina del pannello lo chiede. */
+    this.setaccio = ponte.setaccio?.acceso
+      ? new Setaccio({ manda: (testi) => this._lasciaAndare(testi), ogni: ponte.setaccio.ogni })
+      : null;
   }
 
   avvia() {
@@ -392,6 +414,7 @@ class Collegamento {
       for (const no of rifiuti) this.presa.manda(JSON.stringify(no));
       for (const detta of risposte) this.presa.manda(JSON.stringify(detta));
       for (const uno of passa) {
+        this.setaccio?.dalTelefono(uno);
         if (!this.filo?.manda(uno)) {
           this.chiudi(1011, "il filo con la casa e' caduto");
           return;
@@ -487,6 +510,31 @@ class Collegamento {
           result: { cambiato },
         }),
       );
+      return;
+    }
+    /* La pagina del pannello a muro che dice cosa mostra (`setaccio.js`):
+     * vale per questo filo e nessun altro. */
+    if (detto.type === AL_MURO) {
+      let detta;
+      if (!this.setaccio) {
+        detta = no(
+          detto.id ?? null,
+          "setaccio_spento",
+          "il setaccio degli stati e' spento nelle opzioni dell'add-on",
+        );
+      } else {
+        try {
+          detta = {
+            id: detto.id ?? null,
+            type: "result",
+            success: true,
+            result: this.setaccio.dichiara(detto),
+          };
+        } catch (errore) {
+          detta = no(detto.id ?? null, "setaccio_storto", errore?.message || "non va");
+        }
+      }
+      this.presa.manda(JSON.stringify(detta));
       return;
     }
     /* Il pannello a muro che chiede qualcosa di se' alla casa (`pannelli.js`,
@@ -678,6 +726,9 @@ class Collegamento {
      * quattrocento caratteri: il ponte gli eventi non li apre, e questo non
      * comincia adesso. */
     this.ponte.chiacchieroni.segna(testo);
+    /* Il setaccio del pannello a muro: un cambio di stato che il pannello
+     * non mostra si tiene li', e parte dopo (`setaccio.js`). */
+    if (this.setaccio?.alTelefono(testo)) return;
     if (!this.faIlMucchio || !eUnEvento(testo)) {
       /* Prima quello che aspetta, poi questo: l'ordine con cui Home Assistant
        * ha parlato non si cambia. Una risposta che scavalca l'evento che l'ha
@@ -731,6 +782,32 @@ class Collegamento {
     this.presa.manda(SEGNO_DEL_MUCCHIO + insieme.join("\n"));
   }
 
+  /* Quello che il setaccio lascia andare: dopo quello che sta gia' nel
+   * mucchio, e — se il telefono li sa aprire — in mucchi, cosi' cento stati
+   * tenuti sono due buste e non cento. */
+  _lasciaAndare(testi) {
+    if (this.chiuso || !testi.length) return;
+    this._svuotaIlMucchio();
+    if (!this.saIlMucchio || testi.length === 1) {
+      for (const testo of testi) this.presa.manda(testo);
+      return;
+    }
+    let insieme = [];
+    let quanto = 0;
+    const parti = () => {
+      if (!insieme.length) return;
+      this.presa.manda(insieme.length === 1 ? insieme[0] : SEGNO_DEL_MUCCHIO + insieme.join("\n"));
+      insieme = [];
+      quanto = 0;
+    };
+    for (const testo of testi) {
+      if (insieme.length >= MUCCHIO_MASSIMO || quanto + testo.length > MUCCHIO_IN_BYTE) parti();
+      insieme.push(testo);
+      quanto += testo.length;
+    }
+    parti();
+  }
+
   _rifiuta(perche) {
     this.presa.manda(JSON.stringify({ type: "auth_invalid", message: perche }));
     this.chiudi(1008, perche);
@@ -762,6 +839,7 @@ class Collegamento {
     /* Chiudendo noi, la presa ci richiama in `_finito`, che trova `chiuso`
      * e non scrive niente: la riga d'uscita si scrive qui. */
     this._scriviLUscita(motivo);
+    this.setaccio?.chiudi();
     this.filo?.chiudi();
     this.presa.chiudi(codice, motivo);
     this.ponte.collegamenti.delete(this);
@@ -778,6 +856,7 @@ class Collegamento {
       this._svuota = null;
     }
     this._scriviLUscita(motivo);
+    this.setaccio?.chiudi();
     this.filo?.chiudi();
     this.ponte.collegamenti.delete(this);
   }

@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-IF3TH3ZV.js";
+} from "./chunk-PZPYJYUH.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-XBCUBHGT.js";
+} from "./chunk-WGXKE7UL.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -39328,6 +39328,8 @@ function avviaIlBattito() {
     giri += 1;
     battito2();
     rinfrescaLeTelecamere();
+    if (giri % 8 === 1) diciAlPonte(true);
+    controllaLOrecchio();
     if (giri % 40 === 0) rileggi({ forza: true }).catch(() => {
     });
     if (state25.revisioniNo && giri % 4 === 0) root.cdSyncPull?.();
@@ -39364,7 +39366,8 @@ async function guardaLeRevisioni() {
   state25.guardando = true;
   let risposta = null;
   try {
-    risposta = await bridgeRequest("ponte/config/revisioni", { profili });
+    const domanda = "ponte/config/revisioni";
+    risposta = await (chiediSullaPresa(domanda, { profili }) ?? bridgeRequest(domanda, { profili }));
   } catch (errore) {
     if (/non conosco|unknown/i.test(String(errore?.message || ""))) state25.revisioniNo = true;
     return false;
@@ -39384,6 +39387,150 @@ async function guardaLeRevisioni() {
     disegna2();
   }
   return quiCambiata || fonteCambiata;
+}
+function chiediSullaPresa(type, payload = {}, { attesa = 8e3 } = {}) {
+  const socket = lexicalGlobal("ws");
+  const pending = lexicalGlobal("pendingWsCallbacks");
+  if (!socket || socket.readyState !== 1 || !pending) return null;
+  let id;
+  try {
+    id = Number(root.eval("msgId++"));
+  } catch (_errore) {
+    return null;
+  }
+  if (!Number.isFinite(id)) return null;
+  return new Promise((resolve, reject) => {
+    let timer = 0;
+    const gestore = (messaggio) => {
+      if (messaggio?.type !== "result") return;
+      root.clearTimeout?.(timer);
+      if (messaggio.success === false) {
+        const errore = new Error(messaggio.error?.message || `${type} failed`);
+        if (messaggio.error?.code) errore.code = String(messaggio.error.code);
+        reject(errore);
+      } else resolve(messaggio.result);
+    };
+    timer = root.setTimeout?.(() => {
+      if (pending[id] === gestore) delete pending[id];
+      reject(new Error(`${type} timed out`));
+    }, attesa) || 0;
+    pending[id] = gestore;
+    try {
+      socket.send(JSON.stringify({ id, type, ...payload }));
+    } catch (errore) {
+      delete pending[id];
+      root.clearTimeout?.(timer);
+      reject(errore);
+    }
+  });
+}
+var AL_MURO = "ponte/stati/al-muro";
+var RIDILLO_OGNI = 2 * 60 * 1e3;
+var VALE_PER = 5 * 60 * 1e3;
+var DOPO_UN_NO = 10 * 60 * 1e3;
+var setaccio = {
+  attivo: false,
+  firma: "",
+  socket: null,
+  detto: 0,
+  no: 0,
+  perche: "",
+  inCorso: false,
+  ancora: false,
+  timer: 0,
+  sveglia: null,
+  risposta: null
+};
+function cosaDireAlPonte({
+  vista = null,
+  sveglia = null,
+  fonte = null,
+  muro = null,
+  campanelli = []
+} = {}) {
+  const entita3 = /* @__PURE__ */ new Set();
+  const domini = /* @__PURE__ */ new Set();
+  const metti = (id) => {
+    const pulito26 = clean(id);
+    if (pulito26) entita3.add(pulito26);
+  };
+  for (const una of [vista, sveglia]) {
+    for (const id of una?.ids || []) metti(id);
+    for (const d of una?.domini || []) if (clean(d)) domini.add(clean(d));
+  }
+  for (const id of fonte?.centrali || []) metti(id);
+  for (const avviso of fonte?.avvisi || []) for (const id of avviso?.entita || []) metti(id);
+  metti(fonte?.antifurto?.scattato?.entita);
+  for (const c of campanelli || []) metti(c?.id);
+  if (muro?.risveglio?.attivo) metti(muro.risveglio.entita);
+  if (muro?.pagine?.length) metti(centraleDelMuro(muro.pagine[0]));
+  return { entita: [...entita3].sort(), domini: [...domini].sort() };
+}
+function setaccioPossibile() {
+  return root.__GDAHOME_MURO__ === true && Boolean(root.__DASHBOARDMODERN_HOSTED__) && Boolean(state25.muro?.attiva) && state25.premium === true && !state25.uscito;
+}
+function programmaIlSetaccio() {
+  if (!setaccioPossibile() || setaccio.timer) return;
+  setaccio.timer = root.setTimeout?.(() => {
+    setaccio.timer = 0;
+    diciAlPonte();
+  }, 300);
+}
+function diciAlPonte(rinnova = false) {
+  if (!setaccioPossibile()) return;
+  const adesso = Date.now();
+  if (setaccio.no && adesso - setaccio.no < DOPO_UN_NO) return;
+  if (setaccio.inCorso) {
+    setaccio.ancora = true;
+    return;
+  }
+  const socket = lexicalGlobal("ws");
+  const cosa = cosaDireAlPonte({
+    vista: inVista2,
+    sveglia: state25.riposo ? setaccio.sveglia : null,
+    fonte: state25.fonte,
+    muro: state25.muro,
+    campanelli: campanelliDelMuro()
+  });
+  const firma = JSON.stringify(cosa);
+  if (!rinnova && setaccio.attivo && firma === setaccio.firma && socket === setaccio.socket && adesso - setaccio.detto < RIDILLO_OGNI)
+    return;
+  const domanda = chiediSullaPresa(AL_MURO, { ...cosa, dura: VALE_PER });
+  if (!domanda) return;
+  setaccio.inCorso = true;
+  domanda.then(
+    (risposta) => {
+      setaccio.attivo = risposta?.al_muro === true;
+      setaccio.firma = firma;
+      setaccio.socket = socket;
+      setaccio.detto = Date.now();
+      setaccio.no = 0;
+      setaccio.perche = "";
+      setaccio.risposta = risposta || null;
+    },
+    (errore) => {
+      setaccio.attivo = false;
+      setaccio.firma = "";
+      setaccio.perche = String(errore?.code || errore?.message || errore);
+      setaccio.no = errore?.code ? Date.now() : Date.now() - DOPO_UN_NO + 3e4;
+    }
+  ).finally(() => {
+    setaccio.inCorso = false;
+    if (setaccio.ancora) {
+      setaccio.ancora = false;
+      programmaIlSetaccio();
+    }
+  });
+}
+function lasciaTuttoAlSetaccio() {
+  if (setaccio.timer) root.clearTimeout?.(setaccio.timer);
+  setaccio.timer = 0;
+  if (!setaccio.attivo) return;
+  setaccio.attivo = false;
+  setaccio.firma = "";
+  setaccio.sveglia = null;
+  chiediSullaPresa(AL_MURO, { tutto: true })?.catch(() => {
+  });
 }
 var detto = { muro: "", spento: "", acceso: "" };
 function diciAlloSchermo(chiave, si) {
@@ -39526,6 +39673,7 @@ function restituisciLoSchermo() {
   luce2.sensori = "no";
 }
 function togliLaTela() {
+  lasciaTuttoAlSetaccio();
   fermaLeFeste();
   fermaIlRiposoVivo();
   smettiDiSquillare();
@@ -39664,9 +39812,11 @@ function disegna2() {
     corpo += pillolaDellaLuce(muro);
     segna(centraleDelMuro(muro.pagine[0]));
     inVista2 = raccolta;
+    if (!state25.riposo) setaccio.sveglia = raccolta;
   } finally {
     raccolta = null;
   }
+  programmaIlSetaccio();
   if (state25.trascina) return;
   const vecchie = new Map(
     [...nodo.querySelectorAll("img[data-mu-telecamera]")].map((img) => [
@@ -42701,7 +42851,9 @@ function installPlanciaAMuro() {
       disegna2();
     },
     stato: () => ({ ...state25, trascina: null }),
-    luce: () => ({ ...luce2 })
+    luce: () => ({ ...luce2 }),
+    /* Cosa si e' detto al ponte, per l'analisi e per il banco. */
+    setaccio: () => ({ ...setaccio, socket: void 0, timer: void 0, sveglia: void 0 })
   };
   ancora();
   return true;

@@ -142,7 +142,7 @@ configuration:
   avanzate:
     name: Advanced
     description: >-
-      Two numbers almost nobody changes. If you do not know what they are, they are fine as they
+      Things almost nobody changes. If you do not know what they are, they are fine as they
       are.
     fields:
       porta_app:
@@ -156,3 +156,9 @@ configuration:
           How much the add-on says about itself in the «Registro» tab. «info» is
           always fine; «debug» is for when there is something to work out, and it
           fills up.
+      stati_al_muro:
+        name: Wall panels get only the states they show
+        description: >-
+          On, a wall panel gets the entities it has on screen right away, and the
+          others at most every five minutes: less work for a slow panel. Turn it off if a panel
+          seems late on something: it gets everything again.

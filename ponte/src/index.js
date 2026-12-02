@@ -311,7 +311,16 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     /* La musica della casa da ascoltare in auto: `ponte/musica/*`. */
     musica: new MusicaDellaCasa({ casa, registro }),
   });
-  const ponte = new Ponte({ casa, dispositivi, registro, commissioni, utenti });
+  const ponte = new Ponte({
+    casa,
+    dispositivi,
+    registro,
+    commissioni,
+    utenti,
+    /* Il setaccio degli stati dei pannelli a muro: lo spegne la casella
+     * «stati_al_muro» della scheda dell'add-on. */
+    setaccio: { acceso: opzioni.statiAlMuro !== false },
+  });
   /* Gli Amazfit, che si abbinano da se' e chiedono solo la fotografia e i
    * comandi (`il-polso.js`): il portiere li consegna qui. */
   ponte.polso = new IlPolso({
