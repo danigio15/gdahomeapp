@@ -82,6 +82,29 @@ const RAPPORTO_MASSIMO = 12;
  * prima e' 0, `fino` dell'ultima e' Infinity; le soglie sono arrotondate al
  * centesimo, che e' quello che il foglio di stile scrive.
  */
+/**
+ * Le misure dei tasti, in pixel, per uno spazio largo `larga` e alto `alta`:
+ * le colonne e le righe di `disposizioneDelClimaRapido`, e la carta grande
+ * quanto ci sta, con le stesse proporzioni massime del foglio di stile
+ * (`CARTA_ALTA`, `CARTA_LARGA`).
+ *
+ * «Il Caldo non carica»: su un NSPanel (WebView 129) i tasti venivano 4x4
+ * pixel, perche' quel browser i calcoli del foglio di stile, con le misure
+ * del contenitore, li faceva diversamente. Fatti qui sono gli stessi
+ * dappertutto. `null` se lo spazio non si sa.
+ */
+export function misureDellaGrigliaRapida(quante, larga, alta, spazio = 16) {
+  const gw = Number(larga);
+  const gh = Number(alta);
+  if (!(gw > 40) || !(gh > 40)) return null;
+  const { colonne, righe } = disposizioneDelClimaRapido(quante, gw / gh);
+  const cw = (gw - (colonne - 1) * spazio) / colonne;
+  const ch = (gh - (righe - 1) * spazio) / righe;
+  const h = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
+  const w = Math.min(cw, h * CARTA_LARGA, Math.max(400, gw * 0.46));
+  return { colonne, righe, w: Math.max(0, Math.floor(w)), h: Math.max(0, Math.floor(h)) };
+}
+
 export function soglieDelClimaRapido(quante) {
   const n = Math.min(intero(quante, 1), STANZE_DISPOSTE);
   const uguale = (x, y) => x.colonne === y.colonne && x.righe === y.righe;

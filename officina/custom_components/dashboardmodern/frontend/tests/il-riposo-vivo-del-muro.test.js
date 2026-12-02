@@ -20,7 +20,9 @@ import {
   momentoDelGiorno,
   movimentoDellaFoto,
   movimentoDellaFotoIntera,
+  quantoSiVedeRiempiendo,
   vaMostrataIntera,
+  vaTenutaAlCentro,
   ordineDelleFoto,
   oreDelSole,
   riposoDiNotte,
@@ -360,23 +362,28 @@ test("la foto si rimpicciolisce al lato lungo di 1920, e mai si ingrandisce", ()
 });
 
 test("la foto troppo diversa dallo schermo si mostra intera, le altre lo riempiono", () => {
-  // Una foto 4:3 sul pannello quadrato: se ne vedrebbero tre quarti.
-  assert.equal(vaMostrataIntera(4000, 3000, 480, 480), true);
-  // Una 16:9 sul pannello largo 890x500: quasi uguale, lo riempie.
-  assert.equal(vaMostrataIntera(1920, 1080, 890, 500), false);
-  // Una 4:3 e una 3:2 sul pannello largo: lo riempiono, senza bande sfocate.
+  // Una 4:3 sul pannello quadrato: lo riempie, ne perde un ottavo per lato.
+  assert.equal(vaMostrataIntera(4000, 3000, 480, 480), false);
+  // Una 4:3, una 3:2 e una 16:9 sul pannello largo: lo riempiono.
   assert.equal(vaMostrataIntera(4000, 3000, 890, 500), false);
   assert.equal(vaMostrataIntera(3000, 2000, 1280, 800), false);
-  // Una quadrata sul pannello largo: se ne perderebbe quasi meta', intera.
-  assert.equal(vaMostrataIntera(1000, 1000, 890, 500), true);
-  // Una foto in piedi sul pannello largo: intera.
+  assert.equal(vaMostrataIntera(1920, 1080, 890, 500), false);
+  // Una foto in piedi sul pannello largo, una quadrata sul largo, una
+  // panoramica sul quadrato: se ne perderebbe quasi meta', intere.
   assert.equal(vaMostrataIntera(3000, 4000, 1280, 800), true);
-  // Quadrata sul quadrato, e una 5:4 sul quadrato (si taglia un quinto scarso).
-  assert.equal(vaMostrataIntera(1000, 1000, 480, 480), false);
-  assert.equal(vaMostrataIntera(1250, 1000, 480, 480), false);
+  assert.equal(vaMostrataIntera(1000, 1000, 890, 500), true);
+  assert.equal(vaMostrataIntera(1920, 1080, 480, 480), true);
   // Misure che non ci sono: come prima, riempie.
   assert.equal(vaMostrataIntera(0, 0, 480, 480), false);
   assert.equal(vaMostrataIntera(4000, 3000, 0, 0), false);
+});
+
+test("la foto tagliata per riempire lo schermo resta al centro", () => {
+  assert.equal(vaTenutaAlCentro(4000, 3000, 480, 480), true);
+  assert.equal(vaTenutaAlCentro(4000, 3000, 890, 500), true);
+  // Quasi uguale allo schermo: si puo' spostare un poco.
+  assert.equal(vaTenutaAlCentro(1920, 1080, 890, 500), false);
+  assert.equal(quantoSiVedeRiempiendo(4000, 3000, 480, 480), 0.75);
 });
 
 test("la foto intera respira senza spostarsi", () => {

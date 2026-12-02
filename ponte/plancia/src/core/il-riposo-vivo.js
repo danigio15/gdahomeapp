@@ -501,32 +501,36 @@ export function movimentoDellaFoto(nome = "") {
   };
 }
 
-/**
- * La foto va mostrata intera, e non a riempire lo schermo?
- *
- * «Ho messo una foto sullo sfondo, ma su quello piccolo non e' centrata.»
- * Una foto larga sul pannello quadrato, riempiendolo, perdeva un quarto per
- * lato: la persona sul bordo restava a meta'. Se per riempire lo schermo si
- * taglia piu' di un quinto della foto, la foto si mostra intera, e il posto
- * che resta lo copre la stessa foto, sfocata. Quando le proporzioni sono
- * vicine a quelle dello schermo la foto lo riempie, come prima.
- *
- * «Sul 120 prima la foto era per intero, ora ha la sfocatura ai lati.» Una
- * foto larga sul pannello largo (una 4:3 sul 890x500) lo riempie: perde solo
- * un po' in alto e in basso, e le bande sfocate stonano piu' del taglio. Li'
- * si mostra intera solo se il taglio sarebbe davvero grande (piu' di 4 su 10,
- * come una foto quadrata).
- */
-export function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
+/** Quanto della foto si vede riempiendo lo schermo, sul lato che si taglia:
+ * 1 tutta, 0.75 tre quarti. 1 se le misure non ci sono. */
+export function quantoSiVedeRiempiendo(larghezza, altezza, schermoL, schermoA) {
   const foto = Number(larghezza) / Number(altezza);
   const schermo = Number(schermoL) / Number(schermoA);
   if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo))
-    return false;
-  /* Quanto della foto si vede, sul lato che si taglia. */
-  const visto = foto > schermo ? schermo / foto : foto / schermo;
-  /* Foto e schermo tutti e due larghi, o tutti e due in piedi. */
-  const stessoVerso = (foto > 1 && schermo > 1.2) || (foto < 1 && schermo < 1 / 1.2);
-  return visto < (stessoVerso ? Math.min(resta, 0.6) : resta);
+    return 1;
+  return foto > schermo ? schermo / foto : foto / schermo;
+}
+
+/**
+ * La foto va mostrata intera, e non a riempire lo schermo?
+ *
+ * «Sul 120 prima la foto era per intero, ora ha la sfocatura ai lati» e
+ * «anche sull'86 la foto si vede male»: le bande sfocate stonano piu' di un
+ * taglio. La foto riempie lo schermo, centrata, anche se ne perde un po'
+ * (una 4:3 sul quadrato ne perde un ottavo per lato); si mostra intera, con
+ * la stessa foto sfocata dietro, solo se riempiendo se ne perderebbe piu' di
+ * 4 su 10: una foto in piedi sul pannello largo, una panoramica sul quadrato.
+ */
+export function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.6) {
+  return quantoSiVedeRiempiendo(larghezza, altezza, schermoL, schermoA) < resta;
+}
+
+/**
+ * La foto tagliata riempiendo lo schermo non si sposta di lato: «sull'86 la
+ * foto non e' centrata». Si sposta solo quella che si vede quasi tutta.
+ */
+export function vaTenutaAlCentro(larghezza, altezza, schermoL, schermoA) {
+  return quantoSiVedeRiempiendo(larghezza, altezza, schermoL, schermoA) < 0.9;
 }
 
 /**

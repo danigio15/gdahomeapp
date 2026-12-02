@@ -17,6 +17,7 @@ import {
   STANZE_DISPOSTE,
   disegnoDellaStanzaAlMuro,
   disposizioneDelClimaRapido,
+  misureDellaGrigliaRapida,
   soglieDelClimaRapido,
   stanzaDisegnata,
 } from "../src/core/il-clima-rapido-al-muro.js";
@@ -165,7 +166,7 @@ test("ogni disegno esiste nei tre stati, con le sfumature sue e la stoffa dello 
 test("il pannello mette i tasti nel contenitore e chiede la disposizione al foglio", () => {
   assert.match(
     sezione,
-    /<div class="mu-cr-griglia \$\{quante\}"><div class="mu-cr-tasti"\$\{misuraDellaGrigliaRapida\(\)\}>/,
+    /<div class="mu-cr-griglia \$\{quante\}"><div class="mu-cr-tasti"\$\{\s*stileDellaGrigliaRapida\(unita\.length\)/,
   );
   assert.match(
     sezione,
@@ -176,7 +177,10 @@ test("il pannello mette i tasti nel contenitore e chiede la disposizione al fogl
   /* La carta non e' un contenitore: sugli NSPanel la faceva grande zero. */
   assert.doesNotMatch(sezione, /\.mu-cr-tasto\{container-type:size;/);
   /* Lo spazio della griglia lo misura il pannello, in pixel. */
-  assert.match(sezione, /--gw:100cqw;--gh:100cqh;/);
+  assert.match(
+    sezione,
+    /--col:\$\{m\.colonne\};--rig:\$\{m\.righe\};--w:\$\{m\.w\}px;--h:\$\{m\.h\}px/,
+  );
   assert.match(sezione, /misuraLaGrigliaRapida\(nodo\);/);
   /* Icona, nome e gradi crescono con la carta. */
   assert.match(
@@ -186,4 +190,20 @@ test("il pannello mette i tasti nel contenitore e chiede la disposizione al fogl
   assert.match(sezione, /\.mu-cr-nome\{margin-top:clamp\([^}]*font-size:clamp\(12px,/);
   /* Solo sul muro: il popup della plancia non sa dei disegni. */
   assert.match(sezione, /stanzaDisegnata\(scelta\.disegno, stato, `cr-\$\{id\}`\)/);
+});
+
+test("le misure dei tasti in pixel: le stesse dappertutto, anche dove il foglio di stile sbaglia", () => {
+  /* Il 120 col Caldo e le sue voci sotto: nove stanze in 728x150. */
+  const largo = misureDellaGrigliaRapida(9, 728, 150, 16);
+  assert.ok(largo.colonne * largo.righe >= 9);
+  assert.ok(largo.w > 40 && largo.h > 40, JSON.stringify(largo));
+  /* Le carte stanno nello spazio: in larghezza e in altezza. */
+  assert.ok(largo.colonne * largo.w + (largo.colonne - 1) * 16 <= 728);
+  assert.ok(largo.righe * largo.h + (largo.righe - 1) * 16 <= 150);
+  /* Quattro stanze sul 86: tutte dentro, non un punto. */
+  const piccolo = misureDellaGrigliaRapida(4, 452, 250, 10);
+  assert.ok(piccolo.w > 80 && piccolo.h > 80, JSON.stringify(piccolo));
+  assert.ok(piccolo.righe * piccolo.h + (piccolo.righe - 1) * 10 <= 250);
+  /* Lo spazio che non si sa: niente misure, vale il foglio di stile. */
+  assert.equal(misureDellaGrigliaRapida(4, 0, 0), null);
 });

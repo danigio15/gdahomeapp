@@ -31,6 +31,7 @@ import {
   movimentoDellaFoto,
   movimentoDellaFotoIntera,
   vaMostrataIntera,
+  vaTenutaAlCentro,
   fotoSuccessiva,
 } from "../core/il-riposo-vivo.js";
 import { indirizzoDellaFoto } from "./le-foto-del-riposo.js";
@@ -744,7 +745,11 @@ async function mostraLaProssima(c, tentativi = 0) {
     c.posto.append(img);
     for (const v of vecchie) v.remove();
   } else {
-    const { da, a } = (intera ? movimentoDellaFotoIntera : movimentoDellaFoto)(dopo.nome);
+    /* Intera, o tagliata per riempire lo schermo: respira e basta, al centro. */
+    const alCentro =
+      intera ||
+      vaTenutaAlCentro(foto.naturalWidth, foto.naturalHeight, c.posto.clientWidth, c.posto.clientHeight);
+    const { da, a } = (alCentro ? movimentoDellaFotoIntera : movimentoDellaFoto)(dopo.nome);
     const posa = (p) => `translate(${p.x}%, ${p.y}%) scale(${p.scala})`;
     img.style.opacity = vecchie.length ? "0" : "1";
     img.style.transform = posa(da);

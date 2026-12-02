@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-W5IOWVMS.js";
+} from "./chunk-5LYXY5NM.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-ANPUMMAG.js";
+} from "./chunk-OI5GDZNI.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -19375,14 +19375,18 @@ function movimentoDellaFoto(nome = "") {
     a: { scala: fisso(a.scala), x: fisso(a.x), y: fisso(a.y) }
   };
 }
-function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
+function quantoSiVedeRiempiendo(larghezza, altezza, schermoL, schermoA) {
   const foto = Number(larghezza) / Number(altezza);
   const schermo = Number(schermoL) / Number(schermoA);
   if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo))
-    return false;
-  const visto = foto > schermo ? schermo / foto : foto / schermo;
-  const stessoVerso = foto > 1 && schermo > 1.2 || foto < 1 && schermo < 1 / 1.2;
-  return visto < (stessoVerso ? Math.min(resta, 0.6) : resta);
+    return 1;
+  return foto > schermo ? schermo / foto : foto / schermo;
+}
+function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.6) {
+  return quantoSiVedeRiempiendo(larghezza, altezza, schermoL, schermoA) < resta;
+}
+function vaTenutaAlCentro(larghezza, altezza, schermoL, schermoA) {
+  return quantoSiVedeRiempiendo(larghezza, altezza, schermoL, schermoA) < 0.9;
 }
 function movimentoDellaFotoIntera(nome = "") {
   const { da, a } = movimentoDellaFoto(nome);
@@ -23999,6 +24003,17 @@ function disposizioneDelClimaRapido(quante2, rapporto) {
 }
 var RAPPORTO_MINIMO = 0.15;
 var RAPPORTO_MASSIMO = 12;
+function misureDellaGrigliaRapida(quante2, larga, alta, spazio = 16) {
+  const gw = Number(larga);
+  const gh = Number(alta);
+  if (!(gw > 40) || !(gh > 40)) return null;
+  const { colonne, righe } = disposizioneDelClimaRapido(quante2, gw / gh);
+  const cw = (gw - (colonne - 1) * spazio) / colonne;
+  const ch = (gh - (righe - 1) * spazio) / righe;
+  const h = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
+  const w = Math.min(cw, h * CARTA_LARGA, Math.max(400, gw * 0.46));
+  return { colonne, righe, w: Math.max(0, Math.floor(w)), h: Math.max(0, Math.floor(h)) };
+}
 function soglieDelClimaRapido(quante2) {
   const n = Math.min(intero2(quante2, 1), STANZE_DISPOSTE);
   const uguale = (x, y) => x.colonne === y.colonne && x.righe === y.righe;
@@ -26198,7 +26213,8 @@ async function mostraLaProssima(c, tentativi = 0) {
     c.posto.append(img);
     for (const v of vecchie) v.remove();
   } else {
-    const { da, a } = (intera ? movimentoDellaFotoIntera : movimentoDellaFoto)(dopo.nome);
+    const alCentro = intera || vaTenutaAlCentro(foto.naturalWidth, foto.naturalHeight, c.posto.clientWidth, c.posto.clientHeight);
+    const { da, a } = (alCentro ? movimentoDellaFotoIntera : movimentoDellaFoto)(dopo.nome);
     const posa = (p) => `translate(${p.x}%, ${p.y}%) scale(${p.scala})`;
     img.style.opacity = vecchie.length ? "0" : "1";
     img.style.transform = posa(da);
@@ -37339,7 +37355,11 @@ function suggerimentoRapido(modo) {
   });
 }
 var grigliaRapida = { w: 0, h: 0 };
-var misuraDellaGrigliaRapida = () => grigliaRapida.w > 40 && grigliaRapida.h > 40 ? ` style="--gw:${grigliaRapida.w}px;--gh:${grigliaRapida.h}px"` : "";
+var SPAZIO_FRA_I_TASTI = () => state25.compatto ? 10 : 16;
+function stileDellaGrigliaRapida(quante2, gw = grigliaRapida.w, gh = grigliaRapida.h) {
+  const m = misureDellaGrigliaRapida(quante2, gw, gh, SPAZIO_FRA_I_TASTI());
+  return m ? `--col:${m.colonne};--rig:${m.righe};--w:${m.w}px;--h:${m.h}px` : "";
+}
 function misuraLaGrigliaRapida(nodo) {
   const griglia2 = nodo?.querySelector?.(".mu-cr-griglia:not(.mu-cr-tante)");
   const tasti = griglia2?.querySelector?.(".mu-cr-tasti");
@@ -37349,8 +37369,8 @@ function misuraLaGrigliaRapida(nodo) {
   if (!(w > 40 && h > 40)) return;
   grigliaRapida.w = w;
   grigliaRapida.h = h;
-  if (tasti.style.getPropertyValue("--gw") !== `${w}px`) tasti.style.setProperty("--gw", `${w}px`);
-  if (tasti.style.getPropertyValue("--gh") !== `${h}px`) tasti.style.setProperty("--gh", `${h}px`);
+  const stile2 = stileDellaGrigliaRapida(tasti.children.length, w, h);
+  if (stile2 && tasti.getAttribute("style") !== stile2) tasti.setAttribute("style", stile2);
 }
 function paginaClimaRapido(pagina) {
   const modo = modoDellaPaginaRapida(pagina);
@@ -37359,7 +37379,7 @@ function paginaClimaRapido(pagina) {
   ).join("")}</div>`;
   const unita2 = unitaDelClimaRapido(state25.fonte?.clima || [], modo);
   const quante2 = unita2.length <= STANZE_DISPOSTE ? `mu-cr-n${unita2.length}` : "mu-cr-tante";
-  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"><div class="mu-cr-tasti"${misuraDellaGrigliaRapida()}>${unita2.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
+  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"><div class="mu-cr-tasti"${stileDellaGrigliaRapida(unita2.length) ? ` style="${stileDellaGrigliaRapida(unita2.length)}"` : ""}>${unita2.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
     modo === "caldo" ? t("Nessun termosifone configurato", "No radiator configured") : t("Nessun condizionatore configurato", "No air conditioner configured")
   )}</p>`;
   const voci2 = modo === "caldo" ? vociTermicheVive(state25.fonte?.termico, allStates() || {}) : [];
@@ -41080,11 +41100,11 @@ ${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
 @supports (container-type:size){
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante){position:relative;flex:1 1 auto;min-height:220px;container:mu-cr / size}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante){min-height:150px}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;--gw:100cqw;--gh:100cqh;
-  --cw:calc((var(--gw) - (var(--col) - 1) * var(--gap)) / var(--col));
-  --ch:calc((var(--gh) - (var(--rig) - 1) * var(--gap)) / var(--rig));
-  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,calc(var(--gh) * .52)));
-  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,calc(var(--gw) * .46)));
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
+  --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
+  --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
+  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
   position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
