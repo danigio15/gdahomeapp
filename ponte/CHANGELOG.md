@@ -14,6 +14,13 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.83
+
+- **Pannello a muro, la plancia torna a disegnarsi come prima.** Sugli
+  NSPanel mostrarla direttamente con Android la rendeva più lenta (il doppio
+  del tempo per ogni immagine): torna il modo di prima, più fluido su questi
+  pannelli. Il resto delle novità resta.
+
 ## 1.19.82
 
 - **Analisi del pannello completa anche con un Wi-Fi in difficoltà.** La
