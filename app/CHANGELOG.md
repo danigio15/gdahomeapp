@@ -8,6 +8,15 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.37
+
+- **Navigatore, in autostrada lo spartitraffico e il guardrail.** Nella vista
+  «Corsie» fra le due carreggiate c'è la barriera di cemento e sul bordo il
+  guardrail, che si interrompono a svincoli, aree di servizio e caselli.
+- **Navigatore, la carreggiata giusta e niente scalino.** Fra un'entrata e
+  un'uscita vicine non compare più una corsia che non c'è, e il percorso non
+  fa più lo zig-zag; il cambio di corsia è una curva morbida.
+
 ## 1.19.36
 
 - **Navigatore, le aree di servizio.** L'archivio era vuoto: ora ci sono le

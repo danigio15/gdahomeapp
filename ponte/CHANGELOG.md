@@ -14,6 +14,31 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.78
+
+- **Pannello a muro, la pagina Energia diventa un flusso.** Solare, rete,
+  batteria e casa sono collegati da linee in cui l'energia scorre nel verso
+  giusto, più veloce quando la potenza è alta e ferma quando non passa niente.
+  È leggera anche sul NSPanel e si ferma a riposo.
+- **Pannello a muro, la nuova pagina Auto per la ricarica dell'auto
+  elettrica.** Batteria e autonomia, cavo, potenza, kWh della sessione e ora
+  di fine; avvia e ferma, corrente, modalità e limite di carica con tasti
+  grandi. Le entità si prendono dalla plancia o si propongono da sole.
+- **Pannello a muro, il Clima rapido riempie lo schermo.** Le stanze si
+  dispongono secondo quante sono e la grandezza del pannello, con le stanze
+  disegnate (divano, cucina, letto, orsetto…) che si colorano col freddo e col
+  caldo, e con i gradi impostati e quelli della stanza, anche in Caldo.
+- **Pannello a muro, il tocco non si perde.** Un dito tenuto un attimo o
+  mosso di qualche pixel ora cambia linguetta e comanda la luce; le
+  linguette ridotte a icona sono più facili da prendere.
+- **Pannello a muro, le luci scorrono senza scatti.** La lista non si
+  aggancia più di colpo quando si alza il dito.
+- **Cornice foto, la foto si vede intera.** Una foto troppo diversa dallo
+  schermo non si taglia più ai lati: si mostra intera, sulla stessa foto
+  sfocata.
+- **Config del muro, l'anteprima si vede intera** e la pagina Energia non
+  chiede le entità se la plancia ha già la sezione Energia.
+
 ## 1.19.77
 
 - **Pannello a muro da 4 pollici, il clima col nome intero.** Con tre caselle
