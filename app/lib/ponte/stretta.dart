@@ -86,6 +86,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
+import '../misure/polso.dart';
 import '../parole.dart';
 import '../versione.dart';
 import 'cifra.dart';
@@ -526,6 +527,7 @@ class PresaCifrata implements PresaAperta {
   Future<void> _apri(String testo) async {
     if (_chiusa) return;
     _caratteriArrivati += testo.length;
+    Polso.io.caratteriDallaCasa += testo.length;
 
     /* Una busta non comincia mai con una graffa — in base64 non c'e' — e
      * una riga che comincia cosi', abbinandosi, e' il no della casa a una

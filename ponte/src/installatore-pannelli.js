@@ -1516,8 +1516,27 @@ export class Installatore {
       });
       let n = 0;
       const attese = new Map();
+      /* I telai che passano sulle prese della pagina mentre la si guarda:
+       * li dice il microscopio stesso (`Network.webSocketFrame…`), anche per
+       * le prese aperte da ore. */
+      const telai = [];
       ws.onmessage = (e) => {
         const m = JSON.parse(String(e.data));
+        if (m.id == null) {
+          const verso =
+            m.method === "Network.webSocketFrameReceived"
+              ? "giu"
+              : m.method === "Network.webSocketFrameSent"
+                ? "su"
+                : "";
+          if (verso && telai.length < TELAI_AL_PIU)
+            telai.push({
+              presa: m.params?.requestId,
+              verso,
+              testo: String(m.params?.response?.payloadData ?? ""),
+            });
+          return;
+        }
         const a = attese.get(m.id);
         if (!a) return;
         attese.delete(m.id);
@@ -1540,11 +1559,27 @@ export class Installatore {
       await cdp("Performance.enable");
       await cdp("Profiler.enable");
       await cdp("Profiler.setSamplingInterval", { interval: 2000 });
+      /* Chi chiede fotogrammi alla pagina, contato da dentro per gli stessi
+       * secondi: non cambia niente di quello che la pagina fa. */
+      await cdp("Runtime.evaluate", { expression: SPIA_CHI_SI_MUOVE }).catch(() => null);
       const prima = await metriche();
+      await cdp("Network.enable").catch(() => null);
       await cdp("Profiler.start");
       await dorme(secondi * 1000);
       const { profile } = await cdp("Profiler.stop");
+      await cdp("Network.disable").catch(() => null);
       const dopo = await metriche();
+      const mosso = await cdp("Runtime.evaluate", {
+        expression: CHI_SI_E_MOSSO,
+        returnByValue: true,
+      }).catch((e) => ({ result: { value: `? ${e.message}` } }));
+      /* Di quali entita' parlavano i telai, e quante di quelle la pagina le
+       * guarda: lo sa lei (il cancello degli stati e il pannello a muro). */
+      const cambi = cambiDiStato(telai);
+      const guardate = await cdp("Runtime.evaluate", {
+        expression: `(${QUALI_GUARDA})(${JSON.stringify([...new Set(cambi.map((c) => c.entita))])})`,
+        returnByValue: true,
+      }).catch(() => null);
       /* E cosa sta sul bordo destro della pagina: sul Salone, a riposo, c'e'
        * una striscia chiara verticale, e da fuori non si sa chi la disegna.
        * Se qui non c'e' niente di chiaro, la striscia e' fuori dalla pagina
@@ -1553,7 +1588,15 @@ export class Installatore {
         expression: GUARDA_IL_BORDO,
         returnByValue: true,
       }).catch((e) => ({ result: { value: `? ${e.message}` } }));
-      return `${riassuntoDelProfilo(profile, prima, dopo, secondi)}\n-- il bordo destro:\n${bordo?.result?.value ?? "?"}`;
+      return [
+        riassuntoDelProfilo(profile, prima, dopo, secondi),
+        "-- le prese della pagina:",
+        riassuntoDelTraffico(telai, secondi, guardate?.result?.value ?? null),
+        "-- chi chiede fotogrammi:",
+        chiSiMuove(mosso?.result?.value, secondi),
+        "-- il bordo destro:",
+        bordo?.result?.value ?? "?",
+      ].join("\n");
     } catch (errore) {
       return `non riuscita (${errore.message || errore})`;
     } finally {
@@ -3583,6 +3626,26 @@ export class Installatore {
     righe.push(
       `== La plancia al microscopio (8 secondi) ==\n${await entro(this._alMicroscopio(indirizzo, 8), 60_000)}`,
     );
+    /* Quanta roba passa a schermo fermo, dai conti che l'app del pannello
+     * scrive nel registro una volta al minuto (`app/lib/muro/polso_del_muro.dart`):
+     * buste dalla casa, messaggi girati alla pagina, fotogrammi di Flutter.
+     * E' il numero da confrontare prima e dopo una modifica, sullo stesso
+     * pannello. */
+    righe.push(
+      `== Il polso di GdAHome Muro (l'ultimo minuto) ==\n${leggiIlPolso(
+        await this.adb
+          .shell(indirizzo, "logcat -d 2>/dev/null | grep 'GdAHome Muro: polso' | tail -n 3", {
+            root: conRoot,
+            attesa: 20_000,
+          })
+          .catch((e) => `? ${e.message}`),
+      )}`,
+    );
+    /* E quanti fotogrammi escono davvero in otto secondi: sulla finestra di
+     * Android (li' si disegna la WebView, quando la plancia cambia) e sulla
+     * superficie di Flutter. A schermo fermo devono essere pochi: se sono
+     * tanti, qualcosa sta ridisegnando per nessuno. */
+    await chiedi("Fotogrammi (8 secondi)", fotogrammiAlLavoro(pkg, 8), true, 60_000);
     await chiedi(
       "Dispositivo",
       "getprop ro.product.model; getprop ro.build.version.release; getprop ro.board.platform; getprop ro.hardware; uptime",
@@ -3729,7 +3792,7 @@ export class Installatore {
      * vero dell'app non si vedeva piu'. */
     await chiedi(
       "Registro di GdAHome Muro",
-      "logcat -d -t 3000 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | grep -v 'avc: denied' | grep -v 'GdAHome Muro: prossimit' | tail -n 40",
+      "logcat -d -t 3000 2>/dev/null | grep -iE 'flutter|gdahome|chromium.*(error|crash)' | grep -v 'avc: denied' | grep -v 'GdAHome Muro: prossimit' | grep -v 'GdAHome Muro: polso' | tail -n 40",
     );
     /* Se un'app si e' chiusa da sola («GdAHome has stopped»): il perche',
      * dal registro dei crash, e la WebView che Android usa e quali app sono
@@ -4068,6 +4131,293 @@ export const GUARDA_IL_BORDO = `(() => {
   }
   return righe.join("\\n");
 })()`;
+
+/* Quanti telai si tengono al piu' in otto secondi: una casa che ne manda
+ * mille al secondo non deve riempire la memoria dell'add-on. */
+const TELAI_AL_PIU = 20_000;
+/* Da quanti caratteri in su una risposta alla pagina si nomina: sopra, non e'
+ * un cambio di stato — e' una foto, un'istantanea, tutti gli stati. */
+const RISPOSTA_GROSSA = 50_000;
+
+const virgola = (n, cifre = 1) => Number(n).toFixed(cifre).replace(".", ",");
+const inKB = (byte) => `${virgola(byte / 1024)} KB`;
+
+/* I cambi di stato dentro i telai arrivati alla pagina: di chi, su quale
+ * presa, quanto pesano, e un segno per riconoscere lo stesso cambio arrivato
+ * due volte (lo stesso stato, della stessa entita', dello stesso istante). */
+export function cambiDiStato(telai = []) {
+  const cambi = [];
+  for (const t of telai) {
+    if (t.verso !== "giu" || !t.testo.includes('"state_changed"')) continue;
+    let m;
+    try {
+      m = JSON.parse(t.testo);
+    } catch (_e) {
+      continue;
+    }
+    const dati = m?.event?.data;
+    if (m?.type !== "event" || m.event?.event_type !== "state_changed" || !dati?.entity_id)
+      continue;
+    cambi.push({
+      presa: t.presa,
+      entita: String(dati.entity_id),
+      byte: Buffer.byteLength(t.testo),
+      segno: `${dati.entity_id}|${dati.new_state?.last_updated ?? ""}|${dati.new_state?.state ?? ""}|${m.event.time_fired ?? ""}`,
+    });
+  }
+  return cambi;
+}
+
+/* Quello che e' passato sulle prese della pagina in `secondi`, detto in
+ * chiaro: quanti messaggi e quanti byte al secondo, quanti erano cambi di
+ * stato, quanti arrivati due volte (due sottoscrizioni uguali), e quanti per
+ * entita' che il pannello non guarda — che e' la roba che ha attraversato il
+ * Wi-Fi, e' stata aperta dall'app e letta dalla pagina per niente.
+ * `guardate`: gli identificativi che la pagina ha detto di guardare, o `null`
+ * se non lo si e' saputo. */
+export function riassuntoDelTraffico(telai = [], secondi = 8, guardate = null) {
+  if (!telai.length) return "nessun messaggio sulle prese della pagina";
+  const giu = telai.filter((t) => t.verso === "giu");
+  const su = telai.filter((t) => t.verso === "su");
+  const byteGiu = giu.reduce((n, t) => n + Buffer.byteLength(t.testo), 0);
+  const prese = new Set(telai.map((t) => t.presa));
+  const righe = [
+    `${prese.size} ${prese.size === 1 ? "presa" : "prese"} · alla pagina ${virgola(giu.length / secondi)} messaggi/s, ${inKB(byteGiu / secondi)}/s · dalla pagina ${virgola(su.length / secondi)} messaggi/s`,
+  ];
+  /* Le risposte grosse, e a quale domanda: una foto della cornice che torna
+   * dalla casa a ogni giro pesa come mille cambi di stato. La domanda e'
+   * l'ultima partita sulla stessa presa. */
+  const chiesto = new Map();
+  const grosse = [];
+  for (const t of telai) {
+    if (t.verso === "su") {
+      chiesto.set(t.presa, (/"type"\s*:\s*"([^"]{1,80})"/.exec(t.testo) || [])[1] || "?");
+    } else if (t.testo.length >= RISPOSTA_GROSSA) {
+      grosse.push({ tipo: chiesto.get(t.presa) || "?", byte: Buffer.byteLength(t.testo) });
+    }
+  }
+  if (grosse.length)
+    righe.push(
+      `risposte grosse: ${grosse
+        .sort((a, b) => b.byte - a.byte)
+        .slice(0, 4)
+        .map((g) => `${g.tipo} ${inKB(g.byte)}`)
+        .join(", ")}`,
+    );
+  const cambi = cambiDiStato(telai);
+  if (!cambi.length) return [...righe, "nessun cambio di stato"].join("\n");
+  const diversi = new Set(cambi.map((c) => c.segno)).size;
+  const entita = new Map();
+  for (const c of cambi) {
+    const e = entita.get(c.entita) || entita.set(c.entita, { n: 0, byte: 0 }).get(c.entita);
+    e.n += 1;
+    e.byte += c.byte;
+  }
+  const preseAbbonate = new Set(cambi.map((c) => c.presa)).size;
+  righe.push(
+    `cambi di stato: ${cambi.length} in ${secondi} s (${virgola(cambi.length / secondi)}/s) di ${entita.size} entita', su ${preseAbbonate} ${preseAbbonate === 1 ? "presa" : "prese"}`,
+    cambi.length > diversi
+      ? `arrivati piu' di una volta: ${cambi.length - diversi} su ${cambi.length} (lo stesso cambio su piu' sottoscrizioni: in casa ne sono successi ${diversi})`
+      : "nessuno arrivato due volte",
+  );
+  if (Array.isArray(guardate)) {
+    const si = new Set(guardate);
+    const fuori = cambi.filter((c) => !si.has(c.entita));
+    const byteFuori = fuori.reduce((n, c) => n + c.byte, 0);
+    const byteCambi = cambi.reduce((n, c) => n + c.byte, 0);
+    righe.push(
+      `per entita' che il pannello non mostra e non ha in configurazione: ${fuori.length} su ${cambi.length} (${Math.round((fuori.length / cambi.length) * 100)}%), ${inKB(byteFuori / secondi)}/s su ${inKB(byteCambi / secondi)}/s`,
+    );
+  } else righe.push("quali entita' guarda il pannello: la pagina non l'ha detto");
+  /* Chi parla di piu': per dominio, e i primi cinque per nome. */
+  const domini = new Map();
+  for (const [id, e] of entita)
+    domini.set(id.split(".")[0], (domini.get(id.split(".")[0]) || 0) + e.n);
+  righe.push(
+    `per dominio: ${[...domini.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([d, n]) => `${d} ${n}`)
+      .join(", ")}`,
+    `chi parla di piu': ${[...entita.entries()]
+      .sort((a, b) => b[1].n - a[1].n)
+      .slice(0, 5)
+      .map(([id, e]) => `${id} ${e.n}`)
+      .join(", ")}`,
+  );
+  return righe.join("\n");
+}
+
+/* Eseguita dentro la pagina (`_alMicroscopio`), con l'elenco delle entita'
+ * di cui si e' parlato: torna quelle che la pagina guarda — in vista sul
+ * pannello a muro (`__DM_ENTITA_IN_VISTA__`) o nella sua configurazione (il
+ * cancello degli stati, `core/state-event-gate.js`). */
+export const QUALI_GUARDA = `function (ids) {
+  var vista = typeof window.__DM_ENTITA_IN_VISTA__ === "function" ? window.__DM_ENTITA_IN_VISTA__ : function () { return false; };
+  var configurate = null;
+  try { configurate = window.DashboardModernEnergyService.broker.__dmStateEventGate.currentInterests(); } catch (e) {}
+  return ids.filter(function (id) {
+    try { return Boolean(vista(id)) || Boolean(configurate && configurate.has(id)); } catch (e) { return false; }
+  });
+}`;
+
+/* Eseguite dentro la pagina all'inizio e alla fine della misura: chi chiede
+ * fotogrammi. Una pagina ferma non ne chiede; una che ha un'animazione in
+ * corso — anche una che non si vede — o un giro di `requestAnimationFrame`
+ * sveglia il suo filo sessanta volte al secondo, senza script e senza
+ * impaginazione: e' lavoro che il profilo qui sopra non mostra. La prima
+ * conta le chiamate a `requestAnimationFrame` (e chi le fa); la seconda
+ * rimette tutto com'era e dice anche le animazioni in corso. */
+export const SPIA_CHI_SI_MUOVE = `(() => {
+  if (window.__gdaSpia) return;
+  const vera = window.requestAnimationFrame;
+  const spia = { vera, chiamate: 0, chi: {} };
+  window.__gdaSpia = spia;
+  window.requestAnimationFrame = function (fatto) {
+    spia.chiamate += 1;
+    if (spia.chiamate <= 400) {
+      const riga = String(new Error().stack || "").split("\\n")[2] || "?";
+      const dove = (riga.match(/([^/\\s(]+:\\d+):\\d+\\)?$/) || [])[1] || riga.trim().slice(0, 60);
+      spia.chi[dove] = (spia.chi[dove] || 0) + 1;
+    }
+    return vera.call(window, fatto);
+  };
+})()`;
+
+export const CHI_SI_E_MOSSO = `(() => {
+  const spia = window.__gdaSpia;
+  if (spia) { window.requestAnimationFrame = spia.vera; delete window.__gdaSpia; }
+  const nome = (e) => !e ? "?" : e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") +
+    (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\\s+/).slice(0, 2).join(".") : "");
+  let animazioni = [];
+  try {
+    animazioni = document.getAnimations().filter((a) => a.playState === "running").map((a) => {
+      const tempi = (a.effect && a.effect.getTiming && a.effect.getTiming()) || {};
+      const su = a.effect && a.effect.target;
+      return {
+        nome: a.animationName || a.transitionProperty || "script",
+        su: nome(su),
+        senzaFine: tempi.iterations === Infinity,
+        ms: Math.round(Number(tempi.duration) || 0),
+        siVede: su && su.checkVisibility ? su.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : null,
+      };
+    });
+  } catch (e) {}
+  return {
+    fotogrammiChiesti: spia ? spia.chiamate : null,
+    chi: spia ? spia.chi : {},
+    animazioni: animazioni.slice(0, 12),
+    quanteAnimazioni: animazioni.length,
+    smil: document.querySelectorAll("animate,animateTransform,animateMotion").length,
+    video: Array.from(document.querySelectorAll("video")).filter((v) => !v.paused).length,
+    nascosta: document.hidden,
+  };
+})()`;
+
+/* Quello che ha detto `CHI_SI_E_MOSSO`, in chiaro. */
+export function chiSiMuove(detto, secondi = 8) {
+  if (!detto || typeof detto !== "object") return String(detto ?? "?");
+  const righe = [];
+  if (detto.fotogrammiChiesti == null) righe.push("requestAnimationFrame: non contato");
+  else if (!detto.fotogrammiChiesti) righe.push("requestAnimationFrame: nessuna chiamata");
+  else
+    righe.push(
+      `requestAnimationFrame: ${detto.fotogrammiChiesti} chiamate in ${secondi} s (${virgola(detto.fotogrammiChiesti / secondi)}/s) — ${Object.entries(
+        detto.chi || {},
+      )
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([dove, n]) => `${dove} ${n}`)
+        .join(", ")}`,
+    );
+  if (!detto.quanteAnimazioni) righe.push("animazioni in corso: nessuna");
+  else {
+    righe.push(
+      `animazioni in corso: ${detto.quanteAnimazioni} (ognuna sveglia il filo della pagina a ogni fotogramma)`,
+    );
+    for (const a of detto.animazioni || [])
+      righe.push(
+        `  ${a.nome} su ${a.su} · ${a.senzaFine ? "senza fine" : `${a.ms} ms`}${a.siVede === false ? " · non si vede" : ""}`,
+      );
+  }
+  if (detto.smil) righe.push(`animazioni dentro i disegni (SMIL): ${detto.smil}`);
+  if (detto.video) righe.push(`video che vanno: ${detto.video}`);
+  if (detto.nascosta) righe.push("la pagina si dice nascosta");
+  return righe.join("\n");
+}
+
+/* Le righe «GdAHome Muro: polso {…}» del registro (le scrive l'app del
+ * pannello una volta al minuto, `app/lib/muro/polso_del_muro.dart`), dette in
+ * chiaro. I conti salgono dall'avvio dell'app: dalle ultime due righe esce
+ * quanto e' passato nell'ultimo minuto, al secondo. Con una riga sola, la
+ * media dall'avvio. */
+export function leggiIlPolso(registro) {
+  const lette = [];
+  for (const riga of String(registro ?? "").split("\n")) {
+    const da = riga.indexOf("GdAHome Muro: polso ");
+    if (da < 0) continue;
+    try {
+      const letto = JSON.parse(riga.slice(da + "GdAHome Muro: polso ".length));
+      if (letto && typeof letto === "object" && Number.isFinite(letto.t)) lette.push(letto);
+    } catch (_e) {
+      /* Una riga tagliata dal registro: si salta. */
+    }
+  }
+  if (!lette.length)
+    return "nessuna riga nel registro: serve un'app del pannello che lo scrive (una al minuto), accesa da almeno un minuto";
+  const ora = lette.at(-1);
+  let prima = lette.length > 1 ? lette.at(-2) : null;
+  /* L'app e' ripartita fra le due righe: i conti sono ricominciati. */
+  if (prima && (prima.t >= ora.t || prima.buste > ora.buste)) prima = null;
+  const s = Math.max(1, prima ? ora.t - prima.t : ora.t);
+  const d = (nome) => (Number(ora[nome]) || 0) - (prima ? Number(prima[nome]) || 0 : 0);
+  const alS = (nome) => virgola(d(nome) / s);
+  const durata = (t) => (t >= 3600 ? `${virgola(t / 3600)} h` : `${Math.round(t / 60)} min`);
+  const righe = [
+    prima
+      ? `in ${s} s (app accesa da ${durata(ora.t)}):`
+      : `in media dall'avvio dell'app (${durata(ora.t)}): una riga sola nel registro`,
+    `dalla casa: ${alS("buste")} buste/s · ${inKB(d("car") / s)}/s sul filo${d("buste") > 0 ? ` (in media ${inKB(d("car") / d("buste"))} a busta)` : ""} · ${alS("msg")} messaggi/s, ${inKB(d("byte") / s)}/s una volta aperti · alla casa ${alS("su")} messaggi/s`,
+    `alla pagina: ${alS("pag")} messaggi/s, ${inKB(d("pag_byte") / s)}/s · dalla pagina ${alS("pag_su")} messaggi/s`,
+    `la pagina ha aperto ${d("prese")} prese e fatto ${d("http")} richieste · script dall'app alla pagina: ${d("script")} · parole dalla pagina all'app: ${d("parole")} · letture dei sensori: ${d("sensori")}`,
+    `Flutter nell'ultimo minuto: ${Number(ora.fot) || 0} fotogrammi (${Number(ora.lenti) || 0} lenti) · blocchi del filo principale: ${Number(ora.blocchi) || 0}${ora.blocchi ? ` (il peggiore ${Number(ora.blocco_max) || 0} ms)` : ""}`,
+  ];
+  const lavori = [];
+  for (const [cosa, adesso] of Object.entries(ora.lavori || {})) {
+    if (!Array.isArray(adesso)) continue;
+    const allora = prima?.lavori?.[cosa];
+    /* I lavori si azzerano quando il filo rientra in casa: se il numero e'
+     * sceso, vale quello di adesso. */
+    const daZero = !Array.isArray(allora) || allora[0] > adesso[0];
+    const quante = adesso[0] - (daZero ? 0 : allora[0]);
+    const ms = adesso[1] - (daZero ? 0 : allora[1]);
+    if (quante > 0)
+      lavori.push(`${cosa} ${quante}x ${ms} ms (${virgola(ms / quante, 2)} ms l'uno)`);
+  }
+  if (lavori.length) righe.push(`lavori: ${lavori.join("; ")}`);
+  return righe.join("\n");
+}
+
+/* Lo script dei fotogrammi: quanti ne escono in `secondi`, letti due volte.
+ * Sulla finestra di Android (`dumpsys gfxinfo`, «Total frames rendered»):
+ * con la plancia nella tessitura di Flutter, ogni volta che la WebView
+ * ridisegna passa di li'. E sulla superficie di Flutter (`SurfaceFlinger
+ * --latency`, che tiene gli ultimi 127): ogni fotogramma che Flutter
+ * ricompone. A schermo fermo ci si aspetta pochi fotogrammi in tutti e due. */
+export function fotogrammiAlLavoro(pkg, secondi = 8) {
+  return [
+    `{`,
+    `tot(){ dumpsys gfxinfo ${pkg} 2>/dev/null | grep -m1 'Total frames rendered' | tr -dc '0-9'; }`,
+    `L=$(dumpsys SurfaceFlinger --list 2>/dev/null | grep -m1 "SurfaceView.*${pkg}")`,
+    `a=$(tot)`,
+    `[ -n "$L" ] && dumpsys SurfaceFlinger --latency-clear "$L" >/dev/null 2>&1`,
+    `sleep ${secondi}`,
+    `b=$(tot)`,
+    `echo "finestra di Android (WebView): $(( \${b:-0} - \${a:-0} )) fotogrammi in ${secondi} s (in tutto \${b:-?})"`,
+    `if [ -n "$L" ]; then n=$(dumpsys SurfaceFlinger --latency "$L" 2>/dev/null | tail -n +2 | grep -c '[1-9]'); echo "superficie di Flutter: $n fotogrammi in ${secondi} s (ne tiene 127 al piu') · $L"; else echo "superficie di Flutter: non trovata"; fi`,
+    `} 2>/dev/null`,
+  ].join("\n");
+}
 
 export function riassuntoDelProfilo(profile, prima = {}, dopo = {}, secondi = 8) {
   const righe = [];

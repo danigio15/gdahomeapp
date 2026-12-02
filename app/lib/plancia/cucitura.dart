@@ -18,7 +18,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../esperimenti.dart';
 import '../misure/lavori.dart';
+import '../misure/polso.dart';
 import '../parole.dart';
 import '../ponte/errori.dart';
 import '../ponte/filo.dart';
@@ -107,6 +109,58 @@ abstract interface class VersoLaPagina {
 Stream<String> get laPlanciaHaScritto => _laPlanciaHaScritto.stream;
 final _laPlanciaHaScritto = StreamController<String>.broadcast();
 
+/* ─── Le sottoscrizioni in comune ─────────────────────────────────────────
+ *
+ * La pagina non ha una presa sola. Il guscio si abbona a `state_changed`
+ * sulla sua, il broker dei moduli sulla sua (`core/period-service.js`): due
+ * prese, e qui due sottoscrizioni sullo stesso filo. Home Assistant manda
+ * ogni cambio di stato una volta per sottoscrizione, e allora ogni cambio di
+ * ogni entita' della casa attraversava il Wi-Fi due volte, due buste da
+ * aprire sul filo che disegna lo schermo, per arrivare due volte alla stessa
+ * pagina. Misurato sulla catena vera con la pagina del pannello: 149 cambi in
+ * casa, 298 buste al telefono.
+ *
+ * Dentro Home Assistant la plancia questo non lo fa: li' le prese sono finte
+ * e il ponte del pannello tiene UNA sottoscrizione per tipo di evento e la
+ * distribuisce (`legacy/bridge-socket.js`, «Una sottoscrizione per tipo di
+ * evento, per tutte le prese»). Qui si fa la stessa cosa: la prima presa che
+ * chiede un tipo di evento lo chiede alla casa, le altre si mettono in
+ * ascolto della stessa, ognuna col suo numero. La casa la disdice quando
+ * l'ultima presa la lascia.
+ *
+ * Vale per il `subscribe_events` nudo — un tipo di evento e nient'altro —
+ * che e' quello che si ripete uguale. Il resto passa com'e'.
+ *
+ * E' un esperimento (`esperimenti.dart`, [statiCondivisi]): spento di serie
+ * finche' non lo si e' misurato su un pannello. */
+
+/// Una sottoscrizione della casa, e le prese della pagina che l'ascoltano.
+class _InComune {
+  _InComune(this.evento);
+
+  /// Il tipo di evento: e' la chiave con cui le prese si ritrovano.
+  final String evento;
+
+  /// Il numero sul filo, appena la domanda e' partita.
+  int? mio;
+
+  /// Il `result` della casa: chi arriva dopo riceve questo, col suo numero.
+  Instradato? risposta;
+
+  /// Il filo e' caduto: la casa l'ha gia' dimenticata, e non si disdice.
+  bool caduta = false;
+
+  final ascolti = <({Cucitura presa, int suo})>[];
+}
+
+/// Le sottoscrizioni in comune di un filo, e chi guarda se il filo cade.
+class _DelFilo {
+  final voci = <String, _InComune>{};
+  StreamSubscription<StatoDelFilo>? guardia;
+}
+
+final _sulFilo = Expando<_DelFilo>('le sottoscrizioni in comune');
+
 class Cucitura {
   Cucitura(this._verso, this._trovaIlFilo);
 
@@ -122,6 +176,10 @@ class Cucitura {
    * del filo: quando la pagina se ne va si disdicono (vedi [dimenticaTutto]).
    */
   final _sottoscritte = <int>{};
+
+  /* Le sottoscrizioni di questa presa che stanno in comune con le altre: il
+   * numero della pagina, e la voce. */
+  final _inComune = <int, _InComune>{};
   final _finita = Completer<void>();
 
   Filo? _filo;
@@ -138,6 +196,7 @@ class Cucitura {
 
   /// Un messaggio dalla pagina.
   Future<void> dallaPagina(String grezzo) async {
+    Polso.io.messaggiDallaPagina += 1;
     final Map<String, dynamic> detto;
     try {
       final letto = jsonDecode(grezzo);
@@ -164,6 +223,13 @@ class Cucitura {
 
     if (tipo == 'unsubscribe_events') {
       final quale = messaggio['subscription'];
+      /* Una in comune: questa presa la lascia, e alla casa lo si dice solo
+       * se era l'ultima. La risposta e' quella di Home Assistant. */
+      if (quale is int && _inComune.containsKey(quale)) {
+        _lasciaQuellaInComune(filo, quale);
+        _manda({'id': suo, 'type': 'result', 'success': true, 'result': null});
+        return;
+      }
       final mio = quale is int ? _numeri.remove(quale) : null;
       if (mio != null) {
         messaggio['subscription'] = mio;
@@ -173,6 +239,10 @@ class Cucitura {
     }
 
     try {
+      if (esperimentoAcceso(statiCondivisi) && siMetteInComune(messaggio)) {
+        _prendiQuellaInComune(filo, suo, messaggio);
+        return;
+      }
       late final int mio;
       final sottoscrive = continua('$tipo');
       mio = filo.instrada(messaggio, (risposta) {
@@ -199,6 +269,118 @@ class Cucitura {
 
   static bool continua(String tipo) =>
       cheContinuano.contains(tipo) || tipo.startsWith('subscribe_');
+
+  /// Se un messaggio della pagina (senza il suo numero) e' una sottoscrizione
+  /// che si puo' tenere in comune: `subscribe_events` con un tipo di evento e
+  /// nient'altro. Una con dentro altro — un filtro che un giorno Home
+  /// Assistant potrebbe accettare — non e' detto che sia la stessa di
+  /// un'altra presa, e passa per conto suo.
+  static bool siMetteInComune(Map<String, dynamic> messaggio) {
+    if (messaggio['type'] != 'subscribe_events' || messaggio.length != 2) {
+      return false;
+    }
+    final evento = messaggio['event_type'];
+    return evento is String && evento.isNotEmpty;
+  }
+
+  /* Questa presa si abbona a un tipo di evento: se un'altra l'ha gia'
+   * chiesto, ascolta la stessa; se no lo chiede alla casa, per tutte. */
+  void _prendiQuellaInComune(
+    Filo filo,
+    int suo,
+    Map<String, dynamic> messaggio,
+  ) {
+    final delFilo = _sulFilo[filo] ??= _DelFilo();
+    /* Dopo una caduta Home Assistant non si ricorda di niente: le voci di
+     * prima non valgono piu', e chi arriva col filo tornato ne fa di nuove. */
+    delFilo.guardia ??= filo.stato.listen((stato) {
+      if (stato == StatoDelFilo.dentro) return;
+      for (final voce in delFilo.voci.values) {
+        voce.caduta = true;
+      }
+      delFilo.voci.clear();
+    });
+    final evento = messaggio['event_type'] as String;
+    final gia = delFilo.voci[evento];
+    if (gia != null) {
+      gia.ascolti.add((presa: this, suo: suo));
+      _inComune[suo] = gia;
+      /* La casa ha gia' detto di si': a questa presa lo si ripete, col suo
+       * numero. Se non l'ha ancora detto, arriva a tutte insieme. */
+      final risposta = gia.risposta;
+      if (risposta != null) _mandaByte(risposta.conNumero(suo));
+      return;
+    }
+    final voce = _InComune(evento)..ascolti.add((presa: this, suo: suo));
+    delFilo.voci[evento] = voce;
+    _inComune[suo] = voce;
+    try {
+      voce.mio = filo.instrada(
+        messaggio,
+        (risposta) => _dallaCasaATutte(filo, delFilo, voce, risposta),
+      );
+    } on FiloCaduto {
+      delFilo.voci.remove(evento);
+      _inComune.remove(suo);
+      rethrow;
+    }
+  }
+
+  /* Quello che la casa manda su una sottoscrizione in comune va a ogni presa
+   * che l'ascolta, col numero che quella presa si aspetta. */
+  static void _dallaCasaATutte(
+    Filo filo,
+    _DelFilo delFilo,
+    _InComune voce,
+    Instradato risposta,
+  ) {
+    final ascolti = List.of(voce.ascolti);
+    if (risposta.tipo == 'result') {
+      if (risposta.successo == false) {
+        /* Rifiutata: dall'altra parte non c'e' niente, e non c'e' niente da
+         * tenere in comune. Il no arriva a chi aveva chiesto. */
+        if (identical(delFilo.voci[voce.evento], voce)) {
+          delFilo.voci.remove(voce.evento);
+        }
+        final mio = voce.mio;
+        if (mio != null) filo.dimentica(mio);
+        voce.ascolti.clear();
+        for (final uno in ascolti) {
+          uno.presa._inComune.remove(uno.suo);
+        }
+      } else {
+        voce.risposta = risposta;
+      }
+    }
+    for (final uno in ascolti) {
+      uno.presa._mandaByte(risposta.conNumero(uno.suo));
+    }
+  }
+
+  /* Questa presa lascia una sottoscrizione in comune. Se era l'ultima ad
+   * ascoltarla, la casa la disdice: se no ogni `state_changed` continuerebbe
+   * ad arrivare fino al telefono per non andare da nessuna parte. */
+  void _lasciaQuellaInComune(Filo? filo, int suo) {
+    final voce = _inComune.remove(suo);
+    if (voce == null) return;
+    voce.ascolti.removeWhere(
+      (uno) => identical(uno.presa, this) && uno.suo == suo,
+    );
+    if (voce.ascolti.isNotEmpty || filo == null) return;
+    final delFilo = _sulFilo[filo];
+    if (delFilo != null && identical(delFilo.voci[voce.evento], voce)) {
+      delFilo.voci.remove(voce.evento);
+    }
+    final mio = voce.mio;
+    if (mio == null) return;
+    filo.dimentica(mio);
+    if (voce.caduta || !filo.dentro) return;
+    unawaited(
+      filo
+          .chiedi({'type': 'unsubscribe_events', 'subscription': mio})
+          .then<void>((_) {}, onError: (Object _) {}),
+    );
+  }
 
   Future<void> _entra() async {
     final filo = await _trovaIlFilo();
@@ -237,6 +419,8 @@ class Cucitura {
    * niente in mezzo a cui darne la colpa. Adesso c'e'. */
   void _mandaByte(Uint8List byte) {
     if (!_verso.aperta) return;
+    Polso.io.messaggiAllaPagina += 1;
+    Polso.io.byteAllaPagina += byte.length;
     try {
       Lavori.io.subito('passati alla plancia', () => _verso.manda(byte));
     } catch (_) {
@@ -290,6 +474,11 @@ class Cucitura {
     unawaited(_guardaIlFilo?.cancel());
     _guardaIlFilo = null;
     final filo = _filo;
+    /* Quelle in comune si lasciano: restano vive per le altre prese, e la
+     * casa le disdice solo con l'ultima. */
+    for (final suo in List.of(_inComune.keys)) {
+      _lasciaQuellaInComune(filo, suo);
+    }
     if (filo != null) {
       for (final mio in _numeri.values) {
         filo.dimentica(mio);

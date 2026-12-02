@@ -35,6 +35,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../misure/lavori.dart';
+import '../misure/polso.dart';
 import '../parole.dart';
 import 'altrove/altrove.dart';
 import 'cifra.dart';
@@ -720,6 +721,7 @@ class Filo {
 
   void _arrivato(Uint8List grezzo) {
     _busteArrivate += 1;
+    Polso.io.busteDallaCasa += 1;
     /* Un mucchio: dentro ci sono piu' messaggi, uno per riga.
      *
      * Non e' JSON, ed e' apposta: un JSON non contiene mai un ritorno a capo
@@ -760,6 +762,8 @@ class Filo {
   void _unMessaggio(Uint8List grezzo) {
     _messaggiArrivati += 1;
     _byteArrivati += grezzo.length;
+    Polso.io.messaggiDallaCasa += 1;
+    Polso.io.byteDallaCasa += grezzo.length;
     /* Il filo vivo lo dice `_leggi`, non questo: vedi li'. */
     final generazione = _generazione;
     _codaInEntrata = _codaInEntrata
@@ -1171,6 +1175,7 @@ class Filo {
     try {
       presa.manda(jsonEncode(cosa));
       _messaggiMandati += 1;
+      Polso.io.messaggiAllaCasa += 1;
     } catch (_) {
       _caduto('non riesco a scrivere sul filo');
     }

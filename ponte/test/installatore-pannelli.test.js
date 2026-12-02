@@ -710,6 +710,21 @@ test("l'analisi chiede tutto, e una domanda che non risponde non ferma le altre"
     ),
     "il registro di GdAHome Muro non esclude le righe della prossimita'",
   );
+  /* Il polso dell'app (una riga al minuto) ha la sua sezione, coi conti gia'
+   * fatti, e non riempie il registro; e i fotogrammi si contano in otto
+   * secondi. Senza righe nel registro lo si dice, e l'analisi va avanti. */
+  assert.match(
+    rapporto,
+    /== Il polso di GdAHome Muro \(l'ultimo minuto\) ==\nnessuna riga nel registro/,
+  );
+  assert.match(rapporto, /== Fotogrammi \(8 secondi\) ==/);
+  assert.ok(
+    chiesti.some(
+      ([c]) => c.startsWith("logcat -d -t 3000") && c.includes("grep -v 'GdAHome Muro: polso'"),
+    ),
+    "il registro di GdAHome Muro non esclude le righe del polso",
+  );
+  assert.ok(chiesti.some(([c]) => c.includes("grep 'GdAHome Muro: polso' | tail -n 3")));
   /* E nella sua sezione le decisioni stanno per conto loro, prima delle misure. */
   assert.ok(
     chiesti.some(([c]) => c.includes("grep -v 'prossimit[^ ]* misura' | tail -n 20")),

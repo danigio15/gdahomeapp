@@ -20,6 +20,7 @@ import 'casa/impostazioni.dart';
 import 'main.dart';
 import 'muro/avvio_muro.dart';
 import 'muro/barra_d_avvio.dart';
+import 'muro/polso_del_muro.dart';
 import 'muro/sul_muro.dart';
 import 'muro/webview_vecchia.dart';
 
@@ -56,4 +57,8 @@ Future<void> main() async {
   await impostazioni.carica();
   await ilLogo;
   runApp(AppDiCasa(impostazioni: impostazioni));
+  /* E una riga al minuto nel registro di Android con quanta roba passa: la
+   * legge l'analisi dell'add-on, per confrontare un prima e un dopo sullo
+   * stesso pannello (`muro/polso_del_muro.dart`). */
+  accendiIlPolsoDelMuro();
 }

@@ -61,6 +61,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../misure/lavori.dart';
+import '../misure/polso.dart';
 import '../parole.dart';
 import '../ponte/altrove/altrove.dart';
 import '../ponte/errori.dart';
@@ -482,6 +483,7 @@ class Servitore {
   }
 
   Future<void> _servi(HttpRequest richiesta) async {
+    Polso.io.richiesteDellaPagina += 1;
     /* Il percorso **come si chiama il file**, non come viaggia.
      *
      * `Uri.path` in Dart lo da' com'e' arrivato, coi segni di percentuale
@@ -539,6 +541,7 @@ class Servitore {
         richiesta,
         compression: CompressionOptions.compressionOff,
       );
+      Polso.io.preseDellaPagina += 1;
       final cucitura = Cucitura(_LaPresa(presa), _filoPronto);
       /* Chi ascolta la pagina e' l'adattatore, non la cucitura: la cucitura
        * il trasporto non lo conosce, ed e' l'intera ragione per cui la stessa

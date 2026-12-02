@@ -21,6 +21,7 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import '../../casa/fuori.dart';
 import '../../casa/la_finestra.dart' show permessoDelMicrofono;
 import '../../casa/lo_schermo.dart';
+import '../../misure/polso.dart';
 import '../../muro/barra_d_avvio.dart';
 import '../../muro/sul_muro.dart' show sulMuro;
 import '../../plancia/il_fondo.dart';
@@ -32,6 +33,23 @@ import 'biglietto.dart';
 import 'gli_errori.dart';
 import 'nativa.dart';
 import 'pagine.dart';
+
+/* Gli script che l'app esegue nella pagina, contati (`misure/polso.dart`).
+ *
+ * Ognuno e' un passaggio dall'app al WebView e un pezzo di programma letto ed
+ * eseguito nella pagina: uno ogni tanto non costa niente, uno a tempo si'. Il
+ * conto dice quale dei due e', sul pannello vero. */
+extension _Contati on WebViewController {
+  Future<void> esegui(String codice) {
+    Polso.io.scriptNellaPagina += 1;
+    return runJavaScript(codice);
+  }
+
+  Future<Object> eseguiEChiedi(String codice) {
+    Polso.io.scriptNellaPagina += 1;
+    return runJavaScriptReturningResult(codice);
+  }
+}
 
 /// Un controllore pronto a caricare la plancia.
 ///
@@ -185,8 +203,10 @@ WebViewController costruisciIlControllore({
     unawaited(
       controllore.addJavaScriptChannel(
         'gdahomeAuto',
-        onMessageReceived: (messaggio) =>
-            quandoFotografaLaCasa(messaggio.message),
+        onMessageReceived: (messaggio) {
+          Polso.io.paroleDallaPagina += 1;
+          quandoFotografaLaCasa(messaggio.message);
+        },
       ),
     );
   }
@@ -199,8 +219,10 @@ WebViewController costruisciIlControllore({
     unawaited(
       controllore.addJavaScriptChannel(
         'gdahomeNavigatore',
-        onMessageReceived: (messaggio) =>
-            quandoApreLaPersona(messaggio.message),
+        onMessageReceived: (messaggio) {
+          Polso.io.paroleDallaPagina += 1;
+          quandoApreLaPersona(messaggio.message);
+        },
       ),
     );
   }
@@ -211,6 +233,7 @@ WebViewController costruisciIlControllore({
       controllore.addJavaScriptChannel(
         'gdahomeDice',
         onMessageReceived: (messaggio) {
+          Polso.io.paroleDallaPagina += 1;
           final detto = messaggio.message;
           if (detto == ilMenuDalTelefono) {
             quandoChiedeIlMenu?.call();
@@ -248,12 +271,15 @@ WebViewController costruisciIlControllore({
   unawaited(
     controllore.addJavaScriptChannel(
       canaleDelloSchermo,
-      onMessageReceived: (messaggio) => unawaited(
-        loSchermoDice(
-          messaggio.message,
-          allaPagina: (detto) => _diciAlPannello(controllore, detto),
-        ),
-      ),
+      onMessageReceived: (messaggio) {
+        Polso.io.paroleDallaPagina += 1;
+        unawaited(
+          loSchermoDice(
+            messaggio.message,
+            allaPagina: (detto) => _diciAlPannello(controllore, detto),
+          ),
+        );
+      },
     ),
   );
   if (iPhone) {
@@ -456,7 +482,7 @@ Future<void> diciLeMisure(
   required double basso,
 }) async {
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'document.documentElement.style.setProperty('
       '"--gdahome-alto","${alto.round()}px");'
       'document.documentElement.style.setProperty('
@@ -477,7 +503,7 @@ Future<void> _diciAlPannello(
 ) async {
   final json = jsonEncode(detto);
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'window.__GDAHOME_SCHERMO__=Object.assign('
       'window.__GDAHOME_SCHERMO__||{},$json);'
       'window.dispatchEvent(new CustomEvent("gdahome:schermo",{detail:$json}));',
@@ -512,7 +538,7 @@ Future<void> parcheggia(
 ) async {
   final detto = parcheggiata ? 'true' : 'false';
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'window.__DASHBOARDMODERN_PARCHEGGIATA__=$detto;'
       'window.dispatchEvent(new CustomEvent('
       '"dashboardmodern:parcheggio",{detail:{parcheggiata:$detto}}));'
@@ -534,7 +560,7 @@ Future<void> parcheggia(
 /// `gdahome:filo`). Non ricarica niente.
 Future<void> ilFiloCE(WebViewController controllore) async {
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'window.dispatchEvent(new CustomEvent("gdahome:filo"));',
     );
   } catch (_) {
@@ -587,7 +613,7 @@ Future<void> consegnaLaChiave(
         adesso: await controllore.currentUrl(),
       );
       if (codice == null) continue;
-      await controllore.runJavaScript(codice);
+      await controllore.esegui(codice);
     } catch (_) {
       /* La pagina non c'e' ancora, o se n'e' andata: c'e' il colpo dopo. */
     }
@@ -619,7 +645,7 @@ Future<void> apriFuori(Uri pagina, String chiave) async {
 /// appena caricata.
 Future<void> apriLaConfig(WebViewController controllore, Uri pagina) async {
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'window.gdahomeApriLaConfig&&window.gdahomeApriLaConfig()',
     );
   } catch (_) {
@@ -634,7 +660,7 @@ Future<void> apriLaConfig(WebViewController controllore, Uri pagina) async {
 /// Riporta la plancia dov'era prima della Configurazione.
 Future<void> tornaDallaConfig(WebViewController controllore) async {
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'window.gdahomeTornaDallaConfig&&window.gdahomeTornaDallaConfig()',
     );
   } catch (_) {
@@ -669,7 +695,7 @@ Future<void> apriAPienoSchermo(
   ]) {
     if (fra > Duration.zero) await Future<void>.delayed(fra);
     try {
-      final fatto = await controllore.runJavaScriptReturningResult(
+      final fatto = await controllore.eseguiEChiedi(
         '!!(window.$maniglia&&window.$maniglia())',
       );
       if (fatto == true || fatto.toString() == 'true') return;
@@ -700,7 +726,7 @@ Future<bool> apriLaLinguetta(
   ]) {
     if (fra > Duration.zero) await Future<void>.delayed(fra);
     try {
-      final fatto = await controllore.runJavaScriptReturningResult(
+      final fatto = await controllore.eseguiEChiedi(
         '(function(q){var t=Array.prototype.slice.call('
         'document.querySelectorAll(".tab[data-tab]"));'
         'for(var i=0;i<q.length;i++){for(var j=0;j<t.length;j++){'
@@ -726,7 +752,7 @@ Future<void> tornaDaPienoSchermo(
 ) async {
   final maniglia = pagina.torna;
   try {
-    await controllore.runJavaScript('window.$maniglia&&window.$maniglia()');
+    await controllore.esegui('window.$maniglia&&window.$maniglia()');
   } catch (_) {
     /* La pagina non c'e' ancora: non c'e' nemmeno da dove tornare. */
   }
@@ -748,7 +774,7 @@ Future<void> doveLoMetto(
   String dispositivo,
 ) async {
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'window.gdahomeDoveLoMetto&&window.gdahomeDoveLoMetto($dispositivo)',
     );
   } catch (_) {
@@ -790,7 +816,7 @@ Future<ComeEAndataInAuto> premiPerLAuto(
   String segno,
 ) async {
   try {
-    final detta = await controllore.runJavaScriptReturningResult(
+    final detta = await controllore.eseguiEChiedi(
       '(function(){var q=window.gdahomeFotoInAuto;'
       'if(!q||!q.premi)return "aspetta";'
       'return q.premi(${jsonEncode(segno)})?"fatto":"no";})()',
@@ -859,7 +885,7 @@ const _canaleDellaVibrazione = 'gdahomeVibra';
 
 Future<void> _vibraSullIPhone(WebViewController controllore) async {
   try {
-    await controllore.runJavaScript(
+    await controllore.esegui(
       'if (!navigator.vibrate) { navigator.vibrate = function (p) {'
       ' var ms = Array.isArray(p) ? (p[0] || 0) : (p || 0);'
       ' try { $_canaleDellaVibrazione.postMessage(String(ms)); } catch (e) {}'
