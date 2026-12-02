@@ -298,6 +298,31 @@ void main() {
       expect(casa.ricevo, 2);
     });
 
+    test('sul pannello a muro anche le buste piccole si aprono altrove, '
+        'in ordine, e una toccata non si apre lo stesso', () async {
+      /* `main_muro.dart` mette la soglia d'apertura a zero: ogni cambio di
+       * stato si apre nell'aiutante. Quello che esce deve essere identico, i
+       * contatori devono andare avanti, e una busta toccata resta guasta. */
+      final prima = Busta.sogliaAltrovePerAprire;
+      addTearDown(() => Busta.sogliaAltrovePerAprire = prima);
+      Busta.sogliaAltrovePerAprire = 0;
+      final chiave = SecretKey(List.filled(32, 7));
+      final casa = Busta(chiave, io: DaChi.casa, comprime: true);
+      final telefono = Busta(chiave, io: DaChi.telefono, comprime: true);
+      for (var giro = 0; giro < 20; giro += 1) {
+        final testo = '{"type":"event","giro":$giro,"x":"${'y' * giro * 80}"}';
+        expect(
+          utf8.decode(await telefono.apriByte(await casa.chiudi(testo))),
+          testo,
+        );
+      }
+      expect(telefono.ricevo, 20);
+      final chiusa = await casa.chiudi('una piccola');
+      final toccata =
+          '${chiusa.substring(0, 20)}${chiusa[20] == 'A' ? 'B' : 'A'}${chiusa.substring(21)}';
+      await expectLater(telefono.apri(toccata), throwsA(isA<BustaGuasta>()));
+    });
+
     test('una busta grande toccata non si apre', () async {
       final chiave = SecretKey(List.filled(32, 7));
       final telefono = Busta(chiave, io: DaChi.telefono);

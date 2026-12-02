@@ -80,6 +80,7 @@ const DOVE_STAVANO = Object.freeze({
   chiave_console: ["assistenza", "chiave"],
   porta_app: ["avanzate", "porta_app"],
   registro: ["avanzate", "registro"],
+  stati_al_muro: ["avanzate", "stati_al_muro"],
 });
 
 /* Le opzioni in **una riga sola di chiavi**, come le leggeva questo file
@@ -235,6 +236,12 @@ export function leggiLeOpzioni(cartella = process.env.PONTE_ARCHIVIO || "/data")
     minutiDelCodice: numero(scritte.minuti_del_codice, DIFETTO.minuti_del_codice),
     giorniDiSilenzio: numero(scritte.giorni_di_silenzio, DIFETTO.giorni_di_silenzio),
     registro: String(scritte.registro || DIFETTO.registro),
+    /* Il setaccio degli stati dei pannelli a muro (`setaccio.js`): spento di
+     * serie, acceso solo da chi mette la spunta nella scheda. Cambia quello che
+     * il pannello riceve: si accende per provarlo, e si misura prima e dopo
+     * con «Analisi hardware». Una scheda vecchia, senza la casella, lo tiene
+     * spento. */
+    statiAlMuro: scritte.stati_al_muro === true,
     /* La cartella della console si cerca di fianco al codice, non dentro la
      * cartella da cui si e' stati lanciati: `npm test` e l'add-on partono da
      * due posti diversi, e la pagina deve trovarsi in tutti e due. */
