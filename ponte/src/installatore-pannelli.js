@@ -198,6 +198,24 @@ export const SUPERFLUE =
 export const SUPERFLUE_DEI_DISPLAY =
   "^(com\\.mediatek\\.(mtklogger|filemanager|lbs\\.em2\\.ui|mdmlsample|wifitest|bluetooth\\.dtt|calendarimporter|miravision\\.ui|omacp|schpwronoff|sensorhub\\.ui|duraspeed|batterywarning|dataprotection|atci\\.service)|com\\.wlcom\\..*|com\\.baidu\\..*|org\\.simalliance\\..*|vStudio\\.Android\\.Camera360)$";
 
+/* «Un sistema che elimini tutto su quel dispositivo e carichi solo le cose
+ * nostre.» Non si toglie piu' un elenco di app conosciute (Sonoff, i
+ * collaudi, le superflue): si tiene un elenco di quello che serve, e il resto
+ * va via, su qualunque pannello o tablet Android, anche uno mai visto.
+ *
+ * Quello che serve, oltre a Android di base (DA_TENERE) e a GdAHome:
+ *  - quello che tiene in piedi l'hardware di QUEL dispositivo — il termico,
+ *    la rete e il Wi-Fi, il Bluetooth, i sensori, lo schermo, il DRM — che
+ *    ogni produttore chiama a modo suo, ma con queste parole dentro;
+ *  - le app «persistenti» (Android le tiene accese sempre: senza, il sistema
+ *    non parte o si riavvia), lette dal pannello;
+ *  - la WebView in uso, la tastiera in uso, i servizi Google se ci sono;
+ *  - le sovrapposizioni (overlay/rro) e i moduli di Android 10+.
+ * Tutto quello che va via si mette da parte o si spegne, mai si cancella: il
+ * ripristino rimette il software del produttore com'era. */
+export const DELL_HARDWARE =
+  "(thermal|termic|ims|telephony|telecom|wifi|wlan|connectivity|networkstack|tethering|bluetooth|nfc|drm|widevine|sensor|power|battery|display|hwc|overlay|rro|resources|ext\\.(services|shared)|permissioncontroller|modulemetadata|cellbroadcast\\.service|mediaprovider|media\\.module|swcodec|webview|trichrome|inputmethod|keyboard|tts|^com\\.google\\.android\\.(gms|gsf)$)";
+
 /* Le righe che aprono in scrittura /system e /oem. /oem e' la partizione di
  * Sonoff: li' stanno la sua animazione d'avvio — che Android 8.1 cerca PRIMA
  * di quella di /system, e quindi vince sulla nostra — e alcune sue app. */
@@ -229,6 +247,9 @@ function righeDellaPulizia() {
     "  pkg=$(echo \"$riga\" | sed 's/.*=//')",
     "  apk=$(echo \"$riga\" | sed 's/=[^=]*$//')",
     '  [ -n "$pkg" ] || continue',
+    /* Le risorse del sistema (`/system/framework`, `/vendor/framework`): sono
+     * Android, anche quando portano il nome del produttore. Mai. */
+    '  case "$apk" in */framework/*) continue ;; esac',
     '  echo "$pkg" | grep -Eq "$TENERE" && continue',
     '  minuscolo=$(echo "$pkg" | tr A-Z a-z)',
     '  if echo "$minuscolo" | grep -Eq "$SONOFF"; then perche=Sonoff',
@@ -239,6 +260,10 @@ function righeDellaPulizia() {
      * Android ne' di GdAHome, come l'app di Home Assistant): sul pannello gira
      * solo GdAHome. Si salva in $D e si toglie, come le altre. */
     '  elif case "$apk" in /data/*) true ;; *) false ;; esac && ! echo "$pkg" | grep -Eqi "webview"; then perche=aggiunta',
+    /* Tutto il resto del produttore: via, se non tiene in piedi l'hardware
+     * (DELL_HARDWARE), se non e' la WebView o la tastiera in uso, e se
+     * Android non la tiene accesa sempre (persistente). */
+    '  elif ! echo "$minuscolo" | grep -Eq "$HARDWARE" && [ "$pkg" != "$WEBVIEW" ] && [ "$pkg" != "$TASTIERA" ] && ! dumpsys package "$pkg" 2>/dev/null | grep -m1 -q PERSISTENT; then perche=produttore',
     "  else continue; fi",
     '  case "$apk" in',
     "    /data/*)",
@@ -375,6 +400,10 @@ const INTESTAZIONE = () => [
   `SONOFF='${DI_SONOFF}'`,
   `SUPERFLUE='${SUPERFLUE}'`,
   `ALTRE='${ALTRE_SUPERFLUE}'`,
+  `HARDWARE='${DELL_HARDWARE}'`,
+  /* La WebView e la tastiera che Android usa adesso: non si toccano. */
+  "WEBVIEW=$(dumpsys webviewupdate 2>/dev/null | sed -n 's/.*Current WebView package (name, version): (\\([^,]*\\),.*/\\1/p' | head -n1)",
+  "TASTIERA=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1)",
   /* Da dove viene il root: quello non si tocca, qualunque app lo porti. */
   'SU=$(command -v su 2>/dev/null); SU=$(readlink -f "$SU" 2>/dev/null || echo "$SU")',
 ];
@@ -417,8 +446,9 @@ export function scriptDiSistema() {
  * l'animazione d'avvio nuova («GdAHome» e non «GDAHOME»), rimessa. 5: le app
  * che Android non lasciava togliere (NSPanelTools) e i programmi Sonoff
  * lanciati da init (zgateway). 6: l'animazione del 120 in orizzontale, e
- * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). */
-export const RITOCCO = 7;
+ * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). 8: si tiene solo
+ * quello che serve e il resto del produttore va via (DELL_HARDWARE). */
+export const RITOCCO = 8;
 export function scriptDelRitocco() {
   return [
     ...INTESTAZIONE(),
@@ -890,13 +920,49 @@ export class Installatore {
         .map((r) => r.replace(/^package:/, "").trim())
         .filter(Boolean),
     );
-    return elenco.filter((pkg) => {
+    const tastiera = String(
+      await this.adb
+        .shell(indirizzo, "settings get secure default_input_method", { root: false })
+        .catch(() => ""),
+    )
+      .trim()
+      .split("/")[0];
+    const hardware = new RegExp(DELL_HARDWARE, "i");
+    const candidate = elenco.filter((pkg) => {
       if (tenere.test(pkg) || /^com\.gdahome\./.test(pkg)) return false;
-      if (/^com\.google\.android\.(gms|gsf)$|webview|chrome/i.test(pkg)) return false;
-      if (pkg === webviewInUso) return false;
+      if (/webview|chrome/i.test(pkg) || hardware.test(pkg)) return false;
+      if (pkg === webviewInUso || pkg === tastiera) return false;
+      /* Sullo Shelly la sua app resta: e' lei che comanda i rele' e legge i
+       * sensori per Home Assistant, e senza root nessun altro puo' farlo.
+       * Spenta lei, le luci collegate ai rele' non si comandano piu'. */
       if (famiglia === "shelly" && /shelly/i.test(pkg)) return false;
-      return pkg === casa || superflue.test(pkg) || deiDisplay.test(pkg) || aggiunte.has(pkg);
+      return true;
     });
+    /* Quelle conosciute vanno via comunque; le altre solo se Android non le
+     * tiene accese sempre (persistenti): una persistente spenta puo' non far
+     * ripartire il sistema. */
+    const sicure = (pkg) =>
+      pkg === casa || superflue.test(pkg) || deiDisplay.test(pkg) || aggiunte.has(pkg);
+    const daChiedere = candidate.filter((pkg) => !sicure(pkg));
+    const persistenti = new Set(
+      daChiedere.length
+        ? String(
+            await this.adb
+              .shell(
+                indirizzo,
+                /* Persistenti, o risorse del sistema (in una cartella
+                 * `framework`): restano tutte e due. */
+                `for p in ${daChiedere.join(" ")}; do if dumpsys package "$p" 2>/dev/null | grep -m1 -q PERSISTENT || pm path "$p" 2>/dev/null | grep -q /framework/; then echo "$p"; fi; done`,
+                { root: false, attesa: 120_000 },
+              )
+              .catch(() => daChiedere.join("\n")),
+          )
+            .split("\n")
+            .map((r) => r.trim())
+            .filter(Boolean)
+        : [],
+    );
+    return candidate.filter((pkg) => sicure(pkg) || !persistenti.has(pkg));
   }
 
   /* La copia del software di un pannello senza root: gli APK delle app che si
