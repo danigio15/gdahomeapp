@@ -8,6 +8,12 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.38
+
+- **Navigatore, i palazzi non stanno più sulla strada.** Nella scena 3D
+  le facciate seguono il bordo della strada, anche in curva e nella vista
+  «Corsie»; un palazzo che la strada attraversa non si disegna più.
+
 ## 1.19.37
 
 - **Navigatore, in autostrada lo spartitraffico e il guardrail.** Nella vista
