@@ -39,7 +39,7 @@ import { isDerivedEntity, powerPairSource, signedSource } from "./signed-energy.
 import { allocateSourceFlows } from "./energy-flow-truth.js";
 import { isCharging, nomeDellaPersona, personViewModel } from "./person-model.js";
 import { stanzaAllAperto, temperatureEntries } from "./room-overview.js";
-import { autoDallaPlancia, autoPulita } from "./la-ricarica-al-muro.js";
+import { autoDallaPlancia, autoPulita, fotoDelleAuto } from "./la-ricarica-al-muro.js";
 
 export const CHIAVE_MURO = "cd_muro";
 
@@ -2092,6 +2092,8 @@ export function fonteDaiValori(valori = {}) {
     rapidoPerUnita: json(valori.cd_clima_rapido_unita, {}),
     termico: json(valori.cd_termico_caldo, null),
     feste: json(valori.cd_feste, null),
+    autoElenco: json(valori.cd_ev_cars, []),
+    autoAttiva: testo(valori.cd_ev_car_active),
   });
 }
 
@@ -2229,6 +2231,12 @@ export function fonteDalleSezioni(sezioni = {}, altro = {}) {
     /* La pagina Auto della plancia di origine: la vettura in uso e la sua
      * colonnina, come le ha mappate lei. */
     auto: autoDallaPlancia(overrides),
+    /* E le foto delle sue auto, quelle della sezione Auto: la pagina Auto
+     * del muro mostra la foto dell'auto al posto del disegno. */
+    autoFoto: fotoDelleAuto(
+      elenco(altro.autoElenco).length ? altro.autoElenco : elenco(sezioni.ev),
+      altro.autoAttiva,
+    ),
     /* Anche quelle spente in Home: non si contano fra chi e' in casa, ma il
      * loro nome di casa serve lo stesso a una card del tablet che le mostra. */
     persone: elenco(altro.persone)

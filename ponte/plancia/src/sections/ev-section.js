@@ -1,4 +1,5 @@
-import { eUnaFotoDaEntita, fotoDallEntita } from "../core/foto-da-entita.js";
+import { eUnaFotoDaEntita } from "../core/foto-da-entita.js";
+import { indirizzoDellaFotoDellAuto } from "../core/foto-dell-auto.js";
 import { carBrandVisual } from "../core/personalization-catalog.js";
 import { eDellaWallbox, eTargetDiCasa } from "../core/wallbox-device-binding.js";
 import {
@@ -21,7 +22,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
 } from "../core/vehicle-model.js";
-import { immaginePulita, srcDaMostrare } from "../core/immagine-del-riquadro.js";
+import { immaginePulita } from "../core/immagine-del-riquadro.js";
 import { pickMediaImage } from "./media-picker-section.js";
 import { EVENTO_IMMAGINE, bloccoImmagineMarkup } from "./riquadri-con-immagine-section.js";
 import { dimenticaLeModifiche } from "./ricordati-di-salvare-section.js";
@@ -43,51 +44,11 @@ const state = (root[KEY] ||= {
 });
 const ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
 /* Paths Home Assistant already serves; anything else absolute lives under /local. */
-const HA_ROOTS = ["/local/", "/api/", "/media/", "/hacsfiles/", "/static/", "/frontend_latest/", "/auth/"];
-
-function integrationAssetRoot(base) {
-  try {
-    const url = new URL(base);
-    const match = url.pathname.match(/^(.*\/api\/dashboardmodern\/[^/]+\/)/);
-    return match ? `${url.origin}${match[1]}` : "";
-  } catch (_error) { return ""; }
-}
-
+/* L'indirizzo di una foto dell'auto lo fa `core/foto-dell-auto.js`: lo
+ * stesso che usa la pagina Auto del pannello a muro. Qui si aggiungono solo
+ * l'indirizzo della pagina e gli stati, che il nucleo non sa da se'. */
 export function resolveVehicleAsset(value, base = doc?.baseURI || root.location?.href || "", states) {
-  /* La foto puo' essere un'entita' invece di un file (#369): «alcune
-   * integrazioni come UConnect mettono a disposizione questa entita'». Si
-   * guarda qui perche' qui passa OGNI foto dell'auto — l'eroe, la vetrina, il
-   * profilo — e chi disegna non deve sapere se sta guardando un file o
-   * un'entita'. L'indirizzo lo da' Home Assistant col suo gettone, quindi si
-   * aggiorna da se' e non resta in cache quando la foto e' un'altra. */
-  if (eUnaFotoDaEntita(value)) return fotoDallEntita(value, states || allStates());
-  let raw = typeof value === "string" ? value : value?.url || value?.path || "";
-  raw = clean(raw).replaceAll("\\", "/");
-  if (!raw) return "";
-  /* Un disegno del catalogo scelto col blocco «Immagine»: la foto dell'auto
-   * diventa il disegno, come una foto qualunque. */
-  if (raw.startsWith("disegno:")) return srcDaMostrare(immaginePulita({ src: raw }));
-  if (/^(?:data:|blob:|https?:)/i.test(raw)) return raw;
-  if (/^(?:file:|[a-z]:\/)/i.test(raw)) return "";
-  if (raw.startsWith("/loca/")) raw = `/local/${raw.slice(6)}`;
-  else if (raw.startsWith("loca/")) raw = `/local/${raw.slice(5)}`;
-  else if (raw.startsWith("/config/www/")) raw = `/local/${raw.slice(12)}`;
-  else if (raw.startsWith("config/www/")) raw = `/local/${raw.slice(11)}`;
-  else if (raw.startsWith("www/")) raw = `/local/${raw.slice(4)}`;
-  else if (raw.startsWith("local/")) raw = `/${raw}`;
-  const prefixes = ["/config/custom_components/dashboardmodern/frontend/","config/custom_components/dashboardmodern/frontend/","/custom_components/dashboardmodern/frontend/","custom_components/dashboardmodern/frontend/"];
-  const prefix = prefixes.find((candidate) => raw.startsWith(candidate));
-  if (prefix) {
-    const assetRoot = integrationAssetRoot(base);
-    return assetRoot ? new URL(raw.slice(prefix.length), assetRoot).href : "";
-  }
-  if (raw.startsWith("/")) {
-    const absolute = raw.replace(/^\/local\/\/+/, "/local/");
-    // Home Assistant serves /config/www as /local. A bare absolute path like
-    // "/ev/idle.png" is a www file missing that prefix, and 404s without it.
-    return HA_ROOTS.some((prefix) => absolute.startsWith(prefix)) ? absolute : `/local${absolute}`;
-  }
-  try { return new URL(raw.replace(/^\.\//, ""), base).href; } catch (_error) { return ""; }
+  return indirizzoDellaFotoDellAuto(value, base, () => states || allStates());
 }
 
 /* The two photos of the car.

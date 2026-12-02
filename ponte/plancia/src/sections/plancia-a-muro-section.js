@@ -217,10 +217,12 @@ import {
 import { kioskAttivo, setKioskMode } from "./beta12-room-color-lock-section.js";
 import {
   autoDellaPagina,
+  fotoDellAutoAlMuro,
   toccoDellaRicarica,
   vistaDellaRicarica,
 } from "../core/la-ricarica-al-muro.js";
 import { paginaDellaRicarica, stileDellaRicaricaAlMuro } from "./la-ricarica-al-muro.js";
+import { indirizzoDellaFotoDellAuto } from "../core/foto-dell-auto.js";
 import {
   comandoDelDispositivo,
   genereDelComando,
@@ -489,6 +491,7 @@ function fonteDiQui() {
       covers: section("covers", []),
       cameras: section("cameras", []),
       energy: section("energy", {}),
+      ev: section("ev", []),
     },
     {
       azioni: readJson("cd_quick_actions", []),
@@ -506,8 +509,20 @@ function fonteDiQui() {
       rapidoPerUnita: readJson("cd_clima_rapido_unita", {}),
       termico: readJson("cd_termico_caldo", null),
       feste: readJson("cd_feste", null),
+      autoElenco: readJson("cd_ev_cars", []),
+      autoAttiva: laVetturaInUso(),
     },
   );
+}
+
+/* L'auto in uso nella sezione Auto di questa plancia (una casella del
+ * telefono, non della configurazione). */
+function laVetturaInUso() {
+  try {
+    return String(root.localStorage?.getItem("cd_ev_car_active") || "");
+  } catch (_errore) {
+    return "";
+  }
 }
 
 /* ── piccole letture ─────────────────────────────────────────────────────── */
@@ -2607,6 +2622,34 @@ function suggerimentoRapido(modo) {
   });
 }
 
+/* Lo spazio della griglia del Clima rapido, misurato.
+ *
+ * «Non carica il tab Caldo»: sugli NSPanel, al posto dei tasti, quattro
+ * puntini rossi. La misura dei tasti la davano le unita' del contenitore
+ * (`cqw`, `cqh`), e il browser di quei pannelli le risolveva a zero: tasti
+ * grandi un punto, di cui si vedeva solo l'ombra. Adesso la larghezza e
+ * l'altezza della griglia le misura il pannello, una volta dopo il disegno,
+ * e le scrive in pixel (`--gw`, `--gh`); le unita' del contenitore restano
+ * solo il primo valore, finche' la misura non c'e'. */
+const grigliaRapida = { w: 0, h: 0 };
+const misuraDellaGrigliaRapida = () =>
+  grigliaRapida.w > 40 && grigliaRapida.h > 40
+    ? ` style="--gw:${grigliaRapida.w}px;--gh:${grigliaRapida.h}px"`
+    : "";
+
+function misuraLaGrigliaRapida(nodo) {
+  const griglia = nodo?.querySelector?.(".mu-cr-griglia:not(.mu-cr-tante)");
+  const tasti = griglia?.querySelector?.(".mu-cr-tasti");
+  if (!tasti) return;
+  const w = Math.round(griglia.clientWidth);
+  const h = Math.round(griglia.clientHeight);
+  if (!(w > 40 && h > 40)) return;
+  grigliaRapida.w = w;
+  grigliaRapida.h = h;
+  if (tasti.style.getPropertyValue("--gw") !== `${w}px`) tasti.style.setProperty("--gw", `${w}px`);
+  if (tasti.style.getPropertyValue("--gh") !== `${h}px`) tasti.style.setProperty("--gh", `${h}px`);
+}
+
 function paginaClimaRapido(pagina) {
   const modo = modoDellaPaginaRapida(pagina);
   const linguette = `<div class="mu-zone" role="tablist">${LINGUETTE_RAPIDE()
@@ -2621,7 +2664,7 @@ function paginaClimaRapido(pagina) {
    * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
   const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
   const griglia = unita.length
-    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti">${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
+    ? `<div class="mu-cr-griglia ${quante}"><div class="mu-cr-tasti"${misuraDellaGrigliaRapida()}>${unita.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>`
     : `<p class="mu-cr-vuoto">${esc(
         modo === "caldo"
           ? t("Nessun termosifone configurato", "No radiator configured")
@@ -4409,7 +4452,19 @@ function paginaAuto(pagina) {
     /* La foto della propria auto, se c'e': prende il posto del disegno. */
     classe: classeDellaTessera("auto"),
     fondo: fondoDellaTessera("auto"),
+    /* Senza un fondo scelto qui, la foto dell'auto della sezione Auto della
+     * plancia: «la foto dell'auto la devi prendere dalla sezione Auto». */
+    foto: immagineDellaTessera("auto") ? "" : fotoDellAutoDellaPlancia(auto, vista),
   })}</div>`;
+}
+
+function fotoDellAutoDellaPlancia(auto, vista) {
+  const collegata = Boolean(vista?.stato) && vista.stato !== "scollegata";
+  const scelta = fotoDellAutoAlMuro(state.fonte?.autoFoto, auto?.batteria, collegata);
+  if (!scelta) return "";
+  return indirizzoDellaFotoDellAuto(scelta, doc?.baseURI || root.location?.href || "", () =>
+    allStates() || {},
+  );
 }
 
 function corpoDellaPagina(pagina) {
@@ -5918,6 +5973,7 @@ export function disegna() {
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
   misuraIlFlusso(nodo);
+  misuraLaGrigliaRapida(nodo);
   rimettiLaVoce(nodo);
   /* Misurare il riposo vuol dire far impaginare la pagina intera, adesso:
    * dal microscopio, quasi 400 ms ogni otto secondi su un NSPanel. Si
@@ -7751,24 +7807,26 @@ ${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
 @supports (container-type:size){
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante){position:relative;flex:1 1 auto;min-height:220px;container:mu-cr / size}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante){min-height:150px}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
-  --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
-  --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
-  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
-  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;--gw:100cqw;--gh:100cqh;
+  --cw:calc((var(--gw) - (var(--col) - 1) * var(--gap)) / var(--col));
+  --ch:calc((var(--gh) - (var(--rig) - 1) * var(--gap)) / var(--rig));
+  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,calc(var(--gh) * .52)));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,calc(var(--gw) * .46)));
   position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{container-type:size;flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
   padding:calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{width:clamp(40px,min(54cqh,66cqw),190px);height:clamp(40px,min(54cqh,66cqw),190px)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,5cqh,16px);font-size:clamp(12px,min(9.5cqw,8.6cqh),28px);
+/* Icona, nome e gradi crescono con la carta: le sue misure (--w, --h), non
+ * la carta come contenitore, che su quei pannelli la faceva sparire. */
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px);width:var(--lato);height:var(--lato)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,calc(var(--h) * .05),16px);font-size:clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{top:clamp(6px,6cqmin,18px);right:clamp(8px,7cqmin,20px);font-size:clamp(12px,min(9cqw,8cqh),26px)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{top:clamp(6px,6cqmin,18px);left:clamp(8px,7cqmin,20px);font-size:clamp(11px,min(7.5cqw,6.8cqh),22px)}
-/* La carta bassa (il 4 pollici con le voci del Caldo sotto): il nome su una
- * riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
-@container (max-height:120px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);right:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(12px,min(calc(var(--w) * .09),calc(var(--h) * .08)),26px)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);left:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(11px,min(calc(var(--w) * .075),calc(var(--h) * .068)),22px)}
+/* La griglia bassa (il 4 pollici con le voci del Caldo sotto): il nome su
+ * una riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
+@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
 ${cssDellaGrigliaRapida(MURO)}
 }
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}

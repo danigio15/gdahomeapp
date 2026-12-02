@@ -1,7 +1,6 @@
 import {
   CASELLA_DI_RETE,
   CASELLE_VECCHIE,
-  VEHICLE_KEY_FIELD,
   activeVehicle,
   apri,
   bozzaAperta,
@@ -10,11 +9,8 @@ import {
   preferredApplianceVisual,
   profiles,
   renderPreseEditor,
-  salvaAuto,
-  stessoModello,
-  tipoMotore,
-  vehicleIndex
-} from "../chunk-WM6CGOIT.js";
+  salvaAuto
+} from "../chunk-7JYTIRGS.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -22,7 +18,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-LTCECRAZ.js";
+} from "../chunk-CAWLPZHR.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -34,11 +30,12 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-6W7DGRKI.js";
+} from "../chunk-W5UJ2DPL.js";
 import {
   CAR_BRANDS,
   ROOM_CATALOG,
   ROOM_GLYPHS,
+  VEHICLE_KEY_FIELD,
   actionVisual,
   applianceArtwork,
   canonicalArtworkType,
@@ -55,15 +52,18 @@ import {
   persistIlFotovoltaico,
   persistSignedSource,
   roomGlyph,
-  roomVisual
-} from "../chunk-BMYLKKT4.js";
+  roomVisual,
+  stessoModello,
+  tipoMotore,
+  vehicleIndex
+} from "../chunk-W5IOWVMS.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-ZQRALTQV.js";
+} from "../chunk-ANPUMMAG.js";
 import {
   LENTE_SELECTOR,
   SCHEMA_VERSION,

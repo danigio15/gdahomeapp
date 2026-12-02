@@ -364,6 +364,11 @@ test("la foto troppo diversa dallo schermo si mostra intera, le altre lo riempio
   assert.equal(vaMostrataIntera(4000, 3000, 480, 480), true);
   // Una 16:9 sul pannello largo 890x500: quasi uguale, lo riempie.
   assert.equal(vaMostrataIntera(1920, 1080, 890, 500), false);
+  // Una 4:3 e una 3:2 sul pannello largo: lo riempiono, senza bande sfocate.
+  assert.equal(vaMostrataIntera(4000, 3000, 890, 500), false);
+  assert.equal(vaMostrataIntera(3000, 2000, 1280, 800), false);
+  // Una quadrata sul pannello largo: se ne perderebbe quasi meta', intera.
+  assert.equal(vaMostrataIntera(1000, 1000, 890, 500), true);
   // Una foto in piedi sul pannello largo: intera.
   assert.equal(vaMostrataIntera(3000, 4000, 1280, 800), true);
   // Quadrata sul quadrato, e una 5:4 sul quadrato (si taglia un quinto scarso).
