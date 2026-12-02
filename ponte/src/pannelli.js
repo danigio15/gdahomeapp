@@ -177,8 +177,11 @@ export class Pannelli {
      * un minuto: dieci ricerche insieme, centinaia di connessioni sullo stesso
      * adb che intanto copiava un pannello («500 di 254»). */
     if (this._ricercaInCorso) return this._ricercaInCorso;
-    /* E nessuna ricerca mentre si lavora su un pannello: adb serve a lui. */
-    if ([...this.lavori.values()].some((l) => !l.finito))
+    /* E nessuna ricerca mentre si lavora su un pannello: adb serve a lui. Un
+     * lavoro coi suoi passi, ma anche un'analisi o il logo (`_presi`): la
+     * ricerca stacca ogni pannello che trova, e staccato a meta' un'analisi
+     * rispondeva «device not found» a ogni domanda. */
+    if ([...this.lavori.values()].some((l) => !l.finito) || this._presi?.size)
       return Promise.resolve({ trovati: [], adb: true, occupato: true });
     this._ricercaInCorso = this._cercaInRete(opzioni).finally(() => {
       this._ricercaInCorso = null;
@@ -414,6 +417,8 @@ export class Pannelli {
 
     const webview = await this._webview(pulito);
     verifiche.push(webview);
+    const viaCosa = await this._cosaAndrebbeVia(pulito, chi);
+    if (viaCosa) verifiche.push(viaCosa);
 
     await this.adb.stacca(pulito);
     return {
@@ -427,6 +432,37 @@ export class Pannelli {
       famiglia: "nspanel",
       percorso: "completo",
       nomeDelModello: modello ? `NSPanel Pro ${modello}` : "NSPanel Pro",
+    };
+  }
+
+  /* Su un apparecchio che non si conosce (ne' NSPanel ne' Shelly) la pulizia
+   * «si tiene solo quello che serve» decide da sola cosa va via, dai nomi dei
+   * pacchetti: prima di installare lo si fa vedere, provandola senza toccare
+   * niente (`Installatore.cosaToglierebbe`). E' una riga della verifica, in
+   * giallo: chi installa legge i nomi, e se ce n'e' uno che a quel pannello
+   * serve si ferma li'. `null` se non c'e' niente da dire. */
+  async _cosaAndrebbeVia(indirizzo, chi) {
+    if (chi?.famiglia !== "android") return null;
+    if (typeof this.installatore.cosaToglierebbe !== "function") return null;
+    const prova = await this.installatore
+      .cosaToglierebbe({ indirizzo, famiglia: chi.famiglia })
+      .catch(() => null);
+    if (!prova)
+      return {
+        esito: "giallo",
+        detto:
+          "Non sono riuscito a provare la pulizia su questo pannello: non so dirti prima quali app del produttore andrebbero via",
+      };
+    const nomi = prova.toglie.map((p) => p.pkg);
+    if (!nomi.length) return null;
+    const elenco = `${nomi.slice(0, 12).join(", ")}${nomi.length > 12 ? ` e altre ${nomi.length - 12}` : ""}`;
+    return {
+      esito: "giallo",
+      detto:
+        prova.percorso === "completo"
+          ? `Questo pannello non lo conosco: l'installazione mettera' da parte ${nomi.length} app che non riconosco come necessarie (${elenco}). Guarda che non ce ne sia una che gli serve per accendersi o per la rete: «Rimetti e togli» le rimette, ma solo se il pannello si raggiunge ancora`
+          : `Questo pannello non lo conosco: l'installazione spegnera' ${nomi.length} app del produttore (${elenco}). Guarda che non ce ne sia una che gli serve per accendersi o per la rete: «Rimetti e togli» le riaccende, ma solo se il pannello si raggiunge ancora`,
+      app: nomi,
     };
   }
 
@@ -462,6 +498,8 @@ export class Pannelli {
           : "Senza root: il software del produttore si copia su Home Assistant e si spegne, e gira solo GdAHome. Per tornare indietro si riaccende",
     });
     verifiche.push(this._spazioPerLaCopia());
+    const viaCosa = await this._cosaAndrebbeVia(pulito, chi);
+    if (viaCosa) verifiche.push(viaCosa);
     if (chi.famiglia === "shelly")
       verifiche.push({
         esito: "giallo",
@@ -665,11 +703,13 @@ export class Pannelli {
           if (p.stato !== "male") p.stato = "fatto";
         });
         lavoro.finito = true;
+        this._presi?.get(id)?.lascia?.();
       },
       male: (i, messaggio) => {
         if (lavoro.passi[i]) lavoro.passi[i].stato = "male";
         lavoro.errore = messaggio;
         lavoro.finito = true;
+        this._presi?.get(id)?.lascia?.();
       },
       oggetto: lavoro,
     };
@@ -691,21 +731,30 @@ export class Pannelli {
     }
     /* Un pannello gia' in elenco a questo indirizzo si riusa; se no, nuovo. */
     let pannello = this.archivio.dati.pannelli.find((u) => u.indirizzo === pulito);
-    if (!pannello) {
+    const nuovo = !pannello;
+    if (nuovo)
       pannello = { id: idNuovo(), indirizzo: pulito, nome, stato: "sonoff", natoIl: this.adesso() };
-      this.archivio.dati.pannelli.push(pannello);
-    }
+    /* Da qui il pannello e' di questa installazione, fino alla fine: se ci
+     * si sta gia' lavorando lo si dice prima di cambiargli qualcosa. */
+    const lascia = this._prendi(pannello.id, "l'installazione");
+    if (nuovo) this.archivio.dati.pannelli.push(pannello);
     if (nome) pannello.nome = nome;
     if (plancia) pannello.plancia = this._nomeDellaPlancia(plancia);
     if (utente) pannello.utente = utente;
     pannello.planciaId = plancia || pannello.planciaId;
     /* La strada: completa (NSPanel) o leggera (Shelly, display Android). Si
      * guarda il pannello, non quello che dice la console. */
-    const chi =
-      typeof this.installatore.riconosci === "function" &&
-      (await this.adb.connetti?.(pulito).catch(() => false))
-        ? await this.installatore.riconosci(pulito).catch(() => null)
-        : null;
+    let chi = null;
+    try {
+      chi =
+        typeof this.installatore.riconosci === "function" &&
+        (await this.adb.connetti?.(pulito).catch(() => false))
+          ? await this.installatore.riconosci(pulito).catch(() => null)
+          : null;
+    } catch (errore) {
+      lascia();
+      throw errore;
+    }
     if (chi) {
       pannello.percorso = chi.percorso;
       pannello.famiglia = chi.famiglia;
@@ -732,10 +781,12 @@ export class Pannelli {
 
     /* Il lavoro gira da solo: non si aspetta che finisca per rispondere alla
      * console. Gli errori finiscono nel lavoro, che la console mostra. */
-    this._esegui(pannello, passi).catch((errore) => {
-      passi.oggetto.errore = messaggioDi(errore);
-      passi.oggetto.finito = true;
-    });
+    this._esegui(pannello, passi)
+      .catch((errore) => {
+        passi.oggetto.errore = messaggioDi(errore);
+        passi.oggetto.finito = true;
+      })
+      .finally(lascia);
     return { id: pannello.id };
   }
 
@@ -841,12 +892,65 @@ export class Pannelli {
     return Boolean(l && !l.finito);
   }
 
-  /* C'e' un lavoro sul pannello, anche finito ma ancora a schermo. Tranne un
-   * riavvio finito («tornato in 47 s», o fermo col suo perche'): quello resta
-   * a schermo per chi guarda, ma non tiene fermi gli aggiornamenti. */
+  /* Sul pannello si sta lavorando: un lavoro coi suoi passi non finito, o
+   * un'analisi o il logo (`_presi`). Un lavoro **finito** resta a schermo per
+   * chi guarda — «tornato in 47 s», o un aggiornamento fermo col suo perche'
+   * — ma non tiene fermo niente. Prima un aggiornamento andato male restava
+   * «occupato» fino al riavvio dell'add-on: il giro dopo saltava quel
+   * pannello per sempre, e al tasto «Aggiorna» del pannello si rispondeva
+   * «gia' avviato» senza fare niente. */
   _occupato(id) {
+    if (this._presi?.has(id)) return true;
     const l = this.lavori.get(id);
-    return Boolean(l && !(l.tipo === "riavvio" && l.finito));
+    return Boolean(l && !l.finito);
+  }
+
+  /* ─── Un lavoro alla volta per pannello ───
+   *
+   * Aggiornare, riavviare, analizzare, cambiare il logo, rimettere Sonoff:
+   * sullo stesso pannello non se ne fanno due insieme. Non e' una cortesia:
+   * un'analisi finisce staccando il collegamento di adb, e staccato a meta'
+   * di una copia la copia cade; un riavvio mentre si scrive il logo
+   * dell'accensione lascia la partizione a meta'. Prima lo sapevano solo i
+   * lavori coi passi (`lavori`), e solo il riavvio guardava: l'analisi e il
+   * logo non erano «lavori», e un secondo «Aggiorna» prendeva il posto del
+   * primo, che continuava a girare.
+   *
+   * `_prendi(id, cosa)` torna la funzione che lo lascia (una volta sola), o
+   * lancia la frase per chi ha premuto: cosa c'e' in corso. */
+  _prendi(id, cosa) {
+    this._presi ??= new Map();
+    const gia = this._presi.get(id);
+    if (gia) {
+      const e = new Error(
+        `Sul pannello c'e' gia' un lavoro in corso (${gia.cosa}): aspetta che finisca.`,
+      );
+      e.perUtente = true;
+      e.causa = "occupato";
+      throw e;
+    }
+    const mio = { cosa, dal: this.adesso(), attese: [] };
+    this._presi.set(id, mio);
+    /* `lascia` sta anche sul pannello preso: un lavoro coi passi lo lascia
+     * nell'istante in cui si segna finito (`_lavoro`), cosi' chi lo vede
+     * finito a schermo puo' subito farne partire un altro. */
+    mio.lascia = () => {
+      if (this._presi.get(id) !== mio) return;
+      this._presi.delete(id);
+      for (const fatto of mio.attese) fatto();
+    };
+    return mio.lascia;
+  }
+
+  /* Quando il pannello e' libero: subito, se lo e' gia'. Per i lavori che
+   * l'add-on fa da solo dopo un altro (il logo dopo un'installazione), che
+   * aspettano il loro turno invece di sentirsi dire di no. */
+  _quandoLibero(id) {
+    const preso = this._presi?.get(id);
+    if (!preso) return Promise.resolve();
+    return new Promise((fatto) => {
+      preso.attese.push(fatto);
+    }).then(() => this._quandoLibero(id));
   }
 
   _portaLaCopia(pannello, { riprova = 10 * 60_000, attesa = 60_000 } = {}) {
@@ -929,7 +1033,10 @@ export class Pannelli {
     }
     if (cosa === "aggiorna") return this._aggiorna(pannello);
     if (cosa === "riavvia") return this._riavvia(pannello);
-    if (cosa === "analisi") return this._analisi(pannello);
+    if (cosa === "analisi") {
+      const lascia = this._prendi(pannello.id, "l'analisi");
+      return this._analisi(pannello).finally(lascia);
+    }
     /* L'analisi in sottofondo: con la misura della rete dura un paio di
      * minuti, e una richiesta tenuta aperta tanto cade per strada («Failed
      * to fetch»). «analizza» la fa partire, «rapporto» dice a che punto e'. */
@@ -985,8 +1092,12 @@ export class Pannelli {
   }
 
   async _aggiorna(pannello) {
+    const lascia = this._prendi(pannello.id, "l'aggiornamento");
     const riabbina = this._abbinato(pannello) === false;
     const leggero = pannello.percorso === "leggero";
+    /* A che passo si e' arrivati: un errore si segna li', non sempre sul
+     * primo («App GdAHome Muro» in rosso per una pulizia andata male). */
+    let ultimo = 0;
     const passi = this._lavoro(pannello.id, "Aggiornamento…", [
       "App GdAHome Muro",
       "GdAHome OS",
@@ -999,7 +1110,10 @@ export class Pannelli {
       .aggiorna({
         indirizzo: pannello.indirizzo,
         percorso: pannello.percorso || "completo",
-        avanti: ({ passo, dettaglio, percento }) => passi.passo(passo, dettaglio, percento),
+        avanti: ({ passo, dettaglio, percento }) => {
+          if (Number.isInteger(passo)) ultimo = passo;
+          passi.passo(passo, dettaglio, percento);
+        },
         abbina: riabbina
           ? {
               dispositivo: pannello.dispositivo,
@@ -1010,7 +1124,7 @@ export class Pannelli {
           : null,
       })
       .then((esito) => {
-        if (esito.errore) return passi.male(0, esito.errore);
+        if (esito.errore) return passi.male(ultimo, esito.errore);
         pannello.app = esito.app || pannello.app;
         pannello.os = esito.os || pannello.os;
         if (esito.versioni) pannello.versioni = esito.versioni;
@@ -1023,12 +1137,17 @@ export class Pannelli {
         this._salva();
         if (esito.avviso) return void passi.male(3, esito.avviso);
         passi.finito();
-        setTimeout(() => this.lavori.delete(pannello.id), 5000).unref?.();
+        /* Solo se a schermo c'e' ancora questo lavoro: non uno partito dopo. */
+        setTimeout(() => {
+          if (this.lavori.get(pannello.id) === passi.oggetto) this.lavori.delete(pannello.id);
+        }, 5000).unref?.();
         /* Anche dopo un aggiornamento: e' il modo in cui il logo arriva sui
-         * pannelli installati prima che ci fosse. */
+         * pannelli installati prima che ci fosse. A pannello lasciato. */
+        lascia();
         this._ilLogoGdAHome(pannello);
       })
-      .catch((e) => passi.male(0, messaggioDi(e)));
+      .catch((e) => passi.male(ultimo, messaggioDi(e)))
+      .finally(lascia);
     return { avviato: true, finito };
   }
 
@@ -1068,15 +1187,35 @@ export class Pannelli {
       if (sul.muro?.nome) pannello.app = sul.muro.nome;
       pannello.aggiornabile = this._daSistemare(pannello, sul, pezzi);
       if (pannello.aggiornabile && installaDaSolo) {
-        const { finito } = await this._aggiorna(pannello);
-        await finito;
-        aggiornati += 1;
+        let lavoro = null;
+        try {
+          lavoro = await this._aggiorna(pannello);
+        } catch (_e) {
+          /* Mentre lo si guardava qualcuno ci ha messo le mani (un riavvio,
+           * un'analisi): l'aggiornamento resta «pronto», al giro dopo. */
+          continue;
+        }
+        await lavoro.finito;
+        /* Contato solo se e' andato: uno fermo a meta' non e' «aggiornato». */
+        if (!this.lavori.get(pannello.id)?.errore) aggiornati += 1;
       }
       /* E il logo dell'accensione, se non e' ancora il nostro. */
       if (installaDaSolo) await this._ilLogoGdAHome(pannello);
+      await this._staccaSeLibero(pannello);
     }
     this._salva();
     return { controllati, aggiornati };
+  }
+
+  /* Finito di guardare un pannello, il collegamento di adb si chiude — se
+   * nessun altro lo sta usando (un lavoro, la copia di sicurezza in viaggio).
+   * Il giro lo lasciava aperto, per ore: al primo inciampo del Wi-Fi il
+   * server di adb lo segnava «offline» e se lo teneva, e il primo lavoro
+   * chiesto dopo trovava quello invece di un collegamento nuovo (vedi
+   * `Adb.provaCollegamento`). Chiuso qui, ogni lavoro parte da capo. */
+  async _staccaSeLibero(pannello) {
+    if (this._occupato(pannello.id) || this._inViaggio?.has(pannello.id)) return;
+    await this.adb.stacca?.(pannello.indirizzo)?.catch?.(() => {});
   }
 
   /* Il giro: poco dopo l'avvio — un add-on appena aggiornato porta pezzi
@@ -1108,6 +1247,10 @@ export class Pannelli {
       e.perUtente = true;
       throw e;
     }
+    /* E nemmeno durante un'analisi o mentre si scrive il logo dell'accensione
+     * (che non sono lavori coi passi): un riavvio a meta' di quella scrittura
+     * lascerebbe la partizione del logo a meta'. */
+    const lascia = this._prendi(pannello.id, "il riavvio");
     const passi = this._lavoro(pannello.id, "Riavvio…", [
       { nome: "Si spegne", dettaglio: "" },
       { nome: "Android si accende", dettaglio: "" },
@@ -1135,7 +1278,13 @@ export class Pannelli {
       scadenza: this.riavvio?.scadenza ?? SCADENZA_DI_UNA_FASE,
     })
       .catch((errore) => seguito.fermo(messaggioDi(errore)))
-      .then(() => seguito.vista());
+      .then(() => seguito.vista())
+      .finally(async () => {
+        /* Il collegamento con cui lo si e' guardato tornare non resta aperto. */
+        if (!this._inViaggio?.has(pannello.id))
+          await this.adb.stacca?.(pannello.indirizzo)?.catch?.(() => {});
+        lascia();
+      });
     seguito.attese = { finito, giu: andatoGiu };
     return conLeAttese({ avviato: true }, seguito.attese);
   }
@@ -1275,8 +1424,15 @@ export class Pannelli {
      * pannello: l'aggiornamento parte come dalla console, e la risposta torna
      * subito — l'app che lo chiede e' una di quelle che si reinstallano. */
     if (detto.cosa === "aggiorna") {
-      if (this._occupato(pannello.id)) return { avviato: true, gia: true };
-      this._aggiorna(pannello);
+      /* Due tocchi non fanno due aggiornamenti: ne' mentre gira, ne' nei
+       * secondi in cui quello appena riuscito e' ancora a schermo. Uno
+       * andato male, invece, si puo' rifare. */
+      const aSchermo = this.lavori.get(pannello.id);
+      const appenaFatto = aSchermo?.finito && !aSchermo.errore && aSchermo.tipo !== "riavvio";
+      if (this._occupato(pannello.id) || appenaFatto) return { avviato: true, gia: true };
+      this._aggiorna(pannello).catch(() => {
+        /* Preso da un altro lavoro in questo istante: come sopra. */
+      });
       return { avviato: true };
     }
     if (detto.cosa === "zigbee") {
@@ -1295,17 +1451,26 @@ export class Pannelli {
     this._analisiInCorso ??= new Map();
     const gia = this._analisiInCorso.get(pannello.id);
     if (gia && !gia.fatto) return { avviata: true, dal: gia.dal };
+    /* Non mentre sul pannello si fa altro: l'analisi misura la rete (e la
+     * occupa), e alla fine stacca il collegamento. Il pannello resta suo
+     * finche' non ha finito davvero, non solo finche' qualcuno la guarda. */
+    const lascia = this._prendi(pannello.id, "l'analisi");
     const una = { fatto: false, dal: this.adesso(), rapporto: "", errore: "" };
     this._analisiInCorso.set(pannello.id, una);
     /* Un tetto a tutta l'analisi: anche se una parte restasse appesa senza
-     * il suo limite, dopo dieci minuti si dice e si puo' rifare. */
+     * il suo limite, dopo dieci minuti si dice e si puo' rifare. E da quel
+     * momento le domande che restano non si fanno piu' (`smetti`): prima
+     * l'analisi continuava a girare da sola, a interrogare il pannello per
+     * altri minuti, con la console che la dava per finita. */
+    let scaduta = false;
     const tetto = setTimeout(() => {
+      scaduta = true;
       if (una.fatto) return;
       una.errore = "L'analisi ci ha messo troppo: il pannello non ha risposto a tutto. Riprova.";
       una.fatto = true;
-    }, ANALISI_AL_MASSIMO);
+    }, this.analisiAlMassimo ?? ANALISI_AL_MASSIMO);
     tetto.unref?.();
-    this._analisi(pannello)
+    this._analisi(pannello, { smetti: () => scaduta })
       .then(({ rapporto }) => {
         if (!una.fatto) una.rapporto = rapporto;
       })
@@ -1315,6 +1480,7 @@ export class Pannelli {
       .finally(() => {
         clearTimeout(tetto);
         una.fatto = true;
+        lascia();
       });
     return { avviata: true, dal: una.dal };
   }
@@ -1328,6 +1494,9 @@ export class Pannelli {
     this._loghiInCorso ??= new Map();
     const gia = this._loghiInCorso.get(pannello.id);
     if (gia && !gia.fatto) return { avviato: true, dal: gia.dal };
+    /* Mentre si scrive il logo il pannello non si riavvia e non si aggiorna:
+     * e' la partizione da cui parte. */
+    const lascia = this._prendi(pannello.id, "il logo dell'accensione");
     const uno = { fatto: false, dal: this.adesso(), esito: null, errore: "" };
     this._loghiInCorso.set(pannello.id, uno);
     const lavoro = this.installatore
@@ -1350,9 +1519,14 @@ export class Pannelli {
         pannello.logoErrore = uno.errore;
         pannello.logoIl = this.adesso();
       })
-      .finally(() => {
+      .finally(async () => {
         uno.fatto = true;
         this._salva();
+        /* Il logo non chiude il suo collegamento: lo si chiude qui, prima di
+         * lasciare il pannello (dopo, staccherebbe chi arriva). */
+        if (!this._inViaggio?.has(pannello.id))
+          await this.adb.stacca?.(pannello.indirizzo)?.catch?.(() => {});
+        lascia();
       });
     /* Chi lo fa partire da dentro (il giro, l'installazione) puo' aspettarlo;
      * fuori dalla risposta, che e' JSON. */
@@ -1369,6 +1543,10 @@ export class Pannelli {
     if (typeof this.installatore.logoDellAccensione !== "function") return;
     if (this._loghiInCorso?.get(pannello.id)?.fatto === false) return;
     try {
+      /* Dopo un'installazione o un aggiornamento, o mentre qualcuno riavvia:
+       * il logo aspetta il suo turno. */
+      await this._quandoLibero(pannello.id);
+      if (this._loghiInCorso?.get(pannello.id)?.fatto === false) return;
       this._ilLogo(pannello, "gdahome");
       await this._loghiInCorso.get(pannello.id).lavoro;
     } catch (_e) {
@@ -1416,8 +1594,14 @@ export class Pannelli {
     return righe.join("\n");
   }
 
-  async _analisi(pannello) {
-    let rapporto = await this.installatore.analisi({ indirizzo: pannello.indirizzo });
+  async _analisi(pannello, { smetti = () => false } = {}) {
+    let rapporto = await this.installatore.analisi({
+      indirizzo: pannello.indirizzo,
+      smetti,
+      /* La copia di sicurezza che viaggia in sottofondo usa lo stesso
+       * collegamento: alla fine dell'analisi non glielo si stacca. */
+      lasciaCollegato: Boolean(this._inViaggio?.has(pannello.id)),
+    });
     rapporto += `\n\n== Il logo GdAHome, detto dall'add-on ==\n${this._comEAndatoIlLogo(pannello)}`;
     rapporto += `\n\n== Collegamento con la casa ==\n${this._comeECollegato(pannello)}`;
     pannello.analisi = { quando: this.adesso() };
@@ -1427,6 +1611,7 @@ export class Pannelli {
 
   async _sonoff(pannello) {
     if (pannello.percorso === "leggero") return this._togliGdAHome(pannello);
+    const lascia = this._prendi(pannello.id, "il ripristino");
     const passi = this._lavoro(pannello.id, "Rimetto il software Sonoff…", [
       "Ripristino",
       "Riavvio",
@@ -1446,13 +1631,15 @@ export class Pannelli {
         this._rimuovi(pannello.id);
         passi.finito();
       })
-      .catch((e) => passi.male(0, messaggioDi(e)));
+      .catch((e) => passi.male(0, messaggioDi(e)))
+      .finally(lascia);
     return { avviato: true };
   }
 
   /* Un pannello leggero torna com'era: la home di prima e le due app tolte.
    * Poi esce dalla casa come un telefono tolto. */
   async _togliGdAHome(pannello) {
+    const lascia = this._prendi(pannello.id, "il ripristino");
     const passi = this._lavoro(pannello.id, "Rimetto il software del produttore…", [
       "Software del produttore",
       "App di GdAHome",
@@ -1471,7 +1658,8 @@ export class Pannelli {
         this._rimuovi(pannello.id);
         passi.finito();
       })
-      .catch((e) => passi.male(0, messaggioDi(e)));
+      .catch((e) => passi.male(0, messaggioDi(e)))
+      .finally(lascia);
     return { avviato: true };
   }
 

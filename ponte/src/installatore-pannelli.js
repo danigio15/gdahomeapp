@@ -216,6 +216,19 @@ export const SUPERFLUE_DEI_DISPLAY =
 export const DELL_HARDWARE =
   "(thermal|termic|ims|telephony|telecom|wifi|wlan|connectivity|networkstack|tethering|bluetooth|nfc|drm|widevine|sensor|power|battery|display|hwc|overlay|rro|resources|ext\\.(services|shared)|permissioncontroller|modulemetadata|cellbroadcast\\.service|mediaprovider|media\\.module|swcodec|webview|trichrome|inputmethod|keyboard|tts|^com\\.google\\.android\\.(gms|gsf)$)";
 
+/* Quelli senza i quali Android **non parte**, o non ha piu' rete, e che
+ * DA_TENERE conosce solo col nome di AOSP. Sugli apparecchi coi servizi
+ * Google hanno un altro nome, e provando la pulizia su elenchi di pacchetti
+ * tipici (un display MediaTek con Android 7, un tablet con Android 12) ne
+ * uscivano spenti: `com.google.android.packageinstaller` per primo —
+ * Android ne vuole esattamente uno all'avvio, e senza resta a riavviarsi —
+ * poi i moduli di Android 10 e dopo (permessi, rete, i «provider»), e i
+ * servizi Google aggiornati dallo Store, che stando in /data passavano per
+ * «app aggiunte». Si guardano prima di ogni altra regola, su tutte e due le
+ * strade (con root e senza). */
+export const INDISPENSABILI =
+  "^(com\\.(google\\.)?android\\.(packageinstaller|permissioncontroller|sdksandbox|intentresolver|documentsui|captiveportallogin|modulemetadata|networkstack(\\..*)?|cellbroadcastservice|ext\\.(services|shared)|providers\\..*|inputmethod\\..*|webview|trichromelibrary|gms|gsf)|android\\.ext\\.(services|shared)|com\\.android\\.(wifi|connectivity)\\..*)$";
+
 /* Le righe che aprono in scrittura /system e /oem. /oem e' la partizione di
  * Sonoff: li' stanno la sua animazione d'avvio — che Android 8.1 cerca PRIMA
  * di quella di /system, e quindi vince sulla nostra — e alcune sue app. */
@@ -236,10 +249,25 @@ const CHIUDI_IN_SCRITTURA = [
  * in /data/gdahome-removed e disinstallate, ognuna scritta nel suo manifesto —
  * e mette da parte l'animazione Sonoff di /oem. Si puo' rifare quante volte si
  * vuole: quello che e' gia' tolto non si tocca. */
-function righeDellaPulizia() {
+function righeDellaPulizia({ primaDiTogliere = [] } = {}) {
   return [
     "mkdir -p $R $D",
     "[ -f $R/build.prop.orig ] || cp -p /system/build.prop $R/build.prop.orig",
+    ...primaDiTogliere,
+    ...righeDelGiroDelleApp(),
+    ...righeDeiProgrammiSonoff(),
+    /* L'animazione Sonoff di /oem: finche' c'e', Android mostra quella. */
+    "if [ -f /oem/media/bootanimation.zip ]; then",
+    '  if [ $OEM = 1 ] && mv /oem/media/bootanimation.zip $R/oem-bootanimation.zip.orig; then echo "TOLTA animazione Sonoff (/oem)"; else echo "RESTA animazione Sonoff (/oem non si scrive)"; fi',
+    "fi",
+  ];
+}
+
+/* Il giro sulle app: per ognuna si decide se resta o perche' va via, e la si
+ * toglie. Con `PROVA=1` (vedi `scriptDellaProva`) si scrive solo «TOGLIEREI
+ * <app> (<perche'>) <dove sta>» e non si tocca niente. */
+function righeDelGiroDelleApp() {
+  return [
     /* Il launcher di adesso: su un NSPanel e' quello di Sonoff. */
     "CASA=$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tail -n1 | cut -d/ -f1)",
     "pm list packages -f | sed 's/^package://' > $TMP/gda-app.txt",
@@ -251,6 +279,9 @@ function righeDellaPulizia() {
      * Android, anche quando portano il nome del produttore. Mai. */
     '  case "$apk" in */framework/*) continue ;; esac',
     '  echo "$pkg" | grep -Eq "$TENERE" && continue',
+    /* E quelli senza i quali Android non parte o non ha rete, coi nomi che
+     * portano sugli apparecchi coi servizi Google (INDISPENSABILI). */
+    '  echo "$pkg" | grep -Eq "$SERVONO" && continue',
     '  minuscolo=$(echo "$pkg" | tr A-Z a-z)',
     '  if echo "$minuscolo" | grep -Eq "$SONOFF"; then perche=Sonoff',
     '  elif [ "$pkg" = "$CASA" ] && [ "$pkg" != com.gdahome.os ]; then perche=Sonoff',
@@ -258,13 +289,18 @@ function righeDellaPulizia() {
     '  elif echo "$pkg" | grep -Eq "$ALTRE"; then perche=superflua',
     /* Tutto quello che qualcuno ha aggiunto (un'app in /data che non e' di
      * Android ne' di GdAHome, come l'app di Home Assistant): sul pannello gira
-     * solo GdAHome. Si salva in $D e si toglie, come le altre. */
-    '  elif case "$apk" in /data/*) true ;; *) false ;; esac && ! echo "$pkg" | grep -Eqi "webview"; then perche=aggiunta',
+     * solo GdAHome. Si salva in $D e si toglie, come le altre. Mai la WebView
+     * e la tastiera **in uso**, anche quando stanno in /data: su Android 7 la
+     * WebView e' spesso Chrome aggiornato dallo Store, che non si chiama
+     * «webview»; tolto lui, la plancia non ha con cosa disegnare. */
+    '  elif case "$apk" in /data/*) true ;; *) false ;; esac && ! echo "$pkg" | grep -Eqi "webview" && [ "$pkg" != "$WEBVIEW" ] && [ "$pkg" != "$TASTIERA" ]; then perche=aggiunta',
     /* Tutto il resto del produttore: via, se non tiene in piedi l'hardware
      * (DELL_HARDWARE), se non e' la WebView o la tastiera in uso, e se
      * Android non la tiene accesa sempre (persistente). */
     '  elif ! echo "$minuscolo" | grep -Eq "$HARDWARE" && [ "$pkg" != "$WEBVIEW" ] && [ "$pkg" != "$TASTIERA" ] && ! dumpsys package "$pkg" 2>/dev/null | grep -m1 -q PERSISTENT; then perche=produttore',
     "  else continue; fi",
+    /* Per prova: si dice e basta. */
+    '  if [ "${PROVA:-0}" = 1 ]; then echo "TOGLIEREI $pkg ($perche) $apk"; continue; fi',
     '  case "$apk" in',
     "    /data/*)",
     /* Gia' cancellata da un giro prima, aspetta solo il riavvio. */
@@ -288,6 +324,11 @@ function righeDellaPulizia() {
     '      case "$apk" in /oem/*) [ $OEM = 1 ] || { echo "RESTA $pkg (/oem non si scrive)"; continue; } ;; esac',
     '      cartella=$(dirname "$apk"); sopra=$(basename "$cartella")',
     '      if [ "$sopra" = app ] || [ "$sopra" = priv-app ]; then via="$apk"; else via="$cartella"; fi',
+    /* Una cartella con dentro piu' di un APK non e' la cartella di
+     * quest'app: e' una cartella di tante (`/vendor/overlay` con le
+     * sovrapposizioni una accanto all'altra, `preloadapp`…). Spostarla tutta
+     * per toglierne una portava via anche quelle che servono. */
+    '      quanti=0; for altro in "$cartella"/*.apk; do [ -e "$altro" ] && quanti=$((quanti + 1)); done; [ $quanti -gt 1 ] && via="$apk"',
     '      case "$SU" in "$cartella"/*) echo "RESTA $pkg (porta il root)"; continue ;; esac',
     /* /vendor e' una partizione sua (il lettore video di Rockchip). */
     '      case "$apk" in /vendor/*) mount -o rw,remount /vendor 2>/dev/null && VEN=1 || { echo "RESTA $pkg (/vendor non si scrive)"; continue; } ;; esac',
@@ -296,11 +337,6 @@ function righeDellaPulizia() {
     "  esac",
     "done < $TMP/gda-app.txt",
     "rm -f $TMP/gda-app.txt",
-    ...righeDeiProgrammiSonoff(),
-    /* L'animazione Sonoff di /oem: finche' c'e', Android mostra quella. */
-    "if [ -f /oem/media/bootanimation.zip ]; then",
-    '  if [ $OEM = 1 ] && mv /oem/media/bootanimation.zip $R/oem-bootanimation.zip.orig; then echo "TOLTA animazione Sonoff (/oem)"; else echo "RESTA animazione Sonoff (/oem non si scrive)"; fi',
-    "fi",
   ];
 }
 
@@ -401,6 +437,7 @@ const INTESTAZIONE = () => [
   `SUPERFLUE='${SUPERFLUE}'`,
   `ALTRE='${ALTRE_SUPERFLUE}'`,
   `HARDWARE='${DELL_HARDWARE}'`,
+  `SERVONO='${INDISPENSABILI}'`,
   /* La WebView e la tastiera che Android usa adesso: non si toccano. */
   "WEBVIEW=$(dumpsys webviewupdate 2>/dev/null | sed -n 's/.*Current WebView package (name, version): (\\([^,]*\\),.*/\\1/p' | head -n1)",
   "TASTIERA=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1)",
@@ -415,8 +452,24 @@ const INTESTAZIONE = () => [
 export function scriptDiSistema() {
   return [
     ...INTESTAZIONE(),
+    /* Prima di toccare qualunque cosa: GdAHome OS dev'essere arrivato. Se
+     * manca ci si accorgeva dopo la pulizia, col pannello gia' senza la sua
+     * schermata home e senza la nostra. */
+    '[ -s $TMP/GdAHome-OS.apk ] || { echo "GDA_ERR GdAHome OS non e\' arrivato sul pannello"; exit 1; }',
     ...APRI_IN_SCRITTURA,
-    ...righeDellaPulizia(),
+    ...righeDellaPulizia({
+      primaDiTogliere: [
+        /* L'ADB di rete per sempre, e **prima** di togliere le app: spesso e'
+         * una di loro che lo riaccende a ogni avvio. Stava in fondo, dopo la
+         * copia di GdAHome OS: se quella non riusciva (un /system pieno, e'
+         * successo) lo script usciva con le app gia' tolte e l'ADB non ancora
+         * fissato, e al primo riavvio il pannello non si raggiungeva piu'.
+         * `persist.*` sta in /data: vale anche se in /system non c'e' posto
+         * per la riga. Qui sopra build.prop e' gia' stato messo da parte. */
+        "setprop persist.adb.tcp.port 5555",
+        'grep -q "^service.adb.tcp.port=" /system/build.prop || printf "\\n# GdAHome OS: ADB di rete\\nservice.adb.tcp.port=5555\\n" >> /system/build.prop',
+      ],
+    }),
     "mkdir -p /system/app/GdAHomeOS",
     'cp $TMP/GdAHome-OS.apk /system/app/GdAHomeOS/GdAHomeOS.apk || { echo "GDA_ERR GdAHome OS non si copia in /system"; exit 1; }',
     "chmod 755 /system/app/GdAHomeOS; chmod 644 /system/app/GdAHomeOS/GdAHomeOS.apk",
@@ -449,6 +502,17 @@ export function scriptDiSistema() {
  * piu' leggera. 7: la cartella della pila Zigbee di Sonoff (mosquitto). 8: si tiene solo
  * quello che serve e il resto del produttore va via (DELL_HARDWARE). */
 export const RITOCCO = 8;
+
+/* La pulizia **per prova**: lo stesso giro sulle app, con le stesse regole,
+ * ma scrive soltanto «TOGLIEREI <app> (<perche'>) <dove sta>». Non apre
+ * /system in scrittura, non crea cartelle, non sposta e non disinstalla
+ * niente: l'unica cosa che scrive e' l'elenco dei pacchetti in
+ * /data/local/tmp, che toglie subito. Su un apparecchio mai visto si sa
+ * cosa andrebbe via **prima** di installare (`Installatore.cosaToglierebbe`). */
+export function scriptDellaProva() {
+  return [...INTESTAZIONE(), "PROVA=1; OEM=0", ...righeDelGiroDelleApp(), "echo GDA_OK"].join("\n");
+}
+
 export function scriptDelRitocco() {
   return [
     ...INTESTAZIONE(),
@@ -511,6 +575,9 @@ export class Installatore {
     attesaDellAbbinamento = undefined,
     passoDellaBarra = 2_000,
     copiaFerma = 90_000,
+    copiaAlMassimo = 60 * 60_000,
+    senzaDirettaPer = 30 * 60_000,
+    pazienzaDelCollegamento = 60_000,
     indirizzoDiCasa = null,
     copiaDiretta = null,
   } = {}) {
@@ -535,6 +602,15 @@ export class Installatore {
     this.passoDellaBarra = passoDellaBarra;
     /* Dopo quanto una copia che non avanza si considera ferma. */
     this.copiaFerma = copiaFerma;
+    /* Il tetto di un tentativo di copia verso il pannello. Largo: che la
+     * copia sia viva lo dice la misura che cresce, non l'orologio. */
+    this.copiaAlMassimo = copiaAlMassimo;
+    /* Per quanto si lascia stare la strada diretta dopo che un pannello non
+     * e' riuscito a collegarsi. */
+    this.senzaDirettaPer = senzaDirettaPer;
+    /* Quanto si aspetta, all'inizio di un lavoro, che adb riprenda un
+     * collegamento caduto. */
+    this.pazienzaDelCollegamento = pazienzaDelCollegamento;
     /* L'indirizzo dell'add-on sulla rete di casa, per la copia diretta. */
     this.indirizzoDiCasa = indirizzoDiCasa;
     this.copiaDiretta =
@@ -543,6 +619,40 @@ export class Installatore {
         typeof this.adb.copiaDiretta === "function"
           ? this.adb.copiaDiretta(indirizzo, comando, dove, opzioni)
           : Promise.reject(Object.assign(new Error("niente copia diretta"), { causa: "diretta" })));
+  }
+
+  /* Ci si collega al pannello; se non va, la frase che dice **perche'**, o ""
+   * se e' andata. «Il pannello non risponde» lo si diceva per tutto: per un
+   * pannello spento, per uno che aspetta il «Consenti», per uno con l'ADB di
+   * rete chiuso. Sono tre guai diversi, e chi legge deve sapere quale.
+   * `muto`: la frase per quando non si sa di piu' (un adb che non lo dice).
+   *
+   * Un lavoro comincia da qui, e qui ha pazienza: se il collegamento di prima
+   * e' caduto e adb lo sta riprendendo (`Adb.provaCollegamento`) lo si
+   * aspetta fino a un minuto, invece di dire «non risponde» a un pannello
+   * che c'e'. */
+  async _nonSiCollega(indirizzo, muto = "Il pannello non risponde.") {
+    if (typeof this.adb.provaCollegamento !== "function")
+      return (await this.adb.connetti(indirizzo)) ? "" : muto;
+    const prova = await this.adb.provaCollegamento(indirizzo, {
+      pazienza: this.pazienzaDelCollegamento,
+    });
+    if (prova.ok) return "";
+    if (prova.causa === "offline")
+      return `${muto.replace(/\.$/, "")}: il suo collegamento e' caduto e in un minuto non e' tornato. E' spento, o fuori dal Wi-Fi: se invece e' acceso e mostra la plancia, riprova fra un minuto.`;
+    if (prova.causa === "non_autorizzato")
+      return "Il pannello risponde, ma non lascia entrare questo add-on. Se sul suo schermo c'e' «Consentire il debug USB?», tocca «Consenti» (con «Consenti sempre da questo computer») e riprova; se non c'e' niente, il suo ADB si sta riavviando: riprova fra un minuto.";
+    if (prova.causa === "rifiutato")
+      return "Il pannello e' acceso, ma il suo ADB di rete e' chiuso (la porta 5555 rifiuta): finche' non si riaccende, l'add-on non lo puo' comandare.";
+    if (prova.causa === "irraggiungibile")
+      return `${muto.replace(/\.$/, "")}: al suo indirizzo adesso non c'e' nessuno. E' spento, fuori dal Wi-Fi, o il router gli ha dato un altro indirizzo.`;
+    return muto;
+  }
+
+  /* Come sopra, ma lancia: per chi non ha un esito da tornare. */
+  async _collegati(indirizzo) {
+    const chiuso = await this._nonSiCollega(indirizzo);
+    if (chiuso) throw perUtente(chiuso);
   }
 
   _pezzo(nome) {
@@ -707,8 +817,8 @@ export class Installatore {
 
       // 1. Verifica
       avanti({ passo: 0, dettaglio: "" });
-      if (!(await this.adb.connetti(indirizzo)))
-        return { errore: "Il pannello non risponde piu'.", passoRotto: 0 };
+      const chiuso = await this._nonSiCollega(indirizzo, "Il pannello non risponde piu'.");
+      if (chiuso) return { errore: chiuso, passoRotto: 0 };
       if ((await this.adb.root(indirizzo)) !== "0")
         return { errore: "Il pannello non e' sbloccato (root).", passoRotto: 0 };
       await this._svegliaLaRete(indirizzo);
@@ -931,8 +1041,11 @@ export class Installatore {
       .trim()
       .split("/")[0];
     const hardware = new RegExp(DELL_HARDWARE, "i");
+    /* Quelli senza i quali Android non riparte: mai, nemmeno se qualcuno li
+     * ha aggiornati (e allora risultano fra le app «aggiunte»). */
+    const servono = new RegExp(INDISPENSABILI);
     const candidate = elenco.filter((pkg) => {
-      if (tenere.test(pkg) || /^com\.gdahome\./.test(pkg)) return false;
+      if (tenere.test(pkg) || servono.test(pkg) || /^com\.gdahome\./.test(pkg)) return false;
       if (/webview|chrome/i.test(pkg) || hardware.test(pkg)) return false;
       if (pkg === webviewInUso || pkg === tastiera) return false;
       /* Sullo Shelly la sua app resta: e' lei che comanda i rele' e legge i
@@ -966,6 +1079,55 @@ export class Installatore {
         : [],
     );
     return candidate.filter((pkg) => sicure(pkg) || !persistenti.has(pkg));
+  }
+
+  /* Cosa toglierebbe (con root) o spegnerebbe (senza) la pulizia su questo
+   * pannello, **senza toccare niente**: per guardare l'elenco prima di
+   * installare su un apparecchio mai visto. Con root e /system scrivibile
+   * gira `scriptDellaProva` — le stesse regole dell'installazione vera —
+   * senza, si chiede a `_daSpegnere`. Torna { percorso, toglie: [{ pkg,
+   * perche, dove }] }. */
+  async cosaToglierebbe({ indirizzo, famiglia = "android" }) {
+    const root = (await this.adb.root?.(indirizzo).catch(() => "")) === "0";
+    if (root && (await this._sistemaScrivibile(indirizzo))) {
+      const dove = "/data/local/tmp/gda-prova.sh";
+      await this._mandaLoScript(indirizzo, dove, scriptDellaProva());
+      const esito = String(
+        await this.adb.shell(indirizzo, `sh ${dove}; rm -f ${dove}`, {
+          root: true,
+          attesa: 3 * 60_000,
+        }),
+      );
+      if (!/GDA_OK/.test(esito))
+        throw perUtente("La prova della pulizia non e' arrivata in fondo.");
+      return {
+        percorso: "completo",
+        toglie: [...esito.matchAll(/^TOGLIEREI (\S+) \(([^)]*)\) ?(.*)$/gm)].map((m) => ({
+          pkg: m[1],
+          perche: m[2],
+          dove: m[3].trim(),
+        })),
+      };
+    }
+    const casaDiPrima =
+      String(
+        await this.adb
+          .shell(
+            indirizzo,
+            "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
+            { root: false },
+          )
+          .catch(() => ""),
+      )
+        .trim()
+        .split("\n")
+        .pop()
+        ?.trim() || "";
+    const spente = await this._daSpegnere(indirizzo, { famiglia, casaDiPrima });
+    return {
+      percorso: "leggero",
+      toglie: spente.map((pkg) => ({ pkg, perche: "si spegne", dove: "" })),
+    };
   }
 
   /* La copia del software di un pannello senza root: gli APK delle app che si
@@ -1035,8 +1197,8 @@ export class Installatore {
 
       // 0. Verifica
       fase(0)("Mi collego al pannello…", 10);
-      if (!(await this.adb.connetti(indirizzo)))
-        return { errore: "Il pannello non risponde piu'.", passoRotto: 0 };
+      const chiuso = await this._nonSiCollega(indirizzo, "Il pannello non risponde piu'.");
+      if (chiuso) return { errore: chiuso, passoRotto: 0 };
       const chi = await this.riconosci(indirizzo);
       /* Android 7 basta: e' il minimo di GdAHome Muro e di GdAHome OS (lo
        * Shelly Wall Display ha il 7.0). */
@@ -1166,7 +1328,8 @@ export class Installatore {
    * ripristinare, perche' niente era stato tolto. */
   async togliGdAHome({ indirizzo, casaDiPrima = "", spente = [], copia = "", avanti = () => {} }) {
     try {
-      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      const chiuso = await this._nonSiCollega(indirizzo);
+      if (chiuso) return { errore: chiuso };
       /* 1. Il software del produttore torna acceso: se un'app non c'e' piu',
        * la si reinstalla dalla copia su Home Assistant. */
       avanti({ passo: 0, dettaglio: "Riaccendo il software del produttore…" });
@@ -1422,7 +1585,7 @@ export class Installatore {
    * lui, e riavviandolo dopo. La porta seriale del chip, se non c'e', si
    * trova (`_trovaLoZigbee`). Torna { attivo, porta, indirizzo, seriale }. */
   async zigbee({ indirizzo, attivo = null }) {
-    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    await this._collegati(indirizzo);
     const leggi = async () => {
       const xml = String(
         await this.adb
@@ -1978,7 +2141,8 @@ export class Installatore {
    * { errore } — con `persa` se sul pannello la fotografia non c'e' piu'. */
   async portaLaCopia({ indirizzo, nome, foto, avanti = () => {} }) {
     try {
-      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      const chiuso = await this._nonSiCollega(indirizzo);
+      if (chiuso) return { errore: chiuso };
       await this._svegliaLaRete(indirizzo);
       const ci = String(
         await this.adb
@@ -2032,9 +2196,8 @@ export class Installatore {
      * pannelli e per sempre: un inciampo solo, e ogni copia dopo andava col
      * vecchio adb a 0,4 MB/s. */
     const verso = this.indirizzoDiCasa?.() || "";
-    this._senzaDiretta ??= new Set();
     const nc =
-      misura && verso && !this._senzaDiretta.has(indirizzo)
+      misura && verso && !this._direttaSpenta(indirizzo)
         ? await this._ncDelPannello(indirizzo)
         : "";
     if (nc) {
@@ -2059,7 +2222,7 @@ export class Installatore {
         },
       ).catch((e) => ({ errore: e.message || String(e), causa: e.causa }));
       if (!diretta.errore && buona(diretta)) return { md5: diretta.md5 };
-      if (diretta.causa === "diretta") this._senzaDiretta.add(indirizzo);
+      if (diretta.causa === "diretta") this._spegniLaDiretta(indirizzo);
       ultimo = diretta;
     }
     for (let tentativo = 0; tentativo < 2; tentativo += 1) {
@@ -2510,6 +2673,9 @@ export class Installatore {
         detto = await this.adb.shell(indirizzo, "cut -d' ' -f1 /proc/uptime", {
           root: false,
           attesa: 8_000,
+          /* Qui un pannello che non risponde e' la notizia che si aspetta:
+           * non si sta ad aspettare che torni. */
+          pazienza: 0,
         });
       } catch (_e) {
         return null;
@@ -2618,7 +2784,7 @@ export class Installatore {
   }
 
   async riavvia({ indirizzo, visto }) {
-    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    await this._collegati(indirizzo);
     if (!(await this._riavvia(indirizzo, { visto })))
       throw perUtente(
         "Il pannello non si e' riavviato: risponde ancora acceso come prima. Riprova, o staccalo un attimo dalla corrente.",
@@ -2648,7 +2814,7 @@ export class Installatore {
   async logoDellAccensione({ indirizzo, cosa = "gdahome", soloConLaCopia = false }) {
     if (!["gdahome", "gira", "sonoff"].includes(cosa))
       throw perUtente("Non so cosa fare col logo.");
-    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+    await this._collegati(indirizzo);
     const radice = await this.adb.shell(indirizzo, "id -u", { root: true }).catch(() => "");
     if (String(radice).trim() !== "0") throw perUtente("Sul pannello manca il permesso di root.");
     let timbro = null;
@@ -3257,7 +3423,8 @@ export class Installatore {
    * Passi: 0 app, 1 GdAHome OS, 2 ritocco, 3 abbinamento. */
   async aggiorna({ indirizzo, avanti = () => {}, abbina = null, percorso = "completo" }) {
     try {
-      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      const chiuso = await this._nonSiCollega(indirizzo);
+      if (chiuso) return { errore: chiuso };
       await this._svegliaLaRete(indirizzo);
       const prima = await this.versioniSulPannello(indirizzo);
       const quali = this.daAggiornare(prima);
@@ -3372,26 +3539,276 @@ export class Installatore {
    * velocita' e quanto manca, non un tempo inventato — poi lo installa da li'
    * con `pm install`. `adb install` faceva tutto in un colpo e non diceva
    * niente fino alla fine: su un pannello lento, minuti di cerchio che gira. */
-  async _installaConLaBarra(
-    indirizzo,
-    pezzo,
-    { nome, permessi = false, dice = () => {}, giro = 0 },
-  ) {
-    const locale = this._pezzo(pezzo);
-    const misura = statSync(locale).size || 1;
+  async _installaConLaBarra(indirizzo, pezzo, { nome, permessi = false, dice = () => {} }) {
     const remoto = `/data/local/tmp/gda-${pezzo}`;
+    await this._copiaSulPannello(indirizzo, this._pezzo(pezzo), remoto, nome, dice);
+    return this._installaDaQui(indirizzo, remoto, { nome, permessi, dice });
+  }
+
+  /* Un file dell'add-on sul pannello, per la strada che va, con una regola
+   * sola per tutte le strade: **finche' la copia avanza si va avanti, e una
+   * copia fermata a meta' riprende da dove era arrivata**.
+   *
+   * «Copio l'app GdAHome Muro: 1 MB di 26 MB · 0,0 MB/s via adb · mancano
+   * ~226 min»: su un Wi-Fi cosi' nessun tempo fisso va bene. Dieci minuti
+   * (il limite di `adb push`) tagliavano una copia viva, e ogni nuovo
+   * tentativo ricominciava da zero: 26 MB a 0,02 MB/s non potevano arrivare
+   * mai. Adesso:
+   *  - quello che e' gia' sul pannello resta (un cartellino accanto al file,
+   *    `<file>.di`, dice di quale pezzo e'): anche il prossimo «Aggiorna», o
+   *    il prossimo giro, manda solo quello che manca;
+   *  - prima la strada diretta (rete, non adb), poi `adb exec-in` che accoda:
+   *    tutte e due riprendono dal byte dove si era arrivati;
+   *  - una copia e' «ferma» quando la misura sul pannello non cresce per
+   *    `copiaFerma`; allora si chiude, ci si ricollega e si riprende. Si
+   *    lascia una strada dopo due tentativi di fila senza un byte in piu';
+   *  - alla fine l'impronta (md5) del file sul pannello deve essere quella
+   *    del pezzo: una ripresa storta non arriva a `pm install`.
+   * Con un adb che non sa accodare (le prove vecchie) si fa come prima:
+   * diretta, poi `adb push` col suo guardiano. */
+  async _copiaSulPannello(indirizzo, locale, remoto, nome, dice = () => {}) {
+    const misura = statSync(locale).size || 1;
     const partito = Date.now();
     dice(`Copio ${nome} sul pannello (${mostraByte(misura)})…`, 0);
-    /* Prima la strada diretta (rete, non adb), come la copia di sicurezza ma
-     * nel verso opposto: a 0,8 MB/s un'app da 100 MB erano due minuti. */
-    if (await this._mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, partito)) {
-      return this._installaDaQui(indirizzo, remoto, { nome, permessi, dice });
+    const riprende = typeof this.adb.appendi === "function";
+    /* `fino`: il tetto di tutta la copia. Passato quello ci si ferma, ma
+     * quello che e' arrivato resta per la volta dopo. */
+    const stato = { riprende, da: 0, md5: "", fino: partito + this.copiaAlMassimo };
+    if (riprende) await this._quantoCeGia(indirizzo, locale, remoto, misura, nome, dice, stato);
+    if (stato.da < misura) {
+      const arrivata =
+        (await this._mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, partito, stato)) ||
+        (riprende &&
+          (await this._mandaInCoda(indirizzo, locale, remoto, misura, nome, dice, stato)));
+      if (!arrivata) {
+        const quanto = `arrivati ${mostraByte(stato.da)} di ${mostraByte(misura)}`;
+        if (riprende && Date.now() >= stato.fino)
+          throw perUtente(
+            `La copia di ${nome} verso il pannello non e' finita in ${Math.max(1, Math.round(this.copiaAlMassimo / 60_000))} minuti (${quanto}): la sua rete e' troppo lenta. Quello che e' arrivato resta sul pannello: il prossimo Aggiorna riprende da li'.`,
+          );
+        /* `adb push` ricomincia da zero e cancella quello che c'e': solo se
+         * per le strade che riprendono non e' passato nemmeno un byte. */
+        if (riprende && stato.da > 0)
+          throw perUtente(
+            `La copia di ${nome} verso il pannello si ferma (${quanto}): la sua rete non regge. Riavvialo (⋯ › Riavvia) e poi premi Aggiorna: riprende da dove e' arrivata.`,
+          );
+        await this._spingiConAdb(indirizzo, locale, remoto, misura, nome, dice, partito);
+      }
     }
+    if (riprende) await this._controllaLImpronta(indirizzo, remoto, nome, stato);
+  }
+
+  /* Quanti byte ha il file sul pannello: un numero (0 se non c'e'), o `null`
+   * se il pannello non ha risposto — che non vuol dire «zero». */
+  async _misuraSulPannello(indirizzo, remoto) {
+    try {
+      const detto = await this.adb.shell(indirizzo, `stat -c %s ${remoto} 2>/dev/null`, {
+        root: false,
+        attesa: 10_000,
+      });
+      const n = Number(String(detto).trim() || 0);
+      return Number.isFinite(n) ? n : 0;
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  /* Cosa c'e' gia' sul pannello di questo pezzo: se il cartellino porta la
+   * sua impronta, si riprende da li'; se no si butta e si ricomincia. */
+  async _quantoCeGia(indirizzo, locale, remoto, misura, nome, dice, stato) {
+    stato.md5 = (await impronta(locale)).md5;
+    const detto = String(
+      await this.adb
+        .shell(indirizzo, `cat ${remoto}.di 2>/dev/null; echo; stat -c %s ${remoto} 2>/dev/null`, {
+          root: false,
+          attesa: 15_000,
+        })
+        .catch(() => ""),
+    )
+      .split("\n")
+      .map((r) => r.trim());
+    const ce = Number(detto.filter(Boolean).pop());
+    if (detto[0] === stato.md5 && Number.isFinite(ce) && ce > 0 && ce <= misura) {
+      stato.da = ce;
+      if (ce < misura)
+        dice(
+          `${nome}: sul pannello ce n'e' gia' ${mostraByte(ce)} di ${mostraByte(misura)}, riprendo da li'…`,
+          Math.round((ce / misura) * 85),
+        );
+      return;
+    }
+    await this.adb
+      .shell(indirizzo, `rm -f ${remoto} ${remoto}.di; echo ${stato.md5} > ${remoto}.di`, {
+        root: false,
+        attesa: 15_000,
+      })
+      .catch(() => {});
+  }
+
+  /* La riga della barra di una copia: quanto, a che velocita' (di questo
+   * tentativo), per che strada, quanto manca. */
+  _dettoDellaCopia(nome, byte, misura, daQuando, daDove, strada) {
+    const secondi = Math.max(1, (Date.now() - daQuando) / 1000);
+    const alSecondo = Math.max(0, byte - daDove) / secondi;
+    const minuti = alSecondo > 0 ? Math.ceil((misura - byte) / alSecondo / 60) : 0;
+    return `Copio ${nome}: ${mostraByte(byte)} di ${mostraByte(misura)} · ${(alSecondo / 1024 ** 2)
+      .toFixed(1)
+      .replace(".", ",")} MB/s ${strada}${minuti > 0 ? ` · mancano ~${minuti} min` : ""}`;
+  }
+
+  /* Un tentativo di copia per una strada che riprende, seguito dalla misura
+   * del file **sul pannello**: e' quella che dice se la copia e' viva, non
+   * quanti byte l'add-on ha consegnato alla rete (che li tiene in memoria, e
+   * su un Wi-Fi lento sono minuti di differenza). Una lettura che non riesce
+   * non e' «zero» e non e' «fermo»: e' il tempo che passa senza un byte in
+   * piu' (`copiaFerma`) a dire che la copia non va. Anche dopo che chi manda
+   * ha finito si aspetta: la coda e' ancora in viaggio.
+   *
+   * `manda({ da, attesa, segnale })` fa partire l'invio. Torna
+   * { arrivata, fermo, rotto } e lascia in `stato.da` quanto c'e'. */
+  async _tentativo(indirizzo, remoto, misura, nome, dice, stato, strada, manda) {
+    const da = stato.da;
+    const partito = Date.now();
+    const ferma = new AbortController();
+    let finito = false;
+    let rotto = null;
+    let esito = null;
+    const invio = Promise.resolve()
+      .then(() =>
+        manda({ da, attesa: Math.max(1_000, stato.fino - Date.now()), segnale: ferma.signal }),
+      )
+      .then(
+        (e) => {
+          esito = e;
+        },
+        (errore) => {
+          rotto = errore;
+        },
+      )
+      .finally(() => {
+        finito = true;
+      });
+    let visti = da;
+    let dal = Date.now();
+    let fermo = false;
+    for (;;) {
+      await dorme(finito ? this.passoDellaBarra / 2 : this.passoDellaBarra);
+      const byte = await this._misuraSulPannello(indirizzo, remoto);
+      if (byte != null && byte > visti) {
+        visti = Math.min(byte, misura);
+        dal = Date.now();
+        dice(
+          this._dettoDellaCopia(nome, visti, misura, partito, da, strada),
+          Math.round((visti / misura) * 85),
+        );
+      }
+      if (visti >= misura || rotto) break;
+      if (Date.now() - dal > this.copiaFerma || Date.now() >= stato.fino) {
+        fermo = true;
+        break;
+      }
+    }
+    ferma.abort();
+    await invio;
+    /* Chi scriveva sul pannello si chiude adesso: niente resta a scrivere
+     * nello stesso file mentre si riprova. */
+    esito?.chiudi?.();
+    stato.da = visti;
+    return { arrivata: visti >= misura, fermo, rotto };
+  }
+
+  /* Dopo un tentativo non riuscito: si riguarda quanto c'e' sul pannello e
+   * si decide se riprovare. `true` = si riprende; `false` = questa strada si
+   * lascia (due tentativi di fila senza avanzare, o il tempo finito).
+   * «Avanzare» e' almeno mezzo megabyte (un quarto del file, se e' piu'
+   * piccolo): piu' di un pacchetto di adb, che arriva a 256 KB. Un tentativo
+   * che porta il suo primo pacchetto e poi si ferma un minuto e mezzo non
+   * arriva mai in fondo, e intanto tiene occupato il pannello. Quello che ha
+   * portato resta comunque (`stato.da`). `conta` tiene il conto fra un
+   * tentativo e l'altro. */
+  async _siRiprende(indirizzo, remoto, misura, nome, dice, stato, da, conta) {
+    const ora = await this._misuraSulPannello(indirizzo, remoto);
+    if (ora != null) stato.da = Math.min(Math.max(ora, 0), misura);
+    if (stato.da >= misura) return true;
+    if (Date.now() >= stato.fino) return false;
+    if (stato.da - da >= Math.min(512 * 1024, misura / 4)) conta.senzaAvanzare = 0;
+    else conta.senzaAvanzare += 1;
+    if (ora == null || conta.senzaAvanzare >= 2) return false;
+    dice(
+      `La copia di ${nome} si era fermata a ${mostraByte(stato.da)}: riprendo da li'…`,
+      Math.round((stato.da / misura) * 85),
+    );
+    return true;
+  }
+
+  /* La strada che accoda con adb (`Adb.appendi`), a tentativi che riprendono.
+   * `true` se il file e' arrivato intero; `false` se per due tentativi di
+   * fila non e' arrivato un byte in piu'. `stato.da` resta a quanto c'e'. */
+  async _mandaInCoda(indirizzo, locale, remoto, misura, nome, dice, stato) {
+    const conta = { senzaAvanzare: 0 };
+    for (;;) {
+      const da = stato.da;
+      const t = await this._tentativo(
+        indirizzo,
+        remoto,
+        misura,
+        nome,
+        dice,
+        stato,
+        "via adb",
+        (o) => this.adb.appendi(indirizzo, locale, remoto, o),
+      );
+      if (t.arrivata) return true;
+      /* Ferma, o caduta: il collegamento si rifa' da capo (chi scriveva sul
+       * pannello muore con lui), e si riprende da quello che c'e'. */
+      await this.adb.stacca(indirizzo);
+      if (
+        !(await this.adb
+          .connetti(indirizzo, { pazienza: this.pazienzaDelCollegamento })
+          .catch(() => false))
+      )
+        return false;
+      if (!(await this._siRiprende(indirizzo, remoto, misura, nome, dice, stato, da, conta)))
+        return false;
+      if (stato.da >= misura) return true;
+    }
+  }
+
+  /* Il file sul pannello e' quello dell'add-on? L'md5 lo dice il pannello
+   * (`md5sum`, se ce l'ha: senza, resta la misura, e per un'app la firma che
+   * controlla `pm install`). Tolto il cartellino: la copia e' finita. */
+  async _controllaLImpronta(indirizzo, remoto, nome, stato) {
+    const detto = String(
+      await this.adb
+        .shell(indirizzo, `md5sum ${remoto} 2>/dev/null; rm -f ${remoto}.di`, {
+          root: false,
+          attesa: 120_000,
+        })
+        .catch(() => ""),
+    );
+    const sua = (/\b([0-9a-f]{32})\b/.exec(detto) || [])[1];
+    if (!sua || !stato.md5 || sua === stato.md5) return;
+    await this.adb
+      .shell(indirizzo, `rm -f ${remoto}`, { root: false, attesa: 15_000 })
+      .catch(() => {});
+    throw perUtente(
+      `La copia di ${nome} e' arrivata rovinata sul pannello (l'impronta non torna): l'ho tolta. Riprova: riparte da capo.`,
+    );
+  }
+
+  /* `adb push`, col guardiano: la strada di sempre, per un adb che non sa
+   * accodare o quando per le altre non e' passato niente. Ricomincia sempre
+   * da zero. */
+  async _spingiConAdb(indirizzo, locale, remoto, misura, nome, dice, partito, giro = 0) {
     let finito = false;
     let fermo = false;
-    const copia = this.adb.push(indirizzo, locale, remoto).finally(() => {
-      finito = true;
-    });
+    /* Il tempo massimo non e' piu' quello fisso di adb (dieci minuti): che la
+     * copia sia viva lo guarda il guardiano qui sotto. */
+    const copia = this.adb
+      .push(indirizzo, locale, remoto, { attesa: this.copiaAlMassimo })
+      .finally(() => {
+        finito = true;
+      });
     /* Quanto e' arrivato: la misura del file sul pannello, ogni due secondi.
      *
      * «Copio l'app GdAHome Muro: 1 MB di 26 MB · 0,0 MB/s via adb · mancano
@@ -3438,62 +3855,131 @@ export class Installatore {
       await guarda;
     }
     if (fermo) {
-      if (giro > 0 || !(await this.adb.connetti(indirizzo)))
-        throw new Error(
+      if (
+        giro > 0 ||
+        !(await this.adb.connetti(indirizzo, { pazienza: this.pazienzaDelCollegamento }))
+      )
+        throw perUtente(
           `La copia di ${nome} verso il pannello si ferma: la sua rete non regge. Riavvialo (⋯ › Riavvia) e poi premi Aggiorna.`,
         );
       dice(`La copia di ${nome} si era fermata: riprovo…`, 0);
-      return this._installaConLaBarra(indirizzo, pezzo, { nome, permessi, dice, giro: giro + 1 });
+      return this._spingiConAdb(indirizzo, locale, remoto, misura, nome, dice, partito, giro + 1);
     }
-    return this._installaDaQui(indirizzo, remoto, { nome, permessi, dice });
+    return undefined;
+  }
+
+  /* La strada diretta e' «spenta» per un pannello che non e' riuscito a
+   * collegarsi: per mezz'ora, non per sempre. Prima un inciampo solo — un
+   * `nc` partito tardi su un pannello occupato — e fino al prossimo riavvio
+   * dell'add-on (giorni) ogni copia verso quel pannello andava con adb. */
+  _direttaSpenta(indirizzo) {
+    const fino = this._senzaDiretta?.get(indirizzo) || 0;
+    if (fino > Date.now()) return true;
+    this._senzaDiretta?.delete(indirizzo);
+    return false;
+  }
+
+  _spegniLaDiretta(indirizzo) {
+    this._senzaDiretta ??= new Map();
+    this._senzaDiretta.set(indirizzo, Date.now() + this.senzaDirettaPer);
   }
 
   /* Manda un pezzo per la strada diretta e guarda che sul pannello sia
    * arrivato intero. `true` se e' andata; `false` se non si puo' (niente
    * `nc`, niente indirizzo di casa, il pannello non si collega), e allora si
-   * va con adb. Come la copia, se non va la si lascia stare per quel pannello. */
-  async _mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, partito) {
+   * va con adb. Come la copia, se non va la si lascia stare per quel pannello
+   * (per un po': `_direttaSpenta`).
+   *
+   * Con `stato.riprende` una copia fermata a meta' riparte da dove era
+   * arrivata (`stato.da`), finche' ogni tentativo porta qualche byte. */
+  async _mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, partito, stato = null) {
     const verso = this.indirizzoDiCasa?.() || "";
-    this._senzaDiretta ??= new Set();
     if (!verso || typeof this.adb.mandaDiretto !== "function") return false;
-    if (this._senzaDiretta.has(indirizzo)) return false;
+    if (this._direttaSpenta(indirizzo)) return false;
     const nc = await this._ncDelPannello(indirizzo);
     if (!nc) return false;
-    try {
-      await this.adb.mandaDiretto(indirizzo, locale, remoto, {
-        verso,
-        nc,
-        avanzamento: (byte) => {
-          const secondi = Math.max(1, (Date.now() - partito) / 1000);
-          const alSecondo = byte / secondi;
-          const minuti = Math.ceil((misura - byte) / alSecondo / 60);
-          dice(
-            `Copio ${nome}: ${mostraByte(byte)} di ${mostraByte(misura)} · ${(alSecondo / 1024 ** 2)
-              .toFixed(1)
-              .replace(".", ",")} MB/s diretta${minuti > 0 ? ` · mancano ~${minuti} min` : ""}`,
-            Math.round((byte / misura) * 85),
-          );
-        },
-      });
-      /* Intero sul pannello? `nc` finisce di scrivere da se': si guarda. */
-      for (let k = 0; k < 20; k += 1) {
-        const detto = await this.adb
-          .shell(indirizzo, `stat -c %s ${remoto} 2>/dev/null`, { root: false, attesa: 10_000 })
-          .catch(() => "");
-        if (Number(String(detto).trim()) === misura) return true;
-        await dorme(this.passoDellaBarra / 2);
+    if (!stato?.riprende) {
+      try {
+        await this.adb.mandaDiretto(indirizzo, locale, remoto, {
+          verso,
+          nc,
+          avanzamento: (byte) =>
+            dice(
+              this._dettoDellaCopia(nome, byte, misura, partito, 0, "diretta"),
+              Math.round((byte / misura) * 85),
+            ),
+        });
+        /* Intero sul pannello? `nc` finisce di scrivere da se': si guarda. */
+        return (await this._aspettaLaMisura(indirizzo, remoto, misura)) === misura;
+      } catch (errore) {
+        if (errore?.causa === "diretta") this._spegniLaDiretta(indirizzo);
+        return false;
       }
-      return false;
-    } catch (errore) {
-      if (errore?.causa === "diretta") this._senzaDiretta.add(indirizzo);
-      return false;
+    }
+    const conta = { senzaAvanzare: 0 };
+    const allInizio = stato.da;
+    for (;;) {
+      const da = stato.da;
+      const t = await this._tentativo(
+        indirizzo,
+        remoto,
+        misura,
+        nome,
+        dice,
+        stato,
+        "diretta",
+        /* Il guardiano di `mandaDiretto` guarda quando l'add-on consegna i
+         * byte alla rete: qui si guarda il pannello, e il suo resta largo. */
+        (o) =>
+          this.adb.mandaDiretto(indirizzo, locale, remoto, {
+            ...o,
+            verso,
+            nc,
+            fermo: o.attesa,
+            /* Chi non si collega lo si sa prima che scatti il «fermo». */
+            attesaDelCollegamento: Math.min(20_000, this.copiaFerma / 2),
+          }),
+      );
+      if (t.arrivata) return true;
+      /* Mai collegato: la strada diretta qui non c'e'. Se pero' qualcosa per
+       * di qua era passato, e' la rete che e' caduta, non la strada. */
+      if (t.rotto?.causa === "diretta" && stato.da === allInizio) {
+        this._spegniLaDiretta(indirizzo);
+        return false;
+      }
+      if (!(await this._siRiprende(indirizzo, remoto, misura, nome, dice, stato, da, conta)))
+        return false;
+      if (stato.da >= misura) return true;
+    }
+  }
+
+  /* Aspetta che il file sul pannello arrivi alla sua misura, finche' cresce:
+   * l'add-on ha finito di mandare prima che il pannello finisca di scrivere
+   * (in mezzo c'e' la memoria della rete, che su un Wi-Fi lento e' minuti).
+   * Si smette dopo venti letture di fila senza un byte in piu'. Prima erano
+   * venti letture in tutto: su una rete lenta si passava ad adb, da capo,
+   * con `nc` che scriveva ancora nello stesso file. Torna l'ultima misura. */
+  async _aspettaLaMisura(indirizzo, remoto, misura) {
+    let ultimi = -1;
+    let ferme = 0;
+    for (;;) {
+      const byte = await this._misuraSulPannello(indirizzo, remoto);
+      if (byte === misura) return byte;
+      if (byte != null && byte > ultimi) {
+        ultimi = byte;
+        ferme = 0;
+      } else ferme += 1;
+      if (ferme >= 20) return ultimi;
+      await dorme(this.passoDellaBarra / 2);
     }
   }
 
   /* Un pezzo sul pannello, dove serve: per la strada diretta con la barra,
-   * o con `adb push` se quella non va. */
+   * o con adb se quella non va. */
   async _portaSu(indirizzo, pezzo, remoto, nome, dice = () => {}) {
     const locale = this._pezzo(pezzo);
+    if (typeof this.adb.appendi === "function")
+      return this._copiaSulPannello(indirizzo, locale, remoto, nome, dice);
     const misura = statSync(locale).size || 1;
     if (await this._mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, Date.now())) return;
     await this.adb.push(indirizzo, locale, remoto);
@@ -3597,19 +4083,55 @@ export class Installatore {
   /* L'analisi del pannello: quello che serve per capire perche' va lento o
    * cosa non va, in un testo solo da copiare. Ogni domanda ha il suo limite
    * di tempo: una che non risponde non ferma le altre. */
-  async analisi({ indirizzo }) {
-    if (!(await this.adb.connetti(indirizzo))) throw perUtente("Il pannello non risponde.");
+  /* `smetti()`: chi ha chiesto l'analisi non la aspetta piu' (il tetto dei
+   * dieci minuti): le domande che restano non si fanno. `lasciaCollegato`:
+   * alla fine non si stacca il pannello — qualcun altro lo sta usando (la
+   * copia di sicurezza che viaggia in sottofondo), e staccarlo gliela rompe. */
+  async analisi({ indirizzo, smetti = () => false, lasciaCollegato = false }) {
+    await this._collegati(indirizzo);
     const pkg = this.muroPackage;
     const righe = [];
     /* Un pannello senza root (lo Shelly, un display Android): le stesse
      * domande, senza `su`. Quelle che il root lo vogliono davvero rispondono
      * di meno, ma il resto si legge. */
     const conRoot = (await this.adb.root?.(indirizzo).catch(() => "")) === "0";
+    /* Un pannello che smette di rispondere a meta': prima ogni domanda che
+     * restava aspettava il suo limite, una dopo l'altra — trenta domande,
+     * dodici minuti e passa di «ci ha messo troppo», oltre il tetto di chi
+     * guardava. Dopo tre domande di fila rimaste senza risposta gli si chiede
+     * «ci sei?»: se tace anche li', l'analisi finisce con quello che ha. */
+    let mute = 0;
+    let perso = false;
+    const tace = (e) => ["tempo", "offline", "staccato", "caduto"].includes(e?.causa);
     const chiedi = async (titolo, comando, root = true, attesa = 20_000) => {
-      const detto = await this.adb
-        .shell(indirizzo, comando, { root: root && conRoot, attesa })
-        .catch((e) => `? ${e.message}`);
+      if (perso || smetti()) return;
+      let detto;
+      try {
+        detto = await this.adb.shell(indirizzo, comando, { root: root && conRoot, attesa });
+        mute = 0;
+      } catch (e) {
+        detto = `? ${e.message}`;
+        mute = tace(e) ? mute + 1 : 0;
+      }
       righe.push(`== ${titolo} ==\n${String(detto).trim() || "(niente)"}`);
+      if (mute < 3) return;
+      const vivo = await this.adb
+        .shell(indirizzo, "echo vivo", { root: false, attesa: 8_000 })
+        .catch(() => "");
+      if (/vivo/.test(String(vivo))) {
+        mute = 0;
+        return;
+      }
+      perso = true;
+      righe.push(
+        "== L'analisi si ferma qui ==\nIl pannello ha smesso di rispondere a meta' analisi: tre domande di fila senza risposta, e nemmeno a un «ci sei?». La sua rete e' caduta, o e' troppo lenta. Qui sopra c'e' quello che ha detto prima.",
+      );
+    };
+    /* Le parti che non sono una domanda sola (la plancia al microscopio, il
+     * logo, la rete), col loro tetto: non partono se il pannello e' perso. */
+    const parte = async (titolo, lavoro, ms) => {
+      if (perso || smetti()) return;
+      righe.push(`== ${titolo} ==\n${await entro(lavoro(), ms)}`);
     };
     /* Prima di tutto, mentre chi ha chiesto l'analisi usa il pannello: dove
      * va il processore, filo per filo, in otto secondi. `dumpsys cpuinfo`
@@ -3623,8 +4145,10 @@ export class Installatore {
     /* E dentro la plancia, negli stessi momenti: quali funzioni tengono
      * occupato il suo filo. «Clicco, dopo un po' la luce si accende e dopo
      * cambia stato»: il tocco arriva tardi se il filo e' preso. */
-    righe.push(
-      `== La plancia al microscopio (8 secondi) ==\n${await entro(this._alMicroscopio(indirizzo, 8), 60_000)}`,
+    await parte(
+      "La plancia al microscopio (8 secondi)",
+      () => this._alMicroscopio(indirizzo, 8),
+      60_000,
     );
     /* Quanta roba passa a schermo fermo, dai conti che l'app del pannello
      * scrive nel registro una volta al minuto (`app/lib/muro/polso_del_muro.dart`):
@@ -3749,9 +4273,7 @@ export class Installatore {
      * (RSCE), letta e basta. La sua tabella — nome, posto e misura di ogni
      * pezzo — e per le immagini larghezza, altezza e formato: un logo
      * GdAHome al suo posto deve avere la stessa forma. */
-    righe.push(
-      `== Il logo dell'accensione ==\n${await entro(this._laPartizioneDelLogo(indirizzo), 120_000)}`,
-    );
+    await parte("Il logo dell'accensione", () => this._laPartizioneDelLogo(indirizzo), 120_000);
     /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
      * o uboot sui Rockchip), prima di Android. */
     await chiedi(
@@ -3808,9 +4330,7 @@ export class Installatore {
       `dumpsys webviewupdate 2>/dev/null | head -n 30; echo "scelta: $(settings get global webview_provider 2>/dev/null)"; for p in com.google.android.webview com.android.webview com.android.chrome $(pm list packages 2>/dev/null | sed -n 's/^package://p' | grep -iE 'webview|chrome'); do v=$(dumpsys package $p 2>/dev/null | grep -m1 versionName | tr -d ' '); [ -n "$v" ] && echo "$p $v · $(pm path $p 2>/dev/null | head -n1)"; done; echo "-- il sistema: debuggable=$(getprop ro.debuggable) tipo=$(getprop ro.build.type) chiavi=$(getprop ro.build.tags)"; echo "-- app spente:"; pm list packages -d 2>/dev/null | sed 's/^package://'`,
       false,
     );
-    righe.push(
-      `== Chi ha firmato la WebView ==\n${await entro(this._firmaDellaWebView(indirizzo), 60_000)}`,
-    );
+    await parte("Chi ha firmato la WebView", () => this._firmaDellaWebView(indirizzo), 60_000);
     /* Per il GdAHome OS senza Android: cosa del pannello si puo' riusare
      * cosi' com'e' (il kernel di Sonoff con i suoi driver di schermo, tocco,
      * Wi-Fi e grafica), quanto e' grande la partizione di ripiego
@@ -3838,17 +4358,19 @@ export class Installatore {
      * indietro, e su un Wi-Fi in difficolta' tiene occupato il pannello per
      * minuti. Era a meta', e dopo di lei ogni domanda «ci ha messo troppo»
      * (l'analisi del Salone): adesso non guasta piu' le altre. */
-    if (casa)
+    if (casa) await parte("Velocita' della rete", () => this._misuraLaRete(indirizzo), 120_000);
+    if (smetti() && !perso)
       righe.push(
-        `== Velocita' della rete ==\n${await entro(this._misuraLaRete(indirizzo), 120_000)}`,
+        "== L'analisi si ferma qui ==\nCi stava mettendo troppo: le domande che restavano non le ho fatte.",
       );
-    await this.adb.stacca(indirizzo);
+    if (!lasciaCollegato) await this.adb.stacca(indirizzo);
     return righe.join("\n\n");
   }
 
   async sonoff({ indirizzo, avanti }) {
     try {
-      if (!(await this.adb.connetti(indirizzo))) return { errore: "Il pannello non risponde." };
+      const chiuso = await this._nonSiCollega(indirizzo);
+      if (chiuso) return { errore: chiuso };
       avanti({ passo: 0 });
       /* Come l'installazione: lo script va sul pannello come file. Ora rimette
        * anche le app Sonoff che stavano in /data, salvate prima di toglierle. */
@@ -4534,6 +5056,12 @@ function scusa(errore) {
     .split("\n")[0]
     .trim()
     .slice(0, 160);
+  /* I guai della rete del pannello, detti per quello che sono: non e'
+   * «qualcosa» che non ha funzionato, e' il pannello che non si sente. */
+  if (errore?.causa === "tempo")
+    return `Il pannello non ha risposto in tempo${breve ? ` (${breve})` : ""}: la sua rete e' lenta, o e' caduta. Riprova fra poco.`;
+  if (["offline", "staccato", "caduto"].includes(errore?.causa))
+    return `Il collegamento col pannello e' caduto a meta' lavoro${breve ? ` (${breve})` : ""}: la sua rete non regge. Riprova fra poco.`;
   return breve
     ? `Qualcosa non ha funzionato sul pannello (${breve}). Riprova.`
     : "Qualcosa non ha funzionato sul pannello. Riprova.";

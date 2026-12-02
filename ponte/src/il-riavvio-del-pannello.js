@@ -322,6 +322,8 @@ async function provaAndroid(adb, indirizzo) {
     .shell(indirizzo, "getprop sys.boot_completed; cut -d' ' -f1 /proc/uptime", {
       root: false,
       attesa: 8_000,
+      /* Si guarda ogni paio di secondi: se adesso non c'e', al prossimo giro. */
+      pazienza: 0,
     })
     .catch(() => "");
   const [pronto, acceso] = String(detto).trim().split(/\s+/);
