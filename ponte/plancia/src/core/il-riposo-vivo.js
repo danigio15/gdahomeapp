@@ -510,6 +510,12 @@ export function movimentoDellaFoto(nome = "") {
  * taglia piu' di un quinto della foto, la foto si mostra intera, e il posto
  * che resta lo copre la stessa foto, sfocata. Quando le proporzioni sono
  * vicine a quelle dello schermo la foto lo riempie, come prima.
+ *
+ * «Sul 120 prima la foto era per intero, ora ha la sfocatura ai lati.» Una
+ * foto larga sul pannello largo (una 4:3 sul 890x500) lo riempie: perde solo
+ * un po' in alto e in basso, e le bande sfocate stonano piu' del taglio. Li'
+ * si mostra intera solo se il taglio sarebbe davvero grande (piu' di 4 su 10,
+ * come una foto quadrata).
  */
 export function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
   const foto = Number(larghezza) / Number(altezza);
@@ -518,7 +524,9 @@ export function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta =
     return false;
   /* Quanto della foto si vede, sul lato che si taglia. */
   const visto = foto > schermo ? schermo / foto : foto / schermo;
-  return visto < resta;
+  /* Foto e schermo tutti e due larghi, o tutti e due in piedi. */
+  const stessoVerso = (foto > 1 && schermo > 1.2) || (foto < 1 && schermo < 1 / 1.2);
+  return visto < (stessoVerso ? Math.min(resta, 0.6) : resta);
 }
 
 /**

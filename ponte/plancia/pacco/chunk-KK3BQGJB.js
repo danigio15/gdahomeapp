@@ -40,7 +40,7 @@ import {
   setKioskMode,
   sumEnergy,
   varchiDiCasa
-} from "./chunk-BMYLKKT4.js";
+} from "./chunk-D3FXXOLN.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -77,7 +77,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-ZQRALTQV.js";
+} from "./chunk-FN4NWIG2.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -19376,7 +19376,8 @@ function vaMostrataIntera(larghezza, altezza, schermoL, schermoA, resta = 0.8) {
   if (!(foto > 0) || !(schermo > 0) || !Number.isFinite(foto) || !Number.isFinite(schermo))
     return false;
   const visto = foto > schermo ? schermo / foto : foto / schermo;
-  return visto < resta;
+  const stessoVerso = foto > 1 && schermo > 1.2 || foto < 1 && schermo < 1 / 1.2;
+  return visto < (stessoVerso ? Math.min(resta, 0.6) : resta);
 }
 function movimentoDellaFotoIntera(nome = "") {
   const { da, a } = movimentoDellaFoto(nome);
