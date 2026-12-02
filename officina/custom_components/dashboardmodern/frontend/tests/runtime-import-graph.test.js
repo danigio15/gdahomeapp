@@ -1769,8 +1769,10 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 593 con la pagina Auto del muro: `core/la-ricarica-al-muro.js` (le
   // entita' della ricarica, le proposte, lo stato e i tocchi) e
   // `sections/la-ricarica-al-muro.js` (l'auto e i suoi tasti, disegnati).
+  // 594 con `core/foto-dell-auto.js`: l'indirizzo della foto dell'auto, lo
+  // stesso per la sezione Auto della plancia e per la pagina Auto del muro.
   assert.ok(
-    relative.length <= 593,
+    relative.length <= 594,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

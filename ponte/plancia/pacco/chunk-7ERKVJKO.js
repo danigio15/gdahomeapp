@@ -3,6 +3,7 @@ import {
   DEFAULT_EXPORT_RATE,
   DEFAULT_IMPORT_RATE,
   ID_FOGLIO_OGGETTI,
+  VEHICLE_OVERRIDES_FIELD,
   actionCatalogMatch,
   bridgeRequest,
   cavoDalloStato,
@@ -22,6 +23,7 @@ import {
   immagineDellaStanza,
   importRateEntity,
   inOrdine,
+  indirizzoDellaFotoDellAuto,
   kioskAttivo,
   lEnergiaInParole,
   laPotenzaInParole,
@@ -35,12 +37,15 @@ import {
   passoDelClima,
   periodDelta,
   persistEnergyField,
+  pickVehicle,
   prezzoMedioDelleFasce,
   resolveRate,
   setKioskMode,
   sumEnergy,
-  varchiDiCasa
-} from "./chunk-D3FXXOLN.js";
+  varchiDiCasa,
+  vehicleList,
+  vehiclePhotos
+} from "./chunk-W5IOWVMS.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -77,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-FN4NWIG2.js";
+} from "./chunk-ANPUMMAG.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -26610,6 +26615,31 @@ function autoDellaPagina(pagina, fonte = {}) {
   }
   return { ...fuori, da };
 }
+var FOTO_TROPPO_GRANDE = 4e5;
+var fotoCheViaggia = (valore) => {
+  const v = pulito17(typeof valore === "string" ? valore : valore?.url || valore?.path);
+  return v.length > FOTO_TROPPO_GRANDE ? "" : v;
+};
+function fotoDelleAuto(elencoAuto = [], attiva = "") {
+  const auto = vehicleList(Array.isArray(elencoAuto) ? elencoAuto : []);
+  const inUso = pickVehicle(auto, pulito17(attiva));
+  const ordine = inUso ? [inUso, ...auto.filter((a) => a !== inUso)] : auto;
+  return ordine.map((car) => {
+    const { idle, plugged } = vehiclePhotos(car);
+    const caselle = car?.[VEHICLE_OVERRIDES_FIELD] || {};
+    const batteria = CASELLE_DELLA_PLANCIA.batteria.map((r) => entita(caselle[r])).find(Boolean) || "";
+    return { riposo: fotoCheViaggia(idle), collegata: fotoCheViaggia(plugged), batteria };
+  }).filter((f) => f.riposo || f.collegata).slice(0, 6);
+}
+function fotoDellAutoAlMuro(foto = [], batteria = "", collegata = false) {
+  const elenco8 = Array.isArray(foto) ? foto.filter((f) => f && typeof f === "object") : [];
+  const id = entita(batteria);
+  const sua = id && elenco8.find((f) => entita(f.batteria) === id) || elenco8[0];
+  if (!sua) return "";
+  const riposo2 = pulito17(sua.riposo);
+  const cavo = pulito17(sua.collegata);
+  return collegata && cavo || riposo2 || cavo;
+}
 var DELL_AUTO = /\b(ev|e ?car|car|cars|auto|vehicle|veicolo|vettura|fahrzeug|voiture|coche|tesla|model [3sxy]|kia|hyundai|ioniq\w*|niro|ev[369]|kona|vw|volkswagen|we ?connect|id [3457]|skoda|enyaq|cupra|born|bmw|i[347x]|ix[13]?|mini|renault|zoe|megane|polestar|leaf|nissan|byd|peugeot|e ?208|e ?2008|fiat|500e|audi|e ?tron|q4|mercedes|eq[abcse]|volvo|ford|mach e|mg[45]?|smart|leapmotor|lucid|rivian|jaguar|i ?pace|porsche|taycan|dacia|spring|opel|citroen|toyota|bz4x|honda|xpeng|nio|zeekr|lynk)\b/;
 var DELLA_COLONNINA = /\b(wallbox|pulsar|commander|copper|easee|go ?e|goe|go ?echarger|openevse|evse|zappi|myenergi|wall ?connector|twc|charger|charging station|caricatore|colonnina|keba|zaptec|evcc|loadpoint|ohme|hypervolt|alfen|webasto|juice ?box|lektrico|ocpp|ladestation|ladepunkt|wallbe|nrgkick|pod ?point|indra|v2c|trydan|elli)\b/;
 var DELLA_CARICA = /\b(charg\w*|recharg\w*|ricaric\w*|carica|lade\w*|laden|recharge|cargando)\b/;
@@ -28514,7 +28544,9 @@ function fonteDaiValori(valori = {}) {
     rapidoGlobale: json(valori.cd_clima_rapido, null),
     rapidoPerUnita: json(valori.cd_clima_rapido_unita, {}),
     termico: json(valori.cd_termico_caldo, null),
-    feste: json(valori.cd_feste, null)
+    feste: json(valori.cd_feste, null),
+    autoElenco: json(valori.cd_ev_cars, []),
+    autoAttiva: testo2(valori.cd_ev_car_active)
   });
 }
 function climaColTipo(sezione, unita2) {
@@ -28620,6 +28652,12 @@ function fonteDalleSezioni(sezioni = {}, altro = {}) {
     /* La pagina Auto della plancia di origine: la vettura in uso e la sua
      * colonnina, come le ha mappate lei. */
     auto: autoDallaPlancia(overrides),
+    /* E le foto delle sue auto, quelle della sezione Auto: la pagina Auto
+     * del muro mostra la foto dell'auto al posto del disegno. */
+    autoFoto: fotoDelleAuto(
+      elenco2(altro.autoElenco).length ? altro.autoElenco : elenco2(sezioni.ev),
+      altro.autoAttiva
+    ),
     /* Anche quelle spente in Home: non si contano fra chi e' in casa, ma il
      * loro nome di casa serve lo stesso a una card del tablet che le mostra. */
     persone: elenco2(altro.persone).filter((p) => p && entita2(p.entity)).map((p) => ({
@@ -29210,7 +29248,8 @@ function paginaDellaRicarica({
   dove = "muro",
   adesso = Date.now(),
   classe: classe2 = "",
-  fondo = ""
+  fondo = "",
+  foto = ""
 }) {
   const v = vista || {};
   const stato3 = v.stato || "";
@@ -29261,7 +29300,9 @@ function paginaDellaRicarica({
       <span class="mu-ev-barra" role="img" aria-label="${esc(`${t("Batteria", "Battery")} ${batteria ?? "—"}%`)}"><i style="width:${batteria ?? 0}%"></i>${limite !== null && limite < 100 ? `<u style="left:${Math.max(0, Math.min(100, limite))}%" title="${esc(t("Limite di carica", "Charge limit"))}"></u>` : ""}</span>
     </div>`;
   const scena = `<div class="mu-carta mu-ev-scena${stato3 === "carica" ? " mu-accesa" : ""}${classe2}">${fondo}
-    <div class="mu-ev-disegno"><div class="mu-ev-tela">${disegnoDellAuto({ dove, stato: stato3, batteria })}${stato3 === "carica" ? FLUSSO : ""}</div></div>
+    <div class="mu-ev-disegno${foto ? " mu-ev-con-foto" : ""}">${/* La foto dell'auto della sezione Auto della plancia, se c'e': prende
+   * il posto del disegno, intera, nel suo riquadro. */
+  foto ? `<img class="mu-ev-foto" src="${esc(foto)}" alt="" decoding="async" draggable="false">` : `<div class="mu-ev-tela">${disegnoDellAuto({ dove, stato: stato3, batteria })}${stato3 === "carica" ? FLUSSO : ""}</div>`}</div>
     ${carica}
     ${misureMarkup}
   </div>`;
@@ -29287,6 +29328,7 @@ ${MURO} .mu-ev{height:100%;display:grid;grid-template-columns:minmax(0,1.3fr) mi
 ${MURO} .mu-ev.mu-ev-solo{grid-template-columns:minmax(0,1fr)}
 ${MURO} .mu-ev-scena{display:flex;flex-direction:column;gap:14px;padding:20px 24px;min-height:0;min-width:0}
 ${MURO} .mu-ev-disegno{flex:1 1 auto;min-height:60px;container-type:size;display:grid;place-items:center}
+${MURO} .mu-ev-foto{display:block;width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(15,23,42,.22));-webkit-user-drag:none;user-select:none}
 ${MURO} .mu-ev-tela{position:relative;width:min(100cqw,240cqh);height:min(100cqh,calc(100cqw / 2.4))}
 ${MURO} .mu-ev-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 ${MURO} .mu-ev-svg .mu-ev-s1{stop-color:color-mix(in srgb,var(--acc) 45%,#fff)}
@@ -35909,7 +35951,8 @@ function fonteDiQui() {
       climate: section("climate", []),
       covers: section("covers", []),
       cameras: section("cameras", []),
-      energy: section("energy", {})
+      energy: section("energy", {}),
+      ev: section("ev", [])
     },
     {
       azioni: readJson("cd_quick_actions", []),
@@ -35926,9 +35969,18 @@ function fonteDiQui() {
       rapidoGlobale: readJson("cd_clima_rapido", null),
       rapidoPerUnita: readJson("cd_clima_rapido_unita", {}),
       termico: readJson("cd_termico_caldo", null),
-      feste: readJson("cd_feste", null)
+      feste: readJson("cd_feste", null),
+      autoElenco: readJson("cd_ev_cars", []),
+      autoAttiva: laVetturaInUso()
     }
   );
+}
+function laVetturaInUso() {
+  try {
+    return String(root.localStorage?.getItem("cd_ev_car_active") || "");
+  } catch (_errore) {
+    return "";
+  }
 }
 var raccolta = null;
 var inVista2 = { ids: /* @__PURE__ */ new Set(), domini: /* @__PURE__ */ new Set() };
@@ -37286,6 +37338,20 @@ function suggerimentoRapido(modo) {
     modes: NOMI_DEI_MODI_RAPIDI()
   });
 }
+var grigliaRapida = { w: 0, h: 0 };
+var misuraDellaGrigliaRapida = () => grigliaRapida.w > 40 && grigliaRapida.h > 40 ? ` style="--gw:${grigliaRapida.w}px;--gh:${grigliaRapida.h}px"` : "";
+function misuraLaGrigliaRapida(nodo) {
+  const griglia2 = nodo?.querySelector?.(".mu-cr-griglia:not(.mu-cr-tante)");
+  const tasti = griglia2?.querySelector?.(".mu-cr-tasti");
+  if (!tasti) return;
+  const w = Math.round(griglia2.clientWidth);
+  const h = Math.round(griglia2.clientHeight);
+  if (!(w > 40 && h > 40)) return;
+  grigliaRapida.w = w;
+  grigliaRapida.h = h;
+  if (tasti.style.getPropertyValue("--gw") !== `${w}px`) tasti.style.setProperty("--gw", `${w}px`);
+  if (tasti.style.getPropertyValue("--gh") !== `${h}px`) tasti.style.setProperty("--gh", `${h}px`);
+}
 function paginaClimaRapido(pagina) {
   const modo = modoDellaPaginaRapida(pagina);
   const linguette3 = `<div class="mu-zone" role="tablist">${LINGUETTE_RAPIDE().map(
@@ -37293,7 +37359,7 @@ function paginaClimaRapido(pagina) {
   ).join("")}</div>`;
   const unita2 = unitaDelClimaRapido(state25.fonte?.clima || [], modo);
   const quante2 = unita2.length <= STANZE_DISPOSTE ? `mu-cr-n${unita2.length}` : "mu-cr-tante";
-  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"><div class="mu-cr-tasti">${unita2.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
+  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"><div class="mu-cr-tasti"${misuraDellaGrigliaRapida()}>${unita2.map((u) => tastoClimaRapido(u, modo)).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
     modo === "caldo" ? t("Nessun termosifone configurato", "No radiator configured") : t("Nessun condizionatore configurato", "No air conditioner configured")
   )}</p>`;
   const voci2 = modo === "caldo" ? vociTermicheVive(state25.fonte?.termico, allStates() || {}) : [];
@@ -38500,8 +38566,21 @@ function paginaAuto(pagina) {
     adesso,
     /* La foto della propria auto, se c'e': prende il posto del disegno. */
     classe: classeDellaTessera("auto"),
-    fondo: fondoDellaTessera("auto")
+    fondo: fondoDellaTessera("auto"),
+    /* Senza un fondo scelto qui, la foto dell'auto della sezione Auto della
+     * plancia: «la foto dell'auto la devi prendere dalla sezione Auto». */
+    foto: immagineDellaTessera("auto") ? "" : fotoDellAutoDellaPlancia(auto, vista)
   })}</div>`;
+}
+function fotoDellAutoDellaPlancia(auto, vista) {
+  const collegata = Boolean(vista?.stato) && vista.stato !== "scollegata";
+  const scelta2 = fotoDellAutoAlMuro(state25.fonte?.autoFoto, auto?.batteria, collegata);
+  if (!scelta2) return "";
+  return indirizzoDellaFotoDellAuto(
+    scelta2,
+    doc?.baseURI || root.location?.href || "",
+    () => allStates() || {}
+  );
 }
 function corpoDellaPagina(pagina) {
   if (pagina.modello === "scene") return paginaScene(pagina);
@@ -39561,6 +39640,7 @@ function disegna2() {
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
   misuraIlFlusso(nodo);
+  misuraLaGrigliaRapida(nodo);
   rimettiLaVoce(nodo);
   if (state25.riposo) {
     const schermo = `${root.innerWidth || 0}x${root.innerHeight || 0}`;
@@ -41000,24 +41080,26 @@ ${MURO}[data-compatto="1"] .mu-cr-suggerimento{font-size:11px}
 @supports (container-type:size){
 ${MURO} .mu-cr-griglia:not(.mu-cr-tante){position:relative;flex:1 1 auto;min-height:220px;container:mu-cr / size}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante){min-height:150px}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
-  --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
-  --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
-  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
-  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;--gw:100cqw;--gh:100cqh;
+  --cw:calc((var(--gw) - (var(--col) - 1) * var(--gap)) / var(--col));
+  --ch:calc((var(--gh) - (var(--rig) - 1) * var(--gap)) / var(--rig));
+  --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,calc(var(--gh) * .52)));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,calc(var(--gw) * .46)));
   position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{container-type:size;flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasto{flex:0 0 var(--w);width:var(--w);height:var(--h);aspect-ratio:auto;gap:0;
   padding:calc(var(--h) * .07);border-radius:clamp(18px,calc(var(--h) * .11),32px)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{width:clamp(40px,min(54cqh,66cqw),190px);height:clamp(40px,min(54cqh,66cqw),190px)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,5cqh,16px);font-size:clamp(12px,min(9.5cqw,8.6cqh),28px);
+/* Icona, nome e gradi crescono con la carta: le sue misure (--w, --h), non
+ * la carta come contenitore, che su quei pannelli la faceva sparire. */
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-icona{--lato:clamp(40px,min(calc(var(--h) * .54),calc(var(--w) * .66)),190px);width:var(--lato);height:var(--lato)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{margin-top:clamp(4px,calc(var(--h) * .05),16px);font-size:clamp(12px,min(calc(var(--w) * .095),calc(var(--h) * .086)),28px);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{top:clamp(6px,6cqmin,18px);right:clamp(8px,7cqmin,20px);font-size:clamp(12px,min(9cqw,8cqh),26px)}
-${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{top:clamp(6px,6cqmin,18px);left:clamp(8px,7cqmin,20px);font-size:clamp(11px,min(7.5cqw,6.8cqh),22px)}
-/* La carta bassa (il 4 pollici con le voci del Caldo sotto): il nome su una
- * riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
-@container (max-height:120px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-gradi{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);right:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(12px,min(calc(var(--w) * .09),calc(var(--h) * .08)),26px)}
+${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-ambiente{--poco:min(var(--w),var(--h));top:clamp(6px,calc(var(--poco) * .06),18px);left:clamp(8px,calc(var(--poco) * .07),20px);font-size:clamp(11px,min(calc(var(--w) * .075),calc(var(--h) * .068)),22px)}
+/* La griglia bassa (il 4 pollici con le voci del Caldo sotto): il nome su
+ * una riga sola, coi puntini, invece di una seconda riga tagliata a meta'. */
+@container mu-cr (max-height:250px){${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-nome{display:block;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}}
 ${cssDellaGrigliaRapida(MURO)}
 }
 ${MURO} .mu-carta{position:relative;overflow:hidden;border-radius:24px;background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA}}

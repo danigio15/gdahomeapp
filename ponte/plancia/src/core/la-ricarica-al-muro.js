@@ -19,6 +19,12 @@
  * Il modulo e' puro: entrano gli stati, escono letture e chiamate ai servizi.
  * Il disegno lo fa `sections/la-ricarica-al-muro.js`. */
 
+import {
+  pickVehicle,
+  VEHICLE_OVERRIDES_FIELD,
+  vehicleList,
+  vehiclePhotos,
+} from "./vehicle-model.js";
 import { cavoDalloStato, codiceDellaRicarica } from "./stato-della-ricarica.js";
 import { inKilowatt, minutiDallaDurata, tempoDellaRicarica } from "./il-tempo-della-ricarica.js";
 
@@ -126,6 +132,58 @@ export function autoDellaPagina(pagina, fonte = {}) {
     else if (la) da[campo] = "plancia";
   }
   return { ...fuori, da };
+}
+
+/* ── la foto dell'auto ────────────────────────────────────────────────────
+ *
+ * «La foto dell'auto la devi prendere dalla sezione Auto della plancia.» Le
+ * auto della plancia hanno gia' la loro foto, ferma e col cavo attaccato: la
+ * pagina Auto del muro mostra quella al posto del disegno, senza che si
+ * scelga niente di nuovo. */
+
+/* Una foto scritta dentro l'indirizzo, se e' enorme, non viaggia fino al
+ * tablet: pesa piu' di tutto il resto della configurazione. */
+const FOTO_TROPPO_GRANDE = 400_000;
+const fotoCheViaggia = (valore) => {
+  const v = pulito(typeof valore === "string" ? valore : valore?.url || valore?.path);
+  return v.length > FOTO_TROPPO_GRANDE ? "" : v;
+};
+
+/**
+ * Le foto delle auto della plancia di origine: per ogni auto che ne ha una,
+ * le due foto e l'entita' della sua batteria, prima quella in uso. Con la
+ * batteria il tablet riconosce l'auto della sua pagina quando le auto sono
+ * piu' d'una.
+ */
+export function fotoDelleAuto(elencoAuto = [], attiva = "") {
+  const auto = vehicleList(Array.isArray(elencoAuto) ? elencoAuto : []);
+  const inUso = pickVehicle(auto, pulito(attiva));
+  const ordine = inUso ? [inUso, ...auto.filter((a) => a !== inUso)] : auto;
+  return ordine
+    .map((car) => {
+      const { idle, plugged } = vehiclePhotos(car);
+      const caselle = car?.[VEHICLE_OVERRIDES_FIELD] || {};
+      const batteria =
+        CASELLE_DELLA_PLANCIA.batteria.map((r) => entita(caselle[r])).find(Boolean) || "";
+      return { riposo: fotoCheViaggia(idle), collegata: fotoCheViaggia(plugged), batteria };
+    })
+    .filter((f) => f.riposo || f.collegata)
+    .slice(0, 6);
+}
+
+/**
+ * La foto da mostrare sulla pagina Auto: quella dell'auto con la stessa
+ * batteria della pagina, o la prima; col cavo attaccato quella col cavo, se
+ * c'e'. Vuoto se la plancia non ne ha.
+ */
+export function fotoDellAutoAlMuro(foto = [], batteria = "", collegata = false) {
+  const elenco = Array.isArray(foto) ? foto.filter((f) => f && typeof f === "object") : [];
+  const id = entita(batteria);
+  const sua = (id && elenco.find((f) => entita(f.batteria) === id)) || elenco[0];
+  if (!sua) return "";
+  const riposo = pulito(sua.riposo);
+  const cavo = pulito(sua.collegata);
+  return (collegata && cavo) || riposo || cavo;
 }
 
 /* ── le proposte: cosa somiglia a un'auto e a una wallbox ─────────────────

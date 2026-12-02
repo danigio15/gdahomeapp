@@ -163,16 +163,26 @@ test("ogni disegno esiste nei tre stati, con le sfumature sue e la stoffa dello 
 /* ── il pannello ───────────────────────────────────────────────────────── */
 
 test("il pannello mette i tasti nel contenitore e chiede la disposizione al foglio", () => {
-  assert.match(sezione, /<div class="mu-cr-griglia \$\{quante\}"><div class="mu-cr-tasti">/);
+  assert.match(
+    sezione,
+    /<div class="mu-cr-griglia \$\{quante\}"><div class="mu-cr-tasti"\$\{misuraDellaGrigliaRapida\(\)\}>/,
+  );
   assert.match(
     sezione,
     /unita\.length <= STANZE_DISPOSTE \? `mu-cr-n\$\{unita\.length\}` : "mu-cr-tante"/,
   );
   assert.match(sezione, /container:mu-cr \/ size/);
   assert.match(sezione, /@container mu-cr \$\{domanda\}/);
-  assert.match(sezione, /\.mu-cr-tasto\{container-type:size;/);
+  /* La carta non e' un contenitore: sugli NSPanel la faceva grande zero. */
+  assert.doesNotMatch(sezione, /\.mu-cr-tasto\{container-type:size;/);
+  /* Lo spazio della griglia lo misura il pannello, in pixel. */
+  assert.match(sezione, /--gw:100cqw;--gh:100cqh;/);
+  assert.match(sezione, /misuraLaGrigliaRapida\(nodo\);/);
   /* Icona, nome e gradi crescono con la carta. */
-  assert.match(sezione, /\.mu-cr-icona\{width:clamp\(40px,min\(54cqh,66cqw\),190px\)/);
+  assert.match(
+    sezione,
+    /\.mu-cr-icona\{--lato:clamp\(40px,min\(calc\(var\(--h\) \* \.54\),calc\(var\(--w\) \* \.66\)\),190px\)/,
+  );
   assert.match(sezione, /\.mu-cr-nome\{margin-top:clamp\([^}]*font-size:clamp\(12px,/);
   /* Solo sul muro: il popup della plancia non sa dei disegni. */
   assert.match(sezione, /stanzaDisegnata\(scelta\.disegno, stato, `cr-\$\{id\}`\)/);

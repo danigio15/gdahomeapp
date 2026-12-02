@@ -219,6 +219,7 @@ export function paginaDellaRicarica({
   adesso = Date.now(),
   classe = "",
   fondo = "",
+  foto = "",
 }) {
   const v = vista || {};
   const stato = v.stato || "";
@@ -295,7 +296,13 @@ export function paginaDellaRicarica({
     </div>`;
 
   const scena = `<div class="mu-carta mu-ev-scena${stato === "carica" ? " mu-accesa" : ""}${classe}">${fondo}
-    <div class="mu-ev-disegno"><div class="mu-ev-tela">${disegnoDellAuto({ dove, stato, batteria })}${stato === "carica" ? FLUSSO : ""}</div></div>
+    <div class="mu-ev-disegno${foto ? " mu-ev-con-foto" : ""}">${
+      /* La foto dell'auto della sezione Auto della plancia, se c'e': prende
+       * il posto del disegno, intera, nel suo riquadro. */
+      foto
+        ? `<img class="mu-ev-foto" src="${esc(foto)}" alt="" decoding="async" draggable="false">`
+        : `<div class="mu-ev-tela">${disegnoDellAuto({ dove, stato, batteria })}${stato === "carica" ? FLUSSO : ""}</div>`
+    }</div>
     ${carica}
     ${misureMarkup}
   </div>`;
@@ -337,6 +344,7 @@ ${MURO} .mu-ev{height:100%;display:grid;grid-template-columns:minmax(0,1.3fr) mi
 ${MURO} .mu-ev.mu-ev-solo{grid-template-columns:minmax(0,1fr)}
 ${MURO} .mu-ev-scena{display:flex;flex-direction:column;gap:14px;padding:20px 24px;min-height:0;min-width:0}
 ${MURO} .mu-ev-disegno{flex:1 1 auto;min-height:60px;container-type:size;display:grid;place-items:center}
+${MURO} .mu-ev-foto{display:block;width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(15,23,42,.22));-webkit-user-drag:none;user-select:none}
 ${MURO} .mu-ev-tela{position:relative;width:min(100cqw,240cqh);height:min(100cqh,calc(100cqw / 2.4))}
 ${MURO} .mu-ev-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 ${MURO} .mu-ev-svg .mu-ev-s1{stop-color:color-mix(in srgb,var(--acc) 45%,#fff)}
