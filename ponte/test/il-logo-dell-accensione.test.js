@@ -822,6 +822,32 @@ for (const [nome, opzioni] of [
   });
 }
 
+test("se nemmeno la ricerca della partizione ha risposto, non si dice che il pannello non ce l'ha", async () => {
+  /* Il pannello col Wi-Fi in difficolta': la ricerca del nome non torna e la
+   * lettura neppure. Diceva «non ha la partizione del logo che conosco», che
+   * e' un'altra cosa — e non si sarebbe piu' riprovato. */
+  const adb = pannelloFinto();
+  adb.shellBinaria = async () => {
+    throw Object.assign(new Error("adb exec-out ci ha messo troppo"), { causa: "tempo" });
+  };
+  const shell = adb.shell.bind(adb);
+  adb.shell = async (indirizzo, comando, opzioni) => {
+    if (/by-name\/resource; do/.test(comando))
+      throw Object.assign(new Error("adb exec-out ci ha messo troppo"), { causa: "tempo" });
+    return shell(indirizzo, comando, opzioni);
+  };
+  const ins = installatore(adb);
+  try {
+    await assert.rejects(
+      ins.logoDellAccensione({ indirizzo: "x", cosa: "gdahome" }),
+      /Non sono riuscito a leggere la partizione del logo: riprova fra poco/,
+    );
+    assert.equal(adb.scritture.length, 0);
+  } finally {
+    ins._pulisci();
+  }
+});
+
 test("una lettura del logo che non riesce non dice «non c'e'»: si riprova e si dice di riprovare", async () => {
   const adb = pannelloFinto();
   let letture = 0;

@@ -2874,7 +2874,10 @@ export class Installatore {
   async _luogoResource(indirizzo) {
     /* Dove sta la partizione: di solito `/dev/block/by-name`, ma su alcuni
      * pannelli il nome c'e' solo sotto `/dev/block/platform/<scheda>/by-name`
-     * (l'86 della prova: «non ha la partizione del logo che conosco»). */
+     * (l'86 della prova: «non ha la partizione del logo che conosco»).
+     * `cercata`: la ricerca ha risposto. Se non ha risposto (il pannello non
+     * si sentiva) non si sa se la partizione c'e': non lo si dice «senza». */
+    let cercata = true;
     const trovata = String(
       await this.adb
         .shell(
@@ -2882,7 +2885,10 @@ export class Installatore {
           'for p in /dev/block/by-name/resource /dev/block/platform/*/by-name/resource /dev/block/platform/*/*/by-name/resource; do [ -e "$p" ] && echo "$p" && break; done',
           { root: true, attesa: 15_000 },
         )
-        .catch(() => ""),
+        .catch(() => {
+          cercata = false;
+          return "";
+        }),
     )
       .trim()
       .split(/\s+/)[0];
@@ -2897,7 +2903,7 @@ export class Installatore {
         .catch(() => null);
     if (!testa || !testa.length)
       throw perUtente(
-        trovata
+        trovata || !cercata
           ? "Non sono riuscito a leggere la partizione del logo: riprova fra poco."
           : "Questo pannello non ha la partizione del logo che conosco: non tocco niente.",
       );
