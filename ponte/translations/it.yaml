@@ -197,6 +197,5 @@ configuration:
         name: Ai pannelli a muro solo gli stati che mostrano
         description: >-
           Acceso, un pannello a muro riceve subito solo le entita' che ha a schermo,
-          e le altre al piu' ogni cinque minuti: meno lavoro per un pannello lento. Spento di
-          serie: accendilo per provarlo e confronta «Analisi hardware» prima e dopo. Spegnilo
-          se un pannello sembra in ritardo su qualcosa: riceve di nuovo tutto.
+          e le altre al piu' ogni cinque minuti: meno lavoro per un pannello lento. Acceso di
+          serie. Spegnilo se un pannello sembra in ritardo su qualcosa: riceve di nuovo tutto.

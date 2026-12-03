@@ -1377,21 +1377,35 @@ function paginaMarkup(p, i, tutte) {
     ${
       SENZA_GRIGLIA.includes(p.modello)
         ? ""
-        : riga(
-            t("Griglia", "Grid"),
-            MODELLI_ELENCO.includes(p.modello) ||
-              p.modello === "ambienti" ||
-              p.modello === "telecamere"
-              ? t(
-                  "Quante card a schermo; le altre scorrono",
-                  "How many cards on screen; the rest scroll",
-                )
-              : t(
-                  "Quanti posti, e quanto grandi. In verticale colonne e righe si scambiano",
-                  "How many slots, and how big. In portrait columns and rows swap",
-                ),
-            scelte(`${via}.griglia`, p.griglia, GRIGLIE_SCRITTE()),
-          )
+        : p.modello === "clima" && p.vista === "rapido"
+          ? /* Il Clima rapido ha la sua: «organizzazione tipo 3x3, 4x3, 2x2
+             * come per tutte le altre cose», piu' l'automatica di sempre. */
+            riga(
+              t("Griglia", "Grid"),
+              t(
+                "Quante stanze per riga e quante righe a schermo; le altre scorrono. In verticale colonne e righe si scambiano. Automatica: la sceglie la forma dello schermo",
+                "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape",
+              ),
+              scelte(`${via}.grigliaRapida`, p.grigliaRapida || 0, [
+                [0, t("Automatica", "Automatic")],
+                ...GRIGLIE_SCRITTE(),
+              ]),
+            )
+          : riga(
+              t("Griglia", "Grid"),
+              MODELLI_ELENCO.includes(p.modello) ||
+                p.modello === "ambienti" ||
+                p.modello === "telecamere"
+                ? t(
+                    "Quante card a schermo; le altre scorrono",
+                    "How many cards on screen; the rest scroll",
+                  )
+                : t(
+                    "Quanti posti, e quanto grandi. In verticale colonne e righe si scambiano",
+                    "How many slots, and how big. In portrait columns and rows swap",
+                  ),
+              scelte(`${via}.griglia`, p.griglia, GRIGLIE_SCRITTE()),
+            )
     }
     ${riga(t("Colore", "Colour"), t("Della linguetta e del titolo", "Of the tab and the title"), colori(`${via}.colore`, p.colore))}
     <div class="mu-ed-anteprima-box"><div class="mu-ed-sotto-titolo">${esc(t("Anteprima dal vivo", "Live preview"))}</div><div class="mu-ed-anteprima" data-mu-ed-anteprima="${i}"></div></div>

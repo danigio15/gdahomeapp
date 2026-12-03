@@ -5671,6 +5671,8 @@ export default Object.freeze({
   "from the dashboard": "대시보드에서",
   "Grid exchange": "전력망 교환",
   "House consumption": "집 소비 전력",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "한 줄당 방 개수와 화면에 보이는 줄 수; 나머지는 스크롤됩니다. 세로 모드에서는 열과 행이 바뀝니다. 자동: 화면 모양에 따라 선택",
   "How many cards on screen; the rest scroll": "화면에 표시할 카드 수; 나머지는 스크롤",
   "How many slots, and how big. In portrait columns and rows swap":
     "칸 수와 크기. 세로 방향에서는 열과 행이 바뀝니다",

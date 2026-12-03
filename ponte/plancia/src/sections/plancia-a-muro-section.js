@@ -202,6 +202,7 @@ import {
   MURO_CODICE,
   MURO_FONTE,
   fonteDaiValori,
+  GRIGLIE,
   grigliaDellaPagina,
   grigliaPerQuanti,
   lettoriDellaPagina,
@@ -2651,7 +2652,18 @@ function suggerimentoRapido(modo) {
  * pannello, una volta dopo il disegno, e colonne, righe e misura della carta
  * le calcola il nucleo (`misureDellaGrigliaRapida`) e le scrive in pixel. Il
  * foglio di stile resta solo il primo valore, finche' la misura non c'e'. */
-const grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false };
+const grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false, scelta: null };
+
+/* La griglia che chi configura ha scelto per il Clima rapido (`grigliaRapida`
+ * della pagina: 0 e' la disposizione automatica di sempre), girata per il
+ * verso del pannello. Sul pannello piccolo non si ferma a tre per tre come
+ * le altre pagine (`misureDellaGriglia`): i tasti delle stanze sono piccoli,
+ * e gia' l'automatica ne mette sei in fila, quindi un 4x3 resta un 4x3. */
+function sceltaDellaGrigliaRapida(pagina) {
+  const n = Number(pagina?.grigliaRapida);
+  if (!GRIGLIE[n]) return null;
+  return grigliaDellaPagina({ griglia: n }, state.verso || "orizzontale");
+}
 const SPAZIO_FRA_I_TASTI = () => (state.compatto ? 10 : 16);
 
 /* I nomi delle stanze, per il testo della carta: la lunghezza del piu' lungo
@@ -2668,7 +2680,7 @@ function misuraDeiNomi(nomi) {
 }
 
 function stileDellaGrigliaRapida(quante, gw = grigliaRapida.w, gh = grigliaRapida.h, nomi = grigliaRapida.nomi) {
-  const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI());
+  const m = misureDellaGrigliaRapida(quante, gw, gh, SPAZIO_FRA_I_TASTI(), grigliaRapida.scelta);
   if (!m) return "";
   const { lunghezza, parola } = misuraDeiNomi(nomi || []);
   const t = testoDellaCartaRapida(m.w, m.h, lunghezza, parola, grigliaRapida.valvola);
@@ -2689,16 +2701,18 @@ function misuraLaGrigliaRapida(nodo) {
   /* Le carte troppo basse per il nome: la griglia si allunga quanto serve e
    * la pagina scorre (\`altezzaPerIlTesto\`). Il minimo resta finche' non
    * cambiano larghezza, stanze o nomi: misurato una volta, non a ogni giro. */
-  const chiave = `${w}|${quante}|${nomi.join("|")}|${state.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}`;
+  const scelta = grigliaRapida.scelta;
+  const chiave = `${w}|${quante}|${nomi.join("|")}|${state.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}|${scelta ? `${scelta.colonne}x${scelta.righe}` : "auto"}`;
   if (chiave !== grigliaRapida.chiave) {
     grigliaRapida.chiave = chiave;
     grigliaRapida.minimo = 0;
+    grigliaRapida.carte = 0;
     if (griglia.style.minHeight) {
       griglia.style.minHeight = "";
       h = Math.round(griglia.clientHeight);
     }
     const { lunghezza, parola } = misuraDeiNomi(nomi);
-    const serve = altezzaPerIlTesto(
+    const perIlTesto = altezzaPerIlTesto(
       quante,
       w,
       h,
@@ -2706,15 +2720,27 @@ function misuraLaGrigliaRapida(nodo) {
       lunghezza,
       parola,
       grigliaRapida.valvola,
+      scelta,
     );
-    if (serve) {
-      grigliaRapida.minimo = serve;
+    /* L'altezza su cui si misurano le carte: quella che c'e', o quella che
+     * serve al nome. Con la griglia scelta e piu' stanze dei posti, la
+     * griglia si allunga ancora per le righe in piu' (`serve`), ma le carte
+     * restano della misura di una riga a schermo. */
+    const carte = perIlTesto || h;
+    const fuori = scelta
+      ? misureDellaGrigliaRapida(quante, w, carte, SPAZIO_FRA_I_TASTI(), scelta)?.serve || 0
+      : 0;
+    const minimo = Math.max(perIlTesto, fuori);
+    if (minimo) {
+      grigliaRapida.minimo = minimo;
+      grigliaRapida.carte = carte;
       griglia.style.minHeight = `${grigliaRapida.minimo}px`;
-      h = Math.round(griglia.clientHeight);
+      h = carte;
     }
-  } else if (grigliaRapida.minimo && griglia.style.minHeight !== `${grigliaRapida.minimo}px`) {
-    griglia.style.minHeight = `${grigliaRapida.minimo}px`;
-    h = Math.round(griglia.clientHeight);
+  } else if (grigliaRapida.minimo) {
+    if (griglia.style.minHeight !== `${grigliaRapida.minimo}px`)
+      griglia.style.minHeight = `${grigliaRapida.minimo}px`;
+    h = grigliaRapida.carte || Math.round(griglia.clientHeight);
   }
   grigliaRapida.w = w;
   grigliaRapida.h = h;
@@ -2737,7 +2763,15 @@ function paginaClimaRapido(pagina) {
   /* La griglia e' il contenitore che il foglio di stile interroga: quante
    * stanze lo dice la classe, quanto e' largo rispetto all'alto lo sa lui
    * (`cssDellaGrigliaRapida`). Oltre le dodici, in fila e si scorre. */
-  const quante = unita.length <= STANZE_DISPOSTE ? `mu-cr-n${unita.length}` : "mu-cr-tante";
+  grigliaRapida.scelta = sceltaDellaGrigliaRapida(pagina);
+  /* Con la griglia scelta le stanze sono sempre disposte, anche oltre le
+   * dodici: le righe in piu' scorrono. */
+  const quante =
+    unita.length <= STANZE_DISPOSTE
+      ? `mu-cr-n${unita.length}`
+      : grigliaRapida.scelta
+        ? `mu-cr-n${STANZE_DISPOSTE}`
+        : "mu-cr-tante";
   const valvole = unita.map(valvolaDelTastoRapido);
   grigliaRapida.valvola = valvole.some(Boolean);
   const stileRapido = stileDellaGrigliaRapida(unita.length);

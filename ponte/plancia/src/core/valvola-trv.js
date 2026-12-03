@@ -23,7 +23,16 @@ export const ATTRIBUTI_VALVOLA = Object.freeze([
   "heating_demand",
   "opening_degree",
   "position",
+  /* Versatile Thermostat «sopra una valvola» e la regolazione diretta della
+   * valvola; Netatmo, la richiesta di calore della stanza. */
+  "valve_open_percent",
+  "heating_power_request",
 ]);
+
+/* Versatile Thermostat 7 raccoglie i suoi numeri in gruppi
+ * (`vtherm_over_valve`, `vtherm_over_climate`…): la valvola si cerca anche li'
+ * dentro, un livello sotto. */
+const GRUPPO = (valore) => valore && typeof valore === "object" && !Array.isArray(valore);
 
 /** Una percentuale da 0 a 100, da un numero o da una parola. */
 export function percentuale(valore) {
@@ -45,6 +54,11 @@ export function aperturaDagliAttributi(attributi) {
   for (const nome of ATTRIBUTI_VALVOLA) {
     if (attributi[nome] === undefined || attributi[nome] === null) continue;
     const n = percentuale(attributi[nome]);
+    if (n !== null) return n;
+  }
+  for (const gruppo of Object.values(attributi)) {
+    if (!GRUPPO(gruppo)) continue;
+    const n = percentuale(gruppo.valve_open_percent);
     if (n !== null) return n;
   }
   return null;

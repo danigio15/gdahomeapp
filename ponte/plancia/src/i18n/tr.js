@@ -5687,6 +5687,8 @@ export default Object.freeze({
   "from the dashboard": "panodan",
   "Grid exchange": "Şebeke alışverişi",
   "House consumption": "Ev tüketimi",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "Satır başına kaç oda ve ekranda kaç satır; gerisi kayar. Dikeyde sütunlar ve satırlar yer değiştirir. Otomatik: ekranın şekline göre seçilir",
   "How many cards on screen; the rest scroll": "Ekranda kaç kart; gerisi kayar",
   "How many slots, and how big. In portrait columns and rows swap":
     "Kaç yer ve ne büyüklükte. Dikeyde sütunlar ve satırlar yer değiştirir",

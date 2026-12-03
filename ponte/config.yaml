@@ -437,10 +437,12 @@ options:
     # pannello lento, che altrimenti apre e butta quasi tutto quello che la
     # casa dice.
     #
-    # Spento (di serie), ogni pannello riceve tutto, come prima. Si accende per
-    # provarlo e si misura con «Analisi hardware» prima e dopo; si toglie se un
-    # pannello sembra in ritardo su qualcosa che dovrebbe vedere subito.
-    stati_al_muro: false
+    # Acceso di serie: misurato su due pannelli con «Analisi hardware», a riposo
+    # il pannello lavora un quarto di prima (dal 12% al 2,8% del processore) e
+    # riceve 0,5 messaggi al secondo invece di 15. Spento, ogni pannello riceve
+    # tutto, come prima: e' la casella da togliere se un pannello sembra in
+    # ritardo su qualcosa che dovrebbe vedere subito.
+    stati_al_muro: true
 
 schema:
   # ─────────────────────────────────────────────────────────────────────────

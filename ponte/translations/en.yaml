@@ -160,6 +160,5 @@ configuration:
         name: Wall panels get only the states they show
         description: >-
           On, a wall panel gets the entities it has on screen right away, and the
-          others at most every five minutes: less work for a slow panel. Off by default: turn it
-          on to try it and compare the hardware analysis before and after. Turn it off if a panel
-          seems late on something: it gets everything again.
+          others at most every five minutes: less work for a slow panel. On by default. Turn it
+          off if a panel seems late on something: it gets everything again.

@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-RIS4BF4U.js";
+} from "../../chunk-66DJ6TJI.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-G3VSYT26.js";
+} from "../../chunk-FXGK3JYZ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-6RCL4QIP.js";
+} from "../../chunk-LS5HJW3D.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-57W2W2LQ.js";
+} from "../../chunk-BTQUAE4Y.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -805,10 +805,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-SSG25JD6.js";
+} from "../../chunk-OE57ZFER.js";
 import {
   pivotKey
-} from "../../chunk-NSLYP5CQ.js";
+} from "../../chunk-6FKL3UJJ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -96445,7 +96445,21 @@ function paginaMarkup(p, i, tutte) {
     ${riga3(t("Nome sul tablet", "Name on the tablet"), t("Si legge sulla linguetta in alto", "Shown on the tab at the top"), campo3(`${via}.titolo`, p.titolo, nomeDiSerie))}
     ${riga3(t("Icona", "Icon"), "", tendina2(`${via}.disegno`, p.disegno, DISEGNI3(), null))}
     ${riga3(t("Tipo di pagina", "Page type"), "", tendina2(`${via}.modello`, p.modello, MODELLI2(), null))}
-    ${SENZA_GRIGLIA.includes(p.modello) ? "" : riga3(
+    ${SENZA_GRIGLIA.includes(p.modello) ? "" : p.modello === "clima" && p.vista === "rapido" ? (
+    /* Il Clima rapido ha la sua: «organizzazione tipo 3x3, 4x3, 2x2
+     * come per tutte le altre cose», piu' l'automatica di sempre. */
+    riga3(
+      t("Griglia", "Grid"),
+      t(
+        "Quante stanze per riga e quante righe a schermo; le altre scorrono. In verticale colonne e righe si scambiano. Automatica: la sceglie la forma dello schermo",
+        "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape"
+      ),
+      scelte3(`${via}.grigliaRapida`, p.grigliaRapida || 0, [
+        [0, t("Automatica", "Automatic")],
+        ...GRIGLIE_SCRITTE()
+      ])
+    )
+  ) : riga3(
     t("Griglia", "Grid"),
     MODELLI_ELENCO.includes(p.modello) || p.modello === "ambienti" || p.modello === "telecamere" ? t(
       "Quante card a schermo; le altre scorrono",

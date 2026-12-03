@@ -8,6 +8,12 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.40
+
+- **GdAHome Muro, niente scheda Novità.** Sui pannelli a muro la scheda
+  delle novità dopo l'aggiornamento non compare più: restava sopra la
+  plancia finché qualcuno non passava a chiuderla. Sul telefono resta.
+
 ## 1.19.39
 
 - **L'app non resta più ferma sul logo.** Se all'avvio qualcosa non

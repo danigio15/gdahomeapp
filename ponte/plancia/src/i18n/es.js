@@ -5724,6 +5724,8 @@ export default Object.freeze({
   "from the dashboard": "del panel",
   "Grid exchange": "Intercambio con la red",
   "House consumption": "Consumo de la casa",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "Cuántas habitaciones por fila y cuántas filas en pantalla; el resto se desplaza. En vertical se intercambian columnas y filas. Automática: la elige la forma de la pantalla",
   "How many cards on screen; the rest scroll": "Cuántas tarjetas en pantalla; el resto se desplaza",
   "How many slots, and how big. In portrait columns and rows swap":
     "Cuántos huecos y de qué tamaño. En vertical se intercambian columnas y filas",

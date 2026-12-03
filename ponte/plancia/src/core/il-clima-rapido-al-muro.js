@@ -180,27 +180,68 @@ export function altezzaPerIlTesto(
   lunghezza = 0,
   parola = 0,
   valvola = false,
+  scelta = null,
 ) {
   const entra = (h) => {
-    const m = misureDellaGrigliaRapida(quante, larga, h, spazio);
+    const m = misureDellaGrigliaRapida(quante, larga, h, spazio, scelta);
     return !m || testoDellaCartaRapida(m.w, m.h, lunghezza, parola, valvola).entra;
   };
   if (entra(alta)) return 0;
   const massimo = Math.max(alta, 3 * 240);
   for (let h = Math.ceil(alta) + 4; h <= massimo; h += 4) if (entra(h)) return h;
+  if (!scelta) return massimo;
+  /* Con la griglia scelta le colonne non cambiano: quando la carta e' stretta
+   * il nome non entra a nessuna altezza, e allungare la griglia lascerebbe
+   * solo un vuoto sopra le carte. Si allunga fin dove la carta cresce ancora,
+   * non oltre. */
+  const piuAlta = misureDellaGrigliaRapida(quante, larga, massimo, spazio, scelta)?.h || 0;
+  for (let h = Math.ceil(alta); h <= massimo; h += 4) {
+    if ((misureDellaGrigliaRapida(quante, larga, h, spazio, scelta)?.h || 0) >= piuAlta)
+      return h > alta ? h : 0;
+  }
   return massimo;
 }
 
-export function misureDellaGrigliaRapida(quante, larga, alta, spazio = 16) {
+export function misureDellaGrigliaRapida(quante, larga, alta, spazio = 16, scelta = null) {
   const gw = Number(larga) - RESPIRO;
   const gh = Number(alta) - RESPIRO;
   if (!(gw > 40) || !(gh > 40)) return null;
-  const { colonne, righe } = disposizioneDelClimaRapido(quante, gw / gh);
+  const fissa = grigliaRapidaScelta(quante, scelta);
+  const { colonne, righe } = fissa || disposizioneDelClimaRapido(quante, gw / gh);
   const cw = (gw - (colonne - 1) * spazio) / colonne;
   const ch = (gh - (righe - 1) * spazio) / righe;
-  const h = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
-  const w = Math.min(cw, h * CARTA_LARGA, Math.max(400, gw * 0.46));
-  return { colonne, righe, w: Math.max(0, Math.floor(w)), h: Math.max(0, Math.floor(h)) };
+  const alta1 = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
+  const larga1 = Math.min(cw, alta1 * CARTA_LARGA, Math.max(400, gw * 0.46));
+  const h = Math.max(0, Math.floor(alta1));
+  const w = Math.max(0, Math.floor(larga1));
+  /* Con la griglia scelta e piu' stanze dei posti, le righe in piu' stanno
+   * sotto e la pagina scorre: `serve` e' quanto deve essere alta la griglia
+   * per tenerle tutte, 0 se ci stanno. */
+  const piene = fissa ? fissa.piene : righe;
+  const serve = piene > righe ? piene * h + (piene - 1) * spazio + RESPIRO + 2 : 0;
+  return { colonne, righe, w, h, serve };
+}
+
+/**
+ * La griglia scelta per il Clima rapido («devi dare la possibilita' di
+ * scegliere organizzazione tipo 3x3, 4x3, 2x2 come per tutte le altre
+ * cose»): `scelta` sono colonne e righe della pagina (gia' girate per il
+ * verso del pannello), `null` per la disposizione automatica di sempre.
+ *
+ * Le colonne sono quelle scelte, ma non piu' delle stanze: due stanze in una
+ * griglia da quattro colonne stanno in due carte larghe, non in due strette
+ * con due buchi. Le righe a schermo sono quelle scelte, ma non piu' di quelle
+ * che servono: sei stanze in 3x3 riempiono due righe, con carte piu' alte.
+ * Con piu' stanze dei posti, le altre vanno sotto (`piene`) e si scorre.
+ */
+export function grigliaRapidaScelta(quante, scelta) {
+  const c = intero(scelta?.colonne, 0);
+  const r = intero(scelta?.righe, 0);
+  if (!c || !r) return null;
+  const n = intero(quante, 1);
+  const colonne = Math.min(c, n);
+  const piene = Math.ceil(n / colonne);
+  return { colonne, righe: Math.min(r, piene), piene };
 }
 
 export function soglieDelClimaRapido(quante) {

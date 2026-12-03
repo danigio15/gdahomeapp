@@ -298,7 +298,16 @@ class _HomeState extends State<Home> {
   AppLifecycleListener? _novitaAlRitorno;
 
   void _forseLeNovita([Duration fra = _novitaFraPoco]) {
-    if (_novitaFatte || !mounted || !widget.impostazioni.sulTelefono) return;
+    /* Sul pannello a muro no: «sui pannelli a muro togli la notifica
+     * novita'». Il pannello si aggiorna da solo dall'add-on, non lo tiene in
+     * mano nessuno, e la scheda restava sopra la plancia finche' qualcuno non
+     * passava a chiuderla. */
+    if (_novitaFatte ||
+        !mounted ||
+        !widget.impostazioni.sulTelefono ||
+        sulMuro) {
+      return;
+    }
     _novitaTimer ??= Timer(fra, () {
       _novitaTimer = null;
       unawaited(_leNovita());
@@ -313,7 +322,7 @@ class _HomeState extends State<Home> {
       (ModalRoute.of(context)?.isCurrent ?? true);
 
   Future<void> _leNovita() async {
-    if (_novitaFatte || _novitaInCorso || !mounted) return;
+    if (_novitaFatte || _novitaInCorso || !mounted || sulMuro) return;
     /* Le impostazioni non ancora lette: non si sa cosa si e' visto. */
     if (!widget.impostazioni.caricate) {
       _forseLeNovita(const Duration(seconds: 1));

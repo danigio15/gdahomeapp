@@ -5650,6 +5650,8 @@ export default Object.freeze({
   "from the dashboard": "من اللوحة",
   "Grid exchange": "التبادل مع الشبكة",
   "House consumption": "استهلاك المنزل",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "كم غرفة في كل صف وكم صفًا على الشاشة؛ الباقي يتمرر. في الوضع العمودي تتبادل الأعمدة والصفوف. تلقائي: يحدده شكل الشاشة",
   "How many cards on screen; the rest scroll": "كم بطاقة على الشاشة؛ الباقي يتمرر",
   "How many slots, and how big. In portrait columns and rows swap":
     "كم خانة وبأي حجم. في الوضع العمودي تتبادل الأعمدة والصفوف",

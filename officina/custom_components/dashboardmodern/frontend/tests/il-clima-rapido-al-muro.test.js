@@ -18,6 +18,7 @@ import {
   disegnoDellaStanzaAlMuro,
   disposizioneDelClimaRapido,
   misureDellaGrigliaRapida,
+  grigliaRapidaScelta,
   testoDellaCartaRapida,
   altezzaPerIlTesto,
   soglieDelClimaRapido,
@@ -172,7 +173,7 @@ test("il pannello mette i tasti nel contenitore e chiede la disposizione al fogl
   );
   assert.match(
     sezione,
-    /unita\.length <= STANZE_DISPOSTE \? `mu-cr-n\$\{unita\.length\}` : "mu-cr-tante"/,
+    /unita\.length <= STANZE_DISPOSTE\s*\? `mu-cr-n\$\{unita\.length\}`\s*: grigliaRapida\.scelta\s*\? `mu-cr-n\$\{STANZE_DISPOSTE\}`\s*: "mu-cr-tante"/,
   );
   assert.match(sezione, /container:mu-cr \/ size/);
   assert.match(sezione, /@container mu-cr \$\{domanda\}/);
@@ -283,4 +284,77 @@ test("la valvola del termosifone ha la sua riga, e il nome entra lo stesso", () 
     /<span class="mu-cr-nome">\$\{esc\(nome\)\}<\/span>\$\{rigaDellaValvola\(valvola\)\}/,
   );
   assert.match(sezione, /data-mu-fa="clima-rapido" data-mu-entita=/);
+});
+
+test("la griglia del Clima rapido si sceglie: 2x2, 3x3, 4x3 come le altre pagine", () => {
+  /* Automatica: null, la disposizione di sempre. */
+  assert.equal(grigliaRapidaScelta(6, null), null);
+  /* Sei stanze in 3x3: tre per riga, due righe piene a schermo. */
+  assert.deepEqual(grigliaRapidaScelta(6, { colonne: 3, righe: 3 }), {
+    colonne: 3,
+    righe: 2,
+    piene: 2,
+  });
+  /* In 4x3: quattro sopra e due sotto. */
+  assert.deepEqual(grigliaRapidaScelta(6, { colonne: 4, righe: 3 }), {
+    colonne: 4,
+    righe: 2,
+    piene: 2,
+  });
+  /* In 2x2: due per riga, due righe a schermo, la terza scorre. */
+  assert.deepEqual(grigliaRapidaScelta(6, { colonne: 2, righe: 2 }), {
+    colonne: 2,
+    righe: 2,
+    piene: 3,
+  });
+  /* Due stanze in 4x3: due carte larghe, non quattro posti con due buchi. */
+  assert.deepEqual(grigliaRapidaScelta(2, { colonne: 4, righe: 3 }), {
+    colonne: 2,
+    righe: 1,
+    piene: 1,
+  });
+
+  /* Sul 120 (890 di larghezza), le sei stanze nella 3x3 scelta: tre colonne. */
+  const tre = misureDellaGrigliaRapida(6, 860, 300, 16, { colonne: 3, righe: 3 });
+  assert.equal(tre.colonne, 3);
+  assert.equal(tre.righe, 2);
+  assert.equal(tre.serve, 0);
+  assert.ok(3 * tre.w + 2 * 16 <= 860 - 1, JSON.stringify(tre));
+  assert.ok(2 * tre.h + 16 <= 300 - 1, JSON.stringify(tre));
+  /* Automatica, le stesse sei: sei in fila, come prima. */
+  const auto = misureDellaGrigliaRapida(6, 860, 300, 16);
+  assert.equal(auto.colonne, disposizioneDelClimaRapido(6, 858 / 298).colonne);
+  /* 2x2: due righe a schermo, la griglia si allunga per la terza. */
+  const due = misureDellaGrigliaRapida(6, 860, 300, 16, { colonne: 2, righe: 2 });
+  assert.equal(due.colonne, 2);
+  assert.equal(due.righe, 2);
+  assert.ok(due.serve >= 3 * due.h + 2 * 16, JSON.stringify(due));
+});
+
+test("la griglia scelta per il Clima rapido arriva al pannello e si sceglie nella console", async () => {
+  const { paginaPulita } = await import("../src/core/plancia-a-muro.js");
+  assert.equal(paginaPulita({ modello: "clima", vista: "rapido" }).grigliaRapida, 0);
+  assert.equal(
+    paginaPulita({ modello: "clima", vista: "rapido", grigliaRapida: 9 }).grigliaRapida,
+    9,
+  );
+  assert.equal(
+    paginaPulita({ modello: "clima", vista: "rapido", grigliaRapida: "12" }).grigliaRapida,
+    12,
+  );
+  assert.equal(
+    paginaPulita({ modello: "clima", vista: "rapido", grigliaRapida: 7 }).grigliaRapida,
+    0,
+  );
+  /* Il pannello la legge dalla pagina, girata e al massimo 3x3 sul piccolo. */
+  assert.match(sezione, /grigliaRapida\.scelta = sceltaDellaGrigliaRapida\(pagina\)/);
+  assert.match(
+    sezione,
+    /misureDellaGrigliaRapida\(quante, gw, gh, SPAZIO_FRA_I_TASTI\(\), grigliaRapida\.scelta\)/,
+  );
+  const editor = await readFile(
+    new URL("../src/sections/plancia-a-muro-editor-section.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(editor, /scelte\(`\$\{via\}\.grigliaRapida`/);
 });
