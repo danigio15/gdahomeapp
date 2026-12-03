@@ -5709,6 +5709,8 @@ export default Object.freeze({
   "from the dashboard": "из панели",
   "Grid exchange": "Обмен с сетью",
   "House consumption": "Потребление дома",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "Сколько комнат в ряду и сколько рядов на экране; остальное прокручивается. В портретной ориентации столбцы и ряды меняются местами. Автоматически: по форме экрана",
   "How many cards on screen; the rest scroll":
     "Сколько карточек на экране; остальные прокручиваются",
   "How many slots, and how big. In portrait columns and rows swap":

@@ -5689,6 +5689,8 @@ export default Object.freeze({
   "from the dashboard": "ダッシュボードから",
   "Grid exchange": "系統との電力のやり取り",
   "House consumption": "家の消費電力",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "1行あたりの部屋数と画面に表示する行数。残りはスクロールします。縦向きでは列と行が入れ替わります。自動：画面の形に合わせて選択",
   "How many cards on screen; the rest scroll": "画面に表示するカード数。残りはスクロール",
   "How many slots, and how big. In portrait columns and rows swap":
     "スロットの数と大きさ。縦向きでは列と行が入れ替わります",

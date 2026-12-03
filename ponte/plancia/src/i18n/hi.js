@@ -5676,6 +5676,8 @@ export default Object.freeze({
   "from the dashboard": "डैशबोर्ड से",
   "Grid exchange": "ग्रिड के साथ आदान-प्रदान",
   "House consumption": "घर की खपत",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "हर पंक्ति में कितने कमरे और स्क्रीन पर कितनी पंक्तियाँ; बाकी स्क्रॉल होते हैं। पोर्ट्रेट में कॉलम और पंक्तियाँ बदल जाती हैं। स्वचालित: स्क्रीन के आकार से तय",
   "How many cards on screen; the rest scroll": "स्क्रीन पर कितने कार्ड; बाकी स्क्रॉल होते हैं",
   "How many slots, and how big. In portrait columns and rows swap":
     "कितने स्लॉट और कितने बड़े। पोर्ट्रेट में कॉलम और पंक्तियाँ बदल जाती हैं",

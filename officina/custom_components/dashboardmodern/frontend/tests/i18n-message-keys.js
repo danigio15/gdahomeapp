@@ -3105,6 +3105,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "How many bands",
   "How many cards on screen; the rest scroll",
   "How many days are left before replacing it. Below the threshold the card says so, and the button below resets the count once you have changed it.",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape",
   "How many slots, and how big. In portrait columns and rows swap",
   "How much food is left in the feeder. As a percentage the card draws a bar; a sensor saying “Low” or “Empty” counts the same, and below the threshold the card warns.",
   "How much is going through the meter. This is the threshold for those worried about a cut-off: the contract limit lives here. Energy exported to the grid never counts as an overload.",

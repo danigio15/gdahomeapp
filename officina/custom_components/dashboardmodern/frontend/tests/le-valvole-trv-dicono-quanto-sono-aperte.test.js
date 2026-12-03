@@ -44,6 +44,11 @@ test("la valvola si legge dall'entita' a parte, o dagli attributi dell'unita'", 
   assert.equal(aperturaDagliAttributi({ position: "unknown", heating_demand: 12 }), 12);
   assert.equal(aperturaDagliAttributi({ temperature: 21 }), null);
   assert.equal(aperturaDagliAttributi(null), null);
+  /* Versatile Thermostat e Netatmo. */
+  assert.equal(aperturaDagliAttributi({ valve_open_percent: 35 }), 35);
+  assert.equal(aperturaDagliAttributi({ heating_power_request: 60 }), 60);
+  assert.equal(aperturaDagliAttributi({ vtherm_over_valve: { valve_open_percent: 72 }, hvac_action: "heating" }), 72);
+  assert.equal(aperturaDagliAttributi({ preset_modes: ["eco"], specific_states: {} }), null);
   /* L'entita' scelta vince sull'attributo; senza niente, niente riga. */
   assert.deepEqual(letturaValvola({ stato: { state: "30" }, attributi: { valve_position: 80 } }), { aperta: 30, chiusa: 70 });
   assert.deepEqual(letturaValvola({ stato: null, attributi: { valve_position: 80 } }), { aperta: 80, chiusa: 20 });

@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-57W2W2LQ.js";
+} from "./chunk-BEQ37XUS.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-SSG25JD6.js";
+} from "./chunk-WQKLE4TM.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-GC7TMNUH.js").then(
+  indiceInArrivo = import("./source-index-WNRAVWO7.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -24042,26 +24042,46 @@ function testoDellaCartaRapida(w, h, lunghezza = 0, parola = 0, valvola = false)
     entra
   };
 }
-function altezzaPerIlTesto(quante2, larga, alta, spazio = 16, lunghezza = 0, parola = 0, valvola = false) {
+function altezzaPerIlTesto(quante2, larga, alta, spazio = 16, lunghezza = 0, parola = 0, valvola = false, scelta2 = null) {
   const entra = (h) => {
-    const m = misureDellaGrigliaRapida(quante2, larga, h, spazio);
+    const m = misureDellaGrigliaRapida(quante2, larga, h, spazio, scelta2);
     return !m || testoDellaCartaRapida(m.w, m.h, lunghezza, parola, valvola).entra;
   };
   if (entra(alta)) return 0;
   const massimo = Math.max(alta, 3 * 240);
   for (let h = Math.ceil(alta) + 4; h <= massimo; h += 4) if (entra(h)) return h;
+  if (!scelta2) return massimo;
+  const piuAlta = misureDellaGrigliaRapida(quante2, larga, massimo, spazio, scelta2)?.h || 0;
+  for (let h = Math.ceil(alta); h <= massimo; h += 4) {
+    if ((misureDellaGrigliaRapida(quante2, larga, h, spazio, scelta2)?.h || 0) >= piuAlta)
+      return h > alta ? h : 0;
+  }
   return massimo;
 }
-function misureDellaGrigliaRapida(quante2, larga, alta, spazio = 16) {
+function misureDellaGrigliaRapida(quante2, larga, alta, spazio = 16, scelta2 = null) {
   const gw = Number(larga) - RESPIRO;
   const gh = Number(alta) - RESPIRO;
   if (!(gw > 40) || !(gh > 40)) return null;
-  const { colonne, righe } = disposizioneDelClimaRapido(quante2, gw / gh);
+  const fissa = grigliaRapidaScelta(quante2, scelta2);
+  const { colonne, righe } = fissa || disposizioneDelClimaRapido(quante2, gw / gh);
   const cw = (gw - (colonne - 1) * spazio) / colonne;
   const ch = (gh - (righe - 1) * spazio) / righe;
-  const h = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
-  const w = Math.min(cw, h * CARTA_LARGA, Math.max(400, gw * 0.46));
-  return { colonne, righe, w: Math.max(0, Math.floor(w)), h: Math.max(0, Math.floor(h)) };
+  const alta1 = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
+  const larga1 = Math.min(cw, alta1 * CARTA_LARGA, Math.max(400, gw * 0.46));
+  const h = Math.max(0, Math.floor(alta1));
+  const w = Math.max(0, Math.floor(larga1));
+  const piene = fissa ? fissa.piene : righe;
+  const serve = piene > righe ? piene * h + (piene - 1) * spazio + RESPIRO + 2 : 0;
+  return { colonne, righe, w, h, serve };
+}
+function grigliaRapidaScelta(quante2, scelta2) {
+  const c = intero2(scelta2?.colonne, 0);
+  const r = intero2(scelta2?.righe, 0);
+  if (!c || !r) return null;
+  const n = intero2(quante2, 1);
+  const colonne = Math.min(c, n);
+  const piene = Math.ceil(n / colonne);
+  return { colonne, righe: Math.min(r, piene), piene };
 }
 function soglieDelClimaRapido(quante2) {
   const n = Math.min(intero2(quante2, 1), STANZE_DISPOSTE);
@@ -24880,8 +24900,13 @@ var ATTRIBUTI_VALVOLA = Object.freeze([
   "pi_heating_demand",
   "heating_demand",
   "opening_degree",
-  "position"
+  "position",
+  /* Versatile Thermostat «sopra una valvola» e la regolazione diretta della
+   * valvola; Netatmo, la richiesta di calore della stanza. */
+  "valve_open_percent",
+  "heating_power_request"
 ]);
+var GRUPPO = (valore) => valore && typeof valore === "object" && !Array.isArray(valore);
 function percentuale(valore) {
   const testo3 = pulito16(valore).toLowerCase();
   if (!testo3 || /^(unknown|unavailable|none)$/.test(testo3)) return null;
@@ -24899,6 +24924,11 @@ function aperturaDagliAttributi(attributi2) {
   for (const nome of ATTRIBUTI_VALVOLA) {
     if (attributi2[nome] === void 0 || attributi2[nome] === null) continue;
     const n = percentuale(attributi2[nome]);
+    if (n !== null) return n;
+  }
+  for (const gruppo of Object.values(attributi2)) {
+    if (!GRUPPO(gruppo)) continue;
+    const n = percentuale(gruppo.valve_open_percent);
     if (n !== null) return n;
   }
   return null;
@@ -27753,6 +27783,13 @@ function paginaPulita(input, indice = 0) {
     /* Come si vede una pagina Clima: le schede, o le azioni rapide del
      * popup Clima della plancia principale. */
     vista: scelta(dentro2.vista, VISTE_DEL_CLIMA, "schede"),
+    /* La griglia del Clima rapido: quanti posti, come le altre pagine
+     * (`GRIGLIE`), o 0 per la disposizione automatica di sempre, che sceglie
+     * colonne e righe dalla forma dello schermo. «Devi dare la possibilita' di
+     * scegliere organizzazione tipo 3x3, 4x3, 2x2 come per tutte le altre
+     * cose.» E' un campo suo, non `griglia`: quella c'e' sempre (sei, di
+     * serie) e cambierebbe la pagina di chi non ha mai scelto niente. */
+    grigliaRapida: GRIGLIE[Number(dentro2.grigliaRapida)] ? Number(dentro2.grigliaRapida) : 0,
     /* In che ordine stanno le luci della pagina «Tutte le luci», e — con
      * «A mano» — la fila scelta. Le luci che la plancia di origine non ha
      * piu' si lasciano a chi la legge (`luciInOrdine`): tornano al loro
@@ -37485,7 +37522,12 @@ function suggerimentoRapido(modo) {
     modes: NOMI_DEI_MODI_RAPIDI()
   });
 }
-var grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false };
+var grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false, scelta: null };
+function sceltaDellaGrigliaRapida(pagina) {
+  const n = Number(pagina?.grigliaRapida);
+  if (!GRIGLIE[n]) return null;
+  return grigliaDellaPagina({ griglia: n }, state25.verso || "orizzontale");
+}
 var SPAZIO_FRA_I_TASTI = () => state25.compatto ? 10 : 16;
 function misuraDeiNomi(nomi2) {
   let lunghezza = 0;
@@ -37498,7 +37540,7 @@ function misuraDeiNomi(nomi2) {
   return { lunghezza, parola };
 }
 function stileDellaGrigliaRapida(quante2, gw = grigliaRapida.w, gh = grigliaRapida.h, nomi2 = grigliaRapida.nomi) {
-  const m = misureDellaGrigliaRapida(quante2, gw, gh, SPAZIO_FRA_I_TASTI());
+  const m = misureDellaGrigliaRapida(quante2, gw, gh, SPAZIO_FRA_I_TASTI(), grigliaRapida.scelta);
   if (!m) return "";
   const { lunghezza, parola } = misuraDeiNomi(nomi2 || []);
   const t2 = testoDellaCartaRapida(m.w, m.h, lunghezza, parola, grigliaRapida.valvola);
@@ -37515,32 +37557,40 @@ function misuraLaGrigliaRapida(nodo) {
   const nomi2 = [...tasti.querySelectorAll(".mu-cr-nome")].map((n) => n.textContent);
   const quante2 = tasti.children.length;
   grigliaRapida.valvola = Boolean(tasti.querySelector(".mu-cr-valvola"));
-  const chiave = `${w}|${quante2}|${nomi2.join("|")}|${state25.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}`;
+  const scelta2 = grigliaRapida.scelta;
+  const chiave = `${w}|${quante2}|${nomi2.join("|")}|${state25.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}|${scelta2 ? `${scelta2.colonne}x${scelta2.righe}` : "auto"}`;
   if (chiave !== grigliaRapida.chiave) {
     grigliaRapida.chiave = chiave;
     grigliaRapida.minimo = 0;
+    grigliaRapida.carte = 0;
     if (griglia2.style.minHeight) {
       griglia2.style.minHeight = "";
       h = Math.round(griglia2.clientHeight);
     }
     const { lunghezza, parola } = misuraDeiNomi(nomi2);
-    const serve = altezzaPerIlTesto(
+    const perIlTesto = altezzaPerIlTesto(
       quante2,
       w,
       h,
       SPAZIO_FRA_I_TASTI(),
       lunghezza,
       parola,
-      grigliaRapida.valvola
+      grigliaRapida.valvola,
+      scelta2
     );
-    if (serve) {
-      grigliaRapida.minimo = serve;
+    const carte = perIlTesto || h;
+    const fuori = scelta2 ? misureDellaGrigliaRapida(quante2, w, carte, SPAZIO_FRA_I_TASTI(), scelta2)?.serve || 0 : 0;
+    const minimo = Math.max(perIlTesto, fuori);
+    if (minimo) {
+      grigliaRapida.minimo = minimo;
+      grigliaRapida.carte = carte;
       griglia2.style.minHeight = `${grigliaRapida.minimo}px`;
-      h = Math.round(griglia2.clientHeight);
+      h = carte;
     }
-  } else if (grigliaRapida.minimo && griglia2.style.minHeight !== `${grigliaRapida.minimo}px`) {
-    griglia2.style.minHeight = `${grigliaRapida.minimo}px`;
-    h = Math.round(griglia2.clientHeight);
+  } else if (grigliaRapida.minimo) {
+    if (griglia2.style.minHeight !== `${grigliaRapida.minimo}px`)
+      griglia2.style.minHeight = `${grigliaRapida.minimo}px`;
+    h = grigliaRapida.carte || Math.round(griglia2.clientHeight);
   }
   grigliaRapida.w = w;
   grigliaRapida.h = h;
@@ -37556,7 +37606,8 @@ function paginaClimaRapido(pagina) {
     ([z, d, parola, acc]) => `<button type="button" role="tab" class="${z === modo ? "si" : ""}" style="--acc:${acc}" data-mu-zona="${z}" aria-selected="${z === modo}">${disegno(d, 22, `zona-${z}`)}${esc(parola)}</button>`
   ).join("")}</div>`;
   const unita2 = unitaDelClimaRapido(state25.fonte?.clima || [], modo);
-  const quante2 = unita2.length <= STANZE_DISPOSTE ? `mu-cr-n${unita2.length}` : "mu-cr-tante";
+  grigliaRapida.scelta = sceltaDellaGrigliaRapida(pagina);
+  const quante2 = unita2.length <= STANZE_DISPOSTE ? `mu-cr-n${unita2.length}` : grigliaRapida.scelta ? `mu-cr-n${STANZE_DISPOSTE}` : "mu-cr-tante";
   const valvole = unita2.map(valvolaDelTastoRapido);
   grigliaRapida.valvola = valvole.some(Boolean);
   const stileRapido = stileDellaGrigliaRapida(unita2.length);

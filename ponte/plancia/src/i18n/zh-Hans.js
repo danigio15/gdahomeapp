@@ -5591,6 +5591,8 @@ export default Object.freeze({
   "from the dashboard": "来自仪表板",
   "Grid exchange": "与电网交换",
   "House consumption": "家庭用电",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "每行几个房间、屏幕上几行；其余的滚动显示。竖屏时列和行互换。自动：按屏幕形状选择",
   "How many cards on screen; the rest scroll": "屏幕上显示几张卡片；其余可滚动",
   "How many slots, and how big. In portrait columns and rows swap":
     "格子数量和大小。竖屏时行列互换",

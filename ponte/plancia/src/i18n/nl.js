@@ -5711,6 +5711,8 @@ export default Object.freeze({
   "from the dashboard": "uit het dashboard",
   "Grid exchange": "Uitwisseling met het net",
   "House consumption": "Verbruik van het huis",
+  "How many rooms per row and how many rows on screen; the rest scroll. In portrait columns and rows swap. Automatic: chosen by the screen shape":
+    "Hoeveel kamers per rij en hoeveel rijen op het scherm; de rest scrolt. Staand wisselen kolommen en rijen. Automatisch: gekozen door de schermvorm",
   "How many cards on screen; the rest scroll": "Hoeveel kaarten op het scherm; de rest scrolt",
   "How many slots, and how big. In portrait columns and rows swap":
     "Hoeveel plekken en hoe groot. Staand wisselen kolommen en rijen",

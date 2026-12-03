@@ -689,6 +689,13 @@ export function paginaPulita(input, indice = 0) {
     /* Come si vede una pagina Clima: le schede, o le azioni rapide del
      * popup Clima della plancia principale. */
     vista: scelta(dentro.vista, VISTE_DEL_CLIMA, "schede"),
+    /* La griglia del Clima rapido: quanti posti, come le altre pagine
+     * (`GRIGLIE`), o 0 per la disposizione automatica di sempre, che sceglie
+     * colonne e righe dalla forma dello schermo. «Devi dare la possibilita' di
+     * scegliere organizzazione tipo 3x3, 4x3, 2x2 come per tutte le altre
+     * cose.» E' un campo suo, non `griglia`: quella c'e' sempre (sei, di
+     * serie) e cambierebbe la pagina di chi non ha mai scelto niente. */
+    grigliaRapida: GRIGLIE[Number(dentro.grigliaRapida)] ? Number(dentro.grigliaRapida) : 0,
     /* In che ordine stanno le luci della pagina «Tutte le luci», e — con
      * «A mano» — la fila scelta. Le luci che la plancia di origine non ha
      * piu' si lasciano a chi la legge (`luciInOrdine`): tornano al loro

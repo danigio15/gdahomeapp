@@ -22,6 +22,7 @@ import 'package:gdahome/casa/la_finestra.dart';
 import 'package:gdahome/casa/la_guardia.dart';
 import 'package:gdahome/casa/novita.dart';
 import 'package:gdahome/main.dart';
+import 'package:gdahome/muro/sul_muro.dart';
 import 'package:gdahome/plancia/pannello.dart';
 import 'package:gdahome/plancia/servitore_qui/qui.dart';
 import 'package:gdahome/ponte/filo.dart';
@@ -323,6 +324,24 @@ Un paragrafo che non e' un punto.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await _unPo(tester);
       expect(find.byKey(const Key('novita-foglio')), findsOneWidget);
+
+      await _chiudi(tester, collegamento);
+    });
+
+    testWidgets('sul pannello a muro non compare', (tester) async {
+      _telefono(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final impostazioni = await _impostazioni(
+        DispensaInMemoria('{"novita_viste":"1.0.0"}'),
+      );
+      final collegamento = await _unaCasa(tester);
+      sulMuro = true;
+      addTearDown(() => sulMuro = false);
+
+      await tester.pumpWidget(_lApp(collegamento, impostazioni));
+      await _unPo(tester);
+      await _unPo(tester);
+      expect(find.byKey(const Key('novita-foglio')), findsNothing);
 
       await _chiudi(tester, collegamento);
     });
