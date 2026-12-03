@@ -14,6 +14,14 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.86
+
+- **Analisi hardware, il cambio di pagina misurato sul pannello.** Una
+  misura nuova, «Il cambio di pagina»: la plancia si ricarica, si passa da
+  una scheda all'altra due volte (la prima e la seconda) e si legge quanto
+  ci mette e dove va il tempo (codice, disegno, immagini). Serve a capire
+  perché il primo cambio di scheda è lento su un pannello.
+
 ## 1.19.85
 
 - **Pannelli a muro, solo gli stati che servono, di serie.** La casella

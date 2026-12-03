@@ -8,6 +8,14 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.41
+
+- **Android Auto, in navigazione i tasti a sinistra si tolgono.** Sulla
+  mappa restano libere le indicazioni stradali: rimane il solo Menu, e gli
+  altri tasti tornano per qualche secondo toccando la mappa (o quando parte
+  la guida, o tornando dal Menu). Sulle auto con la sola manopola tutto
+  come prima.
+
 ## 1.19.40
 
 - **GdAHome Muro, niente scheda Novità.** Sui pannelli a muro la scheda
