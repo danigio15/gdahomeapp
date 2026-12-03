@@ -2300,18 +2300,20 @@ function iconaRapidaComeAlMuro(unita, { acceso, freddo }) {
 /* La valvola termostatica del termosifone (#300), sotto il nome: la barretta
  * piena quanto e' aperta e il numero, come sul pannello a muro. «Fai uscire
  * anche la percentuale di apertura della valvola.» Il tocco non cambia. */
-function rigaDellaValvolaRapida(unita, stato) {
+function rigaDellaValvolaRapida(unita, stato, finestra = false) {
   const valvola = letturaValvola({
     stato: unita.valvola ? resolvedState(unita.valvola, allStates()) : null,
     attributi: stato?.attributes || null,
   });
-  if (!valvola) return "";
-  const parole = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
-  return `<span class="ns-cr-valvola" aria-label="${esc(parole)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+  if (!valvola) return finestra ? rigaDellaFinestraRapida() : "";
+  let parole = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  if (finestra) parole = `${t("Finestra aperta", "Window open")}, ${parole}`;
+  return `<span class="ns-cr-valvola${finestra ? " ns-cr-con-finestra" : ""}" aria-label="${esc(parole)}">${finestra ? FINESTRA_RAPIDA : ""}<i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
 }
 
-/* Con la finestra aperta, al posto della valvola (che il termostato tiene
- * chiusa): «metti anche se la finestra e' aperta». */
+/* La finestra aperta: «metti anche se la finestra e' aperta», e «la barra
+ * della valvola deve uscire lo stesso». Con la valvola, l'icona della finestra
+ * davanti alla barra; senza, la scritta intera. */
 const FINESTRA_RAPIDA = '<svg class="ns-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
 
 function rigaDellaFinestraRapida() {
@@ -2446,7 +2448,7 @@ function tastoRapido(unita, states) {
     `${qui ? `<span class="ns-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_RAPIDO}${esc(qui)}</span>` : ""}` +
     `<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita, { acceso, freddo })}</span>` +
     `<span class="ns-clima-btn-name">${esc(nome)}</span>` +
-    (finestra ? rigaDellaFinestraRapida() : rigaDellaValvolaRapida(unita, stato));
+    rigaDellaValvolaRapida(unita, stato, finestra);
   return tasto;
 }
 
@@ -2828,6 +2830,7 @@ html[data-theme="dark"] #quick-clima-modal .ns-clima-btn.ns-cr:not(.on-clima):no
 #quick-clima-modal .ns-clima-btn.on-clima .ns-cr-valvola i::after,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-valvola i::after{background:#fff}
 html[data-theme="dark"] #quick-clima-modal .ns-clima-btn.ns-cr:not(.on-clima):not(.on-heat) .ns-cr-valvola{color:#cbd5e1}
 #quick-clima-modal .ns-cr-finestra{justify-content:center;gap:5px}
+#quick-clima-modal .ns-cr-con-finestra .ns-cr-icofin{flex:none;width:1.3em;height:1.3em}
 #quick-clima-modal .ns-cr-finestra .ns-cr-icofin{flex:none;width:1.3em;height:1.3em}
 #quick-clima-modal .ns-cr-finestra b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #quick-clima-modal .ns-clima-btn.on-clima .ns-cr-ambiente,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-ambiente{color:rgba(255,255,255,.92)}

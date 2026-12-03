@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-TAN2OARG.js";
+} from "./chunk-X4C24H6H.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-U4UUKTMG.js";
+} from "./chunk-XNLN6XN4.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -23926,7 +23926,13 @@ function finestraDelClima(attributi2) {
     a.hvac_off_reason,
     a.hvac_mode_reason
   ].map((m) => pulito12(m).toLowerCase());
-  const aperta = !scavalcata && ([gestore.window_state, gestore.window_auto_state, a.window_state, a.window_auto_state].some(eOn) || motivi.some((m) => MOTIVI_DELLA_FINESTRA.has(m)));
+  const stati = [
+    gestore.window_state,
+    gestore.window_auto_state,
+    a.window_state,
+    a.window_auto_state
+  ];
+  const aperta = !scavalcata && (stati.some(eOn) || motivi.some((m) => MOTIVI_DELLA_FINESTRA.has(m)));
   const voluto = aperta ? pulito12(oggetto2(a.requested_state).hvac_mode || a.saved_hvac_mode).toLowerCase() : "";
   return { aperta, voluto };
 }
@@ -37504,10 +37510,11 @@ function valvolaDelTastoRapido(unita2) {
   const propria = clean(unita2?.valvola);
   return letturaValvola({ stato: propria ? stato2(propria) : null, attributi: attributi(id) });
 }
-function rigaDellaValvola(valvola) {
-  if (!valvola) return "";
-  const parole2 = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
-  return `<span class="mu-cr-valvola" aria-label="${esc(parole2)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+function rigaDellaValvola(valvola, finestra5 = false) {
+  if (!valvola) return finestra5 ? rigaDellaFinestra() : "";
+  let parole2 = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  if (finestra5) parole2 = `${t("Finestra aperta", "Window open")}, ${parole2}`;
+  return `<span class="mu-cr-valvola${finestra5 ? " mu-cr-con-finestra" : ""}" aria-label="${esc(parole2)}">${finestra5 ? FINESTRA_DEL_TASTO : ""}<i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
 }
 var FINESTRA_DEL_TASTO = '<svg class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
 function rigaDellaFinestra() {
@@ -37528,7 +37535,7 @@ function tastoClimaRapido(unita2, modo, valvola = valvolaDelTastoRapido(unita2))
   const icona2 = iconaDelTastoRapido(id, unita2, stanza, { on, freddo });
   const qui = ambiente;
   const obiettivo2 = impostati || (qui ? "" : gradi4);
-  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${obiettivo2 ? `<span class="mu-cr-gradi" aria-label="${esc(t(`Impostati ${obiettivo2}`, `Set to ${obiettivo2}`))}">${esc(obiettivo2)}</span>` : ""}${qui ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span>${finestra5 ? rigaDellaFinestra() : rigaDellaValvola(valvola)}</button>`;
+  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${obiettivo2 ? `<span class="mu-cr-gradi" aria-label="${esc(t(`Impostati ${obiettivo2}`, `Set to ${obiettivo2}`))}">${esc(obiettivo2)}</span>` : ""}${qui ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola, finestra5)}</button>`;
 }
 function rigaTermicaDelMuro(voce2) {
   const id = voce2.entity;
@@ -41511,6 +41518,7 @@ ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola{color:rgba(255,255,
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i{background:rgba(255,255,255,.32)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i::after{background:#fff}
 ${MURO} .mu-cr-finestra{justify-content:center;gap:5px}
+${MURO} .mu-cr-con-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
 ${MURO} .mu-cr-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
 ${MURO} .mu-cr-finestra b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}

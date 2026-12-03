@@ -61,11 +61,13 @@ test("un termostato qualunque, senza attributi della finestra, non cambia", () =
   assert.equal(tastoDelClimaRapido({ state: "off", attributes: {} }, { modo: "caldo" }).acceso, false);
 });
 
-test("telefono e muro scrivono «Finestra aperta» al posto della valvola", () => {
+test("telefono e muro: la barra della valvola resta, con la finestra davanti", () => {
   const telefono = readFileSync(new URL("../src/sections/climate-thermal-section.js", import.meta.url), "utf8");
   const muro = readFileSync(new URL("../src/sections/plancia-a-muro-section.js", import.meta.url), "utf8");
-  assert.match(telefono, /finestra \? rigaDellaFinestraRapida\(\) : rigaDellaValvolaRapida\(unita, stato\)/);
-  assert.match(muro, /finestra \? rigaDellaFinestra\(\) : rigaDellaValvola\(valvola\)/);
+  assert.match(telefono, /rigaDellaValvolaRapida\(unita, stato, finestra\)/);
+  assert.match(telefono, /if \(!valvola\) return finestra \? rigaDellaFinestraRapida\(\) : "";/);
+  assert.match(muro, /\$\{rigaDellaValvola\(valvola, finestra\)\}/);
+  assert.match(muro, /if \(!valvola\) return finestra \? rigaDellaFinestra\(\) : "";/);
   /* Il tocco del Caldo decide acceso/spento come il tasto: rosso tocca e spegne. */
   const tocco = telefono.slice(telefono.indexOf("function toccoCaldoTermostato"));
   assert.match(tocco.slice(0, 1500), /tastoDelClimaRapido\(stato,/);

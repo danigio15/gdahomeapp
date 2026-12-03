@@ -2569,15 +2569,17 @@ function valvolaDelTastoRapido(unita) {
 
 /* La riga della valvola sotto il nome: la barretta piena quanto e' aperta, e
  * il numero. «Fai uscire anche la percentuale di apertura della valvola.» */
-function rigaDellaValvola(valvola) {
-  if (!valvola) return "";
-  const parole = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
-  return `<span class="mu-cr-valvola" aria-label="${esc(parole)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+function rigaDellaValvola(valvola, finestra = false) {
+  if (!valvola) return finestra ? rigaDellaFinestra() : "";
+  let parole = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  if (finestra) parole = `${t("Finestra aperta", "Window open")}, ${parole}`;
+  return `<span class="mu-cr-valvola${finestra ? " mu-cr-con-finestra" : ""}" aria-label="${esc(parole)}">${finestra ? FINESTRA_DEL_TASTO : ""}<i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
 }
 
-/* Con la finestra aperta, al posto della valvola (che il termostato tiene
- * chiusa): «metti anche se la finestra e' aperta». Stessa riga, stesso
- * spazio, cosi' la griglia non si muove. */
+/* La finestra aperta: «metti anche se la finestra e' aperta», e «la barra
+ * della valvola deve uscire lo stesso». Con la valvola, l'icona della finestra
+ * davanti alla barra, nella stessa riga (la griglia non si muove); senza, la
+ * scritta intera. */
 const FINESTRA_DEL_TASTO = '<svg class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
 
 function rigaDellaFinestra() {
@@ -2611,7 +2613,7 @@ function tastoClimaRapido(unita, modo, valvola = valvolaDelTastoRapido(unita)) {
     qui
       ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>`
       : ""
-  }${icona}<span class="mu-cr-nome">${esc(nome)}</span>${finestra ? rigaDellaFinestra() : rigaDellaValvola(valvola)}</button>`;
+  }${icona}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola, finestra)}</button>`;
 }
 
 /* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
@@ -8149,6 +8151,7 @@ ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola{color:rgba(255,255,
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i{background:rgba(255,255,255,.32)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i::after{background:#fff}
 ${MURO} .mu-cr-finestra{justify-content:center;gap:5px}
+${MURO} .mu-cr-con-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
 ${MURO} .mu-cr-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
 ${MURO} .mu-cr-finestra b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}

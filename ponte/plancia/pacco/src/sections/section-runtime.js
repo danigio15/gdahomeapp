@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-M5W4TBOZ.js";
+} from "../../chunk-HVQZCUOV.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-FYFTIOD6.js";
+} from "../../chunk-WZ5QORG6.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-JJGRVGNK.js";
+} from "../../chunk-QUYJZBL7.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-TAN2OARG.js";
+} from "../../chunk-X4C24H6H.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -805,7 +805,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-U4UUKTMG.js";
+} from "../../chunk-XNLN6XN4.js";
 import {
   pivotKey
 } from "../../chunk-6FKL3UJJ.js";
@@ -57920,14 +57920,15 @@ function iconaRapidaComeAlMuro(unita3, { acceso: acceso5, freddo }) {
   const bolla = acceso5 ? `<span class="ns-cr-bolla">${oggettoWidget(freddo ? "clima" : "caldo", freddo ? "❄️" : "🔥", `${dove3}-bolla`)}</span>` : "";
   return `<span class="ns-cr-icona" aria-hidden="true">${figura2}${bolla}</span>`;
 }
-function rigaDellaValvolaRapida(unita3, stato) {
+function rigaDellaValvolaRapida(unita3, stato, finestra3 = false) {
   const valvola = letturaValvola({
     stato: unita3.valvola ? resolvedState(unita3.valvola, allStates()) : null,
     attributi: stato?.attributes || null
   });
-  if (!valvola) return "";
-  const parole5 = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
-  return `<span class="ns-cr-valvola" aria-label="${esc(parole5)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+  if (!valvola) return finestra3 ? rigaDellaFinestraRapida() : "";
+  let parole5 = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  if (finestra3) parole5 = `${t("Finestra aperta", "Window open")}, ${parole5}`;
+  return `<span class="ns-cr-valvola${finestra3 ? " ns-cr-con-finestra" : ""}" aria-label="${esc(parole5)}">${finestra3 ? FINESTRA_RAPIDA : ""}<i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
 }
 var FINESTRA_RAPIDA = '<svg class="ns-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
 function rigaDellaFinestraRapida() {
@@ -58013,7 +58014,7 @@ function tastoRapido(unita3, states) {
   const qui = ambiente;
   const obiettivo = impostati || (qui ? "" : gradi10);
   tasto6.setAttribute("aria-pressed", String(Boolean(acceso5)));
-  tasto6.innerHTML = `${obiettivo ? `<span class="ns-clima-btn-temp" aria-label="${esc(t(`Impostati ${obiettivo}`, `Set to ${obiettivo}`))}">${esc(obiettivo)}</span>` : ""}${qui ? `<span class="ns-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_RAPIDO}${esc(qui)}</span>` : ""}<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita3, { acceso: acceso5, freddo })}</span><span class="ns-clima-btn-name">${esc(nome)}</span>` + (finestra3 ? rigaDellaFinestraRapida() : rigaDellaValvolaRapida(unita3, stato));
+  tasto6.innerHTML = `${obiettivo ? `<span class="ns-clima-btn-temp" aria-label="${esc(t(`Impostati ${obiettivo}`, `Set to ${obiettivo}`))}">${esc(obiettivo)}</span>` : ""}${qui ? `<span class="ns-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_RAPIDO}${esc(qui)}</span>` : ""}<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita3, { acceso: acceso5, freddo })}</span><span class="ns-clima-btn-name">${esc(nome)}</span>` + rigaDellaValvolaRapida(unita3, stato, finestra3);
   return tasto6;
 }
 function disegnaClimaRapido() {
@@ -58302,6 +58303,7 @@ html[data-theme="dark"] #quick-clima-modal .ns-clima-btn.ns-cr:not(.on-clima):no
 #quick-clima-modal .ns-clima-btn.on-clima .ns-cr-valvola i::after,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-valvola i::after{background:#fff}
 html[data-theme="dark"] #quick-clima-modal .ns-clima-btn.ns-cr:not(.on-clima):not(.on-heat) .ns-cr-valvola{color:#cbd5e1}
 #quick-clima-modal .ns-cr-finestra{justify-content:center;gap:5px}
+#quick-clima-modal .ns-cr-con-finestra .ns-cr-icofin{flex:none;width:1.3em;height:1.3em}
 #quick-clima-modal .ns-cr-finestra .ns-cr-icofin{flex:none;width:1.3em;height:1.3em}
 #quick-clima-modal .ns-cr-finestra b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #quick-clima-modal .ns-clima-btn.on-clima .ns-cr-ambiente,#quick-clima-modal .ns-clima-btn.on-heat .ns-cr-ambiente{color:rgba(255,255,255,.92)}
