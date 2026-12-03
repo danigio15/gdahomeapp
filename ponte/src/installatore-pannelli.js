@@ -1857,14 +1857,47 @@ export class Installatore {
   }
 
   /* «Disegna le pagine di nascosto dopo l'avvio» si accende solo se serve
-   * davvero: qui la prova. La prima apertura costa solo dopo che l'app
-   * parte (la scheda video prepara i suoi strumenti), quindi l'app si
-   * riavvia due volte: la prima si aprono le pagine cosi' com'e', la seconda
-   * dopo il riscaldamento (`__dmMuroRiscalda`, che va anche con l'interruttore
-   * spento). Le pagine si aprono una volta sola, nello stesso ordine. */
-  async _ilRiscaldamentoMisurato(indirizzo, { secondi = 330 } = {}) {
+   * davvero: qui la prova. La prima analisi l'ha detto: riavviare l'app non
+   * rifa' la prima volta lenta (Clima 6,5 s appena aggiornata, 1,0 s dopo un
+   * riavvio). Il sospetto: la cache dei disegni della scheda video
+   * (`code_cache/com.android.opengl.shaders_cache`), che Android butta a ogni
+   * aggiornamento dell'app. Quindi tre giri, l'app riavviata ogni volta: come
+   * di solito; con la cache svuotata (come dopo un aggiornamento); con la
+   * cache svuotata e il riscaldamento (`__dmMuroRiscalda`, che va anche con
+   * l'interruttore spento). Le pagine si aprono una volta sola, nello stesso
+   * ordine. */
+  async _ilRiscaldamentoMisurato(indirizzo, { secondi = 480 } = {}) {
     const fine = Date.now() + secondi * 1000;
-    const giro = async (riscalda) => {
+    const pacchetto = this.muroPackage;
+    const cache = [`/data/user_de/0/${pacchetto}/code_cache`, `/data/data/${pacchetto}/code_cache`];
+    /* La cache svuotata ad app ferma (se no la riscrive): torna i KB che
+     * c'erano, o null se non si e' potuto (senza root). */
+    const svuota = async () => {
+      await this.adb
+        .shell(indirizzo, `am force-stop ${pacchetto}`, { root: false })
+        .catch(() => {});
+      const detto = String(
+        await this.adb
+          .shell(
+            indirizzo,
+            `du -sk ${cache.join(" ")} 2>/dev/null; rm -rf ${cache.map((c) => `${c}/*`).join(" ")} && echo svuotata`,
+            { root: true },
+          )
+          .catch(() => ""),
+      );
+      if (!/svuotata/.test(detto)) return null;
+      return detto
+        .split("\n")
+        .map((r) => Number.parseInt(r, 10))
+        .filter((n) => Number.isFinite(n))
+        .reduce((a, b) => a + b, 0);
+    };
+    const giro = async (riscalda, { svuotata = false } = {}) => {
+      let kb = null;
+      if (svuotata) {
+        kb = await svuota();
+        if (kb === null) return { errore: "la cache non si svuota (serve root)" };
+      }
       await this._riapriIlMuro(indirizzo);
       await dorme(5000);
       let plancia = "GdAHome Muro non gira";
@@ -1911,7 +1944,7 @@ export class Installatore {
           misure.push({ nome: l.nome, misura });
           await dorme(1500);
         }
-        return { misure, riscaldo };
+        return { misure, riscaldo, kb };
       } finally {
         await plancia.chiudi();
       }
@@ -1923,10 +1956,11 @@ export class Installatore {
       const prova = await this._apriLaPlancia(indirizzo);
       if (typeof prova === "string") return prova;
       await prova.chiudi();
-      const senza = await giro(false);
-      if (senza.errore) return `senza: ${senza.errore}`;
-      const con = await giro(true);
-      return righeDelRiscaldamento(senza, con).join("\n");
+      const solito = await giro(false);
+      if (solito.errore) return `come di solito: ${solito.errore}`;
+      const svuotata = await giro(false, { svuotata: true });
+      const riscaldata = svuotata.errore ? {} : await giro(true, { svuotata: true });
+      return righeDelRiscaldamento({ solito, svuotata, riscaldata }).join("\n");
     } catch (errore) {
       return `non riuscita (${errore.message || errore})`;
     }
@@ -4619,12 +4653,12 @@ export class Installatore {
       () => this._ilCambioDiPagina(indirizzo),
       540_000,
     );
-    /* Il riscaldamento delle pagine: riavvia l'app due volte, per ultimo
+    /* Il riscaldamento delle pagine: riavvia l'app tre volte, per ultimo
      * fra le cose del pannello. */
     await parte(
-      "Il riscaldamento delle pagine (l'app si riavvia due volte)",
+      "Il riscaldamento delle pagine (l'app si riavvia tre volte)",
       () => this._ilRiscaldamentoMisurato(indirizzo),
-      360_000,
+      510_000,
     );
     if (casa) await parte("Velocita' della rete", () => this._misuraLaRete(indirizzo), 120_000);
     if (smetti() && !perso)
@@ -5368,7 +5402,7 @@ const ms = (secondi) => Math.round((Number(secondi) || 0) * 1000);
  * senza e con, e il verdetto. Si guarda la pagina piu' lenta e il totale:
  * conviene se la piu' lenta scende di almeno un secondo e il totale non
  * cresce. */
-export function righeDelRiscaldamento(senza = {}, con = {}) {
+export function righeDelRiscaldamento({ solito = {}, svuotata = {}, riscaldata = {} } = {}) {
   const tempi = (giro) =>
     (giro.misure || []).map(({ nome, misura }) => ({
       nome,
@@ -5376,25 +5410,47 @@ export function righeDelRiscaldamento(senza = {}, con = {}) {
     }));
   const riga = (tutti) =>
     tutti.map((p) => `${p.nome} ${p.ms === null ? "?" : `${p.ms} ms`}`).join(" · ");
-  const a = tempi(senza);
-  const b = tempi(con);
   const somma = (x) => x.reduce((s, p) => s + (p.ms || 0), 0);
   const peggiore = (x) => Math.max(0, ...x.map((p) => p.ms || 0));
-  const righe = [
-    `senza riscaldamento: ${riga(a) || "niente"} · in tutto ${somma(a)} ms`,
-    con.errore
-      ? `con il riscaldamento: ${con.errore}`
-      : `con il riscaldamento: ${riga(b) || "niente"} · in tutto ${somma(b)} ms` +
-        (con.riscaldo && !con.riscaldo.errore
-          ? ` (prima, di nascosto: ${con.riscaldo.pagine} pagine in ${con.riscaldo.ms} ms)`
-          : ""),
-  ];
-  if (con.errore || !a.length || !b.length) return righe;
-  const scende = peggiore(a) - peggiore(b);
+  const descrivi = (titolo, giro, coda = "") =>
+    giro.errore
+      ? `${titolo}: ${giro.errore}`
+      : `${titolo}: ${riga(tempi(giro)) || "niente"} · in tutto ${somma(tempi(giro))} ms${coda}`;
+  const a = tempi(solito);
+  const b = tempi(svuotata);
+  const c = tempi(riscaldata);
+  const righe = [descrivi("come di solito (app riavviata)", solito)];
+  if (svuotata.errore || svuotata.misure)
+    righe.push(
+      descrivi(
+        "come dopo un aggiornamento (cache dei disegni svuotata)",
+        svuotata,
+        Number.isFinite(svuotata.kb) ? ` (la cache era di ${svuotata.kb} KB)` : "",
+      ),
+    );
+  if (riscaldata.errore || riscaldata.misure)
+    righe.push(
+      descrivi(
+        "dopo un aggiornamento, col riscaldamento",
+        riscaldata,
+        riscaldata.riscaldo && !riscaldata.riscaldo.errore
+          ? ` (prima, di nascosto: ${riscaldata.riscaldo.pagine} pagine in ${riscaldata.riscaldo.ms} ms)`
+          : "",
+      ),
+    );
+  if (!a.length || !b.length) return righe;
+  const sale = peggiore(b) - peggiore(a);
   righe.push(
-    scende >= 1000 && somma(b) <= somma(a)
-      ? `verdetto: conviene (la pagina piu' lenta da ${peggiore(a)} a ${peggiore(b)} ms): «Prepara le pagine all'avvio» si puo' accendere`
-      : `verdetto: non conviene (la pagina piu' lenta da ${peggiore(a)} a ${peggiore(b)} ms): «Prepara le pagine all'avvio» resta spento`,
+    sale >= 1000
+      ? `la causa: la cache dei disegni della scheda video, che Android butta a ogni aggiornamento dell'app (la pagina piu' lenta da ${peggiore(a)} a ${peggiore(b)} ms)`
+      : `la causa non e' la cache dei disegni: svuotarla non rifa' la prima volta lenta (la pagina piu' lenta da ${peggiore(a)} a ${peggiore(b)} ms)`,
+  );
+  if (riscaldata.errore || !c.length) return righe;
+  const scende = peggiore(b) - peggiore(c);
+  righe.push(
+    sale >= 1000 && scende >= 1000 && somma(c) <= somma(b)
+      ? `verdetto: conviene riscaldare dopo un aggiornamento (la pagina piu' lenta da ${peggiore(b)} a ${peggiore(c)} ms)`
+      : `verdetto: non conviene (dopo un aggiornamento la pagina piu' lenta da ${peggiore(b)} a ${peggiore(c)} ms): «Prepara le pagine all'avvio» resta spento`,
   );
   return righe;
 }
