@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import { finestraDelClima, tastoDelClimaRapido } from "../src/core/clima-rapido.js";
+
+/* «Metti anche se la finestra e' aperta; e se con la finestra aperta tocco,
+ * deve diventare rosso, non grigio: ci pensa Versatile Thermostat a chiudere
+ * la valvola». Con la finestra aperta VTherm mette il termostato su «off» ma
+ * tiene in requested_state quello che gli si e' chiesto: il tasto segue la
+ * richiesta, non lo spento della finestra. */
+
+const vtherm = (state, { finestra = "on", chiesto = "heat", scavalcata = false } = {}) => ({
+  state,
+  attributes: {
+    current_temperature: 19.5,
+    temperature: 7,
+    window_manager: { window_state: finestra, is_window_bypass: scavalcata },
+    specific_states: { hvac_off_reason: finestra === "on" ? "hvac_off_window_detection" : null },
+    requested_state: { hvac_mode: chiesto, target_temperature: 21 },
+  },
+});
+
+test("VTherm con la finestra aperta e il caldo chiesto: tasto acceso, finestra aperta", () => {
+  const tasto = tastoDelClimaRapido(vtherm("off"), { modo: "caldo" });
+  assert.equal(tasto.finestra, true);
+  assert.equal(tasto.acceso, true);
+});
+
+test("VTherm con la finestra aperta e lo spento chiesto: tasto spento", () => {
+  const tasto = tastoDelClimaRapido(vtherm("off", { chiesto: "off" }), { modo: "caldo" });
+  assert.equal(tasto.finestra, true);
+  assert.equal(tasto.acceso, false);
+});
+
+test("con la finestra aperta i gradi impostati sono quelli chiesti, non quelli della finestra", () => {
+  const tasto = tastoDelClimaRapido(vtherm("off"), { modo: "caldo" });
+  assert.match(String(tasto.impostati), /21/);
+});
+
+test("finestra chiusa o scavalcata: il tasto torna quello di sempre", () => {
+  const chiusa = tastoDelClimaRapido(vtherm("heat", { finestra: "off" }), { modo: "caldo" });
+  assert.equal(chiusa.finestra, false);
+  assert.equal(chiusa.acceso, true);
+  const scavalcata = tastoDelClimaRapido(vtherm("heat", { scavalcata: true }), { modo: "caldo" });
+  assert.equal(scavalcata.finestra, false);
+});
+
+test("le versioni vecchie di VTherm: window_state e saved_hvac_mode in cima", () => {
+  const vecchio = {
+    state: "off",
+    attributes: { window_state: "on", hvac_off_reason: "window_detection", saved_hvac_mode: "heat" },
+  };
+  assert.deepEqual(finestraDelClima(vecchio.attributes), { aperta: true, voluto: "heat" });
+  assert.equal(tastoDelClimaRapido(vecchio, { modo: "caldo" }).acceso, true);
+});
+
+test("un termostato qualunque, senza attributi della finestra, non cambia", () => {
+  assert.deepEqual(finestraDelClima({ temperature: 20 }), { aperta: false, voluto: "" });
+  assert.deepEqual(finestraDelClima(null), { aperta: false, voluto: "" });
+  assert.equal(tastoDelClimaRapido({ state: "off", attributes: {} }, { modo: "caldo" }).acceso, false);
+});
+
+test("telefono e muro scrivono «Finestra aperta» al posto della valvola", () => {
+  const telefono = readFileSync(new URL("../src/sections/climate-thermal-section.js", import.meta.url), "utf8");
+  const muro = readFileSync(new URL("../src/sections/plancia-a-muro-section.js", import.meta.url), "utf8");
+  assert.match(telefono, /finestra \? rigaDellaFinestraRapida\(\) : rigaDellaValvolaRapida\(unita, stato\)/);
+  assert.match(muro, /finestra \? rigaDellaFinestra\(\) : rigaDellaValvola\(valvola\)/);
+  /* Il tocco del Caldo decide acceso/spento come il tasto: rosso tocca e spegne. */
+  const tocco = telefono.slice(telefono.indexOf("function toccoCaldoTermostato"));
+  assert.match(tocco.slice(0, 1500), /tastoDelClimaRapido\(stato,/);
+});

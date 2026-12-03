@@ -2575,9 +2575,25 @@ function rigaDellaValvola(valvola) {
   return `<span class="mu-cr-valvola" aria-label="${esc(parole)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
 }
 
+/* Con la finestra aperta, al posto della valvola (che il termostato tiene
+ * chiusa): «metti anche se la finestra e' aperta». Stessa riga, stesso
+ * spazio, cosi' la griglia non si muove. */
+const FINESTRA_DEL_TASTO = '<svg class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
+
+function rigaDellaFinestra() {
+  return `<span class="mu-cr-valvola mu-cr-finestra">${FINESTRA_DEL_TASTO}<b>${esc(t("Finestra aperta", "Window open"))}</b></span>`;
+}
+
 function tastoClimaRapido(unita, modo, valvola = valvolaDelTastoRapido(unita)) {
   const id = clean(unita.entity);
-  const { acceso: on, freddo, gradi, impostati, ambiente } = comeStaIlTastoRapido(unita, modo);
+  const {
+    acceso: on,
+    freddo,
+    gradi,
+    impostati,
+    ambiente,
+    finestra,
+  } = comeStaIlTastoRapido(unita, modo);
   const stanza = stanzaDellUnita(unita);
   const nome = clean(unita.name) || clean(stanza?.name) || nomeDi(id);
   const icona = iconaDelTastoRapido(id, unita, stanza, { on, freddo });
@@ -2595,7 +2611,7 @@ function tastoClimaRapido(unita, modo, valvola = valvolaDelTastoRapido(unita)) {
     qui
       ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>`
       : ""
-  }${icona}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola)}</button>`;
+  }${icona}<span class="mu-cr-nome">${esc(nome)}</span>${finestra ? rigaDellaFinestra() : rigaDellaValvola(valvola)}</button>`;
 }
 
 /* Una voce termica del Caldo: l'icona, il nome, e ON / OFF / N/D col «da
@@ -8132,6 +8148,9 @@ ${MURO} .mu-cr-valvola b{flex:none;font-weight:700;min-width:3ch;text-align:righ
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola{color:rgba(255,255,255,.95)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i{background:rgba(255,255,255,.32)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i::after{background:#fff}
+${MURO} .mu-cr-finestra{justify-content:center;gap:5px}
+${MURO} .mu-cr-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
+${MURO} .mu-cr-finestra b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
 ${MURO}[data-compatto="1"] .mu-cr{gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-tasti{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}

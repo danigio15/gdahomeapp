@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-JYWKI477.js";
+} from "./chunk-TAN2OARG.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-HM4PNYYP.js";
+} from "./chunk-U4UUKTMG.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -22506,20 +22506,20 @@ var senzaSegni = (testo3) => String(testo3 ?? "").normalize("NFD").replace(/[\u0
 function voceDiAlexaDevices(stato3) {
   const entita3 = String(stato3?.entity_id ?? "");
   if (!NOTIFICA.test(entita3)) return null;
-  const oggetto2 = entita3.slice("notify.".length);
+  const oggetto3 = entita3.slice("notify.".length);
   const nome = String(stato3?.attributes?.friendly_name ?? "").trim();
   const parole2 = senzaSegni(nome).split(/[^a-z0-9]+/).filter(Boolean);
   for (const [voce2, elenco8] of Object.entries(PAROLE_DELLE_VOCI)) {
     for (const parola of elenco8) {
-      if (oggetto2.endsWith(`_${parola}`)) {
-        const base = oggetto2.slice(0, -parola.length - 1);
+      if (oggetto3.endsWith(`_${parola}`)) {
+        const base = oggetto3.slice(0, -parola.length - 1);
         const ultima = parole2.at(-1);
         const leggibile = ultima === parola || elenco8.includes(ultima) ? nome.split(/\s+/).slice(0, -1).join(" ") : nome;
         return { voce: voce2, base, nome: leggibile || base.replace(/_/g, " ") };
       }
     }
     if (parole2.length > 1 && elenco8.includes(parole2.at(-1)))
-      return { voce: voce2, base: oggetto2, nome: nome.split(/\s+/).slice(0, -1).join(" ") };
+      return { voce: voce2, base: oggetto3, nome: nome.split(/\s+/).slice(0, -1).join(" ") };
   }
   return null;
 }
@@ -23912,16 +23912,36 @@ function gradiConLaVirgola(valore) {
   const n = Math.round(Number(valore) * 10) / 10;
   return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
 }
+var MOTIVI_DELLA_FINESTRA = /* @__PURE__ */ new Set(["hvac_off_window_detection", "window_detection"]);
+var oggetto2 = (valore) => valore && typeof valore === "object" ? valore : {};
+var eOn = (valore) => pulito12(valore).toLowerCase() === "on";
+function finestraDelClima(attributi2) {
+  const a = oggetto2(attributi2);
+  const gestore = oggetto2(a.window_manager);
+  const speciali = oggetto2(a.specific_states);
+  const scavalcata = gestore.is_window_bypass === true || a.is_window_bypass === true;
+  const motivi = [
+    speciali.hvac_off_reason,
+    speciali.hvac_mode_reason,
+    a.hvac_off_reason,
+    a.hvac_mode_reason
+  ].map((m) => pulito12(m).toLowerCase());
+  const aperta = !scavalcata && ([gestore.window_state, gestore.window_auto_state, a.window_state, a.window_auto_state].some(eOn) || motivi.some((m) => MOTIVI_DELLA_FINESTRA.has(m)));
+  const voluto = aperta ? pulito12(oggetto2(a.requested_state).hvac_mode || a.saved_hvac_mode).toLowerCase() : "";
+  return { aperta, voluto };
+}
 function tastoDelClimaRapido(stato3, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito12(stato3?.state).toLowerCase();
   const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
-  const acceso2 = typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
+  const finestra5 = finestraDelClima(stato3?.attributes);
+  const acceso2 = finestra5.aperta && finestra5.voluto ? finestra5.voluto !== "off" : typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
   const freddo = modoDelClimaRapido(modo) === "freddo";
   let gradi4 = "";
   let impostati = "";
   let ambienteScritto = "";
   if (stato3) {
-    const obiettivo2 = stato3.attributes?.temperature;
+    const chiesto = oggetto2(stato3.attributes?.requested_state).target_temperature;
+    const obiettivo2 = finestra5.aperta && chiesto !== void 0 && chiesto !== null ? chiesto : stato3.attributes?.temperature;
     const ambiente = stato3.attributes?.current_temperature;
     const obiettivi = obiettiviDelClima(stato3.attributes, grezzo);
     if (acceso2 && obiettivi.doppio) gradi4 = obiettiviScritti(obiettivi);
@@ -23934,7 +23954,15 @@ function tastoDelClimaRapido(stato3, { modo = "freddo", accesoDaiWatt = null } =
     if (ambiente !== void 0 && ambiente !== null && Number.isFinite(Number(ambiente)))
       ambienteScritto = `${gradiConLaVirgola(ambiente)}°`;
   }
-  return { acceso: acceso2, perLEntita, freddo, gradi: gradi4, impostati, ambiente: ambienteScritto };
+  return {
+    acceso: acceso2,
+    perLEntita,
+    freddo,
+    gradi: gradi4,
+    impostati,
+    ambiente: ambienteScritto,
+    finestra: finestra5.aperta
+  };
 }
 function passiDelClimaRapido(entity, modo, { perUnita = {}, globale = null, attributi: attributi2 = null } = {}) {
   const zona = modoDelClimaRapido(modo);
@@ -37481,15 +37509,26 @@ function rigaDellaValvola(valvola) {
   const parole2 = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
   return `<span class="mu-cr-valvola" aria-label="${esc(parole2)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
 }
+var FINESTRA_DEL_TASTO = '<svg class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
+function rigaDellaFinestra() {
+  return `<span class="mu-cr-valvola mu-cr-finestra">${FINESTRA_DEL_TASTO}<b>${esc(t("Finestra aperta", "Window open"))}</b></span>`;
+}
 function tastoClimaRapido(unita2, modo, valvola = valvolaDelTastoRapido(unita2)) {
   const id = clean(unita2.entity);
-  const { acceso: on, freddo, gradi: gradi4, impostati, ambiente } = comeStaIlTastoRapido(unita2, modo);
+  const {
+    acceso: on,
+    freddo,
+    gradi: gradi4,
+    impostati,
+    ambiente,
+    finestra: finestra5
+  } = comeStaIlTastoRapido(unita2, modo);
   const stanza = stanzaDellUnita(unita2);
   const nome = clean(unita2.name) || clean(stanza?.name) || nomeDi3(id);
   const icona2 = iconaDelTastoRapido(id, unita2, stanza, { on, freddo });
   const qui = ambiente;
   const obiettivo2 = impostati || (qui ? "" : gradi4);
-  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${obiettivo2 ? `<span class="mu-cr-gradi" aria-label="${esc(t(`Impostati ${obiettivo2}`, `Set to ${obiettivo2}`))}">${esc(obiettivo2)}</span>` : ""}${qui ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola)}</button>`;
+  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${obiettivo2 ? `<span class="mu-cr-gradi" aria-label="${esc(t(`Impostati ${obiettivo2}`, `Set to ${obiettivo2}`))}">${esc(obiettivo2)}</span>` : ""}${qui ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span>${finestra5 ? rigaDellaFinestra() : rigaDellaValvola(valvola)}</button>`;
 }
 function rigaTermicaDelMuro(voce2) {
   const id = voce2.entity;
@@ -41471,6 +41510,9 @@ ${MURO} .mu-cr-valvola b{flex:none;font-weight:700;min-width:3ch;text-align:righ
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola{color:rgba(255,255,255,.95)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i{background:rgba(255,255,255,.32)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i::after{background:#fff}
+${MURO} .mu-cr-finestra{justify-content:center;gap:5px}
+${MURO} .mu-cr-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
+${MURO} .mu-cr-finestra b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
 ${MURO}[data-compatto="1"] .mu-cr{gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-tasti{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}

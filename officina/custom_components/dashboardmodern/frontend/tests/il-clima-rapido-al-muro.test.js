@@ -281,7 +281,7 @@ test("la valvola del termosifone ha la sua riga, e il nome entra lo stesso", () 
   assert.match(sezione, /function rigaDellaValvola\(valvola\)/);
   assert.match(
     sezione,
-    /<span class="mu-cr-nome">\$\{esc\(nome\)\}<\/span>\$\{rigaDellaValvola\(valvola\)\}/,
+    /<span class="mu-cr-nome">\$\{esc\(nome\)\}<\/span>\$\{finestra \? rigaDellaFinestra\(\) : rigaDellaValvola\(valvola\)\}/,
   );
   assert.match(sezione, /data-mu-fa="clima-rapido" data-mu-entita=/);
 });

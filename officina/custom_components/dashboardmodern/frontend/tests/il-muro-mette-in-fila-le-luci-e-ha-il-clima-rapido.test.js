@@ -342,6 +342,7 @@ test("il tasto: acceso, i gradi impostati e della stanza in Freddo e in Caldo, e
     gradi: "24°",
     impostati: "24°",
     ambiente: "26,4°",
+    finestra: false,
   });
   assert.equal(tastoDelClimaRapido(spento, { modo: "freddo" }).gradi, "23°");
   /* «Su clima caldo non si vedono i gradi impostati e quelli della stanza»:

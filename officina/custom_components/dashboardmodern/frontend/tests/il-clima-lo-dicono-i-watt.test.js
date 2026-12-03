@@ -127,9 +127,10 @@ test("i watt decidono anche in Home, nelle stanze e nei tasti", () => {
    * pannello a muro: i watt, se li sanno, prima di Home Assistant. */
   assert.match(rapido.slice(0, 900), /accesoDaiWatt: climaAccesoDaiWatt\(unita\.entity, states\)/);
   const nucleo = leggi("core/clima-rapido.js");
+  /* Con la finestra aperta conta quello che si e' chiesto al termostato. */
   assert.match(
     nucleo,
-    /const acceso = typeof accesoDaiWatt === "boolean" \? accesoDaiWatt : perLEntita;/,
+    /: typeof accesoDaiWatt === "boolean"\s*\? accesoDaiWatt\s*: perLEntita;/,
   );
   /* E quando la presa e Home Assistant non sono d'accordo, il tocco fa quello
    * che il tasto mostra. */
