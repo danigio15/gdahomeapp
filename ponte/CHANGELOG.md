@@ -14,6 +14,20 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.85
+
+- **Pannelli a muro, solo gli stati che servono, di serie.** La casella
+  «stati_al_muro» ora è accesa: al pannello arrivano subito le entità che
+  mostra, le altre al massimo ogni cinque minuti. Sui pannelli provati il
+  lavoro dell'app è sceso da circa il 12% a meno del 3%. Si può spegnere
+  dalla configurazione dell'add-on.
+- **Pannello a muro, la griglia del Clima rapido si sceglie.** Nella pagina
+  Clima con le azioni rapide c'è la voce «Griglia»: automatica come prima,
+  oppure 2×2, 3×2, 4×2, 3×3, 4×3 e le altre. Le stanze in più scorrono.
+- **La valvola dei termosifoni anche da Versatile Thermostat e Netatmo.**
+  L'apertura della valvola si legge anche da questi termostati, nel pannello
+  a muro e nel popup del Clima.
+
 ## 1.19.84
 
 - **Pannello a muro, la pagina Caldo entra tutta.** Con tante stanze le
