@@ -8628,6 +8628,6 @@ export default Object.freeze({
   "Producing": "Produceert",
   "Using": "Verbruikt",
   "Valve ${valvola.aperta}% open": "Klep ${valvola.aperta}% open",
-  "Prepare the pages at start-up": "Pagina's voorbereiden bij het opstarten",
-  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "Kort nadat de app start, tekent de tablet de pagina's één keer onzichtbaar: de eerste keer dat je ze opent verschijnen ze meteen. Op sommige tablets is de eerste keer openen anders traag",
+  "Prepare the pages after an update": "Pagina's voorbereiden na een update",
+  "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "Als de tablet-app wordt bijgewerkt, gooit Android de kant-en-klare tekeningen van de grafische kaart weg en wordt het eerste openen van een pagina traag (op sommige tablets tot 6 seconden). Kort na het opstarten tekent de tablet de pagina's één keer onzichtbaar",
 });

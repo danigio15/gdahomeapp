@@ -14,6 +14,19 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.91
+
+- **Plancia a muro, finestre aperte e chiuse.** I comandi e le schede del
+  muro dicono quello che dice il sensore: «Finestra aperta» e «Finestra
+  chiusa», «Porta aperta» e «Porta chiusa», «Aperto» e «Chiuso»,
+  «Movimento», come la plancia normale, non piu' «Acceso» e «Spento».
+- **Plancia a muro, la prima volta dopo un aggiornamento.** Quando l'app
+  del pannello si aggiorna, Android butta la cache dei disegni della scheda
+  video e la prima apertura di Clima passava da 1,3 a 6 secondi. Ora l'app
+  se ne accorge appena parte e la plancia disegna le pagine una volta di
+  nascosto: misurato, 2,5 secondi. Agli avvii normali non fa niente.
+  «Prepara le pagine dopo un aggiornamento», acceso di serie.
+
 ## 1.19.90
 
 - **Analisi hardware, la prima volta lenta.** La misura del riscaldamento

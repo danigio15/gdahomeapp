@@ -71,6 +71,8 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
      * `Servitore.margini`), come su Android 15.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
+        /* Prima che la WebView la riscriva: com'e' la cache dei disegni. */
+        LaCacheDeiDisegni.guarda(this)
         /* Prima che Flutter apra la cassaforte. */
         LaCassaforteSenzaErrori.sistema(this)
         motoreSuo =intent?.getBooleanExtra(MOTORE_SUO, false) == true
@@ -343,6 +345,7 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
                             mapOf(
                                 "luce" to (sensori?.getDefaultSensor(Sensor.TYPE_LIGHT) != null),
                                 "prossimita" to (sensori?.getDefaultSensor(Sensor.TYPE_PROXIMITY) != null),
+                                "disegniFreddi" to LaCacheDeiDisegni.freddaAllAvvio,
                             ),
                         )
                     }
