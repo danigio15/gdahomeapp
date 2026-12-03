@@ -14,6 +14,13 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.87
+
+- **Analisi hardware, il cambio di pagina anche col pannello a riposo.**
+  Con l'orologio, il cielo o la cornice delle foto le schede non ci sono, e
+  la misura diceva che il pannello non aveva due pagine fra cui cambiare.
+  Ora prima sveglia la plancia, come una mano, e poi misura.
+
 ## 1.19.86
 
 - **Analisi hardware, il cambio di pagina misurato sul pannello.** Una
