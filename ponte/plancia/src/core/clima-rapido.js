@@ -72,6 +72,51 @@ function gradiConLaVirgola(valore) {
   return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
 }
 
+/* I motivi per cui Versatile Thermostat dice di aver spento per la finestra:
+ * quello di adesso e quello delle versioni di prima. */
+const MOTIVI_DELLA_FINESTRA = new Set(["hvac_off_window_detection", "window_detection"]);
+
+const oggetto = (valore) => (valore && typeof valore === "object" ? valore : {});
+const eOn = (valore) => pulito(valore).toLowerCase() === "on";
+
+/**
+ * La finestra della stanza, come la racconta il termostato (Versatile
+ * Thermostat): `aperta` se il sensore della finestra (o il calo di
+ * temperatura che la fa pensare aperta) dice «on» e nessuno l'ha scavalcata;
+ * `voluto` e' la modalita' che si e' chiesta al termostato, che con la
+ * finestra aperta resta da parte (lo stato e' «off») e torna quando si
+ * chiude. Senza niente da dire: `{ aperta: false, voluto: "" }`.
+ *
+ * «Quando la finestra e' aperta ci pensa Versatile Thermostat a spegnere la
+ * valvola»: il tasto mostra quello che si e' chiesto, non lo spento della
+ * finestra. Le versioni di adesso scrivono `window_manager` e
+ * `requested_state`; quelle di prima `window_state` e `saved_hvac_mode`.
+ */
+export function finestraDelClima(attributi) {
+  const a = oggetto(attributi);
+  const gestore = oggetto(a.window_manager);
+  const speciali = oggetto(a.specific_states);
+  const scavalcata = gestore.is_window_bypass === true || a.is_window_bypass === true;
+  const motivi = [
+    speciali.hvac_off_reason,
+    speciali.hvac_mode_reason,
+    a.hvac_off_reason,
+    a.hvac_mode_reason,
+  ].map((m) => pulito(m).toLowerCase());
+  const stati = [
+    gestore.window_state,
+    gestore.window_auto_state,
+    a.window_state,
+    a.window_auto_state,
+  ];
+  const aperta =
+    !scavalcata && (stati.some(eOn) || motivi.some((m) => MOTIVI_DELLA_FINESTRA.has(m)));
+  const voluto = aperta
+    ? pulito(oggetto(a.requested_state).hvac_mode || a.saved_hvac_mode).toLowerCase()
+    : "";
+  return { aperta, voluto };
+}
+
 /**
  * Com'e' un tasto adesso.
  *
@@ -85,18 +130,33 @@ function gradiConLaVirgola(valore) {
  *   stanza» — il termostato del caldo li ha come il condizionatore;
  * - `impostati`: l'obiettivo (o la coppia), acceso o spento, quando c'e';
  * - `ambiente`: la temperatura della stanza col suo decimale, quando c'e'.
- *   Un termosifone che e' solo un interruttore non ha ne' l'uno ne' l'altra.
+ *   Un termosifone che e' solo un interruttore non ha ne' l'uno ne' l'altra;
+ * - `finestra`: il termostato dice la finestra aperta ([finestraDelClima]).
+ *   Allora `acceso` e' quello che si e' chiesto al termostato: «se quando la
+ *   finestra e' aperta clicco deve diventare rosso, non grigio, altrimenti
+ *   non so se ho attivato». La valvola la chiude lui.
  */
 export function tastoDelClimaRapido(stato, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito(stato?.state).toLowerCase();
   const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
-  const acceso = typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
+  const finestra = finestraDelClima(stato?.attributes);
+  const acceso =
+    finestra.aperta && finestra.voluto
+      ? finestra.voluto !== "off"
+      : typeof accesoDaiWatt === "boolean"
+        ? accesoDaiWatt
+        : perLEntita;
   const freddo = modoDelClimaRapido(modo) === "freddo";
   let gradi = "";
   let impostati = "";
   let ambienteScritto = "";
   if (stato) {
-    const obiettivo = stato.attributes?.temperature;
+    /* Spento per la finestra, l'obiettivo e' quello chiesto al termostato. */
+    const chiesto = oggetto(stato.attributes?.requested_state).target_temperature;
+    const obiettivo =
+      finestra.aperta && chiesto !== undefined && chiesto !== null
+        ? chiesto
+        : stato.attributes?.temperature;
     const ambiente = stato.attributes?.current_temperature;
     /* Il termostato coi due obiettivi non ha `temperature`: il tasto
      * scriveva «null°». Scrive la coppia, o quello che la modalita' rende
@@ -112,7 +172,15 @@ export function tastoDelClimaRapido(stato, { modo = "freddo", accesoDaiWatt = nu
     if (ambiente !== undefined && ambiente !== null && Number.isFinite(Number(ambiente)))
       ambienteScritto = `${gradiConLaVirgola(ambiente)}°`;
   }
-  return { acceso, perLEntita, freddo, gradi, impostati, ambiente: ambienteScritto };
+  return {
+    acceso,
+    perLEntita,
+    freddo,
+    gradi,
+    impostati,
+    ambiente: ambienteScritto,
+    finestra: finestra.aperta,
+  };
 }
 
 /**

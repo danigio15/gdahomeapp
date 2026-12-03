@@ -71,7 +71,9 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
      * `Servitore.margini`), come su Android 15.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
-        motoreSuo = intent?.getBooleanExtra(MOTORE_SUO, false) == true
+        /* Prima che Flutter apra la cassaforte. */
+        LaCassaforteSenzaErrori.sistema(this)
+        motoreSuo =intent?.getBooleanExtra(MOTORE_SUO, false) == true
         riaperta = intent?.getBooleanExtra(RIAPERTA, false) == true
         if (IlNavigatoreInAuto.acceso(this) && !motoreSuo) evitaIlMotoreCheNonDisegna()
         if (IlNavigatoreInAuto.acceso(this) && !motoreSuo) {

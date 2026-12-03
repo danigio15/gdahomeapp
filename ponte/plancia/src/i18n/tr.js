@@ -8595,4 +8595,6 @@ export default Object.freeze({
   "Producing": "Üretiyor",
   "Using": "Tüketiyor",
   "Valve ${valvola.aperta}% open": "Vana %${valvola.aperta} açık",
+  "Prepare the pages at start-up": "Sayfaları açılışta hazırla",
+  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "Uygulama açıldıktan kısa süre sonra tablet sayfaları bir kez görünmeden çizer: ilk açtığınızda hemen görünürler. Bazı tabletlerde aksi halde ilk açılış yavaştır",
 });

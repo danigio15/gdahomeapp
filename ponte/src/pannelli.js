@@ -28,8 +28,10 @@ import {
 } from "./il-riavvio-del-pannello.js";
 import { join } from "node:path";
 
-/* Il tempo massimo di un'analisi intera, prima di dire che non ha finito. */
-const ANALISI_AL_MASSIMO = 10 * 60_000;
+/* Il tempo massimo di un'analisi intera, prima di dire che non ha finito.
+ * Diciotto minuti: il cambio di pagina misurato (fino a nove) e il
+ * riscaldamento delle pagine, che riavvia l'app due volte (fino a sei). */
+const ANALISI_AL_MASSIMO = 18 * 60_000;
 /* Com'e' il logo dell'accensione, a parole. */
 const PAROLE_DEL_LOGO = Object.freeze({
   diritto: "c'e' il logo GdAHome",

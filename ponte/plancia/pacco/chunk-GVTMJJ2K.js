@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-JYWKI477.js";
+} from "./chunk-7GLAHQQR.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-HM4PNYYP.js";
+} from "./chunk-N4JBDT5C.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-WNRAVWO7.js").then(
+  indiceInArrivo = import("./source-index-5N2BXSJ2.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -22506,20 +22506,20 @@ var senzaSegni = (testo3) => String(testo3 ?? "").normalize("NFD").replace(/[\u0
 function voceDiAlexaDevices(stato3) {
   const entita3 = String(stato3?.entity_id ?? "");
   if (!NOTIFICA.test(entita3)) return null;
-  const oggetto2 = entita3.slice("notify.".length);
+  const oggetto3 = entita3.slice("notify.".length);
   const nome = String(stato3?.attributes?.friendly_name ?? "").trim();
   const parole2 = senzaSegni(nome).split(/[^a-z0-9]+/).filter(Boolean);
   for (const [voce2, elenco8] of Object.entries(PAROLE_DELLE_VOCI)) {
     for (const parola of elenco8) {
-      if (oggetto2.endsWith(`_${parola}`)) {
-        const base = oggetto2.slice(0, -parola.length - 1);
+      if (oggetto3.endsWith(`_${parola}`)) {
+        const base = oggetto3.slice(0, -parola.length - 1);
         const ultima = parole2.at(-1);
         const leggibile = ultima === parola || elenco8.includes(ultima) ? nome.split(/\s+/).slice(0, -1).join(" ") : nome;
         return { voce: voce2, base, nome: leggibile || base.replace(/_/g, " ") };
       }
     }
     if (parole2.length > 1 && elenco8.includes(parole2.at(-1)))
-      return { voce: voce2, base: oggetto2, nome: nome.split(/\s+/).slice(0, -1).join(" ") };
+      return { voce: voce2, base: oggetto3, nome: nome.split(/\s+/).slice(0, -1).join(" ") };
   }
   return null;
 }
@@ -23912,16 +23912,42 @@ function gradiConLaVirgola(valore) {
   const n = Math.round(Number(valore) * 10) / 10;
   return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
 }
+var MOTIVI_DELLA_FINESTRA = /* @__PURE__ */ new Set(["hvac_off_window_detection", "window_detection"]);
+var oggetto2 = (valore) => valore && typeof valore === "object" ? valore : {};
+var eOn = (valore) => pulito12(valore).toLowerCase() === "on";
+function finestraDelClima(attributi2) {
+  const a = oggetto2(attributi2);
+  const gestore = oggetto2(a.window_manager);
+  const speciali = oggetto2(a.specific_states);
+  const scavalcata = gestore.is_window_bypass === true || a.is_window_bypass === true;
+  const motivi = [
+    speciali.hvac_off_reason,
+    speciali.hvac_mode_reason,
+    a.hvac_off_reason,
+    a.hvac_mode_reason
+  ].map((m) => pulito12(m).toLowerCase());
+  const stati = [
+    gestore.window_state,
+    gestore.window_auto_state,
+    a.window_state,
+    a.window_auto_state
+  ];
+  const aperta = !scavalcata && (stati.some(eOn) || motivi.some((m) => MOTIVI_DELLA_FINESTRA.has(m)));
+  const voluto = aperta ? pulito12(oggetto2(a.requested_state).hvac_mode || a.saved_hvac_mode).toLowerCase() : "";
+  return { aperta, voluto };
+}
 function tastoDelClimaRapido(stato3, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito12(stato3?.state).toLowerCase();
   const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
-  const acceso2 = typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
+  const finestra5 = finestraDelClima(stato3?.attributes);
+  const acceso2 = finestra5.aperta && finestra5.voluto ? finestra5.voluto !== "off" : typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
   const freddo = modoDelClimaRapido(modo) === "freddo";
   let gradi4 = "";
   let impostati = "";
   let ambienteScritto = "";
   if (stato3) {
-    const obiettivo2 = stato3.attributes?.temperature;
+    const chiesto = oggetto2(stato3.attributes?.requested_state).target_temperature;
+    const obiettivo2 = finestra5.aperta && chiesto !== void 0 && chiesto !== null ? chiesto : stato3.attributes?.temperature;
     const ambiente = stato3.attributes?.current_temperature;
     const obiettivi = obiettiviDelClima(stato3.attributes, grezzo);
     if (acceso2 && obiettivi.doppio) gradi4 = obiettiviScritti(obiettivi);
@@ -23934,7 +23960,15 @@ function tastoDelClimaRapido(stato3, { modo = "freddo", accesoDaiWatt = null } =
     if (ambiente !== void 0 && ambiente !== null && Number.isFinite(Number(ambiente)))
       ambienteScritto = `${gradiConLaVirgola(ambiente)}°`;
   }
-  return { acceso: acceso2, perLEntita, freddo, gradi: gradi4, impostati, ambiente: ambienteScritto };
+  return {
+    acceso: acceso2,
+    perLEntita,
+    freddo,
+    gradi: gradi4,
+    impostati,
+    ambiente: ambienteScritto,
+    finestra: finestra5.aperta
+  };
 }
 function passiDelClimaRapido(entity, modo, { perUnita = {}, globale = null, attributi: attributi2 = null } = {}) {
   const zona = modoDelClimaRapido(modo);
@@ -28621,6 +28655,13 @@ function muroPulito(input) {
      * temperatura e i numeri in quel modo.» Di serie quella del muro, che e'
      * quella che chi ha gia' il tablet conosce. */
     cartaClima: scelta(dentro2.cartaClima, CARTE_DEL_CLIMA, "muro"),
+    /* «Il cambio di pagina e' lento la prima volta»: dopo che l'app parte, la
+     * scheda video prepara i suoi strumenti di disegno alla prima pagina
+     * pesante che si apre (sul NSPanel Pro 6 secondi per Clima, poi meno di
+     * uno). Acceso, il pannello disegna le pagine una volta di nascosto poco
+     * dopo l'avvio, quando nessuno guarda. Spento di serie: si accende solo
+     * se l'Analisi hardware dice che la prima apertura scende davvero. */
+    riscalda: vero(dentro2.riscalda, false),
     riposo: {
       attivo: vero(riposo2.attivo, true),
       minuti: MINUTI_DI_RIPOSO.includes(minuti) ? minuti : 2,
@@ -36921,8 +36962,22 @@ var AZIONI_DEL_CLIMA = () => ({
   idle: t("In pausa", "Idle"),
   off: t("Spento", "Off")
 });
+function finestraDi(id) {
+  return finestraDelClima(attributi(id));
+}
+function statoDelClima(id) {
+  const grezzo = String(stato2(id)?.state || "");
+  const finestra5 = finestraDi(id);
+  return finestra5.aperta && finestra5.voluto ? finestra5.voluto : grezzo;
+}
+function attributiDelClima(id) {
+  const a = attributi(id);
+  if (!finestraDi(id).aperta) return a;
+  const chiesti = Number(a.requested_state?.target_temperature);
+  return Number.isFinite(chiesti) ? { ...a, temperature: chiesti } : a;
+}
 function obiettiviDelMuro(id) {
-  const lettura = obiettiviDelClima(attributi(id), stato2(id)?.state);
+  const lettura = obiettiviDelClima(attributiDelClima(id), statoDelClima(id));
   const attesa = state25.inAttesa[id]?.coppia;
   if (!lettura.doppio || !attesa) return lettura;
   return Object.freeze({
@@ -37006,10 +37061,10 @@ function righeDiVetro(id) {
 function cardTermostato(c, i) {
   const id = c.entita;
   const a = attributi(id);
-  const s = String(stato2(id)?.state || "");
+  const s = statoDelClima(id);
   const atteso = state25.inAttesa[id]?.acceso;
   const on = typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
-  const modo = on ? PAROLE_DEL_CLIMA()[s] || s : t("Spento", "Off");
+  const modo = finestraDi(id).aperta ? t("Finestra aperta", "Window open") : on ? PAROLE_DEL_CLIMA()[s] || s : t("Spento", "Off");
   const conImmagine2 = cardConImmagine(c, i, {
     nome: nomeDi3(id, c.nome),
     stato: `${t("ora", "now")} ${decimale2(a.current_temperature)}°`,
@@ -37089,10 +37144,10 @@ function cardClima(c, i, zonaDellaLinguetta = "") {
   const zona = zonaDellaLinguetta || zonaDellUnita(id);
   const a = attributi(id);
   const faccia = facciaDelClima(id, zona);
-  const s = String(stato2(id)?.state || "");
+  const s = statoDelClima(id);
   const atteso = state25.inAttesa[id]?.acceso;
   const on = typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
-  const azione = a.hvac_action ? AZIONI_DEL_CLIMA()[a.hvac_action] : on ? PAROLE_DEL_CLIMA()[s] : t("Spento", "Off");
+  const azione = finestraDi(id).aperta ? t("Finestra aperta", "Window open") : a.hvac_action ? AZIONI_DEL_CLIMA()[a.hvac_action] : on ? PAROLE_DEL_CLIMA()[s] : t("Spento", "Off");
   const gradi4 = gradiVoluti(id, zona);
   const conImmagine2 = cardConImmagine(c, i, {
     nome: nomeDi3(id, c.nome),
@@ -37109,7 +37164,7 @@ function cardClima(c, i, zonaDellaLinguetta = "") {
     return cardClimaComeLaPlancia({ c, i, id, a, s, on, azione, faccia, zona, rapido: rapidoDi(id, zona) });
   if (state25.compatto)
     return `<div class="mu-carta mu-card mu-clima-mini ${on ? "mu-accesa" : ""}" style="--acc:${faccia.accento}" data-mu-card="${i}" data-mu-entita="${esc(id)}" data-mu-lato="${faccia.chiave}">
-    <div class="mu-mini-alto"><span class="mu-chip mu-acc" style="--c:40px">${disegno(faccia.chiave, 24, `clima-${i}`)}</span><div class="mu-nome"><div class="mu-n">${esc(nomeDi3(id, c.nome))}</div><div class="mu-sotto">${esc(t("ora", "now"))} ${decimale2(a.current_temperature)}°</div></div><span class="mu-mini-t">${gradi4}</span></div>
+    <div class="mu-mini-alto"><span class="mu-chip mu-acc" style="--c:40px">${disegno(faccia.chiave, 24, `clima-${i}`)}</span><div class="mu-nome"><div class="mu-n">${esc(nomeDi3(id, c.nome))}</div><div class="mu-sotto">${finestraDi(id).aperta ? esc(t("Finestra aperta", "Window open")) : `${esc(t("ora", "now"))} ${decimale2(a.current_temperature)}°`}</div></div><span class="mu-mini-t">${finestraDi(id).aperta ? finestraPiccola() : ""}${gradi4}</span></div>
     <div class="mu-mini-tasti"><button type="button" class="mu-tondo" data-mu-fa="meno" data-mu-entita="${esc(id)}" aria-label="−">−</button><button type="button" class="mu-tondo" data-mu-fa="piu" data-mu-entita="${esc(id)}" aria-label="+">+</button></div></div>`;
   const rapido = rapidoDi(id, zona);
   return `<div class="mu-carta mu-card ${on ? "mu-accesa" : ""}${rapido ? " mu-col-rapido" : ""}" style="--acc:${faccia.accento}" data-mu-card="${i}" data-mu-entita="${esc(id)}" data-mu-lato="${faccia.chiave}">
@@ -37476,20 +37531,38 @@ function valvolaDelTastoRapido(unita2) {
   const propria = clean(unita2?.valvola);
   return letturaValvola({ stato: propria ? stato2(propria) : null, attributi: attributi(id) });
 }
-function rigaDellaValvola(valvola) {
-  if (!valvola) return "";
-  const parole2 = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
-  return `<span class="mu-cr-valvola" aria-label="${esc(parole2)}"><i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+function rigaDellaValvola(valvola, finestra5 = false) {
+  if (!valvola) return finestra5 ? rigaDellaFinestra() : "";
+  let parole2 = t(`Valvola aperta al ${valvola.aperta}%`, `Valve ${valvola.aperta}% open`);
+  if (finestra5) parole2 = `${t("Finestra aperta", "Window open")}, ${parole2}`;
+  return `<span class="mu-cr-valvola${finestra5 ? " mu-cr-con-finestra" : ""}" aria-label="${esc(parole2)}">${finestra5 ? FINESTRA_DEL_TASTO : ""}<i style="--ap:${valvola.aperta}%"></i><b>${valvola.aperta}%</b></span>`;
+}
+var FINESTRA_DEL_TASTO = '<svg class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
+function finestraPiccola() {
+  return FINESTRA_DEL_TASTO.replace(
+    'class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"',
+    `class="mu-mini-fin" viewBox="0 0 24 24" role="img" aria-label="${esc(t("Finestra aperta", "Window open"))}"`
+  );
+}
+function rigaDellaFinestra() {
+  return `<span class="mu-cr-valvola mu-cr-finestra">${FINESTRA_DEL_TASTO}<b>${esc(t("Finestra aperta", "Window open"))}</b></span>`;
 }
 function tastoClimaRapido(unita2, modo, valvola = valvolaDelTastoRapido(unita2)) {
   const id = clean(unita2.entity);
-  const { acceso: on, freddo, gradi: gradi4, impostati, ambiente } = comeStaIlTastoRapido(unita2, modo);
+  const {
+    acceso: on,
+    freddo,
+    gradi: gradi4,
+    impostati,
+    ambiente,
+    finestra: finestra5
+  } = comeStaIlTastoRapido(unita2, modo);
   const stanza = stanzaDellUnita(unita2);
   const nome = clean(unita2.name) || clean(stanza?.name) || nomeDi3(id);
   const icona2 = iconaDelTastoRapido(id, unita2, stanza, { on, freddo });
   const qui = ambiente;
   const obiettivo2 = impostati || (qui ? "" : gradi4);
-  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${obiettivo2 ? `<span class="mu-cr-gradi" aria-label="${esc(t(`Impostati ${obiettivo2}`, `Set to ${obiettivo2}`))}">${esc(obiettivo2)}</span>` : ""}${qui ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola)}</button>`;
+  return `<button type="button" class="mu-cr-tasto${on ? freddo ? " on-freddo" : " on-caldo" : ""}" data-mu-fa="clima-rapido" data-mu-entita="${esc(id)}" data-mu-modo-rapido="${modo}" aria-pressed="${on}">${obiettivo2 ? `<span class="mu-cr-gradi" aria-label="${esc(t(`Impostati ${obiettivo2}`, `Set to ${obiettivo2}`))}">${esc(obiettivo2)}</span>` : ""}${qui ? `<span class="mu-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_DEL_TASTO}${esc(qui)}</span>` : ""}${icona2}<span class="mu-cr-nome">${esc(nome)}</span>${rigaDellaValvola(valvola, finestra5)}</button>`;
 }
 function rigaTermicaDelMuro(voce2) {
   const id = voce2.entity;
@@ -38879,6 +38952,89 @@ function anteprimaDellaPagina(muro, indice = 0, fonte = state25.fonte) {
     anteprimaInCorso = false;
   }
 }
+var riscaldo = { programmato: false, inCorso: null, fatto: null };
+var ID_DEL_RISCALDO = "dm-muro-riscaldo";
+function paginaPerIlRiscaldo(indice) {
+  const muro = state25.muro;
+  const pagina = muro?.pagine?.[indice];
+  if (!pagina) return "";
+  const prima = { pagina: state25.pagina, finestra: state25.finestra };
+  const raccoltaPrima = raccolta;
+  raccolta = null;
+  anteprimaInCorso = true;
+  try {
+    Object.assign(state25, { pagina: indice, finestra: null });
+    return paginaIntera(pagina, muro);
+  } catch (_errore) {
+    return "";
+  } finally {
+    Object.assign(state25, prima);
+    raccolta = raccoltaPrima;
+    anteprimaInCorso = false;
+  }
+}
+var unFotogramma = () => new Promise((ok) => {
+  const via = root.setTimeout?.(() => ok(500), 500);
+  const t0 = Date.now();
+  root.requestAnimationFrame?.(() => {
+    root.clearTimeout?.(via);
+    ok(Date.now() - t0);
+  });
+});
+async function quandoHaDisegnato(limiteMs = 15e3) {
+  const fino = Date.now() + limiteMs;
+  let vicini = 0;
+  await unFotogramma();
+  while (Date.now() < fino && vicini < 2) vicini = await unFotogramma() < 80 ? vicini + 1 : 0;
+}
+function riscaldaLePagine() {
+  if (riscaldo.inCorso) return riscaldo.inCorso;
+  riscaldo.inCorso = (async () => {
+    const t0 = Date.now();
+    const nodo = doc?.getElementById?.(ID);
+    const muro = state25.muro;
+    if (!nodo || !muro?.pagine?.length || !doc?.body) return { pagine: 0, ms: 0 };
+    const velo = doc.createElement("div");
+    velo.id = ID_DEL_RISCALDO;
+    velo.className = "mu-anteprima";
+    velo.setAttribute("aria-hidden", "true");
+    for (const nome of ["data-tema", "data-verso", "data-compatto", "data-leggero"]) {
+      const v = nodo.getAttribute(nome);
+      if (v !== null) velo.setAttribute(nome, v);
+    }
+    velo.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;border-radius:0;opacity:.01;pointer-events:none;z-index:2147483000;overflow:hidden";
+    const stileDellaTela = nodo.firstElementChild?.getAttribute?.("style") || "";
+    doc.body.appendChild(velo);
+    let pagine = 0;
+    try {
+      for (let i = 0; i < muro.pagine.length; i++) {
+        if (i === state25.pagina && !state25.riposo) continue;
+        const html = paginaPerIlRiscaldo(i);
+        if (!html) continue;
+        velo.innerHTML = `<div class="mu-tela" style="${esc(stileDellaTela)}">${html}</div>`;
+        await quandoHaDisegnato();
+        pagine++;
+      }
+    } finally {
+      velo.remove();
+    }
+    riscaldo.fatto = { pagine, ms: Date.now() - t0 };
+    return riscaldo.fatto;
+  })().finally(() => {
+    riscaldo.inCorso = null;
+  });
+  return riscaldo.inCorso;
+}
+root.__dmMuroRiscalda = () => riscaldaLePagine();
+root.__dmMuroRiscaldato = () => riscaldo.fatto;
+function programmaIlRiscaldo() {
+  if (riscaldo.programmato || !state25.muro?.riscalda) return;
+  riscaldo.programmato = true;
+  root.setTimeout?.(() => {
+    riscaldaLePagine().catch(() => {
+    });
+  }, 8e3);
+}
 var COLORI2 = Object.freeze([
   ["#ffd8a8", null, 2700],
   ["#fff1d6", null, 3500],
@@ -40059,6 +40215,7 @@ function disegna2() {
     momento: state25.riposo && nelMomento()
   });
   animaIlRiposoVivo(nodo);
+  programmaIlRiscaldo();
   diciAlloSchermo("acceso", schermoSempreAcceso(muro));
   diciAlloSchermo(
     "spento",
@@ -40433,7 +40590,7 @@ function onClick7(event) {
       cambiaTemperatura(id, 1, bersaglio.dataset.muEstremo || "");
       return;
     case "clima-acceso": {
-      const s = String(stato2(id)?.state || "off");
+      const s = statoDelClima(id) || "off";
       const rapido = rapidoDi(id, zonaDiQui(id));
       if (s !== "off") alterna(id, "climate", "turn_off");
       else if (rapido) {
@@ -41471,6 +41628,10 @@ ${MURO} .mu-cr-valvola b{flex:none;font-weight:700;min-width:3ch;text-align:righ
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola{color:rgba(255,255,255,.95)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i{background:rgba(255,255,255,.32)}
 ${MURO} .mu-cr-tasto:is(.on-freddo,.on-caldo) .mu-cr-valvola i::after{background:#fff}
+${MURO} .mu-cr-finestra{justify-content:center;gap:5px}
+${MURO} .mu-cr-con-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
+${MURO} .mu-cr-finestra .mu-cr-icofin{flex:none;width:1.25em;height:1.25em}
+${MURO} .mu-cr-finestra b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-cr-suggerimento{margin:0;text-align:center;font:700 13px Inter,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
 ${MURO}[data-compatto="1"] .mu-cr{gap:10px}
 ${MURO}[data-compatto="1"] .mu-cr-tasti{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
@@ -42554,6 +42715,7 @@ ${MURO} .mu-clima-mini .mu-mini-alto{justify-content:flex-start;gap:8px;min-widt
 ${MURO} .mu-clima-mini .mu-mini-alto>.mu-nome{flex:1 1 auto;min-width:0}
 ${MURO} .mu-card.mu-clima-mini .mu-mini-alto .mu-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-clima-mini .mu-sotto{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${MURO} .mu-mini-fin{width:.72em;height:.72em;margin-right:.18em;vertical-align:-.04em}
 /* Il nome su una riga sua, quando la casella ha l'altezza per farlo. Sul 4
  * pollici, tre caselle per riga, il disegno e i gradi si prendevano quasi
  * tutta la larghezza e del nome restava l'iniziale: «C.», «S.», «B.», sei

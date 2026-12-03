@@ -8,6 +8,14 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.42
+
+- **Android, niente più errore della cassaforte a ogni avvio.** L'app
+  cercava ogni volta le chiavi nel formato vecchio, non le trovava e
+  ripiegava da sola: adesso, se sono già tutte nel formato nuovo, lo
+  segna e non ci riprova. Sul pannello a muro l'avvio è un po' più
+  leggero.
+
 ## 1.19.41
 
 - **Android Auto, in navigazione i tasti a sinistra si tolgono.** Sulla
