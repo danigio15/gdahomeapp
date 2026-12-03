@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-5LNCUQEH.js";
+} from "../../chunk-3NTCPZCJ.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-V37AMZ5U.js";
+} from "../../chunk-ADBFXPVS.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-LVWAZ6LL.js";
+} from "../../chunk-Y46SWT3O.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-Q6XYFN3H.js";
+} from "../../chunk-XH5XIIIX.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -805,10 +805,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-6EADYPPX.js";
+} from "../../chunk-6SDTB6VJ.js";
 import {
   pivotKey
-} from "../../chunk-VXVHN3OM.js";
+} from "../../chunk-SPRV2UFV.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -96847,10 +96847,10 @@ function corpoMarkup9() {
     ])
   )}
     ${riga3(
-    t("Prepara le pagine all'avvio", "Prepare the pages at start-up"),
+    t("Prepara le pagine dopo un aggiornamento", "Prepare the pages after an update"),
     t(
-      "Poco dopo che l'app parte, il tablet disegna le pagine una volta di nascosto: la prima volta che le apri compaiono subito. Su alcuni tablet la prima apertura altrimenti è lenta",
-      "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow"
+      "Quando l'app del tablet si aggiorna, Android butta via i disegni già pronti della scheda video e la prima apertura di una pagina diventa lenta (su alcuni tablet fino a 6 secondi). Poco dopo l'avvio il tablet disegna le pagine una volta di nascosto",
+      "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight"
     ),
     interruttore2("riscalda", m.riscalda, "riscalda")
   )}

@@ -771,6 +771,30 @@ function disegnoDellEntita(id) {
   );
 }
 
+/* Acceso e spento detti come li si dice di quella cosa. «Le finestre le da'
+ * come acceso/spento invece che aperta/chiusa come nella plancia normale»: un
+ * sensore della finestra, di una porta, di movimento non si accende. Torna le
+ * due parole, [acceso, spento]. */
+function paroleDiAcceso(id) {
+  const d = dominio(id);
+  const classe = String(attributi(id).device_class || "");
+  if (d === "binary_sensor" || d === "cover") {
+    if (classe === "window")
+      return [t("Finestra aperta", "Window open"), t("Finestra chiusa", "Window closed")];
+    if (classe === "door")
+      return [t("Porta aperta", "Door open"), t("Porta chiusa", "Door closed")];
+    if (d === "cover" || ["garage_door", "opening"].includes(classe))
+      return [t("Aperto", "Open"), t("Chiuso", "Closed")];
+  }
+  if (d === "binary_sensor") {
+    if (classe === "motion")
+      return [t("Movimento", "Motion"), t("Nessun movimento", "No movement")];
+    if (classe === "occupancy") return [t("Occupato", "Occupied"), t("Libero", "Free")];
+    if (classe === "presence") return [t("In casa", "Home"), t("Fuori", "Away")];
+  }
+  return [t("Acceso", "On"), t("Spento", "Off")];
+}
+
 /* Lo stato di un'entita' in parole: «Accesa», «Chiusa», «21,5 °C». */
 function statoInParole(id) {
   const s = stato(id);
@@ -779,9 +803,10 @@ function statoInParole(id) {
   const unita = clean(s.attributes?.unit_of_measurement);
   if (numero(v) !== null && v.trim() !== "")
     return `${decimale(numero(v), Number.isInteger(numero(v)) ? 0 : 1)}${unita ? ` ${unita}` : ""}`;
+  const [acceso, spento] = paroleDiAcceso(id);
   const parole = {
-    on: t("Acceso", "On"),
-    off: t("Spento", "Off"),
+    on: acceso,
+    off: spento,
     locked: t("Chiusa", "Locked"),
     unlocked: t("Aperta", "Unlocked"),
     open: t("Aperto", "Open"),
@@ -4536,9 +4561,11 @@ function paginaComandi(pagina) {
     return griglia({ ...pagina, griglia: 4 }, [
       vuoto(0, t("Scegli i comandi nel config", "Choose the commands in the config")),
     ]);
+  /* Le parole dell'entita' che dice lo stato: una finestra e' aperta, non accesa. */
+  const accesoSpento = (p, on) => paroleDiAcceso(p.stato || p.avvio)[on ? 0 : 1];
   const parola = (p, on) =>
     diceLoStato(p)
-      ? `<span class="mu-stato ${on ? "" : "spento"}">${esc(on ? t("Acceso", "On") : t("Spento", "Off"))}</span>`
+      ? `<span class="mu-stato ${on ? "" : "spento"}">${esc(accesoSpento(p, on))}</span>`
       : "";
   const icona = (p, k, misura) =>
     clean(p.disegno)
@@ -4554,7 +4581,7 @@ function paginaComandi(pagina) {
         return vestito({
           immagine: p.immagine,
           nome: p.nome || nomeDi(p.avvio),
-          stato: diceLoStato(p) ? (on ? t("Acceso", "On") : t("Spento", "Off")) : "",
+          stato: diceLoStato(p) ? accesoSpento(p, on) : "",
           acceso: on,
           accento: p.colore || "#22c55e",
           tag: "button",
@@ -4791,13 +4818,29 @@ export function riscaldaLePagine() {
 root.__dmMuroRiscalda = () => riscaldaLePagine();
 root.__dmMuroRiscaldato = () => riscaldo.fatto;
 
-/* Una volta per avvio, se acceso: qualche secondo dopo il primo disegno, che
- * la casa e le immagini arrivino prima. */
+/* Solo dopo un aggiornamento dell'app: Android butta allora la cache dei
+ * disegni della scheda video, e la prima apertura di Clima passa da 1,3 a
+ * 6,2 s; riscaldare la riporta a 2,5 s (Analisi hardware, 12/2026). Un
+ * avvio qualunque non ci guadagna niente. Che la cache fosse vuota lo dice
+ * l'app (`disegniFreddi` nelle capacita' del tablet); senza l'app, o con
+ * un'app di prima, non si riscalda. Qualche secondo dopo il primo disegno,
+ * che la casa e le immagini arrivino prima. */
+function disegniFreddi() {
+  const capacita = root[SCHERMO_DELL_APP]?.capacita;
+  return capacita && typeof capacita === "object" ? capacita.disegniFreddi === true : null;
+}
+
 function programmaIlRiscaldo() {
   if (riscaldo.programmato || !state.muro?.riscalda) return;
   riscaldo.programmato = true;
+  if (disegniFreddi() === null)
+    try {
+      root.gdahomeSchermo?.postMessage?.("capacita?");
+    } catch (_errore) {
+      /* Fuori dall'app: nessuno risponde, e non si riscalda. */
+    }
   root.setTimeout?.(() => {
-    riscaldaLePagine().catch(() => {});
+    if (disegniFreddi()) riscaldaLePagine().catch(() => {});
   }, 8000);
 }
 

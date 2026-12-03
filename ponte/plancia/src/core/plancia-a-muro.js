@@ -1929,7 +1929,7 @@ export function muroPulito(input) {
      * uno). Acceso, il pannello disegna le pagine una volta di nascosto poco
      * dopo l'avvio, quando nessuno guarda. Spento di serie: si accende solo
      * se l'Analisi hardware dice che la prima apertura scende davvero. */
-    riscalda: vero(dentro.riscalda, false),
+    riscalda: vero(dentro.riscalda, true),
     riposo: {
       attivo: vero(riposo.attivo, true),
       minuti: MINUTI_DI_RIPOSO.includes(minuti) ? minuti : 2,

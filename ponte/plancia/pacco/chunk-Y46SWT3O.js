@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-Q6XYFN3H.js";
+} from "./chunk-XH5XIIIX.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-6EADYPPX.js";
+} from "./chunk-6SDTB6VJ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-5N2BXSJ2.js").then(
+  indiceInArrivo = import("./source-index-LN2SQN53.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -28661,7 +28661,7 @@ function muroPulito(input) {
      * uno). Acceso, il pannello disegna le pagine una volta di nascosto poco
      * dopo l'avvio, quando nessuno guarda. Spento di serie: si accende solo
      * se l'Analisi hardware dice che la prima apertura scende davvero. */
-    riscalda: vero(dentro2.riscalda, false),
+    riscalda: vero(dentro2.riscalda, true),
     riposo: {
       attivo: vero(riposo2.attivo, true),
       minuti: MINUTI_DI_RIPOSO.includes(minuti) ? minuti : 2,
@@ -36378,6 +36378,25 @@ function disegnoDellEntita(id) {
     alarm_control_panel: "sicurezza"
   }[d] || "widget";
 }
+function paroleDiAcceso(id) {
+  const d = dominio2(id);
+  const classe2 = String(attributi(id).device_class || "");
+  if (d === "binary_sensor" || d === "cover") {
+    if (classe2 === "window")
+      return [t("Finestra aperta", "Window open"), t("Finestra chiusa", "Window closed")];
+    if (classe2 === "door")
+      return [t("Porta aperta", "Door open"), t("Porta chiusa", "Door closed")];
+    if (d === "cover" || ["garage_door", "opening"].includes(classe2))
+      return [t("Aperto", "Open"), t("Chiuso", "Closed")];
+  }
+  if (d === "binary_sensor") {
+    if (classe2 === "motion")
+      return [t("Movimento", "Motion"), t("Nessun movimento", "No movement")];
+    if (classe2 === "occupancy") return [t("Occupato", "Occupied"), t("Libero", "Free")];
+    if (classe2 === "presence") return [t("In casa", "Home"), t("Fuori", "Away")];
+  }
+  return [t("Acceso", "On"), t("Spento", "Off")];
+}
 function statoInParole(id) {
   const s = stato2(id);
   if (!s) return t("Non trovata", "Not found");
@@ -36385,9 +36404,10 @@ function statoInParole(id) {
   const unita2 = clean(s.attributes?.unit_of_measurement);
   if (numero18(v) !== null && v.trim() !== "")
     return `${decimale2(numero18(v), Number.isInteger(numero18(v)) ? 0 : 1)}${unita2 ? ` ${unita2}` : ""}`;
+  const [acceso2, spento] = paroleDiAcceso(id);
   const parole2 = {
-    on: t("Acceso", "On"),
-    off: t("Spento", "Off"),
+    on: acceso2,
+    off: spento,
     locked: t("Chiusa", "Locked"),
     unlocked: t("Aperta", "Unlocked"),
     open: t("Aperto", "Open"),
@@ -38831,7 +38851,8 @@ function paginaComandi(pagina) {
     return griglia({ ...pagina, griglia: 4 }, [
       vuoto(0, t("Scegli i comandi nel config", "Choose the commands in the config"))
     ]);
-  const parola = (p, on) => diceLoStato(p) ? `<span class="mu-stato ${on ? "" : "spento"}">${esc(on ? t("Acceso", "On") : t("Spento", "Off"))}</span>` : "";
+  const accesoSpento = (p, on) => paroleDiAcceso(p.stato || p.avvio)[on ? 0 : 1];
+  const parola = (p, on) => diceLoStato(p) ? `<span class="mu-stato ${on ? "" : "spento"}">${esc(accesoSpento(p, on))}</span>` : "";
   const icona2 = (p, k, misura3) => clean(p.disegno) ? disegno(p.disegno, misura3, `reg-${misura3}-${k}`) : segno2("accendi", Math.round(misura3 * 0.7));
   const grandi = tutti.filter(({ p }) => !p.stop).map(({ p, k }) => {
     const on = comandoAcceso(p);
@@ -38839,7 +38860,7 @@ function paginaComandi(pagina) {
       return vestito({
         immagine: p.immagine,
         nome: p.nome || nomeDi3(p.avvio),
-        stato: diceLoStato(p) ? on ? t("Acceso", "On") : t("Spento", "Off") : "",
+        stato: diceLoStato(p) ? accesoSpento(p, on) : "",
         acceso: on,
         accento: p.colore || "#22c55e",
         tag: "button",
@@ -39027,11 +39048,20 @@ function riscaldaLePagine() {
 }
 root.__dmMuroRiscalda = () => riscaldaLePagine();
 root.__dmMuroRiscaldato = () => riscaldo.fatto;
+function disegniFreddi() {
+  const capacita = root[SCHERMO_DELL_APP]?.capacita;
+  return capacita && typeof capacita === "object" ? capacita.disegniFreddi === true : null;
+}
 function programmaIlRiscaldo() {
   if (riscaldo.programmato || !state25.muro?.riscalda) return;
   riscaldo.programmato = true;
+  if (disegniFreddi() === null)
+    try {
+      root.gdahomeSchermo?.postMessage?.("capacita?");
+    } catch (_errore) {
+    }
   root.setTimeout?.(() => {
-    riscaldaLePagine().catch(() => {
+    if (disegniFreddi()) riscaldaLePagine().catch(() => {
     });
   }, 8e3);
 }

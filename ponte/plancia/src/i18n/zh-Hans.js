@@ -8461,6 +8461,6 @@ export default Object.freeze({
   "Producing": "发电中",
   "Using": "用电中",
   "Valve ${valvola.aperta}% open": "阀门开度 ${valvola.aperta}%",
-  "Prepare the pages at start-up": "启动时准备页面",
-  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "应用启动后不久，平板会在后台把各页面绘制一次：第一次打开时会立即显示。在某些平板上，否则第一次打开会很慢",
+  "Prepare the pages after an update": "更新后准备页面",
+  "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "平板应用更新后，Android 会丢弃显卡已准备好的绘制内容，页面第一次打开会变慢（在某些平板上最多 6 秒）。启动后不久，平板会在后台把各页面绘制一次",
 });

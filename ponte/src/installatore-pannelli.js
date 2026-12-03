@@ -5450,7 +5450,7 @@ export function righeDelRiscaldamento({ solito = {}, svuotata = {}, riscaldata =
   righe.push(
     sale >= 1000 && scende >= 1000 && somma(c) <= somma(b)
       ? `verdetto: conviene riscaldare dopo un aggiornamento (la pagina piu' lenta da ${peggiore(b)} a ${peggiore(c)} ms)`
-      : `verdetto: non conviene (dopo un aggiornamento la pagina piu' lenta da ${peggiore(b)} a ${peggiore(c)} ms): «Prepara le pagine all'avvio» resta spento`,
+      : `verdetto: non conviene (dopo un aggiornamento la pagina piu' lenta da ${peggiore(b)} a ${peggiore(c)} ms): «Prepara le pagine dopo un aggiornamento» si puo' spegnere`,
   );
   return righe;
 }

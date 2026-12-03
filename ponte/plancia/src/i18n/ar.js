@@ -8542,6 +8542,6 @@ export default Object.freeze({
   "Producing": "ينتج",
   "Using": "يستهلك",
   "Valve ${valvola.aperta}% open": "الصمام مفتوح بنسبة ${valvola.aperta}%",
-  "Prepare the pages at start-up": "تجهيز الصفحات عند التشغيل",
-  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "بعد وقت قصير من تشغيل التطبيق، يرسم الجهاز اللوحي الصفحات مرة واحدة بشكل غير مرئي: عند فتحها أول مرة تظهر فوراً. في بعض الأجهزة اللوحية يكون الفتح الأول بطيئاً بخلاف ذلك",
+  "Prepare the pages after an update": "تجهيز الصفحات بعد التحديث",
+  "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "عند تحديث تطبيق الجهاز اللوحي، يتخلص Android من الرسومات الجاهزة لبطاقة الرسوميات ويصبح الفتح الأول لأي صفحة بطيئاً (حتى 6 ثوانٍ في بعض الأجهزة اللوحية). بعد وقت قصير من التشغيل يرسم الجهاز اللوحي الصفحات مرة واحدة بشكل غير مرئي",
 });

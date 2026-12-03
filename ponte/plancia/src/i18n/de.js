@@ -8656,6 +8656,6 @@ export default Object.freeze({
   "Producing": "Erzeugt",
   "Using": "Verbraucht",
   "Valve ${valvola.aperta}% open": "Ventil zu ${valvola.aperta}% offen",
-  "Prepare the pages at start-up": "Seiten beim Start vorbereiten",
-  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "Kurz nach dem Start der App zeichnet das Tablet die Seiten einmal unsichtbar: Beim ersten Öffnen erscheinen sie sofort. Auf manchen Tablets ist das erste Öffnen sonst langsam",
+  "Prepare the pages after an update": "Seiten nach einem Update vorbereiten",
+  "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "Wenn die Tablet-App aktualisiert wird, verwirft Android die fertigen Zeichnungen der Grafikkarte und das erste Öffnen einer Seite wird langsam (auf manchen Tablets bis zu 6 Sekunden). Kurz nach dem Start zeichnet das Tablet die Seiten einmal unsichtbar",
 });

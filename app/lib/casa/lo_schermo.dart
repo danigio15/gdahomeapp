@@ -33,7 +33,8 @@
 ///   Android; alla pagina arriva «c'e' / non c'e'» per la prossimita' e
 ///   «buio / penombra / chiaro» per la luce, mai i numeri del sensore.
 /// - `capacita?`: la Config chiede cosa ha il tablet, per dire nelle sue
-///   righe se il sensore di luce e quello di prossimita' ci sono.
+///   righe se il sensore di luce e quello di prossimita' ci sono; la plancia
+///   a muro, se la cache dei disegni era vuota all'avvio (`disegniFreddi`).
 ///
 /// Android rimette le barre da solo — tornando nell'app, dopo un dialogo del
 /// sistema, aprendo e chiudendo un pieghevole — e [loSchermoRimetti] le
@@ -374,6 +375,10 @@ Future<Map<String, Object?>> _leCapacita() async {
   if (sapute != null) return sapute;
   var luce = false;
   var prossimita = false;
+  /* La cache dei disegni della scheda video vuota all'avvio — dopo un
+   * aggiornamento dell'app (`LaCacheDeiDisegni.kt`): la plancia a muro
+   * allora disegna le pagine una volta di nascosto. */
+  var disegniFreddi = false;
   if (_android) {
     try {
       final detto = await canaleDellaFinestra.invokeMapMethod<String, Object?>(
@@ -381,6 +386,7 @@ Future<Map<String, Object?>> _leCapacita() async {
       );
       luce = detto?['luce'] == true;
       prossimita = detto?['prossimita'] == true;
+      disegniFreddi = detto?['disegniFreddi'] == true;
     } catch (_) {
       /* Un pacchetto di prima: niente sensori. */
     }
@@ -388,6 +394,7 @@ Future<Map<String, Object?>> _leCapacita() async {
   return _capacita = {
     'luce': luce,
     'prossimita': prossimita,
+    'disegniFreddi': disegniFreddi,
     'piattaforma': kIsWeb
         ? 'web'
         : defaultTargetPlatform == TargetPlatform.iOS
