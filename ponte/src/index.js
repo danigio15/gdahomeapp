@@ -317,9 +317,9 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     registro,
     commissioni,
     utenti,
-    /* Il setaccio degli stati dei pannelli a muro: spento di serie, lo
-     * accende la casella «stati_al_muro» della scheda dell'add-on. */
-    setaccio: { acceso: opzioni.statiAlMuro === true },
+    /* Il setaccio degli stati dei pannelli a muro: acceso di serie, lo
+     * spegne la casella «stati_al_muro» della scheda dell'add-on. */
+    setaccio: { acceso: opzioni.statiAlMuro !== false },
   });
   /* Gli Amazfit, che si abbinano da se' e chiedono solo la fotografia e i
    * comandi (`il-polso.js`): il portiere li consegna qui. */

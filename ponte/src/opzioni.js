@@ -236,12 +236,11 @@ export function leggiLeOpzioni(cartella = process.env.PONTE_ARCHIVIO || "/data")
     minutiDelCodice: numero(scritte.minuti_del_codice, DIFETTO.minuti_del_codice),
     giorniDiSilenzio: numero(scritte.giorni_di_silenzio, DIFETTO.giorni_di_silenzio),
     registro: String(scritte.registro || DIFETTO.registro),
-    /* Il setaccio degli stati dei pannelli a muro (`setaccio.js`): spento di
-     * serie, acceso solo da chi mette la spunta nella scheda. Cambia quello che
-     * il pannello riceve: si accende per provarlo, e si misura prima e dopo
-     * con «Analisi hardware». Una scheda vecchia, senza la casella, lo tiene
-     * spento. */
-    statiAlMuro: scritte.stati_al_muro === true,
+    /* Il setaccio degli stati dei pannelli a muro (`setaccio.js`): acceso di
+     * serie, dopo la misura su due pannelli con «Analisi hardware» (a riposo
+     * dal 12% al 2,8% del processore). Lo spegne solo chi scrive `false` nella
+     * scheda; una scheda vecchia, senza la casella, lo tiene acceso. */
+    statiAlMuro: scritte.stati_al_muro !== false,
     /* La cartella della console si cerca di fianco al codice, non dentro la
      * cartella da cui si e' stati lanciati: `npm test` e l'add-on partono da
      * due posti diversi, e la pagina deve trovarsi in tutti e due. */
