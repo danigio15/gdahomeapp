@@ -1720,7 +1720,7 @@ export class Installatore {
    * filo, dalla traccia di Chrome: lo script e gli stili della pagina, ma
    * anche il disegno, le immagini e la scheda video, che il profilo delle
    * funzioni non vede. */
-  async _ilCambioDiPagina(indirizzo, { secondi = 180 } = {}) {
+  async _ilCambioDiPagina(indirizzo, { secondi = 480, lentaMs = PRIMA_VOLTA_LENTA_MS } = {}) {
     let raccolti = [];
     let traccia = null;
     const plancia = await this._apriLaPlancia(indirizzo, (m) => {
@@ -1752,57 +1752,101 @@ export class Installatore {
       if (linguette.length < 2) return "il pannello non ha almeno due pagine fra cui cambiare";
       await cdp("Performance.enable");
       await cdp("Page.enable").catch(() => null);
-      await cdp("Page.reload", { ignoreCache: false });
-      await dorme(3000);
-      let pronta = false;
-      while (!pronta && Date.now() < fine - 60_000) {
-        pronta = (await linguetteSveglie()).length > 1;
-        if (!pronta) await dorme(1000);
-      }
-      if (!pronta) return "dopo la ricarica la plancia non e' tornata in tempo";
-      /* Che la ricarica finisca di lavorare: la prima pagina, le immagini, la
-       * casa che arriva. */
-      await dorme(10_000);
+      /* La plancia ricaricata: ogni pagina torna «la prima volta». Con lo
+       * stile `prova` messo prima di cambiare pagina (le prove su cosa costa
+       * disegnare, piu' sotto). */
+      const ricarica = async () => {
+        await cdp("Page.reload", { ignoreCache: false });
+        await dorme(3000);
+        let pronta = false;
+        while (!pronta && Date.now() < fine - 30_000) {
+          pronta = (await linguetteSveglie()).length > 1;
+          if (!pronta) await dorme(1000);
+        }
+        if (!pronta) return false;
+        /* Che la ricarica finisca di lavorare: la prima pagina, le immagini,
+         * la casa che arriva. */
+        await dorme(10_000);
+        return true;
+      };
+      const metriche = async () =>
+        Object.fromEntries(
+          ((await cdp("Performance.getMetrics")).metrics || []).map((m) => [m.name, m.value]),
+        );
+      /* Un cambio di pagina, con la traccia di quel che e' successo. */
+      const cambia = async (linguetta) => {
+        const prima = await metriche();
+        raccolti = [];
+        await cdp("Tracing.start", {
+          transferMode: "ReportEvents",
+          traceConfig: { includedCategories: CATEGORIE_DEL_CAMBIO },
+        });
+        const misura = await valore(misuraIlCambio(linguetta.i), 40_000).catch((e) => ({
+          errore: e.message,
+        }));
+        const finita = new Promise((ok) => {
+          traccia = ok;
+          setTimeout(ok, 30_000).unref?.();
+        });
+        await cdp("Tracing.end").catch(() => null);
+        await finita;
+        traccia = null;
+        const dopo = await metriche();
+        const eventi = raccolti;
+        raccolti = [];
+        return { misura, prima, dopo, eventi };
+      };
+      if (!(await ricarica())) return "dopo la ricarica la plancia non e' tornata in tempo";
       const sveglie = await linguetteSveglie();
       const adesso = sveglie.length > 1 ? sveglie : linguette;
       const partenza = adesso.find((l) => l.si) || adesso[0];
       const giro = [...adesso.filter((l) => l.i !== partenza.i).slice(0, 5), partenza];
       const righe = [`${adesso.length} pagine · si parte da «${partenza.nome}», appena ricaricata`];
+      const primeVolte = [];
       for (const volta of ["prima volta", "seconda volta"]) {
         for (const linguetta of giro) {
           if (Date.now() > fine) {
             righe.push("(il tempo e' finito: le altre pagine non le ho misurate)");
             return righe.join("\n");
           }
-          const metriche = async () =>
-            Object.fromEntries(
-              ((await cdp("Performance.getMetrics")).metrics || []).map((m) => [m.name, m.value]),
-            );
-          const prima = await metriche();
-          raccolti = [];
-          await cdp("Tracing.start", {
-            transferMode: "ReportEvents",
-            traceConfig: { includedCategories: CATEGORIE_DEL_CAMBIO },
-          });
-          const misura = await valore(misuraIlCambio(linguetta.i), 40_000).catch((e) => ({
-            errore: e.message,
-          }));
-          const finita = new Promise((ok) => {
-            traccia = ok;
-            setTimeout(ok, 30_000).unref?.();
-          });
-          await cdp("Tracing.end").catch(() => null);
-          await finita;
-          traccia = null;
-          const dopo = await metriche();
+          const { misura, prima, dopo, eventi } = await cambia(linguetta);
           righe.push(
             `${linguetta.nome} (${volta}): ${rigaDelCambio(misura, prima, dopo)}`,
-            ...riassuntoDellaTraccia(raccolti).map((r) => `   ${r}`),
+            ...riassuntoDellaTraccia(eventi).map((r) => `   ${r}`),
           );
-          raccolti = [];
+          if (volta === "prima volta" && linguetta.i !== partenza.i && !misura?.errore)
+            primeVolte.push({ linguetta, fine: misura.fine || 0 });
           await dorme(1500);
         }
       }
+      /* Che cosa costa disegnare: la pagina piu' lenta la prima volta,
+       * rifatta da capo togliendo un effetto alla volta (solo per la prova:
+       * la plancia ricaricata torna com'era). Si legge quale effetto si
+       * mangia il tempo della scheda video. */
+      const lenta = primeVolte.sort((a, b) => b.fine - a.fine)[0];
+      if (!lenta || lenta.fine < lentaMs) return righe.join("\n");
+      righe.push(
+        "",
+        `-- che cosa costa disegnare «${lenta.linguetta.nome}» la prima volta (ogni prova da plancia ricaricata):`,
+      );
+      for (const prova of PROVE_DEL_DISEGNO) {
+        if (Date.now() > fine - 40_000) {
+          righe.push("(il tempo e' finito: le altre prove non le ho fatte)");
+          break;
+        }
+        if (!(await ricarica())) {
+          righe.push(`${prova.nome}: la plancia non e' tornata dopo la ricarica`);
+          break;
+        }
+        if (prova.stile)
+          await valore(
+            `(() => { const s = document.createElement("style"); s.id = "dm-prova-del-disegno"; s.textContent = ${JSON.stringify(prova.stile)}; document.head.appendChild(s); return true; })()`,
+          );
+        const { misura, eventi } = await cambia(lenta.linguetta);
+        righe.push(rigaDellaProva(prova.nome, misura, eventi));
+      }
+      /* La plancia com'era, senza lo stile dell'ultima prova. */
+      await ricarica().catch(() => null);
       return righe.join("\n");
     } catch (errore) {
       return `non riuscita (${errore.message || errore})`;
@@ -4497,7 +4541,7 @@ export class Installatore {
     await parte(
       "Il cambio di pagina (la plancia si ricarica)",
       () => this._ilCambioDiPagina(indirizzo),
-      240_000,
+      540_000,
     );
     if (casa) await parte("Velocita' della rete", () => this._misuraLaRete(indirizzo), 120_000);
     if (smetti() && !perso)
@@ -5141,6 +5185,45 @@ const LE_LINGUETTE_DEL_MURO = `(() => {
   }
   return [...viste.values()].sort((a, b) => a.i - b.i);
 })()`;
+
+/* Una pagina che la prima volta ci mette piu' di cosi' a comparire si rifa'
+ * togliendo un effetto alla volta ([PROVE_DEL_DISEGNO]). */
+const PRIMA_VOLTA_LENTA_MS = 2000;
+
+/* Le prove su cosa costa disegnare: lo stile messo solo per la prova, dopo
+ * la ricarica e prima di entrare nella pagina. La prima e' la pagina com'e',
+ * per confronto. */
+const PROVE_DEL_DISEGNO = Object.freeze([
+  { nome: "com'e'", stile: "" },
+  { nome: "senza i disegni (svg)", stile: "svg{visibility:hidden!important}" },
+  {
+    nome: "senza ombre e filtri",
+    stile:
+      "*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}",
+  },
+  {
+    nome: "senza sfumature",
+    stile: "*,*::before,*::after{background-image:none!important}",
+  },
+  { nome: "senza immagini", stile: "img,video,canvas{visibility:hidden!important}" },
+  { nome: "senza angoli tondi", stile: "*,*::before,*::after{border-radius:0!important}" },
+]);
+
+/** Il tempo della scheda video a disegnare i pezzi della pagina, in ms: la
+ * somma dei `RasterDecoderImpl::DoEndRasterCHROMIUM` della traccia. */
+export function tempoNellaSchedaVideo(eventi = []) {
+  let us = 0;
+  for (const e of eventi)
+    if (e.ph === "X" && e.name === "RasterDecoderImpl::DoEndRasterCHROMIUM") us += e.dur || 0;
+  return Math.round(us / 1000);
+}
+
+/** Una riga per una prova del disegno: quanto ci mette a comparire, il
+ * fotogramma piu' lungo e il tempo della scheda video. */
+export function rigaDellaProva(nome, misura, eventi = []) {
+  if (!misura || misura.errore) return `${nome}: non misurata (${misura?.errore || "?"})`;
+  return `${nome}: a schermo in ${misura.fine} ms · il fotogramma piu' lungo ${misura.lungo} ms · scheda video ${tempoNellaSchedaVideo(eventi)} ms`;
+}
 
 /* Eseguita dentro la pagina: se la plancia e' a riposo, il tocco che la
  * sveglia. Torna vero se l'ha svegliata. */
