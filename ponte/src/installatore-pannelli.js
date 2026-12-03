@@ -1738,24 +1738,33 @@ export class Installatore {
           attesa,
         )
       )?.result?.value;
+    /* A riposo (l'orologio, il cielo, la cornice delle foto) le linguette
+     * non ci sono: prima si sveglia la plancia, come con un tocco. */
+    const linguetteSveglie = async () => {
+      let lette = await valore(LE_LINGUETTE_DEL_MURO).catch(() => null);
+      if (Array.isArray(lette) && lette.length > 1) return lette;
+      if (await valore(SVEGLIA_IL_MURO, 10_000).catch(() => false))
+        lette = await valore(LE_LINGUETTE_DEL_MURO).catch(() => null);
+      return Array.isArray(lette) ? lette : [];
+    };
     try {
-      const linguette = await valore(LE_LINGUETTE_DEL_MURO);
-      if (!Array.isArray(linguette) || linguette.length < 2)
-        return "il pannello non ha almeno due pagine fra cui cambiare";
+      const linguette = await linguetteSveglie();
+      if (linguette.length < 2) return "il pannello non ha almeno due pagine fra cui cambiare";
       await cdp("Performance.enable");
       await cdp("Page.enable").catch(() => null);
       await cdp("Page.reload", { ignoreCache: false });
       await dorme(3000);
       let pronta = false;
       while (!pronta && Date.now() < fine - 60_000) {
-        pronta = ((await valore(LE_LINGUETTE_DEL_MURO).catch(() => null)) || []).length > 1;
+        pronta = (await linguetteSveglie()).length > 1;
         if (!pronta) await dorme(1000);
       }
       if (!pronta) return "dopo la ricarica la plancia non e' tornata in tempo";
       /* Che la ricarica finisca di lavorare: la prima pagina, le immagini, la
        * casa che arriva. */
       await dorme(10_000);
-      const adesso = (await valore(LE_LINGUETTE_DEL_MURO)) || linguette;
+      const sveglie = await linguetteSveglie();
+      const adesso = sveglie.length > 1 ? sveglie : linguette;
       const partenza = adesso.find((l) => l.si) || adesso[0];
       const giro = [...adesso.filter((l) => l.i !== partenza.i).slice(0, 5), partenza];
       const righe = [`${adesso.length} pagine · si parte da «${partenza.nome}», appena ricaricata`];
@@ -5133,6 +5142,16 @@ const LE_LINGUETTE_DEL_MURO = `(() => {
   return [...viste.values()].sort((a, b) => a.i - b.i);
 })()`;
 
+/* Eseguita dentro la pagina: se la plancia e' a riposo, il tocco che la
+ * sveglia. Torna vero se l'ha svegliata. */
+const SVEGLIA_IL_MURO = `(async () => {
+  const riposo = document.querySelector('[data-mu-fa="sveglia"]');
+  if (!riposo) return false;
+  riposo.click();
+  await new Promise((r) => setTimeout(r, 1500));
+  return true;
+})()`;
+
 /* Quello che la traccia del cambio di pagina raccoglie: il filo della pagina
  * (script, stili, impaginazione, disegno), i fotogrammi, il rasterizzatore e
  * le immagini, la scheda video. */
@@ -5151,7 +5170,13 @@ const CATEGORIE_DEL_CAMBIO = Object.freeze([
  * fotogramma piu' lungo nel frattempo. */
 export function misuraIlCambio(i) {
   return `(async () => {
-  const tasto = document.querySelector('[data-mu-pagina="${Number(i)}"]');
+  let tasto = document.querySelector('[data-mu-pagina="${Number(i)}"]');
+  const riposo = tasto ? null : document.querySelector('[data-mu-fa="sveglia"]');
+  if (riposo) {
+    riposo.click();
+    await new Promise((r) => setTimeout(r, 1500));
+    tasto = document.querySelector('[data-mu-pagina="${Number(i)}"]');
+  }
   if (!tasto) return { errore: "linguetta sparita" };
   const t0 = performance.now();
   let ultima = t0, fotogrammi = 0, lungo = 0, prima = t0, primoFotogramma = 0;

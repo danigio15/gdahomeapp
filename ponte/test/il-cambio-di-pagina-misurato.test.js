@@ -53,5 +53,7 @@ test("la traccia si riassume per filo, senza contare due volte i contenitori", (
 test("la misura dentro la pagina tocca la linguetta giusta", () => {
   const codice = misuraIlCambio(3);
   assert.match(codice, /\[data-mu-pagina="3"\]/);
+  // A riposo (la cornice delle foto) le linguette non ci sono: prima la sveglia.
+  assert.match(codice, /\[data-mu-fa="sveglia"\]/);
   assert.doesNotThrow(() => new Function(`return ${codice}`));
 });
