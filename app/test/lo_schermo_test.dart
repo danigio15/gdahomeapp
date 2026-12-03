@@ -313,7 +313,9 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messaggero.setMockMethodCallHandler(canaleDellaFinestra, (c) async {
         finestra.add(c);
-        if (c.method == 'sensori') return {'luce': true, 'prossimita': false};
+        if (c.method == 'sensori') {
+          return {'luce': true, 'prossimita': false, 'disegniFreddi': true};
+        }
         return null;
       });
       messaggero.setMockMethodCallHandler(
@@ -332,6 +334,8 @@ void main() {
         'capacita': {
           'luce': true,
           'prossimita': false,
+          /* La cache dei disegni vuota all'avvio: la plancia riscalda. */
+          'disegniFreddi': true,
           'piattaforma': 'android',
         },
       });
