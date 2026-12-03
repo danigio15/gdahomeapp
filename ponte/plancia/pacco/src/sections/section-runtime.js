@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-HVQZCUOV.js";
+} from "../../chunk-EWPQPF4R.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-WZ5QORG6.js";
+} from "../../chunk-FWDWGL64.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-QUYJZBL7.js";
+} from "../../chunk-R32DVBMC.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-X4C24H6H.js";
+} from "../../chunk-GISM53PD.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -805,10 +805,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-XNLN6XN4.js";
+} from "../../chunk-7U3VDSWQ.js";
 import {
   pivotKey
-} from "../../chunk-6FKL3UJJ.js";
+} from "../../chunk-VXVHN3OM.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -96845,6 +96845,14 @@ function corpoMarkup9() {
       ["muro", t("Come il muro", "Like the wall")],
       ["plancia", t("Come la plancia", "Like the dashboard")]
     ])
+  )}
+    ${riga3(
+    t("Prepara le pagine all'avvio", "Prepare the pages at start-up"),
+    t(
+      "Poco dopo che l'app parte, il tablet disegna le pagine una volta di nascosto: la prima volta che le apri compaiono subito. Su alcuni tablet la prima apertura altrimenti è lenta",
+      "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow"
+    ),
+    interruttore2("riscalda", m.riscalda, "riscalda")
   )}
     ${riga3(
     t("Tema", "Theme"),

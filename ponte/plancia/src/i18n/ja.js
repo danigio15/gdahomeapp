@@ -8595,4 +8595,6 @@ export default Object.freeze({
   "Producing": "発電中",
   "Using": "消費中",
   "Valve ${valvola.aperta}% open": "バルブ開度 ${valvola.aperta}%",
+  "Prepare the pages at start-up": "起動時にページを準備",
+  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "アプリの起動直後に、タブレットが各ページを見えないところで一度描画します。初めて開いたときもすぐに表示されます。一部のタブレットでは、そうしないと初回の表示が遅くなります",
 });

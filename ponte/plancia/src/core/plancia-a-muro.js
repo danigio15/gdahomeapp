@@ -1923,6 +1923,13 @@ export function muroPulito(input) {
      * temperatura e i numeri in quel modo.» Di serie quella del muro, che e'
      * quella che chi ha gia' il tablet conosce. */
     cartaClima: scelta(dentro.cartaClima, CARTE_DEL_CLIMA, "muro"),
+    /* «Il cambio di pagina e' lento la prima volta»: dopo che l'app parte, la
+     * scheda video prepara i suoi strumenti di disegno alla prima pagina
+     * pesante che si apre (sul NSPanel Pro 6 secondi per Clima, poi meno di
+     * uno). Acceso, il pannello disegna le pagine una volta di nascosto poco
+     * dopo l'avvio, quando nessuno guarda. Spento di serie: si accende solo
+     * se l'Analisi hardware dice che la prima apertura scende davvero. */
+    riscalda: vero(dentro.riscalda, false),
     riposo: {
       attivo: vero(riposo.attivo, true),
       minuti: MINUTI_DI_RIPOSO.includes(minuti) ? minuti : 2,

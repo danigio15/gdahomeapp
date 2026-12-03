@@ -72,3 +72,15 @@ test("telefono e muro: la barra della valvola resta, con la finestra davanti", (
   const tocco = telefono.slice(telefono.indexOf("function toccoCaldoTermostato"));
   assert.match(tocco.slice(0, 1500), /tastoDelClimaRapido\(stato,/);
 });
+
+test("muro, vista a schede: con la finestra aperta conta quello che si e' chiesto", () => {
+  const muro = readFileSync(new URL("../src/sections/plancia-a-muro-section.js", import.meta.url), "utf8");
+  /* Acceso, modalita' e gradi dal requested_state; il tasto ⏻ decide con la stessa regola. */
+  assert.match(muro, /return finestra\.aperta && finestra\.voluto \? finestra\.voluto : grezzo;/);
+  assert.match(muro, /obiettiviDelClima\(attributiDelClima\(id\), statoDelClima\(id\)\)/);
+  const card = muro.slice(muro.indexOf("function cardClima("), muro.indexOf("function cardClimaComeLaPlancia("));
+  assert.match(card, /const s = statoDelClima\(id\);/);
+  assert.match(card, /finestraPiccola\(\)/);
+  const tocco = muro.slice(muro.indexOf('case "clima-acceso": {'));
+  assert.match(tocco.slice(0, 400), /const s = statoDelClima\(id\) \|\| "off";/);
+});

@@ -1933,6 +1933,14 @@ function corpoMarkup() {
       ]),
     )}
     ${riga(
+      t("Prepara le pagine all'avvio", "Prepare the pages at start-up"),
+      t(
+        "Poco dopo che l'app parte, il tablet disegna le pagine una volta di nascosto: la prima volta che le apri compaiono subito. Su alcuni tablet la prima apertura altrimenti è lenta",
+        "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow",
+      ),
+      interruttore("riscalda", m.riscalda, "riscalda"),
+    )}
+    ${riga(
       t("Tema", "Theme"),
       t(
         "Con l'orario: chiaro di giorno, scuro la sera",

@@ -8614,4 +8614,6 @@ export default Object.freeze({
   "Producing": "Производит",
   "Using": "Потребляет",
   "Valve ${valvola.aperta}% open": "Клапан открыт на ${valvola.aperta}%",
+  "Prepare the pages at start-up": "Подготовить страницы при запуске",
+  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "Вскоре после запуска приложения планшет один раз незаметно отрисовывает страницы: при первом открытии они появляются сразу. На некоторых планшетах иначе первое открытие медленное",
 });

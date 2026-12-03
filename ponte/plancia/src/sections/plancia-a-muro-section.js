@@ -28,6 +28,7 @@ import {
   quickClimateSteps,
 } from "../core/quick-climate.js";
 import {
+  finestraDelClima,
   passiDelClimaRapido,
   suggerimentoDelClimaRapido,
   tastoDelClimaRapido,
@@ -1649,8 +1650,29 @@ const AZIONI_DEL_CLIMA = () => ({
  * pagina Clima e della Home; qui ci si mette sopra soltanto la coppia appena
  * toccata e non ancora confermata, come il numero solo ha `temperatura`: il
  * tablet la mostra subito, e non torna indietro mentre il comando viaggia. */
+/* La finestra aperta (Versatile Thermostat): il termostato e' «off» e tiene
+ * in requested_state quello che gli si e' chiesto. Le card mostrano quello
+ * che si e' chiesto — acceso, la sua modalita', i suoi gradi — e dicono che
+ * la finestra e' aperta; la valvola la chiude il termostato. */
+function finestraDi(id) {
+  return finestraDelClima(attributi(id));
+}
+
+function statoDelClima(id) {
+  const grezzo = String(stato(id)?.state || "");
+  const finestra = finestraDi(id);
+  return finestra.aperta && finestra.voluto ? finestra.voluto : grezzo;
+}
+
+function attributiDelClima(id) {
+  const a = attributi(id);
+  if (!finestraDi(id).aperta) return a;
+  const chiesti = Number(a.requested_state?.target_temperature);
+  return Number.isFinite(chiesti) ? { ...a, temperature: chiesti } : a;
+}
+
 function obiettiviDelMuro(id) {
-  const lettura = obiettiviDelClima(attributi(id), stato(id)?.state);
+  const lettura = obiettiviDelClima(attributiDelClima(id), statoDelClima(id));
   const attesa = state.inAttesa[id]?.coppia;
   if (!lettura.doppio || !attesa) return lettura;
   return Object.freeze({
@@ -1781,11 +1803,15 @@ function righeDiVetro(id) {
 function cardTermostato(c, i) {
   const id = c.entita;
   const a = attributi(id);
-  const s = String(stato(id)?.state || "");
+  const s = statoDelClima(id);
   const atteso = state.inAttesa[id]?.acceso;
   const on =
     typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
-  const modo = on ? PAROLE_DEL_CLIMA()[s] || s : t("Spento", "Off");
+  const modo = finestraDi(id).aperta
+    ? t("Finestra aperta", "Window open")
+    : on
+      ? PAROLE_DEL_CLIMA()[s] || s
+      : t("Spento", "Off");
   /* Con l'immagine: l'accensione in vetro in alto, e sul velo il nome con la
    * stanza, il modo, e le due righe — caldo e freddo — ognuna col suo meno e
    * il suo piu', come sulla card di sempre. */
@@ -1924,15 +1950,17 @@ function cardClima(c, i, zonaDellaLinguetta = "") {
   const zona = zonaDellaLinguetta || zonaDellUnita(id);
   const a = attributi(id);
   const faccia = facciaDelClima(id, zona);
-  const s = String(stato(id)?.state || "");
+  const s = statoDelClima(id);
   const atteso = state.inAttesa[id]?.acceso;
   const on =
     typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
-  const azione = a.hvac_action
-    ? AZIONI_DEL_CLIMA()[a.hvac_action]
-    : on
-      ? PAROLE_DEL_CLIMA()[s]
-      : t("Spento", "Off");
+  const azione = finestraDi(id).aperta
+    ? t("Finestra aperta", "Window open")
+    : a.hvac_action
+      ? AZIONI_DEL_CLIMA()[a.hvac_action]
+      : on
+        ? PAROLE_DEL_CLIMA()[s]
+        : t("Spento", "Off");
   const gradi = gradiVoluti(id, zona);
   /* Con l'immagine: l'accensione in vetro in alto a destra, e sul velo il
    * nome, quello che fa con la temperatura della stanza, e la fila dei
@@ -1961,7 +1989,7 @@ function cardClima(c, i, zonaDellaLinguetta = "") {
     return cardClimaComeLaPlancia({ c, i, id, a, s, on, azione, faccia, zona, rapido: rapidoDi(id, zona) });
   if (state.compatto)
     return `<div class="mu-carta mu-card mu-clima-mini ${on ? "mu-accesa" : ""}" style="--acc:${faccia.accento}" data-mu-card="${i}" data-mu-entita="${esc(id)}" data-mu-lato="${faccia.chiave}">
-    <div class="mu-mini-alto"><span class="mu-chip mu-acc" style="--c:40px">${disegno(faccia.chiave, 24, `clima-${i}`)}</span><div class="mu-nome"><div class="mu-n">${esc(nomeDi(id, c.nome))}</div><div class="mu-sotto">${esc(t("ora", "now"))} ${decimale(a.current_temperature)}°</div></div><span class="mu-mini-t">${gradi}</span></div>
+    <div class="mu-mini-alto"><span class="mu-chip mu-acc" style="--c:40px">${disegno(faccia.chiave, 24, `clima-${i}`)}</span><div class="mu-nome"><div class="mu-n">${esc(nomeDi(id, c.nome))}</div><div class="mu-sotto">${finestraDi(id).aperta ? esc(t("Finestra aperta", "Window open")) : `${esc(t("ora", "now"))} ${decimale(a.current_temperature)}°`}</div></div><span class="mu-mini-t">${finestraDi(id).aperta ? finestraPiccola() : ""}${gradi}</span></div>
     <div class="mu-mini-tasti"><button type="button" class="mu-tondo" data-mu-fa="meno" data-mu-entita="${esc(id)}" aria-label="−">−</button><button type="button" class="mu-tondo" data-mu-fa="piu" data-mu-entita="${esc(id)}" aria-label="+">+</button></div></div>`;
   const rapido = rapidoDi(id, zona);
   return `<div class="mu-carta mu-card ${on ? "mu-accesa" : ""}${rapido ? " mu-col-rapido" : ""}" style="--acc:${faccia.accento}" data-mu-card="${i}" data-mu-entita="${esc(id)}" data-mu-lato="${faccia.chiave}">
@@ -2581,6 +2609,14 @@ function rigaDellaValvola(valvola, finestra = false) {
  * davanti alla barra, nella stessa riga (la griglia non si muove); senza, la
  * scritta intera. */
 const FINESTRA_DEL_TASTO = '<svg class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
+
+/* La finestra accanto ai gradi della card piccola, che il resto lo nasconde. */
+function finestraPiccola() {
+  return FINESTRA_DEL_TASTO.replace(
+    'class="mu-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"',
+    `class="mu-mini-fin" viewBox="0 0 24 24" role="img" aria-label="${esc(t("Finestra aperta", "Window open"))}"`,
+  );
+}
 
 function rigaDellaFinestra() {
   return `<span class="mu-cr-valvola mu-cr-finestra">${FINESTRA_DEL_TASTO}<b>${esc(t("Finestra aperta", "Window open"))}</b></span>`;
@@ -4654,6 +4690,117 @@ export function anteprimaDellaPagina(muro, indice = 0, fonte = state.fonte) {
   }
 }
 
+/* ── il riscaldamento delle pagine ──────────────────────────────────────────
+ *
+ * L'Analisi hardware del Salone: Clima, aperta la prima volta dopo l'avvio
+ * dell'app, a schermo in 7,5 secondi, 6,4 dei quali della scheda video; la
+ * stessa pagina, con l'app gia' avviata e la plancia ricaricata, in 1,1. Il
+ * conto non e' di un effetto (togliendoli uno alla volta cambiavano decimi):
+ * e' la scheda video che prepara i suoi strumenti di disegno la prima volta.
+ * Lo si paga una volta per avvio; con `riscalda` lo si paga subito dopo
+ * l'avvio, di nascosto: ogni pagina si disegna una volta in un velo quasi
+ * trasparente (all'1%: a zero il browser non disegnerebbe niente) che il dito
+ * attraversa, poi il velo se ne va.
+ *
+ * `root.__dmMuroRiscalda()` lo fa partire subito, anche spento: serve
+ * all'Analisi per misurare con e senza. */
+const riscaldo = { programmato: false, inCorso: null, fatto: null };
+const ID_DEL_RISCALDO = "dm-muro-riscaldo";
+
+function paginaPerIlRiscaldo(indice) {
+  const muro = state.muro;
+  const pagina = muro?.pagine?.[indice];
+  if (!pagina) return "";
+  const prima = { pagina: state.pagina, finestra: state.finestra };
+  const raccoltaPrima = raccolta;
+  raccolta = null;
+  anteprimaInCorso = true;
+  try {
+    Object.assign(state, { pagina: indice, finestra: null });
+    return paginaIntera(pagina, muro);
+  } catch (_errore) {
+    return "";
+  } finally {
+    Object.assign(state, prima);
+    raccolta = raccoltaPrima;
+    anteprimaInCorso = false;
+  }
+}
+
+/* Un fotogramma, o mezzo secondo se la pagina non ne chiede (nascosta). */
+const unFotogramma = () =>
+  new Promise((ok) => {
+    const via = root.setTimeout?.(() => ok(500), 500);
+    const t0 = Date.now();
+    root.requestAnimationFrame?.(() => {
+      root.clearTimeout?.(via);
+      ok(Date.now() - t0);
+    });
+  });
+
+/* Che la scheda video abbia finito: finche' e' indietro il browser non da'
+ * fotogrammi, e quelli che arrivano sono distanti. Due di fila vicini
+ * vogliono dire che ha recuperato. */
+async function quandoHaDisegnato(limiteMs = 15_000) {
+  const fino = Date.now() + limiteMs;
+  let vicini = 0;
+  await unFotogramma();
+  while (Date.now() < fino && vicini < 2) vicini = (await unFotogramma()) < 80 ? vicini + 1 : 0;
+}
+
+export function riscaldaLePagine() {
+  if (riscaldo.inCorso) return riscaldo.inCorso;
+  riscaldo.inCorso = (async () => {
+    const t0 = Date.now();
+    const nodo = doc?.getElementById?.(ID);
+    const muro = state.muro;
+    if (!nodo || !muro?.pagine?.length || !doc?.body) return { pagine: 0, ms: 0 };
+    const velo = doc.createElement("div");
+    velo.id = ID_DEL_RISCALDO;
+    velo.className = "mu-anteprima";
+    velo.setAttribute("aria-hidden", "true");
+    for (const nome of ["data-tema", "data-verso", "data-compatto", "data-leggero"]) {
+      const v = nodo.getAttribute(nome);
+      if (v !== null) velo.setAttribute(nome, v);
+    }
+    velo.style.cssText =
+      "position:fixed;inset:0;width:100vw;height:100vh;border-radius:0;opacity:.01;pointer-events:none;z-index:2147483000;overflow:hidden";
+    const stileDellaTela = nodo.firstElementChild?.getAttribute?.("style") || "";
+    doc.body.appendChild(velo);
+    let pagine = 0;
+    try {
+      for (let i = 0; i < muro.pagine.length; i++) {
+        /* La pagina che si vede e' gia' disegnata. */
+        if (i === state.pagina && !state.riposo) continue;
+        const html = paginaPerIlRiscaldo(i);
+        if (!html) continue;
+        velo.innerHTML = `<div class="mu-tela" style="${esc(stileDellaTela)}">${html}</div>`;
+        await quandoHaDisegnato();
+        pagine++;
+      }
+    } finally {
+      velo.remove();
+    }
+    riscaldo.fatto = { pagine, ms: Date.now() - t0 };
+    return riscaldo.fatto;
+  })().finally(() => {
+    riscaldo.inCorso = null;
+  });
+  return riscaldo.inCorso;
+}
+root.__dmMuroRiscalda = () => riscaldaLePagine();
+root.__dmMuroRiscaldato = () => riscaldo.fatto;
+
+/* Una volta per avvio, se acceso: qualche secondo dopo il primo disegno, che
+ * la casa e le immagini arrivino prima. */
+function programmaIlRiscaldo() {
+  if (riscaldo.programmato || !state.muro?.riscalda) return;
+  riscaldo.programmato = true;
+  root.setTimeout?.(() => {
+    riscaldaLePagine().catch(() => {});
+  }, 8000);
+}
+
 /* ── le finestre: quello che si apre sopra la pagina ─────────────────────── */
 
 const COLORI = Object.freeze([
@@ -6347,6 +6494,7 @@ export function disegna() {
     momento: state.riposo && nelMomento(),
   });
   animaIlRiposoVivo(nodo);
+  programmaIlRiscaldo();
   /* «Tieni lo schermo acceso»: con un campanello che puo' suonare, lo schermo
    * non si spegne da solo — di notte resta al minimo. */
   diciAlloSchermo("acceso", schermoSempreAcceso(muro));
@@ -6827,7 +6975,9 @@ function onClick(event) {
       cambiaTemperatura(id, 1, bersaglio.dataset.muEstremo || "");
       return;
     case "clima-acceso": {
-      const s = String(stato(id)?.state || "off");
+      /* Con la finestra aperta conta quello che si e' chiesto: il tasto rosso
+       * spegne, il grigio accende. */
+      const s = statoDelClima(id) || "off";
       const rapido = rapidoDi(id, zonaDiQui(id));
       if (s !== "off") alterna(id, "climate", "turn_off");
       else if (rapido) {
@@ -9237,6 +9387,7 @@ ${MURO} .mu-clima-mini .mu-mini-alto{justify-content:flex-start;gap:8px;min-widt
 ${MURO} .mu-clima-mini .mu-mini-alto>.mu-nome{flex:1 1 auto;min-width:0}
 ${MURO} .mu-card.mu-clima-mini .mu-mini-alto .mu-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-clima-mini .mu-sotto{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${MURO} .mu-mini-fin{width:.72em;height:.72em;margin-right:.18em;vertical-align:-.04em}
 /* Il nome su una riga sua, quando la casella ha l'altezza per farlo. Sul 4
  * pollici, tre caselle per riga, il disegno e i gradi si prendevano quasi
  * tutta la larghezza e del nome restava l'iniziale: «C.», «S.», «B.», sei

@@ -8672,4 +8672,6 @@ export default Object.freeze({
   "Producing": "Produit",
   "Using": "Consomme",
   "Valve ${valvola.aperta}% open": "Vanne ouverte à ${valvola.aperta}%",
+  "Prepare the pages at start-up": "Préparer les pages au démarrage",
+  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "Peu après le démarrage de l'app, la tablette dessine les pages une fois hors de vue : la première fois que vous les ouvrez, elles apparaissent tout de suite. Sur certaines tablettes, la première ouverture est sinon lente",
 });

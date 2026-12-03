@@ -1856,6 +1856,82 @@ export class Installatore {
     }
   }
 
+  /* «Disegna le pagine di nascosto dopo l'avvio» si accende solo se serve
+   * davvero: qui la prova. La prima apertura costa solo dopo che l'app
+   * parte (la scheda video prepara i suoi strumenti), quindi l'app si
+   * riavvia due volte: la prima si aprono le pagine cosi' com'e', la seconda
+   * dopo il riscaldamento (`__dmMuroRiscalda`, che va anche con l'interruttore
+   * spento). Le pagine si aprono una volta sola, nello stesso ordine. */
+  async _ilRiscaldamentoMisurato(indirizzo, { secondi = 330 } = {}) {
+    const fine = Date.now() + secondi * 1000;
+    const giro = async (riscalda) => {
+      await this._riapriIlMuro(indirizzo);
+      await dorme(5000);
+      let plancia = "GdAHome Muro non gira";
+      while (typeof plancia === "string" && Date.now() < fine - 60_000) {
+        plancia = await this._apriLaPlancia(indirizzo);
+        if (typeof plancia === "string") await dorme(3000);
+      }
+      if (typeof plancia === "string") return { errore: plancia };
+      const { cdp } = plancia;
+      const valore = async (expression, attesa) =>
+        (
+          await cdp(
+            "Runtime.evaluate",
+            { expression, returnByValue: true, awaitPromise: true },
+            attesa,
+          )
+        )?.result?.value;
+      try {
+        let linguette = [];
+        while (linguette.length < 2 && Date.now() < fine - 45_000) {
+          linguette = (await valore(LE_LINGUETTE_DEL_MURO).catch(() => null)) || [];
+          if (linguette.length < 2 && (await valore(SVEGLIA_IL_MURO, 10_000).catch(() => false)))
+            linguette = (await valore(LE_LINGUETTE_DEL_MURO).catch(() => null)) || [];
+          if (linguette.length < 2) await dorme(2000);
+        }
+        if (linguette.length < 2) return { errore: "la plancia non e' tornata dopo il riavvio" };
+        /* Che l'avvio finisca: la casa, le immagini. */
+        await dorme(12_000);
+        let riscaldo = null;
+        if (riscalda)
+          riscaldo = await valore(
+            "(async () => (typeof window.__dmMuroRiscalda === 'function' ? await window.__dmMuroRiscalda() : null))()",
+            120_000,
+          ).catch((e) => ({ errore: e.message }));
+        if (riscalda && !riscaldo) return { errore: "questa plancia non sa ancora riscaldare" };
+        linguette = (await valore(LE_LINGUETTE_DEL_MURO).catch(() => null)) || linguette;
+        const partenza = linguette.find((l) => l.si) || linguette[0];
+        const misure = [];
+        for (const l of [...linguette.filter((x) => x.i !== partenza.i).slice(0, 5), partenza]) {
+          if (Date.now() > fine - 15_000) break;
+          const misura = await valore(misuraIlCambio(l.i), 40_000).catch((e) => ({
+            errore: e.message,
+          }));
+          misure.push({ nome: l.nome, misura });
+          await dorme(1500);
+        }
+        return { misure, riscaldo };
+      } finally {
+        await plancia.chiudi();
+      }
+    };
+    try {
+      /* Prima di riavviare: la plancia si lascia guardare? Se no (un
+       * pannello vecchio, un add-on che non sa inoltrare) non si riavvia
+       * niente per niente. */
+      const prova = await this._apriLaPlancia(indirizzo);
+      if (typeof prova === "string") return prova;
+      await prova.chiudi();
+      const senza = await giro(false);
+      if (senza.errore) return `senza: ${senza.errore}`;
+      const con = await giro(true);
+      return righeDelRiscaldamento(senza, con).join("\n");
+    } catch (errore) {
+      return `non riuscita (${errore.message || errore})`;
+    }
+  }
+
   /* La pagina della plancia sul pannello vero, da guardare col protocollo di
    * Chrome DevTools: la presa `webview_devtools_remote_<pid>` che l'app del
    * pannello apre, inoltrata con `adb forward`. Torna `{ cdp, chiudi }`, o
@@ -4543,6 +4619,13 @@ export class Installatore {
       () => this._ilCambioDiPagina(indirizzo),
       540_000,
     );
+    /* Il riscaldamento delle pagine: riavvia l'app due volte, per ultimo
+     * fra le cose del pannello. */
+    await parte(
+      "Il riscaldamento delle pagine (l'app si riavvia due volte)",
+      () => this._ilRiscaldamentoMisurato(indirizzo),
+      360_000,
+    );
     if (casa) await parte("Velocita' della rete", () => this._misuraLaRete(indirizzo), 120_000);
     if (smetti() && !perso)
       righe.push(
@@ -5280,6 +5363,41 @@ export function misuraIlCambio(i) {
 }
 
 const ms = (secondi) => Math.round((Number(secondi) || 0) * 1000);
+
+/** Il riscaldamento misurato: ogni pagina la prima volta dopo il riavvio,
+ * senza e con, e il verdetto. Si guarda la pagina piu' lenta e il totale:
+ * conviene se la piu' lenta scende di almeno un secondo e il totale non
+ * cresce. */
+export function righeDelRiscaldamento(senza = {}, con = {}) {
+  const tempi = (giro) =>
+    (giro.misure || []).map(({ nome, misura }) => ({
+      nome,
+      ms: misura && !misura.errore ? Number(misura.fine) || 0 : null,
+    }));
+  const riga = (tutti) =>
+    tutti.map((p) => `${p.nome} ${p.ms === null ? "?" : `${p.ms} ms`}`).join(" · ");
+  const a = tempi(senza);
+  const b = tempi(con);
+  const somma = (x) => x.reduce((s, p) => s + (p.ms || 0), 0);
+  const peggiore = (x) => Math.max(0, ...x.map((p) => p.ms || 0));
+  const righe = [
+    `senza riscaldamento: ${riga(a) || "niente"} · in tutto ${somma(a)} ms`,
+    con.errore
+      ? `con il riscaldamento: ${con.errore}`
+      : `con il riscaldamento: ${riga(b) || "niente"} · in tutto ${somma(b)} ms` +
+        (con.riscaldo && !con.riscaldo.errore
+          ? ` (prima, di nascosto: ${con.riscaldo.pagine} pagine in ${con.riscaldo.ms} ms)`
+          : ""),
+  ];
+  if (con.errore || !a.length || !b.length) return righe;
+  const scende = peggiore(a) - peggiore(b);
+  righe.push(
+    scende >= 1000 && somma(b) <= somma(a)
+      ? `verdetto: conviene (la pagina piu' lenta da ${peggiore(a)} a ${peggiore(b)} ms): «Prepara le pagine all'avvio» si puo' accendere`
+      : `verdetto: non conviene (la pagina piu' lenta da ${peggiore(a)} a ${peggiore(b)} ms): «Prepara le pagine all'avvio» resta spento`,
+  );
+  return righe;
+}
 
 /** Una riga per un cambio di pagina: i tempi visti dalla pagina e il lavoro
  * del suo filo (dalle metriche di Chrome prima e dopo). */

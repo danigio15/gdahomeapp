@@ -8577,4 +8577,6 @@ export default Object.freeze({
   "Producing": "उत्पादन कर रहा है",
   "Using": "खपत कर रहा है",
   "Valve ${valvola.aperta}% open": "वाल्व ${valvola.aperta}% खुला",
+  "Prepare the pages at start-up": "शुरू होने पर पेज तैयार करें",
+  "Shortly after the app starts, the tablet draws the pages once out of sight: the first time you open them they appear at once. On some tablets the first opening is otherwise slow": "ऐप शुरू होने के कुछ देर बाद टैबलेट पेजों को एक बार छिपकर बनाता है: पहली बार खोलने पर वे तुरंत दिखते हैं। कुछ टैबलेट पर वरना पहली बार खोलना धीमा होता है",
 });
