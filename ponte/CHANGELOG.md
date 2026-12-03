@@ -14,6 +14,24 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.89
+
+- **Clima rapido, la finestra aperta.** Con Versatile Thermostat e la
+  finestra aperta il tasto mostra quello che hai chiesto: rosso se il caldo
+  è acceso, coi gradi impostati, e un tocco lo spegne (grigio: lo accende).
+  Sotto il nome l'icona della finestra davanti alla barra della valvola,
+  che resta; senza valvola la scritta «Finestra aperta». Sul telefono e sul
+  muro.
+- **Muro, le schede del Clima con la finestra aperta.** Anche le card
+  normali della pagina Clima seguono quello che si è chiesto al termostato
+  e dicono «Finestra aperta» (nella card piccola, l'icona accanto ai gradi).
+- **Muro, «Prepara le pagine all'avvio».** Nelle Altre impostazioni: poco
+  dopo che l'app parte, il tablet disegna le pagine una volta di nascosto,
+  così la prima apertura non è lenta. Spento di serie.
+- **Analisi hardware, il riscaldamento delle pagine.** Riavvia l'app del
+  muro due volte e apre le pagine senza e con la preparazione, poi dice se
+  conviene accenderla. L'analisi può durare fino a 18 minuti.
+
 ## 1.19.88
 
 - **Analisi hardware, che cosa costa disegnare la pagina lenta.** La pagina
