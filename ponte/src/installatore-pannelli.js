@@ -1638,83 +1638,27 @@ export class Installatore {
    * del tempo il filo della pagina lavora — script, stili, impaginazione — e
    * le funzioni che se lo prendono. */
   async _alMicroscopio(indirizzo, secondi = 8) {
-    if (typeof this.adb.inoltra !== "function" || typeof globalThis.WebSocket !== "function")
-      return "non misurabile qui";
-    const pid = String(
-      await this.adb.shell(indirizzo, `pidof ${this.muroPackage}`, { root: false }).catch(() => ""),
-    )
-      .trim()
-      .split(/\s+/)[0];
-    if (!pid) return "GdAHome Muro non gira";
-    const prese = String(
-      await this.adb
-        .shell(indirizzo, "grep -o 'webview_devtools_remote_[0-9]*' /proc/net/unix | sort -u", {
-          root: true,
-        })
-        .catch(() => ""),
-    )
-      .split(/\s+/)
-      .filter(Boolean);
-    const nome = prese.find((p) => p.endsWith(`_${pid}`)) || prese[0];
-    if (!nome)
-      return "la plancia non si lascia ancora guardare: serve l'app del pannello della 1.19.52 o dopo";
-    let porta = 0;
-    let ws = null;
-    try {
-      porta = await this.adb.inoltra(indirizzo, `localabstract:${nome}`);
-      const lista = await (
-        await fetch(`http://127.0.0.1:${porta}/json`, { signal: AbortSignal.timeout(10_000) })
-      ).json();
-      const pagina =
-        lista.find((t) => t.type === "page" && /dashboardmodern/.test(t.url)) ||
-        lista.find((t) => t.type === "page");
-      if (!pagina?.webSocketDebuggerUrl) return "nessuna pagina da guardare";
-      ws = new globalThis.WebSocket(pagina.webSocketDebuggerUrl);
-      await new Promise((ok, no) => {
-        ws.onopen = ok;
-        ws.onerror = () => no(new Error("la plancia non risponde"));
-        /* Una presa che accetta e poi tace: senza questo l'analisi restava
-         * appesa per sempre («Misuro il pannello… 5407 s»). */
-        setTimeout(() => no(new Error("la plancia non risponde")), 10_000).unref?.();
-      });
-      let n = 0;
-      const attese = new Map();
-      /* I telai che passano sulle prese della pagina mentre la si guarda:
-       * li dice il microscopio stesso (`Network.webSocketFrame…`), anche per
-       * le prese aperte da ore. */
-      const telai = [];
-      ws.onmessage = (e) => {
-        const m = JSON.parse(String(e.data));
-        if (m.id == null) {
-          const verso =
-            m.method === "Network.webSocketFrameReceived"
-              ? "giu"
-              : m.method === "Network.webSocketFrameSent"
-                ? "su"
-                : "";
-          if (verso && telai.length < TELAI_AL_PIU)
-            telai.push({
-              presa: m.params?.requestId,
-              verso,
-              testo: String(m.params?.response?.payloadData ?? ""),
-            });
-          return;
-        }
-        const a = attese.get(m.id);
-        if (!a) return;
-        attese.delete(m.id);
-        if (m.error) a.no(new Error(m.error.message));
-        else a.ok(m.result);
-      };
-      const cdp = (method, params = {}) =>
-        new Promise((ok, no) => {
-          n += 1;
-          attese.set(n, { ok, no });
-          ws.send(JSON.stringify({ id: n, method, params }));
-          setTimeout(() => {
-            if (attese.delete(n)) no(new Error(`${method}: nessuna risposta`));
-          }, 20_000).unref?.();
+    /* I telai che passano sulle prese della pagina mentre la si guarda: li
+     * dice il microscopio stesso (`Network.webSocketFrame…`), anche per le
+     * prese aperte da ore. */
+    const telai = [];
+    const plancia = await this._apriLaPlancia(indirizzo, (m) => {
+      const verso =
+        m.method === "Network.webSocketFrameReceived"
+          ? "giu"
+          : m.method === "Network.webSocketFrameSent"
+            ? "su"
+            : "";
+      if (verso && telai.length < TELAI_AL_PIU)
+        telai.push({
+          presa: m.params?.requestId,
+          verso,
+          testo: String(m.params?.response?.payloadData ?? ""),
         });
+    });
+    if (typeof plancia === "string") return plancia;
+    const { cdp } = plancia;
+    try {
       const metriche = async () =>
         Object.fromEntries(
           ((await cdp("Performance.getMetrics")).metrics || []).map((m) => [m.name, m.value]),
@@ -1763,12 +1707,187 @@ export class Installatore {
     } catch (errore) {
       return `non riuscita (${errore.message || errore})`;
     } finally {
+      await plancia.chiudi();
+    }
+  }
+
+  /* «Continua ad essere lento il primo caricamento del cambio tab.» Il
+   * microscopio guarda otto secondi qualsiasi; qui si guarda il cambio di
+   * pagina e basta, sul pannello vero. La plancia si ricarica, cosi' ogni
+   * pagina si apre davvero per la prima volta, poi si aprono le pagine una
+   * dopo l'altra, due giri: la prima volta e la seconda. Per ognuna quanto ci
+   * mette la pagina a essere pronta e a schermo, e dove va il tempo, filo per
+   * filo, dalla traccia di Chrome: lo script e gli stili della pagina, ma
+   * anche il disegno, le immagini e la scheda video, che il profilo delle
+   * funzioni non vede. */
+  async _ilCambioDiPagina(indirizzo, { secondi = 180 } = {}) {
+    let raccolti = [];
+    let traccia = null;
+    const plancia = await this._apriLaPlancia(indirizzo, (m) => {
+      if (m.method === "Tracing.dataCollected") raccolti.push(...(m.params?.value || []));
+      else if (m.method === "Tracing.tracingComplete") traccia?.();
+    });
+    if (typeof plancia === "string") return plancia;
+    const { cdp } = plancia;
+    const fine = Date.now() + secondi * 1000;
+    const valore = async (expression, attesa) =>
+      (
+        await cdp(
+          "Runtime.evaluate",
+          { expression, returnByValue: true, awaitPromise: true },
+          attesa,
+        )
+      )?.result?.value;
+    try {
+      const linguette = await valore(LE_LINGUETTE_DEL_MURO);
+      if (!Array.isArray(linguette) || linguette.length < 2)
+        return "il pannello non ha almeno due pagine fra cui cambiare";
+      await cdp("Performance.enable");
+      await cdp("Page.enable").catch(() => null);
+      await cdp("Page.reload", { ignoreCache: false });
+      await dorme(3000);
+      let pronta = false;
+      while (!pronta && Date.now() < fine - 60_000) {
+        pronta = ((await valore(LE_LINGUETTE_DEL_MURO).catch(() => null)) || []).length > 1;
+        if (!pronta) await dorme(1000);
+      }
+      if (!pronta) return "dopo la ricarica la plancia non e' tornata in tempo";
+      /* Che la ricarica finisca di lavorare: la prima pagina, le immagini, la
+       * casa che arriva. */
+      await dorme(10_000);
+      const adesso = (await valore(LE_LINGUETTE_DEL_MURO)) || linguette;
+      const partenza = adesso.find((l) => l.si) || adesso[0];
+      const giro = [...adesso.filter((l) => l.i !== partenza.i).slice(0, 5), partenza];
+      const righe = [`${adesso.length} pagine · si parte da «${partenza.nome}», appena ricaricata`];
+      for (const volta of ["prima volta", "seconda volta"]) {
+        for (const linguetta of giro) {
+          if (Date.now() > fine) {
+            righe.push("(il tempo e' finito: le altre pagine non le ho misurate)");
+            return righe.join("\n");
+          }
+          const metriche = async () =>
+            Object.fromEntries(
+              ((await cdp("Performance.getMetrics")).metrics || []).map((m) => [m.name, m.value]),
+            );
+          const prima = await metriche();
+          raccolti = [];
+          await cdp("Tracing.start", {
+            transferMode: "ReportEvents",
+            traceConfig: { includedCategories: CATEGORIE_DEL_CAMBIO },
+          });
+          const misura = await valore(misuraIlCambio(linguetta.i), 40_000).catch((e) => ({
+            errore: e.message,
+          }));
+          const finita = new Promise((ok) => {
+            traccia = ok;
+            setTimeout(ok, 30_000).unref?.();
+          });
+          await cdp("Tracing.end").catch(() => null);
+          await finita;
+          traccia = null;
+          const dopo = await metriche();
+          righe.push(
+            `${linguetta.nome} (${volta}): ${rigaDelCambio(misura, prima, dopo)}`,
+            ...riassuntoDellaTraccia(raccolti).map((r) => `   ${r}`),
+          );
+          raccolti = [];
+          await dorme(1500);
+        }
+      }
+      return righe.join("\n");
+    } catch (errore) {
+      return `non riuscita (${errore.message || errore})`;
+    } finally {
+      await cdp("Tracing.end").catch(() => null);
+      await plancia.chiudi();
+    }
+  }
+
+  /* La pagina della plancia sul pannello vero, da guardare col protocollo di
+   * Chrome DevTools: la presa `webview_devtools_remote_<pid>` che l'app del
+   * pannello apre, inoltrata con `adb forward`. Torna `{ cdp, chiudi }`, o
+   * una frase che dice perche' no. `alSegnale` riceve i messaggi che non
+   * sono risposte (gli eventi del protocollo). */
+  async _apriLaPlancia(indirizzo, alSegnale = () => {}) {
+    if (typeof this.adb.inoltra !== "function" || typeof globalThis.WebSocket !== "function")
+      return "non misurabile qui";
+    const pid = String(
+      await this.adb.shell(indirizzo, `pidof ${this.muroPackage}`, { root: false }).catch(() => ""),
+    )
+      .trim()
+      .split(/\s+/)[0];
+    if (!pid) return "GdAHome Muro non gira";
+    const prese = String(
+      await this.adb
+        .shell(indirizzo, "grep -o 'webview_devtools_remote_[0-9]*' /proc/net/unix | sort -u", {
+          root: true,
+        })
+        .catch(() => ""),
+    )
+      .split(/\s+/)
+      .filter(Boolean);
+    const nome = prese.find((p) => p.endsWith(`_${pid}`)) || prese[0];
+    if (!nome)
+      return "la plancia non si lascia ancora guardare: serve l'app del pannello della 1.19.52 o dopo";
+    let porta = 0;
+    let ws = null;
+    const chiudi = async () => {
       try {
         ws?.close();
       } catch (_e) {
         /* gia' chiusa */
       }
       if (porta) await this.adb.togliInoltro(indirizzo, porta);
+      porta = 0;
+    };
+    try {
+      porta = await this.adb.inoltra(indirizzo, `localabstract:${nome}`);
+      const lista = await (
+        await fetch(`http://127.0.0.1:${porta}/json`, { signal: AbortSignal.timeout(10_000) })
+      ).json();
+      const pagina =
+        lista.find((t) => t.type === "page" && /dashboardmodern/.test(t.url)) ||
+        lista.find((t) => t.type === "page");
+      if (!pagina?.webSocketDebuggerUrl) {
+        await chiudi();
+        return "nessuna pagina da guardare";
+      }
+      ws = new globalThis.WebSocket(pagina.webSocketDebuggerUrl);
+      await new Promise((ok, no) => {
+        ws.onopen = ok;
+        ws.onerror = () => no(new Error("la plancia non risponde"));
+        /* Una presa che accetta e poi tace: senza questo l'analisi restava
+         * appesa per sempre («Misuro il pannello… 5407 s»). */
+        setTimeout(() => no(new Error("la plancia non risponde")), 10_000).unref?.();
+      });
+      let n = 0;
+      const attese = new Map();
+      ws.onmessage = (e) => {
+        const m = JSON.parse(String(e.data));
+        if (m.id == null) {
+          alSegnale(m);
+          return;
+        }
+        const a = attese.get(m.id);
+        if (!a) return;
+        attese.delete(m.id);
+        if (m.error) a.no(new Error(m.error.message));
+        else a.ok(m.result);
+      };
+      const cdp = (method, params = {}, attesa = 20_000) =>
+        new Promise((ok, no) => {
+          n += 1;
+          const id = n;
+          attese.set(id, { ok, no });
+          ws.send(JSON.stringify({ id, method, params }));
+          setTimeout(() => {
+            if (attese.delete(id)) no(new Error(`${method}: nessuna risposta`));
+          }, attesa).unref?.();
+        });
+      return { cdp, chiudi };
+    } catch (errore) {
+      await chiudi();
+      return `non riuscita (${errore.message || errore})`;
     }
   }
 
@@ -4364,6 +4483,13 @@ export class Installatore {
      * indietro, e su un Wi-Fi in difficolta' tiene occupato il pannello per
      * minuti. Era a meta', e dopo di lei ogni domanda «ci ha messo troppo»
      * (l'analisi del Salone): adesso non guasta piu' le altre. */
+    /* Il cambio di pagina misurato sul pannello vero: ricarica la plancia,
+     * quindi va dopo tutto quello che guarda il pannello com'era. */
+    await parte(
+      "Il cambio di pagina (la plancia si ricarica)",
+      () => this._ilCambioDiPagina(indirizzo),
+      240_000,
+    );
     if (casa) await parte("Velocita' della rete", () => this._misuraLaRete(indirizzo), 120_000);
     if (smetti() && !perso)
       righe.push(
@@ -4993,6 +5119,127 @@ export function riassuntoDelProfilo(profile, prima = {}, dopo = {}, secondi = 8)
 function dataPerCartella(d) {
   const due = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}_${due(d.getHours())}${due(d.getMinutes())}`;
+}
+
+/* Le linguette delle pagine del pannello a muro, una per pagina (la barra
+ * in alto e il menu di lato possono averle tutte e due). */
+const LE_LINGUETTE_DEL_MURO = `(() => {
+  const viste = new Map();
+  for (const b of document.querySelectorAll("[data-mu-pagina]")) {
+    const i = Number(b.dataset.muPagina);
+    if (!Number.isFinite(i) || viste.has(i)) continue;
+    viste.set(i, { i, nome: b.getAttribute("aria-label") || b.textContent.trim() || "pagina " + i, si: b.classList.contains("si") });
+  }
+  return [...viste.values()].sort((a, b) => a.i - b.i);
+})()`;
+
+/* Quello che la traccia del cambio di pagina raccoglie: il filo della pagina
+ * (script, stili, impaginazione, disegno), i fotogrammi, il rasterizzatore e
+ * le immagini, la scheda video. */
+const CATEGORIE_DEL_CAMBIO = Object.freeze([
+  "devtools.timeline",
+  "disabled-by-default-devtools.timeline.frame",
+  "blink.image_decode",
+  "cc",
+  "gpu",
+  "viz",
+]);
+
+/* Eseguita dentro la pagina: il tocco sulla linguetta della pagina `i`, poi
+ * si aspetta che la pagina smetta di cambiare (400 ms senza modifiche) e che
+ * escano due fotogrammi. Torna i tempi, in millisecondi dal tocco, e il
+ * fotogramma piu' lungo nel frattempo. */
+export function misuraIlCambio(i) {
+  return `(async () => {
+  const tasto = document.querySelector('[data-mu-pagina="${Number(i)}"]');
+  if (!tasto) return { errore: "linguetta sparita" };
+  const t0 = performance.now();
+  let ultima = t0, fotogrammi = 0, lungo = 0, prima = t0, primoFotogramma = 0;
+  let vivo = true;
+  const giro = (t) => { if (!vivo) return; fotogrammi++; lungo = Math.max(lungo, t - prima); prima = t; if (!primoFotogramma && ultima > t0) primoFotogramma = t - t0; requestAnimationFrame(giro); };
+  requestAnimationFrame(giro);
+  const mo = new MutationObserver(() => { ultima = performance.now(); });
+  mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  tasto.click();
+  const tocco = performance.now() - t0;
+  await new Promise((r) => setTimeout(r, 50));
+  while (performance.now() - ultima < 400 && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 50));
+  mo.disconnect();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  vivo = false;
+  return { tocco: Math.round(tocco), pronta: Math.round(ultima - t0), fine: Math.round(performance.now() - t0), fotogrammi, lungo: Math.round(lungo), nodi: document.getElementsByTagName("*").length };
+})()`;
+}
+
+const ms = (secondi) => Math.round((Number(secondi) || 0) * 1000);
+
+/** Una riga per un cambio di pagina: i tempi visti dalla pagina e il lavoro
+ * del suo filo (dalle metriche di Chrome prima e dopo). */
+export function rigaDelCambio(misura, prima = {}, dopo = {}) {
+  if (!misura || misura.errore) return `non misurato (${misura?.errore || "?"})`;
+  const d = (k) => ms((dopo[k] ?? 0) - (prima[k] ?? 0));
+  return (
+    `pronta in ${misura.pronta} ms, a schermo in ${misura.fine} ms · ` +
+    `il fotogramma piu' lungo ${misura.lungo} ms · ` +
+    `filo della pagina: script ${d("ScriptDuration")} ms, stili ${d("RecalcStyleDuration")} ms, ` +
+    `impaginazione ${d("LayoutDuration")} ms, in tutto ${d("TaskDuration")} ms · ${misura.nodi} elementi`
+  );
+}
+
+/* Le voci della traccia che sono solo contenitori di altre (un compito, un
+ * giro del filo): contarle conterebbe due volte lo stesso tempo. */
+const SOLO_CONTENITORI = new Set([
+  "ThreadControllerImpl::RunTask",
+  "RunTask",
+  "ThreadPool_RunTask",
+  "TaskGraphRunner::RunTask",
+  "SequenceManager::DoIdleWork",
+  "TimerBase::run",
+  "TimerFire",
+  "AsyncTask Run",
+  "RunMicrotasks",
+  "ScheduledAction::execute",
+  "WidgetBase::BeginMainFrame",
+  "ProxyMain::BeginMainFrame",
+  "LocalFrameView::UpdateLifecyclePhases",
+  "LocalFrameView::RunStyleAndLayoutLifecyclePhases",
+  "LocalFrameView::RunPaintLifecyclePhase",
+  "WebFrameWidgetImpl::UpdateLifecycle",
+  "PageAnimator::serviceScriptedAnimations",
+  "Scheduler::ScheduledActionDraw",
+  "DisplayScheduler::DrawAndSwap",
+  /* Il disegno di un pezzo di schermo e' una cosa sola con quattro nomi:
+   * resta `DisplayItemList::Raster`. */
+  "RasterizerTaskImpl::RunOnWorkerThread",
+  "RasterTask",
+  "ZeroCopyRasterBuffer::Playback",
+  "OneCopyRasterBuffer::Playback",
+  "GpuRasterBuffer::Playback",
+]);
+
+/** Dove va il tempo in una traccia di Chrome: per filo, le voci che pesano
+ * di piu' (somma delle durate), e i fotogrammi disegnati. */
+export function riassuntoDellaTraccia(eventi = [], quante = 8) {
+  const fili = new Map();
+  for (const e of eventi)
+    if (e.ph === "M" && e.name === "thread_name")
+      fili.set(`${e.pid}:${e.tid}`, e.args?.name || "?");
+  const somme = new Map();
+  let disegnati = 0;
+  for (const e of eventi) {
+    if (e.name === "DrawFrame" || e.name === "Graphics.Pipeline.DrawAndSwap") disegnati += 1;
+    if (e.ph !== "X" || !e.dur || SOLO_CONTENITORI.has(e.name)) continue;
+    const filo = (fili.get(`${e.pid}:${e.tid}`) || "?").replace(/\d+$/, "");
+    const k = `${filo} · ${e.name}`;
+    somme.set(k, (somme.get(k) || 0) + e.dur);
+  }
+  const righe = [...somme]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, quante)
+    .filter(([, us]) => us >= 5000)
+    .map(([k, us]) => `${Math.round(us / 1000)} ms  ${k}`);
+  if (!eventi.length) return ["(la traccia e' vuota)"];
+  return [...righe, `fotogrammi disegnati nella traccia: ${disegnati}`];
 }
 
 const dorme = (ms) => new Promise((fatto) => setTimeout(fatto, ms));
