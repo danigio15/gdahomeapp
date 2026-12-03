@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.90
+
+- **Analisi hardware, la prima volta lenta.** La misura del riscaldamento
+  delle pagine ora fa tre giri: come di solito, con la cache dei disegni
+  della scheda video svuotata (come dopo un aggiornamento dell'app) e con la
+  cache svuotata e il riscaldamento. Dice se la lentezza della prima volta
+  viene da li' e se conviene riscaldare le pagine dopo un aggiornamento.
+  L'analisi intera puo' durare fino a 20 minuti.
+
 ## 1.19.89
 
 - **Clima rapido, la finestra aperta.** Con Versatile Thermostat e la
