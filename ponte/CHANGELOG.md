@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.88
+
+- **Analisi hardware, che cosa costa disegnare la pagina lenta.** La pagina
+  che la prima volta ci mette di più a comparire si rifà da capo togliendo
+  un effetto alla volta (disegni, ombre e filtri, sfumature, immagini,
+  angoli tondi), e per ognuna si legge quanto lavora la scheda video. Solo
+  per la prova: alla fine la plancia torna com'era. Durante l'analisi il
+  pannello si ricarica qualche volta da solo.
+
 ## 1.19.87
 
 - **Analisi hardware, il cambio di pagina anche col pannello a riposo.**
