@@ -234,8 +234,8 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
         const SizedBox(height: 8),
         Text(
           inLingua(
-            it: '«Cambia rete» apre la scelta delle reti di Android: scegli la rete, scrivi la password, e torna indietro.',
-            en: '“Change network” opens Android\'s network list: pick the network, type the password, and come back.',
+            it: '«Cambia rete» apre la scelta delle reti di Android: scegli la rete, scrivi la password, e torna indietro. Se lo schermo non ha la freccia per tornare, fra tre minuti GdAHome torna davanti da sola.',
+            en: '“Change network” opens Android\'s network list: pick the network, type the password, and come back. If the screen has no back arrow, GdAHome comes back to the front by itself in three minutes.',
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -537,8 +537,8 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                         'hardware (H) e la versione del firmware (F) così: '
                         'H F H H F F F F) '
                         'e poi, dalla console dell\'add-on, «Rimetti il '
-                        'software del produttore». Per tornare a GdAHome, '
-                        'riavvia il pannello.',
+                        'software del produttore». Fra tre minuti GdAHome '
+                        'torna davanti da sola.',
                     en:
                         'The panel maker\'s screen opens, without removing '
                         'GdAHome. From there you can turn network ADB back '
@@ -546,8 +546,8 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                         'the hardware revision (H) and the firmware version '
                         '(F) like this: H F H H F F F F) and then, from the '
                         'add-on console, '
-                        '“Put the maker\'s software back”. To get back '
-                        'to GdAHome, restart the panel.',
+                        '“Put the maker\'s software back”. In three minutes '
+                        'GdAHome comes back to the front by itself.',
                   ),
                 ),
                 actions: [
@@ -562,12 +562,23 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                 ],
               ),
             );
-            if (si == true) {
-              try {
-                await _canale.invokeMethod<String>('apriProduttore');
-              } on PlatformException catch (_) {
-              } on MissingPluginException catch (_) {}
-            }
+            if (si != true) return;
+            String? aperto;
+            try {
+              aperto = await _canale.invokeMethod<String>('apriProduttore');
+            } on PlatformException catch (_) {
+            } on MissingPluginException catch (_) {}
+            if ((aperto ?? '').isNotEmpty || !mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  inLingua(
+                    it: 'Su questo pannello non trovo il software del produttore.',
+                    en: 'I can\'t find the manufacturer\'s software on this panel.',
+                  ),
+                ),
+              ),
+            );
           },
         ),
       ],

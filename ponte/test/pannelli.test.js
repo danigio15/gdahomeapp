@@ -1234,3 +1234,85 @@ test("la WebView si legge anche dove dumpsys webviewupdate tace", async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/* «Ho riacceso l'NSPanel: avendo cambiato l'IP, nel "pannello a muro" non lo
+ * ritrova.» L'app del pannello si collega alla casa dall'indirizzo nuovo: il
+ * pannello lo segue, nell'elenco e nel giro degli aggiornamenti. */
+test("il pannello che ha cambiato indirizzo si ritrova da dove si collega la sua app", async () => {
+  const dir = cartella();
+  try {
+    const fili = {
+      dm_a: [
+        { da: "::ffff:192.168.1.150", daCasa: true, entratoIl: 2_000 },
+        { da: "192.168.1.120", daCasa: true, entratoIl: 1_000 },
+        { da: "centralino", daCasa: false, entratoIl: 3_000 },
+      ],
+      dm_b: [{ da: "centralino", daCasa: false }],
+      dm_c: [{ da: "192.168.1.101", daCasa: true }],
+    };
+    const staccati = [];
+    const adb = { ...adbFinto(), stacca: async (ind) => staccati.push(ind) };
+    const pannelli = new Pannelli({
+      cartella: dir,
+      adb,
+      installatore: installatoreFinto(),
+      licenze: premium,
+      collegamenti: (id) => fili[id] || [],
+    });
+    pannelli.archivio.dati.pannelli.push(
+      { id: "pm_a", indirizzo: "192.168.1.100", stato: "pronto", dispositivo: "dm_a" },
+      { id: "pm_b", indirizzo: "192.168.1.101", stato: "pronto", dispositivo: "dm_b" },
+      { id: "pm_c", indirizzo: "192.168.1.102", stato: "pronto", dispositivo: "dm_c" },
+    );
+    const { pannelli: elenco } = await pannelli.elenco();
+    /* Il filo di casa piu' recente, senza «::ffff:». */
+    assert.equal(elenco[0].indirizzo, "192.168.1.150");
+    assert.equal(elenco[0].indirizzoDiPrima, "192.168.1.100");
+    assert.deepEqual(staccati, ["192.168.1.100"]);
+    /* Da fuori casa non si sa l'indirizzo: resta quello. */
+    assert.equal(elenco[1].indirizzo, "192.168.1.101");
+    /* Non sopra l'indirizzo di un altro pannello. */
+    assert.equal(elenco[2].indirizzo, "192.168.1.102");
+    /* Ed e' salvato. */
+    const di = new Pannelli({ cartella: dir, adb: adbFinto(), installatore: installatoreFinto() });
+    assert.equal(di.archivio.dati.pannelli[0].indirizzo, "192.168.1.150");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("il giro degli aggiornamenti bussa all'indirizzo nuovo", async () => {
+  const dir = cartella();
+  try {
+    const provati = [];
+    const adb = {
+      ...adbFinto(),
+      provaCollegamento: async (ind) => {
+        provati.push(ind);
+        return { ok: ind === "192.168.1.150" };
+      },
+    };
+    const pannelli = new Pannelli({
+      cartella: dir,
+      adb,
+      installatore: { ...installatoreFinto(), versioniDeiPezzi: () => null },
+      licenze: premium,
+      collegamenti: () => [{ da: "192.168.1.150", daCasa: true }],
+    });
+    pannelli.installatore.versioniDeiPezzi = () => ({});
+    pannelli.installatore.versioniSulPannello = async () => ({});
+    pannelli.installatore.daAggiornare = () => false;
+    pannelli.archivio.dati.pannelli.push({
+      id: "pm_a",
+      indirizzo: "192.168.1.100",
+      stato: "pronto",
+      dispositivo: "dm_a",
+    });
+    const esito = await pannelli.controllaGliAggiornamenti({ installaDaSolo: false });
+    assert.deepEqual(provati, ["192.168.1.150"]);
+    assert.equal(esito.controllati, 1);
+    assert.equal(pannelli.archivio.dati.pannelli[0].acceso, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

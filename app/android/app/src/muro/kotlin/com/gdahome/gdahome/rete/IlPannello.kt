@@ -85,9 +85,14 @@ object IlPannello {
                         activity.startActivity(
                             Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
+                        tornaFra(activity)
                         risposta.success(true)
                     }
-                    "apriProduttore" -> risposta.success(apriProduttore(activity))
+                    "apriProduttore" -> {
+                        val aperto = apriProduttore(activity)
+                        if (aperto.isNotEmpty()) tornaFra(activity)
+                        risposta.success(aperto)
+                    }
                     else -> risposta.notImplemented()
                 }
             }.onFailure { risposta.error("pannello", it.message, null) }
@@ -105,8 +110,8 @@ object IlPannello {
      * Qui si apre il software del produttore, che e' ancora installato (le
      * app di Shelly l'add-on non le spegne mai): da li' si riaccende l'ADB, e
      * dalla console si rimette tutto com'era. Si cerca fra le case di Android
-     * quella che non e' nostra; se non c'e', le Impostazioni di Android.
-     * Dice cosa ha aperto: il pacchetto, o «impostazioni».
+     * quella che non e' nostra, poi le app dei produttori conosciute. Dice
+     * cosa ha aperto: il pacchetto, o niente.
      */
     private fun apriProduttore(activity: android.app.Activity): String {
         val casa = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -128,8 +133,55 @@ object IlPannello {
             )
             return altra.packageName
         }
-        activity.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        return "impostazioni"
+        /* Il software del produttore che non si dice «casa»: lo si apre come
+         * un'app qualunque. Le Impostazioni di Android no: sullo Shelly, che
+         * non ha la barra coi tasti, da li' non si torna indietro («sono nel
+         * menu Wi-Fi, ma in alto a sinistra non c'e' la freccia»). */
+        for (val pacchetto in PRODUTTORI) {
+            val apri = pm.getLaunchIntentForPackage(pacchetto) ?: continue
+            activity.startActivity(apri.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return pacchetto
+        }
+        return ""
+    }
+
+    /* Le app dei produttori dei pannelli, se non si dicono «casa». */
+    private val PRODUTTORI = listOf("cloud.shelly.stargate", "com.shelly.launcher")
+
+    /*
+     * «Peggio... non mi torna indietro! Sono nel menu Wi-Fi, ma in alto a
+     * sinistra non c'e' la freccia per tornare indietro.» Lo Shelly non ha
+     * la barra coi tasti, e le schermate di Android aperte dal pannello (le
+     * reti Wi-Fi, il software del produttore) non hanno sempre una freccia:
+     * si restava li' fino a staccare la corrente. Uscito GdAHome, fra
+     * [TORNA_DOPO] la si rimette davanti, se nessuno l'ha gia' fatto.
+     * Android 8.1 lo lascia fare a un'app che sta dietro.
+     */
+    private const val TORNA_DOPO = 3 * 60_000L
+    private val attesa = android.os.Handler(android.os.Looper.getMainLooper())
+    private var ritorno: Runnable? = null
+
+    private fun tornaFra(activity: android.app.Activity) {
+        val app = activity.applicationContext
+        val classe = activity.javaClass
+        val chi = java.lang.ref.WeakReference(activity)
+        ritorno?.let { attesa.removeCallbacks(it) }
+        val torna = Runnable {
+            ritorno = null
+            val davanti = (chi.get() as? androidx.lifecycle.LifecycleOwner)
+                ?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) == true
+            if (!davanti) {
+                runCatching {
+                    app.startActivity(
+                        Intent(app, classe).addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
+                        ),
+                    )
+                }
+            }
+        }
+        ritorno = torna
+        attesa.postDelayed(torna, TORNA_DOPO)
     }
 
     private fun scriviSistema(context: Context, chiave: String, valore: Int): Boolean {

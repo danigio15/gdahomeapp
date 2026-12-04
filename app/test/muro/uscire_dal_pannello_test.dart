@@ -15,9 +15,11 @@ import 'package:gdahome/schermate/menu.dart';
 
 void main() {
   final chiamate = <String>[];
+  var produttore = 'com.shelly.launcher';
 
   setUp(() {
     chiamate.clear();
+    produttore = 'com.shelly.launcher';
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('gdahome/pannello'), (
           chiamata,
@@ -29,7 +31,7 @@ void main() {
               'produttore': 'Shelly',
             };
           }
-          if (chiamata.method == 'apriProduttore') return 'com.shelly.launcher';
+          if (chiamata.method == 'apriProduttore') return produttore;
           return true;
         });
   });
@@ -78,6 +80,26 @@ void main() {
       await tester.tap(find.text('Apri'));
       await tester.pumpAndSettle();
       expect(chiamate, contains('apriProduttore'));
+    },
+  );
+
+  testWidgets(
+    'senza il software del produttore lo dice, e non apre le Impostazioni',
+    (tester) async {
+      produttore = '';
+      await laPagina(tester);
+      final tasto = find.byKey(const Key('pannello-produttore'));
+      await tester.ensureVisible(tasto);
+      await tester.tap(tasto);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Fra tre minuti GdAHome'), findsOneWidget);
+      await tester.tap(find.text('Apri'));
+      await tester.pumpAndSettle();
+      expect(chiamate, contains('apriProduttore'));
+      expect(
+        find.text('Su questo pannello non trovo il software del produttore.'),
+        findsOneWidget,
+      );
     },
   );
 }

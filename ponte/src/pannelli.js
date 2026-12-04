@@ -26,7 +26,9 @@ import {
   PAUSA_DEI_CONTROLLI,
   SCADENZA_DI_UNA_FASE,
 } from "./il-riavvio-del-pannello.js";
+import { indirizzoPulito as indirizzoDelFilo } from "./da-casa.js";
 import { join } from "node:path";
+import { isIP } from "node:net";
 
 /* Il tempo massimo di un'analisi intera, prima di dire che non ha finito.
  * Venti minuti: il cambio di pagina misurato (fino a nove) e il
@@ -141,6 +143,10 @@ export class Pannelli {
   /* Cosa mostra la console: l'elenco coi lavori in corso attaccati, se e'
    * Premium, e se `adb` c'e'. */
   async elenco() {
+    let spostati = false;
+    for (const uno of this.archivio.dati.pannelli)
+      spostati = this._seguiLIndirizzo(uno) || spostati;
+    if (spostati) this._salva();
     const adb = await adbCE(this.adb);
     const pannelli = this.archivio.dati.pannelli.map((uno) => {
       const lavoro = this.lavori.get(uno.id) || null;
@@ -159,6 +165,40 @@ export class Pannelli {
       };
     });
     return { pannelli, premium: this._premium(), adb };
+  }
+
+  /* «Ho riacceso l'NSPanel: avendo cambiato l'IP, nel "pannello a muro" non
+   * lo ritrova.» L'indirizzo di un pannello si scriveva all'installazione e
+   * poi non cambiava piu': il router gliene da' un altro, e l'add-on bussa
+   * alla porta vecchia. Ma l'app del pannello si collega alla casa come un
+   * telefono abbinato, e la casa sa da dove: se un suo filo e' entrato da
+   * casa da un altro indirizzo (il piu' recente), l'indirizzo del pannello
+   * diventa quello. Non durante un lavoro, e non sopra un altro pannello.
+   * Dice se l'ha cambiato. */
+  _seguiLIndirizzo(pannello) {
+    if (!pannello?.dispositivo || typeof this.collegamenti !== "function") return false;
+    if (this._occupato?.(pannello.id) || this._inViaggio?.has(pannello.id)) return false;
+    let fili = [];
+    try {
+      fili = this.collegamenti(pannello.dispositivo) || [];
+    } catch (_e) {
+      return false;
+    }
+    const nuovo = fili
+      .filter((filo) => filo.daCasa === true)
+      .sort((a, b) => (Number(b.entratoIl) || 0) - (Number(a.entratoIl) || 0))
+      .map((filo) => indirizzoDelFilo(filo.da))
+      .find((ip) => isIP(ip) === 4);
+    if (!nuovo || nuovo === pannello.indirizzo) return false;
+    if (
+      this.archivio.dati.pannelli.some((altro) => altro !== pannello && altro.indirizzo === nuovo)
+    )
+      return false;
+    const vecchio = pannello.indirizzo;
+    this.adb.stacca?.(vecchio)?.catch?.(() => {});
+    pannello.indirizzo = nuovo;
+    pannello.indirizzoDiPrima = vecchio;
+    return true;
   }
 
   /* ─── La scansione della rete ─── */
@@ -1182,6 +1222,8 @@ export class Pannelli {
         if (pannello.copiaDaPortare && !this._occupato(pannello.id)) this._portaLaCopia(pannello);
         continue;
       }
+      /* Se il router gli ha dato un altro indirizzo, si bussa a quello. */
+      this._seguiLIndirizzo(pannello);
       const prova = await this.adb.provaCollegamento(pannello.indirizzo).catch(() => null);
       pannello.acceso = Boolean(prova?.ok);
       if (!prova?.ok) continue;
