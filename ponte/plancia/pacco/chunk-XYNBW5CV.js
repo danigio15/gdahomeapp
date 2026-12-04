@@ -4,7 +4,7 @@ import {
   isRetiredEditorSlot,
   programFacts,
   sectionForEditorSlot
-} from "./chunk-BSWI4N62.js";
+} from "./chunk-EJWPOFVK.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -79,7 +79,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-R33F5MSW.js";
+} from "./chunk-T7BP5VM2.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -93,7 +93,7 @@ import {
   stanzaAllAperto,
   temperatureEntries,
   wattsFromState
-} from "./chunk-EJHQBJKC.js";
+} from "./chunk-QUOG3V4L.js";
 import {
   GRUPPI_DISEGNI,
   IMPIANTO_SCELTO_KEY,
@@ -152,7 +152,7 @@ import {
   wrapFunction,
   writeIconGlyph,
   writeJsonIfChanged
-} from "./chunk-PJ5DGNRX.js";
+} from "./chunk-FWXCB6UA.js";
 
 // src/core/chi-ha-la-finestra.js
 var FINESTRA_LUCI = "gestione_luci";

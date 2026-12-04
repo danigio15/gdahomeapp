@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-V5KWOIJI.js";
+} from "../../chunk-XYNBW5CV.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-BSWI4N62.js";
+} from "../../chunk-EJWPOFVK.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-KHYFTODB.js";
+} from "../../chunk-TATV4D7U.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-R33F5MSW.js";
+} from "../../chunk-T7BP5VM2.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -805,7 +805,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-EJHQBJKC.js";
+} from "../../chunk-QUOG3V4L.js";
 import {
   pivotKey
 } from "../../chunk-SPRV2UFV.js";
@@ -1027,7 +1027,7 @@ import {
   wrapFunction,
   writeIconGlyph,
   writeJsonIfChanged
-} from "../../chunk-PJ5DGNRX.js";
+} from "../../chunk-FWXCB6UA.js";
 
 // src/core/l-indice-subito.js
 conLIndice(pivotKey);
@@ -130893,7 +130893,7 @@ async function correggi() {
   S.lavoro = t("Scarico il modello… 0%", "Downloading the model… 0%");
   disegna15();
   try {
-    const { scaricaIlModello } = await import("../../modello-dal-ponte-6JWC42FE.js");
+    const { scaricaIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
         const pct4 = Math.round(fatti / Math.max(1, tutti) * 100);
@@ -130928,7 +130928,7 @@ async function usa() {
     S.lavoro = t("Caricamento… 0%", "Uploading… 0%");
     disegna15();
     try {
-      const { caricaIlModello } = await import("../../modello-dal-ponte-6JWC42FE.js");
+      const { caricaIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
       const fatto = await caricaIlModello(S.file.byte, {
         profilo: profilo2(),
         quandoAvanza: (fatti, tutti) => {
@@ -130952,7 +130952,7 @@ async function usa() {
     modello: { ...dati, ...S.imp, triangoli: S.triangoli, attivo: true }
   });
   if (prima && prima.id !== dati.id) {
-    const { togliIlModello } = await import("../../modello-dal-ponte-6JWC42FE.js");
+    const { togliIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
     togliIlModello(prima.id, { profilo: profilo2() });
   }
   chiudi4();
@@ -130969,7 +130969,7 @@ async function togli4() {
   );
   if (ok === false) return;
   scrivi5({ ...casaSalvata(), modello: null });
-  const { togliIlModello } = await import("../../modello-dal-ponte-6JWC42FE.js");
+  const { togliIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
   togliIlModello(m.id, { profilo: profilo2() });
   chiudi4();
 }
@@ -131739,7 +131739,7 @@ async function avviaIlModello(admin) {
   try {
     const [{ THREE, caricatori, scena: scena2 }, { scaricaIlModello }] = await Promise.all([
       caricaIlMotore(),
-      import("../../modello-dal-ponte-6JWC42FE.js")
+      import("../../modello-dal-ponte-OSCKWU2N.js")
     ]);
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
