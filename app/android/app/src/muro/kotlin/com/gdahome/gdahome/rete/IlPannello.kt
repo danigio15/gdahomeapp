@@ -137,7 +137,7 @@ object IlPannello {
          * un'app qualunque. Le Impostazioni di Android no: sullo Shelly, che
          * non ha la barra coi tasti, da li' non si torna indietro («sono nel
          * menu Wi-Fi, ma in alto a sinistra non c'e' la freccia»). */
-        for (val pacchetto in PRODUTTORI) {
+        for (pacchetto in PRODUTTORI) {
             val apri = pm.getLaunchIntentForPackage(pacchetto) ?: continue
             activity.startActivity(apri.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return pacchetto
