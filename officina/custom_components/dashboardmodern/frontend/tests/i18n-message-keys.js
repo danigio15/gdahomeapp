@@ -3237,6 +3237,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "In total",
   "In W or kW",
   "in:",
+  "Inactive",
   "included here: the counter had already made them before its statistics began",
   "Increasing discomfort",
   "Indigo",

@@ -8463,4 +8463,5 @@ export default Object.freeze({
   "Valve ${valvola.aperta}% open": "阀门开度 ${valvola.aperta}%",
   "Prepare the pages after an update": "更新后准备页面",
   "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "平板应用更新后，Android 会丢弃显卡已准备好的绘制内容，页面第一次打开会变慢（在某些平板上最多 6 秒）。启动后不久，平板会在后台把各页面绘制一次",
+  "Inactive": "未启用",
 });
