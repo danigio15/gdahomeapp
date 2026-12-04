@@ -8,6 +8,17 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.43
+
+- **Android Auto, tornando da un'altra app la mappa riparte subito.**
+  Passando a un'altra app (musica, telefono) la mappa resta pronta per
+  cinque minuti invece di essere smontata: tornando non si ridisegnano più
+  da capo strade e palazzi.
+- **Android Auto, il lettore musicale più piccolo.** A schermo intero il
+  lettore aperto è una striscia bassa in alto a destra, con copertina,
+  titolo, artista, ⏯ e ⏭: alto meno della metà di prima, lascia libero il
+  percorso. Toccando la copertina si richiude nella pillola.
+
 ## 1.19.42
 
 - **Android, niente più errore della cassaforte a ogni avvio.** L'app

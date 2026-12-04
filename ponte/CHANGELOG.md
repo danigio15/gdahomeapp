@@ -14,6 +14,17 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.92
+
+- **Plancia, i cambi di stato una volta sola.** Ogni cambio di stato di
+  Home Assistant arrivava alla plancia due o tre volte sullo stesso
+  collegamento: la sezione Energia, tornando a galla o risvegliandosi,
+  poteva iscriversi agli stati una seconda volta mentre la prima iscrizione
+  era ancora in corso. Ora l'iscrizione parte una volta sola. Sui pannelli
+  a muro meno lavoro a ogni cambio di stato.
+- **Analisi del pannello, i doppioni.** La riga dei cambi di stato doppi
+  dice anche quanti arrivano sullo stesso collegamento: deve essere 0.
+
 ## 1.19.91
 
 - **Plancia a muro, finestre aperte e chiuse.** I comandi e le schede del
