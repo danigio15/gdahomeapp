@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-TX643DFU.js";
+} from "./chunk-2UGP6JSY.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-TVYWZPR6.js";
+} from "./chunk-OYJTAMWF.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-LN2SQN53.js").then(
+  indiceInArrivo = import("./source-index-XLVGZGZD.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -21778,37 +21778,37 @@ function disegnaLaGhirlandaInTestata() {
 }
 function disegnaIlConto(adesso) {
   const header = testata2();
-  let pillola = doc.getElementById(ID_CONTO);
+  let pillola2 = doc.getElementById(ID_CONTO);
   const conto = contoAllaRovescia(adesso);
   if (!header || !conto) {
-    pillola?.remove();
+    pillola2?.remove();
     return;
   }
-  if (!pillola) {
-    pillola = doc.createElement("div");
-    pillola.id = ID_CONTO;
-    pillola.className = "dm-feste-conto";
-    pillola.setAttribute("role", "timer");
+  if (!pillola2) {
+    pillola2 = doc.createElement("div");
+    pillola2.id = ID_CONTO;
+    pillola2.className = "dm-feste-conto";
+    pillola2.setAttribute("role", "timer");
   }
-  if (pillola.parentElement !== header) header.append(pillola);
+  if (pillola2.parentElement !== header) header.append(pillola2);
   const anno = conto.anno;
   const markup = `<span class="dm-feste-conto-ic" aria-hidden="true">✨</span><span class="dm-feste-conto-al">${esc(
     t(`Al ${anno}`, `To ${anno}`)
   )}</span><b class="dm-feste-conto-n">${esc(contoInParole(conto))}</b>`;
-  if (pillola.dataset.scritto !== markup) {
-    pillola.dataset.scritto = markup;
-    pillola.innerHTML = markup;
+  if (pillola2.dataset.scritto !== markup) {
+    pillola2.dataset.scritto = markup;
+    pillola2.innerHTML = markup;
   }
   const pallino = header.querySelector(":scope > .status-pill");
   const box = header.getBoundingClientRect();
   if ((root.innerWidth || 0) <= 700) {
-    pillola.style.removeProperty("right");
-    pillola.style.removeProperty("top");
+    pillola2.style.removeProperty("right");
+    pillola2.style.removeProperty("top");
   } else if (pallino && box.width) {
     const suo = pallino.getBoundingClientRect();
     const destra = Math.max(12, Math.round(box.right - suo.left + 10));
-    pillola.style.right = `${destra}px`;
-    pillola.style.top = `${Math.max(8, Math.round(suo.top - box.top + suo.height / 2 - 18))}px`;
+    pillola2.style.right = `${destra}px`;
+    pillola2.style.top = `${Math.max(8, Math.round(suo.top - box.top + suo.height / 2 - 18))}px`;
   }
 }
 function neveFerma() {
@@ -29253,6 +29253,10 @@ var LATO_COMPATTO = 600;
 function eCompatto(larghezza, altezza) {
   return Math.min(Number(larghezza) || 0, Number(altezza) || 0) < LATO_COMPATTO;
 }
+var TESTA_LARGA = 640;
+function largoNellaTesta(larghezzaDentro) {
+  return Number(larghezzaDentro) >= TESTA_LARGA;
+}
 function scala(versoScelto, larghezza, altezza) {
   if (eCompatto(larghezza, altezza)) {
     const s2 = Math.min(Number(larghezza), Number(altezza)) / 420;
@@ -36266,13 +36270,31 @@ function comanda(domain, service, data) {
   if (root.navigator?.vibrate) root.navigator.vibrate(8);
 }
 var MENU = /* @__PURE__ */ new Set(["select", "input_select"]);
-function servizioDellAzione(azione) {
-  if (!azione || !eUnaScena(azione)) return null;
-  let id = clean(azione.entity);
+function entitaDellAzione(azione) {
+  let id = clean(azione?.entity);
   try {
     id = clean(root.resolveEntity?.(id) || id);
   } catch (_errore) {
   }
+  return id;
+}
+var SI_ALTERNANO = /* @__PURE__ */ new Set([
+  "automation",
+  "switch",
+  "input_boolean",
+  "light",
+  "fan",
+  "siren",
+  "humidifier"
+]);
+function entitaCheSiAlterna(azione) {
+  if (!azione || !eUnaScena(azione)) return "";
+  const id = entitaDellAzione(azione);
+  return SI_ALTERNANO.has(dominio2(id)) && stato2(id) ? id : "";
+}
+function servizioDellAzione(azione) {
+  if (!azione || !eUnaScena(azione)) return null;
+  const id = entitaDellAzione(azione);
   const d = dominio2(id);
   if (MENU.has(d) && !clean(azione.option)) return { scegli: id };
   if (d === "scene" || d === "script")
@@ -36297,6 +36319,8 @@ function eseguiAzione(nome, { conferma = false } = {}) {
     return;
   }
   chiudiFinestra();
+  const id = entitaCheSiAlterna(azione);
+  if (id) attendi(id, "acceso", !acceso(id));
   comanda(servizio3.domain, servizio3.service, servizio3.data);
   state25.attiva = nome;
   disegna2();
@@ -36395,6 +36419,7 @@ function paroleDiAcceso(id) {
     if (classe2 === "occupancy") return [t("Occupato", "Occupied"), t("Libero", "Free")];
     if (classe2 === "presence") return [t("In casa", "Home"), t("Fuori", "Away")];
   }
+  if (d === "automation") return [t("Attiva", "Active"), t("Disattivata", "Inactive")];
   return [t("Acceso", "On"), t("Spento", "Off")];
 }
 function statoInParole(id) {
@@ -36566,7 +36591,7 @@ function testa(pagina, muro) {
   return `<div class="mu-carta mu-testa${lato ? " mu-testa-lato" : ""}" style="--acc:${accento}">
     ${lato ? "" : tastoDelMenu()}
     <div class="mu-titolo"><div class="mu-tit${titoloLungo(titoloDi(pagina))}">${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
-    ${linguette3}
+    ${rigaNellaTesta(pagina)}${linguette3}
     <div class="mu-ora" data-mu-orologio>${chipDelMeteo}<div><div class="mu-h">${esc(o.ora)}</div><div class="mu-d">${esc(o.giorno)}</div></div></div>
   </div>`;
 }
@@ -36778,7 +36803,7 @@ function areeMarkup(aree) {
   });
   return `<div class="mu-aree" data-quante="${Math.min(aree.length, 4)}">${aree.map(rigaDellArea).join("")}${tastiSuMisuraMarkup()}</div>${codice ? `<div class="mu-et mu-nota">${esc(t("Il codice si chiede prima di inserire", "The code is asked before arming"))}</div>` : ""}`;
 }
-function pillole(pagina) {
+function vociDellaRiga(pagina) {
   const riga2 = pagina.riga || {};
   const voci2 = [];
   const stanza = (state25.fonte?.stanze || []).find((s) => s.name === pagina.stanza);
@@ -36820,10 +36845,19 @@ function pillole(pagina) {
     if (persone2.tutte)
       voci2.push(["persone", "#2563eb", String(persone2.inCasa), t("in casa", "at home")]);
   }
+  return voci2;
+}
+var pillola = ([k, acc, v, l], i, dove = "pill") => `<div class="mu-pill" style="--acc:${acc}"><span class="mu-chip mu-acc">${disegno(k, 22, `${dove}-${i}-${k}`)}</span><div><b>${esc(v)}</b><span class="mu-et">${esc(l)}</span></div></div>`;
+function pillole(pagina) {
+  const voci2 = vociDellaRiga(pagina);
   if (!voci2.length) return "";
-  return `<div class="mu-carta mu-pillole">${voci2.map(
-    ([k, acc, v, l], i) => `<div class="mu-pill" style="--acc:${acc}"><span class="mu-chip mu-acc">${disegno(k, 22, `pill-${i}-${k}`)}</span><div><b>${esc(v)}</b><span class="mu-et">${esc(l)}</span></div></div>`
-  ).join("")}</div>`;
+  return `<div class="mu-carta mu-pillole">${voci2.map((v, i) => pillola(v, i)).join("")}</div>`;
+}
+function rigaNellaTesta(pagina) {
+  if (!state25.compatto || pagina.modello !== "stanza") return "";
+  const voci2 = vociDellaRiga(pagina);
+  if (!voci2.length) return "";
+  return `<div class="mu-riga-testa">${voci2.map((v, i) => pillola(v, i, "testa-pill")).join("")}</div>`;
 }
 function personeInCasa() {
   const persone2 = personeDelMuro(state25.fonte, allStates() || {});
@@ -37344,13 +37378,34 @@ function tessera2({
 function cardAzione(c, i, grande = false) {
   const azione = azioneDi(c.azione);
   if (!azione) return vuoto(i, t("Azione non trovata", "Action not found"));
+  const id = entitaCheSiAlterna(azione);
+  if (id) {
+    const on = acceso(id);
+    const [siParola, noParola] = paroleDiAcceso(id);
+    return tessera2({
+      chiave: disegnoDellAzione(azione, c.disegno),
+      accento: on ? ACCENTI.luce : ACCENTI.azione,
+      etichetta: on ? siParola : noParola,
+      titolo: clean(c.nome) || azione.name,
+      sotto: clean(c.sotto),
+      attiva: on,
+      grande,
+      statoAcceso: on,
+      classi: grande ? "mu-alterna" : "mu-comando mu-alterna",
+      destra: `<span class="mu-inter ${on ? "on" : ""}" aria-hidden="true"><i></i></span>`,
+      dati: `data-mu-fa="azione" data-mu-azione="${esc(azione.name)}"`,
+      dove: `az-${i}-${grande ? "g" : "p"}`,
+      immagine: c.immagine,
+      vetro: { tipo: "int", on }
+    });
+  }
   return tessera2({
     chiave: disegnoDellAzione(azione, c.disegno),
     accento: ACCENTI.azione,
     etichetta: grande ? t("Scena", "Scene") : t("Scena", "Scene"),
     titolo: clean(c.nome) || azione.name,
     sotto: clean(c.sotto),
-    attiva: state25.attiva === azione.name,
+    attiva: id ? acceso(id) : state25.attiva === azione.name,
     grande,
     dati: `data-mu-fa="azione" data-mu-azione="${esc(azione.name)}"`,
     dove: `az-${i}-${grande ? "g" : "p"}`,
@@ -38201,11 +38256,11 @@ function paginaEnergia(pagina) {
   const misurato = !anteprimaInCorso && palcoDelFlusso.chiave === stima.chiave;
   const W = misurato ? palcoDelFlusso.w : stima.w;
   const H3 = misurato ? palcoDelFlusso.h : stima.h;
-  const { posti, pillola } = disposizioneDelFlusso(
+  const { posti, pillola: pillola2 } = disposizioneDelFlusso(
     flusso.nodi.map((n) => n.k),
     { larghezza: W, altezza: H3 }
   );
-  const raggio = Math.round(Math.min(34, pillola.h * 0.34));
+  const raggio = Math.round(Math.min(34, pillola2.h * 0.34));
   const strade = flusso.archi.map((a) => stradaDelFlussoMarkup(a, posti, raggio)).join("");
   const nodi = flusso.nodi.map((n) => nodoDelFlusso(n, posti[n.k])).join("");
   const sotto = state25.finestra ? " mu-fl-sotto" : "";
@@ -39019,7 +39074,7 @@ function riscaldaLePagine() {
     velo.id = ID_DEL_RISCALDO;
     velo.className = "mu-anteprima";
     velo.setAttribute("aria-hidden", "true");
-    for (const nome of ["data-tema", "data-verso", "data-compatto", "data-leggero"]) {
+    for (const nome of ["data-tema", "data-verso", "data-compatto", "data-largo", "data-leggero"]) {
       const v = nodo.getAttribute(nome);
       if (v !== null) velo.setAttribute(nome, v);
     }
@@ -40044,8 +40099,8 @@ function mettiLaPillola(nodo) {
     sopra = Math.round(dove + testa2.offsetHeight + 12);
   }
   luce2.sopra = sopra;
-  const pillola = tela2?.querySelector?.(".mu-luce-pillola");
-  if (pillola && pillola.style.top !== `${sopra}px`) pillola.style.top = `${sopra}px`;
+  const pillola2 = tela2?.querySelector?.(".mu-luce-pillola");
+  if (pillola2 && pillola2.style.top !== `${sopra}px`) pillola2.style.top = `${sopra}px`;
 }
 function restituisciLoSchermo() {
   root.clearTimeout?.(luce2.timer);
@@ -40088,6 +40143,7 @@ function misura2(nodo, muro) {
   state25.verso = v;
   attributoSeCambia(nodo, "data-verso", v);
   attributoSeCambia(nodo, "data-compatto", state25.compatto ? "1" : "");
+  attributoSeCambia(nodo, "data-largo", state25.compatto && largoNellaTesta(larghezza / s) ? "1" : "");
   const zoom = String(s);
   const largo = `${larghezza / s}px`;
   const alto = `${altezza / s}px`;
@@ -40793,6 +40849,8 @@ function onClick7(event) {
         const nome = bersaglio.dataset.muAzione;
         const servizio3 = servizioDellAzione(azioneDi(nome));
         chiudiFinestra();
+        const id2 = entitaCheSiAlterna(azioneDi(nome));
+        if (id2 && servizio3?.domain) attendi(id2, "acceso", !acceso(id2));
         if (servizio3?.domain) comanda(servizio3.domain, servizio3.service, servizio3.data);
         state25.attiva = nome;
         disegna2();
@@ -42239,6 +42297,7 @@ ${MURO} .mu-btn{height:72px;border-radius:20px;display:flex;align-items:center;j
 ${MURO} .mu-varco,${MURO} .mu-comando,${MURO} .mu-clima-mini{display:flex;flex-direction:column;text-align:left}
 ${MURO} .mu-varco-tasto.pieno{color:#052e16}
 ${MURO} .mu-comando .mu-inter{margin-left:auto;pointer-events:none}
+${MURO} .mu-alterna .mu-inter{margin-left:auto;pointer-events:none}
 ${MURO} .mu-mini-alto{display:flex;align-items:center;justify-content:space-between;gap:6px}
 /* Il termostato a coppia: in cima il nome, la modalita' e l'interruttore;
  * sotto due righe, il caldo arancio e il freddo azzurro, ognuna col nome, il
@@ -42584,6 +42643,20 @@ ${MURO}[data-compatto="1"] .mu-tit.mu-tit-l{font-size:21px;max-width:190px}
 ${MURO}[data-compatto="1"] .mu-tit.mu-tit-xl{font-size:17px;max-width:200px}
 ${MURO}[data-compatto="1"] .mu-sot,${MURO}[data-compatto="1"] .mu-meteo,${MURO}[data-compatto="1"] .mu-sep,${MURO}[data-compatto="1"] .mu-pillole,${MURO}[data-compatto="1"] .mu-d{display:none}
 ${MURO}[data-compatto="1"] .mu-h{font-size:32px}
+${MURO} .mu-riga-testa{display:none}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa{display:flex;flex:1 1 0;min-width:0;height:40px;flex-wrap:wrap;overflow:hidden;align-items:center;justify-content:safe center;column-gap:18px}
+/* Con la riga, le linguette delle pagine restano col solo disegno: il posto
+ * va alla riga, che dice qualcosa, e il nome della pagina e' gia' il titolo. */
+${MURO}[data-compatto="1"][data-largo="1"] .mu-testa:has(.mu-riga-testa .mu-pill) .mu-pagine button>span{display:none}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-pill{height:40px;gap:8px;flex:none}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip{--c:30px}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip .dm-oggetto{width:18px!important;height:18px!important}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa b{font-size:17px;font-weight:800;display:block;line-height:1}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-et{font-size:9.5px;white-space:nowrap}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo{display:flex}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-sep{display:block}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo b{font-size:26px}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo-su .dm-oggetto{width:30px!important;height:30px!important}
 ${MURO}[data-compatto="1"] .mu-pagine{order:0;width:auto;margin:0 0 0 auto;padding:3px;gap:3px}
 ${MURO}[data-compatto="1"] .mu-pagine button{padding:8px;flex:none}
 ${MURO}[data-compatto="1"] .mu-ora{margin-left:10px}

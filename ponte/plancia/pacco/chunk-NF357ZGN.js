@@ -2389,6 +2389,7 @@ var SOURCE_INDEX = Object.freeze({
   "Disagio termico": "Thermal discomfort",
   "Disattiva": "Disable",
   "disattivata": "disabled",
+  "Disattivata": "Inactive",
   "Disattivata: ${v.titolo}": "Disabled: ${v.titolo}",
   "Dischi": "Disks",
   "Disco": "Disk",

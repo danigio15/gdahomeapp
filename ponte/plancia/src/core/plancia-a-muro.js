@@ -2984,6 +2984,15 @@ export function eCompatto(larghezza, altezza) {
   return Math.min(Number(larghezza) || 0, Number(altezza) || 0) < LATO_COMPATTO;
 }
 
+/* Il pannello compatto largo (un 7 pollici come lo Shelly Wall Display X2,
+ * di traverso): la testa, nei pixel del disegno ([larghezzaDentro]), ha
+ * posto per la riga in alto e il meteo fra il titolo e l'ora. Un 4 pollici
+ * quadrato ne ha 420, e li' la testa resta col titolo e l'ora. */
+export const TESTA_LARGA = 640;
+export function largoNellaTesta(larghezzaDentro) {
+  return Number(larghezzaDentro) >= TESTA_LARGA;
+}
+
 export function scala(versoScelto, larghezza, altezza) {
   if (eCompatto(larghezza, altezza)) {
     const s = Math.min(Number(larghezza), Number(altezza)) / 420;

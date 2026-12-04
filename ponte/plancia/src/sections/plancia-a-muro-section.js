@@ -182,6 +182,7 @@ import {
   batteriaDelTablet,
   comandiDellaPagina,
   eCompatto,
+  largoNellaTesta,
   eNotte,
   chiCeVicino,
   cosaFaIlRisveglio,
@@ -641,16 +642,39 @@ const MENU = new Set(["select", "input_select"]);
 
 /* Far partire un'azione della plancia di origine: lo stesso servizio che
  * sceglierebbe la plancia per quell'entita'. */
-export function servizioDellAzione(azione) {
-  if (!azione || !eUnaScena(azione)) return null;
-  /* L'entita' di un'azione puo' essere scritta col suo nome breve: la
-   * plancia la risolve prima di chiamare (`resolveEntity`), e qui si fa lo
-   * stesso, se no il dominio non si legge e parte un «accendi/spegni» che
-   * Home Assistant accetta e non esegue. */
-  let id = clean(azione.entity);
+/* L'entita' di un'azione puo' essere scritta col suo nome breve: la
+ * plancia la risolve prima di chiamare (`resolveEntity`), e qui si fa lo
+ * stesso, se no il dominio non si legge e parte un «accendi/spegni» che
+ * Home Assistant accetta e non esegue. */
+function entitaDellAzione(azione) {
+  let id = clean(azione?.entity);
   try {
     id = clean(root.resolveEntity?.(id) || id);
   } catch (_errore) {}
+  return id;
+}
+
+/* Le azioni che il tocco accende e spegne, e che hanno uno stato da
+ * mostrare: un'automazione, un interruttore, una luce. Le scene, gli script
+ * e i tasti partono e basta. */
+const SI_ALTERNANO = new Set([
+  "automation",
+  "switch",
+  "input_boolean",
+  "light",
+  "fan",
+  "siren",
+  "humidifier",
+]);
+export function entitaCheSiAlterna(azione) {
+  if (!azione || !eUnaScena(azione)) return "";
+  const id = entitaDellAzione(azione);
+  return SI_ALTERNANO.has(dominio(id)) && stato(id) ? id : "";
+}
+
+export function servizioDellAzione(azione) {
+  if (!azione || !eUnaScena(azione)) return null;
+  const id = entitaDellAzione(azione);
   const d = dominio(id);
   /* Un menu a tendina senza una voce fissata nell'azione: la voce si sceglie
    * adesso, come sul telefono. Prima partiva un «toggle», e il tasto non
@@ -679,6 +703,10 @@ function eseguiAzione(nome, { conferma = false } = {}) {
     return;
   }
   chiudiFinestra();
+  /* Un'automazione o un interruttore: la card cambia subito, come quella
+   * della luce, e la risposta vera di Home Assistant la conferma. */
+  const id = entitaCheSiAlterna(azione);
+  if (id) attendi(id, "acceso", !acceso(id));
   comanda(servizio.domain, servizio.service, servizio.data);
   state.attiva = nome;
   disegna();
@@ -792,6 +820,8 @@ function paroleDiAcceso(id) {
     if (classe === "occupancy") return [t("Occupato", "Occupied"), t("Libero", "Free")];
     if (classe === "presence") return [t("In casa", "Home"), t("Fuori", "Away")];
   }
+  /* Un'automazione non si accende: e' attiva o disattivata. */
+  if (d === "automation") return [t("Attiva", "Active"), t("Disattivata", "Inactive")];
   return [t("Acceso", "On"), t("Spento", "Off")];
 }
 
@@ -1029,7 +1059,7 @@ function testa(pagina, muro) {
   return `<div class="mu-carta mu-testa${lato ? " mu-testa-lato" : ""}" style="--acc:${accento}">
     ${lato ? "" : tastoDelMenu()}
     <div class="mu-titolo"><div class="mu-tit${titoloLungo(titoloDi(pagina))}">${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
-    ${linguette}
+    ${rigaNellaTesta(pagina)}${linguette}
     <div class="mu-ora" data-mu-orologio>${chipDelMeteo}<div><div class="mu-h">${esc(o.ora)}</div><div class="mu-d">${esc(o.giorno)}</div></div></div>
   </div>`;
 }
@@ -1338,7 +1368,7 @@ function areeMarkup(aree) {
   }`;
 }
 
-function pillole(pagina) {
+function vociDellaRiga(pagina) {
   const riga = pagina.riga || {};
   const voci = [];
   const stanza = (state.fonte?.stanze || []).find((s) => s.name === pagina.stanza);
@@ -1380,13 +1410,32 @@ function pillole(pagina) {
     if (persone.tutte)
       voci.push(["persone", "#2563eb", String(persone.inCasa), t("in casa", "at home")]);
   }
+  return voci;
+}
+
+const pillola = ([k, acc, v, l], i, dove = "pill") =>
+  `<div class="mu-pill" style="--acc:${acc}"><span class="mu-chip mu-acc">${disegno(k, 22, `${dove}-${i}-${k}`)}</span><div><b>${esc(v)}</b><span class="mu-et">${esc(l)}</span></div></div>`;
+
+function pillole(pagina) {
+  const voci = vociDellaRiga(pagina);
   if (!voci.length) return "";
-  return `<div class="mu-carta mu-pillole">${voci
-    .map(
-      ([k, acc, v, l], i) =>
-        `<div class="mu-pill" style="--acc:${acc}"><span class="mu-chip mu-acc">${disegno(k, 22, `pill-${i}-${k}`)}</span><div><b>${esc(v)}</b><span class="mu-et">${esc(l)}</span></div></div>`,
-    )
-    .join("")}</div>`;
+  return `<div class="mu-carta mu-pillole">${voci.map((v, i) => pillola(v, i)).join("")}</div>`;
+}
+
+/* La riga in alto sul pannello piccolo ma largo.
+ *
+ * «Consideraci con un 7 pollici gia' di poter metterci la riga in alto,
+ * perche' gli spazi ci sono.» Sul pannello compatto la riga sotto la testa
+ * non c'e': su un 4 pollici quadrato toglierebbe un terzo dei riquadri. Ma su
+ * un 7 pollici largo (lo Shelly Wall Display X2) la testa ha in mezzo, fra il
+ * titolo e l'ora, uno spazio vuoto largo quanto mezzo schermo: la riga va li',
+ * senza togliere niente ai riquadri. Le voci che non ci stanno vanno a capo
+ * fuori dalla vista, e si vedono quelle che entrano intere. */
+function rigaNellaTesta(pagina) {
+  if (!state.compatto || pagina.modello !== "stanza") return "";
+  const voci = vociDellaRiga(pagina);
+  if (!voci.length) return "";
+  return `<div class="mu-riga-testa">${voci.map((v, i) => pillola(v, i, "testa-pill")).join("")}</div>`;
 }
 
 /* Chi e' in casa, coi nomi che la card Persone della plancia gli da'. */
@@ -2279,13 +2328,41 @@ function tessera({
 function cardAzione(c, i, grande = false) {
   const azione = azioneDi(c.azione);
   if (!azione) return vuoto(i, t("Azione non trovata", "Action not found"));
+  /* «La scena "auto luce ingresso", se la premi, attiva e disattiva
+   * l'automazione, ma quel rettangolo non cambia allo stato se e' on o off.»
+   * Un'azione che accende e spegne qualcosa che ha uno stato — un'automazione,
+   * un interruttore — non e' una scena: la card dice com'e' adesso, col suo
+   * interruttore, come la stessa entita' scelta da sola. */
+  const id = entitaCheSiAlterna(azione);
+  if (id) {
+    const on = acceso(id);
+    /* La parola segue il tocco come il colore: «Attiva» subito, non quando
+     * risponde la casa. */
+    const [siParola, noParola] = paroleDiAcceso(id);
+    return tessera({
+      chiave: disegnoDellAzione(azione, c.disegno),
+      accento: on ? ACCENTI.luce : ACCENTI.azione,
+      etichetta: on ? siParola : noParola,
+      titolo: clean(c.nome) || azione.name,
+      sotto: clean(c.sotto),
+      attiva: on,
+      grande,
+      statoAcceso: on,
+      classi: grande ? "mu-alterna" : "mu-comando mu-alterna",
+      destra: `<span class="mu-inter ${on ? "on" : ""}" aria-hidden="true"><i></i></span>`,
+      dati: `data-mu-fa="azione" data-mu-azione="${esc(azione.name)}"`,
+      dove: `az-${i}-${grande ? "g" : "p"}`,
+      immagine: c.immagine,
+      vetro: { tipo: "int", on },
+    });
+  }
   return tessera({
     chiave: disegnoDellAzione(azione, c.disegno),
     accento: ACCENTI.azione,
     etichetta: grande ? t("Scena", "Scene") : t("Scena", "Scene"),
     titolo: clean(c.nome) || azione.name,
     sotto: clean(c.sotto),
-    attiva: state.attiva === azione.name,
+    attiva: id ? acceso(id) : state.attiva === azione.name,
     grande,
     dati: `data-mu-fa="azione" data-mu-azione="${esc(azione.name)}"`,
     dove: `az-${i}-${grande ? "g" : "p"}`,
@@ -4786,7 +4863,7 @@ export function riscaldaLePagine() {
     velo.id = ID_DEL_RISCALDO;
     velo.className = "mu-anteprima";
     velo.setAttribute("aria-hidden", "true");
-    for (const nome of ["data-tema", "data-verso", "data-compatto", "data-leggero"]) {
+    for (const nome of ["data-tema", "data-verso", "data-compatto", "data-largo", "data-leggero"]) {
       const v = nodo.getAttribute(nome);
       if (v !== null) velo.setAttribute(nome, v);
     }
@@ -6309,6 +6386,8 @@ function misura(nodo, muro) {
   state.verso = v;
   attributoSeCambia(nodo, "data-verso", v);
   attributoSeCambia(nodo, "data-compatto", state.compatto ? "1" : "");
+  /* Compatto ma largo: la testa ha posto per la riga in alto e il meteo. */
+  attributoSeCambia(nodo, "data-largo", state.compatto && largoNellaTesta(larghezza / s) ? "1" : "");
   const zoom = String(s);
   const largo = `${larghezza / s}px`;
   const alto = `${altezza / s}px`;
@@ -7207,6 +7286,8 @@ function onClick(event) {
         const nome = bersaglio.dataset.muAzione;
         const servizio = servizioDellAzione(azioneDi(nome));
         chiudiFinestra();
+        const id = entitaCheSiAlterna(azioneDi(nome));
+        if (id && servizio?.domain) attendi(id, "acceso", !acceso(id));
         if (servizio?.domain) comanda(servizio.domain, servizio.service, servizio.data);
         state.attiva = nome;
         disegna();
@@ -8924,6 +9005,7 @@ ${MURO} .mu-btn{height:72px;border-radius:20px;display:flex;align-items:center;j
 ${MURO} .mu-varco,${MURO} .mu-comando,${MURO} .mu-clima-mini{display:flex;flex-direction:column;text-align:left}
 ${MURO} .mu-varco-tasto.pieno{color:#052e16}
 ${MURO} .mu-comando .mu-inter{margin-left:auto;pointer-events:none}
+${MURO} .mu-alterna .mu-inter{margin-left:auto;pointer-events:none}
 ${MURO} .mu-mini-alto{display:flex;align-items:center;justify-content:space-between;gap:6px}
 /* Il termostato a coppia: in cima il nome, la modalita' e l'interruttore;
  * sotto due righe, il caldo arancio e il freddo azzurro, ognuna col nome, il
@@ -9269,6 +9351,20 @@ ${MURO}[data-compatto="1"] .mu-tit.mu-tit-l{font-size:21px;max-width:190px}
 ${MURO}[data-compatto="1"] .mu-tit.mu-tit-xl{font-size:17px;max-width:200px}
 ${MURO}[data-compatto="1"] .mu-sot,${MURO}[data-compatto="1"] .mu-meteo,${MURO}[data-compatto="1"] .mu-sep,${MURO}[data-compatto="1"] .mu-pillole,${MURO}[data-compatto="1"] .mu-d{display:none}
 ${MURO}[data-compatto="1"] .mu-h{font-size:32px}
+${MURO} .mu-riga-testa{display:none}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa{display:flex;flex:1 1 0;min-width:0;height:40px;flex-wrap:wrap;overflow:hidden;align-items:center;justify-content:safe center;column-gap:18px}
+/* Con la riga, le linguette delle pagine restano col solo disegno: il posto
+ * va alla riga, che dice qualcosa, e il nome della pagina e' gia' il titolo. */
+${MURO}[data-compatto="1"][data-largo="1"] .mu-testa:has(.mu-riga-testa .mu-pill) .mu-pagine button>span{display:none}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-pill{height:40px;gap:8px;flex:none}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip{--c:30px}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip .dm-oggetto{width:18px!important;height:18px!important}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa b{font-size:17px;font-weight:800;display:block;line-height:1}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-et{font-size:9.5px;white-space:nowrap}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo{display:flex}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-sep{display:block}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo b{font-size:26px}
+${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo-su .dm-oggetto{width:30px!important;height:30px!important}
 ${MURO}[data-compatto="1"] .mu-pagine{order:0;width:auto;margin:0 0 0 auto;padding:3px;gap:3px}
 ${MURO}[data-compatto="1"] .mu-pagine button{padding:8px;flex:none}
 ${MURO}[data-compatto="1"] .mu-ora{margin-left:10px}

@@ -8579,4 +8579,5 @@ export default Object.freeze({
   "Valve ${valvola.aperta}% open": "वाल्व ${valvola.aperta}% खुला",
   "Prepare the pages after an update": "अपडेट के बाद पेज तैयार करें",
   "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "जब टैबलेट ऐप अपडेट होता है, Android ग्राफ़िक्स कार्ड के तैयार ड्रॉइंग हटा देता है और किसी पेज को पहली बार खोलना धीमा हो जाता है (कुछ टैबलेट पर 6 सेकंड तक)। शुरू होने के कुछ देर बाद टैबलेट पेजों को एक बार छिपकर बनाता है",
+  "Inactive": "निष्क्रिय",
 });
