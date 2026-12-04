@@ -2993,6 +2993,17 @@ export function largoNellaTesta(larghezzaDentro) {
   return Number(larghezzaDentro) >= TESTA_LARGA;
 }
 
+/* «Ho selezionato il 4x2, che a video pc lo vedo, ma su di lui no: non mi ci
+ * va con 8 rettangoli.» Il pannello compatto teneva al massimo tre colonne,
+ * la misura del 4 pollici quadrato. Le colonne adesso le decide la larghezza,
+ * nei pixel del disegno: una casella ne vuole almeno 170, e il 7 pollici
+ * largo (circa 750) ne tiene quattro. Mai meno di tre, mai piu' di quattro. */
+export const CASELLA_COMPATTA = 170;
+export function colonneCompatte(larghezzaDentro) {
+  const n = Math.floor((Number(larghezzaDentro) || 0) / CASELLA_COMPATTA);
+  return Math.max(3, Math.min(4, n));
+}
+
 export function scala(versoScelto, larghezza, altezza) {
   if (eCompatto(larghezza, altezza)) {
     const s = Math.min(Number(larghezza), Number(altezza)) / 420;

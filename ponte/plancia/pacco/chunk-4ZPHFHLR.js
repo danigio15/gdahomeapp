@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-2UGP6JSY.js";
+} from "./chunk-IRPTUIB2.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-OYJTAMWF.js";
+} from "./chunk-QYIINXMB.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -29257,6 +29257,11 @@ var TESTA_LARGA = 640;
 function largoNellaTesta(larghezzaDentro) {
   return Number(larghezzaDentro) >= TESTA_LARGA;
 }
+var CASELLA_COMPATTA = 170;
+function colonneCompatte(larghezzaDentro) {
+  const n = Math.floor((Number(larghezzaDentro) || 0) / CASELLA_COMPATTA);
+  return Math.max(3, Math.min(4, n));
+}
 function scala(versoScelto, larghezza, altezza) {
   if (eCompatto(larghezza, altezza)) {
     const s2 = Math.min(Number(larghezza), Number(altezza)) / 420;
@@ -37785,7 +37790,7 @@ function toccaIlClimaRapido(id, modo) {
 }
 function misureDellaGriglia(pagina) {
   const g = grigliaDellaPagina(pagina, state25.verso || "orizzontale");
-  return state25.compatto ? { colonne: Math.min(g.colonne, 3), righe: Math.min(g.righe, 3) } : g;
+  return state25.compatto ? { colonne: Math.min(g.colonne, colonneCompatte(state25.larghezzaDentro)), righe: Math.min(g.righe, 3) } : g;
 }
 var CARD_STRETTA = 340;
 function griglia(pagina, carte, quante2 = carte.length) {
@@ -40140,6 +40145,7 @@ function misura2(nodo, muro) {
   const s = scala(v, larghezza, altezza);
   const dentro2 = nodo.firstElementChild;
   state25.compatto = eCompatto(larghezza, altezza);
+  state25.larghezzaDentro = larghezza / s;
   state25.verso = v;
   attributoSeCambia(nodo, "data-verso", v);
   attributoSeCambia(nodo, "data-compatto", state25.compatto ? "1" : "");

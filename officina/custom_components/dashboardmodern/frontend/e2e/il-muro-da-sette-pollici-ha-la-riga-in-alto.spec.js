@@ -71,3 +71,33 @@ test("l'azione che alterna un'automazione dice se e' attiva, e cambia al tocco",
   });
   await page.screenshot({ path: testInfo.outputPath("automazione.png") });
 });
+
+test("il 4x2 scelto sta in quattro colonne sul 7 pollici largo, in tre sul 4 pollici", async ({
+  page,
+}, testInfo) => {
+  /* «Ho selezionato il 4x2, che a video pc lo vedo, ma su di lui no: non mi ci
+   * va con 8 rettangoli.» */
+  const scene = Array.from({ length: 8 }, (_, i) => ({
+    name: `Scena ${i + 1}`,
+    type: "scene",
+    entity: `scene.s${i + 1}`,
+  }));
+  const otto = {
+    attiva: true,
+    pagine: [
+      { id: "p1", modello: "scene", griglia: 8, scene: scene.map((a) => ({ azione: a.name })) },
+    ],
+  };
+  await page.setViewportSize({ width: 960, height: 540 });
+  await apriLaCasaAMuro(page, testInfo, { stati: STATI, azioni: scene, muro: otto });
+  const griglia = muro(page).locator(".mu-g6").first();
+  const colonne = () =>
+    griglia.evaluate((n) => getComputedStyle(n).getPropertyValue("--mu-col").trim());
+  await expect.poll(colonne).toBe("4");
+  await expect(griglia).not.toHaveClass(/mu-scorre/);
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: testInfo.outputPath("quattro-per-due.png") });
+  await page.setViewportSize({ width: 480, height: 480 });
+  await expect.poll(colonne).toBe("3");
+  await expect(griglia).toHaveClass(/mu-scorre/);
+});
