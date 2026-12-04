@@ -637,16 +637,54 @@ export class Installatore {
     const prova = await this.adb.provaCollegamento(indirizzo, {
       pazienza: this.pazienzaDelCollegamento,
     });
-    if (prova.ok) return "";
+    if (prova.ok) {
+      await this.tieniApertoLAdb(indirizzo);
+      return "";
+    }
     if (prova.causa === "offline")
       return `${muto.replace(/\.$/, "")}: il suo collegamento e' caduto e in un minuto non e' tornato. E' spento, o fuori dal Wi-Fi: se invece e' acceso e mostra la plancia, riprova fra un minuto.`;
     if (prova.causa === "non_autorizzato")
       return "Il pannello risponde, ma non lascia entrare questo add-on. Se sul suo schermo c'e' «Consentire il debug USB?», tocca «Consenti» (con «Consenti sempre da questo computer») e riprova; se non c'e' niente, il suo ADB si sta riavviando: riprova fra un minuto.";
     if (prova.causa === "rifiutato")
-      return "Il pannello e' acceso, ma il suo ADB di rete e' chiuso (la porta 5555 rifiuta): finche' non si riaccende, l'add-on non lo puo' comandare.";
+      /* «C'e' un modo per uscire da GdA dall'app? Perche' da pannello non me
+       * lo fa fare.» Lo Shelly chiude l'ADB quando si riaccende: si dice come
+       * riaprirlo dal pannello stesso, senza l'add-on. */
+      return "Il pannello e' acceso, ma il suo ADB di rete e' chiuso (la porta 5555 rifiuta): finche' non si riaccende, l'add-on non lo puo' comandare. Per riaccenderlo, sul pannello apri il menu › Informazioni › «Apri il software del produttore», e da li' l'ADB di rete (sullo Shelly: Impostazioni › Generali › Info dispositivo, H F H H F F F F); poi riprova.";
     if (prova.causa === "irraggiungibile")
       return `${muto.replace(/\.$/, "")}: al suo indirizzo adesso non c'e' nessuno. E' spento, fuori dal Wi-Fi, o il router gli ha dato un altro indirizzo.`;
     return muto;
+  }
+
+  /* «Il problema e' che ora non va nulla da add-on.» Lo Shelly Wall Display
+   * chiude l'ADB di rete quando si riaccende (si riapre solo coi tocchi H F
+   * H H F F F F nelle sue impostazioni), e da li' l'add-on non arriva piu' al
+   * pannello: ne' per comandarlo, ne' per rimettere il software del
+   * produttore. Il porto fisso fra le proprieta' che restano
+   * (`persist.adb.tcp.port`, in /data) lo riapre a ogni accensione, e
+   * l'utente shell di adb lo puo' scrivere anche senza root. Si fissa la
+   * prima volta che il pannello risponde, una volta sola per indirizzo:
+   * vale per i pannelli gia' installati come per i nuovi. Se il sistema non
+   * lo lascia scrivere non cambia niente, e si riprova al prossimo avvio
+   * dell'add-on. */
+  async tieniApertoLAdb(indirizzo) {
+    this._adbFissato ??= new Set();
+    if (this._adbFissato.has(indirizzo) || typeof this.adb.shell !== "function") return false;
+    try {
+      const letto = await this.adb.shell(
+        indirizzo,
+        "settings put global adb_enabled 1; setprop persist.adb.tcp.port 5555; getprop persist.adb.tcp.port",
+        { root: false },
+      );
+      const fissato =
+        String(letto ?? "")
+          .trim()
+          .split(/\s+/)
+          .pop() === "5555";
+      if (fissato) this._adbFissato.add(indirizzo);
+      return fissato;
+    } catch {
+      return false;
+    }
   }
 
   /* Come sopra, ma lancia: per chi non ha un esito da tornare. */

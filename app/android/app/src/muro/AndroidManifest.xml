@@ -30,6 +30,15 @@
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- «Apri il software del produttore»: le altre case di Android, per
+         aprire quella del pannello (`IlPannello.apriProduttore`). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <application>
         <service
             android:name="com.gdahome.gdahome.auto.GdahomeCarAppService"

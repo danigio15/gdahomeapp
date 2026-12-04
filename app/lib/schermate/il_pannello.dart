@@ -502,6 +502,74 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                   if (si == true) await _faiAllaCasa({'cosa': 'riavvia'});
                 },
         ),
+        const SizedBox(height: 12),
+        /* «C'e' un modo per uscire da GdA dall'app? Perche' da pannello non me
+         * lo fa fare.» Senza l'ADB di rete l'add-on non arriva al pannello, e
+         * togliere GdAHome passa da li'. Questo apre il software del
+         * produttore dal pannello stesso, senza la casa: da li' si riaccende
+         * l'ADB (`IlPannello.apriProduttore`). */
+        OutlinedButton.icon(
+          key: const Key('pannello-produttore'),
+          icon: const Icon(Icons.exit_to_app_rounded),
+          label: Text(
+            inLingua(
+              it: 'Apri il software del produttore',
+              en: 'Open the manufacturer\'s software',
+            ),
+          ),
+          onPressed: () async {
+            final si = await showDialog<bool>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: Text(
+                  inLingua(
+                    it: 'Aprire il software del produttore?',
+                    en: 'Open the manufacturer\'s software?',
+                  ),
+                ),
+                content: Text(
+                  inLingua(
+                    it:
+                        'Si apre la schermata del produttore del pannello, '
+                        'senza togliere GdAHome. Da li\' puoi riaccendere '
+                        'l\'ADB di rete (sullo Shelly: Impostazioni › '
+                        'Generali › Info dispositivo, tocca la revisione '
+                        'hardware (H) e la versione del firmware (F) cosi\': '
+                        'H F H H F F F F) '
+                        'e poi, dalla console dell\'add-on, «Rimetti il '
+                        'software del produttore». Per tornare a GdAHome, '
+                        'riavvia il pannello.',
+                    en:
+                        'The panel maker\'s screen opens, without removing '
+                        'GdAHome. From there you can turn network ADB back '
+                        'on (on Shelly: Settings › General › About device, tap '
+                        'the hardware revision (H) and the firmware version '
+                        '(F) like this: H F H H F F F F) and then, from the '
+                        'add-on console, '
+                        '“Put the maker\'s software back”. To get back '
+                        'to GdAHome, restart the panel.',
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: Text(inLingua(it: 'Annulla', en: 'Cancel')),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    child: Text(inLingua(it: 'Apri', en: 'Open')),
+                  ),
+                ],
+              ),
+            );
+            if (si == true) {
+              try {
+                await _canale.invokeMethod<String>('apriProduttore');
+              } on PlatformException catch (_) {
+              } on MissingPluginException catch (_) {}
+            }
+          },
+        ),
       ],
     );
   }

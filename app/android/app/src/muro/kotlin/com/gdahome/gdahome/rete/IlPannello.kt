@@ -87,10 +87,49 @@ object IlPannello {
                         )
                         risposta.success(true)
                     }
+                    "apriProduttore" -> risposta.success(apriProduttore(activity))
                     else -> risposta.notImplemented()
                 }
             }.onFailure { risposta.error("pannello", it.message, null) }
         }
+    }
+
+    /*
+     * «C'e' un modo per uscire da GdA dall'app? Perche' da pannello non me lo
+     * fa fare.» Sul pannello senza root (lo Shelly Wall Display) la casa di
+     * Android e' GdAHome OS, e la strada per tornare indietro passa
+     * dall'add-on, con l'ADB di rete. Ma lo Shelly l'ADB lo chiude quando si
+     * riaccende, e allora l'add-on non arriva piu' al pannello: dal pannello
+     * stesso non si usciva.
+     *
+     * Qui si apre il software del produttore, che e' ancora installato (le
+     * app di Shelly l'add-on non le spegne mai): da li' si riaccende l'ADB, e
+     * dalla console si rimette tutto com'era. Si cerca fra le case di Android
+     * quella che non e' nostra; se non c'e', le Impostazioni di Android.
+     * Dice cosa ha aperto: il pacchetto, o «impostazioni».
+     */
+    private fun apriProduttore(activity: android.app.Activity): String {
+        val casa = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val pm = activity.packageManager
+        val altra = pm.queryIntentActivities(casa, 0)
+            .map { it.activityInfo }
+            .firstOrNull { info ->
+                val pacchetto = info.packageName
+                !pacchetto.startsWith("com.gdahome.") &&
+                    /* La casa di riserva di Android, che non mostra niente. */
+                    !(pacchetto == "com.android.settings" && info.name.endsWith("FallbackHome"))
+            }
+        if (altra != null) {
+            activity.startActivity(
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .setClassName(altra.packageName, altra.name)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            return altra.packageName
+        }
+        activity.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return "impostazioni"
     }
 
     private fun scriviSistema(context: Context, chiave: String, valore: Int): Boolean {
