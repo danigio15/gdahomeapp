@@ -2,7 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { LATO_COMPATTO, TESTA_LARGA, eCompatto, largoNellaTesta, scala } from "../src/core/plancia-a-muro.js";
+import {
+  LATO_COMPATTO,
+  TESTA_LARGA,
+  colonneCompatte,
+  eCompatto,
+  largoNellaTesta,
+  scala,
+} from "../src/core/plancia-a-muro.js";
 
 /* Due cose dal pannello Shelly Wall Display X2, un 7 pollici:
  * «consideraci con un 7 pollici gia' di poter metterci la riga in alto,
@@ -59,4 +66,19 @@ test("un'azione che alterna un'automazione mostra se e' attiva, col suo interrut
     tra("function paroleDiAcceso(", "function statoInParole("),
     /d === "automation"\) return \[t\("Attiva", "Active"\), t\("Disattivata", "Inactive"\)\]/,
   );
+});
+
+test("il 4x2 scelto sul 7 pollici largo ha quattro colonne; il 4 pollici ne tiene tre", () => {
+  /* «Ho selezionato il 4x2, che a video pc lo vedo, ma su di lui no.» */
+  assert.equal(colonneCompatte(dentro(960, 540)), 4);
+  assert.equal(colonneCompatte(dentro(1024, 552)), 4);
+  assert.equal(colonneCompatte(dentro(800, 480)), 4);
+  assert.equal(colonneCompatte(dentro(480, 480)), 3);
+  assert.equal(colonneCompatte(dentro(480, 800)), 3);
+  assert.equal(colonneCompatte(0), 3);
+  assert.equal(colonneCompatte(5000), 4);
+  const g = tra("function misureDellaGriglia(", "\n}\n");
+  assert.match(g, /Math\.min\(g\.colonne, colonneCompatte\(state\.larghezzaDentro\)\)/);
+  assert.match(g, /righe: Math\.min\(g\.righe, 3\)/);
+  assert.match(muro, /state\.larghezzaDentro = larghezza \/ s;/);
 });

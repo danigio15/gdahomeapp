@@ -183,6 +183,7 @@ import {
   comandiDellaPagina,
   eCompatto,
   largoNellaTesta,
+  colonneCompatte,
   eNotte,
   chiCeVicino,
   cosaFaIlRisveglio,
@@ -2976,10 +2977,14 @@ function toccaIlClimaRapido(id, modo) {
 }
 
 /* La griglia della pagina: colonne e righe secondo la scelta e il verso. Sul
- * pannello piccolo al massimo tre per tre, e il resto scorre. */
+ * pannello piccolo al massimo tre righe, e le colonne che la larghezza tiene
+ * (`colonneCompatte`: tre sul 4 pollici, quattro sul 7 largo); il resto
+ * scorre. */
 function misureDellaGriglia(pagina) {
   const g = grigliaDellaPagina(pagina, state.verso || "orizzontale");
-  return state.compatto ? { colonne: Math.min(g.colonne, 3), righe: Math.min(g.righe, 3) } : g;
+  return state.compatto
+    ? { colonne: Math.min(g.colonne, colonneCompatte(state.larghezzaDentro)), righe: Math.min(g.righe, 3) }
+    : g;
 }
 const stileDellaGriglia = (pagina) => {
   const g = misureDellaGriglia(pagina);
@@ -6383,6 +6388,7 @@ function misura(nodo, muro) {
   const s = scala(v, larghezza, altezza);
   const dentro = nodo.firstElementChild;
   state.compatto = eCompatto(larghezza, altezza);
+  state.larghezzaDentro = larghezza / s;
   state.verso = v;
   attributoSeCambia(nodo, "data-verso", v);
   attributoSeCambia(nodo, "data-compatto", state.compatto ? "1" : "");
