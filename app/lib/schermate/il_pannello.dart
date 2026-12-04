@@ -531,10 +531,10 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                   inLingua(
                     it:
                         'Si apre la schermata del produttore del pannello, '
-                        'senza togliere GdAHome. Da li\' puoi riaccendere '
+                        'senza togliere GdAHome. Da lì puoi riaccendere '
                         'l\'ADB di rete (sullo Shelly: Impostazioni › '
                         'Generali › Info dispositivo, tocca la revisione '
-                        'hardware (H) e la versione del firmware (F) cosi\': '
+                        'hardware (H) e la versione del firmware (F) così: '
                         'H F H H F F F F) '
                         'e poi, dalla console dell\'add-on, «Rimetti il '
                         'software del produttore». Per tornare a GdAHome, '
