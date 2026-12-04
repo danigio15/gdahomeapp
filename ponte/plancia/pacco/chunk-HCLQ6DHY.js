@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-R33F5MSW.js";
+} from "./chunk-74XGMBEF.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-EJHQBJKC.js";
+} from "./chunk-5ZT66MCV.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -190,7 +190,7 @@ import {
   windowOpenFromState,
   wrapFunction,
   writeJsonIfChanged
-} from "./chunk-PJ5DGNRX.js";
+} from "./chunk-FWXCB6UA.js";
 
 // src/core/entita-configurate.js
 var ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;

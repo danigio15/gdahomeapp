@@ -5038,10 +5038,14 @@ export function riassuntoDelTraffico(telai = [], secondi = 8, guardate = null) {
     e.byte += c.byte;
   }
   const preseAbbonate = new Set(cambi.map((c) => c.presa)).size;
+  /* I doppioni sulla stessa presa sono due sottoscrizioni uguali dello
+   * stesso pezzo di pagina (un errore); quelli tra prese diverse sono pezzi
+   * diversi che ascoltano ognuno per se'. */
+  const stessaPresa = cambi.length - new Set(cambi.map((c) => `${c.presa}|${c.segno}`)).size;
   righe.push(
     `cambi di stato: ${cambi.length} in ${secondi} s (${virgola(cambi.length / secondi)}/s) di ${entita.size} entita', su ${preseAbbonate} ${preseAbbonate === 1 ? "presa" : "prese"}`,
     cambi.length > diversi
-      ? `arrivati piu' di una volta: ${cambi.length - diversi} su ${cambi.length} (lo stesso cambio su piu' sottoscrizioni: in casa ne sono successi ${diversi})`
+      ? `arrivati piu' di una volta: ${cambi.length - diversi} su ${cambi.length} (lo stesso cambio su piu' sottoscrizioni: in casa ne sono successi ${diversi}); sulla stessa presa: ${stessaPresa}`
       : "nessuno arrivato due volte",
   );
   if (Array.isArray(guardate)) {

@@ -172,7 +172,17 @@ test("le prese della pagina: i doppioni e la roba che il pannello non guarda", (
   assert.match(detto, /cambi di stato: 16 in 8 s \(2,0\/s\) di 2 entita', su 2 prese/);
   assert.match(
     detto,
-    /arrivati piu' di una volta: 8 su 16 \(lo stesso cambio su piu' sottoscrizioni: in casa ne sono successi 8\)/,
+    /arrivati piu' di una volta: 8 su 16 \(lo stesso cambio su piu' sottoscrizioni: in casa ne sono successi 8\); sulla stessa presa: 0/,
+  );
+  /* Due sottoscrizioni uguali sulla stessa presa (il broker che si abbonava
+   * due volte all'avvio): si vedono a parte. */
+  const doppia = [
+    ...telai,
+    cambio("presa-2", 150002, "light.luce_di_prova", "7", "2026-01-01T10:00:07.000Z"),
+  ];
+  assert.match(
+    riassuntoDelTraffico(doppia, 8),
+    /arrivati piu' di una volta: 9 su 17 .*; sulla stessa presa: 1/,
   );
   assert.match(
     detto,

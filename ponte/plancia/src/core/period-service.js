@@ -1165,6 +1165,9 @@ export class HomeAssistantBroker {
     this.cache = new Map();
     this.subscription = 0;
     this.statesStarted = false;
+    /* L'avvio del flusso e la sua ripresa in corso (vedi `startStateFeed`). */
+    this.avvioDelFlusso = null;
+    this.ripresaInCorso = null;
   }
 
   /* Il flusso degli stati si tiene vivo da solo.
@@ -1221,7 +1224,18 @@ export class HomeAssistantBroker {
     return this.verificaInCorso;
   }
 
-  async riprendiIlFlusso() {
+  /* Una ripresa alla volta: quella gia' in corso si aspetta, non se ne
+   * parte un'altra (vedi `startStateFeed`). */
+  riprendiIlFlusso() {
+    if (this.ripresaInCorso) return this.ripresaInCorso;
+    const ripresa = this.riprendiIlFlussoUnaVolta().finally(() => {
+      if (this.ripresaInCorso === ripresa) this.ripresaInCorso = null;
+    });
+    this.ripresaInCorso = ripresa;
+    return ripresa;
+  }
+
+  async riprendiIlFlussoUnaVolta() {
     const voluto = this.flussoVoluto;
     if (!voluto || this.ripresaDelFlusso) return false;
     if (this.statesStarted && this.subscription) return true;
@@ -1281,6 +1295,10 @@ export class HomeAssistantBroker {
     this.authenticated = false;
     this.subscription = 0;
     this.statesStarted = false;
+    /* L'avvio e la ripresa in corso erano per la presa caduta: i prossimi
+     * partono da capo, senza aspettare quelli. */
+    this.avvioDelFlusso = null;
+    this.ripresaInCorso = null;
     /* Presa caduta: il flusso riparte sulla prossima, se qualcuno lo vuole. */
     if (this.flussoVoluto) this.programmaLaRipresa(this.ripresaDelFlussoMs);
     if (error) {
@@ -1880,17 +1898,31 @@ export class HomeAssistantBroker {
    * sottoscrizione parte subito, che e' leggera e non dipende da niente, e
    * l'istantanea si chiede solo a chi non ha un guscio che la porta
    * (`snapshot: false` quando c'e'). */
-  async startStateFeed({ snapshot = true } = {}) {
-    if (this.statesStarted && this.subscription) return true;
+  /* Un avvio alla volta, come per la ripresa. Dall'Analisi hardware del
+   * pannello a muro (12/2026): ogni cambio di stato arrivava alla pagina tre
+   * volte. All'avvio il flusso partiva, e mentre la presa si apriva arrivava
+   * `pageshow`: la verifica trovava la presa non ancora pronta e riprendeva
+   * il flusso una seconda volta. Il «gia' abbonato?» qui sotto guardava solo
+   * la sottoscrizione finita, non quella in corso, e sulla stessa presa ne
+   * nascevano due — due copie di ogni cambio, piu' quella del guscio. */
+  startStateFeed({ snapshot = true } = {}) {
+    if (this.statesStarted && this.subscription) return Promise.resolve(true);
+    if (this.avvioDelFlusso) return this.avvioDelFlusso;
     this.statesStarted = true;
-    try {
-      await this.subscribeToStates();
-      if (snapshot) await this.snapshotStates();
-      return true;
-    } catch (error) {
-      this.statesStarted = false;
-      throw error;
-    }
+    const avvio = (async () => {
+      try {
+        await this.subscribeToStates();
+        if (snapshot) await this.snapshotStates();
+        return true;
+      } catch (error) {
+        if (this.avvioDelFlusso === avvio) this.statesStarted = false;
+        throw error;
+      } finally {
+        if (this.avvioDelFlusso === avvio) this.avvioDelFlusso = null;
+      }
+    })();
+    this.avvioDelFlusso = avvio;
+    return avvio;
   }
 
   async subscribeToStates() {

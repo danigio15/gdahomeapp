@@ -181,3 +181,42 @@ test("il flusso si riprende da solo: riprova finche' non riesce, e riparte dopo 
     assert.ok(broker.subscription > primaSottoscrizione);
     assert.ok(RIPRESA_DEL_FLUSSO_MS >= 1000);
   }));
+
+/* Dall'Analisi hardware del pannello a muro (12/2026): ogni cambio di stato
+ * arrivava alla pagina tre volte su due prese. All'avvio il broker parte, e
+ * mentre la presa si apre arriva `pageshow` (o `visibilitychange`): la
+ * verifica trova la presa non ancora pronta e riprende il flusso una seconda
+ * volta. Il «gia' abbonato?» guardava solo la sottoscrizione finita, non
+ * quella in corso, e sulla stessa presa ne nascevano due. */
+test("due avvii insieme fanno una sottoscrizione sola", () =>
+  conRegistriPuliti(async () => {
+    const broker = new HomeAssistantBroker({ timeout: 50 });
+    const { spedite } = presaFinta(broker);
+    const [a, b, c] = await Promise.all([
+      broker.startStateFeed({ snapshot: false }),
+      broker.startStateFeed({ snapshot: false }),
+      broker.riprendiIlFlusso(),
+    ]);
+    assert.equal(a, true);
+    assert.equal(b, true);
+    assert.equal(c, false); /* nessuno aveva chiesto di tenerlo vivo */
+    assert.equal(spedite.filter((m) => m.type === "subscribe_events").length, 1);
+  }));
+
+test("il risveglio mentre la presa si apre non rifa' la sottoscrizione", () =>
+  conRegistriPuliti(async () => {
+    const broker = new HomeAssistantBroker({ timeout: 50 });
+    const { spedite } = presaFinta(broker);
+    /* La presa che si apre con calma, come all'avvio del pannello. */
+    const connetti = broker.connect;
+    let aperta = null;
+    broker.connect = () => (aperta ||= new Promise((r) => setTimeout(r, 10)).then(connetti));
+    let pronti = 0;
+    broker.keepStateFeedAlive({ snapshot: false, onReady: () => (pronti += 1) });
+    /* `pageshow` mentre la presa non e' ancora autenticata. */
+    assert.equal(broker.authenticated, false);
+    await broker.verificaLaPresa();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(spedite.filter((m) => m.type === "subscribe_events").length, 1);
+    assert.equal(pronti, 1);
+  }));
