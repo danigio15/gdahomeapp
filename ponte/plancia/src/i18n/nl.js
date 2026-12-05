@@ -8631,4 +8631,6 @@ export default Object.freeze({
   "Prepare the pages after an update": "Pagina's voorbereiden na een update",
   "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "Als de tablet-app wordt bijgewerkt, gooit Android de kant-en-klare tekeningen van de grafische kaart weg en wordt het eerste openen van een pagina traag (op sommige tablets tot 6 seconden). Kort na het opstarten tekent de tablet de pagina's één keer onzichtbaar",
   "Inactive": "Inactief",
+  "… and ${proposal.nelleStanze.length - 12} more.": "… en nog ${proposal.nelleStanze.length - 12}.",
+  "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ${proposal.nelleStanze.length} nieuwe entiteiten in hun kamers zetten (uit de gebieden van Home Assistant)",
 });
