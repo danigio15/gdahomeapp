@@ -185,8 +185,14 @@ test("il riavvio si segue: si spegne, Android si accende, GdAHome si apre, e qua
     assert.equal(pannelli[0].acceso, true);
     /* Niente scritture sul pannello e niente raffiche: oltre al riavvio, solo
      * letture, e in Android si guarda al piu' ogni due secondi e mezzo. */
+    /* Fuori conto, una volta sola: l'ADB di rete fissato per le accensioni
+     * (`tieniApertoLAdb`), che lo Shelly altrimenti chiude. */
+    const fissa = b.finto.comandi.filter((c) => c.includes("setprop persist.adb.tcp.port 5555"));
+    assert.ok(fissa.length <= 1, `${fissa.length}`);
     const scritture = b.finto.comandi.filter(
-      (c) => c !== "connetti" && !/^cut -d|^getprop sys\.boot_completed|reboot/.test(c),
+      (c) =>
+        c !== "connetti" &&
+        !/^cut -d|^getprop sys\.boot_completed|reboot|setprop persist\.adb\.tcp\.port 5555/.test(c),
     );
     assert.deepEqual(scritture, []);
     const controlli = b.finto.comandi.filter((c) => c.startsWith("getprop sys.boot_completed"));
@@ -403,4 +409,40 @@ test("il ponte dice quando e' entrato ogni filo di un dispositivo", () => {
   });
   assert.equal(ponte.comeECollegato("dm_1")[0].entratoIl, 1234);
   assert.deepEqual(ponte.comeECollegato("dm_2"), []);
+});
+
+/* «Il problema e' che ora non va nulla da add-on, quindi devi cercare di
+ * riaprire la connessione anche da add-on.» Lo Shelly chiude l'ADB di rete
+ * quando si riaccende: la prima volta che il pannello risponde, l'add-on
+ * fissa il porto fra le proprieta' che restano, una volta per indirizzo. */
+test("l'ADB di rete si fissa per le accensioni, una volta per pannello", async () => {
+  const { Installatore } = await import("../src/installatore-pannelli.js");
+  const comandi = [];
+  let risposta = "5555";
+  const adb = {
+    provaCollegamento: async () => ({ ok: true }),
+    shell: async (indirizzo, comando) => {
+      comandi.push(`${indirizzo} ${comando}`);
+      return `${risposta}\n`;
+    },
+  };
+  const inst = new Installatore({ adb });
+  assert.equal(await inst._nonSiCollega("10.0.0.79"), "");
+  assert.equal(await inst._nonSiCollega("10.0.0.79"), "");
+  assert.equal(comandi.length, 1);
+  assert.match(comandi[0], /^10\.0\.0\.79 .*settings put global adb_enabled 1/);
+  assert.match(
+    comandi[0],
+    /setprop persist\.adb\.tcp\.port 5555; getprop persist\.adb\.tcp\.port$/,
+  );
+  /* Se il sistema non lo lascia scrivere, si riprova la volta dopo. */
+  risposta = "";
+  assert.equal(await inst._nonSiCollega("10.0.0.80"), "");
+  assert.equal(await inst._nonSiCollega("10.0.0.80"), "");
+  assert.equal(comandi.filter((c) => c.startsWith("10.0.0.80")).length, 2);
+  /* E se lo shell non risponde, il collegamento resta buono. */
+  adb.shell = async () => {
+    throw new Error("chiuso");
+  };
+  assert.equal(await inst._nonSiCollega("10.0.0.81"), "");
 });

@@ -234,8 +234,8 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
         const SizedBox(height: 8),
         Text(
           inLingua(
-            it: '«Cambia rete» apre la scelta delle reti di Android: scegli la rete, scrivi la password, e torna indietro.',
-            en: '“Change network” opens Android\'s network list: pick the network, type the password, and come back.',
+            it: '«Cambia rete» apre la scelta delle reti di Android: scegli la rete, scrivi la password, e torna indietro. Se lo schermo non ha la freccia per tornare, fra tre minuti GdAHome torna davanti da sola.',
+            en: '“Change network” opens Android\'s network list: pick the network, type the password, and come back. If the screen has no back arrow, GdAHome comes back to the front by itself in three minutes.',
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -501,6 +501,85 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                   );
                   if (si == true) await _faiAllaCasa({'cosa': 'riavvia'});
                 },
+        ),
+        const SizedBox(height: 12),
+        /* «C'e' un modo per uscire da GdA dall'app? Perche' da pannello non me
+         * lo fa fare.» Senza l'ADB di rete l'add-on non arriva al pannello, e
+         * togliere GdAHome passa da li'. Questo apre il software del
+         * produttore dal pannello stesso, senza la casa: da li' si riaccende
+         * l'ADB (`IlPannello.apriProduttore`). */
+        OutlinedButton.icon(
+          key: const Key('pannello-produttore'),
+          icon: const Icon(Icons.exit_to_app_rounded),
+          label: Text(
+            inLingua(
+              it: 'Apri il software del produttore',
+              en: 'Open the manufacturer\'s software',
+            ),
+          ),
+          onPressed: () async {
+            final si = await showDialog<bool>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: Text(
+                  inLingua(
+                    it: 'Aprire il software del produttore?',
+                    en: 'Open the manufacturer\'s software?',
+                  ),
+                ),
+                content: Text(
+                  inLingua(
+                    it:
+                        'Si apre la schermata del produttore del pannello, '
+                        'senza togliere GdAHome. Da lì puoi riaccendere '
+                        'l\'ADB di rete (sullo Shelly: Impostazioni › '
+                        'Generali › Info dispositivo, tocca la revisione '
+                        'hardware (H) e la versione del firmware (F) così: '
+                        'H F H H F F F F) '
+                        'e poi, dalla console dell\'add-on, «Rimetti il '
+                        'software del produttore». Fra tre minuti GdAHome '
+                        'torna davanti da sola.',
+                    en:
+                        'The panel maker\'s screen opens, without removing '
+                        'GdAHome. From there you can turn network ADB back '
+                        'on (on Shelly: Settings › General › About device, tap '
+                        'the hardware revision (H) and the firmware version '
+                        '(F) like this: H F H H F F F F) and then, from the '
+                        'add-on console, '
+                        '“Put the maker\'s software back”. In three minutes '
+                        'GdAHome comes back to the front by itself.',
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: Text(inLingua(it: 'Annulla', en: 'Cancel')),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    child: Text(inLingua(it: 'Apri', en: 'Open')),
+                  ),
+                ],
+              ),
+            );
+            if (si != true) return;
+            String? aperto;
+            try {
+              aperto = await _canale.invokeMethod<String>('apriProduttore');
+            } on PlatformException catch (_) {
+            } on MissingPluginException catch (_) {}
+            if ((aperto ?? '').isNotEmpty || !mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  inLingua(
+                    it: 'Su questo pannello non trovo il software del produttore.',
+                    en: 'I can\'t find the manufacturer\'s software on this panel.',
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
