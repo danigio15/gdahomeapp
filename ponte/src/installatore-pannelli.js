@@ -669,22 +669,31 @@ export class Installatore {
   async tieniApertoLAdb(indirizzo) {
     this._adbFissato ??= new Set();
     if (this._adbFissato.has(indirizzo) || typeof this.adb.shell !== "function") return false;
-    try {
-      const letto = await this.adb.shell(
-        indirizzo,
-        "settings put global adb_enabled 1; setprop persist.adb.tcp.port 5555; getprop persist.adb.tcp.port",
-        { root: false },
-      );
-      const fissato =
-        String(letto ?? "")
-          .trim()
-          .split(/\s+/)
-          .pop() === "5555";
-      if (fissato) this._adbFissato.add(indirizzo);
-      return fissato;
-    } catch {
-      return false;
-    }
+    /* «Penso pero' che l'adb, se si riavvia il pannello, si richiuda»: su
+     * tanti Android 8.1 le proprieta' `persist.*` le scrive solo root, e
+     * l'utente shell si sente dire di no. Sui pannelli `userdebug` (lo
+     * Shelly, il 4" POE) root c'e' (`su`): se da utente non e' bastato, si
+     * riprova da li'. */
+    const fissa = async (root) => {
+      try {
+        const letto = await this.adb.shell(
+          indirizzo,
+          "settings put global adb_enabled 1; setprop persist.adb.tcp.port 5555; getprop persist.adb.tcp.port",
+          { root },
+        );
+        return (
+          String(letto ?? "")
+            .trim()
+            .split(/\s+/)
+            .pop() === "5555"
+        );
+      } catch {
+        return false;
+      }
+    };
+    const fissato = (await fissa(false)) || (await fissa(true));
+    if (fissato) this._adbFissato.add(indirizzo);
+    return fissato;
   }
 
   /* Per chi chiede dal pannello stesso («Aggiorna il software» dal suo
