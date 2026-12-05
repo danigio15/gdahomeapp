@@ -14,6 +14,26 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.94
+
+- **Le entità nuove nelle loro stanze.** Su una plancia già sistemata
+  l'autorilevamento non tocca luci, stanze, clima e telecamere, e così
+  un'entità aggiunta dopo non arrivava in nessuna stanza. Adesso il
+  riepilogo dell'autorilevamento le elenca («nome → stanza»): quelle che
+  nessuna scheda usa ancora, che in Home Assistant hanno un'area col nome
+  di una stanza della plancia. Si mettono solo spuntando la casella «Metti
+  N entità nuove nelle loro stanze», che nasce spenta; quello che c'è già
+  resta com'è, e ognuna si sposta o si toglie dalla tendina della stanza.
+- **Home Assistant 2026.12.** Chi non è amministratore apre di nuovo la
+  plancia e l'app dall'add-on: la sessione dell'ingress passa dalle vie
+  nuove, e sugli Home Assistant di prima da quelle di sempre. I
+  dispositivi «figli» senza stanza stanno in quella del dispositivo padre,
+  e il ponte legge anche il nuovo `X-Forwarded-Prefix`.
+- **Pannelli a muro, «Aggiorna il software» dice perché non parte.** Se
+  l'add-on non arriva al pannello (lo Shelly chiude l'ADB di rete quando si
+  riaccende), il menu non dice più «Aggiornamento partito» a vuoto: dice
+  il perché e come riaprirlo dalle impostazioni del produttore.
+
 ## 1.19.93
 
 - **Plancia a muro, il 7 pollici largo.** Sui pannelli piccoli ma larghi

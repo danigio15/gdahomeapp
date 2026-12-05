@@ -8545,4 +8545,6 @@ export default Object.freeze({
   "Prepare the pages after an update": "تجهيز الصفحات بعد التحديث",
   "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "عند تحديث تطبيق الجهاز اللوحي، يتخلص Android من الرسومات الجاهزة لبطاقة الرسوميات ويصبح الفتح الأول لأي صفحة بطيئاً (حتى 6 ثوانٍ في بعض الأجهزة اللوحية). بعد وقت قصير من التشغيل يرسم الجهاز اللوحي الصفحات مرة واحدة بشكل غير مرئي",
   "Inactive": "غير نشطة",
+  "… and ${proposal.nelleStanze.length - 12} more.": "… و${proposal.nelleStanze.length - 12} أخرى.",
+  "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ضع ${proposal.nelleStanze.length} كيانات جديدة في غرفها (من مناطق Home Assistant)",
 });
