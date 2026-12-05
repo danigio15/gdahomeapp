@@ -1072,6 +1072,21 @@ test("il pannello chiede alla casa di riavviarsi o dello Zigbee: solo per se ste
     });
     await finoAllaFine(pannelli, "pm_s");
     assert.equal(inst.fatti.filter((f) => f === "aggiorna").length, 1);
+    /* «L'app se ha un aggiornamento non mi aggiorna dal menu pannello»: con
+     * l'ADB di rete chiuso il pannello sente il perche', non «partito». */
+    inst.percheNonCiArrivo = async () => "Il pannello e' acceso, ma il suo ADB di rete e' chiuso.";
+    pannelli.lavori.delete("pm_s");
+    await assert.rejects(
+      () => pannelli.dalPannello("dm_s", { cosa: "aggiorna" }),
+      (e) => e.perUtente === true && /ADB di rete e' chiuso/.test(e.message),
+    );
+    assert.equal(inst.fatti.filter((f) => f === "aggiorna").length, 1);
+    /* Una prova che non torna non tiene fermo il menu: si parte come prima. */
+    inst.percheNonCiArrivo = () => new Promise(() => {});
+    pannelli.pazienzaDelPannello = 20;
+    assert.deepEqual(await pannelli.dalPannello("dm_s", { cosa: "aggiorna" }), { avviato: true });
+    await finoAllaFine(pannelli, "pm_s");
+    assert.equal(inst.fatti.filter((f) => f === "aggiorna").length, 2);
     /* Un telefono non e' un pannello. */
     await assert.rejects(
       () => pannelli.dalPannello("dm_telefono", { cosa: "riavvia" }),

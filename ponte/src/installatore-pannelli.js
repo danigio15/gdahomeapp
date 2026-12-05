@@ -649,7 +649,7 @@ export class Installatore {
       /* «C'e' un modo per uscire da GdA dall'app? Perche' da pannello non me
        * lo fa fare.» Lo Shelly chiude l'ADB quando si riaccende: si dice come
        * riaprirlo dal pannello stesso, senza l'add-on. */
-      return "Il pannello e' acceso, ma il suo ADB di rete e' chiuso (la porta 5555 rifiuta): finche' non si riaccende, l'add-on non lo puo' comandare. Per riaccenderlo, sul pannello apri il menu › Informazioni › «Apri il software del produttore», e da li' l'ADB di rete (sullo Shelly: Impostazioni › Generali › Info dispositivo, H F H H F F F F); poi riprova.";
+      return "Il pannello e' acceso, ma il suo ADB di rete e' chiuso (la porta 5555 rifiuta): finche' non si riaccende, l'add-on non lo puo' comandare. Per riaccenderlo, sul pannello apri il menu › Informazioni › «Apri il software del produttore» (o le impostazioni del produttore), e da li' l'ADB di rete (sullo Shelly: Impostazioni › Generali › Info dispositivo, H F H H F F F F); poi riprova.";
     if (prova.causa === "irraggiungibile")
       return `${muto.replace(/\.$/, "")}: al suo indirizzo adesso non c'e' nessuno. E' spento, fuori dal Wi-Fi, o il router gli ha dato un altro indirizzo.`;
     return muto;
@@ -685,6 +685,12 @@ export class Installatore {
     } catch {
       return false;
     }
+  }
+
+  /* Per chi chiede dal pannello stesso («Aggiorna il software» dal suo
+   * menu): il perche' l'add-on non ci arriva, o "" se ci arriva. */
+  percheNonCiArrivo(indirizzo) {
+    return this._nonSiCollega(indirizzo, "L'add-on non arriva al pannello.");
   }
 
   /* Come sopra, ma lancia: per chi non ha un esito da tornare. */
