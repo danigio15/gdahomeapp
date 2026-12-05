@@ -146,6 +146,7 @@ test("le risposte dicono al browser come leggerle, e chi le puo' incorniciare", 
 
 test("il prefisso dell'ingress vale solo se ha la forma che gli da' il Supervisor", () => {
   const buono = "/api/hassio_ingress/AbC-12_x";
+  assert.equal(prefissoDellIngress({ headers: { "x-forwarded-prefix": buono } }), buono);
   assert.equal(prefissoDellIngress({ headers: { "x-ingress-path": buono } }), buono);
   for (const cattivo of [
     '/api/hassio_ingress/x"><script>alert(1)</script>',

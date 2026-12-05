@@ -472,7 +472,7 @@ function resetLocale() {
 var testo = (valore) => String(valore ?? "").trim();
 var oggetto = (valore) => valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
 function segnoPiuAlto({
-  elenco = [],
+  elenco: elenco2 = [],
   metadata = {},
   prefisso = "",
   identificativo = (voce) => voce?.id,
@@ -483,7 +483,7 @@ function segnoPiuAlto({
     const trovato = new RegExp(`^${prefisso}-(\\d+)$`).exec(testo(valore));
     return trovato ? Number(trovato[1]) : minimo;
   };
-  const daiVivi = (Array.isArray(elenco) ? elenco.filter(Boolean) : []).reduce(
+  const daiVivi = (Array.isArray(elenco2) ? elenco2.filter(Boolean) : []).reduce(
     (massimo, voce) => Math.max(massimo, numeroDi(identificativo(voce))),
     minimo
   );
@@ -840,9 +840,9 @@ function coverEntries(item = {}) {
   return uscite;
 }
 function contoDelleAperture(righe2 = []) {
-  const elenco = Array.isArray(righe2) ? righe2 : [];
-  const coperture = elenco.filter((riga) => riga && !riga.soloSensore);
-  const contatti = elenco.filter((riga) => riga && riga.soloSensore);
+  const elenco2 = Array.isArray(righe2) ? righe2 : [];
+  const coperture = elenco2.filter((riga) => riga && !riga.soloSensore);
+  const contatti = elenco2.filter((riga) => riga && riga.soloSensore);
   const alzate = coperture.filter((riga) => riga.open);
   const aperte = contatti.filter((riga) => riga.open);
   const soloMotori = coperture.length > 0 && contatti.length === 0;
@@ -4605,9 +4605,9 @@ function letturaDelContatore(row) {
   return finite(row?.state);
 }
 function righeInKilowattora(righe2, unita) {
-  const elenco = Array.isArray(righe2) ? righe2 : [];
-  if (inKilowattora(1, unita) === 1) return elenco;
-  return elenco.map((riga) => {
+  const elenco2 = Array.isArray(righe2) ? righe2 : [];
+  if (inKilowattora(1, unita) === 1) return elenco2;
+  return elenco2.map((riga) => {
     const somma = inKilowattora(riga?.sum, unita);
     const lettura = inKilowattora(riga?.state, unita);
     if (somma == null && lettura == null) return riga;
@@ -5778,6 +5778,24 @@ function iDispositiviRicordati(storage = globalThis.localStorage) {
 var CHIAVE_DELLE_STANZE = "dm_stanze_di_home_assistant";
 var FRESCHEZZA2 = 1500;
 var pulito3 = (valore) => typeof valore === "string" ? valore.trim() : "";
+function elenco(valore) {
+  if (Array.isArray(valore)) return valore;
+  if (valore && typeof valore === "object") return Object.values(valore);
+  return [];
+}
+function areeDeiDispositivi(dispositivi) {
+  const coppie = dispositivi && typeof dispositivi === "object" && !Array.isArray(dispositivi) ? Object.entries(dispositivi).map(([chiave, d]) => [pulito3(d?.id) || pulito3(chiave), d]) : elenco(dispositivi).map((d) => [pulito3(d?.id) || pulito3(d?.device_id), d]);
+  const area = /* @__PURE__ */ new Map();
+  for (const [id, dispositivo] of coppie) {
+    const sua = pulito3(dispositivo?.area_id);
+    if (id && sua) area.set(id, sua);
+  }
+  for (const [id, dispositivo] of coppie) {
+    const padre = pulito3(dispositivo?.parent_device_id);
+    if (id && padre && !area.has(id) && area.has(padre)) area.set(id, area.get(padre));
+  }
+  return area;
+}
 function stanzeDalGuscio(wiz) {
   const registro = wiz?.entReg;
   if (!registro || typeof registro !== "object") return {};
@@ -6245,13 +6263,13 @@ function paginaVisibile(pageId, documento = doc) {
   return !pagina || pagina.classList.contains("active");
 }
 function ilCambioTocca(event, ids) {
-  const elenco = ids instanceof Set ? ids : new Set((Array.isArray(ids) ? ids : [ids]).map(clean6).filter(Boolean));
-  if (!elenco.size) return true;
+  const elenco2 = ids instanceof Set ? ids : new Set((Array.isArray(ids) ? ids : [ids]).map(clean6).filter(Boolean));
+  if (!elenco2.size) return true;
   const detail = event?.detail;
   const cambiate = detail?.entity_ids || (detail?.entity_id ? [detail.entity_id] : null);
   if (!Array.isArray(cambiate) && !cambiate) return true;
   for (const id of Array.isArray(cambiate) ? cambiate : [cambiate]) {
-    if (elenco.has(clean6(id))) return true;
+    if (elenco2.has(clean6(id))) return true;
   }
   return false;
 }
@@ -6789,6 +6807,7 @@ export {
   nonSiSaNiente,
   ricordaIDispositivi,
   iDispositiviRicordati,
+  areeDeiDispositivi,
   ricordaLeStanze,
   leStanzeRicordate,
   root2 as root,

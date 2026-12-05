@@ -93,6 +93,7 @@ import {
   proposteDalleAbitudini,
 } from "../plancia/src/core/automazioni-proposte.js";
 import { riassuntoDellAutomazione } from "./riassunto-delle-automazioni.js";
+import { conLAreaDelPadre } from "./aree-dei-dispositivi.js";
 
 export const COMANDO_DELLO_STATO = "ponte/automazioni/stato";
 export const COMANDO_DEL_SALVA = "ponte/automazioni/salva";
@@ -586,7 +587,7 @@ export class Automazioni {
     const categorieHa = await this._categorieHa();
     const areaDelDispositivo = new Map();
     const nomeDelDispositivo = new Map();
-    for (const d of Array.isArray(registri?.dispositivi) ? registri.dispositivi : [])
+    for (const d of conLAreaDelPadre(registri?.dispositivi))
       if (d?.id) {
         areaDelDispositivo.set(d.id, d.area_id || "");
         const nome = String(d.name_by_user || d.name || "").trim();
@@ -965,7 +966,7 @@ export class Automazioni {
     }
     const nomiDelleAree = await this._nomiDelleAree();
     const areaDelDispositivo = new Map();
-    for (const d of Array.isArray(registri?.dispositivi) ? registri.dispositivi : [])
+    for (const d of conLAreaDelPadre(registri?.dispositivi))
       if (d?.id) areaDelDispositivo.set(d.id, d.area_id || "");
     const voci = new Map();
     for (const v of Array.isArray(registri?.entita) ? registri.entita : [])

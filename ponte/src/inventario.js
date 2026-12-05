@@ -114,6 +114,7 @@ const REGISTRO_DISPOSITIVI = Object.freeze([
   "model",
   "model_id",
   "via_device_id",
+  "parent_device_id",
   "disabled_by",
   "entry_type",
   "config_entries",

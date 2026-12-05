@@ -29,6 +29,7 @@ import {
   ricampiona,
 } from "./casa-3d.js";
 import { PASSO, riconosciDaFoto } from "./pianta-da-foto.js";
+import { areeDeiDispositivi } from "./le-stanze-di-home-assistant.js";
 
 const clean = (v) => String(v ?? "").trim();
 const elenco = (v) => (Array.isArray(v) ? v : []);
@@ -505,9 +506,10 @@ export function areeDaiRegistri({ wiz = null, hass = null, ricordate = null } = 
     const area = clean(riga?.a) || clean(wiz?.devArea?.[clean(riga?.d)]);
     if (area) diEntita[id] = area;
   }
+  const areaDelDispositivo = areeDeiDispositivi(hass?.devices);
   for (const [id, e] of Object.entries(hass?.entities || {})) {
     if (diEntita[id]) continue;
-    const area = clean(e?.area_id) || clean(hass?.devices?.[clean(e?.device_id)]?.area_id);
+    const area = clean(e?.area_id) || clean(areaDelDispositivo.get(clean(e?.device_id)));
     if (area) diEntita[id] = area;
   }
   /* Senza registri vivi resta la mappa ricordata (entita' → nome della

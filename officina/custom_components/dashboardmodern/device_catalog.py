@@ -49,6 +49,49 @@ def _testo(value: Any) -> str:
     return str(getattr(value, "value", value)).strip()
 
 
+def _area_effettiva(hass: HomeAssistant, device: Any) -> str | None:
+    """L'area del dispositivo, o quella del padre per un dispositivo figlio.
+
+    Da Home Assistant 2026.12 le prese multiple e gli interruttori a piu'
+    canali sono un dispositivo per presa, figlio di quello vero: un figlio
+    senza area sua sta in quella del padre. Prima della 2026.12 la funzione
+    non c'e' e nemmeno i figli: vale l'area del dispositivo.
+    """
+    if device.area_id:
+        return device.area_id
+    effettiva = getattr(dr, "async_get_effective_area_id", None)
+    if effettiva is not None:
+        return effettiva(hass, device)
+    return None
+
+
+def _dispositivi_e_figli(device_registry: Any) -> list[Any]:
+    """I dispositivi del registro, figli compresi.
+
+    Dalla 2026.12 i figli (una presa della ciabatta, un canale del modulo a
+    piu' relè) non stanno in `devices` ma in `child_devices`, e le loro
+    entita' puntano al figlio: senza questi l'elettrodomestico attaccato alla
+    presa sparisce dal catalogo. Prima della 2026.12 `child_devices` non c'e'.
+    """
+    return [
+        *device_registry.devices.values(),
+        *(getattr(device_registry, "child_devices", None) or ()),
+    ]
+
+
+def _il_padre(device_registry: Any, device: Any) -> Any:
+    """Il dispositivo vero da cui viene un figlio, o il dispositivo stesso.
+
+    Marca, modello e «appeso a» un figlio non li ha: Home Assistant li da' a
+    chi li chiede lo stesso, ma vuoti e con un avviso nel registro. Si
+    leggono dal padre, che e' l'apparecchio che uno ha comprato.
+    """
+    padre_id = getattr(device, "parent_device_id", None)
+    if not padre_id:
+        return device
+    return device_registry.async_get(padre_id)
+
+
 def _nome_entita(entry: er.RegistryEntry, state: Any, device_name: str) -> str:
     """Il nome dell'entita' senza quello del dispositivo davanti.
 
@@ -226,7 +269,7 @@ async def async_build_catalog(
 
     devices: list[dict[str, Any]] = []
     domini: set[str] = set()
-    for device in device_registry.devices.values():
+    for device in _dispositivi_e_figli(device_registry):
         entita = per_dispositivo.get(device.id)
         if not entita:
             continue
@@ -252,21 +295,27 @@ async def async_build_catalog(
         if principale not in integrazioni:
             principale = integrazioni[0]
         domini.update(integrazioni)
-        area = area_registry.async_get_area(device.area_id) if device.area_id else None
+        area_id = _area_effettiva(hass, device)
+        area = area_registry.async_get_area(area_id) if area_id else None
+        padre = _il_padre(device_registry, device)
+        nome = _testo(device.name_by_user) or _testo(device.name)
+        if padre is not device and not nome and padre is not None:
+            nome = _testo(padre.name_by_user) or _testo(padre.name)
         devices.append(
             {
                 "id": device.id,
-                "name": _testo(device.name_by_user) or _testo(device.name),
-                "manufacturer": _testo(device.manufacturer),
-                "model": _testo(device.model) or _testo(device.model_id),
+                "name": nome,
+                "manufacturer": _testo(getattr(padre, "manufacturer", None)),
+                "model": _testo(getattr(padre, "model", None))
+                or _testo(getattr(padre, "model_id", None)),
                 "integration": principale,
                 "integrations": integrazioni,
                 # Da chi dipende: la telecamera appesa al NAS, il ripetitore
                 # appeso al router. Un dispositivo che non dipende da nessuno
                 # e' la macchina; quelli appesi sono i suoi accessori, e la
                 # sezione Server vuole elencare le macchine.
-                "via_device": device.via_device_id or "",
-                "area_id": device.area_id or "",
+                "via_device": getattr(padre, "via_device_id", None) or "",
+                "area_id": area_id or "",
                 "area": _testo(getattr(area, "name", "")),
                 "entities": sum(1 for entry in entita if entry.disabled_by is None),
                 "disabled": device.disabled_by is not None,

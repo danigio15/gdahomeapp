@@ -34,11 +34,15 @@
  * cuce in testa alla pagina della plancia quando la serve: e' scritto una
  * volta, e non si scollano.
  *
- * **Niente privilegi nuovi.** Le chiamate sono le stesse tre che faceva la
- * tessera e che fa il frontend di Home Assistant quando apri la scheda di un
- * add-on: `supervisor/api` con `/addons/<slug>/info`, `/ingress/session` e
- * `/ingress/validate_session`, fatte con la connessione di **chi guarda**.
- * Home Assistant le lascia fare anche a chi non amministra, e solo quelle. Il
+ * **Niente privilegi nuovi.** Le chiamate sono le stesse tre che fa il
+ * frontend di Home Assistant quando apri la scheda di un add-on, fatte con la
+ * connessione di **chi guarda**: `supervisor/ingress/info`,
+ * `supervisor/ingress/session` e `supervisor/ingress/validate_session`. Dalla
+ * 2026.12 `supervisor/api` e' solo per chi amministra (home-assistant/core#188782), e le tre
+ * nuove sono quelle che Home Assistant lascia a tutti, per gli add-on con
+ * l'ingresso non riservato. Prima della 2026.12 le nuove non ci sono, e si
+ * ripiega su `supervisor/api` con `/addons/<slug>/info`, `/ingress/session`
+ * e `/ingress/validate_session`, come prima. Il
  * cancello vero resta nell'add-on, che guarda chi bussa (`X-Remote-User-Id`,
  * che arriva dall'ingress e non dalla pagina).
  *
@@ -274,13 +278,51 @@
     return "";
   }
 
+  /* Quale add-on: lo scrive `apri.html` prima di aprire la plancia, perche'
+   * la pagina della plancia sta sotto un indirizzo con un gettone e non col
+   * nome dell'add-on. Senza, si fa a meno delle domande nuove. */
+  var CHIAVE_DELL_ADDON = "gdahome-addon";
+  function ricordaLAddon(slug) {
+    try {
+      if (slug) finestra.sessionStorage.setItem(CHIAVE_DELL_ADDON, String(slug));
+    } catch (_e) {
+      /* Senza memoria si ripiega sulle domande di prima. */
+    }
+  }
+  function lAddon() {
+    try {
+      return String(finestra.sessionStorage.getItem(CHIAVE_DELL_ADDON) || "");
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  /* Prima la domanda della 2026.12, poi quella di prima. Se la nuova non c'e'
+   * (`unknown_command`, un Home Assistant piu' vecchio) conta l'errore della
+   * vecchia; se c'e' e dice di no, conta il suo. */
+  function nuovaOVecchia(hass, nuova, vecchia) {
+    if (!nuova) return hass.callWS(vecchia);
+    return hass.callWS(nuova).then(null, function (primo) {
+      var sconosciuta = primo && primo.code === "unknown_command";
+      return hass.callWS(vecchia).then(null, function (secondo) {
+        throw sconosciuta ? secondo : primo;
+      });
+    });
+  }
+
   /* Una sessione nuova, chiesta come la chiede Home Assistant: sul WebSocket,
-   * `supervisor/api` con `/ingress/session`. La via REST di una volta resta
-   * come ripiego per le versioni in cui quella nuova non c'e'. Se falliscono
-   * tutt'e due si racconta la prima, che e' quella buona. */
-  function laSessione(hass, documento) {
-    return hass
-      .callWS({ type: "supervisor/api", endpoint: "/ingress/session", method: "post" })
+   * `supervisor/ingress/session` (o, prima della 2026.12, `supervisor/api`
+   * con `/ingress/session`). La via REST di una volta resta come ripiego per
+   * le versioni in cui nemmeno quella c'e'. Se falliscono tutte si racconta
+   * la prima, che e' quella buona. */
+  function laSessione(hass, documento, slug) {
+    var addon = slug || lAddon();
+    ricordaLAddon(addon);
+    return nuovaOVecchia(hass, addon ? { type: "supervisor/ingress/session", slug: addon } : null, {
+      type: "supervisor/api",
+      endpoint: "/ingress/session",
+      method: "post",
+    })
       .then(function (detto) {
         var sessione = String(
           (detto && (detto.session || (detto.data && detto.data.session))) || "",
@@ -315,21 +357,23 @@
    * ne fa una nuova. */
   function rinfresca(hass, documento, sessione) {
     if (!sessione) return laSessione(hass, documento);
-    return hass
-      .callWS({
+    return nuovaOVecchia(
+      hass,
+      { type: "supervisor/ingress/validate_session", session: sessione },
+      {
         type: "supervisor/api",
         endpoint: "/ingress/validate_session",
         method: "post",
         data: { session: sessione },
-      })
-      .then(
-        function () {
-          return sessione;
-        },
-        function () {
-          return laSessione(hass, documento);
-        },
-      );
+      },
+    ).then(
+      function () {
+        return sessione;
+      },
+      function () {
+        return laSessione(hass, documento);
+      },
+    );
   }
 
   /* Cosa e' andato storto, **leggibile**: il `message` se c'e', se no quello
@@ -423,6 +467,8 @@
     aspettaLaCasa: aspettaLaCasa,
     laSessione: laSessione,
     rinfresca: rinfresca,
+    nuovaOVecchia: nuovaOVecchia,
+    ricordaLAddon: ricordaLAddon,
     perche: perche,
     accompagna: accompagna,
   };

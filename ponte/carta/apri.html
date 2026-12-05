@@ -242,12 +242,17 @@
             senza.tipo = "config";
             return Promise.reject(senza);
           }
-          return hass
-            .callWS({
+          /* Dalla 2026.12 `supervisor/ingress/info`, che Home Assistant
+           * lascia anche a chi non amministra; prima `supervisor/api`. */
+          return A.nuovaOVecchia(
+            hass,
+            { type: "supervisor/ingress/info", slug: config.addon },
+            {
               type: "supervisor/api",
               endpoint: "/addons/" + config.addon + "/info",
               method: "get",
-            })
+            },
+          )
             .then(
               function (detto) {
                 var dati = (detto && detto.data) || detto || {};
@@ -403,7 +408,7 @@
                * entrarci non si servono a vicenda, e in fila si aspetterebbe la
                * somma dei due invece del piu' lento. */
               return entro(
-                Promise.all([doveSta(hass), A.laSessione(hass, document)]),
+                Promise.all([doveSta(hass), A.laSessione(hass, document, config.addon)]),
                 ATTESA_DEL_SUPERVISOR,
               ).then(function (fatto) {
                 vai(fatto[0]);

@@ -293,12 +293,28 @@ class PlanciaDiGdahome extends HTMLElement {
     return slug;
   }
 
+  /* Prima la domanda della 2026.12, poi quella di prima: dalla 2026.12
+   * `supervisor/api` e' solo per chi amministra (home-assistant/core#188782), e chi guarda la
+   * Plancia spesso non lo e'. Se la nuova non c'e' (`unknown_command`, un Home
+   * Assistant piu' vecchio) conta l'errore della vecchia; se c'e' e dice di
+   * no, conta il suo. */
+  async _nuovaOVecchia(nuova, vecchia) {
+    try {
+      return await this._hass.callWS(nuova);
+    } catch (primo) {
+      try {
+        return await this._hass.callWS(vecchia);
+      } catch (secondo) {
+        throw primo?.code === "unknown_command" ? secondo : primo;
+      }
+    }
+  }
+
   async _doveSta(slug = this._ilSlug()) {
-    const detto = await this._hass.callWS({
-      type: "supervisor/api",
-      endpoint: `/addons/${slug}/info`,
-      method: "get",
-    });
+    const detto = await this._nuovaOVecchia(
+      { type: "supervisor/ingress/info", slug },
+      { type: "supervisor/api", endpoint: `/addons/${slug}/info`, method: "get" },
+    );
     const dove = String(detto?.data?.ingress_url || detto?.ingress_url || "");
     if (!dove) throw new Error("l'add-on del ponte non ha un ingresso");
     const profilo = String(this._config.profilo || "").trim();
@@ -318,18 +334,18 @@ class PlanciaDiGdahome extends HTMLElement {
    * `POST /api/hassio/ingress/session` era la via di una volta, e Home
    * Assistant non la tiene piu': rispondeva con un errore che non era nemmeno
    * un errore — un oggetto senza `message` — e la tessera lo mostrava come
-   * «[object Object]», cioe' come niente. Adesso si fa `supervisor/api` con
-   * `/ingress/session`, che e' quello che fa il frontend di Home Assistant
+   * «[object Object]», cioe' come niente. Adesso si fa
+   * `supervisor/ingress/session` (dalla 2026.12; prima `supervisor/api` con
+   * `/ingress/session`), che e' quello che fa il frontend di Home Assistant
    * quando apri la scheda di un add-on. La via vecchia resta come ripiego per
    * le versioni in cui quella nuova non c'e' ancora. */
   async _laSessione() {
     let guaio = null;
     try {
-      const detto = await this._hass.callWS({
-        type: "supervisor/api",
-        endpoint: "/ingress/session",
-        method: "post",
-      });
+      const detto = await this._nuovaOVecchia(
+        { type: "supervisor/ingress/session", slug: this._ilSlug() },
+        { type: "supervisor/api", endpoint: "/ingress/session", method: "post" },
+      );
       const sessione = String(detto?.session || detto?.data?.session || "");
       if (sessione) return this._metti(sessione);
       guaio = new Error("Home Assistant non ha dato una sessione per l'ingresso");
@@ -359,12 +375,15 @@ class PlanciaDiGdahome extends HTMLElement {
   async _rinfresca() {
     if (!this._sessione) return this._laSessione();
     try {
-      await this._hass.callWS({
-        type: "supervisor/api",
-        endpoint: "/ingress/validate_session",
-        method: "post",
-        data: { session: this._sessione },
-      });
+      await this._nuovaOVecchia(
+        { type: "supervisor/ingress/validate_session", session: this._sessione },
+        {
+          type: "supervisor/api",
+          endpoint: "/ingress/validate_session",
+          method: "post",
+          data: { session: this._sessione },
+        },
+      );
       return undefined;
     } catch (_errore) {
       this._sessione = "";

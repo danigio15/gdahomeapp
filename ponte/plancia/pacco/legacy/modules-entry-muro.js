@@ -4,16 +4,16 @@ import {
   TELECAMERE_DEI_MODULI,
   hydrateCanonicalRuntime,
   store
-} from "../chunk-FU3537G3.js";
+} from "../chunk-XLSMBL7Z.js";
 import {
   createRenderCoordinator
-} from "../chunk-YKW4JZNI.js";
+} from "../chunk-EJETHTCC.js";
 import {
   BUILD_INFO
-} from "../chunk-NDCEI2LE.js";
+} from "../chunk-C4X63DOU.js";
 import {
   SCHEMA_VERSION
-} from "../chunk-FWXCB6UA.js";
+} from "../chunk-AHNTYWKI.js";
 
 // legacy/modules-entry-muro.js
 var MODULES_VERSION = 14;

@@ -169,7 +169,13 @@ export function daLIngress(indirizzo, ammessi = [PROXY_DELL_INGRESS]) {
  * il resto vale come nessun prefisso. */
 const PREFISSO_BUONO = /^\/api\/hassio_ingress\/[A-Za-z0-9_-]{1,128}$/;
 export function prefissoDellIngress(richiesta) {
-  const detto = String(richiesta?.headers?.["x-ingress-path"] || "").replace(/\/+$/, "");
+  /* Dalla 2026.12 Home Assistant lo dice anche in `X-Forwarded-Prefix`, lo
+   * stesso valore, e `X-Ingress-Path` se ne va con la 2027.12: si legge il
+   * primo che c'e', e uno solo (sommati, il prefisso verrebbe due volte). */
+  const intestazioni = richiesta?.headers || {};
+  const detto = String(
+    intestazioni["x-ingress-path"] || intestazioni["x-forwarded-prefix"] || "",
+  ).replace(/\/+$/, "");
   return PREFISSO_BUONO.test(detto) ? detto : "";
 }
 

@@ -147,9 +147,10 @@ function unaCasa({ ws, api } = {}) {
     callWS: async (comando) => {
       chieste.push({ come: "ws", ...comando });
       if (ws) return ws(comando);
-      if (comando.endpoint === "/addons/gdahome/info")
+      if (comando.type === "supervisor/ingress/info" && comando.slug === "gdahome")
         return { ingress_url: "/api/hassio_ingress/xyz" };
-      if (comando.endpoint === "/ingress/session") return { session: "sessione-nuova" };
+      if (comando.type === "supervisor/ingress/session" && comando.slug === "gdahome")
+        return { session: "sessione-nuova" };
       return {};
     },
     callApi: async (metodo, via) => {
@@ -175,14 +176,14 @@ test("la sessione dell'ingress si chiede sul WebSocket, come la chiede Home Assi
   const casa = unaCasa();
   const { tessera, biscotti } = await apri(casa);
 
-  /* Le due chiamate, in quest'ordine: dov'e' l'add-on, e poi la sessione. */
+  /* Le due chiamate, in quest'ordine: dov'e' l'add-on, e poi la sessione.
+   * Sono le domande della 2026.12, che rispondono anche a chi non amministra:
+   * `supervisor/api` da li' in poi e' solo per gli amministratori
+   * (home-assistant/core#188782). */
   assert.deepEqual(
-    casa.chieste.map((una) => `${una.come} ${una.endpoint || una.via}`),
-    ["ws /addons/gdahome/info", "ws /ingress/session"],
+    casa.chieste.map((una) => `${una.come} ${una.type || una.via} ${una.slug || ""}`.trim()),
+    ["ws supervisor/ingress/info gdahome", "ws supervisor/ingress/session gdahome"],
   );
-  const sessione = casa.chieste.at(-1);
-  assert.equal(sessione.type, "supervisor/api");
-  assert.equal(sessione.method, "post");
 
   /* E il biscotto, con gli stessi limiti che gli mette il frontend: solo per
    * l'ingress, e solo da questo sito. */
@@ -197,23 +198,48 @@ test("la sessione dell'ingress si chiede sul WebSocket, come la chiede Home Assi
 });
 
 test("se la via nuova non c'e', si prova quella di prima", async () => {
-  /* Un Home Assistant piu' vecchio: `supervisor/api` c'e' per l'add-on ma non
-   * per la sessione. Allora si ripiega sulla chiamata REST, che li' funziona
-   * ancora. */
+  /* Un Home Assistant di prima della 2026.12: le domande nuove non le
+   * conosce, e `supervisor/api` c'e' per l'add-on ma non per la sessione.
+   * Allora si ripiega sulla chiamata REST, che li' funziona ancora. */
   const casa = unaCasa({
     ws: (comando) => {
       if (comando.endpoint === "/addons/gdahome/info")
-        return { ingress_url: "/api/hassio_ingress/xyz" };
+        return { data: { ingress_url: "/api/hassio_ingress/xyz" } };
       throw { code: "unknown_command", message: "non lo so fare" };
     },
     api: async () => ({ data: { session: "sessione-vecchia" } }),
   });
-  const { biscotti } = await apri(casa);
+  const { tessera, biscotti } = await apri(casa);
   assert.match(biscotti[0], /^ingress_session=sessione-vecchia;/);
   assert.deepEqual(
-    casa.chieste.map((una) => `${una.come} ${una.endpoint || una.via}`),
-    ["ws /addons/gdahome/info", "ws /ingress/session", "api hassio/ingress/session"],
+    casa.chieste.map((una) => `${una.come} ${una.endpoint || una.type || una.via}`),
+    [
+      "ws supervisor/ingress/info",
+      "ws supervisor/ingress/session",
+      "ws /addons/gdahome/info",
+      "ws /ingress/session",
+      "api hassio/ingress/session",
+    ],
   );
+  assert.equal(tessera._dove, "/api/hassio_ingress/xyz/plancia/");
+});
+
+test("se la via nuova c'e' e dice di no, si racconta il suo no", async () => {
+  /* Chi non amministra e la plancia e' solo per gli amministratori: la
+   * domanda nuova dice di no, e quella vecchia direbbe un no che non spiega
+   * niente («unauthorized»). Si racconta il primo. */
+  const casa = unaCasa({
+    ws: (comando) => {
+      if (comando.type === "supervisor/ingress/info")
+        throw { code: "unauthorized", message: "l'add-on e' solo per chi amministra" };
+      throw { code: "unauthorized", message: "Unauthorized" };
+    },
+  });
+  const { tessera } = await apri(casa);
+  await assert.rejects(tessera._doveSta(), (errore) => {
+    assert.equal(tessera._perche(errore), "l'add-on e' solo per chi amministra");
+    return true;
+  });
 });
 
 test("quando non riesce lo dice, e non dice «[object Object]»", async () => {
