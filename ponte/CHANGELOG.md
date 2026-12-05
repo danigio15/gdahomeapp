@@ -14,6 +14,21 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.95
+
+- **Pannelli a muro, il pannello pieno lo si dice.** Una copia verso il
+  pannello che si fermava sempre allo stesso punto (per esempio
+  «La copia di GdAHome OS si era fermata a 3 MB: riprendo da lì…», fino
+  all'errore) diceva «la sua rete non regge». Adesso, prima di copiare,
+  l'add-on guarda quanto posto c'è sul pannello, toglie gli avanzi suoi
+  dei tentativi andati male e, se ancora non basta, dice quanto serve e
+  quanto resta. La diagnosi ha la sezione «Spazio sul pannello».
+- **Pannelli a muro, l'ADB di rete resta aperto dopo un riavvio** anche
+  sui pannelli dove solo root può fissarlo (come lo Shelly e i 4" POE).
+- **Plancia a muro, Musica: il titolo si legge di nuovo.** I tasti Scegli,
+  Radio e Gruppo, se non c'è posto accanto al nome, vanno a capo sotto la
+  copertina invece di stringere il titolo a poche lettere.
+
 ## 1.19.94
 
 - **Le entità nuove nelle loro stanze.** Su una plancia già sistemata
