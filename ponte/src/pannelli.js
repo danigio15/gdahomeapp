@@ -152,6 +152,7 @@ export class Pannelli {
       const lavoro = this.lavori.get(uno.id) || null;
       return {
         ...uno,
+        ...this._accesoAdesso(uno),
         lavoro: lavoro
           ? {
               ...lavoro,
@@ -165,6 +166,30 @@ export class Pannelli {
       };
     });
     return { pannelli, premium: this._premium(), adb };
+  }
+
+  /* «Ho staccato il cavo e aspetto il rosso: sulla pagina "telefoni" ci va
+   * quasi subito.» «Acceso adesso» lo scriveva solo il giro degli
+   * aggiornamenti, ogni sei ore: un pannello staccato restava verde per ore.
+   * Ma un pannello abbinato e' collegato alla casa come un telefono, e la
+   * casa sa adesso se c'e' (`collegamenti`): quello vale piu' di una prova
+   * di sei ore fa. Senza abbinamento, o se non si sa, resta quello di prima.
+   * Non si salva apposta: `vistoIl` va sul disco col prossimo salvataggio. */
+  _accesoAdesso(pannello) {
+    if (pannello?.stato !== "pronto" || !pannello.dispositivo) return {};
+    if (typeof this.collegamenti !== "function") return {};
+    let fili;
+    try {
+      fili = this.collegamenti(pannello.dispositivo);
+    } catch (_e) {
+      return {};
+    }
+    if (!Array.isArray(fili)) return {};
+    if (!fili.length) return { acceso: false };
+    /* Collegato adesso: anche «visto» e' adesso, cosi' quando si stacca la
+     * console dice «Visto 1 min fa», non l'ora di sei ore prima. */
+    pannello.vistoIl = this.adesso();
+    return { acceso: true, vistoIl: pannello.vistoIl };
   }
 
   /* «Ho riacceso l'NSPanel: avendo cambiato l'IP, nel "pannello a muro" non

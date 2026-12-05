@@ -669,22 +669,31 @@ export class Installatore {
   async tieniApertoLAdb(indirizzo) {
     this._adbFissato ??= new Set();
     if (this._adbFissato.has(indirizzo) || typeof this.adb.shell !== "function") return false;
-    try {
-      const letto = await this.adb.shell(
-        indirizzo,
-        "settings put global adb_enabled 1; setprop persist.adb.tcp.port 5555; getprop persist.adb.tcp.port",
-        { root: false },
-      );
-      const fissato =
-        String(letto ?? "")
-          .trim()
-          .split(/\s+/)
-          .pop() === "5555";
-      if (fissato) this._adbFissato.add(indirizzo);
-      return fissato;
-    } catch {
-      return false;
-    }
+    /* «Penso pero' che l'adb, se si riavvia il pannello, si richiuda»: su
+     * tanti Android 8.1 le proprieta' `persist.*` le scrive solo root, e
+     * l'utente shell si sente dire di no. Sui pannelli `userdebug` (lo
+     * Shelly, il 4" POE) root c'e' (`su`): se da utente non e' bastato, si
+     * riprova da li'. */
+    const fissa = async (root) => {
+      try {
+        const letto = await this.adb.shell(
+          indirizzo,
+          "settings put global adb_enabled 1; setprop persist.adb.tcp.port 5555; getprop persist.adb.tcp.port",
+          { root },
+        );
+        return (
+          String(letto ?? "")
+            .trim()
+            .split(/\s+/)
+            .pop() === "5555"
+        );
+      } catch {
+        return false;
+      }
+    };
+    const fissato = (await fissa(false)) || (await fissa(true));
+    if (fissato) this._adbFissato.add(indirizzo);
+    return fissato;
   }
 
   /* Per chi chiede dal pannello stesso («Aggiorna il software» dal suo
@@ -2631,9 +2640,9 @@ export class Installatore {
   }
 
   /* I byte liberi in /data sul pannello, o null. */
-  async _liberiSulPannello(indirizzo) {
+  async _liberiSulPannello(indirizzo, { root = true } = {}) {
     const detto = await this.adb
-      .shell(indirizzo, "df -k /data | tail -n1", { root: true })
+      .shell(indirizzo, "df -k /data 2>/dev/null | tail -n1", { root, attesa: 15_000 })
       .catch(() => "");
     const numeri = String(detto)
       .trim()
@@ -3907,12 +3916,16 @@ export class Installatore {
      * quello che e' arrivato resta per la volta dopo. */
     const stato = { riprende, da: 0, md5: "", fino: partito + this.copiaAlMassimo };
     if (riprende) await this._quantoCeGia(indirizzo, locale, remoto, misura, nome, dice, stato);
+    if (riprende && stato.da < misura) await this._cePosto(indirizzo, remoto, misura, nome, stato);
     if (stato.da < misura) {
       const arrivata =
         (await this._mandaDiretto(indirizzo, locale, remoto, misura, nome, dice, partito, stato)) ||
         (riprende &&
           (await this._mandaInCoda(indirizzo, locale, remoto, misura, nome, dice, stato)));
       if (!arrivata) {
+        /* Una copia che si ferma sempre allo stesso byte, anche dopo un
+         * riavvio, non e' la rete: e' il pannello pieno. */
+        if (riprende) await this._cePosto(indirizzo, remoto, misura, nome, stato, { dopo: true });
         const quanto = `arrivati ${mostraByte(stato.da)} di ${mostraByte(misura)}`;
         if (riprende && Date.now() >= stato.fino)
           throw perUtente(
@@ -3975,6 +3988,37 @@ export class Installatore {
         attesa: 15_000,
       })
       .catch(() => {});
+  }
+
+  /* C'e' posto sul pannello per il resto della copia? Lo dice `df`, che sa
+   * rispondere anche a un adb senza root. Se non c'e', prima si tolgono gli
+   * avanzi nostri (copie di altri pezzi rimaste a meta', pezzi di prove
+   * vecchie), poi si rimisura; se ancora non basta lo si dice com'e'.
+   *
+   * «Installazione: la copia di GdAHome OS si era fermata a 3 MB: riprendo da
+   * li'…», e cosi' fino all'errore, anche dopo un riavvio, mentre l'app da
+   * 24 MB era appena passata a 2 MB/s: una copia che si ferma sempre allo
+   * stesso byte e' un pannello pieno, e l'add-on diceva «la sua rete non
+   * regge». Un `df` che non risponde non ferma niente: si va avanti come
+   * prima. `dopo`: la copia si e' gia' fermata, e si guarda perche'. */
+  async _cePosto(indirizzo, remoto, misura, nome, stato, { dopo = false } = {}) {
+    const serve = misura - stato.da;
+    const basta = (liberi) => liberi == null || liberi >= serve + (dopo ? 0 : 1024 ** 2);
+    let liberi = await this._liberiSulPannello(indirizzo, { root: false });
+    if (basta(liberi)) return;
+    const suo = remoto.split("/").pop();
+    await this.adb
+      .shell(
+        indirizzo,
+        `cd /data/local/tmp 2>/dev/null || exit 0; for f in gda-*.apk gda-*.apk.di gda-*.parte gda-rete.bin; do case "$f" in ${suo}|${suo}.di) ;; *) [ -e "$f" ] && rm -f "$f" ;; esac; done; rm -rf gdahome-copia 2>/dev/null; true`,
+        { root: false, attesa: 15_000 },
+      )
+      .catch(() => {});
+    liberi = await this._liberiSulPannello(indirizzo, { root: false });
+    if (basta(liberi)) return;
+    throw perUtente(
+      `Sul pannello non c'e' piu' posto: per ${nome} servono ancora ${mostraByte(serve)}, ${liberi > 0 ? `e ne restano liberi ${mostraByte(liberi)}` : "e non ne resta libero niente"}. Fai posto sul pannello (app, foto o file che non servono) e riprova: la copia riprende da dove e' arrivata.`,
+    );
   }
 
   /* La riga della barra di una copia: quanto, a che velocita' (di questo
@@ -4328,6 +4372,12 @@ export class Installatore {
     if (!/Success/.test(esito)) {
       const perche =
         (/Failure \[([^\]]+)\]/.exec(esito) || [])[1] || String(esito).trim().split("\n")[0];
+      /* Copiata si', ma per installarla Android ne fa un'altra copia: anche
+       * quella deve starci. */
+      if (/INSUFFICIENT_STORAGE/.test(perche))
+        throw perUtente(
+          `Sul pannello non c'e' posto per installare ${nome}: Android ne fa una copia sua, e non ci sta. Fai posto sul pannello (app, foto o file che non servono) e riprova.`,
+        );
       throw new Error(`${nome} non si installa${perche ? ` (${perche})` : ""}.`);
     }
     dice(`Fatto: ${nome} aggiornata`, 100);
@@ -4608,6 +4658,12 @@ export class Installatore {
     await parte("Il logo dell'accensione", () => this._laPartizioneDelLogo(indirizzo), 120_000);
     /* Le partizioni: il logo dell'accensione sta in una sua (logo, resource
      * o uboot sui Rockchip), prima di Android. */
+    /* Lo spazio: una copia che si ferma sempre allo stesso byte e' un
+     * pannello pieno. Chi lo occupa lo dice solo root; il resto anche senza. */
+    await chiedi(
+      "Spazio sul pannello",
+      "df -k /data 2>/dev/null | tail -n1; echo '-- le copie lasciate:'; ls -la /data/local/tmp 2>/dev/null | grep -v '^total' | head -n 20; echo '-- chi lo occupa:'; du -sk /data/app/* /data/data/* /data/media/0/* 2>/dev/null | sort -rn | head -n 12",
+    );
     await chiedi(
       "Partizioni",
       "ls -l /dev/block/by-name/ /dev/block/platform/*/by-name/ 2>/dev/null | sed 's/.* \\([^ ]* -> .*\\)/\\1/' | grep -- '->' | head -n 40",

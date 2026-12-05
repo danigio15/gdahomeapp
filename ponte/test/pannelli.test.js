@@ -1331,3 +1331,50 @@ test("il giro degli aggiornamenti bussa all'indirizzo nuovo", async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/* «Ho staccato il cavo e aspetto il rosso: sulla pagina "telefoni" ci va
+ * quasi subito.» «Acceso adesso» lo scriveva solo il giro degli
+ * aggiornamenti, ogni sei ore. Un pannello abbinato e' collegato alla casa
+ * come un telefono: la console lo sa subito. */
+test("«Acceso adesso» segue il collegamento del pannello, non il giro di sei ore", async () => {
+  const dir = cartella();
+  try {
+    let ora = 1_000_000;
+    const fili = { dm_a: [{ da: "192.168.1.100", daCasa: true }] };
+    const pannelli = new Pannelli({
+      cartella: dir,
+      adb: adbFinto(),
+      installatore: installatoreFinto(),
+      licenze: premium,
+      collegamenti: (id) => fili[id] || [],
+      adesso: () => ora,
+    });
+    pannelli.archivio.dati.pannelli.push(
+      /* L'ultimo giro l'aveva visto acceso, sei ore fa. */
+      {
+        id: "pm_a",
+        indirizzo: "192.168.1.100",
+        stato: "pronto",
+        dispositivo: "dm_a",
+        acceso: true,
+        vistoIl: 1,
+      },
+      /* Senza abbinamento la casa non sa niente: resta quello del giro. */
+      { id: "pm_b", indirizzo: "192.168.1.101", stato: "pronto", acceso: true, vistoIl: 1 },
+    );
+    let { pannelli: elenco } = await pannelli.elenco();
+    assert.equal(elenco[0].acceso, true);
+    assert.equal(elenco[0].vistoIl, ora);
+    assert.equal(elenco[1].acceso, true);
+    /* Cavo staccato: il filo cade, e la console lo dice al giro dopo. */
+    fili.dm_a = [];
+    ora += 60_000;
+    ({ pannelli: elenco } = await pannelli.elenco());
+    assert.equal(elenco[0].acceso, false);
+    /* «Visto 1 min fa», non sei ore fa. */
+    assert.equal(elenco[0].vistoIl, ora - 60_000);
+    assert.equal(elenco[1].acceso, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

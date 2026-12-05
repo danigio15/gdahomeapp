@@ -186,9 +186,10 @@ test("il riavvio si segue: si spegne, Android si accende, GdAHome si apre, e qua
     /* Niente scritture sul pannello e niente raffiche: oltre al riavvio, solo
      * letture, e in Android si guarda al piu' ogni due secondi e mezzo. */
     /* Fuori conto, una volta sola: l'ADB di rete fissato per le accensioni
-     * (`tieniApertoLAdb`), che lo Shelly altrimenti chiude. */
+     * (`tieniApertoLAdb`), che lo Shelly altrimenti chiude (da utente, e se
+     * non basta da root: al piu' due righe). */
     const fissa = b.finto.comandi.filter((c) => c.includes("setprop persist.adb.tcp.port 5555"));
-    assert.ok(fissa.length <= 1, `${fissa.length}`);
+    assert.ok(fissa.length <= 2, `${fissa.length}`);
     const scritture = b.finto.comandi.filter(
       (c) =>
         c !== "connetti" &&
@@ -419,11 +420,13 @@ test("l'ADB di rete si fissa per le accensioni, una volta per pannello", async (
   const { Installatore } = await import("../src/installatore-pannelli.js");
   const comandi = [];
   let risposta = "5555";
+  /* `daRoot`: quello che risponde lo stesso comando dato da root. */
+  let daRoot = null;
   const adb = {
     provaCollegamento: async () => ({ ok: true }),
-    shell: async (indirizzo, comando) => {
-      comandi.push(`${indirizzo} ${comando}`);
-      return `${risposta}\n`;
+    shell: async (indirizzo, comando, { root = false } = {}) => {
+      comandi.push(`${indirizzo} ${root ? "[root] " : ""}${comando}`);
+      return `${root && daRoot != null ? daRoot : risposta}\n`;
     },
   };
   const inst = new Installatore({ adb });
@@ -435,11 +438,21 @@ test("l'ADB di rete si fissa per le accensioni, una volta per pannello", async (
     comandi[0],
     /setprop persist\.adb\.tcp\.port 5555; getprop persist\.adb\.tcp\.port$/,
   );
-  /* Se il sistema non lo lascia scrivere, si riprova la volta dopo. */
+  /* Se il sistema non lo lascia scrivere (ne' da utente ne' da root), si
+   * riprova la volta dopo: due righe per volta. */
   risposta = "";
   assert.equal(await inst._nonSiCollega("10.0.0.80"), "");
   assert.equal(await inst._nonSiCollega("10.0.0.80"), "");
-  assert.equal(comandi.filter((c) => c.startsWith("10.0.0.80")).length, 2);
+  assert.equal(comandi.filter((c) => c.startsWith("10.0.0.80")).length, 4);
+  /* «Se si riavvia il pannello l'adb si richiude»: da utente non si puo',
+   * da root si'. Allora resta fissato, e non si chiede piu'. */
+  daRoot = "5555";
+  assert.equal(await inst._nonSiCollega("10.0.0.82"), "");
+  assert.equal(await inst._nonSiCollega("10.0.0.82"), "");
+  const all82 = comandi.filter((c) => c.startsWith("10.0.0.82"));
+  assert.equal(all82.length, 2);
+  assert.match(all82[1], /^10\.0\.0\.82 \[root\] settings put global adb_enabled 1/);
+  daRoot = null;
   /* E se lo shell non risponde, il collegamento resta buono. */
   adb.shell = async () => {
     throw new Error("chiuso");

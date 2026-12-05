@@ -8566,7 +8566,16 @@ ${MURO}[data-compatto="1"] .mu-mp-scegli{padding:0 16px}
  * preferiti non c'erano. Come ha chiesto Marco: Scegli, Radio e Gruppo in
  * colonna sulla destra, solo icone; a sinistra la copertina e il nome, interi;
  * sotto, i preferiti del lettore in una fila che scorre. */
-${MURO} .mu-mp-lato{display:contents}
+/* «Da quando hai messo le radio e aggiustato le tre icone, il titolo non si
+ * legge piu'»: fuori dal compatto i tre tasti stavano sulla stessa riga della
+ * copertina e del nome, e al nome restavano poche lettere («SALOT·IN·PAUSA»,
+ * «H.»). Adesso stanno insieme, e se non c'e' posto vanno a capo sotto: il
+ * nome si tiene almeno 240 px. */
+${MURO} .mu-mp-testa{flex-wrap:wrap;row-gap:14px}
+${MURO} .mu-mp-dici{flex:1 1 240px}
+${MURO} .mu-mp-lato{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;align-self:flex-start;max-width:100%}
+${MURO}[data-compatto="1"] .mu-mp-testa{flex-wrap:nowrap}
+${MURO}[data-compatto="1"] .mu-mp-dici{flex:1;min-width:0}
 ${MURO}[data-compatto="1"] .mu-mp-testa{align-items:flex-start;gap:12px}
 ${MURO}[data-compatto="1"] .mu-mp-lato{display:flex;flex-direction:column;gap:6px;flex:none}
 ${MURO}[data-compatto="1"] .mu-mp-lato>.mu-mp-gruppo,${MURO}[data-compatto="1"] .mu-mp-lato>.mu-tondo{align-self:auto;width:44px;height:44px;min-width:44px;padding:0;justify-content:center;border-radius:14px}
