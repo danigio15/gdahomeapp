@@ -30,10 +30,11 @@ function pezzi(byte = 600 * KB) {
 /* Un pannello finto con un adb che sa accodare. `perTentativo`: quanti byte
  * lascia passare ogni tentativo di `appendi` prima di fermarsi (senza numero:
  * tutti). Fermo, resta li' finche' chi guarda non lo ferma. */
-function pannelloFinto({ perTentativo = [], md5sum = true, rovina = false } = {}) {
+function pannelloFinto({ perTentativo = [], md5sum = true, rovina = false, liberi = null } = {}) {
   const file = new Map();
   const fatti = [];
   let tentativo = 0;
+  let misure = 0;
   const accoda = (remoto, pezzo) =>
     file.set(remoto, Buffer.concat([file.get(remoto) ?? Buffer.alloc(0), pezzo]));
   return {
@@ -47,6 +48,17 @@ function pannelloFinto({ perTentativo = [], md5sum = true, rovina = false } = {}
     },
     async shell(_i, c) {
       let m;
+      /* `liberi(n, fatti)`: i byte liberi alla n-esima domanda (senza: un df
+       * che non risponde, come sulle prove di prima). */
+      if (/^df -k \/data/.test(c)) {
+        if (!liberi) return "";
+        const l = liberi(misure++, fatti);
+        return `/dev/block/dm-0 5000000 4000000 ${Math.floor(l / 1024)} 90% /data`;
+      }
+      if (c.startsWith("cd /data/local/tmp")) {
+        fatti.push("via gli avanzi");
+        return "";
+      }
       if ((m = /^cat (\S+)\.di 2>\/dev\/null; echo; stat -c %s (\S+)/.exec(c)))
         return `${file.get(`${m[1]}.di`)?.toString().trim() ?? ""}\n\n${file.get(m[2])?.length ?? ""}`.trim();
       if ((m = /^rm -f (\S+) (\S+)\.di; echo (\S+) > (\S+)\.di$/.exec(c))) {
@@ -438,4 +450,79 @@ test("l'analisi che nessuno aspetta piu' non continua a interrogare il pannello,
     smetti: () => true,
   });
   assert.equal(altro.staccati, 1);
+});
+
+/* «La copia di GdAHome OS si era fermata a 3 MB: riprendo da li'…», e cosi'
+ * fino all'errore, anche dopo un riavvio: sempre allo stesso byte. Non era la
+ * rete: il pannello era pieno, e l'add-on diceva «la sua rete non regge». */
+test("un pannello pieno lo si dice prima di copiare, non dopo minuti di «riprendo da li'»", async () => {
+  const { dir } = pezzi();
+  try {
+    const adb = pannelloFinto({ liberi: () => 100 * KB });
+    await assert.rejects(installa(nuovo(adb, dir)), (e) => {
+      assert.match(
+        e.message,
+        /Sul pannello non c'e' piu' posto: per l'app GdAHome Muro servono ancora 600 KB, e ne restano liberi 100 KB/,
+      );
+      assert.match(e.message, /riprende da dove e' arrivata/);
+      assert.doesNotMatch(e.message, /rete/);
+      return true;
+    });
+    /* Prima si sono tolti gli avanzi nostri, e non si e' mandato niente. */
+    assert.ok(adb.fatti.includes("via gli avanzi"));
+    assert.ok(!adb.fatti.some((f) => /^accoda|push|pm install/.test(f)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("se togliere gli avanzi nostri fa posto, la copia va", async () => {
+  const { dir, md5 } = pezzi();
+  try {
+    const adb = pannelloFinto({
+      liberi: (_n, fatti) => (fatti.includes("via gli avanzi") ? 50 * 1024 ** 2 : 100 * KB),
+    });
+    await installa(nuovo(adb, dir));
+    assert.ok(adb.fatti.includes("pm install"));
+    assert.equal(createHash("md5").update(adb.file.get(REMOTO)).digest("hex"), md5);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("una copia che si ferma perche' il pannello si e' riempito dice quello, non la rete", async () => {
+  const { dir } = pezzi();
+  try {
+    /* All'inizio c'e' posto; poi qualcos'altro sul pannello lo prende. */
+    const adb = pannelloFinto({
+      perTentativo: [200 * KB, 0, 0],
+      liberi: (n) => (n === 0 ? 50 * 1024 ** 2 : 0),
+    });
+    await assert.rejects(installa(nuovo(adb, dir)), (e) => {
+      assert.match(
+        e.message,
+        /non c'e' piu' posto: per l'app GdAHome Muro servono ancora 400 KB, e non ne resta libero niente/,
+      );
+      assert.doesNotMatch(e.message, /rete/);
+      return true;
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Android che non ha posto per installare lo dice in italiano", async () => {
+  const { dir } = pezzi();
+  try {
+    const adb = pannelloFinto();
+    const shell = adb.shell;
+    adb.shell = async (i, c, o) =>
+      c.startsWith("pm install") ? "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]" : shell(i, c, o);
+    await assert.rejects(
+      installa(nuovo(adb, dir)),
+      /non c'e' posto per installare l'app GdAHome Muro/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
