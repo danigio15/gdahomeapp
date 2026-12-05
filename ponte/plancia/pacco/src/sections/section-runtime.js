@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-LA5UWEMH.js";
+} from "../../chunk-N2CLCBAP.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-S5GMDLV3.js";
+} from "../../chunk-TOC7LDY3.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-4JM67ORG.js";
+} from "../../chunk-DH5ZYLW4.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-CG6K3V3I.js";
+} from "../../chunk-JUPV7T2E.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -806,7 +806,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-ICX6EGXT.js";
+} from "../../chunk-RBTULWHK.js";
 import {
   pivotKey
 } from "../../chunk-NF357ZGN.js";
@@ -91429,11 +91429,18 @@ function vaNellaStanza(entita3, stato) {
 function nascosteDaiRegistri(registri2) {
   const nascoste = /* @__PURE__ */ new Set();
   for (const voce2 of registri2?.ents || []) {
-    if (voce2?.hidden_by || voce2?.disabled_by || voce2?.entity_category) nascoste.add(pulito48(voce2.entity_id));
+    if (voce2?.hidden_by || voce2?.disabled_by || voce2?.entity_category)
+      nascoste.add(pulito48(voce2.entity_id));
   }
   return nascoste;
 }
-function entitaNuoveNelleStanze({ aree: aree2, stati: stati4 = {}, stanze: stanze3 = [], giaMesse = /* @__PURE__ */ new Set(), nascoste = /* @__PURE__ */ new Set() } = {}) {
+function entitaNuoveNelleStanze({
+  aree: aree2,
+  stati: stati4 = {},
+  stanze: stanze3 = [],
+  giaMesse = /* @__PURE__ */ new Set(),
+  nascoste = /* @__PURE__ */ new Set()
+} = {}) {
   const perNome = /* @__PURE__ */ new Map();
   const ripetute = /* @__PURE__ */ new Set();
   for (const stanza2 of Array.isArray(stanze3) ? stanze3 : []) {
@@ -91454,7 +91461,9 @@ function entitaNuoveNelleStanze({ aree: aree2, stati: stati4 = {}, stanze: stanz
     const dove3 = perNome.get(chiave2);
     if (dove3) trovate.push({ entity: id, ...dove3 });
   }
-  return trovate.sort((a, b) => a.stanza.localeCompare(b.stanza) || a.entity.localeCompare(b.entity));
+  return trovate.sort(
+    (a, b) => a.stanza.localeCompare(b.stanza) || a.entity.localeCompare(b.entity)
+  );
 }
 
 // src/sections/room-assign-section.js

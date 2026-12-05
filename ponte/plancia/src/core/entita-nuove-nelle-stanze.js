@@ -70,7 +70,8 @@ export function vaNellaStanza(entita, stato) {
 export function nascosteDaiRegistri(registri) {
   const nascoste = new Set();
   for (const voce of registri?.ents || []) {
-    if (voce?.hidden_by || voce?.disabled_by || voce?.entity_category) nascoste.add(pulito(voce.entity_id));
+    if (voce?.hidden_by || voce?.disabled_by || voce?.entity_category)
+      nascoste.add(pulito(voce.entity_id));
   }
   return nascoste;
 }
@@ -86,7 +87,13 @@ export function nascosteDaiRegistri(registri) {
  * - `giaMesse`: le entita' che una scheda o un'assegnazione nomina gia';
  * - `nascoste`: quelle che Home Assistant tiene da parte.
  */
-export function entitaNuoveNelleStanze({ aree, stati = {}, stanze = [], giaMesse = new Set(), nascoste = new Set() } = {}) {
+export function entitaNuoveNelleStanze({
+  aree,
+  stati = {},
+  stanze = [],
+  giaMesse = new Set(),
+  nascoste = new Set(),
+} = {}) {
   /* Una stanza per nome. Due stanze con lo stesso nome (il bagno di sopra e
    * quello di sotto) non dicono quale delle due: quelle si lasciano a mano. */
   const perNome = new Map();
@@ -109,5 +116,7 @@ export function entitaNuoveNelleStanze({ aree, stati = {}, stanze = [], giaMesse
     const dove = perNome.get(chiave);
     if (dove) trovate.push({ entity: id, ...dove });
   }
-  return trovate.sort((a, b) => a.stanza.localeCompare(b.stanza) || a.entity.localeCompare(b.entity));
+  return trovate.sort(
+    (a, b) => a.stanza.localeCompare(b.stanza) || a.entity.localeCompare(b.entity),
+  );
 }
