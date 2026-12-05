@@ -32,6 +32,9 @@ const COPIATI = [
   "marchio.js",
   "inventario.js",
   "catalogo.js",
+  /* Dalla compatibilita' con Home Assistant 2026.12: il catalogo la usa per
+   * mettere i dispositivi figli nella stanza del padre. */
+  "aree-dei-dispositivi.js",
 ];
 
 test("le copie prese dal ponte sono ancora identiche", () => {
