@@ -1483,6 +1483,27 @@ export class Pannelli {
       const aSchermo = this.lavori.get(pannello.id);
       const appenaFatto = aSchermo?.finito && !aSchermo.errore && aSchermo.tipo !== "riavvio";
       if (this._occupato(pannello.id) || appenaFatto) return { avviato: true, gia: true };
+      /* «L'app se ha un aggiornamento non mi aggiorna dal menu pannello.»
+       * L'aggiornamento passa dall'ADB di rete: chiuso (lo Shelly lo chiude
+       * quando si riaccende), il pannello sentiva «partito» e poi niente.
+       * Prima si prova ad arrivarci, e il perche' torna al pannello. Una
+       * prova lunga non tiene fermo il menu: dopo un po' si parte come prima,
+       * e l'esito lo dice la console. Dodici secondi: il pannello aspetta
+       * la risposta venti. */
+      if (typeof this.installatore.percheNonCiArrivo === "function") {
+        let attesa;
+        const chiuso = await Promise.race([
+          Promise.resolve(this.installatore.percheNonCiArrivo(pannello.indirizzo)).catch(() => ""),
+          new Promise((fatto) => {
+            attesa = setTimeout(() => fatto(""), this.pazienzaDelPannello ?? 12_000);
+          }),
+        ]).finally(() => clearTimeout(attesa));
+        if (chiuso) {
+          const e = new Error(chiuso);
+          e.perUtente = true;
+          throw e;
+        }
+      }
       this._aggiorna(pannello).catch(() => {
         /* Preso da un altro lavoro in questo istante: come sopra. */
       });
