@@ -70,17 +70,36 @@ function unaCasa({ pannello = true, inModifica = false, hass } = {}) {
   return { tetto, tessera, riquadro, su };
 }
 
-/* Un `hass` che mette in fila quello che gli si chiede. */
-function unHass({ sessione = "s1", valida = true, ws = true, api = null } = {}) {
+/* Un `hass` che mette in fila quello che gli si chiede. Di suo e' un Home
+ * Assistant 2026.12: le domande nuove sull'ingresso ci sono, e
+ * `supervisor/api` risponde solo a chi amministra. `nuova: false` e' uno di
+ * prima, che le domande nuove non le conosce. */
+function unHass({
+  sessione = "s1",
+  valida = true,
+  ws = true,
+  api = null,
+  nuova = true,
+  admin = true,
+  rifiuta = false,
+} = {}) {
   const chieste = [];
   return {
     chieste,
-    user: { id: "u1", is_admin: false },
+    user: { id: "u1", is_admin: admin },
     callWS(comando) {
-      chieste.push(`ws ${comando.endpoint}`);
+      const vecchia = comando.type === "supervisor/api";
+      chieste.push(`ws ${vecchia ? comando.endpoint : comando.type}`);
       if (!ws) return Promise.reject({ code: "unknown_command" });
-      if (comando.endpoint === "/ingress/session") return Promise.resolve({ session: sessione });
-      if (comando.endpoint === "/ingress/validate_session") {
+      if (!vecchia && !nuova) return Promise.reject({ code: "unknown_command" });
+      if (!vecchia && rifiuta) return Promise.reject({ code: "unauthorized", message: "no" });
+      if (vecchia && nuova && !admin) return Promise.reject({ code: "unauthorized" });
+      if (comando.endpoint === "/ingress/session" || comando.type === "supervisor/ingress/session")
+        return Promise.resolve(vecchia ? { session: sessione } : { session: `${sessione}+` });
+      if (
+        comando.endpoint === "/ingress/validate_session" ||
+        comando.type === "supervisor/ingress/validate_session"
+      ) {
         return valida ? Promise.resolve(null) : Promise.reject({ code: "401" });
       }
       return Promise.reject(new Error("non so"));
@@ -122,6 +141,15 @@ function unRiquadro({ casa, biscotto = "" } = {}) {
     },
     setTimeout: (chi) => chi(),
     addEventListener: (nome, chi) => ascolti.set(nome, chi),
+    sessionStorage: {
+      cosa: new Map(),
+      getItem(chiave) {
+        return this.cosa.has(chiave) ? this.cosa.get(chiave) : null;
+      },
+      setItem(chiave, valore) {
+        this.cosa.set(chiave, String(valore));
+      },
+    },
     Promise,
     Date,
     JSON,
@@ -169,13 +197,54 @@ test("tenerla viva non ne fa una nuova; una scaduta invece si rifa'", async () =
   const buona = unHass();
   const uno = unRiquadro({ casa: unaCasa({ hass: buona }) });
   assert.equal(await uno.A.rinfresca(buona, uno.finestra.document, "s0"), "s0");
-  assert.deepEqual(buona.chieste, ["ws /ingress/validate_session"]);
+  assert.deepEqual(buona.chieste, ["ws supervisor/ingress/validate_session"]);
   assert.deepEqual(uno.biscotti, []);
 
   const scaduta = unHass({ valida: false, sessione: "s9" });
   const due = unRiquadro({ casa: unaCasa({ hass: scaduta }) });
   assert.equal(await due.A.rinfresca(scaduta, due.finestra.document, "s0"), "s9");
-  assert.deepEqual(scaduta.chieste, ["ws /ingress/validate_session", "ws /ingress/session"]);
+  assert.deepEqual(scaduta.chieste, [
+    "ws supervisor/ingress/validate_session",
+    "ws /ingress/validate_session",
+    "ws /ingress/session",
+  ]);
+});
+
+test("dalla 2026.12 chi non amministra la sessione la chiede con la domanda nuova", async () => {
+  /* `supervisor/api` e' solo per chi amministra (home-assistant/core#188782):
+   * chi guarda la plancia da un telefono di casa non lo e'. */
+  const hass = unHass({ admin: false });
+  const { A, finestra, biscotti } = unRiquadro({ casa: unaCasa({ hass }) });
+  assert.equal(await A.laSessione(hass, finestra.document, "gdahome"), "s1+");
+  assert.deepEqual(hass.chieste, ["ws supervisor/ingress/session"]);
+  assert.match(biscotti[0], /^ingress_session=s1\+;/);
+
+  /* L'add-on si ricorda: quando scade, nella pagina della plancia — dove lo
+   * slug non lo dice nessuno — la nuova si chiede allo stesso modo. */
+  hass.chieste.length = 0;
+  const scaduta = unHass({ admin: false, valida: false, sessione: "s7" });
+  assert.equal(await A.rinfresca(scaduta, finestra.document, "s1+"), "s7+");
+  assert.deepEqual(scaduta.chieste, [
+    "ws supervisor/ingress/validate_session",
+    "ws /ingress/validate_session",
+    "ws supervisor/ingress/session",
+  ]);
+});
+
+test("un Home Assistant di prima la domanda nuova non la conosce: si fa quella vecchia", async () => {
+  const hass = unHass({ nuova: false });
+  const { A, finestra } = unRiquadro({ casa: unaCasa({ hass }) });
+  assert.equal(await A.laSessione(hass, finestra.document, "gdahome"), "s1");
+  assert.deepEqual(hass.chieste, ["ws supervisor/ingress/session", "ws /ingress/session"]);
+});
+
+test("se la domanda nuova c'e' e dice di no, si racconta il suo no", async () => {
+  const hass = unHass({ admin: false, rifiuta: true });
+  const { A, finestra } = unRiquadro({ casa: unaCasa({ hass }) });
+  await assert.rejects(A.laSessione(hass, finestra.document, "gdahome"), (errore) => {
+    assert.equal(errore.message, "no");
+    return true;
+  });
 });
 
 test("la barra va via in una vista a pannello, e torna in modifica", () => {
@@ -234,7 +303,7 @@ test("col segno tiene viva la sessione del biscotto, e andando via rimette la ba
   assert.ok(sessione, "nessun giro ogni mezzo minuto");
   sessione.chi();
   await new Promise((ok) => setImmediate(ok));
-  assert.deepEqual(hass.chieste, ["ws /ingress/validate_session"]);
+  assert.deepEqual(hass.chieste, ["ws supervisor/ingress/validate_session"]);
 
   /* Il telefono che torna a schermo rinfresca subito. */
   r.ascolti.get("doc:visibilitychange")();

@@ -24,6 +24,8 @@
 /* Piu' di cosi' non e' un menu: e' un'esportazione. */
 /* Quante entita' si possono chiedere per nome in una volta: e' il tetto
  * dell'integrazione, e la plancia le chiede a lotti di duecento. */
+import { conLAreaDelPadre } from "./aree-dei-dispositivi.js";
+
 export const ENTITA_MASSIME = 500;
 
 export const DISPOSITIVI_MASSIMI = 200;
@@ -174,7 +176,7 @@ export function costruisciIlCatalogo({
 
   const devices = [];
   const domini = new Set();
-  for (const dispositivo of elenco(dispositivi)) {
+  for (const dispositivo of conLAreaDelPadre(elenco(dispositivi))) {
     const sue = perDispositivo.get(dispositivo?.id);
     if (!sue) continue;
     const piattaforme = new Map();

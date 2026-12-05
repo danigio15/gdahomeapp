@@ -38,7 +38,7 @@ import { ENERGY_SLOT_MAP } from "../core/energy-projection.js";
 import { keptSemanticsVersion, scriviNellImpianto } from "../core/energy-writer.js";
 import { impiantoScelto } from "./energy-section.js";
 import { buildEntityIndex } from "../core/entity-search-index.js";
-import { ricordaLeStanze } from "../core/le-stanze-di-home-assistant.js";
+import { areeDeiDispositivi, ricordaLeStanze } from "../core/le-stanze-di-home-assistant.js";
 import { buildPostings, detectCategories, detectSlots, parseSlotPlan } from "../core/entity-autodetect.js";
 import { allStates, clean, dashboardStore, doc, installStyle, lexicalGlobal, readJson, reloadDashboard, root, t, senzaCadere } from "./shared.js";
 import { accendiLeSezioniCheLeggonoLaCasa } from "./beta26-real-device-stability-section.js";
@@ -219,8 +219,8 @@ function loadRegistries(callback) {
 export function areaLookup(registries) {
   const areaName = new Map();
   for (const area of registries?.areas || []) areaName.set(area.area_id, clean(area.name));
-  const deviceArea = new Map();
-  for (const device of registries?.devs || []) if (device.area_id) deviceArea.set(device.id, device.area_id);
+  /* Child devices (Home Assistant 2026.12) inherit their parent's area. */
+  const deviceArea = areeDeiDispositivi(registries?.devs);
   const entityArea = new Map();
   for (const entity of registries?.ents || []) {
     const areaId = entity.area_id || deviceArea.get(entity.device_id);

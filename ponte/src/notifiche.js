@@ -71,6 +71,7 @@ import { chiudiLaFoto, chiudiLaSpinta, CONTENUTO_MASSIMO, FOTO_CHIARA_MASSIMA } 
 import { rimpicciolisci as rimpicciolisciDiCasa } from "./rimpicciolisci.js";
 import { vedeQualcosa } from "./plance.js";
 import { PROFILO_PRINCIPALE } from "./configurazione.js";
+import { conLAreaDelPadre } from "./aree-dei-dispositivi.js";
 import { conLaPappa, normalizzaAnimali } from "../plancia/src/core/animali-model.js";
 import { TaccuinoDellEnergia } from "./l-energia-di-casa.js";
 import {
@@ -801,9 +802,7 @@ export class Notifiche {
       const nomeDellArea = new Map(
         (Array.isArray(aree) ? aree : []).map((a) => [a?.area_id, String(a?.name || "")]),
       );
-      const dispositivo = new Map(
-        (Array.isArray(dispositivi) ? dispositivi : []).map((d) => [d?.id, d]),
-      );
+      const dispositivo = new Map(conLAreaDelPadre(dispositivi).map((d) => [d?.id, d]));
       const descrizioni = {};
       /* L'area di ogni entita' — la sua, o quella del suo dispositivo — per
        * l'assistente al telefono: la finestra e il clima della stessa stanza.

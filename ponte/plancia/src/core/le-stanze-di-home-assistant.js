@@ -52,6 +52,33 @@ function elenco(valore) {
   return [];
 }
 
+/* L'area di ogni dispositivo, compresi i dispositivi «figli».
+ *
+ * Da Home Assistant 2026.12 le prese multiple e gli interruttori a piu' canali
+ * (Zigbee, Matter, HomeKit, UniFi) sono un dispositivo per presa, figlio di
+ * quello vero (`parent_device_id`). Il figlio che non ha un'area sua sta in
+ * quella del padre: e' la regola di Home Assistant
+ * (`async_get_effective_area_id`). Senza, le luci di un interruttore a due
+ * canali uscivano dalla loro stanza. */
+export function areeDeiDispositivi(dispositivi) {
+  /* Un elenco (il registro del WebSocket) o una mappa id → dispositivo
+   * (`hass.devices`, dove la chiave e' l'id anche se la riga non lo porta). */
+  const coppie =
+    dispositivi && typeof dispositivi === "object" && !Array.isArray(dispositivi)
+      ? Object.entries(dispositivi).map(([chiave, d]) => [pulito(d?.id) || pulito(chiave), d])
+      : elenco(dispositivi).map((d) => [pulito(d?.id) || pulito(d?.device_id), d]);
+  const area = new Map();
+  for (const [id, dispositivo] of coppie) {
+    const sua = pulito(dispositivo?.area_id);
+    if (id && sua) area.set(id, sua);
+  }
+  for (const [id, dispositivo] of coppie) {
+    const padre = pulito(dispositivo?.parent_device_id);
+    if (id && padre && !area.has(id) && area.has(padre)) area.set(id, area.get(padre));
+  }
+  return area;
+}
+
 /* La mappa piatta, dai tre registri.
  *
  * L'area dichiarata sull'entita' vince su quella del dispositivo: e' la stessa
@@ -66,12 +93,7 @@ export function stanzeDaiRegistri({ aree, dispositivi, entita } = {}) {
     const nome = pulito(area?.name);
     if (id && nome) nomeDellArea.set(id, nome);
   }
-  const areaDelDispositivo = new Map();
-  for (const dispositivo of elenco(dispositivi)) {
-    const id = pulito(dispositivo?.id) || pulito(dispositivo?.device_id);
-    const area = pulito(dispositivo?.area_id);
-    if (id && area) areaDelDispositivo.set(id, area);
-  }
+  const areaDelDispositivo = areeDeiDispositivi(dispositivi);
   const mappa = {};
   for (const voce of elenco(entita)) {
     const id = pulito(voce?.entity_id);

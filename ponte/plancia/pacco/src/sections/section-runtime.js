@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-TPVMJ7S7.js";
+} from "../../chunk-4VCSXVT3.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-YKW4JZNI.js";
+} from "../../chunk-EJETHTCC.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-DEXMBP53.js";
+} from "../../chunk-4HYN2YFD.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-CRASJQAK.js";
+} from "../../chunk-PK7GO6LT.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -805,7 +805,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-NDCEI2LE.js";
+} from "../../chunk-C4X63DOU.js";
 import {
   pivotKey
 } from "../../chunk-NF357ZGN.js";
@@ -896,6 +896,7 @@ import {
   apertaSecondoVerso,
   applianceCatalogLabel,
   applianceVisualKey,
+  areeDeiDispositivi,
   assegnaElettrodomestico,
   attributoSeCambia,
   canonicalApplianceVisualKey,
@@ -1027,7 +1028,7 @@ import {
   wrapFunction,
   writeIconGlyph,
   writeJsonIfChanged
-} from "../../chunk-FWXCB6UA.js";
+} from "../../chunk-AHNTYWKI.js";
 
 // src/core/l-indice-subito.js
 conLIndice(pivotKey);
@@ -91529,8 +91530,7 @@ function loadRegistries(callback) {
 function areaLookup(registries) {
   const areaName = /* @__PURE__ */ new Map();
   for (const area2 of registries?.areas || []) areaName.set(area2.area_id, clean(area2.name));
-  const deviceArea = /* @__PURE__ */ new Map();
-  for (const device of registries?.devs || []) if (device.area_id) deviceArea.set(device.id, device.area_id);
+  const deviceArea = areeDeiDispositivi(registries?.devs);
   const entityArea = /* @__PURE__ */ new Map();
   for (const entity2 of registries?.ents || []) {
     const areaId = entity2.area_id || deviceArea.get(entity2.device_id);
@@ -130893,7 +130893,7 @@ async function correggi() {
   S.lavoro = t("Scarico il modello… 0%", "Downloading the model… 0%");
   disegna15();
   try {
-    const { scaricaIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
+    const { scaricaIlModello } = await import("../../modello-dal-ponte-WUQVBEKG.js");
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
         const pct4 = Math.round(fatti / Math.max(1, tutti) * 100);
@@ -130928,7 +130928,7 @@ async function usa() {
     S.lavoro = t("Caricamento… 0%", "Uploading… 0%");
     disegna15();
     try {
-      const { caricaIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
+      const { caricaIlModello } = await import("../../modello-dal-ponte-WUQVBEKG.js");
       const fatto = await caricaIlModello(S.file.byte, {
         profilo: profilo2(),
         quandoAvanza: (fatti, tutti) => {
@@ -130952,7 +130952,7 @@ async function usa() {
     modello: { ...dati, ...S.imp, triangoli: S.triangoli, attivo: true }
   });
   if (prima && prima.id !== dati.id) {
-    const { togliIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
+    const { togliIlModello } = await import("../../modello-dal-ponte-WUQVBEKG.js");
     togliIlModello(prima.id, { profilo: profilo2() });
   }
   chiudi4();
@@ -130969,7 +130969,7 @@ async function togli4() {
   );
   if (ok === false) return;
   scrivi5({ ...casaSalvata(), modello: null });
-  const { togliIlModello } = await import("../../modello-dal-ponte-OSCKWU2N.js");
+  const { togliIlModello } = await import("../../modello-dal-ponte-WUQVBEKG.js");
   togliIlModello(m.id, { profilo: profilo2() });
   chiudi4();
 }
@@ -131739,7 +131739,7 @@ async function avviaIlModello(admin) {
   try {
     const [{ THREE, caricatori, scena: scena2 }, { scaricaIlModello }] = await Promise.all([
       caricaIlMotore(),
-      import("../../modello-dal-ponte-OSCKWU2N.js")
+      import("../../modello-dal-ponte-WUQVBEKG.js")
     ]);
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
@@ -136651,9 +136651,10 @@ function areeDaiRegistri({ wiz = null, hass = null, ricordate = null } = {}) {
     const area2 = clean28(riga4?.a) || clean28(wiz?.devArea?.[clean28(riga4?.d)]);
     if (area2) diEntita[id] = area2;
   }
+  const areaDelDispositivo = areeDeiDispositivi(hass?.devices);
   for (const [id, e] of Object.entries(hass?.entities || {})) {
     if (diEntita[id]) continue;
-    const area2 = clean28(e?.area_id) || clean28(hass?.devices?.[clean28(e?.device_id)]?.area_id);
+    const area2 = clean28(e?.area_id) || clean28(areaDelDispositivo.get(clean28(e?.device_id)));
     if (area2) diEntita[id] = area2;
   }
   if (!Object.keys(aree2).length && ricordate && typeof ricordate === "object") {

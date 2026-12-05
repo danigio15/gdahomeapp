@@ -61,6 +61,8 @@ const DOMINIO_BUONO = /^[a-z0-9_]{1,64}$/;
 /* Quanto puo' pesare una risposta a una domanda: un modulo, non un file. */
 const RISPOSTA_AL_PIU = 32 * 1024;
 
+import { conLAreaDelPadre } from "./aree-dei-dispositivi.js";
+
 export const COMANDI_DELLE_INTEGRAZIONI = Object.freeze([
   "ponte/integrazioni/elenco",
   "ponte/integrazioni/ricarica",
@@ -303,7 +305,7 @@ export class Integrazioni {
     ]);
     const nomeArea = new Map((aree || []).map((a) => [a.area_id, a.name]));
     return {
-      dispositivi: (dispositivi || [])
+      dispositivi: conLAreaDelPadre(dispositivi || [])
         .filter((d) => (d?.config_entries || []).includes(voce))
         .map((d) => ({
           id: pulito(d.id),
