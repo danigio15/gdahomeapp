@@ -8,6 +8,17 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.45
+
+- **Navigatore 3D, le strade una sopra l'altra.** Una galleria che passa
+  sotto un'altra strada scende in trincea invece di bucarla; le strade
+  sotto un viadotto basso scendono quanto serve per passarci sotto.
+- **Navigatore 3D, incroci e bivi puliti.** Gli incroci restano alla
+  stessa altezza invece di appiattirsi a metà, e i bivi subito prima di
+  un ponte non lasciano più punte o scalini fra le due strade.
+- **Navigatore 3D, case e binari al loro posto.** Le case non finiscono
+  più sopra la strada, e i binari non escono più a punta dai ponti.
+
 ## 1.19.44
 
 - **Navigatore, i lavori in corso sul percorso.** I tratti con lavori in

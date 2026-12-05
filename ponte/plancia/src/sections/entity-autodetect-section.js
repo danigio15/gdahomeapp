@@ -42,6 +42,10 @@ import { areeDeiDispositivi, ricordaLeStanze } from "../core/le-stanze-di-home-a
 import { buildPostings, detectCategories, detectSlots, parseSlotPlan } from "../core/entity-autodetect.js";
 import { allStates, clean, dashboardStore, doc, installStyle, lexicalGlobal, readJson, reloadDashboard, root, t, senzaCadere } from "./shared.js";
 import { accendiLeSezioniCheLeggonoLaCasa } from "./beta26-real-device-stability-section.js";
+import { entitaNuoveNelleStanze, nascosteDaiRegistri } from "../core/entita-nuove-nelle-stanze.js";
+import { ROOM_ASSIGN_KEY } from "../core/room-overview.js";
+import { ownedEntities } from "./room-assign-section.js";
+import { roomSources } from "./rooms-page-section.js";
 
 const KEY = "__DASHBOARDMODERN_ENTITY_AUTODETECT__";
 const HOSTED_ENOUGH = 200;
@@ -141,6 +145,47 @@ function renderSummary(proposal) {
       list.append(more);
     }
     panel.append(list);
+  }
+
+  /* Le entita' nuove nelle stanze: solo se chi guarda lo chiede. La casella
+   * nasce spenta — la plancia gia' fatta resta com'e' finche' non si dice di
+   * no — e sotto si legge cosa andrebbe dove, prima di sceglierlo. */
+  if (proposal.nelleStanze.length) {
+    const scelta = doc.createElement("label");
+    scelta.className = "dm-ad-choice";
+    const casella = doc.createElement("input");
+    casella.type = "checkbox";
+    casella.checked = Boolean(proposal.nelleStanzeScelte);
+    casella.addEventListener("change", () => {
+      proposal.nelleStanzeScelte = casella.checked;
+    });
+    const testo = doc.createElement("span");
+    testo.textContent = t(
+      `🏠 Metti ${proposal.nelleStanze.length} entità nuove nelle loro stanze (dalle aree di Home Assistant)`,
+      `🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)`,
+    );
+    scelta.append(casella, testo);
+    panel.append(scelta);
+    const elenco = doc.createElement("div");
+    elenco.className = "dm-ad-list";
+    for (const voce of proposal.nelleStanze.slice(0, 12)) {
+      const row = doc.createElement("div");
+      row.className = "dm-ad-link";
+      const label = doc.createElement("b");
+      label.textContent = `${voce.nome || voce.entity} → ${voce.stanza}`;
+      const id = doc.createElement("span");
+      id.className = "mono";
+      id.textContent = voce.entity;
+      row.append(label, id);
+      elenco.append(row);
+    }
+    if (proposal.nelleStanze.length > 12) {
+      const more = doc.createElement("div");
+      more.className = "dm-ad-more";
+      more.textContent = t(`… e altre ${proposal.nelleStanze.length - 12}.`, `… and ${proposal.nelleStanze.length - 12} more.`);
+      elenco.append(more);
+    }
+    panel.append(elenco);
   }
 
   if (proposal.undecided.length) {
@@ -342,7 +387,23 @@ function currentOverrides() {
   return { ...(lexical && typeof lexical === "object" ? lexical : {}), ...(stored || {}) };
 }
 
-function buildProposal(index, elapsedStart) {
+/* Le entita' nuove per le stanze gia' fatte (vedi `core/entita-nuove-nelle-stanze.js`).
+ * Gia' messe: quelle che una scheda nomina, quelle assegnate a mano o fra «Le
+ * tue entita'», e quelle che questo stesso rilevamento sta per scrivere in una
+ * scheda sua (le luci, il clima, le telecamere: la stanza ce l'hanno li'). */
+function entitaPerLeStanze(proposta, { entityArea, nascoste, live }) {
+  const sorgenti = roomSources();
+  const giaMesse = ownedEntities(sorgenti);
+  for (const voce of sorgenti.assigned || []) giaMesse.add(clean(voce?.entity));
+  for (const id of Object.keys(proposta.lights || {})) giaMesse.add(id);
+  for (const voce of [...(proposta.climate || []), ...(proposta.cameras || [])]) giaMesse.add(clean(voce?.entity));
+  return entitaNuoveNelleStanze({ aree: entityArea, stati: live || {}, stanze: sorgenti.rooms, giaMesse, nascoste }).map((voce) => ({
+    ...voce,
+    nome: clean(live?.[voce.entity]?.attributes?.friendly_name),
+  }));
+}
+
+function buildProposal(index, elapsedStart, contesto = {}) {
   const overrides = currentOverrides();
   const configured = new Set(Object.values(overrides).filter((value) => clean(value).includes(".")));
   const plans = slotPlans().filter((plan) => !clean(overrides[plan.ref]));
@@ -371,7 +432,7 @@ function buildProposal(index, elapsedStart) {
     groupCount += ids.length;
   }
 
-  return {
+  const proposta = {
     entities: index.size,
     elapsed: Math.max(1, Math.round(Date.now() - elapsedStart)),
     assignments: slots.assignments,
@@ -385,6 +446,14 @@ function buildProposal(index, elapsedStart) {
     groupCount,
     skipped,
   };
+  try {
+    proposta.nelleStanze = entitaPerLeStanze(proposta, contesto);
+  } catch (_error) {
+    proposta.nelleStanze = [];
+  }
+  /* Spenta di serie: e' chi guarda il riepilogo che la accende. */
+  proposta.nelleStanzeScelte = false;
+  return proposta;
 }
 
 /* ── Applying ─────────────────────────────────────────────────────────────── */
@@ -460,6 +529,14 @@ export async function applyProposal(proposal) {
       writeJson("cd_entity_overrides", overrides);
     }
   }
+  /* Le entita' nuove nelle stanze, se la casella e' stata accesa: in aggiunta
+   * a quello che c'e', mai al posto. */
+  if (proposal.nelleStanzeScelte && proposal.nelleStanze?.length) {
+    const mappa = readJson(ROOM_ASSIGN_KEY, {}) || {};
+    const nuova = mappa && typeof mappa === "object" && !Array.isArray(mappa) ? { ...mappa } : {};
+    for (const voce of proposal.nelleStanze) if (!clean(nuova[voce.entity])) nuova[voce.entity] = voce.room;
+    writeJson(ROOM_ASSIGN_KEY, nuova);
+  }
   if (Object.keys(proposal.groups).length) {
     const groups = readJson("cd_gruppi_extra", {}) || {};
     for (const [name, ids] of Object.entries(proposal.groups)) groups[name] = ids;
@@ -498,6 +575,7 @@ function run() {
    * other, so a slow answer to the first was paid on top of the second. */
   let pending = 2;
   let entityArea = new Map();
+  let nascoste = new Set();
   let live = null;
   let meta = null;
   const ready = () => {
@@ -518,7 +596,7 @@ function run() {
      * reading is the progress that is actually happening. */
     root.setTimeout?.(() => {
       try {
-        const proposal = buildProposal(index, started);
+        const proposal = buildProposal(index, started, { entityArea, nascoste, live });
         state.proposal = proposal;
         progress(3, 3, t("Fatto", "Done"));
         renderSummary(proposal);
@@ -532,6 +610,7 @@ function run() {
 
   loadRegistries((registries) => {
     entityArea = areaLookup(registries);
+    nascoste = nascosteDaiRegistri(registries);
     ready();
   });
   loadEntities((states, loaded) => {
@@ -561,6 +640,8 @@ function installStyles() {
     #ed-rileva-out .dm-ad-list{margin-top:10px;display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto}
     #ed-rileva-out .dm-ad-link{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.85);font-size:12px}
     #ed-rileva-out .dm-ad-link .mono{color:var(--text-dim,#64748b);font-family:monospace;font-size:10.5px}
+    #ed-rileva-out .dm-ad-choice{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:9px 10px;border-radius:12px;background:rgba(224,242,254,.7);font-size:12.5px;font-weight:800;color:var(--text,#0f172a);cursor:pointer}
+    #ed-rileva-out .dm-ad-choice input{margin-top:2px;flex:none}
     #ed-rileva-out .dm-ad-more,#ed-rileva-out .dm-ad-note{margin-top:8px;color:var(--text-dim,#64748b);font-size:11.5px;font-weight:700}
     #ed-rileva-out .dm-ad-actions{display:flex;gap:8px;margin-top:14px}
     #ed-rileva-out .dm-ad-actions .ed-btn-add{flex:1}
