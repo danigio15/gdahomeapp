@@ -8,6 +8,31 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.44
+
+- **Navigatore, i lavori in corso sul percorso.** I tratti con lavori in
+  corso davanti (anche in autostrada, anche quando il traffico scorre) si
+  vedono nel riquadro in alto e la voce li dice: «Lavori in corso tra…».
+  Si spengono con l'interruttore «Lavori in corso» degli avvisi.
+- **Navigatore, la freccia senza fermate né strappi.** La freccia frena e
+  riparte con dolcezza, si ferma solo quando l'auto è ferma e non va più
+  avanti di dove l'auto si fermerà.
+- **Vista «Corsie» più fluida.** Sotto carico scende prima la risoluzione
+  e poi i fotogrammi, e la strada si ricalcola meno spesso.
+- **Sotto un ponte si vede dove sei.** Il ponte sopra l'auto diventa
+  trasparente anche nella vista di sempre: auto e percorso restano visibili.
+- **Android Auto, la scena 3D torna intera.** Tornando da un'altra app la
+  scena 3D ridisegna strade e palazzi, non solo il percorso; la scheda del
+  viaggio torna sul margine.
+- **Pannello a muro, «Apri il software del produttore».** Nel menu del
+  pannello, Informazioni: apre l'app di chi ha fatto il pannello (sullo
+  Shelly Wall Display quella di Shelly), da cui si riaccende l'ADB di rete
+  quando l'add-on non arriva più al pannello. Spiega prima come fare.
+- **Pannello a muro, si torna sempre indietro.** Uscendo da GdAHome verso
+  le schermate di Android (le reti Wi-Fi, il software del produttore), fra
+  tre minuti GdAHome torna davanti da sola: sui pannelli senza tasti né
+  freccia non si resta più bloccati.
+
 ## 1.19.43
 
 - **Android Auto, tornando da un'altra app la mappa riparte subito.**

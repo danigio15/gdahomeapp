@@ -14,6 +14,29 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.93
+
+- **Plancia a muro, il 7 pollici largo.** Sui pannelli piccoli ma larghi
+  (come lo Shelly Wall Display X2) la riga in alto (luci accese,
+  temperatura, antifurto, chi è in casa) e il meteo stanno nella testa,
+  senza togliere posto ai riquadri. E la griglia 4×2 scelta sta davvero in
+  quattro colonne: le colonne si decidono dalla larghezza dello schermo,
+  non più fisse a tre.
+- **Plancia a muro, l'azione con uno stato lo dice.** Un'azione che
+  accende e spegne qualcosa (un'automazione, un interruttore, una luce) non
+  è più una «Scena» grigia: dice «Attiva» o «Disattivata» col suo
+  interruttore, e al tocco cambia subito.
+- **Pannelli a muro, l'indirizzo nuovo si trova da solo.** Se un pannello
+  cambia indirizzo nella rete (ad esempio dopo essere stato spento), la
+  console lo ritrova dall'app del pannello che si ricollega: non resta più
+  «non raggiungibile» all'indirizzo vecchio.
+- **Shelly Wall Display, l'ADB di rete resta aperto.** Al primo contatto
+  l'add-on chiede al pannello di tenere aperto l'ADB di rete anche dopo una
+  riaccensione. Se è chiuso, la console dice come riaprirlo dal pannello.
+- **L'app del pannello 1.19.44**: «Apri il software del produttore» nel
+  menu, e dalle schermate di Android si torna a GdAHome da soli dopo tre
+  minuti.
+
 ## 1.19.92
 
 - **Plancia, i cambi di stato una volta sola.** Ogni cambio di stato di
