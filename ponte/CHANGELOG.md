@@ -16,6 +16,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.95
 
+- **Pannelli a muro, «Acceso adesso» come nei Telefoni.** Un pannello
+  staccato restava «Acceso adesso» fino al giro dei controlli, ogni sei
+  ore. Adesso la pagina dei pannelli segue il collegamento del pannello,
+  come la pagina «Telefoni»: staccato, diventa rosso nel giro di pochi
+  secondi.
 - **Pannelli a muro, il pannello pieno lo si dice.** Una copia verso il
   pannello che si fermava sempre allo stesso punto (per esempio
   «La copia di GdAHome OS si era fermata a 3 MB: riprendo da lì…», fino
