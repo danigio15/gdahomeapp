@@ -9,6 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /*
  * «Ho provato a spegnere e riaccendere ma ritorna su Shelly e non piu' su
@@ -27,8 +31,15 @@ import android.util.Log
  *
  * I tentativi li porta la sveglia di Android, non un timer in memoria: finita
  * la ricezione dell'accensione il processo puo' essere chiuso, la sveglia no.
- * Ogni passo lascia una riga «GdAHome Muro: accensione …» nel registro, che
- * la diagnosi del pannello mostra nella sezione «Avvio».
+ * Ogni passo lascia una riga «GdAHome Muro: accensione …» nel registro, e la
+ * stessa riga in un file dell'app nella memoria condivisa
+ * (`Android/data/<app>/files/accensione.txt`), che la diagnosi legge: sullo
+ * Shelly il registro e' corto, e un quarto d'ora dopo l'accensione le righe
+ * non ci sono piu'.
+ *
+ * Tentativi fitti nei primi quattro minuti: lo Shelly, che gira come app di
+ * sistema, all'accensione si rimette come home e torna davanti. Ogni riga
+ * dice se GdAHome era davanti, cosi' si vede se lo Shelly la ricopre.
  */
 class AllAccensione : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -42,12 +53,12 @@ class AllAccensione : BroadcastReceiver() {
     private fun accesa(app: Context) {
         val produttore = PRODUTTORI.firstOrNull { presente(app, it) }
         if (produttore == null) {
-            Log.i(TAG, "GdAHome Muro: accensione, niente software dello Shelly, non serve")
+            dice(app, "GdAHome Muro: accensione, niente software dello Shelly, non serve")
             return
         }
         val sveglia = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         if (sveglia == null) {
-            Log.w(TAG, "GdAHome Muro: accensione, la sveglia di Android non c'e'")
+            dice(app, "GdAHome Muro: accensione, la sveglia di Android non c'e'")
             return
         }
         TENTATIVI.forEachIndexed { quale, dopo ->
@@ -63,12 +74,12 @@ class AllAccensione : BroadcastReceiver() {
             sveglia.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + dopo, quando)
         }
         val quando = TENTATIVI.joinToString(", ") { "${it / 1000}" }
-        Log.i(TAG, "GdAHome Muro: accensione, c'e' $produttore: riporto GdAHome a $quando s")
+        dice(app, "GdAHome Muro: accensione, c'e' $produttore: riporto GdAHome a $quando s dall'accensione")
     }
 
     private fun riporta(app: Context, quale: Int) {
         if (davanti(app)) {
-            Log.i(TAG, "GdAHome Muro: accensione, tentativo $quale: GdAHome e' gia' davanti")
+            dice(app, "GdAHome Muro: accensione, tentativo $quale: GdAHome e' gia' davanti")
             return
         }
         val casa = Intent(Intent.ACTION_MAIN)
@@ -77,13 +88,13 @@ class AllAccensione : BroadcastReceiver() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val sistema = runCatching { app.startActivity(casa) }
         if (sistema.isSuccess) {
-            Log.i(TAG, "GdAHome Muro: accensione, tentativo $quale: riaperto GdAHome OS")
+            dice(app, "GdAHome Muro: accensione, tentativo $quale: riaperto GdAHome OS")
             return
         }
-        Log.w(TAG, "GdAHome Muro: accensione, tentativo $quale: GdAHome OS non si apre (${sistema.exceptionOrNull()})")
+        dice(app, "GdAHome Muro: accensione, tentativo $quale: GdAHome OS non si apre (${sistema.exceptionOrNull()})")
         val nostra = app.packageManager.getLaunchIntentForPackage(app.packageName)
         if (nostra == null) {
-            Log.w(TAG, "GdAHome Muro: accensione, tentativo $quale: l'app non ha una schermata da aprire")
+            dice(app, "GdAHome Muro: accensione, tentativo $quale: l'app non ha una schermata da aprire")
             return
         }
         val esito = runCatching {
@@ -92,9 +103,21 @@ class AllAccensione : BroadcastReceiver() {
             )
         }
         if (esito.isSuccess) {
-            Log.i(TAG, "GdAHome Muro: accensione, tentativo $quale: riaperta l'app")
+            dice(app, "GdAHome Muro: accensione, tentativo $quale: riaperta l'app")
         } else {
-            Log.w(TAG, "GdAHome Muro: accensione, tentativo $quale: l'app non si apre (${esito.exceptionOrNull()})")
+            dice(app, "GdAHome Muro: accensione, tentativo $quale: l'app non si apre (${esito.exceptionOrNull()})")
+        }
+    }
+
+    private fun dice(app: Context, riga: String) {
+        Log.i(TAG, riga)
+        runCatching {
+            val dove = app.getExternalFilesDir(null) ?: return
+            val file = File(dove, "accensione.txt")
+            val prima = if (file.exists()) file.readLines().takeLast(RIGHE_TENUTE - 1) else emptyList()
+            val ora = SimpleDateFormat("MM-dd HH:mm:ss", Locale.ROOT).format(Date())
+            val acceso = SystemClock.elapsedRealtime() / 1000
+            file.writeText((prima + "$ora (acceso da $acceso s) $riga").joinToString("\n", postfix = "\n"))
         }
     }
 
@@ -116,6 +139,7 @@ class AllAccensione : BroadcastReceiver() {
         const val QUALE = "tentativo"
         const val SISTEMA = "com.gdahome.os"
         val PRODUTTORI = listOf("cloud.shelly.stargate", "com.shelly.launcher")
-        val TENTATIVI = listOf(15_000L, 45_000L, 90_000L, 150_000L)
+        val TENTATIVI = listOf(10_000L, 20_000L, 30_000L, 45_000L, 60_000L, 90_000L, 120_000L, 150_000L, 180_000L, 240_000L)
+        const val RIGHE_TENUTE = 120
     }
 }

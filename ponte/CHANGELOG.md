@@ -14,6 +14,21 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.99
+
+- **«Riavvia» riavvia anche lo Shelly Wall Display.** Sui pannelli senza
+  root i tre modi di riavviare passavano tutti da `su`, che lì non c'è: la
+  console diceva «Il pannello non si è riavviato». Adesso per primo si chiede
+  il riavvio ad ADB stesso (`adb reboot`), che non ha bisogno di root.
+- **Shelly, il ritorno a GdAHome all'accensione: più tentativi, e un diario.**
+  GdAHome Muro prova a rimettere davanti GdAHome dieci volte nei primi
+  quattro minuti, e scrive ogni passo in un file suo (`accensione.txt`), che
+  il registro di Android, corto sullo Shelly, non cancella.
+- **Diagnosi, «Chi resta davanti all'accensione».** Se un'app è «bloccata»
+  davanti, se le nostre app sono ferme (Android non manda l'accensione a
+  un'app ferma), il diario di GdAHome Muro, quando si sono aperte le nostre
+  app e lo Shelly dopo l'accensione, e i rifiuti di Android.
+
 ## 1.19.98
 
 - **La plancia vecchia non compare più.** Se i moduli della plancia

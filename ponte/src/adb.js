@@ -474,6 +474,14 @@ export class Adb {
     }
   }
 
+  /* Il riavvio chiesto ad adbd stesso (`adb reboot`): lo fa lui, senza `su`.
+   * Sui display senza root (lo Shelly) e' l'unico modo: `setprop
+   * sys.powerctl`, `svc power reboot` e `reboot` dalla shell Android li
+   * rifiuta, e `su` non c'e'. */
+  async riavvia(indirizzo) {
+    await this.comando(["-s", this._dev(indirizzo), "reboot"], { attesa: ATTESE.svelto });
+  }
+
   /* Una shell sul pannello. `root`: con `su -c` (il pannello e' sbloccato).
    *
    * Un «device offline» a meta' lavoro e' il collegamento di adb rimasto

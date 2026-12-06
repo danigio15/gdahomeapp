@@ -3022,6 +3022,9 @@ export class Installatore {
     /* Un pannello che non dice da quanto e' acceso non si puo' controllare:
      * si manda il riavvio, e basta, come si e' sempre fatto. */
     if (!Number.isFinite(prima)) {
+      await Promise.resolve()
+        .then(() => this.adb.riavvia?.(indirizzo))
+        .catch(() => {});
       await this.adb
         .shell(
           indirizzo,
@@ -3034,8 +3037,18 @@ export class Installatore {
         .catch(() => {});
       return true;
     }
-    for (const comando of ["sync; setprop sys.powerctl reboot", "svc power reboot", "reboot"]) {
-      await this.adb.shell(indirizzo, comando, { root: true, attesa: 15_000 }).catch(() => {});
+    /* Per primo `adb reboot`, che fa adbd senza `su`: sullo Shelly, senza
+     * root, «Riavvia» non riavviava — gli altri tre passano tutti da `su`. */
+    const modi = [
+      ...(typeof this.adb.riavvia === "function" ? [() => this.adb.riavvia(indirizzo)] : []),
+      ...["sync; setprop sys.powerctl reboot", "svc power reboot", "reboot"].map(
+        (comando) => () => this.adb.shell(indirizzo, comando, { root: true, attesa: 15_000 }),
+      ),
+    ];
+    for (const modo of modi) {
+      await Promise.resolve()
+        .then(modo)
+        .catch(() => {});
       for (let k = 0; k < 10; k += 1) {
         const ora = await accesoDa();
         if (ora === null) {
@@ -4648,6 +4661,17 @@ export class Installatore {
     await chiedi(
       "Sopra le altre app",
       "dumpsys window windows 2>/dev/null | grep -E '^ *Window #|mOwnerUid|ty=|mAttrs=' | grep -B1 -E 'ty=(APPLICATION_OVERLAY|SYSTEM_ALERT|PHONE|SYSTEM_OVERLAY|TOAST|2038|2003|2006|2002)' | grep -v -E 'com\\.gdahome|^--' | head -n 16; echo '-- permessi di disegnare sopra:'; for p in $(pm list packages 2>/dev/null | sed 's/^package://' | grep -i -E 'shelly|stargate'); do echo \"$p: $(appops get $p SYSTEM_ALERT_WINDOW 2>/dev/null | head -n 1)\"; done",
+    );
+    /* Chi tiene davanti il produttore all'accensione. Sullo Shelly, riacceso,
+     * resta lo Shelly e GdAHome non si vede nemmeno un attimo, anche se due
+     * app la riaprono da sole all'accensione (GdAHome OS e GdAHome Muro).
+     * Le spiegazioni possibili si leggono qui: l'app «bloccata» davanti
+     * (lock task, quella dei chioschi), le nostre app ferme (Android non
+     * manda l'accensione a un'app mai aperta o fermata a mano), i rifiuti di
+     * Android quando si prova ad aprirle, e chi e' partito all'accensione. */
+    await chiedi(
+      "Chi resta davanti all'accensione",
+      `dumpsys activity activities 2>/dev/null | grep -iE 'mLockTaskModeState|mLockTaskPackages|lockTaskMode|mResumedActivity|mFocusedActivity' | head -n 8; echo '-- le nostre app:'; for p in com.gdahome.os ${this.muroPackage}; do echo "$p: $(dumpsys package $p 2>/dev/null | grep -oE '(stopped|enabled|notLaunched)=[^ ]*' | sort -u | tr '\\n' ' ')"; done; echo '-- GdAHome Muro, il suo diario dell accensione:'; tail -n 30 /sdcard/Android/data/${this.muroPackage}/files/accensione.txt 2>/dev/null; echo '-- le nostre app e lo Shelly, dall accensione:'; logcat -b events -d 2>/dev/null | grep -E 'am_(proc_start|proc_died|kill|create_activity|restart_activity|on_resume_called|focused_activity|finish_activity)' | grep -iE 'gdahome|shelly|stargate' | head -n 40; echo '-- rifiuti di Android:'; logcat -d 2>/dev/null | grep -iE 'lock ?task|Background (activity )?start|Abort background|not allowed to start|startActivity.*(denied|blocked)|Permission Denial: starting' | head -n 12`,
     );
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
      * dopo la pulizia («NSPanelTools» sul Corridoio) si vede qui, col suo

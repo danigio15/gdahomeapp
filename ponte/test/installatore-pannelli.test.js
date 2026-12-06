@@ -1468,6 +1468,34 @@ test("riavviare: si guarda che il pannello si sia riavviato davvero", async () =
   acceso += 0;
 });
 
+/* Lo Shelly, senza root: «ho dato riavvia… ma non riavvia». Dalla shell
+ * Android rifiuta tutti e tre i modi, e `su` non c'e'; `adb reboot` lo fa
+ * adbd, e viene per primo. */
+test("riavviare un pannello senza root: con adb reboot, prima di su", async () => {
+  const fatti = [];
+  let spento = false;
+  const adb = {
+    connetti: async () => true,
+    riavvia: async () => {
+      fatti.push("adb reboot");
+      spento = true;
+    },
+    shell: async (_i, comando, { root } = {}) => {
+      if (comando.startsWith("cut -d")) {
+        if (spento) throw new Error("device offline");
+        return "900.5\n";
+      }
+      if (root) throw new Error("/system/bin/sh: su: not found");
+      fatti.push(comando);
+      return "";
+    },
+  };
+  const inst = new Installatore({ adb, cartellaDeiPezzi: tmpdir() });
+  inst.pausaDelRiavvio = 1;
+  assert.deepEqual(await inst.riavvia({ indirizzo: "1.2.3.4" }), { fatto: true });
+  assert.deepEqual(fatti, ["adb reboot"]);
+});
+
 /* Chi segue il riavvio (la barra della console) sa come lo si e' visto
  * andare giu': ADB caduto, o l'uptime ripartito da capo quando ADB non cade
  * abbastanza in fretta da vederlo. E sa quando Android e' pronto. */
