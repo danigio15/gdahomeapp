@@ -4920,6 +4920,16 @@ export class Installatore {
       "Sopra le altre app",
       "dumpsys window windows 2>/dev/null | grep -E '^ *Window #|mOwnerUid|ty=|mAttrs=' | grep -B1 -E 'ty=(APPLICATION_OVERLAY|SYSTEM_ALERT|PHONE|SYSTEM_OVERLAY|TOAST|2038|2003|2006|2002)' | grep -v -E 'com\\.gdahome|^--' | head -n 16; echo '-- permessi di disegnare sopra:'; for p in $(pm list packages 2>/dev/null | sed 's/^package://' | grep -i -E 'shelly|stargate'); do echo \"$p: $(appops get $p SYSTEM_ALERT_WINDOW 2>/dev/null | head -n 1)\"; done",
     );
+    /* «Rimane il pulsante di Shelly visibile»: la «S» e la freccia in alto a
+     * destra, sopra GdAHome. Lo Stargate gira come sistema (uid 1000), e a
+     * un'app di sistema Android non toglie il permesso di disegnare sopra:
+     * per spegnere solo il pulsante bisogna sapere quale suo pezzo lo
+     * disegna. Qui i suoi servizi accesi, le sue finestre e i pezzi che dal
+     * nome potrebbero essere il pulsante. */
+    await chiedi(
+      "Il pulsante dello Shelly",
+      "if ! pm path cloud.shelly.stargate >/dev/null 2>&1; then echo 'niente Stargate'; else echo '-- servizi accesi:'; dumpsys activity services cloud.shelly.stargate 2>/dev/null | grep -E 'ServiceRecord\\{' | head -n 20; echo '-- finestre:'; dumpsys window windows 2>/dev/null | grep -E 'Window #[0-9]+' | grep -i stargate | head -n 10; echo '-- pezzi:'; dumpsys package cloud.shelly.stargate 2>/dev/null | grep -iE 'float|overlay|bubble|button|bar|widget' | sort -u | head -n 30; fi",
+    );
     /* Chi tiene davanti il produttore all'accensione. Sullo Shelly, riacceso,
      * resta lo Shelly e GdAHome non si vede nemmeno un attimo, anche se due
      * app la riaprono da sole all'accensione (GdAHome OS e GdAHome Muro).
