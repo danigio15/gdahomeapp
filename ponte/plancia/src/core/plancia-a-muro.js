@@ -2980,8 +2980,17 @@ export const MISURA = Object.freeze({
  * pannello passa alla forma compatta: tessere grandi con un tocco solo, e il
  * resto nella finestra che si apre. */
 export const LATO_COMPATTO = 600;
-export function eCompatto(larghezza, altezza) {
-  return Math.min(Number(larghezza) || 0, Number(altezza) || 0) < LATO_COMPATTO;
+/* «Su questo dispositivo i caratteri sono piccoli»: un 4 pollici quadrato
+ * (YC-SM41P, 480x480) con la densita' bassa da' alla pagina piu' pixel di
+ * quanti ne abbia lo schermo — 640 invece di 480 — e il pannello passava
+ * alla forma da tablet, rimpicciolita a meta'. Il lato corto si conta nei
+ * pixel veri quando un pixel della pagina e' piu' piccolo di uno dello
+ * schermo (`pixel` < 1); sopra uno, come prima. */
+const latoVero = (larghezza, altezza, pixel = 1) =>
+  Math.min(Number(larghezza) || 0, Number(altezza) || 0) *
+  Math.min(1, Number(pixel) > 0 ? Number(pixel) : 1);
+export function eCompatto(larghezza, altezza, pixel = 1) {
+  return latoVero(larghezza, altezza, pixel) < LATO_COMPATTO;
 }
 
 /* Il pannello compatto largo (un 7 pollici come lo Shelly Wall Display X2,
@@ -3004,10 +3013,14 @@ export function colonneCompatte(larghezzaDentro) {
   return Math.max(3, Math.min(4, n));
 }
 
-export function scala(versoScelto, larghezza, altezza) {
-  if (eCompatto(larghezza, altezza)) {
+export function scala(versoScelto, larghezza, altezza, pixel = 1) {
+  if (eCompatto(larghezza, altezza, pixel)) {
+    /* Il disegno compatto e' largo 420: sullo schermo a densita' bassa la
+     * pagina ha piu' pixel, e la scala sale con loro (fino a 1,4 diviso il
+     * pixel), cosi' i testi tornano alla misura di un NSPanel da 4". */
     const s = Math.min(Number(larghezza), Number(altezza)) / 420;
-    return Number.isFinite(s) && s > 0 ? Math.max(0.75, Math.min(s, 1.4)) : 1;
+    const fino = 1.4 / Math.min(1, Number(pixel) > 0 ? Number(pixel) : 1);
+    return Number.isFinite(s) && s > 0 ? Math.max(0.75, Math.min(s, fino)) : 1;
   }
   const base = MISURA[versoScelto] || MISURA.orizzontale;
   const s = Math.min(Number(larghezza) / base.larghezza, Number(altezza) / base.altezza);

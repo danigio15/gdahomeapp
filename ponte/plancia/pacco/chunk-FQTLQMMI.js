@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-ZTKXY5A5.js";
+} from "./chunk-RQKVKSBA.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-G42FMI6X.js";
+} from "./chunk-LVOZ3VOH.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -29287,8 +29287,9 @@ var MISURA = Object.freeze({
   verticale: { larghezza: 800, altezza: 1280 }
 });
 var LATO_COMPATTO = 600;
-function eCompatto(larghezza, altezza) {
-  return Math.min(Number(larghezza) || 0, Number(altezza) || 0) < LATO_COMPATTO;
+var latoVero = (larghezza, altezza, pixel = 1) => Math.min(Number(larghezza) || 0, Number(altezza) || 0) * Math.min(1, Number(pixel) > 0 ? Number(pixel) : 1);
+function eCompatto(larghezza, altezza, pixel = 1) {
+  return latoVero(larghezza, altezza, pixel) < LATO_COMPATTO;
 }
 var TESTA_LARGA = 640;
 function largoNellaTesta(larghezzaDentro) {
@@ -29299,10 +29300,11 @@ function colonneCompatte(larghezzaDentro) {
   const n = Math.floor((Number(larghezzaDentro) || 0) / CASELLA_COMPATTA);
   return Math.max(3, Math.min(4, n));
 }
-function scala(versoScelto, larghezza, altezza) {
-  if (eCompatto(larghezza, altezza)) {
+function scala(versoScelto, larghezza, altezza, pixel = 1) {
+  if (eCompatto(larghezza, altezza, pixel)) {
     const s2 = Math.min(Number(larghezza), Number(altezza)) / 420;
-    return Number.isFinite(s2) && s2 > 0 ? Math.max(0.75, Math.min(s2, 1.4)) : 1;
+    const fino = 1.4 / Math.min(1, Number(pixel) > 0 ? Number(pixel) : 1);
+    return Number.isFinite(s2) && s2 > 0 ? Math.max(0.75, Math.min(s2, fino)) : 1;
   }
   const base = MISURA[versoScelto] || MISURA.orizzontale;
   const s = Math.min(Number(larghezza) / base.larghezza, Number(altezza) / base.altezza);
@@ -38134,7 +38136,7 @@ var colonneDelleAltre = (n) => n <= 4 ? n : Math.ceil(n / 2);
 function palcoStimato(altre) {
   const larghezza = Math.max(320, (root.innerWidth || 1280) - (state25.accanto || 0));
   const altezza = root.innerHeight || 800;
-  const s = scala(state25.verso, larghezza, altezza);
+  const s = scala(state25.verso, larghezza, altezza, root.devicePixelRatio || 1);
   const W = larghezza / s;
   const H3 = altezza / s;
   const c = state25.compatto;
@@ -40179,9 +40181,10 @@ function misura2(nodo, muro) {
   const larghezza = Math.max(320, (root.innerWidth || 1280) - (state25.accanto || 0));
   const altezza = root.innerHeight || 800;
   const v = verso(muro, larghezza, altezza);
-  const s = scala(v, larghezza, altezza);
+  const pixel = root.devicePixelRatio || 1;
+  const s = scala(v, larghezza, altezza, pixel);
   const dentro2 = nodo.firstElementChild;
-  state25.compatto = eCompatto(larghezza, altezza);
+  state25.compatto = eCompatto(larghezza, altezza, pixel);
   state25.larghezzaDentro = larghezza / s;
   state25.verso = v;
   attributoSeCambia(nodo, "data-verso", v);

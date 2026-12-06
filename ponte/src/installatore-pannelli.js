@@ -4631,6 +4631,137 @@ export class Installatore {
     return /FATTO 0/.test(String(esito));
   }
 
+  /* ─── L'animazione d'avvio su un pannello leggero ───
+   *
+   * «Il logo GdAHome non compare all'avvio» (un 4 pollici YC-SM41P, Android
+   * 13). Sul pannello leggero GdAHome e' solo un'app: il sistema non si
+   * tocca, e all'accensione resta l'animazione di chi l'ha fatto. Si puo'
+   * cambiare solo dove il pannello da' il root (`su`, come sui sistemi
+   * «userdebug»); altrimenti si dice perche' no, e non si tocca niente.
+   *
+   * Su Android 10 e dopo la parte di sistema non si apre piu' con un
+   * `mount`: lo fa `remount`, lo strumento di Android, che la copre con uno
+   * strato scrivibile tenuto nei dati. La prima volta spegne il controllo
+   * della parte di sistema e chiede un riavvio: lo si fa, e si riprova una
+   * volta. Con il programma d'avvio bloccato `remount` dice di no e non
+   * cambia niente. L'animazione di prima resta in /data/local/gdahome. */
+  async animazioneSulLeggero({ indirizzo, dice = () => {} }) {
+    await this._collegati(indirizzo);
+    const root = await this._rootDelLeggero(indirizzo);
+    if (!root)
+      throw perUtente(
+        "Su questo pannello non c'e' il root: l'animazione d'avvio e' del sistema, e senza root non si cambia.",
+      );
+    const schermo = (await this._schermo(indirizzo)) || "";
+    const pezzo = animazione(schermo === "480x480" ? "86" : "120");
+    if (!this._ceIlPezzo(pezzo)) throw perUtente("Manca l'animazione d'avvio in questo add-on.");
+    const nostra = createHash("md5")
+      .update(readFileSync(this._pezzo(pezzo)))
+      .digest("hex");
+    /* Quella che Android sceglie: la prima che c'e', nell'ordine in cui la
+     * cerca (/product prima di /oem prima di /system). */
+    const dove =
+      String(
+        await root(
+          "for f in /product/media/bootanimation.zip /oem/media/bootanimation.zip /system/media/bootanimation.zip; do [ -f $f ] && { echo $f; break; }; done; true",
+        ).catch(() => ""),
+      )
+        .trim()
+        .split(/\s+/)[0] || "/system/media/bootanimation.zip";
+    const cartella = dirname(dove);
+    const impronta = await root(`md5sum ${dove} 2>/dev/null`).catch(() => "");
+    if (String(impronta).includes(nostra)) return { gia: true, dove };
+
+    const siScrive = async () =>
+      /SCRIVE/.test(
+        String(
+          await root(
+            `mount -o rw,remount / 2>/dev/null; mount -o rw,remount /${cartella.split("/")[1]} 2>/dev/null; mkdir -p ${cartella} 2>/dev/null; touch ${cartella}/.gdatest 2>/dev/null && rm -f ${cartella}/.gdatest && echo SCRIVE`,
+          ).catch(() => ""),
+        ),
+      );
+    let aperta = await siScrive();
+    for (let giro = 0; !aperta && giro < 2; giro += 1) {
+      dice("Apro in scrittura la parte di sistema…", 20);
+      const detto = String(
+        await root('remount 2>&1; echo "FINE $?"', 120_000).catch((e) => e?.message || ""),
+      );
+      aperta = await siScrive();
+      if (aperta) break;
+      if (giro === 0 && /reboot/i.test(detto)) {
+        dice("Il pannello si riavvia per aprire la parte di sistema…", 30);
+        await this._riavvia(indirizzo);
+        if (!(await this._aspettaCheRiparta(indirizzo, this.attesaDelLeggero)))
+          throw perUtente("Il pannello non e' tornato dopo il riavvio: riprova quando e' acceso.");
+        continue;
+      }
+      const perche = detto
+        .split("\n")
+        .map((r) => r.trim())
+        .filter((r) => r && !/^FINE/.test(r))
+        .slice(-1)[0];
+      throw perUtente(
+        `La parte di sistema del pannello non si apre in scrittura${perche ? ` («${perche}»)` : ""}: l'animazione resta quella di prima.`,
+      );
+    }
+
+    dice("Porto l'animazione GdAHome sul pannello…", 60);
+    const tmp = "/data/local/tmp/bootanimation.zip";
+    await this._portaSu(indirizzo, pezzo, tmp, "l'animazione d'avvio");
+    const esito = String(
+      await root(
+        [
+          "mkdir -p /data/local/gdahome",
+          `[ -f ${dove} ] && [ ! -f /data/local/gdahome/bootanimation.zip.orig ] && cp ${dove} /data/local/gdahome/bootanimation.zip.orig`,
+          `cp ${tmp} ${dove} && chmod 644 ${dove} && chcon u:object_r:system_file:s0 ${dove} 2>/dev/null; sync`,
+          `rm -f ${tmp}`,
+          `md5sum ${dove}`,
+        ].join("\n"),
+        60_000,
+      ),
+    );
+    if (!esito.includes(nostra))
+      throw perUtente("L'animazione GdAHome non si e' scritta: resta quella di prima.");
+    dice("Fatto: all'accensione c'e' GdAHome", 100);
+    return { fatto: true, dove };
+  }
+
+  /* Il root di un pannello leggero, come un comando: `su -c` (Magisk, i
+   * sistemi dei produttori) o `su 0` (il `su` di Android sui sistemi
+   * «userdebug», che `-c` non lo conosce). Null se non ce n'e'. */
+  async _rootDelLeggero(indirizzo) {
+    const conC = await this.adb.shell(indirizzo, "id -u", { root: true }).catch(() => "");
+    if (String(conC).trim() === "0")
+      return (comando, attesa) => this.adb.shell(indirizzo, comando, { root: true, attesa });
+    const conZero = await this.adb
+      .shell(indirizzo, "su 0 id -u 2>/dev/null", { root: false })
+      .catch(() => "");
+    if (String(conZero).trim() === "0")
+      return (comando, attesa) =>
+        this.adb.shell(indirizzo, `su 0 sh -c ${scappa(comando)}`, { root: false, attesa });
+    return null;
+  }
+
+  /* Dopo un riavvio chiesto da qui: il pannello di nuovo raggiungibile e
+   * Android partito. */
+  async _aspettaCheRiparta(
+    indirizzo,
+    { attesa = 5 * 60_000, pausa = 5_000, primaDi = 20_000 } = {},
+  ) {
+    const fino = Date.now() + attesa;
+    await dorme(primaDi);
+    while (Date.now() < fino) {
+      if (await this.adb.connetti(indirizzo).catch(() => false)) {
+        const avviato = await this.adb
+          .shell(indirizzo, "getprop sys.boot_completed", { root: false })
+          .catch(() => "");
+        if (String(avviato).trim() === "1") return true;
+      }
+      await dorme(pausa);
+    }
+    return false;
+  }
+
   /* L'analisi del pannello: quello che serve per capire perche' va lento o
    * cosa non va, in un testo solo da copiare. Ogni domanda ha il suo limite
    * di tempo: una che non risponde non ferma le altre. */
@@ -4724,6 +4855,12 @@ export class Installatore {
     await chiedi(
       "Dispositivo",
       "getprop ro.product.model; getprop ro.build.version.release; getprop ro.board.platform; getprop ro.hardware; uptime",
+    );
+    /* «I caratteri sono piccoli»: la densita' dello schermo e la grandezza
+     * dei caratteri di Android dicono quanti pixel ha la pagina. */
+    await chiedi(
+      "Lo schermo e i caratteri",
+      'wm size; wm density; echo "caratteri: $(settings get system font_scale)"; echo "densita di fabbrica: $(getprop ro.sf.lcd_density)"',
     );
     await chiedi(
       "Processore",

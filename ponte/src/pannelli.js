@@ -48,6 +48,7 @@ const PAROLE_DEL_LOGO = Object.freeze({
   diritto: "c'e' il logo GdAHome",
   capovolto: "c'e' il logo GdAHome (girato)",
   sonoff: "c'e' il logo SONOFF",
+  animazione: "c'e' l'animazione d'avvio GdAHome",
 });
 
 /* Riconosce il modello dal numero dei punti dello schermo. */
@@ -1710,9 +1711,10 @@ export class Pannelli {
   /* Il logo GdAHome all'accensione non e' una scelta: c'e' su ogni pannello
    * con GdAHome OS. Lo mettono l'installazione, l'aggiornamento e il giro
    * degli aggiornamenti; se c'e' gia' (diritto o girato) non si riscrive. Non
-   * sui pannelli leggeri: senza root la partizione del logo non si tocca. */
+   * sui pannelli leggeri: li' c'e' l'animazione d'avvio, se il pannello da'
+   * il root (`_lAnimazioneDelLeggero`). */
   async _ilLogoGdAHome(pannello) {
-    if (pannello.percorso === "leggero") return;
+    if (pannello.percorso === "leggero") return this._lAnimazioneDelLeggero(pannello);
     if (typeof this.installatore.logoDellAccensione !== "function") return;
     if (this._loghiInCorso?.get(pannello.id)?.fatto === false) return;
     try {
@@ -1724,6 +1726,48 @@ export class Pannelli {
       await this._loghiInCorso.get(pannello.id).lavoro;
     } catch (_e) {
       /* Il logo non ferma niente: l'errore resta sul pannello. */
+    }
+  }
+
+  /* «Il logo GdAHome non compare all'avvio», sul 4 pollici leggero. Una volta
+   * per pannello: quando e' andata, o quando il pannello ha detto perche' no
+   * (niente root, la parte di sistema che non si apre), il giro non ci torna
+   * — la prima volta puo' voler dire un riavvio. Un errore di strada (il
+   * pannello che non risponde) si riprova al giro dopo. */
+  async _lAnimazioneDelLeggero(pannello) {
+    if (typeof this.installatore.animazioneSulLeggero !== "function") return;
+    if (pannello.animazioneDelLeggero) return;
+    this._loghiInCorso ??= new Map();
+    if (this._loghiInCorso.get(pannello.id)?.fatto === false) return;
+    let lascia = null;
+    const uno = { fatto: false, dal: this.adesso(), esito: null, errore: "" };
+    try {
+      await this._quandoLibero(pannello.id);
+      if (pannello.animazioneDelLeggero) return;
+      if (this._loghiInCorso.get(pannello.id)?.fatto === false) return;
+      lascia = this._prendi(pannello.id, "l'animazione d'avvio");
+      this._loghiInCorso.set(pannello.id, uno);
+      const esito = await this.installatore.animazioneSulLeggero({ indirizzo: pannello.indirizzo });
+      uno.esito = esito;
+      pannello.logo = "animazione";
+      pannello.logoErrore = "";
+      pannello.animazioneDelLeggero = { fatto: true, dove: esito?.dove || "" };
+    } catch (e) {
+      uno.errore = e?.perUtente
+        ? e.message
+        : `L'animazione d'avvio non e' andata: ${String(e?.message || e).split("\n")[0]}`;
+      pannello.logoErrore = uno.errore;
+      if (e?.perUtente && e?.causa !== "occupato")
+        pannello.animazioneDelLeggero = { fatto: false, perche: e.message };
+    } finally {
+      pannello.logoIl = this.adesso();
+      uno.fatto = true;
+      this._salva();
+      if (lascia) {
+        if (!this._inViaggio?.has(pannello.id))
+          await this.adb.stacca?.(pannello.indirizzo)?.catch?.(() => {});
+        lascia();
+      }
     }
   }
 
@@ -1752,7 +1796,17 @@ export class Pannelli {
   /* L'ultimo lavoro sul logo dell'accensione, com'e' andato: quello che il
    * giro degli aggiornamenti fa da solo, senza che nessuno guardi. */
   _comEAndatoIlLogo(pannello) {
-    if (pannello.percorso === "leggero") return "pannello leggero: il logo non si tocca";
+    if (pannello.percorso === "leggero") {
+      const a = pannello.animazioneDelLeggero;
+      const uno = this._loghiInCorso?.get(pannello.id);
+      if (uno && !uno.fatto)
+        return `animazione d'avvio: in corso da ${Math.round((this.adesso() - uno.dal) / 1000)} s`;
+      if (a?.fatto) return `pannello leggero: c'e' l'animazione d'avvio GdAHome (${a.dove})`;
+      if (a) return `pannello leggero: l'animazione d'avvio resta quella di prima: ${a.perche}`;
+      if (pannello.logoErrore)
+        return `pannello leggero: ultimo tentativo andato male: ${pannello.logoErrore}`;
+      return "pannello leggero: l'animazione d'avvio non e' ancora stata provata";
+    }
     const uno = this._loghiInCorso?.get(pannello.id);
     const righe = [];
     if (uno && !uno.fatto)
