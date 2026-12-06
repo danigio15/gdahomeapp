@@ -885,7 +885,7 @@ test("GdAHome leggero: due app, la home, lo schermo, il foglietto dall'app — m
     assert.ok(!comandi.some((c) => /remount|\/system|dd if=|md5sum/.test(c)));
     assert.ok(comandi.includes("cmd package set-home-activity com.gdahome.os/.ui.AvvioActivity"));
     /* Il foglietto va all'app col broadcast protetto, in base64. */
-    const b = comandi.find((c) => c.startsWith("am broadcast"));
+    const b = comandi.find((c) => c.startsWith("am broadcast") && c.includes("FOGLIETTO"));
     assert.match(
       b,
       /-f 0x20 -n com\.gdahome\.muro\/com\.gdahome\.gdahome\.IlFoglietto -a com\.gdahome\.FOGLIETTO --es foglietto [A-Za-z0-9+/=]+$/,
@@ -957,6 +957,10 @@ test("togliere GdAHome leggero: la home di prima, lo schermo di prima, le due ap
   assert.ok(comandi.includes("cmd package set-home-activity com.shelly.launcher/.MainActivity"));
   assert.ok(comandi.includes("pm uninstall com.gdahome.muro"));
   assert.ok(comandi.includes("pm uninstall com.gdahome.os"));
+  /* GdAHome Muro lascia la home persistente e il pannello prima di essere
+   * tolta: da proprietaria Android non la disinstallerebbe. */
+  const lascia = comandi.findIndex((c) => c.includes("LASCIA_LA_CASA"));
+  assert.ok(lascia >= 0 && lascia < comandi.indexOf("pm uninstall com.gdahome.muro"));
   /* Una home di prima scritta male non finisce in un comando. */
   const altro = displayAndroid();
   await new Installatore({ adb: altro, cartellaDeiPezzi: tmpdir() }).togliGdAHome({
@@ -982,6 +986,49 @@ test("aggiornare un pannello leggero non fa il ritocco di sistema", async () => 
     const casa = comandi.indexOf("cmd package set-home-activity com.gdahome.os/.ui.AvvioActivity");
     const davanti = comandi.indexOf("am start -n com.gdahome.os/.ui.AvvioActivity");
     assert.ok(davanti > casa, "GdAHome si riapre dopo aver rimesso la home");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* «Rimane su Shelly»: GdAHome OS e GdAHome Muro fermate a forza e la home
+ * ripresa dallo Shelly. GdAHome Muro diventa proprietaria del pannello e
+ * fissa GdAHome OS come home persistente, che lo Shelly non cambia. */
+test("Shelly: GdAHome Muro proprietaria del pannello e GdAHome OS home persistente", async () => {
+  const dir = pezzi();
+  try {
+    const adb = displayAndroid({
+      broadcast: 'Broadcast completed: result=0, data="home fissa: GdAHome OS"',
+    });
+    const inst = new Installatore({ adb, cartellaDeiPezzi: dir, passoDellaBarra: 1 });
+    await inst.aggiorna({ indirizzo: "1.2.3.4", percorso: "leggero" });
+    const comandi = adb.fatti.map(([c]) => c);
+    const padrone = comandi.findIndex((c) =>
+      c.startsWith("dpm set-device-owner com.gdahome.muro/com.gdahome.gdahome.rete.IlPadrone"),
+    );
+    const prendi = comandi.findIndex((c) =>
+      /^am broadcast -f 0x20 -a com\.gdahome\.gdahome\.rete\.PRENDI_LA_CASA -n com\.gdahome\.muro\/com\.gdahome\.gdahome\.rete\.LaCasa/.test(
+        c,
+      ),
+    );
+    assert.ok(padrone >= 0, "GdAHome Muro non diventa proprietaria del pannello");
+    assert.ok(prendi > padrone, "la home persistente si chiede dopo essere proprietaria");
+    assert.match(inst._laCasa.get("1.2.3.4"), /home fissa: GdAHome OS/);
+    assert.ok(adb.fatti.every(([c, root]) => !c.startsWith("dpm") || !root));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("senza lo Shelly niente proprietaria del pannello", async () => {
+  const dir = pezzi();
+  try {
+    const adb = displayAndroid();
+    const shell = adb.shell.bind(adb);
+    adb.shell = async (i, c, o) => (c.startsWith("pm path cloud.shelly") ? "" : shell(i, c, o));
+    const inst = new Installatore({ adb, cartellaDeiPezzi: dir, passoDellaBarra: 1 });
+    assert.equal(await inst._laCasaFissa("1.2.3.4"), "");
+    assert.ok(!adb.fatti.some(([c]) => c.startsWith("dpm")));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

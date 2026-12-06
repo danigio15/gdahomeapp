@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GdAHome Muro proprietaria del pannello (`rete/LaCasa.kt`): serve solo
+     per la home persistente, nessun'altra regola sul dispositivo. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

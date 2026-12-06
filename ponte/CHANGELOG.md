@@ -14,6 +14,25 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.100
+
+- **Shelly Wall Display: all'accensione GdAHome, per davvero.** La diagnosi
+  dopo un riavvio ha mostrato il perché: GdAHome OS e GdAHome Muro erano
+  state fermate a forza (Android non manda l'avviso di accensione a un'app
+  ferma, quindi nessuna delle due poteva riaprire GdAHome), e la schermata
+  home era tornata quella dello Shelly, che gira come app di sistema e se la
+  riprende. Adesso, solo dove c'è il software dello Shelly, l'add-on fa di
+  GdAHome Muro la proprietaria del pannello (Android lo lascia fare via ADB
+  se sul pannello non ci sono account) e GdAHome Muro fissa GdAHome OS come
+  home persistente: quella nessun'altra app la può cambiare, e
+  all'accensione Android la apre anche se l'app era stata fermata. Avviene
+  con «Aggiorna il software» e all'installazione. Togliendo GdAHome si toglie
+  anche questo, prima di disinstallare. Il software dello Shelly resta e
+  comanda i suoi relè; il suo tasto «S» e «Apri il software del produttore»
+  continuano a portare allo Shelly.
+- **Diagnosi**: in «Chi resta davanti all'accensione» anche chi è
+  proprietario del pannello e la home persistente.
+
 ## 1.19.99
 
 - **«Riavvia» riavvia anche lo Shelly Wall Display.** Sui pannelli senza
