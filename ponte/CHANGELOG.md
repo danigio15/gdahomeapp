@@ -14,6 +14,17 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.101
+
+- **GdANav, «Clima dell'auto» nel viaggio: solo i comandi dell'auto.**
+  L'elenco offriva ogni climatizzatore, interruttore e ventilatore di Home
+  Assistant, quelli della casa compresi. Adesso mostra solo quelli dell'auto
+  scelta per il viaggio: prima i comandi del clima già associati alla
+  vettura, poi quelli dello stesso dispositivo di Home Assistant delle sue
+  entità (o, se i dispositivi non si conoscono, quelli col nome che comincia
+  come il suo). Un clima già scelto in un viaggio salvato resta. Se il clima
+  dell'auto è un pulsante (`button.…`), all'ora giusta si preme.
+
 ## 1.19.100
 
 - **Shelly Wall Display: all'accensione GdAHome, per davvero.** La diagnosi

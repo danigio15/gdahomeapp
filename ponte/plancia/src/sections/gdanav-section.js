@@ -46,6 +46,9 @@ import {
   tempoDellaRicarica,
 } from "../core/il-tempo-della-ricarica.js";
 import { coordinateDelLuogo } from "../core/auto-termica.js";
+import { CHIAVI_DI_GDAAUTO } from "../core/auto-device-binding.js";
+import { iDispositiviRicordati } from "../core/i-dispositivi-di-home-assistant.js";
+import { comandiDelClimaDellAuto } from "../core/il-clima-dell-auto.js";
 import { FONDI_MAPPA } from "../core/radar-mappa.js";
 import {
   CASELLA_DELLA_CAPACITA,
@@ -406,6 +409,48 @@ function opzioniDiEntita(domini, scelta) {
       voci.map(
         ([id, nome]) =>
           `<option value="${esc(id)}"${id === scelta ? " selected" : ""}>${esc(nome)}</option>`,
+      ),
+    )
+    .join("");
+}
+
+/* «Clima dell'auto»: solo i comandi dell'auto del viaggio, non ogni
+ * interruttore della casa (`core/il-clima-dell-auto.js`). Le entita'
+ * dell'auto sono le sue caselle: quelle della vettura, e per l'auto in uso
+ * anche la mappatura generale. */
+const CASELLE_DELL_AUTO = [...new Set(CHIAVI_DI_GDAAUTO.map(([, ref]) => ref))];
+const COMANDI_DEL_CLIMA = ["dm.ev_comando_clima", "dm.ev_sbrinamento"];
+
+function opzioniDelClimaDellAuto(b, scelta) {
+  const stati = allStates() || {};
+  const car = lAutoDelViaggio(b);
+  const uid = car?.[VEHICLE_KEY_FIELD] || "";
+  const inUso = !profiles().length || uid === (activeVehicle()?.[VEHICLE_KEY_FIELD] || "");
+  const dellAuto = car
+    ? [
+        vehicleBatteryEntity(car),
+        ...Object.values(car.ov || car.overrides || {}),
+        ...CASELLE_DELL_AUTO.map((ref) => entitaDi(car, ref, inUso)),
+      ].filter((id) => typeof id === "string" && id.includes("."))
+    : [];
+  let di = {};
+  try {
+    di = iDispositiviRicordati()?.di || {};
+  } catch (_errore) {
+    di = {};
+  }
+  const voci = comandiDelClimaDellAuto({
+    dellAuto,
+    comandi: car ? COMANDI_DEL_CLIMA.map((ref) => entitaDi(car, ref, inUso)) : [],
+    stati,
+    di,
+    scelta,
+  });
+  return [`<option value="">${esc(t("Nessuno", "None"))}</option>`]
+    .concat(
+      voci.map(
+        (id) =>
+          `<option value="${esc(id)}"${id === scelta ? " selected" : ""}>${esc(clean(stati[id]?.attributes?.friendly_name) || id)}</option>`,
       ),
     )
     .join("");
@@ -1027,7 +1072,7 @@ function editor() {
           <input type="checkbox" class="dm-gn-sw" data-gn-campo="avviso"${b.avviso.acceso ? " checked" : ""}></label>
         <div class="dm-gn-tit">${esc(t("Prepara l'auto e la casa", "Get the car and home ready"))}</div>
         <label class="dm-gn-int"><span>❄️</span><span class="dm-gn-col"><span class="dm-gn-t">${esc(t("Clima dell'auto", "Car climate"))}</span><span class="dm-gn-s">${esc(t("Acceso 10 minuti prima di partire", "On 10 minutes before leaving"))}</span></span>
-          <select data-gn-campo="clima">${opzioniDiEntita(["climate", "switch", "input_boolean", "fan"], clima)}</select></label>
+          <select data-gn-campo="clima">${opzioniDelClimaDellAuto(b, clima)}</select></label>
         <label class="dm-gn-int"><span>🚪</span><span class="dm-gn-col"><span class="dm-gn-t">${esc(t("Il garage", "The garage"))}</span><span class="dm-gn-s">${esc(t("Un tasto nell'avviso per aprirlo: mai da solo", "A button in the reminder to open it: never by itself"))}</span></span>
           <select data-gn-campo="garage">${opzioniDiEntita(["cover"], garage)}</select></label>
         ${state.errore ? `<div class="dm-gn-errore">${esc(state.errore)}</div>` : ""}
