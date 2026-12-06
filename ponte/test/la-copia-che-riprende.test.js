@@ -30,7 +30,15 @@ function pezzi(byte = 600 * KB) {
 /* Un pannello finto con un adb che sa accodare. `perTentativo`: quanti byte
  * lascia passare ogni tentativo di `appendi` prima di fermarsi (senza numero:
  * tutti). Fermo, resta li' finche' chi guarda non lo ferma. */
-function pannelloFinto({ perTentativo = [], md5sum = true, rovina = false, liberi = null } = {}) {
+/* `coda` (lo Shelly): gli ultimi byte di un invio completo arrivano solo
+ * quando chi manda chiude (`"alla chiusura"`), o mai (`"persa"`). */
+function pannelloFinto({
+  perTentativo = [],
+  md5sum = true,
+  rovina = false,
+  liberi = null,
+  coda = null,
+} = {}) {
   const file = new Map();
   const fatti = [];
   let tentativo = 0;
@@ -90,6 +98,21 @@ function pannelloFinto({ perTentativo = [], md5sum = true, rovina = false, liber
       fatti.push(`accoda da ${da}`);
       const pezzo = Buffer.from(resto.subarray(0, passano));
       if (rovina && pezzo.length) pezzo[0] ^= 0xff;
+      if (passano >= resto.length && coda && pezzo.length > 1) {
+        const tiene = Math.min(4 * KB, pezzo.length - 1);
+        accoda(remoto, pezzo.subarray(0, pezzo.length - tiene));
+        const esito = { byte: resto.length };
+        let chiuso = false;
+        Object.defineProperty(esito, "chiudi", {
+          value: () => {
+            if (chiuso) return;
+            chiuso = true;
+            fatti.push("chiude");
+            if (coda === "alla chiusura") accoda(remoto, pezzo.subarray(pezzo.length - tiene));
+          },
+        });
+        return Promise.resolve(esito);
+      }
       accoda(remoto, pezzo);
       if (passano >= resto.length) return Promise.resolve({ byte: resto.length });
       return new Promise((_ok, no) => {
@@ -522,6 +545,35 @@ test("Android che non ha posto per installare lo dice in italiano", async () => 
       installa(nuovo(adb, dir)),
       /non c'e' posto per installare l'app GdAHome Muro/,
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Shelly: la coda arriva solo quando si chiude il collegamento: lo si chiude, e la copia finisce", async () => {
+  const { dir, md5 } = pezzi();
+  try {
+    const adb = pannelloFinto({ coda: "alla chiusura" });
+    await installa(nuovo(adb, dir));
+    assert.ok(adb.fatti.includes("chiude"));
+    assert.ok(!adb.fatti.includes("push"));
+    assert.equal(createHash("md5").update(adb.file.get(REMOTO)).digest("hex"), md5);
+    assert.equal(adb.fatti.at(-1), "pm install");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Shelly: «arrivati 24 MB di 24 MB» e la coda non arriva mai: la si rifa' intera con adb push", async () => {
+  const { dir, md5 } = pezzi();
+  try {
+    const adb = pannelloFinto({ coda: "persa" });
+    const detti = [];
+    await installa(nuovo(adb, dir), detti);
+    assert.ok(detti.some((t) => /a un passo dalla fine: la rifaccio intera con adb push/.test(t)));
+    assert.ok(adb.fatti.includes("push"));
+    assert.equal(createHash("md5").update(adb.file.get(REMOTO)).digest("hex"), md5);
+    assert.equal(adb.fatti.at(-1), "pm install");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
