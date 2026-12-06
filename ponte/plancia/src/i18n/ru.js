@@ -8619,4 +8619,7 @@ export default Object.freeze({
   "Inactive": "Неактивна",
   "… and ${proposal.nelleStanze.length - 12} more.": "… и ещё ${proposal.nelleStanze.length - 12}.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 Разместить ${proposal.nelleStanze.length} новых объектов по их комнатам (по зонам Home Assistant)",
+  "Downloading the dashboard update…": "Загружается обновление панели…",
+  "Trying the dashboard download again…": "Повторная попытка загрузить панель…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "Панель загрузилась не полностью. Проверьте подключение к дому и попробуйте ещё раз.",
 });

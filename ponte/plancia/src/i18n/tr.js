@@ -8600,4 +8600,7 @@ export default Object.freeze({
   "Inactive": "Pasif",
   "… and ${proposal.nelleStanze.length - 12} more.": "… ve ${proposal.nelleStanze.length - 12} tane daha.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ${proposal.nelleStanze.length} yeni varlığı odalarına yerleştir (Home Assistant alanlarından)",
+  "Downloading the dashboard update…": "Panel güncellemesi indiriliyor…",
+  "Trying the dashboard download again…": "Panel yeniden indirilmeye çalışılıyor…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "Panel tam olarak gelmedi. Evinle bağlantıyı kontrol et ve yeniden dene.",
 });

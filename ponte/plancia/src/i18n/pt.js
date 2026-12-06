@@ -8632,4 +8632,7 @@ export default Object.freeze({
   "Inactive": "Inativa",
   "… and ${proposal.nelleStanze.length - 12} more.": "… e mais ${proposal.nelleStanze.length - 12}.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 Colocar ${proposal.nelleStanze.length} entidades novas nos seus cômodos (pelas áreas do Home Assistant)",
+  "Downloading the dashboard update…": "A transferir a atualização do painel…",
+  "Trying the dashboard download again…": "A tentar de novo transferir o painel…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "O painel não chegou completo. Verifica a ligação com a tua casa e tenta de novo.",
 });

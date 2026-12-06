@@ -14,6 +14,24 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.98
+
+- **La plancia vecchia non compare più.** Se i moduli della plancia
+  tardavano più di otto secondi ad arrivare, per esempio la prima volta dopo
+  un aggiornamento dell'add-on, quando l'app deve riscaricarli tutti, la
+  pagina mostrava il suo guscio di base, la plancia di due anni fa: il meteo
+  grande, le «Azioni rapide», la barra in basso con le emoji. Adesso il velo
+  d'avvio resta e dice «Scarico l'aggiornamento della plancia…». Se un modulo
+  non arriva, la pagina si ricarica da sola, al più due volte; poi dice che la
+  plancia non è arrivata per intero, con il tasto «Riprova». Vale nell'app,
+  nel pannello di Home Assistant e sui pannelli a muro.
+- **Shelly Wall Display, il ritorno a GdAHome all'accensione è più
+  robusto.** I tentativi di rimettere davanti GdAHome (a 15, 45, 90 e 150
+  secondi) li porta la sveglia di Android, e non si perdono più se Android
+  chiude l'app subito dopo l'accensione. Ogni tentativo lascia una riga nel
+  registro, e la diagnosi del pannello la mostra nella sezione «Avvio»:
+  si vede se è partito, se GdAHome era già davanti o perché non si è aperta.
+
 ## 1.19.97
 
 - **Shelly Wall Display, all'accensione torna GdAHome.** Aperto il

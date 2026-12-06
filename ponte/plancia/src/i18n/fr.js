@@ -8677,4 +8677,7 @@ export default Object.freeze({
   "Inactive": "Désactivée",
   "… and ${proposal.nelleStanze.length - 12} more.": "… et ${proposal.nelleStanze.length - 12} de plus.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 Placer ${proposal.nelleStanze.length} nouvelles entités dans leurs pièces (d'après les zones de Home Assistant)",
+  "Downloading the dashboard update…": "Téléchargement de la mise à jour du tableau de bord…",
+  "Trying the dashboard download again…": "Nouvelle tentative de téléchargement du tableau de bord…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "Le tableau de bord n’est pas arrivé en entier. Vérifie la connexion avec ta maison et réessaie.",
 });

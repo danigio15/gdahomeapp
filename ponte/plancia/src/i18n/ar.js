@@ -8547,4 +8547,7 @@ export default Object.freeze({
   "Inactive": "غير نشطة",
   "… and ${proposal.nelleStanze.length - 12} more.": "… و${proposal.nelleStanze.length - 12} أخرى.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ضع ${proposal.nelleStanze.length} كيانات جديدة في غرفها (من مناطق Home Assistant)",
+  "Downloading the dashboard update…": "جارٍ تنزيل تحديث لوحة التحكم…",
+  "Trying the dashboard download again…": "إعادة محاولة تنزيل لوحة التحكم…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "لم تصل لوحة التحكم بالكامل. تحقّق من الاتصال بمنزلك وحاول مرة أخرى.",
 });

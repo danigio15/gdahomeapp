@@ -8661,4 +8661,7 @@ export default Object.freeze({
   "Inactive": "Inaktiv",
   "… and ${proposal.nelleStanze.length - 12} more.": "… und ${proposal.nelleStanze.length - 12} weitere.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ${proposal.nelleStanze.length} neue Entitäten in ihre Räume legen (aus den Bereichen von Home Assistant)",
+  "Downloading the dashboard update…": "Das Update des Dashboards wird heruntergeladen…",
+  "Trying the dashboard download again…": "Neuer Versuch, das Dashboard herunterzuladen…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "Das Dashboard ist nicht vollständig angekommen. Prüfe die Verbindung zu deinem Zuhause und versuche es erneut.",
 });

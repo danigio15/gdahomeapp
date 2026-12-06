@@ -52,6 +52,10 @@ const DOVE_SI_RICARICA = Object.freeze([
   "edResetAll",
   "wzTestToken",
   "wzFinish",
+  /* I moduli che non arrivano: la pagina si ricarica da sola (al piu' due
+   * volte), e poi c'e' il tasto «Riprova». Meglio che mostrare il guscio. */
+  "_cdModuliNonArrivati",
+  "_cdModuliNonArrivati",
 ]);
 
 /* La funzione dentro cui cade una posizione: l'ultima `function nome(` che

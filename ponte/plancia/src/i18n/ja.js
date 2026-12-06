@@ -8600,4 +8600,7 @@ export default Object.freeze({
   "Inactive": "無効",
   "… and ${proposal.nelleStanze.length - 12} more.": "… ほか ${proposal.nelleStanze.length - 12} 件。",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 新しいエンティティ ${proposal.nelleStanze.length} 件をそれぞれの部屋に入れる (Home Assistant のエリアから)",
+  "Downloading the dashboard update…": "ダッシュボードの更新をダウンロードしています…",
+  "Trying the dashboard download again…": "ダッシュボードのダウンロードを再試行しています…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "ダッシュボードが完全に届きませんでした。家との接続を確認して、もう一度お試しください。",
 });
