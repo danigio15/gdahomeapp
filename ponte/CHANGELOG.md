@@ -16,6 +16,14 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.101
 
+- **Pannello a muro, la «Cornice foto» non sparisce più.** Dopo un
+  aggiornamento o un riavvio il collegamento del pannello col ponte ci mette
+  un po' a tornare: la prima richiesta dell'elenco delle foto andava a vuoto,
+  e il pannello per dieci minuti credeva che di foto non ce ne fossero e
+  mostrava il cielo al posto della foto. Adesso una richiesta andata a vuoto
+  non cancella le foto che si sapevano e si ripete dopo venti secondi; e il
+  pannello ricorda l'ultimo elenco (solo i nomi delle foto, mai le foto, che
+  restano nel ponte), così all'accensione la cornice riparte subito.
 - **GdANav, «Clima dell'auto» nel viaggio: solo i comandi dell'auto.**
   L'elenco offriva ogni climatizzatore, interruttore e ventilatore di Home
   Assistant, quelli della casa compresi. Adesso mostra solo quelli dell'auto

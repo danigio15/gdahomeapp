@@ -7,8 +7,9 @@
  *
  * Qui ci sono tre cose:
  *
- *  - l'elenco, tenuto a mente per dieci minuti: il riposo lo guarda a ogni
- *    giro, e non si chiede al ponte a ogni giro;
+ *  - l'elenco, tenuto a mente per dieci minuti (e ricordato sul dispositivo,
+ *    solo i nomi): il riposo lo guarda a ogni giro, e non si chiede al ponte
+ *    a ogni giro;
  *  - le foto e le miniature, lette e tenute in memoria come `blob:` per il
  *    tempo che servono (poche: il tablet ne mostra una e prepara la dopo);
  *  - il caricamento dal config: il browser rimpicciolisce la foto (lato lungo
@@ -59,32 +60,83 @@ const state = (root[KEY] ||= {
 });
 
 const firmaDellElenco = (elenco) => (elenco || []).map((f) => f.id).join(",");
+const idBuono = (f) => /^[a-z0-9]{16}$/.test(String(f?.id || ""));
+
+/* L'ultimo elenco arrivato, ricordato sul dispositivo: solo i nomi delle
+ * foto (sedici lettere a caso), mai le foto. «E' scomparsa la foto»: dopo un
+ * aggiornamento o un riavvio del pannello il filo verso il ponte ci mette un
+ * po' a tornare, la prima domanda andava a vuoto, e il riposo per dieci
+ * minuti credeva che di foto non ce ne fossero, e mostrava il cielo. Con
+ * l'elenco ricordato la cornice riparte subito; il ponte poi lo conferma. */
+const ELENCO_RICORDATO = "dm_riposo_foto_elenco";
+function elencoRicordato() {
+  try {
+    const letto = JSON.parse(root.localStorage?.getItem?.(ELENCO_RICORDATO) || "null");
+    return Array.isArray(letto) ? letto.filter(idBuono) : null;
+  } catch (_errore) {
+    return null;
+  }
+}
+function ricordaLElenco(elenco) {
+  try {
+    root.localStorage?.setItem?.(
+      ELENCO_RICORDATO,
+      JSON.stringify(elenco.map((f) => ({ id: f.id, ...(f.tipo ? { tipo: f.tipo } : {}) }))),
+    );
+  } catch (_errore) {
+    /* Senza memoria si chiede al ponte, come prima. */
+  }
+}
+
+/* Una domanda andata a vuoto (il filo non c'e' ancora, il ponte non
+ * risponde) non dice che le foto non ci sono: si tiene quello che si sapeva e
+ * si richiede presto, non fra dieci minuti. */
+const RIPROVA_DOPO = 20_000;
 
 /** L'elenco che si conosce adesso, senza chiedere niente: `null` se non lo si sa. */
 export function fotoConosciute() {
+  if (state.elenco === null) {
+    const ricordato = elencoRicordato();
+    if (ricordato?.length) {
+      state.elenco = ricordato;
+      state.quando = 0;
+    }
+  }
   return state.elenco;
 }
 
 /**
  * L'elenco delle foto: `[{id, tipo, peso, quando, mini}]`. Se e' vecchio di
  * dieci minuti (o con `forza`) lo si richiede; quando cambia lo si dice con
- * l'evento `EVENTO_FOTO_DEL_RIPOSO`. Un ponte che non sa cosa siano, o che
- * non c'e', vale un elenco vuoto.
+ * l'evento `EVENTO_FOTO_DEL_RIPOSO`. Un ponte che non sa cosa siano vale un
+ * elenco vuoto; uno che non risponde lascia l'elenco che si sapeva, e si
+ * richiede dopo poco.
  */
 export function elencoDelleFoto({ forza = false } = {}) {
+  fotoConosciute();
   const fresco = state.elenco !== null && Date.now() - state.quando < DIECI_MINUTI;
   if (fresco && !forza) return Promise.resolve(state.elenco);
   if (state.chiedendo) return state.chiedendo;
   const prima = firmaDellElenco(state.elenco);
   const conosciuto = state.elenco !== null;
   state.chiedendo = bridgeRequest(FOTO_ELENCO, {}, { attesa: 10_000, rimanda: true })
-    .then((risposta) => (Array.isArray(risposta?.foto) ? risposta.foto : []))
-    .catch(() => state.elenco || [])
-    .then((elenco) => {
-      state.elenco = elenco.filter((f) => /^[a-z0-9]{16}$/.test(String(f?.id || "")));
-      state.quando = Date.now();
+    .then(
+      (risposta) => ({ elenco: Array.isArray(risposta?.foto) ? risposta.foto : [], arrivato: true }),
+      (errore) => {
+        /* Il ponte che dice «no» o «non conosco» ha risposto: e' un elenco
+         * vuoto. Il filo che non risponde no. */
+        const risposto = Boolean(errore?.code);
+        return { elenco: risposto ? [] : state.elenco || [], arrivato: risposto };
+      },
+    )
+    .then(({ elenco, arrivato }) => {
+      state.elenco = elenco.filter(idBuono);
+      /* Andata a vuoto: «vecchio» quanto basta per richiederlo fra poco. */
+      state.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO;
       state.chiedendo = null;
+      if (arrivato) ricordaLElenco(state.elenco);
       if (!conosciuto || firmaDellElenco(state.elenco) !== prima) avvisa();
+      if (!arrivato) root.setTimeout?.(() => elencoDelleFoto().catch(() => {}), RIPROVA_DOPO + 50);
       return state.elenco;
     });
   return state.chiedendo;

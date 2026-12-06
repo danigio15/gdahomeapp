@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-EZGNLFRA.js";
+} from "./chunk-ZTKXY5A5.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-43GRSANE.js";
+} from "./chunk-G42FMI6X.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -25592,20 +25592,57 @@ var state21 = root[KEY23] ||= {
   inArrivo: /* @__PURE__ */ new Map()
 };
 var firmaDellElenco = (elenco8) => (elenco8 || []).map((f) => f.id).join(",");
+var idBuono = (f) => /^[a-z0-9]{16}$/.test(String(f?.id || ""));
+var ELENCO_RICORDATO = "dm_riposo_foto_elenco";
+function elencoRicordato() {
+  try {
+    const letto = JSON.parse(root.localStorage?.getItem?.(ELENCO_RICORDATO) || "null");
+    return Array.isArray(letto) ? letto.filter(idBuono) : null;
+  } catch (_errore) {
+    return null;
+  }
+}
+function ricordaLElenco(elenco8) {
+  try {
+    root.localStorage?.setItem?.(
+      ELENCO_RICORDATO,
+      JSON.stringify(elenco8.map((f) => ({ id: f.id, ...f.tipo ? { tipo: f.tipo } : {} })))
+    );
+  } catch (_errore) {
+  }
+}
+var RIPROVA_DOPO2 = 2e4;
 function fotoConosciute() {
+  if (state21.elenco === null) {
+    const ricordato = elencoRicordato();
+    if (ricordato?.length) {
+      state21.elenco = ricordato;
+      state21.quando = 0;
+    }
+  }
   return state21.elenco;
 }
 function elencoDelleFoto({ forza = false } = {}) {
+  fotoConosciute();
   const fresco = state21.elenco !== null && Date.now() - state21.quando < DIECI_MINUTI;
   if (fresco && !forza) return Promise.resolve(state21.elenco);
   if (state21.chiedendo) return state21.chiedendo;
   const prima = firmaDellElenco(state21.elenco);
   const conosciuto = state21.elenco !== null;
-  state21.chiedendo = bridgeRequest(FOTO_ELENCO, {}, { attesa: 1e4, rimanda: true }).then((risposta) => Array.isArray(risposta?.foto) ? risposta.foto : []).catch(() => state21.elenco || []).then((elenco8) => {
-    state21.elenco = elenco8.filter((f) => /^[a-z0-9]{16}$/.test(String(f?.id || "")));
-    state21.quando = Date.now();
+  state21.chiedendo = bridgeRequest(FOTO_ELENCO, {}, { attesa: 1e4, rimanda: true }).then(
+    (risposta) => ({ elenco: Array.isArray(risposta?.foto) ? risposta.foto : [], arrivato: true }),
+    (errore) => {
+      const risposto = Boolean(errore?.code);
+      return { elenco: risposto ? [] : state21.elenco || [], arrivato: risposto };
+    }
+  ).then(({ elenco: elenco8, arrivato }) => {
+    state21.elenco = elenco8.filter(idBuono);
+    state21.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO2;
     state21.chiedendo = null;
+    if (arrivato) ricordaLElenco(state21.elenco);
     if (!conosciuto || firmaDellElenco(state21.elenco) !== prima) avvisa();
+    if (!arrivato) root.setTimeout?.(() => elencoDelleFoto().catch(() => {
+    }), RIPROVA_DOPO2 + 50);
     return state21.elenco;
   });
   return state21.chiedendo;
