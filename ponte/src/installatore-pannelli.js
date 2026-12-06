@@ -5033,7 +5033,7 @@ export class Installatore {
     );
     await chiedi(
       "Animazione d'avvio",
-      "ls -la /oem/media /system/media 2>/dev/null; ls /system/gdahome-removed /data/gdahome-removed-system 2>/dev/null; df /system 2>/dev/null | tail -n1; echo '-- scritta il / acceso il:'; for f in /product/media/bootanimation.zip /oem/media/bootanimation.zip /system/media/bootanimation.zip; do [ -f $f ] && stat -c '%y %n' $f; done; u=$(cut -d. -f1 /proc/uptime); date -d @$(( $(date +%s) - u )) '+%Y-%m-%d %H:%M:%S acceso' 2>/dev/null; echo '-- cosa ha detto l animazione:'; logcat -d -s BootAnimation 2>/dev/null | tail -n 8",
+      "ls -la /oem/media /system/media 2>/dev/null; ls /system/gdahome-removed /data/gdahome-removed-system 2>/dev/null; df /system 2>/dev/null | tail -n1; echo '-- scritta il / acceso il:'; for f in /product/media/bootanimation.zip /oem/media/bootanimation.zip /system/media/bootanimation.zip; do [ -f $f ] && stat -c '%y %n' $f; done; u=$(cut -d. -f1 /proc/uptime); date -d @$(( $(date +%s) - u )) '+%Y-%m-%d %H:%M:%S acceso' 2>/dev/null; echo '-- cosa ha detto l animazione:'; logcat -d -s BootAnimation 2>/dev/null | tail -n 8; echo '-- impostazioni:'; getprop | grep -iE 'bootanim|boot_anim|bootlogo' | head -n 12",
     );
     /* Senza le righe di SELinux («avc: denied»): il pannello e' permissivo e
      * ne scrive una per ogni file che la diagnosi stessa legge, col nome

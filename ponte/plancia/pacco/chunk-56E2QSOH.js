@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-ORNNOYUH.js";
+} from "./chunk-ABOLB7XN.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-363PCYY2.js";
+} from "./chunk-VFPKH3VJ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -40189,6 +40189,7 @@ function misura2(nodo, muro) {
   state25.verso = v;
   attributoSeCambia(nodo, "data-verso", v);
   attributoSeCambia(nodo, "data-compatto", state25.compatto ? "1" : "");
+  attributoSeCambia(nodo, "data-radi", pixel < 1 ? "1" : "");
   attributoSeCambia(nodo, "data-largo", state25.compatto && largoNellaTesta(larghezza / s) ? "1" : "");
   const zoom = String(s);
   const largo = `${larghezza / s}px`;
@@ -43250,6 +43251,14 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
  * piu' bisogno di uno strato suo. */
 #${ID}[data-leggero="1"] .mu-fl-scia{animation:none}
 #${ID}[data-leggero="1"] .mu-fl-svg{will-change:auto}
+/* «Sistema ancora i testi... non entrano, esce il ...», sul 4 pollici a
+ * densita' bassa: i nomi delle schede erano tagliati coi puntini, e l'Oswald
+ * stretto, disegnato con meno pixel dello schermo che della pagina, attaccava
+ * le lettere una all'altra. Il nome va a capo (fino a tre righe: sopra c'e'
+ * solo il disegno), un po' d'aria tra le lettere, e un poco piu' grande. */
+#${ID}[data-radi="1"] .mu-osw{letter-spacing:.03em}
+#${ID}[data-radi="1"] .mu-g6>.mu-card.mu-fam:not(.mu-tapparella) .mu-fam-nome.mu-osw{font-size:clamp(17px,min(24cqh,14cqw),var(--fam-n))}
+#${ID}[data-radi="1"] .mu-card.mu-fam:not(.mu-tapparella) .mu-fam-nome.mu-osw{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;overflow-wrap:break-word;text-overflow:clip}
 ${stileDelleFesteAlMuro(MURO)}
 ${stileDelleLuciAlMuro(MURO)}
 ${stileDelRiposoVivo(MURO)}
