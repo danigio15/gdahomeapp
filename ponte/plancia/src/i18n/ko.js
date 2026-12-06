@@ -8569,4 +8569,7 @@ export default Object.freeze({
   "Inactive": "비활성",
   "… and ${proposal.nelleStanze.length - 12} more.": "… 외 ${proposal.nelleStanze.length - 12}개.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 새 엔터티 ${proposal.nelleStanze.length}개를 해당 방에 넣기 (Home Assistant 영역 기준)",
+  "Downloading the dashboard update…": "대시보드 업데이트를 다운로드하는 중…",
+  "Trying the dashboard download again…": "대시보드 다운로드를 다시 시도하는 중…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "대시보드가 완전히 도착하지 않았습니다. 집과의 연결을 확인하고 다시 시도하세요.",
 });

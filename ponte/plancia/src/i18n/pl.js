@@ -8620,4 +8620,7 @@ export default Object.freeze({
   "Inactive": "Nieaktywna",
   "… and ${proposal.nelleStanze.length - 12} more.": "… i jeszcze ${proposal.nelleStanze.length - 12}.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 Umieść ${proposal.nelleStanze.length} nowe encje w ich pokojach (według obszarów Home Assistant)",
+  "Downloading the dashboard update…": "Pobieranie aktualizacji pulpitu…",
+  "Trying the dashboard download again…": "Ponawiam pobieranie pulpitu…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "Pulpit nie dotarł w całości. Sprawdź połączenie z domem i spróbuj ponownie.",
 });

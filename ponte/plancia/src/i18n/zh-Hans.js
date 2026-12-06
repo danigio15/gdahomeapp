@@ -8466,4 +8466,7 @@ export default Object.freeze({
   "Inactive": "未启用",
   "… and ${proposal.nelleStanze.length - 12} more.": "… 还有 ${proposal.nelleStanze.length - 12} 个。",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 将 ${proposal.nelleStanze.length} 个新实体放入各自的房间（按 Home Assistant 区域）",
+  "Downloading the dashboard update…": "正在下载仪表板更新…",
+  "Trying the dashboard download again…": "正在重新尝试下载仪表板…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "仪表板未完整送达。请检查与家的连接，然后重试。",
 });

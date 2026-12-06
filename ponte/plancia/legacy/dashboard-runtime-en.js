@@ -5399,9 +5399,9 @@ let _cdBootDone = false;
  * and then everything moved under your eyes. It was never an old version left
  * underneath — it was the new one still on its way — but it looks the same.
  *
- * Now it waits for the modules to take over. If they never do — a module that
- * fails to load, a network that stalls — the veil lifts anyway after eight
- * seconds: the shell's dashboard beats a screen that never finishes. */
+ * Now it waits for the modules to take over. After eight seconds it stops
+ * waiting for the stylesheets and the home; for the modules it always waits:
+ * see `_cdModuliNonArrivati`. */
 const CD_ATTESA_MODULI = 8000;
 let _cdBootAtteso = false;
 function _cdModuliPronti() {
@@ -5463,9 +5463,73 @@ function _cdStatiPronti() {
     } catch (e) { return true; }
     return false;
 }
+/* Il guscio senza i moduli non si mostra mai.
+ *
+ * Fino alla 1.19.97, passati otto secondi senza moduli il velo si toglieva lo
+ * stesso: «meglio la plancia del guscio che una schermata che non finisce
+ * mai». Ma il guscio da solo e' la plancia di due anni fa — il meteo grande in
+ * mezzo, le azioni rapide, la barra con le emoji — e chi apre l'app dopo un
+ * aggiornamento dell'add-on, quando i moduli nuovi viaggiano ancora, si
+ * ritrovava davanti quella: «da dove esce fuori questa versione vecchissima?».
+ *
+ * Adesso dopo gli otto secondi il velo resta e dice che sta scaricando. Se un
+ * modulo non arriva (il browser lo dice) o dopo quarantacinque secondi non c'e'
+ * ancora, la pagina si ricarica da sola, al piu' due volte; poi il velo dice
+ * che la plancia non e' arrivata, con un tasto per riprovare. */
+const CD_ATTESA_MODULI_AL_PIU = 45000;
+const CD_RICARICHE_DEI_MODULI = 'dashboardmodern:moduli-ricaricati';
+const CD_PAROLE_DEI_MODULI = {
+    arrivano: "Downloading the dashboard update…",
+    riprovo: "Trying the dashboard download again…",
+    errore: "The dashboard did not arrive in full. Check the connection to your home and try again.",
+    riprova: "Try again",
+};
+let _cdModuliCaduti = false;
+try {
+    window.addEventListener('error', (ev) => {
+        const s = ev && ev.target;
+        if (s && s.tagName === 'SCRIPT' && s.type === 'module') _cdModuliCaduti = true;
+    }, true);
+} catch (e) {}
+function _cdDiceIlVelo(parola) {
+    try {
+        const riga = document.querySelector('#cd-boot-overlay small');
+        if (riga) { riga.removeAttribute('data-poi'); riga.textContent = parola; }
+    } catch (e) {}
+}
+function _cdModuliNonArrivati() {
+    if (_cdBootDone) return;
+    let volte = 2;
+    try { volte = Number(sessionStorage.getItem(CD_RICARICHE_DEI_MODULI)) || 0; } catch (e) {}
+    if (volte < 2) {
+        let segnato = false;
+        try { sessionStorage.setItem(CD_RICARICHE_DEI_MODULI, String(volte + 1)); segnato = true; } catch (e) {}
+        if (segnato) {
+            _cdDiceIlVelo(CD_PAROLE_DEI_MODULI.riprovo);
+            setTimeout(() => location.reload(), 600);
+            return;
+        }
+    }
+    try { sessionStorage.removeItem(CD_RICARICHE_DEI_MODULI); } catch (e) {}
+    const o = document.getElementById('cd-boot-overlay');
+    if (!o) return;
+    _cdBootDone = true;
+    o.dataset.state = 'error';
+    o.style.pointerEvents = 'auto';
+    o.innerHTML = '<div role="alert" style="max-width:34rem;padding:24px;text-align:center;font:600 16px/1.5 Inter,system-ui,sans-serif;color:var(--n,#0f172a)"></div>';
+    const avviso = o.firstChild;
+    avviso.textContent = CD_PAROLE_DEI_MODULI.errore;
+    const tasto = document.createElement('button');
+    tasto.type = 'button';
+    tasto.textContent = CD_PAROLE_DEI_MODULI.riprova;
+    tasto.style.cssText = 'display:block;margin:18px auto 0;padding:10px 24px;border:0;border-radius:999px;background:#3b82f6;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer';
+    tasto.addEventListener('click', () => location.reload());
+    avviso.appendChild(tasto);
+}
 function _cdPlanciaPronta() { return _cdModuliPronti() && _cdFogliPronti() && _cdStatiPronti(); }
 function _cdTogliIlVelo() {
     if (_cdBootDone) return; _cdBootDone = true;
+    try { sessionStorage.removeItem(CD_RICARICHE_DEI_MODULI); } catch (e) {}
     // Il momento che conta per chi guarda, segnato dove succede davvero.
     // `__DASHBOARDMODERN_READY__` lo alza cdHideBoot PRIMA di aspettare i
     // moduli e i fogli: leggere quello vorrebbe dire dichiarare pronta una
@@ -5487,9 +5551,18 @@ function cdHideBoot() {
     if (_cdPlanciaPronta()) { _cdTogliIlVelo(); return; }
     if (_cdBootAtteso) return; _cdBootAtteso = true;
     const scadenza = Date.now() + CD_ATTESA_MODULI;
+    const ultima = Date.now() + CD_ATTESA_MODULI_AL_PIU;
+    let detto = false;
     const guarda = () => {
         if (_cdBootDone) return;
-        if (_cdPlanciaPronta() || Date.now() >= scadenza) { _cdTogliIlVelo(); return; }
+        if (_cdPlanciaPronta()) { _cdTogliIlVelo(); return; }
+        if (Date.now() >= scadenza) {
+            /* Passati gli otto secondi non si aspettano piu' i fogli ne' la
+             * casa. I moduli si': senza, la plancia e' il guscio. */
+            if (_cdModuliPronti()) { _cdTogliIlVelo(); return; }
+            if (_cdModuliCaduti || Date.now() >= ultima) { _cdModuliNonArrivati(); return; }
+            if (!detto) { detto = true; _cdDiceIlVelo(CD_PAROLE_DEI_MODULI.arrivano); }
+        }
         (window.requestAnimationFrame || window.setTimeout)(guarda, 32);
     };
     guarda();

@@ -8633,4 +8633,7 @@ export default Object.freeze({
   "Inactive": "Inactief",
   "… and ${proposal.nelleStanze.length - 12} more.": "… en nog ${proposal.nelleStanze.length - 12}.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ${proposal.nelleStanze.length} nieuwe entiteiten in hun kamers zetten (uit de gebieden van Home Assistant)",
+  "Downloading the dashboard update…": "Update van het dashboard wordt gedownload…",
+  "Trying the dashboard download again…": "Opnieuw proberen het dashboard te downloaden…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "Het dashboard is niet volledig aangekomen. Controleer de verbinding met je huis en probeer het opnieuw.",
 });

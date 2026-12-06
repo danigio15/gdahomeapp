@@ -8582,4 +8582,7 @@ export default Object.freeze({
   "Inactive": "निष्क्रिय",
   "… and ${proposal.nelleStanze.length - 12} more.": "… और ${proposal.nelleStanze.length - 12} अन्य।",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ${proposal.nelleStanze.length} नई एंटिटी को उनके कमरों में रखें (Home Assistant के क्षेत्रों से)",
+  "Downloading the dashboard update…": "डैशबोर्ड का अपडेट डाउनलोड हो रहा है…",
+  "Trying the dashboard download again…": "डैशबोर्ड फिर से डाउनलोड करने की कोशिश…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "डैशबोर्ड पूरा नहीं पहुँचा। अपने घर से कनेक्शन जाँचें और फिर से कोशिश करें।",
 });

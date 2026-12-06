@@ -8648,4 +8648,7 @@ export default Object.freeze({
   "Inactive": "Inactiva",
   "… and ${proposal.nelleStanze.length - 12} more.": "… y ${proposal.nelleStanze.length - 12} más.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 Poner ${proposal.nelleStanze.length} entidades nuevas en sus habitaciones (según las áreas de Home Assistant)",
+  "Downloading the dashboard update…": "Descargando la actualización del panel…",
+  "Trying the dashboard download again…": "Vuelvo a intentar descargar el panel…",
+  "The dashboard did not arrive in full. Check the connection to your home and try again.": "El panel no ha llegado completo. Comprueba la conexión con tu casa y vuelve a intentarlo.",
 });
