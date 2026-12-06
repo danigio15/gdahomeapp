@@ -25,6 +25,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   non arriva, la pagina si ricarica da sola, al più due volte; poi dice che la
   plancia non è arrivata per intero, con il tasto «Riprova». Vale nell'app,
   nel pannello di Home Assistant e sui pannelli a muro.
+- **Shelly Wall Display, il ritorno a GdAHome all'accensione è più
+  robusto.** I tentativi di rimettere davanti GdAHome (a 15, 45, 90 e 150
+  secondi) li porta la sveglia di Android, e non si perdono più se Android
+  chiude l'app subito dopo l'accensione. Ogni tentativo lascia una riga nel
+  registro, e la diagnosi del pannello la mostra nella sezione «Avvio»:
+  si vede se è partito, se GdAHome era già davanti o perché non si è aperta.
 
 ## 1.19.97
 
