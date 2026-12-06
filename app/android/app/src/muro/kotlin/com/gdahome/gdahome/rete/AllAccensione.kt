@@ -56,6 +56,9 @@ class AllAccensione : BroadcastReceiver() {
             dice(app, "GdAHome Muro: accensione, niente software dello Shelly, non serve")
             return
         }
+        /* Se l'accensione arriva, si rimette anche la home persistente
+         * (`LaCasa.kt`): non costa niente, ed e' quella che conta. */
+        dice(app, "GdAHome Muro: accensione, ${prendiLaCasa(app)}")
         val sveglia = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         if (sveglia == null) {
             dice(app, "GdAHome Muro: accensione, la sveglia di Android non c'e'")

@@ -135,6 +135,10 @@ export const CERCA_LO_ZIGBEE = [
   "true",
 ].join("\n");
 
+/* Il software dello Shelly Wall Display: dove c'e', GdAHome Muro fissa la
+ * home persistente (`_laCasaFissa`). */
+const PRODUTTORI_SHELLY = Object.freeze(["cloud.shelly.stargate", "com.shelly.launcher"]);
+
 /* Accende o spegne lo Zigbee nelle preferenze di GdAHome OS: si ferma GdAHome
  * OS (che non le riscriva), si tolgono le due righe e si rimettono, si
  * ridanno il padrone e l'etichetta del file, e si riparte. */
@@ -1374,6 +1378,62 @@ export class Installatore {
       `appops set ${this.muroPackage} WRITE_SETTINGS allow`,
     ];
     for (const r of righe) await this.adb.shell(indirizzo, r, { root: false }).catch(() => {});
+    await this._laCasaFissa(indirizzo);
+  }
+
+  /* La home che lo Shelly non toglie. Dalla diagnosi dopo un'accensione:
+   * GdAHome OS e GdAHome Muro «stopped=true» (fermate a forza: Android non
+   * manda loro l'accensione) e la home tornata quella dello Shelly, che gira
+   * come app di sistema e se la riprende. `set-home-activity` non basta.
+   *
+   * La home «persistente» del proprietario del dispositivo invece nessun'altra
+   * app la cambia, e all'accensione Android apre quella anche se l'app era
+   * ferma. Quindi: GdAHome Muro proprietaria del pannello (`dpm
+   * set-device-owner`, che Android lascia fare all'ADB se sul pannello non ci
+   * sono account), e poi le si chiede di fissare GdAHome OS come home
+   * (`rete/LaCasa.kt`). Solo dove c'e' il software dello Shelly. Torna cosa
+   * e' successo, in parole, per la diagnosi; "" se non c'e' lo Shelly. */
+  async _laCasaFissa(indirizzo) {
+    const shelly = String(
+      await this.adb
+        .shell(indirizzo, `pm path ${PRODUTTORI_SHELLY[0]}; pm path ${PRODUTTORI_SHELLY[1]}`, {
+          root: false,
+        })
+        .catch(() => ""),
+    ).includes("package:");
+    if (!shelly) return "";
+    const padrone = `${this.muroPackage}/com.gdahome.gdahome.rete.IlPadrone`;
+    const proprietaria = String(
+      await this.adb
+        .shell(indirizzo, `dpm set-device-owner ${padrone} 2>&1`, { root: false })
+        .catch((e) => e?.uscita || e?.message || ""),
+    ).trim();
+    const presa = String(
+      await this.adb
+        .shell(
+          indirizzo,
+          `am broadcast -f 0x20 -a com.gdahome.gdahome.rete.PRENDI_LA_CASA -n ${this.muroPackage}/com.gdahome.gdahome.rete.LaCasa 2>&1`,
+          { root: false },
+        )
+        .catch(() => ""),
+    );
+    const detto = /data="([^"]*)"/.exec(presa)?.[1] || "nessuna risposta da GdAHome Muro";
+    this._laCasa ??= new Map();
+    const esito = `${proprietaria.split("\n").pop() || "dpm muto"} · ${detto}`;
+    this._laCasa.set(indirizzo, esito);
+    return esito;
+  }
+
+  /* Prima di togliere GdAHome Muro: la home persistente via, e GdAHome Muro
+   * non piu' proprietaria del pannello (se no Android non la disinstalla). */
+  async _laCasaLasciata(indirizzo) {
+    await this.adb
+      .shell(
+        indirizzo,
+        `am broadcast -f 0x20 -a com.gdahome.gdahome.rete.LASCIA_LA_CASA -n ${this.muroPackage}/com.gdahome.gdahome.rete.LaCasa`,
+        { root: false },
+      )
+      .catch(() => {});
   }
 
   /* Togliere GdAHome leggero: la home di prima, lo schermo che si spegne da
@@ -1430,6 +1490,7 @@ export class Installatore {
         };
       /* 2. Solo adesso, col produttore tornato, si tolgono le app di GdAHome. */
       avanti({ passo: 1, dettaglio: "Tolgo le app di GdAHome…" });
+      await this._laCasaLasciata(indirizzo);
       for (const pkg of [this.muroPackage, "com.gdahome.os"])
         await this.adb.shell(indirizzo, `pm uninstall ${pkg}`, { root: false }).catch(() => {});
       await this.adb.stacca(indirizzo);
@@ -4671,7 +4732,7 @@ export class Installatore {
      * Android quando si prova ad aprirle, e chi e' partito all'accensione. */
     await chiedi(
       "Chi resta davanti all'accensione",
-      `dumpsys activity activities 2>/dev/null | grep -iE 'mLockTaskModeState|mLockTaskPackages|lockTaskMode|mResumedActivity|mFocusedActivity' | head -n 8; echo '-- le nostre app:'; for p in com.gdahome.os ${this.muroPackage}; do echo "$p: $(dumpsys package $p 2>/dev/null | grep -oE '(stopped|enabled|notLaunched)=[^ ]*' | sort -u | tr '\\n' ' ')"; done; echo '-- GdAHome Muro, il suo diario dell accensione:'; tail -n 30 /sdcard/Android/data/${this.muroPackage}/files/accensione.txt 2>/dev/null; echo '-- le nostre app e lo Shelly, dall accensione:'; logcat -b events -d 2>/dev/null | grep -E 'am_(proc_start|proc_died|kill|create_activity|restart_activity|on_resume_called|focused_activity|finish_activity)' | grep -iE 'gdahome|shelly|stargate' | head -n 40; echo '-- rifiuti di Android:'; logcat -d 2>/dev/null | grep -iE 'lock ?task|Background (activity )?start|Abort background|not allowed to start|startActivity.*(denied|blocked)|Permission Denial: starting' | head -n 12`,
+      `dumpsys activity activities 2>/dev/null | grep -iE 'mLockTaskModeState|mLockTaskPackages|lockTaskMode|mResumedActivity|mFocusedActivity' | head -n 8; echo '-- proprietaria del pannello e home fissa:'; dumpsys device_policy 2>/dev/null | grep -iE 'Device Owner|admin=|package=' | head -n 4; dumpsys package 2>/dev/null | grep -A4 'Persistent Preferred Activities' | head -n 6; echo '-- le nostre app:'; for p in com.gdahome.os ${this.muroPackage}; do echo "$p: $(dumpsys package $p 2>/dev/null | grep -oE '(stopped|enabled|notLaunched)=[^ ]*' | sort -u | tr '\\n' ' ')"; done; echo '-- GdAHome Muro, il suo diario dell accensione:'; tail -n 30 /sdcard/Android/data/${this.muroPackage}/files/accensione.txt 2>/dev/null; echo '-- le nostre app e lo Shelly, dall accensione:'; logcat -b events -d 2>/dev/null | grep -E 'am_(proc_start|proc_died|kill|create_activity|restart_activity|on_resume_called|focused_activity|finish_activity)' | grep -iE 'gdahome|shelly|stargate' | head -n 40; echo '-- rifiuti di Android:'; logcat -d 2>/dev/null | grep -iE 'lock ?task|Background (activity )?start|Abort background|not allowed to start|startActivity.*(denied|blocked)|Permission Denial: starting' | head -n 12`,
     );
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
      * dopo la pulizia («NSPanelTools» sul Corridoio) si vede qui, col suo
