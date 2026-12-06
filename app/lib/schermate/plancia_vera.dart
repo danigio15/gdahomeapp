@@ -29,7 +29,8 @@ import '../casa/collegamento.dart';
 import '../casa/impostazioni.dart';
 import '../licenza/licenza.dart' show ComeStaLaLicenza;
 import '../muro/barra_d_avvio.dart';
-import '../muro/sul_muro.dart' show sulMuro;
+import '../muro/sul_muro.dart'
+    show accensioneDelMuro, partenzaDelMuro, sulMuro, sulMuroAppenaPartito;
 import '../parole.dart';
 import '../plancia/il_fondo.dart';
 import '../plancia/servitore_qui/qui.dart';
@@ -203,6 +204,10 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
   /// finche' quello non se ne va ([_siVede]), anche dopo il `load`.
   bool _haIlVelo = false;
   Timer? _scadenzaDelVelo;
+
+  /* Sul pannello appena acceso: quando finisce l'accensione, si ridisegna,
+   * e una casa che ancora non risponde si dice. */
+  Timer? _fineDellAccensione;
   String? _perche;
   StreamSubscription<void>? _ascoltoLeImpostazioni;
   StreamSubscription<void>? _ascoltoLaConfigurazione;
@@ -288,6 +293,7 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
     _ascoltoLeImpostazioni?.cancel();
     _ascoltoLaConfigurazione?.cancel();
     _ascoltoIlFilo?.cancel();
+    _fineDellAccensione?.cancel();
     _scadenzaDelVelo?.cancel();
     super.dispose();
   }
@@ -553,6 +559,23 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
      * `basso: 0` non e' una svista: alla pagina si dice che in fondo non
      * deve lasciare niente, se no lo spazio verrebbe contato due volte. */
     final margini = (alto: inCima, basso: 0.0);
+    /* Sul pannello appena acceso la casa che non risponde e' il Wi-Fi che
+     * non c'e' ancora: resta l'attesa del muro, non la schermata del
+     * telefono (`sulMuroAppenaPartito`). */
+    if (collegamento.comeVa == ComeVa.irraggiungibile &&
+        sulMuroAppenaPartito()) {
+      _fineDellAccensione ??= Timer(
+        accensioneDelMuro - DateTime.now().difference(partenzaDelMuro),
+        () {
+          if (mounted) setState(() {});
+        },
+      );
+      return CaricamentoDellaPlancia(
+        fase: FaseDelCaricamento.cerco,
+        inFondo: inFondo,
+        nome: collegamento.casa?.nome,
+      );
+    }
     switch (collegamento.comeVa) {
       case ComeVa.nessunaCasa:
         return _Stato(

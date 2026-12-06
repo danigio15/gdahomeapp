@@ -48,6 +48,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../misure/polso.dart';
+import '../muro/sul_muro.dart' show sulMuro;
 import 'la_finestra.dart' show canaleDellaFinestra;
 
 /// Il nome del canale che la plancia cerca.
@@ -58,6 +59,10 @@ const canaleDelloSchermo = 'gdahomeSchermo';
 typedef DiciAllaPagina = Future<void> Function(Map<String, Object?> detto);
 
 bool _aMuro = false;
+
+/* Se la plancia ha gia' detto «muro» o no. Prima che lo dica, sul pannello
+ * le barre stanno nascoste: e' l'attesa del muro, non un telefono. */
+bool _muroDetto = false;
 bool _chiosco = false;
 bool _spento = false;
 bool _accesoChiesto = false;
@@ -114,6 +119,7 @@ Future<void> loSchermoDice(String detto, {DiciAllaPagina? allaPagina}) async {
     case 'muro:no':
       final prima = barreNascoste;
       _aMuro = detto == 'muro:si';
+      _muroDetto = true;
       if (barreNascoste != prima) await _applica();
       if (!_aMuro && _spento) await _luminosita(false);
       if (!_aMuro) await _laLuce('no');
@@ -141,7 +147,7 @@ Future<void> loSchermoDice(String detto, {DiciAllaPagina? allaPagina}) async {
 }
 
 /// Se adesso le barre del sistema devono stare nascoste.
-bool get barreNascoste => _aMuro || _chiosco;
+bool get barreNascoste => _aMuro || _chiosco || (sulMuro && !_muroDetto);
 
 /// Rinasconde le barre, se devono stare nascoste: dopo un ritorno nell'app o
 /// un cambio di misura Android puo' averle rimesse. Con le barre normali non

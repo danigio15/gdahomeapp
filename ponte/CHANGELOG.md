@@ -24,6 +24,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   la diagnosi del pannello adesso ha la voce «Il pulsante dello Shelly», coi
   servizi accesi del software dello Shelly, le sue finestre e i suoi pezzi
   che possono essere il pulsante.
+- **Pannello leggero: la diagnosi dice quando è stata messa l'animazione
+  d'avvio.** La voce «Animazione d'avvio» mostra quando il file è stato
+  scritto, quando il pannello si è acceso e cosa ha detto l'animazione
+  all'accensione: un'animazione scritta dopo l'accensione si vede dalla
+  volta dopo.
 
 ## 1.19.101
 

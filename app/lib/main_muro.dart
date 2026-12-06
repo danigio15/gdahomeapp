@@ -13,10 +13,13 @@
 /// i piedi. E quello che un pannello non e': un telefono (`sul_muro.dart`).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'casa/impostazioni.dart';
+import 'casa/lo_schermo.dart' show loSchermoRimetti;
 import 'esperimenti.dart';
 import 'main.dart';
 import 'muro/avvio_muro.dart';
@@ -29,6 +32,11 @@ import 'ponte/cifra.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   sulMuro = true;
+  partenzaDelMuro = DateTime.now();
+  /* Le barre di Android via subito: sul pannello non servono mai, e
+   * aspettare che la plancia dica «muro» le lasciava accese per tutta
+   * l'attesa. */
+  unawaited(loSchermoRimetti());
   /* Le buste dalla casa si aprono nell'aiutante, non sul filo principale di
    * Android, che qui e' anche quello dei tocchi (`ponte/cifra.dart`,
    * `sogliaAltrovePerAprire`). `ESPERIMENTI=buste-qui` lo spegne. */
