@@ -8,6 +8,13 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.46
+
+- **Navigatore, l'auto plug-in.** In «La tua auto» c'è il tipo
+  «Plug-in (si ricarica alla presa)»: intorno a te si vedono i
+  distributori del tuo carburante e anche le colonnine con la presa
+  Tipo 2. In Android Auto e CarPlay c'è «Distributori e colonnine».
+
 ## 1.19.45
 
 - **Navigatore 3D, le strade una sopra l'altra.** Una galleria che passa
