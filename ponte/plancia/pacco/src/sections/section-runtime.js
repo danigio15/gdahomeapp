@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-X4PHXSXV.js";
+} from "../../chunk-EY2AK7KW.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-JYBARCOW.js";
+} from "../../chunk-FRP2IYCK.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-FQTLQMMI.js";
+} from "../../chunk-56E2QSOH.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-RQKVKSBA.js";
+} from "../../chunk-ABOLB7XN.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -806,7 +806,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-LVOZ3VOH.js";
+} from "../../chunk-VFPKH3VJ.js";
 import {
   pivotKey
 } from "../../chunk-RYPXAZZ7.js";

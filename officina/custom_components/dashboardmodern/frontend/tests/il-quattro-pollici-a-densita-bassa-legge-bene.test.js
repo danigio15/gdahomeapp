@@ -40,3 +40,10 @@ test("la plancia a muro passa il pixel dello schermo alla misura", () => {
   assert.match(muro, /eCompatto\(larghezza, altezza, pixel\)/);
   assert.match(muro, /scala\(v, larghezza, altezza, pixel\)/);
 });
+
+test("sullo schermo rado i nomi delle schede vanno a capo invece di finire coi puntini", () => {
+  const muro = readFileSync(new URL("../src/sections/plancia-a-muro-section.js", import.meta.url), "utf8");
+  assert.match(muro, /attributoSeCambia\(nodo, "data-radi", pixel < 1 \? "1" : ""\)/);
+  assert.match(muro, /\[data-radi="1"\] \.mu-osw\{letter-spacing:\.03em\}/);
+  assert.match(muro, /\[data-radi="1"\] \.mu-card\.mu-fam:not\(\.mu-tapparella\) \.mu-fam-nome\.mu-osw\{[^}]*-webkit-line-clamp:3;[^}]*white-space:normal/);
+});

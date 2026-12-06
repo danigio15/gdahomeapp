@@ -14,6 +14,26 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.102
+
+- **Shelly Wall Display: la diagnosi cerca chi disegna il pulsante «S».**
+  Sopra GdAHome resta il pulsante dello Shelly (la «S» e la freccia in alto
+  a destra). Il software dello Shelly gira come parte del sistema, e Android
+  non permette di togliergli il diritto di disegnare sopra le altre app.
+  Per spegnere solo il pulsante bisogna sapere quale suo pezzo lo disegna:
+  la diagnosi del pannello adesso ha la voce «Il pulsante dello Shelly», coi
+  servizi accesi del software dello Shelly, le sue finestre e i suoi pezzi
+  che possono essere il pulsante.
+- **Pannello a muro da 4 pollici a densità bassa: i nomi interi.** I nomi
+  delle schede non finiscono più coi puntini: vanno a capo (fino a tre
+  righe), un po' più grandi e con un filo d'aria tra le lettere, che prima
+  si attaccavano.
+- **La diagnosi dice quando è stata messa l'animazione d'avvio.** La voce
+  «Animazione d'avvio» mostra quando il file è stato scritto, quando il
+  pannello si è acceso, cosa ha detto l'animazione all'accensione e le
+  impostazioni di sistema che la riguardano: un'animazione scritta dopo
+  l'accensione si vede dalla volta dopo.
+
 ## 1.19.101
 
 - **Shelly Wall Display X2: all'accensione GdAHome la riapre l'add-on.**

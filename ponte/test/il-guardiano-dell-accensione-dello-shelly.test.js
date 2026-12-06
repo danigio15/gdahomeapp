@@ -150,3 +150,30 @@ test("il guardiano: se lo Shelly si riprende lo schermo, al piu' qualche volta p
     b.fine();
   }
 });
+
+/* «Rimane il pulsante di Shelly visibile»: lo Stargate gira come sistema, e
+ * il permesso di disegnare sopra non glielo si toglie. La diagnosi dice quale
+ * suo pezzo disegna il pulsante, senza fermarsi dove lo Stargate non c'e'. */
+test("la diagnosi cerca chi disegna il pulsante dello Shelly", async () => {
+  const comandi = [];
+  const adb = {
+    async connetti() {
+      return true;
+    },
+    async stacca() {},
+    async root() {
+      return "";
+    },
+    async shell(_i, c) {
+      comandi.push(c);
+      return "";
+    },
+  };
+  const inst = new Installatore({ adb, cartellaDeiPezzi: tmpdir() });
+  const rapporto = await inst.analisi({ indirizzo: "10.0.0.5" });
+  assert.match(rapporto, /== Il pulsante dello Shelly ==/);
+  const quello = comandi.find((c) => c.includes("dumpsys activity services cloud.shelly.stargate"));
+  assert.ok(quello);
+  assert.match(quello, /^if ! pm path cloud\.shelly\.stargate/);
+  assert.doesNotMatch(quello, /\bexit\b/);
+});
