@@ -1773,8 +1773,10 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // stesso per la sezione Auto della plancia e per la pagina Auto del muro.
   // 595 con `core/entita-nuove-nelle-stanze.js`: l'autorilevamento su una
   // plancia gia' fatta trova le entita' nuove e la stanza della loro area.
+  // 596 con `core/il-clima-dell-auto.js`: nel viaggio di GdANav, «Clima
+  // dell'auto» offre solo i comandi dell'auto, non ogni interruttore di casa.
   assert.ok(
-    relative.length <= 595,
+    relative.length <= 596,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

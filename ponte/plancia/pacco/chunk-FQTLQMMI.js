@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-KD222K2Q.js";
+} from "./chunk-RQKVKSBA.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-7CODVNB3.js";
+} from "./chunk-LVOZ3VOH.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -25592,20 +25592,57 @@ var state21 = root[KEY23] ||= {
   inArrivo: /* @__PURE__ */ new Map()
 };
 var firmaDellElenco = (elenco8) => (elenco8 || []).map((f) => f.id).join(",");
+var idBuono = (f) => /^[a-z0-9]{16}$/.test(String(f?.id || ""));
+var ELENCO_RICORDATO = "dm_riposo_foto_elenco";
+function elencoRicordato() {
+  try {
+    const letto = JSON.parse(root.localStorage?.getItem?.(ELENCO_RICORDATO) || "null");
+    return Array.isArray(letto) ? letto.filter(idBuono) : null;
+  } catch (_errore) {
+    return null;
+  }
+}
+function ricordaLElenco(elenco8) {
+  try {
+    root.localStorage?.setItem?.(
+      ELENCO_RICORDATO,
+      JSON.stringify(elenco8.map((f) => ({ id: f.id, ...f.tipo ? { tipo: f.tipo } : {} })))
+    );
+  } catch (_errore) {
+  }
+}
+var RIPROVA_DOPO2 = 2e4;
 function fotoConosciute() {
+  if (state21.elenco === null) {
+    const ricordato = elencoRicordato();
+    if (ricordato?.length) {
+      state21.elenco = ricordato;
+      state21.quando = 0;
+    }
+  }
   return state21.elenco;
 }
 function elencoDelleFoto({ forza = false } = {}) {
+  fotoConosciute();
   const fresco = state21.elenco !== null && Date.now() - state21.quando < DIECI_MINUTI;
   if (fresco && !forza) return Promise.resolve(state21.elenco);
   if (state21.chiedendo) return state21.chiedendo;
   const prima = firmaDellElenco(state21.elenco);
   const conosciuto = state21.elenco !== null;
-  state21.chiedendo = bridgeRequest(FOTO_ELENCO, {}, { attesa: 1e4, rimanda: true }).then((risposta) => Array.isArray(risposta?.foto) ? risposta.foto : []).catch(() => state21.elenco || []).then((elenco8) => {
-    state21.elenco = elenco8.filter((f) => /^[a-z0-9]{16}$/.test(String(f?.id || "")));
-    state21.quando = Date.now();
+  state21.chiedendo = bridgeRequest(FOTO_ELENCO, {}, { attesa: 1e4, rimanda: true }).then(
+    (risposta) => ({ elenco: Array.isArray(risposta?.foto) ? risposta.foto : [], arrivato: true }),
+    (errore) => {
+      const risposto = Boolean(errore?.code);
+      return { elenco: risposto ? [] : state21.elenco || [], arrivato: risposto };
+    }
+  ).then(({ elenco: elenco8, arrivato }) => {
+    state21.elenco = elenco8.filter(idBuono);
+    state21.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO2;
     state21.chiedendo = null;
+    if (arrivato) ricordaLElenco(state21.elenco);
     if (!conosciuto || firmaDellElenco(state21.elenco) !== prima) avvisa();
+    if (!arrivato) root.setTimeout?.(() => elencoDelleFoto().catch(() => {
+    }), RIPROVA_DOPO2 + 50);
     return state21.elenco;
   });
   return state21.chiedendo;
@@ -29250,8 +29287,9 @@ var MISURA = Object.freeze({
   verticale: { larghezza: 800, altezza: 1280 }
 });
 var LATO_COMPATTO = 600;
-function eCompatto(larghezza, altezza) {
-  return Math.min(Number(larghezza) || 0, Number(altezza) || 0) < LATO_COMPATTO;
+var latoVero = (larghezza, altezza, pixel = 1) => Math.min(Number(larghezza) || 0, Number(altezza) || 0) * Math.min(1, Number(pixel) > 0 ? Number(pixel) : 1);
+function eCompatto(larghezza, altezza, pixel = 1) {
+  return latoVero(larghezza, altezza, pixel) < LATO_COMPATTO;
 }
 var TESTA_LARGA = 640;
 function largoNellaTesta(larghezzaDentro) {
@@ -29262,10 +29300,11 @@ function colonneCompatte(larghezzaDentro) {
   const n = Math.floor((Number(larghezzaDentro) || 0) / CASELLA_COMPATTA);
   return Math.max(3, Math.min(4, n));
 }
-function scala(versoScelto, larghezza, altezza) {
-  if (eCompatto(larghezza, altezza)) {
+function scala(versoScelto, larghezza, altezza, pixel = 1) {
+  if (eCompatto(larghezza, altezza, pixel)) {
     const s2 = Math.min(Number(larghezza), Number(altezza)) / 420;
-    return Number.isFinite(s2) && s2 > 0 ? Math.max(0.75, Math.min(s2, 1.4)) : 1;
+    const fino = 1.4 / Math.min(1, Number(pixel) > 0 ? Number(pixel) : 1);
+    return Number.isFinite(s2) && s2 > 0 ? Math.max(0.75, Math.min(s2, fino)) : 1;
   }
   const base = MISURA[versoScelto] || MISURA.orizzontale;
   const s = Math.min(Number(larghezza) / base.larghezza, Number(altezza) / base.altezza);
@@ -38097,7 +38136,7 @@ var colonneDelleAltre = (n) => n <= 4 ? n : Math.ceil(n / 2);
 function palcoStimato(altre) {
   const larghezza = Math.max(320, (root.innerWidth || 1280) - (state25.accanto || 0));
   const altezza = root.innerHeight || 800;
-  const s = scala(state25.verso, larghezza, altezza);
+  const s = scala(state25.verso, larghezza, altezza, root.devicePixelRatio || 1);
   const W = larghezza / s;
   const H3 = altezza / s;
   const c = state25.compatto;
@@ -40142,9 +40181,10 @@ function misura2(nodo, muro) {
   const larghezza = Math.max(320, (root.innerWidth || 1280) - (state25.accanto || 0));
   const altezza = root.innerHeight || 800;
   const v = verso(muro, larghezza, altezza);
-  const s = scala(v, larghezza, altezza);
+  const pixel = root.devicePixelRatio || 1;
+  const s = scala(v, larghezza, altezza, pixel);
   const dentro2 = nodo.firstElementChild;
-  state25.compatto = eCompatto(larghezza, altezza);
+  state25.compatto = eCompatto(larghezza, altezza, pixel);
   state25.larghezzaDentro = larghezza / s;
   state25.verso = v;
   attributoSeCambia(nodo, "data-verso", v);

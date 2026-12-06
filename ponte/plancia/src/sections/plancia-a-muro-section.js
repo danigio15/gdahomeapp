@@ -3489,7 +3489,7 @@ const colonneDelleAltre = (n) => (n <= 4 ? n : Math.ceil(n / 2));
 function palcoStimato(altre) {
   const larghezza = Math.max(320, (root.innerWidth || 1280) - (state.accanto || 0));
   const altezza = root.innerHeight || 800;
-  const s = scala(state.verso, larghezza, altezza);
+  const s = scala(state.verso, larghezza, altezza, root.devicePixelRatio || 1);
   const W = larghezza / s;
   const H = altezza / s;
   const c = state.compatto;
@@ -6385,9 +6385,10 @@ function misura(nodo, muro) {
   const larghezza = Math.max(320, (root.innerWidth || 1280) - (state.accanto || 0));
   const altezza = root.innerHeight || 800;
   const v = verso(muro, larghezza, altezza);
-  const s = scala(v, larghezza, altezza);
+  const pixel = root.devicePixelRatio || 1;
+  const s = scala(v, larghezza, altezza, pixel);
   const dentro = nodo.firstElementChild;
-  state.compatto = eCompatto(larghezza, altezza);
+  state.compatto = eCompatto(larghezza, altezza, pixel);
   state.larghezzaDentro = larghezza / s;
   state.verso = v;
   attributoSeCambia(nodo, "data-verso", v);

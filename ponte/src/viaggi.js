@@ -905,11 +905,14 @@ export class Viaggi {
   }
 
   async _accendiIlClima(viaggio, clima) {
+    /* Molte auto in Home Assistant accendono il clima con un pulsante
+     * (`button.…`): quello si preme, non si accende. */
+    const pulsante = String(clima.entity).startsWith("button.");
     try {
       await this.casa?.chiedi?.({
         type: "call_service",
-        domain: "homeassistant",
-        service: "turn_on",
+        domain: pulsante ? "button" : "homeassistant",
+        service: pulsante ? "press" : "turn_on",
         service_data: { entity_id: clima.entity },
       });
       this.registro.info(`viaggio: acceso ${clima.entity} prima di partire`);

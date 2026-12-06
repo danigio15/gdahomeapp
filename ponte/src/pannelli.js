@@ -35,11 +35,20 @@ import { isIP } from "node:net";
  * riscaldamento delle pagine, che riavvia l'app tre volte (fino a otto e
  * mezzo). */
 const ANALISI_AL_MASSIMO = 20 * 60_000;
+/* Dopo ogni esito del guardiano dell'accensione, quanto si aspetta prima di
+ * riguardare lo stesso pannello (`guardaLeAccensioni`). */
+const PAUSA_DEL_GUARDIANO = Object.freeze({
+  "non-shelly": 6 * 60 * 60_000,
+  basta: 5 * 60_000,
+  davanti: 2 * 60_000,
+  irraggiungibile: 60_000,
+});
 /* Com'e' il logo dell'accensione, a parole. */
 const PAROLE_DEL_LOGO = Object.freeze({
   diritto: "c'e' il logo GdAHome",
   capovolto: "c'e' il logo GdAHome (girato)",
   sonoff: "c'e' il logo SONOFF",
+  animazione: "c'e' l'animazione d'avvio GdAHome",
 });
 
 /* Riconosce il modello dal numero dei punti dello schermo. */
@@ -1298,13 +1307,79 @@ export class Pannelli {
 
   /* Il giro: poco dopo l'avvio — un add-on appena aggiornato porta pezzi
    * nuovi — e poi ogni tante ore. Non tiene sveglio il processo. */
-  avviaIlGiro({ primaDopo = 2 * 60_000, ogni = 6 * 60 * 60_000 } = {}) {
+  avviaIlGiro({ primaDopo = 2 * 60_000, ogni = 6 * 60 * 60_000, guardia = 30_000 } = {}) {
     const giro = () =>
       this.controllaGliAggiornamenti().catch(() => {
         /* Un giro andato male non ferma i successivi. */
       });
     setTimeout(giro, primaDopo).unref?.();
     setInterval(giro, ogni).unref?.();
+    /* E il guardiano dell'accensione dello Shelly, ogni mezzo minuto. */
+    setInterval(() => this.guardaLeAccensioni().catch(() => {}), guardia).unref?.();
+  }
+
+  /* ─── Il guardiano dell'accensione dello Shelly ───
+   *
+   * Lo Shelly Wall Display, all'accensione, ferma GdAHome
+   * (`Installatore.riportaDopoLAccensione`): qui si guardano i pannelli
+   * leggeri abbinati che non sono collegati alla casa, e a quelli col
+   * software dello Shelly si riapre GdAHome. Uno alla volta, mai durante un
+   * lavoro. Per ogni pannello si ricorda l'accensione (`boot_id`), quante
+   * volte la si e' riaperta, e se poi GdAHome si e' collegata: da li', per
+   * quell'accensione, non si tocca piu' niente — chi apre lo Shelly apposta
+   * non viene riportato indietro. */
+  async guardaLeAccensioni() {
+    if (this._guardando) return [];
+    this._guardando = true;
+    this._accensioni ??= new Map();
+    const fatti = [];
+    try {
+      for (const pannello of this.archivio.dati.pannelli) {
+        if (pannello.percorso !== "leggero" || pannello.stato !== "pronto" || !pannello.dispositivo)
+          continue;
+        if (this._occupato(pannello.id) || this._inViaggio?.has(pannello.id)) continue;
+        const ricordo = this._accensioni.get(pannello.id);
+        const { acceso } = this._accesoAdesso(pannello);
+        if (acceso !== false) {
+          /* Collegato: per questa accensione il lavoro e' fatto. */
+          if (acceso === true && ricordo) ricordo.collegato = true;
+          continue;
+        }
+        if (typeof this.installatore?.riportaDopoLAccensione !== "function") continue;
+        /* Non si bussa al pannello ogni mezzo minuto per niente: dopo un
+         * «non e' uno Shelly» o un «basta» si riguarda piu' in la'. */
+        this._guardaDopo ??= new Map();
+        if (this.adesso() < (this._guardaDopo.get(pannello.id) || 0)) continue;
+        const { esito, avvio } = await this.installatore.riportaDopoLAccensione(
+          pannello.indirizzo,
+          {
+            volteGia: (quale) =>
+              ricordo && ricordo.avvio === quale
+                ? ricordo.collegato
+                  ? Infinity
+                  : ricordo.volte
+                : 0,
+          },
+        );
+        if (esito === "riportata") {
+          const stesso = ricordo && ricordo.avvio === avvio;
+          this._accensioni.set(pannello.id, {
+            avvio,
+            volte: stesso ? ricordo.volte + 1 : 1,
+            collegato: false,
+          });
+          console.info(
+            `[pannelli] ${pannello.nome || pannello.id}: lo Shelly si era ripreso lo schermo all'accensione, riaperta GdAHome`,
+          );
+          fatti.push(pannello.id);
+        }
+        this._guardaDopo.set(pannello.id, this.adesso() + (PAUSA_DEL_GUARDIANO[esito] || 0));
+        if (esito !== "irraggiungibile") await this._staccaSeLibero(pannello);
+      }
+    } finally {
+      this._guardando = false;
+    }
+    return fatti;
   }
 
   /* ─── Il riavvio seguito ───
@@ -1636,9 +1711,10 @@ export class Pannelli {
   /* Il logo GdAHome all'accensione non e' una scelta: c'e' su ogni pannello
    * con GdAHome OS. Lo mettono l'installazione, l'aggiornamento e il giro
    * degli aggiornamenti; se c'e' gia' (diritto o girato) non si riscrive. Non
-   * sui pannelli leggeri: senza root la partizione del logo non si tocca. */
+   * sui pannelli leggeri: li' c'e' l'animazione d'avvio, se il pannello da'
+   * il root (`_lAnimazioneDelLeggero`). */
   async _ilLogoGdAHome(pannello) {
-    if (pannello.percorso === "leggero") return;
+    if (pannello.percorso === "leggero") return this._lAnimazioneDelLeggero(pannello);
     if (typeof this.installatore.logoDellAccensione !== "function") return;
     if (this._loghiInCorso?.get(pannello.id)?.fatto === false) return;
     try {
@@ -1650,6 +1726,48 @@ export class Pannelli {
       await this._loghiInCorso.get(pannello.id).lavoro;
     } catch (_e) {
       /* Il logo non ferma niente: l'errore resta sul pannello. */
+    }
+  }
+
+  /* «Il logo GdAHome non compare all'avvio», sul 4 pollici leggero. Una volta
+   * per pannello: quando e' andata, o quando il pannello ha detto perche' no
+   * (niente root, la parte di sistema che non si apre), il giro non ci torna
+   * — la prima volta puo' voler dire un riavvio. Un errore di strada (il
+   * pannello che non risponde) si riprova al giro dopo. */
+  async _lAnimazioneDelLeggero(pannello) {
+    if (typeof this.installatore.animazioneSulLeggero !== "function") return;
+    if (pannello.animazioneDelLeggero) return;
+    this._loghiInCorso ??= new Map();
+    if (this._loghiInCorso.get(pannello.id)?.fatto === false) return;
+    let lascia = null;
+    const uno = { fatto: false, dal: this.adesso(), esito: null, errore: "" };
+    try {
+      await this._quandoLibero(pannello.id);
+      if (pannello.animazioneDelLeggero) return;
+      if (this._loghiInCorso.get(pannello.id)?.fatto === false) return;
+      lascia = this._prendi(pannello.id, "l'animazione d'avvio");
+      this._loghiInCorso.set(pannello.id, uno);
+      const esito = await this.installatore.animazioneSulLeggero({ indirizzo: pannello.indirizzo });
+      uno.esito = esito;
+      pannello.logo = "animazione";
+      pannello.logoErrore = "";
+      pannello.animazioneDelLeggero = { fatto: true, dove: esito?.dove || "" };
+    } catch (e) {
+      uno.errore = e?.perUtente
+        ? e.message
+        : `L'animazione d'avvio non e' andata: ${String(e?.message || e).split("\n")[0]}`;
+      pannello.logoErrore = uno.errore;
+      if (e?.perUtente && e?.causa !== "occupato")
+        pannello.animazioneDelLeggero = { fatto: false, perche: e.message };
+    } finally {
+      pannello.logoIl = this.adesso();
+      uno.fatto = true;
+      this._salva();
+      if (lascia) {
+        if (!this._inViaggio?.has(pannello.id))
+          await this.adb.stacca?.(pannello.indirizzo)?.catch?.(() => {});
+        lascia();
+      }
     }
   }
 
@@ -1678,7 +1796,17 @@ export class Pannelli {
   /* L'ultimo lavoro sul logo dell'accensione, com'e' andato: quello che il
    * giro degli aggiornamenti fa da solo, senza che nessuno guardi. */
   _comEAndatoIlLogo(pannello) {
-    if (pannello.percorso === "leggero") return "pannello leggero: il logo non si tocca";
+    if (pannello.percorso === "leggero") {
+      const a = pannello.animazioneDelLeggero;
+      const uno = this._loghiInCorso?.get(pannello.id);
+      if (uno && !uno.fatto)
+        return `animazione d'avvio: in corso da ${Math.round((this.adesso() - uno.dal) / 1000)} s`;
+      if (a?.fatto) return `pannello leggero: c'e' l'animazione d'avvio GdAHome (${a.dove})`;
+      if (a) return `pannello leggero: l'animazione d'avvio resta quella di prima: ${a.perche}`;
+      if (pannello.logoErrore)
+        return `pannello leggero: ultimo tentativo andato male: ${pannello.logoErrore}`;
+      return "pannello leggero: l'animazione d'avvio non e' ancora stata provata";
+    }
     const uno = this._loghiInCorso?.get(pannello.id);
     const righe = [];
     if (uno && !uno.fatto)

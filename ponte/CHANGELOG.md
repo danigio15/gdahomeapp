@@ -14,6 +14,58 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.101
+
+- **Shelly Wall Display X2: all'accensione GdAHome la riapre l'add-on.**
+  Sullo Shelly X2 (Android 8.1), il software dello Shelly appena parte
+  chiude a forza le app degli altri, GdAHome compresa. Un'app chiusa così
+  Android non la riavvia più da sola, e nessuna delle strade provate da
+  dentro il pannello poteva funzionare. Lo stesso comportamento l'ha visto
+  chi usa altre app su questo pannello. Adesso l'add-on controlla ogni
+  mezzo minuto i pannelli Shelly che non sono collegati alla casa: se il
+  pannello è acceso da almeno 50 secondi e davanti non c'è GdAHome, la
+  riapre, come faceva a mano «Aggiorna il software». Lo fa al più tre volte
+  per accensione, e non più quando GdAHome si è collegata: chi poi apre lo
+  Shelly apposta non viene riportato indietro.
+- **«Riavvia»: «tornato» quando la plancia si vede.** La console diceva «Il
+  pannello è tornato in 34 s» appena l'app si ricollegava alla casa, mentre
+  sul pannello c'era ancora la barra di caricamento per altri dieci secondi.
+  Adesso aspetta che l'app dica che la plancia è a schermo.
+- **Pannello a muro, la «Cornice foto» non sparisce più.** Dopo un
+  aggiornamento o un riavvio il collegamento del pannello col ponte ci mette
+  un po' a tornare: la prima richiesta dell'elenco delle foto andava a vuoto,
+  e il pannello per dieci minuti credeva che di foto non ce ne fossero e
+  mostrava il cielo al posto della foto. Adesso una richiesta andata a vuoto
+  non cancella le foto che si sapevano e si ripete dopo venti secondi; e il
+  pannello ricorda l'ultimo elenco (solo i nomi delle foto, mai le foto, che
+  restano nel ponte), così all'accensione la cornice riparte subito.
+- **Pannello a muro da 4 pollici a bassa densità: caratteri della misura
+  giusta.** Su alcuni pannelli quadrati da 480×480 (per esempio lo
+  YC-SM41P, Android 13) lo schermo dichiara una densità bassa: la pagina
+  vede 640 pixel per lato invece di 480, e la plancia a muro passava alla
+  forma da tablet rimpicciolita a metà, con i testi minuscoli. Adesso la
+  forma compatta si sceglie sui pixel veri dello schermo, e i testi hanno la
+  stessa misura che sull'NSPanel da 4 pollici. Tablet e pannelli da 7
+  pollici non cambiano. La diagnosi del pannello dice anche la densità e la
+  grandezza dei caratteri di Android.
+- **Pannello leggero col root: l'animazione d'avvio GdAHome.** Sul pannello
+  leggero GdAHome è un'app, e all'accensione restava l'animazione del
+  produttore. Se il pannello dà il root (come i sistemi «userdebug», col
+  `su` di Android), l'add-on, una volta, mette l'animazione d'avvio
+  GdAHome: apre la parte di sistema con lo strumento di Android `remount`,
+  che la prima volta chiede un riavvio (l'add-on lo fa da solo), e tiene una
+  copia di quella di prima sul pannello. Senza root, o se il pannello non si
+  lascia aprire (programma d'avvio bloccato), non tocca niente e la diagnosi
+  dice perché.
+- **GdANav, «Clima dell'auto» nel viaggio: solo i comandi dell'auto.**
+  L'elenco offriva ogni climatizzatore, interruttore e ventilatore di Home
+  Assistant, quelli della casa compresi. Adesso mostra solo quelli dell'auto
+  scelta per il viaggio: prima i comandi del clima già associati alla
+  vettura, poi quelli dello stesso dispositivo di Home Assistant delle sue
+  entità (o, se i dispositivi non si conoscono, quelli col nome che comincia
+  come il suo). Un clima già scelto in un viaggio salvato resta. Se il clima
+  dell'auto è un pulsante (`button.…`), all'ora giusta si preme.
+
 ## 1.19.100
 
 - **Shelly Wall Display: all'accensione GdAHome, per davvero.** La diagnosi

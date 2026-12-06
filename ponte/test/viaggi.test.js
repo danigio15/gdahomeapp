@@ -228,6 +228,31 @@ test("il clima si accende prima; il garage e' solo un tasto nell'avviso", async 
   });
 });
 
+test("il clima dell'auto che e' un pulsante si preme", async () => {
+  const { viaggi, casa, vai } = nuovi();
+  const { viaggio } = viaggi.salva(
+    "persona_2",
+    unViaggio({
+      quando: { modo: "partenza", ora: "08:00", giorno: "2026-10-16" },
+      prepara: { clima: { entity: "button.auto_avvia_clima", minuti: 15 } },
+    }),
+  );
+  assert.ok(viaggio);
+  vai(new Date(2026, 9, 16, 7, 45).getTime());
+  await viaggi.battito();
+  assert.deepEqual(
+    casa.chiesti.filter((c) => c.type === "call_service"),
+    [
+      {
+        type: "call_service",
+        domain: "button",
+        service: "press",
+        service_data: { entity_id: "button.auto_avvia_clima" },
+      },
+    ],
+  );
+});
+
 test("«Apri il garage» dall'avviso vero: premuto, apre il garage", async () => {
   const cartella = mkdtempSync(join(tmpdir(), "viaggi-garage-"));
   const orologio = { ora: new Date(2026, 9, 16, 7, 40).getTime() };
