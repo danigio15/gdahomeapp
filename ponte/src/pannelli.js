@@ -35,6 +35,14 @@ import { isIP } from "node:net";
  * riscaldamento delle pagine, che riavvia l'app tre volte (fino a otto e
  * mezzo). */
 const ANALISI_AL_MASSIMO = 20 * 60_000;
+/* Dopo ogni esito del guardiano dell'accensione, quanto si aspetta prima di
+ * riguardare lo stesso pannello (`guardaLeAccensioni`). */
+const PAUSA_DEL_GUARDIANO = Object.freeze({
+  "non-shelly": 6 * 60 * 60_000,
+  basta: 5 * 60_000,
+  davanti: 2 * 60_000,
+  irraggiungibile: 60_000,
+});
 /* Com'e' il logo dell'accensione, a parole. */
 const PAROLE_DEL_LOGO = Object.freeze({
   diritto: "c'e' il logo GdAHome",
@@ -1298,13 +1306,79 @@ export class Pannelli {
 
   /* Il giro: poco dopo l'avvio — un add-on appena aggiornato porta pezzi
    * nuovi — e poi ogni tante ore. Non tiene sveglio il processo. */
-  avviaIlGiro({ primaDopo = 2 * 60_000, ogni = 6 * 60 * 60_000 } = {}) {
+  avviaIlGiro({ primaDopo = 2 * 60_000, ogni = 6 * 60 * 60_000, guardia = 30_000 } = {}) {
     const giro = () =>
       this.controllaGliAggiornamenti().catch(() => {
         /* Un giro andato male non ferma i successivi. */
       });
     setTimeout(giro, primaDopo).unref?.();
     setInterval(giro, ogni).unref?.();
+    /* E il guardiano dell'accensione dello Shelly, ogni mezzo minuto. */
+    setInterval(() => this.guardaLeAccensioni().catch(() => {}), guardia).unref?.();
+  }
+
+  /* ─── Il guardiano dell'accensione dello Shelly ───
+   *
+   * Lo Shelly Wall Display, all'accensione, ferma GdAHome
+   * (`Installatore.riportaDopoLAccensione`): qui si guardano i pannelli
+   * leggeri abbinati che non sono collegati alla casa, e a quelli col
+   * software dello Shelly si riapre GdAHome. Uno alla volta, mai durante un
+   * lavoro. Per ogni pannello si ricorda l'accensione (`boot_id`), quante
+   * volte la si e' riaperta, e se poi GdAHome si e' collegata: da li', per
+   * quell'accensione, non si tocca piu' niente — chi apre lo Shelly apposta
+   * non viene riportato indietro. */
+  async guardaLeAccensioni() {
+    if (this._guardando) return [];
+    this._guardando = true;
+    this._accensioni ??= new Map();
+    const fatti = [];
+    try {
+      for (const pannello of this.archivio.dati.pannelli) {
+        if (pannello.percorso !== "leggero" || pannello.stato !== "pronto" || !pannello.dispositivo)
+          continue;
+        if (this._occupato(pannello.id) || this._inViaggio?.has(pannello.id)) continue;
+        const ricordo = this._accensioni.get(pannello.id);
+        const { acceso } = this._accesoAdesso(pannello);
+        if (acceso !== false) {
+          /* Collegato: per questa accensione il lavoro e' fatto. */
+          if (acceso === true && ricordo) ricordo.collegato = true;
+          continue;
+        }
+        if (typeof this.installatore?.riportaDopoLAccensione !== "function") continue;
+        /* Non si bussa al pannello ogni mezzo minuto per niente: dopo un
+         * «non e' uno Shelly» o un «basta» si riguarda piu' in la'. */
+        this._guardaDopo ??= new Map();
+        if (this.adesso() < (this._guardaDopo.get(pannello.id) || 0)) continue;
+        const { esito, avvio } = await this.installatore.riportaDopoLAccensione(
+          pannello.indirizzo,
+          {
+            volteGia: (quale) =>
+              ricordo && ricordo.avvio === quale
+                ? ricordo.collegato
+                  ? Infinity
+                  : ricordo.volte
+                : 0,
+          },
+        );
+        if (esito === "riportata") {
+          const stesso = ricordo && ricordo.avvio === avvio;
+          this._accensioni.set(pannello.id, {
+            avvio,
+            volte: stesso ? ricordo.volte + 1 : 1,
+            collegato: false,
+          });
+          console.info(
+            `[pannelli] ${pannello.nome || pannello.id}: lo Shelly si era ripreso lo schermo all'accensione, riaperta GdAHome`,
+          );
+          fatti.push(pannello.id);
+        }
+        this._guardaDopo.set(pannello.id, this.adesso() + (PAUSA_DEL_GUARDIANO[esito] || 0));
+        if (esito !== "irraggiungibile") await this._staccaSeLibero(pannello);
+      }
+    } finally {
+      this._guardando = false;
+    }
+    return fatti;
   }
 
   /* ─── Il riavvio seguito ───

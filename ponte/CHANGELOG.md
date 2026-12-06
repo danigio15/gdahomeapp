@@ -16,6 +16,21 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 1.19.101
 
+- **Shelly Wall Display X2: all'accensione GdAHome la riapre l'add-on.**
+  Sullo Shelly X2 (Android 8.1), il software dello Shelly appena parte
+  chiude a forza le app degli altri, GdAHome compresa. Un'app chiusa così
+  Android non la riavvia più da sola, e nessuna delle strade provate da
+  dentro il pannello poteva funzionare. Lo stesso comportamento l'ha visto
+  chi usa altre app su questo pannello. Adesso l'add-on controlla ogni
+  mezzo minuto i pannelli Shelly che non sono collegati alla casa: se il
+  pannello è acceso da almeno 50 secondi e davanti non c'è GdAHome, la
+  riapre, come faceva a mano «Aggiorna il software». Lo fa al più tre volte
+  per accensione, e non più quando GdAHome si è collegata: chi poi apre lo
+  Shelly apposta non viene riportato indietro.
+- **«Riavvia»: «tornato» quando la plancia si vede.** La console diceva «Il
+  pannello è tornato in 34 s» appena l'app si ricollegava alla casa, mentre
+  sul pannello c'era ancora la barra di caricamento per altri dieci secondi.
+  Adesso aspetta che l'app dica che la plancia è a schermo.
 - **Pannello a muro, la «Cornice foto» non sparisce più.** Dopo un
   aggiornamento o un riavvio il collegamento del pannello col ponte ci mette
   un po' a tornare: la prima richiesta dell'elenco delle foto andava a vuoto,

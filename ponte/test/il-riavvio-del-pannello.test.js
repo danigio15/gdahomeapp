@@ -44,7 +44,9 @@ function tempoFinto() {
  *  - `android`: quando `sys.boot_completed` e' 1;
  *  - `app`: quando GdAHome Muro rientra nella casa (Infinity: mai).
  * `adbCade: false` e' il pannello il cui ADB non si vede cadere: risponde
- * sempre, e l'uptime riparte da capo. Ogni comando costa un po' di tempo. */
+ * sempre, e l'uptime riparte da capo. `siVede`: quando nel registro del
+ * pannello compare «la plancia si vede» (`null`: il registro non si legge).
+ * Ogni comando costa un po' di tempo. */
 function pannelloFinto(tempo, opzioni = {}) {
   const {
     giu = 2,
@@ -53,6 +55,7 @@ function pannelloFinto(tempo, opzioni = {}) {
     app = 46,
     adbCade = true,
     accesoDaPrima = 7200,
+    siVede = null,
   } = opzioni;
   const comandi = [];
   const fasiViste = [];
@@ -94,6 +97,8 @@ function pannelloFinto(tempo, opzioni = {}) {
         const d = dalComando();
         const uptime = accesoDa().toFixed(2);
         if (comando.startsWith("cut -d")) return `${uptime}\n`;
+        if (comando.startsWith("logcat -d") && comando.includes("la plancia si vede"))
+          return siVede == null ? "" : `${d >= siVede ? 1 : 0}\n`;
         if (comando.startsWith("getprop sys.boot_completed"))
           return `${d >= android ? "1" : ""}\n${uptime}\n`;
         return "";
@@ -148,6 +153,26 @@ async function riavviaEAspetta(pannelli, id = "pm_cucina") {
   return { risposta, vista: await risposta.finito };
 }
 
+test("tornato quando la plancia si vede, non quando l'app ritrova la casa", async () => {
+  /* «Dice che si e' riavviato, invece il pannello aveva ancora la barra in
+   * caricamento: dopo altri 10 secondi si e' avviato.» L'app rientra a 46 s,
+   * la plancia si vede a 56. */
+  const b = banco({ app: 46, siVede: 56 });
+  try {
+    const { vista } = await riavviaEAspetta(b.pannelli);
+    assert.equal(vista.fase, "tornato");
+    const rientro = Math.round((b.finto.quandoRientra() - T0) / 1000);
+    const si = Math.round((b.finto.quandoComando() - T0) / 1000) + 56;
+    assert.ok(vista.durate.tornato > rientro, `${vista.durate.tornato} <= ${rientro}`);
+    assert.ok(
+      vista.durate.tornato >= si && vista.durate.tornato <= si + 4,
+      `tornato ${vista.durate.tornato}, la plancia a ${si}`,
+    );
+  } finally {
+    b.fine();
+  }
+});
+
 test("il riavvio si segue: si spegne, Android si accende, GdAHome si apre, e quanto ci ha messo", async () => {
   const b = banco();
   try {
@@ -193,7 +218,9 @@ test("il riavvio si segue: si spegne, Android si accende, GdAHome si apre, e qua
     const scritture = b.finto.comandi.filter(
       (c) =>
         c !== "connetti" &&
-        !/^cut -d|^getprop sys\.boot_completed|reboot|setprop persist\.adb\.tcp\.port 5555/.test(c),
+        !/^cut -d|^getprop sys\.boot_completed|^logcat -d|reboot|setprop persist\.adb\.tcp\.port 5555/.test(
+          c,
+        ),
     );
     assert.deepEqual(scritture, []);
     const controlli = b.finto.comandi.filter((c) => c.startsWith("getprop sys.boot_completed"));

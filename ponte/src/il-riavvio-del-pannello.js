@@ -301,13 +301,51 @@ export async function seguiIlRiavvio({
       return riavvio;
     }
     if (quando) {
-      riavvio.tornato({ il: quando });
+      /* Il filo c'e', ma la plancia puo' essere ancora sotto la barra
+       * d'avvio: «dice che si e' riavviato, invece il pannello aveva ancora
+       * la barra in caricamento, dopo altri 10 secondi si e' avviato». Si
+       * aspetta che l'app dica che la plancia si vede. */
+      const vista = await aspettaLaPlancia({ adb, indirizzo, adesso, dorme, pausa });
+      riavvio.tornato({ il: vista ?? quando });
       return riavvio;
     }
     if (adesso() - dallApp >= scadenza) {
       riavvio.fermo(FERMO.app);
       return riavvio;
     }
+    await dorme(pausa);
+  }
+}
+
+/* La plancia si vede: GdAHome Muro lo scrive nel registro del pannello
+ * («GdAHome Muro: la plancia si vede», `plancia_vera.dart`), quando la pagina
+ * lo dice o quando scade il velo. Dopo un'accensione il registro e' tutto di
+ * questo avvio, ed e' corto: leggerlo per qualche secondo costa poco. Torna
+ * l'ora in cui la si e' vista; `null` se il registro non si legge (si resta
+ * col filo, come prima). Non aspetta piu' di `entro`: passato quello, la
+ * plancia e' tornata adesso. */
+export const ATTESA_DELLA_PLANCIA = 60_000;
+async function aspettaLaPlancia({
+  adb,
+  indirizzo,
+  adesso,
+  dorme,
+  pausa,
+  entro = ATTESA_DELLA_PLANCIA,
+}) {
+  const dal = adesso();
+  for (;;) {
+    const detto = await adb
+      .shell(indirizzo, "logcat -d 2>/dev/null | grep -c 'GdAHome Muro: la plancia si vede'", {
+        root: false,
+        attesa: 8_000,
+        pazienza: 0,
+      })
+      .catch(() => "");
+    const quante = String(detto ?? "").trim();
+    if (!/^\d+$/.test(quante)) return null;
+    if (Number(quante) > 0) return adesso();
+    if (adesso() - dal >= entro) return adesso();
     await dorme(pausa);
   }
 }

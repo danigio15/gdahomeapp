@@ -138,6 +138,12 @@ export const CERCA_LO_ZIGBEE = [
 /* Il software dello Shelly Wall Display: dove c'e', GdAHome Muro fissa la
  * home persistente (`_laCasaFissa`). */
 const PRODUTTORI_SHELLY = Object.freeze(["cloud.shelly.stargate", "com.shelly.launcher"]);
+/* Il guardiano dell'accensione dello Shelly (`riportaDopoLAccensione`): da
+ * quanti secondi di acceso si riapre GdAHome (lo Shelly ferma le altre app
+ * appena parte, nel primo mezzo minuto), e quante volte al piu' per
+ * accensione. */
+export const ATTESA_DOPO_L_ACCENSIONE = 50;
+export const VOLTE_PER_ACCENSIONE = 3;
 
 /* Accende o spegne lo Zigbee nelle preferenze di GdAHome OS: si ferma GdAHome
  * OS (che non le riscriva), si tolgono le due righe e si rimettono, si
@@ -1422,6 +1428,60 @@ export class Installatore {
     const esito = `${proprietaria.split("\n").pop() || "dpm muto"} · ${detto}`;
     this._laCasa.set(indirizzo, esito);
     return esito;
+  }
+
+  /* ─── Il guardiano dell'accensione dello Shelly ───
+   *
+   * «Rimane su Shelly, lo butto via.» Sullo Shelly Wall Display X2 (Unisoc,
+   * Android 8.1) il software dello Shelly, che gira come sistema, appena
+   * parte all'accensione ferma a forza le app degli altri: GdAHome OS e
+   * GdAHome Muro restano «ferme», e un'app ferma Android non la sveglia
+   * piu' — ne' l'avviso dell'accensione, ne' le sveglie, ne' la home fissa
+   * (lo stesso lo ha visto chi mette ShellyElevate su questo pannello).
+   * Dentro il pannello niente di nostro sopravvive a quel momento.
+   *
+   * Da fuori si': un minuto dopo l'accensione lo Shelly ha finito, e aprire
+   * GdAHome da ADB funziona e resta (e' quello che faceva «Aggiorna il
+   * software» a mano). Lo fa l'add-on da solo: un pannello leggero col
+   * software dello Shelly, abbinato e non collegato alla casa, si guarda; se
+   * e' acceso da almeno `ATTESA_DOPO_L_ACCENSIONE` secondi e davanti non c'e'
+   * GdAHome, la si apre. Al piu' `volteGia` volte per accensione (il segno
+   * dell'accensione e' il `boot_id` di Linux): se poi qualcuno apre lo Shelly
+   * apposta, lo si lascia stare.
+   *
+   * Torna `{ esito, avvio }`: «irraggiungibile», «non-shelly», «davanti»,
+   * «presto», «basta» o «riportata». */
+  async riportaDopoLAccensione(indirizzo, { volteGia = () => 0 } = {}) {
+    if (typeof this.adb.connetti === "function") {
+      const su = await this.adb.connetti(indirizzo).catch(() => false);
+      if (!su) return { esito: "irraggiungibile", avvio: "" };
+    }
+    const letto = await this.adb
+      .shell(
+        indirizzo,
+        `cat /proc/sys/kernel/random/boot_id; cut -d' ' -f1 /proc/uptime; pm path ${PRODUTTORI_SHELLY[0]} 2>/dev/null; pm path ${PRODUTTORI_SHELLY[1]} 2>/dev/null; dumpsys activity activities 2>/dev/null | grep -m1 -E 'mResumedActivity|mFocusedActivity'`,
+        { root: false, attesa: 8_000, pazienza: 0 },
+      )
+      .catch(() => null);
+    if (letto == null) return { esito: "irraggiungibile", avvio: "" };
+    const righe = String(letto)
+      .split("\n")
+      .map((r) => r.trim());
+    const avvio = /^[0-9a-f-]{8,}$/i.test(righe[0] || "") ? righe[0] : "";
+    const acceso = Number.parseFloat(righe[1]);
+    if (!String(letto).includes("package:")) return { esito: "non-shelly", avvio };
+    const davanti = /m(?:Resumed|Focused)Activity[^\n]*/.exec(String(letto))?.[0] || "";
+    if (/com\.gdahome\./.test(davanti)) return { esito: "davanti", avvio };
+    if (!(acceso >= ATTESA_DOPO_L_ACCENSIONE)) return { esito: "presto", avvio };
+    if (volteGia(avvio) >= VOLTE_PER_ACCENSIONE) return { esito: "basta", avvio };
+    await this.adb
+      .shell(
+        indirizzo,
+        "am start -a android.intent.action.MAIN -c android.intent.category.HOME -n com.gdahome.os/.ui.AvvioActivity",
+        { root: false, attesa: 8_000 },
+      )
+      .catch(() => {});
+    return { esito: "riportata", avvio };
   }
 
   /* Prima di togliere GdAHome Muro: la home persistente via, e GdAHome Muro
