@@ -3805,9 +3805,17 @@ export class Installatore {
       /* Il ritocco e' del sistema: su un pannello leggero non c'e' niente da
        * ritoccare, e senza root non si potrebbe. Li' si rimettono le sue
        * impostazioni (home, schermo acceso), che un utente puo' aver cambiato. */
+      /* E GdAHome davanti: sullo Shelly, se il suo software si e' ripreso lo
+       * schermo, «Aggiorna il software» riporta GdAHome senza riavviare. */
       const ritocco =
         percorso === "leggero"
-          ? await this._impostazioniLeggere(indirizzo).then(() => ({ fatto: true, tolte: [] }))
+          ? await this._impostazioniLeggere(indirizzo)
+              .then(() =>
+                this.adb
+                  .shell(indirizzo, "am start -n com.gdahome.os/.ui.AvvioActivity", { root: false })
+                  .catch(() => {}),
+              )
+              .then(() => ({ fatto: true, tolte: [] }))
           : await this._colTempo(fase(2), "Tolgo quello che resta di Sonoff…", 30_000, () =>
               this._ritocca(indirizzo),
             );
@@ -4629,6 +4637,18 @@ export class Installatore {
       "logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit' | grep -v 'prossimit[^ ]* misura' | tail -n 20; echo '-- le ultime misure:'; logcat -d 2>/dev/null | grep 'GdAHome Muro: prossimit[^ ]* misura' | tail -n 8",
     );
     await chiedi("Sullo schermo", "dumpsys window | grep -m1 mCurrentFocus");
+    /* La schermata home che Android apre adesso, e chi disegna sopra le
+     * altre app. Sullo Shelly, aperto il suo software dalle «Informazioni»,
+     * all'accensione tornava lo Shelly; e sopra GdAHome restava un
+     * quadratino che pulsa, in alto a destra: qui si vede di chi e'. */
+    await chiedi(
+      "La schermata home",
+      "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tail -n 1",
+    );
+    await chiedi(
+      "Sopra le altre app",
+      "dumpsys window windows 2>/dev/null | grep -E '^ *Window #|mOwnerUid|ty=|mAttrs=' | grep -B1 -E 'ty=(APPLICATION_OVERLAY|SYSTEM_ALERT|PHONE|SYSTEM_OVERLAY|TOAST|2038|2003|2006|2002)' | grep -v -E 'com\\.gdahome|^--' | head -n 16; echo '-- permessi di disegnare sopra:'; for p in $(pm list packages 2>/dev/null | sed 's/^package://' | grep -i -E 'shelly|stargate'); do echo \"$p: $(appops get $p SYSTEM_ALERT_WINDOW 2>/dev/null | head -n 1)\"; done",
+    );
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
      * dopo la pulizia («NSPanelTools» sul Corridoio) si vede qui, col suo
      * nome vero. E chi e' amministratore del dispositivo: Android non lo

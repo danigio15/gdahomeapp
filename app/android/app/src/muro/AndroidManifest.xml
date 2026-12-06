@@ -41,7 +41,18 @@
         <package android:name="com.shelly.launcher" />
     </queries>
 
+    <!-- Acceso il pannello, GdAHome torna davanti se lo Shelly ha preso lo
+         schermo (`rete/AllAccensione.kt`). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application>
+        <receiver
+            android:name="com.gdahome.gdahome.rete.AllAccensione"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <service
             android:name="com.gdahome.gdahome.auto.GdahomeCarAppService"
             tools:node="remove" />

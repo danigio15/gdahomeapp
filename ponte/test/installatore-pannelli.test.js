@@ -977,6 +977,11 @@ test("aggiornare un pannello leggero non fa il ritocco di sistema", async () => 
     const comandi = adb.fatti.map(([c]) => c);
     assert.ok(!comandi.some((c) => c.includes("gda-ritocco.sh")));
     assert.ok(comandi.includes("cmd package set-home-activity com.gdahome.os/.ui.AvvioActivity"));
+    /* E GdAHome torna davanti, dopo aver rimesso la home: lo Shelly che si
+     * era ripreso lo schermo non resta sopra. */
+    const casa = comandi.indexOf("cmd package set-home-activity com.gdahome.os/.ui.AvvioActivity");
+    const davanti = comandi.indexOf("am start -n com.gdahome.os/.ui.AvvioActivity");
+    assert.ok(davanti > casa, "GdAHome si riapre dopo aver rimesso la home");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

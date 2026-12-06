@@ -14,6 +14,21 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.97
+
+- **Shelly Wall Display, all'accensione torna GdAHome.** Aperto il
+  software dello Shelly dalle «Informazioni» (per l'ADB), spegnendo e
+  riaccendendo il pannello restava lo Shelly, e senza tasti da lì non si
+  tornava. Adesso, acceso il pannello, GdAHome Muro guarda chi c'è davanti
+  e, se è lo Shelly, riapre GdAHome: più volte nei primi due minuti, perché
+  lo Shelly può tornare sopra. Solo dove c'è il software dello Shelly.
+- **«Aggiorna il software» riporta GdAHome davanti** sui pannelli installati
+  accanto al software del produttore: rimessa la schermata home, la riapre
+  subito, senza dover riavviare.
+- **Diagnosi del pannello:** due voci nuove, «La schermata home» (quale apre
+  Android adesso) e «Sopra le altre app» (chi disegna sopra GdAHome, come il
+  quadratino che pulsa in alto a destra sullo Shelly).
+
 ## 1.19.96
 
 - **Pannelli a muro, la copia che si fermava a un passo dalla fine.** Sullo
