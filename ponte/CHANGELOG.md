@@ -14,6 +14,18 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.96
+
+- **Pannelli a muro, la copia che si fermava a un passo dalla fine.** Sullo
+  Shelly Wall Display la copia arrivava a «24 MB di 24 MB» e poi diceva «la
+  sua rete non regge» (GdAHome OS si fermava allo stesso modo a 3 MB). Gli
+  ultimi byte erano ancora in viaggio quando l'add-on chiudeva il
+  collegamento, e ogni ripresa, che manda solo la coda, la perdeva di
+  nuovo. Adesso il collegamento resta aperto finché sul pannello non è
+  arrivato tutto. E se la copia si ferma lo stesso vicino alla fine, la si
+  rifà intera con `adb push`, che i byte li conta: a quel punto la rete ha
+  già dimostrato di reggere.
+
 ## 1.19.95
 
 - **Pannelli a muro, «Acceso adesso» come nei Telefoni.** Un pannello

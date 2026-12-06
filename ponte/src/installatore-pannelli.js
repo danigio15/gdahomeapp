@@ -3932,12 +3932,29 @@ export class Installatore {
             `La copia di ${nome} verso il pannello non e' finita in ${Math.max(1, Math.round(this.copiaAlMassimo / 60_000))} minuti (${quanto}): la sua rete e' troppo lenta. Quello che e' arrivato resta sul pannello: il prossimo Aggiorna riprende da li'.`,
           );
         /* `adb push` ricomincia da zero e cancella quello che c'e': solo se
-         * per le strade che riprendono non e' passato nemmeno un byte. */
-        if (riprende && stato.da > 0)
+         * per le strade che riprendono non e' passato nemmeno un byte, o se
+         * si sono fermate a un passo dalla fine. Li' la rete ha gia' portato
+         * quasi tutto, e ricominciare costa poco: e' la coda che non arriva
+         * («arrivati 24 MB di 24 MB»), e `adb push` i byte li conta. */
+        const quasi = stato.da >= misura * 0.9;
+        if (riprende && stato.da > 0 && !quasi)
           throw perUtente(
             `La copia di ${nome} verso il pannello si ferma (${quanto}): la sua rete non regge. Riavvialo (⋯ › Riavvia) e poi premi Aggiorna: riprende da dove e' arrivata.`,
           );
-        await this._spingiConAdb(indirizzo, locale, remoto, misura, nome, dice, partito);
+        if (quasi)
+          dice(
+            `La copia di ${nome} si e' fermata a un passo dalla fine: la rifaccio intera con adb push…`,
+            0,
+          );
+        await this._spingiConAdb(
+          indirizzo,
+          locale,
+          remoto,
+          misura,
+          nome,
+          dice,
+          quasi ? Date.now() : partito,
+        );
       }
     }
     if (riprende) await this._controllaLImpronta(indirizzo, remoto, nome, stato);
@@ -4067,6 +4084,7 @@ export class Installatore {
     let visti = da;
     let dal = Date.now();
     let fermo = false;
+    let chiusoPrima = false;
     for (;;) {
       await dorme(finito ? this.passoDellaBarra / 2 : this.passoDellaBarra);
       const byte = await this._misuraSulPannello(indirizzo, remoto);
@@ -4079,6 +4097,15 @@ export class Installatore {
         );
       }
       if (visti >= misura || rotto) break;
+      /* Mandato tutto, e la coda sul pannello non cresce piu': si chiude il
+       * collegamento (c'e' chi scrive gli ultimi byte solo alla chiusura) e
+       * si guarda ancora, col tempo di prima. */
+      if (finito && !chiusoPrima && esito?.chiudi && Date.now() - dal > this.copiaFerma / 3) {
+        chiusoPrima = true;
+        esito.chiudi();
+        dal = Date.now();
+        continue;
+      }
       if (Date.now() - dal > this.copiaFerma || Date.now() >= stato.fino) {
         fermo = true;
         break;

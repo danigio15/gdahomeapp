@@ -266,7 +266,7 @@ test("appendi: chi guarda la copia la ferma (causa «fermo»), e un pannello sta
     const locale = join(dir, "pezzo.apk");
     writeFileSync(locale, Buffer.alloc(1000, 1));
     let uccisi = 0;
-    /* Un adb che prende i byte e non finisce mai. */
+    /* Un adb che prende il primo pezzo e poi non ne vuole altri. */
     const appeso = new Adb({
       avvia: () => {
         const p = new EventEmitter();
@@ -274,7 +274,7 @@ test("appendi: chi guarda la copia la ferma (causa «fermo»), e un pannello sta
         p.kill = () => {
           uccisi += 1;
         };
-        p.stdin = Object.assign(new EventEmitter(), { write: () => true, end: () => {} });
+        p.stdin = Object.assign(new EventEmitter(), { write: () => false, end: () => {} });
         return p;
       },
       chiave: null,
@@ -305,6 +305,45 @@ test("appendi: chi guarda la copia la ferma (causa «fermo»), e un pannello sta
       () => staccato.appendi("10.0.0.7", locale, "/data/local/tmp/x"),
       (e) => e.causa === "staccato",
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("appendi: mandato tutto, l'ingresso resta aperto finche' chi chiama non chiude (la coda non si taglia)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "accoda-"));
+  try {
+    const locale = join(dir, "pezzo.apk");
+    writeFileSync(locale, Buffer.alloc(5000, 7));
+    let chiusi = 0;
+    let ricevuti = 0;
+    const adb = new Adb({
+      avvia: () => {
+        const p = new EventEmitter();
+        p.stderr = new EventEmitter();
+        p.kill = () => {};
+        p.stdin = Object.assign(new EventEmitter(), {
+          write: (pezzo) => {
+            ricevuti += pezzo.length;
+            return true;
+          },
+          end: () => {
+            chiusi += 1;
+          },
+        });
+        return p;
+      },
+      chiave: null,
+    });
+    const esito = await adb.appendi("10.0.0.7", locale, "/data/local/tmp/gda-x.apk");
+    assert.equal(esito.byte, 5000);
+    assert.equal(ricevuti, 5000);
+    /* Sullo Shelly chiudere subito tagliava gli ultimi byte in viaggio. */
+    assert.equal(chiusi, 0);
+    assert.equal(JSON.stringify(esito), '{"byte":5000}');
+    esito.chiudi();
+    esito.chiudi();
+    assert.equal(chiusi, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1006,8 +1006,9 @@ export class Adb {
    * cancella quello che era arrivato; qui quello che e' arrivato resta, e il
    * giro dopo manda solo quello che manca. Torna { byte } quando adb ha preso
    * tutto: gli ultimi byte sono ancora in viaggio, e che siano arrivati lo
-   * guarda chi chiama, dalla misura sul pannello. `segnale` (un AbortSignal)
-   * la ferma: causa «fermo». */
+   * guarda chi chiama, dalla misura sul pannello, poi chiude con
+   * `esito.chiudi()` (da sola dopo un minuto). `segnale` (un AbortSignal) la
+   * ferma: causa «fermo». */
   appendi(indirizzo, locale, remoto, { da = 0, attesa = ATTESE.push, segnale = null } = {}) {
     this._preparaLaChiave();
     return new Promise((risolvi, rifiuta) => {
@@ -1028,20 +1029,48 @@ export class Adb {
       let mandati = 0;
       const errori = [];
       const leggi = createReadStream(locale, { start: da });
-      const fine = (errore) => {
+      const uccidi = () => {
+        try {
+          proc.kill?.("SIGKILL");
+        } catch (_e) {
+          /* Gia' morto. */
+        }
+      };
+      /* Si chiude l'ingresso di `cat`, e poco dopo adb se non e' gia' uscito. */
+      let chiuso = false;
+      const chiudi = () => {
+        if (chiuso) return;
+        chiuso = true;
+        clearTimeout(daSola);
+        try {
+          proc.stdin?.end?.();
+        } catch (_e) {
+          /* Gia' chiuso. */
+        }
+        setTimeout(uccidi, 30_000).unref?.();
+      };
+      let daSola = null;
+      const fine = (errore, tutto = false) => {
         if (finito) return;
         finito = true;
         clearTimeout(scade);
         segnale?.removeEventListener?.("abort", ferma);
         leggi.destroy();
         if (errore) {
-          try {
-            proc.kill?.("SIGKILL");
-          } catch (_e) {
-            /* Gia' morto. */
-          }
+          uccidi();
           rifiuta(errore);
-        } else risolvi({ byte: mandati });
+          return;
+        }
+        const esito = { byte: mandati };
+        /* Mandato tutto: il collegamento resta aperto finche' chi chiama non
+         * ha visto la misura giusta sul pannello, e solo allora lo chiude
+         * (`chiudi`). Fuori dal JSON. */
+        if (tutto) {
+          daSola = setTimeout(chiudi, 60_000);
+          daSola.unref?.();
+          Object.defineProperty(esito, "chiudi", { value: chiudi, enumerable: false });
+        }
+        risolvi(esito);
       };
       const ferma = () => fine(new ErroreAdb("la copia e' stata fermata", { causa: "fermo" }));
       const scade = setTimeout(
@@ -1077,7 +1106,12 @@ export class Adb {
       leggi.on("error", (e) =>
         fine(new ErroreAdb(`non riesco a leggere ${locale}: ${e.message}`, { causa: "file" })),
       );
-      leggi.on("end", () => proc.stdin.end());
+      /* Letto tutto: **non** si chiude subito l'ingresso. Sullo Shelly Wall
+       * Display la copia si fermava sempre poco prima della fine («arrivati
+       * 24 MB di 24 MB», GdAHome OS a 3 MB): chiudere appena consegnato
+       * l'ultimo pezzo ad adb tagliava la coda ancora in viaggio, e ogni
+       * ripresa, che manda solo la coda, la perdeva di nuovo. */
+      leggi.on("end", () => fine(null, true));
       proc.on("close", (codice) => {
         const testo = Buffer.concat(errori).toString("utf8");
         if (codice !== 0 || perche(testo))
