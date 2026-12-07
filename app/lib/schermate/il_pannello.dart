@@ -1,4 +1,5 @@
-/// Le impostazioni del pannello a muro: Wi-Fi, Schermo, Suono, Zigbee e
+/// Le impostazioni del pannello a muro: Zigbee, Impostazioni pannello (con
+/// dentro Wi-Fi, schermo, suono, data e ora e le pagine di Android) e
 /// Informazioni, le voci del gruppo «Pannello» del menu (`menu.dart`).
 ///
 /// «Dobbiamo rivedere completamente il menu laterale: anche per poter
@@ -7,8 +8,10 @@
 ///
 /// Da dove vengono le cose:
 ///  - Wi-Fi, schermo, suono, modello: da Android, sul canale `gdahome/pannello`
-///    (`android/app/src/muro/.../rete/IlPannello.kt`). «Cambia rete» apre la
-///    scelta delle reti di Android, che sul pannello resta apposta.
+///    (`android/app/src/muro/.../rete/IlPannello.kt`). «Cambia rete» e gli
+///    altri tasti aprono la pagina di Android della stessa cosa.
+///  - Impostazioni pannello: l'ora e il fuso del pannello, e le pagine delle
+///    Impostazioni di Android, aperte da qui (`IlPannello.PAGINE`).
 ///  - Zigbee e riavvio: dalla casa (`ponte/pannello`), perche' li fa l'add-on,
 ///    che il pannello lo tiene con l'ADB: GdAHome OS espone il chip Zigbee in
 ///    rete, e riavviare vuole i permessi di sistema.
@@ -47,6 +50,28 @@ class StatoDelPannello {
       [detto['produttore'], detto['modello']].whereType<String>().join(' ');
   String? get android => detto['android'] as String?;
 
+  /// L'ora del pannello, come la sa Android, nel suo fuso.
+  DateTime? get ora {
+    final ms = (detto['ora'] as num?)?.toInt();
+    if (ms == null) return null;
+    final scarto = (detto['scarto'] as num?)?.toInt() ?? 0;
+    return DateTime.fromMillisecondsSinceEpoch(ms + scarto, isUtc: true);
+  }
+
+  /// Il fuso del pannello («Europe/Rome»), e lo scarto da Greenwich.
+  String? get fuso => detto['fuso'] as String?;
+  Duration get scarto =>
+      Duration(milliseconds: ((detto['scarto'] as num?) ?? 0).toInt());
+
+  /// «Data e ora automatiche» di Android: `null` se il pannello non lo dice.
+  bool? get oraAutomatica => detto['oraAutomatica'] as bool?;
+
+  /// Le pagine delle Impostazioni di Android che questo pannello ha
+  /// (`IlPannello.PAGINE`); `null` se non lo dice (un'app di prima): allora
+  /// si provano tutte.
+  Set<String>? get pagine =>
+      (detto['pagine'] as List?)?.whereType<String>().toSet();
+
   /// Il segnale detto a parole, come lo direbbe una persona.
   String get comeVaIlSegnale {
     final s = segnale;
@@ -68,7 +93,7 @@ class SchermataDelPannello extends StatefulWidget {
 
   final Collegamento collegamento;
 
-  /// Quale voce del menu: Wi-Fi, Schermo, Suono, Zigbee o Informazioni.
+  /// Quale voce del menu: Zigbee, Impostazioni pannello o Informazioni.
   final Sezione parte;
 
   final bool visibile;
@@ -176,10 +201,8 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
             ),
           ),
         switch (widget.parte) {
-          Sezione.wifiDelPannello => _ilWifi(stato),
-          Sezione.schermoDelPannello => _loSchermo(stato),
-          Sezione.suonoDelPannello => _ilSuono(stato),
           Sezione.zigbeeDelPannello => _loZigbee(),
+          Sezione.impostazioniDelPannello => _leImpostazioni(stato),
           _ => _leInformazioni(stato),
         },
       ],
@@ -215,33 +238,33 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                 title: Text(rete),
                 subtitle: dettagli.isEmpty ? null : Text(dettagli),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.tonalIcon(
-                    icon: const Icon(Icons.wifi_find_rounded),
-                    onPressed: () => _canale.invokeMethod('apriWifi'),
-                    label: Text(
-                      inLingua(it: 'Cambia rete', en: 'Change network'),
-                    ),
-                  ),
-                ),
+              _versoAndroid(
+                'wifi',
+                Icons.wifi_find_rounded,
+                inLingua(it: 'Cambia rete', en: 'Change network'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          inLingua(
-            it: '«Cambia rete» apre la scelta delle reti di Android: scegli la rete, scrivi la password, e torna indietro. Se lo schermo non ha la freccia per tornare, fra tre minuti GdAHome torna davanti da sola.',
-            en: '“Change network” opens Android\'s network list: pick the network, type the password, and come back. If the screen has no back arrow, GdAHome comes back to the front by itself in three minutes.',
-          ),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
       ],
     );
   }
+
+  /// Il tasto che porta alla pagina di Android della stessa cosa, sotto le
+  /// righe di una scheda: «Cambia rete», «Altre impostazioni dello schermo»…
+  Widget _versoAndroid(String pagina, IconData icona, String scritta) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonalIcon(
+            key: Key('pannello-android-$pagina'),
+            icon: Icon(icona),
+            onPressed: () => _apriAndroid(pagina),
+            label: Text(scritta),
+          ),
+        ),
+      );
 
   Widget _loSchermo(StatoDelPannello? stato) {
     final luminosita = stato?.luminosita ?? 128;
@@ -296,6 +319,11 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
                       }
                     : null,
               ),
+              _versoAndroid(
+                'schermo',
+                Icons.tune_rounded,
+                inLingua(it: 'Spegnimento e carattere', en: 'Sleep and font'),
+              ),
             ],
           ),
         ),
@@ -323,24 +351,33 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
         Insegna(inLingua(it: 'Suono', en: 'Sound')),
         Scheda(
           padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
-          child: ListTile(
-            leading: const Cerchietto(icona: Icons.volume_up_rounded),
-            title: Text(inLingua(it: 'Volume', en: 'Volume')),
-            subtitle: Slider(
-              key: const Key('pannello-volume'),
-              value: volume.toDouble(),
-              min: 0,
-              max: massimo.toDouble(),
-              divisions: massimo,
-              onChanged: (v) => setState(
-                () => _stato = StatoDelPannello({
-                  ...?stato?.detto,
-                  'volume': v.round(),
-                }),
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Cerchietto(icona: Icons.volume_up_rounded),
+                title: Text(inLingua(it: 'Volume', en: 'Volume')),
+                subtitle: Slider(
+                  key: const Key('pannello-volume'),
+                  value: volume.toDouble(),
+                  min: 0,
+                  max: massimo.toDouble(),
+                  divisions: massimo,
+                  onChanged: (v) => setState(
+                    () => _stato = StatoDelPannello({
+                      ...?stato?.detto,
+                      'volume': v.round(),
+                    }),
+                  ),
+                  onChangeEnd: (v) => _canale.invokeMethod('volume', v.round()),
+                ),
+                trailing: Text('${(volume * 100 / massimo).round()}%'),
               ),
-              onChangeEnd: (v) => _canale.invokeMethod('volume', v.round()),
-            ),
-            trailing: Text('${(volume * 100 / massimo).round()}%'),
+              _versoAndroid(
+                'suono',
+                Icons.music_note_rounded,
+                inLingua(it: 'Suonerie e toni', en: 'Ringtones and tones'),
+              ),
+            ],
           ),
         ),
       ],
@@ -402,6 +439,251 @@ class _StatoDellaSchermata extends State<SchermataDelPannello> {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+
+  /// Apre una pagina delle Impostazioni di Android (`IlPannello.PAGINE`).
+  /// Se il pannello non ce l'ha, lo dice.
+  Future<void> _apriAndroid(String pagina) async {
+    bool aperta = false;
+    try {
+      aperta =
+          await _canale.invokeMethod<bool>('apriImpostazioni', pagina) ?? false;
+    } on PlatformException catch (_) {
+    } on MissingPluginException catch (_) {}
+    if (aperta || !mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          inLingua(
+            it: 'Questa pagina di Android non c\'è su questo pannello.',
+            en: 'This Android page isn\'t on this panel.',
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// «Impostazioni pannello»: tutte le impostazioni del pannello in una
+  /// pagina sola. Wi-Fi, schermo, suono, data e ora, ognuna col suo tasto
+  /// verso la pagina di Android della stessa cosa; sotto, le altre pagine
+  /// delle Impostazioni di Android. Dal campo: «non ha senso che lasci
+  /// suono e schermo e poi le stesse sono dentro», «deve stare tutto li'
+  /// dentro»: prima Wi-Fi, Schermo e Suono erano voci a parte del menu.
+  ///
+  /// Dal campo: «l'orario va rimesso e serve Android». L'ora e il fuso si
+  /// leggono qui, come li sa il pannello: se sono sbagliati si vede subito,
+  /// e «Data e ora» porta dritti alla pagina di Android dove si rimettono.
+  Widget _leImpostazioni(StatoDelPannello? stato) {
+    final t = Theme.of(context).textTheme;
+    final ora = stato?.ora;
+    String due(int n) => n.toString().padLeft(2, '0');
+    final scarto = stato?.scarto ?? Duration.zero;
+    final segno = scarto.isNegative ? '−' : '+';
+    final ore = scarto.inMinutes.abs() ~/ 60,
+        minuti = scarto.inMinutes.abs() % 60;
+    final gmt = 'GMT$segno$ore${minuti == 0 ? '' : ':${due(minuti)}'}';
+    final dettagli = [
+      if (ora != null) '${due(ora.day)}/${due(ora.month)}/${ora.year}',
+      if (stato?.fuso != null) '${stato!.fuso} ($gmt)',
+      if (stato?.oraAutomatica == true)
+        inLingua(it: 'ora dalla rete', en: 'time from the network'),
+      if (stato?.oraAutomatica == false)
+        inLingua(it: 'ora messa a mano', en: 'time set by hand'),
+    ].join(' · ');
+    final pagine = stato?.pagine;
+    Widget voce(String pagina, IconData icona, String titolo, String sotto) {
+      final presente = pagine == null || pagine.contains(pagina);
+      return ListTile(
+        key: Key('android-$pagina'),
+        enabled: presente,
+        leading: Cerchietto(icona: icona),
+        title: Text(titolo),
+        subtitle: Text(
+          presente
+              ? sotto
+              : inLingua(
+                  it: 'Non c\'è su questo pannello',
+                  en: 'Not on this panel',
+                ),
+        ),
+        trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+        onTap: () => _apriAndroid(pagina),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ilWifi(stato),
+        const SizedBox(height: 16),
+        _loSchermo(stato),
+        const SizedBox(height: 16),
+        _ilSuono(stato),
+        const SizedBox(height: 16),
+        Insegna(inLingua(it: 'Data e ora', en: 'Date and time')),
+        Scheda(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                key: const Key('pannello-ora'),
+                leading: const Cerchietto(icona: Icons.schedule_rounded),
+                title: Text(
+                  ora == null ? '—' : '${due(ora.hour)}:${due(ora.minute)}',
+                  style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                subtitle: dettagli.isEmpty ? null : Text(dettagli),
+              ),
+              if (stato?.oraAutomatica == false)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    inLingua(
+                      it:
+                          'Consiglio: in «Data e ora» accendi «Data e ora automatiche» '
+                          'e scegli il fuso orario: il pannello la tiene giusta da solo.',
+                      en:
+                          'Tip: in “Date and time” turn on “Automatic date and time” '
+                          'and pick the time zone: the panel keeps it right by itself.',
+                    ),
+                    style: t.bodySmall,
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.tonalIcon(
+                    key: const Key('pannello-cambia-ora'),
+                    icon: const Icon(Icons.edit_calendar_rounded),
+                    onPressed: () => _apriAndroid('dataOra'),
+                    label: Text(
+                      inLingua(
+                        it: 'Cambia data, ora e fuso',
+                        en: 'Change date, time and zone',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Insegna(
+          inLingua(
+            it: 'Altre impostazioni di Android',
+            en: 'More Android settings',
+          ),
+        ),
+        Scheda(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Column(
+            children: [
+              voce(
+                'tutte',
+                Icons.settings_rounded,
+                inLingua(it: 'Tutte le impostazioni', en: 'All settings'),
+                inLingua(
+                  it: 'La pagina principale di Android',
+                  en: 'Android\'s main page',
+                ),
+              ),
+              voce(
+                'reti',
+                Icons.lan_rounded,
+                inLingua(it: 'Rete e Internet', en: 'Network & internet'),
+                inLingua(
+                  it: 'Ethernet, modalità aereo, VPN',
+                  en: 'Ethernet, airplane mode, VPN',
+                ),
+              ),
+              voce(
+                'bluetooth',
+                Icons.bluetooth_rounded,
+                'Bluetooth',
+                inLingua(it: 'Dispositivi vicini', en: 'Nearby devices'),
+              ),
+              voce(
+                'lingua',
+                Icons.translate_rounded,
+                inLingua(it: 'Lingua', en: 'Language'),
+                inLingua(it: 'Lingua e regione', en: 'Language and region'),
+              ),
+              voce(
+                'tastiera',
+                Icons.keyboard_rounded,
+                inLingua(it: 'Tastiera', en: 'Keyboard'),
+                inLingua(
+                  it: 'Tastiere e inserimento',
+                  en: 'Keyboards and input',
+                ),
+              ),
+              voce(
+                'app',
+                Icons.apps_rounded,
+                'App',
+                inLingua(it: 'App installate', en: 'Installed apps'),
+              ),
+              voce(
+                'memoria',
+                Icons.sd_storage_rounded,
+                inLingua(it: 'Memoria', en: 'Storage'),
+                inLingua(
+                  it: 'Spazio occupato e libero',
+                  en: 'Used and free space',
+                ),
+              ),
+              voce(
+                'accessibilita',
+                Icons.accessibility_new_rounded,
+                inLingua(it: 'Accessibilità', en: 'Accessibility'),
+                inLingua(
+                  it: 'Dimensione del testo, contrasto',
+                  en: 'Text size, contrast',
+                ),
+              ),
+              voce(
+                'sicurezza',
+                Icons.lock_rounded,
+                inLingua(it: 'Sicurezza', en: 'Security'),
+                inLingua(it: 'Blocco schermo', en: 'Screen lock'),
+              ),
+              voce(
+                'sviluppatori',
+                Icons.developer_mode_rounded,
+                inLingua(it: 'Opzioni sviluppatore', en: 'Developer options'),
+                inLingua(it: 'Debug ADB', en: 'ADB debugging'),
+              ),
+              voce(
+                'info',
+                Icons.info_rounded,
+                inLingua(it: 'Info dispositivo', en: 'About device'),
+                inLingua(
+                  it: 'Modello, versione di Android',
+                  en: 'Model, Android version',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          inLingua(
+            it:
+                'Le pagine sono quelle di Android. Fatto quello che serve, torna '
+                'indietro; se lo schermo non ha la freccia per tornare, fra '
+                'cinque minuti GdAHome torna davanti da sola.',
+            en:
+                'These are Android\'s own pages. When you are done, go back; if '
+                'the screen has no back arrow, GdAHome comes back to the front '
+                'by itself in five minutes.',
+          ),
+          style: t.bodySmall,
         ),
       ],
     );

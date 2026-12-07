@@ -1,6 +1,7 @@
 /// Sul pannello a muro il menu non e' quello del telefono: la plancia, le
-/// notifiche (il campanello) e il gruppo «Pannello» con Wi-Fi, Schermo, Suono,
-/// Zigbee e Informazioni. Sul telefono quelle voci non ci sono.
+/// notifiche (il campanello) e il gruppo «Pannello» con Zigbee, Impostazioni
+/// pannello (dentro Wi-Fi, schermo, suono, data e ora, Android) e
+/// Informazioni. Sul telefono quelle voci non ci sono.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -17,15 +18,13 @@ void main() {
     expect(voci, [
       Sezione.plancia,
       Sezione.notifiche,
-      Sezione.wifiDelPannello,
-      Sezione.schermoDelPannello,
-      Sezione.suonoDelPannello,
       Sezione.zigbeeDelPannello,
+      Sezione.impostazioniDelPannello,
       Sezione.ilPannello,
     ]);
     expect(
       voci.where((v) => v.gruppo == GruppoDellaBarra.pannello),
-      hasLength(5),
+      hasLength(3),
     );
   });
 
