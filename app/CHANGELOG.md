@@ -8,6 +8,23 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 1.19.48
+
+- **Navigatore su Android Auto, schede sul margine sinistro.** In guida, coi
+  tasti nascosti, le indicazioni e le info del viaggio restano attaccate al
+  margine sinistro: a lato resta il tasto «+», e Android Auto non sposta più
+  le schede accanto alla colonna del Menu.
+- **Navigatore, la freccia dove sta l'auto.** A macchina ferma la freccia non
+  corre più da sola: una velocità letta minuti prima da Home Assistant o da
+  GdAHome non torna più «fresca», col cruscotto a zero la posizione non
+  avanza, e il GPS fermo non fa più muovere la freccia né la scena 3D.
+- **Navigatore, la prossima area di servizio nelle info del viaggio**, sul
+  telefono e su Android Auto, secondo l'auto: le colonnine all'elettrica, il
+  suo carburante alla termica (GPL e metano solo dove ci sono), tutti e due
+  alla plug-in.
+- **Navigatore, info del viaggio senza meteo**, sul telefono, su Android Auto
+  e su CarPlay.
+
 ## 1.19.47
 
 - **GdAHome Muro, l'accensione del pannello.** Appena acceso, mentre la rete
