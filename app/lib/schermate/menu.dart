@@ -178,7 +178,7 @@ enum Sezione {
    * mostri tutte le impostazioni android.» Sul pannello la casa di Android
    * e' GdAHome, e alle Impostazioni di Android non si arrivava: per
    * rimettere l'ora non c'era strada. */
-  impostazioniDelPannello('impostazioni', pronta: true, soloSulMuro: true),
+  impostazioniDelPannello('agenda', pronta: true, soloSulMuro: true),
   ilPannello('todo', pronta: true, soloSulMuro: true);
 
   const Sezione(
