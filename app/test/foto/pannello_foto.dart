@@ -202,24 +202,21 @@ void main() {
     (t) => ilMenu(t, nspanel86, 'menu-86'),
   );
   testWidgets(
-    'Wi-Fi',
-    (t) => laPagina(t, nspanel120, Sezione.wifiDelPannello, 'wifi-120'),
-  );
-  testWidgets(
-    'Schermo',
-    (t) => laPagina(t, nspanel120, Sezione.schermoDelPannello, 'schermo-120'),
-  );
-  testWidgets(
-    'Suono',
-    (t) => laPagina(t, nspanel120, Sezione.suonoDelPannello, 'suono-120'),
-  );
-  testWidgets(
     'Impostazioni pannello',
     (t) => laPagina(
       t,
       nspanel120,
       Sezione.impostazioniDelPannello,
       'impostazioni-120',
+    ),
+  );
+  testWidgets(
+    'Impostazioni pannello, tutta la pagina',
+    (t) => laPagina(
+      t,
+      const Size(1280, 1800),
+      Sezione.impostazioniDelPannello,
+      'impostazioni-tutta',
     ),
   );
   testWidgets(
@@ -234,9 +231,5 @@ void main() {
   testWidgets(
     'Informazioni',
     (t) => laPagina(t, nspanel120, Sezione.ilPannello, 'informazioni-120'),
-  );
-  testWidgets(
-    'Schermo, 86',
-    (t) => laPagina(t, nspanel86, Sezione.schermoDelPannello, 'schermo-86'),
   );
 }

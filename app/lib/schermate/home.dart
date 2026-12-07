@@ -1139,9 +1139,6 @@ class _HomeState extends State<Home> {
                                 ),
                                 /* Le impostazioni del pannello a muro: una
                                  * pagina sola, ognuna alla sua parte. */
-                                Sezione.wifiDelPannello ||
-                                Sezione.schermoDelPannello ||
-                                Sezione.suonoDelPannello ||
                                 Sezione.zigbeeDelPannello ||
                                 Sezione.impostazioniDelPannello ||
                                 Sezione.ilPannello => SchermataDelPannello(

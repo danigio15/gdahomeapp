@@ -1,6 +1,8 @@
-/// «Impostazioni pannello», nel menu del pannello a muro: l'ora come la sa il
-/// pannello, e tutte le pagine delle Impostazioni di Android. Dal campo:
-/// «l'orario va rimesso e serve Android».
+/// «Impostazioni pannello», nel menu del pannello a muro: tutte le
+/// impostazioni del pannello in una pagina sola. Wi-Fi, schermo, suono, l'ora
+/// come la sa il pannello, e le altre pagine delle Impostazioni di Android.
+/// Dal campo: «l'orario va rimesso e serve Android», «deve stare tutto li'
+/// dentro».
 library;
 
 import 'package:flutter/material.dart';
@@ -79,19 +81,36 @@ void main() {
     expect(aperte, ['dataOra']);
   });
 
+  testWidgets('Wi-Fi, schermo e suono stanno qui dentro, ognuno col tasto '
+      'verso la sua pagina di Android', (tester) async {
+    await laPagina(tester);
+    expect(find.byKey(const Key('pannello-wifi')), findsOneWidget);
+    expect(find.byKey(const Key('pannello-luminosita')), findsOneWidget);
+    expect(find.byKey(const Key('pannello-volume')), findsOneWidget);
+    for (final pagina in ['wifi', 'schermo', 'suono']) {
+      await tester.tap(find.byKey(Key('pannello-android-$pagina')));
+      await tester.pump();
+    }
+    expect(aperte, ['wifi', 'schermo', 'suono']);
+    /* Nell'elenco di Android non tornano due volte. */
+    for (final doppia in ['wifi', 'schermo', 'suono', 'dataOra']) {
+      expect(find.byKey(Key('android-$doppia')), findsNothing);
+    }
+  });
+
   testWidgets('ogni voce apre la sua pagina; quelle che il pannello non ha '
       'restano spente', (tester) async {
     await laPagina(tester);
-    await tester.tap(find.byKey(const Key('android-wifi')));
+    await tester.tap(find.byKey(const Key('android-tutte')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('android-info')));
     await tester.pump();
-    expect(aperte, ['wifi', 'info']);
+    expect(aperte, ['tutte', 'info']);
 
     final bluetooth = find.byKey(const Key('android-bluetooth'));
     expect(tester.widget<ListTile>(bluetooth).enabled, isFalse);
     await tester.tap(bluetooth, warnIfMissed: false);
     await tester.pump();
-    expect(aperte, ['wifi', 'info']);
+    expect(aperte, ['tutte', 'info']);
   });
 }

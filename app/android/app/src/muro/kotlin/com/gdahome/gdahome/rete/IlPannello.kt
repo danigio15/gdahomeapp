@@ -12,18 +12,18 @@ import io.flutter.plugin.common.MethodChannel
 import java.net.NetworkInterface
 
 /*
- * Le impostazioni del pannello a muro, per le pagine «Wi-Fi», «Schermo»,
- * «Suono» e «Informazioni» del menu (`lib/schermate/il_pannello.dart`).
+ * Le impostazioni del pannello a muro, per le pagine «Impostazioni
+ * pannello» e «Informazioni» del menu (`lib/schermate/il_pannello.dart`).
  *
  * - Wi-Fi: la rete, il segnale, la velocita'; «Cambia rete» apre la scelta di
- *   Android (le Impostazioni restano sul pannello apposta).
+ *   Android (`apriImpostazioni`, come le altre pagine di Android).
  * - Schermo: la luminosita' e quella automatica, nelle impostazioni di
  *   sistema. Scriverle vuole WRITE_SETTINGS, che l'add-on da' all'app
  *   installandola (`appops`); senza, si cambia almeno quella di questa
  *   finestra, che sul muro e' sempre davanti.
  * - Suono: il volume.
- * - Impostazioni pannello: le pagine delle Impostazioni di Android, aperte
- *   da dentro GdAHome ([PAGINE]), e l'ora e il fuso del pannello.
+ * - Le pagine delle Impostazioni di Android, aperte da dentro GdAHome
+ *   ([PAGINE]), e l'ora e il fuso del pannello.
  * - Da quanto e' acceso, per la barra dell'attesa all'avvio.
  *
  * Solo nell'app del pannello: sul telefono queste cose sono di Android.
@@ -81,13 +81,6 @@ object IlPannello {
                             val max = audio.getStreamMaxVolume(flusso)
                             runCatching { audio.setStreamVolume(flusso, valore * max / massimo.coerceAtLeast(1), 0) }
                         }
-                        risposta.success(true)
-                    }
-                    "apriWifi" -> {
-                        activity.startActivity(
-                            Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                        tornaFra(activity)
                         risposta.success(true)
                     }
                     "apriImpostazioni" -> {

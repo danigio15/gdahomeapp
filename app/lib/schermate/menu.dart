@@ -170,14 +170,12 @@ enum Sezione {
    * (`soloSulMuro`), e sul pannello ci sono solo loro (`vociDellaBarra`).
    * Aprono tutte la stessa pagina, ognuna alla sua parte
    * (`schermate/il_pannello.dart`). */
-  wifiDelPannello('presenza', pronta: true, soloSulMuro: true),
-  schermoDelPannello('luci', pronta: true, soloSulMuro: true),
-  suonoDelPannello('media', pronta: true, soloSulMuro: true),
   zigbeeDelPannello('azioni', pronta: true, soloSulMuro: true),
   /* «Crea una nuova voce nel menu laterale, impostazioni pannello, e li'
    * mostri tutte le impostazioni android.» Sul pannello la casa di Android
    * e' GdAHome, e alle Impostazioni di Android non si arrivava: per
-   * rimettere l'ora non c'era strada. */
+   * rimettere l'ora non c'era strada. Dentro ci sono anche Wi-Fi, schermo e
+   * suono, che prima erano voci a parte («deve stare tutto li' dentro»). */
   impostazioniDelPannello('agenda', pronta: true, soloSulMuro: true),
   ilPannello('todo', pronta: true, soloSulMuro: true);
 
@@ -258,9 +256,6 @@ enum Sezione {
     Sezione.automazioni => inLingua(it: 'Automazioni', en: 'Automations'),
     /* Il nome del prodotto, uguale nelle due lingue. */
     Sezione.premium => 'GdAHome Premium',
-    Sezione.wifiDelPannello => 'Wi-Fi',
-    Sezione.schermoDelPannello => inLingua(it: 'Schermo', en: 'Screen'),
-    Sezione.suonoDelPannello => inLingua(it: 'Suono', en: 'Sound'),
     Sezione.zigbeeDelPannello => 'Zigbee',
     Sezione.impostazioniDelPannello => inLingua(
       it: 'Impostazioni pannello',
@@ -285,9 +280,6 @@ enum Sezione {
     Sezione.segnalazioni ||
     Sezione.assistenza ||
     Sezione.premium => GruppoDellaBarra.aiuto,
-    Sezione.wifiDelPannello ||
-    Sezione.schermoDelPannello ||
-    Sezione.suonoDelPannello ||
     Sezione.zigbeeDelPannello ||
     Sezione.impostazioniDelPannello ||
     Sezione.ilPannello => GruppoDellaBarra.pannello,
