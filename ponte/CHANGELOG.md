@@ -14,6 +14,17 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 1.19.103
+
+- **Pannello a muro, «Impostazioni pannello».** Nel menu del pannello le voci
+  Wi-Fi, Schermo e Suono diventano una sola, «Impostazioni pannello», che ha
+  dentro tutto: la rete, la luminosità, il volume, la data, l'ora e il fuso
+  come li sa il pannello. Ognuna ha il suo tasto verso la pagina di Android
+  («Cambia rete», «Cambia data, ora e fuso»…), e sotto ci sono le altre
+  impostazioni di Android (rete e Internet, lingua, tastiera, app, memoria,
+  info dispositivo…), senza uscire da GdAHome. Se una pagina di Android non
+  ha la freccia per tornare, dopo 5 minuti GdAHome torna davanti da sola.
+
 ## 1.19.102
 
 - **Shelly Wall Display: la diagnosi cerca chi disegna il pulsante «S».**
