@@ -24,6 +24,11 @@ contrario.
   alla plug-in.
 - **Navigatore, info del viaggio senza meteo**, sul telefono, su Android Auto
   e su CarPlay.
+- **GdAHome Muro, «Impostazioni pannello».** Una voce nuova nel menu del
+  pannello: in cima la data, l'ora e il fuso come li sa il pannello, con
+  «Cambia data, ora e fuso» che apre la pagina di Android; sotto tutte le
+  pagine delle Impostazioni di Android (Wi-Fi, schermo, suono, lingua, app,
+  memoria, informazioni…). Dopo 5 minuti GdAHome torna davanti da sola.
 
 ## 1.19.47
 
