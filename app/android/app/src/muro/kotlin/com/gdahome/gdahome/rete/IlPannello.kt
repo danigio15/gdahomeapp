@@ -22,6 +22,8 @@ import java.net.NetworkInterface
  *   installandola (`appops`); senza, si cambia almeno quella di questa
  *   finestra, che sul muro e' sempre davanti.
  * - Suono: il volume.
+ * - Impostazioni pannello: le pagine delle Impostazioni di Android, aperte
+ *   da dentro GdAHome ([PAGINE]), e l'ora e il fuso del pannello.
  * - Da quanto e' acceso, per la barra dell'attesa all'avvio.
  *
  * Solo nell'app del pannello: sul telefono queste cose sono di Android.
@@ -87,6 +89,14 @@ object IlPannello {
                         )
                         tornaFra(activity)
                         risposta.success(true)
+                    }
+                    "apriImpostazioni" -> {
+                        val pagina = PAGINE[chiamata.arguments as? String]
+                        val apri = pagina?.let { Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                        val aperta = apri != null && apri.resolveActivity(activity.packageManager) != null &&
+                            runCatching { activity.startActivity(apri) }.isSuccess
+                        if (aperta) tornaFra(activity, IMPOSTAZIONI_DOPO)
+                        risposta.success(aperta)
                     }
                     "apriProduttore" -> {
                         val aperto = apriProduttore(activity)
@@ -158,10 +168,42 @@ object IlPannello {
      * Android 8.1 lo lascia fare a un'app che sta dietro.
      */
     private const val TORNA_DOPO = 3 * 60_000L
+
+    /* Nelle Impostazioni di Android ci si gira di piu' che nella scelta del
+     * Wi-Fi (l'ora, la lingua, le app): un po' piu' di tempo. */
+    private const val IMPOSTAZIONI_DOPO = 5 * 60_000L
+
+    /*
+     * «Verifica come poter gestire info android dentro gdahome» — «crea una
+     * nuova voce nel menu laterale, impostazioni pannello, e li' mostri tutte
+     * le impostazioni android». Sul pannello la casa di Android e' GdAHome:
+     * per rimettere l'ora (dal campo: «l'orario va rimesso e serve Android»)
+     * non c'era una strada. Le Impostazioni di Android restano installate
+     * (l'add-on non le spegne mai), e qui se ne apre la pagina giusta.
+     * Una pagina che il pannello non ha (Android le sceglie per modello) si
+     * dice spenta: `stato` porta quali ci sono.
+     */
+    val PAGINE = mapOf(
+        "tutte" to Settings.ACTION_SETTINGS,
+        "wifi" to Settings.ACTION_WIFI_SETTINGS,
+        "reti" to Settings.ACTION_WIRELESS_SETTINGS,
+        "bluetooth" to Settings.ACTION_BLUETOOTH_SETTINGS,
+        "schermo" to Settings.ACTION_DISPLAY_SETTINGS,
+        "suono" to Settings.ACTION_SOUND_SETTINGS,
+        "dataOra" to Settings.ACTION_DATE_SETTINGS,
+        "lingua" to Settings.ACTION_LOCALE_SETTINGS,
+        "tastiera" to Settings.ACTION_INPUT_METHOD_SETTINGS,
+        "app" to Settings.ACTION_APPLICATION_SETTINGS,
+        "memoria" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
+        "accessibilita" to Settings.ACTION_ACCESSIBILITY_SETTINGS,
+        "sicurezza" to Settings.ACTION_SECURITY_SETTINGS,
+        "sviluppatori" to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+        "info" to Settings.ACTION_DEVICE_INFO_SETTINGS,
+    )
     private val attesa = android.os.Handler(android.os.Looper.getMainLooper())
     private var ritorno: Runnable? = null
 
-    private fun tornaFra(activity: android.app.Activity) {
+    private fun tornaFra(activity: android.app.Activity, dopo: Long = TORNA_DOPO) {
         val app = activity.applicationContext
         val classe = activity.javaClass
         val chi = java.lang.ref.WeakReference(activity)
@@ -181,7 +223,7 @@ object IlPannello {
             }
         }
         ritorno = torna
-        attesa.postDelayed(torna, TORNA_DOPO)
+        attesa.postDelayed(torna, dopo)
     }
 
     private fun scriviSistema(context: Context, chiave: String, valore: Int): Boolean {
@@ -216,6 +258,14 @@ object IlPannello {
             "modello" to Build.MODEL,
             "produttore" to Build.MANUFACTURER,
             "android" to Build.VERSION.RELEASE,
+            /* L'ora e il fuso del pannello, come li sa Android: se l'ora e'
+             * sbagliata lo si vede qui, prima di aprire le Impostazioni. */
+            "ora" to System.currentTimeMillis(),
+            "fuso" to java.util.TimeZone.getDefault().id,
+            "scarto" to java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()),
+            "oraAutomatica" to runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME) == 1 }.getOrNull(),
+            "fusoAutomatico" to runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME_ZONE) == 1 }.getOrNull(),
+            "pagine" to PAGINE.filterValues { Intent(it).resolveActivity(context.packageManager) != null }.keys.toList(),
         )
     }
 

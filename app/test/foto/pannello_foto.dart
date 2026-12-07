@@ -55,7 +55,7 @@ Future<void> _iCaratteri() async {
 }
 
 const _android = <String, Object?>{
-  'ssid': 'Casadaniello',
+  'ssid': 'Casa-WiFi',
   'collegato': true,
   'segnale': -50,
   'velocita': 72,
@@ -68,6 +68,27 @@ const _android = <String, Object?>{
   'modello': 'NSPanel Pro 120',
   'produttore': 'SONOFF',
   'android': '8.1.0',
+  // 08:21 del 7 dicembre 2026, a Roma.
+  'ora': 1796628060000,
+  'scarto': 3600000,
+  'fuso': 'Europe/Rome',
+  'oraAutomatica': false,
+  'pagine': [
+    'tutte',
+    'wifi',
+    'reti',
+    'schermo',
+    'suono',
+    'dataOra',
+    'lingua',
+    'tastiera',
+    'app',
+    'memoria',
+    'accessibilita',
+    'sicurezza',
+    'sviluppatori',
+    'info',
+  ],
 };
 
 void main() {
@@ -191,6 +212,24 @@ void main() {
   testWidgets(
     'Suono',
     (t) => laPagina(t, nspanel120, Sezione.suonoDelPannello, 'suono-120'),
+  );
+  testWidgets(
+    'Impostazioni pannello',
+    (t) => laPagina(
+      t,
+      nspanel120,
+      Sezione.impostazioniDelPannello,
+      'impostazioni-120',
+    ),
+  );
+  testWidgets(
+    'Impostazioni pannello, 86',
+    (t) => laPagina(
+      t,
+      nspanel86,
+      Sezione.impostazioniDelPannello,
+      'impostazioni-86',
+    ),
   );
   testWidgets(
     'Informazioni',

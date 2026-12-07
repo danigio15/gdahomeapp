@@ -39,6 +39,16 @@
         </intent>
         <package android:name="cloud.shelly.stargate" />
         <package android:name="com.shelly.launcher" />
+        <!-- Le Impostazioni di Android, per «Impostazioni pannello»
+             (`IlPannello.PAGINE`): da Android 11 un'app vede solo quello
+             che dice qui. -->
+        <package android:name="com.android.settings" />
+        <intent>
+            <action android:name="android.settings.SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.DATE_SETTINGS" />
+        </intent>
     </queries>
 
     <!-- Acceso il pannello, GdAHome torna davanti se lo Shelly ha preso lo

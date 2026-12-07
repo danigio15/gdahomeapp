@@ -1143,6 +1143,7 @@ class _HomeState extends State<Home> {
                                 Sezione.schermoDelPannello ||
                                 Sezione.suonoDelPannello ||
                                 Sezione.zigbeeDelPannello ||
+                                Sezione.impostazioniDelPannello ||
                                 Sezione.ilPannello => SchermataDelPannello(
                                   collegamento: collegamento,
                                   parte: sezione,

@@ -174,6 +174,11 @@ enum Sezione {
   schermoDelPannello('luci', pronta: true, soloSulMuro: true),
   suonoDelPannello('media', pronta: true, soloSulMuro: true),
   zigbeeDelPannello('azioni', pronta: true, soloSulMuro: true),
+  /* «Crea una nuova voce nel menu laterale, impostazioni pannello, e li'
+   * mostri tutte le impostazioni android.» Sul pannello la casa di Android
+   * e' GdAHome, e alle Impostazioni di Android non si arrivava: per
+   * rimettere l'ora non c'era strada. */
+  impostazioniDelPannello('impostazioni', pronta: true, soloSulMuro: true),
   ilPannello('todo', pronta: true, soloSulMuro: true);
 
   const Sezione(
@@ -257,6 +262,10 @@ enum Sezione {
     Sezione.schermoDelPannello => inLingua(it: 'Schermo', en: 'Screen'),
     Sezione.suonoDelPannello => inLingua(it: 'Suono', en: 'Sound'),
     Sezione.zigbeeDelPannello => 'Zigbee',
+    Sezione.impostazioniDelPannello => inLingua(
+      it: 'Impostazioni pannello',
+      en: 'Panel settings',
+    ),
     Sezione.ilPannello => inLingua(it: 'Informazioni', en: 'About'),
   };
 
@@ -280,6 +289,7 @@ enum Sezione {
     Sezione.schermoDelPannello ||
     Sezione.suonoDelPannello ||
     Sezione.zigbeeDelPannello ||
+    Sezione.impostazioniDelPannello ||
     Sezione.ilPannello => GruppoDellaBarra.pannello,
     _ => GruppoDellaBarra.avanzate,
   };
