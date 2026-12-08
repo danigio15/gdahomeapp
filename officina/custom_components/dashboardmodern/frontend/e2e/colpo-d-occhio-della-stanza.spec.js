@@ -83,14 +83,26 @@ const SEI = [
   { id: "c6", tipo: "presa", nome: "Forno", entita: "switch.forno" },
 ];
 
-const occhio = (riquadri) => ({
+/* I tasti di tutta la casa, e quelli scritti per la cucina. La stanza del
+ * pannello non sta qui: sta sull'apparecchio (`dm_occhio_stanza`). */
+const CASA = [
+  { id: "r1", tipo: "energia" },
+  { id: "r2", tipo: "telecamere" },
+  { id: "r3", tipo: "antifurto" },
+  { id: "r4", tipo: "apri" },
+];
+const occhio = (cucina) => ({
   attiva: true,
-  stanza: "room-cucina",
   meteo: "weather.casa",
-  riquadri,
+  riquadri: CASA,
+  perStanza: { "room-cucina": cucina },
 });
 
-async function boot(page, testInfo, { tema = "light", config = occhio(SEI) } = {}) {
+async function boot(
+  page,
+  testInfo,
+  { tema = "light", config = occhio(SEI), qui = "room-cucina", tasti = null } = {},
+) {
   test.setTimeout(150_000);
   await page.addInitScript(() => {
     window.__GDAHOME_PREMIUM__ = true;
@@ -143,18 +155,21 @@ async function boot(page, testInfo, { tema = "light", config = occhio(SEI) } = {
   });
   await expect(page.locator("#cd-boot-overlay")).toHaveCount(0, { timeout: 30_000 });
   await page.evaluate(
-    ({ stati, config, tema, luci, stanze }) => {
+    ({ stati, config, tema, luci, stanze, qui }) => {
       document.documentElement.setAttribute("data-theme", tema);
       Object.assign(_RAW_STATES, stati);
       window.__HASS__ = { states: { ...(window.__HASS__?.states || {}), ...stati } };
       localStorage.setItem("cd_luci", JSON.stringify(luci));
       localStorage.setItem("cd_luci_rooms", JSON.stringify(stanze));
+      if (qui) localStorage.setItem("dm_occhio_stanza", qui);
+      else localStorage.removeItem("dm_occhio_stanza");
       localStorage.setItem("cd_occhio", JSON.stringify(config));
       window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready"));
     },
-    { stati: stati(), config, tema, luci: LUCI, stanze: STANZE_LUCI },
+    { stati: stati(), config, tema, luci: LUCI, stanze: STANZE_LUCI, qui },
   );
-  await expect(page.locator("#dm-occhio .oc-riquadro")).toHaveCount(config.riquadri.length, {
+  const quanti = tasti ?? (qui ? config.perStanza?.[qui] : config.riquadri)?.length ?? 0;
+  await expect(page.locator("#dm-occhio .oc-riquadro")).toHaveCount(quanti, {
     timeout: 20_000,
   });
 }
@@ -277,67 +292,112 @@ for (const tema of ["light", "dark"])
     ]);
   });
 
-test("nel Config si sceglie la stanza, e i tasti si riempiono da li'", async ({
+/* «Fai che ogni pannello abbia la sua stanza»: la stanza sta
+ * sull'apparecchio, i tasti di ogni stanza nel config di tutti. */
+test("ogni pannello ha la sua stanza, e la stanza ha i suoi tasti", async ({
+  browser,
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "due pannelli si provano una volta");
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await boot(page, testInfo);
+  await expect(page.locator("#dm-occhio .oc-testa h1")).toHaveText("Cucina");
+
+  /* Un altro pannello, un altro apparecchio: sta in salone. Il salone non ha
+   * tasti scritti, e mostra quelli che propone da solo — la sua luce. */
+  const altro = await browser.newContext({ viewport: { width: 1024, height: 600 } });
+  const salone = await altro.newPage();
+  await boot(salone, testInfo, { qui: "room-salone", tasti: 1 });
+  await expect(salone.locator("#dm-occhio .oc-testa h1")).toHaveText("Salone");
+  await expect(salone.locator('#dm-occhio .oc-riquadro[data-tipo="luce"]')).toContainText("Divano");
+  /* Senza sensori, sotto il nome della stanza c'e' quello della casa. */
+  await expect(salone.locator("#dm-occhio .oc-testa p")).not.toHaveText(/colpo d'occhio/i);
+  await scatta(salone, testInfo, "stanza-pannello-salone");
+  await salone.locator('#dm-occhio .oc-riquadro[data-tipo="luce"]').click();
+  expect(await salone.evaluate(() => window.__CHIAMATE.at(-1))).toEqual([
+    "light",
+    "toggle",
+    "light.divano",
+    {},
+  ]);
+  await altro.close();
+
+  /* Il primo pannello non se n'e' accorto: e' ancora in cucina. */
+  await expect(page.locator("#dm-occhio .oc-testa h1")).toHaveText("Cucina");
+  await expect(page.locator("#dm-occhio .oc-riquadro")).toHaveCount(6);
+  /* Un pannello senza stanza e' di tutta la casa, coi tasti di sempre. */
+  await page.evaluate(() => {
+    localStorage.removeItem("dm_occhio_stanza");
+    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed"));
+  });
+  await expect(page.locator("#dm-occhio .oc-riquadro")).toHaveCount(4);
+  await expect(page.locator("#dm-occhio .oc-testa p")).toHaveText(/Casa a colpo d'occhio/i);
+});
+
+test("nel Config il pannello sceglie la sua stanza, e i tasti della stanza si cambiano", async ({
   page,
 }, testInfo) => {
   await boot(page, testInfo, {
-    config: {
-      attiva: true,
-      meteo: "weather.casa",
-      riquadri: [
-        { id: "r1", tipo: "energia" },
-        { id: "r2", tipo: "telecamere" },
-        { id: "r3", tipo: "antifurto" },
-        { id: "r4", tipo: "apri" },
-      ],
-    },
+    config: { attiva: true, meteo: "weather.casa", riquadri: CASA },
+    qui: "",
   });
   /* Senza stanza la testata e' quella di sempre. */
   await expect(page.locator("#dm-occhio .oc-testa p")).toHaveText(/Casa a colpo d'occhio/i);
   await page.locator('#dm-occhio [data-oc="config"]').click();
   const corpo = page.locator("#ed-body .dm-oc-ed");
   await expect(corpo).toBeVisible({ timeout: 20_000 });
-  const tendina = corpo.locator("[data-dm-oc-stanza]");
-  await expect(tendina.locator("option")).toHaveCount(3);
-  await tendina.selectOption("room-cucina");
+  const qui = corpo.locator("[data-dm-oc-qui]");
+  await expect(qui.locator("option")).toHaveCount(3);
+  await qui.selectOption("room-cucina");
+  /* La stanza va sull'apparecchio, e il config resta di tutti. */
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("cd_occhio")).stanza))
+    .poll(() => page.evaluate(() => localStorage.getItem("dm_occhio_stanza")))
     .toBe("room-cucina");
-  const riempi = corpo.locator("[data-dm-oc-dalla-stanza]");
-  await expect(riempi).toBeVisible();
+  expect(await page.evaluate(() => "stanza" in JSON.parse(localStorage.getItem("cd_occhio")))).toBe(
+    false,
+  );
   const testata = corpo.locator('[data-dm-oc-gruppo="testata"]');
   await testata.scrollIntoViewIfNeeded();
   await scatta(page, testInfo, "stanza-config-testata");
-  await riempi.scrollIntoViewIfNeeded();
-  await scatta(page, testInfo, "stanza-config-riempi");
-  page.once("dialog", (d) => d.accept());
-  await riempi.click();
+
+  /* I tasti da cambiare sono quelli della cucina: i proposti, sei. */
+  const riquadri = corpo.locator('[data-dm-oc-gruppo="riquadri"]');
+  await expect(riquadri.locator("[data-dm-oc-insieme]")).toHaveValue("room-cucina");
+  await expect(riquadri.locator(".dm-oc-ed-voce")).toHaveCount(6);
+  await expect(riquadri).toContainText(/proposti/);
+  await expect(riquadri.locator("[data-dm-oc-aggiungi]")).toHaveCount(9);
+  await riquadri.locator(".dm-oc-ed-stanza").scrollIntoViewIfNeeded();
+  await scatta(page, testInfo, "stanza-config-riquadri");
+  /* Cambiato un nome, i sei diventano della cucina. */
+  const nome = riquadri.locator('[data-dm-oc-campo="perStanza.room-cucina.0.nome"]');
+  await nome.fill("Caldaia");
+  await nome.blur();
   await expect
     .poll(() =>
       page.evaluate(() =>
-        JSON.parse(localStorage.getItem("cd_occhio")).riquadri.map((r) => `${r.tipo}:${r.entita}`),
+        JSON.parse(localStorage.getItem("cd_occhio")).perStanza["room-cucina"].map(
+          (r) => `${r.tipo}:${r.entita}:${r.nome}`,
+        ),
       ),
     )
     .toEqual([
-      "clima:climate.cucina",
-      "luce:light.lampadario",
-      "luce:light.sottopensile",
-      "luce:switch.isola",
-      "tapparella:cover.cucina",
-      "presa:switch.forno",
+      "clima:climate.cucina:Caldaia",
+      "luce:light.lampadario:Lampadario",
+      "luce:light.sottopensile:Sottopensile",
+      "luce:switch.isola:Isola",
+      "tapparella:cover.cucina:Tapparella",
+      "presa:switch.forno:Forno",
     ]);
-  const riquadri = corpo.locator('[data-dm-oc-gruppo="riquadri"]');
-  await expect(riquadri.locator(".dm-oc-ed-voce")).toHaveCount(6);
-  await expect(riquadri.locator('[data-dm-oc-campo="riquadri.0.entita"]')).toHaveValue(
-    "climate.cucina",
-  );
-  /* I tasti per aggiungerne uno a mano, di ogni tipo. */
-  await expect(riquadri.locator("[data-dm-oc-aggiungi]")).toHaveCount(9);
-  await riquadri.locator(".dm-oc-ed-voce").first().scrollIntoViewIfNeeded();
-  await scatta(page, testInfo, "stanza-config-riquadri");
-  /* Chiuso il Config, la pagina e' quella della cucina. */
+  /* Tolto il forno, restano cinque. */
+  await riquadri.locator('[data-dm-oc-togli="perStanza.room-cucina:5"]').click();
+  await expect(riquadri.locator(".dm-oc-ed-voce")).toHaveCount(5);
+  /* I tasti di tutta la casa sono rimasti quelli di prima. */
+  await riquadri.locator("[data-dm-oc-insieme]").selectOption("");
+  await expect(riquadri.locator(".dm-oc-ed-voce")).toHaveCount(4);
+  /* Chiuso il Config, la pagina e' quella della cucina, coi suoi cinque. */
   await page.locator("#editor-modal .ed-head-close").click();
   await expect(page.locator("#dm-occhio")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("#dm-occhio .oc-testa h1")).toHaveText("Cucina", { timeout: 10_000 });
-  await expect(page.locator("#dm-occhio .oc-riquadro")).toHaveCount(6);
+  await expect(page.locator("#dm-occhio .oc-riquadro")).toHaveCount(5);
+  await expect(page.locator('#dm-occhio .oc-riquadro[data-tipo="clima"]')).toContainText("Caldaia");
 });

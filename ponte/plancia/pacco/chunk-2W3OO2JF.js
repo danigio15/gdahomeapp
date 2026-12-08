@@ -127,15 +127,37 @@ function riquadroPulito(grezzo = {}, indice = 0) {
 }
 var OCCHIO_VUOTO = Object.freeze({
   attiva: false,
-  stanza: "",
   titolo: "",
   sottotitolo: "",
   meteo: "",
   riquadri: [],
+  perStanza: {},
   energia: energiaPulita({}),
   telecamere: [],
   antifurto: { centrale: "", modi: [] }
 });
+var STANZE_AL_MASSIMO = 60;
+function idDiStanza(valore) {
+  const id = clean(valore);
+  return /^[a-z0-9_-]{1,80}$/i.test(id) ? id : "";
+}
+function riquadriPuliti(lista) {
+  const visti = /* @__PURE__ */ new Set();
+  return elenco(lista).slice(0, RIQUADRI_AL_MASSIMO).map((r, i) => riquadroPulito(r, i)).filter(Boolean).map((r, i) => {
+    const fuori = visti.has(r.id) ? { ...r, id: `r${i + 1}${nuovoId()}`.slice(0, 24) } : r;
+    visti.add(fuori.id);
+    return fuori;
+  });
+}
+var CHIAVE_STANZA_QUI = "dm_occhio_stanza";
+function riquadriDelPannello(occhio, stanza = "", proposti = []) {
+  const id = idDiStanza(stanza);
+  if (!id) return { riquadri: elenco(occhio?.riquadri), da: "casa" };
+  const suoi = occhio?.perStanza?.[id];
+  if (Array.isArray(suoi)) return { riquadri: suoi, da: "stanza" };
+  if (elenco(proposti).length) return { riquadri: proposti, da: "proposti" };
+  return { riquadri: elenco(occhio?.riquadri), da: "casa" };
+}
 function occhioPulito(input) {
   let dentro = input;
   if (typeof dentro === "string") {
@@ -146,12 +168,11 @@ function occhioPulito(input) {
     }
   }
   if (!dentro || typeof dentro !== "object" || Array.isArray(dentro)) dentro = {};
-  const visti = /* @__PURE__ */ new Set();
-  const riquadri = elenco(dentro.riquadri).slice(0, RIQUADRI_AL_MASSIMO).map((r, i) => riquadroPulito(r, i)).filter(Boolean).map((r, i) => {
-    const fuori = visti.has(r.id) ? { ...r, id: `r${i + 1}${nuovoId()}`.slice(0, 24) } : r;
-    visti.add(fuori.id);
-    return fuori;
-  });
+  const riquadri = riquadriPuliti(dentro.riquadri);
+  const perStanza = {};
+  const grezzi = dentro.perStanza && typeof dentro.perStanza === "object" && !Array.isArray(dentro.perStanza) ? dentro.perStanza : {};
+  for (const [id, lista] of Object.entries(grezzi).slice(0, STANZE_AL_MASSIMO))
+    if (idDiStanza(id) && Array.isArray(lista)) perStanza[idDiStanza(id)] = riquadriPuliti(lista);
   const telecamereViste = /* @__PURE__ */ new Set();
   const telecamere = elenco(dentro.telecamere).map((c) => ({
     entity: entita(c?.entity),
@@ -170,14 +191,11 @@ function occhioPulito(input) {
   const centrale = entita(antifurto.centrale);
   return {
     attiva: vero(dentro.attiva, false),
-    /* La stanza in cui sta la pagina: il suo nome in cima, la sua
-     * temperatura, e da li' i riquadri proposti. Vuota, la pagina e' di
-     * tutta la casa, come prima. */
-    stanza: testo(dentro.stanza, 80),
     titolo: testo(dentro.titolo, 40),
     sottotitolo: testo(dentro.sottotitolo, 60),
     meteo: dominio(dentro.meteo) === "weather" ? entita(dentro.meteo) : "",
     riquadri,
+    perStanza,
     energia: energiaPulita(dentro.energia),
     telecamere,
     antifurto: {
@@ -343,7 +361,13 @@ function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
       const id = entitaDellaVoce(v);
       if (!id || viste.has(id) || !DOMINI_DEI_RIQUADRI[tipo].includes(dominio(id))) continue;
       viste.add(id);
-      proposti.push(nuovoRiquadro(tipo, { entita: id, nome: testo(v?.name || v?.nome, 30) }));
+      proposti.push(
+        nuovoRiquadro(tipo, {
+          id: `p${proposti.length + 1}`,
+          entita: id,
+          nome: testo(v?.name || v?.nome, 30)
+        })
+      );
       messe += 1;
     }
   };
@@ -464,7 +488,7 @@ function servizioDellaTapparella(id, gesto) {
 var CHIAVE_CASA3D = "cd_casa3d";
 var VERSIONE_CASA3D = 1;
 var PIANI_AL_MASSIMO = 12;
-var STANZE_AL_MASSIMO = 60;
+var STANZE_AL_MASSIMO2 = 60;
 var ARREDI_AL_MASSIMO = 600;
 var DISPOSITIVI_AL_MASSIMO = 400;
 var APERTURE_AL_MASSIMO = 300;
@@ -811,7 +835,7 @@ function dispositivoPulito(d) {
 function pianoPulito(p, i) {
   const W = numero(p?.W, 1, 1200, 0) | 0, H = numero(p?.H, 1, 1200, 0) | 0;
   if (!W || !H || W * H > CELLE_AL_MASSIMO || !clean2(p?.griglia)) return null;
-  const stanze = elenco2(p?.stanze).map(stanzaPulita).filter(Boolean).slice(0, STANZE_AL_MASSIMO);
+  const stanze = elenco2(p?.stanze).map(stanzaPulita).filter(Boolean).slice(0, STANZE_AL_MASSIMO2);
   return {
     k: chiave(p?.k, `piano${i}`),
     nome: testo2(p?.nome, 30) || `Piano ${i}`,
@@ -1150,6 +1174,9 @@ export {
   TELECAMERE_AL_MASSIMO,
   MODI_AL_MASSIMO,
   entita,
+  idDiStanza,
+  CHIAVE_STANZA_QUI,
+  riquadriDelPannello,
   occhioPulito,
   nuovoRiquadro,
   numeroDi,

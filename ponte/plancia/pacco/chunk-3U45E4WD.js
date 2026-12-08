@@ -17,7 +17,7 @@ import {
   entitaCandidate,
   espandiGriglia,
   statoDelDispositivo
-} from "./chunk-WMYDF2DB.js";
+} from "./chunk-2W3OO2JF.js";
 
 // src/sections/casa-3d/arredi-3d.js
 var CATALOGO_ARREDI = Object.freeze([

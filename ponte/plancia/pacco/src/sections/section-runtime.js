@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-6BVJ7IXA.js";
+} from "../../chunk-YKUGXPUM.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-PO35QAAV.js";
+} from "../../chunk-65IXGDPT.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-XY363JH3.js";
+} from "../../chunk-Q5IP2AMF.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-CI3ZYD4E.js";
+} from "../../chunk-MPSWDLFI.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -806,17 +806,17 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-DDAE765U.js";
+} from "../../chunk-A2VQC6JJ.js";
 import {
   pivotKey
-} from "../../chunk-YZR4IOLH.js";
+} from "../../chunk-2CCDVUZ6.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
   controllaIlModello,
   troppoPerQuestoDispositivo,
   unitaProbabili
-} from "../../chunk-MPNBAR2R.js";
+} from "../../chunk-T55WVJ5B.js";
 import {
   ATTESA_DEL_RITORNO_MS,
   CHIAVE_NOMI_CASA3D,
@@ -833,6 +833,7 @@ import {
   CELLA,
   CHIAVE_CASA3D,
   CHIAVE_OCCHIO,
+  CHIAVE_STANZA_QUI,
   DISPOSITIVI_3D,
   DOMINI_DEI_RIQUADRI,
   MODI_AL_MASSIMO,
@@ -856,6 +857,7 @@ import {
   entitaProposta,
   espandiGriglia,
   flussoDellEnergia,
+  idDiStanza,
   modoInserito,
   numeroDi,
   nuovoRiquadro,
@@ -863,6 +865,7 @@ import {
   periodiDellEnergia,
   ricampiona,
   riquadriDallaStanza,
+  riquadriDelPannello,
   servizioDelClima,
   servizioDelModo,
   servizioDelModoDelClima,
@@ -872,7 +875,7 @@ import {
   statoDelDispositivo,
   statoDelRiquadro,
   usaIlModello
-} from "../../chunk-WMYDF2DB.js";
+} from "../../chunk-2W3OO2JF.js";
 import {
   ilCodiceCombacia,
   normalizzaIlCodice,
@@ -129141,8 +129144,39 @@ var state173 = root[KEY174] ||= {
   periodo: "adesso",
   avviso: null
 };
+function stanzaDiQuestoPannello() {
+  try {
+    return idDiStanza(root.localStorage?.getItem?.(CHIAVE_STANZA_QUI));
+  } catch (_errore) {
+    return "";
+  }
+}
+function mettiQuestoPannelloIn(stanza2) {
+  const id = idDiStanza(stanza2);
+  try {
+    if (id) root.localStorage?.setItem?.(CHIAVE_STANZA_QUI, id);
+    else root.localStorage?.removeItem?.(CHIAVE_STANZA_QUI);
+  } catch (_errore) {
+  }
+  ridisegna32();
+}
+function paginaDellaStanza(id) {
+  if (!idDiStanza(id)) return null;
+  try {
+    return roomPages().find((p) => !p.senzaStanza && p.id === id) || null;
+  } catch (_errore) {
+    return null;
+  }
+}
 function occhioDiQui() {
-  return occhioPulito(readJson(CHIAVE_OCCHIO, null));
+  const occhio2 = occhioPulito(readJson(CHIAVE_OCCHIO, null));
+  const pagina3 = paginaDellaStanza(stanzaDiQuestoPannello());
+  const { riquadri, da } = riquadriDelPannello(
+    occhio2,
+    pagina3?.id || "",
+    pagina3 ? riquadriDallaStanza(pagina3) : []
+  );
+  return { ...occhio2, stanza: pagina3?.id || "", pagina: pagina3, riquadri, riquadriDa: da };
 }
 function occhioDaMostrare(states) {
   const occhio2 = occhioDiQui();
@@ -129176,12 +129210,7 @@ function meteoDiQui(occhio2, states) {
   return id ? { id, stato: states[id] } : null;
 }
 function stanzaDellOcchio(occhio2) {
-  if (!occhio2?.stanza) return null;
-  try {
-    return roomPages().find((p) => !p.senzaStanza && p.id === occhio2.stanza) || null;
-  } catch (_errore) {
-    return null;
-  }
+  return occhio2?.pagina || null;
 }
 function stanzaIcona(stanza2) {
   return `<span class="oc-testa-stanza">${esc(roomGlyph(stanza2?.icon) || "🏠")}</span>`;
@@ -129197,8 +129226,9 @@ function rigaDellaStanza(stanza2, states) {
 }
 function testataMarkup2(occhio2, admin) {
   const stanza2 = stanzaDellOcchio(occhio2);
-  const nome = occhio2.titolo || stanza2?.name || clean(root.__HASS__?.config?.location_name) || t("Casa", "Home");
-  const riga4 = occhio2.sottotitolo || rigaDellaStanza(stanza2, allStates() || {}) || t("Casa a colpo d'occhio", "Home at a glance");
+  const casa3 = occhio2.titolo || clean(root.__HASS__?.config?.location_name) || t("Casa", "Home");
+  const nome = stanza2?.name || casa3;
+  const riga4 = occhio2.sottotitolo || rigaDellaStanza(stanza2, allStates() || {}) || (stanza2 ? casa3 : t("Casa a colpo d'occhio", "Home at a glance"));
   const adesso2 = /* @__PURE__ */ new Date();
   const collegata = Object.keys(allStates() || {}).length > 0;
   return `<div class="oc-testa">
@@ -130433,7 +130463,14 @@ senzaCadere(installColpoDOcchio);
 
 // src/sections/colpo-d-occhio-editor-section.js
 var KEY175 = "__DASHBOARDMODERN_COLPO_D_OCCHIO_EDITOR__";
-var state174 = root[KEY175] ||= { installed: false, premium: null, chiedendo: false };
+var state174 = root[KEY175] ||= {
+  installed: false,
+  premium: null,
+  chiedendo: false,
+  /* L'insieme di tasti che si sta cambiando: `undefined` vuol dire quello
+   * della stanza di questo pannello. */
+  insieme: void 0
+};
 var OCCHIO_TAB = "occhio";
 var DOMINI4 = {
   meteo: ["weather"],
@@ -130524,22 +130561,48 @@ function stanzeDiCasa5() {
     return [];
   }
 }
-function stanzaMarkup2(o) {
-  const stanze3 = stanzeDiCasa5();
-  const scelta3 = stanze3.find((p) => p.id === o.stanza);
-  const voci3 = [
+function opzioniDelleStanze(stanze3, scelta3) {
+  return [
     `<option value="">${esc(t("— Tutta la casa —", "— Whole home —"))}</option>`,
     ...stanze3.map(
-      (p) => `<option value="${esc(p.id)}" ${p.id === o.stanza ? "selected" : ""}>${esc(p.name)}</option>`
+      (p) => `<option value="${esc(p.id)}" ${p.id === scelta3 ? "selected" : ""}>${esc(p.name)}</option>`
     )
-  ];
-  if (o.stanza && !scelta3)
-    voci3.push(
-      `<option value="${esc(o.stanza)}" selected>${esc(t("Stanza che non c'è più", "Room no longer there"))}</option>`
-    );
-  return `<label class="dm-oc-ed-campo"><span class="dm-oc-ed-lbl">${esc(t("Stanza", "Room"))}</span>
-      <span class="ed-form-row"><select class="ed-input" data-dm-oc-campo="stanza" data-dm-oc-stanza>${voci3.join("")}</select></span>
+  ].join("");
+}
+function stanzaMarkup2() {
+  const stanze3 = stanzeDiCasa5();
+  return `<label class="dm-oc-ed-campo"><span class="dm-oc-ed-lbl">${esc(
+    t("Questo pannello sta in", "This panel is in")
+  )}</span>
+      <span class="ed-form-row"><select class="ed-input" data-dm-oc-qui>${opzioniDelleStanze(
+    stanze3,
+    stanzaDiQuestoPannello()
+  )}</select></span>
+      <small class="dm-oc-ed-sotto">${esc(
+    t(
+      "Solo su questo apparecchio: ogni pannello sceglie la sua stanza.",
+      "Only on this device: each panel picks its own room."
+    )
+  )}</small>
     </label>`;
+}
+function insiemeInModifica(stanze3 = stanzeDiCasa5()) {
+  const scelto = state174.insieme ?? stanzaDiQuestoPannello();
+  return stanze3.some((p) => p.id === scelto) ? scelto : "";
+}
+function tastiDellInsieme(o, insieme3, stanze3 = stanzeDiCasa5()) {
+  const pagina3 = stanze3.find((p) => p.id === insieme3) || null;
+  const proposti = pagina3 ? riquadriDallaStanza(pagina3) : [];
+  return { pagina: pagina3, proposti, ...riquadriDelPannello(o, insieme3, proposti) };
+}
+var percorsoDellInsieme = (insieme3) => insieme3 ? `perStanza.${insieme3}` : "riquadri";
+function preparaLInsieme(config, dove3) {
+  const [radice2, id] = String(dove3).split(".");
+  if (radice2 !== "perStanza" || !idDiStanza(id)) return false;
+  if (Array.isArray(config.perStanza?.[id])) return false;
+  const { riquadri } = tastiDellInsieme(occhio(), id);
+  config.perStanza = { ...config.perStanza || {}, [id]: riquadri.map((r) => ({ ...r })) };
+  return true;
 }
 function elencoMarkup4(dove3, voci3) {
   return `<div class="dm-oc-ed-elenco" data-dm-riordina data-dm-oc-elenco="${esc(dove3)}">${voci3}</div>`;
@@ -130556,36 +130619,57 @@ function frecce2(dove3, i, quanti3) {
 }
 function riquadriMarkup2(o) {
   const nomi = NOMI_DEI_TIPI();
-  const voci3 = o.riquadri.map(
+  const stanze3 = stanzeDiCasa5();
+  const insieme3 = insiemeInModifica(stanze3);
+  const { pagina: pagina3, proposti, riquadri, da } = tastiDellInsieme(o, insieme3, stanze3);
+  const base = percorsoDellInsieme(insieme3);
+  const voci3 = riquadri.map(
     (r, i) => `<div class="dm-oc-ed-voce" data-dm-riordina-riga="${i}">
         <span class="dm-oc-ed-colore" style="--c:${esc(r.colore)}">${disegnoDelCatalogo(r.disegno, 24) || ""}</span>
         <div class="dm-oc-ed-voce-corpo">
           <strong>${esc(nomi[r.tipo])}</strong>
           <div class="dm-oc-ed-righe">
-            ${campo5(t("Nome", "Name"), `riquadri.${i}.nome`, r.nome, { segnaposto: nomi[r.tipo] })}
-            ${campo5(t("Colore", "Color"), `riquadri.${i}.colore`, r.colore, { tipo: "color" })}
-            ${r.tipo === "apri" ? `${campo5(t("Cosa apre", "What it opens"), `riquadri.${i}.entita`, r.entita, { elenco: "apri", segnaposto: "switch.cancello" })}
-                   ${spunta(t("Chiede conferma prima di aprire", "Asks before opening"), `riquadri.${i}.conferma`, r.conferma)}` : conEntita(r.tipo) ? campo5(t("Cosa comanda", "What it controls"), `riquadri.${i}.entita`, r.entita, {
+            ${campo5(t("Nome", "Name"), `${base}.${i}.nome`, r.nome, { segnaposto: nomi[r.tipo] })}
+            ${campo5(t("Colore", "Color"), `${base}.${i}.colore`, r.colore, { tipo: "color" })}
+            ${r.tipo === "apri" ? `${campo5(t("Cosa apre", "What it opens"), `${base}.${i}.entita`, r.entita, { elenco: "apri", segnaposto: "switch.cancello" })}
+                   ${spunta(t("Chiede conferma prima di aprire", "Asks before opening"), `${base}.${i}.conferma`, r.conferma)}` : conEntita(r.tipo) ? campo5(t("Cosa comanda", "What it controls"), `${base}.${i}.entita`, r.entita, {
       elenco: r.tipo
     }) : ""}
           </div>
         </div>
-        ${frecce2("riquadri", i, o.riquadri.length)}
+        ${frecce2(base, i, riquadri.length)}
       </div>`
   ).join("");
-  const pieno = o.riquadri.length >= RIQUADRI_AL_MASSIMO;
-  const stanza2 = o.stanza ? stanzeDiCasa5().find((p) => p.id === o.stanza) : null;
-  const dallaStanza = stanza2 ? `<div class="dm-oc-ed-stanza"><p class="dm-oc-ed-nota">${esc(
-    t(
-      `Riempi i riquadri con quello che c'è in ${stanza2.name}: il clima, le luci, la tapparella, le prese. Fino a sei: su un pannello da 7–8 pollici stanno in due righe da tre.`,
-      `Fill the tiles with what is in ${stanza2.name}: climate, lights, shutter, plugs. Up to six: on a 7–8 inch panel they sit in two rows of three.`
-    )
-  )}</p><button type="button" class="ed-btn-add" data-dm-oc-dalla-stanza>${esc(
-    t(`Riempi con ${stanza2.name}`, `Fill from ${stanza2.name}`)
-  )}</button></div>` : "";
-  return `${dallaStanza}${voci3 ? elencoMarkup4("riquadri", voci3) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
+  const pieno = riquadri.length >= RIQUADRI_AL_MASSIMO;
+  const quale = `<label class="dm-oc-ed-campo dm-oc-ed-insieme"><span class="dm-oc-ed-lbl">${esc(
+    t("Tasti di", "Tiles of")
+  )}</span><span class="ed-form-row"><select class="ed-input" data-dm-oc-insieme>${opzioniDelleStanze(
+    stanze3,
+    insieme3
+  )}</select></span></label>`;
+  let nota2 = "";
+  if (pagina3 && da === "proposti")
+    nota2 = t(
+      `${pagina3.name} usa i tasti proposti da quello che c'è dentro: il clima, le luci, la tapparella, le prese. Cambiane uno e diventano suoi.`,
+      `${pagina3.name} uses the tiles suggested by what is inside: climate, lights, shutter, plugs. Change one and they become its own.`
+    );
+  else if (pagina3 && da === "casa")
+    nota2 = t(
+      `In ${pagina3.name} non c'è niente da comandare: il suo pannello mostra i tasti di tutta la casa. Aggiungine qui sotto.`,
+      `There is nothing to control in ${pagina3.name}: its panel shows the whole-home tiles. Add some below.`
+    );
+  else if (pagina3)
+    nota2 = t(
+      `I tasti di ${pagina3.name}. Fino a sei: su un pannello da 7–8 pollici stanno in due righe da tre.`,
+      `The tiles of ${pagina3.name}. Up to six: on a 7–8 inch panel they sit in two rows of three.`
+    );
+  const rifai3 = pagina3 && da === "stanza" && proposti.length ? `<button type="button" class="ed-btn-add" data-dm-oc-dalla-stanza="${esc(pagina3.id)}">${esc(
+    t(`Rifai da ${pagina3.name}`, `Refill from ${pagina3.name}`)
+  )}</button>` : "";
+  const testa = `<div class="dm-oc-ed-stanza">${quale}${nota2 ? `<p class="dm-oc-ed-nota">${esc(nota2)}</p>` : ""}${rifai3}</div>`;
+  return `${testa}${voci3 ? elencoMarkup4(base, voci3) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
     <div class="dm-oc-ed-tasti">${TIPI_DI_RIQUADRO.map(
-    (tipo) => `<button type="button" class="ed-btn-add" data-dm-oc-aggiungi="${tipo}" ${pieno ? "disabled" : ""}>+ ${esc(nomi[tipo])}</button>`
+    (tipo) => `<button type="button" class="ed-btn-add" data-dm-oc-aggiungi="${tipo}" data-dm-oc-dove="${esc(base)}" ${pieno ? "disabled" : ""}>+ ${esc(nomi[tipo])}</button>`
   ).join("")}</div>`;
 }
 function energiaMarkup(o) {
@@ -130711,13 +130795,13 @@ function contenutoMarkup2() {
     t("Pagina", "Page"),
     `${spunta(t("Accesa: questa plancia si apre a colpo d'occhio", "On: this dashboard opens at a glance"), "attiva", o.attiva)}
         <div class="dm-oc-ed-griglia">
-          ${stanzaMarkup2(o)}
+          ${stanzaMarkup2()}
           ${campo5(t("Nome della casa", "Home name"), "titolo", o.titolo, { segnaposto: t("Casa", "Home") })}
           ${campo5(t("Riga sotto", "Subtitle"), "sottotitolo", o.sottotitolo)}
           ${campo5(t("Meteo", "Weather"), "meteo", o.meteo, { elenco: "meteo", segnaposto: "weather.casa" })}
         </div>`
   )}
-      ${gruppo("riquadri", "sliders", t("Riquadri", "Tiles"), riquadriMarkup2(o), `<span class="dm-oc-ed-conto">${o.riquadri.length}/${RIQUADRI_AL_MASSIMO}</span>`)}
+      ${gruppo("riquadri", "sliders", t("Riquadri", "Tiles"), riquadriMarkup2(o), `<span class="dm-oc-ed-conto">${tastiDellInsieme(o, insiemeInModifica()).riquadri.length}/${RIQUADRI_AL_MASSIMO}</span>`)}
       ${gruppo("energia", "solar", t("Fotovoltaico", "Solar"), energiaMarkup(o))}
       ${gruppo("telecamere", "camera", t("Telecamere", "Cameras"), telecamereMarkup(o), `<span class="dm-oc-ed-conto">${o.telecamere.length}</span>`)}
       ${gruppo("antifurto", "security", t("Antifurto", "Alarm"), antifurtoMarkup(o))}
@@ -130771,6 +130855,7 @@ function onRiordina6(event) {
   if (!dove3) return;
   const { da, a } = event.detail || {};
   const config = occhio();
+  preparaLInsieme(config, dove3);
   const elenco11 = leggiElenco(config, dove3);
   if (!Array.isArray(elenco11) || !Number.isInteger(da) || !Number.isInteger(a) || !elenco11[da]) return;
   const nuovo = spostaNellaLista(elenco11, da, a);
@@ -130797,6 +130882,7 @@ function onClick60(event) {
   if (bottone) {
     event.preventDefault();
     const [dove3, quale] = (bottone.dataset.dmOcSu || bottone.dataset.dmOcGiu || bottone.dataset.dmOcTogli).split(":");
+    preparaLInsieme(config, dove3);
     const elenco11 = leggiElenco(config, dove3);
     const i = Number(quale);
     if (!Array.isArray(elenco11) || !elenco11[i]) return;
@@ -130810,27 +130896,21 @@ function onClick60(event) {
     ridisegna33();
     return;
   }
-  if (event.target.closest("[data-dm-oc-dalla-stanza]")) {
+  const rifai3 = event.target.closest("[data-dm-oc-dalla-stanza]");
+  if (rifai3) {
     event.preventDefault();
-    const stanza2 = stanzeDiCasa5().find((p) => p.id === config.stanza);
-    const proposti = stanza2 ? riquadriDallaStanza(stanza2) : [];
-    if (!proposti.length) {
-      root.alert?.(
-        t(
-          "In questa stanza non c'è niente da comandare: assegnale luci, clima o tapparelle.",
-          "There is nothing to control in this room: assign it lights, climate or shutters."
-        )
-      );
-      return;
-    }
-    if (config.riquadri.length && typeof root.confirm === "function" && !root.confirm(
+    const id = idDiStanza(rifai3.dataset.dmOcDallaStanza);
+    const { pagina: pagina3, proposti } = tastiDellInsieme(config, id);
+    if (!pagina3 || !proposti.length) return;
+    if (typeof root.confirm === "function" && !root.confirm(
       t(
-        `Sostituire i ${config.riquadri.length} riquadri con i ${proposti.length} della stanza?`,
-        `Replace the ${config.riquadri.length} tiles with the room's ${proposti.length}?`
+        `Rifare i tasti di ${pagina3.name} da quello che c'è dentro?`,
+        `Redo the tiles of ${pagina3.name} from what is inside?`
       )
     ))
       return;
-    config.riquadri = proposti;
+    const { [id]: _via, ...resto } = config.perStanza || {};
+    config.perStanza = resto;
     salva36(config);
     ridisegna33();
     return;
@@ -130838,7 +130918,11 @@ function onClick60(event) {
   const aggiungi4 = event.target.closest("[data-dm-oc-aggiungi]");
   if (aggiungi4) {
     event.preventDefault();
-    config.riquadri.push(nuovoRiquadro(clean(aggiungi4.dataset.dmOcAggiungi)));
+    const dove3 = clean(aggiungi4.dataset.dmOcDove) || "riquadri";
+    preparaLInsieme(config, dove3);
+    const elenco11 = leggiElenco(config, dove3);
+    if (!Array.isArray(elenco11)) return;
+    elenco11.push(nuovoRiquadro(clean(aggiungi4.dataset.dmOcAggiungi)));
     salva36(config);
     ridisegna33();
     return;
@@ -130874,13 +130958,28 @@ function onClick60(event) {
 }
 function onChange21(event) {
   if (!nelCorpo3(event)) return;
+  const qui = event.target.closest("[data-dm-oc-qui]");
+  if (qui) {
+    mettiQuestoPannelloIn(qui.value);
+    state174.insieme = void 0;
+    ridisegna33();
+    return;
+  }
+  const insieme3 = event.target.closest("[data-dm-oc-insieme]");
+  if (insieme3) {
+    state174.insieme = idDiStanza(insieme3.value);
+    ridisegna33();
+    return;
+  }
   const casella7 = event.target.closest("[data-dm-oc-campo]");
   if (!casella7) return;
   const config = occhio();
+  const percorso = casella7.dataset.dmOcCampo;
+  const nuovo = preparaLInsieme(config, percorso);
   const valore3 = casella7.type === "checkbox" ? casella7.checked : clean(casella7.value);
-  scrivi4(config, casella7.dataset.dmOcCampo, valore3);
+  scrivi4(config, percorso, valore3);
   salva36(config);
-  if (casella7.type === "checkbox" || casella7.tagName === "SELECT" || casella7.type === "color")
+  if (nuovo || casella7.type === "checkbox" || casella7.tagName === "SELECT" || casella7.type === "color")
     ridisegna33();
 }
 var SOLO_OCCHIO = "dm-solo-occhio";
@@ -130954,6 +131053,8 @@ function installaLoStile9() {
       #ed-body .dm-oc-ed-stanza{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:14px;
         background:color-mix(in srgb,#0ea5e9 8%,transparent);border:1px dashed color-mix(in srgb,#0ea5e9 45%,transparent)}
       #ed-body .dm-oc-ed-stanza .dm-oc-ed-nota{flex:1 1 260px;margin:0}
+      #ed-body .dm-oc-ed-insieme{flex:0 1 240px}
+      #ed-body .dm-oc-ed-sotto{display:block;margin-top:6px;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-dim,#64748b)}
       #ed-body .dm-oc-ed-tasti .ed-btn-add{flex:1 1 160px}
       #ed-body .dm-oc-ed-tasti .ed-btn-add[disabled]{opacity:.4;cursor:default}
       #ed-body .dm-oc-ed-premium{display:inline-block;margin-left:6px;font-size:9.5px;font-weight:900;letter-spacing:.08em;padding:2px 7px;border-radius:6px;
@@ -131159,7 +131260,7 @@ async function caricaIlMotore() {
   const [THREE, caricatori, scena2] = await Promise.all([
     import(MOTORE.tre),
     import(MOTORE.caricatori),
-    import("../../scena-modello-W4QKOP2R.js")
+    import("../../scena-modello-ULZCGQO5.js")
   ]);
   return { THREE, caricatori, scena: scena2 };
 }
@@ -132381,7 +132482,7 @@ async function avviaLaPianta(admin, come) {
   state176.caricando = true;
   state176.guasto = "";
   try {
-    const { creaPianta } = await import("../../pianta-BEC6ATYK.js");
+    const { creaPianta } = await import("../../pianta-C7ZQRR3L.js");
     const nodo4 = doc.getElementById(ID4);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -132429,7 +132530,7 @@ async function avviaLaScena(admin) {
   state176.caricando = true;
   state176.guasto = "";
   try {
-    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-CX6V5FJ4.js")]);
+    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-UXD5JPJG.js")]);
     const nodo4 = doc.getElementById(ID4);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;

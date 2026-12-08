@@ -21,7 +21,11 @@
  */
 import {
   CHIAVE_OCCHIO,
+  CHIAVE_STANZA_QUI,
   climaDi,
+  idDiStanza,
+  riquadriDallaStanza,
+  riquadriDelPannello,
   colonneDeiRiquadri,
   flussoDellEnergia,
   modoInserito,
@@ -83,9 +87,46 @@ const state = (root[KEY] ||= {
   avviso: null,
 });
 
-/** Il config di adesso. */
+/** La stanza di questo pannello, scritta sull'apparecchio: "" e' la casa. */
+export function stanzaDiQuestoPannello() {
+  try {
+    return idDiStanza(root.localStorage?.getItem?.(CHIAVE_STANZA_QUI));
+  } catch (_errore) {
+    return "";
+  }
+}
+
+/** Mette questo pannello in una stanza (o in tutta la casa, con ""). */
+export function mettiQuestoPannelloIn(stanza) {
+  const id = idDiStanza(stanza);
+  try {
+    if (id) root.localStorage?.setItem?.(CHIAVE_STANZA_QUI, id);
+    else root.localStorage?.removeItem?.(CHIAVE_STANZA_QUI);
+  } catch (_errore) {}
+  ridisegna();
+}
+
+/** La pagina della sezione Stanze di una stanza, o `null`. */
+export function paginaDellaStanza(id) {
+  if (!idDiStanza(id)) return null;
+  try {
+    return roomPages().find((p) => !p.senzaStanza && p.id === id) || null;
+  } catch (_errore) {
+    return null;
+  }
+}
+
+/** Il config di adesso, coi tasti della stanza di questo pannello. */
 export function occhioDiQui() {
-  return occhioPulito(readJson(CHIAVE_OCCHIO, null));
+  const occhio = occhioPulito(readJson(CHIAVE_OCCHIO, null));
+  /* Una stanza cancellata dalla casa: il pannello torna di tutta la casa. */
+  const pagina = paginaDellaStanza(stanzaDiQuestoPannello());
+  const { riquadri, da } = riquadriDelPannello(
+    occhio,
+    pagina?.id || "",
+    pagina ? riquadriDallaStanza(pagina) : [],
+  );
+  return { ...occhio, stanza: pagina?.id || "", pagina, riquadri, riquadriDa: da };
 }
 
 /* Il config da disegnare adesso: le telecamere riservate, quando in casa c'e'
@@ -133,15 +174,10 @@ function meteoDiQui(occhio, states) {
   return id ? { id, stato: states[id] } : null;
 }
 
-/* La stanza in cui sta la pagina, se ne ha una: la pagina della sezione
+/* La stanza in cui sta il pannello, se ne ha una: la pagina della sezione
  * Stanze, coi suoi sensori. */
 export function stanzaDellOcchio(occhio) {
-  if (!occhio?.stanza) return null;
-  try {
-    return roomPages().find((p) => !p.senzaStanza && p.id === occhio.stanza) || null;
-  } catch (_errore) {
-    return null;
-  }
+  return occhio?.pagina || null;
 }
 
 /* Il segno della stanza: lo stesso della pagina Stanze. */
@@ -163,15 +199,13 @@ function rigaDellaStanza(stanza, states) {
 
 function testataMarkup(occhio, admin) {
   const stanza = stanzaDellOcchio(occhio);
-  const nome =
-    occhio.titolo ||
-    stanza?.name ||
-    clean(root.__HASS__?.config?.location_name) ||
-    t("Casa", "Home");
+  const casa = occhio.titolo || clean(root.__HASS__?.config?.location_name) || t("Casa", "Home");
+  /* In una stanza il nome e' il suo; sotto, i suoi gradi o il nome della casa. */
+  const nome = stanza?.name || casa;
   const riga =
     occhio.sottotitolo ||
     rigaDellaStanza(stanza, allStates() || {}) ||
-    t("Casa a colpo d'occhio", "Home at a glance");
+    (stanza ? casa : t("Casa a colpo d'occhio", "Home at a glance"));
   const adesso = new Date();
   const collegata = Object.keys(allStates() || {}).length > 0;
   return `<div class="oc-testa">

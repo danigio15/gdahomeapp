@@ -11,13 +11,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  CHIAVE_STANZA_QUI,
   TIPI_DI_PARTENZA,
   climaDi,
   colonneDeiRiquadri,
   conEntita,
+  idDiStanza,
   occhioDiPartenza,
   occhioPulito,
   riquadriDallaStanza,
+  riquadriDelPannello,
   servizioDelClima,
   servizioDelModoDelClima,
   servizioDelRiquadro,
@@ -27,11 +30,62 @@ import {
 
 const s = (state, attributes = {}) => ({ state: String(state), attributes });
 
-test("la stanza sta nel config; senza, la pagina e' di tutta la casa come prima", () => {
-  assert.equal(occhioPulito({}).stanza, "");
-  assert.equal(occhioPulito({ stanza: "cucina" }).stanza, "cucina");
-  assert.equal(occhioPulito({ stanza: 42 }).stanza, "42");
-  assert.equal(occhioPulito({ stanza: "x".repeat(200) }).stanza.length, 80);
+test("ogni stanza ha i suoi tasti nel config; la stanza del pannello no", () => {
+  const o = occhioPulito({
+    stanza: "cucina",
+    riquadri: [{ tipo: "energia" }],
+    perStanza: {
+      "room-cucina": [
+        { id: "a", tipo: "luce", entita: "light.lampadario" },
+        { id: "a", tipo: "clima", entita: "climate.cucina" },
+        { tipo: "astronave" },
+      ],
+      "room-camera": [],
+      "con.punto": [{ tipo: "luce", entita: "light.x" }],
+      "room-rotta": "niente",
+    },
+  });
+  /* La stanza del pannello sta sull'apparecchio: nel config non entra. */
+  assert.equal("stanza" in o, false);
+  assert.equal(CHIAVE_STANZA_QUI.startsWith("dm_"), true);
+  assert.deepEqual(Object.keys(o.perStanza), ["room-cucina", "room-camera"]);
+  assert.deepEqual(
+    o.perStanza["room-cucina"].map((r) => r.tipo),
+    ["luce", "clima"],
+  );
+  assert.equal(new Set(o.perStanza["room-cucina"].map((r) => r.id)).size, 2);
+  assert.deepEqual(occhioPulito({}).perStanza, {});
+  assert.equal(idDiStanza("room-cucina"), "room-cucina");
+  assert.equal(idDiStanza("a.b"), "");
+});
+
+test("i tasti di un pannello: i suoi, se no i proposti, se no quelli della casa", () => {
+  const o = occhioPulito({
+    riquadri: [{ id: "e", tipo: "energia" }],
+    perStanza: { "room-cucina": [{ id: "l", tipo: "luce", entita: "light.lampadario" }] },
+  });
+  const proposti = riquadriDallaStanza(CUCINA);
+  assert.deepEqual(
+    riquadriDelPannello(o, "").riquadri.map((r) => r.id),
+    ["e"],
+  );
+  assert.equal(riquadriDelPannello(o, "").da, "casa");
+  assert.deepEqual(
+    riquadriDelPannello(o, "room-cucina", proposti).riquadri.map((r) => r.id),
+    ["l"],
+  );
+  assert.equal(riquadriDelPannello(o, "room-camera", proposti).da, "proposti");
+  assert.equal(riquadriDelPannello(o, "room-camera", proposti).riquadri.length, 6);
+  assert.equal(riquadriDelPannello(o, "room-vuota", []).da, "casa");
+  /* Una stanza a cui si sono tolti tutti i tasti resta senza: e' una scelta. */
+  const vuota = occhioPulito({ perStanza: { "room-cucina": [] } });
+  assert.equal(riquadriDelPannello(vuota, "room-cucina", proposti).da, "stanza");
+  assert.equal(riquadriDelPannello(vuota, "room-cucina", proposti).riquadri.length, 0);
+  /* I proposti hanno id fissi: il tocco ritrova il tasto che ha toccato. */
+  assert.deepEqual(
+    riquadriDallaStanza(CUCINA).map((r) => r.id),
+    riquadriDallaStanza(CUCINA).map((r) => r.id),
+  );
 });
 
 test("i tasti nuovi: ognuno tiene solo un'entita' del suo dominio", () => {

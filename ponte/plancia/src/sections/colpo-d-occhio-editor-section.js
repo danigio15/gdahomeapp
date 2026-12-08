@@ -26,10 +26,13 @@ import {
   TELECAMERE_AL_MASSIMO,
   TIPI_DI_RIQUADRO,
   conEntita,
+  idDiStanza,
   nuovoRiquadro,
   occhioPulito,
   riquadriDallaStanza,
+  riquadriDelPannello,
 } from "../core/colpo-d-occhio.js";
+import { mettiQuestoPannelloIn, stanzaDiQuestoPannello } from "./colpo-d-occhio-section.js";
 import { roomPages } from "./rooms-page-section.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
 import { spostaNellaLista } from "./trascina-per-riordinare.js";
@@ -51,7 +54,14 @@ import {
 } from "./shared.js";
 
 const KEY = "__DASHBOARDMODERN_COLPO_D_OCCHIO_EDITOR__";
-const state = (root[KEY] ||= { installed: false, premium: null, chiedendo: false });
+const state = (root[KEY] ||= {
+  installed: false,
+  premium: null,
+  chiedendo: false,
+  /* L'insieme di tasti che si sta cambiando: `undefined` vuol dire quello
+   * della stanza di questo pannello. */
+  insieme: undefined,
+});
 
 export const OCCHIO_TAB = "occhio";
 
@@ -175,24 +185,63 @@ function stanzeDiCasa() {
   }
 }
 
-function stanzaMarkup(o) {
-  const stanze = stanzeDiCasa();
-  const scelta = stanze.find((p) => p.id === o.stanza);
-  const voci = [
+/* La tendina delle stanze, con la casa intera in cima. */
+function opzioniDelleStanze(stanze, scelta) {
+  return [
     `<option value="">${esc(t("— Tutta la casa —", "— Whole home —"))}</option>`,
     ...stanze.map(
       (p) =>
-        `<option value="${esc(p.id)}" ${p.id === o.stanza ? "selected" : ""}>${esc(p.name)}</option>`,
+        `<option value="${esc(p.id)}" ${p.id === scelta ? "selected" : ""}>${esc(p.name)}</option>`,
     ),
-  ];
-  /* Una stanza scritta e poi cancellata dalla casa resta scelta: si vede. */
-  if (o.stanza && !scelta)
-    voci.push(
-      `<option value="${esc(o.stanza)}" selected>${esc(t("Stanza che non c'è più", "Room no longer there"))}</option>`,
-    );
-  return `<label class="dm-oc-ed-campo"><span class="dm-oc-ed-lbl">${esc(t("Stanza", "Room"))}</span>
-      <span class="ed-form-row"><select class="ed-input" data-dm-oc-campo="stanza" data-dm-oc-stanza>${voci.join("")}</select></span>
+  ].join("");
+}
+
+/* Dove sta questo pannello: si scrive sull'apparecchio, non nel config, e
+ * ogni pannello sceglie la sua stanza. */
+function stanzaMarkup() {
+  const stanze = stanzeDiCasa();
+  return `<label class="dm-oc-ed-campo"><span class="dm-oc-ed-lbl">${esc(
+    t("Questo pannello sta in", "This panel is in"),
+  )}</span>
+      <span class="ed-form-row"><select class="ed-input" data-dm-oc-qui>${opzioniDelleStanze(
+        stanze,
+        stanzaDiQuestoPannello(),
+      )}</select></span>
+      <small class="dm-oc-ed-sotto">${esc(
+        t(
+          "Solo su questo apparecchio: ogni pannello sceglie la sua stanza.",
+          "Only on this device: each panel picks its own room.",
+        ),
+      )}</small>
     </label>`;
+}
+
+/* Quale insieme di tasti si sta cambiando: quelli di tutta la casa ("") o
+ * quelli di una stanza. Di serie quelli della stanza di questo pannello. */
+function insiemeInModifica(stanze = stanzeDiCasa()) {
+  const scelto = state.insieme ?? stanzaDiQuestoPannello();
+  return stanze.some((p) => p.id === scelto) ? scelto : "";
+}
+
+/* I tasti dell'insieme scelto, e da dove vengono. */
+function tastiDellInsieme(o, insieme, stanze = stanzeDiCasa()) {
+  const pagina = stanze.find((p) => p.id === insieme) || null;
+  const proposti = pagina ? riquadriDallaStanza(pagina) : [];
+  return { pagina, proposti, ...riquadriDelPannello(o, insieme, proposti) };
+}
+
+const percorsoDellInsieme = (insieme) => (insieme ? `perStanza.${insieme}` : "riquadri");
+
+/* Prima di cambiare i tasti di una stanza che non ne ha di suoi, quelli che
+ * si vedono — i proposti, o quelli della casa — diventano suoi: si cambia
+ * quello che si ha davanti. */
+function preparaLInsieme(config, dove) {
+  const [radice, id] = String(dove).split(".");
+  if (radice !== "perStanza" || !idDiStanza(id)) return false;
+  if (Array.isArray(config.perStanza?.[id])) return false;
+  const { riquadri } = tastiDellInsieme(occhio(), id);
+  config.perStanza = { ...(config.perStanza || {}), [id]: riquadri.map((r) => ({ ...r })) };
+  return true;
 }
 
 /* Le voci si trascinano anche dalla maniglia (#379): le frecce restano. */
@@ -213,48 +262,72 @@ function frecce(dove, i, quanti) {
 
 function riquadriMarkup(o) {
   const nomi = NOMI_DEI_TIPI();
-  const voci = o.riquadri
+  const stanze = stanzeDiCasa();
+  const insieme = insiemeInModifica(stanze);
+  const { pagina, proposti, riquadri, da } = tastiDellInsieme(o, insieme, stanze);
+  const base = percorsoDellInsieme(insieme);
+  const voci = riquadri
     .map(
       (r, i) => `<div class="dm-oc-ed-voce" data-dm-riordina-riga="${i}">
         <span class="dm-oc-ed-colore" style="--c:${esc(r.colore)}">${disegnoDelCatalogo(r.disegno, 24) || ""}</span>
         <div class="dm-oc-ed-voce-corpo">
           <strong>${esc(nomi[r.tipo])}</strong>
           <div class="dm-oc-ed-righe">
-            ${campo(t("Nome", "Name"), `riquadri.${i}.nome`, r.nome, { segnaposto: nomi[r.tipo] })}
-            ${campo(t("Colore", "Color"), `riquadri.${i}.colore`, r.colore, { tipo: "color" })}
+            ${campo(t("Nome", "Name"), `${base}.${i}.nome`, r.nome, { segnaposto: nomi[r.tipo] })}
+            ${campo(t("Colore", "Color"), `${base}.${i}.colore`, r.colore, { tipo: "color" })}
             ${
               r.tipo === "apri"
-                ? `${campo(t("Cosa apre", "What it opens"), `riquadri.${i}.entita`, r.entita, { elenco: "apri", segnaposto: "switch.cancello" })}
-                   ${spunta(t("Chiede conferma prima di aprire", "Asks before opening"), `riquadri.${i}.conferma`, r.conferma)}`
+                ? `${campo(t("Cosa apre", "What it opens"), `${base}.${i}.entita`, r.entita, { elenco: "apri", segnaposto: "switch.cancello" })}
+                   ${spunta(t("Chiede conferma prima di aprire", "Asks before opening"), `${base}.${i}.conferma`, r.conferma)}`
                 : conEntita(r.tipo)
-                  ? campo(t("Cosa comanda", "What it controls"), `riquadri.${i}.entita`, r.entita, {
+                  ? campo(t("Cosa comanda", "What it controls"), `${base}.${i}.entita`, r.entita, {
                       elenco: r.tipo,
                     })
                   : ""
             }
           </div>
         </div>
-        ${frecce("riquadri", i, o.riquadri.length)}
+        ${frecce(base, i, riquadri.length)}
       </div>`,
     )
     .join("");
-  const pieno = o.riquadri.length >= RIQUADRI_AL_MASSIMO;
-  const stanza = o.stanza ? stanzeDiCasa().find((p) => p.id === o.stanza) : null;
-  /* Con una stanza scelta: i tasti proposti da quello che ci sta dentro. */
-  const dallaStanza = stanza
-    ? `<div class="dm-oc-ed-stanza"><p class="dm-oc-ed-nota">${esc(
-        t(
-          `Riempi i riquadri con quello che c'è in ${stanza.name}: il clima, le luci, la tapparella, le prese. Fino a sei: su un pannello da 7–8 pollici stanno in due righe da tre.`,
-          `Fill the tiles with what is in ${stanza.name}: climate, lights, shutter, plugs. Up to six: on a 7–8 inch panel they sit in two rows of three.`,
-        ),
-      )}</p><button type="button" class="ed-btn-add" data-dm-oc-dalla-stanza>${esc(
-        t(`Riempi con ${stanza.name}`, `Fill from ${stanza.name}`),
-      )}</button></div>`
-    : "";
-  return `${dallaStanza}${voci ? elencoMarkup("riquadri", voci) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
+  const pieno = riquadri.length >= RIQUADRI_AL_MASSIMO;
+  const quale = `<label class="dm-oc-ed-campo dm-oc-ed-insieme"><span class="dm-oc-ed-lbl">${esc(
+    t("Tasti di", "Tiles of"),
+  )}</span><span class="ed-form-row"><select class="ed-input" data-dm-oc-insieme>${opzioniDelleStanze(
+    stanze,
+    insieme,
+  )}</select></span></label>`;
+  /* Da dove vengono i tasti della stanza, e il tasto per rifarli. */
+  let nota = "";
+  if (pagina && da === "proposti")
+    nota = t(
+      `${pagina.name} usa i tasti proposti da quello che c'è dentro: il clima, le luci, la tapparella, le prese. Cambiane uno e diventano suoi.`,
+      `${pagina.name} uses the tiles suggested by what is inside: climate, lights, shutter, plugs. Change one and they become its own.`,
+    );
+  else if (pagina && da === "casa")
+    nota = t(
+      `In ${pagina.name} non c'è niente da comandare: il suo pannello mostra i tasti di tutta la casa. Aggiungine qui sotto.`,
+      `There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.`,
+    );
+  else if (pagina)
+    nota = t(
+      `I tasti di ${pagina.name}. Fino a sei: su un pannello da 7–8 pollici stanno in due righe da tre.`,
+      `The tiles of ${pagina.name}. Up to six: on a 7–8 inch panel they sit in two rows of three.`,
+    );
+  const rifai =
+    pagina && da === "stanza" && proposti.length
+      ? `<button type="button" class="ed-btn-add" data-dm-oc-dalla-stanza="${esc(pagina.id)}">${esc(
+          t(`Rifai da ${pagina.name}`, `Refill from ${pagina.name}`),
+        )}</button>`
+      : "";
+  const testa = `<div class="dm-oc-ed-stanza">${quale}${
+    nota ? `<p class="dm-oc-ed-nota">${esc(nota)}</p>` : ""
+  }${rifai}</div>`;
+  return `${testa}${voci ? elencoMarkup(base, voci) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
     <div class="dm-oc-ed-tasti">${TIPI_DI_RIQUADRO.map(
       (tipo) =>
-        `<button type="button" class="ed-btn-add" data-dm-oc-aggiungi="${tipo}" ${pieno ? "disabled" : ""}>+ ${esc(nomi[tipo])}</button>`,
+        `<button type="button" class="ed-btn-add" data-dm-oc-aggiungi="${tipo}" data-dm-oc-dove="${esc(base)}" ${pieno ? "disabled" : ""}>+ ${esc(nomi[tipo])}</button>`,
     ).join("")}</div>`;
 }
 
@@ -402,13 +475,13 @@ function contenutoMarkup() {
         t("Pagina", "Page"),
         `${spunta(t("Accesa: questa plancia si apre a colpo d'occhio", "On: this dashboard opens at a glance"), "attiva", o.attiva)}
         <div class="dm-oc-ed-griglia">
-          ${stanzaMarkup(o)}
+          ${stanzaMarkup()}
           ${campo(t("Nome della casa", "Home name"), "titolo", o.titolo, { segnaposto: t("Casa", "Home") })}
           ${campo(t("Riga sotto", "Subtitle"), "sottotitolo", o.sottotitolo)}
           ${campo(t("Meteo", "Weather"), "meteo", o.meteo, { elenco: "meteo", segnaposto: "weather.casa" })}
         </div>`,
       )}
-      ${gruppo("riquadri", "sliders", t("Riquadri", "Tiles"), riquadriMarkup(o), `<span class="dm-oc-ed-conto">${o.riquadri.length}/${RIQUADRI_AL_MASSIMO}</span>`)}
+      ${gruppo("riquadri", "sliders", t("Riquadri", "Tiles"), riquadriMarkup(o), `<span class="dm-oc-ed-conto">${tastiDellInsieme(o, insiemeInModifica()).riquadri.length}/${RIQUADRI_AL_MASSIMO}</span>`)}
       ${gruppo("energia", "solar", t("Fotovoltaico", "Solar"), energiaMarkup(o))}
       ${gruppo("telecamere", "camera", t("Telecamere", "Cameras"), telecamereMarkup(o), `<span class="dm-oc-ed-conto">${o.telecamere.length}</span>`)}
       ${gruppo("antifurto", "security", t("Antifurto", "Alarm"), antifurtoMarkup(o))}
@@ -481,6 +554,7 @@ function onRiordina(event) {
   if (!dove) return;
   const { da, a } = event.detail || {};
   const config = occhio();
+  preparaLInsieme(config, dove);
   const elenco = leggiElenco(config, dove);
   if (!Array.isArray(elenco) || !Number.isInteger(da) || !Number.isInteger(a) || !elenco[da]) return;
   const nuovo = spostaNellaLista(elenco, da, a);
@@ -515,6 +589,7 @@ function onClick(event) {
       bottone.dataset.dmOcGiu ||
       bottone.dataset.dmOcTogli
     ).split(":");
+    preparaLInsieme(config, dove);
     const elenco = leggiElenco(config, dove);
     const i = Number(quale);
     if (!Array.isArray(elenco) || !elenco[i]) return;
@@ -528,31 +603,25 @@ function onClick(event) {
     ridisegna();
     return;
   }
-  if (event.target.closest("[data-dm-oc-dalla-stanza]")) {
+  const rifai = event.target.closest("[data-dm-oc-dalla-stanza]");
+  if (rifai) {
     event.preventDefault();
-    const stanza = stanzeDiCasa().find((p) => p.id === config.stanza);
-    const proposti = stanza ? riquadriDallaStanza(stanza) : [];
-    if (!proposti.length) {
-      root.alert?.(
-        t(
-          "In questa stanza non c'è niente da comandare: assegnale luci, clima o tapparelle.",
-          "There is nothing to control in this room: assign it lights, climate or shutters.",
-        ),
-      );
-      return;
-    }
+    const id = idDiStanza(rifai.dataset.dmOcDallaStanza);
+    const { pagina, proposti } = tastiDellInsieme(config, id);
+    if (!pagina || !proposti.length) return;
     if (
-      config.riquadri.length &&
       typeof root.confirm === "function" &&
       !root.confirm(
         t(
-          `Sostituire i ${config.riquadri.length} riquadri con i ${proposti.length} della stanza?`,
-          `Replace the ${config.riquadri.length} tiles with the room's ${proposti.length}?`,
+          `Rifare i tasti di ${pagina.name} da quello che c'è dentro?`,
+          `Redo the tiles of ${pagina.name} from what is inside?`,
         ),
       )
     )
       return;
-    config.riquadri = proposti;
+    /* Tolti i suoi, la stanza torna ai proposti, che seguono la stanza. */
+    const { [id]: _via, ...resto } = config.perStanza || {};
+    config.perStanza = resto;
     salva(config);
     ridisegna();
     return;
@@ -560,7 +629,11 @@ function onClick(event) {
   const aggiungi = event.target.closest("[data-dm-oc-aggiungi]");
   if (aggiungi) {
     event.preventDefault();
-    config.riquadri.push(nuovoRiquadro(clean(aggiungi.dataset.dmOcAggiungi)));
+    const dove = clean(aggiungi.dataset.dmOcDove) || "riquadri";
+    preparaLInsieme(config, dove);
+    const elenco = leggiElenco(config, dove);
+    if (!Array.isArray(elenco)) return;
+    elenco.push(nuovoRiquadro(clean(aggiungi.dataset.dmOcAggiungi)));
     salva(config);
     ridisegna();
     return;
@@ -599,15 +672,37 @@ function onClick(event) {
 
 function onChange(event) {
   if (!nelCorpo(event)) return;
+  /* La stanza di questo pannello: sull'apparecchio, e i tasti da cambiare
+   * seguono lei. */
+  const qui = event.target.closest("[data-dm-oc-qui]");
+  if (qui) {
+    mettiQuestoPannelloIn(qui.value);
+    state.insieme = undefined;
+    ridisegna();
+    return;
+  }
+  const insieme = event.target.closest("[data-dm-oc-insieme]");
+  if (insieme) {
+    state.insieme = idDiStanza(insieme.value);
+    ridisegna();
+    return;
+  }
   const casella = event.target.closest("[data-dm-oc-campo]");
   if (!casella) return;
   const config = occhio();
+  const percorso = casella.dataset.dmOcCampo;
+  const nuovo = preparaLInsieme(config, percorso);
   const valore = casella.type === "checkbox" ? casella.checked : clean(casella.value);
-  scrivi(config, casella.dataset.dmOcCampo, valore);
+  scrivi(config, percorso, valore);
   salva(config);
   /* Spegnere la pagina o cambiare un'entita' cambia altre cose della
    * scheda; un nome no. */
-  if (casella.type === "checkbox" || casella.tagName === "SELECT" || casella.type === "color")
+  if (
+    nuovo ||
+    casella.type === "checkbox" ||
+    casella.tagName === "SELECT" ||
+    casella.type === "color"
+  )
     ridisegna();
 }
 
@@ -694,6 +789,8 @@ function installaLoStile() {
       #ed-body .dm-oc-ed-stanza{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:14px;
         background:color-mix(in srgb,#0ea5e9 8%,transparent);border:1px dashed color-mix(in srgb,#0ea5e9 45%,transparent)}
       #ed-body .dm-oc-ed-stanza .dm-oc-ed-nota{flex:1 1 260px;margin:0}
+      #ed-body .dm-oc-ed-insieme{flex:0 1 240px}
+      #ed-body .dm-oc-ed-sotto{display:block;margin-top:6px;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-dim,#64748b)}
       #ed-body .dm-oc-ed-tasti .ed-btn-add{flex:1 1 160px}
       #ed-body .dm-oc-ed-tasti .ed-btn-add[disabled]{opacity:.4;cursor:default}
       #ed-body .dm-oc-ed-premium{display:inline-block;margin-left:6px;font-size:9.5px;font-weight:900;letter-spacing:.08em;padding:2px 7px;border-radius:6px;

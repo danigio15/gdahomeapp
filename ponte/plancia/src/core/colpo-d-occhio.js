@@ -175,15 +175,62 @@ export function riquadroPulito(grezzo = {}, indice = 0) {
 
 export const OCCHIO_VUOTO = Object.freeze({
   attiva: false,
-  stanza: "",
   titolo: "",
   sottotitolo: "",
   meteo: "",
   riquadri: [],
+  perStanza: {},
   energia: energiaPulita({}),
   telecamere: [],
   antifurto: { centrale: "", modi: [] },
 });
+
+/* Le stanze che tengono tasti loro, al massimo. */
+export const STANZE_AL_MASSIMO = 60;
+
+/* L'id di una stanza come lo scrive la sezione Stanze: lettere, cifre,
+ * trattini. Il punto no: nei percorsi del Config separa i pezzi. */
+export function idDiStanza(valore) {
+  const id = clean(valore);
+  return /^[a-z0-9_-]{1,80}$/i.test(id) ? id : "";
+}
+
+/* Una lista di riquadri pulita: al massimo dodici, gli id tutti diversi. */
+function riquadriPuliti(lista) {
+  const visti = new Set();
+  return elenco(lista)
+    .slice(0, RIQUADRI_AL_MASSIMO)
+    .map((r, i) => riquadroPulito(r, i))
+    .filter(Boolean)
+    .map((r, i) => {
+      const fuori = visti.has(r.id) ? { ...r, id: `r${i + 1}${nuovoId()}`.slice(0, 24) } : r;
+      visti.add(fuori.id);
+      return fuori;
+    });
+}
+
+/**
+ * La stanza di questo pannello: si tiene sull'apparecchio e non viaggia col
+ * config, come il tema e il chiosco. Vuota, il pannello e' di tutta la casa.
+ */
+export const CHIAVE_STANZA_QUI = "dm_occhio_stanza";
+
+/**
+ * I tasti di un pannello messo in una stanza.
+ *
+ * Quelli scritti per quella stanza nel Config, se ci sono; se no quelli che
+ * la stanza propone da sola (`proposti`, da `riquadriDallaStanza`), cosi' un
+ * pannello appena messo in camera mostra subito le luci della camera; se la
+ * stanza non ha niente da comandare, quelli di tutta la casa.
+ */
+export function riquadriDelPannello(occhio, stanza = "", proposti = []) {
+  const id = idDiStanza(stanza);
+  if (!id) return { riquadri: elenco(occhio?.riquadri), da: "casa" };
+  const suoi = occhio?.perStanza?.[id];
+  if (Array.isArray(suoi)) return { riquadri: suoi, da: "stanza" };
+  if (elenco(proposti).length) return { riquadri: proposti, da: "proposti" };
+  return { riquadri: elenco(occhio?.riquadri), da: "casa" };
+}
 
 /** Il config pulito, da qualunque cosa ci sia in memoria. */
 export function occhioPulito(input) {
@@ -196,16 +243,18 @@ export function occhioPulito(input) {
     }
   }
   if (!dentro || typeof dentro !== "object" || Array.isArray(dentro)) dentro = {};
-  const visti = new Set();
-  const riquadri = elenco(dentro.riquadri)
-    .slice(0, RIQUADRI_AL_MASSIMO)
-    .map((r, i) => riquadroPulito(r, i))
-    .filter(Boolean)
-    .map((r, i) => {
-      const fuori = visti.has(r.id) ? { ...r, id: `r${i + 1}${nuovoId()}`.slice(0, 24) } : r;
-      visti.add(fuori.id);
-      return fuori;
-    });
+  const riquadri = riquadriPuliti(dentro.riquadri);
+  /* I tasti di ogni stanza: il pannello in cucina mostra quelli della
+   * cucina, quello in camera i suoi. Quale stanza sia un pannello lo dice il
+   * pannello stesso (vedi `CHIAVE_STANZA_QUI`): il config dice solo che tasti
+   * ha ogni stanza, e si scrive una volta per tutti. */
+  const perStanza = {};
+  const grezzi =
+    dentro.perStanza && typeof dentro.perStanza === "object" && !Array.isArray(dentro.perStanza)
+      ? dentro.perStanza
+      : {};
+  for (const [id, lista] of Object.entries(grezzi).slice(0, STANZE_AL_MASSIMO))
+    if (idDiStanza(id) && Array.isArray(lista)) perStanza[idDiStanza(id)] = riquadriPuliti(lista);
   const telecamereViste = new Set();
   const telecamere = elenco(dentro.telecamere)
     .map((c) => ({
@@ -229,14 +278,11 @@ export function occhioPulito(input) {
   const centrale = entita(antifurto.centrale);
   return {
     attiva: vero(dentro.attiva, false),
-    /* La stanza in cui sta la pagina: il suo nome in cima, la sua
-     * temperatura, e da li' i riquadri proposti. Vuota, la pagina e' di
-     * tutta la casa, come prima. */
-    stanza: testo(dentro.stanza, 80),
     titolo: testo(dentro.titolo, 40),
     sottotitolo: testo(dentro.sottotitolo, 60),
     meteo: dominio(dentro.meteo) === "weather" ? entita(dentro.meteo) : "",
     riquadri,
+    perStanza,
     energia: energiaPulita(dentro.energia),
     telecamere,
     antifurto: {
@@ -574,7 +620,15 @@ export function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
       const id = entitaDellaVoce(v);
       if (!id || viste.has(id) || !DOMINI_DEI_RIQUADRI[tipo].includes(dominio(id))) continue;
       viste.add(id);
-      proposti.push(nuovoRiquadro(tipo, { entita: id, nome: testo(v?.name || v?.nome, 30) }));
+      /* Gli id sono fissi: i tasti proposti si ridisegnano a ogni stato, e
+       * il tocco deve ritrovare il tasto che ha toccato. */
+      proposti.push(
+        nuovoRiquadro(tipo, {
+          id: `p${proposti.length + 1}`,
+          entita: id,
+          nome: testo(v?.name || v?.nome, 30),
+        }),
+      );
       messe += 1;
     }
   };
