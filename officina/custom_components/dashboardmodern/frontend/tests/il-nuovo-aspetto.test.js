@@ -1,4 +1,4 @@
-/* Il nuovo aspetto 2.0, «Colori di casa»: spento di serie, e ogni regola
+/* Il nuovo aspetto 2.0, tre proposte sobrie: spente di serie, e ogni regola
  * dipende dalla scelta. */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -8,14 +8,15 @@ import {
   OGGETTO_DELLA_PAGINA,
   applicaLAspetto,
   aspettoValido,
-  oggettoDelNodo,
   senzaEmojiInTesta,
 } from "../src/sections/il-nuovo-aspetto-section.js";
 import { haOggettoWidget } from "../src/core/oggetti-widget.js";
 
 test("l'aspetto vale solo se scelto; di serie non c'e'", () => {
-  assert.deepEqual([...ASPETTI], ["colori"]);
-  assert.equal(aspettoValido(" Colori "), "colori");
+  assert.deepEqual([...ASPETTI], ["sobrio", "tenue", "profondo"]);
+  assert.equal(aspettoValido(" Sobrio "), "sobrio");
+  assert.equal(aspettoValido("profondo"), "profondo");
+  assert.equal(aspettoValido("colori"), "");
   assert.equal(aspettoValido(""), "");
   assert.equal(aspettoValido(null), "");
   assert.equal(aspettoValido("vetro"), "");
@@ -29,18 +30,15 @@ test("applicaLAspetto mette e toglie l'attributo", () => {
       removeAttribute: (k) => attributi.delete(k),
     },
   };
-  assert.equal(applicaLAspetto("colori", documento), "colori");
-  assert.equal(attributi.get("data-dm-aspetto"), "colori");
+  assert.equal(applicaLAspetto("tenue", documento), "tenue");
+  assert.equal(attributi.get("data-dm-aspetto"), "tenue");
   assert.equal(applicaLAspetto("", documento), "");
   assert.equal(attributi.has("data-dm-aspetto"), false);
 });
 
-test("ogni pagina e ogni nodo del flusso hanno un oggetto disegnato", () => {
+test("ogni pagina ha un oggetto disegnato", () => {
   for (const [pagina, chiave] of Object.entries(OGGETTO_DELLA_PAGINA))
     assert.ok(haOggettoWidget(chiave), `${pagina}: ${chiave}`);
-  for (const id of ["n-solar", "n-solar-day", "n-grid", "n-home", "n-battery", "n-wb", "n-cuc"])
-    assert.ok(haOggettoWidget(oggettoDelNodo(id)), id);
-  assert.equal(oggettoDelNodo("n-sconosciuto"), "");
 });
 
 test("l'emoji in testa a un pulsante si toglie, la scritta resta", () => {
@@ -74,6 +72,11 @@ test("ogni regola del foglio dipende dall'aspetto scelto", () => {
     const selettore = blocco.split("{")[0].trim();
     if (!selettore) continue;
     for (const parte of fuoriDalleParentesi(selettore))
-      assert.match(parte.trim(), /^html\[data-dm-aspetto="colori"\]/, parte);
+      assert.match(parte.trim(), /^html\[data-dm-aspetto(="(sobrio|tenue|profondo)")?\]/, parte);
   }
+});
+
+test("il flusso dell'Energia resta quello di oggi", () => {
+  /* «I cerchi dell'energia li hai cambiati, non mi piace.» */
+  assert.doesNotMatch(CSS, /\.node/);
 });

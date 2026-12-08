@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-SIKMPYEE.js";
+} from "../../chunk-5DYEIL4E.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-CRHCVNDV.js";
+} from "../../chunk-S6QTNUZS.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-B7AUCJNA.js";
+} from "../../chunk-JNKPKGKU.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-ZAFYGLXS.js";
+} from "../../chunk-7VIXG2IY.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-NGCDHDDR.js";
+} from "../../chunk-PM2NXUON.js";
 import {
   pivotKey
 } from "../../chunk-7PHTXPLY.js";
@@ -3991,14 +3991,14 @@ function spezzataDelTubo(tappe, { uscita = 14 } = {}) {
   });
   const punti = [];
   for (let i = 0; i < porte.length - 1; i += 1) {
-    const A3 = porte[i];
-    const B = porte[i + 1];
-    const esce = A3.verso || A3.esce;
-    const guarda2 = B.verso || B.entra;
-    const P13 = avanti(A3.p, esce, A3.stacco);
-    const Q = avanti(B.p, guarda2, B.stacco);
-    punti.push(A3.p, P13, ...angoli(P13, esce, Q, guarda2), Q);
-    if (i === porte.length - 2) punti.push(B.p);
+    const A2 = porte[i];
+    const B2 = porte[i + 1];
+    const esce = A2.verso || A2.esce;
+    const guarda2 = B2.verso || B2.entra;
+    const P13 = avanti(A2.p, esce, A2.stacco);
+    const Q = avanti(B2.p, guarda2, B2.stacco);
+    punti.push(A2.p, P13, ...angoli(P13, esce, Q, guarda2), Q);
+    if (i === porte.length - 2) punti.push(B2.p);
   }
   return senzaDoppioni(punti);
 }
@@ -4686,11 +4686,11 @@ function lineaFraCerchi(variant, da, ra, a, rb, misure, opzioni2 = {}) {
   const geometry = variant === "mobile" ? MOBILE : DESKTOP;
   const { larghezza: W2, altezza: H5 } = misure;
   const px = (p) => [p.x / 100 * W2, p.y / 100 * H5];
-  const [A3, B] = [px(da), px(a)];
-  return curvaFraCerchi(A3, ra, B, rb, {
+  const [A2, B2] = [px(da), px(a)];
+  return curvaFraCerchi(A2, ra, B2, rb, {
     piega: opzioni2.piega ?? PIEGA_DEL_CARICO,
     /* Prima in orizzontale, poi verso il cerchio: come le linee di serie. */
-    verso: opzioni2.verso === void 0 ? [B[0], A3[1]] : opzioni2.verso,
+    verso: opzioni2.verso === void 0 ? [B2[0], A2[1]] : opzioni2.verso,
     scala: [geometry.width / W2, geometry.height / H5]
   });
 }
@@ -44571,20 +44571,20 @@ function meseDelPesoMarkup(misura7) {
   const massimo = Math.max(...valori);
   const campo6 = Math.max(massimo - minimo, 0.5);
   const L = 300;
-  const A3 = 70;
+  const A2 = 70;
   const x = (i) => i / (giorni.length - 1) * (L - 8) + 4;
-  const y = (v) => A3 - 6 - (v - minimo) / campo6 * (A3 - 14);
+  const y = (v) => A2 - 6 - (v - minimo) / campo6 * (A2 - 14);
   const punti = giorni.map((g, i) => `${x(i).toFixed(1)},${y(g.valore).toFixed(1)}`).join(" ");
   const ultimo = giorni.at(-1);
   const differenza = ultimo.valore - giorni[0].valore;
   const segno4 = differenza > 0 ? "+" : differenza < 0 ? "−" : "±";
   return `<figure class="dm-salute-linea">
-    <svg viewBox="0 0 ${L} ${A3}" preserveAspectRatio="none" role="img" aria-label="${esc(
+    <svg viewBox="0 0 ${L} ${A2}" preserveAspectRatio="none" role="img" aria-label="${esc(
     t(`Peso negli ultimi ${giorni.length} giorni`, `Weight over the last ${giorni.length} days`)
   )}">
       <polyline points="${punti}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     </svg>
-    <i class="dm-salute-punto" style="left:${(x(giorni.length - 1) / L * 100).toFixed(1)}%;top:${(y(ultimo.valore) / A3 * 100).toFixed(1)}%"></i>
+    <i class="dm-salute-punto" style="left:${(x(giorni.length - 1) / L * 100).toFixed(1)}%;top:${(y(ultimo.valore) / A2 * 100).toFixed(1)}%"></i>
     <figcaption>${esc(
     t(`${giorni.length} giorni · ${segno4}${numeroBello2(Math.abs(differenza), 1)} ${misura7.unita}`, `${giorni.length} days · ${segno4}${numeroBello2(Math.abs(differenza), 1)} ${misura7.unita}`)
   )}</figcaption>
@@ -44891,16 +44891,16 @@ function lineaMarkup(chiave2, punti) {
   const alto = Math.max(...valori);
   const campo6 = Math.max(alto - basso, 1);
   const L = 320;
-  const A3 = 120;
+  const A2 = 120;
   const x = (i) => 6 + i / (punti.length - 1) * (L - 12);
-  const y = (v) => A3 - 10 - (v - basso) / campo6 * (A3 - 24);
+  const y = (v) => A2 - 10 - (v - basso) / campo6 * (A2 - 24);
   const linea = punti.map((p, i) => `${x(i).toFixed(1)},${y(p.valore).toFixed(1)}`).join(" ");
   const conFascia = punti.every((p) => Number.isFinite(p.minimo));
   const fascia2 = conFascia ? `<polygon points="${[
     ...punti.map((p, i) => `${x(i).toFixed(1)},${y(p.massimo).toFixed(1)}`),
     ...punti.map((p, i) => `${x(i).toFixed(1)},${y(p.minimo).toFixed(1)}`).reverse()
   ].join(" ")}" fill="currentColor" opacity=".14"/>` : "";
-  return `<figure class="dm-sd-linea"><svg viewBox="0 0 ${L} ${A3}" preserveAspectRatio="none" role="img" aria-label="${esc(nomeDellaMisura2(chiave2))}">
+  return `<figure class="dm-sd-linea"><svg viewBox="0 0 ${L} ${A2}" preserveAspectRatio="none" role="img" aria-label="${esc(nomeDellaMisura2(chiave2))}">
     ${fascia2}<polyline points="${linea}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
   </svg><figcaption><span>${esc(valoreDetto(chiave2, alto))}</span><span>${esc(valoreDetto(chiave2, basso))}</span></figcaption></figure>`;
 }
@@ -54630,107 +54630,107 @@ function onKey(evento) {
 var COLORI3 = `
   --fh-solare:#f59e0b;--fh-rete:#2563eb;--fh-batteria:#10b981;--fh-auto:#06b6d4;--fh-casa:var(--text,#0f172a)`;
 function stile2() {
-  const B = `#${BLOCCO_ID}`;
+  const B2 = `#${BLOCCO_ID}`;
   installStyle(
     STYLE_ID7,
     `
-  ${tokenDellaCarta(B)}
-  ${B}{display:block;margin-top:18px;${COLORI3}}
-  html[data-theme="dark"] ${B}{--fh-rete:#60a5fa;--fh-batteria:#34d399;--fh-solare:#fbbf24;--fh-auto:#22d3ee}
-  ${B} .section-title{display:flex;align-items:center;gap:8px}
+  ${tokenDellaCarta(B2)}
+  ${B2}{display:block;margin-top:18px;${COLORI3}}
+  html[data-theme="dark"] ${B2}{--fh-rete:#60a5fa;--fh-batteria:#34d399;--fh-solare:#fbbf24;--fh-auto:#22d3ee}
+  ${B2} .section-title{display:flex;align-items:center;gap:8px}
   .dm-fh-titolo-ic{display:inline-grid;place-items:center;width:20px;height:20px}
   .dm-fh-titolo-ic svg{width:20px;height:20px}
-  ${B} .dm-fh-carta{position:relative;overflow:hidden;border-radius:26px;padding:12px 8px 58px;cursor:pointer;
+  ${B2} .dm-fh-carta{position:relative;overflow:hidden;border-radius:26px;padding:12px 8px 58px;cursor:pointer;
     color:var(--text,#0f172a);background:${FONDO_DELLA_CARTA};box-shadow:${OMBRA_DELLA_CARTA};
     transition:transform .18s cubic-bezier(.16,1,.3,1)}
-  ${B} .dm-fh-carta::before{${GRANA_DELLA_CARTA}}
-  @media(hover:hover){${B} .dm-fh-carta:hover{transform:translateY(-2px)}}
-  ${B} .dm-fh-carta:active{transform:translateY(1px) scale(.997)}
-  ${B} .dm-fh-carta:focus-visible{outline:2px solid var(--fh-rete);outline-offset:3px}
+  ${B2} .dm-fh-carta::before{${GRANA_DELLA_CARTA}}
+  @media(hover:hover){${B2} .dm-fh-carta:hover{transform:translateY(-2px)}}
+  ${B2} .dm-fh-carta:active{transform:translateY(1px) scale(.997)}
+  ${B2} .dm-fh-carta:focus-visible{outline:2px solid var(--fh-rete);outline-offset:3px}
 
   /* Il palco: alto quanto le sue file, la croce coi posti in percento. */
-  ${B} .dm-fh-palco{--r:30px;--fila:132px;position:relative;height:calc(var(--file) * var(--fila));max-width:920px;margin:0 auto}
-  ${B} .dm-fh-palco[data-misura="stretto"]{--r:26px;--fila:124px}
-  ${B} .dm-fh-palco[data-misura="largo"]{--r:38px;--fila:156px}
-  ${B} .dm-fh-fili{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-  ${B} .dm-fh-binario{fill:none;stroke:color-mix(in srgb,var(--text-dim,#94a3b8) 30%,transparent);stroke-width:2;stroke-linecap:round;display:none}
-  ${B} .dm-fh-binario[data-si="true"]{display:inline}
+  ${B2} .dm-fh-palco{--r:30px;--fila:132px;position:relative;height:calc(var(--file) * var(--fila));max-width:920px;margin:0 auto}
+  ${B2} .dm-fh-palco[data-misura="stretto"]{--r:26px;--fila:124px}
+  ${B2} .dm-fh-palco[data-misura="largo"]{--r:38px;--fila:156px}
+  ${B2} .dm-fh-fili{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  ${B2} .dm-fh-binario{fill:none;stroke:color-mix(in srgb,var(--text-dim,#94a3b8) 30%,transparent);stroke-width:2;stroke-linecap:round;display:none}
+  ${B2} .dm-fh-binario[data-si="true"]{display:inline}
   /* La scia di luce della pagina Energia: una cometa per tratto, che corre sul
      binario tenue della sua strada (il percorso e' lungo cento, \`pathLength\`:
      una scia di quattordici e il vuoto per il resto). «Qua vedo
      l'animazione, nella nuova no»: i puntini si fermavano con «riduci
      animazioni», la pagina Energia no. Adesso sono la stessa cosa, e si
      comportano allo stesso modo. */
-  ${B} .dm-fh-puntini{fill:none;stroke:var(--fh-c);stroke-width:calc(var(--w,4) * 1px + 1.5px);stroke-linecap:round;stroke-dasharray:14 86;
+  ${B2} .dm-fh-puntini{fill:none;stroke:var(--fh-c);stroke-width:calc(var(--w,4) * 1px + 1.5px);stroke-linecap:round;stroke-dasharray:14 86;
     display:none;animation:dm-fh-corre var(--t,1.6s) linear infinite!important;animation-play-state:running!important;
     will-change:stroke-dashoffset;filter:drop-shadow(0 0 5px var(--fh-c))}
-  ${B} .dm-fh-puntini[data-si="true"]{display:inline}
-  ${B} [data-da="solare"]{--fh-c:var(--fh-solare)}
-  ${B} [data-da="rete"]{--fh-c:var(--fh-rete)}
-  ${B} [data-da="batteria"]{--fh-c:var(--fh-batteria)}
-  ${B} [data-da="casa"]{--fh-c:var(--fh-auto)}
-  ${B} .dm-fh-binario[data-si="true"]{stroke:color-mix(in srgb,var(--fh-c) 22%,color-mix(in srgb,var(--text-dim,#94a3b8) 25%,transparent))}
+  ${B2} .dm-fh-puntini[data-si="true"]{display:inline}
+  ${B2} [data-da="solare"]{--fh-c:var(--fh-solare)}
+  ${B2} [data-da="rete"]{--fh-c:var(--fh-rete)}
+  ${B2} [data-da="batteria"]{--fh-c:var(--fh-batteria)}
+  ${B2} [data-da="casa"]{--fh-c:var(--fh-auto)}
+  ${B2} .dm-fh-binario[data-si="true"]{stroke:color-mix(in srgb,var(--fh-c) 22%,color-mix(in srgb,var(--text-dim,#94a3b8) 25%,transparent))}
   @keyframes dm-fh-corre{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
-  ${B}[data-fermo="true"] .dm-fh-puntini{animation-play-state:paused!important}
+  ${B2}[data-fermo="true"] .dm-fh-puntini{animation-play-state:paused!important}
   @media(prefers-reduced-motion:reduce){
-    ${B} .dm-fh-carta{transition:none}
+    ${B2} .dm-fh-carta{transition:none}
   }
 
   /* I nodi: il cerchio col disegno, e sotto il numero e la parola. */
-  ${B} .dm-fh-nodo{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-1 * var(--r)));
+  ${B2} .dm-fh-nodo{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-1 * var(--r)));
     display:flex;flex-direction:column;align-items:center;gap:5px;z-index:1;width:max-content;max-width:42%}
-  ${B} .dm-fh-nodo[data-k="solare"]{--c:var(--fh-solare)}
-  ${B} .dm-fh-nodo[data-k="rete"]{--c:var(--fh-rete)}
-  ${B} .dm-fh-nodo[data-k="batteria"]{--c:var(--fh-batteria)}
-  ${B} .dm-fh-nodo[data-k="auto"]{--c:var(--fh-auto)}
-  ${B} .dm-fh-nodo[data-k="casa"]{--c:var(--fh-casa)}
-  ${B} .dm-fh-cerchio{position:relative;display:grid;place-items:center;width:calc(var(--r) * 2);height:calc(var(--r) * 2);border-radius:50%;
+  ${B2} .dm-fh-nodo[data-k="solare"]{--c:var(--fh-solare)}
+  ${B2} .dm-fh-nodo[data-k="rete"]{--c:var(--fh-rete)}
+  ${B2} .dm-fh-nodo[data-k="batteria"]{--c:var(--fh-batteria)}
+  ${B2} .dm-fh-nodo[data-k="auto"]{--c:var(--fh-auto)}
+  ${B2} .dm-fh-nodo[data-k="casa"]{--c:var(--fh-casa)}
+  ${B2} .dm-fh-cerchio{position:relative;display:grid;place-items:center;width:calc(var(--r) * 2);height:calc(var(--r) * 2);border-radius:50%;
     background:var(--card-bg,#fff);
     box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 75%,transparent),0 10px 22px -12px color-mix(in srgb,var(--c) 80%,rgba(15,23,42,.6))}
-  ${B} .dm-fh-nodo[data-verso="fermo"] .dm-fh-cerchio,${B} .dm-fh-nodo[data-verso="ferma"] .dm-fh-cerchio{
+  ${B2} .dm-fh-nodo[data-verso="fermo"] .dm-fh-cerchio,${B2} .dm-fh-nodo[data-verso="ferma"] .dm-fh-cerchio{
     box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
   /* La batteria: l'anello si riempie quanto la carica. */
-  ${B} .dm-fh-cerchio[style*="--soc"]{box-shadow:0 10px 22px -12px color-mix(in srgb,var(--c) 80%,rgba(15,23,42,.6))}
-  ${B} .dm-fh-cerchio[style*="--soc"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;
+  ${B2} .dm-fh-cerchio[style*="--soc"]{box-shadow:0 10px 22px -12px color-mix(in srgb,var(--c) 80%,rgba(15,23,42,.6))}
+  ${B2} .dm-fh-cerchio[style*="--soc"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;
     background:conic-gradient(var(--c) calc(var(--soc) * 1%),color-mix(in srgb,var(--c) 16%,transparent) 0);
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
     mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
-  ${B} .dm-fh-ic{display:grid;place-items:center;width:58%;height:58%}
-  ${B} .dm-fh-ic svg{width:100%;height:100%;display:block}
-  ${B} .dm-fh-testo{display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 8px 3px;border-radius:10px;
+  ${B2} .dm-fh-ic{display:grid;place-items:center;width:58%;height:58%}
+  ${B2} .dm-fh-ic svg{width:100%;height:100%;display:block}
+  ${B2} .dm-fh-testo{display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 8px 3px;border-radius:10px;
     text-align:center;max-width:100%}
-  ${B} .dm-fh-testo b{font-family:'Oswald','Inter',sans-serif;font-weight:500;font-size:19px;line-height:1.15;
+  ${B2} .dm-fh-testo b{font-family:'Oswald','Inter',sans-serif;font-weight:500;font-size:19px;line-height:1.15;
     letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
   /* Il nome, e sotto cosa sta facendo: due righe corte invece di una lunga,
      che sul telefono non ci stava. */
-  ${B} .dm-fh-testo small{font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--text-dim,#64748b);
+  ${B2} .dm-fh-testo small{font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--text-dim,#64748b);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  ${B} .dm-fh-testo i{font-style:normal;font-size:11px;font-weight:700;line-height:1.2;color:color-mix(in srgb,var(--c) 70%,var(--text,#0f172a));
+  ${B2} .dm-fh-testo i{font-style:normal;font-size:11px;font-weight:700;line-height:1.2;color:color-mix(in srgb,var(--c) 70%,var(--text,#0f172a));
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  ${B} .dm-fh-testo i:empty{display:none}
-  ${B} .dm-fh-palco[data-misura="stretto"] .dm-fh-testo b{font-size:16px}
-  ${B} .dm-fh-palco[data-misura="stretto"] .dm-fh-testo small{font-size:9px}
-  ${B} .dm-fh-palco[data-misura="stretto"] .dm-fh-testo i{font-size:10px}
-  ${B} .dm-fh-palco[data-misura="largo"] .dm-fh-testo b{font-size:24px}
-  ${B} .dm-fh-palco[data-misura="largo"] .dm-fh-testo small{font-size:11.5px}
-  ${B} .dm-fh-palco[data-misura="largo"] .dm-fh-testo i{font-size:13px}
+  ${B2} .dm-fh-testo i:empty{display:none}
+  ${B2} .dm-fh-palco[data-misura="stretto"] .dm-fh-testo b{font-size:16px}
+  ${B2} .dm-fh-palco[data-misura="stretto"] .dm-fh-testo small{font-size:9px}
+  ${B2} .dm-fh-palco[data-misura="stretto"] .dm-fh-testo i{font-size:10px}
+  ${B2} .dm-fh-palco[data-misura="largo"] .dm-fh-testo b{font-size:24px}
+  ${B2} .dm-fh-palco[data-misura="largo"] .dm-fh-testo small{font-size:11.5px}
+  ${B2} .dm-fh-palco[data-misura="largo"] .dm-fh-testo i{font-size:13px}
 
   /* Il sole e l'auto: la scritta di fianco, la colonna di mezzo resta alle
      frecce. Il centro del cerchio resta sul suo posto. */
-  ${B} .dm-fh-nodo[data-lato="fianco"]{flex-direction:row;gap:8px;transform:translate(calc(-1 * var(--r)),-50%);max-width:none}
-  ${B} .dm-fh-nodo[data-lato="fianco"] .dm-fh-testo{align-items:flex-start;text-align:left;padding-left:4px}
+  ${B2} .dm-fh-nodo[data-lato="fianco"]{flex-direction:row;gap:8px;transform:translate(calc(-1 * var(--r)),-50%);max-width:none}
+  ${B2} .dm-fh-nodo[data-lato="fianco"] .dm-fh-testo{align-items:flex-start;text-align:left;padding-left:4px}
   /* Il sole sale un po': dal suo fianco partono le frecce verso la rete e la
      batteria, in orizzontale, e la scritta ci starebbe sopra. */
-  ${B} .dm-fh-nodo[data-k="solare"] .dm-fh-testo{transform:translateY(calc(-50% - 8px))}
+  ${B2} .dm-fh-nodo[data-k="solare"] .dm-fh-testo{transform:translateY(calc(-50% - 8px))}
   /* La casa: un cerchio piu' grande, col numero dentro. */
-  ${B} .dm-fh-nodo[data-lato="dentro"]{transform:translate(-50%,-50%);max-width:none}
-  ${B} .dm-fh-nodo[data-lato="dentro"] .dm-fh-cerchio{width:calc(var(--r) * 2.8);height:calc(var(--r) * 2.8);
+  ${B2} .dm-fh-nodo[data-lato="dentro"]{transform:translate(-50%,-50%);max-width:none}
+  ${B2} .dm-fh-nodo[data-lato="dentro"] .dm-fh-cerchio{width:calc(var(--r) * 2.8);height:calc(var(--r) * 2.8);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-  ${B} .dm-fh-nodo[data-lato="dentro"] .dm-fh-ic{width:34%;height:34%;flex:0 0 auto}
-  ${B} .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo{padding:0;background:none;gap:0}
-  ${B} .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo b{line-height:1.05}
-  ${B} .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo small{font-size:8.5px}
-  ${B} .dm-fh-palco[data-misura="largo"] .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo small{font-size:10.5px}
+  ${B2} .dm-fh-nodo[data-lato="dentro"] .dm-fh-ic{width:34%;height:34%;flex:0 0 auto}
+  ${B2} .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo{padding:0;background:none;gap:0}
+  ${B2} .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo b{line-height:1.05}
+  ${B2} .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo small{font-size:8.5px}
+  ${B2} .dm-fh-palco[data-misura="largo"] .dm-fh-nodo[data-lato="dentro"] .dm-fh-testo small{font-size:10.5px}
   `
   );
 }
@@ -61918,13 +61918,13 @@ function posaLeLinee() {
         }
         state56.lineeToccate = true;
         if (nome !== variante2 || !misure) continue;
-        const A3 = misure.cerchi[arco4.da];
-        const B = misure.cerchi[arco4.a];
-        if (!A3 || !B) continue;
-        const meta = [(A3.p[0] + B.p[0]) / 2, (A3.p[1] + B.p[1]) / 2];
-        const d = curvaFraCerchi(A3.p, A3.r, B.p, B.r, {
+        const A2 = misure.cerchi[arco4.da];
+        const B2 = misure.cerchi[arco4.a];
+        if (!A2 || !B2) continue;
+        const meta = [(A2.p[0] + B2.p[0]) / 2, (A2.p[1] + B2.p[1]) / 2];
+        const d = curvaFraCerchi(A2.p, A2.r, B2.p, B2.r, {
           piega: arco4.piega ?? PIEGA,
-          verso: arco4.sopra ? [meta[0], meta[1] - 1e3] : [B.p[0], A3.p[1]],
+          verso: arco4.sopra ? [meta[0], meta[1] - 1e3] : [B2.p[0], A2.p[1]],
           scala: [box2[0] / misure.W, box2[1] / misure.H]
         });
         if (!d) continue;
@@ -106374,7 +106374,7 @@ function installIlResocontoDellEnergia() {
 
 // src/sections/il-nuovo-aspetto-section.js
 var CHIAVE_DELL_ASPETTO = "cd_aspetto";
-var ASPETTI = Object.freeze(["colori"]);
+var ASPETTI = Object.freeze(["sobrio", "tenue", "profondo"]);
 var STYLE_ID28 = "dm-nuovo-aspetto-style";
 var KEY136 = "__DASHBOARDMODERN_NUOVO_ASPETTO__";
 var state134 = root[KEY136] ||= { installed: false, aspetto: "", giro: 0, dopo: 0 };
@@ -106413,22 +106413,6 @@ var OGGETTO_DELLA_PAGINA2 = Object.freeze({
   "page-animali": "animale",
   "page-gdanav": "gdanav"
 });
-var OGGETTO_DEL_NODO = Object.freeze([
-  ["n-solar", "solare"],
-  ["n-grid", "energia"],
-  ["n-battery", "batterie"],
-  ["n-home", "home"],
-  ["n-boiler", "scaldabagno"],
-  ["n-wb", "ev"],
-  ["n-clima", "clima"],
-  ["n-lav", "elettrodomestici"],
-  ["n-cuc", "cottura"]
-]);
-function oggettoDelNodo(id) {
-  const chiave2 = String(id || "");
-  const voce2 = OGGETTO_DEL_NODO.find(([n]) => chiave2 === n || chiave2.startsWith(`${n}-`));
-  return voce2 ? voce2[1] : "";
-}
 var EMOJI_IN_TESTA = /^\s*(\p{Extended_Pictographic}️?(‍\p{Extended_Pictographic}️?)*)\s*/u;
 function senzaEmojiInTesta(testo3) {
   const s = String(testo3 ?? "");
@@ -106436,338 +106420,179 @@ function senzaEmojiInTesta(testo3) {
   return m ? { emoji: m[1], resto: s.slice(m[0].length) } : { emoji: "", resto: s };
 }
 var PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk button";
-var A2 = 'html[data-dm-aspetto="colori"]';
+var B = "html[data-dm-aspetto]";
+var SOBRIO = 'html[data-dm-aspetto="sobrio"]';
+var TENUE = 'html[data-dm-aspetto="tenue"]';
+var PROFONDO = 'html[data-dm-aspetto="profondo"]';
 var SCURO = '[data-theme="dark"]';
 var SEZ = "var(--dm-sez,22,163,74)";
-var TASTI_DI_TESTA = ":is(.ha-menu-btn,.dm-editor-entry,.status-pill)";
-var RIQUADRI = ":is(.dm-cl-kpi,.dm-cl-bulk,.dm-lucip-kpi,.dm-lucip-bulk)";
+var SCHEDE = ":is(.dm-lucip-card,.dm-cl-card,.dm-stanze-tessera,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
 var TESSERE = ":is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
 var PAGINE_DELLE_LUCI = ":is(#page-luci,#page-stanze,#page-prese)";
-var SCRITTE_PICCOLE_DEL_CLIMA = ":is(.dm-cl-meta,.dm-cl-cap,.dm-cl-legend)";
-var SCRITTE_DEL_CLIMA = ":is(.dm-cl-name,.dm-cl-meta,.dm-cl-target>b,.dm-cl-deg,.dm-cl-cap,.dm-cl-legend,.dm-cl-legend b,.dm-cl-state)";
-var RIGHE_SOTTO_DELLA_TESSERA = ":is(.dm-tile-caption,.dm-tile-sotto)";
-var SCRITTE_DELLA_TESSERA = ":is(.dm-tile-label,.dm-tile-value,.dm-tile-unit,.dm-tile-caption,.dm-tile-sotto,.dm-tile-scroll)";
-var SCRITTE_DELLA_LUCE = ":is(strong,.dm-lucip-state,.dm-lucip-dim-head span,.dm-lucip-dim-head b)";
-var SCRITTE_DELLA_TAPPARELLA = ":is(.tapp-name,.tapp-state,.tapp-pos,.dm-tapp-title)";
-var SCRITTE_DEL_NODO = ":is(.node-label,span[id^='v-'])";
-var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button)";
+var TASTI_DI_TESTA = ":is(.ha-menu-btn,.dm-editor-entry,.status-pill)";
+var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes,.dm-cl-modo,.dm-cl-actions button)";
+var STATI_A_FRASE = ":is(.dm-lucip-state,.tapp-state)";
+var TESTATA2 = "body .dm-page-mast";
+var CASA2 = "body header:has(.brand-text)";
 var CSS4 = `
-/* ── il fondo: un velo del colore della sezione, niente macchie ── */
-${A2} body,${A2} .animated-mesh-bg{
-  background:var(--bg-sculpted) !important;
-  background:color-mix(in srgb,rgb(${SEZ}) 6%,var(--bg-sculpted)) !important;
+/* ═══ la base ═══ */
+${B}{
+  --dm-asp-fondo:#f3f3f1;--dm-asp-filo:rgba(15,23,42,.08);
+  --dm-asp-ombra:0 1px 2px rgba(15,23,42,.05);--dm-asp-angolo:16px;
 }
-${A2}${SCURO} body,${A2}${SCURO} .animated-mesh-bg{
-  background:color-mix(in srgb,rgb(${SEZ}) 4%,var(--bg-sculpted)) !important;
-}
-${A2} .animated-mesh-bg::before,${A2} .animated-mesh-bg::after{display:none !important}
+${B}${SCURO}{--dm-asp-fondo:#0e1014;--dm-asp-filo:rgba(255,255,255,.08);--dm-asp-ombra:none}
 
-/* ── la testata: piena del colore della sezione ── */
-${A2} body .dm-page-mast{
-  background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(0,0,0,.14)),rgb(var(--dm-mast-a,${SEZ})) !important;
-  border:0 !important;padding-right:clamp(110px,16vw,190px) !important;min-height:150px;
-  box-shadow:0 1px 2px rgba(15,23,42,.10),0 18px 36px -20px rgba(var(--dm-mast-a,${SEZ}),.85) !important;
-}
-${A2}${SCURO} body .dm-page-mast{
-  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(0,0,0,.34)),rgb(var(--dm-mast-a,${SEZ})) !important;
-  box-shadow:0 18px 36px -22px rgba(0,0,0,.8) !important;
-}
-${A2} body .dm-page-mast::after{display:none !important}
-${A2} body .dm-page-mast .dm-page-mast-title{
-  color:#fff !important;-webkit-text-fill-color:#fff !important;background:none !important;
-  font-size:clamp(28px,4.2vw,46px) !important;letter-spacing:1.5px !important;
-  text-shadow:0 1px 0 rgba(0,0,0,.12) !important;
-}
-${A2} body .dm-page-mast .dm-page-mast-sub{color:rgba(255,255,255,.88) !important}
-${A2} body .dm-page-mast .dm-mast-back{
-  background:rgba(255,255,255,.2) !important;border-color:rgba(255,255,255,.38) !important;
-  color:#fff !important;box-shadow:none !important;
-}
-${A2} body .dm-page-mast .dm-mast-back *{color:#fff !important}
-${A2} .dm-asp-ogg{
-  position:absolute;right:clamp(18px,3vw,34px);top:50%;transform:translateY(-50%) rotate(-4deg);
-  width:clamp(76px,9vw,112px);height:clamp(76px,9vw,112px);border-radius:30%;
-  display:grid;place-items:center;background:rgba(255,255,255,.94);
-  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 12px 26px -10px rgba(0,0,0,.45);pointer-events:none;
-}
-${A2}${SCURO} .dm-asp-ogg{background:rgba(255,255,255,.9)}
-${A2} .dm-asp-ogg > svg{width:68%;height:68%;display:block}
+/* il fondo: un colore solo, niente macchie */
+${B} body,${B} .animated-mesh-bg{background:var(--dm-asp-fondo) !important}
+${B} .animated-mesh-bg::before,${B} .animated-mesh-bg::after{display:none !important}
 
-/* ── Home: la testata verde, come le altre pagine nel loro colore ── */
-${A2} body header:has(.brand-text){
-  background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(0,0,0,.16)),rgb(${SEZ}) !important;
-  border:0 !important;box-shadow:0 1px 2px rgba(15,23,42,.10),0 18px 36px -20px rgba(${SEZ},.85) !important;
+/* le schede: bianche, un filo, un'ombra appena */
+${B} ${SCHEDE}{
+  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
+  border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
 }
-${A2}${SCURO} body header:has(.brand-text){
-  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(0,0,0,.34)),rgb(${SEZ}) !important;
-  box-shadow:0 18px 36px -22px rgba(0,0,0,.8) !important;
+${B} body #page-tapparelle#page-tapparelle .tapp-card{
+  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
+  border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
 }
-${A2} body header:has(.brand-text) .brand-text h1{
-  color:#fff !important;-webkit-text-fill-color:#fff !important;background:none !important;
-}
-${A2} body header:has(.brand-text) .brand-text p,${A2} body header:has(.brand-text) .dm-orologio-giorno{color:rgba(255,255,255,.86) !important}
-${A2} body header:has(.brand-text) .dm-orologio-ora{color:#fff !important;-webkit-text-fill-color:#fff !important}
-${A2} body header:has(.brand-text) .dm-testata-riga{
-  background:rgba(255,255,255,.14) !important;border-color:rgba(255,255,255,.26) !important;box-shadow:none !important;
-}
-${A2} body header:has(.brand-text) ${TASTI_DI_TESTA}{
-  background:rgba(255,255,255,.2) !important;border-color:rgba(255,255,255,.34) !important;
-  color:#fff !important;box-shadow:none !important;
-}
+${B} .dm-lucip-glow,${B} .dm-lucip-card::after,${B} .dm-cl-card::before{display:none !important}
+${B} .dm-lucip-card:hover,${B} .dm-cl-card:hover{transform:none !important}
 
-/* ── i pulsanti scelti dentro la pagina: pieni del colore della sezione ── */
-${A2} .sub-tab-btn.active{
-  background:rgb(${SEZ}) !important;color:#fff !important;border-color:transparent !important;
-  box-shadow:0 8px 18px -10px rgba(${SEZ},.9) !important;
+/* acceso: la scheda non si riempie, il colore resta nel suo segno */
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on{
+  border-color:color-mix(in srgb,var(--dm-light-segno,#f59e0b) 34%,var(--dm-asp-filo)) !important;
 }
-${A2} .sub-tab-btn{border-radius:999px !important}
-${A2} .dm-asp-emoji{display:none !important}
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on){--dm-light-segno:#94a3b8}
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-orb{box-shadow:none !important}
+${B} .dm-cl-card.is-on{border-color:rgba(var(--dm-cl-u),.34) !important}
 
-/* ── la barra in basso: la linguetta scelta nel colore della sua sezione ── */
-${A2} body nav.tabs .tab.active,${A2}${SCURO} body nav.tabs .tab.active{
-  background:rgb(${SEZ}) !important;box-shadow:0 10px 20px -12px rgb(${SEZ}) !important;
+/* Home: le tessere bianche, il colore nell'oggetto e nella parola */
+${B} ${TESSERE} .dm-tile-alone{display:none !important}
+${B} ${TESSERE} .dm-tile{
+  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
+  border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
 }
-${A2} body nav.tabs .tab.active .text,${A2}${SCURO} body nav.tabs .tab.active .text{
-  color:#fff !important;-webkit-text-fill-color:#fff !important;
-}
-
-/* ── Home: la tessera si accende del colore della sua sezione ──
-   Spenta e' carta bianca con l'oggetto; accesa — luci accese, clima in
-   funzione, una tapparella aperta — si riempie del suo colore e scrive in
-   bianco. Il colore dice «qui c'e' qualcosa acceso», e nient'altro. */
-${A2} ${TESSERE} .dm-tile-alone{display:none !important}
-${A2} ${TESSERE} .dm-tile{
-  background:var(--card-bg) !important;border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;
-  box-shadow:0 1px 2px rgba(15,23,42,.05) !important;border-radius:22px !important;
-}
-${A2} ${TESSERE} .dm-tile::before,${A2} ${TESSERE} .dm-tile::after{display:none !important}
-${A2} ${TESSERE} .dm-tile-chip{
-  background:color-mix(in srgb,var(--dm-widget-accent) 12%,var(--card-bg)) !important;
+${B} ${TESSERE} .dm-tile::before,${B} ${TESSERE} .dm-tile::after{display:none !important}
+${B} ${TESSERE} .dm-tile-chip{
+  background:color-mix(in srgb,var(--dm-widget-accent) 10%,var(--card-bg)) !important;
   border:0 !important;box-shadow:none !important;
 }
-${A2} ${TESSERE} .dm-tile-label{color:color-mix(in srgb,var(--dm-widget-accent) 70%,var(--text)) !important}
-${A2} ${TESSERE} .dm-tile[data-acceso="true"]{
-  --dm-asp-pieno:color-mix(in srgb,var(--dm-widget-accent) 86%,#0b1220);
-  background:var(--dm-asp-pieno) !important;border-color:transparent !important;
-  box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 14px 26px -16px var(--dm-asp-pieno) !important;
-}
-${A2} ${TESSERE} .dm-tile[data-acceso="true"] ${SCRITTE_DELLA_TESSERA}{
-  color:#fff !important;-webkit-text-fill-color:#fff !important;
-}
-${A2} ${TESSERE} .dm-tile[data-acceso="true"] ${RIGHE_SOTTO_DELLA_TESSERA}{opacity:.86}
-${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-chip{background:rgba(255,255,255,.94) !important}
-${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-punti i{background:rgba(255,255,255,.3) !important;box-shadow:none !important}
-${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-punti i[data-on="true"]{background:#fff !important}
-${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-misura *{border-color:rgba(255,255,255,.5) !important}
-
-/* ── Luci: la card accesa e' piena del colore della SUA luce ──
-   Una luce calda e' ambra, una rossa e' rossa: la card la dice col colore
-   vero, e scrive con l'inchiostro che su quel colore si legge. */
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card{
-  border-radius:22px !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;
-  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;background:var(--card-bg) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card::after,
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-glow{display:none !important}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on{
-  background:var(--dm-light-segno,#f59e0b) !important;border-color:transparent !important;
-  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 16px 30px -18px var(--dm-light-segno,#f59e0b) !important;
-  --dm-asp-ink:var(--dm-light-ink,#1f1300);
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on ${SCRITTE_DELLA_LUCE}{
-  color:var(--dm-asp-ink) !important;-webkit-text-fill-color:var(--dm-asp-ink) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-state{opacity:.78}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-orb{
-  background:rgba(255,255,255,.92) !important;box-shadow:0 4px 12px -6px rgba(0,0,0,.35) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-badge{
-  background:rgba(255,255,255,.28) !important;border-color:transparent !important;color:var(--dm-asp-ink) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-led{
-  background:rgba(255,255,255,.95) !important;box-shadow:none !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-led::after{background:var(--dm-light-segno,#f59e0b) !important}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-range::-webkit-slider-runnable-track{
-  background:linear-gradient(90deg,rgba(255,255,255,.95) 0 var(--dm-light-level,0%),rgba(0,0,0,.14) var(--dm-light-level,0%) 100%) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-range::-moz-range-track{
-  background:linear-gradient(90deg,rgba(255,255,255,.95) 0 var(--dm-light-level,0%),rgba(0,0,0,.14) var(--dm-light-level,0%) 100%) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-range::-webkit-slider-thumb{
-  background:#fff !important;border-color:var(--dm-light-segno,#f59e0b) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-orb{
-  background:color-mix(in srgb,var(--text) 6%,var(--card-bg)) !important;box-shadow:none !important;
-}
-
-/* La luce spenta e' tutta grigia: il cursore e l'etichetta non promettono
-   un colore che adesso non c'e'. */
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-range::-webkit-slider-thumb{
-  background:#cbd5e1 !important;border-color:#fff !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-range::-moz-range-thumb{
-  background:#cbd5e1 !important;border-color:#fff !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-badge{
-  background:color-mix(in srgb,var(--text) 6%,transparent) !important;border-color:transparent !important;
-  color:color-mix(in srgb,var(--text) 55%,transparent) !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-orb{color:var(--dm-light-segno,#f59e0b) !important}
-
-/* ── Clima: la card in funzione e' piena del colore di quello che fa ──
-   Arancio quando scalda, azzurro quando raffresca. Il numero grande e'
-   bianco, la barra e i tasti si fanno chiari sopra il colore. */
-${A2} .dm-cl-card{
-  border-radius:22px !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;
-  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;background:var(--card-bg) !important;
-}
-${A2} .dm-cl-card::before{display:none !important}
-${A2} .dm-cl-card.is-on{
-  --dm-asp-pieno:color-mix(in srgb,rgb(var(--dm-cl-u)) 88%,#0b1220);
-  background:var(--dm-asp-pieno) !important;border-color:transparent !important;
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 18px 32px -18px var(--dm-asp-pieno) !important;
-}
-${A2} .dm-cl-card.is-on ${SCRITTE_DEL_CLIMA}{
-  color:#fff !important;-webkit-text-fill-color:#fff !important;
-}
-${A2} .dm-cl-card.is-on ${SCRITTE_PICCOLE_DEL_CLIMA}{opacity:.82}
-${A2} .dm-cl-card.is-on .dm-cl-state{background:rgba(255,255,255,.2) !important}
-${A2} .dm-cl-card.is-on .dm-cl-ic{background:rgba(255,255,255,.94) !important;color:rgb(var(--dm-cl-u)) !important}
-${A2} .dm-cl-card.is-on .dm-cl-bed{background:rgba(0,0,0,.18) !important}
-${A2} .dm-cl-card.is-on .dm-cl-fill{background:rgba(255,255,255,.95) !important;box-shadow:none !important}
-${A2} .dm-cl-card.is-on .dm-cl-knob{background:#fff !important;border-color:#fff !important;box-shadow:0 2px 8px rgba(0,0,0,.3) !important}
-${A2} .dm-cl-card.is-on .dm-cl-mark{background:rgba(255,255,255,.7) !important}
-${A2} .dm-cl-card.is-on ${TASTI_DEL_CLIMA}{
-  background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.32) !important;color:#fff !important;box-shadow:none !important;
-}
-${A2} .dm-cl-card.is-on .dm-cl-actions button{
-  background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.32) !important;color:#fff !important;box-shadow:none !important;
-}
-${A2} .dm-cl-card.is-on .dm-cl-actions button:last-child{background:#fff !important;color:rgb(var(--dm-cl-u)) !important}
-
-/* ── Finestre: la tapparella aperta e' piena del viola delle finestre ── */
-${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open){
-  background:rgb(${SEZ}) !important;border-color:transparent !important;
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 18px 32px -18px rgb(${SEZ}) !important;
-}
-${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) ${SCRITTE_DELLA_TAPPARELLA}{
-  color:#fff !important;-webkit-text-fill-color:#fff !important;
-}
-${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .tapp-state{
-  background:rgba(255,255,255,.2) !important;border-color:transparent !important;
-}
-${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .tapp-btn{
-  background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.3) !important;
-  color:#fff !important;box-shadow:none !important;
-}
-${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tw-umidita{
-  background:rgba(255,255,255,.14) !important;border-color:transparent !important;color:#fff !important;
-}
-
-${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tapp-bar *{
-  border-color:rgba(255,255,255,.4) !important;
-}
-${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tapp-track{
-  background:rgba(255,255,255,.9) !important;opacity:1 !important;
-}
-${A2} body #page-tapparelle#page-tapparelle .dm-tapp-all[data-svc="open_cover"]{
-  background:rgb(${SEZ}) !important;color:#fff !important;
-}
-${A2} body #page-tapparelle#page-tapparelle .dm-tapp-bulk{border-radius:16px !important;overflow:hidden}
-${A2} body #page-tapparelle#page-tapparelle .dm-tapp-kpi b{
-  font-family:'Oswald',system-ui,sans-serif !important;font-size:20px !important;font-weight:600 !important;
-  color:color-mix(in srgb,rgb(${SEZ}) 80%,var(--text)) !important;
-}
-
-/* ── Stanze: la stanza con la luce accesa e' accesa anche lei ── */
-${A2} #page-stanze .dm-stanze-tessera{
-  border-radius:22px !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;
-  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;
-}
-${A2} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]){
-  background:#f59e0b !important;border-color:transparent !important;
-  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 16px 30px -18px #f59e0b !important;
-}
-${A2} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]) .dm-stanze-tessera-nome{color:#1f1300 !important}
-${A2} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]) .dm-stanze-pill{
-  background:rgba(255,255,255,.34) !important;border-color:transparent !important;color:#1f1300 !important;
-}
-
-/* ── Energia: il cerchio dove passa corrente e' pieno del suo colore ── */
-${A2} #page-energy .flow-stage .node.active{
-  background:var(--n-color,#3b82f6) !important;border-color:transparent !important;
-}
-${A2} #page-energy .flow-stage .node.active ${SCRITTE_DEL_NODO}{
-  color:#fff !important;-webkit-text-fill-color:#fff !important;
-}
-${A2} #page-energy .flow-stage .node.active .node-icon.dm-asp-nodo{
-  width:40px;height:40px;margin:2px auto;border-radius:50%;background:#fff;align-items:center;
-}
-${A2} #page-energy .flow-stage .node.active .node-icon.dm-asp-nodo > svg{width:26px;height:26px}
-
-/* ── i comandi per tutta la casa: «accendi» pieno, «spegni» quieto ── */
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk button:first-of-type,${A2} .dm-cl-bulk button[data-dm-cl-bulk="on"]{
-  background:rgb(${SEZ}) !important;color:#fff !important;
-}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk button:first-of-type svg,${A2} .dm-cl-bulk button[data-dm-cl-bulk="on"] svg{color:#fff !important}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk,${A2} .dm-cl-bulk{border-radius:16px !important}
-${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-count b,${A2} .dm-cl-kpi b{
-  font-family:'Oswald',system-ui,sans-serif !important;font-size:24px !important;font-weight:600 !important;
-  color:color-mix(in srgb,rgb(${SEZ}) 80%,var(--text)) !important;letter-spacing:.02em !important;
-}
-
-/* ── i riepiloghi in cima: una riga sola, piatta ── */
-${A2} ${RIQUADRI}{
-  border-radius:16px !important;box-shadow:none !important;background:var(--card-bg) !important;
-  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;
-}
-
-/* ── i titoli delle zone: il carattere delle testate ── */
-${A2} .dm-lucip-room-count[data-on="true"]{background:rgb(${SEZ}) !important;color:#fff !important;border-color:transparent !important}
-
-/* ── l'Energia: gli oggetti al posto delle emoji ── */
-${A2} .node-icon.dm-asp-nodo{display:flex;justify-content:center;font-size:0 !important}
-${A2} .node-icon.dm-asp-nodo > svg{width:30px;height:30px}
-
-/* ── le scritte: i titoli nel carattere della casa, gli stati leggibili ── */
-/* I nomi delle zone sono titoli: il carattere delle testate, piu' grande. */
-${A2} .dm-lucip-room-name,${A2} #dm-widgets .dm-widgets-title{
-  font-family:'Oswald',system-ui,sans-serif !important;font-size:17px !important;font-weight:600 !important;
-  letter-spacing:.08em !important;color:var(--text) !important;
-}
-/* Gli stati erano maiuscoletti da nove pixel: si leggono come una frase. */
-${A2} .dm-lucip-state,${A2} .tapp-state{
-  text-transform:lowercase !important;letter-spacing:.01em !important;font-size:12px !important;
-  display:inline-block;
-}
-${A2} .dm-lucip-state::first-letter,${A2} .tapp-state::first-letter{text-transform:uppercase}
-${A2} .dm-cl-cap,${A2} .dm-tile-label,${A2} .dm-casa-coda,${A2} .cp-temp-current-lbl,${A2} .dm-trend-kicker{
-  letter-spacing:.06em !important;
-}
-${A2} .dm-tile-label{font-size:11px !important}
-
-/* ── Home sul computer: le tessere riempiono la riga ── */
+${B} ${TESSERE} .dm-tile-label{color:var(--text-dim,#64748b) !important}
 @media (min-width:761px){
-  ${A2} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
-  ${A2} body header:has(.brand-text) .dm-orologio-ora{font-size:44px !important}
+  ${B} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
 }
 
-/* ── i difetti ── */
-/* La luce spenta non ha il pallino arancione: a colpo d'occhio sembrava accesa. */
-${A2} .dm-lucip-card:not(.is-on){--dm-light-segno:#94a3b8}
-/* Il Clima con un carattere solo per i suoi pulsanti. */
-${A2} .dm-cl-card ${TASTI_DEL_CLIMA}{
-  font-family:'Inter',system-ui,sans-serif !important;font-size:12px !important;font-weight:800 !important;
-  letter-spacing:.08em !important;text-transform:uppercase !important;
+/* gli stati si leggono come frasi */
+${B} ${STATI_A_FRASE}{
+  text-transform:lowercase !important;letter-spacing:0 !important;font-size:12px !important;display:inline-block;
 }
-/* Il tasto della voce sta in fondo alla barra: la barra gli lascia il posto. */
+${B} ${STATI_A_FRASE}::first-letter{text-transform:uppercase}
+
+/* il Clima con un carattere solo per i suoi pulsanti */
+${B} .dm-cl-card ${TASTI_DEL_CLIMA}{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:12px !important;font-weight:700 !important;
+  letter-spacing:0 !important;text-transform:none !important;
+}
+
+/* i pulsanti dentro la pagina: lo scelto in grafite, niente emoji */
+${B} .sub-tab-btn{border-radius:999px !important;box-shadow:none !important}
+${B} .sub-tab-btn.active{
+  background:var(--text) !important;color:var(--card-bg) !important;border-color:transparent !important;
+}
+${B} .dm-asp-emoji{display:none !important}
+
+/* la barra in basso: bianca, la linguetta scelta appena velata */
+${B} body nav.tabs .tab.active,${B}${SCURO} body nav.tabs .tab.active{
+  background:rgba(${SEZ},.1) !important;box-shadow:none !important;
+}
+${B} body nav.tabs .tab.active .text{
+  color:color-mix(in srgb,rgb(${SEZ}) 75%,var(--text)) !important;-webkit-text-fill-color:currentColor !important;
+}
+
+/* le testate, per tutte: niente sfumature, niente righe che brillano */
+${B} ${TESTATA2}{
+  border-radius:20px !important;padding-right:clamp(96px,12vw,150px) !important;min-height:128px;
+  box-shadow:var(--dm-asp-ombra) !important;
+}
+${B} ${TESTATA2}::after{display:none !important}
+${B} ${TESTATA2} .dm-page-mast-title{
+  background:none !important;font-size:clamp(28px,3.4vw,40px) !important;letter-spacing:1px !important;text-shadow:none !important;
+}
+${B} ${TESTATA2} .dm-page-mast-sub{letter-spacing:.06em !important}
+${B} ${TESTATA2} .dm-mast-back{box-shadow:none !important}
+${B} .dm-asp-ogg{
+  position:absolute;right:clamp(18px,3vw,32px);top:50%;transform:translateY(-50%);
+  width:clamp(56px,6vw,72px);height:clamp(56px,6vw,72px);display:grid;place-items:center;pointer-events:none;
+}
+${B} .dm-asp-ogg > svg{width:100%;height:100%;display:block}
+
+/* il tasto della voce sta in fondo alla barra: la barra gli lascia il posto */
 @media (max-width:760px){
-  ${A2} body.dm-assist-galleggia nav.tabs .dm-nav-scroll{padding-right:64px !important}
+  ${B} body.dm-assist-galleggia nav.tabs .dm-nav-scroll{padding-right:64px !important}
 }
 @media (max-width:560px){
-  ${A2} body .dm-page-mast{min-height:124px;padding-right:96px !important}
-  ${A2} .dm-asp-ogg{width:64px;height:64px;right:16px}
+  ${B} ${TESTATA2}{min-height:112px;padding-right:84px !important}
+  ${B} .dm-asp-ogg{width:52px;height:52px;right:16px}
+}
+
+/* ═══ «sobrio»: testata bianca, un filo del colore a sinistra ═══ */
+${SOBRIO} ${TESTATA2}{
+  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
+  box-shadow:inset 5px 0 0 rgb(var(--dm-mast-a,${SEZ})),var(--dm-asp-ombra) !important;
+}
+${SOBRIO} ${TESTATA2} .dm-page-mast-title{color:var(--text) !important;-webkit-text-fill-color:var(--text) !important}
+${SOBRIO} ${CASA2}{
+  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
+  box-shadow:inset 5px 0 0 rgb(${COLORE_DI_CASA}),var(--dm-asp-ombra) !important;
+}
+
+/* ═══ «tenue»: la testata appena velata del colore della sezione ═══ */
+${TENUE} ${TESTATA2}{
+  background:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 9%,var(--card-bg)) !important;
+  border:1px solid color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 18%,transparent) !important;
+}
+${TENUE} ${TESTATA2} .dm-page-mast-title{
+  color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 78%,var(--text)) !important;
+  -webkit-text-fill-color:currentColor !important;
+}
+${TENUE} ${CASA2}{
+  background:color-mix(in srgb,rgb(${COLORE_DI_CASA}) 9%,var(--card-bg)) !important;
+  border:1px solid color-mix(in srgb,rgb(${COLORE_DI_CASA}) 18%,transparent) !important;box-shadow:var(--dm-asp-ombra) !important;
+}
+
+/* ═══ «profondo»: l'ardesia, e il colore della sezione nel titolo e nel filo ═══
+ * Il colore mescolato al fondo scuro faceva il marrone con l'ambra delle Luci e
+ * dell'Energia: il fondo resta uno solo, e la sezione si riconosce dal titolo,
+ * dal filo in basso e dall'oggetto. */
+${PROFONDO} ${TESTATA2}{
+  background:#182030 !important;border:0 !important;
+  box-shadow:inset 0 -3px 0 rgb(var(--dm-mast-a,${SEZ})),var(--dm-asp-ombra) !important;
+}
+${PROFONDO} ${TESTATA2} .dm-page-mast-title{
+  color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 55%,#fff) !important;
+  -webkit-text-fill-color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 55%,#fff) !important;
+}
+${PROFONDO} ${TESTATA2} .dm-page-mast-sub{color:rgba(255,255,255,.72) !important}
+${PROFONDO} ${TESTATA2} .dm-mast-back{
+  background:rgba(255,255,255,.1) !important;border-color:rgba(255,255,255,.2) !important;color:#fff !important;
+}
+${PROFONDO} ${TESTATA2} .dm-mast-back *{color:#fff !important}
+${PROFONDO} .dm-asp-ogg{
+  width:clamp(56px,6vw,68px);height:clamp(56px,6vw,68px);border-radius:16px;background:rgba(255,255,255,.95);
+}
+${PROFONDO} .dm-asp-ogg > svg{width:70%;height:70%}
+${PROFONDO} ${CASA2}{
+  background:#182030 !important;border:0 !important;
+  box-shadow:inset 0 -3px 0 rgb(${COLORE_DI_CASA}),var(--dm-asp-ombra) !important;
+}
+${PROFONDO} ${CASA2} .brand-text h1{color:#fff !important;-webkit-text-fill-color:#fff !important;background:none !important}
+${PROFONDO} ${CASA2} .brand-text p,${PROFONDO} ${CASA2} .dm-orologio-giorno{color:rgba(255,255,255,.72) !important}
+${PROFONDO} ${CASA2} .dm-orologio-ora{color:#fff !important;-webkit-text-fill-color:#fff !important}
+${PROFONDO} ${CASA2} .dm-testata-riga{
+  background:rgba(255,255,255,.06) !important;border-color:rgba(255,255,255,.12) !important;box-shadow:none !important;
+}
+${PROFONDO} ${CASA2} ${TASTI_DI_TESTA}{
+  background:rgba(255,255,255,.1) !important;border-color:rgba(255,255,255,.2) !important;color:#fff !important;box-shadow:none !important;
 }
 `;
 function coloreDellaPaginaAttiva() {
@@ -106777,7 +106602,7 @@ function coloreDellaPaginaAttiva() {
   return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(tinta2) ? tinta2 : COLORE_DI_CASA;
 }
 function decora2() {
-  if (!doc || state134.aspetto !== "colori") return;
+  if (!doc || !state134.aspetto) return;
   const html = doc.documentElement;
   const tinta2 = coloreDellaPaginaAttiva();
   if (html.style.getPropertyValue("--dm-sez") !== tinta2) html.style.setProperty("--dm-sez", tinta2);
@@ -106789,13 +106614,6 @@ function decora2() {
     posto.setAttribute("aria-hidden", "true");
     posto.innerHTML = oggettoWidget(chiave2, "", `asp-mast-${chiave2}`);
     testata4.appendChild(posto);
-  }
-  for (const icona2 of doc.querySelectorAll(".node .node-icon:not(.dm-asp-nodo)")) {
-    const chiave2 = oggettoDelNodo(icona2.closest(".node")?.id);
-    if (!chiave2) continue;
-    icona2.dataset.dmAspPrima = icona2.textContent;
-    icona2.classList.add("dm-asp-nodo");
-    icona2.innerHTML = oggettoWidget(chiave2, "", `asp-nodo-${icona2.closest(".node")?.id || chiave2}`);
   }
   for (const tasto6 of doc.querySelectorAll(PULSANTI_CON_EMOJI)) {
     const primo = tasto6.firstChild;
@@ -106813,20 +106631,20 @@ function togli4() {
   if (!doc) return;
   doc.documentElement.style.removeProperty("--dm-sez");
   for (const n of doc.querySelectorAll(".dm-asp-ogg")) n.remove();
-  for (const icona2 of doc.querySelectorAll(".node-icon.dm-asp-nodo")) {
-    icona2.textContent = icona2.dataset.dmAspPrima || "";
-    delete icona2.dataset.dmAspPrima;
-    icona2.classList.remove("dm-asp-nodo");
-  }
   for (const via of doc.querySelectorAll(".dm-asp-emoji")) {
     const accanto = via.nextSibling;
     if (accanto?.nodeType === 3) accanto.nodeValue = via.textContent + accanto.nodeValue;
     else via.after(doc.createTextNode(via.textContent));
     via.remove();
   }
+  for (const icona2 of doc.querySelectorAll(".node-icon.dm-asp-nodo")) {
+    icona2.textContent = icona2.dataset.dmAspPrima || "";
+    delete icona2.dataset.dmAspPrima;
+    icona2.classList.remove("dm-asp-nodo");
+  }
 }
 function prossimoGiro4() {
-  if (state134.aspetto !== "colori") return;
+  if (!state134.aspetto) return;
   if (!state134.giro) {
     const passo = root.requestAnimationFrame || ((f) => root.setTimeout(f, 16));
     state134.giro = passo(() => {
@@ -120609,24 +120427,24 @@ function formaDelTubo(tubo, ctx, contro) {
     latoDa ||= l1;
     latoA ||= l2;
   }
-  const A3 = { p: ctx.porta(da.pezzo, latoDa, da.di || 0), verso: latoDa };
-  const B = a.punto ? { p: a.punto, verso: latoA } : { p: ctx.porta(a.pezzo, latoA, a.di || 0), verso: latoA };
-  const tappe = [A3, ...gradino(A3, B, tubo.corsia), B];
+  const A2 = { p: ctx.porta(da.pezzo, latoDa, da.di || 0), verso: latoDa };
+  const B2 = a.punto ? { p: a.punto, verso: latoA } : { p: ctx.porta(a.pezzo, latoA, a.di || 0), verso: latoA };
+  const tappe = [A2, ...gradino(A2, B2, tubo.corsia), B2];
   return tuboOrtogonale(contro ? [...tappe].reverse() : tappe, { raggio: 22, uscita: 18 });
 }
 var CORSIA = 40;
-function gradino(A3, B, corsia) {
+function gradino(A2, B2, corsia) {
   if (corsia == null) return [];
-  const orizzontale2 = A3.verso === "e" || A3.verso === "w";
+  const orizzontale2 = A2.verso === "e" || A2.verso === "w";
   const lungo = orizzontale2 ? 0 : 1;
   const largo = 1 - lungo;
-  const du = B.p[lungo] - A3.p[lungo];
-  const dv = B.p[largo] - A3.p[largo];
+  const du = B2.p[lungo] - A2.p[lungo];
+  const dv = B2.p[largo] - A2.p[largo];
   if (Math.abs(dv) < 1) return [];
   const verso2 = -Math.sign(du * dv) || 1;
   const p = [0, 0];
-  p[lungo] = (A3.p[lungo] + B.p[lungo]) / 2 + verso2 * (corsia - 0.5) * CORSIA;
-  p[largo] = (A3.p[largo] + B.p[largo]) / 2;
+  p[lungo] = (A2.p[lungo] + B2.p[lungo]) / 2 + verso2 * (corsia - 0.5) * CORSIA;
+  p[largo] = (A2.p[largo] + B2.p[largo]) / 2;
   return [{ p, asse: orizzontale2 ? "v" : "h" }];
 }
 var pezziDelTubo = (tubo) => tubo.pezzi || [tubo.da?.pezzo, tubo.a?.pezzo].filter(Boolean);
@@ -135617,11 +135435,11 @@ function prodotto(a, b) {
 }
 function inversa(m) {
   const [[a, b, c], [d, e, f], [g, h, i]] = m;
-  const A3 = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g, det = a * A3 + b * B + c * C;
+  const A2 = e * i - f * h, B2 = -(d * i - f * g), C = d * h - e * g, det = a * A2 + b * B2 + c * C;
   if (Math.abs(det) < 1e-12) return null;
   return [
-    [A3 / det, -(b * i - c * h) / det, (b * f - c * e) / det],
-    [B / det, (a * i - c * g) / det, -(a * f - c * d) / det],
+    [A2 / det, -(b * i - c * h) / det, (b * f - c * e) / det],
+    [B2 / det, (a * i - c * g) / det, -(a * f - c * d) / det],
     [C / det, -(a * h - b * g) / det, (a * e - b * d) / det]
   ];
 }
@@ -135695,18 +135513,18 @@ function prospettiva(im) {
   a2 = a2.map((v) => v / n2);
   if (a1[0] < 0) a1 = a1.map((v) => -v);
   if (a2[1] < 0) a2 = a2.map((v) => -v);
-  const B = inversa([
+  const B2 = inversa([
     [a1[0], a2[0], 0],
     [a1[1], a2[1], 0],
     [0, 0, 1]
   ]);
-  if (!B) return null;
+  if (!B2) return null;
   const N = [
     [1 / sc, 0, -cx / sc],
     [0, 1 / sc, -cy / sc],
     [0, 0, 1]
   ];
-  let T = prodotto(B, prodotto(H1, N));
+  let T = prodotto(B2, prodotto(H1, N));
   const ang = (x, y) => {
     const p = per3(T, [x, y, 1]);
     return [p[0] / p[2], p[1] / p[2]];
@@ -140834,14 +140652,14 @@ function leggiLeScritte(pezzi2) {
   const radice2 = (i) => padre[i] === i ? i : padre[i] = radice2(padre[i]);
   const ordine = figure.map((_, i) => i).sort((a, b) => figure[a].r.x0 - figure[b].r.x0);
   for (let q = 0; q < ordine.length; q++) {
-    const A3 = figure[ordine[q]].r;
+    const A2 = figure[ordine[q]].r;
     for (let k = q + 1; k < ordine.length; k++) {
-      const B = figure[ordine[k]].r;
-      if (B.x0 > A3.x1 + 0.3) break;
-      const hA = A3.y1 - A3.y0, hB = B.y1 - B.y0;
-      const toccano = B.x0 <= A3.x1 + 0.15 && A3.y0 <= B.y1 + 0.15 && B.y0 <= A3.y1 + 0.15;
-      const inColonna = Math.min(A3.x1, B.x1) - Math.max(A3.x0, B.x0) >= 0.5 * Math.min(A3.x1 - A3.x0, B.x1 - B.x0);
-      const buco = Math.max(A3.y0, B.y0) - Math.min(A3.y1, B.y1);
+      const B2 = figure[ordine[k]].r;
+      if (B2.x0 > A2.x1 + 0.3) break;
+      const hA = A2.y1 - A2.y0, hB = B2.y1 - B2.y0;
+      const toccano = B2.x0 <= A2.x1 + 0.15 && A2.y0 <= B2.y1 + 0.15 && B2.y0 <= A2.y1 + 0.15;
+      const inColonna = Math.min(A2.x1, B2.x1) - Math.max(A2.x0, B2.x0) >= 0.5 * Math.min(A2.x1 - A2.x0, B2.x1 - B2.x0);
+      const buco = Math.max(A2.y0, B2.y0) - Math.min(A2.y1, B2.y1);
       const sopra = inColonna && buco <= 0.6 * Math.max(hA, hB) && Math.min(hA, hB) <= 0.45 * Math.max(hA, hB);
       if (toccano || sopra) {
         const a = radice2(ordine[q]), b = radice2(ordine[k]);
@@ -140863,14 +140681,14 @@ function leggiLeScritte(pezzi2) {
   const riga4 = lettere.map((_, i) => i);
   const capo = (i) => riga4[i] === i ? i : riga4[i] = capo(riga4[i]);
   for (let q = 0; q < lettere.length; q++) {
-    const A3 = lettere[q].r, hA = A3.y1 - A3.y0;
+    const A2 = lettere[q].r, hA = A2.y1 - A2.y0;
     for (let k = q + 1; k < lettere.length; k++) {
-      const B = lettere[k].r, hB = B.y1 - B.y0, h = Math.max(hA, hB);
-      if (B.x0 > A3.x1 + h) break;
-      const sovrapposte = Math.min(A3.y1, B.y1) - Math.max(A3.y0, B.y0);
-      if (sovrapposte < 0.3 * Math.min(hA, hB) && Math.abs(A3.y1 - B.y1) > 0.25 * h) continue;
+      const B2 = lettere[k].r, hB = B2.y1 - B2.y0, h = Math.max(hA, hB);
+      if (B2.x0 > A2.x1 + h) break;
+      const sovrapposte = Math.min(A2.y1, B2.y1) - Math.max(A2.y0, B2.y0);
+      if (sovrapposte < 0.3 * Math.min(hA, hB) && Math.abs(A2.y1 - B2.y1) > 0.25 * h) continue;
       if (hA > hB * 3.5 || hB > hA * 3.5) {
-        if (Math.abs(A3.y1 - B.y1) > 0.35 * h && Math.abs(Math.min(A3.y1, B.y1) - Math.max(A3.y1, B.y1)) > 0.35 * h)
+        if (Math.abs(A2.y1 - B2.y1) > 0.35 * h && Math.abs(Math.min(A2.y1, B2.y1) - Math.max(A2.y1, B2.y1)) > 0.35 * h)
           continue;
       }
       const a = capo(q), b = capo(k);
@@ -145334,19 +145152,19 @@ async function aggiungiFotoStanza(src, f35 = null, stanza2 = state180.S.sel) {
   await riconosciNellaFoto(F, stanza2);
 }
 function segnaNellaFoto(x, y) {
-  const S = state180.S, F = (S.foto[S.sel] || [])[S.fotoSel], A3 = S.aggiungi;
-  if (!F || !A3) return;
-  if (A3.tipo === "arredo") {
+  const S = state180.S, F = (S.foto[S.sel] || [])[S.fotoSel], A2 = S.aggiungi;
+  if (!F || !A2) return;
+  if (A2.tipo === "arredo") {
     const w = F.w * 0.22, h = F.h * 0.14;
     F.oggetti.push({
-      k: A3.k,
+      k: A2.k,
       box: [x - w / 2, y - h / 2, w, h],
       colore: coloreIn(F.img, x, y),
       manuale: true
     });
   } else {
-    const w = F.w * 0.1, h = F.h * 0.07, d = { k: A3.k, box: [x - w / 2, y - h / 2, w, h], manuale: true, entity: "" };
-    d.entity = proponi(A3.k, S.sel, d);
+    const w = F.w * 0.1, h = F.h * 0.07, d = { k: A2.k, box: [x - w / 2, y - h / 2, w, h], manuale: true, entity: "" };
+    d.entity = proponi(A2.k, S.sel, d);
     F.dispositivi.push(d);
     S.selDisp = `f:${S.sel}:${S.fotoSel}:${F.dispositivi.length - 1}`;
   }
