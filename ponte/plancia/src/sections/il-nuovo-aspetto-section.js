@@ -85,7 +85,8 @@ export function senzaEmojiInTesta(testo) {
 }
 
 /* I pulsanti che portavano un'emoji davanti alla scritta. */
-const PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk button";
+const PULSANTI_CON_EMOJI =
+  ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk button, #temp-grid .cp-temp-target .lbl";
 
 /* La base, comune alle tre proposte, e le tre testate. */
 const B = "html[data-dm-aspetto]";
@@ -103,6 +104,10 @@ const TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes,.dm-cl-modo,.dm-cl-action
 const STATI_A_FRASE = ":is(.dm-lucip-state,.tapp-state)";
 const TESTATA = "body .dm-page-mast";
 const CASA = "body header:has(.brand-text)";
+const TEMPERATURE = "#temp-grid";
+const FINESTRE = "body #page-tapparelle#page-tapparelle";
+const TASTI_DELLE_FINESTRE =
+  ':is([data-svc="open_cover"],[data-svc="stop_cover"],[data-svc="close_cover"])';
 const FUORI_DAL_FLUSSO = ":not(:is(.flow-stage,.flow-stage *))";
 /* Scritte che arrivano gia' in maiuscolo dal codice che le disegna. */
 const MAIUSCOLE_DI_FABBRICA = ":is(.dm-lucip-room-name,.dm-lucip-badge)";
@@ -117,7 +122,7 @@ ${B}{
   --dm-asp-fondo:#f3f3f1;--dm-asp-filo:rgba(15,23,42,.08);
   --dm-asp-ombra:0 1px 2px rgba(15,23,42,.05);--dm-asp-angolo:16px;
 }
-${B}${SCURO}{--dm-asp-fondo:#0e1014;--dm-asp-filo:rgba(255,255,255,.08);--dm-asp-ombra:none}
+${B}${SCURO}{--dm-asp-fondo:#0a0f1c;--dm-asp-filo:rgba(255,255,255,.08);--dm-asp-ombra:none}
 
 /* il fondo: un colore solo, niente macchie */
 ${B} body,${B} .animated-mesh-bg{background:var(--dm-asp-fondo) !important}
@@ -192,7 +197,6 @@ ${B} ${TESTATA}::after{display:none !important}
 ${B} ${TESTATA} .dm-page-mast-title{
   background:none !important;font-size:clamp(28px,3.4vw,40px) !important;letter-spacing:1px !important;text-shadow:none !important;
 }
-${B} ${TESTATA} .dm-page-mast-sub{letter-spacing:.06em !important}
 ${B} ${TESTATA} .dm-mast-back{box-shadow:none !important}
 ${B} .dm-asp-ogg{
   position:absolute;right:clamp(18px,3vw,32px);top:50%;transform:translateY(-50%);
@@ -254,6 +258,85 @@ ${B} ${TESSERE} .dm-tile-value{font-size:30px !important;font-weight:700 !import
 ${B} ${TESSERE} .dm-tile-unit{font-size:15px !important;font-weight:600 !important}
 ${B} .dm-lucip-room-name{font-size:15px !important;font-weight:800 !important;color:var(--text) !important}
 ${B} .dm-cl-tab-tx,${B} .sub-tab-btn{font-weight:700 !important}
+
+/* ═══ le schede delle Temperature, come tutte le altre ═══
+ * «Migliora quelle card temperatura che stonano con tutto»: avevano ancora la
+ * barra arcobaleno, la riga colorata, l'alone, l'emoji e la pastiglia. Restano
+ * il nome, come sta la stanza (un punto e una parola, nel colore di sempre), la
+ * temperatura grande e l'umidita' accanto. */
+${B} ${TEMPERATURE} .temp-card{
+  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
+  border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
+  padding:16px 18px 18px !important;gap:16px !important;min-height:0 !important;transform:none !important;
+}
+${B} ${TEMPERATURE} .temp-card::before,${B} ${TEMPERATURE} .temp-card::after{display:none !important}
+${B} ${TEMPERATURE} .cp-icon{display:none !important}
+${B} ${TEMPERATURE} .cp-name{font-size:16px !important;font-weight:700 !important;letter-spacing:-.01em !important}
+${B} ${TEMPERATURE} .temp-comfort-badge{
+  background:none !important;border:0 !important;padding:0 !important;min-width:0 !important;min-height:0 !important;
+  gap:6px !important;font-size:12px !important;font-weight:600 !important;letter-spacing:normal !important;
+  text-transform:none !important;
+}
+${B} ${TEMPERATURE} .temp-comfort-badge::before{
+  content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto;
+}
+${B} ${TEMPERATURE} .temp-card-body{grid-template-columns:minmax(0,1fr) auto !important;align-items:end !important;gap:18px !important}
+${B} ${TEMPERATURE} :is(.cp-temp-current-lbl,.cp-temp-target .lbl){
+  font-size:12px !important;font-weight:500 !important;letter-spacing:normal !important;text-transform:none !important;
+}
+${B} ${TEMPERATURE} .cp-temp-current{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:44px !important;font-weight:700 !important;
+  letter-spacing:-.03em !important;line-height:1 !important;
+}
+${B} ${TEMPERATURE} .cp-temp-current::after{color:var(--text-dim,#64748b) !important;font-weight:500 !important}
+${B} ${TEMPERATURE} .cp-temp-target{
+  border:0 !important;border-image:none !important;border-left:1px solid var(--dm-asp-filo) !important;
+  padding:0 0 9px 16px !important;min-width:92px !important;
+}
+${B} ${TEMPERATURE} .cp-temp-target::after{left:16px !important;height:2px !important}
+${B} ${TEMPERATURE} .cp-temp-target .val{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:22px !important;font-weight:600 !important;
+  letter-spacing:-.02em !important;color:var(--text) !important;
+}
+${B} #dm-beta16-temperature-tabs .dm-beta27-temperature-tab{
+  min-height:38px !important;padding:7px 14px !important;border:1px solid var(--dm-asp-filo) !important;
+  box-shadow:none !important;font-size:13px !important;font-weight:600 !important;letter-spacing:normal !important;
+  text-transform:none !important;color:var(--text) !important;
+}
+${B} #dm-beta16-temperature-tabs .dm-beta27-temperature-tab.active{
+  background:var(--text) !important;color:var(--card-bg) !important;border-color:transparent !important;box-shadow:none !important;
+}
+${B} #dm-beta16-temperature-tabs .dm-beta27-temperature-tab-icon{display:none !important}
+
+/* ═══ le rifiniture ═══ */
+/* le etichette piccole si leggono: undici pixel, non otto */
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-kpi > span:first-child,${B} .dm-cl-kpi span,${B} .dm-cl-cap{
+  font-size:11.5px !important;font-weight:600 !important;
+}
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head{font-size:11.5px !important;font-weight:600 !important}
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head b{font-size:12px !important}
+/* le Finestre tengono i loro selettori col doppio nome: il maiuscolo va tolto la' */
+${B} ${FINESTRE} :is(.tapp-state,.dm-tapp-kpi span){
+  text-transform:none !important;letter-spacing:normal !important;font-size:12px !important;font-weight:600 !important;
+}
+${B} ${FINESTRE} .tapp-name{
+  font-size:15px !important;font-weight:700 !important;white-space:nowrap !important;overflow:hidden !important;
+  text-overflow:ellipsis !important;min-width:0 !important;
+}
+/* i tre tasti pari: nessuno gridato in blu pieno */
+${B} ${FINESTRE} .tapp-btn${TASTI_DELLE_FINESTRE}{
+  background:var(--card-bg) !important;border-color:var(--dm-asp-filo) !important;color:var(--text) !important;
+  box-shadow:none !important;font-size:14px !important;font-weight:600 !important;letter-spacing:normal !important;
+}
+/* sul telefono il titolo della testata sta su una riga */
+@media (max-width:560px){
+  ${B} ${TESTATA} .dm-page-mast-title{font-size:26px !important}
+}
+/* il titolo delle Stanze, come gli altri */
+${B} body .dm-stanze-indice-testa h1{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:20px !important;font-weight:800 !important;
+  letter-spacing:-.02em !important;text-transform:none !important;
+}
 `;
 
 /* ── il comportamento ────────────────────────────────────────────────────── */

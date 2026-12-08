@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-WGWDQCV4.js";
+} from "../../chunk-4FUOOV5O.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-AVICP4OI.js";
+} from "../../chunk-MOY3J66S.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-R3WH3Q76.js";
+} from "../../chunk-TFRUSKZI.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-X4QWPP6O.js";
+} from "../../chunk-MP3Z37TX.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-E3G26VVA.js";
+} from "../../chunk-VVTO5GQ2.js";
 import {
   pivotKey
 } from "../../chunk-7PHTXPLY.js";
@@ -106419,7 +106419,7 @@ function senzaEmojiInTesta(testo3) {
   const m = s.match(EMOJI_IN_TESTA);
   return m ? { emoji: m[1], resto: s.slice(m[0].length) } : { emoji: "", resto: s };
 }
-var PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk button";
+var PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk button, #temp-grid .cp-temp-target .lbl";
 var B = "html[data-dm-aspetto]";
 var SCURO = '[data-theme="dark"]';
 var SEZ = "var(--dm-sez,22,163,74)";
@@ -106430,6 +106430,9 @@ var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes,.dm-cl-modo,.dm-cl-actions 
 var STATI_A_FRASE = ":is(.dm-lucip-state,.tapp-state)";
 var TESTATA2 = "body .dm-page-mast";
 var CASA2 = "body header:has(.brand-text)";
+var TEMPERATURE2 = "#temp-grid";
+var FINESTRE4 = "body #page-tapparelle#page-tapparelle";
+var TASTI_DELLE_FINESTRE = ':is([data-svc="open_cover"],[data-svc="stop_cover"],[data-svc="close_cover"])';
 var FUORI_DAL_FLUSSO = ":not(:is(.flow-stage,.flow-stage *))";
 var MAIUSCOLE_DI_FABBRICA = ":is(.dm-lucip-room-name,.dm-lucip-badge)";
 var DA_INIZIARE_MAIUSCOLE = ":is(.dm-casa-coda,.dm-orologio-giorno)";
@@ -106440,7 +106443,7 @@ ${B}{
   --dm-asp-fondo:#f3f3f1;--dm-asp-filo:rgba(15,23,42,.08);
   --dm-asp-ombra:0 1px 2px rgba(15,23,42,.05);--dm-asp-angolo:16px;
 }
-${B}${SCURO}{--dm-asp-fondo:#0e1014;--dm-asp-filo:rgba(255,255,255,.08);--dm-asp-ombra:none}
+${B}${SCURO}{--dm-asp-fondo:#0a0f1c;--dm-asp-filo:rgba(255,255,255,.08);--dm-asp-ombra:none}
 
 /* il fondo: un colore solo, niente macchie */
 ${B} body,${B} .animated-mesh-bg{background:var(--dm-asp-fondo) !important}
@@ -106515,7 +106518,6 @@ ${B} ${TESTATA2}::after{display:none !important}
 ${B} ${TESTATA2} .dm-page-mast-title{
   background:none !important;font-size:clamp(28px,3.4vw,40px) !important;letter-spacing:1px !important;text-shadow:none !important;
 }
-${B} ${TESTATA2} .dm-page-mast-sub{letter-spacing:.06em !important}
 ${B} ${TESTATA2} .dm-mast-back{box-shadow:none !important}
 ${B} .dm-asp-ogg{
   position:absolute;right:clamp(18px,3vw,32px);top:50%;transform:translateY(-50%);
@@ -106577,6 +106579,85 @@ ${B} ${TESSERE} .dm-tile-value{font-size:30px !important;font-weight:700 !import
 ${B} ${TESSERE} .dm-tile-unit{font-size:15px !important;font-weight:600 !important}
 ${B} .dm-lucip-room-name{font-size:15px !important;font-weight:800 !important;color:var(--text) !important}
 ${B} .dm-cl-tab-tx,${B} .sub-tab-btn{font-weight:700 !important}
+
+/* ═══ le schede delle Temperature, come tutte le altre ═══
+ * «Migliora quelle card temperatura che stonano con tutto»: avevano ancora la
+ * barra arcobaleno, la riga colorata, l'alone, l'emoji e la pastiglia. Restano
+ * il nome, come sta la stanza (un punto e una parola, nel colore di sempre), la
+ * temperatura grande e l'umidita' accanto. */
+${B} ${TEMPERATURE2} .temp-card{
+  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
+  border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
+  padding:16px 18px 18px !important;gap:16px !important;min-height:0 !important;transform:none !important;
+}
+${B} ${TEMPERATURE2} .temp-card::before,${B} ${TEMPERATURE2} .temp-card::after{display:none !important}
+${B} ${TEMPERATURE2} .cp-icon{display:none !important}
+${B} ${TEMPERATURE2} .cp-name{font-size:16px !important;font-weight:700 !important;letter-spacing:-.01em !important}
+${B} ${TEMPERATURE2} .temp-comfort-badge{
+  background:none !important;border:0 !important;padding:0 !important;min-width:0 !important;min-height:0 !important;
+  gap:6px !important;font-size:12px !important;font-weight:600 !important;letter-spacing:normal !important;
+  text-transform:none !important;
+}
+${B} ${TEMPERATURE2} .temp-comfort-badge::before{
+  content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto;
+}
+${B} ${TEMPERATURE2} .temp-card-body{grid-template-columns:minmax(0,1fr) auto !important;align-items:end !important;gap:18px !important}
+${B} ${TEMPERATURE2} :is(.cp-temp-current-lbl,.cp-temp-target .lbl){
+  font-size:12px !important;font-weight:500 !important;letter-spacing:normal !important;text-transform:none !important;
+}
+${B} ${TEMPERATURE2} .cp-temp-current{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:44px !important;font-weight:700 !important;
+  letter-spacing:-.03em !important;line-height:1 !important;
+}
+${B} ${TEMPERATURE2} .cp-temp-current::after{color:var(--text-dim,#64748b) !important;font-weight:500 !important}
+${B} ${TEMPERATURE2} .cp-temp-target{
+  border:0 !important;border-image:none !important;border-left:1px solid var(--dm-asp-filo) !important;
+  padding:0 0 9px 16px !important;min-width:92px !important;
+}
+${B} ${TEMPERATURE2} .cp-temp-target::after{left:16px !important;height:2px !important}
+${B} ${TEMPERATURE2} .cp-temp-target .val{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:22px !important;font-weight:600 !important;
+  letter-spacing:-.02em !important;color:var(--text) !important;
+}
+${B} #dm-beta16-temperature-tabs .dm-beta27-temperature-tab{
+  min-height:38px !important;padding:7px 14px !important;border:1px solid var(--dm-asp-filo) !important;
+  box-shadow:none !important;font-size:13px !important;font-weight:600 !important;letter-spacing:normal !important;
+  text-transform:none !important;color:var(--text) !important;
+}
+${B} #dm-beta16-temperature-tabs .dm-beta27-temperature-tab.active{
+  background:var(--text) !important;color:var(--card-bg) !important;border-color:transparent !important;box-shadow:none !important;
+}
+${B} #dm-beta16-temperature-tabs .dm-beta27-temperature-tab-icon{display:none !important}
+
+/* ═══ le rifiniture ═══ */
+/* le etichette piccole si leggono: undici pixel, non otto */
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-kpi > span:first-child,${B} .dm-cl-kpi span,${B} .dm-cl-cap{
+  font-size:11.5px !important;font-weight:600 !important;
+}
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head{font-size:11.5px !important;font-weight:600 !important}
+${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head b{font-size:12px !important}
+/* le Finestre tengono i loro selettori col doppio nome: il maiuscolo va tolto la' */
+${B} ${FINESTRE4} :is(.tapp-state,.dm-tapp-kpi span){
+  text-transform:none !important;letter-spacing:normal !important;font-size:12px !important;font-weight:600 !important;
+}
+${B} ${FINESTRE4} .tapp-name{
+  font-size:15px !important;font-weight:700 !important;white-space:nowrap !important;overflow:hidden !important;
+  text-overflow:ellipsis !important;min-width:0 !important;
+}
+/* i tre tasti pari: nessuno gridato in blu pieno */
+${B} ${FINESTRE4} .tapp-btn${TASTI_DELLE_FINESTRE}{
+  background:var(--card-bg) !important;border-color:var(--dm-asp-filo) !important;color:var(--text) !important;
+  box-shadow:none !important;font-size:14px !important;font-weight:600 !important;letter-spacing:normal !important;
+}
+/* sul telefono il titolo della testata sta su una riga */
+@media (max-width:560px){
+  ${B} ${TESTATA2} .dm-page-mast-title{font-size:26px !important}
+}
+/* il titolo delle Stanze, come gli altri */
+${B} body .dm-stanze-indice-testa h1{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:20px !important;font-weight:800 !important;
+  letter-spacing:-.02em !important;text-transform:none !important;
+}
 `;
 function coloreDellaPaginaAttiva() {
   const pagina3 = doc?.querySelector?.(".page.active");
