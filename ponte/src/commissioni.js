@@ -417,6 +417,9 @@ const NIENTE_BOZZE =
 const REGISTRI = "ponte/registri";
 /* L'indirizzo di un punto, per la posizione dell'auto (`indirizzi.js`). */
 const INDIRIZZO = "ponte/indirizzo";
+/* Lo storico dell'energia, per il resoconto del mese (`_loStoricoDellEnergia`). */
+export const STORICO_DELL_ENERGIA = "ponte/energia/storico";
+const GIORNO_SCRITTO = /^\d{4}-\d{2}-\d{2}$/;
 const DIMMI_IL_DISPOSITIVO = "ponte/zigbee/dimmi";
 /* Lo sport (`sport.js`): `ponte/sport/risultati`, `ponte/sport/squadre`,
  * `ponte/sport/dettaglio`,
@@ -1076,6 +1079,12 @@ export class Commissioni {
       if (!this.storicoDelClima) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.storicoDelClima.rispondi(detto, { utente: chiChiede });
     }
+    /* Lo storico dell'energia (Energia 2.0): i giorni che il taccuino
+     * dell'energia (`l-energia-di-casa.js`) tiene da parte, per il resoconto
+     * del mese della plancia. Sola lettura, solo a chi ha un nome sul filo,
+     * come lo storico del clima: si apre subito e non chiede niente a Home
+     * Assistant. */
+    if (tipo === STORICO_DELL_ENERGIA) return this._loStoricoDellEnergia(detto, chiChiede);
     /* Le automazioni (`automazioni.js`): le esegue Home Assistant, e queste
      * sono le domande della plancia su di loro. Tutte rispondono **solo a chi
      * ha un utente** sul filo — un telefono senza nome, o una pagina che non
@@ -1273,6 +1282,27 @@ export class Commissioni {
   /* La via di un punto: solo due numeri entrano, solo una via esce. Chi chiede
    * e' gia' entrato (il filo del telefono o la plancia dentro Home
    * Assistant); il punto e' quello che la sua plancia gia' vede. */
+  /* I giorni del taccuino dell'energia fra `da` e `a`, e oggi. Senza
+   * taccuino (un ponte senza notifiche) non si sa: «non conosco», e la
+   * plancia dice che il resoconto lo prepara l'add-on. */
+  _loStoricoDellEnergia(detto, chiChiede = "") {
+    const id = detto?.id ?? null;
+    if (!String(chiChiede || "").trim())
+      return no(id, "unauthorized", "lo storico dell'energia lo vede chi e' entrato");
+    const taccuino = this.notifiche?.sentinella?.taccuino;
+    if (!taccuino?.storico) return no(id, "unknown_command", `non conosco ${detto?.type}`);
+    const da = String(detto?.da ?? "").trim();
+    const a = String(detto?.a ?? "").trim();
+    if ((da && !GIORNO_SCRITTO.test(da)) || (a && !GIORNO_SCRITTO.test(a)))
+      return no(id, "invalid_format", "i giorni si scrivono AAAA-MM-GG");
+    try {
+      return si(id, taccuino.storico(da, a));
+    } catch (errore) {
+      this.registro?.errore?.(`storico dell'energia: ${errore?.message || errore}`);
+      return no(id, "ponte_storico", "non ha funzionato");
+    }
+  }
+
   async _lIndirizzo(detto) {
     const id = detto?.id ?? null;
     if (!this.indirizzi) return no(id, "unknown_command", `non conosco ${detto?.type}`);

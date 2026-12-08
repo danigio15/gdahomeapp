@@ -151,6 +151,9 @@ export const ALLOWED_MESSAGE_TYPES = Object.freeze([
    * report del clima. Sola lettura, solo chi e' entrato, lo decide il ponte
    * (`storico-del-clima.js`). */
   "ponte/clima/storico",
+  /* Lo storico dell'energia: i giorni che il taccuino del ponte tiene, per il
+   * resoconto del mese. Sola lettura, solo chi e' entrato (`commissioni.js`). */
+  "ponte/energia/storico",
   // Le segnalazioni. Stessa ragione dell'upload, e una in piu': la chiave del
   // manutentore sta nelle opzioni del config entry e la chiamata verso il
   // relay la fa il backend, quindi qui passa la domanda e non il segreto.

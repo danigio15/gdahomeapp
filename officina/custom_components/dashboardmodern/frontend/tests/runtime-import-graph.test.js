@@ -1777,8 +1777,12 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // dell'auto» offre solo i comandi dell'auto, non ogni interruttore di casa.
   // 597 con `core/stanze-del-robot.js` (#620): le stanze del robot sulla
   // mappa, la taratura, la modalita' e il comando per pulire quelle scelte.
+  // 599 con l'Energia 2.0: `core/il-resoconto-dell-energia.js` (i conti del
+  // mese e i consigli, dai giorni che tiene il ponte) e
+  // `sections/il-resoconto-dell-energia-section.js` (la linguetta «Resoconto»
+  // del Report).
   assert.ok(
-    relative.length <= 597,
+    relative.length <= 599,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

@@ -305,6 +305,48 @@ const CARICHI_AL_MASSIMO = 80;
 /* Quanti se ne tengono nei giorni passati, i piu' grossi. */
 export const CARICHI_NEI_GIORNI = 5;
 
+/* Quanti carichi si tengono per il resoconto del mese: tutti quelli di una
+ * casa vera, non solo i cinque della settimana. */
+export const CARICHI_DEL_RESOCONTO = 20;
+
+/**
+ * Il giorno come resta sul disco. I primi campi ci sono da sempre; quelli
+ * dopo `top` sono dell'Energia 2.0, per il resoconto del mese e i consigli:
+ *  - `rete`, `ced`: kWh presi e ceduti alla rete;
+ *  - `cp`: se quel giorno un prezzo c'era (senza, `eur` e' zero ma non vuol
+ *    dire «gratis»);
+ *  - `fasce`: kWh di rete per indice di fascia;
+ *  - `c`: la casa ora per ora, in decimi di kWh (la notte dice cosa resta
+ *    sempre acceso);
+ *  - `car`: tutti i carichi misurati, come `top`.
+ * Un giorno scritto prima non li ha, e chi li legge lo sa.
+ */
+export function giornoDaTenere(g) {
+  const letto = (chiave, integrato) => {
+    const v = g?.[`${chiave}Letto`];
+    return v !== undefined && v !== null && v >= 0 ? v : (Number(integrato) || 0) / 1000;
+  };
+  const carichi = carichiDellaGiornata(g?.perCarico);
+  const comeRiga = (c) => [c.id, c.kwh, c.eur, c.sole];
+  return {
+    d: g.d,
+    pk: arrotonda((g.soleOggiLetto ?? g.sole / 1000) || 0, 2),
+    casa: arrotonda((g.casaOggiLetto ?? g.casa / 1000) || 0, 2),
+    eur: arrotonda(g.euroRete, 2),
+    ris: arrotonda(g.risparmio, 2),
+    /* I piu' grossi, per «la settimana»: [id, kWh, €, quota di sole]. */
+    top: carichi.slice(0, CARICHI_NEI_GIORNI).map(comeRiga),
+    rete: arrotonda(letto("preseOggi", g.presi), 2),
+    ced: arrotonda(letto("cedutiOggi", g.ceduti), 2),
+    cp: g.conPrezzo !== false,
+    fasce: Object.fromEntries(
+      Object.entries(g.perFascia || {}).map(([k, wh]) => [k, arrotonda(wh / 1000, 2)]),
+    ),
+    c: Array.isArray(g.c) ? g.c.map((wh) => Math.round(wh / 100)) : null,
+    car: carichi.slice(0, CARICHI_DEL_RESOCONTO).map(comeRiga),
+  };
+}
+
 /* I carichi di una giornata, dal piu' grosso: `[{id, kwh, eur, sole}]`.
  * `eur` e' `null` quando non c'era mai un prezzo; `sole` e' la quota (0–1)
  * venuta dal sole. Sotto i 10 Wh non vale la pena dirlo. */
@@ -364,19 +406,25 @@ export class TaccuinoDellEnergia {
 
   _chiudiLaGiornata(g) {
     const giorni = this.archivio.dati.giorni.filter((uno) => uno?.d !== g.d);
-    giorni.push({
-      d: g.d,
-      pk: arrotonda((g.soleOggiLetto ?? g.sole / 1000) || 0, 2),
-      casa: arrotonda((g.casaOggiLetto ?? g.casa / 1000) || 0, 2),
-      eur: arrotonda(g.euroRete, 2),
-      ris: arrotonda(g.risparmio, 2),
-      /* I piu' grossi, per «la settimana»: [id, kWh, €, quota di sole]. */
-      top: carichiDellaGiornata(g.perCarico)
-        .slice(0, CARICHI_NEI_GIORNI)
-        .map((c) => [c.id, c.kwh, c.eur, c.sole]),
-    });
+    giorni.push(giornoDaTenere(g));
     giorni.sort((a, b) => (a.d < b.d ? -1 : 1));
     this.archivio.dati.giorni = giorni.slice(-GIORNI_TENUTI);
+  }
+
+  /**
+   * Lo storico dell'energia per la plancia (Energia 2.0): i giorni chiusi fra
+   * `da` e `a` (compresi, «2026-11-01»), e oggi com'e' fin qui, scritto come
+   * un giorno chiuso. Solo numeri e le entita' dei carichi, che sono di casa.
+   */
+  storico(da = "", a = "") {
+    const dentro = (d) => (!da || d >= da) && (!a || d <= a);
+    const giorni = this.archivio.dati.giorni.filter((g) => g?.d && dentro(g.d));
+    const g = this.archivio.dati.oggi;
+    return {
+      giorni,
+      oggi: g?.d && dentro(g.d) ? giornoDaTenere(g) : null,
+      primo: this.archivio.dati.giorni[0]?.d || g?.d || null,
+    };
   }
 
   /**
