@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-5DYEIL4E.js";
+} from "../../chunk-WGWDQCV4.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-S6QTNUZS.js";
+} from "../../chunk-AVICP4OI.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-JNKPKGKU.js";
+} from "../../chunk-R3WH3Q76.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-7VIXG2IY.js";
+} from "../../chunk-X4QWPP6O.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-PM2NXUON.js";
+} from "../../chunk-E3G26VVA.js";
 import {
   pivotKey
 } from "../../chunk-7PHTXPLY.js";
@@ -106374,7 +106374,7 @@ function installIlResocontoDellEnergia() {
 
 // src/sections/il-nuovo-aspetto-section.js
 var CHIAVE_DELL_ASPETTO = "cd_aspetto";
-var ASPETTI = Object.freeze(["sobrio", "tenue", "profondo"]);
+var ASPETTI = Object.freeze(["tenue"]);
 var STYLE_ID28 = "dm-nuovo-aspetto-style";
 var KEY136 = "__DASHBOARDMODERN_NUOVO_ASPETTO__";
 var state134 = root[KEY136] ||= { installed: false, aspetto: "", giro: 0, dopo: 0 };
@@ -106421,19 +106421,19 @@ function senzaEmojiInTesta(testo3) {
 }
 var PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk button";
 var B = "html[data-dm-aspetto]";
-var SOBRIO = 'html[data-dm-aspetto="sobrio"]';
-var TENUE = 'html[data-dm-aspetto="tenue"]';
-var PROFONDO = 'html[data-dm-aspetto="profondo"]';
 var SCURO = '[data-theme="dark"]';
 var SEZ = "var(--dm-sez,22,163,74)";
 var SCHEDE = ":is(.dm-lucip-card,.dm-cl-card,.dm-stanze-tessera,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
 var TESSERE = ":is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
 var PAGINE_DELLE_LUCI = ":is(#page-luci,#page-stanze,#page-prese)";
-var TASTI_DI_TESTA = ":is(.ha-menu-btn,.dm-editor-entry,.status-pill)";
 var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes,.dm-cl-modo,.dm-cl-actions button)";
 var STATI_A_FRASE = ":is(.dm-lucip-state,.tapp-state)";
 var TESTATA2 = "body .dm-page-mast";
 var CASA2 = "body header:has(.brand-text)";
+var FUORI_DAL_FLUSSO = ":not(:is(.flow-stage,.flow-stage *))";
+var MAIUSCOLE_DI_FABBRICA = ":is(.dm-lucip-room-name,.dm-lucip-badge)";
+var DA_INIZIARE_MAIUSCOLE = ":is(.dm-casa-coda,.dm-orologio-giorno)";
+var TITOLI_E_NUMERI = ":is(.dm-page-mast-title,.brand-text h1,.dm-orologio-ora,.dm-tile-value,.dm-tile-unit,.tapp-name,.tapp-pos,.dm-trend-title,.temp-value,.temp-hum-val,.dm-cl-target b,.dm-cl-deg,.dm-lucip-kpi b,.dm-cl-kpi b,.dm-tapp-kpi b)";
 var CSS4 = `
 /* ═══ la base ═══ */
 ${B}{
@@ -106482,11 +106482,8 @@ ${B} ${TESSERE} .dm-tile-label{color:var(--text-dim,#64748b) !important}
   ${B} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
 }
 
-/* gli stati si leggono come frasi */
-${B} ${STATI_A_FRASE}{
-  text-transform:lowercase !important;letter-spacing:0 !important;font-size:12px !important;display:inline-block;
-}
-${B} ${STATI_A_FRASE}::first-letter{text-transform:uppercase}
+/* gli stati si leggono come frasi (il maiuscolo lo toglie «le scritte») */
+${B} ${STATI_A_FRASE}{font-size:12px !important}
 
 /* il Clima con un carattere solo per i suoi pulsanti */
 ${B} .dm-cl-card ${TASTI_DEL_CLIMA}{
@@ -106535,65 +106532,51 @@ ${B} .dm-asp-ogg > svg{width:100%;height:100%;display:block}
   ${B} .dm-asp-ogg{width:52px;height:52px;right:16px}
 }
 
-/* ═══ «sobrio»: testata bianca, un filo del colore a sinistra ═══ */
-${SOBRIO} ${TESTATA2}{
-  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
-  box-shadow:inset 5px 0 0 rgb(var(--dm-mast-a,${SEZ})),var(--dm-asp-ombra) !important;
-}
-${SOBRIO} ${TESTATA2} .dm-page-mast-title{color:var(--text) !important;-webkit-text-fill-color:var(--text) !important}
-${SOBRIO} ${CASA2}{
-  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
-  box-shadow:inset 5px 0 0 rgb(${COLORE_DI_CASA}),var(--dm-asp-ombra) !important;
-}
-
-/* ═══ «tenue»: la testata appena velata del colore della sezione ═══ */
-${TENUE} ${TESTATA2}{
+/* ═══ la testata appena velata del colore della sezione ═══ */
+${B} ${TESTATA2}{
   background:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 9%,var(--card-bg)) !important;
   border:1px solid color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 18%,transparent) !important;
 }
-${TENUE} ${TESTATA2} .dm-page-mast-title{
+${B} ${TESTATA2} .dm-page-mast-title{
   color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 78%,var(--text)) !important;
   -webkit-text-fill-color:currentColor !important;
 }
-${TENUE} ${CASA2}{
+${B} ${CASA2}{
   background:color-mix(in srgb,rgb(${COLORE_DI_CASA}) 9%,var(--card-bg)) !important;
   border:1px solid color-mix(in srgb,rgb(${COLORE_DI_CASA}) 18%,transparent) !important;box-shadow:var(--dm-asp-ombra) !important;
 }
 
-/* ═══ «profondo»: l'ardesia, e il colore della sezione nel titolo e nel filo ═══
- * Il colore mescolato al fondo scuro faceva il marrone con l'ambra delle Luci e
- * dell'Energia: il fondo resta uno solo, e la sezione si riconosce dal titolo,
- * dal filo in basso e dall'oggetto. */
-${PROFONDO} ${TESTATA2}{
-  background:#182030 !important;border:0 !important;
-  box-shadow:inset 0 -3px 0 rgb(var(--dm-mast-a,${SEZ})),var(--dm-asp-ombra) !important;
+/* ═══ le scritte: un carattere solo, e niente maiuscoletto ═══
+ * Il maiuscolo stretto e spaziato dappertutto e' cio' che fa sembrare la
+ * plancia un cruscotto: le scritte tornano come si scrivono, e i titoli e i
+ * numeri passano all'Inter, lo stesso carattere del resto. Il flusso
+ * dell'Energia resta com'e'. */
+${B} body ${FUORI_DAL_FLUSSO}{text-transform:none !important;letter-spacing:normal !important}
+${B} body ${MAIUSCOLE_DI_FABBRICA},${B} body ${STATI_A_FRASE}{
+  text-transform:lowercase !important;display:inline-block;
 }
-${PROFONDO} ${TESTATA2} .dm-page-mast-title{
-  color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 55%,#fff) !important;
-  -webkit-text-fill-color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 55%,#fff) !important;
+${B} body ${MAIUSCOLE_DI_FABBRICA}::first-letter,${B} body ${STATI_A_FRASE}::first-letter,${B} body ${DA_INIZIARE_MAIUSCOLE}::first-letter{
+  text-transform:uppercase !important;
 }
-${PROFONDO} ${TESTATA2} .dm-page-mast-sub{color:rgba(255,255,255,.72) !important}
-${PROFONDO} ${TESTATA2} .dm-mast-back{
-  background:rgba(255,255,255,.1) !important;border-color:rgba(255,255,255,.2) !important;color:#fff !important;
+${B} body ${DA_INIZIARE_MAIUSCOLE}{display:inline-block}
+${B} body nav.tabs .tab .text,${B} body nav.tabs .tab span{text-transform:none !important;letter-spacing:normal !important}
+${B} ${TITOLI_E_NUMERI}{
+  font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.02em !important;
 }
-${PROFONDO} ${TESTATA2} .dm-mast-back *{color:#fff !important}
-${PROFONDO} .dm-asp-ogg{
-  width:clamp(56px,6vw,68px);height:clamp(56px,6vw,68px);border-radius:16px;background:rgba(255,255,255,.95);
-}
-${PROFONDO} .dm-asp-ogg > svg{width:70%;height:70%}
-${PROFONDO} ${CASA2}{
-  background:#182030 !important;border:0 !important;
-  box-shadow:inset 0 -3px 0 rgb(${COLORE_DI_CASA}),var(--dm-asp-ombra) !important;
-}
-${PROFONDO} ${CASA2} .brand-text h1{color:#fff !important;-webkit-text-fill-color:#fff !important;background:none !important}
-${PROFONDO} ${CASA2} .brand-text p,${PROFONDO} ${CASA2} .dm-orologio-giorno{color:rgba(255,255,255,.72) !important}
-${PROFONDO} ${CASA2} .dm-orologio-ora{color:#fff !important;-webkit-text-fill-color:#fff !important}
-${PROFONDO} ${CASA2} .dm-testata-riga{
-  background:rgba(255,255,255,.06) !important;border-color:rgba(255,255,255,.12) !important;box-shadow:none !important;
-}
-${PROFONDO} ${CASA2} ${TASTI_DI_TESTA}{
-  background:rgba(255,255,255,.1) !important;border-color:rgba(255,255,255,.2) !important;color:#fff !important;box-shadow:none !important;
-}
+${B} ${TESTATA2} .dm-page-mast-title{font-size:clamp(28px,3.2vw,38px) !important;font-weight:800 !important}
+${B} ${TESTATA2} .dm-page-mast-sub{font-size:13px !important;font-weight:500 !important;margin-top:6px !important}
+${B} ${TESTATA2} .dm-mast-back{font-size:13px !important;font-weight:700 !important}
+${B} ${CASA2} .brand-text h1{font-size:22px !important;font-weight:800 !important}
+${B} ${CASA2} .brand-text p{font-size:12px !important;font-weight:500 !important}
+${B} ${CASA2} .dm-orologio-ora{font-weight:700 !important;font-variant-numeric:tabular-nums}
+${B} body nav.tabs .tab .text{font-size:11px !important;font-weight:700 !important}
+${B} #dm-widgets .dm-widgets-title{font-size:17px !important;font-weight:800 !important;color:var(--text) !important}
+${B} .dm-casa-coda{font-size:12px !important;font-weight:600 !important}
+${B} ${TESSERE} .dm-tile-label{font-size:13px !important;font-weight:700 !important}
+${B} ${TESSERE} .dm-tile-value{font-size:30px !important;font-weight:700 !important}
+${B} ${TESSERE} .dm-tile-unit{font-size:15px !important;font-weight:600 !important}
+${B} .dm-lucip-room-name{font-size:15px !important;font-weight:800 !important;color:var(--text) !important}
+${B} .dm-cl-tab-tx,${B} .sub-tab-btn{font-weight:700 !important}
 `;
 function coloreDellaPaginaAttiva() {
   const pagina3 = doc?.querySelector?.(".page.active");

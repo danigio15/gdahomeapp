@@ -1,5 +1,5 @@
-/* Il nuovo aspetto 2.0, tre proposte sobrie: spente di serie, e ogni regola
- * dipende dalla scelta. */
+/* Il nuovo aspetto 2.0, «tenue»: spento di serie, e ogni regola dipende dalla
+ * scelta. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -13,9 +13,9 @@ import {
 import { haOggettoWidget } from "../src/core/oggetti-widget.js";
 
 test("l'aspetto vale solo se scelto; di serie non c'e'", () => {
-  assert.deepEqual([...ASPETTI], ["sobrio", "tenue", "profondo"]);
-  assert.equal(aspettoValido(" Sobrio "), "sobrio");
-  assert.equal(aspettoValido("profondo"), "profondo");
+  assert.deepEqual([...ASPETTI], ["tenue"]);
+  assert.equal(aspettoValido(" Tenue "), "tenue");
+  assert.equal(aspettoValido("sobrio"), "");
   assert.equal(aspettoValido("colori"), "");
   assert.equal(aspettoValido(""), "");
   assert.equal(aspettoValido(null), "");
@@ -72,11 +72,13 @@ test("ogni regola del foglio dipende dall'aspetto scelto", () => {
     const selettore = blocco.split("{")[0].trim();
     if (!selettore) continue;
     for (const parte of fuoriDalleParentesi(selettore))
-      assert.match(parte.trim(), /^html\[data-dm-aspetto(="(sobrio|tenue|profondo)")?\]/, parte);
+      assert.match(parte.trim(), /^html\[data-dm-aspetto\]/, parte);
   }
 });
 
 test("il flusso dell'Energia resta quello di oggi", () => {
   /* «I cerchi dell'energia li hai cambiati, non mi piace.» */
   assert.doesNotMatch(CSS, /\.node/);
+  /* Le scritte cambiano dappertutto, fuori dal flusso. */
+  assert.match(CSS, /:not\(:is\(\.flow-stage,\.flow-stage \*\)\)/);
 });

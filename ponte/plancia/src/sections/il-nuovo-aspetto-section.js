@@ -1,10 +1,10 @@
-/* Il nuovo aspetto 2.0: tre proposte sobrie da vedere prima.
+/* Il nuovo aspetto 2.0, «tenue».
  *
  * «Non mi piace troppo colorato e da fastidio agli occhi. Non riesci a fare
  * una cosa piu' elegante e professionale?» — e, prima ancora, «non mi piace
- * che hai tolto il colore alle pagine delle sezioni».
- *
- * Le tre proposte hanno la stessa base:
+ * che hai tolto il colore alle pagine delle sezioni». Fra le tre proposte
+ * (sobrio, tenue, profondo) e' stata scelta «tenue»; «non vedo cambiamenti»
+ * ha portato le scritte.
  *
  *  · superfici neutre: un fondo grigio caldo, le schede bianche (o grafite al
  *    buio) con un filo sottile e un'ombra appena accennata, gli stessi angoli
@@ -12,14 +12,9 @@
  *  · il colore solo dove dice qualcosa: il pallino della luce, il numero del
  *    clima, l'oggetto della sezione, la linguetta scelta. Una scheda accesa non
  *    si riempie: si riconosce dal suo segno;
- *  · gli stati scritti come frasi, non in maiuscoletto da nove pixel.
- *
- * Cambia solo come la testata dice di che sezione si tratta:
- *
- *  · «sobrio»: testata bianca, un filo del colore della sezione a sinistra;
- *  · «tenue»: testata appena velata del colore della sezione;
- *  · «profondo»: testata ardesia, col titolo e un filo in basso nel colore
- *    della sezione.
+ *  · la testata appena velata del colore della sezione, col suo oggetto;
+ *  · le scritte come si scrivono, non in maiuscoletto da nove pixel, e i titoli
+ *    e i numeri nell'Inter invece che nel maiuscolo stretto.
  *
  * Il flusso dell'Energia resta quello di oggi.
  *
@@ -30,7 +25,7 @@ import { oggettoWidget } from "../core/oggetti-widget.js";
 import { doc, installStyle, root } from "./shared.js";
 
 export const CHIAVE_DELL_ASPETTO = "cd_aspetto";
-export const ASPETTI = Object.freeze(["sobrio", "tenue", "profondo"]);
+export const ASPETTI = Object.freeze(["tenue"]);
 const STYLE_ID = "dm-nuovo-aspetto-style";
 const KEY = "__DASHBOARDMODERN_NUOVO_ASPETTO__";
 const state = (root[KEY] ||= { installed: false, aspetto: "", giro: 0, dopo: 0 });
@@ -94,9 +89,6 @@ const PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk but
 
 /* La base, comune alle tre proposte, e le tre testate. */
 const B = "html[data-dm-aspetto]";
-const SOBRIO = 'html[data-dm-aspetto="sobrio"]';
-const TENUE = 'html[data-dm-aspetto="tenue"]';
-const PROFONDO = 'html[data-dm-aspetto="profondo"]';
 const SCURO = '[data-theme="dark"]';
 const SEZ = "var(--dm-sez,22,163,74)";
 
@@ -111,6 +103,13 @@ const TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes,.dm-cl-modo,.dm-cl-action
 const STATI_A_FRASE = ":is(.dm-lucip-state,.tapp-state)";
 const TESTATA = "body .dm-page-mast";
 const CASA = "body header:has(.brand-text)";
+const FUORI_DAL_FLUSSO = ":not(:is(.flow-stage,.flow-stage *))";
+/* Scritte che arrivano gia' in maiuscolo dal codice che le disegna. */
+const MAIUSCOLE_DI_FABBRICA = ":is(.dm-lucip-room-name,.dm-lucip-badge)";
+/* Scritte che arrivano in minuscolo e cominciano una riga. */
+const DA_INIZIARE_MAIUSCOLE = ":is(.dm-casa-coda,.dm-orologio-giorno)";
+const TITOLI_E_NUMERI =
+  ":is(.dm-page-mast-title,.brand-text h1,.dm-orologio-ora,.dm-tile-value,.dm-tile-unit,.tapp-name,.tapp-pos,.dm-trend-title,.temp-value,.temp-hum-val,.dm-cl-target b,.dm-cl-deg,.dm-lucip-kpi b,.dm-cl-kpi b,.dm-tapp-kpi b)";
 
 export const CSS = `
 /* ═══ la base ═══ */
@@ -160,11 +159,8 @@ ${B} ${TESSERE} .dm-tile-label{color:var(--text-dim,#64748b) !important}
   ${B} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
 }
 
-/* gli stati si leggono come frasi */
-${B} ${STATI_A_FRASE}{
-  text-transform:lowercase !important;letter-spacing:0 !important;font-size:12px !important;display:inline-block;
-}
-${B} ${STATI_A_FRASE}::first-letter{text-transform:uppercase}
+/* gli stati si leggono come frasi (il maiuscolo lo toglie «le scritte») */
+${B} ${STATI_A_FRASE}{font-size:12px !important}
 
 /* il Clima con un carattere solo per i suoi pulsanti */
 ${B} .dm-cl-card ${TASTI_DEL_CLIMA}{
@@ -213,65 +209,51 @@ ${B} .dm-asp-ogg > svg{width:100%;height:100%;display:block}
   ${B} .dm-asp-ogg{width:52px;height:52px;right:16px}
 }
 
-/* ═══ «sobrio»: testata bianca, un filo del colore a sinistra ═══ */
-${SOBRIO} ${TESTATA}{
-  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
-  box-shadow:inset 5px 0 0 rgb(var(--dm-mast-a,${SEZ})),var(--dm-asp-ombra) !important;
-}
-${SOBRIO} ${TESTATA} .dm-page-mast-title{color:var(--text) !important;-webkit-text-fill-color:var(--text) !important}
-${SOBRIO} ${CASA}{
-  background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
-  box-shadow:inset 5px 0 0 rgb(${COLORE_DI_CASA}),var(--dm-asp-ombra) !important;
-}
-
-/* ═══ «tenue»: la testata appena velata del colore della sezione ═══ */
-${TENUE} ${TESTATA}{
+/* ═══ la testata appena velata del colore della sezione ═══ */
+${B} ${TESTATA}{
   background:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 9%,var(--card-bg)) !important;
   border:1px solid color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 18%,transparent) !important;
 }
-${TENUE} ${TESTATA} .dm-page-mast-title{
+${B} ${TESTATA} .dm-page-mast-title{
   color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 78%,var(--text)) !important;
   -webkit-text-fill-color:currentColor !important;
 }
-${TENUE} ${CASA}{
+${B} ${CASA}{
   background:color-mix(in srgb,rgb(${COLORE_DI_CASA}) 9%,var(--card-bg)) !important;
   border:1px solid color-mix(in srgb,rgb(${COLORE_DI_CASA}) 18%,transparent) !important;box-shadow:var(--dm-asp-ombra) !important;
 }
 
-/* ═══ «profondo»: l'ardesia, e il colore della sezione nel titolo e nel filo ═══
- * Il colore mescolato al fondo scuro faceva il marrone con l'ambra delle Luci e
- * dell'Energia: il fondo resta uno solo, e la sezione si riconosce dal titolo,
- * dal filo in basso e dall'oggetto. */
-${PROFONDO} ${TESTATA}{
-  background:#182030 !important;border:0 !important;
-  box-shadow:inset 0 -3px 0 rgb(var(--dm-mast-a,${SEZ})),var(--dm-asp-ombra) !important;
+/* ═══ le scritte: un carattere solo, e niente maiuscoletto ═══
+ * Il maiuscolo stretto e spaziato dappertutto e' cio' che fa sembrare la
+ * plancia un cruscotto: le scritte tornano come si scrivono, e i titoli e i
+ * numeri passano all'Inter, lo stesso carattere del resto. Il flusso
+ * dell'Energia resta com'e'. */
+${B} body ${FUORI_DAL_FLUSSO}{text-transform:none !important;letter-spacing:normal !important}
+${B} body ${MAIUSCOLE_DI_FABBRICA},${B} body ${STATI_A_FRASE}{
+  text-transform:lowercase !important;display:inline-block;
 }
-${PROFONDO} ${TESTATA} .dm-page-mast-title{
-  color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 55%,#fff) !important;
-  -webkit-text-fill-color:color-mix(in srgb,rgb(var(--dm-mast-a,${SEZ})) 55%,#fff) !important;
+${B} body ${MAIUSCOLE_DI_FABBRICA}::first-letter,${B} body ${STATI_A_FRASE}::first-letter,${B} body ${DA_INIZIARE_MAIUSCOLE}::first-letter{
+  text-transform:uppercase !important;
 }
-${PROFONDO} ${TESTATA} .dm-page-mast-sub{color:rgba(255,255,255,.72) !important}
-${PROFONDO} ${TESTATA} .dm-mast-back{
-  background:rgba(255,255,255,.1) !important;border-color:rgba(255,255,255,.2) !important;color:#fff !important;
+${B} body ${DA_INIZIARE_MAIUSCOLE}{display:inline-block}
+${B} body nav.tabs .tab .text,${B} body nav.tabs .tab span{text-transform:none !important;letter-spacing:normal !important}
+${B} ${TITOLI_E_NUMERI}{
+  font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.02em !important;
 }
-${PROFONDO} ${TESTATA} .dm-mast-back *{color:#fff !important}
-${PROFONDO} .dm-asp-ogg{
-  width:clamp(56px,6vw,68px);height:clamp(56px,6vw,68px);border-radius:16px;background:rgba(255,255,255,.95);
-}
-${PROFONDO} .dm-asp-ogg > svg{width:70%;height:70%}
-${PROFONDO} ${CASA}{
-  background:#182030 !important;border:0 !important;
-  box-shadow:inset 0 -3px 0 rgb(${COLORE_DI_CASA}),var(--dm-asp-ombra) !important;
-}
-${PROFONDO} ${CASA} .brand-text h1{color:#fff !important;-webkit-text-fill-color:#fff !important;background:none !important}
-${PROFONDO} ${CASA} .brand-text p,${PROFONDO} ${CASA} .dm-orologio-giorno{color:rgba(255,255,255,.72) !important}
-${PROFONDO} ${CASA} .dm-orologio-ora{color:#fff !important;-webkit-text-fill-color:#fff !important}
-${PROFONDO} ${CASA} .dm-testata-riga{
-  background:rgba(255,255,255,.06) !important;border-color:rgba(255,255,255,.12) !important;box-shadow:none !important;
-}
-${PROFONDO} ${CASA} ${TASTI_DI_TESTA}{
-  background:rgba(255,255,255,.1) !important;border-color:rgba(255,255,255,.2) !important;color:#fff !important;box-shadow:none !important;
-}
+${B} ${TESTATA} .dm-page-mast-title{font-size:clamp(28px,3.2vw,38px) !important;font-weight:800 !important}
+${B} ${TESTATA} .dm-page-mast-sub{font-size:13px !important;font-weight:500 !important;margin-top:6px !important}
+${B} ${TESTATA} .dm-mast-back{font-size:13px !important;font-weight:700 !important}
+${B} ${CASA} .brand-text h1{font-size:22px !important;font-weight:800 !important}
+${B} ${CASA} .brand-text p{font-size:12px !important;font-weight:500 !important}
+${B} ${CASA} .dm-orologio-ora{font-weight:700 !important;font-variant-numeric:tabular-nums}
+${B} body nav.tabs .tab .text{font-size:11px !important;font-weight:700 !important}
+${B} #dm-widgets .dm-widgets-title{font-size:17px !important;font-weight:800 !important;color:var(--text) !important}
+${B} .dm-casa-coda{font-size:12px !important;font-weight:600 !important}
+${B} ${TESSERE} .dm-tile-label{font-size:13px !important;font-weight:700 !important}
+${B} ${TESSERE} .dm-tile-value{font-size:30px !important;font-weight:700 !important}
+${B} ${TESSERE} .dm-tile-unit{font-size:15px !important;font-weight:600 !important}
+${B} .dm-lucip-room-name{font-size:15px !important;font-weight:800 !important;color:var(--text) !important}
+${B} .dm-cl-tab-tx,${B} .sub-tab-btn{font-weight:700 !important}
 `;
 
 /* ── il comportamento ────────────────────────────────────────────────────── */
