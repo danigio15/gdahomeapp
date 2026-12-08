@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-4FUOOV5O.js";
+} from "../../chunk-Q5FIQP3Q.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-MOY3J66S.js";
+} from "../../chunk-HPC3KY2Y.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-TFRUSKZI.js";
+} from "../../chunk-YZZYQCWF.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-MP3Z37TX.js";
+} from "../../chunk-POAMGEKK.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-VVTO5GQ2.js";
+} from "../../chunk-TMTG5HLC.js";
 import {
   pivotKey
 } from "../../chunk-7PHTXPLY.js";
@@ -106431,11 +106431,12 @@ var STATI_A_FRASE = ":is(.dm-lucip-state,.tapp-state)";
 var TESTATA2 = "body .dm-page-mast";
 var CASA2 = "body header:has(.brand-text)";
 var TEMPERATURE2 = "#temp-grid";
+var METEO = "body .dm-testata-riga";
 var FINESTRE4 = "body #page-tapparelle#page-tapparelle";
 var TASTI_DELLE_FINESTRE = ':is([data-svc="open_cover"],[data-svc="stop_cover"],[data-svc="close_cover"])';
 var FUORI_DAL_FLUSSO = ":not(:is(.flow-stage,.flow-stage *))";
 var MAIUSCOLE_DI_FABBRICA = ":is(.dm-lucip-room-name,.dm-lucip-badge)";
-var DA_INIZIARE_MAIUSCOLE = ":is(.dm-casa-coda,.dm-orologio-giorno)";
+var DA_INIZIARE_MAIUSCOLE = ":is(.dm-casa-coda,.dm-orologio-data)";
 var TITOLI_E_NUMERI = ":is(.dm-page-mast-title,.brand-text h1,.dm-orologio-ora,.dm-tile-value,.dm-tile-unit,.tapp-name,.tapp-pos,.dm-trend-title,.temp-value,.temp-hum-val,.dm-cl-target b,.dm-cl-deg,.dm-lucip-kpi b,.dm-cl-kpi b,.dm-tapp-kpi b)";
 var CSS4 = `
 /* ═══ la base ═══ */
@@ -106560,7 +106561,7 @@ ${B} body ${MAIUSCOLE_DI_FABBRICA},${B} body ${STATI_A_FRASE}{
 ${B} body ${MAIUSCOLE_DI_FABBRICA}::first-letter,${B} body ${STATI_A_FRASE}::first-letter,${B} body ${DA_INIZIARE_MAIUSCOLE}::first-letter{
   text-transform:uppercase !important;
 }
-${B} body ${DA_INIZIARE_MAIUSCOLE}{display:inline-block}
+${B} body .dm-casa-coda{display:inline-block}
 ${B} body nav.tabs .tab .text,${B} body nav.tabs .tab span{text-transform:none !important;letter-spacing:normal !important}
 ${B} ${TITOLI_E_NUMERI}{
   font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.02em !important;
@@ -106571,6 +106572,20 @@ ${B} ${TESTATA2} .dm-mast-back{font-size:13px !important;font-weight:700 !import
 ${B} ${CASA2} .brand-text h1{font-size:22px !important;font-weight:800 !important}
 ${B} ${CASA2} .brand-text p{font-size:12px !important;font-weight:500 !important}
 ${B} ${CASA2} .dm-orologio-ora{font-weight:700 !important;font-variant-numeric:tabular-nums}
+${B} ${CASA2} .dm-orologio-data{font-size:11px !important;font-weight:600 !important}
+${B} ${CASA2} .dm-orologio-giorno{font-weight:600 !important}
+/* il meteo accanto all'ora: lo stesso carattere, e il cielo detto in parole.
+ * Nessun «display»: sul telefono il cielo a parole e' nascosto apposta. */
+${B} ${METEO} :is(.w-temp,.w-detail){font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.01em !important}
+${B} ${METEO} .w-temp{font-weight:700 !important}
+${B} ${METEO} .w-detail{font-weight:600 !important;color:var(--text-dim,#64748b) !important;border-color:var(--dm-asp-filo) !important}
+${B} ${METEO} .w-state{
+  text-transform:lowercase !important;font-weight:600 !important;color:var(--text-dim,#64748b) !important;
+}
+${B} ${METEO} .w-state::first-letter{text-transform:uppercase !important}
+@media (max-width:560px){
+  ${B} ${CASA2} .brand-text h1{font-size:20px !important}
+}
 ${B} body nav.tabs .tab .text{font-size:11px !important;font-weight:700 !important}
 ${B} #dm-widgets .dm-widgets-title{font-size:17px !important;font-weight:800 !important;color:var(--text) !important}
 ${B} .dm-casa-coda{font-size:12px !important;font-weight:600 !important}

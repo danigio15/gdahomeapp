@@ -62,10 +62,13 @@ const STATI = [
   s("sensor.casa_potenza", 1840, W),
   s("sensor.fv_potenza", 2650, W),
   s("sensor.rete_potenza", -810, W),
-  s("weather.casa", "partlycloudy", {
+  /* «weather.home» e' quello che la plancia cerca da sola: il meteo
+   * nella testata della Home, come in una casa vera. */
+  s("weather.home", "partlycloudy", {
     friendly_name: "Casa",
     temperature: 14,
     humidity: 60,
+    wind_speed: 12,
     temperature_unit: "°C",
   }),
 ];
