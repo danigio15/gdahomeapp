@@ -106,6 +106,9 @@ const TESTATA = "body .dm-page-mast";
 const CASA = "body header:has(.brand-text)";
 const TEMPERATURE = "#temp-grid";
 const METEO = "body .dm-testata-riga";
+const ELETTRODOMESTICI = "body #page-appliances-main";
+const SICUREZZA = "body #page-security";
+const IMPOSTAZIONI = "body #page-config";
 const FINESTRE = "body #page-tapparelle#page-tapparelle";
 const TASTI_DELLE_FINESTRE =
   ':is([data-svc="open_cover"],[data-svc="stop_cover"],[data-svc="close_cover"])';
@@ -120,6 +123,16 @@ const MAIUSCOLE_DI_FABBRICA = ":is(.dm-lucip-room-name,.dm-lucip-badge)";
 const DA_INIZIARE_MAIUSCOLE = ":is(.dm-casa-coda,.dm-orologio-data)";
 const TITOLI_E_NUMERI =
   ":is(.dm-page-mast-title,.brand-text h1,.dm-orologio-ora,.dm-tile-value,.dm-tile-unit,.tapp-name,.tapp-pos,.dm-trend-title,.temp-value,.temp-hum-val,.dm-cl-target b,.dm-cl-deg,.dm-lucip-kpi b,.dm-cl-kpi b,.dm-tapp-kpi b)";
+
+/* Altri gruppi di selettori, per la stessa ragione di quelli sopra. */
+const ETICHETTE_DELLE_TEMPERATURE = ":is(.cp-temp-current-lbl,.cp-temp-target .lbl)";
+const ETICHETTE_DEGLI_APPARECCHI =
+  ":is(.dm-ap-cycle-cap,.dm-ap-cycle-cell small,.dm-side-cap,.dm-ap-room)";
+const NUMERI_DEGLI_APPARECCHI = ":is(.dm-ap-meter-row strong,.g-val)";
+const RIQUADRI_DEGLI_APPARECCHI = ":is(.dm-ap-panel,.dm-ap-cycle)";
+const DIDASCALIE_DELL_ANTIFURTO = ":is(.dm-sec-cap,.dm-sec-mode-hint)";
+const SCRITTE_DELLE_FINESTRE = ":is(.tapp-state,.dm-tapp-kpi span)";
+const NUMERI_DEL_METEO = ":is(.w-temp,.w-detail)";
 
 export const CSS = `
 /* ═══ la base ═══ */
@@ -259,7 +272,7 @@ ${B} ${CASA} .dm-orologio-data{font-size:11px !important;font-weight:600 !import
 ${B} ${CASA} .dm-orologio-giorno{font-weight:600 !important}
 /* il meteo accanto all'ora: lo stesso carattere, e il cielo detto in parole.
  * Nessun «display»: sul telefono il cielo a parole e' nascosto apposta. */
-${B} ${METEO} :is(.w-temp,.w-detail){font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.01em !important}
+${B} ${METEO} ${NUMERI_DEL_METEO}{font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.01em !important}
 ${B} ${METEO} .w-temp{font-weight:700 !important}
 ${B} ${METEO} .w-detail{font-weight:600 !important;color:var(--text-dim,#64748b) !important;border-color:var(--dm-asp-filo) !important}
 ${B} ${METEO} .w-state{
@@ -300,7 +313,7 @@ ${B} ${TEMPERATURE} .temp-comfort-badge::before{
   content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto;
 }
 ${B} ${TEMPERATURE} .temp-card-body{grid-template-columns:minmax(0,1fr) auto !important;align-items:end !important;gap:18px !important}
-${B} ${TEMPERATURE} :is(.cp-temp-current-lbl,.cp-temp-target .lbl){
+${B} ${TEMPERATURE} ${ETICHETTE_DELLE_TEMPERATURE}{
   font-size:12px !important;font-weight:500 !important;letter-spacing:normal !important;text-transform:none !important;
 }
 ${B} ${TEMPERATURE} .cp-temp-current{
@@ -335,7 +348,7 @@ ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-kpi > span:first-child,${B} .dm-cl-kpi span,
 ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head{font-size:11.5px !important;font-weight:600 !important}
 ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head b{font-size:12px !important}
 /* le Finestre tengono i loro selettori col doppio nome: il maiuscolo va tolto la' */
-${B} ${FINESTRE} :is(.tapp-state,.dm-tapp-kpi span){
+${B} ${FINESTRE} ${SCRITTE_DELLE_FINESTRE}{
   text-transform:none !important;letter-spacing:normal !important;font-size:12px !important;font-weight:600 !important;
 }
 ${B} ${FINESTRE} .tapp-name{
@@ -349,13 +362,50 @@ ${B} ${FINESTRE} .tapp-btn${TASTI_DELLE_FINESTRE}{
 }
 /* sul telefono il titolo della testata sta su una riga */
 @media (max-width:560px){
-  ${B} ${TESTATA} .dm-page-mast-title{font-size:26px !important}
+  ${B} ${TESTATA} .dm-page-mast-title{font-size:24px !important}
 }
 /* il titolo delle Stanze, come gli altri */
 ${B} body .dm-stanze-indice-testa h1{
   font-family:'Inter',system-ui,sans-serif !important;font-size:20px !important;font-weight:800 !important;
   letter-spacing:-.02em !important;text-transform:none !important;
 }
+
+/* ═══ Elettrodomestici, Sicurezza, Impostazioni ═══ */
+/* l'apparecchio su un fondo calmo, lo stesso acceso o spento: lo stato lo dice
+ * la parola accanto al nome */
+${B} ${ELETTRODOMESTICI} .dm-ap-card{
+  border:1px solid var(--dm-asp-filo) !important;border-radius:var(--dm-asp-angolo) !important;
+  box-shadow:var(--dm-asp-ombra) !important;background:var(--card-bg) !important;
+}
+${B} ${ELETTRODOMESTICI} .dm-ap-hero{background:color-mix(in srgb,var(--text) 4%,var(--card-bg)) !important}
+${B} ${ELETTRODOMESTICI} ${RIQUADRI_DEGLI_APPARECCHI}{background:color-mix(in srgb,var(--text) 3%,var(--card-bg)) !important}
+${B} ${ELETTRODOMESTICI} .dm-ap-badge{
+  text-transform:lowercase !important;letter-spacing:normal !important;font-size:11px !important;font-weight:600 !important;
+}
+${B} ${ELETTRODOMESTICI} .dm-ap-badge::first-letter{text-transform:uppercase !important}
+${B} ${ELETTRODOMESTICI} ${ETICHETTE_DEGLI_APPARECCHI}{
+  font-size:11.5px !important;font-weight:600 !important;letter-spacing:normal !important;text-transform:none !important;
+}
+${B} ${ELETTRODOMESTICI} ${NUMERI_DEGLI_APPARECCHI}{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:700 !important;letter-spacing:-.02em !important;
+}
+/* l'antifurto: niente caratteri a macchina, lo stato come una parola */
+${B} ${SICUREZZA} .dm-sec-shell{--dm-sec-mono:'Inter',system-ui,sans-serif}
+${B} ${SICUREZZA} ${DIDASCALIE_DELL_ANTIFURTO}{font-size:12px !important;font-weight:500 !important}
+${B} ${SICUREZZA} #alarm-state-text-new{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:800 !important;letter-spacing:-.02em !important;
+  text-transform:lowercase !important;display:inline-block;
+}
+${B} ${SICUREZZA} #alarm-state-text-new::first-letter{text-transform:uppercase !important}
+${B} ${SICUREZZA} .dm-sec-cctv-head h3{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:700 !important;letter-spacing:-.01em !important;
+}
+/* le Impostazioni: il titolo come le altre testate */
+${B} ${IMPOSTAZIONI} .cfg-hero-title{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:800 !important;letter-spacing:-.02em !important;
+  text-transform:lowercase !important;display:inline-block;
+}
+${B} ${IMPOSTAZIONI} .cfg-hero-title::first-letter{text-transform:uppercase !important}
 `;
 
 /* ── il comportamento ────────────────────────────────────────────────────── */

@@ -60,6 +60,18 @@ const STATI = [
   s("cover.salone", "open", { friendly_name: "Tapparella Salone", current_position: 100 }),
   s("cover.camera", "closed", { friendly_name: "Tapparella Camera", current_position: 0 }),
   s("sensor.casa_potenza", 1840, W),
+  s("switch.lavatrice", "on", { friendly_name: "Lavatrice" }),
+  s("sensor.lavatrice_potenza", 410, W),
+  s("switch.forno", "off", { friendly_name: "Forno" }),
+  s("alarm_control_panel.casa", "disarmed", {
+    friendly_name: "Centrale",
+    supported_features: 7,
+    code_format: "number",
+  }),
+  s("binary_sensor.porta_ingresso", "off", {
+    friendly_name: "Porta ingresso",
+    device_class: "door",
+  }),
   s("sensor.fv_potenza", 2650, W),
   s("sensor.rete_potenza", -810, W),
   /* «weather.home» e' quello che la plancia cerca da sola: il meteo
@@ -84,7 +96,27 @@ const SEME = {
       hum: `sensor.${r.id}_umidita`,
     })),
     cameras: [],
-    appliances: [],
+    appliances: [
+      {
+        id: "appliance-lavatrice",
+        name: "Lavatrice",
+        device_type: "lavatrice",
+        visual_key: "lavatrice",
+        room_id: "room-bagno",
+        control_entity: "switch.lavatrice",
+        power_entity: "sensor.lavatrice_potenza",
+        entities: ["switch.lavatrice", "sensor.lavatrice_potenza"],
+      },
+      {
+        id: "appliance-forno",
+        name: "Forno",
+        device_type: "forno",
+        visual_key: "forno",
+        room_id: "room-cucina",
+        control_entity: "switch.forno",
+        entities: ["switch.forno"],
+      },
+    ],
     loads: [],
     lights: LUCI.map((l) => ({
       id: `light-${l.id}`,
@@ -108,9 +140,17 @@ const SEME = {
       solar: { power: "sensor.fv_potenza" },
       grid: { power: "sensor.rete_potenza" },
     },
-    entityOverrides: {},
+    entityOverrides: { "dm.security_centrale_allarme": "alarm_control_panel.casa" },
   },
-  visibility: { home: true, luci: true, clima: true, energy: true, tapparelle: true },
+  visibility: {
+    home: true,
+    luci: true,
+    clima: true,
+    energy: true,
+    tapparelle: true,
+    appliances: true,
+    security: true,
+  },
 };
 
 const PAGINE = [
@@ -121,6 +161,9 @@ const PAGINE = [
   { tab: "stanze", nome: "stanze" },
   { tab: "temp", nome: "temperatura" },
   { tab: "tapparelle", nome: "finestre" },
+  { tab: "appliances-main", nome: "elettrodomestici" },
+  { tab: "security", nome: "sicurezza" },
+  { tab: "config", nome: "impostazioni" },
 ];
 /* L'aspetto da provare (vuoto: la plancia di oggi). */
 const ASPETTO = process.env.DM_ASPETTO || "";

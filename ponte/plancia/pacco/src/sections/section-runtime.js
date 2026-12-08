@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-Q5FIQP3Q.js";
+} from "../../chunk-XXS3NP5S.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-HPC3KY2Y.js";
+} from "../../chunk-EQ5KY4C2.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-YZZYQCWF.js";
+} from "../../chunk-MCAFC3NP.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-POAMGEKK.js";
+} from "../../chunk-2HDWUMWU.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-TMTG5HLC.js";
+} from "../../chunk-P2E6UOC7.js";
 import {
   pivotKey
 } from "../../chunk-7PHTXPLY.js";
@@ -106432,12 +106432,22 @@ var TESTATA2 = "body .dm-page-mast";
 var CASA2 = "body header:has(.brand-text)";
 var TEMPERATURE2 = "#temp-grid";
 var METEO = "body .dm-testata-riga";
+var ELETTRODOMESTICI = "body #page-appliances-main";
+var SICUREZZA = "body #page-security";
+var IMPOSTAZIONI = "body #page-config";
 var FINESTRE4 = "body #page-tapparelle#page-tapparelle";
 var TASTI_DELLE_FINESTRE = ':is([data-svc="open_cover"],[data-svc="stop_cover"],[data-svc="close_cover"])';
 var FUORI_DAL_FLUSSO = ":not(:is(.flow-stage,.flow-stage *))";
 var MAIUSCOLE_DI_FABBRICA = ":is(.dm-lucip-room-name,.dm-lucip-badge)";
 var DA_INIZIARE_MAIUSCOLE = ":is(.dm-casa-coda,.dm-orologio-data)";
 var TITOLI_E_NUMERI = ":is(.dm-page-mast-title,.brand-text h1,.dm-orologio-ora,.dm-tile-value,.dm-tile-unit,.tapp-name,.tapp-pos,.dm-trend-title,.temp-value,.temp-hum-val,.dm-cl-target b,.dm-cl-deg,.dm-lucip-kpi b,.dm-cl-kpi b,.dm-tapp-kpi b)";
+var ETICHETTE_DELLE_TEMPERATURE = ":is(.cp-temp-current-lbl,.cp-temp-target .lbl)";
+var ETICHETTE_DEGLI_APPARECCHI = ":is(.dm-ap-cycle-cap,.dm-ap-cycle-cell small,.dm-side-cap,.dm-ap-room)";
+var NUMERI_DEGLI_APPARECCHI = ":is(.dm-ap-meter-row strong,.g-val)";
+var RIQUADRI_DEGLI_APPARECCHI = ":is(.dm-ap-panel,.dm-ap-cycle)";
+var DIDASCALIE_DELL_ANTIFURTO = ":is(.dm-sec-cap,.dm-sec-mode-hint)";
+var SCRITTE_DELLE_FINESTRE = ":is(.tapp-state,.dm-tapp-kpi span)";
+var NUMERI_DEL_METEO = ":is(.w-temp,.w-detail)";
 var CSS4 = `
 /* ═══ la base ═══ */
 ${B}{
@@ -106576,7 +106586,7 @@ ${B} ${CASA2} .dm-orologio-data{font-size:11px !important;font-weight:600 !impor
 ${B} ${CASA2} .dm-orologio-giorno{font-weight:600 !important}
 /* il meteo accanto all'ora: lo stesso carattere, e il cielo detto in parole.
  * Nessun «display»: sul telefono il cielo a parole e' nascosto apposta. */
-${B} ${METEO} :is(.w-temp,.w-detail){font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.01em !important}
+${B} ${METEO} ${NUMERI_DEL_METEO}{font-family:'Inter',system-ui,sans-serif !important;letter-spacing:-.01em !important}
 ${B} ${METEO} .w-temp{font-weight:700 !important}
 ${B} ${METEO} .w-detail{font-weight:600 !important;color:var(--text-dim,#64748b) !important;border-color:var(--dm-asp-filo) !important}
 ${B} ${METEO} .w-state{
@@ -106617,7 +106627,7 @@ ${B} ${TEMPERATURE2} .temp-comfort-badge::before{
   content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto;
 }
 ${B} ${TEMPERATURE2} .temp-card-body{grid-template-columns:minmax(0,1fr) auto !important;align-items:end !important;gap:18px !important}
-${B} ${TEMPERATURE2} :is(.cp-temp-current-lbl,.cp-temp-target .lbl){
+${B} ${TEMPERATURE2} ${ETICHETTE_DELLE_TEMPERATURE}{
   font-size:12px !important;font-weight:500 !important;letter-spacing:normal !important;text-transform:none !important;
 }
 ${B} ${TEMPERATURE2} .cp-temp-current{
@@ -106652,7 +106662,7 @@ ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-kpi > span:first-child,${B} .dm-cl-kpi span,
 ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head{font-size:11.5px !important;font-weight:600 !important}
 ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-dim-head b{font-size:12px !important}
 /* le Finestre tengono i loro selettori col doppio nome: il maiuscolo va tolto la' */
-${B} ${FINESTRE4} :is(.tapp-state,.dm-tapp-kpi span){
+${B} ${FINESTRE4} ${SCRITTE_DELLE_FINESTRE}{
   text-transform:none !important;letter-spacing:normal !important;font-size:12px !important;font-weight:600 !important;
 }
 ${B} ${FINESTRE4} .tapp-name{
@@ -106666,13 +106676,50 @@ ${B} ${FINESTRE4} .tapp-btn${TASTI_DELLE_FINESTRE}{
 }
 /* sul telefono il titolo della testata sta su una riga */
 @media (max-width:560px){
-  ${B} ${TESTATA2} .dm-page-mast-title{font-size:26px !important}
+  ${B} ${TESTATA2} .dm-page-mast-title{font-size:24px !important}
 }
 /* il titolo delle Stanze, come gli altri */
 ${B} body .dm-stanze-indice-testa h1{
   font-family:'Inter',system-ui,sans-serif !important;font-size:20px !important;font-weight:800 !important;
   letter-spacing:-.02em !important;text-transform:none !important;
 }
+
+/* ═══ Elettrodomestici, Sicurezza, Impostazioni ═══ */
+/* l'apparecchio su un fondo calmo, lo stesso acceso o spento: lo stato lo dice
+ * la parola accanto al nome */
+${B} ${ELETTRODOMESTICI} .dm-ap-card{
+  border:1px solid var(--dm-asp-filo) !important;border-radius:var(--dm-asp-angolo) !important;
+  box-shadow:var(--dm-asp-ombra) !important;background:var(--card-bg) !important;
+}
+${B} ${ELETTRODOMESTICI} .dm-ap-hero{background:color-mix(in srgb,var(--text) 4%,var(--card-bg)) !important}
+${B} ${ELETTRODOMESTICI} ${RIQUADRI_DEGLI_APPARECCHI}{background:color-mix(in srgb,var(--text) 3%,var(--card-bg)) !important}
+${B} ${ELETTRODOMESTICI} .dm-ap-badge{
+  text-transform:lowercase !important;letter-spacing:normal !important;font-size:11px !important;font-weight:600 !important;
+}
+${B} ${ELETTRODOMESTICI} .dm-ap-badge::first-letter{text-transform:uppercase !important}
+${B} ${ELETTRODOMESTICI} ${ETICHETTE_DEGLI_APPARECCHI}{
+  font-size:11.5px !important;font-weight:600 !important;letter-spacing:normal !important;text-transform:none !important;
+}
+${B} ${ELETTRODOMESTICI} ${NUMERI_DEGLI_APPARECCHI}{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:700 !important;letter-spacing:-.02em !important;
+}
+/* l'antifurto: niente caratteri a macchina, lo stato come una parola */
+${B} ${SICUREZZA} .dm-sec-shell{--dm-sec-mono:'Inter',system-ui,sans-serif}
+${B} ${SICUREZZA} ${DIDASCALIE_DELL_ANTIFURTO}{font-size:12px !important;font-weight:500 !important}
+${B} ${SICUREZZA} #alarm-state-text-new{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:800 !important;letter-spacing:-.02em !important;
+  text-transform:lowercase !important;display:inline-block;
+}
+${B} ${SICUREZZA} #alarm-state-text-new::first-letter{text-transform:uppercase !important}
+${B} ${SICUREZZA} .dm-sec-cctv-head h3{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:700 !important;letter-spacing:-.01em !important;
+}
+/* le Impostazioni: il titolo come le altre testate */
+${B} ${IMPOSTAZIONI} .cfg-hero-title{
+  font-family:'Inter',system-ui,sans-serif !important;font-weight:800 !important;letter-spacing:-.02em !important;
+  text-transform:lowercase !important;display:inline-block;
+}
+${B} ${IMPOSTAZIONI} .cfg-hero-title::first-letter{text-transform:uppercase !important}
 `;
 function coloreDellaPaginaAttiva() {
   const pagina3 = doc?.querySelector?.(".page.active");
