@@ -8666,4 +8666,7 @@ export default Object.freeze({
   "Instead of the last cycle": "Son döngü yerine",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "Dokunduğun sırayla en fazla dört veri: kartın altındaki başlangıç, süre, tüketim ve maliyetin yerini alır. Watt bildirmeyen cihazlar için — arıtıcının filtresi ve litreleri, fırının sıcaklığı. Seçim yoksa son döngü kalır.",
   "Sent off": "Kırmızı kart",
+  "Gentle": "Nazik",
+  "Strong": "Güçlü",
+  "Standard": "Standart",
 });

@@ -8698,4 +8698,7 @@ export default Object.freeze({
   "Instead of the last cycle": "Em vez do último ciclo",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "Até quatro dados, pela ordem em que lhes tocas: ocupam o lugar de início, duração, consumo e custo no fundo do cartão. Serve para aparelhos que não indicam watts — o filtro e os litros do purificador, a temperatura do forno. Sem escolha, fica o último ciclo.",
   "Sent off": "Expulso",
+  "Gentle": "Suave",
+  "Strong": "Forte",
+  "Standard": "Padrão",
 });

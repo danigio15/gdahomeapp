@@ -172,12 +172,37 @@ function batteryMarkup(view) {
   </span>`;
 }
 
+/* Le potenze di aspirazione come le chiamano i robot (Dreame, Roborock,
+ * Ecovacs), in parole: «medium» non e' una parola della plancia. Quella che
+ * si manda al robot resta la sua. */
+const POTENZE = () => ({
+  quiet: t("Silenziosa", "Silent"),
+  silent: t("Silenziosa", "Silent"),
+  gentle: t("Delicata", "Gentle"),
+  low: t("Bassa", "Low"),
+  standard: t("Standard", "Standard"),
+  balanced: t("Bilanciata", "Balanced"),
+  medium: t("Media", "Medium"),
+  middle: t("Media", "Medium"),
+  normal: t("Normale", "Normal"),
+  strong: t("Forte", "Strong"),
+  high: t("Alta", "High"),
+  turbo: t("Turbo", "Turbo"),
+  max: t("Massima", "Max"),
+  auto: t("Auto", "Auto"),
+});
+
+export function parolaDellaPotenza(velocita) {
+  const chiave = String(velocita ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return POTENZE()[chiave] || String(velocita ?? "");
+}
+
 function fanMarkup(view) {
   if (!view.fanSpeeds.length) return "";
   const options = view.fanSpeeds
     .map(
       (speed) =>
-        `<option value="${esc(speed)}"${speed === view.fanSpeed ? " selected" : ""}>${esc(speed)}</option>`,
+        `<option value="${esc(speed)}"${speed === view.fanSpeed ? " selected" : ""}>${esc(parolaDellaPotenza(speed))}</option>`,
     )
     .join("");
   return `<label class="dm-robot-fan"><span>${esc(t("Aspirazione", "Suction"))}</span>

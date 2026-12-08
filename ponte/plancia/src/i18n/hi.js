@@ -8648,4 +8648,7 @@ export default Object.freeze({
   "Instead of the last cycle": "पिछले चक्र की जगह",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "टैप के क्रम में अधिकतम चार डेटा: ये कार्ड के नीचे शुरुआत, अवधि, खपत और लागत की जगह लेते हैं। उन उपकरणों के लिए जो वाट नहीं बताते — प्यूरीफ़ायर का फ़िल्टर और लीटर, ओवन का तापमान। कुछ न चुनें तो पिछला चक्र रहता है।",
   "Sent off": "मैदान से बाहर",
+  "Gentle": "हल्का",
+  "Strong": "तेज़",
+  "Standard": "मानक",
 });

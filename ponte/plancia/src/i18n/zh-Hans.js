@@ -8532,4 +8532,7 @@ export default Object.freeze({
   "Instead of the last cycle": "代替上次周期",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "最多四项数据，按点选顺序：替换卡片底部的开始、时长、能耗和费用。适用于不报告瓦数的设备 — 净水器的滤芯和升数、烤箱温度。不选则保留上次周期。",
   "Sent off": "被罚下",
+  "Gentle": "轻柔",
+  "Strong": "强",
+  "Standard": "标准",
 });

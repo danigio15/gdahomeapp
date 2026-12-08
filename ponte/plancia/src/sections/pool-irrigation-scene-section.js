@@ -15,6 +15,7 @@ import {
 } from "../core/pool-model.js";
 import { inMillimetri, siPuoSaltare, verdettoDellaPioggia } from "../core/pioggia-caduta.js";
 import { pezzoDellaZona } from "../core/posizioni-nei-disegni.js";
+import { parolaDellaCondizione } from "./meteo-section.js";
 import { letturePioggia } from "./come-sta-la-casa-section.js";
 import { decorateEntityFields } from "./editor-slots-section.js";
 import { dopoIlPrato } from "./il-prato-che-si-sposta-section.js";
@@ -786,7 +787,7 @@ function syncIrrigationValues(host, grid, config) {
     if (weather) {
       const temperature = num(weather.attributes?.temperature);
       chips.push(
-        `<span class="dm-irr-meta-chip">⛅ ${esc(weather.state)}${temperature == null ? "" : ` · ${temperature}°`}</span>`,
+        `<span class="dm-irr-meta-chip">⛅ ${esc(parolaDellaCondizione(weather.state))}${temperature == null ? "" : ` · ${temperature}°`}</span>`,
       );
     }
     if (rain != null) {

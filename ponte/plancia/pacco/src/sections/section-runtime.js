@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-B3KSV4O3.js";
+} from "../../chunk-BXL3KDF3.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-MKZPXZDB.js";
+} from "../../chunk-DTZXEHFI.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-VH5TRWHY.js";
+} from "../../chunk-GPRVYBQS.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-LW36U7AD.js";
+} from "../../chunk-XCRSLXLW.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-J76DPP7U.js";
+} from "../../chunk-HOPMCN6O.js";
 import {
   pivotKey
-} from "../../chunk-PBLEGDN2.js";
+} from "../../chunk-46ZDGCRX.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -23801,7 +23801,7 @@ function syncIrrigationValues(host3, grid, config) {
     if (weather) {
       const temperature = num2(weather.attributes?.temperature);
       chips.push(
-        `<span class="dm-irr-meta-chip">⛅ ${esc(weather.state)}${temperature == null ? "" : ` · ${temperature}°`}</span>`
+        `<span class="dm-irr-meta-chip">⛅ ${esc(parolaDellaCondizione(weather.state))}${temperature == null ? "" : ` · ${temperature}°`}</span>`
       );
     }
     if (rain != null) {
@@ -101652,10 +101652,30 @@ function batteryMarkup(view) {
     <span class="dm-robot-batt-num">${livello}%</span>
   </span>`;
 }
+var POTENZE = () => ({
+  quiet: t("Silenziosa", "Silent"),
+  silent: t("Silenziosa", "Silent"),
+  gentle: t("Delicata", "Gentle"),
+  low: t("Bassa", "Low"),
+  standard: t("Standard", "Standard"),
+  balanced: t("Bilanciata", "Balanced"),
+  medium: t("Media", "Medium"),
+  middle: t("Media", "Medium"),
+  normal: t("Normale", "Normal"),
+  strong: t("Forte", "Strong"),
+  high: t("Alta", "High"),
+  turbo: t("Turbo", "Turbo"),
+  max: t("Massima", "Max"),
+  auto: t("Auto", "Auto")
+});
+function parolaDellaPotenza(velocita) {
+  const chiave2 = String(velocita ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return POTENZE()[chiave2] || String(velocita ?? "");
+}
 function fanMarkup(view) {
   if (!view.fanSpeeds.length) return "";
   const options = view.fanSpeeds.map(
-    (speed) => `<option value="${esc(speed)}"${speed === view.fanSpeed ? " selected" : ""}>${esc(speed)}</option>`
+    (speed) => `<option value="${esc(speed)}"${speed === view.fanSpeed ? " selected" : ""}>${esc(parolaDellaPotenza(speed))}</option>`
   ).join("");
   return `<label class="dm-robot-fan"><span>${esc(t("Aspirazione", "Suction"))}</span>
     <select data-dm-robot-fan aria-label="${esc(t("Potenza di aspirazione", "Suction power"))}">${options}</select></label>`;
@@ -106461,6 +106481,12 @@ var RIQUADRI_DEGLI_APPARECCHI = ":is(.dm-ap-panel,.dm-ap-cycle)";
 var DIDASCALIE_DELL_ANTIFURTO = ":is(.dm-sec-cap,.dm-sec-mode-hint)";
 var SCRITTE_DELLE_FINESTRE = ":is(.tapp-state,.dm-tapp-kpi span)";
 var NUMERI_DEL_METEO = ":is(.w-temp,.w-detail)";
+var NUMERI_DEL_FLUSSO = ".flow-stage span:not(.dual-val)";
+var SCRITTE_SPAZIATE = ":is(.dm-trend-kicker,.dm-tapp-room)";
+var ETICHETTE_DEL_SERVER = ":is(.srv-temp-title,.srv-tel-lbl,.srv-status-lbl)";
+var SERVER = "body #page-server#page-server";
+var PAROLE_GRIDATE = ":is(#v-srv-net-status,#v-srv-net-status2,#v-srv-inv-status,#page-server .srv-status-val,#page-automazioni-casa .tag)";
+var STATO_DEL_SOLARE = "#page-boiler .state";
 var CSS4 = `
 /* ═══ la base ═══ */
 ${B}{
@@ -106540,7 +106566,7 @@ ${B} ${TESTATA2}{
 }
 ${B} ${TESTATA2}::after{display:none !important}
 ${B} ${TESTATA2} .dm-page-mast-title{
-  background:none !important;font-size:clamp(28px,3.4vw,40px) !important;letter-spacing:1px !important;text-shadow:none !important;
+  background:none !important;font-size:clamp(28px,3.4vw,40px) !important;letter-spacing:-.01em !important;text-shadow:none !important;
 }
 ${B} ${TESTATA2} .dm-mast-back{box-shadow:none !important}
 ${B} .dm-asp-ogg{
@@ -106733,7 +106759,73 @@ ${B} ${IMPOSTAZIONI} .cfg-hero-title{
   text-transform:lowercase !important;display:inline-block;
 }
 ${B} ${IMPOSTAZIONI} .cfg-hero-title::first-letter{text-transform:uppercase !important}
+
+/* ═══ una pagina come l'altra ═══ */
+${B} ${NUMERI_DEL_FLUSSO}{font-family:'DM Oswald',sans-serif !important}
+${B} body ${SCRITTE_SPAZIATE}{letter-spacing:normal !important;text-transform:none !important}
+${B} body ${PAROLE_GRIDATE}{text-transform:lowercase !important;letter-spacing:normal !important;display:inline-block}
+${B} body ${PAROLE_GRIDATE}::first-letter{text-transform:uppercase !important}
+${B} body ${STATO_DEL_SOLARE}{text-transform:lowercase !important;letter-spacing:normal !important}
+${B} body ${STATO_DEL_SOLARE}::first-letter{text-transform:uppercase !important}
+/* il Server scrive le sue etichette con una regola sull'identificativo */
+${B} ${SERVER} ${ETICHETTE_DEL_SERVER}{letter-spacing:normal !important;text-transform:none !important;font-size:11.5px !important}
+/* la telecamera che aspetta l'immagine lo dice con calma */
+${B} body .dm-cam-feed::after{text-transform:none !important;letter-spacing:.02em !important}
+/* le stanze delle Temperature: il nome alla misura degli altri pulsanti */
+${B} #dm-beta16-temperature-tabs .dm-beta27-temperature-tab > span{font-size:13px !important;letter-spacing:normal !important}
 `;
+var SOTTOINSIEMI = Object.freeze([
+  [
+    "latin",
+    "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+  ],
+  [
+    "latin-ext",
+    "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+  ],
+  ["cyrillic", "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116"],
+  ["cyrillic-ext", "U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F"],
+  [
+    "vietnamese",
+    "U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB"
+  ]
+]);
+var SCAMBI = Object.freeze([
+  ["Oswald", 500, "inter", 700],
+  ["Oswald", 700, "inter", 800],
+  ["Share Tech Mono", 400, "inter", 400],
+  ["Share Tech Mono", 700, "inter", 700],
+  ["DM Oswald", 500, "oswald", 500],
+  ["DM Oswald", 700, "oswald", 700]
+]);
+var CARATTERI_ID = "dm-nuovo-aspetto-caratteri";
+function caratteriDellAspetto(cartella2) {
+  if (typeof cartella2 !== "string" || !/^(https?:|\.{0,2}\/)[^"'()\s]*\/$/.test(cartella2))
+    return "";
+  return SCAMBI.flatMap(
+    ([nome, peso, file, pesoDelFile]) => SOTTOINSIEMI.map(
+      ([parte, intervallo2]) => `@font-face{font-family:'${nome}';font-style:normal;font-display:swap;font-weight:${peso};src:url(${cartella2}${file}-${parte}-${pesoDelFile}-normal.woff2) format('woff2');unicode-range:${intervallo2}}`
+    )
+  ).join("\n");
+}
+function cartellaDeiCaratteri() {
+  const foglio6 = doc?.querySelector?.('link[href*="caratteri.css"]');
+  if (!foglio6?.href) return "";
+  try {
+    return new URL("fonts/", foglio6.href).href;
+  } catch {
+    return "";
+  }
+}
+function mettiICaratteri() {
+  if (!doc || doc.getElementById(CARATTERI_ID)) return;
+  const regole = caratteriDellAspetto(cartellaDeiCaratteri());
+  if (!regole) return;
+  const foglio6 = doc.createElement("style");
+  foglio6.id = CARATTERI_ID;
+  foglio6.textContent = regole;
+  (doc.head || doc.documentElement).appendChild(foglio6);
+}
 function coloreDellaPaginaAttiva() {
   const pagina3 = doc?.querySelector?.(".page.active");
   const testata4 = pagina3?.querySelector?.(".dm-page-mast");
@@ -106769,6 +106861,7 @@ function decora2() {
 function togli4() {
   if (!doc) return;
   doc.documentElement.style.removeProperty("--dm-sez");
+  doc.getElementById(CARATTERI_ID)?.remove();
   for (const n of doc.querySelectorAll(".dm-asp-ogg")) n.remove();
   for (const via of doc.querySelectorAll(".dm-asp-emoji")) {
     const accanto = via.nextSibling;
@@ -106803,6 +106896,7 @@ function applicaLAspetto(aspetto, documento = doc) {
   if (documento !== doc) return v;
   state134.aspetto = v;
   if (v) {
+    mettiICaratteri();
     decora2();
     prossimoGiro4();
   } else togli4();

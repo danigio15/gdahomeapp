@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-LW36U7AD.js";
+} from "./chunk-XCRSLXLW.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-J76DPP7U.js";
+} from "./chunk-HOPMCN6O.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-LX64ADHJ.js").then(
+  indiceInArrivo = import("./source-index-BHGBRFVZ.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -5418,2191 +5418,6 @@ function installRifiuti() {
 }
 senzaCadere(installRifiuti);
 
-// src/core/pioggia-caduta.js
-var numero2 = (valore) => {
-  const n = Number.parseFloat(String(valore ?? "").replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-};
-var PIOGGIA_CHE_BASTA_MM = 5;
-var PIOGGIA_VERA_MM_H = 0.2;
-var POLLICE_IN_MM = 25.4;
-function inMillimetri(valore, unita2 = "") {
-  const n = numero2(valore);
-  if (n === null) return null;
-  const misura3 = String(unita2 ?? "").trim().toLowerCase().replace(/\s+/g, "");
-  return misura3 === "in" || misura3 === "in/h" || misura3 === "inch" || misura3 === "inches" ? n * POLLICE_IN_MM : n;
-}
-function stapiovendo(intensita) {
-  const mm = numero2(intensita);
-  return mm !== null && mm >= PIOGGIA_VERA_MM_H;
-}
-function verdettoDellaPioggia({ intensita, oggi, soglia = PIOGGIA_CHE_BASTA_MM } = {}) {
-  const adesso = numero2(intensita);
-  const caduta = numero2(oggi);
-  if (adesso === null && caduta === null) return null;
-  const limite = numero2(soglia) ?? PIOGGIA_CHE_BASTA_MM;
-  if (stapiovendo(adesso))
-    return { chiave: "piove", intensita: adesso, oggi: caduta, soglia: limite };
-  if (caduta !== null && caduta >= limite)
-    return { chiave: "bagnato", intensita: adesso, oggi: caduta, soglia: limite };
-  return { chiave: "asciutto", intensita: adesso, oggi: caduta, soglia: limite };
-}
-function siPuoSaltare(verdetto) {
-  return verdetto?.chiave === "piove" || verdetto?.chiave === "bagnato";
-}
-
-// src/core/come-sta-la-casa.js
-var pulito3 = (valore) => String(valore ?? "").trim();
-var VOCI_DELLA_BARRA = Object.freeze([
-  Object.freeze({ chiave: "posta", tessera: "" }),
-  Object.freeze({ chiave: "rifiuti", tessera: "rifiuti" }),
-  Object.freeze({ chiave: "sicurezza", tessera: "sicurezza" }),
-  /* Le porte e i varchi aperti, subito dopo l'antifurto (#482).
-   *
-   * «Sotto al meteo non appare l'allert dei varchi aperti. Ho finestre aperte
-   * ma non vengono conteggiate. Nella card varchi tutto regolare.» La card era
-   * regolare davvero: la fascia queste due voci non le aveva mai avute, quindi
-   * non c'era un conto sbagliato da correggere ma una pastiglia da fare.
-   *
-   * Stanno prima delle luci e non dopo, perche' un varco aperto e' una
-   * notizia, non una cosa rimasta accesa: e' la stessa ragione per cui le loro
-   * tessere diventano rosse mentre quella delle luci resta gialla. E stanno
-   * dopo l'antifurto, che e' la notizia piu' grossa delle tre.
-   *
-   * Porte e finestre, ognuna la sua (#162).
-   *
-   * «“Varchi aperti” somma insieme contatti di porte e finestre.» Era una
-   * pastiglia sola per due domande diverse: la porta di casa aperta si va a
-   * chiudere adesso, la finestra del bagno magari e' aperta apposta. Adesso
-   * sono due, e contano solo i contatti sull'anta. Le conta la tessera dei
-   * Varchi, che sa di ogni contatto se e' una porta o una finestra; le
-   * finestre prendono anche i contatti scritti nelle righe delle Finestre. */
-  Object.freeze({ chiave: "porteAperte", tessera: "varchi" }),
-  Object.freeze({ chiave: "finestreAperte", tessera: "varchi" }),
-  /* E le serrature, con la parola loro (#162).
-   *
-   * Questa pastiglia c'era e diceva «porte aperte»: contava le serrature
-   * sbloccate della tessera Apri porte. «Unlocked significa solo serratura non
-   * chiusa a chiave, non porta fisicamente aperta.» Il fatto resta — uscendo
-   * di casa si vuole saperlo, e dall'elenco si chiude a chiave — ma si dice
-   * per quello che e'. La chiave resta «porte»: chi l'aveva spenta la ritrova
-   * spenta. */
-  Object.freeze({ chiave: "porte", tessera: "porte" }),
-  /* Le stampanti, quando hanno qualcosa da dire (#469, e poi la domanda di
-   * chi le usa: «sulla sezione stampanti riesce a mettere i 4 colori? che
-   * poi va sulla home sotto il meteo quando c'e' un sottosoglia?»). I colori
-   * la sezione li aveva; la fascia una voce no. Una cartuccia agli sgoccioli
-   * o una stampante ferma e' una notizia come una finestra aperta — si viene
-   * a sapere prima di mandare in stampa — e sta qui, fra le notizie, non fra
-   * le cose rimaste accese. */
-  Object.freeze({ chiave: "stampanti", tessera: "stampanti" }),
-  /* Gli aggiornamenti che aspettano (#108).
-   *
-   * «Magari potrebbe accendere in home in alto direttamente, magari nella
-   * barra sotto il meteo?» La tessera c'era gia' e compare solo quando c'e'
-   * qualcosa da fare; quello che mancava e' che la stessa notizia si vedesse
-   * senza scorrere.
-   *
-   * Sta qui, in fondo alle notizie e prima delle cose rimaste accese, perche'
-   * un aggiornamento in attesa e' qualcosa che e' successo — come una cartuccia
-   * agli sgoccioli — e non uno stato della casa come le luci. Ma e' l'ultima
-   * delle notizie, e non e' un dettaglio: l'antifurto, una finestra aperta e
-   * una stampante ferma si guardano adesso, un aggiornamento si fa con calma.
-   *
-   * Rossa non diventa mai: nella tessera e' ambra apposta, e due colori diversi
-   * per lo stesso fatto sarebbero due fatti. */
-  Object.freeze({ chiave: "aggiornamenti", tessera: "aggiornamenti" }),
-  Object.freeze({ chiave: "luci", tessera: "luci" }),
-  Object.freeze({ chiave: "tapparelle", tessera: "tapparelle" }),
-  Object.freeze({ chiave: "clima", tessera: "clima" }),
-  Object.freeze({ chiave: "prese", tessera: "prese" }),
-  Object.freeze({ chiave: "media", tessera: "media" }),
-  /* La presenza (#73): «si potrebbe una pastiglia sotto al meteo?», chiesto
-   * dalla sezione Presenza.
-   *
-   * Sta qui e non fra le notizie di sopra per la stessa ragione per cui la sua
-   * tessera non si accende mai: qualcuno in casa non e' un allarme, e' la
-   * normalita'. E' uno stato della casa come le luci accese e le tapparelle
-   * alzate, e si legge dove si leggono quelli — non dove si legge che
-   * l'antifurto sta suonando. */
-  Object.freeze({ chiave: "presenza", tessera: "presenza" }),
-  /* Le due misure stanno in fondo, e non e' un dettaglio (#461).
-   *
-   * «Sarebbe possibile inserire temperatura e umidita' di sensori personali?
-   * Io ho un sensore esterno all'abitazione con cui mi regolo con i clima
-   * interni.» Sono due letture, non due notizie: non succedono, ci sono
-   * sempre. Chi legge la fascia da sinistra deve trovare per prima la cosa
-   * che e' successa — la posta, il ritiro, l'antifurto — e queste due dopo,
-   * dove si guardano quando si vogliono. Aprono la tessera Temperature, che
-   * e' dove la stessa domanda ha la risposta lunga. */
-  Object.freeze({ chiave: "temperatura", tessera: "temperatura" }),
-  Object.freeze({ chiave: "umidita", tessera: "temperatura" }),
-  /* E la pioggia, per chi ha una stazione meteo (#478).
-   *
-   * «Sarebbe utile vedere il rain rate e la pioggia caduta nella giornata.»
-   * Sono due letture come le altre due, e stanno nello stesso posto: sotto il
-   * meteo, che e' dove uno le cerca. Una tessera non ce l'hanno — la pioggia
-   * caduta non e' una sezione — quindi la pastiglia si guarda e basta. */
-  Object.freeze({ chiave: "pioggia", tessera: "" }),
-  Object.freeze({ chiave: "pioggiaOggi", tessera: "" })
-]);
-var NOTE = new Set(
-  VOCI_DELLA_BARRA.flatMap((voce2) => [voce2.chiave, voce2.tessera]).filter(Boolean)
-);
-var TINTA_POSTA = "#2563eb";
-var TINTA_TEMPERATURA = "#f97316";
-var TINTA_UMIDITA = "#0ea5e9";
-var TINTA_PIOGGIA = "#4f46e5";
-var LE_CASELLE_DELLA_BARRA = Object.freeze([
-  Object.freeze({
-    chiave: "posta",
-    it: "Sensore della cassetta della posta",
-    en: "Mailbox contact sensor",
-    esempio: "binary_sensor.cassetta_posta"
-  }),
-  Object.freeze({
-    chiave: "temperatura",
-    it: "Sensore della temperatura",
-    en: "Temperature sensor",
-    esempio: "sensor.temperatura_esterna"
-  }),
-  Object.freeze({
-    chiave: "umidita",
-    it: "Sensore dell'umidità",
-    en: "Humidity sensor",
-    esempio: "sensor.umidita_esterna"
-  }),
-  Object.freeze({
-    chiave: "pioggia",
-    it: "Intensità della pioggia",
-    en: "Rain rate",
-    esempio: "sensor.stazione_rain_rate"
-  }),
-  Object.freeze({
-    chiave: "pioggiaOggi",
-    it: "Pioggia caduta oggi",
-    en: "Rain fallen today",
-    esempio: "sensor.stazione_pioggia_giornaliera"
-  })
-]);
-var IL_RIQUADRO_DELLA_BARRA = Object.freeze({
-  barra: ["Barra sotto il meteo", "Bar under the weather"]
-});
-var [IL_RIQUADRO_IN_ITALIANO, IL_RIQUADRO_IN_INGLESE] = IL_RIQUADRO_DELLA_BARRA.barra;
-var QUANTE_MIE = 6;
-var TINTA_MIA = "#7c3aed";
-var SEGNO_MIO = "mdi:star";
-var STATO_DI_SERIE = "on";
-function normalizzaLaMia(voce2) {
-  const dato = voce2 && typeof voce2 === "object" && !Array.isArray(voce2) ? voce2 : {};
-  const quando2 = pulito3(dato.quando);
-  return {
-    entity: pulito3(dato.entity),
-    nome: pulito3(dato.nome),
-    icona: pulito3(dato.icona),
-    tinta: pulito3(dato.tinta),
-    quando: quando2,
-    /* Senza condizione lo stato non vuol dire niente e non si tiene: una
-     * casella piena che non decide niente e' una casella che promette. */
-    stato: quando2 ? pulito3(dato.stato) || STATO_DI_SERIE : ""
-  };
-}
-function normalizzaLeMie(salvate) {
-  const elenco8 = Array.isArray(salvate) ? salvate : [];
-  const fuori = [];
-  const gia = /* @__PURE__ */ new Set();
-  for (const voce2 of elenco8) {
-    if (fuori.length >= QUANTE_MIE) break;
-    const mia = normalizzaLaMia(voce2);
-    if (mia.entity) {
-      if (gia.has(mia.entity)) continue;
-      gia.add(mia.entity);
-    }
-    fuori.push(mia);
-  }
-  return fuori;
-}
-function laMiaSiVede(mia, letta) {
-  const quando2 = pulito3(mia?.quando);
-  if (!quando2) return true;
-  const adesso = pulito3(letta?.condizione);
-  if (!adesso) return false;
-  return adesso.toLowerCase() === pulito3(mia?.stato).toLowerCase();
-}
-var MISURE = Object.freeze({
-  temperatura: Object.freeze({ icona: "🌡️", mdi: "mdi:thermometer", tinta: TINTA_TEMPERATURA }),
-  umidita: Object.freeze({ icona: "💧", mdi: "mdi:water-percent", tinta: TINTA_UMIDITA }),
-  pioggia: Object.freeze({ icona: "🌧️", mdi: "mdi:weather-pouring", tinta: TINTA_PIOGGIA }),
-  pioggiaOggi: Object.freeze({ icona: "☔", mdi: "mdi:weather-rainy", tinta: TINTA_PIOGGIA })
-});
-var ACCESE = Object.freeze({
-  luci: "on",
-  /* I motori su, e nient'altro (#162): le ante aperte stanno nella pastiglia
-   * delle finestre. */
-  tapparelle: "alzate",
-  clima: "on",
-  prese: "on",
-  media: "suonano",
-  /* Le voci dei passaggi (#482). Anche loro portano le righe aperte nel
-   * modello, e anche qui vale la regola di sopra: si legge il campo, non si
-   * rifiltrano le righe. Le serrature sbloccate stanno in `open` della
-   * tessera Apri porte; le porte aperte in un campo della tessera Varchi. Le
-   * finestre aperte hanno due tessere da cui venire, e si leggono in
-   * `finestreAperteDellaCasa`. */
-  porte: "open",
-  porteAperte: "porteAperte",
-  /* I posti occupati, che la tessera ha gia' contato: una stanza con tre
-   * rilevatori resta una stanza, e rifare quel raggruppamento qui vorrebbe
-   * dire due regole su cosa e' «un posto».
-   *
-   * Sono NOMI di stanze, non righe con un'entita' dentro. Un elenco ce l'hanno
-   * lo stesso — «quali due?» e' la domanda che si fa toccando «2 stanze
-   * occupate» — ma senza il tasto: una stanza non si spegne. */
-  presenza: "occupate"
-});
-var EREDITATE = Object.freeze({ porteAperte: "varchi", finestreAperte: "varchi" });
-var TINTA_APERTA = "#dc2626";
-function finestreAperteDellaCasa(varchi, finestre) {
-  const porte = new Set(
-    (Array.isArray(varchi?.porteAperte) ? varchi.porteAperte : []).map(
-      (voce2) => pulito3(voce2?.entity)
-    )
-  );
-  const viste = /* @__PURE__ */ new Set();
-  const fuori = [];
-  for (const voce2 of [
-    ...Array.isArray(varchi?.finestreAperte) ? varchi.finestreAperte : [],
-    ...Array.isArray(finestre?.contattiAperti) ? finestre.contattiAperti : []
-  ]) {
-    const entity = pulito3(voce2?.entity);
-    if (!entity || porte.has(entity) || viste.has(entity)) continue;
-    viste.add(entity);
-    fuori.push({ entity, name: pulito3(voce2?.name) });
-  }
-  return fuori;
-}
-function normalizzaBarra(salvato) {
-  const dato = salvato && typeof salvato === "object" && !Array.isArray(salvato) ? salvato : {};
-  const scelte2 = dato.voci && typeof dato.voci === "object" ? dato.voci : {};
-  const voci2 = {};
-  for (const voce2 of VOCI_DELLA_BARRA) {
-    const scelta2 = scelte2[voce2.chiave] ?? scelte2[EREDITATE[voce2.chiave]];
-    voci2[voce2.chiave] = scelta2 !== false;
-  }
-  return {
-    voci: voci2,
-    posta: pulito3(dato.posta),
-    /* I due sensori scelti a mano. Vuoti di serie: una misura che nessuno ha
-     * indicato non si indovina, e senza la pastiglia non c'e'. */
-    temperatura: pulito3(dato.temperatura),
-    umidita: pulito3(dato.umidita),
-    /* I due della pioggia (#478): quanto sta venendo giu' adesso e quanto ne
-     * e' caduta oggi. Sono gli stessi che legge l'irrigazione, e si scrivono
-     * qui una volta sola: chiederli due volte vorrebbe dire due caselle che
-     * possono discordare sulla stessa stazione meteo. */
-    pioggia: pulito3(dato.pioggia),
-    pioggiaOggi: pulito3(dato.pioggiaOggi),
-    /* L'ora da cui la pastiglia dei rifiuti guarda a domani (#565). Vuota di
-     * serie: la fascia resta quella di prima per chi non ha chiesto niente. */
-    rifiutiDalleOre: normalizzaOraDelRitiro(dato.rifiutiDalleOre),
-    /* Le pastiglie scelte a mano (#7). Vuote di serie, come le misure: una
-     * fascia che nessuno ha toccato resta quella che era. */
-    mie: normalizzaLeMie(dato.mie)
-  };
-}
-var QUANDO_VICINO = Object.freeze(["oggi", "domani"]);
-var QUANDO_DOPO = Object.freeze(["domani"]);
-function normalizzaOraDelRitiro(valore) {
-  const testo3 = pulito3(valore);
-  if (!testo3) return "";
-  const numero20 = Number(testo3);
-  if (!Number.isInteger(numero20) || numero20 < 0 || numero20 > 23) return "";
-  return String(numero20);
-}
-function giorniDelRitiro(oraDelPassaggio, adesso = /* @__PURE__ */ new Date()) {
-  const ora2 = normalizzaOraDelRitiro(oraDelPassaggio);
-  if (!ora2) return QUANDO_VICINO;
-  const istante3 = adesso instanceof Date && !Number.isNaN(adesso.getTime()) ? adesso : /* @__PURE__ */ new Date();
-  return istante3.getHours() >= Number(ora2) ? QUANDO_DOPO : QUANDO_VICINO;
-}
-function ritiriVicini(modello2, giorni = QUANDO_VICINO) {
-  const righe = Array.isArray(modello2?.rows) ? modello2.rows : [];
-  for (const quando2 of giorni) {
-    const dellaGiornata = righe.filter((riga2) => riga2?.quando === quando2);
-    if (dellaGiornata.length) return dellaGiornata;
-  }
-  return [];
-}
-function lePastiglieMie(config, mie) {
-  const fuori = [];
-  for (const mia of config.mie) {
-    if (!mia.entity) continue;
-    const letta = mie?.[mia.entity];
-    if (!laMiaSiVede(mia, letta)) continue;
-    const numero20 = Number(letta?.valore ?? NaN);
-    const testo3 = pulito3(letta?.testo);
-    if (!Number.isFinite(numero20) && !testo3) continue;
-    const segno3 = pulito3(mia.icona) || pulito3(letta?.icona) || SEGNO_MIO;
-    const disegnato = /^mdi:/i.test(segno3);
-    fuori.push({
-      chiave: "mia",
-      /* Una pastiglia per entita', quindi la chiave non basta a dire quale:
-       * chi disegna le riconosce da `id`, e due «mia» con lo stesso id
-       * sarebbero la stessa pastiglia disegnata due volte. */
-      id: `mia:${mia.entity}`,
-      /* L'entita' viaggia con la pastiglia: toccandola si apre la sua scheda
-       * di Home Assistant, che e' dove quella lettura ha la storia lunga. */
-      entity: mia.entity,
-      tessera: "",
-      icona: disegnato ? "" : segno3,
-      mdi: disegnato ? segno3 : "",
-      tinta: pulito3(mia.tinta) || TINTA_MIA,
-      valore: Number.isFinite(numero20) ? numero20 : null,
-      /* Un numero si scrive come numero, tutto il resto com'e' scritto: la
-       * parola gia' tradotta la porta la sezione, che e' quella che ha la
-       * tabella delle parole di Home Assistant. */
-      testo: testo3,
-      unita: pulito3(letta?.unita),
-      nome: pulito3(mia.nome) || pulito3(letta?.nome) || mia.entity
-    });
-  }
-  return fuori;
-}
-function pastiglieDellaCasa(modelli, { barra, posta, misure, mie, adesso } = {}) {
-  const config = normalizzaBarra(barra);
-  const giorni = giorniDelRitiro(config.rifiutiDalleOre, adesso);
-  const perChiave = new Map(
-    (Array.isArray(modelli) ? modelli : []).filter((modello2) => modello2 && NOTE.has(pulito3(modello2.key))).map((modello2) => [pulito3(modello2.key), modello2])
-  );
-  const fuori = [];
-  let mieFatte = false;
-  for (const voce2 of VOCI_DELLA_BARRA) {
-    if (MISURE[voce2.chiave] && !mieFatte) {
-      mieFatte = true;
-      fuori.push(...lePastiglieMie(config, mie));
-    }
-    if (!config.voci[voce2.chiave]) continue;
-    if (voce2.chiave === "posta") {
-      if (posta?.arrivata)
-        fuori.push({
-          chiave: "posta",
-          icona: "📬",
-          mdi: "mdi:email",
-          tinta: TINTA_POSTA,
-          avviso: true
-        });
-      continue;
-    }
-    const misura3 = MISURE[voce2.chiave];
-    if (misura3) {
-      const letta = misure?.[voce2.chiave];
-      if (!Number.isFinite(Number(letta?.valore))) continue;
-      if (voce2.chiave === "pioggia" && !stapiovendo(inMillimetri(letta.valore, letta.unita)))
-        continue;
-      if (voce2.chiave === "pioggiaOggi" && !(inMillimetri(letta.valore, letta.unita) > 0)) continue;
-      fuori.push({
-        chiave: voce2.chiave,
-        tessera: voce2.tessera,
-        icona: misura3.icona,
-        mdi: misura3.mdi,
-        tinta: misura3.tinta,
-        valore: Number(letta.valore),
-        unita: pulito3(letta.unita),
-        nome: pulito3(letta.nome)
-      });
-      continue;
-    }
-    if (voce2.chiave === "finestreAperte") {
-      const varchi = perChiave.get("varchi");
-      const righe2 = finestreAperteDellaCasa(varchi, perChiave.get("tapparelle"));
-      if (!righe2.length) continue;
-      fuori.push({
-        chiave: voce2.chiave,
-        tessera: varchi ? voce2.tessera : "tapparelle",
-        icona: "🪟",
-        tinta: pulito3(varchi?.accent) || TINTA_APERTA,
-        conto: righe2.length,
-        voci: righe2.filter((riga2) => riga2.name || riga2.entity)
-      });
-      continue;
-    }
-    const modello2 = perChiave.get(voce2.tessera || voce2.chiave);
-    if (!modello2) continue;
-    if (voce2.chiave === "rifiuti") {
-      const giaScritte = /* @__PURE__ */ new Set();
-      for (const riga2 of ritiriVicini(modello2, giorni)) {
-        const comeSiLegge = [
-          pulito3(riga2.glyph),
-          pulito3(riga2.name).toLowerCase(),
-          pulito3(riga2.quando)
-        ].join("|");
-        if (giaScritte.has(comeSiLegge)) continue;
-        giaScritte.add(comeSiLegge);
-        fuori.push({
-          chiave: "rifiuti",
-          /* Una pastiglia per bidone, quindi la chiave non basta piu' a dire
-           * quale: chi disegna riconosce le pastiglie da `id`, e due «rifiuti»
-           * con lo stesso id sarebbero la stessa pastiglia disegnata due volte. */
-          id: `rifiuti:${pulito3(riga2.entity) || pulito3(riga2.name) || pulito3(riga2.glyph)}`,
-          tessera: voce2.tessera,
-          icona: pulito3(riga2.glyph) || pulito3(modello2.icon) || "♻️",
-          tinta: pulito3(modello2.accent),
-          quando: riga2.quando,
-          nome: pulito3(riga2.name)
-        });
-      }
-      continue;
-    }
-    if (voce2.chiave === "sicurezza") {
-      if (!modello2.armed && !modello2.triggered) continue;
-      fuori.push({
-        chiave: "sicurezza",
-        tessera: voce2.tessera,
-        icona: pulito3(modello2.icon) || "🛡️",
-        tinta: pulito3(modello2.accent),
-        valore: pulito3(modello2.value),
-        avviso: Boolean(modello2.triggered)
-      });
-      continue;
-    }
-    if (voce2.chiave === "stampanti") {
-      const conto2 = Number(modello2.daDire) || 0;
-      if (conto2 < 1) continue;
-      fuori.push({
-        chiave: "stampanti",
-        tessera: voce2.tessera,
-        icona: pulito3(modello2.icon),
-        tinta: pulito3(modello2.accent),
-        conto: conto2,
-        /* Ferma e' rosso, come l'antifurto che suona: e' la stampante che non
-         * stampa. L'inchiostro che finisce si dice col colore della tessera. */
-        avviso: (Number(modello2.ferme) || 0) > 0
-      });
-      continue;
-    }
-    if (voce2.chiave === "aggiornamenti") {
-      const righe2 = Array.isArray(modello2.aggiornamenti) ? modello2.aggiornamenti : [];
-      const conto2 = righe2.length || Number(modello2.value) || 0;
-      const riavvio = modello2.riavvio?.serve === true;
-      if (conto2 < 1 && !riavvio) continue;
-      fuori.push({
-        chiave: "aggiornamenti",
-        tessera: voce2.tessera,
-        icona: pulito3(modello2.icon),
-        tinta: pulito3(modello2.accent),
-        conto: conto2 || 1,
-        riavvio,
-        chi: riavvio ? (modello2.riavvio.chi || []).map(pulito3).filter(Boolean) : [],
-        /* I nomi di cosa aspetta: finiscono nel titolo e nell'elenco che si
-         * apre toccandola, come per le luci accese. */
-        voci: righe2.map((riga2) => ({ entity: pulito3(riga2?.entity), name: pulito3(riga2?.nome) })).filter((una) => una.name || una.entity)
-      });
-      continue;
-    }
-    const righe = modello2[ACCESE[voce2.chiave]];
-    const conto = Array.isArray(righe) ? righe.length : 0;
-    if (conto < 1) continue;
-    fuori.push({
-      chiave: voce2.chiave,
-      tessera: voce2.tessera,
-      icona: pulito3(modello2.icon),
-      tinta: pulito3(modello2.accent),
-      conto,
-      /* Cio' che e' acceso, una voce per riga: il nome e l'entita'.
-       *
-       * Il nome finisce nel titolo della pastiglia — non ci starebbe dentro —
-       * e serve a chi si ferma sopra col dito o ascolta il lettore di schermo.
-       * L'entita' serve all'elenco che si apre toccandola: «devi mostrare solo
-       * quelli accesi e non una replica del popup widget». Le due cose vengono
-       * dalla stessa riga e viaggiano insieme: due elenchi della stessa
-       * lampadina — uno di nomi, uno di entita' — sarebbero due elenchi da
-       * tenere allineati.
-       *
-       * Una riga puo' essere un NOME e basta: le stanze occupate sono posti,
-       * non entita' — una stanza con tre rilevatori e' una stanza sola, e
-       * quella stanza un `entity_id` non ce l'ha. Restano voci a pieno titolo:
-       * senza, la pastiglia «2 stanze occupate» era l'unica che contava
-       * qualcosa e non aveva un elenco da aprire, e il tocco finiva sulla sua
-       * tessera — cioe' da nessuna parte, per chi quella tessera l'aveva
-       * nascosta dalla Home. Chi tocca un numero vuole sapere QUALI: quella
-       * risposta non puo' dipendere da un'altra tessera. */
-      voci: righe.map(
-        (riga2) => typeof riga2 === "string" ? { entity: "", name: pulito3(riga2) } : { entity: pulito3(riga2?.entity), name: pulito3(riga2?.name) }
-      ).filter((voce3) => voce3.name || voce3.entity)
-    });
-  }
-  if (!mieFatte) fuori.push(...lePastiglieMie(config, mie));
-  return fuori.map(
-    (pastiglia) => pastiglia.id ? pastiglia : { ...pastiglia, id: pastiglia.chiave }
-  );
-}
-function passoDellaPosta(memoria, lettura) {
-  const prima = memoria && typeof memoria === "object" ? memoria : {};
-  const vista = Number(prima.vista) || 0;
-  const primaAperto = typeof prima.aperto === "boolean" ? prima.aperto : null;
-  const primaCambiatoIl = Number(prima.cambiatoIl) || 0;
-  const primaArrivo = Number(prima.arrivo) || 0;
-  const quando2 = Number(lettura?.cambiatoIl);
-  if (!lettura || !Number.isFinite(quando2))
-    return {
-      arrivata: primaArrivo > 0 && primaArrivo > vista,
-      arrivo: primaArrivo,
-      memoria: prima,
-      cambiata: false
-    };
-  const aperto = Boolean(lettura.aperto);
-  let arrivo = primaArrivo;
-  if (primaAperto === null) {
-    if (aperto) arrivo = quando2;
-  } else if (aperto && (!primaAperto || quando2 > primaCambiatoIl)) {
-    arrivo = quando2;
-  } else if (!aperto && !primaAperto && quando2 > primaCambiatoIl) {
-    arrivo = quando2;
-  }
-  const dopo = { aperto, cambiatoIl: quando2, arrivo, vista };
-  return {
-    arrivata: arrivo > 0 && arrivo > vista,
-    arrivo,
-    memoria: dopo,
-    cambiata: dopo.aperto !== primaAperto || dopo.cambiatoIl !== primaCambiatoIl || dopo.arrivo !== primaArrivo
-  };
-}
-function postaRitirata(memoria, adesso) {
-  const prima = memoria && typeof memoria === "object" ? memoria : {};
-  return { ...prima, vista: Math.max(Number(adesso) || 0, Number(prima.arrivo) || 0) };
-}
-
-// src/core/climate-power.js
-var clean2 = (value) => String(value ?? "").trim();
-var CLIMATE_TURN_ON = 256;
-var PREFERITE = Object.freeze(["auto", "heat_cool", "heat", "cool", "dry", "fan_only"]);
-function modalita(state27) {
-  const elenco8 = state27?.attributes?.hvac_modes;
-  return Array.isArray(elenco8) ? elenco8.map(clean2).filter(Boolean) : [];
-}
-function supporta(state27, bit) {
-  const dichiarate = Number(state27?.attributes?.supported_features);
-  return Number.isFinite(dichiarate) ? (dichiarate & bit) === bit : false;
-}
-function modalitaDiAccensione(state27, precedente = "", richiesta = "", suggerita = "") {
-  const disponibili = modalita(state27);
-  const voluta = clean2(richiesta);
-  if (voluta && voluta !== "off" && disponibili.includes(voluta)) return voluta;
-  const ricordata = clean2(precedente);
-  if (ricordata && ricordata !== "off" && disponibili.includes(ricordata)) return ricordata;
-  const dallaZona = clean2(suggerita);
-  if (dallaZona && dallaZona !== "off" && disponibili.includes(dallaZona)) return dallaZona;
-  for (const preferita of PREFERITE) {
-    if (disponibili.includes(preferita)) return preferita;
-  }
-  return disponibili.find((voce2) => voce2 !== "off") || "";
-}
-function climatePowerCall(state27, acceso2, precedente = "", richiesta = "", suggerita = "") {
-  if (!acceso2) {
-    if (modalita(state27).includes("off")) {
-      return { service: "set_hvac_mode", data: { hvac_mode: "off" } };
-    }
-    const antigelo = presetDiRiposo(state27);
-    if (antigelo) return { service: "set_preset_mode", data: { preset_mode: antigelo } };
-    return { service: "turn_off", data: {} };
-  }
-  if (inAntigelo(state27)) {
-    const programma = preset(state27).find((m) => m.toLowerCase() === "schedule");
-    if (programma) return { service: "set_preset_mode", data: { preset_mode: programma } };
-  }
-  const scelta2 = modalitaDiAccensione(state27, precedente, richiesta, suggerita);
-  if (scelta2 && (clean2(richiesta) === scelta2 || !supporta(state27, CLIMATE_TURN_ON))) {
-    return { service: "set_hvac_mode", data: { hvac_mode: scelta2 } };
-  }
-  if (supporta(state27, CLIMATE_TURN_ON)) return { service: "turn_on", data: {} };
-  if (scelta2) return { service: "set_hvac_mode", data: { hvac_mode: scelta2 } };
-  return { service: "turn_on", data: {} };
-}
-function climateIsOff(state27) {
-  return clean2(state27?.state).toLowerCase() === "off" || inAntigelo(state27);
-}
-function preset(state27) {
-  const elenco8 = state27?.attributes?.preset_modes;
-  return Array.isArray(elenco8) ? elenco8.map(clean2).filter(Boolean) : [];
-}
-function presetDiRiposo(state27) {
-  if (!modalita(state27).length || modalita(state27).includes("off")) return "";
-  const tutti = preset(state27);
-  return tutti.find((m) => m.toLowerCase() === "frost_guard") || tutti.find((m) => m.toLowerCase() === "away") || "";
-}
-function inAntigelo(state27) {
-  const riposo2 = presetDiRiposo(state27);
-  return Boolean(riposo2) && clean2(state27?.attributes?.preset_mode).toLowerCase() === riposo2.toLowerCase();
-}
-
-// src/core/come-si-spegne.js
-var clean3 = (value) => String(value ?? "").trim();
-function dominioDi(entity) {
-  const id = clean3(entity);
-  const punto = id.indexOf(".");
-  return punto > 0 ? id.slice(0, punto).toLowerCase() : "";
-}
-var SI_SPENGONO = /* @__PURE__ */ new Set([
-  "light",
-  "switch",
-  "input_boolean",
-  "fan",
-  "climate",
-  "humidifier",
-  "water_heater",
-  "siren",
-  "vacuum",
-  "remote"
-]);
-function comandoDelLettore2(stato3) {
-  const bandiere = Number(stato3?.attributes?.supported_features) || 0;
-  const sa = (bandiera2) => Boolean(bandiere & bandiera2);
-  if (sa(SA.PAUSA)) return { dominio: "media_player", servizio: "media_pause", parola: "pausa" };
-  if (sa(SA.FERMA)) return { dominio: "media_player", servizio: "media_stop", parola: "ferma" };
-  if (sa(SA.SPEGNI)) return { dominio: "media_player", servizio: "turn_off", parola: "spegni" };
-  return null;
-}
-function comandoDelTermostato(stato3) {
-  const antigelo = presetDiRiposo(stato3);
-  if (!antigelo) return null;
-  return {
-    dominio: "climate",
-    servizio: "set_preset_mode",
-    dati: { preset_mode: antigelo },
-    parola: "spegni"
-  };
-}
-function comandoPerSpegnere(entity, stato3 = null) {
-  const dominio3 = dominioDi(entity);
-  if (!dominio3) return null;
-  if (dominio3 === "cover") return { dominio: "cover", servizio: "close_cover", parola: "chiudi" };
-  if (dominio3 === "media_player") return comandoDelLettore2(stato3);
-  if (dominio3 === "lock") return { dominio: "lock", servizio: "lock", parola: "chiudi" };
-  if (dominio3 === "climate") {
-    const antigelo = comandoDelTermostato(stato3);
-    if (antigelo) return antigelo;
-  }
-  if (SI_SPENGONO.has(dominio3))
-    return { dominio: "homeassistant", servizio: "turn_off", parola: "spegni" };
-  return null;
-}
-function perchéNonSiInstalla(errore) {
-  if (errore?.translation_key === "warning_not_accepted") return "marketplace";
-  const detto2 = String(errore?.message ?? errore ?? "");
-  if (/marketplace/i.test(detto2) && /(warning|accept)/i.test(detto2)) return "marketplace";
-  return "";
-}
-
-// src/core/installa-con-chi-guarda.js
-function homeAssistantDiChiGuarda(finestra5) {
-  const cerca2 = (vista) => {
-    try {
-      const hass = vista?.document?.querySelector?.("home-assistant")?.hass;
-      if (typeof hass?.connection?.sendMessagePromise !== "function") return null;
-      return { hass, finestra: vista };
-    } catch (_errore) {
-      return null;
-    }
-  };
-  if (!finestra5) return null;
-  const qui = cerca2(finestra5);
-  if (qui) return qui;
-  try {
-    const padre = finestra5.parent;
-    if (!padre || padre === finestra5) return null;
-    return cerca2(padre);
-  } catch (_errore) {
-    return null;
-  }
-}
-function conLaStrada(errore, strada) {
-  const fatto2 = errore instanceof Error ? errore : new Error(String(errore?.message ?? errore ?? "").trim() || "Home Assistant ha rifiutato");
-  if (!(errore instanceof Error) && errore && typeof errore === "object") {
-    for (const chiave of ["code", "translation_key", "translation_domain"])
-      if (errore[chiave] !== void 0) fatto2[chiave] = errore[chiave];
-  }
-  fatto2.strada = strada;
-  return fatto2;
-}
-async function installaConChiGuarda(entita3, { finestra: finestra5, ripiego } = {}) {
-  const casa2 = homeAssistantDiChiGuarda(finestra5);
-  if (casa2 && casa2.hass.user?.is_admin === true) {
-    try {
-      return await casa2.hass.connection.sendMessagePromise({
-        type: "call_service",
-        domain: "update",
-        service: "install",
-        service_data: { entity_id: entita3 }
-      });
-    } catch (errore) {
-      throw conLaStrada(errore, "utente");
-    }
-  }
-  if (typeof ripiego !== "function") throw conLaStrada("Home Assistant non connesso", "ponte");
-  try {
-    return await ripiego();
-  } catch (errore) {
-    throw conLaStrada(errore, "ponte");
-  }
-}
-function apriIlMarketplace(finestra5) {
-  const casa2 = homeAssistantDiChiGuarda(finestra5);
-  if (!casa2) return false;
-  try {
-    const vista = casa2.finestra;
-    vista.history.pushState(null, "", "/marketplace");
-    const Evento = vista.CustomEvent || CustomEvent;
-    vista.dispatchEvent(new Evento("location-changed", { detail: { replace: false } }));
-    return true;
-  } catch (_errore) {
-    return false;
-  }
-}
-
-// src/core/la-fascia-deriva.js
-var numero3 = (valore) => {
-  const n = Number(valore);
-  return Number.isFinite(n) ? n : 0;
-};
-var TOLLERANZA = 2;
-function spazioDaPercorrere({ scrollWidth, clientWidth, imbottitura = 0 } = {}) {
-  const dentro2 = numero3(clientWidth) - Math.max(0, numero3(imbottitura));
-  const oltre = numero3(scrollWidth) - dentro2;
-  return oltre > TOLLERANZA ? Math.round(oltre) : 0;
-}
-var VELO_DELLA_FASCIA = 22;
-function laCorsaDelNastro(spazio) {
-  const fuori = Math.max(0, numero3(spazio));
-  return fuori ? Math.round(fuori) + 2 * VELO_DELLA_FASCIA : 0;
-}
-var PIXEL_AL_SECONDO = 25;
-var ALMENO = 4;
-var AL_MASSIMO = 40;
-function durataDellaDeriva(spazio) {
-  const strada = Math.max(0, numero3(spazio));
-  if (!strada) return 0;
-  const secondi = strada / PIXEL_AL_SECONDO;
-  return Math.round(Math.min(AL_MASSIMO, Math.max(ALMENO, secondi)) * 10) / 10;
-}
-
-// src/sections/le-parole-di-home-assistant.js
-function tabellaDegliStati() {
-  return {
-    on: t("Acceso", "On"),
-    off: t("Spento", "Off"),
-    open: t("Aperto", "Open"),
-    closed: t("Chiuso", "Closed"),
-    home: t("In casa", "Home"),
-    not_home: t("Fuori", "Away"),
-    idle: t("Fermo", "Idle"),
-    playing: t("In riproduzione", "Playing"),
-    paused: t("In pausa", "Paused"),
-    docked: t("Alla base", "Docked"),
-    cleaning: t("Al lavoro", "Cleaning"),
-    charging: t("In carica", "Charging"),
-    heat: t("Riscalda", "Heating"),
-    cool: t("Raffresca", "Cooling"),
-    /* Gli altri modi di un condizionatore. Stanno qui e non in chi disegna,
-     * come gli altri: sono stati di Home Assistant, e una seconda tabella per
-     * gli stessi stati e' esattamente il modo in cui la stessa macchina finiva
-     * per dire «Raffredda» in una pagina e «Raffresca» in quella accanto. */
-    heat_cool: t("Automatico", "Auto"),
-    auto: t("Automatico", "Auto"),
-    dry: t("Deumidifica", "Drying"),
-    fan_only: t("Solo ventola", "Fan only"),
-    locked: t("Chiuso a chiave", "Locked"),
-    unlocked: t("Sbloccato", "Unlocked")
-  };
-}
-function parolaDiStato(grezzo) {
-  const voce2 = clean(grezzo);
-  return tabellaDegliStati()[voce2.toLowerCase()] || voce2;
-}
-function tabellaDelleParoleDellaPorta() {
-  return {
-    locked: t("Chiusa a chiave", "Locked"),
-    unlocked: t("Sbloccata", "Unlocked"),
-    open: t("Aperta", "Open"),
-    opening: t("In apertura", "Opening"),
-    closing: t("In chiusura", "Closing"),
-    closed: t("Chiusa", "Closed")
-  };
-}
-function parolaDellaPorta(grezzo) {
-  return tabellaDelleParoleDellaPorta()[clean(grezzo).toLowerCase()] || "";
-}
-
-// src/sections/la-scheda-di-home-assistant.js
-function ospiteDellaPlancia() {
-  try {
-    const cornice = root.frameElement;
-    if (!cornice) return null;
-    return cornice.getRootNode?.()?.host || cornice;
-  } catch (_error) {
-    return null;
-  }
-}
-function dentroHomeAssistant() {
-  try {
-    return Boolean(root.parent?.document?.querySelector?.("home-assistant"));
-  } catch (_error) {
-    return false;
-  }
-}
-function apriLaSchedaDellEntita(entity) {
-  const id = clean(entity);
-  if (!id || !dentroHomeAssistant()) return false;
-  const ospite2 = ospiteDellaPlancia();
-  const vista = ospite2?.ownerDocument?.defaultView;
-  if (!ospite2?.dispatchEvent || !vista?.CustomEvent) return false;
-  try {
-    ospite2.dispatchEvent(
-      new vista.CustomEvent("hass-more-info", {
-        bubbles: true,
-        composed: true,
-        detail: { entityId: id }
-      })
-    );
-    return true;
-  } catch (_error) {
-    return false;
-  }
-}
-
-// src/sections/come-sta-la-casa-section.js
-var KEY10 = "__DASHBOARDMODERN_COME_STA_LA_CASA__";
-var state8 = root[KEY10] ||= { installed: false, firma: "", pastiglie: [], elenco: "" };
-var CHIAVE_BARRA = "cd_barra_casa";
-var CHIAVE_POSTA = "cd_posta_stato";
-function configurazione2() {
-  return normalizzaBarra(readJson(CHIAVE_BARRA, {}));
-}
-function memoriaDellaPosta() {
-  const dato = readJson(CHIAVE_POSTA, {});
-  return dato && typeof dato === "object" && !Array.isArray(dato) ? dato : {};
-}
-function letturaDellaCassetta(entity, states) {
-  const id = clean(entity);
-  if (!id) return null;
-  const risolta2 = clean(root.resolveEntity?.(id) || id);
-  const stato3 = states?.[risolta2] || states?.[id];
-  if (!stato3) return null;
-  const girati = insiemeInvertiti(readJson(CHIAVE_VERSI, []));
-  const aperto = apertaSecondoVerso(
-    windowOpenFromState(stato3.state),
-    girati.has(risolta2) || girati.has(id)
-  );
-  if (aperto === null) return null;
-  const quando2 = Date.parse(stato3.last_changed || stato3.last_updated || "");
-  return { aperto, cambiatoIl: Number.isFinite(quando2) ? quando2 : Date.now() };
-}
-function letturaDellaMisura(entity, states) {
-  const id = clean(entity);
-  if (!id) return null;
-  const risolta2 = clean(root.resolveEntity?.(id) || id);
-  const stato3 = states?.[risolta2] || states?.[id];
-  if (!stato3) return null;
-  const valore = Number.parseFloat(String(stato3.state ?? "").replace(",", "."));
-  if (!Number.isFinite(valore)) return null;
-  return {
-    valore,
-    unita: clean(stato3.attributes?.unit_of_measurement),
-    nome: clean(stato3.attributes?.friendly_name) || id
-  };
-}
-function leMisureAdesso(config, states) {
-  return {
-    temperatura: letturaDellaMisura(config.temperatura, states),
-    umidita: letturaDellaMisura(config.umidita, states),
-    pioggia: letturaDellaMisura(config.pioggia, states),
-    pioggiaOggi: letturaDellaMisura(config.pioggiaOggi, states)
-  };
-}
-var SOLO_UN_NUMERO = /^-?\d+(?:[.,]\d+)?$/;
-function letturaDellaMia(entity, states) {
-  const id = clean(entity);
-  if (!id) return null;
-  const risolta2 = clean(root.resolveEntity?.(id) || id);
-  const stato3 = states?.[risolta2] || states?.[id];
-  if (!stato3) return null;
-  const grezzo = clean(stato3.state);
-  if (!grezzo || /^(unknown|unavailable)$/i.test(grezzo)) return null;
-  const numero20 = SOLO_UN_NUMERO.test(grezzo) ? Number(grezzo.replace(",", ".")) : NaN;
-  return {
-    valore: Number.isFinite(numero20) ? numero20 : null,
-    testo: Number.isFinite(numero20) ? "" : parolaDiStato(grezzo),
-    unita: clean(stato3.attributes?.unit_of_measurement),
-    nome: clean(stato3.attributes?.friendly_name) || id,
-    icona: clean(stato3.attributes?.icon)
-  };
-}
-function condizioneDellaMia(entity, states) {
-  const id = clean(entity);
-  if (!id) return "";
-  const risolta2 = clean(root.resolveEntity?.(id) || id);
-  const stato3 = states?.[risolta2] || states?.[id];
-  const grezzo = clean(stato3?.state);
-  return !grezzo || /^(unknown|unavailable)$/i.test(grezzo) ? "" : grezzo;
-}
-function leMieAdesso(config, states) {
-  const fuori = {};
-  for (const mia of config.mie) {
-    if (!mia.entity || fuori[mia.entity]) continue;
-    fuori[mia.entity] = {
-      ...letturaDellaMia(mia.entity, states) || {},
-      condizione: condizioneDellaMia(mia.quando, states)
-    };
-  }
-  return fuori;
-}
-function letturePioggia(states = allStates()) {
-  const config = configurazione2();
-  return {
-    intensita: letturaDellaMisura(config.pioggia, states),
-    oggi: letturaDellaMisura(config.pioggiaOggi, states)
-  };
-}
-function laPostaAdesso(config, states) {
-  const passo = passoDellaPosta(memoriaDellaPosta(), letturaDellaCassetta(config.posta, states));
-  if (passo.cambiata) writeJsonIfChanged(CHIAVE_POSTA, passo.memoria, { sync: false });
-  return passo;
-}
-function parolaDelConto(chiave, conto) {
-  const uno = conto === 1;
-  if (chiave === "luci") return uno ? t("luce accesa", "light on") : t("luci accese", "lights on");
-  if (chiave === "tapparelle")
-    return uno ? t("tapparella aperta", "shutter open") : t("tapparelle aperte", "shutters open");
-  if (chiave === "clima") return uno ? t("unità accesa", "unit on") : t("unità accese", "units on");
-  if (chiave === "prese")
-    return uno ? t("presa accesa", "socket on") : t("prese accese", "sockets on");
-  if (chiave === "porteAperte")
-    return uno ? t("porta aperta", "door open") : t("porte aperte", "doors open");
-  if (chiave === "finestreAperte")
-    return uno ? t("finestra aperta", "window open") : t("finestre aperte", "windows open");
-  if (chiave === "porte")
-    return uno ? t("serratura sbloccata", "lock unlocked") : t("serrature sbloccate", "locks unlocked");
-  if (chiave === "presenza")
-    return uno ? t("stanza occupata", "room busy") : t("stanze occupate", "rooms busy");
-  if (chiave === "stampanti")
-    return uno ? t("stampante da guardare", "printer to check") : t("stampanti da guardare", "printers to check");
-  if (chiave === "aggiornamenti")
-    return uno ? t("aggiornamento in attesa", "update pending") : t("aggiornamenti in attesa", "updates pending");
-  return uno ? t("in riproduzione", "playing") : t("in riproduzione", "playing");
-}
-function vociDellaPastiglia(pastiglia) {
-  return Array.isArray(pastiglia?.voci) ? pastiglia.voci : [];
-}
-function paroleDellaPastiglia(pastiglia) {
-  if (pastiglia.chiave === "aggiornamenti" && pastiglia.riavvio && !pastiglia.voci?.length) {
-    const testa3 = t("Riavvio", "Restart");
-    const coda = t("richiesto", "required");
-    return { testa: testa3, coda, titolo: `${testa3} ${coda}` };
-  }
-  if (pastiglia.chiave === "posta") {
-    const coda = t("è arrivata", "has arrived");
-    return {
-      testa: t("Posta", "Mail"),
-      coda,
-      titolo: `${t("È arrivata la posta", "The mail has arrived")} — ${t("tocca per dire che l'hai ritirata", "tap to say you have collected it")}`
-    };
-  }
-  if (pastiglia.chiave === "rifiuti") {
-    const quando2 = parolaDelQuando(pastiglia);
-    const testa3 = pastiglia.nome || t("Ritiro", "Collection");
-    return { testa: testa3, coda: quando2, titolo: `${testa3} · ${quando2}` };
-  }
-  if (pastiglia.chiave === "sicurezza")
-    return {
-      testa: pastiglia.valore,
-      coda: t("antifurto", "alarm"),
-      titolo: pastiglia.valore
-    };
-  if (pastiglia.chiave === "pioggia" || pastiglia.chiave === "pioggiaOggi") {
-    const testa3 = `${formatNumber(pastiglia.valore, 1)}${pastiglia.unita ? ` ${pastiglia.unita}` : ""}`;
-    const coda = pastiglia.chiave === "pioggia" ? t("pioggia", "rain") : t("oggi", "today");
-    return {
-      testa: testa3,
-      coda,
-      titolo: pastiglia.nome ? `${pastiglia.nome} · ${testa3}` : `${testa3} ${coda}`
-    };
-  }
-  if (pastiglia.chiave === "temperatura" || pastiglia.chiave === "umidita") {
-    const decimali = pastiglia.chiave === "temperatura" ? 1 : 0;
-    const testa3 = `${formatNumber(pastiglia.valore, decimali)}${pastiglia.unita ? ` ${pastiglia.unita}` : ""}`;
-    const coda = pastiglia.chiave === "temperatura" ? t("temperatura", "temperature") : t("umidità", "humidity");
-    return {
-      testa: testa3,
-      coda,
-      titolo: pastiglia.nome ? `${pastiglia.nome} · ${testa3}` : `${testa3} ${coda}`
-    };
-  }
-  if (pastiglia.chiave === "mia") {
-    const testa3 = Number.isFinite(pastiglia.valore) ? `${formatNumber(pastiglia.valore, Number.isInteger(pastiglia.valore) ? 0 : 1)}${pastiglia.unita ? ` ${pastiglia.unita}` : ""}` : pastiglia.testo;
-    return { testa: testa3, coda: pastiglia.nome, titolo: `${pastiglia.nome} · ${testa3}` };
-  }
-  const parola = parolaDelConto(pastiglia.chiave, pastiglia.conto);
-  const testa2 = String(pastiglia.conto);
-  const nomi2 = vociDellaPastiglia(pastiglia).map((voce2) => voce2.name).filter(Boolean).join(" · ");
-  const disteso = `${testa2} ${parola}`;
-  return { testa: testa2, coda: parola, titolo: nomi2 ? `${disteso}: ${nomi2}` : disteso };
-}
-function facciaDellaPastiglia(pastiglia) {
-  const chiave = clean(pastiglia?.chiave);
-  if (haOggettoWidget(chiave)) return oggettoWidget(chiave, "", `fascia-${chiave}`);
-  const nome = clean(pastiglia?.mdi);
-  if (nome) return iconGlyphMarkup("action", nome, { size: 16 });
-  return `<span class="dm-casa-emoji">${esc(String(pastiglia?.icona ?? ""))}</span>`;
-}
-function nuovaPastiglia(pastiglia) {
-  const nodo = doc.createElement("button");
-  nodo.type = "button";
-  nodo.className = "dm-casa-pastiglia";
-  nodo.dataset.dmCasa = pastiglia.chiave;
-  nodo.dataset.dmVoce = pastiglia.id || pastiglia.chiave;
-  nodo.innerHTML = `<span class="dm-casa-chip" aria-hidden="true"></span>
-    <span class="dm-casa-testo"><b class="dm-casa-testa"></b><small class="dm-casa-coda"></small></span>`;
-  return nodo;
-}
-function vestiLaPastiglia(nodo, pastiglia) {
-  const { testa: testa2, coda, titolo } = paroleDellaPastiglia(pastiglia);
-  const scrivi2 = (elemento, campo, valore) => {
-    if (elemento && elemento[campo] !== valore) elemento[campo] = valore;
-  };
-  const attributo = (nome, valore) => {
-    if (nodo.getAttribute(nome) !== valore) nodo.setAttribute(nome, valore);
-  };
-  attributo("data-tessera", pastiglia.tessera || "");
-  attributo("data-dm-entita", pastiglia.entity || "");
-  attributo("data-avviso", String(Boolean(pastiglia.avviso)));
-  attributo("title", titolo);
-  attributo("aria-label", titolo);
-  const tinta = clean(pastiglia.tinta);
-  if (tinta && nodo.style.getPropertyValue("--dm-casa-tinta") !== tinta)
-    nodo.style.setProperty("--dm-casa-tinta", tinta);
-  const chip = nodo.querySelector(".dm-casa-chip");
-  const faccia = facciaDellaPastiglia(pastiglia);
-  if (chip && chip.innerHTML !== faccia) chip.innerHTML = faccia;
-  scrivi2(nodo.querySelector(".dm-casa-testa"), "textContent", testa2);
-  scrivi2(nodo.querySelector(".dm-casa-coda"), "textContent", coda);
-}
-function aggiornaLePastiglie(riga2, pastiglie) {
-  const vive = /* @__PURE__ */ new Map();
-  for (const nodo of riga2.querySelectorAll(":scope > [data-dm-voce]"))
-    vive.set(nodo.dataset.dmVoce, nodo);
-  let posto = riga2.firstElementChild;
-  for (const pastiglia of pastiglie) {
-    const voce2 = pastiglia.id || pastiglia.chiave;
-    const gia = vive.get(voce2);
-    vive.delete(voce2);
-    const nodo = gia || nuovaPastiglia(pastiglia);
-    vestiLaPastiglia(nodo, pastiglia);
-    if (nodo === posto) posto = posto.nextElementSibling;
-    else riga2.insertBefore(nodo, posto);
-  }
-  for (const nodo of vive.values()) nodo.remove();
-}
-function firmaDellaRiga(pastiglie) {
-  return pastiglie.map((pastiglia) => {
-    const { testa: testa2, coda } = paroleDellaPastiglia(pastiglia);
-    return `${pastiglia.id || pastiglia.chiave}~${pastiglia.icona}~${pastiglia.tinta}~${testa2}~${coda}~${Boolean(pastiglia.avviso)}`;
-  }).join("|");
-}
-function corsiaDegliAvvisi() {
-  const pagina = doc?.getElementById?.("page-home");
-  if (!pagina) return null;
-  const gia = doc.getElementById("dm-casa-fascia");
-  if (gia?.parentElement === pagina) return gia;
-  const corsia = gia || doc.createElement("div");
-  corsia.id = "dm-casa-fascia";
-  corsia.className = "dm-casa-fascia";
-  const meteo3 = pagina.querySelector(":scope > .weather-widget");
-  if (meteo3) meteo3.after(corsia);
-  else pagina.prepend(corsia);
-  return corsia;
-}
-function ospite() {
-  const corsia = corsiaDegliAvvisi();
-  if (!corsia) return null;
-  const gia = doc.getElementById("dm-casa-riga");
-  if (gia?.parentElement === corsia) return gia;
-  const riga2 = gia || doc.createElement("div");
-  riga2.id = "dm-casa-riga";
-  riga2.className = "dm-casa-riga";
-  if (!riga2.querySelector(":scope > .dm-casa-nastro")) {
-    const nastro = doc.createElement("div");
-    nastro.className = "dm-casa-nastro";
-    riga2.append(nastro);
-  }
-  corsia.append(riga2);
-  return riga2;
-}
-function imbottituraDellaFascia(riga2) {
-  const stile2 = root.getComputedStyle?.(riga2);
-  return (parseFloat(stile2?.paddingLeft) || 0) + (parseFloat(stile2?.paddingRight) || 0);
-}
-function tieniLaFasciaInMovimento(riga2) {
-  const nastro = riga2?.querySelector(":scope > .dm-casa-nastro");
-  if (!nastro) return false;
-  const fuori = spazioDaPercorrere({
-    scrollWidth: nastro.scrollWidth,
-    clientWidth: riga2.clientWidth,
-    imbottitura: imbottituraDellaFascia(riga2)
-  });
-  const strada = laCorsaDelNastro(fuori);
-  if (!strada) {
-    delete riga2.dataset.dmDeriva;
-    riga2.style.removeProperty("--dm-casa-velo");
-    riga2.style.removeProperty("--dm-casa-strada");
-    riga2.style.removeProperty("--dm-casa-durata");
-    return false;
-  }
-  riga2.style.setProperty("--dm-casa-velo", `${VELO_DELLA_FASCIA}px`);
-  riga2.style.setProperty("--dm-casa-strada", `${strada}px`);
-  riga2.style.setProperty("--dm-casa-durata", `${durataDellaDeriva(strada)}s`);
-  riga2.dataset.dmDeriva = "true";
-  return true;
-}
-function disegnaComeStaLaCasa(modelli, states) {
-  if (!doc) return false;
-  const config = configurazione2();
-  const posta = laPostaAdesso(config, states || {});
-  const pastiglie = pastiglieDellaCasa(modelli, {
-    barra: config,
-    posta,
-    misure: leMisureAdesso(config, states || {}),
-    /* Le entita' scelte a mano, gia' lette anche loro, e con loro com'e'
-     * adesso la voce che decide se si vedono (#7). */
-    mie: leMieAdesso(config, states || {}),
-    /* L'ora di adesso: serve a chi ha chiesto che dopo una certa ora la
-     * pastiglia dei rifiuti passi al ritiro di domani (#565). L'orologio lo
-     * legge la sezione, come tutto quello che viene da fuori: il nucleo fa i
-     * conti su quello che gli si porta. */
-    adesso: /* @__PURE__ */ new Date()
-  });
-  state8.pastiglie = pastiglie;
-  disegnaLElenco();
-  const riga2 = pastiglie.length ? ospite() : doc.getElementById("dm-casa-riga");
-  if (!riga2) return false;
-  if (!pastiglie.length) {
-    riga2.remove();
-    state8.firma = "";
-    return false;
-  }
-  const nastro = riga2.querySelector(":scope > .dm-casa-nastro") || riga2;
-  const attuale = firmaDellaRiga(pastiglie);
-  if (state8.firma !== attuale || nastro.childElementCount !== pastiglie.length) {
-    state8.firma = attuale;
-    aggiornaLePastiglie(nastro, pastiglie);
-  }
-  tieniLaFasciaInMovimento(riga2);
-  return true;
-}
-var POPUP = "dm-casa-popup";
-function haUnElenco(pastiglia) {
-  return vociDellaPastiglia(pastiglia).length > 0 || chiedeIlRiavvio(pastiglia);
-}
-function chiedeIlRiavvio(pastiglia) {
-  return pastiglia?.chiave === "aggiornamenti" && pastiglia.riavvio === true;
-}
-function rigaDelRiavvio(pastiglia) {
-  const chi = pastiglia.chi || [];
-  return `<div class="dm-casa-voce" data-dm-casa-riavvio>
-      <span class="dm-casa-testo">
-        <b>${esc(t("Home Assistant va riavviato", "Home Assistant needs a restart"))}</b>
-        <small class="d-sub">${esc(
-    chi.length ? `${t("Per finire l'aggiornamento di", "To finish updating")} ${chi.join(", ")}` : t("Per finire l'aggiornamento", "To finish the update")
-  )}</small>
-      </span>
-      <button type="button" class="dm-casa-spegni" data-dm-casa-riavvia>${esc(t("Riavvia", "Restart"))}</button>
-    </div>`;
-}
-function riavviaLaCasa(tasto) {
-  const sicuro = root.confirm?.(
-    t(
-      "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
-      "Restart Home Assistant now? The house stops for about a minute."
-    )
-  );
-  if (!sicuro) return false;
-  const parola = tasto.textContent;
-  tasto.disabled = true;
-  tasto.textContent = t("Riavvio…", "Restarting…");
-  chiediAHomeAssistant({ type: "ponte/aggiornamenti/riavvia" }, 15e3).catch((errore) => {
-    if (/socket|timeout|time out/i.test(String(errore?.message || errore))) return;
-    tasto.disabled = false;
-    tasto.textContent = parola;
-    try {
-      root.edToast?.(
-        t(
-          "Home Assistant non si e' riavviato: serve un utente amministratore.",
-          "Home Assistant did not restart: an administrator is needed."
-        )
-      );
-    } catch (_ignora) {
-    }
-  });
-  return true;
-}
-function pastigliaDiChiave(chiave) {
-  const cercata = clean(chiave);
-  return (state8.pastiglie || []).find((voce2) => clean(voce2?.chiave) === cercata) || null;
-}
-function finestra() {
-  let nodo = doc.getElementById(POPUP);
-  if (nodo) return nodo;
-  nodo = doc.createElement("div");
-  nodo.id = POPUP;
-  nodo.hidden = true;
-  nodo.innerHTML = `<article class="dm-widget-detail" data-dm-casa-scheda>
-      <header class="dm-w-head">
-        <button type="button" class="dm-w-close" data-dm-casa-chiudi aria-label="${esc(t("Chiudi", "Close"))}"><span aria-hidden="true">✕</span> ${esc(t("Chiudi", "Close"))}</button>
-        <span class="dm-w-head-ic" aria-hidden="true" data-dm-casa-faccia></span>
-        <strong data-dm-casa-titolo></strong>
-        <small data-dm-casa-sotto></small>
-      </header>
-      <div class="dm-w-body dm-casa-elenco" data-dm-casa-elenco></div>
-    </article>`;
-  doc.body.append(nodo);
-  return nodo;
-}
-var SI_APRONO = /* @__PURE__ */ new Set(["porte", "porteAperte", "finestreAperte", "tapparelle"]);
-function statoDellaVoce(entity, states, chiave = "") {
-  const id = clean(entity);
-  if (!id) return { parola: "", muta: true };
-  const risolta2 = clean(root.resolveEntity?.(id) || id);
-  const stato3 = states?.[risolta2] || states?.[id];
-  const grezzo = clean(stato3?.state);
-  if (!grezzo || /^(unknown|unavailable)$/i.test(grezzo))
-    return { parola: t("non risponde", "not responding"), muta: true };
-  if (clean(chiave) === "aggiornamenti" && grezzo.toLowerCase() === "on")
-    return {
-      parola: stato3?.attributes?.in_progress ? t("In corso", "Installing") : t("Da installare", "To install"),
-      muta: false
-    };
-  if (SI_APRONO.has(clean(chiave))) {
-    const comeSiApre = { on: "open", off: "closed" }[grezzo.toLowerCase()] || grezzo;
-    const detta = parolaDellaPorta(comeSiApre);
-    if (detta) return { parola: detta, muta: false };
-  }
-  return { parola: parolaDiStato(grezzo), muta: false };
-}
-function tastoDellAggiornamento(entita3, stato3) {
-  if (!entita3.startsWith("update.") || clean(stato3?.state).toLowerCase() !== "on") return "";
-  const bit = stato3?.attributes?.supported_features;
-  if (Number.isFinite(Number(bit)) && bit !== null && (Number(bit) & 1) === 0) return "";
-  const inCorso = Boolean(stato3?.attributes?.in_progress);
-  return `<button type="button" class="dm-casa-spegni" data-dm-casa-installa="${esc(entita3)}"${inCorso ? " disabled" : ""}>${esc(inCorso ? t("In corso", "Installing") : t("Installa", "Install"))}</button>`;
-}
-function rigaDellElenco(voce2, states, chiave = "") {
-  const entita3 = clean(voce2?.entity);
-  const nome = clean(voce2?.name) || entita3;
-  if (clean(chiave) === "aggiornamenti") {
-    const adesso2 = statoDellaVoce(entita3, states, chiave);
-    const tasto2 = siComanda(entita3) ? tastoDellAggiornamento(entita3, states?.[entita3]) : "";
-    const versioni = [
-      clean(states?.[entita3]?.attributes?.installed_version),
-      clean(states?.[entita3]?.attributes?.latest_version)
-    ];
-    const da = versioni[0] && versioni[1] ? `${versioni[0]} → ${versioni[1]}` : "";
-    return `<div class="detail-row dm-casa-voce">
-      <div class="d-info">
-        <div class="d-name">${esc(nome)}</div>${da ? `<div class="d-sub">${esc(da)}</div>` : ""}
-      </div>${/* Col tasto, la parola la dice il tasto: sul telefono la pastiglia
-     * accanto schiacciava il nome. */
-    tasto2 ? "" : `<span class="dm-casa-stato" data-dm-muta="${adesso2.muta}"><i aria-hidden="true"></i>${esc(
-      adesso2.parola
-    )}</span>`}${tasto2}</div>`;
-  }
-  const comando = comandoPerSpegnere(entita3, states?.[entita3]);
-  const parole2 = {
-    spegni: t("Spegni", "Turn off"),
-    chiudi: t("Chiudi", "Close"),
-    pausa: t("Pausa", "Pause"),
-    ferma: t("Ferma", "Stop")
-  };
-  const tasto = comando && siComanda(entita3) ? `<button type="button" class="dm-casa-spegni" data-dm-casa-spegni="${esc(entita3)}">${esc(
-    parole2[comando.parola] || parole2.spegni
-  )}</button>` : "";
-  const adesso = statoDellaVoce(entita3, states, chiave);
-  const pastiglia = adesso.parola ? `<span class="dm-casa-stato" data-dm-muta="${adesso.muta}"><i aria-hidden="true"></i>${esc(
-    adesso.parola
-  )}</span>` : "";
-  return `<div class="detail-row dm-casa-voce">
-      <div class="d-info">
-        <div class="d-name">${esc(nome)}</div>
-      </div>${pastiglia}${tasto}</div>`;
-}
-function briciolaDellElenco(chiave, quante2) {
-  if (clean(chiave) === "presenza")
-    return quante2 === 1 ? t("1 stanza · c'è qualcuno adesso", "1 room · someone is there now") : `${quante2} ${t("stanze · c'è qualcuno adesso", "rooms · someone is there now")}`;
-  if (clean(chiave) === "porteAperte" || clean(chiave) === "finestreAperte")
-    return quante2 === 1 ? t("1 aperta adesso · si chiude a mano", "1 open now · closed by hand") : `${quante2} ${t("aperte adesso · si chiudono a mano", "open now · closed by hand")}`;
-  if (clean(chiave) === "tapparelle")
-    return quante2 === 1 ? t("1 aperta · tocca per chiudere", "1 open · tap to close") : `${quante2} ${t("aperte · tocca per chiudere", "open · tap to close")}`;
-  if (clean(chiave) === "aggiornamenti")
-    return quante2 === 1 ? t("1 da installare · tocca Installa", "1 to install · tap Install") : `${quante2} ${t("da installare · tocca Installa", "to install · tap Install")}`;
-  if (clean(chiave) === "porte")
-    return quante2 === 1 ? t("1 sbloccata · tocca per chiudere a chiave", "1 unlocked · tap to lock") : `${quante2} ${t("sbloccate · tocca per chiudere a chiave", "unlocked · tap to lock")}`;
-  return quante2 === 1 ? t("1 acceso · tocca per spegnere", "1 on · tap to turn off") : `${quante2} ${t("accesi · tocca per spegnere", "on · tap to turn off")}`;
-}
-function disegnaLElenco() {
-  const chiave = clean(state8.elenco);
-  if (!chiave) return false;
-  const nodo = doc?.getElementById?.(POPUP);
-  if (!nodo || nodo.hidden) return false;
-  const pastiglia = pastigliaDiChiave(chiave);
-  const voci2 = vociDellaPastiglia(pastiglia);
-  const titolo = nodo.querySelector("[data-dm-casa-titolo]");
-  const elenco8 = nodo.querySelector("[data-dm-casa-elenco]");
-  const faccia = nodo.querySelector("[data-dm-casa-faccia]");
-  const sotto = nodo.querySelector("[data-dm-casa-sotto]");
-  if (!titolo || !elenco8) return false;
-  if (faccia && pastiglia) {
-    const disegno3 = facciaDellaPastiglia(pastiglia);
-    if (faccia.innerHTML !== disegno3) faccia.innerHTML = disegno3;
-  }
-  const tinta = clean(pastiglia?.tinta) || "#0ea5e9";
-  const scheda = nodo.querySelector("[data-dm-casa-scheda]");
-  if (scheda && scheda.style.getPropertyValue("--dm-widget-accent") !== tinta)
-    scheda.style.setProperty("--dm-widget-accent", tinta);
-  const { testa: testa2, coda } = pastiglia ? paroleDellaPastiglia(pastiglia) : { testa: "", coda: t("niente di acceso", "nothing on") };
-  const parole2 = `${testa2} ${coda}`.trim().toUpperCase();
-  if (titolo.textContent !== parole2) titolo.textContent = parole2;
-  const states = allStates() || {};
-  const riavvio = chiedeIlRiavvio(pastiglia);
-  if (!voci2.length && !riavvio) {
-    chiudiLElenco();
-    return false;
-  }
-  if (sotto) {
-    const briciola = voci2.length ? briciolaDellElenco(chiave, voci2.length) : "";
-    if (sotto.textContent !== briciola) sotto.textContent = briciola;
-  }
-  const disegno2 = (riavvio ? rigaDelRiavvio(pastiglia) : "") + voci2.map((voce2) => rigaDellElenco(voce2, states, chiave)).join("");
-  if (elenco8.innerHTML !== disegno2) elenco8.innerHTML = disegno2;
-  return true;
-}
-function apriLElenco(chiave) {
-  const pastiglia = pastigliaDiChiave(chiave);
-  if (!haUnElenco(pastiglia)) return false;
-  state8.elenco = clean(chiave);
-  finestra().hidden = false;
-  doc?.documentElement?.classList?.add("dm-widget-popup-open");
-  disegnaLElenco();
-  try {
-    root.navigator?.vibrate?.(10);
-  } catch (_errore) {
-  }
-  return true;
-}
-function chiudiLElenco() {
-  state8.elenco = "";
-  const nodo = doc?.getElementById?.(POPUP);
-  if (nodo) nodo.hidden = true;
-  doc?.documentElement?.classList?.remove("dm-widget-popup-open");
-  return true;
-}
-function spegni(entita3) {
-  if (!siComanda(entita3)) return false;
-  const comando = comandoPerSpegnere(entita3, (allStates() || {})[entita3]);
-  if (!comando || typeof root.dmCallHaService !== "function") return false;
-  try {
-    root.navigator?.vibrate?.(10);
-  } catch (_errore) {
-  }
-  Promise.resolve(
-    root.dmCallHaService(comando.dominio, comando.servizio, {
-      ...comando.dati || {},
-      entity_id: entita3
-    })
-  ).catch((errore) => {
-    try {
-      root.edToast?.(
-        `${t("Home Assistant ha rifiutato", "Home Assistant refused")}: ${clean(
-          errore?.message || errore
-        )}`
-      );
-    } catch (_ignora) {
-    }
-  });
-  return true;
-}
-function installaLAggiornamento(tasto) {
-  const entita3 = clean(tasto.dataset.dmCasaInstalla);
-  if (!entita3 || !siComanda(entita3) || typeof root.dmCallHaService !== "function") return false;
-  const parola = tasto.textContent;
-  tasto.disabled = true;
-  tasto.textContent = t("In corso", "Installing");
-  chiediLInstallazione(entita3, () => root.dmCallHaService("update", "install", { entity_id: entita3 })).then(() => root.dmGuardaIlRiavvio?.()).catch((errore) => {
-    tasto.disabled = false;
-    tasto.textContent = parola;
-    diIlRifiuto(errore, { riprova: () => tasto.click?.() });
-  });
-  return true;
-}
-function chiediLInstallazione(entita3, ripiego) {
-  return installaConChiGuarda(entita3, { finestra: root, ripiego });
-}
-function ilRifiutoDetto(errore) {
-  if (perchéNonSiInstalla(errore) === "marketplace") {
-    if (errore?.strada === "utente")
-      return t(
-        "Il Marketplace di Home Assistant installa solo per chi ha accettato il suo avviso, e con l'utente con cui sei entrato non risulta accettato. Apri il Marketplace dal menu di Home Assistant con questo utente, leggi l'avviso e accettalo, poi riprova.",
-        "The Home Assistant Marketplace only installs for people who accepted its warning, and the user you are signed in with has not accepted it. Open the Marketplace from the Home Assistant menu with this user, read the warning and accept it, then try again."
-      );
-    return t(
-      "Da qui l'aggiornamento lo chiede GdAHome con il suo utente di Home Assistant, e il Marketplace vuole l'avviso accettato da chi installa: averlo accettato col tuo utente non basta. Installalo dalla plancia aperta dentro Home Assistant, oppure da Home Assistant: Impostazioni → Aggiornamenti.",
-      "From here the update is requested by GdAHome with its own Home Assistant user, and the Marketplace wants the warning accepted by whoever installs: accepting it with your user is not enough. Install it from the dashboard opened inside Home Assistant, or from Home Assistant: Settings → Updates."
-    );
-  }
-  return `${t("Home Assistant ha rifiutato", "Home Assistant refused")}: ${clean(
-    errore?.message || errore
-  )}`;
-}
-function diIlRifiuto(errore, { riprova = null } = {}) {
-  const detto2 = ilRifiutoDetto(errore);
-  try {
-    if (perchéNonSiInstalla(errore) === "marketplace") {
-      if (errore?.strada === "utente" && typeof root.confirm === "function") {
-        const apri2 = root.confirm(
-          `${detto2}
-
-${t("Aprire il Marketplace adesso?", "Open the Marketplace now?")}`
-        );
-        if (apri2) apriIlMarketplace(root);
-        return detto2;
-      }
-      if (typeof root.confirm === "function") {
-        accettaAnchePerGdAHome(detto2, riprova).catch(() => {
-        });
-        return detto2;
-      }
-      if (typeof root.alert === "function") {
-        root.alert(detto2);
-        return detto2;
-      }
-    }
-    root.edToast?.(detto2);
-  } catch (_ignora) {
-  }
-  return detto2;
-}
-function lAvvisoInParole(testo3) {
-  if (!testo3 || typeof testo3 !== "object") return "";
-  const righe = (quali) => (Array.isArray(quali) ? quali : []).map(clean).filter(Boolean).map((una) => `• ${una}`);
-  const pezzi = [clean(testo3.titolo), clean(testo3.intro)];
-  const rischi = righe(testo3.rischi);
-  if (rischi.length) pezzi.push([clean(testo3.rischiTitolo), ...rischi].join("\n"));
-  const attenzione = righe(testo3.attenzione);
-  if (attenzione.length) pezzi.push([clean(testo3.attenzioneTitolo), ...attenzione].join("\n"));
-  return pezzi.filter(Boolean).join("\n\n");
-}
-async function accettaAnchePerGdAHome(detto2, riprova, {
-  chiedi: chiedi2 = chiediAHomeAssistant,
-  conferma = (testo3) => root.confirm?.(testo3),
-  avvisa: avvisa2 = (testo3) => root.alert?.(testo3),
-  lingua = activeLocale
-} = {}) {
-  let avviso;
-  try {
-    avviso = await chiedi2(
-      { type: "ponte/marketplace/avviso", lingua: clean(lingua()) || "it" },
-      1e4
-    );
-  } catch (errore) {
-    if (clean(errore?.code) === "unauthorized") {
-      avvisa2(
-        `${detto2}
-
-${t(
-          "Accettare l'avviso anche per GdAHome può solo chi amministra la casa: chiedilo a chi amministra, oppure installa da Home Assistant con il tuo utente.",
-          "Only someone who manages the home can accept the warning for GdAHome too: ask them, or install from Home Assistant with your own user."
-        )}`
-      );
-      return "non-amministra";
-    }
-    avvisa2(detto2);
-    return "senza";
-  }
-  if (!avviso?.disponibile) {
-    avvisa2(detto2);
-    return "senza";
-  }
-  if (avviso.accettato !== true) {
-    const testo3 = [
-      detto2,
-      lAvvisoInParole(avviso.testo),
-      clean(avviso.pagina),
-      t(
-        "GdAHome installa con un suo utente di Home Assistant; accettando, permetti a GdAHome di installare e aggiornare dal Marketplace.",
-        "GdAHome installs with its own Home Assistant user; by accepting, you allow GdAHome to install and update from the Marketplace."
-      ),
-      t("Ho letto: accetto anche per GdAHome?", "I have read it: accept for GdAHome too?")
-    ].filter(Boolean).join("\n\n");
-    if (!conferma(testo3)) return "no";
-    let dopo;
-    try {
-      dopo = await chiedi2({ type: "ponte/marketplace/accetta", ho_letto: true }, 15e3);
-    } catch (errore) {
-      avvisa2(
-        `${t("L'avviso non è stato accettato", "The warning was not accepted")}: ${clean(
-          errore?.message || errore
-        )}`
-      );
-      return "senza";
-    }
-    if (dopo?.accettato !== true) {
-      avvisa2(
-        t(
-          "Home Assistant non lo risulta ancora accettato. Riprova fra poco.",
-          "Home Assistant does not show it as accepted yet. Try again in a moment."
-        )
-      );
-      return "senza";
-    }
-  }
-  if (typeof riprova === "function") riprova();
-  return "accettato";
-}
-function onClickElenco(event) {
-  const nodo = doc?.getElementById?.(POPUP);
-  if (!nodo || nodo.hidden) return;
-  const dentro2 = event.target?.closest?.(`#${POPUP}`);
-  if (!dentro2) return;
-  if (event.target.closest("[data-dm-casa-chiudi]") || event.target === nodo) {
-    event.preventDefault();
-    chiudiLElenco();
-    return;
-  }
-  const installa = event.target.closest("[data-dm-casa-installa]");
-  if (installa) {
-    event.preventDefault();
-    installaLAggiornamento(installa);
-    return;
-  }
-  const riavvia = event.target.closest("[data-dm-casa-riavvia]");
-  if (riavvia) {
-    event.preventDefault();
-    riavviaLaCasa(riavvia);
-    return;
-  }
-  const tasto = event.target.closest("[data-dm-casa-spegni]");
-  if (!tasto) return;
-  event.preventDefault();
-  spegni(clean(tasto.dataset.dmCasaSpegni));
-}
-function onClick(event) {
-  const pastiglia = event.target?.closest?.("#dm-casa-riga [data-dm-casa]");
-  if (!pastiglia) return;
-  event.preventDefault();
-  if (clean(pastiglia.dataset.dmCasa) === "posta") {
-    writeJsonIfChanged(CHIAVE_POSTA, postaRitirata(memoriaDellaPosta(), Date.now()), {
-      sync: false
-    });
-    pastiglia.remove();
-    state8.firma = "";
-    if (!doc.querySelector("#dm-casa-riga [data-dm-casa]"))
-      doc.getElementById("dm-casa-riga")?.remove();
-    return;
-  }
-  const chiave = clean(pastiglia.dataset.dmCasa);
-  if (apriLElenco(chiave)) return;
-  const tessera3 = clean(pastiglia.dataset.tessera);
-  if (tessera3) {
-    doc.querySelector(`#dm-widgets [data-dm-widget="${CSS.escape(tessera3)}"]`)?.click();
-    return;
-  }
-  apriLaSchedaDellEntita(pastiglia.dataset.dmEntita);
-}
-var SCHEDA_HOME = "sez0";
-function schedaAperta() {
-  return clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab);
-}
-var NOMI_DELLE_VOCI = () => ({
-  posta: t("Posta", "Mail"),
-  rifiuti: t("Rifiuti", "Waste"),
-  sicurezza: t("Sicurezza", "Security"),
-  /* Porte e finestre dai contatti, e le serrature della tessera Apri porte
-   * (#162): la voce si chiama come quello che la pastiglia dice, perche' le
-   * pastiglie dei passaggi adesso sono tre e due tessere sole. */
-  porteAperte: t("Porte", "Doors"),
-  finestreAperte: t("Finestre", "Windows"),
-  porte: t("Serrature", "Locks"),
-  stampanti: t("Stampanti", "Printers"),
-  aggiornamenti: t("Aggiornamenti", "Updates"),
-  luci: t("Luci", "Lights"),
-  tapparelle: t("Tapparelle", "Shutters"),
-  clima: t("Clima", "Climate"),
-  prese: t("Prese", "Sockets"),
-  media: t("Musica", "Media"),
-  presenza: t("Presenza", "Presence"),
-  temperatura: t("Temperatura", "Temperature"),
-  umidita: t("Umidità", "Humidity"),
-  pioggia: t("Pioggia adesso", "Rain now"),
-  pioggiaOggi: t("Pioggia di oggi", "Rain today")
-});
-var laCasellaDella = (chiave) => LE_CASELLE_DELLA_BARRA.find((una) => una.chiave === chiave);
-var nomeDellaCasella = (chiave) => {
-  const casella = laCasellaDella(chiave);
-  return casella ? t(casella.it, casella.en) : "";
-};
-var esempioDellaCasella = (chiave) => laCasellaDella(chiave)?.esempio ?? "";
-function campoDellaMisura(chiave, valore) {
-  return `<label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
-    nomeDellaCasella(chiave)
-  )}</span>
-      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-misura="${esc(chiave)}" value="${esc(
-    valore
-  )}" placeholder="${esc(
-    esempioDellaCasella(chiave)
-  )}" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-pick-misura="${esc(
-    chiave
-  )}" aria-label="${esc(t("Scegli entità", "Choose entity"))}">🔍</button></span></label>`;
-}
-function campoDellOraDelRitiro(scelta2) {
-  if (!rifiutiInPlancia()) {
-    return `<input type="hidden" data-dm-casa-ritiro value="${esc(scelta2 || "")}">`;
-  }
-  const ore = Array.from({ length: 24 }, (_, ora2) => {
-    const valore = String(ora2);
-    return `<option value="${valore}"${scelta2 === valore ? " selected" : ""}>${esc(
-      `${String(ora2).padStart(2, "0")}:00`
-    )}</option>`;
-  }).join("");
-  return `<label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
-    t("Dopo quest'ora, il ritiro di domani", "After this hour, tomorrow's collection")
-  )}</span>
-      <select class="ed-input" data-dm-casa-ritiro>
-        <option value=""${scelta2 ? "" : " selected"}>${esc(
-    t("Mai: resta il ritiro più vicino", "Never: keep the nearest collection")
-  )}</option>${ore}
-      </select>
-      <small>${esc(
-    t(
-      "Il bidone si mette fuori la sera prima. Scegli l'ora dopo la quale la pastiglia smette di annunciare il ritiro di oggi — ormai passato — e annuncia quello di domani. Se domani non passa nessuno, la pastiglia non compare.",
-      "The bin goes out the evening before. Pick the hour after which the pill stops announcing today's collection — by then already done — and announces tomorrow's instead. If nobody comes tomorrow, the pill does not show up."
-    )
-  )}</small></label>`;
-}
-function rigaDellaMiaMarkup(mia, index) {
-  const entity = clean(mia?.entity);
-  const nome = clean(mia?.nome);
-  const quando2 = clean(mia?.quando);
-  return `<details class="ed-row dm-casa-ed-mia" data-dm-casa-mia="${index}"${entity ? "" : " open"}>
-    <summary class="dm-casa-ed-mia-testa">
-      <span class="ed-row-main"><strong class="ed-row-new">${esc(
-    nome || t("Pastiglia senza nome", "Unnamed pill")
-  )}</strong><small class="ed-row-old mono">${esc(
-    entity || t("nessuna entità", "no entity")
-  )}</small></span>
-      <button type="button" class="ed-del" data-dm-casa-mia-via aria-label="${esc(
-    t("Elimina", "Remove")
-  )}">🗑️</button>
-    </summary>
-    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
-    t("Entità da mostrare", "Entity to show")
-  )}</span>
-      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-mia-campo="entity" value="${esc(
-    entity
-  )}" placeholder="sensor.acqua_serbatoio" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-mia-pick="entity" aria-label="${esc(
-    t("Scegli entità", "Choose entity")
-  )}">🔍</button></span></label>
-    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
-    t("Nome sotto il valore", "Name under the value")
-  )}</span>
-      <span class="ed-form-row"><input class="ed-input" data-dm-casa-mia-campo="nome" value="${esc(
-    nome
-  )}" placeholder="${esc(t("lasciandolo vuoto, quello di Home Assistant", "leave empty for the Home Assistant one"))}"></span></label>
-    <div class="ed-form-row dm-casa-ed-mia-faccia">
-      <input class="ed-input ed-icon-input" data-dm-casa-mia-campo="icona" value="${esc(
-    clean(mia?.icona)
-  )}" placeholder="🌴 / mdi:palm-tree" aria-label="${esc(t("Segno", "Icon"))}">
-      <input class="dm-casa-ed-tinta" type="color" data-dm-casa-mia-campo="tinta" value="${esc(
-    clean(mia?.tinta) || TINTA_MIA
-  )}" aria-label="${esc(t("Colore", "Colour"))}" title="${esc(t("Colore", "Colour"))}">
-    </div>
-    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
-    t("Si vede quando questa entità…", "Show it when this entity…")
-  )}</span>
-      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-mia-campo="quando" value="${esc(
-    quando2
-  )}" placeholder="input_boolean.vacanze" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-mia-pick="quando" aria-label="${esc(
-    t("Scegli entità", "Choose entity")
-  )}">🔍</button></span></label>
-    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
-    t("…è in questo stato", "…is in this state")
-  )}</span>
-      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-mia-campo="stato" value="${esc(
-    clean(mia?.stato)
-  )}" placeholder="${esc(STATO_DI_SERIE)}" autocomplete="off" spellcheck="false"></span>
-      <small>${esc(
-    t(
-      "Lasciando vuota la prima casella la pastiglia si vede sempre. Indicandola, si vede solo mentre quell'entità sta nello stato scritto qui — «on» per un interruttore acceso, che è quello che vale se non scrivi niente.",
-      "Leave the first box empty and the pill always shows. Name an entity and it only shows while that entity is in the state written here — «on» for a switch that is on, which is what applies if you write nothing."
-    )
-  )}</small></label>
-  </details>`;
-}
-function mieMarkup(config) {
-  const righe = config.mie.map((mia, index) => rigaDellaMiaMarkup(mia, index)).join("");
-  return `<div class="ed-sec-title dm-casa-ed-sep">✨ ${esc(
-    t("Le tue entità nella fascia", "Your own entities in the bar")
-  )}</div>
-    <div class="ed-intro">${esc(
-    t(
-      "Oltre a quelle che la casa annuncia da sé, puoi metterne di tue: l'acqua del serbatoio, i giorni al prossimo tagliando, quanto manca a una consegna. Stanno accanto alle cose accese, prima delle misure, e ognuna può comparire solo quando serve — per esempio solo mentre la modalità vacanze è attiva.",
-      "Besides the ones the house announces by itself, you can add your own: the water in the tank, the days to the next service, how long until a delivery. They sit next to what is on, before the measurements, and each one can show up only when it matters — for instance only while holiday mode is on."
-    )
-  )}</div>
-    <div class="ed-list dm-casa-ed-mie">${righe || `<div class="ed-empty">${esc(t("Nessuna entità aggiunta", "No entity added"))}</div>`}</div>
-    ${config.mie.length >= QUANTE_MIE ? (
-    /* Il numero sta FUORI dalla frase: una chiave con un valore dentro
-     * cambia col valore e non sta in nessun catalogo — e' lo stesso
-     * motivo per cui «2 luci accese» e' diventato un numero e una
-     * parola. */
-    `<div class="ed-empty">${esc(
-      t("Il massimo è", "The most you can have is")
-    )} ${QUANTE_MIE} — ${esc(
-      t(
-        "la fascia scorre, ma le prime pastiglie sono quelle che la casa annuncia da sé.",
-        "the bar scrolls, but the first pills are the ones the house announces by itself."
-      )
-    )}</div>`
-  ) : `<button type="button" class="ed-btn-add" data-dm-casa-mia-piu>＋ ${esc(
-    t("Aggiungi un'entità", "Add an entity")
-  )}</button>`}`;
-}
-function pannelloMarkup() {
-  const config = configurazione2();
-  const nomi2 = NOMI_DELLE_VOCI();
-  const righe = VOCI_DELLA_BARRA.map((voce2) => {
-    const etichetta = nomi2[voce2.chiave] || voce2.chiave;
-    return `<label class="ed-row dm-casa-ed-riga">
-      <span class="dm-casa-ed-ic" aria-hidden="true">${oggettoWidget(
-      voce2.chiave,
-      "",
-      `casa-ed-${voce2.chiave}`
-    )}</span>
-      <span class="ed-row-main"><strong class="ed-row-new">${esc(etichetta)}</strong></span>
-      <input type="checkbox" data-dm-casa-voce="${esc(voce2.chiave)}"${config.voci[voce2.chiave] ? " checked" : ""}>
-    </label>`;
-  }).join("");
-  return `<div class="ed-sec-title">🏠 ${esc(
-    t(IL_RIQUADRO_IN_ITALIANO, IL_RIQUADRO_IN_INGLESE)
-  )}</div>
-    <div class="ed-intro">${esc(
-    t(
-      "Una riga di pastiglie sotto il meteo, con quello che conta adesso: il ritiro di oggi o domani, quante luci sono rimaste accese, quante finestre sono aperte. Compare solo quello che ha qualcosa da dire — nessuna luce accesa, nessuna pastiglia — e toccando una pastiglia si apre la tessera che racconta il resto.",
-      "A row of pills under the weather, with what matters right now: today's or tomorrow's collection, how many lights were left on, how many windows are open. Only what has something to say shows up — no lights on, no pill — and tapping a pill opens the tile that tells the rest."
-    )
-  )}</div>
-    <div class="dm-casa-ed-list">${righe}</div>
-    ${campoDellOraDelRitiro(config.rifiutiDalleOre)}
-    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
-    nomeDellaCasella("posta")
-  )}</span>
-      <span class="ed-form-row"><input id="dm-casa-posta" class="ed-input mono" data-dm-casa-posta value="${esc(
-    config.posta
-  )}" placeholder="${esc(
-    esempioDellaCasella("posta")
-  )}" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-pick aria-label="${esc(
-    t("Scegli entità", "Choose entity")
-  )}">🔍</button></span>
-      <small>${esc(
-    t(
-      "Un contatto sulla cassetta: quando il postino apre lo sportello la pastiglia della posta compare, si muove per farsi notare e resta lì finché qualcuno non la tocca. La posta arriva mentre non si guarda, quindi non basta un lampo di due secondi.",
-      "A contact on the mailbox: when the postman opens the flap the mail pill appears, moves to be noticed and stays there until somebody taps it. Mail arrives while nobody is looking, so a two-second flash is no use."
-    )
-  )}</small></label>
-    ${campoDellaMisura("temperatura", config.temperatura)}
-    ${campoDellaMisura("umidita", config.umidita)}
-    ${campoDellaMisura("pioggia", config.pioggia)}
-    ${campoDellaMisura("pioggiaOggi", config.pioggiaOggi)}
-    <div class="ed-intro">${esc(
-    t(
-      "Quattro sensori scelti da te: quelli che leggi per decidere, non una media della casa. Il tipico è quello fuori, con cui ci si regola per i clima interni. L'unità la dice Home Assistant, e un sensore che non indichi è una pastiglia che non compare.",
-      "Four sensors of your choosing: the ones you actually read to decide, not a house average. The typical one is outdoors, the one you go by for the indoor units. The unit comes from Home Assistant, and a sensor you do not name is a pill that does not show up."
-    )
-  )}</div>
-    <div class="ed-intro">${esc(
-    t(
-      "I due della pioggia servono a chi ha una stazione meteo: quanto sta venendo giù adesso e quanti millimetri sono caduti oggi. Sono anche quelli che guarda l'irrigazione — se il terreno l'ha già bagnato la pioggia, la pagina Irrigazione lo dice e propone di saltare il giro — quindi si scrivono qui una volta sola.",
-      "The two rain ones are for those with a weather station: how hard it is coming down now, and how many millimetres fell today. They are also the ones irrigation looks at — if the rain has already watered the ground, the Irrigation page says so and offers to skip the run — so you name them here once."
-    )
-  )}</div>
-    ${mieMarkup(config)}
-    <button type="button" class="ed-save-btn" data-dm-casa-salva>💾 ${esc(
-    t("Salva la barra", "Save the bar")
-  )}</button>`;
-}
-function ensurePannelloDellaBarra(body = doc?.getElementById?.("ed-body")) {
-  if (!body) return false;
-  let pannello = body.querySelector(":scope > [data-dm-casa-pannello]");
-  if (schedaAperta() !== SCHEDA_HOME) {
-    pannello?.remove();
-    return false;
-  }
-  const firma = JSON.stringify(configurazione2());
-  if (pannello && pannello.dataset.dmFirma === firma) return true;
-  if (!pannello) {
-    pannello = doc.createElement("div");
-    pannello.className = "dm-casa-ed";
-    pannello.dataset.dmCasaPannello = "true";
-  }
-  pannello.dataset.dmFirma = firma;
-  pannello.innerHTML = pannelloMarkup();
-  if (pannello.parentElement !== body) body.append(pannello);
-  return true;
-}
-function quelloCheDiceIlPannello(pannello) {
-  const voci2 = {};
-  for (const casella of pannello.querySelectorAll("[data-dm-casa-voce]"))
-    voci2[clean(casella.dataset.dmCasaVoce)] = casella.checked;
-  const misure = {};
-  for (const casella of pannello.querySelectorAll("[data-dm-casa-misura]"))
-    misure[clean(casella.dataset.dmCasaMisura)] = clean(casella.value);
-  const mie = [];
-  for (const riga2 of pannello.querySelectorAll("[data-dm-casa-mia]")) {
-    const mia = {};
-    for (const casella of riga2.querySelectorAll("[data-dm-casa-mia-campo]"))
-      mia[clean(casella.dataset.dmCasaMiaCampo)] = clean(casella.value);
-    mie.push(mia);
-  }
-  return {
-    voci: voci2,
-    posta: clean(pannello.querySelector("[data-dm-casa-posta]")?.value),
-    rifiutiDalleOre: clean(pannello.querySelector("[data-dm-casa-ritiro]")?.value),
-    mie,
-    ...misure
-  };
-}
-function salvaLaBarra(detto2) {
-  const prima = configurazione2();
-  writeJsonIfChanged(CHIAVE_BARRA, normalizzaBarra(detto2));
-  if (clean(detto2.posta) !== prima.posta) writeJsonIfChanged(CHIAVE_POSTA, {}, { sync: false });
-  ensurePannelloDellaBarra();
-}
-function onClickPannello(event) {
-  const pannello = event.target?.closest?.("[data-dm-casa-pannello]");
-  if (!pannello) return;
-  if (event.target.closest("[data-dm-casa-pick]")) {
-    event.preventDefault();
-    root.wzPickEntity?.(pannello.querySelector("[data-dm-casa-posta]"));
-    return;
-  }
-  const scegliMisura = event.target.closest("[data-dm-casa-pick-misura]");
-  if (scegliMisura) {
-    event.preventDefault();
-    const chiave = clean(scegliMisura.dataset.dmCasaPickMisura);
-    root.wzPickEntity?.(pannello.querySelector(`[data-dm-casa-misura="${CSS.escape(chiave)}"]`));
-    return;
-  }
-  const scegliMia = event.target.closest("[data-dm-casa-mia-pick]");
-  if (scegliMia) {
-    event.preventDefault();
-    const campo = clean(scegliMia.dataset.dmCasaMiaPick);
-    root.wzPickEntity?.(
-      scegliMia.closest("[data-dm-casa-mia]")?.querySelector(`[data-dm-casa-mia-campo="${CSS.escape(campo)}"]`)
-    );
-    return;
-  }
-  if (event.target.closest("[data-dm-casa-mia-piu]")) {
-    event.preventDefault();
-    const detto2 = quelloCheDiceIlPannello(pannello);
-    detto2.mie.push({ tinta: TINTA_MIA });
-    salvaLaBarra(detto2);
-    return;
-  }
-  const togliMia = event.target.closest("[data-dm-casa-mia-via]");
-  if (togliMia) {
-    event.preventDefault();
-    const riga2 = togliMia.closest("[data-dm-casa-mia]");
-    const quale = Number(riga2?.dataset.dmCasaMia);
-    const detto2 = quelloCheDiceIlPannello(pannello);
-    if (Number.isInteger(quale) && quale >= 0 && quale < detto2.mie.length) {
-      detto2.mie.splice(quale, 1);
-      salvaLaBarra(detto2);
-    }
-    return;
-  }
-  if (!event.target.closest("[data-dm-casa-salva]")) return;
-  event.preventDefault();
-  salvaLaBarra(quelloCheDiceIlPannello(pannello));
-  root.edToast?.(t("💾 Barra salvata", "💾 Bar saved"));
-}
-function stile() {
-  return `
-    /* La riga va a capo, non fuori pagina (#400).
-       «Nella home in alto quando fa vedere le cose accese o attive va oltre
-       pagina a destra e devi scorrere per vederle. Sarebbe carino che andasse
-       a capo e utilizzasse X righe che servono per far vedere.»
-
-       Era un nastro che scorreva di lato, senza andare a capo. Uno
-       scorrimento orizzontale in cima a una pagina che scorre in verticale non
-       lo trova nessuno — non c'era nemmeno la barra, nascosta apposta — e
-       quello che stava oltre il bordo destro era, di fatto, quello che non
-       esisteva. Il riepilogo di cosa e' acceso in casa e' la prima cosa che si
-       guarda: nasconderne meta' e' peggio che tenerlo alto due righe.
-
-       Le pastiglie adesso possono anche stringersi: il testo
-       taglia gia' con i puntini, e cosi' ne sta di piu' per riga invece di
-       andare a capo dopo la prima. */
-    /* Una fascia sola, non sei etichette in fila.
-       «La barra dei dispositivi sotto meteo non mi convince proprio.» Erano
-       ovali sciolti sul fondo della pagina, sotto una card del meteo che e'
-       un rettangolo bianco pieno: sembravano avanzi, non una parte.
-       Adesso e' una fascia come quella — stesso bianco, stesso raggio, stessa
-       ombra — e le voci ci stanno dentro come le pastiglie del meteo stanno
-       dentro la sua. Due fasce una sopra l'altra, e si leggono come una cosa
-       sola.
-
-       ── Una riga sola, che scorre da sola ────────────────────────────────
-       «La barra sotto al meteo deve essere su una riga: da smartphone, se non
-       entra, la devi rendere scorrevole o che scorre lei automaticamente.»
-
-       E' la marcia indietro sulla #400 — «va oltre pagina a destra e devi
-       scorrere per vederle, sarebbe carino che andasse a capo» — e non e' un
-       ripensamento a vuoto: l'obiezione di allora era che uno scorrimento
-       orizzontale, in cima a una pagina che scorre in verticale, non lo trova
-       nessuno, e quello che stava oltre il bordo era di fatto quello che non
-       esisteva. Adesso quell'obiezione cade, perche' non c'e' piu' niente da
-       trovare: se le pastiglie non entrano, la fascia deriva da sola avanti e
-       indietro e te le porta davanti una per una.
-
-       La deriva si ferma appena qualcuno la tocca — chi ha preso in mano la
-       fascia comanda lui — e non parte affatto per chi ha chiesto meno
-       animazioni. Il velo sul bordo dice che c'e' altro anche da ferma. */
-    /* La corsia: gli avvisi e la fascia, sulla stessa riga. Gli avvisi non si
-       stringono, perche' un avviso illeggibile non e' un
-       avviso; la fascia prende quello che resta e dentro scorre da se'. Sotto
-       i 560 pixel restano sulla stessa riga lo stesso.
-
-       Li' vanno una sopra l'altra: e' stato provato, ed e' sbagliato. Due
-       righe alte 115 pixel per dire quello che ne vuole 60, e soprattutto due
-       cose che si leggono insieme — cosa chiede attenzione adesso, cosa sta
-       facendo la casa — messe a distanza. Sul telefono l'avviso si stringe
-       quel tanto che basta (il suo numero non si tocca, se ne accorcia la
-       parolina sotto) e la fascia accanto prende quello che resta: una
-       pastiglia intera, e le altre le porta la deriva, che e' il suo mestiere.
-       Misurato a 360, 390, 414 e 430 pixel. */
-    .dm-casa-fascia{
-      display:flex;align-items:stretch;gap:10px;
-      margin:0 0 18px;max-width:100%;min-width:0}
-    .dm-casa-fascia:empty{display:none}
-    .dm-casa-fascia > #dm-casa-riga{flex:0 1 auto;min-width:0;margin:0}
-    @media (max-width:560px){
-      .dm-casa-fascia > #dm-casa-riga{flex:1 1 0;min-width:0;max-width:none}}
-    #dm-casa-riga{
-      display:block;overflow:hidden;
-      /* Stretta quanto quello che dice: una casa tranquilla ha due voci, e una
-         fascia larga tutta la pagina con due voci dentro e' mezza fascia
-         vuota. Cresce con quello che ha da dire, e al massimo arriva al bordo
-         come la card del meteo. */
-      width:fit-content;max-width:100%;
-      margin:0 0 18px;padding:6px;
-      border-radius:20px;
-      border:1px solid var(--card-border,rgba(15,23,42,.07));
-      background:var(--card-bg,#fff);
-      box-shadow:0 6px 18px -12px rgba(15,23,42,.28)}
-    #dm-casa-riga:not(:has([data-dm-casa])){display:none}
-    /* Il nastro: le pastiglie in fila, larghe quanto vogliono. E' lui che si
-       muove, e lo muove il foglio — nessun timer sposta niente. */
-    .dm-casa-nastro{
-      display:flex;flex-wrap:nowrap;align-items:stretch;gap:2px;width:max-content}
-    /* Va avanti e torna, e si ferma un attimo ai due capi: alternate piu' la
-       curva morbida. La strada e il tempo li ha misurati la sezione — il foglio
-       non sa quanto sono larghe le pastiglie. */
-    #dm-casa-riga[data-dm-deriva="true"] .dm-casa-nastro{
-      animation:dm-casa-deriva var(--dm-casa-durata,12s) ease-in-out infinite alternate}
-    /* La corsa sporge di un velo ai due capi, e il velo e' la sfumatura qui
-       sotto: lo stesso numero, preso dalla stessa variabile. Dove il nastro si
-       ferma, la pastiglia che si stava aspettando resta in chiaro invece che
-       mezza sotto la sfumatura — era quello il «tagliata ai lati».
-       La strada la conta la sezione col velo dentro, perche' la durata si
-       calcola sulla distanza e la velocita' deve restare quella. */
-    @keyframes dm-casa-deriva{
-      from{translate:var(--dm-casa-velo,0px)}
-      to{translate:calc(var(--dm-casa-velo,0px) - var(--dm-casa-strada,0px))}}
-    /* Chi ci mette il dito o il puntatore sopra comanda lui: la fascia si ferma
-       e si legge. Riprende quando lo si toglie. */
-    #dm-casa-riga:hover .dm-casa-nastro,
-    #dm-casa-riga:active .dm-casa-nastro,
-    #dm-casa-riga:focus-within .dm-casa-nastro{animation-play-state:paused}
-    /* Le sfumature ai due bordi dicono «continua»: si accendono solo quando
-       c'e' davvero qualcosa fuori. */
-    #dm-casa-riga[data-dm-deriva="true"]{
-      mask-image:linear-gradient(to right,transparent 0,#000 var(--dm-casa-velo,0px),#000 calc(100% - var(--dm-casa-velo,0px)),transparent 100%);
-      -webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--dm-casa-velo,0px),#000 calc(100% - var(--dm-casa-velo,0px)),transparent 100%)}
-    @media (prefers-reduced-motion:reduce){
-      /* Chi ha chiesto meno animazioni si trascina la fascia a mano: e' l'unico
-         caso in cui torna a scorrere invece di derivare. E fermo il nastro, il
-         velo se lo deve guadagnare lo scorrimento — il nastro si allarga di un
-         velo per parte, e chi trascina porta la prima e l'ultima pastiglia
-         fuori dalla sfumatura come fa la deriva. Senza, qui restavano tagliate
-         davvero: a mano non si sporge. */
-      #dm-casa-riga[data-dm-deriva="true"] .dm-casa-nastro{
-        animation:none;padding-inline:var(--dm-casa-velo,0px)}
-      #dm-casa-riga[data-dm-deriva="true"]{overflow-x:auto;scrollbar-width:none}
-      #dm-casa-riga[data-dm-deriva="true"]::-webkit-scrollbar{display:none}}
-
-    /* Ogni voce: il disegno nel suo riquadro tinto, la parola grossa e sotto
-       la micro-etichetta maiuscola spaziata. E' la coppia con cui parla tutta
-       la plancia — il numero grande e la parolina sotto, come sulle tessere e
-       sul carico del MiniPC — e averla uguale per tutte e' quello che tiene
-       insieme la fascia. */
-    .dm-casa-pastiglia{
-      --dm-casa-tinta:#64748b;
-      display:inline-flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0;
-      padding:7px 14px 7px 8px;border-radius:15px;cursor:pointer;
-      border:0;background:transparent;color:var(--text,#0f172a);font:inherit;
-      text-align:left;max-width:min(70vw,300px);
-      transition:background-color .18s ease,transform .18s ease}
-    .dm-casa-pastiglia:hover{
-      background:color-mix(in srgb,var(--dm-casa-tinta) 9%,transparent)}
-    .dm-casa-pastiglia:active{transform:scale(.97)}
-    .dm-casa-chip{
-      display:grid;place-items:center;flex:0 0 auto;width:32px;height:32px;
-      border-radius:11px;line-height:1;
-      background:color-mix(in srgb,var(--dm-casa-tinta) 14%,transparent);
-      color:var(--dm-casa-tinta)}
-    .dm-casa-chip svg{width:19px;height:19px;display:block}
-    .dm-casa-emoji{font-size:17px;line-height:1}
-    .dm-casa-testo{display:flex;flex-direction:column;gap:1px;min-width:0}
-    .dm-casa-testa{
-      font-size:16px;font-weight:800;line-height:1.15;letter-spacing:-.015em;
-      font-variant-numeric:tabular-nums;
-      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .dm-casa-coda{
-      font-size:9.5px;font-weight:800;line-height:1.2;
-      letter-spacing:.11em;text-transform:uppercase;
-      color:var(--text-dim,#94a3b8);
-      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-    /* La posta e l'antifurto che suona sono notizie, non descrizioni: si
-       accendono di colore e la posta si muove finche' non la si tocca. */
-    .dm-casa-pastiglia[data-avviso="true"]{
-      --dm-casa-tinta:#dc2626;
-      background:color-mix(in srgb,#dc2626 10%,transparent)}
-    .dm-casa-pastiglia[data-avviso="true"] .dm-casa-testa{color:#b91c1c}
-    .dm-casa-pastiglia[data-avviso="true"] .dm-casa-coda{color:#dc2626}
-    .dm-casa-pastiglia[data-dm-casa="posta"]{
-      --dm-casa-tinta:#2563eb;
-      background:color-mix(in srgb,#2563eb 10%,transparent);
-      animation:dmPostaChiama 2.4s ease-in-out infinite}
-    .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-testa{color:#1d4ed8}
-    .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-coda{color:#2563eb}
-    .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-chip{
-      animation:dmPostaSbatte 2.4s ease-in-out infinite}
-    @keyframes dmPostaChiama{
-      0%,72%,100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}
-      82%{box-shadow:0 0 0 6px rgba(37,99,235,.16)}
-      92%{box-shadow:0 0 0 11px rgba(37,99,235,0)}}
-    @keyframes dmPostaSbatte{
-      0%,66%,100%{transform:translateY(0) rotate(0)}
-      74%{transform:translateY(-3px) rotate(-11deg)}
-      82%{transform:translateY(-3px) rotate(11deg)}
-      90%{transform:translateY(0) rotate(0)}}
-    @media (prefers-reduced-motion:reduce){
-      .dm-casa-pastiglia[data-dm-casa="posta"],
-      .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-chip{animation:none}}
-    html[data-theme="dark"] #dm-casa-riga{
-      box-shadow:none;border-color:var(--card-border,rgba(148,163,184,.16))}
-    html[data-theme="dark"] .dm-casa-pastiglia[data-avviso="true"] .dm-casa-testa{color:#fca5a5}
-    html[data-theme="dark"] .dm-casa-pastiglia[data-avviso="true"] .dm-casa-coda{color:#f87171}
-    html[data-theme="dark"] .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-testa{color:#bfdbfe}
-    html[data-theme="dark"] .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-coda{color:#93c5fd}
-    /* L'elenco di cosa e' acceso: la finestra e' vestita con le classi del
-       guscio — «modal-wrapper», «modal-card», «detail-row» — e qui si scrive
-       solo quello che e' suo: la riga, com'e' adesso, e il tasto che spegne. */
-    #dm-casa-popup .dm-casa-elenco{display:grid;gap:8px}
-    #dm-casa-popup .dm-casa-voce{display:flex;align-items:center;gap:10px}
-    #dm-casa-popup .dm-casa-voce .d-info{min-width:0;flex:1;overflow:hidden}
-    /* Il nome per intero, anche a capo: «non entrano i nomi». Una riga sola
-       con i puntini toglieva proprio la parte che distingue una lampada
-       dall'altra, e qui il nome e' l'unica cosa che si legge. */
-    #dm-casa-popup .dm-casa-voce .d-name{
-      overflow-wrap:anywhere;font-size:14px;font-weight:800}
-    /* Com'e' adesso: una pastiglia, non una riga di testo.
-       Prende il colore della cosa che si sta guardando — lo stesso accento
-       della tessera, che la finestra si mette addosso quando si apre — e il
-       puntino davanti si vede prima della parola. Chi non risponde resta
-       grigio: e' l'unico stato che non e' una notizia sulla casa. */
-    #dm-casa-popup .dm-casa-stato{
-      flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
-      padding:6px 12px;border-radius:999px;
-      font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;
-      color:var(--dm-widget-accent,#0ea5e9);
-      background:color-mix(in srgb,var(--dm-widget-accent,#0ea5e9) 13%,transparent);
-      box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dm-widget-accent,#0ea5e9) 24%,transparent)}
-    #dm-casa-popup .dm-casa-stato i{
-      width:7px;height:7px;border-radius:50%;background:currentColor;
-      box-shadow:0 0 0 3px color-mix(in srgb,currentColor 20%,transparent)}
-    #dm-casa-popup .dm-casa-stato[data-dm-muta="true"]{
-      color:var(--text-dim,#64748b);
-      background:color-mix(in srgb,var(--text-dim,#64748b) 12%,transparent);
-      box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text-dim,#64748b) 20%,transparent)}
-    /* La riga resta una riga anche sul telefono: il nome va a capo dentro il
-       suo posto — puo' farlo, e' scritto qui sopra — e la pastiglia col tasto
-       restano a destra, in mezzo. Mandandoli a capo si otteneva una riga col
-       nome e sotto una fila vuota a sinistra: peggio di quello che si voleva
-       evitare. */
-    #dm-casa-popup .dm-casa-spegni{
-      flex:0 0 auto;border:0;cursor:pointer;padding:9px 14px;border-radius:11px;
-      font:inherit;font-size:11px;font-weight:900;letter-spacing:.06em;
-      text-transform:uppercase;
-      background:rgba(225,29,72,.14);color:#e11d48}
-    #dm-casa-popup .dm-casa-spegni:active{transform:scale(.96)}
-    html[data-theme="dark"] #dm-casa-popup .dm-casa-spegni{
-      background:rgba(248,113,113,.18);color:#fca5a5}
-    /* «Installa» non e' «Spegni»: verde, il colore di una cosa da fare. */
-    #dm-casa-popup .dm-casa-spegni[data-dm-casa-installa]{background:#16a34a;color:#fff}
-    #dm-casa-popup .dm-casa-spegni[data-dm-casa-installa]:disabled{opacity:.6;cursor:default}
-    html[data-theme="dark"] #dm-casa-popup .dm-casa-spegni[data-dm-casa-installa]{background:#22c55e;color:#052e16}
-    #dm-casa-popup .dm-casa-voce .d-sub{margin-top:2px;font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
-    #ed-body .dm-casa-ed{display:block;margin-top:18px}
-    #ed-body .dm-casa-ed-list{display:grid;gap:6px;margin-bottom:12px}
-    #ed-body .dm-casa-ed-riga{display:flex!important;align-items:center;gap:10px;padding:8px 12px!important;cursor:pointer}
-    #ed-body .dm-casa-ed-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;font-size:17px}
-    #ed-body .dm-casa-ed-ic .dm-oggetto{width:24px;height:24px;display:block}
-    #ed-body .dm-casa-ed-campo{display:block;margin-bottom:12px}
-    /* Le pastiglie scelte a mano (#7): una riga per pastiglia, chiusa finche'
-       non la si apre. Il tasto che la toglie sta nella testa, dove sta in
-       tutti gli altri elenchi della scheda. */
-    #ed-body .dm-casa-ed-sep{margin-top:20px}
-    #ed-body .dm-casa-ed-mie{display:grid;gap:8px;margin-bottom:12px}
-    #ed-body .dm-casa-ed-mia{display:block!important;padding:0!important}
-    #ed-body .dm-casa-ed-mia-testa{display:flex;align-items:center;gap:10px;
-      padding:10px 12px;cursor:pointer;list-style:none}
-    #ed-body .dm-casa-ed-mia-testa::-webkit-details-marker{display:none}
-    #ed-body .dm-casa-ed-mia-testa .ed-row-main{flex:1 1 auto;min-width:0}
-    #ed-body .dm-casa-ed-mia[open] .dm-casa-ed-mia-testa{
-      border-bottom:1px solid var(--dm-editor-border,rgba(148,163,184,.28))}
-    #ed-body .dm-casa-ed-mia > .dm-casa-ed-campo,
-    #ed-body .dm-casa-ed-mia > .dm-casa-ed-mia-faccia{margin:12px 12px 0}
-    #ed-body .dm-casa-ed-mia > :last-child{margin-bottom:12px}
-    #ed-body .dm-casa-ed-mia-faccia{display:flex;align-items:center;gap:8px}
-    #ed-body .dm-casa-ed-mia-faccia .ed-icon-input{flex:1 1 auto;min-width:0}
-    /* La casella del colore e' un quadrato, non un campo di testo largo
-       quanto la riga: quello che si sceglie li' e' una tinta sola. */
-    #ed-body .dm-casa-ed-tinta{flex:0 0 44px;width:44px;height:38px;padding:2px;
-      border:1px solid var(--dm-editor-border,rgba(148,163,184,.28));border-radius:10px;
-      background:transparent;cursor:pointer}
-  `;
-}
-function installComeStaLaCasa() {
-  if (!doc || state8.installed) return false;
-  state8.installed = true;
-  installStyle("dm-come-sta-la-casa", stile());
-  doc.addEventListener("click", onClick);
-  doc.addEventListener("click", onClickElenco);
-  doc.addEventListener("click", onClickPannello);
-  doc.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape" && state8.elenco) chiudiLElenco();
-  });
-  onEditorRedraw("__dmComeStaLaCasa", () => ensurePannelloDellaBarra());
-  return true;
-}
-
 // src/core/ordine-dei-blocchi.js
 var CHIAVE_ORDINE_BLOCCHI = "cd_home_blocchi";
 var BLOCCO_DEL_METEO = "meteo";
@@ -7690,9 +5505,9 @@ function conIlBloccoInPrimoPiano(salvato, nome) {
 }
 
 // src/sections/weather-in-masthead-section.js
-var KEY11 = "__DASHBOARDMODERN_WEATHER_MASTHEAD__";
+var KEY10 = "__DASHBOARDMODERN_WEATHER_MASTHEAD__";
 var STYLE_ID4 = "dm-weather-masthead-style";
-var state9 = root[KEY11] ||= { installed: false, observer: null };
+var state8 = root[KEY10] ||= { installed: false, observer: null };
 var STILE = `
 /* L'intestazione diventa tre parti: il nome, il meteo, lo stato del ponte.
    Il meteo si prende lo spazio che avanza in mezzo. */
@@ -8041,8 +5856,8 @@ function ripara() {
   if (!header) return;
   unaSolaPaginaAperta();
   const attiva = doc?.querySelector?.(".page.active");
-  const tornata = attiva?.id === "page-home" && Boolean(state9.ultima) && state9.ultima !== "page-home";
-  if (attiva?.id) state9.ultima = attiva.id;
+  const tornata = attiva?.id === "page-home" && Boolean(state8.ultima) && state8.ultima !== "page-home";
+  if (attiva?.id) state8.ultima = attiva.id;
   if (attiva?.id === "page-home" && header.style.display === "none") {
     header.style.display = "";
   }
@@ -8170,16 +5985,16 @@ function montaFlagMeteo() {
   return true;
 }
 function installWeatherInMasthead() {
-  if (state9.installed) return false;
+  if (state8.installed) return false;
   if (!doc?.querySelector) return false;
   installStyle(STYLE_ID4, STILE);
   sposta();
   const osserva = () => {
-    if (state9.observer) return;
+    if (state8.observer) return;
     const page = doc.getElementById?.("page-home");
     if (page && typeof root.MutationObserver === "function") {
-      state9.observer = new root.MutationObserver(() => sposta());
-      state9.observer.observe(page, { childList: true });
+      state8.observer = new root.MutationObserver(() => sposta());
+      state8.observer.observe(page, { childList: true });
     }
   };
   osserva();
@@ -8210,16 +6025,16 @@ function installWeatherInMasthead() {
     },
     true
   );
-  state9.stopLocale = onLocaleChange(() => {
+  state8.stopLocale = onLocaleChange(() => {
     const meteo3 = doc?.querySelector?.(".weather-widget");
     if (meteo3) avvolgiLeParole(meteo3);
   });
-  state9.installed = true;
+  state8.installed = true;
   return true;
 }
 
 // src/core/la-card-del-meteo.js
-var clean4 = (value) => String(value ?? "").trim();
+var clean2 = (value) => String(value ?? "").trim();
 var SEGNI = Object.freeze({
   "clear-night": "🌙",
   cloudy: "☁️",
@@ -8238,21 +6053,21 @@ var SEGNI = Object.freeze({
   "windy-variant": "💨"
 });
 function segnoDelTempo(condizione) {
-  return SEGNI[clean4(condizione).toLowerCase()] || "☀️";
+  return SEGNI[clean2(condizione).toLowerCase()] || "☀️";
 }
-var numero4 = (valore) => {
+var numero2 = (valore) => {
   if (valore === null || valore === void 0 || String(valore).trim() === "") return null;
   const letto = Number(valore);
   return Number.isFinite(letto) ? letto : null;
 };
 function voce(previsione) {
-  const quando2 = Date.parse(clean4(previsione?.datetime));
+  const quando2 = Date.parse(clean2(previsione?.datetime));
   if (!Number.isFinite(quando2)) return null;
   return {
     quando: quando2,
-    condizione: clean4(previsione?.condition),
-    alta: numero4(previsione?.temperature),
-    bassa: numero4(previsione?.templow)
+    condizione: clean2(previsione?.condition),
+    alta: numero2(previsione?.temperature),
+    bassa: numero2(previsione?.templow)
   };
 }
 var stessoGiorno = (uno, due2) => {
@@ -8301,8 +6116,8 @@ body.dark-theme ${selettore}{
 }
 
 // src/sections/la-card-del-meteo-section.js
-var KEY12 = "__DASHBOARDMODERN_CARD_DEL_METEO__";
-var state10 = root[KEY12] ||= {
+var KEY11 = "__DASHBOARDMODERN_CARD_DEL_METEO__";
+var state9 = root[KEY11] ||= {
   installed: false,
   previsioni: [],
   chieste: 0,
@@ -8329,18 +6144,18 @@ function entitaDelMeteo(states = allStates()) {
   return states?.["weather.home"] ? "weather.home" : "";
 }
 function previsioniDeiGiorni() {
-  return Array.isArray(state10.previsioni) ? state10.previsioni : [];
+  return Array.isArray(state9.previsioni) ? state9.previsioni : [];
 }
 function previsioniDeiGiorniFresche(entita3, adesso = Date.now()) {
-  if (!entita3 || state10.chiestePer !== entita3 || state10.inVolo) return null;
-  if (!state10.chieste || adesso - state10.chieste >= RIPOSO) return null;
-  return Array.isArray(state10.previsioni) && state10.previsioni.length ? state10.previsioni : null;
+  if (!entita3 || state9.chiestePer !== entita3 || state9.inVolo) return null;
+  if (!state9.chieste || adesso - state9.chieste >= RIPOSO) return null;
+  return Array.isArray(state9.previsioni) && state9.previsioni.length ? state9.previsioni : null;
 }
 function accogliLePrevisioniDeiGiorni(entita3, previsioni, adesso = Date.now()) {
   if (!entita3 || !Array.isArray(previsioni) || !previsioni.length) return false;
-  state10.chiestePer = entita3;
-  state10.chieste = adesso;
-  state10.previsioni = previsioni;
+  state9.chiestePer = entita3;
+  state9.chieste = adesso;
+  state9.previsioni = previsioni;
   try {
     vestiLaCard();
   } catch (_errore) {
@@ -8348,17 +6163,17 @@ function accogliLePrevisioniDeiGiorni(entita3, previsioni, adesso = Date.now()) 
   return true;
 }
 function chiediLePrevisioni() {
-  if (state10.inVolo) return;
+  if (state9.inVolo) return;
   const entita3 = entitaDelMeteo();
   if (!entita3) return;
   const adesso = Date.now();
-  const stessa = state10.chiestePer === entita3;
-  if (stessa && state10.chieste && adesso - state10.chieste < RIPOSO) return;
-  state10.inVolo = true;
-  state10.chieste = adesso;
+  const stessa = state9.chiestePer === entita3;
+  if (stessa && state9.chieste && adesso - state9.chieste < RIPOSO) return;
+  state9.inVolo = true;
+  state9.chieste = adesso;
   if (!stessa) {
-    state10.chiestePer = entita3;
-    state10.previsioni = [];
+    state9.chiestePer = entita3;
+    state9.previsioni = [];
   }
   chiediAHomeAssistant({
     type: "call_service",
@@ -8369,18 +6184,18 @@ function chiediLePrevisioni() {
     return_response: true
   }).then((risposta) => {
     const previsioni = risposta?.response?.[entita3]?.forecast;
-    state10.previsioni = Array.isArray(previsioni) ? previsioni : [];
+    state9.previsioni = Array.isArray(previsioni) ? previsioni : [];
     vestiLaCard();
   }).catch(() => {
-    state10.previsioni = [];
-    state10.chieste = Date.now() - RIPOSO + RIPROVA;
-    clearTimeout(state10.riprova);
-    state10.riprova = setTimeout(() => {
-      state10.riprova = 0;
+    state9.previsioni = [];
+    state9.chieste = Date.now() - RIPOSO + RIPROVA;
+    clearTimeout(state9.riprova);
+    state9.riprova = setTimeout(() => {
+      state9.riprova = 0;
       chiediLePrevisioni();
     }, RIPROVA);
   }).finally(() => {
-    state10.inVolo = false;
+    state9.inVolo = false;
   });
 }
 function scesoInPagina(riga2) {
@@ -8400,7 +6215,7 @@ function nomeDelGiorno(quando2) {
   }
 }
 function rigaDiOggi(riquadro) {
-  const misure = oggiFraMassimaEMinima(state10.previsioni);
+  const misure = oggiFraMassimaEMinima(state9.previsioni);
   let nodo = riquadro.querySelector(":scope .dm-meteo-oggi");
   if (!misure) {
     nodo?.remove();
@@ -8417,7 +6232,7 @@ function rigaDiOggi(riquadro) {
   if (nodo.innerHTML !== testo3) nodo.innerHTML = testo3;
 }
 function strisciaDeiGiorni(riquadro) {
-  const giorni = giorniCheVengono(state10.previsioni, 4);
+  const giorni = giorniCheVengono(state9.previsioni, 4);
   let nastro = riquadro.querySelector(":scope > .dm-meteo-giorni");
   if (!giorni.length) {
     nastro?.remove();
@@ -8636,8 +6451,8 @@ body .dm-testata-riga[data-dm-meteo="card"] .dm-meteo-giorno-gradi i{
 }
 `;
 function installLaCardDelMeteo() {
-  if (!doc || state10.installed) return false;
-  state10.installed = true;
+  if (!doc || state9.installed) return false;
+  state9.installed = true;
   installStyle("dm-card-del-meteo-style", STILE2);
   const ripassa = () => {
     try {
@@ -8661,1400 +6476,6 @@ if (doc?.readyState === "loading") {
   doc.addEventListener("DOMContentLoaded", installLaCardDelMeteo, { once: true });
 } else {
   senzaCadere(installLaCardDelMeteo);
-}
-
-// src/core/sfoglia-i-media.js
-var pulito4 = (valore) => String(valore ?? "").trim();
-var DOMANDA_SFOGLIA = "media_player/browse_media";
-function laDomandaPerSfogliare(entity, { id = "", tipo = "" } = {}) {
-  const dove = pulito4(entity);
-  if (!dove.includes(".")) return null;
-  const domanda = { type: DOMANDA_SFOGLIA, entity_id: dove };
-  const cercato = pulito4(id);
-  const genere = pulito4(tipo);
-  if (cercato || genere) {
-    domanda.media_content_id = cercato;
-    domanda.media_content_type = genere;
-  }
-  return domanda;
-}
-function laMiniatura(valore) {
-  const grezzo = pulito4(valore);
-  if (!grezzo) return "";
-  if (grezzo.startsWith("/") && !grezzo.startsWith("//")) return grezzo;
-  return /^https?:\/\//i.test(grezzo) ? grezzo : "";
-}
-var DI_DEEZER = /(^|[^a-z])deezer([^a-z]|$)/i;
-var COPERTINA_DI_DEEZER = /^https?:\/\/([a-z0-9-]+\.)*(dzcdn\.net|deezer\.com)\//i;
-function eDiDeezer(grezza) {
-  const id = pulito4(grezza?.media_content_id ?? grezza?.id);
-  if (DI_DEEZER.test(id)) return true;
-  if (COPERTINA_DI_DEEZER.test(pulito4(grezza?.thumbnail ?? grezza?.miniatura))) return true;
-  const titolo = pulito4(grezza?.title ?? grezza?.titolo);
-  return grezza?.can_expand === true && /^deezer$/i.test(titolo);
-}
-function unaVoceDaSfogliare(grezza) {
-  const id = pulito4(grezza?.media_content_id);
-  const tipo = pulito4(grezza?.media_content_type);
-  const sfogliabile = grezza?.can_expand === true && Boolean(id || tipo);
-  const suonabile = grezza?.can_play === true && Boolean(id);
-  if (!sfogliabile && !suonabile) return null;
-  return {
-    id,
-    tipo,
-    classe: pulito4(grezza?.media_class),
-    titolo: pulito4(grezza?.title) || id,
-    miniatura: laMiniatura(grezza?.thumbnail),
-    sfogliabile,
-    suonabile,
-    deezer: eDiDeezer(grezza)
-  };
-}
-function laCartella(risposta) {
-  const figli = Array.isArray(risposta?.children) ? risposta.children : [];
-  const voci2 = figli.map(unaVoceDaSfogliare).filter(Boolean);
-  const cartelle = voci2.filter((voce2) => voce2.sfogliabile);
-  const brani = voci2.filter((voce2) => !voce2.sfogliabile);
-  const suoi2 = Number(risposta?.not_shown);
-  return {
-    id: pulito4(risposta?.media_content_id),
-    tipo: pulito4(risposta?.media_content_type),
-    classe: pulito4(risposta?.media_class),
-    titolo: pulito4(risposta?.title),
-    voci: [...cartelle, ...brani],
-    nonMostrate: (Number.isFinite(suoi2) && suoi2 > 0 ? suoi2 : 0) + (figli.length - voci2.length)
-  };
-}
-var DOMANDA_CERCA = "media_player/search_media";
-var LETTERE_PER_CERCARE = 2;
-function laDomandaPerCercare(entity, testo3) {
-  const dove = pulito4(entity);
-  const cercato = pulito4(testo3).replace(/\s+/g, " ").slice(0, 120);
-  if (!dove.includes(".") || cercato.length < LETTERE_PER_CERCARE) return null;
-  return { type: DOMANDA_CERCA, entity_id: dove, search_query: cercato };
-}
-function iRisultati(risposta, testo3 = "") {
-  const voci2 = Array.isArray(risposta?.result) ? risposta.result : Array.isArray(risposta) ? risposta : [];
-  return laCartella({ children: voci2, title: pulito4(testo3) });
-}
-function ilComandoPerSuonare(entity, voce2, come2 = "subito") {
-  const dove = pulito4(entity);
-  const id = pulito4(voce2?.id);
-  if (!dove.includes(".") || !id || voce2?.suonabile !== true) return null;
-  const dati = { entity_id: dove, media_content_id: id, media_content_type: pulito4(voce2?.tipo) };
-  if (come2 === "coda") dati.enqueue = "add";
-  return { domain: "media_player", service: "play_media", data: dati };
-}
-function ilFiloDallaRadice(titolo = "") {
-  return [{ id: "", tipo: "", titolo: pulito4(titolo) }];
-}
-function ilFiloDopo(filo, voce2) {
-  const passi2 = Array.isArray(filo) ? filo : [];
-  const passo = { id: pulito4(voce2?.id), tipo: pulito4(voce2?.tipo), titolo: pulito4(voce2?.titolo) };
-  if (!passo.id && !passo.tipo) return passi2.length ? passi2 : ilFiloDallaRadice();
-  const stesso = (riga2) => !riga2?.cerca && (passo.id ? pulito4(riga2?.id) === passo.id : !pulito4(riga2?.id) && pulito4(riga2?.tipo) === passo.tipo);
-  const gia = passi2.findIndex(stesso);
-  if (gia >= 0) return passi2.slice(0, gia + 1);
-  return [...passi2, passo];
-}
-function ilFiloFinoA(filo, indice) {
-  const passi2 = Array.isArray(filo) ? filo : [];
-  const dove = Number(indice);
-  if (!Number.isInteger(dove) || dove < 0 || dove >= passi2.length) return passi2;
-  return passi2.slice(0, dove + 1);
-}
-function ilPassoDiAdesso(filo) {
-  const passi2 = Array.isArray(filo) ? filo : [];
-  return passi2.length ? passi2[passi2.length - 1] : { id: "", tipo: "", titolo: "" };
-}
-
-// src/sections/di-chi-e-unentita-section.js
-var TIPO_CATALOGO = "dashboardmodern/integrations/catalog";
-var EVENTO_PIATTAFORME = "dashboardmodern:piattaforme";
-var MAX_PER_RICHIESTA = 500;
-var KEY13 = "__DASHBOARDMODERN_DI_CHI_E__";
-var state11 = root[KEY13] ||= { piattaforme: /* @__PURE__ */ new Map(), chieste: /* @__PURE__ */ new Set() };
-async function chiediAlCatalogo(payload, timeout = 15e3) {
-  try {
-    return await chiediAHomeAssistant(payload, timeout);
-  } catch (errore) {
-    const broker2 = root.DashboardModernEnergyService?.broker;
-    if (typeof broker2?.request !== "function") throw errore;
-    return broker2.request(payload);
-  }
-}
-function piattaformeConosciute() {
-  return Object.fromEntries(state11.piattaforme);
-}
-function annuncia() {
-  try {
-    root.dispatchEvent?.(new CustomEvent(EVENTO_PIATTAFORME));
-  } catch (_errore) {
-  }
-}
-async function scopriLePiattaforme(entityIds = []) {
-  const mancanti = [...new Set((entityIds || []).map(clean).filter(Boolean))].filter(
-    (entity) => !state11.piattaforme.has(entity) && !state11.chieste.has(entity)
-  );
-  if (!mancanti.length) return piattaformeConosciute();
-  for (const entity of mancanti) state11.chieste.add(entity);
-  try {
-    for (let da = 0; da < mancanti.length; da += MAX_PER_RICHIESTA) {
-      const lotto = mancanti.slice(da, da + MAX_PER_RICHIESTA);
-      const risposta = await chiediAlCatalogo({ type: TIPO_CATALOGO, entity_ids: lotto });
-      const righe = Array.isArray(risposta?.entities) ? risposta.entities : [];
-      for (const riga2 of righe) {
-        const entity = clean(riga2?.entity_id);
-        if (entity) state11.piattaforme.set(entity, clean(riga2?.platform));
-      }
-      for (const entity of lotto)
-        if (!state11.piattaforme.has(entity)) state11.piattaforme.set(entity, "");
-    }
-    annuncia();
-  } catch (errore) {
-    for (const entity of mancanti) state11.chieste.delete(entity);
-    root.console?.warn?.("[DashboardModern] di chi è", errore);
-  }
-  return piattaformeConosciute();
-}
-
-// src/sections/media-player-section.js
-var KEY14 = "__DASHBOARDMODERN_MEDIA_PLAYER__";
-var STYLE_ID5 = "dm-media-player-style";
-var state12 = root[KEY14] ||= {
-  installed: false,
-  frame: 0,
-  firma: "",
-  battito: 0,
-  aperto: "",
-  sfoglia: null
-};
-var MEDIA_TAB = "media";
-var PAGINA_MEDIA = "page-media";
-function configurazione3() {
-  return readJson(CHIAVE_MEDIA, []);
-}
-function funzioneAccesa() {
-  const sezioni = readJson("cd_sections", {});
-  return !(sezioni && typeof sezioni === "object" && sezioni[MEDIA_TAB] === false);
-}
-function letture() {
-  return lettureDeiLettori(
-    configurazione3(),
-    allStates(),
-    root.resolveEntity || ((v) => v),
-    piattaformeConosciute()
-  );
-}
-var RICHIEDI_DOPO_MS = 60 * 1e3;
-function imparaLeTv(voci2) {
-  const chieste = state12.chieste ||= /* @__PURE__ */ new Map();
-  const conosciute = piattaformeConosciute();
-  const states = allStates();
-  const adesso = Date.now();
-  const risolvi = (valore) => {
-    try {
-      return clean(root.resolveEntity?.(valore) || valore);
-    } catch (_errore) {
-      return clean(valore);
-    }
-  };
-  const risolte = voci2.map((voce2) => ({
-    entity: risolvi(voce2?.entity),
-    telecomando: voce2?.telecomando ? risolvi(voce2.telecomando) : ""
-  }));
-  const mancanti = entitaDaRiconoscere(risolte, states).filter(
-    (entity) => states?.[entity] && !(entity in conosciute) && adesso - (chieste.get(entity) || 0) > RICHIEDI_DOPO_MS
-  );
-  if (!mancanti.length) return;
-  for (const entity of mancanti) chieste.set(entity, adesso);
-  scopriLePiattaforme(mancanti);
-}
-function ultimaPagina2() {
-  const pagine = doc?.querySelectorAll?.(".page");
-  return pagine?.length ? pagine[pagine.length - 1] : null;
-}
-function ensurePagina() {
-  if (!doc) return null;
-  let pagina = doc.getElementById(PAGINA_MEDIA);
-  if (pagina) return pagina;
-  const sorella = ultimaPagina2();
-  if (!sorella?.parentElement) return null;
-  pagina = doc.createElement("section");
-  pagina.className = "page";
-  pagina.id = PAGINA_MEDIA;
-  pagina.innerHTML = `<div class="dm-mp-wrap"></div>`;
-  sorella.after(pagina);
-  return pagina;
-}
-function apri(voce2) {
-  for (const nodo of doc.querySelectorAll(".tab")) nodo.classList.remove("active");
-  for (const nodo of doc.querySelectorAll(".page")) nodo.classList.remove("active");
-  voce2.classList.add("active");
-  ensurePagina()?.classList.add("active");
-  try {
-    renderPageMastheads();
-  } catch (_error) {
-  }
-  root.scrollTo?.({ top: 0, behavior: "instant" });
-  schedule3();
-}
-function ensureVoce() {
-  if (!doc) return null;
-  let voce2 = doc.querySelector(`.tab[data-tab="${MEDIA_TAB}"]`);
-  if (voce2) return voce2;
-  const barra = doc.querySelector("nav.tabs");
-  if (!barra) return null;
-  voce2 = doc.createElement("button");
-  voce2.className = "tab";
-  voce2.dataset.tab = MEDIA_TAB;
-  voce2.id = `tab-${MEDIA_TAB}`;
-  voce2.innerHTML = `<span class="icon">${oggettoWidget("media", "", `nav-${MEDIA_TAB}`)}</span><span class="text">${esc(
-    t("Musica", "Media")
-  )}</span>`;
-  const luci = barra.querySelector('.tab[data-tab="luci"]');
-  const config = barra.querySelector('.tab[data-tab="config"]');
-  if (luci) luci.after(voce2);
-  else if (config) config.before(voce2);
-  else barra.append(voce2);
-  voce2.addEventListener("click", () => apri(voce2));
-  return voce2;
-}
-function sottotitolo(righe) {
-  const suona = righe.filter((riga2) => riga2.suona).length;
-  if (suona)
-    return suona === 1 ? t("1 in riproduzione", "1 playing") : `${suona} ${t("in riproduzione", "playing")}`;
-  return t("Nessuno in riproduzione", "Nothing playing");
-}
-function parolaDiStatoDelLettore(riga2) {
-  if (riga2.muto) return t("Non risponde", "Not reporting");
-  if (riga2.suona) return t("In riproduzione", "Playing");
-  if (riga2.inPausa) return t("In pausa", "Paused");
-  if (riga2.spento) return t("Spento", "Off");
-  return t("Fermo", "Idle");
-}
-function titoloDelLettore(riga2) {
-  return riga2.titolo || riga2.sorgente || riga2.applicazione || parolaDiStatoDelLettore(riga2);
-}
-function sottoDelLettore(riga2) {
-  const pezzi = [riga2.artista, riga2.album].filter(Boolean);
-  if (pezzi.length) return pezzi.join(" · ");
-  if (riga2.titolo && riga2.applicazione) return riga2.applicazione;
-  return riga2.entity;
-}
-function tastoMarkup(riga2, comando, etichetta, glifo2, acceso2 = false) {
-  return `<button type="button" class="dm-mp-tasto" data-dm-mp="${esc(comando)}"
-    data-dm-mp-entity="${esc(riga2.entity)}" data-acceso="${acceso2}"
-    aria-label="${esc(etichetta)}">${glifo2}</button>`;
-}
-var GLIFI = Object.freeze({
-  precedente: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18.5 6.4v11.2a.8.8 0 0 1-1.24.67l-8.4-5.6a.8.8 0 0 1 0-1.34l8.4-5.6a.8.8 0 0 1 1.24.67Z" fill="currentColor"/></svg>`,
-  successivo: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5.5v13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5.5 6.4v11.2a.8.8 0 0 0 1.24.67l8.4-5.6a.8.8 0 0 0 0-1.34l-8.4-5.6a.8.8 0 0 0-1.24.67Z" fill="currentColor"/></svg>`,
-  suona: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.9v14.2a.9.9 0 0 0 1.38.76l11-7.1a.9.9 0 0 0 0-1.52l-11-7.1a.9.9 0 0 0-1.38.76Z" fill="currentColor"/></svg>`,
-  pausa: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.6" y="4.8" width="4.2" height="14.4" rx="1.6" fill="currentColor"/><rect x="13.2" y="4.8" width="4.2" height="14.4" rx="1.6" fill="currentColor"/></svg>`,
-  spegni: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6v7.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6.9 6.7a7.2 7.2 0 1 0 10.2 0" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>`,
-  /* Accendi e spegni portano lo stesso segno, perche' il segno
-   * dell'alimentazione e' uno solo: quello che cambia e' cosa c'e' scritto
-   * sotto le dita e cosa succede premendo. */
-  accendi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6v7.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6.9 6.7a7.2 7.2 0 1 0 10.2 0" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>`,
-  muto: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.4L12 5.2v13.6L7.4 14.6H4Z" fill="currentColor"/><path d="m16 9.6 4.4 4.8M20.4 9.6 16 14.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
-  voce: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.4L12 5.2v13.6L7.4 14.6H4Z" fill="currentColor"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6M18.3 6.8a7.6 7.6 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>`,
-  /* Sfogliare: una fila di righe con la nota in fondo. E' il segno delle
-   * raccolte — una scaletta — e non la lente della ricerca, perche' qui non si
-   * cerca per nome: si scende dentro quello che il lettore ha da offrire. */
-  sfoglia: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 6.6h11.2M4.4 11h11.2M4.4 15.4h6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.4 8.6v7.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="16.4" r="2" fill="currentColor"/></svg>`,
-  /* Il volume un passo alla volta (#132): la cassa col meno e col piu'. */
-  abbassa: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 9.4H7L11.6 5.2v13.6L7 14.6H3.6Z" fill="currentColor"/><path d="M15 12h5.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
-  alza: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 9.4H7L11.6 5.2v13.6L7 14.6H3.6Z" fill="currentColor"/><path d="M15 12h5.4M17.7 9.3v5.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
-  /* Il telecomando (#132): le quattro frecce, indietro, la casa, il menu. */
-  su: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14.6 12 9.1l5.5 5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  giu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.4 12 14.9l5.5-5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  sinistra: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.5 9.1 12l5.5 5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  destra: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 6.5 14.9 12l-5.5 5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  indietro: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.6 4.6 10 9 14.4" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 10h9.3a4.9 4.9 0 0 1 0 9.8H11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>`,
-  home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 11.4 12 4.9l7.6 6.5" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 9.8v9.3h10.4V9.8" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linejoin="round"/><path d="M10.3 19.1v-4.6h3.4v4.6" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linejoin="round"/></svg>`,
-  menu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`
-});
-var NOMI_DEL_CENTRO = {
-  accendi: () => t("Accendi", "Turn on"),
-  pausa: () => t("Pausa", "Pause"),
-  suona: () => t("Riproduci", "Play")
-};
-function comandiMediaMarkup(riga2) {
-  const centro2 = ilTastoCentrale(riga2);
-  return `<div class="dm-mp-comandi">
-    ${riga2.puo.precedente ? tastoMarkup(riga2, "precedente", t("Brano precedente", "Previous track"), GLIFI.precedente) : ""}
-    ${centro2 ? tastoMarkup(riga2, "centro", NOMI_DEL_CENTRO[centro2](), GLIFI[centro2]) : ""}
-    ${riga2.puo.successivo ? tastoMarkup(riga2, "successivo", t("Brano successivo", "Next track"), GLIFI.successivo) : ""}
-    ${/* Scegliere cosa suonare, dove prima si poteva solo alzare il volume a
-   * quello che suonava gia'. Il tasto c'e' solo se quel lettore sa
-   * elencare la sua libreria E ricevere un brano: le due bandiere stanno
-   * insieme in «puo.sfoglia», e il perche' e' scritto nel nucleo. */
-  riga2.puo.sfoglia ? tastoMarkup(
-    riga2,
-    "sfoglia",
-    t("Scegli cosa suonare", "Choose what to play"),
-    GLIFI.sfoglia
-  ) : ""}
-    ${riga2.puo.spegni && !riga2.spento ? tastoMarkup(riga2, "spegni", t("Spegni", "Turn off"), GLIFI.spegni) : ""}
-  </div>`;
-}
-function copertinaMarkup(riga2) {
-  if (riga2.copertina)
-    return `<img class="dm-mp-arte" alt="" aria-hidden="true" loading="lazy">
-      <img class="dm-mp-fondo" alt="" aria-hidden="true" loading="lazy">`;
-  return `<span class="dm-mp-arte dm-mp-arte-vuota" aria-hidden="true">${riga2.icona ? esc(riga2.icona) : oggettoWidget("media", "", `mp-${riga2.entity}`)}</span>`;
-}
-function barraMarkup(riga2) {
-  const punto = posizioneOra(riga2);
-  if (!punto) return "";
-  return `<div class="dm-mp-tempo">
-    <span class="dm-mp-ora" data-dm-mp-ora>${esc(orologio(punto.secondi))}</span>
-    <span class="dm-mp-barra"><i data-dm-mp-avanza style="transform:scaleX(${punto.quota.toFixed(
-    4
-  )})"></i></span>
-    <span class="dm-mp-ora">${esc(orologio(punto.durata))}</span>
-  </div>`;
-}
-function volumeMarkup(riga2) {
-  const aPassi = riga2.puo.passiVolume && !riga2.puo.volume && !riga2.spento && !riga2.muto;
-  const aTocchi = riga2.puo.volume && !riga2.spento;
-  if (!riga2.puo.volume && !riga2.puo.muto && !aPassi) return "";
-  const percento2 = Math.round((riga2.volume ?? 0) * 100);
-  return `<div class="dm-mp-volume">
-    ${aPassi || aTocchi ? tastoMarkup(riga2, "abbassa", t("Abbassa il volume", "Volume down"), GLIFI.abbassa) : ""}
-    ${riga2.puo.muto ? tastoMarkup(
-    riga2,
-    "muto",
-    riga2.mutato ? t("Riattiva l'audio", "Unmute") : t("Silenzia", "Mute"),
-    riga2.mutato ? GLIFI.muto : GLIFI.voce,
-    riga2.mutato
-  ) : ""}
-    ${aPassi ? tastoMarkup(riga2, "alza", t("Alza il volume", "Volume up"), GLIFI.alza) : ""}
-    ${riga2.puo.volume ? `<input type="range" class="dm-mp-slider" min="0" max="100" step="1"
-             value="${percento2}" data-dm-mp-volume="${esc(riga2.entity)}"
-             aria-label="${esc(t("Volume", "Volume"))}">
-           <span class="dm-mp-percento" data-dm-mp-percento>${percento2}%</span>` : ""}
-    ${aTocchi ? tastoMarkup(riga2, "alza", t("Alza il volume", "Volume up"), GLIFI.alza) : ""}
-  </div>`;
-}
-function sorgenteMarkup(riga2) {
-  if (!riga2.puo.sorgente || riga2.sorgenti.length < 2) return "";
-  return `<label class="dm-mp-sorgente"><span>${esc(t("Sorgente", "Source"))}</span>
-    <select data-dm-mp-sorgente="${esc(riga2.entity)}">${riga2.sorgenti.map(
-    (nome) => `<option value="${esc(nome)}"${nome === riga2.sorgente ? " selected" : ""}>${esc(
-      nome
-    )}</option>`
-  ).join("")}</select></label>`;
-}
-function comandiAccantoMarkup(riga2) {
-  const voci2 = Array.isArray(riga2.comandi) ? riga2.comandi : [];
-  if (!voci2.length) return "";
-  const tendine = voci2.filter((voce2) => voce2.genere === "tendina" && voce2.opzioni.length).map(
-    (voce2) => `<label class="dm-mp-sorgente"><span>${esc(voce2.name)}</span>
-      <select data-dm-mp-tendina="${esc(voce2.entity)}"${voce2.available ? "" : " disabled"}>${voce2.opzioni.map(
-      (opzione) => `<option value="${esc(opzione)}"${opzione === voce2.scelta ? " selected" : ""}>${esc(opzione)}</option>`
-    ).join("")}</select></label>`
-  ).join("");
-  const tasti = voci2.filter((voce2) => voce2.genere !== "tendina").map(
-    (voce2) => `<button type="button" class="dm-mp-cmd" data-dm-mp-cmd="${esc(voce2.entity)}"${voce2.genere === "interruttore" ? ` aria-pressed="${voce2.acceso === true}"` : ""}${voce2.available ? "" : " disabled"}>${esc(voce2.name)}</button>`
-  ).join("");
-  return `${tendine}${tasti ? `<div class="dm-mp-cmds">${tasti}</div>` : ""}`;
-}
-function lettureAccantoMarkup(riga2) {
-  const voci2 = Array.isArray(riga2.letture) ? riga2.letture : [];
-  if (!voci2.length) return "";
-  return `<div class="dm-mp-letture">${voci2.map(
-    (lettura) => `<span class="dm-mp-lettura" data-dm-mp-lettura="${esc(lettura.entity)}" title="${esc(lettura.entity)}">
-      ${lettura.disegno ? `<i aria-hidden="true">${disegnoDelCatalogo(lettura.disegno, 20)}</i>` : ""}
-      <small>${esc(lettura.name)}</small><b>${esc(lettura.testo)}</b>
-    </span>`
-  ).join("")}</div>`;
-}
-var NOMI_DEI_TASTI = Object.freeze({
-  su: () => t("Freccia su", "Arrow up"),
-  giu: () => t("Freccia giù", "Arrow down"),
-  sinistra: () => t("Freccia a sinistra", "Arrow left"),
-  destra: () => t("Freccia a destra", "Arrow right"),
-  ok: () => t("Conferma", "Confirm"),
-  indietro: () => t("Indietro", "Back"),
-  home: () => t("Schermata iniziale della TV", "TV home screen"),
-  menu: () => t("Menu della TV", "TV menu"),
-  canale_meno: () => t("Canale precedente", "Previous channel"),
-  canale_piu: () => t("Canale successivo", "Next channel")
-});
-function segnoDelTasto(tasto) {
-  if (tasto === "ok") return "OK";
-  if (tasto === "canale_meno") return `<span class="dm-mp-ch">CH</span><b>−</b>`;
-  if (tasto === "canale_piu") return `<span class="dm-mp-ch">CH</span><b>+</b>`;
-  return GLIFI[tasto] || "";
-}
-function tastoDelTelecomando(riga2, tasto) {
-  const canale = tasto === "canale_meno" || tasto === "canale_piu";
-  return `<button type="button" class="dm-mp-tasto${canale ? " dm-mp-tasto-ch" : ""}"
-    data-dm-tele="${esc(tasto)}" data-dm-tele-lettore="${esc(riga2.entity)}"
-    aria-label="${esc(NOMI_DEI_TASTI[tasto]())}">${segnoDelTasto(tasto)}</button>`;
-}
-function telecomandoMarkup(riga2) {
-  const tasti = new Set(tastiDelTelecomando(riga2?.telecomando));
-  if (!tasti.size) return "";
-  const quali = (elenco8) => elenco8.filter((tasto) => tasti.has(tasto));
-  const croce = quali(["su", "sinistra", "ok", "destra", "giu"]);
-  const navigare = quali(["indietro", "home", "menu"]);
-  const canali = quali(["canale_meno", "canale_piu"]);
-  const tutti = (elenco8) => elenco8.map((tasto) => tastoDelTelecomando(riga2, tasto)).join("");
-  return `<div class="dm-mp-tele" data-dm-mp-tele="${esc(riga2.entity)}">
-    ${croce.length ? `<div class="dm-mp-croce">${tutti(croce)}</div>` : ""}
-    ${navigare.length || canali.length ? `<div class="dm-mp-tele-fila">${tutti(navigare)}${canali.length ? `<span class="dm-mp-tele-canali">${tutti(canali)}</span>` : ""}</div>` : ""}
-  </div>`;
-}
-function firmaDelLettore(riga2) {
-  return [
-    riga2.entity,
-    riga2.nome,
-    riga2.stato,
-    riga2.titolo,
-    riga2.artista,
-    riga2.album,
-    riga2.sorgente,
-    riga2.sorgenti.join("~"),
-    riga2.mutato,
-    Math.round((riga2.volume ?? 0) * 100),
-    Math.round(riga2.durata ?? 0),
-    Boolean(riga2.copertina),
-    Object.values(riga2.puo).join(""),
-    /* Quello che sta accanto (#451): i comandi con la loro scelta, le letture
-     * col loro numero. La card e' piccola e si rifa' intera, come gia' fa
-     * quando cambia il brano. */
-    (riga2.comandi || []).map(
-      (voce2) => `${voce2.entity}:${voce2.name}:${voce2.available}:${voce2.acceso}:${voce2.scelta}:${voce2.opzioni.join("/")}`
-    ).join("+"),
-    (riga2.letture || []).map((lettura) => `${lettura.entity}:${lettura.testo}`).join("+"),
-    /* Il telecomando (#132): compare quando si viene a sapere di che
-     * integrazione e' la TV, e se ne va quando la TV si spegne. */
-    riga2.telecomando ? `${riga2.telecomando.via}:${riga2.telecomando.entity}:${riga2.telecomando.piattaforma}` : ""
-  ].join("|");
-}
-function altroMarkup(riga2) {
-  const dentro2 = `${sorgenteMarkup(riga2)}${comandiAccantoMarkup(riga2)}${lettureAccantoMarkup(riga2)}`;
-  return dentro2.trim() ? `<div class="dm-mp-altro">${dentro2}</div>` : "";
-}
-function cardMarkup(riga2) {
-  return `<article class="dm-mp-card" data-dm-mp-card="${esc(riga2.entity)}"
-    data-arte="${Boolean(riga2.copertina)}"
-    data-suona="${riga2.suona}" data-muta="${riga2.muto}" data-spento="${riga2.spento}">
-    <div class="dm-mp-arte-box">${copertinaMarkup(riga2)}</div>
-    <div class="dm-mp-testo">
-      <span class="dm-mp-dove">${esc(riga2.nome)}${riga2.stato ? ` · ${esc(parolaDiStatoDelLettore(riga2))}` : ""}</span>
-      <strong class="dm-mp-titolo">${esc(titoloDelLettore(riga2))}</strong>
-      <span class="dm-mp-sotto">${esc(sottoDelLettore(riga2))}</span>
-      ${barraMarkup(riga2)}
-      ${comandiMediaMarkup(riga2)}
-    </div>
-    ${volumeMarkup(riga2)}
-    ${altroMarkup(riga2)}
-    ${telecomandoMarkup(riga2)}
-  </article>`;
-}
-function posaLeCopertine(nodo, righe) {
-  for (const riga2 of righe) {
-    const card = nodo.querySelector(`[data-dm-mp-card="${CSS.escape(riga2.entity)}"]`);
-    if (!card) continue;
-    for (const arte of card.querySelectorAll("img.dm-mp-arte,img.dm-mp-fondo")) {
-      if (!riga2.copertina) continue;
-      if (arte.dataset.dmMpSrc === riga2.copertina) continue;
-      arte.dataset.dmMpSrc = riga2.copertina;
-      arte.src = riga2.copertina;
-    }
-  }
-}
-function ferma() {
-  if (state12.battito) {
-    root.clearInterval?.(state12.battito);
-    state12.battito = 0;
-  }
-}
-function batti(righe) {
-  const aperta = state12.aperto ? letturaDiUnLettore(state12.aperto) : null;
-  const serve = paginaAperta2() && righe.some((riga2) => riga2.suona && posizioneOra(riga2)) || Boolean(aperta?.suona && posizioneOra(aperta));
-  if (!serve) {
-    ferma();
-    return;
-  }
-  if (state12.battito) return;
-  state12.battito = root.setInterval?.(() => {
-    if (!paginaAperta2() && !state12.aperto) {
-      ferma();
-      return;
-    }
-    avanzaIlTempo();
-  }, 1e3);
-}
-function avanzaIlTempo() {
-  const dove = [
-    doc?.querySelector?.(`#${PAGINA_MEDIA} .dm-mp-wrap`),
-    doc?.getElementById?.(POPUP_ID)
-  ].filter(Boolean);
-  if (!dove.length) return;
-  for (const riga2 of letture()) avanzaLaBarra(dove, riga2);
-  if (state12.aperto) {
-    const aperta = letturaDiUnLettore(state12.aperto);
-    if (aperta) avanzaLaBarra(dove, aperta);
-  }
-}
-function avanzaLaBarra(dove, riga2) {
-  const punto = posizioneOra(riga2);
-  if (!punto) return;
-  for (const nodo of dove) {
-    const card = nodo.querySelector(`[data-dm-mp-card="${CSS.escape(riga2.entity)}"]`);
-    if (!card) continue;
-    const ora2 = card.querySelector("[data-dm-mp-ora]");
-    const avanza = card.querySelector("[data-dm-mp-avanza]");
-    const scritto = orologio(punto.secondi);
-    if (ora2 && ora2.textContent !== scritto) ora2.textContent = scritto;
-    if (avanza) avanza.style.transform = `scaleX(${punto.quota.toFixed(4)})`;
-  }
-}
-function paginaAperta2() {
-  return Boolean(doc?.getElementById?.(PAGINA_MEDIA)?.classList?.contains("active"));
-}
-function renderMediaPlayer() {
-  if (!doc) return false;
-  const configurati = lettoriConfigurati(configurazione3());
-  segnaContenuto(MEDIA_TAB, configurati.length > 0);
-  const accesa = funzioneAccesa();
-  const voce2 = configurati.length && accesa ? ensureVoce() : doc.querySelector(`.tab[data-tab="${MEDIA_TAB}"]`);
-  if (voce2) voce2.style.display = configurati.length && accesa ? "" : "none";
-  const pagina = configurati.length ? ensurePagina() : doc.getElementById(PAGINA_MEDIA);
-  if (!pagina) return false;
-  imparaLeTv(configurati);
-  const righe = letture();
-  registraPaginaARuntime(PAGINA_MEDIA, {
-    /* Il viola e il rosa della musica: le uniche due tinte che nella plancia
-     * non sono ancora di nessuno, ed è giusto così — questa pagina non parla
-     * di corrente né di acqua. */
-    tint: ["139,92,246", "236,72,153"],
-    it: ["Musica", sottotitolo(righe)],
-    en: ["Media", sottotitolo(righe)]
-  });
-  const nodo = pagina.querySelector(".dm-mp-wrap");
-  if (!nodo) return false;
-  const firma = [activeLocale(), ...righe.map(firmaDelLettore)].join("§");
-  if (state12.firma !== firma || !nodo.querySelector(".dm-mp-card")) {
-    state12.firma = firma;
-    nodo.innerHTML = righe.length ? righe.map(cardMarkup).join("") : `<div class="dm-mp-vuoto">${esc(
-      t("Nessun lettore configurato.", "No media player configured.")
-    )}</div>`;
-  }
-  posaLeCopertine(nodo, righe);
-  avanzaIlTempo();
-  batti(righe);
-  return true;
-}
-var POPUP_ID = "dm-mp-popup";
-function letturaDiUnLettore(entity, states = allStates()) {
-  const cercato = clean(entity);
-  if (!cercato) return null;
-  const risolvi = root.resolveEntity || ((valore) => valore);
-  const scritta = (valore) => {
-    try {
-      return clean(risolvi(valore) || valore);
-    } catch (_errore) {
-      return clean(valore);
-    }
-  };
-  const voce2 = lettoriConfigurati(configurazione3()).find(
-    (riga2) => scritta(riga2.entity) === cercato
-  );
-  return letturaDelLettore(voce2 || { entity: cercato }, states, risolvi, piattaformeConosciute());
-}
-function popupDelLettore() {
-  if (!doc?.body) return null;
-  const gia = doc.getElementById(POPUP_ID);
-  if (gia) return gia;
-  const host = doc.createElement("div");
-  host.id = POPUP_ID;
-  host.hidden = true;
-  host.addEventListener("click", (evento) => {
-    if (evento.target === host || evento.target?.closest?.("[data-dm-mp-chiudi]"))
-      chiudiIlLettore();
-  });
-  doc.body.append(host);
-  return host;
-}
-function apriIlLettore(entity) {
-  const riga2 = letturaDiUnLettore(entity);
-  if (!riga2) return false;
-  state12.aperto = riga2.entity;
-  return disegnaIlLettoreAperto();
-}
-function chiudiIlLettore() {
-  if (!state12.aperto) return false;
-  state12.aperto = "";
-  const host = doc?.getElementById?.(POPUP_ID);
-  if (host) {
-    host.hidden = true;
-    host.innerHTML = "";
-    delete host.dataset.dmMpFirma;
-  }
-  batti(letture());
-  return true;
-}
-function disegnaIlLettoreAperto() {
-  if (!state12.aperto) return false;
-  imparaLeTv([...lettoriConfigurati(configurazione3()), { entity: state12.aperto }]);
-  const riga2 = letturaDiUnLettore(state12.aperto);
-  const host = popupDelLettore();
-  if (!host || !riga2) return chiudiIlLettore();
-  const firma = `${activeLocale()}§${firmaDelLettore(riga2)}`;
-  if (host.dataset.dmMpFirma !== firma || !host.querySelector(".dm-mp-card")) {
-    host.dataset.dmMpFirma = firma;
-    host.innerHTML = `<div class="dm-mp-popup-box" role="dialog" aria-modal="true">
-      <button type="button" class="dm-mp-popup-chiudi" data-dm-mp-chiudi
-        aria-label="${esc(t("Chiudi", "Close"))}">✕</button>
-      ${cardMarkup(riga2)}
-    </div>`;
-  }
-  if (host.hidden) host.hidden = false;
-  posaLeCopertine(host, [riga2]);
-  batti(letture());
-  return true;
-}
-var SFOGLIO_ID = "dm-sf-popup";
-function sfoglio() {
-  state12.sfoglia ||= {
-    entity: "",
-    nome: "",
-    filo: [],
-    voci: [],
-    carica: false,
-    errore: "",
-    nonMostrate: 0,
-    /* Quello che c'e' scritto nel campo della ricerca: la finestra si
-     * ridisegna a ogni risposta, e il testo non deve sparire. */
-    testo: "",
-    /* A che domanda stiamo aspettando risposta: chi tocca due cartelle di
-     * fila non deve vedersi arrivare il contenuto della prima. */
-    giro: 0
-  };
-  return state12.sfoglia;
-}
-function finestraDelloSfoglio() {
-  if (!doc?.body) return null;
-  const gia = doc.getElementById(SFOGLIO_ID);
-  if (gia) return gia;
-  const host = doc.createElement("div");
-  host.id = SFOGLIO_ID;
-  host.hidden = true;
-  host.addEventListener("click", (evento) => {
-    if (evento.target === host || evento.target?.closest?.("[data-dm-sf-chiudi]"))
-      chiudiLoSfoglio();
-  });
-  host.addEventListener("submit", (evento) => {
-    if (!evento.target?.closest?.("[data-dm-sf-cerca]")) return;
-    evento.preventDefault();
-    cerca(evento.target.querySelector("input")?.value);
-  });
-  host.addEventListener("input", (evento) => {
-    if (evento.target?.closest?.("[data-dm-sf-cerca]") && state12.sfoglia)
-      state12.sfoglia.testo = String(evento.target.value ?? "");
-  });
-  doc.body.append(host);
-  return host;
-}
-function apriLoSfoglio(entity) {
-  const riga2 = letturaDiUnLettore(entity);
-  if (!riga2?.puo?.sfoglia) return false;
-  const suo = sfoglio();
-  suo.entity = riga2.entity;
-  suo.nome = riga2.nome;
-  suo.filo = ilFiloDallaRadice(t("Da ascoltare", "To play"));
-  suo.voci = [];
-  suo.errore = "";
-  suo.nonMostrate = 0;
-  suo.testo = "";
-  chiediLaCartella();
-  return true;
-}
-function cercaSulLettore(entity, testo3) {
-  if (!apriLoSfoglio(entity)) return false;
-  const cercato = clean(testo3);
-  if (cercato && letturaDiUnLettore(entity)?.puo?.trova === true) cerca(cercato);
-  return true;
-}
-function chiudiLoSfoglio() {
-  if (!state12.sfoglia?.entity) return false;
-  state12.sfoglia = null;
-  const host = doc?.getElementById?.(SFOGLIO_ID);
-  if (host) {
-    host.hidden = true;
-    host.innerHTML = "";
-  }
-  return true;
-}
-async function chiediLaCartella() {
-  const suo = sfoglio();
-  const passo = ilPassoDiAdesso(suo.filo);
-  const domanda = passo.cerca ? laDomandaPerCercare(suo.entity, passo.cerca) : laDomandaPerSfogliare(suo.entity, { id: passo.id, tipo: passo.tipo });
-  if (!domanda) return chiudiLoSfoglio();
-  const giro = suo.giro += 1;
-  suo.carica = true;
-  suo.errore = "";
-  disegnaLoSfoglio();
-  let risposta = null;
-  let guaio = "";
-  try {
-    risposta = await chiediAHomeAssistant(domanda, 12e3);
-  } catch (errore) {
-    guaio = clean(errore?.message);
-  }
-  if (suo.giro !== giro || state12.sfoglia !== suo) return true;
-  suo.carica = false;
-  if (guaio) {
-    suo.voci = [];
-    suo.nonMostrate = 0;
-    suo.errore = parolaDelGuaio(guaio);
-  } else {
-    const cartella = passo.cerca ? iRisultati(risposta) : laCartella(risposta);
-    suo.voci = cartella.voci;
-    suo.nonMostrate = cartella.nonMostrate;
-    suo.errore = "";
-    const dove = ilPassoDiAdesso(suo.filo);
-    if (cartella.titolo && !dove.cerca) dove.titolo = nomeDiUnPosto(dove, cartella.titolo);
-  }
-  disegnaLoSfoglio();
-  return true;
-}
-function cerca(testo3) {
-  const suo = state12.sfoglia;
-  if (!suo?.entity) return;
-  const cercato = clean(testo3);
-  suo.testo = cercato;
-  if (!laDomandaPerCercare(suo.entity, cercato)) return;
-  suo.filo = [ilFiloDallaRadice(t("Da ascoltare", "To play"))[0], {
-    id: "",
-    tipo: "",
-    titolo: `«${cercato}»`,
-    cerca: cercato
-  }];
-  chiediLaCartella();
-}
-function parolaDelGuaio(guaio) {
-  if (guaio === "timeout") return t("Il lettore non ha risposto.", "The player did not answer.");
-  if (guaio === "socket" || guaio === "msgId")
-    return t("Manca il collegamento a Home Assistant.", "No connection to Home Assistant.");
-  return guaio || t("Non si riesce a leggere la libreria.", "The library cannot be read.");
-}
-var SEGNI_DELLE_VOCI = Object.freeze({
-  cartella: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7.4a2 2 0 0 1 2-2h3.1l1.8 2h8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" fill="currentColor" opacity=".9"/></svg>`,
-  nota: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.4 4.2v10.3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M17.4 4.2c0 2.3 1.2 3 3 3.4" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/><circle cx="14.6" cy="15.6" r="3.3" fill="currentColor"/></svg>`,
-  onde: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M7.9 7.9a5.8 5.8 0 0 0 0 8.2M16.1 16.1a5.8 5.8 0 0 0 0-8.2M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 18.9a9.8 9.8 0 0 0 0-13.8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`
-});
-var CLASSI_CHE_TRASMETTONO = /* @__PURE__ */ new Set(["channel", "podcast", "tv_show", "episode"]);
-function segnoDellaVoce(voce2) {
-  if (voce2.sfogliabile) return SEGNI_DELLE_VOCI.cartella;
-  return CLASSI_CHE_TRASMETTONO.has(voce2.classe) ? SEGNI_DELLE_VOCI.onde : SEGNI_DELLE_VOCI.nota;
-}
-function fondoDellaMiniatura(url) {
-  const pulito27 = clean(url);
-  if (!pulito27) return "";
-  return pulito27.replace(/["'()\\\s]/g, (carattere) => encodeURIComponent(carattere));
-}
-function nomeDiUnPosto(passo, titolo) {
-  if (!clean(passo?.id) && passo?.tipo === "favorites") return t("Preferiti di Sonos", "Sonos favourites");
-  if (!clean(passo?.id) && passo?.tipo === "library")
-    return t("Libreria e cartelle di casa", "Library and home folders");
-  return titolo;
-}
-function voceMarkup(voce2, indice, puoAccodare) {
-  const segno3 = segnoDellaVoce(voce2);
-  const fondo = fondoDellaMiniatura(voce2.miniatura);
-  const dove = voce2.sfogliabile ? "apri" : "suona";
-  return `<div class="dm-sf-voce">
-    <button type="button" class="dm-sf-riga" data-dm-sf="${dove}" data-dm-sf-voce="${indice}">
-      <span class="dm-sf-mini"${fondo ? ` style="background-image:url(${fondo})"` : ""}>${segno3}</span>
-      <span class="dm-sf-nome">${esc(nomeDiUnPosto(voce2, voce2.titolo))}${voce2.deezer ? `<em class="dm-sf-deezer">Deezer</em>` : ""}</span>
-      ${voce2.sfogliabile ? `<span class="dm-sf-freccia" aria-hidden="true">›</span>` : ""}
-    </button>
-    ${/* Il triangolo accanto c'e' solo dove serve: una playlist si apre E si
-   * suona, e senza il tasto a parte l'unico modo di farla partire intera
-   * sarebbe entrarci e scegliere il primo brano. Su un artista, che si
-   * apre e non si suona, il triangolo non compare. */
-  voce2.sfogliabile && voce2.suonabile ? `<button type="button" class="dm-sf-tasto" data-dm-sf="suona" data-dm-sf-voce="${indice}"
-            aria-label="${esc(t("Riproduci", "Play"))}">${GLIFI.suona}</button>` : ""}
-    ${voce2.suonabile && puoAccodare ? `<button type="button" class="dm-sf-tasto dm-sf-coda" data-dm-sf="coda" data-dm-sf-voce="${indice}"
-            aria-label="${esc(t("Metti in coda", "Add to queue"))}">+</button>` : ""}
-  </div>`;
-}
-function cercaMarkup(suo) {
-  if (letturaDiUnLettore(suo.entity)?.puo?.trova !== true) return "";
-  return `<form class="dm-sf-cerca" data-dm-sf-cerca role="search">
-    <input type="search" enterkeyhint="search" autocomplete="off" value="${esc(suo.testo)}"
-      placeholder="${esc(t("Cerca brani, artisti, playlist", "Search songs, artists, playlists"))}"
-      aria-label="${esc(t("Cerca", "Search"))}">
-    <button type="submit" class="dm-sf-tondo" aria-label="${esc(t("Cerca", "Search"))}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-    </button>
-  </form>`;
-}
-function filoMarkup(filo) {
-  if (filo.length < 2) return "";
-  return `<nav class="dm-sf-filo" aria-label="${esc(t("Dove siamo", "Where we are"))}">${filo.map(
-    (passo, indice) => `${indice ? `<i aria-hidden="true">›</i>` : ""}<button type="button" data-dm-sf="filo"
-          data-dm-sf-passo="${indice}"${indice === filo.length - 1 ? ` aria-current="true"` : ""}>${esc(
-      passo.titolo || t("Da ascoltare", "To play")
-    )}</button>`
-  ).join("")}</nav>`;
-}
-function corpoDelloSfoglio(suo) {
-  if (suo.carica)
-    return `<p class="dm-sf-nota" role="status">${esc(t("Sto guardando…", "Looking…"))}</p>`;
-  if (suo.errore) return `<p class="dm-sf-nota dm-sf-guaio" role="alert">${esc(suo.errore)}</p>`;
-  if (!suo.voci.length)
-    return `<p class="dm-sf-nota">${esc(t("Qui non c'è niente.", "Nothing here."))}</p>`;
-  const puoAccodare = letturaDiUnLettore(suo.entity)?.puo?.accoda === true;
-  return `<div class="dm-sf-elenco">${suo.voci.map((voce2, indice) => voceMarkup(voce2, indice, puoAccodare)).join("")}</div>${suo.nonMostrate ? `<p class="dm-sf-nota">${esc(quanteNeMancano(suo.nonMostrate))}</p>` : ""}`;
-}
-function quanteNeMancano(quante2) {
-  if (quante2 === 1)
-    return t(
-      "E un'altra che non sta in questo elenco.",
-      "And one more that does not fit this list."
-    );
-  return t(
-    `E altre ${quante2} che non stanno in questo elenco.`,
-    `And ${quante2} more that do not fit this list.`
-  );
-}
-function disegnaLoSfoglio() {
-  const suo = state12.sfoglia;
-  if (!suo?.entity) return false;
-  const host = finestraDelloSfoglio();
-  if (!host) return false;
-  const passo = ilPassoDiAdesso(suo.filo);
-  host.innerHTML = `<div class="dm-sf-box" role="dialog" aria-modal="true"
-    aria-label="${esc(t("Scegli cosa suonare", "Choose what to play"))}">
-    <header class="dm-sf-testa">
-      ${suo.filo.length > 1 ? `<button type="button" class="dm-sf-tondo" data-dm-sf="filo"
-              data-dm-sf-passo="${suo.filo.length - 2}"
-              aria-label="${esc(t("Indietro", "Back"))}">‹</button>` : `<span class="dm-sf-tondo dm-sf-tondo-vuoto" aria-hidden="true">${GLIFI.sfoglia}</span>`}
-      <span class="dm-sf-dove">
-        <strong>${esc(passo.titolo || t("Da ascoltare", "To play"))}</strong>
-        <small>${esc(suo.nome || suo.entity)}</small>
-      </span>
-      <button type="button" class="dm-sf-tondo" data-dm-sf-chiudi
-        aria-label="${esc(t("Chiudi", "Close"))}">✕</button>
-    </header>
-    ${cercaMarkup(suo)}
-    ${filoMarkup(suo.filo)}
-    ${corpoDelloSfoglio(suo)}
-  </div>`;
-  if (host.hidden) host.hidden = false;
-  return true;
-}
-function tocca(comando, nodo) {
-  const suo = state12.sfoglia;
-  if (!suo?.entity) return;
-  root.navigator?.vibrate?.(8);
-  if (comando === "filo") {
-    suo.filo = ilFiloFinoA(suo.filo, Number(nodo.dataset.dmSfPasso));
-    chiediLaCartella();
-    return;
-  }
-  const voce2 = suo.voci[Number(nodo.dataset.dmSfVoce)];
-  if (!voce2) return;
-  if (comando === "apri") {
-    suo.filo = ilFiloDopo(suo.filo, { ...voce2, titolo: nomeDiUnPosto(voce2, voce2.titolo) });
-    chiediLaCartella();
-    return;
-  }
-  const comandato = ilComandoPerSuonare(suo.entity, voce2, comando === "coda" ? "coda" : "subito");
-  if (!comandato) return;
-  chiamaHa(comandato.domain, comandato.service, comandato.data);
-  if (comando === "coda") {
-    nodo.dataset.dmSfFatto = "1";
-    root.setTimeout?.(() => delete nodo.dataset.dmSfFatto, 1400);
-    return;
-  }
-  chiudiLoSfoglio();
-}
-async function chiamaHa(dominio3, servizio3, payload) {
-  try {
-    if (typeof root.dmCallHaService === "function")
-      return await root.dmCallHaService(dominio3, servizio3, payload);
-    if (typeof root.callService === "function")
-      return await root.callService(dominio3, servizio3, payload);
-    return await (root.hass || root._hass)?.callService?.(dominio3, servizio3, payload);
-  } catch (errore) {
-    root.console?.warn?.("[DashboardModern] media player", errore);
-    return void 0;
-  }
-}
-function letturaDi2(entity) {
-  return letture().find((riga2) => riga2.entity === entity) || letturaDiUnLettore(entity);
-}
-function comandoAccantoDi(entity) {
-  for (const riga2 of letture())
-    for (const voce2 of riga2.comandi || []) if (voce2.entity === entity) return voce2;
-  return null;
-}
-function onClick2(event) {
-  const dentroLoSfoglio = event.target?.closest?.("[data-dm-sf]");
-  if (dentroLoSfoglio) {
-    event.preventDefault();
-    tocca(clean(dentroLoSfoglio.dataset.dmSf), dentroLoSfoglio);
-    return;
-  }
-  const accanto = event.target?.closest?.("[data-dm-mp-cmd]");
-  if (accanto) {
-    event.preventDefault();
-    const voce2 = comandoAccantoDi(clean(accanto.dataset.dmMpCmd));
-    if (!voce2) return;
-    root.navigator?.vibrate?.(8);
-    if (voce2.genere === "interruttore")
-      accanto.setAttribute("aria-pressed", String(voce2.acceso !== true));
-    const servizio4 = comandoDelDispositivo(voce2);
-    if (servizio4) chiamaHa(servizio4.domain, servizio4.service, servizio4.data);
-    return;
-  }
-  const tele = event.target?.closest?.("[data-dm-tele]");
-  if (tele) {
-    event.preventDefault();
-    const riga3 = letturaDi2(clean(tele.dataset.dmTeleLettore));
-    const servizio4 = comandoDelTelecomando(riga3?.telecomando, clean(tele.dataset.dmTele));
-    if (!servizio4) return;
-    root.navigator?.vibrate?.(8);
-    chiamaHa(servizio4.domain, servizio4.service, servizio4.data);
-    return;
-  }
-  const tasto = event.target?.closest?.("[data-dm-mp]");
-  if (!tasto) return;
-  event.preventDefault();
-  const entity = clean(tasto.dataset.dmMpEntity);
-  const comando = clean(tasto.dataset.dmMp);
-  if (!entity.includes(".")) return;
-  root.navigator?.vibrate?.(8);
-  if (comando === "sfoglia") {
-    apriLoSfoglio(entity);
-    return;
-  }
-  const riga2 = letturaDi2(entity);
-  if ((comando === "alza" || comando === "abbassa") && riga2?.puo?.volume) {
-    toccaIlVolume(entity, riga2, comando === "alza" ? 1 : -1);
-    return;
-  }
-  const servizio3 = comandoDelLettore(comando, riga2);
-  if (!servizio3) return;
-  if (comando === "muto") {
-    chiamaHa("media_player", "volume_mute", {
-      entity_id: entity,
-      is_volume_muted: !(riga2?.mutato === true)
-    });
-    return;
-  }
-  chiamaHa("media_player", servizio3, { entity_id: entity });
-}
-var volumiChiesti = /* @__PURE__ */ new Map();
-var ATTESA_DEL_VOLUME = 2500;
-function toccaIlVolume(entity, riga2, verso2) {
-  const chiesto = volumiChiesti.get(entity);
-  const daQui = chiesto && Date.now() - chiesto.quando < ATTESA_DEL_VOLUME ? chiesto.volume : riga2.volume;
-  const volume = volumeDopoIlPasso(daQui, verso2);
-  volumiChiesti.set(entity, { volume, quando: Date.now() });
-  for (const cursore of root.document?.querySelectorAll?.("[data-dm-mp-volume]") || []) {
-    if (clean(cursore.dataset.dmMpVolume) !== entity) continue;
-    cursore.value = String(Math.round(volume * 100));
-    const scritta = cursore.parentElement?.querySelector("[data-dm-mp-percento]");
-    if (scritta) scritta.textContent = `${Math.round(volume * 100)}%`;
-  }
-  chiamaHa("media_player", "volume_set", { entity_id: entity, volume_level: volume });
-}
-function onInput(event) {
-  const cursore = event.target?.closest?.("[data-dm-mp-volume]");
-  if (!cursore) return;
-  const percento2 = Math.min(100, Math.max(0, Number(cursore.value) || 0));
-  const scritta = cursore.parentElement?.querySelector("[data-dm-mp-percento]");
-  if (scritta) scritta.textContent = `${percento2}%`;
-  chiamaHa("media_player", "volume_set", {
-    entity_id: clean(cursore.dataset.dmMpVolume),
-    volume_level: percento2 / 100
-  });
-}
-function onChange(event) {
-  const accanto = event.target?.closest?.("[data-dm-mp-tendina]");
-  if (accanto) {
-    const voce2 = comandoAccantoDi(clean(accanto.dataset.dmMpTendina));
-    const servizio3 = voce2 && comandoDelDispositivo(voce2, accanto.value);
-    if (servizio3) chiamaHa(servizio3.domain, servizio3.service, servizio3.data);
-    return;
-  }
-  const tendina = event.target?.closest?.("[data-dm-mp-sorgente]");
-  if (!tendina) return;
-  chiamaHa("media_player", "select_source", {
-    entity_id: clean(tendina.dataset.dmMpSorgente),
-    source: clean(tendina.value)
-  });
-}
-function schedule3() {
-  if (state12.frame) return;
-  state12.frame = root.requestAnimationFrame?.(() => {
-    state12.frame = 0;
-    try {
-      renderMediaPlayer();
-      disegnaIlLettoreAperto();
-    } catch (errore) {
-      root.console?.warn?.("[DashboardModern] media player", errore);
-    }
-  }) || 0;
-}
-function ridisegnaMediaPlayer() {
-  state12.firma = "";
-  schedule3();
-}
-function installStyles6() {
-  installStyle(
-    STYLE_ID5,
-    `
-      #${PAGINA_MEDIA} .dm-mp-wrap{display:grid;gap:14px;padding:0 4px 26px}
-      .dm-mp-vuoto{
-        padding:26px 18px;border-radius:20px;text-align:center;
-        color:var(--text-dim,#64748b);
-        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0)}
-      /* La card è la copertina: davanti quadrata e netta, dietro grande e
-         sfocata a fare da fondo. È la richiesta, e sotto ci sta tutto il
-         resto — che quindi si scrive in bianco su scuro. */
-      .dm-mp-card{
-        position:relative;overflow:hidden;isolation:isolate;
-        display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;
-        padding:16px;border-radius:24px;
-        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0);
-        box-shadow:0 18px 40px -30px rgba(2,6,23,.55)}
-      .dm-mp-card[data-muta="true"]{opacity:.6}
-      .dm-mp-arte-box{position:relative;width:104px;height:104px;flex:0 0 104px}
-      .dm-mp-arte{
-        position:relative;z-index:1;width:104px;height:104px;border-radius:18px;object-fit:cover;
-        background:var(--bg-sculpted,#f0f4f8);
-        box-shadow:0 14px 28px -14px rgba(2,6,23,.6)}
-      .dm-mp-arte-vuota{display:grid;place-items:center;font-size:34px}
-      .dm-mp-arte-vuota .dm-oggetto{width:56px;height:56px}
-      /* Il fondo: la stessa immagine, larga quanto la card, sfocata e scura.
-         Non si anima e non si muove — è un fondale, non un effetto. */
-      .dm-mp-fondo{
-        position:absolute;inset:-40%;z-index:0;width:180%;height:180%;
-        object-fit:cover;filter:blur(26px) saturate(1.25);opacity:.5;
-        pointer-events:none}
-      .dm-mp-card[data-arte="true"]::after{
-        content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-        background:linear-gradient(105deg,rgba(2,6,23,.82),rgba(2,6,23,.52))}
-      .dm-mp-card[data-arte="true"] .dm-mp-arte-box,
-      .dm-mp-card[data-arte="true"] .dm-mp-testo,
-      .dm-mp-card[data-arte="true"] .dm-mp-volume,
-      .dm-mp-card[data-arte="true"] .dm-mp-altro{position:relative;z-index:2}
-      .dm-mp-card[data-arte="true"] .dm-mp-titolo,
-      .dm-mp-card[data-arte="true"] .dm-mp-ora,
-      .dm-mp-card[data-arte="true"] .dm-mp-percento{color:#f8fafc}
-      .dm-mp-card[data-arte="true"] .dm-mp-dove,
-      .dm-mp-card[data-arte="true"] .dm-mp-sotto,
-      .dm-mp-card[data-arte="true"] .dm-mp-sorgente>span{color:rgba(248,250,252,.78)}
-      /* I tasti secondari si spengono sul fondale; quello centrale no — e' il
-         tasto che si cerca, e sulla copertina deve restare il suo colore. */
-      .dm-mp-card[data-arte="true"] .dm-mp-tasto:not([data-dm-mp="centro"]){
-        color:#f8fafc;background:rgba(248,250,252,.14);border-color:rgba(248,250,252,.24)}
-      /* La colonna è dichiarata, e non lasciata all'«auto».
-
-         Una griglia senza colonne scritte se ne fa una implicita larga quanto il
-         figlio più largo, e i figli qui dentro sono una tendina con dentro «Dolby
-         Digital Plus 5.1» e un nome di entità lungo una riga: su un telefono la
-         colonna veniva 220px dove ce n'erano 162, e siccome la card taglia quello
-         che esce («overflow:hidden», che le serve per il fondale sfocato) il di
-         più spariva — senza modo di andarlo a prendere, perché la pagina non
-         scorre di lato. «minmax(0,1fr)» dice che quella colonna non può crescere
-         oltre lo spazio che ha, e il testo lungo si accorcia o va a capo come
-         ognuno di questi pezzi sa già fare. */
-      .dm-mp-testo{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0}
-      .dm-mp-dove{
-        font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
-        color:var(--text-dim,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .dm-mp-titolo{
-        font-family:'Oswald',sans-serif;font-size:19px;font-weight:700;line-height:1.15;
-        color:var(--text,#0f172a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .dm-mp-sotto{
-        font-size:12px;font-weight:600;color:var(--text-dim,#64748b);
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .dm-mp-tempo{display:flex;align-items:center;gap:9px;margin-top:4px}
-      .dm-mp-ora{
-        font-size:10.5px;font-weight:700;color:var(--text-dim,#64748b);
-        font-variant-numeric:tabular-nums;flex:0 0 auto}
-      .dm-mp-barra{
-        flex:1 1 auto;height:4px;border-radius:999px;overflow:hidden;
-        background:color-mix(in srgb,currentColor 18%,transparent)}
-      .dm-mp-barra>i{
-        display:block;height:100%;width:100%;transform-origin:left center;
-        background:linear-gradient(90deg,#8b5cf6,#ec4899)}
-      .dm-mp-comandi{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-      .dm-mp-tasto{
-        display:grid;place-items:center;width:40px;height:40px;padding:0;
-        border-radius:14px;cursor:pointer;color:var(--text,#0f172a);
-        background:var(--bg-sculpted,#f0f4f8);border:1px solid var(--card-border,#e2e8f0)}
-      .dm-mp-tasto svg{width:21px;height:21px}
-      .dm-mp-tasto[data-dm-mp="centro"]{
-        width:48px;height:48px;color:#fff;border-color:transparent;
-        background:linear-gradient(135deg,#8b5cf6,#ec4899)}
-      .dm-mp-tasto[data-dm-mp="centro"] svg{width:24px;height:24px}
-      .dm-mp-tasto[data-acceso="true"]{color:#f97316}
-      /* Il telecomando della TV (#132): sotto la card e largo quanto lei, sopra
-         il fondale come il resto. I tasti sono i quadrati dei comandi del
-         brano, un po' piu' grandi perche' si premono a colpo sicuro; OK ha il
-         colore del tasto in mezzo, ed e' tondo come su ogni telecomando. */
-      .dm-mp-tele{
-        grid-column:1/-1;position:relative;z-index:2;
-        display:grid;justify-items:center;gap:12px;
-        padding-top:14px;border-top:1px solid var(--divider-color,#e2e8f0)}
-      .dm-mp-croce{
-        display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:8px}
-      .dm-mp-croce>[data-dm-tele="su"]{grid-area:1/2}
-      .dm-mp-croce>[data-dm-tele="sinistra"]{grid-area:2/1}
-      .dm-mp-croce>[data-dm-tele="ok"]{grid-area:2/2}
-      .dm-mp-croce>[data-dm-tele="destra"]{grid-area:2/3}
-      .dm-mp-croce>[data-dm-tele="giu"]{grid-area:3/2}
-      .dm-mp-croce>.dm-mp-tasto{width:52px;height:52px;border-radius:16px}
-      .dm-mp-croce>.dm-mp-tasto svg{width:25px;height:25px}
-      .dm-mp-croce>.dm-mp-tasto[data-dm-tele="ok"],
-      .dm-mp-card[data-arte="true"] .dm-mp-croce>.dm-mp-tasto[data-dm-tele="ok"]{
-        border-radius:50%;color:#fff;border-color:transparent;
-        background:linear-gradient(135deg,#8b5cf6,#ec4899);
-        font:inherit;font-size:15px;font-weight:900;letter-spacing:.06em}
-      .dm-mp-tele-fila{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
-      .dm-mp-tele-canali{display:flex;gap:8px;margin-left:10px}
-      .dm-mp-tasto-ch{align-content:center;gap:1px}
-      .dm-mp-tasto-ch>.dm-mp-ch{font-size:9px;font-weight:900;letter-spacing:.08em;line-height:1;opacity:.72}
-      .dm-mp-tasto-ch>b{font-size:17px;font-weight:900;line-height:1}
-      .dm-mp-card[data-arte="true"] .dm-mp-tele{border-top-color:rgba(248,250,252,.18)}
-      /* Il volume ha la sua riga, larga quanto la card.
-
-         «Lo slide cercherei di metterlo in una posizione dove è più lungo,
-         altrimenti è troppo piccolo per muovere.» Stava nella colonna accanto
-         alla copertina, dopo tre tasti e la percentuale: sul telefono al
-         cursore restavano poche decine di pixel. Qui sotto prende tutto quello
-         che c'è tra il muto e la percentuale, e il pollice è più grande. */
-      .dm-mp-volume{
-        grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:-2px}
-      .dm-mp-slider{flex:1 1 auto;min-width:0;height:32px;margin:0;accent-color:#8b5cf6;cursor:pointer}
-      .dm-mp-altro{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;margin-top:-12px}
-      .dm-mp-percento{
-        font-size:10.5px;font-weight:800;color:var(--text-dim,#64748b);
-        font-variant-numeric:tabular-nums;flex:0 0 34px;text-align:right}
-      /* Etichetta e tendina sulla stessa riga finché ci stanno, e quando non
-         ci stanno la tendina va a capo e si prende la riga intera.
-
-         Tenute affiancate per forza, un nome lungo — «Formato di ingresso del
-         segnale», che è il nome che ci mette l'integrazione, non uno scelto qui —
-         si impilava su tre righe e alla tendina restavano cento pixel: dentro ci
-         si leggeva «No input co», e il resto non si raggiungeva in nessun modo,
-         perché una tendina non si scorre di lato. */
-      .dm-mp-sorgente{
-        display:flex;align-items:center;flex-wrap:wrap;gap:9px;row-gap:4px;margin-top:8px}
-      /* Quello che sta accanto (#451): i tasti dell'integrazione e le sue
-         letture, sotto i comandi del brano. */
-      .dm-mp-cmds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-      .dm-mp-cmd{
-        padding:6px 11px;border-radius:999px;cursor:pointer;font:inherit;font-size:11.5px;
-        font-weight:800;border:1px solid var(--divider-color,#dbe4ee);
-        background:var(--card-bg,#fff);color:var(--text,#0f172a)}
-      .dm-mp-cmd[aria-pressed="true"]{
-        border-color:#8b5cf6;background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#6d28d9}
-      .dm-mp-cmd[disabled]{opacity:.45;cursor:default}
-      .dm-mp-letture{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-      .dm-mp-lettura{
-        display:inline-flex;align-items:center;gap:7px;min-width:0;padding:5px 9px;
-        border-radius:11px;border:1px solid var(--divider-color,#dbe4ee);
-        background:var(--surface-2,#f8fafc)}
-      .dm-mp-lettura>i{flex:0 0 auto;display:grid;place-items:center;line-height:0}
-      .dm-mp-lettura>small{
-        min-width:0;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-        font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
-        color:var(--text-dim,#94a3b8)}
-      .dm-mp-lettura>b{font-size:12px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
-      .dm-mp-card[data-arte="true"] .dm-mp-cmd{
-        border-color:rgba(255,255,255,.28);background:rgba(15,23,42,.34);color:#f8fafc}
-      .dm-mp-card[data-arte="true"] .dm-mp-lettura{
-        border-color:rgba(255,255,255,.22);background:rgba(15,23,42,.3)}
-      .dm-mp-card[data-arte="true"] .dm-mp-lettura>small{color:rgba(248,250,252,.72)}
-      .dm-mp-card[data-arte="true"] .dm-mp-lettura>b{color:#f8fafc}
-      .dm-mp-sorgente>span{
-        font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
-        color:var(--text-dim,#64748b)}
-      .dm-mp-sorgente select{
-        flex:1 1 150px;min-width:0;padding:7px 10px;border-radius:11px;font-size:12px;font-weight:700;
-        color:var(--text,#0f172a);
-        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0)}
-      /* La finestra di un lettore solo (#460): il fondo sfocato e la card in
-         mezzo, come le altre finestre della plancia. Dentro non c'e' niente di
-         nuovo da vestire — e' la card della pagina Musica. */
-      /* Chiusa vuol dire chiusa: un display:grid scritto su un identificativo
-         batte la regola del browser che nasconde quello che porta l'attributo
-         «hidden», e la finestra richiusa restava un velo a tutto schermo davanti
-         alla plancia — invisibile e impenetrabile. Lo dice la prova che la
-         richiude toccando fuori. */
-      #dm-mp-popup[hidden]{display:none!important}
-      #dm-mp-popup{
-        position:fixed;inset:0;z-index:2600;display:grid;place-items:center;
-        padding:18px;background:rgba(2,6,23,.62);
-        backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-      #dm-mp-popup .dm-mp-popup-box{
-        position:relative;width:min(560px,100%);max-height:88vh;overflow:auto}
-      #dm-mp-popup .dm-mp-card{width:100%}
-      #dm-mp-popup .dm-mp-popup-chiudi{
-        position:absolute;top:10px;right:10px;z-index:3;
-        display:grid;place-items:center;width:34px;height:34px;padding:0;
-        border-radius:50%;cursor:pointer;font:inherit;font-size:15px;font-weight:900;
-        color:var(--text,#0f172a);background:var(--card-background-color,#fff);
-        border:1px solid var(--card-border,#e2e8f0);
-        box-shadow:0 8px 20px -12px rgba(2,6,23,.6)}
-      #dm-mp-popup .dm-mp-card[data-arte="true"]+.dm-mp-popup-chiudi,
-      #dm-mp-popup .dm-mp-popup-box:has(.dm-mp-card[data-arte="true"]) .dm-mp-popup-chiudi{
-        color:#f8fafc;background:rgba(15,23,42,.62);border-color:rgba(248,250,252,.28)}
-      /* La finestra che sfoglia la libreria. Il velo e il riquadro sono quelli
-         della finestra di un lettore solo — e' la stessa plancia — ma dentro
-         c'e' un elenco che scorre, non una card, e l'altezza la decide lo
-         schermo: su un telefono la libreria di Music Assistant ha centinaia di
-         righe e la finestra deve stare dove sta, col solo elenco che si muove. */
-      #dm-sf-popup[hidden]{display:none!important}
-      /* Sopra tutto, pannello a muro compreso: da li' si apre la stessa
-         finestra, e il muro sta a un livello che copre la plancia intera. */
-      #dm-sf-popup{
-        position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;
-        padding:18px;background:rgba(2,6,23,.66);
-        backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-      #dm-sf-popup .dm-sf-box{
-        display:flex;flex-direction:column;min-height:0;
-        width:min(480px,100%);max-height:min(78vh,620px);
-        padding:12px 12px 8px;border-radius:24px;
-        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0);
-        box-shadow:0 26px 60px -30px rgba(2,6,23,.7)}
-      .dm-sf-testa{
-        display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;
-        padding:2px 2px 10px}
-      .dm-sf-dove{display:grid;grid-template-columns:minmax(0,1fr);text-align:center}
-      .dm-sf-dove>strong{
-        font-size:14.5px;font-weight:900;color:var(--text,#0f172a);
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .dm-sf-dove>small{
-        font-size:11px;font-weight:700;color:var(--text-dim,#64748b);
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .dm-sf-tondo{
-        display:grid;place-items:center;width:34px;height:34px;padding:0;
-        border-radius:50%;cursor:pointer;font:inherit;font-size:17px;font-weight:900;line-height:1;
-        color:var(--text,#0f172a);background:var(--bg-sculpted,#f1f5f9);
-        border:1px solid var(--card-border,#e2e8f0)}
-      .dm-sf-tondo>svg{width:18px;height:18px}
-      .dm-sf-tondo-vuoto{cursor:default;color:var(--text-dim,#94a3b8);background:transparent;border-color:transparent}
-      /* Le briciole di pane scorrono di lato invece di andare a capo: dentro
-         una libreria si scende di quattro o cinque passi, e un filo che si
-         impila su tre righe si mangia l'elenco che sta sotto. */
-      .dm-sf-filo{
-        display:flex;align-items:center;gap:4px;flex:0 0 auto;
-        overflow-x:auto;scrollbar-width:none;padding:0 2px 8px}
-      .dm-sf-filo::-webkit-scrollbar{display:none}
-      .dm-sf-filo>i{color:var(--text-dim,#cbd5e1);font-style:normal;font-weight:900}
-      .dm-sf-filo>button{
-        flex:0 0 auto;max-width:120px;padding:4px 9px;border-radius:9px;cursor:pointer;
-        font:inherit;font-size:11px;font-weight:800;
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-        color:var(--text-dim,#64748b);background:var(--bg-sculpted,#f1f5f9);
-        border:1px solid transparent}
-      .dm-sf-filo>button[aria-current="true"]{color:var(--text,#0f172a);background:transparent}
-      .dm-sf-elenco{
-        flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-        display:grid;gap:5px;padding:0 2px 4px}
-      .dm-sf-voce{display:flex;align-items:center;gap:5px}
-      .dm-sf-riga{
-        flex:1 1 auto;
-        display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;
-        min-width:0;padding:7px 9px;border-radius:14px;cursor:pointer;text-align:left;
-        font:inherit;color:var(--text,#0f172a);
-        background:var(--bg-sculpted,#f8fafc);border:1px solid var(--card-border,#e2e8f0)}
-      .dm-sf-mini{
-        display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;
-        border-radius:11px;overflow:hidden;color:var(--text-dim,#94a3b8);
-        background-color:var(--card-background-color,#fff);
-        background-size:cover;background-position:center;
-        border:1px solid var(--card-border,#e2e8f0)}
-      /* Quando la miniatura c'e', il segno dietro non deve trasparire da sopra:
-         la copertina non e' un fondo, e' l'immagine. */
-      .dm-sf-mini[style]>svg{display:none}
-      .dm-sf-mini>svg{width:21px;height:21px}
-      .dm-sf-nome{
-        min-width:0;font-size:13.5px;font-weight:800;
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      /* Il segno di Deezer: piccolo, accanto al titolo, coi colori suoi. */
-      .dm-sf-deezer{
-        display:inline-block;margin-left:7px;padding:1px 6px;border-radius:6px;vertical-align:1px;
-        font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.02em;
-        color:#fff;background:#a238ff}
-      .dm-sf-cerca{
-        display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;
-        flex:0 0 auto;padding:0 2px 10px}
-      .dm-sf-cerca>input{
-        min-width:0;height:38px;padding:0 13px;border-radius:12px;
-        font:inherit;font-size:13.5px;font-weight:700;color:var(--text,#0f172a);
-        background:var(--bg-sculpted,#f1f5f9);border:1px solid var(--card-border,#e2e8f0)}
-      .dm-sf-cerca>.dm-sf-tondo{width:38px;height:38px;border-radius:12px}
-      .dm-sf-freccia{color:var(--text-dim,#cbd5e1);font-weight:900;font-size:17px;line-height:1}
-      .dm-sf-tasto{
-        display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;padding:0;
-        border-radius:12px;cursor:pointer;font:inherit;font-size:17px;font-weight:900;line-height:1;
-        color:var(--text,#0f172a);background:var(--bg-sculpted,#f1f5f9);
-        border:1px solid var(--card-border,#e2e8f0)}
-      .dm-sf-tasto>svg{width:15px;height:15px}
-      /* Che e' andata: la coda non si vede in nessuno stato, e un tasto che non
-         risponde si preme due volte. */
-      .dm-sf-coda[data-dm-sf-fatto]{color:#fff;background:#16a34a;border-color:#16a34a}
-      .dm-sf-nota{
-        flex:0 0 auto;margin:0;padding:14px 10px;text-align:center;
-        font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
-      .dm-sf-guaio{color:#dc2626}
-      @media(max-width:420px){
-        #dm-sf-popup{padding:10px}
-        #dm-sf-popup .dm-sf-box{max-height:86vh;border-radius:20px}
-        .dm-sf-mini{width:38px;height:38px;flex-basis:38px}
-      }
-      @media(max-width:560px){
-        .dm-mp-card{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:13px}
-        .dm-mp-arte-box,.dm-mp-arte{width:82px;height:82px;flex-basis:82px}
-        .dm-mp-titolo{font-size:16.5px}
-        .dm-mp-tasto{width:37px;height:37px}
-        .dm-mp-tasto[data-dm-mp="centro"]{width:44px;height:44px}
-      }
-    `
-  );
-}
-function installMediaPlayer() {
-  if (!doc || state12.installed) return false;
-  state12.installed = true;
-  installStyles6();
-  doc.addEventListener("click", onClick2);
-  doc.addEventListener("input", onInput);
-  doc.addEventListener("change", onChange);
-  for (const evento of [
-    "dashboardmodern:legacy-ready",
-    "dashboardmodern:runtime-ready",
-    "dashboardmodern:states-ready",
-    "dashboardmodern:state-changed",
-    "dashboardmodern:persistence-restored"
-  ])
-    root.addEventListener?.(evento, schedule3);
-  root.addEventListener?.(EVENTO_PIATTAFORME, ridisegnaMediaPlayer);
-  doc.addEventListener("click", (event) => {
-    if (event.target?.closest?.(".tab[data-tab]")) root.queueMicrotask?.(schedule3);
-  });
-  doc.addEventListener("keydown", (evento) => {
-    if (evento.key !== "Escape") return;
-    if (!chiudiLoSfoglio()) chiudiIlLettore();
-  });
-  root.addEventListener?.("pagehide", ferma);
-  schedule3();
-  return true;
 }
 
 // src/core/flusso-fermo.js
@@ -13915,7 +10336,7 @@ function avatar3dACaso(sorteggio = Math.random) {
 }
 
 // src/core/person-model.js
-var clean5 = (value) => String(value ?? "").trim();
+var clean3 = (value) => String(value ?? "").trim();
 var AVATAR_COLORS = Object.freeze([
   "#0ea5e9",
   "#6366f1",
@@ -13931,7 +10352,7 @@ function slugifyPersonId(value = "") {
   return String(value).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 function personInitials(name = "") {
-  const words = clean5(name).split(/\s+/).filter(Boolean);
+  const words = clean3(name).split(/\s+/).filter(Boolean);
   if (!words.length) return "?";
   const letters = words.slice(0, 2).map((word) => word[0].toUpperCase());
   return letters.join("");
@@ -13984,9 +10405,9 @@ function migraFaccia(face) {
   };
 }
 function normalizeAvatar(avatar = {}, index = 0) {
-  const color = clean5(avatar?.color);
+  const color = clean3(avatar?.color);
   return {
-    emoji: clean5(avatar?.emoji),
+    emoji: clean3(avatar?.emoji),
     color: AVATAR_COLORS.includes(color) ? color : AVATAR_COLORS[index % AVATAR_COLORS.length],
     /* Il ritratto costruito nell'editor, o `null` per chi non ne ha uno:
      * allora valgono l'emoji e, per ultime, le iniziali. */
@@ -14009,10 +10430,10 @@ function normalizePeople(input) {
   const people = [];
   list.forEach((person, index) => {
     if (!person || typeof person !== "object") return;
-    const name = clean5(person.name);
-    const entity = clean5(person.entity);
+    const name = clean3(person.name);
+    const entity = clean3(person.entity);
     if (!name && !entity) return;
-    const seed = clean5(person.id) || `person-${slugifyPersonId(name || entity.split(".")[1] || "") || index + 1}`;
+    const seed = clean3(person.id) || `person-${slugifyPersonId(name || entity.split(".")[1] || "") || index + 1}`;
     let id = seed;
     let collision = 2;
     while (used.has(id)) id = `${seed}-${collision++}`;
@@ -14021,8 +10442,8 @@ function normalizePeople(input) {
       id,
       name,
       entity,
-      photo: clean5(person.photo),
-      battery: clean5(person.battery),
+      photo: clean3(person.photo),
+      battery: clean3(person.battery),
       /* Nascosta in Home, ma configurata (#26 della lista, «riordinare a
        * piacere la Home»). Non e' la stessa cosa di cancellarla: chi va via
        * per un mese non vuole rifare la sua card al ritorno, e chi ha messo in
@@ -14030,7 +10451,7 @@ function normalizePeople(input) {
        * di qui o sparirebbe alla prima normalizzazione, come e' successo a
        * mezza dozzina di campi prima di lei. */
       nascosta: person.nascosta === true,
-      ...Object.fromEntries(PERSON_SENSOR_FIELDS.map((field) => [field, clean5(person[field])])),
+      ...Object.fromEntries(PERSON_SENSOR_FIELDS.map((field) => [field, clean3(person[field])])),
       avatar: normalizeAvatar(person.avatar, people.length)
     });
   });
@@ -14039,12 +10460,12 @@ function normalizePeople(input) {
 var PERSON_ENTITY_DOMAINS = Object.freeze(["person", "device_tracker"]);
 function suggestPeople(states = {}, existing = []) {
   const taken = new Set(
-    (Array.isArray(existing) ? existing : []).map((person) => clean5(person?.entity)).filter(Boolean)
+    (Array.isArray(existing) ? existing : []).map((person) => clean3(person?.entity)).filter(Boolean)
   );
   return Object.entries(states).filter(([id]) => id.startsWith("person.")).filter(([id]) => !taken.has(id)).map(([id, state27]) => ({
     entity: id,
-    name: clean5(state27?.attributes?.friendly_name) || clean5(id.split(".")[1]).replace(/_/g, " "),
-    photo: clean5(state27?.attributes?.entity_picture)
+    name: clean3(state27?.attributes?.friendly_name) || clean3(id.split(".")[1]).replace(/_/g, " "),
+    photo: clean3(state27?.attributes?.entity_picture)
   }));
 }
 var AWAY_STATES = /* @__PURE__ */ new Set(["not_home", "unknown", "unavailable", "none", ""]);
@@ -14058,12 +10479,12 @@ function batteryFor(person, states) {
   const entityState = states?.[person.entity];
   const direct = readNumber(entityState?.attributes?.battery_level);
   if (direct !== null) return direct;
-  const source = clean5(entityState?.attributes?.source);
+  const source = clean3(entityState?.attributes?.source);
   return readNumber(states?.[source]?.attributes?.battery_level);
 }
 var CHARGING_STATES = /* @__PURE__ */ new Set(["charging", "full", "ac", "usb", "wireless", "dock"]);
 function isCharging(state27) {
-  return CHARGING_STATES.has(clean5(state27).toLowerCase().replace(/\s+/g, "_"));
+  return CHARGING_STATES.has(clean3(state27).toLowerCase().replace(/\s+/g, "_"));
 }
 var MISSING_STATES = /* @__PURE__ */ new Set([
   "",
@@ -14076,7 +10497,7 @@ var MISSING_STATES = /* @__PURE__ */ new Set([
   "<not connected>"
 ]);
 function readableState(entityState) {
-  const value = clean5(entityState?.state);
+  const value = clean3(entityState?.state);
   return MISSING_STATES.has(value.toLowerCase()) ? "" : value;
 }
 var NON_INDIRIZZI = /* @__PURE__ */ new Set(["home", "not_home", "away", "casa", "fuori casa"]);
@@ -14084,19 +10505,19 @@ var DOMINI_SENZA_INDIRIZZO = /* @__PURE__ */ new Set(["person", "device_tracker"
 function indirizzoLeggibile(entityState) {
   const raw = readableState(entityState);
   if (!raw) return "";
-  const dominio3 = clean5(entityState?.entity_id).split(".")[0];
+  const dominio3 = clean3(entityState?.entity_id).split(".")[0];
   if (DOMINI_SENZA_INDIRIZZO.has(dominio3)) return "";
   if (NON_INDIRIZZI.has(raw.toLowerCase())) return "";
   if (/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(raw)) return "";
   const a = entityState?.attributes || {};
-  const via = clean5(a.Thoroughfare);
-  const civico = clean5(a["Sub Thoroughfare"]);
-  const citta = clean5(a.Locality) || clean5(a["Sub Administrative Area"]);
+  const via = clean3(a.Thoroughfare);
+  const civico = clean3(a["Sub Thoroughfare"]);
+  const citta = clean3(a.Locality) || clean3(a["Sub Administrative Area"]);
   if (via && citta) return `${via}${civico ? ` ${civico}` : ""}, ${citta}`;
-  return accorciaIndirizzo(raw, clean5(a.Country));
+  return accorciaIndirizzo(raw, clean3(a.Country));
 }
 function accorciaIndirizzo(riga2, paese) {
-  let parti = riga2.split(",").map((parte2) => clean5(parte2)).filter(Boolean);
+  let parti = riga2.split(",").map((parte2) => clean3(parte2)).filter(Boolean);
   if (parti.length > 1 && paese && parti.at(-1).toLowerCase() === paese.toLowerCase())
     parti = parti.slice(0, -1);
   else if (parti.length >= 4 && !/\d/.test(parti.at(-1))) parti = parti.slice(0, -1);
@@ -14115,7 +10536,7 @@ function distanceParts(entityState) {
   const raw = readableState(entityState);
   const value = Number.parseFloat(raw);
   if (!raw || !Number.isFinite(value) || value < 0) return null;
-  const unit = clean5(entityState?.attributes?.unit_of_measurement) || "km";
+  const unit = clean3(entityState?.attributes?.unit_of_measurement) || "km";
   if (unit === "m" && value >= 1e3) return { value: Math.round(value / 100) / 10, unit: "km" };
   if (unit === "m") return { value: Math.round(value), unit: "m" };
   return { value: Math.round(value * 10) / 10, unit };
@@ -14127,7 +10548,7 @@ function travelMinutes(entityState) {
   return Math.round(value);
 }
 function directionKey(entityState) {
-  const value = clean5(entityState?.state).toLowerCase();
+  const value = clean3(entityState?.state).toLowerCase();
   if (value === "towards") return "towards";
   if (value === "away_from") return "away";
   return "";
@@ -14140,7 +10561,7 @@ var ACTIVITY_KEYS = Object.freeze([
   ["still", ["still", "stationary"]]
 ]);
 function activityKey(entityState) {
-  const value = clean5(entityState?.state).toLowerCase().replace(/\s+/g, "_");
+  const value = clean3(entityState?.state).toLowerCase().replace(/\s+/g, "_");
   for (const [key, aliases] of ACTIVITY_KEYS) if (aliases.includes(value)) return key;
   return "";
 }
@@ -14160,11 +10581,11 @@ var FUZZY_PATTERNS = Object.freeze({
 function trackerPrefixes(states, personEntity) {
   const prefixes = /* @__PURE__ */ new Set();
   const person = states?.[personEntity];
-  const source = clean5(person?.attributes?.source);
+  const source = clean3(person?.attributes?.source);
   if (source.includes(".")) prefixes.add(source.split(".")[1]);
   for (const id of Array.isArray(person?.attributes?.device_trackers) ? person.attributes.device_trackers : [])
-    if (clean5(id).includes(".")) prefixes.add(clean5(id).split(".")[1]);
-  const own = clean5(personEntity).split(".")[1];
+    if (clean3(id).includes(".")) prefixes.add(clean3(id).split(".")[1]);
+  const own = clean3(personEntity).split(".")[1];
   if (own) prefixes.add(own);
   return [...prefixes].filter(Boolean);
 }
@@ -14214,7 +10635,7 @@ function detectCompanionSensors(states = {}, personEntity = "", householdPeople 
   return found;
 }
 function lastChangedMs(entityState) {
-  const raw = clean5(entityState?.last_changed || entityState?.last_updated);
+  const raw = clean3(entityState?.last_changed || entityState?.last_updated);
   if (!raw) return null;
   const parsed = Date.parse(raw);
   return Number.isFinite(parsed) ? parsed : null;
@@ -14229,16 +10650,16 @@ function elapsedParts(sinceMs, nowMs) {
   return { unit: "day", value: Math.floor(hours / 24) };
 }
 function nomeDellaPersona(person, states = {}) {
-  return clean5(person?.name) || clean5(states?.[clean5(person?.entity)]?.attributes?.friendly_name) || clean5(person?.entity);
+  return clean3(person?.name) || clean3(states?.[clean3(person?.entity)]?.attributes?.friendly_name) || clean3(person?.entity);
 }
 function personViewModel(person, states = {}, nowMs = null) {
   const entityState = states?.[person.entity];
-  const rawState = clean5(entityState?.state);
+  const rawState = clean3(entityState?.state);
   const presence = rawState.toLowerCase() === "home" ? "home" : AWAY_STATES.has(rawState.toLowerCase()) ? "away" : "zone";
   const known = Boolean(entityState) && !["unknown", "unavailable", ""].includes(rawState.toLowerCase());
   const battery = batteryFor(person, states);
-  const avatarScelto = Boolean(person.avatar?.face) || Boolean(clean5(person.avatar?.emoji));
-  const photo = person.photo || (avatarScelto ? "" : clean5(entityState?.attributes?.entity_picture));
+  const avatarScelto = Boolean(person.avatar?.face) || Boolean(clean3(person.avatar?.emoji));
+  const photo = person.photo || (avatarScelto ? "" : clean3(entityState?.attributes?.entity_picture));
   const away = known && presence !== "home";
   const watch2 = readNumber(states?.[person.watch]?.state);
   return {
@@ -14246,10 +10667,10 @@ function personViewModel(person, states = {}, nowMs = null) {
     /* L'entita' di Home Assistant, non solo il nostro identificativo: il luogo
      * si tocca e si apre la mappa di casa su QUESTA persona (#438), e per
      * chiederla bisogna saperla nominare. */
-    entity: clean5(person.entity),
+    entity: clean3(person.entity),
     name: nomeDellaPersona(person, states),
     photo,
-    initials: personInitials(person.name || clean5(entityState?.attributes?.friendly_name)),
+    initials: personInitials(person.name || clean3(entityState?.attributes?.friendly_name)),
     avatar: person.avatar,
     presence,
     known,
@@ -14275,31 +10696,31 @@ function personViewModel(person, states = {}, nowMs = null) {
     direction: away ? directionKey(states?.[person.direction]) : "",
     address: indirizzoLeggibile(states?.[person.address]),
     activity: away ? activityKey(states?.[person.activity]) : "",
-    wifi: clean5(readableState(states?.[person.wifi])),
+    wifi: clean3(readableState(states?.[person.wifi])),
     elapsed: known ? elapsedParts(lastChangedMs(entityState), nowMs ?? Date.now()) : null
   };
 }
 
 // src/core/telecamere-riservate.js
-var pulito5 = (valore) => String(valore ?? "").trim();
+var pulito3 = (valore) => String(valore ?? "").trim();
 var CHIAVE_RISERVATE = "cd_telecamere_riservate";
 var IN_CASA = "home";
 function normalizzaRiservate(stored) {
   const dentro2 = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   const fuori = {};
   for (const [entity, acceso2] of Object.entries(dentro2)) {
-    const id = pulito5(entity);
+    const id = pulito3(entity);
     if (id && acceso2) fuori[id] = true;
   }
   return fuori;
 }
 function eRiservata(entity, config) {
-  const id = pulito5(entity);
+  const id = pulito3(entity);
   return Boolean(id && normalizzaRiservate(config)[id]);
 }
 function conLaRiservata(config, entity, acceso2) {
   const prossima2 = normalizzaRiservate(config);
-  const id = pulito5(entity);
+  const id = pulito3(entity);
   if (!id) return prossima2;
   if (acceso2) prossima2[id] = true;
   else delete prossima2[id];
@@ -14310,9 +10731,9 @@ function cEQualcunoInCasa(persone2 = [], states = {}) {
   let qualcosaSiSa = false;
   let qualcunoDentro = false;
   for (const persona of righe) {
-    const entity = pulito5(persona?.entity);
+    const entity = pulito3(persona?.entity);
     if (!entity) continue;
-    const stato3 = pulito5(states?.[entity]?.state).toLowerCase();
+    const stato3 = pulito3(states?.[entity]?.state).toLowerCase();
     if (!stato3 || stato3 === "unknown" || stato3 === "unavailable" || stato3 === "none") continue;
     qualcosaSiSa = true;
     if (stato3 === IN_CASA) qualcunoDentro = true;
@@ -14327,7 +10748,7 @@ function telecamereVisibili(cameras = [], { config = {}, persone: persone2 = [],
   const nascondi = dentro2 !== false;
   if (!nascondi) return righe;
   return righe.filter((camera) => {
-    const entity = pulito5(camera?.entity || camera?.camera_entity || camera?.cam);
+    const entity = pulito3(camera?.entity || camera?.camera_entity || camera?.cam);
     return !riservate[entity];
   });
 }
@@ -14338,8 +10759,8 @@ function segnaFotogramma(image) {
   image.dataset.dmCameraState = "ready";
   image.dataset.dmCameraFrame = "1";
 }
-var KEY15 = "__DASHBOARDMODERN_LIVE_UI_SECTION__";
-var state13 = root[KEY15] ||= {
+var KEY12 = "__DASHBOARDMODERN_LIVE_UI_SECTION__";
+var state10 = root[KEY12] ||= {
   installed: false,
   frame: 0,
   previousCameraRefresh: null,
@@ -14435,7 +10856,7 @@ function cacheBusted(path) {
     return `${raw}${separator}dm_t=${Date.now()}`;
   }
 }
-function replaceCameraObjectUrl(chiave, nextUrl, registry = state13.cameraUrls) {
+function replaceCameraObjectUrl(chiave, nextUrl, registry = state10.cameraUrls) {
   const previous = registry.get(chiave);
   if (previous && previous !== nextUrl && previous.startsWith("blob:")) {
     try {
@@ -14475,8 +10896,8 @@ var FIRMA_CHIESTA_S = 10 * 60;
 var FIRMA_DURA_MS = 8 * 60 * 1e3;
 async function percorsoFirmato(chiave, percorso) {
   if (!percorso) return "";
-  state13.firme ||= /* @__PURE__ */ new Map();
-  const avuta = state13.firme.get(chiave);
+  state10.firme ||= /* @__PURE__ */ new Map();
+  const avuta = state10.firme.get(chiave);
   if (avuta && avuta.quando > Date.now() - FIRMA_DURA_MS) return avuta.url;
   try {
     const risposta = await chiediAHomeAssistant({
@@ -14485,7 +10906,7 @@ async function percorsoFirmato(chiave, percorso) {
       expires: FIRMA_CHIESTA_S
     });
     const url = clean(risposta?.path);
-    if (url) state13.firme.set(chiave, { url, quando: Date.now() });
+    if (url) state10.firme.set(chiave, { url, quando: Date.now() });
     return url;
   } catch (_error) {
     return "";
@@ -14497,7 +10918,7 @@ function flussoFirmato(entity) {
 function istantaneaFirmata(entity) {
   return percorsoFirmato(`istantanea:${entity}`, percorsoDellIstantanea(entity));
 }
-async function avviaIlFlusso(camera, image, picture, registry = state13.cameraUrls) {
+async function avviaIlFlusso(camera, image, picture, registry = state10.cameraUrls) {
   const indirizzo = flussoDaIstantanea(picture) || await flussoFirmato(camera.entity);
   if (!indirizzo) return false;
   if (stessoFlusso(image, indirizzo)) return true;
@@ -14517,7 +10938,7 @@ async function avviaIlFlusso(camera, image, picture, registry = state13.cameraUr
 async function indirizzoDelFotogramma(camera, picture) {
   return picture || await istantaneaFirmata(camera.entity);
 }
-function ripiegaSullIstantanea(camera, image, registry = state13.cameraUrls) {
+function ripiegaSullIstantanea(camera, image, registry = state10.cameraUrls) {
   const picture = clean(allStates()?.[camera.entity]?.attributes?.entity_picture);
   if (picture) {
     caricaIstantanea(camera, image, registry, picture).catch(() => {
@@ -14528,7 +10949,7 @@ function ripiegaSullIstantanea(camera, image, registry = state13.cameraUrls) {
   });
   return true;
 }
-async function loadCameraFrame(camera, image, registry = state13.cameraUrls) {
+async function loadCameraFrame(camera, image, registry = state10.cameraUrls) {
   if (!image) return false;
   const current = allStates()?.[camera.entity];
   const picture = clean(current?.attributes?.entity_picture);
@@ -14625,36 +11046,36 @@ function loadCameraImage(camera) {
   return loadCameraFrame(camera, doc?.getElementById(cameraSlug(camera)));
 }
 function sorvegliaIFlussi(adesso = Date.now()) {
-  if (!doc || state13.sorveglianzaNegata) return 0;
-  if (adesso - state13.ultimoSguardo < OGNI_SGUARDO_MS) return 0;
-  state13.ultimoSguardo = adesso;
+  if (!doc || state10.sorveglianzaNegata) return 0;
+  if (adesso - state10.ultimoSguardo < OGNI_SGUARDO_MS) return 0;
+  state10.ultimoSguardo = adesso;
   const vive = [...doc.querySelectorAll?.("img[data-dm-camera-stream]") || []].filter(
     (image) => image.dataset.dmCameraState === "ready"
   );
   if (!vive.length) return 0;
-  state13.sorveglianza ||= creaSorveglianza();
+  state10.sorveglianza ||= creaSorveglianza();
   let fermate = 0;
   for (const image of vive) {
     const chiave = chiaveImmagine(image, clean(image.dataset.dmCameraEntity));
     let impronta2 = "";
     try {
-      state13.tela ||= doc.createElement("canvas");
-      state13.tela.width = LATO_IMPRONTA;
-      state13.tela.height = LATO_IMPRONTA;
-      const tela2 = state13.tela.getContext("2d", { willReadFrequently: true });
+      state10.tela ||= doc.createElement("canvas");
+      state10.tela.width = LATO_IMPRONTA;
+      state10.tela.height = LATO_IMPRONTA;
+      const tela2 = state10.tela.getContext("2d", { willReadFrequently: true });
       tela2.drawImage(image, 0, 0, LATO_IMPRONTA, LATO_IMPRONTA);
       impronta2 = improntaDeiPixel(tela2.getImageData(0, 0, LATO_IMPRONTA, LATO_IMPRONTA).data);
     } catch (_error) {
-      state13.sorveglianzaNegata = true;
+      state10.sorveglianzaNegata = true;
       return fermate;
     }
-    if (state13.sorveglianza.osserva(chiave, impronta2, adesso) !== "fermo") continue;
-    state13.sorveglianza.dimentica(chiave);
+    if (state10.sorveglianza.osserva(chiave, impronta2, adesso) !== "fermo") continue;
+    state10.sorveglianza.dimentica(chiave);
     delete image.dataset.dmCameraStream;
     mettiInPausaIlFlusso(image, adesso);
     const entity = clean(image.dataset.dmCameraEntity);
     const camera = telecamereVive().find((voce2) => voce2.entity === entity) || { entity };
-    ripiegaSullIstantanea(camera, image, state13.cameraUrls);
+    ripiegaSullIstantanea(camera, image, state10.cameraUrls);
     fermate += 1;
   }
   return fermate;
@@ -14668,12 +11089,12 @@ async function refreshCameraThumbnails({ force = false } = {}) {
   if (!cameras.length) return false;
   const grid = doc.getElementById("cam-grid");
   if (grid && !grid.querySelector(".cam-card") && typeof root.buildCamCards === "function") {
-    if (!state13.building) {
-      state13.building = true;
+    if (!state10.building) {
+      state10.building = true;
       try {
         root.buildCamCards();
       } finally {
-        state13.building = false;
+        state10.building = false;
       }
     }
   }
@@ -14685,9 +11106,9 @@ async function refreshCameraThumbnails({ force = false } = {}) {
 var CAMERA_REFRESH_MS = 4e3;
 function stopCameraTimer() {
   fermaIVideo();
-  if (!state13.cameraTimer) return;
-  root.clearInterval?.(state13.cameraTimer);
-  state13.cameraTimer = 0;
+  if (!state10.cameraTimer) return;
+  root.clearInterval?.(state10.cameraTimer);
+  state10.cameraTimer = 0;
 }
 function syncCameraTimer() {
   const wanted = securityVisible() && planciaVisibile() && telecamereVive().length > 0;
@@ -14695,8 +11116,8 @@ function syncCameraTimer() {
     stopCameraTimer();
     return false;
   }
-  if (state13.cameraTimer) return true;
-  state13.cameraTimer = root.setInterval?.(() => {
+  if (state10.cameraTimer) return true;
+  state10.cameraTimer = root.setInterval?.(() => {
     if (!securityVisible() || !planciaVisibile()) {
       stopCameraTimer();
       return;
@@ -14704,7 +11125,7 @@ function syncCameraTimer() {
     sorvegliaIFlussi();
     refreshCameraThumbnails();
   }, CAMERA_REFRESH_MS) || 0;
-  return Boolean(state13.cameraTimer);
+  return Boolean(state10.cameraTimer);
 }
 function installCameraOwner() {
   if (root.camInterval) {
@@ -14716,7 +11137,7 @@ function installCameraOwner() {
     let refreshCamerasCanonical = function() {
       return refreshCameraThumbnails({ force: true });
     };
-    state13.previousCameraRefresh ||= current;
+    state10.previousCameraRefresh ||= current;
     refreshCamerasCanonical.__dmLiveUiCameraOwner = true;
     refreshCamerasCanonical.__dmPrevious = current;
     root.refreshCameras = refreshCamerasCanonical;
@@ -14724,23 +11145,23 @@ function installCameraOwner() {
   return typeof root.refreshCameras === "function";
 }
 function syncVisibleLiveUi() {
-  state13.frame = 0;
+  state10.frame = 0;
   syncLightsAlert();
   syncOpenLightsPopup();
   syncCameraTimer();
   if (securityVisible()) refreshCameraThumbnails();
 }
 function scheduleLiveUiSync() {
-  if (state13.frame) return;
+  if (state10.frame) return;
   const run = () => syncVisibleLiveUi();
-  state13.frame = root.requestAnimationFrame?.(run) || root.setTimeout?.(run, 0) || 0;
+  state10.frame = root.requestAnimationFrame?.(run) || root.setTimeout?.(run, 0) || 0;
 }
 function installLiveUiSection() {
   if (!doc) return;
   installCameraOwner();
   scheduleLiveUiSync();
-  if (state13.installed) return;
-  state13.installed = true;
+  if (state10.installed) return;
+  state10.installed = true;
   for (const eventName of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready",
@@ -14786,18 +11207,18 @@ var LATO_TESSERA = 256;
 var METRI_PER_PIXEL_ZERO = 156543.03392804097;
 var ZOOM_MINIMO = 3;
 var ZOOM_MASSIMO = 12;
-var numero5 = (valore) => {
+var numero3 = (valore) => {
   if (valore === null || valore === void 0 || String(valore).trim() === "") return null;
   const n = Number(valore);
   return Number.isFinite(n) ? n : null;
 };
 var stringa = (valore) => String(valore ?? "").trim();
 function latitudine(valore) {
-  const n = numero5(valore);
+  const n = numero3(valore);
   return n === null || n < -85.05112878 || n > 85.05112878 ? null : n;
 }
 function longitudine(valore) {
-  const n = numero5(valore);
+  const n = numero3(valore);
   return n === null || n < -180 || n > 180 ? null : n;
 }
 function tesseraDelPunto(lat, lon, zoom) {
@@ -14811,8 +11232,8 @@ function metriPerPixel(lat, zoom) {
   return METRI_PER_PIXEL_ZERO * Math.cos(lat * Math.PI / 180) / 2 ** zoom;
 }
 function zoomPerRaggio(lat, raggioKm, latoPx) {
-  const raggio = numero5(raggioKm);
-  const lato = numero5(latoPx);
+  const raggio = numero3(raggioKm);
+  const lato = numero3(latoPx);
   const dove = latitudine(lat);
   if (!raggio || raggio <= 0 || !lato || lato <= 0 || dove === null) return ZOOM_MINIMO;
   const metriVoluti = raggio * 2e3;
@@ -14825,10 +11246,10 @@ function finestraDiTessere(lat, lon, opzioni2 = {}) {
   const dove = latitudine(lat);
   const quanto = longitudine(lon);
   if (dove === null || quanto === null) return null;
-  const lato = Math.max(64, numero5(opzioni2.latoPx) || 320);
-  const alto = Math.max(64, numero5(opzioni2.altoPx) || lato);
-  const tessera3 = numero5(opzioni2.lato) || LATO_TESSERA;
-  const zoom = numero5(opzioni2.zoom) === null ? zoomPerRaggio(dove, numero5(opzioni2.raggioKm) || 30, Math.min(lato, alto)) : Math.max(ZOOM_MINIMO, Math.min(ZOOM_MASSIMO, Math.round(numero5(opzioni2.zoom))));
+  const lato = Math.max(64, numero3(opzioni2.latoPx) || 320);
+  const alto = Math.max(64, numero3(opzioni2.altoPx) || lato);
+  const tessera3 = numero3(opzioni2.lato) || LATO_TESSERA;
+  const zoom = numero3(opzioni2.zoom) === null ? zoomPerRaggio(dove, numero3(opzioni2.raggioKm) || 30, Math.min(lato, alto)) : Math.max(ZOOM_MINIMO, Math.min(ZOOM_MASSIMO, Math.round(numero3(opzioni2.zoom))));
   const centro2 = tesseraDelPunto(dove, quanto, zoom);
   const centroPx = { x: centro2.x * tessera3, y: centro2.y * tessera3 };
   const origine = { x: centroPx.x - lato / 2, y: centroPx.y - alto / 2 };
@@ -14855,15 +11276,15 @@ function finestraDiTessere(lat, lon, opzioni2 = {}) {
   return { zoom, lato, alto, tessera: tessera3, tessere, metriPerPixel: metriPerPixel(dove, zoom) };
 }
 function zoomDellaPioggia(config = {}, servizio3 = "") {
-  const scritto = numero5(config?.zoomPioggia);
+  const scritto = numero3(config?.zoomPioggia);
   if (scritto !== null)
     return scritto <= 0 ? null : Math.max(ZOOM_MINIMO, Math.min(ZOOM_MASSIMO, Math.round(scritto)));
-  const suo = numero5(SERVIZI_RADAR[stringa(servizio3)]?.zoomMassimo);
-  return suo === null ? numero5(SERVIZI_RADAR[SERVIZIO_DI_SERIE]?.zoomMassimo) : suo;
+  const suo = numero3(SERVIZI_RADAR[stringa(servizio3)]?.zoomMassimo);
+  return suo === null ? numero3(SERVIZI_RADAR[SERVIZIO_DI_SERIE]?.zoomMassimo) : suo;
 }
 function finestraDellaPioggia(lat, lon, finestra5, zoomMassimo = null) {
   if (!finestra5) return null;
-  const tetto = numero5(zoomMassimo);
+  const tetto = numero3(zoomMassimo);
   if (tetto === null || finestra5.zoom <= tetto) return finestra5;
   const salto = finestra5.zoom - Math.max(ZOOM_MINIMO, Math.round(tetto));
   const fattore = 2 ** salto;
@@ -15002,7 +11423,7 @@ var ZOOM_WINDY = Object.freeze({ minimo: 3, massimo: 11, diSerie: 8 });
 var SANDBOX_WINDY = "allow-scripts allow-same-origin";
 var NUMERO_SCRITTO = /^-?\d{1,3}(\.\d+)?$/;
 function zoomWindy(valore) {
-  const n = numero5(valore);
+  const n = numero3(valore);
   if (n === null) return null;
   return Math.max(ZOOM_WINDY.minimo, Math.min(ZOOM_WINDY.massimo, Math.round(n)));
 }
@@ -15159,8 +11580,8 @@ function attribuzioneDelFondo(config = {}) {
 }
 
 // src/sections/radar-meteo-section.js
-var KEY16 = "__DASHBOARDMODERN_RADAR_METEO__";
-var state14 = root[KEY16] ||= {
+var KEY13 = "__DASHBOARDMODERN_RADAR_METEO__";
+var state11 = root[KEY13] ||= {
   installed: false,
   timer: 0,
   provando: false,
@@ -15177,9 +11598,9 @@ var state14 = root[KEY16] ||= {
   passo: 0,
   posto: 0
 };
-state14.fotogrammi ||= {};
-state14.chiedendo ||= {};
-state14.posti ||= /* @__PURE__ */ new Set();
+state11.fotogrammi ||= {};
+state11.chiedendo ||= {};
+state11.posti ||= /* @__PURE__ */ new Set();
 var FOTOGRAMMI = Object.freeze({ rainviewer: fotogrammaRainViewer });
 var ELENCHI = Object.freeze({ rainviewer: fotogrammiRainViewer });
 var PASSO_ANIMAZIONE = 500;
@@ -15192,7 +11613,7 @@ var POSTO_DEL_RADAR = "dm-radar-posto";
 var OGNI = 6e4;
 var RAGGIO_DI_SERIE = 30;
 var CON_IMMAGINE = /* @__PURE__ */ new Set(["camera", "image"]);
-var configurazione4 = () => {
+var configurazione2 = () => {
   const grezzo = readJson(CHIAVE_RADAR, {});
   return grezzo && typeof grezzo === "object" ? grezzo : {};
 };
@@ -15264,7 +11685,7 @@ function nomeDelFondo(scelto = {}) {
 function radarToccato(grezzo) {
   return Object.values(grezzo || {}).some((valore) => clean(valore) !== "");
 }
-function radarScelto(stored = configurazione4()) {
+function radarScelto(stored = configurazione2()) {
   const grezzo = stored && typeof stored === "object" ? stored : {};
   const entity = clean(grezzo.entity);
   const modello2 = clean(grezzo.modello);
@@ -15314,31 +11735,31 @@ function radarScelto(stored = configurazione4()) {
   return null;
 }
 function casaNota() {
-  return state14.casa || root.hass?.config || {};
+  return state11.casa || root.hass?.config || {};
 }
 function chiediLaCasa({ aspetta = false } = {}) {
-  if (state14.casa) return aspetta ? Promise.resolve(state14.casa) : true;
+  if (state11.casa) return aspetta ? Promise.resolve(state11.casa) : true;
   const adesso = Date.now();
-  if (state14.casaInVolo) return aspetta ? state14.casaInVolo : true;
-  if (adesso - state14.casaChiesta < RIPROVA_DOPO) return aspetta ? Promise.resolve(null) : false;
-  state14.casaChiesta = adesso;
-  state14.casaInVolo = chiediAHomeAssistant({ type: "get_config" }).then((config) => {
+  if (state11.casaInVolo) return aspetta ? state11.casaInVolo : true;
+  if (adesso - state11.casaChiesta < RIPROVA_DOPO) return aspetta ? Promise.resolve(null) : false;
+  state11.casaChiesta = adesso;
+  state11.casaInVolo = chiediAHomeAssistant({ type: "get_config" }).then((config) => {
     const lat = Number(config?.latitude);
     const lon = Number(config?.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    state14.casa = { latitude: lat, longitude: lon, location_name: clean(config?.location_name) };
+    state11.casa = { latitude: lat, longitude: lon, location_name: clean(config?.location_name) };
     disegnaRadar();
-    return state14.casa;
+    return state11.casa;
   }).catch(() => null).finally(() => {
-    state14.casaInVolo = null;
+    state11.casaInVolo = null;
   });
-  return aspetta ? state14.casaInVolo : true;
+  return aspetta ? state11.casaInVolo : true;
 }
 function fotogrammaDi(servizio3) {
-  return state14.fotogrammi[servizio3] || null;
+  return state11.fotogrammi[servizio3] || null;
 }
 function inArrivo(scelto) {
-  return Boolean(scelto?.servizio && state14.chiedendo[scelto.servizio]);
+  return Boolean(scelto?.servizio && state11.chiedendo[scelto.servizio]);
 }
 function fotogrammaDaRileggere(servizio3, adesso = Date.now()) {
   const dato = fotogrammaDi(servizio3);
@@ -15350,8 +11771,8 @@ async function aggiornaFotogramma(servizio3) {
   const dichiarato = SERVIZI_RADAR[servizio3];
   const leggi2 = FOTOGRAMMI[servizio3];
   if (!dichiarato || !leggi2) return null;
-  if (state14.chiedendo[servizio3]) return state14.chiedendo[servizio3];
-  state14.chiedendo[servizio3] = (async () => {
+  if (state11.chiedendo[servizio3]) return state11.chiedendo[servizio3];
+  state11.chiedendo[servizio3] = (async () => {
     let fotogramma2 = null;
     let elenco8 = [];
     try {
@@ -15365,12 +11786,12 @@ async function aggiornaFotogramma(servizio3) {
       fotogramma2 = null;
       elenco8 = [];
     }
-    state14.fotogrammi[servizio3] = { quando: Date.now(), fotogramma: fotogramma2, elenco: elenco8 };
-    delete state14.chiedendo[servizio3];
+    state11.fotogrammi[servizio3] = { quando: Date.now(), fotogramma: fotogramma2, elenco: elenco8 };
+    delete state11.chiedendo[servizio3];
     disegnaRadar();
     return fotogramma2;
   })();
-  return state14.chiedendo[servizio3];
+  return state11.chiedendo[servizio3];
 }
 function modelloVivo(scelto) {
   if (!scelto || scelto.modo !== "mappa") return "";
@@ -15388,18 +11809,18 @@ function modelliVivi(scelto) {
   const tutti = modelliDelServizio(scelto.servizio, elenco8);
   return tutti.length > 1 ? tutti : solo;
 }
-var finestra2 = () => doc?.getElementById?.("weather-modal") || null;
+var finestra = () => doc?.getElementById?.("weather-modal") || null;
 function laFinestraSiVede() {
-  const modale = finestra2();
+  const modale = finestra();
   if (!modale) return false;
   if (modale.classList.contains("show") || modale.classList.contains("active")) return true;
   return modale.offsetParent !== null;
 }
 function postiInVista() {
   const visti = [];
-  for (const posto of state14.posti) {
+  for (const posto of state11.posti) {
     if (!posto?.isConnected) {
-      state14.posti.delete(posto);
+      state11.posti.delete(posto);
       continue;
     }
     if (posto.getClientRects?.().length) visti.push(posto);
@@ -15410,10 +11831,10 @@ function finestraAperta2() {
   return laFinestraSiVede() || postiInVista().length > 0;
 }
 function bloccoEsistente() {
-  return finestra2()?.querySelector?.(`.${BLOCCO}`) || null;
+  return finestra()?.querySelector?.(`.${BLOCCO}`) || null;
 }
 function blocco() {
-  const modale = finestra2();
+  const modale = finestra();
   if (!modale) return null;
   let nodo = modale.querySelector(`.${BLOCCO}`);
   if (nodo) return nodo;
@@ -15593,7 +12014,7 @@ function daTessere(scelto, nodo) {
       pezzi.push(strato);
     }
     dove.replaceChildren(...pezzi);
-    state14.posto = Math.max(0, modelli.length - 1);
+    state11.posto = Math.max(0, modelli.length - 1);
     attesi = attesiPioggia;
     arrivati = 0;
     persi = 0;
@@ -15715,9 +12136,9 @@ function disegnaNelBlocco(nodo, scelto) {
   return true;
 }
 function disegnaNeiPosti(scelto) {
-  for (const posto of [...state14.posti]) {
+  for (const posto of [...state11.posti]) {
     if (!posto?.isConnected) {
-      state14.posti.delete(posto);
+      state11.posti.delete(posto);
       continue;
     }
     disegnaNelPosto(posto, scelto);
@@ -15741,7 +12162,7 @@ function disegnaNelPosto(posto, scelto) {
 function disegnaRadarIn(contenitore) {
   if (!contenitore || !doc) return false;
   contenitore.classList?.add?.(POSTO_DEL_RADAR);
-  state14.posti.add(contenitore);
+  state11.posti.add(contenitore);
   const mostrato = disegnaNelPosto(contenitore, radarScelto());
   if (finestraAperta2()) avvia();
   regolaLAnimazione();
@@ -15790,19 +12211,19 @@ function passoDellAnimazione() {
   const nodo = nodi.find((uno) => strati(uno).length > 1);
   const fila2 = strati(nodo);
   if (!nodo || fila2.length < 2) return;
-  state14.posto = (state14.posto + 1) % fila2.length;
-  for (const uno of nodi) mostraIlFotogramma(uno, state14.posto);
-  const ultimo = state14.posto === fila2.length - 1;
+  state11.posto = (state11.posto + 1) % fila2.length;
+  for (const uno of nodi) mostraIlFotogramma(uno, state11.posto);
+  const ultimo = state11.posto === fila2.length - 1;
   riarma(ultimo ? PAUSA_SULL_ULTIMO : PASSO_ANIMAZIONE);
 }
 function riarma(fra) {
-  if (state14.passo) root.clearTimeout?.(state14.passo);
-  state14.passo = root.setTimeout?.(passoDellAnimazione, fra) || 0;
+  if (state11.passo) root.clearTimeout?.(state11.passo);
+  state11.passo = root.setTimeout?.(passoDellAnimazione, fra) || 0;
 }
 function fermaLAnimazione() {
-  if (!state14.passo) return;
-  root.clearTimeout?.(state14.passo);
-  state14.passo = 0;
+  if (!state11.passo) return;
+  root.clearTimeout?.(state11.passo);
+  state11.passo = 0;
 }
 function regolaLAnimazione() {
   const nodi = blocchiInVista();
@@ -15811,24 +12232,24 @@ function regolaLAnimazione() {
   if (!nodo || fila2.length < 2 || !finestraAperta2() || menoMovimento()) {
     fermaLAnimazione();
     if (nodo && fila2.length) {
-      state14.posto = fila2.length - 1;
-      for (const uno of nodi.length ? nodi : [nodo]) mostraIlFotogramma(uno, state14.posto);
+      state11.posto = fila2.length - 1;
+      for (const uno of nodi.length ? nodi : [nodo]) mostraIlFotogramma(uno, state11.posto);
     }
     return;
   }
-  if (!state14.passo) riarma(PASSO_ANIMAZIONE);
+  if (!state11.passo) riarma(PASSO_ANIMAZIONE);
 }
-function ferma2() {
+function ferma() {
   fermaLAnimazione();
-  if (!state14.timer) return;
-  root.clearInterval?.(state14.timer);
-  state14.timer = 0;
+  if (!state11.timer) return;
+  root.clearInterval?.(state11.timer);
+  state11.timer = 0;
 }
 function avvia() {
-  if (state14.timer) return;
-  state14.timer = root.setInterval?.(() => {
+  if (state11.timer) return;
+  state11.timer = root.setInterval?.(() => {
     if (!finestraAperta2()) {
-      ferma2();
+      ferma();
       return;
     }
     disegnaRadar();
@@ -15836,7 +12257,7 @@ function avvia() {
 }
 function guarda() {
   if (!finestraAperta2()) {
-    ferma2();
+    ferma();
     return;
   }
   disegnaRadar();
@@ -15844,16 +12265,16 @@ function guarda() {
 }
 var RIGUARDA_DOPO = 380;
 function osservaLaFinestra() {
-  const modale = finestra2();
-  if (!modale || state14.osservata === modale) return false;
+  const modale = finestra();
+  if (!modale || state11.osservata === modale) return false;
   if (typeof root.MutationObserver !== "function") return false;
-  state14.osservatore?.disconnect?.();
-  state14.osservatore = new root.MutationObserver(() => {
+  state11.osservatore?.disconnect?.();
+  state11.osservatore = new root.MutationObserver(() => {
     guarda();
     if (finestraAperta2()) root.setTimeout?.(guarda, RIGUARDA_DOPO);
   });
-  state14.osservatore.observe(modale, { attributes: true, attributeFilter: ["class", "style"] });
-  state14.osservata = modale;
+  state11.osservatore.observe(modale, { attributes: true, attributeFilter: ["class", "style"] });
+  state11.osservata = modale;
   return true;
 }
 function provaLIndirizzo(modello2, luogo, raggio = RAGGIO_DI_SERIE, tetto = null) {
@@ -15969,7 +12390,7 @@ function fraseWindyDellaScelta(config) {
 }
 function mostraIlProblema(dentro2, config) {
   const esito = dentro2?.querySelector?.("[data-dm-radar-esito]");
-  if (!esito || state14.provando) return false;
+  if (!esito || state11.provando) return false;
   const problema = problemaDellaScelta(config);
   if (problema) {
     esito.dataset.dmEsito = "male";
@@ -15988,7 +12409,7 @@ function mostraIlProblema(dentro2, config) {
   }
   return false;
 }
-function radarGuasto(grezzo = configurazione4()) {
+function radarGuasto(grezzo = configurazione2()) {
   const problema = problemaDellaScelta(grezzo);
   if (!problema) return "";
   return problema === "vuoto" ? t(
@@ -16053,7 +12474,7 @@ function aggiornaVisibilita(dentro2) {
     riga2.hidden = quando2 === "modello" ? servizio3 !== "modello" : quando2 === "fondo-modello" ? fondo !== "modello" || diWindy : quando2 === "tessere" ? diWindy : false;
   }
 }
-function fonteDelRadar(config = configurazione4()) {
+function fonteDelRadar(config = configurazione2()) {
   const scelto = radarScelto(config);
   if (scelto) return scelto.modo === "windy" ? "mappa" : scelto.modo;
   if (clean(config?.strada) === "entita") return "entita";
@@ -16108,13 +12529,13 @@ function fontiMarkup(fonte, proposta) {
     )}"><b>${chiave === fonte ? "● " : "○ "}${esc(nome)}</b><small>${esc(sotto)}</small></button>`
   ).join("")}</div>`;
 }
-function editorDelRadarMarkup(config = configurazione4(), states = allStates()) {
+function editorDelRadarMarkup(config = configurazione2(), states = allStates()) {
   return `<div class="dm-radar-ed" data-dm-radar-ed>${casellaMarkup(config, states)}</div>`;
 }
 function preparaLEditorDelRadar(dentro2) {
   if (!dentro2) return false;
   aggiornaVisibilita(dentro2);
-  mostraIlProblema(dentro2, configurazione4());
+  mostraIlProblema(dentro2, configurazione2());
   return true;
 }
 function casellaMarkup(config, states = allStates()) {
@@ -16197,7 +12618,7 @@ function mappaMarkup(config) {
   )}</small>`;
 }
 function raccogli(dentro2) {
-  const prossima2 = { ...configurazione4() };
+  const prossima2 = { ...configurazione2() };
   for (const campo of dentro2.querySelectorAll("[data-dm-radar-campo]")) {
     const valore = campo.type === "checkbox" ? campo.checked ? "" : "no" : clean(campo.value);
     prossima2[clean(campo.dataset.dmRadarCampo)] = valore;
@@ -16215,7 +12636,7 @@ function onCambio(event) {
   mostraIlProblema(dentro2, config);
   disegnaRadar();
 }
-async function onClick3(event) {
+async function onClick(event) {
   const strada = event.target?.closest?.("[data-dm-radar-fonte]");
   if (strada) {
     event.preventDefault();
@@ -16242,7 +12663,7 @@ async function onClick3(event) {
   const prova2 = event.target?.closest?.("[data-dm-radar-prova]");
   if (prova2) {
     event.preventDefault();
-    if (state14.provando) return;
+    if (state11.provando) return;
     const dentro2 = prova2.closest(".dm-radar-ed");
     const esito = dentro2?.querySelector("[data-dm-radar-esito]");
     if (!dentro2 || !esito) return;
@@ -16254,7 +12675,7 @@ async function onClick3(event) {
       disegnaRadar();
       return;
     }
-    state14.provando = true;
+    state11.provando = true;
     esito.dataset.dmEsito = "prova";
     esito.textContent = t("Provo…", "Testing…");
     const scelto = radarScelto(config);
@@ -16270,14 +12691,14 @@ async function onClick3(event) {
       Number(config.raggio),
       zoomDellaPioggia(config, servizioScelto(config))
     );
-    state14.provando = false;
+    state11.provando = false;
     esito.dataset.dmEsito = risposta.ok ? "bene" : "male";
     esito.textContent = risposta.ok ? t("Arriva: il quadratino c'è.", "It arrives: the tile is there.") : fraseDellEsito(risposta.motivo);
     disegnaRadar();
     return;
   }
 }
-function installStyles7() {
+function installStyles6() {
   const foglio = `
       #weather-modal .dm-radar-blocco{display:grid;gap:8px;margin-bottom:14px}
       /* Una regola nostra col display batte l'attributo hidden del browser:
@@ -16427,12 +12848,12 @@ function installStyles7() {
   );
 }
 function installRadarMeteo() {
-  if (!doc || state14.installed) return false;
-  state14.installed = true;
-  installStyles7();
+  if (!doc || state11.installed) return false;
+  state11.installed = true;
+  installStyles6();
   doc.addEventListener("change", onCambio);
   doc.addEventListener("input", onCambio);
-  doc.addEventListener("click", onClick3);
+  doc.addEventListener("click", onClick);
   for (const evento of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:editor-rendered",
@@ -16447,9 +12868,42 @@ function installRadarMeteo() {
   return true;
 }
 
+// src/core/pioggia-caduta.js
+var numero4 = (valore) => {
+  const n = Number.parseFloat(String(valore ?? "").replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+var PIOGGIA_CHE_BASTA_MM = 5;
+var PIOGGIA_VERA_MM_H = 0.2;
+var POLLICE_IN_MM = 25.4;
+function inMillimetri(valore, unita2 = "") {
+  const n = numero4(valore);
+  if (n === null) return null;
+  const misura3 = String(unita2 ?? "").trim().toLowerCase().replace(/\s+/g, "");
+  return misura3 === "in" || misura3 === "in/h" || misura3 === "inch" || misura3 === "inches" ? n * POLLICE_IN_MM : n;
+}
+function stapiovendo(intensita) {
+  const mm = numero4(intensita);
+  return mm !== null && mm >= PIOGGIA_VERA_MM_H;
+}
+function verdettoDellaPioggia({ intensita, oggi, soglia = PIOGGIA_CHE_BASTA_MM } = {}) {
+  const adesso = numero4(intensita);
+  const caduta = numero4(oggi);
+  if (adesso === null && caduta === null) return null;
+  const limite = numero4(soglia) ?? PIOGGIA_CHE_BASTA_MM;
+  if (stapiovendo(adesso))
+    return { chiave: "piove", intensita: adesso, oggi: caduta, soglia: limite };
+  if (caduta !== null && caduta >= limite)
+    return { chiave: "bagnato", intensita: adesso, oggi: caduta, soglia: limite };
+  return { chiave: "asciutto", intensita: adesso, oggi: caduta, soglia: limite };
+}
+function siPuoSaltare(verdetto) {
+  return verdetto?.chiave === "piove" || verdetto?.chiave === "bagnato";
+}
+
 // src/core/la-pagina-meteo.js
-var pulito6 = (valore) => String(valore ?? "").trim();
-var numero6 = (valore) => {
+var pulito4 = (valore) => String(valore ?? "").trim();
+var numero5 = (valore) => {
   if (valore === "" || valore == null) return null;
   const n = Number(String(valore).replace(",", "."));
   return Number.isFinite(n) ? n : null;
@@ -16475,19 +12929,19 @@ var DELLA_PAGINA = MISURE_DELLA_STAZIONE.filter((misura3) => misura3.pagina).map
   (misura3) => misura3.pagina
 );
 var entitaScritta = (valore) => {
-  const testo3 = pulito6(valore);
+  const testo3 = pulito4(valore);
   return testo3.includes(".") ? testo3 : "";
 };
 function normalizzaMeteo(salvato) {
   const dato = salvato && typeof salvato === "object" && !Array.isArray(salvato) ? salvato : {};
   const fuori = {};
   for (const chiave of DELLA_PAGINA) fuori[chiave] = entitaScritta(dato[chiave]);
-  const scritto = Array.isArray(dato.ordine) ? dato.ordine.map(pulito6) : [];
+  const scritto = Array.isArray(dato.ordine) ? dato.ordine.map(pulito4) : [];
   const ordine = [];
   for (const blocco2 of [...scritto, ...BLOCCHI])
     if (BLOCCHI.includes(blocco2) && !ordine.includes(blocco2)) ordine.push(blocco2);
   fuori.ordine = ordine;
-  fuori.spenti = (Array.isArray(dato.spenti) ? dato.spenti.map(pulito6) : []).filter(
+  fuori.spenti = (Array.isArray(dato.spenti) ? dato.spenti.map(pulito4) : []).filter(
     (blocco2, indice, tutti) => BLOCCHI.includes(blocco2) && tutti.indexOf(blocco2) === indice
   );
   return fuori;
@@ -16515,7 +12969,7 @@ var ventoUnita = /^(km\/h|m\/s|mph|kn|kt|knots|ft\/s|bft)$/i;
 var pressioneUnita = /^(hpa|mbar|mb|kpa|pa|inhg|mmhg|psi)$/i;
 var NON_ARIA = /(soil|terra|suolo|water|acqua|pool|piscina|cpu|battery|batteria|inverter|boiler|frigo|fridge|freezer|probe|sonda|dew|rugiada|chill|heat_?index|indice)/;
 function testo(entity, stato3) {
-  return `${entity} ${pulito6(stato3?.attributes?.friendly_name)}`.toLowerCase();
+  return `${entity} ${pulito4(stato3?.attributes?.friendly_name)}`.toLowerCase();
 }
 var RICONOSCITORI = Object.freeze({
   temperatura: {
@@ -16570,17 +13024,17 @@ var RICONOSCITORI = Object.freeze({
   }
 });
 function famigliaDi(entity) {
-  return pulito6(entity).split(".")[1]?.split("_")[0] || "";
+  return pulito4(entity).split(".")[1]?.split("_")[0] || "";
 }
 function trovaLaStazione(states, scelte2 = {}) {
   const sensori = Object.entries(states && typeof states === "object" ? states : {}).filter(([entity]) => entity.startsWith("sensor.")).map(([entity, stato3]) => ({
     entity,
-    classe: pulito6(stato3?.attributes?.device_class).toLowerCase(),
-    unita: pulito6(stato3?.attributes?.unit_of_measurement),
+    classe: pulito4(stato3?.attributes?.device_class).toLowerCase(),
+    unita: pulito4(stato3?.attributes?.unit_of_measurement),
     nome: testo(entity, stato3)
   }));
   const prese = new Set(
-    Object.values(scelte2 || {}).map(pulito6).filter(Boolean)
+    Object.values(scelte2 || {}).map(pulito4).filter(Boolean)
   );
   const trovate = {};
   const migliore = (chiave, ammessa2) => {
@@ -16602,7 +13056,7 @@ function trovaLaStazione(states, scelte2 = {}) {
     return meglio > 0 ? vincente : null;
   };
   const prendi = (chiave, ammessa2) => {
-    if (pulito6(scelte2?.[chiave])) return;
+    if (pulito4(scelte2?.[chiave])) return;
     const vincente = migliore(chiave, ammessa2);
     if (!vincente) return;
     trovate[chiave] = vincente.entity;
@@ -16621,20 +13075,20 @@ function trovaLaStazione(states, scelte2 = {}) {
     if (RICONOSCITORI[chiave].debole) prendi(chiave, ammessa);
   return trovate;
 }
-function letturaDi3(stato3) {
-  const valore = numero6(stato3?.state);
+function letturaDi2(stato3) {
+  const valore = numero5(stato3?.state);
   if (valore === null) return null;
-  const quando2 = Date.parse(pulito6(stato3?.last_updated || stato3?.last_changed));
+  const quando2 = Date.parse(pulito4(stato3?.last_updated || stato3?.last_changed));
   return {
     valore,
-    unita: pulito6(stato3?.attributes?.unit_of_measurement),
+    unita: pulito4(stato3?.attributes?.unit_of_measurement),
     quando: Number.isFinite(quando2) ? quando2 : null
   };
 }
 function inEttopascal(valore, unita2 = "hPa") {
-  const n = numero6(valore);
+  const n = numero5(valore);
   if (n === null) return null;
-  const misura3 = pulito6(unita2).toLowerCase();
+  const misura3 = pulito4(unita2).toLowerCase();
   if (misura3 === "kpa") return n * 10;
   if (misura3 === "pa") return n / 100;
   if (misura3 === "inhg") return n * 33.8639;
@@ -16643,19 +13097,19 @@ function inEttopascal(valore, unita2 = "hPa") {
   return n;
 }
 function inCelsius(valore, unita2 = "°C") {
-  const n = numero6(valore);
+  const n = numero5(valore);
   if (n === null) return null;
-  return /f$/i.test(pulito6(unita2)) ? (n - 32) * 5 / 9 : n;
+  return /f$/i.test(pulito4(unita2)) ? (n - 32) * 5 / 9 : n;
 }
 function puntoDiRugiada(temperatura, umidita, unita2 = "°C") {
   const gradi4 = inCelsius(temperatura, unita2);
-  const relativa = numero6(umidita);
+  const relativa = numero5(umidita);
   if (gradi4 === null || relativa === null || relativa <= 0 || relativa > 100) return null;
   const a = 17.62;
   const b2 = 243.12;
   const gamma = Math.log(relativa / 100) + a * gradi4 / (b2 + gradi4);
   const rugiada = b2 * gamma / (a - gamma);
-  return /f$/i.test(pulito6(unita2)) ? rugiada * 9 / 5 + 32 : rugiada;
+  return /f$/i.test(pulito4(unita2)) ? rugiada * 9 / 5 + 32 : rugiada;
 }
 var PRESSIONE_STABILE = 1;
 var PRESSIONE_FORTE = 3;
@@ -16677,12 +13131,12 @@ function tendenzaDellaPressione(serie, { adesso = Date.now(), unita: unita2 = "h
   return { differenza, differenzaHpa, verso: verso2, forte: Math.abs(differenzaHpa) >= PRESSIONE_FORTE };
 }
 function ordinata(serie) {
-  return (Array.isArray(serie) ? serie : []).map((punto) => ({ quando: Number(punto?.quando), valore: numero6(punto?.valore) })).filter((punto) => Number.isFinite(punto.quando) && punto.valore !== null).sort((a, b2) => a.quando - b2.quando);
+  return (Array.isArray(serie) ? serie : []).map((punto) => ({ quando: Number(punto?.quando), valore: numero5(punto?.valore) })).filter((punto) => Number.isFinite(punto.quando) && punto.valore !== null).sort((a, b2) => a.quando - b2.quando);
 }
 function istante(riga2) {
   const grezzo = riga2?.lu ?? riga2?.lc ?? riga2?.last_updated ?? riga2?.last_changed;
   if (typeof grezzo === "number") return grezzo < 1e12 ? grezzo * 1e3 : grezzo;
-  const letto = Date.parse(pulito6(grezzo));
+  const letto = Date.parse(pulito4(grezzo));
   return Number.isFinite(letto) ? letto : NaN;
 }
 function domandaDelleUltimeOre(entita3, adesso, ore = 24) {
@@ -16690,7 +13144,7 @@ function domandaDelleUltimeOre(entita3, adesso, ore = 24) {
     type: "history/history_during_period",
     start_time: new Date(adesso - ore * H).toISOString(),
     end_time: new Date(adesso).toISOString(),
-    entity_ids: [...new Set((Array.isArray(entita3) ? entita3 : []).map(pulito6).filter(Boolean))],
+    entity_ids: [...new Set((Array.isArray(entita3) ? entita3 : []).map(pulito4).filter(Boolean))],
     include_start_time_state: true,
     significant_changes_only: false,
     minimal_response: true,
@@ -16754,7 +13208,7 @@ function pioggiaOraPerOra(serie, { adesso = Date.now(), ore = 24, unita: unita2 
   return caselle;
 }
 function fasciaUV(indice) {
-  const n = numero6(indice);
+  const n = numero5(indice);
   if (n === null) return "";
   if (n < 3) return "basso";
   if (n < 6) return "moderato";
@@ -16763,15 +13217,15 @@ function fasciaUV(indice) {
   return "estremo";
 }
 function spicchioDelVento(direzione) {
-  const n = numero6(direzione);
+  const n = numero5(direzione);
   if (n !== null) return (Math.round(n / 45) % 8 + 8) % 8;
-  const sigla = pulito6(direzione).toUpperCase();
+  const sigla = pulito4(direzione).toUpperCase();
   const sigle = [["N"], ["NE"], ["E"], ["SE"], ["S"], ["SW", "SO"], ["W", "O"], ["NW", "NO"]];
   const indice = sigle.findIndex((voci2) => voci2.includes(sigla));
   return indice < 0 ? null : indice;
 }
 function gradiDelVento(direzione) {
-  const n = numero6(direzione);
+  const n = numero5(direzione);
   if (n !== null) return (n % 360 + 360) % 360;
   const spicchio = spicchioDelVento(direzione);
   return spicchio === null ? null : spicchio * 45;
@@ -16779,14 +13233,14 @@ function gradiDelVento(direzione) {
 var BAGNATE = /* @__PURE__ */ new Set(["rainy", "pouring", "lightning-rainy", "snowy-rainy", "hail", "snowy"]);
 var PROBABILE = 50;
 function voceDellePrevisioni(previsione, unita2) {
-  const quando2 = Date.parse(pulito6(previsione?.datetime));
+  const quando2 = Date.parse(pulito4(previsione?.datetime));
   if (!Number.isFinite(quando2)) return null;
   return {
     quando: quando2,
-    condizione: pulito6(previsione?.condition),
-    temperatura: numero6(previsione?.temperature),
-    bassa: numero6(previsione?.templow),
-    probabilita: numero6(previsione?.precipitation_probability),
+    condizione: pulito4(previsione?.condition),
+    temperatura: numero5(previsione?.temperature),
+    bassa: numero5(previsione?.templow),
+    probabilita: numero5(previsione?.precipitation_probability),
     mm: inMillimetri(previsione?.precipitation, unita2)
   };
 }
@@ -16863,11 +13317,11 @@ function misureDiAdesso({ stazione = {}, meteo: meteo3 = null } = {}) {
       continue;
     }
     const grezzo = attributi2[attributo];
-    const valore = chiave === "direzione" ? gradiDelVento(grezzo) : numero6(grezzo);
+    const valore = chiave === "direzione" ? gradiDelVento(grezzo) : numero5(grezzo);
     if (valore === null) continue;
     fuori[chiave] = {
       valore,
-      unita: pulito6(unitaDi ? attributi2[unitaDi] : "") || unitaDiSerie,
+      unita: pulito4(unitaDi ? attributi2[unitaDi] : "") || unitaDiSerie,
       fonte: "meteo"
     };
   }
@@ -16876,7 +13330,7 @@ function misureDiAdesso({ stazione = {}, meteo: meteo3 = null } = {}) {
 function letturaDellaStazione(sensori = {}, states = {}) {
   const fuori = {};
   for (const [chiave, entity] of Object.entries(sensori || {})) {
-    const lettura = letturaDi3(states?.[entity]);
+    const lettura = letturaDi2(states?.[entity]);
     if (lettura) fuori[chiave] = { ...lettura, entity };
   }
   return fuori;
@@ -16915,9 +13369,9 @@ function vistaDelMeteoDa({
   ore = 24,
   giorni = 7
 } = {}) {
-  if (!pulito6(entita3) && !meteo3) return null;
+  if (!pulito4(entita3) && !meteo3) return null;
   const letture2 = stazione && typeof stazione === "object" ? stazione : {};
-  const unita2 = pulito6(meteo3?.attributes?.precipitation_unit) || "mm";
+  const unita2 = pulito4(meteo3?.attributes?.precipitation_unit) || "mm";
   const misure = misureDiAdesso({ stazione: letture2, meteo: meteo3 });
   const fila2 = prossimeOre(orarie, { adesso, ore, unita: unita2 }).filter(
     (voce2) => Number.isFinite(voce2.temperatura)
@@ -16926,7 +13380,7 @@ function vistaDelMeteoDa({
   const oggi = elencoDeiGiorni.find((voce2) => voce2.oggi);
   return {
     adesso,
-    entita: pulito6(entita3),
+    entita: pulito4(entita3),
     meteo: meteo3,
     stazione: letture2,
     tessere: tessereDellaStazione(letture2),
@@ -16940,8 +13394,8 @@ function vistaDelMeteoDa({
 }
 
 // src/sections/meteo-section.js
-var KEY17 = "__DASHBOARDMODERN_METEO_PAGE__";
-var state15 = root[KEY17] ||= {
+var KEY14 = "__DASHBOARDMODERN_METEO_PAGE__";
+var state12 = root[KEY14] ||= {
   installed: false,
   frame: 0,
   sveglia: 0,
@@ -16997,7 +13451,7 @@ function chiediLePrevisioni2(entita3, tipo) {
   });
 }
 async function aggiornaLePrevisioni(entita3) {
-  const p = state15.previsioni;
+  const p = state12.previsioni;
   const adesso = Date.now();
   if (p.inVolo) return;
   if (p.entita === entita3 && p.chieste && adesso - p.chieste < OGNI_PREVISIONI) return;
@@ -17029,10 +13483,10 @@ async function aggiornaLePrevisioni(entita3) {
   } finally {
     p.inVolo = false;
   }
-  schedule4();
+  schedule3();
 }
 async function aggiornaLaStoria(entita3) {
-  const s = state15.storia;
+  const s = state12.storia;
   const elenco8 = [...new Set(entita3)].sort();
   if (!elenco8.length || s.inVolo) return;
   const firma = elenco8.join(",");
@@ -17064,7 +13518,7 @@ async function aggiornaLaStoria(entita3) {
   } finally {
     s.inVolo = false;
   }
-  schedule4();
+  schedule3();
 }
 var chiAspetta = /* @__PURE__ */ new Set();
 function avvisaChiAspetta() {
@@ -17083,7 +13537,7 @@ function previsioniDelMeteo(entita3, quandoArrivano = null) {
   if (typeof quandoArrivano === "function") chiAspetta.add(quandoArrivano);
   aggiornaLePrevisioni(entita3).catch(() => {
   });
-  const p = state15.previsioni;
+  const p = state12.previsioni;
   return p.entita === entita3 ? { orarie: p.orarie, giornaliere: p.giornaliere, pronte: Boolean(p.chieste) } : nessuna;
 }
 var chiAspettaLaStoria = /* @__PURE__ */ new Set();
@@ -17093,14 +13547,14 @@ function storiaDellaStazione(sensori, quandoArriva = null) {
   if (typeof quandoArriva === "function") chiAspettaLaStoria.add(quandoArriva);
   aggiornaLaStoria(elenco8).catch(() => {
   });
-  return Boolean(state15.storia.chiesta);
+  return Boolean(state12.storia.chiesta);
 }
 function serieDi(entity, lettura, adesso = Date.now()) {
-  const serie = Array.isArray(state15.storia.serie?.[entity]) ? [...state15.storia.serie[entity]] : [];
+  const serie = Array.isArray(state12.storia.serie?.[entity]) ? [...state12.storia.serie[entity]] : [];
   if (lettura && Number.isFinite(lettura.valore)) serie.push({ quando: adesso, valore: lettura.valore });
   return serie;
 }
-function ultimaPagina3() {
+function ultimaPagina2() {
   const pagine = doc?.querySelectorAll?.(".page");
   return pagine?.length ? pagine[pagine.length - 1] : null;
 }
@@ -17108,7 +13562,7 @@ function ensureMeteoPage() {
   if (!doc) return null;
   let pagina = doc.getElementById(METEO_PAGE_ID);
   if (pagina) return pagina;
-  const sorella = ultimaPagina3();
+  const sorella = ultimaPagina2();
   if (!sorella?.parentElement) return null;
   pagina = doc.createElement("section");
   pagina.className = "page";
@@ -17126,7 +13580,7 @@ function apriLaPagina(voce2) {
   if (testata3) testata3.style.display = "none";
   root.scrollTo?.({ top: 0, behavior: "instant" });
   if (root.navigator?.vibrate) root.navigator.vibrate(5);
-  schedule4();
+  schedule3();
 }
 function ensureMeteoTab() {
   if (!doc) return null;
@@ -17668,7 +14122,7 @@ function vistaDelMeteo(states = allStates(), adesso = Date.now(), { entita: enti
   const scelta2 = clean(entita3) || entitaDelMeteo(states);
   if (!scelta2) return null;
   const sensori = sensoriDellaStazione();
-  const p = state15.previsioni.entita === scelta2 ? state15.previsioni : { orarie: [], giornaliere: [] };
+  const p = state12.previsioni.entita === scelta2 ? state12.previsioni : { orarie: [], giornaliere: [] };
   const vista = vistaDelMeteoDa({
     entita: scelta2,
     meteo: states?.[scelta2] || null,
@@ -17715,20 +14169,20 @@ function postoDi(dove, blocco2) {
 function radarDellaPagina(posto, { forza = false } = {}) {
   if (!posto) return false;
   const firma = JSON.stringify(radarScelto() || {});
-  if (!forza && state15.radarFirma === firma && posto.isConnected)
+  if (!forza && state12.radarFirma === firma && posto.isConnected)
     return Boolean(posto.querySelector(".dm-radar-blocco"));
-  state15.radarFirma = firma;
+  state12.radarFirma = firma;
   return disegnaRadarIn(posto);
 }
 function dipingi2() {
   const pagina = ensureMeteoPage();
   const dove = pagina?.querySelector?.("#meteo-wrap");
   if (!dove || !paginaVisibile(METEO_PAGE_ID)) {
-    state15.inVista = false;
+    state12.inVista = false;
     return;
   }
-  const appenaArrivati = !state15.inVista;
-  state15.inVista = true;
+  const appenaArrivati = !state12.inVista;
+  state12.inVista = true;
   const vista = vistaDelMeteo();
   if (!vista) {
     for (const posto of dove.children) posto.hidden = true;
@@ -17776,16 +14230,16 @@ function leggiSeServe() {
   if (sensori.length) aggiornaLaStoria(sensori);
 }
 function battito() {
-  if (state15.sveglia || !serveLeggere()) return;
-  state15.sveglia = root.setTimeout?.(() => {
-    state15.sveglia = 0;
-    schedule4();
+  if (state12.sveglia || !serveLeggere()) return;
+  state12.sveglia = root.setTimeout?.(() => {
+    state12.sveglia = 0;
+    schedule3();
   }, BATTITO) || 0;
 }
-function schedule4() {
-  if (state15.frame) return;
+function schedule3() {
+  if (state12.frame) return;
   const giro = () => {
-    state15.frame = 0;
+    state12.frame = 0;
     try {
       const entita3 = entitaDelMeteo();
       if (accendiLaVoce2(entita3)) {
@@ -17797,12 +14251,12 @@ function schedule4() {
       root.console?.warn?.("[DashboardModern] meteo", errore);
     }
   };
-  state15.frame = root.requestAnimationFrame?.(giro) || 0;
-  if (!state15.frame) giro();
+  state12.frame = root.requestAnimationFrame?.(giro) || 0;
+  if (!state12.frame) giro();
 }
 function renderMeteo() {
-  state15.storia.chiesta = 0;
-  schedule4();
+  state12.storia.chiesta = 0;
+  schedule3();
 }
 function titoloDellaPagina() {
   const vista = vistaDelMeteo();
@@ -17968,13 +14422,13 @@ function foglioDelleMisure(P) {
   }
     `;
 }
-function installStyles8() {
+function installStyles7() {
   installStyle("dm-meteo-section-style", foglioDelMeteo(`#${METEO_PAGE_ID}`));
 }
 function installMeteo() {
-  if (!doc || state15.installed) return false;
-  state15.installed = true;
-  installStyles8();
+  if (!doc || state12.installed) return false;
+  state12.installed = true;
+  installStyles7();
   ensureMeteoPage();
   ensureMeteoTab();
   registraTitoloDiPagina(METEO_PAGE_ID, titoloDellaPagina);
@@ -17983,7 +14437,7 @@ function installMeteo() {
     if (typeof precedente !== "function" || precedente.__dmMeteo) continue;
     const avvolta = function(...args) {
       const esito = precedente.apply(this, args);
-      schedule4();
+      schedule3();
       return esito;
     };
     avvolta.__dmMeteo = true;
@@ -17996,13 +14450,3559 @@ function installMeteo() {
     "dashboardmodern:state-changed",
     "dashboardmodern:persistence-restored"
   ])
-    root.addEventListener?.(evento, schedule4);
-  doc.addEventListener?.("visibilitychange", schedule4);
-  quandoSiCambiaPagina(schedule4);
-  schedule4();
+    root.addEventListener?.(evento, schedule3);
+  doc.addEventListener?.("visibilitychange", schedule3);
+  quandoSiCambiaPagina(schedule3);
+  schedule3();
   return true;
 }
 senzaCadere(installMeteo);
+
+// src/core/come-sta-la-casa.js
+var pulito5 = (valore) => String(valore ?? "").trim();
+var VOCI_DELLA_BARRA = Object.freeze([
+  Object.freeze({ chiave: "posta", tessera: "" }),
+  Object.freeze({ chiave: "rifiuti", tessera: "rifiuti" }),
+  Object.freeze({ chiave: "sicurezza", tessera: "sicurezza" }),
+  /* Le porte e i varchi aperti, subito dopo l'antifurto (#482).
+   *
+   * «Sotto al meteo non appare l'allert dei varchi aperti. Ho finestre aperte
+   * ma non vengono conteggiate. Nella card varchi tutto regolare.» La card era
+   * regolare davvero: la fascia queste due voci non le aveva mai avute, quindi
+   * non c'era un conto sbagliato da correggere ma una pastiglia da fare.
+   *
+   * Stanno prima delle luci e non dopo, perche' un varco aperto e' una
+   * notizia, non una cosa rimasta accesa: e' la stessa ragione per cui le loro
+   * tessere diventano rosse mentre quella delle luci resta gialla. E stanno
+   * dopo l'antifurto, che e' la notizia piu' grossa delle tre.
+   *
+   * Porte e finestre, ognuna la sua (#162).
+   *
+   * «“Varchi aperti” somma insieme contatti di porte e finestre.» Era una
+   * pastiglia sola per due domande diverse: la porta di casa aperta si va a
+   * chiudere adesso, la finestra del bagno magari e' aperta apposta. Adesso
+   * sono due, e contano solo i contatti sull'anta. Le conta la tessera dei
+   * Varchi, che sa di ogni contatto se e' una porta o una finestra; le
+   * finestre prendono anche i contatti scritti nelle righe delle Finestre. */
+  Object.freeze({ chiave: "porteAperte", tessera: "varchi" }),
+  Object.freeze({ chiave: "finestreAperte", tessera: "varchi" }),
+  /* E le serrature, con la parola loro (#162).
+   *
+   * Questa pastiglia c'era e diceva «porte aperte»: contava le serrature
+   * sbloccate della tessera Apri porte. «Unlocked significa solo serratura non
+   * chiusa a chiave, non porta fisicamente aperta.» Il fatto resta — uscendo
+   * di casa si vuole saperlo, e dall'elenco si chiude a chiave — ma si dice
+   * per quello che e'. La chiave resta «porte»: chi l'aveva spenta la ritrova
+   * spenta. */
+  Object.freeze({ chiave: "porte", tessera: "porte" }),
+  /* Le stampanti, quando hanno qualcosa da dire (#469, e poi la domanda di
+   * chi le usa: «sulla sezione stampanti riesce a mettere i 4 colori? che
+   * poi va sulla home sotto il meteo quando c'e' un sottosoglia?»). I colori
+   * la sezione li aveva; la fascia una voce no. Una cartuccia agli sgoccioli
+   * o una stampante ferma e' una notizia come una finestra aperta — si viene
+   * a sapere prima di mandare in stampa — e sta qui, fra le notizie, non fra
+   * le cose rimaste accese. */
+  Object.freeze({ chiave: "stampanti", tessera: "stampanti" }),
+  /* Gli aggiornamenti che aspettano (#108).
+   *
+   * «Magari potrebbe accendere in home in alto direttamente, magari nella
+   * barra sotto il meteo?» La tessera c'era gia' e compare solo quando c'e'
+   * qualcosa da fare; quello che mancava e' che la stessa notizia si vedesse
+   * senza scorrere.
+   *
+   * Sta qui, in fondo alle notizie e prima delle cose rimaste accese, perche'
+   * un aggiornamento in attesa e' qualcosa che e' successo — come una cartuccia
+   * agli sgoccioli — e non uno stato della casa come le luci. Ma e' l'ultima
+   * delle notizie, e non e' un dettaglio: l'antifurto, una finestra aperta e
+   * una stampante ferma si guardano adesso, un aggiornamento si fa con calma.
+   *
+   * Rossa non diventa mai: nella tessera e' ambra apposta, e due colori diversi
+   * per lo stesso fatto sarebbero due fatti. */
+  Object.freeze({ chiave: "aggiornamenti", tessera: "aggiornamenti" }),
+  Object.freeze({ chiave: "luci", tessera: "luci" }),
+  Object.freeze({ chiave: "tapparelle", tessera: "tapparelle" }),
+  Object.freeze({ chiave: "clima", tessera: "clima" }),
+  Object.freeze({ chiave: "prese", tessera: "prese" }),
+  Object.freeze({ chiave: "media", tessera: "media" }),
+  /* La presenza (#73): «si potrebbe una pastiglia sotto al meteo?», chiesto
+   * dalla sezione Presenza.
+   *
+   * Sta qui e non fra le notizie di sopra per la stessa ragione per cui la sua
+   * tessera non si accende mai: qualcuno in casa non e' un allarme, e' la
+   * normalita'. E' uno stato della casa come le luci accese e le tapparelle
+   * alzate, e si legge dove si leggono quelli — non dove si legge che
+   * l'antifurto sta suonando. */
+  Object.freeze({ chiave: "presenza", tessera: "presenza" }),
+  /* Le due misure stanno in fondo, e non e' un dettaglio (#461).
+   *
+   * «Sarebbe possibile inserire temperatura e umidita' di sensori personali?
+   * Io ho un sensore esterno all'abitazione con cui mi regolo con i clima
+   * interni.» Sono due letture, non due notizie: non succedono, ci sono
+   * sempre. Chi legge la fascia da sinistra deve trovare per prima la cosa
+   * che e' successa — la posta, il ritiro, l'antifurto — e queste due dopo,
+   * dove si guardano quando si vogliono. Aprono la tessera Temperature, che
+   * e' dove la stessa domanda ha la risposta lunga. */
+  Object.freeze({ chiave: "temperatura", tessera: "temperatura" }),
+  Object.freeze({ chiave: "umidita", tessera: "temperatura" }),
+  /* E la pioggia, per chi ha una stazione meteo (#478).
+   *
+   * «Sarebbe utile vedere il rain rate e la pioggia caduta nella giornata.»
+   * Sono due letture come le altre due, e stanno nello stesso posto: sotto il
+   * meteo, che e' dove uno le cerca. Una tessera non ce l'hanno — la pioggia
+   * caduta non e' una sezione — quindi la pastiglia si guarda e basta. */
+  Object.freeze({ chiave: "pioggia", tessera: "" }),
+  Object.freeze({ chiave: "pioggiaOggi", tessera: "" })
+]);
+var NOTE = new Set(
+  VOCI_DELLA_BARRA.flatMap((voce2) => [voce2.chiave, voce2.tessera]).filter(Boolean)
+);
+var TINTA_POSTA = "#2563eb";
+var TINTA_TEMPERATURA = "#f97316";
+var TINTA_UMIDITA = "#0ea5e9";
+var TINTA_PIOGGIA = "#4f46e5";
+var LE_CASELLE_DELLA_BARRA = Object.freeze([
+  Object.freeze({
+    chiave: "posta",
+    it: "Sensore della cassetta della posta",
+    en: "Mailbox contact sensor",
+    esempio: "binary_sensor.cassetta_posta"
+  }),
+  Object.freeze({
+    chiave: "temperatura",
+    it: "Sensore della temperatura",
+    en: "Temperature sensor",
+    esempio: "sensor.temperatura_esterna"
+  }),
+  Object.freeze({
+    chiave: "umidita",
+    it: "Sensore dell'umidità",
+    en: "Humidity sensor",
+    esempio: "sensor.umidita_esterna"
+  }),
+  Object.freeze({
+    chiave: "pioggia",
+    it: "Intensità della pioggia",
+    en: "Rain rate",
+    esempio: "sensor.stazione_rain_rate"
+  }),
+  Object.freeze({
+    chiave: "pioggiaOggi",
+    it: "Pioggia caduta oggi",
+    en: "Rain fallen today",
+    esempio: "sensor.stazione_pioggia_giornaliera"
+  })
+]);
+var IL_RIQUADRO_DELLA_BARRA = Object.freeze({
+  barra: ["Barra sotto il meteo", "Bar under the weather"]
+});
+var [IL_RIQUADRO_IN_ITALIANO, IL_RIQUADRO_IN_INGLESE] = IL_RIQUADRO_DELLA_BARRA.barra;
+var QUANTE_MIE = 6;
+var TINTA_MIA = "#7c3aed";
+var SEGNO_MIO = "mdi:star";
+var STATO_DI_SERIE = "on";
+function normalizzaLaMia(voce2) {
+  const dato = voce2 && typeof voce2 === "object" && !Array.isArray(voce2) ? voce2 : {};
+  const quando2 = pulito5(dato.quando);
+  return {
+    entity: pulito5(dato.entity),
+    nome: pulito5(dato.nome),
+    icona: pulito5(dato.icona),
+    tinta: pulito5(dato.tinta),
+    quando: quando2,
+    /* Senza condizione lo stato non vuol dire niente e non si tiene: una
+     * casella piena che non decide niente e' una casella che promette. */
+    stato: quando2 ? pulito5(dato.stato) || STATO_DI_SERIE : ""
+  };
+}
+function normalizzaLeMie(salvate) {
+  const elenco8 = Array.isArray(salvate) ? salvate : [];
+  const fuori = [];
+  const gia = /* @__PURE__ */ new Set();
+  for (const voce2 of elenco8) {
+    if (fuori.length >= QUANTE_MIE) break;
+    const mia = normalizzaLaMia(voce2);
+    if (mia.entity) {
+      if (gia.has(mia.entity)) continue;
+      gia.add(mia.entity);
+    }
+    fuori.push(mia);
+  }
+  return fuori;
+}
+function laMiaSiVede(mia, letta) {
+  const quando2 = pulito5(mia?.quando);
+  if (!quando2) return true;
+  const adesso = pulito5(letta?.condizione);
+  if (!adesso) return false;
+  return adesso.toLowerCase() === pulito5(mia?.stato).toLowerCase();
+}
+var MISURE = Object.freeze({
+  temperatura: Object.freeze({ icona: "🌡️", mdi: "mdi:thermometer", tinta: TINTA_TEMPERATURA }),
+  umidita: Object.freeze({ icona: "💧", mdi: "mdi:water-percent", tinta: TINTA_UMIDITA }),
+  pioggia: Object.freeze({ icona: "🌧️", mdi: "mdi:weather-pouring", tinta: TINTA_PIOGGIA }),
+  pioggiaOggi: Object.freeze({ icona: "☔", mdi: "mdi:weather-rainy", tinta: TINTA_PIOGGIA })
+});
+var ACCESE = Object.freeze({
+  luci: "on",
+  /* I motori su, e nient'altro (#162): le ante aperte stanno nella pastiglia
+   * delle finestre. */
+  tapparelle: "alzate",
+  clima: "on",
+  prese: "on",
+  media: "suonano",
+  /* Le voci dei passaggi (#482). Anche loro portano le righe aperte nel
+   * modello, e anche qui vale la regola di sopra: si legge il campo, non si
+   * rifiltrano le righe. Le serrature sbloccate stanno in `open` della
+   * tessera Apri porte; le porte aperte in un campo della tessera Varchi. Le
+   * finestre aperte hanno due tessere da cui venire, e si leggono in
+   * `finestreAperteDellaCasa`. */
+  porte: "open",
+  porteAperte: "porteAperte",
+  /* I posti occupati, che la tessera ha gia' contato: una stanza con tre
+   * rilevatori resta una stanza, e rifare quel raggruppamento qui vorrebbe
+   * dire due regole su cosa e' «un posto».
+   *
+   * Sono NOMI di stanze, non righe con un'entita' dentro. Un elenco ce l'hanno
+   * lo stesso — «quali due?» e' la domanda che si fa toccando «2 stanze
+   * occupate» — ma senza il tasto: una stanza non si spegne. */
+  presenza: "occupate"
+});
+var EREDITATE = Object.freeze({ porteAperte: "varchi", finestreAperte: "varchi" });
+var TINTA_APERTA = "#dc2626";
+function finestreAperteDellaCasa(varchi, finestre) {
+  const porte = new Set(
+    (Array.isArray(varchi?.porteAperte) ? varchi.porteAperte : []).map(
+      (voce2) => pulito5(voce2?.entity)
+    )
+  );
+  const viste = /* @__PURE__ */ new Set();
+  const fuori = [];
+  for (const voce2 of [
+    ...Array.isArray(varchi?.finestreAperte) ? varchi.finestreAperte : [],
+    ...Array.isArray(finestre?.contattiAperti) ? finestre.contattiAperti : []
+  ]) {
+    const entity = pulito5(voce2?.entity);
+    if (!entity || porte.has(entity) || viste.has(entity)) continue;
+    viste.add(entity);
+    fuori.push({ entity, name: pulito5(voce2?.name) });
+  }
+  return fuori;
+}
+function normalizzaBarra(salvato) {
+  const dato = salvato && typeof salvato === "object" && !Array.isArray(salvato) ? salvato : {};
+  const scelte2 = dato.voci && typeof dato.voci === "object" ? dato.voci : {};
+  const voci2 = {};
+  for (const voce2 of VOCI_DELLA_BARRA) {
+    const scelta2 = scelte2[voce2.chiave] ?? scelte2[EREDITATE[voce2.chiave]];
+    voci2[voce2.chiave] = scelta2 !== false;
+  }
+  return {
+    voci: voci2,
+    posta: pulito5(dato.posta),
+    /* I due sensori scelti a mano. Vuoti di serie: una misura che nessuno ha
+     * indicato non si indovina, e senza la pastiglia non c'e'. */
+    temperatura: pulito5(dato.temperatura),
+    umidita: pulito5(dato.umidita),
+    /* I due della pioggia (#478): quanto sta venendo giu' adesso e quanto ne
+     * e' caduta oggi. Sono gli stessi che legge l'irrigazione, e si scrivono
+     * qui una volta sola: chiederli due volte vorrebbe dire due caselle che
+     * possono discordare sulla stessa stazione meteo. */
+    pioggia: pulito5(dato.pioggia),
+    pioggiaOggi: pulito5(dato.pioggiaOggi),
+    /* L'ora da cui la pastiglia dei rifiuti guarda a domani (#565). Vuota di
+     * serie: la fascia resta quella di prima per chi non ha chiesto niente. */
+    rifiutiDalleOre: normalizzaOraDelRitiro(dato.rifiutiDalleOre),
+    /* Le pastiglie scelte a mano (#7). Vuote di serie, come le misure: una
+     * fascia che nessuno ha toccato resta quella che era. */
+    mie: normalizzaLeMie(dato.mie)
+  };
+}
+var QUANDO_VICINO = Object.freeze(["oggi", "domani"]);
+var QUANDO_DOPO = Object.freeze(["domani"]);
+function normalizzaOraDelRitiro(valore) {
+  const testo3 = pulito5(valore);
+  if (!testo3) return "";
+  const numero20 = Number(testo3);
+  if (!Number.isInteger(numero20) || numero20 < 0 || numero20 > 23) return "";
+  return String(numero20);
+}
+function giorniDelRitiro(oraDelPassaggio, adesso = /* @__PURE__ */ new Date()) {
+  const ora2 = normalizzaOraDelRitiro(oraDelPassaggio);
+  if (!ora2) return QUANDO_VICINO;
+  const istante3 = adesso instanceof Date && !Number.isNaN(adesso.getTime()) ? adesso : /* @__PURE__ */ new Date();
+  return istante3.getHours() >= Number(ora2) ? QUANDO_DOPO : QUANDO_VICINO;
+}
+function ritiriVicini(modello2, giorni = QUANDO_VICINO) {
+  const righe = Array.isArray(modello2?.rows) ? modello2.rows : [];
+  for (const quando2 of giorni) {
+    const dellaGiornata = righe.filter((riga2) => riga2?.quando === quando2);
+    if (dellaGiornata.length) return dellaGiornata;
+  }
+  return [];
+}
+function lePastiglieMie(config, mie) {
+  const fuori = [];
+  for (const mia of config.mie) {
+    if (!mia.entity) continue;
+    const letta = mie?.[mia.entity];
+    if (!laMiaSiVede(mia, letta)) continue;
+    const numero20 = Number(letta?.valore ?? NaN);
+    const testo3 = pulito5(letta?.testo);
+    if (!Number.isFinite(numero20) && !testo3) continue;
+    const segno3 = pulito5(mia.icona) || pulito5(letta?.icona) || SEGNO_MIO;
+    const disegnato = /^mdi:/i.test(segno3);
+    fuori.push({
+      chiave: "mia",
+      /* Una pastiglia per entita', quindi la chiave non basta a dire quale:
+       * chi disegna le riconosce da `id`, e due «mia» con lo stesso id
+       * sarebbero la stessa pastiglia disegnata due volte. */
+      id: `mia:${mia.entity}`,
+      /* L'entita' viaggia con la pastiglia: toccandola si apre la sua scheda
+       * di Home Assistant, che e' dove quella lettura ha la storia lunga. */
+      entity: mia.entity,
+      tessera: "",
+      icona: disegnato ? "" : segno3,
+      mdi: disegnato ? segno3 : "",
+      tinta: pulito5(mia.tinta) || TINTA_MIA,
+      valore: Number.isFinite(numero20) ? numero20 : null,
+      /* Un numero si scrive come numero, tutto il resto com'e' scritto: la
+       * parola gia' tradotta la porta la sezione, che e' quella che ha la
+       * tabella delle parole di Home Assistant. */
+      testo: testo3,
+      unita: pulito5(letta?.unita),
+      nome: pulito5(mia.nome) || pulito5(letta?.nome) || mia.entity
+    });
+  }
+  return fuori;
+}
+function pastiglieDellaCasa(modelli, { barra, posta, misure, mie, adesso } = {}) {
+  const config = normalizzaBarra(barra);
+  const giorni = giorniDelRitiro(config.rifiutiDalleOre, adesso);
+  const perChiave = new Map(
+    (Array.isArray(modelli) ? modelli : []).filter((modello2) => modello2 && NOTE.has(pulito5(modello2.key))).map((modello2) => [pulito5(modello2.key), modello2])
+  );
+  const fuori = [];
+  let mieFatte = false;
+  for (const voce2 of VOCI_DELLA_BARRA) {
+    if (MISURE[voce2.chiave] && !mieFatte) {
+      mieFatte = true;
+      fuori.push(...lePastiglieMie(config, mie));
+    }
+    if (!config.voci[voce2.chiave]) continue;
+    if (voce2.chiave === "posta") {
+      if (posta?.arrivata)
+        fuori.push({
+          chiave: "posta",
+          icona: "📬",
+          mdi: "mdi:email",
+          tinta: TINTA_POSTA,
+          avviso: true
+        });
+      continue;
+    }
+    const misura3 = MISURE[voce2.chiave];
+    if (misura3) {
+      const letta = misure?.[voce2.chiave];
+      if (!Number.isFinite(Number(letta?.valore))) continue;
+      if (voce2.chiave === "pioggia" && !stapiovendo(inMillimetri(letta.valore, letta.unita)))
+        continue;
+      if (voce2.chiave === "pioggiaOggi" && !(inMillimetri(letta.valore, letta.unita) > 0)) continue;
+      fuori.push({
+        chiave: voce2.chiave,
+        tessera: voce2.tessera,
+        icona: misura3.icona,
+        mdi: misura3.mdi,
+        tinta: misura3.tinta,
+        valore: Number(letta.valore),
+        unita: pulito5(letta.unita),
+        nome: pulito5(letta.nome)
+      });
+      continue;
+    }
+    if (voce2.chiave === "finestreAperte") {
+      const varchi = perChiave.get("varchi");
+      const righe2 = finestreAperteDellaCasa(varchi, perChiave.get("tapparelle"));
+      if (!righe2.length) continue;
+      fuori.push({
+        chiave: voce2.chiave,
+        tessera: varchi ? voce2.tessera : "tapparelle",
+        icona: "🪟",
+        tinta: pulito5(varchi?.accent) || TINTA_APERTA,
+        conto: righe2.length,
+        voci: righe2.filter((riga2) => riga2.name || riga2.entity)
+      });
+      continue;
+    }
+    const modello2 = perChiave.get(voce2.tessera || voce2.chiave);
+    if (!modello2) continue;
+    if (voce2.chiave === "rifiuti") {
+      const giaScritte = /* @__PURE__ */ new Set();
+      for (const riga2 of ritiriVicini(modello2, giorni)) {
+        const comeSiLegge = [
+          pulito5(riga2.glyph),
+          pulito5(riga2.name).toLowerCase(),
+          pulito5(riga2.quando)
+        ].join("|");
+        if (giaScritte.has(comeSiLegge)) continue;
+        giaScritte.add(comeSiLegge);
+        fuori.push({
+          chiave: "rifiuti",
+          /* Una pastiglia per bidone, quindi la chiave non basta piu' a dire
+           * quale: chi disegna riconosce le pastiglie da `id`, e due «rifiuti»
+           * con lo stesso id sarebbero la stessa pastiglia disegnata due volte. */
+          id: `rifiuti:${pulito5(riga2.entity) || pulito5(riga2.name) || pulito5(riga2.glyph)}`,
+          tessera: voce2.tessera,
+          icona: pulito5(riga2.glyph) || pulito5(modello2.icon) || "♻️",
+          tinta: pulito5(modello2.accent),
+          quando: riga2.quando,
+          nome: pulito5(riga2.name)
+        });
+      }
+      continue;
+    }
+    if (voce2.chiave === "sicurezza") {
+      if (!modello2.armed && !modello2.triggered) continue;
+      fuori.push({
+        chiave: "sicurezza",
+        tessera: voce2.tessera,
+        icona: pulito5(modello2.icon) || "🛡️",
+        tinta: pulito5(modello2.accent),
+        valore: pulito5(modello2.value),
+        avviso: Boolean(modello2.triggered)
+      });
+      continue;
+    }
+    if (voce2.chiave === "stampanti") {
+      const conto2 = Number(modello2.daDire) || 0;
+      if (conto2 < 1) continue;
+      fuori.push({
+        chiave: "stampanti",
+        tessera: voce2.tessera,
+        icona: pulito5(modello2.icon),
+        tinta: pulito5(modello2.accent),
+        conto: conto2,
+        /* Ferma e' rosso, come l'antifurto che suona: e' la stampante che non
+         * stampa. L'inchiostro che finisce si dice col colore della tessera. */
+        avviso: (Number(modello2.ferme) || 0) > 0
+      });
+      continue;
+    }
+    if (voce2.chiave === "aggiornamenti") {
+      const righe2 = Array.isArray(modello2.aggiornamenti) ? modello2.aggiornamenti : [];
+      const conto2 = righe2.length || Number(modello2.value) || 0;
+      const riavvio = modello2.riavvio?.serve === true;
+      if (conto2 < 1 && !riavvio) continue;
+      fuori.push({
+        chiave: "aggiornamenti",
+        tessera: voce2.tessera,
+        icona: pulito5(modello2.icon),
+        tinta: pulito5(modello2.accent),
+        conto: conto2 || 1,
+        riavvio,
+        chi: riavvio ? (modello2.riavvio.chi || []).map(pulito5).filter(Boolean) : [],
+        /* I nomi di cosa aspetta: finiscono nel titolo e nell'elenco che si
+         * apre toccandola, come per le luci accese. */
+        voci: righe2.map((riga2) => ({ entity: pulito5(riga2?.entity), name: pulito5(riga2?.nome) })).filter((una) => una.name || una.entity)
+      });
+      continue;
+    }
+    const righe = modello2[ACCESE[voce2.chiave]];
+    const conto = Array.isArray(righe) ? righe.length : 0;
+    if (conto < 1) continue;
+    fuori.push({
+      chiave: voce2.chiave,
+      tessera: voce2.tessera,
+      icona: pulito5(modello2.icon),
+      tinta: pulito5(modello2.accent),
+      conto,
+      /* Cio' che e' acceso, una voce per riga: il nome e l'entita'.
+       *
+       * Il nome finisce nel titolo della pastiglia — non ci starebbe dentro —
+       * e serve a chi si ferma sopra col dito o ascolta il lettore di schermo.
+       * L'entita' serve all'elenco che si apre toccandola: «devi mostrare solo
+       * quelli accesi e non una replica del popup widget». Le due cose vengono
+       * dalla stessa riga e viaggiano insieme: due elenchi della stessa
+       * lampadina — uno di nomi, uno di entita' — sarebbero due elenchi da
+       * tenere allineati.
+       *
+       * Una riga puo' essere un NOME e basta: le stanze occupate sono posti,
+       * non entita' — una stanza con tre rilevatori e' una stanza sola, e
+       * quella stanza un `entity_id` non ce l'ha. Restano voci a pieno titolo:
+       * senza, la pastiglia «2 stanze occupate» era l'unica che contava
+       * qualcosa e non aveva un elenco da aprire, e il tocco finiva sulla sua
+       * tessera — cioe' da nessuna parte, per chi quella tessera l'aveva
+       * nascosta dalla Home. Chi tocca un numero vuole sapere QUALI: quella
+       * risposta non puo' dipendere da un'altra tessera. */
+      voci: righe.map(
+        (riga2) => typeof riga2 === "string" ? { entity: "", name: pulito5(riga2) } : { entity: pulito5(riga2?.entity), name: pulito5(riga2?.name) }
+      ).filter((voce3) => voce3.name || voce3.entity)
+    });
+  }
+  if (!mieFatte) fuori.push(...lePastiglieMie(config, mie));
+  return fuori.map(
+    (pastiglia) => pastiglia.id ? pastiglia : { ...pastiglia, id: pastiglia.chiave }
+  );
+}
+function passoDellaPosta(memoria, lettura) {
+  const prima = memoria && typeof memoria === "object" ? memoria : {};
+  const vista = Number(prima.vista) || 0;
+  const primaAperto = typeof prima.aperto === "boolean" ? prima.aperto : null;
+  const primaCambiatoIl = Number(prima.cambiatoIl) || 0;
+  const primaArrivo = Number(prima.arrivo) || 0;
+  const quando2 = Number(lettura?.cambiatoIl);
+  if (!lettura || !Number.isFinite(quando2))
+    return {
+      arrivata: primaArrivo > 0 && primaArrivo > vista,
+      arrivo: primaArrivo,
+      memoria: prima,
+      cambiata: false
+    };
+  const aperto = Boolean(lettura.aperto);
+  let arrivo = primaArrivo;
+  if (primaAperto === null) {
+    if (aperto) arrivo = quando2;
+  } else if (aperto && (!primaAperto || quando2 > primaCambiatoIl)) {
+    arrivo = quando2;
+  } else if (!aperto && !primaAperto && quando2 > primaCambiatoIl) {
+    arrivo = quando2;
+  }
+  const dopo = { aperto, cambiatoIl: quando2, arrivo, vista };
+  return {
+    arrivata: arrivo > 0 && arrivo > vista,
+    arrivo,
+    memoria: dopo,
+    cambiata: dopo.aperto !== primaAperto || dopo.cambiatoIl !== primaCambiatoIl || dopo.arrivo !== primaArrivo
+  };
+}
+function postaRitirata(memoria, adesso) {
+  const prima = memoria && typeof memoria === "object" ? memoria : {};
+  return { ...prima, vista: Math.max(Number(adesso) || 0, Number(prima.arrivo) || 0) };
+}
+
+// src/core/climate-power.js
+var clean4 = (value) => String(value ?? "").trim();
+var CLIMATE_TURN_ON = 256;
+var PREFERITE = Object.freeze(["auto", "heat_cool", "heat", "cool", "dry", "fan_only"]);
+function modalita(state27) {
+  const elenco8 = state27?.attributes?.hvac_modes;
+  return Array.isArray(elenco8) ? elenco8.map(clean4).filter(Boolean) : [];
+}
+function supporta(state27, bit) {
+  const dichiarate = Number(state27?.attributes?.supported_features);
+  return Number.isFinite(dichiarate) ? (dichiarate & bit) === bit : false;
+}
+function modalitaDiAccensione(state27, precedente = "", richiesta = "", suggerita = "") {
+  const disponibili = modalita(state27);
+  const voluta = clean4(richiesta);
+  if (voluta && voluta !== "off" && disponibili.includes(voluta)) return voluta;
+  const ricordata = clean4(precedente);
+  if (ricordata && ricordata !== "off" && disponibili.includes(ricordata)) return ricordata;
+  const dallaZona = clean4(suggerita);
+  if (dallaZona && dallaZona !== "off" && disponibili.includes(dallaZona)) return dallaZona;
+  for (const preferita of PREFERITE) {
+    if (disponibili.includes(preferita)) return preferita;
+  }
+  return disponibili.find((voce2) => voce2 !== "off") || "";
+}
+function climatePowerCall(state27, acceso2, precedente = "", richiesta = "", suggerita = "") {
+  if (!acceso2) {
+    if (modalita(state27).includes("off")) {
+      return { service: "set_hvac_mode", data: { hvac_mode: "off" } };
+    }
+    const antigelo = presetDiRiposo(state27);
+    if (antigelo) return { service: "set_preset_mode", data: { preset_mode: antigelo } };
+    return { service: "turn_off", data: {} };
+  }
+  if (inAntigelo(state27)) {
+    const programma = preset(state27).find((m) => m.toLowerCase() === "schedule");
+    if (programma) return { service: "set_preset_mode", data: { preset_mode: programma } };
+  }
+  const scelta2 = modalitaDiAccensione(state27, precedente, richiesta, suggerita);
+  if (scelta2 && (clean4(richiesta) === scelta2 || !supporta(state27, CLIMATE_TURN_ON))) {
+    return { service: "set_hvac_mode", data: { hvac_mode: scelta2 } };
+  }
+  if (supporta(state27, CLIMATE_TURN_ON)) return { service: "turn_on", data: {} };
+  if (scelta2) return { service: "set_hvac_mode", data: { hvac_mode: scelta2 } };
+  return { service: "turn_on", data: {} };
+}
+function climateIsOff(state27) {
+  return clean4(state27?.state).toLowerCase() === "off" || inAntigelo(state27);
+}
+function preset(state27) {
+  const elenco8 = state27?.attributes?.preset_modes;
+  return Array.isArray(elenco8) ? elenco8.map(clean4).filter(Boolean) : [];
+}
+function presetDiRiposo(state27) {
+  if (!modalita(state27).length || modalita(state27).includes("off")) return "";
+  const tutti = preset(state27);
+  return tutti.find((m) => m.toLowerCase() === "frost_guard") || tutti.find((m) => m.toLowerCase() === "away") || "";
+}
+function inAntigelo(state27) {
+  const riposo2 = presetDiRiposo(state27);
+  return Boolean(riposo2) && clean4(state27?.attributes?.preset_mode).toLowerCase() === riposo2.toLowerCase();
+}
+
+// src/core/come-si-spegne.js
+var clean5 = (value) => String(value ?? "").trim();
+function dominioDi(entity) {
+  const id = clean5(entity);
+  const punto = id.indexOf(".");
+  return punto > 0 ? id.slice(0, punto).toLowerCase() : "";
+}
+var SI_SPENGONO = /* @__PURE__ */ new Set([
+  "light",
+  "switch",
+  "input_boolean",
+  "fan",
+  "climate",
+  "humidifier",
+  "water_heater",
+  "siren",
+  "vacuum",
+  "remote"
+]);
+function comandoDelLettore2(stato3) {
+  const bandiere = Number(stato3?.attributes?.supported_features) || 0;
+  const sa = (bandiera2) => Boolean(bandiere & bandiera2);
+  if (sa(SA.PAUSA)) return { dominio: "media_player", servizio: "media_pause", parola: "pausa" };
+  if (sa(SA.FERMA)) return { dominio: "media_player", servizio: "media_stop", parola: "ferma" };
+  if (sa(SA.SPEGNI)) return { dominio: "media_player", servizio: "turn_off", parola: "spegni" };
+  return null;
+}
+function comandoDelTermostato(stato3) {
+  const antigelo = presetDiRiposo(stato3);
+  if (!antigelo) return null;
+  return {
+    dominio: "climate",
+    servizio: "set_preset_mode",
+    dati: { preset_mode: antigelo },
+    parola: "spegni"
+  };
+}
+function comandoPerSpegnere(entity, stato3 = null) {
+  const dominio3 = dominioDi(entity);
+  if (!dominio3) return null;
+  if (dominio3 === "cover") return { dominio: "cover", servizio: "close_cover", parola: "chiudi" };
+  if (dominio3 === "media_player") return comandoDelLettore2(stato3);
+  if (dominio3 === "lock") return { dominio: "lock", servizio: "lock", parola: "chiudi" };
+  if (dominio3 === "climate") {
+    const antigelo = comandoDelTermostato(stato3);
+    if (antigelo) return antigelo;
+  }
+  if (SI_SPENGONO.has(dominio3))
+    return { dominio: "homeassistant", servizio: "turn_off", parola: "spegni" };
+  return null;
+}
+function perchéNonSiInstalla(errore) {
+  if (errore?.translation_key === "warning_not_accepted") return "marketplace";
+  const detto2 = String(errore?.message ?? errore ?? "");
+  if (/marketplace/i.test(detto2) && /(warning|accept)/i.test(detto2)) return "marketplace";
+  return "";
+}
+
+// src/core/installa-con-chi-guarda.js
+function homeAssistantDiChiGuarda(finestra5) {
+  const cerca2 = (vista) => {
+    try {
+      const hass = vista?.document?.querySelector?.("home-assistant")?.hass;
+      if (typeof hass?.connection?.sendMessagePromise !== "function") return null;
+      return { hass, finestra: vista };
+    } catch (_errore) {
+      return null;
+    }
+  };
+  if (!finestra5) return null;
+  const qui = cerca2(finestra5);
+  if (qui) return qui;
+  try {
+    const padre = finestra5.parent;
+    if (!padre || padre === finestra5) return null;
+    return cerca2(padre);
+  } catch (_errore) {
+    return null;
+  }
+}
+function conLaStrada(errore, strada) {
+  const fatto2 = errore instanceof Error ? errore : new Error(String(errore?.message ?? errore ?? "").trim() || "Home Assistant ha rifiutato");
+  if (!(errore instanceof Error) && errore && typeof errore === "object") {
+    for (const chiave of ["code", "translation_key", "translation_domain"])
+      if (errore[chiave] !== void 0) fatto2[chiave] = errore[chiave];
+  }
+  fatto2.strada = strada;
+  return fatto2;
+}
+async function installaConChiGuarda(entita3, { finestra: finestra5, ripiego } = {}) {
+  const casa2 = homeAssistantDiChiGuarda(finestra5);
+  if (casa2 && casa2.hass.user?.is_admin === true) {
+    try {
+      return await casa2.hass.connection.sendMessagePromise({
+        type: "call_service",
+        domain: "update",
+        service: "install",
+        service_data: { entity_id: entita3 }
+      });
+    } catch (errore) {
+      throw conLaStrada(errore, "utente");
+    }
+  }
+  if (typeof ripiego !== "function") throw conLaStrada("Home Assistant non connesso", "ponte");
+  try {
+    return await ripiego();
+  } catch (errore) {
+    throw conLaStrada(errore, "ponte");
+  }
+}
+function apriIlMarketplace(finestra5) {
+  const casa2 = homeAssistantDiChiGuarda(finestra5);
+  if (!casa2) return false;
+  try {
+    const vista = casa2.finestra;
+    vista.history.pushState(null, "", "/marketplace");
+    const Evento = vista.CustomEvent || CustomEvent;
+    vista.dispatchEvent(new Evento("location-changed", { detail: { replace: false } }));
+    return true;
+  } catch (_errore) {
+    return false;
+  }
+}
+
+// src/core/la-fascia-deriva.js
+var numero6 = (valore) => {
+  const n = Number(valore);
+  return Number.isFinite(n) ? n : 0;
+};
+var TOLLERANZA = 2;
+function spazioDaPercorrere({ scrollWidth, clientWidth, imbottitura = 0 } = {}) {
+  const dentro2 = numero6(clientWidth) - Math.max(0, numero6(imbottitura));
+  const oltre = numero6(scrollWidth) - dentro2;
+  return oltre > TOLLERANZA ? Math.round(oltre) : 0;
+}
+var VELO_DELLA_FASCIA = 22;
+function laCorsaDelNastro(spazio) {
+  const fuori = Math.max(0, numero6(spazio));
+  return fuori ? Math.round(fuori) + 2 * VELO_DELLA_FASCIA : 0;
+}
+var PIXEL_AL_SECONDO = 25;
+var ALMENO = 4;
+var AL_MASSIMO = 40;
+function durataDellaDeriva(spazio) {
+  const strada = Math.max(0, numero6(spazio));
+  if (!strada) return 0;
+  const secondi = strada / PIXEL_AL_SECONDO;
+  return Math.round(Math.min(AL_MASSIMO, Math.max(ALMENO, secondi)) * 10) / 10;
+}
+
+// src/sections/le-parole-di-home-assistant.js
+function tabellaDegliStati() {
+  return {
+    on: t("Acceso", "On"),
+    off: t("Spento", "Off"),
+    open: t("Aperto", "Open"),
+    closed: t("Chiuso", "Closed"),
+    home: t("In casa", "Home"),
+    not_home: t("Fuori", "Away"),
+    idle: t("Fermo", "Idle"),
+    playing: t("In riproduzione", "Playing"),
+    paused: t("In pausa", "Paused"),
+    docked: t("Alla base", "Docked"),
+    cleaning: t("Al lavoro", "Cleaning"),
+    charging: t("In carica", "Charging"),
+    heat: t("Riscalda", "Heating"),
+    cool: t("Raffresca", "Cooling"),
+    /* Gli altri modi di un condizionatore. Stanno qui e non in chi disegna,
+     * come gli altri: sono stati di Home Assistant, e una seconda tabella per
+     * gli stessi stati e' esattamente il modo in cui la stessa macchina finiva
+     * per dire «Raffredda» in una pagina e «Raffresca» in quella accanto. */
+    heat_cool: t("Automatico", "Auto"),
+    auto: t("Automatico", "Auto"),
+    dry: t("Deumidifica", "Drying"),
+    fan_only: t("Solo ventola", "Fan only"),
+    locked: t("Chiuso a chiave", "Locked"),
+    unlocked: t("Sbloccato", "Unlocked")
+  };
+}
+function parolaDiStato(grezzo) {
+  const voce2 = clean(grezzo);
+  return tabellaDegliStati()[voce2.toLowerCase()] || voce2;
+}
+function tabellaDelleParoleDellaPorta() {
+  return {
+    locked: t("Chiusa a chiave", "Locked"),
+    unlocked: t("Sbloccata", "Unlocked"),
+    open: t("Aperta", "Open"),
+    opening: t("In apertura", "Opening"),
+    closing: t("In chiusura", "Closing"),
+    closed: t("Chiusa", "Closed")
+  };
+}
+function parolaDellaPorta(grezzo) {
+  return tabellaDelleParoleDellaPorta()[clean(grezzo).toLowerCase()] || "";
+}
+
+// src/sections/la-scheda-di-home-assistant.js
+function ospiteDellaPlancia() {
+  try {
+    const cornice = root.frameElement;
+    if (!cornice) return null;
+    return cornice.getRootNode?.()?.host || cornice;
+  } catch (_error) {
+    return null;
+  }
+}
+function dentroHomeAssistant() {
+  try {
+    return Boolean(root.parent?.document?.querySelector?.("home-assistant"));
+  } catch (_error) {
+    return false;
+  }
+}
+function apriLaSchedaDellEntita(entity) {
+  const id = clean(entity);
+  if (!id || !dentroHomeAssistant()) return false;
+  const ospite2 = ospiteDellaPlancia();
+  const vista = ospite2?.ownerDocument?.defaultView;
+  if (!ospite2?.dispatchEvent || !vista?.CustomEvent) return false;
+  try {
+    ospite2.dispatchEvent(
+      new vista.CustomEvent("hass-more-info", {
+        bubbles: true,
+        composed: true,
+        detail: { entityId: id }
+      })
+    );
+    return true;
+  } catch (_error) {
+    return false;
+  }
+}
+
+// src/sections/come-sta-la-casa-section.js
+var KEY15 = "__DASHBOARDMODERN_COME_STA_LA_CASA__";
+var state13 = root[KEY15] ||= { installed: false, firma: "", pastiglie: [], elenco: "" };
+var CHIAVE_BARRA = "cd_barra_casa";
+var CHIAVE_POSTA = "cd_posta_stato";
+function configurazione3() {
+  return normalizzaBarra(readJson(CHIAVE_BARRA, {}));
+}
+function memoriaDellaPosta() {
+  const dato = readJson(CHIAVE_POSTA, {});
+  return dato && typeof dato === "object" && !Array.isArray(dato) ? dato : {};
+}
+function letturaDellaCassetta(entity, states) {
+  const id = clean(entity);
+  if (!id) return null;
+  const risolta2 = clean(root.resolveEntity?.(id) || id);
+  const stato3 = states?.[risolta2] || states?.[id];
+  if (!stato3) return null;
+  const girati = insiemeInvertiti(readJson(CHIAVE_VERSI, []));
+  const aperto = apertaSecondoVerso(
+    windowOpenFromState(stato3.state),
+    girati.has(risolta2) || girati.has(id)
+  );
+  if (aperto === null) return null;
+  const quando2 = Date.parse(stato3.last_changed || stato3.last_updated || "");
+  return { aperto, cambiatoIl: Number.isFinite(quando2) ? quando2 : Date.now() };
+}
+function letturaDellaMisura(entity, states) {
+  const id = clean(entity);
+  if (!id) return null;
+  const risolta2 = clean(root.resolveEntity?.(id) || id);
+  const stato3 = states?.[risolta2] || states?.[id];
+  if (!stato3) return null;
+  const valore = Number.parseFloat(String(stato3.state ?? "").replace(",", "."));
+  if (!Number.isFinite(valore)) return null;
+  return {
+    valore,
+    unita: clean(stato3.attributes?.unit_of_measurement),
+    nome: clean(stato3.attributes?.friendly_name) || id
+  };
+}
+function leMisureAdesso(config, states) {
+  return {
+    temperatura: letturaDellaMisura(config.temperatura, states),
+    umidita: letturaDellaMisura(config.umidita, states),
+    pioggia: letturaDellaMisura(config.pioggia, states),
+    pioggiaOggi: letturaDellaMisura(config.pioggiaOggi, states)
+  };
+}
+var SOLO_UN_NUMERO = /^-?\d+(?:[.,]\d+)?$/;
+function letturaDellaMia(entity, states) {
+  const id = clean(entity);
+  if (!id) return null;
+  const risolta2 = clean(root.resolveEntity?.(id) || id);
+  const stato3 = states?.[risolta2] || states?.[id];
+  if (!stato3) return null;
+  const grezzo = clean(stato3.state);
+  if (!grezzo || /^(unknown|unavailable)$/i.test(grezzo)) return null;
+  const numero20 = SOLO_UN_NUMERO.test(grezzo) ? Number(grezzo.replace(",", ".")) : NaN;
+  return {
+    valore: Number.isFinite(numero20) ? numero20 : null,
+    testo: Number.isFinite(numero20) ? "" : parolaDiStato(grezzo),
+    unita: clean(stato3.attributes?.unit_of_measurement),
+    nome: clean(stato3.attributes?.friendly_name) || id,
+    icona: clean(stato3.attributes?.icon)
+  };
+}
+function condizioneDellaMia(entity, states) {
+  const id = clean(entity);
+  if (!id) return "";
+  const risolta2 = clean(root.resolveEntity?.(id) || id);
+  const stato3 = states?.[risolta2] || states?.[id];
+  const grezzo = clean(stato3?.state);
+  return !grezzo || /^(unknown|unavailable)$/i.test(grezzo) ? "" : grezzo;
+}
+function leMieAdesso(config, states) {
+  const fuori = {};
+  for (const mia of config.mie) {
+    if (!mia.entity || fuori[mia.entity]) continue;
+    fuori[mia.entity] = {
+      ...letturaDellaMia(mia.entity, states) || {},
+      condizione: condizioneDellaMia(mia.quando, states)
+    };
+  }
+  return fuori;
+}
+function letturePioggia(states = allStates()) {
+  const config = configurazione3();
+  return {
+    intensita: letturaDellaMisura(config.pioggia, states),
+    oggi: letturaDellaMisura(config.pioggiaOggi, states)
+  };
+}
+function laPostaAdesso(config, states) {
+  const passo = passoDellaPosta(memoriaDellaPosta(), letturaDellaCassetta(config.posta, states));
+  if (passo.cambiata) writeJsonIfChanged(CHIAVE_POSTA, passo.memoria, { sync: false });
+  return passo;
+}
+function parolaDelConto(chiave, conto) {
+  const uno = conto === 1;
+  if (chiave === "luci") return uno ? t("luce accesa", "light on") : t("luci accese", "lights on");
+  if (chiave === "tapparelle")
+    return uno ? t("tapparella aperta", "shutter open") : t("tapparelle aperte", "shutters open");
+  if (chiave === "clima") return uno ? t("unità accesa", "unit on") : t("unità accese", "units on");
+  if (chiave === "prese")
+    return uno ? t("presa accesa", "socket on") : t("prese accese", "sockets on");
+  if (chiave === "porteAperte")
+    return uno ? t("porta aperta", "door open") : t("porte aperte", "doors open");
+  if (chiave === "finestreAperte")
+    return uno ? t("finestra aperta", "window open") : t("finestre aperte", "windows open");
+  if (chiave === "porte")
+    return uno ? t("serratura sbloccata", "lock unlocked") : t("serrature sbloccate", "locks unlocked");
+  if (chiave === "presenza")
+    return uno ? t("stanza occupata", "room busy") : t("stanze occupate", "rooms busy");
+  if (chiave === "stampanti")
+    return uno ? t("stampante da guardare", "printer to check") : t("stampanti da guardare", "printers to check");
+  if (chiave === "aggiornamenti")
+    return uno ? t("aggiornamento in attesa", "update pending") : t("aggiornamenti in attesa", "updates pending");
+  return uno ? t("in riproduzione", "playing") : t("in riproduzione", "playing");
+}
+function vociDellaPastiglia(pastiglia) {
+  return Array.isArray(pastiglia?.voci) ? pastiglia.voci : [];
+}
+function paroleDellaPastiglia(pastiglia) {
+  if (pastiglia.chiave === "aggiornamenti" && pastiglia.riavvio && !pastiglia.voci?.length) {
+    const testa3 = t("Riavvio", "Restart");
+    const coda = t("richiesto", "required");
+    return { testa: testa3, coda, titolo: `${testa3} ${coda}` };
+  }
+  if (pastiglia.chiave === "posta") {
+    const coda = t("è arrivata", "has arrived");
+    return {
+      testa: t("Posta", "Mail"),
+      coda,
+      titolo: `${t("È arrivata la posta", "The mail has arrived")} — ${t("tocca per dire che l'hai ritirata", "tap to say you have collected it")}`
+    };
+  }
+  if (pastiglia.chiave === "rifiuti") {
+    const quando2 = parolaDelQuando(pastiglia);
+    const testa3 = pastiglia.nome || t("Ritiro", "Collection");
+    return { testa: testa3, coda: quando2, titolo: `${testa3} · ${quando2}` };
+  }
+  if (pastiglia.chiave === "sicurezza")
+    return {
+      testa: pastiglia.valore,
+      coda: t("antifurto", "alarm"),
+      titolo: pastiglia.valore
+    };
+  if (pastiglia.chiave === "pioggia" || pastiglia.chiave === "pioggiaOggi") {
+    const testa3 = `${formatNumber(pastiglia.valore, 1)}${pastiglia.unita ? ` ${pastiglia.unita}` : ""}`;
+    const coda = pastiglia.chiave === "pioggia" ? t("pioggia", "rain") : t("oggi", "today");
+    return {
+      testa: testa3,
+      coda,
+      titolo: pastiglia.nome ? `${pastiglia.nome} · ${testa3}` : `${testa3} ${coda}`
+    };
+  }
+  if (pastiglia.chiave === "temperatura" || pastiglia.chiave === "umidita") {
+    const decimali = pastiglia.chiave === "temperatura" ? 1 : 0;
+    const testa3 = `${formatNumber(pastiglia.valore, decimali)}${pastiglia.unita ? ` ${pastiglia.unita}` : ""}`;
+    const coda = pastiglia.chiave === "temperatura" ? t("temperatura", "temperature") : t("umidità", "humidity");
+    return {
+      testa: testa3,
+      coda,
+      titolo: pastiglia.nome ? `${pastiglia.nome} · ${testa3}` : `${testa3} ${coda}`
+    };
+  }
+  if (pastiglia.chiave === "mia") {
+    const testa3 = Number.isFinite(pastiglia.valore) ? `${formatNumber(pastiglia.valore, Number.isInteger(pastiglia.valore) ? 0 : 1)}${pastiglia.unita ? ` ${pastiglia.unita}` : ""}` : pastiglia.testo;
+    return { testa: testa3, coda: pastiglia.nome, titolo: `${pastiglia.nome} · ${testa3}` };
+  }
+  const parola = parolaDelConto(pastiglia.chiave, pastiglia.conto);
+  const testa2 = String(pastiglia.conto);
+  const nomi2 = vociDellaPastiglia(pastiglia).map((voce2) => voce2.name).filter(Boolean).join(" · ");
+  const disteso = `${testa2} ${parola}`;
+  return { testa: testa2, coda: parola, titolo: nomi2 ? `${disteso}: ${nomi2}` : disteso };
+}
+function facciaDellaPastiglia(pastiglia) {
+  const chiave = clean(pastiglia?.chiave);
+  if (haOggettoWidget(chiave)) return oggettoWidget(chiave, "", `fascia-${chiave}`);
+  const nome = clean(pastiglia?.mdi);
+  if (nome) return iconGlyphMarkup("action", nome, { size: 16 });
+  return `<span class="dm-casa-emoji">${esc(String(pastiglia?.icona ?? ""))}</span>`;
+}
+function nuovaPastiglia(pastiglia) {
+  const nodo = doc.createElement("button");
+  nodo.type = "button";
+  nodo.className = "dm-casa-pastiglia";
+  nodo.dataset.dmCasa = pastiglia.chiave;
+  nodo.dataset.dmVoce = pastiglia.id || pastiglia.chiave;
+  nodo.innerHTML = `<span class="dm-casa-chip" aria-hidden="true"></span>
+    <span class="dm-casa-testo"><b class="dm-casa-testa"></b><small class="dm-casa-coda"></small></span>`;
+  return nodo;
+}
+function vestiLaPastiglia(nodo, pastiglia) {
+  const { testa: testa2, coda, titolo } = paroleDellaPastiglia(pastiglia);
+  const scrivi2 = (elemento, campo, valore) => {
+    if (elemento && elemento[campo] !== valore) elemento[campo] = valore;
+  };
+  const attributo = (nome, valore) => {
+    if (nodo.getAttribute(nome) !== valore) nodo.setAttribute(nome, valore);
+  };
+  attributo("data-tessera", pastiglia.tessera || "");
+  attributo("data-dm-entita", pastiglia.entity || "");
+  attributo("data-avviso", String(Boolean(pastiglia.avviso)));
+  attributo("title", titolo);
+  attributo("aria-label", titolo);
+  const tinta = clean(pastiglia.tinta);
+  if (tinta && nodo.style.getPropertyValue("--dm-casa-tinta") !== tinta)
+    nodo.style.setProperty("--dm-casa-tinta", tinta);
+  const chip = nodo.querySelector(".dm-casa-chip");
+  const faccia = facciaDellaPastiglia(pastiglia);
+  if (chip && chip.innerHTML !== faccia) chip.innerHTML = faccia;
+  scrivi2(nodo.querySelector(".dm-casa-testa"), "textContent", testa2);
+  scrivi2(nodo.querySelector(".dm-casa-coda"), "textContent", coda);
+}
+function aggiornaLePastiglie(riga2, pastiglie) {
+  const vive = /* @__PURE__ */ new Map();
+  for (const nodo of riga2.querySelectorAll(":scope > [data-dm-voce]"))
+    vive.set(nodo.dataset.dmVoce, nodo);
+  let posto = riga2.firstElementChild;
+  for (const pastiglia of pastiglie) {
+    const voce2 = pastiglia.id || pastiglia.chiave;
+    const gia = vive.get(voce2);
+    vive.delete(voce2);
+    const nodo = gia || nuovaPastiglia(pastiglia);
+    vestiLaPastiglia(nodo, pastiglia);
+    if (nodo === posto) posto = posto.nextElementSibling;
+    else riga2.insertBefore(nodo, posto);
+  }
+  for (const nodo of vive.values()) nodo.remove();
+}
+function firmaDellaRiga(pastiglie) {
+  return pastiglie.map((pastiglia) => {
+    const { testa: testa2, coda } = paroleDellaPastiglia(pastiglia);
+    return `${pastiglia.id || pastiglia.chiave}~${pastiglia.icona}~${pastiglia.tinta}~${testa2}~${coda}~${Boolean(pastiglia.avviso)}`;
+  }).join("|");
+}
+function corsiaDegliAvvisi() {
+  const pagina = doc?.getElementById?.("page-home");
+  if (!pagina) return null;
+  const gia = doc.getElementById("dm-casa-fascia");
+  if (gia?.parentElement === pagina) return gia;
+  const corsia = gia || doc.createElement("div");
+  corsia.id = "dm-casa-fascia";
+  corsia.className = "dm-casa-fascia";
+  const meteo3 = pagina.querySelector(":scope > .weather-widget");
+  if (meteo3) meteo3.after(corsia);
+  else pagina.prepend(corsia);
+  return corsia;
+}
+function ospite() {
+  const corsia = corsiaDegliAvvisi();
+  if (!corsia) return null;
+  const gia = doc.getElementById("dm-casa-riga");
+  if (gia?.parentElement === corsia) return gia;
+  const riga2 = gia || doc.createElement("div");
+  riga2.id = "dm-casa-riga";
+  riga2.className = "dm-casa-riga";
+  if (!riga2.querySelector(":scope > .dm-casa-nastro")) {
+    const nastro = doc.createElement("div");
+    nastro.className = "dm-casa-nastro";
+    riga2.append(nastro);
+  }
+  corsia.append(riga2);
+  return riga2;
+}
+function imbottituraDellaFascia(riga2) {
+  const stile2 = root.getComputedStyle?.(riga2);
+  return (parseFloat(stile2?.paddingLeft) || 0) + (parseFloat(stile2?.paddingRight) || 0);
+}
+function tieniLaFasciaInMovimento(riga2) {
+  const nastro = riga2?.querySelector(":scope > .dm-casa-nastro");
+  if (!nastro) return false;
+  const fuori = spazioDaPercorrere({
+    scrollWidth: nastro.scrollWidth,
+    clientWidth: riga2.clientWidth,
+    imbottitura: imbottituraDellaFascia(riga2)
+  });
+  const strada = laCorsaDelNastro(fuori);
+  if (!strada) {
+    delete riga2.dataset.dmDeriva;
+    riga2.style.removeProperty("--dm-casa-velo");
+    riga2.style.removeProperty("--dm-casa-strada");
+    riga2.style.removeProperty("--dm-casa-durata");
+    return false;
+  }
+  riga2.style.setProperty("--dm-casa-velo", `${VELO_DELLA_FASCIA}px`);
+  riga2.style.setProperty("--dm-casa-strada", `${strada}px`);
+  riga2.style.setProperty("--dm-casa-durata", `${durataDellaDeriva(strada)}s`);
+  riga2.dataset.dmDeriva = "true";
+  return true;
+}
+function disegnaComeStaLaCasa(modelli, states) {
+  if (!doc) return false;
+  const config = configurazione3();
+  const posta = laPostaAdesso(config, states || {});
+  const pastiglie = pastiglieDellaCasa(modelli, {
+    barra: config,
+    posta,
+    misure: leMisureAdesso(config, states || {}),
+    /* Le entita' scelte a mano, gia' lette anche loro, e con loro com'e'
+     * adesso la voce che decide se si vedono (#7). */
+    mie: leMieAdesso(config, states || {}),
+    /* L'ora di adesso: serve a chi ha chiesto che dopo una certa ora la
+     * pastiglia dei rifiuti passi al ritiro di domani (#565). L'orologio lo
+     * legge la sezione, come tutto quello che viene da fuori: il nucleo fa i
+     * conti su quello che gli si porta. */
+    adesso: /* @__PURE__ */ new Date()
+  });
+  state13.pastiglie = pastiglie;
+  disegnaLElenco();
+  const riga2 = pastiglie.length ? ospite() : doc.getElementById("dm-casa-riga");
+  if (!riga2) return false;
+  if (!pastiglie.length) {
+    riga2.remove();
+    state13.firma = "";
+    return false;
+  }
+  const nastro = riga2.querySelector(":scope > .dm-casa-nastro") || riga2;
+  const attuale = firmaDellaRiga(pastiglie);
+  if (state13.firma !== attuale || nastro.childElementCount !== pastiglie.length) {
+    state13.firma = attuale;
+    aggiornaLePastiglie(nastro, pastiglie);
+  }
+  tieniLaFasciaInMovimento(riga2);
+  return true;
+}
+var POPUP = "dm-casa-popup";
+function haUnElenco(pastiglia) {
+  return vociDellaPastiglia(pastiglia).length > 0 || chiedeIlRiavvio(pastiglia);
+}
+function chiedeIlRiavvio(pastiglia) {
+  return pastiglia?.chiave === "aggiornamenti" && pastiglia.riavvio === true;
+}
+function rigaDelRiavvio(pastiglia) {
+  const chi = pastiglia.chi || [];
+  return `<div class="dm-casa-voce" data-dm-casa-riavvio>
+      <span class="dm-casa-testo">
+        <b>${esc(t("Home Assistant va riavviato", "Home Assistant needs a restart"))}</b>
+        <small class="d-sub">${esc(
+    chi.length ? `${t("Per finire l'aggiornamento di", "To finish updating")} ${chi.join(", ")}` : t("Per finire l'aggiornamento", "To finish the update")
+  )}</small>
+      </span>
+      <button type="button" class="dm-casa-spegni" data-dm-casa-riavvia>${esc(t("Riavvia", "Restart"))}</button>
+    </div>`;
+}
+function riavviaLaCasa(tasto) {
+  const sicuro = root.confirm?.(
+    t(
+      "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
+      "Restart Home Assistant now? The house stops for about a minute."
+    )
+  );
+  if (!sicuro) return false;
+  const parola = tasto.textContent;
+  tasto.disabled = true;
+  tasto.textContent = t("Riavvio…", "Restarting…");
+  chiediAHomeAssistant({ type: "ponte/aggiornamenti/riavvia" }, 15e3).catch((errore) => {
+    if (/socket|timeout|time out/i.test(String(errore?.message || errore))) return;
+    tasto.disabled = false;
+    tasto.textContent = parola;
+    try {
+      root.edToast?.(
+        t(
+          "Home Assistant non si e' riavviato: serve un utente amministratore.",
+          "Home Assistant did not restart: an administrator is needed."
+        )
+      );
+    } catch (_ignora) {
+    }
+  });
+  return true;
+}
+function pastigliaDiChiave(chiave) {
+  const cercata = clean(chiave);
+  return (state13.pastiglie || []).find((voce2) => clean(voce2?.chiave) === cercata) || null;
+}
+function finestra2() {
+  let nodo = doc.getElementById(POPUP);
+  if (nodo) return nodo;
+  nodo = doc.createElement("div");
+  nodo.id = POPUP;
+  nodo.hidden = true;
+  nodo.innerHTML = `<article class="dm-widget-detail" data-dm-casa-scheda>
+      <header class="dm-w-head">
+        <button type="button" class="dm-w-close" data-dm-casa-chiudi aria-label="${esc(t("Chiudi", "Close"))}"><span aria-hidden="true">✕</span> ${esc(t("Chiudi", "Close"))}</button>
+        <span class="dm-w-head-ic" aria-hidden="true" data-dm-casa-faccia></span>
+        <strong data-dm-casa-titolo></strong>
+        <small data-dm-casa-sotto></small>
+      </header>
+      <div class="dm-w-body dm-casa-elenco" data-dm-casa-elenco></div>
+    </article>`;
+  doc.body.append(nodo);
+  return nodo;
+}
+var SI_APRONO = /* @__PURE__ */ new Set(["porte", "porteAperte", "finestreAperte", "tapparelle"]);
+function statoDellaVoce(entity, states, chiave = "") {
+  const id = clean(entity);
+  if (!id) return { parola: "", muta: true };
+  const risolta2 = clean(root.resolveEntity?.(id) || id);
+  const stato3 = states?.[risolta2] || states?.[id];
+  const grezzo = clean(stato3?.state);
+  if (!grezzo || /^(unknown|unavailable)$/i.test(grezzo))
+    return { parola: t("non risponde", "not responding"), muta: true };
+  if (clean(chiave) === "aggiornamenti" && grezzo.toLowerCase() === "on")
+    return {
+      parola: stato3?.attributes?.in_progress ? t("In corso", "Installing") : t("Da installare", "To install"),
+      muta: false
+    };
+  if (SI_APRONO.has(clean(chiave))) {
+    const comeSiApre = { on: "open", off: "closed" }[grezzo.toLowerCase()] || grezzo;
+    const detta = parolaDellaPorta(comeSiApre);
+    if (detta) return { parola: detta, muta: false };
+  }
+  return { parola: parolaDiStato(grezzo), muta: false };
+}
+function tastoDellAggiornamento(entita3, stato3) {
+  if (!entita3.startsWith("update.") || clean(stato3?.state).toLowerCase() !== "on") return "";
+  const bit = stato3?.attributes?.supported_features;
+  if (Number.isFinite(Number(bit)) && bit !== null && (Number(bit) & 1) === 0) return "";
+  const inCorso = Boolean(stato3?.attributes?.in_progress);
+  return `<button type="button" class="dm-casa-spegni" data-dm-casa-installa="${esc(entita3)}"${inCorso ? " disabled" : ""}>${esc(inCorso ? t("In corso", "Installing") : t("Installa", "Install"))}</button>`;
+}
+function rigaDellElenco(voce2, states, chiave = "") {
+  const entita3 = clean(voce2?.entity);
+  const nome = clean(voce2?.name) || entita3;
+  if (clean(chiave) === "aggiornamenti") {
+    const adesso2 = statoDellaVoce(entita3, states, chiave);
+    const tasto2 = siComanda(entita3) ? tastoDellAggiornamento(entita3, states?.[entita3]) : "";
+    const versioni = [
+      clean(states?.[entita3]?.attributes?.installed_version),
+      clean(states?.[entita3]?.attributes?.latest_version)
+    ];
+    const da = versioni[0] && versioni[1] ? `${versioni[0]} → ${versioni[1]}` : "";
+    return `<div class="detail-row dm-casa-voce">
+      <div class="d-info">
+        <div class="d-name">${esc(nome)}</div>${da ? `<div class="d-sub">${esc(da)}</div>` : ""}
+      </div>${/* Col tasto, la parola la dice il tasto: sul telefono la pastiglia
+     * accanto schiacciava il nome. */
+    tasto2 ? "" : `<span class="dm-casa-stato" data-dm-muta="${adesso2.muta}"><i aria-hidden="true"></i>${esc(
+      adesso2.parola
+    )}</span>`}${tasto2}</div>`;
+  }
+  const comando = comandoPerSpegnere(entita3, states?.[entita3]);
+  const parole2 = {
+    spegni: t("Spegni", "Turn off"),
+    chiudi: t("Chiudi", "Close"),
+    pausa: t("Pausa", "Pause"),
+    ferma: t("Ferma", "Stop")
+  };
+  const tasto = comando && siComanda(entita3) ? `<button type="button" class="dm-casa-spegni" data-dm-casa-spegni="${esc(entita3)}">${esc(
+    parole2[comando.parola] || parole2.spegni
+  )}</button>` : "";
+  const adesso = statoDellaVoce(entita3, states, chiave);
+  const pastiglia = adesso.parola ? `<span class="dm-casa-stato" data-dm-muta="${adesso.muta}"><i aria-hidden="true"></i>${esc(
+    adesso.parola
+  )}</span>` : "";
+  return `<div class="detail-row dm-casa-voce">
+      <div class="d-info">
+        <div class="d-name">${esc(nome)}</div>
+      </div>${pastiglia}${tasto}</div>`;
+}
+function briciolaDellElenco(chiave, quante2) {
+  if (clean(chiave) === "presenza")
+    return quante2 === 1 ? t("1 stanza · c'è qualcuno adesso", "1 room · someone is there now") : `${quante2} ${t("stanze · c'è qualcuno adesso", "rooms · someone is there now")}`;
+  if (clean(chiave) === "porteAperte" || clean(chiave) === "finestreAperte")
+    return quante2 === 1 ? t("1 aperta adesso · si chiude a mano", "1 open now · closed by hand") : `${quante2} ${t("aperte adesso · si chiudono a mano", "open now · closed by hand")}`;
+  if (clean(chiave) === "tapparelle")
+    return quante2 === 1 ? t("1 aperta · tocca per chiudere", "1 open · tap to close") : `${quante2} ${t("aperte · tocca per chiudere", "open · tap to close")}`;
+  if (clean(chiave) === "aggiornamenti")
+    return quante2 === 1 ? t("1 da installare · tocca Installa", "1 to install · tap Install") : `${quante2} ${t("da installare · tocca Installa", "to install · tap Install")}`;
+  if (clean(chiave) === "porte")
+    return quante2 === 1 ? t("1 sbloccata · tocca per chiudere a chiave", "1 unlocked · tap to lock") : `${quante2} ${t("sbloccate · tocca per chiudere a chiave", "unlocked · tap to lock")}`;
+  return quante2 === 1 ? t("1 acceso · tocca per spegnere", "1 on · tap to turn off") : `${quante2} ${t("accesi · tocca per spegnere", "on · tap to turn off")}`;
+}
+function disegnaLElenco() {
+  const chiave = clean(state13.elenco);
+  if (!chiave) return false;
+  const nodo = doc?.getElementById?.(POPUP);
+  if (!nodo || nodo.hidden) return false;
+  const pastiglia = pastigliaDiChiave(chiave);
+  const voci2 = vociDellaPastiglia(pastiglia);
+  const titolo = nodo.querySelector("[data-dm-casa-titolo]");
+  const elenco8 = nodo.querySelector("[data-dm-casa-elenco]");
+  const faccia = nodo.querySelector("[data-dm-casa-faccia]");
+  const sotto = nodo.querySelector("[data-dm-casa-sotto]");
+  if (!titolo || !elenco8) return false;
+  if (faccia && pastiglia) {
+    const disegno3 = facciaDellaPastiglia(pastiglia);
+    if (faccia.innerHTML !== disegno3) faccia.innerHTML = disegno3;
+  }
+  const tinta = clean(pastiglia?.tinta) || "#0ea5e9";
+  const scheda = nodo.querySelector("[data-dm-casa-scheda]");
+  if (scheda && scheda.style.getPropertyValue("--dm-widget-accent") !== tinta)
+    scheda.style.setProperty("--dm-widget-accent", tinta);
+  const { testa: testa2, coda } = pastiglia ? paroleDellaPastiglia(pastiglia) : { testa: "", coda: t("niente di acceso", "nothing on") };
+  const parole2 = `${testa2} ${coda}`.trim().toUpperCase();
+  if (titolo.textContent !== parole2) titolo.textContent = parole2;
+  const states = allStates() || {};
+  const riavvio = chiedeIlRiavvio(pastiglia);
+  if (!voci2.length && !riavvio) {
+    chiudiLElenco();
+    return false;
+  }
+  if (sotto) {
+    const briciola = voci2.length ? briciolaDellElenco(chiave, voci2.length) : "";
+    if (sotto.textContent !== briciola) sotto.textContent = briciola;
+  }
+  const disegno2 = (riavvio ? rigaDelRiavvio(pastiglia) : "") + voci2.map((voce2) => rigaDellElenco(voce2, states, chiave)).join("");
+  if (elenco8.innerHTML !== disegno2) elenco8.innerHTML = disegno2;
+  return true;
+}
+function apriLElenco(chiave) {
+  const pastiglia = pastigliaDiChiave(chiave);
+  if (!haUnElenco(pastiglia)) return false;
+  state13.elenco = clean(chiave);
+  finestra2().hidden = false;
+  doc?.documentElement?.classList?.add("dm-widget-popup-open");
+  disegnaLElenco();
+  try {
+    root.navigator?.vibrate?.(10);
+  } catch (_errore) {
+  }
+  return true;
+}
+function chiudiLElenco() {
+  state13.elenco = "";
+  const nodo = doc?.getElementById?.(POPUP);
+  if (nodo) nodo.hidden = true;
+  doc?.documentElement?.classList?.remove("dm-widget-popup-open");
+  return true;
+}
+function spegni(entita3) {
+  if (!siComanda(entita3)) return false;
+  const comando = comandoPerSpegnere(entita3, (allStates() || {})[entita3]);
+  if (!comando || typeof root.dmCallHaService !== "function") return false;
+  try {
+    root.navigator?.vibrate?.(10);
+  } catch (_errore) {
+  }
+  Promise.resolve(
+    root.dmCallHaService(comando.dominio, comando.servizio, {
+      ...comando.dati || {},
+      entity_id: entita3
+    })
+  ).catch((errore) => {
+    try {
+      root.edToast?.(
+        `${t("Home Assistant ha rifiutato", "Home Assistant refused")}: ${clean(
+          errore?.message || errore
+        )}`
+      );
+    } catch (_ignora) {
+    }
+  });
+  return true;
+}
+function installaLAggiornamento(tasto) {
+  const entita3 = clean(tasto.dataset.dmCasaInstalla);
+  if (!entita3 || !siComanda(entita3) || typeof root.dmCallHaService !== "function") return false;
+  const parola = tasto.textContent;
+  tasto.disabled = true;
+  tasto.textContent = t("In corso", "Installing");
+  chiediLInstallazione(entita3, () => root.dmCallHaService("update", "install", { entity_id: entita3 })).then(() => root.dmGuardaIlRiavvio?.()).catch((errore) => {
+    tasto.disabled = false;
+    tasto.textContent = parola;
+    diIlRifiuto(errore, { riprova: () => tasto.click?.() });
+  });
+  return true;
+}
+function chiediLInstallazione(entita3, ripiego) {
+  return installaConChiGuarda(entita3, { finestra: root, ripiego });
+}
+function ilRifiutoDetto(errore) {
+  if (perchéNonSiInstalla(errore) === "marketplace") {
+    if (errore?.strada === "utente")
+      return t(
+        "Il Marketplace di Home Assistant installa solo per chi ha accettato il suo avviso, e con l'utente con cui sei entrato non risulta accettato. Apri il Marketplace dal menu di Home Assistant con questo utente, leggi l'avviso e accettalo, poi riprova.",
+        "The Home Assistant Marketplace only installs for people who accepted its warning, and the user you are signed in with has not accepted it. Open the Marketplace from the Home Assistant menu with this user, read the warning and accept it, then try again."
+      );
+    return t(
+      "Da qui l'aggiornamento lo chiede GdAHome con il suo utente di Home Assistant, e il Marketplace vuole l'avviso accettato da chi installa: averlo accettato col tuo utente non basta. Installalo dalla plancia aperta dentro Home Assistant, oppure da Home Assistant: Impostazioni → Aggiornamenti.",
+      "From here the update is requested by GdAHome with its own Home Assistant user, and the Marketplace wants the warning accepted by whoever installs: accepting it with your user is not enough. Install it from the dashboard opened inside Home Assistant, or from Home Assistant: Settings → Updates."
+    );
+  }
+  return `${t("Home Assistant ha rifiutato", "Home Assistant refused")}: ${clean(
+    errore?.message || errore
+  )}`;
+}
+function diIlRifiuto(errore, { riprova = null } = {}) {
+  const detto2 = ilRifiutoDetto(errore);
+  try {
+    if (perchéNonSiInstalla(errore) === "marketplace") {
+      if (errore?.strada === "utente" && typeof root.confirm === "function") {
+        const apri2 = root.confirm(
+          `${detto2}
+
+${t("Aprire il Marketplace adesso?", "Open the Marketplace now?")}`
+        );
+        if (apri2) apriIlMarketplace(root);
+        return detto2;
+      }
+      if (typeof root.confirm === "function") {
+        accettaAnchePerGdAHome(detto2, riprova).catch(() => {
+        });
+        return detto2;
+      }
+      if (typeof root.alert === "function") {
+        root.alert(detto2);
+        return detto2;
+      }
+    }
+    root.edToast?.(detto2);
+  } catch (_ignora) {
+  }
+  return detto2;
+}
+function lAvvisoInParole(testo3) {
+  if (!testo3 || typeof testo3 !== "object") return "";
+  const righe = (quali) => (Array.isArray(quali) ? quali : []).map(clean).filter(Boolean).map((una) => `• ${una}`);
+  const pezzi = [clean(testo3.titolo), clean(testo3.intro)];
+  const rischi = righe(testo3.rischi);
+  if (rischi.length) pezzi.push([clean(testo3.rischiTitolo), ...rischi].join("\n"));
+  const attenzione = righe(testo3.attenzione);
+  if (attenzione.length) pezzi.push([clean(testo3.attenzioneTitolo), ...attenzione].join("\n"));
+  return pezzi.filter(Boolean).join("\n\n");
+}
+async function accettaAnchePerGdAHome(detto2, riprova, {
+  chiedi: chiedi2 = chiediAHomeAssistant,
+  conferma = (testo3) => root.confirm?.(testo3),
+  avvisa: avvisa2 = (testo3) => root.alert?.(testo3),
+  lingua = activeLocale
+} = {}) {
+  let avviso;
+  try {
+    avviso = await chiedi2(
+      { type: "ponte/marketplace/avviso", lingua: clean(lingua()) || "it" },
+      1e4
+    );
+  } catch (errore) {
+    if (clean(errore?.code) === "unauthorized") {
+      avvisa2(
+        `${detto2}
+
+${t(
+          "Accettare l'avviso anche per GdAHome può solo chi amministra la casa: chiedilo a chi amministra, oppure installa da Home Assistant con il tuo utente.",
+          "Only someone who manages the home can accept the warning for GdAHome too: ask them, or install from Home Assistant with your own user."
+        )}`
+      );
+      return "non-amministra";
+    }
+    avvisa2(detto2);
+    return "senza";
+  }
+  if (!avviso?.disponibile) {
+    avvisa2(detto2);
+    return "senza";
+  }
+  if (avviso.accettato !== true) {
+    const testo3 = [
+      detto2,
+      lAvvisoInParole(avviso.testo),
+      clean(avviso.pagina),
+      t(
+        "GdAHome installa con un suo utente di Home Assistant; accettando, permetti a GdAHome di installare e aggiornare dal Marketplace.",
+        "GdAHome installs with its own Home Assistant user; by accepting, you allow GdAHome to install and update from the Marketplace."
+      ),
+      t("Ho letto: accetto anche per GdAHome?", "I have read it: accept for GdAHome too?")
+    ].filter(Boolean).join("\n\n");
+    if (!conferma(testo3)) return "no";
+    let dopo;
+    try {
+      dopo = await chiedi2({ type: "ponte/marketplace/accetta", ho_letto: true }, 15e3);
+    } catch (errore) {
+      avvisa2(
+        `${t("L'avviso non è stato accettato", "The warning was not accepted")}: ${clean(
+          errore?.message || errore
+        )}`
+      );
+      return "senza";
+    }
+    if (dopo?.accettato !== true) {
+      avvisa2(
+        t(
+          "Home Assistant non lo risulta ancora accettato. Riprova fra poco.",
+          "Home Assistant does not show it as accepted yet. Try again in a moment."
+        )
+      );
+      return "senza";
+    }
+  }
+  if (typeof riprova === "function") riprova();
+  return "accettato";
+}
+function onClickElenco(event) {
+  const nodo = doc?.getElementById?.(POPUP);
+  if (!nodo || nodo.hidden) return;
+  const dentro2 = event.target?.closest?.(`#${POPUP}`);
+  if (!dentro2) return;
+  if (event.target.closest("[data-dm-casa-chiudi]") || event.target === nodo) {
+    event.preventDefault();
+    chiudiLElenco();
+    return;
+  }
+  const installa = event.target.closest("[data-dm-casa-installa]");
+  if (installa) {
+    event.preventDefault();
+    installaLAggiornamento(installa);
+    return;
+  }
+  const riavvia = event.target.closest("[data-dm-casa-riavvia]");
+  if (riavvia) {
+    event.preventDefault();
+    riavviaLaCasa(riavvia);
+    return;
+  }
+  const tasto = event.target.closest("[data-dm-casa-spegni]");
+  if (!tasto) return;
+  event.preventDefault();
+  spegni(clean(tasto.dataset.dmCasaSpegni));
+}
+function onClick2(event) {
+  const pastiglia = event.target?.closest?.("#dm-casa-riga [data-dm-casa]");
+  if (!pastiglia) return;
+  event.preventDefault();
+  if (clean(pastiglia.dataset.dmCasa) === "posta") {
+    writeJsonIfChanged(CHIAVE_POSTA, postaRitirata(memoriaDellaPosta(), Date.now()), {
+      sync: false
+    });
+    pastiglia.remove();
+    state13.firma = "";
+    if (!doc.querySelector("#dm-casa-riga [data-dm-casa]"))
+      doc.getElementById("dm-casa-riga")?.remove();
+    return;
+  }
+  const chiave = clean(pastiglia.dataset.dmCasa);
+  if (apriLElenco(chiave)) return;
+  const tessera3 = clean(pastiglia.dataset.tessera);
+  if (tessera3) {
+    doc.querySelector(`#dm-widgets [data-dm-widget="${CSS.escape(tessera3)}"]`)?.click();
+    return;
+  }
+  apriLaSchedaDellEntita(pastiglia.dataset.dmEntita);
+}
+var SCHEDA_HOME = "sez0";
+function schedaAperta() {
+  return clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab);
+}
+var NOMI_DELLE_VOCI = () => ({
+  posta: t("Posta", "Mail"),
+  rifiuti: t("Rifiuti", "Waste"),
+  sicurezza: t("Sicurezza", "Security"),
+  /* Porte e finestre dai contatti, e le serrature della tessera Apri porte
+   * (#162): la voce si chiama come quello che la pastiglia dice, perche' le
+   * pastiglie dei passaggi adesso sono tre e due tessere sole. */
+  porteAperte: t("Porte", "Doors"),
+  finestreAperte: t("Finestre", "Windows"),
+  porte: t("Serrature", "Locks"),
+  stampanti: t("Stampanti", "Printers"),
+  aggiornamenti: t("Aggiornamenti", "Updates"),
+  luci: t("Luci", "Lights"),
+  tapparelle: t("Tapparelle", "Shutters"),
+  clima: t("Clima", "Climate"),
+  prese: t("Prese", "Sockets"),
+  media: t("Musica", "Media"),
+  presenza: t("Presenza", "Presence"),
+  temperatura: t("Temperatura", "Temperature"),
+  umidita: t("Umidità", "Humidity"),
+  pioggia: t("Pioggia adesso", "Rain now"),
+  pioggiaOggi: t("Pioggia di oggi", "Rain today")
+});
+var laCasellaDella = (chiave) => LE_CASELLE_DELLA_BARRA.find((una) => una.chiave === chiave);
+var nomeDellaCasella = (chiave) => {
+  const casella = laCasellaDella(chiave);
+  return casella ? t(casella.it, casella.en) : "";
+};
+var esempioDellaCasella = (chiave) => laCasellaDella(chiave)?.esempio ?? "";
+function campoDellaMisura(chiave, valore) {
+  return `<label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
+    nomeDellaCasella(chiave)
+  )}</span>
+      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-misura="${esc(chiave)}" value="${esc(
+    valore
+  )}" placeholder="${esc(
+    esempioDellaCasella(chiave)
+  )}" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-pick-misura="${esc(
+    chiave
+  )}" aria-label="${esc(t("Scegli entità", "Choose entity"))}">🔍</button></span></label>`;
+}
+function campoDellOraDelRitiro(scelta2) {
+  if (!rifiutiInPlancia()) {
+    return `<input type="hidden" data-dm-casa-ritiro value="${esc(scelta2 || "")}">`;
+  }
+  const ore = Array.from({ length: 24 }, (_, ora2) => {
+    const valore = String(ora2);
+    return `<option value="${valore}"${scelta2 === valore ? " selected" : ""}>${esc(
+      `${String(ora2).padStart(2, "0")}:00`
+    )}</option>`;
+  }).join("");
+  return `<label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
+    t("Dopo quest'ora, il ritiro di domani", "After this hour, tomorrow's collection")
+  )}</span>
+      <select class="ed-input" data-dm-casa-ritiro>
+        <option value=""${scelta2 ? "" : " selected"}>${esc(
+    t("Mai: resta il ritiro più vicino", "Never: keep the nearest collection")
+  )}</option>${ore}
+      </select>
+      <small>${esc(
+    t(
+      "Il bidone si mette fuori la sera prima. Scegli l'ora dopo la quale la pastiglia smette di annunciare il ritiro di oggi — ormai passato — e annuncia quello di domani. Se domani non passa nessuno, la pastiglia non compare.",
+      "The bin goes out the evening before. Pick the hour after which the pill stops announcing today's collection — by then already done — and announces tomorrow's instead. If nobody comes tomorrow, the pill does not show up."
+    )
+  )}</small></label>`;
+}
+function rigaDellaMiaMarkup(mia, index) {
+  const entity = clean(mia?.entity);
+  const nome = clean(mia?.nome);
+  const quando2 = clean(mia?.quando);
+  return `<details class="ed-row dm-casa-ed-mia" data-dm-casa-mia="${index}"${entity ? "" : " open"}>
+    <summary class="dm-casa-ed-mia-testa">
+      <span class="ed-row-main"><strong class="ed-row-new">${esc(
+    nome || t("Pastiglia senza nome", "Unnamed pill")
+  )}</strong><small class="ed-row-old mono">${esc(
+    entity || t("nessuna entità", "no entity")
+  )}</small></span>
+      <button type="button" class="ed-del" data-dm-casa-mia-via aria-label="${esc(
+    t("Elimina", "Remove")
+  )}">🗑️</button>
+    </summary>
+    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
+    t("Entità da mostrare", "Entity to show")
+  )}</span>
+      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-mia-campo="entity" value="${esc(
+    entity
+  )}" placeholder="sensor.acqua_serbatoio" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-mia-pick="entity" aria-label="${esc(
+    t("Scegli entità", "Choose entity")
+  )}">🔍</button></span></label>
+    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
+    t("Nome sotto il valore", "Name under the value")
+  )}</span>
+      <span class="ed-form-row"><input class="ed-input" data-dm-casa-mia-campo="nome" value="${esc(
+    nome
+  )}" placeholder="${esc(t("lasciandolo vuoto, quello di Home Assistant", "leave empty for the Home Assistant one"))}"></span></label>
+    <div class="ed-form-row dm-casa-ed-mia-faccia">
+      <input class="ed-input ed-icon-input" data-dm-casa-mia-campo="icona" value="${esc(
+    clean(mia?.icona)
+  )}" placeholder="🌴 / mdi:palm-tree" aria-label="${esc(t("Segno", "Icon"))}">
+      <input class="dm-casa-ed-tinta" type="color" data-dm-casa-mia-campo="tinta" value="${esc(
+    clean(mia?.tinta) || TINTA_MIA
+  )}" aria-label="${esc(t("Colore", "Colour"))}" title="${esc(t("Colore", "Colour"))}">
+    </div>
+    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
+    t("Si vede quando questa entità…", "Show it when this entity…")
+  )}</span>
+      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-mia-campo="quando" value="${esc(
+    quando2
+  )}" placeholder="input_boolean.vacanze" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-mia-pick="quando" aria-label="${esc(
+    t("Scegli entità", "Choose entity")
+  )}">🔍</button></span></label>
+    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
+    t("…è in questo stato", "…is in this state")
+  )}</span>
+      <span class="ed-form-row"><input class="ed-input mono" data-dm-casa-mia-campo="stato" value="${esc(
+    clean(mia?.stato)
+  )}" placeholder="${esc(STATO_DI_SERIE)}" autocomplete="off" spellcheck="false"></span>
+      <small>${esc(
+    t(
+      "Lasciando vuota la prima casella la pastiglia si vede sempre. Indicandola, si vede solo mentre quell'entità sta nello stato scritto qui — «on» per un interruttore acceso, che è quello che vale se non scrivi niente.",
+      "Leave the first box empty and the pill always shows. Name an entity and it only shows while that entity is in the state written here — «on» for a switch that is on, which is what applies if you write nothing."
+    )
+  )}</small></label>
+  </details>`;
+}
+function mieMarkup(config) {
+  const righe = config.mie.map((mia, index) => rigaDellaMiaMarkup(mia, index)).join("");
+  return `<div class="ed-sec-title dm-casa-ed-sep">✨ ${esc(
+    t("Le tue entità nella fascia", "Your own entities in the bar")
+  )}</div>
+    <div class="ed-intro">${esc(
+    t(
+      "Oltre a quelle che la casa annuncia da sé, puoi metterne di tue: l'acqua del serbatoio, i giorni al prossimo tagliando, quanto manca a una consegna. Stanno accanto alle cose accese, prima delle misure, e ognuna può comparire solo quando serve — per esempio solo mentre la modalità vacanze è attiva.",
+      "Besides the ones the house announces by itself, you can add your own: the water in the tank, the days to the next service, how long until a delivery. They sit next to what is on, before the measurements, and each one can show up only when it matters — for instance only while holiday mode is on."
+    )
+  )}</div>
+    <div class="ed-list dm-casa-ed-mie">${righe || `<div class="ed-empty">${esc(t("Nessuna entità aggiunta", "No entity added"))}</div>`}</div>
+    ${config.mie.length >= QUANTE_MIE ? (
+    /* Il numero sta FUORI dalla frase: una chiave con un valore dentro
+     * cambia col valore e non sta in nessun catalogo — e' lo stesso
+     * motivo per cui «2 luci accese» e' diventato un numero e una
+     * parola. */
+    `<div class="ed-empty">${esc(
+      t("Il massimo è", "The most you can have is")
+    )} ${QUANTE_MIE} — ${esc(
+      t(
+        "la fascia scorre, ma le prime pastiglie sono quelle che la casa annuncia da sé.",
+        "the bar scrolls, but the first pills are the ones the house announces by itself."
+      )
+    )}</div>`
+  ) : `<button type="button" class="ed-btn-add" data-dm-casa-mia-piu>＋ ${esc(
+    t("Aggiungi un'entità", "Add an entity")
+  )}</button>`}`;
+}
+function pannelloMarkup() {
+  const config = configurazione3();
+  const nomi2 = NOMI_DELLE_VOCI();
+  const righe = VOCI_DELLA_BARRA.map((voce2) => {
+    const etichetta = nomi2[voce2.chiave] || voce2.chiave;
+    return `<label class="ed-row dm-casa-ed-riga">
+      <span class="dm-casa-ed-ic" aria-hidden="true">${oggettoWidget(
+      voce2.chiave,
+      "",
+      `casa-ed-${voce2.chiave}`
+    )}</span>
+      <span class="ed-row-main"><strong class="ed-row-new">${esc(etichetta)}</strong></span>
+      <input type="checkbox" data-dm-casa-voce="${esc(voce2.chiave)}"${config.voci[voce2.chiave] ? " checked" : ""}>
+    </label>`;
+  }).join("");
+  return `<div class="ed-sec-title">🏠 ${esc(
+    t(IL_RIQUADRO_IN_ITALIANO, IL_RIQUADRO_IN_INGLESE)
+  )}</div>
+    <div class="ed-intro">${esc(
+    t(
+      "Una riga di pastiglie sotto il meteo, con quello che conta adesso: il ritiro di oggi o domani, quante luci sono rimaste accese, quante finestre sono aperte. Compare solo quello che ha qualcosa da dire — nessuna luce accesa, nessuna pastiglia — e toccando una pastiglia si apre la tessera che racconta il resto.",
+      "A row of pills under the weather, with what matters right now: today's or tomorrow's collection, how many lights were left on, how many windows are open. Only what has something to say shows up — no lights on, no pill — and tapping a pill opens the tile that tells the rest."
+    )
+  )}</div>
+    <div class="dm-casa-ed-list">${righe}</div>
+    ${campoDellOraDelRitiro(config.rifiutiDalleOre)}
+    <label class="ed-slot dm-casa-ed-campo"><span class="ed-slot-lbl">${esc(
+    nomeDellaCasella("posta")
+  )}</span>
+      <span class="ed-form-row"><input id="dm-casa-posta" class="ed-input mono" data-dm-casa-posta value="${esc(
+    config.posta
+  )}" placeholder="${esc(
+    esempioDellaCasella("posta")
+  )}" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-dm-casa-pick aria-label="${esc(
+    t("Scegli entità", "Choose entity")
+  )}">🔍</button></span>
+      <small>${esc(
+    t(
+      "Un contatto sulla cassetta: quando il postino apre lo sportello la pastiglia della posta compare, si muove per farsi notare e resta lì finché qualcuno non la tocca. La posta arriva mentre non si guarda, quindi non basta un lampo di due secondi.",
+      "A contact on the mailbox: when the postman opens the flap the mail pill appears, moves to be noticed and stays there until somebody taps it. Mail arrives while nobody is looking, so a two-second flash is no use."
+    )
+  )}</small></label>
+    ${campoDellaMisura("temperatura", config.temperatura)}
+    ${campoDellaMisura("umidita", config.umidita)}
+    ${campoDellaMisura("pioggia", config.pioggia)}
+    ${campoDellaMisura("pioggiaOggi", config.pioggiaOggi)}
+    <div class="ed-intro">${esc(
+    t(
+      "Quattro sensori scelti da te: quelli che leggi per decidere, non una media della casa. Il tipico è quello fuori, con cui ci si regola per i clima interni. L'unità la dice Home Assistant, e un sensore che non indichi è una pastiglia che non compare.",
+      "Four sensors of your choosing: the ones you actually read to decide, not a house average. The typical one is outdoors, the one you go by for the indoor units. The unit comes from Home Assistant, and a sensor you do not name is a pill that does not show up."
+    )
+  )}</div>
+    <div class="ed-intro">${esc(
+    t(
+      "I due della pioggia servono a chi ha una stazione meteo: quanto sta venendo giù adesso e quanti millimetri sono caduti oggi. Sono anche quelli che guarda l'irrigazione — se il terreno l'ha già bagnato la pioggia, la pagina Irrigazione lo dice e propone di saltare il giro — quindi si scrivono qui una volta sola.",
+      "The two rain ones are for those with a weather station: how hard it is coming down now, and how many millimetres fell today. They are also the ones irrigation looks at — if the rain has already watered the ground, the Irrigation page says so and offers to skip the run — so you name them here once."
+    )
+  )}</div>
+    ${mieMarkup(config)}
+    <button type="button" class="ed-save-btn" data-dm-casa-salva>💾 ${esc(
+    t("Salva la barra", "Save the bar")
+  )}</button>`;
+}
+function ensurePannelloDellaBarra(body = doc?.getElementById?.("ed-body")) {
+  if (!body) return false;
+  let pannello = body.querySelector(":scope > [data-dm-casa-pannello]");
+  if (schedaAperta() !== SCHEDA_HOME) {
+    pannello?.remove();
+    return false;
+  }
+  const firma = JSON.stringify(configurazione3());
+  if (pannello && pannello.dataset.dmFirma === firma) return true;
+  if (!pannello) {
+    pannello = doc.createElement("div");
+    pannello.className = "dm-casa-ed";
+    pannello.dataset.dmCasaPannello = "true";
+  }
+  pannello.dataset.dmFirma = firma;
+  pannello.innerHTML = pannelloMarkup();
+  if (pannello.parentElement !== body) body.append(pannello);
+  return true;
+}
+function quelloCheDiceIlPannello(pannello) {
+  const voci2 = {};
+  for (const casella of pannello.querySelectorAll("[data-dm-casa-voce]"))
+    voci2[clean(casella.dataset.dmCasaVoce)] = casella.checked;
+  const misure = {};
+  for (const casella of pannello.querySelectorAll("[data-dm-casa-misura]"))
+    misure[clean(casella.dataset.dmCasaMisura)] = clean(casella.value);
+  const mie = [];
+  for (const riga2 of pannello.querySelectorAll("[data-dm-casa-mia]")) {
+    const mia = {};
+    for (const casella of riga2.querySelectorAll("[data-dm-casa-mia-campo]"))
+      mia[clean(casella.dataset.dmCasaMiaCampo)] = clean(casella.value);
+    mie.push(mia);
+  }
+  return {
+    voci: voci2,
+    posta: clean(pannello.querySelector("[data-dm-casa-posta]")?.value),
+    rifiutiDalleOre: clean(pannello.querySelector("[data-dm-casa-ritiro]")?.value),
+    mie,
+    ...misure
+  };
+}
+function salvaLaBarra(detto2) {
+  const prima = configurazione3();
+  writeJsonIfChanged(CHIAVE_BARRA, normalizzaBarra(detto2));
+  if (clean(detto2.posta) !== prima.posta) writeJsonIfChanged(CHIAVE_POSTA, {}, { sync: false });
+  ensurePannelloDellaBarra();
+}
+function onClickPannello(event) {
+  const pannello = event.target?.closest?.("[data-dm-casa-pannello]");
+  if (!pannello) return;
+  if (event.target.closest("[data-dm-casa-pick]")) {
+    event.preventDefault();
+    root.wzPickEntity?.(pannello.querySelector("[data-dm-casa-posta]"));
+    return;
+  }
+  const scegliMisura = event.target.closest("[data-dm-casa-pick-misura]");
+  if (scegliMisura) {
+    event.preventDefault();
+    const chiave = clean(scegliMisura.dataset.dmCasaPickMisura);
+    root.wzPickEntity?.(pannello.querySelector(`[data-dm-casa-misura="${CSS.escape(chiave)}"]`));
+    return;
+  }
+  const scegliMia = event.target.closest("[data-dm-casa-mia-pick]");
+  if (scegliMia) {
+    event.preventDefault();
+    const campo = clean(scegliMia.dataset.dmCasaMiaPick);
+    root.wzPickEntity?.(
+      scegliMia.closest("[data-dm-casa-mia]")?.querySelector(`[data-dm-casa-mia-campo="${CSS.escape(campo)}"]`)
+    );
+    return;
+  }
+  if (event.target.closest("[data-dm-casa-mia-piu]")) {
+    event.preventDefault();
+    const detto2 = quelloCheDiceIlPannello(pannello);
+    detto2.mie.push({ tinta: TINTA_MIA });
+    salvaLaBarra(detto2);
+    return;
+  }
+  const togliMia = event.target.closest("[data-dm-casa-mia-via]");
+  if (togliMia) {
+    event.preventDefault();
+    const riga2 = togliMia.closest("[data-dm-casa-mia]");
+    const quale = Number(riga2?.dataset.dmCasaMia);
+    const detto2 = quelloCheDiceIlPannello(pannello);
+    if (Number.isInteger(quale) && quale >= 0 && quale < detto2.mie.length) {
+      detto2.mie.splice(quale, 1);
+      salvaLaBarra(detto2);
+    }
+    return;
+  }
+  if (!event.target.closest("[data-dm-casa-salva]")) return;
+  event.preventDefault();
+  salvaLaBarra(quelloCheDiceIlPannello(pannello));
+  root.edToast?.(t("💾 Barra salvata", "💾 Bar saved"));
+}
+function stile() {
+  return `
+    /* La riga va a capo, non fuori pagina (#400).
+       «Nella home in alto quando fa vedere le cose accese o attive va oltre
+       pagina a destra e devi scorrere per vederle. Sarebbe carino che andasse
+       a capo e utilizzasse X righe che servono per far vedere.»
+
+       Era un nastro che scorreva di lato, senza andare a capo. Uno
+       scorrimento orizzontale in cima a una pagina che scorre in verticale non
+       lo trova nessuno — non c'era nemmeno la barra, nascosta apposta — e
+       quello che stava oltre il bordo destro era, di fatto, quello che non
+       esisteva. Il riepilogo di cosa e' acceso in casa e' la prima cosa che si
+       guarda: nasconderne meta' e' peggio che tenerlo alto due righe.
+
+       Le pastiglie adesso possono anche stringersi: il testo
+       taglia gia' con i puntini, e cosi' ne sta di piu' per riga invece di
+       andare a capo dopo la prima. */
+    /* Una fascia sola, non sei etichette in fila.
+       «La barra dei dispositivi sotto meteo non mi convince proprio.» Erano
+       ovali sciolti sul fondo della pagina, sotto una card del meteo che e'
+       un rettangolo bianco pieno: sembravano avanzi, non una parte.
+       Adesso e' una fascia come quella — stesso bianco, stesso raggio, stessa
+       ombra — e le voci ci stanno dentro come le pastiglie del meteo stanno
+       dentro la sua. Due fasce una sopra l'altra, e si leggono come una cosa
+       sola.
+
+       ── Una riga sola, che scorre da sola ────────────────────────────────
+       «La barra sotto al meteo deve essere su una riga: da smartphone, se non
+       entra, la devi rendere scorrevole o che scorre lei automaticamente.»
+
+       E' la marcia indietro sulla #400 — «va oltre pagina a destra e devi
+       scorrere per vederle, sarebbe carino che andasse a capo» — e non e' un
+       ripensamento a vuoto: l'obiezione di allora era che uno scorrimento
+       orizzontale, in cima a una pagina che scorre in verticale, non lo trova
+       nessuno, e quello che stava oltre il bordo era di fatto quello che non
+       esisteva. Adesso quell'obiezione cade, perche' non c'e' piu' niente da
+       trovare: se le pastiglie non entrano, la fascia deriva da sola avanti e
+       indietro e te le porta davanti una per una.
+
+       La deriva si ferma appena qualcuno la tocca — chi ha preso in mano la
+       fascia comanda lui — e non parte affatto per chi ha chiesto meno
+       animazioni. Il velo sul bordo dice che c'e' altro anche da ferma. */
+    /* La corsia: gli avvisi e la fascia, sulla stessa riga. Gli avvisi non si
+       stringono, perche' un avviso illeggibile non e' un
+       avviso; la fascia prende quello che resta e dentro scorre da se'. Sotto
+       i 560 pixel restano sulla stessa riga lo stesso.
+
+       Li' vanno una sopra l'altra: e' stato provato, ed e' sbagliato. Due
+       righe alte 115 pixel per dire quello che ne vuole 60, e soprattutto due
+       cose che si leggono insieme — cosa chiede attenzione adesso, cosa sta
+       facendo la casa — messe a distanza. Sul telefono l'avviso si stringe
+       quel tanto che basta (il suo numero non si tocca, se ne accorcia la
+       parolina sotto) e la fascia accanto prende quello che resta: una
+       pastiglia intera, e le altre le porta la deriva, che e' il suo mestiere.
+       Misurato a 360, 390, 414 e 430 pixel. */
+    .dm-casa-fascia{
+      display:flex;align-items:stretch;gap:10px;
+      margin:0 0 18px;max-width:100%;min-width:0}
+    .dm-casa-fascia:empty{display:none}
+    .dm-casa-fascia > #dm-casa-riga{flex:0 1 auto;min-width:0;margin:0}
+    @media (max-width:560px){
+      .dm-casa-fascia > #dm-casa-riga{flex:1 1 0;min-width:0;max-width:none}}
+    #dm-casa-riga{
+      display:block;overflow:hidden;
+      /* Stretta quanto quello che dice: una casa tranquilla ha due voci, e una
+         fascia larga tutta la pagina con due voci dentro e' mezza fascia
+         vuota. Cresce con quello che ha da dire, e al massimo arriva al bordo
+         come la card del meteo. */
+      width:fit-content;max-width:100%;
+      margin:0 0 18px;padding:6px;
+      border-radius:20px;
+      border:1px solid var(--card-border,rgba(15,23,42,.07));
+      background:var(--card-bg,#fff);
+      box-shadow:0 6px 18px -12px rgba(15,23,42,.28)}
+    #dm-casa-riga:not(:has([data-dm-casa])){display:none}
+    /* Il nastro: le pastiglie in fila, larghe quanto vogliono. E' lui che si
+       muove, e lo muove il foglio — nessun timer sposta niente. */
+    .dm-casa-nastro{
+      display:flex;flex-wrap:nowrap;align-items:stretch;gap:2px;width:max-content}
+    /* Va avanti e torna, e si ferma un attimo ai due capi: alternate piu' la
+       curva morbida. La strada e il tempo li ha misurati la sezione — il foglio
+       non sa quanto sono larghe le pastiglie. */
+    #dm-casa-riga[data-dm-deriva="true"] .dm-casa-nastro{
+      animation:dm-casa-deriva var(--dm-casa-durata,12s) ease-in-out infinite alternate}
+    /* La corsa sporge di un velo ai due capi, e il velo e' la sfumatura qui
+       sotto: lo stesso numero, preso dalla stessa variabile. Dove il nastro si
+       ferma, la pastiglia che si stava aspettando resta in chiaro invece che
+       mezza sotto la sfumatura — era quello il «tagliata ai lati».
+       La strada la conta la sezione col velo dentro, perche' la durata si
+       calcola sulla distanza e la velocita' deve restare quella. */
+    @keyframes dm-casa-deriva{
+      from{translate:var(--dm-casa-velo,0px)}
+      to{translate:calc(var(--dm-casa-velo,0px) - var(--dm-casa-strada,0px))}}
+    /* Chi ci mette il dito o il puntatore sopra comanda lui: la fascia si ferma
+       e si legge. Riprende quando lo si toglie. */
+    #dm-casa-riga:hover .dm-casa-nastro,
+    #dm-casa-riga:active .dm-casa-nastro,
+    #dm-casa-riga:focus-within .dm-casa-nastro{animation-play-state:paused}
+    /* Le sfumature ai due bordi dicono «continua»: si accendono solo quando
+       c'e' davvero qualcosa fuori. */
+    #dm-casa-riga[data-dm-deriva="true"]{
+      mask-image:linear-gradient(to right,transparent 0,#000 var(--dm-casa-velo,0px),#000 calc(100% - var(--dm-casa-velo,0px)),transparent 100%);
+      -webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--dm-casa-velo,0px),#000 calc(100% - var(--dm-casa-velo,0px)),transparent 100%)}
+    @media (prefers-reduced-motion:reduce){
+      /* Chi ha chiesto meno animazioni si trascina la fascia a mano: e' l'unico
+         caso in cui torna a scorrere invece di derivare. E fermo il nastro, il
+         velo se lo deve guadagnare lo scorrimento — il nastro si allarga di un
+         velo per parte, e chi trascina porta la prima e l'ultima pastiglia
+         fuori dalla sfumatura come fa la deriva. Senza, qui restavano tagliate
+         davvero: a mano non si sporge. */
+      #dm-casa-riga[data-dm-deriva="true"] .dm-casa-nastro{
+        animation:none;padding-inline:var(--dm-casa-velo,0px)}
+      #dm-casa-riga[data-dm-deriva="true"]{overflow-x:auto;scrollbar-width:none}
+      #dm-casa-riga[data-dm-deriva="true"]::-webkit-scrollbar{display:none}}
+
+    /* Ogni voce: il disegno nel suo riquadro tinto, la parola grossa e sotto
+       la micro-etichetta maiuscola spaziata. E' la coppia con cui parla tutta
+       la plancia — il numero grande e la parolina sotto, come sulle tessere e
+       sul carico del MiniPC — e averla uguale per tutte e' quello che tiene
+       insieme la fascia. */
+    .dm-casa-pastiglia{
+      --dm-casa-tinta:#64748b;
+      display:inline-flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0;
+      padding:7px 14px 7px 8px;border-radius:15px;cursor:pointer;
+      border:0;background:transparent;color:var(--text,#0f172a);font:inherit;
+      text-align:left;max-width:min(70vw,300px);
+      transition:background-color .18s ease,transform .18s ease}
+    .dm-casa-pastiglia:hover{
+      background:color-mix(in srgb,var(--dm-casa-tinta) 9%,transparent)}
+    .dm-casa-pastiglia:active{transform:scale(.97)}
+    .dm-casa-chip{
+      display:grid;place-items:center;flex:0 0 auto;width:32px;height:32px;
+      border-radius:11px;line-height:1;
+      background:color-mix(in srgb,var(--dm-casa-tinta) 14%,transparent);
+      color:var(--dm-casa-tinta)}
+    .dm-casa-chip svg{width:19px;height:19px;display:block}
+    .dm-casa-emoji{font-size:17px;line-height:1}
+    .dm-casa-testo{display:flex;flex-direction:column;gap:1px;min-width:0}
+    .dm-casa-testa{
+      font-size:16px;font-weight:800;line-height:1.15;letter-spacing:-.015em;
+      font-variant-numeric:tabular-nums;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dm-casa-coda{
+      font-size:9.5px;font-weight:800;line-height:1.2;
+      letter-spacing:.11em;text-transform:uppercase;
+      color:var(--text-dim,#94a3b8);
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    /* La posta e l'antifurto che suona sono notizie, non descrizioni: si
+       accendono di colore e la posta si muove finche' non la si tocca. */
+    .dm-casa-pastiglia[data-avviso="true"]{
+      --dm-casa-tinta:#dc2626;
+      background:color-mix(in srgb,#dc2626 10%,transparent)}
+    .dm-casa-pastiglia[data-avviso="true"] .dm-casa-testa{color:#b91c1c}
+    .dm-casa-pastiglia[data-avviso="true"] .dm-casa-coda{color:#dc2626}
+    .dm-casa-pastiglia[data-dm-casa="posta"]{
+      --dm-casa-tinta:#2563eb;
+      background:color-mix(in srgb,#2563eb 10%,transparent);
+      animation:dmPostaChiama 2.4s ease-in-out infinite}
+    .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-testa{color:#1d4ed8}
+    .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-coda{color:#2563eb}
+    .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-chip{
+      animation:dmPostaSbatte 2.4s ease-in-out infinite}
+    @keyframes dmPostaChiama{
+      0%,72%,100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}
+      82%{box-shadow:0 0 0 6px rgba(37,99,235,.16)}
+      92%{box-shadow:0 0 0 11px rgba(37,99,235,0)}}
+    @keyframes dmPostaSbatte{
+      0%,66%,100%{transform:translateY(0) rotate(0)}
+      74%{transform:translateY(-3px) rotate(-11deg)}
+      82%{transform:translateY(-3px) rotate(11deg)}
+      90%{transform:translateY(0) rotate(0)}}
+    @media (prefers-reduced-motion:reduce){
+      .dm-casa-pastiglia[data-dm-casa="posta"],
+      .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-chip{animation:none}}
+    html[data-theme="dark"] #dm-casa-riga{
+      box-shadow:none;border-color:var(--card-border,rgba(148,163,184,.16))}
+    html[data-theme="dark"] .dm-casa-pastiglia[data-avviso="true"] .dm-casa-testa{color:#fca5a5}
+    html[data-theme="dark"] .dm-casa-pastiglia[data-avviso="true"] .dm-casa-coda{color:#f87171}
+    html[data-theme="dark"] .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-testa{color:#bfdbfe}
+    html[data-theme="dark"] .dm-casa-pastiglia[data-dm-casa="posta"] .dm-casa-coda{color:#93c5fd}
+    /* L'elenco di cosa e' acceso: la finestra e' vestita con le classi del
+       guscio — «modal-wrapper», «modal-card», «detail-row» — e qui si scrive
+       solo quello che e' suo: la riga, com'e' adesso, e il tasto che spegne. */
+    #dm-casa-popup .dm-casa-elenco{display:grid;gap:8px}
+    #dm-casa-popup .dm-casa-voce{display:flex;align-items:center;gap:10px}
+    #dm-casa-popup .dm-casa-voce .d-info{min-width:0;flex:1;overflow:hidden}
+    /* Il nome per intero, anche a capo: «non entrano i nomi». Una riga sola
+       con i puntini toglieva proprio la parte che distingue una lampada
+       dall'altra, e qui il nome e' l'unica cosa che si legge. */
+    #dm-casa-popup .dm-casa-voce .d-name{
+      overflow-wrap:anywhere;font-size:14px;font-weight:800}
+    /* Com'e' adesso: una pastiglia, non una riga di testo.
+       Prende il colore della cosa che si sta guardando — lo stesso accento
+       della tessera, che la finestra si mette addosso quando si apre — e il
+       puntino davanti si vede prima della parola. Chi non risponde resta
+       grigio: e' l'unico stato che non e' una notizia sulla casa. */
+    #dm-casa-popup .dm-casa-stato{
+      flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+      padding:6px 12px;border-radius:999px;
+      font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;
+      color:var(--dm-widget-accent,#0ea5e9);
+      background:color-mix(in srgb,var(--dm-widget-accent,#0ea5e9) 13%,transparent);
+      box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dm-widget-accent,#0ea5e9) 24%,transparent)}
+    #dm-casa-popup .dm-casa-stato i{
+      width:7px;height:7px;border-radius:50%;background:currentColor;
+      box-shadow:0 0 0 3px color-mix(in srgb,currentColor 20%,transparent)}
+    #dm-casa-popup .dm-casa-stato[data-dm-muta="true"]{
+      color:var(--text-dim,#64748b);
+      background:color-mix(in srgb,var(--text-dim,#64748b) 12%,transparent);
+      box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text-dim,#64748b) 20%,transparent)}
+    /* La riga resta una riga anche sul telefono: il nome va a capo dentro il
+       suo posto — puo' farlo, e' scritto qui sopra — e la pastiglia col tasto
+       restano a destra, in mezzo. Mandandoli a capo si otteneva una riga col
+       nome e sotto una fila vuota a sinistra: peggio di quello che si voleva
+       evitare. */
+    #dm-casa-popup .dm-casa-spegni{
+      flex:0 0 auto;border:0;cursor:pointer;padding:9px 14px;border-radius:11px;
+      font:inherit;font-size:11px;font-weight:900;letter-spacing:.06em;
+      text-transform:uppercase;
+      background:rgba(225,29,72,.14);color:#e11d48}
+    #dm-casa-popup .dm-casa-spegni:active{transform:scale(.96)}
+    html[data-theme="dark"] #dm-casa-popup .dm-casa-spegni{
+      background:rgba(248,113,113,.18);color:#fca5a5}
+    /* «Installa» non e' «Spegni»: verde, il colore di una cosa da fare. */
+    #dm-casa-popup .dm-casa-spegni[data-dm-casa-installa]{background:#16a34a;color:#fff}
+    #dm-casa-popup .dm-casa-spegni[data-dm-casa-installa]:disabled{opacity:.6;cursor:default}
+    html[data-theme="dark"] #dm-casa-popup .dm-casa-spegni[data-dm-casa-installa]{background:#22c55e;color:#052e16}
+    #dm-casa-popup .dm-casa-voce .d-sub{margin-top:2px;font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
+    #ed-body .dm-casa-ed{display:block;margin-top:18px}
+    #ed-body .dm-casa-ed-list{display:grid;gap:6px;margin-bottom:12px}
+    #ed-body .dm-casa-ed-riga{display:flex!important;align-items:center;gap:10px;padding:8px 12px!important;cursor:pointer}
+    #ed-body .dm-casa-ed-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;font-size:17px}
+    #ed-body .dm-casa-ed-ic .dm-oggetto{width:24px;height:24px;display:block}
+    #ed-body .dm-casa-ed-campo{display:block;margin-bottom:12px}
+    /* Le pastiglie scelte a mano (#7): una riga per pastiglia, chiusa finche'
+       non la si apre. Il tasto che la toglie sta nella testa, dove sta in
+       tutti gli altri elenchi della scheda. */
+    #ed-body .dm-casa-ed-sep{margin-top:20px}
+    #ed-body .dm-casa-ed-mie{display:grid;gap:8px;margin-bottom:12px}
+    #ed-body .dm-casa-ed-mia{display:block!important;padding:0!important}
+    #ed-body .dm-casa-ed-mia-testa{display:flex;align-items:center;gap:10px;
+      padding:10px 12px;cursor:pointer;list-style:none}
+    #ed-body .dm-casa-ed-mia-testa::-webkit-details-marker{display:none}
+    #ed-body .dm-casa-ed-mia-testa .ed-row-main{flex:1 1 auto;min-width:0}
+    #ed-body .dm-casa-ed-mia[open] .dm-casa-ed-mia-testa{
+      border-bottom:1px solid var(--dm-editor-border,rgba(148,163,184,.28))}
+    #ed-body .dm-casa-ed-mia > .dm-casa-ed-campo,
+    #ed-body .dm-casa-ed-mia > .dm-casa-ed-mia-faccia{margin:12px 12px 0}
+    #ed-body .dm-casa-ed-mia > :last-child{margin-bottom:12px}
+    #ed-body .dm-casa-ed-mia-faccia{display:flex;align-items:center;gap:8px}
+    #ed-body .dm-casa-ed-mia-faccia .ed-icon-input{flex:1 1 auto;min-width:0}
+    /* La casella del colore e' un quadrato, non un campo di testo largo
+       quanto la riga: quello che si sceglie li' e' una tinta sola. */
+    #ed-body .dm-casa-ed-tinta{flex:0 0 44px;width:44px;height:38px;padding:2px;
+      border:1px solid var(--dm-editor-border,rgba(148,163,184,.28));border-radius:10px;
+      background:transparent;cursor:pointer}
+  `;
+}
+function installComeStaLaCasa() {
+  if (!doc || state13.installed) return false;
+  state13.installed = true;
+  installStyle("dm-come-sta-la-casa", stile());
+  doc.addEventListener("click", onClick2);
+  doc.addEventListener("click", onClickElenco);
+  doc.addEventListener("click", onClickPannello);
+  doc.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && state13.elenco) chiudiLElenco();
+  });
+  onEditorRedraw("__dmComeStaLaCasa", () => ensurePannelloDellaBarra());
+  return true;
+}
+
+// src/core/sfoglia-i-media.js
+var pulito6 = (valore) => String(valore ?? "").trim();
+var DOMANDA_SFOGLIA = "media_player/browse_media";
+function laDomandaPerSfogliare(entity, { id = "", tipo = "" } = {}) {
+  const dove = pulito6(entity);
+  if (!dove.includes(".")) return null;
+  const domanda = { type: DOMANDA_SFOGLIA, entity_id: dove };
+  const cercato = pulito6(id);
+  const genere = pulito6(tipo);
+  if (cercato || genere) {
+    domanda.media_content_id = cercato;
+    domanda.media_content_type = genere;
+  }
+  return domanda;
+}
+function laMiniatura(valore) {
+  const grezzo = pulito6(valore);
+  if (!grezzo) return "";
+  if (grezzo.startsWith("/") && !grezzo.startsWith("//")) return grezzo;
+  return /^https?:\/\//i.test(grezzo) ? grezzo : "";
+}
+var DI_DEEZER = /(^|[^a-z])deezer([^a-z]|$)/i;
+var COPERTINA_DI_DEEZER = /^https?:\/\/([a-z0-9-]+\.)*(dzcdn\.net|deezer\.com)\//i;
+function eDiDeezer(grezza) {
+  const id = pulito6(grezza?.media_content_id ?? grezza?.id);
+  if (DI_DEEZER.test(id)) return true;
+  if (COPERTINA_DI_DEEZER.test(pulito6(grezza?.thumbnail ?? grezza?.miniatura))) return true;
+  const titolo = pulito6(grezza?.title ?? grezza?.titolo);
+  return grezza?.can_expand === true && /^deezer$/i.test(titolo);
+}
+function unaVoceDaSfogliare(grezza) {
+  const id = pulito6(grezza?.media_content_id);
+  const tipo = pulito6(grezza?.media_content_type);
+  const sfogliabile = grezza?.can_expand === true && Boolean(id || tipo);
+  const suonabile = grezza?.can_play === true && Boolean(id);
+  if (!sfogliabile && !suonabile) return null;
+  return {
+    id,
+    tipo,
+    classe: pulito6(grezza?.media_class),
+    titolo: pulito6(grezza?.title) || id,
+    miniatura: laMiniatura(grezza?.thumbnail),
+    sfogliabile,
+    suonabile,
+    deezer: eDiDeezer(grezza)
+  };
+}
+function laCartella(risposta) {
+  const figli = Array.isArray(risposta?.children) ? risposta.children : [];
+  const voci2 = figli.map(unaVoceDaSfogliare).filter(Boolean);
+  const cartelle = voci2.filter((voce2) => voce2.sfogliabile);
+  const brani = voci2.filter((voce2) => !voce2.sfogliabile);
+  const suoi2 = Number(risposta?.not_shown);
+  return {
+    id: pulito6(risposta?.media_content_id),
+    tipo: pulito6(risposta?.media_content_type),
+    classe: pulito6(risposta?.media_class),
+    titolo: pulito6(risposta?.title),
+    voci: [...cartelle, ...brani],
+    nonMostrate: (Number.isFinite(suoi2) && suoi2 > 0 ? suoi2 : 0) + (figli.length - voci2.length)
+  };
+}
+var DOMANDA_CERCA = "media_player/search_media";
+var LETTERE_PER_CERCARE = 2;
+function laDomandaPerCercare(entity, testo3) {
+  const dove = pulito6(entity);
+  const cercato = pulito6(testo3).replace(/\s+/g, " ").slice(0, 120);
+  if (!dove.includes(".") || cercato.length < LETTERE_PER_CERCARE) return null;
+  return { type: DOMANDA_CERCA, entity_id: dove, search_query: cercato };
+}
+function iRisultati(risposta, testo3 = "") {
+  const voci2 = Array.isArray(risposta?.result) ? risposta.result : Array.isArray(risposta) ? risposta : [];
+  return laCartella({ children: voci2, title: pulito6(testo3) });
+}
+function ilComandoPerSuonare(entity, voce2, come2 = "subito") {
+  const dove = pulito6(entity);
+  const id = pulito6(voce2?.id);
+  if (!dove.includes(".") || !id || voce2?.suonabile !== true) return null;
+  const dati = { entity_id: dove, media_content_id: id, media_content_type: pulito6(voce2?.tipo) };
+  if (come2 === "coda") dati.enqueue = "add";
+  return { domain: "media_player", service: "play_media", data: dati };
+}
+function ilFiloDallaRadice(titolo = "") {
+  return [{ id: "", tipo: "", titolo: pulito6(titolo) }];
+}
+function ilFiloDopo(filo, voce2) {
+  const passi2 = Array.isArray(filo) ? filo : [];
+  const passo = { id: pulito6(voce2?.id), tipo: pulito6(voce2?.tipo), titolo: pulito6(voce2?.titolo) };
+  if (!passo.id && !passo.tipo) return passi2.length ? passi2 : ilFiloDallaRadice();
+  const stesso = (riga2) => !riga2?.cerca && (passo.id ? pulito6(riga2?.id) === passo.id : !pulito6(riga2?.id) && pulito6(riga2?.tipo) === passo.tipo);
+  const gia = passi2.findIndex(stesso);
+  if (gia >= 0) return passi2.slice(0, gia + 1);
+  return [...passi2, passo];
+}
+function ilFiloFinoA(filo, indice) {
+  const passi2 = Array.isArray(filo) ? filo : [];
+  const dove = Number(indice);
+  if (!Number.isInteger(dove) || dove < 0 || dove >= passi2.length) return passi2;
+  return passi2.slice(0, dove + 1);
+}
+function ilPassoDiAdesso(filo) {
+  const passi2 = Array.isArray(filo) ? filo : [];
+  return passi2.length ? passi2[passi2.length - 1] : { id: "", tipo: "", titolo: "" };
+}
+
+// src/sections/di-chi-e-unentita-section.js
+var TIPO_CATALOGO = "dashboardmodern/integrations/catalog";
+var EVENTO_PIATTAFORME = "dashboardmodern:piattaforme";
+var MAX_PER_RICHIESTA = 500;
+var KEY16 = "__DASHBOARDMODERN_DI_CHI_E__";
+var state14 = root[KEY16] ||= { piattaforme: /* @__PURE__ */ new Map(), chieste: /* @__PURE__ */ new Set() };
+async function chiediAlCatalogo(payload, timeout = 15e3) {
+  try {
+    return await chiediAHomeAssistant(payload, timeout);
+  } catch (errore) {
+    const broker2 = root.DashboardModernEnergyService?.broker;
+    if (typeof broker2?.request !== "function") throw errore;
+    return broker2.request(payload);
+  }
+}
+function piattaformeConosciute() {
+  return Object.fromEntries(state14.piattaforme);
+}
+function annuncia() {
+  try {
+    root.dispatchEvent?.(new CustomEvent(EVENTO_PIATTAFORME));
+  } catch (_errore) {
+  }
+}
+async function scopriLePiattaforme(entityIds = []) {
+  const mancanti = [...new Set((entityIds || []).map(clean).filter(Boolean))].filter(
+    (entity) => !state14.piattaforme.has(entity) && !state14.chieste.has(entity)
+  );
+  if (!mancanti.length) return piattaformeConosciute();
+  for (const entity of mancanti) state14.chieste.add(entity);
+  try {
+    for (let da = 0; da < mancanti.length; da += MAX_PER_RICHIESTA) {
+      const lotto = mancanti.slice(da, da + MAX_PER_RICHIESTA);
+      const risposta = await chiediAlCatalogo({ type: TIPO_CATALOGO, entity_ids: lotto });
+      const righe = Array.isArray(risposta?.entities) ? risposta.entities : [];
+      for (const riga2 of righe) {
+        const entity = clean(riga2?.entity_id);
+        if (entity) state14.piattaforme.set(entity, clean(riga2?.platform));
+      }
+      for (const entity of lotto)
+        if (!state14.piattaforme.has(entity)) state14.piattaforme.set(entity, "");
+    }
+    annuncia();
+  } catch (errore) {
+    for (const entity of mancanti) state14.chieste.delete(entity);
+    root.console?.warn?.("[DashboardModern] di chi è", errore);
+  }
+  return piattaformeConosciute();
+}
+
+// src/sections/media-player-section.js
+var KEY17 = "__DASHBOARDMODERN_MEDIA_PLAYER__";
+var STYLE_ID5 = "dm-media-player-style";
+var state15 = root[KEY17] ||= {
+  installed: false,
+  frame: 0,
+  firma: "",
+  battito: 0,
+  aperto: "",
+  sfoglia: null
+};
+var MEDIA_TAB = "media";
+var PAGINA_MEDIA = "page-media";
+function configurazione4() {
+  return readJson(CHIAVE_MEDIA, []);
+}
+function funzioneAccesa() {
+  const sezioni = readJson("cd_sections", {});
+  return !(sezioni && typeof sezioni === "object" && sezioni[MEDIA_TAB] === false);
+}
+function letture() {
+  return lettureDeiLettori(
+    configurazione4(),
+    allStates(),
+    root.resolveEntity || ((v) => v),
+    piattaformeConosciute()
+  );
+}
+var RICHIEDI_DOPO_MS = 60 * 1e3;
+function imparaLeTv(voci2) {
+  const chieste = state15.chieste ||= /* @__PURE__ */ new Map();
+  const conosciute = piattaformeConosciute();
+  const states = allStates();
+  const adesso = Date.now();
+  const risolvi = (valore) => {
+    try {
+      return clean(root.resolveEntity?.(valore) || valore);
+    } catch (_errore) {
+      return clean(valore);
+    }
+  };
+  const risolte = voci2.map((voce2) => ({
+    entity: risolvi(voce2?.entity),
+    telecomando: voce2?.telecomando ? risolvi(voce2.telecomando) : ""
+  }));
+  const mancanti = entitaDaRiconoscere(risolte, states).filter(
+    (entity) => states?.[entity] && !(entity in conosciute) && adesso - (chieste.get(entity) || 0) > RICHIEDI_DOPO_MS
+  );
+  if (!mancanti.length) return;
+  for (const entity of mancanti) chieste.set(entity, adesso);
+  scopriLePiattaforme(mancanti);
+}
+function ultimaPagina3() {
+  const pagine = doc?.querySelectorAll?.(".page");
+  return pagine?.length ? pagine[pagine.length - 1] : null;
+}
+function ensurePagina() {
+  if (!doc) return null;
+  let pagina = doc.getElementById(PAGINA_MEDIA);
+  if (pagina) return pagina;
+  const sorella = ultimaPagina3();
+  if (!sorella?.parentElement) return null;
+  pagina = doc.createElement("section");
+  pagina.className = "page";
+  pagina.id = PAGINA_MEDIA;
+  pagina.innerHTML = `<div class="dm-mp-wrap"></div>`;
+  sorella.after(pagina);
+  return pagina;
+}
+function apri(voce2) {
+  for (const nodo of doc.querySelectorAll(".tab")) nodo.classList.remove("active");
+  for (const nodo of doc.querySelectorAll(".page")) nodo.classList.remove("active");
+  voce2.classList.add("active");
+  ensurePagina()?.classList.add("active");
+  try {
+    renderPageMastheads();
+  } catch (_error) {
+  }
+  root.scrollTo?.({ top: 0, behavior: "instant" });
+  schedule4();
+}
+function ensureVoce() {
+  if (!doc) return null;
+  let voce2 = doc.querySelector(`.tab[data-tab="${MEDIA_TAB}"]`);
+  if (voce2) return voce2;
+  const barra = doc.querySelector("nav.tabs");
+  if (!barra) return null;
+  voce2 = doc.createElement("button");
+  voce2.className = "tab";
+  voce2.dataset.tab = MEDIA_TAB;
+  voce2.id = `tab-${MEDIA_TAB}`;
+  voce2.innerHTML = `<span class="icon">${oggettoWidget("media", "", `nav-${MEDIA_TAB}`)}</span><span class="text">${esc(
+    t("Musica", "Media")
+  )}</span>`;
+  const luci = barra.querySelector('.tab[data-tab="luci"]');
+  const config = barra.querySelector('.tab[data-tab="config"]');
+  if (luci) luci.after(voce2);
+  else if (config) config.before(voce2);
+  else barra.append(voce2);
+  voce2.addEventListener("click", () => apri(voce2));
+  return voce2;
+}
+function sottotitolo(righe) {
+  const suona = righe.filter((riga2) => riga2.suona).length;
+  if (suona)
+    return suona === 1 ? t("1 in riproduzione", "1 playing") : `${suona} ${t("in riproduzione", "playing")}`;
+  return t("Nessuno in riproduzione", "Nothing playing");
+}
+function parolaDiStatoDelLettore(riga2) {
+  if (riga2.muto) return t("Non risponde", "Not reporting");
+  if (riga2.suona) return t("In riproduzione", "Playing");
+  if (riga2.inPausa) return t("In pausa", "Paused");
+  if (riga2.spento) return t("Spento", "Off");
+  return t("Fermo", "Idle");
+}
+function titoloDelLettore(riga2) {
+  return riga2.titolo || riga2.sorgente || riga2.applicazione || parolaDiStatoDelLettore(riga2);
+}
+function sottoDelLettore(riga2) {
+  const pezzi = [riga2.artista, riga2.album].filter(Boolean);
+  if (pezzi.length) return pezzi.join(" · ");
+  if (riga2.titolo && riga2.applicazione) return riga2.applicazione;
+  return riga2.entity;
+}
+function tastoMarkup(riga2, comando, etichetta, glifo2, acceso2 = false) {
+  return `<button type="button" class="dm-mp-tasto" data-dm-mp="${esc(comando)}"
+    data-dm-mp-entity="${esc(riga2.entity)}" data-acceso="${acceso2}"
+    aria-label="${esc(etichetta)}">${glifo2}</button>`;
+}
+var GLIFI = Object.freeze({
+  precedente: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18.5 6.4v11.2a.8.8 0 0 1-1.24.67l-8.4-5.6a.8.8 0 0 1 0-1.34l8.4-5.6a.8.8 0 0 1 1.24.67Z" fill="currentColor"/></svg>`,
+  successivo: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5.5v13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5.5 6.4v11.2a.8.8 0 0 0 1.24.67l8.4-5.6a.8.8 0 0 0 0-1.34l-8.4-5.6a.8.8 0 0 0-1.24.67Z" fill="currentColor"/></svg>`,
+  suona: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.9v14.2a.9.9 0 0 0 1.38.76l11-7.1a.9.9 0 0 0 0-1.52l-11-7.1a.9.9 0 0 0-1.38.76Z" fill="currentColor"/></svg>`,
+  pausa: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.6" y="4.8" width="4.2" height="14.4" rx="1.6" fill="currentColor"/><rect x="13.2" y="4.8" width="4.2" height="14.4" rx="1.6" fill="currentColor"/></svg>`,
+  spegni: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6v7.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6.9 6.7a7.2 7.2 0 1 0 10.2 0" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>`,
+  /* Accendi e spegni portano lo stesso segno, perche' il segno
+   * dell'alimentazione e' uno solo: quello che cambia e' cosa c'e' scritto
+   * sotto le dita e cosa succede premendo. */
+  accendi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6v7.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6.9 6.7a7.2 7.2 0 1 0 10.2 0" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>`,
+  muto: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.4L12 5.2v13.6L7.4 14.6H4Z" fill="currentColor"/><path d="m16 9.6 4.4 4.8M20.4 9.6 16 14.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  voce: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.4L12 5.2v13.6L7.4 14.6H4Z" fill="currentColor"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6M18.3 6.8a7.6 7.6 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>`,
+  /* Sfogliare: una fila di righe con la nota in fondo. E' il segno delle
+   * raccolte — una scaletta — e non la lente della ricerca, perche' qui non si
+   * cerca per nome: si scende dentro quello che il lettore ha da offrire. */
+  sfoglia: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 6.6h11.2M4.4 11h11.2M4.4 15.4h6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.4 8.6v7.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="16.4" r="2" fill="currentColor"/></svg>`,
+  /* Il volume un passo alla volta (#132): la cassa col meno e col piu'. */
+  abbassa: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 9.4H7L11.6 5.2v13.6L7 14.6H3.6Z" fill="currentColor"/><path d="M15 12h5.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+  alza: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 9.4H7L11.6 5.2v13.6L7 14.6H3.6Z" fill="currentColor"/><path d="M15 12h5.4M17.7 9.3v5.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+  /* Il telecomando (#132): le quattro frecce, indietro, la casa, il menu. */
+  su: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14.6 12 9.1l5.5 5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  giu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.4 12 14.9l5.5-5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  sinistra: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.5 9.1 12l5.5 5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  destra: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 6.5 14.9 12l-5.5 5.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  indietro: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.6 4.6 10 9 14.4" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 10h9.3a4.9 4.9 0 0 1 0 9.8H11" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>`,
+  home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 11.4 12 4.9l7.6 6.5" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 9.8v9.3h10.4V9.8" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linejoin="round"/><path d="M10.3 19.1v-4.6h3.4v4.6" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linejoin="round"/></svg>`,
+  menu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`
+});
+var NOMI_DEL_CENTRO = {
+  accendi: () => t("Accendi", "Turn on"),
+  pausa: () => t("Pausa", "Pause"),
+  suona: () => t("Riproduci", "Play")
+};
+function comandiMediaMarkup(riga2) {
+  const centro2 = ilTastoCentrale(riga2);
+  return `<div class="dm-mp-comandi">
+    ${riga2.puo.precedente ? tastoMarkup(riga2, "precedente", t("Brano precedente", "Previous track"), GLIFI.precedente) : ""}
+    ${centro2 ? tastoMarkup(riga2, "centro", NOMI_DEL_CENTRO[centro2](), GLIFI[centro2]) : ""}
+    ${riga2.puo.successivo ? tastoMarkup(riga2, "successivo", t("Brano successivo", "Next track"), GLIFI.successivo) : ""}
+    ${/* Scegliere cosa suonare, dove prima si poteva solo alzare il volume a
+   * quello che suonava gia'. Il tasto c'e' solo se quel lettore sa
+   * elencare la sua libreria E ricevere un brano: le due bandiere stanno
+   * insieme in «puo.sfoglia», e il perche' e' scritto nel nucleo. */
+  riga2.puo.sfoglia ? tastoMarkup(
+    riga2,
+    "sfoglia",
+    t("Scegli cosa suonare", "Choose what to play"),
+    GLIFI.sfoglia
+  ) : ""}
+    ${riga2.puo.spegni && !riga2.spento ? tastoMarkup(riga2, "spegni", t("Spegni", "Turn off"), GLIFI.spegni) : ""}
+  </div>`;
+}
+function copertinaMarkup(riga2) {
+  if (riga2.copertina)
+    return `<img class="dm-mp-arte" alt="" aria-hidden="true" loading="lazy">
+      <img class="dm-mp-fondo" alt="" aria-hidden="true" loading="lazy">`;
+  return `<span class="dm-mp-arte dm-mp-arte-vuota" aria-hidden="true">${riga2.icona ? esc(riga2.icona) : oggettoWidget("media", "", `mp-${riga2.entity}`)}</span>`;
+}
+function barraMarkup(riga2) {
+  const punto = posizioneOra(riga2);
+  if (!punto) return "";
+  return `<div class="dm-mp-tempo">
+    <span class="dm-mp-ora" data-dm-mp-ora>${esc(orologio(punto.secondi))}</span>
+    <span class="dm-mp-barra"><i data-dm-mp-avanza style="transform:scaleX(${punto.quota.toFixed(
+    4
+  )})"></i></span>
+    <span class="dm-mp-ora">${esc(orologio(punto.durata))}</span>
+  </div>`;
+}
+function volumeMarkup(riga2) {
+  const aPassi = riga2.puo.passiVolume && !riga2.puo.volume && !riga2.spento && !riga2.muto;
+  const aTocchi = riga2.puo.volume && !riga2.spento;
+  if (!riga2.puo.volume && !riga2.puo.muto && !aPassi) return "";
+  const percento2 = Math.round((riga2.volume ?? 0) * 100);
+  return `<div class="dm-mp-volume">
+    ${aPassi || aTocchi ? tastoMarkup(riga2, "abbassa", t("Abbassa il volume", "Volume down"), GLIFI.abbassa) : ""}
+    ${riga2.puo.muto ? tastoMarkup(
+    riga2,
+    "muto",
+    riga2.mutato ? t("Riattiva l'audio", "Unmute") : t("Silenzia", "Mute"),
+    riga2.mutato ? GLIFI.muto : GLIFI.voce,
+    riga2.mutato
+  ) : ""}
+    ${aPassi ? tastoMarkup(riga2, "alza", t("Alza il volume", "Volume up"), GLIFI.alza) : ""}
+    ${riga2.puo.volume ? `<input type="range" class="dm-mp-slider" min="0" max="100" step="1"
+             value="${percento2}" data-dm-mp-volume="${esc(riga2.entity)}"
+             aria-label="${esc(t("Volume", "Volume"))}">
+           <span class="dm-mp-percento" data-dm-mp-percento>${percento2}%</span>` : ""}
+    ${aTocchi ? tastoMarkup(riga2, "alza", t("Alza il volume", "Volume up"), GLIFI.alza) : ""}
+  </div>`;
+}
+function sorgenteMarkup(riga2) {
+  if (!riga2.puo.sorgente || riga2.sorgenti.length < 2) return "";
+  return `<label class="dm-mp-sorgente"><span>${esc(t("Sorgente", "Source"))}</span>
+    <select data-dm-mp-sorgente="${esc(riga2.entity)}">${riga2.sorgenti.map(
+    (nome) => `<option value="${esc(nome)}"${nome === riga2.sorgente ? " selected" : ""}>${esc(
+      nome
+    )}</option>`
+  ).join("")}</select></label>`;
+}
+function comandiAccantoMarkup(riga2) {
+  const voci2 = Array.isArray(riga2.comandi) ? riga2.comandi : [];
+  if (!voci2.length) return "";
+  const tendine = voci2.filter((voce2) => voce2.genere === "tendina" && voce2.opzioni.length).map(
+    (voce2) => `<label class="dm-mp-sorgente"><span>${esc(voce2.name)}</span>
+      <select data-dm-mp-tendina="${esc(voce2.entity)}"${voce2.available ? "" : " disabled"}>${voce2.opzioni.map(
+      (opzione) => `<option value="${esc(opzione)}"${opzione === voce2.scelta ? " selected" : ""}>${esc(opzione)}</option>`
+    ).join("")}</select></label>`
+  ).join("");
+  const tasti = voci2.filter((voce2) => voce2.genere !== "tendina").map(
+    (voce2) => `<button type="button" class="dm-mp-cmd" data-dm-mp-cmd="${esc(voce2.entity)}"${voce2.genere === "interruttore" ? ` aria-pressed="${voce2.acceso === true}"` : ""}${voce2.available ? "" : " disabled"}>${esc(voce2.name)}</button>`
+  ).join("");
+  return `${tendine}${tasti ? `<div class="dm-mp-cmds">${tasti}</div>` : ""}`;
+}
+function lettureAccantoMarkup(riga2) {
+  const voci2 = Array.isArray(riga2.letture) ? riga2.letture : [];
+  if (!voci2.length) return "";
+  return `<div class="dm-mp-letture">${voci2.map(
+    (lettura) => `<span class="dm-mp-lettura" data-dm-mp-lettura="${esc(lettura.entity)}" title="${esc(lettura.entity)}">
+      ${lettura.disegno ? `<i aria-hidden="true">${disegnoDelCatalogo(lettura.disegno, 20)}</i>` : ""}
+      <small>${esc(lettura.name)}</small><b>${esc(lettura.testo)}</b>
+    </span>`
+  ).join("")}</div>`;
+}
+var NOMI_DEI_TASTI = Object.freeze({
+  su: () => t("Freccia su", "Arrow up"),
+  giu: () => t("Freccia giù", "Arrow down"),
+  sinistra: () => t("Freccia a sinistra", "Arrow left"),
+  destra: () => t("Freccia a destra", "Arrow right"),
+  ok: () => t("Conferma", "Confirm"),
+  indietro: () => t("Indietro", "Back"),
+  home: () => t("Schermata iniziale della TV", "TV home screen"),
+  menu: () => t("Menu della TV", "TV menu"),
+  canale_meno: () => t("Canale precedente", "Previous channel"),
+  canale_piu: () => t("Canale successivo", "Next channel")
+});
+function segnoDelTasto(tasto) {
+  if (tasto === "ok") return "OK";
+  if (tasto === "canale_meno") return `<span class="dm-mp-ch">CH</span><b>−</b>`;
+  if (tasto === "canale_piu") return `<span class="dm-mp-ch">CH</span><b>+</b>`;
+  return GLIFI[tasto] || "";
+}
+function tastoDelTelecomando(riga2, tasto) {
+  const canale = tasto === "canale_meno" || tasto === "canale_piu";
+  return `<button type="button" class="dm-mp-tasto${canale ? " dm-mp-tasto-ch" : ""}"
+    data-dm-tele="${esc(tasto)}" data-dm-tele-lettore="${esc(riga2.entity)}"
+    aria-label="${esc(NOMI_DEI_TASTI[tasto]())}">${segnoDelTasto(tasto)}</button>`;
+}
+function telecomandoMarkup(riga2) {
+  const tasti = new Set(tastiDelTelecomando(riga2?.telecomando));
+  if (!tasti.size) return "";
+  const quali = (elenco8) => elenco8.filter((tasto) => tasti.has(tasto));
+  const croce = quali(["su", "sinistra", "ok", "destra", "giu"]);
+  const navigare = quali(["indietro", "home", "menu"]);
+  const canali = quali(["canale_meno", "canale_piu"]);
+  const tutti = (elenco8) => elenco8.map((tasto) => tastoDelTelecomando(riga2, tasto)).join("");
+  return `<div class="dm-mp-tele" data-dm-mp-tele="${esc(riga2.entity)}">
+    ${croce.length ? `<div class="dm-mp-croce">${tutti(croce)}</div>` : ""}
+    ${navigare.length || canali.length ? `<div class="dm-mp-tele-fila">${tutti(navigare)}${canali.length ? `<span class="dm-mp-tele-canali">${tutti(canali)}</span>` : ""}</div>` : ""}
+  </div>`;
+}
+function firmaDelLettore(riga2) {
+  return [
+    riga2.entity,
+    riga2.nome,
+    riga2.stato,
+    riga2.titolo,
+    riga2.artista,
+    riga2.album,
+    riga2.sorgente,
+    riga2.sorgenti.join("~"),
+    riga2.mutato,
+    Math.round((riga2.volume ?? 0) * 100),
+    Math.round(riga2.durata ?? 0),
+    Boolean(riga2.copertina),
+    Object.values(riga2.puo).join(""),
+    /* Quello che sta accanto (#451): i comandi con la loro scelta, le letture
+     * col loro numero. La card e' piccola e si rifa' intera, come gia' fa
+     * quando cambia il brano. */
+    (riga2.comandi || []).map(
+      (voce2) => `${voce2.entity}:${voce2.name}:${voce2.available}:${voce2.acceso}:${voce2.scelta}:${voce2.opzioni.join("/")}`
+    ).join("+"),
+    (riga2.letture || []).map((lettura) => `${lettura.entity}:${lettura.testo}`).join("+"),
+    /* Il telecomando (#132): compare quando si viene a sapere di che
+     * integrazione e' la TV, e se ne va quando la TV si spegne. */
+    riga2.telecomando ? `${riga2.telecomando.via}:${riga2.telecomando.entity}:${riga2.telecomando.piattaforma}` : ""
+  ].join("|");
+}
+function altroMarkup(riga2) {
+  const dentro2 = `${sorgenteMarkup(riga2)}${comandiAccantoMarkup(riga2)}${lettureAccantoMarkup(riga2)}`;
+  return dentro2.trim() ? `<div class="dm-mp-altro">${dentro2}</div>` : "";
+}
+function cardMarkup(riga2) {
+  return `<article class="dm-mp-card" data-dm-mp-card="${esc(riga2.entity)}"
+    data-arte="${Boolean(riga2.copertina)}"
+    data-suona="${riga2.suona}" data-muta="${riga2.muto}" data-spento="${riga2.spento}">
+    <div class="dm-mp-arte-box">${copertinaMarkup(riga2)}</div>
+    <div class="dm-mp-testo">
+      <span class="dm-mp-dove">${esc(riga2.nome)}${riga2.stato ? ` · ${esc(parolaDiStatoDelLettore(riga2))}` : ""}</span>
+      <strong class="dm-mp-titolo">${esc(titoloDelLettore(riga2))}</strong>
+      <span class="dm-mp-sotto">${esc(sottoDelLettore(riga2))}</span>
+      ${barraMarkup(riga2)}
+      ${comandiMediaMarkup(riga2)}
+    </div>
+    ${volumeMarkup(riga2)}
+    ${altroMarkup(riga2)}
+    ${telecomandoMarkup(riga2)}
+  </article>`;
+}
+function posaLeCopertine(nodo, righe) {
+  for (const riga2 of righe) {
+    const card = nodo.querySelector(`[data-dm-mp-card="${CSS.escape(riga2.entity)}"]`);
+    if (!card) continue;
+    for (const arte of card.querySelectorAll("img.dm-mp-arte,img.dm-mp-fondo")) {
+      if (!riga2.copertina) continue;
+      if (arte.dataset.dmMpSrc === riga2.copertina) continue;
+      arte.dataset.dmMpSrc = riga2.copertina;
+      arte.src = riga2.copertina;
+    }
+  }
+}
+function ferma2() {
+  if (state15.battito) {
+    root.clearInterval?.(state15.battito);
+    state15.battito = 0;
+  }
+}
+function batti(righe) {
+  const aperta = state15.aperto ? letturaDiUnLettore(state15.aperto) : null;
+  const serve = paginaAperta2() && righe.some((riga2) => riga2.suona && posizioneOra(riga2)) || Boolean(aperta?.suona && posizioneOra(aperta));
+  if (!serve) {
+    ferma2();
+    return;
+  }
+  if (state15.battito) return;
+  state15.battito = root.setInterval?.(() => {
+    if (!paginaAperta2() && !state15.aperto) {
+      ferma2();
+      return;
+    }
+    avanzaIlTempo();
+  }, 1e3);
+}
+function avanzaIlTempo() {
+  const dove = [
+    doc?.querySelector?.(`#${PAGINA_MEDIA} .dm-mp-wrap`),
+    doc?.getElementById?.(POPUP_ID)
+  ].filter(Boolean);
+  if (!dove.length) return;
+  for (const riga2 of letture()) avanzaLaBarra(dove, riga2);
+  if (state15.aperto) {
+    const aperta = letturaDiUnLettore(state15.aperto);
+    if (aperta) avanzaLaBarra(dove, aperta);
+  }
+}
+function avanzaLaBarra(dove, riga2) {
+  const punto = posizioneOra(riga2);
+  if (!punto) return;
+  for (const nodo of dove) {
+    const card = nodo.querySelector(`[data-dm-mp-card="${CSS.escape(riga2.entity)}"]`);
+    if (!card) continue;
+    const ora2 = card.querySelector("[data-dm-mp-ora]");
+    const avanza = card.querySelector("[data-dm-mp-avanza]");
+    const scritto = orologio(punto.secondi);
+    if (ora2 && ora2.textContent !== scritto) ora2.textContent = scritto;
+    if (avanza) avanza.style.transform = `scaleX(${punto.quota.toFixed(4)})`;
+  }
+}
+function paginaAperta2() {
+  return Boolean(doc?.getElementById?.(PAGINA_MEDIA)?.classList?.contains("active"));
+}
+function renderMediaPlayer() {
+  if (!doc) return false;
+  const configurati = lettoriConfigurati(configurazione4());
+  segnaContenuto(MEDIA_TAB, configurati.length > 0);
+  const accesa = funzioneAccesa();
+  const voce2 = configurati.length && accesa ? ensureVoce() : doc.querySelector(`.tab[data-tab="${MEDIA_TAB}"]`);
+  if (voce2) voce2.style.display = configurati.length && accesa ? "" : "none";
+  const pagina = configurati.length ? ensurePagina() : doc.getElementById(PAGINA_MEDIA);
+  if (!pagina) return false;
+  imparaLeTv(configurati);
+  const righe = letture();
+  registraPaginaARuntime(PAGINA_MEDIA, {
+    /* Il viola e il rosa della musica: le uniche due tinte che nella plancia
+     * non sono ancora di nessuno, ed è giusto così — questa pagina non parla
+     * di corrente né di acqua. */
+    tint: ["139,92,246", "236,72,153"],
+    it: ["Musica", sottotitolo(righe)],
+    en: ["Media", sottotitolo(righe)]
+  });
+  const nodo = pagina.querySelector(".dm-mp-wrap");
+  if (!nodo) return false;
+  const firma = [activeLocale(), ...righe.map(firmaDelLettore)].join("§");
+  if (state15.firma !== firma || !nodo.querySelector(".dm-mp-card")) {
+    state15.firma = firma;
+    nodo.innerHTML = righe.length ? righe.map(cardMarkup).join("") : `<div class="dm-mp-vuoto">${esc(
+      t("Nessun lettore configurato.", "No media player configured.")
+    )}</div>`;
+  }
+  posaLeCopertine(nodo, righe);
+  avanzaIlTempo();
+  batti(righe);
+  return true;
+}
+var POPUP_ID = "dm-mp-popup";
+function letturaDiUnLettore(entity, states = allStates()) {
+  const cercato = clean(entity);
+  if (!cercato) return null;
+  const risolvi = root.resolveEntity || ((valore) => valore);
+  const scritta = (valore) => {
+    try {
+      return clean(risolvi(valore) || valore);
+    } catch (_errore) {
+      return clean(valore);
+    }
+  };
+  const voce2 = lettoriConfigurati(configurazione4()).find(
+    (riga2) => scritta(riga2.entity) === cercato
+  );
+  return letturaDelLettore(voce2 || { entity: cercato }, states, risolvi, piattaformeConosciute());
+}
+function popupDelLettore() {
+  if (!doc?.body) return null;
+  const gia = doc.getElementById(POPUP_ID);
+  if (gia) return gia;
+  const host = doc.createElement("div");
+  host.id = POPUP_ID;
+  host.hidden = true;
+  host.addEventListener("click", (evento) => {
+    if (evento.target === host || evento.target?.closest?.("[data-dm-mp-chiudi]"))
+      chiudiIlLettore();
+  });
+  doc.body.append(host);
+  return host;
+}
+function apriIlLettore(entity) {
+  const riga2 = letturaDiUnLettore(entity);
+  if (!riga2) return false;
+  state15.aperto = riga2.entity;
+  return disegnaIlLettoreAperto();
+}
+function chiudiIlLettore() {
+  if (!state15.aperto) return false;
+  state15.aperto = "";
+  const host = doc?.getElementById?.(POPUP_ID);
+  if (host) {
+    host.hidden = true;
+    host.innerHTML = "";
+    delete host.dataset.dmMpFirma;
+  }
+  batti(letture());
+  return true;
+}
+function disegnaIlLettoreAperto() {
+  if (!state15.aperto) return false;
+  imparaLeTv([...lettoriConfigurati(configurazione4()), { entity: state15.aperto }]);
+  const riga2 = letturaDiUnLettore(state15.aperto);
+  const host = popupDelLettore();
+  if (!host || !riga2) return chiudiIlLettore();
+  const firma = `${activeLocale()}§${firmaDelLettore(riga2)}`;
+  if (host.dataset.dmMpFirma !== firma || !host.querySelector(".dm-mp-card")) {
+    host.dataset.dmMpFirma = firma;
+    host.innerHTML = `<div class="dm-mp-popup-box" role="dialog" aria-modal="true">
+      <button type="button" class="dm-mp-popup-chiudi" data-dm-mp-chiudi
+        aria-label="${esc(t("Chiudi", "Close"))}">✕</button>
+      ${cardMarkup(riga2)}
+    </div>`;
+  }
+  if (host.hidden) host.hidden = false;
+  posaLeCopertine(host, [riga2]);
+  batti(letture());
+  return true;
+}
+var SFOGLIO_ID = "dm-sf-popup";
+function sfoglio() {
+  state15.sfoglia ||= {
+    entity: "",
+    nome: "",
+    filo: [],
+    voci: [],
+    carica: false,
+    errore: "",
+    nonMostrate: 0,
+    /* Quello che c'e' scritto nel campo della ricerca: la finestra si
+     * ridisegna a ogni risposta, e il testo non deve sparire. */
+    testo: "",
+    /* A che domanda stiamo aspettando risposta: chi tocca due cartelle di
+     * fila non deve vedersi arrivare il contenuto della prima. */
+    giro: 0
+  };
+  return state15.sfoglia;
+}
+function finestraDelloSfoglio() {
+  if (!doc?.body) return null;
+  const gia = doc.getElementById(SFOGLIO_ID);
+  if (gia) return gia;
+  const host = doc.createElement("div");
+  host.id = SFOGLIO_ID;
+  host.hidden = true;
+  host.addEventListener("click", (evento) => {
+    if (evento.target === host || evento.target?.closest?.("[data-dm-sf-chiudi]"))
+      chiudiLoSfoglio();
+  });
+  host.addEventListener("submit", (evento) => {
+    if (!evento.target?.closest?.("[data-dm-sf-cerca]")) return;
+    evento.preventDefault();
+    cerca(evento.target.querySelector("input")?.value);
+  });
+  host.addEventListener("input", (evento) => {
+    if (evento.target?.closest?.("[data-dm-sf-cerca]") && state15.sfoglia)
+      state15.sfoglia.testo = String(evento.target.value ?? "");
+  });
+  doc.body.append(host);
+  return host;
+}
+function apriLoSfoglio(entity) {
+  const riga2 = letturaDiUnLettore(entity);
+  if (!riga2?.puo?.sfoglia) return false;
+  const suo = sfoglio();
+  suo.entity = riga2.entity;
+  suo.nome = riga2.nome;
+  suo.filo = ilFiloDallaRadice(t("Da ascoltare", "To play"));
+  suo.voci = [];
+  suo.errore = "";
+  suo.nonMostrate = 0;
+  suo.testo = "";
+  chiediLaCartella();
+  return true;
+}
+function cercaSulLettore(entity, testo3) {
+  if (!apriLoSfoglio(entity)) return false;
+  const cercato = clean(testo3);
+  if (cercato && letturaDiUnLettore(entity)?.puo?.trova === true) cerca(cercato);
+  return true;
+}
+function chiudiLoSfoglio() {
+  if (!state15.sfoglia?.entity) return false;
+  state15.sfoglia = null;
+  const host = doc?.getElementById?.(SFOGLIO_ID);
+  if (host) {
+    host.hidden = true;
+    host.innerHTML = "";
+  }
+  return true;
+}
+async function chiediLaCartella() {
+  const suo = sfoglio();
+  const passo = ilPassoDiAdesso(suo.filo);
+  const domanda = passo.cerca ? laDomandaPerCercare(suo.entity, passo.cerca) : laDomandaPerSfogliare(suo.entity, { id: passo.id, tipo: passo.tipo });
+  if (!domanda) return chiudiLoSfoglio();
+  const giro = suo.giro += 1;
+  suo.carica = true;
+  suo.errore = "";
+  disegnaLoSfoglio();
+  let risposta = null;
+  let guaio = "";
+  try {
+    risposta = await chiediAHomeAssistant(domanda, 12e3);
+  } catch (errore) {
+    guaio = clean(errore?.message);
+  }
+  if (suo.giro !== giro || state15.sfoglia !== suo) return true;
+  suo.carica = false;
+  if (guaio) {
+    suo.voci = [];
+    suo.nonMostrate = 0;
+    suo.errore = parolaDelGuaio(guaio);
+  } else {
+    const cartella = passo.cerca ? iRisultati(risposta) : laCartella(risposta);
+    suo.voci = cartella.voci;
+    suo.nonMostrate = cartella.nonMostrate;
+    suo.errore = "";
+    const dove = ilPassoDiAdesso(suo.filo);
+    if (cartella.titolo && !dove.cerca) dove.titolo = nomeDiUnPosto(dove, cartella.titolo);
+  }
+  disegnaLoSfoglio();
+  return true;
+}
+function cerca(testo3) {
+  const suo = state15.sfoglia;
+  if (!suo?.entity) return;
+  const cercato = clean(testo3);
+  suo.testo = cercato;
+  if (!laDomandaPerCercare(suo.entity, cercato)) return;
+  suo.filo = [ilFiloDallaRadice(t("Da ascoltare", "To play"))[0], {
+    id: "",
+    tipo: "",
+    titolo: `«${cercato}»`,
+    cerca: cercato
+  }];
+  chiediLaCartella();
+}
+function parolaDelGuaio(guaio) {
+  if (guaio === "timeout") return t("Il lettore non ha risposto.", "The player did not answer.");
+  if (guaio === "socket" || guaio === "msgId")
+    return t("Manca il collegamento a Home Assistant.", "No connection to Home Assistant.");
+  return guaio || t("Non si riesce a leggere la libreria.", "The library cannot be read.");
+}
+var SEGNI_DELLE_VOCI = Object.freeze({
+  cartella: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7.4a2 2 0 0 1 2-2h3.1l1.8 2h8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" fill="currentColor" opacity=".9"/></svg>`,
+  nota: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.4 4.2v10.3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M17.4 4.2c0 2.3 1.2 3 3 3.4" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round"/><circle cx="14.6" cy="15.6" r="3.3" fill="currentColor"/></svg>`,
+  onde: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M7.9 7.9a5.8 5.8 0 0 0 0 8.2M16.1 16.1a5.8 5.8 0 0 0 0-8.2M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 18.9a9.8 9.8 0 0 0 0-13.8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`
+});
+var CLASSI_CHE_TRASMETTONO = /* @__PURE__ */ new Set(["channel", "podcast", "tv_show", "episode"]);
+function segnoDellaVoce(voce2) {
+  if (voce2.sfogliabile) return SEGNI_DELLE_VOCI.cartella;
+  return CLASSI_CHE_TRASMETTONO.has(voce2.classe) ? SEGNI_DELLE_VOCI.onde : SEGNI_DELLE_VOCI.nota;
+}
+function fondoDellaMiniatura(url) {
+  const pulito27 = clean(url);
+  if (!pulito27) return "";
+  return pulito27.replace(/["'()\\\s]/g, (carattere) => encodeURIComponent(carattere));
+}
+function nomeDiUnPosto(passo, titolo) {
+  if (!clean(passo?.id) && passo?.tipo === "favorites") return t("Preferiti di Sonos", "Sonos favourites");
+  if (!clean(passo?.id) && passo?.tipo === "library")
+    return t("Libreria e cartelle di casa", "Library and home folders");
+  return titolo;
+}
+function voceMarkup(voce2, indice, puoAccodare) {
+  const segno3 = segnoDellaVoce(voce2);
+  const fondo = fondoDellaMiniatura(voce2.miniatura);
+  const dove = voce2.sfogliabile ? "apri" : "suona";
+  return `<div class="dm-sf-voce">
+    <button type="button" class="dm-sf-riga" data-dm-sf="${dove}" data-dm-sf-voce="${indice}">
+      <span class="dm-sf-mini"${fondo ? ` style="background-image:url(${fondo})"` : ""}>${segno3}</span>
+      <span class="dm-sf-nome">${esc(nomeDiUnPosto(voce2, voce2.titolo))}${voce2.deezer ? `<em class="dm-sf-deezer">Deezer</em>` : ""}</span>
+      ${voce2.sfogliabile ? `<span class="dm-sf-freccia" aria-hidden="true">›</span>` : ""}
+    </button>
+    ${/* Il triangolo accanto c'e' solo dove serve: una playlist si apre E si
+   * suona, e senza il tasto a parte l'unico modo di farla partire intera
+   * sarebbe entrarci e scegliere il primo brano. Su un artista, che si
+   * apre e non si suona, il triangolo non compare. */
+  voce2.sfogliabile && voce2.suonabile ? `<button type="button" class="dm-sf-tasto" data-dm-sf="suona" data-dm-sf-voce="${indice}"
+            aria-label="${esc(t("Riproduci", "Play"))}">${GLIFI.suona}</button>` : ""}
+    ${voce2.suonabile && puoAccodare ? `<button type="button" class="dm-sf-tasto dm-sf-coda" data-dm-sf="coda" data-dm-sf-voce="${indice}"
+            aria-label="${esc(t("Metti in coda", "Add to queue"))}">+</button>` : ""}
+  </div>`;
+}
+function cercaMarkup(suo) {
+  if (letturaDiUnLettore(suo.entity)?.puo?.trova !== true) return "";
+  return `<form class="dm-sf-cerca" data-dm-sf-cerca role="search">
+    <input type="search" enterkeyhint="search" autocomplete="off" value="${esc(suo.testo)}"
+      placeholder="${esc(t("Cerca brani, artisti, playlist", "Search songs, artists, playlists"))}"
+      aria-label="${esc(t("Cerca", "Search"))}">
+    <button type="submit" class="dm-sf-tondo" aria-label="${esc(t("Cerca", "Search"))}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </form>`;
+}
+function filoMarkup(filo) {
+  if (filo.length < 2) return "";
+  return `<nav class="dm-sf-filo" aria-label="${esc(t("Dove siamo", "Where we are"))}">${filo.map(
+    (passo, indice) => `${indice ? `<i aria-hidden="true">›</i>` : ""}<button type="button" data-dm-sf="filo"
+          data-dm-sf-passo="${indice}"${indice === filo.length - 1 ? ` aria-current="true"` : ""}>${esc(
+      passo.titolo || t("Da ascoltare", "To play")
+    )}</button>`
+  ).join("")}</nav>`;
+}
+function corpoDelloSfoglio(suo) {
+  if (suo.carica)
+    return `<p class="dm-sf-nota" role="status">${esc(t("Sto guardando…", "Looking…"))}</p>`;
+  if (suo.errore) return `<p class="dm-sf-nota dm-sf-guaio" role="alert">${esc(suo.errore)}</p>`;
+  if (!suo.voci.length)
+    return `<p class="dm-sf-nota">${esc(t("Qui non c'è niente.", "Nothing here."))}</p>`;
+  const puoAccodare = letturaDiUnLettore(suo.entity)?.puo?.accoda === true;
+  return `<div class="dm-sf-elenco">${suo.voci.map((voce2, indice) => voceMarkup(voce2, indice, puoAccodare)).join("")}</div>${suo.nonMostrate ? `<p class="dm-sf-nota">${esc(quanteNeMancano(suo.nonMostrate))}</p>` : ""}`;
+}
+function quanteNeMancano(quante2) {
+  if (quante2 === 1)
+    return t(
+      "E un'altra che non sta in questo elenco.",
+      "And one more that does not fit this list."
+    );
+  return t(
+    `E altre ${quante2} che non stanno in questo elenco.`,
+    `And ${quante2} more that do not fit this list.`
+  );
+}
+function disegnaLoSfoglio() {
+  const suo = state15.sfoglia;
+  if (!suo?.entity) return false;
+  const host = finestraDelloSfoglio();
+  if (!host) return false;
+  const passo = ilPassoDiAdesso(suo.filo);
+  host.innerHTML = `<div class="dm-sf-box" role="dialog" aria-modal="true"
+    aria-label="${esc(t("Scegli cosa suonare", "Choose what to play"))}">
+    <header class="dm-sf-testa">
+      ${suo.filo.length > 1 ? `<button type="button" class="dm-sf-tondo" data-dm-sf="filo"
+              data-dm-sf-passo="${suo.filo.length - 2}"
+              aria-label="${esc(t("Indietro", "Back"))}">‹</button>` : `<span class="dm-sf-tondo dm-sf-tondo-vuoto" aria-hidden="true">${GLIFI.sfoglia}</span>`}
+      <span class="dm-sf-dove">
+        <strong>${esc(passo.titolo || t("Da ascoltare", "To play"))}</strong>
+        <small>${esc(suo.nome || suo.entity)}</small>
+      </span>
+      <button type="button" class="dm-sf-tondo" data-dm-sf-chiudi
+        aria-label="${esc(t("Chiudi", "Close"))}">✕</button>
+    </header>
+    ${cercaMarkup(suo)}
+    ${filoMarkup(suo.filo)}
+    ${corpoDelloSfoglio(suo)}
+  </div>`;
+  if (host.hidden) host.hidden = false;
+  return true;
+}
+function tocca(comando, nodo) {
+  const suo = state15.sfoglia;
+  if (!suo?.entity) return;
+  root.navigator?.vibrate?.(8);
+  if (comando === "filo") {
+    suo.filo = ilFiloFinoA(suo.filo, Number(nodo.dataset.dmSfPasso));
+    chiediLaCartella();
+    return;
+  }
+  const voce2 = suo.voci[Number(nodo.dataset.dmSfVoce)];
+  if (!voce2) return;
+  if (comando === "apri") {
+    suo.filo = ilFiloDopo(suo.filo, { ...voce2, titolo: nomeDiUnPosto(voce2, voce2.titolo) });
+    chiediLaCartella();
+    return;
+  }
+  const comandato = ilComandoPerSuonare(suo.entity, voce2, comando === "coda" ? "coda" : "subito");
+  if (!comandato) return;
+  chiamaHa(comandato.domain, comandato.service, comandato.data);
+  if (comando === "coda") {
+    nodo.dataset.dmSfFatto = "1";
+    root.setTimeout?.(() => delete nodo.dataset.dmSfFatto, 1400);
+    return;
+  }
+  chiudiLoSfoglio();
+}
+async function chiamaHa(dominio3, servizio3, payload) {
+  try {
+    if (typeof root.dmCallHaService === "function")
+      return await root.dmCallHaService(dominio3, servizio3, payload);
+    if (typeof root.callService === "function")
+      return await root.callService(dominio3, servizio3, payload);
+    return await (root.hass || root._hass)?.callService?.(dominio3, servizio3, payload);
+  } catch (errore) {
+    root.console?.warn?.("[DashboardModern] media player", errore);
+    return void 0;
+  }
+}
+function letturaDi3(entity) {
+  return letture().find((riga2) => riga2.entity === entity) || letturaDiUnLettore(entity);
+}
+function comandoAccantoDi(entity) {
+  for (const riga2 of letture())
+    for (const voce2 of riga2.comandi || []) if (voce2.entity === entity) return voce2;
+  return null;
+}
+function onClick3(event) {
+  const dentroLoSfoglio = event.target?.closest?.("[data-dm-sf]");
+  if (dentroLoSfoglio) {
+    event.preventDefault();
+    tocca(clean(dentroLoSfoglio.dataset.dmSf), dentroLoSfoglio);
+    return;
+  }
+  const accanto = event.target?.closest?.("[data-dm-mp-cmd]");
+  if (accanto) {
+    event.preventDefault();
+    const voce2 = comandoAccantoDi(clean(accanto.dataset.dmMpCmd));
+    if (!voce2) return;
+    root.navigator?.vibrate?.(8);
+    if (voce2.genere === "interruttore")
+      accanto.setAttribute("aria-pressed", String(voce2.acceso !== true));
+    const servizio4 = comandoDelDispositivo(voce2);
+    if (servizio4) chiamaHa(servizio4.domain, servizio4.service, servizio4.data);
+    return;
+  }
+  const tele = event.target?.closest?.("[data-dm-tele]");
+  if (tele) {
+    event.preventDefault();
+    const riga3 = letturaDi3(clean(tele.dataset.dmTeleLettore));
+    const servizio4 = comandoDelTelecomando(riga3?.telecomando, clean(tele.dataset.dmTele));
+    if (!servizio4) return;
+    root.navigator?.vibrate?.(8);
+    chiamaHa(servizio4.domain, servizio4.service, servizio4.data);
+    return;
+  }
+  const tasto = event.target?.closest?.("[data-dm-mp]");
+  if (!tasto) return;
+  event.preventDefault();
+  const entity = clean(tasto.dataset.dmMpEntity);
+  const comando = clean(tasto.dataset.dmMp);
+  if (!entity.includes(".")) return;
+  root.navigator?.vibrate?.(8);
+  if (comando === "sfoglia") {
+    apriLoSfoglio(entity);
+    return;
+  }
+  const riga2 = letturaDi3(entity);
+  if ((comando === "alza" || comando === "abbassa") && riga2?.puo?.volume) {
+    toccaIlVolume(entity, riga2, comando === "alza" ? 1 : -1);
+    return;
+  }
+  const servizio3 = comandoDelLettore(comando, riga2);
+  if (!servizio3) return;
+  if (comando === "muto") {
+    chiamaHa("media_player", "volume_mute", {
+      entity_id: entity,
+      is_volume_muted: !(riga2?.mutato === true)
+    });
+    return;
+  }
+  chiamaHa("media_player", servizio3, { entity_id: entity });
+}
+var volumiChiesti = /* @__PURE__ */ new Map();
+var ATTESA_DEL_VOLUME = 2500;
+function toccaIlVolume(entity, riga2, verso2) {
+  const chiesto = volumiChiesti.get(entity);
+  const daQui = chiesto && Date.now() - chiesto.quando < ATTESA_DEL_VOLUME ? chiesto.volume : riga2.volume;
+  const volume = volumeDopoIlPasso(daQui, verso2);
+  volumiChiesti.set(entity, { volume, quando: Date.now() });
+  for (const cursore of root.document?.querySelectorAll?.("[data-dm-mp-volume]") || []) {
+    if (clean(cursore.dataset.dmMpVolume) !== entity) continue;
+    cursore.value = String(Math.round(volume * 100));
+    const scritta = cursore.parentElement?.querySelector("[data-dm-mp-percento]");
+    if (scritta) scritta.textContent = `${Math.round(volume * 100)}%`;
+  }
+  chiamaHa("media_player", "volume_set", { entity_id: entity, volume_level: volume });
+}
+function onInput(event) {
+  const cursore = event.target?.closest?.("[data-dm-mp-volume]");
+  if (!cursore) return;
+  const percento2 = Math.min(100, Math.max(0, Number(cursore.value) || 0));
+  const scritta = cursore.parentElement?.querySelector("[data-dm-mp-percento]");
+  if (scritta) scritta.textContent = `${percento2}%`;
+  chiamaHa("media_player", "volume_set", {
+    entity_id: clean(cursore.dataset.dmMpVolume),
+    volume_level: percento2 / 100
+  });
+}
+function onChange(event) {
+  const accanto = event.target?.closest?.("[data-dm-mp-tendina]");
+  if (accanto) {
+    const voce2 = comandoAccantoDi(clean(accanto.dataset.dmMpTendina));
+    const servizio3 = voce2 && comandoDelDispositivo(voce2, accanto.value);
+    if (servizio3) chiamaHa(servizio3.domain, servizio3.service, servizio3.data);
+    return;
+  }
+  const tendina = event.target?.closest?.("[data-dm-mp-sorgente]");
+  if (!tendina) return;
+  chiamaHa("media_player", "select_source", {
+    entity_id: clean(tendina.dataset.dmMpSorgente),
+    source: clean(tendina.value)
+  });
+}
+function schedule4() {
+  if (state15.frame) return;
+  state15.frame = root.requestAnimationFrame?.(() => {
+    state15.frame = 0;
+    try {
+      renderMediaPlayer();
+      disegnaIlLettoreAperto();
+    } catch (errore) {
+      root.console?.warn?.("[DashboardModern] media player", errore);
+    }
+  }) || 0;
+}
+function ridisegnaMediaPlayer() {
+  state15.firma = "";
+  schedule4();
+}
+function installStyles8() {
+  installStyle(
+    STYLE_ID5,
+    `
+      #${PAGINA_MEDIA} .dm-mp-wrap{display:grid;gap:14px;padding:0 4px 26px}
+      .dm-mp-vuoto{
+        padding:26px 18px;border-radius:20px;text-align:center;
+        color:var(--text-dim,#64748b);
+        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0)}
+      /* La card è la copertina: davanti quadrata e netta, dietro grande e
+         sfocata a fare da fondo. È la richiesta, e sotto ci sta tutto il
+         resto — che quindi si scrive in bianco su scuro. */
+      .dm-mp-card{
+        position:relative;overflow:hidden;isolation:isolate;
+        display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;
+        padding:16px;border-radius:24px;
+        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0);
+        box-shadow:0 18px 40px -30px rgba(2,6,23,.55)}
+      .dm-mp-card[data-muta="true"]{opacity:.6}
+      .dm-mp-arte-box{position:relative;width:104px;height:104px;flex:0 0 104px}
+      .dm-mp-arte{
+        position:relative;z-index:1;width:104px;height:104px;border-radius:18px;object-fit:cover;
+        background:var(--bg-sculpted,#f0f4f8);
+        box-shadow:0 14px 28px -14px rgba(2,6,23,.6)}
+      .dm-mp-arte-vuota{display:grid;place-items:center;font-size:34px}
+      .dm-mp-arte-vuota .dm-oggetto{width:56px;height:56px}
+      /* Il fondo: la stessa immagine, larga quanto la card, sfocata e scura.
+         Non si anima e non si muove — è un fondale, non un effetto. */
+      .dm-mp-fondo{
+        position:absolute;inset:-40%;z-index:0;width:180%;height:180%;
+        object-fit:cover;filter:blur(26px) saturate(1.25);opacity:.5;
+        pointer-events:none}
+      .dm-mp-card[data-arte="true"]::after{
+        content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+        background:linear-gradient(105deg,rgba(2,6,23,.82),rgba(2,6,23,.52))}
+      .dm-mp-card[data-arte="true"] .dm-mp-arte-box,
+      .dm-mp-card[data-arte="true"] .dm-mp-testo,
+      .dm-mp-card[data-arte="true"] .dm-mp-volume,
+      .dm-mp-card[data-arte="true"] .dm-mp-altro{position:relative;z-index:2}
+      .dm-mp-card[data-arte="true"] .dm-mp-titolo,
+      .dm-mp-card[data-arte="true"] .dm-mp-ora,
+      .dm-mp-card[data-arte="true"] .dm-mp-percento{color:#f8fafc}
+      .dm-mp-card[data-arte="true"] .dm-mp-dove,
+      .dm-mp-card[data-arte="true"] .dm-mp-sotto,
+      .dm-mp-card[data-arte="true"] .dm-mp-sorgente>span{color:rgba(248,250,252,.78)}
+      /* I tasti secondari si spengono sul fondale; quello centrale no — e' il
+         tasto che si cerca, e sulla copertina deve restare il suo colore. */
+      .dm-mp-card[data-arte="true"] .dm-mp-tasto:not([data-dm-mp="centro"]){
+        color:#f8fafc;background:rgba(248,250,252,.14);border-color:rgba(248,250,252,.24)}
+      /* La colonna è dichiarata, e non lasciata all'«auto».
+
+         Una griglia senza colonne scritte se ne fa una implicita larga quanto il
+         figlio più largo, e i figli qui dentro sono una tendina con dentro «Dolby
+         Digital Plus 5.1» e un nome di entità lungo una riga: su un telefono la
+         colonna veniva 220px dove ce n'erano 162, e siccome la card taglia quello
+         che esce («overflow:hidden», che le serve per il fondale sfocato) il di
+         più spariva — senza modo di andarlo a prendere, perché la pagina non
+         scorre di lato. «minmax(0,1fr)» dice che quella colonna non può crescere
+         oltre lo spazio che ha, e il testo lungo si accorcia o va a capo come
+         ognuno di questi pezzi sa già fare. */
+      .dm-mp-testo{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0}
+      .dm-mp-dove{
+        font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+        color:var(--text-dim,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .dm-mp-titolo{
+        font-family:'Oswald',sans-serif;font-size:19px;font-weight:700;line-height:1.15;
+        color:var(--text,#0f172a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dm-mp-sotto{
+        font-size:12px;font-weight:600;color:var(--text-dim,#64748b);
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dm-mp-tempo{display:flex;align-items:center;gap:9px;margin-top:4px}
+      .dm-mp-ora{
+        font-size:10.5px;font-weight:700;color:var(--text-dim,#64748b);
+        font-variant-numeric:tabular-nums;flex:0 0 auto}
+      .dm-mp-barra{
+        flex:1 1 auto;height:4px;border-radius:999px;overflow:hidden;
+        background:color-mix(in srgb,currentColor 18%,transparent)}
+      .dm-mp-barra>i{
+        display:block;height:100%;width:100%;transform-origin:left center;
+        background:linear-gradient(90deg,#8b5cf6,#ec4899)}
+      .dm-mp-comandi{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+      .dm-mp-tasto{
+        display:grid;place-items:center;width:40px;height:40px;padding:0;
+        border-radius:14px;cursor:pointer;color:var(--text,#0f172a);
+        background:var(--bg-sculpted,#f0f4f8);border:1px solid var(--card-border,#e2e8f0)}
+      .dm-mp-tasto svg{width:21px;height:21px}
+      .dm-mp-tasto[data-dm-mp="centro"]{
+        width:48px;height:48px;color:#fff;border-color:transparent;
+        background:linear-gradient(135deg,#8b5cf6,#ec4899)}
+      .dm-mp-tasto[data-dm-mp="centro"] svg{width:24px;height:24px}
+      .dm-mp-tasto[data-acceso="true"]{color:#f97316}
+      /* Il telecomando della TV (#132): sotto la card e largo quanto lei, sopra
+         il fondale come il resto. I tasti sono i quadrati dei comandi del
+         brano, un po' piu' grandi perche' si premono a colpo sicuro; OK ha il
+         colore del tasto in mezzo, ed e' tondo come su ogni telecomando. */
+      .dm-mp-tele{
+        grid-column:1/-1;position:relative;z-index:2;
+        display:grid;justify-items:center;gap:12px;
+        padding-top:14px;border-top:1px solid var(--divider-color,#e2e8f0)}
+      .dm-mp-croce{
+        display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:8px}
+      .dm-mp-croce>[data-dm-tele="su"]{grid-area:1/2}
+      .dm-mp-croce>[data-dm-tele="sinistra"]{grid-area:2/1}
+      .dm-mp-croce>[data-dm-tele="ok"]{grid-area:2/2}
+      .dm-mp-croce>[data-dm-tele="destra"]{grid-area:2/3}
+      .dm-mp-croce>[data-dm-tele="giu"]{grid-area:3/2}
+      .dm-mp-croce>.dm-mp-tasto{width:52px;height:52px;border-radius:16px}
+      .dm-mp-croce>.dm-mp-tasto svg{width:25px;height:25px}
+      .dm-mp-croce>.dm-mp-tasto[data-dm-tele="ok"],
+      .dm-mp-card[data-arte="true"] .dm-mp-croce>.dm-mp-tasto[data-dm-tele="ok"]{
+        border-radius:50%;color:#fff;border-color:transparent;
+        background:linear-gradient(135deg,#8b5cf6,#ec4899);
+        font:inherit;font-size:15px;font-weight:900;letter-spacing:.06em}
+      .dm-mp-tele-fila{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+      .dm-mp-tele-canali{display:flex;gap:8px;margin-left:10px}
+      .dm-mp-tasto-ch{align-content:center;gap:1px}
+      .dm-mp-tasto-ch>.dm-mp-ch{font-size:9px;font-weight:900;letter-spacing:.08em;line-height:1;opacity:.72}
+      .dm-mp-tasto-ch>b{font-size:17px;font-weight:900;line-height:1}
+      .dm-mp-card[data-arte="true"] .dm-mp-tele{border-top-color:rgba(248,250,252,.18)}
+      /* Il volume ha la sua riga, larga quanto la card.
+
+         «Lo slide cercherei di metterlo in una posizione dove è più lungo,
+         altrimenti è troppo piccolo per muovere.» Stava nella colonna accanto
+         alla copertina, dopo tre tasti e la percentuale: sul telefono al
+         cursore restavano poche decine di pixel. Qui sotto prende tutto quello
+         che c'è tra il muto e la percentuale, e il pollice è più grande. */
+      .dm-mp-volume{
+        grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:-2px}
+      .dm-mp-slider{flex:1 1 auto;min-width:0;height:32px;margin:0;accent-color:#8b5cf6;cursor:pointer}
+      .dm-mp-altro{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;margin-top:-12px}
+      .dm-mp-percento{
+        font-size:10.5px;font-weight:800;color:var(--text-dim,#64748b);
+        font-variant-numeric:tabular-nums;flex:0 0 34px;text-align:right}
+      /* Etichetta e tendina sulla stessa riga finché ci stanno, e quando non
+         ci stanno la tendina va a capo e si prende la riga intera.
+
+         Tenute affiancate per forza, un nome lungo — «Formato di ingresso del
+         segnale», che è il nome che ci mette l'integrazione, non uno scelto qui —
+         si impilava su tre righe e alla tendina restavano cento pixel: dentro ci
+         si leggeva «No input co», e il resto non si raggiungeva in nessun modo,
+         perché una tendina non si scorre di lato. */
+      .dm-mp-sorgente{
+        display:flex;align-items:center;flex-wrap:wrap;gap:9px;row-gap:4px;margin-top:8px}
+      /* Quello che sta accanto (#451): i tasti dell'integrazione e le sue
+         letture, sotto i comandi del brano. */
+      .dm-mp-cmds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      .dm-mp-cmd{
+        padding:6px 11px;border-radius:999px;cursor:pointer;font:inherit;font-size:11.5px;
+        font-weight:800;border:1px solid var(--divider-color,#dbe4ee);
+        background:var(--card-bg,#fff);color:var(--text,#0f172a)}
+      .dm-mp-cmd[aria-pressed="true"]{
+        border-color:#8b5cf6;background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#6d28d9}
+      .dm-mp-cmd[disabled]{opacity:.45;cursor:default}
+      .dm-mp-letture{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      .dm-mp-lettura{
+        display:inline-flex;align-items:center;gap:7px;min-width:0;padding:5px 9px;
+        border-radius:11px;border:1px solid var(--divider-color,#dbe4ee);
+        background:var(--surface-2,#f8fafc)}
+      .dm-mp-lettura>i{flex:0 0 auto;display:grid;place-items:center;line-height:0}
+      .dm-mp-lettura>small{
+        min-width:0;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+        font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+        color:var(--text-dim,#94a3b8)}
+      .dm-mp-lettura>b{font-size:12px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .dm-mp-card[data-arte="true"] .dm-mp-cmd{
+        border-color:rgba(255,255,255,.28);background:rgba(15,23,42,.34);color:#f8fafc}
+      .dm-mp-card[data-arte="true"] .dm-mp-lettura{
+        border-color:rgba(255,255,255,.22);background:rgba(15,23,42,.3)}
+      .dm-mp-card[data-arte="true"] .dm-mp-lettura>small{color:rgba(248,250,252,.72)}
+      .dm-mp-card[data-arte="true"] .dm-mp-lettura>b{color:#f8fafc}
+      .dm-mp-sorgente>span{
+        font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+        color:var(--text-dim,#64748b)}
+      .dm-mp-sorgente select{
+        flex:1 1 150px;min-width:0;padding:7px 10px;border-radius:11px;font-size:12px;font-weight:700;
+        color:var(--text,#0f172a);
+        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0)}
+      /* La finestra di un lettore solo (#460): il fondo sfocato e la card in
+         mezzo, come le altre finestre della plancia. Dentro non c'e' niente di
+         nuovo da vestire — e' la card della pagina Musica. */
+      /* Chiusa vuol dire chiusa: un display:grid scritto su un identificativo
+         batte la regola del browser che nasconde quello che porta l'attributo
+         «hidden», e la finestra richiusa restava un velo a tutto schermo davanti
+         alla plancia — invisibile e impenetrabile. Lo dice la prova che la
+         richiude toccando fuori. */
+      #dm-mp-popup[hidden]{display:none!important}
+      #dm-mp-popup{
+        position:fixed;inset:0;z-index:2600;display:grid;place-items:center;
+        padding:18px;background:rgba(2,6,23,.62);
+        backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+      #dm-mp-popup .dm-mp-popup-box{
+        position:relative;width:min(560px,100%);max-height:88vh;overflow:auto}
+      #dm-mp-popup .dm-mp-card{width:100%}
+      #dm-mp-popup .dm-mp-popup-chiudi{
+        position:absolute;top:10px;right:10px;z-index:3;
+        display:grid;place-items:center;width:34px;height:34px;padding:0;
+        border-radius:50%;cursor:pointer;font:inherit;font-size:15px;font-weight:900;
+        color:var(--text,#0f172a);background:var(--card-background-color,#fff);
+        border:1px solid var(--card-border,#e2e8f0);
+        box-shadow:0 8px 20px -12px rgba(2,6,23,.6)}
+      #dm-mp-popup .dm-mp-card[data-arte="true"]+.dm-mp-popup-chiudi,
+      #dm-mp-popup .dm-mp-popup-box:has(.dm-mp-card[data-arte="true"]) .dm-mp-popup-chiudi{
+        color:#f8fafc;background:rgba(15,23,42,.62);border-color:rgba(248,250,252,.28)}
+      /* La finestra che sfoglia la libreria. Il velo e il riquadro sono quelli
+         della finestra di un lettore solo — e' la stessa plancia — ma dentro
+         c'e' un elenco che scorre, non una card, e l'altezza la decide lo
+         schermo: su un telefono la libreria di Music Assistant ha centinaia di
+         righe e la finestra deve stare dove sta, col solo elenco che si muove. */
+      #dm-sf-popup[hidden]{display:none!important}
+      /* Sopra tutto, pannello a muro compreso: da li' si apre la stessa
+         finestra, e il muro sta a un livello che copre la plancia intera. */
+      #dm-sf-popup{
+        position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;
+        padding:18px;background:rgba(2,6,23,.66);
+        backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+      #dm-sf-popup .dm-sf-box{
+        display:flex;flex-direction:column;min-height:0;
+        width:min(480px,100%);max-height:min(78vh,620px);
+        padding:12px 12px 8px;border-radius:24px;
+        background:var(--card-background-color,#fff);border:1px solid var(--card-border,#e2e8f0);
+        box-shadow:0 26px 60px -30px rgba(2,6,23,.7)}
+      .dm-sf-testa{
+        display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;
+        padding:2px 2px 10px}
+      .dm-sf-dove{display:grid;grid-template-columns:minmax(0,1fr);text-align:center}
+      .dm-sf-dove>strong{
+        font-size:14.5px;font-weight:900;color:var(--text,#0f172a);
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dm-sf-dove>small{
+        font-size:11px;font-weight:700;color:var(--text-dim,#64748b);
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dm-sf-tondo{
+        display:grid;place-items:center;width:34px;height:34px;padding:0;
+        border-radius:50%;cursor:pointer;font:inherit;font-size:17px;font-weight:900;line-height:1;
+        color:var(--text,#0f172a);background:var(--bg-sculpted,#f1f5f9);
+        border:1px solid var(--card-border,#e2e8f0)}
+      .dm-sf-tondo>svg{width:18px;height:18px}
+      .dm-sf-tondo-vuoto{cursor:default;color:var(--text-dim,#94a3b8);background:transparent;border-color:transparent}
+      /* Le briciole di pane scorrono di lato invece di andare a capo: dentro
+         una libreria si scende di quattro o cinque passi, e un filo che si
+         impila su tre righe si mangia l'elenco che sta sotto. */
+      .dm-sf-filo{
+        display:flex;align-items:center;gap:4px;flex:0 0 auto;
+        overflow-x:auto;scrollbar-width:none;padding:0 2px 8px}
+      .dm-sf-filo::-webkit-scrollbar{display:none}
+      .dm-sf-filo>i{color:var(--text-dim,#cbd5e1);font-style:normal;font-weight:900}
+      .dm-sf-filo>button{
+        flex:0 0 auto;max-width:120px;padding:4px 9px;border-radius:9px;cursor:pointer;
+        font:inherit;font-size:11px;font-weight:800;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+        color:var(--text-dim,#64748b);background:var(--bg-sculpted,#f1f5f9);
+        border:1px solid transparent}
+      .dm-sf-filo>button[aria-current="true"]{color:var(--text,#0f172a);background:transparent}
+      .dm-sf-elenco{
+        flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+        display:grid;gap:5px;padding:0 2px 4px}
+      .dm-sf-voce{display:flex;align-items:center;gap:5px}
+      .dm-sf-riga{
+        flex:1 1 auto;
+        display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;
+        min-width:0;padding:7px 9px;border-radius:14px;cursor:pointer;text-align:left;
+        font:inherit;color:var(--text,#0f172a);
+        background:var(--bg-sculpted,#f8fafc);border:1px solid var(--card-border,#e2e8f0)}
+      .dm-sf-mini{
+        display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;
+        border-radius:11px;overflow:hidden;color:var(--text-dim,#94a3b8);
+        background-color:var(--card-background-color,#fff);
+        background-size:cover;background-position:center;
+        border:1px solid var(--card-border,#e2e8f0)}
+      /* Quando la miniatura c'e', il segno dietro non deve trasparire da sopra:
+         la copertina non e' un fondo, e' l'immagine. */
+      .dm-sf-mini[style]>svg{display:none}
+      .dm-sf-mini>svg{width:21px;height:21px}
+      .dm-sf-nome{
+        min-width:0;font-size:13.5px;font-weight:800;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      /* Il segno di Deezer: piccolo, accanto al titolo, coi colori suoi. */
+      .dm-sf-deezer{
+        display:inline-block;margin-left:7px;padding:1px 6px;border-radius:6px;vertical-align:1px;
+        font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.02em;
+        color:#fff;background:#a238ff}
+      .dm-sf-cerca{
+        display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;
+        flex:0 0 auto;padding:0 2px 10px}
+      .dm-sf-cerca>input{
+        min-width:0;height:38px;padding:0 13px;border-radius:12px;
+        font:inherit;font-size:13.5px;font-weight:700;color:var(--text,#0f172a);
+        background:var(--bg-sculpted,#f1f5f9);border:1px solid var(--card-border,#e2e8f0)}
+      .dm-sf-cerca>.dm-sf-tondo{width:38px;height:38px;border-radius:12px}
+      .dm-sf-freccia{color:var(--text-dim,#cbd5e1);font-weight:900;font-size:17px;line-height:1}
+      .dm-sf-tasto{
+        display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;padding:0;
+        border-radius:12px;cursor:pointer;font:inherit;font-size:17px;font-weight:900;line-height:1;
+        color:var(--text,#0f172a);background:var(--bg-sculpted,#f1f5f9);
+        border:1px solid var(--card-border,#e2e8f0)}
+      .dm-sf-tasto>svg{width:15px;height:15px}
+      /* Che e' andata: la coda non si vede in nessuno stato, e un tasto che non
+         risponde si preme due volte. */
+      .dm-sf-coda[data-dm-sf-fatto]{color:#fff;background:#16a34a;border-color:#16a34a}
+      .dm-sf-nota{
+        flex:0 0 auto;margin:0;padding:14px 10px;text-align:center;
+        font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
+      .dm-sf-guaio{color:#dc2626}
+      @media(max-width:420px){
+        #dm-sf-popup{padding:10px}
+        #dm-sf-popup .dm-sf-box{max-height:86vh;border-radius:20px}
+        .dm-sf-mini{width:38px;height:38px;flex-basis:38px}
+      }
+      @media(max-width:560px){
+        .dm-mp-card{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:13px}
+        .dm-mp-arte-box,.dm-mp-arte{width:82px;height:82px;flex-basis:82px}
+        .dm-mp-titolo{font-size:16.5px}
+        .dm-mp-tasto{width:37px;height:37px}
+        .dm-mp-tasto[data-dm-mp="centro"]{width:44px;height:44px}
+      }
+    `
+  );
+}
+function installMediaPlayer() {
+  if (!doc || state15.installed) return false;
+  state15.installed = true;
+  installStyles8();
+  doc.addEventListener("click", onClick3);
+  doc.addEventListener("input", onInput);
+  doc.addEventListener("change", onChange);
+  for (const evento of [
+    "dashboardmodern:legacy-ready",
+    "dashboardmodern:runtime-ready",
+    "dashboardmodern:states-ready",
+    "dashboardmodern:state-changed",
+    "dashboardmodern:persistence-restored"
+  ])
+    root.addEventListener?.(evento, schedule4);
+  root.addEventListener?.(EVENTO_PIATTAFORME, ridisegnaMediaPlayer);
+  doc.addEventListener("click", (event) => {
+    if (event.target?.closest?.(".tab[data-tab]")) root.queueMicrotask?.(schedule4);
+  });
+  doc.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    if (!chiudiLoSfoglio()) chiudiIlLettore();
+  });
+  root.addEventListener?.("pagehide", ferma2);
+  schedule4();
+  return true;
+}
 
 // src/sections/connection-recovery-section.js
 var KEY18 = "__DASHBOARDMODERN_CONNECTION_RECOVERY__";
@@ -44086,6 +44086,37 @@ export {
   inMillimetri,
   verdettoDellaPioggia,
   siPuoSaltare,
+  CHIAVE_METEO,
+  BLOCCHI,
+  MISURE_DELLA_STAZIONE,
+  normalizzaMeteo,
+  spostaIlBlocco,
+  trovaLaStazione,
+  segnoDelTempo,
+  oggiFraMassimaEMinima,
+  giorniCheVengono,
+  rigaDellaTestata,
+  installWeatherInMasthead,
+  entitaDelMeteo,
+  CLASSE_DEL_TITOLO,
+  installLaCardDelMeteo,
+  latitudine,
+  longitudine,
+  FONDI_MAPPA,
+  loadCameraFrame,
+  istantaneaInViaggio,
+  sorvegliaIFlussi,
+  installLiveUiSection,
+  editorDelRadarMarkup,
+  preparaLEditorDelRadar,
+  installRadarMeteo,
+  METEO_TAB,
+  previsioniDelMeteo,
+  parolaDellaCondizione,
+  fraseInParole,
+  vistaDelMeteo,
+  renderMeteo,
+  installMeteo,
   LE_CASELLE_DELLA_BARRA,
   IL_RIQUADRO_IN_ITALIANO,
   climatePowerCall,
@@ -44100,14 +44131,6 @@ export {
   chiediLInstallazione,
   diIlRifiuto,
   installComeStaLaCasa,
-  segnoDelTempo,
-  oggiFraMassimaEMinima,
-  giorniCheVengono,
-  rigaDellaTestata,
-  installWeatherInMasthead,
-  entitaDelMeteo,
-  CLASSE_DEL_TITOLO,
-  installLaCardDelMeteo,
   TIPO_CATALOGO,
   EVENTO_PIATTAFORME,
   chiediAlCatalogo,
@@ -44136,10 +44159,6 @@ export {
   cosaMancaPerArieggiare,
   stanzaDiUnaFinestra,
   finestreDaArieggiare,
-  loadCameraFrame,
-  istantaneaInViaggio,
-  sorvegliaIFlussi,
-  installLiveUiSection,
   CHIAVE_ACCANTO,
   COSE_ACCANTO,
   CHIAVE_ASSISTENTE,
@@ -44185,25 +44204,6 @@ export {
   AVVISI_AL_PIU,
   FRASE_AL_PIU,
   avvisoPulito,
-  CHIAVE_METEO,
-  BLOCCHI,
-  MISURE_DELLA_STAZIONE,
-  normalizzaMeteo,
-  spostaIlBlocco,
-  trovaLaStazione,
-  latitudine,
-  longitudine,
-  FONDI_MAPPA,
-  editorDelRadarMarkup,
-  preparaLEditorDelRadar,
-  installRadarMeteo,
-  METEO_TAB,
-  previsioniDelMeteo,
-  parolaDellaCondizione,
-  fraseInParole,
-  vistaDelMeteo,
-  renderMeteo,
-  installMeteo,
   CHIAVE_DEUMIDIFICATORI,
   MASSIMO_DEUMIDIFICATORI,
   CAMPI_DEUMIDIFICATORE,

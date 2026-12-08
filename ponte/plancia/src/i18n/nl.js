@@ -8699,4 +8699,7 @@ export default Object.freeze({
   "Instead of the last cycle": "In plaats van de laatste cyclus",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "Tot vier gegevens, in de volgorde waarin je ze aantikt: ze komen in de plaats van start, duur, verbruik en kosten onderaan de kaart. Bedoeld voor apparaten die geen watt doorgeven — het filter en de liters van de waterfilter, de oventemperatuur. Zonder keuze blijft de laatste cyclus.",
   "Sent off": "Uitgesloten",
+  "Gentle": "Zacht",
+  "Strong": "Krachtig",
+  "Standard": "Standaard",
 });

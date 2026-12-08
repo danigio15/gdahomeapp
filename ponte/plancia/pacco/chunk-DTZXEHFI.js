@@ -21,7 +21,7 @@ import {
   spentoAMano,
   stradaScelta,
   strategieDellaTelecamera
-} from "./chunk-J76DPP7U.js";
+} from "./chunk-HOPMCN6O.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,

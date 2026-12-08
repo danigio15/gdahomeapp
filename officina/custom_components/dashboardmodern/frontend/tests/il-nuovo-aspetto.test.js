@@ -82,3 +82,31 @@ test("il flusso dell'Energia resta quello di oggi", () => {
   /* Le scritte cambiano dappertutto, fuori dal flusso. */
   assert.match(CSS, /:not\(:is\(\.flow-stage,\.flow-stage \*\)\)/);
 });
+
+test("i caratteri: Oswald e Share Tech Mono portano a Inter, il flusso resta Oswald", async () => {
+  const { caratteriDellAspetto } = await import("../src/sections/il-nuovo-aspetto-section.js");
+  const { existsSync } = await import("node:fs");
+  assert.equal(caratteriDellAspetto(""), "");
+  assert.equal(caratteriDellAspetto("javascript:alert(1)/"), "");
+  assert.equal(caratteriDellAspetto("./fonts"), "", "la cartella finisce con la barra");
+  const regole = caratteriDellAspetto("https://casa.example/vendor/fonts/");
+  assert.match(
+    regole,
+    /font-family:'Oswald';[^}]*font-weight:700;src:url\(https:\/\/casa\.example\/vendor\/fonts\/inter-latin-800-normal\.woff2\)/,
+  );
+  assert.match(
+    regole,
+    /font-family:'Share Tech Mono';[^}]*font-weight:400;src:url\([^)]*inter-latin-400-normal/,
+  );
+  assert.match(
+    regole,
+    /font-family:'DM Oswald';[^}]*font-weight:700;src:url\([^)]*oswald-latin-700-normal/,
+  );
+  /* Ogni file che si chiama c'e' davvero, accanto a caratteri.css. */
+  const file = [...caratteriDellAspetto("./fonts/").matchAll(/url\(\.\/fonts\/([^)]+)\)/g)].map(
+    (m) => m[1],
+  );
+  assert.ok(file.length >= 30);
+  for (const f of new Set(file))
+    assert.ok(existsSync(new URL(`../legacy/vendor/fonts/${f}`, import.meta.url)), f);
+});

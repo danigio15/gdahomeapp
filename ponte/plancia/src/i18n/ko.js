@@ -8635,4 +8635,7 @@ export default Object.freeze({
   "Instead of the last cycle": "지난 사이클 대신",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "누른 순서대로 최대 4개 데이터: 카드 아래의 시작, 시간, 소비, 비용 자리에 표시됩니다. 와트를 알려주지 않는 기기용 — 정수기의 필터와 리터, 오븐 온도. 아무것도 고르지 않으면 지난 사이클이 그대로입니다.",
   "Sent off": "퇴장",
+  "Gentle": "부드럽게",
+  "Strong": "강",
+  "Standard": "표준",
 });

@@ -8685,4 +8685,7 @@ export default Object.freeze({
   "Instead of the last cycle": "Вместо последнего цикла",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "До четырёх показателей в порядке нажатия: они заменяют начало, длительность, расход и стоимость внизу карточки. Для приборов без данных о ваттах — фильтр и литры очистителя, температура духовки. Без выбора остаётся последний цикл.",
   "Sent off": "Удалён",
+  "Gentle": "Деликатная",
+  "Strong": "Сильная",
+  "Standard": "Стандартная",
 });
