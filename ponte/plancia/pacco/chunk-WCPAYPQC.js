@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-OMBVKE6A.js";
+} from "./chunk-DTKETCHJ.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-YPH5MK2Q.js";
+} from "./chunk-2OPL5536.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -19962,12 +19962,12 @@ var NeveLeggera = class {
     x.globalAlpha = 1;
   }
 };
-function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false } = {}) {
+function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO } = {}) {
   const documento = finestra5.document;
   let richiesta = 0;
   let prima = 0;
   let spento = false;
-  const intervallo = 1e3 / FOTOGRAMMI_AL_SECONDO;
+  const intervallo = 1e3 / Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
   const giro = (adesso) => {
     richiesta = 0;
     if (spento) return;
@@ -25263,7 +25263,10 @@ ${muro}[data-compatto="1"] .mu-luci-fascia.testo-scuro>.mu-luci-scena::after{bac
 // src/sections/feste-al-muro.js
 var KEY22 = "__DASHBOARDMODERN_FESTE_AL_MURO__";
 var state20 = root[KEY22] ||= { giro: null, scena: "", misura: "", motore: null };
-var menoMovimento3 = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) || Boolean(doc?.getElementById?.("gdahome-leggera"));
+var menoMovimento3 = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+var leggera = () => Boolean(doc?.getElementById?.("gdahome-leggera"));
+var FOTOGRAMMI_DA_LEGGERA = 15;
+var fotogrammiDiQui = () => leggera() ? FOTOGRAMMI_DA_LEGGERA : void 0;
 function scenaDelleFeste(adesso = /* @__PURE__ */ new Date()) {
   return momentoDelMuro(adesso) || "";
 }
@@ -25444,14 +25447,19 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
   fondo.dataset.dipinta = misura3;
   if (scena === "vigilia" && fioca) return true;
   if (scena === "vigilia") {
-    const neve = new NeveATreStrati({ w, h, documento: doc, quanti: Math.round(w * h / 3e3) });
+    const neve = new NeveATreStrati({
+      w,
+      h,
+      documento: doc,
+      quanti: Math.round(w * h / (leggera() ? 6e3 : 3e3))
+    });
     state20.motore = neve;
     state20.giro = giraIFotogrammi(
       (dt) => {
         neve.passo(dt);
         neve.disegna(xm);
       },
-      { finestra: root, fermo }
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
     );
   } else if (scena === "conto") {
     let ultimo = -1;
@@ -25490,7 +25498,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
         fuochi.disegna(xm);
         return true;
       },
-      { finestra: root, fermo }
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
     );
   }
   return true;
@@ -25522,7 +25530,7 @@ function nevicaSulRiposo(riposo2, scena) {
       neve.passo(dt);
       neve.disegna(x);
     },
-    { finestra: root, fermo }
+    { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
   );
   return true;
 }
