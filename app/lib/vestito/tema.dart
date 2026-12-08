@@ -47,6 +47,8 @@ library;
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'barre_di_sistema.dart';
+
 /// I colori del marchio.
 abstract final class Colori {
   static const notte = Color(0xFF0F172A);
@@ -241,6 +243,11 @@ ThemeData _tema(Brightness luce) {
       centerTitle: false,
       titleTextStyle: testi.titleLarge?.copyWith(color: colori.onSurface),
       iconTheme: IconThemeData(color: colori.onSurface),
+      /* Senza colori: quelli di serie di Material 3 passavano dalle API
+       * deprecate di Android 15 (vedi `barre_di_sistema.dart`). */
+      systemOverlayStyle: barreDiSistema(
+        scuro: colori.brightness == Brightness.dark,
+      ),
     ),
     cardTheme: CardThemeData(
       color: colori.surfaceContainerLowest,

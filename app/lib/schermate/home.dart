@@ -42,6 +42,7 @@ import '../casa/zigbee.dart';
 import '../misure/diario_dell_avvio.dart';
 import '../misure/lavori.dart';
 import '../plancia/il_fondo.dart';
+import '../vestito/barre_di_sistema.dart';
 import '../vestito/marchio.dart';
 import '../vestito/quanto_e_largo.dart';
 import 'aggiornamenti.dart';
@@ -904,15 +905,10 @@ class _HomeState extends State<Home> {
                     final scuro =
                         ThemeData.estimateBrightnessForColor(colore) ==
                         Brightness.dark;
+                    /* Solo il colore delle icone: le barre trasparenti le
+                     * fa gia' `enableEdgeToEdge` (vedi `barre_di_sistema`). */
                     return AnnotatedRegion<SystemUiOverlayStyle>(
-                      value:
-                          (scuro
-                                  ? SystemUiOverlayStyle.light
-                                  : SystemUiOverlayStyle.dark)
-                              .copyWith(
-                                statusBarColor: Colors.transparent,
-                                systemNavigationBarColor: Colors.transparent,
-                              ),
+                      value: barreDiSistema(scuro: scuro),
                       child: ColoredBox(color: colore),
                     );
                   },

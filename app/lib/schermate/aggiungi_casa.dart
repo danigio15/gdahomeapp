@@ -36,6 +36,7 @@ import '../ponte/errori.dart';
 import '../ponte/indirizzo.dart';
 import '../ponte/invito.dart';
 import '../versione.dart';
+import '../vestito/barre_di_sistema.dart';
 import '../vestito/marchio.dart';
 import '../vestito/pezzi.dart';
 import '../vestito/tema.dart' show temaScuro;
@@ -771,9 +772,7 @@ class _AggiungiCasaState extends State<AggiungiCasa> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       /* Sulla copertina notte l'ora e la batteria vanno in bianco. */
-      value: primaCasa || scuro
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      value: barreDiSistema(scuro: primaCasa || scuro),
       child: PopScope(
         canPop: !_pannello,
         onPopInvokedWithResult: (fatto, _) {
