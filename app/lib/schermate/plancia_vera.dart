@@ -29,6 +29,7 @@ import '../casa/collegamento.dart';
 import '../casa/impostazioni.dart';
 import '../licenza/licenza.dart' show ComeStaLaLicenza;
 import '../muro/barra_d_avvio.dart';
+import '../muro/custode_del_muro.dart';
 import '../muro/sul_muro.dart'
     show accensioneDelMuro, partenzaDelMuro, sulMuro, sulMuroAppenaPartito;
 import '../parole.dart';
@@ -213,6 +214,10 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
   StreamSubscription<void>? _ascoltoLaConfigurazione;
   StreamSubscription<void>? _ascoltoIlFilo;
   late bool _leggera = widget.impostazioni.planciaLeggera;
+
+  /* Sul pannello a muro, il custode: se la casa o la pagina restano ferme,
+   * le rimette in moto (`muro/custode_del_muro.dart`). */
+  CustodeDelMuro? _custode;
   late bool _ibrida = widget.impostazioni.composizioneIbrida;
 
   /* La pagina si e' aperta mentre la casa non c'era.
@@ -248,6 +253,32 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
     );
     if (!kIsWeb) unawaited(_accendi());
     WidgetsBinding.instance.addObserver(this);
+    if (sulMuro && !kIsWeb) _accendiIlCustode();
+  }
+
+  void _accendiIlCustode() {
+    final collegamento = widget.collegamento;
+    _custode = CustodeDelMuro(
+      /* Una casa che non risponde, non una casa che non c'e' o da
+       * riabbinare: li' ribussare non serve. */
+      fuori: () =>
+          collegamento.casa != null &&
+          (collegamento.comeVa == ComeVa.inCammino ||
+              collegamento.comeVa == ComeVa.irraggiungibile),
+      ribussa: collegamento.sveglia,
+      rifaIlFilo: () => unawaited(collegamento.apri(forza: true)),
+      laPaginaRisponde: () async {
+        if (_pagina == null) return null;
+        return _riquadro.currentState?.risponde();
+      },
+      ricaricaLaPagina: () {
+        if (mounted) ricarica();
+      },
+      davanti: () =>
+          (WidgetsBinding.instance.lifecycleState ??
+              AppLifecycleState.resumed) ==
+          AppLifecycleState.resumed,
+    )..accendi();
   }
 
   /* Tornando in primo piano si guarda che la porta della plancia ci sia
@@ -289,6 +320,7 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _custode?.spegni();
     WidgetsBinding.instance.removeObserver(this);
     _ascoltoLeImpostazioni?.cancel();
     _ascoltoLaConfigurazione?.cancel();
@@ -1335,6 +1367,15 @@ class RiquadroDellaPlanciaState extends State<RiquadroDellaPlancia> {
     if (controllore != null) {
       unawaited(riquadro.ricarica(controllore, widget.pagina));
     }
+  }
+
+  /// Se la pagina risponde (vedi `muro/custode_del_muro.dart`): `null` se
+  /// non c'e' ancora una pagina a cui chiederlo.
+  Future<bool?> risponde() async {
+    final controllore = _controllore;
+    if (controllore == null) return null;
+    await riquadro.risponde(controllore);
+    return true;
   }
 
   /// Dice alla pagina che il filo con la casa c'e' (`riquadro/qui.dart`).

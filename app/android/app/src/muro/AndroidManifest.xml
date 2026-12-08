@@ -25,6 +25,10 @@
          dice solo a chi ha la posizione approssimativa) e la luminosita' di
          sistema (WRITE_SETTINGS, data dall'add-on con `appops`). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Il custode del pannello (`rete/IlCustode.kt`): sapere quando il Wi-Fi
+         se ne va e torna, e richiamarlo quando resta incastrato. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"

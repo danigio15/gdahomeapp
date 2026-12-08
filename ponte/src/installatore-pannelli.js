@@ -4941,6 +4941,15 @@ export class Installatore {
       "Chi resta davanti all'accensione",
       `dumpsys activity activities 2>/dev/null | grep -iE 'mLockTaskModeState|mLockTaskPackages|lockTaskMode|mResumedActivity|mFocusedActivity' | head -n 8; echo '-- proprietaria del pannello e home fissa:'; dumpsys device_policy 2>/dev/null | grep -iE 'Device Owner|admin=|package=' | head -n 4; dumpsys package 2>/dev/null | grep -A4 'Persistent Preferred Activities' | head -n 6; echo '-- le nostre app:'; for p in com.gdahome.os ${this.muroPackage}; do echo "$p: $(dumpsys package $p 2>/dev/null | grep -oE '(stopped|enabled|notLaunched)=[^ ]*' | sort -u | tr '\\n' ' ')"; done; echo '-- GdAHome Muro, il suo diario dell accensione:'; tail -n 30 /sdcard/Android/data/${this.muroPackage}/files/accensione.txt 2>/dev/null; echo '-- le nostre app e lo Shelly, dall accensione:'; logcat -b events -d 2>/dev/null | grep -E 'am_(proc_start|proc_died|kill|create_activity|restart_activity|on_resume_called|focused_activity|finish_activity)' | grep -iE 'gdahome|shelly|stargate' | head -n 40; echo '-- rifiuti di Android:'; logcat -d 2>/dev/null | grep -iE 'lock ?task|Background (activity )?start|Abort background|not allowed to start|startActivity.*(denied|blocked)|Permission Denial: starting' | head -n 12`,
     );
+    /* Il diario del custode di GdAHome Muro (`rete/IlCustode.kt`): quando la
+     * casa non rispondeva e si e' ribussato, la plancia ferma ricaricata,
+     * l'app ripartita, il Wi-Fi andato e tornato. Sta in un file e non nel
+     * registro di Android: il riavvio non lo cancella, e dopo una notte in
+     * cui il pannello si e' fermato e' quello che resta. */
+    await chiedi(
+      "Il custode di GdAHome Muro",
+      `tail -n 40 /sdcard/Android/data/${this.muroPackage}/files/custode.txt 2>/dev/null || echo 'niente: il custode non ha mai dovuto fare niente'`,
+    );
     /* Le app che non sono di Android, col posto dove stanno: una rimasta
      * dopo la pulizia («NSPanelTools» sul Corridoio) si vede qui, col suo
      * nome vero. E chi e' amministratore del dispositivo: Android non lo
