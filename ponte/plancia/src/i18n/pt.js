@@ -8653,4 +8653,7 @@ export default Object.freeze({
   "Tiles of": "Blocos de",
   "Countdown right away": "Contagem decrescente já",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "A contagem decrescente do Ano Novo no cabeçalho a partir de 8 de dezembro, em vez de a partir do dia 26.",
+  "Only while there is an alert": "Só quando há um alerta",
+  "Heating": "Aquecimento",
+  "Heating & cooling": "Calor e frio",
 });

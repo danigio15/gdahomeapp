@@ -8640,4 +8640,7 @@ export default Object.freeze({
   "Tiles of": "Плитки для",
   "Countdown right away": "Обратный отсчёт сразу",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "Отсчёт до Нового года в заголовке с 8 декабря, а не с 26-го.",
+  "Only while there is an alert": "Только при предупреждении",
+  "Heating": "Обогрев",
+  "Heating & cooling": "Обогрев и охлаждение",
 });

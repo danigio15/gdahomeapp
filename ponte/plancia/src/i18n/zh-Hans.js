@@ -8487,4 +8487,7 @@ export default Object.freeze({
   "Tiles of": "磁贴所属",
   "Countdown right away": "立即开始倒计时",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "标题栏的新年倒计时从12月8日开始，而不是从26日开始。",
+  "Only while there is an alert": "仅在有预警时",
+  "Heating": "制热",
+  "Heating & cooling": "制热和制冷",
 });

@@ -371,7 +371,9 @@ function soloAccesoMarkup(key) {
       ? t("Solo quando uno è in funzione", "Only while one is running")
       : key === "ups"
         ? t("Solo quando va a batteria o c'è un avviso", "Only while on battery or alerting")
-        : t("Solo quando qualcosa è acceso", "Only while something is on");
+        : key === "allerte"
+          ? t("Solo quando c'è un'allerta", "Only while there is an alert")
+          : t("Solo quando qualcosa è acceso", "Only while something is on");
   return `<label class="dm-widget-solo-acceso"><input type="checkbox" data-widget-solo-acceso="${esc(key)}"${acceso ? " checked" : ""}><span>${esc(parola)}</span></label>`;
 }
 

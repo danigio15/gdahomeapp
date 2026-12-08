@@ -8590,4 +8590,7 @@ export default Object.freeze({
   "Tiles of": "타일 대상",
   "Countdown right away": "카운트다운 바로 시작",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "헤더의 새해 카운트다운을 26일이 아니라 12월 8일부터 표시합니다.",
+  "Only while there is an alert": "경보가 있을 때만",
+  "Heating": "난방",
+  "Heating & cooling": "난방 및 냉방",
 });

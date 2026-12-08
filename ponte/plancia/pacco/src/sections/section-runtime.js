@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-OOMUXYPG.js";
+} from "../../chunk-63QNE4AA.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-T2UT5KL2.js";
+} from "../../chunk-3LNKLPL4.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -604,7 +604,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-WCPAYPQC.js";
+} from "../../chunk-S2XCQIL4.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -722,7 +722,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-DTKETCHJ.js";
+} from "../../chunk-DO5QASMI.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -807,10 +807,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-2OPL5536.js";
+} from "../../chunk-EEQCIWH6.js";
 import {
   pivotKey
-} from "../../chunk-DOI7XPB4.js";
+} from "../../chunk-NIVHQAN7.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -4886,7 +4886,13 @@ function verso(c, p, r) {
 
 // src/core/tessere-a-scomparsa.js
 var pulito2 = (valore3) => String(valore3 ?? "").trim();
-var TESSERE_A_SCOMPARSA = Object.freeze(["luci", "prese", "elettrodomestici", "ups"]);
+var TESSERE_A_SCOMPARSA = Object.freeze([
+  "luci",
+  "prese",
+  "elettrodomestici",
+  "ups",
+  "allerte"
+]);
 var AMMESSE = new Set(TESSERE_A_SCOMPARSA);
 function soloAcceseValide(lista7) {
   const fuori = [];
@@ -4906,6 +4912,7 @@ function qualcosaAcceso(modello) {
     if (modello.alert === true) return true;
     return modello.gruppi.some((gruppo2) => gruppo2?.lettura?.rete !== true);
   }
+  if (chiave2 === "allerte") return typeof modello.attiva === "boolean" ? modello.attiva : true;
   if (Array.isArray(modello.on)) return modello.on.length > 0;
   return true;
 }
@@ -56718,8 +56725,13 @@ function stateLabel(reading, zone, labels) {
     if (reading.action === "cooling") return t("Raffresca", "Cooling");
     return MODE_LABELS[reading.mode]?.() || t("Acceso", "On");
   }
+  if (reading.action === "heating" || reading.action === "preheating")
+    return t("Riscalda", "Heating");
+  if (reading.action === "cooling") return t("Raffresca", "Cooling");
   if (reading.mode === "cool") return t("Raffresca", "Cooling");
-  if (reading.mode === "heat" || zone === "caldo") return t("Riscalda", "Heating");
+  if (reading.mode === "heat") return t("Riscalda", "Heating");
+  if (reading.mode === "auto" || reading.mode === "heat_cool") return t("Automatico", "Auto");
+  if (zone === "caldo") return t("Riscalda", "Heating");
   return t("Raffresca", "Cooling");
 }
 function modeCaption(reading, labels) {
@@ -57117,10 +57129,23 @@ function cartaInvertita() {
     return false;
   }
 }
+function versoDellaCard(zone, reading) {
+  if (zone === "termostato") return "termostato";
+  if (!reading?.on) return zone === "caldo" ? "caldo" : "freddo";
+  return climaScalda({ stato: reading.mode, azione: reading.action, zona: zone }) ? "caldo" : "freddo";
+}
+function paintVerso(card2, zone, reading) {
+  const verso2 = versoDellaCard(zone, reading);
+  if (card2.dataset.dmClVerso === verso2) return;
+  card2.dataset.dmClVerso = verso2;
+  const icona2 = card2.querySelector(".dm-cl-head > .dm-cl-ic");
+  if (icona2 && verso2 !== "termostato") icona2.innerHTML = verso2 === "caldo" ? ICONS3.flame : ICONS3.snow;
+}
 function paintCard(card2, unit, reading, labels) {
   const zone = unit.zone;
   card2.classList.toggle("is-on", reading.on);
   card2.dataset.dmClMode = reading.on ? reading.mode : "off";
+  paintVerso(card2, zone, reading);
   const stateChip = card2.querySelector("[data-dm-cl-state]");
   if (stateChip) {
     const parola2 = stateLabel(reading, zone, labels);
@@ -57456,7 +57481,31 @@ function paintSummary(shell, units, states, labels) {
     );
   }
   paintZoneTabs(shell, units);
+  paintLaLinguettaDelFreddo(shell, units, labels);
   shell.dataset.dmClZone = zone;
+}
+function facciaDeiCondizionatori(letture) {
+  const accese = (Array.isArray(letture) ? letture : []).filter((lettura4) => lettura4?.on);
+  const scaldano = accese.filter(
+    (lettura4) => climaScalda({ stato: lettura4.mode, azione: lettura4.action, zona: "freddo" })
+  ).length;
+  if (!scaldano) return "freddo";
+  return scaldano === accese.length ? "caldo" : "misto";
+}
+function paintLaLinguettaDelFreddo(shell, units, labels) {
+  const tab = shell.querySelector("#clima-page-mode-freddo");
+  if (!tab) return;
+  const faccia = facciaDeiCondizionatori(
+    units.filter((unit) => unit.zone === "freddo").map((unit) => climateReading(unit.entity))
+  );
+  if (tab.dataset.dmClVerso === faccia) return;
+  tab.dataset.dmClVerso = faccia;
+  const icona2 = tab.querySelector(".dm-cl-tab-ic");
+  const testo3 = tab.querySelector(".dm-cl-tab-tx");
+  if (icona2)
+    icona2.innerHTML = faccia === "caldo" ? ICONS3.flame : faccia === "misto" ? ICONS3.thermo : ICONS3.snow;
+  if (testo3)
+    testo3.textContent = faccia === "caldo" ? t("Riscaldamento", "Heating") : faccia === "misto" ? t("Caldo e freddo", "Heating & cooling") : labels.cold;
 }
 function paintZoneTabs(shell, units) {
   let configured2 = 0;
@@ -58019,7 +58068,12 @@ function tastoRapido(unita3, states) {
   });
   const tasto6 = doc.createElement("button");
   tasto6.type = "button";
-  tasto6.className = `ns-clima-btn ns-cr${acceso5 ? freddo ? " on-clima" : " on-heat" : ""}`;
+  const aspettoFreddo = acceso5 ? !climaScalda({
+    stato: clean(stato?.state).toLowerCase(),
+    azione: clean(stato?.attributes?.hvac_action).toLowerCase(),
+    zona: freddo ? "freddo" : "caldo"
+  }) : freddo;
+  tasto6.className = `ns-clima-btn ns-cr${acceso5 ? aspettoFreddo ? " on-clima" : " on-heat" : ""}`;
   tasto6.setAttribute("data-entity", unita3.entity);
   tasto6.onclick = () => {
     if (freddo && acceso5 !== perLEntita) commutaClima(unita3.entity, !acceso5, "freddo");
@@ -58031,7 +58085,7 @@ function tastoRapido(unita3, states) {
   const qui = ambiente;
   const obiettivo = impostati || (qui ? "" : gradi10);
   tasto6.setAttribute("aria-pressed", String(Boolean(acceso5)));
-  tasto6.innerHTML = `${obiettivo ? `<span class="ns-clima-btn-temp" aria-label="${esc(t(`Impostati ${obiettivo}`, `Set to ${obiettivo}`))}">${esc(obiettivo)}</span>` : ""}${qui ? `<span class="ns-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_RAPIDO}${esc(qui)}</span>` : ""}<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita3, { acceso: acceso5, freddo })}</span><span class="ns-clima-btn-name">${esc(nome)}</span>` + rigaDellaValvolaRapida(unita3, stato, finestra3);
+  tasto6.innerHTML = `${obiettivo ? `<span class="ns-clima-btn-temp" aria-label="${esc(t(`Impostati ${obiettivo}`, `Set to ${obiettivo}`))}">${esc(obiettivo)}</span>` : ""}${qui ? `<span class="ns-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_RAPIDO}${esc(qui)}</span>` : ""}<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita3, { acceso: acceso5, freddo: aspettoFreddo })}</span><span class="ns-clima-btn-name">${esc(nome)}</span>` + rigaDellaValvolaRapida(unita3, stato, finestra3);
   return tasto6;
 }
 function disegnaClimaRapido() {
@@ -58435,6 +58489,16 @@ function climateCss() {
   background:linear-gradient(135deg,rgb(var(--dm-cl-cold)),rgba(var(--dm-cl-cold),.78))!important;color:#fff!important;
   box-shadow:0 8px 20px rgba(var(--dm-cl-cold),.34)!important
 }
+/* I condizionatori che scaldano (#618): la linguetta prende l'ambra, e il
+   caldo che sfuma nel freddo quando fanno un po' e un po'. */
+#page-clima .dm-cl-shell #clima-page-mode-freddo.active-freddo[data-dm-cl-verso="caldo"]{
+  background:linear-gradient(135deg,rgb(var(--dm-cl-warm)),rgba(var(--dm-cl-warm),.78))!important;
+  box-shadow:0 8px 20px rgba(var(--dm-cl-warm),.34)!important
+}
+#page-clima .dm-cl-shell #clima-page-mode-freddo.active-freddo[data-dm-cl-verso="misto"]{
+  background:linear-gradient(120deg,rgb(var(--dm-cl-warm)),rgb(var(--dm-cl-cold)))!important;
+  box-shadow:0 8px 20px rgba(var(--dm-cl-thermo),.3)!important
+}
 #page-clima .dm-cl-shell #clima-page-mode-caldo.active-caldo{
   background:linear-gradient(135deg,rgb(var(--dm-cl-warm)),rgba(var(--dm-cl-warm),.78))!important;color:#fff!important;
   box-shadow:0 8px 20px rgba(var(--dm-cl-warm),.34)!important
@@ -58488,6 +58552,8 @@ function climateCss() {
 }
 .dm-cl-card[data-dm-cl-zone="freddo"].is-on{--dm-cl-u:var(--dm-cl-cold)}
 .dm-cl-card[data-dm-cl-zone="caldo"].is-on{--dm-cl-u:var(--dm-cl-warm)}
+.dm-cl-card[data-dm-cl-verso="caldo"].is-on{--dm-cl-u:var(--dm-cl-warm)}
+.dm-cl-card[data-dm-cl-verso="freddo"].is-on{--dm-cl-u:var(--dm-cl-cold)}
 .dm-cl-card::before{
   content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s ease;
   background:radial-gradient(125% 95% at 86% -20%,rgba(var(--dm-cl-u),.22),transparent 60%)
@@ -109264,7 +109330,7 @@ function sorgenteMarkup(key) {
 function soloAccesoMarkup(key) {
   if (!TESSERE_A_SCOMPARSA.includes(key)) return "";
   const acceso5 = widgetPreferences().soloAccese.includes(key);
-  const parola2 = key === "elettrodomestici" ? t("Solo quando uno è in funzione", "Only while one is running") : key === "ups" ? t("Solo quando va a batteria o c'è un avviso", "Only while on battery or alerting") : t("Solo quando qualcosa è acceso", "Only while something is on");
+  const parola2 = key === "elettrodomestici" ? t("Solo quando uno è in funzione", "Only while one is running") : key === "ups" ? t("Solo quando va a batteria o c'è un avviso", "Only while on battery or alerting") : key === "allerte" ? t("Solo quando c'è un'allerta", "Only while there is an alert") : t("Solo quando qualcosa è acceso", "Only while something is on");
   return `<label class="dm-widget-solo-acceso"><input type="checkbox" data-widget-solo-acceso="${esc(key)}"${acceso5 ? " checked" : ""}><span>${esc(parola2)}</span></label>`;
 }
 function direttaMarkup(key) {

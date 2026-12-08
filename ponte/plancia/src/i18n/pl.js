@@ -8641,4 +8641,7 @@ export default Object.freeze({
   "Tiles of": "Kafelki dla",
   "Countdown right away": "Odliczanie od razu",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "Odliczanie do Nowego Roku w nagłówku od 8 grudnia zamiast od 26.",
+  "Only while there is an alert": "Tylko gdy jest ostrzeżenie",
+  "Heating": "Grzanie",
+  "Heating & cooling": "Grzanie i chłodzenie",
 });

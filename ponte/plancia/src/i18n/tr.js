@@ -8621,4 +8621,7 @@ export default Object.freeze({
   "Tiles of": "Kutucuklar:",
   "Countdown right away": "Geri sayım hemen",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "Yılbaşı geri sayımı başlıkta 26'sı yerine 8 Aralık'tan itibaren.",
+  "Only while there is an alert": "Yalnızca bir uyarı olduğunda",
+  "Heating": "Isıtma",
+  "Heating & cooling": "Isıtma ve soğutma",
 });

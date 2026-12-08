@@ -8682,4 +8682,7 @@ export default Object.freeze({
   "Tiles of": "Kacheln von",
   "Countdown right away": "Countdown sofort",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "Der Neujahrs-Countdown in der Kopfzeile ab dem 8. Dezember statt ab dem 26.",
+  "Only while there is an alert": "Nur bei einer Warnung",
+  "Heating": "Heizen",
+  "Heating & cooling": "Heizen und Kühlen",
 });

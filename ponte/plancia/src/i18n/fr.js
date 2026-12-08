@@ -8698,4 +8698,7 @@ export default Object.freeze({
   "Tiles of": "Tuiles de",
   "Countdown right away": "Compte à rebours dès maintenant",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "Le compte à rebours du Nouvel An dans l'en-tête dès le 8 décembre, au lieu du 26.",
+  "Only while there is an alert": "Seulement quand il y a une alerte",
+  "Heating": "Chauffage",
+  "Heating & cooling": "Chaud et froid",
 });

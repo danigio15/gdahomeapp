@@ -8621,4 +8621,7 @@ export default Object.freeze({
   "Tiles of": "枠の対象",
   "Countdown right away": "カウントダウンをすぐに",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "ヘッダーの新年カウントダウンを26日からではなく12月8日から表示します。",
+  "Only while there is an alert": "警報があるときだけ",
+  "Heating": "暖房",
+  "Heating & cooling": "暖房と冷房",
 });

@@ -28,7 +28,7 @@
  * single renderer and a single stylesheet, the same clean-up the Pool and
  * Irrigation redesign did.
  */
-import { canonicalClimateType } from "../core/device-model.js";
+import { canonicalClimateType, climaScalda } from "../core/device-model.js";
 import { tastoDelClimaRapido, unitaDelClimaRapido } from "../core/clima-rapido.js";
 import { disegnoDellaStanzaAlMuro, stanzaDisegnata } from "../core/il-clima-rapido-al-muro.js";
 import { oggettoWidget } from "../core/oggetti-widget.js";
@@ -450,10 +450,18 @@ function stateLabel(reading, zone, labels) {
     if (reading.action === "cooling") return t("Raffresca", "Cooling");
     return MODE_LABELS[reading.mode]?.() || t("Acceso", "On");
   }
-  // La modalita' viva comanda: la card gemella della pompa di calore nel tab
-  // Caldo non deve dire «Riscalda» mentre l'unita' sta raffrescando.
+  /* Quello che l'unita' sta facendo adesso, poi la modalita' viva: la card
+   * gemella della pompa di calore nel tab Caldo non deve dire «Riscalda»
+   * mentre l'unita' sta raffrescando, e un condizionatore in automatico che
+   * scalda non deve dire «Raffresca» solo perche' sta fra i condizionatori
+   * (#618: «migliorare la dicitura e l'icona in base a cio' che e'»). */
+  if (reading.action === "heating" || reading.action === "preheating")
+    return t("Riscalda", "Heating");
+  if (reading.action === "cooling") return t("Raffresca", "Cooling");
   if (reading.mode === "cool") return t("Raffresca", "Cooling");
-  if (reading.mode === "heat" || zone === "caldo") return t("Riscalda", "Heating");
+  if (reading.mode === "heat") return t("Riscalda", "Heating");
+  if (reading.mode === "auto" || reading.mode === "heat_cool") return t("Automatico", "Auto");
+  if (zone === "caldo") return t("Riscalda", "Heating");
   return t("Raffresca", "Cooling");
 }
 
@@ -1045,10 +1053,31 @@ function cartaInvertita() {
   }
 }
 
+/* Da che parte sta un'unita' accesa, per il colore e l'icona della card
+ * (#618): «quando e' in raffrescamento il colore e' giusto, durante il
+ * riscaldamento un colore piu' caldo tipo ambra o rosso». La zona dice dove
+ * sta la card — un condizionatore sta sempre fra i freddi — ma il colore dice
+ * cosa fa l'unita': il fuoco e l'ambra quando scalda, il fiocco e l'azzurro
+ * quando raffresca. Spenta, la zona. */
+export function versoDellaCard(zone, reading) {
+  if (zone === "termostato") return "termostato";
+  if (!reading?.on) return zone === "caldo" ? "caldo" : "freddo";
+  return climaScalda({ stato: reading.mode, azione: reading.action, zona: zone }) ? "caldo" : "freddo";
+}
+
+function paintVerso(card, zone, reading) {
+  const verso = versoDellaCard(zone, reading);
+  if (card.dataset.dmClVerso === verso) return;
+  card.dataset.dmClVerso = verso;
+  const icona = card.querySelector(".dm-cl-head > .dm-cl-ic");
+  if (icona && verso !== "termostato") icona.innerHTML = verso === "caldo" ? ICONS.flame : ICONS.snow;
+}
+
 function paintCard(card, unit, reading, labels) {
   const zone = unit.zone;
   card.classList.toggle("is-on", reading.on);
   card.dataset.dmClMode = reading.on ? reading.mode : "off";
+  paintVerso(card, zone, reading);
 
   const stateChip = card.querySelector("[data-dm-cl-state]");
   /* Coi watt accanto, quando c'e' una presa a dirli (#490): chi ha messo la
@@ -1551,7 +1580,47 @@ function paintSummary(shell, units, states, labels) {
     );
   }
   paintZoneTabs(shell, units);
+  paintLaLinguettaDelFreddo(shell, units, labels);
   shell.dataset.dmClZone = zone;
+}
+
+/* La linguetta dei condizionatori dice cosa fanno (#618).
+ *
+ * «Idem nella barra: migliorare la dicitura e l'icona in base a cio' che
+ * e'». Un condizionatore sta sempre nella linguetta del freddo, e d'inverno
+ * la linguetta diceva «❄ Freddo» sopra tre unita' che scaldavano. Adesso:
+ * nessuna accesa che scalda, «Freddo» col fiocco come sempre; tutte quelle
+ * accese che scaldano, «Riscaldamento» col fuoco e l'ambra; un po' e un po',
+ * «Caldo e freddo» col termometro. */
+export function facciaDeiCondizionatori(letture) {
+  const accese = (Array.isArray(letture) ? letture : []).filter((lettura) => lettura?.on);
+  const scaldano = accese.filter((lettura) =>
+    climaScalda({ stato: lettura.mode, azione: lettura.action, zona: "freddo" }),
+  ).length;
+  if (!scaldano) return "freddo";
+  return scaldano === accese.length ? "caldo" : "misto";
+}
+
+function paintLaLinguettaDelFreddo(shell, units, labels) {
+  const tab = shell.querySelector("#clima-page-mode-freddo");
+  if (!tab) return;
+  const faccia = facciaDeiCondizionatori(
+    units.filter((unit) => unit.zone === "freddo").map((unit) => climateReading(unit.entity)),
+  );
+  if (tab.dataset.dmClVerso === faccia) return;
+  tab.dataset.dmClVerso = faccia;
+  const icona = tab.querySelector(".dm-cl-tab-ic");
+  const testo = tab.querySelector(".dm-cl-tab-tx");
+  if (icona)
+    icona.innerHTML =
+      faccia === "caldo" ? ICONS.flame : faccia === "misto" ? ICONS.thermo : ICONS.snow;
+  if (testo)
+    testo.textContent =
+      faccia === "caldo"
+        ? t("Riscaldamento", "Heating")
+        : faccia === "misto"
+          ? t("Caldo e freddo", "Heating & cooling")
+          : labels.cold;
 }
 
 /* Only the zones that have something in them.
@@ -2424,7 +2493,17 @@ function tastoRapido(unita, states) {
     });
   const tasto = doc.createElement("button");
   tasto.type = "button";
-  tasto.className = `ns-clima-btn ns-cr${acceso ? (freddo ? " on-clima" : " on-heat") : ""}`;
+  /* Il colore e la bollina dicono cosa fa l'unita' (#618), non la
+   * linguetta: un condizionatore che scalda e' arancione anche fra i freddi.
+   * Il tocco resta quello della linguetta (`freddo`). */
+  const aspettoFreddo = acceso
+    ? !climaScalda({
+        stato: clean(stato?.state).toLowerCase(),
+        azione: clean(stato?.attributes?.hvac_action).toLowerCase(),
+        zona: freddo ? "freddo" : "caldo",
+      })
+    : freddo;
+  tasto.className = `ns-clima-btn ns-cr${acceso ? (aspettoFreddo ? " on-clima" : " on-heat") : ""}`;
   tasto.setAttribute("data-entity", unita.entity);
   tasto.onclick = () => {
     /* Il tasto di sempre decide da Home Assistant. Quando i watt dicono
@@ -2446,7 +2525,7 @@ function tastoRapido(unita, states) {
   tasto.innerHTML =
     `${obiettivo ? `<span class="ns-clima-btn-temp" aria-label="${esc(t(`Impostati ${obiettivo}`, `Set to ${obiettivo}`))}">${esc(obiettivo)}</span>` : ""}` +
     `${qui ? `<span class="ns-cr-ambiente" aria-label="${esc(t(`Nella stanza ${qui}`, `In the room ${qui}`))}">${TERMOMETRO_RAPIDO}${esc(qui)}</span>` : ""}` +
-    `<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita, { acceso, freddo })}</span>` +
+    `<span class="ns-clima-btn-icon">${iconaRapidaComeAlMuro(unita, { acceso, freddo: aspettoFreddo })}</span>` +
     `<span class="ns-clima-btn-name">${esc(nome)}</span>` +
     rigaDellaValvolaRapida(unita, stato, finestra);
   return tasto;
@@ -2946,6 +3025,16 @@ function climateCss() {
   background:linear-gradient(135deg,rgb(var(--dm-cl-cold)),rgba(var(--dm-cl-cold),.78))!important;color:#fff!important;
   box-shadow:0 8px 20px rgba(var(--dm-cl-cold),.34)!important
 }
+/* I condizionatori che scaldano (#618): la linguetta prende l'ambra, e il
+   caldo che sfuma nel freddo quando fanno un po' e un po'. */
+#page-clima .dm-cl-shell #clima-page-mode-freddo.active-freddo[data-dm-cl-verso="caldo"]{
+  background:linear-gradient(135deg,rgb(var(--dm-cl-warm)),rgba(var(--dm-cl-warm),.78))!important;
+  box-shadow:0 8px 20px rgba(var(--dm-cl-warm),.34)!important
+}
+#page-clima .dm-cl-shell #clima-page-mode-freddo.active-freddo[data-dm-cl-verso="misto"]{
+  background:linear-gradient(120deg,rgb(var(--dm-cl-warm)),rgb(var(--dm-cl-cold)))!important;
+  box-shadow:0 8px 20px rgba(var(--dm-cl-thermo),.3)!important
+}
 #page-clima .dm-cl-shell #clima-page-mode-caldo.active-caldo{
   background:linear-gradient(135deg,rgb(var(--dm-cl-warm)),rgba(var(--dm-cl-warm),.78))!important;color:#fff!important;
   box-shadow:0 8px 20px rgba(var(--dm-cl-warm),.34)!important
@@ -2999,6 +3088,8 @@ function climateCss() {
 }
 .dm-cl-card[data-dm-cl-zone="freddo"].is-on{--dm-cl-u:var(--dm-cl-cold)}
 .dm-cl-card[data-dm-cl-zone="caldo"].is-on{--dm-cl-u:var(--dm-cl-warm)}
+.dm-cl-card[data-dm-cl-verso="caldo"].is-on{--dm-cl-u:var(--dm-cl-warm)}
+.dm-cl-card[data-dm-cl-verso="freddo"].is-on{--dm-cl-u:var(--dm-cl-cold)}
 .dm-cl-card::before{
   content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s ease;
   background:radial-gradient(125% 95% at 86% -20%,rgba(var(--dm-cl-u),.22),transparent 60%)
