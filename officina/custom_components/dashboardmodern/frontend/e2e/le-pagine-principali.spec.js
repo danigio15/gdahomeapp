@@ -115,7 +115,12 @@ const PAGINE = [
   { tab: "luci", nome: "luci" },
   { tab: "clima", nome: "clima" },
   { tab: "energy", nome: "energia" },
+  { tab: "stanze", nome: "stanze" },
+  { tab: "temp", nome: "temperatura" },
+  { tab: "tapparelle", nome: "finestre" },
 ];
+/* L'aspetto da provare (vuoto: la plancia di oggi). */
+const ASPETTO = process.env.DM_ASPETTO || "";
 
 for (const tema of ["light", "dark"]) {
   test(`il nuovo aspetto: le pagine principali (${tema})`, async ({ page }, testInfo) => {
@@ -126,8 +131,10 @@ for (const tema of ["light", "dark"]) {
     await page.waitForFunction(() => window.__DASHBOARDMODERN_RUNTIME_ROOT__?.ready === true);
     await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
     await page.evaluate(
-      ({ stati, tema }) => {
+      ({ stati, tema, aspetto }) => {
         document.documentElement.setAttribute("data-theme", tema);
+        if (aspetto)
+          window.dispatchEvent(new CustomEvent("dashboardmodern:aspetto", { detail: { aspetto } }));
         const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
         const st = window.eval("typeof STATES !== 'undefined' ? STATES : null");
         for (const v of stati) {
@@ -139,7 +146,7 @@ for (const tema of ["light", "dark"]) {
         };
         window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
       },
-      { stati: STATI, tema },
+      { stati: STATI, tema, aspetto: ASPETTO },
     );
     for (const pagina of PAGINE) {
       const linguetta = page.locator(`nav.tabs .tab[data-tab="${pagina.tab}"]`).first();
@@ -149,7 +156,7 @@ for (const tema of ["light", "dark"]) {
       await expect(page.locator("body")).toBeVisible();
       if (process.env.DM_FOTO)
         await page.screenshot({
-          path: `${process.env.DM_FOTO}/oggi-${pagina.nome}-${testInfo.project.name}-${tema}.png`,
+          path: `${process.env.DM_FOTO}/${ASPETTO || "oggi"}-${pagina.nome}-${testInfo.project.name}-${tema}.png`,
         });
     }
   });

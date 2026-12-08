@@ -38,6 +38,8 @@ const SOLO_DI_QUESTO_DISPOSITIVO = Object.freeze({
   dm_muro_ricordo:
     "quello che il tablet a muro ha saputo l'ultima volta — la licenza e la plancia di origine — per disegnarsi subito all'avvio: e' una memoria di questo schermo, non una scelta",
   cd_theme: "il tema scelto qui (la barra invece viaggia: e' una scelta della plancia)",
+  cd_aspetto:
+    "il nuovo aspetto in prova su QUESTO schermo, come il tema: si guarda senza cambiare la plancia degli altri",
   cd_tavolozza:
     "quale tavolozza si e' scelta QUI (#436): sta accanto al tema e vale quanto lui — il tablet in cucina puo' stare sul chiaro mentre il telefono sta sul notte, e imporre a tutti la scelta di uno non e' una comodita', e' una sorpresa",
   cd_energy_plant: "quale impianto e' aperto adesso, non cosa e' configurato",
