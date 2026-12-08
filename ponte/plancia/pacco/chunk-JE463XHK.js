@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-MPSWDLFI.js";
+} from "./chunk-OMBVKE6A.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-A2VQC6JJ.js";
+} from "./chunk-YPH5MK2Q.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-GO5AFH3T.js").then(
+  indiceInArrivo = import("./source-index-K5QV67MW.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -18763,9 +18763,12 @@ function annoNuovo(data = /* @__PURE__ */ new Date()) {
 function mezzanotteDellAnnoNuovo(data = /* @__PURE__ */ new Date()) {
   return new Date(annoNuovo(data), 0, 1);
 }
-function contoAllaRovescia(data = /* @__PURE__ */ new Date()) {
+var PRIMO_GIORNO_DEL_CONTO = 26;
+var PRIMO_GIORNO_DELLE_FESTE = 8;
+function contoAllaRovescia(data = /* @__PURE__ */ new Date(), { presto = false } = {}) {
   const d = comeData(data);
-  if (!d || d.getMonth() !== 11 || d.getDate() < 26) return null;
+  const primo = presto ? PRIMO_GIORNO_DELLE_FESTE : PRIMO_GIORNO_DEL_CONTO;
+  if (!d || d.getMonth() !== 11 || d.getDate() < primo) return null;
   const mancano = mezzanotteDellAnnoNuovo(d).getTime() - d.getTime();
   if (mancano <= 0) return null;
   const secondiInTutto = Math.ceil(mancano / 1e3);
@@ -18922,7 +18925,11 @@ function festePulite(grezza) {
     riquadro: s.riquadro !== false,
     /* L'accensione e lo spegnimento da soli all'orario: anche questi tutto
      * l'anno, finche' non li si spegne. Di serie accesi. */
-    automatico: s.automatico !== false
+    automatico: s.automatico !== false,
+    /* Il conto alla rovescia a Capodanno nella testata gia' dall'8 dicembre
+     * invece che da Santo Stefano. Di serie spento: si accende solo con un
+     * true. */
+    contoPresto: s.contoPresto === true
   };
 }
 function entitaDelleLuci(config) {
@@ -21776,10 +21783,10 @@ function disegnaLaGhirlandaInTestata() {
   const x = preparaLaTela(tela2, w, 44, root);
   if (x) disegnaLaGhirlanda(x, w, { chiaro });
 }
-function disegnaIlConto(adesso) {
+function disegnaIlConto(adesso, config) {
   const header = testata2();
   let pillola2 = doc.getElementById(ID_CONTO);
-  const conto = contoAllaRovescia(adesso);
+  const conto = contoAllaRovescia(adesso, { presto: config?.contoPresto === true });
   if (!header || !conto) {
     pillola2?.remove();
     return;
@@ -21878,7 +21885,7 @@ function disegnaLeFeste(adesso = /* @__PURE__ */ new Date()) {
   state18.accese = true;
   doc.documentElement.classList.add(CLASSE);
   disegnaLaGhirlandaInTestata();
-  disegnaIlConto(adesso);
+  disegnaIlConto(adesso, config);
   disegnaGliAuguri(adesso);
   disegnaLeLuciInHome(config, states, adesso);
   if (neveFerma()) {
@@ -44231,6 +44238,7 @@ export {
   CHIAVE_FESTE,
   LUCI_AL_MASSIMO,
   DOMINI_DELLE_LUCI,
+  inFesta,
   oraPulita,
   eUnaLuceDiNatale,
   TIPI_DELLE_LUCI,

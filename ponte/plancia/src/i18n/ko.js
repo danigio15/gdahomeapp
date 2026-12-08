@@ -8588,4 +8588,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "${pagina.name}에는 제어할 것이 없습니다: 패널에 집 전체 타일이 표시됩니다. 아래에서 추가하세요.",
   "This panel is in": "이 패널의 위치",
   "Tiles of": "타일 대상",
+  "Countdown right away": "카운트다운 바로 시작",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "헤더의 새해 카운트다운을 26일이 아니라 12월 8일부터 표시합니다.",
 });

@@ -8696,4 +8696,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "Il n'y a rien à commander dans ${pagina.name} : son panneau affiche les tuiles de toute la maison. Ajoutez-en ci-dessous.",
   "This panel is in": "Ce panneau est dans",
   "Tiles of": "Tuiles de",
+  "Countdown right away": "Compte à rebours dès maintenant",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "Le compte à rebours du Nouvel An dans l'en-tête dès le 8 décembre, au lieu du 26.",
 });

@@ -8652,4 +8652,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "In ${pagina.name} valt niets te bedienen: het paneel toont de tegels van het hele huis. Voeg er hieronder toe.",
   "This panel is in": "Dit paneel staat in",
   "Tiles of": "Tegels van",
+  "Countdown right away": "Aftellen meteen",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "Het aftellen naar Nieuwjaar in de kopregel vanaf 8 december, in plaats van vanaf de 26e.",
 });

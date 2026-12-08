@@ -8566,4 +8566,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "لا يوجد ما يمكن التحكم فيه في ${pagina.name}: لوحتها تعرض بلاطات المنزل كله. أضف بعضها أدناه.",
   "This panel is in": "هذه اللوحة في",
   "Tiles of": "بلاطات",
+  "Countdown right away": "العد التنازلي من الآن",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "العد التنازلي لرأس السنة في الترويسة من 8 ديسمبر بدلاً من يوم 26.",
 });

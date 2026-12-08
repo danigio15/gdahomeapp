@@ -440,10 +440,10 @@ function disegnaLaGhirlandaInTestata() {
  * li' spingerebbe il titolo fuori dal centro — ma le si appoggia sopra, alla
  * sinistra del pallino: dove sia il pallino lo si misura, perche' la testata
  * cambia forma dal telefono al computer. */
-function disegnaIlConto(adesso) {
+function disegnaIlConto(adesso, config) {
   const header = testata();
   let pillola = doc.getElementById(ID_CONTO);
-  const conto = contoAllaRovescia(adesso);
+  const conto = contoAllaRovescia(adesso, { presto: config?.contoPresto === true });
   if (!header || !conto) {
     pillola?.remove();
     return;
@@ -558,7 +558,7 @@ export function disegnaLeFeste(adesso = new Date()) {
   state.accese = true;
   doc.documentElement.classList.add(CLASSE);
   disegnaLaGhirlandaInTestata();
-  disegnaIlConto(adesso);
+  disegnaIlConto(adesso, config);
   disegnaGliAuguri(adesso);
   disegnaLeLuciInHome(config, states, adesso);
   if (neveFerma()) {

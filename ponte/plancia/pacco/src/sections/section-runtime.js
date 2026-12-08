@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-YKUGXPUM.js";
+} from "../../chunk-JP6LNGQN.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-65IXGDPT.js";
+} from "../../chunk-55U63HKX.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -416,6 +416,7 @@ import {
   ilModoChiedeIlCodice,
   ilVerdettoPeggiore,
   impiantoScelto,
+  inFesta,
   inKilowatt,
   inMillimetri,
   indirizzoDellaFoto,
@@ -603,7 +604,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-Q5IP2AMF.js";
+} from "../../chunk-JE463XHK.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +722,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-MPSWDLFI.js";
+} from "../../chunk-OMBVKE6A.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -806,10 +807,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-A2VQC6JJ.js";
+} from "../../chunk-YPH5MK2Q.js";
 import {
   pivotKey
-} from "../../chunk-2CCDVUZ6.js";
+} from "../../chunk-DOI7XPB4.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -98253,7 +98254,7 @@ function orariMarkup(config, states) {
     </div>
   </div>`;
 }
-function interruttoriMarkup(config) {
+function interruttoriMarkup(config, adesso2 = /* @__PURE__ */ new Date()) {
   const riga4 = (chiave2, acceso5, titolo3, sotto) => `<label class="fe-ed-interruttore"><span><b>${esc(titolo3)}</b><small>${esc(sotto)}</small></span><input type="checkbox" role="switch" data-fe-interruttore="${chiave2}"${acceso5 ? " checked" : ""}><i aria-hidden="true"></i></label>`;
   return `<div class="fe-ed-interruttori">${riga4(
     "riquadro",
@@ -98268,7 +98269,15 @@ function interruttoriMarkup(config) {
       "Si accendono e si spengono da sole all'orario qui sotto.",
       "They switch on and off by themselves at the times below."
     )
-  )}</div>`;
+  )}${inFesta(adesso2) ? riga4(
+    "contoPresto",
+    config.contoPresto,
+    t("Conto alla rovescia da subito", "Countdown right away"),
+    t(
+      "Il conto a Capodanno nella testata dall'8 dicembre, invece che dal 26.",
+      "The New Year countdown in the header from 8 December, instead of from the 26th."
+    )
+  ) : ""}</div>`;
 }
 function anteprimaMarkup2(config) {
   if (!config.luci.length)
@@ -98556,7 +98565,7 @@ function onChange10(event) {
   const interruttore6 = event.target.closest?.("[data-fe-interruttore]");
   if (interruttore6) {
     const quale2 = interruttore6.dataset.feInterruttore;
-    if (quale2 === "riquadro" || quale2 === "automatico") {
+    if (quale2 === "riquadro" || quale2 === "automatico" || quale2 === "contoPresto") {
       salva22({ ...salvate2(), [quale2]: Boolean(interruttore6.checked) });
       ridisegna14({ forza: true });
     }

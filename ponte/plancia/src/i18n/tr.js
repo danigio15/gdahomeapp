@@ -8619,4 +8619,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "${pagina.name} içinde kontrol edilecek bir şey yok: paneli tüm evin kutucuklarını gösterir. Aşağıdan ekleyin.",
   "This panel is in": "Bu panel şurada:",
   "Tiles of": "Kutucuklar:",
+  "Countdown right away": "Geri sayım hemen",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "Yılbaşı geri sayımı başlıkta 26'sı yerine 8 Aralık'tan itibaren.",
 });

@@ -116,6 +116,26 @@ test("il conto alla rovescia nella testata: dal 26 dicembre alla mezzanotte", ()
   assert.equal(contoAllaRovescia(d(2027, 1, 1, 0, 0)), null);
 });
 
+test("il conto alla rovescia da subito: dall'8 dicembre, solo se acceso", () => {
+  const presto = { presto: true };
+  assert.equal(contoAllaRovescia(d(2026, 12, 8, 10, 0)), null, "di serie si aspetta il 26");
+  assert.equal(contoAllaRovescia(d(2026, 12, 7, 23, 59), presto), null, "prima delle feste no");
+  const primo = contoAllaRovescia(d(2026, 12, 8, 0, 0), presto);
+  assert.deepEqual(
+    { anno: primo.anno, giorni: primo.giorni, ore: primo.ore, minuti: primo.minuti },
+    { anno: 2027, giorni: 24, ore: 0, minuti: 0 },
+  );
+  const oggi = contoAllaRovescia(d(2026, 12, 8, 18, 43), presto);
+  assert.deepEqual(
+    { giorni: oggi.giorni, ore: oggi.ore, minuti: oggi.minuti },
+    { giorni: 23, ore: 5, minuti: 17 },
+  );
+  assert.equal(contoAllaRovescia(d(2027, 1, 1, 0, 0), presto), null, "a gennaio e' gia' arrivato");
+  assert.equal(contoAllaRovescia(d(2026, 11, 30, 12, 0), presto), null, "a novembre niente");
+  /* Il tablet non cambia: il conto a tutto schermo resta l'ultima ora. */
+  assert.equal(momentoDelMuro(d(2026, 12, 8, 18, 43)), "vigilia");
+});
+
 test("il tablet: la Vigilia, il conto dalle 23, i fuochi per dieci minuti", () => {
   assert.equal(momentoDelMuro(d(2026, 12, 7, 21)), null);
   assert.equal(momentoDelMuro(d(2026, 12, 24, 21, 47)), "vigilia");
@@ -153,7 +173,10 @@ test("la configurazione ripulita: valori di serie, entita' buone, otto al massim
     giorni: [0, 1, 2, 3, 4, 5, 6],
     riquadro: true,
     automatico: true,
+    contoPresto: false,
   });
+  assert.equal(festePulite({ contoPresto: true }).contoPresto, true);
+  assert.equal(festePulite({ contoPresto: "si" }).contoPresto, false, "solo un true lo accende");
   assert.equal(festePulite({ riquadro: false }).riquadro, false);
   assert.equal(festePulite({ automatico: false }).automatico, false);
   assert.equal(festePulite({ riquadro: "no" }).riquadro, true, "solo un false lo spegne");

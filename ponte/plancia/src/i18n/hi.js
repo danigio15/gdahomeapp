@@ -8601,4 +8601,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "${pagina.name} में नियंत्रित करने को कुछ नहीं है: इसका पैनल पूरे घर की टाइलें दिखाता है। नीचे जोड़ें।",
   "This panel is in": "यह पैनल यहाँ है",
   "Tiles of": "टाइलें किसकी",
+  "Countdown right away": "उलटी गिनती अभी से",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "हेडर में नए साल की उलटी गिनती 26 के बजाय 8 दिसंबर से।",
 });

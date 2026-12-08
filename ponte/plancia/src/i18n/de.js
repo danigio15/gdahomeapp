@@ -8680,4 +8680,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "In ${pagina.name} gibt es nichts zu steuern: Sein Panel zeigt die Kacheln des ganzen Zuhauses. Füge unten welche hinzu.",
   "This panel is in": "Dieses Panel ist in",
   "Tiles of": "Kacheln von",
+  "Countdown right away": "Countdown sofort",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "Der Neujahrs-Countdown in der Kopfzeile ab dem 8. Dezember statt ab dem 26.",
 });

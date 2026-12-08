@@ -8638,4 +8638,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "В «${pagina.name}» нечем управлять: её панель показывает плитки всего дома. Добавьте их ниже.",
   "This panel is in": "Эта панель находится в",
   "Tiles of": "Плитки для",
+  "Countdown right away": "Обратный отсчёт сразу",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "Отсчёт до Нового года в заголовке с 8 декабря, а не с 26-го.",
 });

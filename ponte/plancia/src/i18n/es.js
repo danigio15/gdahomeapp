@@ -8667,4 +8667,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "En ${pagina.name} no hay nada que controlar: su panel muestra los mosaicos de toda la casa. Añade algunos abajo.",
   "This panel is in": "Este panel está en",
   "Tiles of": "Mosaicos de",
+  "Countdown right away": "Cuenta atrás desde ya",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "La cuenta atrás de Año Nuevo en la cabecera desde el 8 de diciembre, en lugar de desde el 26.",
 });

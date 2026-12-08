@@ -8485,4 +8485,6 @@ export default Object.freeze({
   "There is nothing to control in ${pagina.name}: its panel shows the whole-home tiles. Add some below.": "${pagina.name}里没有可控制的设备：它的面板显示整个家的磁贴。请在下面添加。",
   "This panel is in": "此面板位于",
   "Tiles of": "磁贴所属",
+  "Countdown right away": "立即开始倒计时",
+  "The New Year countdown in the header from 8 December, instead of from the 26th.": "标题栏的新年倒计时从12月8日开始，而不是从26日开始。",
 });
