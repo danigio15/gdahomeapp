@@ -61,7 +61,7 @@ const CONFIG = {
 };
 
 /* I risultati che il ponte manderebbe a quell'ora. La domenica la partita e'
- * in corso: 2-1 al 67'. */
+ * in corso: 2-1 al 67', con un espulso. */
 function risultati(adesso) {
   const prossime = campione("calcio-inter-tutte-prossime");
   const giocate = campione("calcio-inter-tutte");
@@ -73,6 +73,21 @@ function risultati(adesso) {
       type: { name: "STATUS_SECOND_HALF", state: "in", shortDetail: "67'" },
     };
     for (const c of viva.competitions[0].competitors) c.score = c.homeAway === "home" ? "2" : "1";
+    /* I fatti come li scrive la giornata di ESPN: chi ha segnato, chi e'
+     * stato espulso. */
+    const id = (lato) => viva.competitions[0].competitors.find((c) => c.homeAway === lato).team.id;
+    const fatto = (minuto, lato, chi, altro) => ({
+      clock: { displayValue: minuto },
+      team: { id: id(lato) },
+      athletesInvolved: [{ displayName: chi }],
+      ...altro,
+    });
+    viva.competitions[0].details = [
+      fatto("12'", "home", "Lautaro Martínez", { scoringPlay: true }),
+      fatto("31'", "away", "Moise Kean", { scoringPlay: true }),
+      fatto("55'", "home", "Hakan Calhanoglu", { scoringPlay: true, penaltyKick: true }),
+      fatto("61'", "away", "Pietro Comuzzo", { redCard: true }),
+    ];
     giocate.events.push(viva);
     prossime.events = prossime.events.filter((e) => String(e.id) !== String(viva.id));
   }
@@ -345,7 +360,15 @@ for (const tema of ["light", "dark"]) {
     await expect(pagina.locator('[data-dm-sport-partita="dal-vivo"] .dm-sport-gol')).toContainText(
       "2",
     );
-    await expect(pagina.locator("[data-dm-sport-live]")).toContainText("67'");
+    /* «Quando gli eventi sono live non si vedono i dati»: al centro il
+     * minuto, non l'ora d'inizio; sotto le squadre chi ha segnato e chi e'
+     * stato espulso. */
+    const grande = pagina.locator('[data-dm-sport-partita="dal-vivo"]');
+    await expect(pagina.locator("[data-dm-sport-live]")).toContainText("In diretta");
+    await expect(grande.locator(".dm-sport-al-minuto")).toHaveText("67'");
+    await expect(grande.locator(".dm-sport-marcatori li")).toHaveCount(4);
+    await expect(grande.locator(".dm-sport-marcatori").first()).toContainText("Calhanoglu");
+    await expect(grande.locator(".dm-sport-espulso")).toContainText("Comuzzo");
     /* La F1: il gran premio di oggi, il podio di Singapore, la classifica. */
     const f1 = pagina.locator('[data-dm-sport-blocco="f1"]');
     await expect(f1).toContainText("United States");

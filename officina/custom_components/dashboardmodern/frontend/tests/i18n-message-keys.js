@@ -5637,6 +5637,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Sensor with the program state (running, idle…): takes priority over the watt thresholds.",
   "Sensors for the Energy Temperatures tab: inverter, battery and fan. Every field saves as soon as you change it.",
   "Sent",
+  "Sent off",
   "Sent. Thank you.",
   "Sentry mode (on/off)",
   "September",

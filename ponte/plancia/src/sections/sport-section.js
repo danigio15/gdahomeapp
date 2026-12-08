@@ -425,6 +425,30 @@ function punteggio(p) {
   }`;
 }
 
+/* Sotto ogni squadra, mentre si gioca e a partita finita: chi ha segnato e
+ * chi e' stato espulso, col minuto, come sul tabellone dello stadio. */
+function fattiDelLato(p, lato) {
+  if (p.fase === "prima") return "";
+  const gol = (p.marcatori || [])
+    .filter((m) => m.lato === lato)
+    .map(
+      (m) =>
+        `<li>${esc(cognomeDi(m.chi) || "–")} <small>${esc(clean(m.minuto))}${
+          m.rigore ? ` (${esc(t("rig.", "pen"))})` : m.autogol ? ` (${esc(t("aut.", "og"))})` : ""
+        }</small></li>`,
+    );
+  const rossi = (p.espulsi || [])
+    .filter((m) => m.lato === lato)
+    .map(
+      (m) =>
+        `<li class="dm-sport-espulso"><i aria-label="${esc(t("Espulso", "Sent off"))}"></i>${esc(
+          cognomeDi(m.chi),
+        )} <small>${esc(clean(m.minuto))}</small></li>`,
+    );
+  const righe = [...gol, ...rossi];
+  return righe.length ? `<ul class="dm-sport-marcatori">${righe.join("")}</ul>` : "";
+}
+
 function partitaGrande(r, seguito, adesso) {
   const grande = partitaInGrande(r);
   if (!grande) return "";
@@ -435,11 +459,7 @@ function partitaGrande(r, seguito, adesso) {
   const colore = clean(lati?.mia?.colore) || clean(r.squadra?.colore) || "#16a34a";
   const stato =
     perche === "dal-vivo"
-      ? `<span class="dm-sport-live" data-dm-sport-live><i aria-hidden="true"></i>${esc(
-          p.intervallo
-            ? t("Intervallo", "Half time")
-            : `${t("In diretta", "Live")} · ${clean(p.minuto)}`,
-        )}</span>`
+      ? `<span class="dm-sport-live" data-dm-sport-live><i aria-hidden="true"></i>${esc(t("In diretta", "Live"))}</span>`
       : perche === "prossima"
         ? `<span class="dm-sport-manca">${esc(mancaInParole(p.quando, adesso))}</span>`
         : `<span class="dm-sport-esito" data-esito="${esc(p.esito || "")}">${esc(ESITI()[p.esito]?.nome || t("Finita", "Full time"))}</span>`;
@@ -455,13 +475,17 @@ function partitaGrande(r, seguito, adesso) {
     "",
     `<div class="dm-sport-partita-testa"><span>${esc(testa)}</span><span>${esc(p.competizione)}</span></div>
       <div class="dm-sport-campo">
-        <div class="dm-sport-lato">${stemma(p.casa, 64)}<strong>${esc(p.casa.breve || p.casa.nome)}</strong></div>
-        <div class="dm-sport-centro">${punteggio(p)}<small>${esc(
-          p.fase === "prima"
-            ? quandoInParole(p.quando, adesso).split(" · ")[0]
-            : quandoInParole(p.quando, adesso),
-        )}</small></div>
-        <div class="dm-sport-lato">${stemma(p.fuori, 64)}<strong>${esc(p.fuori.breve || p.fuori.nome)}</strong></div>
+        <div class="dm-sport-lato">${stemma(p.casa, 64)}<strong>${esc(p.casa.breve || p.casa.nome)}</strong>${fattiDelLato(p, "casa")}</div>
+        <div class="dm-sport-centro">${punteggio(p)}${
+          p.fase === "in"
+            ? `<small class="dm-sport-al-minuto">${esc(p.intervallo ? t("Intervallo", "Half time") : clean(p.minuto))}</small>`
+            : `<small>${esc(
+                p.fase === "prima"
+                  ? quandoInParole(p.quando, adesso).split(" · ")[0]
+                  : quandoInParole(p.quando, adesso),
+              )}</small>`
+        }</div>
+        <div class="dm-sport-lato">${stemma(p.fuori, 64)}<strong>${esc(p.fuori.breve || p.fuori.nome)}</strong>${fattiDelLato(p, "fuori")}</div>
       </div>
       <div class="dm-sport-partita-piede">${stato}${p.luogo ? `<small>📍 ${esc(p.luogo)}</small>` : ""}</div>
       ${
@@ -1828,6 +1852,8 @@ export function foglioDelloSport(P) {
   ${P} .dm-sport-tabellone .dm-sport-centro>span{margin-top:4px}
   ${P} .dm-sport-marcatori{display:grid;gap:2px;margin:2px 0 0;padding:0;list-style:none;font-size:12px;font-weight:700;color:var(--text,#0f172a);text-align:center}
   ${P} .dm-sport-marcatori small{color:var(--text-dim,#64748b);font-weight:700}
+  ${P} .dm-sport-centro .dm-sport-al-minuto{color:#dc2626!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.18);padding:2px 9px;border-radius:999px;font-variant-numeric:tabular-nums}
+  ${P} .dm-sport-espulso i{display:inline-block;width:8px;height:11px;margin-right:5px;border-radius:2px;background:#dc2626;vertical-align:-1px}
   ${P} .dm-sport-info{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:8px 0 12px;font-size:12px;font-weight:700;color:var(--text-dim,#64748b);
     border-bottom:1px solid var(--card-border,#eef2f7)}
   ${P} .dm-sport-info b{color:var(--text,#0f172a)}

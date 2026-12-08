@@ -8697,4 +8697,5 @@ export default Object.freeze({
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "Cedeu à rede ${kwh} kWh de sol, ${quota}% do que produziu. Máquinas de lavar ao meio-dia usá-lo-iam de graça.",
   "Instead of the last cycle": "Em vez do último ciclo",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "Até quatro dados, pela ordem em que lhes tocas: ocupam o lugar de início, duração, consumo e custo no fundo do cartão. Serve para aparelhos que não indicam watts — o filtro e os litros do purificador, a temperatura do forno. Sem escolha, fica o último ciclo.",
+  "Sent off": "Expulso",
 });

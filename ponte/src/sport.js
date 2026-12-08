@@ -162,6 +162,28 @@ const nomeDellaCompetizione = (lega) =>
 const legaValida = (slug) =>
   typeof slug === "string" && /^[a-z]{2,8}(\.[a-z0-9_]{1,20}){1,2}$/.test(slug);
 
+/* I fatti di una partita come li scrive la giornata di ESPN (`details`):
+ * chi ha segnato e chi e' stato espulso, con il minuto. Servono mentre si
+ * gioca, quando il riquadro della partita deve dire cosa sta succedendo e
+ * non solo il risultato. I rigori della lotteria finale non sono gol. */
+function fattiDellaPartita(dettagli, idFuori) {
+  const marcatori = [];
+  const espulsi = [];
+  for (const d of Array.isArray(dettagli) ? dettagli : []) {
+    if (!d || d.shootout) continue;
+    const chi = testo(d.athletesInvolved?.[0]?.displayName || d.athletesInvolved?.[0]?.shortName);
+    const riga = {
+      minuto: testo(d.clock?.displayValue),
+      lato: idFuori && testo(d.team?.id) === idFuori ? "fuori" : "casa",
+      chi,
+    };
+    if (d.scoringPlay)
+      marcatori.push({ ...riga, rigore: Boolean(d.penaltyKick), autogol: Boolean(d.ownGoal) });
+    else if (d.redCard && chi) espulsi.push(riga);
+  }
+  return { marcatori: marcatori.slice(0, 16), espulsi: espulsi.slice(0, 8) };
+}
+
 /** Una partita di ESPN, vista dalla parte di `mia` (la squadra seguita). */
 export function partitaDaEspn(evento, mia) {
   const gara = evento?.competitions?.[0];
@@ -190,6 +212,7 @@ export function partitaDaEspn(evento, mia) {
     minuto: fase === "in" ? testo(gara.status?.displayClock || stato.shortDetail || "") : "",
     intervallo: stato.name === "STATUS_HALFTIME",
     rinviata: /POSTPONED|CANCELED|SUSPENDED/.test(stato.name || ""),
+    ...fattiDellaPartita(fase === "prima" ? [] : gara.details, testo(fuori.team?.id || fuori.id)),
   };
   if (fase === "fine" && mia && p.casa.gol != null && p.fuori.gol != null) {
     const io = p.casa.id === String(mia) ? p.casa : p.fuori;

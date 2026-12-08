@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-XXS3NP5S.js";
+} from "../../chunk-B3KSV4O3.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-EQ5KY4C2.js";
+} from "../../chunk-MKZPXZDB.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-MCAFC3NP.js";
+} from "../../chunk-VH5TRWHY.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-2HDWUMWU.js";
+} from "../../chunk-LW36U7AD.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-P2E6UOC7.js";
+} from "../../chunk-J76DPP7U.js";
 import {
   pivotKey
-} from "../../chunk-7PHTXPLY.js";
+} from "../../chunk-PBLEGDN2.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -41653,26 +41653,37 @@ function punteggio(p) {
   const oltre = { OT: t("supplementari", "overtime"), SO: t("rigori", "shootout") }[p.supplementari];
   return `<b class="dm-sport-gol">${p.casa.gol ?? 0}<i>–</i>${p.fuori.gol ?? 0}</b>${rigori}${oltre && !rigori ? `<small class="dm-sport-rigori">${esc(oltre)}</small>` : ""}`;
 }
+function fattiDelLato(p, lato) {
+  if (p.fase === "prima") return "";
+  const gol = (p.marcatori || []).filter((m) => m.lato === lato).map(
+    (m) => `<li>${esc(cognomeDi(m.chi) || "–")} <small>${esc(clean(m.minuto))}${m.rigore ? ` (${esc(t("rig.", "pen"))})` : m.autogol ? ` (${esc(t("aut.", "og"))})` : ""}</small></li>`
+  );
+  const rossi = (p.espulsi || []).filter((m) => m.lato === lato).map(
+    (m) => `<li class="dm-sport-espulso"><i aria-label="${esc(t("Espulso", "Sent off"))}"></i>${esc(
+      cognomeDi(m.chi)
+    )} <small>${esc(clean(m.minuto))}</small></li>`
+  );
+  const righe4 = [...gol, ...rossi];
+  return righe4.length ? `<ul class="dm-sport-marcatori">${righe4.join("")}</ul>` : "";
+}
 function partitaGrande(r, seguito, adesso2) {
   const grande = partitaInGrande(r);
   if (!grande) return "";
   const { partita: p, perche: perche7 } = grande;
   const lati = latiDellaPartita(p, r.squadra.id);
   const colore4 = clean(lati?.mia?.colore) || clean(r.squadra?.colore) || "#16a34a";
-  const stato = perche7 === "dal-vivo" ? `<span class="dm-sport-live" data-dm-sport-live><i aria-hidden="true"></i>${esc(
-    p.intervallo ? t("Intervallo", "Half time") : `${t("In diretta", "Live")} · ${clean(p.minuto)}`
-  )}</span>` : perche7 === "prossima" ? `<span class="dm-sport-manca">${esc(mancaInParole(p.quando, adesso2))}</span>` : `<span class="dm-sport-esito" data-esito="${esc(p.esito || "")}">${esc(ESITI()[p.esito]?.nome || t("Finita", "Full time"))}</span>`;
+  const stato = perche7 === "dal-vivo" ? `<span class="dm-sport-live" data-dm-sport-live><i aria-hidden="true"></i>${esc(t("In diretta", "Live"))}</span>` : perche7 === "prossima" ? `<span class="dm-sport-manca">${esc(mancaInParole(p.quando, adesso2))}</span>` : `<span class="dm-sport-esito" data-esito="${esc(p.esito || "")}">${esc(ESITI()[p.esito]?.nome || t("Finita", "Full time"))}</span>`;
   const testa = perche7 === "prossima" ? t("Prossima partita", "Next match") : perche7 === "dal-vivo" ? t("Adesso", "Now") : t("Ultima partita", "Last match");
   const dopo = perche7 === "dal-vivo" ? r.prossime?.[0] : perche7 === "prossima" ? r.prossime?.[1] : null;
   return schedaMarkup5(
     "",
     `<div class="dm-sport-partita-testa"><span>${esc(testa)}</span><span>${esc(p.competizione)}</span></div>
       <div class="dm-sport-campo">
-        <div class="dm-sport-lato">${stemma(p.casa, 64)}<strong>${esc(p.casa.breve || p.casa.nome)}</strong></div>
-        <div class="dm-sport-centro">${punteggio(p)}<small>${esc(
+        <div class="dm-sport-lato">${stemma(p.casa, 64)}<strong>${esc(p.casa.breve || p.casa.nome)}</strong>${fattiDelLato(p, "casa")}</div>
+        <div class="dm-sport-centro">${punteggio(p)}${p.fase === "in" ? `<small class="dm-sport-al-minuto">${esc(p.intervallo ? t("Intervallo", "Half time") : clean(p.minuto))}</small>` : `<small>${esc(
       p.fase === "prima" ? quandoInParole2(p.quando, adesso2).split(" · ")[0] : quandoInParole2(p.quando, adesso2)
-    )}</small></div>
-        <div class="dm-sport-lato">${stemma(p.fuori, 64)}<strong>${esc(p.fuori.breve || p.fuori.nome)}</strong></div>
+    )}</small>`}</div>
+        <div class="dm-sport-lato">${stemma(p.fuori, 64)}<strong>${esc(p.fuori.breve || p.fuori.nome)}</strong>${fattiDelLato(p, "fuori")}</div>
       </div>
       <div class="dm-sport-partita-piede">${stato}${p.luogo ? `<small>📍 ${esc(p.luogo)}</small>` : ""}</div>
       ${dopo ? `<div class="dm-sport-poi"><span>${esc(t("Poi", "Then"))}</span>${stemma(dopo.casa, 18)}<b>${esc(
@@ -42699,6 +42710,8 @@ function foglioDelloSport(P13) {
   ${P13} .dm-sport-tabellone .dm-sport-centro>span{margin-top:4px}
   ${P13} .dm-sport-marcatori{display:grid;gap:2px;margin:2px 0 0;padding:0;list-style:none;font-size:12px;font-weight:700;color:var(--text,#0f172a);text-align:center}
   ${P13} .dm-sport-marcatori small{color:var(--text-dim,#64748b);font-weight:700}
+  ${P13} .dm-sport-centro .dm-sport-al-minuto{color:#dc2626!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.18);padding:2px 9px;border-radius:999px;font-variant-numeric:tabular-nums}
+  ${P13} .dm-sport-espulso i{display:inline-block;width:8px;height:11px;margin-right:5px;border-radius:2px;background:#dc2626;vertical-align:-1px}
   ${P13} .dm-sport-info{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:8px 0 12px;font-size:12px;font-weight:700;color:var(--text-dim,#64748b);
     border-bottom:1px solid var(--card-border,#eef2f7)}
   ${P13} .dm-sport-info b{color:var(--text,#0f172a)}

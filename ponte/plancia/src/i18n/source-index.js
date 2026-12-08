@@ -2751,6 +2751,7 @@ export const SOURCE_INDEX = Object.freeze({
   "Espulsione": "Exhaust",
   "Espulsione (fuori)": "Exhaust (outside)",
   "Espulsioni": "Red cards",
+  "Espulso": "Sent off",
   "Essiccante": "Desiccant",
   "Essiccante — giorni rimasti": "Desiccant — days left",
   "Essiccante da sostituire": "Desiccant needs replacing",

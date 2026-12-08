@@ -115,6 +115,43 @@ test("calcio: una partita vicina si rilegge dalla giornata, che dice se e' in co
     type: { name: "STATUS_SECOND_HALF", state: "in", shortDetail: "67'" },
   };
   for (const c of evento.competitions[0].competitors) c.score = c.homeAway === "home" ? "2" : "1";
+  const idDi = (lato) =>
+    evento.competitions[0].competitors.find((c) => c.homeAway === lato).team.id;
+  /* I fatti come li scrive la giornata: due gol dell'Inter (uno su rigore),
+   * uno della Fiorentina, un espulso, e un giallo che non conta. */
+  evento.competitions[0].details = [
+    {
+      clock: { displayValue: "12'" },
+      team: { id: idDi("home") },
+      scoringPlay: true,
+      athletesInvolved: [{ displayName: "Lautaro Martínez" }],
+    },
+    {
+      clock: { displayValue: "31'" },
+      team: { id: idDi("away") },
+      scoringPlay: true,
+      athletesInvolved: [{ displayName: "Moise Kean" }],
+    },
+    {
+      clock: { displayValue: "40'" },
+      team: { id: idDi("away") },
+      yellowCard: true,
+      athletesInvolved: [{ displayName: "Luca Ranieri" }],
+    },
+    {
+      clock: { displayValue: "55'" },
+      team: { id: idDi("home") },
+      scoringPlay: true,
+      penaltyKick: true,
+      athletesInvolved: [{ displayName: "Hakan Calhanoglu" }],
+    },
+    {
+      clock: { displayValue: "61'" },
+      team: { id: idDi("away") },
+      redCard: true,
+      athletesInvolved: [{ displayName: "Pietro Comuzzo" }],
+    },
+  ];
   const base = fonteFinta({ chiamate });
   const scarica = async (u, o) =>
     /scoreboard\?dates=20261025$/.test(u)
@@ -128,6 +165,17 @@ test("calcio: una partita vicina si rilegge dalla giornata, che dice se e' in co
   assert.equal(inter.dalVivo.casa.gol, 2);
   assert.equal(inter.dalVivo.fuori.gol, 1);
   assert.notEqual(inter.prossime[0]?.id, inter.dalVivo.id);
+  assert.deepEqual(
+    inter.dalVivo.marcatori.map((m) => [m.minuto, m.lato, m.chi, m.rigore]),
+    [
+      ["12'", "casa", "Lautaro Martínez", false],
+      ["31'", "fuori", "Moise Kean", false],
+      ["55'", "casa", "Hakan Calhanoglu", true],
+    ],
+  );
+  assert.deepEqual(inter.dalVivo.espulsi, [
+    { minuto: "61'", lato: "fuori", chi: "Pietro Comuzzo" },
+  ]);
 });
 
 test("calcio: le squadre di un campionato, in ordine di nome", async () => {

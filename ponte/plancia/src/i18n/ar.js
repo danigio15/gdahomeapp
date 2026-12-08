@@ -8612,4 +8612,5 @@ export default Object.freeze({
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "أعطيت الشبكة ${kwh} كيلوواط ساعة من الشمس، أي ${quota}% مما أنتجت. الغسالة وغسالة الصحون عند الظهر كانت ستستخدمها مجاناً.",
   "Instead of the last cycle": "بدلاً من الدورة الأخيرة",
   "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "حتى أربع بيانات بترتيب لمسك لها: تحل محل البدء والمدة والاستهلاك والتكلفة أسفل البطاقة. مخصصة للأجهزة التي لا تُبلغ عن الواط — فلتر المنقّي ولتراته، حرارة الفرن. بدون اختيار تبقى الدورة الأخيرة.",
+  "Sent off": "مطرود",
 });
