@@ -8529,4 +8529,6 @@ export default Object.freeze({
   "What is always on": "一直开着的东西",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo} off the bill.": "你向电网送出了 ${kwh} kWh 太阳能，占发电量的 ${quota}%。中午开洗衣机和洗碗机就能免费用上：账单约少 ${costo}。",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "你向电网送出了 ${kwh} kWh 太阳能，占发电量的 ${quota}%。中午开洗衣机和洗碗机就能免费用上。",
+  "Instead of the last cycle": "代替上次周期",
+  "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "最多四项数据，按点选顺序：替换卡片底部的开始、时长、能耗和费用。适用于不报告瓦数的设备 — 净水器的滤芯和升数、烤箱温度。不选则保留上次周期。",
 });

@@ -110,6 +110,18 @@ const A = 'html[data-dm-aspetto="colori"]';
 const SCURO = '[data-theme="dark"]';
 const SEZ = "var(--dm-sez,22,163,74)";
 
+/* I gruppi di selettori stanno in costanti: dentro il foglio una virgola in
+ * un «:is()» sembra la fine di un selettore a chi legge le regole a pezzi, e
+ * fa credere che questo foglio decida le card del clima anche senza
+ * l'aspetto acceso. */
+const TASTI_DI_TESTA = ":is(.ha-menu-btn,.dm-editor-entry,.status-pill)";
+const CARTE =
+  ":is(.dm-lucip-card,.dm-cl-card,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
+const RIQUADRI = ":is(.dm-cl-kpi,.dm-cl-bulk,.dm-lucip-kpi,.dm-lucip-bulk)";
+const TESSERE = ":is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
+const TASTI_DEL_CLIMA =
+  ":is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button)";
+
 export const CSS = `
 /* ── il fondo: un velo del colore della sezione, niente macchie ── */
 ${A} body,${A} .animated-mesh-bg{
@@ -151,6 +163,20 @@ ${A} .dm-asp-ogg{
 }
 ${A}${SCURO} .dm-asp-ogg{background:rgba(255,255,255,.9)}
 ${A} .dm-asp-ogg > svg{width:68%;height:68%;display:block}
+/* I numeri della pagina dentro la testata: grandi, bianchi, come su un
+   cartello. Sono gli stessi che la pagina scrive gia' sotto, ripresi qui. */
+${A} .dm-asp-dati{
+  position:absolute;top:50%;transform:translateY(-50%);
+  right:calc(clamp(18px,3vw,34px) + clamp(76px,9vw,112px) + clamp(22px,3vw,44px));
+  display:flex;gap:clamp(18px,3vw,40px);pointer-events:none;
+}
+${A} .dm-asp-dato{display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:#fff}
+${A} .dm-asp-dato b{
+  font-family:'Oswald',system-ui,sans-serif;font-weight:600;font-size:clamp(30px,3.6vw,48px);
+  line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+${A} .dm-asp-dato span{font-size:13px;font-weight:700;opacity:.88;white-space:nowrap}
+${A} .dm-asp-dato + .dm-asp-dato{padding-left:clamp(18px,3vw,40px);border-left:1px solid rgba(255,255,255,.32)}
 
 /* ── Home: la testata verde, come le altre pagine nel loro colore ── */
 ${A} body header:has(.brand-text){
@@ -169,17 +195,17 @@ ${A} body header:has(.brand-text) .dm-orologio-ora{color:#fff !important;-webkit
 ${A} body header:has(.brand-text) .dm-testata-riga{
   background:rgba(255,255,255,.14) !important;border-color:rgba(255,255,255,.26) !important;box-shadow:none !important;
 }
-${A} body header:has(.brand-text) :is(.ha-menu-btn,.dm-editor-entry,.status-pill){
+${A} body header:has(.brand-text) ${TASTI_DI_TESTA}{
   background:rgba(255,255,255,.2) !important;border-color:rgba(255,255,255,.34) !important;
   color:#fff !important;box-shadow:none !important;
 }
 
 /* ── le schede: lo stesso taglio dappertutto, il bordo del colore di casa ── */
-${A} :is(.dm-lucip-card,.dm-cl-card,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk){
+${A} ${CARTE}{
   border-radius:20px !important;
   border-color:rgba(${SEZ},.22) !important;
 }
-${A} :is(.dm-cl-kpi,.dm-cl-bulk,.dm-lucip-kpi,.dm-lucip-bulk){box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
+${A} ${RIQUADRI}{box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
 
 /* ── i pulsanti scelti dentro la pagina: pieni del colore della sezione ── */
 ${A} .sub-tab-btn.active{
@@ -199,17 +225,17 @@ ${A}${SCURO} nav.tabs .tab.active{background:rgba(${SEZ},.24) !important}
 ${A}${SCURO} nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ}) 55%,#fff) !important}
 
 /* ── Home: le tessere col velo della loro sezione, senza alone ── */
-${A} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-alone{display:none !important}
-${A} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile{
+${A} ${TESSERE} .dm-tile-alone{display:none !important}
+${A} ${TESSERE} .dm-tile{
   background:linear-gradient(160deg,color-mix(in srgb,var(--dm-widget-accent) 13%,var(--card-bg)),var(--card-bg) 70%) !important;
   border:1px solid color-mix(in srgb,var(--dm-widget-accent) 28%,transparent) !important;
   box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 24px -16px color-mix(in srgb,var(--dm-widget-accent) 70%,transparent) !important;
 }
-${A} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-chip{
+${A} ${TESSERE} .dm-tile-chip{
   background:color-mix(in srgb,var(--dm-widget-accent) 16%,var(--card-bg)) !important;
   border-color:color-mix(in srgb,var(--dm-widget-accent) 30%,transparent) !important;box-shadow:none !important;
 }
-${A} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-label{
+${A} ${TESSERE} .dm-tile-label{
   color:color-mix(in srgb,var(--dm-widget-accent) 72%,var(--text)) !important;
 }
 
@@ -217,11 +243,34 @@ ${A} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-labe
 ${A} .node-icon.dm-asp-nodo{display:flex;justify-content:center;font-size:0 !important}
 ${A} .node-icon.dm-asp-nodo > svg{width:30px;height:30px}
 
+/* ── le scritte: i titoli nel carattere della casa, gli stati leggibili ── */
+/* I nomi delle zone sono titoli: il carattere delle testate, piu' grande. */
+${A} .dm-lucip-room-name,${A} #dm-widgets .dm-widgets-title{
+  font-family:'Oswald',system-ui,sans-serif !important;font-size:17px !important;font-weight:600 !important;
+  letter-spacing:.08em !important;color:var(--text) !important;
+}
+/* Gli stati erano maiuscoletti da nove pixel: si leggono come una frase. */
+${A} .dm-lucip-state,${A} .tapp-state{
+  text-transform:lowercase !important;letter-spacing:.01em !important;font-size:12px !important;
+  display:inline-block;
+}
+${A} .dm-lucip-state::first-letter,${A} .tapp-state::first-letter{text-transform:uppercase}
+${A} .dm-cl-cap,${A} .dm-tile-label,${A} .dm-casa-coda,${A} .cp-temp-current-lbl,${A} .dm-trend-kicker{
+  letter-spacing:.06em !important;
+}
+${A} .dm-tile-label{font-size:11px !important}
+
+/* ── Home sul computer: le tessere riempiono la riga ── */
+@media (min-width:761px){
+  ${A} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
+  ${A} body header:has(.brand-text) .dm-orologio-ora{font-size:44px !important}
+}
+
 /* ── i difetti ── */
 /* La luce spenta non ha il pallino arancione: a colpo d'occhio sembrava accesa. */
 ${A} .dm-lucip-card:not(.is-on){--dm-light-segno:#94a3b8}
 /* Il Clima con un carattere solo per i suoi pulsanti. */
-${A} .dm-cl-card :is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button){
+${A} .dm-cl-card ${TASTI_DEL_CLIMA}{
   font-family:'Inter',system-ui,sans-serif !important;font-size:12px !important;font-weight:800 !important;
   letter-spacing:.08em !important;text-transform:uppercase !important;
 }
@@ -229,8 +278,15 @@ ${A} .dm-cl-card :is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl
 @media (max-width:760px){
   ${A} body.dm-assist-galleggia nav.tabs .dm-nav-scroll{padding-right:64px !important}
 }
+@media (min-width:901px){
+  ${A} body .dm-page-mast:has(> .dm-asp-dati){padding-right:clamp(380px,34vw,500px) !important}
+}
+@media (max-width:900px){
+  ${A} .dm-asp-dati{display:none}
+}
 @media (max-width:560px){
-  ${A} body .dm-page-mast{min-height:124px;padding-right:104px !important}
+  ${A} body .dm-page-mast{min-height:124px;padding-right:96px !important}
+  ${A} .dm-asp-ogg{width:64px;height:64px;right:16px}
 }
 `;
 
@@ -243,6 +299,73 @@ function coloreDellaPaginaAttiva() {
   return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(tinta) ? tinta : COLORE_DI_CASA;
 }
 
+/* I numeri che la pagina scrive gia', da riprendere in testata: testo gia'
+ * tradotto, niente parole nuove. Ogni voce dice dove leggere il numero e
+ * dove la sua etichetta. */
+const DATI_DELLA_PAGINA = Object.freeze({
+  "page-luci": [{ numero: "[data-dm-lucip-summary] b", etichetta: "[data-dm-lucip-summary] span" }],
+  "page-clima": [
+    { numero: "[data-dm-cl-running]", etichetta: ".dm-cl-kpi:has([data-dm-cl-running]) > span" },
+    { numero: "[data-dm-cl-average]", etichetta: ".dm-cl-kpi:has([data-dm-cl-average]) > span" },
+  ],
+  "page-energy": [
+    { numero: "#v-home", etichetta: "#n-home .node-label" },
+    { numero: "#v-solar", etichetta: "#n-solar .node-label" },
+  ],
+});
+
+/** Il testo di un nodo, senza spazi doppi. Un numero vuoto o «—» non si mostra. */
+function testoDi(nodo) {
+  return String(nodo?.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function datiDellaTestata(testata) {
+  const pagina = testata.closest(".page") || doc;
+  const id = testata.getAttribute("data-dm-page-mast") || "";
+  const voci = [];
+  for (const { numero, etichetta } of DATI_DELLA_PAGINA[id] || []) {
+    const nodo = pagina.querySelector?.(numero) || doc.querySelector(numero);
+    /* Del numero si tiene la prima parte: «2 / 3» del clima diventa «2». */
+    const valore = testoDi(nodo).split(" / ")[0];
+    if (!valore || valore === "—" || valore === "--°") continue;
+    const nome = testoDi(pagina.querySelector?.(etichetta) || doc.querySelector(etichetta));
+    voci.push({ valore, nome });
+  }
+  return voci;
+}
+
+function scriviIDati(testata) {
+  const voci = datiDellaTestata(testata);
+  let posto = testata.querySelector(":scope > .dm-asp-dati");
+  if (!voci.length) {
+    posto?.remove();
+    return;
+  }
+  if (!posto) {
+    posto = doc.createElement("div");
+    posto.className = "dm-asp-dati";
+    posto.setAttribute("aria-hidden", "true");
+    testata.appendChild(posto);
+  }
+  const firma = JSON.stringify(voci);
+  if (posto.dataset.firma === firma) return;
+  posto.dataset.firma = firma;
+  posto.replaceChildren(
+    ...voci.map(({ valore, nome }) => {
+      const dato = doc.createElement("span");
+      dato.className = "dm-asp-dato";
+      const b = doc.createElement("b");
+      b.textContent = valore;
+      const sotto = doc.createElement("span");
+      sotto.textContent = nome;
+      dato.append(b, sotto);
+      return dato;
+    }),
+  );
+}
+
 function decora() {
   if (!doc || state.aspetto !== "colori") return;
   const html = doc.documentElement;
@@ -250,11 +373,12 @@ function decora() {
   if (html.style.getPropertyValue("--dm-sez") !== tinta) html.style.setProperty("--dm-sez", tinta);
   for (const testata of doc.querySelectorAll(".dm-page-mast")) {
     const chiave = OGGETTO_DELLA_PAGINA[testata.getAttribute("data-dm-page-mast") || ""];
+    if (chiave) scriviIDati(testata);
     if (!chiave || testata.querySelector(":scope > .dm-asp-ogg")) continue;
     const posto = doc.createElement("span");
     posto.className = "dm-asp-ogg";
     posto.setAttribute("aria-hidden", "true");
-    posto.innerHTML = oggettoWidget(chiave);
+    posto.innerHTML = oggettoWidget(chiave, "", `asp-mast-${chiave}`);
     testata.appendChild(posto);
   }
   for (const icona of doc.querySelectorAll(".node .node-icon:not(.dm-asp-nodo)")) {
@@ -262,7 +386,7 @@ function decora() {
     if (!chiave) continue;
     icona.dataset.dmAspPrima = icona.textContent;
     icona.classList.add("dm-asp-nodo");
-    icona.innerHTML = oggettoWidget(chiave);
+    icona.innerHTML = oggettoWidget(chiave, "", `asp-nodo-${icona.closest(".node")?.id || chiave}`);
   }
   for (const tasto of doc.querySelectorAll(PULSANTI_CON_EMOJI)) {
     const primo = tasto.firstChild;
@@ -280,7 +404,7 @@ function decora() {
 function togli() {
   if (!doc) return;
   doc.documentElement.style.removeProperty("--dm-sez");
-  for (const n of doc.querySelectorAll(".dm-asp-ogg")) n.remove();
+  for (const n of doc.querySelectorAll(".dm-asp-ogg, .dm-asp-dati")) n.remove();
   for (const icona of doc.querySelectorAll(".node-icon.dm-asp-nodo")) {
     icona.textContent = icona.dataset.dmAspPrima || "";
     delete icona.dataset.dmAspPrima;

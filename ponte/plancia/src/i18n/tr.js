@@ -8663,4 +8663,6 @@ export default Object.freeze({
   "What is always on": "Hep açık kalan",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo} off the bill.": "Şebekeye ${kwh} kWh güneş enerjisi verdiniz, üretimin %${quota} kadarı. Öğlen çalışan çamaşır ve bulaşık makinesi onu bedavaya kullanırdı: faturada yaklaşık ${costo} daha az.",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "Şebekeye ${kwh} kWh güneş enerjisi verdiniz, üretimin %${quota} kadarı. Öğlen çalışan çamaşır ve bulaşık makinesi onu bedavaya kullanırdı.",
+  "Instead of the last cycle": "Son döngü yerine",
+  "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "Dokunduğun sırayla en fazla dört veri: kartın altındaki başlangıç, süre, tüketim ve maliyetin yerini alır. Watt bildirmeyen cihazlar için — arıtıcının filtresi ve litreleri, fırının sıcaklığı. Seçim yoksa son döngü kalır.",
 });

@@ -8663,4 +8663,6 @@ export default Object.freeze({
   "What is always on": "常にオンのもの",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo} off the bill.": "太陽光${kwh} kWh（発電量の${quota}%）を系統に送りました。洗濯機と食洗機を昼に回せば無料で使えます：請求額が約${costo}減ります。",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "太陽光${kwh} kWh（発電量の${quota}%）を系統に送りました。洗濯機と食洗機を昼に回せば無料で使えます。",
+  "Instead of the last cycle": "前回のサイクルの代わりに",
+  "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "タップした順に最大4つのデータ：カード下部の開始・時間・消費・費用の代わりに表示されます。ワット数を出さない機器向け — 浄水器のフィルターやリットル、オーブンの温度。何も選ばなければ前回のサイクルのままです。",
 });

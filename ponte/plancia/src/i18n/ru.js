@@ -8682,4 +8682,6 @@ export default Object.freeze({
   "What is always on": "Что всегда включено",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo} off the bill.": "Вы отдали в сеть ${kwh} кВт·ч солнца, ${quota}% выработки. Стиралка и посудомойка в полдень использовали бы его бесплатно: примерно на ${costo} меньше в счёте.",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "Вы отдали в сеть ${kwh} кВт·ч солнца, ${quota}% выработки. Стиралка и посудомойка в полдень использовали бы его бесплатно.",
+  "Instead of the last cycle": "Вместо последнего цикла",
+  "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "До четырёх показателей в порядке нажатия: они заменяют начало, длительность, расход и стоимость внизу карточки. Для приборов без данных о ваттах — фильтр и литры очистителя, температура духовки. Без выбора остаётся последний цикл.",
 });

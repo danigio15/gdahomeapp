@@ -5,6 +5,7 @@ import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
   CAMPO_COLORANO,
+  CAMPO_DATI_DEL_CICLO,
   CASELLE_CALDAIA,
   CASELLE_SOLARE,
   CASELLE_STUFA,
@@ -28,6 +29,7 @@ import {
   FINESTRA_ELETTRODOMESTICO,
   GRUPPI_DEL_SOLARE,
   GRUPPO_PELLET,
+  MASSIMO_DATI_DEL_CICLO,
   MASSIMO_PER_SEZIONE,
   NOME_SEZIONE,
   ORARI_AL_MASSIMO,
@@ -74,6 +76,7 @@ import {
   editedVehicle,
   editingKey,
   elencoColorano,
+  elencoDatiDelCiclo,
   entitaDelleCaldaie,
   entitaDelleStufe,
   entitaMie,
@@ -150,10 +153,11 @@ import {
   tesseraDellaChat,
   toccoDellInterruttore,
   ultimoMovimento,
+  valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-4XWLWVCT.js";
+} from "../../chunk-5IAKNZFP.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-RRFNOJXG.js";
+} from "../../chunk-LAZ23ZTO.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -604,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-UEZ73B6H.js";
+} from "../../chunk-SMH6FKHU.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -723,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-ELHS4YJ3.js";
+} from "../../chunk-MKZUO4OI.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -808,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-EDPBCASV.js";
+} from "../../chunk-BMMRUFRU.js";
 import {
   pivotKey
-} from "../../chunk-O3RPM4UW.js";
+} from "../../chunk-7PHTXPLY.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -6000,7 +6004,8 @@ var ELENCHI = Object.freeze([
   { campo: "device_entities", pulisci: null },
   { campo: "letture", pulisci: elencoLetture },
   { campo: "comandi", pulisci: elencoComandi },
-  { campo: CAMPO_COLORANO, pulisci: elencoColorano }
+  { campo: CAMPO_COLORANO, pulisci: elencoColorano },
+  { campo: CAMPO_DATI_DEL_CICLO, pulisci: elencoDatiDelCiclo }
 ]);
 function entitaDellApparecchio(apparecchio = {}) {
   const viste2 = /* @__PURE__ */ new Set();
@@ -7818,6 +7823,7 @@ var copy = () => ({
   temperature2: t("Temperatura 2", "Temperature 2"),
   left: t("RIMANENTI", "LEFT"),
   lastCycle: t("Ultimo ciclo", "Last cycle"),
+  dati: t("In breve", "At a glance"),
   start: t("Avvio", "Start"),
   duration: t("Durata", "Duration"),
   energy: t("Consumo", "Energy"),
@@ -8112,7 +8118,8 @@ function panelMarkup(model2, labels) {
   const parts = [];
   const ring = ringMarkup(model2, labels);
   const temperature = model2.temperature;
-  const showPower = !temperature && !model2.temperature2 || model2.mode === "running" || finiteOrNull(model2.watts) != null && model2.watts >= 10;
+  const potenzaMisurata = model2.powerDeclared !== false || model2.watts != null && finiteOrNull(model2.watts) != null;
+  const showPower = potenzaMisurata && (!temperature && !model2.temperature2 || model2.mode === "running" || finiteOrNull(model2.watts) != null && model2.watts >= 10);
   const meters = [];
   const strisciaTemperatura = (lettura4, etichetta3) => {
     const width = lettura4.fraction == null ? 0 : Math.round(lettura4.fraction * 100);
@@ -8136,18 +8143,29 @@ function panelMarkup(model2, labels) {
         <div class="dm-ap-bar${model2.mode === "running" ? " run" : ""}"><i style="width:${width}%"></i></div>
       </div>`);
   }
+  if (!ring && !meters.length) return "";
   return `<div class="dm-ap-panel${ring ? " has-ring" : ""}">${ring}<div class="dm-ap-meters">${meters.join("")}</div></div>`;
 }
 function cycleMarkup(model2, labels) {
   const cycle = model2.cycle || {};
-  const cell = (label, value) => `<div class="dm-ap-cycle-cell"><small>${esc(label)}</small><b>${esc(value || "—")}</b></div>`;
-  return `<div class="dm-ap-cycle${cycle.live ? " live" : ""}">
+  const cell = (label, value, proprio = false) => `<div class="dm-ap-cycle-cell"><small${proprio ? " data-dm-no-i18n" : ""}>${esc(label)}</small><b>${esc(value || "—")}</b></div>`;
+  const dati = Array.isArray(model2.dati) ? model2.dati : [];
+  if (dati.length) {
+    return `<div class="dm-ap-cycle dm-ap-dati" style="--dm-ap-celle:${dati.length}">
+      <span class="dm-ap-cycle-cap">${esc(labels.dati)}</span>
+      <div class="dm-ap-cycle-grid">
+        ${dati.map((dato2) => cell(dato2.label, dato2.value, true)).join("")}
+      </div>
+    </div>`;
+  }
+  const conConsumo = model2.cycleEnergy !== false;
+  return `<div class="dm-ap-cycle${cycle.live ? " live" : ""}"${conConsumo ? "" : ' style="--dm-ap-celle:2"'}>
       <span class="dm-ap-cycle-cap">${esc(labels.lastCycle)}</span>
       <div class="dm-ap-cycle-grid">
         ${cell(labels.start, cycle.startLabel)}
         ${cell(labels.duration, cycle.durationLabel)}
-        ${cell(labels.energy, cycle.energyLabel)}
-        ${cell(labels.cost, cycle.costLabel)}
+        ${conConsumo ? cell(labels.energy, cycle.energyLabel) : ""}
+        ${conConsumo ? cell(labels.cost, cycle.costLabel) : ""}
       </div>
     </div>`;
 }
@@ -8986,10 +9004,11 @@ function showcaseCss() {
 .dm-ap-cycle{margin:12px 13px 13px;padding:11px 13px 10px;border-radius:16px;background:var(--dm-soft)}
 .dm-ap-cycle-cap{display:block;margin-bottom:7px;font-size:9px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:var(--dm-dim)}
 .dm-ap-cycle.live .dm-ap-cycle-cap::after{content:"●";margin-left:6px;color:#22c55e;animation:dmDotBreathe 1.6s ease-in-out infinite}
-.dm-ap-cycle-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dm-ap-cycle-grid{display:grid;grid-template-columns:repeat(var(--dm-ap-celle,4),minmax(0,1fr));gap:8px}
 .dm-ap-cycle-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dm-ap-cycle-cell small{font-size:8.5px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:var(--dm-dim)}
 .dm-ap-cycle-cell b{font-size:11.5px;font-weight:850;letter-spacing:-.1px;overflow-wrap:break-word}
+.dm-ap-dati .dm-ap-cycle-cell small{letter-spacing:.3px;overflow-wrap:anywhere;line-height:1.2}
 /* alarm */
 .dm-appl-shell .dm-ap-card.has-alarm .dm-ap-chip{background:#fee2e2}
 /* off state visual mute (photos keep the reference full-color look) */
@@ -70583,6 +70602,54 @@ function wireColorano(modal, form) {
   });
   disegnaColorano(modal, form);
 }
+function datiDelCicloMarkup(device) {
+  return `<section class="ed-slot dm-appl-dati" data-appl-dati>
+    <span class="ed-slot-lbl">${t("Al posto dell'ultimo ciclo", "Instead of the last cycle")}</span>
+    <input type="hidden" name="${CAMPO_DATI_DEL_CICLO}" value="${esc(elencoDatiDelCiclo(device[CAMPO_DATI_DEL_CICLO]).join(","))}">
+    <div class="dm-appl-cmd-chips" data-appl-dati-voci></div>
+    <small>${t(
+    "Fino a quattro dati, nell'ordine in cui li tocchi: prendono il posto di avvio, durata, consumo e costo in fondo alla card. Serve agli apparecchi che i watt non li dichiarano — il filtro e i litri del depuratore, la temperatura del forno. Senza nessuna scelta resta l'ultimo ciclo.",
+    "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays."
+  )}</small>
+  </section>`;
+}
+function disegnaDatiDelCiclo(modal, form) {
+  const blocco2 = modal.querySelector("[data-appl-dati]");
+  if (!blocco2) return;
+  const states = allStates();
+  const values = Object.fromEntries(new FormData(form).entries());
+  const scelte4 = elencoDatiDelCiclo(values[CAMPO_DATI_DEL_CICLO]);
+  const voci3 = vociDellApparecchio(values);
+  const apparecchio = apparecchioDelleLetture(values, elencoLetture(values.letture));
+  const cassetto = blocco2.querySelector("[data-appl-dati-voci]");
+  if (!cassetto) return;
+  const pieno = scelte4.length >= MASSIMO_DATI_DEL_CICLO;
+  cassetto.innerHTML = voci3.length ? voci3.map((entity2) => {
+    const posto = scelte4.indexOf(entity2);
+    const scelta3 = posto >= 0;
+    const spento = !scelta3 && pieno;
+    const valore3 = valoreDelDato(states[entity2]);
+    return `<button type="button" class="dm-appl-cmd-chip dm-appl-dato" data-appl-dato="${esc(entity2)}"
+            data-on="${scelta3 ? "true" : "false"}" aria-pressed="${scelta3 ? "true" : "false"}"${spento ? " disabled" : ""}
+            title="${esc(entity2)}"><span>${esc(nomeAccantoAlDispositivo(entity2, apparecchio, states))}${valore3 !== "—" ? ` · ${esc(valore3)}` : ""}</span><i aria-hidden="true">${scelta3 ? posto + 1 : "○"}</i></button>`;
+  }).join("") : `<small class="dm-appl-cmd-vuoto">${esc(t("Niente da scegliere: l'apparecchio non ha ancora entità.", "Nothing to choose: the appliance has no entities yet."))}</small>`;
+}
+function wireDatiDelCiclo(modal, form) {
+  const blocco2 = modal.querySelector("[data-appl-dati]");
+  if (!blocco2) return;
+  const nascosto = form.elements[CAMPO_DATI_DEL_CICLO];
+  blocco2.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-appl-dato]");
+    if (!chip || chip.disabled) return;
+    event.preventDefault();
+    const entity2 = clean(chip.dataset.applDato);
+    const scelte4 = elencoDatiDelCiclo(nascosto.value);
+    const dopo = scelte4.includes(entity2) ? scelte4.filter((voce2) => voce2 !== entity2) : [...scelte4, entity2];
+    nascosto.value = elencoDatiDelCiclo(dopo).join(",");
+    disegnaDatiDelCiclo(modal, form);
+  });
+  disegnaDatiDelCiclo(modal, form);
+}
 function disegnaNascoste(modal, form) {
   const blocco2 = modal.querySelector("[data-appl-nascoste]");
   if (!blocco2) return;
@@ -70624,6 +70691,7 @@ function wireNascoste(modal, form) {
     }
     disegnaNascoste(modal, form);
     disegnaColorano(modal, form);
+    disegnaDatiDelCiclo(modal, form);
   };
   globalThis.addEventListener?.(EVENTO_CATALOGO, alCatalogo2, { signal: stacca.signal });
   disegnaNascoste(modal, form);
@@ -70791,6 +70859,7 @@ function openApplianceEditor(index) {
       ${lettureExtraMarkup(device)}
       ${nascosteMarkup(device)}
       ${coloranoMarkup(device)}
+      ${datiDelCicloMarkup(device)}
       ${cotturaMarkup(device, tipoDellaCucina({ visual_key: visual }))}
       ${cardFieldsMarkup(device)}
       <output data-error></output>
@@ -70806,6 +70875,7 @@ function openApplianceEditor(index) {
   wireLetture(modal, form);
   wireNascoste(modal, form);
   wireColorano(modal, form);
+  wireDatiDelCiclo(modal, form);
   wireCottura(modal, form);
   wireAvvisoDelCiclo(modal, form);
   modal.querySelector("[data-type-trigger]")?.addEventListener("click", () => {
@@ -70932,6 +71002,9 @@ function openApplianceEditor(index) {
     const colorano = elencoColorano(values.colorano);
     if (colorano.length) next[COLORANO_CAMPO] = colorano;
     else delete next[COLORANO_CAMPO];
+    const datiDelCiclo = elencoDatiDelCiclo(values[CAMPO_DATI_DEL_CICLO]);
+    if (datiDelCiclo.length) next[CAMPO_DATI_DEL_CICLO] = datiDelCiclo;
+    else delete next[CAMPO_DATI_DEL_CICLO];
     for (const casella7 of CASELLE_DELLA_COTTURA) {
       const scritto3 = clean(values[casella7]);
       if (scritto3) next[casella7] = scritto3;
@@ -71019,6 +71092,9 @@ function installStyles28() {
     .dm-appl-cmd-chip[data-genere="tendina"]{border-style:dashed!important}
     .dm-appl-cmd-proposte .dm-appl-cmd-chip{border-color:#0ea5e9!important;color:#0369a1!important}
     .dm-appl-cmd-vuoto{opacity:.75!important}
+    .dm-appl-dato[data-on="true"]{border-color:#16a34a!important;background:rgba(22,163,74,.1)!important}
+    .dm-appl-dato[data-on="true"]>i{opacity:1!important;color:#16a34a!important;font-weight:900!important}
+    .dm-appl-dato[disabled]{opacity:.45!important;cursor:default!important}
     .dm-appl-cmd-error:not(:empty){color:var(--error-color,#dc2626)!important;font-size:12px!important;font-weight:800!important}
     .dm-appliance-flow-suggestion{display:block!important;margin-top:3px!important;color:#16a34a!important;font-weight:750!important}
     .dm-appliance-flow-suggestion[hidden]{display:none!important}
@@ -106363,6 +106439,11 @@ var PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk butto
 var A2 = 'html[data-dm-aspetto="colori"]';
 var SCURO = '[data-theme="dark"]';
 var SEZ = "var(--dm-sez,22,163,74)";
+var TASTI_DI_TESTA = ":is(.ha-menu-btn,.dm-editor-entry,.status-pill)";
+var CARTE = ":is(.dm-lucip-card,.dm-cl-card,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
+var RIQUADRI = ":is(.dm-cl-kpi,.dm-cl-bulk,.dm-lucip-kpi,.dm-lucip-bulk)";
+var TESSERE = ":is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
+var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button)";
 var CSS4 = `
 /* ── il fondo: un velo del colore della sezione, niente macchie ── */
 ${A2} body,${A2} .animated-mesh-bg{
@@ -106404,6 +106485,20 @@ ${A2} .dm-asp-ogg{
 }
 ${A2}${SCURO} .dm-asp-ogg{background:rgba(255,255,255,.9)}
 ${A2} .dm-asp-ogg > svg{width:68%;height:68%;display:block}
+/* I numeri della pagina dentro la testata: grandi, bianchi, come su un
+   cartello. Sono gli stessi che la pagina scrive gia' sotto, ripresi qui. */
+${A2} .dm-asp-dati{
+  position:absolute;top:50%;transform:translateY(-50%);
+  right:calc(clamp(18px,3vw,34px) + clamp(76px,9vw,112px) + clamp(22px,3vw,44px));
+  display:flex;gap:clamp(18px,3vw,40px);pointer-events:none;
+}
+${A2} .dm-asp-dato{display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:#fff}
+${A2} .dm-asp-dato b{
+  font-family:'Oswald',system-ui,sans-serif;font-weight:600;font-size:clamp(30px,3.6vw,48px);
+  line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+${A2} .dm-asp-dato span{font-size:13px;font-weight:700;opacity:.88;white-space:nowrap}
+${A2} .dm-asp-dato + .dm-asp-dato{padding-left:clamp(18px,3vw,40px);border-left:1px solid rgba(255,255,255,.32)}
 
 /* ── Home: la testata verde, come le altre pagine nel loro colore ── */
 ${A2} body header:has(.brand-text){
@@ -106422,17 +106517,17 @@ ${A2} body header:has(.brand-text) .dm-orologio-ora{color:#fff !important;-webki
 ${A2} body header:has(.brand-text) .dm-testata-riga{
   background:rgba(255,255,255,.14) !important;border-color:rgba(255,255,255,.26) !important;box-shadow:none !important;
 }
-${A2} body header:has(.brand-text) :is(.ha-menu-btn,.dm-editor-entry,.status-pill){
+${A2} body header:has(.brand-text) ${TASTI_DI_TESTA}{
   background:rgba(255,255,255,.2) !important;border-color:rgba(255,255,255,.34) !important;
   color:#fff !important;box-shadow:none !important;
 }
 
 /* ── le schede: lo stesso taglio dappertutto, il bordo del colore di casa ── */
-${A2} :is(.dm-lucip-card,.dm-cl-card,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk){
+${A2} ${CARTE}{
   border-radius:20px !important;
   border-color:rgba(${SEZ},.22) !important;
 }
-${A2} :is(.dm-cl-kpi,.dm-cl-bulk,.dm-lucip-kpi,.dm-lucip-bulk){box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
+${A2} ${RIQUADRI}{box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
 
 /* ── i pulsanti scelti dentro la pagina: pieni del colore della sezione ── */
 ${A2} .sub-tab-btn.active{
@@ -106452,17 +106547,17 @@ ${A2}${SCURO} nav.tabs .tab.active{background:rgba(${SEZ},.24) !important}
 ${A2}${SCURO} nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ}) 55%,#fff) !important}
 
 /* ── Home: le tessere col velo della loro sezione, senza alone ── */
-${A2} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-alone{display:none !important}
-${A2} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile{
+${A2} ${TESSERE} .dm-tile-alone{display:none !important}
+${A2} ${TESSERE} .dm-tile{
   background:linear-gradient(160deg,color-mix(in srgb,var(--dm-widget-accent) 13%,var(--card-bg)),var(--card-bg) 70%) !important;
   border:1px solid color-mix(in srgb,var(--dm-widget-accent) 28%,transparent) !important;
   box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 24px -16px color-mix(in srgb,var(--dm-widget-accent) 70%,transparent) !important;
 }
-${A2} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-chip{
+${A2} ${TESSERE} .dm-tile-chip{
   background:color-mix(in srgb,var(--dm-widget-accent) 16%,var(--card-bg)) !important;
   border-color:color-mix(in srgb,var(--dm-widget-accent) 30%,transparent) !important;box-shadow:none !important;
 }
-${A2} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-label{
+${A2} ${TESSERE} .dm-tile-label{
   color:color-mix(in srgb,var(--dm-widget-accent) 72%,var(--text)) !important;
 }
 
@@ -106470,11 +106565,34 @@ ${A2} :is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup) .dm-tile-lab
 ${A2} .node-icon.dm-asp-nodo{display:flex;justify-content:center;font-size:0 !important}
 ${A2} .node-icon.dm-asp-nodo > svg{width:30px;height:30px}
 
+/* ── le scritte: i titoli nel carattere della casa, gli stati leggibili ── */
+/* I nomi delle zone sono titoli: il carattere delle testate, piu' grande. */
+${A2} .dm-lucip-room-name,${A2} #dm-widgets .dm-widgets-title{
+  font-family:'Oswald',system-ui,sans-serif !important;font-size:17px !important;font-weight:600 !important;
+  letter-spacing:.08em !important;color:var(--text) !important;
+}
+/* Gli stati erano maiuscoletti da nove pixel: si leggono come una frase. */
+${A2} .dm-lucip-state,${A2} .tapp-state{
+  text-transform:lowercase !important;letter-spacing:.01em !important;font-size:12px !important;
+  display:inline-block;
+}
+${A2} .dm-lucip-state::first-letter,${A2} .tapp-state::first-letter{text-transform:uppercase}
+${A2} .dm-cl-cap,${A2} .dm-tile-label,${A2} .dm-casa-coda,${A2} .cp-temp-current-lbl,${A2} .dm-trend-kicker{
+  letter-spacing:.06em !important;
+}
+${A2} .dm-tile-label{font-size:11px !important}
+
+/* ── Home sul computer: le tessere riempiono la riga ── */
+@media (min-width:761px){
+  ${A2} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
+  ${A2} body header:has(.brand-text) .dm-orologio-ora{font-size:44px !important}
+}
+
 /* ── i difetti ── */
 /* La luce spenta non ha il pallino arancione: a colpo d'occhio sembrava accesa. */
 ${A2} .dm-lucip-card:not(.is-on){--dm-light-segno:#94a3b8}
 /* Il Clima con un carattere solo per i suoi pulsanti. */
-${A2} .dm-cl-card :is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button){
+${A2} .dm-cl-card ${TASTI_DEL_CLIMA}{
   font-family:'Inter',system-ui,sans-serif !important;font-size:12px !important;font-weight:800 !important;
   letter-spacing:.08em !important;text-transform:uppercase !important;
 }
@@ -106482,8 +106600,15 @@ ${A2} .dm-cl-card :is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-c
 @media (max-width:760px){
   ${A2} body.dm-assist-galleggia nav.tabs .dm-nav-scroll{padding-right:64px !important}
 }
+@media (min-width:901px){
+  ${A2} body .dm-page-mast:has(> .dm-asp-dati){padding-right:clamp(380px,34vw,500px) !important}
+}
+@media (max-width:900px){
+  ${A2} .dm-asp-dati{display:none}
+}
 @media (max-width:560px){
-  ${A2} body .dm-page-mast{min-height:124px;padding-right:104px !important}
+  ${A2} body .dm-page-mast{min-height:124px;padding-right:96px !important}
+  ${A2} .dm-asp-ogg{width:64px;height:64px;right:16px}
 }
 `;
 function coloreDellaPaginaAttiva() {
@@ -106492,6 +106617,62 @@ function coloreDellaPaginaAttiva() {
   const tinta2 = testata4 ? String(testata4.style.getPropertyValue("--dm-mast-a") || "").trim() : "";
   return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(tinta2) ? tinta2 : COLORE_DI_CASA;
 }
+var DATI_DELLA_PAGINA = Object.freeze({
+  "page-luci": [{ numero: "[data-dm-lucip-summary] b", etichetta: "[data-dm-lucip-summary] span" }],
+  "page-clima": [
+    { numero: "[data-dm-cl-running]", etichetta: ".dm-cl-kpi:has([data-dm-cl-running]) > span" },
+    { numero: "[data-dm-cl-average]", etichetta: ".dm-cl-kpi:has([data-dm-cl-average]) > span" }
+  ],
+  "page-energy": [
+    { numero: "#v-home", etichetta: "#n-home .node-label" },
+    { numero: "#v-solar", etichetta: "#n-solar .node-label" }
+  ]
+});
+function testoDi(nodo4) {
+  return String(nodo4?.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+function datiDellaTestata(testata4) {
+  const pagina3 = testata4.closest(".page") || doc;
+  const id = testata4.getAttribute("data-dm-page-mast") || "";
+  const voci3 = [];
+  for (const { numero: numero52, etichetta: etichetta3 } of DATI_DELLA_PAGINA[id] || []) {
+    const nodo4 = pagina3.querySelector?.(numero52) || doc.querySelector(numero52);
+    const valore3 = testoDi(nodo4).split(" / ")[0];
+    if (!valore3 || valore3 === "—" || valore3 === "--°") continue;
+    const nome = testoDi(pagina3.querySelector?.(etichetta3) || doc.querySelector(etichetta3));
+    voci3.push({ valore: valore3, nome });
+  }
+  return voci3;
+}
+function scriviIDati(testata4) {
+  const voci3 = datiDellaTestata(testata4);
+  let posto = testata4.querySelector(":scope > .dm-asp-dati");
+  if (!voci3.length) {
+    posto?.remove();
+    return;
+  }
+  if (!posto) {
+    posto = doc.createElement("div");
+    posto.className = "dm-asp-dati";
+    posto.setAttribute("aria-hidden", "true");
+    testata4.appendChild(posto);
+  }
+  const firma2 = JSON.stringify(voci3);
+  if (posto.dataset.firma === firma2) return;
+  posto.dataset.firma = firma2;
+  posto.replaceChildren(
+    ...voci3.map(({ valore: valore3, nome }) => {
+      const dato2 = doc.createElement("span");
+      dato2.className = "dm-asp-dato";
+      const b = doc.createElement("b");
+      b.textContent = valore3;
+      const sotto = doc.createElement("span");
+      sotto.textContent = nome;
+      dato2.append(b, sotto);
+      return dato2;
+    })
+  );
+}
 function decora2() {
   if (!doc || state134.aspetto !== "colori") return;
   const html = doc.documentElement;
@@ -106499,11 +106680,12 @@ function decora2() {
   if (html.style.getPropertyValue("--dm-sez") !== tinta2) html.style.setProperty("--dm-sez", tinta2);
   for (const testata4 of doc.querySelectorAll(".dm-page-mast")) {
     const chiave2 = OGGETTO_DELLA_PAGINA2[testata4.getAttribute("data-dm-page-mast") || ""];
+    if (chiave2) scriviIDati(testata4);
     if (!chiave2 || testata4.querySelector(":scope > .dm-asp-ogg")) continue;
     const posto = doc.createElement("span");
     posto.className = "dm-asp-ogg";
     posto.setAttribute("aria-hidden", "true");
-    posto.innerHTML = oggettoWidget(chiave2);
+    posto.innerHTML = oggettoWidget(chiave2, "", `asp-mast-${chiave2}`);
     testata4.appendChild(posto);
   }
   for (const icona2 of doc.querySelectorAll(".node .node-icon:not(.dm-asp-nodo)")) {
@@ -106511,7 +106693,7 @@ function decora2() {
     if (!chiave2) continue;
     icona2.dataset.dmAspPrima = icona2.textContent;
     icona2.classList.add("dm-asp-nodo");
-    icona2.innerHTML = oggettoWidget(chiave2);
+    icona2.innerHTML = oggettoWidget(chiave2, "", `asp-nodo-${icona2.closest(".node")?.id || chiave2}`);
   }
   for (const tasto6 of doc.querySelectorAll(PULSANTI_CON_EMOJI)) {
     const primo = tasto6.firstChild;
@@ -106528,7 +106710,7 @@ function decora2() {
 function togli4() {
   if (!doc) return;
   doc.documentElement.style.removeProperty("--dm-sez");
-  for (const n of doc.querySelectorAll(".dm-asp-ogg")) n.remove();
+  for (const n of doc.querySelectorAll(".dm-asp-ogg, .dm-asp-dati")) n.remove();
   for (const icona2 of doc.querySelectorAll(".node-icon.dm-asp-nodo")) {
     icona2.textContent = icona2.dataset.dmAspPrima || "";
     delete icona2.dataset.dmAspPrima;

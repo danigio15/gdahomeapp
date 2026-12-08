@@ -8632,4 +8632,6 @@ export default Object.freeze({
   "What is always on": "항상 켜져 있는 것",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo} off the bill.": "태양광 ${kwh} kWh를 전력망에 보냈습니다. 생산량의 ${quota}%입니다. 세탁기와 식기세척기를 낮에 돌리면 무료로 쓸 수 있습니다: 요금이 약 ${costo} 줄어듭니다.",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "태양광 ${kwh} kWh를 전력망에 보냈습니다. 생산량의 ${quota}%입니다. 세탁기와 식기세척기를 낮에 돌리면 무료로 쓸 수 있습니다.",
+  "Instead of the last cycle": "지난 사이클 대신",
+  "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "누른 순서대로 최대 4개 데이터: 카드 아래의 시작, 시간, 소비, 비용 자리에 표시됩니다. 와트를 알려주지 않는 기기용 — 정수기의 필터와 리터, 오븐 온도. 아무것도 고르지 않으면 지난 사이클이 그대로입니다.",
 });

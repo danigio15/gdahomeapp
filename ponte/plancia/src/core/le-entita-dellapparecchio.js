@@ -31,6 +31,7 @@
 
 import { elencoComandi } from "./comandi-accanto.js";
 import { elencoColorano, CAMPO_COLORANO } from "./le-voci-che-colorano.js";
+import { elencoDatiDelCiclo, CAMPO_DATI_DEL_CICLO } from "./i-dati-al-posto-del-ciclo.js";
 import { elencoLetture } from "./letture-accanto.js";
 
 const clean = (valore) => String(valore ?? "").trim();
@@ -91,13 +92,14 @@ export const CASELLE_DELL_APPARECCHIO = Object.freeze([
 
 /* Le caselle che tengono un ELENCO di entità invece di una sola. `entities` e
  * `device_entities` sono quelle che arrivano dal legame con l'integrazione;
- * `letture`, `comandi` e `colorano` quelle scelte a mano. */
+ * `letture`, `comandi`, `colorano` e `dati_ciclo` quelle scelte a mano. */
 const ELENCHI = Object.freeze([
   { campo: "entities", pulisci: null },
   { campo: "device_entities", pulisci: null },
   { campo: "letture", pulisci: elencoLetture },
   { campo: "comandi", pulisci: elencoComandi },
   { campo: CAMPO_COLORANO, pulisci: elencoColorano },
+  { campo: CAMPO_DATI_DEL_CICLO, pulisci: elencoDatiDelCiclo },
 ]);
 
 /**

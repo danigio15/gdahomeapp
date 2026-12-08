@@ -8683,4 +8683,6 @@ export default Object.freeze({
   "What is always on": "Co zawsze jest włączone",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo} off the bill.": "Oddałeś do sieci ${kwh} kWh energii słonecznej, ${quota}% produkcji. Pralka i zmywarka w południe użyłyby jej za darmo: około ${costo} mniej na rachunku.",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "Oddałeś do sieci ${kwh} kWh energii słonecznej, ${quota}% produkcji. Pralka i zmywarka w południe użyłyby jej za darmo.",
+  "Instead of the last cycle": "Zamiast ostatniego cyklu",
+  "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "Do czterech danych, w kolejności dotknięć: zastępują start, czas, zużycie i koszt na dole karty. Dla urządzeń, które nie podają watów — filtr i litry oczyszczacza, temperatura piekarnika. Bez wyboru zostaje ostatni cykl.",
 });

@@ -135,6 +135,7 @@ const copy = () => ({
   temperature2: t("Temperatura 2", "Temperature 2"),
   left: t("RIMANENTI", "LEFT"),
   lastCycle: t("Ultimo ciclo", "Last cycle"),
+  dati: t("In breve", "At a glance"),
   start: t("Avvio", "Start"),
   duration: t("Durata", "Duration"),
   energy: t("Consumo", "Energy"),
@@ -568,10 +569,18 @@ function panelMarkup(model, labels) {
   const parts = [];
   const ring = ringMarkup(model, labels);
   const temperature = model.temperature;
+  /* Senza un sensore di potenza la striscia diceva «0 W» per sempre, anche
+   * con la cappa accesa: «nell'integrazione non ci sono i consumi e rimane
+   * sempre a 0». Un numero che non puo' cambiare non e' una misura. */
+  /* `powerDeclared` manca solo nei modelli costruiti altrove: li' si tiene la
+   * striscia di sempre. */
+  const potenzaMisurata =
+    model.powerDeclared !== false || (model.watts != null && finiteOrNull(model.watts) != null);
   const showPower =
-    (!temperature && !model.temperature2) ||
-    model.mode === "running" ||
-    (finiteOrNull(model.watts) != null && model.watts >= 10);
+    potenzaMisurata &&
+    ((!temperature && !model.temperature2) ||
+      model.mode === "running" ||
+      (finiteOrNull(model.watts) != null && model.watts >= 10));
   const meters = [];
   /* Due strisce quando le temperature sono due: un frigorifero con dentro il
    * congelatore e' due vani, e leggerne uno solo non dice come sta l'altro.
@@ -598,20 +607,36 @@ function panelMarkup(model, labels) {
         <div class="dm-ap-bar${model.mode === "running" ? " run" : ""}"><i style="width:${width}%"></i></div>
       </div>`);
   }
+  if (!ring && !meters.length) return "";
   return `<div class="dm-ap-panel${ring ? " has-ring" : ""}">${ring}<div class="dm-ap-meters">${meters.join("")}</div></div>`;
 }
 
 function cycleMarkup(model, labels) {
   const cycle = model.cycle || {};
-  const cell = (label, value) =>
-    `<div class="dm-ap-cycle-cell"><small>${esc(label)}</small><b>${esc(value || "—")}</b></div>`;
-  return `<div class="dm-ap-cycle${cycle.live ? " live" : ""}">
+  const cell = (label, value, proprio = false) =>
+    `<div class="dm-ap-cycle-cell"><small${proprio ? " data-dm-no-i18n" : ""}>${esc(label)}</small><b>${esc(value || "—")}</b></div>`;
+  /* I dati scelti da chi ha la casa prendono il posto del ciclo: il filtro del
+   * depuratore, i litri, la temperatura del forno. I nomi sono quelli delle
+   * entita', e non si traducono. */
+  const dati = Array.isArray(model.dati) ? model.dati : [];
+  if (dati.length) {
+    return `<div class="dm-ap-cycle dm-ap-dati" style="--dm-ap-celle:${dati.length}">
+      <span class="dm-ap-cycle-cap">${esc(labels.dati)}</span>
+      <div class="dm-ap-cycle-grid">
+        ${dati.map((dato) => cell(dato.label, dato.value, true)).join("")}
+      </div>
+    </div>`;
+  }
+  /* Senza niente che possa sapere il consumo restano l'avvio e la durata, che
+   * da acceso e spento si ricavano sempre. */
+  const conConsumo = model.cycleEnergy !== false;
+  return `<div class="dm-ap-cycle${cycle.live ? " live" : ""}"${conConsumo ? "" : ' style="--dm-ap-celle:2"'}>
       <span class="dm-ap-cycle-cap">${esc(labels.lastCycle)}</span>
       <div class="dm-ap-cycle-grid">
         ${cell(labels.start, cycle.startLabel)}
         ${cell(labels.duration, cycle.durationLabel)}
-        ${cell(labels.energy, cycle.energyLabel)}
-        ${cell(labels.cost, cycle.costLabel)}
+        ${conConsumo ? cell(labels.energy, cycle.energyLabel) : ""}
+        ${conConsumo ? cell(labels.cost, cycle.costLabel) : ""}
       </div>
     </div>`;
 }
@@ -1631,10 +1656,11 @@ function showcaseCss() {
 .dm-ap-cycle{margin:12px 13px 13px;padding:11px 13px 10px;border-radius:16px;background:var(--dm-soft)}
 .dm-ap-cycle-cap{display:block;margin-bottom:7px;font-size:9px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:var(--dm-dim)}
 .dm-ap-cycle.live .dm-ap-cycle-cap::after{content:"●";margin-left:6px;color:#22c55e;animation:dmDotBreathe 1.6s ease-in-out infinite}
-.dm-ap-cycle-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dm-ap-cycle-grid{display:grid;grid-template-columns:repeat(var(--dm-ap-celle,4),minmax(0,1fr));gap:8px}
 .dm-ap-cycle-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dm-ap-cycle-cell small{font-size:8.5px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:var(--dm-dim)}
 .dm-ap-cycle-cell b{font-size:11.5px;font-weight:850;letter-spacing:-.1px;overflow-wrap:break-word}
+.dm-ap-dati .dm-ap-cycle-cell small{letter-spacing:.3px;overflow-wrap:anywhere;line-height:1.2}
 /* alarm */
 .dm-appl-shell .dm-ap-card.has-alarm .dm-ap-chip{background:#fee2e2}
 /* off state visual mute (photos keep the reference full-color look) */

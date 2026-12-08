@@ -35,6 +35,12 @@ import { comandiVicini, elencoComandi, genereDelComando } from "../core/comandi-
 import { elencoLetture, eUnaLettura, lettureVicine } from "../core/letture-accanto.js";
 import { elencoNascoste } from "../core/le-voci-nascoste.js";
 import { elencoColorano } from "../core/le-voci-che-colorano.js";
+import {
+  CAMPO_DATI_DEL_CICLO,
+  MASSIMO_DATI_DEL_CICLO,
+  elencoDatiDelCiclo,
+  valoreDelDato,
+} from "../core/i-dati-al-posto-del-ciclo.js";
 import { nomeAccantoAlDispositivo } from "../core/nome-accanto-al-dispositivo.js";
 import {
   EVENTO_CATALOGO,
@@ -1281,6 +1287,74 @@ function wireColorano(modal, form) {
   disegnaColorano(modal, form);
 }
 
+/* Al posto dell'«Ultimo ciclo».
+ *
+ * «Su Grohe ci sono altri dati che potrebbero stare lì, tipo la rimanenza del
+ *  filtro, i litri consumati.» Un apparecchio che i watt non li dichiara ha
+ * il riquadro in fondo mezzo vuoto per sempre; qui chi ha la casa sceglie fino
+ * a quattro entità da metterci al loro posto, nell'ordine dei tocchi. Di serie
+ * non è scelta nessuna, e la card resta quella di sempre. La regola sta in
+ * `core/i-dati-al-posto-del-ciclo.js`; qui c'è solo il modo di premerla. */
+function datiDelCicloMarkup(device) {
+  return `<section class="ed-slot dm-appl-dati" data-appl-dati>
+    <span class="ed-slot-lbl">${t("Al posto dell'ultimo ciclo", "Instead of the last cycle")}</span>
+    <input type="hidden" name="${CAMPO_DATI_DEL_CICLO}" value="${esc(elencoDatiDelCiclo(device[CAMPO_DATI_DEL_CICLO]).join(","))}">
+    <div class="dm-appl-cmd-chips" data-appl-dati-voci></div>
+    <small>${t(
+      "Fino a quattro dati, nell'ordine in cui li tocchi: prendono il posto di avvio, durata, consumo e costo in fondo alla card. Serve agli apparecchi che i watt non li dichiarano — il filtro e i litri del depuratore, la temperatura del forno. Senza nessuna scelta resta l'ultimo ciclo.",
+      "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.",
+    )}</small>
+  </section>`;
+}
+
+function disegnaDatiDelCiclo(modal, form) {
+  const blocco = modal.querySelector("[data-appl-dati]");
+  if (!blocco) return;
+  const states = allStates();
+  const values = Object.fromEntries(new FormData(form).entries());
+  const scelte = elencoDatiDelCiclo(values[CAMPO_DATI_DEL_CICLO]);
+  const voci = vociDellApparecchio(values);
+  const apparecchio = apparecchioDelleLetture(values, elencoLetture(values.letture));
+  const cassetto = blocco.querySelector("[data-appl-dati-voci]");
+  if (!cassetto) return;
+  const pieno = scelte.length >= MASSIMO_DATI_DEL_CICLO;
+  cassetto.innerHTML = voci.length
+    ? voci
+        .map((entity) => {
+          const posto = scelte.indexOf(entity);
+          const scelta = posto >= 0;
+          const spento = !scelta && pieno;
+          const valore = valoreDelDato(states[entity]);
+          return `<button type="button" class="dm-appl-cmd-chip dm-appl-dato" data-appl-dato="${esc(entity)}"
+            data-on="${scelta ? "true" : "false"}" aria-pressed="${scelta ? "true" : "false"}"${spento ? " disabled" : ""}
+            title="${esc(entity)}"><span>${esc(nomeAccantoAlDispositivo(entity, apparecchio, states))}${valore !== "—" ? ` · ${esc(valore)}` : ""}</span><i aria-hidden="true">${scelta ? posto + 1 : "○"}</i></button>`;
+        })
+        .join("")
+    : `<small class="dm-appl-cmd-vuoto">${esc(t("Niente da scegliere: l'apparecchio non ha ancora entità.", "Nothing to choose: the appliance has no entities yet."))}</small>`;
+}
+
+function wireDatiDelCiclo(modal, form) {
+  const blocco = modal.querySelector("[data-appl-dati]");
+  if (!blocco) return;
+  const nascosto = form.elements[CAMPO_DATI_DEL_CICLO];
+  blocco.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-appl-dato]");
+    if (!chip || chip.disabled) return;
+    event.preventDefault();
+    const entity = clean(chip.dataset.applDato);
+    const scelte = elencoDatiDelCiclo(nascosto.value);
+    /* Il tocco ribalta, e l'ordine e' quello dei tocchi: togliendone uno, gli
+     * altri salgono di un posto. Niente si salva finche' non si preme il
+     * tasto della scheda. */
+    const dopo = scelte.includes(entity)
+      ? scelte.filter((voce) => voce !== entity)
+      : [...scelte, entity];
+    nascosto.value = elencoDatiDelCiclo(dopo).join(",");
+    disegnaDatiDelCiclo(modal, form);
+  });
+  disegnaDatiDelCiclo(modal, form);
+}
+
 function disegnaNascoste(modal, form) {
   const blocco = modal.querySelector("[data-appl-nascoste]");
   if (!blocco) return;
@@ -1352,6 +1426,7 @@ function wireNascoste(modal, form) {
     }
     disegnaNascoste(modal, form);
     disegnaColorano(modal, form);
+    disegnaDatiDelCiclo(modal, form);
   };
   globalThis.addEventListener?.(EVENTO_CATALOGO, alCatalogo, { signal: stacca.signal });
   disegnaNascoste(modal, form);
@@ -1568,6 +1643,7 @@ export function openApplianceEditor(index) {
       ${lettureExtraMarkup(device)}
       ${nascosteMarkup(device)}
       ${coloranoMarkup(device)}
+      ${datiDelCicloMarkup(device)}
       ${cotturaMarkup(device, tipoDellaCucina({ visual_key: visual }))}
       ${cardFieldsMarkup(device)}
       <output data-error></output>
@@ -1583,6 +1659,7 @@ export function openApplianceEditor(index) {
   wireLetture(modal, form);
   wireNascoste(modal, form);
   wireColorano(modal, form);
+  wireDatiDelCiclo(modal, form);
   wireCottura(modal, form);
   wireAvvisoDelCiclo(modal, form);
   modal.querySelector("[data-type-trigger]")?.addEventListener("click", () => {
@@ -1731,6 +1808,11 @@ export function openApplianceEditor(index) {
     const colorano = elencoColorano(values.colorano);
     if (colorano.length) next[COLORANO_CAMPO] = colorano;
     else delete next[COLORANO_CAMPO];
+    /* I dati al posto dell'ultimo ciclo, con la stessa regola: senza scelte il
+     * campo se ne va, e la card resta quella di sempre. */
+    const datiDelCiclo = elencoDatiDelCiclo(values[CAMPO_DATI_DEL_CICLO]);
+    if (datiDelCiclo.length) next[CAMPO_DATI_DEL_CICLO] = datiDelCiclo;
+    else delete next[CAMPO_DATI_DEL_CICLO];
     /* Le caselle della Cottura (#71): scritte si tengono, vuote se ne vanno —
      * un apparecchio senza cottura resta esattamente com'era. */
     for (const casella of CASELLE_DELLA_COTTURA) {
@@ -1832,6 +1914,9 @@ function installStyles() {
     .dm-appl-cmd-chip[data-genere="tendina"]{border-style:dashed!important}
     .dm-appl-cmd-proposte .dm-appl-cmd-chip{border-color:#0ea5e9!important;color:#0369a1!important}
     .dm-appl-cmd-vuoto{opacity:.75!important}
+    .dm-appl-dato[data-on="true"]{border-color:#16a34a!important;background:rgba(22,163,74,.1)!important}
+    .dm-appl-dato[data-on="true"]>i{opacity:1!important;color:#16a34a!important;font-weight:900!important}
+    .dm-appl-dato[disabled]{opacity:.45!important;cursor:default!important}
     .dm-appl-cmd-error:not(:empty){color:var(--error-color,#dc2626)!important;font-size:12px!important;font-weight:800!important}
     .dm-appliance-flow-suggestion{display:block!important;margin-top:3px!important;color:#16a34a!important;font-weight:750!important}
     .dm-appliance-flow-suggestion[hidden]{display:none!important}

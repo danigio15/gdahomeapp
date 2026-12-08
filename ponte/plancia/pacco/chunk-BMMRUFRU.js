@@ -1328,7 +1328,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "1.19.103", "dashboardVersion": "1.19.103", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-08T15:31:44+00:00", "commit": "bd47a1ea6932350314bf639a09641b5e8e1f0714", "assetHash": "a3e12b8727789362" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "1.19.103", "dashboardVersion": "1.19.103", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-08T16:20:44+00:00", "commit": "573853f3e441068cf811545e1ea3be6f65e24ee9", "assetHash": "279a3876c5c49a6b" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
@@ -4215,6 +4215,7 @@ function conIlFotovoltaico(impianto, acceso2) {
 }
 
 export {
+  umano,
   nomeAccantoAlDispositivo,
   partiDelComando,
   genereDelComando,

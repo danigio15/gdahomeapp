@@ -8696,4 +8696,6 @@ export default Object.freeze({
   "What is always on": "Wat altijd aan staat",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo} off the bill.": "Je gaf ${kwh} kWh zonnestroom aan het net, ${quota}% van wat je opwekte. Wasmachine en vaatwasser rond het middaguur zouden het gratis gebruiken: ongeveer ${costo} minder op de rekening.",
   "You gave ${kwh} kWh of sun to the grid, ${quota}% of what you made. Washer and dishwasher at midday would use it for free.": "Je gaf ${kwh} kWh zonnestroom aan het net, ${quota}% van wat je opwekte. Wasmachine en vaatwasser rond het middaguur zouden het gratis gebruiken.",
+  "Instead of the last cycle": "In plaats van de laatste cyclus",
+  "Up to four readings, in the order you tap them: they take the place of start, duration, energy and cost at the bottom of the card. It is for appliances that do not report watts — the purifier's filter and litres, the oven's temperature. With nothing picked, the last cycle stays.": "Tot vier gegevens, in de volgorde waarin je ze aantikt: ze komen in de plaats van start, duur, verbruik en kosten onderaan de kaart. Bedoeld voor apparaten die geen watt doorgeven — het filter en de liters van de waterfilter, de oventemperatuur. Zonder keuze blijft de laatste cyclus.",
 });
