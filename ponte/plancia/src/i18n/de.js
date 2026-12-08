@@ -8729,5 +8729,5 @@ export default Object.freeze({
   "Sent off": "Platzverweis",
   "Gentle": "Sanft",
   "Strong": "Stark",
-  "Standard": "Standard",
+  "Standard": "Normal",
 });

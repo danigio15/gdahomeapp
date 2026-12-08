@@ -8745,5 +8745,5 @@ export default Object.freeze({
   "Sent off": "Expulsé",
   "Gentle": "Douce",
   "Strong": "Forte",
-  "Standard": "Standard",
+  "Standard": "Normale",
 });
