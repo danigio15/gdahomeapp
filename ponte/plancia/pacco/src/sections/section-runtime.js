@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-A3PQLT44.js";
+} from "../../chunk-SIKMPYEE.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-CUDPR4B6.js";
+} from "../../chunk-CRHCVNDV.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-3WQ23TY7.js";
+} from "../../chunk-B7AUCJNA.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-LGAMREXN.js";
+} from "../../chunk-ZAFYGLXS.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-JNS5LTMK.js";
+} from "../../chunk-NGCDHDDR.js";
 import {
   pivotKey
 } from "../../chunk-7PHTXPLY.js";
@@ -106448,6 +106448,8 @@ var SCRITTE_DEL_CLIMA = ":is(.dm-cl-name,.dm-cl-meta,.dm-cl-target>b,.dm-cl-deg,
 var RIGHE_SOTTO_DELLA_TESSERA = ":is(.dm-tile-caption,.dm-tile-sotto)";
 var SCRITTE_DELLA_TESSERA = ":is(.dm-tile-label,.dm-tile-value,.dm-tile-unit,.dm-tile-caption,.dm-tile-sotto,.dm-tile-scroll)";
 var SCRITTE_DELLA_LUCE = ":is(strong,.dm-lucip-state,.dm-lucip-dim-head span,.dm-lucip-dim-head b)";
+var SCRITTE_DELLA_TAPPARELLA = ":is(.tapp-name,.tapp-state,.tapp-pos,.dm-tapp-title)";
+var SCRITTE_DEL_NODO = ":is(.node-label,span[id^='v-'])";
 var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button)";
 var CSS4 = `
 /* ── il fondo: un velo del colore della sezione, niente macchie ── */
@@ -106522,13 +106524,12 @@ ${A2} .sub-tab-btn{border-radius:999px !important}
 ${A2} .dm-asp-emoji{display:none !important}
 
 /* ── la barra in basso: la linguetta scelta nel colore della sua sezione ── */
-${A2} nav.tabs .tab.active{
-  background:rgba(${SEZ},.15) !important;box-shadow:inset 0 0 0 1px rgba(${SEZ},.3) !important;
+${A2} body nav.tabs .tab.active,${A2}${SCURO} body nav.tabs .tab.active{
+  background:rgb(${SEZ}) !important;box-shadow:0 10px 20px -12px rgb(${SEZ}) !important;
 }
-${A2} nav.tabs .tab.active .text{color:rgb(${SEZ}) !important;-webkit-text-fill-color:currentColor !important}
-${A2}:not(${SCURO}) nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ}) 78%,#000) !important}
-${A2}${SCURO} nav.tabs .tab.active{background:rgba(${SEZ},.24) !important}
-${A2}${SCURO} nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ}) 55%,#fff) !important}
+${A2} body nav.tabs .tab.active .text,${A2}${SCURO} body nav.tabs .tab.active .text{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
 
 /* ── Home: la tessera si accende del colore della sua sezione ──
    Spenta e' carta bianca con l'oggetto; accesa — luci accese, clima in
@@ -106644,6 +106645,77 @@ ${A2} .dm-cl-card.is-on .dm-cl-actions button{
   background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.32) !important;color:#fff !important;box-shadow:none !important;
 }
 ${A2} .dm-cl-card.is-on .dm-cl-actions button:last-child{background:#fff !important;color:rgb(var(--dm-cl-u)) !important}
+
+/* ── Finestre: la tapparella aperta e' piena del viola delle finestre ── */
+${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open){
+  background:rgb(${SEZ}) !important;border-color:transparent !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 18px 32px -18px rgb(${SEZ}) !important;
+}
+${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) ${SCRITTE_DELLA_TAPPARELLA}{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
+${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .tapp-state{
+  background:rgba(255,255,255,.2) !important;border-color:transparent !important;
+}
+${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .tapp-btn{
+  background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.3) !important;
+  color:#fff !important;box-shadow:none !important;
+}
+${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tw-umidita{
+  background:rgba(255,255,255,.14) !important;border-color:transparent !important;color:#fff !important;
+}
+
+${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tapp-bar *{
+  border-color:rgba(255,255,255,.4) !important;
+}
+${A2} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tapp-track{
+  background:rgba(255,255,255,.9) !important;opacity:1 !important;
+}
+${A2} body #page-tapparelle#page-tapparelle .dm-tapp-all[data-svc="open_cover"]{
+  background:rgb(${SEZ}) !important;color:#fff !important;
+}
+${A2} body #page-tapparelle#page-tapparelle .dm-tapp-bulk{border-radius:16px !important;overflow:hidden}
+${A2} body #page-tapparelle#page-tapparelle .dm-tapp-kpi b{
+  font-family:'Oswald',system-ui,sans-serif !important;font-size:20px !important;font-weight:600 !important;
+  color:color-mix(in srgb,rgb(${SEZ}) 80%,var(--text)) !important;
+}
+
+/* ── Stanze: la stanza con la luce accesa e' accesa anche lei ── */
+${A2} #page-stanze .dm-stanze-tessera{
+  border-radius:22px !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;
+  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;
+}
+${A2} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]){
+  background:#f59e0b !important;border-color:transparent !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 16px 30px -18px #f59e0b !important;
+}
+${A2} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]) .dm-stanze-tessera-nome{color:#1f1300 !important}
+${A2} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]) .dm-stanze-pill{
+  background:rgba(255,255,255,.34) !important;border-color:transparent !important;color:#1f1300 !important;
+}
+
+/* ── Energia: il cerchio dove passa corrente e' pieno del suo colore ── */
+${A2} #page-energy .flow-stage .node.active{
+  background:var(--n-color,#3b82f6) !important;border-color:transparent !important;
+}
+${A2} #page-energy .flow-stage .node.active ${SCRITTE_DEL_NODO}{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
+${A2} #page-energy .flow-stage .node.active .node-icon.dm-asp-nodo{
+  width:40px;height:40px;margin:2px auto;border-radius:50%;background:#fff;align-items:center;
+}
+${A2} #page-energy .flow-stage .node.active .node-icon.dm-asp-nodo > svg{width:26px;height:26px}
+
+/* ── i comandi per tutta la casa: «accendi» pieno, «spegni» quieto ── */
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk button:first-of-type,${A2} .dm-cl-bulk button[data-dm-cl-bulk="on"]{
+  background:rgb(${SEZ}) !important;color:#fff !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk button:first-of-type svg,${A2} .dm-cl-bulk button[data-dm-cl-bulk="on"] svg{color:#fff !important}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk,${A2} .dm-cl-bulk{border-radius:16px !important}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-count b,${A2} .dm-cl-kpi b{
+  font-family:'Oswald',system-ui,sans-serif !important;font-size:24px !important;font-weight:600 !important;
+  color:color-mix(in srgb,rgb(${SEZ}) 80%,var(--text)) !important;letter-spacing:.02em !important;
+}
 
 /* ── i riepiloghi in cima: una riga sola, piatta ── */
 ${A2} ${RIQUADRI}{

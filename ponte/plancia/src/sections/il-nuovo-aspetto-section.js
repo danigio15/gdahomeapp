@@ -128,6 +128,8 @@ const SCRITTE_DELLA_TESSERA =
   ":is(.dm-tile-label,.dm-tile-value,.dm-tile-unit,.dm-tile-caption,.dm-tile-sotto,.dm-tile-scroll)";
 const SCRITTE_DELLA_LUCE =
   ":is(strong,.dm-lucip-state,.dm-lucip-dim-head span,.dm-lucip-dim-head b)";
+const SCRITTE_DELLA_TAPPARELLA = ":is(.tapp-name,.tapp-state,.tapp-pos,.dm-tapp-title)";
+const SCRITTE_DEL_NODO = ":is(.node-label,span[id^='v-'])";
 const TASTI_DEL_CLIMA =
   ":is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button)";
 
@@ -204,13 +206,12 @@ ${A} .sub-tab-btn{border-radius:999px !important}
 ${A} .dm-asp-emoji{display:none !important}
 
 /* ── la barra in basso: la linguetta scelta nel colore della sua sezione ── */
-${A} nav.tabs .tab.active{
-  background:rgba(${SEZ},.15) !important;box-shadow:inset 0 0 0 1px rgba(${SEZ},.3) !important;
+${A} body nav.tabs .tab.active,${A}${SCURO} body nav.tabs .tab.active{
+  background:rgb(${SEZ}) !important;box-shadow:0 10px 20px -12px rgb(${SEZ}) !important;
 }
-${A} nav.tabs .tab.active .text{color:rgb(${SEZ}) !important;-webkit-text-fill-color:currentColor !important}
-${A}:not(${SCURO}) nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ}) 78%,#000) !important}
-${A}${SCURO} nav.tabs .tab.active{background:rgba(${SEZ},.24) !important}
-${A}${SCURO} nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ}) 55%,#fff) !important}
+${A} body nav.tabs .tab.active .text,${A}${SCURO} body nav.tabs .tab.active .text{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
 
 /* ── Home: la tessera si accende del colore della sua sezione ──
    Spenta e' carta bianca con l'oggetto; accesa — luci accese, clima in
@@ -326,6 +327,77 @@ ${A} .dm-cl-card.is-on .dm-cl-actions button{
   background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.32) !important;color:#fff !important;box-shadow:none !important;
 }
 ${A} .dm-cl-card.is-on .dm-cl-actions button:last-child{background:#fff !important;color:rgb(var(--dm-cl-u)) !important}
+
+/* ── Finestre: la tapparella aperta e' piena del viola delle finestre ── */
+${A} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open){
+  background:rgb(${SEZ}) !important;border-color:transparent !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 18px 32px -18px rgb(${SEZ}) !important;
+}
+${A} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) ${SCRITTE_DELLA_TAPPARELLA}{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
+${A} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .tapp-state{
+  background:rgba(255,255,255,.2) !important;border-color:transparent !important;
+}
+${A} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .tapp-btn{
+  background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.3) !important;
+  color:#fff !important;box-shadow:none !important;
+}
+${A} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tw-umidita{
+  background:rgba(255,255,255,.14) !important;border-color:transparent !important;color:#fff !important;
+}
+
+${A} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tapp-bar *{
+  border-color:rgba(255,255,255,.4) !important;
+}
+${A} body #page-tapparelle#page-tapparelle .tapp-card:has(.tapp-st-open) .dm-tapp-track{
+  background:rgba(255,255,255,.9) !important;opacity:1 !important;
+}
+${A} body #page-tapparelle#page-tapparelle .dm-tapp-all[data-svc="open_cover"]{
+  background:rgb(${SEZ}) !important;color:#fff !important;
+}
+${A} body #page-tapparelle#page-tapparelle .dm-tapp-bulk{border-radius:16px !important;overflow:hidden}
+${A} body #page-tapparelle#page-tapparelle .dm-tapp-kpi b{
+  font-family:'Oswald',system-ui,sans-serif !important;font-size:20px !important;font-weight:600 !important;
+  color:color-mix(in srgb,rgb(${SEZ}) 80%,var(--text)) !important;
+}
+
+/* ── Stanze: la stanza con la luce accesa e' accesa anche lei ── */
+${A} #page-stanze .dm-stanze-tessera{
+  border-radius:22px !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;
+  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;
+}
+${A} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]){
+  background:#f59e0b !important;border-color:transparent !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 16px 30px -18px #f59e0b !important;
+}
+${A} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]) .dm-stanze-tessera-nome{color:#1f1300 !important}
+${A} #page-stanze .dm-stanze-tessera:has([data-dm-stanza-pill="luci"]) .dm-stanze-pill{
+  background:rgba(255,255,255,.34) !important;border-color:transparent !important;color:#1f1300 !important;
+}
+
+/* ── Energia: il cerchio dove passa corrente e' pieno del suo colore ── */
+${A} #page-energy .flow-stage .node.active{
+  background:var(--n-color,#3b82f6) !important;border-color:transparent !important;
+}
+${A} #page-energy .flow-stage .node.active ${SCRITTE_DEL_NODO}{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
+${A} #page-energy .flow-stage .node.active .node-icon.dm-asp-nodo{
+  width:40px;height:40px;margin:2px auto;border-radius:50%;background:#fff;align-items:center;
+}
+${A} #page-energy .flow-stage .node.active .node-icon.dm-asp-nodo > svg{width:26px;height:26px}
+
+/* ── i comandi per tutta la casa: «accendi» pieno, «spegni» quieto ── */
+${A} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk button:first-of-type,${A} .dm-cl-bulk button[data-dm-cl-bulk="on"]{
+  background:rgb(${SEZ}) !important;color:#fff !important;
+}
+${A} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk button:first-of-type svg,${A} .dm-cl-bulk button[data-dm-cl-bulk="on"] svg{color:#fff !important}
+${A} ${PAGINE_DELLE_LUCI} .dm-lucip-bulk,${A} .dm-cl-bulk{border-radius:16px !important}
+${A} ${PAGINE_DELLE_LUCI} .dm-lucip-count b,${A} .dm-cl-kpi b{
+  font-family:'Oswald',system-ui,sans-serif !important;font-size:24px !important;font-weight:600 !important;
+  color:color-mix(in srgb,rgb(${SEZ}) 80%,var(--text)) !important;letter-spacing:.02em !important;
+}
 
 /* ── i riepiloghi in cima: una riga sola, piatta ── */
 ${A} ${RIQUADRI}{
