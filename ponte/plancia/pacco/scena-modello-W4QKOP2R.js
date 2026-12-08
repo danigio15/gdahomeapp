@@ -4,11 +4,11 @@ import {
   posaDelModello,
   puntoDelFile,
   puntoNelMondo
-} from "./chunk-2BMIZOEC.js";
+} from "./chunk-MPNBAR2R.js";
 import {
   creaLeScritte,
   installaLoStile
-} from "./chunk-E4VKJ5NC.js";
+} from "./chunk-JMQIPVY3.js";
 import {
   memoriaDelDispositivo,
   nucleiDelDispositivo,
@@ -21,7 +21,7 @@ import {
   entitaCandidate,
   entitaProposta,
   statoDelDispositivo
-} from "./chunk-JCQ73HYS.js";
+} from "./chunk-WMYDF2DB.js";
 import "./chunk-4JB7FPEY.js";
 
 // src/sections/casa-3d/scena-modello.js

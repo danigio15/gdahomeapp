@@ -4,9 +4,12 @@
  * le altre non hanno niente da farci. Dentro, in quest'ordine, quello che la
  * pagina mostra:
  *
- *   · la testata: accesa o no, il nome della casa, la riga sotto, il meteo;
+ *   · la testata: accesa o no, la stanza in cui sta, il nome della casa, la
+ *     riga sotto, il meteo;
  *   · i riquadri: quali, in che ordine, con che nome e che colore; per il
- *     cancello anche cosa apre e se chiede prima;
+ *     cancello anche cosa apre e se chiede prima, per una luce, una presa,
+ *     il clima, una tapparella o una scena cosa comandano. Con una stanza
+ *     scelta, un tasto li propone tutti da quello che la stanza contiene;
  *   · il fotovoltaico: le misure di adesso, di oggi e del mese;
  *   · le telecamere, coi nomi e — per il video WebRTC — lo stream di go2rtc;
  *   · l'antifurto: i modi fatti di interruttori, o una centrale vera.
@@ -17,13 +20,17 @@
  */
 import {
   CHIAVE_OCCHIO,
+  DOMINI_DEI_RIQUADRI,
   MODI_AL_MASSIMO,
   RIQUADRI_AL_MASSIMO,
   TELECAMERE_AL_MASSIMO,
   TIPI_DI_RIQUADRO,
+  conEntita,
   nuovoRiquadro,
   occhioPulito,
+  riquadriDallaStanza,
 } from "../core/colpo-d-occhio.js";
+import { roomPages } from "./rooms-page-section.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
 import { spostaNellaLista } from "./trascina-per-riordinare.js";
 import { premiumDellaCasa } from "./plancia-a-muro-section.js";
@@ -80,6 +87,7 @@ const DOMINI = {
     "light",
   ],
   apri: ["switch", "button", "input_button", "lock", "cover", "script", "input_boolean"],
+  ...DOMINI_DEI_RIQUADRI,
 };
 
 /* I disegni da cui scegliere per un modo dell'antifurto. */
@@ -150,7 +158,42 @@ const NOMI_DEI_TIPI = () => ({
   telecamere: t("Telecamere", "Cameras"),
   antifurto: t("Antifurto", "Alarm"),
   apri: t("Cancello o porta", "Gate or door"),
+  luce: t("Luce", "Light"),
+  presa: t("Presa", "Plug"),
+  clima: t("Clima", "Climate"),
+  tapparella: t("Tapparella", "Shutter"),
+  scena: t("Scena", "Scene"),
 });
+
+/* Le stanze configurate, per la tendina: quelle vere, senza il
+ * raccoglitore delle cose senza stanza. */
+function stanzeDiCasa() {
+  try {
+    return roomPages().filter((p) => !p.senzaStanza);
+  } catch (_errore) {
+    return [];
+  }
+}
+
+function stanzaMarkup(o) {
+  const stanze = stanzeDiCasa();
+  const scelta = stanze.find((p) => p.id === o.stanza);
+  const voci = [
+    `<option value="">${esc(t("— Tutta la casa —", "— Whole home —"))}</option>`,
+    ...stanze.map(
+      (p) =>
+        `<option value="${esc(p.id)}" ${p.id === o.stanza ? "selected" : ""}>${esc(p.name)}</option>`,
+    ),
+  ];
+  /* Una stanza scritta e poi cancellata dalla casa resta scelta: si vede. */
+  if (o.stanza && !scelta)
+    voci.push(
+      `<option value="${esc(o.stanza)}" selected>${esc(t("Stanza che non c'è più", "Room no longer there"))}</option>`,
+    );
+  return `<label class="dm-oc-ed-campo"><span class="dm-oc-ed-lbl">${esc(t("Stanza", "Room"))}</span>
+      <span class="ed-form-row"><select class="ed-input" data-dm-oc-campo="stanza" data-dm-oc-stanza>${voci.join("")}</select></span>
+    </label>`;
+}
 
 /* Le voci si trascinano anche dalla maniglia (#379): le frecce restano. */
 function elencoMarkup(dove, voci) {
@@ -183,7 +226,11 @@ function riquadriMarkup(o) {
               r.tipo === "apri"
                 ? `${campo(t("Cosa apre", "What it opens"), `riquadri.${i}.entita`, r.entita, { elenco: "apri", segnaposto: "switch.cancello" })}
                    ${spunta(t("Chiede conferma prima di aprire", "Asks before opening"), `riquadri.${i}.conferma`, r.conferma)}`
-                : ""
+                : conEntita(r.tipo)
+                  ? campo(t("Cosa comanda", "What it controls"), `riquadri.${i}.entita`, r.entita, {
+                      elenco: r.tipo,
+                    })
+                  : ""
             }
           </div>
         </div>
@@ -192,7 +239,19 @@ function riquadriMarkup(o) {
     )
     .join("");
   const pieno = o.riquadri.length >= RIQUADRI_AL_MASSIMO;
-  return `${voci ? elencoMarkup("riquadri", voci) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
+  const stanza = o.stanza ? stanzeDiCasa().find((p) => p.id === o.stanza) : null;
+  /* Con una stanza scelta: i tasti proposti da quello che ci sta dentro. */
+  const dallaStanza = stanza
+    ? `<div class="dm-oc-ed-stanza"><p class="dm-oc-ed-nota">${esc(
+        t(
+          `Riempi i riquadri con quello che c'è in ${stanza.name}: il clima, le luci, la tapparella, le prese. Fino a sei: su un pannello da 7–8 pollici stanno in due righe da tre.`,
+          `Fill the tiles with what is in ${stanza.name}: climate, lights, shutter, plugs. Up to six: on a 7–8 inch panel they sit in two rows of three.`,
+        ),
+      )}</p><button type="button" class="ed-btn-add" data-dm-oc-dalla-stanza>${esc(
+        t(`Riempi con ${stanza.name}`, `Fill from ${stanza.name}`),
+      )}</button></div>`
+    : "";
+  return `${dallaStanza}${voci ? elencoMarkup("riquadri", voci) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
     <div class="dm-oc-ed-tasti">${TIPI_DI_RIQUADRO.map(
       (tipo) =>
         `<button type="button" class="ed-btn-add" data-dm-oc-aggiungi="${tipo}" ${pieno ? "disabled" : ""}>+ ${esc(nomi[tipo])}</button>`,
@@ -343,6 +402,7 @@ function contenutoMarkup() {
         t("Pagina", "Page"),
         `${spunta(t("Accesa: questa plancia si apre a colpo d'occhio", "On: this dashboard opens at a glance"), "attiva", o.attiva)}
         <div class="dm-oc-ed-griglia">
+          ${stanzaMarkup(o)}
           ${campo(t("Nome della casa", "Home name"), "titolo", o.titolo, { segnaposto: t("Casa", "Home") })}
           ${campo(t("Riga sotto", "Subtitle"), "sottotitolo", o.sottotitolo)}
           ${campo(t("Meteo", "Weather"), "meteo", o.meteo, { elenco: "meteo", segnaposto: "weather.casa" })}
@@ -464,6 +524,35 @@ function onClick(event) {
       if (j < 0 || j >= elenco.length) return;
       [elenco[i], elenco[j]] = [elenco[j], elenco[i]];
     }
+    salva(config);
+    ridisegna();
+    return;
+  }
+  if (event.target.closest("[data-dm-oc-dalla-stanza]")) {
+    event.preventDefault();
+    const stanza = stanzeDiCasa().find((p) => p.id === config.stanza);
+    const proposti = stanza ? riquadriDallaStanza(stanza) : [];
+    if (!proposti.length) {
+      root.alert?.(
+        t(
+          "In questa stanza non c'è niente da comandare: assegnale luci, clima o tapparelle.",
+          "There is nothing to control in this room: assign it lights, climate or shutters.",
+        ),
+      );
+      return;
+    }
+    if (
+      config.riquadri.length &&
+      typeof root.confirm === "function" &&
+      !root.confirm(
+        t(
+          `Sostituire i ${config.riquadri.length} riquadri con i ${proposti.length} della stanza?`,
+          `Replace the ${config.riquadri.length} tiles with the room's ${proposti.length}?`,
+        ),
+      )
+    )
+      return;
+    config.riquadri = proposti;
     salva(config);
     ridisegna();
     return;
@@ -602,6 +691,9 @@ function installaLoStile() {
       #ed-body .dm-oc-ed-maniglia{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:16px}
       #ed-body .dm-oc-ed-frecce .ed-del[disabled]{opacity:.25;cursor:default}
       #ed-body .dm-oc-ed-tasti{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+      #ed-body .dm-oc-ed-stanza{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:14px;
+        background:color-mix(in srgb,#0ea5e9 8%,transparent);border:1px dashed color-mix(in srgb,#0ea5e9 45%,transparent)}
+      #ed-body .dm-oc-ed-stanza .dm-oc-ed-nota{flex:1 1 260px;margin:0}
       #ed-body .dm-oc-ed-tasti .ed-btn-add{flex:1 1 160px}
       #ed-body .dm-oc-ed-tasti .ed-btn-add[disabled]{opacity:.4;cursor:default}
       #ed-body .dm-oc-ed-premium{display:inline-block;margin-left:6px;font-size:9.5px;font-weight:900;letter-spacing:.08em;padding:2px 7px;border-radius:6px;

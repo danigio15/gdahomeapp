@@ -4,7 +4,25 @@ import {
 
 // src/core/colpo-d-occhio.js
 var CHIAVE_OCCHIO = "cd_occhio";
-var TIPI_DI_RIQUADRO = Object.freeze(["energia", "telecamere", "antifurto", "apri"]);
+var TIPI_DI_RIQUADRO = Object.freeze([
+  "energia",
+  "telecamere",
+  "antifurto",
+  "apri",
+  "luce",
+  "presa",
+  "clima",
+  "tapparella",
+  "scena"
+]);
+var TIPI_DI_PARTENZA = Object.freeze(["energia", "telecamere", "antifurto", "apri"]);
+var DOMINI_DEI_RIQUADRI = Object.freeze({
+  luce: ["light", "switch", "fan", "input_boolean"],
+  presa: ["switch", "input_boolean"],
+  clima: ["climate"],
+  tapparella: ["cover"],
+  scena: ["scene", "script", "button", "input_button", "automation"]
+});
 var RIQUADRI_AL_MASSIMO = 12;
 var TELECAMERE_AL_MASSIMO = 24;
 var MODI_AL_MASSIMO = 6;
@@ -12,7 +30,12 @@ var SERIE_DEI_RIQUADRI = Object.freeze({
   energia: { disegno: "solar", colore: "#f59e0b" },
   telecamere: { disegno: "camera", colore: "#06b6d4" },
   antifurto: { disegno: "security", colore: "#7c3aed" },
-  apri: { disegno: "gate", colore: "#059669" }
+  apri: { disegno: "gate", colore: "#059669" },
+  luce: { disegno: "lights", colore: "#eab308" },
+  presa: { disegno: "socket", colore: "#22c55e" },
+  clima: { disegno: "thermometer", colore: "#ef4444" },
+  tapparella: { disegno: "shutters", colore: "#0ea5e9" },
+  scena: { disegno: "scene", colore: "#ec4899" }
 });
 var COLORI_DEI_MODI = ["#7c3aed", "#f59e0b", "#06b6d4", "#e11d48", "#10b981", "#2563eb"];
 var clean = (valore) => String(valore ?? "").trim();
@@ -88,19 +111,23 @@ function riquadroPulito(grezzo = {}, indice = 0) {
   const tipo = TIPI_DI_RIQUADRO.includes(r.tipo) ? r.tipo : "";
   if (!tipo) return null;
   const serie = SERIE_DEI_RIQUADRI[tipo];
+  const domini = DOMINI_DEI_RIQUADRI[tipo];
+  const id = entita(r.entita);
   return {
     id: /^[a-z0-9_-]{1,24}$/i.test(clean(r.id)) ? clean(r.id) : `r${indice + 1}`,
     tipo,
     nome: testo(r.nome, 30),
     disegno: disegno(r.disegno, serie.disegno),
     colore: colore(r.colore, serie.colore),
-    /* Solo per «apri»: cosa si apre, e se chiede prima. */
-    entita: tipo === "apri" ? entita(r.entita) : "",
+    /* Per «apri» cosa si apre, e se chiede prima; per gli altri con
+     * un'entita' quella che comandano, del dominio giusto. */
+    entita: tipo === "apri" ? id : domini && domini.includes(dominio(id)) ? id : "",
     conferma: tipo === "apri" ? vero(r.conferma, false) : false
   };
 }
 var OCCHIO_VUOTO = Object.freeze({
   attiva: false,
+  stanza: "",
   titolo: "",
   sottotitolo: "",
   meteo: "",
@@ -143,6 +170,10 @@ function occhioPulito(input) {
   const centrale = entita(antifurto.centrale);
   return {
     attiva: vero(dentro.attiva, false),
+    /* La stanza in cui sta la pagina: il suo nome in cima, la sua
+     * temperatura, e da li' i riquadri proposti. Vuota, la pagina e' di
+     * tutta la casa, come prima. */
+    stanza: testo(dentro.stanza, 80),
     titolo: testo(dentro.titolo, 40),
     sottotitolo: testo(dentro.sottotitolo, 60),
     meteo: dominio(dentro.meteo) === "weather" ? entita(dentro.meteo) : "",
@@ -268,12 +299,12 @@ function servizioPerAprire(id) {
   if (d === "switch" || d === "input_boolean") return { domain: d, service: "turn_on" };
   return null;
 }
-function servizioDelModo(modo, acceso) {
+function servizioDelModo(modo, acceso2) {
   const id = entita(modo?.entita);
   const d = dominio(id);
   const data = { entity_id: id };
   if (d === "switch" || d === "input_boolean" || d === "light")
-    return { domain: d, service: acceso ? "turn_off" : "turn_on", data };
+    return { domain: d, service: acceso2 ? "turn_off" : "turn_on", data };
   if (d === "button" || d === "input_button") return { domain: d, service: "press", data };
   if (d === "script" || d === "scene") return { domain: d, service: "turn_on", data };
   if (d === "automation") return { domain: d, service: "trigger", data };
@@ -297,6 +328,136 @@ function modoInserito(modo, states = {}, modi = null) {
   if (!Array.isArray(modi)) return true;
   const primo = modi.find((m) => dettoInserito(m, states));
   return !primo || primo === modo;
+}
+var conEntita = (tipo) => tipo === "apri" || Boolean(DOMINI_DEI_RIQUADRI[tipo]);
+var TASTI_DELLA_STANZA = 6;
+var vociDelBlocco = (pagina, chiave2) => elenco(elenco(pagina?.blocchi).find((b) => b?.key === chiave2)?.voci);
+var entitaDellaVoce = (voce) => entita(voce?.entity || voce?.entities?.[0] || voce?.entity_id || voce?.id);
+function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
+  const proposti = [];
+  const viste = /* @__PURE__ */ new Set();
+  const metti = (tipo, voce, quante = quanti) => {
+    let messe = 0;
+    for (const v of voce) {
+      if (proposti.length >= quanti || messe >= quante) return;
+      const id = entitaDellaVoce(v);
+      if (!id || viste.has(id) || !DOMINI_DEI_RIQUADRI[tipo].includes(dominio(id))) continue;
+      viste.add(id);
+      proposti.push(nuovoRiquadro(tipo, { entita: id, nome: testo(v?.name || v?.nome, 30) }));
+      messe += 1;
+    }
+  };
+  metti("clima", vociDelBlocco(pagina, "clima"), 1);
+  metti("luce", vociDelBlocco(pagina, "luci"), 3);
+  metti("tapparella", vociDelBlocco(pagina, "coperture"), 1);
+  metti("presa", vociDelBlocco(pagina, "prese"), 1);
+  metti("scena", vociDelBlocco(pagina, "altro"), 1);
+  metti("luce", vociDelBlocco(pagina, "luci"));
+  metti("tapparella", vociDelBlocco(pagina, "coperture"));
+  metti("presa", vociDelBlocco(pagina, "prese"));
+  return proposti;
+}
+function colonneDeiRiquadri(quanti) {
+  return [3, 5, 6, 9].includes(Number(quanti)) ? 3 : 4;
+}
+var acceso = (s) => {
+  const v = clean(s?.state).toLowerCase();
+  if (MUTI.has(v)) return null;
+  return v === "on" || v === "open" || v === "opening" || v === "heat" || v === "cool";
+};
+function statoDelRiquadro(r, states = {}) {
+  const id = entita(r?.entita);
+  const s = states?.[id];
+  if (!id) return { configurato: false };
+  if (!s || MUTI.has(clean(s.state).toLowerCase())) return { configurato: true, muto: true };
+  const a = s.attributes || {};
+  if (r.tipo === "luce" || r.tipo === "presa") {
+    const su = acceso(s);
+    const luminosita = Number(a.brightness);
+    return {
+      configurato: true,
+      acceso: Boolean(su),
+      percento: su && Number.isFinite(luminosita) && dominio(id) === "light" ? Math.max(1, Math.round(luminosita / 255 * 100)) : null
+    };
+  }
+  if (r.tipo === "clima") {
+    const c = climaDi(id, states);
+    return { configurato: true, acceso: c.modo !== "off", ...c };
+  }
+  if (r.tipo === "tapparella") {
+    const posizione = Number(a.current_position);
+    return {
+      configurato: true,
+      acceso: false,
+      aperta: clean(s.state) === "open" || clean(s.state) === "opening",
+      inMoto: clean(s.state) === "opening" || clean(s.state) === "closing",
+      posizione: Number.isFinite(posizione) ? Math.round(posizione) : null
+    };
+  }
+  return { configurato: true, acceso: false };
+}
+var finito = (v) => v === null || v === void 0 || v === "" ? null : Number(v);
+var numeroFinito = (v) => Number.isFinite(finito(v)) ? finito(v) : null;
+function climaDi(id, states = {}) {
+  const s = states?.[entita(id)];
+  const a = s?.attributes || {};
+  const passo = numeroFinito(a.target_temp_step) || (a.temperature_unit === "°F" ? 1 : 0.5);
+  return {
+    attuale: numeroFinito(a.current_temperature),
+    obiettivo: numeroFinito(a.temperature),
+    minimo: numeroFinito(a.min_temp) ?? 7,
+    massimo: numeroFinito(a.max_temp) ?? 35,
+    passo,
+    modo: clean(s?.state).toLowerCase(),
+    modi: elenco(a.hvac_modes).map((m) => clean(m).toLowerCase()).filter(Boolean),
+    azione: clean(a.hvac_action).toLowerCase(),
+    umidita: numeroFinito(a.current_humidity)
+  };
+}
+function servizioDelRiquadro(r) {
+  const id = entita(r?.entita);
+  const d = dominio(id);
+  if (!id) return null;
+  const data = { entity_id: id };
+  if (r.tipo === "luce" || r.tipo === "presa") {
+    if (d === "input_boolean") return { domain: d, service: "toggle", data };
+    if (["light", "switch", "fan"].includes(d)) return { domain: d, service: "toggle", data };
+    return null;
+  }
+  if (r.tipo === "scena") {
+    if (d === "button" || d === "input_button") return { domain: d, service: "press", data };
+    if (d === "automation") return { domain: d, service: "trigger", data };
+    if (d === "scene" || d === "script") return { domain: d, service: "turn_on", data };
+  }
+  return null;
+}
+function servizioDelClima(id, states = {}, verso = 1) {
+  const c = climaDi(id, states);
+  const da = c.obiettivo ?? c.attuale;
+  if (da === null || !entita(id)) return null;
+  const grezza = da + Math.sign(verso) * c.passo;
+  const tonda = Math.round(grezza / c.passo) * c.passo;
+  const temperatura = Math.min(c.massimo, Math.max(c.minimo, Number(tonda.toFixed(2))));
+  return {
+    domain: "climate",
+    service: "set_temperature",
+    data: { entity_id: entita(id), temperature: temperatura },
+    temperatura
+  };
+}
+function servizioDelModoDelClima(id, modo) {
+  const m = clean(modo).toLowerCase();
+  if (!entita(id) || !/^[a-z_]{2,20}$/.test(m)) return null;
+  return {
+    domain: "climate",
+    service: "set_hvac_mode",
+    data: { entity_id: entita(id), hvac_mode: m }
+  };
+}
+function servizioDellaTapparella(id, gesto) {
+  const servizio = { su: "open_cover", ferma: "stop_cover", giu: "close_cover" }[gesto];
+  if (!entita(id) || !servizio || dominio(id) !== "cover") return null;
+  return { domain: "cover", service: servizio, data: { entity_id: entita(id) } };
 }
 
 // src/core/casa-3d.js
@@ -984,17 +1145,28 @@ function cosaFareDelVideo(finestra, inPagina, guardabili) {
 export {
   CHIAVE_OCCHIO,
   TIPI_DI_RIQUADRO,
+  DOMINI_DEI_RIQUADRI,
   RIQUADRI_AL_MASSIMO,
   TELECAMERE_AL_MASSIMO,
   MODI_AL_MASSIMO,
   entita,
   occhioPulito,
   nuovoRiquadro,
+  numeroDi,
   flussoDellEnergia,
   periodiDellEnergia,
   servizioPerAprire,
   servizioDelModo,
   modoInserito,
+  conEntita,
+  riquadriDallaStanza,
+  colonneDeiRiquadri,
+  statoDelRiquadro,
+  climaDi,
+  servizioDelRiquadro,
+  servizioDelClima,
+  servizioDelModoDelClima,
+  servizioDellaTapparella,
   CHIAVE_CASA3D,
   PIANI_AL_MASSIMO,
   PASSO_SALVATO,

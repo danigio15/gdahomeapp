@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-FMMSNRV7.js";
+} from "../../chunk-6BVJ7IXA.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-Z5YIHYLD.js";
+} from "../../chunk-PO35QAAV.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -603,7 +603,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-RZVV2MNF.js";
+} from "../../chunk-XY363JH3.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -721,7 +721,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-YAOWJKPB.js";
+} from "../../chunk-CI3ZYD4E.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -806,17 +806,17 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-VSU6AE32.js";
+} from "../../chunk-DDAE765U.js";
 import {
   pivotKey
-} from "../../chunk-RYPXAZZ7.js";
+} from "../../chunk-YZR4IOLH.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
   controllaIlModello,
   troppoPerQuestoDispositivo,
   unitaProbabili
-} from "../../chunk-2BMIZOEC.js";
+} from "../../chunk-MPNBAR2R.js";
 import {
   ATTESA_DEL_RITORNO_MS,
   CHIAVE_NOMI_CASA3D,
@@ -834,6 +834,7 @@ import {
   CHIAVE_CASA3D,
   CHIAVE_OCCHIO,
   DISPOSITIVI_3D,
+  DOMINI_DEI_RIQUADRI,
   MODI_AL_MASSIMO,
   PASSO_SALVATO,
   PIANI_AL_MASSIMO,
@@ -844,7 +845,10 @@ import {
   azioneDelTocco,
   casa3dPulita,
   casaDelModello,
+  climaDi,
+  colonneDeiRiquadri,
   comprimiGriglia,
+  conEntita,
   contaCollegati,
   cosaFareDelVideo,
   entita,
@@ -853,15 +857,22 @@ import {
   espandiGriglia,
   flussoDellEnergia,
   modoInserito,
+  numeroDi,
   nuovoRiquadro,
   occhioPulito,
   periodiDellEnergia,
   ricampiona,
+  riquadriDallaStanza,
+  servizioDelClima,
   servizioDelModo,
+  servizioDelModoDelClima,
+  servizioDelRiquadro,
+  servizioDellaTapparella,
   servizioPerAprire,
   statoDelDispositivo,
+  statoDelRiquadro,
   usaIlModello
-} from "../../chunk-JCQ73HYS.js";
+} from "../../chunk-WMYDF2DB.js";
 import {
   ilCodiceCombacia,
   normalizzaIlCodice,
@@ -46428,12 +46439,12 @@ function coversModel(states) {
   }).filter(Boolean).sort((a, b) => Number(b.open) - Number(a.open));
   if (!rows.length) return null;
   const { alzate, aperte, soloMotori, miste, insieme: insieme3, contate, tutte } = contoDelleAperture(rows);
-  const stanzeDiCasa5 = root.getStanze?.() || readJson("cd_stanze", []);
+  const stanzeDiCasa6 = root.getStanze?.() || readJson("cd_stanze", []);
   const sogliaDiCasa2 = readJson(CHIAVE_SOGLIA_UMIDITA, null);
   const umiditaFuori = stateOf(states, "dm.home_meteo_umidita")?.state ?? null;
   const daArieggiare = finestreDaArieggiare(
     rows.map((riga4) => {
-      const stanza2 = stanzaDiUnaFinestra(riga4.config, stanzeDiCasa5);
+      const stanza2 = stanzaDiUnaFinestra(riga4.config, stanzeDiCasa6);
       return {
         nome: riga4.name,
         stanza: clean(stanza2?.name),
@@ -57988,9 +57999,9 @@ function toccoCaldoTermostato(entity2) {
     if (!Array.isArray(passi) || !passi.length)
       passi = [{ service: "set_hvac_mode", data: { hvac_mode: "heat" } }];
     passi.forEach((passo, indice) => {
-      const manda2 = () => chiamaClima(entity2, passo.service, passo.data);
-      if (indice === 0) manda2();
-      else root.setTimeout?.(manda2, indice * 700);
+      const manda3 = () => chiamaClima(entity2, passo.service, passo.data);
+      if (indice === 0) manda3();
+      else root.setTimeout?.(manda3, indice * 700);
     });
   }
   root.setTimeout?.(() => root.renderQuickClima?.(), 500);
@@ -102916,7 +102927,7 @@ function nomeDellAuto(car, indice = 0) {
 function statoDi6(id) {
   return id ? allStates()?.[id] || null : null;
 }
-function numeroDi(stato) {
+function numeroDi2(stato) {
   const n = Number.parseFloat(String(stato?.state ?? "").replace(",", "."));
   return Number.isFinite(n) ? n : null;
 }
@@ -102927,12 +102938,12 @@ function accesoDi(stato) {
   return null;
 }
 function wattDi2(stato) {
-  const n = numeroDi(stato);
+  const n = numeroDi2(stato);
   if (n === null) return null;
   return /^kw$/i.test(String(stato?.attributes?.unit_of_measurement ?? "").trim()) ? n * 1e3 : n;
 }
 function gradiDi2(stato) {
-  const n = numeroDi(stato);
+  const n = numeroDi2(stato);
   if (n === null) return null;
   return /f$/i.test(String(stato?.attributes?.unit_of_measurement ?? "").trim()) ? Math.round((n - 32) * 5 / 9 * 10) / 10 : n;
 }
@@ -102952,9 +102963,9 @@ function datiDellAuto(car) {
   const auto = leAuto();
   const uid = car?.[VEHICLE_KEY_FIELD] || "";
   const inUso = !profiles().length || uid === (activeVehicle()?.[VEHICLE_KEY_FIELD] || "");
-  const carica2 = numeroDi(statoDi6(vehicleBatteryEntity(car)));
-  const autonomia = numeroDi(statoDi6(entitaDi3(car, "dm.ev_autonomia", inUso)));
-  const obiettivo = numeroDi(statoDi6(entitaDi3(car, "dm.ev_target_soc", inUso)));
+  const carica2 = numeroDi2(statoDi6(vehicleBatteryEntity(car)));
+  const autonomia = numeroDi2(statoDi6(entitaDi3(car, "dm.ev_autonomia", inUso)));
+  const obiettivo = numeroDi2(statoDi6(entitaDi3(car, "dm.ev_target_soc", inUso)));
   const potenzaPropria = statoDi6(entitaDi3(car, "dm.ev_potenza_ricarica", inUso));
   let kw = inKilowatt(potenzaPropria?.state, potenzaPropria?.attributes?.unit_of_measurement);
   let inCarica = false;
@@ -129164,16 +129175,38 @@ function meteoDiQui(occhio2, states) {
   const id = occhio2.meteo || Object.keys(states || {}).find((e) => e.startsWith("weather.")) || "";
   return id ? { id, stato: states[id] } : null;
 }
+function stanzaDellOcchio(occhio2) {
+  if (!occhio2?.stanza) return null;
+  try {
+    return roomPages().find((p) => !p.senzaStanza && p.id === occhio2.stanza) || null;
+  } catch (_errore) {
+    return null;
+  }
+}
+function stanzaIcona(stanza2) {
+  return `<span class="oc-testa-stanza">${esc(roomGlyph(stanza2?.icon) || "🏠")}</span>`;
+}
+function rigaDellaStanza(stanza2, states) {
+  if (!stanza2) return "";
+  const gradi10 = numeroDi(states, stanza2.temp);
+  const umidita = numeroDi(states, stanza2.hum);
+  const pezzi2 = [];
+  if (gradi10 !== null) pezzi2.push(`🌡 ${numero46(gradi10, 1)}°`);
+  if (umidita !== null) pezzi2.push(`💧 ${numero46(umidita)}%`);
+  return pezzi2.join("  ·  ");
+}
 function testataMarkup2(occhio2, admin) {
-  const nome = occhio2.titolo || clean(root.__HASS__?.config?.location_name) || t("Casa", "Home");
+  const stanza2 = stanzaDellOcchio(occhio2);
+  const nome = occhio2.titolo || stanza2?.name || clean(root.__HASS__?.config?.location_name) || t("Casa", "Home");
+  const riga4 = occhio2.sottotitolo || rigaDellaStanza(stanza2, allStates() || {}) || t("Casa a colpo d'occhio", "Home at a glance");
   const adesso2 = /* @__PURE__ */ new Date();
   const collegata = Object.keys(allStates() || {}).length > 0;
   return `<div class="oc-testa">
       <button type="button" class="oc-menu" data-oc="menu" aria-label="${esc(t("Apri il menu", "Open menu"))}"><span></span><span></span><span></span></button>
-      <span class="oc-testa-ic" aria-hidden="true">${segno3("home", 32)}</span>
+      <span class="oc-testa-ic" aria-hidden="true">${stanza2 ? stanzaIcona(stanza2) : segno3("home", 32)}</span>
       <div class="oc-testa-testo">
         <h1>${esc(nome)}</h1>
-        <p>${esc(occhio2.sottotitolo || t("Casa a colpo d'occhio", "Home at a glance"))}</p>
+        <p data-oc-riga-stanza="${Boolean(stanza2)}">${esc(riga4)}</p>
       </div>
       <div class="oc-testa-stato">
         <span class="oc-pill" data-su="${collegata}"><i aria-hidden="true"></i>${esc(
@@ -129269,6 +129302,26 @@ function sottoDelRiquadro(r, occhio2, states) {
     if (!r.entita) return t("Da scegliere", "To set up");
     return clean(states?.[r.entita]?.state) === "on" ? t("In funzione", "Running") : t("Tocca per aprire", "Tap to open");
   }
+  const st = statoDelRiquadro(r, states);
+  if (!st.configurato) return t("Da scegliere", "To set up");
+  if (st.muto) return t("Non risponde", "Not responding");
+  if (r.tipo === "luce" || r.tipo === "presa") {
+    if (!st.acceso) return t("Spenta", "Off");
+    return st.percento !== null ? t(`Accesa · ${st.percento}%`, `On · ${st.percento}%`) : t("Accesa", "On");
+  }
+  if (r.tipo === "clima") {
+    if (st.modo === "off")
+      return st.attuale !== null ? t(`Spento · ${numero46(st.attuale, 1)}°`, `Off · ${numero46(st.attuale, 1)}°`) : t("Spento", "Off");
+    const ora6 = st.attuale !== null ? `${numero46(st.attuale, 1)}°` : "—";
+    return st.obiettivo !== null ? `${ora6} → ${numero46(st.obiettivo, 1)}°` : ora6;
+  }
+  if (r.tipo === "tapparella") {
+    if (st.inMoto) return t("In movimento", "Moving");
+    if (st.posizione !== null && st.posizione > 0 && st.posizione < 100)
+      return t(`Aperta al ${st.posizione}%`, `Open ${st.posizione}%`);
+    return st.aperta ? t("Aperta", "Open") : t("Chiusa", "Closed");
+  }
+  if (r.tipo === "scena") return t("Tocca per avviare", "Tap to run");
   return "";
 }
 function nomeDelRiquadro(r) {
@@ -129277,10 +129330,20 @@ function nomeDelRiquadro(r) {
     energia: t("Fotovoltaico", "Solar"),
     telecamere: t("Telecamere", "Cameras"),
     antifurto: t("Antifurto", "Alarm"),
-    apri: t("Cancello", "Gate")
+    apri: t("Cancello", "Gate"),
+    luce: t("Luce", "Light"),
+    presa: t("Presa", "Plug"),
+    clima: t("Clima", "Climate"),
+    tapparella: t("Tapparella", "Shutter"),
+    scena: t("Scena", "Scene")
   }[r.tipo];
 }
 function riquadroAcceso(r, occhio2, states) {
+  if (r.tipo === "luce" || r.tipo === "presa") return statoDelRiquadro(r, states).acceso === true;
+  if (r.tipo === "clima") {
+    const st = statoDelRiquadro(r, states);
+    return st.acceso === true && st.modo !== "off";
+  }
   if (r.tipo !== "antifurto") return false;
   const a = occhio2.antifurto;
   if (a.modi.some((m) => modoInserito(m, states, a.modi))) return true;
@@ -129292,7 +129355,7 @@ function riquadriMarkup(occhio2, states) {
       t("Nessun riquadro: aggiungili dal Config.", "No tiles: add them from the Config.")
     )}</p>`;
   return `<h2 class="oc-titolo">${esc(t("Azioni rapide", "Quick actions"))}</h2>
-    <div class="oc-riquadri">${occhio2.riquadri.map(
+    <div class="oc-riquadri" data-colonne="${colonneDeiRiquadri(occhio2.riquadri.length)}">${occhio2.riquadri.map(
     (r) => `<button type="button" class="oc-riquadro" data-oc="riquadro" data-oc-id="${esc(r.id)}"
           data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio2, states)}" style="--oc:${esc(r.colore)}">
           <span class="oc-riquadro-ic" aria-hidden="true">${segno3(r.disegno, 34)}</span>
@@ -129552,7 +129615,67 @@ function finestraDiAdesso(occhio2, states) {
   if (f.tipo === "telecamera") return telecameraFinestra(occhio2);
   if (f.tipo === "antifurto") return antifurtoFinestra(occhio2, states);
   if (f.tipo === "codice") return codiceFinestra(occhio2);
+  if (f.tipo === "clima") return climaFinestra(occhio2, states);
+  if (f.tipo === "tapparella") return tapparellaFinestra(occhio2, states);
   return "";
+}
+var riquadroDellaFinestra = (occhio2) => occhio2.riquadri.find((x) => x.id === state173.finestra?.id) || null;
+var NOMI_DEI_MODI_DEL_CLIMA = () => ({
+  off: t("Spento", "Off"),
+  heat: t("Caldo", "Heat"),
+  cool: t("Freddo", "Cool"),
+  auto: t("Auto", "Auto"),
+  heat_cool: t("Caldo e freddo", "Heat/cool"),
+  dry: t("Deumidifica", "Dry"),
+  fan_only: t("Ventola", "Fan")
+});
+var SEGNI_DEI_MODI_DEL_CLIMA = {
+  off: "⏻",
+  heat: "🔥",
+  cool: "❄️",
+  auto: "♻️",
+  heat_cool: "🌗",
+  dry: "💧",
+  fan_only: "🌀"
+};
+function climaFinestra(occhio2, states) {
+  const r = riquadroDellaFinestra(occhio2);
+  if (!r) return "";
+  const c = climaDi(r.entita, states);
+  const nomi = NOMI_DEI_MODI_DEL_CLIMA();
+  const gradi10 = (v) => v === null ? "—" : `${numero46(v, 1)}°`;
+  const azione = c.azione === "heating" ? t("Sta scaldando", "Heating") : c.azione === "cooling" ? t("Sta raffreddando", "Cooling") : c.modo === "off" ? t("Spento", "Off") : t("In attesa", "Idle");
+  const corpo6 = `<div class="oc-clima" style="--oc:${esc(r.colore)}" data-azione="${esc(c.azione || c.modo)}">
+      <div class="oc-clima-ora"><span>${esc(t("In stanza", "In the room"))}</span><b>${esc(gradi10(c.attuale))}</b>${c.umidita !== null ? `<small>💧 ${esc(numero46(c.umidita))}%</small>` : ""}</div>
+      <div class="oc-clima-voluta">
+        <button type="button" class="oc-clima-passo" data-oc="clima-giu" aria-label="${esc(t("Meno", "Down"))}">−</button>
+        <div><span>${esc(t("Voluta", "Target"))}</span><b>${esc(gradi10(c.obiettivo))}</b><small>${esc(azione)}</small></div>
+        <button type="button" class="oc-clima-passo" data-oc="clima-su" aria-label="${esc(t("Più", "Up"))}">+</button>
+      </div>
+      ${c.modi.length ? `<div class="oc-clima-modi">${c.modi.map(
+    (m) => `<button type="button" class="oc-clima-modo" data-oc="clima-modo" data-oc-modo-clima="${esc(m)}" data-acceso="${c.modo === m}">${SEGNI_DEI_MODI_DEL_CLIMA[m] || "•"} ${esc(nomi[m] || m)}</button>`
+  ).join("")}</div>` : ""}
+    </div>`;
+  return finestraMarkup(`${segno3(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo6);
+}
+function tapparellaFinestra(occhio2, states) {
+  const r = riquadroDellaFinestra(occhio2);
+  if (!r) return "";
+  const st = statoDelRiquadro(r, states);
+  const dove3 = st.posizione !== null ? `${st.posizione}%` : st.aperta ? t("Aperta", "Open") : t("Chiusa", "Closed");
+  const tasto6 = (gesto, segnetto, parola2) => `<button type="button" class="oc-tapparella-tasto" data-oc="tapparella" data-oc-gesto="${gesto}"><span aria-hidden="true">${segnetto}</span>${esc(parola2)}</button>`;
+  const corpo6 = `<div class="oc-tapparella" style="--oc:${esc(r.colore)}">
+      <div class="oc-tapparella-finestra" aria-hidden="true"><i style="height:${100 - (st.posizione ?? (st.aperta ? 100 : 0))}%"></i></div>
+      <div class="oc-tapparella-lato">
+        <p><span>${esc(t("Adesso", "Now"))}</span><b>${esc(dove3)}</b></p>
+        <div class="oc-tapparella-tasti">
+          ${tasto6("su", "▲", t("Apri", "Open"))}
+          ${tasto6("ferma", "■", t("Ferma", "Stop"))}
+          ${tasto6("giu", "▼", t("Chiudi", "Close"))}
+        </div>
+      </div>
+    </div>`;
+  return finestraMarkup(`${segno3(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo6);
 }
 var MEZZ_ORA = 30 * 60 * 1e3;
 function eCasaPremium() {
@@ -129772,6 +129895,27 @@ function chiudi3() {
   state173.finestra = null;
   ridisegna32();
 }
+function manda2(servizio2, chi, bottone = null) {
+  try {
+    chiamaServizio({ domain: servizio2.domain, service: servizio2.service, data: servizio2.data });
+  } catch (_errore) {
+    avviso2(t("⚠️ Non connesso", "⚠️ Not connected"), "male");
+    return false;
+  }
+  vibra(20);
+  bottone?.classList.add("oc-pulsa");
+  root.setTimeout?.(() => bottone?.classList.remove("oc-pulsa"), 900);
+  avviso2(t(`${chi}: comando inviato`, `${chi}: command sent`));
+  return true;
+}
+function premiIlTasto2(r, bottone) {
+  const servizio2 = servizioDelRiquadro(r);
+  if (!servizio2) {
+    avviso2(t("Scegli cosa comanda nel Config", "Pick what it controls in the Config"), "male");
+    return;
+  }
+  manda2(servizio2, nomeDelRiquadro(r), bottone);
+}
 function apriIlCancello(r, bottone) {
   const servizio2 = servizioPerAprire(r.entita);
   if (!servizio2) {
@@ -129834,7 +129978,22 @@ function alClic4(evento) {
     const r = occhio2.riquadri.find((x) => x.id === el.dataset.ocId);
     if (!r) return;
     if (r.tipo === "apri") return apriIlCancello(r, el);
+    if (r.tipo === "luce" || r.tipo === "presa" || r.tipo === "scena") return premiIlTasto2(r, el);
+    if (r.tipo === "clima" || r.tipo === "tapparella") {
+      if (!r.entita) {
+        avviso2(t("Scegli cosa comanda nel Config", "Pick what it controls in the Config"), "male");
+        return;
+      }
+      return apriFinestra({ tipo: r.tipo, id: r.id });
+    }
     return apriFinestra({ tipo: r.tipo });
+  }
+  if (cosa === "clima-su" || cosa === "clima-giu" || cosa === "clima-modo" || cosa === "tapparella") {
+    const r = riquadroDellaFinestra(occhio2);
+    if (!r) return;
+    const servizio2 = cosa === "tapparella" ? servizioDellaTapparella(r.entita, clean(el.dataset.ocGesto)) : cosa === "clima-modo" ? servizioDelModoDelClima(r.entita, clean(el.dataset.ocModoClima)) : servizioDelClima(r.entita, allStates(), cosa === "clima-su" ? 1 : -1);
+    if (!servizio2) return;
+    return manda2(servizio2, nomeDelRiquadro(r), el);
   }
   if (cosa === "modo") return premiIlModo(occhio2, Number(el.dataset.ocModo));
   if (cosa === "antifurto") return apriFinestra({ tipo: "antifurto" });
@@ -129938,6 +130097,17 @@ function installaLoStile8() {
     ${P13} .oc-titolo{margin:18px 4px 14px;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--oc-fioco)}
     ${P13} .oc-riquadri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     @media(min-width:1000px){${P13} .oc-riquadri{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    /* Sei tasti — tre, cinque, nove — in righe da tre: su un pannello da
+     * sette o otto pollici due righe piene, non quattro e due. */
+    @media(min-width:600px){${P13} .oc-riquadri[data-colonne="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    ${P13} .oc-testa-stanza{font-size:32px;line-height:1}
+    ${P13} .oc-testa-testo p[data-oc-riga-stanza="true"]{font-size:15px;letter-spacing:.6px;color:var(--oc-testo);font-variant-numeric:tabular-nums}
+    /* Una luce spenta resta grigia; accesa, il disegno prende il colore. */
+    ${P13} .oc-riquadro:is([data-tipo="luce"],[data-tipo="presa"],[data-tipo="clima"])[data-acceso="false"] .oc-riquadro-ic{
+      background:var(--oc-morbido);box-shadow:none;border:1px solid var(--oc-bordo)}
+    ${P13} .oc-riquadro:is([data-tipo="luce"],[data-tipo="presa"],[data-tipo="clima"])[data-acceso="false"] .oc-riquadro-ic svg{opacity:.55;filter:grayscale(1)}
+    ${P13} .oc-riquadro:is([data-tipo="luce"],[data-tipo="presa"])[data-acceso="true"]{
+      background:linear-gradient(160deg,color-mix(in srgb,var(--oc) 14%,var(--oc-card)) 0%,var(--oc-card) 70%)}
     ${P13} .oc-riquadro{--oc:#f59e0b;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;
       min-height:140px;padding:28px 20px;border-radius:24px;cursor:pointer;text-align:center;background:var(--oc-card);
       border:1px solid var(--oc-bordo);box-shadow:var(--oc-ombra);transition:transform .3s cubic-bezier(.165,.84,.44,1),box-shadow .3s,border-color .3s}
@@ -130059,6 +130229,43 @@ function installaLoStile8() {
     ${P13} .oc-video{min-height:200px}
 
     ${P13} .oc-modi{display:flex;flex-direction:column;gap:16px}
+    /* Il clima: quanto fa, e quanto si vuole fra un − e un + grandi. */
+    ${P13} .oc-clima{--oc:#ef4444;display:flex;flex-direction:column;gap:18px}
+    ${P13} .oc-clima-ora{display:flex;align-items:baseline;gap:12px;padding:14px 18px;border-radius:18px;background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
+    ${P13} .oc-clima-ora span{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P13} .oc-clima-ora b{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+    ${P13} .oc-clima-ora small{margin-left:auto;font-size:14px;font-weight:800;color:var(--oc-fioco)}
+    ${P13} .oc-clima-voluta{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:22px;border-radius:26px;
+      border:3px solid var(--oc);background:linear-gradient(135deg,var(--oc-card) 0%,color-mix(in srgb,var(--oc) 10%,var(--oc-card)) 100%);
+      box-shadow:0 12px 32px color-mix(in srgb,var(--oc) 22%,transparent)}
+    ${P13} .oc-clima-voluta>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+    ${P13} .oc-clima-voluta>div span,${P13} .oc-clima-voluta>div small{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P13} .oc-clima-voluta>div b{font-family:'Oswald',system-ui,sans-serif;font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+    ${P13} .oc-clima-passo{width:78px;height:78px;border-radius:50%;border:none;cursor:pointer;font:700 40px/1 'Inter',system-ui,sans-serif;color:#fff;
+      background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000));box-shadow:0 10px 24px color-mix(in srgb,var(--oc) 40%,transparent)}
+    ${P13} .oc-clima-passo:active{transform:scale(.94)}
+    ${P13} .oc-clima-modi{display:flex;flex-wrap:wrap;gap:10px}
+    ${P13} .oc-clima-modo{flex:1 1 120px;min-height:52px;padding:10px 14px;border-radius:16px;cursor:pointer;font-size:15px;font-weight:800;
+      color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
+    ${P13} .oc-clima-modo[data-acceso="true"]{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 12%,var(--oc-card))}
+    /* La tapparella: la finestra disegnata, quanto e' aperta, e i tre tasti. */
+    ${P13} .oc-tapparella{--oc:#0ea5e9;display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:stretch}
+    ${P13} .oc-tapparella-finestra{position:relative;min-height:220px;border-radius:18px;overflow:hidden;border:6px solid var(--oc-bordo);
+      background:linear-gradient(180deg,#bae6fd,#e0f2fe)}
+    ${P13} .oc-tapparella-finestra i{position:absolute;left:0;right:0;top:0;transition:height .4s ease;
+      background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--oc) 55%,#334155) 0 12px,color-mix(in srgb,var(--oc) 40%,#1e293b) 12px 14px)}
+    ${P13} .oc-tapparella-lato{display:flex;flex-direction:column;gap:14px}
+    ${P13} .oc-tapparella-lato p{display:flex;align-items:baseline;justify-content:space-between;margin:0;padding:12px 16px;border-radius:16px;
+      background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
+    ${P13} .oc-tapparella-lato p span{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P13} .oc-tapparella-lato p b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+    ${P13} .oc-tapparella-tasti{display:flex;flex-direction:column;gap:10px;flex:1}
+    ${P13} .oc-tapparella-tasto{display:flex;align-items:center;gap:14px;flex:1;min-height:56px;padding:0 18px;border-radius:18px;cursor:pointer;
+      font-family:'Oswald',system-ui,sans-serif;font-size:20px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+      color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo);box-shadow:var(--oc-ombra)}
+    ${P13} .oc-tapparella-tasto span{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:#fff;font-size:15px;
+      background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000))}
+    ${P13} .oc-tapparella-tasto:active{transform:scale(.97)}
     ${P13} .oc-codice{display:flex;flex-direction:column;align-items:center;gap:18px;padding:6px 0}
     ${P13} .oc-codice p{margin:0;font-size:15px;font-weight:800;color:var(--oc-fioco)}
     ${P13} .oc-codice.sbagliato p{color:#e11d48}
@@ -130106,6 +130313,8 @@ function installaLoStile8() {
       ${P13} .oc-testa-ic svg{width:28px;height:28px}
       ${P13} .oc-testa-testo h1{font-size:20px}
       ${P13} .oc-testa-testo p{font-size:10px}
+      ${P13} .oc-testa-testo p[data-oc-riga-stanza="true"]{font-size:13px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      ${P13} .oc-testa-stanza{font-size:26px}
       ${P13} .oc-pill{font-size:9px;padding:4px 8px}
       ${P13} .oc-ora{font-size:10px;padding:4px 8px}
       ${P13} .oc-meteo{grid-template-columns:1fr;padding:14px 14px 12px;gap:10px}
@@ -130144,12 +130353,48 @@ function installaLoStile8() {
       ${P13} .oc-n[data-nodo="batteria"]{left:79%}
       ${P13} .oc-linguette-flusso button{padding:9px 14px;font-size:12px}
       ${P13} .oc-modi{gap:12px}
+      ${P13} .oc-clima-voluta{padding:16px;gap:10px}
+      ${P13} .oc-clima-voluta>div b{font-size:48px}
+      ${P13} .oc-clima-passo{width:62px;height:62px;font-size:32px}
+      ${P13} .oc-tapparella{grid-template-columns:96px 1fr;gap:14px}
+      ${P13} .oc-tapparella-finestra{min-height:180px;border-width:4px}
       ${P13} .oc-modo{padding:20px 16px;border-radius:22px;gap:12px;min-height:100px}
       ${P13} .oc-modo-ic{width:52px;height:52px;border-radius:16px}
       ${P13} .oc-modo-ic svg{width:28px;height:28px}
       ${P13} .oc-modo strong{font-size:20px;letter-spacing:.5px}
       /* Il nome si stringe, la pastiglia dello stato resta intera dentro la scheda. */
       ${P13} .oc-modo-stato{padding:9px 12px;font-size:10px;letter-spacing:.5px;gap:6px}
+    }
+    /* I pannelli a muro: un 7 pollici e' alto 600, un 4 pollici quadrato 480.
+     * «Se ci fosse un 7 o 8 pollici i tasti diventano 6»: e i sei si devono
+     * vedere tutti, senza scorrere. La testata, il meteo e i riquadri si
+     * stringono in altezza; sotto i 520 il meteo tiene solo i gradi. */
+    @media(max-height:640px) and (min-width:440px){
+      ${P13} .oc-pagina{padding-top:10px}
+      ${P13} .oc-testa{padding:10px 16px;margin-bottom:10px;border-radius:20px;gap:12px}
+      ${P13} .oc-testa-ic,${P13} .oc-menu{width:44px;height:44px;border-radius:14px}
+      ${P13} .oc-testa-ic svg{width:26px;height:26px}
+      ${P13} .oc-testa-stanza{font-size:26px}
+      ${P13} .oc-testa-testo h1{font-size:22px}
+      ${P13} .oc-meteo{margin-bottom:8px;padding:10px 16px;gap:8px 16px}
+      ${P13} .oc-meteo-segno{font-size:36px}
+      ${P13} .oc-meteo-gradi>b{font-size:30px}
+      ${P13} .oc-meteo-giorni{display:none}
+      ${P13} .oc-titolo{margin:6px 4px 8px;font-size:11px}
+      ${P13} .oc-riquadri{gap:10px}
+      /* Due righe di tasti riempiono quello che avanza sotto il meteo. */
+      ${P13} .oc-riquadro{min-height:clamp(96px,calc((100vh - 232px) / 2),180px);padding:14px 10px;border-radius:20px}
+      ${P13} .oc-riquadro-ic{width:46px;height:46px;border-radius:15px;margin-bottom:8px}
+      ${P13} .oc-riquadro-ic svg{width:26px;height:26px}
+      ${P13} .oc-riquadro strong{font-size:15px}
+    }
+    @media(max-height:520px) and (min-width:440px){
+      ${P13} .oc-meteo{grid-template-columns:1fr}
+      ${P13} .oc-meteo-misure{display:none}
+      ${P13} .oc-meteo-gradi em{display:none}
+      ${P13} .oc-titolo{display:none}
+      ${P13} .oc-riquadro{padding:12px 8px}
+      ${P13} .oc-riquadro-ic{width:40px;height:40px;margin-bottom:6px}
     }
     `
   );
@@ -130220,7 +130465,8 @@ var DOMINI4 = {
     "sensor",
     "light"
   ],
-  apri: ["switch", "button", "input_button", "lock", "cover", "script", "input_boolean"]
+  apri: ["switch", "button", "input_button", "lock", "cover", "script", "input_boolean"],
+  ...DOMINI_DEI_RIQUADRI
 };
 var DISEGNI_DEI_MODI = ["moon", "sun", "home", "security", "lock", "plane", "person", "star"];
 function schedaAttiva19() {
@@ -130264,8 +130510,37 @@ var NOMI_DEI_TIPI = () => ({
   energia: t("Fotovoltaico", "Solar"),
   telecamere: t("Telecamere", "Cameras"),
   antifurto: t("Antifurto", "Alarm"),
-  apri: t("Cancello o porta", "Gate or door")
+  apri: t("Cancello o porta", "Gate or door"),
+  luce: t("Luce", "Light"),
+  presa: t("Presa", "Plug"),
+  clima: t("Clima", "Climate"),
+  tapparella: t("Tapparella", "Shutter"),
+  scena: t("Scena", "Scene")
 });
+function stanzeDiCasa5() {
+  try {
+    return roomPages().filter((p) => !p.senzaStanza);
+  } catch (_errore) {
+    return [];
+  }
+}
+function stanzaMarkup2(o) {
+  const stanze3 = stanzeDiCasa5();
+  const scelta3 = stanze3.find((p) => p.id === o.stanza);
+  const voci3 = [
+    `<option value="">${esc(t("— Tutta la casa —", "— Whole home —"))}</option>`,
+    ...stanze3.map(
+      (p) => `<option value="${esc(p.id)}" ${p.id === o.stanza ? "selected" : ""}>${esc(p.name)}</option>`
+    )
+  ];
+  if (o.stanza && !scelta3)
+    voci3.push(
+      `<option value="${esc(o.stanza)}" selected>${esc(t("Stanza che non c'è più", "Room no longer there"))}</option>`
+    );
+  return `<label class="dm-oc-ed-campo"><span class="dm-oc-ed-lbl">${esc(t("Stanza", "Room"))}</span>
+      <span class="ed-form-row"><select class="ed-input" data-dm-oc-campo="stanza" data-dm-oc-stanza>${voci3.join("")}</select></span>
+    </label>`;
+}
 function elencoMarkup4(dove3, voci3) {
   return `<div class="dm-oc-ed-elenco" data-dm-riordina data-dm-oc-elenco="${esc(dove3)}">${voci3}</div>`;
 }
@@ -130290,14 +130565,25 @@ function riquadriMarkup2(o) {
             ${campo5(t("Nome", "Name"), `riquadri.${i}.nome`, r.nome, { segnaposto: nomi[r.tipo] })}
             ${campo5(t("Colore", "Color"), `riquadri.${i}.colore`, r.colore, { tipo: "color" })}
             ${r.tipo === "apri" ? `${campo5(t("Cosa apre", "What it opens"), `riquadri.${i}.entita`, r.entita, { elenco: "apri", segnaposto: "switch.cancello" })}
-                   ${spunta(t("Chiede conferma prima di aprire", "Asks before opening"), `riquadri.${i}.conferma`, r.conferma)}` : ""}
+                   ${spunta(t("Chiede conferma prima di aprire", "Asks before opening"), `riquadri.${i}.conferma`, r.conferma)}` : conEntita(r.tipo) ? campo5(t("Cosa comanda", "What it controls"), `riquadri.${i}.entita`, r.entita, {
+      elenco: r.tipo
+    }) : ""}
           </div>
         </div>
         ${frecce2("riquadri", i, o.riquadri.length)}
       </div>`
   ).join("");
   const pieno = o.riquadri.length >= RIQUADRI_AL_MASSIMO;
-  return `${voci3 ? elencoMarkup4("riquadri", voci3) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
+  const stanza2 = o.stanza ? stanzeDiCasa5().find((p) => p.id === o.stanza) : null;
+  const dallaStanza = stanza2 ? `<div class="dm-oc-ed-stanza"><p class="dm-oc-ed-nota">${esc(
+    t(
+      `Riempi i riquadri con quello che c'è in ${stanza2.name}: il clima, le luci, la tapparella, le prese. Fino a sei: su un pannello da 7–8 pollici stanno in due righe da tre.`,
+      `Fill the tiles with what is in ${stanza2.name}: climate, lights, shutter, plugs. Up to six: on a 7–8 inch panel they sit in two rows of three.`
+    )
+  )}</p><button type="button" class="ed-btn-add" data-dm-oc-dalla-stanza>${esc(
+    t(`Riempi con ${stanza2.name}`, `Fill from ${stanza2.name}`)
+  )}</button></div>` : "";
+  return `${dallaStanza}${voci3 ? elencoMarkup4("riquadri", voci3) : `<p class="dm-oc-ed-nota">${esc(t("Nessun riquadro.", "No tiles."))}</p>`}
     <div class="dm-oc-ed-tasti">${TIPI_DI_RIQUADRO.map(
     (tipo) => `<button type="button" class="ed-btn-add" data-dm-oc-aggiungi="${tipo}" ${pieno ? "disabled" : ""}>+ ${esc(nomi[tipo])}</button>`
   ).join("")}</div>`;
@@ -130425,6 +130711,7 @@ function contenutoMarkup2() {
     t("Pagina", "Page"),
     `${spunta(t("Accesa: questa plancia si apre a colpo d'occhio", "On: this dashboard opens at a glance"), "attiva", o.attiva)}
         <div class="dm-oc-ed-griglia">
+          ${stanzaMarkup2(o)}
           ${campo5(t("Nome della casa", "Home name"), "titolo", o.titolo, { segnaposto: t("Casa", "Home") })}
           ${campo5(t("Riga sotto", "Subtitle"), "sottotitolo", o.sottotitolo)}
           ${campo5(t("Meteo", "Weather"), "meteo", o.meteo, { elenco: "meteo", segnaposto: "weather.casa" })}
@@ -130519,6 +130806,31 @@ function onClick60(event) {
       if (j < 0 || j >= elenco11.length) return;
       [elenco11[i], elenco11[j]] = [elenco11[j], elenco11[i]];
     }
+    salva36(config);
+    ridisegna33();
+    return;
+  }
+  if (event.target.closest("[data-dm-oc-dalla-stanza]")) {
+    event.preventDefault();
+    const stanza2 = stanzeDiCasa5().find((p) => p.id === config.stanza);
+    const proposti = stanza2 ? riquadriDallaStanza(stanza2) : [];
+    if (!proposti.length) {
+      root.alert?.(
+        t(
+          "In questa stanza non c'è niente da comandare: assegnale luci, clima o tapparelle.",
+          "There is nothing to control in this room: assign it lights, climate or shutters."
+        )
+      );
+      return;
+    }
+    if (config.riquadri.length && typeof root.confirm === "function" && !root.confirm(
+      t(
+        `Sostituire i ${config.riquadri.length} riquadri con i ${proposti.length} della stanza?`,
+        `Replace the ${config.riquadri.length} tiles with the room's ${proposti.length}?`
+      )
+    ))
+      return;
+    config.riquadri = proposti;
     salva36(config);
     ridisegna33();
     return;
@@ -130639,6 +130951,9 @@ function installaLoStile9() {
       #ed-body .dm-oc-ed-maniglia{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:16px}
       #ed-body .dm-oc-ed-frecce .ed-del[disabled]{opacity:.25;cursor:default}
       #ed-body .dm-oc-ed-tasti{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+      #ed-body .dm-oc-ed-stanza{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:14px;
+        background:color-mix(in srgb,#0ea5e9 8%,transparent);border:1px dashed color-mix(in srgb,#0ea5e9 45%,transparent)}
+      #ed-body .dm-oc-ed-stanza .dm-oc-ed-nota{flex:1 1 260px;margin:0}
       #ed-body .dm-oc-ed-tasti .ed-btn-add{flex:1 1 160px}
       #ed-body .dm-oc-ed-tasti .ed-btn-add[disabled]{opacity:.4;cursor:default}
       #ed-body .dm-oc-ed-premium{display:inline-block;margin-left:6px;font-size:9.5px;font-weight:900;letter-spacing:.08em;padding:2px 7px;border-radius:6px;
@@ -130844,7 +131159,7 @@ async function caricaIlMotore() {
   const [THREE, caricatori, scena2] = await Promise.all([
     import(MOTORE.tre),
     import(MOTORE.caricatori),
-    import("../../scena-modello-X2LKWZXR.js")
+    import("../../scena-modello-W4QKOP2R.js")
   ]);
   return { THREE, caricatori, scena: scena2 };
 }
@@ -132066,7 +132381,7 @@ async function avviaLaPianta(admin, come) {
   state176.caricando = true;
   state176.guasto = "";
   try {
-    const { creaPianta } = await import("../../pianta-BEITM7K4.js");
+    const { creaPianta } = await import("../../pianta-BEC6ATYK.js");
     const nodo4 = doc.getElementById(ID4);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -132114,7 +132429,7 @@ async function avviaLaScena(admin) {
   state176.caricando = true;
   state176.guasto = "";
   try {
-    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-FZJZXVP3.js")]);
+    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-CX6V5FJ4.js")]);
     const nodo4 = doc.getElementById(ID4);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;

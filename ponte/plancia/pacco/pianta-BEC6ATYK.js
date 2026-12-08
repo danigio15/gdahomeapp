@@ -4,7 +4,7 @@ import {
   azioneDelTocco,
   espandiGriglia,
   statoDelDispositivo
-} from "./chunk-JCQ73HYS.js";
+} from "./chunk-WMYDF2DB.js";
 import "./chunk-4JB7FPEY.js";
 
 // src/sections/casa-3d/pianta.js

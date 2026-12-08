@@ -21,13 +21,23 @@
  */
 import {
   CHIAVE_OCCHIO,
+  climaDi,
+  colonneDeiRiquadri,
   flussoDellEnergia,
   modoInserito,
+  numeroDi,
   occhioPulito,
   periodiDellEnergia,
+  servizioDelClima,
   servizioDelModo,
+  servizioDelModoDelClima,
+  servizioDelRiquadro,
+  servizioDellaTapparella,
   servizioPerAprire,
+  statoDelRiquadro,
 } from "../core/colpo-d-occhio.js";
+import { roomPages } from "./rooms-page-section.js";
+import { roomGlyph } from "../core/personalization-catalog.js";
 import { alarmActiveMode, alarmCodeNeeded, alarmModes } from "../core/alarm-panel.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
 import {
@@ -123,16 +133,53 @@ function meteoDiQui(occhio, states) {
   return id ? { id, stato: states[id] } : null;
 }
 
+/* La stanza in cui sta la pagina, se ne ha una: la pagina della sezione
+ * Stanze, coi suoi sensori. */
+export function stanzaDellOcchio(occhio) {
+  if (!occhio?.stanza) return null;
+  try {
+    return roomPages().find((p) => !p.senzaStanza && p.id === occhio.stanza) || null;
+  } catch (_errore) {
+    return null;
+  }
+}
+
+/* Il segno della stanza: lo stesso della pagina Stanze. */
+function stanzaIcona(stanza) {
+  return `<span class="oc-testa-stanza">${esc(roomGlyph(stanza?.icon) || "🏠")}</span>`;
+}
+
+/* La riga sotto il nome quando la pagina sta in una stanza: quanto fa e
+ * l'umidita', dai sensori della stanza. */
+function rigaDellaStanza(stanza, states) {
+  if (!stanza) return "";
+  const gradi = numeroDi(states, stanza.temp);
+  const umidita = numeroDi(states, stanza.hum);
+  const pezzi = [];
+  if (gradi !== null) pezzi.push(`🌡 ${numero(gradi, 1)}°`);
+  if (umidita !== null) pezzi.push(`💧 ${numero(umidita)}%`);
+  return pezzi.join("  ·  ");
+}
+
 function testataMarkup(occhio, admin) {
-  const nome = occhio.titolo || clean(root.__HASS__?.config?.location_name) || t("Casa", "Home");
+  const stanza = stanzaDellOcchio(occhio);
+  const nome =
+    occhio.titolo ||
+    stanza?.name ||
+    clean(root.__HASS__?.config?.location_name) ||
+    t("Casa", "Home");
+  const riga =
+    occhio.sottotitolo ||
+    rigaDellaStanza(stanza, allStates() || {}) ||
+    t("Casa a colpo d'occhio", "Home at a glance");
   const adesso = new Date();
   const collegata = Object.keys(allStates() || {}).length > 0;
   return `<div class="oc-testa">
       <button type="button" class="oc-menu" data-oc="menu" aria-label="${esc(t("Apri il menu", "Open menu"))}"><span></span><span></span><span></span></button>
-      <span class="oc-testa-ic" aria-hidden="true">${segno("home", 32)}</span>
+      <span class="oc-testa-ic" aria-hidden="true">${stanza ? stanzaIcona(stanza) : segno("home", 32)}</span>
       <div class="oc-testa-testo">
         <h1>${esc(nome)}</h1>
-        <p>${esc(occhio.sottotitolo || t("Casa a colpo d'occhio", "Home at a glance"))}</p>
+        <p data-oc-riga-stanza="${Boolean(stanza)}">${esc(riga)}</p>
       </div>
       <div class="oc-testa-stato">
         <span class="oc-pill" data-su="${collegata}"><i aria-hidden="true"></i>${esc(
@@ -270,6 +317,30 @@ function sottoDelRiquadro(r, occhio, states) {
       ? t("In funzione", "Running")
       : t("Tocca per aprire", "Tap to open");
   }
+  const st = statoDelRiquadro(r, states);
+  if (!st.configurato) return t("Da scegliere", "To set up");
+  if (st.muto) return t("Non risponde", "Not responding");
+  if (r.tipo === "luce" || r.tipo === "presa") {
+    if (!st.acceso) return t("Spenta", "Off");
+    return st.percento !== null
+      ? t(`Accesa · ${st.percento}%`, `On · ${st.percento}%`)
+      : t("Accesa", "On");
+  }
+  if (r.tipo === "clima") {
+    if (st.modo === "off")
+      return st.attuale !== null
+        ? t(`Spento · ${numero(st.attuale, 1)}°`, `Off · ${numero(st.attuale, 1)}°`)
+        : t("Spento", "Off");
+    const ora = st.attuale !== null ? `${numero(st.attuale, 1)}°` : "—";
+    return st.obiettivo !== null ? `${ora} → ${numero(st.obiettivo, 1)}°` : ora;
+  }
+  if (r.tipo === "tapparella") {
+    if (st.inMoto) return t("In movimento", "Moving");
+    if (st.posizione !== null && st.posizione > 0 && st.posizione < 100)
+      return t(`Aperta al ${st.posizione}%`, `Open ${st.posizione}%`);
+    return st.aperta ? t("Aperta", "Open") : t("Chiusa", "Closed");
+  }
+  if (r.tipo === "scena") return t("Tocca per avviare", "Tap to run");
   return "";
 }
 
@@ -280,12 +351,24 @@ function nomeDelRiquadro(r) {
     telecamere: t("Telecamere", "Cameras"),
     antifurto: t("Antifurto", "Alarm"),
     apri: t("Cancello", "Gate"),
+    luce: t("Luce", "Light"),
+    presa: t("Presa", "Plug"),
+    clima: t("Clima", "Climate"),
+    tapparella: t("Tapparella", "Shutter"),
+    scena: t("Scena", "Scene"),
   }[r.tipo];
 }
 
 /* Se il riquadro ha qualcosa da dire che chiede attenzione: l'antifurto
  * inserito si accende del suo colore. */
 function riquadroAcceso(r, occhio, states) {
+  /* Una luce o una presa accesa, un clima che sta scaldando o
+   * raffreddando: si accendono del loro colore anche loro. */
+  if (r.tipo === "luce" || r.tipo === "presa") return statoDelRiquadro(r, states).acceso === true;
+  if (r.tipo === "clima") {
+    const st = statoDelRiquadro(r, states);
+    return st.acceso === true && st.modo !== "off";
+  }
   if (r.tipo !== "antifurto") return false;
   const a = occhio.antifurto;
   if (a.modi.some((m) => modoInserito(m, states, a.modi))) return true;
@@ -298,7 +381,7 @@ function riquadriMarkup(occhio, states) {
       t("Nessun riquadro: aggiungili dal Config.", "No tiles: add them from the Config."),
     )}</p>`;
   return `<h2 class="oc-titolo">${esc(t("Azioni rapide", "Quick actions"))}</h2>
-    <div class="oc-riquadri">${occhio.riquadri
+    <div class="oc-riquadri" data-colonne="${colonneDeiRiquadri(occhio.riquadri.length)}">${occhio.riquadri
       .map(
         (
           r,
@@ -636,7 +719,98 @@ function finestraDiAdesso(occhio, states) {
   if (f.tipo === "telecamera") return telecameraFinestra(occhio);
   if (f.tipo === "antifurto") return antifurtoFinestra(occhio, states);
   if (f.tipo === "codice") return codiceFinestra(occhio);
+  if (f.tipo === "clima") return climaFinestra(occhio, states);
+  if (f.tipo === "tapparella") return tapparellaFinestra(occhio, states);
   return "";
+}
+
+/* Il riquadro della finestra aperta. */
+const riquadroDellaFinestra = (occhio) =>
+  occhio.riquadri.find((x) => x.id === state.finestra?.id) || null;
+
+/* Il clima della stanza: quanto fa, quanto si vuole coi tasti − e + grandi,
+ * e i suoi modi. */
+const NOMI_DEI_MODI_DEL_CLIMA = () => ({
+  off: t("Spento", "Off"),
+  heat: t("Caldo", "Heat"),
+  cool: t("Freddo", "Cool"),
+  auto: t("Auto", "Auto"),
+  heat_cool: t("Caldo e freddo", "Heat/cool"),
+  dry: t("Deumidifica", "Dry"),
+  fan_only: t("Ventola", "Fan"),
+});
+const SEGNI_DEI_MODI_DEL_CLIMA = {
+  off: "⏻",
+  heat: "🔥",
+  cool: "❄️",
+  auto: "♻️",
+  heat_cool: "🌗",
+  dry: "💧",
+  fan_only: "🌀",
+};
+
+function climaFinestra(occhio, states) {
+  const r = riquadroDellaFinestra(occhio);
+  if (!r) return "";
+  const c = climaDi(r.entita, states);
+  const nomi = NOMI_DEI_MODI_DEL_CLIMA();
+  const gradi = (v) => (v === null ? "—" : `${numero(v, 1)}°`);
+  const azione =
+    c.azione === "heating"
+      ? t("Sta scaldando", "Heating")
+      : c.azione === "cooling"
+        ? t("Sta raffreddando", "Cooling")
+        : c.modo === "off"
+          ? t("Spento", "Off")
+          : t("In attesa", "Idle");
+  const corpo = `<div class="oc-clima" style="--oc:${esc(r.colore)}" data-azione="${esc(c.azione || c.modo)}">
+      <div class="oc-clima-ora"><span>${esc(t("In stanza", "In the room"))}</span><b>${esc(gradi(c.attuale))}</b>${
+        c.umidita !== null ? `<small>💧 ${esc(numero(c.umidita))}%</small>` : ""
+      }</div>
+      <div class="oc-clima-voluta">
+        <button type="button" class="oc-clima-passo" data-oc="clima-giu" aria-label="${esc(t("Meno", "Down"))}">−</button>
+        <div><span>${esc(t("Voluta", "Target"))}</span><b>${esc(gradi(c.obiettivo))}</b><small>${esc(azione)}</small></div>
+        <button type="button" class="oc-clima-passo" data-oc="clima-su" aria-label="${esc(t("Più", "Up"))}">+</button>
+      </div>
+      ${
+        c.modi.length
+          ? `<div class="oc-clima-modi">${c.modi
+              .map(
+                (m) =>
+                  `<button type="button" class="oc-clima-modo" data-oc="clima-modo" data-oc-modo-clima="${esc(m)}" data-acceso="${c.modo === m}">${SEGNI_DEI_MODI_DEL_CLIMA[m] || "•"} ${esc(nomi[m] || m)}</button>`,
+              )
+              .join("")}</div>`
+          : ""
+      }
+    </div>`;
+  return finestraMarkup(`${segno(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo);
+}
+
+/* La tapparella: dov'e' adesso e i tre tasti, su, ferma, giu'. */
+function tapparellaFinestra(occhio, states) {
+  const r = riquadroDellaFinestra(occhio);
+  if (!r) return "";
+  const st = statoDelRiquadro(r, states);
+  const dove =
+    st.posizione !== null
+      ? `${st.posizione}%`
+      : st.aperta
+        ? t("Aperta", "Open")
+        : t("Chiusa", "Closed");
+  const tasto = (gesto, segnetto, parola) =>
+    `<button type="button" class="oc-tapparella-tasto" data-oc="tapparella" data-oc-gesto="${gesto}"><span aria-hidden="true">${segnetto}</span>${esc(parola)}</button>`;
+  const corpo = `<div class="oc-tapparella" style="--oc:${esc(r.colore)}">
+      <div class="oc-tapparella-finestra" aria-hidden="true"><i style="height:${100 - (st.posizione ?? (st.aperta ? 100 : 0))}%"></i></div>
+      <div class="oc-tapparella-lato">
+        <p><span>${esc(t("Adesso", "Now"))}</span><b>${esc(dove)}</b></p>
+        <div class="oc-tapparella-tasti">
+          ${tasto("su", "▲", t("Apri", "Open"))}
+          ${tasto("ferma", "■", t("Ferma", "Stop"))}
+          ${tasto("giu", "▼", t("Chiudi", "Close"))}
+        </div>
+      </div>
+    </div>`;
+  return finestraMarkup(`${segno(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo);
 }
 
 /* ── Premium ──────────────────────────────────────────────────────────────
@@ -935,6 +1109,31 @@ function chiudi() {
   ridisegna();
 }
 
+/* Un comando partito: la vibrazione, il tasto che pulsa, la scritta. */
+function manda(servizio, chi, bottone = null) {
+  try {
+    chiamaServizio({ domain: servizio.domain, service: servizio.service, data: servizio.data });
+  } catch (_errore) {
+    avviso(t("⚠️ Non connesso", "⚠️ Not connected"), "male");
+    return false;
+  }
+  vibra(20);
+  bottone?.classList.add("oc-pulsa");
+  root.setTimeout?.(() => bottone?.classList.remove("oc-pulsa"), 900);
+  avviso(t(`${chi}: comando inviato`, `${chi}: command sent`));
+  return true;
+}
+
+/* Una luce, una presa, una scena: un tocco e basta. */
+function premiIlTasto(r, bottone) {
+  const servizio = servizioDelRiquadro(r);
+  if (!servizio) {
+    avviso(t("Scegli cosa comanda nel Config", "Pick what it controls in the Config"), "male");
+    return;
+  }
+  manda(servizio, nomeDelRiquadro(r), bottone);
+}
+
 function apriIlCancello(r, bottone) {
   const servizio = servizioPerAprire(r.entita);
   if (!servizio) {
@@ -1003,7 +1202,32 @@ function alClic(evento) {
     const r = occhio.riquadri.find((x) => x.id === el.dataset.ocId);
     if (!r) return;
     if (r.tipo === "apri") return apriIlCancello(r, el);
+    if (r.tipo === "luce" || r.tipo === "presa" || r.tipo === "scena") return premiIlTasto(r, el);
+    if (r.tipo === "clima" || r.tipo === "tapparella") {
+      if (!r.entita) {
+        avviso(t("Scegli cosa comanda nel Config", "Pick what it controls in the Config"), "male");
+        return;
+      }
+      return apriFinestra({ tipo: r.tipo, id: r.id });
+    }
     return apriFinestra({ tipo: r.tipo });
+  }
+  if (
+    cosa === "clima-su" ||
+    cosa === "clima-giu" ||
+    cosa === "clima-modo" ||
+    cosa === "tapparella"
+  ) {
+    const r = riquadroDellaFinestra(occhio);
+    if (!r) return;
+    const servizio =
+      cosa === "tapparella"
+        ? servizioDellaTapparella(r.entita, clean(el.dataset.ocGesto))
+        : cosa === "clima-modo"
+          ? servizioDelModoDelClima(r.entita, clean(el.dataset.ocModoClima))
+          : servizioDelClima(r.entita, allStates(), cosa === "clima-su" ? 1 : -1);
+    if (!servizio) return;
+    return manda(servizio, nomeDelRiquadro(r), el);
   }
   if (cosa === "modo") return premiIlModo(occhio, Number(el.dataset.ocModo));
   if (cosa === "antifurto") return apriFinestra({ tipo: "antifurto" });
@@ -1112,6 +1336,17 @@ function installaLoStile() {
     ${P} .oc-titolo{margin:18px 4px 14px;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--oc-fioco)}
     ${P} .oc-riquadri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     @media(min-width:1000px){${P} .oc-riquadri{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    /* Sei tasti — tre, cinque, nove — in righe da tre: su un pannello da
+     * sette o otto pollici due righe piene, non quattro e due. */
+    @media(min-width:600px){${P} .oc-riquadri[data-colonne="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    ${P} .oc-testa-stanza{font-size:32px;line-height:1}
+    ${P} .oc-testa-testo p[data-oc-riga-stanza="true"]{font-size:15px;letter-spacing:.6px;color:var(--oc-testo);font-variant-numeric:tabular-nums}
+    /* Una luce spenta resta grigia; accesa, il disegno prende il colore. */
+    ${P} .oc-riquadro:is([data-tipo="luce"],[data-tipo="presa"],[data-tipo="clima"])[data-acceso="false"] .oc-riquadro-ic{
+      background:var(--oc-morbido);box-shadow:none;border:1px solid var(--oc-bordo)}
+    ${P} .oc-riquadro:is([data-tipo="luce"],[data-tipo="presa"],[data-tipo="clima"])[data-acceso="false"] .oc-riquadro-ic svg{opacity:.55;filter:grayscale(1)}
+    ${P} .oc-riquadro:is([data-tipo="luce"],[data-tipo="presa"])[data-acceso="true"]{
+      background:linear-gradient(160deg,color-mix(in srgb,var(--oc) 14%,var(--oc-card)) 0%,var(--oc-card) 70%)}
     ${P} .oc-riquadro{--oc:#f59e0b;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;
       min-height:140px;padding:28px 20px;border-radius:24px;cursor:pointer;text-align:center;background:var(--oc-card);
       border:1px solid var(--oc-bordo);box-shadow:var(--oc-ombra);transition:transform .3s cubic-bezier(.165,.84,.44,1),box-shadow .3s,border-color .3s}
@@ -1233,6 +1468,43 @@ function installaLoStile() {
     ${P} .oc-video{min-height:200px}
 
     ${P} .oc-modi{display:flex;flex-direction:column;gap:16px}
+    /* Il clima: quanto fa, e quanto si vuole fra un − e un + grandi. */
+    ${P} .oc-clima{--oc:#ef4444;display:flex;flex-direction:column;gap:18px}
+    ${P} .oc-clima-ora{display:flex;align-items:baseline;gap:12px;padding:14px 18px;border-radius:18px;background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
+    ${P} .oc-clima-ora span{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P} .oc-clima-ora b{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+    ${P} .oc-clima-ora small{margin-left:auto;font-size:14px;font-weight:800;color:var(--oc-fioco)}
+    ${P} .oc-clima-voluta{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:22px;border-radius:26px;
+      border:3px solid var(--oc);background:linear-gradient(135deg,var(--oc-card) 0%,color-mix(in srgb,var(--oc) 10%,var(--oc-card)) 100%);
+      box-shadow:0 12px 32px color-mix(in srgb,var(--oc) 22%,transparent)}
+    ${P} .oc-clima-voluta>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+    ${P} .oc-clima-voluta>div span,${P} .oc-clima-voluta>div small{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P} .oc-clima-voluta>div b{font-family:'Oswald',system-ui,sans-serif;font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+    ${P} .oc-clima-passo{width:78px;height:78px;border-radius:50%;border:none;cursor:pointer;font:700 40px/1 'Inter',system-ui,sans-serif;color:#fff;
+      background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000));box-shadow:0 10px 24px color-mix(in srgb,var(--oc) 40%,transparent)}
+    ${P} .oc-clima-passo:active{transform:scale(.94)}
+    ${P} .oc-clima-modi{display:flex;flex-wrap:wrap;gap:10px}
+    ${P} .oc-clima-modo{flex:1 1 120px;min-height:52px;padding:10px 14px;border-radius:16px;cursor:pointer;font-size:15px;font-weight:800;
+      color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
+    ${P} .oc-clima-modo[data-acceso="true"]{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 12%,var(--oc-card))}
+    /* La tapparella: la finestra disegnata, quanto e' aperta, e i tre tasti. */
+    ${P} .oc-tapparella{--oc:#0ea5e9;display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:stretch}
+    ${P} .oc-tapparella-finestra{position:relative;min-height:220px;border-radius:18px;overflow:hidden;border:6px solid var(--oc-bordo);
+      background:linear-gradient(180deg,#bae6fd,#e0f2fe)}
+    ${P} .oc-tapparella-finestra i{position:absolute;left:0;right:0;top:0;transition:height .4s ease;
+      background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--oc) 55%,#334155) 0 12px,color-mix(in srgb,var(--oc) 40%,#1e293b) 12px 14px)}
+    ${P} .oc-tapparella-lato{display:flex;flex-direction:column;gap:14px}
+    ${P} .oc-tapparella-lato p{display:flex;align-items:baseline;justify-content:space-between;margin:0;padding:12px 16px;border-radius:16px;
+      background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
+    ${P} .oc-tapparella-lato p span{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P} .oc-tapparella-lato p b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+    ${P} .oc-tapparella-tasti{display:flex;flex-direction:column;gap:10px;flex:1}
+    ${P} .oc-tapparella-tasto{display:flex;align-items:center;gap:14px;flex:1;min-height:56px;padding:0 18px;border-radius:18px;cursor:pointer;
+      font-family:'Oswald',system-ui,sans-serif;font-size:20px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+      color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo);box-shadow:var(--oc-ombra)}
+    ${P} .oc-tapparella-tasto span{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:#fff;font-size:15px;
+      background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000))}
+    ${P} .oc-tapparella-tasto:active{transform:scale(.97)}
     ${P} .oc-codice{display:flex;flex-direction:column;align-items:center;gap:18px;padding:6px 0}
     ${P} .oc-codice p{margin:0;font-size:15px;font-weight:800;color:var(--oc-fioco)}
     ${P} .oc-codice.sbagliato p{color:#e11d48}
@@ -1280,6 +1552,8 @@ function installaLoStile() {
       ${P} .oc-testa-ic svg{width:28px;height:28px}
       ${P} .oc-testa-testo h1{font-size:20px}
       ${P} .oc-testa-testo p{font-size:10px}
+      ${P} .oc-testa-testo p[data-oc-riga-stanza="true"]{font-size:13px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      ${P} .oc-testa-stanza{font-size:26px}
       ${P} .oc-pill{font-size:9px;padding:4px 8px}
       ${P} .oc-ora{font-size:10px;padding:4px 8px}
       ${P} .oc-meteo{grid-template-columns:1fr;padding:14px 14px 12px;gap:10px}
@@ -1318,12 +1592,48 @@ function installaLoStile() {
       ${P} .oc-n[data-nodo="batteria"]{left:79%}
       ${P} .oc-linguette-flusso button{padding:9px 14px;font-size:12px}
       ${P} .oc-modi{gap:12px}
+      ${P} .oc-clima-voluta{padding:16px;gap:10px}
+      ${P} .oc-clima-voluta>div b{font-size:48px}
+      ${P} .oc-clima-passo{width:62px;height:62px;font-size:32px}
+      ${P} .oc-tapparella{grid-template-columns:96px 1fr;gap:14px}
+      ${P} .oc-tapparella-finestra{min-height:180px;border-width:4px}
       ${P} .oc-modo{padding:20px 16px;border-radius:22px;gap:12px;min-height:100px}
       ${P} .oc-modo-ic{width:52px;height:52px;border-radius:16px}
       ${P} .oc-modo-ic svg{width:28px;height:28px}
       ${P} .oc-modo strong{font-size:20px;letter-spacing:.5px}
       /* Il nome si stringe, la pastiglia dello stato resta intera dentro la scheda. */
       ${P} .oc-modo-stato{padding:9px 12px;font-size:10px;letter-spacing:.5px;gap:6px}
+    }
+    /* I pannelli a muro: un 7 pollici e' alto 600, un 4 pollici quadrato 480.
+     * «Se ci fosse un 7 o 8 pollici i tasti diventano 6»: e i sei si devono
+     * vedere tutti, senza scorrere. La testata, il meteo e i riquadri si
+     * stringono in altezza; sotto i 520 il meteo tiene solo i gradi. */
+    @media(max-height:640px) and (min-width:440px){
+      ${P} .oc-pagina{padding-top:10px}
+      ${P} .oc-testa{padding:10px 16px;margin-bottom:10px;border-radius:20px;gap:12px}
+      ${P} .oc-testa-ic,${P} .oc-menu{width:44px;height:44px;border-radius:14px}
+      ${P} .oc-testa-ic svg{width:26px;height:26px}
+      ${P} .oc-testa-stanza{font-size:26px}
+      ${P} .oc-testa-testo h1{font-size:22px}
+      ${P} .oc-meteo{margin-bottom:8px;padding:10px 16px;gap:8px 16px}
+      ${P} .oc-meteo-segno{font-size:36px}
+      ${P} .oc-meteo-gradi>b{font-size:30px}
+      ${P} .oc-meteo-giorni{display:none}
+      ${P} .oc-titolo{margin:6px 4px 8px;font-size:11px}
+      ${P} .oc-riquadri{gap:10px}
+      /* Due righe di tasti riempiono quello che avanza sotto il meteo. */
+      ${P} .oc-riquadro{min-height:clamp(96px,calc((100vh - 232px) / 2),180px);padding:14px 10px;border-radius:20px}
+      ${P} .oc-riquadro-ic{width:46px;height:46px;border-radius:15px;margin-bottom:8px}
+      ${P} .oc-riquadro-ic svg{width:26px;height:26px}
+      ${P} .oc-riquadro strong{font-size:15px}
+    }
+    @media(max-height:520px) and (min-width:440px){
+      ${P} .oc-meteo{grid-template-columns:1fr}
+      ${P} .oc-meteo-misure{display:none}
+      ${P} .oc-meteo-gradi em{display:none}
+      ${P} .oc-titolo{display:none}
+      ${P} .oc-riquadro{padding:12px 8px}
+      ${P} .oc-riquadro-ic{width:40px;height:40px;margin-bottom:6px}
     }
     `,
   );
