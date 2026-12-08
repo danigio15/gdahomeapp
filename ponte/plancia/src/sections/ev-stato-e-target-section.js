@@ -22,7 +22,11 @@
  * La vetrina (`ev-showcase-section`) resta sola presentazione: questo modulo
  * legge i valori, e lo fa dalle stesse caselle che legge la foto.
  */
-import { cavoDalloStato, codiceDellaRicarica } from "../core/stato-della-ricarica.js";
+import {
+  cavoDalloStato,
+  codiceDellaRicarica,
+  laCorrenteDecide,
+} from "../core/stato-della-ricarica.js";
 import { inKilowatt } from "../core/il-tempo-della-ricarica.js";
 import { voceDiAdesso, vociDelTarget } from "../core/le-voci-del-target.js";
 import { ragioneDelRifiuto } from "../core/vehicle-model.js";
@@ -101,20 +105,33 @@ function sorgenteDellaRicarica() {
  * cavo. Una lettura sola, un verdetto solo. */
 export function codiceDellaRicaricaAdesso() {
   const grezzo = clean(liveState("dm.ev_stato_ricarica")?.state);
-  if (/^[abcdf]$/i.test(grezzo)) return grezzo.toUpperCase().replace("D", "C");
-  return codiceDellaRicarica({
-    stato: grezzo,
-    collegata: cavoDichiarato(),
-    potenza: potenzaDellaColonnina(),
-  });
+  const codice = /^[abcdf]$/i.test(grezzo)
+    ? grezzo.toUpperCase().replace("D", "C")
+    : codiceDellaRicarica({
+        stato: grezzo,
+        collegata: cavoDichiarato(),
+        potenza: potenzaDellaColonnina(),
+      });
+  /* E sopra, la corrente che passa (#524): quella della colonnina, o quella
+   * che l'auto dice di prendere quando la colonnina non parla. */
+  return laCorrenteDecide(codice, potenzaDellaColonnina() ?? wattDellAuto());
+}
+
+/* La potenza che l'auto dice di prendere (GdAAuto e le integrazioni dei
+ * costruttori), in watt. */
+function wattDellAuto() {
+  const stato = liveState("dm.ev_potenza_ricarica");
+  const kilowatt = inKilowatt(stato?.state, stato?.attributes?.unit_of_measurement);
+  return kilowatt === null ? null : kilowatt * 1000;
 }
 
 export function paintStatoRicarica(scope = doc) {
   if (!scope?.querySelectorAll) return "";
   const grezzo = clean(liveState("dm.ev_stato_ricarica")?.state);
   const codice = codiceDellaRicaricaAdesso();
-  /* Le lettere le legge gia' il guscio, con le stesse parole: niente da rifare. */
-  if (/^[abcdf]$/i.test(grezzo)) return codice;
+  /* Le lettere le legge gia' il guscio, con le stesse parole: niente da
+   * rifare — a meno che la corrente non le smentisca (#524). */
+  if (/^[abcdf]$/i.test(grezzo) && grezzo.toUpperCase().replace("D", "C") === codice) return codice;
   if (!codice) {
     /* Niente da cui ricavare una lettera. Se e' perche' nessuna entita' della
      * ricarica e' mappata, la pastiglia sparisce: il pallino verde col

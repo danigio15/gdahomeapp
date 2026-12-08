@@ -1062,7 +1062,9 @@ function cartaInvertita() {
 export function versoDellaCard(zone, reading) {
   if (zone === "termostato") return "termostato";
   if (!reading?.on) return zone === "caldo" ? "caldo" : "freddo";
-  return climaScalda({ stato: reading.mode, azione: reading.action, zona: zone }) ? "caldo" : "freddo";
+  return climaScalda({ stato: reading.mode, azione: reading.action, zona: zone })
+    ? "caldo"
+    : "freddo";
 }
 
 function paintVerso(card, zone, reading) {
@@ -1070,7 +1072,8 @@ function paintVerso(card, zone, reading) {
   if (card.dataset.dmClVerso === verso) return;
   card.dataset.dmClVerso = verso;
   const icona = card.querySelector(".dm-cl-head > .dm-cl-ic");
-  if (icona && verso !== "termostato") icona.innerHTML = verso === "caldo" ? ICONS.flame : ICONS.snow;
+  if (icona && verso !== "termostato")
+    icona.innerHTML = verso === "caldo" ? ICONS.flame : ICONS.snow;
 }
 
 function paintCard(card, unit, reading, labels) {

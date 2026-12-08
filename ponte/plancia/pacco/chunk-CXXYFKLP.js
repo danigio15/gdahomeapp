@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-EEQCIWH6.js";
+} from "./chunk-43K5QKPD.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -4733,6 +4733,13 @@ function codiceDellaRicarica({ stato, collegata = null, potenza = null } = {}) {
   if (staccata) return "A";
   return "";
 }
+var WATT_CHE_CARICANO = 300;
+function laCorrenteDecide(codice, watt) {
+  const passano = Number(watt);
+  if (watt === null || watt === void 0 || !Number.isFinite(passano)) return codice;
+  if (passano < WATT_CHE_CARICANO) return codice;
+  return codice === "F" ? "F" : "C";
+}
 var LETTERE = Object.freeze(["A", "B", "C", "F", "N"]);
 var CAVO_DENTRO = /^(on|true|1|home|connected|plugged|collegato|attaccato)$/i;
 var CAVO_FUORI = /^(off|false|0|not_home|disconnected|unplugged|scollegato|staccato)$/i;
@@ -7964,6 +7971,7 @@ export {
   eUnaFotoDaEntita,
   indirizzoDellaFotoDellAuto,
   codiceDellaRicarica,
+  laCorrenteDecide,
   cavoDalloStato,
   eUnaLettera,
   eDellaWallbox,

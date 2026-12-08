@@ -153,7 +153,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-63QNE4AA.js";
+} from "../../chunk-ST5ZXZ3A.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -186,7 +186,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-3LNKLPL4.js";
+} from "../../chunk-6D3YZMYI.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -604,7 +604,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-S2XCQIL4.js";
+} from "../../chunk-OW3LWKK7.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -672,6 +672,7 @@ import {
   kilowattoraDalloStato,
   kioskAttivo,
   lEnergiaInParole,
+  laCorrenteDecide,
   laMisuraDallUnita,
   laMossaDelloScudo,
   laPotenzaInParole,
@@ -722,7 +723,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-DO5QASMI.js";
+} from "../../chunk-CXXYFKLP.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -807,7 +808,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-EEQCIWH6.js";
+} from "../../chunk-43K5QKPD.js";
 import {
   pivotKey
 } from "../../chunk-NIVHQAN7.js";
@@ -16022,18 +16023,23 @@ function sorgenteDellaRicarica() {
 }
 function codiceDellaRicaricaAdesso() {
   const grezzo2 = clean(liveState("dm.ev_stato_ricarica")?.state);
-  if (/^[abcdf]$/i.test(grezzo2)) return grezzo2.toUpperCase().replace("D", "C");
-  return codiceDellaRicarica({
+  const codice = /^[abcdf]$/i.test(grezzo2) ? grezzo2.toUpperCase().replace("D", "C") : codiceDellaRicarica({
     stato: grezzo2,
     collegata: cavoDichiarato(),
     potenza: potenzaDellaColonnina()
   });
+  return laCorrenteDecide(codice, potenzaDellaColonnina() ?? wattDellAuto());
+}
+function wattDellAuto() {
+  const stato = liveState("dm.ev_potenza_ricarica");
+  const kilowatt = inKilowatt(stato?.state, stato?.attributes?.unit_of_measurement);
+  return kilowatt === null ? null : kilowatt * 1e3;
 }
 function paintStatoRicarica(scope = doc) {
   if (!scope?.querySelectorAll) return "";
   const grezzo2 = clean(liveState("dm.ev_stato_ricarica")?.state);
   const codice = codiceDellaRicaricaAdesso();
-  if (/^[abcdf]$/i.test(grezzo2)) return codice;
+  if (/^[abcdf]$/i.test(grezzo2) && grezzo2.toUpperCase().replace("D", "C") === codice) return codice;
   if (!codice) {
     const scatolaMuta = doc?.getElementById?.("lm-charge-badge");
     if (scatolaMuta) scatolaMuta.hidden = !sorgenteDellaRicarica();
@@ -57139,7 +57145,8 @@ function paintVerso(card2, zone, reading) {
   if (card2.dataset.dmClVerso === verso2) return;
   card2.dataset.dmClVerso = verso2;
   const icona2 = card2.querySelector(".dm-cl-head > .dm-cl-ic");
-  if (icona2 && verso2 !== "termostato") icona2.innerHTML = verso2 === "caldo" ? ICONS3.flame : ICONS3.snow;
+  if (icona2 && verso2 !== "termostato")
+    icona2.innerHTML = verso2 === "caldo" ? ICONS3.flame : ICONS3.snow;
 }
 function paintCard(card2, unit, reading, labels) {
   const zone = unit.zone;
@@ -114859,11 +114866,14 @@ function letturaDellAuto2(car, inUso) {
   ]);
   const kw = potenzaLetta ? inKilowatt(potenzaLetta.n, potenzaLetta.unita) : null;
   const cavo = cavoDalloStato(clean(l.vivo("dm.ev_cavo_collegato")?.state));
-  const codice = termica ? "" : codiceDellaRicarica({
-    stato: clean(l.vivo("dm.ev_stato_ricarica")?.state),
-    collegata: cavo,
-    potenza: kw === null ? null : kw * 1e3
-  });
+  const codice = termica ? "" : laCorrenteDecide(
+    codiceDellaRicarica({
+      stato: clean(l.vivo("dm.ev_stato_ricarica")?.state),
+      collegata: cavo,
+      potenza: kw === null ? null : kw * 1e3
+    }),
+    kw === null ? null : kw * 1e3
+  );
   const target = l.numero("dm.ev_target_soc");
   const capacita = capacitaDellaBatteria(car || {}, l.stati) || null;
   const tempo = termica ? null : tempoDellaRicarica({
@@ -115639,8 +115649,7 @@ function caricaIKm(l) {
     )
   ).then((righe4) => {
     const statistiche2 = righe4?.["dm.ev_odometro"] || righe4?.[odo] || [];
-    if (statistiche2.length)
-      return kmDeiGiorni(statistiche2, finestra3.inizio, finestra3.fine);
+    if (statistiche2.length) return kmDeiGiorni(statistiche2, finestra3.inizio, finestra3.fine);
     return chiediAHomeAssistant(
       domandaDellaStoria2(odo, finestra3.inizio, finestra3.fine),
       15e3

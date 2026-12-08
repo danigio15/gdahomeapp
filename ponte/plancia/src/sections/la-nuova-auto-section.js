@@ -64,7 +64,11 @@ import {
   ilValoreDelSempreAcceso,
 } from "../core/le-modalita-di-evcc.js";
 import { prezzoDellaNotte } from "../core/ricarica-di-notte.js";
-import { codiceDellaRicarica, cavoDalloStato } from "../core/stato-della-ricarica.js";
+import {
+  codiceDellaRicarica,
+  cavoDalloStato,
+  laCorrenteDecide,
+} from "../core/stato-della-ricarica.js";
 import { capacitaDellaBatteria, siRicarica, vehiclePhoto } from "../core/vehicle-model.js";
 import { domandaDellAvvio, righeDellaStoria } from "../core/quando-e-partito.js";
 import { activeVehicle, activeVehiclePhoto, profiles } from "./ev-section.js";
@@ -211,11 +215,14 @@ function letturaDellAuto(car, inUso) {
   const cavo = cavoDalloStato(clean(l.vivo("dm.ev_cavo_collegato")?.state));
   const codice = termica
     ? ""
-    : codiceDellaRicarica({
-        stato: clean(l.vivo("dm.ev_stato_ricarica")?.state),
-        collegata: cavo,
-        potenza: kw === null ? null : kw * 1000,
-      });
+    : laCorrenteDecide(
+        codiceDellaRicarica({
+          stato: clean(l.vivo("dm.ev_stato_ricarica")?.state),
+          collegata: cavo,
+          potenza: kw === null ? null : kw * 1000,
+        }),
+        kw === null ? null : kw * 1000,
+      );
   const target = l.numero("dm.ev_target_soc");
   const capacita = capacitaDellaBatteria(car || {}, l.stati) || null;
   const tempo = termica
@@ -1300,8 +1307,7 @@ function caricaIKm(l) {
     )
     .then((righe) => {
       const statistiche = righe?.["dm.ev_odometro"] || righe?.[odo] || [];
-      if (statistiche.length)
-        return kmDeiGiorni(statistiche, finestra.inizio, finestra.fine);
+      if (statistiche.length) return kmDeiGiorni(statistiche, finestra.inizio, finestra.fine);
       /* Niente statistiche: il contachilometri non ha `state_class`. Si
        * contano i km dalla storia degli stati, che c'e' sempre. */
       return chiediAHomeAssistant(
