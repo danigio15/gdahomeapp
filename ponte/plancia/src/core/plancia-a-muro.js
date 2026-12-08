@@ -3005,9 +3005,16 @@ export function largoNellaTesta(larghezzaDentro) {
 /* «Ho selezionato il 4x2, che a video pc lo vedo, ma su di lui no: non mi ci
  * va con 8 rettangoli.» Il pannello compatto teneva al massimo tre colonne,
  * la misura del 4 pollici quadrato. Le colonne adesso le decide la larghezza,
- * nei pixel del disegno: una casella ne vuole almeno 170, e il 7 pollici
- * largo (circa 750) ne tiene quattro. Mai meno di tre, mai piu' di quattro. */
-export const CASELLA_COMPATTA = 170;
+ * nei pixel del disegno: una casella ne vuole almeno 160, e il 7 pollici
+ * largo (circa 750) ne tiene quattro. Mai meno di tre, mai piu' di quattro.
+ *
+ * «Sul 7 Shelly mi impagina bene, mentre sull'8 pollici mi rimane a 3 in
+ * orizzontale e scende in basso.» Ogni schermo 16:10 (un 8 pollici da
+ * 1280x800, a qualunque densita') nel disegno compatto e' largo 672: con 170
+ * a casella ne stavano tre e il 4x2 scorreva. A 160 ne stanno quattro da
+ * 168, appena meno delle 179 del 7 pollici; il 4 pollici quadrato (420)
+ * resta a tre. */
+export const CASELLA_COMPATTA = 160;
 export function colonneCompatte(larghezzaDentro) {
   const n = Math.floor((Number(larghezzaDentro) || 0) / CASELLA_COMPATTA);
   return Math.max(3, Math.min(4, n));

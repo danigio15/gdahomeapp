@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-DC2VR5IZ.js";
+} from "./chunk-AOVPL46B.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-UBI4JU43.js";
+} from "./chunk-WOCKQERM.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -29310,7 +29310,7 @@ var TESTA_LARGA = 640;
 function largoNellaTesta(larghezzaDentro) {
   return Number(larghezzaDentro) >= TESTA_LARGA;
 }
-var CASELLA_COMPATTA = 170;
+var CASELLA_COMPATTA = 160;
 function colonneCompatte(larghezzaDentro) {
   const n = Math.floor((Number(larghezzaDentro) || 0) / CASELLA_COMPATTA);
   return Math.max(3, Math.min(4, n));
