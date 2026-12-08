@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-3H4UQPR3.js";
+} from "../../chunk-YDZSY34P.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-SDB57AWT.js";
+} from "../../chunk-DU4YWI3F.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-G7IISJSX.js";
+} from "../../chunk-MFYPPS56.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-YXBHTZEU.js";
+} from "../../chunk-I34SK4ZB.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-7LLAV46K.js";
+} from "../../chunk-6HTTYHSK.js";
 import {
   pivotKey
-} from "../../chunk-DSSXJ44W.js";
+} from "../../chunk-MVZHSJGO.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -98122,6 +98122,14 @@ function corpoMarkup9() {
     ${luceMarkup(m)}
     ${riga3(t("Avvisi sul riposo", "Alerts while resting"), t("Gli avvisi personalizzati accesi e l'antifurto che suona compaiono anche a schermo spento", "Active custom alerts and a triggered alarm show even on the rest screen"), interruttore2("avvisi", m.avvisi, "avvisi"))}
     ${riga3(t("Avvisi a tutto schermo", "Full-screen alerts"), t("Quando un avviso si accende o l'antifurto suona, il pannello si sveglia e lo mostra grande finché qualcuno tocca «Ho visto»", "When an alert turns on or the alarm goes off, the panel wakes up and shows it big until someone taps “Got it”"), interruttore2("avvisiGrandi", m.avvisiGrandi, "avvisi-grandi"))}
+    ${riga3(
+    t("Tastierino all'ingresso", "Keypad on entry"),
+    t(
+      "Quando l'antifurto conta il tempo per disinserire, il pannello si sveglia col tastierino già aperto",
+      "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open"
+    ),
+    interruttore2("tastierinoAllIngresso", m.tastierinoAllIngresso, "tastierino-ingresso")
+  )}
     ${riga3(
     t("Batteria del tablet", "Tablet battery"),
     t(

@@ -2024,6 +2024,14 @@ function corpoMarkup() {
     ${riga(t("Avvisi sul riposo", "Alerts while resting"), t("Gli avvisi personalizzati accesi e l'antifurto che suona compaiono anche a schermo spento", "Active custom alerts and a triggered alarm show even on the rest screen"), interruttore("avvisi", m.avvisi, "avvisi"))}
     ${riga(t("Avvisi a tutto schermo", "Full-screen alerts"), t("Quando un avviso si accende o l'antifurto suona, il pannello si sveglia e lo mostra grande finché qualcuno tocca «Ho visto»", "When an alert turns on or the alarm goes off, the panel wakes up and shows it big until someone taps “Got it”"), interruttore("avvisiGrandi", m.avvisiGrandi, "avvisi-grandi"))}
     ${riga(
+      t("Tastierino all'ingresso", "Keypad on entry"),
+      t(
+        "Quando l'antifurto conta il tempo per disinserire, il pannello si sveglia col tastierino già aperto",
+        "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open",
+      ),
+      interruttore("tastierinoAllIngresso", m.tastierinoAllIngresso, "tastierino-ingresso"),
+    )}
+    ${riga(
       t("Batteria del tablet", "Tablet battery"),
       t(
         "Sul riposo: quanto è carica e se è attaccata alla corrente",

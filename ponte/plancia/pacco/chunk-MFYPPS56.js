@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-YXBHTZEU.js";
+} from "./chunk-I34SK4ZB.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-7LLAV46K.js";
+} from "./chunk-6HTTYHSK.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-R4Y476WX.js").then(
+  indiceInArrivo = import("./source-index-FWDYAZ3I.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -28655,6 +28655,7 @@ var MURO_VUOTO = Object.freeze({
   notte: { attiva: false, da: "23:00", a: "06:30" },
   avvisi: true,
   avvisiGrandi: true,
+  tastierinoAllIngresso: false,
   risveglio: { attivo: false, entita: "" },
   luce: LUCE_SPENTA,
   blocco: { attivo: false, pin: "" },
@@ -28744,6 +28745,10 @@ function muroPulito(input) {
     /* Un avviso che si accende — l'allagamento, il fumo, l'antifurto che
      * suona — prende tutto lo schermo finche' qualcuno tocca «Ho visto». */
     avvisiGrandi: vero(dentro2.avvisiGrandi, true),
+    /* «Tastierino all'ingresso»: quando l'antifurto conta il tempo
+     * dell'ingresso, il pannello si sveglia col tastierino gia' aperto per
+     * disinserire. Spento di serie: cambia quello che il pannello fa da solo. */
+    tastierinoAllIngresso: vero(dentro2.tastierinoAllIngresso, false),
     /* «Si sveglia da solo»: il sensore di presenza di casa. Dal #224 e' la
      * prima fonte di «Chi c'e' vicino» sotto «Luminosita' dello schermo», ma
      * resta scritto qui com'era: i tablet con la plancia di prima continuano
@@ -29014,6 +29019,12 @@ function derivaDelRiposo(adesso = Date.now()) {
     x: parte2(0.5 + n * 0.7548776662466927) * 2 - 1,
     y: parte2(0.5 + n * 0.5698402909980532) * 2 - 1
   };
+}
+function ilTastierinoSiApre(prima, dopo) {
+  return String(dopo || "") === "pending" && prima !== void 0 && String(prima || "") !== "pending";
+}
+function ilTastierinoResta(valore) {
+  return ["pending", "triggered"].includes(String(valore || ""));
 }
 function avvisiAccesi(fonte = {}, stati = {}, centrale = "") {
   const accesi = elenco2(fonte.avvisi).filter((a) => avvisoAcceso(a, stati)).map((a) => ({
@@ -39305,8 +39316,11 @@ function finestra4() {
   } else if (f.tipo === "conferma") {
     dentro2 = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:40px">${esc(f.azione)}</div><div class="mu-sotto">${esc(t("Confermi?", "Confirm?"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="azione" data-mu-azione="${esc(f.azione)}" data-mu-confermata="1">${esc(t("Sì, vai", "Yes, go"))}</button></div></div>`;
+  } else if (f.tipo === "ingresso") {
+    dentro2 = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:34px">${esc(t("Bentornato", "Welcome back"))}</div><div class="mu-sotto">${esc(t("L'antifurto sta contando il tempo per disinserire", "The alarm is counting down the time to disarm"))}</div>
+      <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Chiudi", "Close"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="allarme" data-mu-modo="disarm" data-mu-area="${esc(f.area)}">${esc(t("Disinserisci", "Disarm"))}</button></div></div>`;
   } else if (f.tipo === "codice") {
-    const titolo = f.scopo === "uscita" || f.scopo === "menu" ? t("Codice per uscire", "Code to exit") : t("Codice dell'antifurto", "Alarm code");
+    const titolo = f.scopo === "uscita" || f.scopo === "menu" ? t("Codice per uscire", "Code to exit") : f.ingresso ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm") : t("Codice dell'antifurto", "Alarm code");
     dentro2 = `<div class="mu-fin-codice"><div class="mu-riga1"><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(titolo)}</div><div class="mu-puntini">${"●".repeat((f.scritto || "").length) || "&nbsp;"}</div>${f.errore ? `<div class="mu-stato" style="--acc:#e11d48">${esc(t("Codice sbagliato", "Wrong code"))}</div>` : ""}</div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
       <div class="mu-tasti">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"].map(
       (k) => `<button type="button" class="mu-tondo ${k === "✓" ? "pieno" : ""}" data-mu-fa="cifra" data-mu-cifra="${k}">${k}</button>`
@@ -39315,6 +39329,7 @@ function finestra4() {
   const accento = {
     clima: ACCENTI.clima,
     codice: "#6366f1",
+    ingresso: "#f59e0b",
     tapparella: ACCENTI.tapparella,
     antifurto: "#10b981",
     lettura: "#f59e0b",
@@ -40554,7 +40569,8 @@ function cambiaTemperatura(id, verso2, estremo = "") {
 function allarme(modo, codice = "", area = "") {
   const pagina = state25.muro?.pagine?.[state25.pagina];
   const sue = areeDellaPagina(pagina).map((a) => a.entita);
-  const centrale = area && sue.includes(area) ? area : centraleDelMuro(pagina);
+  const dallIngresso = area && state25.finestra?.ingresso === area;
+  const centrale = area && (sue.includes(area) || dallIngresso) ? area : centraleDelMuro(pagina);
   const s = stato2(centrale);
   const mio = modoSuMisura(modo);
   if (mio) {
@@ -41601,6 +41617,46 @@ function avvisoGrande() {
     <div class="mu-avg-tit">${esc(titolo)}</div>
     <div class="mu-avg-tasti">${tasti}<button type="button" class="mu-avg-tasto" data-mu-fa="avviso-visto" data-mu-avviso="${esc(a.chiave)}">${esc(t("Ho visto", "Got it"))}</button></div>
   </div>`;
+}
+function tastierinoAllIngresso() {
+  const muro = state25.muro;
+  const visti = state25.vistiAllIngresso ||= /* @__PURE__ */ new Map();
+  if (!muro?.attiva || !muro.tastierinoAllIngresso) {
+    visti.clear();
+    return;
+  }
+  const centrali = [
+    ...new Set(
+      [
+        ...(muro.pagine || []).flatMap((p) => areeDellaPagina(p).map((a) => a.entita)),
+        ...state25.fonte?.centrali || []
+      ].filter(Boolean)
+    )
+  ];
+  for (const id of centrali) {
+    const s = stato2(id);
+    const ora2 = String(s?.state || "");
+    const prima = visti.get(id);
+    visti.set(id, ora2);
+    const f = state25.finestra;
+    if (f?.ingresso === id && !ilTastierinoResta(ora2)) {
+      chiudiFinestra();
+      continue;
+    }
+    if (!ilTastierinoSiApre(prima, ora2)) continue;
+    state25.riposo = false;
+    tocco();
+    if (alarmCodeNeeded(s, ALARM_DISARM.service))
+      apriFinestra({
+        tipo: "codice",
+        scopo: "allarme",
+        modo: "disarm",
+        area: id,
+        ingresso: id,
+        scritto: ""
+      });
+    else apriFinestra({ tipo: "ingresso", area: id, ingresso: id });
+  }
 }
 function svegliaSeServe(event) {
   const muro = state25.muro;
@@ -43354,6 +43410,7 @@ function installPlanciaAMuro() {
     suonaIlCampanello2(event);
     guardaGliAvvisi(event);
     svegliaSeServe(event);
+    tastierinoAllIngresso();
     confermaLeAttese(event);
     const ids = event?.detail?.entity_ids || [];
     if (ids.length && !ids.some(eInVista)) return;

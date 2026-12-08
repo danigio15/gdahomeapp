@@ -8710,4 +8710,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "Alarmı Evde modunda kurduğunda",
   "When you arm the alarm in Night mode": "Alarmı Gece modunda kurduğunda",
   "When you disarm the alarm": "Alarmı devre dışı bıraktığında",
+  "Keypad on entry": "Girişte tuş takımı",
+  "The alarm is counting down the time to disarm": "Alarm devre dışı bırakma süresini sayıyor",
+  "Welcome back": "Tekrar hoş geldin",
+  "Welcome back: the code to disarm": "Tekrar hoş geldin: devre dışı bırakma kodu",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Alarm devre dışı bırakma süresini saydığında panel tuş takımı açık olarak uyanır",
 });

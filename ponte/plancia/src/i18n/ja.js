@@ -8710,4 +8710,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "警報を在宅で警戒したとき",
   "When you arm the alarm in Night mode": "警報を夜間で警戒したとき",
   "When you disarm the alarm": "警報を解除したとき",
+  "Keypad on entry": "入室時のキーパッド",
+  "The alarm is counting down the time to disarm": "警報が解除までの時間をカウントしています",
+  "Welcome back": "おかえりなさい",
+  "Welcome back: the code to disarm": "おかえりなさい:解除コード",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "警報が解除までの時間をカウントすると、パネルがキーパッドを開いた状態で起動します",
 });

@@ -1855,6 +1855,7 @@ export const MURO_VUOTO = Object.freeze({
   notte: { attiva: false, da: "23:00", a: "06:30" },
   avvisi: true,
   avvisiGrandi: true,
+  tastierinoAllIngresso: false,
   risveglio: { attivo: false, entita: "" },
   luce: LUCE_SPENTA,
   blocco: { attivo: false, pin: "" },
@@ -1960,6 +1961,10 @@ export function muroPulito(input) {
     /* Un avviso che si accende — l'allagamento, il fumo, l'antifurto che
      * suona — prende tutto lo schermo finche' qualcuno tocca «Ho visto». */
     avvisiGrandi: vero(dentro.avvisiGrandi, true),
+    /* «Tastierino all'ingresso»: quando l'antifurto conta il tempo
+     * dell'ingresso, il pannello si sveglia col tastierino gia' aperto per
+     * disinserire. Spento di serie: cambia quello che il pannello fa da solo. */
+    tastierinoAllIngresso: vero(dentro.tastierinoAllIngresso, false),
     /* «Si sveglia da solo»: il sensore di presenza di casa. Dal #224 e' la
      * prima fonte di «Chi c'e' vicino» sotto «Luminosita' dello schermo», ma
      * resta scritto qui com'era: i tablet con la plancia di prima continuano
@@ -2399,6 +2404,24 @@ export function derivaDelRiposo(adesso = Date.now()) {
     x: parte(0.5 + n * 0.7548776662466927) * 2 - 1,
     y: parte(0.5 + n * 0.5698402909980532) * 2 - 1,
   };
+}
+
+/**
+ * Se il pannello deve aprire il tastierino: la centrale e' appena entrata nel
+ * tempo dell'ingresso (`pending`). Solo all'entrata: chi l'ha chiuso non se lo
+ * vede riaprire a ogni stato che passa, e un pannello che si accende a tempo
+ * gia' cominciato non indovina chi c'e' davanti.
+ */
+export function ilTastierinoSiApre(prima, dopo) {
+  return (
+    String(dopo || "") === "pending" && prima !== undefined && String(prima || "") !== "pending"
+  );
+}
+
+/** Se il tastierino aperto all'ingresso ha ancora senso: finche' la centrale
+ * conta l'ingresso, o suona. Disinserita o inserita, si chiude da solo. */
+export function ilTastierinoResta(valore) {
+  return ["pending", "triggered"].includes(String(valore || ""));
 }
 
 /** Gli avvisi da mostrare sul riposo: quelli accesi, e l'antifurto che suona. */

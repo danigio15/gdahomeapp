@@ -8771,4 +8771,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "Wenn du die Alarmanlage auf Zuhause schaltest",
   "When you arm the alarm in Night mode": "Wenn du die Alarmanlage auf Nacht schaltest",
   "When you disarm the alarm": "Wenn du die Alarmanlage unscharf schaltest",
+  "Keypad on entry": "Tastenfeld beim Betreten",
+  "The alarm is counting down the time to disarm": "Die Alarmanlage zählt die Zeit zum Unscharfschalten herunter",
+  "Welcome back": "Willkommen zurück",
+  "Welcome back: the code to disarm": "Willkommen zurück: der Code zum Unscharfschalten",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Wenn die Alarmanlage die Zeit zum Unscharfschalten herunterzählt, wacht das Panel mit bereits geöffnetem Tastenfeld auf",
 });

@@ -8679,4 +8679,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "경보를 재택으로 설정할 때",
   "When you arm the alarm in Night mode": "경보를 야간으로 설정할 때",
   "When you disarm the alarm": "경보를 해제할 때",
+  "Keypad on entry": "입실 시 키패드",
+  "The alarm is counting down the time to disarm": "경보가 해제 시간을 세고 있습니다",
+  "Welcome back": "다시 오신 것을 환영합니다",
+  "Welcome back: the code to disarm": "다시 오신 것을 환영합니다: 해제 코드",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "경보가 해제 시간을 셀 때 패널이 키패드를 연 채로 켜집니다",
 });

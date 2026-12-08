@@ -8657,4 +8657,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "عندما تفعّل الإنذار في وضع المنزل",
   "When you arm the alarm in Night mode": "عندما تفعّل الإنذار في وضع الليل",
   "When you disarm the alarm": "عندما تلغي تفعيل الإنذار",
+  "Keypad on entry": "لوحة المفاتيح عند الدخول",
+  "The alarm is counting down the time to disarm": "الإنذار يعدّ الوقت المتبقي لإلغاء التفعيل",
+  "Welcome back": "مرحبًا بعودتك",
+  "Welcome back: the code to disarm": "مرحبًا بعودتك: رمز إلغاء التفعيل",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "عندما يعدّ الإنذار الوقت لإلغاء التفعيل، تستيقظ اللوحة ولوحة المفاتيح مفتوحة",
 });

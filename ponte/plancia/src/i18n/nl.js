@@ -8743,4 +8743,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "Als je het alarm inschakelt op Thuis",
   "When you arm the alarm in Night mode": "Als je het alarm inschakelt op Nacht",
   "When you disarm the alarm": "Als je het alarm uitschakelt",
+  "Keypad on entry": "Toetsenbord bij binnenkomst",
+  "The alarm is counting down the time to disarm": "Het alarm telt de tijd af om uit te schakelen",
+  "Welcome back": "Welkom terug",
+  "Welcome back: the code to disarm": "Welkom terug: de code om uit te schakelen",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Als het alarm de tijd aftelt om uit te schakelen, wordt het paneel wakker met het toetsenbord al open",
 });

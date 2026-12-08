@@ -8729,4 +8729,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "Когда вы ставите сигнализацию в режим Дома",
   "When you arm the alarm in Night mode": "Когда вы ставите сигнализацию в режим Ночь",
   "When you disarm the alarm": "Когда вы снимаете сигнализацию",
+  "Keypad on entry": "Клавиатура при входе",
+  "The alarm is counting down the time to disarm": "Сигнализация отсчитывает время на снятие",
+  "Welcome back": "С возвращением",
+  "Welcome back: the code to disarm": "С возвращением: код для снятия",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Когда сигнализация отсчитывает время на снятие, панель просыпается с уже открытой клавиатурой",
 });

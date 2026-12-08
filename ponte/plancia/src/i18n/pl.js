@@ -8730,4 +8730,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "Gdy uzbrajasz alarm w trybie Dom",
   "When you arm the alarm in Night mode": "Gdy uzbrajasz alarm w trybie Noc",
   "When you disarm the alarm": "Gdy rozbrajasz alarm",
+  "Keypad on entry": "Klawiatura przy wejściu",
+  "The alarm is counting down the time to disarm": "Alarm odlicza czas na rozbrojenie",
+  "Welcome back": "Witaj z powrotem",
+  "Welcome back: the code to disarm": "Witaj z powrotem: kod do rozbrojenia",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Gdy alarm odlicza czas na rozbrojenie, panel budzi się z już otwartą klawiaturą",
 });

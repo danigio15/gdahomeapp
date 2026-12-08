@@ -8576,4 +8576,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "当你以在家模式布防时",
   "When you arm the alarm in Night mode": "当你以夜间模式布防时",
   "When you disarm the alarm": "当你撤防时",
+  "Keypad on entry": "进门时的键盘",
+  "The alarm is counting down the time to disarm": "警报正在倒数撤防时间",
+  "Welcome back": "欢迎回家",
+  "Welcome back: the code to disarm": "欢迎回家:撤防密码",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "警报倒数撤防时间时,面板会唤醒并直接打开键盘",
 });

@@ -160,6 +160,8 @@ import {
   CHIAVE_MURO,
   areeDellIngresso,
   avvisiAccesi,
+  ilTastierinoResta,
+  ilTastierinoSiApre,
   lettureDellIngresso,
   chiamateDelFermaTutto,
   gruppiDelMixer,
@@ -5094,11 +5096,16 @@ function finestra() {
   } else if (f.tipo === "conferma") {
     dentro = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:40px">${esc(f.azione)}</div><div class="mu-sotto">${esc(t("Confermi?", "Confirm?"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="azione" data-mu-azione="${esc(f.azione)}" data-mu-confermata="1">${esc(t("Sì, vai", "Yes, go"))}</button></div></div>`;
+  } else if (f.tipo === "ingresso") {
+    dentro = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:34px">${esc(t("Bentornato", "Welcome back"))}</div><div class="mu-sotto">${esc(t("L'antifurto sta contando il tempo per disinserire", "The alarm is counting down the time to disarm"))}</div>
+      <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Chiudi", "Close"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="allarme" data-mu-modo="disarm" data-mu-area="${esc(f.area)}">${esc(t("Disinserisci", "Disarm"))}</button></div></div>`;
   } else if (f.tipo === "codice") {
     const titolo =
       f.scopo === "uscita" || f.scopo === "menu"
         ? t("Codice per uscire", "Code to exit")
-        : t("Codice dell'antifurto", "Alarm code");
+        : f.ingresso
+          ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm")
+          : t("Codice dell'antifurto", "Alarm code");
     dentro = `<div class="mu-fin-codice"><div class="mu-riga1"><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(titolo)}</div><div class="mu-puntini">${"●".repeat((f.scritto || "").length) || "&nbsp;"}</div>${f.errore ? `<div class="mu-stato" style="--acc:#e11d48">${esc(t("Codice sbagliato", "Wrong code"))}</div>` : ""}</div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
       <div class="mu-tasti">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"]
         .map(
@@ -5111,6 +5118,7 @@ function finestra() {
     {
       clima: ACCENTI.clima,
       codice: "#6366f1",
+      ingresso: "#f59e0b",
       tapparella: ACCENTI.tapparella,
       antifurto: "#10b981",
       lettura: "#f59e0b",
@@ -6895,7 +6903,11 @@ function allarme(modo, codice = "", area = "") {
   /* Con piu' aree il tasto dice la sua; un'area che la pagina non mostra
    * non si comanda da qui. */
   const sue = areeDellaPagina(pagina).map((a) => a.entita);
-  const centrale = area && sue.includes(area) ? area : centraleDelMuro(pagina);
+  /* Il tastierino dell'ingresso dice lui quale centrale: puo' non essere
+   * quella della pagina aperta. */
+  const dallIngresso = area && state.finestra?.ingresso === area;
+  const centrale =
+    area && (sue.includes(area) || dallIngresso) ? area : centraleDelMuro(pagina);
   const s = stato(centrale);
   /* Un tasto scritto a mano chiama la sua entita', col suo codice se ne ha
    * uno: lo stesso giro della plancia (antifurto-su-misura.js). */
@@ -8222,6 +8234,51 @@ function avvisoGrande() {
     <div class="mu-avg-tit">${esc(titolo)}</div>
     <div class="mu-avg-tasti">${tasti}<button type="button" class="mu-avg-tasto" data-mu-fa="avviso-visto" data-mu-avviso="${esc(a.chiave)}">${esc(t("Ho visto", "Got it"))}</button></div>
   </div>`;
+}
+
+/* «Tastierino all'ingresso»: la centrale comincia a contare il tempo per
+ * disinserire, e il pannello si sveglia col tastierino aperto — o, se la
+ * centrale non chiede il codice, col tasto «Disinserisci». Si chiude da solo
+ * quando l'antifurto e' disinserito (o inserito di nuovo). */
+function tastierinoAllIngresso() {
+  const muro = state.muro;
+  const visti = (state.vistiAllIngresso ||= new Map());
+  if (!muro?.attiva || !muro.tastierinoAllIngresso) {
+    visti.clear();
+    return;
+  }
+  const centrali = [
+    ...new Set(
+      [
+        ...(muro.pagine || []).flatMap((p) => areeDellaPagina(p).map((a) => a.entita)),
+        ...(state.fonte?.centrali || []),
+      ].filter(Boolean),
+    ),
+  ];
+  for (const id of centrali) {
+    const s = stato(id);
+    const ora = String(s?.state || "");
+    const prima = visti.get(id);
+    visti.set(id, ora);
+    const f = state.finestra;
+    if (f?.ingresso === id && !ilTastierinoResta(ora)) {
+      chiudiFinestra();
+      continue;
+    }
+    if (!ilTastierinoSiApre(prima, ora)) continue;
+    state.riposo = false;
+    tocco();
+    if (alarmCodeNeeded(s, ALARM_DISARM.service))
+      apriFinestra({
+        tipo: "codice",
+        scopo: "allarme",
+        modo: "disarm",
+        area: id,
+        ingresso: id,
+        scritto: "",
+      });
+    else apriFinestra({ tipo: "ingresso", area: id, ingresso: id });
+  }
 }
 
 function svegliaSeServe(event) {
@@ -10029,6 +10086,7 @@ export function installPlanciaAMuro() {
     suonaIlCampanello(event);
     guardaGliAvvisi(event);
     svegliaSeServe(event);
+    tastierinoAllIngresso();
     confermaLeAttese(event);
     /* Un mazzetto che non tocca niente di quello che si vede non ridisegna:
      * su un tablet economico la casa che parla di continuo si sente. */

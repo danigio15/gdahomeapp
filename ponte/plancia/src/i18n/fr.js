@@ -8787,4 +8787,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "Quand vous armez l'alarme en Maison",
   "When you arm the alarm in Night mode": "Quand vous armez l'alarme en Nuit",
   "When you disarm the alarm": "Quand vous désarmez l'alarme",
+  "Keypad on entry": "Clavier à l'entrée",
+  "The alarm is counting down the time to disarm": "L'alarme décompte le temps pour la désarmer",
+  "Welcome back": "Bon retour",
+  "Welcome back: the code to disarm": "Bon retour : le code pour désarmer",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Quand l'alarme décompte le temps pour la désarmer, le panneau se réveille avec le clavier déjà ouvert",
 });

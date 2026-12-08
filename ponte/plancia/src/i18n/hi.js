@@ -8692,4 +8692,9 @@ export default Object.freeze({
   "When you arm the alarm in Home mode": "जब आप अलार्म को होम में सक्रिय करते हैं",
   "When you arm the alarm in Night mode": "जब आप अलार्म को नाइट में सक्रिय करते हैं",
   "When you disarm the alarm": "जब आप अलार्म निष्क्रिय करते हैं",
+  "Keypad on entry": "प्रवेश पर कीपैड",
+  "The alarm is counting down the time to disarm": "अलार्म निष्क्रिय करने का समय गिन रहा है",
+  "Welcome back": "वापसी पर स्वागत है",
+  "Welcome back: the code to disarm": "वापसी पर स्वागत है: निष्क्रिय करने का कोड",
+  "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "जब अलार्म निष्क्रिय करने का समय गिनता है, तो पैनल कीपैड खुला रखकर जाग जाता है",
 });
