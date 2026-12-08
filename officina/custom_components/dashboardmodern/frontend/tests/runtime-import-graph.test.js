@@ -1775,8 +1775,10 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // plancia gia' fatta trova le entita' nuove e la stanza della loro area.
   // 596 con `core/il-clima-dell-auto.js`: nel viaggio di GdANav, «Clima
   // dell'auto» offre solo i comandi dell'auto, non ogni interruttore di casa.
+  // 597 con `core/stanze-del-robot.js` (#620): le stanze del robot sulla
+  // mappa, la taratura, la modalita' e il comando per pulire quelle scelte.
   assert.ok(
-    relative.length <= 596,
+    relative.length <= 597,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

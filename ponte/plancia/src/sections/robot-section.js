@@ -38,6 +38,17 @@ import {
   wrapFunction,
 } from "./shared.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
+import {
+  RIPASSATE,
+  comandoDelleStanze,
+  dialettoDelRobot,
+  pixelDalRiquadro,
+  posizioneNelRiquadro,
+  stanzaAlPunto,
+  stanzeDelRobot,
+  taraturaDellaMappa,
+  tendinaDellaModalita,
+} from "../core/stanze-del-robot.js";
 
 const KEY = "__DASHBOARDMODERN_ROBOT__";
 const state = (root[KEY] ||= {
@@ -49,6 +60,12 @@ const state = (root[KEY] ||= {
   /* Quale mappa si sta guardando, per ogni robot (#468). E' una scelta di chi
    * guarda, non una configurazione: vale finche' la pagina resta aperta. */
   mappaScelta: new Map(),
+  /* Le stanze scelte e le ripassate, per robot (#620): come la mappa
+   * guardata, sono una scelta di chi sta davanti, non una configurazione. */
+  stanzeScelte: new Map(),
+  ripassate: new Map(),
+  /* La modalita' appena chiesta, finche' Home Assistant non la conferma. */
+  modoChiesto: new Map(),
 });
 
 export const ROBOT_PAGE_ID = "page-robot";
@@ -211,6 +228,179 @@ export function mappaCorrente(view) {
   return mappe.find((mappa) => mappa.entity === scelta) || mappe[0] || null;
 }
 
+/* ── le stanze (#620) ───────────────────────────────────────────────────
+ *
+ * «Sul mio robot Dreame ho la possibilita' di cliccare sulla mappa,
+ * scegliere una stanza, la modalita' e inviare il comando.» Le stanze le
+ * pubblica l'integrazione; qui si scelgono — toccandole sulla mappa o fra i
+ * nomi sotto — si sceglie la modalita' e quante volte ripassare, e si manda.
+ * Un robot che non pubblica stanze non mostra niente di nuovo. */
+function conLeStanze(view, states = allStates()) {
+  if (!view || view.species === "lawn_mower") return view;
+  const attributiRobot = states?.[view.entity]?.attributes || {};
+  const mappa = mappaCorrente(view);
+  const attributiMappa = (mappa && states?.[mappa.entity]?.attributes) || {};
+  const stanze = stanzeDelRobot(attributiRobot, attributiMappa);
+  return {
+    ...view,
+    stanze,
+    taratura: taraturaDellaMappa(attributiMappa),
+    dialetto: dialettoDelRobot(attributiRobot),
+    modalita: stanze.length
+      ? modalitaDaMostrare(tendinaDellaModalita(view.entity, states, view.comandi))
+      : null,
+  };
+}
+
+/* La modalita' appena toccata resta accesa qualche secondo: senza, il giro di
+ * disegno la rimetteva su quella di prima finche' il robot non risponde, e il
+ * tocco sembrava non aver fatto niente. Appena Home Assistant dice la sua —
+ * o passa il tempo — vale la sua. */
+const ATTESA_DEL_MODO_MS = 8000;
+
+function modalitaDaMostrare(tendina) {
+  if (!tendina) return null;
+  const chiesto = state.modoChiesto.get(tendina.entity);
+  if (!chiesto) return tendina;
+  if (chiesto.fino < Date.now() || chiesto.da !== tendina.scelta) {
+    state.modoChiesto.delete(tendina.entity);
+    return tendina;
+  }
+  return { ...tendina, scelta: chiesto.scelta };
+}
+
+function sceltePer(entity) {
+  const chiave = clean(entity);
+  if (!state.stanzeScelte.has(chiave)) state.stanzeScelte.set(chiave, new Set());
+  return state.stanzeScelte.get(chiave);
+}
+
+function ripassatePer(entity) {
+  return Number(state.ripassate.get(clean(entity))) || 1;
+}
+
+/* Scritte per esteso, perché l'estrattore delle traduzioni le trovi. */
+const parolaDellaModalita = (valore) => {
+  switch (clean(valore)) {
+    case "sweeping":
+      return t("Aspira", "Vacuum");
+    case "mopping":
+      return t("Lava", "Mop");
+    case "sweeping_and_mopping":
+      return t("Aspira e lava", "Vacuum and mop");
+    case "mopping_after_sweeping":
+      return t("Lava dopo aver aspirato", "Mop after vacuum");
+    case "customized_cleaning":
+      return t("Su misura", "Customized");
+    default:
+      return clean(valore).replace(/_/g, " ");
+  }
+};
+
+function pulisciTesto(quante) {
+  if (!quante) return t("Scegli le stanze", "Choose rooms");
+  return quante === 1
+    ? t("Pulisci 1 stanza", "Clean 1 room")
+    : t(`Pulisci ${quante} stanze`, `Clean ${quante} rooms`);
+}
+
+function stanzeMarkup(view) {
+  const stanze = Array.isArray(view.stanze) ? view.stanze : [];
+  if (!stanze.length) return "";
+  const scelte = sceltePer(view.entity);
+  const chips = stanze
+    .map(
+      (stanza) =>
+        `<button type="button" class="dm-robot-stanza" data-dm-robot-stanza="${stanza.id}" aria-pressed="${scelte.has(stanza.id)}">${esc(stanza.nome)}</button>`,
+    )
+    .join("");
+  const modi = view.modalita
+    ? `<div class="dm-robot-modi" role="group" aria-label="${esc(t("Modalità di pulizia", "Cleaning mode"))}">${view.modalita.opzioni
+        .map(
+          (opzione) =>
+            `<button type="button" class="dm-robot-modo" data-dm-robot-modo="${esc(opzione)}" aria-pressed="${opzione === view.modalita.scelta}">${esc(parolaDellaModalita(opzione))}</button>`,
+        )
+        .join("")}</div>`
+    : "";
+  const ripassate = ripassatePer(view.entity);
+  const volte = RIPASSATE.map(
+    (n) =>
+      `<button type="button" class="dm-robot-volte" data-dm-robot-ripassate="${n}" aria-pressed="${n === ripassate}" aria-label="${esc(t(`${n} passaggi`, `${n} passes`))}">×${n}</button>`,
+  ).join("");
+  return `<section class="dm-robot-stanze" data-dm-robot-stanze>
+    <div class="dm-robot-stanze-head"><strong>${esc(t("Stanze", "Rooms"))}</strong><small>${esc(
+      view.taratura && stanze.some((stanza) => stanza.area)
+        ? t("Toccale sulla mappa o qui sotto", "Tap them on the map or below")
+        : t("Tocca quelle da pulire", "Tap the ones to clean"),
+    )}</small></div>
+    <div class="dm-robot-stanze-elenco">${chips}</div>
+    ${modi}
+    <div class="dm-robot-stanze-via">
+      <div class="dm-robot-ripassate" role="group" aria-label="${esc(t("Passaggi", "Passes"))}">${volte}</div>
+      <button type="button" class="dm-robot-pulisci" data-dm-robot-pulisci${scelte.size ? "" : " disabled"}>${esc(pulisciTesto(scelte.size))}</button>
+    </div>
+  </section>`;
+}
+
+/* I nomi delle stanze sopra la mappa, dove stanno: servono la taratura e le
+ * misure del disegno, che si sanno solo quando e' arrivato. */
+function disegnaLeStanzeSullaMappa(card, view) {
+  const host = card?.querySelector?.("[data-dm-robot-map]");
+  const image = card?.querySelector?.("[data-dm-robot-map-image]");
+  let strato = host?.querySelector?.("[data-dm-robot-map-stanze]");
+  const stanze = (view?.stanze || []).filter((stanza) => stanza.centro);
+  if (!host || !image || !view?.taratura || !stanze.length || host.dataset.dmMapState !== "ready") {
+    strato?.remove?.();
+    if (host) delete host.dataset.dmStanzeSullaMappa;
+    return;
+  }
+  const immagine = { larghezza: image.naturalWidth, altezza: image.naturalHeight };
+  const riquadro = { larghezza: host.clientWidth, altezza: host.clientHeight };
+  const scelte = sceltePer(view.entity);
+  const voci = stanze
+    .map((stanza) => {
+      const dove = posizioneNelRiquadro(view.taratura, stanza.centro, immagine, riquadro);
+      return dove
+        ? `<button type="button" class="dm-robot-stanza-sulla-mappa" data-dm-robot-stanza="${stanza.id}" aria-pressed="${scelte.has(stanza.id)}" style="left:${dove.x}%;top:${dove.y}%">${esc(stanza.nome)}</button>`
+        : "";
+    })
+    .join("");
+  if (!voci) {
+    strato?.remove?.();
+    delete host.dataset.dmStanzeSullaMappa;
+    return;
+  }
+  if (!strato) {
+    strato = doc.createElement("div");
+    strato.className = "dm-robot-map-stanze";
+    strato.dataset.dmRobotMapStanze = "";
+    host.appendChild(strato);
+  }
+  if (strato.innerHTML !== voci) strato.innerHTML = voci;
+  host.dataset.dmStanzeSullaMappa = "";
+}
+
+/* Tutte le caselle di quella stanza — il nome sotto e quello sulla mappa —
+ * e il tasto che manda, allineati alla scelta. */
+function allineaLeScelte(card, view) {
+  if (!card || !view) return;
+  const scelte = sceltePer(view.entity);
+  for (const nodo of card.querySelectorAll("[data-dm-robot-stanza]"))
+    nodo.setAttribute("aria-pressed", String(scelte.has(Number(nodo.dataset.dmRobotStanza))));
+  const tasto = card.querySelector("[data-dm-robot-pulisci]");
+  if (tasto) {
+    tasto.disabled = !scelte.size;
+    const testo = pulisciTesto(scelte.size);
+    if (tasto.textContent !== testo) tasto.textContent = testo;
+  }
+  const ripassate = ripassatePer(view.entity);
+  for (const nodo of card.querySelectorAll("[data-dm-robot-ripassate]"))
+    nodo.setAttribute("aria-pressed", String(Number(nodo.dataset.dmRobotRipassate) === ripassate));
+  if (view.modalita)
+    for (const nodo of card.querySelectorAll("[data-dm-robot-modo]"))
+      nodo.setAttribute("aria-pressed", String(nodo.dataset.dmRobotModo === view.modalita.scelta));
+}
+
 /* Le linguette delle mappe (#468).
  *
  * «In piu' io ho due mappe e mi visualizza solo una.» Con una mappa sola non
@@ -309,6 +499,7 @@ function cardMarkup(view) {
       <span class="dm-robot-state" data-dm-robot-label>${esc(robotStateLabel(view.state))}</span>
     </div>
     ${mapMarkup(view)}
+    ${stanzeMarkup(view)}
     <div class="dm-robot-meta">
       ${batteryMarkup(view)}
       ${fanMarkup(view)}
@@ -356,6 +547,11 @@ function signatureOf(views) {
         /* Le letture (#468): quali sono e come si chiamano. Il numero che
          * portano si aggiorna sul posto, come la batteria. */
         (view.letture || []).map((lettura) => `${lettura.entity}:${lettura.name}`).join("+"),
+        /* Le stanze (#620): quali sono, e la tendina della modalita' con le
+         * sue voci. Le scelte invece si allineano sul posto. */
+        (view.stanze || []).map((stanza) => `${stanza.id}:${stanza.nome}`).join("+"),
+        view.taratura ? "tar" : "",
+        view.modalita ? `${view.modalita.entity}:${view.modalita.opzioni.join("/")}` : "",
       ].join("~"),
     )
     .join("|");
@@ -408,6 +604,8 @@ function syncCard(card, view) {
     error.hidden = !view.error;
   }
   loadMap(card, view);
+  allineaLeScelte(card, view);
+  disegnaLeStanzeSullaMappa(card, view);
 }
 
 export function renderRobots() {
@@ -418,7 +616,8 @@ export function renderRobots() {
    * tiene allineate le voci della barra. Rifare le schede di una pagina che
    * nessuno sta guardando e' lavoro buttato — e su un telefono si sente. */
   if (!page.classList.contains("active")) return true;
-  const views = configuredRobots().map((robot) => robotView(robot, allStates()));
+  const stati = allStates();
+  const views = configuredRobots().map((robot) => conLeStanze(robotView(robot, stati), stati));
 
   if (!views.length) {
     if (state.signature !== "empty") {
@@ -791,6 +990,8 @@ async function loadMap(card, view) {
     host.dataset.dmMapState = "ready";
     state.mapPictures.set(chiave, picture);
     adattaIlRiquadro(host, image);
+    /* Le stanze sopra la mappa (#620), quando il disegno ha le sue misure. */
+    root.requestAnimationFrame?.(() => disegnaLeStanzeSullaMappa(card, vistaDi(card)));
   };
   image.onerror = () => {
     if (!suaAncora()) return;
@@ -866,6 +1067,11 @@ export function handleRobotClick(event) {
     if (card && view) loadMap(card, view);
     return true;
   }
+  /* Le stanze (#620): un nome — sotto la mappa o sopra — si sceglie e si
+   * toglie; il tocco su un punto della mappa sceglie la stanza che c'e'
+   * sotto, quando l'integrazione dice dove stanno. Allora per aprirla in
+   * grande c'e' il suo angolo ⤢. */
+  if (gestisciLeStanze(event)) return true;
   /* Il tocco sulla mappa la apre. Sta prima dei comandi perche' la mappa non
    * e' un comando: e' la cosa piu' grande della card, e chi la tocca vuole
    * guardarla da vicino. */
@@ -901,15 +1107,78 @@ export function handleRobotClick(event) {
   return true;
 }
 
+function gestisciLeStanze(event) {
+  const bersaglio = event.target;
+  const card = bersaglio?.closest?.("[data-dm-robot]");
+  if (!card) return false;
+  const stanza = bersaglio.closest("[data-dm-robot-stanza]");
+  const modo = bersaglio.closest("[data-dm-robot-modo]");
+  const volte = bersaglio.closest("[data-dm-robot-ripassate]");
+  const pulisci = bersaglio.closest("[data-dm-robot-pulisci]");
+  const sullaMappa =
+    !bersaglio.closest(".dm-robot-map-zoom") &&
+    bersaglio.closest("[data-dm-robot-map][data-dm-stanze-sulla-mappa]");
+  if (!stanza && !modo && !volte && !pulisci && !sullaMappa) return false;
+  const view = vistaDi(card);
+  if (!view?.stanze?.length) return false;
+  event.preventDefault();
+  const scelte = sceltePer(view.entity);
+  const cambia = (id) => {
+    if (scelte.has(id)) scelte.delete(id);
+    else scelte.add(id);
+    if (root.navigator?.vibrate) root.navigator.vibrate(8);
+  };
+  if (stanza) cambia(Number(stanza.dataset.dmRobotStanza));
+  else if (sullaMappa) {
+    const host = sullaMappa;
+    const image = host.querySelector("[data-dm-robot-map-image]");
+    const bordo = host.getBoundingClientRect();
+    const pixel = pixelDalRiquadro(
+      { x: event.clientX - bordo.left, y: event.clientY - bordo.top },
+      { larghezza: image?.naturalWidth, altezza: image?.naturalHeight },
+      { larghezza: bordo.width, altezza: bordo.height },
+    );
+    const sotto = stanzaAlPunto(view.stanze, view.taratura, pixel);
+    if (sotto) cambia(sotto.id);
+  } else if (volte) state.ripassate.set(view.entity, Number(volte.dataset.dmRobotRipassate) || 1);
+  else if (modo && view.modalita) {
+    const scelta = clean(modo.dataset.dmRobotModo);
+    chiamaServizio({
+      domain: "select",
+      service: "select_option",
+      data: { entity_id: view.modalita.entity, option: scelta },
+    });
+    state.modoChiesto.set(view.modalita.entity, {
+      scelta,
+      da: view.modalita.scelta,
+      fino: Date.now() + ATTESA_DEL_MODO_MS,
+    });
+    view.modalita = { ...view.modalita, scelta };
+  } else if (pulisci) {
+    const comando = comandoDelleStanze(view.entity, [...scelte], {
+      dialetto: view.dialetto,
+      ripassate: ripassatePer(view.entity),
+    });
+    if (comando) {
+      if (root.navigator?.vibrate) root.navigator.vibrate(14);
+      chiamaServizio(comando);
+      scelte.clear();
+      schedule();
+    }
+  }
+  allineaLeScelte(card, view);
+  return true;
+}
+
 /* Il robot a cui appartiene un pezzo della scheda, come sta adesso. */
 function vistaDi(nodo) {
   const entity = clean(nodo?.closest?.("[data-dm-robot]")?.dataset.dmRobot);
   if (!entity) return null;
-  return (
-    configuredRobots()
-      .map((robot) => robotView(robot, allStates()))
-      .find((item) => item.entity === entity) || null
-  );
+  const stati = allStates();
+  const robot = configuredRobots()
+    .map((voce) => robotView(voce, stati))
+    .find((item) => item.entity === entity);
+  return robot ? conLeStanze(robot, stati) : null;
 }
 
 function handleFanChange(event) {
@@ -1008,6 +1277,28 @@ function installStyles() {
         background:rgba(15,23,42,.55);color:#fff;font-size:13px;line-height:1}
       #page-robot .dm-robot-map[data-dm-map-state="ready"] .dm-robot-map-zoom{display:grid}
       #page-robot .dm-robot-map:focus-visible{outline:2px solid #0ea5e9;outline-offset:2px}
+      /* Lo zoom e' un tasto suo quando la mappa sceglie le stanze (#620). */
+      #page-robot .dm-robot-map[data-dm-stanze-sulla-mappa]{cursor:pointer}
+      #page-robot .dm-robot-map[data-dm-stanze-sulla-mappa] .dm-robot-map-zoom{cursor:zoom-in;z-index:2}
+      /* Le stanze sopra la mappa (#620): il nome dove sta la stanza. */
+      #page-robot .dm-robot-map-stanze{position:absolute;inset:0;pointer-events:none}
+      #page-robot .dm-robot-stanza-sulla-mappa{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;max-width:42%;padding:4px 9px;border:1.5px solid rgba(255,255,255,.85);border-radius:999px;background:rgba(15,23,42,.62);color:#fff;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.25)}
+      #page-robot .dm-robot-stanza-sulla-mappa[aria-pressed="true"]{background:#0ea5e9;border-color:#fff}
+      /* Le stanze sotto la mappa (#620): i nomi da scegliere, la modalita',
+         i passaggi e il tasto che manda. */
+      #page-robot .dm-robot-stanze{display:flex;flex-direction:column;gap:9px;padding:11px 12px;border:1px solid var(--divider-color,#dbe4ee);border-radius:16px;background:var(--secondary-background-color,#f5f8fb)}
+      #page-robot .dm-robot-stanze-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+      #page-robot .dm-robot-stanze-head strong{font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase}
+      #page-robot .dm-robot-stanze-head small{font-size:11px;font-weight:700;color:var(--text-dim,#64748b);text-align:right}
+      #page-robot .dm-robot-stanze-elenco,#page-robot .dm-robot-modi{display:flex;flex-wrap:wrap;gap:6px}
+      #page-robot .dm-robot-stanza,#page-robot .dm-robot-modo,#page-robot .dm-robot-volte{padding:6px 12px;border:1px solid var(--divider-color,#dbe4ee);border-radius:999px;background:var(--card-bg,#fff);font:inherit;font-size:12px;font-weight:800;color:var(--text-dim,#64748b);cursor:pointer}
+      #page-robot .dm-robot-stanza[aria-pressed="true"],#page-robot .dm-robot-volte[aria-pressed="true"]{border-color:#0ea5e9;background:#0ea5e9;color:#fff}
+      #page-robot .dm-robot-modo[aria-pressed="true"]{border-color:#0d9488;background:#0d9488;color:#fff}
+      #page-robot .dm-robot-stanze-via{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+      #page-robot .dm-robot-ripassate{display:flex;gap:4px}
+      #page-robot .dm-robot-volte{padding:6px 10px}
+      #page-robot .dm-robot-pulisci{flex:1 1 160px;padding:10px 16px;border:0;border-radius:13px;background:#0ea5e9;color:#fff;font:inherit;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(14,165,233,.3)}
+      #page-robot .dm-robot-pulisci:disabled{background:var(--divider-color,#dbe4ee);color:var(--text-dim,#64748b);box-shadow:none;cursor:default}
       /* Le linguette delle mappe (#468): una riga sopra il riquadro, che scorre
          se le mappe sono tante. */
       #page-robot .dm-robot-mappe{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
