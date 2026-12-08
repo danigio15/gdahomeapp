@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-5IAKNZFP.js";
+} from "../../chunk-A3PQLT44.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-LAZ23ZTO.js";
+} from "../../chunk-CUDPR4B6.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-SMH6FKHU.js";
+} from "../../chunk-3WQ23TY7.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-MKZUO4OI.js";
+} from "../../chunk-LGAMREXN.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-BMMRUFRU.js";
+} from "../../chunk-JNS5LTMK.js";
 import {
   pivotKey
 } from "../../chunk-7PHTXPLY.js";
@@ -106440,9 +106440,14 @@ var A2 = 'html[data-dm-aspetto="colori"]';
 var SCURO = '[data-theme="dark"]';
 var SEZ = "var(--dm-sez,22,163,74)";
 var TASTI_DI_TESTA = ":is(.ha-menu-btn,.dm-editor-entry,.status-pill)";
-var CARTE = ":is(.dm-lucip-card,.dm-cl-card,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
 var RIQUADRI = ":is(.dm-cl-kpi,.dm-cl-bulk,.dm-lucip-kpi,.dm-lucip-bulk)";
 var TESSERE = ":is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
+var PAGINE_DELLE_LUCI = ":is(#page-luci,#page-stanze,#page-prese)";
+var SCRITTE_PICCOLE_DEL_CLIMA = ":is(.dm-cl-meta,.dm-cl-cap,.dm-cl-legend)";
+var SCRITTE_DEL_CLIMA = ":is(.dm-cl-name,.dm-cl-meta,.dm-cl-target>b,.dm-cl-deg,.dm-cl-cap,.dm-cl-legend,.dm-cl-legend b,.dm-cl-state)";
+var RIGHE_SOTTO_DELLA_TESSERA = ":is(.dm-tile-caption,.dm-tile-sotto)";
+var SCRITTE_DELLA_TESSERA = ":is(.dm-tile-label,.dm-tile-value,.dm-tile-unit,.dm-tile-caption,.dm-tile-sotto,.dm-tile-scroll)";
+var SCRITTE_DELLA_LUCE = ":is(strong,.dm-lucip-state,.dm-lucip-dim-head span,.dm-lucip-dim-head b)";
 var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes button,.dm-cl-pills button,.dm-cl-foot button)";
 var CSS4 = `
 /* ── il fondo: un velo del colore della sezione, niente macchie ── */
@@ -106485,20 +106490,6 @@ ${A2} .dm-asp-ogg{
 }
 ${A2}${SCURO} .dm-asp-ogg{background:rgba(255,255,255,.9)}
 ${A2} .dm-asp-ogg > svg{width:68%;height:68%;display:block}
-/* I numeri della pagina dentro la testata: grandi, bianchi, come su un
-   cartello. Sono gli stessi che la pagina scrive gia' sotto, ripresi qui. */
-${A2} .dm-asp-dati{
-  position:absolute;top:50%;transform:translateY(-50%);
-  right:calc(clamp(18px,3vw,34px) + clamp(76px,9vw,112px) + clamp(22px,3vw,44px));
-  display:flex;gap:clamp(18px,3vw,40px);pointer-events:none;
-}
-${A2} .dm-asp-dato{display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:#fff}
-${A2} .dm-asp-dato b{
-  font-family:'Oswald',system-ui,sans-serif;font-weight:600;font-size:clamp(30px,3.6vw,48px);
-  line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums;white-space:nowrap;
-}
-${A2} .dm-asp-dato span{font-size:13px;font-weight:700;opacity:.88;white-space:nowrap}
-${A2} .dm-asp-dato + .dm-asp-dato{padding-left:clamp(18px,3vw,40px);border-left:1px solid rgba(255,255,255,.32)}
 
 /* ── Home: la testata verde, come le altre pagine nel loro colore ── */
 ${A2} body header:has(.brand-text){
@@ -106522,13 +106513,6 @@ ${A2} body header:has(.brand-text) ${TASTI_DI_TESTA}{
   color:#fff !important;box-shadow:none !important;
 }
 
-/* ── le schede: lo stesso taglio dappertutto, il bordo del colore di casa ── */
-${A2} ${CARTE}{
-  border-radius:20px !important;
-  border-color:rgba(${SEZ},.22) !important;
-}
-${A2} ${RIQUADRI}{box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
-
 /* ── i pulsanti scelti dentro la pagina: pieni del colore della sezione ── */
 ${A2} .sub-tab-btn.active{
   background:rgb(${SEZ}) !important;color:#fff !important;border-color:transparent !important;
@@ -106546,20 +106530,129 @@ ${A2}:not(${SCURO}) nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ
 ${A2}${SCURO} nav.tabs .tab.active{background:rgba(${SEZ},.24) !important}
 ${A2}${SCURO} nav.tabs .tab.active .text{color:color-mix(in srgb,rgb(${SEZ}) 55%,#fff) !important}
 
-/* ── Home: le tessere col velo della loro sezione, senza alone ── */
+/* ── Home: la tessera si accende del colore della sua sezione ──
+   Spenta e' carta bianca con l'oggetto; accesa — luci accese, clima in
+   funzione, una tapparella aperta — si riempie del suo colore e scrive in
+   bianco. Il colore dice «qui c'e' qualcosa acceso», e nient'altro. */
 ${A2} ${TESSERE} .dm-tile-alone{display:none !important}
 ${A2} ${TESSERE} .dm-tile{
-  background:linear-gradient(160deg,color-mix(in srgb,var(--dm-widget-accent) 13%,var(--card-bg)),var(--card-bg) 70%) !important;
-  border:1px solid color-mix(in srgb,var(--dm-widget-accent) 28%,transparent) !important;
-  box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 24px -16px color-mix(in srgb,var(--dm-widget-accent) 70%,transparent) !important;
+  background:var(--card-bg) !important;border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;
+  box-shadow:0 1px 2px rgba(15,23,42,.05) !important;border-radius:22px !important;
 }
+${A2} ${TESSERE} .dm-tile::before,${A2} ${TESSERE} .dm-tile::after{display:none !important}
 ${A2} ${TESSERE} .dm-tile-chip{
-  background:color-mix(in srgb,var(--dm-widget-accent) 16%,var(--card-bg)) !important;
-  border-color:color-mix(in srgb,var(--dm-widget-accent) 30%,transparent) !important;box-shadow:none !important;
+  background:color-mix(in srgb,var(--dm-widget-accent) 12%,var(--card-bg)) !important;
+  border:0 !important;box-shadow:none !important;
 }
-${A2} ${TESSERE} .dm-tile-label{
-  color:color-mix(in srgb,var(--dm-widget-accent) 72%,var(--text)) !important;
+${A2} ${TESSERE} .dm-tile-label{color:color-mix(in srgb,var(--dm-widget-accent) 70%,var(--text)) !important}
+${A2} ${TESSERE} .dm-tile[data-acceso="true"]{
+  --dm-asp-pieno:color-mix(in srgb,var(--dm-widget-accent) 86%,#0b1220);
+  background:var(--dm-asp-pieno) !important;border-color:transparent !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 14px 26px -16px var(--dm-asp-pieno) !important;
 }
+${A2} ${TESSERE} .dm-tile[data-acceso="true"] ${SCRITTE_DELLA_TESSERA}{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
+${A2} ${TESSERE} .dm-tile[data-acceso="true"] ${RIGHE_SOTTO_DELLA_TESSERA}{opacity:.86}
+${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-chip{background:rgba(255,255,255,.94) !important}
+${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-punti i{background:rgba(255,255,255,.3) !important;box-shadow:none !important}
+${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-punti i[data-on="true"]{background:#fff !important}
+${A2} ${TESSERE} .dm-tile[data-acceso="true"] .dm-tile-misura *{border-color:rgba(255,255,255,.5) !important}
+
+/* ── Luci: la card accesa e' piena del colore della SUA luce ──
+   Una luce calda e' ambra, una rossa e' rossa: la card la dice col colore
+   vero, e scrive con l'inchiostro che su quel colore si legge. */
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card{
+  border-radius:22px !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;
+  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;background:var(--card-bg) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card::after,
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-glow{display:none !important}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on{
+  background:var(--dm-light-segno,#f59e0b) !important;border-color:transparent !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 16px 30px -18px var(--dm-light-segno,#f59e0b) !important;
+  --dm-asp-ink:var(--dm-light-ink,#1f1300);
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on ${SCRITTE_DELLA_LUCE}{
+  color:var(--dm-asp-ink) !important;-webkit-text-fill-color:var(--dm-asp-ink) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-state{opacity:.78}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-orb{
+  background:rgba(255,255,255,.92) !important;box-shadow:0 4px 12px -6px rgba(0,0,0,.35) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-badge{
+  background:rgba(255,255,255,.28) !important;border-color:transparent !important;color:var(--dm-asp-ink) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-led{
+  background:rgba(255,255,255,.95) !important;box-shadow:none !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-led::after{background:var(--dm-light-segno,#f59e0b) !important}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-range::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,rgba(255,255,255,.95) 0 var(--dm-light-level,0%),rgba(0,0,0,.14) var(--dm-light-level,0%) 100%) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-range::-moz-range-track{
+  background:linear-gradient(90deg,rgba(255,255,255,.95) 0 var(--dm-light-level,0%),rgba(0,0,0,.14) var(--dm-light-level,0%) 100%) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-range::-webkit-slider-thumb{
+  background:#fff !important;border-color:var(--dm-light-segno,#f59e0b) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-orb{
+  background:color-mix(in srgb,var(--text) 6%,var(--card-bg)) !important;box-shadow:none !important;
+}
+
+/* La luce spenta e' tutta grigia: il cursore e l'etichetta non promettono
+   un colore che adesso non c'e'. */
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-range::-webkit-slider-thumb{
+  background:#cbd5e1 !important;border-color:#fff !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-range::-moz-range-thumb{
+  background:#cbd5e1 !important;border-color:#fff !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card:not(.is-on) .dm-lucip-badge{
+  background:color-mix(in srgb,var(--text) 6%,transparent) !important;border-color:transparent !important;
+  color:color-mix(in srgb,var(--text) 55%,transparent) !important;
+}
+${A2} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-orb{color:var(--dm-light-segno,#f59e0b) !important}
+
+/* ── Clima: la card in funzione e' piena del colore di quello che fa ──
+   Arancio quando scalda, azzurro quando raffresca. Il numero grande e'
+   bianco, la barra e i tasti si fanno chiari sopra il colore. */
+${A2} .dm-cl-card{
+  border-radius:22px !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;
+  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;background:var(--card-bg) !important;
+}
+${A2} .dm-cl-card::before{display:none !important}
+${A2} .dm-cl-card.is-on{
+  --dm-asp-pieno:color-mix(in srgb,rgb(var(--dm-cl-u)) 88%,#0b1220);
+  background:var(--dm-asp-pieno) !important;border-color:transparent !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 18px 32px -18px var(--dm-asp-pieno) !important;
+}
+${A2} .dm-cl-card.is-on ${SCRITTE_DEL_CLIMA}{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
+${A2} .dm-cl-card.is-on ${SCRITTE_PICCOLE_DEL_CLIMA}{opacity:.82}
+${A2} .dm-cl-card.is-on .dm-cl-state{background:rgba(255,255,255,.2) !important}
+${A2} .dm-cl-card.is-on .dm-cl-ic{background:rgba(255,255,255,.94) !important;color:rgb(var(--dm-cl-u)) !important}
+${A2} .dm-cl-card.is-on .dm-cl-bed{background:rgba(0,0,0,.18) !important}
+${A2} .dm-cl-card.is-on .dm-cl-fill{background:rgba(255,255,255,.95) !important;box-shadow:none !important}
+${A2} .dm-cl-card.is-on .dm-cl-knob{background:#fff !important;border-color:#fff !important;box-shadow:0 2px 8px rgba(0,0,0,.3) !important}
+${A2} .dm-cl-card.is-on .dm-cl-mark{background:rgba(255,255,255,.7) !important}
+${A2} .dm-cl-card.is-on ${TASTI_DEL_CLIMA}{
+  background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.32) !important;color:#fff !important;box-shadow:none !important;
+}
+${A2} .dm-cl-card.is-on .dm-cl-actions button{
+  background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.32) !important;color:#fff !important;box-shadow:none !important;
+}
+${A2} .dm-cl-card.is-on .dm-cl-actions button:last-child{background:#fff !important;color:rgb(var(--dm-cl-u)) !important}
+
+/* ── i riepiloghi in cima: una riga sola, piatta ── */
+${A2} ${RIQUADRI}{
+  border-radius:16px !important;box-shadow:none !important;background:var(--card-bg) !important;
+  border:1px solid color-mix(in srgb,var(--text) 8%,transparent) !important;
+}
+
+/* ── i titoli delle zone: il carattere delle testate ── */
+${A2} .dm-lucip-room-count[data-on="true"]{background:rgb(${SEZ}) !important;color:#fff !important;border-color:transparent !important}
 
 /* ── l'Energia: gli oggetti al posto delle emoji ── */
 ${A2} .node-icon.dm-asp-nodo{display:flex;justify-content:center;font-size:0 !important}
@@ -106600,12 +106693,6 @@ ${A2} .dm-cl-card ${TASTI_DEL_CLIMA}{
 @media (max-width:760px){
   ${A2} body.dm-assist-galleggia nav.tabs .dm-nav-scroll{padding-right:64px !important}
 }
-@media (min-width:901px){
-  ${A2} body .dm-page-mast:has(> .dm-asp-dati){padding-right:clamp(380px,34vw,500px) !important}
-}
-@media (max-width:900px){
-  ${A2} .dm-asp-dati{display:none}
-}
 @media (max-width:560px){
   ${A2} body .dm-page-mast{min-height:124px;padding-right:96px !important}
   ${A2} .dm-asp-ogg{width:64px;height:64px;right:16px}
@@ -106617,62 +106704,6 @@ function coloreDellaPaginaAttiva() {
   const tinta2 = testata4 ? String(testata4.style.getPropertyValue("--dm-mast-a") || "").trim() : "";
   return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(tinta2) ? tinta2 : COLORE_DI_CASA;
 }
-var DATI_DELLA_PAGINA = Object.freeze({
-  "page-luci": [{ numero: "[data-dm-lucip-summary] b", etichetta: "[data-dm-lucip-summary] span" }],
-  "page-clima": [
-    { numero: "[data-dm-cl-running]", etichetta: ".dm-cl-kpi:has([data-dm-cl-running]) > span" },
-    { numero: "[data-dm-cl-average]", etichetta: ".dm-cl-kpi:has([data-dm-cl-average]) > span" }
-  ],
-  "page-energy": [
-    { numero: "#v-home", etichetta: "#n-home .node-label" },
-    { numero: "#v-solar", etichetta: "#n-solar .node-label" }
-  ]
-});
-function testoDi(nodo4) {
-  return String(nodo4?.textContent ?? "").replace(/\s+/g, " ").trim();
-}
-function datiDellaTestata(testata4) {
-  const pagina3 = testata4.closest(".page") || doc;
-  const id = testata4.getAttribute("data-dm-page-mast") || "";
-  const voci3 = [];
-  for (const { numero: numero52, etichetta: etichetta3 } of DATI_DELLA_PAGINA[id] || []) {
-    const nodo4 = pagina3.querySelector?.(numero52) || doc.querySelector(numero52);
-    const valore3 = testoDi(nodo4).split(" / ")[0];
-    if (!valore3 || valore3 === "—" || valore3 === "--°") continue;
-    const nome = testoDi(pagina3.querySelector?.(etichetta3) || doc.querySelector(etichetta3));
-    voci3.push({ valore: valore3, nome });
-  }
-  return voci3;
-}
-function scriviIDati(testata4) {
-  const voci3 = datiDellaTestata(testata4);
-  let posto = testata4.querySelector(":scope > .dm-asp-dati");
-  if (!voci3.length) {
-    posto?.remove();
-    return;
-  }
-  if (!posto) {
-    posto = doc.createElement("div");
-    posto.className = "dm-asp-dati";
-    posto.setAttribute("aria-hidden", "true");
-    testata4.appendChild(posto);
-  }
-  const firma2 = JSON.stringify(voci3);
-  if (posto.dataset.firma === firma2) return;
-  posto.dataset.firma = firma2;
-  posto.replaceChildren(
-    ...voci3.map(({ valore: valore3, nome }) => {
-      const dato2 = doc.createElement("span");
-      dato2.className = "dm-asp-dato";
-      const b = doc.createElement("b");
-      b.textContent = valore3;
-      const sotto = doc.createElement("span");
-      sotto.textContent = nome;
-      dato2.append(b, sotto);
-      return dato2;
-    })
-  );
-}
 function decora2() {
   if (!doc || state134.aspetto !== "colori") return;
   const html = doc.documentElement;
@@ -106680,7 +106711,6 @@ function decora2() {
   if (html.style.getPropertyValue("--dm-sez") !== tinta2) html.style.setProperty("--dm-sez", tinta2);
   for (const testata4 of doc.querySelectorAll(".dm-page-mast")) {
     const chiave2 = OGGETTO_DELLA_PAGINA2[testata4.getAttribute("data-dm-page-mast") || ""];
-    if (chiave2) scriviIDati(testata4);
     if (!chiave2 || testata4.querySelector(":scope > .dm-asp-ogg")) continue;
     const posto = doc.createElement("span");
     posto.className = "dm-asp-ogg";
@@ -106710,7 +106740,7 @@ function decora2() {
 function togli4() {
   if (!doc) return;
   doc.documentElement.style.removeProperty("--dm-sez");
-  for (const n of doc.querySelectorAll(".dm-asp-ogg, .dm-asp-dati")) n.remove();
+  for (const n of doc.querySelectorAll(".dm-asp-ogg")) n.remove();
   for (const icona2 of doc.querySelectorAll(".node-icon.dm-asp-nodo")) {
     icona2.textContent = icona2.dataset.dmAspPrima || "";
     delete icona2.dataset.dmAspPrima;
