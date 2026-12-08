@@ -1781,10 +1781,8 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // mese e i consigli, dai giorni che tiene il ponte) e
   // `sections/il-resoconto-dell-energia-section.js` (la linguetta «Resoconto»
   // del Report).
-  // 600 col Nuovo aspetto 2.0: `sections/il-nuovo-aspetto-section.js`, i tre
-  // stili da provare (vetro, essenziale, colore), spenti di serie.
   assert.ok(
-    relative.length <= 600,
+    relative.length <= 599,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

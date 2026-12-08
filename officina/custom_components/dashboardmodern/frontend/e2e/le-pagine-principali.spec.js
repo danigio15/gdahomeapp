@@ -1,10 +1,7 @@
-/* Il nuovo aspetto 2.0: le pagine principali in una casa d'esempio.
- *
- * «Pensa ad un restyling grafico totale più bello di tutto, mostra sempre.»
- * Questa prova accende ogni stile e fotografa Home, Luci, Clima ed Energia
- * della stessa casa, sul computer e sul telefono, chiaro e scuro: i render
- * per scegliere, e poi il controllo che nessuna pagina si rompa. La casa e'
- * finta e coi nomi generici. */
+/* Le pagine principali in una casa d'esempio: Home, Luci, Clima ed Energia,
+ * sul computer e sul telefono, chiaro e scuro. Controlla che nessuna si
+ * rompa e, con DM_FOTO, le fotografa: i render dell'aspetto di oggi. La casa
+ * e' finta e coi nomi generici. */
 import { expect, test } from "@playwright/test";
 import { bootNamespacedDashboard } from "./helpers/namespaced-dashboard.js";
 
@@ -113,7 +110,6 @@ const SEME = {
   visibility: { home: true, luci: true, clima: true, energy: true, tapparelle: true },
 };
 
-const STILE = process.env.DM_STILE || "";
 const PAGINE = [
   { tab: "home", nome: "home" },
   { tab: "luci", nome: "luci" },
@@ -122,9 +118,7 @@ const PAGINE = [
 ];
 
 for (const tema of ["light", "dark"]) {
-  test(`il nuovo aspetto: le pagine principali (${STILE || "di oggi"}, ${tema})`, async ({
-    page,
-  }, testInfo) => {
+  test(`il nuovo aspetto: le pagine principali (${tema})`, async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await page.emulateMedia({ colorScheme: tema });
     await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
@@ -132,10 +126,8 @@ for (const tema of ["light", "dark"]) {
     await page.waitForFunction(() => window.__DASHBOARDMODERN_RUNTIME_ROOT__?.ready === true);
     await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
     await page.evaluate(
-      ({ stati, tema, stile }) => {
+      ({ stati, tema }) => {
         document.documentElement.setAttribute("data-theme", tema);
-        if (stile) window.localStorage.setItem("cd_stile", stile);
-        window.dispatchEvent(new CustomEvent("dashboardmodern:stile", { detail: { stile } }));
         const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
         const st = window.eval("typeof STATES !== 'undefined' ? STATES : null");
         for (const v of stati) {
@@ -147,7 +139,7 @@ for (const tema of ["light", "dark"]) {
         };
         window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
       },
-      { stati: STATI, tema, stile: STILE },
+      { stati: STATI, tema },
     );
     for (const pagina of PAGINE) {
       const linguetta = page.locator(`nav.tabs .tab[data-tab="${pagina.tab}"]`).first();
@@ -157,7 +149,7 @@ for (const tema of ["light", "dark"]) {
       await expect(page.locator("body")).toBeVisible();
       if (process.env.DM_FOTO)
         await page.screenshot({
-          path: `${process.env.DM_FOTO}/${STILE || "oggi"}-${pagina.nome}-${testInfo.project.name}-${tema}.png`,
+          path: `${process.env.DM_FOTO}/oggi-${pagina.nome}-${testInfo.project.name}-${tema}.png`,
         });
     }
   });

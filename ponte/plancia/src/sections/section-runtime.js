@@ -141,7 +141,6 @@ import { installRoomsOrderEditor } from "./rooms-order-editor-section.js";
 import { installAutoIntegrazione } from "./auto-integrazione-section.js";
 import { installEnergiaCerchiStorico } from "./energia-cerchi-storico-section.js";
 import { installIlResocontoDellEnergia } from "./il-resoconto-dell-energia-section.js";
-import { installIlNuovoAspetto } from "./il-nuovo-aspetto-section.js";
 import { installRobotEditorSection } from "./robot-editor-section.js";
 import { installAnimaliEditorSection } from "./animali-editor-section.js";
 import { installIDispositiviDalPonte } from "./i-dispositivi-dal-ponte-section.js";
@@ -1144,7 +1143,6 @@ export function installSectionRuntime() {
     /* Il resoconto del mese nel Report dell'Energia (Energia 2.0): i giorni
      * li tiene il ponte. */
     senzaCadere(installIlResocontoDellEnergia);
-    senzaCadere(installIlNuovoAspetto);
     /* Le Stanze leggono le assegnazioni di tutte le altre sezioni e
      * riusano la card della pagina Luci: si installano dopo di lei. */
     senzaCadere(installRoomsPageSection);
