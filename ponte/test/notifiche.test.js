@@ -20,6 +20,8 @@ import {
   inSilenzio,
   Notifiche,
   personalizzataPulita,
+  numeroPulito,
+  tastiDelTelefono,
 } from "../src/notifiche.js";
 import { categoriaDi, condizioneVera, Sentinella } from "../src/sentinella.js";
 import { apriLaSpinta, chiudiLaSpinta, SpintaGuasta } from "../src/spinta.js";
@@ -1203,4 +1205,45 @@ test("doveApre: ogni tipo la sua sezione, e niente di chi non deve", () => {
   assert.deepEqual(doveApre({ tipo: "viaggi" }), { sezione: "viaggi" });
   assert.deepEqual(doveApre({ tipo: "ha_notify" }), { sezione: "plancia" });
   assert.equal(doveApre({ tipo: "prova" }), null);
+});
+
+test("«Chiama» dalla notifica dell'antifurto: il numero di quel telefono, al posto di «Guarda»", () => {
+  assert.equal(numeroPulito("+39 333 123 4567"), "+393331234567");
+  assert.equal(numeroPulito("02/1234-567"), "021234567");
+  assert.equal(numeroPulito("112"), "112");
+  for (const brutto of ["", "chiamami", "12", "+39 333 abc", "tel:112", "1".repeat(20)])
+    assert.equal(numeroPulito(brutto), "", brutto);
+  assert.equal(impostazioniPulite({}).chiama, "");
+  assert.equal(impostazioniPulite({ chiama: "+39 06 1234567" }).chiama, "+39061234567");
+  assert.equal(impostazioniPulite({ chiama: "boh" }, { chiama: "112" }).chiama, "");
+  assert.equal(impostazioniPulite({}, { chiama: "112" }).chiama, "112");
+
+  const scattato = {
+    tipo: "antifurto",
+    azioni: [
+      { id: "spegni-sirena", parole: { it: "Spegni sirena", en: "Siren off" } },
+      { id: "disinserisci", parole: { it: "Disinserisci", en: "Disarm" } },
+      { id: "guarda", parole: { it: "Guarda", en: "View" }, apre: true },
+    ],
+  };
+  assert.deepEqual(
+    tastiDelTelefono(scattato, "").map((t) => t.id),
+    ["spegni-sirena", "disinserisci", "guarda"],
+  );
+  const conChiama = tastiDelTelefono(scattato, "112");
+  assert.deepEqual(
+    conChiama.map((t) => t.id),
+    ["spegni-sirena", "disinserisci", "chiama"],
+  );
+  assert.deepEqual(conChiama[2], {
+    id: "chiama",
+    parole: { it: "Chiama", en: "Call" },
+    apre: true,
+    numero: "112",
+  });
+  /* Le altre notifiche non chiamano nessuno. */
+  assert.deepEqual(
+    tastiDelTelefono({ ...scattato, tipo: "movimento" }, "112").map((t) => t.id),
+    ["spegni-sirena", "disinserisci", "guarda"],
+  );
 });

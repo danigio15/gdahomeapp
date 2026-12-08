@@ -272,5 +272,11 @@
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
         </intent>
+        <!-- «Chiama» dalla notifica dell'antifurto: apre il telefono col
+             numero scritto, senza chiamare da solo (niente CALL_PHONE). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="tel" />
+        </intent>
     </queries>
 </manifest>

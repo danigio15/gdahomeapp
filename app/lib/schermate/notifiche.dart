@@ -652,6 +652,16 @@ class _StatoDellaPagina extends State<SchermataDelleNotifiche> {
     );
   }
 
+  /// Il numero da chiamare dalla notifica dell'antifurto.
+  Future<void> _chiediIlNumero(ImpostazioniDelleNotifiche imp) async {
+    final scritto = await showDialog<String>(
+      context: context,
+      builder: (contesto) => _IlNumero(iniziale: imp.chiama),
+    );
+    if (scritto == null || !mounted) return;
+    await _imposta(imp.con(chiama: scritto));
+  }
+
   Future<void> _sceglieOra(String adesso, ValueChanged<String> fatto) async {
     final parti = adesso.split(':');
     final scelta = await showTimePicker(
@@ -976,6 +986,34 @@ class _StatoDellaPagina extends State<SchermataDelleNotifiche> {
                 valore: imp.soloFuori,
                 spento: spente,
                 cambia: (si) => _imposta(imp.con(soloFuori: si)),
+              ),
+              const _Riga(),
+              _Interruttore(
+                chiave: const Key('chiama-dall-antifurto'),
+                icona: Icons.call_rounded,
+                titolo: inLingua(
+                  it: 'Chiama, se scatta l\'antifurto',
+                  en: 'Call, if the alarm goes off',
+                ),
+                sotto: imp.chiama.isEmpty
+                    ? inLingua(
+                        it:
+                            'Un tasto «Chiama» nella notifica: la vigilanza, '
+                            'un vicino. Il numero vale solo per questo telefono',
+                        en:
+                            'A «Call» button in the notification: the '
+                            'security company, a neighbour. The number is '
+                            'for this phone only',
+                      )
+                    : inLingua(
+                        it: 'Nella notifica: «Chiama» ${imp.chiama}',
+                        en: 'In the notification: «Call» ${imp.chiama}',
+                      ),
+                valore: imp.chiama.isNotEmpty,
+                spento: spente,
+                cambia: (si) =>
+                    si ? _chiediIlNumero(imp) : _imposta(imp.con(chiama: '')),
+                apri: () => _chiediIlNumero(imp),
               ),
             ],
           ),
@@ -1971,4 +2009,83 @@ class _LaPromessa extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La finestra del numero: si scrive, e si accetta solo un numero vero.
+class _IlNumero extends StatefulWidget {
+  const _IlNumero({required this.iniziale});
+  final String iniziale;
+
+  @override
+  State<_IlNumero> createState() => _IlNumeroState();
+}
+
+class _IlNumeroState extends State<_IlNumero> {
+  late final TextEditingController _campo = TextEditingController(
+    text: widget.iniziale,
+  );
+  String? _errore;
+
+  @override
+  void dispose() {
+    _campo.dispose();
+    super.dispose();
+  }
+
+  void _salva() {
+    final numero = numeroDaChiamare(_campo.text);
+    if (numero == null) {
+      setState(
+        () => _errore = inLingua(
+          it: 'Serve un numero di telefono, come +39 06 1234567',
+          en: 'A phone number is needed, like +44 20 1234 5678',
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pop(numero);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(inLingua(it: 'Chi chiamare', en: 'Who to call')),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          inLingua(
+            it:
+                'Quando scatta l\'antifurto, la notifica ha un tasto per '
+                'chiamare questo numero. Lo chiama il telefono, non la casa.',
+            en:
+                'When the alarm goes off, the notification has a button to '
+                'call this number. The phone calls it, not the home.',
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          key: const Key('numero-da-chiamare'),
+          controller: _campo,
+          autofocus: true,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(
+            labelText: inLingua(it: 'Numero', en: 'Number'),
+            errorText: _errore,
+          ),
+          onSubmitted: (_) => _salva(),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(inLingua(it: 'Annulla', en: 'Cancel')),
+      ),
+      FilledButton(
+        onPressed: _salva,
+        child: Text(inLingua(it: 'Salva', en: 'Save')),
+      ),
+    ],
+  );
 }

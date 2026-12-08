@@ -109,6 +109,22 @@ const _categorieDellIphone = <String, List<(String, String, String)>>{
     ('disinserisci', 'Disinserisci', 'Disarm'),
     ('guarda', 'Guarda', 'View'),
   ],
+  /* Con un numero scelto, «Chiama» prende il posto di «Guarda» (che resta
+   * il tocco sulla notifica): la vigilanza, un vicino. */
+  'gdahome_scattato_chiama': [
+    ('spegni-sirena', 'Spegni sirena', 'Silence siren'),
+    ('disinserisci', 'Disinserisci', 'Disarm'),
+    ('chiama', 'Chiama', 'Call'),
+  ],
+  'gdahome_disinserisci_chiama': [
+    ('disinserisci', 'Disinserisci', 'Disarm'),
+    ('chiama', 'Chiama', 'Call'),
+  ],
+  'gdahome_sirena_chiama': [
+    ('spegni-sirena', 'Spegni sirena', 'Silence siren'),
+    ('chiama', 'Chiama', 'Call'),
+  ],
+  'gdahome_chiama': [('chiama', 'Chiama', 'Call')],
   /* Il movimento con la casa vuota: guardare, e inserire l'antifurto col
    * modo scelto (quello su misura, se la casa ne ha). */
   'gdahome_guarda_inserisci': [

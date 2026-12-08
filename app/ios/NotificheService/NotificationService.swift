@@ -193,6 +193,10 @@ enum Busta {
     "gdahome_chiudi_va_bene": ["chiudi", "va-bene", "piu-tardi"],
     "gdahome_scattato": ["spegni-sirena", "disinserisci", "guarda"],
     "gdahome_disinserisci": ["disinserisci", "guarda"],
+    "gdahome_scattato_chiama": ["spegni-sirena", "disinserisci", "chiama"],
+    "gdahome_disinserisci_chiama": ["disinserisci", "chiama"],
+    "gdahome_sirena_chiama": ["spegni-sirena", "chiama"],
+    "gdahome_chiama": ["chiama"],
     "gdahome_guarda_inserisci": ["guarda", "inserisci"],
     "gdahome_giornata": ["giornata", "ok"],
   ]

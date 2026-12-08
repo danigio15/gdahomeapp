@@ -285,6 +285,7 @@ class ImpostazioniDelleNotifiche {
     this.lingua = 'it',
     this.stile = 'semplici',
     this.su = const {},
+    this.chiama = '',
   });
 
   /// L'interruttore generale.
@@ -310,6 +311,11 @@ class ImpostazioniDelleNotifiche {
 
   /// Le scelte di ogni voce: evento → [SceltaDellaVoce].
   final Map<String, SceltaDellaVoce> su;
+
+  /// Il numero da chiamare dalla notifica dell'antifurto scattato (la
+  /// vigilanza, un vicino), o vuoto. Di questo telefono: ognuno chiama chi
+  /// vuole lui.
+  final String chiama;
 
   bool evento(String quale) => eventi[quale] ?? true;
 
@@ -341,6 +347,7 @@ class ImpostazioniDelleNotifiche {
     String? lingua,
     String? stile,
     Map<String, SceltaDellaVoce>? su,
+    String? chiama,
   }) => ImpostazioniDelleNotifiche(
     acceso: acceso ?? this.acceso,
     eventi: eventi ?? this.eventi,
@@ -352,6 +359,7 @@ class ImpostazioniDelleNotifiche {
     lingua: lingua ?? this.lingua,
     stile: stile ?? this.stile,
     su: su ?? this.su,
+    chiama: chiama ?? this.chiama,
   );
 
   /// Un evento acceso o spento, e gli altri come sono.
@@ -371,6 +379,7 @@ class ImpostazioniDelleNotifiche {
     'su': {
       for (final MapEntry(:key, :value) in su.entries) key: value.inJson(),
     },
+    'chiama': chiama,
   };
 
   static ImpostazioniDelleNotifiche leggi(Object? grezzo) {
@@ -403,8 +412,20 @@ class ImpostazioniDelleNotifiche {
           for (final MapEntry(:key, :value) in voci.entries)
             if (key is String) key: SceltaDellaVoce.leggi(value),
       },
+      chiama: numeroDaChiamare(grezzo['chiama']) ?? '',
     );
   }
+}
+
+/// Un numero di telefono come lo si scrive — cifre, un «+» davanti, gli
+/// spazi e i trattini per leggerlo — tenuto senza i separatori. `null` se
+/// non e' un numero: la stessa regola del ponte (`numeroPulito`).
+String? numeroDaChiamare(Object? scritto) {
+  if (scritto is! String) return null;
+  final testo = scritto.trim();
+  if (!RegExp(r'^\+?[0-9][0-9 ()./-]{1,24}$').hasMatch(testo)) return null;
+  final pulito = testo.replaceAll(RegExp(r'[ ()./-]'), '');
+  return RegExp(r'^\+?[0-9]{3,16}$').hasMatch(pulito) ? pulito : null;
 }
 
 /// Una notifica personalizzata della casa: entita' + condizione + durata →
@@ -674,9 +695,14 @@ class TastoDellaNotifica {
     this.etichetta, {
     this.apre = false,
     this.chiude = false,
+    this.numero,
   });
   final String id;
   final String etichetta;
+
+  /// Per «Chiama»: il numero che questo telefono ha scelto. La casa non
+  /// chiama nessuno: chiama il telefono.
+  final String? numero;
 
   /// `true` per «Guarda»: apre l'app e basta, non chiede niente alla casa.
   final bool apre;
@@ -808,6 +834,7 @@ class NotificaArrivata {
               '${uno['etichetta'] ?? uno['id']}',
               apre: uno['apre'] == true,
               chiude: uno['id'] == 'ok',
+              numero: numeroDaChiamare(uno['numero']),
             ),
     ];
     final foto = grezzo['foto'];
