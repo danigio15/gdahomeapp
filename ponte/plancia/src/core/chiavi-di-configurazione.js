@@ -387,7 +387,11 @@
  * quale valvola — o quale rele' — chiude l'acqua di casa, col suo nome e col
  * verso del rele'. E' la valvola della casa: scelta dal computer, il tasto
  * «Chiudi l'acqua» deve esserci anche sul telefono e sul tablet. */
-export const CONFIG_KEYS_REVISION = 81;
+/* La revisione 82 aggiunge i modi della casa (`cd_modi_della_casa`): cosa fa
+ * la casa quando l'antifurto passa a Casa, Notte o Fuori, e al rientro. E' la
+ * casa a farlo — il ponte legge la casella dalla plancia principale — e le
+ * regole sono della casa, non del dispositivo da cui si sono scritte. */
+export const CONFIG_KEYS_REVISION = 82;
 
 // Complete shared dashboard configuration snapshot. Runtime counters/timers and
 // true per-device preferences (connection credentials, theme/navbar mode) stay
@@ -732,4 +736,7 @@ export const CONFIG_KEYS = Object.freeze([
   /* La valvola dell'acqua: la ragione per cui sta qui è scritta accanto alla
    * revisione 81. */
   "cd_valvola_acqua",
+  /* I modi della casa: la ragione per cui stanno qui e' scritta accanto alla
+   * revisione 82. */
+  "cd_modi_della_casa",
 ]);

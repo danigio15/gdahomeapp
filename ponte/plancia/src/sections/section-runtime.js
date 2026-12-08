@@ -64,6 +64,7 @@ import { installRilevamentiEditorSection } from "./rilevamenti-editor-section.js
 import { installTelecamereRiservateEditorSection } from "./telecamere-riservate-editor-section.js";
 import { installTelecamereSpenteEditorSection } from "./telecamere-si-spengono-editor-section.js";
 import { installTestiDellaSicurezza } from "./testi-della-sicurezza-section.js";
+import { installModiDellaCasa } from "./i-modi-della-casa-section.js";
 import { installTesseraDallaSchedaSection } from "./la-tessera-si-accende-dalla-scheda-section.js";
 import { installLaFotoVaInAuto } from "./la-foto-va-in-auto-section.js";
 import { installQuickClimateEditorSection } from "./quick-climate-editor-section.js";
@@ -999,6 +1000,8 @@ export function installSectionRuntime() {
      * misura, che devono gia' esserci, e il riquadro si aggancia al
      * `renderSecurity` della vetrina, installata qui sopra. */
     senzaCadere(installTestiDellaSicurezza);
+    /* I modi della casa: la scheda va sotto i testi della sicurezza. */
+    senzaCadere(installModiDellaCasa);
     senzaCadere(installRilevamentiEditorSection);
     /* La spunta «solo a casa vuota» sta sotto le telecamere, e delle telecamere
      * parla: dopo i rilevamenti, che stanno gia' li'. */

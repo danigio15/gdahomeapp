@@ -1785,8 +1785,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // («Colori di casa»), spento di serie.
   // 601 coi dati al posto dell'ultimo ciclo degli elettrodomestici:
   // `core/i-dati-al-posto-del-ciclo.js` (il filtro e i litri del depuratore).
+  // 603 coi modi della casa: `core/i-modi-della-casa.js` (le regole, le stesse
+  // che legge il ponte) e `sections/i-modi-della-casa-section.js` (la scheda
+  // «Cosa fa la casa» e il riquadro in Sicurezza).
   assert.ok(
-    relative.length <= 601,
+    relative.length <= 603,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

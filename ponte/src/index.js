@@ -64,6 +64,7 @@ import { Fornitori } from "./fornitori.js";
 import { IlCorpoDalTelefono } from "./il-corpo-dal-telefono.js";
 import { RicaricaDiNotte } from "./ricarica-di-notte.js";
 import { LuciDiNatale } from "./le-luci-di-natale.js";
+import { ModiDellaCasa } from "./i-modi-della-casa.js";
 import { StoricoDelClima } from "./storico-del-clima.js";
 import { TelefoniAlTramite } from "./telefoni-al-tramite.js";
 import { Automazioni } from "./automazioni.js";
@@ -685,6 +686,16 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     stati: (id) => notifiche.sentinella?.stati?.get(id) ?? null,
     registro,
   });
+  /* I modi della casa: quando l'antifurto passa a Casa, Notte o Fuori (o si
+   * disinserisce) la casa fa quello che la plancia ha scritto — da qualunque
+   * parte sia arrivato il comando (`i-modi-della-casa.js`). */
+  const modiDellaCasa = new ModiDellaCasa({
+    casa,
+    configurazione,
+    tutti: () => notifiche.sentinella?.stati ?? new Map(),
+    registro,
+  });
+  commissioni.modiDellaCasa = modiDellaCasa;
   /* Lo storico del clima: ogni ora il ponte riassume i giorni chiusi che la
    * storia di Home Assistant ha ancora, e li tiene per il report del clima
    * anche quando la storia li ha dimenticati (`storico-del-clima.js`). */
@@ -927,6 +938,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   viaggi.parti();
   ricaricaDiNotte.parti();
   luciDiNatale.parti();
+  modiDellaCasa.parti();
   storicoDelClima.parti();
   automazioni.parti();
   postino.parti();
@@ -1061,6 +1073,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     ilCorpo.ferma();
     ricaricaDiNotte.ferma();
     luciDiNatale.ferma();
+    modiDellaCasa.ferma();
     storicoDelClima.ferma();
     automazioni.ferma();
     postino.ferma();
@@ -1088,6 +1101,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     viaggi,
     ricaricaDiNotte,
     luciDiNatale,
+    modiDellaCasa,
     storicoDelClima,
     automazioni,
     ritorno,

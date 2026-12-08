@@ -1,0 +1,248 @@
+/* I modi della casa: Casa, Notte, Fuori — e il rientro.
+ *
+ * L'antifurto sa gia' inserirsi in tre modi: con qualcuno in casa (Casa), per
+ * la notte (Notte), con la casa vuota (Fuori). Ma inserire la Notte vuol dire
+ * anche, quasi sempre, spegnere le luci rimaste accese e chiudere le
+ * tapparelle; uscire vuol dire spegnere tutto e abbassare il clima. Qui si
+ * scrive, per ogni modo, cosa fa la casa quando l'antifurto ci arriva — e per
+ * il rientro, quando lo si disinserisce.
+ *
+ * Lo fa il ponte, non la pagina: l'antifurto si inserisce dall'app, dal
+ * pannello a muro, dalla tastiera della centrale o da un'automazione, e la
+ * casa deve rispondere allo stesso modo da qualunque parte arrivi il comando,
+ * anche con tutte le plance chiuse. La plancia scrive le regole
+ * (`cd_modi_della_casa`, che viaggia gia' fra i dispositivi) e le racconta;
+ * il ponte le esegue. Una regola sola, due lettori, come la ricarica di notte.
+ *
+ * Spento di serie: senza «attivi» il ponte guarda e non fa niente.
+ *
+ * Il modulo e' puro: dice cosa chiamare, non chiama niente.
+ */
+
+/** Dove si scrivono le regole. */
+export const CHIAVE_MODI_DELLA_CASA = "cd_modi_della_casa";
+
+/** I modi, nell'ordine in cui si mostrano. */
+export const MODI_DELLA_CASA = Object.freeze(["casa", "notte", "fuori", "rientro"]);
+
+/* Quante scene e quante eccezioni al massimo: abbastanza per una casa vera,
+ * non tante da fare di una regola un programma. */
+const SCENE_AL_MASSIMO = 6;
+const ECCEZIONI_AL_MASSIMO = 40;
+
+/* Il clima si porta fra 5 e 30 gradi: fuori da li' e' un errore di battitura. */
+const CLIMA_MIN = 5;
+const CLIMA_MAX = 30;
+
+/* Le coperture che non sono finestre: il cancello e il garage si chiudono con
+ * un gesto apposta, la serranda dell'aria non e' una tapparella. */
+const COPERTURE_CHE_NON_SONO_FINESTRE = new Set(["gate", "garage", "door", "damper"]);
+
+/* Cover: le capacita' di Home Assistant (`CoverEntityFeature`). */
+const APRE = 1;
+const CHIUDE = 2;
+
+const pulito = (valore) => String(valore ?? "").trim();
+const oggetto = (valore) =>
+  valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
+
+function leggiJson(valore) {
+  if (typeof valore !== "string") return valore ?? null;
+  try {
+    return JSON.parse(valore);
+  } catch {
+    return null;
+  }
+}
+
+const ID = /^[a-z_]+\.[a-z0-9_]+$/;
+const dominioDi = (id) => pulito(id).split(".")[0];
+
+function elencoDiId(valore, domini, quanti) {
+  const visti = new Set();
+  for (const una of Array.isArray(valore) ? valore : []) {
+    const id = pulito(una).toLowerCase();
+    if (!ID.test(id) || (domini && !domini.includes(dominioDi(id)))) continue;
+    visti.add(id);
+    if (visti.size >= quanti) break;
+  }
+  return [...visti];
+}
+
+function climaPulito(valore) {
+  if (valore === "spegni") return "spegni";
+  if (valore === "" || valore === null || valore === undefined) return "";
+  const n = Number(String(valore).replace(",", "."));
+  if (!Number.isFinite(n) || n < CLIMA_MIN || n > CLIMA_MAX) return "";
+  return Math.round(n * 2) / 2;
+}
+
+function regolaPulita(valore, modo) {
+  const r = oggetto(valore);
+  return {
+    luci: r.luci === "spegni" ? "spegni" : "",
+    /* Al rientro le tapparelle si possono riaprire; negli altri modi si
+     * chiudono. */
+    tapparelle:
+      r.tapparelle === "chiudi" || (modo === "rientro" && r.tapparelle === "apri")
+        ? r.tapparelle
+        : "",
+    clima: climaPulito(r.clima),
+    scene: elencoDiId(r.scene, ["scene", "script"], SCENE_AL_MASSIMO),
+  };
+}
+
+/** Le regole come si possono usare: quello che non e' una regola sparisce. */
+export function impostazioniPulite(valore) {
+  const v = oggetto(leggiJson(valore));
+  const fuori = { attivi: v.attivi === true };
+  for (const modo of MODI_DELLA_CASA) fuori[modo] = regolaPulita(v[modo], modo);
+  fuori.tranne = elencoDiId(v.tranne, null, ECCEZIONI_AL_MASSIMO);
+  return fuori;
+}
+
+/** Se la regola di un modo fa qualcosa. */
+export function laRegolaFaQualcosa(regola) {
+  const r = oggetto(regola);
+  return Boolean(r.luci || r.tapparelle || r.clima !== "" || r.scene?.length);
+}
+
+/**
+ * Il modo in cui la casa entra quando la centrale passa da `prima` a `dopo`,
+ * o "" se non e' un cambio che conta. Si guarda il punto d'arrivo: «in
+ * inserimento» non e' ancora un modo, e «disinserito» e' un rientro solo se
+ * prima l'antifurto era inserito davvero (o stava suonando, o contava
+ * l'ingresso) — un inserimento annullato a meta' non e' un ritorno a casa.
+ */
+export function modoDelCambio(prima, dopo) {
+  const a = pulito(prima);
+  const b = pulito(dopo);
+  if (!b || a === b) return "";
+  if (b === "armed_home") return "casa";
+  if (b === "armed_night") return "notte";
+  if (b === "armed_away" || b === "armed_vacation") return "fuori";
+  if (b === "disarmed" && (a.startsWith("armed_") || a === "pending" || a === "triggered"))
+    return "rientro";
+  return "";
+}
+
+/* Le entita' di un dominio, da tutti gli stati, tranne le eccezioni. */
+function entitaDel(stati, dominio, tranne) {
+  const fuori = [];
+  for (const [id, st] of stati) {
+    if (dominioDi(id) !== dominio || tranne.has(id)) continue;
+    fuori.push([id, st || {}]);
+  }
+  return fuori.sort(([a], [b]) => a.localeCompare(b));
+}
+
+function puo(st, capacita) {
+  const n = Number(st?.attributes?.supported_features);
+  /* Senza capacita' dichiarate si prova: una tapparella fatta a mano spesso
+   * non le dice. */
+  return !Number.isFinite(n) || (n & capacita) === capacita;
+}
+
+/**
+ * Le chiamate a Home Assistant di un modo, in ordine: prima le scene (che
+ * possono gia' fare tutto), poi le luci, le tapparelle e il clima. `stati` e'
+ * un elenco di coppie `[entita', stato]` (o una Map). Si chiama solo chi ne ha
+ * bisogno: le luci accese, le tapparelle non gia' chiuse, il clima acceso.
+ */
+export function chiamateDelModo(modo, impostazioni, stati) {
+  const tutte = impostazioniPulite(impostazioni);
+  if (!MODI_DELLA_CASA.includes(modo)) return [];
+  const r = tutte[modo];
+  const tranne = new Set(tutte.tranne);
+  const elenco = stati instanceof Map ? [...stati.entries()] : Array.isArray(stati) ? stati : [];
+  const fuori = [];
+  for (const id of r.scene)
+    fuori.push({
+      domain: dominioDi(id),
+      service: "turn_on",
+      data: { entity_id: id },
+      cosa: "scene",
+    });
+  if (r.luci === "spegni") {
+    const accese = entitaDel(elenco, "light", tranne)
+      .filter(([, st]) => st.state === "on")
+      .map(([id]) => id);
+    if (accese.length)
+      fuori.push({
+        domain: "light",
+        service: "turn_off",
+        data: { entity_id: accese },
+        cosa: "luci",
+      });
+  }
+  if (r.tapparelle) {
+    const chiudi = r.tapparelle === "chiudi";
+    const da = entitaDel(elenco, "cover", tranne)
+      .filter(([, st]) => !COPERTURE_CHE_NON_SONO_FINESTRE.has(pulito(st.attributes?.device_class)))
+      .filter(([, st]) => !["unavailable", "unknown"].includes(st.state))
+      .filter(([, st]) => (chiudi ? st.state !== "closed" : st.state !== "open"))
+      .filter(([, st]) => puo(st, chiudi ? CHIUDE : APRE))
+      .map(([id]) => id);
+    if (da.length)
+      fuori.push({
+        domain: "cover",
+        service: chiudi ? "close_cover" : "open_cover",
+        data: { entity_id: da },
+        cosa: "tapparelle",
+      });
+  }
+  if (r.clima !== "") {
+    const accesi = entitaDel(elenco, "climate", tranne).filter(
+      ([, st]) => st.state && !["off", "unavailable", "unknown"].includes(st.state),
+    );
+    if (r.clima === "spegni") {
+      if (accesi.length)
+        fuori.push({
+          domain: "climate",
+          service: "turn_off",
+          data: { entity_id: accesi.map(([id]) => id) },
+          cosa: "clima",
+        });
+    } else {
+      /* Un obiettivo solo: i termostati a due numeri (caldo e freddo
+       * insieme) non si toccano, perche' un numero non basta a dirgli cosa
+       * fare. */
+      const singoli = accesi
+        .filter(([, st]) => st.attributes?.temperature !== undefined)
+        .filter(([, st]) => Number(st.attributes.temperature) !== r.clima)
+        .map(([id]) => id);
+      if (singoli.length)
+        fuori.push({
+          domain: "climate",
+          service: "set_temperature",
+          data: { entity_id: singoli, temperature: r.clima },
+          cosa: "clima",
+        });
+    }
+  }
+  return fuori;
+}
+
+/**
+ * Le centrali da guardare: quelle scelte nella plancia (una sola, o una per
+ * area), altrimenti tutte quelle di casa.
+ */
+export function centraliDaGuardare(valori, tuttiGliId = []) {
+  const v = oggetto(valori);
+  const stato = oggetto(oggetto(leggiJson(v.dm_dashboard_state)).sections);
+  const caselle = {
+    ...oggetto(stato.entityOverrides),
+    ...oggetto(leggiJson(v.cd_entity_overrides)),
+  };
+  const scelte = new Set();
+  const una = (id) => {
+    const p = pulito(id);
+    if (p.startsWith("alarm_control_panel.")) scelte.add(p);
+  };
+  una(caselle["dm.security_centrale_allarme"]);
+  const centrali = leggiJson(v.cd_centrali);
+  for (const c of Array.isArray(centrali) ? centrali : [])
+    una(oggetto(oggetto(c).caselle)["dm.security_centrale_allarme"]);
+  if (scelte.size) return [...scelte];
+  return [...tuttiGliId].filter((id) => pulito(id).startsWith("alarm_control_panel.")).sort();
+}

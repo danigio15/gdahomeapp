@@ -706,6 +706,7 @@ export class Commissioni {
     /* La ricarica di notte (`ricarica-di-notte.js`): nasce dopo, come i
      * viaggi, perche' legge la casa dallo specchio delle notifiche. */
     ricaricaDiNotte = null,
+    modiDellaCasa = null,
     storicoDelClima = null,
     /* Le automazioni (`automazioni.js`): nascono dopo per la stessa ragione,
      * leggono la casa dallo specchio delle notifiche. */
@@ -791,6 +792,7 @@ export class Commissioni {
     this.fornitori = fornitori;
     /* E la ricarica di notte, che nasce dopo per la stessa ragione. */
     this.ricaricaDiNotte = ricaricaDiNotte;
+    this.modiDellaCasa = modiDellaCasa;
     this.storicoDelClima = storicoDelClima;
     this.automazioni = automazioni;
     this.zigbee = zigbee;
@@ -1071,6 +1073,13 @@ export class Commissioni {
     if (tipo === "ponte/ricarica-notte/stato") {
       if (!this.ricaricaDiNotte) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.ricaricaDiNotte.rispondi(detto, { utente: chiChiede });
+    }
+    /* I modi della casa (`i-modi-della-casa.js`): l'ultima volta che la casa
+     * ha fatto qualcosa da sola all'inserimento dell'antifurto. In sola
+     * lettura: le regole stanno nella configurazione della plancia. */
+    if (tipo === "ponte/modi-della-casa/stato") {
+      if (!this.modiDellaCasa) return no(id, "unknown_command", `non conosco ${tipo}`);
+      return this.modiDellaCasa.rispondi(detto, { utente: chiChiede });
     }
     /* Lo storico del clima (`storico-del-clima.js`): i giorni che il ponte ha
      * messo da parte per il report del clima, in sola lettura e solo a chi
