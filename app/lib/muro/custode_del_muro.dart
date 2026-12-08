@@ -142,7 +142,7 @@ class CustodeDelMuro {
     _canale.setMethodCallHandler((chiamata) async {
       /* Il Wi-Fi e' tornato: si ribussa adesso. */
       if (chiamata.method == 'rete' && fuori()) {
-        _scrivi('il Wi-Fi e\' tornato, ribusso alla casa');
+        _scrivi('il Wi-Fi è tornato, ribusso alla casa');
         ribussa();
         _memoria.ultimaBussata = DateTime.now();
       }
