@@ -8779,4 +8779,8 @@ export default Object.freeze({
   "Soft (2.0)": "Zacht (2.0)",
   "Style": "Stijl",
   "The dashboard style on this device": "De stijl van het dashboard op dit apparaat",
+  "item to assign": "item toe te wijzen",
+  "items to assign": "items toe te wijzen",
+  "Sensors": "Sensoren",
+  "Tap to see them": "Tik om ze te zien",
 });

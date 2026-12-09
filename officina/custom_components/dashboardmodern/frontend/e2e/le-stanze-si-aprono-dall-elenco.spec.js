@@ -135,14 +135,26 @@ test("le stanze per piano", async ({ page }, testInfo) => {
       .evaluateAll((nodi) =>
         nodi.map((nodo) => `${nodo.dataset.dmStanzaPill}=${nodo.querySelector("b").textContent}`),
       );
-  await expect.poll(() => pastiglie("room-cucina")).toEqual(["luci=3", "gradi=21°"]);
-  await expect.poll(() => pastiglie("room-salotto")).toEqual(["luci=2", "prese=1", "gradi=22°"]);
-  /* Una stanza senza sonda non dice «0°»: `Number(null)` fa zero, e una
-   * pastiglia a zero gradi non è una misura mancante, è una misura sbagliata. */
+  /* Dalla 2.0 i gradi non sono una pastiglia: stanno in alto, grandi,
+   * accanto al nome. */
+  const gradi = (stanza) =>
+    page
+      .locator(`#page-stanze .dm-stanze-tessera[data-dm-stanza="${stanza}"] [data-dm-stanza-gradi]`)
+      .allInnerTexts();
+  await expect.poll(() => pastiglie("room-cucina")).toEqual(["luci=3"]);
+  await expect.poll(() => gradi("room-cucina")).toEqual(["21,0°"]);
+  await expect.poll(() => pastiglie("room-salotto")).toEqual(["luci=2", "prese=1"]);
+  await expect.poll(() => gradi("room-salotto")).toEqual(["22,0°"]);
+  /* Una stanza senza sonda non dice «0°»: `Number(null)` fa zero, e zero
+   * gradi non è una misura mancante, è una misura sbagliata. Spenta, lo dice. */
   await expect.poll(() => pastiglie("room-studio")).toEqual([]);
+  await expect.poll(() => gradi("room-studio")).toEqual([]);
+  await expect(
+    page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-studio"] .dm-stanze-quiete'),
+  ).toHaveText("Tutto spento");
 
   /* Toccandola si entra, e da dentro si torna all'elenco. */
-  await page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-cucina"]').click();
+  await page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-cucina"] .dm-stanze-tessera-nome').click();
   await expect(page.locator("[data-dm-stanze-indice]")).toBeVisible();
   await expect(page.locator("#page-stanze .dm-stanze-tessera")).toHaveCount(0);
   /* Dentro la stanza la fila delle linguette resta: serve a saltare alla
@@ -174,7 +186,7 @@ test("la lampadina chiede prima di spegnere, e si può tornare indietro", async 
   await expect(page.locator(lampadina)).toHaveJSProperty("tagName", "BUTTON");
   /* Quelle che non comandano no: il tocco scivola sulla tessera, che porta
    * dentro. */
-  await expect(page.locator(`${cucina} [data-dm-stanza-pill="gradi"]`)).toHaveJSProperty(
+  await expect(page.locator(`${cucina} [data-dm-stanza-gradi]`)).toHaveJSProperty(
     "tagName",
     "SPAN",
   );

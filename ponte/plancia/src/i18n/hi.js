@@ -8728,4 +8728,8 @@ export default Object.freeze({
   "Soft (2.0)": "सौम्य (2.0)",
   "Style": "शैली",
   "The dashboard style on this device": "इस डिवाइस पर डैशबोर्ड की शैली",
+  "item to assign": "असाइन करने के लिए आइटम",
+  "items to assign": "असाइन करने के लिए आइटम्स",
+  "Sensors": "सेंसर",
+  "Tap to see them": "देखने के लिए टैप करें",
 });

@@ -8612,4 +8612,8 @@ export default Object.freeze({
   "Soft (2.0)": "柔和 (2.0)",
   "Style": "样式",
   "The dashboard style on this device": "此设备上的仪表板样式",
+  "item to assign": "待分配的项目",
+  "items to assign": "待分配的多个项目",
+  "Sensors": "传感器",
+  "Tap to see them": "点按查看",
 });

@@ -8823,4 +8823,8 @@ export default Object.freeze({
   "Soft (2.0)": "Doux (2.0)",
   "Style": "Apparence",
   "The dashboard style on this device": "Le style du tableau de bord sur cet appareil",
+  "item to assign": "élément à attribuer",
+  "items to assign": "éléments à attribuer",
+  "Sensors": "Capteurs",
+  "Tap to see them": "Touchez pour les voir",
 });

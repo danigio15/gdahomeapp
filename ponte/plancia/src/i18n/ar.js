@@ -8693,4 +8693,8 @@ export default Object.freeze({
   "Soft (2.0)": "هادئ (2.0)",
   "Style": "النمط",
   "The dashboard style on this device": "نمط لوحة التحكم على هذا الجهاز",
+  "item to assign": "عنصر للتعيين",
+  "items to assign": "عناصر للتعيين",
+  "Sensors": "المستشعرات",
+  "Tap to see them": "اضغط لعرضها",
 });

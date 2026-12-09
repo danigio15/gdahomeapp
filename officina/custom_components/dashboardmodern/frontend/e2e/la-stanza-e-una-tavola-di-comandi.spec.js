@@ -165,7 +165,7 @@ async function apriIlSalone(page, testInfo) {
   );
   await page.locator('.tab[data-tab="stanze"]').first().click();
   await expect(page.locator("#page-stanze")).toHaveClass(/active/);
-  await page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-salone"]').click();
+  await page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-salone"] .dm-stanze-tessera-nome').click();
   await expect(page.locator("#page-stanze .dm-stanze-tavola")).toHaveCount(1);
 }
 
@@ -195,7 +195,7 @@ test("il Salone e' una tavola: la testata e le tessere, due o quattro per riga",
 
   /* Le tessere: tre luci, la tapparella, due clima, due prese, la musica. */
   const tavola = pagina.locator(".dm-stanze-tavola");
-  await expect(tavola.locator(":scope > .dm-stanze-casella")).toHaveCount(9);
+  await expect(tavola.locator(".dm-stanze-casella")).toHaveCount(9);
   await expect(tavola.locator(".dm-lucip-card")).toHaveCount(5);
   await expect(tavola.locator(".dm-cl-card")).toHaveCount(2);
   await expect(tavola.locator(".dm-stanze-cop .tapp-btn")).toHaveCount(3);
@@ -212,8 +212,8 @@ test("il Salone e' una tavola: la testata e le tessere, due o quattro per riga",
     const pagina = document.documentElement;
     return {
       colonne,
-      luce: larghezza(':scope > .dm-stanze-casella[data-dm-stanza-casella="luci"]'),
-      clima: larghezza(':scope > .dm-stanze-casella[data-dm-stanza-casella="clima"]'),
+      luce: larghezza('.dm-stanze-casella[data-dm-stanza-casella="luci"]'),
+      clima: larghezza('.dm-stanze-casella[data-dm-stanza-casella="clima"]'),
       scorre: pagina.scrollWidth > pagina.clientWidth + 1,
     };
   });
@@ -346,7 +346,10 @@ test("chi preferisce le righe le rimette dal Config", async ({ page }, testInfo)
   const pagina = page.locator("#page-stanze");
   /* La linguetta riapre l'elenco delle stanze, e dall'elenco si rientra. Per
    * nome: passando dalla scheda Stanze le stanze si sono prese il loro id. */
-  await pagina.locator(".dm-stanze-tessera", { hasText: "Salone" }).click();
+  await pagina
+    .locator(".dm-stanze-tessera", { hasText: "Salone" })
+    .locator(".dm-stanze-tessera-nome")
+    .click();
   await expect(pagina.locator(".dm-stanze-tavola")).toHaveCount(0);
   await expect(pagina.locator(".dm-stanze-h").first()).toBeVisible();
   await expect(pagina.locator(".dm-stanze-scena-kpi")).toHaveCount(1);

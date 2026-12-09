@@ -8746,4 +8746,8 @@ export default Object.freeze({
   "Soft (2.0)": "ソフト (2.0)",
   "Style": "スタイル",
   "The dashboard style on this device": "このデバイスでのダッシュボードのスタイル",
+  "item to assign": "割り当てる項目",
+  "items to assign": "割り当てる項目一覧",
+  "Sensors": "センサー",
+  "Tap to see them": "タップして表示",
 });

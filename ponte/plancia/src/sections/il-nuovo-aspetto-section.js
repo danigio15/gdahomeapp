@@ -102,7 +102,7 @@ const SEZ = "var(--dm-sez,22,163,74)";
 /* I gruppi di selettori stanno in costanti: dentro il foglio una virgola in
  * un «:is()» sembra la fine di un selettore a chi legge le regole a pezzi. */
 const SCHEDE =
-  ":is(.dm-lucip-card,.dm-cl-card,.dm-stanze-tessera,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
+  ":is(.dm-lucip-card,.dm-cl-card,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
 const TESSERE = ":is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
 const PAGINE_DELLE_LUCI = ":is(#page-luci,#page-stanze,#page-prese)";
 const TASTI_DI_TESTA = ":is(.ha-menu-btn,.dm-editor-entry,.status-pill)";

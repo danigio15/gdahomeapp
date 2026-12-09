@@ -8715,4 +8715,8 @@ export default Object.freeze({
   "Soft (2.0)": "소프트 (2.0)",
   "Style": "스타일",
   "The dashboard style on this device": "이 기기에서의 대시보드 스타일",
+  "item to assign": "지정할 항목",
+  "items to assign": "지정할 항목들",
+  "Sensors": "센서",
+  "Tap to see them": "눌러서 보기",
 });

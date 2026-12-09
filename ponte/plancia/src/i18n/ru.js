@@ -8765,4 +8765,8 @@ export default Object.freeze({
   "Soft (2.0)": "Мягкий (2.0)",
   "Style": "Стиль",
   "The dashboard style on this device": "Стиль панели на этом устройстве",
+  "item to assign": "элемент для назначения",
+  "items to assign": "элементы для назначения",
+  "Sensors": "Датчики",
+  "Tap to see them": "Нажмите, чтобы увидеть",
 });

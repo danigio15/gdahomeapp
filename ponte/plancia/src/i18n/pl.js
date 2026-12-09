@@ -8766,4 +8766,8 @@ export default Object.freeze({
   "Soft (2.0)": "Stonowany (2.0)",
   "Style": "Styl",
   "The dashboard style on this device": "Styl panelu na tym urządzeniu",
+  "item to assign": "element do przypisania",
+  "items to assign": "elementy do przypisania",
+  "Sensors": "Czujniki",
+  "Tap to see them": "Dotknij, aby je zobaczyć",
 });

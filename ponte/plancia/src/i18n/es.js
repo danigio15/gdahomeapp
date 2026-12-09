@@ -8794,4 +8794,8 @@ export default Object.freeze({
   "Soft (2.0)": "Suave (2.0)",
   "Style": "Estilo",
   "The dashboard style on this device": "El estilo del panel en este dispositivo",
+  "item to assign": "elemento por asignar",
+  "items to assign": "elementos por asignar",
+  "Sensors": "Sensores",
+  "Tap to see them": "Toca para verlos",
 });

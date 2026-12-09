@@ -8746,4 +8746,8 @@ export default Object.freeze({
   "Soft (2.0)": "Yumuşak (2.0)",
   "Style": "Stil",
   "The dashboard style on this device": "Bu cihazdaki pano stili",
+  "item to assign": "atanacak öğe",
+  "items to assign": "atanacak öğeler",
+  "Sensors": "Sensörler",
+  "Tap to see them": "Görmek için dokunun",
 });

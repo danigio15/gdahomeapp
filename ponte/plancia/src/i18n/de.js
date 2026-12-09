@@ -8807,4 +8807,8 @@ export default Object.freeze({
   "Soft (2.0)": "Dezent (2.0)",
   "Style": "Stil",
   "The dashboard style on this device": "Der Stil des Dashboards auf diesem Gerät",
+  "item to assign": "Element zuzuweisen",
+  "items to assign": "Elemente zuzuweisen",
+  "Sensors": "Sensoren",
+  "Tap to see them": "Tippen, um sie zu sehen",
 });

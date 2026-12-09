@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-O2AL2575.js";
+} from "../../chunk-BQF32KPY.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-IJRVPL2W.js";
+} from "../../chunk-E4LE23AX.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-B2KP2CCJ.js";
+} from "../../chunk-6YQQORBH.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-XTSBFRTK.js";
+} from "../../chunk-CQCSTEB2.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-4B6PT7GF.js";
+} from "../../chunk-7RJQU6BS.js";
 import {
   pivotKey
-} from "../../chunk-GSRZFNRX.js";
+} from "../../chunk-6MG5IGTF.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -59630,10 +59630,12 @@ function tavolaMarkup(pagina3, states = {}) {
       const watt5 = blocco2.key === "prese" && clean(item?.power) ? ` data-dm-stanza-watt="${esc(clean(item.power))}"` : "";
       return `<div class="dm-stanze-casella" data-dm-stanza-casella="${esc(blocco2.key)}"${larga}${watt5}>${dentro2}</div>`;
     }).join("");
-    return `<h2 class="dm-stanze-a-voce">${esc(nomeBlocco(blocco2))}</h2>${caselle2}`;
+    if (!caselle2) return "";
+    const posti = blocco2.voci.length * (larga ? 2 : 1);
+    return `<section class="dm-stanze-gruppo" data-dm-stanza-gruppo="${esc(blocco2.key)}" style="--dm-g4:${Math.min(posti, 4)};--dm-g2:${Math.min(posti, 2)}"><h2 class="dm-stanze-a-voce">${esc(nomeBlocco(blocco2))}</h2>${caselle2}</section>`;
   }).join("");
   const altre = readingMarkup(pagina3, states, { daLa: 1 });
-  const griglia2 = tessere2 || altre ? `<div class="dm-stanze-grid dm-stanze-tavola" data-dm-stanza-vista="${VISTA_TESSERE}">${tessere2}${altre}</div>` : "";
+  const griglia2 = tessere2 || altre ? `<div class="dm-stanze-grid dm-stanze-tavola" data-dm-stanza-vista="${VISTA_TESSERE}">${tessere2}${altre ? `<section class="dm-stanze-gruppo" data-dm-stanza-gruppo="sonde" style="--dm-g4:4;--dm-g2:2"><h2 class="dm-stanze-a-voce">${esc(t("Sensori", "Sensors"))}</h2>${altre}</section>` : ""}</div>` : "";
   return `${testaDellaStanza(pagina3, states)}${griglia2}`;
 }
 function aggiornaLaTavola(wrap, states) {
@@ -59789,6 +59791,11 @@ function gradiDellaStanza(pagina3, states) {
   const valore3 = Number.parseFloat(statoDi5(prima?.temp, states).replace(",", "."));
   return Number.isFinite(valore3) ? valore3 : null;
 }
+function umiditaDellaStanza(pagina3, states) {
+  const prima = temperatureEntries(pagina3).find((voce2) => clean(voce2.hum));
+  const valore3 = Number.parseFloat(statoDi5(prima?.hum, states).replace(",", "."));
+  return Number.isFinite(valore3) ? valore3 : null;
+}
 function contiDellaStanza(pagina3, states, tipi = tipiDeiVarchi(states)) {
   const girati2 = insiemeInvertiti(readJson(CHIAVE_VERSI, []));
   const aperti = apertiNellaStanza(pagina3, states, girati2, tipi);
@@ -59799,7 +59806,8 @@ function contiDellaStanza(pagina3, states, tipi = tipiDeiVarchi(states)) {
     finestre: aperti.finestre,
     porte: aperti.porte,
     mute: muteNellaStanza(pagina3, states),
-    gradi: gradiDellaStanza(pagina3, states)
+    gradi: gradiDellaStanza(pagina3, states),
+    umidita: umiditaDellaStanza(pagina3, states)
   };
 }
 function tuttiIConti(pagine, states) {
@@ -59823,11 +59831,17 @@ function paroleDellaPastiglia(pastiglia5) {
     return uno3 ? t("porta aperta", "door open") : t("porte aperte", "doors open");
   return uno3 ? t("non risponde", "not answering") : t("non rispondono", "not answering");
 }
+function parolaBreve(pastiglia5) {
+  const uno3 = pastiglia5.conto === 1;
+  if (pastiglia5.chiave === "luci") return uno3 ? t("luce", "light") : t("luci", "lights");
+  if (pastiglia5.chiave === "prese") return uno3 ? t("presa", "socket") : t("prese", "sockets");
+  if (pastiglia5.chiave === "clima") return t("clima", "climate");
+  return paroleDellaPastiglia(pastiglia5);
+}
 function pastigliaMarkup2(pastiglia5) {
   const testo3 = pastiglia5.chiave === "gradi" ? `${Math.round(pastiglia5.valore)}°` : String(pastiglia5.conto);
   const parola2 = paroleDellaPastiglia(pastiglia5);
-  const dentro2 = `<i aria-hidden="true">${esc(pastiglia5.icona)}</i><b>${esc(testo3)}</b>
-      <span class="dm-stanze-pill-voce">${esc(parola2)}</span>`;
+  const dentro2 = `<i aria-hidden="true">${esc(pastiglia5.icona)}</i><b>${esc(testo3)}</b><span class="dm-stanze-pill-voce">${esc(parolaBreve(pastiglia5))}</span>`;
   const comuni = `class="dm-stanze-pill" data-dm-stanza-pill="${esc(pastiglia5.chiave)}"
       data-dm-comanda="${esc(pastiglia5.comanda)}"`;
   if (pastiglia5.comanda !== "spegni")
@@ -59873,12 +59887,26 @@ function veloDellaTessera(pagina3, conti2) {
 function tesseraDellaStanza(pagina3, conti2) {
   const nome = pagina3.senzaStanza ? t("Senza stanza", "No room") : pagina3.name;
   const icona2 = pagina3.senzaStanza ? "📦" : roomGlyph(pagina3.icon) || "🏠";
-  const pastiglie = pastiglieDellaStanza(conti2).map(pastigliaMarkup2).join("");
-  return `<article class="dm-stanze-tessera" data-dm-stanza="${esc(pagina3.id)}" role="button" tabindex="0"
+  const tutte = pastiglieDellaStanza(conti2);
+  const gradi11 = tutte.find((pastiglia5) => pastiglia5.chiave === "gradi");
+  const fatti = tutte.filter((pastiglia5) => pastiglia5.chiave !== "gradi");
+  const accesa3 = fatti.some((pastiglia5) => pastiglia5.comanda === "spegni");
+  const avviso4 = fatti.some((pastiglia5) => pastiglia5.comanda !== "spegni");
+  const umidita = Number.isFinite(conti2?.umidita) ? conti2.umidita : null;
+  const quante2 = Number(pagina3.count) || 0;
+  const sotto = pagina3.senzaStanza ? quante2 ? `${quante2} ${quante2 === 1 ? t("cosa da assegnare", "item to assign") : t("cose da assegnare", "items to assign")}` : "" : umidita === null ? "" : `${t("Umidità", "Humidity")} ${letturaScritta(String(umidita), "%")}`;
+  const giu2 = fatti.length ? `<span class="dm-stanze-pills">${fatti.map(pastigliaMarkup2).join("")}</span>` : `<span class="dm-stanze-quiete">${esc(pagina3.senzaStanza ? t("Tocca per vederle", "Tap to see them") : t("Tutto spento", "All off"))}</span>`;
+  return `<article class="dm-stanze-tessera" data-dm-stanza="${esc(pagina3.id)}" data-dm-accesa="${accesa3}" data-dm-avviso="${avviso4}"${pagina3.senzaStanza ? " data-dm-senza" : ""} role="button" tabindex="0"
       aria-label="${esc(nome)}">
-      <span class="dm-stanze-tessera-ic" aria-hidden="true">${esc(icona2)}</span>
-      <strong class="dm-stanze-tessera-nome">${esc(nome)}</strong>
-      ${pastiglie ? `<span class="dm-stanze-pills">${pastiglie}</span>` : ""}
+      <span class="dm-stanze-tessera-su">
+        <span class="dm-stanze-tessera-ic" aria-hidden="true">${esc(icona2)}</span>
+        <span class="dm-stanze-tessera-chi">
+          <strong class="dm-stanze-tessera-nome">${esc(nome)}</strong>
+          ${sotto ? `<small class="dm-stanze-tessera-sotto">${esc(sotto)}</small>` : ""}
+        </span>
+        ${gradi11 ? `<span class="dm-stanze-tessera-gradi" data-dm-stanza-gradi>${esc(letturaScritta(String(gradi11.valore), "°"))}</span>` : ""}
+      </span>
+      <span class="dm-stanze-tessera-giu">${giu2}</span>
       ${veloDellaTessera(pagina3, conti2)}
     </article>`;
 }
@@ -60339,43 +60367,83 @@ function installStyles19() {
          dalla #17 in poi alcune comandano, e un bersaglio piccolo su una cosa
          che spegne le luci e' un difetto, non un dettaglio. */
       #page-stanze .dm-stanze-indice-testa{display:flex;align-items:baseline;gap:10px;
-        margin:2px 2px 14px;flex-wrap:wrap}
-      #page-stanze .dm-stanze-indice-testa h1{margin:0;font-size:22px;font-weight:900;
-        letter-spacing:-.4px;color:var(--text,#0f172a)}
+        margin:4px 4px 6px;flex-wrap:wrap}
+      #page-stanze .dm-stanze-indice-testa h1{margin:0;font-size:20px;font-weight:800;
+        letter-spacing:-.3px;color:var(--text,#0f172a)}
       #page-stanze .dm-stanze-indice-testa small{color:var(--secondary-text-color,#64748b);
-        font-size:12px;font-weight:800;letter-spacing:.4px}
-      #page-stanze .dm-stanze-piano{display:flex;align-items:baseline;gap:10px;
-        margin:18px 2px 10px;font-size:13px;font-weight:900;letter-spacing:.6px;
-        text-transform:uppercase;color:var(--text,#0f172a)}
-      #page-stanze .dm-stanze-piano small{margin-left:auto;font-size:11px;font-weight:800;
-        letter-spacing:.6px;color:var(--secondary-text-color,#94a3b8);text-transform:none}
+        font-size:13px;font-weight:600}
+      #page-stanze .dm-stanze-piano{display:flex;align-items:center;gap:10px;
+        margin:20px 4px 10px;font-size:12px;font-weight:800;letter-spacing:.08em;
+        text-transform:uppercase;color:var(--secondary-text-color,#64748b)}
+      #page-stanze .dm-stanze-piano>span{flex:0 0 auto}
+      #page-stanze .dm-stanze-piano::after{content:"";order:1;flex:1 1 auto;height:1px;
+        background:var(--divider-color,#e2e8f0)}
+      #page-stanze .dm-stanze-piano small{order:2;flex:0 0 auto;font-size:12px;font-weight:600;
+        letter-spacing:0;color:var(--secondary-text-color,#94a3b8);text-transform:none}
       #page-stanze .dm-stanze-indice-griglia{display:grid;gap:12px;
-        grid-template-columns:repeat(auto-fit,minmax(min(258px,100%),1fr))}
-      #page-stanze .dm-stanze-tessera{position:relative;display:grid;gap:10px;
-        justify-items:center;padding:18px 14px 14px;cursor:pointer;
-        border:1px solid var(--divider-color,#dbe4ee);border-radius:22px;
-        background:linear-gradient(180deg,var(--card-bg,#fff) 0%,color-mix(in srgb,#94a3b8 4%,var(--card-bg,#fff)) 100%);
-        box-shadow:0 16px 32px -24px rgba(15,23,42,.45);
-        transition:transform .16s ease,box-shadow .16s ease}
+        grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
+      /* La tessera della stanza (2.0): il nome e i gradi in alto, quello che
+         c'e' di acceso a parole in basso. */
+      #page-stanze .dm-stanze-tessera{--dm-st-acc:245,158,11;position:relative;display:grid;
+        grid-template-rows:auto 1fr;gap:14px;min-height:132px;box-sizing:border-box;
+        padding:16px 16px 14px;cursor:pointer;
+        border:1px solid var(--divider-color,#e2e8f0);border-radius:20px;
+        background:var(--card-bg,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05);
+        transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+      #page-stanze .dm-stanze-tessera[data-dm-accesa="true"]{
+        border-color:rgba(var(--dm-st-acc),.45);
+        background:linear-gradient(180deg,rgba(var(--dm-st-acc),.10),rgba(var(--dm-st-acc),.03) 70%),var(--card-bg,#fff)}
+      #page-stanze .dm-stanze-tessera:hover{box-shadow:0 10px 24px -18px rgba(15,23,42,.5)}
       #page-stanze .dm-stanze-tessera:active{transform:scale(.985)}
       #page-stanze .dm-stanze-tessera:focus-visible{outline:2px solid var(--primary-color,#0ea5e9);
         outline-offset:3px}
-      #page-stanze .dm-stanze-tessera-ic{font-size:34px;line-height:1}
-      #page-stanze .dm-stanze-tessera-nome{font-size:16px;font-weight:900;letter-spacing:-.2px;
-        text-align:center;color:var(--text,#0f172a)}
-      #page-stanze .dm-stanze-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;
-        width:100%}
-      #page-stanze .dm-stanze-pill{display:inline-flex;align-items:center;gap:5px;
-        min-height:44px;min-width:44px;justify-content:center;padding:0 12px;
+      #page-stanze .dm-stanze-tessera-su{display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+        align-items:center;gap:12px;min-width:0}
+      #page-stanze .dm-stanze-tessera-ic{display:grid;place-items:center;width:44px;height:44px;
+        border-radius:14px;font-size:24px;line-height:1;
+        background:color-mix(in srgb,var(--secondary-text-color,#64748b) 9%,transparent)}
+      #page-stanze .dm-stanze-tessera[data-dm-accesa="true"] .dm-stanze-tessera-ic{background:rgba(var(--dm-st-acc),.16)}
+      #page-stanze .dm-stanze-tessera-chi{display:grid;gap:2px;min-width:0}
+      #page-stanze .dm-stanze-tessera-nome{overflow:hidden;font-size:17px;font-weight:800;
+        letter-spacing:-.2px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap;
+        color:var(--text,#0f172a)}
+      #page-stanze .dm-stanze-tessera-sotto{overflow:hidden;font-size:13px;font-weight:600;
+        text-overflow:ellipsis;white-space:nowrap;color:var(--secondary-text-color,#64748b)}
+      #page-stanze .dm-stanze-tessera-gradi{font-size:26px;font-weight:800;letter-spacing:-.6px;
+        line-height:1;font-variant-numeric:tabular-nums;color:var(--text,#0f172a)}
+      #page-stanze .dm-stanze-tessera-giu{display:flex;align-items:flex-end;gap:8px;min-width:0}
+      #page-stanze .dm-stanze-quiete{align-self:center;font-size:14px;font-weight:600;
+        color:var(--secondary-text-color,#94a3b8)}
+      #page-stanze .dm-stanze-tessera[data-dm-senza]{min-height:0;border-style:dashed;
+        background:transparent;box-shadow:none}
+      #page-stanze .dm-stanze-pills{display:flex;flex:1 1 auto;flex-wrap:wrap;gap:6px;min-width:0}
+      /* Le cose accese, a parole. Quelle che si spengono sono tasti larghi
+         quanto un pollice (44 punti): dalla #17 spengono, con la domanda. */
+      #page-stanze .dm-stanze-pill{display:inline-flex;align-items:center;gap:6px;
+        min-height:40px;padding:0 12px;box-sizing:border-box;
         border:1px solid var(--divider-color,#e2e8f0);border-radius:999px;
-        background:var(--surface-2,#f8fafc);color:var(--text,#0f172a);
-        font-size:13px;font-weight:800;line-height:1}
+        background:var(--card-bg,#fff);color:var(--text,#0f172a);
+        font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer}
       #page-stanze .dm-stanze-pill i{font-style:normal;font-size:15px}
-      /* La parola sta nel titolo e per chi ascolta, non a schermo: sulla
-         tessera ci stanno il segno e il numero, e sette parole in fila
-         sarebbero un paragrafo. */
-      #page-stanze .dm-stanze-pill-voce{position:absolute;width:1px;height:1px;overflow:hidden;
-        clip-path:inset(50%);white-space:nowrap}
+      #page-stanze .dm-stanze-pill b{font-weight:800}
+      #page-stanze .dm-stanze-pill-voce{font-weight:600}
+      #page-stanze .dm-stanze-pill[data-dm-comanda="spegni"]{
+        border-color:rgba(var(--dm-st-acc),.5);background:rgba(var(--dm-st-acc),.14);
+        color:color-mix(in srgb,rgb(var(--dm-st-acc)) 55%,var(--text,#0f172a))}
+      #page-stanze .dm-stanze-pill[data-dm-stanza-pill="clima"]{--dm-st-acc:14,165,233}
+      #page-stanze .dm-stanze-pill:is([data-dm-stanza-pill="finestre"],[data-dm-stanza-pill="porte"]){
+        border-color:rgba(99,102,241,.4);color:color-mix(in srgb,#6366f1 70%,var(--text,#0f172a))}
+      #page-stanze .dm-stanze-pill[data-dm-stanza-pill="mute"]{
+        border-color:rgba(220,38,38,.35);color:#dc2626}
+      #page-stanze span.dm-stanze-pill{cursor:inherit}
+      #page-stanze .dm-stanze-pill:active{transform:scale(.96)}
+      #page-stanze .dm-stanze-tessera.dm-rq-fondo .dm-stanze-tessera-ic{background:rgba(255,255,255,.18)}
+      #page-stanze .dm-stanze-tessera.dm-rq-fondo .dm-stanze-pill{background:rgba(15,23,42,.45);
+        border-color:rgba(255,255,255,.3);color:#fff}
+      @media(max-width:560px){
+        #page-stanze .dm-stanze-indice-griglia{gap:10px}
+        #page-stanze .dm-stanze-tessera{min-height:0;padding:14px}
+      }
       /* Il velo della domanda e quello dell'annulla (#17, parte 3): nero, sopra
          la tessera, e va via da solo. Uno solo alla volta — due riquadri che si
          contendono lo stesso posto sarebbero due cose da leggere nello stesso
@@ -60383,7 +60451,7 @@ function installStyles19() {
          per cui sono larghe cosi'. */
       #page-stanze .dm-stanze-velo{position:absolute;inset:0;z-index:2;
         display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
-        padding:12px;border-radius:22px;text-align:center;
+        padding:12px;border-radius:20px;text-align:center;
         background:rgba(15,23,42,.96);color:#f8fafc;
         font-size:14px;font-weight:800;letter-spacing:-.1px;
         animation:dm-stanze-velo .16s ease-out}
@@ -60500,14 +60568,17 @@ function installStyles19() {
       /* Le tessere: due per riga sul telefono, quattro sul computer; il clima
          e la musica ne prendono due. La griglia porta anche la classe delle
          righe, e qui si tiene la sua forma contro le regole di quella. */
-      #page-stanze .dm-stanze-grid.dm-stanze-tavola{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:10px;margin-top:2px}
-      #page-stanze .dm-stanze-tavola>.dm-stanze-casella{display:grid;min-width:0}
-      #page-stanze .dm-stanze-tavola>.dm-stanze-casella[data-larga],#page-stanze .dm-stanze-tavola>.dm-stanze-clima{grid-column:span 2}
+      #page-stanze .dm-stanze-grid.dm-stanze-tavola{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:18px 10px;margin-top:2px}
+      #page-stanze .dm-stanze-gruppo{grid-column:span var(--dm-g2,2);display:grid;grid-template-columns:repeat(var(--dm-g2,2),minmax(0,1fr));gap:10px;align-content:start;min-width:0}
+      #page-stanze .dm-stanze-gruppo>.dm-stanze-casella{display:grid;min-width:0}
+      #page-stanze .dm-stanze-gruppo>.dm-stanze-casella[data-larga],#page-stanze .dm-stanze-gruppo>.dm-stanze-clima{grid-column:span 2}
       #page-stanze .dm-stanze-tavola .dm-stanze-casella>*{box-sizing:border-box;width:auto;min-width:0;max-width:none;flex:none;margin:0}
-      #page-stanze .dm-stanze-tavola>.dm-stanze-casella:not([data-larga])>*{aspect-ratio:1/1}
-      /* Il titolo di ogni gruppo e' per chi ascolta: fuori dalla griglia e
-         fuori dalla vista, ma letto nel suo posto. */
-      #page-stanze .dm-stanze-a-voce{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+      #page-stanze .dm-stanze-gruppo>.dm-stanze-casella:not([data-larga])>*{height:100%;min-height:150px}
+      /* Il titolo di ogni gruppo (2.0): Luci, Finestre, Clima, ognuno sulla
+         sua riga. Le tessere dello stesso tipo stanno insieme e hanno la stessa
+         altezza, invece di mescolarsi con quelle degli altri. */
+      #page-stanze .dm-stanze-a-voce{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:0 4px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--secondary-text-color,#64748b)}
+      #page-stanze .dm-stanze-a-voce::after{content:"";flex:1 1 auto;height:1px;background:var(--divider-color,#e2e8f0)}
 
       /* La card della luce, in piedi: il disegno e la levetta in alto, il
          nome in basso, il cursore sotto. */
@@ -60585,8 +60656,9 @@ function installStyles19() {
       @media(min-width:900px){
         #page-stanze .dm-stanze-testa{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px}
         #page-stanze .dm-stanze-testa-scena .dm-stanze-scena-btns{min-width:340px}
-        #page-stanze .dm-stanze-grid.dm-stanze-tavola{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(196px,auto);gap:14px}
-        #page-stanze .dm-stanze-tavola>.dm-stanze-casella:not([data-larga])>*{aspect-ratio:auto;height:100%}
+        #page-stanze .dm-stanze-grid.dm-stanze-tavola{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 12px}
+        #page-stanze .dm-stanze-gruppo{grid-column:span var(--dm-g4,4);grid-template-columns:repeat(var(--dm-g4,4),minmax(0,1fr));gap:12px}
+        #page-stanze .dm-stanze-gruppo>.dm-stanze-casella:not([data-larga])>*{height:100%;min-height:150px}
         #page-stanze .dm-stanze-tavola .dm-stanze-casella>.dm-lucip-card{max-width:none;flex:none}
       }
       @media(max-width:560px){
@@ -107174,7 +107246,7 @@ var PULSANTI_CON_EMOJI = ".sub-tab-btn, .dm-lucip-bulk button, .dm-cl-bulk butto
 var B = "html[data-dm-aspetto]";
 var SCURO = '[data-theme="dark"]';
 var SEZ = "var(--dm-sez,22,163,74)";
-var SCHEDE = ":is(.dm-lucip-card,.dm-cl-card,.dm-stanze-tessera,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
+var SCHEDE = ":is(.dm-lucip-card,.dm-cl-card,.flow-stage,.dm-lucip-kpi,.dm-lucip-bulk,.dm-cl-kpi,.dm-cl-bulk)";
 var TESSERE = ":is(#dm-widgets,#dm-widget-popup,#dm-casa-popup,#dm-qa-popup)";
 var PAGINE_DELLE_LUCI = ":is(#page-luci,#page-stanze,#page-prese)";
 var TASTI_DEL_CLIMA = ":is(.dm-cl-timer,.dm-cl-modes,.dm-cl-modo,.dm-cl-actions button)";
