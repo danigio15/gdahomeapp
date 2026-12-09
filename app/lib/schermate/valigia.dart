@@ -18,6 +18,7 @@ import '../parole.dart';
 import '../ponte/errori.dart';
 import '../ponte/filo.dart';
 import '../vestito/pezzi.dart';
+import '../vestito/tema.dart' show Colori;
 import '../vestito/quanto_e_largo.dart';
 
 const double _quantoLarga = 760;
@@ -178,59 +179,31 @@ class _SchermataDellaValigiaState extends State<SchermataDellaValigia> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          Scheda(
-            colore: colori.primaryContainer.withValues(alpha: 0.5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Cerchietto(icona: Icons.luggage_rounded, lato: 44),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        inLingua(
-                          it: 'Un backup di GdAHome, nel telefono',
-                          en: 'A GdAHome backup, on your phone',
-                        ),
-                        style: testi.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  inLingua(
-                    it:
-                        'Plance, automazioni, storici di energia e clima e '
-                        'foto delle stanze, chiusi con una parola che scegli '
-                        'tu. Lo apri qui dopo un guaio, o su un Home '
-                        'Assistant nuovo per traslocare.',
-                    en:
-                        'Dashboards, automations, energy and climate history '
-                        'and room photos, locked with a password you choose. '
-                        'Open it here after a mishap, or on a new Home '
-                        'Assistant to move house.',
-                  ),
-                  style: testi.bodyMedium?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _fai,
-                    icon: const Icon(Icons.save_alt_rounded),
-                    label: Text(
-                      inLingua(it: 'Fai il backup', en: 'Back up now'),
-                    ),
-                  ),
-                ),
-              ],
+          Testata(
+            icona: Icons.luggage_rounded,
+            titolo: inLingua(
+              it: 'Un backup di GdAHome, nel telefono',
+              en: 'A GdAHome backup, on your phone',
             ),
+            testo: inLingua(
+              it:
+                  'Plance, automazioni, storici di energia e clima e '
+                  'foto delle stanze, chiusi con una parola che scegli '
+                  'tu. Lo apri qui dopo un guaio, o su un Home '
+                  'Assistant nuovo per traslocare.',
+              en:
+                  'Dashboards, automations, energy and climate history '
+                  'and room photos, locked with a password you choose. '
+                  'Open it here after a mishap, or on a new Home '
+                  'Assistant to move house.',
+            ),
+            azioni: [
+              FilledButton.icon(
+                onPressed: _fai,
+                icon: const Icon(Icons.save_alt_rounded),
+                label: Text(inLingua(it: 'Fai il backup', en: 'Back up now')),
+              ),
+            ],
           ),
           const SizedBox(height: 22),
           Insegna(
@@ -261,14 +234,14 @@ class _SchermataDellaValigiaState extends State<SchermataDellaValigia> {
               ),
             )
           else
-            for (final una in _qui) ...[
-              _RigaDellaValigia(
-                quale: una,
-                quandoApri: () => _apri(una),
-                quandoTogli: () => _togli(una),
-              ),
-              const SizedBox(height: 10),
-            ],
+            SchedaDiRighe([
+              for (final una in _qui)
+                _RigaDellaValigia(
+                  quale: una,
+                  quandoApri: () => _apri(una),
+                  quandoTogli: () => _togli(una),
+                ),
+            ]),
           const SizedBox(height: 18),
           _CosaCe(),
         ],
@@ -290,52 +263,21 @@ class _RigaDellaValigia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colori = Theme.of(context).colorScheme;
-    final testi = Theme.of(context).textTheme;
     final dentro = quale.dentro;
-    return Scheda(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      child: Row(
+    return RigaDiScheda(
+      icona: Icons.inventory_2_rounded,
+      tinta: Colori.ambraScura,
+      titolo: dentro.casa.isEmpty
+          ? inLingua(it: 'Casa', en: 'Home')
+          : dentro.casa,
+      sotto: [
+        giornoDetto(dentro.fattaIl),
+        pesoDetto(quale.byte),
+        cosaCeDetto(dentro),
+      ].join(' · '),
+      accanto: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Cerchietto(
-            icona: Icons.inventory_2_rounded,
-            lato: 40,
-            fondo: colori.secondaryContainer,
-            colore: colori.onSecondaryContainer,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  dentro.casa.isEmpty
-                      ? inLingua(it: 'Casa', en: 'Home')
-                      : dentro.casa,
-                  style: testi.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    giornoDetto(dentro.fattaIl),
-                    pesoDetto(quale.byte),
-                  ].join(' · '),
-                  style: testi.bodySmall?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  cosaCeDetto(dentro),
-                  style: testi.bodySmall?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
           TextButton(
             onPressed: quandoApri,
             child: Text(inLingua(it: 'Apri qui', en: 'Restore here')),
@@ -357,13 +299,13 @@ class _CosaCe extends StatelessWidget {
     final colori = Theme.of(context).colorScheme;
     final testi = Theme.of(context).textTheme;
     Widget riga(IconData icona, Color tinta, String testo) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icona, size: 18, color: tinta),
-          const SizedBox(width: 10),
-          Expanded(child: Text(testo, style: testi.bodySmall)),
+          Icon(icona, size: 20, color: tinta),
+          const SizedBox(width: 12),
+          Expanded(child: Text(testo, style: testi.bodyMedium)),
         ],
       ),
     );
@@ -371,46 +313,53 @@ class _CosaCe extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Insegna(inLingua(it: 'Cosa c\'è dentro', en: 'What\'s inside')),
-        riga(
-          Icons.check_circle_rounded,
-          const Color(0xFF16A34A),
-          inLingua(
-            it:
-                'Le plance, le automazioni facili, quello che GdAHome ha '
-                'imparato della casa, i viaggi, gli storici di energia e '
-                'clima, le foto delle stanze e del riposo (fino a 20 MB).',
-            en:
-                'Dashboards, easy automations, what GdAHome has learned '
-                'about your home, trips, energy and climate history, room '
-                'and screensaver photos (up to 20 MB).',
-          ),
-        ),
-        riga(
-          Icons.block_rounded,
-          colori.error,
-          inLingua(
-            it:
-                'Mai le chiavi: i telefoni abbinati, i pannelli a muro, le '
-                'chiavi dei fornitori di energia. Su una casa nuova i '
-                'telefoni e i pannelli si abbinano di nuovo.',
-            en:
-                'Never the keys: paired phones, wall panels, energy '
-                'provider keys. On a new home, phones and panels pair '
-                'again.',
-          ),
-        ),
-        riga(
-          Icons.info_outline_rounded,
-          colori.onSurfaceVariant,
-          inLingua(
-            it:
-                'I dispositivi e le automazioni di Home Assistant stanno nei '
-                'backup di Home Assistant: per traslocare tutto, prima '
-                'quelli, poi questo.',
-            en:
-                'Home Assistant devices and automations live in Home '
-                'Assistant\'s own backups: to move everything, restore '
-                'those first, then this one.',
+        Scheda(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              riga(
+                Icons.check_circle_rounded,
+                const Color(0xFF16A34A),
+                inLingua(
+                  it:
+                      'Le plance, le automazioni facili, quello che GdAHome ha '
+                      'imparato della casa, i viaggi, gli storici di energia e '
+                      'clima, le foto delle stanze e del riposo (fino a 20 MB).',
+                  en:
+                      'Dashboards, easy automations, what GdAHome has learned '
+                      'about your home, trips, energy and climate history, room '
+                      'and screensaver photos (up to 20 MB).',
+                ),
+              ),
+              riga(
+                Icons.block_rounded,
+                colori.error,
+                inLingua(
+                  it:
+                      'Mai le chiavi: i telefoni abbinati, i pannelli a muro, le '
+                      'chiavi dei fornitori di energia. Su una casa nuova i '
+                      'telefoni e i pannelli si abbinano di nuovo.',
+                  en:
+                      'Never the keys: paired phones, wall panels, energy '
+                      'provider keys. On a new home, phones and panels pair '
+                      'again.',
+                ),
+              ),
+              riga(
+                Icons.info_outline_rounded,
+                colori.onSurfaceVariant,
+                inLingua(
+                  it:
+                      'I dispositivi e le automazioni di Home Assistant stanno nei '
+                      'backup di Home Assistant: per traslocare tutto, prima '
+                      'quelli, poi questo.',
+                  en:
+                      'Home Assistant devices and automations live in Home '
+                      'Assistant\'s own backups: to move everything, restore '
+                      'those first, then this one.',
+                ),
+              ),
+            ],
           ),
         ),
       ],

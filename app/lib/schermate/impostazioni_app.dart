@@ -213,7 +213,7 @@ class _LaPlancia extends StatelessWidget {
                       },
               ),
               if (impostazioni.android) ...[
-                const Divider(height: 1, indent: 16, endIndent: 16),
+                const FiloFraLeRighe(),
                 SwitchListTile(
                   secondary: const Cerchietto(icona: Icons.layers_rounded),
                   title: Text(

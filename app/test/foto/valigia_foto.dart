@@ -287,6 +287,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Continua'));
     await respira(tester);
     await respira(tester);
+    await respira(tester);
+    await respira(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Apri qui'));
     await respira(tester);
     await scatta('aperto');

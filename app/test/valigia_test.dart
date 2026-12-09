@@ -178,7 +178,10 @@ void main() {
         hasLength(3),
       );
       expect(find.text('Backup salvato in questo telefono.'), findsOneWidget);
-      expect(find.text('2 plance · automazioni · storici · 3 foto'), findsOne);
+      expect(
+        find.textContaining('2 plance · automazioni · storici · 3 foto'),
+        findsOne,
+      );
 
       /* Ed e' quella, byte per byte. */
       final tenute = await tester.runAsync(valigie.elenco);

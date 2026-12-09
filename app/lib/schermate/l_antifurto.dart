@@ -296,7 +296,12 @@ class _LaCentrale extends StatelessWidget {
           );
     return Scheda(
       key: Key('antifurto-${centrale.id}'),
-      bordo: colore.withValues(alpha: 0.45),
+      /* Il filo solo quando e' scattato: e' un avviso, e il filo nelle
+       * schede dell'app vuol dire questo. Negli altri stati lo dice gia' il
+       * cerchio col suo colore, come nelle testate delle altre pagine. */
+      bordo: centrale.come == ComeStaLAntifurto.scattato
+          ? colore.withValues(alpha: 0.6)
+          : null,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

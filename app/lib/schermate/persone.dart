@@ -260,7 +260,33 @@ class _SchermataDellePersoneState extends State<SchermataDellePersone> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
-            _Riassunto(casa: _casa),
+            _Riassunto(
+              casa: _casa,
+              avviso: senzaPosti
+                  ? inLingua(
+                      it:
+                          'I posti per i telefoni sono finiti '
+                          '(${_casa.postiMassimi} in tutto): anche gli ospiti '
+                          'ne prendono uno. Stacca un telefono, o passa a '
+                          'GdAHome Premium.',
+                      en:
+                          'There are no phone slots left '
+                          '(${_casa.postiMassimi} in total): guests take one '
+                          'too. Sign out a phone, or upgrade to GdAHome '
+                          'Premium.',
+                    )
+                  : pieni
+                  ? inLingua(
+                      it:
+                          'Ci sono già ${_casa.invitiAlMassimo} inviti aperti: '
+                          'togline uno per farne un altro.',
+                      en:
+                          'There are already ${_casa.invitiAlMassimo} open '
+                          'invites: remove one to make another.',
+                    )
+                  : null,
+              invita: pieni || senzaPosti ? null : _invita,
+            ),
             if (_perche != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -268,75 +294,35 @@ class _SchermataDellePersoneState extends State<SchermataDellePersone> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: pieni || senzaPosti ? null : _invita,
-              icon: const Icon(Icons.qr_code_2_rounded),
-              label: Text(
-                inLingua(it: 'Invita un ospite', en: 'Invite a guest'),
-              ),
-            ),
-            if (senzaPosti) ...[
-              const SizedBox(height: 6),
-              Text(
-                inLingua(
-                  it:
-                      'I posti per i telefoni sono finiti '
-                      '(${_casa.postiMassimi} in tutto): anche gli ospiti '
-                      'ne prendono uno. Stacca un telefono, o passa a '
-                      'GdAHome Premium.',
-                  en:
-                      'There are no phone slots left '
-                      '(${_casa.postiMassimi} in total): guests take one '
-                      'too. Sign out a phone, or upgrade to GdAHome Premium.',
-                ),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ] else if (pieni) ...[
-              const SizedBox(height: 6),
-              Text(
-                inLingua(
-                  it:
-                      'Ci sono già ${_casa.invitiAlMassimo} inviti aperti: '
-                      'togline uno per farne un altro.',
-                  en:
-                      'There are already ${_casa.invitiAlMassimo} open '
-                      'invites: remove one to make another.',
-                ),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
             if (_casa.inviti.isNotEmpty) ...[
               const SizedBox(height: 22),
               Insegna(inLingua(it: 'Inviti aperti', en: 'Open invites')),
-              for (final invito in _casa.inviti) ...[
-                _RigaDellInvito(
-                  invito: invito,
-                  adesso: adesso,
-                  telefoniAlMassimo: _casa.telefoniPerInvito,
-                  inCorso: _inCorso == invito.id,
-                  quandoTogli: _inCorso == null ? () => _togli(invito) : null,
-                ),
-                const SizedBox(height: 10),
-              ],
+              SchedaDiRighe([
+                for (final invito in _casa.inviti)
+                  _RigaDellInvito(
+                    invito: invito,
+                    adesso: adesso,
+                    telefoniAlMassimo: _casa.telefoniPerInvito,
+                    inCorso: _inCorso == invito.id,
+                    quandoTogli: _inCorso == null ? () => _togli(invito) : null,
+                  ),
+              ]),
             ],
             for (final (ruolo, titolo) in gruppi)
               if (_casa.di(ruolo).isNotEmpty) ...[
                 const SizedBox(height: 22),
                 Insegna(titolo),
-                for (final persona in _casa.di(ruolo)) ...[
-                  _RigaDellaPersona(
-                    persona: persona,
-                    adesso: adesso,
-                    inCorso: _inCorso == persona.id,
-                    quandoStacca: persona.questo || _inCorso != null
-                        ? null
-                        : () => _stacca(persona),
-                  ),
-                  const SizedBox(height: 10),
-                ],
+                SchedaDiRighe([
+                  for (final persona in _casa.di(ruolo))
+                    _RigaDellaPersona(
+                      persona: persona,
+                      adesso: adesso,
+                      inCorso: _inCorso == persona.id,
+                      quandoStacca: persona.questo || _inCorso != null
+                          ? null
+                          : () => _stacca(persona),
+                    ),
+                ]),
               ],
             const SizedBox(height: 18),
             Text(
@@ -366,67 +352,51 @@ class _SchermataDellePersoneState extends State<SchermataDellePersone> {
 }
 
 class _Riassunto extends StatelessWidget {
-  const _Riassunto({required this.casa});
+  const _Riassunto({required this.casa, this.avviso, this.invita});
 
   final LeCasaPersone casa;
 
+  /// Perche' oggi non si puo' invitare nessuno, quando e' cosi'.
+  final String? avviso;
+  final VoidCallback? invita;
+
   @override
   Widget build(BuildContext context) {
-    final colori = Theme.of(context).colorScheme;
-    final testi = Theme.of(context).textTheme;
     final telefoni = casa.persone.length;
     final ospiti = casa.di(Ruolo.ospite).length;
-    return Scheda(
-      colore: colori.primaryContainer.withValues(alpha: 0.5),
-      child: Row(
-        children: [
-          const Cerchietto(icona: Icons.groups_rounded, lato: 44),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  inLingua(
-                    it: casa.postiMassimi != null
-                        ? '$telefoni di ${casa.postiMassimi} telefoni'
-                        : telefoni == 1
-                        ? '1 telefono in casa'
-                        : '$telefoni telefoni in casa',
-                    en: casa.postiMassimi != null
-                        ? '$telefoni of ${casa.postiMassimi} phones'
-                        : telefoni == 1
-                        ? '1 phone'
-                        : '$telefoni phones',
-                  ),
-                  style: testi.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  ospiti == 0
-                      ? inLingua(
-                          it: 'Nessun ospite in questo momento',
-                          en: 'No guests right now',
-                        )
-                      : inLingua(
-                          it: ospiti == 1
-                              ? '1 è di un ospite'
-                              : '$ospiti sono di ospiti',
-                          en: ospiti == 1
-                              ? '1 belongs to a guest'
-                              : '$ospiti belong to guests',
-                        ),
-                  style: testi.bodyMedium?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return Testata(
+      icona: Icons.groups_rounded,
+      titolo: inLingua(
+        it: casa.postiMassimi != null
+            ? '$telefoni di ${casa.postiMassimi} telefoni'
+            : telefoni == 1
+            ? '1 telefono in casa'
+            : '$telefoni telefoni in casa',
+        en: casa.postiMassimi != null
+            ? '$telefoni of ${casa.postiMassimi} phones'
+            : telefoni == 1
+            ? '1 phone'
+            : '$telefoni phones',
       ),
+      sotto: ospiti == 0
+          ? inLingua(
+              it: 'Nessun ospite in questo momento',
+              en: 'No guests right now',
+            )
+          : inLingua(
+              it: ospiti == 1 ? '1 è di un ospite' : '$ospiti sono di ospiti',
+              en: ospiti == 1
+                  ? '1 belongs to a guest'
+                  : '$ospiti belong to guests',
+            ),
+      testo: avviso,
+      azioni: [
+        FilledButton.icon(
+          onPressed: invita,
+          icon: const Icon(Icons.qr_code_2_rounded),
+          label: Text(inLingua(it: 'Invita un ospite', en: 'Invite a guest')),
+        ),
+      ],
     );
   }
 }
@@ -447,7 +417,6 @@ class _RigaDellaPersona extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
-    final testi = Theme.of(context).textTheme;
     final sotto = [
       if (persona.utente.isNotEmpty)
         inLingua(it: 'utente ${persona.utente}', en: 'user ${persona.utente}'),
@@ -462,71 +431,27 @@ class _RigaDellaPersona extends StatelessWidget {
           en: 'seen ${vistoDetto(persona.vistoIl!, adesso)}',
         ),
     ].join(' · ');
-    return Scheda(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      child: Row(
-        children: [
-          Cerchietto(
-            icona: _iconaDel(persona.sistema),
-            lato: 40,
-            fondo: _colore(persona.ruolo).withValues(alpha: 0.16),
-            colore: _colore(persona.ruolo),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        persona.nome.isEmpty ? persona.modello : persona.nome,
-                        overflow: TextOverflow.ellipsis,
-                        style: testi.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (persona.questo) ...[
-                      const SizedBox(width: 8),
-                      Bollino(
-                        inLingua(it: 'Questo telefono', en: 'This phone'),
-                        colore: colori.onPrimaryContainer,
-                        fondo: colori.primaryContainer,
-                      ),
-                    ],
-                  ],
-                ),
-                if (sotto.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    sotto,
-                    style: testi.bodySmall?.copyWith(
-                      color: colori.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (inCorso)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+    return RigaDiScheda(
+      icona: _iconaDel(persona.sistema),
+      tinta: _colore(persona.ruolo),
+      titolo: persona.nome.isEmpty ? persona.modello : persona.nome,
+      accantoAlTitolo: persona.questo
+          ? Bollino(
+              inLingua(it: 'Questo telefono', en: 'This phone'),
+              colore: colori.onPrimaryContainer,
+              fondo: colori.primaryContainer,
             )
-          else if (!persona.questo)
-            IconButton(
+          : null,
+      sotto: sotto,
+      accanto: inCorso
+          ? const _Girando()
+          : persona.questo
+          ? null
+          : IconButton(
               tooltip: inLingua(it: 'Stacca', en: 'Sign out'),
               onPressed: quandoStacca,
               icon: const Icon(Icons.link_off_rounded),
             ),
-        ],
-      ),
     );
   }
 
@@ -562,80 +487,52 @@ class _RigaDellInvito extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colori = Theme.of(context).colorScheme;
-    final testi = Theme.of(context).textTheme;
-    return Scheda(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return RigaDiScheda(
+      icona: Icons.qr_code_2_rounded,
+      tinta: const Color(0xFFD97706),
+      titolo: invito.nome,
+      sotto: [
+        inLingua(
+          it: 'scade ${scadenzaDetta(invito.scadeIl, adesso)}',
+          en: 'expires ${scadenzaDetta(invito.scadeIl, adesso)}',
+        ),
+        inLingua(
+          it: '${invito.telefoni} di $telefoniAlMassimo telefoni',
+          en: '${invito.telefoni} of $telefoniAlMassimo phones',
+        ),
+      ].join(' · '),
+      dopo: Wrap(
+        spacing: 6,
+        runSpacing: 6,
         children: [
-          Cerchietto(
-            icona: Icons.qr_code_2_rounded,
-            lato: 40,
-            fondo: const Color(0xFFD97706).withValues(alpha: 0.16),
-            colore: const Color(0xFFD97706),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  invito.nome,
-                  style: testi.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    inLingua(
-                      it: 'scade ${scadenzaDetta(invito.scadeIl, adesso)}',
-                      en: 'expires ${scadenzaDetta(invito.scadeIl, adesso)}',
-                    ),
-                    inLingua(
-                      it: '${invito.telefoni} di $telefoniAlMassimo telefoni',
-                      en: '${invito.telefoni} of $telefoniAlMassimo phones',
-                    ),
-                  ].join(' · '),
-                  style: testi.bodySmall?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final permesso in permessiDegliOspiti)
-                      _Permesso(
-                        permesso,
-                        aperto: invito.permessi.contains(permesso),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (inCorso)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else
-            IconButton(
+          for (final permesso in permessiDegliOspiti)
+            _Permesso(permesso, aperto: invito.permessi.contains(permesso)),
+        ],
+      ),
+      accanto: inCorso
+          ? const _Girando()
+          : IconButton(
               tooltip: inLingua(it: 'Togli l\'invito', en: 'Remove invite'),
               onPressed: quandoTogli,
               icon: const Icon(Icons.delete_outline_rounded),
             ),
-        ],
-      ),
     );
   }
+}
+
+/// La rotella piccola al posto del tasto, mentre la casa risponde.
+class _Girando extends StatelessWidget {
+  const _Girando();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.all(12),
+    child: SizedBox(
+      width: 18,
+      height: 18,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    ),
+  );
 }
 
 /// Un permesso dell'invito: aperto col lucchetto aperto, chiuso col chiuso.

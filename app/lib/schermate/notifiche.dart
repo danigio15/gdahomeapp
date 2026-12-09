@@ -1467,8 +1467,7 @@ class _Titolo extends StatelessWidget {
 class _Riga extends StatelessWidget {
   const _Riga();
   @override
-  Widget build(BuildContext context) =>
-      const Divider(height: 1, indent: 62, endIndent: 16);
+  Widget build(BuildContext context) => const FiloFraLeRighe();
 }
 
 /// Una riga con il suo interruttore. Con [apri], la riga si tocca e apre il
@@ -1514,12 +1513,12 @@ class _Interruttore extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colori.surfaceContainer,
-              borderRadius: BorderRadius.circular(icona != null ? 18 : 10),
+              shape: BoxShape.circle,
             ),
             child: disegno != null
                 ? Oggetto(disegno!, lato: 22)
@@ -1583,12 +1582,7 @@ class _Interruttore extends StatelessWidget {
           if (bloccata != null)
             Icon(Icons.lock_rounded, color: colori.onSurfaceVariant, size: 20)
           else
-            Switch(
-              value: valore,
-              onChanged: spento ? null : cambia,
-              activeTrackColor: colori.primary,
-              activeThumbColor: colori.onPrimary,
-            ),
+            Switch(value: valore, onChanged: spento ? null : cambia),
           if (bloccata != null) const SizedBox(width: 12),
         ],
       ),
@@ -1618,12 +1612,12 @@ class _LaGiornata extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: colori.surfaceContainer,
-                borderRadius: BorderRadius.circular(10),
+                shape: BoxShape.circle,
               ),
               child: const Oggetto('solare', lato: 22),
             ),
@@ -1877,12 +1871,7 @@ class _LaPersonalizzata extends StatelessWidget {
                 ),
               )
             else
-              Switch(
-                value: regola.attiva,
-                onChanged: cambia,
-                activeTrackColor: colori.primary,
-                activeThumbColor: colori.onPrimary,
-              ),
+              Switch(value: regola.attiva, onChanged: cambia),
           ],
         ),
       ),
