@@ -2,9 +2,10 @@
  *
  * Si compila insieme a `app/ios/LaCasaSulloSchermo/Condiviso.swift` e
  * `LaCasaSulloSchermo.swift` con `-D GDAHOME_FOTO`, per il simulatore, e si
- * lancia dentro un simulatore acceso (workflow «Il widget per iPhone, in
- * foto»): disegna il widget piccolo e medio, chiaro e scuro, e il viaggio
- * sulla schermata bloccata, e scrive i PNG nella cartella che gli si dice.
+ * lancia dentro un simulatore acceso (il lavoro «Il widget per iPhone, in
+ * foto» delle prove, lanciate a mano): disegna il widget piccolo e medio,
+ * chiaro e scuro, e il viaggio sulla schermata bloccata, e scrive i PNG
+ * nella cartella che gli si dice.
  * I dati sono quelli d'esempio della galleria dei widget: nomi qualunque.
  */
 import SwiftUI
