@@ -16,13 +16,17 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-@main
-struct IWidgetDellaCasa: WidgetBundle {
-  var body: some Widget {
-    IlWidgetDellaCasa()
-    IlViaggioSulloSchermo()
+/* Senza `GDAHOME_FOTO`: con, queste viste si fotografano fuori dal widget
+ * (`strumenti/foto-del-widget.swift`), e il punto d'inizio e' quello. */
+#if !GDAHOME_FOTO
+  @main
+  struct IWidgetDellaCasa: WidgetBundle {
+    var body: some Widget {
+      IlWidgetDellaCasa()
+      IlViaggioSulloSchermo()
+    }
   }
-}
+#endif
 
 // MARK: - La casa
 
@@ -151,7 +155,15 @@ func ilSimbolo(_ segno: String) -> String {
 
 struct LaCasaVista: View {
   let adesso: LaCasaAdesso
-  @Environment(\.widgetFamily) private var famiglia
+  /// La misura, se la si vuole dire da fuori (le foto): se no quella del widget.
+  var misura: WidgetFamily?
+  @Environment(\.widgetFamily) private var delWidget
+  private var famiglia: WidgetFamily { misura ?? delWidget }
+
+  init(adesso: LaCasaAdesso, misura: WidgetFamily? = nil) {
+    self.adesso = adesso
+    self.misura = misura
+  }
 
   private var casa: LaCasaDaMostrare { adesso.casa ?? LaCasaDaMostrare() }
 
