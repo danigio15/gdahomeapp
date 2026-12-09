@@ -250,6 +250,16 @@ for (const schermo of SCHERMI) {
       const auto = finestra(page).locator('.dm-cpf-modo[data-dm-w-mode="heat_cool"] span');
       await expect(auto).toHaveText("Auto");
       expect(await auto.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
+      /* La finestra entra con un ingrandimento (da .97 a 1 in 0,35 s): si
+       * misura a finestra ferma, non a metà della corsa. */
+      await expect
+        .poll(() =>
+          page.locator(".clima-popup").evaluate((n) => {
+            const m = getComputedStyle(n).transform;
+            return m === "none" || m.startsWith("matrix(1, 0, 0, 1,");
+          }),
+        )
+        .toBe(true);
       for (const tasto of await coppia.locator("button").all()) {
         const box = await tasto.boundingBox();
         expect(box.width).toBeGreaterThanOrEqual(44);

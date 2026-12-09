@@ -304,10 +304,9 @@ test("nella pagina Stanze ogni piano porta il suo segno", async ({ page }, testI
     );
   }, STANZE);
   await page.reload();
-  await page.evaluate(() => {
-    document.querySelectorAll(".page").forEach((n) => n.classList.remove("active"));
-    document.getElementById("page-stanze")?.classList.add("active");
-  });
+  /* Ci si entra dalla linguetta, come una persona: accendere la pagina a mano
+   * lascia l'elenco da disegnare al giro dopo. */
+  await page.locator('.tab[data-tab="stanze"]').first().click();
   const titoli = page.locator("#page-stanze .dm-stanze-piano > span");
   await expect(titoli).toHaveCount(3);
   /* Il foglio li scrive in maiuscolo e `innerText` stringe gli spazi: si

@@ -87,7 +87,10 @@ async function avvia(
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, SEME);
   await page.waitForFunction(() => window.__DASHBOARDMODERN_RUNTIME_ROOT__?.ready === true);
   /* L'orologio si ferma dopo l'avvio: il velo di caricamento aspetta che il
-   * tempo passi, e con l'orologio fermo da subito non se ne andrebbe mai. */
+   * tempo passi, e con l'orologio fermo da subito non se ne andrebbe mai.
+   * Si aspetta che se ne sia andato: su una macchina carica «pronta» arriva
+   * prima, e il velo restava sopra la carta a prendersi i tocchi. */
+  await expect(page.locator("#cd-boot-overlay")).toHaveCount(0, { timeout: 30_000 });
   await page.clock.setFixedTime(ADESSO);
   await page.evaluate(
     ({ mappa, profili, stati, impostazioni, fasce, costo }) => {
