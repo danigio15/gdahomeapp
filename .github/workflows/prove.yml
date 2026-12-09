@@ -257,6 +257,12 @@ jobs:
           xcrun simctl bootstatus "$telefono" -b
           xcrun simctl spawn "$telefono" "$PWD/build/foto-del-widget" "$PWD/build/foto"
           ls -la build/foto
+      # Le stesse foto anche nel registro, in base64: si leggono anche da dove
+      # i file della corsa non si scaricano.
+      - name: Le foto, anche nel registro
+        run: |
+          tar -czf build/foto.tgz -C build/foto .
+          base64 -i build/foto.tgz | fold -w 4000 | sed 's/^/FOTO64 /'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: foto-del-widget
