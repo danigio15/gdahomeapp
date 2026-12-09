@@ -21,6 +21,7 @@
  */
 import {
   CHIAVE_MODI_DELLA_CASA,
+  MINUTI_DELL_ARRIVO,
   MODI_DELLA_CASA,
   chiamateDelModo,
   impostazioniPulite,
@@ -169,7 +170,10 @@ export function lUltimaVolta(ultimo, adesso = Date.now()) {
     ? t(`alle ${alle}`, `at ${alle}`)
     : `${new Date(ultimo.alle).toLocaleDateString(locale(), { weekday: "long" })} ${t(`alle ${alle}`, `at ${alle}`)}`;
   const fatto = elencoDelFatto(ultimo.fatto);
-  const nome = nomeDelModo(ultimo.modo);
+  const nome =
+    ultimo.da === "navigatore"
+      ? t("Rientro col navigatore", "Coming home by navigator")
+      : nomeDelModo(ultimo.modo);
   const parte = t(`Ultima volta: ${nome} ${quando}`, `Last time: ${nome} ${quando}`);
   const cosa = fatto ? ` · ${fatto}` : "";
   const errori = ultimo.errori
@@ -184,7 +188,16 @@ export function riquadroDeiModi(impostazioni, ultimo = null, assente = false) {
   if (!impostazioni.attivi) return "";
   const righe = MODI_DELLA_CASA.filter((modo) => laRegolaFaQualcosa(impostazioni[modo])).map(
     (modo) => `<div class="dm-mc-riga" data-modo="${modo}">
-        <b>${esc(nomeDelModo(modo))}</b><span>${esc(cosaFaLaRegola(impostazioni[modo]))}</span>
+        <b>${esc(nomeDelModo(modo))}</b><span>${esc(
+          [
+            cosaFaLaRegola(impostazioni[modo]),
+            modo === "rientro" && impostazioni.arrivo?.attivo
+              ? arrivoInBreve(impostazioni.arrivo)
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        )}</span>
       </div>`,
   );
   if (!righe.length) return "";
@@ -253,6 +266,38 @@ function scelta(valore, attuale, parola) {
   return `<option value="${esc(valore)}"${String(attuale) === String(valore) ? " selected" : ""}>${esc(parola)}</option>`;
 }
 
+/** «anche 10 min prima, col navigatore» */
+function arrivoInBreve(arrivo) {
+  return t(
+    `anche ${arrivo.minuti} min prima, col navigatore`,
+    `also ${arrivo.minuti} min before, by navigator`,
+  );
+}
+
+/* Sotto il rientro: farlo anche arrivando col navigatore, qualche minuto
+ * prima. Lo fa il ponte quando l'app glielo dice (`ponte/src/i-modi-della-casa.js`). */
+function arrivoMarkup(arrivo) {
+  const minuti = MINUTI_DELL_ARRIVO.map((m) =>
+    scelta(m, arrivo.minuti, t(`${m} minuti prima`, `${m} minutes before`)),
+  ).join("");
+  return `<div class="dm-mc-arrivo">
+    <label class="dm-mc-arrivo-si">
+      <input type="checkbox" data-mc-arrivo${arrivo.attivo ? " checked" : ""}>
+      <span class="dm-mc-attivi-testo">
+        <b>${esc(t("Anche quando arrivi col navigatore", "Also when you arrive by navigator"))}</b>
+        <small>${esc(
+          t(
+            "Col navigatore dell'app GdAHome verso casa — sul telefono, Android Auto o CarPlay — la casa fa il rientro qualche minuto prima che arrivi, e accende il clima se è spento. Il cancello resta un tasto e l'antifurto non si tocca. Se in casa c'è già qualcuno non fa niente. Serve la zona Casa di Home Assistant.",
+            "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.",
+          ),
+        )}</small>
+      </span>
+    </label>
+    <label class="dm-mc-campo"><span>${esc(t("Quanto prima", "How early"))}</span>
+      <select class="ed-input" data-mc-arrivo-minuti>${minuti}</select></label>
+  </div>`;
+}
+
 function cartaDelModo(modo, regola, impostazioni, states) {
   const climaScelta =
     regola.clima === "" ? "" : regola.clima === "spegni" ? "spegni" : "temperatura";
@@ -296,7 +341,7 @@ function cartaDelModo(modo, regola, impostazioni, states) {
       laRegolaFaQualcosa(regola)
         ? adessoInParole(cosaFarebbeAdesso(modo, impostazioni, states))
         : "",
-    )}</small>
+    )}</small>${modo === "rientro" ? arrivoMarkup(impostazioni.arrivo) : ""}
   </div>`;
 }
 
@@ -436,6 +481,10 @@ export function regoleDellaScheda(blocco) {
       ),
     };
   grezzo.tranne = tranne;
+  grezzo.arrivo = {
+    attivo: Boolean(blocco.querySelector("[data-mc-arrivo]")?.checked),
+    minuti: Number(blocco.querySelector("[data-mc-arrivo-minuti]")?.value),
+  };
   return { regole: impostazioniPulite(grezzo) };
 }
 
@@ -603,5 +652,9 @@ function css() {
       font-family:inherit}
     #ed-body .dm-mc-adesso{font-size:11.5px;font-weight:700;line-height:1.45;color:#0284c7}
     #ed-body .dm-mc-adesso:empty{display:none}
+    #ed-body .dm-mc-arrivo{display:grid;gap:8px;padding-top:9px;border-top:1px dashed var(--divider-color,#dbe4ee)}
+    #ed-body .dm-mc-arrivo-si{display:flex;align-items:flex-start;gap:11px;min-width:0;cursor:pointer}
+    #ed-body .dm-mc-arrivo-si input{flex:0 0 auto;width:19px;height:19px;margin-top:1px;
+      accent-color:var(--primary-color,#0ea5e9)}
   `;
 }

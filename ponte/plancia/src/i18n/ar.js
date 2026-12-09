@@ -8662,4 +8662,10 @@ export default Object.freeze({
   "Welcome back": "مرحبًا بعودتك",
   "Welcome back: the code to disarm": "مرحبًا بعودتك: رمز إلغاء التفعيل",
   "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "عندما يعدّ الإنذار الوقت لإلغاء التفعيل، تستيقظ اللوحة ولوحة المفاتيح مفتوحة",
+  "${m} minutes before": "قبل ${m} دقائق",
+  "also ${arrivo.minuti} min before, by navigator": "أيضًا قبل ${arrivo.minuti} دقائق، بالملاحة",
+  "Also when you arrive by navigator": "أيضًا عند وصولك بالملاحة",
+  "Coming home by navigator": "العودة بالملاحة",
+  "How early": "كم مبكرًا",
+  "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "مع ملاحة تطبيق GdAHome في الطريق إلى المنزل — على الهاتف أو Android Auto أو CarPlay — ينفّذ المنزل قاعدة العودة قبل وصولك ببضع دقائق، ويشغّل التكييف إن كان متوقفًا. تبقى البوابة زرًا ولا يُمسّ الإنذار. إن كان أحد في المنزل بالفعل فلا يحدث شيء. تلزم منطقة المنزل في Home Assistant.",
 });

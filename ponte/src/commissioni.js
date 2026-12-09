@@ -1075,9 +1075,11 @@ export class Commissioni {
       return this.ricaricaDiNotte.rispondi(detto, { utente: chiChiede });
     }
     /* I modi della casa (`i-modi-della-casa.js`): l'ultima volta che la casa
-     * ha fatto qualcosa da sola all'inserimento dell'antifurto. In sola
-     * lettura: le regole stanno nella configurazione della plancia. */
-    if (tipo === "ponte/modi-della-casa/stato") {
+     * ha fatto qualcosa da sola all'inserimento dell'antifurto, e l'arrivo
+     * col navigatore (la casa fa il rientro, se la plancia lo vuole). Le
+     * regole stanno nella configurazione della plancia: da qui non si
+     * cambiano. */
+    if (tipo === "ponte/modi-della-casa/stato" || tipo === "ponte/modi-della-casa/arrivo") {
       if (!this.modiDellaCasa) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.modiDellaCasa.rispondi(detto, { utente: chiChiede });
     }

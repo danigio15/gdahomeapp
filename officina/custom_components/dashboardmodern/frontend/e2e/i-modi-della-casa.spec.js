@@ -103,7 +103,12 @@ test("la scheda «Cosa fa la casa»: spenta di serie, si scrive, si salva", asyn
   await fuori.locator("[data-mc-luci]").selectOption("spegni");
   await fuori.locator("[data-mc-tapparelle]").selectOption("chiudi");
   await fuori.locator("[data-mc-clima]").selectOption("spegni");
-  await scheda.locator('[data-mc-modo="rientro"] [data-mc-tapparelle]').selectOption("apri");
+  const rientro = scheda.locator('[data-mc-modo="rientro"]');
+  await rientro.locator("[data-mc-tapparelle]").selectOption("apri");
+  /* L'arrivo col navigatore: sotto il rientro, spento di serie. */
+  await expect(rientro.locator("[data-mc-arrivo]")).not.toBeChecked();
+  await rientro.locator("[data-mc-arrivo]").check();
+  await rientro.locator("[data-mc-arrivo-minuti]").selectOption("15");
   await scheda.locator("[data-mc-tranne]").fill("light.lumino");
   await scheda.locator("[data-mc-tranne]").dispatchEvent("change");
   /* Cosa farebbe adesso: due luci (il lumino e' fra le eccezioni), le due
@@ -124,12 +129,20 @@ test("la scheda «Cosa fa la casa»: spenta di serie, si scrive, si salva", asyn
     fuori: { luci: "spegni", tapparelle: "chiudi", clima: "spegni", scene: [] },
     rientro: { tapparelle: "apri" },
     tranne: ["light.lumino"],
+    arrivo: { attivo: true, minuti: 15 },
   });
 
   const dove = foto(testInfo, "modi-della-casa-config");
   if (dove) {
     await scheda.scrollIntoViewIfNeeded();
     await scheda.screenshot({ path: dove, animations: "disabled" });
+    /* Il «Sezione salvata» che passa non deve coprire la scelta dei minuti. */
+    await expect(page.locator("#ed-toast")).not.toHaveClass(/show/, { timeout: 5_000 });
+    await rientro.scrollIntoViewIfNeeded();
+    await rientro.screenshot({
+      path: foto(testInfo, "modi-della-casa-arrivo"),
+      animations: "disabled",
+    });
   }
 });
 
@@ -144,13 +157,20 @@ test("la Sicurezza dice cosa fa la casa, e l'ultima volta", async ({ page }, tes
         notte: { luci: "spegni", tapparelle: "chiudi", clima: 18, scene: ["scene.buonanotte"] },
         fuori: { luci: "spegni", tapparelle: "chiudi", clima: "spegni" },
         rientro: { tapparelle: "apri" },
+        arrivo: { attivo: true, minuti: 10 },
       }),
     );
     const ieri = new Date();
     ieri.setHours(23, 12, 0, 0);
     window.__DASHBOARDMODERN_MODI_DELLA_CASA__.ponte = {
       guarda: true,
-      ultimo: { modo: "notte", alle: ieri.getTime(), fatto: { luci: 6, tapparelle: 4 }, errori: 0 },
+      ultimo: {
+        modo: "rientro",
+        da: "navigatore",
+        alle: ieri.getTime(),
+        fatto: { tapparelle: 4, clima: 2 },
+        errori: 0,
+      },
     };
   });
   await page.evaluate(() => document.querySelector('.tab[data-tab="security"]')?.click());
@@ -158,7 +178,12 @@ test("la Sicurezza dice cosa fa la casa, e l'ultima volta", async ({ page }, tes
   const riquadro = page.locator("[data-dm-modi-casa]");
   await expect(riquadro).toHaveCount(1, { timeout: 20_000 });
   await expect(riquadro.locator(".dm-mc-riga")).toHaveCount(3);
-  await expect(riquadro).toContainText(/6 luci, 4 tapparelle|6 lights, 4 shutters/);
+  await expect(riquadro).toContainText(
+    /Rientro col navigatore alle 23:12 · 4 tapparelle, 2 clima|Coming home by navigator at 23:12 · 4 shutters, 2 climate units/,
+  );
+  await expect(riquadro.locator('[data-modo="rientro"]')).toContainText(
+    /anche 10 min prima, col navigatore|also 10 min before, by navigator/,
+  );
   await expect(riquadro.locator('[data-modo="notte"]')).toContainText(/clima a 18°|climate at 18°/);
 
   const dove = foto(testInfo, "modi-della-casa-sicurezza");

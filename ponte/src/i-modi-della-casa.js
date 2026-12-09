@@ -14,6 +14,14 @@
  *
  * Al primo sguardo dopo l'avvio non si fa niente: si impara com'e' la
  * centrale. Un add-on che riparte di notte non deve rispegnere la casa.
+ *
+ * L'arrivo col navigatore: a pochi minuti da casa l'app (GdANav dentro
+ * GdAHome, sul telefono, su Android Auto o su CarPlay) lo dice al ponte
+ * (`ponte/modi-della-casa/arrivo`), e la casa fa il rientro prima che si
+ * arrivi: il clima (acceso, se era spento), le tapparelle, le scene. Il
+ * cancello no — quello si apre col tasto, come sempre — e l'antifurto
+ * nemmeno: resta com'e', si disinserisce arrivando. Se in casa c'e' gia'
+ * qualcuno non si fa niente: la casa e' gia' viva.
  */
 
 import { PROFILO_PRINCIPALE } from "./configurazione.js";
@@ -35,6 +43,35 @@ const STESSO_MODO = 60_000;
 
 /* La domanda della plancia: com'e' andata l'ultima volta. Sola lettura. */
 export const COMANDO_DELLO_STATO = "ponte/modi-della-casa/stato";
+
+/* Il navigatore sta arrivando a casa. */
+export const COMANDO_DELL_ARRIVO = "ponte/modi-della-casa/arrivo";
+
+/* Un arrivo per viaggio: dopo un rientro fatto dal navigatore, per un'ora e
+ * mezza non se ne fa un altro — ne' da un altro telefono della stessa
+ * macchina, ne' al disinserimento, arrivati. */
+const ARRIVO_VALE = 90 * 60_000;
+
+/* La destinazione e' casa se e' a meno di tanto dal centro della zona di
+ * casa di Home Assistant (o dentro il suo raggio, se e' piu' grande). */
+const CASA_ENTRO_METRI = 300;
+
+/* Quanto si puo' arrivare prima di quanto scritto nella regola: il telefono
+ * conta i minuti in un modo, la regola in un altro. */
+const UN_MINUTO_DI_MARGINE = 1;
+
+/* La distanza fra due punti, in metri. */
+function metriFra(lat1, lon1, lat2, lon2) {
+  const r = 6_371_000;
+  const rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad;
+  const dLon = (lon2 - lon1) * rad;
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * r * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+const numero = (valore) => (typeof valore === "number" && Number.isFinite(valore) ? valore : null);
 
 export class ModiDellaCasa {
   constructor({
@@ -60,6 +97,8 @@ export class ModiDellaCasa {
     this._visti = new Map();
     /* L'ultimo modo fatto, e quando: per non farlo due volte. */
     this._ultimo = { modo: "", alle: 0 };
+    /* Quando il navigatore ha fatto l'ultimo rientro. */
+    this._arrivoAlle = null;
     /* Com'e' andata l'ultima volta, per chi lo chiede. */
     this.esito = null;
   }
@@ -110,6 +149,9 @@ export class ModiDellaCasa {
         if (!modo || !impostazioni.attivi || !laRegolaFaQualcosa(impostazioni[modo])) continue;
         const adesso = this.adesso();
         if (this._ultimo.modo === modo && adesso - this._ultimo.alle < STESSO_MODO) continue;
+        /* Il rientro l'ha gia' fatto il navigatore, a qualche minuto da
+         * casa: disinserire arrivando non lo rifa'. */
+        if (modo === "rientro" && this._arrivoRecente(adesso)) continue;
         this._ultimo = { modo, alle: adesso };
         fatto = await this._esegui(modo, impostazioni, stati, id);
       }
@@ -119,14 +161,23 @@ export class ModiDellaCasa {
     }
   }
 
-  async _esegui(modo, impostazioni, stati, centrale) {
-    const chiamate = chiamateDelModo(modo, impostazioni, stati);
+  _arrivoRecente(adesso) {
+    return this._arrivoAlle !== null && adesso - this._arrivoAlle < ARRIVO_VALE;
+  }
+
+  async _esegui(modo, impostazioni, stati, centrale, { da = "", accendiIlClima = false } = {}) {
+    const chiamate = chiamateDelModo(modo, impostazioni, stati, { accendiIlClima });
     const esito = { modo, centrale, alle: this.adesso(), fatto: {}, errori: 0 };
+    if (da) esito.da = da;
+    /* Le entita' toccate, una volta sola ciascuna: il clima che si accende e
+     * poi si porta ai gradi e' un clima solo. */
+    const toccate = {};
     for (const { domain, service, data, cosa } of chiamate) {
       try {
         await this.casa?.chiedi?.({ type: "call_service", domain, service, service_data: data });
-        const quante = Array.isArray(data.entity_id) ? data.entity_id.length : 1;
-        esito.fatto[cosa] = (esito.fatto[cosa] || 0) + quante;
+        toccate[cosa] ??= new Set();
+        for (const id of [data.entity_id].flat()) toccate[cosa].add(id);
+        esito.fatto[cosa] = toccate[cosa].size;
       } catch (errore) {
         /* Una chiamata che non va non ferma le altre: le luci spente valgono
          * anche se una tapparella non risponde. */
@@ -144,25 +195,78 @@ export class ModiDellaCasa {
     return esito;
   }
 
+  /**
+   * Il navigatore sta arrivando: `lat`/`lon` la destinazione, `minuti` quanti
+   * ne mancano. Si fa il rientro se l'arrivo e' acceso nella plancia (con
+   * «Lascia fare alla casa»), la
+   * destinazione e' casa, mancano al massimo i minuti scritti, la regola del
+   * rientro fa qualcosa, in casa non c'e' nessuno e non l'ha gia' fatto un
+   * altro arrivo. Torna `{ fatto, perche, esito? }`; `perche` dice cosa ha
+   * fermato la casa, per chi vuole spiegarlo.
+   */
+  async arrivo({ lat, lon, minuti } = {}) {
+    const impostazioni = impostazioniPulite(this._valori()[CHIAVE_MODI_DELLA_CASA]);
+    const no = (perche) => ({ fatto: false, perche });
+    /* «Lascia fare alla casa» spento: la casa non tocca niente, nemmeno
+     * arrivando. */
+    if (!impostazioni.attivi || !impostazioni.arrivo.attivo) return no("spento");
+    if (!laRegolaFaQualcosa(impostazioni.rientro)) return no("niente");
+    const mancano = numero(minuti);
+    if (mancano === null || mancano < 0) return no("minuti");
+    if (mancano > impostazioni.arrivo.minuti + UN_MINUTO_DI_MARGINE) return no("presto");
+    const stati = this.tutti() || new Map();
+    const zona = stati.get("zone.home")?.attributes || {};
+    const casaLat = numero(zona.latitude);
+    const casaLon = numero(zona.longitude);
+    const doveLat = numero(lat);
+    const doveLon = numero(lon);
+    if (casaLat === null || casaLon === null || doveLat === null || doveLon === null)
+      return no("lontano");
+    const raggio = Math.max(CASA_ENTRO_METRI, numero(zona.radius) ?? 0);
+    if (metriFra(casaLat, casaLon, doveLat, doveLon) > raggio) return no("lontano");
+    const adesso = this.adesso();
+    if (this._arrivoRecente(adesso)) return no("gia");
+    for (const [id, st] of stati)
+      if (id.startsWith("person.") && st?.state === "home") return no("in-casa");
+    if (this._inCorso) return no("occupata");
+    this._inCorso = true;
+    try {
+      this._arrivoAlle = adesso;
+      this._ultimo = { modo: "rientro", alle: adesso };
+      const esito = await this._esegui("rientro", impostazioni, stati, "", {
+        da: "navigatore",
+        accendiIlClima: true,
+      });
+      return { fatto: true, perche: "fatto", esito };
+    } finally {
+      this._inCorso = false;
+    }
+  }
+
   /** Quello che la plancia mostra: se la casa c'e', e l'ultima volta. */
   stato() {
     const esito = this.esito;
+    const regole = impostazioniPulite(this._valori()[CHIAVE_MODI_DELLA_CASA]);
+    const arrivo = { ...regole.arrivo, attivo: regole.attivi && regole.arrivo.attivo };
     return {
       guarda: Boolean(this._battito),
+      /* Per l'app: se e quanto prima dire alla casa che si sta arrivando. */
+      arrivo,
       ultimo: esito
         ? {
             modo: esito.modo,
             alle: esito.alle,
             fatto: { ...esito.fatto },
             errori: esito.errori,
+            ...(esito.da ? { da: esito.da } : {}),
           }
         : null,
     };
   }
 
-  /** La risposta al comando dello stato, nella forma di Home Assistant. Solo
-   * chi e' entrato: a che ora la casa e' stata messa in Notte non e' cosa da
-   * dire a chiunque. */
+  /** La risposta ai comandi (lo stato, l'arrivo), nella forma di Home
+   * Assistant. Solo chi e' entrato: a che ora la casa e' stata messa in Notte
+   * non e' cosa da dire a chiunque, e la casa la prepara solo chi ci abita. */
   rispondi(detto, { utente = "" } = {}) {
     const id = detto?.id ?? null;
     if (!String(utente || "").trim())
@@ -172,6 +276,16 @@ export class ModiDellaCasa {
         success: false,
         error: { code: "unauthorized", message: "i modi della casa li vede chi e' entrato" },
       };
+    if (detto?.type === COMANDO_DELL_ARRIVO)
+      return this.arrivo(detto).then(
+        (result) => ({ id, type: "result", success: true, result }),
+        (errore) => ({
+          id,
+          type: "result",
+          success: false,
+          error: { code: "unknown_error", message: String(errore?.message || errore) },
+        }),
+      );
     if (detto?.type !== COMANDO_DELLO_STATO)
       return {
         id,

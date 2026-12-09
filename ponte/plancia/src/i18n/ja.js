@@ -8715,4 +8715,10 @@ export default Object.freeze({
   "Welcome back": "おかえりなさい",
   "Welcome back: the code to disarm": "おかえりなさい:解除コード",
   "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "警報が解除までの時間をカウントすると、パネルがキーパッドを開いた状態で起動します",
+  "${m} minutes before": "${m} 分前",
+  "also ${arrivo.minuti} min before, by navigator": "ナビでも ${arrivo.minuti} 分前に",
+  "Also when you arrive by navigator": "ナビで帰るときも",
+  "Coming home by navigator": "ナビでの帰宅",
+  "How early": "どれくらい前",
+  "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "GdAHome アプリのナビで家に向かっているとき(スマホ、Android Auto、CarPlay)、到着の数分前に家が帰宅のルールを実行し、エアコンが切れていればつけます。門はボタンのまま、警報には触れません。すでに誰かが家にいれば何もしません。Home Assistant の自宅ゾーンが必要です。",
 });

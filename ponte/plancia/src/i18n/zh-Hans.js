@@ -8581,4 +8581,10 @@ export default Object.freeze({
   "Welcome back": "欢迎回家",
   "Welcome back: the code to disarm": "欢迎回家:撤防密码",
   "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "警报倒数撤防时间时,面板会唤醒并直接打开键盘",
+  "${m} minutes before": "提前 ${m} 分钟",
+  "also ${arrivo.minuti} min before, by navigator": "导航时也提前 ${arrivo.minuti} 分钟",
+  "Also when you arrive by navigator": "用导航回家时也执行",
+  "Coming home by navigator": "导航回家",
+  "How early": "提前多久",
+  "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "使用 GdAHome 应用的导航回家时(手机、Android Auto 或 CarPlay),家会在你到达前几分钟执行回家规则,空调关着就打开。大门仍然是一个按钮,警报不会被动。如果家里已经有人,就什么都不做。需要 Home Assistant 的“家”区域。",
 });

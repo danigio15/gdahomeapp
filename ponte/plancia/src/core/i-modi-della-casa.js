@@ -42,6 +42,16 @@ const COPERTURE_CHE_NON_SONO_FINESTRE = new Set(["gate", "garage", "door", "damp
 const APRE = 1;
 const CHIUDE = 2;
 
+/* Climate: «si accende» (`ClimateEntityFeature.TURN_ON`). */
+const SI_ACCENDE = 128;
+
+/**
+ * L'arrivo col navigatore: quanti minuti prima di arrivare la casa fa il
+ * rientro. Pochi valori, quelli che hanno senso in macchina.
+ */
+export const MINUTI_DELL_ARRIVO = Object.freeze([5, 10, 15, 20, 30]);
+const MINUTI_DELL_ARRIVO_DI_SERIE = 10;
+
 const pulito = (valore) => String(valore ?? "").trim();
 const oggetto = (valore) =>
   valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
@@ -92,12 +102,23 @@ function regolaPulita(valore, modo) {
   };
 }
 
+/* «Prepara il rientro quando arrivi col navigatore»: spento di serie. */
+function arrivoPulito(valore) {
+  const a = oggetto(valore);
+  const minuti = Number(a.minuti);
+  return {
+    attivo: a.attivo === true,
+    minuti: MINUTI_DELL_ARRIVO.includes(minuti) ? minuti : MINUTI_DELL_ARRIVO_DI_SERIE,
+  };
+}
+
 /** Le regole come si possono usare: quello che non e' una regola sparisce. */
 export function impostazioniPulite(valore) {
   const v = oggetto(leggiJson(valore));
   const fuori = { attivi: v.attivi === true };
   for (const modo of MODI_DELLA_CASA) fuori[modo] = regolaPulita(v[modo], modo);
   fuori.tranne = elencoDiId(v.tranne, null, ECCEZIONI_AL_MASSIMO);
+  fuori.arrivo = arrivoPulito(v.arrivo);
   return fuori;
 }
 
@@ -148,8 +169,13 @@ function puo(st, capacita) {
  * possono gia' fare tutto), poi le luci, le tapparelle e il clima. `stati` e'
  * un elenco di coppie `[entita', stato]` (o una Map). Si chiama solo chi ne ha
  * bisogno: le luci accese, le tapparelle non gia' chiuse, il clima acceso.
+ *
+ * `accendiIlClima`: il clima spento si accende prima di portarlo ai gradi
+ * della regola. Lo usa l'arrivo col navigatore — arrivare in una casa gia'
+ * calda e' il punto — non il disinserimento, che resta com'era: li' il clima
+ * spento resta spento.
  */
-export function chiamateDelModo(modo, impostazioni, stati) {
+export function chiamateDelModo(modo, impostazioni, stati, { accendiIlClima = false } = {}) {
   const tutte = impostazioniPulite(impostazioni);
   if (!MODI_DELLA_CASA.includes(modo)) return [];
   const r = tutte[modo];
@@ -204,10 +230,25 @@ export function chiamateDelModo(modo, impostazioni, stati) {
           cosa: "clima",
         });
     } else {
+      /* Da accendere: solo quelli a un numero, che sanno accendersi da
+       * soli (tornano al modo di prima: caldo d'inverno, freddo d'estate). */
+      const spenti = accendiIlClima
+        ? entitaDel(elenco, "climate", tranne)
+            .filter(([, st]) => st.state === "off")
+            .filter(([, st]) => st.attributes?.temperature !== undefined)
+            .filter(([, st]) => puo(st, SI_ACCENDE))
+        : [];
+      if (spenti.length)
+        fuori.push({
+          domain: "climate",
+          service: "turn_on",
+          data: { entity_id: spenti.map(([id]) => id) },
+          cosa: "clima",
+        });
       /* Un obiettivo solo: i termostati a due numeri (caldo e freddo
        * insieme) non si toccano, perche' un numero non basta a dirgli cosa
        * fare. */
-      const singoli = accesi
+      const singoli = [...accesi, ...spenti]
         .filter(([, st]) => st.attributes?.temperature !== undefined)
         .filter(([, st]) => Number(st.attributes.temperature) !== r.clima)
         .map(([id]) => id);

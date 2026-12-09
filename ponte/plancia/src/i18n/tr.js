@@ -8715,4 +8715,10 @@ export default Object.freeze({
   "Welcome back": "Tekrar hoş geldin",
   "Welcome back: the code to disarm": "Tekrar hoş geldin: devre dışı bırakma kodu",
   "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Alarm devre dışı bırakma süresini saydığında panel tuş takımı açık olarak uyanır",
+  "${m} minutes before": "${m} dakika önce",
+  "also ${arrivo.minuti} min before, by navigator": "ayrıca ${arrivo.minuti} dk önce, navigasyonla",
+  "Also when you arrive by navigator": "Navigasyonla geldiğinde de",
+  "Coming home by navigator": "Navigasyonla eve dönüş",
+  "How early": "Ne kadar önce",
+  "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "GdAHome uygulamasının navigasyonuyla eve giderken — telefonda, Android Auto'da veya CarPlay'de — ev, sen varmadan birkaç dakika önce eve dönüş kuralını uygular ve klima kapalıysa açar. Kapı bir düğme olarak kalır ve alarma dokunulmaz. Evde zaten biri varsa hiçbir şey yapmaz. Home Assistant'ın Ev bölgesi gerekir.",
 });

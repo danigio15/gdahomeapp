@@ -18,6 +18,7 @@ import {
   cosaFarebbeAdesso,
   elencoDelFatto,
   lUltimaVolta,
+  regoleDellaScheda,
   riquadroDeiModi,
   schedaDeiModiMarkup,
 } from "../src/sections/i-modi-della-casa-section.js";
@@ -100,4 +101,40 @@ test("la scheda: quattro modi, l'interruttore spento, il rientro che apre", () =
   assert.match(piena, />light\.lumino<\/textarea>/);
   assert.match(piena, /data-mc-gradi type="number"[^>]*value="18"/);
   assert.match(piena, /Adesso toccherebbe 1 scena, 2 luci, 1 tapparella, 1 clima/);
+});
+
+test("l'arrivo col navigatore: sotto il rientro, spento di serie, e si salva", () => {
+  const vuota = schedaDeiModiMarkup(impostazioniPulite(null), STATI);
+  /* Una casella sola, nella carta del rientro. */
+  assert.equal((vuota.match(/data-mc-arrivo[ >]/g) || []).length, 1);
+  assert.match(vuota, /<input type="checkbox" data-mc-arrivo>/);
+  assert.ok(vuota.indexOf("data-mc-arrivo") > vuota.indexOf('data-mc-modo="rientro"'));
+  assert.match(vuota, /<option value="10" selected>10 minuti prima<\/option>/);
+  const con = impostazioniPulite({ ...REGOLE, arrivo: { attivo: true, minuti: 15 } });
+  const piena = schedaDeiModiMarkup(con, STATI);
+  assert.match(piena, /data-mc-arrivo checked/);
+  assert.match(piena, /<option value="15" selected>/);
+  /* Nel riquadro di Sicurezza il rientro lo dice. */
+  assert.match(riquadroDeiModi(con), /tapparelle aperte · anche 15 min prima, col navigatore/);
+  assert.doesNotMatch(riquadroDeiModi(REGOLE), /navigatore/);
+  /* L'ultima volta fatta dal navigatore. */
+  const alle = new Date(2026, 11, 8, 18, 40).getTime();
+  assert.equal(
+    lUltimaVolta({ modo: "rientro", da: "navigatore", alle, fatto: { clima: 1 } }, alle),
+    "Ultima volta: Rientro col navigatore alle 18:40 · 1 clima",
+  );
+  /* Dalla scheda alle regole: le caselle come le ha lasciate chi scrive. */
+  const campi = {
+    "[data-mc-attivi]": { checked: true },
+    "[data-mc-tranne]": { value: "" },
+    "[data-mc-arrivo]": { checked: true },
+    "[data-mc-arrivo-minuti]": { value: "20" },
+  };
+  const blocco = {
+    querySelector: (quale) => campi[quale] ?? null,
+    querySelectorAll: () => [],
+  };
+  assert.deepEqual(regoleDellaScheda(blocco).regole.arrivo, { attivo: true, minuti: 20 });
+  campi["[data-mc-arrivo]"].checked = false;
+  assert.deepEqual(regoleDellaScheda(blocco).regole.arrivo, { attivo: false, minuti: 20 });
 });

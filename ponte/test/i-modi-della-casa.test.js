@@ -260,3 +260,142 @@ test("il comando dello stato: solo chi e' entrato, anche dalle commissioni", asy
   assert.equal(con.result.ultimo.modo, "notte");
   assert.deepEqual(con.result.ultimo.fatto, { scene: 1, luci: 2, tapparelle: 1, clima: 1 });
 });
+
+/* L'arrivo col navigatore: «a dieci minuti da casa il clima si accende e le
+ * tapparelle si aprono, senza aspettare di disinserire». */
+const ARRIVO = {
+  ...NOTTE,
+  rientro: { tapparelle: "apri", clima: 22, scene: ["script.bentornati"] },
+  arrivo: { attivo: true, minuti: 10 },
+};
+const CASA_QUI = { latitude: 41.9, longitude: 12.5, radius: 100 };
+/* A circa 150 metri: il civico accanto, il parcheggio sotto casa. */
+const QUASI_QUI = { lat: 41.9013, lon: 12.5 };
+
+function arrivoFinto(regole = ARRIVO) {
+  const finto = ponteFinto(regole);
+  finto.stati.set("zone.home", { state: "0", attributes: CASA_QUI });
+  finto.stati.set("climate.camera", {
+    state: "off",
+    attributes: { temperature: 20, supported_features: 1 | 128 },
+  });
+  finto.stati.set("person.qualcuno", { state: "not_home", attributes: {} });
+  return finto;
+}
+
+test("le regole dell'arrivo: spento di serie, minuti fra quelli che hanno senso", () => {
+  assert.deepEqual(impostazioniPulite(null).arrivo, { attivo: false, minuti: 10 });
+  assert.deepEqual(impostazioniPulite({ arrivo: { attivo: "si", minuti: 7 } }).arrivo, {
+    attivo: false,
+    minuti: 10,
+  });
+  assert.deepEqual(impostazioniPulite({ arrivo: { attivo: true, minuti: 20 } }).arrivo, {
+    attivo: true,
+    minuti: 20,
+  });
+});
+
+test("il clima spento si accende solo all'arrivo, non al disinserimento", () => {
+  const stati = CASA();
+  stati.set("climate.camera", {
+    state: "off",
+    attributes: { temperature: 20, supported_features: 1 | 128 },
+  });
+  stati.set("climate.vecchio", {
+    state: "off",
+    attributes: { temperature: 19, supported_features: 1 },
+  });
+  const regole = { rientro: { clima: 22 } };
+  assert.deepEqual(
+    chiamateDelModo("rientro", regole, stati).map((c) => [c.service, c.data.entity_id]),
+    [["set_temperature", ["climate.soggiorno"]]],
+  );
+  assert.deepEqual(
+    chiamateDelModo("rientro", regole, stati, { accendiIlClima: true }).map((c) => [
+      c.service,
+      c.data.entity_id,
+    ]),
+    [
+      /* Quello che non sa accendersi da solo resta spento; il termostato a
+       * due numeri anche. */
+      ["turn_on", ["climate.camera"]],
+      ["set_temperature", ["climate.soggiorno", "climate.camera"]],
+    ],
+  );
+});
+
+test("l'arrivo: a casa e in tempo, la casa fa il rientro una volta sola", async () => {
+  const { modi, stati, chiamate, avanti } = arrivoFinto();
+  const r = await modi.arrivo({ ...QUASI_QUI, minuti: 9 });
+  assert.equal(r.fatto, true);
+  assert.deepEqual(
+    chiamate.map((c) => `${c.domain}.${c.service}`),
+    ["script.turn_on", "cover.open_cover", "climate.turn_on", "climate.set_temperature"],
+  );
+  /* Il soggiorno, e la camera accesa e portata a 22 gradi: due climi, non
+   * tre. */
+  assert.deepEqual(r.esito.fatto, { scene: 1, tapparelle: 1, clima: 2 });
+  assert.equal(modi.stato().ultimo.da, "navigatore");
+  assert.equal(modi.stato().ultimo.modo, "rientro");
+  /* L'altro telefono in macchina, un minuto dopo: gia' fatto. */
+  chiamate.length = 0;
+  avanti(60_000);
+  assert.equal((await modi.arrivo({ ...QUASI_QUI, minuti: 8 })).perche, "gia");
+  /* Arrivati, si disinserisce: il rientro non si rifa'. */
+  await modi.battito();
+  stati.set("alarm_control_panel.casa", { state: "armed_away" });
+  await modi.battito();
+  chiamate.length = 0;
+  avanti(9 * 60_000);
+  stati.set("alarm_control_panel.casa", { state: "disarmed" });
+  await modi.battito();
+  assert.equal(chiamate.length, 0);
+});
+
+test("l'arrivo: cosa ferma la casa", async () => {
+  const casi = [
+    [{ ...ARRIVO, arrivo: { attivo: false } }, { ...QUASI_QUI, minuti: 5 }, "spento"],
+    [{ ...ARRIVO, attivi: false }, { ...QUASI_QUI, minuti: 5 }, "spento"],
+    [{ ...ARRIVO, rientro: {} }, { ...QUASI_QUI, minuti: 5 }, "niente"],
+    [ARRIVO, { ...QUASI_QUI, minuti: 25 }, "presto"],
+    [ARRIVO, { ...QUASI_QUI, minuti: "dieci" }, "minuti"],
+    /* Un chilometro piu' in la': il supermercato, non casa. */
+    [ARRIVO, { lat: 41.909, lon: 12.5, minuti: 5 }, "lontano"],
+    [ARRIVO, { minuti: 5 }, "lontano"],
+  ];
+  for (const [regole, detto, perche] of casi) {
+    const { modi, chiamate } = arrivoFinto(regole);
+    assert.equal((await modi.arrivo(detto)).perche, perche, perche);
+    assert.equal(chiamate.length, 0);
+  }
+  /* Con qualcuno in casa la casa e' gia' viva. */
+  const { modi, stati, chiamate } = arrivoFinto();
+  stati.set("person.qualcuno", { state: "home", attributes: {} });
+  assert.equal((await modi.arrivo({ ...QUASI_QUI, minuti: 5 })).perche, "in-casa");
+  /* Senza la zona di casa non si sa dov'e' casa. */
+  stati.set("person.qualcuno", { state: "not_home", attributes: {} });
+  stati.delete("zone.home");
+  assert.equal((await modi.arrivo({ ...QUASI_QUI, minuti: 5 })).perche, "lontano");
+  assert.equal(chiamate.length, 0);
+});
+
+test("l'arrivo dalle commissioni: solo chi e' entrato, e lo stato dice l'arrivo", async () => {
+  const { modi } = arrivoFinto();
+  const commissioni = new Commissioni({
+    casa: {},
+    registro: { info() {}, attenzione() {}, errore() {} },
+  });
+  commissioni.modiDellaCasa = modi;
+  const detto = { id: 1, type: "ponte/modi-della-casa/arrivo", ...QUASI_QUI, minuti: 5 };
+  assert.ok(commissioni.riconosce(detto));
+  const anonimo = await commissioni.rispondi(detto, {});
+  assert.equal(anonimo.success, false);
+  const stato = await commissioni.rispondi(
+    { id: 2, type: "ponte/modi-della-casa/stato" },
+    { chiChiede: "u1" },
+  );
+  assert.deepEqual(stato.result.arrivo, { attivo: true, minuti: 10 });
+  const con = await commissioni.rispondi({ ...detto, id: 3 }, { chiChiede: "u1" });
+  assert.equal(con.success, true);
+  assert.equal(con.result.fatto, true);
+});

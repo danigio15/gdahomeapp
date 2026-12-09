@@ -214,6 +214,7 @@ class LUltimaVoltaDellaCasa {
     required this.alle,
     this.fatto = const {},
     this.errori = 0,
+    this.da = '',
   });
 
   /// Dalla risposta di `ponte/modi-della-casa/stato`; `null` se non c'e'.
@@ -234,6 +235,7 @@ class LUltimaVoltaDellaCasa {
             if (key is String && value is num) key: value.toInt(),
       },
       errori: (ultimo['errori'] as num?)?.toInt() ?? 0,
+      da: ultimo['da'] is String ? ultimo['da'] as String : '',
     );
   }
 
@@ -242,7 +244,15 @@ class LUltimaVoltaDellaCasa {
   final Map<String, int> fatto;
   final int errori;
 
+  /// Chi l'ha fatto fare: `navigatore` per l'arrivo col navigatore
+  /// (`l_arrivo.dart`), vuoto per l'antifurto.
+  final String da;
+
   String get nomeDelModo => switch (modo) {
+    _ when da == 'navigatore' => inLingua(
+      it: 'Rientro col navigatore',
+      en: 'Coming home by navigator',
+    ),
     'casa' => inLingua(it: 'Casa', en: 'Home'),
     'notte' => inLingua(it: 'Notte', en: 'Night'),
     'fuori' => inLingua(it: 'Fuori', en: 'Away'),

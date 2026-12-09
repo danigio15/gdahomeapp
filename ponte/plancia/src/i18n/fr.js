@@ -8792,4 +8792,10 @@ export default Object.freeze({
   "Welcome back": "Bon retour",
   "Welcome back: the code to disarm": "Bon retour : le code pour désarmer",
   "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Quand l'alarme décompte le temps pour la désarmer, le panneau se réveille avec le clavier déjà ouvert",
+  "${m} minutes before": "${m} minutes avant",
+  "also ${arrivo.minuti} min before, by navigator": "aussi ${arrivo.minuti} min avant, avec le navigateur",
+  "Also when you arrive by navigator": "Aussi quand tu arrives avec le navigateur",
+  "Coming home by navigator": "Retour avec le navigateur",
+  "How early": "Combien de temps avant",
+  "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "Avec le navigateur de l'app GdAHome en route vers la maison — sur le téléphone, Android Auto ou CarPlay — la maison applique la règle du retour quelques minutes avant ton arrivée, et allume le climat s'il est éteint. Le portail reste un bouton et l'alarme n'est pas touchée. Si quelqu'un est déjà à la maison, rien ne se passe. La zone Maison de Home Assistant est nécessaire.",
 });

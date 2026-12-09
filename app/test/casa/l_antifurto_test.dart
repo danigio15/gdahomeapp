@@ -172,6 +172,18 @@ void main() {
         ultima.inParole(DateTime(2026, 12, 8, 23, 30)),
         'Notte alle 23:12 · 3 luci, 1 tapparella',
       );
+      final colNavigatore = LUltimaVoltaDellaCasa.leggi({
+        'ultimo': {
+          'modo': 'rientro',
+          'da': 'navigatore',
+          'alle': DateTime(2026, 12, 9, 18, 40).millisecondsSinceEpoch,
+          'fatto': {'clima': 1},
+        },
+      })!;
+      expect(
+        colNavigatore.inParole(DateTime(2026, 12, 9, 18, 50)),
+        'Rientro col navigatore alle 18:40 · 1 clima',
+      );
       expect(LUltimaVoltaDellaCasa.leggi({'ultimo': null}), isNull);
       expect(LUltimaVoltaDellaCasa.leggi('boh'), isNull);
     });

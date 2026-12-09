@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-YDZSY34P.js";
+} from "../../chunk-ACMFNZDV.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-DU4YWI3F.js";
+} from "../../chunk-OV56DFCK.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-MFYPPS56.js";
+} from "../../chunk-ZHKZWO3U.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-I34SK4ZB.js";
+} from "../../chunk-P5BBJHX2.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-6HTTYHSK.js";
+} from "../../chunk-WGCGR7A2.js";
 import {
   pivotKey
-} from "../../chunk-MVZHSJGO.js";
+} from "../../chunk-47AXFQQK.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -76874,6 +76874,9 @@ var CLIMA_MAX = 30;
 var COPERTURE_CHE_NON_SONO_FINESTRE = /* @__PURE__ */ new Set(["gate", "garage", "door", "damper"]);
 var APRE = 1;
 var CHIUDE = 2;
+var SI_ACCENDE = 128;
+var MINUTI_DELL_ARRIVO = Object.freeze([5, 10, 15, 20, 30]);
+var MINUTI_DELL_ARRIVO_DI_SERIE = 10;
 var pulito40 = (valore3) => String(valore3 ?? "").trim();
 var oggetto3 = (valore3) => valore3 && typeof valore3 === "object" && !Array.isArray(valore3) ? valore3 : {};
 function leggiJson2(valore3) {
@@ -76914,11 +76917,20 @@ function regolaPulita(valore3, modo) {
     scene: elencoDiId(r.scene, ["scene", "script"], SCENE_AL_MASSIMO)
   };
 }
+function arrivoPulito(valore3) {
+  const a = oggetto3(valore3);
+  const minuti2 = Number(a.minuti);
+  return {
+    attivo: a.attivo === true,
+    minuti: MINUTI_DELL_ARRIVO.includes(minuti2) ? minuti2 : MINUTI_DELL_ARRIVO_DI_SERIE
+  };
+}
 function impostazioniPulite2(valore3) {
   const v = oggetto3(leggiJson2(valore3));
   const fuori = { attivi: v.attivi === true };
   for (const modo of MODI_DELLA_CASA) fuori[modo] = regolaPulita(v[modo], modo);
   fuori.tranne = elencoDiId(v.tranne, null, ECCEZIONI_AL_MASSIMO);
+  fuori.arrivo = arrivoPulito(v.arrivo);
   return fuori;
 }
 function laRegolaFaQualcosa(regola) {
@@ -76937,7 +76949,7 @@ function puo(st, capacita) {
   const n = Number(st?.attributes?.supported_features);
   return !Number.isFinite(n) || (n & capacita) === capacita;
 }
-function chiamateDelModo(modo, impostazioni, stati4) {
+function chiamateDelModo(modo, impostazioni, stati4, { accendiIlClima = false } = {}) {
   const tutte = impostazioniPulite2(impostazioni);
   if (!MODI_DELLA_CASA.includes(modo)) return [];
   const r = tutte[modo];
@@ -76985,7 +76997,15 @@ function chiamateDelModo(modo, impostazioni, stati4) {
           cosa: "clima"
         });
     } else {
-      const singoli = accesi.filter(([, st]) => st.attributes?.temperature !== void 0).filter(([, st]) => Number(st.attributes.temperature) !== r.clima).map(([id]) => id);
+      const spenti = accendiIlClima ? entitaDel(elenco11, "climate", tranne).filter(([, st]) => st.state === "off").filter(([, st]) => st.attributes?.temperature !== void 0).filter(([, st]) => puo(st, SI_ACCENDE)) : [];
+      if (spenti.length)
+        fuori.push({
+          domain: "climate",
+          service: "turn_on",
+          data: { entity_id: spenti.map(([id]) => id) },
+          cosa: "clima"
+        });
+      const singoli = [...accesi, ...spenti].filter(([, st]) => st.attributes?.temperature !== void 0).filter(([, st]) => Number(st.attributes.temperature) !== r.clima).map(([id]) => id);
       if (singoli.length)
         fuori.push({
           domain: "climate",
@@ -77097,7 +77117,7 @@ function lUltimaVolta(ultimo, adesso2 = Date.now()) {
   const oggi = new Date(ultimo.alle).toDateString() === new Date(adesso2).toDateString();
   const quando5 = oggi ? t(`alle ${alle}`, `at ${alle}`) : `${new Date(ultimo.alle).toLocaleDateString(locale(), { weekday: "long" })} ${t(`alle ${alle}`, `at ${alle}`)}`;
   const fatto = elencoDelFatto(ultimo.fatto);
-  const nome = nomeDelModo4(ultimo.modo);
+  const nome = ultimo.da === "navigatore" ? t("Rientro col navigatore", "Coming home by navigator") : nomeDelModo4(ultimo.modo);
   const parte = t(`Ultima volta: ${nome} ${quando5}`, `Last time: ${nome} ${quando5}`);
   const cosa = fatto ? ` · ${fatto}` : "";
   const errori = ultimo.errori ? ` · ${t(`${ultimo.errori} non riuscite`, `${ultimo.errori} failed`)}` : "";
@@ -77107,7 +77127,12 @@ function riquadroDeiModi(impostazioni, ultimo = null, assente = false) {
   if (!impostazioni.attivi) return "";
   const righe4 = MODI_DELLA_CASA.filter((modo) => laRegolaFaQualcosa(impostazioni[modo])).map(
     (modo) => `<div class="dm-mc-riga" data-modo="${modo}">
-        <b>${esc(nomeDelModo4(modo))}</b><span>${esc(cosaFaLaRegola(impostazioni[modo]))}</span>
+        <b>${esc(nomeDelModo4(modo))}</b><span>${esc(
+      [
+        cosaFaLaRegola(impostazioni[modo]),
+        modo === "rientro" && impostazioni.arrivo?.attivo ? arrivoInBreve(impostazioni.arrivo) : ""
+      ].filter(Boolean).join(" · ")
+    )}</span>
       </div>`
   );
   if (!righe4.length) return "";
@@ -77159,6 +77184,33 @@ async function chiediAllaCasa2(forza = false) {
 function scelta(valore3, attuale, parola2) {
   return `<option value="${esc(valore3)}"${String(attuale) === String(valore3) ? " selected" : ""}>${esc(parola2)}</option>`;
 }
+function arrivoInBreve(arrivo) {
+  return t(
+    `anche ${arrivo.minuti} min prima, col navigatore`,
+    `also ${arrivo.minuti} min before, by navigator`
+  );
+}
+function arrivoMarkup(arrivo) {
+  const minuti2 = MINUTI_DELL_ARRIVO.map(
+    (m) => scelta(m, arrivo.minuti, t(`${m} minuti prima`, `${m} minutes before`))
+  ).join("");
+  return `<div class="dm-mc-arrivo">
+    <label class="dm-mc-arrivo-si">
+      <input type="checkbox" data-mc-arrivo${arrivo.attivo ? " checked" : ""}>
+      <span class="dm-mc-attivi-testo">
+        <b>${esc(t("Anche quando arrivi col navigatore", "Also when you arrive by navigator"))}</b>
+        <small>${esc(
+    t(
+      "Col navigatore dell'app GdAHome verso casa — sul telefono, Android Auto o CarPlay — la casa fa il rientro qualche minuto prima che arrivi, e accende il clima se è spento. Il cancello resta un tasto e l'antifurto non si tocca. Se in casa c'è già qualcuno non fa niente. Serve la zona Casa di Home Assistant.",
+      "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed."
+    )
+  )}</small>
+      </span>
+    </label>
+    <label class="dm-mc-campo"><span>${esc(t("Quanto prima", "How early"))}</span>
+      <select class="ed-input" data-mc-arrivo-minuti>${minuti2}</select></label>
+  </div>`;
+}
 function cartaDelModo(modo, regola, impostazioni, states) {
   const climaScelta = regola.clima === "" ? "" : regola.clima === "spegni" ? "spegni" : "temperatura";
   const temperatura = typeof regola.clima === "number" ? regola.clima : "";
@@ -77199,7 +77251,7 @@ function cartaDelModo(modo, regola, impostazioni, states) {
   )}">🔍</button></span></label>
     <small class="dm-mc-adesso" data-mc-adesso>${esc(
     laRegolaFaQualcosa(regola) ? adessoInParole(cosaFarebbeAdesso(modo, impostazioni, states)) : ""
-  )}</small>
+  )}</small>${modo === "rientro" ? arrivoMarkup(impostazioni.arrivo) : ""}
   </div>`;
 }
 function schedaDeiModiMarkup(impostazioni, states = {}) {
@@ -77318,6 +77370,10 @@ function regoleDellaScheda(blocco2) {
       )
     };
   grezzo2.tranne = tranne;
+  grezzo2.arrivo = {
+    attivo: Boolean(blocco2.querySelector("[data-mc-arrivo]")?.checked),
+    minuti: Number(blocco2.querySelector("[data-mc-arrivo-minuti]")?.value)
+  };
   return { regole: impostazioniPulite2(grezzo2) };
 }
 function salva12(regole) {
@@ -77463,6 +77519,10 @@ function css10() {
       font-family:inherit}
     #ed-body .dm-mc-adesso{font-size:11.5px;font-weight:700;line-height:1.45;color:#0284c7}
     #ed-body .dm-mc-adesso:empty{display:none}
+    #ed-body .dm-mc-arrivo{display:grid;gap:8px;padding-top:9px;border-top:1px dashed var(--divider-color,#dbe4ee)}
+    #ed-body .dm-mc-arrivo-si{display:flex;align-items:flex-start;gap:11px;min-width:0;cursor:pointer}
+    #ed-body .dm-mc-arrivo-si input{flex:0 0 auto;width:19px;height:19px;margin-top:1px;
+      accent-color:var(--primary-color,#0ea5e9)}
   `;
 }
 

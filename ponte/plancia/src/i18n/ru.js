@@ -8734,4 +8734,10 @@ export default Object.freeze({
   "Welcome back": "С возвращением",
   "Welcome back: the code to disarm": "С возвращением: код для снятия",
   "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open": "Когда сигнализация отсчитывает время на снятие, панель просыпается с уже открытой клавиатурой",
+  "${m} minutes before": "за ${m} минут",
+  "also ${arrivo.minuti} min before, by navigator": "также за ${arrivo.minuti} мин, с навигатором",
+  "Also when you arrive by navigator": "Также когда ты подъезжаешь с навигатором",
+  "Coming home by navigator": "Возвращение с навигатором",
+  "How early": "Насколько заранее",
+  "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "С навигатором приложения GdAHome по дороге домой — на телефоне, в Android Auto или CarPlay — дом выполняет правило возвращения за несколько минут до твоего приезда и включает климат, если он выключен. Ворота остаются кнопкой, сигнализация не трогается. Если дома уже кто-то есть, ничего не происходит. Нужна зона «Дом» в Home Assistant.",
 });
