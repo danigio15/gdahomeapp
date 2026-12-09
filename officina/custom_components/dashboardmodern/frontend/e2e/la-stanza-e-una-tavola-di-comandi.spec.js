@@ -165,7 +165,11 @@ async function apriIlSalone(page, testInfo) {
   );
   await page.locator('.tab[data-tab="stanze"]').first().click();
   await expect(page.locator("#page-stanze")).toHaveClass(/active/);
-  await page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-salone"] .dm-stanze-tessera-nome').click();
+  await page
+    .locator(
+      '#page-stanze .dm-stanze-tessera[data-dm-stanza="room-salone"] .dm-stanze-tessera-nome',
+    )
+    .click();
   await expect(page.locator("#page-stanze .dm-stanze-tavola")).toHaveCount(1);
 }
 

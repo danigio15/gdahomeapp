@@ -154,7 +154,11 @@ test("le stanze per piano", async ({ page }, testInfo) => {
   ).toHaveText("Tutto spento");
 
   /* Toccandola si entra, e da dentro si torna all'elenco. */
-  await page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-cucina"] .dm-stanze-tessera-nome').click();
+  await page
+    .locator(
+      '#page-stanze .dm-stanze-tessera[data-dm-stanza="room-cucina"] .dm-stanze-tessera-nome',
+    )
+    .click();
   await expect(page.locator("[data-dm-stanze-indice]")).toBeVisible();
   await expect(page.locator("#page-stanze .dm-stanze-tessera")).toHaveCount(0);
   /* Dentro la stanza la fila delle linguette resta: serve a saltare alla
