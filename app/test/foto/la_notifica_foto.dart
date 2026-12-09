@@ -130,6 +130,27 @@ ToccoDellaNotifica _movimento() => ToccoDellaNotifica(
   ),
 );
 
+/// «Stai entrando»: 23 secondi per disinserire, e il tasto che chiede il
+/// volto o l'impronta.
+ToccoDellaNotifica _stiEntrando() => ToccoDellaNotifica(
+  casa: 'casa',
+  notifica: NotificaArrivata(
+    id: 'i',
+    tipo: 'ingresso',
+    categoria: 'urgenti',
+    urgenza: 'urgente',
+    titolo: '🔑 Stai entrando: disinserisci',
+    testo: 'Antifurto di casa · hai 30 secondi prima che scatti',
+    quando: _adesso.subtract(const Duration(seconds: 7)),
+    scade: _adesso.add(const Duration(seconds: 23)),
+    conta: true,
+    tasti: const [
+      TastoDellaNotifica('disinserisci', 'Disinserisci', guardia: true),
+      TastoDellaNotifica('guarda', 'Guarda', apre: true),
+    ],
+  ),
+);
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -237,6 +258,35 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('$_cartella/movimento-$tinta.png'),
+      );
+    });
+  }
+
+  for (final scuro in const [false, true]) {
+    final tinta = scuro ? 'scuro' : 'chiaro';
+    testWidgets('«Stai entrando» col conto alla rovescia, $tinta', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          SchermataDellaNotifica(
+            tocco: _stiEntrando(),
+            nomeDellaCasa: 'Casa di prova',
+            adesso: _adesso,
+            etichettaDelPosto: 'Apri Sicurezza',
+            vaiAlPosto: (_) async {},
+          ),
+          scuro: scuro,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Restano 0:23 per disinserire'), findsOneWidget);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('$_cartella/stai-entrando-$tinta.png'),
       );
     });
   }

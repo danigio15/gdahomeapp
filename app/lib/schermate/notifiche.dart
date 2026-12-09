@@ -37,163 +37,169 @@ part 'notifiche_su_misura.dart';
 part 'notifiche_da_home_assistant.dart';
 
 /// Il disegno, il nome e la riga sotto di ogni evento.
-({String disegno, String titolo, String sotto}) comeSiChiama(String evento) =>
-    switch (evento) {
-      'antifurto' => (
-        disegno: 'sicurezza',
-        titolo: inLingua(it: 'Antifurto scattato', en: 'Alarm triggered'),
-        sotto: inLingua(
-          it: 'Subito, con la zona che è scattata',
-          en: 'Right away, with the zone that tripped',
-        ),
-      ),
-      'allarmi' => (
-        disegno: 'allagamenti',
-        titolo: inLingua(it: 'Allagamento, fumo, gas', en: 'Leak, smoke, gas'),
-        sotto: inLingua(
-          it: 'Dal primo sensore che se ne accorge',
-          en: 'From the first sensor that notices',
-        ),
-      ),
-      'campanello' => (
-        disegno: 'avvisi',
-        titolo: inLingua(it: 'Campanello', en: 'Doorbell'),
-        sotto: inLingua(
-          it: 'Con la foto della porta e «Apri cancello»',
-          en: 'With the door photo and «Open gate»',
-        ),
-      ),
-      'inserimenti' => (
-        disegno: 'sicurezza',
-        titolo: inLingua(
-          it: 'Antifurto inserito o disinserito',
-          en: 'Alarm armed or disarmed',
-        ),
-        sotto: inLingua(
-          it: 'Totale, notte, parziale, vacanza, disinserito',
-          en: 'Away, night, home, vacation, disarmed',
-        ),
-      ),
-      'uscito' => (
-        disegno: 'aperture',
-        titolo: inLingua(
-          it: 'Uscito senza antifurto',
-          en: 'Left without the alarm',
-        ),
-        sotto: inLingua(
-          it: 'L\'ultimo esce e l\'antifurto è spento',
-          en: 'The last one leaves and the alarm is off',
-        ),
-      ),
-      'aperture' => (
-        disegno: 'varchi',
-        titolo: inLingua(
-          it: 'Porta o garage aperti',
-          en: 'Door or garage open',
-        ),
-        sotto: inLingua(
-          it: 'Di notte, o quando la casa è vuota',
-          en: 'At night, or when nobody\'s home',
-        ),
-      ),
-      'movimento' => (
-        disegno: 'telecamere',
-        titolo: inLingua(
-          it: 'Movimento davanti alle telecamere',
-          en: 'Motion in front of the cameras',
-        ),
-        sotto: inLingua(
-          it: 'Con la foto · a casa vuota o di notte',
-          en: 'With the photo · when away or at night',
-        ),
-      ),
-      'elettrodomestici' => (
-        disegno: 'elettrodomestici',
-        titolo: inLingua(it: 'Elettrodomestico finito', en: 'Appliance done'),
-        sotto: inLingua(
-          it: 'Durata, kWh e costo col sole',
-          en: 'Duration, kWh and cost with the sun',
-        ),
-      ),
-      'blackout' => (
-        disegno: 'ups',
-        titolo: inLingua(it: 'Manca la corrente', en: 'Power outage'),
-        sotto: inLingua(
-          it: 'Dagli UPS: autonomia, e quando torna',
-          en: 'From the UPS: runtime, and when it\'s back',
-        ),
-      ),
-      'frigo' => (
-        disegno: 'temperatura',
-        titolo: inLingua(it: 'Freezer e frigo', en: 'Freezer and fridge'),
-        sotto: inLingua(
-          it: 'Troppo caldi, o porta rimasta aperta',
-          en: 'Too warm, or the door left open',
-        ),
-      ),
-      'animali' => (
-        disegno: 'animali',
-        titolo: inLingua(it: 'La pappa degli animali', en: 'Pet meals'),
-        sotto: inLingua(
-          it: 'Quando è ora di darla di nuovo',
-          en: 'When it\'s time to feed again',
-        ),
-      ),
-      'pioggia' => (
-        disegno: 'irrigazione',
-        titolo: inLingua(
-          it: 'Pioggia con finestre aperte',
-          en: 'Rain with windows open',
-        ),
-        sotto: inLingua(
-          it: 'Mezz\'ora prima, se c\'è una finestra aperta',
-          en: 'Half an hour before, if a window is open',
-        ),
-      ),
-      'arrivi' => (
-        disegno: 'presenza',
-        titolo: inLingua(it: 'Arrivi e uscite', en: 'Arrivals and departures'),
-        sotto: inLingua(
-          it: 'Solo per le persone che scegli',
-          en: 'Only for the people you pick',
-        ),
-      ),
-      'suggerimenti' => (
-        disegno: 'azioni',
-        titolo: inLingua(it: 'Suggerimenti', en: 'Suggestions'),
-        sotto: inLingua(
-          it:
-              'Luci o clima accesi con la casa vuota, con il tasto per '
-              'sistemare',
-          en: 'Lights or climate on with nobody home, with a button to fix it',
-        ),
-      ),
-      'riepilogo' => (
-        disegno: 'aggiornamenti',
-        titolo: inLingua(it: 'Riepilogo serale', en: 'Evening summary'),
-        sotto: inLingua(
-          it:
-              'Una notifica sola: il sole, i soldi, domani, e quello che va '
-              'sistemato',
-          en:
-              'A single notification: the sun, the money, tomorrow, and '
-              'what needs fixing',
-        ),
-      ),
-      'viaggi' => (
-        disegno: 'ev',
-        titolo: inLingua(it: 'Quando partire', en: 'When to leave'),
-        sotto: inLingua(
-          it:
-              'I viaggi pianificati in GdANav, col traffico: arriva anche '
-              'nelle ore di silenzio',
-          en:
-              'Trips planned in GdANav, with traffic: it comes even during '
-              'quiet hours',
-        ),
-      ),
-      _ => (disegno: 'avvisi', titolo: evento, sotto: ''),
-    };
+({String disegno, String titolo, String sotto}) comeSiChiama(
+  String evento,
+) => switch (evento) {
+  'antifurto' => (
+    disegno: 'sicurezza',
+    titolo: inLingua(it: 'Antifurto scattato', en: 'Alarm triggered'),
+    sotto: inLingua(
+      it: 'Subito, con la zona che è scattata',
+      en: 'Right away, with the zone that tripped',
+    ),
+  ),
+  'ingresso' => (
+    disegno: 'sicurezza',
+    titolo: inLingua(it: 'Stai entrando', en: 'Coming in'),
+    sotto: inLingua(
+      it: 'Il tempo per disinserire, e «Disinserisci» col volto o l\'impronta',
+      en: 'The time to disarm, and «Disarm» with your face or fingerprint',
+    ),
+  ),
+  'allarmi' => (
+    disegno: 'allagamenti',
+    titolo: inLingua(it: 'Allagamento, fumo, gas', en: 'Leak, smoke, gas'),
+    sotto: inLingua(
+      it: 'Dal primo sensore che se ne accorge',
+      en: 'From the first sensor that notices',
+    ),
+  ),
+  'campanello' => (
+    disegno: 'avvisi',
+    titolo: inLingua(it: 'Campanello', en: 'Doorbell'),
+    sotto: inLingua(
+      it: 'Con la foto della porta e «Apri cancello»',
+      en: 'With the door photo and «Open gate»',
+    ),
+  ),
+  'inserimenti' => (
+    disegno: 'sicurezza',
+    titolo: inLingua(
+      it: 'Antifurto inserito o disinserito',
+      en: 'Alarm armed or disarmed',
+    ),
+    sotto: inLingua(
+      it: 'Totale, notte, parziale, vacanza, disinserito',
+      en: 'Away, night, home, vacation, disarmed',
+    ),
+  ),
+  'uscito' => (
+    disegno: 'aperture',
+    titolo: inLingua(
+      it: 'Uscito senza antifurto',
+      en: 'Left without the alarm',
+    ),
+    sotto: inLingua(
+      it: 'L\'ultimo esce e l\'antifurto è spento',
+      en: 'The last one leaves and the alarm is off',
+    ),
+  ),
+  'aperture' => (
+    disegno: 'varchi',
+    titolo: inLingua(it: 'Porta o garage aperti', en: 'Door or garage open'),
+    sotto: inLingua(
+      it: 'Di notte, o quando la casa è vuota',
+      en: 'At night, or when nobody\'s home',
+    ),
+  ),
+  'movimento' => (
+    disegno: 'telecamere',
+    titolo: inLingua(
+      it: 'Movimento davanti alle telecamere',
+      en: 'Motion in front of the cameras',
+    ),
+    sotto: inLingua(
+      it: 'Con la foto · a casa vuota o di notte',
+      en: 'With the photo · when away or at night',
+    ),
+  ),
+  'elettrodomestici' => (
+    disegno: 'elettrodomestici',
+    titolo: inLingua(it: 'Elettrodomestico finito', en: 'Appliance done'),
+    sotto: inLingua(
+      it: 'Durata, kWh e costo col sole',
+      en: 'Duration, kWh and cost with the sun',
+    ),
+  ),
+  'blackout' => (
+    disegno: 'ups',
+    titolo: inLingua(it: 'Manca la corrente', en: 'Power outage'),
+    sotto: inLingua(
+      it: 'Dagli UPS: autonomia, e quando torna',
+      en: 'From the UPS: runtime, and when it\'s back',
+    ),
+  ),
+  'frigo' => (
+    disegno: 'temperatura',
+    titolo: inLingua(it: 'Freezer e frigo', en: 'Freezer and fridge'),
+    sotto: inLingua(
+      it: 'Troppo caldi, o porta rimasta aperta',
+      en: 'Too warm, or the door left open',
+    ),
+  ),
+  'animali' => (
+    disegno: 'animali',
+    titolo: inLingua(it: 'La pappa degli animali', en: 'Pet meals'),
+    sotto: inLingua(
+      it: 'Quando è ora di darla di nuovo',
+      en: 'When it\'s time to feed again',
+    ),
+  ),
+  'pioggia' => (
+    disegno: 'irrigazione',
+    titolo: inLingua(
+      it: 'Pioggia con finestre aperte',
+      en: 'Rain with windows open',
+    ),
+    sotto: inLingua(
+      it: 'Mezz\'ora prima, se c\'è una finestra aperta',
+      en: 'Half an hour before, if a window is open',
+    ),
+  ),
+  'arrivi' => (
+    disegno: 'presenza',
+    titolo: inLingua(it: 'Arrivi e uscite', en: 'Arrivals and departures'),
+    sotto: inLingua(
+      it: 'Solo per le persone che scegli',
+      en: 'Only for the people you pick',
+    ),
+  ),
+  'suggerimenti' => (
+    disegno: 'azioni',
+    titolo: inLingua(it: 'Suggerimenti', en: 'Suggestions'),
+    sotto: inLingua(
+      it:
+          'Luci o clima accesi con la casa vuota, con il tasto per '
+          'sistemare',
+      en: 'Lights or climate on with nobody home, with a button to fix it',
+    ),
+  ),
+  'riepilogo' => (
+    disegno: 'aggiornamenti',
+    titolo: inLingua(it: 'Riepilogo serale', en: 'Evening summary'),
+    sotto: inLingua(
+      it:
+          'Una notifica sola: il sole, i soldi, domani, e quello che va '
+          'sistemato',
+      en:
+          'A single notification: the sun, the money, tomorrow, and '
+          'what needs fixing',
+    ),
+  ),
+  'viaggi' => (
+    disegno: 'ev',
+    titolo: inLingua(it: 'Quando partire', en: 'When to leave'),
+    sotto: inLingua(
+      it:
+          'I viaggi pianificati in GdANav, col traffico: arriva anche '
+          'nelle ore di silenzio',
+      en:
+          'Trips planned in GdANav, with traffic: it comes even during '
+          'quiet hours',
+    ),
+  ),
+  _ => (disegno: 'avvisi', titolo: evento, sotto: ''),
+};
 
 ({String disegno, String titolo}) _laCategoria(String categoria) =>
     switch (categoria) {

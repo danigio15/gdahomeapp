@@ -57,6 +57,7 @@ import {
   paroleDellApertura,
   paroleDellArrivo,
   paroleDellInserimento,
+  paroleDellIngresso,
   paroleDellUscito,
   paroleDellaPioggia,
   paroleDelleLuci,
@@ -300,10 +301,15 @@ function dentroLeOre(orari, data) {
   return dalle < alle ? ora >= dalle && ora < alle : ora >= dalle || ora < alle;
 }
 
+/* Le voci che arrivano solo a chi le accende: «Stai entrando» suona a ogni
+ * rientro, e la sceglie chi la vuole. Un telefono che non ne ha mai sentito
+ * parlare (impostazioni di prima) la tiene spenta. */
+export const SPENTE_DI_SERIE = Object.freeze(["ingresso"]);
+
 export function impostazioniDiSerie() {
   return {
     acceso: true,
-    eventi: Object.fromEntries(EVENTI.map((uno) => [uno, true])),
+    eventi: Object.fromEntries(EVENTI.map((uno) => [uno, !SPENTE_DI_SERIE.includes(uno)])),
     /* Le persone di cui dire arrivi e uscite: nessuna, finche' non si sceglie. */
     persone: [],
     /* «Solo gli importanti» o «tutti», per l'assistente. */
@@ -421,6 +427,7 @@ export function inSilenzio(impostazioni, data) {
 export function vuoleLaVoce(imp, evento) {
   /* Le batterie da cambiare passano anche col riepilogo spento. */
   if (imp.eventi?.[evento.tipo] === false && !evento.sempre) return false;
+  if (SPENTE_DI_SERIE.includes(evento.tipo) && imp.eventi?.[evento.tipo] !== true) return false;
   if (evento.tipo === "suggerimenti" && imp.assistente === "importanti" && !evento.importante)
     return false;
   if (
@@ -525,6 +532,7 @@ export function personalizzataPulita(detta) {
  * (`app/lib/notifiche/dove_apre.dart`). */
 const SEZIONE_DI = Object.freeze({
   antifurto: "sicurezza",
+  ingresso: "sicurezza",
   allarmi: "sicurezza",
   inserimenti: "sicurezza",
   uscito: "sicurezza",
@@ -2062,7 +2070,15 @@ export class Notifiche {
       titolo: String(titolo || "").slice(0, 120),
       testo: String(testo || "").slice(0, 600),
       quando: evento.quando ?? this.adesso(),
-      scade: (evento.quando ?? this.adesso()) + VITA_DEI_TASTI,
+      /* Quanto vale: due ore, o il tempo che dice l'evento («Stai
+       * entrando»: il tempo d'ingresso). Con `conta`, il telefono mostra il
+       * conto alla rovescia fino a li'. */
+      scade:
+        (evento.quando ?? this.adesso()) +
+        (Number.isFinite(evento.vale) && evento.vale > 0
+          ? Math.min(evento.vale, VITA_DEI_TASTI)
+          : VITA_DEI_TASTI),
+      ...(evento.conta ? { conta: true } : {}),
       stile: stile === "elaborata" ? "e" : "s",
       /* «Muta» l'app non la offre alle urgenti (`notifiche_su_misura.dart`):
        * una rimasta scritta non fa arrivare il campanello senza suono. */
@@ -2088,6 +2104,8 @@ export class Notifiche {
         etichetta: String(una.parole?.[lingua] ?? una.parole?.it ?? una.id).slice(0, 30),
         ...(una.apre ? { apre: true } : {}),
         ...(una.numero ? { numero: una.numero } : {}),
+        /* Prima di premerlo il telefono chiede il volto o l'impronta. */
+        ...(una.guardia ? { guardia: true } : {}),
       })),
     };
     /* Una notifica troppo lunga si accorcia: prima il testo, poi le curve
@@ -2836,7 +2854,12 @@ export function esempioDi(tipo, adesso = Date.now(), opzioni = {}) {
 /* I tasti di un esempio: com'e' scritto quello vero, senza niente da fare.
  * Una prova non comanda la casa. */
 const soloEtichette = (azioni) =>
-  azioni.map((una) => ({ id: una.id, parole: una.parole, ...(una.apre ? { apre: true } : {}) }));
+  azioni.map((una) => ({
+    id: una.id,
+    parole: una.parole,
+    ...(una.apre ? { apre: true } : {}),
+    ...(una.guardia ? { guardia: true } : {}),
+  }));
 
 function unEsempio(tipo, adesso, opzioni = {}) {
   const curva = [
@@ -2965,6 +2988,19 @@ function unEsempio(tipo, adesso, opzioni = {}) {
           ["18:21", "Movimento · Cucina", "a"],
         ],
       });
+    case "ingresso":
+      /* Col conto alla rovescia, come una centrale che dice il suo tempo. */
+      return {
+        ...base,
+        urgenza: "urgente",
+        vale: 45 * 1000,
+        conta: true,
+        parole: paroleDellIngresso("Antifurto di casa", 45),
+        azioni: soloEtichette([
+          { id: "disinserisci", parole: { it: "Disinserisci", en: "Disarm" }, guardia: true },
+          tastoGuarda(),
+        ]),
+      };
     /* Quelle senza racconto: le parole e i tasti delle regole vere
      * (`sentinella.js`, `viaggi.js`), con una casa d'esempio. Niente nomi di
      * persone: «Persona 1». */

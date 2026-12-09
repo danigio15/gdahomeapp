@@ -138,11 +138,21 @@ class _StatoDellaNotifica extends State<SchermataDellaNotifica> {
 
   NotificaArrivata get _notifica => widget.tocco.notifica;
 
+  /// «Stai entrando»: il conto alla rovescia, un secondo alla volta.
+  Timer? _secondi;
+
   @override
   void initState() {
     super.initState();
     _immagine = widget.immagineIniziale;
     if (_immagine == null) unawaited(_cercaLImmagine());
+    if (_notifica.conta && widget.adesso == null) {
+      _secondi = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {});
+        if (!_notifica.valeAncora(DateTime.now())) _secondi?.cancel();
+      });
+    }
   }
 
   /* Prima quella della notifica; poi la scheda disegnata adesso; poi, per
@@ -196,6 +206,7 @@ class _StatoDellaNotifica extends State<SchermataDellaNotifica> {
   @override
   void dispose() {
     _ancora?.cancel();
+    _secondi?.cancel();
     super.dispose();
   }
 
@@ -283,20 +294,46 @@ class _StatoDellaNotifica extends State<SchermataDellaNotifica> {
                         ),
                       ),
                     ],
+                    if (_notifica.conta && vale) ...[
+                      const SizedBox(height: 14),
+                      Scheda(
+                        key: const Key('notifica-conta'),
+                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                        child: Text(
+                          restaPerDisinserire(
+                            _notifica.scade.difference(adesso),
+                          ),
+                          style: testi.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
                     if (tasti.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       if (!vale)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text(
-                            inLingua(
-                              it:
-                                  'È passato troppo tempo: i tasti di questa '
-                                  'notifica non valgono più.',
-                              en:
-                                  'Too much time has passed: this '
-                                  'notification\'s buttons no longer work.',
-                            ),
+                            _notifica.conta
+                                ? inLingua(
+                                    it:
+                                        'Il tempo per disinserire è finito: '
+                                        'guarda l\'antifurto in Sicurezza.',
+                                    en:
+                                        'The time to disarm is over: check '
+                                        'the alarm in Security.',
+                                  )
+                                : inLingua(
+                                    it:
+                                        'È passato troppo tempo: i tasti di '
+                                        'questa notifica non valgono più.',
+                                    en:
+                                        'Too much time has passed: this '
+                                        'notification\'s buttons no longer '
+                                        'work.',
+                                  ),
                             style: testi.bodySmall?.copyWith(
                               color: colori.onSurfaceVariant,
                             ),
@@ -630,4 +667,15 @@ class TestataDellaNotifica extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «Restano 0:23 per disinserire»: il tempo d'ingresso che resta.
+String restaPerDisinserire(Duration resta) {
+  final secondi = resta.isNegative ? 0 : (resta.inMilliseconds / 1000).ceil();
+  final scritto =
+      '${secondi ~/ 60}:${(secondi % 60).toString().padLeft(2, '0')}';
+  return inLingua(
+    it: 'Restano $scritto per disinserire',
+    en: '$scritto left to disarm',
+  );
 }

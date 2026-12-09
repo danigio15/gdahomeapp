@@ -728,6 +728,9 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Misure.io.accendi();
+    /* La stessa guardia per i tasti delle notifiche che la chiedono
+     * («Disinserisci» di «Stai entrando»). */
+    guardiaDeiTasti = _guardia;
     /* Gia' lette da `main`, di solito: allora non si rileggono, e il
      * lucchetto si decide subito. */
     _caricate = _impostazioni.caricate

@@ -36,6 +36,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../aggiornamento_obbligatorio.dart' show apriIlNegozio;
 import '../casa/collegamento.dart';
 import '../casa/la_finestra.dart';
+import '../casa/la_guardia.dart';
 import '../casa/lo_schermo.dart'
     show loSchermoApreIlCampanello, loSchermoChiudeIlCampanello;
 import '../notifiche/consegna.dart';
@@ -259,6 +260,17 @@ Future<bool> premiIlTasto(
 ) async {
   final messaggero = ScaffoldMessenger.maybeOf(context);
   if (postino == null) return false;
+  /* «Disinserisci» di «Stai entrando»: prima il volto o l'impronta. */
+  if (tasto.guardia &&
+      !await passaLaGuardia(
+        guardiaDeiTasti,
+        perche: inLingua(
+          it: 'Per disinserire l\'antifurto',
+          en: 'To disarm the alarm',
+        ),
+      )) {
+    return false;
+  }
   try {
     await postino.premi(tocco, tasto.id);
     messaggero?.showSnackBar(
