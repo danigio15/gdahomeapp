@@ -141,6 +141,12 @@ enum Sezione {
    * plancia, e la plancia nel browser c'e'. Solo per chi amministra Home
    * Assistant: lo decide il ponte. */
   aiutanti('mie', pronta: true),
+  /* Persone e permessi: chi entra in questa casa, con che ruolo, e gli
+   * ospiti col QR che scade (`schermate/persone.dart`). Solo per chi
+   * amministra, come Dispositivi e Aiutanti: lo decide il ponte
+   * (`ponte/src/le-persone.js`), che agli altri risponde no. C'e' anche nella
+   * webapp: il QR si fa inquadrare benissimo da uno schermo grande. */
+  persone('presenza', pronta: true),
   /* ─── Quelle che ci sono solo nell'app ────────────────────────────────
    *
    * Una voce vive **solo su Android e iOS**, e non nella webapp — con lei il
@@ -252,6 +258,10 @@ enum Sezione {
       en: 'GdAHome management',
     ),
     Sezione.aiutanti => inLingua(it: 'Aiutanti', en: 'Helpers'),
+    Sezione.persone => inLingua(
+      it: 'Persone e permessi',
+      en: 'People & permissions',
+    ),
     Sezione.zigbee => inLingua(it: 'Zigbee', en: 'Zigbee'),
     Sezione.automazioni => inLingua(it: 'Automazioni', en: 'Automations'),
     /* Il nome del prodotto, uguale nelle due lingue. */
@@ -316,7 +326,10 @@ enum Sezione {
   /// si mostrano proprio — vedi `vociDellaBarra` — e il ponte a quelle pagine
   /// risponde solo a chi amministra.
   bool get soloPerChiAmministra => switch (this) {
-    Sezione.dispositivi || Sezione.automazioni || Sezione.aiutanti => true,
+    Sezione.dispositivi ||
+    Sezione.automazioni ||
+    Sezione.aiutanti ||
+    Sezione.persone => true,
     _ => false,
   };
 

@@ -50,6 +50,7 @@ import 'assistenza.dart';
 import 'barra.dart';
 import 'console.dart';
 import 'cruscotto.dart';
+import 'persone.dart';
 import 'diagnostica.dart';
 import 'firma.dart';
 import 'menu.dart';
@@ -1005,6 +1006,12 @@ class _HomeState extends State<Home> {
                                  * della plancia, come le Automazioni. */
                                 Sezione.dispositivi => const SizedBox.shrink(),
                                 Sezione.aiutanti => const SizedBox.shrink(),
+                                /* Persone e permessi: chi entra, e gli
+                                 * ospiti col QR che scade. */
+                                Sezione.persone => SchermataDellePersone(
+                                  collegamento: collegamento,
+                                  visibile: _sezione == Sezione.persone,
+                                ),
                                 /* gdanav: si accende la prima volta che ci si
                            * entra, e poi resta acceso come le altre.
                            *

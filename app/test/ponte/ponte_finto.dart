@@ -317,6 +317,28 @@ class PonteFinto {
       });
       return;
     }
+    /* Persone e permessi (`ponte/src/le-persone.js`): l'elenco in
+     * [persone], gli inviti che si fanno e si tolgono qui in memoria. */
+    if (detto['type'] case final String t when t.startsWith('ponte/persone/')) {
+      chieste.add(detto);
+      final risposta = _persone(t, detto);
+      if (risposta case {'errore': final String codice}) {
+        _manda(presa, {
+          'id': id,
+          'type': 'result',
+          'success': false,
+          'error': {'code': codice, 'message': 'no'},
+        });
+        return;
+      }
+      _manda(presa, {
+        'id': id,
+        'type': 'result',
+        'success': true,
+        'result': risposta,
+      });
+      return;
+    }
     /* Le segnalazioni e la chat: quello che il ponte vero porta al
      * centralino, qui sta in memoria. */
     final tipo = detto['type'];
@@ -792,6 +814,74 @@ class PonteFinto {
   /// Automazioni.
   bool amministra = true;
   String ilCodiceDelCruscotto = '';
+
+  /* ─── Persone e permessi ─────────────────────────────────────────────── */
+
+  /// Quello che risponde `ponte/persone/elenco`: i telefoni, gli inviti e
+  /// gli utenti che possono stare dietro a un ospite.
+  final Map<String, dynamic> persone = {
+    'persone': <Map<String, dynamic>>[],
+    'inviti': <Map<String, dynamic>>[],
+    'utenti': <Map<String, dynamic>>[],
+    'ore': [4, 24, 72, 168],
+    'permessi': ['antifurto', 'serrature', 'telecamere'],
+    'invitiAlMassimo': 5,
+    'telefoniPerInvito': 4,
+  };
+
+  /// Il QR che la casa manda per un invito nuovo, gia' in base64.
+  String qrDellInvito = '';
+
+  Map<String, dynamic> _persone(String tipo, Map<String, dynamic> detto) {
+    if (!amministra) return {'errore': 'unauthorized'};
+    final inviti = persone['inviti'] as List<Map<String, dynamic>>;
+    final telefoni = persone['persone'] as List<Map<String, dynamic>>;
+    switch (tipo) {
+      case 'ponte/persone/elenco':
+        return {
+          ...persone,
+          'persone': List.of(telefoni),
+          'inviti': List.of(inviti),
+        };
+      case 'ponte/persone/invita':
+        if (inviti.length >= (persone['invitiAlMassimo'] as int)) {
+          return {'errore': 'troppi_inviti'};
+        }
+        final utente = (persone['utenti'] as List).cast<Map>().where(
+          (uno) => uno['id'] == detto['utente'],
+        );
+        if (utente.isEmpty) return {'errore': 'utente_sconosciuto'};
+        final ora = DateTime.now().millisecondsSinceEpoch;
+        final invito = {
+          'id': 'osp_${inviti.length + 1}',
+          'nome': detto['nome'],
+          'natoIl': ora,
+          'scadeIl': ora + (detto['ore'] as int) * 3600000,
+          'permessi': detto['permessi'],
+          'utente': utente.first['nome'],
+          'telefoni': 0,
+        };
+        inviti.insert(0, invito);
+        return {
+          'invito': invito,
+          'testo': 'gdahome|1|ospite||',
+          'png': qrDellInvito,
+        };
+      case 'ponte/persone/togli-invito':
+        final prima = inviti.length;
+        inviti.removeWhere((uno) => uno['id'] == detto['invito']);
+        return inviti.length == prima
+            ? {'errore': 'non_trovato'}
+            : {'tolto': true, 'usciti': 0};
+      case 'ponte/persone/stacca':
+        final prima = telefoni.length;
+        telefoni.removeWhere((uno) => uno['id'] == detto['dispositivo']);
+        return telefoni.length == prima
+            ? {'errore': 'non_trovato'}
+            : {'staccato': detto['dispositivo']};
+    }
+    return {'errore': 'unknown_command'};
+  }
 
   /* ─── La rete Zigbee (#54) ────────────────────────────────────────────── */
 
