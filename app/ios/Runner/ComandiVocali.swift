@@ -73,6 +73,26 @@ struct PortamiAlLavoro: AppIntent {
   }
 }
 
+/* «Antifurto»: apre la pagina dell'antifurto dell'app
+ * (`lib/schermate/l_antifurto.dart`, il link `gdahome://antifurto`) da Siri,
+ * dal Centro di Controllo (iOS 18, il controllo «Comando rapido») e dal tasto
+ * Azione. Non comanda niente da solo: inserire e disinserire, nella pagina,
+ * chiedono il volto o l'impronta. */
+@available(iOS 16.0, *)
+struct ApriLAntifurto: AppIntent {
+  static let title: LocalizedStringResource = "Alarm"
+  static let description = IntentDescription("Opens the alarm page of your home.")
+  static let openAppWhenRun = true
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    if let link = URL(string: "gdahome://antifurto") {
+      _ = await UIApplication.shared.open(link)
+    }
+    return .result()
+  }
+}
+
 @available(iOS 16.0, *)
 struct ComandiGdahome: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
@@ -91,6 +111,10 @@ struct ComandiGdahome: AppShortcutsProvider {
     AppShortcut(
       intent: AggiungiTappa(),
       phrases: ["Add a stop with \(.applicationName)"]
+    )
+    AppShortcut(
+      intent: ApriLAntifurto(),
+      phrases: ["Open the alarm in \(.applicationName)", "\(.applicationName) alarm"]
     )
   }
 }

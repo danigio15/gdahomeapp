@@ -4,3 +4,5 @@
 "Take me home with ${applicationName}" = "Portami a casa con ${applicationName}";
 "Take me to work with ${applicationName}" = "Portami al lavoro con ${applicationName}";
 "Add a stop with ${applicationName}" = "Aggiungi una tappa con ${applicationName}";
+"Open the alarm in ${applicationName}" = "Apri l'antifurto di ${applicationName}";
+"${applicationName} alarm" = "Antifurto di ${applicationName}";

@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
+import com.gdahome.gdahome.antifurto.LaScorciatoiaDellAntifurto
 import com.gdahome.gdahome.auto.IlNavigatoreInAuto
 import com.gdahome.gdahome.orologio.IlTramiteDellOrologio
 import com.gdahome.gdahome.rete.IlCustode
@@ -76,6 +77,8 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         LaCacheDeiDisegni.guarda(this)
         /* Prima che Flutter apra la cassaforte. */
         LaCassaforteSenzaErrori.sistema(this)
+        /* «Antifurto» tenendo premuta l'icona (`antifurto/`). */
+        LaScorciatoiaDellAntifurto.metti(this)
         motoreSuo =intent?.getBooleanExtra(MOTORE_SUO, false) == true
         riaperta = intent?.getBooleanExtra(RIAPERTA, false) == true
         if (IlNavigatoreInAuto.acceso(this) && !motoreSuo) evitaIlMotoreCheNonDisegna()

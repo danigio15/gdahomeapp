@@ -38,6 +38,13 @@ const String linkDelCollega = 'collega';
 /// (`salute/whoop/collegamento_whoop.dart`).
 const String linkDiWhoop = 'whoop';
 
+/// La pagina dell'antifurto: `gdahome://antifurto`. La aprono la piastrella
+/// delle impostazioni rapide di Android, la scorciatoia sull'icona e il
+/// comando «Antifurto» dell'iPhone (`schermate/l_antifurto.dart`). Non porta
+/// niente: apre la pagina, e inserire o disinserire chiede poi il volto o
+/// l'impronta. Un link da chiunque non comanda niente da solo.
+const String linkDellAntifurto = 'antifurto';
+
 /// Quello che c'era dentro un link.
 sealed class LinkLetto {
   const LinkLetto();
@@ -56,6 +63,11 @@ final class RitornoDaWhoop extends LinkLetto {
   final Uri link;
 }
 
+/// La pagina dell'antifurto.
+final class ApriLAntifurto extends LinkLetto {
+  const ApriLAntifurto();
+}
+
 /// Un link nostro, ma che non si legge: lo si dice, e non si fa niente.
 final class LinkIllegibile extends LinkLetto {
   const LinkIllegibile(this.spiegazione);
@@ -71,6 +83,10 @@ LinkLetto? leggiIlLink(Uri link) {
   if (link.scheme.toLowerCase() != schemaDeiLink) return null;
 
   if (link.host.toLowerCase() == linkDiWhoop) return RitornoDaWhoop(link);
+
+  if (link.host.toLowerCase() == linkDellAntifurto) {
+    return const ApriLAntifurto();
+  }
 
   if (link.host.toLowerCase() != linkDelCollega) {
     return LinkIllegibile(

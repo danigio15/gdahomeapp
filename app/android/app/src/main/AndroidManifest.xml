@@ -145,6 +145,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="gdahome" android:host="whoop" />
             </intent-filter>
+            <!-- La pagina dell'antifurto, `gdahome://antifurto`: la aprono la
+                 piastrella delle impostazioni rapide e la scorciatoia
+                 sull'icona (`antifurto/LaPiastrellaDellAntifurto.kt`). Non
+                 BROWSABLE: una pagina web non ha motivo di aprirla. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="gdahome" android:host="antifurto" />
+            </intent-filter>
             <!-- Il link lo legge l'app, non il navigatore di Flutter: acceso,
                  Flutter lo spingerebbe come una pagina («/collega?…») che non
                  esiste. -->
@@ -204,6 +213,18 @@
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.IOT" />
+            </intent-filter>
+        </service>
+        <!-- La piastrella «Antifurto» delle impostazioni rapide: apre la
+             pagina dell'antifurto, dopo aver sbloccato il telefono. -->
+        <service
+            android:name=".antifurto.LaPiastrellaDellAntifurto"
+            android:exported="true"
+            android:icon="@drawable/piastrella_antifurto"
+            android:label="@string/antifurto_piastrella"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
         <!-- L'orologio Wear OS: il telefono risponde ai tocchi dal polso anche

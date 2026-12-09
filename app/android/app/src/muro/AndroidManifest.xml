@@ -60,6 +60,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application>
+        <!-- La piastrella dell'antifurto e' del telefono: sul pannello
+             l'antifurto sta gia' sullo schermo. -->
+        <service
+            android:name="com.gdahome.gdahome.antifurto.LaPiastrellaDellAntifurto"
+            tools:node="remove" />
         <!-- La home che lo Shelly non toglie (`rete/LaCasa.kt`): GdAHome Muro
              proprietaria del pannello, e chi le chiede di fissare o lasciare
              la home (solo la shell dell'ADB o il sistema, col permesso DUMP). -->
