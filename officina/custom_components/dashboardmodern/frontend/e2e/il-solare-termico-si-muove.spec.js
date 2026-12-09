@@ -124,7 +124,8 @@ test("il passo viene dal ΔT vero, e il boiler in potenza dal modello", async ({
   await expect
     .poll(() => pagina.evaluate((n) => n.style.getPropertyValue("--dmx-cycle")))
     .toBe("0.6667s");
-  await expect(pagina).toHaveAttribute("data-dmx-boiler", "on");
+  /* 1800 W: oltre i mille scalda la resistenza, non la pompa di calore. */
+  await expect(pagina).toHaveAttribute("data-dmx-boiler", "resistenza");
   await expect
     .poll(() => inCorsa(page.locator("#page-boiler .dmx-element")))
     .toContain("dmxElement");

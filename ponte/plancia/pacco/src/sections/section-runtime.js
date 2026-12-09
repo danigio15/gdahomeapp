@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-FFG5QDJS.js";
+} from "../../chunk-JR5EH766.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-NRJ35SIG.js";
+} from "../../chunk-OAVQVYB6.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-RAULWPM7.js";
+} from "../../chunk-LE7A6XXC.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-3BYIG5V2.js";
+} from "../../chunk-YIBJ7CFJ.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-S52DISVT.js";
+} from "../../chunk-T7DGV4HN.js";
 import {
   pivotKey
 } from "../../chunk-6MG5IGTF.js";
@@ -32162,9 +32162,12 @@ function readableValue(entity2, states, locale3) {
   const number = Number.parseFloat(raw.replace(",", "."));
   if (Number.isFinite(number) && /^-?\d+([.,]\d+)?$/.test(raw))
     return { value: `${raw}${unit ? ` ${unit}` : ""}`, numeric: true, on: false };
+  const apertura = /^(door|window|opening|garage_door)$/i.test(
+    clean18(state194.attributes?.device_class) || clean18(entity2.device_class)
+  );
   if (/^(on|off)$/i.test(raw))
     return {
-      value: raw.toLowerCase() === "on" ? pick("Acceso", "On", locale3) : pick("Spento", "Off", locale3),
+      value: apertura ? raw.toLowerCase() === "on" ? pick("Aperto", "Open", locale3) : pick("Chiuso", "Closed", locale3) : raw.toLowerCase() === "on" ? pick("Acceso", "On", locale3) : pick("Spento", "Off", locale3),
       numeric: false,
       on: raw.toLowerCase() === "on"
     };
@@ -66027,6 +66030,7 @@ function statoInParole2(grezzo2, giaDetto) {
       });
   }
   if (/^(on|off)$/i.test(valore3)) return giaDetto;
+  if (/^-?\d+([.,]\d+)?$/.test(valore3)) return giaDetto;
   const fase = faseInParole(valore3, activeLocale());
   return fase?.label || giaDetto;
 }

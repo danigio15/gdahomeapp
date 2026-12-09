@@ -285,6 +285,8 @@ export function statoInParole(grezzo, giaDetto) {
       });
   }
   if (/^(on|off)$/i.test(valore)) return giaDetto;
+  /* Un numero non e' una fase: «-61» resta «-61 dBm», non diventa «61». */
+  if (/^-?\d+([.,]\d+)?$/.test(valore)) return giaDetto;
   const fase = faseInParole(valore, activeLocale());
   return fase?.label || giaDetto;
 }

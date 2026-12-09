@@ -454,22 +454,27 @@ for (const variant of PRIMARY) {
     ).toHaveCount(0);
     await expect(lista.locator(".dm-apde-integrazione")).toContainText("hOn");
     await expect(lista.locator(".dm-apde-integrazione")).toContainText("Hoover H-WASH 500");
-    /* L'oblo' non sta in nessuna casella della card: esce qui. */
-    await expect(
-      lista.locator('.dm-apde-pillola[data-dm-apde-entity="binary_sensor.lavatrice_door"]'),
-    ).toHaveCount(1);
+    /* L'oblo' non sta in nessuna casella della card: esce qui, in cima,
+     * e chiuso si dice «Chiuso», non «Spento». */
+    const oblo = lista.locator('[data-dm-apde-entity="binary_sensor.lavatrice_door"]');
+    await expect(oblo).toHaveCount(1);
+    await expect(oblo).toContainText(/Chiuso|Closed/);
     /* La pausa e' un interruttore vero, il programma un menu vero. */
-    await expect(
-      lista.locator(
-        '.dm-apde-comando[data-dm-apde-entity="switch.lavatrice_pause"] .dm-apde-tasto',
-      ),
-    ).toHaveText("ON");
-    const programma = lista.locator(
-      '.dm-apde-comando[data-dm-apde-entity="select.lavatrice_program"] select',
+    const pausa = lista.locator(
+      '.dm-apde-comando[data-dm-apde-entity="switch.lavatrice_pause"] [role="switch"]',
     );
-    await expect(programma).toHaveValue("eco_40_60");
-    await expect(programma.locator("option")).toHaveCount(3);
-    await programma.selectOption("cotton");
+    /* La levetta dice com'e', non cosa fa: la pausa e' spenta. */
+    await expect(pausa).toHaveAttribute("aria-checked", "false");
+    await expect(pausa).toContainText(/Spento|Off/);
+    /* Tre scelte corte: tasti uno accanto all'altro, non un menu a tendina. */
+    const programma = lista.locator(
+      '.dm-apde-comando[data-dm-apde-entity="select.lavatrice_program"] .dm-apde-scelta',
+    );
+    await expect(programma).toHaveCount(3);
+    await expect(programma.nth(0)).toHaveAttribute("aria-pressed", "true");
+    /* Il config e' ancora aperto dietro: il tocco arriva dritto al tasto. */
+    await programma.nth(1).dispatchEvent("click");
+    await expect(programma.nth(1)).toHaveAttribute("aria-pressed", "true");
     await expect
       .poll(() =>
         page.evaluate(() =>
