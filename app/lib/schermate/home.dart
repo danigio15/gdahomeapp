@@ -51,6 +51,7 @@ import 'barra.dart';
 import 'console.dart';
 import 'cruscotto.dart';
 import 'persone.dart';
+import 'valigia.dart';
 import 'diagnostica.dart';
 import 'firma.dart';
 import 'menu.dart';
@@ -1011,6 +1012,12 @@ class _HomeState extends State<Home> {
                                 Sezione.persone => SchermataDellePersone(
                                   collegamento: collegamento,
                                   visibile: _sezione == Sezione.persone,
+                                ),
+                                /* Backup e trasloco: la valigia nel
+                                 * telefono. */
+                                Sezione.valigia => SchermataDellaValigia(
+                                  collegamento: collegamento,
+                                  visibile: _sezione == Sezione.valigia,
                                 ),
                                 /* gdanav: si accende la prima volta che ci si
                            * entra, e poi resta acceso come le altre.

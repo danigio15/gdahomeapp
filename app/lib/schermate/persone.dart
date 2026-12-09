@@ -724,7 +724,7 @@ class _ModuloDellInvitoState extends State<ModuloDellInvito> {
     final utenti = widget.casa.utenti;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: QuantoCiSta(
+      child: _NelFoglio(
         quanto: 560,
         child: ListView(
           shrinkWrap: true,
@@ -875,7 +875,7 @@ class IlQrDellOspite extends StatelessWidget {
     final colori = Theme.of(context).colorScheme;
     final testi = Theme.of(context).textTheme;
     final invito = fatto.invito;
-    return QuantoCiSta(
+    return _NelFoglio(
       quanto: 520,
       child: ListView(
         shrinkWrap: true,
@@ -1067,4 +1067,24 @@ String _spiega(Object errore) {
     }
   }
   return spiegaLErrore(errore);
+}
+
+/// Un foglio che sale dal basso: alto quanto quello che ha dentro, e non piu'
+/// largo di [quanto]. `QuantoCiSta` mette in mezzo anche in altezza, e il
+/// foglio saliva fino in cima con il contenuto a meta'.
+class _NelFoglio extends StatelessWidget {
+  const _NelFoglio({required this.quanto, required this.child});
+
+  final double quanto;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: quanto),
+      child: child,
+    ),
+  );
 }

@@ -224,8 +224,10 @@ hassio_api: true
 # Tutte le chiamate del ponte al Supervisor, e perche' il ruolo di serie basta:
 #   /network/info, /core/info, /os/info, /host/info, /supervisor/info,
 #   /addons/<slug>/info        vie in `/info`: il ruolo di serie le apre
-#   /addons/self/info, /addons/self/options
+#   /addons/self/info, /addons/self/options, /addons/self/restart
 #                              le proprie: aperte a ogni add-on, senza ruolo
+#                              (il riavvio dopo aver aperto un backup,
+#                              `src/valigia.js`)
 #   /addons/<slug>/icon|logo   le icone: il Supervisor non guarda nemmeno il segno
 #
 # **Non rialzarlo senza un motivo scritto qui.** Una prova

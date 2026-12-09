@@ -67,6 +67,7 @@ import { LuciDiNatale } from "./le-luci-di-natale.js";
 import { ModiDellaCasa } from "./i-modi-della-casa.js";
 import { IlCitofono } from "./il-citofono.js";
 import { LePersone } from "./le-persone.js";
+import { disfaLaValigia, LaValigia, riavvioDalSupervisor } from "./valigia.js";
 import { Ospiti } from "./ospiti.js";
 import { invito } from "./invito.js";
 import { StoricoDelClima } from "./storico-del-clima.js";
@@ -86,6 +87,16 @@ const SPAZZINO_DELLA_PROVA = 60 * 1000;
 
 export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   const registro = apriIlRegistro(opzioni.registro);
+  /* Un backup aperto dall'app aspetta qui (`valigia.js`): i suoi file vanno
+   * al loro posto prima che nasca qualunque archivio, che altrimenti li
+   * riscriverebbe con quello che ha in memoria. */
+  if (opzioni.cartella) {
+    try {
+      disfaLaValigia(opzioni.cartella, registro);
+    } catch (errore) {
+      registro.attenzione(`il backup non si apre: ${errore?.message || errore}`);
+    }
+  }
   const casa = new Casa();
   const dispositivi = new Dispositivi({
     cartella: opzioni.cartella,
@@ -493,6 +504,21 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     scollega: (id) => ponte.scollega(id),
     invitoPer: async (codice) =>
       invito({ codice, indirizzi: ((await ritorno.cosaDire?.()) ?? {}).indirizzi ?? [] }),
+    registro,
+  });
+  /* Backup e trasloco (`valigia.js`): la valigia di GdAHome, chiusa con
+   * una parola, fatta e aperta dall'app di chi amministra. */
+  ponte.valigia = new LaValigia({
+    cartella: opzioni.cartella,
+    versione: opzioni.versione,
+    nomeDellaCasa: async () => {
+      try {
+        return (await casa.chiedi({ type: "get_config" }))?.location_name ?? "";
+      } catch (_errore) {
+        return "";
+      }
+    },
+    riavvia: riavvioDalSupervisor(),
     registro,
   });
   /* Gli aggiornamenti dei pannelli arrivano da soli: vedi `avviaIlGiro`. */

@@ -317,6 +317,28 @@ class PonteFinto {
       });
       return;
     }
+    /* Backup e trasloco (`ponte/src/valigia.js`): la valigia in
+     * [valigiaFinta], che si porta via e si riporta a pezzi. */
+    if (detto['type'] case final String t when t.startsWith('ponte/valigia/')) {
+      chieste.add(detto);
+      final risposta = _valigia(t, detto);
+      if (risposta case {'errore': final String codice}) {
+        _manda(presa, {
+          'id': id,
+          'type': 'result',
+          'success': false,
+          'error': {'code': codice, 'message': 'no'},
+        });
+        return;
+      }
+      _manda(presa, {
+        'id': id,
+        'type': 'result',
+        'success': true,
+        'result': risposta,
+      });
+      return;
+    }
     /* Persone e permessi (`ponte/src/le-persone.js`): l'elenco in
      * [persone], gli inviti che si fanno e si tolgono qui in memoria. */
     if (detto['type'] case final String t when t.startsWith('ponte/persone/')) {
@@ -814,6 +836,73 @@ class PonteFinto {
   /// Automazioni.
   bool amministra = true;
   String ilCodiceDelCruscotto = '';
+
+  /* ─── Backup e trasloco ──────────────────────────────────────────────── */
+
+  /// La valigia che la casa fa: byte qualunque, tagliati a pezzi da
+  /// [pezzoFinto].
+  List<int> valigiaFinta = List<int>.generate(2500, (i) => i % 256);
+
+  /// Quanto e' grande un pezzo qui: piccolo, perche' le prove vedano piu'
+  /// pezzi senza muovere mega.
+  int pezzoFinto = 1000;
+
+  /// Cosa c'e' nella valigia, come lo dice il ponte.
+  Map<String, dynamic> dentroLaValigia = {
+    'fattaIl': DateTime(2026, 12, 9, 18, 30).millisecondsSinceEpoch,
+    'versione': '2.0.0',
+    'casa': 'Casa',
+    'file': ['plancia.json', 'automazioni.json', 'energia-di-casa.json'],
+    'plance': 2,
+    'foto': 3,
+  };
+
+  /// La parola con cui la valigia si apre.
+  String parolaDellaValigia = 'una parola giusta';
+
+  /// Quello che e' arrivato con `porta`, pezzo per pezzo.
+  final List<int> valigiaArrivata = [];
+  bool valigiaAperta = false;
+
+  Map<String, dynamic> _valigia(String tipo, Map<String, dynamic> detto) {
+    if (!amministra) return {'errore': 'unauthorized'};
+    switch (tipo) {
+      case 'ponte/valigia/fai':
+        if ((detto['parola'] as String? ?? '').length < 8) {
+          return {'errore': 'parola_corta'};
+        }
+        return {
+          'riassunto': dentroLaValigia,
+          'lasciate': <String>[],
+          'byte': valigiaFinta.length,
+          'pezzi': (valigiaFinta.length / pezzoFinto).ceil(),
+        };
+      case 'ponte/valigia/pezzo':
+        final quale = detto['quale'] as int;
+        final da = quale * pezzoFinto;
+        final a = (da + pezzoFinto).clamp(0, valigiaFinta.length);
+        return {
+          'quale': quale,
+          'dati': base64Encode(valigiaFinta.sublist(da, a)),
+        };
+      case 'ponte/valigia/porta':
+        if (detto['quale'] == 0) valigiaArrivata.clear();
+        valigiaArrivata.addAll(base64Decode(detto['dati'] as String));
+        return {'arrivati': (detto['quale'] as int) + 1, 'di': detto['di']};
+      case 'ponte/valigia/guarda':
+        if (detto['parola'] != parolaDellaValigia) {
+          return {'errore': 'parola_sbagliata'};
+        }
+        return dentroLaValigia;
+      case 'ponte/valigia/apri':
+        if (detto['parola'] != parolaDellaValigia) {
+          return {'errore': 'parola_sbagliata'};
+        }
+        valigiaAperta = true;
+        return {'riassunto': dentroLaValigia, 'riavvio': true};
+    }
+    return {'errore': 'unknown_command'};
+  }
 
   /* ─── Persone e permessi ─────────────────────────────────────────────── */
 

@@ -89,10 +89,26 @@ void main() {
           );
           expect(suoi, contains(una), reason: '$una a chi amministra');
         }
-        expect(suoi.length - altri.length, sue.length);
+        /* E Backup e trasloco, che e' di chi amministra ma solo nell'app. */
+        expect(suoi.toSet().difference(altri.toSet()), {
+          ...sue,
+          if (nellApp) Sezione.valigia,
+        });
       }
     },
   );
+
+  test('Backup e trasloco: di chi amministra, e solo nell\'app', () {
+    /* La valigia la porta il telefono: nel browser non c'e' dove tenerla. */
+    expect(Sezione.valigia.soloNellApp, isTrue);
+    expect(Sezione.valigia.soloPerChiAmministra, isTrue);
+    expect(vociDellaBarra(chiAmministra: true), contains(Sezione.valigia));
+    expect(vociDellaBarra(), isNot(contains(Sezione.valigia)));
+    expect(
+      vociDellaBarra(chiAmministra: true, nellApp: false),
+      isNot(contains(Sezione.valigia)),
+    );
+  });
 
   test(
     'senza Premium le voci col lucchetto ci sono sempre, in casa e fuori',

@@ -589,6 +589,17 @@ class Collegamento {
       if (!this.chiuso) this.presa.manda(JSON.stringify(detta));
       return;
     }
+    /* Backup e trasloco (`valigia.js`): solo chi amministra. */
+    const valigia = this.ponte.valigia;
+    if (valigia?.riconosce?.(detto.type)) {
+      valigia
+        .rispondi(detto, { amministra: this._amministra() })
+        .catch(() => no(detto.id ?? null, "ponte_valigia", "non ha funzionato"))
+        .then((detta) => {
+          if (!this.chiuso) this.presa.manda(JSON.stringify(detta));
+        });
+      return;
+    }
     /* Persone e permessi (`le-persone.js`): chi amministra lo dice questo
      * filo, e per staccare un telefono serve sapere qual e' il proprio. */
     const persone = this.ponte.persone;

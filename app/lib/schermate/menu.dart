@@ -147,6 +147,11 @@ enum Sezione {
    * (`ponte/src/le-persone.js`), che agli altri risponde no. C'e' anche nella
    * webapp: il QR si fa inquadrare benissimo da uno schermo grande. */
   persone('presenza', pronta: true),
+  /* Backup e trasloco: la valigia di GdAHome, chiusa con una parola e tenuta
+   * nel telefono (`schermate/valigia.dart`, `ponte/src/valigia.js`). Solo
+   * per chi amministra, e **solo nell'app**: la valigia la porta il
+   * telefono, e nel browser una cartella dove tenerla non c'e'. */
+  valigia('backup', pronta: true, soloNellApp: true),
   /* ─── Quelle che ci sono solo nell'app ────────────────────────────────
    *
    * Una voce vive **solo su Android e iOS**, e non nella webapp — con lei il
@@ -262,6 +267,7 @@ enum Sezione {
       it: 'Persone e permessi',
       en: 'People & permissions',
     ),
+    Sezione.valigia => inLingua(it: 'Backup e trasloco', en: 'Backup & move'),
     Sezione.zigbee => inLingua(it: 'Zigbee', en: 'Zigbee'),
     Sezione.automazioni => inLingua(it: 'Automazioni', en: 'Automations'),
     /* Il nome del prodotto, uguale nelle due lingue. */
@@ -329,7 +335,8 @@ enum Sezione {
     Sezione.dispositivi ||
     Sezione.automazioni ||
     Sezione.aiutanti ||
-    Sezione.persone => true,
+    Sezione.persone ||
+    Sezione.valigia => true,
     _ => false,
   };
 
