@@ -8769,4 +8769,6 @@ export default Object.freeze({
   "Coming home by navigator": "Regreso con el navegador",
   "How early": "Cuánto antes",
   "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "Con el navegador de la app GdAHome rumbo a casa — en el móvil, Android Auto o CarPlay — la casa hace la regla del regreso unos minutos antes de que llegues, y enciende el clima si está apagado. La verja sigue siendo un botón y la alarma no se toca. Si ya hay alguien en casa no hace nada. Se necesita la zona Casa de Home Assistant.",
+  "At a time you choose: lights off, shutters down, climate lower": "A la hora que elijas: luces apagadas, persianas bajadas, clima más bajo",
+  "Good night": "Buenas noches",
 });

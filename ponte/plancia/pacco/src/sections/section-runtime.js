@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-ACMFNZDV.js";
+} from "../../chunk-GNV3FOCQ.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-OV56DFCK.js";
+} from "../../chunk-AMWS4U5P.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-ZHKZWO3U.js";
+} from "../../chunk-S6MIHCOD.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-P5BBJHX2.js";
+} from "../../chunk-VJEH6P2Z.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-WGCGR7A2.js";
+} from "../../chunk-7FPCKLO4.js";
 import {
   pivotKey
-} from "../../chunk-47AXFQQK.js";
+} from "../../chunk-YMI7NDXZ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -83676,6 +83676,15 @@ var MODELLI = () => [
     )
   ],
   [
+    "buonanotte",
+    "notte",
+    t("Buonanotte", "Good night"),
+    t(
+      "A un'ora che scegli: luci spente, tapparelle giù, clima più basso",
+      "At a time you choose: lights off, shutters down, climate lower"
+    )
+  ],
+  [
     "bentornato",
     "home",
     t("Bentornato a casa", "Welcome home"),
@@ -83841,6 +83850,30 @@ function bozzaDelModello(chiave2) {
         ...clima ? [{ tipo: "clima", entita: [clima], modo: "spegni" }] : []
       ]
     };
+  if (chiave2 === "buonanotte") {
+    const tapparelle = opzioni("tapparella").slice(0, 8).map(([e]) => e);
+    return {
+      ...base,
+      nome: t("Buonanotte", "Good night"),
+      quando: {
+        tipo: "orario",
+        ore: ["23:30"],
+        sole: "",
+        scarto: 0,
+        giorni: [true, true, true, true, true, true, true]
+      },
+      allora: [
+        ...opzioni("luce").length ? [
+          {
+            tipo: "spegni",
+            entita: opzioni("luce").slice(0, 8).map(([e]) => e)
+          }
+        ] : [],
+        ...tapparelle.length ? [{ tipo: "tapparella", entita: tapparelle, modo: "chiudi" }] : [],
+        ...clima ? [{ tipo: "clima", entita: clima, modo: "temperatura", gradi: 18 }] : []
+      ]
+    };
+  }
   if (chiave2 === "bentornato")
     return {
       ...base,

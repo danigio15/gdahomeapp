@@ -2067,6 +2067,15 @@ const MODELLI = () => [
     ),
   ],
   [
+    "buonanotte",
+    "notte",
+    t("Buonanotte", "Good night"),
+    t(
+      "A un'ora che scegli: luci spente, tapparelle giù, clima più basso",
+      "At a time you choose: lights off, shutters down, climate lower",
+    ),
+  ],
+  [
     "bentornato",
     "home",
     t("Bentornato a casa", "Welcome home"),
@@ -2250,6 +2259,36 @@ function bozzaDelModello(chiave) {
         ...(clima ? [{ tipo: "clima", entita: [clima], modo: "spegni" }] : []),
       ],
     };
+  if (chiave === "buonanotte") {
+    const tapparelle = opzioni("tapparella")
+      .slice(0, 8)
+      .map(([e]) => e);
+    return {
+      ...base,
+      nome: t("Buonanotte", "Good night"),
+      quando: {
+        tipo: "orario",
+        ore: ["23:30"],
+        sole: "",
+        scarto: 0,
+        giorni: [true, true, true, true, true, true, true],
+      },
+      allora: [
+        ...(opzioni("luce").length
+          ? [
+              {
+                tipo: "spegni",
+                entita: opzioni("luce")
+                  .slice(0, 8)
+                  .map(([e]) => e),
+              },
+            ]
+          : []),
+        ...(tapparelle.length ? [{ tipo: "tapparella", entita: tapparelle, modo: "chiudi" }] : []),
+        ...(clima ? [{ tipo: "clima", entita: clima, modo: "temperatura", gradi: 18 }] : []),
+      ],
+    };
+  }
   if (chiave === "bentornato")
     return {
       ...base,

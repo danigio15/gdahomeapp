@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-WGCGR7A2.js";
+} from "./chunk-7FPCKLO4.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -5391,6 +5391,16 @@ var OGGETTI = Object.freeze({
     <path d="M12.4 22.6h7.2v1.6a2 2 0 0 1-2 2h-3.2a2 2 0 0 1-2-2Z" fill="url(#dmoLuceG)"/>
     <path d="M13.4 24.6h5.2" stroke="#fff" stroke-opacity=".45" stroke-width="1.1"/>
     <path d="M12.6 7.4a6 6 0 0 0-2.2 4.2" stroke="#fff" stroke-opacity=".8" stroke-width="1.7" fill="none" stroke-linecap="round"/>`,
+  /* La luna: falce dorata e due stelle, per la buonanotte della casa. */
+  notte: `<defs>
+      <linearGradient id="dmoLuna" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fef3c7"/><stop offset=".55" stop-color="#fbbf24"/>
+        <stop offset="1" stop-color="#d97706"/></linearGradient></defs>
+    ${OMBRA(15, 28.4, 7)}
+    <path d="M18.4 4.2a11.4 11.4 0 1 0 9.4 16.2A9.4 9.4 0 0 1 18.4 4.2Z" fill="url(#dmoLuna)"/>
+    <path d="M10.4 9.2a8.6 8.6 0 0 0-2 6.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="m24 5 .9 2.1 2.1.9-2.1.9L24 11l-.9-2.1-2.1-.9 2.1-.9Z" fill="#fde68a"/>
+    <path d="m27.6 13 .5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5Z" fill="#fef3c7"/>`,
   /* Il fiocco: sei bracci di ghiaccio e il cuore chiaro nel mezzo. */
   clima: `<defs>
       <linearGradient id="dmoGelo" x1="0" y1="0" x2="1" y2="1">

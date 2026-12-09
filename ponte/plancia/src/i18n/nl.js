@@ -8754,4 +8754,6 @@ export default Object.freeze({
   "Coming home by navigator": "Thuiskomst met de navigatie",
   "How early": "Hoe vroeg",
   "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "Met de navigatie van de GdAHome-app op weg naar huis — op de telefoon, Android Auto of CarPlay — voert het huis de thuiskomstregel een paar minuten voor je aankomst uit en zet het klimaat aan als het uit staat. Het hek blijft een knop en het alarm wordt niet aangeraakt. Is er al iemand thuis, dan gebeurt er niets. De zone Thuis van Home Assistant is nodig.",
+  "At a time you choose: lights off, shutters down, climate lower": "Op een tijd die jij kiest: lampen uit, rolluiken omlaag, klimaat lager",
+  "Good night": "Welterusten",
 });

@@ -8703,4 +8703,6 @@ export default Object.freeze({
   "Coming home by navigator": "नेविगेटर से घर वापसी",
   "How early": "कितना पहले",
   "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "GdAHome ऐप के नेविगेटर से घर जाते समय — फ़ोन, Android Auto या CarPlay पर — घर आपके पहुँचने से कुछ मिनट पहले वापसी का नियम चलाता है, और क्लाइमेट बंद हो तो चालू करता है। गेट एक बटन ही रहता है और अलार्म को छुआ नहीं जाता। अगर घर में पहले से कोई है तो कुछ नहीं होता। Home Assistant का होम ज़ोन ज़रूरी है।",
+  "At a time you choose: lights off, shutters down, climate lower": "आपके चुने समय पर: लाइटें बंद, शटर नीचे, क्लाइमेट कम",
+  "Good night": "शुभ रात्रि",
 });

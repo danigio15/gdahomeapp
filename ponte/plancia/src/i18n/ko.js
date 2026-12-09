@@ -8690,4 +8690,6 @@ export default Object.freeze({
   "Coming home by navigator": "내비로 귀가",
   "How early": "얼마나 일찍",
   "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "GdAHome 앱의 내비로 집에 가는 중이면(휴대폰, Android Auto 또는 CarPlay) 도착 몇 분 전에 집이 귀가 규칙을 실행하고, 냉난방이 꺼져 있으면 켭니다. 대문은 버튼으로 남고 경보는 건드리지 않습니다. 이미 집에 누가 있으면 아무것도 하지 않습니다. Home Assistant의 집 구역이 필요합니다.",
+  "At a time you choose: lights off, shutters down, climate lower": "원하는 시간에: 조명 끄기, 셔터 내리기, 냉난방 낮추기",
+  "Good night": "잘 자요",
 });

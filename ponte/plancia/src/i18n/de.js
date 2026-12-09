@@ -8782,4 +8782,6 @@ export default Object.freeze({
   "Coming home by navigator": "Heimkehr mit dem Navi",
   "How early": "Wie früh",
   "With the GdAHome app's navigator heading home — on the phone, Android Auto or CarPlay — the home does the coming-home rule a few minutes before you arrive, and turns the climate on if it is off. The gate stays a button and the alarm is not touched. If someone is already home it does nothing. Home Assistant's Home zone is needed.": "Mit dem Navi der GdAHome-App auf dem Heimweg — auf dem Handy, mit Android Auto oder CarPlay — führt das Zuhause die Heimkehr-Regel ein paar Minuten vor deiner Ankunft aus und schaltet das Klima ein, wenn es aus ist. Das Tor bleibt eine Taste und die Alarmanlage wird nicht angerührt. Ist schon jemand zu Hause, passiert nichts. Die Zone Zuhause von Home Assistant wird benötigt.",
+  "At a time you choose: lights off, shutters down, climate lower": "Zu einer Uhrzeit deiner Wahl: Licht aus, Rollläden runter, Klima niedriger",
+  "Good night": "Gute Nacht",
 });
