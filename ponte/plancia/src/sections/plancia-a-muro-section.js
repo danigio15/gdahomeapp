@@ -6465,14 +6465,18 @@ function misura(nodo, muro) {
  *
  * «Sfrutta al massimo lo spazio che c'e' a sinistra: da un 4 pollici a un 15
  * gli spazi aumentano di tanto. Mantieni il nome scritto fin dove possibile,
- * poi diventano icone.» Quattro gradini, dal piu' largo: tutti i nomi; il
+ * poi diventano icone.» Cinque gradini, dal piu' largo: tutti i nomi; tutti
+ * i nomi con le linguette strette (`mu-fitte`); il
  * nome solo della pagina aperta (`mu-molte`); solo i disegni (`mu-icone`);
  * i disegni stretti uno all'altro (`mu-minime`), per il NSPanel da 4 pollici
  * dove il nome intero della stanza e l'ora piena non ci stavano. Si
  * prova dal primo e ci si ferma al primo che ci sta: la fila si stringe nello
  * spazio fra il titolo e l'ora, e se il contenuto e' piu' largo di lei non ci
  * sta. */
-const GRADINI_DELLE_LINGUETTE = ["", "mu-molte", "mu-icone", "mu-minime"];
+/* `mu-fitte` prima di tutto: le linguette si stringono e tengono il nome.
+ * Su un 15 pollici con cinque pagine mancavano una ventina di pixel, e
+ * passavano alle icone con mezza testa vuota. */
+const GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-minime"];
 /* L'ultima misura, e di cosa. Misurare vuol dire far ricalcolare al browser
  * la pagina intera, fino a tre volte: su un pannello da quattro pollici era
  * un pezzo grosso di ogni ridisegno, e a ogni giro — l'ora che cambia, una
@@ -6545,19 +6549,28 @@ function adattaLeLinguette(nodo) {
     return;
   }
   linguette.minimo = "";
-  if (nome) {
+  /* Il posto del nome e' quello del suo testo intero, misurato col carattere
+   * che ha adesso: la testa stretta lo rimpicciolisce, e un minimo preso
+   * prima restava piu' largo del nome di una quindicina di pixel — quelli che
+   * sul NSPanel spingevano l'ora fuori dalla testa. */
+  const tienIlNome = () => {
+    if (!nome) return;
     const massimo = Number.parseFloat(getComputedStyle(nome).maxWidth);
     const testo = larghezzaDelTesto(nome);
     const pieno = Number.isFinite(massimo) ? Math.min(testo, massimo) : testo;
     linguette.minimo = `${Math.ceil(pieno)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette.minimo);
-  }
+  };
+  tienIlNome();
   linguette.chiave = chiave;
   for (const gradino of GRADINI_DELLE_LINGUETTE) {
     fila.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
     if (gradino) fila.classList.add(gradino);
     /* All'ultimo gradino si stringono anche gli spazi della testa. */
-    classeSeCambia(testa, "mu-stretta", gradino === "mu-minime");
+    const stretta = gradino === "mu-minime";
+    const cambia = stretta !== testa.classList.contains("mu-stretta");
+    classeSeCambia(testa, "mu-stretta", stretta);
+    if (cambia) tienIlNome();
     linguette.gradino = gradino;
     if (testa.scrollWidth <= testa.clientWidth + 1) break;
   }
@@ -8952,6 +8965,8 @@ ${MURO} .mu-fitta .mu-comandi{gap:8px}
 ${MURO} .mu-fitta .mu-seg>button{height:52px;font-size:14px;gap:4px;padding:0 4px}
 ${MURO} .mu-fitta .mu-osw,${MURO} .mu-fitta .mu-tessera.grande .mu-osw{font-size:28px}
 ${MURO} .mu-pagine.mu-molte button{padding:10px 12px}
+${MURO} .mu-pagine.mu-fitte{gap:2px}
+${MURO} .mu-pagine.mu-fitte button{padding:10px 10px;gap:6px}
 ${MURO} .mu-pag-ambienti,${MURO} .mu-pag-telecamere,${MURO} .mu-pag-energia,${MURO} .mu-pag-tapparelle{grid-template-rows:auto 1fr}
 ${MURO} .mu-ambiente .mu-target{margin-top:auto;flex-wrap:wrap}
 ${MURO} .mu-cam{padding:8px}

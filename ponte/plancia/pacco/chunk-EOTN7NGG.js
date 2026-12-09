@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-NQWM6S7B.js";
+} from "./chunk-CCZBSZ4A.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-YIXGB5DC.js";
+} from "./chunk-PXDGCD6E.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -40686,7 +40686,7 @@ function misura2(nodo, muro) {
   if (dentro2.style.width !== largo) dentro2.style.width = largo;
   if (dentro2.style.height !== alto) dentro2.style.height = alto;
 }
-var GRADINI_DELLE_LINGUETTE = ["", "mu-molte", "mu-icone", "mu-minime"];
+var GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-minime"];
 var linguette2 = { chiave: "", gradino: "", minimo: "" };
 var MISURE_DELLE_LINGUETTE = /* @__PURE__ */ new Map();
 var MISURE_TENUTE = 32;
@@ -40729,18 +40729,23 @@ function adattaLeLinguette(nodo) {
     return;
   }
   linguette2.minimo = "";
-  if (nome) {
+  const tienIlNome = () => {
+    if (!nome) return;
     const massimo = Number.parseFloat(getComputedStyle(nome).maxWidth);
     const testo3 = larghezzaDelTesto(nome);
     const pieno = Number.isFinite(massimo) ? Math.min(testo3, massimo) : testo3;
     linguette2.minimo = `${Math.ceil(pieno)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette2.minimo);
-  }
+  };
+  tienIlNome();
   linguette2.chiave = chiave;
   for (const gradino of GRADINI_DELLE_LINGUETTE) {
     fila2.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
     if (gradino) fila2.classList.add(gradino);
-    classeSeCambia(testa2, "mu-stretta", gradino === "mu-minime");
+    const stretta = gradino === "mu-minime";
+    const cambia = stretta !== testa2.classList.contains("mu-stretta");
+    classeSeCambia(testa2, "mu-stretta", stretta);
+    if (cambia) tienIlNome();
     linguette2.gradino = gradino;
     if (testa2.scrollWidth <= testa2.clientWidth + 1) break;
   }
@@ -42649,6 +42654,8 @@ ${MURO} .mu-fitta .mu-comandi{gap:8px}
 ${MURO} .mu-fitta .mu-seg>button{height:52px;font-size:14px;gap:4px;padding:0 4px}
 ${MURO} .mu-fitta .mu-osw,${MURO} .mu-fitta .mu-tessera.grande .mu-osw{font-size:28px}
 ${MURO} .mu-pagine.mu-molte button{padding:10px 12px}
+${MURO} .mu-pagine.mu-fitte{gap:2px}
+${MURO} .mu-pagine.mu-fitte button{padding:10px 10px;gap:6px}
 ${MURO} .mu-pag-ambienti,${MURO} .mu-pag-telecamere,${MURO} .mu-pag-energia,${MURO} .mu-pag-tapparelle{grid-template-rows:auto 1fr}
 ${MURO} .mu-ambiente .mu-target{margin-top:auto;flex-wrap:wrap}
 ${MURO} .mu-cam{padding:8px}
