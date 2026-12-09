@@ -98,6 +98,10 @@ function laPaginaDiHomeAssistant(apertura = "/local/gdahome/apri.html?addon=gdah
     language: "it",
     auth: { data: { access_token: ${JSON.stringify(GETTONE_DEL_PANNELLO)} } },
     callWS(m) {
+      /* Una Home Assistant di prima della 2026.12: i comandi nuovi
+       * dell'ingresso non li conosce, e lo dice. */
+      if (String(m.type).startsWith("supervisor/ingress/"))
+        return Promise.reject({ code: "unknown_command", message: "Unknown command." });
       if (m.type !== "supervisor/api") return Promise.resolve(null);
       const via = String(m.endpoint).replace(/^\\/addons\\/[^/]+\\/info$/, "/addons/gdahome/info");
       return Promise.resolve(risposte[via] || {});

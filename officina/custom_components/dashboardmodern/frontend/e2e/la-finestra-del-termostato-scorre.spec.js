@@ -231,13 +231,18 @@ for (const tel of TELEFONI) {
       const prima = await finestra.evaluate((f) => f.scrollTop);
       const box = await finestra.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
-      /* Due giri di rotella: la finestra rifatta, con le fasce su due righe
-       * sul telefono, e' piu' lunga di duemila punti. */
-      await page.mouse.wheel(0, 2000);
-      await page.waitForTimeout(200);
-      await page.mouse.wheel(0, 2000);
-      await page.waitForTimeout(300);
-      const dopo = await finestra.evaluate((f) => f.scrollTop);
+      /* La rotella finche' la finestra arriva in fondo: rifatta, con le fasce
+       * su due righe sul telefono, e' lunga piu' di quattromila punti. */
+      let dopo = prima;
+      for (let giro = 0; giro < 8; giro += 1) {
+        await page.mouse.wheel(0, 2000);
+        await page.waitForTimeout(250);
+        dopo = await finestra.evaluate((f) => f.scrollTop);
+        const inFondo = await finestra.evaluate(
+          (f) => f.scrollTop >= f.scrollHeight - f.clientHeight - 1,
+        );
+        if (inFondo) break;
+      }
       expect(dopo).toBeGreaterThan(prima);
       expect(await eSottoIlDito(page, "#clima-popup-overlay [data-dm-prg-salva]")).toBe("si");
     });

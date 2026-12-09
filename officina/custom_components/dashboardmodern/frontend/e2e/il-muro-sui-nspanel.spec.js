@@ -35,22 +35,32 @@ test.describe("NSPanel Pro 86", () => {
   test("il nome della stanza resta intero e l'ora dentro la testa", async ({ page }, testInfo) => {
     await apriLaCasaAMuro(page, testInfo, { muro: MURO_DI_PROVA });
     await pronta(page);
-    const misure = await page.evaluate(() => {
-      const m = document.querySelector("#dm-muro");
-      const tit = m.querySelector(".mu-tit");
-      const testa = m.querySelector(".mu-testa").getBoundingClientRect();
-      const testo = (nodo) => {
-        const r = document.createRange();
-        r.selectNodeContents(nodo);
-        return r.getBoundingClientRect();
-      };
-      return {
-        titolo: testo(tit).width,
-        posto: tit.getBoundingClientRect().width,
-        ora: testo(m.querySelector(".mu-ora")).right,
-        bordo: testa.right,
-      };
-    });
+    /* Le misure si prendono a testa ferma: sotto carico il ridisegno coi
+     * caratteri arrivati puo' tardare oltre i trecento millesimi di `pronta`. */
+    const leMisure = () =>
+      page.evaluate(() => {
+        const m = document.querySelector("#dm-muro");
+        const tit = m.querySelector(".mu-tit");
+        const testa = m.querySelector(".mu-testa").getBoundingClientRect();
+        const testo = (nodo) => {
+          const r = document.createRange();
+          r.selectNodeContents(nodo);
+          return r.getBoundingClientRect();
+        };
+        return {
+          titolo: testo(tit).width,
+          posto: tit.getBoundingClientRect().width,
+          ora: testo(m.querySelector(".mu-ora")).right,
+          bordo: testa.right,
+        };
+      });
+    await expect
+      .poll(async () => {
+        const m = await leMisure();
+        return m.ora <= m.bordo && m.titolo <= m.posto + 0.01;
+      })
+      .toBe(true);
+    const misure = await leMisure();
     /* Il testo intero sta nel suo posto: niente puntini. Al decimo di pixel:
      * prima mancavano 0,14 pixel (116,70 di testo in 116,56 di posto), e
      * tanto basta al browser per mettere i puntini. */

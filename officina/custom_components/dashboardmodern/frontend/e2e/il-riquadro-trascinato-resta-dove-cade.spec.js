@@ -54,21 +54,31 @@ async function inModifica(page, pagina) {
   await expect(page.locator(`#page-${pagina} [data-dm-disp-tipo="riquadri"]`)).toBeVisible();
 }
 
-/* Il punto in cui posare: dentro la parte visibile del riquadro d'arrivo. */
+/* Il punto in cui posare: nel quarto alto della parte visibile del riquadro
+ * d'arrivo. Il riquadro cade dove cade il SUO centro, non il puntatore: con
+ * la maniglia in cima a un riquadro basso e un riquadro d'arrivo alto (le
+ * carte 2.0), posare a meta' di quello d'arrivo lascia il centro sotto il suo,
+ * e non si sposta niente — come per chi lo fa col dito. */
 async function dentro(page, locator) {
   const b = await locator.boundingBox();
   const alto = Math.max(b.y, 80);
   const basso = Math.min(b.y + b.height, page.viewportSize().height - 120);
-  return { x: b.x + Math.min(b.width / 2, 260), y: (alto + basso) / 2 };
+  return { x: b.x + Math.min(b.width / 2, 260), y: alto + (basso - alto) / 4 };
 }
 
-async function colMouse(page, da, a) {
+/* `tieni`: quanti millesimi restare fermi all'arrivo, muovendosi di un
+ * niente, perche' al bordo dello schermo la pagina scorra da sola. */
+async function colMouse(page, da, a, tieni = 0) {
   await page.mouse.move(da.x, da.y);
   await page.mouse.down();
   await page.waitForTimeout(120);
   for (let i = 1; i <= 24; i += 1) {
     await page.mouse.move(da.x + ((a.x - da.x) * i) / 24, da.y + ((a.y - da.y) * i) / 24);
     await page.waitForTimeout(16);
+  }
+  for (let t = 0; t < tieni; t += 50) {
+    await page.mouse.move(a.x + ((t / 50) % 2), a.y);
+    await page.waitForTimeout(50);
   }
   await page.waitForTimeout(150);
   await page.mouse.up();
@@ -201,10 +211,14 @@ test.describe("sul computer", () => {
       window.scrollBy(0, r.top - (window.innerHeight - 240));
     });
     const m = await maniglia.boundingBox();
+    /* Il riquadro preso e' piu' alto dello schermo: il suo centro passa sopra
+     * quello del primo solo se la pagina scorre. Si tiene il puntatore vicino
+     * al bordo alto, come si fa col dito. */
     await colMouse(
       page,
       { x: m.x + m.width / 2, y: m.y + m.height / 2 },
-      await dentro(page, page.locator(`#page-sport [data-dm-disp-voce="${prima[0]}"]`)),
+      { x: m.x + 200, y: 40 },
+      2500,
     );
     await expect
       .poll(() => riquadri(page, "sport"))
