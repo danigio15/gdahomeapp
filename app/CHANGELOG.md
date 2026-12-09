@@ -8,6 +8,55 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.0
+
+_GdAHome 2.0: la casa più sicura, più tua e da portare con te. Le novità
+della plancia (nuovo aspetto, Energia 2.0, automazioni facili, pannello a
+muro) arrivano con l'add-on 2.0.0._
+
+- **Antifurto, una pagina sua.** Lo stato di ogni centrale (spento,
+  inserito, in passaggio, scattato) coi tasti per inserirla nei modi che sa
+  fare o disinserirla, sempre dietro il volto o l'impronta, e col codice
+  quando la centrale lo chiede. Sotto, l'ultima volta che la casa ha fatto
+  qualcosa da sola. Ci si arriva anche dalla piastrella delle impostazioni
+  rapide di Android, tenendo premuta l'icona, e su iPhone da Siri e dai
+  Comandi rapidi (anche nel Centro di Controllo).
+- **«Stai entrando: disinserisci».** Quando la centrale comincia a contare
+  il tempo d'ingresso arriva una notifica col tempo che resta, e
+  «Disinserisci» si preme dopo il volto o l'impronta. È spenta di serie: si
+  accende nelle notifiche.
+- **«Chiama», se scatta l'antifurto.** Nelle notifiche si può scrivere un
+  numero (la vigilanza, un vicino): nella notifica dell'antifurto scattato
+  compare «Chiama», e il telefono apre il compositore con quel numero. Vale
+  solo per quel telefono.
+- **Persone e permessi.** Chi amministra vede i telefoni della casa divisi
+  per ruolo (amministratori, famiglia, ospiti), può staccarne uno e invitare
+  un ospite: per quanto tempo (da 4 ore a 7 giorni) e se apre antifurto,
+  serrature e telecamere. Alla fine c'è il QR da inquadrare sotto il Wi-Fi di
+  casa, che scade da solo. Con GdAHome Base i telefoni sono 2 in tutto,
+  ospiti compresi; con Premium non c'è limite.
+- **Backup e trasloco.** Una voce nuova per chi amministra: l'add-on prepara
+  una valigia chiusa con una parola (plance, automazioni, quello che ha
+  imparato della casa, viaggi, storici di energia e clima, foto delle
+  stanze), il telefono la tiene e la riapre qui o su una casa nuova. Le
+  chiavi non ci vanno mai.
+- **Il widget «La casa»**, su Android e su iPhone (iOS 17): il nome della
+  casa, chi c'è, e quattro tasti a scelta fra comandi rapidi, dispositivi e
+  azioni. Le serrature chiedono conferma. Su iPhone, mentre il navigatore
+  guida, il viaggio sta sulla schermata bloccata e nella Dynamic Island.
+- **Arrivo a casa col navigatore.** Nei Modi della casa, sotto «Rientro»,
+  «Anche quando arrivi col navigatore» (spenta di serie): da 5 a 30 minuti
+  prima dell'arrivo la casa fa il rientro (clima, tapparelle, scene), se non
+  c'è già qualcuno. Il cancello resta un tasto, l'antifurto non si tocca.
+- **Pagine coerenti.** Tutte le pagine dell'app hanno la stessa testata, le
+  stesse righe e gli stessi interruttori, comprese Antifurto, Diagnostica,
+  Assistenza, Le tue case, Segnalazioni e Impostazioni.
+- **Navigatore, la scena 3D.** Arrivando a una svolta la mappa si avvicina
+  con più calma, e fra un viadotto e il ponte che viene dopo la strada resta
+  in quota invece di scendere a scalino.
+- **Android 15.** Le barre del telefono senza le chiamate che Android 15
+  segnala come vecchie.
+
 ## 1.19.48
 
 - **Navigatore su Android Auto, schede sul margine sinistro.** In guida, coi
