@@ -1294,11 +1294,18 @@ export function installSalute() {
   }
   for (const evento of [
     "dashboardmodern:legacy-ready",
-    "dashboardmodern:states-ready",
     "dashboardmodern:state-changed",
     "dashboardmodern:persistence-restored",
   ])
     root.addEventListener?.(evento, schedule);
+  /* Gli stati della casa tutti insieme: si guarda subito, senza aspettare i
+   * dieci secondi della pagina chiusa. Il primo giro si fa all'accensione,
+   * prima che gli stati arrivino, e la voce «Salute» compariva nella barra
+   * fino a dieci secondi dopo l'apertura. */
+  root.addEventListener?.("dashboardmodern:states-ready", () => {
+    state.ultimoGiro = 0;
+    schedule();
+  });
   doc.addEventListener?.("click", alTocco);
   quandoSiCambiaPagina(schedule);
   schedule();

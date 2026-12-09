@@ -197,9 +197,9 @@ ${B} ${TESSERE} .dm-tile-chip{
   border:0 !important;box-shadow:none !important;
 }
 ${B} ${TESSERE} .dm-tile-label{color:var(--text-dim,#64748b) !important}
-@media (min-width:761px){
-  ${B} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
-}
+/* Le tessere restano sulle colonne di sempre (auto-fill, le stesse della
+ * fila delle persone): allargate a tutta la riga si sfalsavano dalle card
+ * delle persone sopra, e la Home tornava «montata storta». */
 
 /* gli stati si leggono come frasi (il maiuscolo lo toglie «le scritte») */
 ${B} ${STATI_A_FRASE}{font-size:12px !important}
@@ -307,6 +307,17 @@ ${B} .dm-casa-coda{font-size:12px !important;font-weight:600 !important}
 ${B} ${TESSERE} .dm-tile-label{font-size:13px !important;font-weight:700 !important}
 ${B} ${TESSERE} .dm-tile-value{font-size:30px !important;font-weight:700 !important}
 ${B} ${TESSERE} .dm-tile-unit{font-size:15px !important;font-weight:600 !important}
+/* Le pillole compatte tengono le loro misure: nome e numero su due righe
+ * dentro 52 pixel. Col numero a 30 pixel la pillola cresceva a 67 e la
+ * compatta non era piu' compatta. Il nome, senza maiuscoletto, sale a 11. */
+${B} #dm-widgets[data-dm-compatto="sempre"] .dm-tile-value{font-size:15.5px !important;font-weight:800 !important}
+${B} #dm-widgets[data-dm-compatto="sempre"] .dm-tile-unit{font-size:9.5px !important}
+${B} #dm-widgets[data-dm-compatto="sempre"] .dm-tile-label{font-size:11px !important}
+@media (max-width:520px){
+  ${B} #dm-widgets[data-dm-compatto="auto"] .dm-tile-value{font-size:15.5px !important;font-weight:800 !important}
+  ${B} #dm-widgets[data-dm-compatto="auto"] .dm-tile-unit{font-size:9.5px !important}
+  ${B} #dm-widgets[data-dm-compatto="auto"] .dm-tile-label{font-size:11px !important}
+}
 ${B} .dm-lucip-room-name{font-size:15px !important;font-weight:800 !important;color:var(--text) !important}
 ${B} .dm-cl-tab-tx,${B} .sub-tab-btn{font-weight:700 !important}
 

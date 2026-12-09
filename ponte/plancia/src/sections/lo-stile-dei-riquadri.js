@@ -122,7 +122,7 @@ button.dm-rq{border:0;padding:0;margin:0;font:inherit;cursor:pointer;-webkit-tap
 @layer dm-sopra-la-foto{
 #dm-widgets .dm-tile.dm-rq-fondo :where(.dm-tile-label,.dm-tile-value,.dm-tile-value *,.dm-tile-val,.dm-tile-unit,.dm-tile-misura,.dm-tile-testo,.dm-tile-caption,.dm-tile-caption *,.dm-tile-sotto,.dm-tile-sotto *,.dm-tile-scroll,.dm-tile-scroll *),
 #temp-grid .temp-card.dm-rq-fondo :where(.cp-name,.cp-temp-current,.cp-temp-current-lbl,.cp-temp-target .lbl,.cp-temp-target .val,.dm-temp-fuori-nota),
-.dm-stanza-plancia.dm-rq-fondo :where(.dm-stanza-plancia-nome,.dm-stanza-plancia-gradi,.dm-stanza-plancia-grado,.dm-stanza-plancia-umido,.dm-stanza-plancia-didascalia){color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}
+.dm-stanza-plancia.dm-rq-fondo .dm-stanza-plancia-nome,.dm-stanza-plancia.dm-rq-fondo .dm-stanza-plancia-gradi,.dm-stanza-plancia.dm-rq-fondo .dm-stanza-plancia-grado,.dm-stanza-plancia.dm-rq-fondo .dm-stanza-plancia-umido,.dm-stanza-plancia.dm-rq-fondo .dm-stanza-plancia-didascalia{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}
 }
 
 /* La vasca con la sua foto: il disegno della piscina lascia il posto alla

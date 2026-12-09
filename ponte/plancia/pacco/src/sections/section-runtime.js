@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-BKBIJ6KA.js";
+} from "../../chunk-Q7WQXGPD.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-QJ7OVUDD.js";
+} from "../../chunk-YRK22T2B.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EOTN7NGG.js";
+} from "../../chunk-57MGQOMO.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-CCZBSZ4A.js";
+} from "../../chunk-NITHJ7VB.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-PXDGCD6E.js";
+} from "../../chunk-DQ43I574.js";
 import {
   pivotKey
 } from "../../chunk-SCYLPE7E.js";
@@ -45427,11 +45427,14 @@ function installSalute() {
   }
   for (const evento of [
     "dashboardmodern:legacy-ready",
-    "dashboardmodern:states-ready",
     "dashboardmodern:state-changed",
     "dashboardmodern:persistence-restored"
   ])
     root.addEventListener?.(evento, schedule17);
+  root.addEventListener?.("dashboardmodern:states-ready", () => {
+    state43.ultimoGiro = 0;
+    schedule17();
+  });
   doc.addEventListener?.("click", alTocco3);
   quandoSiCambiaPagina(schedule17);
   schedule17();
@@ -107372,9 +107375,9 @@ ${B} ${TESSERE} .dm-tile-chip{
   border:0 !important;box-shadow:none !important;
 }
 ${B} ${TESSERE} .dm-tile-label{color:var(--text-dim,#64748b) !important}
-@media (min-width:761px){
-  ${B} #dm-widgets .dm-widgets-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
-}
+/* Le tessere restano sulle colonne di sempre (auto-fill, le stesse della
+ * fila delle persone): allargate a tutta la riga si sfalsavano dalle card
+ * delle persone sopra, e la Home tornava «montata storta». */
 
 /* gli stati si leggono come frasi (il maiuscolo lo toglie «le scritte») */
 ${B} ${STATI_A_FRASE}{font-size:12px !important}
@@ -107482,6 +107485,17 @@ ${B} .dm-casa-coda{font-size:12px !important;font-weight:600 !important}
 ${B} ${TESSERE} .dm-tile-label{font-size:13px !important;font-weight:700 !important}
 ${B} ${TESSERE} .dm-tile-value{font-size:30px !important;font-weight:700 !important}
 ${B} ${TESSERE} .dm-tile-unit{font-size:15px !important;font-weight:600 !important}
+/* Le pillole compatte tengono le loro misure: nome e numero su due righe
+ * dentro 52 pixel. Col numero a 30 pixel la pillola cresceva a 67 e la
+ * compatta non era piu' compatta. Il nome, senza maiuscoletto, sale a 11. */
+${B} #dm-widgets[data-dm-compatto="sempre"] .dm-tile-value{font-size:15.5px !important;font-weight:800 !important}
+${B} #dm-widgets[data-dm-compatto="sempre"] .dm-tile-unit{font-size:9.5px !important}
+${B} #dm-widgets[data-dm-compatto="sempre"] .dm-tile-label{font-size:11px !important}
+@media (max-width:520px){
+  ${B} #dm-widgets[data-dm-compatto="auto"] .dm-tile-value{font-size:15.5px !important;font-weight:800 !important}
+  ${B} #dm-widgets[data-dm-compatto="auto"] .dm-tile-unit{font-size:9.5px !important}
+  ${B} #dm-widgets[data-dm-compatto="auto"] .dm-tile-label{font-size:11px !important}
+}
 ${B} .dm-lucip-room-name{font-size:15px !important;font-weight:800 !important;color:var(--text) !important}
 ${B} .dm-cl-tab-tx,${B} .sub-tab-btn{font-weight:700 !important}
 
