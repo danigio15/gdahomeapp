@@ -329,6 +329,9 @@ class LaCasaSulloSchermo : AppWidgetProvider() {
                 vista.setImageViewResource(segno, ilDisegno(tasto.segno))
                 vista.setInt(segno, "setColorFilter", laTinta(context, tasto.segno, tasto.acceso))
                 vista.setTextViewText(nome, tasto.nome)
+                /* Con lo stato sotto il nome sta su una riga: su due, «Accesa»
+                 * usciva dal tasto. */
+                vista.setInt(nome, "setMaxLines", if (tasto.stato.isEmpty()) 2 else 1)
                 vista.setTextViewText(STATI[posto], tasto.stato)
                 vista.setViewVisibility(STATI[posto], if (tasto.stato.isEmpty()) View.GONE else View.VISIBLE)
                 vista.setContentDescription(
