@@ -56,6 +56,9 @@ test.describe("la plancia a muro si vede meglio", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
+  /* Il riposo di sempre: un giorno qualunque di giugno, a mezzogiorno. */
+  const unGiornoQualunque = (page) => page.clock.setFixedTime(new Date(2026, 5, 10, 12, 0));
+
   test("le pagine da guardare, la griglia scelta e l'energia dal vivo", async ({
     page,
   }, testInfo) => {
@@ -76,10 +79,11 @@ test.describe("la plancia a muro si vede meglio", () => {
     await expect(soggiorno).toContainText(/54%/);
 
     await muro(page).locator('[data-mu-pagina="2"]').click();
-    const misura = (k) => muro(page).locator(`[data-mu-misura="${k}"]`);
+    /* L'energia e' il flusso: un nodo per voce, col numero e cosa fa. */
+    const misura = (k) => muro(page).locator(`.mu-fl-nodo[data-k="${k}"]`);
     await expect(misura("casa")).toContainText("850 W");
     await expect(misura("solare")).toContainText("3,2 kW");
-    await expect(misura("rete")).toContainText(/Cede alla rete/i);
+    await expect(misura("rete")).toContainText(/Cede/i);
     await expect(misura("rete")).toContainText("1,2 kW");
     await expect(misura("batteria")).toContainText("80%");
     /* Il consumo della casa non e' nella configurazione di nessuna sezione:
@@ -105,7 +109,7 @@ test.describe("la plancia a muro si vede meglio", () => {
       .toEqual(["cover.close_cover"]);
   });
 
-  test("l'energia con le misure in più: si scelgono nel config e la griglia si allarga", async ({
+  test("l'energia con le misure in più: si scelgono nel config e vanno sotto il flusso", async ({
     page,
   }, testInfo) => {
     const stati = {
@@ -148,10 +152,9 @@ test.describe("la plancia a muro si vede meglio", () => {
       stati,
     });
     await expect(muro(page)).toBeVisible();
-    const g = muro(page).locator(".mu-g6");
-    await expect(g.locator(".mu-energia")).toHaveCount(7);
-    /* Sette tessere: la griglia da otto, quattro per due, senza scorrere. */
-    await expect(g).toHaveAttribute("style", /--mu-col:4;--mu-righe:2/);
+    /* Il flusso sopra, e sotto una fila con le misure in più. */
+    await expect(muro(page).locator(".mu-fl-pagina.con-altre .mu-fl")).toHaveCount(1);
+    await expect(muro(page).locator(".mu-fl-altre .mu-fl-altra")).toHaveCount(3);
     await expect(muro(page).locator('[data-mu-misura="altra-0"]')).toContainText("1,8 kW");
     await expect(muro(page).locator('[data-mu-misura="altra-0"]')).toContainText("Presa lavatrice");
     await expect(muro(page).locator('[data-mu-misura="altra-1"]')).toContainText("1,4 kW");
@@ -169,7 +172,7 @@ test.describe("la plancia a muro si vede meglio", () => {
     await scriviLEntita(body, "pagine.0.energia.altre.3", "sensor.wallbox_w");
     await expect(body.locator('[data-mu-ed-campo="pagine.0.energia.altre.4"]')).toHaveCount(1);
     const anteprima = body.locator(".mu-ed-anteprima .mu-anteprima");
-    await expect(anteprima.locator(".mu-energia")).toHaveCount(8);
+    await expect(anteprima.locator(".mu-fl-altra")).toHaveCount(4);
     if (process.env.DM_FOTO) {
       await body.getByText("Altre misure").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${process.env.DM_FOTO}/muro-energia-config.png` });
@@ -399,6 +402,7 @@ test.describe("la plancia a muro si vede meglio", () => {
   test("il riposo: «Disattivo», e con piu' aree una riga con quelle inserite", async ({
     page,
   }, testInfo) => {
+    await unGiornoQualunque(page);
     const stati = {
       ...STATI,
       "alarm_control_panel.perimetrale": { state: "armed_away", attributes: {} },
@@ -453,6 +457,7 @@ test.describe("la plancia a muro si vede meglio", () => {
   test("il riposo con l'antifurto inserito: «Inserito notte», «Inserito», mai «Fuori»", async ({
     page,
   }, testInfo) => {
+    await unGiornoQualunque(page);
     await apriLaCasaAMuro(page, testInfo, {
       muro: { attiva: true, pagine: [{ id: "p1", modello: "stanza", stanza: "Soggiorno" }] },
       stati: {
@@ -478,6 +483,7 @@ test.describe("la plancia a muro si vede meglio", () => {
   test("la temperatura dice «fuori» quando nel config il sensore sta fuori", async ({
     page,
   }, testInfo) => {
+    await unGiornoQualunque(page);
     const seme = structuredClone(SEME_A_MURO);
     const stati = {
       ...STATI,

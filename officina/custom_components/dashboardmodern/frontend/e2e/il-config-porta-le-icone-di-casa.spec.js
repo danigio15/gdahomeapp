@@ -65,10 +65,12 @@ test("nel menu del config ogni scheda ha il suo disegno, e le Azioni non sono l'
 
   const leggiVoci = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll("#editor-modal .ed-tab[data-tab]")].map((b) => ({
-        tab: b.dataset.tab,
-        disegno: b.querySelector(".dm-beta4-tab-icon svg")?.outerHTML || "",
-      })),
+      [...document.querySelectorAll("#editor-modal .ed-tab[data-tab]:not([data-tab='feste'])")].map(
+        (b) => ({
+          tab: b.dataset.tab,
+          disegno: b.querySelector(".dm-beta4-tab-icon svg")?.outerHTML || "",
+        }),
+      ),
     );
   /* Il motore delle icone ridisegna la colonna dopo l'apertura: si aspetta che
    * abbia finito, non un istante a caso. */

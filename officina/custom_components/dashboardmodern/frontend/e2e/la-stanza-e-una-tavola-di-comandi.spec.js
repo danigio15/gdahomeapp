@@ -303,7 +303,9 @@ test("la tapparella sale e scende dalla sua tessera, senza uscire dalla stanza",
   await expect(tessera.locator("[data-dm-stanza-cop-stato]")).toHaveText(/40%/);
 });
 
-test("il clima sale di un grado dalla sua tessera", async ({ page }, testInfo) => {
+/* Senza un `target_temp_step` dichiarato il passo e' mezzo grado, come nel
+ * popup e nella pagina Clima (scala-clima.js, passoDelClima). */
+test("il clima sale di mezzo grado dalla sua tessera", async ({ page }, testInfo) => {
   await apriIlSalone(page, testInfo);
   const clima = page.locator(
     '#page-stanze .dm-stanze-tavola .dm-cl-card[data-dm-cl="climate.salone"]',
@@ -314,7 +316,7 @@ test("il clima sale di un grado dalla sua tessera", async ({ page }, testInfo) =
     .poll(async () => (await chiamate(page)).filter((c) => c.domain === "climate").at(-1))
     .toMatchObject({
       service: "set_temperature",
-      data: { entity_id: "climate.salone", temperature: 25 },
+      data: { entity_id: "climate.salone", temperature: 24.5 },
     });
   await expect(page.locator("#page-stanze")).toHaveClass(/active/);
 });

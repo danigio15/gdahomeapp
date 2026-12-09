@@ -8,7 +8,8 @@ import { expect, test } from "@playwright/test";
 import { STATI_A_MURO, apriLaCasaAMuro } from "./helpers/casa-a-muro.js";
 
 const muro = (page) => page.locator("#dm-muro");
-const misura = (page, k) => muro(page).locator(`[data-mu-misura="${k}"]`);
+/* La pagina Energia ora e' il flusso: un nodo per voce, col nome, il numero e cosa fa. */
+const misura = (page, k) => muro(page).locator(`.mu-fl-nodo[data-k="${k}"]`);
 
 const STATI = {
   ...STATI_A_MURO,
@@ -46,7 +47,7 @@ test("rete in due sensori e batteria girata: cede e carica, non preleva", async 
   await page.setViewportSize({ width: 1280, height: 800 });
   await apriLaCasaAMuro(page, testInfo, { muro: MURO, stati: STATI });
   await expect(muro(page)).toBeVisible();
-  await expect(misura(page, "rete")).toContainText(/Cede alla rete/i);
+  await expect(misura(page, "rete")).toContainText(/Cede/i);
   await expect(misura(page, "rete")).toContainText("900 W");
   await expect(misura(page, "batteria")).toContainText("78%");
   await expect(misura(page, "batteria")).toContainText(/In carica · 700 W/i);
@@ -77,7 +78,7 @@ test("rete in due sensori e batteria girata: cede e carica, non preleva", async 
       attributes: { unit_of_measurement: "kW" },
     });
   });
-  await expect(misura(page, "rete")).toContainText(/Preleva dalla rete/i, { timeout: 1500 });
+  await expect(misura(page, "rete")).toContainText(/Preleva/i, { timeout: 1500 });
   await expect(misura(page, "batteria")).toContainText(/In scarica · 1,1 kW/i);
   if (process.env.DM_FOTO)
     await page.screenshot({ path: `${process.env.DM_FOTO}/muro-energia-sera.png` });

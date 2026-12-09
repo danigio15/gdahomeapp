@@ -127,17 +127,6 @@ async function avvia(page, testInfo, { balconiFuori = false } = {}) {
 const assistente = (page) => page.locator("#dm-people .dm-assistente");
 const tessera = (page) => page.locator('.dm-tile[data-dm-widget="temperatura"]').first();
 
-/* I suggerimenti dell'assistente, letti dall'elenco completo. */
-async function suggerimenti(page) {
-  await assistente(page).locator('[data-ass-fa="apri"]').first().click();
-  const foglio = page.locator("#dm-ass-velo .dm-ass-foglio");
-  await expect(foglio).toBeVisible();
-  const righe = await foglio.locator(".dm-ass-riga").allInnerTexts();
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#dm-ass-velo")).toHaveCount(0);
-  return righe.join("\n");
-}
-
 async function apriLeStanze(page) {
   await page.evaluate(() => {
     window.apriConfigEntita?.();
@@ -151,11 +140,11 @@ test("la spunta «All'aperto» zittisce l'assistente sul balcone e lo toglie dal
 }, testInfo) => {
   await avvia(page, testInfo);
 
-  /* Prima: il balcone e' «una stanza fredda e umida», e la media lo conta. */
-  await expect(assistente(page).locator(".dm-ass-conto")).toBeVisible({ timeout: 20_000 });
-  const prima = await suggerimenti(page);
-  expect(prima).toMatch(/Balcone (sud|nord): fa freddo/);
-  expect(prima).toMatch(/Balcone (sud|nord): umidità al/);
+  /* Prima: l'assistente il balcone lo riconosce gia' dal nome (una stanza
+   * che si chiama «Balcone», «Giardino», «Terrazzo» per lui e' fuori casa,
+   * assistente-di-casa.js, ALL_APERTO) e non dice di scaldarlo. La media
+   * della casa invece lo conta, finche' la spunta non c'e'. */
+  await expect(assistente(page)).toContainText("In casa è tutto in ordine.", { timeout: 20_000 });
   /* (20,6 + 6,8 + 19,4 + 5,9) / 4 = 13,2 */
   await expect(tessera(page)).toContainText("13,2", { timeout: 20_000 });
 

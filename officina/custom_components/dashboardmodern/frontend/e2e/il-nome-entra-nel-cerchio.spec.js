@@ -58,7 +58,13 @@ test("il nome di ogni stanza resta dentro il suo cerchio", async ({ page }, test
     .locator('.tab[data-tab="energy"]')
     .first()
     .evaluate((b) => b.click());
-  await expect(page.locator("#view-ist [data-dm-flow-node]")).toHaveCount(6, { timeout: 20_000 });
+  /* Sei cerchi misurati, e il resto di Casa che nessuno misura: «Non monitorati». */
+  await expect(
+    page.locator("#view-ist [data-dm-flow-node]:not([data-dm-flow-non-misurato])"),
+  ).toHaveCount(6, { timeout: 20_000 });
+  await expect(
+    page.locator("#view-ist [data-dm-flow-node][data-dm-flow-non-misurato]"),
+  ).toHaveCount(1);
   await page.waitForTimeout(800);
 
   const fuori = await page.evaluate(() =>
