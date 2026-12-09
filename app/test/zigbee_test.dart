@@ -99,6 +99,8 @@ void main() {
     expect(nelBrowser, isNot(contains(Sezione.notifiche)));
     /* E la salute: Apple Salute e Health Connect stanno sul telefono. */
     expect(nelBrowser, isNot(contains(Sezione.salute)));
+    /* E Backup e trasloco: la valigia la porta il telefono. */
+    expect(nelBrowser, isNot(contains(Sezione.valigia)));
     /* E il resto c'è tutto: si tolgono quattro voci, non si fa un'altra
        * app. */
     expect(nelBrowser, contains(Sezione.plancia));
@@ -107,8 +109,8 @@ void main() {
     expect(
       vociDellaBarra(chiAmministra: true, conZigbee: true).length -
           nelBrowser.length,
-      5,
-      reason: 'nella webapp mancano esattamente quelle cinque',
+      6,
+      reason: 'nella webapp mancano esattamente quelle sei',
     );
   });
 
@@ -122,6 +124,8 @@ void main() {
       Sezione.notifiche,
       /* La salute: Apple Salute e Health Connect stanno sul telefono. */
       Sezione.salute,
+      /* Backup e trasloco: la valigia la tiene il telefono. */
+      Sezione.valigia,
     });
   });
 

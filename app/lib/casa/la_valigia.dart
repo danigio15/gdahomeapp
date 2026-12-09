@@ -135,14 +135,14 @@ class LaValigia {
         'quale': quale,
       }, entro: _perUnPezzo);
       if (pezzo is! Map || pezzo['dati'] is! String) {
-        throw const FormatException('un pezzo della valigia non e\' arrivato');
+        throw const FormatException('un pezzo della valigia non è arrivato');
       }
       tutta.add(base64Decode(pezzo['dati'] as String));
     }
     quanto?.call(1);
     final valigia = tutta.takeBytes();
     if (byte > 0 && valigia.length != byte) {
-      throw const FormatException('la valigia non e\' arrivata intera');
+      throw const FormatException('la valigia non è arrivata intera');
     }
     return ValigiaFatta(
       dentro: DentroLaValigia.da(detto['riassunto']),
