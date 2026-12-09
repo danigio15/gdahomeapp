@@ -68,6 +68,34 @@ const nomePulito = (scritto) =>
     .trim()
     .slice(0, 60);
 
+/* ─── Gli ospiti ──────────────────────────────────────────────────────────
+ *
+ * Un telefono entrato con l'invito di un ospite (`ospiti.js`) ha anche lui il
+ * suo `finoA`, e accanto `ospite`: di quale invito e', a che nome, e quali
+ * porte in piu' gli apre (`permessi`). Esce alla scadenza come quelli di
+ * prova, ma non e' uno di loro: la casa di prova che si revoca o si allunga
+ * non lo tocca, e la licenza non lo tratta da telefono di chi rivede l'app. */
+
+/* L'ospite come si tiene: solo i campi conosciuti, i permessi solo `true`. */
+function ospitePulito(detto) {
+  if (!detto || typeof detto !== "object") return null;
+  const invito = String(detto.invito || "").trim();
+  if (!invito) return null;
+  const permessi = detto.permessi && typeof detto.permessi === "object" ? detto.permessi : {};
+  return {
+    invito,
+    nome: nomePulito(detto.nome) || "Ospite",
+    permessi: {
+      antifurto: permessi.antifurto === true,
+      serrature: permessi.serrature === true,
+      telecamere: permessi.telecamere === true,
+    },
+  };
+}
+
+/* Un telefono della casa di prova: ha una scadenza, e non e' un ospite. */
+const eDiProva = (uno) => Number.isFinite(uno?.finoA) && !uno?.ospite;
+
 /* Marca, modello e versioni che il telefono dice di se'
  * (`ponte/telefono/chi-sono`, o all'abbinamento). Arrivano dalla porta
  * esposta: parole corte, senza caratteri di controllo. */
@@ -250,7 +278,7 @@ export class Dispositivi {
     return { ...chiE(uno), rinominato: uno.rinominato === true };
   }
 
-  _vistoInElenco({ id, nome, sistema, natoIl, vistoIl, utente, finoA, polso }) {
+  _vistoInElenco({ id, nome, sistema, natoIl, vistoIl, utente, finoA, polso, ospite }) {
     return {
       id,
       nome,
@@ -267,6 +295,8 @@ export class Dispositivi {
       /* Fino a quando, per un telefono della casa di prova: la console lo
        * scrive accanto al nome. Gli altri non ce l'hanno. */
       ...(Number.isFinite(finoA) ? { finoA } : {}),
+      /* Un ospite: di quale invito, a che nome, cosa puo'. */
+      ...(ospitePulito(ospite) ? { ospite: ospitePulito(ospite) } : {}),
     };
   }
 
@@ -308,7 +338,7 @@ export class Dispositivi {
    * a un telefono di prova l'app lascia in vista gli abbonamenti anche con la
    * casa Premium (`commissioni.js`). */
   diProva(id) {
-    return Number.isFinite(this._vivi.find((uno) => uno.id === id)?.finoA);
+    return eDiProva(this._vivi.find((uno) => uno.id === id));
   }
 
   quanti() {
@@ -333,7 +363,12 @@ export class Dispositivi {
 
   /* Quanti telefoni sono entrati con la casa di prova, e valgono ancora. */
   quantiDiProva() {
-    return this._vivi.filter((uno) => Number.isFinite(uno.finoA)).length;
+    return this._vivi.filter(eDiProva).length;
+  }
+
+  /* Quanti telefoni sono entrati con questo invito, e valgono ancora. */
+  quantiDellInvito(invito) {
+    return this._vivi.filter((uno) => uno.ospite?.invito === invito).length;
   }
 
   /* ─── I telefoni di prova con Base ────────────────────────────────────
@@ -375,6 +410,7 @@ export class Dispositivi {
     lega = false,
     sostituisce = "",
     polso = "",
+    ospite = null,
     ...detto
   } = {}) {
     /* Il QR per riabbinare un telefono gia' abbinato (l'app cancellata e
@@ -424,6 +460,8 @@ export class Dispositivi {
        * fotografia e un comando, mai il filo di Home Assistant. Lo decide
        * quello che sta scritto qui, non quello che l'orologio dira' dopo. */
       ...(polso === POLSO_ZEPP ? { polso: POLSO_ZEPP } : {}),
+      /* Un ospite (`ospiti.js`): solo con la sua scadenza. */
+      ...(Number.isFinite(finoA) && ospitePulito(ospite) ? { ospite: ospitePulito(ospite) } : {}),
     };
     this.lista.push(dispositivo);
     this.archivio.salva();
@@ -631,8 +669,10 @@ export class Dispositivi {
    * staccato: a chi ribussa dice di no cifrato. Torna gli identificativi,
    * cosi' chi chiama chiude i loro fili ancora aperti. */
   viaQuelliDiProva({ tutti = false } = {}) {
-    const andati = this.lista.filter(
-      (uno) => Number.isFinite(uno.finoA) && (tutti || this._scaduto(uno)),
+    /* Scaduti tutti, ospiti compresi; «tutti», con la casa di prova
+     * revocata, solo i suoi. */
+    const andati = this.lista.filter((uno) =>
+      tutti ? eDiProva(uno) : Number.isFinite(uno.finoA) && this._scaduto(uno),
     );
     if (!andati.length) return [];
     const via = new Set(andati.map((uno) => uno.id));
@@ -648,10 +688,22 @@ export class Dispositivi {
    * codice come tutti. Torna quanti ne ha toccati. */
   allungaQuelliDiProva(finoA) {
     if (!Number.isFinite(finoA)) return 0;
-    const dentro = this.lista.filter((uno) => Number.isFinite(uno.finoA) && !this._scaduto(uno));
+    const dentro = this.lista.filter((uno) => eDiProva(uno) && !this._scaduto(uno));
     for (const uno of dentro) uno.finoA = Math.max(uno.finoA, finoA);
     if (dentro.length) this.archivio.salva();
     return dentro.length;
+  }
+
+  /* Via i telefoni entrati con un invito, quando chi amministra lo toglie.
+   * Torna gli identificativi, per chiudere i loro fili. */
+  viaGliOspiti(invito) {
+    const andati = this.lista.filter((uno) => uno.ospite?.invito === invito);
+    if (!andati.length) return [];
+    const via = new Set(andati.map((uno) => uno.id));
+    this.archivio.dati.dispositivi = this.lista.filter((uno) => !via.has(uno.id));
+    this._ricordaStaccati(andati);
+    this.archivio.salva();
+    return [...via];
   }
 
   rinomina(id, nome) {
@@ -690,8 +742,19 @@ export class Dispositivi {
    * la regola era giusta, e il valore si perdeva nel passo in mezzo. Nella
    * console si vedeva «di Persona 1», perche' l'elenco legge l'archivio; sul
    * filo no. */
-  _pulito({ id, nome, sistema, natoIl, vistoIl, utente }) {
-    return { id, nome, sistema, natoIl, vistoIl, utente: utentePulito(utente) };
+  _pulito({ id, nome, sistema, natoIl, vistoIl, utente, finoA, ospite }) {
+    const suo = ospitePulito(ospite);
+    return {
+      id,
+      nome,
+      sistema,
+      natoIl,
+      vistoIl,
+      utente: utentePulito(utente),
+      /* L'ospite lo deve sapere il filo: i suoi limiti li fa rispettare lui
+       * (`ponte.js`). */
+      ...(suo && Number.isFinite(finoA) ? { ospite: suo, finoA } : {}),
+    };
   }
 
   _forseSalva() {

@@ -66,6 +66,9 @@ import { RicaricaDiNotte } from "./ricarica-di-notte.js";
 import { LuciDiNatale } from "./le-luci-di-natale.js";
 import { ModiDellaCasa } from "./i-modi-della-casa.js";
 import { IlCitofono } from "./il-citofono.js";
+import { LePersone } from "./le-persone.js";
+import { Ospiti } from "./ospiti.js";
+import { invito } from "./invito.js";
 import { StoricoDelClima } from "./storico-del-clima.js";
 import { TelefoniAlTramite } from "./telefoni-al-tramite.js";
 import { Automazioni } from "./automazioni.js";
@@ -93,6 +96,8 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   /* Il codice per chi rivede l'app: fino a sette giorni, per piu' telefoni,
    * per un utente che non amministra. Il perche' sta in `casa-di-prova.js`. */
   const casaDiProva = new CasaDiProva({ cartella: opzioni.cartella });
+  /* Gli inviti degli ospiti (`ospiti.js`). */
+  const ospiti = new Ospiti({ cartella: opzioni.cartella });
   /* Chi ha montato questo impianto: il nome e il logo che la plancia indossa.
    *
    * Nasce **prima** della plancia perche' e' lei a doverlo chiedere, e nasce
@@ -476,6 +481,20 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   /* Il citofono fra i pannelli: il centralino che passa le chiamate da un
    * pannello all'altro (`il-citofono.js`). La voce non passa di qui. */
   ponte.citofono = new IlCitofono();
+  /* Persone e permessi dall'app di chi amministra (`le-persone.js`). Il QR
+   * dell'ospite porta gli indirizzi di casa e non il centralino, che quel
+   * codice non lo conosce: l'ospite entra stando sul Wi-Fi di casa, e da
+   * fuori ritorna come ogni telefono, col centralino che gli dice
+   * l'abbinamento. */
+  ponte.persone = new LePersone({
+    ospiti,
+    dispositivi,
+    utenti,
+    scollega: (id) => ponte.scollega(id),
+    invitoPer: async (codice) =>
+      invito({ codice, indirizzi: ((await ritorno.cosaDire?.()) ?? {}).indirizzi ?? [] }),
+    registro,
+  });
   /* Gli aggiornamenti dei pannelli arrivano da soli: vedi `avviaIlGiro`. */
   pannelli.avviaIlGiro();
 
@@ -594,6 +613,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     soloInCasa: () => licenze.soloDaCasa,
     versioneMinima,
     casaDiProva,
+    ospiti,
   });
   const chiamata = new Chiamata({
     dove: opzioni.centralino,
@@ -1009,10 +1029,13 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
         chiamata.chiudiLaProva();
         registro.info("la casa di prova e' scaduta");
       }
+      /* Gli inviti degli ospiti scaduti; i loro telefoni escono qui sotto,
+       * con quelli di prova: hanno anche loro il `finoA`. */
+      ospiti.spazza();
       const usciti = dispositivi.viaQuelliDiProva();
       for (const id of usciti) ponte.scollega(id);
       if (usciti.length) {
-        registro.info(`${usciti.length} telefoni della casa di prova usciti alla scadenza`);
+        registro.info(`${usciti.length} telefoni di prova o di ospiti usciti alla scadenza`);
       }
     } catch (errore) {
       registro.errore(`lo spazzino della casa di prova: ${errore?.message || errore}`);
@@ -1098,6 +1121,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     dispositivi,
     abbinamento,
     casaDiProva,
+    ospiti,
     casa,
     identita,
     chiamata,

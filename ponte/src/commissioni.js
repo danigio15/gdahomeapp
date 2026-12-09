@@ -879,6 +879,8 @@ export class Commissioni {
       puoAmministrare = false,
       dalTelefono = false,
       diProva = false,
+      /* Un ospite (`ospiti.js`): i suoi limiti, sopra quelli del suo utente. */
+      ospite = null,
       /* Chiede il ponte stesso (`index.js`), non un filo: nessuno da fuori
        * puo' metterlo, perche' le opzioni non arrivano dal messaggio. */
       dalPonte = false,
@@ -888,6 +890,12 @@ export class Commissioni {
     const tipo = detto?.type;
     if (SOLO_CHI_AMMINISTRA.has(tipo) && puoAmministrare !== true) {
       return no(id, "unauthorized", "questo lo fa solo chi amministra la casa");
+    }
+    /* Un ospite guarda e comanda, ma non cambia la casa: la configurazione
+     * delle plance e le foto restano di chi ci abita, anche se l'utente che
+     * ha addosso le potrebbe toccare (`ospiti.js`). */
+    if (ospite && (tipo === CONFIG_SET || tipo === CONFIG_RESTORE || tipo === FOTO_CARICA)) {
+      return no(id, "unauthorized", "un ospite non cambia la configurazione della casa");
     }
     /* SOLO CHI E' ENTRATO. Un filo senza un utente di Home Assistant — un
      * telefono abbinato prima che i telefoni si intestassero a qualcuno, o
@@ -908,7 +916,7 @@ export class Commissioni {
      * Assistant, dove fra le Plance resta solo lei (`plance-in-casa.js`).
      * Con le licenze spente e' sempre falso, e tutto va com'e' sempre andato. */
     const soloLaPrima = this._limitata();
-    if (tipo === TIPO) return this._http(detto, chiChiede, amministra, puoAmministrare);
+    if (tipo === TIPO) return this._http(detto, chiChiede, amministra, puoAmministrare, ospite);
     if (tipo === TIPO_MOLTI) return this._molti(detto, chiChiede, amministra);
     if (tipo === TIPO_PLANCIA) return this._laPlancia(detto, chiChiede, amministra, soloLaPrima);
     if (PLANCE.has(tipo)) return this._lePlance(detto, chiChiede, amministra, soloLaPrima);
@@ -1250,7 +1258,7 @@ export class Commissioni {
       }
       return this._configurazione(detto, chiChiede, amministra, soloLaPrima);
     }
-    if (tipo === CHI_SONO) return this._chiSono(detto, chiChiede, puoAmministrare);
+    if (tipo === CHI_SONO) return this._chiSono(detto, chiChiede, puoAmministrare, ospite);
     if (COMANDI_DEL_MODELLO.has(tipo))
       return this._ilModello3d(detto, chiChiede, amministra, puoAmministrare);
     if (COMANDI_DEL_RIPOSO.has(tipo)) return this._leFotoDelRiposo(detto, chiChiede, amministra);
@@ -2376,7 +2384,7 @@ export class Commissioni {
    * intestassero a qualcuno — riceve un utente senza nome: e' la verita', e la
    * pagina con un utente senza nome sa cosa fare. Il profilo e' quello della
    * plancia che chiede, perche' ogni plancia ha la sua casella. */
-  async _chiSono(detto, chiChiede = "", puoAmministrare = false) {
+  async _chiSono(detto, chiChiede = "", puoAmministrare = false, ospite = null) {
     const id = detto?.id ?? null;
     const chi = String(chiChiede || "").trim();
     let lui = null;
@@ -2394,7 +2402,17 @@ export class Commissioni {
       id: chi,
       name: lui?.nome ?? "",
       is_admin: puoAmministrare === true,
-      gdahome_config: await this._puoConfigurare(profilo, chi, puoAmministrare),
+      gdahome_config: ospite ? false : await this._puoConfigurare(profilo, chi, puoAmministrare),
+      /* Un ospite: l'app gli dice fino a quando (`ospiti.js`). */
+      ...(ospite
+        ? {
+            gdahome_ospite: {
+              nome: String(ospite.nome || ""),
+              ...(Number.isFinite(ospite.finoA) ? { finoA: ospite.finoA } : {}),
+              permessi: ospite.permessi || {},
+            },
+          }
+        : {}),
     });
   }
 
@@ -3233,7 +3251,7 @@ export class Commissioni {
     return si(id, { file });
   }
 
-  async _http(detto, chiChiede = "", amministra = null, puoAmministrare = false) {
+  async _http(detto, chiChiede = "", amministra = null, puoAmministrare = false, ospite = null) {
     const id = detto?.id ?? null;
     const metodo = String(detto.metodo ?? "GET").toUpperCase();
     if (!METODI.has(metodo)) return no(id, "not_allowed", `il metodo ${metodo} non passa di qui`);
@@ -3352,7 +3370,8 @@ export class Commissioni {
      * chiede, poi cosa. */
     if (
       (eUnaViaDelleTelecamere(percorso) || /^\/api\/hls\//i.test(percorso)) &&
-      !(await this._vedeLeTelecamere(chiChiede))
+      ((ospite && ospite.permessi?.telecamere !== true) ||
+        !(await this._vedeLeTelecamere(chiChiede)))
     ) {
       return no(id, "unauthorized", "le telecamere si mostrano solo a chi e' entrato in casa");
     }
@@ -3366,6 +3385,7 @@ export class Commissioni {
         amministra: puoAmministrare === true,
         telecamereChiuse:
           puoAmministrare === true ? null : this.telecamereChiuse(chiChiede, amministra),
+        ospite,
       });
       if (vietata) return no(id, "unauthorized", vietata);
     }

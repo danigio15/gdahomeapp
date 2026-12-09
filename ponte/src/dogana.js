@@ -447,6 +447,31 @@ export function servizioVietato(dominio, servizio, { amministra = false } = {}) 
   return passa ? null : `${suo}.${quale} e' per chi amministra la casa`;
 }
 
+/* ─── L'ospite ─────────────────────────────────────────────────────────────
+ *
+ * Un telefono entrato con l'invito di un ospite (`ospiti.js`) e' gia' intestato
+ * a un utente che non amministra; sopra, l'invito tiene chiusi l'antifurto e
+ * le serrature, a meno che li apra (`permessi`). Le telecamere le chiude il
+ * filo (`senzaTelecamere`, `ponte.js`). */
+const PORTE_DELL_OSPITE = Object.freeze({
+  alarm_control_panel: ["antifurto", "l'antifurto"],
+  lock: ["serrature", "le serrature"],
+});
+
+/** Se un servizio e' chiuso a questo ospite: il perche', o `null`. Senza
+ * ospite non chiude niente. */
+export function vietatoAllOspite(dominio, servizio, ospite) {
+  if (!ospite || typeof ospite !== "object") return null;
+  const suo = String(dominio || "")
+    .trim()
+    .toLowerCase();
+  const porta = PORTE_DELL_OSPITE[suo];
+  if (!porta) return null;
+  return ospite.permessi?.[porta[0]] === true
+    ? null
+    : `${porta[1]} non e' fra quello che l'invito ti lascia usare`;
+}
+
 /**
  * Un messaggio per Home Assistant: passa?
  *
@@ -541,7 +566,7 @@ const LA_TELECAMERA_E_CHIUSA = "quella telecamera sta in una plancia che non e' 
 
 export function perche(
   detto,
-  { amministra = false, telecamereChiuse = null, senzaTelecamere = false } = {},
+  { amministra = false, telecamereChiuse = null, senzaTelecamere = false, ospite = null } = {},
 ) {
   const admin = amministra === true;
   if (!detto || typeof detto !== "object" || Array.isArray(detto)) return "messaggio non valido";
@@ -556,7 +581,9 @@ export function perche(
   if (tipo.startsWith("auth/") && !DI_AUTH_PASSA.has(tipo)) return `${tipo} non passa dal ponte`;
 
   if (tipo === "call_service") {
-    const no = servizioVietato(detto.domain, detto.service, { amministra: admin });
+    const no =
+      servizioVietato(detto.domain, detto.service, { amministra: admin }) ||
+      vietatoAllOspite(detto.domain, detto.service, ospite);
     if (no) return no;
   }
   if (tipo === "auth/sign_path") {
@@ -629,6 +656,7 @@ export function passaLaDogana(
     telecamereChiuse = null,
     firmaIlPonte = false,
     senzaTelecamere = false,
+    ospite = null,
   } = {},
 ) {
   let letto;
@@ -650,7 +678,7 @@ export function passaLaDogana(
     const no =
       Array.isArray(letto) && (tipo.startsWith(DELLA_PLANCIA) || tipo.startsWith("ponte/"))
         ? `${tipo} non passa dentro un elenco`
-        : perche(uno, { amministra, telecamereChiuse, senzaTelecamere });
+        : perche(uno, { amministra, telecamereChiuse, senzaTelecamere, ospite });
     if (no) {
       const id = uno && typeof uno === "object" ? (uno.id ?? null) : null;
       rifiuti.push(unNo(id, no));
@@ -754,6 +782,7 @@ export function perLaVia({
   percorso = "",
   amministra = false,
   telecamereChiuse = null,
+  ospite = null,
 } = {}) {
   const admin = amministra === true;
   if (!percorsoSenzaTrucchi(percorso)) return "percorso non valido";
@@ -775,7 +804,9 @@ export function perLaVia({
   if (VIE_MAI.some((una) => via.startsWith(una))) return `${via} non passa dal ponte`;
   const servizio = /^\/api\/services\/([^/]+)\/([^/]+)$/.exec(via);
   if (servizio) {
-    const no = servizioVietato(servizio[1], servizio[2], { amministra: admin });
+    const no =
+      servizioVietato(servizio[1], servizio[2], { amministra: admin }) ||
+      vietatoAllOspite(servizio[1], servizio[2], ospite);
     if (no) return no;
   }
   if (verbo !== "GET" && VIE_DA_NON_SCRIVERE.some((una) => sottoLaVia(via, una)))
