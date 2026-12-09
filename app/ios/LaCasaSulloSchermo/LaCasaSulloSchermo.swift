@@ -218,9 +218,13 @@ struct LaCasaVista: View {
         Spacer(minLength: 0)
       }
       if let messaggio {
+        /* In un riquadro come quelli dei tasti, come su Android. */
         Text(messaggio)
           .font(.system(size: 12)).foregroundStyle(Tinta.tenue)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          .multilineTextAlignment(.center)
+          .padding(10)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Tinta.tasto))
       } else {
         tasti
       }
