@@ -1308,6 +1308,29 @@ L'orologio **non ha impostazioni sue**: i suoi tasti sono gli stessi
 Se l'orologio dice «Il telefono non risponde», tieni il telefono vicino. Su
 Wear OS controlla anche il Bluetooth.
 
+### 15.5 Sulla schermata Home: il widget (Premium)
+
+Il widget **«La casa»** mostra il nome della casa, quante persone ci sono,
+l'ora dell'ultima fotografia della casa e **quattro tasti**: i
+**«Comandi rapidi in auto»**, poi i dispositivi e le azioni rapide della
+plancia. Un tocco e il comando parte, e il telefono dice com'è finita
+(«Cancello: Fatto»).
+
+- **Android**: tieni premuto sulla schermata Home → **Widget** → GdAHome →
+  **«La casa»**. Le serrature chiedono conferma.
+- **iPhone** (iOS 17 o più recente): tieni premuto sulla schermata Home →
+  **«+»** → GdAHome → **«La casa»**, piccolo (due tasti) o medio (quattro).
+  Le serrature si toccano **due volte**: al primo tocco il tasto diventa
+  **«Confermi?»**.
+
+Lo stato accanto ai tasti («Accesa», «Aperto») è quello dell'ora scritta in
+alto: per vederlo aggiornato apri GdAHome.
+
+**Su iPhone, mentre guidi con il navigatore**, sulla schermata bloccata e
+nella Dynamic Island c'è il viaggio: dove vai, l'ora d'arrivo, quanto manca
+e, con Premium, chi c'è in casa. Si spegne da solo a fine guida; si toglie
+da **Impostazioni → GdAHome → Attività in tempo reale**.
+
 ---
 
 ## 16. GdAHome Premium e licenze

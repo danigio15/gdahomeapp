@@ -798,6 +798,33 @@ jobs:
         if: steps.firebase.outputs.c-e == 'si' && steps.chiavi.outputs.ci-sono == 'si'
         run: ruby strumenti/notifiche-in-xcode.rb
 
+      # Il widget della casa sulla schermata Home, e il viaggio sulla
+      # schermata bloccata (`app/ios/LaCasaSulloSchermo`): acceso di serie, si
+      # spegne con la variabile GDAHOME_SCHERMO = no. L'app gli lascia la
+      # fotografia della casa in un gruppo del portachiavi diviso con lui
+      # (`com.gdahome.gdahome.schermo`), che non va registrato da Apple: si
+      # aggiunge ai gruppi dell'app, dopo il suo (il primo, dove il
+      # portachiavi scrive da se').
+      - name: Il widget della casa
+        if: steps.chiavi.outputs.ci-sono == 'si' && vars.GDAHOME_SCHERMO != 'no'
+        working-directory: app
+        env:
+          SQUADRA: ${{ secrets.APPLE_SQUADRA }}
+        run: |
+          ruby ../strumenti/schermo-in-xcode.rb
+          permessi=ios/Runner/Runner.entitlements
+          if ! /usr/libexec/PlistBuddy -c "Print :keychain-access-groups" "$permessi" > /dev/null 2>&1; then
+            /usr/libexec/PlistBuddy -c "Add :keychain-access-groups array" "$permessi"
+            /usr/libexec/PlistBuddy -c "Add :keychain-access-groups:0 string $SQUADRA.com.gdahome.gdahome" "$permessi"
+          fi
+          quanti=$(/usr/libexec/PlistBuddy -c "Print :keychain-access-groups" "$permessi" | grep -c "$SQUADRA\.")
+          /usr/libexec/PlistBuddy -c "Add :keychain-access-groups:$quanti string $SQUADRA.com.gdahome.gdahome.schermo" "$permessi"
+          widget=ios/LaCasaSulloSchermo/LaCasaSulloSchermo.entitlements
+          rm -f "$widget"
+          /usr/libexec/PlistBuddy -c "Add :keychain-access-groups array" "$widget"
+          /usr/libexec/PlistBuddy -c "Add :keychain-access-groups:0 string $SQUADRA.com.gdahome.gdahome.schermo" "$widget"
+          cat "$permessi" "$widget"
+
       - name: L'archivio firmato
         if: steps.chiavi.outputs.ci-sono == 'si'
         working-directory: app
@@ -854,6 +881,13 @@ jobs:
             codesign -d --entitlements - "$appex" | tee build/permessi-estensione.txt
             grep -q chiavi-notifiche build/permessi-estensione.txt
           fi
+          # Il widget della casa, col suo portachiavi, allo stesso modo.
+          widget="$app/PlugIns/LaCasaSulloSchermo.appex"
+          if [ -d "$widget" ]; then
+            codesign --force --sign - --entitlements ios/LaCasaSulloSchermo/LaCasaSulloSchermo.entitlements "$widget"
+            codesign -d --entitlements - "$widget" | tee build/permessi-widget.txt
+            grep -q gdahome.schermo build/permessi-widget.txt
+          fi
           codesign --force --sign - --entitlements ios/Runner/Runner.entitlements "$app"
           codesign -d --entitlements - "$app" | tee build/permessi.txt
           # La Salute c'e' sempre: senza, l'app non puo' chiedere di leggere
@@ -864,6 +898,7 @@ jobs:
           grep -q com.apple.developer.healthkit.background-delivery build/permessi.txt
           if [ "$CARPLAY" = "si" ]; then grep -q com.apple.developer.carplay-maps build/permessi.txt; fi
           if [ "$NOTIFICHE" = "si" ]; then grep -q aps-environment build/permessi.txt; fi
+          if [ -d "$widget" ]; then grep -q gdahome.schermo build/permessi.txt; fi
 
       # Su TestFlight si va come nel Play Store: quando lo si chiede. A ogni
       # etichetta, o lanciando a mano con «testflight» spuntato. Con «prova

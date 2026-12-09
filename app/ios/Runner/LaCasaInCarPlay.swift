@@ -68,10 +68,23 @@ enum LaCasaInCarPlay {
     /// Il disegno scelto sul telefono («Icona in auto»); vuoto se non se n'e'
     /// scelto uno.
     let icona: String
+    /// «light», «cover»…: per il disegno quando il genere non c'e'.
+    var dominio: String = ""
 
-    /// Quello che si disegna: l'icona scelta, se no il genere. Come
-    /// `ilSegno` in `IComandiInAuto.kt`.
-    var disegno: String { icona.isEmpty ? genere : icona }
+    /// Quello che si disegna: l'icona scelta, se no il genere, se no quello
+    /// che dice il dominio. Come `ilSegno` e `ilGenere` in `IComandiInAuto.kt`.
+    var disegno: String {
+      if !icona.isEmpty { return icona }
+      if !genere.isEmpty && genere != "azione" { return genere }
+      switch dominio {
+      case "scene", "script": return "scena"
+      case "cover": return "varco"
+      case "lock": return "serratura"
+      case "light": return "luce"
+      case "switch", "input_boolean", "fan": return "presa"
+      default: return "azione"
+      }
+    }
   }
 
   /// I comandi rapidi scelti sul telefono, quello dell'arrivo e a quanti metri.
@@ -86,7 +99,8 @@ enum LaCasaInCarPlay {
         nome: nome,
         genere: testo(uno["genere"]),
         conferma: (uno["conferma"] as? Bool) == true,
-        icona: testo(uno["icona"])
+        icona: testo(uno["icona"]),
+        dominio: testo(uno["dominio"])
       )
     }
     let quale = testo(json["arrivo"])

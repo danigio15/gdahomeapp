@@ -227,6 +227,30 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <!-- Il widget della casa sulla schermata Home
+             (`schermo/LaCasaSulloSchermo.kt`): com'e' la casa e quattro
+             tasti. Legge la fotografia che l'app lascia per l'auto, e un
+             tasto parte per la stessa strada dei tasti in auto. -->
+        <receiver
+            android:name=".schermo.LaCasaSulloSchermo"
+            android:exported="false"
+            android:label="@string/schermo_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/schermo_casa" />
+        </receiver>
+        <!-- «Sei sicuro?» per i tasti del widget che la chiedono: una
+             finestrella sopra la schermata Home, senza l'app dietro. -->
+        <activity
+            android:name=".schermo.ConfermaSulloSchermo"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- L'orologio Wear OS: il telefono risponde ai tocchi dal polso anche
              con l'app chiusa. Il percorso e' lo stesso dell'orologio
              (`android/orologio`); vedi docs/OROLOGIO.md. -->

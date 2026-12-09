@@ -21,6 +21,7 @@ import com.gdahome.gdahome.auto.fileDellaFoto
 import com.gdahome.gdahome.auto.lasciaIlComando
 import com.gdahome.gdahome.auto.leggiIComandi
 import com.gdahome.gdahome.auto.leggiLaFoto
+import com.gdahome.gdahome.schermo.LaCasaSulloSchermo
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import io.flutter.plugin.common.BinaryMessenger
@@ -55,6 +56,8 @@ object IlTramiteDellOrologio {
         MethodChannel(messaggi, "gdahome/orologio").setMethodCallHandler { chiamata, risposta ->
             if (chiamata.method == "aggiorna") {
                 manda(context.applicationContext)
+                /* Gli stessi file li legge il widget della schermata Home. */
+                LaCasaSulloSchermo.ridisegna(context.applicationContext)
                 risposta.success(null)
             } else {
                 risposta.notImplemented()

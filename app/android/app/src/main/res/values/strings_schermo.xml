@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le parole del widget della casa sulla schermata Home
+     (`schermo/LaCasaSulloSchermo.kt`). Com'e' finito un comando lo dicono le
+     stesse parole dell'orologio (`IlTramiteDellOrologio.comEFinita`). -->
+<resources>
+    <string name="schermo_nome">La casa</string>
+    <string name="schermo_descrizione">Com\'è la casa e i tuoi comandi rapidi, a un tocco.</string>
+    <string name="schermo_gdahome">GdAHome</string>
+    <string name="schermo_in_casa">%1$d in casa</string>
+    <string name="schermo_nessuno_in_casa">Nessuno in casa</string>
+    <string name="schermo_senza_premium">I comandi dalla schermata Home sono compresi in GdAHome Premium. Tocca per aprire l\'app.</string>
+    <string name="schermo_senza_casa">Apri GdAHome e collega la casa: qui compariranno i tuoi tasti.</string>
+    <string name="schermo_senza_tasti">Nessun tasto: scegli le azioni rapide nella plancia, o i comandi rapidi nell\'app.</string>
+    <string name="schermo_serve_premium">serve GdAHome Premium</string>
+    <string name="schermo_non_parte">non sono riuscito a mandarlo</string>
+    <string name="schermo_mandato">mandato, la casa non ha ancora risposto</string>
+</resources>

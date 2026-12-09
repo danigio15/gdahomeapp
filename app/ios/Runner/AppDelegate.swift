@@ -7,6 +7,12 @@ import gdanav_app
 /// telefono e CarPlay, che puo' aprire l'app senza il telefono in mano. E' lo
 /// stesso che fa `IlNavigatoreInAuto.kt` per Android Auto: un navigatore, un
 /// GPS, una voce.
+/// Il widget della casa dal lato dell'app (`IlPonteDelloSchermo.swift`),
+/// quando c'e': si cerca per nome e si accende cosi'.
+@objc protocol SchermoDaAccendere {
+  static func accendi()
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   lazy var motore = FlutterEngine(name: "gdahome")
@@ -27,6 +33,10 @@ import gdanav_app
     fuoriDalleCopie()
     /* L'Apple Watch: la fotografia al polso, e i tocchi da li'. */
     LOrologio.shared.accendi(motore: motore)
+    /* Il widget della casa e il viaggio sulla schermata bloccata, quando
+     * l'app li ha dentro (`strumenti/schermo-in-xcode.rb`): ci si parla per
+     * nome, cosi' l'app senza il widget compila lo stesso. */
+    (NSClassFromString("GdahomeIlPonteDelloSchermo") as? SchermoDaAccendere.Type)?.accendi()
     /* La salute ad app chiusa: gli osservatori di Salute si riaprono qui,
      * all'avvio, perche' un'app svegliata da Salute trovi chi ascolta
      * (`LaSaluteAdAppChiusa.swift`). */

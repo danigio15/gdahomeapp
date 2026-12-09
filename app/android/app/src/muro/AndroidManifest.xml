@@ -101,6 +101,12 @@
         <service
             android:name="com.gdahome.gdahome.orologio.OrologioInAscolto"
             tools:node="remove" />
+        <receiver
+            android:name="com.gdahome.gdahome.schermo.LaCasaSulloSchermo"
+            tools:node="remove" />
+        <activity
+            android:name="com.gdahome.gdahome.schermo.ConfermaSulloSchermo"
+            tools:node="remove" />
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             tools:node="remove" />

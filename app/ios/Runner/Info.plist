@@ -98,6 +98,10 @@
 	<string>Serve a parlare con la tua Home Assistant quando sei in casa, direttamente sulla tua rete, senza passare da internet. Fuori casa non viene usato.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Il viaggio sulla schermata bloccata e nell'isola, mentre il navigatore
+	     guida (`LaCasaSulloSchermo/NellApp/IlPonteDelloSchermo.swift`). -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
