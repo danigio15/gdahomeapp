@@ -110,7 +110,11 @@ async function apriLEnergia(page, testInfo, quanti, larghezza) {
     window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
   }, STATI);
   await page.locator('.tab[data-tab="energy"]').evaluate((nodo) => nodo.click());
-  await expect.poll(() => page.locator("#view-ist .dm-flow-node").count()).toBe(quanti);
+  /* Quello che la casa consuma e nessun carico spiega ha la sua bolla,
+   * «Non monitorati»: si conta a parte, ma non deve toccare la Casa nemmeno lei. */
+  await expect
+    .poll(() => page.locator("#view-ist .dm-flow-node:not([data-dm-flow-non-misurato])").count())
+    .toBe(quanti);
 }
 
 /* Le tre fasce, e i due bordi fra loro. 769 e 820 sono la fascia che era

@@ -6359,6 +6359,28 @@ function mettiLaPillola(nodo) {
   if (pillola && pillola.style.top !== `${sopra}px`) pillola.style.top = `${sopra}px`;
 }
 
+/* La riga della testa tiene le pillole che ci stanno: le altre vanno a capo,
+ * e la riga alta una pillola le nasconde. Ma a 800 punti con tante pagine una
+ * pillola ci stava a meta' — «1 lu» tagliata di lato — e quella andata a capo
+ * sporgeva sotto il bordo della testa. Una pillola o c'e' intera, o non c'e':
+ * nascosta resta al suo posto, cosi' le altre non si spostano. */
+function tieniLaRigaDellaTesta(nodo) {
+  const riga = nodo?.querySelector?.(".mu-riga-testa");
+  if (!riga?.getBoundingClientRect) return;
+  const bordo = riga.getBoundingClientRect();
+  for (const pillola of riga.children) {
+    const r = pillola.getBoundingClientRect();
+    const fuori =
+      r.width > 0 &&
+      (r.top < bordo.top - 0.5 ||
+        r.bottom > bordo.bottom + 0.5 ||
+        r.left < bordo.left - 0.5 ||
+        r.right > bordo.right + 0.5);
+    if (fuori && pillola.dataset.muFuori !== "1") pillola.dataset.muFuori = "1";
+    else if (!fuori && pillola.dataset.muFuori) delete pillola.dataset.muFuori;
+  }
+}
+
 /* Spento il pannello lo schermo torna del sistema, e i sensori si fermano. */
 function restituisciLoSchermo() {
   root.clearTimeout?.(luce.timer);
@@ -6625,6 +6647,7 @@ export function disegna() {
     }
   }
   adattaLeLinguette(nodo);
+  tieniLaRigaDellaTesta(nodo);
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
@@ -7061,7 +7084,12 @@ function onClick(event) {
       /* «Tutta tasto»: il tocco accende e spegne, su ogni pannello. La
        * finestra della luce si apre col dito tenuto (`onPointerDown`). */
       alterna(entita, "light", "toggle", undefined, bersaglio);
-    } else if (entita && bersaglio.querySelector?.('[data-mu-fa="interruttore"]'))
+    } else if (entita && bersaglio.classList?.contains?.("mu-luce-a"))
+      /* Una presa nella tessera della luce: la tessera nuova e' tutta tasto e
+       * non ha piu' l'interruttore dentro — il tocco non faceva niente. Si
+       * accende e si spegne come la luce, e cambia colore subito. */
+      alterna(entita, dominio(entita) || "switch", "toggle", undefined, bersaglio);
+    else if (entita && bersaglio.querySelector?.('[data-mu-fa="interruttore"]'))
       /* Una presa nella card della luce: non ha una finestra sua, il tocco
        * la accende e la spegne. */
       comanda(dominio(entita), "toggle", { entity_id: entita });
@@ -9661,6 +9689,7 @@ ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa{display:flex;flex:1 1 
  * va alla riga, che dice qualcosa, e il nome della pagina e' gia' il titolo. */
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-testa:has(.mu-riga-testa .mu-pill) .mu-pagine button>span{display:none}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-pill{height:40px;gap:8px;flex:none}
+${MURO} .mu-riga-testa>[data-mu-fuori]{visibility:hidden}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip{--c:30px}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip .dm-oggetto{width:18px!important;height:18px!important}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa b{font-size:17px;font-weight:800;display:block;line-height:1}

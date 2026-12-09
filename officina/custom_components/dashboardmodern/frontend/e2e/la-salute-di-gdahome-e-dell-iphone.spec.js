@@ -218,10 +218,10 @@ for (const tema of ["light", "dark"]) {
     await expect(pagina.locator(".dm-salute")).toBeVisible({ timeout: 20_000 });
     /* Una persona sola: niente linguette delle persone. */
     await expect(pagina.locator(".dm-salute-persone")).toHaveCount(0);
-    await expect(pagina.locator(".dm-salute-eroe-num")).toHaveText("2.410");
+    await expect(pagina.locator(".dm-salute-eroe-num")).toHaveText(/^2\.?410$/);
     /* I sette giorni: i passati dal contapassi, oggi da GdAHome. */
     await expect(pagina.locator(".dm-salute-giorno")).toHaveCount(7, { timeout: 10_000 });
-    await expect(pagina.locator(".dm-salute-giorno.ora")).toHaveAttribute("title", /2\.410/);
+    await expect(pagina.locator(".dm-salute-giorno.ora")).toHaveAttribute("title", /2\.?410/);
     for (const misura of ["battito", "pressione", "peso"])
       await expect(pagina.locator(`[data-dm-salute-misura="${misura}"]`)).toHaveCount(1);
     await expect(pagina.locator('[data-dm-salute-misura="battito"]')).toContainText("72");

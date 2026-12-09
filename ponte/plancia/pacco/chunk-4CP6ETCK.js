@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-YIBJ7CFJ.js";
+} from "./chunk-3EINQGDF.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-T7DGV4HN.js";
+} from "./chunk-BDWSS2KQ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -40615,6 +40615,17 @@ function mettiLaPillola(nodo) {
   const pillola2 = tela2?.querySelector?.(".mu-luce-pillola");
   if (pillola2 && pillola2.style.top !== `${sopra}px`) pillola2.style.top = `${sopra}px`;
 }
+function tieniLaRigaDellaTesta(nodo) {
+  const riga2 = nodo?.querySelector?.(".mu-riga-testa");
+  if (!riga2?.getBoundingClientRect) return;
+  const bordo = riga2.getBoundingClientRect();
+  for (const pillola2 of riga2.children) {
+    const r = pillola2.getBoundingClientRect();
+    const fuori = r.width > 0 && (r.top < bordo.top - 0.5 || r.bottom > bordo.bottom + 0.5 || r.left < bordo.left - 0.5 || r.right > bordo.right + 0.5);
+    if (fuori && pillola2.dataset.muFuori !== "1") pillola2.dataset.muFuori = "1";
+    else if (!fuori && pillola2.dataset.muFuori) delete pillola2.dataset.muFuori;
+  }
+}
 function restituisciLoSchermo() {
   root.clearTimeout?.(luce2.timer);
   luce2.timer = 0;
@@ -40798,6 +40809,7 @@ function disegna2() {
     }
   }
   adattaLeLinguette(nodo);
+  tieniLaRigaDellaTesta(nodo);
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
@@ -41129,7 +41141,9 @@ function onClick7(event) {
     }
     if (entita3 && dominio2(entita3) === "light") {
       alterna(entita3, "light", "toggle", void 0, bersaglio);
-    } else if (entita3 && bersaglio.querySelector?.('[data-mu-fa="interruttore"]'))
+    } else if (entita3 && bersaglio.classList?.contains?.("mu-luce-a"))
+      alterna(entita3, dominio2(entita3) || "switch", "toggle", void 0, bersaglio);
+    else if (entita3 && bersaglio.querySelector?.('[data-mu-fa="interruttore"]'))
       comanda(dominio2(entita3), "toggle", { entity_id: entita3 });
     else if (entita3 && dominio2(entita3) === "climate")
       apriFinestra({ tipo: "clima", entita: entita3, zona: zonaDiQui(entita3) });
@@ -43378,6 +43392,7 @@ ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa{display:flex;flex:1 1 
  * va alla riga, che dice qualcosa, e il nome della pagina e' gia' il titolo. */
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-testa:has(.mu-riga-testa .mu-pill) .mu-pagine button>span{display:none}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-pill{height:40px;gap:8px;flex:none}
+${MURO} .mu-riga-testa>[data-mu-fuori]{visibility:hidden}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip{--c:30px}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip .dm-oggetto{width:18px!important;height:18px!important}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa b{font-size:17px;font-weight:800;display:block;line-height:1}

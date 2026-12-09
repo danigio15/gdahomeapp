@@ -139,8 +139,8 @@ test("la pagina Presenza elenca i rilevatori col loro colore e da quanto", async
   await expect(carte.nth(2)).toHaveAttribute("data-presenza", "libero");
   await expect(carte.nth(2)).toContainText("Corridoio");
   /* E ognuna dice da quanto sta così: è il pezzo per cui la pagina serve. */
-  await expect(carte.nth(0)).toContainText(/Occupato da 1 ore/i);
-  await expect(carte.nth(2)).toContainText(/Fermo da 1 ore/i);
+  await expect(carte.nth(0)).toContainText(/Occupato da 1 ora/i);
+  await expect(carte.nth(2)).toContainText(/Fermo da 1 ora/i);
   /* Lo scatto è dell'ELEMENTO e non della pagina intera: `fullPage` ridimensiona
    * la finestra per catturare tutto, il guscio ridisegna a metà scatto e ne esce
    * un'immagine vuota che sembra un difetto e non lo è. */

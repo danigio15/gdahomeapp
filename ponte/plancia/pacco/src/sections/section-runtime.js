@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-JR5EH766.js";
+} from "../../chunk-NNOPADQ4.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-OAVQVYB6.js";
+} from "../../chunk-QWVYMS2K.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-LE7A6XXC.js";
+} from "../../chunk-4CP6ETCK.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-YIBJ7CFJ.js";
+} from "../../chunk-3EINQGDF.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-T7DGV4HN.js";
+} from "../../chunk-BDWSS2KQ.js";
 import {
   pivotKey
 } from "../../chunk-6MG5IGTF.js";
@@ -45123,6 +45123,18 @@ function ensureVoce2() {
   }
   return voce2;
 }
+function insegnaLaVisibilita2() {
+  const precedente = root.cdNavVisMap;
+  if (typeof precedente !== "function" || precedente.__dmSalute) return;
+  const avvolta = function cdNavVisMap(...args) {
+    const mappa2 = precedente.apply(this, args) || {};
+    return { ...mappa2, [SALUTE_TAB]: SALUTE_TAB };
+  };
+  Object.assign(avvolta, precedente);
+  avvolta.__dmSalute = true;
+  avvolta.__dmPrevious = precedente;
+  root.cdNavVisMap = avvolta;
+}
 function sezioneAccesa7() {
   const sezioni2 = readJson("cd_sections", {});
   return !(sezioni2 && typeof sezioni2 === "object" && sezioni2[SALUTE_TAB] === false);
@@ -45132,6 +45144,7 @@ function accendiLaVoce6(vista2) {
     segnaContenuto(SALUTE_TAB, false);
     return false;
   }
+  insegnaLaVisibilita2();
   const voce2 = ensureVoce2();
   if (!voce2) return false;
   const serve3 = segnaContenuto(SALUTE_TAB, Boolean(vista2)) && sezioneAccesa7();
@@ -45396,6 +45409,7 @@ function installSalute() {
   installStyle("dm-salute-dettaglio-style", foglioDettaglio());
   installAvatar3dStyle();
   registraTitoloDiPagina(SALUTE_PAGE_ID, titoloDellaPagina4);
+  insegnaLaVisibilita2();
   for (const nome of ["render", "cdApplyNavVis"]) {
     const precedente = root[nome];
     if (typeof precedente !== "function" || precedente.__dmSalute) continue;
@@ -113389,7 +113403,7 @@ function vediSeServe(tab) {
   if (serve3) tab.style.removeProperty("display");
   else tab.style.setProperty("display", "none", "important");
 }
-function insegnaLaVisibilita2() {
+function insegnaLaVisibilita3() {
   const prima = root.cdNavVisMap;
   if (typeof prima !== "function" || prima.__dmAutomazioni) return;
   const avvolta = function cdNavVisMap(...args) {
@@ -113701,7 +113715,7 @@ function conIlCampo(dove3, scrivi6) {
 }
 function disegna12() {
   if (!doc) return false;
-  insegnaLaVisibilita2();
+  insegnaLaVisibilita3();
   ensureLaLinguetta();
   aggiornaIlTasto();
   if (state146.foglio) {
