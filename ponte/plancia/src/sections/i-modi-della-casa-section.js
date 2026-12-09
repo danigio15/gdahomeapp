@@ -298,6 +298,14 @@ function arrivoMarkup(arrivo) {
   </div>`;
 }
 
+/* Gli elenchi si allungano col cercatore: un tasto con la sua parola, non una
+ * lente da sola accanto al campo (le lenti nude sono sparite dall'editor). */
+function tastoAggiungi(id) {
+  return `<button type="button" class="dm-mc-aggiungi" data-mc-pick="${id}" aria-label="${esc(
+    t("Scegli entità", "Choose entity"),
+  )}">＋ ${esc(t("Aggiungi", "Add"))}</button>`;
+}
+
 function cartaDelModo(modo, regola, impostazioni, states) {
   const climaScelta =
     regola.clima === "" ? "" : regola.clima === "spegni" ? "spegni" : "temperatura";
@@ -334,9 +342,7 @@ function cartaDelModo(modo, regola, impostazioni, states) {
         </span></label>
     </div>
     <label class="dm-mc-campo"><span>${esc(t("Scene e script", "Scenes and scripts"))}</span>
-        <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-scene rows="1" placeholder="scene.buonanotte" autocomplete="off" spellcheck="false">${esc(regola.scene.join(", "))}</textarea><input id="${id}" type="hidden" data-mc-cerca="${modo}"><button type="button" class="dm-entity-picker" data-mc-pick="${id}" aria-label="${esc(
-          t("Scegli entità", "Choose entity"),
-        )}">🔍</button></span></label>
+        <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-scene rows="1" placeholder="scene.buonanotte" autocomplete="off" spellcheck="false">${esc(regola.scene.join(", "))}</textarea><input id="${id}" type="hidden" data-mc-cerca="${modo}">${tastoAggiungi(id)}</span></label>
     <small class="dm-mc-adesso" data-mc-adesso>${esc(
       laRegolaFaQualcosa(regola)
         ? adessoInParole(cosaFarebbeAdesso(modo, impostazioni, states))
@@ -372,9 +378,7 @@ export function schedaDeiModiMarkup(impostazioni, states = {}) {
     <label class="dm-mc-campo dm-mc-tranne"><span>${esc(
       t("Da lasciare sempre stare", "Always leave alone"),
     )}</span>
-      <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-tranne rows="2" placeholder="light.lumino, cover.lucernario" autocomplete="off" spellcheck="false">${esc(impostazioni.tranne.join(", "))}</textarea><input id="dm-mc-cerca-tranne" type="hidden" data-mc-cerca="tranne"><button type="button" class="dm-entity-picker" data-mc-pick="dm-mc-cerca-tranne" aria-label="${esc(
-        t("Scegli entità", "Choose entity"),
-      )}">🔍</button></span>
+      <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-tranne rows="2" placeholder="light.lumino, cover.lucernario" autocomplete="off" spellcheck="false">${esc(impostazioni.tranne.join(", "))}</textarea><input id="dm-mc-cerca-tranne" type="hidden" data-mc-cerca="tranne">${tastoAggiungi("dm-mc-cerca-tranne")}</span>
       <small>${esc(
         t(
           "Luci, tapparelle e clima che nessun modo deve toccare: il lumino della cameretta, il lucernario. Cancelli e porte del garage non si toccano mai.",
@@ -648,6 +652,9 @@ function css() {
     #ed-body .dm-mc-clima{display:flex;gap:6px;min-width:0}
     #ed-body .dm-mc-clima select{flex:1 1 auto;min-width:0}
     #ed-body .dm-mc-clima input{flex:0 0 72px;width:72px}
+    #ed-body .dm-mc-aggiungi{flex:0 0 auto;align-self:flex-start;min-height:44px;padding:0 14px;border-radius:12px;
+      border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff);color:var(--primary-color,#0ea5e9);
+      font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
     #ed-body .dm-mc-elenco{flex:1 1 auto;min-width:0;min-height:44px;resize:vertical;line-height:1.45;
       font-family:inherit}
     #ed-body .dm-mc-adesso{font-size:11.5px;font-weight:700;line-height:1.45;color:#0284c7}

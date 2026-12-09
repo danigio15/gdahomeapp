@@ -167,6 +167,8 @@ ${B} ${SCHEDE}{
   background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
 }
+/* il ritocco delle Finestre scrive l'angolo sulla scheda: lo legge da qui */
+${B} #page-tapparelle{--dm-tapp-angolo:var(--dm-asp-angolo)}
 ${B} body #page-tapparelle#page-tapparelle .tapp-card{
   background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
@@ -183,7 +185,8 @@ ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-orb{box-shadow:none !im
 ${B} .dm-cl-card.is-on{border-color:rgba(var(--dm-cl-u),.34) !important}
 
 /* Home: le tessere bianche, il colore nell'oggetto e nella parola */
-${B} ${TESSERE} .dm-tile-alone{display:none !important}
+/* l'alone resta solo dove serve: dietro la tessera che chiede attenzione */
+${B} ${TESSERE} .dm-tile:not([data-alert="true"]) .dm-tile-alone{display:none !important}
 ${B} ${TESSERE} .dm-tile{
   background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
@@ -317,6 +320,8 @@ ${B} ${TEMPERATURE} .temp-card{
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
   padding:16px 18px 18px !important;gap:16px !important;min-height:0 !important;transform:none !important;
 }
+/* i balconi restano tratteggiati: si vede che stanno fuori dalla media */
+${B} ${TEMPERATURE} .temp-card[data-dm-fuori="true"]{border-style:dashed !important}
 ${B} ${TEMPERATURE} .temp-card::before,${B} ${TEMPERATURE} .temp-card::after{display:none !important}
 ${B} ${TEMPERATURE} .cp-icon{display:none !important}
 ${B} ${TEMPERATURE} .cp-name{font-size:16px !important;font-weight:700 !important;letter-spacing:-.01em !important}

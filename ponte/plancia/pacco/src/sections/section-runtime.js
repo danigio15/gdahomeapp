@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-I36NVZIU.js";
+} from "../../chunk-O2AL2575.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-IPCQGLKW.js";
+} from "../../chunk-IJRVPL2W.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-O4YTB7MR.js";
+} from "../../chunk-B2KP2CCJ.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-H3ZSFZQW.js";
+} from "../../chunk-XTSBFRTK.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-MEKFG26T.js";
+} from "../../chunk-4B6PT7GF.js";
 import {
   pivotKey
 } from "../../chunk-GSRZFNRX.js";
@@ -77211,6 +77211,11 @@ function arrivoMarkup(arrivo) {
       <select class="ed-input" data-mc-arrivo-minuti>${minuti2}</select></label>
   </div>`;
 }
+function tastoAggiungi(id) {
+  return `<button type="button" class="dm-mc-aggiungi" data-mc-pick="${id}" aria-label="${esc(
+    t("Scegli entità", "Choose entity")
+  )}">＋ ${esc(t("Aggiungi", "Add"))}</button>`;
+}
 function cartaDelModo(modo, regola, impostazioni, states) {
   const climaScelta = regola.clima === "" ? "" : regola.clima === "spegni" ? "spegni" : "temperatura";
   const temperatura = typeof regola.clima === "number" ? regola.clima : "";
@@ -77246,9 +77251,7 @@ function cartaDelModo(modo, regola, impostazioni, states) {
         </span></label>
     </div>
     <label class="dm-mc-campo"><span>${esc(t("Scene e script", "Scenes and scripts"))}</span>
-        <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-scene rows="1" placeholder="scene.buonanotte" autocomplete="off" spellcheck="false">${esc(regola.scene.join(", "))}</textarea><input id="${id}" type="hidden" data-mc-cerca="${modo}"><button type="button" class="dm-entity-picker" data-mc-pick="${id}" aria-label="${esc(
-    t("Scegli entità", "Choose entity")
-  )}">🔍</button></span></label>
+        <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-scene rows="1" placeholder="scene.buonanotte" autocomplete="off" spellcheck="false">${esc(regola.scene.join(", "))}</textarea><input id="${id}" type="hidden" data-mc-cerca="${modo}">${tastoAggiungi(id)}</span></label>
     <small class="dm-mc-adesso" data-mc-adesso>${esc(
     laRegolaFaQualcosa(regola) ? adessoInParole(cosaFarebbeAdesso(modo, impostazioni, states)) : ""
   )}</small>${modo === "rientro" ? arrivoMarkup(impostazioni.arrivo) : ""}
@@ -77281,9 +77284,7 @@ function schedaDeiModiMarkup(impostazioni, states = {}) {
     <label class="dm-mc-campo dm-mc-tranne"><span>${esc(
     t("Da lasciare sempre stare", "Always leave alone")
   )}</span>
-      <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-tranne rows="2" placeholder="light.lumino, cover.lucernario" autocomplete="off" spellcheck="false">${esc(impostazioni.tranne.join(", "))}</textarea><input id="dm-mc-cerca-tranne" type="hidden" data-mc-cerca="tranne"><button type="button" class="dm-entity-picker" data-mc-pick="dm-mc-cerca-tranne" aria-label="${esc(
-    t("Scegli entità", "Choose entity")
-  )}">🔍</button></span>
+      <span class="ed-form-row"><textarea class="ed-input mono dm-mc-elenco" data-mc-tranne rows="2" placeholder="light.lumino, cover.lucernario" autocomplete="off" spellcheck="false">${esc(impostazioni.tranne.join(", "))}</textarea><input id="dm-mc-cerca-tranne" type="hidden" data-mc-cerca="tranne">${tastoAggiungi("dm-mc-cerca-tranne")}</span>
       <small>${esc(
     t(
       "Luci, tapparelle e clima che nessun modo deve toccare: il lumino della cameretta, il lucernario. Cancelli e porte del garage non si toccano mai.",
@@ -77515,6 +77516,9 @@ function css10() {
     #ed-body .dm-mc-clima{display:flex;gap:6px;min-width:0}
     #ed-body .dm-mc-clima select{flex:1 1 auto;min-width:0}
     #ed-body .dm-mc-clima input{flex:0 0 72px;width:72px}
+    #ed-body .dm-mc-aggiungi{flex:0 0 auto;align-self:flex-start;min-height:44px;padding:0 14px;border-radius:12px;
+      border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff);color:var(--primary-color,#0ea5e9);
+      font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
     #ed-body .dm-mc-elenco{flex:1 1 auto;min-width:0;min-height:44px;resize:vertical;line-height:1.45;
       font-family:inherit}
     #ed-body .dm-mc-adesso{font-size:11.5px;font-weight:700;line-height:1.45;color:#0284c7}
@@ -78101,7 +78105,7 @@ function anteprima(scelta4) {
     modes: NOMI6()
   });
 }
-function tastoAggiungi() {
+function tastoAggiungi2() {
   const body = doc?.getElementById?.("ed-body");
   return body?.querySelector?.('[onclick*="edAddClima"]') || null;
 }
@@ -78113,7 +78117,7 @@ function ensureQuickClimateBlock() {
     blocco2?.remove();
     return false;
   }
-  const aggiungi4 = tastoAggiungi();
+  const aggiungi4 = tastoAggiungi2();
   if (!aggiungi4) return false;
   const tendinaTipo = body.querySelector("#ed-cl-type");
   if (tendinaTipo && !tendinaTipo.__dmQuickClimateTipo) {
@@ -80209,7 +80213,7 @@ function installClimaCosaManca() {
 var KEY93 = "__DASHBOARDMODERN_TRV_EDITOR__";
 var state91 = root[KEY93] ||= { installed: false };
 var CAMPO_ID = "ed-cl-valvola";
-function tastoAggiungi2() {
+function tastoAggiungi3() {
   const body = doc?.getElementById?.("ed-body");
   return body?.querySelector?.('[onclick*="edAddClima"]') || null;
 }
@@ -80222,7 +80226,7 @@ function ensureTrvField() {
     return false;
   }
   if (casella7) return true;
-  const ancora2 = body.querySelector("#dm-quick-climate") || tastoAggiungi2();
+  const ancora2 = body.querySelector("#dm-quick-climate") || tastoAggiungi3();
   if (!ancora2) return false;
   casella7 = doc.createElement("div");
   casella7.className = "dm-trv-slot";
@@ -107218,6 +107222,8 @@ ${B} ${SCHEDE}{
   background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
 }
+/* il ritocco delle Finestre scrive l'angolo sulla scheda: lo legge da qui */
+${B} #page-tapparelle{--dm-tapp-angolo:var(--dm-asp-angolo)}
 ${B} body #page-tapparelle#page-tapparelle .tapp-card{
   background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
@@ -107234,7 +107240,8 @@ ${B} ${PAGINE_DELLE_LUCI} .dm-lucip-card.is-on .dm-lucip-orb{box-shadow:none !im
 ${B} .dm-cl-card.is-on{border-color:rgba(var(--dm-cl-u),.34) !important}
 
 /* Home: le tessere bianche, il colore nell'oggetto e nella parola */
-${B} ${TESSERE} .dm-tile-alone{display:none !important}
+/* l'alone resta solo dove serve: dietro la tessera che chiede attenzione */
+${B} ${TESSERE} .dm-tile:not([data-alert="true"]) .dm-tile-alone{display:none !important}
 ${B} ${TESSERE} .dm-tile{
   background:var(--card-bg) !important;border:1px solid var(--dm-asp-filo) !important;
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
@@ -107368,6 +107375,8 @@ ${B} ${TEMPERATURE2} .temp-card{
   border-radius:var(--dm-asp-angolo) !important;box-shadow:var(--dm-asp-ombra) !important;
   padding:16px 18px 18px !important;gap:16px !important;min-height:0 !important;transform:none !important;
 }
+/* i balconi restano tratteggiati: si vede che stanno fuori dalla media */
+${B} ${TEMPERATURE2} .temp-card[data-dm-fuori="true"]{border-style:dashed !important}
 ${B} ${TEMPERATURE2} .temp-card::before,${B} ${TEMPERATURE2} .temp-card::after{display:none !important}
 ${B} ${TEMPERATURE2} .cp-icon{display:none !important}
 ${B} ${TEMPERATURE2} .cp-name{font-size:16px !important;font-weight:700 !important;letter-spacing:-.01em !important}

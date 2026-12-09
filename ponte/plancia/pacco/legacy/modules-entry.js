@@ -10,7 +10,7 @@ import {
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-I36NVZIU.js";
+} from "../chunk-O2AL2575.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -18,7 +18,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-CXVYP7FR.js";
+} from "../chunk-KNK7CDJM.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -30,7 +30,7 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-IPCQGLKW.js";
+} from "../chunk-IJRVPL2W.js";
 import {
   CAR_BRANDS,
   ROOM_CATALOG,
@@ -56,14 +56,14 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-H3ZSFZQW.js";
+} from "../chunk-XTSBFRTK.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-MEKFG26T.js";
+} from "../chunk-4B6PT7GF.js";
 import {
   LENTE_SELECTOR,
   SCHEMA_VERSION,
@@ -2826,7 +2826,7 @@ function polishShutters() {
     card.style.setProperty("min-height", "0", "important");
     card.style.setProperty("padding", "14px", "important");
     card.style.setProperty("gap", "10px", "important");
-    card.style.setProperty("border-radius", "20px", "important");
+    card.style.setProperty("border-radius", "var(--dm-tapp-angolo, 20px)", "important");
     card.style.setProperty("animation", "none", "important");
     card.style.setProperty("transform", "none", "important");
   });
@@ -3070,7 +3070,7 @@ function installStyles5() {
        non era quella che si andava a correggere. */
     html body #page-tapparelle[data-dm-shutter-design="beta9-compact-real"] .tapp-card.dm-beta9-real-shutter-card{
       width:100%!important;min-height:0!important;padding:14px!important;gap:10px!important;
-      border-radius:20px!important;animation:none!important;transform:none!important
+      border-radius:var(--dm-tapp-angolo,20px)!important;animation:none!important;transform:none!important
     }
     html body #page-tapparelle[data-dm-shutter-design="beta9-compact-real"] .tapp-win.dm-beta9-real-shutter-window{
       height:132px!important;min-height:132px!important;max-height:132px!important;margin:0!important;
