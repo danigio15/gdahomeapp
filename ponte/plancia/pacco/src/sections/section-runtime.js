@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-BQF32KPY.js";
+} from "../../chunk-OKX762I3.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-E4LE23AX.js";
+} from "../../chunk-XOE7YIIS.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-6YQQORBH.js";
+} from "../../chunk-BMQ4ALD3.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-CQCSTEB2.js";
+} from "../../chunk-2BIC6HI6.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +812,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-7RJQU6BS.js";
+} from "../../chunk-FRMQFLWP.js";
 import {
   pivotKey
 } from "../../chunk-6MG5IGTF.js";
@@ -11071,18 +11071,18 @@ function tendenza(punti) {
   }
   if (sotto === 0) return null;
   const pendenza = sopra / sotto;
-  const quota = mediaValori - pendenza * mediaOre;
+  const quota2 = mediaValori - pendenza * mediaOre;
   let residui = 0;
   let totale = 0;
   for (let i = 0; i < n; i += 1) {
-    residui += (valori[i] - (quota + pendenza * ore3[i])) ** 2;
+    residui += (valori[i] - (quota2 + pendenza * ore3[i])) ** 2;
     totale += (valori[i] - mediaValori) ** 2;
   }
   const bonta = totale === 0 ? 0 : Math.max(0, 1 - residui / totale);
   const seguita = bonta >= BONTA_MINIMA;
   return {
     perOra: pendenza,
-    quota,
+    quota: quota2,
     bonta,
     verso: !seguita ? "ferma" : pendenza > 0 ? "sale" : pendenza < 0 ? "scende" : "ferma",
     primo: letture[0],
@@ -11289,12 +11289,12 @@ var LETTURE = Object.freeze({
           punti
         };
       }
-      const quota = Math.round(sole / casa3 * 100);
+      const quota2 = Math.round(sole / casa3 * 100);
       return {
         tono: VERDETTI.corso,
         frase: tr(
-          `Il sole copre ${quota}% dei ${watt(casa3, l)} che sta usando la casa.`,
-          `Solar covers ${quota}% of the ${watt(casa3, l)} the house is using.`
+          `Il sole copre ${quota2}% dei ${watt(casa3, l)} che sta usando la casa.`,
+          `Solar covers ${quota2}% of the ${watt(casa3, l)} the house is using.`
         ),
         punti
       };
@@ -26659,10 +26659,10 @@ function avvisiMarkup(vista2) {
 }
 function barraMarkup2(voce2) {
   if (!voce2.quota || voce2.valore === null || voce2.unita !== "%") return "";
-  const quota = Math.max(0, Math.min(100, Math.round(voce2.valore)));
+  const quota2 = Math.max(0, Math.min(100, Math.round(voce2.valore)));
   const pieno = voce2.chiave === "lettiera_riempimento";
-  const male = pieno ? quota >= 80 : quota <= 20;
-  return `<span class="dm-animale-barra" data-male="${male}"><b style="width:${quota}%"></b></span>`;
+  const male = pieno ? quota2 >= 80 : quota2 <= 20;
+  return `<span class="dm-animale-barra" data-male="${male}"><b style="width:${quota2}%"></b></span>`;
 }
 var ORDINE_GRUPPI = Object.freeze([
   "ciotola",
@@ -29918,9 +29918,9 @@ function recuperoDiCalore(esterna, immissione, ripresa) {
   if (fuori === null || dentro2 === null || mandata === null) return null;
   const salto = dentro2 - fuori;
   if (Math.abs(salto) < SALTO_MINIMO) return null;
-  const quota = (mandata - fuori) / salto * 100;
-  if (!Number.isFinite(quota)) return null;
-  return Math.max(0, Math.min(100, Math.round(quota)));
+  const quota2 = (mandata - fuori) / salto * 100;
+  if (!Number.isFinite(quota2)) return null;
+  return Math.max(0, Math.min(100, Math.round(quota2)));
 }
 function letturaVmc(unita3 = {}, states = {}) {
   const sua = normalizzaVmc(unita3, 0);
@@ -32138,8 +32138,13 @@ var INTERACTIVE = /* @__PURE__ */ new Set([
   "button",
   "input_boolean",
   "light",
-  "fan"
+  "fan",
+  /* Uno script o una scena non sono accesi o spenti: si avviano. */
+  "input_button",
+  "script",
+  "scene"
 ]);
+var SI_AVVIA = /* @__PURE__ */ new Set(["button", "input_button", "script", "scene"]);
 function readableName(entity2, states) {
   const own = clean18(entity2.name);
   if (own) return own.charAt(0).toUpperCase() + own.slice(1);
@@ -32203,7 +32208,7 @@ function deviceEntityGroups(entities = [], states = {}, { mapped = [], locale: l
           step: attributes.step,
           current: clean18(states?.[id]?.state)
         };
-      else if (domain === "button") row.control = { kind: "press" };
+      else if (SI_AVVIA.has(domain)) row.control = { kind: "press" };
       else row.control = { kind: "toggle", on };
     }
     if (entity2.category === "diagnostic") groups.diagnostics.push(row);
@@ -32739,12 +32744,12 @@ var CHIAVI_DEL_NODO = /* @__PURE__ */ new Set([
 function tipoDelDispositivo2(dispositivo3, entita3 = []) {
   const nome = clean19(dispositivo3?.name);
   const modello = clean19(dispositivo3?.model).toUpperCase();
-  if (/^QEMU\s/i.test(nome) || modello === "QEMU") return "qemu";
-  if (/^LXC\s/i.test(nome) || modello === "LXC") return "lxc";
+  if (/^QEMU\s/i.test(nome) || modello === "QEMU" || modello === "VM") return "qemu";
+  if (/^LXC\s/i.test(nome) || modello === "LXC" || modello === "CONTAINER") return "lxc";
   if (/^Disk\s/i.test(nome)) return "disco";
   if (modello === "STORAGE" || /^Storage\s/i.test(nome)) return "storage";
   if (/^ZFS\s/i.test(nome)) return "storage";
-  if (/^Node\s/i.test(nome)) return "nodo";
+  if (/^Node\s/i.test(nome) || modello === "NODE") return "nodo";
   if ((entita3 || []).some((e) => CHIAVI_DEL_NODO.has(clean19(e?.translation_key)))) return "nodo";
   return "";
 }
@@ -32757,6 +32762,8 @@ function perChiave(entita3 = []) {
     const dominio8 = id.split(".")[0];
     let chiave2 = clean19(e.translation_key);
     if (!chiave2 && /_node$/.test(id)) chiave2 = "node";
+    if (!chiave2 && dominio8 === "sensor" && /_uptime$/.test(id)) chiave2 = "uptime";
+    if (!chiave2 && dominio8 === "button" && /_(restart|reboot)$/.test(id)) chiave2 = "reboot";
     if (!chiave2) continue;
     const k = dominio8 === "button" ? `tasto:${chiave2}` : chiave2;
     if (!mappa2.has(k)) mappa2.set(k, id);
@@ -32778,6 +32785,7 @@ function lettura3(mappa2, chiave2, states) {
   };
 }
 var percento3 = (l) => l && l.valore != null ? Math.max(0, Math.min(100, l.valore)) : null;
+var quota = (usato, totale) => usato?.valore != null && totale?.valore > 0 ? Math.max(0, Math.min(100, usato.valore / totale.valore * 100)) : null;
 function statoDi(l) {
   if (!l || l.muto) return "";
   return l.testo === "on" ? "su" : "giu";
@@ -32799,6 +32807,13 @@ function pacchettiDa(l) {
   const grezzo2 = l?.attributi?.updates_list;
   const elenco11 = Array.isArray(grezzo2) ? grezzo2 : typeof grezzo2 === "string" ? grezzo2.split(/[\n,]+/) : [];
   return elenco11.map(clean19).filter(Boolean).slice(0, 200);
+}
+function laPrima(l, ...chiavi) {
+  for (const chiave2 of chiavi) {
+    const una = l(chiave2);
+    if (una) return una;
+  }
+  return null;
 }
 function nomeDelNodo(dispositivo3) {
   return clean19(dispositivo3?.name).replace(/^Node\s+/i, "") || clean19(dispositivo3?.name);
@@ -32833,19 +32848,20 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
       nodi2.push({
         id: clean19(dispositivo3.id),
         nome: nomeDelNodo(dispositivo3),
-        processore: clean19(dispositivo3.model),
+        /* Il modello del processore; «Node» e' solo cosa e', non lo si scrive. */
+        processore: /^node$/i.test(clean19(dispositivo3.model)) ? "" : clean19(dispositivo3.model),
         stato: statoDi(l("status")),
-        cpu: percento3(l("cpu_used")),
+        cpu: percento3(laPrima(l, "cpu_used", "node_cpu")),
         memoria: {
-          perc: percento3(l("memory_used_perc")),
-          usata: l("memory_used"),
+          perc: percento3(laPrima(l, "memory_used_perc", "node_memory_percentage")) ?? quota(l("node_memory"), l("node_max_memory")),
+          usata: laPrima(l, "memory_used", "node_memory"),
           libera: l("memory_free"),
-          totale: l("memory_total")
+          totale: laPrima(l, "memory_total", "node_max_memory")
         },
         disco: {
-          perc: percento3(l("disk_used_perc")),
-          usato: l("disk_used"),
-          totale: l("disk_total")
+          perc: percento3(l("disk_used_perc")) ?? quota(l("node_disk"), l("node_max_disk")),
+          usato: laPrima(l, "disk_used", "node_disk"),
+          totale: laPrima(l, "disk_total", "node_max_disk")
         },
         swap: percento3(l("swap_used_perc")),
         /* La temperatura del nodo, se l'integrazione la da' (non tutte):
@@ -32869,20 +32885,28 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
     } else if (tipo === "qemu" || tipo === "lxc") {
       const { nome, vmid } = nomeDelGuest(dispositivo3);
       const salute2 = l("health");
+      const p = tipo === "qemu" ? "vm" : "container";
       guest.push({
         id: clean19(dispositivo3.id),
         tipo,
         nome,
         vmid,
         nodo: clean19(l("node")?.testo),
+        nodoId: clean19(dispositivo3.via_device),
         stato: statoDi(l("status")),
-        dettaglio: clean19(l("status_raw")?.testo),
+        dettaglio: clean19(laPrima(l, "status_raw", `${p}_status`)?.testo),
         problema: salute2 && !salute2.muto ? salute2.testo === "on" : false,
-        cpu: percento3(l("cpu_used")),
-        memoria: { perc: percento3(l("memory_used_perc")), usata: l("memory_used") },
-        disco: { perc: percento3(l("disk_used_perc")), usato: l("disk_used") },
-        reteIn: l("network_in"),
-        reteOut: l("network_out"),
+        cpu: percento3(laPrima(l, "cpu_used", `${p}_cpu`)),
+        memoria: {
+          perc: percento3(laPrima(l, "memory_used_perc", `${p}_memory_percentage`)) ?? quota(l(`${p}_memory`), l(`${p}_max_memory`)),
+          usata: laPrima(l, "memory_used", `${p}_memory`)
+        },
+        disco: {
+          perc: percento3(l("disk_used_perc")) ?? quota(l(`${p}_disk`), l(`${p}_max_disk`)),
+          usato: laPrima(l, "disk_used", `${p}_disk`)
+        },
+        reteIn: laPrima(l, "network_in", `${p}_netin`),
+        reteOut: laPrima(l, "network_out", `${p}_netout`),
         avvio: avvioDi(l("uptime")),
         tasti: tasti(m, ["start", "shutdown", "stop", "reboot"]),
         entita: ids
@@ -32907,19 +32931,21 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
       storage.push({
         id: clean19(dispositivo3.id),
         nodo: clean19(l("node")?.testo),
-        nome: clean19(dispositivo3.name).replace(/^(Storage|ZFS)\s+/i, ""),
-        perc: percento3(l("disk_used_perc")) ?? percento3(l("zfs_used_perc")),
-        usato: l("disk_used") || l("zfs_used"),
-        totale: l("disk_total") || l("zfs_total"),
+        nodoId: clean19(dispositivo3.via_device),
+        /* «Storage local-lvm» di prima, «Storage (local-lvm)» di adesso. */
+        nome: clean19(dispositivo3.name).replace(/^(Storage|ZFS)\s*/i, "").replace(/^\((.*)\)$/, "$1").trim(),
+        perc: percento3(l("disk_used_perc")) ?? percento3(l("zfs_used_perc")) ?? percento3(l("storage_used_percentage")) ?? quota(l("storage_used"), l("storage_total")),
+        usato: l("disk_used") || l("zfs_used") || l("storage_used"),
+        totale: l("disk_total") || l("zfs_total") || l("storage_total"),
         entita: ids
       });
     }
   }
   nodi2.sort((a, b) => a.nome.localeCompare(b.nome));
-  const doveVa2 = (nome) => nodi2.find((n) => n.nome === nome) || nodi2[0];
-  for (const g of guest) doveVa2(g.nodo)?.guest.push(g);
+  const doveVa2 = (nome, id = "") => id && nodi2.find((n) => n.id === id) || nodi2.find((n) => n.nome === nome) || nodi2[0];
+  for (const g of guest) doveVa2(g.nodo, g.nodoId)?.guest.push(g);
   for (const d of dischi) doveVa2(d.nodo)?.dischi.push(d);
-  for (const s of storage) doveVa2(s.nodo)?.storage.push(s);
+  for (const s of storage) doveVa2(s.nodo, s.nodoId)?.storage.push(s);
   const peso = (g) => g.stato === "su" ? 0 : g.stato === "giu" ? 1 : 2;
   for (const n of nodi2) {
     n.guest.sort(
@@ -34977,12 +35003,12 @@ function casellaDellaResistenza(riga4, pompa) {
   const watt5 = numero26(riga4?.raw);
   if (watt5 == null) return "";
   const pieno = Math.max(RESISTENZA_PIENA, watt5);
-  const quota = watt5 > 0 ? Math.max(3, Math.min(100, Math.round(watt5 / pieno * 100))) : 0;
+  const quota2 = watt5 > 0 ? Math.max(3, Math.min(100, Math.round(watt5 / pieno * 100))) : 0;
   const frase2 = watt5 > 0 ? t("Accesa: scalda l'acqua con la corrente.", "On: heating the water with electricity.") : pompa ? t("Spenta: ci pensa il sole.", "Off: the sun is doing the work.") : t("Spenta: non sta consumando.", "Off: not drawing power.");
   return `<div class="dm-f-solare-gr dm-f-solare-resistenza"${watt5 > 0 ? ' data-on="true"' : ""}>
       <small class="dm-f-solare-gr-tit"><i aria-hidden="true">${disegnoDiCasa("power", { misura: 22 })}</i>${esc(t("Resistenza", "Heater"))}</small>
       <span class="dm-f-num">${esc(clean(riga4.value) || watt5)}</span>
-      <i class="dm-f-solare-barra" aria-hidden="true"><i style="width:${quota}%"></i></i>
+      <i class="dm-f-solare-barra" aria-hidden="true"><i style="width:${quota2}%"></i></i>
       <p>${esc(frase2)}</p>
     </div>`;
 }
@@ -35269,10 +35295,10 @@ function antaPill(riga4) {
   return `<span class="dm-f-tapparelle-anta" data-aperta="${riga4.open === true}">${riga4.open ? '<i aria-hidden="true"></i>' : ""}${esc(parola2)}</span>`;
 }
 function motoreMarkup(riga4, conFrecce) {
-  const quota = riga4.position != null ? riga4.position : riga4.open ? 100 : 0;
+  const quota2 = riga4.position != null ? riga4.position : riga4.open ? 100 : 0;
   return `<div class="dm-f-tapparelle-motore">
     ${conFrecce ? `<div class="dm-f-tapparelle-riga"><b class="dm-f-tapparelle-tipo">${esc(coverKindLabel(riga4.kind))}</b>${frecce(riga4)}</div>` : ""}
-    <span class="dm-f-tapparelle-barra" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, quota))}%"></i></span>
+    <span class="dm-f-tapparelle-barra" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, quota2))}%"></i></span>
     <span class="dm-f-tapparelle-sotto"><span>${conFrecce ? "" : esc(coverKindLabel(riga4.kind))}</span>${posizioneScelta(riga4)}<b>${esc(posizioneInParole(riga4))}</b></span>
   </div>`;
 }
@@ -36386,13 +36412,13 @@ function caselleMarkup(dati, modo, lettura4) {
   const lunga = conti2?.piuLunga;
   const valoreVolte = volte === null ? "—" : volte === 1 ? t("1 volta", "1 time") : t(`${volte} volte`, `${volte} times`);
   const sottoVolte = ieri ? t("nelle 24 ore", "over 24 hours") : eDiSera((pronta2?.elenco || []).filter((evento) => evento.gruppo === "prima")) ? t(`${prima} ieri sera`, `${prima} yesterday evening`) : t(`${prima} ieri`, `${prima} yesterday`);
-  const quota = Math.round((conti2?.quota || 0) * 100);
+  const quota2 = Math.round((conti2?.quota || 0) * 100);
   return `<div class="dm-ur-caselle">
     ${casella2(ieri ? t("Aperta ieri", "Opened yesterday") : t("Aperta oggi", "Opened today"), valoreVolte, sottoVolte)}
     ${casella2(
     t("In tutto", "In total"),
     conti2?.totale ? durataTesto(conti2.totale) : conti2 || vuota2 ? `0 ${t("min", "min")}` : "—",
-    ieri ? t(`${quota}% del giorno`, `${quota}% of the day`) : t("da mezzanotte", "since midnight")
+    ieri ? t(`${quota2}% del giorno`, `${quota2}% of the day`) : t("da mezzanotte", "since midnight")
   )}
     ${casella2(
     t("La più lunga", "The longest"),
@@ -37999,9 +38025,9 @@ function casella3({ etichetta: etichetta3, valore: valore3, sotto = "", tono = "
 }
 var griglia = (caselle2, quante2 = "due") => caselle2.filter(Boolean).length ? `<div class="dm-f-imp-griglia" data-dm-f-griglia="${quante2}">${caselle2.filter(Boolean).join("")}</div>` : "";
 function anello(valore3, etichetta3, colore4 = "") {
-  const quota = tra2(Math.round(valore3), 0, 100);
-  return `<div class="dm-f-imp-anello" style="--p:${quota}${colore4 ? `;--c:${colore4}` : ""}" role="img" aria-label="${esc(`${etichetta3} ${quota}%`)}">
-    <div><span class="dm-f-imp-num">${esc(percento4(quota))}</span><small>${esc(etichetta3)}</small></div>
+  const quota2 = tra2(Math.round(valore3), 0, 100);
+  return `<div class="dm-f-imp-anello" style="--p:${quota2}${colore4 ? `;--c:${colore4}` : ""}" role="img" aria-label="${esc(`${etichetta3} ${quota2}%`)}">
+    <div><span class="dm-f-imp-num">${esc(percento4(quota2))}</span><small>${esc(etichetta3)}</small></div>
   </div>`;
 }
 var nomeSePiuDiUna = (nome, piuDiUna) => piuDiUna && clean(nome) ? `<h3 class="dm-f-imp-nome">${esc(nome)}</h3>` : "";
@@ -38043,8 +38069,8 @@ function unoScaldabagno(lettura4, piuDiUno, states, prezzo) {
   const potenza2 = num3(lettura4.potenza);
   const acceso5 = lettura4.acceso === true;
   const stato = lettura4.stato;
-  const quota = num3(lettura4.quota);
-  const serbatoio = quota == null ? "" : `<div class="dm-f-scaldabagno-serbatoio" aria-hidden="true"><i style="height:${Math.round(quota * 86)}%"></i><b></b><em>${esc(gradiUtili(obiettivo))}</em></div>`;
+  const quota2 = num3(lettura4.quota);
+  const serbatoio = quota2 == null ? "" : `<div class="dm-f-scaldabagno-serbatoio" aria-hidden="true"><i style="height:${Math.round(quota2 * 86)}%"></i><b></b><em>${esc(gradiUtili(obiettivo))}</em></div>`;
   const righe4 = [];
   if (stato === "scalda" && obiettivo != null && temperatura != null)
     righe4.push(
@@ -38650,13 +38676,13 @@ function selettoreDellaVelocita(clima, states) {
       ["low", 33],
       ["medium", 66],
       ["high", 100]
-    ].map(([modo, quota]) => ({
+    ].map(([modo, quota2]) => ({
       modo,
-      acceso: adesso2 != null && Math.abs(adesso2 - quota) < 17,
+      acceso: adesso2 != null && Math.abs(adesso2 - quota2) < 17,
       comando: {
         domain: "fan",
         service: "set_percentage",
-        data: { entity_id: entity2, percentage: quota }
+        data: { entity_id: entity2, percentage: quota2 }
       }
     }));
   } else if ((dominio8 === "select" || dominio8 === "input_select") && Array.isArray(attributi.options))
@@ -38983,8 +39009,8 @@ var numero27 = (valore3) => {
 function pastiglia(tono, testo3) {
   return `<span class="dm-f-sv-pill" data-tono="${esc(tono)}"><i aria-hidden="true"></i>${esc(testo3)}</span>`;
 }
-function barretta(quota, colore4 = "") {
-  const quanto = Math.max(0, Math.min(100, Math.round(Number(quota) || 0)));
+function barretta(quota2, colore4 = "") {
+  const quanto = Math.max(0, Math.min(100, Math.round(Number(quota2) || 0)));
   return `<span class="dm-f-sv-barra" aria-hidden="true" style="--w:${quanto}%${colore4 ? `;--c:${esc(colore4)}` : ""}"></span>`;
 }
 var titoletto3 = (testo3) => `<h4 class="dm-f-sv-tit">${esc(testo3)}</h4>`;
@@ -39518,14 +39544,14 @@ function schedaAnimale(scheda9) {
     return indice < 0 ? ORDINE_DEI_LIVELLI.length : indice;
   };
   const livelli = scheda9.letture.filter((voce2) => !SOTTO_IL_NOME.has(voce2.chiave)).sort((a, b) => posto(a) - posto(b)).map((voce2) => {
-    const quota = voce2.quota && voce2.valore !== null && voce2.unita === "%";
+    const quota2 = voce2.quota && voce2.valore !== null && voce2.unita === "%";
     const basso = scheda9.avvisi.some((a) => a.campo === voce2.chiave);
     const numerico = !voce2.giorni && voce2.minuti === null && voce2.valore !== null && voce2.valore !== void 0;
-    const valore3 = quota ? `${Math.round(voce2.valore)}%` : numerico ? `${formatNumber(voce2.valore, Number.isInteger(voce2.valore) ? 0 : 1)}${voce2.unita ? ` ${voce2.unita}` : ""}` : clean(voce2.testo);
+    const valore3 = quota2 ? `${Math.round(voce2.valore)}%` : numerico ? `${formatNumber(voce2.valore, Number.isInteger(voce2.valore) ? 0 : 1)}${voce2.unita ? ` ${voce2.unita}` : ""}` : clean(voce2.testo);
     return `<div class="dm-f-animali-liv"${basso ? ' data-basso="true"' : ""}>
           <small>${esc(etichettaDelLivello(voce2))}</small>
           <span class="dm-f-sv-num">${esc(valore3)}</span>
-          ${quota ? barretta(voce2.valore, basso ? "#f59e0b" : COLORE_DEL_LIVELLO[voce2.chiave] || "") : ""}
+          ${quota2 ? barretta(voce2.valore, basso ? "#f59e0b" : COLORE_DEL_LIVELLO[voce2.chiave] || "") : ""}
           ${voce2.chiave === "collare_batteria" ? `<em>${esc(t("batteria", "battery"))}</em>` : ""}
         </div>`;
   }).join("");
@@ -42095,9 +42121,9 @@ function formazioneMarkup(squadra, f) {
 function statisticaMarkup(x, nomi) {
   const a = Number.parseFloat(String(x.casa).replace(",", ".")) || 0;
   const b = Number.parseFloat(String(x.ospite).replace(",", ".")) || 0;
-  const quota = a + b > 0 ? a / (a + b) * 100 : 50;
+  const quota2 = a + b > 0 ? a / (a + b) * 100 : 50;
   const per = x.chiave === "possesso" ? "%" : "";
-  return `<li style="--q:${quota.toFixed(1)}%"><b>${esc(x.casa)}${per}</b><span>${esc(
+  return `<li style="--q:${quota2.toFixed(1)}%"><b>${esc(x.casa)}${per}</b><span>${esc(
     nomi[x.chiave] || x.chiave
   )}</span><b>${esc(x.ospite)}${per}</b><i aria-hidden="true"></i></li>`;
 }
@@ -43498,14 +43524,14 @@ function tintaCapelli(dati, lato, rgb, lift) {
 var confine = (x, lato, centro3 = 0.46, alzata = 0.14) => lato * (centro3 + alzata * ((x - lato / 2) / (lato / 2)) ** 2);
 function dentroLaCampana(x, y, lato, larga = false) {
   const dalCentro = Math.abs(x - lato / 2) / (lato / 2);
-  const quota = y / lato;
+  const quota2 = y / lato;
   if (larga) {
-    let semi = quota < 0.7 ? 0.8 : 0.8 - (quota - 0.7) / 0.27 * 0.42;
-    if (quota > 0.88) semi *= Math.max(0, 1 - (quota - 0.88) / 0.1);
+    let semi = quota2 < 0.7 ? 0.8 : 0.8 - (quota2 - 0.7) / 0.27 * 0.42;
+    if (quota2 > 0.88) semi *= Math.max(0, 1 - (quota2 - 0.88) / 0.1);
     return dalCentro <= semi;
   }
-  let semiLarghezza = quota < 0.68 ? 0.48 : 0.48 - (quota - 0.68) / 0.29 * 0.18;
-  if (quota > 0.86) semiLarghezza *= Math.max(0, 1 - (quota - 0.86) / 0.11);
+  let semiLarghezza = quota2 < 0.68 ? 0.48 : 0.48 - (quota2 - 0.68) / 0.29 * 0.18;
+  if (quota2 > 0.86) semiLarghezza *= Math.max(0, 1 - (quota2 - 0.86) / 0.11);
   return dalCentro <= semiLarghezza;
 }
 function pelleDelViso(dati, lato) {
@@ -44511,10 +44537,10 @@ function tesseraSalute(vista2) {
   const persona = vista2.persone[0];
   const passi = persona?.misure.passi;
   if (passi) {
-    const quota = Math.round(passi.valore / vista2.config.obiettivoPassi * 100);
+    const quota2 = Math.round(passi.valore / vista2.config.obiettivoPassi * 100);
     return {
       valore: numeroBello2(passi.valore),
-      riga: `👟 ${t("passi oggi", "steps today")} · ${quota}%${vista2.persone.length > 1 ? ` · ${persona.nome}` : ""}`
+      riga: `👟 ${t("passi oggi", "steps today")} · ${quota2}%${vista2.persone.length > 1 ? ` · ${persona.nome}` : ""}`
     };
   }
   if (vista2.strava) {
@@ -44530,10 +44556,10 @@ function sottotitoloSalute(vista2) {
   if (vista2.strava) parti2.push("Strava");
   return parti2.join(" · ");
 }
-function anelloMarkup2(quota) {
+function anelloMarkup2(quota2) {
   const r = 46;
   const giro = 2 * Math.PI * r;
-  const pieno = Math.max(0, Math.min(1, quota)) * giro;
+  const pieno = Math.max(0, Math.min(1, quota2)) * giro;
   return `<svg class="dm-salute-anello" viewBox="0 0 108 108" aria-hidden="true">
     <circle cx="54" cy="54" r="${r}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/>
     <circle cx="54" cy="54" r="${r}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"
@@ -44704,15 +44730,15 @@ function stradaMarkup(m) {
 function eroeMarkup(persona, obiettivo, { finestra: finestra3 = false } = {}) {
   const passi = persona.misure.passi;
   if (!passi) return "";
-  const quota = passi.valore / obiettivo;
+  const quota2 = passi.valore / obiettivo;
   return `<section class="dm-salute-eroe"${finestra3 ? "" : ' data-dm-salute-misura="passi" role="button" tabindex="0"'}>
     <div class="dm-salute-eroe-testa">
-      <div class="dm-salute-eroe-anello">${anelloMarkup2(quota)}<span>${Math.round(quota * 100)}%</span></div>
+      <div class="dm-salute-eroe-anello">${anelloMarkup2(quota2)}<span>${Math.round(quota2 * 100)}%</span></div>
       <div class="dm-salute-eroe-dati">
         <span class="dm-salute-eroe-nome">👟 ${esc(t("Passi di oggi", "Today's steps"))}</span>
         <b class="dm-salute-eroe-num">${esc(numeroBello2(passi.valore))}</b>
         <span class="dm-salute-eroe-sotto">${esc(
-    quota >= 1 ? t(`Obiettivo di ${numeroBello2(obiettivo)} raggiunto`, `${numeroBello2(obiettivo)} goal reached`) : t(`Ne mancano ${numeroBello2(obiettivo - passi.valore)} a ${numeroBello2(obiettivo)}`, `${numeroBello2(obiettivo - passi.valore)} to go to ${numeroBello2(obiettivo)}`)
+    quota2 >= 1 ? t(`Obiettivo di ${numeroBello2(obiettivo)} raggiunto`, `${numeroBello2(obiettivo)} goal reached`) : t(`Ne mancano ${numeroBello2(obiettivo - passi.valore)} a ${numeroBello2(obiettivo)}`, `${numeroBello2(obiettivo - passi.valore)} to go to ${numeroBello2(obiettivo)}`)
   )}</span>
         ${stradaMarkup(persona.misure)}
       </div>
@@ -49939,19 +49965,19 @@ function dividiValore(valore3) {
   return { numero: pezzi2[1].trim(), unita: pezzi2[2].trim() };
 }
 function firmaMisura(widget) {
-  const quota = widget?.ring == null ? null : Math.max(0, Math.min(100, Math.round(widget.ring)));
-  if (quota == null) return "";
+  const quota2 = widget?.ring == null ? null : Math.max(0, Math.min(100, Math.round(widget.ring)));
+  if (quota2 == null) return "";
   const totale = Array.isArray(widget?.rows) ? widget.rows.length : 0;
-  if (widget?.key === "ev") return `batt:${quota}`;
+  if (widget?.key === "ev") return `batt:${quota2}`;
   if (totale >= 2) {
     const segmenti = Math.min(totale, 6);
     const accesi = Math.min(
       segmenti,
-      Math.max(quota > 0 ? 1 : 0, Math.round(quota / 100 * segmenti))
+      Math.max(quota2 > 0 ? 1 : 0, Math.round(quota2 / 100 * segmenti))
     );
     return `punti:${accesi}/${segmenti}`;
   }
-  return `barra:${quota}`;
+  return `barra:${quota2}`;
 }
 function misuraMarkup2(widget) {
   const firma2 = firmaMisura(widget);
@@ -50081,9 +50107,9 @@ function livelloMarkup2(percentuale4) {
   if (percentuale4 == null || percentuale4 === "") return "";
   const valore3 = Number(percentuale4);
   if (!Number.isFinite(valore3) || valore3 < 0 || valore3 > 100) return "";
-  const quota = Math.round(valore3);
-  return `<span class="dm-w-livello" aria-hidden="true"${quota <= 20 ? ' data-basso="true"' : ""}>
-      <i style="width:${quota}%"></i>
+  const quota2 = Math.round(valore3);
+  return `<span class="dm-w-livello" aria-hidden="true"${quota2 <= 20 ? ' data-basso="true"' : ""}>
+      <i style="width:${quota2}%"></i>
     </span>`;
 }
 function percentualeDellaRiga(riga4) {
@@ -63534,10 +63560,10 @@ function riempiGliAnelli(targetDocument = doc) {
       if (valore3 > massimo) massimo = valore3;
     }
     for (const bolla of bolle) {
-      let quota = quotaDellAnello(valori.get(bolla), massimo);
+      let quota2 = quotaDellAnello(valori.get(bolla), massimo);
       const carica2 = /n-battery/.test(bolla.id || "") ? Number.parseFloat(bolla.querySelector("#v-battery-soc,.dm-battery-soc")?.textContent) : Number.NaN;
-      if (Number.isFinite(carica2)) quota = Math.min(1, Math.max(0, carica2 / 100));
-      setStyleProperty(bolla, "--dm-quota", String(Math.round(quota * 1e3) / 1e3));
+      if (Number.isFinite(carica2)) quota2 = Math.min(1, Math.max(0, carica2 / 100));
+      setStyleProperty(bolla, "--dm-quota", String(Math.round(quota2 * 1e3) / 1e3));
     }
   }
 }
@@ -66479,7 +66505,8 @@ function tastoDelComando(voce2) {
     tasto6.setAttribute("aria-label", `${t("Esegui", "Run")} ${voce2.name}`);
     tasto6.addEventListener("click", (event) => {
       event.stopPropagation();
-      comanda({ domain, service: "press", target: { entity_id: voce2.entity } });
+      const service = domain === "button" || domain === "input_button" ? "press" : "turn_on";
+      comanda({ domain, service, target: { entity_id: voce2.entity } });
     });
     return tasto6;
   }
@@ -66621,10 +66648,10 @@ function vesteIntegrazione(lista7, appliance, giaMostrate, titoletto4) {
       riga4.type = "button";
       riga4.className = "dm-apde-barra hist-clickable";
       riga4.dataset.dmApdeEntity = una.voce.entity;
-      const quota = massimo > 0 && Number.isFinite(quanti3[i]) ? Math.max(3, Math.round(quanti3[i] / massimo * 100)) : 0;
+      const quota2 = massimo > 0 && Number.isFinite(quanti3[i]) ? Math.max(3, Math.round(quanti3[i] / massimo * 100)) : 0;
       riga4.innerHTML = `<span class="dm-apde-barra-testo"><span>${esc(una.parole)}</span><b>${esc(
         numeroInParole2(una.voce.value)
-      )}</b></span><span class="dm-apde-barra-binario" aria-hidden="true"><i style="width:${quota}%"></i></span>`;
+      )}</b></span><span class="dm-apde-barra-binario" aria-hidden="true"><i style="width:${quota2}%"></i></span>`;
       riga4.addEventListener("click", (event) => apriStorico(event, una.voce.entity, una.parole));
       carta.append(riga4);
     });
@@ -87959,7 +87986,7 @@ function stanzeMarkup2(report) {
   const massimo = Math.max(1, ...report.stanze.map((s) => s.msRichiesta || 0));
   const classifica = report.stanze.some((s) => (s.msRichiesta || 0) > 0);
   return report.stanze.map((s, i) => {
-    const quota = (s.msRichiesta || 0) / massimo * 100;
+    const quota2 = (s.msRichiesta || 0) / massimo * 100;
     const acceso5 = ore2(s.msAccesa);
     const accesaDiversa = s.msAccesa !== null && s.msAccesa !== void 0 && Math.abs(s.msAccesa - (s.msRichiesta ?? -Infinity)) >= 6e4;
     const aperta2 = percento6(s.valvola);
@@ -87978,7 +88005,7 @@ function stanzeMarkup2(report) {
         ${classifica ? `<span class="dm-rcl-pos">${i + 1}</span>` : ""}
         <div class="dm-rcl-stanza-corpo">
           <div class="dm-rcl-stanza-testa"><b>${esc(nome)}</b>${segni}<strong data-dm-rcl-ore>${esc(ore2(s.msRichiesta))}</strong></div>
-          ${classifica ? `<div class="dm-rcl-stanza-barra"><i style="width:${quota.toFixed(1)}%"></i></div>` : ""}
+          ${classifica ? `<div class="dm-rcl-stanza-barra"><i style="width:${quota2.toFixed(1)}%"></i></div>` : ""}
           <div class="dm-rcl-stanza-dati">
             <span data-dm-rcl-richiesta${s.msRichiesta === null ? " data-ignota" : ""}>${esc(richiestaDetta)}</span>
             ${accesaDiversa ? `<span data-dm-rcl-accesa>⏻ ${esc(t(`accesa ${acceso5}`, `on ${acceso5}`))}</span>` : ""}
@@ -106740,17 +106767,17 @@ function consigliDelMese(resoconto, delMese = [], { fasce = null } = {}) {
     const economica = conPrezzi.reduce((a, b) => b.prezzo < a.prezzo ? b : a);
     const inCara = perFascia[cara.indice] || 0;
     if (totale > 0 && cara.indice !== economica.indice) {
-      const quota = inCara / totale;
+      const quota2 = inCara / totale;
       const risparmio = inCara * QUOTA_CHE_SI_SPOSTA * (cara.prezzo - economica.prezzo);
       const sulMese = risparmio / giorniDelConto * resoconto.giorni;
-      if (quota >= 0.4 && sulMese >= RISPARMIO_MINIMO_EUR)
+      if (quota2 >= 0.4 && sulMese >= RISPARMIO_MINIMO_EUR)
         consigli.push({
           tipo: "fascia",
           cara: nomeDellaFascia(cara.indice),
           economica: nomeDellaFascia(economica.indice),
           dalle: oraDeiMinuti(economica.dalle),
           weekend: normali.festivi === economica.indice,
-          quota: arrotonda(quota, 2),
+          quota: arrotonda(quota2, 2),
           kwh: arrotonda(inCara, 1),
           eur: arrotonda(sulMese, 2),
           peso: sulMese
@@ -106881,18 +106908,18 @@ var kwhScritti = (n, cifre3 = 0) => Number(n).toLocaleString(locale(), {
 });
 function consiglioScritto(c) {
   if (c.tipo === "fascia") {
-    const quota2 = Math.round(c.quota * 100);
+    const quota3 = Math.round(c.quota * 100);
     const { cara, dalle } = c;
     const risparmio = euro2(c.eur);
     return {
       icona: "🕖",
       titolo: t(`Lavaggi e ricarica dopo le ${dalle}`, `Laundry and charging after ${dalle}`),
       testo: c.weekend ? t(
-        `Il ${quota2}% della rete l'hai presa in ${cara}, la fascia più cara. Lavatrice, lavastoviglie e auto dopo le ${dalle} e nel fine settimana costano meno: spostandone un terzo risparmi circa ${risparmio} al mese.`,
-        `${quota2}% of your grid energy came in ${cara}, the priciest band. Washer, dishwasher and car cost less after ${dalle} and at weekends: moving a third of it saves about ${risparmio} a month.`
+        `Il ${quota3}% della rete l'hai presa in ${cara}, la fascia più cara. Lavatrice, lavastoviglie e auto dopo le ${dalle} e nel fine settimana costano meno: spostandone un terzo risparmi circa ${risparmio} al mese.`,
+        `${quota3}% of your grid energy came in ${cara}, the priciest band. Washer, dishwasher and car cost less after ${dalle} and at weekends: moving a third of it saves about ${risparmio} a month.`
       ) : t(
-        `Il ${quota2}% della rete l'hai presa in ${cara}, la fascia più cara. Lavatrice, lavastoviglie e auto dopo le ${dalle} costano meno: spostandone un terzo risparmi circa ${risparmio} al mese.`,
-        `${quota2}% of your grid energy came in ${cara}, the priciest band. Washer, dishwasher and car cost less after ${dalle}: moving a third of it saves about ${risparmio} a month.`
+        `Il ${quota3}% della rete l'hai presa in ${cara}, la fascia più cara. Lavatrice, lavastoviglie e auto dopo le ${dalle} costano meno: spostandone un terzo risparmi circa ${risparmio} al mese.`,
+        `${quota3}% of your grid energy came in ${cara}, the priciest band. Washer, dishwasher and car cost less after ${dalle}: moving a third of it saves about ${risparmio} a month.`
       )
     };
   }
@@ -106914,33 +106941,33 @@ function consiglioScritto(c) {
   }
   if (c.tipo === "sole") {
     const kwh4 = kwhScritti(c.kwh);
-    const quota2 = Math.round(c.quota * 100);
+    const quota3 = Math.round(c.quota * 100);
     const costo2 = c.eur === null ? "" : euro2(c.eur);
     return {
       icona: "☀️",
       titolo: t("Il sole che regali alla rete", "The sun you give away"),
       testo: costo2 ? t(
-        `Hai ceduto alla rete ${kwh4} kWh di sole, il ${quota2}% di quello prodotto. Lavatrice e lavastoviglie a mezzogiorno lo userebbero gratis: circa ${costo2} in meno in bolletta.`,
-        `You gave ${kwh4} kWh of sun to the grid, ${quota2}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo2} off the bill.`
+        `Hai ceduto alla rete ${kwh4} kWh di sole, il ${quota3}% di quello prodotto. Lavatrice e lavastoviglie a mezzogiorno lo userebbero gratis: circa ${costo2} in meno in bolletta.`,
+        `You gave ${kwh4} kWh of sun to the grid, ${quota3}% of what you made. Washer and dishwasher at midday would use it for free: about ${costo2} off the bill.`
       ) : t(
-        `Hai ceduto alla rete ${kwh4} kWh di sole, il ${quota2}% di quello prodotto. Lavatrice e lavastoviglie a mezzogiorno lo userebbero gratis.`,
-        `You gave ${kwh4} kWh of sun to the grid, ${quota2}% of what you made. Washer and dishwasher at midday would use it for free.`
+        `Hai ceduto alla rete ${kwh4} kWh di sole, il ${quota3}% di quello prodotto. Lavatrice e lavastoviglie a mezzogiorno lo userebbero gratis.`,
+        `You gave ${kwh4} kWh of sun to the grid, ${quota3}% of what you made. Washer and dishwasher at midday would use it for free.`
       )
     };
   }
   const nome = nomeDelCarico(c.id);
-  const quota = Math.round(c.quota * 100);
+  const quota2 = Math.round(c.quota * 100);
   const kwh3 = kwhScritti(c.kwh);
   const costo = c.eur === null ? "" : euro2(c.eur);
   return {
     icona: "📈",
     titolo: t(`${nome} pesa più di tutti`, `${nome} uses the most`),
     testo: costo ? t(
-      `Da solo fa il ${quota}% di quello che consuma la casa: ${kwh3} kWh questo mese, ${costo} di rete. Un programma più corto, un grado in meno o qualche ora spento si sentono in bolletta.`,
-      `On its own it is ${quota}% of what the house uses: ${kwh3} kWh this month, ${costo} from the grid. A shorter program, one degree less or a few hours off show on the bill.`
+      `Da solo fa il ${quota2}% di quello che consuma la casa: ${kwh3} kWh questo mese, ${costo} di rete. Un programma più corto, un grado in meno o qualche ora spento si sentono in bolletta.`,
+      `On its own it is ${quota2}% of what the house uses: ${kwh3} kWh this month, ${costo} from the grid. A shorter program, one degree less or a few hours off show on the bill.`
     ) : t(
-      `Da solo fa il ${quota}% di quello che consuma la casa: ${kwh3} kWh questo mese. Un programma più corto, un grado in meno o qualche ora spento si sentono in bolletta.`,
-      `On its own it is ${quota}% of what the house uses: ${kwh3} kWh this month. A shorter program, one degree less or a few hours off show on the bill.`
+      `Da solo fa il ${quota2}% di quello che consuma la casa: ${kwh3} kWh questo mese. Un programma più corto, un grado in meno o qualche ora spento si sentono in bolletta.`,
+      `On its own it is ${quota2}% of what the house uses: ${kwh3} kWh this month. A shorter program, one degree less or a few hours off show on the bill.`
     )
   };
 }
@@ -117455,7 +117482,7 @@ function prezzoDellOra() {
 var kwh2 = (n, cifre3 = 1) => n === null || n === void 0 ? "—" : formatNumber(n, cifre3);
 var euro3 = (n) => n === null || n === void 0 ? "—" : formatNumber(n, 2);
 var intero = (n) => n === null || n === void 0 ? "—" : Math.round(n).toLocaleString(locale());
-var percento7 = (quota) => quota === null || quota === void 0 ? "—" : String(Math.round(quota * 100));
+var percento7 = (quota2) => quota2 === null || quota2 === void 0 ? "—" : String(Math.round(quota2 * 100));
 function nomeDellAuto2(car, indice) {
   return clean(car?.name) || clean(car?.model) || `${t("Auto", "Car")} ${indice + 1}`;
 }
@@ -117643,7 +117670,7 @@ function cartaAdesso(l) {
     quando5 = t("Già carica", "Already charged");
   }
   const anello2 = inCarica && l.kw !== null ? l.kw : l.batteria;
-  const quota = inCarica ? Math.min(1, (l.kw || 0) / 11) : Math.max(0, Math.min(1, (l.batteria || 0) / 100));
+  const quota2 = inCarica ? Math.min(1, (l.kw || 0) / 11) : Math.max(0, Math.min(1, (l.batteria || 0) / 100));
   const giro = 2 * Math.PI * 52;
   const kmObiettivo = kmAllaPercentuale(l.autonomia, l.batteria, obiettivo);
   const cursore2 = info ? `<div class="dm-na-obiettivo">
@@ -117684,7 +117711,7 @@ function cartaAdesso(l) {
     <div class="dm-na-adesso">
       <div class="dm-na-anello" data-tono="${inCarica ? "carica" : ""}">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="pieno" cx="60" cy="60" r="52"
-          stroke-dasharray="${(giro * quota).toFixed(1)} ${giro.toFixed(1)}"/></svg>
+          stroke-dasharray="${(giro * quota2).toFixed(1)} ${giro.toFixed(1)}"/></svg>
         <div><b>${inCarica && l.kw !== null ? formatNumber(anello2, 2) : anello2 === null ? "—" : Math.round(anello2)}</b><small>${inCarica ? "kW" : "%"}</small></div>
       </div>
       <div class="dm-na-pronta">${pronta2 ? `<span>${esc(obiettivo !== null && obiettivo !== void 0 ? `${t("Pronta al", "Ready at")} ${Math.round(obiettivo)}%` : t("Pronta", "Ready"))}</span><b>${esc(pronta2)}</b><small>${esc(quando5)}</small>` : `<span>${esc(t("Ricarica", "Charging"))}</span><b class="dm-na-pronta-ferma">${esc(statoDellaRicarica(l)?.testo || t("Ferma", "Idle"))}</b>`}</div>
@@ -117886,10 +117913,10 @@ function laUltima({ ricariche = [], ore: ore3 = [], conRete } = {}) {
   const massimo = Math.max(1e-4, ...sue.map((o) => o.kwh || 0));
   const colonne2 = sue.map((o) => {
     const v = o.kwh || 0;
-    const quota = o.sole !== null && v > 0 ? Math.max(0, Math.min(1, o.sole / v)) : null;
+    const quota2 = o.sole !== null && v > 0 ? Math.max(0, Math.min(1, o.sole / v)) : null;
     const titolo3 = `${ora7(o.inizio)}: ${formatNumber(v, 1)} kWh`;
     return `<div class="dm-na-colonna" data-futuro="false" title="${esc(titolo3)}">
-        <div class="dm-na-barra" style="height:${(v > 0 ? Math.max(3, v / massimo * 100) : 0).toFixed(1)}%">${quota === null ? "<i></i>" : `<i class="rete" style="flex:${(1 - quota).toFixed(3)}"></i><i class="sole" style="flex:${quota.toFixed(3)}"></i>`}</div><small>${esc(ora7(o.inizio).slice(0, 2))}</small></div>`;
+        <div class="dm-na-barra" style="height:${(v > 0 ? Math.max(3, v / massimo * 100) : 0).toFixed(1)}%">${quota2 === null ? "<i></i>" : `<i class="rete" style="flex:${(1 - quota2).toFixed(3)}"></i><i class="sole" style="flex:${quota2.toFixed(3)}"></i>`}</div><small>${esc(ora7(o.inizio).slice(0, 2))}</small></div>`;
   }).join("");
   const alKwh = r.costo === null || r.kwh <= 0 ? null : r.costo / r.kwh;
   return `<p class="dm-na-ultima-quando"><b>${esc(giorno2.charAt(0).toLocaleUpperCase(locale()) + giorno2.slice(1))}</b> · ${esc(
@@ -121727,7 +121754,7 @@ function scenaScaldabagno(letture) {
     )}</div>`;
   const unita3 = letture[0];
   const conSonde = unita3.quota != null;
-  const quota = conSonde ? Math.round(unita3.quota * 100) : 100;
+  const quota2 = conSonde ? Math.round(unita3.quota * 100) : 100;
   const acceso5 = unita3.acceso === true;
   const comando2 = clean(unita3.comandabile);
   return `<div class="dm-it-scena" data-dm-it-scena="scaldabagno" data-acceso="${acceso5}"
@@ -121744,7 +121771,7 @@ function scenaScaldabagno(letture) {
     <div class="dm-it-nodo" data-dm-pezzo="serbatoio" style="left:52%;top:52%">
       <div class="dm-it-tank">
         <span class="dm-it-tank-cap" aria-hidden="true"></span>
-        <span class="dm-it-tank-acqua" style="height:${quota}%"></span>
+        <span class="dm-it-tank-acqua" style="height:${quota2}%"></span>
         <span class="dm-it-tank-vetro" aria-hidden="true"></span>
         <span class="dm-it-resistenza" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="dm-it-tank-base" aria-hidden="true"></span>
@@ -121856,8 +121883,8 @@ function pelletMarkup(lettura4) {
   const serbatoi = serbatoiDellaCaldaia(lettura4);
   if (serbatoi.length > 1) return dueSerbatoiMarkup(serbatoi);
   const solo = serbatoi[0] || { pellet: null, chili: null };
-  const quota = solo.pellet;
-  if (quota == null)
+  const quota2 = solo.pellet;
+  if (quota2 == null)
     return nodoTarghetta(
       "left:11%;top:80%",
       t("Pellet", "Pellet"),
@@ -121869,10 +121896,10 @@ function pelletMarkup(lettura4) {
       "dm-it-nodo-pellet",
       "pellet"
     );
-  const pieno = Math.max(0, Math.min(100, quota));
-  const scritta = `${t("Pellet", "Pellet")} ${NUMERO(quota, 0)}%`;
+  const pieno = Math.max(0, Math.min(100, quota2));
+  const scritta = `${t("Pellet", "Pellet")} ${NUMERO(quota2, 0)}%`;
   return `<div class="dm-it-nodo dm-it-nodo-pellet" data-dm-pezzo="pellet" style="left:11%;top:80%">
-    <div class="dm-it-pellet" data-scarso="${pelletScarso(quota) === true}" role="img"
+    <div class="dm-it-pellet" data-scarso="${pelletScarso(quota2) === true}" role="img"
       aria-label="${esc(scritta)}">
       <span class="dm-it-pellet-liv" style="height:${pieno}%"></span>
     </div>
@@ -122048,8 +122075,8 @@ function ventoDellaStufa(lettura4) {
   if (stufaFerma && ventola2.acceso !== true) return { gira: false, durata: 1.4 };
   const fermo = ventola2.acceso === false || ventola2.valore === 0 || ventola2.modo === "interruttore" && ventola2.acceso !== true;
   if (fermo) return { gira: false, durata: 1.4 };
-  const quota = ventola2.livello != null && ventola2.quanti ? Math.min(1, ventola2.livello / ventola2.quanti) : 0.5;
-  return { gira: true, durata: Math.round((2 - 1.4 * quota) * 100) / 100 };
+  const quota2 = ventola2.livello != null && ventola2.quanti ? Math.min(1, ventola2.livello / ventola2.quanti) : 0.5;
+  return { gira: true, durata: Math.round((2 - 1.4 * quota2) * 100) / 100 };
 }
 function disegnoStufa(lettura4) {
   const potenza2 = lettura4.potenza;
@@ -124448,7 +124475,7 @@ function quotaBatteria(dato2) {
 function scena(dato2, da) {
   const rete = dato2.rete === true;
   const buio = dato2.rete === false;
-  const quota = quotaBatteria(dato2);
+  const quota2 = quotaBatteria(dato2);
   const conCarica = dato2.batteria != null;
   const bassa = dato2.batteria != null && dato2.batteria < BATTERIA_BASSA;
   return `<div class="dm-ups-scena" data-rete="${rete}" data-buio="${buio}"
@@ -124484,7 +124511,7 @@ function scena(dato2, da) {
     <div class="dm-ups-nodo dm-ups-nodo-box" data-dm-ups-posto="scatola" data-dm-pezzo="scatola" style="${POSTI.scatola}">
       <div class="dm-ups-box" aria-hidden="true">
         <span class="dm-ups-lcd">
-          <span class="dm-ups-cella"><i style="height:${quota}%"></i></span>
+          <span class="dm-ups-cella"><i style="height:${quota2}%"></i></span>
           ${conCarica ? `<b>${esc(NUMERO2(dato2.batteria, 0))}<em>%</em></b>` : ""}
         </span>
         <span class="dm-ups-spie">
@@ -137407,7 +137434,7 @@ function grigliaDallaFoto(im, mpp, { vetri = null, porte = null, disegno: disegn
 }
 function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, soglie: chiuse = null } = {}) {
   const lato = PASSO2 / mpp, W2 = Math.max(1, Math.floor(w / lato)), H5 = Math.max(1, Math.floor(h / lato)), N = W2 * H5;
-  const celleDi = (px, quota) => {
+  const celleDi = (px, quota2) => {
     const celle = new Uint8Array(N);
     for (let cy = 0; cy < H5; cy++)
       for (let cx = 0; cx < W2; cx++) {
@@ -137418,7 +137445,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
             n++;
             if (px[y * w + x]) c++;
           }
-        celle[cy * W2 + cx] = n && c / n >= quota ? 1 : 0;
+        celle[cy * W2 + cx] = n && c / n >= quota2 ? 1 : 0;
       }
     return celle;
   };
@@ -147781,11 +147808,11 @@ function lettureDeiNodiOra(states = allStates()) {
 }
 function barraMarkup5(etichetta3, misura7) {
   if (!misura7) return "";
-  const quota = Math.max(0, Math.min(100, misura7.valore));
+  const quota2 = Math.max(0, Math.min(100, misura7.valore));
   const unita3 = misura7.unita || "%";
   return `<div class="dm-nodo-barra" data-livello="${esc(misura7.livello)}">
     <span class="dm-nodo-barra-lbl">${esc(etichetta3)}</span>
-    <span class="dm-nodo-barra-guscio"><b style="width:${unita3 === "%" ? quota.toFixed(0) : 100}%"></b></span>
+    <span class="dm-nodo-barra-guscio"><b style="width:${unita3 === "%" ? quota2.toFixed(0) : 100}%"></b></span>
     <span class="dm-nodo-barra-num">${esc(misura7.valore.toFixed(unita3 === "%" ? 0 : 1))}${esc(unita3 === "%" ? "%" : ` ${unita3}`)}</span>
   </div>`;
 }

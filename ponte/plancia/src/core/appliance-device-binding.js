@@ -698,7 +698,12 @@ const INTERACTIVE = new Set([
   "input_boolean",
   "light",
   "fan",
+  /* Uno script o una scena non sono accesi o spenti: si avviano. */
+  "input_button",
+  "script",
+  "scene",
 ]);
+const SI_AVVIA = new Set(["button", "input_button", "script", "scene"]);
 
 function readableName(entity, states) {
   const own = clean(entity.name);
@@ -781,7 +786,7 @@ export function deviceEntityGroups(
           step: attributes.step,
           current: clean(states?.[id]?.state),
         };
-      else if (domain === "button") row.control = { kind: "press" };
+      else if (SI_AVVIA.has(domain)) row.control = { kind: "press" };
       else row.control = { kind: "toggle", on };
     }
     if (entity.category === "diagnostic") groups.diagnostics.push(row);

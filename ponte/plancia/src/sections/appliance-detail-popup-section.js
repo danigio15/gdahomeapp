@@ -908,7 +908,9 @@ function tastoDelComando(voce) {
     tasto.setAttribute("aria-label", `${t("Esegui", "Run")} ${voce.name}`);
     tasto.addEventListener("click", (event) => {
       event.stopPropagation();
-      comanda({ domain, service: "press", target: { entity_id: voce.entity } });
+      /* Il tasto si preme; lo script e la scena si avviano. */
+      const service = domain === "button" || domain === "input_button" ? "press" : "turn_on";
+      comanda({ domain, service, target: { entity_id: voce.entity } });
     });
     return tasto;
   }

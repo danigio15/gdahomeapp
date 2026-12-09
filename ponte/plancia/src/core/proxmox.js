@@ -19,6 +19,14 @@
  * traduzione (`cpu_used`, `memory_used_perc`, `updates_total`…), che non
  * cambia con la lingua e nemmeno se uno rinomina l'entita'.
  *
+ * Nel 2026 Home Assistant ha riscritto la sua integrazione: i dispositivi si
+ * chiamano col solo nome («pve», «homeassistant», «Storage (local-lvm)») e
+ * il modello dice cosa sono («Node», «VM», «Container», «Storage»); le
+ * chiavi sono nuove (`node_cpu`, `vm_memory_percentage`,
+ * `storage_used_percentage`…) e chi sta su quale nodo lo dice il dispositivo
+ * padre (`via_device`), non un sensore. Si leggono tutte e due: chi non ha
+ * ancora aggiornato non deve perdere niente.
+ *
  * Il modello non chiede niente: riceve i dispositivi, le loro entita' e gli
  * stati, e restituisce i nodi con dentro tutto. Si prova a tavolino.
  */
@@ -60,12 +68,12 @@ const CHIAVI_DEL_NODO = new Set([
 export function tipoDelDispositivo(dispositivo, entita = []) {
   const nome = clean(dispositivo?.name);
   const modello = clean(dispositivo?.model).toUpperCase();
-  if (/^QEMU\s/i.test(nome) || modello === "QEMU") return "qemu";
-  if (/^LXC\s/i.test(nome) || modello === "LXC") return "lxc";
+  if (/^QEMU\s/i.test(nome) || modello === "QEMU" || modello === "VM") return "qemu";
+  if (/^LXC\s/i.test(nome) || modello === "LXC" || modello === "CONTAINER") return "lxc";
   if (/^Disk\s/i.test(nome)) return "disco";
   if (modello === "STORAGE" || /^Storage\s/i.test(nome)) return "storage";
   if (/^ZFS\s/i.test(nome)) return "storage";
-  if (/^Node\s/i.test(nome)) return "nodo";
+  if (/^Node\s/i.test(nome) || modello === "NODE") return "nodo";
   if ((entita || []).some((e) => CHIAVI_DEL_NODO.has(clean(e?.translation_key)))) return "nodo";
   return "";
 }
@@ -82,6 +90,10 @@ function perChiave(entita = []) {
     const dominio = id.split(".")[0];
     let chiave = clean(e.translation_key);
     if (!chiave && /_node$/.test(id)) chiave = "node";
+    /* L'integrazione nuova non da' una chiave a quello che dice gia' la sua
+     * classe: l'ora dell'avvio e il tasto per riavviare. */
+    if (!chiave && dominio === "sensor" && /_uptime$/.test(id)) chiave = "uptime";
+    if (!chiave && dominio === "button" && /_(restart|reboot)$/.test(id)) chiave = "reboot";
     if (!chiave) continue;
     /* La stessa chiave vale per un sensore e un pulsante («reboot»,
      * «shutdown»): si tiene distinta per dominio. */
@@ -108,6 +120,12 @@ function lettura(mappa, chiave, states) {
 }
 
 const percento = (l) => (l && l.valore != null ? Math.max(0, Math.min(100, l.valore)) : null);
+
+/* La percentuale quando l'integrazione da' solo l'usato e il totale. */
+const quota = (usato, totale) =>
+  usato?.valore != null && totale?.valore > 0
+    ? Math.max(0, Math.min(100, (usato.valore / totale.valore) * 100))
+    : null;
 
 /* Acceso, spento o non risponde, da un `binary_sensor` di stato. */
 function statoDi(l) {
@@ -142,6 +160,15 @@ function pacchettiDa(l) {
       ? grezzo.split(/[\n,]+/)
       : [];
   return elenco.map(clean).filter(Boolean).slice(0, 200);
+}
+
+/* La prima lettura che c'e', fra la chiave di prima e quella nuova. */
+function laPrima(l, ...chiavi) {
+  for (const chiave of chiavi) {
+    const una = l(chiave);
+    if (una) return una;
+  }
+  return null;
 }
 
 function nomeDelNodo(dispositivo) {
@@ -191,19 +218,22 @@ export function serverProxmox({ dispositivi = [], entita = {}, states = {} } = {
       nodi.push({
         id: clean(dispositivo.id),
         nome: nomeDelNodo(dispositivo),
-        processore: clean(dispositivo.model),
+        /* Il modello del processore; «Node» e' solo cosa e', non lo si scrive. */
+        processore: /^node$/i.test(clean(dispositivo.model)) ? "" : clean(dispositivo.model),
         stato: statoDi(l("status")),
-        cpu: percento(l("cpu_used")),
+        cpu: percento(laPrima(l, "cpu_used", "node_cpu")),
         memoria: {
-          perc: percento(l("memory_used_perc")),
-          usata: l("memory_used"),
+          perc:
+            percento(laPrima(l, "memory_used_perc", "node_memory_percentage")) ??
+            quota(l("node_memory"), l("node_max_memory")),
+          usata: laPrima(l, "memory_used", "node_memory"),
           libera: l("memory_free"),
-          totale: l("memory_total"),
+          totale: laPrima(l, "memory_total", "node_max_memory"),
         },
         disco: {
-          perc: percento(l("disk_used_perc")),
-          usato: l("disk_used"),
-          totale: l("disk_total"),
+          perc: percento(l("disk_used_perc")) ?? quota(l("node_disk"), l("node_max_disk")),
+          usato: laPrima(l, "disk_used", "node_disk"),
+          totale: laPrima(l, "disk_total", "node_max_disk"),
         },
         swap: percento(l("swap_used_perc")),
         /* La temperatura del nodo, se l'integrazione la da' (non tutte):
@@ -227,20 +257,30 @@ export function serverProxmox({ dispositivi = [], entita = {}, states = {} } = {
     } else if (tipo === "qemu" || tipo === "lxc") {
       const { nome, vmid } = nomeDelGuest(dispositivo);
       const salute = l("health");
+      const p = tipo === "qemu" ? "vm" : "container";
       guest.push({
         id: clean(dispositivo.id),
         tipo,
         nome,
         vmid,
         nodo: clean(l("node")?.testo),
+        nodoId: clean(dispositivo.via_device),
         stato: statoDi(l("status")),
-        dettaglio: clean(l("status_raw")?.testo),
+        dettaglio: clean(laPrima(l, "status_raw", `${p}_status`)?.testo),
         problema: salute && !salute.muto ? salute.testo === "on" : false,
-        cpu: percento(l("cpu_used")),
-        memoria: { perc: percento(l("memory_used_perc")), usata: l("memory_used") },
-        disco: { perc: percento(l("disk_used_perc")), usato: l("disk_used") },
-        reteIn: l("network_in"),
-        reteOut: l("network_out"),
+        cpu: percento(laPrima(l, "cpu_used", `${p}_cpu`)),
+        memoria: {
+          perc:
+            percento(laPrima(l, "memory_used_perc", `${p}_memory_percentage`)) ??
+            quota(l(`${p}_memory`), l(`${p}_max_memory`)),
+          usata: laPrima(l, "memory_used", `${p}_memory`),
+        },
+        disco: {
+          perc: percento(l("disk_used_perc")) ?? quota(l(`${p}_disk`), l(`${p}_max_disk`)),
+          usato: laPrima(l, "disk_used", `${p}_disk`),
+        },
+        reteIn: laPrima(l, "network_in", `${p}_netin`),
+        reteOut: laPrima(l, "network_out", `${p}_netout`),
         avvio: avvioDi(l("uptime")),
         tasti: tasti(m, ["start", "shutdown", "stop", "reboot"]),
         entita: ids,
@@ -267,10 +307,19 @@ export function serverProxmox({ dispositivi = [], entita = {}, states = {} } = {
       storage.push({
         id: clean(dispositivo.id),
         nodo: clean(l("node")?.testo),
-        nome: clean(dispositivo.name).replace(/^(Storage|ZFS)\s+/i, ""),
-        perc: percento(l("disk_used_perc")) ?? percento(l("zfs_used_perc")),
-        usato: l("disk_used") || l("zfs_used"),
-        totale: l("disk_total") || l("zfs_total"),
+        nodoId: clean(dispositivo.via_device),
+        /* «Storage local-lvm» di prima, «Storage (local-lvm)» di adesso. */
+        nome: clean(dispositivo.name)
+          .replace(/^(Storage|ZFS)\s*/i, "")
+          .replace(/^\((.*)\)$/, "$1")
+          .trim(),
+        perc:
+          percento(l("disk_used_perc")) ??
+          percento(l("zfs_used_perc")) ??
+          percento(l("storage_used_percentage")) ??
+          quota(l("storage_used"), l("storage_total")),
+        usato: l("disk_used") || l("zfs_used") || l("storage_used"),
+        totale: l("disk_total") || l("zfs_total") || l("storage_total"),
         entita: ids,
       });
     }
@@ -278,10 +327,11 @@ export function serverProxmox({ dispositivi = [], entita = {}, states = {} } = {
   nodi.sort((a, b) => a.nome.localeCompare(b.nome));
   /* Ognuno al suo nodo; chi non lo dice va al primo, che con un nodo solo
    * — il caso di quasi tutti — e' quello giusto. */
-  const doveVa = (nome) => nodi.find((n) => n.nome === nome) || nodi[0];
-  for (const g of guest) doveVa(g.nodo)?.guest.push(g);
+  const doveVa = (nome, id = "") =>
+    (id && nodi.find((n) => n.id === id)) || nodi.find((n) => n.nome === nome) || nodi[0];
+  for (const g of guest) doveVa(g.nodo, g.nodoId)?.guest.push(g);
   for (const d of dischi) doveVa(d.nodo)?.dischi.push(d);
-  for (const s of storage) doveVa(s.nodo)?.storage.push(s);
+  for (const s of storage) doveVa(s.nodo, s.nodoId)?.storage.push(s);
   const peso = (g) => (g.stato === "su" ? 0 : g.stato === "giu" ? 1 : 2);
   for (const n of nodi) {
     n.guest.sort(
