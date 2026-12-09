@@ -10,10 +10,6 @@ contrario.
 
 ## 2.0.0
 
-_GdAHome 2.0: la casa più sicura, più tua e da portare con te. Le novità
-della plancia (nuovo aspetto, Energia 2.0, automazioni facili, pannello a
-muro) arrivano con l'add-on 2.0.0._
-
 - **Antifurto, una pagina sua.** Lo stato di ogni centrale (spento,
   inserito, in passaggio, scattato) coi tasti per inserirla nei modi che sa
   fare o disinserirla, sempre dietro il volto o l'impronta, e col codice
