@@ -63,13 +63,35 @@ void main() {
      * tessera (che si scrive allo stesso modo). */
     expect(find.text('GDANAV'), findsOneWidget);
     expect(find.text('CASA'), findsOneWidget);
+    expect(find.text('Tocca per navigare'), findsOneWidget);
+    /* L'aiuto in fondo, le avanzate sopra. Chi amministra ha tante voci che
+     * l'Aiuto sta sotto il bordo dello schermo: ci si scorre, come si fa
+     * col dito. */
+    final ilMenu = tester.element(
+      find
+          .ancestor(of: find.text('CASA'), matching: find.byType(Scrollable))
+          .first,
+    );
+    final menu = find.byElementPredicate((uno) => uno == ilMenu);
+    await tester.scrollUntilVisible(find.text('AIUTO'), 200, scrollable: menu);
+    await tester.pumpAndSettle();
     expect(find.text('AIUTO'), findsOneWidget);
-    /* L'aiuto in fondo, le avanzate sopra. */
+    await tester.scrollUntilVisible(
+      find.text('AVANZATE'),
+      -200,
+      scrollable: menu,
+    );
+    await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('AIUTO')).dy,
       greaterThan(tester.getTopLeft(find.text('AVANZATE')).dy),
     );
-    expect(find.text('Tocca per navigare'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('GDANAV'),
+      -200,
+      scrollable: menu,
+    );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('GDANAV'));
     expect(aperto, 1);
