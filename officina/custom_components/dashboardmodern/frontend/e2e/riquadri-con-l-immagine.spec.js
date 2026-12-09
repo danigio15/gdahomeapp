@@ -151,21 +151,28 @@ test.describe("i riquadri con l'immagine", () => {
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("dashboardmodern:muro")));
     const muro = page.locator("#dm-muro");
     await expect(muro).toBeVisible();
-    const riquadro = muro.locator('.dm-rq[data-mu-entita="light.tavolo"]');
+    /* La luce col disegno e' la tessera «tutta tasto» di tutte le luci, col
+     * disegno come fondo: niente riquadro a parte con l'interruttore piccolo. */
+    const riquadro = muro.locator('.mu-luce-a.mu-luce-con-foto[data-mu-entita="light.tavolo"]');
     await expect(riquadro).toBeVisible();
-    await expect(riquadro.locator("img.dm-rq-img")).toHaveAttribute("src", /^data:image\/svg\+xml/);
-    await expect(riquadro.locator("img.dm-rq-img")).toHaveAttribute(
+    await expect(riquadro.locator("img.mu-luce-foto")).toHaveAttribute(
+      "src",
+      /^data:image\/svg\+xml/,
+    );
+    await expect(riquadro.locator("img.mu-luce-foto")).toHaveAttribute(
       "style",
       /transform:scale\(1\.5\)/,
     );
-    await expect(riquadro.locator(".dm-rq-nome")).toHaveText("Tavolo");
+    await expect(riquadro.locator(".mu-fam-nome")).toHaveText("Tavolo");
     /* Il nome si legge: bianco, sopra l'immagine. */
-    const colore = await riquadro.locator(".dm-rq-nome").evaluate((n) => getComputedStyle(n).color);
+    const colore = await riquadro
+      .locator(".mu-fam-nome")
+      .evaluate((n) => getComputedStyle(n).color);
     expect(colore).toBe("rgb(255, 255, 255)");
     /* Il posto senza immagine e' quello di sempre. */
     await expect(muro.locator('[data-mu-azione="Cinema"].mu-fam')).toBeVisible();
-    /* L'interruttore in vetro comanda come sempre. */
-    await riquadro.locator('[data-mu-fa="interruttore"]').click();
+    /* La tessera intera comanda, come ogni luce. */
+    await riquadro.click();
     await expect
       .poll(async () => (await servizi(page)).map((s) => `${s.domain}.${s.service}`))
       .toEqual(["light.toggle"]);
@@ -317,8 +324,12 @@ test.describe("i riquadri con l'immagine", () => {
     await apriLaCasaAMuro(page, testInfo, { stati: STATI_DI_TUTTI, muro: MURO_DI_TUTTI });
     const muro = page.locator("#dm-muro");
     await expect(muro).toBeVisible();
-    /* Sei riquadri con l'immagine, nessuno col disco di sempre. */
-    await expect(muro.locator(".mu-g6 > .dm-rq")).toHaveCount(6);
+    /* Cinque riquadri con l'immagine, nessuno col disco di sempre; la luce
+     * e' la tessera «tutta tasto», col suo disegno come fondo. */
+    await expect(muro.locator(".mu-g6 > .dm-rq")).toHaveCount(5);
+    await expect(
+      muro.locator('.mu-g6 > .mu-luce-a.mu-luce-con-foto[data-mu-entita="light.soggiorno"]'),
+    ).toHaveCount(1);
     const batteria = muro.locator('.dm-rq[data-mu-entita="sensor.casa_battery_soc"]');
     await expect(batteria.locator("img.dm-rq-img")).toBeVisible();
     await expect(batteria.locator(".dm-rq-stato")).toHaveText("76 %");
