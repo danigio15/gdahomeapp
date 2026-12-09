@@ -8742,4 +8742,8 @@ export default Object.freeze({
   "Tap to call": "タップして発信",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "上部の📞ボタンで家の別のパネルに発信し、着信はここで鳴ります。タブレットのマイクを使用します",
   "The other panels in the house": "家のほかのパネル",
+  "Classic": "クラシック",
+  "Soft (2.0)": "ソフト (2.0)",
+  "Style": "スタイル",
+  "The dashboard style on this device": "このデバイスでのダッシュボードのスタイル",
 });

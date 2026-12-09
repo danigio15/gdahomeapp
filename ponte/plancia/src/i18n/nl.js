@@ -8775,4 +8775,8 @@ export default Object.freeze({
   "Tap to call": "Tik om te bellen",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "De 📞-knop bovenaan belt een ander paneel in huis, en inkomende oproepen gaan hier over. Gebruikt de microfoon van de tablet",
   "The other panels in the house": "De andere panelen in huis",
+  "Classic": "Klassiek",
+  "Soft (2.0)": "Zacht (2.0)",
+  "Style": "Stijl",
+  "The dashboard style on this device": "De stijl van het dashboard op dit apparaat",
 });

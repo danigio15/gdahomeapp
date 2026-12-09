@@ -8724,4 +8724,8 @@ export default Object.freeze({
   "Tap to call": "कॉल करने के लिए टैप करें",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "ऊपर का 📞 बटन घर के किसी दूसरे पैनल को कॉल करता है, और आने वाली कॉल यहाँ बजती हैं। टैबलेट का माइक्रोफ़ोन इस्तेमाल करता है",
   "The other panels in the house": "घर के दूसरे पैनल",
+  "Classic": "क्लासिक",
+  "Soft (2.0)": "सौम्य (2.0)",
+  "Style": "शैली",
+  "The dashboard style on this device": "इस डिवाइस पर डैशबोर्ड की शैली",
 });

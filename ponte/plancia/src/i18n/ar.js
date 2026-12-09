@@ -8689,4 +8689,8 @@ export default Object.freeze({
   "Tap to call": "المس للاتصال",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "زر 📞 في الأعلى يتصل بلوحة أخرى في المنزل، والمكالمات الواردة ترن هنا. يستخدم ميكروفون الجهاز اللوحي",
   "The other panels in the house": "اللوحات الأخرى في المنزل",
+  "Classic": "كلاسيكي",
+  "Soft (2.0)": "هادئ (2.0)",
+  "Style": "النمط",
+  "The dashboard style on this device": "نمط لوحة التحكم على هذا الجهاز",
 });

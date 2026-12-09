@@ -8742,4 +8742,8 @@ export default Object.freeze({
   "Tap to call": "Aramak için dokunun",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "Üstteki 📞 düğmesi evdeki başka bir paneli arar, gelen aramalar burada çalar. Tabletin mikrofonunu kullanır",
   "The other panels in the house": "Evdeki diğer paneller",
+  "Classic": "Klasik",
+  "Soft (2.0)": "Yumuşak (2.0)",
+  "Style": "Stil",
+  "The dashboard style on this device": "Bu cihazdaki pano stili",
 });

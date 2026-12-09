@@ -8608,4 +8608,8 @@ export default Object.freeze({
   "Tap to call": "点按以呼叫",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "顶部的📞按钮可呼叫家中的另一个面板，来电会在这里响铃。使用平板的麦克风",
   "The other panels in the house": "家中的其他面板",
+  "Classic": "经典",
+  "Soft (2.0)": "柔和 (2.0)",
+  "Style": "样式",
+  "The dashboard style on this device": "此设备上的仪表板样式",
 });

@@ -18,14 +18,20 @@
  *
  * Il flusso dell'Energia resta quello di oggi.
  *
- * Di serie e' spento: si accende con la chiave `cd_aspetto` di questo schermo
- * o con l'evento `dashboardmodern:aspetto`, e senza la plancia resta com'e'
- * per tutti. Tocca solo l'aspetto: nessun comando cambia. */
+ * Dalla 2.0 e' acceso di serie. Chi preferisce la plancia di prima sceglie
+ * «Classico» nel Config, accanto al tema: la scelta sta nella chiave
+ * `cd_aspetto` di questo schermo («classico», o niente per «tenue»), come il
+ * tema, e la cambia anche l'evento `dashboardmodern:aspetto`. Tocca solo
+ * l'aspetto: nessun comando cambia. */
 import { oggettoWidget } from "../core/oggetti-widget.js";
-import { doc, installStyle, root } from "./shared.js";
+import { doc, esc, installStyle, root, t } from "./shared.js";
 
 export const CHIAVE_DELL_ASPETTO = "cd_aspetto";
 export const ASPETTI = Object.freeze(["tenue"]);
+/** L'aspetto di serie, quando su questo schermo non si e' scelto niente. */
+export const ASPETTO_DI_SERIE = "tenue";
+/** La plancia di prima, scelta apposta. */
+export const CLASSICO = "classico";
 const STYLE_ID = "dm-nuovo-aspetto-style";
 const KEY = "__DASHBOARDMODERN_NUOVO_ASPETTO__";
 const state = (root[KEY] ||= { installed: false, aspetto: "", giro: 0, dopo: 0 });
@@ -592,12 +598,67 @@ export function applicaLAspetto(aspetto, documento = doc) {
   return v;
 }
 
+/** L'aspetto per quello che e' scritto su questo schermo: niente vuol dire
+ *  quello di serie, «classico» la plancia di prima. */
+export function aspettoDaRicordo(scritto) {
+  const v = String(scritto ?? "")
+    .trim()
+    .toLowerCase();
+  if (!v) return ASPETTO_DI_SERIE;
+  if (v === CLASSICO) return "";
+  /* Un nome che non c'e' piu' (le proposte scartate) torna a quello di serie. */
+  return aspettoValido(v) || ASPETTO_DI_SERIE;
+}
+
 function leggiLAspetto() {
   try {
-    return aspettoValido(root.localStorage?.getItem(CHIAVE_DELL_ASPETTO));
+    return aspettoDaRicordo(root.localStorage?.getItem(CHIAVE_DELL_ASPETTO));
   } catch {
-    return "";
+    return ASPETTO_DI_SERIE;
   }
+}
+
+/** Sceglie l'aspetto su questo schermo: «tenue» o «classico». */
+export function scegliLAspetto(scelto) {
+  const v = aspettoValido(scelto);
+  try {
+    if (v === ASPETTO_DI_SERIE) root.localStorage?.removeItem(CHIAVE_DELL_ASPETTO);
+    else if (v) root.localStorage?.setItem(CHIAVE_DELL_ASPETTO, v);
+    else root.localStorage?.setItem(CHIAVE_DELL_ASPETTO, CLASSICO);
+  } catch {
+    /* senza memoria l'aspetto vale finche' la pagina e' aperta */
+  }
+  applicaLAspetto(v);
+  segnaLaScelta(v);
+  return v;
+}
+
+/* La scelta nel Config, sotto il tema: «Tenue» e «Classico». Si mette una
+ * volta sola, accanto alla scheda del tema, quando il Config c'e'. */
+function segnaLaScelta(v = state.aspetto) {
+  doc?.querySelectorAll?.("[data-dm-aspetto-opt]").forEach((tasto) => {
+    tasto.classList.toggle("active", tasto.dataset.dmAspettoOpt === (v || CLASSICO));
+  });
+}
+
+function mettiLaScelta() {
+  const tema = doc?.getElementById?.("theme-seg")?.closest?.(".cfg-card");
+  if (!tema || doc.querySelector?.("[data-dm-aspetto-opt]")) return false;
+  const scheda = doc.createElement("div");
+  scheda.className = "cfg-card cfg-card-theme";
+  scheda.dataset.dmAspettoScheda = "true";
+  scheda.innerHTML = `<div class="cfg-card-ico" style="--cc-rgb: 100,116,139;">✨</div>
+    <div class="cfg-card-txt">
+      <div class="cfg-card-nm">${esc(t("Stile", "Style"))}</div>
+      <div class="cfg-card-ds">${esc(t("Lo stile della plancia su questo dispositivo", "The dashboard style on this device"))}</div>
+      <div class="theme-seg">
+        <button type="button" class="theme-opt" data-dm-aspetto-opt="tenue"><span class="theme-opt-ico">✨</span><span>${esc(t("Tenue (2.0)", "Soft (2.0)"))}</span></button>
+        <button type="button" class="theme-opt" data-dm-aspetto-opt="${CLASSICO}"><span class="theme-opt-ico">🏠</span><span>${esc(t("Classico", "Classic"))}</span></button>
+      </div>
+    </div>`;
+  tema.after(scheda);
+  segnaLaScelta();
+  return true;
 }
 
 export function installIlNuovoAspetto() {
@@ -609,14 +670,18 @@ export function installIlNuovoAspetto() {
   root.addEventListener?.("dashboardmodern:states-ready", prossimoGiro);
   root.addEventListener?.("dashboardmodern:state-changed", prossimoGiro);
   root.addEventListener?.("dashboardmodern:aspetto", (evento) => {
-    const scelto = aspettoValido(evento?.detail?.aspetto);
-    try {
-      if (scelto) root.localStorage?.setItem(CHIAVE_DELL_ASPETTO, scelto);
-      else root.localStorage?.removeItem(CHIAVE_DELL_ASPETTO);
-    } catch {
-      /* senza memoria l'aspetto vale finche' la pagina e' aperta */
-    }
-    applicaLAspetto(scelto);
+    scegliLAspetto(evento?.detail?.aspetto);
   });
+  doc.addEventListener("click", (evento) => {
+    const tasto = evento.target?.closest?.("[data-dm-aspetto-opt]");
+    if (!tasto) return;
+    evento.preventDefault();
+    root.navigator?.vibrate?.(8);
+    scegliLAspetto(tasto.dataset.dmAspettoOpt);
+  });
+  mettiLaScelta();
+  /* Il Config puo' nascere dopo: la scelta si mette quando compare. */
+  for (const evento of ["dashboardmodern:editor-rendered", "dashboardmodern:page-changed"])
+    root.addEventListener?.(evento, () => mettiLaScelta());
   return true;
 }

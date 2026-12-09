@@ -1,18 +1,20 @@
-/* Il nuovo aspetto 2.0, «tenue»: spento di serie, e ogni regola dipende dalla
- * scelta. */
+/* Il nuovo aspetto 2.0, «tenue»: acceso di serie dalla 2.0, «classico» per
+ * la plancia di prima, e ogni regola dipende dalla scelta. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ASPETTI,
   CSS,
   OGGETTO_DELLA_PAGINA,
+  ASPETTO_DI_SERIE,
   applicaLAspetto,
+  aspettoDaRicordo,
   aspettoValido,
   senzaEmojiInTesta,
 } from "../src/sections/il-nuovo-aspetto-section.js";
 import { haOggettoWidget } from "../src/core/oggetti-widget.js";
 
-test("l'aspetto vale solo se scelto; di serie non c'e'", () => {
+test("gli aspetti che esistono sono uno: «tenue»", () => {
   assert.deepEqual([...ASPETTI], ["tenue"]);
   assert.equal(aspettoValido(" Tenue "), "tenue");
   assert.equal(aspettoValido("sobrio"), "");
@@ -20,6 +22,17 @@ test("l'aspetto vale solo se scelto; di serie non c'e'", () => {
   assert.equal(aspettoValido(""), "");
   assert.equal(aspettoValido(null), "");
   assert.equal(aspettoValido("vetro"), "");
+});
+
+test("di serie e' «tenue»; «classico» e' la plancia di prima", () => {
+  assert.equal(ASPETTO_DI_SERIE, "tenue");
+  assert.equal(aspettoDaRicordo(null), "tenue");
+  assert.equal(aspettoDaRicordo(""), "tenue");
+  assert.equal(aspettoDaRicordo("tenue"), "tenue");
+  assert.equal(aspettoDaRicordo(" Classico "), "");
+  /* Le proposte scartate, rimaste scritte su qualche schermo, tornano a quello di serie. */
+  assert.equal(aspettoDaRicordo("sobrio"), "tenue");
+  assert.equal(aspettoDaRicordo("vetro"), "tenue");
 });
 
 test("applicaLAspetto mette e toglie l'attributo", () => {

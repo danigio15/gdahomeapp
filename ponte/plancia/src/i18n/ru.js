@@ -8761,4 +8761,8 @@ export default Object.freeze({
   "Tap to call": "Нажмите, чтобы позвонить",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "Кнопка 📞 вверху звонит на другую панель в доме, а входящие вызовы звонят здесь. Использует микрофон планшета",
   "The other panels in the house": "Другие панели в доме",
+  "Classic": "Классический",
+  "Soft (2.0)": "Мягкий (2.0)",
+  "Style": "Стиль",
+  "The dashboard style on this device": "Стиль панели на этом устройстве",
 });

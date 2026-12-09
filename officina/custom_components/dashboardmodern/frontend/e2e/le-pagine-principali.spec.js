@@ -165,7 +165,8 @@ const PAGINE = [
   { tab: "security", nome: "sicurezza" },
   { tab: "config", nome: "impostazioni" },
 ];
-/* L'aspetto da provare (vuoto: la plancia di oggi). */
+/* L'aspetto da provare (vuoto: quello di serie, «tenue»; «classico»: la
+ * plancia di prima). */
 const ASPETTO = process.env.DM_ASPETTO || "";
 
 for (const tema of ["light", "dark"]) {

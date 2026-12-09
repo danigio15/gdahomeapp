@@ -8774,4 +8774,8 @@ export default Object.freeze({
   "Tap to call": "Toca para ligar",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "O botão 📞 em cima liga para outro painel da casa, e as chamadas recebidas tocam aqui. Usa o microfone do tablet",
   "The other panels in the house": "Os outros painéis da casa",
+  "Classic": "Clássico",
+  "Soft (2.0)": "Suave (2.0)",
+  "Style": "Estilo",
+  "The dashboard style on this device": "O estilo do painel neste dispositivo",
 });

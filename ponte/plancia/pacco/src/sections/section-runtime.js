@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-M5MXM23Q.js";
+} from "../../chunk-I36NVZIU.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-3T66SEBV.js";
+} from "../../chunk-IPCQGLKW.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-ATA4MROL.js";
+} from "../../chunk-O4YTB7MR.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-5Y2B6WP7.js";
+} from "../../chunk-H3ZSFZQW.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-5Z7JT6N4.js";
+} from "../../chunk-MEKFG26T.js";
 import {
   pivotKey
-} from "../../chunk-OLBNWC37.js";
+} from "../../chunk-GSRZFNRX.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -107120,6 +107120,8 @@ function installIlResocontoDellEnergia() {
 // src/sections/il-nuovo-aspetto-section.js
 var CHIAVE_DELL_ASPETTO = "cd_aspetto";
 var ASPETTI = Object.freeze(["tenue"]);
+var ASPETTO_DI_SERIE = "tenue";
+var CLASSICO = "classico";
 var STYLE_ID29 = "dm-nuovo-aspetto-style";
 var KEY137 = "__DASHBOARDMODERN_NUOVO_ASPETTO__";
 var state135 = root[KEY137] ||= { installed: false, aspetto: "", giro: 0, dopo: 0 };
@@ -107614,12 +107616,54 @@ function applicaLAspetto(aspetto, documento = doc) {
   } else togli4();
   return v;
 }
+function aspettoDaRicordo(scritto3) {
+  const v = String(scritto3 ?? "").trim().toLowerCase();
+  if (!v) return ASPETTO_DI_SERIE;
+  if (v === CLASSICO) return "";
+  return aspettoValido(v) || ASPETTO_DI_SERIE;
+}
 function leggiLAspetto() {
   try {
-    return aspettoValido(root.localStorage?.getItem(CHIAVE_DELL_ASPETTO));
+    return aspettoDaRicordo(root.localStorage?.getItem(CHIAVE_DELL_ASPETTO));
   } catch {
-    return "";
+    return ASPETTO_DI_SERIE;
   }
+}
+function scegliLAspetto(scelto) {
+  const v = aspettoValido(scelto);
+  try {
+    if (v === ASPETTO_DI_SERIE) root.localStorage?.removeItem(CHIAVE_DELL_ASPETTO);
+    else if (v) root.localStorage?.setItem(CHIAVE_DELL_ASPETTO, v);
+    else root.localStorage?.setItem(CHIAVE_DELL_ASPETTO, CLASSICO);
+  } catch {
+  }
+  applicaLAspetto(v);
+  segnaLaScelta(v);
+  return v;
+}
+function segnaLaScelta(v = state135.aspetto) {
+  doc?.querySelectorAll?.("[data-dm-aspetto-opt]").forEach((tasto6) => {
+    tasto6.classList.toggle("active", tasto6.dataset.dmAspettoOpt === (v || CLASSICO));
+  });
+}
+function mettiLaScelta() {
+  const tema = doc?.getElementById?.("theme-seg")?.closest?.(".cfg-card");
+  if (!tema || doc.querySelector?.("[data-dm-aspetto-opt]")) return false;
+  const scheda9 = doc.createElement("div");
+  scheda9.className = "cfg-card cfg-card-theme";
+  scheda9.dataset.dmAspettoScheda = "true";
+  scheda9.innerHTML = `<div class="cfg-card-ico" style="--cc-rgb: 100,116,139;">✨</div>
+    <div class="cfg-card-txt">
+      <div class="cfg-card-nm">${esc(t("Stile", "Style"))}</div>
+      <div class="cfg-card-ds">${esc(t("Lo stile della plancia su questo dispositivo", "The dashboard style on this device"))}</div>
+      <div class="theme-seg">
+        <button type="button" class="theme-opt" data-dm-aspetto-opt="tenue"><span class="theme-opt-ico">✨</span><span>${esc(t("Tenue (2.0)", "Soft (2.0)"))}</span></button>
+        <button type="button" class="theme-opt" data-dm-aspetto-opt="${CLASSICO}"><span class="theme-opt-ico">🏠</span><span>${esc(t("Classico", "Classic"))}</span></button>
+      </div>
+    </div>`;
+  tema.after(scheda9);
+  segnaLaScelta();
+  return true;
 }
 function installIlNuovoAspetto() {
   if (state135.installed || !doc) return false;
@@ -107630,14 +107674,18 @@ function installIlNuovoAspetto() {
   root.addEventListener?.("dashboardmodern:states-ready", prossimoGiro4);
   root.addEventListener?.("dashboardmodern:state-changed", prossimoGiro4);
   root.addEventListener?.("dashboardmodern:aspetto", (evento) => {
-    const scelto = aspettoValido(evento?.detail?.aspetto);
-    try {
-      if (scelto) root.localStorage?.setItem(CHIAVE_DELL_ASPETTO, scelto);
-      else root.localStorage?.removeItem(CHIAVE_DELL_ASPETTO);
-    } catch {
-    }
-    applicaLAspetto(scelto);
+    scegliLAspetto(evento?.detail?.aspetto);
   });
+  doc.addEventListener("click", (evento) => {
+    const tasto6 = evento.target?.closest?.("[data-dm-aspetto-opt]");
+    if (!tasto6) return;
+    evento.preventDefault();
+    root.navigator?.vibrate?.(8);
+    scegliLAspetto(tasto6.dataset.dmAspettoOpt);
+  });
+  mettiLaScelta();
+  for (const evento of ["dashboardmodern:editor-rendered", "dashboardmodern:page-changed"])
+    root.addEventListener?.(evento, () => mettiLaScelta());
   return true;
 }
 

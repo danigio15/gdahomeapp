@@ -8711,4 +8711,8 @@ export default Object.freeze({
   "Tap to call": "눌러서 전화하기",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "위쪽 📞 버튼으로 집의 다른 패널에 전화하고, 걸려 온 전화는 여기서 울립니다. 태블릿의 마이크를 사용합니다",
   "The other panels in the house": "집의 다른 패널",
+  "Classic": "클래식",
+  "Soft (2.0)": "소프트 (2.0)",
+  "Style": "스타일",
+  "The dashboard style on this device": "이 기기에서의 대시보드 스타일",
 });

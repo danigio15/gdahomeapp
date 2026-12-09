@@ -8790,4 +8790,8 @@ export default Object.freeze({
   "Tap to call": "Toca para llamar",
   "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone": "El botón 📞 de arriba llama a otro panel de la casa, y las llamadas entrantes suenan aquí. Usa el micrófono de la tableta",
   "The other panels in the house": "Los otros paneles de la casa",
+  "Classic": "Clásico",
+  "Soft (2.0)": "Suave (2.0)",
+  "Style": "Estilo",
+  "The dashboard style on this device": "El estilo del panel en este dispositivo",
 });
