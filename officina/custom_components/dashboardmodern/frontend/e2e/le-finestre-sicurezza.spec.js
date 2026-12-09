@@ -311,9 +311,8 @@ test("varchi, presenza, fumo e allagamenti", async ({ page }, testInfo) => {
   await expect(finestra.locator(".dm-f-allagamenti-eroe")).toContainText("Tutto asciutto");
   await expect(finestra.locator(".dm-f-allagamenti-sd")).toHaveCount(3);
   await expect(finestra.locator(".dm-f-allagamenti-sd").first()).not.toContainText("Perdita");
-  await expect(finestra.locator(".dm-f-allagamenti-valvola [data-dm-w-servizio]")).toContainText(
-    "Chiudi",
-  );
+  /* La valvola ha la sua carta (#495): tutto asciutto, il tasto e' «Chiudi». */
+  await expect(finestra.locator("[data-dm-valvola-card] button")).toContainText("Chiudi");
   await fotografa(page, "allagamenti", testInfo);
 });
 

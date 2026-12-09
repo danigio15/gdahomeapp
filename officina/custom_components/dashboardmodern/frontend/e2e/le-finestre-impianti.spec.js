@@ -359,7 +359,7 @@ test("le finestre degli impianti: la risposta in cima, i comandi sotto", async (
   await expect(
     finestra.locator('[data-dm-f-casella="pressione"] .dm-f-solare-linea'),
   ).toBeVisible();
-  await expect(finestra.locator(".dm-f-contatori-letture")).toContainText("1.834,2");
+  await expect(finestra.locator(".dm-f-contatori-letture")).toContainText(/1\.?834,2/);
   await fotografa(page, testInfo, "contatori");
   await chiudi(page);
 

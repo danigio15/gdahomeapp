@@ -116,8 +116,9 @@ test("una presa si configura, si vede nella sua pagina e non finisce fra le luci
   await expect(pagina.locator('[data-dm-lucip="switch.tv_salotto"]')).toBeVisible();
   await expect(pagina.locator('[data-dm-lucip="switch.firestick"]')).toBeVisible();
   await expect(pagina.locator("[data-dm-prese-group]")).toHaveCount(2);
-  /* Le intestazioni di gruppo sono in maiuscoletto, come nella pagina Luci. */
-  expect(await pagina.locator("[data-dm-prese-group]").first().innerText()).toContain("SALONE");
+  /* Le intestazioni di gruppo sono quelle della pagina Luci: col nuovo
+   * aspetto la stanza si scrive come si scrive, senza maiuscoletto. */
+  expect(await pagina.locator("[data-dm-prese-group]").first().innerText()).toMatch(/salone/i);
 
   /* Si accende toccandola: il comando è quello di sempre, non uno nuovo. */
   await pagina.locator('[data-dm-lucip="switch.tv_salotto"] [data-dm-lucip-toggle]').click();
