@@ -274,6 +274,10 @@ class Testata extends StatelessWidget {
     this.accanto,
     this.dentro,
     this.azioni = const [],
+    this.nota,
+    this.bordo,
+    this.chiaveDelTitolo,
+    this.coloreDelTitolo,
   });
 
   /// L'icona nel cerchio; oppure [disegno], un disegno gia' fatto (per
@@ -301,6 +305,16 @@ class Testata extends StatelessWidget {
   /// I bottoni della pagina, uno sotto l'altro e larghi quanto la scheda.
   final List<Widget> azioni;
 
+  /// Una riga piccola sotto i bottoni («ti chiede il codice»).
+  final String? nota;
+
+  /// Il filo intorno: solo per un avviso, come [Scheda.bordo].
+  final Color? bordo;
+  final Key? chiaveDelTitolo;
+
+  /// Il titolo colorato: solo per un allarme.
+  final Color? coloreDelTitolo;
+
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
@@ -309,6 +323,7 @@ class Testata extends StatelessWidget {
     final colore = tinta ?? colori.primary;
     return Scheda(
       padding: EdgeInsets.zero,
+      bordo: bordo,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -355,8 +370,10 @@ class Testata extends StatelessWidget {
                           ),
                         Text(
                           titolo,
+                          key: chiaveDelTitolo,
                           style: testi.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
+                            color: coloreDelTitolo,
                           ),
                         ),
                         if (sotto != null) ...[
@@ -387,6 +404,15 @@ class Testata extends StatelessWidget {
               for (final (quale, azione) in azioni.indexed) ...[
                 SizedBox(height: quale == 0 ? 18 : 10),
                 azione,
+              ],
+              if (nota != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  nota!,
+                  style: testi.bodySmall?.copyWith(
+                    color: colori.onSurfaceVariant,
+                  ),
+                ),
               ],
             ],
           ),

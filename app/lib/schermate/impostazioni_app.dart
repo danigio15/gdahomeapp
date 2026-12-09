@@ -105,6 +105,17 @@ class _StatoDelleImpostazioniDellApp
       inTesta: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          /* La testata di tutte le pagine: qui dice di che telefono si
+           * parla, perche' queste scelte valgono solo per lui. */
+          Testata(
+            icona: Icons.tune_rounded,
+            titolo: 'GdAHome ${_novita.adesso}',
+            sotto: inLingua(
+              it: 'Le scelte di questo telefono: la plancia e la sicurezza.',
+              en: 'This phone\'s choices: the dashboard and security.',
+            ),
+          ),
+          const SizedBox(height: 22),
           _LeNovita(novita: _novita),
           _LaPlancia(
             impostazioni: widget.impostazioni,

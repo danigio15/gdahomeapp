@@ -20,6 +20,7 @@ import '../casa/l_antifurto.dart';
 import '../casa/la_guardia.dart';
 import '../parole.dart';
 import '../vestito/pezzi.dart';
+import '../vestito/tema.dart' show Colori;
 
 /// Quello che la pagina chiede alla casa. Sta dietro un'interfaccia per le
 /// prove e le fotografie: una casa vera non serve per vedere i tasti.
@@ -225,31 +226,20 @@ class _StatoDellAntifurto extends State<SchermataDellAntifurto> {
               const SizedBox(height: 14),
             ],
             if (ultima != null) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Insegna(
                 inLingua(it: 'La casa, da sola', en: 'The home, by itself'),
               ),
-              Scheda(
-                key: const Key('antifurto-ultima-volta'),
-                child: Row(
-                  children: [
-                    const Cerchietto(icona: Icons.auto_mode_rounded, lato: 40),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        inLingua(
-                          it: 'Ultima volta: ${ultima.inParole(adesso)}',
-                          en: 'Last time: ${ultima.inParole(adesso)}',
-                        ),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ],
+              SchedaDiRighe([
+                RigaDiScheda(
+                  key: const Key('antifurto-ultima-volta'),
+                  icona: Icons.auto_mode_rounded,
+                  titolo: inLingua(
+                    it: 'Ultima volta: ${ultima.inParole(adesso)}',
+                    en: 'Last time: ${ultima.inParole(adesso)}',
+                  ),
                 ),
-              ),
+              ]),
             ],
           ],
         ),
@@ -283,8 +273,6 @@ class _LaCentrale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final testi = Theme.of(context).textTheme;
-    final colori = Theme.of(context).colorScheme;
     final colore = coloreDellAntifurto(centrale.come);
     final tasti = centrale.tasti;
     final dal = centrale.dal;
@@ -294,128 +282,72 @@ class _LaCentrale extends StatelessWidget {
             it: 'dalle ${_ora(dal.toLocal())}',
             en: 'since ${_ora(dal.toLocal())}',
           );
-    return Scheda(
+    final scattato = centrale.come == ComeStaLAntifurto.scattato;
+    return Testata(
       key: Key('antifurto-${centrale.id}'),
       /* Il filo solo quando e' scattato: e' un avviso, e il filo nelle
        * schede dell'app vuol dire questo. Negli altri stati lo dice gia' il
        * cerchio col suo colore, come nelle testate delle altre pagine. */
-      bordo: centrale.come == ComeStaLAntifurto.scattato
-          ? colore.withValues(alpha: 0.6)
+      bordo: scattato ? colore.withValues(alpha: 0.6) : null,
+      icona: switch (centrale.come) {
+        ComeStaLAntifurto.spento => Icons.shield_outlined,
+        ComeStaLAntifurto.scattato => Icons.warning_rounded,
+        ComeStaLAntifurto.inPassaggio => Icons.hourglass_top_rounded,
+        ComeStaLAntifurto.muto => Icons.cloud_off_rounded,
+        ComeStaLAntifurto.inserito => Icons.shield_rounded,
+      },
+      tinta: colore,
+      sopra: centrale.nome,
+      titolo: centrale.statoInParole,
+      chiaveDelTitolo: Key('antifurto-stato-${centrale.id}'),
+      coloreDelTitolo: scattato ? colore : null,
+      sotto: daQuando,
+      accanto: occupata
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            )
           : null,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Cerchietto(
-                icona: switch (centrale.come) {
-                  ComeStaLAntifurto.spento => Icons.shield_outlined,
-                  ComeStaLAntifurto.scattato => Icons.warning_rounded,
-                  ComeStaLAntifurto.inPassaggio => Icons.hourglass_top_rounded,
-                  ComeStaLAntifurto.muto => Icons.cloud_off_rounded,
-                  ComeStaLAntifurto.inserito => Icons.shield_rounded,
-                },
-                colore: Colors.white,
-                fondo: colore,
-                lato: 52,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      centrale.nome,
-                      style: testi.bodyMedium?.copyWith(
-                        color: colori.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+      azioni: [
+        if (tasti.length == 1)
+          _IlTasto(
+            tasto: tasti.single,
+            attivo: !occupata,
+            premi: premi,
+            chiave: Key('antifurto-${tasti.single.servizio}'),
+          )
+        else if (tasti.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, spazio) {
+              final largo = (spazio.maxWidth - 10) / 2;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final tasto in tasti)
+                    SizedBox(
+                      width: largo,
+                      child: _IlTasto(
+                        tasto: tasto,
+                        attivo: !occupata,
+                        premi: premi,
+                        chiave: Key('antifurto-${tasto.servizio}'),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      centrale.statoInParole,
-                      key: Key('antifurto-stato-${centrale.id}'),
-                      style: testi.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: centrale.come == ComeStaLAntifurto.scattato
-                            ? colore
-                            : null,
-                      ),
-                    ),
-                    if (daQuando != null)
-                      Text(
-                        daQuando,
-                        style: testi.bodySmall?.copyWith(
-                          color: colori.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (occupata)
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                ),
-            ],
+                ],
+              );
+            },
           ),
-          if (tasti.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            if (tasti.length == 1)
-              _IlTasto(
-                tasto: tasti.single,
-                colore: tasti.single.disinserisce
-                    ? const Color(0xFF16A34A)
-                    : const Color(0xFF2563EB),
-                attivo: !occupata,
-                premi: premi,
-                chiave: Key('antifurto-${tasti.single.servizio}'),
-              )
-            else
-              LayoutBuilder(
-                builder: (context, spazio) {
-                  final largo = (spazio.maxWidth - 10) / 2;
-                  return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final tasto in tasti)
-                        SizedBox(
-                          width: largo,
-                          child: _IlTasto(
-                            tasto: tasto,
-                            colore: const Color(0xFF2563EB),
-                            attivo: !occupata,
-                            premi: premi,
-                            chiave: Key('antifurto-${tasto.servizio}'),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            if (tasti.any((tasto) => tasto.codice))
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  inLingua(
-                    it:
-                        'Dopo il volto o l\'impronta, ti chiede il codice '
-                        'della centrale.',
-                    en:
-                        'After your face or fingerprint, it asks for the '
-                        'alarm code.',
-                  ),
-                  style: testi.bodySmall?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
+      ],
+      nota: tasti.any((tasto) => tasto.codice)
+          ? inLingua(
+              it:
+                  'Dopo il volto o l\'impronta, ti chiede il codice della '
+                  'centrale.',
+              en: 'After your face or fingerprint, it asks for the alarm code.',
+            )
+          : null,
     );
   }
 }
@@ -424,17 +356,17 @@ String _ora(DateTime quando) =>
     '${quando.hour.toString().padLeft(2, '0')}:'
     '${quando.minute.toString().padLeft(2, '0')}';
 
+/// Un tasto della centrale: il bottone di tutte le pagine, verde solo per
+/// disinserire — e' l'unico che toglie la guardia, e si deve vedere.
 class _IlTasto extends StatelessWidget {
   const _IlTasto({
     required this.tasto,
-    required this.colore,
     required this.attivo,
     required this.premi,
     required this.chiave,
   });
 
   final TastoDellAntifurto tasto;
-  final Color colore;
   final bool attivo;
   final void Function(TastoDellAntifurto) premi;
   final Key chiave;
@@ -442,15 +374,12 @@ class _IlTasto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FilledButton.icon(
     key: chiave,
-    style: FilledButton.styleFrom(
-      backgroundColor: colore,
-      foregroundColor: Colors.white,
-      minimumSize: const Size.fromHeight(52),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      /* Dal tema: un TextStyle scritto da capo perde il carattere dell'app. */
-      textStyle: Theme.of(context).textTheme.titleMedium
-          ?.copyWith(fontWeight: FontWeight.w800),
-    ),
+    style: tasto.disinserisce
+        ? FilledButton.styleFrom(
+            backgroundColor: Colori.bene,
+            foregroundColor: Colors.white,
+          )
+        : null,
     onPressed: attivo ? () => premi(tasto) : null,
     icon: Icon(
       tasto.disinserisce ? Icons.lock_open_rounded : Icons.lock_rounded,

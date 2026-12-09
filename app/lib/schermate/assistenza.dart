@@ -164,13 +164,11 @@ class _SchermataDellAssistenzaState extends State<SchermataDellAssistenza> {
 
   /* I tasti in cima: «Come va l'app», e in una casa sola anche la coda.
    *
-   * Uno accanto all'altro dentro un `Wrap`, e non in una `Row`: sul telefono
-   * stretto due tasti affiancati sfondano, e questo va a capo da solo invece
-   * di tagliare la seconda parola.
+   * Uno sotto l'altro e larghi quanto la scheda: sul telefono stretto due
+   * tasti affiancati sfondavano.
    *
-   * Niente tasti, niente riquadro: `null` e non una riga vuota, se no
-   * l'intestazione lascerebbe uno spazio bianco sopra «Ciao». */
-  Widget? _intestazione(BuildContext context, Impostazioni? impostazioni) {
+   * Dentro la testata della pagina, come i bottoni di tutte le altre. */
+  Widget _intestazione(BuildContext context, Impostazioni? impostazioni) {
     final tasti = <Widget>[
       if (impostazioni != null)
         OutlinedButton.icon(
@@ -201,10 +199,26 @@ class _SchermataDellAssistenzaState extends State<SchermataDellAssistenza> {
           ),
         ),
     ];
-    if (tasti.isEmpty) return null;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Wrap(spacing: 8, runSpacing: 8, children: tasti),
+    /* La testata di tutte le pagine: chi c'e' dall'altra parte, e i tasti
+     * dentro, larghi quanto la scheda. */
+    return Testata(
+      icona: Icons.support_agent_rounded,
+      titolo: inLingua(
+        it: 'Parla con chi fa l\'app',
+        en: 'Talk to whoever makes the app',
+      ),
+      testo: inLingua(
+        it:
+            'Scrivi quello che vuoi: la risposta arriva qui, e con le parole '
+            'partono anche le versioni della plancia, dell\'add-on e '
+            'dell\'app, così non te le chiediamo. Per una foto apri una '
+            'segnalazione.',
+        en:
+            'Write whatever you like: the answer comes back here, and along '
+            'with your words go the dashboard, add-on and app versions, so we '
+            'don\'t have to ask. For a photo open a report.',
+      ),
+      azioni: tasti,
     );
   }
 
@@ -222,23 +236,29 @@ class _SchermataDellAssistenzaState extends State<SchermataDellAssistenza> {
         en: 'Write to whoever makes the app…',
       ),
       intestazione: _intestazione(context, impostazioni),
-      vuota: StatoVuoto(
-        dentroUnaLista: true,
-        icona: Icons.support_agent_rounded,
-        titolo: inLingua(it: 'Ciao', en: 'Hello'),
-        sotto: inLingua(
-          it:
-              'Qui si parla con chi fa l\'app. Scrivi quello che vuoi: la '
-              'risposta arriva qui sotto, e con le parole partono anche le '
-              'versioni della plancia, dell\'add-on e dell\'app, così non te '
-              'le chiediamo. Per una foto apri una segnalazione: lì resta '
-              'scritta accanto a quello che mostra.',
-          en:
-              'This is where you talk to whoever makes the app. Write '
-              'whatever you like: the answer comes back below, and along with '
-              'your words go the dashboard, add-on and app versions, so we '
-              'don\'t have to ask. For a photo open a report: there it stays '
-              'written next to what it shows.',
+      /* Il saluto e basta: chi c'e' dall'altra parte lo dice gia' la
+       * testata, e un secondo cerchio grande sotto il primo era la stessa
+       * cosa detta due volte. */
+      vuota: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+        child: Column(
+          children: [
+            Text(
+              inLingua(it: 'Ciao', en: 'Hello'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              inLingua(
+                it: 'Ancora nessun messaggio: scrivi qui sotto.',
+                en: 'No messages yet: write below.',
+              ),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       ),
       manda: _scrivi,

@@ -168,15 +168,7 @@ class _SchermataDelleSegnalazioniState
   @override
   Widget build(BuildContext context) {
     final elenco = _elenco;
-    final spedibili = elenco?.spedibili ?? false;
     return Scaffold(
-      floatingActionButton: elenco == null || !spedibili
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _nuova,
-              icon: const Icon(Icons.edit_note_rounded),
-              label: Text(inLingua(it: 'Nuova segnalazione', en: 'New report')),
-            ),
       body: RefreshIndicator(
         onRefresh: () => _carica(aggiorna: true),
         child: _corpo(context, elenco),
@@ -220,53 +212,54 @@ class _SchermataDelleSegnalazioniState
         ],
       );
     }
+    final quante = elenco.segnalazioni.length;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        if (!elenco.spedibili)
-          Scheda(
-            child: Row(
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+        /* La testata di tutte le pagine, col tasto per scriverne una nuova
+         * dentro: era un bottone che galleggiava in basso. */
+        Testata(
+          icona: Icons.forum_rounded,
+          titolo: switch (quante) {
+            0 => inLingua(it: 'Nessuna segnalazione', en: 'No reports'),
+            1 => inLingua(it: '1 segnalazione', en: '1 report'),
+            _ => inLingua(it: '$quante segnalazioni', en: '$quante reports'),
+          },
+          testo: elenco.spedibili
+              ? inLingua(
+                  it:
+                      'Se qualcosa non va, o hai un\'idea, scrivila qui: '
+                      'arriva a chi fa l\'app con dentro già le informazioni '
+                      'che servono, e la risposta torna qui.',
+                  en:
+                      'If something is wrong, or you have an idea, write it '
+                      'here: it reaches whoever makes the app with the '
+                      'information they need already inside, and the answer '
+                      'comes back here.',
+                )
+              : inLingua(
+                  it:
+                      'Questa casa non passa da nessun centralino, e le '
+                      'segnalazioni non hanno una strada per uscire. Si '
+                      'accende «da fuori casa» nelle opzioni di GdAHome.',
+                  en:
+                      'This home goes through no relay, so reports have '
+                      'no way out. You turn it on with “from away” in '
+                      'the GdAHome options.',
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    inLingua(
-                      it:
-                          'Questa casa non passa da nessun centralino, e le '
-                          'segnalazioni non hanno una strada per uscire. Si '
-                          'accende «da fuori casa» nelle opzioni di GdAHome.',
-                      en:
-                          'This home goes through no relay, so reports have '
-                          'no way out. You turn it on with “from away” in '
-                          'the GdAHome options.',
-                    ),
-                  ),
+          azioni: [
+            if (elenco.spedibili)
+              FilledButton.icon(
+                onPressed: _nuova,
+                icon: const Icon(Icons.edit_note_rounded),
+                label: Text(
+                  inLingua(it: 'Nuova segnalazione', en: 'New report'),
                 ),
-              ],
-            ),
-          ),
-        if (!elenco.spedibili) const SizedBox(height: 12),
-        if (elenco.segnalazioni.isEmpty)
-          StatoVuoto(
-            dentroUnaLista: true,
-            icona: Icons.forum_outlined,
-            titolo: inLingua(it: 'Nessuna segnalazione', en: 'No reports'),
-            sotto: inLingua(
-              it:
-                  'Se qualcosa non va, o hai un\'idea, scrivila qui: arriva '
-                  'a chi fa l\'app con dentro già le informazioni che '
-                  'servono, e la risposta torna qui sotto.',
-              en:
-                  'If something is wrong, or you have an idea, write it here: '
-                  'it reaches whoever makes the app with the information they '
-                  'need already inside, and the answer comes back below.',
-            ),
-          )
-        else ...[
+              ),
+          ],
+        ),
+        if (elenco.segnalazioni.isNotEmpty) ...[
+          const SizedBox(height: 22),
           Insegna(inLingua(it: 'Le tue segnalazioni', en: 'Your reports')),
           /* I filtri, gli stessi della dashboard: «Da lavorare», «In
            * lavorazione», «Chiuse», «Tutte», e sotto ognuno il conto.
@@ -298,10 +291,10 @@ class _SchermataDelleSegnalazioniState
               ),
             )
           else
-            for (final una in _leMie(elenco.segnalazioni)) ...[
-              _RigaDellaSegnalazione(una, quandoPremuta: () => _apri(una)),
-              const SizedBox(height: 10),
-            ],
+            SchedaDiRighe([
+              for (final una in _leMie(elenco.segnalazioni))
+                _RigaDellaSegnalazione(una, quandoPremuta: () => _apri(una)),
+            ]),
         ],
       ],
     );
@@ -424,68 +417,51 @@ class _RigaDellaSegnalazione extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final testi = Theme.of(context).textTheme;
     final colori = Theme.of(context).colorScheme;
     final quando = segnalazione.apertaIl;
-    return Scheda(
+    final colore = switch (segnalazione.gruppo) {
+      Gruppo.aperte => Colori.bene,
+      Gruppo.inCarico => Colori.ambraScura,
+      Gruppo.chiuse => colori.onSurfaceVariant,
+    };
+    return RigaDiScheda(
       quandoPremuta: quandoPremuta,
-      child: Row(
+      icona: switch (segnalazione.gruppo) {
+        Gruppo.aperte => Icons.mark_chat_unread_rounded,
+        Gruppo.inCarico => Icons.build_circle_rounded,
+        Gruppo.chiuse => Icons.check_circle_rounded,
+      },
+      tinta: colore,
+      titolo: segnalazione.titolo,
+      sotto: [
+        _quantiMessaggi(segnalazione.quantiMessaggi),
+        if (quando != null) _giorno(quando),
+      ].join(' · '),
+      dopo: Wrap(
+        spacing: 6,
+        runSpacing: 6,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Bollino(
-                      segnalazione.tipo.nome,
-                      colore: _coloreDelTipo(segnalazione.tipo),
-                    ),
-                    const SizedBox(width: 8),
-                    /* Tre stati e non due: una segnalazione che qualcuno ha
-                     * gia' preso in mano non e' «aperta» come una che aspetta
-                     * ancora, e chi l'ha scritta la differenza la vuole
-                     * sapere. Sono i tre gruppi dei filtri, con le parole
-                     * della riga invece di quelle del tasto. */
-                    Bollino(
-                      switch (segnalazione.gruppo) {
-                        Gruppo.aperte => inLingua(it: 'aperta', en: 'open'),
-                        Gruppo.inCarico => inLingua(
-                          it: 'in lavorazione',
-                          en: 'in progress',
-                        ),
-                        Gruppo.chiuse => inLingua(it: 'chiusa', en: 'closed'),
-                      },
-                      colore: switch (segnalazione.gruppo) {
-                        Gruppo.aperte => Colori.bene,
-                        Gruppo.inCarico => Colori.ambraScura,
-                        Gruppo.chiuse => colori.onSurfaceVariant,
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  segnalazione.titolo,
-                  style: testi.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    _quantiMessaggi(segnalazione.quantiMessaggi),
-                    if (quando != null) _giorno(quando),
-                  ].join(' · '),
-                  style: testi.bodySmall?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+          Bollino(
+            segnalazione.tipo.nome,
+            colore: _coloreDelTipo(segnalazione.tipo),
           ),
-          Icon(Icons.chevron_right_rounded, color: colori.onSurfaceVariant),
+          /* Tre stati e non due: una segnalazione che qualcuno ha gia' preso
+           * in mano non e' «aperta» come una che aspetta ancora, e chi l'ha
+           * scritta la differenza la vuole sapere. Sono i tre gruppi dei
+           * filtri, con le parole della riga invece di quelle del tasto. */
+          Bollino(switch (segnalazione.gruppo) {
+            Gruppo.aperte => inLingua(it: 'aperta', en: 'open'),
+            Gruppo.inCarico => inLingua(
+              it: 'in lavorazione',
+              en: 'in progress',
+            ),
+            Gruppo.chiuse => inLingua(it: 'chiusa', en: 'closed'),
+          }, colore: colore),
         ],
+      ),
+      accanto: Icon(
+        Icons.chevron_right_rounded,
+        color: colori.onSurfaceVariant,
       ),
     );
   }

@@ -132,8 +132,11 @@ class _SchermataDellaDiagnosticaState extends State<SchermataDellaDiagnostica> {
     final corpo = ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        Text(
-          inLingua(
+        Testata(
+          icona: Icons.speed_rounded,
+          titolo: inLingua(it: 'Come va l\'app', en: 'How the app is doing'),
+          sotto: 'GdAHome $numeroDiQuestApp',
+          testo: inLingua(
             it:
                 'L\'ultimo minuto. Se l\'app va a scatti, manda una '
                 'segnalazione con la foto di questa pagina.',
@@ -141,9 +144,8 @@ class _SchermataDellaDiagnosticaState extends State<SchermataDellaDiagnostica> {
                 'The last minute. If the app stutters, send a report with a '
                 'screenshot of this page.',
           ),
-          style: testi.bodySmall?.copyWith(color: colori.onSurfaceVariant),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 22),
         /* Che app e' questa.
          *
          * E' la prima cosa della pagina perche' e' la prima domanda che ci si
@@ -156,15 +158,11 @@ class _SchermataDellaDiagnosticaState extends State<SchermataDellaDiagnostica> {
          * li scrive Play. Sotto, quale pacchetto e' — l'etichetta o la corsa
          * che l'ha costruito — che serve a chi prova una build prima che sia
          * pubblicata, e a chi risponde a una segnalazione. */
+        Insegna(inLingua(it: 'Questa app', en: 'This app')),
         Scheda(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                inLingua(it: 'Questa app', en: 'This app'),
-                style: testi.titleMedium,
-              ),
-              const SizedBox(height: 6),
               riga(inLingua(it: 'Versione', en: 'Version'), numeroDiQuestApp),
               riga(
                 inLingua(it: 'Pacchetto', en: 'Package'),
@@ -181,16 +179,12 @@ class _SchermataDellaDiagnosticaState extends State<SchermataDellaDiagnostica> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 22),
+        Insegna(inLingua(it: 'Fotogrammi', en: 'Frames')),
         Scheda(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                inLingua(it: 'Fotogrammi', en: 'Frames'),
-                style: testi.titleMedium,
-              ),
-              const SizedBox(height: 6),
               riga(
                 inLingua(it: 'Disegnati', en: 'Drawn'),
                 '${minuto.fotogrammi} in 60 s',
@@ -275,19 +269,17 @@ class _SchermataDellaDiagnosticaState extends State<SchermataDellaDiagnostica> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 22),
+        Insegna(
+          inLingua(
+            it: 'Il filo con la casa',
+            en: 'The connection with your home',
+          ),
+        ),
         Scheda(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                inLingua(
-                  it: 'Il filo con la casa',
-                  en: 'The connection with your home',
-                ),
-                style: testi.titleMedium,
-              ),
-              const SizedBox(height: 6),
               riga(
                 inLingua(it: 'Stato', en: 'State'),
                 collegamento.comeVa.nome,
@@ -331,18 +323,14 @@ class _SchermataDellaDiagnosticaState extends State<SchermataDellaDiagnostica> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 22),
         _IlRitardo(collegamento: collegamento, riga: riga),
-        const SizedBox(height: 12),
+        const SizedBox(height: 22),
+        Insegna(inLingua(it: 'Cosa costa', en: 'What it costs')),
         Scheda(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                inLingua(it: 'Cosa costa', en: 'What it costs'),
-                style: testi.titleMedium,
-              ),
-              const SizedBox(height: 6),
               if (fatti.isEmpty)
                 Text(
                   inLingua(
@@ -385,16 +373,12 @@ class _SchermataDellaDiagnosticaState extends State<SchermataDellaDiagnostica> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 22),
+        Insegna(inLingua(it: 'La plancia', en: 'The dashboard')),
         Scheda(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                inLingua(it: 'La plancia', en: 'The dashboard'),
-                style: testi.titleMedium,
-              ),
-              const SizedBox(height: 6),
               /* I numeri veri delle barre del telefono: sono quelli che
                  * l'app passa alla pagina, e quando la barra della plancia
                  * finisce sotto i tasti la risposta e' qui. */
@@ -454,56 +438,62 @@ class _IlRitardo extends StatelessWidget {
     final solito = casa?.ritardoSolito;
     final peggiore = casa?.ritardoPeggiore;
     final quanti = casa?.quantiRitardi ?? 0;
-    return Scheda(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            inLingua(
-              it: 'Quanto ci mettono i dati',
-              en: 'How long the data takes',
-            ),
-            style: testi.titleMedium,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Insegna(
+          inLingua(
+            it: 'Quanto ci mettono i dati',
+            en: 'How long the data takes',
           ),
-          const SizedBox(height: 6),
-          if (quanti == 0)
-            Text(
-              casa == null
-                  ? inLingua(
-                      it: 'La casa non è ancora collegata.',
-                      en: 'Your home isn\'t connected yet.',
-                    )
-                  : inLingua(
-                      it:
-                          'Nessun cambiamento misurato, ancora. Apri i '
-                          'dispositivi e aspetta che qualcosa in casa cambi.',
-                      en:
-                          'No change measured yet. Open the devices and wait '
-                          'for something at home to change.',
-                    ),
-              style: testi.bodySmall?.copyWith(
-                color: colori.onSurfaceVariant,
-                height: 1.4,
-              ),
-            )
-          else ...[
-            riga(inLingua(it: 'Di solito', en: 'Usually'), _quanto(solito)),
-            riga(inLingua(it: 'Il peggiore', en: 'Worst'), _quanto(peggiore)),
-            riga(
-              inLingua(it: 'Su quanti', en: 'Out of'),
-              inLingua(it: '$quanti cambiamenti', en: '$quanti changes'),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _cosaVuolDire(solito),
-              style: testi.bodySmall?.copyWith(
-                color: colori.onSurfaceVariant,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+        Scheda(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (quanti == 0)
+                Text(
+                  casa == null
+                      ? inLingua(
+                          it: 'La casa non è ancora collegata.',
+                          en: 'Your home isn\'t connected yet.',
+                        )
+                      : inLingua(
+                          it:
+                              'Nessun cambiamento misurato, ancora. Apri i '
+                              'dispositivi e aspetta che qualcosa in casa cambi.',
+                          en:
+                              'No change measured yet. Open the devices and wait '
+                              'for something at home to change.',
+                        ),
+                  style: testi.bodySmall?.copyWith(
+                    color: colori.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                )
+              else ...[
+                riga(inLingua(it: 'Di solito', en: 'Usually'), _quanto(solito)),
+                riga(
+                  inLingua(it: 'Il peggiore', en: 'Worst'),
+                  _quanto(peggiore),
+                ),
+                riga(
+                  inLingua(it: 'Su quanti', en: 'Out of'),
+                  inLingua(it: '$quanti cambiamenti', en: '$quanti changes'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _cosaVuolDire(solito),
+                  style: testi.bodySmall?.copyWith(
+                    color: colori.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
