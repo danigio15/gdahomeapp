@@ -270,6 +270,23 @@ void main() {
       expect(find.text('1 telefono in casa'), findsOneWidget);
     });
 
+    testWidgets('con GdAHome Base anche l\'ospite prende un posto', (
+      tester,
+    ) async {
+      await unaCasa(tester);
+      ponte.postiMassimi = 2;
+      await apri(tester);
+      expect(find.text('2 di 2 telefoni'), findsOneWidget);
+      expect(
+        find.textContaining('anche gli ospiti ne prendono uno'),
+        findsOneWidget,
+      );
+      final invita = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Invita un ospite'),
+      );
+      expect(invita.onPressed, isNull);
+    });
+
     testWidgets('un ospite: chi, per quanto, con che utente, cosa apre', (
       tester,
     ) async {

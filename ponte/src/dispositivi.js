@@ -355,10 +355,21 @@ export class Dispositivi {
   }
 
   /* Quelli della casa, senza i telefoni di prova: sono loro a stare nei
-   * massimi (`dispositivi_massimi`, e con le licenze `telefoniMassimi`). Chi rivede l'app per i negozi non toglie
-   * il posto a chi in casa ci abita. */
+   * massimi (`dispositivi_massimi`, e con le licenze `telefoniMassimi`). Chi
+   * rivede l'app per i negozi non toglie il posto a chi in casa ci abita.
+   *
+   * **Gli ospiti si'**: «discorso telefonico e ospite sempre in base alle
+   * regole premium». Il telefono di un ospite e' un telefono abbinato come
+   * gli altri, e prende un posto: con Base due in tutto, ospiti compresi; con
+   * Premium quanti se ne vuole; a licenze spente quelli delle opzioni. */
   quantiDiCasa() {
-    return this._vivi.filter((uno) => !Number.isFinite(uno.finoA)).length;
+    return this._vivi.filter((uno) => !eDiProva(uno)).length;
+  }
+
+  /* Quanti posti restano per un telefono che entra adesso: `Infinity` se non
+   * c'e' limite. */
+  postiLiberi() {
+    return Math.max(0, this.massimi - this.postiPresi());
   }
 
   /* Quanti telefoni sono entrati con la casa di prova, e valgono ancora. */
@@ -418,7 +429,9 @@ export class Dispositivi {
     const diPrima = sostituisce ? this.lista.find((uno) => uno.id === sostituisce) : null;
     if (diPrima) return this._riabbina(diPrima, { nome, sistema, utente, lega, polso, ...detto });
     const massimi = this.massimi;
-    const diProva = Number.isFinite(finoA);
+    /* Un ospite ha una scadenza come la casa di prova, ma il posto lo prende
+     * come i telefoni di casa. */
+    const diProva = Number.isFinite(finoA) && !ospite;
     if ((!diProva || this._provaNeiMassimi) && this.postiPresi() >= massimi) {
       throw new TroppiDispositivi(`sono gia' abbinati ${massimi} dispositivi`);
     }

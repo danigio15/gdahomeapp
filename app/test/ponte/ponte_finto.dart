@@ -921,6 +921,20 @@ class PonteFinto {
   /// Il QR che la casa manda per un invito nuovo, gia' in base64.
   String qrDellInvito = '';
 
+  /// Quanti telefoni puo' tenere la casa, ospiti compresi (GdAHome Base: 2);
+  /// `null` quando il limite non c'e'.
+  int? postiMassimi;
+
+  Map<String, dynamic> _posti() {
+    final presi = (persone['persone'] as List).length;
+    final massimi = postiMassimi;
+    return {
+      'presi': presi,
+      'massimi': massimi,
+      'liberi': massimi == null ? null : (massimi - presi).clamp(0, massimi),
+    };
+  }
+
   Map<String, dynamic> _persone(String tipo, Map<String, dynamic> detto) {
     if (!amministra) return {'errore': 'unauthorized'};
     final inviti = persone['inviti'] as List<Map<String, dynamic>>;
@@ -931,8 +945,10 @@ class PonteFinto {
           ...persone,
           'persone': List.of(telefoni),
           'inviti': List.of(inviti),
+          'posti': _posti(),
         };
       case 'ponte/persone/invita':
+        if (_posti()['liberi'] == 0) return {'errore': 'posti_finiti'};
         if (inviti.length >= (persone['invitiAlMassimo'] as int)) {
           return {'errore': 'troppi_inviti'};
         }

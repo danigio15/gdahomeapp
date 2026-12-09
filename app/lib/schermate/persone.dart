@@ -251,6 +251,7 @@ class _SchermataDellePersoneState extends State<SchermataDellePersone> {
       (Ruolo.sconosciuto, inLingua(it: 'Altri telefoni', en: 'Other phones')),
     ];
     final pieni = _casa.inviti.length >= _casa.invitiAlMassimo;
+    final senzaPosti = _casa.senzaPosti;
 
     return RefreshIndicator(
       onRefresh: _carica,
@@ -269,13 +270,30 @@ class _SchermataDellePersoneState extends State<SchermataDellePersone> {
             ],
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: pieni ? null : _invita,
+              onPressed: pieni || senzaPosti ? null : _invita,
               icon: const Icon(Icons.qr_code_2_rounded),
               label: Text(
                 inLingua(it: 'Invita un ospite', en: 'Invite a guest'),
               ),
             ),
-            if (pieni) ...[
+            if (senzaPosti) ...[
+              const SizedBox(height: 6),
+              Text(
+                inLingua(
+                  it:
+                      'I posti per i telefoni sono finiti '
+                      '(${_casa.postiMassimi} in tutto): anche gli ospiti '
+                      'ne prendono uno. Stacca un telefono, o passa a '
+                      'GdAHome Premium.',
+                  en:
+                      'There are no phone slots left '
+                      '(${_casa.postiMassimi} in total): guests take one '
+                      'too. Sign out a phone, or upgrade to GdAHome Premium.',
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ] else if (pieni) ...[
               const SizedBox(height: 6),
               Text(
                 inLingua(
@@ -370,10 +388,16 @@ class _Riassunto extends StatelessWidget {
               children: [
                 Text(
                   inLingua(
-                    it: telefoni == 1
+                    it: casa.postiMassimi != null
+                        ? '$telefoni di ${casa.postiMassimi} telefoni'
+                        : telefoni == 1
                         ? '1 telefono in casa'
                         : '$telefoni telefoni in casa',
-                    en: telefoni == 1 ? '1 phone' : '$telefoni phones',
+                    en: casa.postiMassimi != null
+                        ? '$telefoni of ${casa.postiMassimi} phones'
+                        : telefoni == 1
+                        ? '1 phone'
+                        : '$telefoni phones',
                   ),
                   style: testi.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -1056,6 +1080,13 @@ String _spiega(Object errore) {
         return inLingua(
           it: 'Scegli un utente di Home Assistant per l\'ospite.',
           en: 'Pick a Home Assistant user for the guest.',
+        );
+      case 'posti_finiti':
+        return inLingua(
+          it:
+              'Non ci sono posti per altri telefoni: anche gli ospiti ne '
+              'prendono uno.',
+          en: 'No phone slots left: guests take one too.',
         );
       case 'e_questo':
         return inLingua(

@@ -141,6 +141,8 @@ class LeCasaPersone {
     this.ore = const [4, 24, 72, 168],
     this.invitiAlMassimo = 5,
     this.telefoniPerInvito = 4,
+    this.postiMassimi,
+    this.postiLiberi,
   });
 
   factory LeCasaPersone.da(Object? detto) {
@@ -162,6 +164,7 @@ class LeCasaPersone {
       for (final una in _elenco(detto['ore']))
         if (una is num && una > 0) una.toInt(),
     ];
+    final posti = detto['posti'];
     return LeCasaPersone(
       persone: persone,
       inviti: inviti,
@@ -173,6 +176,12 @@ class LeCasaPersone {
       telefoniPerInvito: detto['telefoniPerInvito'] is num
           ? (detto['telefoniPerInvito'] as num).toInt()
           : 4,
+      postiMassimi: posti is Map && posti['massimi'] is num
+          ? (posti['massimi'] as num).toInt()
+          : null,
+      postiLiberi: posti is Map && posti['liberi'] is num
+          ? (posti['liberi'] as num).toInt()
+          : null,
     );
   }
 
@@ -184,6 +193,17 @@ class LeCasaPersone {
   final List<int> ore;
   final int invitiAlMassimo;
   final int telefoniPerInvito;
+
+  /// Quanti telefoni possono stare in questa casa, ospiti compresi: `null`
+  /// quando il limite non c'e' (Premium). Gli ospiti contano come gli altri:
+  /// «discorso telefonico e ospite sempre in base alle regole premium».
+  final int? postiMassimi;
+
+  /// Quanti posti restano; `null` senza limite.
+  final int? postiLiberi;
+
+  /// Se un ospite in piu' non troverebbe posto.
+  bool get senzaPosti => postiLiberi == 0;
 
   /// I telefoni di un ruolo, nell'ordine in cui il ponte li ha detti.
   List<UnaPersona> di(Ruolo ruolo) => [

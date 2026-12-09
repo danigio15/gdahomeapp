@@ -505,3 +505,69 @@ test("il ruolo: ospite prima di tutto, poi quello che dice Home Assistant", () =
   assert.equal(ruoloDi({ utente: "e".repeat(32) }, utenti), "sconosciuto");
   assert.equal(ruoloDi({ utente: "" }, utenti), "senza-utente");
 });
+
+/* ─── 6. Gli ospiti prendono un posto, con le regole delle licenze ─────── */
+
+test("il telefono di un ospite prende un posto come gli altri, con Premium o senza", async () => {
+  const c = unPortiere();
+  try {
+    /* Una casa con due posti, come con Base: uno e' di casa. */
+    c.dispositivi.massimi = 2;
+    c.dispositivi.abbina({ nome: "Telefono di casa", sistema: "ios", utente: CHI_AMMINISTRA });
+    const invito = c.ospiti.invita({ nome: "Nonni", ore: 24, utente: PER_GLI_OSPITI });
+    const primo = await entra(c, invito.codice, "Nonno");
+    assert.equal(primo.lette[0]?.t, "ecco");
+    assert.equal(c.dispositivi.quantiDiCasa(), 2);
+    assert.equal(c.dispositivi.postiLiberi(), 0);
+    /* Il secondo ospite non trova posto, anche se l'invito ne ha ancora. */
+    const secondo = await entra(c, invito.codice, "Nonna");
+    assert.equal(secondo.lette[0]?.t, "no");
+    assert.equal(secondo.lette[0]?.motivo, "telefoni");
+    /* E un telefono di casa nemmeno: l'ospite il posto l'ha preso davvero. */
+    assert.throws(() => c.dispositivi.abbina({ nome: "Tablet", sistema: "android" }));
+    /* Senza limite (Premium) c'e' posto per tutti. */
+    c.dispositivi.massimi = Infinity;
+    const terzo = await entra(c, invito.codice, "Nonna");
+    assert.equal(terzo.lette[0]?.t, "ecco");
+    assert.equal(c.dispositivi.postiLiberi(), Infinity);
+  } finally {
+    c.via();
+  }
+});
+
+test("un invito senza posti liberi non si fa, e l'elenco dice i posti", async () => {
+  const p = lePersone();
+  try {
+    p.dispositivi.massimi = 1;
+    const vuota = await p.persone.rispondi(
+      { id: 1, type: "ponte/persone/elenco" },
+      { amministra: true },
+    );
+    assert.deepEqual(vuota.result.posti, { presi: 0, massimi: 1, liberi: 1 });
+    p.dispositivi.abbina({ nome: "Telefono di casa", sistema: "ios", utente: CHI_AMMINISTRA });
+    const piena = await p.persone.rispondi(
+      { id: 2, type: "ponte/persone/elenco" },
+      { amministra: true },
+    );
+    assert.deepEqual(piena.result.posti, { presi: 1, massimi: 1, liberi: 0 });
+    const no = await p.persone.rispondi(
+      { id: 3, type: "ponte/persone/invita", nome: "Baby sitter", utente: PER_GLI_OSPITI },
+      { amministra: true },
+    );
+    assert.equal(no.error.code, "posti_finiti");
+    /* Con Premium il limite non c'e', e l'elenco lo dice con null. */
+    p.dispositivi.massimi = Infinity;
+    const premium = await p.persone.rispondi(
+      { id: 4, type: "ponte/persone/elenco" },
+      { amministra: true },
+    );
+    assert.deepEqual(premium.result.posti, { presi: 1, massimi: null, liberi: null });
+    const si = await p.persone.rispondi(
+      { id: 5, type: "ponte/persone/invita", nome: "Baby sitter", utente: PER_GLI_OSPITI },
+      { amministra: true },
+    );
+    assert.equal(si.success, true);
+  } finally {
+    p.via();
+  }
+});

@@ -121,6 +121,9 @@ export class LePersone {
     return {
       persone,
       inviti,
+      /* I posti per i telefoni, ospiti compresi (`Dispositivi.quantiDiCasa`):
+       * `massimi` e' null quando il limite non c'e' (Premium). */
+      posti: this._posti(),
       /* Chi puo' stare dietro a un ospite: attivo, e non amministra. */
       utenti: utenti
         .filter((uno) => uno.attivo && !uno.amministratore)
@@ -132,7 +135,25 @@ export class LePersone {
     };
   }
 
+  _posti() {
+    const massimi = this.dispositivi?.massimi;
+    const presi = this.dispositivi?.postiPresi?.() ?? 0;
+    return {
+      presi,
+      massimi: Number.isFinite(massimi) ? massimi : null,
+      liberi: Number.isFinite(massimi) ? Math.max(0, massimi - presi) : null,
+    };
+  }
+
   async _invita(id, detto, dispositivo) {
+    /* Un invito che non puo' far entrare nessuno non si fa: l'ospite
+     * inquadrerebbe il QR e si sentirebbe dire di no sulla porta. */
+    if (this._posti().liberi === 0)
+      return no(
+        id,
+        "posti_finiti",
+        "non ci sono posti per altri telefoni: gli ospiti contano come gli altri",
+      );
     const utenti = await this._gliUtenti();
     const scelto = utenti.find((uno) => uno.id === String(detto.utente || ""));
     if (!scelto || !scelto.attivo)
