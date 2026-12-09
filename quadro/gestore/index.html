@@ -10704,7 +10704,24 @@
         const origini = Object.entries(R.origini || {})
           .map(([chiave, quante]) => `${numero(quante)} ${LA_PROVENIENZA[chiave] || chiave}`)
           .join(", ");
-        const ilRiepilogo = `${plurale(R.premium || 0, "casa Premium", "case Premium")}${origini ? " (" + origini + ")" : ""}, ${plurale(R.base || 0, "casa Base", "case Base")}, ${plurale(R.sconosciute || 0, "casa con licenza sconosciuta", "case con licenza sconosciuta")}. I telefoni li dice solo il rapporto della casa: si sanno per ${numero(R.premiumConTelefoni || 0)} Premium (${plurale(R.telefoniPremium || 0, "telefono", "telefoni")}) e ${numero(R.baseConTelefoni || 0)} Base (${plurale(R.telefoniBase || 0, "telefono", "telefoni")}).`;
+        /* Le sconosciute, spiegate: non hanno mai chiesto la licenza, quindi
+         * non hanno un gettone. Nell'app sono Base e da fuori il tramite, con
+         * «impone», le chiude: non e' una licenza regalata. */
+        function lePerche(R) {
+          const D = R.sconosciuteDettaglio;
+          if (!R.sconosciute || !D) return "";
+          const pezzi = [];
+          if (D.addOnDiPrima)
+            pezzi.push(`${numero(D.addOnDiPrima)} con l'add-on di prima delle licenze`);
+          if (D.addOnNuovo)
+            pezzi.push(
+              `${numero(D.addOnNuovo)} con l'add-on nuovo che non ha mai chiesto la licenza`,
+            );
+          if (D.senzaVersione) pezzi.push(`${numero(D.senzaVersione)} senza versione nel rapporto`);
+          const ferme = D.ferme ? `; ${numero(D.ferme)} senza contatto da più di un mese` : "";
+          return ` (${pezzi.join(", ")}${ferme}: nessuna ha Premium: nell'app sono Base, e da fuori il tramite le chiude quando le licenze sono su «impone»)`;
+        }
+        const ilRiepilogo = `${plurale(R.premium || 0, "casa Premium", "case Premium")}${origini ? " (" + origini + ")" : ""}, ${plurale(R.base || 0, "casa Base", "case Base")}, ${plurale(R.sconosciute || 0, "casa con licenza sconosciuta", "case con licenza sconosciuta")}${lePerche(R)}. I telefoni li dice solo il rapporto della casa: si sanno per ${numero(R.premiumConTelefoni || 0)} Premium (${plurale(R.telefoniPremium || 0, "telefono", "telefoni")}) e ${numero(R.baseConTelefoni || 0)} Base (${plurale(R.telefoniBase || 0, "telefono", "telefoni")}).`;
         const case_ = Array.isArray(P.case) ? P.case : [];
         return `
           <div class="capo-sezione">

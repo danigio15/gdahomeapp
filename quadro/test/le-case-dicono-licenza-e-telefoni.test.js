@@ -16,7 +16,12 @@ import { fileURLToPath } from "node:url";
 
 import { laFormaDel } from "../src/forma-del-rapporto.js";
 import { Licenze } from "../src/licenze.js";
-import { daDove, iTelefoniPerCasa, RIGHE_AL_MASSIMO } from "../src/telefoni-per-casa.js";
+import {
+  addOnDiPrima,
+  daDove,
+  iTelefoniPerCasa,
+  RIGHE_AL_MASSIMO,
+} from "../src/telefoni-per-casa.js";
 
 const QUI = dirname(fileURLToPath(import.meta.url));
 const GESTORE = readFileSync(join(QUI, "..", "gestore", "index.html"), "utf8");
@@ -182,6 +187,35 @@ test("una casa sconosciuta al quadro ma Base per se stessa conta oltre i due", (
   const V = iTelefoniPerCasa([dalQuadro(1, { abbinati: 3, licenza: "base" })], [], ADESSO);
   assert.equal(V.case[0].licenza, "sconosciuta");
   assert.equal(V.case[0].oltre, true);
+});
+
+test("le sconosciute si spiegano: add-on di prima, nuovo, senza versione, ferme", () => {
+  const V = iTelefoniPerCasa(
+    [
+      dalQuadro(1, null, { carta: { ponte: "1.6.11" } }),
+      dalQuadro(2, null, { carta: { ponte: "1.9.2" }, vistaIl: ADESSO - 40 * GIORNO }),
+      dalQuadro(3, null, { carta: { ponte: "1.10.0" } }),
+      dalQuadro(4, null, { carta: { ponte: "1.19.103" } }),
+      dalQuadro(5, null, { carta: {} }),
+      /* Una casa che ha chiesto la licenza non e' sconosciuta. */
+      dalQuadro(6, null, { carta: { ponte: "1.5.0" } }),
+    ],
+    [{ casa: casa(6), chiesto: ADESSO, gdahome: null, finite: 0 }],
+    ADESSO,
+  );
+  assert.equal(V.riepilogo.sconosciute, 5);
+  assert.deepEqual(V.riepilogo.sconosciuteDettaglio, {
+    addOnDiPrima: 2,
+    addOnNuovo: 2,
+    senzaVersione: 1,
+    ferme: 1,
+  });
+  assert.equal(addOnDiPrima("1.9.99"), true);
+  assert.equal(addOnDiPrima("1.10.0"), false);
+  assert.equal(addOnDiPrima("2.0.0"), false);
+  assert.equal(addOnDiPrima(""), null);
+  assert.match(GESTORE, /add-on di prima delle licenze/);
+  assert.match(GESTORE, /nessuna ha Premium/);
 });
 
 test("i numeri di un rapporto vecchio si segnano come vecchi", () => {

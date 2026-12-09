@@ -33,6 +33,28 @@
  * (`TELEFONI_CON_BASE`, `ponte/src/licenze.js`). */
 export const TELEFONI_CON_BASE = 2;
 
+/** L'add-on che tiene la licenza della casa: prima di questo la licenza non
+ * si chiede e non si puo' tenere (`ponte/CHANGELOG.md`, 1.10.0). */
+export const ADDON_CON_LE_LICENZE = "1.10.0";
+
+/** Dopo quanti giorni senza contatto una casa si conta come ferma. */
+export const FERMA_DOPO_GIORNI = 30;
+
+/* La versione in tre numeri, o `null` se non si legge. */
+function iNumeri(versione) {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(versione ?? "").trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** Se l'add-on `versione` e' di prima delle licenze: `null` se non si sa. */
+export function addOnDiPrima(versione) {
+  const sua = iNumeri(versione);
+  if (!sua) return null;
+  const soglia = iNumeri(ADDON_CON_LE_LICENZE);
+  for (let i = 0; i < 3; i += 1) if (sua[i] !== soglia[i]) return sua[i] < soglia[i];
+  return false;
+}
+
 /** Quante righe al piu': il resto si conta nel riepilogo. */
 export const RIGHE_AL_MASSIMO = 500;
 
@@ -157,6 +179,22 @@ export function iTelefoniPerCasa(tutte = [], perLicenze = [], adesso = Date.now(
   const somma = (quali, campo) =>
     quali.reduce((tot, riga) => tot + (riga.telefoni?.[campo] ?? 0), 0);
   const conTelefoni = (quali) => quali.filter((riga) => riga.telefoni !== null);
+  /* Le sconosciute, spiegate: «55 case con licenza sconosciuta» detto cosi'
+   * sembrava 55 licenze regalate. Non lo sono: nessuna ha un gettone, e
+   * senza gettone l'app le tratta da Base e il tramite (con «impone») da
+   * fuori le chiude. Qui si dice perche' non hanno mai chiesto la licenza:
+   * l'add-on di prima delle licenze, uno nuovo che non e' mai arrivato al
+   * quadro, o un rapporto che la versione non la dice; e quante sono ferme
+   * da piu' di un mese, cioe' probabilmente non ci sono piu'. */
+  const sconosciute = tutteLeRighe.filter((riga) => riga.licenza === "sconosciuta");
+  const ferma = (riga) =>
+    !riga.ultimo || adesso - riga.ultimo > FERMA_DOPO_GIORNI * 24 * 3600 * 1000;
+  const sconosciuteDettaglio = {
+    addOnDiPrima: sconosciute.filter((riga) => addOnDiPrima(riga.ponte) === true).length,
+    addOnNuovo: sconosciute.filter((riga) => addOnDiPrima(riga.ponte) === false).length,
+    senzaVersione: sconosciute.filter((riga) => addOnDiPrima(riga.ponte) === null).length,
+    ferme: sconosciute.filter(ferma).length,
+  };
   const origini = {};
   for (const riga of premium) origini[riga.origine] = (origini[riga.origine] || 0) + 1;
   return {
@@ -166,6 +204,7 @@ export function iTelefoniPerCasa(tutte = [], perLicenze = [], adesso = Date.now(
       premium: premium.length,
       base: base.length,
       sconosciute: tutteLeRighe.length - premium.length - base.length,
+      sconosciuteDettaglio,
       baseOltre: tutteLeRighe.filter((riga) => riga.oltre).length,
       /* Di quante case si sanno i telefoni (col rapporto), e quanti sono. */
       premiumConTelefoni: conTelefoni(premium).length,
