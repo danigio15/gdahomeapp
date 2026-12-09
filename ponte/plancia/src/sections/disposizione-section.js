@@ -433,6 +433,9 @@ const DICHIARATI = Object.freeze([
   ["contatori", ".dm-cont-testa", "adesso", "In questo momento", "Right now"],
   ["contatori", ".dm-cont-elenco", "elenco", "Contatori", "Meters"],
   ["animali", ".dm-animali-filtri", "filtri", "Filtri", "Filters"],
+  /* Chi si sta guardando: una persona sola, o la fila per sceglierla. */
+  ["salute", ".dm-salute-chi", "persona", "Di chi", "Whose"],
+  ["salute", ".dm-salute-persone", "persone", "Persone", "People"],
   ["salute", ".dm-salute-eroe", "passi", "Passi di oggi", "Today's steps"],
   ["salute", ".dm-salute-schede", "misure", "Misure", "Measurements"],
   ["salute", ".dm-salute-fonte", "fonte", "Da dove arrivano", "Where the data comes from"],

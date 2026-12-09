@@ -6381,6 +6381,20 @@ function tieniLaRigaDellaTesta(nodo) {
   }
 }
 
+/* L'orologio e' un bersaglio per il dito, anche se il tocco lo legge il
+ * documento. Il browser del telefono sposta un tocco largo sull'elemento
+ * «toccabile» piu' vicino, e l'orologio, senza un ascoltatore suo, per lui
+ * non lo era: il pollice posato appena sotto le cifre finiva sulle linguette
+ * delle pagine, che sul telefono stanno subito sotto, e il config non si
+ * apriva. Un ascoltatore vuoto basta a dirgli che li' si tocca. */
+function orologioToccabile(nodo) {
+  for (const ora of nodo?.querySelectorAll?.("[data-mu-orologio]") || []) {
+    if (ora.__dmToccabile) continue;
+    ora.__dmToccabile = true;
+    ora.addEventListener?.("click", () => {});
+  }
+}
+
 /* Spento il pannello lo schermo torna del sistema, e i sensori si fermano. */
 function restituisciLoSchermo() {
   root.clearTimeout?.(luce.timer);
@@ -6648,6 +6662,7 @@ export function disegna() {
   }
   adattaLeLinguette(nodo);
   tieniLaRigaDellaTesta(nodo);
+  orologioToccabile(nodo);
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();

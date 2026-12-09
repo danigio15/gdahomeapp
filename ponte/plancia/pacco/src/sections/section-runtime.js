@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-NNOPADQ4.js";
+} from "../../chunk-745XVKSQ.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-QWVYMS2K.js";
+} from "../../chunk-2JJLH7NT.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-4CP6ETCK.js";
+} from "../../chunk-UXNWY2UZ.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-3EINQGDF.js";
+} from "../../chunk-CN4CPSTG.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-BDWSS2KQ.js";
+} from "../../chunk-QL76DASI.js";
 import {
   pivotKey
-} from "../../chunk-6MG5IGTF.js";
+} from "../../chunk-SCYLPE7E.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -21594,6 +21594,9 @@ var DICHIARATI = Object.freeze([
   ["contatori", ".dm-cont-testa", "adesso", "In questo momento", "Right now"],
   ["contatori", ".dm-cont-elenco", "elenco", "Contatori", "Meters"],
   ["animali", ".dm-animali-filtri", "filtri", "Filtri", "Filters"],
+  /* Chi si sta guardando: una persona sola, o la fila per sceglierla. */
+  ["salute", ".dm-salute-chi", "persona", "Di chi", "Whose"],
+  ["salute", ".dm-salute-persone", "persone", "Persone", "People"],
   ["salute", ".dm-salute-eroe", "passi", "Passi di oggi", "Today's steps"],
   ["salute", ".dm-salute-schede", "misure", "Misure", "Measurements"],
   ["salute", ".dm-salute-fonte", "fonte", "Da dove arrivano", "Where the data comes from"],

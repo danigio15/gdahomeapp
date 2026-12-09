@@ -7600,6 +7600,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "whoever arms the alarm usually leaves: the lights can go off.",
   "Whoever manages the home still has to create it. It will appear here as soon as it's ready.",
   "Whole house",
+  "Whose",
   "Whose it is",
   "Why",
   "Why:",

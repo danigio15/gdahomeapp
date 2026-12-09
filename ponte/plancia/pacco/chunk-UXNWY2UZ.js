@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-3EINQGDF.js";
+} from "./chunk-CN4CPSTG.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-BDWSS2KQ.js";
+} from "./chunk-QL76DASI.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-S2RQJXI3.js").then(
+  indiceInArrivo = import("./source-index-O7DM37W3.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -40626,6 +40626,14 @@ function tieniLaRigaDellaTesta(nodo) {
     else if (!fuori && pillola2.dataset.muFuori) delete pillola2.dataset.muFuori;
   }
 }
+function orologioToccabile(nodo) {
+  for (const ora2 of nodo?.querySelectorAll?.("[data-mu-orologio]") || []) {
+    if (ora2.__dmToccabile) continue;
+    ora2.__dmToccabile = true;
+    ora2.addEventListener?.("click", () => {
+    });
+  }
+}
 function restituisciLoSchermo() {
   root.clearTimeout?.(luce2.timer);
   luce2.timer = 0;
@@ -40810,6 +40818,7 @@ function disegna2() {
   }
   adattaLeLinguette(nodo);
   tieniLaRigaDellaTesta(nodo);
+  orologioToccabile(nodo);
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();

@@ -2409,6 +2409,7 @@ var SOURCE_INDEX = Object.freeze({
   "Di ${nome} l'add-on non ha giorni": "The add-on has no days for ${nome}",
   "Di ${nome} la plancia non conosce le frecce: il telecomando compare fra i comandi come tasto acceso/spento. I suoi comandi si aggiungono in «Altri comandi», come remote.nome:comando.": "The dashboard doesn't know the arrows of ${nome}: the remote shows among the commands as an on/off button. Its commands go in «Other commands», as remote.name:command.",
   "di autonomia": "of range",
+  "Di chi": "Whose",
   "Di chi è": "Whose it is",
   "Di cosa parla": "What it talks about",
   "di Home Assistant. Se i valori restano a zero, verifica che le entità abbiano": ". If values stay at zero, make sure the entities have",
