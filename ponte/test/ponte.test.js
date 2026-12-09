@@ -22,6 +22,7 @@ import { Dispositivi } from "../src/dispositivi.js";
 import { ATTESA_DEL_SEGNO, Ponte, SEGNO_DEL_MUCCHIO } from "../src/ponte.js";
 import { Plance } from "../src/plance.js";
 import { Commissioni, NIENTE_PER_TE } from "../src/commissioni.js";
+import { IlCitofono } from "../src/il-citofono.js";
 
 const SEGNO_DEL_SUPERVISOR = "questo-e-il-segno-che-non-deve-uscire";
 
@@ -1217,6 +1218,66 @@ test("dal telefono la firma di una telecamera non la fa Home Assistant: torna il
       "la firma della telecamera a Home Assistant non e' arrivata",
     );
     t.chiudi();
+  } finally {
+    await b.spegni();
+  }
+});
+
+test("il citofono fra i pannelli: dal filo di uno al filo dell'altro, e chi chiude se ne va", async () => {
+  const b = await banco({}, { conLePlance: true });
+  try {
+    b.ponte.citofono = new IlCitofono();
+    const entra = async (nome) => {
+      const { segno } = b.dispositivi.abbina({ nome, sistema: "android", utente: "c".repeat(32) });
+      const t = telefono(b.indirizzo);
+      await t.aperta;
+      await t.aspetta("auth_required");
+      t.manda({ type: "auth", access_token: segno });
+      await t.aspetta("auth_ok");
+      return t;
+    };
+    const cucina = await entra("Cucina");
+    const camera = await entra("Camera");
+    cucina.manda({ id: 5, type: "ponte/citofono/ascolta" });
+    await attendi(() => cucina.detti.find((uno) => uno.id === 5));
+    camera.manda({ id: 9, type: "ponte/citofono/ascolta" });
+    await attendi(() => camera.detti.find((uno) => uno.id === 9 && uno.type === "result"));
+    const io = camera.detti.find((uno) => uno.id === 9).result;
+    assert.deepEqual(
+      io.altri.map((uno) => uno.nome),
+      ["Cucina"],
+    );
+    const cucinaE = io.altri[0].chi;
+    /* La cucina sa che c'e' la camera: un evento col suo numero. */
+    await attendi(() => cucina.detti.some((uno) => uno.id === 5 && uno.type === "event"));
+    camera.manda({
+      id: 10,
+      type: "ponte/citofono/manda",
+      a: cucinaE,
+      cosa: "chiama",
+      chiamata: "chiamata1",
+      sdp: "v=0",
+    });
+    await attendi(() =>
+      cucina.detti.some((uno) => uno.id === 5 && uno.event?.data?.cosa === "chiama"),
+    );
+    const squillo = cucina.detti.find((uno) => uno.event?.data?.cosa === "chiama").event.data;
+    assert.equal(squillo.dal.nome, "Camera");
+    assert.equal(squillo.sdp, "v=0");
+    /* Niente di questo e' andato a Home Assistant. */
+    assert.equal(
+      b.ha.arrivati.some((uno) => String(uno.type).startsWith("ponte/")),
+      false,
+    );
+    const primaDiChiudere = cucina.detti.length;
+    camera.chiudi();
+    await attendi(() =>
+      cucina.detti
+        .slice(primaDiChiudere)
+        .some((uno) => uno.event?.data?.cosa === "elenco" && uno.event.data.altri.length === 0),
+    );
+    assert.equal(b.ponte.citofono.inAscolto, 1);
+    cucina.chiudi();
   } finally {
     await b.spegni();
   }

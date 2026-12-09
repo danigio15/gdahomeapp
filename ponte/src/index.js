@@ -65,6 +65,7 @@ import { IlCorpoDalTelefono } from "./il-corpo-dal-telefono.js";
 import { RicaricaDiNotte } from "./ricarica-di-notte.js";
 import { LuciDiNatale } from "./le-luci-di-natale.js";
 import { ModiDellaCasa } from "./i-modi-della-casa.js";
+import { IlCitofono } from "./il-citofono.js";
 import { StoricoDelClima } from "./storico-del-clima.js";
 import { TelefoniAlTramite } from "./telefoni-al-tramite.js";
 import { Automazioni } from "./automazioni.js";
@@ -472,6 +473,9 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   /* Il pannello che chiede qualcosa di se' dal suo menu (riavvio, Zigbee):
    * arriva dal suo filo (`ponte/pannello` in `ponte.js`). */
   ponte.alPannello = (dispositivo, detto) => pannelli.dalPannello(dispositivo, detto);
+  /* Il citofono fra i pannelli: il centralino che passa le chiamate da un
+   * pannello all'altro (`il-citofono.js`). La voce non passa di qui. */
+  ponte.citofono = new IlCitofono();
   /* Gli aggiornamenti dei pannelli arrivano da soli: vedi `avviaIlGiro`. */
   pannelli.avviaIlGiro();
 

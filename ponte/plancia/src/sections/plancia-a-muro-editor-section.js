@@ -2032,6 +2032,14 @@ function corpoMarkup() {
       interruttore("tastierinoAllIngresso", m.tastierinoAllIngresso, "tastierino-ingresso"),
     )}
     ${riga(
+      t("Citofono fra i pannelli", "Intercom between panels"),
+      t(
+        "Il tasto 📞 in alto chiama un altro pannello di casa, e le chiamate in arrivo suonano qui. Usa il microfono del tablet",
+        "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone",
+      ),
+      interruttore("citofonoFraIPannelli", m.citofonoFraIPannelli, "citofono-pannelli"),
+    )}
+    ${riga(
       t("Batteria del tablet", "Tablet battery"),
       t(
         "Sul riposo: quanto è carica e se è attaccata alla corrente",

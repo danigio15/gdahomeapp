@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-7FPCKLO4.js";
+} from "./chunk-5Z7JT6N4.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -5401,6 +5401,20 @@ var OGGETTI = Object.freeze({
     <path d="M10.4 9.2a8.6 8.6 0 0 0-2 6.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" fill="none" stroke-linecap="round"/>
     <path d="m24 5 .9 2.1 2.1.9-2.1.9L24 11l-.9-2.1-2.1-.9 2.1-.9Z" fill="#fde68a"/>
     <path d="m27.6 13 .5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5Z" fill="#fef3c7"/>`,
+  /* Il pannello a muro: il tablet con la cornice scura, lo schermo acceso
+   * con l'ora e due tessere, e il riflesso del vetro. */
+  pannello: `<defs>
+      <linearGradient id="dmoPanCornice" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+      <linearGradient id="dmoPanSchermo" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>
+    ${OMBRA(16, 28.6, 11)}
+    <rect x="3" y="6" width="26" height="20" rx="3.4" fill="url(#dmoPanCornice)"/>
+    <rect x="5.2" y="8.2" width="21.6" height="15.6" rx="1.8" fill="url(#dmoPanSchermo)"/>
+    <rect x="7.4" y="10.4" width="7.6" height="2.4" rx="1.2" fill="#fff" fill-opacity=".9"/>
+    <rect x="7.4" y="15.4" width="7.6" height="6.2" rx="1.4" fill="#fff" fill-opacity=".35"/>
+    <rect x="17" y="15.4" width="7.6" height="6.2" rx="1.4" fill="#fde68a" fill-opacity=".85"/>
+    <path d="M5.2 13.6 13 8.2h5L5.2 17.4Z" fill="#fff" fill-opacity=".14"/>`,
   /* Il fiocco: sei bracci di ghiaccio e il cuore chiaro nel mezzo. */
   clima: `<defs>
       <linearGradient id="dmoGelo" x1="0" y1="0" x2="1" y2="1">

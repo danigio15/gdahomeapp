@@ -140,6 +140,12 @@ export const ALLOWED_MESSAGE_TYPES = Object.freeze([
    * lo decide il ponte (`commissioni.js`). */
   "ponte/muro/fonte",
   "ponte/muro/codice",
+  /* Il citofono fra i pannelli: l'ascolto e' una sottoscrizione (gli eventi
+   * arrivano con lo stesso numero), il biglietto una domanda. Solo chi e'
+   * entrato, e solo verso un altro pannello in ascolto: lo decide il ponte
+   * (`il-citofono.js`). */
+  "ponte/citofono/ascolta",
+  "ponte/citofono/manda",
   /* Le foto della cornice del tablet a muro: stanno nel ponte e non escono
    * di casa. Guardarle lo puo' chi e' entrato, caricarle e toglierle chi
    * amministra; lo decide il ponte (`le-foto-del-riposo.js`). */
@@ -488,7 +494,7 @@ export function createBridgeSocket({
         this._unsubscribe(message);
         return;
       }
-      if (type === "camera/webrtc/offer") {
+      if (type === "camera/webrtc/offer" || type === "ponte/citofono/ascolta") {
         await this._subscribeMessage(message);
         return;
       }

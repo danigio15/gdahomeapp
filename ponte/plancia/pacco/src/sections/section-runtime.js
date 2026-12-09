@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-GNV3FOCQ.js";
+} from "../../chunk-M5MXM23Q.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-AMWS4U5P.js";
+} from "../../chunk-3T66SEBV.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -608,7 +608,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-S6MIHCOD.js";
+} from "../../chunk-ATA4MROL.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +727,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-VJEH6P2Z.js";
+} from "../../chunk-5Y2B6WP7.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,10 +812,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-7FPCKLO4.js";
+} from "../../chunk-5Z7JT6N4.js";
 import {
   pivotKey
-} from "../../chunk-YMI7NDXZ.js";
+} from "../../chunk-OLBNWC37.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -98222,6 +98222,14 @@ function corpoMarkup9() {
       "When the alarm counts down the time to disarm, the panel wakes up with the keypad already open"
     ),
     interruttore2("tastierinoAllIngresso", m.tastierinoAllIngresso, "tastierino-ingresso")
+  )}
+    ${riga3(
+    t("Citofono fra i pannelli", "Intercom between panels"),
+    t(
+      "Il tasto 📞 in alto chiama un altro pannello di casa, e le chiamate in arrivo suonano qui. Usa il microfono del tablet",
+      "The 📞 button at the top calls another panel in the house, and incoming calls ring here. Uses the tablet's microphone"
+    ),
+    interruttore2("citofonoFraIPannelli", m.citofonoFraIPannelli, "citofono-pannelli")
   )}
     ${riga3(
     t("Batteria del tablet", "Tablet battery"),

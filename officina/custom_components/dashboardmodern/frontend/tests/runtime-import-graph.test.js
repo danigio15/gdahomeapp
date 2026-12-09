@@ -1788,8 +1788,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 603 coi modi della casa: `core/i-modi-della-casa.js` (le regole, le stesse
   // che legge il ponte) e `sections/i-modi-della-casa-section.js` (la scheda
   // «Cosa fa la casa» e il riquadro in Sicurezza).
+  // 605 col citofono fra i pannelli: `core/il-citofono-fra-i-pannelli.js` (la
+  // chiamata) e `sections/il-citofono-fra-i-pannelli.js` (il filo, il
+  // microfono, WebRTC e l'altoparlante del pannello), spento di serie.
   assert.ok(
-    relative.length <= 603,
+    relative.length <= 605,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

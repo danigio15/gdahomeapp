@@ -450,6 +450,9 @@ class Collegamento {
    * riconosce solo i `ponte/…`, per dire di no invece di girarli a Home
    * Assistant, che non saprebbe cosa farsene. */
   _eUnaCommissione(detto) {
+    /* La disdetta dell'ascolto del citofono: e' del ponte, non di Home
+     * Assistant, che quel numero non l'ha mai visto. */
+    if (this.ponte.citofono?.eLaSuaDisdetta?.(this, detto)) return true;
     const commissioni = this.ponte.commissioni;
     if (commissioni) return commissioni.riconosce(detto);
     return typeof detto.type === "string" && detto.type.startsWith("ponte/");
@@ -557,6 +560,21 @@ class Collegamento {
         .then((detta) => {
           if (!this.chiuso) this.presa.manda(JSON.stringify(detta));
         });
+      return;
+    }
+    /* Il citofono fra i pannelli (`il-citofono.js`): chi si mette in ascolto
+     * resta in ascolto su questo filo, e le chiamate gli arrivano qui sopra.
+     * Per questo passa di qui e non dalle commissioni: serve il filo. */
+    const citofono = this.ponte.citofono;
+    if (citofono?.riconosce?.(detto.type) || citofono?.eLaSuaDisdetta?.(this, detto)) {
+      const detta = citofono.rispondi(detto, {
+        filo: this,
+        dispositivo: this.dispositivo,
+        manda: (messaggio) => {
+          if (!this.chiuso) this.presa.manda(JSON.stringify(messaggio));
+        },
+      });
+      if (!this.chiuso) this.presa.manda(JSON.stringify(detta));
       return;
     }
     /* Le notifiche di questo telefono (`notifiche.js`): le sue impostazioni,
@@ -840,6 +858,7 @@ class Collegamento {
      * e non scrive niente: la riga d'uscita si scrive qui. */
     this._scriviLUscita(motivo);
     this.setaccio?.chiudi();
+    this.ponte.citofono?.lascia?.(this);
     this.filo?.chiudi();
     this.presa.chiudi(codice, motivo);
     this.ponte.collegamenti.delete(this);
@@ -857,6 +876,7 @@ class Collegamento {
     }
     this._scriviLUscita(motivo);
     this.setaccio?.chiudi();
+    this.ponte.citofono?.lascia?.(this);
     this.filo?.chiudi();
     this.ponte.collegamenti.delete(this);
   }

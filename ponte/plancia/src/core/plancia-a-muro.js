@@ -1856,6 +1856,7 @@ export const MURO_VUOTO = Object.freeze({
   avvisi: true,
   avvisiGrandi: true,
   tastierinoAllIngresso: false,
+  citofonoFraIPannelli: false,
   risveglio: { attivo: false, entita: "" },
   luce: LUCE_SPENTA,
   blocco: { attivo: false, pin: "" },
@@ -1965,6 +1966,10 @@ export function muroPulito(input) {
      * dell'ingresso, il pannello si sveglia col tastierino gia' aperto per
      * disinserire. Spento di serie: cambia quello che il pannello fa da solo. */
     tastierinoAllIngresso: vero(dentro.tastierinoAllIngresso, false),
+    /* «Citofono fra i pannelli»: il tasto in testa per chiamare un altro
+     * pannello di casa, e la chiamata in arrivo che suona. Spento di serie:
+     * accende il microfono del tablet. */
+    citofonoFraIPannelli: vero(dentro.citofonoFraIPannelli, false),
     /* «Si sveglia da solo»: il sensore di presenza di casa. Dal #224 e' la
      * prima fonte di «Chi c'e' vicino» sotto «Luminosita' dello schermo», ma
      * resta scritto qui com'era: i tablet con la plancia di prima continuano
