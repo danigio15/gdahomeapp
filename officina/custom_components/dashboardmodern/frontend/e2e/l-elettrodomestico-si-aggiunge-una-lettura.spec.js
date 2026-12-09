@@ -138,7 +138,7 @@ test("la lettura si aggiunge, si salva e si rivede nella finestra", async ({ pag
   const elenco = page.locator("#details-list");
   const casella = elenco.locator(".dm-apde-casella", { hasText: "Umidità residua" });
   await expect(casella).toHaveCount(1, { timeout: 20_000 });
-  await expect(casella).toContainText("12 %");
+  await expect(casella).toContainText(/12\s?%/);
   /* Sotto il titoletto giusto, che è quello che chi configura ha scelto. */
   await expect(elenco).toContainText(/Altre letture|Other readings/);
 });

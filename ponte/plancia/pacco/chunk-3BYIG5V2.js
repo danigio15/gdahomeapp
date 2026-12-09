@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-FRMQFLWP.js";
+} from "./chunk-S52DISVT.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -7208,9 +7208,7 @@ if (!state4.listeners) {
   };
   for (const vista of new Set([root, parentWindow()].filter(Boolean)))
     vista.addEventListener?.("resize", allaNuovaMisura, { passive: true });
-  for (const eventName of ["pagehide", "unload"]) {
-    root.addEventListener?.(eventName, releaseOwnerDocument);
-  }
+  root.addEventListener?.("pagehide", releaseOwnerDocument);
   root.dmReleaseOwnerDocument = releaseOwnerDocument;
 }
 senzaCadere(

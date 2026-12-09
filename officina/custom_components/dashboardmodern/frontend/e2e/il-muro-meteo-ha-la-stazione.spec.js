@@ -277,7 +277,9 @@ async function apri(page, testInfo, { tema = "scuro", muroAcceso = true } = {}) 
 }
 
 async function foto(page, nome, opzioni = {}) {
-  await expect(page.locator("#cd-boot-overlay")).toHaveCount(0);
+  /* Gli stati qui non arrivano dal filo: il velo aspetta la sua scadenza
+   * (otto secondi), poi se ne va coi moduli pronti. */
+  await expect(page.locator("#cd-boot-overlay")).toHaveCount(0, { timeout: 20_000 });
   if (process.env.DM_FOTO)
     await page.screenshot({ path: `${process.env.DM_FOTO}/${nome}.png`, ...opzioni });
 }
