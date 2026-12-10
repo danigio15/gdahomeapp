@@ -108,18 +108,36 @@ void main() {
   test('ogni sezione ha il suo disegno, e nessuna ne divide uno', () {
     /* Due voci vicine con lo stesso disegno sono due voci che si leggono
      * uguali: nella barra il nome si legge, ma il disegno è quello che si
-     * riconosce prima. `gestione` era nata con quello della Console. */
-    final disegni = <String, Sezione>{};
+     * riconosce prima. `gestione` era nata con quello della Console.
+     *
+     * «Vicine» vuol dire nello stesso menu, e i menu sono due: quello del
+     * telefono (e del browser) e quello del pannello a muro, che ha solo la
+     * Plancia, le Notifiche e le sue voci (`vociDellaBarra(sulMuro: true)`).
+     * Una voce del pannello e una del telefono non si vedono mai insieme: il
+     * «Widget del telefono» ha il disegno delle azioni rapide, come lo Zigbee
+     * del pannello, e su nessuno schermo stanno una accanto all'altra. */
+    final menu = {
+      'telefono': [
+        for (final una in Sezione.values)
+          if (!una.soloSulMuro) una,
+      ],
+      'pannello': vociDellaBarra(sulMuro: true),
+    };
+    for (final quale in menu.entries) {
+      final disegni = <String, Sezione>{};
+      for (final una in quale.value) {
+        final gia = disegni[una.disegno];
+        expect(
+          gia,
+          isNull,
+          reason:
+              'nel menu del ${quale.key} ${una.name} e ${gia?.name} hanno lo '
+              'stesso disegno «${una.disegno}»',
+        );
+        disegni[una.disegno] = una;
+      }
+    }
     for (final una in Sezione.values) {
-      final gia = disegni[una.disegno];
-      expect(
-        gia,
-        isNull,
-        reason:
-            '${una.name} e ${gia?.name} hanno lo stesso disegno '
-            '«${una.disegno}»',
-      );
-      disegni[una.disegno] = una;
       /* E deve esistere davvero: un disegno che non c'è lascia un buco. */
       expect(
         disegniDegliOggetti,
@@ -127,6 +145,11 @@ void main() {
         reason: 'il disegno «${una.disegno}» di ${una.name} non esiste',
       );
     }
+    /* E nessuna voce del pannello resta fuori dai due menu. */
+    expect({
+      ...menu['telefono']!,
+      ...menu['pannello']!,
+    }, Sezione.values.toSet());
   });
 
   testWidgets('la coda si vede, si apre un filo e si risponde', (tester) async {
