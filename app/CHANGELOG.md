@@ -49,7 +49,10 @@ contrario.
   Assistenza, Le tue case, Segnalazioni e Impostazioni.
 - **Navigatore, la scena 3D.** Arrivando a una svolta la mappa si avvicina
   con più calma, e fra un viadotto e il ponte che viene dopo la strada resta
-  in quota invece di scendere a scalino.
+  in quota invece di scendere a scalino. Nella vista «Corsie» niente più
+  parapetti e muri di traverso sulla carreggiata delle sopraelevate, e
+  verso un sottopasso i palazzi davanti alla telecamera si fanno trasparenti:
+  lo schermo non diventa più tutto bianco.
 - **Android 15.** Le barre del telefono senza le chiamate che Android 15
   segnala come vecchie.
 
