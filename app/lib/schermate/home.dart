@@ -56,6 +56,7 @@ import 'diagnostica.dart';
 import 'firma.dart';
 import 'menu.dart';
 import 'campanello.dart';
+import 'comandi_in_auto.dart';
 import 'notifiche.dart';
 import '../notifiche/consegna.dart';
 import '../notifiche/dietro_il_velo.dart';
@@ -604,6 +605,22 @@ class _HomeState extends State<Home> {
       );
       return;
     }
+    /* I tasti del widget sulla schermata Home: una pagina che si apre sopra,
+     * con la sua barra e la freccia per tornare, come Premium. La sezione
+     * segnata resta quella di prima: e' li' che si torna. */
+    if (dove == Sezione.widgetDelTelefono) {
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ComandiInAuto(
+              collegamento: widget.collegamento,
+              dove: DoveVannoIComandi.widget,
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     /* La pagina Premium non e' una sezione della fila: si apre sopra. E ci
      * portano anche le voci col lucchetto, con scritto perche'. */
     if (dove == Sezione.premium || _bloccate.contains(dove)) {
@@ -1053,6 +1070,10 @@ class _HomeState extends State<Home> {
                                 Sezione.automazioni => const SizedBox.shrink(),
                                 /* Anche Premium: la voce apre la sua pagina sopra. */
                                 Sezione.premium => const SizedBox.shrink(),
+                                /* E il widget del telefono: la sua pagina
+                                 * si apre sopra, con la sua barra. */
+                                Sezione.widgetDelTelefono =>
+                                  const SizedBox.shrink(),
                                 /* «Come va l'app»: la stessa schermata che apre
                            * l'Assistenza, senza la sua barra — qui la barra
                            * la mette la home. */

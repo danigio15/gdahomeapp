@@ -101,7 +101,9 @@ void main() {
     expect(nelBrowser, isNot(contains(Sezione.salute)));
     /* E Backup e trasloco: la valigia la porta il telefono. */
     expect(nelBrowser, isNot(contains(Sezione.valigia)));
-    /* E il resto c'è tutto: si tolgono quattro voci, non si fa un'altra
+    /* E il widget del telefono: nel browser una schermata Home non c'è. */
+    expect(nelBrowser, isNot(contains(Sezione.widgetDelTelefono)));
+    /* E il resto c'è tutto: si tolgono sette voci, non si fa un'altra
        * app. */
     expect(nelBrowser, contains(Sezione.plancia));
     expect(nelBrowser, contains(Sezione.dispositivi));
@@ -109,8 +111,8 @@ void main() {
     expect(
       vociDellaBarra(chiAmministra: true, conZigbee: true).length -
           nelBrowser.length,
-      6,
-      reason: 'nella webapp mancano esattamente quelle sei',
+      7,
+      reason: 'nella webapp mancano esattamente quelle sette',
     );
   });
 
@@ -126,6 +128,8 @@ void main() {
       Sezione.salute,
       /* Backup e trasloco: la valigia la tiene il telefono. */
       Sezione.valigia,
+      /* Il widget: sta sulla schermata Home del telefono. */
+      Sezione.widgetDelTelefono,
     });
   });
 

@@ -22,6 +22,24 @@ import 'la_foto.dart';
 /// Il file dei comandi, accanto a quelli della fotografia per l'auto.
 const String nomeDeiComandi = 'gdahome-auto-comandi.json';
 
+/// Il file dei tasti del widget «La casa», sulla schermata Home del telefono.
+///
+/// Stesso modo di scriverli dei comandi in auto — nome, icona, conferma e
+/// ricetta — ma un elenco **suo**: «Devi mettere nel menu laterale la
+/// possibilita' di gestire widget sul telefono, non in gdanav, non c'entra
+/// nulla.» Si sceglie dal menu dell'app («Widget del telefono»), e lo leggono
+/// il widget di Android (`LaCasaSulloSchermo.kt`) e quello di iPhone
+/// (`IlPonteDelloSchermo.swift`). Finche' non c'e', il widget mostra i
+/// dispositivi e le azioni rapide della plancia.
+const String nomeDelWidget = 'gdahome-widget-comandi.json';
+
+/// Quanti tasti ha il widget: quattro nel medio, i primi due nel piccolo di
+/// iPhone.
+const int tastiNelWidget = 4;
+
+/// Quanti se ne vedono nel widget piccolo di iPhone.
+const int tastiNelWidgetPiccolo = 2;
+
 /// Quanti se ne possono scegliere. Lo schermo dell'auto ne mostra quanti ne
 /// stanno nella sua griglia — sei su tutte, di piu' sugli schermi grandi —
 /// nell'ordine scelto: i primi sei sono quelli che si vedono sempre.

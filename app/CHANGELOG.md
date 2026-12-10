@@ -8,6 +8,15 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.1
+
+- **I tasti del widget si scelgono dal menu.** Nel menu laterale, accanto a
+  «Impostazioni app», c'è **«Widget del telefono»**: i quattro tasti del
+  widget «La casa» (i primi due nel piccolo di iPhone), con nome, icona e
+  conferma, presi dalle azioni rapide della plancia o dalle cose di casa.
+  Sono un elenco suo: i comandi rapidi dell'auto, che si scelgono da GdANav,
+  restano dell'auto e dell'orologio.
+
 ## 2.0.0
 
 - **Antifurto, una pagina sua.** Lo stato di ogni centrale (spento,

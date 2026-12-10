@@ -10,10 +10,12 @@
  *
  * ── Quali tasti ──────────────────────────────────────────────────────────
  *
- * Quattro, in quest'ordine: i comandi rapidi scelti (quelli dell'auto e
- * dell'orologio), poi i dispositivi che la plancia manda all'auto — con com'e'
- * messo ognuno, «Aperto», «Accesa» — poi le azioni rapide della plancia. Chi
- * non ha scelto niente trova comunque la sua casa, non un riquadro vuoto.
+ * Quattro: quelli scelti per il widget, dal menu dell'app («Widget del
+ * telefono», `gdahome-widget-comandi.json`), e solo quelli — «non in gdanav,
+ * non c'entra nulla»: i comandi dell'auto qui non entrano. Chi non ha mai
+ * scelto niente trova comunque la sua casa, non un riquadro vuoto: i
+ * dispositivi che la plancia manda all'auto — con com'e' messo ognuno,
+ * «Aperto», «Accesa» — poi le azioni rapide della plancia.
  *
  * ── Quando si ridisegna ──────────────────────────────────────────────────
  *
@@ -48,6 +50,7 @@ import android.widget.Toast
 import com.gdahome.gdahome.R
 import com.gdahome.gdahome.auto.IlPonteDellAuto
 import com.gdahome.gdahome.auto.LaLicenzaInAuto
+import com.gdahome.gdahome.auto.NOME_DEL_WIDGET
 import com.gdahome.gdahome.auto.ilDisegno
 import com.gdahome.gdahome.auto.ilGenere
 import com.gdahome.gdahome.auto.lasciaIlComando
@@ -83,22 +86,26 @@ data class LaCasaDaMostrare(
 
 const val TASTI_SULLO_SCHERMO = 4
 
-/** I tasti, nell'ordine detto sopra, senza doppioni e al piu' [quanti]. */
+/** I tasti, come detto sopra, senza doppioni e al piu' [quanti]. */
 fun iTastiSulloSchermo(context: Context, quanti: Int = TASTI_SULLO_SCHERMO): List<TastoSulloSchermo> {
     val fuori = mutableListOf<TastoSulloSchermo>()
     val visti = mutableSetOf<String>()
     fun metti(t: TastoSulloSchermo) {
         if (fuori.size < quanti && visti.add(t.id)) fuori.add(t)
     }
-    leggiIComandi(context).comandi.forEach {
-        metti(
-            TastoSulloSchermo(
-                id = it.id,
-                nome = it.nome,
-                segno = it.icona.ifEmpty { ilGenere(it.genere, it.dominio) },
-                conferma = it.conferma,
-            ),
-        )
+    val scelti = leggiIComandi(context, NOME_DEL_WIDGET)
+    if (scelti != null) {
+        scelti.comandi.forEach {
+            metti(
+                TastoSulloSchermo(
+                    id = it.id,
+                    nome = it.nome,
+                    segno = it.icona.ifEmpty { ilGenere(it.genere, it.dominio) },
+                    conferma = it.conferma,
+                ),
+            )
+        }
+        return fuori
     }
     val foto = leggiLaFoto(context)
     foto?.dispositivi.orEmpty().forEach {
