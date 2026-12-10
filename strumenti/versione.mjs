@@ -11,6 +11,8 @@
  *     node strumenti/versione.mjs --add-on 1.19.20   solo l'add-on: manifesto e plancia
  *     node strumenti/versione.mjs --add-on 1.19.19.1 l'add-on con la correzione
  *     node strumenti/versione.mjs 1.19.20            tutti e due, quando cambiano tutti e due
+ *     node strumenti/versione.mjs --app 2.0.0 --costruzione 2000001
+ *                                                    la stessa app ricostruita, gia' nelle piste di prova
  *     node strumenti/versione.mjs --dimmi            dice cosa c'e' scritto adesso
  *
  * I posti sono quattro e sono fatti diversi: l'add-on ha `ponte/config.yaml`
@@ -265,10 +267,33 @@ function dimmi() {
   }
 }
 
-const [detto, numero] = process.argv.slice(2);
+const [detto, numero, ...resto] = process.argv.slice(2);
+
+/* La stessa versione dell'app, costruita di nuovo: `--costruzione 2000001`.
+ *
+ * Serve quando un pacchetto e' gia' nelle piste di prova dei negozi e si
+ * aggiunge qualcosa prima che la versione esca: «resta 2.0.0». Il nome non
+ * cambia, il numero di costruzione sale di uno — i negozi non riprendono un
+ * numero gia' caricato — e resta dentro le cento della sua versione
+ * (2.0.0 → da 2000000 a 2000099), come vuole `ponte/test/marchio.test.js`. */
+function laCostruzioneScelta(nome) {
+  const dove = resto.indexOf("--costruzione");
+  if (dove < 0) return laCostruzione(nome);
+  const scritta = resto[dove + 1] || "";
+  const base = laCostruzione(nome);
+  if (!/^\d+$/.test(scritta) || Number(scritta) < base || Number(scritta) - base >= CORREZIONI) {
+    process.stderr.write(
+      `«${scritta}» non e' una costruzione della ${nome}: da ${base} a ${base + CORREZIONI - 1}.\n`,
+    );
+    process.exit(64);
+  }
+  return Number(scritta);
+}
 if (!detto) {
   process.stderr.write(
     "Uso: node strumenti/versione.mjs --app <versione>       solo l'app\n" +
+      "     node strumenti/versione.mjs --app <versione> --costruzione <numero>\n" +
+      "                                   la stessa app ricostruita (2.0.0 → 2000001)\n" +
       "     node strumenti/versione.mjs --add-on <versione>    solo l'add-on\n" +
       "     node strumenti/versione.mjs <versione>             tutti e due\n" +
       "     node strumenti/versione.mjs --dimmi\n",
@@ -278,7 +303,7 @@ if (!detto) {
   dimmi();
 } else if (detto === "--app") {
   const pezzi = controlla(numero || "", { quattro: false });
-  scriviLApp(pezzi.join("."), laCostruzione(numero));
+  scriviLApp(pezzi.join("."), laCostruzioneScelta(numero));
 } else if (detto === "--add-on") {
   scriviLAddon(numero || "");
 } else {

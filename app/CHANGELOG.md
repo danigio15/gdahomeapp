@@ -8,15 +8,6 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
-## 2.0.1
-
-- **I tasti del widget si scelgono dal menu.** Nel menu laterale, accanto a
-  «Impostazioni app», c'è **«Widget del telefono»**: i quattro tasti del
-  widget «La casa» (i primi due nel piccolo di iPhone), con nome, icona e
-  conferma, presi dalle azioni rapide della plancia o dalle cose di casa.
-  Sono un elenco suo: i comandi rapidi dell'auto, che si scelgono da GdANav,
-  restano dell'auto e dell'orologio.
-
 ## 2.0.0
 
 - **Antifurto, una pagina sua.** Lo stato di ogni centrale (spento,
@@ -46,9 +37,13 @@ contrario.
   stanze), il telefono la tiene e la riapre qui o su una casa nuova. Le
   chiavi non ci vanno mai.
 - **Il widget «La casa»**, su Android e su iPhone (iOS 17): il nome della
-  casa, chi c'è, e quattro tasti a scelta fra comandi rapidi, dispositivi e
-  azioni. Le serrature chiedono conferma. Su iPhone, mentre il navigatore
-  guida, il viaggio sta sulla schermata bloccata e nella Dynamic Island.
+  casa, chi c'è, e quattro tasti (i primi due nel piccolo di iPhone). I tasti
+  si scelgono nel menu laterale, in **«Widget del telefono»** accanto a
+  «Impostazioni app», con nome, icona e conferma, fra le azioni rapide della
+  plancia e le cose di casa: sono un elenco suo, e i comandi rapidi
+  dell'auto restano dell'auto e dell'orologio. Le serrature chiedono
+  conferma. Su iPhone, mentre il navigatore guida, il viaggio sta sulla
+  schermata bloccata e nella Dynamic Island.
 - **Arrivo a casa col navigatore.** Nei Modi della casa, sotto «Rientro»,
   «Anche quando arrivi col navigatore» (spenta di serie): da 5 a 30 minuti
   prima dell'arrivo la casa fa il rientro (clima, tapparelle, scene), se non
