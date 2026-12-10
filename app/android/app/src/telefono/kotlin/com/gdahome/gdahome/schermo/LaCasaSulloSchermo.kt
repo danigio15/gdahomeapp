@@ -151,6 +151,8 @@ class LaCasaSulloSchermo : AppWidgetProvider() {
         const val PREMI = "com.gdahome.gdahome.schermo.PREMI"
         const val ID = "id"
         const val NOME = "nome"
+        /** Il disegno del tasto («varco», «luce»…), per la conferma. */
+        const val SEGNO = "segno"
 
         /** Quanto si aspetta che il Dart dica com'e' finita: come al polso. */
         private const val ATTESA_MS = 9_000L
@@ -237,6 +239,7 @@ class LaCasaSulloSchermo : AppWidgetProvider() {
                     .setData(dati)
                     .putExtra(ID, tasto.id)
                     .putExtra(NOME, tasto.nome)
+                    .putExtra(SEGNO, tasto.segno)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY)
                 return PendingIntent.getActivity(
                     context,
@@ -272,7 +275,7 @@ class LaCasaSulloSchermo : AppWidgetProvider() {
         )
 
         /** Il colore di un disegno: gli stessi generi dell'auto, coi colori dell'app. */
-        private fun laTinta(context: Context, quale: String, acceso: Boolean): Int {
+        internal fun laTinta(context: Context, quale: String, acceso: Boolean): Int {
             val colore = when (quale) {
                 "varco", "porta" -> R.color.schermo_blu
                 "luce" -> if (acceso) R.color.schermo_ambra else R.color.schermo_tenue
