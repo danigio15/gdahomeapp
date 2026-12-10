@@ -141,6 +141,17 @@ enum Sezione {
    * plancia, e la plancia nel browser c'e'. Solo per chi amministra Home
    * Assistant: lo decide il ponte. */
   aiutanti('mie', pronta: true),
+  /* Persone e permessi: chi entra in questa casa, con che ruolo, e gli
+   * ospiti col QR che scade (`schermate/persone.dart`). Solo per chi
+   * amministra, come Dispositivi e Aiutanti: lo decide il ponte
+   * (`ponte/src/le-persone.js`), che agli altri risponde no. C'e' anche nella
+   * webapp: il QR si fa inquadrare benissimo da uno schermo grande. */
+  persone('presenza', pronta: true),
+  /* Backup e trasloco: la valigia di GdAHome, chiusa con una parola e tenuta
+   * nel telefono (`schermate/valigia.dart`, `ponte/src/valigia.js`). Solo
+   * per chi amministra, e **solo nell'app**: la valigia la porta il
+   * telefono, e nel browser una cartella dove tenerla non c'e'. */
+  valigia('backup', pronta: true, soloNellApp: true),
   /* ─── Quelle che ci sono solo nell'app ────────────────────────────────
    *
    * Una voce vive **solo su Android e iOS**, e non nella webapp — con lei il
@@ -252,6 +263,11 @@ enum Sezione {
       en: 'GdAHome management',
     ),
     Sezione.aiutanti => inLingua(it: 'Aiutanti', en: 'Helpers'),
+    Sezione.persone => inLingua(
+      it: 'Persone e permessi',
+      en: 'People & permissions',
+    ),
+    Sezione.valigia => inLingua(it: 'Backup e trasloco', en: 'Backup & move'),
     Sezione.zigbee => inLingua(it: 'Zigbee', en: 'Zigbee'),
     Sezione.automazioni => inLingua(it: 'Automazioni', en: 'Automations'),
     /* Il nome del prodotto, uguale nelle due lingue. */
@@ -316,7 +332,11 @@ enum Sezione {
   /// si mostrano proprio — vedi `vociDellaBarra` — e il ponte a quelle pagine
   /// risponde solo a chi amministra.
   bool get soloPerChiAmministra => switch (this) {
-    Sezione.dispositivi || Sezione.automazioni || Sezione.aiutanti => true,
+    Sezione.dispositivi ||
+    Sezione.automazioni ||
+    Sezione.aiutanti ||
+    Sezione.persone ||
+    Sezione.valigia => true,
     _ => false,
   };
 

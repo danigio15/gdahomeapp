@@ -64,6 +64,12 @@ import { Fornitori } from "./fornitori.js";
 import { IlCorpoDalTelefono } from "./il-corpo-dal-telefono.js";
 import { RicaricaDiNotte } from "./ricarica-di-notte.js";
 import { LuciDiNatale } from "./le-luci-di-natale.js";
+import { ModiDellaCasa } from "./i-modi-della-casa.js";
+import { IlCitofono } from "./il-citofono.js";
+import { LePersone } from "./le-persone.js";
+import { disfaLaValigia, LaValigia, riavvioDalSupervisor } from "./valigia.js";
+import { Ospiti } from "./ospiti.js";
+import { invito } from "./invito.js";
 import { StoricoDelClima } from "./storico-del-clima.js";
 import { TelefoniAlTramite } from "./telefoni-al-tramite.js";
 import { Automazioni } from "./automazioni.js";
@@ -81,6 +87,16 @@ const SPAZZINO_DELLA_PROVA = 60 * 1000;
 
 export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   const registro = apriIlRegistro(opzioni.registro);
+  /* Un backup aperto dall'app aspetta qui (`valigia.js`): i suoi file vanno
+   * al loro posto prima che nasca qualunque archivio, che altrimenti li
+   * riscriverebbe con quello che ha in memoria. */
+  if (opzioni.cartella) {
+    try {
+      disfaLaValigia(opzioni.cartella, registro);
+    } catch (errore) {
+      registro.attenzione(`il backup non si apre: ${errore?.message || errore}`);
+    }
+  }
   const casa = new Casa();
   const dispositivi = new Dispositivi({
     cartella: opzioni.cartella,
@@ -91,6 +107,8 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   /* Il codice per chi rivede l'app: fino a sette giorni, per piu' telefoni,
    * per un utente che non amministra. Il perche' sta in `casa-di-prova.js`. */
   const casaDiProva = new CasaDiProva({ cartella: opzioni.cartella });
+  /* Gli inviti degli ospiti (`ospiti.js`). */
+  const ospiti = new Ospiti({ cartella: opzioni.cartella });
   /* Chi ha montato questo impianto: il nome e il logo che la plancia indossa.
    *
    * Nasce **prima** della plancia perche' e' lei a doverlo chiedere, e nasce
@@ -471,6 +489,38 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   /* Il pannello che chiede qualcosa di se' dal suo menu (riavvio, Zigbee):
    * arriva dal suo filo (`ponte/pannello` in `ponte.js`). */
   ponte.alPannello = (dispositivo, detto) => pannelli.dalPannello(dispositivo, detto);
+  /* Il citofono fra i pannelli: il centralino che passa le chiamate da un
+   * pannello all'altro (`il-citofono.js`). La voce non passa di qui. */
+  ponte.citofono = new IlCitofono();
+  /* Persone e permessi dall'app di chi amministra (`le-persone.js`). Il QR
+   * dell'ospite porta gli indirizzi di casa e non il centralino, che quel
+   * codice non lo conosce: l'ospite entra stando sul Wi-Fi di casa, e da
+   * fuori ritorna come ogni telefono, col centralino che gli dice
+   * l'abbinamento. */
+  ponte.persone = new LePersone({
+    ospiti,
+    dispositivi,
+    utenti,
+    scollega: (id) => ponte.scollega(id),
+    invitoPer: async (codice) =>
+      invito({ codice, indirizzi: ((await ritorno.cosaDire?.()) ?? {}).indirizzi ?? [] }),
+    registro,
+  });
+  /* Backup e trasloco (`valigia.js`): la valigia di GdAHome, chiusa con
+   * una parola, fatta e aperta dall'app di chi amministra. */
+  ponte.valigia = new LaValigia({
+    cartella: opzioni.cartella,
+    versione: opzioni.versione,
+    nomeDellaCasa: async () => {
+      try {
+        return (await casa.chiedi({ type: "get_config" }))?.location_name ?? "";
+      } catch (_errore) {
+        return "";
+      }
+    },
+    riavvia: riavvioDalSupervisor(),
+    registro,
+  });
   /* Gli aggiornamenti dei pannelli arrivano da soli: vedi `avviaIlGiro`. */
   pannelli.avviaIlGiro();
 
@@ -589,6 +639,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     soloInCasa: () => licenze.soloDaCasa,
     versioneMinima,
     casaDiProva,
+    ospiti,
   });
   const chiamata = new Chiamata({
     dove: opzioni.centralino,
@@ -685,6 +736,16 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     stati: (id) => notifiche.sentinella?.stati?.get(id) ?? null,
     registro,
   });
+  /* I modi della casa: quando l'antifurto passa a Casa, Notte o Fuori (o si
+   * disinserisce) la casa fa quello che la plancia ha scritto — da qualunque
+   * parte sia arrivato il comando (`i-modi-della-casa.js`). */
+  const modiDellaCasa = new ModiDellaCasa({
+    casa,
+    configurazione,
+    tutti: () => notifiche.sentinella?.stati ?? new Map(),
+    registro,
+  });
+  commissioni.modiDellaCasa = modiDellaCasa;
   /* Lo storico del clima: ogni ora il ponte riassume i giorni chiusi che la
    * storia di Home Assistant ha ancora, e li tiene per il report del clima
    * anche quando la storia li ha dimenticati (`storico-del-clima.js`). */
@@ -927,6 +988,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   viaggi.parti();
   ricaricaDiNotte.parti();
   luciDiNatale.parti();
+  modiDellaCasa.parti();
   storicoDelClima.parti();
   automazioni.parti();
   postino.parti();
@@ -993,10 +1055,13 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
         chiamata.chiudiLaProva();
         registro.info("la casa di prova e' scaduta");
       }
+      /* Gli inviti degli ospiti scaduti; i loro telefoni escono qui sotto,
+       * con quelli di prova: hanno anche loro il `finoA`. */
+      ospiti.spazza();
       const usciti = dispositivi.viaQuelliDiProva();
       for (const id of usciti) ponte.scollega(id);
       if (usciti.length) {
-        registro.info(`${usciti.length} telefoni della casa di prova usciti alla scadenza`);
+        registro.info(`${usciti.length} telefoni di prova o di ospiti usciti alla scadenza`);
       }
     } catch (errore) {
       registro.errore(`lo spazzino della casa di prova: ${errore?.message || errore}`);
@@ -1061,6 +1126,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     ilCorpo.ferma();
     ricaricaDiNotte.ferma();
     luciDiNatale.ferma();
+    modiDellaCasa.ferma();
     storicoDelClima.ferma();
     automazioni.ferma();
     postino.ferma();
@@ -1081,6 +1147,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     dispositivi,
     abbinamento,
     casaDiProva,
+    ospiti,
     casa,
     identita,
     chiamata,
@@ -1088,6 +1155,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     viaggi,
     ricaricaDiNotte,
     luciDiNatale,
+    modiDellaCasa,
     storicoDelClima,
     automazioni,
     ritorno,

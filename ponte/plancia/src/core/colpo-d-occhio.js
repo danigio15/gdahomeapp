@@ -21,8 +21,36 @@ import { normalizzaIlCodice } from "./codice-a-tastierino.js";
 
 export const CHIAVE_OCCHIO = "cd_occhio";
 
-/* I riquadri che la plancia sa disegnare, e cosa apre ognuno. */
-export const TIPI_DI_RIQUADRO = Object.freeze(["energia", "telecamere", "antifurto", "apri"]);
+/* I riquadri che la plancia sa disegnare, e cosa apre ognuno.
+ *
+ * I primi quattro sono quelli con cui la pagina e' nata. Gli altri vengono
+ * dal campo: «se a colpo d'occhio lo metti in una stanza… si potrebbe
+ * scegliere delle 4 azioni rapide anche con qualcos'altro… con luci o
+ * termostato della stanza». Una luce o una presa si accende e si spegne col
+ * tocco, il clima apre i suoi + e −, la tapparella i suoi tre tasti, una
+ * scena parte. */
+export const TIPI_DI_RIQUADRO = Object.freeze([
+  "energia",
+  "telecamere",
+  "antifurto",
+  "apri",
+  "luce",
+  "presa",
+  "clima",
+  "tapparella",
+  "scena",
+]);
+/* Quelli di una pagina appena nata da zero. */
+export const TIPI_DI_PARTENZA = Object.freeze(["energia", "telecamere", "antifurto", "apri"]);
+/* I domini che ogni riquadro con un'entita' accetta; «apri» li prende tutti
+ * quelli che si possono premere, come prima. */
+export const DOMINI_DEI_RIQUADRI = Object.freeze({
+  luce: ["light", "switch", "fan", "input_boolean"],
+  presa: ["switch", "input_boolean"],
+  clima: ["climate"],
+  tapparella: ["cover"],
+  scena: ["scene", "script", "button", "input_button", "automation"],
+});
 export const RIQUADRI_AL_MASSIMO = 12;
 export const TELECAMERE_AL_MASSIMO = 24;
 export const MODI_AL_MASSIMO = 6;
@@ -34,6 +62,11 @@ export const SERIE_DEI_RIQUADRI = Object.freeze({
   telecamere: { disegno: "camera", colore: "#06b6d4" },
   antifurto: { disegno: "security", colore: "#7c3aed" },
   apri: { disegno: "gate", colore: "#059669" },
+  luce: { disegno: "lights", colore: "#eab308" },
+  presa: { disegno: "socket", colore: "#22c55e" },
+  clima: { disegno: "thermometer", colore: "#ef4444" },
+  tapparella: { disegno: "shutters", colore: "#0ea5e9" },
+  scena: { disegno: "scene", colore: "#ec4899" },
 });
 
 /* I colori di serie dei modi dell'antifurto, nell'ordine. */
@@ -125,14 +158,17 @@ export function riquadroPulito(grezzo = {}, indice = 0) {
   const tipo = TIPI_DI_RIQUADRO.includes(r.tipo) ? r.tipo : "";
   if (!tipo) return null;
   const serie = SERIE_DEI_RIQUADRI[tipo];
+  const domini = DOMINI_DEI_RIQUADRI[tipo];
+  const id = entita(r.entita);
   return {
     id: /^[a-z0-9_-]{1,24}$/i.test(clean(r.id)) ? clean(r.id) : `r${indice + 1}`,
     tipo,
     nome: testo(r.nome, 30),
     disegno: disegno(r.disegno, serie.disegno),
     colore: colore(r.colore, serie.colore),
-    /* Solo per «apri»: cosa si apre, e se chiede prima. */
-    entita: tipo === "apri" ? entita(r.entita) : "",
+    /* Per «apri» cosa si apre, e se chiede prima; per gli altri con
+     * un'entita' quella che comandano, del dominio giusto. */
+    entita: tipo === "apri" ? id : domini && domini.includes(dominio(id)) ? id : "",
     conferma: tipo === "apri" ? vero(r.conferma, false) : false,
   };
 }
@@ -143,10 +179,58 @@ export const OCCHIO_VUOTO = Object.freeze({
   sottotitolo: "",
   meteo: "",
   riquadri: [],
+  perStanza: {},
   energia: energiaPulita({}),
   telecamere: [],
   antifurto: { centrale: "", modi: [] },
 });
+
+/* Le stanze che tengono tasti loro, al massimo. */
+export const STANZE_AL_MASSIMO = 60;
+
+/* L'id di una stanza come lo scrive la sezione Stanze: lettere, cifre,
+ * trattini. Il punto no: nei percorsi del Config separa i pezzi. */
+export function idDiStanza(valore) {
+  const id = clean(valore);
+  return /^[a-z0-9_-]{1,80}$/i.test(id) ? id : "";
+}
+
+/* Una lista di riquadri pulita: al massimo dodici, gli id tutti diversi. */
+function riquadriPuliti(lista) {
+  const visti = new Set();
+  return elenco(lista)
+    .slice(0, RIQUADRI_AL_MASSIMO)
+    .map((r, i) => riquadroPulito(r, i))
+    .filter(Boolean)
+    .map((r, i) => {
+      const fuori = visti.has(r.id) ? { ...r, id: `r${i + 1}${nuovoId()}`.slice(0, 24) } : r;
+      visti.add(fuori.id);
+      return fuori;
+    });
+}
+
+/**
+ * La stanza di questo pannello: si tiene sull'apparecchio e non viaggia col
+ * config, come il tema e il chiosco. Vuota, il pannello e' di tutta la casa.
+ */
+export const CHIAVE_STANZA_QUI = "dm_occhio_stanza";
+
+/**
+ * I tasti di un pannello messo in una stanza.
+ *
+ * Quelli scritti per quella stanza nel Config, se ci sono; se no quelli che
+ * la stanza propone da sola (`proposti`, da `riquadriDallaStanza`), cosi' un
+ * pannello appena messo in camera mostra subito le luci della camera; se la
+ * stanza non ha niente da comandare, quelli di tutta la casa.
+ */
+export function riquadriDelPannello(occhio, stanza = "", proposti = []) {
+  const id = idDiStanza(stanza);
+  if (!id) return { riquadri: elenco(occhio?.riquadri), da: "casa" };
+  const suoi = occhio?.perStanza?.[id];
+  if (Array.isArray(suoi)) return { riquadri: suoi, da: "stanza" };
+  if (elenco(proposti).length) return { riquadri: proposti, da: "proposti" };
+  return { riquadri: elenco(occhio?.riquadri), da: "casa" };
+}
 
 /** Il config pulito, da qualunque cosa ci sia in memoria. */
 export function occhioPulito(input) {
@@ -159,16 +243,18 @@ export function occhioPulito(input) {
     }
   }
   if (!dentro || typeof dentro !== "object" || Array.isArray(dentro)) dentro = {};
-  const visti = new Set();
-  const riquadri = elenco(dentro.riquadri)
-    .slice(0, RIQUADRI_AL_MASSIMO)
-    .map((r, i) => riquadroPulito(r, i))
-    .filter(Boolean)
-    .map((r, i) => {
-      const fuori = visti.has(r.id) ? { ...r, id: `r${i + 1}${nuovoId()}`.slice(0, 24) } : r;
-      visti.add(fuori.id);
-      return fuori;
-    });
+  const riquadri = riquadriPuliti(dentro.riquadri);
+  /* I tasti di ogni stanza: il pannello in cucina mostra quelli della
+   * cucina, quello in camera i suoi. Quale stanza sia un pannello lo dice il
+   * pannello stesso (vedi `CHIAVE_STANZA_QUI`): il config dice solo che tasti
+   * ha ogni stanza, e si scrive una volta per tutti. */
+  const perStanza = {};
+  const grezzi =
+    dentro.perStanza && typeof dentro.perStanza === "object" && !Array.isArray(dentro.perStanza)
+      ? dentro.perStanza
+      : {};
+  for (const [id, lista] of Object.entries(grezzi).slice(0, STANZE_AL_MASSIMO))
+    if (idDiStanza(id) && Array.isArray(lista)) perStanza[idDiStanza(id)] = riquadriPuliti(lista);
   const telecamereViste = new Set();
   const telecamere = elenco(dentro.telecamere)
     .map((c) => ({
@@ -196,6 +282,7 @@ export function occhioPulito(input) {
     sottotitolo: testo(dentro.sottotitolo, 60),
     meteo: dominio(dentro.meteo) === "weather" ? entita(dentro.meteo) : "",
     riquadri,
+    perStanza,
     energia: energiaPulita(dentro.energia),
     telecamere,
     antifurto: {
@@ -265,7 +352,7 @@ export function occhioDiPartenza(fonte = null) {
   if (!fonte) {
     return occhioPulito({
       attiva: true,
-      riquadri: TIPI_DI_RIQUADRO.map((tipo) => nuovoRiquadro(tipo)),
+      riquadri: TIPI_DI_PARTENZA.map((tipo) => nuovoRiquadro(tipo)),
     });
   }
   const e = fonte.energia || {};
@@ -299,7 +386,7 @@ export function occhioDiPartenza(fonte = null) {
     riquadri.push(nuovoRiquadro("apri", { nome: tasto.nome, entita: tasto.entita }));
   /* Una principale vuota da' una plancia vuota: meglio i quattro riquadri da
    * riempire che una pagina col solo meteo. */
-  if (!riquadri.length) for (const tipo of TIPI_DI_RIQUADRO) riquadri.push(nuovoRiquadro(tipo));
+  if (!riquadri.length) for (const tipo of TIPI_DI_PARTENZA) riquadri.push(nuovoRiquadro(tipo));
   return occhioPulito({
     attiva: true,
     meteo: fonte.meteo,
@@ -497,4 +584,202 @@ export function modoInserito(modo, states = {}, modi = null) {
   if (!Array.isArray(modi)) return true;
   const primo = modi.find((m) => dettoInserito(m, states));
   return !primo || primo === modo;
+}
+
+/* ── la stanza e i suoi tasti ───────────────────────────────────────────── */
+
+/** Se un riquadro comanda un'entita' sua (e quindi la chiede nel Config). */
+export const conEntita = (tipo) => tipo === "apri" || Boolean(DOMINI_DEI_RIQUADRI[tipo]);
+
+/* I tasti al massimo che una stanza propone: sei, quanti ne stanno in due
+ * righe su un pannello da sette o otto pollici. */
+export const TASTI_DELLA_STANZA = 6;
+
+const vociDelBlocco = (pagina, chiave) =>
+  elenco(elenco(pagina?.blocchi).find((b) => b?.key === chiave)?.voci);
+
+const entitaDellaVoce = (voce) =>
+  entita(voce?.entity || voce?.entities?.[0] || voce?.entity_id || voce?.id);
+
+/**
+ * I riquadri che una stanza propone, da quello che ci sta dentro.
+ *
+ * `pagina` e' una pagina della sezione Stanze (vedi `roomOverviewModel`): i
+ * blocchi con le voci. L'ordine e' quello con cui si entra in una stanza —
+ * prima che aria fa, poi la luce, poi la finestra — e poi le prese e le
+ * scene, fino a sei. Le scene sono quelle assegnate a mano alla stanza (il
+ * blocco «altro»): una `scene.*` o uno `script.*` messi li'.
+ */
+export function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
+  const proposti = [];
+  const viste = new Set();
+  const metti = (tipo, voce, quante = quanti) => {
+    let messe = 0;
+    for (const v of voce) {
+      if (proposti.length >= quanti || messe >= quante) return;
+      const id = entitaDellaVoce(v);
+      if (!id || viste.has(id) || !DOMINI_DEI_RIQUADRI[tipo].includes(dominio(id))) continue;
+      viste.add(id);
+      /* Gli id sono fissi: i tasti proposti si ridisegnano a ogni stato, e
+       * il tocco deve ritrovare il tasto che ha toccato. */
+      proposti.push(
+        nuovoRiquadro(tipo, {
+          id: `p${proposti.length + 1}`,
+          entita: id,
+          nome: testo(v?.name || v?.nome, 30),
+        }),
+      );
+      messe += 1;
+    }
+  };
+  metti("clima", vociDelBlocco(pagina, "clima"), 1);
+  metti("luce", vociDelBlocco(pagina, "luci"), 3);
+  metti("tapparella", vociDelBlocco(pagina, "coperture"), 1);
+  metti("presa", vociDelBlocco(pagina, "prese"), 1);
+  metti("scena", vociDelBlocco(pagina, "altro"), 1);
+  /* Avanza posto: altre luci, poi altre tapparelle e prese. */
+  metti("luce", vociDelBlocco(pagina, "luci"));
+  metti("tapparella", vociDelBlocco(pagina, "coperture"));
+  metti("presa", vociDelBlocco(pagina, "prese"));
+  return proposti;
+}
+
+/**
+ * Quante colonne fanno i riquadri su uno schermo largo.
+ *
+ * Quattro, come prima; ma sei riquadri in quattro colonne lasciano una riga
+ * a meta', e su un pannello da sette o otto pollici i sei tasti stanno meglio
+ * in due righe da tre. Lo stesso per tre, cinque e nove.
+ */
+export function colonneDeiRiquadri(quanti) {
+  return [3, 5, 6, 9].includes(Number(quanti)) ? 3 : 4;
+}
+
+const acceso = (s) => {
+  const v = clean(s?.state).toLowerCase();
+  if (MUTI.has(v)) return null;
+  return v === "on" || v === "open" || v === "opening" || v === "heat" || v === "cool";
+};
+
+/**
+ * Lo stato di un riquadro che comanda qualcosa, in numeri e non in parole:
+ * le parole le mette la sezione, nella sua lingua.
+ */
+export function statoDelRiquadro(r, states = {}) {
+  const id = entita(r?.entita);
+  const s = states?.[id];
+  if (!id) return { configurato: false };
+  if (!s || MUTI.has(clean(s.state).toLowerCase())) return { configurato: true, muto: true };
+  const a = s.attributes || {};
+  if (r.tipo === "luce" || r.tipo === "presa") {
+    const su = acceso(s);
+    const luminosita = Number(a.brightness);
+    return {
+      configurato: true,
+      acceso: Boolean(su),
+      percento:
+        su && Number.isFinite(luminosita) && dominio(id) === "light"
+          ? Math.max(1, Math.round((luminosita / 255) * 100))
+          : null,
+    };
+  }
+  if (r.tipo === "clima") {
+    const c = climaDi(id, states);
+    return { configurato: true, acceso: c.modo !== "off", ...c };
+  }
+  if (r.tipo === "tapparella") {
+    const posizione = Number(a.current_position);
+    return {
+      configurato: true,
+      acceso: false,
+      aperta: clean(s.state) === "open" || clean(s.state) === "opening",
+      inMoto: clean(s.state) === "opening" || clean(s.state) === "closing",
+      posizione: Number.isFinite(posizione) ? Math.round(posizione) : null,
+    };
+  }
+  return { configurato: true, acceso: false };
+}
+
+const finito = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
+const numeroFinito = (v) => (Number.isFinite(finito(v)) ? finito(v) : null);
+
+/** Il clima di un termostato: quanto fa, quanto si vuole, il passo e i limiti. */
+export function climaDi(id, states = {}) {
+  const s = states?.[entita(id)];
+  const a = s?.attributes || {};
+  const passo = numeroFinito(a.target_temp_step) || (a.temperature_unit === "°F" ? 1 : 0.5);
+  return {
+    attuale: numeroFinito(a.current_temperature),
+    obiettivo: numeroFinito(a.temperature),
+    minimo: numeroFinito(a.min_temp) ?? 7,
+    massimo: numeroFinito(a.max_temp) ?? 35,
+    passo,
+    modo: clean(s?.state).toLowerCase(),
+    modi: elenco(a.hvac_modes)
+      .map((m) => clean(m).toLowerCase())
+      .filter(Boolean),
+    azione: clean(a.hvac_action).toLowerCase(),
+    umidita: numeroFinito(a.current_humidity),
+  };
+}
+
+/**
+ * Il comando di un tocco sul riquadro: la luce e la presa si accendono o si
+ * spengono, la scena parte. Il clima e la tapparella aprono la loro finestra
+ * e non hanno un comando di un tocco solo: per loro `null`.
+ */
+export function servizioDelRiquadro(r) {
+  const id = entita(r?.entita);
+  const d = dominio(id);
+  if (!id) return null;
+  const data = { entity_id: id };
+  if (r.tipo === "luce" || r.tipo === "presa") {
+    if (d === "input_boolean") return { domain: d, service: "toggle", data };
+    if (["light", "switch", "fan"].includes(d)) return { domain: d, service: "toggle", data };
+    return null;
+  }
+  if (r.tipo === "scena") {
+    if (d === "button" || d === "input_button") return { domain: d, service: "press", data };
+    if (d === "automation") return { domain: d, service: "trigger", data };
+    if (d === "scene" || d === "script") return { domain: d, service: "turn_on", data };
+  }
+  return null;
+}
+
+/**
+ * La temperatura voluta un passo piu' su (`verso` = 1) o piu' giu' (-1),
+ * dentro i limiti del termostato. Senza una temperatura voluta si parte da
+ * quella che fa.
+ */
+export function servizioDelClima(id, states = {}, verso = 1) {
+  const c = climaDi(id, states);
+  const da = c.obiettivo ?? c.attuale;
+  if (da === null || !entita(id)) return null;
+  const grezza = da + Math.sign(verso) * c.passo;
+  const tonda = Math.round(grezza / c.passo) * c.passo;
+  const temperatura = Math.min(c.massimo, Math.max(c.minimo, Number(tonda.toFixed(2))));
+  return {
+    domain: "climate",
+    service: "set_temperature",
+    data: { entity_id: entita(id), temperature: temperatura },
+    temperatura,
+  };
+}
+
+/** Un modo del clima scelto: spento, caldo, freddo, automatico. */
+export function servizioDelModoDelClima(id, modo) {
+  const m = clean(modo).toLowerCase();
+  if (!entita(id) || !/^[a-z_]{2,20}$/.test(m)) return null;
+  return {
+    domain: "climate",
+    service: "set_hvac_mode",
+    data: { entity_id: entita(id), hvac_mode: m },
+  };
+}
+
+/** I tre tasti di una tapparella: su, ferma, giu'. */
+export function servizioDellaTapparella(id, gesto) {
+  const servizio = { su: "open_cover", ferma: "stop_cover", giu: "close_cover" }[gesto];
+  if (!entita(id) || !servizio || dominio(id) !== "cover") return null;
+  return { domain: "cover", service: servizio, data: { entity_id: entita(id) } };
 }

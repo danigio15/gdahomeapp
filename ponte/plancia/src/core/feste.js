@@ -146,17 +146,25 @@ export function mezzanotteDellAnnoNuovo(data = new Date()) {
   return new Date(annoNuovo(data), 0, 1);
 }
 
+/* Il giorno di dicembre da cui parte il conto: di serie Santo Stefano, e con
+ * `presto` (l'interruttore «contoPresto») il primo giorno delle feste. */
+const PRIMO_GIORNO_DEL_CONTO = 26;
+const PRIMO_GIORNO_DELLE_FESTE = 8;
+
 /**
  * Il conto alla rovescia nella testata: dal 26 dicembre alla mezzanotte del 31.
  *
  * Prima del 26 il Natale e' ancora da fare, e un numero che conta i giorni a
  * Capodanno toglierebbe la scena alla Vigilia. Fuori dai sei giorni, `null`.
+ * Chi lo vuole da subito accende `contoPresto` nella configurazione, e allora
+ * `presto` lo fa partire con le feste, dall'8 dicembre.
  * Le parti sono numeri: le parole («4g 05:17») le mette chi disegna, nella
  * lingua di chi guarda.
  */
-export function contoAllaRovescia(data = new Date()) {
+export function contoAllaRovescia(data = new Date(), { presto = false } = {}) {
   const d = comeData(data);
-  if (!d || d.getMonth() !== 11 || d.getDate() < 26) return null;
+  const primo = presto ? PRIMO_GIORNO_DELLE_FESTE : PRIMO_GIORNO_DEL_CONTO;
+  if (!d || d.getMonth() !== 11 || d.getDate() < primo) return null;
   const mancano = mezzanotteDellAnnoNuovo(d).getTime() - d.getTime();
   if (mancano <= 0) return null;
   const secondiInTutto = Math.ceil(mancano / 1000);
@@ -346,7 +354,8 @@ function lucePulita(grezza) {
  * { luci: [{ entity, nome?, icona?, tipo? }],
  *   accendi: { tipo: "tramonto"|"ora", ora: "17:00", scarto: 0 },
  *   spegni: { ora: "23:30" },
- *   giorni: [0..6] }         // come `Date#getDay`: 0 e' domenica
+ *   giorni: [0..6],          // come `Date#getDay`: 0 e' domenica
+ *   riquadro, automatico, contoPresto }
  * ```
  *
  * Arriva dal deposito, cioe' da chiunque: un salvataggio vecchio, uno scritto
@@ -398,6 +407,10 @@ export function festePulite(grezza) {
     /* L'accensione e lo spegnimento da soli all'orario: anche questi tutto
      * l'anno, finche' non li si spegne. Di serie accesi. */
     automatico: s.automatico !== false,
+    /* Il conto alla rovescia a Capodanno nella testata gia' dall'8 dicembre
+     * invece che da Santo Stefano. Di serie spento: si accende solo con un
+     * true. */
+    contoPresto: s.contoPresto === true,
   };
 }
 

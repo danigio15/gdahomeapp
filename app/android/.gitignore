@@ -28,3 +28,6 @@ chiave.properties
 # Non e' un segreto: firma soltanto i pacchetti di prova, quelli che si
 # passano a mano. La chiave dei negozi sara' un'altra, e non stara' qui.
 !app/chiave-di-prova.jks
+
+# Le sessioni del compilatore Kotlin, solo su questa macchina.
+.kotlin/

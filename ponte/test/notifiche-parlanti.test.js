@@ -864,10 +864,11 @@ test("ogni voce ha il suo esempio, in italiano e in inglese, nella sua categoria
       assert.ok(String(esempio.parole?.[lingua]?.titolo || "").trim(), `${tipo} ${lingua}: titolo`);
       assert.ok(String(esempio.parole?.[lingua]?.testo || "").trim(), `${tipo} ${lingua}: testo`);
     }
-    /* I tasti si vedono, ma non portano niente da eseguire. */
+    /* I tasti si vedono, ma non portano niente da eseguire. «guardia» e'
+     * come si preme (col volto o l'impronta), non cosa fa. */
     for (const tasto of esempio.azioni)
       assert.deepEqual(
-        Object.keys(tasto).filter((k) => !["id", "parole", "apre"].includes(k)),
+        Object.keys(tasto).filter((k) => !["id", "parole", "apre", "guardia"].includes(k)),
         [],
         `${tipo}: ${tasto.id}`,
       );

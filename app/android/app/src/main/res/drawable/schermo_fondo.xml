@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il fondo del widget della casa: la scheda dell'app, con gli angoli tondi. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/schermo_fondo" />
+    <corners android:radius="24dp" />
+</shape>

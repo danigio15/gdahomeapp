@@ -98,6 +98,10 @@ function laPaginaDiHomeAssistant(apertura = "/local/gdahome/apri.html?addon=gdah
     language: "it",
     auth: { data: { access_token: ${JSON.stringify(GETTONE_DEL_PANNELLO)} } },
     callWS(m) {
+      /* Una Home Assistant di prima della 2026.12: i comandi nuovi
+       * dell'ingresso non li conosce, e lo dice. */
+      if (String(m.type).startsWith("supervisor/ingress/"))
+        return Promise.reject({ code: "unknown_command", message: "Unknown command." });
       if (m.type !== "supervisor/api") return Promise.resolve(null);
       const via = String(m.endpoint).replace(/^\\/addons\\/[^/]+\\/info$/, "/addons/gdahome/info");
       return Promise.resolve(risposte[via] || {});
@@ -392,14 +396,17 @@ test("«salone» a muro, Premium, su una casa lenta: pronta, con le luci, e la l
 
     const statoDeiFaretti = () =>
       laPlancia(pagina)
-        ?.evaluate(
-          (id) =>
-            document
-              .querySelector(`#dm-muro [data-mu-entita="${id}"]`)
-              ?.closest(".mu-carta")
-              ?.querySelector(".mu-stato")?.textContent || "",
-          FARETTI,
-        )
+        ?.evaluate((id) => {
+          /* La luce e' una tessera tutta tasto: lo stato lo dice la sua
+           * etichetta, «Faretti soggiorno, Accesa · 75%». */
+          const carta = document
+            .querySelector(`#dm-muro [data-mu-entita="${id}"]`)
+            ?.closest(".mu-carta");
+          const stato = carta?.querySelector(".mu-stato")?.textContent;
+          if (stato) return stato;
+          const etichetta = carta?.getAttribute("aria-label") || "";
+          return etichetta.slice(etichetta.indexOf(", ") + 2).split(" · ")[0];
+        }, FARETTI)
         .catch(() => "") ?? "";
     await expect.poll(statoDeiFaretti, { timeout: 30_000 }).toMatch(/^Accesa/);
     /* Tre secondi per ogni filo verso la casa: la pagina, la presa, la
@@ -410,9 +417,7 @@ test("«salone» a muro, Premium, su una casa lenta: pronta, con le luci, e la l
     expect(domande.filter((una) => una === "dashboardmodern/config/get primary")).toHaveLength(1);
 
     await laPlancia(pagina).evaluate((id) => {
-      document
-        .querySelector(`#dm-muro [data-mu-fa="interruttore"][data-mu-entita="${id}"]`)
-        .click();
+      document.querySelector(`#dm-muro .mu-carta[data-mu-entita="${id}"]`).click();
     }, FARETTI);
     await expect.poll(statoDeiFaretti, { timeout: 15_000 }).toBe("Spenta");
     expect(catena.campanella).toEqual([]);

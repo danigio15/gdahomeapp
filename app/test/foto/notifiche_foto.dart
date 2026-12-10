@@ -96,6 +96,9 @@ Map<String, dynamic> _statoDiCasa() => {
     'riepilogo': '20:30',
     'silenzio': {'acceso': true, 'dalle': '23:00', 'alle': '07:00'},
     'soloFuori': false,
+    /* Un numero di prova, non di qualcuno: «Chiama» dalla notifica
+     * dell'antifurto. */
+    'chiama': '+390600000000',
     'stile': 'elaborate',
     'su': {
       'riepilogo': {'stile': 'semplice'},
@@ -336,6 +339,87 @@ void main() {
         });
       });
     }
+
+    testWidgets('«Chiama, se scatta l\'antifurto», $tinta', (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      late PonteFinto ponte;
+      late Collegamento collegamento;
+      await tester.runAsync(() async {
+        (ponte, collegamento) = await _unaCasa();
+      });
+      await tester.pumpWidget(
+        _app(
+          SchermataDelleNotifiche(
+            collegamento: collegamento,
+            postino: _PostinoFinto(collegamento),
+            cassaforte: CassaforteInMemoria(),
+            nomeDelTelefono: 'iPhone',
+          ),
+          scuro: scuro,
+        ),
+      );
+      await _lasciaFare(tester);
+      final riga = find.byKey(const Key('chiama-dall-antifurto'));
+      await tester.scrollUntilVisible(
+        riga,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('$_cartella/14-chiama-riga-$tinta.png'),
+      );
+      await tester.tap(riga);
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('$_cartella/15-chiama-numero-$tinta.png'),
+      );
+      await tester.runAsync(() async {
+        await collegamento.chiudi();
+        await ponte.spegni();
+      });
+    });
+
+    testWidgets('«Stai entrando» fra le urgenti, $tinta', (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      late PonteFinto ponte;
+      late Collegamento collegamento;
+      await tester.runAsync(() async {
+        (ponte, collegamento) = await _unaCasa(premium: true);
+      });
+      await tester.pumpWidget(
+        _app(
+          SchermataDelleNotifiche(
+            collegamento: collegamento,
+            postino: _PostinoFinto(collegamento),
+            cassaforte: CassaforteInMemoria(),
+            nomeDelTelefono: 'iPhone',
+          ),
+          scuro: scuro,
+        ),
+      );
+      await _lasciaFare(tester);
+      final riga = find.byKey(const Key('voce-ingresso'), skipOffstage: false);
+      await tester.ensureVisible(riga);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 250));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('$_cartella/16-stai-entrando-riga-$tinta.png'),
+      );
+      await tester.runAsync(() async {
+        await collegamento.chiudi();
+        await ponte.spegni();
+      });
+    });
 
     testWidgets('il foglio di una voce, $tinta', (tester) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);

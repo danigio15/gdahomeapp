@@ -56,6 +56,7 @@ class DoveApre {
 /// parole di `SEZIONE_DI` in `ponte/src/notifiche.js`.
 const Map<String, String> sezioneDelTipo = {
   'antifurto': 'sicurezza',
+  'ingresso': 'sicurezza',
   'allarmi': 'sicurezza',
   'inserimenti': 'sicurezza',
   'uscito': 'sicurezza',

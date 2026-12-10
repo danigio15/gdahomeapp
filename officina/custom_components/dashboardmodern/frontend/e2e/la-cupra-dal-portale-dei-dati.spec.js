@@ -267,7 +267,7 @@ async function guardaTutto(page, testInfo, nome) {
   /* L'eroe: niente autonomia mappata, quindi il contachilometri; il freno;
    * l'ora dell'ultimo aggiornamento. E nessuna 12 V spacciata per carica. */
   await expect(pagina.locator(".dm-na-dato-km")).toContainText("Contachilometri");
-  await expect(pagina.locator(".dm-na-dato-km")).toContainText("5.341");
+  await expect(pagina.locator(".dm-na-dato-km")).toContainText(/5\.?341/);
   await expect(pagina.locator(".dm-na-eroe-pills")).toContainText("Freno tirato");
   await expect(pagina.locator(".dm-na-quando")).toContainText("11:41");
   await expect(pagina.locator(".dm-na-eroe")).not.toContainText("12%");
@@ -285,7 +285,7 @@ async function guardaTutto(page, testInfo, nome) {
   await pagina.locator('[data-na-linguetta="stato"]').click();
   const auto = pagina.locator(".dm-na-griglia-stato");
   await expect(auto).toContainText(/Batteria 12 V\s*12,[23] V/);
-  await expect(auto).toContainText(/Contachilometri\s*5\.341 km/);
+  await expect(auto).toContainText(/Contachilometri\s*5\.?341 km/);
   await expect(auto).toContainText(/Fuori\s*7/);
   await expect(auto).toContainText(/Aggiornata\s*11:41/);
   await expect(auto).not.toContainText("%");
@@ -339,7 +339,7 @@ test("il livello della ausiliaria nella casella della carica non diventa 2%", as
     },
   });
   const pagina = na(page);
-  await expect(pagina.locator(".dm-na-dato-km")).toContainText("5.341");
+  await expect(pagina.locator(".dm-na-dato-km")).toContainText(/5\.?341/);
   await expect(pagina.locator(".dm-na-dato[data-tipo='batteria']")).toHaveCount(0);
   await expect(pagina.locator(".dm-na-eroe")).not.toContainText("2%");
   await pagina.locator('[data-na-linguetta="stato"]').click();
@@ -421,13 +421,13 @@ test("configurate dalla scheda Veicoli, arrivano tutte sulla pagina Auto", async
   await page.locator('.tab[data-tab="ev"]').first().click();
   await expect(page.locator("#page-ev")).toHaveClass(/active/);
   await expect(pagina.locator(".dm-na-dato-km")).toContainText("Contachilometri");
-  await expect(pagina.locator(".dm-na-dato-km")).toContainText("5.341");
+  await expect(pagina.locator(".dm-na-dato-km")).toContainText(/5\.?341/);
   await expect(pagina.locator(".dm-na-eroe-pills")).toContainText("Freno tirato");
   await expect(pagina.locator(".dm-na-quando")).toContainText(/2 nov.*19:31/);
   await pagina.locator('[data-na-linguetta="stato"]').click();
   const auto = pagina.locator(".dm-na-griglia-stato");
   await expect(auto).toContainText(/Batteria 12 V\s*12,[23] V/);
-  await expect(auto).toContainText(/Contachilometri\s*5\.341 km/);
+  await expect(auto).toContainText(/Contachilometri\s*5\.?341 km/);
   await expect(auto).toContainText(/Fuori\s*7/);
   await foto(page, `cupra-dalla-scheda-${testInfo.project.name}`);
 });

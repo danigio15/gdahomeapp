@@ -64,6 +64,7 @@ import { installRilevamentiEditorSection } from "./rilevamenti-editor-section.js
 import { installTelecamereRiservateEditorSection } from "./telecamere-riservate-editor-section.js";
 import { installTelecamereSpenteEditorSection } from "./telecamere-si-spengono-editor-section.js";
 import { installTestiDellaSicurezza } from "./testi-della-sicurezza-section.js";
+import { installModiDellaCasa } from "./i-modi-della-casa-section.js";
 import { installTesseraDallaSchedaSection } from "./la-tessera-si-accende-dalla-scheda-section.js";
 import { installLaFotoVaInAuto } from "./la-foto-va-in-auto-section.js";
 import { installQuickClimateEditorSection } from "./quick-climate-editor-section.js";
@@ -140,6 +141,8 @@ import { installIlFlussoInHome } from "./il-flusso-grande-section.js";
 import { installRoomsOrderEditor } from "./rooms-order-editor-section.js";
 import { installAutoIntegrazione } from "./auto-integrazione-section.js";
 import { installEnergiaCerchiStorico } from "./energia-cerchi-storico-section.js";
+import { installIlResocontoDellEnergia } from "./il-resoconto-dell-energia-section.js";
+import { installIlNuovoAspetto } from "./il-nuovo-aspetto-section.js";
 import { installRobotEditorSection } from "./robot-editor-section.js";
 import { installAnimaliEditorSection } from "./animali-editor-section.js";
 import { installIDispositiviDalPonte } from "./i-dispositivi-dal-ponte-section.js";
@@ -997,6 +1000,8 @@ export function installSectionRuntime() {
      * misura, che devono gia' esserci, e il riquadro si aggancia al
      * `renderSecurity` della vetrina, installata qui sopra. */
     senzaCadere(installTestiDellaSicurezza);
+    /* I modi della casa: la scheda va sotto i testi della sicurezza. */
+    senzaCadere(installModiDellaCasa);
     senzaCadere(installRilevamentiEditorSection);
     /* La spunta «solo a casa vuota» sta sotto le telecamere, e delle telecamere
      * parla: dopo i rilevamenti, che stanno gia' li'. */
@@ -1139,6 +1144,11 @@ export function installSectionRuntime() {
     senzaCadere(installRobotEditorSection);
     senzaCadere(installAutoIntegrazione);
     senzaCadere(installEnergiaCerchiStorico);
+    /* Il resoconto del mese nel Report dell'Energia (Energia 2.0): i giorni
+     * li tiene il ponte. */
+    senzaCadere(installIlResocontoDellEnergia);
+    /* Il nuovo aspetto 2.0 da vedere prima: spento di serie. */
+    senzaCadere(installIlNuovoAspetto);
     /* Le Stanze leggono le assegnazioni di tutte le altre sezioni e
      * riusano la card della pagina Luci: si installano dopo di lei. */
     senzaCadere(installRoomsPageSection);

@@ -132,9 +132,11 @@ test.describe("sul computer", () => {
     await pannello.locator('[data-dm-ant-azione="salva"]').click();
     await expect
       .poll(() => scritta(page, "cd_disegni"))
-      .toHaveProperty(["energia:computer", "batteria"]);
+      .toHaveProperty(["energia-impianto:computer", "batteria"]);
+    /* Il flusso ha una disposizione per impianto: si salva quella dell'impianto
+     * aperto, con tutti i suoi pezzi fermati dove stanno. */
     const salvata = await scritta(page, "cd_disegni");
-    expect(Object.keys(salvata)).toEqual(["energia:computer"]);
+    expect(Object.keys(salvata)).toEqual(["energia-impianto:computer"]);
     /* Salvato, la modifica nell'anteprima resta accesa e il conto torna a zero. */
     await expect(pannello.locator(".dm-ant-conta")).not.toContainText("modific");
     await expect(dentro.locator("html")).toHaveAttribute("data-dm-modifica", "energy");
@@ -142,7 +144,7 @@ test.describe("sul computer", () => {
     /* La plancia: la batteria sta dove la si e' lasciata. */
     await page.locator(".ed-head-close").first().click();
     await apri(page, "energy");
-    const posto = salvata["energia:computer"].batteria;
+    const posto = salvata["energia-impianto:computer"].batteria;
     await expect
       .poll(() =>
         page.locator("#view-ist #n-battery").evaluate((n, x) => {
@@ -171,8 +173,8 @@ test.describe("sul computer", () => {
     await pannello.locator('[data-dm-ant-azione="salva"]').click();
     await expect
       .poll(() => scritta(page, "cd_disegni"))
-      .toHaveProperty(["energia:telefono", "batteria"]);
-    expect(Object.keys(await scritta(page, "cd_disegni"))).toEqual(["energia:telefono"]);
+      .toHaveProperty(["energia-impianto:telefono", "batteria"]);
+    expect(Object.keys(await scritta(page, "cd_disegni"))).toEqual(["energia-impianto:telefono"]);
   });
 
   test("Energia: nel disegno solo le maniglie; Ripristina della barra rimette il disegno del telefono, il computer resta", async ({
@@ -208,7 +210,13 @@ test.describe("sul computer", () => {
     await pannello.locator('[data-dm-ant-azione="salva"]').click();
     await expect
       .poll(() => scritta(page, "cd_disegni"))
-      .toEqual({ "energia:computer": { batteria: { x: 70, y: 50 } } });
+      /* La vecchia disposizione comune si divide fra i due impianti della casa;
+       * Ripristina rimette solo il telefono dell'impianto aperto. */
+      .toEqual({
+        "energia-impianto:computer": { batteria: { x: 70, y: 50 } },
+        "energia-impianto-dependance:computer": { batteria: { x: 70, y: 50 } },
+        "energia-impianto-dependance:telefono": { batteria: { x: 40, y: 60 } },
+      });
   });
 
   test("Energia: nell'anteprima del telefono la fila in fondo del flusso si vede e si prende", async ({

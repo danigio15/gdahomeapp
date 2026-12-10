@@ -47,6 +47,8 @@ library;
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'barre_di_sistema.dart';
+
 /// I colori del marchio.
 abstract final class Colori {
   static const notte = Color(0xFF0F172A);
@@ -241,6 +243,11 @@ ThemeData _tema(Brightness luce) {
       centerTitle: false,
       titleTextStyle: testi.titleLarge?.copyWith(color: colori.onSurface),
       iconTheme: IconThemeData(color: colori.onSurface),
+      /* Senza colori: quelli di serie di Material 3 passavano dalle API
+       * deprecate di Android 15 (vedi `barre_di_sistema.dart`). */
+      systemOverlayStyle: barreDiSistema(
+        scuro: colori.brightness == Brightness.dark,
+      ),
     ),
     cardTheme: CardThemeData(
       color: colori.surfaceContainerLowest,
@@ -320,10 +327,22 @@ ThemeData _tema(Brightness luce) {
       ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
+    /* Le righe con l'interruttore (`SwitchListTile`) e le altre `ListTile`
+     * scrivono come `RigaDiScheda` (`pezzi.dart`): il nome in grassetto
+     * leggero e la riga sotto piccola e grigia. Prima il nome usciva in
+     * `bodyLarge` normale e la riga sotto in `bodyMedium`, e le impostazioni
+     * sembravano di un'altra app accanto alle notifiche. */
     listTileTheme: ListTileThemeData(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       iconColor: colori.onSurfaceVariant,
+      titleTextStyle: testi.bodyLarge?.copyWith(
+        color: colori.onSurface,
+        fontWeight: FontWeight.w600,
+      ),
+      subtitleTextStyle: testi.bodySmall?.copyWith(
+        color: colori.onSurfaceVariant,
+      ),
     ),
     dividerTheme: DividerThemeData(color: colori.outlineVariant, space: 1),
     snackBarTheme: SnackBarThemeData(

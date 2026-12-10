@@ -121,7 +121,13 @@ const cerchi = (page) =>
   page.evaluate(() =>
     [
       ...new Set(
-        [...document.querySelectorAll("#page-energy [data-dm-flow-node]")]
+        /* Il resto di Casa che nessun carico misura ha un cerchio suo: qui
+         * contano le stanze. */
+        [
+          ...document.querySelectorAll(
+            "#page-energy [data-dm-flow-node]:not([data-dm-flow-non-misurato])",
+          ),
+        ]
           .map((nodo) => (nodo.querySelector(".node-label")?.textContent || "").trim())
           .filter(Boolean),
       ),

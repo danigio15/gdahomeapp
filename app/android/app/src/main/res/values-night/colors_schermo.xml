@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I colori del widget della casa, scuri: vedi `values/colors_schermo.xml`. -->
+<resources>
+    <color name="schermo_fondo">#0F172A</color>
+    <color name="schermo_tasto">#1E293B</color>
+    <color name="schermo_cerchio">#1E3A6E</color>
+    <color name="schermo_icona">#7FB2FF</color>
+    <color name="schermo_testo">#E2E8F0</color>
+    <color name="schermo_tenue">#94A3B8</color>
+    <color name="schermo_blu">#7FB2FF</color>
+    <color name="schermo_ambra">#FBBF24</color>
+    <color name="schermo_verde">#4ADE80</color>
+    <color name="schermo_viola">#C4B5FD</color>
+    <color name="schermo_rosso">#FB7185</color>
+</resources>

@@ -234,9 +234,11 @@ for (const variant of ["dashboard.html", "dashboard-en.html"]) {
     expect(temperatureLayout.height).toBeLessThan(temperatureLayout.width * 1.25);
 
     // Do not depend on an external MDI renderer: a configured canonical room
-    // must always have a visible local icon in the live dashboard.
+    // must always have a local icon in the live dashboard. The new look hides
+    // the emoji on purpose (name, state and degrees only); the classic look
+    // still shows it, so it stays in the card.
     const roomIcon = temperatureCard.locator(".dm-temperature-icon-fallback");
-    await expect(roomIcon).toBeVisible();
+    await expect(roomIcon).toBeAttached();
     await expect(roomIcon).toHaveText("🛋️");
     await expect(temperatureCard).not.toContainText("🔥");
     await expect(page.locator("#temp-grid .temp-value")).toContainText("21.5");
@@ -246,7 +248,7 @@ for (const variant of ["dashboard.html", "dashboard-en.html"]) {
       renderTemperature();
     });
     await expect(page.locator("#temp-grid .temp-value")).toContainText("23.7");
-    await expect(roomIcon).toBeVisible();
+    await expect(roomIcon).toBeAttached();
     await page.screenshot({
       path: `test-results/${testInfo.project.name}-${variant}-temperature-dashboard.png`,
       fullPage: true,

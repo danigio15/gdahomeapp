@@ -73,6 +73,9 @@ test("il 4x2 scelto sul 7 pollici largo ha quattro colonne; il 4 pollici ne tien
   assert.equal(colonneCompatte(dentro(960, 540)), 4);
   assert.equal(colonneCompatte(dentro(1024, 552)), 4);
   assert.equal(colonneCompatte(dentro(800, 480)), 4);
+  /* L'8 pollici 16:10 (1280x800 a densita' 1,5 o 2): quattro anche lui. */
+  assert.equal(colonneCompatte(dentro(853, 533)), 4);
+  assert.equal(colonneCompatte(dentro(640, 400)), 4);
   assert.equal(colonneCompatte(dentro(480, 480)), 3);
   assert.equal(colonneCompatte(dentro(480, 800)), 3);
   assert.equal(colonneCompatte(0), 3);

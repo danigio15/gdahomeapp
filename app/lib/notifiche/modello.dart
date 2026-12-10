@@ -15,7 +15,7 @@ import '../parole.dart';
 /// Gli eventi di ogni categoria, nell'ordine della pagina. Sono gli stessi di
 /// `CATEGORIE` in `ponte/src/sentinella.js`.
 const Map<String, List<String>> categorieDelleNotifiche = {
-  'urgenti': ['antifurto', 'allarmi', 'campanello', 'blackout'],
+  'urgenti': ['antifurto', 'ingresso', 'allarmi', 'campanello', 'blackout'],
   'sicurezza': ['inserimenti', 'uscito', 'aperture', 'movimento'],
   'casa': ['elettrodomestici', 'frigo', 'pioggia', 'animali'],
   'persone': ['arrivi'],
@@ -29,6 +29,11 @@ const Map<String, List<String>> categorieDelleNotifiche = {
 /// Il resto e' di Premium: «Le notifiche sono solo per i Premium, non per
 /// tutti». Gli stessi di `AVVISI_DI_SICUREZZA` in `ponte/src/notifiche.js`.
 const Set<String> avvisiDiSicurezza = {'antifurto', 'allarmi', 'campanello'};
+
+/// Le voci spente finche' non le si accende: «Stai entrando» suona a ogni
+/// rientro, e la sceglie chi la vuole. Le stesse di `SPENTE_DI_SERIE` in
+/// `ponte/src/notifiche.js`.
+const Set<String> spenteDiSerie = {'ingresso'};
 
 final RegExp _orario = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$');
 
@@ -285,12 +290,14 @@ class ImpostazioniDelleNotifiche {
     this.lingua = 'it',
     this.stile = 'semplici',
     this.su = const {},
+    this.chiama = '',
   });
 
   /// L'interruttore generale.
   final bool acceso;
 
-  /// Evento → acceso. Quello che manca e' acceso: e' come nascono.
+  /// Evento → acceso. Quello che manca e' acceso: e' come nascono. Tranne
+  /// [spenteDiSerie], che nascono spente.
   final Map<String, bool> eventi;
 
   /// Le persone (`person.*`) di cui dire arrivi e uscite.
@@ -311,7 +318,12 @@ class ImpostazioniDelleNotifiche {
   /// Le scelte di ogni voce: evento → [SceltaDellaVoce].
   final Map<String, SceltaDellaVoce> su;
 
-  bool evento(String quale) => eventi[quale] ?? true;
+  /// Il numero da chiamare dalla notifica dell'antifurto scattato (la
+  /// vigilanza, un vicino), o vuoto. Di questo telefono: ognuno chiama chi
+  /// vuole lui.
+  final String chiama;
+
+  bool evento(String quale) => eventi[quale] ?? !spenteDiSerie.contains(quale);
 
   SceltaDellaVoce sceltaDi(String evento) =>
       su[evento] ?? const SceltaDellaVoce();
@@ -341,6 +353,7 @@ class ImpostazioniDelleNotifiche {
     String? lingua,
     String? stile,
     Map<String, SceltaDellaVoce>? su,
+    String? chiama,
   }) => ImpostazioniDelleNotifiche(
     acceso: acceso ?? this.acceso,
     eventi: eventi ?? this.eventi,
@@ -352,6 +365,7 @@ class ImpostazioniDelleNotifiche {
     lingua: lingua ?? this.lingua,
     stile: stile ?? this.stile,
     su: su ?? this.su,
+    chiama: chiama ?? this.chiama,
   );
 
   /// Un evento acceso o spento, e gli altri come sono.
@@ -371,6 +385,7 @@ class ImpostazioniDelleNotifiche {
     'su': {
       for (final MapEntry(:key, :value) in su.entries) key: value.inJson(),
     },
+    'chiama': chiama,
   };
 
   static ImpostazioniDelleNotifiche leggi(Object? grezzo) {
@@ -403,8 +418,20 @@ class ImpostazioniDelleNotifiche {
           for (final MapEntry(:key, :value) in voci.entries)
             if (key is String) key: SceltaDellaVoce.leggi(value),
       },
+      chiama: numeroDaChiamare(grezzo['chiama']) ?? '',
     );
   }
+}
+
+/// Un numero di telefono come lo si scrive — cifre, un «+» davanti, gli
+/// spazi e i trattini per leggerlo — tenuto senza i separatori. `null` se
+/// non e' un numero: la stessa regola del ponte (`numeroPulito`).
+String? numeroDaChiamare(Object? scritto) {
+  if (scritto is! String) return null;
+  final testo = scritto.trim();
+  if (!RegExp(r'^\+?[0-9][0-9 ()./-]{1,24}$').hasMatch(testo)) return null;
+  final pulito = testo.replaceAll(RegExp(r'[ ()./-]'), '');
+  return RegExp(r'^\+?[0-9]{3,16}$').hasMatch(pulito) ? pulito : null;
 }
 
 /// Una notifica personalizzata della casa: entita' + condizione + durata →
@@ -674,9 +701,15 @@ class TastoDellaNotifica {
     this.etichetta, {
     this.apre = false,
     this.chiude = false,
+    this.numero,
+    this.guardia = false,
   });
   final String id;
   final String etichetta;
+
+  /// Per «Chiama»: il numero che questo telefono ha scelto. La casa non
+  /// chiama nessuno: chiama il telefono.
+  final String? numero;
 
   /// `true` per «Guarda»: apre l'app e basta, non chiede niente alla casa.
   final bool apre;
@@ -684,6 +717,10 @@ class TastoDellaNotifica {
   /// `true` per «OK»: toglie la notifica e basta. Non apre l'app e non
   /// chiede niente alla casa.
   final bool chiude;
+
+  /// `true` per «Disinserisci» di «Stai entrando»: prima di mandarlo alla
+  /// casa il telefono chiede il volto o l'impronta (`premiIlTasto`).
+  final bool guardia;
 }
 
 /// Il tasto che apre «La tua giornata». Un ponte di prima lo chiamava
@@ -723,6 +760,7 @@ class NotificaArrivata {
     this.entita,
     this.camera,
     this.chiamata = false,
+    this.conta = false,
     this.tasti = const [],
     this.scheda,
     this.foto,
@@ -747,6 +785,10 @@ class NotificaArrivata {
 
   /// Il campanello: a tutto schermo, come una chiamata.
   final bool chiamata;
+
+  /// «Stai entrando»: il conto alla rovescia fino a [scade], il tempo che la
+  /// centrale da' per disinserire.
+  final bool conta;
   final List<TastoDellaNotifica> tasti;
 
   /// La scheda da disegnare sul telefono, per le elaborate: i numeri, non il
@@ -808,6 +850,8 @@ class NotificaArrivata {
               '${uno['etichetta'] ?? uno['id']}',
               apre: uno['apre'] == true,
               chiude: uno['id'] == 'ok',
+              numero: numeroDaChiamare(uno['numero']),
+              guardia: uno['guardia'] == true,
             ),
     ];
     final foto = grezzo['foto'];
@@ -828,6 +872,7 @@ class NotificaArrivata {
       entita: grezzo['entita'] as String?,
       camera: grezzo['camera'] as String?,
       chiamata: grezzo['chiamata'] == true,
+      conta: grezzo['conta'] == true,
       /* Anche la prova del riepilogo («Prova: mandamela adesso»), che
        * arriva come `prova` ma porta «Apri la giornata». */
       tasti:

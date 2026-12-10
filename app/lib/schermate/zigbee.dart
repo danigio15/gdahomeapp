@@ -474,82 +474,42 @@ class _LaPorta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colori = Theme.of(context).colorScheme;
-    final testi = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Scheda(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Cerchietto(icona: Icons.wifi_tethering_rounded, lato: 48),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(rete.nome, style: testi.titleMedium),
-                        const SizedBox(height: 2),
-                        Text(
-                          inLingua(
-                            it: 'È la rete che c\'è in questa casa',
-                            en: 'This is the network this home has',
-                          ),
-                          style: testi.bodySmall?.copyWith(
-                            color: colori.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                inLingua(
-                  it:
-                      'Per accoglierne uno nuovo la rete si apre per qualche '
-                      'minuto, poi si richiude da sola: nessuno entra mentre '
-                      'non guardi.',
-                  en:
-                      'To take in a new one the network opens for a few '
-                      'minutes, then closes by itself: nobody gets in while '
-                      'you are not looking.',
-                ),
-                style: testi.bodyMedium?.copyWith(
-                  color: colori.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton(
-                onPressed: inCorso ? null : quandoApre,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                ),
-                child: Text(
-                  inLingua(it: 'Apri la rete', en: 'Open the network'),
-                ),
-              ),
-              /* La mappa sta qui e non piu' in basso: e' l'altra cosa che si
-               * viene a fare in questa sezione quando qualcosa non va, e
-               * cercarla in fondo a una pagina vorrebbe dire non trovarla. */
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: quandoSiGuardaLaRete,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                icon: const Icon(Icons.hub_outlined),
-                label: Text(
-                  inLingua(it: 'Guarda la rete', en: 'Look at the network'),
-                ),
-              ),
-            ],
+        Testata(
+          icona: Icons.wifi_tethering_rounded,
+          titolo: rete.nome,
+          sotto: inLingua(
+            it: 'È la rete che c\'è in questa casa',
+            en: 'This is the network this home has',
           ),
+          testo: inLingua(
+            it:
+                'Per accoglierne uno nuovo la rete si apre per qualche '
+                'minuto, poi si richiude da sola: nessuno entra mentre '
+                'non guardi.',
+            en:
+                'To take in a new one the network opens for a few '
+                'minutes, then closes by itself: nobody gets in while '
+                'you are not looking.',
+          ),
+          azioni: [
+            FilledButton(
+              onPressed: inCorso ? null : quandoApre,
+              child: Text(inLingua(it: 'Apri la rete', en: 'Open the network')),
+            ),
+            /* La mappa sta qui e non piu' in basso: e' l'altra cosa che si
+             * viene a fare in questa sezione quando qualcosa non va, e
+             * cercarla in fondo a una pagina vorrebbe dire non trovarla. */
+            OutlinedButton.icon(
+              onPressed: quandoSiGuardaLaRete,
+              icon: const Icon(Icons.hub_outlined),
+              label: Text(
+                inLingua(it: 'Guarda la rete', en: 'Look at the network'),
+              ),
+            ),
+          ],
         ),
         if (chiCE.righe.isNotEmpty) ...[
           const SizedBox(height: 18),

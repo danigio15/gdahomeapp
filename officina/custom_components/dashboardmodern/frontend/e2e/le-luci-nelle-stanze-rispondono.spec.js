@@ -67,7 +67,7 @@ test("la luce cambia stato quando Home Assistant risponde", async ({ page }, tes
   await expect(page.locator("#page-stanze")).toHaveClass(/active/);
   /* La pagina Stanze si apre sull'elenco (#17): la stanza si apre toccandola,
    * come fa una persona. */
-  await page.locator("#page-stanze .dm-stanze-tessera").first().click();
+  await page.locator("#page-stanze .dm-stanze-tessera .dm-stanze-tessera-nome").first().click();
   await page.waitForTimeout(700);
 
   const carta = '#page-stanze [data-dm-lucip="light.salone"]';

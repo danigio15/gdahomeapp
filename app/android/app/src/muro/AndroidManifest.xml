@@ -25,6 +25,10 @@
          dice solo a chi ha la posizione approssimativa) e la luminosita' di
          sistema (WRITE_SETTINGS, data dall'add-on con `appops`). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Il custode del pannello (`rete/IlCustode.kt`): sapere quando il Wi-Fi
+         se ne va e torna, e richiamarlo quando resta incastrato. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
@@ -56,6 +60,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application>
+        <!-- La piastrella dell'antifurto e' del telefono: sul pannello
+             l'antifurto sta gia' sullo schermo. -->
+        <service
+            android:name="com.gdahome.gdahome.antifurto.LaPiastrellaDellAntifurto"
+            tools:node="remove" />
         <!-- La home che lo Shelly non toglie (`rete/LaCasa.kt`): GdAHome Muro
              proprietaria del pannello, e chi le chiede di fissare o lasciare
              la home (solo la shell dell'ADB o il sistema, col permesso DUMP). -->
@@ -91,6 +100,12 @@
             tools:node="remove" />
         <service
             android:name="com.gdahome.gdahome.orologio.OrologioInAscolto"
+            tools:node="remove" />
+        <receiver
+            android:name="com.gdahome.gdahome.schermo.LaCasaSulloSchermo"
+            tools:node="remove" />
+        <activity
+            android:name="com.gdahome.gdahome.schermo.ConfermaSulloSchermo"
             tools:node="remove" />
         <activity-alias
             android:name="ViewPermissionUsageActivity"

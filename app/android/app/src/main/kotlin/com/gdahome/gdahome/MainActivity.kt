@@ -17,8 +17,10 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
+import com.gdahome.gdahome.antifurto.LaScorciatoiaDellAntifurto
 import com.gdahome.gdahome.auto.IlNavigatoreInAuto
 import com.gdahome.gdahome.orologio.IlTramiteDellOrologio
+import com.gdahome.gdahome.rete.IlCustode
 import com.gdahome.gdahome.rete.IlPannello
 import com.gdahome.gdahome.rete.LaReteSveglia
 import com.gdahome.gdahome.salute.LaSaluteAdAppChiusa
@@ -75,6 +77,8 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         LaCacheDeiDisegni.guarda(this)
         /* Prima che Flutter apra la cassaforte. */
         LaCassaforteSenzaErrori.sistema(this)
+        /* «Antifurto» tenendo premuta l'icona (`antifurto/`). */
+        LaScorciatoiaDellAntifurto.metti(this)
         motoreSuo =intent?.getBooleanExtra(MOTORE_SUO, false) == true
         riaperta = intent?.getBooleanExtra(RIAPERTA, false) == true
         if (IlNavigatoreInAuto.acceso(this) && !motoreSuo) evitaIlMotoreCheNonDisegna()
@@ -302,6 +306,9 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         /* Le impostazioni del pannello (Wi-Fi, schermo, suono): solo
          * nell'app del pannello, sul telefono non fa niente. */
         IlPannello.collega(flutterEngine.dartExecutor.binaryMessenger, this)
+        /* Il custode del pannello (`rete/IlCustode`): se l'app resta ferma la
+         * rimette in piedi. Sul telefono non fa niente. */
+        IlCustode.collega(flutterEngine.dartExecutor.binaryMessenger, this)
         /* La salute ad app chiusa: il Dart accende e spegne il giro. E il
          * giro, se trova l'app aperta, sveglia questo motore invece di
          * accenderne un altro accanto (`LaSaluteAdAppChiusa.sveglia`). */
@@ -578,10 +585,12 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         sensoriInAscolto = false
         /* La guardia del primo disegno conta solo con l'activity davanti. */
         orologio.removeCallbacks(guardiaDelPrimoDisegno)
+        IlCustode.davanti(false)
     }
 
     override fun onResume() {
         super.onResume()
+        IlCustode.davanti(true)
         if (sensoriVoluti.isNotEmpty()) accordaISensori()
         if (!disegnato) {
             davantiDa = SystemClock.elapsedRealtime()
@@ -657,6 +666,7 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         canaleDellaFinestra = null
         planciaNativa?.scollega()
         planciaNativa = null
+        IlCustode.scollega()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FINESTRA).setMethodCallHandler(null)
         val cache = FlutterEngineCache.getInstance()
         if (cache.get(LaSaluteAdAppChiusa.MOTORE_DELL_APP) === flutterEngine) {

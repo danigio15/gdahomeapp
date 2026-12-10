@@ -27,7 +27,9 @@ const nomiVisti = (page) =>
 for (const [schermo, w, h, nomi] of [
   ["15 pollici", 1920, 1080, 5],
   ["10 pollici", 1280, 800, null],
-  ["4 pollici", 800, 480, 1],
+  /* Il 7" di traverso: la riga in alto (luci, gradi, chi e' in casa) prende
+   * il posto dei nomi, e il nome della pagina aperta e' gia' il titolo. */
+  ["7 pollici di traverso", 800, 480, 0],
 ]) {
   test(`${schermo}: i nomi finche' ci stanno, poi i disegni`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: w, height: h });

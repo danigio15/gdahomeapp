@@ -52,7 +52,8 @@ test.describe("la plancia a muro", () => {
     await expect(muro(page).locator('[data-mu-entita="climate.soggiorno"].mu-card')).toBeVisible();
     await expect(muro(page).locator('[data-mu-entita="cover.soggiorno"].mu-card')).toBeVisible();
 
-    await muro(page).locator('[data-mu-fa="interruttore"][data-mu-entita="light.tavolo"]').click();
+    /* La tessera della luce e' lei stessa il tasto. */
+    await muro(page).locator('[data-mu-entita="light.tavolo"].mu-card').click();
     await muro(page).locator('[data-mu-fa="su"][data-mu-entita="cover.soggiorno"]').click();
     await muro(page).locator('[data-mu-fa="piu"][data-mu-entita="climate.soggiorno"]').click();
     await expect(muro(page).locator('[data-mu-entita="climate.soggiorno"] .mu-grande')).toHaveText(
@@ -143,6 +144,8 @@ test.describe("la plancia a muro", () => {
   });
 
   test("il riposo mostra l'orologio e il tocco sveglia", async ({ page }, testInfo) => {
+    /* Un giorno qualunque: certi giorni dell'anno il riposo ha un altro vestito. */
+    await page.clock.setFixedTime(new Date(2026, 5, 10, 12, 0));
     await apriLaCasaAMuro(page, testInfo, { muro: MURO_DI_PROVA });
     await muro(page).locator('[data-mu-pagina="1"]').click();
     await page.evaluate(() => window.dmMuro.riposa());
@@ -781,12 +784,15 @@ test.describe("la plancia a muro", () => {
     });
     const presa = muro(page).locator('.mu-card[data-mu-entita="switch.faretti_cucina"]');
     await expect(presa).toBeVisible();
-    /* La stessa card della luce: il disco, il nome, lo stato e l'interruttore. */
-    await expect(presa.locator(".mu-disco")).toHaveCount(1);
-    await expect(presa.locator(".mu-stato")).toHaveText(/Accesa/i);
+    /* La stessa tessera della luce: la lampadina, il nome, lo stato, e lei
+     * tutta intera e' il tasto. */
+    await expect(presa).toHaveClass(/mu-luce-a/);
+    await expect(presa.locator(".mu-luce-ic")).toHaveCount(1);
+    await expect(presa.locator(".mu-luce-st")).toHaveText(/Accesa/i);
     await page.screenshot({ path: testInfo.outputPath("luci-a-muro.png") });
-    await presa.locator('[data-mu-fa="interruttore"]').click();
-    await presa.click({ position: { x: 40, y: 120 } });
+    await presa.click();
+    await expect(presa).not.toHaveClass(/mu-luce-on/);
+    await presa.click();
     await expect
       .poll(() => servizi(page).then((s) => s.map((x) => `${x.domain}.${x.service}`)))
       .toEqual(["switch.toggle", "switch.toggle"]);
@@ -953,6 +959,8 @@ test.describe("la plancia a muro", () => {
    * quello della scheda Persone, e non quello dell'account di Home Assistant:
    * nell'Ingresso, sul riposo, e sulla card di una persona spenta in Home. */
   test("le persone sul muro hanno il nome della scheda Persone", async ({ page }, testInfo) => {
+    /* Un giorno qualunque: certi giorni dell'anno il riposo ha un altro vestito. */
+    await page.clock.setFixedTime(new Date(2026, 5, 10, 12, 0));
     await apriLaCasaAMuro(page, testInfo, {
       muro: {
         ...MURO_DI_PROVA,
@@ -990,6 +998,8 @@ test.describe("la plancia a muro", () => {
    * riposo dice in una riga la cosa piu' importante da fare, col punto del
    * suo colore. Qui la casa e' vuota e le luci del soggiorno sono accese. */
   test("il riposo dice il consiglio dell'assistente di casa", async ({ page }, testInfo) => {
+    /* Un giorno qualunque: certi giorni dell'anno il riposo ha un altro vestito. */
+    await page.clock.setFixedTime(new Date(2026, 5, 10, 12, 0));
     await apriLaCasaAMuro(page, testInfo, {
       muro: MURO_DI_PROVA,
       stati: {
@@ -1041,6 +1051,8 @@ test.describe("la plancia a muro", () => {
   const batteria = (page) => muro(page).locator('[data-mu-riposo="batteria"]');
 
   test("di serie il riposo non dice la batteria", async ({ page }, testInfo) => {
+    /* Un giorno qualunque: certi giorni dell'anno il riposo ha un altro vestito. */
+    await page.clock.setFixedTime(new Date(2026, 5, 10, 12, 0));
     await pilaFinta(page, 0.8, true);
     await apriLaCasaAMuro(page, testInfo, { muro: MURO_DI_PROVA });
     await page.evaluate(() => window.dmMuro.riposa());
@@ -1494,6 +1506,8 @@ test.describe("la plancia a muro", () => {
   test("la temperatura in alto e sul riposo puo' essere quella di un sensore in casa", async ({
     page,
   }, testInfo) => {
+    /* Un giorno qualunque: certi giorni dell'anno il riposo ha un altro vestito. */
+    await page.clock.setFixedTime(new Date(2026, 5, 10, 12, 0));
     const stati = {
       ...STATI_A_MURO,
       "sensor.corridoio_t": {

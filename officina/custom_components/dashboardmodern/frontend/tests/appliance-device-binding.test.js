@@ -393,7 +393,8 @@ test("la finestra del dettaglio divide le entità in quattro famiglie", () => {
   assert.ok(names(groups.state).includes("sensor.lavatrice_machine_status"));
   assert.equal(
     groups.state.find((row) => row.entity === "binary_sensor.lavatrice_door").value,
-    "Spento",
+    /* Un oblo' chiuso e' «Chiuso», non «Spento». */
+    "Chiuso",
   );
   const program = groups.controls.find((row) => row.entity === "select.lavatrice_program");
   assert.deepEqual(program.control, {

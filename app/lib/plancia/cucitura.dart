@@ -78,6 +78,10 @@ const cheContinuano = {
   'history/stream',
   'camera/webrtc/offer',
   'camera/web_rtc_offer',
+  /* Il citofono fra i pannelli: chi si mette in ascolto riceve le chiamate
+   * col numero della richiesta, finche' il filo e' aperto
+   * (`ponte/src/il-citofono.js`). */
+  'ponte/citofono/ascolta',
 };
 
 /// Dove va quello che la cucitura manda alla pagina, e come la si chiude.

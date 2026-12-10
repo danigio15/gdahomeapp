@@ -31,10 +31,12 @@ import 'dart:io' show Directory;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../aggiornamento_obbligatorio.dart' show apriIlNegozio;
 import '../casa/collegamento.dart';
 import '../casa/la_finestra.dart';
+import '../casa/la_guardia.dart';
 import '../casa/lo_schermo.dart'
     show loSchermoApreIlCampanello, loSchermoChiudeIlCampanello;
 import '../notifiche/consegna.dart';
@@ -66,6 +68,16 @@ bool apreLaTelecamera(ToccoDellaNotifica tocco) {
   if (notifica.camera == null || notifica.chiamata) return false;
   if (tocco.tasto == null && notifica.film != null) return true;
   return tocco.tasto == 'guarda';
+}
+
+/// Il numero da chiamare se il tocco e' «Chiama», o `null`.
+@visibleForTesting
+String? numeroDaChiamareDal(ToccoDellaNotifica tocco) {
+  if (tocco.tasto != 'chiama') return null;
+  for (final tasto in tocco.notifica.tasti) {
+    if (tasto.id == 'chiama') return tasto.numero;
+  }
+  return null;
 }
 
 /// Dove va l'app per una notifica, quando il posto e' una pagina della
@@ -115,6 +127,17 @@ Future<void> apriLaNotifica(
       collegamento: collegamento,
       casa: tocco.casa,
     );
+    return;
+  }
+  /* «Chiama», dalla notifica dell'antifurto scattato: chiama il telefono,
+   * al numero che si porta dietro. La casa non chiama nessuno. */
+  final numero = numeroDaChiamareDal(tocco);
+  if (numero != null) {
+    try {
+      await launchUrl(Uri(scheme: 'tel', path: numero));
+    } catch (_) {
+      /* Un telefono senza chiamate (un tablet): resta dov'e'. */
+    }
     return;
   }
   /* Un tasto premuto dalla notifica: si porta alla casa e basta. */
@@ -237,6 +260,17 @@ Future<bool> premiIlTasto(
 ) async {
   final messaggero = ScaffoldMessenger.maybeOf(context);
   if (postino == null) return false;
+  /* «Disinserisci» di «Stai entrando»: prima il volto o l'impronta. */
+  if (tasto.guardia &&
+      !await passaLaGuardia(
+        guardiaDeiTasti,
+        perche: inLingua(
+          it: 'Per disinserire l\'antifurto',
+          en: 'To disarm the alarm',
+        ),
+      )) {
+    return false;
+  }
   try {
     await postino.premi(tocco, tasto.id);
     messaggero?.showSnackBar(

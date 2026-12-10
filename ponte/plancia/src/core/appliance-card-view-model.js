@@ -12,6 +12,7 @@ import { pick } from "./i18n.js";
 import { canonicalArtworkType } from "./appliance-artwork.js";
 import { createApplianceViewModel } from "./appliance-view-model.js";
 import { programFacts } from "./appliance-program.js";
+import { datiDelCiclo } from "./i-dati-al-posto-del-ciclo.js";
 import { lEnergiaInParole, laPotenzaInParole } from "./le-unita-della-corrente.js";
 
 const clean = (value) => String(value ?? "").trim();
@@ -570,6 +571,36 @@ export function applianceCardModel(device = {}, states = {}, options = {}) {
    * due numeri, non uno. */
   const temperature2 = temperatureInfo(device, states, 2);
   const daily = dailyEnergyKwh(device, states);
+  const cycle = lastCycleInfo(device, states, {
+    now,
+    locale,
+    record,
+    priceKwh,
+    dailyKwh: daily,
+    continuous,
+    running,
+  });
+  /* Il consumo e il costo hanno senso solo se qualcosa li puo' sapere: la
+   * potenza, un contatore, un'entita' del ciclo. Un apparecchio che non ne ha
+   * nessuno — la cappa, il depuratore — aveva due caselle con «—» per
+   * sempre, e a chi la guarda sembrava un guasto della card. */
+  /* La potenza scritta nella configurazione conta anche quando il suo
+   * sensore non ha ancora risposto: «non arrivato» non e' «non c'e'». */
+  const potenzaDichiarata =
+    Boolean(base.powerEntity) ||
+    [device.power_entity, device.power, device.power_sensor].some((voce) =>
+      Boolean(entityRef(voce)),
+    );
+  const sapreiIlConsumo =
+    potenzaDichiarata ||
+    [
+      device.last_energy_entity,
+      device.last_cost_entity,
+      device.daily_energy_entity,
+      device.total_energy_entity,
+    ].some((voce) => Boolean(entityRef(voce))) ||
+    cycle.kwh != null ||
+    cycle.cost != null;
   return Object.freeze({
     ...base,
     index,
@@ -582,14 +613,14 @@ export function applianceCardModel(device = {}, states = {}, options = {}) {
     temperature,
     temperature2,
     power: powerInfo(device, base.watts, artworkType),
-    cycle: lastCycleInfo(device, states, {
-      now,
+    cycle,
+    cycleEnergy: sapreiIlConsumo,
+    powerDeclared: potenzaDichiarata,
+    /* I dati scelti da chi ha la casa al posto dell'«Ultimo ciclo»: vuoto
+     * quando non ne ha scelto nessuno, e allora la card e' quella di sempre. */
+    dati: datiDelCiclo(device, states, {
       locale,
-      record,
-      priceKwh,
-      dailyKwh: daily,
-      continuous,
-      running,
+      quando: (ms) => formatStartLabel(ms, now, locale),
     }),
     alarm: applianceAlarm(device, states, base.mode),
     /* La porta, quando e' stata dichiarata: `true` aperta, `false` chiusa,

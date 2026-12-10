@@ -22,6 +22,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:gdanav_app/gdanav_app.dart';
 
 import '../../casa/collegamento.dart';
+import '../../casa/l_arrivo.dart';
 import '../../casa/ponte_del_portachiavi.dart';
 import '../../licenza/licenza.dart' show licenzeInQuestaApp;
 import '../../notifiche/al_navigatore.dart';
@@ -192,6 +193,41 @@ const _perLAuto = #auto;
 /// Accende gdanav, una volta sola per tutta l'app: dalla sezione del
 /// telefono o dall'auto, chi arriva prima.
 Future<GdanavApp> accendiIlNavigatore() => _acceso ??= () async {
+  final app = await _accendi();
+  _seguiLArrivo(app);
+  return app;
+}();
+
+/* La casa di adesso, quella dell'app: la da' `main` ad [ascoltaLAuto]. */
+Collegamento Function()? _laCasaDellApp;
+
+/* L'arrivo a casa col navigatore (`l_arrivo.dart`): a pochi minuti da casa la
+ * casa fa il rientro. Uno per tutta l'app, come il navigatore. */
+GdanavApp? _navigatoreAcceso;
+final _arrivoACasa = LArrivoACasa(
+  viaggio: () {
+    final guida = _navigatoreAcceso?.guida;
+    if (guida == null || !guida.attiva) return null;
+    final pronto = guida.pronto;
+    final alle = guida.arrivoAlle;
+    if (pronto == null || alle == null) return null;
+    final dove = pronto.destinazione.posizione;
+    return (lat: dove.lat, lon: dove.lon, arrivo: alle);
+  },
+  filo: () {
+    final casa = _laCasaDellApp?.call() ?? _filoDellaVettura?.collegamento;
+    final filo = casa?.filo;
+    if (filo == null || !casa!.dentro) return null;
+    return (detto) async => filo.risultato(detto);
+  },
+);
+
+void _seguiLArrivo(GdanavApp app) {
+  _navigatoreAcceso = app;
+  app.guida.addListener(() => unawaited(_arrivoACasa.guarda()));
+}
+
+Future<GdanavApp> _accendi() async {
   final argomenti = <Symbol, Object?>{
     #portachiavi: _portachiavi,
     #gdahome: _vettura,
@@ -205,7 +241,7 @@ Future<GdanavApp> accendiIlNavigatore() => _acceso ??= () async {
     #conLAuto: await _conLAuto,
   };
   return _preparaConLaCasa(argomenti);
-}();
+}
 
 /// gdanav con gli avvisi di casa in guida, quando li sa fare.
 ///
@@ -260,6 +296,7 @@ void ascoltaLAuto({
   Future<void> Function()? apriIlFilo,
   Collegamento Function()? laCasa,
 }) {
+  _laCasaDellApp = laCasa;
   void inMacchinaAdesso() {
     inMacchina.value = true;
     if (apriIlFilo != null) unawaited(apriIlFilo());

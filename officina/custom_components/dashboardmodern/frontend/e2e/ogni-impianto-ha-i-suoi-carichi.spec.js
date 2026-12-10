@@ -62,7 +62,13 @@ const cerchi = (page) =>
   page.evaluate(() =>
     [
       ...new Set(
-        [...document.querySelectorAll("#page-energy [data-dm-flow-node]")]
+        /* Il cerchio di quello che i carichi non spiegano («Non monitorati»)
+         * non e' un carico: si guarda a parte. */
+        [
+          ...document.querySelectorAll(
+            "#page-energy [data-dm-flow-node]:not([data-dm-flow-non-misurato])",
+          ),
+        ]
           .map((nodo) => (nodo.querySelector(".node-label")?.textContent || "").trim())
           .filter(Boolean),
       ),

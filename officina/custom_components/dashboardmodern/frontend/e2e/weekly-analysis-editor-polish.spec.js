@@ -8,7 +8,7 @@ async function openEnergyAnalysis(page, testInfo) {
   const energyPage = page.locator("#page-energy.active");
   await clickStableButton(
     page,
-    energyPage.getByRole("button", { name: /^📊?\s*(Report)$/i }),
+    energyPage.getByRole("button", { name: /^(📊\s*)?Report$/iu }),
     testInfo,
   );
   await expect(page.locator("#view-panoramica")).toBeVisible();

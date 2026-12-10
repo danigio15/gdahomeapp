@@ -1855,6 +1855,8 @@ export const MURO_VUOTO = Object.freeze({
   notte: { attiva: false, da: "23:00", a: "06:30" },
   avvisi: true,
   avvisiGrandi: true,
+  tastierinoAllIngresso: false,
+  citofonoFraIPannelli: false,
   risveglio: { attivo: false, entita: "" },
   luce: LUCE_SPENTA,
   blocco: { attivo: false, pin: "" },
@@ -1960,6 +1962,14 @@ export function muroPulito(input) {
     /* Un avviso che si accende — l'allagamento, il fumo, l'antifurto che
      * suona — prende tutto lo schermo finche' qualcuno tocca «Ho visto». */
     avvisiGrandi: vero(dentro.avvisiGrandi, true),
+    /* «Tastierino all'ingresso»: quando l'antifurto conta il tempo
+     * dell'ingresso, il pannello si sveglia col tastierino gia' aperto per
+     * disinserire. Spento di serie: cambia quello che il pannello fa da solo. */
+    tastierinoAllIngresso: vero(dentro.tastierinoAllIngresso, false),
+    /* «Citofono fra i pannelli»: il tasto in testa per chiamare un altro
+     * pannello di casa, e la chiamata in arrivo che suona. Spento di serie:
+     * accende il microfono del tablet. */
+    citofonoFraIPannelli: vero(dentro.citofonoFraIPannelli, false),
     /* «Si sveglia da solo»: il sensore di presenza di casa. Dal #224 e' la
      * prima fonte di «Chi c'e' vicino» sotto «Luminosita' dello schermo», ma
      * resta scritto qui com'era: i tablet con la plancia di prima continuano
@@ -2399,6 +2409,24 @@ export function derivaDelRiposo(adesso = Date.now()) {
     x: parte(0.5 + n * 0.7548776662466927) * 2 - 1,
     y: parte(0.5 + n * 0.5698402909980532) * 2 - 1,
   };
+}
+
+/**
+ * Se il pannello deve aprire il tastierino: la centrale e' appena entrata nel
+ * tempo dell'ingresso (`pending`). Solo all'entrata: chi l'ha chiuso non se lo
+ * vede riaprire a ogni stato che passa, e un pannello che si accende a tempo
+ * gia' cominciato non indovina chi c'e' davanti.
+ */
+export function ilTastierinoSiApre(prima, dopo) {
+  return (
+    String(dopo || "") === "pending" && prima !== undefined && String(prima || "") !== "pending"
+  );
+}
+
+/** Se il tastierino aperto all'ingresso ha ancora senso: finche' la centrale
+ * conta l'ingresso, o suona. Disinserita o inserita, si chiude da solo. */
+export function ilTastierinoResta(valore) {
+  return ["pending", "triggered"].includes(String(valore || ""));
 }
 
 /** Gli avvisi da mostrare sul riposo: quelli accesi, e l'antifurto che suona. */
@@ -3005,9 +3033,16 @@ export function largoNellaTesta(larghezzaDentro) {
 /* «Ho selezionato il 4x2, che a video pc lo vedo, ma su di lui no: non mi ci
  * va con 8 rettangoli.» Il pannello compatto teneva al massimo tre colonne,
  * la misura del 4 pollici quadrato. Le colonne adesso le decide la larghezza,
- * nei pixel del disegno: una casella ne vuole almeno 170, e il 7 pollici
- * largo (circa 750) ne tiene quattro. Mai meno di tre, mai piu' di quattro. */
-export const CASELLA_COMPATTA = 170;
+ * nei pixel del disegno: una casella ne vuole almeno 160, e il 7 pollici
+ * largo (circa 750) ne tiene quattro. Mai meno di tre, mai piu' di quattro.
+ *
+ * «Sul 7 Shelly mi impagina bene, mentre sull'8 pollici mi rimane a 3 in
+ * orizzontale e scende in basso.» Ogni schermo 16:10 (un 8 pollici da
+ * 1280x800, a qualunque densita') nel disegno compatto e' largo 672: con 170
+ * a casella ne stavano tre e il 4x2 scorreva. A 160 ne stanno quattro da
+ * 168, appena meno delle 179 del 7 pollici; il 4 pollici quadrato (420)
+ * resta a tre. */
+export const CASELLA_COMPATTA = 160;
 export function colonneCompatte(larghezzaDentro) {
   const n = Math.floor((Number(larghezzaDentro) || 0) / CASELLA_COMPATTA);
   return Math.max(3, Math.min(4, n));

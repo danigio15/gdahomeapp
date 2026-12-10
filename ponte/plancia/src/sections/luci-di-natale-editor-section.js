@@ -17,7 +17,9 @@
  * riquadro in Home e l'orario, che qui si possono spegnere. Quello che la
  * plancia fa da sola nei giorni di festa non la riguarda: per questo nei
  * testi qui dentro non c'e' una data, ne' una parola su quello. La scheda
- * parla delle luci e basta.
+ * parla delle luci e basta. Con un'eccezione, che compare solo quando la
+ * sorpresa c'e' gia' sullo schermo: nei giorni di festa, l'interruttore del
+ * conto alla rovescia «da subito» (`contoPresto`).
  *
  * ── Si salva a ogni scelta ────────────────────────────────────────────────
  *
@@ -41,6 +43,7 @@ import {
   TIPI_DELLE_LUCI,
   eUnaLuceDiNatale,
   festePulite,
+  inFesta,
   intervalloDelGiorno,
   luciDaProporre,
   oraDi,
@@ -255,8 +258,10 @@ function orariMarkup(config, states) {
 /* ── i due interruttori ─────────────────────────────────────────────────── */
 
 /* Il riquadro in Home e l'orario: tutt'e due di serie accesi, e si spengono
- * qui (a fine stagione, o per chi le luci le comanda solo a mano). */
-function interruttoriMarkup(config) {
+ * qui (a fine stagione, o per chi le luci le comanda solo a mano). Nei giorni
+ * di festa, e solo allora, un terzo: il conto alla rovescia a Capodanno gia'
+ * dall'8 dicembre, di serie spento. */
+function interruttoriMarkup(config, adesso = new Date()) {
   const riga = (chiave, acceso, titolo, sotto) =>
     `<label class="fe-ed-interruttore"><span><b>${esc(titolo)}</b><small>${esc(sotto)}</small></span><input type="checkbox" role="switch" data-fe-interruttore="${chiave}"${acceso ? " checked" : ""}><i aria-hidden="true"></i></label>`;
   return `<div class="fe-ed-interruttori">${riga(
@@ -272,7 +277,19 @@ function interruttoriMarkup(config) {
       "Si accendono e si spengono da sole all'orario qui sotto.",
       "They switch on and off by themselves at the times below.",
     ),
-  )}</div>`;
+  )}${
+    inFesta(adesso)
+      ? riga(
+          "contoPresto",
+          config.contoPresto,
+          t("Conto alla rovescia da subito", "Countdown right away"),
+          t(
+            "Il conto a Capodanno nella testata dall'8 dicembre, invece che dal 26.",
+            "The New Year countdown in the header from 8 December, instead of from the 26th.",
+          ),
+        )
+      : ""
+  }</div>`;
 }
 
 /* ── la scheda ──────────────────────────────────────────────────────────── */
@@ -603,7 +620,7 @@ function onChange(event) {
   const interruttore = event.target.closest?.("[data-fe-interruttore]");
   if (interruttore) {
     const quale = interruttore.dataset.feInterruttore;
-    if (quale === "riquadro" || quale === "automatico") {
+    if (quale === "riquadro" || quale === "automatico" || quale === "contoPresto") {
       salva({ ...salvate(), [quale]: Boolean(interruttore.checked) });
       ridisegna({ forza: true });
     }

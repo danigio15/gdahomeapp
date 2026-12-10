@@ -67,9 +67,18 @@ const state = (root[KEY] ||= { giro: null, scena: "", misura: "", motore: null }
 
 /* Ferma anche con la «Plancia leggera» del pannello a muro: vedi
  * `il-riposo-vivo-al-muro.js`. */
-const menoMovimento = () =>
-  Boolean(root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) ||
-  Boolean(doc?.getElementById?.("gdahome-leggera"));
+/* Ferma solo per chi ha chiesto meno movimento ad Android.
+ *
+ * Prima si fermava anche con la «Plancia leggera» dell'app, che e' quella che
+ * il pannello a muro accende sempre: sui pannelli la neve delle feste era un
+ * fotogramma solo, e dal campo «l'animazione di Natale non si muove, i
+ * fiocchi di neve sono fissi». Con la plancia leggera la neve cade lo stesso,
+ * ma a meno fotogrammi e con meno fiocchi: e' una tela sola, e quindici
+ * fotogrammi al secondo bastano a dei fiocchi che scendono piano. */
+const menoMovimento = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+const leggera = () => Boolean(doc?.getElementById?.("gdahome-leggera"));
+export const FOTOGRAMMI_DA_LEGGERA = 15;
+const fotogrammiDiQui = () => (leggera() ? FOTOGRAMMI_DA_LEGGERA : undefined);
 
 /** Quale scena delle feste va sul riposo adesso, o `""`. */
 export function scenaDelleFeste(adesso = new Date()) {
@@ -314,14 +323,19 @@ export function animaLeFeste(nodo, { ridisegna = () => {} } = {}) {
   fondo.dataset.dipinta = misura;
   if (scena === "vigilia" && fioca) return true;
   if (scena === "vigilia") {
-    const neve = new NeveATreStrati({ w, h, documento: doc, quanti: Math.round((w * h) / 3000) });
+    const neve = new NeveATreStrati({
+      w,
+      h,
+      documento: doc,
+      quanti: Math.round((w * h) / (leggera() ? 6000 : 3000)),
+    });
     state.motore = neve;
     state.giro = giraIFotogrammi(
       (dt) => {
         neve.passo(dt);
         neve.disegna(xm);
       },
-      { finestra: root, fermo },
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() },
     );
   } else if (scena === "conto") {
     /* Il conto non e' un'animazione: e' un orologio, e gira anche per chi ha
@@ -363,7 +377,7 @@ export function animaLeFeste(nodo, { ridisegna = () => {} } = {}) {
         fuochi.disegna(xm);
         return true;
       },
-      { finestra: root, fermo },
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() },
     );
   }
   return true;
@@ -398,7 +412,7 @@ function nevicaSulRiposo(riposo, scena) {
       neve.passo(dt);
       neve.disegna(x);
     },
-    { finestra: root, fermo },
+    { finestra: root, fermo, fotogrammi: fotogrammiDiQui() },
   );
   return true;
 }

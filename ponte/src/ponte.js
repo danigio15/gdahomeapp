@@ -355,9 +355,18 @@ class Collegamento {
   _amministra() {
     const utente = this.dispositivo?.utente || "";
     if (!this.dispositivo || !utente) return false;
+    /* Un ospite non amministra mai, qualunque utente abbia addosso
+     * (`ospiti.js`). */
+    if (this.dispositivo.ospite) return false;
     const subito = this.ponte.utenti?.amministratoreSubito?.(utente);
     if (subito === true || subito === false) return subito;
     return this._amministraAllaStretta === true;
+  }
+
+  /* Un ospite a cui l'invito non apre le telecamere. */
+  _ospiteSenzaTelecamere() {
+    const ospite = this.dispositivo?.ospite;
+    return Boolean(ospite) && ospite.permessi?.telecamere !== true;
   }
 
   _controlla() {
@@ -408,8 +417,11 @@ class Collegamento {
         amministra,
         telecamereChiuse,
         firmaIlPonte: true,
-        /* Senza un utente addosso, nessuna telecamera (`dogana.js`). */
-        senzaTelecamere: !this.dispositivo.utente,
+        /* Senza un utente addosso, nessuna telecamera (`dogana.js`); e
+         * nessuna all'ospite che l'invito non lascia guardare. */
+        senzaTelecamere: !this.dispositivo.utente || this._ospiteSenzaTelecamere(),
+        /* L'antifurto e le serrature dell'ospite (`dogana.js`). */
+        ospite: this.dispositivo.ospite || null,
       });
       for (const no of rifiuti) this.presa.manda(JSON.stringify(no));
       for (const detta of risposte) this.presa.manda(JSON.stringify(detta));
@@ -450,6 +462,9 @@ class Collegamento {
    * riconosce solo i `ponte/…`, per dire di no invece di girarli a Home
    * Assistant, che non saprebbe cosa farsene. */
   _eUnaCommissione(detto) {
+    /* La disdetta dell'ascolto del citofono: e' del ponte, non di Home
+     * Assistant, che quel numero non l'ha mai visto. */
+    if (this.ponte.citofono?.eLaSuaDisdetta?.(this, detto)) return true;
     const commissioni = this.ponte.commissioni;
     if (commissioni) return commissioni.riconosce(detto);
     return typeof detto.type === "string" && detto.type.startsWith("ponte/");
@@ -559,6 +574,44 @@ class Collegamento {
         });
       return;
     }
+    /* Il citofono fra i pannelli (`il-citofono.js`): chi si mette in ascolto
+     * resta in ascolto su questo filo, e le chiamate gli arrivano qui sopra.
+     * Per questo passa di qui e non dalle commissioni: serve il filo. */
+    const citofono = this.ponte.citofono;
+    if (citofono?.riconosce?.(detto.type) || citofono?.eLaSuaDisdetta?.(this, detto)) {
+      const detta = citofono.rispondi(detto, {
+        filo: this,
+        dispositivo: this.dispositivo,
+        manda: (messaggio) => {
+          if (!this.chiuso) this.presa.manda(JSON.stringify(messaggio));
+        },
+      });
+      if (!this.chiuso) this.presa.manda(JSON.stringify(detta));
+      return;
+    }
+    /* Backup e trasloco (`valigia.js`): solo chi amministra. */
+    const valigia = this.ponte.valigia;
+    if (valigia?.riconosce?.(detto.type)) {
+      valigia
+        .rispondi(detto, { amministra: this._amministra() })
+        .catch(() => no(detto.id ?? null, "ponte_valigia", "non ha funzionato"))
+        .then((detta) => {
+          if (!this.chiuso) this.presa.manda(JSON.stringify(detta));
+        });
+      return;
+    }
+    /* Persone e permessi (`le-persone.js`): chi amministra lo dice questo
+     * filo, e per staccare un telefono serve sapere qual e' il proprio. */
+    const persone = this.ponte.persone;
+    if (persone?.riconosce?.(detto.type)) {
+      persone
+        .rispondi(detto, { dispositivo: this.dispositivo, amministra: this._amministra() })
+        .catch(() => no(detto.id ?? null, "ponte_persone", "non ha funzionato"))
+        .then((detta) => {
+          if (!this.chiuso) this.presa.manda(JSON.stringify(detta));
+        });
+      return;
+    }
     /* Le notifiche di questo telefono (`notifiche.js`): le sue impostazioni,
      * il suo gettone, i tasti sotto le sue notifiche. Chi chiede e' il
      * telefono di questo filo, e nessun altro: il segno l'ha gia' detto. */
@@ -604,6 +657,9 @@ class Collegamento {
           /* Un telefono entrato col codice della casa di prova: la licenza
            * glielo dice, e l'app gli lascia in vista gli abbonamenti. */
           diProva: this.ponte.dispositivi?.diProva?.(this.dispositivo?.id) === true,
+          ospite: this.dispositivo?.ospite
+            ? { ...this.dispositivo.ospite, finoA: this.dispositivo.finoA }
+            : null,
         })
       : Promise.resolve(no(detto.id ?? null, "unknown_command", "questo ponte non lo sa fare"));
     risposta
@@ -754,7 +810,8 @@ class Collegamento {
   _senzaIGettoni(testo) {
     if (typeof testo !== "string" || !testo.includes("token")) return testo;
     const utente = this.dispositivo?.utente || "";
-    if (!utente) return senzaIGettoniDelleTelecamere(testo, TUTTE_CHIUSE);
+    if (!utente || this._ospiteSenzaTelecamere())
+      return senzaIGettoniDelleTelecamere(testo, TUTTE_CHIUSE);
     if (this._amministra()) return testo;
     const chiuse = this.ponte.commissioni?.telecamereChiuse?.(
       utente,
@@ -840,6 +897,7 @@ class Collegamento {
      * e non scrive niente: la riga d'uscita si scrive qui. */
     this._scriviLUscita(motivo);
     this.setaccio?.chiudi();
+    this.ponte.citofono?.lascia?.(this);
     this.filo?.chiudi();
     this.presa.chiudi(codice, motivo);
     this.ponte.collegamenti.delete(this);
@@ -857,6 +915,7 @@ class Collegamento {
     }
     this._scriviLUscita(motivo);
     this.setaccio?.chiudi();
+    this.ponte.citofono?.lascia?.(this);
     this.filo?.chiudi();
     this.ponte.collegamenti.delete(this);
   }

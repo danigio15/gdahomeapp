@@ -15,13 +15,24 @@
  * o non risponde, o la batteria sotto la soglia. A rete presente e tutto in
  * ordine la tessera non dice niente che non si sappia gia'.
  *
+ * Poi le Allerte (#619): «aggiungere anche a questa sezione la voce "solo
+ * quando succede qualcosa" cosi da comparire solo quando viene pubblicato un
+ * avviso». Per loro «acceso» vuol dire un'allerta in corso: con tutto
+ * tranquillo la tessera non c'e'.
+ *
  * Qui non c'e' DOM: entra il modello della tessera, esce se va mostrata.
  */
 
 const pulito = (valore) => String(valore ?? "").trim();
 
 /** Le tessere che sanno dire «e' tutto spento». */
-export const TESSERE_A_SCOMPARSA = Object.freeze(["luci", "prese", "elettrodomestici", "ups"]);
+export const TESSERE_A_SCOMPARSA = Object.freeze([
+  "luci",
+  "prese",
+  "elettrodomestici",
+  "ups",
+  "allerte",
+]);
 
 const AMMESSE = new Set(TESSERE_A_SCOMPARSA);
 
@@ -54,6 +65,9 @@ export function qualcosaAcceso(modello) {
     if (modello.alert === true) return true;
     return modello.gruppi.some((gruppo) => gruppo?.lettura?.rete !== true);
   }
+  /* Le Allerte hanno qualcosa da dire con un avviso pubblicato: la tessera
+   * accesa (`attiva`) e' proprio quella. */
+  if (chiave === "allerte") return typeof modello.attiva === "boolean" ? modello.attiva : true;
   if (Array.isArray(modello.on)) return modello.on.length > 0;
   return true;
 }

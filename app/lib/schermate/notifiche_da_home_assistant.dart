@@ -404,12 +404,12 @@ class _RigaDaHomeAssistant extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colori.surfaceContainer,
-              borderRadius: BorderRadius.circular(10),
+              shape: BoxShape.circle,
             ),
             child: Oggetto(disegnoDellAutomazione(riga), lato: 22),
           ),
@@ -466,8 +466,6 @@ class _RigaDaHomeAssistant extends StatelessWidget {
           Switch(
             value: riga.acceso && !bloccata,
             onChanged: spento || bloccata ? null : cambia,
-            activeTrackColor: colori.primary,
-            activeThumbColor: colori.onPrimary,
           ),
         ],
       ),
@@ -752,8 +750,6 @@ class _StatoDelFoglioDaHA extends State<FoglioDaHomeAssistant> {
                   onChanged: _siAccende
                       ? (si) => _cambia({'silenzio': si})
                       : null,
-                  activeTrackColor: colori.primary,
-                  activeThumbColor: colori.onPrimary,
                 ),
               ],
             ),

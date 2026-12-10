@@ -148,6 +148,9 @@ bool _daUnNostroRiquadro(web.MessageEvent evento) {
 Future<void> ricarica(WebViewController controllore, Uri pagina) =>
     apriLaPagina(controllore, pagina);
 
+/// Nel browser non c'e' un custode che chieda: la pagina risponde sempre.
+Future<void> risponde(WebViewController controllore) async {}
+
 /// Nel browser le barre del telefono non ci sono, e non c'e' niente da dire.
 Future<void> diciLeMisure(
   WebViewController controllore, {

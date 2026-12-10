@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I colori del widget della casa (`layout/schermo_casa.xml`), chiari: gli
+     stessi dell'app (`lib/vestito/tema.dart`, `Colori`). Gli scuri stanno in
+     `values-night`. Il widget non sa leggere il tema di Flutter: chi cambia
+     quelli cambia anche questi. -->
+<resources>
+    <color name="schermo_fondo">#FFFFFF</color>
+    <color name="schermo_tasto">#F0F4F8</color>
+    <color name="schermo_cerchio">#DBE6FE</color>
+    <color name="schermo_icona">#1D4ED8</color>
+    <color name="schermo_testo">#0F172A</color>
+    <color name="schermo_tenue">#64748B</color>
+    <color name="schermo_blu">#2563EB</color>
+    <color name="schermo_ambra">#F59E0B</color>
+    <color name="schermo_verde">#16A34A</color>
+    <color name="schermo_viola">#7C3AED</color>
+    <color name="schermo_rosso">#E11D48</color>
+</resources>

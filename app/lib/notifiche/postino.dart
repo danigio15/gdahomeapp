@@ -109,6 +109,22 @@ const _categorieDellIphone = <String, List<(String, String, String)>>{
     ('disinserisci', 'Disinserisci', 'Disarm'),
     ('guarda', 'Guarda', 'View'),
   ],
+  /* Con un numero scelto, «Chiama» prende il posto di «Guarda» (che resta
+   * il tocco sulla notifica): la vigilanza, un vicino. */
+  'gdahome_scattato_chiama': [
+    ('spegni-sirena', 'Spegni sirena', 'Silence siren'),
+    ('disinserisci', 'Disinserisci', 'Disarm'),
+    ('chiama', 'Chiama', 'Call'),
+  ],
+  'gdahome_disinserisci_chiama': [
+    ('disinserisci', 'Disinserisci', 'Disarm'),
+    ('chiama', 'Chiama', 'Call'),
+  ],
+  'gdahome_sirena_chiama': [
+    ('spegni-sirena', 'Spegni sirena', 'Silence siren'),
+    ('chiama', 'Chiama', 'Call'),
+  ],
+  'gdahome_chiama': [('chiama', 'Chiama', 'Call')],
   /* Il movimento con la casa vuota: guardare, e inserire l'antifurto col
    * modo scelto (quello su misura, se la casa ne ha). */
   'gdahome_guarda_inserisci': [
@@ -321,7 +337,14 @@ Future<void> mostra(
             ? '${quale.casa.nome} · Home Assistant'
             : quale.casa.nome,
         groupKey: 'gdahome_${quale.casa.id}',
-        when: notifica.quando.millisecondsSinceEpoch,
+        /* «Stai entrando»: il tempo che resta per disinserire, che scende
+         * da solo, e la notifica che se ne va quando e' finito (dopo, o e'
+         * disinserito o e' scattato: quella giusta e' un'altra). */
+        when: notifica.conta
+            ? notifica.scade.millisecondsSinceEpoch
+            : notifica.quando.millisecondsSinceEpoch,
+        usesChronometer: notifica.conta,
+        chronometerCountDown: notifica.conta,
         /* Il campanello come una chiamata: una notifica che suona e si vede
          * in cima, e toccata apre la telecamera a tutto schermo. A schermo
          * intero da solo, col telefono bloccato, no: serve il permesso
@@ -331,7 +354,9 @@ Future<void> mostra(
         category: notifica.chiamata
             ? AndroidNotificationCategory.call
             : (notifica.urgente ? AndroidNotificationCategory.alarm : null),
-        timeoutAfter: notifica.chiamata ? 60 * 1000 : null,
+        timeoutAfter: notifica.chiamata
+            ? 60 * 1000
+            : (notifica.conta ? tempoCheResta(notifica, DateTime.now()) : null),
         largeIcon: icona == null ? null : ByteArrayAndroidBitmap(icona),
         styleInformation: grande == null
             ? BigTextStyleInformation(notifica.testo, summaryText: fonte)
@@ -970,4 +995,12 @@ class _LaSpiegazione extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quanto resta, in millisecondi, a una notifica che conta («Stai
+/// entrando»): almeno un secondo, perche' Android con zero non la toglie.
+@visibleForTesting
+int tempoCheResta(NotificaArrivata notifica, DateTime adesso) {
+  final resta = notifica.scade.difference(adesso).inMilliseconds;
+  return resta < 1000 ? 1000 : resta;
 }

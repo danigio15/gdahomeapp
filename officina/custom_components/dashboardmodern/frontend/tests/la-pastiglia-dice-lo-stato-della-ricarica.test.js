@@ -100,3 +100,34 @@ test("senza una fonte da cui sapere della ricarica la pastiglia non resta verde"
   /* E quando invece qualcosa da dire c'e', la pastiglia torna. */
   assert.match(sezione, /if \(scatola\.hidden\) scatola\.hidden = false;/);
 });
+
+test("la corrente che passa smentisce uno stato rimasto indietro (#524)", async () => {
+  /* «Mi dice che è scollegata anche se in realtà è collegata e sta
+   * ricaricando»: lo stato diceva «A», la potenza 4,66 kW. */
+  const { laCorrenteDecide, WATT_CHE_CARICANO } = await import(
+    "../src/core/stato-della-ricarica.js"
+  );
+  assert.equal(WATT_CHE_CARICANO, 300);
+  assert.equal(laCorrenteDecide("A", 4660), "C");
+  assert.equal(laCorrenteDecide("B", 4660), "C");
+  assert.equal(laCorrenteDecide("N", 4660), "C");
+  assert.equal(laCorrenteDecide("", 4660), "C");
+  /* Un guasto resta un guasto, e qualche watt di attesa non e' una carica. */
+  assert.equal(laCorrenteDecide("F", 4660), "F");
+  assert.equal(laCorrenteDecide("A", 120), "A");
+  assert.equal(laCorrenteDecide("B", null), "B");
+  assert.equal(laCorrenteDecide("A", undefined), "A");
+});
+
+test("la pastiglia e la pagina dell'auto ascoltano la corrente (#524)", () => {
+  const pastiglia = readFileSync(
+    new URL("../src/sections/ev-stato-e-target-section.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(pastiglia, /return laCorrenteDecide\(codice, potenzaDellaColonnina\(\) \?\? wattDellAuto\(\)\)/);
+  const pagina = readFileSync(
+    new URL("../src/sections/la-nuova-auto-section.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(pagina, /laCorrenteDecide\(\s*codiceDellaRicarica\(/);
+});

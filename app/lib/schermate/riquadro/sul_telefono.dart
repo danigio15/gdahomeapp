@@ -465,6 +465,13 @@ Future<void> _fuori(String indirizzo) async {
 Future<void> ricarica(WebViewController controllore, Uri pagina) =>
     controllore.reload();
 
+/// Se la pagina risponde: le si fa fare un nulla, e si aspetta che l'abbia
+/// fatto. Una pagina col suo JavaScript fermo — o con Android fermo sotto di
+/// lei — non torna mai: chi chiede mette la sua scadenza
+/// (`muro/custode_del_muro.dart`).
+Future<void> risponde(WebViewController controllore) =>
+    controllore.runJavaScript('void 0');
+
 /// Apre una pagina nel riquadro. Qui basta chiederlo: quando la pagina e'
 /// arrivata lo dice il WebView, con `onPageFinished` — e prima ancora la
 /// pagina stessa, appena e' in piedi (vedi [costruisciIlControllore]).

@@ -654,74 +654,34 @@ class _Riassunto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colori = Theme.of(context).colorScheme;
-    final testi = Theme.of(context).textTheme;
     final aposto = quanti == 0;
     /* L'ambra del marchio, che per gli aggiornamenti e' il colore giusto: un
      * aggiornamento non e' un guasto, e il rosso — in questa casa — vuol dire
      * «vai a vedere adesso». Verde quando non c'e' niente da fare.
      *
-     * Due toni e non uno: il velo del fondo prende l'ambra viva, che stesa
-     * chiara resta calda; il bordo e il disegno prendono quella scura, che
-     * chiara diventerebbe un grigio qualunque. Un colore solo, per tutte e
-     * due le cose, dava un fondo beige spento e un bordo che non si vedeva. */
+     * L'ambra scura e non quella viva: stesa chiara nel cerchio della
+     * testata quella viva diventerebbe un beige spento. */
     final tinta = aposto ? Colori.bene : Colori.ambraScura;
-    final viva = aposto ? Colori.bene : Colori.ambra;
-    /* La tinta basta: il filo sopra la tinta erano due volte la stessa cosa,
-     * e con l'ombra a due strati di gdanav tre. */
-    return Scheda(
-      colore: viva.withValues(alpha: 0.16),
-      child: Row(
-        children: [
-          Cerchietto(
-            icona: aposto
-                ? Icons.verified_rounded
-                : Icons.system_update_rounded,
-            lato: 44,
-            fondo: viva.withValues(alpha: 0.28),
-            colore: tinta,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  aposto
-                      ? inLingua(it: 'Tutto aggiornato', en: 'All up to date')
-                      : quanti == 1
-                      ? inLingua(
-                          it: '1 aggiornamento da fare',
-                          en: '1 update to do',
-                        )
-                      : inLingua(
-                          it: '$quanti aggiornamenti da fare',
-                          en: '$quanti updates to do',
-                        ),
-                  style: testi.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  aposto
-                      ? inLingua(
-                          it: 'Home Assistant, gli add-on e GdAHome.',
-                          en: 'Home Assistant, the add-ons and GdAHome.',
-                        )
-                      : inLingua(
-                          it: 'Li dice Home Assistant: qui si fanno.',
-                          en: 'Home Assistant says so: here you do them.',
-                        ),
-                  style: testi.bodySmall?.copyWith(
-                    color: colori.onSurfaceVariant,
-                  ),
-                ),
-              ],
+    return Testata(
+      icona: aposto ? Icons.verified_rounded : Icons.system_update_rounded,
+      tinta: tinta,
+      titolo: aposto
+          ? inLingua(it: 'Tutto aggiornato', en: 'All up to date')
+          : quanti == 1
+          ? inLingua(it: '1 aggiornamento da fare', en: '1 update to do')
+          : inLingua(
+              it: '$quanti aggiornamenti da fare',
+              en: '$quanti updates to do',
             ),
-          ),
-        ],
-      ),
+      sotto: aposto
+          ? inLingua(
+              it: 'Home Assistant, gli add-on e GdAHome.',
+              en: 'Home Assistant, the add-ons and GdAHome.',
+            )
+          : inLingua(
+              it: 'Li dice Home Assistant: qui si fanno.',
+              en: 'Home Assistant says so: here you do them.',
+            ),
     );
   }
 }

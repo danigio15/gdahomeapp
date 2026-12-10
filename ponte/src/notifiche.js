@@ -57,6 +57,7 @@ import {
   paroleDellApertura,
   paroleDellArrivo,
   paroleDellInserimento,
+  paroleDellIngresso,
   paroleDellUscito,
   paroleDellaPioggia,
   paroleDelleLuci,
@@ -300,10 +301,15 @@ function dentroLeOre(orari, data) {
   return dalle < alle ? ora >= dalle && ora < alle : ora >= dalle || ora < alle;
 }
 
+/* Le voci che arrivano solo a chi le accende: «Stai entrando» suona a ogni
+ * rientro, e la sceglie chi la vuole. Un telefono che non ne ha mai sentito
+ * parlare (impostazioni di prima) la tiene spenta. */
+export const SPENTE_DI_SERIE = Object.freeze(["ingresso"]);
+
 export function impostazioniDiSerie() {
   return {
     acceso: true,
-    eventi: Object.fromEntries(EVENTI.map((uno) => [uno, true])),
+    eventi: Object.fromEntries(EVENTI.map((uno) => [uno, !SPENTE_DI_SERIE.includes(uno)])),
     /* Le persone di cui dire arrivi e uscite: nessuna, finche' non si sceglie. */
     persone: [],
     /* «Solo gli importanti» o «tutti», per l'assistente. */
@@ -314,7 +320,36 @@ export function impostazioniDiSerie() {
     lingua: "it",
     stile: "semplici",
     su: {},
+    /* Il numero da chiamare dalla notifica dell'antifurto scattato: la
+     * vigilanza, un vicino. Vuoto, il tasto non c'e'. E' di questo telefono:
+     * ognuno chiama chi vuole lui. */
+    chiama: "",
   };
+}
+
+/* Un numero di telefono come lo si scrive: cifre, al massimo un «+» davanti,
+ * e gli spazi o i trattini che uno ci mette per leggerlo. Si tiene senza. */
+export function numeroPulito(valore) {
+  const scritto = String(valore ?? "").trim();
+  if (!/^\+?[0-9][0-9 ()./-]{1,24}$/.test(scritto)) return "";
+  const pulito = scritto.replace(/[ ()./-]/g, "");
+  return /^\+?[0-9]{3,16}$/.test(pulito) ? pulito : "";
+}
+
+/* I tasti di una notifica per un telefono: quelli dell'evento, e per
+ * l'antifurto scattato «Chiama» al numero che quel telefono ha scelto. I tasti
+ * sono tre al massimo: «Chiama» prende il posto di «Guarda», che e' anche il
+ * tocco sulla notifica. Il numero va nella busta, chiusa per quel telefono:
+ * a chiamare e' il telefono, la casa non chiama nessuno. */
+export function tastiDelTelefono(evento, chiama = "") {
+  const tasti = (evento?.azioni || []).slice(0, 3);
+  const numero = numeroPulito(chiama);
+  if (evento?.tipo !== "antifurto" || !numero) return tasti;
+  const senzaGuarda = tasti.filter((uno) => uno.id !== "guarda").slice(0, 2);
+  return [
+    ...senzaGuarda,
+    { id: "chiama", parole: { it: "Chiama", en: "Call" }, apre: true, numero },
+  ];
 }
 
 /* Le impostazioni come arrivano dal telefono, ripulite: quello che non si
@@ -362,6 +397,7 @@ export function impostazioniPulite(dette, prima = impostazioniDiSerie()) {
   }
   if (typeof dette.soloFuori === "boolean") nuove.soloFuori = dette.soloFuori;
   if (dette.lingua === "it" || dette.lingua === "en") nuove.lingua = dette.lingua;
+  if (typeof dette.chiama === "string") nuove.chiama = numeroPulito(dette.chiama);
   return nuove;
 }
 
@@ -391,6 +427,7 @@ export function inSilenzio(impostazioni, data) {
 export function vuoleLaVoce(imp, evento) {
   /* Le batterie da cambiare passano anche col riepilogo spento. */
   if (imp.eventi?.[evento.tipo] === false && !evento.sempre) return false;
+  if (SPENTE_DI_SERIE.includes(evento.tipo) && imp.eventi?.[evento.tipo] !== true) return false;
   if (evento.tipo === "suggerimenti" && imp.assistente === "importanti" && !evento.importante)
     return false;
   if (
@@ -495,6 +532,7 @@ export function personalizzataPulita(detta) {
  * (`app/lib/notifiche/dove_apre.dart`). */
 const SEZIONE_DI = Object.freeze({
   antifurto: "sicurezza",
+  ingresso: "sicurezza",
   allarmi: "sicurezza",
   inserimenti: "sicurezza",
   uscito: "sicurezza",
@@ -1502,6 +1540,7 @@ export class Notifiche {
         su: evento.suDellaVoce || su,
         foto,
         film,
+        chiama: imp.chiama,
       });
       let busta;
       try {
@@ -2007,7 +2046,11 @@ export class Notifiche {
 
   /* Quello che va dentro la busta. Le parole nella lingua del telefono; i
    * tasti col loro nome, e senza il comando — quello resta qui. */
-  _contenuto(evento, lingua, { camera, stile = "semplice", su = null, foto = null, film = null }) {
+  _contenuto(
+    evento,
+    lingua,
+    { camera, stile = "semplice", su = null, foto = null, film = null, chiama = "" } = {},
+  ) {
     const { titolo, testo, scheda } = this._parole(evento, lingua, { stile, su });
     const contenuto = {
       v: 1,
@@ -2027,7 +2070,15 @@ export class Notifiche {
       titolo: String(titolo || "").slice(0, 120),
       testo: String(testo || "").slice(0, 600),
       quando: evento.quando ?? this.adesso(),
-      scade: (evento.quando ?? this.adesso()) + VITA_DEI_TASTI,
+      /* Quanto vale: due ore, o il tempo che dice l'evento («Stai
+       * entrando»: il tempo d'ingresso). Con `conta`, il telefono mostra il
+       * conto alla rovescia fino a li'. */
+      scade:
+        (evento.quando ?? this.adesso()) +
+        (Number.isFinite(evento.vale) && evento.vale > 0
+          ? Math.min(evento.vale, VITA_DEI_TASTI)
+          : VITA_DEI_TASTI),
+      ...(evento.conta ? { conta: true } : {}),
       stile: stile === "elaborata" ? "e" : "s",
       /* «Muta» l'app non la offre alle urgenti (`notifiche_su_misura.dart`):
        * una rimasta scritta non fa arrivare il campanello senza suono. */
@@ -2048,10 +2099,13 @@ export class Notifiche {
       ...(foto ? { foto } : {}),
       ...(film ? { film } : {}),
       ...(doveApre(evento, camera) ? { apri: doveApre(evento, camera) } : {}),
-      azioni: (evento.azioni || []).slice(0, 3).map((una) => ({
+      azioni: tastiDelTelefono(evento, chiama).map((una) => ({
         id: una.id,
         etichetta: String(una.parole?.[lingua] ?? una.parole?.it ?? una.id).slice(0, 30),
         ...(una.apre ? { apre: true } : {}),
+        ...(una.numero ? { numero: una.numero } : {}),
+        /* Prima di premerlo il telefono chiede il volto o l'impronta. */
+        ...(una.guardia ? { guardia: true } : {}),
       })),
     };
     /* Una notifica troppo lunga si accorcia: prima il testo, poi le curve
@@ -2800,7 +2854,12 @@ export function esempioDi(tipo, adesso = Date.now(), opzioni = {}) {
 /* I tasti di un esempio: com'e' scritto quello vero, senza niente da fare.
  * Una prova non comanda la casa. */
 const soloEtichette = (azioni) =>
-  azioni.map((una) => ({ id: una.id, parole: una.parole, ...(una.apre ? { apre: true } : {}) }));
+  azioni.map((una) => ({
+    id: una.id,
+    parole: una.parole,
+    ...(una.apre ? { apre: true } : {}),
+    ...(una.guardia ? { guardia: true } : {}),
+  }));
 
 function unEsempio(tipo, adesso, opzioni = {}) {
   const curva = [
@@ -2929,6 +2988,19 @@ function unEsempio(tipo, adesso, opzioni = {}) {
           ["18:21", "Movimento · Cucina", "a"],
         ],
       });
+    case "ingresso":
+      /* Col conto alla rovescia, come una centrale che dice il suo tempo. */
+      return {
+        ...base,
+        urgenza: "urgente",
+        vale: 45 * 1000,
+        conta: true,
+        parole: paroleDellIngresso("Antifurto di casa", 45),
+        azioni: soloEtichette([
+          { id: "disinserisci", parole: { it: "Disinserisci", en: "Disarm" }, guardia: true },
+          tastoGuarda(),
+        ]),
+      };
     /* Quelle senza racconto: le parole e i tasti delle regole vere
      * (`sentinella.js`, `viaggi.js`), con una casa d'esempio. Niente nomi di
      * persone: «Persona 1». */

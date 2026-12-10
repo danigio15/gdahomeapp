@@ -82,18 +82,19 @@ test("la card della sezione in cima, caselle e comandi al posto dell'elenco di s
   /* Il vecchio blocco del verdetto non c'e' piu': lo diceva a parole quello
    * che la card dice col suo badge e la sua barra. */
   await expect(lista.locator(".dm-apde-racconto")).toHaveCount(0);
-  /* Le letture sono caselle, non righe con lo slug sotto. */
-  await expect(lista.locator(".dm-apde-casella")).not.toHaveCount(0);
+  /* Le letture le dice la card (potenza ed energia di oggi), non righe con
+   * lo slug sotto. */
+  await expect(card).toContainText("1,11 kW");
   expect(await lista.locator(".detail-row").count()).toBe(0);
   const slug = await lista.evaluate((nodo) => nodo.textContent.includes("sensor."));
   expect(slug).toBe(false);
   /* E i tasti della card, dentro la finestra, ci sono e sono suoi. */
   await expect(card.locator("[data-dm-power-toggle]")).toHaveCount(1);
-  /* L'interruttore e lo script stanno sotto Comandi, col loro tasto. */
-  await expect(lista.locator(".dm-apde-comando")).not.toHaveCount(0);
+  /* L'interruttore lo porta la card; lo script sta sotto Comandi col suo ▶,
+   * non come una scritta «Spento»: uno script si avvia. */
   await expect(
-    lista.locator('.dm-apde-comando[data-dm-apde-entity="switch.condizionatori"] .dm-apde-tasto'),
-  ).toHaveText("OFF");
+    lista.locator('.dm-apde-comando[data-dm-apde-entity="switch.condizionatori"]'),
+  ).toHaveCount(0);
   await expect(
     lista.locator(
       '.dm-apde-comando[data-dm-apde-entity="script.condizionatore_cucina"] .dm-apde-tasto',
@@ -145,18 +146,15 @@ test("gli slug diventano parole e i kWh perdono la batteria", async ({ page }, t
   await page.waitForTimeout(1500);
   await page.evaluate(() => window.apriApplianceDetail(0));
   const lista = page.locator("#details-list");
-  await expect(lista.locator(".dm-apde-casella")).toHaveCount(3, { timeout: 10000 });
-  const etichette = await lista.locator(".dm-apde-casella > span:last-child").allTextContents();
-  expect(etichette).toContain("Potenza");
-  expect(etichette).toContain("Energia oggi");
-  expect(etichette).toContain("Temperatura");
+  /* Le letture con la LORO parola: la temperatura, la potenza, l'energia di oggi. */
+  await expect(lista.locator(".dm-apde-vetrina .dm-ap-card")).toHaveCount(1, { timeout: 10000 });
+  await expect(lista).toContainText("Temperatura");
+  await expect(lista).toContainText("Potenza");
+  await expect(lista).toContainText("0,64 kWh");
   /* Ne' slug urlati ne' batteria. */
   const testo = await lista.evaluate((nodo) => nodo.textContent);
   expect(testo).not.toContain("W_KWH_FRIGO");
   expect(testo).not.toContain("ENERGY_OGGI_FRIGO");
+  expect(testo).not.toContain("TEMP_FRIGO");
   expect(testo).not.toContain("🔋");
-  /* La potenza veste il fulmine anche se il suo slug giura «kwh». */
-  const glifi = await lista.locator(".dm-apde-casella-ic").allTextContents();
-  expect(glifi.filter((g) => g.includes("⚡")).length).toBe(1);
-  expect(glifi.filter((g) => g.includes("📊")).length).toBe(1);
 });

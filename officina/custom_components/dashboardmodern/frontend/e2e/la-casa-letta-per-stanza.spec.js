@@ -79,7 +79,11 @@ async function apri(page, testInfo) {
   /* La pagina si apre sull'elenco delle stanze (#17), non piu' su una stanza:
    * queste prove parlano di cosa c'e' DENTRO una stanza, e ci entrano come ci
    * entra una persona — toccando la sua tessera. */
-  await page.locator('#page-stanze .dm-stanze-tessera[data-dm-stanza="room-salone"]').click();
+  await page
+    .locator(
+      '#page-stanze .dm-stanze-tessera[data-dm-stanza="room-salone"] .dm-stanze-tessera-nome',
+    )
+    .click();
   await expect(page.locator("#page-stanze .dm-stanze-tabs")).toHaveCount(1);
 }
 

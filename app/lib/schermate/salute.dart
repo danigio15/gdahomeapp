@@ -321,57 +321,33 @@ class _StatoDellaSalute extends State<SchermataDellaSalute> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        Scheda(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Testata(
+          disegno: const Oggetto('salute', lato: 48),
+          titolo: inLingua(
+            it: 'Le misure del tuo orologio, a casa',
+            en: 'Your watch readings, at home',
+          ),
+          sotto: dove == DoveSiLegge.appleSalute
+              ? inLingua(
+                  it:
+                      'Da Apple Salute: iPhone, Apple Watch, WHOOP '
+                      'e le app che ci scrivono.',
+                  en:
+                      'From Apple Health: iPhone, Apple Watch, WHOOP '
+                      'and the apps that write to it.',
+                )
+              : inLingua(
+                  it:
+                      'Da Health Connect: Galaxy Watch, Pixel Watch, Fitbit, '
+                      'Amazfit, WHOOP e gli altri che ci scrivono.',
+                  en:
+                      'From Health Connect: Galaxy Watch, Pixel Watch, Fitbit, '
+                      'Amazfit, WHOOP and others that write to it.',
+                ),
+          dentro: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  const Oggetto('salute', lato: 52),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          inLingua(
-                            it: 'Le misure del tuo orologio, a casa',
-                            en: 'Your watch readings, at home',
-                          ),
-                          style: testi.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          dove == DoveSiLegge.appleSalute
-                              ? inLingua(
-                                  it:
-                                      'Da Apple Salute: iPhone, Apple Watch, WHOOP '
-                                      'e le app che ci scrivono.',
-                                  en:
-                                      'From Apple Health: iPhone, Apple Watch, WHOOP '
-                                      'and the apps that write to it.',
-                                )
-                              : inLingua(
-                                  it:
-                                      'Da Health Connect: Galaxy Watch, Pixel Watch, Fitbit, '
-                                      'Amazfit, WHOOP e gli altri che ci scrivono.',
-                                  en:
-                                      'From Health Connect: Galaxy Watch, Pixel Watch, Fitbit, '
-                                      'Amazfit, WHOOP and others that write to it.',
-                                ),
-                          style: testi.bodyMedium?.copyWith(
-                            color: colori.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
               if (daInstallare) ...[
-                const SizedBox(height: 14),
                 Text(
                   inLingua(
                     it: 'Su questo telefono Health Connect manca o va aggiornato.',
@@ -392,7 +368,6 @@ class _StatoDellaSalute extends State<SchermataDellaSalute> {
                   ),
                 ),
               ],
-              const SizedBox(height: 10),
               SwitchListTile.adaptive(
                 key: const Key('salute-interruttore'),
                 contentPadding: EdgeInsets.zero,

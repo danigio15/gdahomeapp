@@ -48,7 +48,7 @@ test.describe("la plancia a muro in tempo reale", () => {
   }, testInfo) => {
     await apriLaCasaAMuro(page, testInfo, { muro: MURO, stati: STATI });
     const card = muro(page).locator('[data-mu-entita="light.studio"].mu-card');
-    await expect(card).toHaveClass(/mu-accesa/);
+    await expect(card).toHaveClass(/mu-accesa|mu-luce-on/);
 
     const passata = await page.evaluate(() => {
       const broker = window.DashboardModernEnergyService?.broker;
@@ -63,7 +63,7 @@ test.describe("la plancia a muro in tempo reale", () => {
     expect(passata, "il broker col cancello c'e'").toBe(true);
     /* Il battito e' ogni quindici secondi: un secondo e mezzo basta solo se
      * lo stato passa davvero dal cancello. */
-    await expect(card).not.toHaveClass(/mu-accesa/, { timeout: 1500 });
+    await expect(card).not.toHaveClass(/mu-accesa|mu-luce-on/, { timeout: 1500 });
   });
 
   test("il tocco sul tablet cambia la card prima che Home Assistant risponda", async ({
@@ -71,14 +71,15 @@ test.describe("la plancia a muro in tempo reale", () => {
   }, testInfo) => {
     await apriLaCasaAMuro(page, testInfo, { muro: MURO, stati: STATI });
     const card = muro(page).locator('[data-mu-entita="light.studio"].mu-card');
-    await expect(card).toHaveClass(/mu-accesa/);
+    await expect(card).toHaveClass(/mu-accesa|mu-luce-on/);
     /* Home Assistant qui non risponde mai: lo stato vero resta «on». */
-    await muro(page).locator('[data-mu-fa="interruttore"][data-mu-entita="light.studio"]').click();
-    await expect(card).not.toHaveClass(/mu-accesa/, { timeout: 500 });
+    /* La tessera della luce e' lei stessa il tasto: si tocca tutta. */
+    await card.click();
+    await expect(card).not.toHaveClass(/mu-accesa|mu-luce-on/, { timeout: 500 });
     await expect
       .poll(() => page.evaluate(() => window.__SERVIZI__.map((s) => `${s.domain}.${s.service}`)))
       .toEqual(["light.toggle"]);
     /* E se non risponde davvero, dopo l'attesa torna quello vero. */
-    await expect(card).toHaveClass(/mu-accesa/, { timeout: 6000 });
+    await expect(card).toHaveClass(/mu-accesa|mu-luce-on/, { timeout: 6000 });
   });
 });

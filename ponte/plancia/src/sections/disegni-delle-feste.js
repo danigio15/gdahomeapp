@@ -251,12 +251,15 @@ export class NeveLeggera {
  * torna `false` il giro si ferma da solo. Con `fermo` (meno movimento) si
  * disegna un fotogramma solo.
  */
-export function giraIFotogrammi(fotogramma, { finestra = globalThis, fermo = false } = {}) {
+export function giraIFotogrammi(
+  fotogramma,
+  { finestra = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO } = {},
+) {
   const documento = finestra.document;
   let richiesta = 0;
   let prima = 0;
   let spento = false;
-  const intervallo = 1000 / FOTOGRAMMI_AL_SECONDO;
+  const intervallo = 1000 / Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
   const giro = (adesso) => {
     richiesta = 0;
     if (spento) return;

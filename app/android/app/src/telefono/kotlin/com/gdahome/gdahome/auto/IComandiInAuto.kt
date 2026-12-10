@@ -195,7 +195,7 @@ fun suDueRighe(nome: String): Pair<String, String> {
  * correzione ce l'hanno tutti. Allora quando il genere non dice niente si
  * guarda il dominio della ricetta, che nel file c'e' sempre: un cancello gia'
  * scritto smette di uscire col fulmine senza aspettare che lo si risalvi. */
-private fun ilGenere(genere: String, dominio: String): String {
+fun ilGenere(genere: String, dominio: String): String {
     if (genere.isNotEmpty() && genere != "azione") return genere
     return when (dominio) {
         "scene", "script" -> "scena"
@@ -219,15 +219,7 @@ private fun ilGenere(genere: String, dominio: String): String {
  */
 fun ilSegno(context: CarContext, genere: String, dominio: String = "", icona: String = ""): CarIcon {
     val quale = if (icona.isNotEmpty()) icona else ilGenere(genere, dominio)
-    val disegno = when (quale) {
-        "varco" -> R.drawable.auto_varco
-        "porta" -> R.drawable.auto_porta
-        "luce" -> R.drawable.auto_luce
-        "presa" -> R.drawable.auto_presa
-        "scena" -> R.drawable.auto_scena
-        "serratura" -> R.drawable.auto_serratura
-        else -> R.drawable.auto_azione
-    }
+    val disegno = ilDisegno(quale)
     val colore = when (quale) {
         "varco", "porta" -> CarColor.BLUE
         "luce" -> CarColor.YELLOW
@@ -241,4 +233,15 @@ fun ilSegno(context: CarContext, genere: String, dominio: String = "", icona: St
     return CarIcon.Builder(IconCompat.createWithResource(context, disegno))
         .setTint(colore)
         .build()
+}
+
+/** Il disegno di un genere: lo stesso in auto e nel widget della schermata Home (`schermo/`). */
+fun ilDisegno(quale: String): Int = when (quale) {
+    "varco" -> R.drawable.auto_varco
+    "porta" -> R.drawable.auto_porta
+    "luce" -> R.drawable.auto_luce
+    "presa" -> R.drawable.auto_presa
+    "scena" -> R.drawable.auto_scena
+    "serratura" -> R.drawable.auto_serratura
+    else -> R.drawable.auto_azione
 }

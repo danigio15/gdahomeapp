@@ -84,6 +84,24 @@ export function codiceDellaRicarica({ stato, collegata = null, potenza = null } 
   return "";
 }
 
+/* La corrente nel cavo smentisce uno stato fermo (#524).
+ *
+ * «Nella scheda energia, quando clicco sull'auto mi dice che e' scollegata
+ * anche se in realta' e' collegata e sta ricaricando, come si vede dalle
+ * altre 2 schede.» La pastiglia diceva «Scollegata» sopra «Potenza 4,66 kW»:
+ * l'entita' dello stato della colonnina era rimasta su «A» (o «disconnected»),
+ * mentre la potenza e l'auto dicevano il vero. Una lettera puo' restare
+ * indietro; i kilowatt che passano no. Sopra questa soglia la ricarica c'e',
+ * qualunque cosa dica lo stato; un guasto (F) resta un guasto. */
+export const WATT_CHE_CARICANO = 300;
+
+export function laCorrenteDecide(codice, watt) {
+  const passano = Number(watt);
+  if (watt === null || watt === undefined || !Number.isFinite(passano)) return codice;
+  if (passano < WATT_CHE_CARICANO) return codice;
+  return codice === "F" ? "F" : "C";
+}
+
 /** Le pastiglie leggono anche quello che il guscio scrive gia': le lettere. */
 export const LETTERE = Object.freeze(["A", "B", "C", "F", "N"]);
 

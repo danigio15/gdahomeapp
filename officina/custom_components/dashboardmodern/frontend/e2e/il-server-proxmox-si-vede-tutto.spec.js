@@ -13,6 +13,7 @@
 import { expect, test } from "@playwright/test";
 import { bootNamespacedDashboard } from "./helpers/namespaced-dashboard.js";
 import { DISPOSITIVI, ENTITA, MORTE, stati } from "../tests/fixtures/proxmox-pve.js";
+import * as NUOVO from "../tests/fixtures/proxmox-ha-nuovo.js";
 
 const ADESSO = Date.parse("2026-10-25T11:05:00Z");
 
@@ -57,9 +58,9 @@ const RIGHE = [
   { entity: "binary_sensor.nas_online", name: "Macchina nuova", famiglia: "macchine" },
 ];
 
-function statiConLaCasa() {
+function statiConLaCasa(casa = { stati }) {
   const tutti = {
-    ...stati(ADESSO),
+    ...casa.stati(ADESSO),
     "light.salotto": { state: "off", attributes: { friendly_name: "Salotto" } },
     "sensor.minipc_cpu_temperatura": {
       state: "52.3",
@@ -76,15 +77,15 @@ function statiConLaCasa() {
 }
 
 /* Di chi sono: tutto Proxmox, anche le righe morte; il NAS e' del ping. */
-function piattaforme() {
+function piattaforme(entita = ENTITA) {
   const fuori = { "binary_sensor.nas_online": "ping" };
-  for (const righe of Object.values(ENTITA))
+  for (const righe of Object.values(entita))
     for (const r of righe) fuori[r.entity_id] = "proxmoxve";
   for (const morta of MORTE) fuori[morta] = "proxmoxve";
   return fuori;
 }
 
-async function registroFinto(page) {
+async function registroFinto(page, casa = { DISPOSITIVI, ENTITA }) {
   await page.addInitScript(
     ({ dispositivi, entita, piattaforme }) => {
       window.__CHIAMATE = [];
@@ -153,15 +154,19 @@ async function registroFinto(page) {
       window.__DASHBOARDMODERN_BRIDGE_WS__ = PonteFinto;
       window.WebSocket = PonteFinto;
     },
-    { dispositivi: DISPOSITIVI, entita: ENTITA, piattaforme: piattaforme() },
+    {
+      dispositivi: casa.DISPOSITIVI,
+      entita: casa.ENTITA,
+      piattaforme: piattaforme(casa.ENTITA),
+    },
   );
 }
 
-async function avvia(page, testInfo, tema = "light") {
+async function avvia(page, testInfo, tema = "light", casa = undefined) {
   test.setTimeout(150_000);
   await page.clock.install({ time: ADESSO });
   await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
-  await registroFinto(page);
+  await registroFinto(page, casa);
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, SEME);
   await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
   await expect(page.locator("#cd-boot-overlay")).toHaveCount(0, { timeout: 30_000 });
@@ -175,7 +180,7 @@ async function avvia(page, testInfo, tema = "light") {
       window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
       window.renderHomeWidgets?.();
     },
-    { stati: statiConLaCasa(), righe: RIGHE, tema },
+    { stati: statiConLaCasa(casa), righe: casa ? [] : RIGHE, tema },
   );
   await page.evaluate(() => document.querySelector('.tab[data-tab="server"]')?.click());
 }
@@ -280,3 +285,33 @@ test("i tasti premono i pulsanti dell'integrazione, e spegnere chiede prima", as
     "button.node_pve_shutdown",
   ]);
 });
+
+/* «È cambiata integrazione proxmox ma non si vedono più i dati.» Home
+ * Assistant ha riscritto la sua: nomi, modelli e chiavi nuove. I numeri del
+ * nodo, delle VM e degli storage tornano. */
+for (const tema of ["light", "dark"]) {
+  test(`l'integrazione nuova di Home Assistant: il nodo e i suoi numeri ci sono (${tema})`, async ({
+    page,
+  }, testInfo) => {
+    await avvia(page, testInfo, tema, NUOVO);
+    const nodo = page.locator("#page-server .dm-px-nodo");
+    await expect(nodo).toBeVisible({ timeout: 20_000 });
+    await expect(nodo).toContainText("pve");
+    /* «Node» e' cosa e', non il processore: non si scrive. */
+    await expect(nodo).not.toContainText("Node");
+    await expect(nodo).toContainText("23,4%");
+    await expect(nodo).toContainText("45,2%");
+    await expect(nodo).toContainText("26,9%");
+    await expect(nodo.locator(".dm-px-cifra", { hasText: /Acceso da|Up for/ })).toContainText("8");
+    const storage = nodo.locator(".dm-px-storage");
+    await expect(storage).toContainText("local-lvm");
+    await expect(storage).not.toContainText("(local-lvm)");
+    await expect(storage).toContainText("41,5%");
+    const guest = page.locator("#page-server .dm-px-guest");
+    await expect(guest).toHaveCount(3);
+    await expect(
+      page.locator("#page-server .dm-px-guest", { hasText: "docker-frigate" }),
+    ).toContainText("31,5%");
+    await fotoDelPezzo(page, page.locator("#dm-proxmox"), foto(testInfo, `proxmox-nuovo-${tema}`));
+  });
+}

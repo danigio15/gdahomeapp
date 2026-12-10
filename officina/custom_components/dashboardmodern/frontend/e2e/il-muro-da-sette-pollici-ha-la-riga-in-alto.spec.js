@@ -97,6 +97,14 @@ test("il 4x2 scelto sta in quattro colonne sul 7 pollici largo, in tre sul 4 pol
   await expect(griglia).not.toHaveClass(/mu-scorre/);
   await page.waitForTimeout(3000);
   await page.screenshot({ path: testInfo.outputPath("quattro-per-due.png") });
+  /* «Sull'8 pollici mi rimane a 3 in orizzontale e scende in basso»: un
+   * 1280x800 a densita' 1,5. */
+  await page.setViewportSize({ width: 853, height: 533 });
+  await expect.poll(colonne).toBe("4");
+  await expect(griglia).not.toHaveClass(/mu-scorre/);
+  await page.waitForTimeout(1500);
+  if (process.env.DM_FOTO)
+    await page.screenshot({ path: `${process.env.DM_FOTO}/otto-pollici-4x2.png` });
   await page.setViewportSize({ width: 480, height: 480 });
   await expect.poll(colonne).toBe("3");
   await expect(griglia).toHaveClass(/mu-scorre/);

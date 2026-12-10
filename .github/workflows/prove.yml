@@ -206,19 +206,68 @@ jobs:
       - name: Il pacchetto (senza firma)
         working-directory: app
         run: flutter build ios --release --no-codesign
-      # L'estensione delle notifiche, aggiunta con lo stesso script del
-      # rilascio, e l'archivio come lo fa lui: se l'estensione non compila o
-      # non finisce dentro l'app, lo si sa qui e non al momento di TestFlight.
-      - name: L'archivio, con l'estensione delle notifiche dentro
+      # L'estensione delle notifiche e il widget della casa, aggiunti con gli
+      # stessi script del rilascio, e l'archivio come lo fa lui: se uno dei due
+      # non compila o non finisce dentro l'app, lo si sa qui e non al momento
+      # di TestFlight.
+      - name: L'archivio, con l'estensione delle notifiche e il widget dentro
         working-directory: app
         run: |
           gem list -i xcodeproj > /dev/null || sudo gem install xcodeproj --no-document
           ruby ../strumenti/notifiche-in-xcode.rb
+          ruby ../strumenti/schermo-in-xcode.rb
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
             -configuration Release -sdk iphoneos \
             -archivePath build/prova.xcarchive archive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           ls -d build/prova.xcarchive/Products/Applications/*.app/PlugIns/NotificheService.appex
+          ls -d build/prova.xcarchive/Products/Applications/*.app/PlugIns/LaCasaSulloSchermo.appex
+
+  # Le foto del widget della casa per iPhone e del viaggio sulla schermata
+  # bloccata, fatte dalle viste vere (`app/ios/LaCasaSulloSchermo`) dentro un
+  # simulatore: per vederle prima di un rilascio. Solo lanciando a mano; le
+  # foto restano fra i file della corsa per una settimana.
+  foto-del-widget:
+    name: Il widget per iPhone, in foto
+    runs-on: macos-15
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: L'Xcode piu' recente
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Le viste, compilate per il simulatore
+        run: |
+          mkdir -p build
+          xcrun --sdk iphonesimulator swiftc -parse-as-library -D GDAHOME_FOTO \
+            -target arm64-apple-ios17.0-simulator \
+            app/ios/LaCasaSulloSchermo/Condiviso.swift \
+            app/ios/LaCasaSulloSchermo/LaCasaSulloSchermo.swift \
+            strumenti/foto-del-widget.swift \
+            -o build/foto-del-widget
+      - name: Le foto, nel simulatore
+        run: |
+          telefono=$(xcrun simctl list devices available -j |
+            python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$telefono"
+          xcrun simctl bootstatus "$telefono" -b
+          xcrun simctl spawn "$telefono" "$PWD/build/foto-del-widget" "$PWD/build/foto"
+          ls -la build/foto
+      # Le stesse foto anche nel registro, in base64: si leggono anche da dove
+      # i file della corsa non si scaricano.
+      - name: Le foto, anche nel registro
+        run: |
+          tar -czf build/foto.tgz -C build/foto .
+          base64 -i build/foto.tgz | fold -w 4000 | sed 's/^/FOTO64 /'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: foto-del-widget
+          path: build/foto/*.png
+          retention-days: 7
 
   pacchetto:
     name: L'app per Android, costruita

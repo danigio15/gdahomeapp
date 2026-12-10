@@ -160,6 +160,26 @@
           }
         }
       }
+    },
+    "Alarm": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antifurto"
+          }
+        }
+      }
+    },
+    "Opens the alarm page of your home.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre la pagina dell'antifurto di casa."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

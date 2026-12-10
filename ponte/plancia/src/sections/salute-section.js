@@ -951,6 +951,24 @@ function ensureVoce() {
   return voce;
 }
 
+/* La voce si spegne dal config come tutte le altre: `cdApplyNavVis` sa quali
+ * voci esistono da una mappa sua, e una che non c'e' resta accesa qualunque
+ * cosa dica `cd_sections` — si toglieva la spunta a «Salute» e la voce restava
+ * nella barra. Come le prese: si insegna alla mappa, e si riprova a ogni giro
+ * perche' il guscio puo' arrivare dopo. */
+function insegnaLaVisibilita() {
+  const precedente = root.cdNavVisMap;
+  if (typeof precedente !== "function" || precedente.__dmSalute) return;
+  const avvolta = function cdNavVisMap(...args) {
+    const mappa = precedente.apply(this, args) || {};
+    return { ...mappa, [SALUTE_TAB]: SALUTE_TAB };
+  };
+  Object.assign(avvolta, precedente);
+  avvolta.__dmSalute = true;
+  avvolta.__dmPrevious = precedente;
+  root.cdNavVisMap = avvolta;
+}
+
 function sezioneAccesa() {
   const sezioni = readJson("cd_sections", {});
   return !(sezioni && typeof sezioni === "object" && sezioni[SALUTE_TAB] === false);
@@ -961,6 +979,7 @@ function accendiLaVoce(vista) {
     segnaContenuto(SALUTE_TAB, false);
     return false;
   }
+  insegnaLaVisibilita();
   const voce = ensureVoce();
   if (!voce) return false;
   const serve = segnaContenuto(SALUTE_TAB, Boolean(vista)) && sezioneAccesa();
@@ -1258,6 +1277,7 @@ export function installSalute() {
   installStyle("dm-salute-dettaglio-style", foglioDettaglio());
   installAvatar3dStyle();
   registraTitoloDiPagina(SALUTE_PAGE_ID, titoloDellaPagina);
+  insegnaLaVisibilita();
   /* Come lo sport: quando la plancia ridisegna la barra, la voce si rimette
    * com'era (accesa o spenta). */
   for (const nome of ["render", "cdApplyNavVis"]) {
@@ -1274,11 +1294,18 @@ export function installSalute() {
   }
   for (const evento of [
     "dashboardmodern:legacy-ready",
-    "dashboardmodern:states-ready",
     "dashboardmodern:state-changed",
     "dashboardmodern:persistence-restored",
   ])
     root.addEventListener?.(evento, schedule);
+  /* Gli stati della casa tutti insieme: si guarda subito, senza aspettare i
+   * dieci secondi della pagina chiusa. Il primo giro si fa all'accensione,
+   * prima che gli stati arrivino, e la voce «Salute» compariva nella barra
+   * fino a dieci secondi dopo l'apertura. */
+  root.addEventListener?.("dashboardmodern:states-ready", () => {
+    state.ultimoGiro = 0;
+    schedule();
+  });
   doc.addEventListener?.("click", alTocco);
   quandoSiCambiaPagina(schedule);
   schedule();

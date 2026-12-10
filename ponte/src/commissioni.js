@@ -417,6 +417,9 @@ const NIENTE_BOZZE =
 const REGISTRI = "ponte/registri";
 /* L'indirizzo di un punto, per la posizione dell'auto (`indirizzi.js`). */
 const INDIRIZZO = "ponte/indirizzo";
+/* Lo storico dell'energia, per il resoconto del mese (`_loStoricoDellEnergia`). */
+export const STORICO_DELL_ENERGIA = "ponte/energia/storico";
+const GIORNO_SCRITTO = /^\d{4}-\d{2}-\d{2}$/;
 const DIMMI_IL_DISPOSITIVO = "ponte/zigbee/dimmi";
 /* Lo sport (`sport.js`): `ponte/sport/risultati`, `ponte/sport/squadre`,
  * `ponte/sport/dettaglio`,
@@ -703,6 +706,7 @@ export class Commissioni {
     /* La ricarica di notte (`ricarica-di-notte.js`): nasce dopo, come i
      * viaggi, perche' legge la casa dallo specchio delle notifiche. */
     ricaricaDiNotte = null,
+    modiDellaCasa = null,
     storicoDelClima = null,
     /* Le automazioni (`automazioni.js`): nascono dopo per la stessa ragione,
      * leggono la casa dallo specchio delle notifiche. */
@@ -788,6 +792,7 @@ export class Commissioni {
     this.fornitori = fornitori;
     /* E la ricarica di notte, che nasce dopo per la stessa ragione. */
     this.ricaricaDiNotte = ricaricaDiNotte;
+    this.modiDellaCasa = modiDellaCasa;
     this.storicoDelClima = storicoDelClima;
     this.automazioni = automazioni;
     this.zigbee = zigbee;
@@ -874,6 +879,8 @@ export class Commissioni {
       puoAmministrare = false,
       dalTelefono = false,
       diProva = false,
+      /* Un ospite (`ospiti.js`): i suoi limiti, sopra quelli del suo utente. */
+      ospite = null,
       /* Chiede il ponte stesso (`index.js`), non un filo: nessuno da fuori
        * puo' metterlo, perche' le opzioni non arrivano dal messaggio. */
       dalPonte = false,
@@ -883,6 +890,12 @@ export class Commissioni {
     const tipo = detto?.type;
     if (SOLO_CHI_AMMINISTRA.has(tipo) && puoAmministrare !== true) {
       return no(id, "unauthorized", "questo lo fa solo chi amministra la casa");
+    }
+    /* Un ospite guarda e comanda, ma non cambia la casa: la configurazione
+     * delle plance e le foto restano di chi ci abita, anche se l'utente che
+     * ha addosso le potrebbe toccare (`ospiti.js`). */
+    if (ospite && (tipo === CONFIG_SET || tipo === CONFIG_RESTORE || tipo === FOTO_CARICA)) {
+      return no(id, "unauthorized", "un ospite non cambia la configurazione della casa");
     }
     /* SOLO CHI E' ENTRATO. Un filo senza un utente di Home Assistant — un
      * telefono abbinato prima che i telefoni si intestassero a qualcuno, o
@@ -903,7 +916,7 @@ export class Commissioni {
      * Assistant, dove fra le Plance resta solo lei (`plance-in-casa.js`).
      * Con le licenze spente e' sempre falso, e tutto va com'e' sempre andato. */
     const soloLaPrima = this._limitata();
-    if (tipo === TIPO) return this._http(detto, chiChiede, amministra, puoAmministrare);
+    if (tipo === TIPO) return this._http(detto, chiChiede, amministra, puoAmministrare, ospite);
     if (tipo === TIPO_MOLTI) return this._molti(detto, chiChiede, amministra);
     if (tipo === TIPO_PLANCIA) return this._laPlancia(detto, chiChiede, amministra, soloLaPrima);
     if (PLANCE.has(tipo)) return this._lePlance(detto, chiChiede, amministra, soloLaPrima);
@@ -1069,6 +1082,15 @@ export class Commissioni {
       if (!this.ricaricaDiNotte) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.ricaricaDiNotte.rispondi(detto, { utente: chiChiede });
     }
+    /* I modi della casa (`i-modi-della-casa.js`): l'ultima volta che la casa
+     * ha fatto qualcosa da sola all'inserimento dell'antifurto, e l'arrivo
+     * col navigatore (la casa fa il rientro, se la plancia lo vuole). Le
+     * regole stanno nella configurazione della plancia: da qui non si
+     * cambiano. */
+    if (tipo === "ponte/modi-della-casa/stato" || tipo === "ponte/modi-della-casa/arrivo") {
+      if (!this.modiDellaCasa) return no(id, "unknown_command", `non conosco ${tipo}`);
+      return this.modiDellaCasa.rispondi(detto, { utente: chiChiede });
+    }
     /* Lo storico del clima (`storico-del-clima.js`): i giorni che il ponte ha
      * messo da parte per il report del clima, in sola lettura e solo a chi
      * ha un nome sul filo. */
@@ -1076,6 +1098,12 @@ export class Commissioni {
       if (!this.storicoDelClima) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.storicoDelClima.rispondi(detto, { utente: chiChiede });
     }
+    /* Lo storico dell'energia (Energia 2.0): i giorni che il taccuino
+     * dell'energia (`l-energia-di-casa.js`) tiene da parte, per il resoconto
+     * del mese della plancia. Sola lettura, solo a chi ha un nome sul filo,
+     * come lo storico del clima: si apre subito e non chiede niente a Home
+     * Assistant. */
+    if (tipo === STORICO_DELL_ENERGIA) return this._loStoricoDellEnergia(detto, chiChiede);
     /* Le automazioni (`automazioni.js`): le esegue Home Assistant, e queste
      * sono le domande della plancia su di loro. Tutte rispondono **solo a chi
      * ha un utente** sul filo — un telefono senza nome, o una pagina che non
@@ -1230,7 +1258,7 @@ export class Commissioni {
       }
       return this._configurazione(detto, chiChiede, amministra, soloLaPrima);
     }
-    if (tipo === CHI_SONO) return this._chiSono(detto, chiChiede, puoAmministrare);
+    if (tipo === CHI_SONO) return this._chiSono(detto, chiChiede, puoAmministrare, ospite);
     if (COMANDI_DEL_MODELLO.has(tipo))
       return this._ilModello3d(detto, chiChiede, amministra, puoAmministrare);
     if (COMANDI_DEL_RIPOSO.has(tipo)) return this._leFotoDelRiposo(detto, chiChiede, amministra);
@@ -1273,6 +1301,27 @@ export class Commissioni {
   /* La via di un punto: solo due numeri entrano, solo una via esce. Chi chiede
    * e' gia' entrato (il filo del telefono o la plancia dentro Home
    * Assistant); il punto e' quello che la sua plancia gia' vede. */
+  /* I giorni del taccuino dell'energia fra `da` e `a`, e oggi. Senza
+   * taccuino (un ponte senza notifiche) non si sa: «non conosco», e la
+   * plancia dice che il resoconto lo prepara l'add-on. */
+  _loStoricoDellEnergia(detto, chiChiede = "") {
+    const id = detto?.id ?? null;
+    if (!String(chiChiede || "").trim())
+      return no(id, "unauthorized", "lo storico dell'energia lo vede chi e' entrato");
+    const taccuino = this.notifiche?.sentinella?.taccuino;
+    if (!taccuino?.storico) return no(id, "unknown_command", `non conosco ${detto?.type}`);
+    const da = String(detto?.da ?? "").trim();
+    const a = String(detto?.a ?? "").trim();
+    if ((da && !GIORNO_SCRITTO.test(da)) || (a && !GIORNO_SCRITTO.test(a)))
+      return no(id, "invalid_format", "i giorni si scrivono AAAA-MM-GG");
+    try {
+      return si(id, taccuino.storico(da, a));
+    } catch (errore) {
+      this.registro?.errore?.(`storico dell'energia: ${errore?.message || errore}`);
+      return no(id, "ponte_storico", "non ha funzionato");
+    }
+  }
+
   async _lIndirizzo(detto) {
     const id = detto?.id ?? null;
     if (!this.indirizzi) return no(id, "unknown_command", `non conosco ${detto?.type}`);
@@ -2335,7 +2384,7 @@ export class Commissioni {
    * intestassero a qualcuno — riceve un utente senza nome: e' la verita', e la
    * pagina con un utente senza nome sa cosa fare. Il profilo e' quello della
    * plancia che chiede, perche' ogni plancia ha la sua casella. */
-  async _chiSono(detto, chiChiede = "", puoAmministrare = false) {
+  async _chiSono(detto, chiChiede = "", puoAmministrare = false, ospite = null) {
     const id = detto?.id ?? null;
     const chi = String(chiChiede || "").trim();
     let lui = null;
@@ -2353,7 +2402,17 @@ export class Commissioni {
       id: chi,
       name: lui?.nome ?? "",
       is_admin: puoAmministrare === true,
-      gdahome_config: await this._puoConfigurare(profilo, chi, puoAmministrare),
+      gdahome_config: ospite ? false : await this._puoConfigurare(profilo, chi, puoAmministrare),
+      /* Un ospite: l'app gli dice fino a quando (`ospiti.js`). */
+      ...(ospite
+        ? {
+            gdahome_ospite: {
+              nome: String(ospite.nome || ""),
+              ...(Number.isFinite(ospite.finoA) ? { finoA: ospite.finoA } : {}),
+              permessi: ospite.permessi || {},
+            },
+          }
+        : {}),
     });
   }
 
@@ -3192,7 +3251,7 @@ export class Commissioni {
     return si(id, { file });
   }
 
-  async _http(detto, chiChiede = "", amministra = null, puoAmministrare = false) {
+  async _http(detto, chiChiede = "", amministra = null, puoAmministrare = false, ospite = null) {
     const id = detto?.id ?? null;
     const metodo = String(detto.metodo ?? "GET").toUpperCase();
     if (!METODI.has(metodo)) return no(id, "not_allowed", `il metodo ${metodo} non passa di qui`);
@@ -3311,7 +3370,8 @@ export class Commissioni {
      * chiede, poi cosa. */
     if (
       (eUnaViaDelleTelecamere(percorso) || /^\/api\/hls\//i.test(percorso)) &&
-      !(await this._vedeLeTelecamere(chiChiede))
+      ((ospite && ospite.permessi?.telecamere !== true) ||
+        !(await this._vedeLeTelecamere(chiChiede)))
     ) {
       return no(id, "unauthorized", "le telecamere si mostrano solo a chi e' entrato in casa");
     }
@@ -3325,6 +3385,7 @@ export class Commissioni {
         amministra: puoAmministrare === true,
         telecamereChiuse:
           puoAmministrare === true ? null : this.telecamereChiuse(chiChiede, amministra),
+        ospite,
       });
       if (vietata) return no(id, "unauthorized", vietata);
     }

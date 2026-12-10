@@ -64,48 +64,60 @@ class LeCase extends StatelessWidget {
      * impostarlo sono due cose diverse, e stavano sulla stessa icona. */
     return Scaffold(
       appBar: AppBar(title: Text(nomeDelleCase)),
-      floatingActionButton: archivio.piena
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: siPuo
-                  ? aggiungiUnaCasa
-                  : () => apriLaPaginaPremium(
-                      context,
-                      collegamento,
-                      perche: PerchePremium.unAltraCasa,
-                    ),
-              icon: Icon(siPuo ? Icons.add_rounded : Icons.lock_rounded),
-              label: Text(inLingua(it: 'Aggiungi', en: 'Add')),
-            ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          for (final casa in archivio.tutte) ...[
-            _Casa(
-              casa: casa,
-              aperta: casa.id == aperta?.id,
-              daDove: casa.id == aperta?.id ? collegamento.daDove : null,
-              /* Il bollino dice chi ha Premium davvero: non una casa senza
-               * lucchetti perche' le licenze non le sa tenere. */
-              premium: licenza.comeSta(casa) == ComeStaLaLicenza.premium,
-              quandoScelta: () async {
-                await collegamento.cambiaCasa(casa.id);
-                if (context.mounted) Navigator.of(context).pop();
-              },
-              quandoTolta: () => _chiediEDimentica(context, casa),
+          /* La testata di tutte le pagine, col tasto per aggiungere dentro:
+           * era un bottone che galleggiava in basso, l'unico dell'app. */
+          Testata(
+            icona: Icons.holiday_village_rounded,
+            titolo: switch (archivio.tutte.length) {
+              0 => inLingua(it: 'Nessuna casa', en: 'No homes yet'),
+              1 => inLingua(it: '1 casa', en: '1 home'),
+              final quante => inLingua(it: '$quante case', en: '$quante homes'),
+            },
+            sotto: inLingua(
+              it: 'Tocca una casa per aprirla.',
+              en: 'Tap a home to open it.',
             ),
-            const SizedBox(height: 10),
+            azioni: [
+              if (!archivio.piena)
+                FilledButton.icon(
+                  onPressed: siPuo
+                      ? aggiungiUnaCasa
+                      : () => apriLaPaginaPremium(
+                          context,
+                          collegamento,
+                          perche: PerchePremium.unAltraCasa,
+                        ),
+                  icon: Icon(siPuo ? Icons.add_rounded : Icons.lock_rounded),
+                  label: Text(
+                    inLingua(it: 'Aggiungi una casa', en: 'Add a home'),
+                  ),
+                ),
+            ],
+          ),
+          if (archivio.tutte.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            Insegna(inLingua(it: 'Le case', en: 'Homes')),
+            SchedaDiRighe([
+              for (final casa in archivio.tutte)
+                _Casa(
+                  casa: casa,
+                  aperta: casa.id == aperta?.id,
+                  daDove: casa.id == aperta?.id ? collegamento.daDove : null,
+                  /* Il bollino dice chi ha Premium davvero: non una casa
+                   * senza lucchetti perche' le licenze non le sa tenere. */
+                  premium: licenza.comeSta(casa) == ComeStaLaLicenza.premium,
+                  quandoScelta: () async {
+                    await collegamento.cambiaCasa(casa.id);
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  quandoTolta: () => _chiediEDimentica(context, casa),
+                ),
+            ]),
           ],
-          if (archivio.vuoto)
-            StatoVuoto(
-              dentroUnaLista: true,
-              icona: Icons.home_outlined,
-              titolo: inLingua(it: 'Nessuna casa', en: 'No homes yet'),
-              sotto: inLingua(
-                it: 'Aggiungine una col bottone qui sotto.',
-                en: 'Add one with the button below.',
-              ),
-            ),
+          const SizedBox(height: 18),
           const Firma(),
         ],
       ),
@@ -217,90 +229,49 @@ class _Casa extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
-    final testi = Theme.of(context).textTheme;
     /* **Tinta, non filo.** La casa aperta aveva un contorno blu intorno alla
      * scheda bianca: con l'ombra a due strati diventavano due contorni, e in
      * gdanav «questa e' quella» si dice riempiendo la carta
      * (`Card(color: primaryContainer)`, `la_tua_auto.dart`), non bordandola.
      * Si vede da piu' lontano e non litiga con l'ombra. */
-    return Scheda(
-      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-      colore: aperta ? colori.primaryContainer : null,
-      quandoPremuta: aperta ? null : quandoScelta,
-      child: Row(
-        children: [
-          Cerchietto(
-            icona: aperta ? Icons.home_rounded : Icons.home_outlined,
-            lato: 44,
-            fondo: aperta ? colori.primary : null,
-            colore: aperta ? colori.onPrimary : null,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return RigaDiScheda(
+      icona: aperta ? Icons.home_rounded : Icons.home_outlined,
+      /* Il colore del cerchio dice da dove si e' collegati, come diceva il
+       * pallino: verde in casa, ambra da fuori. Le altre case, grigie. */
+      tinta: !aperta
+          ? colori.onSurfaceVariant
+          : daDove == DaDove.daDentro
+          ? Colori.bene
+          : daDove == null
+          ? null
+          : Colori.ambraScura,
+      titolo: casa.nome,
+      accantoAlTitolo: aperta || premium
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        casa.nome,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: testi.titleMedium,
-                      ),
-                    ),
-                    if (aperta) ...[
-                      const SizedBox(width: 8),
-                      Bollino(
-                        'aperta',
-                        fondo: colori.primaryContainer,
-                        colore: colori.onPrimaryContainer,
-                      ),
-                    ],
-                    if (premium) ...[
-                      const SizedBox(width: 6),
-                      Bollino(
-                        'Premium',
-                        fondo: colori.secondaryContainer,
-                        colore: colori.onSecondaryContainer,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    if (aperta && daDove != null) ...[
-                      Pallino(
-                        daDove == DaDove.daDentro
-                            ? Colori.bene
-                            : Colori.ambraScura,
-                        lato: 7,
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      child: Text(
-                        _comEFatta(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: testi.bodySmall?.copyWith(
-                          color: colori.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                if (aperta)
+                  Bollino(
+                    'aperta',
+                    fondo: colori.primaryContainer,
+                    colore: colori.onPrimaryContainer,
+                  ),
+                if (aperta && premium) const SizedBox(width: 6),
+                if (premium)
+                  Bollino(
+                    'Premium',
+                    fondo: colori.secondaryContainer,
+                    colore: colori.onSecondaryContainer,
+                  ),
               ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline_rounded),
-            tooltip: inLingua(it: 'Elimina', en: 'Remove'),
-            onPressed: quandoTolta,
-          ),
-        ],
+            )
+          : null,
+      sotto: _comEFatta(),
+      quandoPremuta: aperta ? null : quandoScelta,
+      accanto: IconButton(
+        icon: const Icon(Icons.delete_outline_rounded),
+        tooltip: inLingua(it: 'Elimina', en: 'Remove'),
+        onPressed: quandoTolta,
       ),
     );
   }

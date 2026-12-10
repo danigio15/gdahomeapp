@@ -160,6 +160,8 @@ import {
   CHIAVE_MURO,
   areeDellIngresso,
   avvisiAccesi,
+  ilTastierinoResta,
+  ilTastierinoSiApre,
   lettureDellIngresso,
   chiamateDelFermaTutto,
   gruppiDelMixer,
@@ -260,6 +262,8 @@ import {
   suonoBloccato,
 } from "./il-suono-del-campanello.js";
 import { avviaWebRtcNativo } from "./telecamera-webrtc-section.js";
+import { durataDellaChiamata } from "../core/il-citofono-fra-i-pannelli.js";
+import { ilCitofonoDelPannello, tieniIlCitofono } from "./il-citofono-fra-i-pannelli.js";
 import { consiglioInCima } from "./assistente-di-casa-section.js";
 import { apriLoSfoglio } from "./media-player-section.js";
 import { radioDelMuro, suonaLaRadioSu } from "./radio-section.js";
@@ -1060,7 +1064,7 @@ function testa(pagina, muro) {
   return `<div class="mu-carta mu-testa${lato ? " mu-testa-lato" : ""}" style="--acc:${accento}">
     ${lato ? "" : tastoDelMenu()}
     <div class="mu-titolo"><div class="mu-tit${titoloLungo(titoloDi(pagina))}">${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
-    ${rigaNellaTesta(pagina)}${linguette}
+    ${rigaNellaTesta(pagina)}${linguette}${tastoDelCitofono()}
     <div class="mu-ora" data-mu-orologio>${chipDelMeteo}<div><div class="mu-h">${esc(o.ora)}</div><div class="mu-d">${esc(o.giorno)}</div></div></div>
   </div>`;
 }
@@ -5022,6 +5026,11 @@ function finestra() {
     dentro = `<div class="mu-fin-clima" style="--acc:${valore === "disarmed" ? "#10b981" : "#6366f1"}">
       <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:52px">${disegno("sicurezza", 30, "fin-allarme")}</span><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(statoDellaCentrale(s))}</div>${aperte.length ? `<div class="mu-sotto">${esc(t("Aperte", "Open"))}: ${esc(aperte.slice(0, 2).join(", "))}</div>` : ""}</div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
       <div class="mu-seg mu-seg-alto mu-modi">${modi.map((m) => `<button type="button" class="${m.mode === acceso ? "si" : ""}" data-mu-fa="allarme" data-mu-modo="${esc(m.mode)}">${esc(m.label)}</button>`).join("")}</div>${altroDellIngresso(pagina?.ingresso, { conLeLetture: true })}</div>`;
+  } else if (f.tipo === "chiamata") {
+    /* Una chiamata fra i pannelli: non una finestra, lo schermo intero. */
+    return chiamataMarkup();
+  } else if (f.tipo === "pannelli") {
+    dentro = pannelliMarkup();
   } else if (f.tipo === "citofono" && f.suonato) {
     /* Aperta dal campanello: non una finestra, una chiamata (#citofono). */
     return squilloMarkup(f);
@@ -5094,11 +5103,16 @@ function finestra() {
   } else if (f.tipo === "conferma") {
     dentro = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:40px">${esc(f.azione)}</div><div class="mu-sotto">${esc(t("Confermi?", "Confirm?"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="azione" data-mu-azione="${esc(f.azione)}" data-mu-confermata="1">${esc(t("Sì, vai", "Yes, go"))}</button></div></div>`;
+  } else if (f.tipo === "ingresso") {
+    dentro = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:34px">${esc(t("Bentornato", "Welcome back"))}</div><div class="mu-sotto">${esc(t("L'antifurto sta contando il tempo per disinserire", "The alarm is counting down the time to disarm"))}</div>
+      <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Chiudi", "Close"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="allarme" data-mu-modo="disarm" data-mu-area="${esc(f.area)}">${esc(t("Disinserisci", "Disarm"))}</button></div></div>`;
   } else if (f.tipo === "codice") {
     const titolo =
       f.scopo === "uscita" || f.scopo === "menu"
         ? t("Codice per uscire", "Code to exit")
-        : t("Codice dell'antifurto", "Alarm code");
+        : f.ingresso
+          ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm")
+          : t("Codice dell'antifurto", "Alarm code");
     dentro = `<div class="mu-fin-codice"><div class="mu-riga1"><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(titolo)}</div><div class="mu-puntini">${"●".repeat((f.scritto || "").length) || "&nbsp;"}</div>${f.errore ? `<div class="mu-stato" style="--acc:#e11d48">${esc(t("Codice sbagliato", "Wrong code"))}</div>` : ""}</div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
       <div class="mu-tasti">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"]
         .map(
@@ -5111,6 +5125,7 @@ function finestra() {
     {
       clima: ACCENTI.clima,
       codice: "#6366f1",
+      ingresso: "#f59e0b",
       tapparella: ACCENTI.tapparella,
       antifurto: "#10b981",
       lettura: "#f59e0b",
@@ -5118,6 +5133,7 @@ function finestra() {
       telecamera: "#2563eb",
       gruppo: "#ec4899",
       scelte: ACCENTI.azione,
+      pannelli: ACCENTO_DELLA_CHIAMATA,
     }[f.tipo] || ACCENTI.luce;
   return `<div class="mu-velo" data-mu-fa="fuori"><div class="mu-carta mu-accesa mu-finestra" style="--acc:${accento}">${dentro}</div></div>`;
 }
@@ -5129,7 +5145,10 @@ function apriFinestra(f) {
 function chiudiFinestra() {
   if (!state.finestra) return;
   if (state.finestra.tipo === "citofono") smettiDiSquillare();
-  state.finestra = null;
+  /* Una chiamata fra i pannelli in corso non si chiude con la finestra: si
+   * chiude riagganciando. Sotto un'altra finestra resta, e torna quando
+   * quella si chiude. */
+  state.finestra = citofonoDeiPannelli?.occupato ? { tipo: "chiamata", aperta: Date.now() } : null;
   disegna();
 }
 
@@ -6340,6 +6359,42 @@ function mettiLaPillola(nodo) {
   if (pillola && pillola.style.top !== `${sopra}px`) pillola.style.top = `${sopra}px`;
 }
 
+/* La riga della testa tiene le pillole che ci stanno: le altre vanno a capo,
+ * e la riga alta una pillola le nasconde. Ma a 800 punti con tante pagine una
+ * pillola ci stava a meta' — «1 lu» tagliata di lato — e quella andata a capo
+ * sporgeva sotto il bordo della testa. Una pillola o c'e' intera, o non c'e':
+ * nascosta resta al suo posto, cosi' le altre non si spostano. */
+function tieniLaRigaDellaTesta(nodo) {
+  const riga = nodo?.querySelector?.(".mu-riga-testa");
+  if (!riga?.getBoundingClientRect) return;
+  const bordo = riga.getBoundingClientRect();
+  for (const pillola of riga.children) {
+    const r = pillola.getBoundingClientRect();
+    const fuori =
+      r.width > 0 &&
+      (r.top < bordo.top - 0.5 ||
+        r.bottom > bordo.bottom + 0.5 ||
+        r.left < bordo.left - 0.5 ||
+        r.right > bordo.right + 0.5);
+    if (fuori && pillola.dataset.muFuori !== "1") pillola.dataset.muFuori = "1";
+    else if (!fuori && pillola.dataset.muFuori) delete pillola.dataset.muFuori;
+  }
+}
+
+/* L'orologio e' un bersaglio per il dito, anche se il tocco lo legge il
+ * documento. Il browser del telefono sposta un tocco largo sull'elemento
+ * «toccabile» piu' vicino, e l'orologio, senza un ascoltatore suo, per lui
+ * non lo era: il pollice posato appena sotto le cifre finiva sulle linguette
+ * delle pagine, che sul telefono stanno subito sotto, e il config non si
+ * apriva. Un ascoltatore vuoto basta a dirgli che li' si tocca. */
+function orologioToccabile(nodo) {
+  for (const ora of nodo?.querySelectorAll?.("[data-mu-orologio]") || []) {
+    if (ora.__dmToccabile) continue;
+    ora.__dmToccabile = true;
+    ora.addEventListener?.("click", () => {});
+  }
+}
+
 /* Spento il pannello lo schermo torna del sistema, e i sensori si fermano. */
 function restituisciLoSchermo() {
   root.clearTimeout?.(luce.timer);
@@ -6410,14 +6465,18 @@ function misura(nodo, muro) {
  *
  * «Sfrutta al massimo lo spazio che c'e' a sinistra: da un 4 pollici a un 15
  * gli spazi aumentano di tanto. Mantieni il nome scritto fin dove possibile,
- * poi diventano icone.» Quattro gradini, dal piu' largo: tutti i nomi; il
+ * poi diventano icone.» Cinque gradini, dal piu' largo: tutti i nomi; tutti
+ * i nomi con le linguette strette (`mu-fitte`); il
  * nome solo della pagina aperta (`mu-molte`); solo i disegni (`mu-icone`);
  * i disegni stretti uno all'altro (`mu-minime`), per il NSPanel da 4 pollici
  * dove il nome intero della stanza e l'ora piena non ci stavano. Si
  * prova dal primo e ci si ferma al primo che ci sta: la fila si stringe nello
  * spazio fra il titolo e l'ora, e se il contenuto e' piu' largo di lei non ci
  * sta. */
-const GRADINI_DELLE_LINGUETTE = ["", "mu-molte", "mu-icone", "mu-minime"];
+/* `mu-fitte` prima di tutto: le linguette si stringono e tengono il nome.
+ * Su un 15 pollici con cinque pagine mancavano una ventina di pixel, e
+ * passavano alle icone con mezza testa vuota. */
+const GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-minime"];
 /* L'ultima misura, e di cosa. Misurare vuol dire far ricalcolare al browser
  * la pagina intera, fino a tre volte: su un pannello da quattro pollici era
  * un pezzo grosso di ogni ridisegno, e a ogni giro — l'ora che cambia, una
@@ -6490,19 +6549,28 @@ function adattaLeLinguette(nodo) {
     return;
   }
   linguette.minimo = "";
-  if (nome) {
+  /* Il posto del nome e' quello del suo testo intero, misurato col carattere
+   * che ha adesso: la testa stretta lo rimpicciolisce, e un minimo preso
+   * prima restava piu' largo del nome di una quindicina di pixel — quelli che
+   * sul NSPanel spingevano l'ora fuori dalla testa. */
+  const tienIlNome = () => {
+    if (!nome) return;
     const massimo = Number.parseFloat(getComputedStyle(nome).maxWidth);
     const testo = larghezzaDelTesto(nome);
     const pieno = Number.isFinite(massimo) ? Math.min(testo, massimo) : testo;
     linguette.minimo = `${Math.ceil(pieno)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette.minimo);
-  }
+  };
+  tienIlNome();
   linguette.chiave = chiave;
   for (const gradino of GRADINI_DELLE_LINGUETTE) {
     fila.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
     if (gradino) fila.classList.add(gradino);
     /* All'ultimo gradino si stringono anche gli spazi della testa. */
-    classeSeCambia(testa, "mu-stretta", gradino === "mu-minime");
+    const stretta = gradino === "mu-minime";
+    const cambia = stretta !== testa.classList.contains("mu-stretta");
+    classeSeCambia(testa, "mu-stretta", stretta);
+    if (cambia) tienIlNome();
     linguette.gradino = gradino;
     if (testa.scrollWidth <= testa.clientWidth + 1) break;
   }
@@ -6518,6 +6586,10 @@ function adattaLeLinguette(nodo) {
 /** Ridisegna il tablet: o lo spegne, se non deve esserci. */
 export function disegna() {
   if (!doc?.body) return;
+  /* Il citofono fra i pannelli segue l'interruttore: acceso o spento appena
+   * il config cambia, fuori da questo giro (spegnerlo ridisegna). */
+  if (citofonoAcceso() !== Boolean(citofonoDeiPannelli?.acceso))
+    root.queueMicrotask?.(tieniIlCitofonoDelMuro);
   const muro = state.muro;
   if (
     !muro?.attiva ||
@@ -6602,6 +6674,8 @@ export function disegna() {
     }
   }
   adattaLeLinguette(nodo);
+  tieniLaRigaDellaTesta(nodo);
+  orologioToccabile(nodo);
   mettiLaPillola(nodo);
   mettiILoghiDelleRadio(nodo);
   battitoDellaMusica();
@@ -6895,7 +6969,11 @@ function allarme(modo, codice = "", area = "") {
   /* Con piu' aree il tasto dice la sua; un'area che la pagina non mostra
    * non si comanda da qui. */
   const sue = areeDellaPagina(pagina).map((a) => a.entita);
-  const centrale = area && sue.includes(area) ? area : centraleDelMuro(pagina);
+  /* Il tastierino dell'ingresso dice lui quale centrale: puo' non essere
+   * quella della pagina aperta. */
+  const dallIngresso = area && state.finestra?.ingresso === area;
+  const centrale =
+    area && (sue.includes(area) || dallIngresso) ? area : centraleDelMuro(pagina);
   const s = stato(centrale);
   /* Un tasto scritto a mano chiama la sua entita', col suo codice se ne ha
    * uno: lo stesso giro della plancia (antifurto-su-misura.js). */
@@ -7034,7 +7112,12 @@ function onClick(event) {
       /* «Tutta tasto»: il tocco accende e spegne, su ogni pannello. La
        * finestra della luce si apre col dito tenuto (`onPointerDown`). */
       alterna(entita, "light", "toggle", undefined, bersaglio);
-    } else if (entita && bersaglio.querySelector?.('[data-mu-fa="interruttore"]'))
+    } else if (entita && bersaglio.classList?.contains?.("mu-luce-a"))
+      /* Una presa nella tessera della luce: la tessera nuova e' tutta tasto e
+       * non ha piu' l'interruttore dentro — il tocco non faceva niente. Si
+       * accende e si spegne come la luce, e cambia colore subito. */
+      alterna(entita, dominio(entita) || "switch", "toggle", undefined, bersaglio);
+    else if (entita && bersaglio.querySelector?.('[data-mu-fa="interruttore"]'))
       /* Una presa nella card della luce: non ha una finestra sua, il tocco
        * la accende e la spegne. */
       comanda(dominio(entita), "toggle", { entity_id: entita });
@@ -7063,6 +7146,28 @@ function onClick(event) {
       return;
     case "citofono-silenzia":
       silenzia();
+      return;
+    case "citofono-pannelli":
+      apriFinestra({ tipo: "pannelli" });
+      return;
+    case "chiama-pannello":
+      ilCitofono()
+        .chiama(bersaglio.dataset.muChi || "")
+        .catch(() => {});
+      return;
+    case "chiamata-rispondi":
+      ilCitofono()
+        .rispondi()
+        .catch(() => {});
+      return;
+    case "chiamata-rifiuta":
+      ilCitofono().rifiuta();
+      return;
+    case "chiamata-riaggancia":
+      ilCitofono().riaggancia();
+      return;
+    case "chiamata-muto":
+      ilCitofono().muto();
       return;
     case "citofono-parla":
       parla().catch(() => {});
@@ -7821,6 +7926,155 @@ function vaARiposo() {
   state.cambioAlRiposo = cambioDelRisveglio(state.muro, allStates());
 }
 
+/* ── il citofono fra i pannelli ────────────────────────────────────────────
+ *
+ * «Dal pannello della cucina chiamo quello della camera.» Col «Citofono fra
+ * i pannelli» acceso il pannello si mette in ascolto sul centralino (il
+ * ponte, `il-citofono.js`), che sa quali altri pannelli sono accesi; in testa
+ * compare il tasto 📞, e una chiamata in arrivo sveglia lo schermo e suona.
+ * La voce va dritta da tablet a tablet (`il-citofono-fra-i-pannelli.js`). */
+const ACCENTO_DELLA_CHIAMATA = "#16a34a";
+let citofonoDeiPannelli = null;
+
+const citofonoAcceso = () =>
+  Boolean(state.muro?.attiva && state.muro?.citofonoFraIPannelli && state.premium === true);
+
+function ilCitofono() {
+  citofonoDeiPannelli ||= ilCitofonoDelPannello(quandoCambiaLaChiamata);
+  return citofonoDeiPannelli;
+}
+
+function tieniIlCitofonoDelMuro() {
+  const acceso = citofonoAcceso();
+  if (!acceso && !citofonoDeiPannelli) return;
+  ilCitofono();
+  tieniIlCitofono(acceso);
+}
+
+function quandoCambiaLaChiamata(citofono) {
+  const c = citofono.chiamata;
+  const ora = c?.stato || "";
+  const prima = state.statoDellaChiamata || "";
+  state.statoDellaChiamata = ora;
+  if (ora === "squilla" && prima !== "squilla") {
+    state.riposo = false;
+    state.toccato = Date.now();
+    svegliaLoSchermo();
+    suonaIlSuono("classico", 70);
+  } else if (prima === "squilla" && ora !== "squilla") fermaIlCampanello();
+  if (ora === "in-linea" && !state.tempoDellaChiamata)
+    state.tempoDellaChiamata = root.setInterval?.(scandisciLaChiamata, 1000) || 0;
+  if (ora !== "in-linea" && state.tempoDellaChiamata) {
+    root.clearInterval?.(state.tempoDellaChiamata);
+    state.tempoDellaChiamata = 0;
+  }
+  if (c) {
+    if (state.finestra?.tipo !== "chiamata") {
+      /* La chiamata passa sopra le altre finestre; il campanello della
+       * porta che stava squillando smette. */
+      if (state.finestra?.tipo === "citofono") smettiDiSquillare();
+      state.finestra = { tipo: "chiamata", aperta: Date.now() };
+    }
+  } else if (state.finestra?.tipo === "chiamata") state.finestra = null;
+  disegna();
+}
+
+/* Il conto della chiamata in linea, nel suo posto, senza ridisegnare. */
+function scandisciLaChiamata() {
+  const c = citofonoDeiPannelli?.chiamata;
+  if (c?.stato !== "in-linea") return;
+  const nodo = doc?.getElementById(ID);
+  for (const tempo of nodo?.querySelectorAll?.("[data-mu-chiamata-tempo]") || [])
+    tempo.textContent = durataDellaChiamata(Date.now() - c.dal);
+}
+
+/* La cornetta: `giu` e' quella di «Riaggancia». */
+function cornetta(misura = 24, giu = false) {
+  return `<svg width="${misura}" height="${misura}" viewBox="0 0 24 24" aria-hidden="true"${giu ? ' style="transform:rotate(135deg)"' : ""}><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>`;
+}
+
+function microfonoMarkup(misura = 24, spento = false) {
+  return `<svg width="${misura}" height="${misura}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>${spento ? '<path d="M4 4l16 16"/>' : ""}</svg>`;
+}
+
+function tastoDelCitofono() {
+  if (!citofonoAcceso() || !citofonoDeiPannelli?.acceso) return "";
+  const altri = citofonoDeiPannelli.altri.length;
+  return `<button type="button" class="mu-tondo mu-citofono-tasto${altri ? "" : " solo"}" style="--acc:${ACCENTO_DELLA_CHIAMATA}" data-mu-fa="citofono-pannelli" aria-label="${esc(t("Chiama un pannello", "Call a panel"))}">${cornetta(26)}</button>`;
+}
+
+function pannelliMarkup() {
+  const altri = citofonoDeiPannelli?.altri || [];
+  const elenco = altri.length
+    ? altri
+        .map(
+          (uno) =>
+            `<button type="button" class="mu-carta mu-pannello-riga" data-mu-fa="chiama-pannello" data-mu-chi="${esc(uno.chi)}"><span class="mu-chip mu-acc" style="--c:48px">${disegno("pannello", 26, `pan-${uno.chi}`)}</span><div class="mu-nome"><div class="mu-n">${esc(uno.nome || t("Pannello", "Panel"))}</div><div class="mu-sotto">${esc(t("Tocca per chiamare", "Tap to call"))}</div></div><span class="mu-pannello-chiama">${cornetta(22)}</span></button>`,
+        )
+        .join("")
+    : `<div class="mu-sotto mu-pannelli-vuoto">${esc(t("Nessun altro pannello acceso adesso. Accendi il «Citofono fra i pannelli» anche sugli altri tablet.", "No other panel is on right now. Turn on “Intercom between panels” on the other tablets too."))}</div>`;
+  return `<div class="mu-fin-clima mu-fin-pannelli">
+      <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:52px">${cornetta(28)}</span><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(t("Chiama un pannello", "Call a panel"))}</div><div class="mu-sotto">${esc(t("Gli altri pannelli di casa", "The other panels in the house"))}</div></div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
+      <div class="mu-pannelli-elenco">${elenco}</div></div>`;
+}
+
+function perCheEFinita(c) {
+  if (c.perche === "nessuna-risposta")
+    return c.entrante ? t("Chiamata persa", "Missed call") : t("Non risponde", "No answer");
+  if (c.perche === "occupato") return t("Occupato", "Busy");
+  if (c.perche === "rifiutata")
+    return c.entrante ? t("Chiamata rifiutata", "Call declined") : t("Non può rispondere", "Can't answer");
+  if (c.perche === "errore") return t("Linea caduta", "Call dropped");
+  return t("Chiamata finita", "Call ended");
+}
+
+function chiamataMarkup() {
+  const c = citofonoDeiPannelli?.chiamata;
+  if (!c) return "";
+  const nome = esc(c.con?.nome || t("Pannello", "Panel"));
+  const stato = c.stato;
+  const sotto =
+    stato === "squilla"
+      ? t("Ti sta chiamando", "Is calling you")
+      : stato === "chiamo"
+        ? t("Sto chiamando…", "Calling…")
+        : stato === "collego"
+          ? t("Collego…", "Connecting…")
+          : stato === "in-linea"
+            ? ""
+            : perCheEFinita(c);
+  const tempo =
+    stato === "in-linea"
+      ? `<div class="mu-ch-tempo mu-osw" data-mu-chiamata-tempo>${esc(durataDellaChiamata(Date.now() - c.dal))}</div>`
+      : "";
+  const tasto = (fa, classe, icona, testo, extra = "") =>
+    `<button type="button" class="mu-ch-tasto ${classe}" data-mu-fa="${fa}"${extra}><span>${icona}</span><b>${esc(testo)}</b></button>`;
+  const tasti =
+    stato === "squilla"
+      ? tasto("chiamata-rifiuta", "rosso", cornetta(34, true), t("Rifiuta", "Decline")) +
+        tasto("chiamata-rispondi", "verde", cornetta(34), t("Rispondi", "Answer"))
+      : stato === "in-linea"
+        ? tasto(
+            "chiamata-muto",
+            c.muto ? "muto si" : "muto",
+            microfonoMarkup(30, c.muto),
+            c.muto ? t("Microfono spento", "Microphone off") : t("Muto", "Mute"),
+            ` aria-pressed="${Boolean(c.muto)}"`,
+          ) + tasto("chiamata-riaggancia", "rosso", cornetta(34, true), t("Riaggancia", "Hang up"))
+        : stato === "finita"
+          ? ""
+          : tasto("chiamata-riaggancia", "rosso", cornetta(34, true), t("Riaggancia", "Hang up"));
+  const onde = stato === "squilla" || stato === "chiamo";
+  return `<div class="mu-chiamata ${esc(stato)}" style="--acc:${stato === "finita" ? "#64748b" : ACCENTO_DELLA_CHIAMATA}" role="dialog" aria-label="${nome}">
+    <div class="mu-ch-centro">
+      <span class="mu-ch-viso">${onde ? `<i class="onda o2"></i><i class="onda o1"></i>` : ""}${disegno("pannello", 92, "ch-viso")}</span>
+      <div class="mu-ch-nome mu-osw">${nome}</div>
+      ${sotto ? `<div class="mu-ch-sotto">${esc(sotto)}</div>` : ""}${tempo}
+    </div>
+    <div class="mu-ch-tasti">${tasti}</div>
+  </div>`;
+}
+
 /* ── il campanello ─────────────────────────────────────────────────────────
  *
  * «Quando suona il campanello il pannello si sveglia e mostra la telecamera
@@ -8222,6 +8476,51 @@ function avvisoGrande() {
     <div class="mu-avg-tit">${esc(titolo)}</div>
     <div class="mu-avg-tasti">${tasti}<button type="button" class="mu-avg-tasto" data-mu-fa="avviso-visto" data-mu-avviso="${esc(a.chiave)}">${esc(t("Ho visto", "Got it"))}</button></div>
   </div>`;
+}
+
+/* «Tastierino all'ingresso»: la centrale comincia a contare il tempo per
+ * disinserire, e il pannello si sveglia col tastierino aperto — o, se la
+ * centrale non chiede il codice, col tasto «Disinserisci». Si chiude da solo
+ * quando l'antifurto e' disinserito (o inserito di nuovo). */
+function tastierinoAllIngresso() {
+  const muro = state.muro;
+  const visti = (state.vistiAllIngresso ||= new Map());
+  if (!muro?.attiva || !muro.tastierinoAllIngresso) {
+    visti.clear();
+    return;
+  }
+  const centrali = [
+    ...new Set(
+      [
+        ...(muro.pagine || []).flatMap((p) => areeDellaPagina(p).map((a) => a.entita)),
+        ...(state.fonte?.centrali || []),
+      ].filter(Boolean),
+    ),
+  ];
+  for (const id of centrali) {
+    const s = stato(id);
+    const ora = String(s?.state || "");
+    const prima = visti.get(id);
+    visti.set(id, ora);
+    const f = state.finestra;
+    if (f?.ingresso === id && !ilTastierinoResta(ora)) {
+      chiudiFinestra();
+      continue;
+    }
+    if (!ilTastierinoSiApre(prima, ora)) continue;
+    state.riposo = false;
+    tocco();
+    if (alarmCodeNeeded(s, ALARM_DISARM.service))
+      apriFinestra({
+        tipo: "codice",
+        scopo: "allarme",
+        modo: "disarm",
+        area: id,
+        ingresso: id,
+        scritto: "",
+      });
+    else apriFinestra({ tipo: "ingresso", area: id, ingresso: id });
+  }
 }
 
 function svegliaSeServe(event) {
@@ -8666,6 +8965,8 @@ ${MURO} .mu-fitta .mu-comandi{gap:8px}
 ${MURO} .mu-fitta .mu-seg>button{height:52px;font-size:14px;gap:4px;padding:0 4px}
 ${MURO} .mu-fitta .mu-osw,${MURO} .mu-fitta .mu-tessera.grande .mu-osw{font-size:28px}
 ${MURO} .mu-pagine.mu-molte button{padding:10px 12px}
+${MURO} .mu-pagine.mu-fitte{gap:2px}
+${MURO} .mu-pagine.mu-fitte button{padding:10px 10px;gap:6px}
 ${MURO} .mu-pag-ambienti,${MURO} .mu-pag-telecamere,${MURO} .mu-pag-energia,${MURO} .mu-pag-tapparelle{grid-template-rows:auto 1fr}
 ${MURO} .mu-ambiente .mu-target{margin-top:auto;flex-wrap:wrap}
 ${MURO} .mu-cam{padding:8px}
@@ -9151,6 +9452,48 @@ ${MURO}[data-compatto="1"] .mu-sq-mini{position:absolute;right:8px;bottom:8px;di
 ${MURO}[data-compatto="1"] .mu-sq-mini span{display:grid;justify-items:center;gap:2px;padding:3px;border-radius:9px;background:#000a;color:#fff;font:800 10px Inter,sans-serif}
 ${MURO}[data-compatto="1"] .mu-sq-mini img,${MURO}[data-compatto="1"] .mu-sq-mini .mu-sq-senza{position:static;width:52px;height:32px;border-radius:6px;object-fit:cover}
 @media (prefers-reduced-motion:reduce){${MURO} .mu-sq-campana .onda,${MURO} .mu-squillo.squilla .mu-sq-campana>svg{animation:none}}
+/* Il citofono fra i pannelli: il tasto in testa, l'elenco dei pannelli, e
+ * la chiamata a tutto schermo — il viso del pannello in mezzo con le onde
+ * finche' squilla, i tasti grandi tondi sotto, come su un telefono. */
+${MURO} .mu-citofono-tasto{margin-left:auto;width:58px;height:58px;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+${MURO} .mu-citofono-tasto.solo{color:var(--text-dim);background:color-mix(in srgb,var(--text) 5%,var(--card-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent)}
+${MURO} .mu-pagine+.mu-citofono-tasto{margin-left:16px}
+${MURO} .mu-citofono-tasto+.mu-ora{margin-left:18px}
+${MURO}[data-compatto="1"] .mu-citofono-tasto{width:44px;height:44px}
+${MURO}[data-compatto="1"] .mu-citofono-tasto svg{width:20px;height:20px}
+${MURO} .mu-pannelli-elenco{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto}
+${MURO} .mu-pannello-riga{display:flex;align-items:center;gap:14px;padding:14px 16px;text-align:left;width:100%;cursor:pointer}
+${MURO} .mu-pannello-riga .mu-nome{flex:1;min-width:0}
+${MURO} .mu-pannello-chiama{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;background:var(--acc);box-shadow:0 8px 20px -8px var(--acc)}
+${MURO} .mu-pannelli-vuoto{padding:18px 4px;line-height:1.45;font-size:16px}
+${MURO} .mu-chiamata{position:absolute;inset:0;z-index:56;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:56px;padding:28px;
+  background:radial-gradient(70% 60% at 50% 30%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),var(--bg-sculpted)}
+${MURO} .mu-ch-centro{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+${MURO} .mu-ch-viso{position:relative;width:148px;height:148px;border-radius:50%;display:grid;place-items:center;margin-bottom:18px;
+  background:color-mix(in srgb,var(--acc) 16%,var(--card-bg));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 50%,transparent),0 24px 60px -30px var(--acc)}
+${MURO} .mu-ch-viso .onda{position:absolute;inset:-14px;border-radius:50%;border:3px solid var(--acc);opacity:.5;pointer-events:none;animation:muChOnda 1.6s ease-out infinite}
+${MURO} .mu-ch-viso .onda.o2{inset:-34px;opacity:.22;animation-delay:.4s}
+@keyframes muChOnda{0%{transform:scale(.9);opacity:.6}100%{transform:scale(1.12);opacity:0}}
+${MURO} .mu-ch-nome{font-size:54px;line-height:1.05;letter-spacing:.02em;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+${MURO} .mu-ch-sotto{font-size:20px;font-weight:800;color:var(--text-dim)}
+${MURO} .mu-chiamata.finita .mu-ch-sotto{color:var(--text);font-size:24px}
+${MURO} .mu-ch-tempo{font-size:34px;color:var(--acc);font-variant-numeric:tabular-nums}
+${MURO} .mu-ch-tasti{display:flex;gap:72px;min-height:130px}
+${MURO} .mu-ch-tasto{display:flex;flex-direction:column;align-items:center;gap:12px;border:0;background:none;color:var(--text);font:800 17px Inter,sans-serif;cursor:pointer}
+${MURO} .mu-ch-tasto>span{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;color:#fff}
+${MURO} .mu-ch-tasto.verde>span{background:#16a34a;box-shadow:0 14px 34px -12px #16a34a}
+${MURO} .mu-ch-tasto.rosso>span{background:#dc2626;box-shadow:0 14px 34px -12px #dc2626}
+${MURO} .mu-ch-tasto.muto>span{color:var(--text);background:color-mix(in srgb,var(--text) 8%,var(--card-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 16%,transparent)}
+${MURO} .mu-ch-tasto.muto.si>span{color:#1f2937;background:#f8fafc}
+${MURO} .mu-chiamata.squilla .mu-ch-tasto.verde>span{animation:muChBatte 1.2s ease-in-out infinite}
+@keyframes muChBatte{50%{transform:scale(1.07)}}
+${MURO}[data-compatto="1"] .mu-chiamata{gap:28px;padding:16px}
+${MURO}[data-compatto="1"] .mu-ch-viso{width:96px;height:96px;margin-bottom:8px}
+${MURO}[data-compatto="1"] .mu-ch-viso .dm-oggetto{width:62px!important;height:62px!important}
+${MURO}[data-compatto="1"] .mu-ch-nome{font-size:36px}
+${MURO}[data-compatto="1"] .mu-ch-tasti{gap:44px;min-height:100px}
+${MURO}[data-compatto="1"] .mu-ch-tasto>span{width:72px;height:72px}
+@media (prefers-reduced-motion:reduce){${MURO} .mu-ch-viso .onda,${MURO} .mu-chiamata.squilla .mu-ch-tasto.verde>span{animation:none}}
 ${MURO}[data-compatto="1"] .mu-avviso-grande{gap:10px;padding:14px}
 /* La pillola di chi ha acceso lo schermo: due secondi, in alto al centro
  * sotto la testa (mettiLaPillola), sopra le card ma sotto gli avvisi
@@ -9376,6 +9719,7 @@ ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa{display:flex;flex:1 1 
  * va alla riga, che dice qualcosa, e il nome della pagina e' gia' il titolo. */
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-testa:has(.mu-riga-testa .mu-pill) .mu-pagine button>span{display:none}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-pill{height:40px;gap:8px;flex:none}
+${MURO} .mu-riga-testa>[data-mu-fuori]{visibility:hidden}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip{--c:30px}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa .mu-chip .dm-oggetto{width:18px!important;height:18px!important}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-riga-testa b{font-size:17px;font-weight:800;display:block;line-height:1}
@@ -9997,6 +10341,7 @@ function controllaLOrecchio() {
   if (adesso - orecchio.controllato < 10000) return;
   orecchio.controllato = adesso;
   if (state.muro?.attiva) ascoltaLaFonte();
+  tieniIlCitofonoDelMuro();
 }
 
 export function installPlanciaAMuro() {
@@ -10029,6 +10374,7 @@ export function installPlanciaAMuro() {
     suonaIlCampanello(event);
     guardaGliAvvisi(event);
     svegliaSeServe(event);
+    tastierinoAllIngresso();
     confermaLeAttese(event);
     /* Un mazzetto che non tocca niente di quello che si vede non ridisegna:
      * su un tablet economico la casa che parla di continuo si sente. */

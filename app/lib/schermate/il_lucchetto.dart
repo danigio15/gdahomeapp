@@ -262,7 +262,7 @@ class _SchermataDelLucchettoState extends State<SchermataDelLucchetto> {
                     ),
                   ),
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
+                const FiloFraLeRighe(),
                 SwitchListTile(
                   value: _lucchetto.alRitorno,
                   onChanged: (acceso) => _accendi(
@@ -299,7 +299,7 @@ class _SchermataDelLucchettoState extends State<SchermataDelLucchetto> {
                   quandoCambia: (acceso) =>
                       _cambia(_lucchetto.con(conIlVolto: acceso)),
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
+                const FiloFraLeRighe(),
                 _ConCosa(
                   quale: ComeRiconosce.impronta,
                   acceso: _lucchetto.conLImpronta,
@@ -339,8 +339,7 @@ class _SchermataDelLucchettoState extends State<SchermataDelLucchetto> {
             child: Column(
               children: [
                 for (final quale in PrimaDi.values) ...[
-                  if (quale != PrimaDi.values.first)
-                    const Divider(height: 1, indent: 16, endIndent: 16),
+                  if (quale != PrimaDi.values.first) const FiloFraLeRighe(),
                   CheckboxListTile(
                     value: _lucchetto.prima.contains(quale),
                     onChanged: (acceso) => _accendi(

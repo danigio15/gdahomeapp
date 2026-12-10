@@ -16,7 +16,8 @@ enum ChiaviDelleNotifiche {
 
   /// Il prefisso della squadra (`ABCDE12345.`), come lo vede il portachiavi:
   /// un elemento di prova finisce nel gruppo dell'app, che comincia con lui.
-  private static func prefisso() -> String? {
+  /// Lo usa anche il widget (`IlPonteDelloSchermo.swift`), per il suo gruppo.
+  static func prefisso() -> String? {
     let prova: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: "gdahome.prefisso",

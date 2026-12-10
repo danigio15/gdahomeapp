@@ -36,6 +36,9 @@ final class LOrologio: NSObject, WCSessionDelegate {
       .setMethodCallHandler { [weak self] chiamata, risposta in
         if chiamata.method == "aggiorna" {
           self?.manda()
+          /* Lo stesso colpetto ridisegna il widget della casa, quando c'e'
+           * (`LaCasaSulloSchermo/NellApp/IlPonteDelloSchermo.swift`). */
+          NotificationCenter.default.post(name: Notification.Name("gdahome.schermo.aggiorna"), object: nil)
           risposta(nil)
         } else {
           risposta(FlutterMethodNotImplemented)

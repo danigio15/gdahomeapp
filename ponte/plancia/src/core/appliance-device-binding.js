@@ -698,7 +698,12 @@ const INTERACTIVE = new Set([
   "input_boolean",
   "light",
   "fan",
+  /* Uno script o una scena non sono accesi o spenti: si avviano. */
+  "input_button",
+  "script",
+  "scene",
 ]);
+const SI_AVVIA = new Set(["button", "input_button", "script", "scene"]);
 
 function readableName(entity, states) {
   const own = clean(entity.name);
@@ -720,10 +725,19 @@ function readableValue(entity, states, locale) {
   const number = Number.parseFloat(raw.replace(",", "."));
   if (Number.isFinite(number) && /^-?\d+([.,]\d+)?$/.test(raw))
     return { value: `${raw}${unit ? ` ${unit}` : ""}`, numeric: true, on: false };
+  /* Un oblo' o uno sportello non e' acceso o spento: e' aperto o chiuso. */
+  const apertura = /^(door|window|opening|garage_door)$/i.test(
+    clean(state.attributes?.device_class) || clean(entity.device_class),
+  );
   if (/^(on|off)$/i.test(raw))
     return {
-      value:
-        raw.toLowerCase() === "on" ? pick("Acceso", "On", locale) : pick("Spento", "Off", locale),
+      value: apertura
+        ? raw.toLowerCase() === "on"
+          ? pick("Aperto", "Open", locale)
+          : pick("Chiuso", "Closed", locale)
+        : raw.toLowerCase() === "on"
+          ? pick("Acceso", "On", locale)
+          : pick("Spento", "Off", locale),
       numeric: false,
       on: raw.toLowerCase() === "on",
     };
@@ -781,7 +795,7 @@ export function deviceEntityGroups(
           step: attributes.step,
           current: clean(states?.[id]?.state),
         };
-      else if (domain === "button") row.control = { kind: "press" };
+      else if (SI_AVVIA.has(domain)) row.control = { kind: "press" };
       else row.control = { kind: "toggle", on };
     }
     if (entity.category === "diagnostic") groups.diagnostics.push(row);

@@ -37,6 +37,7 @@ import 'schermate/aggiungi_casa.dart';
 import 'schermate/caricamento.dart';
 import 'schermate/di_chi_e.dart';
 import 'schermate/home.dart';
+import 'schermate/l_antifurto.dart';
 import 'schermate/le_case.dart';
 import 'schermate/misure.dart';
 import 'schermate/navigatore_qui/qui.dart' as navigatore;
@@ -728,6 +729,9 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Misure.io.accendi();
+    /* La stessa guardia per i tasti delle notifiche che la chiedono
+     * («Disinserisci» di «Stai entrando»). */
+    guardiaDeiTasti = _guardia;
     /* Gia' lette da `main`, di solito: allora non si rileggono, e il
      * lucchetto si decide subito. */
     _caricate = _impostazioni.caricate
@@ -800,6 +804,8 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
             ?.showSnackBar(SnackBar(content: Text(spiegazione)));
       case InvitoDalLink(:final invito):
         await _collegaDalLink(invito);
+      case ApriLAntifurto():
+        await _apriLAntifurto();
       case RitornoDaWhoop(:final link):
         /* Il collegamento WHOOP controlla lo `state`: un ritorno che non
          * ha chiesto lui non collega niente. */
@@ -808,6 +814,27 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
         ScaffoldMessenger.maybeOf(context)
             ?.showSnackBar(SnackBar(content: Text(esito.spiegazione)));
     }
+  }
+
+  /// La pagina «Antifurto», dalla piastrella, dalla scorciatoia o dal
+  /// comando dell'iPhone. Senza nessuna casa, non c'e' niente da aprire.
+  Future<void> _apriLAntifurto() async {
+    if (_collegamento.casa == null) return;
+    final pagine = Navigator.of(context);
+    final prima = _paginaDelLink;
+    if (prima != null && prima.isActive) {
+      pagine.popUntil((una) => identical(una, prima));
+      pagine.pop();
+    }
+    final pagina = MaterialPageRoute<void>(
+      builder: (_) => SchermataDellAntifurto(
+        casa: LaCasaDelCollegamento(_collegamento),
+        guardia: _guardia,
+      ),
+    );
+    _paginaDelLink = pagina;
+    await pagine.push(pagina);
+    if (identical(_paginaDelLink, pagina)) _paginaDelLink = null;
   }
 
   Future<void> _collegaDalLink(Invito invito) async {

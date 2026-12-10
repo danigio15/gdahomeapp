@@ -73,6 +73,7 @@ const SCHEDA_DELLA_CASELLA = Object.freeze({
   cd_centrale_scelta: "sez4",
   cd_antifurto_modi: "sez4",
   cd_testi_sicurezza: "sez4",
+  cd_modi_della_casa: "sez4",
   cd_feste: "feste",
   /* La plancia a muro, riposo compreso (lo stile, le foto, la notte). */
   cd_muro: "muro",

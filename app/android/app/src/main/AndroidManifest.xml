@@ -145,6 +145,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="gdahome" android:host="whoop" />
             </intent-filter>
+            <!-- La pagina dell'antifurto, `gdahome://antifurto`: la aprono la
+                 piastrella delle impostazioni rapide e la scorciatoia
+                 sull'icona (`antifurto/LaPiastrellaDellAntifurto.kt`). Non
+                 BROWSABLE: una pagina web non ha motivo di aprirla. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="gdahome" android:host="antifurto" />
+            </intent-filter>
             <!-- Il link lo legge l'app, non il navigatore di Flutter: acceso,
                  Flutter lo spingerebbe come una pagina («/collega?…») che non
                  esiste. -->
@@ -206,6 +215,42 @@
                 <category android:name="androidx.car.app.category.IOT" />
             </intent-filter>
         </service>
+        <!-- La piastrella «Antifurto» delle impostazioni rapide: apre la
+             pagina dell'antifurto, dopo aver sbloccato il telefono. -->
+        <service
+            android:name=".antifurto.LaPiastrellaDellAntifurto"
+            android:exported="true"
+            android:icon="@drawable/piastrella_antifurto"
+            android:label="@string/antifurto_piastrella"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- Il widget della casa sulla schermata Home
+             (`schermo/LaCasaSulloSchermo.kt`): com'e' la casa e quattro
+             tasti. Legge la fotografia che l'app lascia per l'auto, e un
+             tasto parte per la stessa strada dei tasti in auto. -->
+        <receiver
+            android:name=".schermo.LaCasaSulloSchermo"
+            android:exported="false"
+            android:label="@string/schermo_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/schermo_casa" />
+        </receiver>
+        <!-- «Sei sicuro?» per i tasti del widget che la chiedono: una
+             finestrella sopra la schermata Home, senza l'app dietro. -->
+        <activity
+            android:name=".schermo.ConfermaSulloSchermo"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- L'orologio Wear OS: il telefono risponde ai tocchi dal polso anche
              con l'app chiusa. Il percorso e' lo stesso dell'orologio
              (`android/orologio`); vedi docs/OROLOGIO.md. -->
@@ -271,6 +316,12 @@
         <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
+        <!-- «Chiama» dalla notifica dell'antifurto: apre il telefono col
+             numero scritto, senza chiamare da solo (niente CALL_PHONE). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="tel" />
         </intent>
     </queries>
 </manifest>

@@ -112,6 +112,16 @@ async function fingiHomeAssistant(page) {
             success: true,
             result: cartelle[messaggio.media_content_id || ""],
           });
+        /* L'add-on copia la foto in config/www e risponde col suo /local: e'
+         * la strada della plancia dentro Home Assistant, dove una richiesta
+         * REST senza gettone non parte nemmeno (darebbe solo un 401). */
+        if (messaggio.type === "dashboardmodern/www/upload")
+          return this.manda({
+            id: messaggio.id,
+            type: "result",
+            success: true,
+            result: { path: `/local/dashboardmodern/${messaggio.filename}` },
+          });
         if (messaggio.type === "media_source/resolve_media")
           return this.manda({
             id: messaggio.id,
@@ -182,21 +192,21 @@ test.describe("foto dell'auto", () => {
     await foto.click();
 
     await expect(finestra).toHaveCount(0);
-    // In configurazione finisce l'indirizzo stabile dell'archivio, non quello
-    // firmato che sarebbe scaduto da solo.
+    // In configurazione finisce l'indirizzo stabile della copia in /local, non
+    // quello firmato che sarebbe scaduto da solo.
     await expect
       .poll(() =>
         page.evaluate(
           () => document.querySelector('[data-ev-photo="idle"] [data-ev-photo-input]')?.value || "",
         ),
       )
-      .toBe("/api/image/serve/abc123/original");
+      .toBe("/local/dashboardmodern/mia.png");
     // E la foto e' quella che la plancia mostra davvero.
     await expect
       .poll(() =>
         page.evaluate(() => document.getElementById("ev-mod-car-img")?.getAttribute("src") || ""),
       )
-      .toBe("/api/image/serve/abc123/original");
+      .toBe("/local/dashboardmodern/mia.png");
   });
 
   /* La cartella che Home Assistant non sa elencare.
@@ -263,33 +273,6 @@ test.describe("foto dell'auto", () => {
     await expect(finestra.locator('[data-status][data-kind="error"]')).not.toBeEmpty();
     await finestra.locator("[data-cancel]").click();
     await expect(finestra).toHaveCount(0);
-    await page.waitForTimeout(1500);
-    for (let i = 0; i < 8; i += 1) {
-      const stato = await page.evaluate(() => ({
-        pannelli: document.querySelectorAll("[data-ev-photos]").length,
-        accBody: document.querySelectorAll("#ed-body .ed-acc-body").length,
-        evSlot: document.querySelectorAll('#ed-body .ed-slot-in[data-ref^="dm.ev_"]').length,
-        img: document.getElementById("ev-mod-car-img")?.getAttribute("src") || null,
-      }));
-      console.log("TICK", i, JSON.stringify(stato));
-      await page.waitForTimeout(800);
-    }
-    console.log(
-      "DBG",
-      JSON.stringify(
-        await page.evaluate(() => ({
-          input:
-            document.querySelector('[data-ev-photo="idle"] [data-ev-photo-input]')?.value ?? null,
-          pannelli: document.querySelectorAll("[data-ev-photos]").length,
-          tab: document.querySelector(".ed-tab.active")?.dataset?.tab,
-          storage: Object.fromEntries(
-            Object.keys(localStorage)
-              .filter((k) => k.includes("ev_image") || k.includes("ev_cars"))
-              .map((k) => [k, localStorage.getItem(k)]),
-          ),
-        })),
-      ),
-    );
     await expect(campo).toHaveValue("/local/scritta-a-mano.png");
   });
 });

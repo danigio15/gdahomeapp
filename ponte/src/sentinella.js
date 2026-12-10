@@ -93,7 +93,7 @@ export const URGENZE = Object.freeze(["bassa", "normale", "urgente"]);
  * nome dell'evento e' anche la chiave del suo interruttore nelle impostazioni
  * di un telefono (`notifiche.js`). */
 export const CATEGORIE = Object.freeze({
-  urgenti: ["antifurto", "allarmi", "campanello", "blackout"],
+  urgenti: ["antifurto", "ingresso", "allarmi", "campanello", "blackout"],
   sicurezza: ["inserimenti", "uscito", "aperture", "movimento"],
   casa: ["elettrodomestici", "frigo", "pioggia", "animali"],
   persone: ["arrivi"],
@@ -358,6 +358,35 @@ export function paroleDellInserimento(stato, nome, chi = "") {
     en: {
       titolo: `${modo.emoji} Alarm · ${modo.en}`,
       testo: chi ? `${nome} · by ${chi}` : nome,
+    },
+  };
+}
+
+/* «Stai entrando»: la centrale conta il tempo per disinserire, prima di
+ * scattare. Il tempo che resta lo dicono solo certe centrali (Alarmo:
+ * `delay`, in secondi); le altre no, e allora la notifica vale tre minuti. */
+export const INGRESSO_SENZA_TEMPO = 3 * 60;
+
+/** I secondi che la centrale da' per disinserire, se li dice. */
+export function secondiDellIngresso(centrale) {
+  const detti = Number(centrale?.attributes?.delay);
+  return Number.isFinite(detti) && detti > 0 && detti <= 600 ? Math.round(detti) : null;
+}
+
+/** Le parole di «Stai entrando». */
+export function paroleDellIngresso(nome, secondi = null) {
+  return {
+    it: {
+      titolo: "🔑 Stai entrando: disinserisci",
+      testo: secondi
+        ? `${nome} · hai ${secondi} secondi prima che scatti`
+        : `${nome} · disinserisci prima che scatti`,
+    },
+    en: {
+      titolo: "🔑 Coming in: disarm",
+      testo: secondi
+        ? `${nome} · ${secondi} seconds before it goes off`
+        : `${nome} · disarm before it goes off`,
     },
   };
 }
@@ -1676,6 +1705,34 @@ export class Sentinella {
     });
   }
 
+  /* «Stai entrando»: il tasto per disinserire, che il telefono fa premere
+   * solo dopo il volto o l'impronta (`guardia`). Con la centrale che chiede
+   * il codice il tasto apre l'app, dove il codice si scrive. */
+  _stiEntrando({ id, nome, centrale }) {
+    const secondi = secondiDellIngresso(centrale);
+    const disinserisci = centrale.attributes?.code_format
+      ? { id: "disinserisci", parole: duePassi("Disinserisci", "Disarm"), apre: true }
+      : {
+          id: "disinserisci",
+          parole: duePassi("Disinserisci", "Disarm"),
+          guardia: true,
+          servizio: { dominio: "alarm_control_panel", servizio: "alarm_disarm", entita: [id] },
+        };
+    this._dici({
+      tipo: "ingresso",
+      urgenza: "urgente",
+      chiave: `ingresso:${id}`,
+      pausa: MINUTO,
+      entita: id,
+      /* La notifica vale quanto il tempo d'ingresso: dopo, o e' disinserito
+       * o e' scattato, e quella giusta e' un'altra. */
+      vale: (secondi ?? INGRESSO_SENZA_TEMPO) * 1000,
+      conta: secondi !== null,
+      parole: paroleDellIngresso(nomePulito(nome), secondi),
+      azioni: [disinserisci, tastoGuarda()],
+    });
+  }
+
   /* ─── Le regole che scattano subito ────────────────────────────────── */
 
   _regoleDelMomento(id, dopo, prima, vuotaPrima) {
@@ -1698,6 +1755,21 @@ export class Sentinella {
     /* L'antifurto scattato: la centrale vera. */
     if (dominio === "alarm_control_panel" && dopo.state === "triggered" && era !== "triggered") {
       this._antifurtoScattato({ id, nome, centrale: dopo });
+      return;
+    }
+
+    /* «Stai entrando»: la centrale ha cominciato a contare il tempo
+     * d'ingresso. Solo un cambio vero, da inserita: non tornando da «non
+     * disponibile», non dopo lo scattato. */
+    if (
+      dominio === "alarm_control_panel" &&
+      dopo.state === "pending" &&
+      prima &&
+      era !== "pending" &&
+      MODI_DELL_ANTIFURTO[era] &&
+      era !== "disarmed"
+    ) {
+      this._stiEntrando({ id, nome, centrale: dopo });
       return;
     }
 

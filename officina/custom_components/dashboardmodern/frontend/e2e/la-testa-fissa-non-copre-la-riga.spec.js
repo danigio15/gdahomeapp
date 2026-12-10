@@ -40,6 +40,7 @@ const misure = (page) =>
       testa: dove(testa),
       riga: dove(document.getElementById("dm-casa-fascia")),
       fondo: getComputedStyle(testa).backgroundImage,
+      tinta: getComputedStyle(testa).backgroundColor,
     };
   });
 
@@ -107,7 +108,18 @@ test("con la testa ferma la card resta al suo posto e la riga sotto il meteo si 
   expect(ferma.testa.alto, "la testa resta dov'era").toBe(prima.testa.alto);
   expect(ferma.riga.alto, "la riga resta dov'era").toBe(prima.riga.alto);
   expect(ferma.riga.alto, "e la testa non la copre").toBeGreaterThanOrEqual(ferma.testa.basso);
-  expect(ferma.fondo, "la card ha il suo fondo").toContain("gradient");
+  /* La card ha il suo fondo: la sfumatura di sempre o, col nuovo aspetto,
+   * la tinta piena della card. Mai trasparente. */
+  const piena = (tinta) => {
+    /* «rgb(r, g, b[, a])» o «color(srgb r g b[ / a])». */
+    if (/^color\(/.test(tinta)) return Number(tinta.split("/")[1] ?? 1) > 0.9;
+    const [, , , a = "1"] = tinta.match(/[\d.]+/g) || [];
+    return /^rgb/.test(tinta) && Number(a) > 0.9;
+  };
+  expect(
+    ferma.fondo.includes("gradient") || piena(ferma.tinta),
+    `la card ha il suo fondo (${ferma.fondo} / ${ferma.tinta})`,
+  ).toBe(true);
 
   /* Scorrendo resta ferma sotto l'orologio. */
   await page.evaluate(() => {

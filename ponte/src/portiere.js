@@ -95,6 +95,7 @@ import {
 } from "./cifra.js";
 import { CodiceSbagliato, TroppiTentativi } from "./abbinamento.js";
 import { PERCHE_LIMITE_DI_BASE, POLSO_ZEPP, TroppiDispositivi } from "./dispositivi.js";
+import { TELEFONI_PER_INVITO } from "./ospiti.js";
 import { impronta, stessoSegreto } from "./segreti.js";
 
 const CHIUSA_PER_REGOLA = 1008;
@@ -170,8 +171,11 @@ export class Portiere {
     /* Il codice della casa di prova (`casa-di-prova.js`), se c'e'. Di serie
      * nessuno: si entra solo col codice di tutti i giorni. */
     casaDiProva = null,
+    /* Gli inviti degli ospiti (`ospiti.js`), se ci sono. */
+    ospiti = null,
   }) {
     this.casaDiProva = casaDiProva;
+    this.ospiti = ospiti;
     this.soloInCasa = soloInCasa;
     this.versioneMinima = versioneMinima;
     this.ponte = ponte;
@@ -505,6 +509,8 @@ export class Portiere {
     const codici = [
       ...(vivo ? [{ codice: vivo.codice, prova: false }] : []),
       ...(prova ? [{ codice: prova.codice, prova: true }] : []),
+      /* E quelli degli ospiti: uno per invito aperto. */
+      ...this._gliInviti().map((uno) => ({ codice: uno.codice, prova: false, ospite: uno.id })),
     ];
     if (!codici.length) {
       this._no(presa, "nessun codice di abbinamento e' attivo", { motivo: MOTIVO.nessuno });
@@ -587,6 +593,7 @@ export class Portiere {
         da,
         codice: usato.codice,
         prova: usato.prova,
+        ospite: usato.ospite || "",
         pubbliche,
         tentativo,
         legata: Boolean(legame),
@@ -601,7 +608,7 @@ export class Portiere {
   async _laConferma(
     cifrata,
     testo,
-    { da, codice, prova = false, pubbliche, tentativo = null, legata = false },
+    { da, codice, prova = false, ospite = "", pubbliche, tentativo = null, legata = false },
   ) {
     let detto;
     try {
@@ -641,8 +648,17 @@ export class Portiere {
     /* Il telefono che questo codice riabbina, se e' il QR di uno gia' abbinato. */
     let riabbina = "";
     let finoA = null;
+    /* L'ospite che entra: di quale invito, a che nome, cosa puo'. */
+    let lOspite = null;
     try {
-      if (prova) {
+      if (ospite) {
+        /* L'invito di un ospite: come la casa di prova vale per piu'
+         * telefoni fino alla scadenza, ma non per piu' di quattro. */
+        const entra = this._chiEntraDaOspite(codice, ospite);
+        perChi = entra.utente;
+        finoA = entra.scadeIl;
+        lOspite = { invito: entra.id, nome: entra.nome, permessi: entra.permessi };
+      } else if (prova) {
         /* Il codice della casa di prova non si spende: vale per piu'
          * telefoni, fino alla sua scadenza. Il telefono si intesta
          * all'utente scelto nella console, e scade col codice. */
@@ -693,6 +709,7 @@ export class Portiere {
         proprietario: detto?.proprietario,
         utente: perChi,
         ...(finoA ? { finoA } : {}),
+        ...(lOspite ? { ospite: lOspite } : {}),
         /* Il QR di un telefono gia' abbinato: riprende il suo posto. */
         ...(riabbina ? { sostituisce: riabbina } : {}),
         /* La conferma si e' appena aperta con la chiave legata: questo
@@ -719,11 +736,13 @@ export class Portiere {
     const { dispositivo, segno, chiave } = abbinato;
     /* Il codice di tutti i giorni e' speso, e la sua attesa al centralino si
      * chiude; quella della casa di prova resta per il prossimo telefono. */
-    if (!prova) this.chiamata?.chiudiLAbbinamento();
+    if (!prova && !lOspite) this.chiamata?.chiudiLAbbinamento();
     this.registro.info(
       prova
         ? `abbinato «${dispositivo.nome}» da ${da}, col codice della casa di prova`
-        : `abbinato «${dispositivo.nome}» da ${da}`,
+        : lOspite
+          ? `abbinato «${dispositivo.nome}» da ${da}, con l'invito di un ospite`
+          : `abbinato «${dispositivo.nome}» da ${da}`,
     );
     /* Dove tornare. Chi si e' abbinato inquadrando un QR code non ha
      * battuto nessun indirizzo, e senza questo non saprebbe dove ribussare
@@ -794,6 +813,37 @@ export class Portiere {
       throw new CodiceSbagliato("codice scaduto");
     }
     return { utente: ancora.utente, scadeIl: ancora.scadeIl };
+  }
+
+  /* Chi entra con l'invito di un ospite: l'invito, riguardato adesso — in
+   * mezzo chi amministra puo' averlo tolto — e non oltre i suoi telefoni. */
+  _chiEntraDaOspite(codice, id) {
+    let invito = null;
+    try {
+      invito = this.ospiti?.invito(id) ?? null;
+    } catch (_errore) {
+      invito = null;
+    }
+    if (!invito || !stessoSegreto(impronta(invito.codice), impronta(codice))) {
+      throw new CodiceSbagliato("codice scaduto");
+    }
+    const gia = this.dispositivi.quantiDellInvito?.(invito.id) ?? 0;
+    if (gia >= TELEFONI_PER_INVITO) {
+      throw new TroppiDispositivi(
+        `questo invito e' gia' stato usato da ${TELEFONI_PER_INVITO} telefoni`,
+      );
+    }
+    return invito;
+  }
+
+  /* Gli inviti aperti degli ospiti. Un archivio che non si legge vuol dire
+   * nessuno, come per la casa di prova. */
+  _gliInviti() {
+    try {
+      return this.ospiti?.vivi?.() ?? [];
+    } catch (_errore) {
+      return [];
+    }
   }
 
   /* Il codice della casa di prova, se ce n'e' uno vivo. Un archivio che non

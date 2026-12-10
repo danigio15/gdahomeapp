@@ -153,6 +153,21 @@ String perche(PrimaDi? quale) => switch (quale) {
   ),
 };
 
+/// La guardia dei tasti delle notifiche che la chiedono
+/// (`TastoDellaNotifica.guardia`: «Disinserisci» di «Stai entrando»). La
+/// mette `main.dart` all'avvio, la stessa del lucchetto; nelle prove e nel
+/// browser resta quella che non c'e'.
+LaGuardia guardiaDeiTasti = const NessunaGuardia();
+
+/// Se un tasto protetto si puo' premere: il volto, l'impronta o il codice
+/// del telefono. Un «no» ferma il tasto; un telefono che non sa farlo
+/// (nessun lettore e nessun codice) lo lascia passare: li' non c'e' niente
+/// che si possa chiedere, e il tasto restava premibile anche prima.
+Future<bool> passaLaGuardia(LaGuardia guardia, {required String perche}) async {
+  final andata = await guardia.chiedi(perche: perche);
+  return andata != ComeEAndata.no;
+}
+
 /// Una guardia che non c'e': nel browser, e dove `local_auth` non arriva.
 ///
 /// Dice «non so fare niente», e con quella risposta il lucchetto non si mette

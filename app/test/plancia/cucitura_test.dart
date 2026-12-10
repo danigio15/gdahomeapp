@@ -212,6 +212,13 @@ void main() {
     },
   );
 
+  test('l\'ascolto del citofono fra i pannelli continua dopo la risposta', () {
+    /* Gli eventi della chiamata arrivano col numero dell'ascolto: se la
+       * cucitura lo dimenticasse alla risposta, nessun pannello squillerebbe. */
+    expect(cheContinuano, contains('ponte/citofono/ascolta'));
+    expect(cheContinuano, isNot(contains('ponte/citofono/manda')));
+  });
+
   test('col filo caduto non si disdice niente', () async {
     await filo.apri();
     final pagina = _PaginaFinta();

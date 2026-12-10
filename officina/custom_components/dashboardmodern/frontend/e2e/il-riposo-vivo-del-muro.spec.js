@@ -338,8 +338,9 @@ test.describe("il riposo vivo del tablet a muro", () => {
     await riposa(page);
     const cornice = muro(page).locator(".mu-riposo.mu-cornice");
     await expect(cornice).toBeVisible();
-    const foto = cornice.locator("img[data-mu-foto]").last();
-    await expect(foto).toHaveAttribute("src", /^blob:/);
+    /* Ogni foto sta nel suo riquadro (`[data-mu-foto]`), con l'immagine dentro. */
+    const foto = cornice.locator("[data-mu-foto]").last();
+    await expect(foto.locator("img").last()).toHaveAttribute("src", /^blob:/);
     await expect(cornice.locator(".mu-cornice-ora")).toBeVisible();
     await expect(cornice.locator('[data-mu-riposo="meteo"]')).toContainText("17°");
     const prima = await foto.getAttribute("data-mu-foto");
@@ -347,7 +348,7 @@ test.describe("il riposo vivo del tablet a muro", () => {
     await fotografa(page, testInfo, "cornice-foto");
     await page.clock.runFor(31_000);
     await expect
-      .poll(() => cornice.locator("img[data-mu-foto]").last().getAttribute("data-mu-foto"))
+      .poll(() => cornice.locator("[data-mu-foto]").last().getAttribute("data-mu-foto"))
       .not.toBe(prima);
     /* Le foto vengono dal ponte, e da nessun'altra parte. */
     const domande = await page.evaluate(() => window.__DOMANDE_DEL_RIPOSO__);
@@ -538,7 +539,7 @@ test.describe("il riposo vivo su uno schermo piccolo", () => {
       MURO({ stile: "foto" }),
     );
     await riposa(page);
-    await expect(muro(page).locator(".mu-riposo.mu-cornice img[data-mu-foto]")).toHaveCount(1);
+    await expect(muro(page).locator(".mu-riposo.mu-cornice [data-mu-foto]")).toHaveCount(1);
     await page.waitForTimeout(3000);
     await fotografa(page, testInfo, "telefono-cornice");
   });

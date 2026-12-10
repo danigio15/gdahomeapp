@@ -104,6 +104,85 @@ void main() {
     });
   });
 
+  group('«Chiama» dalla notifica dell\'antifurto', () {
+    test('il numero si scrive come si vuole, e si tiene pulito', () {
+      expect(numeroDaChiamare('+39 333 123 4567'), '+393331234567');
+      expect(numeroDaChiamare('02/1234-567'), '021234567');
+      expect(numeroDaChiamare('112'), '112');
+      for (final brutto in ['', 'chiamami', '12', 'tel:112', '+39 333 abc']) {
+        expect(numeroDaChiamare(brutto), isNull, reason: brutto);
+      }
+      expect(numeroDaChiamare(null), isNull);
+    });
+
+    test('e\' un\'impostazione di questo telefono, che va e torna', () {
+      const imp = ImpostazioniDelleNotifiche(chiama: '+390612345');
+      expect(imp.inJson()['chiama'], '+390612345');
+      expect(
+        ImpostazioniDelleNotifiche.leggi(imp.inJson()).chiama,
+        '+390612345',
+      );
+      expect(ImpostazioniDelleNotifiche.leggi({'chiama': 'boh'}).chiama, '');
+      expect(const ImpostazioniDelleNotifiche().chiama, '');
+    });
+
+    test('il tasto porta il suo numero, e il tocco lo chiama', () {
+      final arrivata = NotificaArrivata.leggi({
+        'v': 1,
+        'id': 'x',
+        'titolo': 'Antifurto scattato',
+        'tipo': 'antifurto',
+        'azioni': [
+          {'id': 'disinserisci', 'etichetta': 'Disinserisci', 'apre': true},
+          {
+            'id': 'chiama',
+            'etichetta': 'Chiama',
+            'apre': true,
+            'numero': '112',
+          },
+        ],
+      })!;
+      expect(arrivata.tasti.last.numero, '112');
+      expect(
+        numeroDaChiamareDal(
+          ToccoDellaNotifica(casa: 'c', notifica: arrivata, tasto: 'chiama'),
+        ),
+        '112',
+      );
+      /* Il tocco sulla notifica, o un altro tasto, non chiamano nessuno. */
+      expect(
+        numeroDaChiamareDal(ToccoDellaNotifica(casa: 'c', notifica: arrivata)),
+        isNull,
+      );
+      expect(
+        numeroDaChiamareDal(
+          ToccoDellaNotifica(
+            casa: 'c',
+            notifica: arrivata,
+            tasto: 'disinserisci',
+          ),
+        ),
+        isNull,
+      );
+      /* Un numero storto dalla busta non diventa una chiamata. */
+      final storta = NotificaArrivata.leggi({
+        'v': 1,
+        'id': 'y',
+        'titolo': 'T',
+        'tipo': 'antifurto',
+        'azioni': [
+          {'id': 'chiama', 'etichetta': 'Chiama', 'numero': 'javascript:x'},
+        ],
+      })!;
+      expect(
+        numeroDaChiamareDal(
+          ToccoDellaNotifica(casa: 'c', notifica: storta, tasto: 'chiama'),
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('il tocco', () {
     late Collegamento collegamento;
     setUp(() {

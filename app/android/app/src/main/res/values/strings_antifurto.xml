@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'antifurto a un tocco: la piastrella delle impostazioni rapide e la
+     scorciatoia sull'icona (`antifurto/LaPiastrellaDellAntifurto.kt`). Aprono
+     la pagina «Antifurto» dell'app; inserire e disinserire chiedono poi il
+     volto o l'impronta. -->
+<resources>
+    <string name="antifurto_piastrella">Antifurto</string>
+    <string name="antifurto_scorciatoia_breve">Antifurto</string>
+    <string name="antifurto_scorciatoia_lunga">Apri l\'antifurto</string>
+</resources>

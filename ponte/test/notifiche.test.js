@@ -20,6 +20,9 @@ import {
   inSilenzio,
   Notifiche,
   personalizzataPulita,
+  numeroPulito,
+  tastiDelTelefono,
+  vuoleLaVoce,
 } from "../src/notifiche.js";
 import { categoriaDi, condizioneVera, Sentinella } from "../src/sentinella.js";
 import { apriLaSpinta, chiudiLaSpinta, SpintaGuasta } from "../src/spinta.js";
@@ -1203,4 +1206,156 @@ test("doveApre: ogni tipo la sua sezione, e niente di chi non deve", () => {
   assert.deepEqual(doveApre({ tipo: "viaggi" }), { sezione: "viaggi" });
   assert.deepEqual(doveApre({ tipo: "ha_notify" }), { sezione: "plancia" });
   assert.equal(doveApre({ tipo: "prova" }), null);
+});
+
+test("«Chiama» dalla notifica dell'antifurto: il numero di quel telefono, al posto di «Guarda»", () => {
+  assert.equal(numeroPulito("+39 333 123 4567"), "+393331234567");
+  assert.equal(numeroPulito("02/1234-567"), "021234567");
+  assert.equal(numeroPulito("112"), "112");
+  for (const brutto of ["", "chiamami", "12", "+39 333 abc", "tel:112", "1".repeat(20)])
+    assert.equal(numeroPulito(brutto), "", brutto);
+  assert.equal(impostazioniPulite({}).chiama, "");
+  assert.equal(impostazioniPulite({ chiama: "+39 06 1234567" }).chiama, "+39061234567");
+  assert.equal(impostazioniPulite({ chiama: "boh" }, { chiama: "112" }).chiama, "");
+  assert.equal(impostazioniPulite({}, { chiama: "112" }).chiama, "112");
+
+  const scattato = {
+    tipo: "antifurto",
+    azioni: [
+      { id: "spegni-sirena", parole: { it: "Spegni sirena", en: "Siren off" } },
+      { id: "disinserisci", parole: { it: "Disinserisci", en: "Disarm" } },
+      { id: "guarda", parole: { it: "Guarda", en: "View" }, apre: true },
+    ],
+  };
+  assert.deepEqual(
+    tastiDelTelefono(scattato, "").map((t) => t.id),
+    ["spegni-sirena", "disinserisci", "guarda"],
+  );
+  const conChiama = tastiDelTelefono(scattato, "112");
+  assert.deepEqual(
+    conChiama.map((t) => t.id),
+    ["spegni-sirena", "disinserisci", "chiama"],
+  );
+  assert.deepEqual(conChiama[2], {
+    id: "chiama",
+    parole: { it: "Chiama", en: "Call" },
+    apre: true,
+    numero: "112",
+  });
+  /* Le altre notifiche non chiamano nessuno. */
+  assert.deepEqual(
+    tastiDelTelefono({ ...scattato, tipo: "movimento" }, "112").map((t) => t.id),
+    ["spegni-sirena", "disinserisci", "guarda"],
+  );
+});
+
+/* ─── «Stai entrando» ─────────────────────────────────────────────────── */
+
+test("«Stai entrando»: la centrale che conta il tempo d'ingresso, col tasto protetto", () => {
+  const { sentinella, dette } = unaSentinella([
+    stato("alarm_control_panel.casa", "armed_away", { friendly_name: "Casa" }),
+  ]);
+  sentinella.cambia(
+    "alarm_control_panel.casa",
+    stato("alarm_control_panel.casa", "pending", { friendly_name: "Casa", delay: 30 }),
+  );
+  assert.equal(dette.length, 1);
+  const ingresso = dette[0];
+  assert.equal(ingresso.tipo, "ingresso");
+  assert.equal(ingresso.urgenza, "urgente");
+  assert.equal(ingresso.vale, 30 * 1000);
+  assert.equal(ingresso.conta, true);
+  assert.match(ingresso.parole.it.testo, /30 secondi/);
+  assert.deepEqual(
+    ingresso.azioni.map((t) => t.id),
+    ["disinserisci", "guarda"],
+  );
+  assert.equal(ingresso.azioni[0].guardia, true);
+  assert.deepEqual(ingresso.azioni[0].servizio, {
+    dominio: "alarm_control_panel",
+    servizio: "alarm_disarm",
+    entita: ["alarm_control_panel.casa"],
+  });
+  /* Poi scatta: e' l'altra notifica. */
+  sentinella.cambia(
+    "alarm_control_panel.casa",
+    stato("alarm_control_panel.casa", "triggered", { friendly_name: "Casa" }),
+  );
+  assert.deepEqual(
+    dette.map((e) => e.tipo),
+    ["ingresso", "antifurto"],
+  );
+});
+
+test("«Stai entrando»: senza tempo detto vale tre minuti; col codice apre l'app; non da disinserito", () => {
+  const { sentinella, dette } = unaSentinella([
+    stato("alarm_control_panel.casa", "armed_night", { code_format: "number" }),
+    stato("alarm_control_panel.garage", "disarmed"),
+    stato("alarm_control_panel.box", "unavailable"),
+  ]);
+  sentinella.cambia(
+    "alarm_control_panel.casa",
+    stato("alarm_control_panel.casa", "pending", { code_format: "number" }),
+  );
+  sentinella.cambia("alarm_control_panel.garage", stato("alarm_control_panel.garage", "pending"));
+  sentinella.cambia("alarm_control_panel.box", stato("alarm_control_panel.box", "pending"));
+  assert.equal(dette.length, 1);
+  assert.equal(dette[0].vale, 3 * 60 * 1000);
+  assert.equal(dette[0].conta, false);
+  assert.deepEqual(dette[0].azioni[0], {
+    id: "disinserisci",
+    parole: { it: "Disinserisci", en: "Disarm" },
+    apre: true,
+  });
+});
+
+test("«Stai entrando» e' spenta di serie: arriva solo a chi l'accende", () => {
+  const evento = { tipo: "ingresso", entita: "alarm_control_panel.casa" };
+  const di = impostazioniPulite({});
+  assert.equal(di.eventi.ingresso, false);
+  assert.equal(vuoleLaVoce(di, evento), false);
+  /* Le impostazioni di prima, che non la conoscevano. */
+  assert.equal(vuoleLaVoce({ eventi: { antifurto: true } }, evento), false);
+  assert.equal(vuoleLaVoce(impostazioniPulite({ eventi: { ingresso: true } }), evento), true);
+  assert.equal(categoriaDi("ingresso"), "urgenti");
+  assert.deepEqual(doveApre(evento), { sezione: "sicurezza", entita: "alarm_control_panel.casa" });
+});
+
+test("«Stai entrando» nella busta: vale fino a fine tempo, conta, e il tasto chiede la guardia", () => {
+  const banco = unBanco();
+  try {
+    const contenuto = banco.notifiche._contenuto(
+      {
+        tipo: "ingresso",
+        urgenza: "urgente",
+        quando: banco.orologio.ora,
+        vale: 30 * 1000,
+        conta: true,
+        parole: {
+          it: { titolo: "Stai entrando", testo: "Casa" },
+          en: { titolo: "Coming in", testo: "Home" },
+        },
+        azioni: [
+          {
+            id: "disinserisci",
+            parole: { it: "Disinserisci", en: "Disarm" },
+            guardia: true,
+            servizio: { dominio: "alarm_control_panel", servizio: "alarm_disarm", entita: [] },
+          },
+        ],
+      },
+      "it",
+    );
+    assert.equal(contenuto.scade, banco.orologio.ora + 30 * 1000);
+    assert.equal(contenuto.conta, true);
+    assert.deepEqual(contenuto.azioni, [
+      { id: "disinserisci", etichetta: "Disinserisci", guardia: true },
+    ]);
+    /* Le altre restano due ore, senza conto alla rovescia. */
+    const altra = banco.notifiche._contenuto(antifurto({ quando: banco.orologio.ora }), "it");
+    assert.equal(altra.scade, banco.orologio.ora + 2 * 60 * MINUTO);
+    assert.equal("conta" in altra, false);
+  } finally {
+    banco.spegni();
+  }
 });

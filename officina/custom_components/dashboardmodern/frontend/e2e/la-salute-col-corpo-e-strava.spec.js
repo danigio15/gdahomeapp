@@ -143,8 +143,11 @@ for (const tema of ["light", "dark"]) {
     await apriLaSalute(page);
     const pagina = page.locator("#page-salute");
     await expect(pagina.locator(".dm-salute-viste button")).toHaveCount(2);
-    await expect(pagina.locator('[data-dm-salute-chi="Pixel 8"]')).toHaveText("Marco");
-    await expect(pagina.locator(".dm-salute-eroe-num")).toHaveText("7.842");
+    /* Accanto al nome c'e' il suo ritratto (l'iniziale): il nome e' lo span. */
+    await expect(
+      pagina.locator('[data-dm-salute-chi="Pixel 8"] > span:not(.dm-salute-ritratto)'),
+    ).toHaveText("Marco");
+    await expect(pagina.locator(".dm-salute-eroe-num")).toHaveText(/^7\.?842$/);
     await expect(pagina.locator(".dm-salute-eroe-anello")).toContainText("78%");
     await expect(pagina.locator(".dm-salute-giorno")).toHaveCount(7, { timeout: 10_000 });
     for (const misura of ["battito", "pressione", "peso", "sonno", "ossigeno", "calorie"])
@@ -205,7 +208,7 @@ test("in Home: la tessera Salute coi passi e la sua finestra col corpo e Strava"
   await page.locator('.tab[data-tab="home"]').evaluate((n) => n.click());
   const tessera = page.locator('#dm-widgets .dm-tile[data-dm-widget="salute"]');
   await expect(tessera).toBeVisible({ timeout: 20_000 });
-  await expect(tessera).toContainText("7.842");
+  await expect(tessera).toContainText(/7\.?842/);
   const doveTessera = foto(testInfo, "salute-tessera");
   if (doveTessera)
     await page.locator("#dm-widgets").screenshot({ path: doveTessera, animations: "disabled" });

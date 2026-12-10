@@ -15,8 +15,8 @@ import {
 
 const leggi = (percorso) => readFile(new URL(percorso, import.meta.url), "utf8");
 
-test("le tessere che sanno nascondersi sono luci, prese, elettrodomestici e UPS", () => {
-  assert.deepEqual([...TESSERE_A_SCOMPARSA], ["luci", "prese", "elettrodomestici", "ups"]);
+test("le tessere che sanno nascondersi sono luci, prese, elettrodomestici, UPS e allerte", () => {
+  assert.deepEqual([...TESSERE_A_SCOMPARSA], ["luci", "prese", "elettrodomestici", "ups", "allerte"]);
   /* La lista salvata si ripulisce: niente doppioni, niente tessere che non
    * sanno dire «e' tutto spento», niente rifiuti. */
   assert.deepEqual(soloAcceseValide(["luci", "luci", "meteo", "", null, " prese "]), [
@@ -83,4 +83,20 @@ test("la Home e il Config usano la scelta", async () => {
   assert.match(editor, /data-widget-solo-acceso/);
   assert.match(editor, /key === "ups"/);
   assert.match(editor, /scriviPreferenze\(\{ soloAccese: \[\.\.\.scelte\] \}\)/);
+});
+
+test("le Allerte si vedono solo con un avviso pubblicato (#619)", () => {
+  /* «Cosi da comparire solo quando viene pubblicato un avviso.» */
+  const solo = ["allerte"];
+  assert.equal(tesseraDaMostrare({ key: "allerte", attiva: false, value: "OK" }, solo), false);
+  assert.equal(tesseraDaMostrare({ key: "allerte", attiva: true, value: "1" }, solo), true);
+  /* Spenta di serie: tutto tranquillo, e la tessera c'e' come sempre. */
+  assert.equal(tesseraDaMostrare({ key: "allerte", attiva: false }, []), true);
+  /* Un modello che non si capisce si tiene. */
+  assert.equal(qualcosaAcceso({ key: "allerte" }), true);
+});
+
+test("la voce delle Allerte nella Configurazione dice «c'è un'allerta»", async () => {
+  const editor = await leggi("../src/sections/todo-editor-section.js");
+  assert.match(editor, /key === "allerte"\s*\?\s*t\("Solo quando c'è un'allerta"/);
 });

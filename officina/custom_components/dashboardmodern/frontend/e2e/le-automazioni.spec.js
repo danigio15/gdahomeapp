@@ -532,7 +532,7 @@ test("dai modelli all'editor: si crea e si salva in Home Assistant", async ({ pa
   await apriLaVoce(page);
   const pagina = page.locator("#ed-body .au-web");
   await pagina.locator('[data-au-vai="modelli"]').first().click();
-  await expect(pagina.locator(".au-mod")).toHaveCount(10);
+  await expect(pagina.locator(".au-mod")).toHaveCount(11);
   await pagina.locator('[data-au-modello="luce"]').click();
   await expect(pagina.locator('select[data-au-campo="quando.entita.0"]')).toHaveValue(
     "binary_sensor.pir_corridoio",
@@ -580,6 +580,39 @@ test("dai modelli all'editor: si crea e si salva in Home Assistant", async ({ pa
   await expect(ok).toContainText("Impostazioni → Automazioni, con l'etichetta GdAHome");
   await expect(ok.locator(".ha-link")).toHaveAttribute("href", "/config/automation/edit/2000");
   await expect(pagina.locator(".ha-riga")).toHaveCount(1);
+});
+
+test("il modello Buonanotte: a un'ora, luci spente, tapparelle giù, clima più basso", async ({
+  page,
+}, testInfo) => {
+  await avvia(page, testInfo, { configurazioni: {} });
+  await apriLaVoce(page);
+  const pagina = page.locator("#ed-body .au-web");
+  await pagina.locator('[data-au-vai="modelli"]').first().click();
+  const modello = pagina.locator('[data-au-modello="buonanotte"]');
+  await expect(modello).toContainText("Buonanotte");
+  await expect(modello.locator("svg")).toHaveCount(1);
+  if (process.env.DM_RENDER_DIR)
+    await page.screenshot({
+      path: `${process.env.DM_RENDER_DIR}/automazioni-modelli-${testInfo.project.name}.png`,
+    });
+  await modello.click();
+  await expect(pagina.locator('[data-au-testo="nome"]')).toHaveValue("Buonanotte");
+  await expect(pagina.locator("[data-au-leggi]")).toContainText("23:30");
+  if (process.env.DM_RENDER_DIR)
+    await page.screenshot({
+      path: `${process.env.DM_RENDER_DIR}/automazioni-buonanotte-${testInfo.project.name}.png`,
+    });
+  await pagina.locator("[data-au-salva]").click();
+  await expect
+    .poll(async () => (await comandi(page, "ponte/automazioni/salva"))[0]?.automazione)
+    .toMatchObject({ nome: "Buonanotte", quando: { tipo: "orario", ore: ["23:30"] } });
+  const automazione = (await comandi(page, "ponte/automazioni/salva"))[0].automazione;
+  expect(automazione.allora.map((a) => a.tipo)).toEqual(expect.arrayContaining(["spegni"]));
+  for (const a of automazione.allora) {
+    if (a.tipo === "tapparella") expect(a.modo).toBe("chiudi");
+    if (a.tipo === "clima") expect(a).toMatchObject({ modo: "temperatura", gradi: 18 });
+  }
 });
 
 test("una semplice si modifica; una complessa ha il riassunto e Apri in Home Assistant", async ({
@@ -946,7 +979,7 @@ test("la sezione della dashboard: la linguetta prima di Config, le tessere, i gr
       path: `${process.env.DM_RENDER_DIR}/automazioni-browser-lista-${testInfo.project.name}.png`,
     });
   await pagina.locator(".ad-filtri [data-auc-nuova]").click();
-  await expect(pagina.locator(".au-mod")).toHaveCount(10);
+  await expect(pagina.locator(".au-mod")).toHaveCount(11);
   if (process.env.DM_RENDER_DIR)
     await page.screenshot({
       path: `${process.env.DM_RENDER_DIR}/automazioni-browser-nuova-${testInfo.project.name}.png`,
@@ -1026,7 +1059,7 @@ test("nell'app: niente linguetta e niente voce, la pagina del menu con «＋ Nuo
   await expect(nuova).toBeVisible();
   /* «＋ Nuova»: i modelli, nella stessa pagina. */
   await nuova.click();
-  await expect(pagina.locator(".au-mod")).toHaveCount(10);
+  await expect(pagina.locator(".au-mod")).toHaveCount(11);
   await page.evaluate(() => window.gdahomeTornaDalleAutomazioni());
   await expect(page.locator("#page-automazioni")).toHaveCount(0);
 });

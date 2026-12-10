@@ -789,9 +789,9 @@ if (!state.listeners) {
   };
   for (const vista of new Set([root, parentWindow()].filter(Boolean)))
     vista.addEventListener?.("resize", allaNuovaMisura, { passive: true });
-  for (const eventName of ["pagehide", "unload"]) {
-    root.addEventListener?.(eventName, releaseOwnerDocument);
-  }
+  /* Solo `pagehide`: scatta ovunque scattava `unload`, e `unload` i browser
+   * lo vietano gia' («Permissions policy violation: unload is not allowed»). */
+  root.addEventListener?.("pagehide", releaseOwnerDocument);
   /* Ma su quei due eventi non ci si puo' appoggiare da soli.
    *
    * Home Assistant e' una pagina sola: quando si lascia la plancia per un'altra

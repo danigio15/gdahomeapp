@@ -167,8 +167,105 @@ test("sul nodo principale la temperatura della CPU e' quella del mini PC", async
   assert.match(html, /data-dm-storico="sensor\.minipc_cpu_temperatura"/);
   assert.match(html, /78 °C/);
   /* Sopra i 75 °C si fa vedere. */
-  assert.match(html, /dm-px-cifra dm-px-avviso"[^>]*data-dm-storico="sensor\.minipc_cpu_temperatura"/);
+  assert.match(
+    html,
+    /dm-px-cifra dm-px-avviso"[^>]*data-dm-storico="sensor\.minipc_cpu_temperatura"/,
+  );
   assert.match(html, /41 °C<\/b><span>Disco più caldo/);
   /* Senza il mini PC nel Config, la temperatura della CPU non c'e'. */
   assert.doesNotMatch(proxmoxMarkup(server()), /Temperatura CPU/);
+});
+
+/* «È cambiata integrazione proxmox ma non si vedono più i dati.» L'integrazione
+ * di Home Assistant riscritta: il nodo si chiama col suo nome e il modello e'
+ * «Node», le chiavi sono nuove, lo storage e' «Storage (local-lvm)» e chi sta
+ * su quale nodo lo dice il dispositivo padre. */
+test("l'integrazione nuova di Home Assistant: CPU, memoria, disco e storage si leggono", () => {
+  const voce = (dev, entity_id, translation_key = "") => ({ entity_id, translation_key, dev });
+  const righe = [
+    voce("n", "binary_sensor.pve_status", "status"),
+    voce("n", "sensor.pve_cpu", "node_cpu"),
+    voce("n", "sensor.pve_memory_used", "node_memory"),
+    voce("n", "sensor.pve_max_memory", "node_max_memory"),
+    voce("n", "sensor.pve_memory_used_percentage", "node_memory_percentage"),
+    voce("n", "sensor.pve_disk_used", "node_disk"),
+    voce("n", "sensor.pve_max_disk", "node_max_disk"),
+    voce("n", "sensor.pve_uptime"),
+    voce("n", "button.pve_restart"),
+    voce("n", "button.pve_shutdown", "shutdown"),
+    voce("v", "binary_sensor.homeassistant_status", "status"),
+    voce("v", "sensor.homeassistant_cpu", "vm_cpu"),
+    voce("v", "sensor.homeassistant_memory", "vm_memory"),
+    voce("v", "sensor.homeassistant_max_memory", "vm_max_memory"),
+    voce("v", "button.homeassistant_restart"),
+    voce("c", "binary_sensor.cloudflared_status", "status"),
+    voce("c", "sensor.cloudflared_memory_percentage", "container_memory_percentage"),
+    voce("s", "sensor.storage_local_lvm_used_percentage", "storage_used_percentage"),
+    voce("s", "sensor.storage_local_lvm_used", "storage_used"),
+    voce("s", "sensor.storage_local_lvm_total", "storage_total"),
+  ];
+  const dispositivi = [
+    { id: "n", name: "pve", model: "Node", integrations: ["proxmoxve"] },
+    { id: "v", name: "homeassistant", model: "VM", via_device: "n", integrations: ["proxmoxve"] },
+    {
+      id: "c",
+      name: "cloudflared",
+      model: "Container",
+      via_device: "n",
+      integrations: ["proxmoxve"],
+    },
+    {
+      id: "s",
+      name: "Storage (local-lvm)",
+      model: "Storage",
+      via_device: "n",
+      integrations: ["proxmoxve"],
+    },
+  ];
+  const entita = {};
+  for (const r of righe) (entita[r.dev] ||= []).push(r);
+  const s = (state, unit_of_measurement = "") => ({ state, attributes: { unit_of_measurement } });
+  const states = {
+    "binary_sensor.pve_status": s("on"),
+    "sensor.pve_cpu": s("23.4", "%"),
+    "sensor.pve_memory_used": s("14.1", "GiB"),
+    "sensor.pve_max_memory": s("31.2", "GiB"),
+    "sensor.pve_memory_used_percentage": s("45.2", "%"),
+    "sensor.pve_disk_used": s("25", "GiB"),
+    "sensor.pve_max_disk": s("100", "GiB"),
+    "sensor.pve_uptime": s("2026-12-01T08:00:00+00:00"),
+    "binary_sensor.homeassistant_status": s("on"),
+    "sensor.homeassistant_cpu": s("3.5", "%"),
+    "sensor.homeassistant_memory": s("2", "GiB"),
+    "sensor.homeassistant_max_memory": s("8", "GiB"),
+    "binary_sensor.cloudflared_status": s("off"),
+    "sensor.cloudflared_memory_percentage": s("12", "%"),
+    "sensor.storage_local_lvm_used_percentage": s("41.5", "%"),
+    "sensor.storage_local_lvm_used": s("140", "GiB"),
+    "sensor.storage_local_lvm_total": s("337", "GiB"),
+  };
+  const { nodi } = serverProxmox({ dispositivi, entita, states });
+  assert.equal(nodi.length, 1);
+  const [pve] = nodi;
+  assert.equal(pve.nome, "pve");
+  assert.equal(pve.processore, "");
+  assert.equal(pve.stato, "su");
+  assert.equal(pve.cpu, 23.4);
+  assert.equal(pve.memoria.perc, 45.2);
+  assert.equal(quantita(pve.memoria.usata, "it"), "14,1 GiB");
+  assert.equal(pve.disco.perc, 25);
+  assert.equal(pve.avvio, "2026-12-01T08:00:00.000Z");
+  assert.deepEqual(pve.tasti, { reboot: "button.pve_restart", shutdown: "button.pve_shutdown" });
+  const vm = pve.guest.find((g) => g.nome === "homeassistant");
+  assert.equal(vm.tipo, "qemu");
+  assert.equal(vm.cpu, 3.5);
+  assert.equal(vm.memoria.perc, 25);
+  assert.equal(vm.tasti.reboot, "button.homeassistant_restart");
+  const ct = pve.guest.find((g) => g.nome === "cloudflared");
+  assert.equal(ct.tipo, "lxc");
+  assert.equal(ct.stato, "giu");
+  assert.equal(ct.memoria.perc, 12);
+  assert.equal(pve.storage.length, 1);
+  assert.equal(pve.storage[0].nome, "local-lvm");
+  assert.equal(pve.storage[0].perc, 41.5);
 });

@@ -27,7 +27,12 @@ const SEME = {
     pool: {},
     irrigation: { zones: [] },
     energy: {},
-    entityOverrides: {},
+    /* L'auto di casa, col suo clima: «Clima dell'auto» offre i comandi
+     * dell'auto, non ogni climatizzatore della casa. */
+    entityOverrides: {
+      "dm.ev_batteria_auto": "sensor.auto_batteria",
+      "dm.ev_comando_clima": "climate.auto",
+    },
   },
   visibility: { home: true },
 };
@@ -55,6 +60,11 @@ async function apri(
     ({ sbloccato, domani, piu }) => {
       const stati = window.eval("_RAW_STATES");
       Object.assign(stati, piu);
+      stati["sensor.auto_batteria"] = {
+        entity_id: "sensor.auto_batteria",
+        state: "64",
+        attributes: { unit_of_measurement: "%", friendly_name: "Batteria auto" },
+      };
       stati["climate.auto"] = {
         entity_id: "climate.auto",
         state: "off",
