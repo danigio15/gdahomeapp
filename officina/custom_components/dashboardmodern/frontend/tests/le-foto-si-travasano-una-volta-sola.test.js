@@ -296,7 +296,10 @@ test("togliere una chiave non alza la revisione", async () => {
    * dal computer, il tasto «Chiudi l'acqua» c'e' anche sul telefono. */
   /* La 82 coi modi della casa (`cd_modi_della_casa`): le regole di Casa,
    * Notte e Fuori sono della casa, e il ponte le legge dalla principale. */
-  assert.equal(CONFIG_KEYS_REVISION, 82);
+  /* La 83 con «se cade internet» (`cd_internet_caduto`): la presa del modem
+   * scelta dal computer vale per la casa, e il ponte la legge da li'. */
+  assert.equal(CONFIG_KEYS_REVISION, 83);
+  assert.ok(CONFIG_KEYS.includes("cd_internet_caduto"));
   assert.ok(CONFIG_KEYS.includes("cd_modi_della_casa"));
   assert.ok(CONFIG_KEYS.includes("cd_valvola_acqua"));
   assert.ok(CONFIG_KEYS.includes("cd_home_flusso"));

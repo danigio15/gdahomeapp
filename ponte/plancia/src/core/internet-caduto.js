@@ -1,0 +1,461 @@
+/* Quando cade internet, la casa riavvia la rete da sola.
+ *
+ * «Quando c'è una disconnessione internet devi riavviare tutta una serie di
+ * dispositivi e mettere un ciclo che se il modem principale non si è
+ * riavviato oppure non si è riacceso lo devi riaccendere.»
+ *
+ * Chi lo chiede ha il modem, il router, i ripetitori, magari il NAS su prese
+ * comandate, e quando internet si pianta fa quello che fanno tutti: stacca e
+ * riattacca. Qui lo fa la casa, e ci si ferma su due paure precise:
+ *
+ *  - **il modem che non si riaccende**: la presa del modem e' spesso in Wi-Fi,
+ *    e col modem spento la presa non sente piu' niente. Dopo la riaccensione
+ *    si guarda lo stato della presa, e finche' non dice «on» le si ridice di
+ *    accendersi: ogni mezzo minuto per i primi dieci minuti, poi ogni cinque,
+ *    senza arrendersi mai. Un modem lasciato spento e' peggio di internet
+ *    caduto;
+ *  - **il modem che non si e' spento**: la presa che non ha preso il comando
+ *    resta «on», e riaccenderla dopo trenta secondi non ha riavviato niente.
+ *    Se a fine attesa non la si e' mai vista spenta, le si ridice di spegnersi
+ *    e l'attesa ricomincia (al piu' due volte).
+ *
+ * Poi, col modem acceso, si aspetta internet. Se non torna, si riprova a
+ * spegnere e riaccendere il solo modem, fino al numero di tentativi scelto;
+ * finiti quelli ci si ferma — un guasto della linea non si ripara staccando la
+ * corrente — e si riprova un giro intero dopo un'ora. Internet che torna, a
+ * qualunque punto, chiude tutto.
+ *
+ * Questo file decide e basta: niente orologi, niente Home Assistant. Lo
+ * importano la plancia, per raccontare le regole, e il ponte
+ * (`ponte/src/internet-caduto.js`) per eseguirle ogni quindici secondi —
+ * anche a pagine chiuse, perche' quando internet cade nessuno ha la plancia
+ * aperta da fuori.
+ */
+
+export const CHIAVE_INTERNET_CADUTO = "cd_internet_caduto";
+
+/* La casella del Mini PC che dice se c'e' internet: la stessa che la pagina
+ * legge per la pastiglia in cima (`sections/minipc-showcase-section.js`). */
+export const CASELLA_DI_RETE = "dm.server_raggiungibilita_google";
+export const CASELLE_VECCHIE = Object.freeze([
+  "dm.server_stato_internet",
+  "dm.server_ping_internet",
+  "dm.server_internet_lavanderia",
+]);
+export const CASELLE_DI_RETE = Object.freeze([CASELLA_DI_RETE, ...CASELLE_VECCHIE]);
+
+export const SECONDO = 1000;
+export const MINUTO = 60 * SECONDO;
+export const ORA = 60 * MINUTO;
+
+/* Le scelte della scheda: poche, e tutte ragionevoli. */
+export const SCELTE = Object.freeze({
+  attesa: Object.freeze([1, 2, 3, 5, 10, 15, 30]),
+  spento: Object.freeze([10, 15, 30, 60, 120]),
+  prova: Object.freeze([3, 5, 10, 15]),
+  tentativi: Object.freeze([1, 2, 3, 4, 5]),
+});
+
+export const IMPOSTAZIONI_DI_SERIE = Object.freeze({
+  attiva: false,
+  modem: "",
+  dispositivi: Object.freeze([]),
+  /* Minuti senza internet prima di toccare qualcosa: un minuto di buco lo fa
+   * anche una linea sana. */
+  attesa: 3,
+  /* Secondi a corrente staccata: trenta bastano a un modem per svuotarsi. */
+  spento: 30,
+  /* Minuti, col modem riacceso, per vedere tornare internet: la sincronia
+   * di una linea in fibra o in rame ci mette qualche minuto. */
+  prova: 5,
+  /* Quante volte si spegne e riaccende il modem per lo stesso buco. */
+  tentativi: 3,
+});
+
+/* Al piu' quanti dispositivi oltre al modem: una casa non ne ha di piu' fra
+ * la porta di casa e internet, e un elenco infinito e' un errore. */
+export const DISPOSITIVI_MAX = 12;
+
+/* Il modem che non si riaccende: ogni quanto glielo si ridice. */
+export const RIACCENDI_OGNI = 30 * SECONDO;
+export const RIACCENDI_POI_OGNI = 5 * MINUTO;
+export const RIACCENDI_FITTO_PER = 10 * MINUTO;
+/* Il modem che non si spegne: quante volte si ripete lo spegnimento. */
+export const RISPEGNI_MAX = 2;
+/* Dopo essersi arresi, quando si riprova da capo. */
+export const RIPROVA_DOPO_RESA = ORA;
+/* Quanto a lungo l'esito dell'ultima volta si racconta. */
+export const ESITO_VALE = 7 * 24 * ORA;
+
+/* Si comandano le prese (`switch`), che si spengono e si riaccendono, e i
+ * pulsanti (`button`), che si premono: il «Riavvia» del router o del NAS. Il
+ * modem sta su una presa: e' l'unico modo di essere sicuri che si spenga. */
+const ENTITA = /^[a-z_]+\.[a-z0-9_]+$/;
+export const DOMINI_DEI_DISPOSITIVI = Object.freeze(["switch", "button"]);
+export const DOMINI_DEL_MODEM = Object.freeze(["switch"]);
+
+const pulito = (valore) => (typeof valore === "string" ? valore.trim() : "");
+const dominio = (id) => pulito(id).split(".")[0];
+
+function leggiJson(dato) {
+  if (typeof dato !== "string") return dato;
+  try {
+    return JSON.parse(dato);
+  } catch (_errore) {
+    return null;
+  }
+}
+
+const unaDelle = (valore, scelte, ripiego) => {
+  const numero = Number(valore);
+  return scelte.includes(numero) ? numero : ripiego;
+};
+
+export const buonModem = (id) => ENTITA.test(pulito(id)) && DOMINI_DEL_MODEM.includes(dominio(id));
+export const buonDispositivo = (id) =>
+  ENTITA.test(pulito(id)) && DOMINI_DEI_DISPOSITIVI.includes(dominio(id));
+
+/** Le impostazioni come la casa le usa, qualunque cosa ci sia scritto. */
+export function impostazioniPulite(dato) {
+  const letto = leggiJson(dato);
+  const d = letto && typeof letto === "object" && !Array.isArray(letto) ? letto : {};
+  const modem = buonModem(d.modem) ? pulito(d.modem) : "";
+  const visti = new Set(modem ? [modem] : []);
+  const dispositivi = [];
+  for (const id of Array.isArray(d.dispositivi) ? d.dispositivi : []) {
+    const scritto = pulito(id);
+    if (!buonDispositivo(scritto) || visti.has(scritto)) continue;
+    visti.add(scritto);
+    dispositivi.push(scritto);
+    if (dispositivi.length >= DISPOSITIVI_MAX) break;
+  }
+  return {
+    attiva: d.attiva === true,
+    modem,
+    dispositivi,
+    attesa: unaDelle(d.attesa, SCELTE.attesa, IMPOSTAZIONI_DI_SERIE.attesa),
+    spento: unaDelle(d.spento, SCELTE.spento, IMPOSTAZIONI_DI_SERIE.spento),
+    prova: unaDelle(d.prova, SCELTE.prova, IMPOSTAZIONI_DI_SERIE.prova),
+    tentativi: unaDelle(d.tentativi, SCELTE.tentativi, IMPOSTAZIONI_DI_SERIE.tentativi),
+  };
+}
+
+/** Se le impostazioni bastano a fare qualcosa: serve almeno il modem. */
+export const siPuoFare = (impostazioni) => Boolean(impostazioni?.attiva && impostazioni?.modem);
+
+/* ── c'e' internet ─────────────────────────────────────────────────────── */
+
+const CONNESSO = new Set([
+  "on",
+  "connected",
+  "connesso",
+  "online",
+  "up",
+  "ok",
+  "true",
+  "home",
+  "1",
+]);
+const SCONNESSO = new Set([
+  "off",
+  "disconnected",
+  "non connesso",
+  "offline",
+  "down",
+  "false",
+  "not_home",
+  "0",
+]);
+
+/**
+ * Se c'e' internet, secondo lo stato di un'entita'. `true`, `false`, oppure
+ * `null` — «non lo dice», che e' diverso da «no»: su un `null` la casa non
+ * stacca niente.
+ */
+export function letturaDellaRete(stato) {
+  const grezzo = pulito(stato == null ? "" : String(stato)).toLowerCase();
+  if (!grezzo || grezzo === "unavailable" || grezzo === "unknown") return null;
+  if (CONNESSO.has(grezzo)) return true;
+  if (SCONNESSO.has(grezzo)) return false;
+  /* L'integrazione Ping come sensore dice i millisecondi del giro: un tempo
+   * di andata e ritorno vuol dire che qualcuno ha risposto. */
+  const numero = Number(grezzo.replace(",", "."));
+  return Number.isFinite(numero) ? true : null;
+}
+
+/** L'entita' che dice se c'e' internet: la prima casella compilata. */
+export function sensoreDellaRete(risolvi) {
+  for (const casella of CASELLE_DI_RETE) {
+    const id = pulito(risolvi?.(casella));
+    if (ENTITA.test(id)) return id;
+  }
+  return "";
+}
+
+/* ── la memoria ────────────────────────────────────────────────────────── */
+
+export const FASI = Object.freeze(["calma", "spento", "riacceso", "resa"]);
+
+const istante = (valore) => {
+  const numero = Number(valore);
+  return Number.isFinite(numero) && numero > 0 ? numero : 0;
+};
+const conta = (valore) => {
+  const numero = Math.round(Number(valore));
+  return Number.isFinite(numero) && numero > 0 ? numero : 0;
+};
+
+/** La memoria della casa, letta dal disco: quello che non torna si scarta. */
+export function memoriaPulita(dato) {
+  const d = dato && typeof dato === "object" && !Array.isArray(dato) ? dato : {};
+  const fase = FASI.includes(d.fase) ? d.fase : "calma";
+  const esito =
+    d.esito && typeof d.esito === "object" && istante(d.esito.alle)
+      ? {
+          alle: istante(d.esito.alle),
+          tornato: d.esito.tornato === true,
+          caduto: istante(d.esito.caduto),
+          giri: conta(d.esito.giri),
+          riaccensioni: conta(d.esito.riaccensioni),
+        }
+      : null;
+  return {
+    fase,
+    /* Da quando internet manca, visto da qui. */
+    giuDa: istante(d.giuDa),
+    /* Da quando si e' nella fase. */
+    alle: istante(d.alle),
+    /* Quanti giri di spegni-e-riaccendi per questo buco. */
+    giri: conta(d.giri),
+    /* Il primo giro stacca tutto; i successivi il solo modem. */
+    soloModem: d.soloModem === true,
+    /* La presa del modem di questo buco: se nel frattempo la scheda la
+     * cambia o la toglie, quella spenta si riaccende lo stesso. */
+    modem: buonModem(d.modem) ? pulito(d.modem) : "",
+    /* Spenti al primo giro, da riaccendere: i dispositivi a presa. */
+    spenti: Array.isArray(d.spenti) ? d.spenti.filter(buonDispositivo) : [],
+    vistoSpento: d.vistoSpento === true,
+    rispegnimenti: conta(d.rispegnimenti),
+    /* Da quando il modem e' di nuovo acceso, visto dalla sua presa. */
+    accesoDa: istante(d.accesoDa),
+    /* L'ultimo «accenditi» mandato al modem, e quanti in tutto. */
+    comandoAlle: istante(d.comandoAlle),
+    riaccensioni: conta(d.riaccensioni),
+    /* Da quando si e' cominciato a ridire al modem di accendersi. */
+    riaccendendoDa: istante(d.riaccendendoDa),
+    esito,
+  };
+}
+
+const CALMA = Object.freeze({
+  fase: "calma",
+  giuDa: 0,
+  alle: 0,
+  giri: 0,
+  soloModem: false,
+  modem: "",
+  spenti: [],
+  vistoSpento: false,
+  rispegnimenti: 0,
+  accesoDa: 0,
+  comandoAlle: 0,
+  riaccensioni: 0,
+  riaccendendoDa: 0,
+});
+
+/* ── i comandi ─────────────────────────────────────────────────────────── */
+
+const comando = (servizio, entita) => ({
+  domain: servizio === "press" ? "button" : "switch",
+  service: servizio,
+  entity_id: entita,
+});
+
+function spegniTutto(impostazioni) {
+  const prese = impostazioni.dispositivi.filter((id) => dominio(id) === "switch");
+  const pulsanti = impostazioni.dispositivi.filter((id) => dominio(id) === "button");
+  const comandi = [comando("turn_off", [impostazioni.modem, ...prese])];
+  if (pulsanti.length) comandi.push(comando("press", pulsanti));
+  return { comandi, spenti: prese };
+}
+
+/* ── un giro ───────────────────────────────────────────────────────────── */
+
+/**
+ * Cosa fare adesso. `internet`: `true`, `false` o `null` (non si sa);
+ * `modem`: lo stato della presa del modem («on», «off», «unavailable», …).
+ * Torna i comandi da mandare, la memoria nuova, e il perche' in una parola
+ * per il registro.
+ */
+export function ilGiro({ impostazioni, memoria, internet, modem, adesso }) {
+  const imp = impostazioniPulite(impostazioni);
+  const m = memoriaPulita(memoria);
+  const statoModem = pulito(modem == null ? "" : String(modem)).toLowerCase();
+  /* La presa del modem di questo buco, se un buco e' in corso. */
+  const modemDelBuco = m.modem || imp.modem;
+  const fermo = (perche, prossima = m) => ({ comandi: [], memoria: prossima, perche });
+
+  /* Spenta a meta' strada: quello che si era spento si riaccende, sempre. */
+  if (!siPuoFare(imp)) {
+    if (m.fase === "calma" && !m.giuDa) return fermo("spenta");
+    const prese = [];
+    if (m.fase === "spento") prese.push(...m.spenti);
+    const ilModem = m.modem || imp.modem;
+    if (ilModem && m.fase !== "calma" && (m.fase === "spento" || statoModem !== "on"))
+      prese.unshift(ilModem);
+    return {
+      comandi: prese.length ? [comando("turn_on", prese)] : [],
+      memoria: { ...CALMA, esito: m.esito },
+      perche: "spenta",
+    };
+  }
+
+  const tornato = () => ({
+    comandi: [],
+    memoria: {
+      ...CALMA,
+      esito: {
+        alle: adesso,
+        tornato: true,
+        caduto: m.giuDa,
+        giri: m.giri,
+        riaccensioni: m.riaccensioni,
+      },
+    },
+    perche: "tornato",
+  });
+
+  /* Il modem che deve stare acceso e non lo e': glielo si ridice, fitto
+   * all'inizio e poi piu' rado, senza arrendersi. */
+  const ridiAlModem = (perche) => {
+    if (statoModem === "on") return null;
+    const da = m.riaccendendoDa || m.comandoAlle || adesso;
+    const ogni = adesso - da < RIACCENDI_FITTO_PER ? RIACCENDI_OGNI : RIACCENDI_POI_OGNI;
+    if (m.comandoAlle && adesso - m.comandoAlle < ogni) return fermo("aspetta-il-modem");
+    return {
+      comandi: [comando("turn_on", [modemDelBuco])],
+      memoria: {
+        ...m,
+        comandoAlle: adesso,
+        riaccensioni: m.riaccensioni + 1,
+        riaccendendoDa: da,
+        accesoDa: 0,
+      },
+      perche,
+    };
+  };
+
+  if (m.fase === "calma") {
+    if (internet === true) return m.giuDa ? fermo("c-e", { ...m, giuDa: 0 }) : fermo("c-e");
+    if (internet !== false) return fermo("non-si-sa");
+    const giuDa = m.giuDa || adesso;
+    if (adesso - giuDa < imp.attesa * MINUTO) return fermo("aspetta", { ...m, giuDa });
+    const { comandi, spenti } = spegniTutto(imp);
+    return {
+      comandi,
+      memoria: {
+        ...CALMA,
+        esito: m.esito,
+        fase: "spento",
+        giuDa,
+        alle: adesso,
+        giri: 1,
+        modem: imp.modem,
+        spenti,
+        vistoSpento: statoModem === "off",
+      },
+      perche: "spegne",
+    };
+  }
+
+  if (m.fase === "spento") {
+    const vistoSpento = m.vistoSpento || statoModem === "off";
+    if (adesso - m.alle < imp.spento * SECONDO)
+      return fermo("spento", vistoSpento === m.vistoSpento ? m : { ...m, vistoSpento });
+    /* «Non si e' riavviato»: la presa non si e' mai spenta. */
+    if (!vistoSpento && statoModem === "on" && m.rispegnimenti < RISPEGNI_MAX)
+      return {
+        comandi: [comando("turn_off", [modemDelBuco])],
+        memoria: { ...m, alle: adesso, rispegnimenti: m.rispegnimenti + 1 },
+        perche: "rispegne",
+      };
+    return {
+      comandi: [comando("turn_on", [modemDelBuco, ...(m.soloModem ? [] : m.spenti)])],
+      memoria: {
+        ...m,
+        fase: "riacceso",
+        alle: adesso,
+        spenti: [],
+        vistoSpento: false,
+        rispegnimenti: 0,
+        accesoDa: 0,
+        comandoAlle: adesso,
+        riaccendendoDa: adesso,
+      },
+      perche: "riaccende",
+    };
+  }
+
+  if (internet === true) return tornato();
+
+  if (m.fase === "riacceso") {
+    /* «Non si e' riacceso»: si ridice, finche' non lo e'. */
+    const ridetto = ridiAlModem("riaccende-il-modem");
+    if (ridetto) return ridetto;
+    const accesoDa = m.accesoDa || adesso;
+    const acceso = { ...m, accesoDa, riaccendendoDa: 0 };
+    if (adesso - accesoDa < imp.prova * MINUTO) return fermo("aspetta-internet", acceso);
+    if (m.giri < imp.tentativi)
+      return {
+        comandi: [comando("turn_off", [modemDelBuco])],
+        memoria: {
+          ...acceso,
+          fase: "spento",
+          alle: adesso,
+          giri: m.giri + 1,
+          soloModem: true,
+          spenti: [],
+          vistoSpento: false,
+          rispegnimenti: 0,
+          accesoDa: 0,
+        },
+        perche: "riprova",
+      };
+    return {
+      comandi: [],
+      memoria: {
+        ...acceso,
+        fase: "resa",
+        alle: adesso,
+        esito: {
+          alle: adesso,
+          tornato: false,
+          caduto: m.giuDa,
+          giri: m.giri,
+          riaccensioni: m.riaccensioni,
+        },
+      },
+      perche: "resa",
+    };
+  }
+
+  /* Arresi: il modem resta acceso, e dopo un'ora si riprova da capo. */
+  const ridetto = ridiAlModem("riaccende-il-modem");
+  if (ridetto) return ridetto;
+  if (adesso - m.alle < RIPROVA_DOPO_RESA) return fermo("arreso");
+  return {
+    comandi: [comando("turn_off", [modemDelBuco])],
+    memoria: {
+      ...m,
+      fase: "spento",
+      alle: adesso,
+      giri: 1,
+      soloModem: true,
+      spenti: [],
+      vistoSpento: false,
+      rispegnimenti: 0,
+      accesoDa: 0,
+    },
+    perche: "riprova-da-capo",
+  };
+}

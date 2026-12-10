@@ -211,6 +211,7 @@ import { installIFornitoriDiEnergia } from "./i-fornitori-di-energia-section.js"
 import { installAccumuloEditor } from "./accumulo-editor-section.js";
 import { installMacchine } from "./macchine-e-rete-section.js";
 import { installProxmox } from "./proxmox-section.js";
+import { installInternetCaduto } from "./internet-caduto-section.js";
 import { installColpoDOcchio } from "./colpo-d-occhio-section.js";
 import { installOcchioEditor } from "./colpo-d-occhio-editor-section.js";
 import { installCasa3D } from "./casa-3d-section.js";
@@ -1319,6 +1320,9 @@ export function installSectionRuntime() {
     senzaCadere(installAccumuloEditor);
     senzaCadere(installMacchine);
     senzaCadere(installProxmox);
+    /* Se cade internet: la scheda nel Config del Mini PC e il riquadro nella
+     * pagina. Le regole le esegue il ponte. */
+    senzaCadere(installInternetCaduto);
     senzaCadere(installColpoDOcchio);
     senzaCadere(installOcchioEditor);
     /* La Casa 3D: la pagina, la scheda nel Config e la procedura che la crea dalle foto. */

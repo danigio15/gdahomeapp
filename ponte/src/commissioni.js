@@ -706,6 +706,8 @@ export class Commissioni {
     /* La ricarica di notte (`ricarica-di-notte.js`): nasce dopo, come i
      * viaggi, perche' legge la casa dallo specchio delle notifiche. */
     ricaricaDiNotte = null,
+    /* Internet caduto (`internet-caduto.js`): nasce dopo, come la ricarica. */
+    internetCaduto = null,
     modiDellaCasa = null,
     storicoDelClima = null,
     /* Le automazioni (`automazioni.js`): nascono dopo per la stessa ragione,
@@ -792,6 +794,7 @@ export class Commissioni {
     this.fornitori = fornitori;
     /* E la ricarica di notte, che nasce dopo per la stessa ragione. */
     this.ricaricaDiNotte = ricaricaDiNotte;
+    this.internetCaduto = internetCaduto;
     this.modiDellaCasa = modiDellaCasa;
     this.storicoDelClima = storicoDelClima;
     this.automazioni = automazioni;
@@ -1081,6 +1084,12 @@ export class Commissioni {
     if (tipo === "ponte/ricarica-notte/stato") {
       if (!this.ricaricaDiNotte) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.ricaricaDiNotte.rispondi(detto, { utente: chiChiede });
+    }
+    /* Internet caduto (`internet-caduto.js`): cosa sta facendo la casa con
+     * la rete, in sola lettura. Le impostazioni stanno nella plancia. */
+    if (tipo === "ponte/internet-caduto/stato") {
+      if (!this.internetCaduto) return no(id, "unknown_command", `non conosco ${tipo}`);
+      return this.internetCaduto.rispondi(detto, { utente: chiChiede });
     }
     /* I modi della casa (`i-modi-della-casa.js`): l'ultima volta che la casa
      * ha fatto qualcosa da sola all'inserimento dell'antifurto, e l'arrivo

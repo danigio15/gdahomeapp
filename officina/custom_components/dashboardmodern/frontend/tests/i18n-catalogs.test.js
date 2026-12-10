@@ -213,6 +213,9 @@ const SHARED_ACROSS_LANGUAGES = new Set([
   "Ping",
   "Internet",
   "MiniPC",
+  /* «Se cade internet»: il modem si chiama cosi' in tedesco, francese,
+   * olandese, polacco, portoghese e turco. */
+  "Modem",
   /* Il gruppo di continuita' (#390): «perche' non rinominare il widget
    * "Continuita'" in "UPS"?». Nessuno cerca «Continuita'», e la sigla e' la
    * stessa dappertutto — e' l'unico nome che non ha bisogno di traduzione. */
