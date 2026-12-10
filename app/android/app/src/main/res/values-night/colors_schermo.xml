@@ -12,4 +12,6 @@
     <color name="schermo_verde">#4ADE80</color>
     <color name="schermo_viola">#C4B5FD</color>
     <color name="schermo_rosso">#FB7185</color>
+    <color name="schermo_velo">#99000000</color>
+    <color name="schermo_su_colore">#0F172A</color>
 </resources>

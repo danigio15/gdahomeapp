@@ -15,4 +15,7 @@
     <color name="schermo_verde">#16A34A</color>
     <color name="schermo_viola">#7C3AED</color>
     <color name="schermo_rosso">#E11D48</color>
+    <!-- La conferma di un tasto: il velo sopra la schermata Home e il testo sul pulsante colorato. -->
+    <color name="schermo_velo">#66000000</color>
+    <color name="schermo_su_colore">#FFFFFF</color>
 </resources>

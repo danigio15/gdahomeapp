@@ -114,4 +114,10 @@ dependencies {
     implementation("androidx.wear.compose:compose-foundation:1.4.1")
     implementation("androidx.wear.compose:compose-navigation:1.4.1")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
+
+    /* I frammenti: l'orologio non li usa, ma `play-services-wearable` si porta
+     * dietro la 1.1.0, e qui nessun'altra libreria la alza (nel telefono si'),
+     * e Play l'ha segnalata nella 2.0.0: «androidx.fragment 1.1.0 obsoleta,
+     * aggiorna a 1.2.1 o piu'». La stessa del telefono. */
+    implementation("androidx.fragment:fragment:1.8.9")
 }

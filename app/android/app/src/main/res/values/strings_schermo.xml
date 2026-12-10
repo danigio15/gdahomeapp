@@ -14,4 +14,8 @@
     <string name="schermo_serve_premium">serve GdAHome Premium</string>
     <string name="schermo_non_parte">non sono riuscito a mandarlo</string>
     <string name="schermo_mandato">mandato, la casa non ha ancora risposto</string>
+    <!-- La conferma di un tasto del widget (`schermo/ConfermaSulloSchermo.kt`). -->
+    <string name="schermo_conferma_domanda">Lo mando alla casa?</string>
+    <string name="schermo_conferma_si">Conferma</string>
+    <string name="schermo_conferma_no">Annulla</string>
 </resources>
