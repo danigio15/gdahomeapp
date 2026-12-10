@@ -391,7 +391,11 @@
  * la casa quando l'antifurto passa a Casa, Notte o Fuori, e al rientro. E' la
  * casa a farlo — il ponte legge la casella dalla plancia principale — e le
  * regole sono della casa, non del dispositivo da cui si sono scritte. */
-export const CONFIG_KEYS_REVISION = 82;
+/* La revisione 83 aggiunge «se cade internet» (`cd_internet_caduto`): la
+ * presa del modem, i dispositivi da riavviare e i tempi. La esegue il ponte,
+ * che legge la casella dalla plancia principale, e vale per la casa, non per
+ * il dispositivo da cui si e' scritta. */
+export const CONFIG_KEYS_REVISION = 83;
 
 // Complete shared dashboard configuration snapshot. Runtime counters/timers and
 // true per-device preferences (connection credentials, theme/navbar mode) stay
@@ -739,4 +743,7 @@ export const CONFIG_KEYS = Object.freeze([
   /* I modi della casa: la ragione per cui stanno qui e' scritta accanto alla
    * revisione 82. */
   "cd_modi_della_casa",
+  /* Se cade internet: la ragione per cui sta qui e' scritta accanto alla
+   * revisione 83. */
+  "cd_internet_caduto",
 ]);

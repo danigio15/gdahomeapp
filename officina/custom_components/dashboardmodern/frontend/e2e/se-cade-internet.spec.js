@@ -1,0 +1,221 @@
+/* «Quando c'è una disconnessione internet devi riavviare tutta una serie di
+ * dispositivi e mettere un ciclo che se il modem principale non si è
+ * riavviato oppure non si è riacceso lo devi riaccendere.»
+ *
+ * Nel Config del Mini PC, sotto il monitoraggio del server, c'e' la scheda
+ * «Se cade internet»: si sceglie la presa del modem e gli altri dispositivi,
+ * si accende, si salva. La pagina Mini PC poi dice cosa sta facendo la casa.
+ * Si prova sulla scheda vera, col salvataggio vero; a fare e' il ponte,
+ * provato a parte (`ponte/test/internet-caduto.test.js`).
+ */
+import { expect, test } from "@playwright/test";
+import { bootNamespacedDashboard } from "./helpers/namespaced-dashboard.js";
+
+const SEME = {
+  schema_version: 4,
+  sections: {
+    rooms: [],
+    cameras: [],
+    appliances: [],
+    loads: [],
+    lights: [],
+    climate: [],
+    ev: [],
+    covers: [],
+    pool: {},
+    irrigation: { zones: [] },
+    energy: {},
+    entityOverrides: {
+      "dm.server_cpu": "sensor.cpu",
+      "dm.server_raggiungibilita_google": "binary_sensor.internet",
+    },
+  },
+  visibility: { server: true },
+};
+
+const adesso = () => new Date().toISOString();
+const stato = (entity_id, state, attributes = {}) => ({
+  entity_id,
+  state,
+  last_changed: adesso(),
+  attributes,
+});
+
+const STATI = {
+  "sensor.cpu": stato("sensor.cpu", "12", { friendly_name: "CPU", unit_of_measurement: "%" }),
+  "binary_sensor.internet": stato("binary_sensor.internet", "on", {
+    friendly_name: "Internet",
+    device_class: "connectivity",
+  }),
+  "switch.presa_modem": stato("switch.presa_modem", "on", { friendly_name: "Presa modem" }),
+  "switch.presa_ripetitore": stato("switch.presa_ripetitore", "on", {
+    friendly_name: "Presa ripetitore",
+  }),
+  "button.router_riavvia": stato("button.router_riavvia", "unknown", {
+    friendly_name: "Router · Riavvia",
+  }),
+};
+
+async function avvia(page, testInfo) {
+  /* Le foto si fanno in un giorno qualunque: niente addobbi di stagione. */
+  if (process.env.DM_FOTO) await page.clock.setFixedTime(new Date("2026-10-15T10:30:00"));
+  await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
+  await bootNamespacedDashboard(page, "dashboard.html", testInfo, SEME);
+  await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
+  await page.waitForFunction(() => window.__DASHBOARDMODERN_SECTION_RUNTIME__?.installed, null, {
+    timeout: 60_000,
+  });
+  await page.evaluate((stati) => {
+    window.__HASS__ = { states: { ...(window.__HASS__?.states || {}), ...stati } };
+    const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
+    if (raw) Object.assign(raw, stati);
+    window.applyStates?.();
+    window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
+  }, STATI);
+}
+
+/* Per la foto: la barra che galleggia in basso copre il riquadro. */
+const senzaLaBarra = (page) =>
+  page.evaluate(() => {
+    let nodo = document.querySelector('.tab[data-tab="server"]');
+    while (nodo && getComputedStyle(nodo).position !== "fixed") nodo = nodo.parentElement;
+    /* Solo la barra: non un contenitore grande quanto la pagina. */
+    if (nodo && nodo.getBoundingClientRect().height < 200) nodo.style.visibility = "hidden";
+  });
+
+const foto = (testInfo, nome) =>
+  process.env.DM_FOTO ? `${process.env.DM_FOTO}/${nome}-${testInfo.project.name}.png` : null;
+
+test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si salva", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  await avvia(page, testInfo);
+  await page.evaluate(() => window.apriConfigEntita?.());
+  await page.waitForTimeout(600);
+  await page.evaluate(() =>
+    document.querySelector('#editor-modal .ed-tab[data-tab="sez6"]')?.click(),
+  );
+
+  const scheda = page.locator("#dm-internet-caduto");
+  await expect(scheda).toHaveCount(1, { timeout: 20_000 });
+  await expect(scheda.locator("[data-ic-attiva]")).not.toBeChecked();
+  /* Il sensore e' la casella Internet del Mini PC, gia' scelta. */
+  await expect(scheda.locator(".dm-ic-sensore code")).toHaveText("binary_sensor.internet");
+
+  /* Accenderla senza la presa del modem non si puo'. */
+  await scheda.locator("[data-ic-attiva]").click();
+  await expect(scheda.locator("[data-ic-attiva]")).not.toBeChecked();
+  await expect(scheda.locator("[data-ic-error]")).toContainText(/presa del modem|modem plug/);
+
+  /* Il modem e' un campo d'entita' della plancia: il selettore lo copre, e
+   * il valore lo scrive lui nel campo. */
+  await scheda.locator("[data-ic-modem]").evaluate((campo) => {
+    campo.value = "switch.presa_modem";
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+    campo.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await scheda
+    .locator("[data-ic-dispositivi]")
+    .fill("switch.presa_ripetitore, button.router_riavvia");
+  await scheda.locator("[data-ic-attesa]").selectOption("2");
+  await scheda.locator("[data-ic-tentativi]").selectOption("3");
+  /* Una luce non e' una presa da riavviare. */
+  await scheda
+    .locator("[data-ic-dispositivi]")
+    .fill("switch.presa_ripetitore, button.router_riavvia, light.salone");
+  /* Si salva dal tasto in fondo alla scheda, come fa chi usa la plancia. */
+  const salvaSezione = page.locator("#ed-body [data-dm-save-all]");
+  await salvaSezione.click();
+  await expect(scheda.locator("[data-ic-error]")).toContainText("light.salone");
+  await scheda
+    .locator("[data-ic-dispositivi]")
+    .fill("switch.presa_ripetitore, button.router_riavvia");
+  await scheda.locator("[data-ic-attiva]").check();
+  await salvaSezione.click();
+
+  const salvato = await page.evaluate(() =>
+    JSON.parse(window.localStorage.getItem("cd_internet_caduto") || "{}"),
+  );
+  expect(salvato).toMatchObject({
+    attiva: true,
+    modem: "switch.presa_modem",
+    dispositivi: ["switch.presa_ripetitore", "button.router_riavvia"],
+    attesa: 2,
+    spento: 30,
+    prova: 5,
+    tentativi: 3,
+  });
+
+  const dove = foto(testInfo, "se-cade-internet-config");
+  if (dove) {
+    await expect(page.locator("#ed-toast")).not.toHaveClass(/show/, { timeout: 8_000 });
+    await scheda.scrollIntoViewIfNeeded();
+    await scheda.screenshot({ path: dove, animations: "disabled" });
+  }
+});
+
+test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInfo) => {
+  test.setTimeout(150_000);
+  await avvia(page, testInfo);
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      "cd_internet_caduto",
+      JSON.stringify({
+        attiva: true,
+        modem: "switch.presa_modem",
+        dispositivi: ["switch.presa_ripetitore", "button.router_riavvia"],
+        attesa: 3,
+        tentativi: 3,
+      }),
+    );
+    const ieri = new Date(Date.now() - 24 * 3600_000);
+    ieri.setHours(3, 14, 0, 0);
+    window.__DASHBOARDMODERN_INTERNET_CADUTO__.ponte = {
+      attiva: true,
+      sensore: "binary_sensor.internet",
+      internet: true,
+      modem: "on",
+      fase: "calma",
+      giri: 0,
+      riaccensioni: 0,
+      esito: {
+        alle: ieri.getTime(),
+        tornato: true,
+        caduto: ieri.getTime() - 7 * 60_000,
+        giri: 1,
+        riaccensioni: 2,
+      },
+    };
+    /* La casa che risponde gia': senza ponte nella prova non si chiede. */
+    window.__DASHBOARDMODERN_INTERNET_CADUTO__.chiestoIl = Date.now() + 3600_000;
+  });
+  await page.evaluate(() => document.querySelector('.tab[data-tab="server"]')?.click());
+  const riquadro = page.locator("#page-server [data-dm-internet-caduto]");
+  await expect(riquadro).toHaveCount(1, { timeout: 20_000 });
+  await expect(riquadro).toContainText(/Internet c'è|Internet is up/);
+  await expect(riquadro).toContainText(/tornato dopo 7 min|back after 7 min/);
+  await expect(riquadro).toContainText(/Presa modem/);
+  await expect(riquadro).toContainText(/Presa ripetitore, Router · Riavvia/);
+
+  const dove = foto(testInfo, "se-cade-internet-pagina");
+  if (dove) {
+    await senzaLaBarra(page);
+    await riquadro.scrollIntoViewIfNeeded();
+    /* Il passaggio di pagina finisce prima della foto. */
+    await page.waitForTimeout(1500);
+    await riquadro.screenshot({ path: dove, animations: "disabled" });
+    /* E mentre lavora: il modem riacceso che aspetta internet. */
+    await page.evaluate(() => {
+      const s = window.__DASHBOARDMODERN_INTERNET_CADUTO__;
+      s.ponte = { ...s.ponte, internet: false, fase: "riacceso", giri: 2, modem: "on" };
+      document.querySelector('.tab[data-tab="server"]')?.click();
+      window.dispatchEvent(new CustomEvent("dashboardmodern:runtime-ready", { detail: {} }));
+    });
+    await expect(riquadro).toContainText(/riavvio 2 di 3|restart 2 of 3/);
+    await riquadro.screenshot({
+      path: foto(testInfo, "se-cade-internet-al-lavoro"),
+      animations: "disabled",
+    });
+  }
+});

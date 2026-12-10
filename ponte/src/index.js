@@ -63,6 +63,7 @@ import { Viaggi } from "./viaggi.js";
 import { Fornitori } from "./fornitori.js";
 import { IlCorpoDalTelefono } from "./il-corpo-dal-telefono.js";
 import { RicaricaDiNotte } from "./ricarica-di-notte.js";
+import { InternetCaduto } from "./internet-caduto.js";
 import { LuciDiNatale } from "./le-luci-di-natale.js";
 import { ModiDellaCasa } from "./i-modi-della-casa.js";
 import { IlCitofono } from "./il-citofono.js";
@@ -725,6 +726,18 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     registro,
   });
   commissioni.ricaricaDiNotte = ricaricaDiNotte;
+  /* Internet caduto: la casa spegne e riaccende il modem e gli altri
+   * dispositivi scelti nella pagina Mini PC, e riaccende il modem finche' non
+   * e' acceso. Come la ricarica di notte: impostazioni dalla plancia
+   * principale, stati dallo specchio della casa (`internet-caduto.js`). */
+  const internetCaduto = new InternetCaduto({
+    cartella: opzioni.cartella,
+    casa,
+    configurazione,
+    stati: (id) => notifiche.sentinella?.stati?.get(id) ?? null,
+    registro,
+  });
+  commissioni.internetCaduto = internetCaduto;
   /* Le luci di Natale: al tramonto (o all'ora scelta) si accendono, all'ora
    * di spegnimento si spengono, anche a plancia chiusa — e solo nelle feste.
    * Come la ricarica di notte: le impostazioni dalla plancia principale, gli
@@ -987,6 +1000,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   void notifiche.parti();
   viaggi.parti();
   ricaricaDiNotte.parti();
+  internetCaduto.parti();
   luciDiNatale.parti();
   modiDellaCasa.parti();
   storicoDelClima.parti();
@@ -1125,6 +1139,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     fornitori.ferma();
     ilCorpo.ferma();
     ricaricaDiNotte.ferma();
+    internetCaduto.ferma();
     luciDiNatale.ferma();
     modiDellaCasa.ferma();
     storicoDelClima.ferma();
@@ -1154,6 +1169,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     notifiche,
     viaggi,
     ricaricaDiNotte,
+    internetCaduto,
     luciDiNatale,
     modiDellaCasa,
     storicoDelClima,

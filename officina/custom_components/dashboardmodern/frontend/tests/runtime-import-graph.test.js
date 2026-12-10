@@ -1791,8 +1791,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 605 col citofono fra i pannelli: `core/il-citofono-fra-i-pannelli.js` (la
   // chiamata) e `sections/il-citofono-fra-i-pannelli.js` (il filo, il
   // microfono, WebRTC e l'altoparlante del pannello), spento di serie.
+  // 607 con «se cade internet»: `core/internet-caduto.js` (le regole, le
+  // stesse che esegue il ponte) e `sections/internet-caduto-section.js` (la
+  // scheda nel Config del Mini PC e il riquadro nella pagina), spento di serie.
   assert.ok(
-    relative.length <= 605,
+    relative.length <= 607,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

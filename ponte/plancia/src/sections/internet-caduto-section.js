@@ -1,0 +1,562 @@
+/* «Se cade internet», nella pagina Mini PC.
+ *
+ * Due pezzi, come le altre regole che la casa esegue da sola:
+ *
+ *  - **la scheda** nel Config del Mini PC, sotto il monitoraggio del server:
+ *    l'interruttore, la presa del modem, gli altri dispositivi da riavviare
+ *    (prese da spegnere e riaccendere, pulsanti «Riavvia» da premere) e i
+ *    quattro tempi. Si salva in `cd_internet_caduto`, la configurazione della
+ *    plancia che viaggia fra i dispositivi, e il ponte la legge da li';
+ *  - **il riquadro** nella pagina, solo con la regola accesa: cosa sta facendo
+ *    la casa adesso e com'e' andata l'ultima volta, chiesto all'add-on
+ *    (`ponte/internet-caduto/stato`) una volta al minuto, solo con la pagina
+ *    davanti.
+ *
+ * Le regole stanno in `core/internet-caduto.js`. Spenta di serie: una casa che
+ * stacca la corrente al modem da sola non l'ha chiesta nessuno.
+ */
+import {
+  CHIAVE_INTERNET_CADUTO,
+  RIPROVA_DOPO_RESA,
+  SCELTE,
+  buonDispositivo,
+  buonModem,
+  impostazioniPulite,
+  sensoreDellaRete,
+  siPuoFare,
+} from "../core/internet-caduto.js";
+import { SENZA_TESSERA } from "../core/fuori-dai-widget.js";
+import {
+  allStates,
+  chiediAHomeAssistant,
+  clean,
+  doc,
+  esc,
+  installStyle,
+  locale,
+  paginaVisibile,
+  quandoSiCambiaPagina,
+  readJson,
+  root,
+  t,
+  tieniIlBloccoNellaScheda,
+  writeJsonIfChanged,
+} from "./shared.js";
+
+const KEY = "__DASHBOARDMODERN_INTERNET_CADUTO__";
+const STYLE_ID = "dm-internet-caduto-style";
+const BLOCK_ID = "dm-internet-caduto";
+const PAGINA = "page-server";
+const state = (root[KEY] ||= {
+  installed: false,
+  frame: 0,
+  ponte: null,
+  assente: false,
+  chiedendo: false,
+  chiestoIl: 0,
+});
+
+/* Ogni quanto si richiede alla casa: un minuto, e solo con la pagina Mini PC
+ * davanti. */
+const OGNI = 60_000;
+
+export function leImpostazioni() {
+  return impostazioniPulite(readJson(CHIAVE_INTERNET_CADUTO, null));
+}
+
+/** L'entita' che dice se c'e' internet: la casella Internet del Mini PC. */
+export function ilSensore() {
+  return sensoreDellaRete((casella) => {
+    const vivi = root.ENTITY_OVERRIDES;
+    if (vivi && typeof vivi === "object" && clean(vivi[casella])) return vivi[casella];
+    return readJson("cd_entity_overrides", {})?.[casella] || "";
+  });
+}
+
+const nomeDi = (id, states = allStates()) => clean(states?.[id]?.attributes?.friendly_name) || id;
+
+const ora = (istante) =>
+  new Date(istante).toLocaleTimeString(locale() || "it", { hour: "2-digit", minute: "2-digit" });
+
+const minuti = (ms) => Math.max(1, Math.round(ms / 60_000));
+
+function quandoDetto(istante, adesso) {
+  const giorno = new Date(istante);
+  const oggi = new Date(adesso);
+  const alle = ora(istante);
+  if (giorno.toDateString() === oggi.toDateString())
+    return t(`oggi alle ${alle}`, `today at ${alle}`);
+  const data = giorno.toLocaleDateString(locale() || "it", { day: "numeric", month: "short" });
+  return t(`il ${data} alle ${alle}`, `on ${data} at ${alle}`);
+}
+
+/** L'ultima volta, in una riga. */
+export function lUltimaVolta(esito, adesso = Date.now()) {
+  if (!esito) return "";
+  const quando = quandoDetto(esito.alle, adesso);
+  const durata = esito.caduto ? minuti(esito.alle - esito.caduto) : 0;
+  const n = esito.giri;
+  const giri = n === 1 ? t("1 riavvio", "1 restart") : t(`${n} riavvii`, `${n} restarts`);
+  if (esito.tornato)
+    return durata
+      ? t(
+          `Ultima volta ${quando}: internet tornato dopo ${durata} min, con ${giri}.`,
+          `Last time ${quando}: internet back after ${durata} min, with ${giri}.`,
+        )
+      : t(`Ultima volta ${quando}: internet tornato.`, `Last time ${quando}: internet back.`);
+  return t(
+    `Ultima volta ${quando}: internet non è tornato dopo ${giri}.`,
+    `Last time ${quando}: internet did not come back after ${giri}.`,
+  );
+}
+
+/** Cosa sta facendo la casa adesso, in una riga. */
+export function adessoInParole(stato, impostazioni, adesso = Date.now()) {
+  if (!stato) return "";
+  const n = stato.giri;
+  const di = impostazioni.tentativi;
+  const giro = t(`riavvio ${n} di ${di}`, `restart ${n} of ${di}`);
+  switch (stato.fase) {
+    case "spento":
+      return t(
+        `Rete spenta, si riaccende fra pochi secondi (${giro}).`,
+        `Network off, back on in a few seconds (${giro}).`,
+      );
+    case "riacceso":
+      return stato.modem === "on"
+        ? t(
+            `Modem riacceso, si aspetta internet (${giro}).`,
+            `Modem back on, waiting for internet (${giro}).`,
+          )
+        : t(
+            "Il modem non si è ancora riacceso: la casa glielo ridice.",
+            "The modem is not back on yet: the home keeps telling it.",
+          );
+    case "resa": {
+      const quando = ora((stato.alle || adesso) + RIPROVA_DOPO_RESA);
+      return t(
+        `Internet non è tornato: il modem resta acceso, si riprova alle ${quando}.`,
+        `Internet did not come back: the modem stays on, retrying at ${quando}.`,
+      );
+    }
+    default:
+      if (stato.internet === false && stato.giuDa) {
+        const da = minuti(adesso - stato.giuDa);
+        const alle = ora(stato.giuDa + impostazioni.attesa * 60_000);
+        return t(
+          `Internet assente da ${da} min: se non torna, la casa riavvia la rete alle ${alle}.`,
+          `Internet down for ${da} min: if it does not come back, the home restarts the network at ${alle}.`,
+        );
+      }
+      if (stato.internet === true) return t("Internet c'è.", "Internet is up.");
+      return "";
+  }
+}
+
+export function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso = Date.now()) {
+  if (!siPuoFare(impostazioni)) return "";
+  const states = allStates();
+  const statoDelModem = clean(ponte?.modem ?? states?.[impostazioni.modem]?.state);
+  const acceso = statoDelModem === "on";
+  const righe = [
+    `<div class="dm-ic-riga" data-ic-stato="${acceso ? "su" : statoDelModem === "off" ? "giu" : "muto"}">
+      <b>${esc(t("Modem", "Modem"))}</b><span>${esc(nomeDi(impostazioni.modem, states))}</span>
+    </div>`,
+  ];
+  if (impostazioni.dispositivi.length)
+    righe.push(`<div class="dm-ic-riga">
+      <b>${esc(t("Si riavviano anche", "Also restarted"))}</b><span>${esc(
+        impostazioni.dispositivi.map((id) => nomeDi(id, states)).join(", "),
+      )}</span>
+    </div>`);
+  const detto = assente
+    ? t("Serve l'add-on: è la casa a farlo", "Needs the add-on: the home does it")
+    : [adessoInParole(ponte, impostazioni, adesso), lUltimaVolta(ponte?.esito, adesso)]
+        .filter(Boolean)
+        .join(" ");
+  const attesa = impostazioni.attesa;
+  const regola = t(
+    `Dopo ${attesa} min senza internet la casa spegne e riaccende la rete, e riaccende il modem finché non è acceso.`,
+    `After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.`,
+  );
+  return `<div class="dm-ic-testa"><strong>🌐 ${esc(t("Se cade internet", "If internet drops"))}</strong>
+      <small>${esc(regola)}</small></div>
+    ${detto ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto)}</p>` : ""}
+    <div class="dm-ic-righe">${righe.join("")}</div>`;
+}
+
+function riquadroInPagina(pagina) {
+  let riquadro = pagina.querySelector(":scope [data-dm-internet-caduto]");
+  if (!riquadro) {
+    riquadro = doc.createElement("section");
+    riquadro.className = "dm-ic";
+    riquadro.dataset.dmInternetCaduto = "true";
+  }
+  /* Sopra il server Proxmox e le fasce delle macchine: la rete prima di
+   * quello che ci gira sopra. */
+  const sotto = pagina.querySelector("#dm-proxmox") || pagina.querySelector("#dm-macchine-fasce");
+  if (sotto) {
+    if (riquadro.nextElementSibling !== sotto) sotto.before(riquadro);
+  } else if (!riquadro.parentElement) pagina.append(riquadro);
+  return riquadro;
+}
+
+export function disegnaIlRiquadro(impostazioni = leImpostazioni()) {
+  const pagina = doc?.getElementById?.(PAGINA);
+  if (!pagina) return false;
+  const markup = riquadroMarkup(impostazioni, state.ponte, state.assente);
+  if (!markup) {
+    pagina.querySelector("[data-dm-internet-caduto]")?.remove();
+    return false;
+  }
+  const riquadro = riquadroInPagina(pagina);
+  if (riquadro.innerHTML !== markup) riquadro.innerHTML = markup;
+  return true;
+}
+
+async function chiediAllaCasa(forza = false) {
+  if (state.chiedendo || !siPuoFare(leImpostazioni())) return;
+  if (!paginaVisibile(PAGINA) && !forza) return;
+  const adesso = Date.now();
+  if (!forza && adesso - state.chiestoIl < OGNI - 1000) return;
+  state.chiedendo = true;
+  state.chiestoIl = adesso;
+  try {
+    state.ponte = await chiediAHomeAssistant({ type: "ponte/internet-caduto/stato" }, 8000);
+    state.assente = false;
+  } catch (errore) {
+    const detto = clean(errore?.message);
+    state.assente = /non conosco|unknown/i.test(detto);
+    if (detto === "socket") state.chiestoIl = adesso - OGNI + 5000;
+  } finally {
+    state.chiedendo = false;
+  }
+  schedule();
+}
+
+/* ── la scheda nel Config del Mini PC ──────────────────────────────────── */
+
+function scelte(nome, valori, attuale, parola) {
+  return `<select class="ed-input" data-ic-${nome}>${valori
+    .map(
+      (v) => `<option value="${v}"${v === attuale ? " selected" : ""}>${esc(parola(v))}</option>`,
+    )
+    .join("")}</select>`;
+}
+
+function tastoAggiungi(id) {
+  return `<button type="button" class="dm-ic-aggiungi" data-ic-pick="${id}" aria-label="${esc(
+    t("Scegli entità", "Choose entity"),
+  )}">＋ ${esc(t("Aggiungi", "Add"))}</button>`;
+}
+
+function sensoreMarkup() {
+  const sensore = ilSensore();
+  if (!sensore)
+    return `<p class="dm-ic-avviso">${esc(
+      t(
+        "Prima scegli qui sopra il parametro «Internet»: è lui che dice alla casa quando internet manca. Meglio un sensore binario dell'integrazione Ping.",
+        "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.",
+      ),
+    )}</p>`;
+  return `<p class="dm-ic-sensore">${esc(t("Guarda", "Watches"))} <code>${esc(sensore)}</code>, ${esc(
+    t("il parametro «Internet» qui sopra.", "the “Internet” parameter above."),
+  )}</p>`;
+}
+
+export function schedaMarkup(impostazioni) {
+  const sec = (s) => (s < 60 ? `${s} s` : `${s / 60} min`);
+  const min = (m) => `${m} min`;
+  const volte = (n) => (n === 1 ? t("1 volta", "once") : t(`${n} volte`, `${n} times`));
+  return `<div class="ed-sec-title">🌐 ${esc(t("Se cade internet", "If internet drops"))}</div>
+    <p class="ed-intro dm-ic-intro">${esc(
+      t(
+        "Quando internet manca, la casa spegne e riaccende il modem e i dispositivi che scegli qui — prese da staccare e riattaccare, pulsanti «Riavvia» da premere — poi controlla il modem: se non si è spento lo rispegne, se non si è riacceso glielo ridice finché non è acceso. Se internet non torna riprova col solo modem, fino alle volte scelte. Lo fa l'add-on, anche a pagine chiuse.",
+        "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.",
+      ),
+    )}</p>
+    <label class="dm-ic-attiva">
+      <input type="checkbox" data-ic-attiva${impostazioni.attiva ? " checked" : ""}>
+      <span class="dm-ic-attiva-testo">
+        <b>${esc(t("Riavvia la rete quando cade internet", "Restart the network when internet drops"))}</b>
+        <small>${esc(
+          t(
+            "Spento, la casa non tocca niente: quello che scegli resta scritto qui.",
+            "When off, the home touches nothing: your choices stay written here.",
+          ),
+        )}</small>
+      </span>
+    </label>
+    ${sensoreMarkup()}
+    <label class="dm-ic-campo"><span>${esc(t("Presa del modem", "Modem plug"))}</span>
+      <input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
+        impostazioni.modem,
+      )}" placeholder="switch.presa_modem" autocomplete="off" spellcheck="false">
+      <small>${esc(
+        t(
+          "La presa comandata che dà corrente al modem principale. Meglio una presa Zigbee o con la riaccensione automatica: una presa in Wi-Fi, col modem spento, può non sentire il comando di riaccendersi.",
+          "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.",
+        ),
+      )}</small>
+    </label>
+    <label class="dm-ic-campo"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
+      <span class="ed-form-row"><textarea class="ed-input mono dm-ic-elenco" data-ic-dispositivi rows="2" placeholder="switch.presa_router, button.nas_riavvia" autocomplete="off" spellcheck="false">${esc(
+        impostazioni.dispositivi.join(", "),
+      )}</textarea><input id="dm-ic-cerca-altri" type="hidden" data-ic-cerca="dispositivi">${tastoAggiungi("dm-ic-cerca-altri")}</span>
+      <small>${esc(
+        t(
+          "Prese (switch.…) che si spengono e riaccendono col modem, e pulsanti (button.…) che si premono: router, ripetitori, NAS. Non mettere la presa del Mini PC: è lui che riaccende tutto.",
+          "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.",
+        ),
+      )}</small>
+    </label>
+    <div class="dm-ic-campi">
+      <label class="dm-ic-campo"><span>${esc(t("Senza internet da", "Internet down for"))}</span>
+        ${scelte("attesa", SCELTE.attesa, impostazioni.attesa, min)}</label>
+      <label class="dm-ic-campo"><span>${esc(t("Spenti per", "Off for"))}</span>
+        ${scelte("spento", SCELTE.spento, impostazioni.spento, sec)}</label>
+      <label class="dm-ic-campo"><span>${esc(t("Attesa di internet", "Wait for internet"))}</span>
+        ${scelte("prova", SCELTE.prova, impostazioni.prova, min)}</label>
+      <label class="dm-ic-campo"><span>${esc(t("Riavvii del modem", "Modem restarts"))}</span>
+        ${scelte("tentativi", SCELTE.tentativi, impostazioni.tentativi, volte)}</label>
+    </div>
+    <output class="dm-todo-ed-error" data-ic-error></output>
+    <button type="button" class="ed-save-btn" data-ic-salva>💾 ${esc(t("Salva", "Save"))}</button>`;
+}
+
+/* Sotto il monitoraggio del server, nel Config del Mini PC. */
+function doveVaLaScheda() {
+  return doc?.querySelector?.("#ed-body [data-server-compact]") || null;
+}
+
+export function ensureSchedaInternetCaduto() {
+  const sopra = doveVaLaScheda();
+  let blocco = doc?.getElementById?.(BLOCK_ID);
+  if (!sopra) {
+    blocco?.remove();
+    return false;
+  }
+  if (!blocco) {
+    blocco = doc.createElement("section");
+    blocco.id = BLOCK_ID;
+    blocco.className = "ed-form dm-ic-scheda";
+    blocco.setAttribute(SENZA_TESSERA, "");
+  }
+  if (blocco.previousElementSibling !== sopra) sopra.after(blocco);
+  const impostazioni = leImpostazioni();
+  const firma = JSON.stringify([impostazioni, ilSensore()]);
+  if (blocco.dataset.firma !== firma) {
+    blocco.dataset.firma = firma;
+    blocco.innerHTML = schedaMarkup(impostazioni);
+    return true;
+  }
+  return false;
+}
+
+const elencoScritto = (testo) =>
+  clean(testo)
+    .split(/[\s,;]+/)
+    .map((pezzo) => pezzo.trim())
+    .filter(Boolean);
+
+/** Le impostazioni come sono scritte nella scheda, o il primo errore. */
+export function impostazioniDellaScheda(blocco) {
+  const modem = clean(blocco.querySelector("[data-ic-modem]")?.value);
+  const attiva = Boolean(blocco.querySelector("[data-ic-attiva]")?.checked);
+  if (modem && !buonModem(modem))
+    return {
+      errore: t(
+        `«${modem}» non è una presa: serve qualcosa come switch.presa_modem.`,
+        `“${modem}” is not a plug: something like switch.modem_plug is needed.`,
+      ),
+    };
+  if (attiva && !modem)
+    return {
+      errore: t(
+        "Scegli la presa del modem: senza, la casa non può riavviare la rete.",
+        "Choose the modem plug: without it, the home cannot restart the network.",
+      ),
+    };
+  const dispositivi = elencoScritto(blocco.querySelector("[data-ic-dispositivi]")?.value);
+  const strano = dispositivi.find((id) => !buonDispositivo(id));
+  if (strano)
+    return {
+      errore: t(
+        `«${strano}» non è una presa né un pulsante: servono switch.… o button.….`,
+        `“${strano}” is neither a plug nor a button: switch.… or button.… are needed.`,
+      ),
+    };
+  const numero = (nome) => Number(blocco.querySelector(`[data-ic-${nome}]`)?.value);
+  return {
+    impostazioni: impostazioniPulite({
+      attiva,
+      modem,
+      dispositivi,
+      attesa: numero("attesa"),
+      spento: numero("spento"),
+      prova: numero("prova"),
+      tentativi: numero("tentativi"),
+    }),
+  };
+}
+
+function salva(impostazioni) {
+  writeJsonIfChanged(CHIAVE_INTERNET_CADUTO, impostazioni);
+  schedule();
+  void chiediAllaCasa(true);
+}
+
+function onClick(event) {
+  const blocco = doc?.getElementById?.(BLOCK_ID);
+  if (!blocco || !blocco.contains(event.target)) return;
+  const cerca = event.target.closest("[data-ic-pick]");
+  if (cerca) {
+    event.preventDefault();
+    const campo = doc.getElementById(clean(cerca.dataset.icPick));
+    if (campo) root.wzPickEntity?.(campo);
+    return;
+  }
+  if (!event.target.closest("[data-ic-salva]")) return;
+  event.preventDefault();
+  const errore = blocco.querySelector("[data-ic-error]");
+  const { impostazioni, errore: detto } = impostazioniDellaScheda(blocco);
+  if (detto) {
+    if (errore) errore.textContent = detto;
+    return;
+  }
+  if (errore) errore.textContent = "";
+  salva(impostazioni);
+  ensureSchedaInternetCaduto();
+  root.edToast?.(t("💾 Salvato", "💾 Saved"));
+}
+
+/* Il modem e' un campo d'entita' della plancia, col suo selettore. Gli altri
+ * sono un elenco: quello che il cercatore sceglie finisce in una casella
+ * nascosta, e si aggiunge all'elenco invece di sostituirlo. */
+function aggiungiDalCercatore(nascosta, blocco) {
+  const scelto = clean(nascosta.value);
+  nascosta.value = "";
+  if (!scelto) return;
+  const dove = blocco.querySelector("[data-ic-dispositivi]");
+  if (!dove) return;
+  const elenco = elencoScritto(dove.value);
+  if (!elenco.includes(scelto)) elenco.push(scelto);
+  dove.value = elenco.join(", ");
+}
+
+function onCambio(event) {
+  const blocco = doc?.getElementById?.(BLOCK_ID);
+  if (!blocco || !blocco.contains(event.target)) return;
+  const nascosta = event.target.closest?.("[data-ic-cerca]");
+  if (nascosta) aggiungiDalCercatore(nascosta, blocco);
+  /* L'interruttore si applica da solo; spegnerlo si puo' sempre, accenderlo
+   * vuole la presa del modem. */
+  const casella = event.target.closest?.("[data-ic-attiva]");
+  if (!casella) return;
+  const { impostazioni, errore: detto } = impostazioniDellaScheda(blocco);
+  const errore = blocco.querySelector("[data-ic-error]");
+  if (detto) {
+    if (errore) errore.textContent = detto;
+    if (casella.checked) {
+      casella.checked = false;
+      return;
+    }
+    salva({ ...leImpostazioni(), attiva: false });
+    return;
+  }
+  if (errore) errore.textContent = "";
+  const dopo = { ...leImpostazioni(), attiva: impostazioni.attiva };
+  salva(dopo);
+  blocco.dataset.firma = JSON.stringify([impostazioniPulite(dopo), ilSensore()]);
+}
+
+/* ── giro ──────────────────────────────────────────────────────────────── */
+
+function repaint() {
+  state.frame = 0;
+  disegnaIlRiquadro();
+  void chiediAllaCasa();
+}
+
+function schedule() {
+  if (state.frame) return;
+  state.frame = root.requestAnimationFrame?.(repaint) || root.setTimeout?.(repaint, 0) || 0;
+}
+
+export function installInternetCaduto() {
+  if (!doc || state.installed) return false;
+  state.installed = true;
+  installStyle(STYLE_ID, css());
+  doc.addEventListener("click", onClick);
+  doc.addEventListener("change", onCambio, true);
+  tieniIlBloccoNellaScheda("dmInternetCaduto", ensureSchedaInternetCaduto);
+  for (const evento of [
+    "dashboardmodern:legacy-ready",
+    "dashboardmodern:runtime-ready",
+    "dashboardmodern:persistence-restored",
+    "dashboardmodern:config-reset",
+  ])
+    root.addEventListener?.(evento, schedule);
+  /* Niente orologio suo: il riquadro si rifa' quando cambia uno stato (la
+   * presa del modem, il sensore di internet) e la domanda alla casa resta al
+   * piu' una al minuto, solo con la pagina davanti. */
+  root.addEventListener?.("dashboardmodern:state-changed", () => {
+    if (paginaVisibile(PAGINA)) schedule();
+  });
+  quandoSiCambiaPagina(schedule);
+  schedule();
+  return true;
+}
+
+/* ── stile ─────────────────────────────────────────────────────────────── */
+
+function css() {
+  const P = `#${PAGINA}`;
+  return `
+    ${P} .dm-ic{display:grid;gap:10px;margin:14px 0 0;padding:14px 16px;border-radius:22px;
+      border:1px solid var(--card-border,#e2e8f0);background:var(--card-bg,#fff);
+      box-shadow:var(--shadow-sculpted,0 6px 18px rgba(15,23,42,.07))}
+    ${P} .dm-ic-testa{display:grid;gap:3px}
+    ${P} .dm-ic-testa strong{font-size:11px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:var(--text,#0f172a)}
+    ${P} .dm-ic-testa small{font-size:12px;font-weight:650;line-height:1.45;color:var(--text-dim,#64748b)}
+    ${P} .dm-ic-adesso{margin:0;padding:9px 12px;border-radius:14px;font-size:13px;font-weight:750;line-height:1.45;
+      color:var(--text,#0f172a);background:color-mix(in srgb,#16a34a 10%,transparent)}
+    ${P} .dm-ic-adesso:is([data-ic-fase="spento"],[data-ic-fase="riacceso"]){background:color-mix(in srgb,#f59e0b 14%,transparent)}
+    ${P} .dm-ic-adesso[data-ic-fase="resa"]{background:color-mix(in srgb,#dc2626 12%,transparent)}
+    ${P} .dm-ic-righe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+    ${P} .dm-ic-riga{--c:#94a3b8;display:grid;gap:2px;padding:9px 12px;border-radius:14px;min-width:0;
+      border:1px solid var(--card-border,#e2e8f0);background:var(--surface-2,#f8fafc)}
+    ${P} .dm-ic-riga[data-ic-stato="su"]{--c:#16a34a}
+    ${P} .dm-ic-riga[data-ic-stato="giu"]{--c:#dc2626}
+    ${P} .dm-ic-riga b{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:.04em;
+      text-transform:uppercase;color:var(--text-dim,#64748b)}
+    ${P} .dm-ic-riga[data-ic-stato] b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+    ${P} .dm-ic-riga span{font-size:13px;font-weight:750;line-height:1.4;color:var(--text,#0f172a);overflow-wrap:anywhere}
+
+    #ed-body .dm-ic-scheda{display:grid;gap:10px;margin:14px 0 4px}
+    #ed-body .dm-ic-intro{margin:0}
+    #ed-body .dm-ic-attiva{display:flex;align-items:flex-start;gap:11px;padding:11px 12px;min-width:0;
+      border:1px solid var(--divider-color,#dbe4ee);border-radius:14px;
+      background:var(--card-background-color,#fff);cursor:pointer}
+    #ed-body .dm-ic-attiva input{flex:0 0 auto;width:19px;height:19px;margin-top:1px;
+      accent-color:var(--primary-color,#0ea5e9)}
+    #ed-body .dm-ic-attiva-testo{display:grid;gap:3px;min-width:0;flex:1 1 auto}
+    #ed-body .dm-ic-attiva-testo b{font-size:13.5px;font-weight:750}
+    #ed-body .dm-ic-attiva-testo small{font-size:11.5px;line-height:1.5;color:var(--secondary-text-color,#64748b)}
+    #ed-body .dm-ic-sensore,#ed-body .dm-ic-avviso{margin:0;font-size:12px;line-height:1.5;color:var(--secondary-text-color,#64748b)}
+    #ed-body .dm-ic-sensore code{font-size:11.5px;overflow-wrap:anywhere}
+    #ed-body .dm-ic-avviso{padding:9px 12px;border-radius:12px;font-weight:700;color:#92400e;
+      background:color-mix(in srgb,#f59e0b 14%,transparent)}
+    #ed-body .dm-ic-campi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+    #ed-body .dm-ic-campo{display:grid;gap:4px;min-width:0}
+    #ed-body .dm-ic-campo > span:first-child{margin:0 2px;font-size:11px;font-weight:800;letter-spacing:.04em;
+      text-transform:uppercase;color:var(--text-dim,#64748b)}
+    #ed-body .dm-ic-campo > small{font-size:11.5px;line-height:1.5;color:var(--secondary-text-color,#64748b)}
+    #ed-body .dm-ic-campo .ed-form-row{display:flex;gap:6px;min-width:0}
+    #ed-body .dm-ic-campo .ed-form-row > :first-child{flex:1 1 auto;min-width:0}
+    #ed-body .dm-ic-aggiungi{flex:0 0 auto;align-self:flex-start;min-height:44px;padding:0 14px;border-radius:12px;
+      border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff);color:var(--primary-color,#0ea5e9);
+      font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+    #ed-body .dm-ic-elenco{min-height:44px;resize:vertical;line-height:1.45;font-family:inherit}
+  `;
+}

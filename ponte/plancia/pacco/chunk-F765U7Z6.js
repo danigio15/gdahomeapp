@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-DQ43I574.js";
+} from "./chunk-Z4YXJ5V2.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -1340,7 +1340,7 @@ function persistSignedSource(store, group, signed, plantId = "") {
 }
 
 // src/core/chiavi-di-configurazione.js
-var CONFIG_KEYS_REVISION = 82;
+var CONFIG_KEYS_REVISION = 83;
 var CONFIG_KEYS = Object.freeze([
   "dm_dashboard_state",
   "dm_schema_version",
@@ -1683,7 +1683,10 @@ var CONFIG_KEYS = Object.freeze([
   "cd_valvola_acqua",
   /* I modi della casa: la ragione per cui stanno qui e' scritta accanto alla
    * revisione 82. */
-  "cd_modi_della_casa"
+  "cd_modi_della_casa",
+  /* Se cade internet: la ragione per cui sta qui e' scritta accanto alla
+   * revisione 83. */
+  "cd_internet_caduto"
 ]);
 
 // src/core/le-unita-della-corrente.js
