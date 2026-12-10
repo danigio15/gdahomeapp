@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- La conferma di un tasto del widget (`schermo/ConfermaSulloSchermo.kt`):
-     una scheda in basso, coi colori e gli angoli del widget, il disegno del
+     una scheda al centro dello schermo, coi colori e gli angoli del widget, il disegno del
      tasto, e due pulsanti. Toccando fuori dalla scheda non parte niente. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/conferma_fuori"
@@ -12,10 +12,9 @@
         android:id="@+id/conferma_scheda"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="16dp"
+        android:layout_gravity="center"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
         android:background="@drawable/schermo_scheda"
         android:clickable="true"
         android:elevation="8dp"

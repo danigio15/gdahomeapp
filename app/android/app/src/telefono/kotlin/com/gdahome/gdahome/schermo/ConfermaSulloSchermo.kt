@@ -1,6 +1,7 @@
 /* «Lo mando alla casa?», per i tasti del widget che non si premono per sbaglio.
  *
- * Una scheda in basso sopra la schermata Home, e niente app dietro: la stessa
+ * Una scheda al centro sopra la schermata Home (era in basso, e la barra di
+ * navigazione copriva i pulsanti), e niente app dietro: la stessa
  * domanda che in auto fa `ConfermaInAuto`. Era la finestra di Android, col
  * nome due volte e «No / Sì» («non mi piace la conferma»): adesso ha i
  * colori, gli angoli e il disegno del tasto del widget
@@ -52,11 +53,12 @@ class ConfermaSulloSchermo : Activity() {
         findViewById<TextView>(R.id.conferma_no).setOnClickListener { chiudi() }
         findViewById<View>(R.id.conferma_fuori).setOnClickListener { chiudi() }
 
-        /* La scheda sale dal basso, come i fogli dell'app. */
+        /* La scheda compare al centro, come le finestre dell'app. */
         val scheda = findViewById<View>(R.id.conferma_scheda)
-        scheda.translationY = resources.displayMetrics.density * 80
+        scheda.scaleX = 0.92f
+        scheda.scaleY = 0.92f
         scheda.alpha = 0f
-        scheda.animate().translationY(0f).alpha(1f).setDuration(180).start()
+        scheda.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).start()
     }
 
     private fun chiudi() {
