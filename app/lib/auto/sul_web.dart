@@ -33,6 +33,13 @@ Future<IComandiScelti> leggiIComandi() async => const IComandiScelti();
 
 Future<bool> scriviIComandi(IComandiScelti scelti) async => false;
 
+/// Nel browser non c'e' una schermata Home con un widget.
+Future<IComandiScelti?> leggiIlWidgetSeCi() async => null;
+
+Future<IComandiScelti> leggiIlWidget() async => const IComandiScelti();
+
+Future<bool> scriviIlWidget(IComandiScelti scelti) async => false;
+
 Future<List<ComandoRapido>> leAzioniRapide() async => const [];
 
 /// Nel browser non c'e' nessuna auto a cui dirlo.

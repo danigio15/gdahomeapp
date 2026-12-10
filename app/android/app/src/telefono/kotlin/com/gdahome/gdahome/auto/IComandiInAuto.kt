@@ -31,6 +31,10 @@ import org.json.JSONObject
 import java.io.File
 
 private const val NOME_DEI_COMANDI = "gdahome-auto-comandi.json"
+
+/** I tasti del widget «La casa»: lo stesso modo di scriverli, un elenco suo
+ *  (`nomeDelWidget` in `lib/auto/i_comandi.dart`). */
+const val NOME_DEL_WIDGET = "gdahome-widget-comandi.json"
 private const val COMANDI_AL_MASSIMO = 12
 
 /* Quanti ne entrano nella griglia di QUESTA auto: sei su tutte, di piu' sugli
@@ -56,9 +60,13 @@ data class ComandoInAuto(
 /** [metri]: a quanti metri da Casa si propone [arrivo], come scelto sul telefono. */
 data class IComandi(val comandi: List<ComandoInAuto>, val arrivo: ComandoInAuto?, val metri: Float = 500f)
 
-fun leggiIComandi(context: Context): IComandi {
-    val file = File(context.filesDir, NOME_DEI_COMANDI)
-    if (!file.isFile) return IComandi(emptyList(), null)
+fun leggiIComandi(context: Context): IComandi =
+    leggiIComandi(context, NOME_DEI_COMANDI) ?: IComandi(emptyList(), null)
+
+/** I comandi scritti in [nomeDelFile]; `null` se quel file non c'e' (mai scelto niente). */
+fun leggiIComandi(context: Context, nomeDelFile: String): IComandi? {
+    val file = File(context.filesDir, nomeDelFile)
+    if (!file.isFile) return null
     val json = runCatching { JSONObject(file.readText()) }.getOrNull()
         ?: return IComandi(emptyList(), null)
     val elenco = json.optJSONArray("comandi")

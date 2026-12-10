@@ -90,7 +90,22 @@ enum LaCasaInCarPlay {
   /// I comandi rapidi scelti sul telefono, quello dell'arrivo e a quanti metri.
   static func iComandi() -> (comandi: [Comando], arrivo: Comando?, metri: Double) {
     guard let json = leggi("gdahome-auto-comandi.json") else { return ([], nil, 500) }
-    let comandi = (json["comandi"] as? [[String: Any]] ?? []).compactMap { uno -> Comando? in
+    let comandi = iComandi(di: json)
+    let quale = testo(json["arrivo"])
+    let metri = min(max((json["metri"] as? NSNumber)?.doubleValue ?? 500, 50), 5000)
+    return (Array(comandi.prefix(12)), comandi.first { $0.id == quale }, metri)
+  }
+
+  /// I tasti scelti per il widget «La casa» (`nomeDelWidget` in
+  /// `lib/auto/i_comandi.dart`): un elenco suo, non quello dell'auto. `nil`
+  /// se non si e' mai scelto niente.
+  static func iTastiDelWidget() -> [Comando]? {
+    guard let json = leggi("gdahome-widget-comandi.json") else { return nil }
+    return Array(iComandi(di: json).prefix(4))
+  }
+
+  private static func iComandi(di json: [String: Any]) -> [Comando] {
+    (json["comandi"] as? [[String: Any]] ?? []).compactMap { uno -> Comando? in
       let id = testo(uno["id"])
       let nome = testo(uno["nome"])
       guard !id.isEmpty, !nome.isEmpty else { return nil }
@@ -103,9 +118,6 @@ enum LaCasaInCarPlay {
         dominio: testo(uno["dominio"])
       )
     }
-    let quale = testo(json["arrivo"])
-    let metri = min(max((json["metri"] as? NSNumber)?.doubleValue ?? 500, 50), 5000)
-    return (Array(comandi.prefix(12)), comandi.first { $0.id == quale }, metri)
   }
 
   /// La fotografia della casa scritta dalla plancia: dispositivi, azioni,

@@ -187,10 +187,16 @@ Future<void> _leRicette(
 }
 
 /// Le ricette scritte, per chi deve eseguire un comando: quelle della
-/// plancia e quelle dei comandi rapidi scelti per il navigatore.
+/// plancia, quelle dei comandi rapidi scelti per il navigatore e quelle dei
+/// tasti del widget: un tasto premuto sulla schermata Home arriva da qui, per
+/// la stessa strada di quello premuto in macchina.
 Future<List<RicettaDellAzione>> leRicetteDellAuto() async {
   final dellaPlancia = await _quelleDellaPlancia(nomeDelleRicette);
-  return [...?dellaPlancia, ...(await leggiIComandi()).ricette];
+  return [
+    ...?dellaPlancia,
+    ...(await leggiIComandi()).ricette,
+    ...(await leggiIlWidget()).ricette,
+  ];
 }
 
 /// Le ricette per un comando che arriva dall'orologio: ci sono anche col
@@ -207,7 +213,11 @@ Future<List<RicettaDellAzione>> leRicetteDelPolso() async {
   final dellaPlancia =
       await _quelleDellaPlancia(nomeDelleRicetteDelPolso) ??
       await _quelleDellaPlancia(nomeDelleRicette);
-  return [...?dellaPlancia, ...(await leggiIComandi()).ricette];
+  return [
+    ...?dellaPlancia,
+    ...(await leggiIComandi()).ricette,
+    ...(await leggiIlWidget()).ricette,
+  ];
 }
 
 /// Le ricette scritte in [nome], o `null` se quel file non c'e'.
@@ -224,16 +234,7 @@ Future<List<RicettaDellAzione>?> _quelleDellaPlancia(String nome) async {
 
 /// I comandi rapidi scelti per l'auto; `null` se non si e' mai scelto
 /// niente (e allora si propongono i primi, vedi `iPrimiComandi`).
-Future<IComandiScelti?> leggiIComandiSeCi() async {
-  try {
-    final cartella = await getApplicationSupportDirectory();
-    final file = File('${cartella.path}/$nomeDeiComandi');
-    if (!await file.exists()) return null;
-    return IComandiScelti.leggi(await file.readAsString());
-  } catch (_) {
-    return null;
-  }
-}
+Future<IComandiScelti?> leggiIComandiSeCi() => _sceltiSeCi(nomeDeiComandi);
 
 Future<IComandiScelti> leggiIComandi() async =>
     await leggiIComandiSeCi() ?? const IComandiScelti();
@@ -241,12 +242,42 @@ Future<IComandiScelti> leggiIComandi() async =>
 /// Scrive i comandi scelti, dove li trova anche il servizio dell'auto. Come
 /// la fotografia: prima un file a parte, poi al suo posto, perche' l'auto
 /// non legga mai un file a meta'.
-Future<bool> scriviIComandi(IComandiScelti scelti) async {
+Future<bool> scriviIComandi(IComandiScelti scelti) =>
+    _scriviIScelti(nomeDeiComandi, scelti.comeSiScrive);
+
+/// I tasti scelti per il widget «La casa»; `null` se non si e' mai scelto
+/// niente (e allora il widget mostra dispositivi e azioni della plancia).
+Future<IComandiScelti?> leggiIlWidgetSeCi() => _sceltiSeCi(nomeDelWidget);
+
+Future<IComandiScelti> leggiIlWidget() async =>
+    await leggiIlWidgetSeCi() ?? const IComandiScelti();
+
+/// Scrive i tasti del widget e lo fa ridisegnare: lo stesso colpetto che
+/// porta la fotografia all'orologio ridisegna anche il widget, su Android e
+/// su iPhone. Senza arrivo: il widget non guida.
+Future<bool> scriviIlWidget(IComandiScelti scelti) => _scriviIScelti(
+  nomeDelWidget,
+  IComandiScelti(comandi: scelti.comandi.take(tastiNelWidget).toList())
+      .comeSiScrive,
+);
+
+Future<IComandiScelti?> _sceltiSeCi(String nome) async {
   try {
     final cartella = await getApplicationSupportDirectory();
-    final mezzo = File('${cartella.path}/$nomeDeiComandi.mezzo');
-    await mezzo.writeAsString(scelti.comeSiScrive, flush: true);
-    await mezzo.rename('${cartella.path}/$nomeDeiComandi');
+    final file = File('${cartella.path}/$nome');
+    if (!await file.exists()) return null;
+    return IComandiScelti.leggi(await file.readAsString());
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<bool> _scriviIScelti(String nome, String detto) async {
+  try {
+    final cartella = await getApplicationSupportDirectory();
+    final mezzo = File('${cartella.path}/$nome.mezzo');
+    await mezzo.writeAsString(detto, flush: true);
+    await mezzo.rename('${cartella.path}/$nome');
     _diciloAllOrologio();
     return true;
   } catch (_) {

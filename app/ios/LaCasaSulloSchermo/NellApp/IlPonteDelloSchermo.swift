@@ -5,9 +5,10 @@
  *
  * Fa tre cose:
  *
- *  - prepara la fotografia per il widget dagli stessi tre file dell'auto e
- *    dell'orologio, e la lascia nel portachiavi diviso col widget
- *    (`Condiviso.swift`), a ogni colpetto del Dart («aggiorna»);
+ *  - prepara la fotografia per il widget dai tasti scelti per lui (o, se
+ *    non se n'e' scelto nessuno, dalla fotografia della plancia), e la
+ *    lascia nel portachiavi diviso col widget (`Condiviso.swift`), a ogni
+ *    colpetto del Dart («aggiorna»);
  *  - preme i tasti del widget: iOS fa girare il tasto qui, nell'app, e il
  *    comando parte per la strada di sempre (`LaCasaInCarPlay.lascia`);
  *  - mentre il navigatore guida, tiene acceso il viaggio sulla schermata
@@ -56,16 +57,21 @@ final class IlPonteDelloSchermo: NSObject, SchermoDaAccendere {
     (v as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  /// I tasti, come `iTastiSulloSchermo` su Android: i comandi scelti, poi i
-  /// dispositivi della fotografia, poi le azioni; senza doppioni, al piu' 4.
+  /// I tasti, come `iTastiSulloSchermo` su Android: quelli scelti per il
+  /// widget dal menu dell'app, e solo quelli (i comandi dell'auto qui non
+  /// entrano). Chi non ha mai scelto niente: i dispositivi della fotografia,
+  /// poi le azioni. Senza doppioni, al piu' 4.
   static func iTasti(_ foto: [String: Any]?) -> [TastoSulloSchermo] {
     var fuori = [TastoSulloSchermo]()
     var visti = Set<String>()
     func metti(_ t: TastoSulloSchermo) {
       if fuori.count < LaCasaDaMostrare.tasti, visti.insert(t.id).inserted { fuori.append(t) }
     }
-    for c in LaCasaInCarPlay.iComandi().comandi {
-      metti(TastoSulloSchermo(id: c.id, nome: c.nome, segno: c.disegno, conferma: c.conferma))
+    if let scelti = LaCasaInCarPlay.iTastiDelWidget() {
+      for c in scelti {
+        metti(TastoSulloSchermo(id: c.id, nome: c.nome, segno: c.disegno, conferma: c.conferma))
+      }
+      return fuori
     }
     for d in foto?["dispositivi"] as? [[String: Any]] ?? [] {
       /* Quelli solo per il polso non vanno sul telefono, come in auto. */

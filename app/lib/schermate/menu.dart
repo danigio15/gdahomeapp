@@ -71,6 +71,18 @@ enum Sezione {
    * quello ce l'ha gia' la Configurazione, che e' la Config della plancia, e
    * due voci col disegno uguale sono due voci che si confondono. */
   impostazioniDellApp('sicurezza', pronta: true, soloNellApp: true),
+  /* I tasti del widget «La casa» sulla schermata Home del telefono.
+   *
+   * «Devi mettere nel menu laterale la possibilita' di gestire widget sul
+   * telefono, non in gdanav, non c'entra nulla.» Prima il widget prendeva i
+   * comandi rapidi dell'auto, e per cambiarli si passava dal menu del
+   * navigatore. Adesso ha un elenco suo, e la sua voce accanto a «Impostazioni
+   * app»: e' una cosa del telefono, non della casa.
+   *
+   * **Solo sul telefono**: nel browser una schermata Home con un widget non
+   * c'e'. La voce apre la sua pagina sopra, come Premium
+   * (`schermate/comandi_in_auto.dart`, [DoveVannoIComandi.widget]). */
+  widgetDelTelefono('azioni', pronta: true, soloNellApp: true),
   /* Cosa c'e' da aggiornare in casa.
    *
    * «Quando ci saranno gli aggiornamenti, e quindi compaiono in Home
@@ -237,6 +249,10 @@ enum Sezione {
       it: 'Impostazioni app',
       en: 'App settings',
     ),
+    Sezione.widgetDelTelefono => inLingua(
+      it: 'Widget del telefono',
+      en: 'Phone widget',
+    ),
     Sezione.aggiornamenti => inLingua(it: 'Aggiornamenti', en: 'Updates'),
     Sezione.notifiche => inLingua(it: 'Notifiche', en: 'Notifications'),
     Sezione.salute => inLingua(it: 'Salute', en: 'Health'),
@@ -292,6 +308,7 @@ enum Sezione {
     /* Con «Come va l'app»: sono le due voci che parlano dell'app e non della
      * casa, e chi cerca l'una guarda dov'e' l'altra. */
     Sezione.impostazioniDellApp ||
+    Sezione.widgetDelTelefono ||
     Sezione.comeVaLApp ||
     Sezione.segnalazioni ||
     Sezione.assistenza ||

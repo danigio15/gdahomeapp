@@ -1,4 +1,7 @@
 /// I comandi rapidi in auto: quali, in che ordine, e quale proporre arrivando.
+/// E, con la stessa pagina, i tasti del widget «La casa» sulla schermata Home
+/// del telefono ([DoveVannoIComandi.widget]): un elenco suo, scelto dal menu
+/// dell'app e non dal navigatore.
 ///
 /// Si apre dal menu del navigatore (gdanav, dentro l'app). In cima come si
 /// vedranno in macchina, dietro il tasto con la casa sulla mappa; sotto
@@ -134,12 +137,103 @@ Future<AzioniDellaPlancia> leAzioniDallaPlancia(
   return AzioniDellaPlancia(await auto.leAzioniRapide());
 }
 
+/// Per chi si scelgono i comandi: l'auto (e l'orologio), o il widget sulla
+/// schermata Home del telefono.
+///
+/// La pagina e' la stessa — da dove si prendono i comandi, come si creano,
+/// come si cambiano nome e icona — e cambia quello che sta intorno: quanti ne
+/// stanno, come si vedranno, e l'arrivo a casa, che e' solo dell'auto.
+enum DoveVannoIComandi {
+  auto,
+  widget;
+
+  /// Quanti se ne possono scegliere.
+  int get massimo => switch (this) {
+    DoveVannoIComandi.auto => comandiAlMassimo,
+    DoveVannoIComandi.widget => tastiNelWidget,
+  };
+
+  /// Quanti si vedono sempre: i primi sei in auto, i primi due nel widget
+  /// piccolo di iPhone.
+  int get sempreInVista => switch (this) {
+    DoveVannoIComandi.auto => comandiSempreInVista,
+    DoveVannoIComandi.widget => tastiNelWidgetPiccolo,
+  };
+
+  String get titolo => switch (this) {
+    DoveVannoIComandi.auto => inLingua(
+      it: 'Comandi rapidi in auto',
+      en: 'Quick commands in car',
+    ),
+    DoveVannoIComandi.widget => inLingua(
+      it: 'Widget del telefono',
+      en: 'Phone widget',
+    ),
+  };
+
+  /// «Nome sul tasto in auto», «Nome sul tasto del widget».
+  String get nomeSulTasto => switch (this) {
+    DoveVannoIComandi.auto => inLingua(
+      it: 'Nome sul tasto in auto',
+      en: 'Name on the car button',
+    ),
+    DoveVannoIComandi.widget => inLingua(
+      it: 'Nome sul tasto del widget',
+      en: 'Name on the widget button',
+    ),
+  };
+
+  String get chiediConferma => switch (this) {
+    DoveVannoIComandi.auto => inLingua(
+      it: 'Chiedi conferma in auto',
+      en: 'Confirm in the car',
+    ),
+    DoveVannoIComandi.widget => inLingua(
+      it: 'Chiedi conferma nel widget',
+      en: 'Confirm in the widget',
+    ),
+  };
+
+  String get icona => switch (this) {
+    DoveVannoIComandi.auto => inLingua(it: 'Icona in auto', en: 'Car icon'),
+    DoveVannoIComandi.widget => inLingua(
+      it: 'Icona nel widget',
+      en: 'Widget icon',
+    ),
+  };
+
+  String get aggiungi => switch (this) {
+    DoveVannoIComandi.auto => inLingua(
+      it: 'Aggiungi in auto',
+      en: 'Add to car',
+    ),
+    DoveVannoIComandi.widget => inLingua(
+      it: 'Aggiungi al widget',
+      en: 'Add to widget',
+    ),
+  };
+}
+
+/// I tasti del widget la prima volta: gli stessi che la pagina dell'auto
+/// propone — le azioni rapide della plancia, il cancello, il garage — fino a
+/// quanti ne stanno.
+IComandiScelti iPrimiTastiDelWidget({
+  required List<ComandoRapido> azioni,
+  required List<ComandoRapido> dellaCasa,
+}) => IComandiScelti(
+  comandi: iPrimiComandi(
+    azioni: azioni,
+    dellaCasa: dellaCasa,
+  ).comandi.take(tastiNelWidget).toList(),
+);
+
 class ComandiInAuto extends StatefulWidget {
   const ComandiInAuto({
     super.key,
     this.collegamento,
-    this.leggi = auto.leggiIComandiSeCi,
-    this.scrivi = auto.scriviIComandi,
+    this.dove = DoveVannoIComandi.auto,
+    this.leggi,
+    this.scrivi,
     this.azioni,
     this.entita,
   });
@@ -147,9 +241,27 @@ class ComandiInAuto extends StatefulWidget {
   /// La casa: le sue entita' sono i comandi che si possono aggiungere.
   final Collegamento? collegamento;
 
-  /// Sostituibili nelle prove, dove un disco e un ponte non ci sono.
-  final Future<IComandiScelti?> Function() leggi;
-  final Future<bool> Function(IComandiScelti) scrivi;
+  /// Per l'auto o per il widget del telefono.
+  final DoveVannoIComandi dove;
+
+  /// Sostituibili nelle prove, dove un disco e un ponte non ci sono. Senza,
+  /// il file di [dove].
+  final Future<IComandiScelti?> Function()? leggi;
+  final Future<bool> Function(IComandiScelti)? scrivi;
+
+  Future<IComandiScelti?> Function() get _leggi =>
+      leggi ??
+      switch (dove) {
+        DoveVannoIComandi.auto => auto.leggiIComandiSeCi,
+        DoveVannoIComandi.widget => auto.leggiIlWidgetSeCi,
+      };
+
+  Future<bool> Function(IComandiScelti) get _scrivi =>
+      scrivi ??
+      switch (dove) {
+        DoveVannoIComandi.auto => auto.scriviIComandi,
+        DoveVannoIComandi.widget => auto.scriviIlWidget,
+      };
   final Future<AzioniDellaPlancia> Function()? azioni;
 
   /// Le entita' di casa, se non vengono dal [collegamento] (nelle prove).
@@ -180,13 +292,22 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
     final azioni =
         await (widget.azioni?.call() ??
             leAzioniDallaPlancia(widget.collegamento));
-    var scelti = await widget.leggi();
+    var scelti = await widget._leggi();
     /* La prima volta non si parte da una pagina vuota: le azioni rapide
      * della plancia, e il cancello e il garage. Si scrive subito, cosi' in
      * macchina ci sono gia'. */
     if (scelti == null) {
-      scelti = iPrimiComandi(azioni: azioni.comandi, dellaCasa: _dellaCasa);
-      await widget.scrivi(scelti);
+      scelti = switch (widget.dove) {
+        DoveVannoIComandi.auto => iPrimiComandi(
+          azioni: azioni.comandi,
+          dellaCasa: _dellaCasa,
+        ),
+        DoveVannoIComandi.widget => iPrimiTastiDelWidget(
+          azioni: azioni.comandi,
+          dellaCasa: _dellaCasa,
+        ),
+      };
+      await widget._scrivi(scelti);
     }
     if (!mounted) return;
     setState(() {
@@ -197,7 +318,7 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
 
   void _cambia(IComandiScelti nuovi) {
     setState(() => _scelti = nuovi);
-    unawaited(widget.scrivi(nuovi));
+    unawaited(widget._scrivi(nuovi));
   }
 
   void _togli(ComandoRapido c) {
@@ -212,14 +333,16 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
     );
   }
 
+  int get _massimo => widget.dove.massimo;
+
   bool _siPuoMettere() {
-    if (_scelti!.comandi.length < comandiAlMassimo) return true;
+    if (_scelti!.comandi.length < _massimo) return true;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           inLingua(
-            it: 'Ne stanno $comandiAlMassimo: togline uno prima.',
-            en: 'Only $comandiAlMassimo fit: remove one first.',
+            it: 'Ne stanno $_massimo: togline uno prima.',
+            en: 'Only $_massimo fit: remove one first.',
           ),
         ),
       ),
@@ -238,7 +361,7 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
     final s = _scelti!;
     final gia = {for (final c in s.comandi) c.id};
     final nuove = [...s.comandi, ...quali.where((c) => !gia.contains(c.id))];
-    final entrano = nuove.take(comandiAlMassimo).toList();
+    final entrano = nuove.take(_massimo).toList();
     _cambia(s.con(comandi: entrano));
     if (entrano.length < nuove.length) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -246,10 +369,10 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
           content: Text(
             inLingua(
               it:
-                  'Aggiunte fino a $comandiAlMassimo: '
+                  'Aggiunte fino a $_massimo: '
                   '${nuove.length - entrano.length} restano fuori.',
               en:
-                  'Added up to $comandiAlMassimo: '
+                  'Added up to $_massimo: '
                   '${nuove.length - entrano.length} left out.',
             ),
           ),
@@ -282,7 +405,7 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => _NuovoComando(entita: entita),
+      builder: (_) => _NuovoComando(entita: entita, dove: widget.dove),
     );
     if (nuovo != null) _metti(nuovo);
   }
@@ -293,7 +416,7 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => _CambiaComando(comando: c),
+      builder: (_) => _CambiaComando(comando: c, dove: widget.dove),
     );
     if (esito == null) return;
     final nuovo = esito.comando;
@@ -309,11 +432,7 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
     final scelti = _scelti;
     final colori = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          inLingua(it: 'Comandi rapidi in auto', en: 'Quick commands in car'),
-        ),
-      ),
+      appBar: AppBar(title: Text(widget.dove.titolo)),
       floatingActionButton: scelti == null
           ? null
           : FloatingActionButton.extended(
@@ -325,14 +444,19 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
           ? const Center(child: CircularProgressIndicator())
           : CustomScrollView(
               slivers: [
-                SliverToBoxAdapter(child: _ComeInAuto(scelti: scelti)),
+                SliverToBoxAdapter(
+                  child: switch (widget.dove) {
+                    DoveVannoIComandi.auto => _ComeInAuto(scelti: scelti),
+                    DoveVannoIComandi.widget => _ComeNelWidget(scelti: scelti),
+                  },
+                ),
                 SliverToBoxAdapter(
                   child: _Testata(
                     inLingua(it: 'I tuoi comandi', en: 'Your commands'),
                     destra: Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: Text(
-                        '${scelti.comandi.length} / $comandiAlMassimo',
+                        '${scelti.comandi.length} / $_massimo',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: colori.primary,
@@ -355,6 +479,7 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
                         child: _Riga(
                           comando: c,
                           posto: i + 1,
+                          inVista: widget.dove.sempreInVista,
                           maniglia: ReorderableDragStartListener(
                             index: i,
                             child: const Icon(Icons.drag_indicator_rounded),
@@ -374,16 +499,30 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                       child: Text(
-                        inLingua(
-                          it:
-                              'Tocca un comando per cambiare nome, icona o '
-                              'conferma, tieni premuto per spostarlo. I primi '
-                              '$comandiSempreInVista si vedono su ogni auto.',
-                          en:
-                              'Tap a command to change its name, icon or '
-                              'confirmation, long-press to move it. The first '
-                              '$comandiSempreInVista show on every car.',
-                        ),
+                        switch (widget.dove) {
+                          DoveVannoIComandi.auto => inLingua(
+                            it:
+                                'Tocca un comando per cambiare nome, icona o '
+                                'conferma, tieni premuto per spostarlo. I primi '
+                                '$comandiSempreInVista si vedono su ogni auto.',
+                            en:
+                                'Tap a command to change its name, icon or '
+                                'confirmation, long-press to move it. The first '
+                                '$comandiSempreInVista show on every car.',
+                          ),
+                          DoveVannoIComandi.widget => inLingua(
+                            it:
+                                'Tocca un tasto per cambiare nome, icona o '
+                                'conferma, tieni premuto per spostarlo. Il '
+                                'widget piccolo di iPhone mostra i primi '
+                                '$tastiNelWidgetPiccolo.',
+                            en:
+                                'Tap a button to change its name, icon or '
+                                'confirmation, long-press to move it. The small '
+                                'iPhone widget shows the first '
+                                '$tastiNelWidgetPiccolo.',
+                          ),
+                        },
                         style: TextStyle(
                           fontSize: 12.5,
                           color: colori.onSurfaceVariant,
@@ -391,7 +530,10 @@ class _ComandiInAutoState extends State<ComandiInAuto> {
                       ),
                     ),
                   ),
-                SliverToBoxAdapter(child: _arrivo(scelti)),
+                if (widget.dove == DoveVannoIComandi.auto)
+                  SliverToBoxAdapter(child: _arrivo(scelti))
+                else
+                  const SliverToBoxAdapter(child: _ComeSiMette()),
                 ..._dallaPlancia(scelti),
                 ..._dallaCasa(scelti),
                 const SliverToBoxAdapter(child: SizedBox(height: 96)),
@@ -744,6 +886,229 @@ class _ComeInAuto extends StatelessWidget {
   }
 }
 
+/// In cima, per il widget: come sara' sulla schermata Home, il medio coi
+/// suoi quattro tasti in fila. Gli stessi colori del widget vero
+/// (`LaCasaSulloSchermo.kt`, `LaCasaSulloSchermo.swift`): fondo scuro, tasti
+/// chiari.
+class _ComeNelWidget extends StatelessWidget {
+  const _ComeNelWidget({required this.scelti});
+
+  final IComandiScelti scelti;
+
+  @override
+  Widget build(BuildContext context) {
+    final tasti = scelti.comandi.take(tastiNelWidget).toList();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.widgets_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  inLingua(
+                    it: 'Sulla schermata Home: «La casa»',
+                    en: 'On the Home screen: "La casa"',
+                  ),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (tasti.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Center(
+                child: Text(
+                  inLingua(
+                    it:
+                        'Nessun tasto: il widget mostra dispositivi e azioni '
+                        'della plancia',
+                    en:
+                        'No buttons: the widget shows dashboard devices and '
+                        'actions',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white60),
+                ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                for (var i = 0; i < tastiNelWidget; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 0.95,
+                      child: i < tasti.length
+                          ? _TastoDelWidget(comando: tasti[i])
+                          : DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Colors.white12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TastoDelWidget extends StatelessWidget {
+  const _TastoDelWidget({required this.comando});
+
+  final ComandoRapido comando;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(6),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Oggetto(
+          disegnoDelComando(comando.genere, comando.iconaInAuto),
+          lato: 24,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          comando.nome,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 11,
+            height: 1.15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Dove sta l'arrivo per l'auto, per il widget c'e' come metterlo sulla
+/// schermata Home: chi apre questa pagina dal menu non e' detto che sappia
+/// dove si trova.
+class _ComeSiMette extends StatelessWidget {
+  const _ComeSiMette();
+
+  @override
+  Widget build(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.add_to_home_screen_rounded,
+                    size: 18,
+                    color: colori.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  /* Con le scritte grandi va a capo, non esce dal bordo. */
+                  Expanded(
+                    child: Text(
+                      inLingua(
+                        it: 'Come si mette sullo schermo',
+                        en: 'How to add it',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                ios
+                    ? inLingua(
+                        it:
+                            'Tieni premuto sulla schermata Home, tocca «+», '
+                            'cerca GdAHome e scegli «La casa»: piccolo (due '
+                            'tasti) o medio (quattro).',
+                        en:
+                            'Long-press the Home screen, tap "+", find GdAHome '
+                            'and pick "La casa": small (two buttons) or medium '
+                            '(four).',
+                      )
+                    : inLingua(
+                        it:
+                            'Tieni premuto sulla schermata Home, tocca '
+                            '«Widget», cerca GdAHome e trascina «La casa».',
+                        en:
+                            'Long-press the Home screen, tap "Widgets", find '
+                            'GdAHome and drag "La casa".',
+                      ),
+                style: TextStyle(color: colori.onSurfaceVariant),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                inLingua(
+                  it:
+                      'Serve GdAHome Premium. Le serrature chiedono sempre '
+                      'conferma.',
+                  en: 'Needs GdAHome Premium. Locks always ask to confirm.',
+                ),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: colori.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Vuoto extends StatelessWidget {
   const _Vuoto();
 
@@ -801,6 +1166,7 @@ class _Riga extends StatelessWidget {
     this.tocca,
     this.maniglia,
     this.posto,
+    this.inVista = comandiSempreInVista,
   });
 
   final ComandoRapido comando;
@@ -808,8 +1174,11 @@ class _Riga extends StatelessWidget {
   final VoidCallback? tocca;
   final Widget? maniglia;
 
-  /// Il numero del tasto in auto, per quelli scelti.
+  /// Il numero del tasto in auto (o nel widget), per quelli scelti.
   final int? posto;
+
+  /// Fino a quale numero il tasto si vede sempre: col numero pieno.
+  final int inVista;
 
   @override
   Widget build(BuildContext context) {
@@ -852,9 +1221,7 @@ class _Riga extends StatelessWidget {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: n <= comandiSempreInVista
-                          ? colori.primary
-                          : colori.outline,
+                      color: n <= inVista ? colori.primary : colori.outline,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -896,9 +1263,10 @@ class _Riga extends StatelessWidget {
 
 /// Creare un comando: quale dispositivo, cosa fargli fare, come chiamarlo.
 class _NuovoComando extends StatefulWidget {
-  const _NuovoComando({required this.entita});
+  const _NuovoComando({required this.entita, required this.dove});
 
   final List<Entita> entita;
+  final DoveVannoIComandi dove;
 
   @override
   State<_NuovoComando> createState() => _NuovoComandoState();
@@ -1076,21 +1444,13 @@ class _NuovoComandoState extends State<_NuovoComando> {
                 controller: _nome,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: inLingua(
-                    it: 'Nome sul tasto in auto',
-                    en: 'Name on the car button',
-                  ),
+                  labelText: widget.dove.nomeSulTasto,
                 ),
               ),
               const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(
-                  inLingua(
-                    it: 'Chiedi conferma in auto',
-                    en: 'Confirm in the car',
-                  ),
-                ),
+                title: Text(widget.dove.chiediConferma),
                 subtitle: Text(
                   inLingua(
                     it: '«Sei sicuro?» prima di farlo',
@@ -1112,7 +1472,7 @@ class _NuovoComandoState extends State<_NuovoComando> {
                   ),
                 ),
                 icon: const Icon(Icons.add_rounded),
-                label: Text(inLingua(it: 'Aggiungi in auto', en: 'Add to car')),
+                label: Text(widget.dove.aggiungi),
               ),
             ],
           ),
@@ -1124,9 +1484,10 @@ class _NuovoComandoState extends State<_NuovoComando> {
 
 /// Cambiare un comando scelto: il nome, l'icona, la conferma, o toglierlo.
 class _CambiaComando extends StatefulWidget {
-  const _CambiaComando({required this.comando});
+  const _CambiaComando({required this.comando, required this.dove});
 
   final ComandoRapido comando;
+  final DoveVannoIComandi dove;
 
   @override
   State<_CambiaComando> createState() => _CambiaComandoState();
@@ -1198,12 +1559,7 @@ class _CambiaComandoState extends State<_CambiaComando> {
           TextField(
             controller: _nome,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: inLingua(
-                it: 'Nome sul tasto in auto',
-                en: 'Name on the car button',
-              ),
-            ),
+            decoration: InputDecoration(labelText: widget.dove.nomeSulTasto),
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
@@ -1212,9 +1568,7 @@ class _CambiaComandoState extends State<_CambiaComando> {
              * puntini: «Presa / interruttore» a 390 punti, col testo
              * ingrandito, usciva dal bordo. */
             isExpanded: true,
-            decoration: InputDecoration(
-              labelText: inLingua(it: 'Icona in auto', en: 'Car icon'),
-            ),
+            decoration: InputDecoration(labelText: widget.dove.icona),
             items: [
               for (final v in _icone)
                 DropdownMenuItem(
@@ -1238,9 +1592,7 @@ class _CambiaComandoState extends State<_CambiaComando> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(
-              inLingua(it: 'Chiedi conferma in auto', en: 'Confirm in the car'),
-            ),
+            title: Text(widget.dove.chiediConferma),
             value: _conferma,
             onChanged: (v) => setState(() => _conferma = v),
           ),

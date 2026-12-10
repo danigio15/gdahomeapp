@@ -292,8 +292,8 @@ solo dopo qualche secondo.
   lucchetto.
 
 La terza schermata è il menu completo **sul telefono**. Alcune voci ci sono
-solo nell'app e non nel browser: GdANav, Notifiche, Salute, Zigbee e
-Impostazioni app.
+solo nell'app e non nel browser: GdANav, Notifiche, Salute, Zigbee,
+Impostazioni app e Widget del telefono.
 
 ### 5.2 Tutte le voci
 
@@ -323,6 +323,7 @@ Impostazioni app.
 | Voce | A cosa serve |
 | --- | --- |
 | Impostazioni app | Plancia leggera e lucchetto con volto o impronta |
+| Widget del telefono | I tasti del widget «La casa» sulla schermata Home (solo app) |
 | Diagnostica app | Come sta andando l'app |
 | Segnalazioni | Un problema, un'idea o una domanda |
 | Assistenza | Chat privata con chi fa l'app |
@@ -1311,10 +1312,29 @@ Wear OS controlla anche il Bluetooth.
 ### 15.5 Sulla schermata Home: il widget (Premium)
 
 Il widget **«La casa»** mostra il nome della casa, quante persone ci sono,
-l'ora dell'ultima fotografia della casa e **quattro tasti**: i
-**«Comandi rapidi in auto»**, poi i dispositivi e le azioni rapide della
-plancia. Un tocco e il comando parte, e il telefono dice com'è finita
-(«Cancello: Fatto»).
+l'ora dell'ultima fotografia della casa e **quattro tasti**. Un tocco e il
+comando parte, e il telefono dice com'è finita («Cancello: Fatto»).
+
+**Scegliere i tasti**
+1. Apri il menu laterale → **«Widget del telefono»** (nel gruppo «Aiuto»,
+   accanto a «Impostazioni app»).
+2. La prima volta la pagina è già compilata con le azioni rapide della
+   plancia, il cancello e il garage.
+3. In **«I TUOI COMANDI»** (fino a 4):
+   - **tocca** un tasto per cambiare nome, icona e **«Chiedi conferma nel
+     widget»**, poi **«Salva»**;
+   - **tieni premuto** per spostarlo: il widget piccolo di iPhone mostra i
+     primi 2;
+   - il tasto **meno** lo toglie.
+4. Per aggiungerne: **«AZIONI RAPIDE DELLA PLANCIA»**, **«DALLA CASA»** (con
+   la ricerca) oppure **«Crea un comando»**.
+
+Le modifiche si salvano da sole e il widget si ridisegna. Sono tasti solo
+del widget: i **«Comandi rapidi in auto»** (da GdANav) restano dell'auto e
+dell'orologio. Finché non scegli niente, il widget mostra i dispositivi e le
+azioni rapide della plancia.
+
+**Metterlo sulla schermata Home**
 
 - **Android**: tieni premuto sulla schermata Home → **Widget** → GdAHome →
   **«La casa»**. Le serrature chiedono conferma.
