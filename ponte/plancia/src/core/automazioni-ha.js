@@ -571,7 +571,23 @@ const TEMPLATE_DEL_PROGRAMMA =
   "{% set ns = namespace(g=c.fuori) %}{% for x in f %}{% if x.da <= m < x.a %}{% set ns.g = x.gradi %}{% endif %}{% endfor %}" +
   "{{ ns.g }}";
 
-function cronoInHA(c) {
+/* «Se fai spegni tutto e c'e' un cambio di fascia del programma, ti accende
+ * tutti i clima.» A ogni inizio e fine fascia il programma rimetteva ogni suo
+ * termostato in riscaldamento: anche quelli spenti a mano un minuto prima.
+ * Un cronotermostato vero cambia i gradi a chi e' acceso; chi l'ha spento ha
+ * deciso lui, e lo riaccende lui.
+ *
+ * Agli orari e quando Home Assistant si riaccende (`id: "orario"`) si
+ * comandano solo i termostati non spenti, uno per uno. Si riaccendono tutti
+ * come prima soltanto quando si chiude la finestra — li aveva spenti il
+ * programma — e quando il programma si salva dalla plancia e si applica
+ * subito (si fa partire a mano, senza `id`).
+ *
+ * `comePrima`: la forma di prima, che riaccendeva sempre. Serve solo a
+ * riconoscere un programma salvato con quella, per rileggerlo e rifarlo. */
+const ID_DELL_ORARIO = "orario";
+
+function cronoInHA(c, { comePrima = false } = {}) {
   const ore = new Set();
   const fasce = c.programma
     ? [...c.programma.feriali, ...c.programma.festivi].map((f) => [f.da, f.a])
@@ -583,43 +599,70 @@ function cronoInHA(c) {
   const at = [...ore].sort((x, y) => x - y).map((m) => secondiInOra(m * 60));
   const finestre = c.finestraSpegne ? c.finestre : [];
   const termostati = bersaglio(c.termostati);
-  const scalda = [
+  const gradi = c.programma ? TEMPLATE_DEL_PROGRAMMA : TEMPLATE_DEL_CRONO;
+  const scaldaChi = (target) => [
     {
       action: "climate.set_hvac_mode",
-      target: termostati,
+      target,
       data: { hvac_mode: "heat" },
       continue_on_error: true,
     },
     {
       action: "climate.set_temperature",
-      target: termostati,
-      data: { temperature: c.programma ? TEMPLATE_DEL_PROGRAMMA : TEMPLATE_DEL_CRONO },
+      target,
+      data: { temperature: gradi },
+      ...(comePrima ? {} : { continue_on_error: true }),
     },
   ];
+  const scalda = scaldaChi(termostati);
+  const spegni = finestre.length
+    ? [
+        {
+          conditions: [
+            { condition: "state", entity_id: entitaIn(finestre), state: "on", match: "any" },
+          ],
+          sequence: [{ action: "climate.turn_off", target: termostati }],
+        },
+      ]
+    : [];
+  if (comePrima)
+    return {
+      mode: "restart",
+      variables: { [VARIABILE_DEL_CRONO]: { ...c } },
+      triggers: [
+        ...(at.length ? [{ trigger: "time", at }] : []),
+        ...(finestre.length ? [{ trigger: "state", entity_id: entitaIn(finestre), to: null }] : []),
+        { trigger: "homeassistant", event: "start" },
+      ],
+      conditions: [],
+      actions: finestre.length ? [{ choose: spegni, default: scalda }] : scalda,
+    };
+  /* Uno per uno: «se non e' spento, i gradi della fascia». */
+  const soloGliAccesi = c.termostati.map((id) => ({
+    if: [{ condition: "not", conditions: [{ condition: "state", entity_id: id, state: "off" }] }],
+    then: scaldaChi({ entity_id: id }),
+  }));
   return {
     mode: "restart",
     variables: { [VARIABILE_DEL_CRONO]: { ...c } },
     triggers: [
-      ...(at.length ? [{ trigger: "time", at }] : []),
+      ...(at.length ? [{ trigger: "time", at, id: ID_DELL_ORARIO }] : []),
       ...(finestre.length ? [{ trigger: "state", entity_id: entitaIn(finestre), to: null }] : []),
-      { trigger: "homeassistant", event: "start" },
+      { trigger: "homeassistant", event: "start", id: ID_DELL_ORARIO },
     ],
     conditions: [],
-    actions: finestre.length
-      ? [
+    actions: [
+      {
+        choose: [
+          ...spegni,
           {
-            choose: [
-              {
-                conditions: [
-                  { condition: "state", entity_id: entitaIn(finestre), state: "on", match: "any" },
-                ],
-                sequence: [{ action: "climate.turn_off", target: termostati }],
-              },
-            ],
-            default: scalda,
+            conditions: [{ condition: "trigger", id: ID_DELL_ORARIO }],
+            sequence: soloGliAccesi,
           },
-        ]
-      : scalda,
+        ],
+        default: scalda,
+      },
+    ],
   };
 }
 
@@ -1182,8 +1225,35 @@ export function dallaHomeAssistant(config, { statoDi = null, azioni = [], stati 
   if (!pulita) return null;
   /* La prova: ritradotta, deve tornare la stessa. */
   const ritorno = inHomeAssistant(pulita, { azioni, stati, descrizione: config.description });
-  if (!ritorno || !stessaConfigurazione(ritorno, config)) return null;
-  return pulita;
+  if (ritorno && stessaConfigurazione(ritorno, config)) return pulita;
+  /* Un programma salvato prima che smettesse di riaccendere i termostati
+   * spenti si legge lo stesso: e' identico, cambia solo come lo esegue. */
+  return programmaComePrima(pulita, config) ? pulita : null;
+}
+
+/* Se `config` e' il cronotermostato `pulita` scritto nella forma di prima. */
+function programmaComePrima(pulita, config) {
+  if (pulita?.tipo !== "crono" || !pulita.crono.termostati.length) return false;
+  const vecchio = {
+    id: pulita.id,
+    alias: pulita.nome || "GdAHome",
+    description: config.description ?? DESCRIZIONE_GDAHOME,
+    ...cronoInHA(pulita.crono, { comePrima: true }),
+  };
+  return stessaConfigurazione(vecchio, config);
+}
+
+/**
+ * Il programma del clima da riscrivere: salvato nella forma che riaccendeva
+ * a ogni cambio di fascia anche i termostati spenti a mano. `null` se non lo
+ * e'; altrimenti la configurazione nuova, con lo stesso nome e la stessa
+ * descrizione, pronta da salvare al suo posto.
+ */
+export function programmaDaRifare(config) {
+  if (!eUnProgrammaDellaPlancia(config)) return null;
+  const pulita = dallaHomeAssistant(config);
+  if (!pulita || !programmaComePrima(pulita, config)) return null;
+  return inHomeAssistant(pulita, { descrizione: config.description });
 }
 
 /* ── per l'elenco ───────────────────────────────────────────────────────── */

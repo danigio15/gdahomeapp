@@ -84,6 +84,7 @@ import {
   inHomeAssistant,
   nuovoIdHA,
   origineDi,
+  programmaDaRifare,
 } from "../plancia/src/core/automazioni-ha.js";
 import {
   ENTITA_GUARDATE,
@@ -347,8 +348,59 @@ export class Automazioni {
   parti() {
     if (this._ascolto) return;
     void this._ascoltaGliAvvisi();
-    this._ascolto = this._ogni(ASCOLTO, () => void this._ascoltaGliAvvisi());
+    void this.rifaiIProgrammi();
+    this._ascolto = this._ogni(ASCOLTO, () => {
+      void this._ascoltaGliAvvisi();
+      void this.rifaiIProgrammi();
+    });
     this._ascolto?.unref?.();
+  }
+
+  /**
+   * I programmi del clima salvati quando, a ogni cambio di fascia,
+   * riaccendevano anche i termostati spenti a mano («spegni tutto, e al
+   * cambio di programma ti accende tutti i clima»): si riscrivono nella forma
+   * nuova, identici in tutto il resto — nome, descrizione, fasce, gradi.
+   *
+   * Una volta sola, appena Home Assistant da' gli stati; se qualcosa non va
+   * si riprova al giro dopo. Solo quelli in `automations.yaml` (la porta REST
+   * li da'): uno in un pacchetto YAML riscritto li' sarebbe un doppione. Non
+   * si fanno partire: cambia come decidono al prossimo cambio, non adesso.
+   */
+  async rifaiIProgrammi() {
+    if (this._programmiRifatti || this._rifacendo) return 0;
+    const mappa = this._stati();
+    if (!mappa || typeof mappa.entries !== "function") return 0;
+    const voci = [...mappa.entries()];
+    if (!voci.length) return 0;
+    this._rifacendo = true;
+    let rifatti = 0;
+    try {
+      for (const [entity, s] of voci) {
+        if (!String(entity).startsWith("automation.")) continue;
+        const id = String(s?.attributes?.id ?? "").trim();
+        if (!idBuono(id)) continue;
+        /* Prima dal filo, che costa poco: si va alla porta REST solo per
+         * un programma della plancia. */
+        const dalFilo = await this._configDalFilo(entity, id);
+        if (dalFilo !== undefined && !eUnProgrammaDellaPlancia(dalFilo)) continue;
+        const config = await this._configDi(id, { forza: true });
+        const nuova = programmaDaRifare(config);
+        if (!nuova) continue;
+        await this._api("POST", `config/automation/config/${encodeURIComponent(id)}`, nuova);
+        this._dimentica(id);
+        rifatti += 1;
+        this.registro.info(
+          `programma «${nuova.alias}» aggiornato: non riaccende piu' i termostati spenti`,
+        );
+      }
+      this._programmiRifatti = true;
+    } catch (errore) {
+      this.registro.attenzione(`programmi del clima non aggiornati: ${errore?.message || errore}`);
+    } finally {
+      this._rifacendo = false;
+    }
+    return rifatti;
   }
 
   ferma() {
