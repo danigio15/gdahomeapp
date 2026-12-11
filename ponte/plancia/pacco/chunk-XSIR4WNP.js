@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-PEK33THH.js";
+} from "./chunk-QUET7ZI7.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-AXG4EQH5.js";
+} from "./chunk-AU3ODUMJ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -25064,7 +25064,8 @@ function fasciaDelleLuci({
   states = {},
   adesso = /* @__PURE__ */ new Date(),
   condizione = "",
-  compatto = false
+  compatto = false,
+  daParte = false
 } = {}) {
   const c = config || festePulite(null);
   const { accese, titolo, orario } = paroleDelleLuci(c, states, adesso);
@@ -25072,7 +25073,8 @@ function fasciaDelleLuci({
   const verso2 = accese ? "turn_off" : "turn_on";
   const parola = accese ? t("Spegni tutte", "Turn all off") : t("Accendi tutte", "Turn all on");
   const nome = t("Luci di Natale", "Christmas lights");
-  return `<section class="mu-carta mu-luci-fascia${cielo.chiaro ? " testo-scuro" : ""}${compatto ? " stretta" : ""}" data-mu-luci aria-label="${esc(nome)}">
+  const via = daParte ? ' inert aria-hidden="true"' : "";
+  return `<section class="mu-carta mu-luci-fascia${cielo.chiaro ? " testo-scuro" : ""}${compatto ? " stretta" : ""}${daParte ? " mu-luci-via" : ""}" data-mu-luci aria-label="${esc(nome)}"${via}>
     <div class="mu-luci-scena" data-mu-luci-scena="fascia"></div>
     <div class="mu-luci-testo">
       ${compatto ? "" : `<div class="mu-luci-cap">${esc(nome)}</div>`}
@@ -25122,6 +25124,7 @@ function animaLeLuciAlMuro(nodo, { feste = null, states = {}, condizione = "", a
   fermaQuandoNonSiVede();
   const fermo = Boolean(doc?.hidden);
   for (const contenitore of contenitori) {
+    if (contenitore.parentElement?.classList?.contains("mu-luci-via")) continue;
     const w = contenitore.clientWidth || 0;
     if (contenitore.dataset.muLuciScena === "riposo") {
       const alto = w < (contenitore.clientHeight || 0) * 1.25;
@@ -25224,6 +25227,9 @@ ${muro}[data-compatto="1"] .mu-luci-annuncio .mu-feste-cap{font-size:13px;letter
    e la pagina le fa posto stringendo i suoi margini — non le card, che sotto
    una certa altezza perderebbero il cursore della luce. */
 ${muro} .mu-pagina.mu-con-luci>.mu-luci-fascia{grid-row-start:-1}
+/* Da parte: fuori dalla pagina, invisibile, senza tocchi, e senza disegno —
+   ma il browser ne tiene stili e misure, e rimetterla in vista costa poco. */
+${muro} .mu-luci-fascia.mu-luci-via{position:absolute;left:0;top:0;opacity:0;pointer-events:none;content-visibility:hidden}
 ${muro} .mu-con-lato.mu-con-luci>.mu-luci-fascia{grid-column:2}
 ${muro}:not([data-compatto="1"]) .mu-pagina.mu-con-luci{padding-top:12px;padding-bottom:12px;row-gap:10px}
 ${muro}:not([data-compatto="1"]) .mu-con-luci>.mu-testa{padding-top:12px;padding-bottom:12px}
@@ -37127,14 +37133,15 @@ function menuLaterale(muro) {
 function paginaIntera(pagina, muro) {
   const lato = menuDiLato(muro, state25.verso, state25.compatto);
   const luci = fasciaDellaPagina(pagina, muro);
+  const conLuci = luci && pagina === muro.pagine[0] && !state25.riposo;
   const rapido = pagina.modello === "clima" && pagina.vista === "rapido" ? " mu-pag-rapido" : "";
-  return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${luci ? " mu-con-luci" : ""}">${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}${luci}</div>`;
+  return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${conLuci ? " mu-con-luci" : ""}">${luci}${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}</div>`;
 }
 var lucine = { prima: null, sera: "", fino: 0, timer: 0 };
 var configDelleLuci = () => festePulite(state25.fonte?.feste ?? readJson(CHIAVE_FESTE, null));
 var nelMomento = () => Date.now() < lucine.fino;
 function fasciaDellaPagina(pagina, muro) {
-  if (anteprimaInCorso || pagina !== muro.pagine[0]) return "";
+  if (anteprimaInCorso) return "";
   const config = configDelleLuci();
   if (!luciSullaPlancia(/* @__PURE__ */ new Date(), config)) return "";
   for (const l of config.luci) segna(l.entity);
@@ -37142,8 +37149,14 @@ function fasciaDellaPagina(pagina, muro) {
     config,
     states: allStates() || {},
     condizione: meteo2()?.condizione || "",
-    compatto: state25.compatto
+    compatto: state25.compatto,
+    daParte: Boolean(state25.riposo) || pagina !== muro.pagine[0]
   });
+}
+function conLaFasciaDaParte(markup, muro) {
+  const fascia = fasciaDellaPagina(muro.pagine[0], muro);
+  if (!fascia) return markup;
+  return markup.replace(/^(\s*<div\b[^>]*>)/, (inizio) => `${inizio}${fascia}`);
 }
 function guardaLeLuci(muro) {
   const config = configDelleLuci();
@@ -40808,7 +40821,7 @@ function disegna2() {
   let corpo = "";
   try {
     if (guardaLeLuci(muro)) regolaLaLuce();
-    corpo = state25.riposo ? riposo(muro) : `${paginaIntera(pagina, muro)}${finestra4()}`;
+    corpo = state25.riposo ? conLaFasciaDaParte(riposo(muro), muro) : `${paginaIntera(pagina, muro)}${finestra4()}`;
     classeSeCambia(doc.documentElement, "dm-muro-riposo", Boolean(state25.riposo));
     corpo += avvisoGrande();
     corpo += pillolaDellaLuce(muro);
@@ -40840,6 +40853,7 @@ function disegna2() {
       if (prima && prima !== img) img.replaceWith(prima);
     }
   }
+  rimettiInCima(nodo);
   adattaLeLinguette(nodo);
   tieniLaRigaDellaTesta(nodo);
   orologioToccabile(nodo);
@@ -40872,6 +40886,13 @@ function disegna2() {
       !muro.luce?.attiva && state25.riposo && eNotte(muro) && muro.riposo.notteAlMinimo !== true && !passaSopraLaNotte(scenaDelleFeste(/* @__PURE__ */ new Date()))
     )
   );
+}
+function rimettiInCima(nodo) {
+  const dove = state25.riposo ? "riposo" : String(state25.pagina);
+  if (state25.inCima === dove) return;
+  state25.inCima = dove;
+  for (const scorre of nodo.querySelectorAll?.(".mu-scorre") || [])
+    if (scorre.scrollTop) scorre.scrollTop = 0;
 }
 function posizionaIlRiposo(nodo) {
   const blocco2 = nodo.querySelector(".mu-deriva");
@@ -42540,6 +42561,10 @@ ${MURO} .mu-pill b{font-size:20px;font-weight:800;display:block;line-height:1}
 ${MURO} .mu-pill .mu-et{font-size:10.5px}
 ${MURO} .mu-g6{--mu-col:3;--mu-righe:2;--mu-gap:16px;--mu-alto:150px;display:grid;grid-template-columns:repeat(var(--mu-col),minmax(0,1fr));grid-template-rows:repeat(var(--mu-righe),minmax(0,1fr));gap:var(--mu-gap);min-height:0}
 ${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var(--mu-gap) * (var(--mu-righe) - 1)) / var(--mu-righe));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+/* La griglia che scorre si ferma sempre a una riga intera: una riga tagliata
+   a meta' sotto la testa sembrava un margine sbagliato. */
+${MURO} .mu-g6.mu-scorre{scroll-snap-type:y mandatory}
+${MURO} .mu-g6.mu-scorre>*{scroll-snap-align:start}
 ${MURO} .mu-pagine.mu-molte button:not(.si) span,${MURO} .mu-pagine.mu-icone button span,${MURO} .mu-pagine.mu-minime button span{display:none}
 ${MURO} .mu-pagine.mu-minime{gap:1px;padding:2px}
 ${MURO} .mu-pagine.mu-minime button{padding:6px 5px}
