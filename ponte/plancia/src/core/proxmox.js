@@ -59,6 +59,7 @@ const CHIAVI_DEL_NODO = new Set([
   "updates_total",
   "update_avail",
   "start_all",
+  "node_update",
 ]);
 
 /**
@@ -162,6 +163,20 @@ function pacchettiDa(l) {
   return elenco.map(clean).filter(Boolean).slice(0, 200);
 }
 
+/* Gli aggiornamenti del nodo come li da' l'integrazione nuova di Home
+ * Assistant: un'entita' `update` («node_update»), accesa se ce ne sono, e il
+ * conto solo dentro il riassunto — «A total of 118 package update(s) are
+ * pending installation: …». Il riassunto e' in inglese e non cambia con la
+ * lingua; se un giorno cambia forma, resta il «ci sono» dall'acceso. */
+function aggiornamentiDelNodoNuovo(l) {
+  if (!l || l.muto) return { quanti: null, ci: null };
+  const riassunto = clean(l.attributi?.release_summary);
+  const conto = riassunto.match(/\btotal of\s+(\d+)\s+package/i);
+  const quanti = conto ? Number(conto[1]) : null;
+  const ci = l.testo === "on" ? true : l.testo === "off" ? false : null;
+  return { quanti: ci === false ? 0 : quanti, ci };
+}
+
 /* La prima lettura che c'e', fra la chiave di prima e quella nuova. */
 function laPrima(l, ...chiavi) {
   for (const chiave of chiavi) {
@@ -213,8 +228,10 @@ export function serverProxmox({ dispositivi = [], entita = {}, states = {} } = {
     const ids = sue.map((e) => clean(e?.entity_id)).filter(Boolean);
     if (tipo === "nodo") {
       const conto = l("updates_total");
-      const ci = l("update_avail");
-      const quanti = conto?.valore ?? null;
+      const nuovo = aggiornamentiDelNodoNuovo(l("node_update"));
+      const ci =
+        l("update_avail") || (nuovo.ci == null ? null : { testo: nuovo.ci ? "on" : "off" });
+      const quanti = conto?.valore ?? nuovo.quanti;
       nodi.push({
         id: clean(dispositivo.id),
         nome: nomeDelNodo(dispositivo),

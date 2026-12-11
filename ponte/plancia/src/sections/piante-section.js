@@ -34,6 +34,7 @@ import {
   serieDellaTerra,
 } from "../core/le-piante-di-casa.js";
 import { entitaDelMeteo } from "./la-card-del-meteo-section.js";
+import { ilMeteoLeDa } from "../core/previsioni-che-ci-sono.js";
 import { forcellaMarkup } from "./pool-irrigation-scene-section.js";
 import {
   allStates,
@@ -132,6 +133,9 @@ function chiedi(domanda) {
  * Home Assistant di prima del 2024 — le teneva negli attributi. */
 async function lePrevisioni(entita, states) {
   for (const tipo of ["hourly", "daily"]) {
+    /* Si chiede solo quello che il meteo da': il resto e' un errore nel
+     * registro di Home Assistant. */
+    if (!ilMeteoLeDa(states?.[entita], tipo)) continue;
     try {
       const previsioni = previsioniDallaRisposta(
         await chiedi(domandaDellePrevisioni(entita, tipo)),

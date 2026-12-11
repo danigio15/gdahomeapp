@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-QXYWOJVD.js";
+} from "../../chunk-MDM7OPSS.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-KT24STBA.js";
+} from "../../chunk-YN3MUOTU.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -417,6 +417,7 @@ import {
   iconaDelTipo,
   ilCalendarioRipeteUnaRiga,
   ilCodiceApreIlModo,
+  ilMeteoLeDa,
   ilModoChiedeIlCodice,
   ilVerdettoPeggiore,
   impiantoScelto,
@@ -608,7 +609,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-MJRKRLGT.js";
+} from "../../chunk-DEYMF6VO.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -727,7 +728,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-F765U7Z6.js";
+} from "../../chunk-PEK33THH.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -812,7 +813,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-Z4YXJ5V2.js";
+} from "../../chunk-AXG4EQH5.js";
 import {
   pivotKey
 } from "../../chunk-TGVDR4CN.js";
@@ -28635,6 +28636,7 @@ function chiedi2(domanda2) {
 }
 async function lePrevisioni(entita3, states) {
   for (const tipo of ["hourly", "daily"]) {
+    if (!ilMeteoLeDa(states?.[entita3], tipo)) continue;
     try {
       const previsioni = previsioniDallaRisposta(
         await chiedi2(domandaDellePrevisioni(entita3, tipo)),
@@ -32745,7 +32747,8 @@ var CHIAVI_DEL_NODO = /* @__PURE__ */ new Set([
   "lxc_on",
   "updates_total",
   "update_avail",
-  "start_all"
+  "start_all",
+  "node_update"
 ]);
 function tipoDelDispositivo2(dispositivo3, entita3 = []) {
   const nome = clean19(dispositivo3?.name);
@@ -32814,6 +32817,14 @@ function pacchettiDa(l) {
   const elenco11 = Array.isArray(grezzo2) ? grezzo2 : typeof grezzo2 === "string" ? grezzo2.split(/[\n,]+/) : [];
   return elenco11.map(clean19).filter(Boolean).slice(0, 200);
 }
+function aggiornamentiDelNodoNuovo(l) {
+  if (!l || l.muto) return { quanti: null, ci: null };
+  const riassunto4 = clean19(l.attributi?.release_summary);
+  const conto = riassunto4.match(/\btotal of\s+(\d+)\s+package/i);
+  const quanti3 = conto ? Number(conto[1]) : null;
+  const ci = l.testo === "on" ? true : l.testo === "off" ? false : null;
+  return { quanti: ci === false ? 0 : quanti3, ci };
+}
 function laPrima(l, ...chiavi) {
   for (const chiave2 of chiavi) {
     const una = l(chiave2);
@@ -32849,8 +32860,9 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
     const ids = sue.map((e) => clean19(e?.entity_id)).filter(Boolean);
     if (tipo === "nodo") {
       const conto = l("updates_total");
-      const ci = l("update_avail");
-      const quanti3 = conto?.valore ?? null;
+      const nuovo = aggiornamentiDelNodoNuovo(l("node_update"));
+      const ci = l("update_avail") || (nuovo.ci == null ? null : { testo: nuovo.ci ? "on" : "off" });
+      const quanti3 = conto?.valore ?? nuovo.quanti;
       nodi2.push({
         id: clean19(dispositivo3.id),
         nome: nomeDelNodo(dispositivo3),

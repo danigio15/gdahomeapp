@@ -70,6 +70,7 @@ export const ENTITA = {
     riga("n-pve", "button.pve_shutdown", "shutdown"),
     riga("n-pve", "button.pve_start_all", "start_all"),
     riga("n-pve", "button.pve_stop_all", "stop_all"),
+    riga("n-pve", "update.pve_software", "node_update"),
   ],
   "n-vm100": ospite("n-vm100", "homeassistant", "vm"),
   "n-ct101": ospite("n-ct101", "cloudflared", "container"),
@@ -111,6 +112,13 @@ export function stati(adesso = Date.parse("2026-12-09T11:05:00Z")) {
     "sensor.pve_disk": s(25.3, GiB),
     "sensor.pve_max_disk": s(93.9, GiB),
     "sensor.pve_status_2": s("online"),
+    /* Gli aggiornamenti del nodo: un'entita' `update`, il conto nel riassunto. */
+    "update.pve_software": s("on", {
+      installed_version: "9.1.1",
+      latest_version: "9.1.2",
+      release_summary:
+        "A total of 12 package update(s) are pending installation: of these 3 relate to Proxmox and 9 to other updates. Please visit the [Proxmox VE node](https://pve.invalid:8006) for details on the pending updates and to upgrade to 9.1.2.",
+    }),
     "sensor.pve_uptime": s(giorniFa(adesso, 8.4), { device_class: "timestamp" }),
     ...statiDellOspite("homeassistant", adesso, {
       su: true,

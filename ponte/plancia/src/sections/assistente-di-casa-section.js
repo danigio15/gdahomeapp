@@ -72,6 +72,7 @@ import { SOGLIA_POTENZA_KEY, sogliaDellaPotenza } from "../core/la-soglia-della-
 import { normalizePeople, personViewModel } from "../core/person-model.js";
 import { VELO_DELLE_FINESTRE, tokenDelVelo } from "../core/il-velo-delle-finestre.js";
 import { entitaDelMeteo, previsioniDeiGiorni } from "./la-card-del-meteo-section.js";
+import { ilMeteoLeDa } from "../core/previsioni-che-ci-sono.js";
 import { configuredLightGroups } from "./lights-alerts-section.js";
 import {
   activeLocale,
@@ -492,6 +493,12 @@ function chiediLePrevisioni() {
   const entita = entitaDelMeteo();
   if (!entita) return;
   state.previsioniChieste = adesso;
+  /* Un meteo che ora per ora non le da' non si interroga: sarebbe un errore
+   * nel registro di Home Assistant ogni mezz'ora. */
+  if (!ilMeteoLeDa(allStates()?.[entita], "hourly")) {
+    state.previsioni = [];
+    return;
+  }
   chiediAHomeAssistant({
     type: "call_service",
     domain: "weather",
@@ -1014,6 +1021,7 @@ async function previsioniPerRispondere() {
   if (state.giorni.length && Date.now() - state.giorniIl < MEZZ_ORA) return;
   const entita = entitaDelMeteo();
   if (!entita) return;
+  if (!ilMeteoLeDa(allStates()?.[entita], "daily")) return;
   try {
     const risposta = await chiediAHomeAssistant(
       {

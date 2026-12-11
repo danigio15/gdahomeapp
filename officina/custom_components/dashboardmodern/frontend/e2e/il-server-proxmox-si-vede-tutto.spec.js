@@ -303,6 +303,11 @@ for (const tema of ["light", "dark"]) {
     await expect(nodo).toContainText("45,2%");
     await expect(nodo).toContainText("26,9%");
     await expect(nodo.locator(".dm-px-cifra", { hasText: /Acceso da|Up for/ })).toContainText("8");
+    /* Gli aggiornamenti da fare: l'entita' `update` del nodo, il conto dal
+     * suo riassunto. */
+    const agg = nodo.locator(".dm-px-agg");
+    await expect(agg).toHaveAttribute("data-ci", "true");
+    await expect(agg).toContainText("12");
     const storage = nodo.locator(".dm-px-storage");
     await expect(storage).toContainText("local-lvm");
     await expect(storage).not.toContainText("(local-lvm)");

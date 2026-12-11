@@ -269,3 +269,49 @@ test("l'integrazione nuova di Home Assistant: CPU, memoria, disco e storage si l
   assert.equal(pve.storage[0].nome, "local-lvm");
   assert.equal(pve.storage[0].perc, 41.5);
 });
+
+/* L'integrazione nuova di Home Assistant da' gli aggiornamenti del nodo con
+ * un'entita' `update` («node_update»): accesa se ce ne sono, il conto solo
+ * nel riassunto. */
+test("l'integrazione nuova: gli aggiornamenti del nodo dall'entita' update", () => {
+  const dispositivi = [{ id: "n", name: "pve", model: "Node", integrations: ["proxmoxve"] }];
+  const entita = {
+    n: [
+      { entity_id: "binary_sensor.pve_status", translation_key: "status" },
+      { entity_id: "update.pve_software", translation_key: "node_update" },
+    ],
+  };
+  const conRiassunto = (state, release_summary) => ({
+    "binary_sensor.pve_status": { state: "on", attributes: {} },
+    "update.pve_software": {
+      state,
+      attributes: { installed_version: "9.1.1", latest_version: "9.1.2", release_summary },
+    },
+  });
+  const nodo = (states) => serverProxmox({ dispositivi, entita, states }).nodi[0];
+
+  const con = nodo(
+    conRiassunto(
+      "on",
+      "A total of 12 package update(s) are pending installation: of these 3 relate to Proxmox and 9 to other updates.",
+    ),
+  );
+  assert.equal(con.aggiornamenti.quanti, 12);
+  assert.equal(con.aggiornamenti.ci, true);
+  assert.ok(con.entita.includes("update.pve_software"));
+
+  /* Senza riassunto si sa solo che ce ne sono. */
+  const senzaConto = nodo(conRiassunto("on", null));
+  assert.equal(senzaConto.aggiornamenti.quanti, null);
+  assert.equal(senzaConto.aggiornamenti.ci, true);
+
+  /* Spenta: niente da fare. */
+  const niente = nodo(conRiassunto("off", null));
+  assert.equal(niente.aggiornamenti.quanti, 0);
+  assert.equal(niente.aggiornamenti.ci, false);
+
+  /* Un nodo che non risponde non inventa niente. */
+  const muto = nodo(conRiassunto("unavailable", null));
+  assert.equal(muto.aggiornamenti.quanti, null);
+  assert.equal(muto.aggiornamenti.ci, null);
+});
