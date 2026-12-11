@@ -42,6 +42,7 @@ import {
   vistaDelMeteoDa,
 } from "../core/la-pagina-meteo.js";
 import { inMillimetri, stapiovendo } from "../core/pioggia-caduta.js";
+import { ilMeteoLeDa } from "../core/previsioni-che-ci-sono.js";
 import { quantoTempoInParole } from "../core/da-quanto.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
 import { segnoDelTempo } from "../core/la-card-del-meteo.js";
@@ -164,9 +165,16 @@ async function aggiornaLePrevisioni(entita) {
   try {
     /* I giorni, se la card del meteo li ha appena chiesti, sono gia' qui. */
     const giornaliere = previsioniDeiGiorniFresche(entita);
+    /* Si chiede solo quello che il meteo da': un «hourly» a chi ha solo i
+     * giorni e' un errore nel registro di Home Assistant ogni mezz'ora. */
+    const stato = allStates()?.[entita];
     const [orarie, giorni] = await Promise.allSettled([
-      chiediLePrevisioni(entita, "hourly"),
-      giornaliere ? Promise.resolve(giornaliere) : chiediLePrevisioni(entita, "daily"),
+      ilMeteoLeDa(stato, "hourly") ? chiediLePrevisioni(entita, "hourly") : Promise.resolve([]),
+      giornaliere
+        ? Promise.resolve(giornaliere)
+        : ilMeteoLeDa(stato, "daily")
+          ? chiediLePrevisioni(entita, "daily")
+          : Promise.resolve([]),
     ]);
     if (orarie.status === "rejected" && giorni.status === "rejected") throw orarie.reason;
     p.orarie = orarie.status === "fulfilled" ? orarie.value : [];

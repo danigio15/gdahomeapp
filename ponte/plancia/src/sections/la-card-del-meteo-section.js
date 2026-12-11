@@ -31,6 +31,7 @@ import {
   tokenDellaCarta,
 } from "../core/le-vesti-della-carta.js";
 import { rigaDellaTestata } from "./weather-in-masthead-section.js";
+import { ilMeteoLeDa } from "../core/previsioni-che-ci-sono.js";
 import {
   allStates,
   chiediAHomeAssistant,
@@ -123,12 +124,15 @@ function chiediLePrevisioni() {
   const adesso = Date.now();
   const stessa = state.chiestePer === entita;
   if (stessa && state.chieste && adesso - state.chieste < RIPOSO) return;
-  state.inVolo = true;
   state.chieste = adesso;
   if (!stessa) {
     state.chiestePer = entita;
     state.previsioni = [];
   }
+  /* Un meteo che i giorni non li da' non si interroga: sarebbe un errore nel
+   * registro di Home Assistant a ogni giro. */
+  if (!ilMeteoLeDa(allStates()?.[entita], "daily")) return;
+  state.inVolo = true;
   chiediAHomeAssistant({
     type: "call_service",
     domain: "weather",

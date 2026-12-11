@@ -74,6 +74,7 @@ import { vedeQualcosa } from "./plance.js";
 import { PROFILO_PRINCIPALE } from "./configurazione.js";
 import { conLAreaDelPadre } from "./aree-dei-dispositivi.js";
 import { conLaPappa, normalizzaAnimali } from "../plancia/src/core/animali-model.js";
+import { ilMeteoLeDa } from "../plancia/src/core/previsioni-che-ci-sono.js";
 import { TaccuinoDellEnergia } from "./l-energia-di-casa.js";
 import {
   DiarioDellaCasa,
@@ -1021,12 +1022,22 @@ export class Notifiche {
     this.filmati.sorveglia(volute);
   }
 
+  /* Il meteo di casa che da' le previsioni ora per ora. A uno che da' solo i
+   * giorni l'«hourly» e' un errore, e Home Assistant lo scrive nel suo
+   * registro a ogni domanda (verificato con la 2026.12.2): si salta. */
+  _meteoOrario() {
+    for (const [id, stato] of this.sentinella.stati) {
+      if (id.startsWith("weather.") && ilMeteoLeDa(stato, "hourly")) return id;
+    }
+    return "";
+  }
+
   /* La previsione oraria, per «tra mezz'ora piove». Solo se c'e' una finestra
    * aperta: altrimenti non c'e' niente da dire, e non si chiede. */
   async _previsione() {
     this._previsioneIl = this.adesso();
     if (!this.casa || !this.sentinella._finestreAperte().length) return;
-    const tempo = [...this.sentinella.stati.keys()].find((id) => id.startsWith("weather."));
+    const tempo = this._meteoOrario();
     if (!tempo) return;
     try {
       const risposta = await this.casa.chiedi({
@@ -1161,7 +1172,7 @@ export class Notifiche {
     const giorno = new Date(this.adesso()).toDateString();
     if (this._domani?.giorno === giorno) return this._domani.dati;
     this._domani = { giorno, dati: null };
-    const tempo = [...this.sentinella.stati.keys()].find((id) => id.startsWith("weather."));
+    const tempo = this._meteoOrario();
     if (!tempo || !this.casa) return null;
     try {
       const risposta = await this.casa.chiedi({

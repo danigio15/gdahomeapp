@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-F765U7Z6.js";
+} from "./chunk-PEK33THH.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-Z4YXJ5V2.js";
+} from "./chunk-AXG4EQH5.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -6115,6 +6115,18 @@ body.dark-theme ${selettore}{
   --dm-alone:.55}`;
 }
 
+// src/core/previsioni-che-ci-sono.js
+var BIT = { daily: 1, hourly: 2, twice_daily: 4 };
+function ilMeteoLeDa(stato4, tipo) {
+  const bit = BIT[tipo];
+  if (!bit) return true;
+  const grezzo = stato4?.attributes?.supported_features;
+  if (grezzo == null || grezzo === "") return true;
+  const funzioni = Number(grezzo);
+  if (!Number.isInteger(funzioni) || funzioni < 0) return true;
+  return (funzioni & bit) !== 0;
+}
+
 // src/sections/la-card-del-meteo-section.js
 var KEY11 = "__DASHBOARDMODERN_CARD_DEL_METEO__";
 var state9 = root[KEY11] ||= {
@@ -6169,12 +6181,13 @@ function chiediLePrevisioni() {
   const adesso = Date.now();
   const stessa = state9.chiestePer === entita3;
   if (stessa && state9.chieste && adesso - state9.chieste < RIPOSO) return;
-  state9.inVolo = true;
   state9.chieste = adesso;
   if (!stessa) {
     state9.chiestePer = entita3;
     state9.previsioni = [];
   }
+  if (!ilMeteoLeDa(allStates()?.[entita3], "daily")) return;
+  state9.inVolo = true;
   chiediAHomeAssistant({
     type: "call_service",
     domain: "weather",
@@ -13464,9 +13477,10 @@ async function aggiornaLePrevisioni(entita3) {
   p.inVolo = true;
   try {
     const giornaliere = previsioniDeiGiorniFresche(entita3);
+    const stato4 = allStates()?.[entita3];
     const [orarie, giorni] = await Promise.allSettled([
-      chiediLePrevisioni2(entita3, "hourly"),
-      giornaliere ? Promise.resolve(giornaliere) : chiediLePrevisioni2(entita3, "daily")
+      ilMeteoLeDa(stato4, "hourly") ? chiediLePrevisioni2(entita3, "hourly") : Promise.resolve([]),
+      giornaliere ? Promise.resolve(giornaliere) : ilMeteoLeDa(stato4, "daily") ? chiediLePrevisioni2(entita3, "daily") : Promise.resolve([])
     ]);
     if (orarie.status === "rejected" && giorni.status === "rejected") throw orarie.reason;
     p.orarie = orarie.status === "fulfilled" ? orarie.value : [];
@@ -35677,6 +35691,10 @@ function chiediLePrevisioni3() {
   const entita3 = entitaDelMeteo();
   if (!entita3) return;
   state24.previsioniChieste = adesso;
+  if (!ilMeteoLeDa(allStates()?.[entita3], "hourly")) {
+    state24.previsioni = [];
+    return;
+  }
   chiediAHomeAssistant({
     type: "call_service",
     domain: "weather",
@@ -36068,6 +36086,7 @@ async function previsioniPerRispondere() {
   if (state24.giorni.length && Date.now() - state24.giorniIl < MEZZ_ORA) return;
   const entita3 = entitaDelMeteo();
   if (!entita3) return;
+  if (!ilMeteoLeDa(allStates()?.[entita3], "daily")) return;
   try {
     const risposta = await chiediAHomeAssistant(
       {
@@ -44783,6 +44802,7 @@ export {
   normalizzaMeteo,
   spostaIlBlocco,
   trovaLaStazione,
+  ilMeteoLeDa,
   segnoDelTempo,
   oggiFraMassimaEMinima,
   giorniCheVengono,

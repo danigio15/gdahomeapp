@@ -11,7 +11,7 @@ patches by scripts/vendor_legacy.py — not as a separate native renderer.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .const import DOMAIN
 
@@ -94,10 +94,27 @@ def _togli_il_dispositivo_di_troppo(hass: HomeAssistant) -> None:
     from homeassistant.helpers import device_registry as dr
 
     registro = dr.async_get(hass)
-    vecchio = registro.async_get_device(identifiers={(DOMAIN, DISPOSITIVO_VECCHIO)})
-    if vecchio is None:
-        return
-    registro.async_remove_device(vecchio.id)
+    for vecchio in _dispositivi_con_identificativo(
+        registro, (DOMAIN, DISPOSITIVO_VECCHIO)
+    ):
+        registro.async_remove_device(vecchio.id)
+
+
+def _dispositivi_con_identificativo(
+    registro: Any, identificativo: tuple[str, str]
+) -> list[Any]:
+    """The devices carrying one identifier, on old and new Home Assistant.
+
+    Dalla 2026.12 `async_get_device` e' deprecata (smette nella 2027.8): gli
+    identificativi non sono piu' unici fra le voci, e si chiede l'elenco con
+    `async_get_devices`. Prima della 2026.12 quella non c'e', e si resta sulla
+    via di prima.
+    """
+    tutti = getattr(registro, "async_get_devices", None)
+    if callable(tutti):
+        return list(tutti(identifiers={identificativo}))
+    uno = registro.async_get_device(identifiers={identificativo})
+    return [uno] if uno is not None else []
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -1794,8 +1794,10 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 607 con «se cade internet»: `core/internet-caduto.js` (le regole, le
   // stesse che esegue il ponte) e `sections/internet-caduto-section.js` (la
   // scheda nel Config del Mini PC e il riquadro nella pagina), spento di serie.
+  // 608 con `core/previsioni-che-ci-sono.js`: a un meteo si chiedono solo le
+  // previsioni che da' (Home Assistant 2026.12, il registro non si sporca).
   assert.ok(
-    relative.length <= 607,
+    relative.length <= 608,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);
