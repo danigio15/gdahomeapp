@@ -77,6 +77,10 @@ export const annuncioDelleLuci = () =>
  * La fascia delle luci, in fondo alla prima pagina: la scena coi suoi tocchi
  * (l'albero, la capanna, la casa), a sinistra quante sono accese e fino a
  * quando, a destra «Spegni tutte» o «Accendi tutte».
+ *
+ * `daParte`: sulle altre pagine e sul riposo la fascia c'e' lo stesso, fuori
+ * dalla pagina, senza disegno e senza tocchi, perche' la sua scena non si
+ * rifaccia a ogni ritorno sulla prima (`plancia-a-muro-section.js`).
  */
 export function fasciaDelleLuci({
   config,
@@ -84,6 +88,7 @@ export function fasciaDelleLuci({
   adesso = new Date(),
   condizione = "",
   compatto = false,
+  daParte = false,
 } = {}) {
   const c = config || festePulite(null);
   const { accese, titolo, orario } = paroleDelleLuci(c, states, adesso);
@@ -91,7 +96,8 @@ export function fasciaDelleLuci({
   const verso = accese ? "turn_off" : "turn_on";
   const parola = accese ? t("Spegni tutte", "Turn all off") : t("Accendi tutte", "Turn all on");
   const nome = t("Luci di Natale", "Christmas lights");
-  return `<section class="mu-carta mu-luci-fascia${cielo.chiaro ? " testo-scuro" : ""}${compatto ? " stretta" : ""}" data-mu-luci aria-label="${esc(nome)}">
+  const via = daParte ? ' inert aria-hidden="true"' : "";
+  return `<section class="mu-carta mu-luci-fascia${cielo.chiaro ? " testo-scuro" : ""}${compatto ? " stretta" : ""}${daParte ? " mu-luci-via" : ""}" data-mu-luci aria-label="${esc(nome)}"${via}>
     <div class="mu-luci-scena" data-mu-luci-scena="fascia"></div>
     <div class="mu-luci-testo">
       ${compatto ? "" : `<div class="mu-luci-cap">${esc(nome)}</div>`}
@@ -170,6 +176,10 @@ export function animaLeLuciAlMuro(
   fermaQuandoNonSiVede();
   const fermo = Boolean(doc?.hidden);
   for (const contenitore of contenitori) {
+    /* La fascia messa da parte non si misura e non si tocca: chiederle una
+     * misura farebbe rifare al browser proprio il lavoro che si risparmia. Si
+     * aggiorna quando torna in vista. */
+    if (contenitore.parentElement?.classList?.contains("mu-luci-via")) continue;
     const w = contenitore.clientWidth || 0;
     if (contenitore.dataset.muLuciScena === "riposo") {
       const alto = w < (contenitore.clientHeight || 0) * 1.25;
@@ -278,6 +288,9 @@ ${muro}[data-compatto="1"] .mu-luci-annuncio .mu-feste-cap{font-size:13px;letter
    e la pagina le fa posto stringendo i suoi margini — non le card, che sotto
    una certa altezza perderebbero il cursore della luce. */
 ${muro} .mu-pagina.mu-con-luci>.mu-luci-fascia{grid-row-start:-1}
+/* Da parte: fuori dalla pagina, invisibile, senza tocchi, e senza disegno —
+   ma il browser ne tiene stili e misure, e rimetterla in vista costa poco. */
+${muro} .mu-luci-fascia.mu-luci-via{position:absolute;left:0;top:0;opacity:0;pointer-events:none;content-visibility:hidden}
 ${muro} .mu-con-lato.mu-con-luci>.mu-luci-fascia{grid-column:2}
 ${muro}:not([data-compatto="1"]) .mu-pagina.mu-con-luci{padding-top:12px;padding-bottom:12px;row-gap:10px}
 ${muro}:not([data-compatto="1"]) .mu-con-luci>.mu-testa{padding-top:12px;padding-bottom:12px}

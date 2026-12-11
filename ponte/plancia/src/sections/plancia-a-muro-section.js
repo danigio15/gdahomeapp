@@ -1089,8 +1089,9 @@ function menuLaterale(muro) {
 function paginaIntera(pagina, muro) {
   const lato = menuDiLato(muro, state.verso, state.compatto);
   const luci = fasciaDellaPagina(pagina, muro);
+  const conLuci = luci && pagina === muro.pagine[0] && !state.riposo;
   const rapido = pagina.modello === "clima" && pagina.vista === "rapido" ? " mu-pag-rapido" : "";
-  return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${luci ? " mu-con-luci" : ""}">${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}${luci}</div>`;
+  return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${conLuci ? " mu-con-luci" : ""}">${luci}${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}</div>`;
 }
 
 /* ── le luci di casa (`le-luci-al-muro.js`) ─────────────────────────────────
@@ -1103,8 +1104,21 @@ const lucine = { prima: null, sera: "", fino: 0, timer: 0 };
 const configDelleLuci = () => festePulite(state.fonte?.feste ?? readJson(CHIAVE_FESTE, null));
 const nelMomento = () => Date.now() < lucine.fino;
 
+/* La fascia si vede solo sulla prima pagina, ma c'e' su tutte, e anche sul
+ * riposo: sulle altre sta da parte (`daParte`), fuori dalla pagina e senza
+ * disegno.
+ *
+ * «Lento nel cambiare scheda»: la scena della fascia sono seicento pezzi di
+ * disegno, i due terzi di tutto il pannello. Prima la fascia c'era solo sulla
+ * prima pagina, e a ogni ritorno la scena si rifaceva da capo — su un NSPanel
+ * un secondo abbondante, contro i quattro decimi delle altre pagine. Messa da
+ * parte invece resta quella che e': il browser ne tiene stili e misure
+ * (`content-visibility: hidden`), e tornando sulla prima pagina la mostra
+ * senza ricalcolarla. Sta sempre **prima** degli altri pezzi della pagina,
+ * perche' il ridisegno confronta i pezzi per posizione: al primo posto e' la
+ * stessa su ogni pagina, e non si butta. In fondo la mette il foglio. */
 function fasciaDellaPagina(pagina, muro) {
-  if (anteprimaInCorso || pagina !== muro.pagine[0]) return "";
+  if (anteprimaInCorso) return "";
   const config = configDelleLuci();
   if (!luciSullaPlancia(new Date(), config)) return "";
   for (const l of config.luci) segna(l.entity);
@@ -1113,7 +1127,16 @@ function fasciaDellaPagina(pagina, muro) {
     states: allStates() || {},
     condizione: meteo()?.condizione || "",
     compatto: state.compatto,
+    daParte: Boolean(state.riposo) || pagina !== muro.pagine[0],
   });
+}
+
+/* Il riposo tiene la fascia da parte come prima cosa dentro di se': lo stesso
+ * posto che ha nella pagina, cosi' svegliandosi non si rifa'. */
+function conLaFasciaDaParte(markup, muro) {
+  const fascia = fasciaDellaPagina(muro.pagine[0], muro);
+  if (!fascia) return markup;
+  return markup.replace(/^(\s*<div\b[^>]*>)/, (inizio) => `${inizio}${fascia}`);
 }
 
 /* A ogni disegno: si guardano le luci (i loro cambi ridisegnano sempre, cosi'
@@ -6629,7 +6652,9 @@ export function disegna() {
   let corpo = "";
   try {
     if (guardaLeLuci(muro)) regolaLaLuce();
-    corpo = state.riposo ? riposo(muro) : `${paginaIntera(pagina, muro)}${finestra()}`;
+    corpo = state.riposo
+      ? conLaFasciaDaParte(riposo(muro), muro)
+      : `${paginaIntera(pagina, muro)}${finestra()}`;
     /* A riposo anche il fondo della pagina e' scuro. Sul Salone, col tema
      * chiaro, lo sfondo della pagina (#f0f4f8) restava visibile per un pixel
      * sul bordo, sotto il riposo nero: la «striscia bianca di lato», che la
@@ -6673,6 +6698,7 @@ export function disegna() {
       if (prima && prima !== img) img.replaceWith(prima);
     }
   }
+  rimettiInCima(nodo);
   adattaLeLinguette(nodo);
   tieniLaRigaDellaTesta(nodo);
   orologioToccabile(nodo);
@@ -6716,6 +6742,23 @@ export function disegna() {
         !passaSopraLaNotte(scenaDelleFeste(new Date())),
     ),
   );
+}
+
+/* Una pagina nuova si apre dall'inizio.
+ *
+ * «I margini in alto sono sballati», col video: sotto la testa la prima riga
+ * di luci era tagliata a meta'. Non era un margine: era la griglia che scorre
+ * (piu' riquadri delle righe che stanno), rimasta scorsa. E ci restava anche
+ * cambiando pagina, perche' il ridisegno tiene i pezzi che sono nello stesso
+ * posto, e la griglia scorsa diventava il corpo della pagina dopo — e tornava
+ * griglia, scorsa uguale, al ritorno. Adesso a ogni pagina diversa (o uscendo
+ * dal riposo) quello che scorre torna in cima. */
+function rimettiInCima(nodo) {
+  const dove = state.riposo ? "riposo" : String(state.pagina);
+  if (state.inCima === dove) return;
+  state.inCima = dove;
+  for (const scorre of nodo.querySelectorAll?.(".mu-scorre") || [])
+    if (scorre.scrollTop) scorre.scrollTop = 0;
 }
 
 /* Il blocco del riposo va dove dice derivaDelRiposo, ma dentro lo spazio che
@@ -8832,6 +8875,10 @@ ${MURO} .mu-pill b{font-size:20px;font-weight:800;display:block;line-height:1}
 ${MURO} .mu-pill .mu-et{font-size:10.5px}
 ${MURO} .mu-g6{--mu-col:3;--mu-righe:2;--mu-gap:16px;--mu-alto:150px;display:grid;grid-template-columns:repeat(var(--mu-col),minmax(0,1fr));grid-template-rows:repeat(var(--mu-righe),minmax(0,1fr));gap:var(--mu-gap);min-height:0}
 ${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var(--mu-gap) * (var(--mu-righe) - 1)) / var(--mu-righe));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+/* La griglia che scorre si ferma sempre a una riga intera: una riga tagliata
+   a meta' sotto la testa sembrava un margine sbagliato. */
+${MURO} .mu-g6.mu-scorre{scroll-snap-type:y mandatory}
+${MURO} .mu-g6.mu-scorre>*{scroll-snap-align:start}
 ${MURO} .mu-pagine.mu-molte button:not(.si) span,${MURO} .mu-pagine.mu-icone button span,${MURO} .mu-pagine.mu-minime button span{display:none}
 ${MURO} .mu-pagine.mu-minime{gap:1px;padding:2px}
 ${MURO} .mu-pagine.mu-minime button{padding:6px 5px}
