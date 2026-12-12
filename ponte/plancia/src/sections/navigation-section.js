@@ -55,6 +55,9 @@ function installStyles() {
        * passa da una variabile cosi' che una prova possa fingere un telefono
        * coi tasti e guardare la barra spostarsi davvero. */
       :root{--dm-fondo-di-sistema:env(safe-area-inset-bottom,0px)}
+      /* Il ☰ della barra quando la Home non c'e': piccolo, in testa alle voci. */
+      nav.tabs.bottom-nav-bar>.dm-nav-menu{width:44px;height:44px;border-radius:14px;margin:auto 4px auto 2px;align-self:center;flex:none}
+      nav.tabs.bottom-nav-bar>.dm-nav-menu[hidden]{display:none!important}
       /* La barra a riposo, quella tirata fuori e quella tenuta ferma: tutte e
        * tre misurano dal fondo, e tutte e tre devono scansare i tasti.
        *
@@ -997,6 +1000,9 @@ function disegnoDellaPagina(pagina) {
 export function disegniNellaBarra(scope = doc) {
   const schede = scope?.querySelectorAll?.("nav.tabs .tab[data-tab]");
   if (!schede?.length) return 0;
+  try {
+    ilMenuNellaBarra(scope);
+  } catch (_errore) {}
   let messi = 0;
   for (const scheda of schede) {
     const pagina = clean(scheda.dataset.tab);
@@ -1017,6 +1023,59 @@ export function disegniNellaBarra(scope = doc) {
     messi += 1;
   }
   return messi;
+}
+
+/* ── il ☰ nella barra, quando la Home non c'e' ──────────────────────────────
+ *
+ * «Se c'e' solo una sezione oppure manca Home devi mettere l'hamburger per
+ * aprire la barra laterale o il menu dell'app.» Il ☰ sta nella testata della
+ * Home: una plancia con la sola Sicurezza, o con la Home spenta, non aveva
+ * piu' nessun modo di aprire il menu laterale di Home Assistant ne' quello
+ * dell'app. Allora il ☰ va nella barra in basso, in testa alle voci, e fa la
+ * stessa cosa di quello della testata (`apriMenuLaterale`). La classe e' la
+ * stessa, `ha-menu-btn`: l'app riconosce il tasto da quella e apre il suo
+ * menu. Con la Home fra le voci non serve, e non c'e'. */
+const MENU_DELLA_BARRA = "dm-nav-menu";
+
+const voceVisibile = (voce) => {
+  if (!voce || voce.hidden || voce.style?.display === "none") return false;
+  const r = voce.getBoundingClientRect?.();
+  return !r || r.width > 0;
+};
+
+/** Se nella barra serve il ☰: la Home non e' fra le voci che si vedono. */
+export function serveIlMenuNellaBarra(scope = doc) {
+  const voci = [...(scope?.querySelectorAll?.("nav.tabs .tab[data-tab]") || [])];
+  if (!voci.length) return false;
+  return !voci.some((voce) => clean(voce.dataset.tab) === "home" && voceVisibile(voce));
+}
+
+export function ilMenuNellaBarra(scope = doc) {
+  const barra = scope?.querySelector?.("nav.tabs.bottom-nav-bar");
+  if (!barra) return false;
+  let tasto = barra.querySelector(`:scope > .${MENU_DELLA_BARRA}`);
+  const serve = serveIlMenuNellaBarra(scope);
+  if (!serve) {
+    if (tasto && !tasto.hidden) tasto.hidden = true;
+    return false;
+  }
+  if (!tasto) {
+    tasto = scope.createElement("button");
+    tasto.type = "button";
+    tasto.className = `ha-menu-btn ${MENU_DELLA_BARRA}`;
+    tasto.setAttribute("aria-label", t("Apri il menu", "Open the menu"));
+    tasto.innerHTML =
+      '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>';
+    tasto.addEventListener("click", (evento) => {
+      evento.stopPropagation();
+      try {
+        root.apriMenuLaterale?.();
+      } catch (_errore) {}
+    });
+    barra.insertBefore(tasto, barra.firstChild);
+  } else if (barra.firstChild !== tasto) barra.insertBefore(tasto, barra.firstChild);
+  if (tasto.hidden) tasto.hidden = false;
+  return true;
 }
 
 /* I disegni seguono la barra, perche' gli agganci al guscio non bastano.

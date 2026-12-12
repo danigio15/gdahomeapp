@@ -6505,7 +6505,7 @@ const GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-min
  * un pezzo grosso di ogni ridisegno, e a ogni giro — l'ora che cambia, una
  * luce — la testa e' la stessa di prima. Se lo e', si rimette quello che si
  * era misurato, senza chiedere niente al browser. */
-const linguette = { chiave: "", gradino: "", minimo: "" };
+const linguette = { chiave: "", gradino: "", minimo: "", strettissima: false };
 /* Le misure gia' fatte, una per testa: pagina, schermo, caratteri. Ogni
  * cambio di pagina cambia il titolo, e con la chiave sola di prima ogni
  * tocco su una linguetta rimisurava tutto da capo — titolo, gradini, e a ogni
@@ -6538,6 +6538,49 @@ function larghezzaDelTesto(nodo) {
   }
   return nodo.scrollWidth;
 }
+/* La testa non scorre mai: e' la riga che deve starci. Un tocco su una
+ * linguetta le da' il fuoco, e il browser porta in vista quello che ha il
+ * fuoco scorrendo il primo contenitore che puo' — anche uno senza barra. Se
+ * qualcosa deve scorrere sono le linguette, e quella accesa resta in vista. */
+function tieniInVistaLaLinguetta(testa, fila) {
+  if (testa.scrollLeft) testa.scrollLeft = 0;
+  if (!linguette.strettissima) {
+    if (fila.scrollLeft) fila.scrollLeft = 0;
+    return;
+  }
+  const accesa = fila.querySelector?.("button.si");
+  if (!accesa) return;
+  const inizio = accesa.offsetLeft - fila.offsetLeft;
+  const fine = inizio + accesa.offsetWidth;
+  if (inizio < fila.scrollLeft) fila.scrollLeft = Math.max(0, inizio - 2);
+  else if (fine > fila.scrollLeft + fila.clientWidth)
+    fila.scrollLeft = fine - fila.clientWidth + 2;
+}
+/* La testa sporge se un suo pezzo va oltre il suo bordo interno. Non con
+ * `scrollWidth`: quello conta anche i veli trasparenti che allargano il
+ * bersaglio del dito (l'orologio, le linguette), che escono apposta di
+ * qualche pixel — e una testa che ci stava risultava sempre larga 404 su 400,
+ * scendeva all'ultimo gradino e scorreva di quei 4 pixel al primo tocco. */
+function sporge(testa) {
+  const bordo = testa.getBoundingClientRect?.();
+  if (!bordo?.width) return testa.scrollWidth > testa.clientWidth + 1;
+  const stile = getComputedStyle(testa);
+  const zoom = testa.offsetWidth > 0 ? bordo.width / testa.offsetWidth : 1;
+  const destra = bordo.right - (Number.parseFloat(stile.paddingRight) || 0) * zoom;
+  const sinistra = bordo.left + (Number.parseFloat(stile.paddingLeft) || 0) * zoom;
+  /* Si guardano anche i figli dei pezzi: un pezzo che il flex ha stretto
+   * sotto il suo contenuto sta dentro il bordo, ma il contenuto no — l'ora
+   * «18:3». */
+  const fuori = (nodo) => {
+    const r = nodo.getBoundingClientRect();
+    return r.width > 0 && (r.right > destra + 1 || r.left < sinistra - 1);
+  };
+  for (const pezzo of testa.children) {
+    if (fuori(pezzo)) return true;
+    for (const dentro of pezzo.children) if (fuori(dentro)) return true;
+  }
+  return false;
+}
 function adattaLeLinguette(nodo) {
   const fila = nodo.querySelector(".mu-testa .mu-pagine");
   if (!fila) return;
@@ -6556,7 +6599,7 @@ function adattaLeLinguette(nodo) {
     state.accanto || 0,
     nodo.dataset.verso,
     doc.fonts?.status,
-    testa.className.replace(/\bmu-stretta\b/g, "").trim(),
+    testa.className.replace(/\bmu-strett(?:issim)?a\b/g, "").trim(),
     (testa.textContent || "").replace(/\d/g, "0"),
     fila.childElementCount,
   ].join("|");
@@ -6569,6 +6612,9 @@ function adattaLeLinguette(nodo) {
     for (const g of GRADINI_DELLE_LINGUETTE)
       if (g) classeSeCambia(fila, g, g === linguette.gradino);
     classeSeCambia(testa, "mu-stretta", linguette.gradino === "mu-minime");
+    classeSeCambia(testa, "mu-strettissima", Boolean(ricordata.strettissima));
+    linguette.strettissima = Boolean(ricordata.strettissima);
+    tieniInVistaLaLinguetta(testa, fila);
     return;
   }
   linguette.minimo = "";
@@ -6584,6 +6630,7 @@ function adattaLeLinguette(nodo) {
     linguette.minimo = `${Math.ceil(pieno)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette.minimo);
   };
+  classeSeCambia(testa, "mu-strettissima", false);
   tienIlNome();
   linguette.chiave = chiave;
   for (const gradino of GRADINI_DELLE_LINGUETTE) {
@@ -6595,14 +6642,31 @@ function adattaLeLinguette(nodo) {
     classeSeCambia(testa, "mu-stretta", stretta);
     if (cambia) tienIlNome();
     linguette.gradino = gradino;
-    if (testa.scrollWidth <= testa.clientWidth + 1) break;
+    if (!sporge(testa)) break;
   }
+  /* L'ultimo gradino, quando nemmeno le sole icone ci stanno: sul NSPanel da
+   * 4 pollici, con quattro pagine e un nome lungo («Soggiorno»), l'ora usciva
+   * dalla testa — «18:3» — e la testa, piu' larga di se', scorreva di lato a
+   * ogni tocco su una linguetta: il ☰ e il titolo sparivano a sinistra. Qui si
+   * stringono le linguette, e se non basta scorrono loro sole:
+   * il nome della pagina e l'ora restano interi. */
+  linguette.strettissima =
+    linguette.gradino === "mu-minime" && sporge(testa);
+  if (linguette.strettissima) {
+    classeSeCambia(testa, "mu-strettissima", true);
+    tienIlNome();
+  }
+  tieniInVistaLaLinguetta(testa, fila);
   /* Si ricorda solo una misura fatta coi caratteri gia' arrivati: con quelli
    * di riserva le larghezze sono altre. */
   if (doc.fonts?.status !== "loading") {
     if (MISURE_DELLE_LINGUETTE.size >= MISURE_TENUTE)
       MISURE_DELLE_LINGUETTE.delete(MISURE_DELLE_LINGUETTE.keys().next().value);
-    MISURE_DELLE_LINGUETTE.set(chiave, { minimo: linguette.minimo, gradino: linguette.gradino });
+    MISURE_DELLE_LINGUETTE.set(chiave, {
+      minimo: linguette.minimo,
+      gradino: linguette.gradino,
+      strettissima: linguette.strettissima,
+    });
   }
 }
 
@@ -8886,6 +8950,15 @@ ${MURO} .mu-pagine button{position:relative;-webkit-touch-callout:none}
 ${MURO} .mu-pagine button::after{content:"";position:absolute;inset:-8px -3px}
 ${MURO} .mu-pagine.mu-minime+.mu-ora,${MURO}[data-compatto="1"] .mu-pagine.mu-minime+.mu-ora{margin-left:4px}
 ${MURO} .mu-testa.mu-stretta,${MURO}[data-compatto="1"] .mu-testa.mu-stretta{gap:5px;padding-left:10px;padding-right:10px}
+/* L'ultimo gradino: le linguette piu' fitte, e se ancora non ci stanno
+   scorrono loro, dentro la loro striscia. L'ora resta della sua misura su
+   ogni pagina: cambiarla da una pagina all'altra era un altro sobbalzo. */
+${MURO} .mu-testa.mu-strettissima{gap:4px;padding-left:8px;padding-right:8px}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime{flex:0 1 auto;min-width:0;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime::-webkit-scrollbar{display:none}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime button{padding:6px 3px;flex:none}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime+.mu-ora{margin-left:2px;flex-shrink:0}
+${MURO} .mu-testa.mu-strettissima .mu-titolo{flex-shrink:0}
 ${MURO} .mu-pag-musica{grid-template-rows:auto 1fr}
 ${MURO} .mu-radio-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;
   max-height:60vh;overflow:auto;padding:2px}

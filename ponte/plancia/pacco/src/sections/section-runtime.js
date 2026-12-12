@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-TI3C77GX.js";
+} from "../../chunk-DTDPV4VE.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -149,7 +149,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-FPSBUF66.js";
+} from "../../chunk-355YY7BI.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-MTHIH2O5.js";
+} from "../../chunk-4DW2KUWV.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-SH7W67H7.js";
+} from "../../chunk-TAHAHY6I.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-HWARRAWF.js";
+} from "../../chunk-2XY42F4A.js";
 import {
   pivotKey
 } from "../../chunk-4KXPR2RX.js";
@@ -88923,6 +88923,9 @@ function installStyles38() {
        * passa da una variabile cosi' che una prova possa fingere un telefono
        * coi tasti e guardare la barra spostarsi davvero. */
       :root{--dm-fondo-di-sistema:env(safe-area-inset-bottom,0px)}
+      /* Il ☰ della barra quando la Home non c'e': piccolo, in testa alle voci. */
+      nav.tabs.bottom-nav-bar>.dm-nav-menu{width:44px;height:44px;border-radius:14px;margin:auto 4px auto 2px;align-self:center;flex:none}
+      nav.tabs.bottom-nav-bar>.dm-nav-menu[hidden]{display:none!important}
       /* La barra a riposo, quella tirata fuori e quella tenuta ferma: tutte e
        * tre misurano dal fondo, e tutte e tre devono scansare i tasti.
        *
@@ -89693,6 +89696,10 @@ function disegnoDellaPagina(pagina3) {
 function disegniNellaBarra(scope = doc) {
   const schede = scope?.querySelectorAll?.("nav.tabs .tab[data-tab]");
   if (!schede?.length) return 0;
+  try {
+    ilMenuNellaBarra(scope);
+  } catch (_errore) {
+  }
   let messi = 0;
   for (const scheda9 of schede) {
     const pagina3 = clean(scheda9.dataset.tab);
@@ -89707,6 +89714,44 @@ function disegniNellaBarra(scope = doc) {
     messi += 1;
   }
   return messi;
+}
+var MENU_DELLA_BARRA = "dm-nav-menu";
+var voceVisibile = (voce2) => {
+  if (!voce2 || voce2.hidden || voce2.style?.display === "none") return false;
+  const r = voce2.getBoundingClientRect?.();
+  return !r || r.width > 0;
+};
+function serveIlMenuNellaBarra(scope = doc) {
+  const voci3 = [...scope?.querySelectorAll?.("nav.tabs .tab[data-tab]") || []];
+  if (!voci3.length) return false;
+  return !voci3.some((voce2) => clean(voce2.dataset.tab) === "home" && voceVisibile(voce2));
+}
+function ilMenuNellaBarra(scope = doc) {
+  const barra3 = scope?.querySelector?.("nav.tabs.bottom-nav-bar");
+  if (!barra3) return false;
+  let tasto6 = barra3.querySelector(`:scope > .${MENU_DELLA_BARRA}`);
+  const serve3 = serveIlMenuNellaBarra(scope);
+  if (!serve3) {
+    if (tasto6 && !tasto6.hidden) tasto6.hidden = true;
+    return false;
+  }
+  if (!tasto6) {
+    tasto6 = scope.createElement("button");
+    tasto6.type = "button";
+    tasto6.className = `ha-menu-btn ${MENU_DELLA_BARRA}`;
+    tasto6.setAttribute("aria-label", t("Apri il menu", "Open the menu"));
+    tasto6.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>';
+    tasto6.addEventListener("click", (evento) => {
+      evento.stopPropagation();
+      try {
+        root.apriMenuLaterale?.();
+      } catch (_errore) {
+      }
+    });
+    barra3.insertBefore(tasto6, barra3.firstChild);
+  } else if (barra3.firstChild !== tasto6) barra3.insertBefore(tasto6, barra3.firstChild);
+  if (tasto6.hidden) tasto6.hidden = false;
+  return true;
 }
 function sorvegliaLaBarra() {
   const barra3 = doc?.querySelector?.("nav.tabs");

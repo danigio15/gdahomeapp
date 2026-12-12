@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-SH7W67H7.js";
+} from "./chunk-TAHAHY6I.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -84,7 +84,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-HWARRAWF.js";
+} from "./chunk-2XY42F4A.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -41130,7 +41130,7 @@ function misura2(nodo, muro) {
   if (dentro2.style.height !== alto) dentro2.style.height = alto;
 }
 var GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-minime"];
-var linguette2 = { chiave: "", gradino: "", minimo: "" };
+var linguette2 = { chiave: "", gradino: "", minimo: "", strettissima: false };
 var MISURE_DELLE_LINGUETTE = /* @__PURE__ */ new Map();
 var MISURE_TENUTE = 32;
 function larghezzaDelTesto(nodo) {
@@ -41144,6 +41144,37 @@ function larghezzaDelTesto(nodo) {
   }
   return nodo.scrollWidth;
 }
+function tieniInVistaLaLinguetta(testa2, fila2) {
+  if (testa2.scrollLeft) testa2.scrollLeft = 0;
+  if (!linguette2.strettissima) {
+    if (fila2.scrollLeft) fila2.scrollLeft = 0;
+    return;
+  }
+  const accesa = fila2.querySelector?.("button.si");
+  if (!accesa) return;
+  const inizio = accesa.offsetLeft - fila2.offsetLeft;
+  const fine = inizio + accesa.offsetWidth;
+  if (inizio < fila2.scrollLeft) fila2.scrollLeft = Math.max(0, inizio - 2);
+  else if (fine > fila2.scrollLeft + fila2.clientWidth)
+    fila2.scrollLeft = fine - fila2.clientWidth + 2;
+}
+function sporge(testa2) {
+  const bordo = testa2.getBoundingClientRect?.();
+  if (!bordo?.width) return testa2.scrollWidth > testa2.clientWidth + 1;
+  const stile2 = getComputedStyle(testa2);
+  const zoom = testa2.offsetWidth > 0 ? bordo.width / testa2.offsetWidth : 1;
+  const destra = bordo.right - (Number.parseFloat(stile2.paddingRight) || 0) * zoom;
+  const sinistra = bordo.left + (Number.parseFloat(stile2.paddingLeft) || 0) * zoom;
+  const fuori = (nodo) => {
+    const r = nodo.getBoundingClientRect();
+    return r.width > 0 && (r.right > destra + 1 || r.left < sinistra - 1);
+  };
+  for (const pezzo of testa2.children) {
+    if (fuori(pezzo)) return true;
+    for (const dentro2 of pezzo.children) if (fuori(dentro2)) return true;
+  }
+  return false;
+}
 function adattaLeLinguette(nodo) {
   const fila2 = nodo.querySelector(".mu-testa .mu-pagine");
   if (!fila2) return;
@@ -41156,7 +41187,7 @@ function adattaLeLinguette(nodo) {
     state26.accanto || 0,
     nodo.dataset.verso,
     doc.fonts?.status,
-    testa2.className.replace(/\bmu-stretta\b/g, "").trim(),
+    testa2.className.replace(/\bmu-strett(?:issim)?a\b/g, "").trim(),
     (testa2.textContent || "").replace(/\d/g, "0"),
     fila2.childElementCount
   ].join("|");
@@ -41169,6 +41200,9 @@ function adattaLeLinguette(nodo) {
     for (const g of GRADINI_DELLE_LINGUETTE)
       if (g) classeSeCambia(fila2, g, g === linguette2.gradino);
     classeSeCambia(testa2, "mu-stretta", linguette2.gradino === "mu-minime");
+    classeSeCambia(testa2, "mu-strettissima", Boolean(ricordata.strettissima));
+    linguette2.strettissima = Boolean(ricordata.strettissima);
+    tieniInVistaLaLinguetta(testa2, fila2);
     return;
   }
   linguette2.minimo = "";
@@ -41180,6 +41214,7 @@ function adattaLeLinguette(nodo) {
     linguette2.minimo = `${Math.ceil(pieno)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette2.minimo);
   };
+  classeSeCambia(testa2, "mu-strettissima", false);
   tienIlNome();
   linguette2.chiave = chiave;
   for (const gradino of GRADINI_DELLE_LINGUETTE) {
@@ -41190,12 +41225,22 @@ function adattaLeLinguette(nodo) {
     classeSeCambia(testa2, "mu-stretta", stretta);
     if (cambia) tienIlNome();
     linguette2.gradino = gradino;
-    if (testa2.scrollWidth <= testa2.clientWidth + 1) break;
+    if (!sporge(testa2)) break;
   }
+  linguette2.strettissima = linguette2.gradino === "mu-minime" && sporge(testa2);
+  if (linguette2.strettissima) {
+    classeSeCambia(testa2, "mu-strettissima", true);
+    tienIlNome();
+  }
+  tieniInVistaLaLinguetta(testa2, fila2);
   if (doc.fonts?.status !== "loading") {
     if (MISURE_DELLE_LINGUETTE.size >= MISURE_TENUTE)
       MISURE_DELLE_LINGUETTE.delete(MISURE_DELLE_LINGUETTE.keys().next().value);
-    MISURE_DELLE_LINGUETTE.set(chiave, { minimo: linguette2.minimo, gradino: linguette2.gradino });
+    MISURE_DELLE_LINGUETTE.set(chiave, {
+      minimo: linguette2.minimo,
+      gradino: linguette2.gradino,
+      strettissima: linguette2.strettissima
+    });
   }
 }
 function disegna2() {
@@ -42983,6 +43028,15 @@ ${MURO} .mu-pagine button{position:relative;-webkit-touch-callout:none}
 ${MURO} .mu-pagine button::after{content:"";position:absolute;inset:-8px -3px}
 ${MURO} .mu-pagine.mu-minime+.mu-ora,${MURO}[data-compatto="1"] .mu-pagine.mu-minime+.mu-ora{margin-left:4px}
 ${MURO} .mu-testa.mu-stretta,${MURO}[data-compatto="1"] .mu-testa.mu-stretta{gap:5px;padding-left:10px;padding-right:10px}
+/* L'ultimo gradino: le linguette piu' fitte, e se ancora non ci stanno
+   scorrono loro, dentro la loro striscia. L'ora resta della sua misura su
+   ogni pagina: cambiarla da una pagina all'altra era un altro sobbalzo. */
+${MURO} .mu-testa.mu-strettissima{gap:4px;padding-left:8px;padding-right:8px}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime{flex:0 1 auto;min-width:0;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime::-webkit-scrollbar{display:none}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime button{padding:6px 3px;flex:none}
+${MURO} .mu-testa.mu-strettissima .mu-pagine.mu-minime+.mu-ora{margin-left:2px;flex-shrink:0}
+${MURO} .mu-testa.mu-strettissima .mu-titolo{flex-shrink:0}
 ${MURO} .mu-pag-musica{grid-template-rows:auto 1fr}
 ${MURO} .mu-radio-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;
   max-height:60vh;overflow:auto;padding:2px}
