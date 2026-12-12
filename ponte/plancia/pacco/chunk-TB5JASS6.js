@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-2IVWYTCF.js";
+} from "./chunk-MR6VG7OZ.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-5SBSTYS4.js";
+} from "./chunk-DNAF3CV2.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -24518,17 +24518,20 @@ function vocePulita(voce3) {
   if (!name || !entity.includes(".")) return null;
   return { name, entity, icon: pulito13(voce3?.icon) || "🔥" };
 }
-function vociTermiche(config, states = {}, overrides = {}) {
+var seminaLeVociStoriche = (unitaDelClima) => Array.isArray(unitaDelClima) && unitaDelClima.length > 0;
+function vociTermiche(config, states = {}, overrides = {}, { semina = true } = {}) {
   if (Array.isArray(config)) return config.map(vocePulita).filter(Boolean);
+  if (!semina) return [];
   return VOCI_TERMICHE_STORICHE.filter(
     (voce3) => voce3.diretta ? Boolean(states?.[voce3.entity]) : Boolean(pulito13(overrides?.[voce3.entity]))
   ).map((voce3) => ({ name: voce3.name, entity: voce3.entity, icon: voce3.icon }));
 }
 var risolta = (entity, overrides) => pulito13(overrides?.[entity]) || pulito13(entity);
-function vociTermicheDellaFonte(config, overrides = {}) {
+function vociTermicheDellaFonte(config, overrides = {}, { semina = true } = {}) {
   const mappa = overrides && typeof overrides === "object" ? overrides : {};
   if (Array.isArray(config))
     return config.map(vocePulita).filter(Boolean).map((voce3) => ({ ...voce3, entity: risolta(voce3.entity, mappa) }));
+  if (!semina) return [];
   return VOCI_TERMICHE_STORICHE.flatMap((voce3) => {
     if (voce3.diretta)
       return [{ name: voce3.name, entity: voce3.entity, icon: voce3.icon, seCe: true }];
@@ -29011,7 +29014,13 @@ function fonteDalleSezioni(sezioni = {}, altro = {}) {
     /* Le voci termiche della parte Caldo (la caldaia, il termocamino…), con
      * le entita' gia' risolte: il Clima rapido del tablet le mette sotto la
      * griglia, come il popup. */
-    termico: vociTermicheDellaFonte(Array.isArray(altro.termico) ? altro.termico : null, overrides),
+    termico: vociTermicheDellaFonte(
+      Array.isArray(altro.termico) ? altro.termico : null,
+      overrides,
+      {
+        semina: seminaLeVociStoriche(altro.climaUnita)
+      }
+    ),
     avvisi: elenco2(altro.avvisi).map((a) => ({
       name: testo2(a?.name, 60),
       icon: testo2(a?.icon, 16),
@@ -44982,6 +44991,7 @@ export {
   tastoDelClimaRapido,
   disegnoDellaStanzaAlMuro,
   stanzaDisegnata,
+  seminaLeVociStoriche,
   vociTermiche,
   voceTermicaCommutabile,
   daQuantoTempo,

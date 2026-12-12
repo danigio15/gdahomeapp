@@ -16,6 +16,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 
 import { vociTermiche } from "../src/sections/termico-del-caldo-section.js";
+import { seminaLeVociStoriche } from "../src/core/voci-termiche.js";
 
 test("senza config e senza entita' storiche, nessuna voce: il pannello sparisce", () => {
   assert.deepEqual(vociTermiche(null, {}, {}), []);
@@ -26,12 +27,26 @@ test("la semina storica tocca solo a chi ha davvero quelle entita'", () => {
     null,
     { "switch.caldaia": { state: "on" } },
     { "dm.core_053": "switch.pompa_termocamino" },
+    { semina: true },
   );
   assert.deepEqual(
     voci.map((voce) => voce.name),
     ["Caldaia", "Pompa termocamino"],
   );
   /* L'aspiratore non e' mappato: non si semina. */
+});
+
+test("una plancia nuova, senza clima, non si semina la caldaia di casa", () => {
+  /* «Con plancia nuova completamente resettata prende ancora dati da altra
+   * plancia»: la caldaia c'e' in Home Assistant, ma questa plancia non ha
+   * scritto niente. Senza unita' del clima la semina non parte. */
+  const stati = { "switch.caldaia": { state: "on" } };
+  const overrides = { "dm.core_053": "switch.pompa_termocamino" };
+  assert.deepEqual(vociTermiche(null, stati, overrides), []);
+  assert.deepEqual(vociTermiche(null, stati, overrides, { semina: false }), []);
+  assert.equal(seminaLeVociStoriche([]), false);
+  assert.equal(seminaLeVociStoriche(null), false);
+  assert.equal(seminaLeVociStoriche([{ entity: "climate.sala" }]), true);
 });
 
 test("una config svuotata apposta resta vuota, anche con le storiche in casa", () => {
@@ -87,9 +102,8 @@ test("le caldaie si contano tutte, e le due fonti si uniscono", async () => {
     },
   };
   try {
-    const { statiDelleCaldaie, statoCaldaia } = await import(
-      "../src/sections/termico-del-caldo-section.js"
-    );
+    const { statiDelleCaldaie, statoCaldaia } =
+      await import("../src/sections/termico-del-caldo-section.js");
     const caldaie = statiDelleCaldaie();
     assert.deepEqual(
       caldaie.map((caldaia) => caldaia.nome),

@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-PYMMM7RF.js";
+} from "../../chunk-WNXAAY7A.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-TRSHUYMY.js";
+} from "../../chunk-W2EPHIWW.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -565,6 +565,7 @@ import {
   secchielliNellArco,
   segnaIlContoMisurato,
   segnoDelTempo,
+  seminaLeVociStoriche,
   servizioPulito,
   siPuoSaltare,
   sirenaAccesa,
@@ -611,7 +612,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-G2HST7HC.js";
+} from "../../chunk-TB5JASS6.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -730,7 +731,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-2IVWYTCF.js";
+} from "../../chunk-MR6VG7OZ.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +816,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-5SBSTYS4.js";
+} from "../../chunk-DNAF3CV2.js";
 import {
   pivotKey
 } from "../../chunk-RKRSBOWJ.js";
@@ -56271,6 +56272,10 @@ function scriviCaldaiaInHome(si) {
   pillolaDellaCaldaia();
 }
 var REGEX_CALDAIA = /calda|boiler|chaudi|kessel|calder|furnace|ketel|kotel/i;
+function vociTermiche2(config, states = {}, overrides2 = {}, opzioni2 = {}) {
+  const semina = opzioni2.semina ?? seminaLeVociStoriche(readClimateUnits());
+  return vociTermiche(config, states, overrides2, { ...opzioni2, semina });
+}
 function leggiConfig() {
   try {
     const grezzo2 = root.localStorage?.getItem?.(CHIAVE);
@@ -56327,7 +56332,7 @@ function riga(voce2) {
   return nodo4;
 }
 function vociAttuali() {
-  return vociTermiche(leggiConfig(), allStates() || {}, root.cdCfg?.("cd_entity_overrides") || {});
+  return vociTermiche2(leggiConfig(), allStates() || {}, root.cdCfg?.("cd_entity_overrides") || {});
 }
 function laFinestraDelClimaSiVede() {
   return Boolean(doc?.getElementById?.("quick-clima-modal")?.classList?.contains?.("show"));
@@ -56384,7 +56389,7 @@ function spiegaLaCasellaCaldaia(corpo6) {
   if (!riquadro2) return false;
   if (!clean(casella7.value)) {
     const entita3 = caldaiaDelleVoci(
-      vociTermiche(leggiConfig(), allStates() || {}, root.cdCfg?.("cd_entity_overrides") || {})
+      vociTermiche2(leggiConfig(), allStates() || {}, root.cdCfg?.("cd_entity_overrides") || {})
     );
     if (entita3) casella7.value = entita3;
   }
@@ -56415,7 +56420,7 @@ function laCaldaiaEntraFraLeVoci(evento) {
   if (!casella7?.matches?.('[data-ref="switch.caldaia"]')) return;
   const entita3 = clean(casella7.value);
   if (!entita3.includes(".")) return;
-  const prima = vociTermiche(
+  const prima = vociTermiche2(
     leggiConfig(),
     allStates() || {},
     root.cdCfg?.("cd_entity_overrides") || {}
@@ -56460,7 +56465,7 @@ function montaEditor() {
   const carta = doc.createElement("div");
   carta.className = "ed-form dm-termico-carta";
   carta.dataset.dmTermicoCaldo = "";
-  const voci3 = vociTermiche(
+  const voci3 = vociTermiche2(
     leggiConfig(),
     allStates() || {},
     root.cdCfg?.("cd_entity_overrides") || {}
@@ -58164,10 +58169,13 @@ function toccoCaldoTermostato(entity2) {
 function tastoRapido(unita3, states) {
   const stato = states?.[unita3.entity];
   const modo = clean(lexicalGlobal("currentClimaMode")).toLowerCase() || "freddo";
-  const { acceso: acceso5, perLEntita, freddo, gradi: gradi11, impostati, ambiente, finestra: finestra3 } = tastoDelClimaRapido(stato, {
-    modo,
-    accesoDaiWatt: climaAccesoDaiWatt(unita3.entity, states)
-  });
+  const { acceso: acceso5, perLEntita, freddo, gradi: gradi11, impostati, ambiente, finestra: finestra3 } = tastoDelClimaRapido(
+    stato,
+    {
+      modo,
+      accesoDaiWatt: climaAccesoDaiWatt(unita3.entity, states)
+    }
+  );
   const tasto6 = doc.createElement("button");
   tasto6.type = "button";
   const aspettoFreddo = acceso5 ? !climaScalda({
@@ -58193,7 +58201,6 @@ function tastoRapido(unita3, states) {
 function disegnaClimaRapido() {
   const griglia2 = doc?.getElementById?.("quick-clima-grid");
   if (!griglia2) return false;
-  if (!climateUnits().length) return false;
   const modo = clean(lexicalGlobal("currentClimaMode")).toLowerCase() || "freddo";
   const unita3 = unitaDelModo(modo);
   const states = allStates();

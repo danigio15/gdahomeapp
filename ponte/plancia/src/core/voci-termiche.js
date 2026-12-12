@@ -34,11 +34,22 @@ export function vocePulita(voce) {
   return { name, entity, icon: pulito(voce?.icon) || "🔥" };
 }
 
+/* La semina e' per le plance che avevano il guscio con le tre caselle fisse:
+ * plance col clima configurato. Dal campo: «con plancia nuova completamente
+ * resettata prende ancora dati da altra plancia» — una plancia vuota, in una
+ * casa che ha davvero `switch.caldaia`, si trovava la Caldaia nel popup e la
+ * pillola «Caldaia accesa» in Home senza aver scritto niente. Senza unita'
+ * del clima non si semina: la caldaia la si aggiunge dalla scheda Clima. */
+export const seminaLeVociStoriche = (unitaDelClima) =>
+  Array.isArray(unitaDelClima) && unitaDelClima.length > 0;
+
 /** La lista delle voci, pura: dalla config se scritta, altrimenti la semina
- * storica per chi ha quelle entita' davvero. `config === null` = mai scritta;
- * `[]` = svuotata apposta, e resta vuota. */
-export function vociTermiche(config, states = {}, overrides = {}) {
+ * storica per chi ha quelle entita' davvero (e il clima configurato: vedi
+ * `seminaLeVociStoriche`). `config === null` = mai scritta; `[]` = svuotata
+ * apposta, e resta vuota. */
+export function vociTermiche(config, states = {}, overrides = {}, { semina = true } = {}) {
   if (Array.isArray(config)) return config.map(vocePulita).filter(Boolean);
+  if (!semina) return [];
   return VOCI_TERMICHE_STORICHE.filter((voce) =>
     voce.diretta ? Boolean(states?.[voce.entity]) : Boolean(pulito(overrides?.[voce.entity])),
   ).map((voce) => ({ name: voce.name, entity: voce.entity, icon: voce.icon }));
@@ -55,13 +66,14 @@ const risolta = (entity, overrides) => pulito(overrides?.[entity]) || pulito(ent
  * col segno `seCe` — si mostra solo se Home Assistant la conosce, e lo dice
  * `vociTermicheVive` sul pannello.
  */
-export function vociTermicheDellaFonte(config, overrides = {}) {
+export function vociTermicheDellaFonte(config, overrides = {}, { semina = true } = {}) {
   const mappa = overrides && typeof overrides === "object" ? overrides : {};
   if (Array.isArray(config))
     return config
       .map(vocePulita)
       .filter(Boolean)
       .map((voce) => ({ ...voce, entity: risolta(voce.entity, mappa) }));
+  if (!semina) return [];
   return VOCI_TERMICHE_STORICHE.flatMap((voce) => {
     if (voce.diretta)
       return [{ name: voce.name, entity: voce.entity, icon: voce.icon, seCe: true }];
