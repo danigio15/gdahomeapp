@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-YP2T27UI.js";
+} from "./chunk-SH7W67H7.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -84,7 +84,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-BXS6JQXS.js";
+} from "./chunk-HWARRAWF.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -777,6 +777,10 @@ function riNascondi() {
   } catch (_errore) {
   }
 }
+function installaIlRiNascondi() {
+  wrapFunction("edSetSlot", "__dmQuandoServeCasella", riNascondi);
+  wrapFunction("cdApplyCanonicalOverrides", "__dmQuandoServeMappatura", riNascondi);
+}
 function installaGliOrologi() {
   wrapFunction("cdIrrStartSeq", "__dmQuandoServeIrrigazione", sincronizzaIrrigazione);
   wrapFunction("cdPoolStartFilter", "__dmQuandoServePiscinaAvvio", sincronizzaPiscina);
@@ -849,6 +853,7 @@ function installaTutto() {
   installaIlDisegno();
   installaLeParticelle();
   installaGliOrologi();
+  installaIlRiNascondi();
   potaITimerDelGuscio();
   osservaLePagine();
 }
