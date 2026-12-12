@@ -8747,4 +8747,5 @@ export default Object.freeze({
   "Add camera": "إضافة كاميرا",
   "Save camera": "حفظ الكاميرا",
   "Camera saved": "تم حفظ الكاميرا",
+  "boilers on": "غلايات تعمل",
 });

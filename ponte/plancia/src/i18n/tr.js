@@ -8800,4 +8800,5 @@ export default Object.freeze({
   "Add camera": "Kamera ekle",
   "Save camera": "Kamerayı kaydet",
   "Camera saved": "Kamera kaydedildi",
+  "boilers on": "kazanlar açık",
 });

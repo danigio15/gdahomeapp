@@ -8769,4 +8769,5 @@ export default Object.freeze({
   "Add camera": "카메라 추가",
   "Save camera": "카메라 저장",
   "Camera saved": "카메라가 저장됨",
+  "boilers on": "보일러 켜짐",
 });

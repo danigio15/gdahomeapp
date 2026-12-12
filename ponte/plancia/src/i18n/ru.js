@@ -8819,4 +8819,5 @@ export default Object.freeze({
   "Add camera": "Добавить камеру",
   "Save camera": "Сохранить камеру",
   "Camera saved": "Камера сохранена",
+  "boilers on": "котлы включены",
 });
