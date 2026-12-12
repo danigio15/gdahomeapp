@@ -105,6 +105,7 @@ export class ModiDellaCasa {
 
   _valori() {
     try {
+      if (this.configurazione?.valori) return this.configurazione.valori(PROFILO_PRINCIPALE);
       return this.configurazione?.leggi?.(PROFILO_PRINCIPALE)?.snapshot?.values || {};
     } catch (_errore) {
       return {};

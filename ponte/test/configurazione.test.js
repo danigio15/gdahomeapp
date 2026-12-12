@@ -237,3 +237,51 @@ test("i profili hanno un nome semplice", () => {
   assert.equal(Configurazione.profiloBuono(""), false);
   assert.equal(Configurazione.profiloBuono(3), false);
 });
+
+test("leggere spesso non rifa' i conti delle revisioni, e una scrittura li rifa'", () => {
+  /* «Abbiamo un utilizzo mostruoso di cpu»: `leggi()` lo chiamano i giri del
+   * ponte a ogni cambio di Home Assistant, e ogni volta rileggeva cinque copie
+   * intere della plancia. */
+  const { config, via } = cassetta();
+  try {
+    for (let i = 0; i < 4; i += 1)
+      config.scrivi("primary", { ...CONFIGURATA, cd_nota: JSON.stringify(`giro ${i}`) });
+    const prima = config.leggi("primary").recoverable;
+    assert.equal(prima.length, 3);
+    /* Chi riceve l'elenco lo puo' toccare senza guastare il giro dopo. */
+    prima[0].revision = 999;
+    prima.pop();
+    const dopo = config.leggi("primary").recoverable;
+    assert.deepEqual(
+      dopo.map((voce) => voce.revision),
+      [3, 2, 1],
+    );
+    /* Rileggere non riparsa niente: con JSON.parse spiato, zero chiamate. */
+    const originale = JSON.parse;
+    let parse = 0;
+    JSON.parse = (...argomenti) => {
+      parse += 1;
+      return originale(...argomenti);
+    };
+    try {
+      for (let i = 0; i < 50; i += 1) config.leggi("primary");
+    } finally {
+      JSON.parse = originale;
+    }
+    assert.equal(parse, 0);
+    /* Una scrittura nuova: l'elenco segue. */
+    config.scrivi("primary", { ...CONFIGURATA, cd_nota: '"ultimo"' });
+    assert.deepEqual(
+      config.leggi("primary").recoverable.map((voce) => voce.revision),
+      [4, 3, 2, 1],
+    );
+    /* I soli valori, senza busta: una copia. */
+    const valori = config.valori("primary");
+    assert.equal(valori.cd_nota, '"ultimo"');
+    valori.cd_nota = "toccato";
+    assert.equal(config.valori("primary").cd_nota, '"ultimo"');
+    assert.deepEqual(config.valori("nessuno"), {});
+  } finally {
+    via();
+  }
+});

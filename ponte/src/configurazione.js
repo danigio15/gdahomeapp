@@ -151,9 +151,31 @@ function pubblico(scatto) {
 }
 
 /* Le revisioni tenute che potrebbero rimettere in piedi una plancia
- * configurata, dalla piu' recente. */
+ * configurata, dalla piu' recente.
+ *
+ * Si calcolano una volta per storia: `leggi()` lo chiamano i giri del ponte
+ * a ogni cambio di Home Assistant e ogni pochi secondi, e ogni volta
+ * rileggere cinque copie intere della plancia (con il `JSON.parse` di ogni
+ * valore) era la gran parte della CPU dell'add-on. La storia si rifa' nuova
+ * a ogni scrittura (`scrivi`), mai toccata dentro, quindi basta ricordarla
+ * per quell'elenco. */
+const RECUPERABILI = new WeakMap();
+
 function recuperabili(scatto) {
   if (!scatto) return [];
+  const storia = Array.isArray(scatto.history) ? scatto.history : null;
+  const giaFatte = storia ? RECUPERABILI.get(storia) : null;
+  if (giaFatte) return giaFatte.map((voce) => ({ ...voce }));
+  const voci = calcolaLeRecuperabili(scatto);
+  if (storia)
+    RECUPERABILI.set(
+      storia,
+      voci.map((voce) => ({ ...voce })),
+    );
+  return voci;
+}
+
+function calcolaLeRecuperabili(scatto) {
   const voci = [];
   for (const revisione of scatto.history || []) {
     const valori = revisione.values || {};
@@ -200,6 +222,14 @@ export class Configurazione {
    * secondi e scarica lo scatto solo quando il numero cambia. */
   revisione(profilo = PROFILO_PRINCIPALE) {
     return intero(this._profili[profilo]?.revision);
+  }
+
+  /* Solo i valori correnti di una plancia, senza la busta: e' quello che
+   * chiedono i giri del ponte (notifiche, modi della casa, luci...), e non
+   * serve fargli contare le revisioni da recuperare. Una copia, come in
+   * `leggi()`. */
+  valori(profilo = PROFILO_PRINCIPALE) {
+    return { ...(this._profili[profilo]?.values || {}) };
   }
 
   /* Lo scatto condiviso di una plancia. */

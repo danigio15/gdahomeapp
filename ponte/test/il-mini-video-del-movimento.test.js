@@ -415,6 +415,8 @@ test("si tengono in memoria solo le telecamere di chi ha acceso l'opzione, e che
     );
     notifiche.archivio.dati.telefoni.tel1 = { gettone: "g1", impostazioni: {} };
     notifiche.archivio.dati.telefoni.tel2 = { gettone: "g2", impostazioni: {} };
+    /* La casa vuota: e' quando il movimento si dice. */
+    notifiche.sentinella.casaVuota = () => true;
     /* Spenta da tutti: nessuna. */
     await notifiche._leTelecamereDaTenere();
     assert.deepEqual(sorvegliate.at(-1), []);
@@ -433,6 +435,62 @@ test("si tengono in memoria solo le telecamere di chi ha acceso l'opzione, e che
     notifiche.licenze.premium = false;
     await notifiche._leTelecamereDaTenere();
     assert.deepEqual(sorvegliate.at(-1), []);
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+test("il «prima» del mini video si tiene solo quando il movimento si puo' dire", async () => {
+  /* «Abbiamo un utilizzo mostruoso di cpu»: due istantanee al secondo per
+   * telecamera, giorno e notte, anche con la casa piena e di giorno, quando
+   * nessuna notifica del movimento parte. */
+  const cartella = mkdtempSync(join(tmpdir(), "mini-video-quando-"));
+  const sorvegliate = [];
+  let adesso = new Date(2026, 9, 22, 10, 0).getTime();
+  try {
+    const notifiche = new Notifiche({
+      cartella,
+      casa: { chiedi: async () => [], ascolta: async () => () => {}, immagine: async () => null },
+      registro: { info() {}, debug() {}, errore() {}, attenzione() {} },
+      licenze: { attive: true, premium: true },
+      dispositivi: { elenco: () => [{ id: "tel1", utente: "u1" }] },
+      utenti: { elenco: async () => [{ id: "u1" }] },
+      commissioni: { telecamereChiuse: () => new Set() },
+      filmati: { sorveglia: (volute) => sorvegliate.push([...volute].sort()), ferma() {} },
+      adesso: () => adesso,
+    });
+    notifiche.sentinella.carica([{ entity_id: "camera.ingresso", state: "idle", attributes: {} }]);
+    notifiche.archivio.dati.telefoni.tel1 = { gettone: "g1", impostazioni: {} };
+    await notifiche.rispondi(
+      {
+        id: 1,
+        type: "ponte/notifiche/imposta",
+        impostazioni: { su: { movimento: { video: true } } },
+      },
+      { dispositivo: { id: "tel1", utente: "u1" } },
+    );
+    let vuota = false;
+    notifiche.sentinella.casaVuota = () => vuota;
+    /* Di giorno, con qualcuno in casa: niente. */
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), []);
+    /* La casa si svuota: si comincia. */
+    vuota = true;
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), ["camera.ingresso"]);
+    /* Torna qualcuno: ci si ferma. */
+    vuota = false;
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), []);
+    /* Di notte si', anche con la casa piena. */
+    adesso = new Date(2026, 9, 22, 23, 30).getTime();
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), ["camera.ingresso"]);
+    /* Chi vuole il movimento sempre lo vuole anche di giorno. */
+    adesso = new Date(2026, 9, 23, 10, 0).getTime();
+    notifiche.sentinella.movimentoSempre = true;
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), ["camera.ingresso"]);
   } finally {
     rmSync(cartella, { recursive: true, force: true });
   }
