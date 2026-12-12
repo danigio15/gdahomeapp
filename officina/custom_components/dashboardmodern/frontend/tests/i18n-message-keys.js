@@ -1500,6 +1500,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Boiler state",
   "Boiler temperature",
   "Boilers",
+  "boilers on",
   "Boilers on",
   "Bonnet",
   "Bonnet (closed/open)",
