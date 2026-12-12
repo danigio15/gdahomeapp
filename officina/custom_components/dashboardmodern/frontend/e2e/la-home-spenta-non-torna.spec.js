@@ -79,7 +79,7 @@ test("con la Home accesa la freccia c'è ancora", async ({ page }, testInfo) => 
     })
     .toBe("page-security");
   await expect.poll(() => freccieVisibili(page), { timeout: 10000 }).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.documentElement.classList.contains("dm-senza-home"))).toBe(
-    false,
-  );
+  expect(
+    await page.evaluate(() => document.documentElement.classList.contains("dm-senza-home")),
+  ).toBe(false);
 });
