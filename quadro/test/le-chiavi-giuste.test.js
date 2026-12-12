@@ -85,7 +85,7 @@ test("l'invito vive abbastanza da poter essere incollato, e la pagina dice la st
   );
 });
 
-test("fra una casa che si presenta e la pagina che lo mostra non passa un minuto", () => {
+test("fra una casa che si presenta e la pagina che lo mostra passa poco", () => {
   /* Tre numeri che devono stare d'accordo, e che finora stavano scritti in tre
    * file senza che niente li tenesse insieme:
    *
@@ -124,10 +124,15 @@ test("fra una casa che si presenta e la pagina che lo mostra non passa un minuto
     `chi manda un codice aspetta ${abbinare}s prima di vedere la casa: troppi per stare davanti allo schermo`,
   );
 
+  /* Il tetto era due minuti, con un rapporto al minuto. Adesso il rapporto di
+   * serie parte ogni quarto d'ora: «il rapporto al quadro ogni 15-30 minuti»,
+   * perche' un rapporto al minuto pesa sul MiniPC di ogni casa per una pagina
+   * che nessuno guarda di continuo. L'abbinamento resta veloce (sopra); per
+   * una casa gia' abbinata il tetto e' mezz'ora. */
   const cambiare = ogni * 60 + ricarica;
   assert.ok(
-    cambiare <= 120,
-    `una casa che cambia stato ci mette ${cambiare}s a vedersi: nessuno sta a guardare, ma due minuti sono il tetto`,
+    cambiare <= 30 * 60 + ricarica,
+    `una casa che cambia stato ci mette ${cambiare}s a vedersi: nessuno sta a guardare, ma mezz'ora e' il tetto`,
   );
 });
 

@@ -8800,4 +8800,5 @@ export default Object.freeze({
   "Add camera": "カメラを追加",
   "Save camera": "カメラを保存",
   "Camera saved": "カメラを保存しました",
+  "boilers on": "ボイラー稼働中",
 });

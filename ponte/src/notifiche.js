@@ -72,6 +72,12 @@ import { paroleDellAvviso, tastiDellAvviso } from "./viaggi.js";
 import { chiudiLaFoto, chiudiLaSpinta, CONTENUTO_MASSIMO, FOTO_CHIARA_MASSIMA } from "./spinta.js";
 import { rimpicciolisci as rimpicciolisciDiCasa } from "./rimpicciolisci.js";
 import { vedeQualcosa } from "./plance.js";
+import {
+  percheNoPerLaPlancia,
+  planciaDelTelefono,
+  sezioniSpente,
+  vociPerLaPlancia,
+} from "./sezioni-della-plancia.js";
 import { PROFILO_PRINCIPALE } from "./configurazione.js";
 import { conLAreaDelPadre } from "./aree-dei-dispositivi.js";
 import { conLaPappa, normalizzaAnimali } from "../plancia/src/core/animali-model.js";
@@ -167,6 +173,9 @@ const REGISTRI_OGNI = 6 * ORA;
 
 const ORARIO = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const GETTONE_BUONO = /^[A-Za-z0-9_:\-.]{20,4096}$/;
+/* La plancia che il telefono dice di avere aperta: un nome di profilo
+ * (`configurazione.js`, `PROFILO_BUONO`). */
+const PLANCIA_BUONA = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ENTITA_BUONA = /^[a-z_]+\.[a-z0-9_]+$/;
 const UTENTE_BUONO = /^[a-f0-9]{32}$/i;
 
@@ -1312,6 +1321,39 @@ export class Notifiche {
     return !chiuse?.has?.(camera);
   }
 
+  /* La plancia di questo telefono e le sue sezioni spente
+   * (`sezioni-della-plancia.js`): quella che l'app ha detto di avere aperta,
+   * se l'utente la vede, o la prima che vede. */
+  _laSuaPlancia(voce, utente, amministra) {
+    try {
+      const elenco = this.plance?.elenco?.() || [];
+      const profilo = planciaDelTelefono(
+        elenco,
+        voce?.plancia,
+        utente,
+        amministra,
+        PROFILO_PRINCIPALE,
+      );
+      if (!profilo) return { profilo: null, spente: new Set() };
+      const valori = this.configurazione?.valori
+        ? this.configurazione.valori(profilo)
+        : this.configurazione?.leggi?.(profilo)?.snapshot?.values || {};
+      return { profilo, spente: sezioniSpente(valori) };
+    } catch (_errore) {
+      return { profilo: null, spente: new Set() };
+    }
+  }
+
+  /* La plancia che l'app dice di avere aperta. Detta vuota vuol dire «non lo
+   * so ancora»: si scorda quella di prima e vale la prima che vede. Un'app di
+   * prima non la dice affatto, e allora resta com'era. */
+  _ricordaLaPlancia(voce, detto) {
+    if (!Object.hasOwn(detto, "plancia")) return;
+    const plancia = String(detto.plancia ?? "");
+    if (PLANCIA_BUONA.test(plancia)) voce.plancia = plancia;
+    else if (!plancia) delete voce.plancia;
+  }
+
   _vedeLaCasa(utente, amministra) {
     if (!this.plance) return true;
     try {
@@ -1464,6 +1506,16 @@ export class Notifiche {
       const amministra = chi.amministratore === true;
       if (!this._vedeLaCasa(utente, amministra)) {
         no(dispositivo.id, "l'utente non vede nessuna plancia");
+        continue;
+      }
+      /* «Una plancia per le telecamere non riceve "elettrodomestico
+       * finito"»: un evento arriva solo se la sua sezione e' accesa nella
+       * plancia di questo telefono, e all'ospite solo se l'invito lo
+       * permette. */
+      const plancia = this._laSuaPlancia(voce, utente, amministra);
+      const perLaPlancia = percheNoPerLaPlancia(evento, plancia.spente, dispositivo.ospite);
+      if (perLaPlancia) {
+        no(dispositivo.id, perLaPlancia);
         continue;
       }
       const imp = impostazioniPulite(voce.impostazioni);
@@ -2368,6 +2420,13 @@ export class Notifiche {
        * invece di stimare in silenzio. */
       if (detto.type === LE_RICARICHE_DI_CASA) {
         if (!utente) return no("unauthorized", "le ricariche di casa si vedono da un utente");
+        /* L'auto si vede solo da una plancia che ce l'ha. */
+        if (
+          this._laSuaPlancia(this.archivio.dati.telefoni[telefono], utente, amministra).spente.has(
+            "ev",
+          )
+        )
+          return si({ ricariche: [], prezzo: null, auto: null, sezioneSpenta: "ev" });
         let medio = null;
         try {
           medio = this.sentinella?.prezzoMedio?.(this.adesso(), this._valori()) ?? null;
@@ -2384,6 +2443,12 @@ export class Notifiche {
         if (!utente) return no("unauthorized", "la giornata della casa si vede da un utente");
         if (!this.premium)
           return no("premium-richiesto", "«La tua giornata» e' di GdAHome Premium");
+        if (
+          this._laSuaPlancia(this.archivio.dati.telefoni[telefono], utente, amministra).spente.has(
+            "energy",
+          )
+        )
+          return no("forbidden", "l'energia non e' nella sua plancia");
         return si(await this.giornataDettagliata());
       }
       switch (detto.type) {
@@ -2407,6 +2472,7 @@ export class Notifiche {
             if (altro !== telefono && sua?.gettone === gettone) sua.gettone = "";
           voce.piattaforma = detto.piattaforma === "ios" ? "ios" : "android";
           voce.aggiornatoIl = this.adesso();
+          this._ricordaLaPlancia(voce, detto);
           if (detto.lingua === "it" || detto.lingua === "en")
             voce.impostazioni = impostazioniPulite({ lingua: detto.lingua }, voce.impostazioni);
           this._salva();
@@ -2427,7 +2493,9 @@ export class Notifiche {
             gettone: "",
             impostazioni: impostazioniDiSerie(),
           });
-          voce.impostazioni = impostazioniPulite(detto.impostazioni, voce.impostazioni);
+          if (detto.impostazioni !== undefined)
+            voce.impostazioni = impostazioniPulite(detto.impostazioni, voce.impostazioni);
+          this._ricordaLaPlancia(voce, detto);
           this._salva();
           return si({ impostazioni: voce.impostazioni });
         }
@@ -2605,6 +2673,14 @@ export class Notifiche {
       nome: String(v.nome || v.persona).slice(0, 60),
     }));
     const chiCe = (await this._chiCe()) ?? [];
+    /* Le voci che la sua plancia non ha non si offrono: chi ha una plancia
+     * per le telecamere non sceglie «elettrodomestici finiti». */
+    const plancia = this._laSuaPlancia(voce, utente, amministra);
+    const categorie = Object.fromEntries(
+      Object.entries(CATEGORIE)
+        .map(([nome, voci]) => [nome, vociPerLaPlancia(voci, plancia.spente)])
+        .filter(([, voci]) => voci.length),
+    );
     return {
       impostazioni: impostazioniPulite(voce?.impostazioni),
       registrato: Boolean(voce?.gettone),
@@ -2614,7 +2690,10 @@ export class Notifiche {
       /* Le notifiche partono dal centralino: con «da fuori casa» spento non
        * c'e' nessuno che le porti. */
       centralino: Boolean(this.postino?.pronto ?? this.postino),
-      categorie: CATEGORIE,
+      categorie,
+      /* La plancia con cui questo telefono riceve, e le sue sezioni spente. */
+      plancia: plancia.profilo,
+      sezioniSpente: [...plancia.spente].sort(),
       persone,
       /* Chi non amministra vede se stesso e le sue: i nomi degli altri
        * utenti, e le regole fatte per loro, non sono affar suo. */

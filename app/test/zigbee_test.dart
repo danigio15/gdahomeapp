@@ -66,11 +66,17 @@ void main() {
    * potrebbe aprire niente, e una porta che non si apre e' peggio di una
    * porta che non c'e'. */
   test('la voce c\'e\' solo dove una rete Zigbee c\'e\' davvero', () {
-    expect(vociDellaBarra(), isNot(contains(Sezione.zigbee)));
-    expect(vociDellaBarra(conZigbee: true), contains(Sezione.zigbee));
     expect(
-      vociDellaBarra(conZigbee: true).length,
-      vociDellaBarra().length + 1,
+      vociDellaBarra(chiAmministra: true),
+      isNot(contains(Sezione.zigbee)),
+    );
+    expect(
+      vociDellaBarra(chiAmministra: true, conZigbee: true),
+      contains(Sezione.zigbee),
+    );
+    expect(
+      vociDellaBarra(chiAmministra: true, conZigbee: true).length,
+      vociDellaBarra(chiAmministra: true).length + 1,
       reason: 'accendendo Zigbee non deve comparire nient\'altro',
     );
   });

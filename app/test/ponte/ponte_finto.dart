@@ -837,6 +837,13 @@ class PonteFinto {
   bool amministra = true;
   String ilCodiceDelCruscotto = '';
 
+  /// Le sezioni spente della plancia che il menu chiede (`ponte/quadro/stato`).
+  Set<String> sezioniSpenteDellaPlancia = {};
+
+  /// Se chi guarda puo' configurare la plancia; `null` come un ponte di prima,
+  /// che non lo dice.
+  bool? puoConfigurare;
+
   /* ─── Backup e trasloco ──────────────────────────────────────────────── */
 
   /// La valigia che la casa fa: byte qualunque, tagliati a pezzi da
@@ -1347,6 +1354,12 @@ class PonteFinto {
           'gestore': false,
           'doveGestione': '',
           'amministra': amministra,
+          /* La plancia del menu, come il ponte vero (`_laPlanciaDelMenu`):
+           * le sue sezioni spente e chi la configura. */
+          'plancia': (detto['profilo'] as String?) ?? 'primary',
+          'sezioniSpente': [...sezioniSpenteDellaPlancia],
+          'puoConfigurare': ?puoConfigurare,
+          'ospite': false,
         });
       case 'ponte/chat/stato':
         return si({

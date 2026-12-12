@@ -267,7 +267,7 @@ options:
     # Lasciala vuota. Serve a chi la casa se l'e' fatta montare da un
     # installatore: lui ti da' un codice da incollare qui — venti caratteri, tipo
     # `K7M2-9XQF-3BHT-R4VN` — e da quel momento
-    # questa casa gli manda ogni minuto **poche righe di numeri** — le
+    # questa casa gli manda ogni quarto d'ora **poche righe di numeri** — le
     # versioni, quanto e' pieno il disco, quali add-on girano, quante entita'
     # non rispondono. Cosi' si accorge che qualcosa non va prima che tocchi a te
     # telefonargli.
@@ -289,7 +289,7 @@ options:
     # Vuota vuol dire che non parte niente e non si apre nessuna connessione.
     quadro: ""
     # Ogni quanti minuti parte un rapporto. Da 1 a 1440.
-    quadro_ogni: 1
+    quadro_ogni: 15
     # Lascia che chi ti ha fatto l'impianto aggiorni da lontano.
     #
     # E' un **secondo** interruttore, ed e' spento di serie. Mandargli i numeri e
@@ -303,7 +303,7 @@ options:
     # configurazione. Due verbi, scritti nel programma; il terzo — configurare
     # la plancia — ha la sua casella, qui sotto.
     #
-    # Non si apre nessuna porta verso casa tua: e' questa casa che ogni minuto
+    # Non si apre nessuna porta verso casa tua: e' questa casa che ogni quarto d'ora
     # manda il rapporto, e nella risposta trova, qualche volta, cosa fare.
     #
     # Quello che succede lo leggi dove leggi tutto il resto, nella scheda «Il

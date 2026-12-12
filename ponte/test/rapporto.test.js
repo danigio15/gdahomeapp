@@ -31,6 +31,7 @@ import {
   perchePreciso,
   Postino,
   secondiDiFreno,
+  OGNI_DI_SERIE,
 } from "../src/rapporto.js";
 import { gliAddon, laMacchina, laRete } from "../src/ferro.js";
 import { ilBackup, leBatterie, leEntita } from "../src/salute.js";
@@ -83,15 +84,16 @@ test("i trattini non contano, e il codice resta com'e' stato scritto", () => {
 
 test("ogni quanto sta dentro i suoi limiti, e una sciocchezza torna al difetto", () => {
   assert.equal(ogniQuanto(15), 15);
+  assert.equal(ogniQuanto(1), 1, "il minuto resta permesso a chi lo sceglie");
   assert.equal(
-    ogniQuanto(1),
-    1,
-    "il minuto e' il passo di serie, non una sciocchezza da correggere",
+    OGNI_DI_SERIE,
+    15,
+    "di serie un quarto d'ora: «abbiamo un utilizzo mostruoso di cpu»",
   );
   assert.equal(ogniQuanto(0.4), 1, "sotto il minuto non si scende");
   assert.equal(ogniQuanto(-30), 1, "e un numero all'indietro nemmeno");
   assert.equal(ogniQuanto(99999), 1440);
-  assert.equal(ogniQuanto("boh"), 1);
+  assert.equal(ogniQuanto("boh"), OGNI_DI_SERIE);
 });
 
 /* ─── Il foglio ────────────────────────────────────────────────────────── */

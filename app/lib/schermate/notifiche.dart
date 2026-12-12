@@ -800,7 +800,7 @@ class _StatoDellaPagina extends State<SchermataDelleNotifiche> {
           const SizedBox(height: 20),
         ],
         for (final MapEntry(key: categoria, value: eventi)
-            in categorieDelleNotifiche.entries) ...[
+            in stato.categorieDaMostrare.entries) ...[
           _Titolo(
             disegno: _laCategoria(categoria).disegno,
             testo: _laCategoria(categoria).titolo,

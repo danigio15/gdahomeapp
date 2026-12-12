@@ -28,12 +28,18 @@ class Notifiche {
     required String gettone,
     required String piattaforma,
     required String lingua,
+    String? plancia,
   }) async => StatoDelleNotifiche.leggi(
     await _filo.risultato({
       'type': 'ponte/notifiche/registra',
       'gettone': gettone,
       'piattaforma': piattaforma,
       'lingua': lingua,
+      /* La plancia aperta su questo telefono: le notifiche seguono le sue
+       * sezioni («a una plancia per le telecamere non arriva
+       * "elettrodomestico finito"»). Vuota vuol dire «non lo so ancora», e
+       * il ponte usa la prima che questa persona vede. */
+      'plancia': ?plancia,
     }),
   );
 

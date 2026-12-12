@@ -27,7 +27,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart'
-    show ValueListenable, defaultTargetPlatform, kIsWeb;
+    show ValueListenable, defaultTargetPlatform, kIsWeb, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show SystemNavigator, SystemUiOverlayStyle;
@@ -145,6 +145,17 @@ class _HomeState extends State<Home> {
 
   /// Se chi guarda amministra Home Assistant, come dice il ponte.
   bool _amministra = false;
+
+  /* La plancia di questo telefono, come la dice il ponte: le sezioni spente
+   * (niente Salute nel menu se e' spenta, niente auto sulla tessera di
+   * GdANav senza la sezione Auto), se chi guarda la puo' configurare, e se
+   * e' un ospite. «Crea una separazione completa dei ruoli e delle
+   * abilitazioni e delle cose che vengono mostrate nell'app.» */
+  Set<String> _sezioniSpente = const {};
+  bool _puoConfigurare = false;
+  bool _ospite = false;
+  bool _risposto = false;
+  String? _rispostoPer;
   /* E i due codici, per chi amministra questa casa: senza, la pagina dentro
    * il riquadro li fa ribattere anche se stanno gia' nella scheda
    * dell'add-on. */
@@ -178,6 +189,12 @@ class _HomeState extends State<Home> {
   Timer? _richiedi;
 
   bool get _forseZigbee => widget.impostazioni.sulTelefono && !_zigbee;
+
+  /* Un «non amministra» detto quando il filo e' appena salito puo' essere un
+   * ponte che non conosce ancora gli utenti di casa: si richiede, poche
+   * volte, come per il codice. Senza, chi amministra perderebbe Aggiornamenti
+   * e Configurazione fino alla prossima apertura. */
+  bool get _forseAmministra => !_amministra && !_ospite;
 
   /* Quanti aggiornamenti aspettano in casa.
    *
@@ -458,11 +475,14 @@ class _HomeState extends State<Home> {
     /* Una volta per casa, e non una volta sola: cambiando casa cambia anche
      * la risposta, e una voce di menu rimasta da prima sarebbe una porta che
      * non si apre. */
-    final quale = widget.collegamento.casa?.id ?? '';
+    /* E una volta per plancia: cambiando plancia cambiano le sezioni spente
+     * e chi la configura. */
+    final plancia = widget.collegamento.planciaScelta;
+    final quale = '${widget.collegamento.casa?.id ?? ''}|$plancia';
     if (_chiestoPer != quale) {
       _chiestoPer = quale;
       _chieste = 0;
-    } else if (!(_mancaUnCodice || _forseZigbee) ||
+    } else if (!(_mancaUnCodice || _forseZigbee || _forseAmministra) ||
         _chieste >= _quanteVolteSiRichiede ||
         DateTime.now().difference(_chiestoIl ?? DateTime(2000)) <
             _fraUnaDomandaELAltra) {
@@ -473,7 +493,7 @@ class _HomeState extends State<Home> {
     final risponde = await LaConsole(filo).cE();
     /* Cruscotto e Gestione sono la stessa domanda fatta a chi la sa, e il
      * ponte le risponde in un giro solo. */
-    final quadro = await IlCruscotto(filo).dove();
+    final quadro = await IlCruscotto(filo).dove(profilo: plancia);
     /* E che rete Zigbee c'e'. La domanda sta qui insieme alle altre perche'
      * e' la stessa domanda — «cosa sa fare questa casa» — e perche' la
      * risposta decide una voce del menu, come le altre tre.
@@ -485,13 +505,35 @@ class _HomeState extends State<Home> {
         ? await Zigbee(filo).stato()
         : StatoDellaRete.nessuna;
     if (!mounted) return;
+    /* Un ponte che stavolta non ha risposto (il filo caduto a meta') non
+     * toglie il ruolo detto prima per questa casa: un «no» per silenzio non e'
+     * un «no». Cambiando casa invece si riparte da capo. */
+    final casa = widget.collegamento.casa?.id ?? '';
+    final ruolo = quadro.risposto || _rispostoPer != casa
+        ? quadro
+        : (
+            cruscotto: quadro.cruscotto,
+            gestione: quadro.gestione,
+            chiave: quadro.chiave,
+            chiaveGestione: quadro.chiaveGestione,
+            amministra: _amministra,
+            sezioniSpente: _sezioniSpente,
+            puoConfigurare: _puoConfigurare,
+            ospite: _ospite,
+            risposto: _risposto,
+          );
+    if (quadro.risposto) _rispostoPer = casa;
     if (risponde != _console ||
         rete.rete.siApre != _zigbee ||
         quadro.cruscotto != _cruscotto ||
         quadro.gestione != _gestione ||
         quadro.chiave != _chiave ||
         quadro.chiaveGestione != _chiaveGestione ||
-        quadro.amministra != _amministra) {
+        ruolo.amministra != _amministra ||
+        !setEquals(ruolo.sezioniSpente, _sezioniSpente) ||
+        ruolo.puoConfigurare != _puoConfigurare ||
+        ruolo.ospite != _ospite ||
+        ruolo.risposto != _risposto) {
       setState(() {
         _console = risponde;
         _zigbee = rete.rete.siApre;
@@ -499,18 +541,42 @@ class _HomeState extends State<Home> {
         _gestione = quadro.gestione;
         _chiave = quadro.chiave;
         _chiaveGestione = quadro.chiaveGestione;
-        _amministra = quadro.amministra;
+        _amministra = ruolo.amministra;
+        _sezioniSpente = ruolo.sezioniSpente;
+        _puoConfigurare = ruolo.puoConfigurare;
+        _ospite = ruolo.ospite;
+        _risposto = ruolo.risposto;
+        /* Cambiata la plancia o detto il ruolo, la sezione aperta puo' non
+         * esserci piu': si torna alla plancia. */
+        if (_risposto && !_laPuoAprire(_sezione)) _sezione = Sezione.plancia;
       });
     }
     /* Senza rete ne' altre occasioni (il filo che risale, una casa nuova) la
      * domanda non ripartirebbe da sola: la si rimette in fila. */
     _richiedi?.cancel();
-    if ((_mancaUnCodice || _forseZigbee) && _chieste < _quanteVolteSiRichiede) {
+    if ((_mancaUnCodice || _forseZigbee || _forseAmministra) &&
+        _chieste < _quanteVolteSiRichiede) {
       _richiedi = Timer(_fraUnaDomandaELAltra, () {
         if (mounted) _seRisponde();
       });
     }
   }
+
+  /// Se chi guarda puo' aprire [dove], come dice il ponte: le voci di chi
+  /// amministra, la Configurazione di chi la puo' configurare, le sezioni
+  /// accese nella sua plancia (`vociDellaBarra`).
+  bool _laPuoAprire(Sezione dove) =>
+      vociDellaBarra(
+        chiAmministra: _amministra,
+        puoConfigurare: _puoConfigurare,
+        sezioniSpente: _sezioniSpente,
+        conLaConsole: true,
+        conIlCruscotto: true,
+        conLaGestione: true,
+        conZigbee: true,
+        conPremium: true,
+      ).contains(dove) ||
+      dove.soloSulMuro;
 
   /// Se c'e' una porta di cui si sa l'indirizzo ma non il codice.
   ///
@@ -621,6 +687,11 @@ class _HomeState extends State<Home> {
       );
       return;
     }
+    /* Una voce che il menu non mostra non si apre nemmeno da un'altra
+     * porta (una notifica, un collegamento): il ruolo vale ovunque. Finche'
+     * il ponte non ha risposto non si sa, e si lascia passare: le pagine
+     * dietro chiedono comunque al ponte, che risponde solo a chi puo'. */
+    if (_risposto && !_laPuoAprire(dove)) return;
     /* La pagina Premium non e' una sezione della fila: si apre sopra. E ci
      * portano anche le voci col lucchetto, con scritto perche'. */
     if (dove == Sezione.premium || _bloccate.contains(dove)) {
@@ -1192,6 +1263,8 @@ class _HomeState extends State<Home> {
                 conLaGestione: _gestione.isNotEmpty,
                 conZigbee: _zigbee,
                 chiAmministra: _amministra,
+                puoConfigurare: _puoConfigurare,
+                sezioniSpente: _sezioniSpente,
                 /* Navigatore, Zigbee e Aiutanti nella webapp non ci sono:
                  * vogliono il telefono, e nel browser sarebbero porte che si
                  * aprono su meta' di quello che promettono. */

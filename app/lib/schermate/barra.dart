@@ -59,6 +59,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../casa/collegamento.dart';
+import '../casa/sezioni_della_plancia.dart';
 import '../parole.dart';
 import '../plancia/pannello.dart';
 import '../vestito/oggetti.dart';
@@ -1550,6 +1551,16 @@ class _IlLucchetto extends StatelessWidget {
 /// (Nella barra laterale di Home Assistant la stessa voce si chiama «Cruscotto
 /// installatore»: li' sta in mezzo ai pannelli di chiunque, e il nome deve
 /// dire di chi e'. Qui no, perche' qui ci si e' gia' dentro.)
+///
+/// E il taglio dei ruoli, che vale anche per le voci col lucchetto: le voci
+/// di chi amministra le vede solo chi amministra, la Configurazione solo chi
+/// puo' configurare la plancia aperta ([puoConfigurare], lo dice il ponte), e
+/// le voci che sono una sezione della plancia — la Salute, le Automazioni —
+/// non ci sono se in quella plancia la sezione e' spenta ([sezioniSpente]).
+/// «Se creo una plancia per telecamere a una persona», nel suo menu ci sono
+/// la plancia, le notifiche e le cose del suo telefono. Il navigatore resta
+/// per tutti: e' del telefono; l'auto sulla sua tessera c'e' solo con la
+/// sezione Auto accesa (`IlFiloDellaVettura`).
 List<Sezione> vociDellaBarra({
   bool chiAmministra = false,
   bool conLaConsole = false,
@@ -1559,37 +1570,52 @@ List<Sezione> vociDellaBarra({
   bool nellApp = true,
   bool conPremium = false,
   bool conLaSalute = true,
+  bool? puoConfigurare,
+  Set<String> sezioniSpente = const {},
   Set<Sezione> bloccate = const {},
   bool sulMuro = false,
-}) => sulMuro
-    /* Sul pannello a muro: la plancia, le notifiche (il campanello) e le sue
-     * impostazioni. Il resto e' del telefono. */
-    ? [
-        Sezione.plancia,
-        Sezione.notifiche,
-        for (final una in Sezione.values)
-          if (una.soloSulMuro) una,
-      ]
-    : [
-        for (final una in Sezione.values)
-          if (!una.soloSulMuro &&
-              (nellApp || !una.soloNellApp) &&
-              /* Le voci col lucchetto ci sono sempre, in casa e fuori: «senza
-         * premium sono scomparse le altre opzioni tipo zigbee, automazioni:
-         * devono esserci, con l'indicazione premium». Fuori casa il ponte
-         * non risponde, e non si sapeva se c'e' Zigbee o chi amministra: le
-         * voci sparivano. Premute, portano a Premium. */
-              ((bloccate.contains(una) &&
-                      (una != Sezione.salute || conLaSalute)) ||
-                  ((una != Sezione.console || conLaConsole) &&
-                      (una != Sezione.premium || conPremium) &&
-                      (una != Sezione.cruscotto || conIlCruscotto) &&
-                      (una != Sezione.gestione || conLaGestione) &&
-                      (una != Sezione.zigbee || conZigbee) &&
-                      (una != Sezione.salute || conLaSalute) &&
-                      (chiAmministra || !una.soloPerChiAmministra))))
-            una,
-      ];
+}) {
+  /* Chi non dice niente sulla configurazione e' un chiamante di prima: la
+   * configura chi amministra. */
+  final configura = puoConfigurare ?? chiAmministra;
+  bool laSuaSezioneCe(Sezione una) => switch (una) {
+    Sezione.salute => !sezioniSpente.contains(sezioneDellaSalute),
+    Sezione.automazioni => !sezioniSpente.contains(sezioneDelleAutomazioni),
+    _ => true,
+  };
+  bool puoVederla(Sezione una) =>
+      (chiAmministra || !una.soloPerChiAmministra) &&
+      (una != Sezione.configurazione || configura) &&
+      laSuaSezioneCe(una);
+  return sulMuro
+      /* Sul pannello a muro: la plancia, le notifiche (il campanello) e le
+       * sue impostazioni. Il resto e' del telefono. */
+      ? [
+          Sezione.plancia,
+          Sezione.notifiche,
+          for (final una in Sezione.values)
+            if (una.soloSulMuro) una,
+        ]
+      : [
+          for (final una in Sezione.values)
+            if (!una.soloSulMuro &&
+                (nellApp || !una.soloNellApp) &&
+                puoVederla(una) &&
+                /* Le voci col lucchetto ci sono sempre, per chi le puo'
+                 * vedere: «senza premium sono scomparse le altre opzioni
+                 * tipo zigbee, automazioni: devono esserci, con
+                 * l'indicazione premium». Premute, portano a Premium. */
+                ((bloccate.contains(una) &&
+                        (una != Sezione.salute || conLaSalute)) ||
+                    ((una != Sezione.console || conLaConsole) &&
+                        (una != Sezione.premium || conPremium) &&
+                        (una != Sezione.cruscotto || conIlCruscotto) &&
+                        (una != Sezione.gestione || conLaGestione) &&
+                        (una != Sezione.zigbee || conZigbee) &&
+                        (una != Sezione.salute || conLaSalute))))
+              una,
+        ];
+}
 
 /// Come si chiama il tasto che apre il menu: il ☰ nella barra del titolo.
 /// Il lettore di schermo lo legge cosi', e le prove lo cercano con questo

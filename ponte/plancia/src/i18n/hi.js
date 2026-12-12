@@ -8782,4 +8782,5 @@ export default Object.freeze({
   "Add camera": "कैमरा जोड़ें",
   "Save camera": "कैमरा सहेजें",
   "Camera saved": "कैमरा सहेजा गया",
+  "boilers on": "बॉयलर चालू",
 });

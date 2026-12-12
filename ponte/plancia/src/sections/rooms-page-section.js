@@ -2424,18 +2424,22 @@ function installStyles() {
       #page-stanze .dm-stanze-tessera:focus-visible{outline:2px solid var(--primary-color,#0ea5e9);
         outline-offset:3px}
       #page-stanze .dm-stanze-tessera-su{display:grid;grid-template-columns:auto minmax(0,1fr) auto;
-        align-items:center;gap:12px;min-width:0}
+        align-items:center;gap:10px;min-width:0}
       #page-stanze .dm-stanze-tessera-ic{display:grid;place-items:center;width:44px;height:44px;
         border-radius:14px;font-size:24px;line-height:1;
         background:color-mix(in srgb,var(--secondary-text-color,#64748b) 9%,transparent)}
       #page-stanze .dm-stanze-tessera[data-dm-accesa="true"] .dm-stanze-tessera-ic{background:rgba(var(--dm-st-acc),.16)}
       #page-stanze .dm-stanze-tessera-chi{display:grid;gap:2px;min-width:0}
-      #page-stanze .dm-stanze-tessera-nome{overflow:hidden;font-size:17px;font-weight:800;
-        letter-spacing:-.2px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap;
-        color:var(--text,#0f172a)}
+      /* Il nome va a capo, al piu' su due righe: «non entrano i nomi nelle
+       * card» — «Bagno Gra…», «Camera da…», «Locale Tec…» tagliati dai gradi
+       * accanto. Una parola sola troppo lunga si spezza invece di uscire. */
+      #page-stanze .dm-stanze-tessera-nome{display:-webkit-box;-webkit-box-orient:vertical;
+        -webkit-line-clamp:2;overflow:hidden;font-size:17px;font-weight:800;
+        letter-spacing:-.2px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
+        hyphens:auto;color:var(--text,#0f172a)}
       #page-stanze .dm-stanze-tessera-sotto{overflow:hidden;font-size:13px;font-weight:600;
         text-overflow:ellipsis;white-space:nowrap;color:var(--secondary-text-color,#64748b)}
-      #page-stanze .dm-stanze-tessera-gradi{font-size:26px;font-weight:800;letter-spacing:-.6px;
+      #page-stanze .dm-stanze-tessera-gradi{font-size:24px;font-weight:800;letter-spacing:-.6px;
         line-height:1;font-variant-numeric:tabular-nums;color:var(--text,#0f172a)}
       #page-stanze .dm-stanze-tessera-giu{display:flex;align-items:flex-end;gap:8px;min-width:0}
       #page-stanze .dm-stanze-quiete{align-self:center;font-size:14px;font-weight:600;

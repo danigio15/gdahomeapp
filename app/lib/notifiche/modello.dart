@@ -590,9 +590,34 @@ class StatoDelleNotifiche {
     this.amministra = false,
     this.premium,
     this.viaggi,
+    this.categorie,
   });
 
   final ImpostazioniDelleNotifiche impostazioni;
+
+  /// Le voci che il ponte offre a questo telefono, per categoria: solo
+  /// quelle che la sua plancia ha («a una plancia per le telecamere non si
+  /// offre "elettrodomestici finiti"»). `null` da un ponte di prima, che le
+  /// offre tutte.
+  final Map<String, List<String>>? categorie;
+
+  /// Le categorie della pagina, con le sole voci che il ponte offre: l'ordine
+  /// e' quello di [categorieDelleNotifiche], e una categoria senza voci non
+  /// c'e'.
+  Map<String, List<String>> get categorieDaMostrare {
+    final offerte = categorie;
+    if (offerte == null) return categorieDelleNotifiche;
+    final tutte = {for (final voci in offerte.values) ...voci};
+    return {
+      for (final MapEntry(key: nome, value: voci)
+          in categorieDelleNotifiche.entries)
+        if (voci.any(tutte.contains))
+          nome: [
+            for (final una in voci)
+              if (tutte.contains(una)) una,
+          ],
+    };
+  }
 
   /// Se la casa e' Premium, come la vede il ponte (`licenze.premium`, o
   /// licenze spente). `null` da un ponte di prima, che non lo dice: allora
@@ -635,6 +660,7 @@ class StatoDelleNotifiche {
     amministra: amministra,
     premium: premium,
     viaggi: viaggi,
+    categorie: categorie,
   );
 
   Map<String, Object> inJson() => {
@@ -656,6 +682,7 @@ class StatoDelleNotifiche {
     'amministra': amministra,
     'premium': ?premium,
     'viaggi': ?viaggi,
+    'categorie': ?categorie,
   };
 
   static StatoDelleNotifiche leggi(Object? grezzo) {
@@ -690,7 +717,20 @@ class StatoDelleNotifiche {
       amministra: grezzo['amministra'] == true,
       premium: grezzo['premium'] is bool ? grezzo['premium'] as bool : null,
       viaggi: grezzo['viaggi'] is bool ? grezzo['viaggi'] as bool : null,
+      categorie: _leCategorie(grezzo['categorie']),
     );
+  }
+
+  static Map<String, List<String>>? _leCategorie(Object? dette) {
+    if (dette is! Map) return null;
+    return {
+      for (final MapEntry(:key, :value) in dette.entries)
+        if (key is String && value is List)
+          key: [
+            for (final una in value)
+              if (una is String) una,
+          ],
+    };
   }
 }
 

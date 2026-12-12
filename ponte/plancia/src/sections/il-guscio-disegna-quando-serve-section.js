@@ -409,6 +409,19 @@ function riNascondi() {
   } catch (_errore) {}
 }
 
+/* «Ho configurato temperatura CPU ma non esce nella sezione.»
+ *
+ * Il giro di un minuto dell'auto-nascondi e' potato (sopra), e la mappatura
+ * cambia anche per due strade che non lo richiamavano: la casella salvata da
+ * sola (`edSetSlot`, il campo che si conferma uscendone) e la mappa che arriva
+ * dal ponte o da un altro dispositivo (`cdApplyCanonicalOverrides`). La card
+ * nascosta quando la casella era vuota restava nascosta per sempre, con
+ * l'entita' ormai mappata. Ora ogni cambio della mappatura la rifa'. */
+function installaIlRiNascondi() {
+  wrapFunction("edSetSlot", "__dmQuandoServeCasella", riNascondi);
+  wrapFunction("cdApplyCanonicalOverrides", "__dmQuandoServeMappatura", riNascondi);
+}
+
 function installaGliOrologi() {
   wrapFunction("cdIrrStartSeq", "__dmQuandoServeIrrigazione", sincronizzaIrrigazione);
   wrapFunction("cdPoolStartFilter", "__dmQuandoServePiscinaAvvio", sincronizzaPiscina);
@@ -503,6 +516,7 @@ function installaTutto() {
   installaIlDisegno();
   installaLeParticelle();
   installaGliOrologi();
+  installaIlRiNascondi();
   potaITimerDelGuscio();
   osservaLePagine();
 }

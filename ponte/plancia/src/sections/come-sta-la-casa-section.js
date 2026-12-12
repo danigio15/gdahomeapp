@@ -51,6 +51,7 @@ import { iconGlyphMarkup } from "./icon-engine-section.js";
 import { apriLaSchedaDellEntita } from "./la-scheda-di-home-assistant.js";
 import { CHIAVE_VERSI, apertaSecondoVerso, insiemeInvertiti } from "../core/verso-aperture.js";
 import { parolaDelQuando, rifiutiInPlancia } from "./rifiuti-section.js";
+import { caldaiaInHome, statiDelleCaldaie } from "./termico-del-caldo-section.js";
 import {
   activeLocale,
   allStates,
@@ -315,6 +316,33 @@ function parolaDelConto(chiave, conto) {
  * tessera conta — e le portano solo le pastiglie che dicono un numero: la
  * posta, il ritiro dei rifiuti, l'antifurto e le quattro misure raccontano una
  * cosa sola, e una cosa sola non e' un elenco. */
+/* La caldaia accesa sta nella fila, con gli altri avvisi.
+ *
+ * «Sposta questo avviso caldaia acceso sopra con gli altri avvisi»: era la
+ * pillola rossa del guscio (`#caldaia-banner`), sola in mezzo alla Home, sotto
+ * le Luci di Natale. Adesso e' una pastiglia come le altre, in cima, e quella
+ * del guscio si nasconde finche' c'e' questa. Le regole restano le sue
+ * (`pillolaDellaCaldaia`): si vede solo con una caldaia accesa e con
+ * «Mostra «Caldaia accesa» nella Home» lasciato acceso, e con piu' caldaie
+ * dice il nome di quella accesa o quante ce ne sono. */
+export const TINTA_CALDAIA = "#dc2626";
+
+export function pastigliaDellaCaldaia(caldaie = [], inHome = true) {
+  const elenco = Array.isArray(caldaie) ? caldaie : [];
+  const accese = elenco.filter((caldaia) => caldaia?.acceso);
+  if (!inHome || !accese.length) return null;
+  const prima = accese[0];
+  return {
+    chiave: "caldaia",
+    icona: "🔥",
+    tinta: TINTA_CALDAIA,
+    totali: elenco.length,
+    accese: accese.length,
+    nome: clean(prima.nome),
+    da: clean(prima.da),
+  };
+}
+
 function vociDellaPastiglia(pastiglia) {
   return Array.isArray(pastiglia?.voci) ? pastiglia.voci : [];
 }
@@ -347,6 +375,17 @@ function paroleDellaPastiglia(pastiglia) {
     const quando = parolaDelQuando(pastiglia);
     const testa = pastiglia.nome || t("Ritiro", "Collection");
     return { testa, coda: quando, titolo: `${testa} · ${quando}` };
+  }
+  if (pastiglia.chiave === "caldaia") {
+    const quando = pastiglia.da ? ` · ${pastiglia.da}` : "";
+    if (pastiglia.accese > 1) {
+      const coda = t("caldaie accese", "boilers on");
+      return { testa: String(pastiglia.accese), coda, titolo: `${pastiglia.accese} ${coda}` };
+    }
+    const testa =
+      pastiglia.totali > 1 && pastiglia.nome ? pastiglia.nome : t("Caldaia", "Boiler");
+    const coda = `${t("accesa", "on")}${quando}`;
+    return { testa, coda, titolo: `${testa} ${coda}` };
   }
   if (pastiglia.chiave === "sicurezza")
     return {
@@ -652,6 +691,10 @@ export function disegnaComeStaLaCasa(modelli, states) {
      * conti su quello che gli si porta. */
     adesso: new Date(),
   });
+  const caldaia = pastigliaDellaCaldaia(statiDelleCaldaie(), caldaiaInHome());
+  if (caldaia) pastiglie.push(caldaia);
+  /* La pillola del guscio resta nascosta finche' la caldaia sta nella fila. */
+  doc.documentElement?.classList?.toggle("dm-caldaia-in-fila", Boolean(caldaia));
   /* Quello che la barra sa adesso lo sa anche l'elenco aperto: e' lo stesso
    * conto, e rifarlo per conto suo vorrebbe dire due conti sulla stessa casa. */
   state.pastiglie = pastiglie;
@@ -1300,6 +1343,11 @@ function onClick(event) {
       doc.getElementById("dm-casa-riga")?.remove();
     return;
   }
+  /* La caldaia apre quello che apriva la sua pillola: il Clima rapido del caldo. */
+  if (clean(pastiglia.dataset.dmCasa) === "caldaia") {
+    root.apriQuickClimaCaldo?.();
+    return;
+  }
   /* Una pastiglia che conta apre l'elenco di quello che conta, non la tessera:
    * chi tocca «2 luci accese» vuole quelle due. Le altre — il ritiro,
    * l'antifurto, le misure — dicono una cosa sola, e quella cosa si guarda per
@@ -1731,6 +1779,8 @@ function onClickPannello(event) {
 
 function stile() {
   return `
+    /* La caldaia accesa sta nella fila: la pillola del guscio no. */
+    html.dm-caldaia-in-fila #caldaia-banner{display:none!important}
     /* La riga va a capo, non fuori pagina (#400).
        «Nella home in alto quando fa vedere le cose accese o attive va oltre
        pagina a destra e devi scorrere per vederle. Sarebbe carino che andasse

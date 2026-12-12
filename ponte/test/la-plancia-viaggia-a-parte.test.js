@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { Postino, fabbricaIlRapporto } from "../src/rapporto.js";
+import { Postino, STESSO_SCATTO_OGNI, fabbricaIlRapporto } from "../src/rapporto.js";
 
 const ZITTO = { debug() {}, info() {}, attenzione() {}, errore() {} };
 
@@ -181,4 +181,52 @@ test("la configurazione scritta dal quadro si ritira con la chiave di casa, per 
   assert.equal(await postino.prendiLaPlanciaChiesta("primary", "c-2"), null);
   /* E un profilo che non e' un profilo non si chiede nemmeno. */
   assert.equal(await postino.prendiLaPlanciaChiesta("../x", "c-1"), null);
+});
+
+test("lo stesso scatto chiesto a ogni rapporto parte una volta l'ora, una revisione nuova subito", async () => {
+  /* Un quadro che non riesce a tenere uno scatto lo richiede al giro dopo: la
+   * casa rimandava la plancia intera, con l'inventario, a ogni rapporto. */
+  let adesso = 1_000_000;
+  let revisione = 12;
+  const plancia = planciaFinta();
+  const scattaDiPrima = plancia.scatta;
+  plancia.scatta = (profilo) => {
+    const scatto = scattaDiPrima(profilo);
+    return scatto ? { ...scatto, revisione } : null;
+  };
+  const viste = [];
+  const postino = new Postino({
+    dove: "https://quadro.it",
+    chiave: "K7M2-9XQF-3BHT-R4VN",
+    casa: "casa_abc",
+    fabbrica: () => ({ casa: "casa_abc", configurazione: true }),
+    registro: ZITTO,
+    plancia,
+    adesso: () => adesso,
+    fetch: async (dove, come) => {
+      viste.push({ dove, come });
+      if (dove.endsWith("/rapporto"))
+        return { ok: true, json: async () => ({ presa: true, vuoleLaPlancia: ["primary"] }) };
+      return { ok: true, json: async () => ({}) };
+    },
+  });
+  const quante = () => viste.filter((una) => una.dove === "https://quadro.it/plancia").length;
+  try {
+    await postino.manda();
+    assert.equal(quante(), 1);
+    /* Quindici minuti dopo lo richiede: stessa revisione, non riparte. */
+    adesso += 15 * 60_000;
+    await postino.manda();
+    assert.equal(quante(), 1);
+    /* La plancia cambia: la revisione nuova parte subito. */
+    revisione = 13;
+    await postino.manda();
+    assert.equal(quante(), 2);
+    /* Passata l'ora, la stessa revisione si riprova. */
+    adesso += STESSO_SCATTO_OGNI;
+    await postino.manda();
+    assert.equal(quante(), 3);
+  } finally {
+    postino.ferma();
+  }
 });

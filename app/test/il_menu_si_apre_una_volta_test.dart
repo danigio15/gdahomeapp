@@ -77,7 +77,7 @@ Future<(GlobalKey<BarraDelleSezioniState>, _Casa, _DaParteFinta)> _monta(
           children: [
             BarraDelleSezioni(
               key: chiave,
-              sezioni: vociDellaBarra(),
+              sezioni: vociDellaBarra(chiAmministra: true),
               aperta: Sezione.plancia,
               vai: (_) {},
               vaiAlleCase: () {},

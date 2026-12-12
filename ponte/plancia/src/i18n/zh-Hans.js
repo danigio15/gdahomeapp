@@ -8666,4 +8666,5 @@ export default Object.freeze({
   "Add camera": "添加摄像头",
   "Save camera": "保存摄像头",
   "Camera saved": "摄像头已保存",
+  "boilers on": "锅炉开启",
 });

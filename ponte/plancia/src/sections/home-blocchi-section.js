@@ -658,6 +658,22 @@ function onClickFreccia(event) {
 
 function stile() {
   return `
+    /* Il passo della Home: dodici pixel fra un blocco e l'altro.
+       «Riduci gli spazi tra una sezione e l'altra»: ogni blocco portava il
+       suo margine — la fila degli avvisi 18, la riga delle pillole del guscio
+       24 anche vuota, i titoli 15 sopra e 20 sotto, le tessere 16, il flusso
+       18 — e sommati facevano buchi di trenta e piu' pixel. Adesso il passo e'
+       uno solo. */
+    html body #page-home>.dm-casa-fascia{margin-bottom:12px}
+    html body #page-home>.dashboard-pills-row{margin-bottom:12px}
+    html body #page-home>.dashboard-pills-row:not(:has(>.status-pill.show)),
+    html.dm-caldaia-in-fila body #page-home>.dashboard-pills-row:not(:has(>.status-pill.show:not(#caldaia-banner))){display:none}
+    html body #page-home>.section-title{margin-top:12px;margin-bottom:10px}
+    html body #page-home>.dm-casa-fascia+.section-title,
+    html body #page-home>.section-title:first-child{margin-top:4px}
+    html body #page-home #dm-widgets{margin:8px 0 4px}
+    html body #page-home #dm-feste-luci{margin-bottom:12px}
+    html body #page-home #dm-flusso-home{margin-top:12px}
     #ed-body .dm-home-blocchi{display:block;margin-bottom:14px}
     #ed-body .dm-blocco-list{display:grid;gap:6px;margin-bottom:14px}
     /* L'anteprima: una colonna, come la Home, un riquadro per blocco alto
