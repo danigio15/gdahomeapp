@@ -168,7 +168,9 @@ test("a mano: la fila scelta, le luci nuove in fondo, quelle tolte spariscono", 
   assert.deepEqual(ids(luciInOrdine(LUCI, { ordine: "mano" })), ids(LUCI));
   const pagina = paginaPulita({ modello: "luci", ordine: "mano", ordineLuci: fila });
   assert.deepEqual(
-    comandiDellaPagina(pagina, { luci: LUCI }).map((c) => c.entita).slice(0, 2),
+    comandiDellaPagina(pagina, { luci: LUCI })
+      .map((c) => c.entita)
+      .slice(0, 2),
     ["light.orto", "light.specchio"],
   );
 });
@@ -203,7 +205,10 @@ test("il tablet mette in fila coi suoi nomi, e il config dice l'ordine e la fila
   assert.match(ordine, /\["nome", t\("Per nome \(A–Z\)", "By name \(A–Z\)"\)\]/);
   assert.match(ordine, /\["mano", t\("A mano", "By hand"\)\]/);
   assert.match(editor, /t\("Ordine delle luci", "Light order"\)/);
-  assert.match(editor, /scelte\(`pagine\.\$\{i\}\.ordine`, p\.ordine, ORDINI_DELLE_LUCI_IN_PAROLE\(\)\)/);
+  assert.match(
+    editor,
+    /scelte\(`pagine\.\$\{i\}\.ordine`, p\.ordine, ORDINI_DELLE_LUCI_IN_PAROLE\(\)\)/,
+  );
   /* «A mano»: il riordino trascinabile dell'editor, con la maniglia e le
    * frecce, e l'evento che sposta la luce nella fila. */
   assert.match(editor, /data-dm-riordina data-mu-ed-elenco="\$\{i\}\.ordineLuci"/);
@@ -227,7 +232,9 @@ test("una pagina Clima si vede con le schede di serie, o con le azioni rapide", 
 
 test("il config chiede «Come si vede», e con le azioni rapide si apre su Freddo o Caldo", () => {
   /* «Come si vede» c'e' anche altrove nel config: si parte dalla pagina Clima. */
-  const blocco = editor.slice(editor.indexOf('const rapido = p.modello === "clima" && p.vista === "rapido";'));
+  const blocco = editor.slice(
+    editor.indexOf('const rapido = p.modello === "clima" && p.vista === "rapido";'),
+  );
   assert.match(blocco.slice(0, 2400), /t\("Come si vede", "How it looks"\)/);
   assert.match(blocco.slice(0, 2400), /scelte\(`pagine\.\$\{i\}\.vista`, p\.vista, \[/);
   assert.match(blocco.slice(0, 2400), /\["schede", t\("Schede del clima", "Climate cards"\)\]/);
@@ -237,7 +244,10 @@ test("il config chiede «Come si vede», e con le azioni rapide si apre su Fredd
   );
   assert.match(editor, /\.filter\(\(\[zona\]\) => !rapido \|\| zona !== "termostato"\)/);
   /* Il ⏻ delle schede non c'entra con le azioni rapide. */
-  assert.match(editor, /p\.modello === "clima" && !rapido\s*\? riga\(\s*t\("Il tasto ⏻ accende con"/);
+  assert.match(
+    editor,
+    /p\.modello === "clima" && !rapido\s*\? riga\(\s*t\("Il tasto ⏻ accende con"/,
+  );
 });
 
 /* ── la fonte: le icone delle stanze e le voci termiche ──────────────────── */
@@ -259,17 +269,23 @@ test("la fonte porta l'icona delle stanze e le voci termiche, con le entita' ris
     { name: "Termocamino", entity: "switch.termocamino", icon: "♨️" },
     { name: "Caldaia", entity: "switch.caldaia_vera", icon: "🔥" },
   ]);
-  /* Svuotate apposta restano vuote; mai scritte, la caldaia storica se c'e'. */
+  /* Svuotate apposta restano vuote; mai scritte, la caldaia storica se c'e'
+   * e se la plancia ha il clima configurato. */
   assert.deepEqual(fonteDaiValori({ cd_termico_caldo: "[]" }).termico, []);
-  assert.deepEqual(fonteDalleSezioni({}, {}).termico, [
+  const clima = [{ entity: "climate.sala", type: "termo" }];
+  assert.deepEqual(fonteDalleSezioni({}, { climaUnita: clima }).termico, [
     { name: "Caldaia", entity: "switch.caldaia", icon: "🔥", seCe: true },
   ]);
   assert.deepEqual(
-    fonteDalleSezioni({}, { overrides: { "dm.core_047": "switch.aspiratore" } }).termico.map(
-      (v) => v.entity,
-    ),
+    fonteDalleSezioni(
+      {},
+      { climaUnita: clima, overrides: { "dm.core_047": "switch.aspiratore" } },
+    ).termico.map((v) => v.entity),
     ["switch.caldaia", "switch.aspiratore"],
   );
+  /* Una plancia senza clima non semina niente: la caldaia di casa non entra
+   * da sola in una plancia nuova. */
+  assert.deepEqual(fonteDalleSezioni({}, {}).termico, []);
 });
 
 test("sul pannello la caldaia storica c'e' solo se Home Assistant la conosce", () => {
@@ -278,11 +294,17 @@ test("sul pannello la caldaia storica c'e' solo se Home Assistant la conosce", (
   assert.deepEqual(vociTermicheVive(voci, { "switch.caldaia": { state: "on" } }), [
     { name: "Caldaia", entity: "switch.caldaia", icon: "🔥" },
   ]);
-  /* E la semina della plancia e' la stessa di prima, dalla stessa porta. */
-  assert.equal(vociDellaSezione, vociTermiche);
-  assert.deepEqual(vociTermiche(null, { "switch.caldaia": { state: "on" } }, {}), [
+  /* E la semina della plancia e' la stessa del nucleo, quando la plancia ha
+   * il clima: la sezione lo chiede alla configurazione. */
+  const stati = { "switch.caldaia": { state: "on" } };
+  assert.deepEqual(vociTermiche(null, stati, {}), [
     { name: "Caldaia", entity: "switch.caldaia", icon: "🔥" },
   ]);
+  assert.deepEqual(
+    vociDellaSezione(null, stati, {}, { semina: true }),
+    vociTermiche(null, stati, {}),
+  );
+  assert.deepEqual(vociTermiche(null, stati, {}, { semina: false }), []);
 });
 
 test("una riga termica dice acceso, noto e da quando", () => {
@@ -530,14 +552,20 @@ test("in Freddo: le linguette, un tasto quadrato per unita', i gradi e il colore
 test("in Caldo: i termosifoni, le voci termiche col loro ON e OFF, e il suggerimento del popup", () => {
   const html = disegnata("caldo");
   assert.match(html, /data-mu-zona="caldo" aria-selected="true"/);
-  assert.match(html, /class="mu-cr-tasto on-caldo"[^>]*data-mu-entita="input_boolean\.termo_bagno"/);
+  assert.match(
+    html,
+    /class="mu-cr-tasto on-caldo"[^>]*data-mu-entita="input_boolean\.termo_bagno"/,
+  );
   assert.match(
     html,
     /data-mu-entita="input_boolean\.termo_bagno"[^>]*>(?:(?!<\/button>)[\s\S])*?data-mu-stanza="bagno"(?:(?!<\/button>)[\s\S])*?#fb923c/,
   );
   /* In Caldo i gradi del termostato, come in Freddo; il termosifone che e'
    * solo un interruttore non ne ha. */
-  assert.match(html, /data-mu-entita="climate\.salone"[^>]*><span class="mu-cr-gradi" aria-label="Impostati 24°">24°<\/span>/);
+  assert.match(
+    html,
+    /data-mu-entita="climate\.salone"[^>]*><span class="mu-cr-gradi" aria-label="Impostati 24°">24°<\/span>/,
+  );
   assert.doesNotMatch(
     html,
     /data-mu-entita="input_boolean\.termo_bagno"[^>]*>(?:(?!<\/button>)[\s\S])*?mu-cr-(?:gradi|ambiente)/,
@@ -592,10 +620,19 @@ test("il tocco del tablet passa dal nucleo, e il foglio ha i tasti per i due tem
   /* Quadrati dove i contenitori non ci sono; dove ci sono, la carta prende
    * la misura che la griglia le da' (`il-clima-rapido-al-muro.test.js`). */
   assert.match(sezione, /\.mu-cr-tasto\{position:relative;aspect-ratio:1\/1;/);
-  assert.match(sezione, /\.mu-cr-tasto\.on-freddo\{background:linear-gradient\(135deg,#7dd3fc 0%,#0ea5e9 100%\)/);
-  assert.match(sezione, /\.mu-cr-tasto\.on-caldo\{background:linear-gradient\(135deg,#fca5a5 0%,#ef4444 100%\)/);
+  assert.match(
+    sezione,
+    /\.mu-cr-tasto\.on-freddo\{background:linear-gradient\(135deg,#7dd3fc 0%,#0ea5e9 100%\)/,
+  );
+  assert.match(
+    sezione,
+    /\.mu-cr-tasto\.on-caldo\{background:linear-gradient\(135deg,#fca5a5 0%,#ef4444 100%\)/,
+  );
   /* Da spento la carta del tema, scuro o chiaro. */
-  assert.match(sezione, /background:var\(--card-bg\);border:2px solid color-mix\(in srgb,var\(--text\) 10%,transparent\)/);
+  assert.match(
+    sezione,
+    /background:var\(--card-bg\);border:2px solid color-mix\(in srgb,var\(--text\) 10%,transparent\)/,
+  );
   /* E il pannello legge le voci termiche anche quando legge da se'. */
   assert.match(sezione, /termico: readJson\("cd_termico_caldo", null\),/);
 });

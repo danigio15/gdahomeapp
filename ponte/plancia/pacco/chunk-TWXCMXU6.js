@@ -4,7 +4,7 @@ import {
   isRetiredEditorSlot,
   programFacts,
   sectionForEditorSlot
-} from "./chunk-TRSHUYMY.js";
+} from "./chunk-TEPDTI5E.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -79,7 +79,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-2IVWYTCF.js";
+} from "./chunk-UZCUQAOG.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-5SBSTYS4.js";
+} from "./chunk-G7V5UP44.js";
 import {
   GRUPPI_DISEGNI,
   IMPIANTO_SCELTO_KEY,
@@ -9920,6 +9920,16 @@ var SEZIONI = Object.freeze(
      * scheda e' la sua pagina: non c'e' niente da configurare, solo da
      * accendere o spegnere. */
     { scheda: "gdanav", chiave: "gdanav", glifo: "🧭", it: "GdANav", en: "GdANav" },
+    /* Le automazioni hanno la loro voce nella barra quando la casa ne ha
+     * almeno una, e l'interruttore stava solo in cima alla loro scheda. Dal
+     * campo: «non è presente lo switch per disattivarlo nella navbar». */
+    {
+      scheda: "automazioni",
+      chiave: "automazioni",
+      glifo: "⏰",
+      it: "Automazioni",
+      en: "Automations"
+    },
     /* Il nome non si riscrive qui: e' quello che il modulo degli impianti
      * termici mette sulla linguetta al posto di «Solare», e scriverne un altro
      * vorrebbe dire un elenco che chiama una scheda in un modo e la scheda che

@@ -19,13 +19,19 @@ import {
   doc,
   esc,
   installStyle,
+  readClimateUnits,
   root,
   t,
   wrapFunction,
   senzaCadere,
 } from "./shared.js";
 import { normalizzaCaldaie } from "../core/impianti-termici.js";
-import { daQuantoTempo, voceTermicaCommutabile, vociTermiche } from "../core/voci-termiche.js";
+import {
+  daQuantoTempo,
+  seminaLeVociStoriche,
+  voceTermicaCommutabile,
+  vociTermiche as vociTermicheDelNucleo,
+} from "../core/voci-termiche.js";
 import { openIconPicker } from "./icon-engine-section.js";
 
 const KEY = "__DASHBOARDMODERN_TERMICO_CALDO__";
@@ -65,8 +71,11 @@ const REGEX_CALDAIA = /calda|boiler|chaudi|kessel|calder|furnace|ketel|kotel/i;
 
 /* Le voci e la loro semina stanno nel nucleo (`core/voci-termiche.js`): le
  * disegna anche la pagina Clima del pannello a muro, che questa sezione non
- * la carica. Qui si rimanda, per chi le chiedeva a questa porta. */
-export { vociTermiche };
+ * la carica. Qui la semina sa se questa plancia ha il clima configurato. */
+export function vociTermiche(config, states = {}, overrides = {}, opzioni = {}) {
+  const semina = opzioni.semina ?? seminaLeVociStoriche(readClimateUnits());
+  return vociTermicheDelNucleo(config, states, overrides, { ...opzioni, semina });
+}
 
 function leggiConfig() {
   try {

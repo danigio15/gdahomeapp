@@ -2386,7 +2386,8 @@ function rigaDellaValvolaRapida(unita, stato, finestra = false) {
 /* La finestra aperta: «metti anche se la finestra e' aperta», e «la barra
  * della valvola deve uscire lo stesso». Con la valvola, l'icona della finestra
  * davanti alla barra; senza, la scritta intera. */
-const FINESTRA_RAPIDA = '<svg class="ns-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
+const FINESTRA_RAPIDA =
+  '<svg class="ns-cr-icofin" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h8" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.5l6.5-2v17l-6.5-2z" fill="currentColor" opacity=".4"/></svg>';
 
 function rigaDellaFinestraRapida() {
   return `<span class="ns-cr-valvola ns-cr-finestra">${FINESTRA_RAPIDA}<b>${esc(t("Finestra aperta", "Window open"))}</b></span>`;
@@ -2489,11 +2490,13 @@ function tastoRapido(unita, states) {
    * pannello a muro: con la presa e la soglia l'acceso lo dicono i watt,
    * come sulla pagina Clima (#490) — acceso dal telecomando, per Home
    * Assistant è «off». */
-  const { acceso, perLEntita, freddo, gradi, impostati, ambiente, finestra } =
-    tastoDelClimaRapido(stato, {
+  const { acceso, perLEntita, freddo, gradi, impostati, ambiente, finestra } = tastoDelClimaRapido(
+    stato,
+    {
       modo,
       accesoDaiWatt: climaAccesoDaiWatt(unita.entity, states),
-    });
+    },
+  );
   const tasto = doc.createElement("button");
   tasto.type = "button";
   /* Il colore e la bollina dicono cosa fa l'unita' (#618), non la
@@ -2537,9 +2540,10 @@ function tastoRapido(unita, states) {
 export function disegnaClimaRapido() {
   const griglia = doc?.getElementById?.("quick-clima-grid");
   if (!griglia) return false;
-  /* Senza nemmeno un'unita' configurata non c'e' niente di meglio da mettere:
-   * si lascia quello che il runtime ha disegnato. */
-  if (!climateUnits().length) return false;
+  /* Senza nemmeno un'unita' configurata si lasciava quello che il runtime
+   * aveva disegnato: le sei stanze scritte a mano nel guscio. Dal campo, su
+   * una plancia nuova azzerata: «prende ancora dati da altra plancia». Anche
+   * senza unita' la griglia dice che non ce n'e'. */
   const modo = clean(lexicalGlobal("currentClimaMode")).toLowerCase() || "freddo";
   const unita = unitaDelModo(modo);
   const states = allStates();
