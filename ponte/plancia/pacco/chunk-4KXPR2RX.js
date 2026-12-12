@@ -1555,6 +1555,7 @@ var SOURCE_INDEX = Object.freeze({
   "Caldaia": "Furnace",
   "Caldaia accesa": "Furnace on",
   "Caldaie": "Boilers",
+  "caldaie accese": "boilers on",
   "Caldaie accese": "Boilers on",
   "Caldo": "Heat",
   "Caldo · Freddo": "Heating · Cooling",

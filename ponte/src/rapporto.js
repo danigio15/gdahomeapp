@@ -102,7 +102,19 @@ export const QUADRO_DI_DIFETTO = "https://quadro.gdahome.org";
 export const CHIAVE_DI_UN_CRUSCOTTO = 32;
 
 /** Ogni quanto parte un rapporto, in minuti, quando non si dice altro. */
-export const OGNI_DI_SERIE = 1;
+export const OGNI_DI_SERIE = 15;
+
+/* Quanto aspetta la casa prima di rimandare al quadro lo **stesso** scatto di
+ * una plancia, se il quadro lo richiede ancora.
+ *
+ * Il quadro chiede le plance di cui non ha lo scatto o ne ha uno di un'altra
+ * revisione; se non riesce a tenerlo (una casa oltre il suo spazio, una
+ * plancia piena di immagini) lo richiede al giro dopo, e quello dopo ancora:
+ * la casa rimandava la plancia intera, e con lei l'inventario — tutti gli
+ * stati di Home Assistant — a ogni rapporto. «Togli lo scatto della plancia
+ * telecamere dal rapporto»: la stessa revisione si rimanda al piu' una volta
+ * l'ora; una revisione nuova parte subito. */
+export const STESSO_SCATTO_OGNI = 60 * 60 * 1000;
 
 /* Il pavimento e' un minuto, e prima erano cinque.
  *
@@ -850,6 +862,8 @@ export class Postino {
      * dice rispondendo, e da li' la plancia prende la sua faccia. */
     this.installatore = installatore;
     this.plancia = plancia;
+    /** profilo → { revisione, il }: l'ultimo scatto mandato al quadro. */
+    this._scattiMandati = new Map();
     this.prendi = prendi;
     this.registro = registro ?? { debug() {}, info() {}, attenzione() {}, errore() {} };
     this.adesso = adesso;
@@ -1057,6 +1071,14 @@ export class Postino {
       if (!profiloBuono(profilo)) continue;
       const scatto = this.plancia.scatta(profilo);
       if (!scatto || !scatto.valori || typeof scatto.valori !== "object") continue;
+      const revisione = Number(scatto.revisione) || 0;
+      const mandato = this._scattiMandati.get(profilo);
+      if (
+        mandato &&
+        mandato.revisione === revisione &&
+        this.adesso() - mandato.il < STESSO_SCATTO_OGNI
+      )
+        continue;
       if (!inventarioProvato && typeof this.plancia.inventario === "function") {
         inventarioProvato = true;
         try {
@@ -1087,6 +1109,7 @@ export class Postino {
         throw new Error(`il quadro ha risposto ${risposta.status} allo scatto di «${profilo}»`);
       /* Arrivato una volta, non si rimanda con gli scatti dopo. */
       inventario = null;
+      this._scattiMandati.set(profilo, { revisione, il: this.adesso() });
       mandate += 1;
       this.registro.info(`lo scatto della plancia «${profilo}» e' arrivato al quadro`);
     }
