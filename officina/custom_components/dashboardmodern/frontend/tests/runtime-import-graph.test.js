@@ -1796,8 +1796,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // scheda nel Config del Mini PC e il riquadro nella pagina), spento di serie.
   // 608 con `core/previsioni-che-ci-sono.js`: a un meteo si chiedono solo le
   // previsioni che da' (Home Assistant 2026.12, il registro non si sporca).
+  // 610 con `sections/telecamera-in-modifica-section.js` (la matita di una
+  // telecamera ha il suo «Salva») e `sections/home-spenta-section.js` (la Home
+  // spenta non e' piu' la pagina d'arrivo e non ha la freccia «← Home»).
   assert.ok(
-    relative.length <= 608,
+    relative.length <= 610,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

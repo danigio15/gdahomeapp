@@ -8663,4 +8663,7 @@ export default Object.freeze({
   "Like the others": "与其他相同",
   "Switches off": "关闭",
   "Switches on": "开启",
+  "Add camera": "添加摄像头",
+  "Save camera": "保存摄像头",
+  "Camera saved": "摄像头已保存",
 });

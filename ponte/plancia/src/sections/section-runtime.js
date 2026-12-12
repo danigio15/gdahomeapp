@@ -82,6 +82,8 @@ import { installTelecameraRtsp } from "./telecamera-rtsp-section.js";
 import { installCentraliAllarmeEditor } from "./centrali-allarme-editor-section.js";
 import { installOrologio } from "./orologio-section.js";
 import { installTelecameraVivo } from "./telecamera-vivo-section.js";
+import { installTelecameraInModifica } from "./telecamera-in-modifica-section.js";
+import { installHomeSpenta } from "./home-spenta-section.js";
 import { installClimateThermalSection } from "./climate-thermal-section.js";
 import { installTermicoDelCaldo } from "./termico-del-caldo-section.js";
 import { installPopupClimaDistingue } from "./il-popup-del-clima-distingue-section.js";
@@ -991,6 +993,9 @@ export function installSectionRuntime() {
      * campo del flusso, che e' del guscio, e va installato dopo di lui. */
     senzaCadere(installTelecameraRtsp);
     senzaCadere(installTelecameraVivo);
+    /* La matita di una telecamera dice «Salva telecamera»: dopo l'RTSP e il
+     * vivo, che si mettono davanti alla stessa porta di salvataggio. */
+    senzaCadere(installTelecameraInModifica);
     senzaCadere(installCentraliAllarmeEditor);
     senzaCadere(installOrologio);
     /* La scelta dei tasti dell'antifurto chiede alla vetrina quali la centrale
@@ -1057,6 +1062,8 @@ export function installSectionRuntime() {
     senzaCadere(installTelecameraWebRtc);
     senzaCadere(installConnectionRecoverySection);
     senzaCadere(installNavigationSection);
+    /* La Home spenta: niente «← Home» e si parte dalla prima voce. */
+    senzaCadere(installHomeSpenta);
     senzaCadere(installUnifiedEditorsSection);
     senzaCadere(installEntitySearchSection);
     senzaCadere(installEntityAutodetectSection);

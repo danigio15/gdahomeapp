@@ -8766,4 +8766,7 @@ export default Object.freeze({
   "Like the others": "다른 조명과 같이",
   "Switches off": "꺼짐",
   "Switches on": "켜짐",
+  "Add camera": "카메라 추가",
+  "Save camera": "카메라 저장",
+  "Camera saved": "카메라가 저장됨",
 });

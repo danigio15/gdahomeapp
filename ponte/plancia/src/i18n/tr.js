@@ -8797,4 +8797,7 @@ export default Object.freeze({
   "Like the others": "Diğerleri gibi",
   "Switches off": "Kapanır",
   "Switches on": "Açılır",
+  "Add camera": "Kamera ekle",
+  "Save camera": "Kamerayı kaydet",
+  "Camera saved": "Kamera kaydedildi",
 });

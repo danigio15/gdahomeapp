@@ -759,12 +759,15 @@ function css() {
       -webkit-background-clip:text;background-clip:text;color:transparent}
     @media (max-width:700px){.dm-feste-auguri-titolo{font-size:32px}}
 
-    /* Il riquadro delle luci: la scena d'inverno sul fondo, i comandi a
+    /* Il riquadro delle luci: piu' basso di prima («fai un po' piu' piccola
+       la parte dell'albero di Natale»), 220 invece di 300 — la scena si
+       adatta all'altezza, i comandi stringono i loro margini.
+       La scena d'inverno sul fondo, i comandi a
        sinistra sopra un velo che li fa leggere (scuro sul cielo di notte,
        chiaro su quello di giorno). Sullo stretto la scena sta sopra e i
        comandi sotto, su un fondo del colore della scena. */
     ${cssDellaScena(`#${ID_LUCI} .dm-luci-scena`)}
-    #${ID_LUCI}{position:relative;overflow:hidden;margin:0 0 14px;min-height:300px;border-radius:22px;
+    #${ID_LUCI}{position:relative;overflow:hidden;margin:0 0 14px;min-height:220px;border-radius:22px;
       color:#fff;background:var(--dm-luci-pannello,#0d1838);isolation:isolate;
       box-shadow:0 18px 40px rgba(8,20,40,.24);-webkit-tap-highlight-color:transparent}
     html[data-theme="dark"] #${ID_LUCI}{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45)}
@@ -775,15 +778,15 @@ function css() {
       background:linear-gradient(90deg,rgba(247,250,255,.86) 0,rgba(247,250,255,.55) 300px,rgba(247,250,255,0) 540px)}
     #${ID_LUCI} .sc-cosa{transition:transform .2s ease;transform-box:fill-box;transform-origin:50% 100%}
     #${ID_LUCI} .sc-cosa.toccata{transform:scale(.97)}
-    #${ID_LUCI} .dm-luci-comandi{position:relative;z-index:2;width:min(430px,44%);padding:30px 0 28px 34px;
+    #${ID_LUCI} .dm-luci-comandi{position:relative;z-index:2;width:min(430px,44%);padding:20px 0 18px 30px;
       pointer-events:none}
     #${ID_LUCI} .dm-luci-comandi>*{pointer-events:auto}
     #${ID_LUCI} .dm-feste-cap{font-weight:700;letter-spacing:.34em}
-    #${ID_LUCI} .dm-luci-titolo{margin-top:8px;font-size:32px;font-weight:700;line-height:1.08;letter-spacing:-.6px;
+    #${ID_LUCI} .dm-luci-titolo{margin-top:6px;font-size:28px;font-weight:700;line-height:1.08;letter-spacing:-.6px;
       text-shadow:0 2px 16px rgba(0,0,0,.4)}
-    #${ID_LUCI} .dm-luci-orario{margin-top:6px;font-size:14px;font-weight:500;color:#d3def2;line-height:1.4}
+    #${ID_LUCI} .dm-luci-orario{margin-top:4px;font-size:14px;font-weight:500;color:#d3def2;line-height:1.4}
     #${ID_LUCI} .dm-luci-orario b{color:#ffdf9e;font-weight:700}
-    #${ID_LUCI} .dm-luci-ints{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    #${ID_LUCI} .dm-luci-ints{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
     #${ID_LUCI} .dm-luci-int{display:inline-flex;align-items:center;gap:8px;height:40px;max-width:100%;min-width:0;
       padding:0 10px;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(10,20,45,.62);
       color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
@@ -800,7 +803,7 @@ function css() {
     #${ID_LUCI} .dm-luci-int.acceso .dm-luci-int-sw::after{transform:translateX(12px)}
     #${ID_LUCI} .dm-luci-int.muta{opacity:.55}
     #${ID_LUCI} .dm-luci-int.in-attesa,#${ID_LUCI} .dm-luci-tutte.in-attesa{opacity:.7}
-    #${ID_LUCI} .dm-luci-tutte{display:inline-flex;align-items:center;margin-top:14px;height:44px;padding:0 20px;
+    #${ID_LUCI} .dm-luci-tutte{display:inline-flex;align-items:center;margin-top:10px;height:40px;padding:0 18px;
       border-radius:14px;border:1px solid transparent;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;
       background:linear-gradient(180deg,#ffe6ae,#eeb054);color:#3a2408;
       box-shadow:0 10px 24px rgba(240,182,90,.32),inset 0 1px 0 rgba(255,255,255,.65);
@@ -824,7 +827,7 @@ function css() {
 
     /* Lo stretto: la scena sopra, i comandi sotto. */
     #${ID_LUCI}.stretto{min-height:0;display:flex;flex-direction:column}
-    #${ID_LUCI}.stretto .dm-luci-scena{position:relative;inset:auto;flex:none;height:clamp(176px,50vw,240px)}
+    #${ID_LUCI}.stretto .dm-luci-scena{position:relative;inset:auto;flex:none;height:clamp(140px,40vw,190px)}
     #${ID_LUCI}.stretto .dm-luci-scena::after{background:linear-gradient(180deg,rgba(0,0,0,0) 78%,var(--dm-luci-pannello,#0d1838) 100%)}
     #${ID_LUCI}.stretto .dm-luci-comandi{width:auto;padding:14px 16px 18px}
     #${ID_LUCI}.stretto .dm-luci-titolo{font-size:26px}

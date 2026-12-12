@@ -8779,4 +8779,7 @@ export default Object.freeze({
   "Like the others": "बाकी की तरह",
   "Switches off": "बंद होती है",
   "Switches on": "चालू होती है",
+  "Add camera": "कैमरा जोड़ें",
+  "Save camera": "कैमरा सहेजें",
+  "Camera saved": "कैमरा सहेजा गया",
 });

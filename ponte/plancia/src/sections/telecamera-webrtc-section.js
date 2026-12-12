@@ -35,6 +35,7 @@ import {
   clean,
   doc,
   lexicalGlobal,
+  quandoSiCambiaPagina,
   root,
   senzaCadere,
 } from "./shared.js";
@@ -42,6 +43,7 @@ import { capacitaDellaTelecamera, capacitaInArrivo } from "./telecamera-capacita
 
 const KEY = "__DASHBOARDMODERN_TELECAMERA_WEBRTC__";
 const state = (root[KEY] ||= { installed: false, sessioni: new Map() });
+state.ice ||= new Map();
 
 /* ── far partire il video ─────────────────────────────────────────────── */
 
@@ -153,17 +155,52 @@ function spedisci(payload) {
   socket.send(JSON.stringify({ ...payload, id: prossimoId() }));
 }
 
-async function serverIceDiCasa(entity) {
-  try {
-    return serverIce(
-      await chiediAHomeAssistant(
-        { type: "camera/webrtc/get_client_config", entity_id: entity },
-        4000,
-      ),
-    );
-  } catch (_error) {
+/* I server ICE di una telecamera, tenuti in mano per un po'.
+ *
+ * «Cerca di velocizzare il collegamento alle telecamere.» Ogni apertura del
+ * popup cominciava con una domanda a Home Assistant — quali server ICE usare —
+ * e solo dopo la risposta partiva l'offerta: un giro intero sul socket prima
+ * ancora di cominciare, ogni volta, per una risposta che non cambia da un
+ * minuto all'altro. Adesso la risposta si tiene cinque minuti (le credenziali
+ * TURN di Nabu Casa durano molto di più) e la si chiede in anticipo, quando si
+ * apre la pagina con le telecamere: al tocco c'è già.
+ *
+ * Due domande insieme per la stessa telecamera ne fanno partire una sola. Una
+ * domanda andata male non si tiene: la volta dopo si richiede. */
+export const DURATA_DEI_SERVER_ICE = 5 * 60_000;
+
+export function serverIceDiCasa(entity, adesso = Date.now()) {
+  const tenuta = state.ice.get(entity);
+  if (tenuta && adesso - tenuta.quando < DURATA_DEI_SERVER_ICE) return tenuta.promessa;
+  const promessa = chiediAHomeAssistant(
+    { type: "camera/webrtc/get_client_config", entity_id: entity },
+    4000,
+  ).then(serverIce, () => {
+    if (state.ice.get(entity)?.promessa === promessa) state.ice.delete(entity);
     return serverIce(null);
+  });
+  state.ice.set(entity, { quando: adesso, promessa });
+  return promessa;
+}
+
+/* In anticipo, per le telecamere che negoziano: quelle che Home Assistant dice
+ * `web_rtc`. Le altre la domanda non la capirebbero. */
+export function preparaLeTelecamere() {
+  let preparate = 0;
+  try {
+    presa();
+  } catch (_error) {
+    return 0;
   }
+  const stati = allStates() || {};
+  for (const cam of root.getCameras?.() || []) {
+    const entity = clean(cam?.entity);
+    if (!entity || tipoDiFlusso(stati[entity], capacitaDellaTelecamera(entity)) !== "web_rtc")
+      continue;
+    serverIceDiCasa(entity);
+    preparate += 1;
+  }
+  return preparate;
 }
 
 function raccoltaIceFinita(pc, attesa = 2500) {
@@ -492,6 +529,8 @@ export async function provaIlVideo(camera, image) {
       }
       sessione.chiudi = esito?.chiudi || null;
       const pc = esito?.pc;
+      sessione.pc = pc || null;
+      sessione.idSottoscrizione = esito?.idSottoscrizione ?? null;
       if (pc)
         pc.addEventListener("connectionstatechange", () => {
           if (["failed", "disconnected", "closed"].includes(pc.connectionState)) caduta();
@@ -537,15 +576,46 @@ export function fermaIVideo() {
  * un'apertura nuova e' chiudere la vecchia. */
 let chiudiIlNegoziatoDelPopup = null;
 
+/* Il passaggio del video dalla tessera al popup. Torna la connessione, che da
+ * qui in avanti è del popup: la chiude la sua pulizia, come una negoziata da
+ * lui. `null` se la tessera non ha un WebRTC vivo e collegato. */
+export function passaIlVideoDellaTessera(entity, videoEl) {
+  const tessera = state.sessioni.get(entity);
+  const flusso = tessera?.viva && tessera.pc && tessera.video?.srcObject;
+  if (!flusso || !videoEl || tessera.pc.connectionState !== "connected") return null;
+  state.sessioni.delete(entity);
+  root.clearTimeout?.(tessera.timer);
+  try {
+    tessera.video.srcObject = null;
+    const cornice = tessera.video.parentElement;
+    if (cornice) delete cornice.dataset.dmVideo;
+  } catch (_error) {}
+  videoEl.srcObject = flusso;
+  faiPartireIlVideo(videoEl, { conAudio: true }).catch(() => {});
+  chiudiIlNegoziatoDelPopup = tessera.chiudi || null;
+  root.__dmWebRtcPc = tessera.pc;
+  try {
+    root.eval('typeof _dmPc !== "undefined" && (_dmPc = __dmWebRtcPc)');
+  } catch (_error) {}
+  root._dmNativeSubId = tessera.idSottoscrizione ?? null;
+  return tessera.pc;
+}
+
 async function avviaPerIlPopup(entityId, videoEl) {
   const entity = clean(entityId);
   try {
     chiudiIlNegoziatoDelPopup?.();
   } catch (_error) {}
   chiudiIlNegoziatoDelPopup = null;
-  /* E la tessera della stessa telecamera, se stava trasmettendo: il popup si
-   * apre sopra di lei, quindi nessuno la sta guardando — e per una telecamera
-   * che regge un flusso solo, due sono uno di troppo. */
+  /* La tessera della stessa telecamera stava già trasmettendo in WebRTC: il
+   * suo video passa al popup così com'è, senza un negoziato nuovo. È il caso
+   * più veloce che ci sia — il video c'è già — e prima lo si buttava via per
+   * rifarlo da capo, con la telecamera che ne regge uno solo alla volta. */
+  const passato = passaIlVideoDellaTessera(entity, videoEl);
+  if (passato) return passato;
+  /* Altrimenti la tessera si spegne: il popup si apre sopra di lei, quindi
+   * nessuno la sta guardando — e per una telecamera che regge un flusso solo,
+   * due sono uno di troppo. */
   spegniSessione(entity, { pausa: false });
   /* Il tempo e' quello che la strategia ha dato a QUESTA strada, non un numero
    * scritto qui.
@@ -623,6 +693,13 @@ export function installTelecameraWebRtc() {
   installaNelPopup();
   for (const evento of ["dashboardmodern:legacy-ready", "pageshow"])
     root.addEventListener?.(evento, installaNelPopup);
+  /* I server ICE in anticipo: quando il socket è pronto, e a ogni cambio di
+   * pagina (chi va sulle telecamere le apre di lì a poco). Dopo che le
+   * capacità sono arrivate, che dicono chi negozia. */
+  const prepara = () => root.setTimeout?.(() => senzaCadere(preparaLeTelecamere), 1500);
+  for (const evento of ["dashboardmodern:runtime-ready", "dashboardmodern:legacy-ready"])
+    root.addEventListener?.(evento, prepara);
+  quandoSiCambiaPagina(() => senzaCadere(preparaLeTelecamere));
   return true;
 }
 
