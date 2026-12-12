@@ -8773,4 +8773,10 @@ export default Object.freeze({
   "Watches": "निगरानी",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "जब इंटरनेट बंद होता है, घर मॉडेम और यहाँ चुने गए डिवाइस को बंद करके चालू करता है — बंद-चालू करने वाले प्लग, दबाने वाले “रीस्टार्ट” बटन — फिर मॉडेम जाँचता है: अगर वह बंद नहीं हुआ तो उसे फिर से बंद करता है, अगर वह फिर से चालू नहीं हुआ तो चालू होने तक उसे कमांड भेजता रहता है। अगर इंटरनेट वापस नहीं आता, तो चुनी गई बार तक सिर्फ़ मॉडेम के साथ दोबारा कोशिश करता है। यह काम ऐड-ऑन करता है, कोई पेज खुला न हो तब भी।",
   "When off, the home touches nothing: your choices stay written here.": "बंद होने पर घर कुछ नहीं छूता: आपकी पसंद यहाँ लिखी रहती है।",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "यह उन लाइटों पर लागू है जिनका अपना समय नहीं है: «अपना समय» या «केवल हाथ से» वाली लाइटें यह अपने नाम के नीचे दिखाती हैं।",
+  "By hand only": "केवल हाथ से",
+  "Its own times": "अपना समय",
+  "Like the others": "बाकी की तरह",
+  "Switches off": "बंद होती है",
+  "Switches on": "चालू होती है",
 });

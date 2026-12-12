@@ -8760,4 +8760,10 @@ export default Object.freeze({
   "Watches": "감시 대상",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "인터넷이 끊기면 홈은 모뎀과 여기서 선택한 기기 — 껐다 켤 플러그, 누를 “재시작” 버튼 — 를 껐다 켠 다음 모뎀을 확인합니다: 꺼지지 않았으면 다시 끄고, 다시 켜지지 않았으면 켜질 때까지 계속 명령을 보냅니다. 인터넷이 돌아오지 않으면 선택한 횟수까지 모뎀만으로 다시 시도합니다. 페이지를 열어 두지 않아도 애드온이 처리합니다.",
   "When off, the home touches nothing: your choices stay written here.": "꺼져 있으면 홈은 아무것도 건드리지 않습니다: 선택 내용은 여기에 그대로 저장됩니다.",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "자체 일정이 없는 조명에 적용됩니다. «자체 시간» 또는 «수동만»인 조명은 이름 아래에 표시됩니다.",
+  "By hand only": "수동만",
+  "Its own times": "자체 시간",
+  "Like the others": "다른 조명과 같이",
+  "Switches off": "꺼짐",
+  "Switches on": "켜짐",
 });
