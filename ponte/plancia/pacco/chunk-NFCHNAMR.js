@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-7SUZMOYC.js";
+} from "./chunk-Q3N7NJOC.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -1725,19 +1725,19 @@ function laMisuraGiusta(valore, { scala = SCALA_POTENZA, da, lingua = "it-IT", d
   const partenza = scala.indexOf(da ?? scala[0]);
   if (partenza < 0) return { numero: scritto(n, decimaliBase, lingua), unita: da };
   let passo = partenza;
-  let corrente = n;
+  let corrente2 = n;
   let decimali = decimaliBase;
   for (let giro = 0; giro < scala.length; giro += 1) {
-    decimali = passo > partenza ? iDecimaliDellaScala(corrente) : decimaliBase;
-    const tondo = arrotondato(corrente, decimali);
+    decimali = passo > partenza ? iDecimaliDellaScala(corrente2) : decimaliBase;
+    const tondo = arrotondato(corrente2, decimali);
     if (Math.abs(tondo) < IL_SALTO || passo >= scala.length - 1) {
-      corrente = tondo;
+      corrente2 = tondo;
       break;
     }
-    corrente /= IL_SALTO;
+    corrente2 /= IL_SALTO;
     passo += 1;
   }
-  return { numero: scritto(corrente, decimali, lingua), unita: scala[passo] };
+  return { numero: scritto(corrente2, decimali, lingua), unita: scala[passo] };
 }
 function conLUnitaGiusta(valore, opzioni = {}) {
   const misura = laMisuraGiusta(valore, opzioni);
@@ -3006,9 +3006,9 @@ function decoraRigaFormAzione() {
   }
   trigger.title = t("Scegli icona", "Choose icon");
   const serie = azioneDiSerie(type.value);
-  const corrente = clean(input.value);
-  const delCatalogo = azioneDelCatalogo(corrente, type.value);
-  if (delCatalogo !== corrente) input.value = delCatalogo;
+  const corrente2 = clean(input.value);
+  const delCatalogo = azioneDelCatalogo(corrente2, type.value);
+  if (delCatalogo !== corrente2) input.value = delCatalogo;
   if (!input.dataset.dmBeta7Serie) input.dataset.dmBeta7Serie = serie;
   input.classList.add("dm-beta6-qa-icon-value");
   if (type.dataset.dmBeta7IconBound !== "true") {
@@ -4996,8 +4996,8 @@ function vehicleList(stored = []) {
   return array(stored).map((car, index) => {
     const normalizzata = normalizeVehicle(car, index);
     let uid = normalizzata[VEHICLE_KEY_FIELD];
-    for (let numero2 = 2; prese.has(uid); numero2 += 1)
-      uid = `${normalizzata[VEHICLE_KEY_FIELD]}-${numero2}`;
+    for (let numero3 = 2; prese.has(uid); numero3 += 1)
+      uid = `${normalizzata[VEHICLE_KEY_FIELD]}-${numero3}`;
     prese.add(uid);
     return uid === normalizzata[VEHICLE_KEY_FIELD] ? normalizzata : { ...normalizzata, [VEHICLE_KEY_FIELD]: uid };
   });
@@ -5288,8 +5288,8 @@ function oraDeiMinuti(minuti) {
   return `${String(Math.floor(dentro / 60)).padStart(2, "0")}:${String(dentro % 60).padStart(2, "0")}`;
 }
 function prezzoPulito(valore) {
-  const numero2 = Number(String(valore ?? "").replace(",", "."));
-  return Number.isFinite(numero2) && numero2 > 0 ? numero2 : null;
+  const numero3 = Number(String(valore ?? "").replace(",", "."));
+  return Number.isFinite(numero3) && numero3 > 0 ? numero3 : null;
 }
 function normalizzaLeFasce(salvato) {
   const dato = salvato && typeof salvato === "object" && !Array.isArray(salvato) ? salvato : {};
@@ -7487,7 +7487,7 @@ var PESO_IGNOTO = 1e5;
 function pesoDellaScheda(id, arrivo = 0) {
   const voce = SCHEDE[pulito2(id)];
   if (!voce) return PESO_IGNOTO + arrivo;
-  const famigliaIndice = FAMIGLIE.findIndex((riga) => riga.chiave === voce.famiglia);
+  const famigliaIndice = FAMIGLIE.findIndex((riga2) => riga2.chiave === voce.famiglia);
   return (famigliaIndice < 0 ? FAMIGLIE.length : famigliaIndice) * 1e3 + voce.posizione;
 }
 function inOrdine(schede = []) {
@@ -7568,20 +7568,943 @@ function gradoNellaScala(frazione, scala, passo = 1) {
   return Math.round(fermato * 1e3) / 1e3;
 }
 
-// src/core/elenco-dichiarato.js
+// src/core/piu-di-uno.js
 var pulito3 = (valore) => String(valore ?? "").trim();
+function caselleDi(overrides, refs) {
+  const dato = overrides && typeof overrides === "object" ? overrides : {};
+  const fuori = {};
+  for (const ref of refs || []) {
+    const entita = pulito3(dato[ref]);
+    if (entita) fuori[ref] = entita;
+  }
+  return fuori;
+}
+function normalizzaVoce(stored, indice, refs, primo, suoi = []) {
+  const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  const fuori = {
+    id: pulito3(dato.id) || (indice === 0 ? primo : `${primo}-${indice + 1}`),
+    nome: pulito3(dato.nome || dato.name),
+    caselle: caselleDi(dato.caselle, refs)
+  };
+  for (const campo of suoi || []) {
+    if (dato[campo] !== void 0) fuori[campo] = dato[campo];
+  }
+  return fuori;
+}
+function elencoConCorrente(stored, overrides, scelta, refs, primo, suoi = []) {
+  const attuali = caselleDi(overrides, refs);
+  const righe = Array.isArray(stored) ? stored : [];
+  if (!righe.length) {
+    if (!Object.keys(attuali).length) return [];
+    return [{ id: primo, nome: "", caselle: attuali, corrente: true }];
+  }
+  const lista = righe.map((riga2, indice) => normalizzaVoce(riga2, indice, refs, primo, suoi));
+  const quale = lista.some((riga2) => riga2.id === pulito3(scelta)) ? pulito3(scelta) : lista[0].id;
+  return lista.map((riga2) => ({
+    ...riga2,
+    caselle: riga2.id === quale && Object.keys(attuali).length ? attuali : riga2.caselle,
+    corrente: riga2.id === quale
+  }));
+}
+function overridesPerScelto(overrides, scelto, refs) {
+  const dato = overrides && typeof overrides === "object" ? overrides : {};
+  const fuori = { ...dato };
+  const caselle = caselleDi(scelto?.caselle, refs);
+  for (const ref of refs || []) {
+    if (caselle[ref]) fuori[ref] = caselle[ref];
+    else delete fuori[ref];
+  }
+  return fuori;
+}
+function nomeProgressivo(voce, indice = 0, base = "") {
+  const suo = pulito3(voce?.nome);
+  if (suo) return suo;
+  return indice === 0 ? base : `${base} ${indice + 1}`;
+}
+
+// src/core/impianti-termici.js
+var CHIAVE_IMPIANTI = "cd_impianti_termici";
+var TIPI_TERMICI = Object.freeze(["solare", "scaldabagno", "caldaia", "stufa"]);
+var ETICHETTE_TERMICHE = Object.freeze({
+  solare: ["Solare termico", "Solar thermal"],
+  scaldabagno: ["Scaldabagno", "Water heater"],
+  caldaia: ["Caldaia", "Boiler"],
+  stufa: ["Stufa a pellet", "Pellet stove"]
+});
+var TITOLI_TERMICI = Object.freeze({
+  sezione: ["Gestione termica", "Thermal management"],
+  solare: ["Impianto solare termico", "Solar thermal plant"],
+  scaldabagno: ["Scaldabagno elettrico", "Electric water heater"],
+  caldaia: ["Caldaia", "Boiler"],
+  stufa: ["Stufa a pellet", "Pellet stove"]
+});
+var BRICIOLE_TERMICHE = Object.freeze({
+  sezione: ["Solare · Scaldabagno · Caldaia · Stufa", "Solar · Water heater · Boiler · Stove"],
+  solare: [
+    "Circuito primario · Boiler · Ricircolo sanitario",
+    "Primary loop · Tank · Recirculation"
+  ],
+  scaldabagno: ["Acqua calda · Resistenza · Consumo", "Hot water · Element · Consumption"],
+  caldaia: ["Mandata · Ritorno · Pressione", "Flow · Return · Pressure"],
+  stufa: ["Fiamma · Potenza · Pellet", "Flame · Power · Pellet"]
+});
+var NOME_SEZIONE = TITOLI_TERMICI.sezione;
+var BRICIOLA_SEZIONE = BRICIOLE_TERMICHE.sezione;
+var clean10 = (value) => String(value ?? "").trim();
+var vero = (valore) => valore === true || valore === "true" || valore === 1 || valore === "1";
+function normalizzaScelta(stored) {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
+  const scelta = {};
+  let almenoUna = false;
+  for (const tipo of TIPI_TERMICI) {
+    const acceso = vero(stored[tipo]);
+    scelta[tipo] = acceso;
+    if (acceso) almenoUna = true;
+  }
+  return { ...scelta, vuota: !almenoUna };
+}
+function impiantiScelti(stored, indizi = {}) {
+  const scelta = normalizzaScelta(stored);
+  if (scelta) return TIPI_TERMICI.filter((tipo) => scelta[tipo]);
+  const dedotti = TIPI_TERMICI.filter((tipo) => Boolean(indizi[tipo]));
+  return dedotti.length ? dedotti : ["solare"];
+}
+function tabAttiva(scelti, richiesta) {
+  const elenco = Array.isArray(scelti) ? scelti.filter(Boolean) : [];
+  if (!elenco.length) return "";
+  const voluta = clean10(richiesta);
+  return elenco.includes(voluta) ? voluta : elenco[0];
+}
+function servonoLinguette(scelti) {
+  return Array.isArray(scelti) && scelti.length > 1;
+}
+var CHIAVE_CALDAIA = "cd_caldaia";
+var GRUPPO_PELLET = "pellet";
+var CASELLE_CALDAIA = Object.freeze([
+  { campo: "stato", tipo: "acceso" },
+  { campo: "fiamma", tipo: "acceso" },
+  /* L'interruttore che la accende e la spegne (#274).
+   *
+   * «Non permette accensione/spegnimento della caldaia»: la pagina leggeva e
+   * basta. Lo stato dice se la macchina lavora, ma non la comanda — sono due
+   * entita' diverse, e chi ha un `switch` sulla caldaia lo vuole sotto le dita
+   * dove la guarda invece che in un'altra pagina. */
+  { campo: "interruttore", tipo: "acceso" },
+  /* Le elettrovalvole di riciclo (#274).
+   *
+   * «Non mostra le elettrovalvole di riciclo»: sono quelle che smistano
+   * l'acqua fra il riscaldamento e il sanitario, e da come stanno si capisce
+   * dove sta andando il calore — che e' meta' di quello che si viene a
+   * guardare su questa pagina. Due, perche' due sono in un impianto normale. */
+  { campo: "valvola", tipo: "acceso" },
+  { campo: "valvola2", tipo: "acceso" },
+  { campo: "mandata", tipo: "gradi" },
+  { campo: "ritorno", tipo: "gradi" },
+  { campo: "acquaCalda", tipo: "gradi" },
+  { campo: "pressione", tipo: "bar" },
+  { campo: "modulazione", tipo: "percento" },
+  /* Quello che una caldaia a pellet o a legna ha in piu' (#346).
+   *
+   * «Nella sezione caldaia vorrei inserire: temperatura caldaia, temperatura
+   * alta e bassa del boiler, temperatura fumi, comando ventilatore fumi,
+   * ossigeno residuo, livello riempimento pellet, temperatura mandata
+   * calcolata» — da chi ha una Froling PE15 letta con «Froling Connect».
+   *
+   * Non e' un'altra macchina: e' la stessa caldaia, che invece del gas brucia
+   * pellet, e quindi ha una combustione da guardare — i fumi, l'ossigeno che
+   * avanza, il ventilatore che tira — e un serbatoio che si svuota. Le
+   * caselle stanno in coda a quelle di prima, nell'ordine in cui le ha
+   * chieste: chi ha una caldaia a gas non se le trova in mezzo alle sue, e
+   * chi ne ha una a pellet non perde niente di quello che aveva gia'.
+   *
+   * Ognuna e' facoltativa come tutte le altre: quello che non e' mappato non
+   * si disegna. Il ventilatore dei fumi e' l'unico che non sa cos'e' finche'
+   * non lo si legge — su una Froling e' una percentuale di comando, ma c'e'
+   * chi ce l'ha come interruttore — e a dirlo e' la lettura, non chi
+   * configura. */
+  { campo: "temperaturaCaldaia", tipo: "gradi", gruppo: GRUPPO_PELLET },
+  { campo: "boilerAlto", tipo: "gradi", gruppo: GRUPPO_PELLET },
+  { campo: "boilerBasso", tipo: "gradi", gruppo: GRUPPO_PELLET },
+  { campo: "fumi", tipo: "gradi", gruppo: GRUPPO_PELLET },
+  { campo: "ventilatoreFumi", tipo: "percento", gruppo: GRUPPO_PELLET },
+  { campo: "ossigeno", tipo: "percento", gruppo: GRUPPO_PELLET },
+  { campo: "pellet", tipo: "percento", gruppo: GRUPPO_PELLET },
+  /* Il secondo serbatoio (#182).
+   *
+   * «Potresti aggiungere ancora una lettura pellet in %? Ce n'e' una ma la
+   * utilizzo gia'. Attualmente ho messo la seconda lettura pellet nella
+   * cartella ossigeno.» La casella dell'ossigeno faceva da serbatoio, e la
+   * scena la scriveva come ossigeno: un numero giusto sotto il nome sbagliato.
+   *
+   * Sta subito dopo il primo perche' e' la stessa domanda — quanto pellet
+   * resta — fatta a un altro serbatoio: stessa lettura in percentuale o in
+   * chili, stessa soglia sotto cui si ordina. La chiave del primo resta
+   * `pellet`: chi ne ha uno solo non ha niente da migrare. */
+  { campo: "pellet2", tipo: "percento", gruppo: GRUPPO_PELLET },
+  { campo: "mandataCalcolata", tipo: "gradi", gruppo: GRUPPO_PELLET }
+]);
+var PAROLE_ACCESE = [
+  "on|true|1|heat|heating|burning|flame|dhw|attiva|attivo",
+  /* Froling, in inglese. */
+  "ignition|preheating|preparation|fire (?:maintenance|preservation)|burn ?out",
+  /* Froling, in tedesco. */
+  "heizen|anheizen|z(?:u|ue|ü)ndung|vorw(?:a|ae|ä)rmen|vorbereitung",
+  "feuererhaltung|ausbrand",
+  /* Froling, in italiano. */
+  "riscaldamento|accensione|preriscaldamento|preparazione|mantenimento(?: fuoco)?",
+  "fine combustione|combustione finale"
+];
+var PAROLE_SPENTE = [
+  "off|false|0|idle|stand ?by|none|ferma|fermo",
+  /* Froling: caldaia spenta, fuoco spento. */
+  "boiler off|fire off|kessel aus|feuer aus|aus",
+  "caldaia spenta|fuoco spento|spenta|spento|riposo|a riposo"
+];
+var ACCESI = new RegExp(`^(?:${PAROLE_ACCESE.join("|")})$`, "i");
+var SPENTI = new RegExp(`^(?:${PAROLE_SPENTE.join("|")})$`, "i");
+function accesoCaldaia(state5) {
+  const valore = clean10(state5).replace(/[\s_-]+/g, " ");
+  if (ACCESI.test(valore)) return true;
+  if (SPENTI.test(valore)) return false;
+  return null;
+}
+var numero2 = (valore) => {
+  if (valore === null || valore === void 0 || valore === "") return null;
+  const dato = Number(valore);
+  return Number.isFinite(dato) ? dato : null;
+};
+var unitaDi = (stato) => clean10(stato?.attributes?.unit_of_measurement).toLowerCase();
+var DOMINI_INTERRUTTORE = /* @__PURE__ */ new Set(["switch", "binary_sensor", "input_boolean", "light"]);
+function letturaVentilatore(entity, stato) {
+  const id = clean10(entity);
+  if (!id) return null;
+  const dominio2 = id.split(".")[0];
+  const unita2 = unitaDi(stato);
+  const valore = clean10(stato?.state);
+  if (dominio2 === "fan") {
+    const percento = numero2(stato?.attributes?.percentage);
+    return { entity: id, acceso: accesoCaldaia(valore), percento };
+  }
+  const dato = DOMINI_INTERRUTTORE.has(dominio2) ? null : numero2(valore);
+  if (dato === null) return { entity: id, acceso: accesoCaldaia(valore), percento: null };
+  return { entity: id, acceso: dato > 0, percento: unita2 === "%" || !unita2 ? dato : null };
+}
+function letturaPellet(stato) {
+  const valore = numero2(stato?.state);
+  if (unitaDi(stato) === "kg") return { pellet: null, pelletChili: valore };
+  return { pellet: valore, pelletChili: null };
+}
+var PELLET_SCARSO = 15;
+function pelletScarso(percento) {
+  const quota = numero2(percento);
+  return quota === null ? null : quota <= PELLET_SCARSO;
+}
+var USCITE_CALDAIA = Object.freeze(["radiatori", "boiler"]);
+function normalizzaCaldaia(stored) {
+  const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  const fuori = { name: clean10(dato.name) };
+  for (const { campo } of CASELLE_CALDAIA) fuori[campo] = clean10(dato[campo]);
+  const uscita = clean10(dato.uscita).toLowerCase();
+  fuori.uscita = USCITE_CALDAIA.includes(uscita) ? uscita : USCITE_CALDAIA[0];
+  return fuori;
+}
+function normalizzaCaldaie(stored) {
+  const righe = Array.isArray(stored) ? stored : stored && typeof stored === "object" ? [stored] : [];
+  return righe.map((riga2, indice) => ({
+    ...normalizzaCaldaia(riga2),
+    id: clean10(riga2?.id) || `caldaia-${indice + 1}`
+  })).filter((riga2) => CASELLE_CALDAIA.some(({ campo }) => riga2[campo]));
+}
+function entitaDelleCaldaie(stored) {
+  return normalizzaCaldaie(stored).flatMap((riga2) => entitaDellaCaldaia(riga2));
+}
+function lettureCaldaie(stored, states = {}, resolve = (value) => value) {
+  return normalizzaCaldaie(stored).map((riga2) => ({
+    ...letturaCaldaia(riga2, states, resolve),
+    id: riga2.id
+  }));
+}
+function entitaDellaCaldaia(config) {
+  const dato = normalizzaCaldaia(config);
+  return CASELLE_CALDAIA.map(({ campo }) => dato[campo]).filter(Boolean);
+}
+function letturaCaldaia(config, states = {}, resolve = (value) => value) {
+  const dato = normalizzaCaldaia(config);
+  const leggi = (riferimento) => {
+    const chiave = clean10(riferimento);
+    if (!chiave) return null;
+    let entity = chiave;
+    try {
+      entity = clean10(resolve(chiave)) || chiave;
+    } catch (_error) {
+      entity = chiave;
+    }
+    return states?.[entity] || states?.[chiave] || null;
+  };
+  const mandata = numero2(leggi(dato.mandata)?.state);
+  const ritorno = numero2(leggi(dato.ritorno)?.state);
+  const secondoSerbatoio = letturaPellet(leggi(dato.pellet2));
+  const statoEntita = leggi(dato.stato);
+  const fiammaEntita = leggi(dato.fiamma);
+  const fiamma = accesoCaldaia(fiammaEntita?.state);
+  const acceso = accesoCaldaia(statoEntita?.state);
+  const interruttore = accesoCaldaia(leggi(dato.interruttore)?.state);
+  return {
+    name: dato.name,
+    uscita: dato.uscita,
+    /* L'interruttore, per comandarla: l'entita' e il suo stato viaggiano
+     * insieme perche' chi disegna il tasto deve sapere tutte e due — quale
+     * chiamare e come dipingerlo. */
+    interruttore: dato.interruttore,
+    interruttoreAcceso: interruttore,
+    /* Le elettrovalvole, con dentro solo quelle mappate: una valvola che non
+     * c'e' non e' una valvola chiusa. */
+    valvole: [
+      { entity: dato.valvola, acceso: accesoCaldaia(leggi(dato.valvola)?.state) },
+      { entity: dato.valvola2, acceso: accesoCaldaia(leggi(dato.valvola2)?.state) }
+    ].filter((voce) => clean10(voce.entity)),
+    /* Come si chiama quello che sta facendo adesso: e' la lettura che la
+     * pagina non diceva quando c'erano le sonde («non mostra lo stato
+     * standby/in funzione»). In funzione se brucia o se e' accesa; a riposo se
+     * lo sappiamo e non lo e'; niente se nessuno l'ha mappata. */
+    inFunzione: fiamma === true ? true : acceso === true ? true : fiamma === false || acceso === false ? false : null,
+    /* La fiamma accesa e' gia' una caldaia accesa: chi mappa solo il bruciatore
+     * non deve mappare anche uno stato per vedere la sua macchina viva. */
+    acceso: acceso ?? (fiamma === true ? true : fiamma === false ? null : null),
+    fiamma,
+    mandata,
+    ritorno,
+    salto: mandata != null && ritorno != null ? Math.round((mandata - ritorno) * 10) / 10 : null,
+    acquaCalda: numero2(leggi(dato.acquaCalda)?.state),
+    pressione: numero2(leggi(dato.pressione)?.state),
+    modulazione: numero2(leggi(dato.modulazione)?.state),
+    /* La parola che lo stato dice adesso, cosi' com'e'.
+     *
+     * Serve a chi la caldaia la legge da una centralina che parla per fasi e
+     * ne dice una che non conosciamo — «Stoerung», «Selbsttest»: la scena la
+     * scrive invece di dire che nessuno ha mappato niente. */
+    statoTesto: clean10(statoEntita?.state),
+    /* La caldaia a pellet (#346): il corpo, le due sonde dell'accumulo
+     * sanitario, la combustione, il serbatoio e l'obiettivo della centralina.
+     * Ognuna c'e' soltanto se e' mappata. */
+    temperaturaCaldaia: numero2(leggi(dato.temperaturaCaldaia)?.state),
+    boilerAlto: numero2(leggi(dato.boilerAlto)?.state),
+    boilerBasso: numero2(leggi(dato.boilerBasso)?.state),
+    fumi: numero2(leggi(dato.fumi)?.state),
+    ventilatore: letturaVentilatore(dato.ventilatoreFumi, leggi(dato.ventilatoreFumi)),
+    ossigeno: numero2(leggi(dato.ossigeno)?.state),
+    ...letturaPellet(leggi(dato.pellet)),
+    /* Il secondo serbatoio (#182), letto come il primo: in percentuale
+     * riempie il disegno, in chili resta un numero. */
+    pellet2: secondoSerbatoio.pellet,
+    pellet2Chili: secondoSerbatoio.pelletChili,
+    mandataCalcolata: numero2(leggi(dato.mandataCalcolata)?.state)
+  };
+}
+function serbatoiDellaCaldaia(lettura) {
+  return [
+    { campo: "pellet", pellet: lettura?.pellet ?? null, chili: lettura?.pelletChili ?? null },
+    { campo: "pellet2", pellet: lettura?.pellet2 ?? null, chili: lettura?.pellet2Chili ?? null }
+  ].filter((serbatoio) => serbatoio.pellet != null || serbatoio.chili != null).map((serbatoio) => ({ ...serbatoio, scarso: pelletScarso(serbatoio.pellet) === true }));
+}
+var PRESSIONE_MINIMA = 1;
+function verdettoPressione(bar) {
+  const valore = numero2(bar);
+  if (valore === null) return "";
+  if (valore < PRESSIONE_MINIMA) return "bassa";
+  if (valore > 2.5) return "alta";
+  return "buona";
+}
+var CHIAVE_SOLARI = "cd_solari";
+var CHIAVE_SOLARE_SCELTO = "cd_solare_scelto";
+var GRUPPI_DEL_SOLARE = Object.freeze([
+  { id: "pannello", it: "☀️ Pannello", en: "☀️ Panel" },
+  { id: "circuito", it: "🔁 Circuito", en: "🔁 Circuit" },
+  { id: "accumulo", it: "🛢️ Accumulo", en: "🛢️ Tank" },
+  { id: "comandi", it: "🎛️ Comandi", en: "🎛️ Controls" }
+]);
+var ATTESA = Object.freeze({
+  temperatura: ["Sensore di temperatura (sensor, °C)", "Temperature sensor (sensor, °C)"],
+  delta: [
+    "Sensore di temperatura (sensor, °C): pannello meno accumulo",
+    "Temperature sensor (sensor, °C): panel minus tank"
+  ],
+  pressione: ["Sensore di pressione (sensor, bar)", "Pressure sensor (sensor, bar)"],
+  potenza: ["Sensore di potenza (sensor, W)", "Power sensor (sensor, W)"],
+  gira: [
+    "Dice se la pompa gira (binary_sensor o switch): fa scorrere la luce nei tubi",
+    "Tells whether the pump runs (binary_sensor or switch): makes the light flow in the pipes"
+  ],
+  interruttore: [
+    "Interruttore da accendere e spegnere (switch o input_boolean)",
+    "Switch to turn on and off (switch or input_boolean)"
+  ],
+  valvola: [
+    "Valvola (valve) o interruttore (switch); vuota usa valve.chiave_solare_termico",
+    "Valve (valve) or switch (switch); empty uses valve.chiave_solare_termico"
+  ],
+  sicurezza: [
+    "Valvola con posizione (cover): aperta sopra lo zero",
+    "Valve with a position (cover): open above zero"
+  ]
+});
+function riga(ref, gruppo, icona, it, en, attesa, fabbrica = []) {
+  return Object.freeze({
+    ref,
+    gruppo,
+    icona,
+    it,
+    en,
+    aiutoIt: ATTESA[attesa][0],
+    aiutoEn: ATTESA[attesa][1],
+    fabbrica: Object.freeze(fabbrica)
+  });
+}
+var CASELLE_SOLARE = Object.freeze([
+  riga(
+    "dm.boiler_sonda_temperatura_1",
+    "pannello",
+    "☀️",
+    "Pannello solare",
+    "Solar panel",
+    "temperatura",
+    ["Sonda temperatura 1 (°C)", "Sonda pannello solare (°C)", "Solar collector probe (°C)"]
+  ),
+  riga(
+    "dm.boiler_stato_pompa_solare",
+    "circuito",
+    "🔄",
+    "Pompa solare (stato)",
+    "Solar pump (state)",
+    "gira",
+    ["Stato pompa solare", "Pompa solare — se gira", "Solar pump — running"]
+  ),
+  riga("dm.boiler_delta_temperatura", "circuito", "🌡️", "ΔT Solare", "Solar ΔT", "delta", [
+    "Delta temperatura (°C)",
+    "Temperature delta (°C)"
+  ]),
+  riga("dm.boiler_pressione_acqua", "circuito", "💧", "Pressione", "Pressure", "pressione", [
+    "Pressione acqua (bar)",
+    "Water pressure (bar)"
+  ]),
+  riga(
+    "dm.boiler_sonda_temperatura_3",
+    "accumulo",
+    "🔺",
+    "Accumulo alto",
+    "Tank top",
+    "temperatura",
+    ["Sonda temperatura 3 (°C)", "Sonda accumulo alto (°C)", "Tank top probe (°C)"]
+  ),
+  riga(
+    "dm.boiler_sonda_temperatura_2",
+    "accumulo",
+    "🔻",
+    "Accumulo basso",
+    "Tank bottom",
+    "temperatura",
+    ["Sonda temperatura 2 (°C)", "Sonda accumulo basso (°C)", "Tank bottom probe (°C)"]
+  ),
+  riga(
+    "dm.boiler_potenza_resistenza_boiler",
+    "accumulo",
+    "⚡",
+    "Potenza Boiler",
+    "Boiler power",
+    "potenza",
+    ["Potenza resistenza boiler (W)", "Power resistenza boiler (W)", "Boiler heater power (W)"]
+  ),
+  riga("dm.boiler_pompa_solare", "comandi", "🔄", "Pompa solare", "Solar pump", "interruttore", [
+    "Pompa solare (manuale)",
+    "Pompa solare — comando",
+    "Solar pump — command"
+  ]),
+  riga("dm.core_051", "comandi", "🔁", "Ricircolo", "Recirculation", "interruttore", ["Ricircolo"]),
+  riga(
+    "dm.boiler_centralina_solare_termico",
+    "comandi",
+    "⚙️",
+    "Centralina",
+    "Controller",
+    "interruttore",
+    ["Centralina solare termico"]
+  ),
+  riga(
+    "dm.boiler_interruttore_solare_termico",
+    "comandi",
+    "♨️",
+    "Ctrl Solare",
+    "Solar control",
+    "interruttore",
+    ["Interruttore solare termico"]
+  ),
+  riga("dm.boiler_chiave_solare", "comandi", "🎛️", "Chiave solare", "Solar valve", "valvola", [
+    "Valvola solare (chiave)",
+    "Solar valve (key)"
+  ]),
+  riga("dm.boiler_interruttore_boiler", "comandi", "🌊", "Boiler", "Boiler", "interruttore", [
+    "Interruttore boiler"
+  ]),
+  riga("dm.core_050", "comandi", "🌬️", "PdC", "Heat pump", "interruttore", ["PdC"]),
+  riga("dm.core_048", "comandi", "🚀", "Boost", "Boost", "interruttore", ["Boost"]),
+  riga(
+    "dm.boiler_valvola_di_sicurezza",
+    "comandi",
+    "🔒",
+    "V. sicurezza",
+    "Safety valve",
+    "sicurezza",
+    ["Valvola di sicurezza (cover)", "Safety valve (cover)"]
+  )
+]);
+var REFS_SOLARE = Object.freeze(CASELLE_SOLARE.map((riga2) => riga2.ref));
+function caselleSolariDa(overrides) {
+  return caselleDi(overrides, REFS_SOLARE);
+}
+var PRIMO_SOLARE = "solare";
+function impiantiSolari(stored, overrides = {}, scelto = "") {
+  return elencoConCorrente(stored, overrides, scelto, REFS_SOLARE, PRIMO_SOLARE);
+}
+function nomeDelSolare(impianto, indice = 0, parole2 = ["Solare termico", "Solar thermal"]) {
+  return nomeProgressivo(impianto, indice, parole2[0]);
+}
+function overridesPerSolare(overrides, impianto) {
+  return overridesPerScelto(overrides, impianto, REFS_SOLARE);
+}
+var CHIAVE_STUFE = "cd_stufe";
+var CASELLE_STUFA = Object.freeze([
+  { campo: "clima", tipo: "termostato" },
+  { campo: "interruttore", tipo: "acceso" },
+  { campo: "stato", tipo: "fase" },
+  { campo: "temperatura", tipo: "gradi" },
+  { campo: "potenza", tipo: "livello" },
+  { campo: "ventilatore", tipo: "livello" },
+  { campo: "fumi", tipo: "gradi" },
+  { campo: "pellet", tipo: "percento" },
+  { campo: "allarme", tipo: "allarme" }
+]);
+function normalizzaStufa(stored) {
+  const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  const fuori = { name: clean10(dato.name) };
+  for (const { campo } of CASELLE_STUFA) fuori[campo] = clean10(dato[campo]);
+  return fuori;
+}
+function normalizzaStufe(stored) {
+  const righe = Array.isArray(stored) ? stored : stored && typeof stored === "object" ? [stored] : [];
+  return righe.map((riga2, indice) => ({
+    ...normalizzaStufa(riga2),
+    id: clean10(riga2?.id) || `stufa-${indice + 1}`
+  })).filter((riga2) => CASELLE_STUFA.some(({ campo }) => riga2[campo]));
+}
+function entitaDellaStufa(config) {
+  const dato = normalizzaStufa(config);
+  return CASELLE_STUFA.map(({ campo }) => dato[campo]).filter(Boolean);
+}
+function entitaDelleStufe(stored) {
+  return normalizzaStufe(stored).flatMap((riga2) => entitaDellaStufa(riga2));
+}
+var MUTE = /* @__PURE__ */ new Set(["", "unavailable", "unknown", "none", "null"]);
+var muto = (stato) => !stato || MUTE.has(clean10(stato.state).toLowerCase());
+function pareggia(testo) {
+  return clean10(testo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+var FASI_STUFA = Object.freeze({
+  accensione: ["Accensione", "Ignition"],
+  lavoro: ["Lavoro", "Working"],
+  modulazione: ["Modulazione", "Modulating"],
+  pulizia: ["Pulizia braciere", "Brazier cleaning"],
+  spegnimento: ["Spegnimento", "Shutting down"],
+  attesa: ["In attesa", "Standby"],
+  spenta: ["Spenta", "Off"],
+  allarme: ["In allarme", "In alarm"]
+});
+var FASI_RICONOSCIUTE = Object.freeze([
+  [
+    "allarme",
+    new RegExp(
+      [
+        "\\b(?:allarm[ei]|alarm[es]?|alarma|error[ei]?|err|st(?:o|oe)rung|guast[oi]|fault|failure",
+        "|failed|blocc(?:o|ata|ato)|blocked|lock ?out|pellet (?:esaurit[oa]|finit[oa]|finished|empty",
+        "|leer)|(?:firewood|legna) (?:esaurit[oa]|finit[oa]|finished)|no pellets?",
+        "|(?:mancata|fallita) accensione|ignition fail\\w*|door open|porta aperta|t(?:u|ue)r offen",
+        "|troppo alt[ao]|surriscald\\w*|(?:temp|temperature|temperatura) (?:too )?high)\\b|fehler",
+        "|^(?:a|al|e|er|err) ?\\d{1,3}$"
+      ].join("")
+    )
+  ],
+  [null, /\b(?:warning|avviso|wartung|manutenzione|maintenance)\b/],
+  [
+    "spegnimento",
+    new RegExp(
+      [
+        "\\b(?:spegniment\\w*|raffreddament\\w*|shut ?down|shutting down|switch(?:ing)? off",
+        "|turning off|extinguish\\w*|cool(?:ing)?(?: ?down)?|cool fluid|fire stop|final clean\\w*",
+        "|pulizia finale|fine combustione|burn ?out|ausbrand|abschalt\\w*|abk(?:u|ue)hl\\w*",
+        "|ausk(?:u|ue)hl\\w*|erl(?:o|oe)sch\\w*|nachlauf)\\b"
+      ].join("")
+    )
+  ],
+  ["pulizia", /\b(?:pulizia|pulitura|clean\w*)\b|reinigung/],
+  [
+    "accensione",
+    new RegExp(
+      [
+        "\\b(?:accension\\w*|avvio|partenza|preriscald\\w*|preparazion\\w*",
+        "|carica(?:mento)? pellet|carico pellet|fiamma presente|attesa fiamma|stabilizz\\w*",
+        "|controllo fiamma|ignit\\w*|start\\w*|preheat\\w*|pre heat\\w*|fuel\\w*|load\\w*",
+        "|heat ?up|ign test|test fire|fire present|flame (?:light|present)|stabili[sz]\\w*",
+        "|check\\w*|anheiz\\w*|vorheiz\\w*|vorw(?:a|ae)rm\\w*|vorbereit\\w*)\\b",
+        "|z(?:u|ue)nd|anz(?:u|ue)nd"
+      ].join("")
+    )
+  ],
+  ["modulazione", /\b(?:modula\w*|burning mod|regelbetrieb|reduziert\w*)\b/],
+  [
+    "lavoro",
+    new RegExp(
+      [
+        "\\b(?:lavoro|in funzione|funzionament\\w*|riscaldament\\w*|work\\w*|heat|heating",
+        "|burn\\w*|running|power ?\\d|potenza ?\\d|p ?\\d|heizen|heizbetrieb|betrieb|brennt",
+        "|leistung ?\\d|stufe ?\\d|accesa|acceso|on)\\b"
+      ].join("")
+    )
+  ],
+  [
+    "attesa",
+    /\b(?:stand ?by|attesa|in attesa|pronta|pronto|ready|bereit|idle|wait\w*|pausa|pause|sleep|ruhe\w*)\b/
+  ],
+  ["spenta", /\b(?:spent[ao]|off|aus|ausgeschaltet|stop\w*|ferm[ao]|false|disattivat[ao])\b|^0$/]
+]);
+function faseStufa(testo) {
+  const parola = pareggia(testo);
+  if (MUTE.has(parola)) return null;
+  for (const [fase, regola] of FASI_RICONOSCIUTE) if (regola.test(parola)) return fase;
+  const acceso = accesoCaldaia(testo);
+  return acceso === true ? "lavoro" : acceso === false ? "spenta" : null;
+}
+var FASI_COL_FUOCO = /* @__PURE__ */ new Set(["accensione", "lavoro", "modulazione", "pulizia"]);
+function faseDalTermostato(stato) {
+  if (muto(stato)) return null;
+  const azione = clean10(stato.attributes?.hvac_action).toLowerCase();
+  if (azione === "heating") return "lavoro";
+  if (azione === "preheating") return "accensione";
+  if (azione === "idle") return "attesa";
+  if (azione === "off" || clean10(stato.state).toLowerCase() === "off") return "spenta";
+  return null;
+}
+var DOMINI_COMANDABILI = /* @__PURE__ */ new Set(["climate", "switch", "input_boolean", "light", "fan"]);
+var PALLINI_MASSIMI = 10;
+var arrotonda = (valore) => Math.round(valore * 1e3) / 1e3;
+function pallinoDelNumero({ min, passo, quanti, contaDalValore }, valore) {
+  if (valore === null || valore === void 0 || !quanti) return null;
+  return contaDalValore ? Math.round(valore) : Math.round((valore - min) / passo) + 1;
+}
+function conLeScelte(livello) {
+  const quanti = livello.opzioni.length;
+  const indice = livello.opzioni.indexOf(livello.valore);
+  return {
+    ...livello,
+    quanti: quanti >= 2 && quanti <= PALLINI_MASSIMI ? quanti : null,
+    livello: indice >= 0 ? indice + 1 : null
+  };
+}
+function livelloDa(entity, stato) {
+  const id = clean10(entity);
+  if (!id) return null;
+  const dominio2 = id.split(".")[0];
+  const attributi = stato?.attributes || {};
+  const disponibile = !muto(stato);
+  const base = { entity: id, dominio: dominio2, disponibile };
+  if (dominio2 === "number" || dominio2 === "input_number") {
+    const min = numero2(attributi.min) ?? 1;
+    const max = numero2(attributi.max) ?? 5;
+    const passo = numero2(attributi.step) > 0 ? numero2(attributi.step) : 1;
+    const valore2 = disponibile ? numero2(stato.state) : null;
+    const contaDalValore = passo === 1 && min >= 0 && min <= 1 && max <= PALLINI_MASSIMI;
+    const posti = Math.round((max - min) / passo) + 1;
+    const quanti = contaDalValore ? max : posti >= 2 && posti <= PALLINI_MASSIMI ? posti : null;
+    const numerico = { ...base, modo: "numero", valore: valore2, min, max, passo, quanti, contaDalValore };
+    return { ...numerico, livello: pallinoDelNumero(numerico, valore2) };
+  }
+  if (dominio2 === "select" || dominio2 === "input_select") {
+    const opzioni = (Array.isArray(attributi.options) ? attributi.options : []).map(clean10).filter(Boolean);
+    const valore2 = disponibile ? clean10(stato.state) : null;
+    return conLeScelte({ ...base, modo: "scelta", valore: valore2, opzioni });
+  }
+  if (dominio2 === "fan") {
+    const acceso = disponibile ? accesoCaldaia(stato.state) : null;
+    const percento = numero2(attributi.percentage);
+    const passo = numero2(attributi.percentage_step) > 0 ? numero2(attributi.percentage_step) : numero2(attributi.speed_count) > 0 ? 100 / numero2(attributi.speed_count) : null;
+    if (percento !== null || passo !== null) {
+      const scatto = passo ?? 20;
+      const quanti = Math.round(100 / scatto);
+      const valore2 = disponibile ? acceso === false ? 0 : percento : null;
+      return {
+        ...base,
+        modo: "percento",
+        valore: valore2,
+        min: 0,
+        max: 100,
+        passo: scatto,
+        acceso,
+        quanti: quanti >= 2 && quanti <= PALLINI_MASSIMI ? quanti : null,
+        livello: valore2 === null ? null : Math.round(valore2 / scatto)
+      };
+    }
+    const preset = (Array.isArray(attributi.preset_modes) ? attributi.preset_modes : []).map(clean10).filter(Boolean);
+    if (preset.length)
+      return conLeScelte({
+        ...base,
+        modo: "preset",
+        valore: disponibile ? clean10(attributi.preset_mode) || null : null,
+        opzioni: preset,
+        acceso
+      });
+    return { ...base, modo: "interruttore", valore: null, acceso, quanti: null, livello: null };
+  }
+  const valore = disponibile ? numero2(stato.state) ?? clean10(stato.state) : null;
+  return { ...base, modo: "lettura", valore, quanti: null, livello: null };
+}
+function livelloDaiModi(entity, stato) {
+  const id = clean10(entity);
+  const modi = stato?.attributes?.fan_modes;
+  if (!id || !Array.isArray(modi)) return null;
+  const opzioni = modi.map(clean10).filter(Boolean);
+  if (!opzioni.length) return null;
+  const disponibile = !muto(stato);
+  return conLeScelte({
+    entity: id,
+    dominio: "climate",
+    disponibile,
+    modo: "modi",
+    valore: disponibile ? clean10(stato.attributes?.fan_mode) || null : null,
+    opzioni
+  });
+}
+function livelloConValore(livello, valore) {
+  if (!livello) return livello;
+  if (livello.modo === "numero")
+    return { ...livello, valore, livello: pallinoDelNumero(livello, valore) };
+  if (livello.modo === "percento")
+    return {
+      ...livello,
+      valore,
+      acceso: valore > 0,
+      livello: valore === null ? null : Math.round(valore / livello.passo)
+    };
+  if (livello.modo === "scelta" || livello.modo === "preset" || livello.modo === "modi")
+    return conLeScelte({ ...livello, valore });
+  if (livello.modo === "interruttore") return { ...livello, acceso: valore === "on" };
+  return livello;
+}
+function prossimoLivello(livello, verso) {
+  const direzione = Math.sign(Number(verso) || 0);
+  if (!livello || !direzione || livello.disponibile === false) return null;
+  if (livello.modo === "numero") {
+    const { valore, min, max, passo } = livello;
+    if (valore === null || valore === void 0) return null;
+    const grezzo = min + Math.round((valore + direzione * passo - min) / passo) * passo;
+    const prossimo = arrotonda(Math.min(max, Math.max(min, grezzo)));
+    return prossimo === valore ? null : prossimo;
+  }
+  if (livello.modo === "percento") {
+    const valore = livello.valore ?? 0;
+    const grezzo = Math.round((valore + direzione * livello.passo) / livello.passo) * livello.passo;
+    const prossimo = Math.round(Math.min(100, Math.max(0, grezzo)));
+    return prossimo === Math.round(valore) ? null : prossimo;
+  }
+  if (livello.modo === "scelta" || livello.modo === "preset" || livello.modo === "modi") {
+    const opzioni = livello.opzioni || [];
+    if (!opzioni.length) return null;
+    const indice = opzioni.indexOf(livello.valore);
+    if (indice < 0) return direzione > 0 ? opzioni[0] : null;
+    const prossimo = Math.min(opzioni.length - 1, Math.max(0, indice + direzione));
+    return prossimo === indice ? null : opzioni[prossimo];
+  }
+  if (livello.modo === "interruttore") {
+    if (direzione > 0) return livello.acceso === true ? null : "on";
+    return livello.acceso === false ? null : "off";
+  }
+  return null;
+}
+function comandoLivello(livello, verso) {
+  const prossimo = prossimoLivello(livello, verso);
+  if (prossimo === null) return null;
+  const entity_id = livello.entity;
+  if (livello.modo === "numero")
+    return { domain: livello.dominio, service: "set_value", data: { entity_id, value: prossimo } };
+  if (livello.modo === "scelta")
+    return {
+      domain: livello.dominio,
+      service: "select_option",
+      data: { entity_id, option: prossimo }
+    };
+  if (livello.modo === "percento")
+    return { domain: "fan", service: "set_percentage", data: { entity_id, percentage: prossimo } };
+  if (livello.modo === "preset")
+    return {
+      domain: "fan",
+      service: "set_preset_mode",
+      data: { entity_id, preset_mode: prossimo }
+    };
+  if (livello.modo === "modi")
+    return { domain: "climate", service: "set_fan_mode", data: { entity_id, fan_mode: prossimo } };
+  if (livello.modo === "interruttore")
+    return {
+      domain: livello.dominio,
+      service: prossimo === "on" ? "turn_on" : "turn_off",
+      data: { entity_id }
+    };
+  return null;
+}
+var PASSO_STUFA = PASSO_DEL_CLIMA;
+function prossimoObiettivo(lettura, verso) {
+  const direzione = Math.sign(Number(verso) || 0);
+  const ora = numero2(lettura?.obiettivo);
+  if (!direzione || ora === null || !Array.isArray(lettura?.scala)) return null;
+  const [min, max] = lettura.scala;
+  const passo = numero2(lettura.passoObiettivo) > 0 ? numero2(lettura.passoObiettivo) : PASSO_STUFA;
+  const grezzo = min + Math.round((ora + direzione * passo - min) / passo) * passo;
+  const prossimo = arrotonda(Math.min(max, Math.max(min, grezzo)));
+  return prossimo === ora ? null : prossimo;
+}
+function comandoObiettivo(lettura, verso) {
+  const temperatura = prossimoObiettivo(lettura, verso);
+  if (temperatura === null || !clean10(lettura?.clima)) return null;
+  return {
+    domain: "climate",
+    service: "set_temperature",
+    data: { entity_id: clean10(lettura.clima), temperature: temperatura }
+  };
+}
+function comandoAccensione(lettura, accendi) {
+  const clima = clean10(lettura?.clima);
+  if (clima) {
+    const modi = (Array.isArray(lettura.modiClima) ? lettura.modiClima : []).map(clean10).filter(Boolean);
+    const modo = accendi ? modi.includes("heat") ? "heat" : modi.find((voce) => voce !== "off") || "heat" : "off";
+    return {
+      domain: "climate",
+      service: "set_hvac_mode",
+      data: { entity_id: clima, hvac_mode: modo }
+    };
+  }
+  const interruttore = clean10(lettura?.interruttore);
+  const dominio2 = interruttore.split(".")[0];
+  if (!interruttore || !DOMINI_COMANDABILI.has(dominio2)) return null;
+  return {
+    domain: dominio2,
+    service: accendi ? "turn_on" : "turn_off",
+    data: { entity_id: interruttore }
+  };
+}
+var NESSUN_ALLARME = new RegExp(
+  [
+    "^(?:|0|ok|okay|none|no|nessun[oa]?|nessun allarme|nessun errore|no alarms?|no errors?",
+    "|no faults?|keine?|kein alarm|keine st(?:o|oe)rung|kein fehler|normale?|off|false",
+    "|unknown|unavailable|null|assente|tutto ok|all ok)$"
+  ].join("")
+);
+function allarmeDellaStufa(entity, stato) {
+  const id = clean10(entity);
+  if (!id) return null;
+  const valore = clean10(stato?.state);
+  if (DOMINI_INTERRUTTORE.has(id.split(".")[0]))
+    return { entity: id, attivo: accesoCaldaia(valore) === true, testo: "" };
+  if (NESSUN_ALLARME.test(pareggia(valore))) return { entity: id, attivo: false, testo: "" };
+  return { entity: id, attivo: true, testo: valore };
+}
+function pelletDellaStufa(entity, stato) {
+  const id = clean10(entity);
+  if (!id) return { pellet: null, pelletChili: null, pelletScarso: null, pelletAvviso: false };
+  if (DOMINI_INTERRUTTORE.has(id.split(".")[0]))
+    return {
+      pellet: null,
+      pelletChili: null,
+      pelletScarso: accesoCaldaia(stato?.state),
+      pelletAvviso: true
+    };
+  const { pellet, pelletChili } = letturaPellet(stato);
+  return { pellet, pelletChili, pelletScarso: pelletScarso(pellet), pelletAvviso: false };
+}
+function letturaStufa(config, states = {}, resolve = (value) => value) {
+  const dato = normalizzaStufa(config);
+  const leggi = (riferimento) => {
+    const chiave = clean10(riferimento);
+    if (!chiave) return null;
+    let entity = chiave;
+    try {
+      entity = clean10(resolve(chiave)) || chiave;
+    } catch (_error) {
+      entity = chiave;
+    }
+    return states?.[entity] || states?.[chiave] || null;
+  };
+  const clima = leggi(dato.clima);
+  const attributi = clima?.attributes || {};
+  const climaVivo = Boolean(dato.clima) && !muto(clima);
+  const statoEntita = leggi(dato.stato);
+  const statoTesto = muto(statoEntita) ? "" : clean10(statoEntita.state);
+  const fase = statoTesto ? faseStufa(statoTesto) : faseDalTermostato(clima);
+  const interruttore = leggi(dato.interruttore);
+  const acceso = climaVivo ? clean10(clima.state).toLowerCase() !== "off" : dato.interruttore && !muto(interruttore) ? accesoCaldaia(interruttore.state) : fase === "spenta" ? false : fase && fase !== "allarme" ? true : null;
+  const allarmeEntita = allarmeDellaStufa(dato.allarme, leggi(dato.allarme));
+  return {
+    name: dato.name,
+    clima: dato.clima,
+    interruttore: dato.interruttore,
+    /* L'entita' che accende e spegne: il termostato se c'e', l'interruttore
+     * se no. Viaggia con la lettura perche' chi disegna il tasto deve sapere
+     * quale chiamare. */
+    comando: dato.clima || (DOMINI_COMANDABILI.has(dato.interruttore.split(".")[0]) ? dato.interruttore : ""),
+    modiClima: Array.isArray(attributi.hvac_modes) ? attributi.hvac_modes.map(clean10) : [],
+    acceso,
+    fase,
+    statoTesto,
+    /* Il fuoco dietro il vetro: c'e' nelle fasi in cui la stufa brucia, e
+     * quando la fase non si sa lo dice l'acceso — come l'oblo' della caldaia
+     * per chi ha mappato solo lo stato. Nello spegnimento resta la brace. */
+    brucia: fase ? FASI_COL_FUOCO.has(fase) : acceso === true,
+    brace: fase === "spegnimento",
+    temperatura: numero2(leggi(dato.temperatura)?.state) ?? (climaVivo ? numero2(attributi.current_temperature) : null),
+    obiettivo: climaVivo ? numero2(attributi.temperature) : null,
+    scala: scalaDellUnita(attributi),
+    passoObiettivo: passoDelClima(attributi),
+    potenza: livelloDa(dato.potenza, leggi(dato.potenza)),
+    /* Il ventilatore e' la sua entita' se c'e'; altrimenti i modi del
+     * termostato, se ne ha. */
+    ventilatore: dato.ventilatore ? livelloDa(dato.ventilatore, leggi(dato.ventilatore)) : livelloDaiModi(dato.clima, clima),
+    fumi: numero2(leggi(dato.fumi)?.state),
+    ...pelletDellaStufa(dato.pellet, leggi(dato.pellet)),
+    /* L'allarme e' quello del suo sensore, o la fase quando la fase e' un
+     * allarme: «Allarme pellet esaurito» scritto come stato e' un allarme anche
+     * se nessuno ha mappato la casella apposta. */
+    allarme: {
+      attivo: allarmeEntita?.attivo === true || fase === "allarme",
+      testo: allarmeEntita?.attivo && allarmeEntita.testo || (fase === "allarme" ? statoTesto : "")
+    }
+  };
+}
+function lettureStufe(stored, states = {}, resolve = (value) => value) {
+  return normalizzaStufe(stored).map((riga2) => ({
+    ...letturaStufa(riga2, states, resolve),
+    id: riga2.id
+  }));
+}
+
+// src/core/elenco-dichiarato.js
+var pulito4 = (valore) => String(valore ?? "").trim();
 function rigaPulita(voce, inPiu = []) {
   if (!voce || typeof voce !== "object") return null;
-  const entity = pulito3(voce.entity);
-  const name = pulito3(voce.name);
-  const icon = pulito3(voce.icon);
+  const entity = pulito4(voce.entity);
+  const name = pulito4(voce.name);
+  const icon = pulito4(voce.icon);
   if (!entity && !name) return null;
-  const riga = { entity, name, icon };
+  const riga2 = { entity, name, icon };
   for (const campo of Array.isArray(inPiu) ? inPiu : [])
-    if (voce[campo] !== void 0 && voce[campo] !== null) riga[campo] = voce[campo];
+    if (voce[campo] !== void 0 && voce[campo] !== null) riga2[campo] = voce[campo];
   const immagine = immaginePulita(voce.immagine);
-  if (immagine) riga.immagine = immagine;
-  return riga;
+  if (immagine) riga2.immagine = immagine;
+  return riga2;
 }
 function righeDichiarate(stored, inPiu = []) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
@@ -7589,17 +8512,17 @@ function righeDichiarate(stored, inPiu = []) {
   const viste = /* @__PURE__ */ new Set();
   const righe = [];
   for (const voce of dato.righe) {
-    const riga = rigaPulita(voce, inPiu);
-    if (!riga) continue;
-    if (riga.entity && viste.has(riga.entity)) continue;
-    if (riga.entity) viste.add(riga.entity);
-    righe.push(riga);
+    const riga2 = rigaPulita(voce, inPiu);
+    if (!riga2) continue;
+    if (riga2.entity && viste.has(riga2.entity)) continue;
+    if (riga2.entity) viste.add(riga2.entity);
+    righe.push(riga2);
   }
   return righe;
 }
-function conLaRiga(config, indice, riga, inPiu = []) {
+function conLaRiga(config, indice, riga2, inPiu = []) {
   const righe = [...righeDichiarate(config, inPiu) || []];
-  const pulita = rigaPulita(riga, inPiu) || { entity: "", name: "", icon: "" };
+  const pulita = rigaPulita(riga2, inPiu) || { entity: "", name: "", icon: "" };
   if (indice >= 0 && indice < righe.length) righe[indice] = pulita;
   else righe.push(pulita);
   return { ...config && typeof config === "object" ? config : {}, righe };
@@ -7617,29 +8540,29 @@ function conLeRighe(config, aggiunte, inPiu = []) {
 }
 
 // src/core/l-esclusione-del-varco.js
-var pulito4 = (valore) => String(valore ?? "").trim();
+var pulito5 = (valore) => String(valore ?? "").trim();
 var CAMPO_ESCLUSIONE = "esclusione";
 var DOMINI = Object.freeze(["switch.", "input_boolean."]);
 function puoEscludere(entity) {
-  const id = pulito4(entity);
+  const id = pulito5(entity);
   return DOMINI.some((dominio2) => id.startsWith(dominio2)) && id.split(".")[1]?.length > 0;
 }
 var PAROLE2 = Object.freeze(["bypass", "esclusione", "escludi", "escluso"]);
 var PAROLA_DEL_DISPOSITIVO = /(^|[^a-z0-9])(bypass|bypassed|exclude|excluded|esclusione|escludi|escluso|esclusa)($|[^a-z0-9])/i;
 function esclusioneDelDispositivo(entity, states = {}, dispositivi = null) {
-  const id = pulito4(entity);
-  const suo = pulito4(dispositivi?.[id]);
+  const id = pulito5(entity);
+  const suo = pulito5(dispositivi?.[id]);
   if (!id || !suo) return "";
   const trovati = Object.keys(states || {}).filter((quale) => {
     if (quale === id || !puoEscludere(quale)) return false;
-    if (pulito4(dispositivi?.[quale]) !== suo) return false;
-    const nome = pulito4(states?.[quale]?.attributes?.friendly_name);
+    if (pulito5(dispositivi?.[quale]) !== suo) return false;
+    const nome = pulito5(states?.[quale]?.attributes?.friendly_name);
     return PAROLA_DEL_DISPOSITIVO.test(quale.split(".")[1]) || PAROLA_DEL_DISPOSITIVO.test(nome);
   });
   return trovati.length === 1 ? trovati[0] : "";
 }
 function esclusioneProposta(entity, states = {}, dispositivi = null) {
-  const id = pulito4(entity);
+  const id = pulito5(entity);
   const oggetto = id.split(".")[1] || "";
   if (!oggetto) return "";
   const dalDispositivo = esclusioneDelDispositivo(id, states, dispositivi);
@@ -7654,7 +8577,7 @@ function esclusioneProposta(entity, states = {}, dispositivi = null) {
 }
 var NESSUNA_ESCLUSIONE = "-";
 function lInterruttoreDelVarco(entity, scritto2, states = {}, dispositivi = null) {
-  const mano = pulito4(scritto2);
+  const mano = pulito5(scritto2);
   if (mano === NESSUNA_ESCLUSIONE) return { interruttore: "", trovato: false };
   if (mano) return { interruttore: mano, trovato: false };
   const trovato = esclusioneProposta(entity, states, dispositivi);
@@ -7662,16 +8585,16 @@ function lInterruttoreDelVarco(entity, scritto2, states = {}, dispositivi = null
 }
 var MUTI = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 function comeStaLEsclusione(interruttore, states = {}) {
-  const id = pulito4(interruttore);
+  const id = pulito5(interruttore);
   if (!puoEscludere(id)) return "";
-  const grezzo = pulito4(states?.[id]?.state).toLowerCase();
+  const grezzo = pulito5(states?.[id]?.state).toLowerCase();
   if (MUTI.has(grezzo)) return "";
   if (grezzo === "on" || grezzo === "true") return "escluso";
   if (grezzo === "off" || grezzo === "false") return "sorvegliato";
   return "";
 }
 function ilComandoDellEsclusione(interruttore, states = {}) {
-  const id = pulito4(interruttore);
+  const id = pulito5(interruttore);
   const come = comeStaLEsclusione(id, states);
   if (!come) return null;
   return {
@@ -7683,40 +8606,40 @@ function ilComandoDellEsclusione(interruttore, states = {}) {
 var DURA_LA_DOMANDA_DELLO_SCUDO = 4e3;
 var DURA_L_ANNULLA_DELLO_SCUDO = 5e3;
 var DURA_L_ERRORE_DELLO_SCUDO = 9e3;
-function laMossaDelloScudo(riga, states = {}, siComanda2 = () => true) {
-  const interruttore = pulito4(riga?.esclusione);
+function laMossaDelloScudo(riga2, states = {}, siComanda2 = () => true) {
+  const interruttore = pulito5(riga2?.esclusione);
   const comando = ilComandoDellEsclusione(interruttore, states);
   if (!comando) return { mossa: "niente", comando: null };
-  if (!siComanda2(interruttore) || !siComanda2(pulito4(riga?.entity)))
+  if (!siComanda2(interruttore) || !siComanda2(pulito5(riga2?.entity)))
     return { mossa: "bloccato", comando: null };
   return { mossa: comando.service === "turn_on" ? "chiedi" : "manda", comando };
 }
 function contoDelleEsclusioni(righe = []) {
   const escluse = (Array.isArray(righe) ? righe : []).filter(
-    (riga) => pulito4(riga?.esclusione) && riga?.escluso === "escluso"
+    (riga2) => pulito5(riga2?.esclusione) && riga2?.escluso === "escluso"
   );
   return {
     esclusi: escluse.length,
-    nomi: escluse.map((riga) => pulito4(riga?.name)).filter(Boolean)
+    nomi: escluse.map((riga2) => pulito5(riga2?.name)).filter(Boolean)
   };
 }
 
 // src/core/varchi-in-configurazione.js
-var clean10 = (value) => String(value ?? "").trim();
+var clean11 = (value) => String(value ?? "").trim();
 var CLASSI_DEL_VARCO = Object.freeze(["door", "window", "opening", "garage_door"]);
 function eUnVarco(entity, stato) {
-  const id = clean10(entity);
+  const id = clean11(entity);
   if (!id.startsWith("binary_sensor.")) return false;
-  return CLASSI_DEL_VARCO.includes(clean10(stato?.attributes?.device_class));
+  return CLASSI_DEL_VARCO.includes(clean11(stato?.attributes?.device_class));
 }
 var MUTI2 = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 function comeStaIlVarco(entity, stato, invertiti) {
-  const grezzo = clean10(stato?.state).toLowerCase();
+  const grezzo = clean11(stato?.state).toLowerCase();
   if (MUTI2.has(grezzo)) return "";
   const acceso = grezzo === "on" || grezzo === "open" || grezzo === "true";
   const chiuso = grezzo === "off" || grezzo === "closed" || grezzo === "false";
   if (!acceso && !chiuso) return "";
-  const aperta = apertaSecondoVerso(acceso, invertiti?.has?.(clean10(entity)) === true);
+  const aperta = apertaSecondoVerso(acceso, invertiti?.has?.(clean11(entity)) === true);
   return aperta ? "aperto" : "chiuso";
 }
 function contaIVarchi(entities = [], states = {}, invertiti) {
@@ -7724,7 +8647,7 @@ function contaIVarchi(entities = [], states = {}, invertiti) {
   let chiusi = 0;
   let muti = 0;
   for (const entity of entities) {
-    const stato = states?.[clean10(entity)];
+    const stato = states?.[clean11(entity)];
     if (!eUnVarco(entity, stato)) continue;
     const come = comeStaIlVarco(entity, stato, invertiti);
     if (come === "aperto") aperti += 1;
@@ -7735,19 +8658,19 @@ function contaIVarchi(entities = [], states = {}, invertiti) {
 }
 
 // src/core/varchi-di-casa.js
-var clean11 = (valore) => String(valore ?? "").trim();
+var clean12 = (valore) => String(valore ?? "").trim();
 var CHIAVE_VARCHI = "cd_varchi";
 var CAMPO_TIPO = "tipo";
 var TIPI_DEL_VARCO = Object.freeze(["porta", "finestra"]);
 var CAMPI_IN_PIU = Object.freeze([CAMPO_ESCLUSIONE, CAMPO_TIPO]);
 function tipoDelVarco({ entity, classe: classe2, tipo } = {}, finestre = null) {
-  const scritto2 = clean11(tipo);
+  const scritto2 = clean12(tipo);
   if (TIPI_DEL_VARCO.includes(scritto2)) return scritto2;
-  if (finestre?.has?.(clean11(entity))) return "finestra";
-  return clean11(classe2) === "window" ? "finestra" : "porta";
+  if (finestre?.has?.(clean12(entity))) return "finestra";
+  return clean12(classe2) === "window" ? "finestra" : "porta";
 }
 function eUnContatto(entity) {
-  return clean11(entity).startsWith("binary_sensor.");
+  return clean12(entity).startsWith("binary_sensor.");
 }
 var DISEGNI = Object.freeze({
   door: "door",
@@ -7756,17 +8679,17 @@ var DISEGNI = Object.freeze({
   opening: "doorway"
 });
 function disegnoDelVarco(classe2) {
-  return DISEGNI[clean11(classe2)] || "door";
+  return DISEGNI[clean12(classe2)] || "door";
 }
 function normalizzaVarchi(stored) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const elenco = (valori) => (Array.isArray(valori) ? valori : []).map(clean11).filter((entity) => entity.includes(".")).filter((entity, indice, tutti) => tutti.indexOf(entity) === indice);
+  const elenco = (valori) => (Array.isArray(valori) ? valori : []).map(clean12).filter((entity) => entity.includes(".")).filter((entity, indice, tutti) => tutti.indexOf(entity) === indice);
   const nomi = {};
   for (const [entity, nome] of Object.entries(
     dato.nomi && typeof dato.nomi === "object" ? dato.nomi : {}
   )) {
-    const id = clean11(entity);
-    const scritto2 = clean11(nome);
+    const id = clean12(entity);
+    const scritto2 = clean12(nome);
     if (id.includes(".") && scritto2) nomi[id] = scritto2;
   }
   return { escluse: elenco(dato.escluse), aggiunte: elenco(dato.aggiunte), nomi };
@@ -7775,7 +8698,7 @@ function contattiDichiaratiNelleFinestre(righe) {
   const presi = [];
   for (const item of Array.isArray(righe) ? righe : [])
     for (const entity of [contactEntity(item), inferriataEntity(item)]) {
-      const id = clean11(entity);
+      const id = clean12(entity);
       if (id.includes(".")) presi.push(id);
     }
   return [...new Set(presi)];
@@ -7798,17 +8721,17 @@ function varchiDaImportare(states = {}, config, nomeDi = (entity) => entity) {
     if (!aggiunto && !eUnVarco(entity, stato)) continue;
     righe.push({
       entity,
-      name: scelte.nomi[entity] || clean11(nomeDi(entity)) || entity,
-      icon: disegnoDelVarco(clean11(stato?.attributes?.device_class) || "door")
+      name: scelte.nomi[entity] || clean12(nomeDi(entity)) || entity,
+      icon: disegnoDelVarco(clean12(stato?.attributes?.device_class) || "door")
     });
   }
   return righe.sort((a, b) => a.name.localeCompare(b.name));
 }
 function eUnVarcoDiCasa(entity, stato, config) {
-  const id = clean11(entity);
+  const id = clean12(entity);
   if (!id) return false;
   const dichiarate = righeDichiarate(config, CAMPI_IN_PIU);
-  if (dichiarate) return dichiarate.some((riga) => riga.entity === id);
+  if (dichiarate) return dichiarate.some((riga2) => riga2.entity === id);
   const scelte = normalizzaVarchi(config);
   if (scelte.escluse.includes(id)) return false;
   if (scelte.aggiunte.includes(id)) return id.includes(".");
@@ -7816,13 +8739,13 @@ function eUnVarcoDiCasa(entity, stato, config) {
 }
 function varchiConfigurati(states = {}, config) {
   const dichiarate = righeDichiarate(config, CAMPI_IN_PIU);
-  if (dichiarate) return dichiarate.some((riga) => riga.entity);
+  if (dichiarate) return dichiarate.some((riga2) => riga2.entity);
   return Object.entries(states || {}).some(
     ([entity, stato]) => eUnVarcoDiCasa(entity, stato, config)
   );
 }
 function istanteDelCambio(stato) {
-  const quando = Date.parse(clean11(stato?.last_changed) || clean11(stato?.last_updated) || "");
+  const quando = Date.parse(clean12(stato?.last_changed) || clean12(stato?.last_updated) || "");
   return Number.isFinite(quando) ? quando : null;
 }
 function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entity, finestre = null, dispositivi = null) {
@@ -7830,7 +8753,7 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
   const scelte = normalizzaVarchi(config);
   const letta = (entity, nome, icona, esclusione, tipoScritto = "") => {
     const stato = states?.[entity];
-    const classe2 = clean11(stato?.attributes?.device_class) || "door";
+    const classe2 = clean12(stato?.attributes?.device_class) || "door";
     const { interruttore, trovato } = lInterruttoreDelVarco(
       entity,
       esclusione,
@@ -7839,13 +8762,13 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
     );
     return {
       entity,
-      name: clean11(nome) || clean11(nomeDi(entity)) || entity,
+      name: clean12(nome) || clean12(nomeDi(entity)) || entity,
       classe: classe2,
-      glifo: clean11(icona) || disegnoDelVarco(classe2),
+      glifo: clean12(icona) || disegnoDelVarco(classe2),
       /* Porta o finestra (#162), e se lo ha detto qualcuno o lo si e' dedotto:
        * la scheda mostra la differenza, la fascia sotto il meteo usa il primo. */
       tipo: tipoDelVarco({ entity, classe: classe2, tipo: tipoScritto }, finestre),
-      tipoScritto: TIPI_DEL_VARCO.includes(clean11(tipoScritto)) ? clean11(tipoScritto) : "",
+      tipoScritto: TIPI_DEL_VARCO.includes(clean12(tipoScritto)) ? clean12(tipoScritto) : "",
       stato: comeStaIlVarco(entity, stato, invertiti),
       /* Escluso dall'antifurto, o no (#136). Sono due campi e non uno perche'
        * sono due domande diverse: `esclusione` dice se questo varco si PUO'
@@ -7869,19 +8792,19 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
     /* Una riga cominciata e non finita — c'e' il nome, manca l'entita' — sta
      * nella scheda e lo dice, ma sulla pagina non ci va: non c'e' niente da
      * mostrare, e nel conto degli aperti sarebbe un muto inventato. */
-    dichiarate.filter((riga) => riga.entity).map(
-      (riga) => letta(riga.entity, riga.name, riga.icon, riga[CAMPO_ESCLUSIONE], riga[CAMPO_TIPO])
+    dichiarate.filter((riga2) => riga2.entity).map(
+      (riga2) => letta(riga2.entity, riga2.name, riga2.icon, riga2[CAMPO_ESCLUSIONE], riga2[CAMPO_TIPO])
     )
   ) : Object.entries(states || {}).filter(([entity, stato]) => eUnVarcoDiCasa(entity, stato, config)).map(([entity]) => letta(entity, scelte.nomi[entity], ""));
-  const peso = (riga) => riga.stato === "aperto" ? 0 : riga.stato === "" ? 1 : 2;
+  const peso = (riga2) => riga2.stato === "aperto" ? 0 : riga2.stato === "" ? 1 : 2;
   return righe.sort((a, b) => peso(a) - peso(b) || a.name.localeCompare(b.name));
 }
 function contoDeiVarchi(righe = []) {
   const tutte = Array.isArray(righe) ? righe : [];
-  const aperti = tutte.filter((riga) => riga?.stato === "aperto");
-  const muti = tutte.filter((riga) => !clean11(riga?.stato));
+  const aperti = tutte.filter((riga2) => riga2?.stato === "aperto");
+  const muti = tutte.filter((riga2) => !clean12(riga2?.stato));
   const aperteDiTipo = (quale) => aperti.filter(
-    (riga) => eUnContatto(riga.entity) && (riga.tipo || tipoDelVarco(riga)) === quale
+    (riga2) => eUnContatto(riga2.entity) && (riga2.tipo || tipoDelVarco(riga2)) === quale
   );
   return {
     porte: aperteDiTipo("porta"),
@@ -7890,7 +8813,7 @@ function contoDeiVarchi(righe = []) {
     chiusi: tutte.length - aperti.length - muti.length,
     muti: muti.length,
     totale: tutte.length,
-    nomi: aperti.map((riga) => clean11(riga.name)).filter(Boolean),
+    nomi: aperti.map((riga2) => clean12(riga2.name)).filter(Boolean),
     /* Le righe aperte, non solo quante sono (#482).
      *
      * La fascia sotto il meteo dice «3 varchi aperti» e mette i nomi nel
@@ -7900,60 +8823,6 @@ function contoDeiVarchi(righe = []) {
      * primo caso strano: un contatto che non risponde. Qui la regola e' una. */
     aperte: aperti
   };
-}
-
-// src/core/piu-di-uno.js
-var pulito5 = (valore) => String(valore ?? "").trim();
-function caselleDi(overrides, refs) {
-  const dato = overrides && typeof overrides === "object" ? overrides : {};
-  const fuori = {};
-  for (const ref of refs || []) {
-    const entita = pulito5(dato[ref]);
-    if (entita) fuori[ref] = entita;
-  }
-  return fuori;
-}
-function normalizzaVoce(stored, indice, refs, primo, suoi = []) {
-  const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const fuori = {
-    id: pulito5(dato.id) || (indice === 0 ? primo : `${primo}-${indice + 1}`),
-    nome: pulito5(dato.nome || dato.name),
-    caselle: caselleDi(dato.caselle, refs)
-  };
-  for (const campo of suoi || []) {
-    if (dato[campo] !== void 0) fuori[campo] = dato[campo];
-  }
-  return fuori;
-}
-function elencoConCorrente(stored, overrides, scelta, refs, primo, suoi = []) {
-  const attuali = caselleDi(overrides, refs);
-  const righe = Array.isArray(stored) ? stored : [];
-  if (!righe.length) {
-    if (!Object.keys(attuali).length) return [];
-    return [{ id: primo, nome: "", caselle: attuali, corrente: true }];
-  }
-  const lista = righe.map((riga, indice) => normalizzaVoce(riga, indice, refs, primo, suoi));
-  const quale = lista.some((riga) => riga.id === pulito5(scelta)) ? pulito5(scelta) : lista[0].id;
-  return lista.map((riga) => ({
-    ...riga,
-    caselle: riga.id === quale && Object.keys(attuali).length ? attuali : riga.caselle,
-    corrente: riga.id === quale
-  }));
-}
-function overridesPerScelto(overrides, scelto, refs) {
-  const dato = overrides && typeof overrides === "object" ? overrides : {};
-  const fuori = { ...dato };
-  const caselle = caselleDi(scelto?.caselle, refs);
-  for (const ref of refs || []) {
-    if (caselle[ref]) fuori[ref] = caselle[ref];
-    else delete fuori[ref];
-  }
-  return fuori;
-}
-function nomeProgressivo(voce, indice = 0, base = "") {
-  const suo = pulito5(voce?.nome);
-  if (suo) return suo;
-  return indice === 0 ? base : `${base} ${indice + 1}`;
 }
 
 export {
@@ -8088,7 +8957,6 @@ export {
   nomeDellaFamigliaCon,
   inOrdine,
   famiglieConSchede,
-  caselleDi,
   elencoConCorrente,
   overridesPerScelto,
   nomeProgressivo,
@@ -8099,6 +8967,47 @@ export {
   passoDelClima,
   quotaNellaScala,
   gradoNellaScala,
+  CHIAVE_IMPIANTI,
+  TIPI_TERMICI,
+  ETICHETTE_TERMICHE,
+  TITOLI_TERMICI,
+  BRICIOLE_TERMICHE,
+  NOME_SEZIONE,
+  BRICIOLA_SEZIONE,
+  impiantiScelti,
+  tabAttiva,
+  servonoLinguette,
+  CHIAVE_CALDAIA,
+  GRUPPO_PELLET,
+  CASELLE_CALDAIA,
+  accesoCaldaia,
+  pelletScarso,
+  USCITE_CALDAIA,
+  normalizzaCaldaie,
+  entitaDelleCaldaie,
+  lettureCaldaie,
+  serbatoiDellaCaldaia,
+  verdettoPressione,
+  CHIAVE_SOLARI,
+  CHIAVE_SOLARE_SCELTO,
+  GRUPPI_DEL_SOLARE,
+  CASELLE_SOLARE,
+  caselleSolariDa,
+  PRIMO_SOLARE,
+  impiantiSolari,
+  nomeDelSolare,
+  overridesPerSolare,
+  CHIAVE_STUFE,
+  CASELLE_STUFA,
+  entitaDelleStufe,
+  FASI_STUFA,
+  livelloConValore,
+  prossimoLivello,
+  comandoLivello,
+  prossimoObiettivo,
+  comandoObiettivo,
+  comandoAccensione,
+  lettureStufe,
   righeDichiarate,
   conLaRiga,
   senzaLaRiga,

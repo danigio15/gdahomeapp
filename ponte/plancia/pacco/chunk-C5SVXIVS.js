@@ -4,7 +4,7 @@ import {
   isRetiredEditorSlot,
   programFacts,
   sectionForEditorSlot
-} from "./chunk-HCN6VLCK.js";
+} from "./chunk-SQUAXYZ6.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -13,14 +13,13 @@ import {
   FAMIGLIE,
   MEZZO_FIELD,
   ORARI_DI_SERIE,
-  PASSO_DEL_CLIMA,
+  TITOLI_TERMICI,
   VEHICLE_KEY_FIELD,
   VEHICLE_OVERRIDES_FIELD,
   VEHICLE_PHOTO_FIELDS,
   applianceArtwork,
   canonicalArtworkType,
   carBrandVisual,
-  caselleDi,
   coloreDelSegno,
   conLeCaselleScritte,
   configuredLightGroups,
@@ -28,7 +27,6 @@ import {
   eDellaWallbox,
   eTargetDiCasa,
   eUnaFotoDaEntita,
-  elencoConCorrente,
   famigliaDellaScheda,
   hexToRgb,
   hsvToRgb,
@@ -51,14 +49,11 @@ import {
   lightsSignature,
   mezzoDelVeicolo,
   nomeDellaFascia,
-  nomeProgressivo,
   normalizzaLeFasce,
   nuovoVeicolo,
   openIconPicker,
   oraDeiMinuti,
   orarioDellaFascia,
-  overridesPerScelto,
-  passoDelClima,
   persistEnergyField,
   pickVehicle,
   prezzoMedioDelleFasce,
@@ -68,7 +63,6 @@ import {
   rgbToHsv,
   righeDichiarate,
   roomGlyph,
-  scalaDellUnita,
   statoDellImmagine,
   storedVehicles,
   tintaDellaFascia,
@@ -79,7 +73,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-3NU3GMOQ.js";
+} from "./chunk-NFCHNAMR.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +89,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-7SUZMOYC.js";
+} from "./chunk-Q3N7NJOC.js";
 import {
   GRUPPI_DISEGNI,
   IMPIANTO_SCELTO_KEY,
@@ -1914,7 +1908,7 @@ function pickMediaImage() {
         trailNode.append(button);
       });
     };
-    const riga2 = (kind, testo, apri3) => {
+    const riga = (kind, testo, apri3) => {
       const row = doc.createElement("button");
       row.type = "button";
       row.className = "dm-media-row";
@@ -1945,12 +1939,12 @@ function pickMediaImage() {
     const mostraRadice = () => {
       list.replaceChildren();
       say("");
-      riga2("source", t("File in /local (config/www)", "Files in /local (config/www)"), () => {
+      riga("source", t("File in /local (config/www)", "Files in /local (config/www)"), () => {
         const passo = { fonte: "www", id: "", title: "/local" };
         trail.push(passo);
         open(passo);
       });
-      riga2("source", t("Cartelle media di Home Assistant", "Home Assistant media folders"), () => {
+      riga("source", t("Cartelle media di Home Assistant", "Home Assistant media folders"), () => {
         const passo = { fonte: "media", id: "", title: t("Media", "Media") };
         trail.push(passo);
         open(passo);
@@ -1967,7 +1961,7 @@ function pickMediaImage() {
         return;
       }
       for (const { entry, cartella } of righe)
-        riga2(cartella ? "folder" : "image", entry.title, () => {
+        riga(cartella ? "folder" : "image", entry.title, () => {
           if (cartella) {
             const passo = { fonte, id: entry.id, title: entry.title };
             trail.push(passo);
@@ -2847,8 +2841,8 @@ function onCambiaDispositivo(evento) {
   else delete elenco[i].immagine;
   writeJsonIfChanged("cd_devices", elenco);
   root.buildDeviceCards?.();
-  const riga2 = doc?.querySelector?.(`[data-dm-rq-dispositivo="${i}"] .dm-rq-pollicino`);
-  if (riga2) riga2.innerHTML = pollicino(elenco[i]);
+  const riga = doc?.querySelector?.(`[data-dm-rq-dispositivo="${i}"] .dm-rq-pollicino`);
+  if (riga) riga.innerHTML = pollicino(elenco[i]);
   const pannello = doc?.querySelector?.("[data-dm-rq-dispositivi]");
   if (pannello) pannello.dataset.dmFirma = firmaDelPannello();
 }
@@ -3077,9 +3071,9 @@ function onCambiaCard(evento) {
   if (!m) return;
   mettiLImmagineAllaVoce(m[1], Number(m[2]), evento.detail?.immagine).catch(() => false).finally(() => {
     const pannello = doc?.querySelector?.("[data-dm-rq-card-pannello]");
-    const riga2 = doc?.querySelector?.(`[data-dm-rq-card="${m[0]}"] .dm-rq-pollicino`);
+    const riga = doc?.querySelector?.(`[data-dm-rq-card="${m[0]}"] .dm-rq-pollicino`);
     const voce = vociDi(superficieConImmagine(m[1]))[Number(m[2])];
-    if (riga2 && voce) riga2.innerHTML = pollicino({ ...voce, icon: voce.icon || "🖼️" });
+    if (riga && voce) riga.innerHTML = pollicino({ ...voce, icon: voce.icon || "🖼️" });
     if (pannello) pannello.dataset.dmFirma = firmaDelleCard();
   });
 }
@@ -3180,10 +3174,10 @@ function valoreDelDato(stato = null, { locale = "it", quando: quando2 = null } =
     const ms = Date.parse(grezzo);
     if (Number.isFinite(ms)) return typeof quando2 === "function" ? quando2(ms) : grezzo;
   }
-  const numero5 = Number(grezzo);
-  if (grezzo !== "" && Number.isFinite(numero5)) {
+  const numero4 = Number(grezzo);
+  if (grezzo !== "" && Number.isFinite(numero4)) {
     const unita = clean4(attributi.unit_of_measurement);
-    const testo = numeroInParole(numero5, locale);
+    const testo = numeroInParole(numero4, locale);
     if (!unita) return testo;
     return unita === "%" ? `${testo}%` : `${testo} ${unita}`;
   }
@@ -3786,7 +3780,7 @@ function renderPreseEditor(target) {
   if (!target) return false;
   const prese = presiConfigurate();
   const modifica = state5.modifica ?? null;
-  const corrente2 = modifica === null ? null : prese[modifica];
+  const corrente = modifica === null ? null : prese[modifica];
   target.innerHTML = `<section class="ed-form dm-prese-editor" data-dm-prese-editor>
     ${root.cdSecToggleHtml?.("prese") || ""}
     <div class="ed-intro">${esc(
@@ -3796,10 +3790,10 @@ function renderPreseEditor(target) {
     )
   )}</div>
     <div class="ed-list">${prese.length ? prese.map((presa, indice) => rigaMarkup(presa, indice)).join("") : `<div class="ed-empty">${esc(t("Nessuna presa", "No socket"))}</div>`}</div>
-    <div class="ed-sec-title">${corrente2 ? `✏️ ${esc(t("Modifica presa", "Edit socket"))}` : `＋ ${esc(t("Aggiungi presa", "Add socket"))}`}</div>
-    <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Nome", "Name"))}</span><input id="ed-presa-name" class="ed-input" value="${esc(corrente2?.name || "")}" placeholder="${esc(t("TV Salotto", "Living-room TV"))}"></label>
-    <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Entità Home Assistant", "Home Assistant entity"))}</span><span class="ed-form-row"><input id="ed-presa-ent" class="ed-input mono" value="${esc(corrente2?.entity || "")}" placeholder="switch.tv_salotto" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-presa-pick aria-label="${esc(t("Scegli entità", "Choose entity"))}">🔍</button></span></label>
-    <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Consumo (facoltativo)", "Power draw (optional)"))}</span><span class="ed-form-row"><input id="ed-presa-power" class="ed-input mono" value="${esc(corrente2?.power || "")}" placeholder="sensor.tv_salotto_power" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-presa-power-pick aria-label="${esc(t("Scegli entità", "Choose entity"))}">🔍</button></span></label>
+    <div class="ed-sec-title">${corrente ? `✏️ ${esc(t("Modifica presa", "Edit socket"))}` : `＋ ${esc(t("Aggiungi presa", "Add socket"))}`}</div>
+    <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Nome", "Name"))}</span><input id="ed-presa-name" class="ed-input" value="${esc(corrente?.name || "")}" placeholder="${esc(t("TV Salotto", "Living-room TV"))}"></label>
+    <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Entità Home Assistant", "Home Assistant entity"))}</span><span class="ed-form-row"><input id="ed-presa-ent" class="ed-input mono" value="${esc(corrente?.entity || "")}" placeholder="switch.tv_salotto" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-presa-pick aria-label="${esc(t("Scegli entità", "Choose entity"))}">🔍</button></span></label>
+    <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Consumo (facoltativo)", "Power draw (optional)"))}</span><span class="ed-form-row"><input id="ed-presa-power" class="ed-input mono" value="${esc(corrente?.power || "")}" placeholder="sensor.tv_salotto_power" autocomplete="off" spellcheck="false"><button type="button" class="dm-entity-picker" data-presa-power-pick aria-label="${esc(t("Scegli entità", "Choose entity"))}">🔍</button></span></label>
     <div class="ed-hint">${esc(
     t(
       "Il wattmetro della presa, se ce l'ha: la card scrive quanto sta consumando accanto allo stato. Senza, la card resta com'è.",
@@ -3807,10 +3801,10 @@ function renderPreseEditor(target) {
     )
   )}</div>
     <div class="ed-form-row">
-      <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Icona", "Icon"))}</span><span class="ed-form-row dm-presa-icon-row"><input id="ed-presa-icon" class="ed-input" value="${esc(corrente2?.icon || ICONA_PRESA_PREDEFINITA)}" hidden><button type="button" class="dm-presa-icon-btn" data-presa-icon-pick aria-label="${esc(t("Scegli icona dal catalogo", "Choose icon from the catalog"))}" title="${esc(t("Scegli icona dal catalogo", "Choose icon from the catalog"))}">${iconaPresaMarkup(corrente2?.icon, 26)}</button></span></label>
-      <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Stanza", "Room"))}</span><select id="ed-presa-room" class="ed-input">${opzioniStanza(corrente2?.room_id)}</select></label>
+      <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Icona", "Icon"))}</span><span class="ed-form-row dm-presa-icon-row"><input id="ed-presa-icon" class="ed-input" value="${esc(corrente?.icon || ICONA_PRESA_PREDEFINITA)}" hidden><button type="button" class="dm-presa-icon-btn" data-presa-icon-pick aria-label="${esc(t("Scegli icona dal catalogo", "Choose icon from the catalog"))}" title="${esc(t("Scegli icona dal catalogo", "Choose icon from the catalog"))}">${iconaPresaMarkup(corrente?.icon, 26)}</button></span></label>
+      <label class="ed-slot"><span class="ed-slot-lbl">${esc(t("Stanza", "Room"))}</span><select id="ed-presa-room" class="ed-input">${opzioniStanza(corrente?.room_id)}</select></label>
     </div>
-    <label class="ed-slot dm-presa-lock"><span class="ed-slot-lbl">${esc(t("Si vede ma non si comanda", "Shown but not controllable"))}</span><span class="ed-form-row dm-solo-lettura-riga"><input type="checkbox" id="ed-presa-lock" ${corrente2 && !siComanda(corrente2.entity) ? "checked" : ""}><small>${esc(
+    <label class="ed-slot dm-presa-lock"><span class="ed-slot-lbl">${esc(t("Si vede ma non si comanda", "Shown but not controllable"))}</span><span class="ed-form-row dm-solo-lettura-riga"><input type="checkbox" id="ed-presa-lock" ${corrente && !siComanda(corrente.entity) ? "checked" : ""}><small>${esc(
     t(
       "Per le prese che non vanno spente: il frigo, il modem, il congelatore. La riga resta dov'è, il tasto smette di rispondere.",
       "For sockets that must not be switched off: the fridge, the modem, the freezer. The row stays where it is, the button stops responding."
@@ -3818,13 +3812,13 @@ function renderPreseEditor(target) {
   )}</small></span></label>
     ${bloccoImmagineMarkup({
     chiave: CHIAVE_DEL_BLOCCO,
-    immagine: state5.immagine !== void 0 ? state5.immagine : corrente2?.immagine,
-    nome: corrente2?.name || "",
+    immagine: state5.immagine !== void 0 ? state5.immagine : corrente?.immagine,
+    nome: corrente?.name || "",
     accento: "#f59e0b"
   })}
     <output data-presa-error class="dm-presa-error"></output>
-    <button type="button" class="ed-btn-add" data-presa-save>${corrente2 ? `💾 ${esc(t("Salva modifiche", "Save changes"))}` : `＋ ${esc(t("Aggiungi presa", "Add socket"))}`}</button>
-    ${corrente2 ? `<button type="button" class="ed-btn-add" data-presa-cancel>${esc(t("Annulla modifica", "Cancel edit"))}</button>` : ""}
+    <button type="button" class="ed-btn-add" data-presa-save>${corrente ? `💾 ${esc(t("Salva modifiche", "Save changes"))}` : `＋ ${esc(t("Aggiungi presa", "Add socket"))}`}</button>
+    ${corrente ? `<button type="button" class="ed-btn-add" data-presa-cancel>${esc(t("Annulla modifica", "Cancel edit"))}</button>` : ""}
   </section>`;
   const campoIcona = target.querySelector("#ed-presa-icon");
   const bottoneIcona = target.querySelector("[data-presa-icon-pick]");
@@ -3930,9 +3924,9 @@ function onEditorClick(event) {
     schedule2();
     return;
   }
-  const riga2 = event.target.closest("[data-presa-index]");
-  if (!riga2) return;
-  const indice = Number(riga2.dataset.presaIndex);
+  const riga = event.target.closest("[data-presa-index]");
+  if (!riga) return;
+  const indice = Number(riga.dataset.presaIndex);
   if (!Number.isFinite(indice) || !prese[indice]) return;
   if (event.target.closest("[data-presa-edit]")) {
     event.preventDefault();
@@ -4112,9 +4106,9 @@ async function chiedi(type, payload = {}) {
   return canale.request({ type, ...payload });
 }
 function quando(scrittoIl) {
-  const numero5 = Number(scrittoIl) || 0;
-  if (!numero5) return "";
-  const data = new Date(numero5);
+  const numero4 = Number(scrittoIl) || 0;
+  if (!numero4) return "";
+  const data = new Date(numero4);
   const oggi = /* @__PURE__ */ new Date();
   const stessoGiorno2 = data.getFullYear() === oggi.getFullYear() && data.getMonth() === oggi.getMonth() && data.getDate() === oggi.getDate();
   const ora2 = data.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -4132,14 +4126,14 @@ function avvertenzaMarkup() {
   )}</div>
     </div>`;
 }
-function messaggioMarkup(riga2, dallaConsole = false) {
-  const daConsole = clean(riga2?.da) === "console";
+function messaggioMarkup(riga, dallaConsole = false) {
+  const daConsole = clean(riga?.da) === "console";
   const mio = dallaConsole ? daConsole : !daConsole;
-  const ora2 = quando(riga2?.scritto_il);
+  const ora2 = quando(riga?.scritto_il);
   return `
     <div class="dm-chat-riga ${mio ? "mia" : "sua"}">
       <div class="dm-chat-bolla">
-        <div class="dm-chat-testo">${esc(clean(riga2?.testo))}</div>
+        <div class="dm-chat-testo">${esc(clean(riga?.testo))}</div>
         ${ora2 ? `<div class="dm-chat-ora">${esc(ora2)}</div>` : ""}
       </div>
     </div>`;
@@ -4158,7 +4152,7 @@ function filoMarkup(messaggi, dallaConsole = false) {
     )}</div>
       </div>`;
   }
-  return `<div class="dm-chat-filo" data-dm-chat="filo">${righe.map((riga2) => messaggioMarkup(riga2, dallaConsole)).join("")}</div>`;
+  return `<div class="dm-chat-filo" data-dm-chat="filo">${righe.map((riga) => messaggioMarkup(riga, dallaConsole)).join("")}</div>`;
 }
 var EMOJI_DELLA_CHAT = Object.freeze([
   "🙂",
@@ -4381,10 +4375,10 @@ function statoDellaChat2() {
 function ultimaDomanda() {
   const righe = Array.isArray(state6.messages) ? state6.messages : [];
   for (let indice = righe.length - 1; indice >= 0; indice -= 1) {
-    const riga2 = righe[indice];
-    if (clean(riga2?.da) === "console") continue;
-    const testo = clean(riga2?.testo);
-    if (testo) return { testo, scrittoIl: Number(riga2?.scritto_il) || 0 };
+    const riga = righe[indice];
+    if (clean(riga?.da) === "console") continue;
+    const testo = clean(riga?.testo);
+    if (testo) return { testo, scrittoIl: Number(riga?.scritto_il) || 0 };
   }
   return null;
 }
@@ -5660,15 +5654,15 @@ function ensureCarListDecor() {
   const contenitore = doc.getElementById("ed-body");
   if (!contenitore) return false;
   for (const bottone of contenitore.querySelectorAll('[data-act="use"]')) {
-    const riga2 = bottone.closest(".ed-row");
-    if (!riga2) continue;
-    for (const badge of riga2.querySelectorAll(".pool-badge"))
+    const riga = bottone.closest(".ed-row");
+    if (!riga) continue;
+    for (const badge of riga.querySelectorAll(".pool-badge"))
       if (/attiv/i.test(clean(badge.textContent))) badge.remove();
     bottone.style.setProperty("display", "none", "important");
     const indiceRiga = Number.parseInt(bottone.dataset.idx || "-1", 10);
-    const principale = riga2.querySelector(".ed-row-main");
+    const principale = riga.querySelector(".ed-row-main");
     if (principale) principale.style.cssText = "flex:1 1 auto;min-width:0;";
-    if (Number.isFinite(indiceRiga) && !riga2.querySelector("[data-ev-enabled]")) {
+    if (Number.isFinite(indiceRiga) && !riga.querySelector("[data-ev-enabled]")) {
       const interruttore2 = doc.createElement("button");
       interruttore2.type = "button";
       interruttore2.className = "dm-ev-enabled";
@@ -5695,7 +5689,7 @@ function ensureCarListDecor() {
       });
       bottone.insertAdjacentElement("beforebegin", interruttore2);
     }
-    const interruttore = riga2.querySelector("[data-ev-enabled]");
+    const interruttore = riga.querySelector("[data-ev-enabled]");
     if (interruttore) {
       const auto = profiles()[indiceRiga];
       const accesa = auto ? auto.enabled !== false : true;
@@ -5704,7 +5698,7 @@ function ensureCarListDecor() {
       interruttore.title = accesa ? t("Attiva nella sezione EV — tocca per toglierla", "Active in the EV section — tap to remove it") : t("Non compare nella sezione EV — tocca per attivarla", "Not in the EV section — tap to add it");
       interruttore.setAttribute("aria-label", interruttore.title);
     }
-    if (!riga2.querySelector("[data-ev-edit]")) {
+    if (!riga.querySelector("[data-ev-edit]")) {
       const matita = doc.createElement("button");
       matita.type = "button";
       matita.className = "ed-btn-add";
@@ -6978,10 +6972,10 @@ function decorateEntityFields(scope = doc?.getElementById("ed-body")) {
 function rispettaTipoAzione(scope) {
   const tipo = clean(scope?.querySelector?.("#ed-qa-type")?.value);
   if (!tipo) return;
-  const riga2 = scope.querySelector("#ed-qa-ent-row") || scope.querySelector("#ed-qa-ent")?.parentElement || null;
-  if (!riga2) return;
+  const riga = scope.querySelector("#ed-qa-ent-row") || scope.querySelector("#ed-qa-ent")?.parentElement || null;
+  if (!riga) return;
   const serve = ["toggle", "script", "scene"].includes(tipo);
-  riga2.style.setProperty("display", serve ? "flex" : "none", "important");
+  riga.style.setProperty("display", serve ? "flex" : "none", "important");
 }
 function decorateEditorSlots(scope = doc?.getElementById("ed-body")) {
   if (!scope) return 0;
@@ -7466,8 +7460,8 @@ function letturaDellaRete(stato) {
   if (!grezzo || grezzo === "unavailable" || grezzo === "unknown") return null;
   if (CONNESSO.has(grezzo)) return true;
   if (SCONNESSO.has(grezzo)) return false;
-  const numero5 = Number(grezzo.replace(",", "."));
-  return Number.isFinite(numero5) ? true : null;
+  const numero4 = Number(grezzo.replace(",", "."));
+  return Number.isFinite(numero4) ? true : null;
 }
 function reteDelleCaselle(leggi, caselle = CASELLE_DI_RETE) {
   for (const casella of caselle) {
@@ -8531,9 +8525,9 @@ function scriviIlCartellino(badge, room, temperature) {
   return true;
 }
 function separatoreAllAperto() {
-  const riga2 = doc.createElement("div");
-  riga2.className = "dm-temp-fuori-sep";
-  riga2.dataset.dmTempFuoriSep = "true";
+  const riga = doc.createElement("div");
+  riga.className = "dm-temp-fuori-sep";
+  riga.dataset.dmTempFuoriSep = "true";
   const titolo = makeText("dm-temp-fuori-titolo", `🌿 ${t("All'aperto", "Outdoors")}`);
   const nota = makeText(
     "dm-temp-fuori-nota",
@@ -8542,8 +8536,8 @@ function separatoreAllAperto() {
       "Read-only: they do not count in the home average"
     )
   );
-  riga2.append(titolo, nota);
-  return riga2;
+  riga.append(titolo, nota);
+  return riga;
 }
 function safeId(entity) {
   return clean(entity).replace(/[.\-]/g, "_");
@@ -9039,875 +9033,6 @@ function installTemperatureSection() {
 if (doc?.readyState === "loading")
   doc.addEventListener("DOMContentLoaded", installTemperatureSection, { once: true });
 else senzaCadere(installTemperatureSection);
-
-// src/core/impianti-termici.js
-var CHIAVE_IMPIANTI = "cd_impianti_termici";
-var TIPI_TERMICI = Object.freeze(["solare", "scaldabagno", "caldaia", "stufa"]);
-var ETICHETTE_TERMICHE = Object.freeze({
-  solare: ["Solare termico", "Solar thermal"],
-  scaldabagno: ["Scaldabagno", "Water heater"],
-  caldaia: ["Caldaia", "Boiler"],
-  stufa: ["Stufa a pellet", "Pellet stove"]
-});
-var TITOLI_TERMICI = Object.freeze({
-  sezione: ["Gestione termica", "Thermal management"],
-  solare: ["Impianto solare termico", "Solar thermal plant"],
-  scaldabagno: ["Scaldabagno elettrico", "Electric water heater"],
-  caldaia: ["Caldaia", "Boiler"],
-  stufa: ["Stufa a pellet", "Pellet stove"]
-});
-var BRICIOLE_TERMICHE = Object.freeze({
-  sezione: ["Solare · Scaldabagno · Caldaia · Stufa", "Solar · Water heater · Boiler · Stove"],
-  solare: [
-    "Circuito primario · Boiler · Ricircolo sanitario",
-    "Primary loop · Tank · Recirculation"
-  ],
-  scaldabagno: ["Acqua calda · Resistenza · Consumo", "Hot water · Element · Consumption"],
-  caldaia: ["Mandata · Ritorno · Pressione", "Flow · Return · Pressure"],
-  stufa: ["Fiamma · Potenza · Pellet", "Flame · Power · Pellet"]
-});
-var NOME_SEZIONE = TITOLI_TERMICI.sezione;
-var BRICIOLA_SEZIONE = BRICIOLE_TERMICHE.sezione;
-var clean6 = (value) => String(value ?? "").trim();
-var vero = (valore) => valore === true || valore === "true" || valore === 1 || valore === "1";
-function normalizzaScelta(stored) {
-  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
-  const scelta = {};
-  let almenoUna = false;
-  for (const tipo of TIPI_TERMICI) {
-    const acceso2 = vero(stored[tipo]);
-    scelta[tipo] = acceso2;
-    if (acceso2) almenoUna = true;
-  }
-  return { ...scelta, vuota: !almenoUna };
-}
-function impiantiScelti(stored, indizi = {}) {
-  const scelta = normalizzaScelta(stored);
-  if (scelta) return TIPI_TERMICI.filter((tipo) => scelta[tipo]);
-  const dedotti = TIPI_TERMICI.filter((tipo) => Boolean(indizi[tipo]));
-  return dedotti.length ? dedotti : ["solare"];
-}
-function tabAttiva(scelti, richiesta) {
-  const elenco = Array.isArray(scelti) ? scelti.filter(Boolean) : [];
-  if (!elenco.length) return "";
-  const voluta = clean6(richiesta);
-  return elenco.includes(voluta) ? voluta : elenco[0];
-}
-function servonoLinguette(scelti) {
-  return Array.isArray(scelti) && scelti.length > 1;
-}
-var CHIAVE_CALDAIA = "cd_caldaia";
-var GRUPPO_PELLET = "pellet";
-var CASELLE_CALDAIA = Object.freeze([
-  { campo: "stato", tipo: "acceso" },
-  { campo: "fiamma", tipo: "acceso" },
-  /* L'interruttore che la accende e la spegne (#274).
-   *
-   * «Non permette accensione/spegnimento della caldaia»: la pagina leggeva e
-   * basta. Lo stato dice se la macchina lavora, ma non la comanda — sono due
-   * entita' diverse, e chi ha un `switch` sulla caldaia lo vuole sotto le dita
-   * dove la guarda invece che in un'altra pagina. */
-  { campo: "interruttore", tipo: "acceso" },
-  /* Le elettrovalvole di riciclo (#274).
-   *
-   * «Non mostra le elettrovalvole di riciclo»: sono quelle che smistano
-   * l'acqua fra il riscaldamento e il sanitario, e da come stanno si capisce
-   * dove sta andando il calore — che e' meta' di quello che si viene a
-   * guardare su questa pagina. Due, perche' due sono in un impianto normale. */
-  { campo: "valvola", tipo: "acceso" },
-  { campo: "valvola2", tipo: "acceso" },
-  { campo: "mandata", tipo: "gradi" },
-  { campo: "ritorno", tipo: "gradi" },
-  { campo: "acquaCalda", tipo: "gradi" },
-  { campo: "pressione", tipo: "bar" },
-  { campo: "modulazione", tipo: "percento" },
-  /* Quello che una caldaia a pellet o a legna ha in piu' (#346).
-   *
-   * «Nella sezione caldaia vorrei inserire: temperatura caldaia, temperatura
-   * alta e bassa del boiler, temperatura fumi, comando ventilatore fumi,
-   * ossigeno residuo, livello riempimento pellet, temperatura mandata
-   * calcolata» — da chi ha una Froling PE15 letta con «Froling Connect».
-   *
-   * Non e' un'altra macchina: e' la stessa caldaia, che invece del gas brucia
-   * pellet, e quindi ha una combustione da guardare — i fumi, l'ossigeno che
-   * avanza, il ventilatore che tira — e un serbatoio che si svuota. Le
-   * caselle stanno in coda a quelle di prima, nell'ordine in cui le ha
-   * chieste: chi ha una caldaia a gas non se le trova in mezzo alle sue, e
-   * chi ne ha una a pellet non perde niente di quello che aveva gia'.
-   *
-   * Ognuna e' facoltativa come tutte le altre: quello che non e' mappato non
-   * si disegna. Il ventilatore dei fumi e' l'unico che non sa cos'e' finche'
-   * non lo si legge — su una Froling e' una percentuale di comando, ma c'e'
-   * chi ce l'ha come interruttore — e a dirlo e' la lettura, non chi
-   * configura. */
-  { campo: "temperaturaCaldaia", tipo: "gradi", gruppo: GRUPPO_PELLET },
-  { campo: "boilerAlto", tipo: "gradi", gruppo: GRUPPO_PELLET },
-  { campo: "boilerBasso", tipo: "gradi", gruppo: GRUPPO_PELLET },
-  { campo: "fumi", tipo: "gradi", gruppo: GRUPPO_PELLET },
-  { campo: "ventilatoreFumi", tipo: "percento", gruppo: GRUPPO_PELLET },
-  { campo: "ossigeno", tipo: "percento", gruppo: GRUPPO_PELLET },
-  { campo: "pellet", tipo: "percento", gruppo: GRUPPO_PELLET },
-  /* Il secondo serbatoio (#182).
-   *
-   * «Potresti aggiungere ancora una lettura pellet in %? Ce n'e' una ma la
-   * utilizzo gia'. Attualmente ho messo la seconda lettura pellet nella
-   * cartella ossigeno.» La casella dell'ossigeno faceva da serbatoio, e la
-   * scena la scriveva come ossigeno: un numero giusto sotto il nome sbagliato.
-   *
-   * Sta subito dopo il primo perche' e' la stessa domanda — quanto pellet
-   * resta — fatta a un altro serbatoio: stessa lettura in percentuale o in
-   * chili, stessa soglia sotto cui si ordina. La chiave del primo resta
-   * `pellet`: chi ne ha uno solo non ha niente da migrare. */
-  { campo: "pellet2", tipo: "percento", gruppo: GRUPPO_PELLET },
-  { campo: "mandataCalcolata", tipo: "gradi", gruppo: GRUPPO_PELLET }
-]);
-var PAROLE_ACCESE = [
-  "on|true|1|heat|heating|burning|flame|dhw|attiva|attivo",
-  /* Froling, in inglese. */
-  "ignition|preheating|preparation|fire (?:maintenance|preservation)|burn ?out",
-  /* Froling, in tedesco. */
-  "heizen|anheizen|z(?:u|ue|ü)ndung|vorw(?:a|ae|ä)rmen|vorbereitung",
-  "feuererhaltung|ausbrand",
-  /* Froling, in italiano. */
-  "riscaldamento|accensione|preriscaldamento|preparazione|mantenimento(?: fuoco)?",
-  "fine combustione|combustione finale"
-];
-var PAROLE_SPENTE = [
-  "off|false|0|idle|stand ?by|none|ferma|fermo",
-  /* Froling: caldaia spenta, fuoco spento. */
-  "boiler off|fire off|kessel aus|feuer aus|aus",
-  "caldaia spenta|fuoco spento|spenta|spento|riposo|a riposo"
-];
-var ACCESI = new RegExp(`^(?:${PAROLE_ACCESE.join("|")})$`, "i");
-var SPENTI = new RegExp(`^(?:${PAROLE_SPENTE.join("|")})$`, "i");
-function accesoCaldaia(state17) {
-  const valore = clean6(state17).replace(/[\s_-]+/g, " ");
-  if (ACCESI.test(valore)) return true;
-  if (SPENTI.test(valore)) return false;
-  return null;
-}
-var numero = (valore) => {
-  if (valore === null || valore === void 0 || valore === "") return null;
-  const dato = Number(valore);
-  return Number.isFinite(dato) ? dato : null;
-};
-var unitaDi = (stato) => clean6(stato?.attributes?.unit_of_measurement).toLowerCase();
-var DOMINI_INTERRUTTORE = /* @__PURE__ */ new Set(["switch", "binary_sensor", "input_boolean", "light"]);
-function letturaVentilatore(entity, stato) {
-  const id = clean6(entity);
-  if (!id) return null;
-  const dominio = id.split(".")[0];
-  const unita = unitaDi(stato);
-  const valore = clean6(stato?.state);
-  if (dominio === "fan") {
-    const percento = numero(stato?.attributes?.percentage);
-    return { entity: id, acceso: accesoCaldaia(valore), percento };
-  }
-  const dato = DOMINI_INTERRUTTORE.has(dominio) ? null : numero(valore);
-  if (dato === null) return { entity: id, acceso: accesoCaldaia(valore), percento: null };
-  return { entity: id, acceso: dato > 0, percento: unita === "%" || !unita ? dato : null };
-}
-function letturaPellet(stato) {
-  const valore = numero(stato?.state);
-  if (unitaDi(stato) === "kg") return { pellet: null, pelletChili: valore };
-  return { pellet: valore, pelletChili: null };
-}
-var PELLET_SCARSO = 15;
-function pelletScarso(percento) {
-  const quota = numero(percento);
-  return quota === null ? null : quota <= PELLET_SCARSO;
-}
-var USCITE_CALDAIA = Object.freeze(["radiatori", "boiler"]);
-function normalizzaCaldaia(stored) {
-  const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const fuori = { name: clean6(dato.name) };
-  for (const { campo } of CASELLE_CALDAIA) fuori[campo] = clean6(dato[campo]);
-  const uscita = clean6(dato.uscita).toLowerCase();
-  fuori.uscita = USCITE_CALDAIA.includes(uscita) ? uscita : USCITE_CALDAIA[0];
-  return fuori;
-}
-function normalizzaCaldaie(stored) {
-  const righe = Array.isArray(stored) ? stored : stored && typeof stored === "object" ? [stored] : [];
-  return righe.map((riga2, indice) => ({
-    ...normalizzaCaldaia(riga2),
-    id: clean6(riga2?.id) || `caldaia-${indice + 1}`
-  })).filter((riga2) => CASELLE_CALDAIA.some(({ campo }) => riga2[campo]));
-}
-function entitaDelleCaldaie(stored) {
-  return normalizzaCaldaie(stored).flatMap((riga2) => entitaDellaCaldaia(riga2));
-}
-function lettureCaldaie(stored, states2 = {}, resolve2 = (value) => value) {
-  return normalizzaCaldaie(stored).map((riga2) => ({
-    ...letturaCaldaia(riga2, states2, resolve2),
-    id: riga2.id
-  }));
-}
-function entitaDellaCaldaia(config) {
-  const dato = normalizzaCaldaia(config);
-  return CASELLE_CALDAIA.map(({ campo }) => dato[campo]).filter(Boolean);
-}
-function letturaCaldaia(config, states2 = {}, resolve2 = (value) => value) {
-  const dato = normalizzaCaldaia(config);
-  const leggi = (riferimento) => {
-    const chiave = clean6(riferimento);
-    if (!chiave) return null;
-    let entity = chiave;
-    try {
-      entity = clean6(resolve2(chiave)) || chiave;
-    } catch (_error) {
-      entity = chiave;
-    }
-    return states2?.[entity] || states2?.[chiave] || null;
-  };
-  const mandata = numero(leggi(dato.mandata)?.state);
-  const ritorno = numero(leggi(dato.ritorno)?.state);
-  const secondoSerbatoio = letturaPellet(leggi(dato.pellet2));
-  const statoEntita = leggi(dato.stato);
-  const fiammaEntita = leggi(dato.fiamma);
-  const fiamma = accesoCaldaia(fiammaEntita?.state);
-  const acceso2 = accesoCaldaia(statoEntita?.state);
-  const interruttore = accesoCaldaia(leggi(dato.interruttore)?.state);
-  return {
-    name: dato.name,
-    uscita: dato.uscita,
-    /* L'interruttore, per comandarla: l'entita' e il suo stato viaggiano
-     * insieme perche' chi disegna il tasto deve sapere tutte e due — quale
-     * chiamare e come dipingerlo. */
-    interruttore: dato.interruttore,
-    interruttoreAcceso: interruttore,
-    /* Le elettrovalvole, con dentro solo quelle mappate: una valvola che non
-     * c'e' non e' una valvola chiusa. */
-    valvole: [
-      { entity: dato.valvola, acceso: accesoCaldaia(leggi(dato.valvola)?.state) },
-      { entity: dato.valvola2, acceso: accesoCaldaia(leggi(dato.valvola2)?.state) }
-    ].filter((voce) => clean6(voce.entity)),
-    /* Come si chiama quello che sta facendo adesso: e' la lettura che la
-     * pagina non diceva quando c'erano le sonde («non mostra lo stato
-     * standby/in funzione»). In funzione se brucia o se e' accesa; a riposo se
-     * lo sappiamo e non lo e'; niente se nessuno l'ha mappata. */
-    inFunzione: fiamma === true ? true : acceso2 === true ? true : fiamma === false || acceso2 === false ? false : null,
-    /* La fiamma accesa e' gia' una caldaia accesa: chi mappa solo il bruciatore
-     * non deve mappare anche uno stato per vedere la sua macchina viva. */
-    acceso: acceso2 ?? (fiamma === true ? true : fiamma === false ? null : null),
-    fiamma,
-    mandata,
-    ritorno,
-    salto: mandata != null && ritorno != null ? Math.round((mandata - ritorno) * 10) / 10 : null,
-    acquaCalda: numero(leggi(dato.acquaCalda)?.state),
-    pressione: numero(leggi(dato.pressione)?.state),
-    modulazione: numero(leggi(dato.modulazione)?.state),
-    /* La parola che lo stato dice adesso, cosi' com'e'.
-     *
-     * Serve a chi la caldaia la legge da una centralina che parla per fasi e
-     * ne dice una che non conosciamo — «Stoerung», «Selbsttest»: la scena la
-     * scrive invece di dire che nessuno ha mappato niente. */
-    statoTesto: clean6(statoEntita?.state),
-    /* La caldaia a pellet (#346): il corpo, le due sonde dell'accumulo
-     * sanitario, la combustione, il serbatoio e l'obiettivo della centralina.
-     * Ognuna c'e' soltanto se e' mappata. */
-    temperaturaCaldaia: numero(leggi(dato.temperaturaCaldaia)?.state),
-    boilerAlto: numero(leggi(dato.boilerAlto)?.state),
-    boilerBasso: numero(leggi(dato.boilerBasso)?.state),
-    fumi: numero(leggi(dato.fumi)?.state),
-    ventilatore: letturaVentilatore(dato.ventilatoreFumi, leggi(dato.ventilatoreFumi)),
-    ossigeno: numero(leggi(dato.ossigeno)?.state),
-    ...letturaPellet(leggi(dato.pellet)),
-    /* Il secondo serbatoio (#182), letto come il primo: in percentuale
-     * riempie il disegno, in chili resta un numero. */
-    pellet2: secondoSerbatoio.pellet,
-    pellet2Chili: secondoSerbatoio.pelletChili,
-    mandataCalcolata: numero(leggi(dato.mandataCalcolata)?.state)
-  };
-}
-function serbatoiDellaCaldaia(lettura) {
-  return [
-    { campo: "pellet", pellet: lettura?.pellet ?? null, chili: lettura?.pelletChili ?? null },
-    { campo: "pellet2", pellet: lettura?.pellet2 ?? null, chili: lettura?.pellet2Chili ?? null }
-  ].filter((serbatoio) => serbatoio.pellet != null || serbatoio.chili != null).map((serbatoio) => ({ ...serbatoio, scarso: pelletScarso(serbatoio.pellet) === true }));
-}
-var PRESSIONE_MINIMA = 1;
-function verdettoPressione(bar) {
-  const valore = numero(bar);
-  if (valore === null) return "";
-  if (valore < PRESSIONE_MINIMA) return "bassa";
-  if (valore > 2.5) return "alta";
-  return "buona";
-}
-var CHIAVE_SOLARI = "cd_solari";
-var CHIAVE_SOLARE_SCELTO = "cd_solare_scelto";
-var GRUPPI_DEL_SOLARE = Object.freeze([
-  { id: "pannello", it: "☀️ Pannello", en: "☀️ Panel" },
-  { id: "circuito", it: "🔁 Circuito", en: "🔁 Circuit" },
-  { id: "accumulo", it: "🛢️ Accumulo", en: "🛢️ Tank" },
-  { id: "comandi", it: "🎛️ Comandi", en: "🎛️ Controls" }
-]);
-var ATTESA = Object.freeze({
-  temperatura: ["Sensore di temperatura (sensor, °C)", "Temperature sensor (sensor, °C)"],
-  delta: [
-    "Sensore di temperatura (sensor, °C): pannello meno accumulo",
-    "Temperature sensor (sensor, °C): panel minus tank"
-  ],
-  pressione: ["Sensore di pressione (sensor, bar)", "Pressure sensor (sensor, bar)"],
-  potenza: ["Sensore di potenza (sensor, W)", "Power sensor (sensor, W)"],
-  gira: [
-    "Dice se la pompa gira (binary_sensor o switch): fa scorrere la luce nei tubi",
-    "Tells whether the pump runs (binary_sensor or switch): makes the light flow in the pipes"
-  ],
-  interruttore: [
-    "Interruttore da accendere e spegnere (switch o input_boolean)",
-    "Switch to turn on and off (switch or input_boolean)"
-  ],
-  valvola: [
-    "Valvola (valve) o interruttore (switch); vuota usa valve.chiave_solare_termico",
-    "Valve (valve) or switch (switch); empty uses valve.chiave_solare_termico"
-  ],
-  sicurezza: [
-    "Valvola con posizione (cover): aperta sopra lo zero",
-    "Valve with a position (cover): open above zero"
-  ]
-});
-function riga(ref, gruppo, icona, it, en, attesa, fabbrica = []) {
-  return Object.freeze({
-    ref,
-    gruppo,
-    icona,
-    it,
-    en,
-    aiutoIt: ATTESA[attesa][0],
-    aiutoEn: ATTESA[attesa][1],
-    fabbrica: Object.freeze(fabbrica)
-  });
-}
-var CASELLE_SOLARE = Object.freeze([
-  riga(
-    "dm.boiler_sonda_temperatura_1",
-    "pannello",
-    "☀️",
-    "Pannello solare",
-    "Solar panel",
-    "temperatura",
-    ["Sonda temperatura 1 (°C)", "Sonda pannello solare (°C)", "Solar collector probe (°C)"]
-  ),
-  riga(
-    "dm.boiler_stato_pompa_solare",
-    "circuito",
-    "🔄",
-    "Pompa solare (stato)",
-    "Solar pump (state)",
-    "gira",
-    ["Stato pompa solare", "Pompa solare — se gira", "Solar pump — running"]
-  ),
-  riga("dm.boiler_delta_temperatura", "circuito", "🌡️", "ΔT Solare", "Solar ΔT", "delta", [
-    "Delta temperatura (°C)",
-    "Temperature delta (°C)"
-  ]),
-  riga("dm.boiler_pressione_acqua", "circuito", "💧", "Pressione", "Pressure", "pressione", [
-    "Pressione acqua (bar)",
-    "Water pressure (bar)"
-  ]),
-  riga(
-    "dm.boiler_sonda_temperatura_3",
-    "accumulo",
-    "🔺",
-    "Accumulo alto",
-    "Tank top",
-    "temperatura",
-    ["Sonda temperatura 3 (°C)", "Sonda accumulo alto (°C)", "Tank top probe (°C)"]
-  ),
-  riga(
-    "dm.boiler_sonda_temperatura_2",
-    "accumulo",
-    "🔻",
-    "Accumulo basso",
-    "Tank bottom",
-    "temperatura",
-    ["Sonda temperatura 2 (°C)", "Sonda accumulo basso (°C)", "Tank bottom probe (°C)"]
-  ),
-  riga(
-    "dm.boiler_potenza_resistenza_boiler",
-    "accumulo",
-    "⚡",
-    "Potenza Boiler",
-    "Boiler power",
-    "potenza",
-    ["Potenza resistenza boiler (W)", "Power resistenza boiler (W)", "Boiler heater power (W)"]
-  ),
-  riga("dm.boiler_pompa_solare", "comandi", "🔄", "Pompa solare", "Solar pump", "interruttore", [
-    "Pompa solare (manuale)",
-    "Pompa solare — comando",
-    "Solar pump — command"
-  ]),
-  riga("dm.core_051", "comandi", "🔁", "Ricircolo", "Recirculation", "interruttore", ["Ricircolo"]),
-  riga(
-    "dm.boiler_centralina_solare_termico",
-    "comandi",
-    "⚙️",
-    "Centralina",
-    "Controller",
-    "interruttore",
-    ["Centralina solare termico"]
-  ),
-  riga(
-    "dm.boiler_interruttore_solare_termico",
-    "comandi",
-    "♨️",
-    "Ctrl Solare",
-    "Solar control",
-    "interruttore",
-    ["Interruttore solare termico"]
-  ),
-  riga("dm.boiler_chiave_solare", "comandi", "🎛️", "Chiave solare", "Solar valve", "valvola", [
-    "Valvola solare (chiave)",
-    "Solar valve (key)"
-  ]),
-  riga("dm.boiler_interruttore_boiler", "comandi", "🌊", "Boiler", "Boiler", "interruttore", [
-    "Interruttore boiler"
-  ]),
-  riga("dm.core_050", "comandi", "🌬️", "PdC", "Heat pump", "interruttore", ["PdC"]),
-  riga("dm.core_048", "comandi", "🚀", "Boost", "Boost", "interruttore", ["Boost"]),
-  riga(
-    "dm.boiler_valvola_di_sicurezza",
-    "comandi",
-    "🔒",
-    "V. sicurezza",
-    "Safety valve",
-    "sicurezza",
-    ["Valvola di sicurezza (cover)", "Safety valve (cover)"]
-  )
-]);
-var REFS_SOLARE = Object.freeze(CASELLE_SOLARE.map((riga2) => riga2.ref));
-function caselleSolariDa(overrides) {
-  return caselleDi(overrides, REFS_SOLARE);
-}
-var PRIMO_SOLARE = "solare";
-function impiantiSolari(stored, overrides = {}, scelto = "") {
-  return elencoConCorrente(stored, overrides, scelto, REFS_SOLARE, PRIMO_SOLARE);
-}
-function nomeDelSolare(impianto, indice = 0, parole = ["Solare termico", "Solar thermal"]) {
-  return nomeProgressivo(impianto, indice, parole[0]);
-}
-function overridesPerSolare(overrides, impianto) {
-  return overridesPerScelto(overrides, impianto, REFS_SOLARE);
-}
-var CHIAVE_STUFE = "cd_stufe";
-var CASELLE_STUFA = Object.freeze([
-  { campo: "clima", tipo: "termostato" },
-  { campo: "interruttore", tipo: "acceso" },
-  { campo: "stato", tipo: "fase" },
-  { campo: "temperatura", tipo: "gradi" },
-  { campo: "potenza", tipo: "livello" },
-  { campo: "ventilatore", tipo: "livello" },
-  { campo: "fumi", tipo: "gradi" },
-  { campo: "pellet", tipo: "percento" },
-  { campo: "allarme", tipo: "allarme" }
-]);
-function normalizzaStufa(stored) {
-  const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const fuori = { name: clean6(dato.name) };
-  for (const { campo } of CASELLE_STUFA) fuori[campo] = clean6(dato[campo]);
-  return fuori;
-}
-function normalizzaStufe(stored) {
-  const righe = Array.isArray(stored) ? stored : stored && typeof stored === "object" ? [stored] : [];
-  return righe.map((riga2, indice) => ({
-    ...normalizzaStufa(riga2),
-    id: clean6(riga2?.id) || `stufa-${indice + 1}`
-  })).filter((riga2) => CASELLE_STUFA.some(({ campo }) => riga2[campo]));
-}
-function entitaDellaStufa(config) {
-  const dato = normalizzaStufa(config);
-  return CASELLE_STUFA.map(({ campo }) => dato[campo]).filter(Boolean);
-}
-function entitaDelleStufe(stored) {
-  return normalizzaStufe(stored).flatMap((riga2) => entitaDellaStufa(riga2));
-}
-var MUTE = /* @__PURE__ */ new Set(["", "unavailable", "unknown", "none", "null"]);
-var muto = (stato) => !stato || MUTE.has(clean6(stato.state).toLowerCase());
-function pareggia(testo) {
-  return clean6(testo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-var FASI_STUFA = Object.freeze({
-  accensione: ["Accensione", "Ignition"],
-  lavoro: ["Lavoro", "Working"],
-  modulazione: ["Modulazione", "Modulating"],
-  pulizia: ["Pulizia braciere", "Brazier cleaning"],
-  spegnimento: ["Spegnimento", "Shutting down"],
-  attesa: ["In attesa", "Standby"],
-  spenta: ["Spenta", "Off"],
-  allarme: ["In allarme", "In alarm"]
-});
-var FASI_RICONOSCIUTE = Object.freeze([
-  [
-    "allarme",
-    new RegExp(
-      [
-        "\\b(?:allarm[ei]|alarm[es]?|alarma|error[ei]?|err|st(?:o|oe)rung|guast[oi]|fault|failure",
-        "|failed|blocc(?:o|ata|ato)|blocked|lock ?out|pellet (?:esaurit[oa]|finit[oa]|finished|empty",
-        "|leer)|(?:firewood|legna) (?:esaurit[oa]|finit[oa]|finished)|no pellets?",
-        "|(?:mancata|fallita) accensione|ignition fail\\w*|door open|porta aperta|t(?:u|ue)r offen",
-        "|troppo alt[ao]|surriscald\\w*|(?:temp|temperature|temperatura) (?:too )?high)\\b|fehler",
-        "|^(?:a|al|e|er|err) ?\\d{1,3}$"
-      ].join("")
-    )
-  ],
-  [null, /\b(?:warning|avviso|wartung|manutenzione|maintenance)\b/],
-  [
-    "spegnimento",
-    new RegExp(
-      [
-        "\\b(?:spegniment\\w*|raffreddament\\w*|shut ?down|shutting down|switch(?:ing)? off",
-        "|turning off|extinguish\\w*|cool(?:ing)?(?: ?down)?|cool fluid|fire stop|final clean\\w*",
-        "|pulizia finale|fine combustione|burn ?out|ausbrand|abschalt\\w*|abk(?:u|ue)hl\\w*",
-        "|ausk(?:u|ue)hl\\w*|erl(?:o|oe)sch\\w*|nachlauf)\\b"
-      ].join("")
-    )
-  ],
-  ["pulizia", /\b(?:pulizia|pulitura|clean\w*)\b|reinigung/],
-  [
-    "accensione",
-    new RegExp(
-      [
-        "\\b(?:accension\\w*|avvio|partenza|preriscald\\w*|preparazion\\w*",
-        "|carica(?:mento)? pellet|carico pellet|fiamma presente|attesa fiamma|stabilizz\\w*",
-        "|controllo fiamma|ignit\\w*|start\\w*|preheat\\w*|pre heat\\w*|fuel\\w*|load\\w*",
-        "|heat ?up|ign test|test fire|fire present|flame (?:light|present)|stabili[sz]\\w*",
-        "|check\\w*|anheiz\\w*|vorheiz\\w*|vorw(?:a|ae)rm\\w*|vorbereit\\w*)\\b",
-        "|z(?:u|ue)nd|anz(?:u|ue)nd"
-      ].join("")
-    )
-  ],
-  ["modulazione", /\b(?:modula\w*|burning mod|regelbetrieb|reduziert\w*)\b/],
-  [
-    "lavoro",
-    new RegExp(
-      [
-        "\\b(?:lavoro|in funzione|funzionament\\w*|riscaldament\\w*|work\\w*|heat|heating",
-        "|burn\\w*|running|power ?\\d|potenza ?\\d|p ?\\d|heizen|heizbetrieb|betrieb|brennt",
-        "|leistung ?\\d|stufe ?\\d|accesa|acceso|on)\\b"
-      ].join("")
-    )
-  ],
-  [
-    "attesa",
-    /\b(?:stand ?by|attesa|in attesa|pronta|pronto|ready|bereit|idle|wait\w*|pausa|pause|sleep|ruhe\w*)\b/
-  ],
-  ["spenta", /\b(?:spent[ao]|off|aus|ausgeschaltet|stop\w*|ferm[ao]|false|disattivat[ao])\b|^0$/]
-]);
-function faseStufa(testo) {
-  const parola = pareggia(testo);
-  if (MUTE.has(parola)) return null;
-  for (const [fase, regola] of FASI_RICONOSCIUTE) if (regola.test(parola)) return fase;
-  const acceso2 = accesoCaldaia(testo);
-  return acceso2 === true ? "lavoro" : acceso2 === false ? "spenta" : null;
-}
-var FASI_COL_FUOCO = /* @__PURE__ */ new Set(["accensione", "lavoro", "modulazione", "pulizia"]);
-function faseDalTermostato(stato) {
-  if (muto(stato)) return null;
-  const azione = clean6(stato.attributes?.hvac_action).toLowerCase();
-  if (azione === "heating") return "lavoro";
-  if (azione === "preheating") return "accensione";
-  if (azione === "idle") return "attesa";
-  if (azione === "off" || clean6(stato.state).toLowerCase() === "off") return "spenta";
-  return null;
-}
-var DOMINI_COMANDABILI = /* @__PURE__ */ new Set(["climate", "switch", "input_boolean", "light", "fan"]);
-var PALLINI_MASSIMI = 10;
-var arrotonda = (valore) => Math.round(valore * 1e3) / 1e3;
-function pallinoDelNumero({ min, passo, quanti, contaDalValore }, valore) {
-  if (valore === null || valore === void 0 || !quanti) return null;
-  return contaDalValore ? Math.round(valore) : Math.round((valore - min) / passo) + 1;
-}
-function conLeScelte(livello) {
-  const quanti = livello.opzioni.length;
-  const indice = livello.opzioni.indexOf(livello.valore);
-  return {
-    ...livello,
-    quanti: quanti >= 2 && quanti <= PALLINI_MASSIMI ? quanti : null,
-    livello: indice >= 0 ? indice + 1 : null
-  };
-}
-function livelloDa(entity, stato) {
-  const id = clean6(entity);
-  if (!id) return null;
-  const dominio = id.split(".")[0];
-  const attributi = stato?.attributes || {};
-  const disponibile = !muto(stato);
-  const base = { entity: id, dominio, disponibile };
-  if (dominio === "number" || dominio === "input_number") {
-    const min = numero(attributi.min) ?? 1;
-    const max = numero(attributi.max) ?? 5;
-    const passo = numero(attributi.step) > 0 ? numero(attributi.step) : 1;
-    const valore2 = disponibile ? numero(stato.state) : null;
-    const contaDalValore = passo === 1 && min >= 0 && min <= 1 && max <= PALLINI_MASSIMI;
-    const posti = Math.round((max - min) / passo) + 1;
-    const quanti = contaDalValore ? max : posti >= 2 && posti <= PALLINI_MASSIMI ? posti : null;
-    const numerico = { ...base, modo: "numero", valore: valore2, min, max, passo, quanti, contaDalValore };
-    return { ...numerico, livello: pallinoDelNumero(numerico, valore2) };
-  }
-  if (dominio === "select" || dominio === "input_select") {
-    const opzioni = (Array.isArray(attributi.options) ? attributi.options : []).map(clean6).filter(Boolean);
-    const valore2 = disponibile ? clean6(stato.state) : null;
-    return conLeScelte({ ...base, modo: "scelta", valore: valore2, opzioni });
-  }
-  if (dominio === "fan") {
-    const acceso2 = disponibile ? accesoCaldaia(stato.state) : null;
-    const percento = numero(attributi.percentage);
-    const passo = numero(attributi.percentage_step) > 0 ? numero(attributi.percentage_step) : numero(attributi.speed_count) > 0 ? 100 / numero(attributi.speed_count) : null;
-    if (percento !== null || passo !== null) {
-      const scatto = passo ?? 20;
-      const quanti = Math.round(100 / scatto);
-      const valore2 = disponibile ? acceso2 === false ? 0 : percento : null;
-      return {
-        ...base,
-        modo: "percento",
-        valore: valore2,
-        min: 0,
-        max: 100,
-        passo: scatto,
-        acceso: acceso2,
-        quanti: quanti >= 2 && quanti <= PALLINI_MASSIMI ? quanti : null,
-        livello: valore2 === null ? null : Math.round(valore2 / scatto)
-      };
-    }
-    const preset = (Array.isArray(attributi.preset_modes) ? attributi.preset_modes : []).map(clean6).filter(Boolean);
-    if (preset.length)
-      return conLeScelte({
-        ...base,
-        modo: "preset",
-        valore: disponibile ? clean6(attributi.preset_mode) || null : null,
-        opzioni: preset,
-        acceso: acceso2
-      });
-    return { ...base, modo: "interruttore", valore: null, acceso: acceso2, quanti: null, livello: null };
-  }
-  const valore = disponibile ? numero(stato.state) ?? clean6(stato.state) : null;
-  return { ...base, modo: "lettura", valore, quanti: null, livello: null };
-}
-function livelloDaiModi(entity, stato) {
-  const id = clean6(entity);
-  const modi = stato?.attributes?.fan_modes;
-  if (!id || !Array.isArray(modi)) return null;
-  const opzioni = modi.map(clean6).filter(Boolean);
-  if (!opzioni.length) return null;
-  const disponibile = !muto(stato);
-  return conLeScelte({
-    entity: id,
-    dominio: "climate",
-    disponibile,
-    modo: "modi",
-    valore: disponibile ? clean6(stato.attributes?.fan_mode) || null : null,
-    opzioni
-  });
-}
-function livelloConValore(livello, valore) {
-  if (!livello) return livello;
-  if (livello.modo === "numero")
-    return { ...livello, valore, livello: pallinoDelNumero(livello, valore) };
-  if (livello.modo === "percento")
-    return {
-      ...livello,
-      valore,
-      acceso: valore > 0,
-      livello: valore === null ? null : Math.round(valore / livello.passo)
-    };
-  if (livello.modo === "scelta" || livello.modo === "preset" || livello.modo === "modi")
-    return conLeScelte({ ...livello, valore });
-  if (livello.modo === "interruttore") return { ...livello, acceso: valore === "on" };
-  return livello;
-}
-function prossimoLivello(livello, verso) {
-  const direzione = Math.sign(Number(verso) || 0);
-  if (!livello || !direzione || livello.disponibile === false) return null;
-  if (livello.modo === "numero") {
-    const { valore, min, max, passo } = livello;
-    if (valore === null || valore === void 0) return null;
-    const grezzo = min + Math.round((valore + direzione * passo - min) / passo) * passo;
-    const prossimo = arrotonda(Math.min(max, Math.max(min, grezzo)));
-    return prossimo === valore ? null : prossimo;
-  }
-  if (livello.modo === "percento") {
-    const valore = livello.valore ?? 0;
-    const grezzo = Math.round((valore + direzione * livello.passo) / livello.passo) * livello.passo;
-    const prossimo = Math.round(Math.min(100, Math.max(0, grezzo)));
-    return prossimo === Math.round(valore) ? null : prossimo;
-  }
-  if (livello.modo === "scelta" || livello.modo === "preset" || livello.modo === "modi") {
-    const opzioni = livello.opzioni || [];
-    if (!opzioni.length) return null;
-    const indice = opzioni.indexOf(livello.valore);
-    if (indice < 0) return direzione > 0 ? opzioni[0] : null;
-    const prossimo = Math.min(opzioni.length - 1, Math.max(0, indice + direzione));
-    return prossimo === indice ? null : opzioni[prossimo];
-  }
-  if (livello.modo === "interruttore") {
-    if (direzione > 0) return livello.acceso === true ? null : "on";
-    return livello.acceso === false ? null : "off";
-  }
-  return null;
-}
-function comandoLivello(livello, verso) {
-  const prossimo = prossimoLivello(livello, verso);
-  if (prossimo === null) return null;
-  const entity_id = livello.entity;
-  if (livello.modo === "numero")
-    return { domain: livello.dominio, service: "set_value", data: { entity_id, value: prossimo } };
-  if (livello.modo === "scelta")
-    return {
-      domain: livello.dominio,
-      service: "select_option",
-      data: { entity_id, option: prossimo }
-    };
-  if (livello.modo === "percento")
-    return { domain: "fan", service: "set_percentage", data: { entity_id, percentage: prossimo } };
-  if (livello.modo === "preset")
-    return {
-      domain: "fan",
-      service: "set_preset_mode",
-      data: { entity_id, preset_mode: prossimo }
-    };
-  if (livello.modo === "modi")
-    return { domain: "climate", service: "set_fan_mode", data: { entity_id, fan_mode: prossimo } };
-  if (livello.modo === "interruttore")
-    return {
-      domain: livello.dominio,
-      service: prossimo === "on" ? "turn_on" : "turn_off",
-      data: { entity_id }
-    };
-  return null;
-}
-var PASSO_STUFA = PASSO_DEL_CLIMA;
-function prossimoObiettivo(lettura, verso) {
-  const direzione = Math.sign(Number(verso) || 0);
-  const ora2 = numero(lettura?.obiettivo);
-  if (!direzione || ora2 === null || !Array.isArray(lettura?.scala)) return null;
-  const [min, max] = lettura.scala;
-  const passo = numero(lettura.passoObiettivo) > 0 ? numero(lettura.passoObiettivo) : PASSO_STUFA;
-  const grezzo = min + Math.round((ora2 + direzione * passo - min) / passo) * passo;
-  const prossimo = arrotonda(Math.min(max, Math.max(min, grezzo)));
-  return prossimo === ora2 ? null : prossimo;
-}
-function comandoObiettivo(lettura, verso) {
-  const temperatura = prossimoObiettivo(lettura, verso);
-  if (temperatura === null || !clean6(lettura?.clima)) return null;
-  return {
-    domain: "climate",
-    service: "set_temperature",
-    data: { entity_id: clean6(lettura.clima), temperature: temperatura }
-  };
-}
-function comandoAccensione(lettura, accendi) {
-  const clima = clean6(lettura?.clima);
-  if (clima) {
-    const modi = (Array.isArray(lettura.modiClima) ? lettura.modiClima : []).map(clean6).filter(Boolean);
-    const modo = accendi ? modi.includes("heat") ? "heat" : modi.find((voce) => voce !== "off") || "heat" : "off";
-    return {
-      domain: "climate",
-      service: "set_hvac_mode",
-      data: { entity_id: clima, hvac_mode: modo }
-    };
-  }
-  const interruttore = clean6(lettura?.interruttore);
-  const dominio = interruttore.split(".")[0];
-  if (!interruttore || !DOMINI_COMANDABILI.has(dominio)) return null;
-  return {
-    domain: dominio,
-    service: accendi ? "turn_on" : "turn_off",
-    data: { entity_id: interruttore }
-  };
-}
-var NESSUN_ALLARME = new RegExp(
-  [
-    "^(?:|0|ok|okay|none|no|nessun[oa]?|nessun allarme|nessun errore|no alarms?|no errors?",
-    "|no faults?|keine?|kein alarm|keine st(?:o|oe)rung|kein fehler|normale?|off|false",
-    "|unknown|unavailable|null|assente|tutto ok|all ok)$"
-  ].join("")
-);
-function allarmeDellaStufa(entity, stato) {
-  const id = clean6(entity);
-  if (!id) return null;
-  const valore = clean6(stato?.state);
-  if (DOMINI_INTERRUTTORE.has(id.split(".")[0]))
-    return { entity: id, attivo: accesoCaldaia(valore) === true, testo: "" };
-  if (NESSUN_ALLARME.test(pareggia(valore))) return { entity: id, attivo: false, testo: "" };
-  return { entity: id, attivo: true, testo: valore };
-}
-function pelletDellaStufa(entity, stato) {
-  const id = clean6(entity);
-  if (!id) return { pellet: null, pelletChili: null, pelletScarso: null, pelletAvviso: false };
-  if (DOMINI_INTERRUTTORE.has(id.split(".")[0]))
-    return {
-      pellet: null,
-      pelletChili: null,
-      pelletScarso: accesoCaldaia(stato?.state),
-      pelletAvviso: true
-    };
-  const { pellet, pelletChili } = letturaPellet(stato);
-  return { pellet, pelletChili, pelletScarso: pelletScarso(pellet), pelletAvviso: false };
-}
-function letturaStufa(config, states2 = {}, resolve2 = (value) => value) {
-  const dato = normalizzaStufa(config);
-  const leggi = (riferimento) => {
-    const chiave = clean6(riferimento);
-    if (!chiave) return null;
-    let entity = chiave;
-    try {
-      entity = clean6(resolve2(chiave)) || chiave;
-    } catch (_error) {
-      entity = chiave;
-    }
-    return states2?.[entity] || states2?.[chiave] || null;
-  };
-  const clima = leggi(dato.clima);
-  const attributi = clima?.attributes || {};
-  const climaVivo = Boolean(dato.clima) && !muto(clima);
-  const statoEntita = leggi(dato.stato);
-  const statoTesto = muto(statoEntita) ? "" : clean6(statoEntita.state);
-  const fase = statoTesto ? faseStufa(statoTesto) : faseDalTermostato(clima);
-  const interruttore = leggi(dato.interruttore);
-  const acceso2 = climaVivo ? clean6(clima.state).toLowerCase() !== "off" : dato.interruttore && !muto(interruttore) ? accesoCaldaia(interruttore.state) : fase === "spenta" ? false : fase && fase !== "allarme" ? true : null;
-  const allarmeEntita = allarmeDellaStufa(dato.allarme, leggi(dato.allarme));
-  return {
-    name: dato.name,
-    clima: dato.clima,
-    interruttore: dato.interruttore,
-    /* L'entita' che accende e spegne: il termostato se c'e', l'interruttore
-     * se no. Viaggia con la lettura perche' chi disegna il tasto deve sapere
-     * quale chiamare. */
-    comando: dato.clima || (DOMINI_COMANDABILI.has(dato.interruttore.split(".")[0]) ? dato.interruttore : ""),
-    modiClima: Array.isArray(attributi.hvac_modes) ? attributi.hvac_modes.map(clean6) : [],
-    acceso: acceso2,
-    fase,
-    statoTesto,
-    /* Il fuoco dietro il vetro: c'e' nelle fasi in cui la stufa brucia, e
-     * quando la fase non si sa lo dice l'acceso — come l'oblo' della caldaia
-     * per chi ha mappato solo lo stato. Nello spegnimento resta la brace. */
-    brucia: fase ? FASI_COL_FUOCO.has(fase) : acceso2 === true,
-    brace: fase === "spegnimento",
-    temperatura: numero(leggi(dato.temperatura)?.state) ?? (climaVivo ? numero(attributi.current_temperature) : null),
-    obiettivo: climaVivo ? numero(attributi.temperature) : null,
-    scala: scalaDellUnita(attributi),
-    passoObiettivo: passoDelClima(attributi),
-    potenza: livelloDa(dato.potenza, leggi(dato.potenza)),
-    /* Il ventilatore e' la sua entita' se c'e'; altrimenti i modi del
-     * termostato, se ne ha. */
-    ventilatore: dato.ventilatore ? livelloDa(dato.ventilatore, leggi(dato.ventilatore)) : livelloDaiModi(dato.clima, clima),
-    fumi: numero(leggi(dato.fumi)?.state),
-    ...pelletDellaStufa(dato.pellet, leggi(dato.pellet)),
-    /* L'allarme e' quello del suo sensore, o la fase quando la fase e' un
-     * allarme: «Allarme pellet esaurito» scritto come stato e' un allarme anche
-     * se nessuno ha mappato la casella apposta. */
-    allarme: {
-      attivo: allarmeEntita?.attivo === true || fase === "allarme",
-      testo: allarmeEntita?.attivo && allarmeEntita.testo || (fase === "allarme" ? statoTesto : "")
-    }
-  };
-}
-function lettureStufe(stored, states2 = {}, resolve2 = (value) => value) {
-  return normalizzaStufe(stored).map((riga2) => ({
-    ...letturaStufa(riga2, states2, resolve2),
-    id: riga2.id
-  }));
-}
 
 // src/core/lelenco-delle-sezioni.js
 var pulito3 = (valore) => String(valore ?? "").trim();
@@ -10416,12 +9541,12 @@ var doc2 = root2.document;
 var SLOT_KEYS = Object.freeze(["boiler", "wb", "clima", "lav", "cuc"]);
 var SECTION_STORAGE = Object.freeze({ loads: "cd_loads", energy: "cd_energy_model" });
 var MARKER2 = "__DASHBOARDMODERN_BETA22_LOAD_SLOTS_HOTFIX__";
-var clean7 = (value) => String(value ?? "").trim();
+var clean6 = (value) => String(value ?? "").trim();
 var finite = (value) => {
   const parsed = Number(String(value ?? "").replace(",", "."));
   return Number.isFinite(parsed) ? parsed : null;
 };
-var escapeHtml = (value) => clean7(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+var escapeHtml = (value) => clean6(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 function store() {
   return root2.DashboardModernModules?.store || null;
 }
@@ -10460,7 +9585,7 @@ function states() {
 function carichiDellImpianto(loads = []) {
   let scelto = "";
   try {
-    scelto = clean7(root2.localStorage?.getItem(IMPIANTO_SCELTO_KEY));
+    scelto = clean6(root2.localStorage?.getItem(IMPIANTO_SCELTO_KEY));
   } catch (_error) {
     scelto = "";
   }
@@ -10469,14 +9594,14 @@ function carichiDellImpianto(loads = []) {
 }
 function configuredFlowLoads(loads = []) {
   return (Array.isArray(loads) ? loads : []).filter(
-    (item) => item && item.category !== "manual-report" && item.show_in_dashboard !== false && (clean7(item.name) || clean7(item.power_entity) || clean7(item.daily_energy_entity) || clean7(item.monthly_energy_entity) || clean7(item.total_energy_entity) || clean7(item.history_entity))
+    (item) => item && item.category !== "manual-report" && item.show_in_dashboard !== false && (clean6(item.name) || clean6(item.power_entity) || clean6(item.daily_energy_entity) || clean6(item.monthly_energy_entity) || clean6(item.total_energy_entity) || clean6(item.history_entity))
   ).slice().sort((left, right) => (Number(left.order) || 0) - (Number(right.order) || 0)).slice(0, SLOT_KEYS.length);
 }
 function loadPeriodEntity(load = {}, period = "instant") {
-  if (period === "day") return clean7(load.daily_energy_entity);
+  if (period === "day") return clean6(load.daily_energy_entity);
   if (period === "month")
-    return clean7(load.monthly_energy_entity || load.history_entity || load.total_energy_entity);
-  return clean7(load.power_entity);
+    return clean6(load.monthly_energy_entity || load.history_entity || load.total_energy_entity);
+  return clean6(load.power_entity);
 }
 function stateNumber(entity) {
   if (!entity) return null;
@@ -10507,9 +9632,9 @@ function periodDeviceValue(load, period) {
   const values = bundle?.deviceMonth?.values;
   if (values?.get) {
     const device = devices.find(
-      (item) => clean7(item.id) === clean7(load.id) || clean7(item.key) === clean7(load.id) || clean7(item.name) === clean7(load.name)
+      (item) => clean6(item.id) === clean6(load.id) || clean6(item.key) === clean6(load.id) || clean6(item.name) === clean6(load.name)
     );
-    const source = clean7(device?.history || device?.entity);
+    const source = clean6(device?.history || device?.entity);
     if (source) {
       const value = finite(values.get(source));
       if (value !== null) return value;
@@ -10574,13 +9699,13 @@ function syncCanonicalLoadBubbles() {
       if (!node) return;
       node.dataset.dmFlowSlot = slot;
       setVisible(node, Boolean(load));
-      setConnector(scope, slot, suffix, Boolean(load), clean7(load?.id));
+      setConnector(scope, slot, suffix, Boolean(load), clean6(load?.id));
       if (!load) return;
       const value = periodDeviceValue(load, period);
       const label = node.querySelector?.(".node-label,.n-label,[data-node-label]");
       const iconNode = node.querySelector?.(".node-icon,.n-icon,[data-node-icon]");
-      if (label) label.textContent = clean7(load.name) || "Carico";
-      const icon2 = clean7(load.emoji_icon || load.icon || "🔌");
+      if (label) label.textContent = clean6(load.name) || "Carico";
+      const icon2 = clean6(load.emoji_icon || load.icon || "🔌");
       if (iconNode) {
         if (/^mdi:/i.test(icon2) && typeof root2.cdIconMarkup === "function")
           iconNode.innerHTML = root2.cdIconMarkup(icon2, 28);
@@ -10588,7 +9713,7 @@ function syncCanonicalLoadBubbles() {
       }
       const target = valueNode(scope, slot, period, node);
       if (target) target.textContent = formatValue(value, period);
-      node.dataset.dmCanonicalLoad = clean7(load.id) || clean7(load.name);
+      node.dataset.dmCanonicalLoad = clean6(load.id) || clean6(load.name);
       node.dataset.dmCanonicalLoadPeriod = period;
     });
     fallbackNodes.slice(SLOT_KEYS.length).forEach((node) => setVisible(node, false));
@@ -10597,10 +9722,10 @@ function syncCanonicalLoadBubbles() {
   return true;
 }
 function canonicalRoomName(row) {
-  const id = clean7(row?.dataset?.roomId);
+  const id = clean6(row?.dataset?.roomId);
   const rooms3 = readSection("rooms", []);
-  const room = Array.isArray(rooms3) ? rooms3.find((item) => clean7(item.id) === id || clean7(item.room_id) === id) : null;
-  return clean7(room?.name) || clean7(row?.dataset?.roomName) || clean7(row?.querySelector?.(".ed-row-new")?.textContent) || t("Stanza", "Room");
+  const room = Array.isArray(rooms3) ? rooms3.find((item) => clean6(item.id) === id || clean6(item.room_id) === id) : null;
+  return clean6(room?.name) || clean6(row?.dataset?.roomName) || clean6(row?.querySelector?.(".ed-row-new")?.textContent) || t("Stanza", "Room");
 }
 function repairTemperatureRows() {
   if (!doc2) return false;
@@ -10631,13 +9756,13 @@ function repairTemperatureRows() {
 }
 function configuredRate(key) {
   const value = root2.cdCfg?.(key);
-  if (value !== void 0 && value !== null && value !== "") return clean7(value);
-  return clean7(root2.localStorage?.getItem?.(key));
+  if (value !== void 0 && value !== null && value !== "") return clean6(value);
+  return clean6(root2.localStorage?.getItem?.(key));
 }
 function aggiornaNotaPrezzoEntita(card) {
   const nota = card?.querySelector?.("[data-dm-rate-entity-note]");
   if (!nota || card.dataset.dmImportRateMode !== "entity") return;
-  const entita = clean7(card.querySelector("#ed-costo-kwh-entita")?.value);
+  const entita = clean6(card.querySelector("#ed-costo-kwh-entita")?.value);
   if (!entita) {
     nota.textContent = t(
       "Scegli l'entità del prezzo: il valore si aggiornerà da solo.",
@@ -10699,8 +9824,8 @@ function repairEnergyCostEditor() {
   slot.append(field);
   const applicaModalita = (modalita) => {
     card.dataset.dmImportRateMode = modalita;
-    const numero5 = card.querySelector("#ed-costo-kwh");
-    if (numero5) numero5.hidden = modalita === "entity";
+    const numero4 = card.querySelector("#ed-costo-kwh");
+    if (numero4) numero4.hidden = modalita === "entity";
     slot.hidden = modalita !== "entity";
     const nota = card.querySelector("[data-dm-rate-entity-note]");
     if (nota) nota.hidden = modalita !== "entity";
@@ -10719,12 +9844,12 @@ function repairEnergyCostEditor() {
       root2.edSaveCosti();
       return;
     }
-    const importValue = clean7(card.querySelector("#ed-costo-kwh")?.value);
-    const exportValue = clean7(card.querySelector("#ed-prezzo-imm")?.value);
+    const importValue = clean6(card.querySelector("#ed-costo-kwh")?.value);
+    const exportValue = clean6(card.querySelector("#ed-prezzo-imm")?.value);
     root2.localStorage?.setItem?.("cd_costo_kwh", importValue);
     root2.localStorage?.setItem?.("cd_prezzo_immissione", exportValue);
     salvaLeFasceDellaScheda();
-    const entita = clean7(card.querySelector("#ed-costo-kwh-entita")?.value);
+    const entita = clean6(card.querySelector("#ed-costo-kwh-entita")?.value);
     const daEntita = card.dataset.dmImportRateMode === "entity" && entita;
     persistEnergyField(store(), "rates", "import_entity", daEntita ? entita : "");
     root2.cdMarkDirty?.();
@@ -10812,9 +9937,9 @@ function ridisegnaLeFasce(card) {
 function leFasceDelleCaselle(blocco) {
   if (!blocco) return null;
   const quante = Number(blocco.querySelector("[data-dm-fasce-quante]")?.value) || 0;
-  const voci = [...blocco.querySelectorAll("[data-dm-fascia]")].map((riga2) => ({
-    dalle: riga2.querySelector("[data-dm-fascia-dalle]")?.value || "",
-    prezzo: riga2.querySelector("[data-dm-fascia-prezzo]")?.value || ""
+  const voci = [...blocco.querySelectorAll("[data-dm-fascia]")].map((riga) => ({
+    dalle: riga.querySelector("[data-dm-fascia-dalle]")?.value || "",
+    prezzo: riga.querySelector("[data-dm-fascia-prezzo]")?.value || ""
   }));
   while (voci.length < quante)
     voci.push({ dalle: ORARI_DI_SERIE[quante]?.[voci.length] || "", prezzo: "" });
@@ -11767,12 +10892,12 @@ var CHIAVE_BATTERIE = "cd_batterie";
 var SOGLIA_PREDEFINITA = 20;
 var SOGLIA_MASSIMA = 90;
 var pulito4 = (valore) => String(valore ?? "").trim();
-var numero2 = (valore) => {
+var numero = (valore) => {
   const letto = Number(valore);
   return Number.isFinite(letto) ? letto : null;
 };
 function sogliaDelleBatterie(stored) {
-  const scritta = numero2(stored?.soglia);
+  const scritta = numero(stored?.soglia);
   if (scritta === null) return SOGLIA_PREDEFINITA;
   return Math.round(Math.max(1, Math.min(SOGLIA_MASSIMA, scritta)));
 }
@@ -11782,7 +10907,7 @@ function eUnaBatteria(stato) {
 }
 function batterieDichiarate(config) {
   const righe = righeDichiarate(config);
-  return righe ? righe.filter((riga2) => riga2.entity) : null;
+  return righe ? righe.filter((riga) => riga.entity) : null;
 }
 function batterieDiCasa({ configurate = [], stati = {}, tolte = [] } = {}) {
   const elenco = (lista) => Array.isArray(lista) ? lista.map(pulito4).filter(Boolean) : [];
@@ -11799,7 +10924,7 @@ function batterieDiCasa({ configurate = [], stati = {}, tolte = [] } = {}) {
   return Object.freeze(uscita);
 }
 function letturaDellaBatteria(entity, stato, { soglia = SOGLIA_PREDEFINITA, nome = "" } = {}) {
-  const livello = numero2(stato?.state);
+  const livello = numero(stato?.state);
   return Object.freeze({
     entity: pulito4(entity),
     name: pulito4(nome) || pulito4(stato?.attributes?.friendly_name) || pulito4(entity),
@@ -11824,8 +10949,8 @@ function batterieLette(entities = [], states2 = {}, { soglia, nome } = {}) {
 }
 function riepilogoBatterie(righe = []) {
   const elenco = Array.isArray(righe) ? righe : [];
-  const lette = elenco.filter((riga2) => !riga2.muta);
-  const scariche = lette.filter((riga2) => riga2.scarica);
+  const lette = elenco.filter((riga) => !riga.muta);
+  const scariche = lette.filter((riga) => riga.scarica);
   return Object.freeze({
     quante: elenco.length,
     lette: lette.length,
@@ -11987,14 +11112,14 @@ function elencoDiEntita(valore, domini, quante = ENTITA_AL_MASSIMO) {
   const elenco = Array.isArray(valore) ? valore : pulito5(valore) ? [valore] : [];
   return [...new Set(elenco.map((v) => entitaDi(v, domini)).filter(Boolean))].slice(0, quante);
 }
-function numero3(valore) {
+function numero2(valore) {
   if (valore === null || valore === void 0 || valore === "") return null;
   const n = Number(String(valore).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 }
 var fra = (n, min, max) => Math.max(min, Math.min(max, n));
 function intero(valore, min, max, ripiego) {
-  const n = numero3(valore);
+  const n = numero2(valore);
   return n === null ? ripiego : fra(Math.round(n), min, max);
 }
 function ora(valore, ripiego = "") {
@@ -12094,7 +11219,7 @@ function quandoPulito(dato) {
       tipo,
       entita: entitaDi(d.entita, DOMINI.valore),
       verso: d.verso === "sotto" ? "sotto" : "sopra",
-      soglia: numero3(d.soglia) ?? 0
+      soglia: numero2(d.soglia) ?? 0
     };
   if (tipo === "persone")
     return {
@@ -12128,7 +11253,7 @@ function quandoPulito(dato) {
   return {
     tipo,
     entita: entitaDi(d.entita, DOMINI.elettrodomestico),
-    soglia: fra(numero3(d.soglia) ?? 5, 0.5, 5e3),
+    soglia: fra(numero2(d.soglia) ?? 5, 0.5, 5e3),
     minuti: intero(d.minuti, 1, 60, 3)
   };
 }
@@ -12189,7 +11314,7 @@ function condizionePulita(dato) {
     tipo,
     entita,
     verso: d.verso === "sotto" ? "sotto" : "sopra",
-    soglia: numero3(d.soglia) ?? 0
+    soglia: numero2(d.soglia) ?? 0
   } : null;
 }
 var MAI_SULLE_COSE = /* @__PURE__ */ new Set(["lock", "alarm_control_panel"]);
@@ -12228,7 +11353,7 @@ function azionePulita(dato) {
   if (tipo === "clima") {
     const entita = elencoDiEntita(d.entita, DOMINI.clima);
     if (!entita.length) return null;
-    return d.modo === "spegni" ? { tipo, entita, modo: "spegni" } : { tipo, entita, modo: "temperatura", gradi: fra(numero3(d.gradi) ?? 21, 5, 35) };
+    return d.modo === "spegni" ? { tipo, entita, modo: "spegni" } : { tipo, entita, modo: "temperatura", gradi: fra(numero2(d.gradi) ?? 21, 5, 35) };
   }
   if (tipo === "imposta") {
     const entita = entitaDi(d.entita, DOMINI.imposta);
@@ -12295,7 +11420,7 @@ var CRONO_DI_SERIE = Object.freeze({
   finestraSpegne: true
 });
 var FASCE_DEL_PROGRAMMA = 8;
-var gradiPuliti = (v, ripiego) => fra(Math.round((numero3(v) ?? ripiego) * 2) / 2, 5, 30);
+var gradiPuliti = (v, ripiego) => fra(Math.round((numero2(v) ?? ripiego) * 2) / 2, 5, 30);
 function giornataDelProgramma(valore) {
   const grezze = [];
   for (const f of Array.isArray(valore) ? valore : []) {
@@ -12490,8 +11615,8 @@ function giulianoDi(ms) {
 }
 var msDelGiuliano = (j) => Math.round((j - 24405875e-1) * GIORNO);
 function albaETramonto(lat, lon, giorno) {
-  const la = numero3(lat);
-  const lo = numero3(lon);
+  const la = numero2(lat);
+  const lo = numero2(lon);
   if (la === null || lo === null) return null;
   const mezzogiorno = new Date(giorno);
   mezzogiorno.setHours(12, 0, 0, 0);
@@ -12526,7 +11651,7 @@ function soleDelGiorno(statoDi, giorno) {
   return alba !== null && tramonto !== null ? { alba, tramonto } : null;
 }
 var SCONOSCIUTI = /* @__PURE__ */ new Set(["", "unavailable", "unknown", "none"]);
-var SPENTI2 = /* @__PURE__ */ new Set([
+var SPENTI = /* @__PURE__ */ new Set([
   "off",
   "closed",
   "closing",
@@ -12539,7 +11664,7 @@ var SPENTI2 = /* @__PURE__ */ new Set([
   "disarmed"
 ]);
 var statoNoto = (stato) => !SCONOSCIUTI.has(pulito5(stato?.state).toLowerCase());
-var acceso = (stato) => statoNoto(stato) && !SPENTI2.has(pulito5(stato?.state).toLowerCase());
+var acceso = (stato) => statoNoto(stato) && !SPENTI.has(pulito5(stato?.state).toLowerCase());
 var RECUPERO_DELL_ORARIO = 5 * MINUTO;
 var AVVIO_DELL_ELETTRODOMESTICO = 2 * MINUTO;
 function istantiDelGiorno(quando2, istante, statoDi = null) {
@@ -12704,7 +11829,7 @@ function parteDellInterruttore(dato, verso) {
     dati: dato[`${verso}_dati`] ?? dato[verso]?.dati ?? ""
   };
 }
-function normalizzaVoce2(stored, indice = 0) {
+function normalizzaVoce(stored, indice = 0) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   const entity = pulito6(dato.entity);
   const voce = {
@@ -12732,7 +11857,7 @@ var eInterruttore = (voce) => voce?.tipo === TIPO_INTERRUTTORE;
 var saCosaFare = (parte) => Boolean(parte?.servizio || parte?.entity);
 function entitaMie(stored) {
   const righe = Array.isArray(stored) ? stored : [];
-  return righe.map((riga2, indice) => normalizzaVoce2(riga2, indice)).filter((riga2) => eInterruttore(riga2) ? saCosaFare(riga2.accendi) : riga2.entity);
+  return righe.map((riga, indice) => normalizzaVoce(riga, indice)).filter((riga) => eInterruttore(riga) ? saCosaFare(riga.accendi) : riga.entity);
 }
 function servizioDellInterruttore(parte, verso = "accendi") {
   const entita = elencoEntita(parte?.entity);
@@ -12793,8 +11918,8 @@ function letturaDellInterruttore(voce, states2 = {}, resolve2 = (valore) => valo
   const stato = entity ? states2?.[risolta] || states2?.[entity] || null : null;
   const grezzo = pulito6(stato?.state);
   const impulso = !entity;
-  const muto2 = !impulso && (!stato || grezzo === "" || grezzo === "unavailable" || grezzo === "unknown");
-  const acceso2 = !impulso && !muto2 && statiAccesi(voce?.acceso_se).includes(grezzo.toLowerCase());
+  const muto = !impulso && (!stato || grezzo === "" || grezzo === "unavailable" || grezzo === "unknown");
+  const acceso2 = !impulso && !muto && statiAccesi(voce?.acceso_se).includes(grezzo.toLowerCase());
   const spegnimento = saCosaFare(voce?.spegni);
   return {
     id: pulito6(voce?.id) || entity,
@@ -12806,7 +11931,7 @@ function letturaDellInterruttore(voce, states2 = {}, resolve2 = (valore) => valo
     nome: pulito6(voce?.nome) || pulito6(stato?.attributes?.friendly_name) || pulito6(states2?.[elencoEntita(voce?.accendi?.entity)[0]]?.attributes?.friendly_name),
     icona: pulito6(voce?.icona),
     room_id: "",
-    muto: muto2,
+    muto,
     impulso,
     stato: grezzo,
     numero: null,
@@ -12827,16 +11952,16 @@ function toccoDellInterruttore(voce, states2 = {}, resolve2) {
 function entitaDellaSezione(stored, sezione) {
   const quale = pulito6(sezione);
   if (!quale) return [];
-  return entitaMie(stored).filter((riga2) => riga2.sezione === quale).slice(0, MASSIMO_PER_SEZIONE);
+  return entitaMie(stored).filter((riga) => riga.sezione === quale).slice(0, MASSIMO_PER_SEZIONE);
 }
 function sezioniConEntita(stored) {
   return [
     ...new Set(
-      entitaMie(stored).map((riga2) => riga2.sezione).filter(Boolean)
+      entitaMie(stored).map((riga) => riga.sezione).filter(Boolean)
     )
   ];
 }
-var numero4 = (valore) => {
+var numero3 = (valore) => {
   if (valore === null || valore === void 0 || pulito6(valore) === "") return null;
   const n = Number(valore);
   return Number.isFinite(n) ? n : null;
@@ -12852,7 +11977,7 @@ function letturaDellaVoce(voce, states2 = {}, resolve2 = (valore) => valore) {
   }
   const stato = states2?.[risolta] || states2?.[entity] || null;
   const grezzo = pulito6(stato?.state);
-  const muto2 = !stato || grezzo === "" || grezzo === "unavailable" || grezzo === "unknown";
+  const muto = !stato || grezzo === "" || grezzo === "unavailable" || grezzo === "unknown";
   const dominio = entity.split(".")[0];
   return {
     id: voce?.id || entity,
@@ -12860,11 +11985,11 @@ function letturaDellaVoce(voce, states2 = {}, resolve2 = (valore) => valore) {
     nome: pulito6(voce?.nome) || pulito6(stato?.attributes?.friendly_name) || entity,
     icona: pulito6(voce?.icona),
     room_id: pulito6(voce?.room_id),
-    muto: muto2,
+    muto,
     stato: grezzo,
-    numero: muto2 ? null : numero4(grezzo),
+    numero: muto ? null : numero3(grezzo),
     unita: pulito6(stato?.attributes?.unit_of_measurement),
-    acceso: !muto2 && ["on", "open", "home", "playing", "heat", "cool", "unlocked"].includes(grezzo.toLowerCase()),
+    acceso: !muto && ["on", "open", "home", "playing", "heat", "cool", "unlocked"].includes(grezzo.toLowerCase()),
     comandabile: COMANDABILI.has(dominio),
     /* E quello che non si accende, ma si sceglie: un `select`, un
      * `input_select`. Non e' comandabile nel senso della levetta — non ha due
@@ -12931,7 +12056,7 @@ function eUnRilevatoreDiCasa(entity, stato, config) {
   const id = pulito7(entity);
   if (!id) return false;
   const dichiarate = righeDichiarate(config);
-  if (dichiarate) return dichiarate.some((riga2) => riga2.entity === id);
+  if (dichiarate) return dichiarate.some((riga) => riga.entity === id);
   const scelte = normalizzaPresenza(config);
   if (scelte.escluse.includes(id)) return false;
   if (scelte.aggiunte.includes(id)) return id.includes(".");
@@ -12939,7 +12064,7 @@ function eUnRilevatoreDiCasa(entity, stato, config) {
 }
 function presenzaConfigurata(states2 = {}, config) {
   const dichiarate = righeDichiarate(config);
-  if (dichiarate) return dichiarate.some((riga2) => riga2.entity);
+  if (dichiarate) return dichiarate.some((riga) => riga.entity);
   return Object.entries(states2 || {}).some(
     ([entity, stato]) => eUnRilevatoreDiCasa(entity, stato, config)
   );
@@ -12979,20 +12104,20 @@ function presenzaDiCasa(states2 = {}, config, nomeDi2 = (entity) => entity, stan
     /* Una riga cominciata e non finita — c'e' il nome, manca l'entita' — sta
      * nella scheda e lo dice, ma sulla pagina non ci va: nel conto delle
      * stanze occupate sarebbe una sorveglianza inventata. */
-    dichiarate.filter((riga2) => riga2.entity).map((riga2) => letta(riga2.entity, riga2.name, riga2.icon))
+    dichiarate.filter((riga) => riga.entity).map((riga) => letta(riga.entity, riga.name, riga.icon))
   ) : Object.entries(states2 || {}).filter(([entity, stato]) => eUnRilevatoreDiCasa(entity, stato, config)).map(([entity]) => letta(entity, scelte.nomi[entity], ""));
-  const peso = (riga2) => riga2.stato === "attivo" ? 0 : riga2.stato === "" || riga2.stato === ASSENTE ? 1 : 2;
+  const peso = (riga) => riga.stato === "attivo" ? 0 : riga.stato === "" || riga.stato === ASSENTE ? 1 : 2;
   return righe.sort((a, b) => peso(a) - peso(b) || a.name.localeCompare(b.name));
 }
 function contoDellaPresenza(righe = []) {
   const posti = /* @__PURE__ */ new Map();
-  for (const riga2 of Array.isArray(righe) ? righe : []) {
-    const nome = pulito7(riga2?.name);
-    const stanza = pulito7(riga2?.stanza);
-    const chiave = stanza ? `stanza:${stanza.toLocaleLowerCase()}` : nome ? `nome:${nome.toLocaleLowerCase()}` : `entita:${pulito7(riga2?.entity)}`;
+  for (const riga of Array.isArray(righe) ? righe : []) {
+    const nome = pulito7(riga?.name);
+    const stanza = pulito7(riga?.stanza);
+    const chiave = stanza ? `stanza:${stanza.toLocaleLowerCase()}` : nome ? `nome:${nome.toLocaleLowerCase()}` : `entita:${pulito7(riga?.entity)}`;
     const posto = posti.get(chiave) || { nome: stanza || nome, attivo: false, libero: false };
-    if (riga2?.stato === "attivo") posto.attivo = true;
-    else if (riga2?.stato === "libero") posto.libero = true;
+    if (riga?.stato === "attivo") posto.attivo = true;
+    else if (riga?.stato === "libero") posto.libero = true;
     if (!posto.nome && nome) posto.nome = nome;
     posti.set(chiave, posto);
   }
@@ -13007,7 +12132,7 @@ function contoDellaPresenza(righe = []) {
   };
 }
 function ultimoMovimento(righe = []) {
-  const istanti = righe.filter((riga2) => riga2?.stato !== "").map((riga2) => riga2?.da).filter((quando2) => Number.isFinite(quando2));
+  const istanti = righe.filter((riga) => riga?.stato !== "").map((riga) => riga?.da).filter((quando2) => Number.isFinite(quando2));
   return istanti.length ? Math.max(...istanti) : null;
 }
 
@@ -13022,7 +12147,7 @@ function qualcosaDentro(valore) {
   return paresEntita(valore);
 }
 var stanzaCheMisura = (stanza) => paresEntita(stanza?.temp) || paresEntita(stanza?.hum);
-var rigaQualsiasi = (riga2) => Boolean(riga2 && (typeof riga2 !== "object" || Object.keys(riga2).length));
+var rigaQualsiasi = (riga) => Boolean(riga && (typeof riga !== "object" || Object.keys(riga).length));
 var MAGAZZINO_DELLE_SEZIONI = Object.freeze({
   energy: Object.freeze({
     chiavi: [
@@ -14614,7 +13739,7 @@ function versioneIntegrazione() {
 function nomeDellaSezione2(id) {
   const scelta = clean(id);
   if (!scelta) return "";
-  const voce = sezioniDellaBarra().find((riga2) => riga2.id === scelta);
+  const voce = sezioniDellaBarra().find((riga) => riga.id === scelta);
   return voce ? voce.nome : scelta;
 }
 function paginaAttiva() {
@@ -15386,8 +14511,8 @@ function statoMarkup(stato) {
   const voce = STATI[stato] || STATI.bozza;
   return `<span class="dm-tkt-stato" data-stato="${esc(stato)}">${voce.icona} ${esc(voce.nome())}</span>`;
 }
-function mioCampoMarkup(numero5) {
-  if (!numero5 || !state16.fili[numero5]) return "";
+function mioCampoMarkup(numero4) {
+  if (!numero4 || !state16.fili[numero4]) return "";
   if (!state16.account.connected) {
     return `<div class="dm-tkt-filo-attesa">${esc(
       t(
@@ -15398,7 +14523,7 @@ function mioCampoMarkup(numero5) {
   }
   return `
     <div class="dm-tkt-campo">
-      <textarea id="dm-tkt-mio-${numero5}" rows="3" placeholder="${esc(
+      <textarea id="dm-tkt-mio-${numero4}" rows="3" placeholder="${esc(
     t(
       "Scrivi qui: il messaggio finisce sotto la segnalazione, a nome tuo.",
       "Write here: the message goes under the report, under your name."
@@ -15406,8 +14531,8 @@ function mioCampoMarkup(numero5) {
   )}"></textarea>
     </div>
     <div class="dm-tkt-azioni">
-      <button type="button" class="dm-tkt-btn" data-dm-scrivi="${numero5}"
-        data-dm-serve-testo="${numero5}" data-dm-campo="dm-tkt-mio-${numero5}" disabled>${esc(
+      <button type="button" class="dm-tkt-btn" data-dm-scrivi="${numero4}"
+        data-dm-serve-testo="${numero4}" data-dm-campo="dm-tkt-mio-${numero4}" disabled>${esc(
     t("Manda il messaggio", "Send the message")
   )}</button>
     </div>`;
@@ -15417,9 +14542,9 @@ function voceMarkup(ticket) {
   const data = ticket.created_at ? new Date(ticket.created_at).toLocaleDateString() : "";
   const risposta = ticket.reply ? `<div class="dm-tkt-risposta">${esc(ticket.reply)}</div>` : "";
   const errore = ticket.delivery_error ? `<div class="dm-tkt-voce-pie">⚠︎ ${esc(ticket.delivery_error)}</div>` : "";
-  const numero5 = Number(ticket.remote_id) || 0;
-  const aperto = Boolean(state16.fili[numero5] || state16.filiInCorso[numero5]);
-  const issue = numero5 ? `<button type="button" class="dm-tkt-tolgi" data-dm-filo="${numero5}"
+  const numero4 = Number(ticket.remote_id) || 0;
+  const aperto = Boolean(state16.fili[numero4] || state16.filiInCorso[numero4]);
+  const issue = numero4 ? `<button type="button" class="dm-tkt-tolgi" data-dm-filo="${numero4}"
          aria-expanded="${aperto}">${esc(
     aperto ? t("Nascondi tutto", "Hide everything") : t("Vedi la discussione", "See the discussion")
   )}</button>
@@ -15433,12 +14558,12 @@ function voceMarkup(ticket) {
       <div class="dm-tkt-voce-testa">
         <span class="dm-tkt-voce-ico">${disegnoDelCatalogo(tipo.disegno, 22)}</span>
         <span class="dm-tkt-voce-tit">${esc(ticket.title)}</span>
-        ${nonLetto(numero5) ? `<span class="dm-tkt-segno nuovo" title="${esc(
+        ${nonLetto(numero4) ? `<span class="dm-tkt-segno nuovo" title="${esc(
     t("Messaggi nuovi", "New messages")
   )}">🔵 ${esc(t("risposta", "reply"))}</span>` : ""}
         ${statoMarkup(ticket.state)}
       </div>
-      ${aperto ? `${filoMarkup2(numero5)}${mioCampoMarkup(numero5)}` : `<p class="dm-tkt-voce-corpo">${esc(ticket.body)}</p>${diagnosticaMarkup(
+      ${aperto ? `${filoMarkup2(numero4)}${mioCampoMarkup(numero4)}` : `<p class="dm-tkt-voce-corpo">${esc(ticket.body)}</p>${diagnosticaMarkup(
     ticket.diagnostics
   )}${risposta}`}
       ${errore}
@@ -15453,12 +14578,12 @@ function voceMarkup(ticket) {
 }
 function appenaApertaMarkup(appena = state16.appena) {
   if (!appena) return "";
-  const numero5 = appena.numero ? `#${esc(appena.numero)}` : "";
+  const numero4 = appena.numero ? `#${esc(appena.numero)}` : "";
   return `
     <div class="dm-tkt-aperta">
       <div class="dm-tkt-aperta-testa">
         <span class="dm-tkt-aperta-ico" aria-hidden="true">✅</span>
-        <span><b>${esc(t("Segnalazione aperta", "Report opened"))}</b> ${numero5}</span>
+        <span><b>${esc(t("Segnalazione aperta", "Report opened"))}</b> ${numero4}</span>
       </div>
       <div class="dm-tkt-aperta-testo">${esc(
     t(
@@ -15581,9 +14706,9 @@ function filtra(coda, filtro = state16.filtro, tipo = state16.tipoCoda) {
   return perLoStato.filter((ticket) => clean(ticket.type) === tipo);
 }
 function quandoMarkup(ticket) {
-  const numero5 = Number(ticket.number) || 0;
+  const numero4 = Number(ticket.number) || 0;
   const chi = clean(ticket.author);
-  return `#${numero5}${chi ? ` · ${esc(chi)}` : ""}`;
+  return `#${numero4}${chi ? ` · ${esc(chi)}` : ""}`;
 }
 function segniMarkup(ticket) {
   const allegati = Number(ticket.attachments) || 0;
@@ -15645,13 +14770,13 @@ function quandoLeggibile(iso) {
   const quando2 = Date.parse(clean(iso));
   return Number.isFinite(quando2) ? new Date(quando2).toLocaleString() : "";
 }
-function filoMarkup2(numero5) {
-  if (state16.filiInCorso[numero5]) {
+function filoMarkup2(numero4) {
+  if (state16.filiInCorso[numero4]) {
     return `<div class="dm-tkt-filo-attesa">${esc(
       t("Leggo la segnalazione…", "Reading the report…")
     )}</div>`;
   }
-  const filo = state16.fili[numero5];
+  const filo = state16.fili[numero4];
   if (!filo) return "";
   const commenti = Array.isArray(filo.comments) ? filo.comments : [];
   const corpo2 = `
@@ -15752,15 +14877,15 @@ function diagnosticaMarkup(diagnostica2) {
   return `<div class="dm-tkt-scheda">${forti.join("")}${deboli.join("")}</div>`;
 }
 function codaVoceMarkup(ticket) {
-  const numero5 = Number(ticket.number) || 0;
+  const numero4 = Number(ticket.number) || 0;
   const tipo = tipoInCoda(clean(ticket.type));
   const chiusa = CHIUSA.includes(clean(ticket.state));
-  const aperto = Boolean(state16.fili[numero5] || state16.filiInCorso[numero5]);
-  const scrive = ` data-dm-serve-testo="${numero5}" disabled`;
+  const aperto = Boolean(state16.fili[numero4] || state16.filiInCorso[numero4]);
+  const scrive = ` data-dm-serve-testo="${numero4}" disabled`;
   const incaricati = Array.isArray(ticket.assignees) ? ticket.assignees.map(clean) : [];
   const presa = incaricati.length > 0;
   const carico = chiusa ? "" : `<button type="button" class="dm-tkt-btn${presa ? "" : " chiaro"}"
-          data-dm-carico="${numero5}" data-dm-prendi="${presa ? "" : "1"}"
+          data-dm-carico="${numero4}" data-dm-prendi="${presa ? "" : "1"}"
           aria-pressed="${presa}" title="${esc(
     presa ? `${t("In carico a", "Taken by")} ${incaricati.join(", ")}` : t(
       "Assegna la segnalazione a te su GitHub",
@@ -15770,21 +14895,21 @@ function codaVoceMarkup(ticket) {
     presa ? t("Lascia", "Release") : t("Prendo in carico", "I'll take it")
   )}</button>`;
   const azioni = chiusa ? `<button type="button" class="dm-tkt-btn chiaro"
-         data-dm-rispondi="${numero5}" data-dm-chiudi=""${scrive}>${esc(
+         data-dm-rispondi="${numero4}" data-dm-chiudi=""${scrive}>${esc(
     t("Aggiungi una risposta", "Add a reply")
   )}</button>` : `
       <button type="button" class="dm-tkt-btn chiaro"
-        data-dm-rispondi="${numero5}" data-dm-chiudi=""${scrive}>${esc(
+        data-dm-rispondi="${numero4}" data-dm-chiudi=""${scrive}>${esc(
     t("Rispondi", "Reply")
   )}</button>
       <button type="button" class="dm-tkt-btn"
-        data-dm-rispondi="${numero5}" data-dm-chiudi="risolto"${scrive}>${esc(
+        data-dm-rispondi="${numero4}" data-dm-chiudi="risolto"${scrive}>${esc(
     t("Rispondi e risolvi", "Reply and solve")
   )}</button>
       <button type="button" class="dm-tkt-btn chiaro"
-        data-dm-rispondi="${numero5}" data-dm-chiudi="risolto">${esc(t("Risolvi", "Solve"))}</button>
+        data-dm-rispondi="${numero4}" data-dm-chiudi="risolto">${esc(t("Risolvi", "Solve"))}</button>
       <button type="button" class="dm-tkt-btn chiaro"
-        data-dm-rispondi="${numero5}" data-dm-chiudi="chiuso">${esc(
+        data-dm-rispondi="${numero4}" data-dm-chiudi="chiuso">${esc(
     t("Archivia", "Archive")
   )}</button>`;
   return `
@@ -15800,7 +14925,7 @@ function codaVoceMarkup(ticket) {
       <div class="dm-tkt-voce-pie">
         <span>${quandoMarkup(ticket)}</span>
         ${provenienzaMarkup(ticket)}
-        <button type="button" class="dm-tkt-tolgi" data-dm-filo="${numero5}"
+        <button type="button" class="dm-tkt-tolgi" data-dm-filo="${numero4}"
           aria-expanded="${aperto}">${esc(
     aperto ? t("Nascondi tutto", "Hide everything") : t("Vedi tutto", "See everything")
   )}</button>
@@ -15809,11 +14934,11 @@ function codaVoceMarkup(ticket) {
     t("Apri su GitHub", "Open on GitHub")
   )}</a>
       </div>
-      ${aperto ? filoMarkup2(numero5) : `<p class="dm-tkt-voce-corpo">${esc(clean(ticket.body))}</p>${diagnosticaMarkup(
+      ${aperto ? filoMarkup2(numero4) : `<p class="dm-tkt-voce-corpo">${esc(clean(ticket.body))}</p>${diagnosticaMarkup(
     ticket.diagnostics
   )}`}
       <div class="dm-tkt-campo">
-        <textarea id="dm-tkt-risposta-${numero5}" rows="3"
+        <textarea id="dm-tkt-risposta-${numero4}" rows="3"
           placeholder="${esc(invitoRisposta(ticket))}"></textarea>
       </div>
       <div class="dm-tkt-azioni">${carico}${azioni}</div>
@@ -16037,8 +15162,8 @@ function agganciaEventi2(corpo2) {
     });
   });
   corpo2.querySelectorAll("[data-dm-serve-testo]").forEach((bottone) => {
-    const numero5 = bottone.dataset.dmServeTesto;
-    const campo = corpo2.querySelector(`#${bottone.dataset.dmCampo || `dm-tkt-risposta-${numero5}`}`);
+    const numero4 = bottone.dataset.dmServeTesto;
+    const campo = corpo2.querySelector(`#${bottone.dataset.dmCampo || `dm-tkt-risposta-${numero4}`}`);
     if (!campo) return;
     const aggiorna = () => {
       bottone.disabled = !clean(campo.value);
@@ -16172,8 +15297,8 @@ async function caricaNonLetti() {
   } catch {
   }
 }
-function nonLetto(numero5) {
-  return state16.nonLetti.some((voce) => Number(voce?.number) === Number(numero5));
+function nonLetto(numero4) {
+  return state16.nonLetti.some((voce) => Number(voce?.number) === Number(numero4));
 }
 async function elimina(id) {
   if (!id) return;
@@ -16209,8 +15334,8 @@ function aggiornaIlCruscotto() {
   if (scrivendo) return;
   disegnaCruscotto();
 }
-async function apriFilo(numero5) {
-  const chiave = String(Number(numero5) || 0);
+async function apriFilo(numero4) {
+  const chiave = String(Number(numero4) || 0);
   if (chiave === "0") return;
   if (state16.fili[chiave]) {
     delete state16.fili[chiave];
@@ -16233,8 +15358,8 @@ async function apriFilo(numero5) {
 function campoDi2(identificativo) {
   return clean(doc?.getElementById?.(identificativo)?.value);
 }
-async function scrivi(numero5) {
-  const issue = Number(numero5) || 0;
+async function scrivi(numero4) {
+  const issue = Number(numero4) || 0;
   if (!issue) return;
   const testo = campoDi2(`dm-tkt-mio-${issue}`);
   if (!testo) return;
@@ -16251,8 +15376,8 @@ async function scrivi(numero5) {
     disegna2();
   }
 }
-async function prendiInCarico(numero5, prendi) {
-  const issue = Number(numero5) || 0;
+async function prendiInCarico(numero4, prendi) {
+  const issue = Number(numero4) || 0;
   if (!issue) return;
   state16.busy = true;
   disegna2();
@@ -16268,8 +15393,8 @@ async function prendiInCarico(numero5, prendi) {
     else disegna2();
   }
 }
-async function rispondi(numero5, chiusura) {
-  const issue = Number(numero5) || 0;
+async function rispondi(numero4, chiusura) {
+  const issue = Number(numero4) || 0;
   if (!issue) return;
   const testo = campoDi2(`dm-tkt-risposta-${issue}`);
   if (!testo && !chiusura) return;
@@ -16384,47 +15509,6 @@ export {
   installMinipcShowcaseSection,
   installTemperatureSection,
   preferredApplianceVisual,
-  CHIAVE_IMPIANTI,
-  TIPI_TERMICI,
-  ETICHETTE_TERMICHE,
-  TITOLI_TERMICI,
-  BRICIOLE_TERMICHE,
-  NOME_SEZIONE,
-  BRICIOLA_SEZIONE,
-  impiantiScelti,
-  tabAttiva,
-  servonoLinguette,
-  CHIAVE_CALDAIA,
-  GRUPPO_PELLET,
-  CASELLE_CALDAIA,
-  accesoCaldaia,
-  pelletScarso,
-  USCITE_CALDAIA,
-  normalizzaCaldaie,
-  entitaDelleCaldaie,
-  lettureCaldaie,
-  serbatoiDellaCaldaia,
-  verdettoPressione,
-  CHIAVE_SOLARI,
-  CHIAVE_SOLARE_SCELTO,
-  GRUPPI_DEL_SOLARE,
-  CASELLE_SOLARE,
-  caselleSolariDa,
-  PRIMO_SOLARE,
-  impiantiSolari,
-  nomeDelSolare,
-  overridesPerSolare,
-  CHIAVE_STUFE,
-  CASELLE_STUFA,
-  entitaDelleStufe,
-  FASI_STUFA,
-  livelloConValore,
-  prossimoLivello,
-  comandoLivello,
-  prossimoObiettivo,
-  comandoObiettivo,
-  comandoAccensione,
-  lettureStufe,
   SEZIONI,
   nomeDellaSezione,
   sezioneAccesa,
@@ -16468,7 +15552,7 @@ export {
   CHIAVE_ENTITA_MIE,
   MASSIMO_PER_SEZIONE,
   TIPO_INTERRUTTORE,
-  normalizzaVoce2 as normalizzaVoce,
+  normalizzaVoce,
   entitaMie,
   servizioDellInterruttore,
   toccoDellInterruttore,
