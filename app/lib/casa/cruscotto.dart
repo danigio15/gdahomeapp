@@ -33,6 +33,7 @@
 library;
 
 import '../ponte/filo.dart';
+import 'sezioni_della_plancia.dart';
 
 /// Quello che il ponte risponde: se questa casa e' di chi installa, e dove si
 /// apre il suo cruscotto.
@@ -47,9 +48,17 @@ class IlCruscotto {
   /// Se il ponte non conosce il comando — uno vecchio, di prima — la risposta
   /// e' no per tutt'e due, ed e' quella giusta: una voce che non si sa aprire
   /// non si disegna.
-  Future<QuadroDiQuestaCasa> dove() async {
+  ///
+  /// [profilo] e' la plancia aperta in questo telefono: il ponte risponde
+  /// anche quali sue sezioni sono spente e se chi guarda la puo' configurare.
+  /// Se quella plancia questa persona non la vede, il ponte risponde per la
+  /// prima che vede.
+  Future<QuadroDiQuestaCasa> dove({String profilo = ''}) async {
     try {
-      final detto = await _filo.risultato({'type': 'ponte/quadro/stato'});
+      final detto = await _filo.risultato({
+        'type': 'ponte/quadro/stato',
+        if (profilo.isNotEmpty) 'profilo': profilo,
+      });
       if (detto is! Map) return _niente;
       final cruscotto = detto['installatore'] == true
           ? _soloHttps(detto['dove'])
@@ -72,6 +81,16 @@ class IlCruscotto {
          * Automazioni nel menu sono solo sue. Un ponte che non lo dice dice
          * no: una voce in meno, mai una in piu'. */
         amministra: detto['amministra'] == true,
+        /* La plancia di questo telefono: cosa c'e' spento, e se chi guarda
+         * la puo' configurare. Un ponte di prima non lo dice: niente di
+         * spento, e configura chi amministra — una voce in meno, mai una in
+         * piu'. */
+        sezioniSpente: sezioniSpenteDetteDalPonte(detto['sezioniSpente']),
+        puoConfigurare: detto.containsKey('puoConfigurare')
+            ? detto['puoConfigurare'] == true
+            : detto['amministra'] == true,
+        ospite: detto['ospite'] == true,
+        risposto: true,
       );
     } catch (_) {
       return _niente;
@@ -86,6 +105,13 @@ typedef QuadroDiQuestaCasa = ({
   String chiave,
   String chiaveGestione,
   bool amministra,
+  Set<String> sezioniSpente,
+  bool puoConfigurare,
+  bool ospite,
+
+  /// Se il ponte ha risposto davvero: un «no» detto e un «no» perche' non
+  /// ha risposto non sono la stessa cosa.
+  bool risposto,
 });
 
 const _niente = (
@@ -94,6 +120,10 @@ const _niente = (
   chiave: '',
   chiaveGestione: '',
   amministra: false,
+  sezioniSpente: <String>{},
+  puoConfigurare: false,
+  ospite: false,
+  risposto: false,
 );
 
 /// Un codice, se e' un codice.

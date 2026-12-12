@@ -85,6 +85,7 @@ import {
   muroPulito,
 } from "../plancia/src/core/plancia-a-muro.js";
 import { QUADRO_DI_DIFETTO } from "./rapporto.js";
+import { sezioniSpente } from "./sezioni-della-plancia.js";
 import { request as richiestaHttp } from "node:http";
 import { request as richiestaHttps } from "node:https";
 import { gzipSync } from "node:zlib";
@@ -925,7 +926,8 @@ export class Commissioni {
     if (PLANCE.has(tipo)) return this._lePlance(detto, chiChiede, amministra, soloLaPrima);
     if (LICENZA.has(tipo)) return this._laLicenza(detto, { diProva });
     if (typeof tipo === "string" && tipo.startsWith("ponte/chat/")) return this._chatDellApp(detto);
-    if (tipo === IL_QUADRO) return this._ilQuadro(detto, chiChiede, amministra, puoAmministrare);
+    if (tipo === IL_QUADRO)
+      return this._ilQuadro(detto, chiChiede, amministra, puoAmministrare, ospite, soloLaPrima);
     if (typeof tipo === "string" && tipo.startsWith("ponte/segnalazioni/"))
       return this._segnalazioni(detto);
     /* Cosa ha capito l'assistente della casa, per il config («Cosa c'e' in
@@ -1458,7 +1460,14 @@ export class Commissioni {
    *
    * La prova qui sotto la tiene al suo posto: chiede senza chat, che e' il
    * caso che prima falliva. */
-  async _ilQuadro(detto, chiChiede = "", amministra = null, puoAmministrare = false) {
+  async _ilQuadro(
+    detto,
+    chiChiede = "",
+    amministra = null,
+    puoAmministrare = false,
+    ospite = null,
+    soloLaPrima = false,
+  ) {
     /* ─── E il codice, a chi amministra ───────────────────────────────────
      *
      * Il codice sta gia' nella scheda dell'add-on — e' quello che fa esistere
@@ -1558,7 +1567,51 @@ export class Commissioni {
        * non si apre, e la porta resta chiusa anche per chi la cercasse a
        * mano. */
       amministra: puoAmministrare === true,
+      /* «Una separazione completa dei ruoli e delle cose che vengono
+       * mostrate nell'app.» L'app costruisce il suo menu anche da qui: la
+       * plancia che sta mostrando (quella chiesta, se e' fra le sue, se no la
+       * prima che vede), le sezioni spente in quella plancia
+       * (`sezioni-della-plancia.js`), se chi guarda la puo' configurare, e
+       * se e' un ospite. Una voce del menu che porta a una sezione spenta non
+       * si mostra; i dati dell'auto non si leggono senza la sezione Auto. */
+      ...(await this._laPlanciaDelMenu(
+        detto,
+        chiChiede,
+        amministra,
+        puoAmministrare,
+        ospite,
+        soloLaPrima,
+      )),
     });
+  }
+
+  async _laPlanciaDelMenu(detto, chiChiede, amministra, puoAmministrare, ospite, soloLaPrima) {
+    try {
+      const sue = this._lePlanceSue(chiChiede, amministra, soloLaPrima);
+      const chiesta = Configurazione.profiloBuono(detto?.profilo) ? detto.profilo : "";
+      const profilo =
+        sue.find((una) => una.profilo === chiesta)?.profilo ||
+        sue[0]?.profilo ||
+        (this.plance ? null : PROFILO_PRINCIPALE);
+      if (!profilo) return { plancia: null, sezioniSpente: [], ospite: Boolean(ospite) };
+      const valori = this.configurazione?.valori
+        ? this.configurazione.valori(profilo)
+        : this.configurazione?.leggi?.(profilo)?.snapshot?.values || {};
+      return {
+        plancia: profilo,
+        sezioniSpente: [...sezioniSpente(valori)].sort(),
+        /* Salvare la configurazione e' di chi amministra Home Assistant
+         * (`ponte/config/*`), e dentro la plancia di chi ne e' l'admin: la
+         * voce del menu c'e' solo per chi passa tutte e due le porte. */
+        puoConfigurare:
+          !ospite &&
+          puoAmministrare === true &&
+          (await this._puoConfigurare(profilo, chiChiede, puoAmministrare)),
+        ospite: Boolean(ospite),
+      };
+    } catch (_errore) {
+      return { sezioniSpente: [], ospite: Boolean(ospite) };
+    }
   }
 
   /* Dove ribussare: le stesse tre cose del QR code, dette sul filo.

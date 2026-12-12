@@ -348,12 +348,23 @@ enum Sezione {
   /// Integrazioni), Aiutanti e Automazioni (col Pianificatore). Agli altri non
   /// si mostrano proprio — vedi `vociDellaBarra` — e il ponte a quelle pagine
   /// risponde solo a chi amministra.
+  ///
+  /// E le cose di chi installa e di chi gestisce la casa: la Console, il
+  /// Cruscotto, la Gestione, Zigbee e gli Aggiornamenti. «Anche se non e'
+  /// amministratore devono scomparire le voci dal menu»: a chi ha solo una
+  /// plancia per le telecamere non servono, e col lucchetto Premium
+  /// comparivano lo stesso.
   bool get soloPerChiAmministra => switch (this) {
     Sezione.dispositivi ||
     Sezione.automazioni ||
     Sezione.aiutanti ||
     Sezione.persone ||
-    Sezione.valigia => true,
+    Sezione.valigia ||
+    Sezione.console ||
+    Sezione.cruscotto ||
+    Sezione.gestione ||
+    Sezione.zigbee ||
+    Sezione.aggiornamenti => true,
     _ => false,
   };
 

@@ -2594,3 +2594,49 @@ test("senza un utente si disegna la plancia e basta: il resto e' per chi e' entr
   );
   assert.equal(finta.error?.code, "unauthorized");
 });
+
+test("il quadro dice la plancia del menu: sezioni spente e chi la configura", async () => {
+  /* «Separazione completa dei ruoli e delle cose che vengono mostrate
+   * nell'app»: l'app costruisce il menu dalla plancia che sta mostrando. */
+  const plance = {
+    elenco: () => [
+      { profilo: "primary", titolo: "Casa", utenti: [CHI_DI_PROVA], solo_admin: false },
+      { profilo: "telecamere", titolo: "Telecamere", utenti: [], solo_admin: false },
+    ],
+  };
+  const valori = {
+    primary: {},
+    telecamere: { cd_sections: JSON.stringify({ ev: false, appliances: false }) },
+  };
+  const c = new Commissioni({
+    casa: casaDiProva(),
+    registro: ZITTO,
+    plance,
+    configurazione: { valori: (p) => valori[p] || {}, leggi: () => null },
+  });
+  const sua = await c.rispondi(
+    { id: 1, type: "ponte/quadro/stato", profilo: "telecamere" },
+    { chiChiede: CHI_DI_PROVA, puoAmministrare: false },
+  );
+  assert.equal(sua.result.plancia, "telecamere");
+  assert.deepEqual(sua.result.sezioniSpente, ["appliances", "ev"]);
+  assert.equal(sua.result.puoConfigurare, false);
+  assert.equal(sua.result.ospite, false);
+
+  /* Chi chiede una plancia che non vede riceve la prima delle sue. */
+  const altro = "c".repeat(32);
+  const sbagliata = await c.rispondi(
+    { id: 2, type: "ponte/quadro/stato", profilo: "primary" },
+    { chiChiede: altro, puoAmministrare: false },
+  );
+  assert.equal(sbagliata.result.plancia, "telecamere");
+
+  /* Chi amministra, sulla principale: niente spento, e la configura. */
+  const admin = await c.rispondi(
+    { id: 3, type: "ponte/quadro/stato", profilo: "primary" },
+    { chiChiede: CHI_DI_PROVA, puoAmministrare: true },
+  );
+  assert.equal(admin.result.plancia, "primary");
+  assert.deepEqual(admin.result.sezioniSpente, []);
+  assert.equal(admin.result.puoConfigurare, true);
+});

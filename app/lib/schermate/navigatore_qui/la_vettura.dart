@@ -25,6 +25,7 @@ import 'package:gdanav_app/gdanav_app.dart';
 
 import '../../casa/collegamento.dart';
 import '../../casa/entita.dart';
+import '../../casa/sezioni_della_plancia.dart';
 import '../../plancia/cucitura.dart' show laPlanciaHaScritto;
 import '../../ponte/errori.dart' show ComandoRifiutato;
 import '../../ponte/filo.dart' show Filo;
@@ -644,7 +645,10 @@ class IlFiloDellaVettura {
     _ascolti
       ..add(collegamento.cambiamenti.listen((_) => _comeVa()))
       ..add(collegamento.entitaCambiate.listen((_) => _aggiorna()))
-      ..add(laPlanciaHaScritto.listen((_) => rileggi()));
+      ..add(laPlanciaHaScritto.listen((_) => rileggi()))
+      /* Un'altra plancia puo' avere un'altra auto, o la sezione Auto
+       * spenta. */
+      ..add(collegamento.planciaCambiata.listen((_) => rileggi()));
     _orologio = Timer.periodic(ogni, (_) => rileggi());
     _comeVa();
   }
@@ -732,9 +736,22 @@ class IlFiloDellaVettura {
       final valori = risposta is Map ? risposta['snapshot'] : null;
       if (_spento || valori is! Map || valori['values'] is! Map) return;
       final tutti = Map<String, dynamic>.from(valori['values'] as Map);
-      var vettura = LaVettura.daiValori(tutti);
+      /* «GdANav deve esserci, ma l'auto deve comparire solo se ha la
+       * plancia dove e' presente l'auto»: con la sezione Auto spenta nella
+       * plancia di questo telefono, a gdanav non arriva nessuna auto — ne'
+       * sulla tessera del menu, ne' sulla mappa, ne' in Android Auto. */
+      var vettura = sezioniSpenteDai(tutti).contains(sezioneDellAuto)
+          ? null
+          : LaVettura.daiValori(tutti);
       if (vettura != null) {
         vettura = vettura.coiVicini(await _viciniDi(filo, vettura));
+      }
+      if (vettura == null && _vettura != null) {
+        /* L'auto non c'e' piu' (tolta, o sezione Auto spenta): via anche la
+         * sua ultima lettura, se no la tessera continuerebbe a dire la
+         * batteria di un'auto che questa plancia non mostra. */
+        fonte.ultima = null;
+        _mandata = null;
       }
       _vettura = vettura;
       if (persone != null) _diCasa = lePersoneDallaPlancia(tutti);

@@ -100,4 +100,40 @@ void main() {
     expect(detto.cruscotto, '');
     expect(detto.chiave, '');
   });
+
+  test(
+    'la plancia del menu: chiesta per nome, con le sezioni spente',
+    () async {
+      /* «Se l'utente non vede la plancia dove c'e' l'auto non deve poter vedere
+     * le cose»: il menu chiede per la plancia aperta, e il ponte dice cosa ci
+     * e' spento e se chi guarda la puo' configurare. */
+      ponte.sezioniSpenteDellaPlancia = {'ev', 'salute'};
+      ponte.puoConfigurare = false;
+
+      final detto = await IlCruscotto(filo).dove(profilo: 'telecamere');
+      final chiesta = ponte.chieste.lastWhere(
+        (quale) => quale['type'] == 'ponte/quadro/stato',
+      );
+      expect(chiesta['profilo'], 'telecamere');
+      expect(detto.sezioniSpente, {'ev', 'salute'});
+      expect(detto.puoConfigurare, isFalse);
+      expect(detto.amministra, isTrue);
+      expect(detto.risposto, isTrue);
+    },
+  );
+
+  test(
+    'un ponte di prima non dice chi configura: configura chi amministra',
+    () async {
+      ponte.amministra = false;
+
+      final detto = await IlCruscotto(filo).dove();
+      final chiesta = ponte.chieste.lastWhere(
+        (quale) => quale['type'] == 'ponte/quadro/stato',
+      );
+      expect(chiesta.containsKey('profilo'), isFalse);
+      expect(detto.sezioniSpente, isEmpty);
+      expect(detto.puoConfigurare, isFalse);
+    },
+  );
 }

@@ -586,7 +586,8 @@ class Postino extends ChangeNotifier {
 
   /// Le case a cui si e' gia' detto questo gettone, e fino a quando non serve
   /// ridirlo ([quandoRidirlo]).
-  final Map<String, ({String gettone, DateTime finoA})> _detto = {};
+  final Map<String, ({String gettone, String plancia, DateTime finoA})> _detto =
+      {};
 
   /// L'ultima volta che si e' chiesto il gettone a Firebase senza averlo.
   DateTime? _gettoneChiestoIl;
@@ -790,14 +791,19 @@ class Postino extends ChangeNotifier {
     if (gettone == null) return;
     final adesso = DateTime.now();
     final detto = _detto[casa.id];
+    /* Cambiata la plancia, si ridice subito: le notifiche seguono le sue
+     * sezioni. */
+    final plancia = collegamento.planciaScelta;
     if (!forza &&
         detto != null &&
         detto.gettone == gettone &&
+        detto.plancia == plancia &&
         adesso.isBefore(detto.finoA)) {
       return;
     }
     _detto[casa.id] = (
       gettone: gettone,
+      plancia: plancia,
       finoA: quandoRidirlo(adesso, riuscito: true),
     );
     try {
@@ -807,6 +813,7 @@ class Postino extends ChangeNotifier {
             ? 'ios'
             : 'android',
         lingua: inLingua(it: 'it', en: 'en'),
+        plancia: plancia,
       );
       await CopiaDelleNotifiche(cassaforte).scrivi(casa.id, stato);
     } catch (_) {
@@ -814,6 +821,7 @@ class Postino extends ChangeNotifier {
        * meta': si riprova fra un po', non a ogni cambiamento. */
       _detto[casa.id] = (
         gettone: gettone,
+        plancia: plancia,
         finoA: quandoRidirlo(adesso, riuscito: false),
       );
     }
