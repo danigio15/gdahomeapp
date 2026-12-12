@@ -27,7 +27,7 @@ import {
   normalizzaScattato,
 } from "./antifurto-su-misura.js";
 import { canonicalClimateType } from "./device-model.js";
-import { vociTermicheDellaFonte } from "./voci-termiche.js";
+import { seminaLeVociStoriche, vociTermicheDellaFonte } from "./voci-termiche.js";
 import { ingressiScritti } from "./le-zone-della-centrale.js";
 import { spicchioDelVento, vistaDelMeteoDa } from "./la-pagina-meteo.js";
 import { genereDelComando, partiDelComando } from "./comandi-accanto.js";
@@ -2309,7 +2309,13 @@ export function fonteDalleSezioni(sezioni = {}, altro = {}) {
     /* Le voci termiche della parte Caldo (la caldaia, il termocamino…), con
      * le entita' gia' risolte: il Clima rapido del tablet le mette sotto la
      * griglia, come il popup. */
-    termico: vociTermicheDellaFonte(Array.isArray(altro.termico) ? altro.termico : null, overrides),
+    termico: vociTermicheDellaFonte(
+      Array.isArray(altro.termico) ? altro.termico : null,
+      overrides,
+      {
+        semina: seminaLeVociStoriche(altro.climaUnita),
+      },
+    ),
     avvisi: elenco(altro.avvisi)
       .map((a) => ({
         name: testo(a?.name, 60),
