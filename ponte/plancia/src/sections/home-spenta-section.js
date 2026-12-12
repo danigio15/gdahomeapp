@@ -19,10 +19,10 @@
  * «Spenta» è il `false` scritto in `cd_sections`, come per tutte le altre: non
  * scritto vuol dire accesa, e chi non ha toccato niente non vede differenze.
  */
-import { doc, installStyle, readJson, root } from "./shared.js";
+import { doc, installStyle, quandoSiCambiaPagina, readJson, root } from "./shared.js";
 
 const KEY = "__DASHBOARDMODERN_HOME_SPENTA__";
-const state = (root[KEY] ||= { installed: false, osservatore: null, timer: 0 });
+const state = (root[KEY] ||= { installed: false, timer: 0 });
 
 export const CLASSE_SENZA_HOME = "dm-senza-home";
 
@@ -100,13 +100,12 @@ export function applica() {
   return spenta;
 }
 
-function osserva() {
-  const pagina = doc?.getElementById?.("page-home");
-  if (!pagina || state.osservatore || typeof root.MutationObserver !== "function") return;
-  state.osservatore = new root.MutationObserver(() => {
-    if (homeSpenta() && pagina.classList.contains("active")) lasciaLaHome();
-  });
-  state.osservatore.observe(pagina, { attributes: true, attributeFilter: ["class"] });
+/* Chi riapre la Home lo fa premendo la sua voce — la barra, la freccia, una
+ * sezione che si chiude e ci rimanda — e ogni tocco su una voce passa da qui:
+ * nessun MutationObserver in più sulle pagine, basta l'ascolto dei cambi di
+ * pagina che le sezioni usano già. */
+function ascolta() {
+  quandoSiCambiaPagina(() => applica());
 }
 
 function installStyles() {
@@ -123,7 +122,7 @@ export function installHomeSpenta() {
   if (!doc || state.installed) return false;
   state.installed = true;
   installStyles();
-  osserva();
+  ascolta();
   applica();
   controllaMentreSiAssesta();
   /* `cd_sections` cambia dal Config (anche in un'altra scheda) e dalla
@@ -134,10 +133,7 @@ export function installHomeSpenta() {
     "dashboardmodern:runtime-ready",
     "dashboardmodern:sections-changed",
   ]) {
-    root.addEventListener?.(evento, () => {
-      osserva();
-      applica();
-    });
+    root.addEventListener?.(evento, () => applica());
   }
   root.addEventListener?.("storage", (event) => {
     if (!event?.key || /cd_sections$/.test(event.key)) applica();

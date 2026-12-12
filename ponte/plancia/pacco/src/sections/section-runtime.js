@@ -157,7 +157,7 @@ import {
   vehicleBatteryEntity,
   vehiclePlugged,
   verdettoPressione
-} from "../../chunk-E6V5ASDO.js";
+} from "../../chunk-ZBYG563U.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -190,7 +190,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-HQAAQTEE.js";
+} from "../../chunk-6BMCJUM7.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -612,7 +612,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-XQNMZHNX.js";
+} from "../../chunk-BWNWUBYP.js";
 import {
   CAMPI_IN_PIU,
   CAMPO_ESCLUSIONE,
@@ -731,7 +731,7 @@ import {
   vehicleIndex,
   vehicleLabel,
   vehiclePhoto
-} from "../../chunk-PPB367HX.js";
+} from "../../chunk-GCZ3NM3P.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -816,7 +816,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-C57DBQ2H.js";
+} from "../../chunk-S2RQKDGQ.js";
 import {
   pivotKey
 } from "../../chunk-SYSVA3DK.js";
@@ -81770,7 +81770,7 @@ function installTelecameraInModifica() {
 
 // src/sections/home-spenta-section.js
 var KEY100 = "__DASHBOARDMODERN_HOME_SPENTA__";
-var state98 = root[KEY100] ||= { installed: false, osservatore: null, timer: 0 };
+var state98 = root[KEY100] ||= { installed: false, timer: 0 };
 var CLASSE_SENZA_HOME = "dm-senza-home";
 function homeSpenta(sezioni2 = readJson("cd_sections", {})) {
   return Boolean(sezioni2 && typeof sezioni2 === "object" && sezioni2.home === false);
@@ -81822,13 +81822,8 @@ function applica3() {
   if (spenta) lasciaLaHome();
   return spenta;
 }
-function osserva2() {
-  const pagina3 = doc?.getElementById?.("page-home");
-  if (!pagina3 || state98.osservatore || typeof root.MutationObserver !== "function") return;
-  state98.osservatore = new root.MutationObserver(() => {
-    if (homeSpenta() && pagina3.classList.contains("active")) lasciaLaHome();
-  });
-  state98.osservatore.observe(pagina3, { attributes: true, attributeFilter: ["class"] });
+function ascolta2() {
+  quandoSiCambiaPagina(() => applica3());
 }
 function installStyles37() {
   installStyle(
@@ -81843,7 +81838,7 @@ function installHomeSpenta() {
   if (!doc || state98.installed) return false;
   state98.installed = true;
   installStyles37();
-  osserva2();
+  ascolta2();
   applica3();
   controllaMentreSiAssesta();
   for (const evento of [
@@ -81851,10 +81846,7 @@ function installHomeSpenta() {
     "dashboardmodern:runtime-ready",
     "dashboardmodern:sections-changed"
   ]) {
-    root.addEventListener?.(evento, () => {
-      osserva2();
-      applica3();
-    });
+    root.addEventListener?.(evento, () => applica3());
   }
   root.addEventListener?.("storage", (event) => {
     if (!event?.key || /cd_sections$/.test(event.key)) applica3();
