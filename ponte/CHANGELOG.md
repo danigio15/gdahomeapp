@@ -14,6 +14,142 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.0
+
+- **Nuovo aspetto «Tenue».** Tutta la plancia, pannello a muro compreso, ha
+  un aspetto nuovo e più calmo. Le testate e le tessere sono sobrie, le
+  schede bianche hanno il filo, e ogni sezione mantiene il suo colore senza
+  riempire tutto. Le scritte usano Inter e niente maiuscoletto. Le
+  Temperature non hanno più arcobaleni ed emoji, e l'ora, la data e il meteo
+  della Home stanno sulla stessa riga. Tutte le sezioni usano gli stessi
+  caratteri e le stesse etichette. Chi preferisce la plancia di prima
+  sceglie «Classico» nella nuova scheda «Stile» del Config, e la scelta vale
+  solo per quello schermo.
+- **Sicurezza, i modi della casa.** Quando l'antifurto passa a Casa, Notte o
+  Fuori, oppure si disinserisce, la casa fa da sola quello che scegli in
+  «Cosa fa la casa». Può spegnere le luci, chiudere le tapparelle (o aprirle
+  al rientro), spegnere il clima o portarlo a una temperatura, e avviare
+  scene e script. Lo fa il ponte, anche a pagine chiuse. È spento di serie.
+- **«Stai entrando: disinserisci».** Quando la centrale comincia a contare
+  il tempo d'ingresso, il telefono riceve la notifica con il tempo che
+  resta. «Disinserisci» funziona solo dopo il volto o l'impronta.
+- **«Chiama», se scatta l'antifurto.** Nella notifica dell'antifurto
+  scattato c'è «Chiama» con il numero scelto su quel telefono, per esempio
+  la vigilanza o un vicino.
+- **Pannello a muro, tastierino all'ingresso.** Quando parte il tempo
+  d'ingresso, il pannello si sveglia e apre da solo il tastierino per
+  disinserire. È spento di serie.
+- **Pannello a muro, il citofono fra i pannelli.** Dal pannello della
+  cucina chiami quello della camera. Una chiamata in arrivo sveglia il
+  pannello anche dal riposo, e durante la chiamata ci sono Rispondi,
+  Rifiuta, Muto e Riaggancia. È spento di serie.
+- **Persone e permessi.** I telefoni della casa sono divisi per ruolo:
+  amministratori, famiglia e ospiti. Un ospite si invita con un QR che
+  scade, valido da 4 ore a 7 giorni e per al massimo 4 telefoni. L'ospite
+  non amministra e apre antifurto, serrature e telecamere solo se l'invito
+  lo permette. Con GdAHome Base i telefoni sono 2 in tutto, ospiti
+  compresi; con Premium non c'è limite.
+- **Backup e trasloco.** L'add-on prepara una valigia chiusa con una parola
+  (scrypt + AES-256-GCM) e il telefono la porta su una casa nuova. Dentro ci
+  sono le plance, le automazioni facili, quello che l'add-on ha imparato
+  della casa, i viaggi, gli storici di energia e clima e le foto delle
+  stanze e del riposo. Le chiavi non ci vanno mai.
+- **Arrivo a casa col navigatore.** In «Rientro» c'è la casella «Anche
+  quando arrivi col navigatore». Se la accendi, la casa fa il rientro da 5 a
+  30 minuti prima che tu arrivi.
+- **Mini PC, «Se cade internet».** Quando internet resta giù per i minuti
+  che scegli, la casa spegne e riaccende il modem e i dispositivi della rete
+  che indichi. Se il modem non si riaccende da solo, lo riaccende lei e
+  continua a riprovare finché non torna. I tentativi si fermano dopo il
+  numero che scegli e ripartono un'ora dopo. Nella pagina del Mini PC si
+  legge cosa sta facendo e com'è andata l'ultima volta. È spento di serie e
+  si accende nel Config del server.
+- **Automazioni, il modello «Buonanotte».** A un'ora che scegli (di serie
+  alle 23:30) spegne le luci, abbassa le tapparelle e porta il clima a 18
+  gradi.
+- **Energia 2.0.** Lo storico lo tiene l'add-on: rete presa e ceduta, fasce,
+  la casa ora per ora e tutti i carichi. La pagina si apre subito, senza
+  chiedere niente al Recorder, e mostra il resoconto del mese con i
+  consigli.
+- **Stanze 2.0.** L'elenco si legge a colpo d'occhio, e la pagina di ogni
+  stanza è più in ordine.
+- **Robot.** Le stanze si scelgono toccandole sulla mappa o nell'elenco. Si
+  scelgono anche la modalità (aspira, lava, aspira e lava…) e quante volte
+  ripassare. Per i robot Dreame parte il comando di Dreame (#620).
+- **Auto in carica.** Quando nel cavo passa corrente, la pastiglia dice «In
+  carica» anche se la colonnina resta su «A» (#524).
+- **Clima e Allerte.** Il clima che scalda ha il colore caldo e quello che
+  raffresca il colore freddo (#618). La tessera delle Allerte può comparire
+  solo quando c'è un'allerta (#619).
+- **Il programma del clima rispetta chi spegne.** Prima, a ogni cambio di
+  fascia il programma riaccendeva tutti i suoi termostati, anche quelli
+  appena spenti con «Spegni tutto». Ora cambia i gradi solo a chi è acceso:
+  chi è spento resta spento finché non lo riaccendi. Con la finestra tutto
+  resta come prima: la finestra aperta spegne e, quando si chiude, i
+  termostati si riaccendono. I programmi già salvati l'add-on li aggiorna da
+  solo, senza cambiare fasce né gradi.
+- **Luci di Natale, un orario per luce.** Ogni luce può seguire l'orario di
+  tutte, averne uno suo (al tramonto o a un'ora, spegnimento e giorni) o
+  restare solo a mano. L'orario di ogni luce si legge sotto il suo nome.
+- **Una plancia nuova parte vuota davvero.** Il Clima rapido di una plancia
+  senza clima configurato mostrava ancora stanze scritte a mano e la caldaia
+  di casa, con «Caldaia accesa» in Home. Ora dice che non c'è niente da
+  mostrare, e la caldaia la si aggiunge dalla scheda Clima.
+- **Automazioni nell'elenco delle sezioni.** In Impostazioni c'è anche il
+  loro interruttore: spento, la voce Automazioni sparisce dalla barra.
+- **Home spenta, davvero.** Chi spegne la Home parte dalla prima sezione
+  della barra, e in cima alle pagine non c'è più la freccia «← Home».
+- **I widget seguono le sezioni.** Spegnere una sezione (Batterie, Salute…)
+  toglie anche il suo widget dalla Home.
+- **Telecamere: «Salva telecamera».** Con la ✏️ il pulsante salva solo quella
+  telecamera, e c'è «Annulla modifica»: non serve più salvare tutta la sezione.
+- **Telecamere più svelte.** Il popup non chiede più i server ICE a ogni
+  apertura (si preparano quando si apre la pagina), e se la tessera sta già
+  trasmettendo dal vivo il popup prende subito quel video.
+- **Luci di Natale in piccolo.** Il riquadro con l'albero in Home è alto la
+  metà, con interruttori e «Spegni tutte» sulla stessa riga.
+- **Elettrodomestici.** Gli apparecchi senza watt (depuratore, cappa, forno)
+  possono mostrare fino a quattro dati al posto dell'ultimo ciclo.
+- **Sport dal vivo.** Durante la partita il riquadro mostra il minuto (o
+  «Intervallo»), i marcatori e gli espulsi.
+- **Proxmox.** La plancia legge anche la nuova integrazione Proxmox VE di
+  Home Assistant, quindi CPU, memoria, disco e storage tornano visibili.
+  Con la stessa integrazione si vedono anche gli aggiornamenti in attesa
+  del nodo, col loro numero.
+- **Home Assistant 2026.12.**
+  - L'integrazione non usa più una funzione che HA dichiara superata e che
+    smetterà di funzionare con la 2027.8: l'avviso nel registro sparisce.
+  - Plancia e add-on chiedono a un meteo solo le previsioni che dà: con un
+    servizio che dà solo i giorni, il registro di HA non si riempie più di
+    errori ogni mezz'ora.
+- **Pannello a muro.**
+  - **Il custode.** Rimette in piedi il pannello da solo quando la rete di
+    casa torna dopo un buco.
+  - **Colpo d'occhio.** Ogni pannello ha la sua stanza, con i tasti a
+    scelta.
+  - **Misure dello schermo.** Il 4x2 sta in quattro colonne sull'8 pollici
+    16:10, e le linguette tengono il nome sul 15 pollici. Sul NSPanel l'ora
+    sta dentro la testata.
+  - **Cambio scheda più leggero.** Tornando sulla prima pagina il pannello
+    non ridisegna più tutto da capo: sui pannelli piccoli la prima pagina si
+    apre veloce come le altre, e lo schermo resta libero per i tocchi (anche
+    per il ☰).
+  - **La griglia che scorre.** Si ferma sempre a una riga intera e torna in
+    cima cambiando pagina: la prima riga non resta tagliata sotto la
+    testata.
+- **Rifiniture.**
+  - Nella Home, persone e widget sono sulle stesse colonne, e la voce
+    Salute compare subito nella barra.
+  - Le scritte sopra foto e disegni restano bianche.
+  - La presa nella tessera della luce risponde al tocco.
+  - Porte e oblò dicono «Chiuso»/«Aperto».
+  - L'RSSI resta «-61 dBm».
+- **Meno CPU.** L'add-on non rilegge più tutta la configurazione della
+  plancia a ogni cambio di stato di Home Assistant. Il «prima» dei mini video
+  del movimento si tiene solo quando la notifica può partire (casa vuota,
+  notte o «sempre»): di giorno, con la casa abitata, niente più istantanee
+  continue alle telecamere.
+
 ## 1.19.103
 
 - **Pannello a muro, «Impostazioni pannello».** Nel menu del pannello le voci

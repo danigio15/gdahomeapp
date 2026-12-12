@@ -4,7 +4,7 @@ import {
   isRetiredEditorSlot,
   programFacts,
   sectionForEditorSlot
-} from "./chunk-KMBEYWM4.js";
+} from "./chunk-HCN6VLCK.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -79,7 +79,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-DYCIFXUD.js";
+} from "./chunk-3NU3GMOQ.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-RMCHA3E6.js";
+} from "./chunk-7SUZMOYC.js";
 import {
   GRUPPI_DISEGNI,
   IMPIANTO_SCELTO_KEY,
