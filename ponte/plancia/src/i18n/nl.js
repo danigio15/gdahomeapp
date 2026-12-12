@@ -8824,4 +8824,10 @@ export default Object.freeze({
   "Watches": "Bewaakt",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "Als internet weg is, zet het huis de modem en de apparaten die je hier kiest uit en aan — stekkers om uit en aan te zetten, “Herstarten”-knoppen om in te drukken — en controleert dan de modem: als die niet uitging, zet het hem opnieuw uit; als die niet weer aanging, blijft het het commando sturen tot hij aan is. Als internet niet terugkomt, probeert het opnieuw met alleen de modem, tot het gekozen aantal keren. De add-on doet dit, ook zonder geopende pagina.",
   "When off, the home touches nothing: your choices stay written here.": "Als dit uit staat, raakt het huis niets aan: je keuzes blijven hier bewaard.",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "Geldt voor de lampen zonder eigen schema: die met „Eigen tijden” of „Alleen met de hand” tonen dat onder hun naam.",
+  "By hand only": "Alleen met de hand",
+  "Its own times": "Eigen tijden",
+  "Like the others": "Zoals de andere",
+  "Switches off": "Gaat uit",
+  "Switches on": "Gaat aan",
 });

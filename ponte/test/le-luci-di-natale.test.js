@@ -181,3 +181,88 @@ test("una casa che non risponde si riprova dopo un po', senza perdere la sera", 
   assert.equal(finta.chiamate.length, 2);
   assert.equal(finta.luci.memoria.stato, "acceso");
 });
+
+/* «Le impostazioni orari sono comuni e non si possono separare»: ogni luce
+ * puo' avere il suo orario, o essere solo a mano. */
+const CON_ORARI = {
+  ...FESTE,
+  luci: [
+    { entity: "switch.presa_albero", nome: "Albero" },
+    {
+      entity: "light.presepe",
+      orario: {
+        modo: "suo",
+        accendi: { tipo: "ora", ora: "18:00" },
+        spegni: { ora: "21:00" },
+        giorni: [0, 1, 2, 3, 4, 5, 6],
+      },
+    },
+    { entity: "switch.balcone", orario: { modo: "mano" } },
+  ],
+};
+
+test("ogni luce col suo orario: si accende e si spegne per conto suo", async () => {
+  const { chiamate, a, stati, luci } = casaFinta({ feste: CON_ORARI });
+  stati.set("switch.balcone", { state: "off", attributes: {} });
+  await a(alle(2026, 12, 20, 16, 42));
+  assert.deepEqual(
+    chiamate.map((c) => [c.service, c.service_data.entity_id]),
+    [["turn_on", ["switch.presa_albero"]]],
+    "al tramonto solo l'albero: il presepe ha le sue 18:00",
+  );
+  await a(alle(2026, 12, 20, 18, 0, 10));
+  assert.deepEqual(chiamate.at(-1).service_data.entity_id, ["light.presepe"]);
+  assert.equal(stati.get("light.presepe").state, "on");
+  assert.equal(luci.memoriaDi("light.presepe").stato, "acceso");
+  await a(alle(2026, 12, 20, 21, 0, 10));
+  assert.deepEqual(
+    [chiamate.at(-1).service, chiamate.at(-1).service_data.entity_id],
+    ["turn_off", ["light.presepe"]],
+  );
+  assert.equal(stati.get("switch.presa_albero").state, "on", "l'albero resta acceso");
+  await a(alle(2026, 12, 20, 23, 30, 10));
+  assert.deepEqual(
+    [chiamate.at(-1).service, chiamate.at(-1).service_data.entity_id],
+    ["turn_off", ["switch.presa_albero"]],
+  );
+  assert.ok(
+    chiamate.every((c) => !c.service_data.entity_id.includes("switch.balcone")),
+    "il balcone, a mano, non si tocca mai",
+  );
+});
+
+test("spenta a mano, una luce col suo orario non viene riaccesa; le altre vanno avanti", async () => {
+  const { chiamate, a, stati } = casaFinta({ feste: CON_ORARI });
+  await a(alle(2026, 12, 20, 18, 0, 10));
+  stati.set("light.presepe", { state: "off", attributes: {} });
+  await a(alle(2026, 12, 20, 18, 5));
+  await a(alle(2026, 12, 20, 18, 10));
+  assert.equal(stati.get("light.presepe").state, "off");
+  assert.equal(
+    chiamate.filter((c) => c.service_data.entity_id.includes("light.presepe")).length,
+    1,
+  );
+});
+
+test("la memoria di prima si legge uguale, e una luce senza piu' orario la lascia", async () => {
+  const cartella = mkdtempSync(join(tmpdir(), "luci-"));
+  const prima = casaFinta({ cartella });
+  await prima.a(alle(2026, 12, 20, 17));
+  assert.equal(prima.luci.memoria.stato, "acceso");
+  /* Stessa cartella, e il presepe ora ha il suo orario: l'albero non si
+   * riaccende (l'intervallo di tutte e' quello di prima). */
+  const dopo = casaFinta({ cartella, feste: CON_ORARI });
+  dopo.stati.set("switch.presa_albero", { state: "on", attributes: {} });
+  await dopo.a(alle(2026, 12, 20, 17, 1));
+  assert.ok(dopo.chiamate.every((c) => !c.service_data.entity_id.includes("switch.presa_albero")));
+  await dopo.a(alle(2026, 12, 20, 18, 1));
+  assert.equal(dopo.luci.memoriaDi("light.presepe").stato, "acceso");
+  /* Il presepe torna all'orario di tutte: la sua memoria se ne va, senza
+   * spegnere niente. */
+  const terzo = casaFinta({ cartella });
+  terzo.stati.set("light.presepe", { state: "on", attributes: {} });
+  terzo.stati.set("switch.presa_albero", { state: "on", attributes: {} });
+  await terzo.a(alle(2026, 12, 20, 18, 2));
+  assert.deepEqual(terzo.luci.memoriaDi("light.presepe"), {});
+  assert.deepEqual(terzo.chiamate, []);
+});

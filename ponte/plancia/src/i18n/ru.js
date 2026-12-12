@@ -8810,4 +8810,10 @@ export default Object.freeze({
   "Watches": "Следит за",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "Когда интернета нет, дом выключает и включает модем и выбранные здесь устройства — розетки, которые нужно выключить и включить, кнопки «Перезапуск», которые нужно нажать, — а затем проверяет модем: если он не выключился, выключает его снова; если не включился, продолжает отправлять команду, пока он не включится. Если интернет не вернётся, дом повторяет попытку только с модемом, до выбранного числа раз. Это делает дополнение, даже если ни одна страница не открыта.",
   "When off, the home touches nothing: your choices stay written here.": "Когда выключено, дом ничего не трогает: ваш выбор остаётся здесь.",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "Действует для огней без собственного расписания: у огней с «Своё время» или «Только вручную» это указано под названием.",
+  "By hand only": "Только вручную",
+  "Its own times": "Своё время",
+  "Like the others": "Как остальные",
+  "Switches off": "Выключается",
+  "Switches on": "Включается",
 });

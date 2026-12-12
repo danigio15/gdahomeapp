@@ -8738,4 +8738,10 @@ export default Object.freeze({
   "Watches": "يراقب",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "عندما ينقطع الإنترنت، يطفئ المنزل المودم والأجهزة التي تختارها هنا ثم يشغّلها — مقابس لإطفائها وتشغيلها، وأزرار «إعادة التشغيل» لضغطها — ثم يتحقق من المودم: إن لم ينطفئ يطفئه مجددًا، وإن لم يعد للعمل يواصل إرسال الأمر حتى يعمل. إن لم يعد الإنترنت، يعيد المحاولة بالمودم وحده، حتى عدد المرات المختار. تقوم الإضافة بذلك، حتى من دون أي صفحة مفتوحة.",
   "When off, the home touches nothing: your choices stay written here.": "عند الإيقاف، لا يلمس المنزل شيئًا: تبقى اختياراتك محفوظة هنا.",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "ينطبق على الأضواء التي ليس لها جدول خاص: الأضواء ذات «مواعيد خاصة» أو «يدويًا فقط» يظهر ذلك تحت اسمها.",
+  "By hand only": "يدويًا فقط",
+  "Its own times": "مواعيد خاصة",
+  "Like the others": "مثل البقية",
+  "Switches off": "تنطفئ",
+  "Switches on": "تضيء",
 });

@@ -45,7 +45,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-Y5BHBKIV.js";
+} from "./chunk-2IVWYTCF.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -82,7 +82,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-YGRF6DU7.js";
+} from "./chunk-5SBSTYS4.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -911,7 +911,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-FKE4B5C7.js").then(
+  indiceInArrivo = import("./source-index-FGQANCEI.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -18898,7 +18898,37 @@ function lucePulita(grezza) {
   if (nome) luce3.nome = nome;
   if (icona2) luce3.icona = icona2;
   if (TIPI_DELLE_LUCI.includes(tipo)) luce3.tipo = tipo;
+  const orario = sorgente.orario && typeof sorgente.orario === "object" ? sorgente.orario : null;
+  if (orario?.modo === "mano") luce3.orario = { modo: "mano" };
+  else if (orario?.modo === "suo") luce3.orario = { modo: "suo", ...orarioPulito(orario) };
   return luce3;
+}
+function orarioPulito(s) {
+  const accendi = s?.accendi && typeof s.accendi === "object" ? s.accendi : {};
+  const scarto = Math.round(Number(accendi.scarto));
+  const spegni2 = s?.spegni && typeof s.spegni === "object" ? s.spegni : {};
+  const giorni = Array.isArray(s?.giorni) ? [
+    ...new Set(s.giorni.map(Number).filter((g) => Number.isInteger(g) && g >= 0 && g <= 6))
+  ].sort((a, b2) => a - b2) : [...TUTTI_I_GIORNI];
+  return {
+    accendi: {
+      tipo: accendi.tipo === "ora" ? "ora" : "tramonto",
+      ora: oraPulita(accendi.ora) || ORA_DI_ACCENSIONE,
+      scarto: Number.isFinite(scarto) ? Math.min(SCARTO_MASSIMO, Math.max(SCARTO_MINIMO, scarto)) : 0
+    },
+    spegni: { ora: oraPulita(spegni2.ora) || ORA_DI_SPEGNIMENTO },
+    giorni
+  };
+}
+function modoDellaLuce(luce3) {
+  const modo = luce3?.orario?.modo;
+  return modo === "suo" || modo === "mano" ? modo : "comune";
+}
+function orarioDellaLuce(config, luce3) {
+  const modo = modoDellaLuce(luce3);
+  if (modo === "mano") return null;
+  const da = modo === "suo" ? luce3.orario : config;
+  return { accendi: da.accendi, spegni: da.spegni, giorni: da.giorni };
 }
 function festePulite(grezza) {
   let sorgente = grezza;
@@ -18919,21 +18949,9 @@ function festePulite(grezza) {
     luci.push(luce3);
     if (luci.length >= LUCI_AL_MASSIMO) break;
   }
-  const accendi = s.accendi && typeof s.accendi === "object" ? s.accendi : {};
-  const scarto = Math.round(Number(accendi.scarto));
-  const spegni2 = s.spegni && typeof s.spegni === "object" ? s.spegni : {};
-  const giorni = Array.isArray(s.giorni) ? [
-    ...new Set(s.giorni.map(Number).filter((g) => Number.isInteger(g) && g >= 0 && g <= 6))
-  ].sort((a, b2) => a - b2) : [...TUTTI_I_GIORNI];
   return {
     luci,
-    accendi: {
-      tipo: accendi.tipo === "ora" ? "ora" : "tramonto",
-      ora: oraPulita(accendi.ora) || ORA_DI_ACCENSIONE,
-      scarto: Number.isFinite(scarto) ? Math.min(SCARTO_MASSIMO, Math.max(SCARTO_MINIMO, scarto)) : 0
-    },
-    spegni: { ora: oraPulita(spegni2.ora) || ORA_DI_SPEGNIMENTO },
-    giorni,
+    ...orarioPulito(s),
     /* Il riquadro in Home con le luci e «Spegni tutte»: c'e' tutto l'anno, se
      * ci sono luci, e lo si spegne dalla scheda. Di serie acceso. */
     riquadro: s.riquadro !== false,
@@ -44987,6 +45005,8 @@ export {
   eUnaLuceDiNatale,
   TIPI_DELLE_LUCI,
   tipoDellaLuce,
+  modoDellaLuce,
+  orarioDellaLuce,
   festePulite,
   luciDaProporre,
   intervalloDelGiorno,

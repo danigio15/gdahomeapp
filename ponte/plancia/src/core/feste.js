@@ -344,14 +344,97 @@ function lucePulita(grezza) {
   /* Il tipo si tiene solo se e' scelto e buono: quando manca lo si indovina
    * a ogni lettura (`tipoDellaLuce`), col nome che Home Assistant da' oggi. */
   if (TIPI_DELLE_LUCI.includes(tipo)) luce.tipo = tipo;
+  /* L'orario della luce, se non e' quello di tutte (`orarioDellaLuce`). */
+  const orario = sorgente.orario && typeof sorgente.orario === "object" ? sorgente.orario : null;
+  if (orario?.modo === "mano") luce.orario = { modo: "mano" };
+  else if (orario?.modo === "suo") luce.orario = { modo: "suo", ...orarioPulito(orario) };
   return luce;
+}
+
+/* ── l'orario di una luce ─────────────────────────────────────────────────
+ *
+ * Dal campo: «le impostazioni orari sono comuni e non si possono separare».
+ * L'albero in sala fino a mezzanotte, le lucine del balcone solo fino alle
+ * dieci, il presepe dei bambini a mano. Ogni luce puo' avere:
+ *
+ *  - niente: segue l'orario di tutte, quello in fondo alla scheda (di serie,
+ *    e com'era prima — una configurazione salvata prima resta identica);
+ *  - `{ modo: "suo", accendi, spegni, giorni }`: un orario tutto suo, con le
+ *    stesse scelte di quello comune;
+ *  - `{ modo: "mano" }`: non si accende ne' si spegne da sola.
+ *
+ * L'interruttore «Accensione automatica» resta quello di tutte: spento, non
+ * si accende da solo niente, nemmeno le luci col loro orario. */
+
+/** Accensione, spegnimento e giorni, ripuliti, da una forma qualunque. */
+function orarioPulito(s) {
+  const accendi = s?.accendi && typeof s.accendi === "object" ? s.accendi : {};
+  const scarto = Math.round(Number(accendi.scarto));
+  const spegni = s?.spegni && typeof s.spegni === "object" ? s.spegni : {};
+  const giorni = Array.isArray(s?.giorni)
+    ? [
+        ...new Set(s.giorni.map(Number).filter((g) => Number.isInteger(g) && g >= 0 && g <= 6)),
+      ].sort((a, b) => a - b)
+    : [...TUTTI_I_GIORNI];
+  return {
+    accendi: {
+      tipo: accendi.tipo === "ora" ? "ora" : "tramonto",
+      ora: oraPulita(accendi.ora) || ORA_DI_ACCENSIONE,
+      scarto: Number.isFinite(scarto)
+        ? Math.min(SCARTO_MASSIMO, Math.max(SCARTO_MINIMO, scarto))
+        : 0,
+    },
+    spegni: { ora: oraPulita(spegni.ora) || ORA_DI_SPEGNIMENTO },
+    giorni,
+  };
+}
+
+/** Come si comporta una luce: `"comune"`, `"suo"` o `"mano"`. */
+export function modoDellaLuce(luce) {
+  const modo = luce?.orario?.modo;
+  return modo === "suo" || modo === "mano" ? modo : "comune";
+}
+
+/**
+ * L'orario che vale per questa luce: il suo, o quello di tutte. `null` per una
+ * luce che si comanda solo a mano.
+ */
+export function orarioDellaLuce(config, luce) {
+  const modo = modoDellaLuce(luce);
+  if (modo === "mano") return null;
+  const da = modo === "suo" ? luce.orario : config;
+  return { accendi: da.accendi, spegni: da.spegni, giorni: da.giorni };
+}
+
+/**
+ * Le luci divise per orario, come le esegue il ponte: un gruppo per quelle
+ * che seguono l'orario di tutte (`chiave: "comune"`) e uno per ogni luce col
+ * suo (`chiave`: la sua entita'). Ogni gruppo e' una configurazione intera,
+ * con le sue luci e il suo orario, che `decidiLeLuci` sa gia' leggere. Le
+ * luci a mano non stanno in nessun gruppo.
+ */
+export function gruppiDelleLuci(config) {
+  const c = config || festePulite(null);
+  const gruppi = [
+    {
+      chiave: "comune",
+      config: { ...c, luci: c.luci.filter((l) => modoDellaLuce(l) === "comune") },
+    },
+  ];
+  for (const luce of c.luci)
+    if (modoDellaLuce(luce) === "suo")
+      gruppi.push({
+        chiave: luce.entity,
+        config: { ...c, luci: [luce], ...orarioDellaLuce(c, luce) },
+      });
+  return gruppi;
 }
 
 /**
  * La configurazione delle luci di Natale, ripulita:
  *
  * ```
- * { luci: [{ entity, nome?, icona?, tipo? }],
+ * { luci: [{ entity, nome?, icona?, tipo?, orario? }],
  *   accendi: { tipo: "tramonto"|"ora", ora: "17:00", scarto: 0 },
  *   spegni: { ora: "23:30" },
  *   giorni: [0..6],          // come `Date#getDay`: 0 e' domenica
@@ -382,25 +465,9 @@ export function festePulite(grezza) {
     luci.push(luce);
     if (luci.length >= LUCI_AL_MASSIMO) break;
   }
-  const accendi = s.accendi && typeof s.accendi === "object" ? s.accendi : {};
-  const scarto = Math.round(Number(accendi.scarto));
-  const spegni = s.spegni && typeof s.spegni === "object" ? s.spegni : {};
-  const giorni = Array.isArray(s.giorni)
-    ? [
-        ...new Set(s.giorni.map(Number).filter((g) => Number.isInteger(g) && g >= 0 && g <= 6)),
-      ].sort((a, b) => a - b)
-    : [...TUTTI_I_GIORNI];
   return {
     luci,
-    accendi: {
-      tipo: accendi.tipo === "ora" ? "ora" : "tramonto",
-      ora: oraPulita(accendi.ora) || ORA_DI_ACCENSIONE,
-      scarto: Number.isFinite(scarto)
-        ? Math.min(SCARTO_MASSIMO, Math.max(SCARTO_MINIMO, scarto))
-        : 0,
-    },
-    spegni: { ora: oraPulita(spegni.ora) || ORA_DI_SPEGNIMENTO },
-    giorni,
+    ...orarioPulito(s),
     /* Il riquadro in Home con le luci e «Spegni tutte»: c'e' tutto l'anno, se
      * ci sono luci, e lo si spegne dalla scheda. Di serie acceso. */
     riquadro: s.riquadro !== false,

@@ -8791,4 +8791,10 @@ export default Object.freeze({
   "Watches": "İzlenen",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "İnternet kesildiğinde ev, modemi ve burada seçtiğin cihazları kapatıp açar — kapatılıp açılacak prizler, basılacak “Yeniden başlat” düğmeleri — ardından modemi kontrol eder: kapanmadıysa yeniden kapatır, tekrar açılmadıysa açılana kadar komut göndermeye devam eder. İnternet geri gelmezse seçilen sayıya kadar yalnızca modemle yeniden dener. Bunu eklenti yapar, hiçbir sayfa açık olmasa bile.",
   "When off, the home touches nothing: your choices stay written here.": "Kapalıyken ev hiçbir şeye dokunmaz: seçimlerin burada kayıtlı kalır.",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "Kendi programı olmayan ışıklar için geçerlidir: «Kendi saatleri» veya «Yalnızca elle» olanlar bunu adlarının altında gösterir.",
+  "By hand only": "Yalnızca elle",
+  "Its own times": "Kendi saatleri",
+  "Like the others": "Diğerleri gibi",
+  "Switches off": "Kapanır",
+  "Switches on": "Açılır",
 });

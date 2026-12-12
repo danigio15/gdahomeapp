@@ -8791,4 +8791,10 @@ export default Object.freeze({
   "Watches": "監視対象",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "インターネットが切れると、ホームはモデムとここで選んだデバイス（オフ・オンするプラグ、押す「再起動」ボタン）をオフ・オンし、その後モデムを確認します：オフにならなかった場合は再度オフにし、オンに戻らなかった場合はオンになるまで指示を送り続けます。インターネットが戻らなければ、選んだ回数までモデムだけで再試行します。ページを開いていなくても、アドオンが実行します。",
   "When off, the home touches nothing: your choices stay written here.": "オフのときは、ホームは何も操作しません：選択内容はここに保存されたままです。",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "独自のスケジュールがないライトに適用されます。「独自の時間」または「手動のみ」のライトは名前の下に表示されます。",
+  "By hand only": "手動のみ",
+  "Its own times": "独自の時間",
+  "Like the others": "他と同じ",
+  "Switches off": "消灯",
+  "Switches on": "点灯",
 });

@@ -8657,4 +8657,10 @@ export default Object.freeze({
   "Watches": "监测",
   "When internet is down, the home turns off and on the modem and the devices you choose here — plugs to switch off and on, “Restart” buttons to press — then checks the modem: if it did not turn off it turns it off again, if it did not turn back on it keeps telling it until it is on. If internet does not come back it retries with the modem alone, up to the chosen times. The add-on does it, even with no page open.": "断网时，家居会关闭再打开调制解调器和你在此选择的设备——需要断电重启的插座、需要按下的“重启”按钮——然后检查调制解调器：如果没有关闭就再次关闭，如果没有重新开启就持续发送指令直到开启。如果网络没有恢复，就只用调制解调器重试，直到达到所选次数。这由加载项完成，即使没有打开任何页面。",
   "When off, the home touches nothing: your choices stay written here.": "关闭后，家居不会做任何操作：你的选择仍保存在这里。",
+  "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.": "适用于没有自己时间表的灯：设为“自己的时间”或“仅手动”的灯会在名称下注明。",
+  "By hand only": "仅手动",
+  "Its own times": "自己的时间",
+  "Like the others": "与其他相同",
+  "Switches off": "关闭",
+  "Switches on": "开启",
 });
