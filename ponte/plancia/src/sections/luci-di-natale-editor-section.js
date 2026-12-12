@@ -46,8 +46,10 @@ import {
   inFesta,
   intervalloDelGiorno,
   luciDaProporre,
+  modoDellaLuce,
   oraDi,
   oraPulita,
+  orarioDellaLuce,
   tipoDellaLuce,
 } from "../core/feste.js";
 import {
@@ -159,12 +161,34 @@ function nomeDellaLuce(luce, states) {
 const interruttore = (entity, etichetta) =>
   `<button type="button" class="fe-ed-int" role="switch" aria-checked="false" data-fe-alterna="${esc(entity)}" aria-label="${esc(etichetta)}"><i></i></button>`;
 
+/* L'orario di una luce che non segue quello di tutte, in breve: «🕔 18:00–21:00
+ * · Sab Dom», «🌇 Tramonto–22:00», «✋ Solo a mano». Niente per le altre. */
+function orarioInBreve(luce) {
+  const modo = modoDellaLuce(luce);
+  if (modo === "mano") return `✋ ${t("Solo a mano", "By hand only")}`;
+  if (modo !== "suo") return "";
+  const o = luce.orario;
+  const da =
+    o.accendi.tipo === "tramonto"
+      ? `🌇 ${t("Tramonto", "Sunset")}${o.accendi.scarto ? ` ${o.accendi.scarto > 0 ? "+" : "−"}${Math.abs(o.accendi.scarto)}′` : ""}`
+      : `🕔 ${o.accendi.ora}`;
+  const giorni =
+    o.giorni.length === 7
+      ? ""
+      : ` · ${giorniDellaSettimana()
+          .filter((g) => o.giorni.includes(g.giorno))
+          .map((g) => g.breve)
+          .join(" ")}`;
+  return `${da}–${o.spegni.ora}${giorni}`;
+}
+
 function rigaDellaLuce(luce, indice, states) {
   const nome = nomeDellaLuce(luce, states);
   const tipo = tipoDellaLuce(luce, nomeDiCasa(luce.entity, states));
+  const breve = orarioInBreve(luce);
   return `<div class="fe-ed-riga" data-fe-riga="${indice}" data-fe-luce="${esc(luce.entity)}">
     <span class="fe-ed-tipo-ic fe-ed-tipo-${tipo}" aria-hidden="true">${iconaDelTipo(tipo, 24)}</span>
-    <span class="fe-ed-nome"><b>${esc(nome)}</b><span class="fe-ed-sotto"><em>${esc(nomeDelTipo(tipo))}</em><code>${esc(luce.entity)}</code></span></span>
+    <span class="fe-ed-nome"><b>${esc(nome)}</b><span class="fe-ed-sotto"><em>${esc(nomeDelTipo(tipo))}</em><code>${esc(luce.entity)}</code></span>${breve ? `<span class="fe-ed-suo" data-fe-suo>${esc(breve)}</span>` : ""}</span>
     <span class="fe-ed-azioni">
       <button type="button" class="fe-ed-mini" data-fe-modifica="${indice}" aria-label="${esc(t("Modifica", "Edit"))}" title="${esc(t("Modifica", "Edit"))}">✏️</button>
       <button type="button" class="fe-ed-mini" data-fe-elimina="${indice}" aria-label="${esc(t("Elimina", "Delete"))}" title="${esc(t("Elimina", "Delete"))}">🗑</button>
@@ -175,7 +199,66 @@ function rigaDellaLuce(luce, indice, states) {
 
 /* La riga che si scrive: il tipo con le sue icone, il nome, l'entita' con la
  * lente. Il tipo proposto e' quello che si indovina dal nome. */
-function rigaDaScrivere(luce, indice, states) {
+/* L'orario nella riga che si scrive: come le altre, suo o a mano. Le scelte
+ * dentro la riga non si salvano da sole: le scrive «Salva luce» con il resto.
+ * Chi passa a «Orario suo» trova gia' scritto quello di tutte, da cambiare. */
+function orarioDaScrivere(luce, config) {
+  const modo = modoDellaLuce(luce);
+  const o = modo === "suo" ? luce.orario : orarioDellaLuce(config, {});
+  const scarti = SCARTI.includes(o.accendi.scarto)
+    ? SCARTI
+    : [...SCARTI, o.accendi.scarto].sort((a, b) => a - b);
+  const modi = [
+    ["comune", t("Come le altre", "Like the others")],
+    ["suo", t("Orario suo", "Its own times")],
+    ["mano", t("Solo a mano", "By hand only")],
+  ]
+    .map(
+      ([quale, parola]) =>
+        `<button type="button" class="${quale === modo ? "si" : ""}" data-fe-modo="${quale}" aria-pressed="${quale === modo}">${esc(parola)}</button>`,
+    )
+    .join("");
+  const giorni = giorniDellaSettimana()
+    .map(
+      ({ giorno, breve, lungo }) =>
+        `<button type="button" class="fe-ed-giorno${o.giorni.includes(giorno) ? " si" : ""}" data-fe-luce-giorno="${giorno}" aria-pressed="${o.giorni.includes(giorno)}" aria-label="${esc(lungo)}" title="${esc(lungo)}">${esc(breve)}</button>`,
+    )
+    .join("");
+  const tramonto = o.accendi.tipo === "tramonto";
+  return `<div class="fe-ed-voce fe-ed-largo fe-ed-orario-riga" data-fe-modo-riga="${modo}" data-fe-accendi-riga="${o.accendi.tipo}">
+    <span>${esc(t("Orario", "Schedule"))}</span>
+    <span class="fe-ed-seg fe-ed-modi">${modi}</span>
+    <div class="fe-ed-orario-luce">
+      <div class="fe-ed-colonna">
+        <div class="fe-ed-lab">${esc(t("Si accende", "Switches on"))}</div>
+        <span class="fe-ed-seg">
+          <button type="button" class="${tramonto ? "si" : ""}" data-fe-luce-accendi="tramonto">🌇 ${esc(t("Al tramonto", "At sunset"))}</button>
+          <button type="button" class="${tramonto ? "" : "si"}" data-fe-luce-accendi="ora">🕔 ${esc(t("A un'ora", "At a time"))}</button>
+        </span>
+        <div class="fe-ed-quando">
+          <select class="ed-input fe-ed-sel fe-ed-solo-tramonto" data-fe-campo="scarto">${scarti
+            .map(
+              (minuti) =>
+                `<option value="${minuti}"${minuti === o.accendi.scarto ? " selected" : ""}>${esc(parolaDelloScarto(minuti))}</option>`,
+            )
+            .join("")}</select>
+          <input class="ed-input fe-ed-ora fe-ed-solo-ora" type="time" data-fe-campo="accendiOra" value="${esc(o.accendi.ora)}">
+        </div>
+      </div>
+      <div class="fe-ed-colonna">
+        <div class="fe-ed-lab">${esc(t("Si spegne", "Switches off"))}</div>
+        <div class="fe-ed-quando"><span class="fe-ed-luna" aria-hidden="true">🌙</span>
+          <input class="ed-input fe-ed-ora" type="time" data-fe-campo="spegniOra" value="${esc(o.spegni.ora)}"></div>
+      </div>
+      <div class="fe-ed-colonna">
+        <div class="fe-ed-lab">${esc(t("Nei giorni", "On these days"))}</div>
+        <div class="fe-ed-giorni">${giorni}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function rigaDaScrivere(luce, indice, states, config = salvate()) {
   const id = `fe-ed-entity-${indice}`;
   const tipo = luce ? tipoDellaLuce(luce, nomeDiCasa(luce.entity, states)) : "albero";
   const tipi = TIPI_DELLE_LUCI.map(
@@ -194,6 +277,7 @@ function rigaDaScrivere(luce, indice, states) {
         data-domain="${DOMINI_DELLE_LUCI.join(",")}" value="${esc(luce?.entity || "")}"
         placeholder="switch.presa_albero" autocomplete="off" spellcheck="false"><button type="button"
         class="dm-entity-picker" data-fe-cerca="${id}" aria-label="${esc(t("Scegli entità", "Choose entity"))}">🔍</button></span></label>
+    ${orarioDaScrivere(luce, config)}
     <output class="dm-todo-ed-error fe-ed-largo" data-fe-errore>${esc(state.errore)}</output>
     <div class="fe-ed-tasti fe-ed-largo">
       <button type="button" class="fe-ed-salva" data-fe-salva>${esc(t("Salva luce", "Save light"))}</button>
@@ -313,9 +397,9 @@ export function schedaMarkup(config, states = {}) {
   const proposte = luciDaProporre(states, config, 4);
   const piene = config.luci.length >= LUCI_AL_MASSIMO;
   const righe = config.luci.map((luce, i) =>
-    state.modifica === i ? rigaDaScrivere(luce, i, states) : rigaDellaLuce(luce, i, states),
+    state.modifica === i ? rigaDaScrivere(luce, i, states, config) : rigaDellaLuce(luce, i, states),
   );
-  if (state.modifica === "nuova") righe.push(rigaDaScrivere(null, "nuova", states));
+  if (state.modifica === "nuova") righe.push(rigaDaScrivere(null, "nuova", states, config));
   const aggiungi =
     state.modifica === null && !piene
       ? `<button type="button" class="fe-ed-piu" data-fe-aggiungi>＋ ${esc(t("Aggiungi luce", "Add light"))}</button>`
@@ -357,6 +441,16 @@ export function schedaMarkup(config, states = {}) {
     <section class="fe-ed-carta">
       ${interruttoriMarkup(config)}
       ${config.automatico ? orariMarkup(config, states) : ""}
+      ${
+        config.automatico && config.luci.some((l) => modoDellaLuce(l) !== "comune")
+          ? `<small class="fe-ed-nota" data-fe-nota-orari>${esc(
+              t(
+                "Vale per le luci senza un orario loro: quelle con «Orario suo» o «Solo a mano» lo dicono sotto il nome.",
+                "Applies to the lights without their own schedule: those with “Its own times” or “By hand only” say so under their name.",
+              ),
+            )}</small>`
+          : ""
+      }
     </section>
   </div>`;
 }
@@ -468,7 +562,24 @@ function salva(config, parola = t("💾 Luci di Natale salvate", "💾 Christmas
 
 function letturaDellaRiga(riga) {
   const campo = (nome) => clean(riga.querySelector(`[data-fe-campo="${nome}"]`)?.value);
-  return { entity: campo("entity").toLowerCase(), nome: campo("nome"), tipo: campo("tipo") };
+  const letta = { entity: campo("entity").toLowerCase(), nome: campo("nome"), tipo: campo("tipo") };
+  const orario = riga.querySelector("[data-fe-modo-riga]");
+  const modo = orario?.dataset.feModoRiga;
+  if (modo === "mano") letta.orario = { modo: "mano" };
+  else if (modo === "suo")
+    letta.orario = {
+      modo: "suo",
+      accendi: {
+        tipo: orario.dataset.feAccendiRiga === "ora" ? "ora" : "tramonto",
+        ora: oraPulita(campo("accendiOra")),
+        scarto: Number(campo("scarto")) || 0,
+      },
+      spegni: { ora: oraPulita(campo("spegniOra")) },
+      giorni: [...orario.querySelectorAll("[data-fe-luce-giorno].si")].map((g) =>
+        Number(g.dataset.feLuceGiorno),
+      ),
+    };
+  return letta;
 }
 
 function salvaLaRiga(riga) {
@@ -499,6 +610,7 @@ function salvaLaRiga(riga) {
   const prima = indice === null ? null : config.luci[indice];
   const luce = { entity: letta.entity, nome: letta.nome, tipo: letta.tipo };
   if (prima?.icona) luce.icona = prima.icona;
+  if (letta.orario) luce.orario = letta.orario;
   const luci = [...config.luci];
   if (indice === null) luci.push(luce);
   else luci[indice] = luce;
@@ -525,7 +637,7 @@ function onClick(event) {
     return;
   }
   const bersaglio = event.target.closest?.(
-    "[data-fe-alterna],[data-fe-modifica],[data-fe-elimina],[data-fe-aggiungi],[data-fe-proposta],[data-fe-cerca],[data-fe-tipo],[data-fe-salva],[data-fe-annulla],[data-fe-accendi],[data-fe-giorno]",
+    "[data-fe-alterna],[data-fe-modifica],[data-fe-elimina],[data-fe-aggiungi],[data-fe-proposta],[data-fe-cerca],[data-fe-tipo],[data-fe-salva],[data-fe-annulla],[data-fe-accendi],[data-fe-giorno],[data-fe-modo],[data-fe-luce-accendi],[data-fe-luce-giorno]",
   );
   if (!bersaglio) return;
   event.preventDefault();
@@ -583,6 +695,25 @@ function onClick(event) {
       tasto.classList.toggle("si", tasto === bersaglio);
       tasto.setAttribute("aria-pressed", String(tasto === bersaglio));
     }
+    return;
+  }
+  /* Le scelte dell'orario dentro la riga: cambiano la riga, non il salvato. */
+  if (d.feModo || d.feLuceAccendi) {
+    const orario = bersaglio.closest("[data-fe-modo-riga]");
+    if (!orario) return;
+    if (d.feModo) orario.dataset.feModoRiga = d.feModo;
+    else orario.dataset.feAccendiRiga = d.feLuceAccendi;
+    const gruppo = bersaglio.parentElement;
+    for (const tasto of gruppo?.children || []) {
+      tasto.classList.toggle("si", tasto === bersaglio);
+      if (d.feModo) tasto.setAttribute("aria-pressed", String(tasto === bersaglio));
+    }
+    return;
+  }
+  if (d.feLuceGiorno !== undefined) {
+    const si = !bersaglio.classList.contains("si");
+    bersaglio.classList.toggle("si", si);
+    bersaglio.setAttribute("aria-pressed", String(si));
     return;
   }
   if (d.feSalva !== undefined) return salvaLaRiga(bersaglio.closest("[data-fe-scrivi]"));
@@ -703,6 +834,16 @@ html[data-theme="dark"] #ed-body .fe-ed-piu{background:#f8fafc;border-color:#f8f
 #ed-body .fe-ed-ora{width:130px}
 #ed-body .fe-ed-oggi{font-size:12.5px;font-weight:600;color:var(--text-dim,#64748b)}
 #ed-body .fe-ed-nota{font-size:11.5px;line-height:1.45;color:var(--text-dim,#64748b)}
+#ed-body .fe-ed-suo{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--text,#0f172a);opacity:.78;white-space:normal;overflow-wrap:anywhere}
+#ed-body .fe-ed-orario-riga{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+#ed-body .fe-ed-modi{display:flex;flex-wrap:wrap}
+#ed-body .fe-ed-modi button{flex:1 1 auto}
+#ed-body .fe-ed-orario-luce .fe-ed-seg{display:flex;flex-wrap:wrap;width:auto}
+#ed-body .fe-ed-orario-luce .fe-ed-colonna{min-width:0}
+#ed-body .fe-ed-orario-luce{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;padding:12px;min-width:0;border-radius:12px;background:color-mix(in srgb,var(--text,#0f172a) 4%,transparent)}
+#ed-body [data-fe-modo-riga]:not([data-fe-modo-riga="suo"]) .fe-ed-orario-luce{display:none}
+#ed-body [data-fe-accendi-riga="tramonto"] .fe-ed-solo-ora,#ed-body [data-fe-accendi-riga="ora"] .fe-ed-solo-tramonto{display:none}
+#ed-body [data-fe-nota-orari]{display:block;margin-top:10px}
 #ed-body .fe-ed-luna{font-size:18px}
 #ed-body .fe-ed-giorni{display:flex;gap:6px;flex-wrap:wrap}
 #ed-body .fe-ed-interruttori{display:grid;gap:8px}
