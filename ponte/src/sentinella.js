@@ -864,20 +864,29 @@ export class Sentinella {
     );
   }
 
+  /* `rates.import_entity` dallo stato della plancia, ricordato per testo.
+   * Il prezzo lo chiede il taccuino dell'energia a ogni campione e le regole
+   * a ogni ciclo finito, e ogni volta rileggere tutto `dm_dashboard_state`
+   * (che puo' pesare qualche centinaio di KB) per un nome solo era CPU
+   * buttata. Il testo cambia solo quando cambia la plancia. */
+  _sceltaDelPrezzo(grezzo) {
+    if (typeof grezzo !== "string")
+      return String(grezzo?.sections?.energy?.rates?.import_entity ?? "").trim();
+    if (this._prezzoRicordato?.testo === grezzo) return this._prezzoRicordato.scelta;
+    const scelta = String(JSON.parse(grezzo)?.sections?.energy?.rates?.import_entity ?? "").trim();
+    this._prezzoRicordato = { testo: grezzo, scelta };
+    return scelta;
+  }
+
   /* L'entita' del prezzo di acquisto scelta nella sezione Energia della
    * plancia (`rates.import_entity`), con la casella `dm.` gia' risolta. */
   _entitaDelPrezzo(valori = this._valori()) {
-    let sezioni = null;
+    let scelta = "";
     try {
-      const statoDellaPlancia =
-        typeof valori.dm_dashboard_state === "string"
-          ? JSON.parse(valori.dm_dashboard_state)
-          : valori.dm_dashboard_state;
-      sezioni = statoDellaPlancia?.sections ?? null;
+      scelta = this._sceltaDelPrezzo(valori.dm_dashboard_state);
     } catch (_errore) {
       return "";
     }
-    const scelta = String(sezioni?.energy?.rates?.import_entity ?? "").trim();
     if (!scelta) return "";
     if (!scelta.startsWith("dm.")) return scelta;
     return this._risolutore(valori)(scelta) || "";

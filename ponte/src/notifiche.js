@@ -66,6 +66,7 @@ import {
   tastiDellUscito,
   tastiDelleLuci,
   tastoGuarda,
+  eNotte,
 } from "./sentinella.js";
 import { paroleDellAvviso, tastiDellAvviso } from "./viaggi.js";
 import { chiudiLaFoto, chiudiLaSpinta, CONTENUTO_MASSIMO, FOTO_CHIARA_MASSIMA } from "./spinta.js";
@@ -728,6 +729,7 @@ export class Notifiche {
    * dispositivi. */
   _valori() {
     try {
+      if (this.configurazione?.valori) return this.configurazione.valori(PROFILO_PRINCIPALE);
       return this.configurazione?.leggi?.(PROFILO_PRINCIPALE)?.snapshot?.values || {};
     } catch (_errore) {
       return {};
@@ -992,6 +994,24 @@ export class Notifiche {
     });
   }
 
+  /* Se una notifica del movimento adesso potrebbe partire: la casa vuota, la
+   * notte, o qualcuno che lo vuole sempre (le stesse strade di
+   * `sentinella.js`). Fuori da quelle il «prima» del mini video non serve a
+   * nessuno, e tenerlo voleva dire due istantanee al secondo per telecamera,
+   * giorno e notte: «abbiamo un utilizzo mostruoso di cpu». Il giro e' ogni
+   * mezzo minuto: il «prima» si riprende entro poco da quando la casa si
+   * svuota o scende la notte; un movimento in quel mezzo minuto ha comunque
+   * il suo «dopo». */
+  _ilMovimentoSiPuoDire() {
+    if (this.sentinella?.movimentoSempre) return true;
+    try {
+      if (this.sentinella?.casaVuota?.() === true) return true;
+    } catch (_errore) {
+      return true;
+    }
+    return eNotte(new Date(this.adesso()));
+  }
+
   /* Le telecamere da tenere in memoria per il mini video: quelle di chi ha
    * acceso l'opzione nella notifica del movimento, fra quelle che il suo
    * utente puo' vedere — le scelte, o tutte se non ne ha scelta nessuna. Con
@@ -999,7 +1019,7 @@ export class Notifiche {
   async _leTelecamereDaTenere() {
     if (!this.filmati?.sorveglia) return;
     const volute = new Set();
-    if (this.premium) {
+    if (this.premium && this._ilMovimentoSiPuoDire()) {
       const tutte = [...(this.sentinella?.stati?.keys?.() || [])].filter((id) =>
         id.startsWith("camera."),
       );
