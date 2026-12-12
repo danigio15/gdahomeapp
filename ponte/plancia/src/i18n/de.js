@@ -8858,4 +8858,7 @@ export default Object.freeze({
   "Like the others": "Wie die anderen",
   "Switches off": "Geht aus",
   "Switches on": "Geht an",
+  "Add camera": "Kamera hinzufügen",
+  "Save camera": "Kamera speichern",
+  "Camera saved": "Kamera gespeichert",
 });

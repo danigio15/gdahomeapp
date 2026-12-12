@@ -16,6 +16,7 @@ import {
   normalizeDevice,
   pick,
   plantLoads,
+  quandoSiCambiaPagina,
   readJson,
   root,
   senzaCadere
@@ -653,6 +654,7 @@ function attesaDelVideo(stato = {}) {
 // src/sections/telecamera-webrtc-section.js
 var KEY2 = "__DASHBOARDMODERN_TELECAMERA_WEBRTC__";
 var state2 = root[KEY2] ||= { installed: false, sessioni: /* @__PURE__ */ new Map() };
+state2.ice ||= /* @__PURE__ */ new Map();
 async function faiPartireIlVideo(video, { conAudio = false } = {}) {
   if (!video || typeof video.play !== "function") return "";
   const prova = async (muto) => {
@@ -725,17 +727,36 @@ function spedisci(payload) {
   const { socket } = presa();
   socket.send(JSON.stringify({ ...payload, id: prossimoId() }));
 }
-async function serverIceDiCasa(entity) {
-  try {
-    return serverIce(
-      await chiediAHomeAssistant(
-        { type: "camera/webrtc/get_client_config", entity_id: entity },
-        4e3
-      )
-    );
-  } catch (_error) {
+var DURATA_DEI_SERVER_ICE = 5 * 6e4;
+function serverIceDiCasa(entity, adesso = Date.now()) {
+  const tenuta = state2.ice.get(entity);
+  if (tenuta && adesso - tenuta.quando < DURATA_DEI_SERVER_ICE) return tenuta.promessa;
+  const promessa = chiediAHomeAssistant(
+    { type: "camera/webrtc/get_client_config", entity_id: entity },
+    4e3
+  ).then(serverIce, () => {
+    if (state2.ice.get(entity)?.promessa === promessa) state2.ice.delete(entity);
     return serverIce(null);
+  });
+  state2.ice.set(entity, { quando: adesso, promessa });
+  return promessa;
+}
+function preparaLeTelecamere() {
+  let preparate = 0;
+  try {
+    presa();
+  } catch (_error) {
+    return 0;
   }
+  const stati = allStates() || {};
+  for (const cam of root.getCameras?.() || []) {
+    const entity = clean(cam?.entity);
+    if (!entity || tipoDiFlusso(stati[entity], capacitaDellaTelecamera(entity)) !== "web_rtc")
+      continue;
+    serverIceDiCasa(entity);
+    preparate += 1;
+  }
+  return preparate;
 }
 function raccoltaIceFinita(pc, attesa = 2500) {
   if (pc.iceGatheringState === "complete") return Promise.resolve();
@@ -1007,6 +1028,8 @@ async function provaIlVideo(camera, image) {
     }
     sessione.chiudi = esito?.chiudi || null;
     const pc = esito?.pc;
+    sessione.pc = pc || null;
+    sessione.idSottoscrizione = esito?.idSottoscrizione ?? null;
     if (pc)
       pc.addEventListener("connectionstatechange", () => {
         if (["failed", "disconnected", "closed"].includes(pc.connectionState)) caduta();
@@ -1023,6 +1046,30 @@ function fermaIVideo() {
   return fermati;
 }
 var chiudiIlNegoziatoDelPopup = null;
+function passaIlVideoDellaTessera(entity, videoEl) {
+  const tessera = state2.sessioni.get(entity);
+  const flusso = tessera?.viva && tessera.pc && tessera.video?.srcObject;
+  if (!flusso || !videoEl || tessera.pc.connectionState !== "connected") return null;
+  state2.sessioni.delete(entity);
+  root.clearTimeout?.(tessera.timer);
+  try {
+    tessera.video.srcObject = null;
+    const cornice = tessera.video.parentElement;
+    if (cornice) delete cornice.dataset.dmVideo;
+  } catch (_error) {
+  }
+  videoEl.srcObject = flusso;
+  faiPartireIlVideo(videoEl, { conAudio: true }).catch(() => {
+  });
+  chiudiIlNegoziatoDelPopup = tessera.chiudi || null;
+  root.__dmWebRtcPc = tessera.pc;
+  try {
+    root.eval('typeof _dmPc !== "undefined" && (_dmPc = __dmWebRtcPc)');
+  } catch (_error) {
+  }
+  root._dmNativeSubId = tessera.idSottoscrizione ?? null;
+  return tessera.pc;
+}
 async function avviaPerIlPopup(entityId, videoEl) {
   const entity = clean(entityId);
   try {
@@ -1030,6 +1077,8 @@ async function avviaPerIlPopup(entityId, videoEl) {
   } catch (_error) {
   }
   chiudiIlNegoziatoDelPopup = null;
+  const passato = passaIlVideoDellaTessera(entity, videoEl);
+  if (passato) return passato;
   spegniSessione(entity, { pausa: false });
   const sessione = await avviaWebRtcNativo(entity, videoEl, {
     attesa: attesaDelFlusso(allStates()?.[entity], capacitaDellaTelecamera(entity)),
@@ -1079,6 +1128,10 @@ function installTelecameraWebRtc() {
   installaNelPopup();
   for (const evento of ["dashboardmodern:legacy-ready", "pageshow"])
     root.addEventListener?.(evento, installaNelPopup);
+  const prepara = () => root.setTimeout?.(() => senzaCadere(preparaLeTelecamere), 1500);
+  for (const evento of ["dashboardmodern:runtime-ready", "dashboardmodern:legacy-ready"])
+    root.addEventListener?.(evento, prepara);
+  quandoSiCambiaPagina(() => senzaCadere(preparaLeTelecamere));
   return true;
 }
 senzaCadere(installTelecameraWebRtc);
@@ -1328,7 +1381,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "1.19.103", "dashboardVersion": "1.19.103", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-12T18:49:22+00:00", "commit": "606ad008569b29592dc1c9e5e6d5bc4408c8a7f7", "assetHash": "c6cbc2961ba20d19" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "1.19.103", "dashboardVersion": "1.19.103", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-12T20:04:18+00:00", "commit": "9e122cc28661740ac5eb57689f41d77919dea6b8", "assetHash": "48306823d0c08971" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();

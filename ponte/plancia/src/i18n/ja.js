@@ -8797,4 +8797,7 @@ export default Object.freeze({
   "Like the others": "他と同じ",
   "Switches off": "消灯",
   "Switches on": "点灯",
+  "Add camera": "カメラを追加",
+  "Save camera": "カメラを保存",
+  "Camera saved": "カメラを保存しました",
 });

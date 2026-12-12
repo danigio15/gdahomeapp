@@ -6969,6 +6969,7 @@ export function modelliDelleTessere(states) {
       ...customAlertModels(states),
     ]
       .filter(Boolean)
+      .filter(tesseraDiSezioneAccesa)
       .map(colorataComeLaSezione)
   );
 }
@@ -9856,6 +9857,24 @@ function voceDellaSezione(chiave) {
   const voce = doc?.querySelector?.(`.tab[data-tab="${tab}"]`);
   if (!voce || voce.style?.display === "none") return null;
   return voce;
+}
+
+/* La tessera di una sezione spenta non sta in Home.
+ *
+ * «Batterie e Salute non le ho configurate, eppure in Home ci sono»: la voce
+ * nella barra la sezione spenta la toglieva, la sua tessera no — la Home
+ * guardava se c'erano entità, non se la sezione l'utente la voleva. Spegnere
+ * una sezione nell'elenco del Config adesso la toglie da tutte e due le parti.
+ *
+ * Conta solo il `false` scritto: «non scritto» vuol dire acceso, come per la
+ * barra. E le tessere che una sezione non ce l'hanno (aggiornamenti, messaggio,
+ * dispositivi che non rispondono) restano dove sono: non c'è un interruttore
+ * che le spenga, se non quello della tessera stessa. */
+export function tesseraDiSezioneAccesa(widget, sezioni = readJson("cd_sections", {})) {
+  const chiave = clean(widget?.key);
+  if (!chiave || !sezioni || typeof sezioni !== "object") return true;
+  const tab = eUnaSezioneMia(chiave) ? chiave : SEZIONE_DEL_WIDGET[famigliaDellaTessera(chiave)];
+  return !tab || sezioni[tab] !== false;
 }
 
 /** Se la tessera con questa chiave di preferenza ha una sezione in cui

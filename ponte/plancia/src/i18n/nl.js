@@ -8830,4 +8830,7 @@ export default Object.freeze({
   "Like the others": "Zoals de andere",
   "Switches off": "Gaat uit",
   "Switches on": "Gaat aan",
+  "Add camera": "Camera toevoegen",
+  "Save camera": "Camera opslaan",
+  "Camera saved": "Camera opgeslagen",
 });
