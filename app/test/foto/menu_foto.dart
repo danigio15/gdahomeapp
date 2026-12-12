@@ -32,6 +32,7 @@ import 'package:gdahome/schermate/menu.dart';
 import 'package:gdahome/schermate/navigatore_qui/qui.dart';
 import 'package:gdahome/vestito/sfondo.dart';
 import 'package:gdahome/vestito/tema.dart';
+import 'package:gdanav_app/gdanav_app.dart';
 
 /// I caratteri veri dell'app, dal disco.
 ///
@@ -108,6 +109,9 @@ void main() {
     required GlobalKey<BarraDelleSezioniState> chiave,
     required bool conIlCruscotto,
     required bool scuro,
+    bool chiAmministra = true,
+    bool puoConfigurare = true,
+    Set<String> sezioniSpente = const {},
   }) => MaterialApp(
     debugShowCheckedModeBanner: false,
     /* I due temi come li passa l'app (`main.dart`), e quale dei due vale detto
@@ -136,7 +140,14 @@ void main() {
           children: [
             BarraDelleSezioni(
               key: chiave,
-              sezioni: vociDellaBarra(conIlCruscotto: conIlCruscotto),
+              sezioni: vociDellaBarra(
+                conIlCruscotto: conIlCruscotto,
+                chiAmministra: chiAmministra,
+                puoConfigurare: puoConfigurare,
+                sezioniSpente: sezioniSpente,
+                conZigbee: chiAmministra,
+                conLaGestione: chiAmministra,
+              ),
               aperta: Sezione.plancia,
               vai: (_) {},
               vaiAlleCase: () {},
@@ -156,6 +167,11 @@ void main() {
                 impostazioni: () {},
                 /* «Pianifica i viaggi», sotto la tessera: nell'app c'e'. */
                 pianifica: () {},
+                /* L'auto della plancia, se la plancia ha la sezione Auto:
+                 * senza, gdanav resta ma l'auto no (`IlFiloDellaVettura`). */
+                fonte: sezioniSpente.contains('ev')
+                    ? SorgenteGdahome()
+                    : _unAuto(),
               ),
             ),
           ],
@@ -170,12 +186,22 @@ void main() {
     required bool conIlCruscotto,
     required bool scuro,
     String? finoA,
+    bool chiAmministra = true,
+    bool puoConfigurare = true,
+    Set<String> sezioniSpente = const {},
   }) async {
     quantoGrande(tester, scuro: scuro);
 
     final chiave = GlobalKey<BarraDelleSezioniState>();
     await tester.pumpWidget(
-      laBarra(chiave: chiave, conIlCruscotto: conIlCruscotto, scuro: scuro),
+      laBarra(
+        chiave: chiave,
+        conIlCruscotto: conIlCruscotto,
+        scuro: scuro,
+        chiAmministra: chiAmministra,
+        puoConfigurare: puoConfigurare,
+        sezioniSpente: sezioniSpente,
+      ),
     );
     await tester.pump();
     chiave.currentState!.apri();
@@ -240,6 +266,30 @@ void main() {
     );
   });
 
+  /* I ruoli: chi amministra vede tutto; a chi ha solo una plancia per le
+   * telecamere restano la plancia, le notifiche e le cose del suo telefono,
+   * e la tessera di gdanav senza l'auto. */
+  testWidgets('il menu di chi amministra', (tester) async {
+    await scatta(
+      tester,
+      dove: 'ruoli-amministratore',
+      conIlCruscotto: false,
+      scuro: false,
+    );
+  });
+
+  testWidgets('il menu di chi ha la plancia delle telecamere', (tester) async {
+    await scatta(
+      tester,
+      dove: 'ruoli-plancia-telecamere',
+      conIlCruscotto: false,
+      scuro: false,
+      chiAmministra: false,
+      puoConfigurare: false,
+      sezioniSpente: const {'ev', 'salute', 'automazioni', 'appliances'},
+    );
+  });
+
   /* La schermata che quella voce apre **non si fotografa qui**, e vale la pena
    * dire perche' invece di lasciare un buco.
    *
@@ -255,3 +305,24 @@ void main() {
    * e' un indirizzo si dica invece di provare ad aprirlo.
    */
 }
+
+/// Un'auto di prova, coi nomi di nessuno.
+SorgenteGdahome _unAuto() => SorgenteGdahome()
+  ..descrivi(
+    const AutoDiGdahome(
+      nome: 'Auto',
+      marca: 'Renault',
+      modello: 'Zoe',
+      kwh: 52,
+    ),
+  )
+  ..collegamento(true)
+  ..manda(
+    StatoAuto(
+      sorgente: TipoSorgente.gdahome,
+      letto: DateTime(2026, 10, 14, 18, 30),
+      batteria: 72,
+      autonomiaKm: 250,
+      inCarica: false,
+    ),
+  );

@@ -220,6 +220,27 @@ Finder elencoDellaBarra() => find.descendant(
   ),
 );
 
+/// Aspetta che il ponte abbia detto chi guarda (`ponte/quadro/stato`): gli
+/// Aggiornamenti, come le altre voci di chi amministra, nel menu ci sono solo
+/// dopo.
+Future<void> _ilRuoloDetto(WidgetTester tester, PonteFinto ponte) async {
+  bool chiesto() =>
+      ponte.chieste.any((quale) => quale['type'] == 'ponte/quadro/stato');
+  for (var giro = 0; giro < 40 && !chiesto(); giro += 1) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  /* E la risposta, e la domanda su Zigbee che le viene dietro. */
+  for (var giro = 0; giro < 8; giro += 1) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+}
+
 /// Tocca una voce del menu, facendola scorrere fin dove si vede: sotto la
 /// tessera di gdanav c'e' anche «Pianifica i viaggi», e le voci possono
 /// stare piu' giu' dello schermo della prova.
@@ -788,6 +809,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 300)),
       );
       await tester.pumpAndSettle();
+      await _ilRuoloDetto(tester, ponte);
 
       await apriLaBarra(tester);
       expect(nellaBarra('Aggiornamenti'), findsOneWidget);
@@ -882,6 +904,7 @@ void main() {
        * scadere i sette secondi dopo i quali il menu si richiude da se'. */
       await tester.pump(const Duration(seconds: 9));
       await tester.pumpAndSettle();
+      await _ilRuoloDetto(tester, ponte);
 
       /* Si guarda ogni volta quella che c'e' adesso, e non una tenuta da
        * parte: la home si rifa' quando il collegamento cambia stato, e una

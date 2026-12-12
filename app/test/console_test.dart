@@ -51,14 +51,23 @@ Future<void> _lasciaFare(WidgetTester tester) async {
 }
 
 void main() {
+  /* Console, Cruscotto e Gestione sono anche di chi amministra
+   * (`soloPerChiAmministra`): qui si guarda chi amministra, e quella regola
+   * ha le sue prove in `ruoli_nel_menu_test.dart`. */
   test('la voce Console c\'è in una casa sola, e nelle altre no', () {
-    expect(vociDellaBarra(), isNot(contains(Sezione.console)));
-    expect(vociDellaBarra(conLaConsole: true), contains(Sezione.console));
+    expect(
+      vociDellaBarra(chiAmministra: true),
+      isNot(contains(Sezione.console)),
+    );
+    expect(
+      vociDellaBarra(chiAmministra: true, conLaConsole: true),
+      contains(Sezione.console),
+    );
     /* E il resto del menu non cambia: e' una voce in piu', non un menu
      * diverso. */
     expect(
-      vociDellaBarra(conLaConsole: true).length,
-      vociDellaBarra().length + 1,
+      vociDellaBarra(chiAmministra: true, conLaConsole: true).length,
+      vociDellaBarra(chiAmministra: true).length + 1,
     );
   });
 
@@ -66,20 +75,26 @@ void main() {
     /* Come la Console: a decidere se esiste è il ponte, non l'app. In casa di
      * un cliente quella voce non c'è proprio — una porta che non si apre è
      * peggio di una porta che non c'è. */
-    expect(vociDellaBarra(), isNot(contains(Sezione.cruscotto)));
-    expect(vociDellaBarra(conIlCruscotto: true), contains(Sezione.cruscotto));
     expect(
-      vociDellaBarra(conIlCruscotto: true).length,
-      vociDellaBarra().length + 1,
+      vociDellaBarra(chiAmministra: true),
+      isNot(contains(Sezione.cruscotto)),
+    );
+    expect(
+      vociDellaBarra(chiAmministra: true, conIlCruscotto: true),
+      contains(Sezione.cruscotto),
+    );
+    expect(
+      vociDellaBarra(chiAmministra: true, conIlCruscotto: true).length,
+      vociDellaBarra(chiAmministra: true).length + 1,
     );
     /* E le due voci sono indipendenti: chi risponde alle chat non è per
      * questo un installatore, e viceversa. */
     expect(
-      vociDellaBarra(conLaConsole: true),
+      vociDellaBarra(chiAmministra: true, conLaConsole: true),
       isNot(contains(Sezione.cruscotto)),
     );
     expect(
-      vociDellaBarra(conIlCruscotto: true),
+      vociDellaBarra(chiAmministra: true, conIlCruscotto: true),
       isNot(contains(Sezione.console)),
     );
   });
@@ -88,19 +103,25 @@ void main() {
     /* La terza delle tre, e per un pezzo era l'unica che nell'app non c'era
      * proprio: il ponte fabbricava già la sua voce nella barra di Home
      * Assistant, e qui nessuno l'aveva mai scritta. Non era rotta: mancava. */
-    expect(vociDellaBarra(), isNot(contains(Sezione.gestione)));
-    expect(vociDellaBarra(conLaGestione: true), contains(Sezione.gestione));
     expect(
-      vociDellaBarra(conLaGestione: true).length,
-      vociDellaBarra().length + 1,
-    );
-    /* Indipendente dalle altre due, come le altre due fra loro. */
-    expect(
-      vociDellaBarra(conIlCruscotto: true),
+      vociDellaBarra(chiAmministra: true),
       isNot(contains(Sezione.gestione)),
     );
     expect(
-      vociDellaBarra(conLaGestione: true),
+      vociDellaBarra(chiAmministra: true, conLaGestione: true),
+      contains(Sezione.gestione),
+    );
+    expect(
+      vociDellaBarra(chiAmministra: true, conLaGestione: true).length,
+      vociDellaBarra(chiAmministra: true).length + 1,
+    );
+    /* Indipendente dalle altre due, come le altre due fra loro. */
+    expect(
+      vociDellaBarra(chiAmministra: true, conIlCruscotto: true),
+      isNot(contains(Sezione.gestione)),
+    );
+    expect(
+      vociDellaBarra(chiAmministra: true, conLaGestione: true),
       isNot(contains(Sezione.cruscotto)),
     );
   });

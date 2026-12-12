@@ -89,9 +89,13 @@ void main() {
           );
           expect(suoi, contains(una), reason: '$una a chi amministra');
         }
-        /* E Backup e trasloco, che e' di chi amministra ma solo nell'app. */
+        /* E Backup e trasloco, che e' di chi amministra ma solo nell'app;
+         * gli Aggiornamenti; e la Configurazione, che di serie configura chi
+         * amministra (`puoConfigurare`, lo dice il ponte). */
         expect(suoi.toSet().difference(altri.toSet()), {
           ...sue,
+          Sezione.aggiornamenti,
+          Sezione.configurazione,
           if (nellApp) Sezione.valigia,
         });
       }
@@ -120,12 +124,21 @@ void main() {
         for (final una in Sezione.values)
           if (una.diPremium) una,
       };
-      final fuori = vociDellaBarra(bloccate: bloccate);
+      final fuori = vociDellaBarra(chiAmministra: true, bloccate: bloccate);
       for (final una in bloccate) {
         expect(fuori, contains(una), reason: '$una senza Premium, fuori casa');
       }
+      /* Ma solo a chi le puo' vedere: «anche se non e' amministratore
+       * devono scomparire le voci dal menu». Chi non amministra vede col
+       * lucchetto solo la Salute, che e' del suo telefono. */
+      final diUnAltro = vociDellaBarra(bloccate: bloccate);
+      expect(bloccate.where(diUnAltro.contains).toSet(), {Sezione.salute});
       /* Nel browser restano fuori quelle che vogliono il telefono. */
-      final browser = vociDellaBarra(nellApp: false, bloccate: bloccate);
+      final browser = vociDellaBarra(
+        chiAmministra: true,
+        nellApp: false,
+        bloccate: bloccate,
+      );
       expect(browser, isNot(contains(Sezione.zigbee)));
       expect(browser, contains(Sezione.automazioni));
       /* Con Premium torna la regola di sempre: solo chi amministra. */

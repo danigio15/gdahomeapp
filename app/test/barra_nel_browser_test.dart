@@ -50,7 +50,7 @@ Widget _conLaBarra({
       children: [
         BarraDelleSezioni(
           key: chiave,
-          sezioni: vociDellaBarra(),
+          sezioni: vociDellaBarra(chiAmministra: true),
           aperta: Sezione.plancia,
           vai: vai ?? (_) {},
           vaiAlleCase: () {},

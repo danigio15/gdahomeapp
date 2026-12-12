@@ -155,6 +155,7 @@ class _HomeState extends State<Home> {
   bool _puoConfigurare = false;
   bool _ospite = false;
   bool _risposto = false;
+  String? _rispostoPer;
   /* E i due codici, per chi amministra questa casa: senza, la pagina dentro
    * il riquadro li fa ribattere anche se stanno gia' nella scheda
    * dell'add-on. */
@@ -504,17 +505,35 @@ class _HomeState extends State<Home> {
         ? await Zigbee(filo).stato()
         : StatoDellaRete.nessuna;
     if (!mounted) return;
+    /* Un ponte che stavolta non ha risposto (il filo caduto a meta') non
+     * toglie il ruolo detto prima per questa casa: un «no» per silenzio non e'
+     * un «no». Cambiando casa invece si riparte da capo. */
+    final casa = widget.collegamento.casa?.id ?? '';
+    final ruolo = quadro.risposto || _rispostoPer != casa
+        ? quadro
+        : (
+            cruscotto: quadro.cruscotto,
+            gestione: quadro.gestione,
+            chiave: quadro.chiave,
+            chiaveGestione: quadro.chiaveGestione,
+            amministra: _amministra,
+            sezioniSpente: _sezioniSpente,
+            puoConfigurare: _puoConfigurare,
+            ospite: _ospite,
+            risposto: _risposto,
+          );
+    if (quadro.risposto) _rispostoPer = casa;
     if (risponde != _console ||
         rete.rete.siApre != _zigbee ||
         quadro.cruscotto != _cruscotto ||
         quadro.gestione != _gestione ||
         quadro.chiave != _chiave ||
         quadro.chiaveGestione != _chiaveGestione ||
-        quadro.amministra != _amministra ||
-        !setEquals(quadro.sezioniSpente, _sezioniSpente) ||
-        quadro.puoConfigurare != _puoConfigurare ||
-        quadro.ospite != _ospite ||
-        quadro.risposto != _risposto) {
+        ruolo.amministra != _amministra ||
+        !setEquals(ruolo.sezioniSpente, _sezioniSpente) ||
+        ruolo.puoConfigurare != _puoConfigurare ||
+        ruolo.ospite != _ospite ||
+        ruolo.risposto != _risposto) {
       setState(() {
         _console = risponde;
         _zigbee = rete.rete.siApre;
@@ -522,11 +541,11 @@ class _HomeState extends State<Home> {
         _gestione = quadro.gestione;
         _chiave = quadro.chiave;
         _chiaveGestione = quadro.chiaveGestione;
-        _amministra = quadro.amministra;
-        _sezioniSpente = quadro.sezioniSpente;
-        _puoConfigurare = quadro.puoConfigurare;
-        _ospite = quadro.ospite;
-        _risposto = quadro.risposto;
+        _amministra = ruolo.amministra;
+        _sezioniSpente = ruolo.sezioniSpente;
+        _puoConfigurare = ruolo.puoConfigurare;
+        _ospite = ruolo.ospite;
+        _risposto = ruolo.risposto;
         /* Cambiata la plancia o detto il ruolo, la sezione aperta puo' non
          * esserci piu': si torna alla plancia. */
         if (_risposto && !_laPuoAprire(_sezione)) _sezione = Sezione.plancia;
