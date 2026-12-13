@@ -1647,8 +1647,8 @@ export default Object.freeze({
   "Home Assistant version": "Home Assistant 版本",
   "Home Assistant water heater": "Home Assistant 的热水器",
   "Home Assistant · Core system": "Home Assistant · 核心系统",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Home Assistant 的 Recorder 响应太慢。历史数据大或服务器性能低时会这样：它会自动重试；如果经常发生，建议减少 Recorder 保留的天数（purge_keep_days）或排除不需要的实体。",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant 尚未返回此时段的历史记录：几分钟后我会自动重试。",
   "Home consumption": "家庭用电",
   "Home consumption power (W)": "家庭用电功率（W）",
   "Home consumption · Month": "家庭用电 · 本月",

@@ -14,19 +14,19 @@ import {
   installStateEventGate,
   installTavolozzeSection,
   installThemeFoundationSection
-} from "../../chunk-FTHZHBFG.js";
+} from "../../chunk-IEQZW34M.js";
 import {
   CONFIG_KEYS,
   installaLoStileDeiRiquadri
-} from "../../chunk-KYAIAJ3U.js";
+} from "../../chunk-UBX3UAV6.js";
 import {
   installHostedBridgeGuard,
   installTelecameraWebRtc
-} from "../../chunk-QC2V6X7W.js";
+} from "../../chunk-MYA3TJIZ.js";
 import "../../chunk-4JB7FPEY.js";
 import {
   senzaCadere
-} from "../../chunk-AHNTYWKI.js";
+} from "../../chunk-UOJRWRN7.js";
 
 // src/sections/muro-runtime.js
 var root = globalThis;

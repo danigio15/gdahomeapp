@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-KYAIAJ3U.js";
+} from "./chunk-UBX3UAV6.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -86,7 +86,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-QC2V6X7W.js";
+} from "./chunk-MYA3TJIZ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -195,7 +195,7 @@ import {
   windowOpenFromState,
   wrapFunction,
   writeJsonIfChanged
-} from "./chunk-AHNTYWKI.js";
+} from "./chunk-UOJRWRN7.js";
 
 // src/core/entita-configurate.js
 var ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
@@ -921,7 +921,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-ZMHVLCZI.js").then(
+  indiceInArrivo = import("./source-index-OQYPZZII.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -2336,6 +2336,7 @@ function letturaDi(plans, date, states, prefisso, archi) {
 function mancantiDi(kind, record) {
   return record.missing.map((plan) => ({ kind, plan }));
 }
+var NUMERI_VECCHI_MS = 30 * 6e4;
 async function loadAtomicEnergyBundle(period = selectedPeriod(), alPasso = () => {
 }, adesso = /* @__PURE__ */ new Date()) {
   runtimeMetrics.increment("energyRefreshes");
@@ -2404,9 +2405,9 @@ async function loadAtomicEnergyBundle(period = selectedPeriod(), alPasso = () =>
     year: buildPeriodRecord(fonti.year, letture2.fonteYear.valori)
   };
   const mancanti = Object.freeze([
-    ...mancantiDi("day", record.day),
-    ...mancantiDi("month", record.month),
-    ...mancantiDi("year", record.year)
+    ...cadutaLa(letture2.fonteDay) ? [] : mancantiDi("day", record.day),
+    ...cadutaLa(letture2.fonteMonth) ? [] : mancantiDi("month", record.month),
+    ...cadutaLa(letture2.fonteYear) ? [] : mancantiDi("year", record.year)
   ]);
   const letti = {};
   const sources = {};
@@ -2448,6 +2449,20 @@ async function loadAtomicEnergyBundle(period = selectedPeriod(), alPasso = () =>
     }
     return { devices: piani.devices, values };
   };
+  const cadutoIl = {
+    day: cadutaLa(letture2.fonteDay) || cadutaLa(letture2.dispDay) || cadutaLa(letture2.carichi),
+    month: cadutaLa(letture2.fonteMonth) || cadutaLa(letture2.dispMonth),
+    year: cadutaLa(letture2.fonteYear) || cadutaLa(letture2.dispYear)
+  };
+  const ora2 = today.getTime();
+  const lettoAlle = {};
+  const senzaNumeri = {};
+  for (const kind of ["day", "month", "year"]) {
+    const prima = stessoPeriodo(kind) ? state5.bundle : null;
+    const daQuando3 = prima?.letti?.[kind] && Number(prima.lettoAlle?.[kind]) || 0;
+    lettoAlle[kind] = cadutoIl[kind] ? daQuando3 : ora2;
+    senzaNumeri[kind] = cadutoIl[kind] && (!daQuando3 || ora2 - daQuando3 > NUMERI_VECCHI_MS);
+  }
   return reconcileEnergyBundle(
     Object.freeze({
       generation,
@@ -2459,6 +2474,8 @@ async function loadAtomicEnergyBundle(period = selectedPeriod(), alPasso = () =>
       letti: Object.freeze(letti),
       mancanti,
       caduta: caduti.length ? clean(caduti[0]?.errore?.message || caduti[0]?.errore) : "",
+      senzaNumeri: Object.freeze(senzaNumeri),
+      lettoAlle: Object.freeze(lettoAlle),
       /* Il giorno su cui sono stati tagliati gli archi: il paniere del giorno
        * si tiene solo dentro lo stesso giorno. */
       giorno: today.toDateString(),
@@ -2493,9 +2510,20 @@ function confermaIMancanti(mancanti, primaErano) {
     adesso: new Set(elenco8.map(laChiaveDelMancante))
   };
 }
-function ragioneDelPacchetto(bundle) {
+var PERIODI_DELLA_VISTA = Object.freeze({
+  "view-day": ["day"],
+  "view-month": ["month"],
+  "view-panoramica": ["day", "month", "year"]
+});
+function laCadutaToccaLaVista(bundle, vista) {
+  const senza = bundle?.senzaNumeri;
+  const periodi = PERIODI_DELLA_VISTA[vista];
+  if (!senza || !periodi) return true;
+  return periodi.some((kind) => senza[kind]);
+}
+function ragioneDelPacchetto(bundle, vista = "") {
   if (!bundle) return "";
-  if (bundle.caduta) return bundle.caduta;
+  if (bundle.caduta && (!vista || laCadutaToccaLaVista(bundle, vista))) return bundle.caduta;
   if (bundle.mancanti?.length)
     return `Incomplete Home Assistant statistics: ${incompleteMessage(bundle.mancanti)}`;
   return "";
@@ -3126,8 +3154,8 @@ function spiegazioneDellErrore(testo3, states = allStates()) {
     );
   if (/timeout/i.test(grezzo))
     return t(
-      "Il Recorder di Home Assistant ci ha messo troppo a rispondere. Succede quando lo storico è grande o il server è piccolo: si riprova da solo, e se capita spesso conviene ridurre i giorni tenuti dal Recorder (purge_keep_days) o escludere le entità che non servono.",
-      "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need."
+      "Home Assistant non ha ancora dato lo storico di questo periodo: ci riprovo da solo fra qualche minuto.",
+      "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes."
     );
   return grezzo;
 }
@@ -3144,8 +3172,9 @@ function segnaLAttesa() {
   });
 }
 function segnaLaRagione(testo3, ancheColPacchetto = false) {
-  const spiegazione = spiegazioneDellErrore(testo3);
+  const perVista = typeof testo3 === "function" ? testo3 : () => testo3;
   doc?.querySelectorAll("#view-day,#view-month,#view-panoramica").forEach((node) => {
+    const spiegazione = spiegazioneDellErrore(perVista(node.id));
     if (spiegazione && (ancheColPacchetto || !state5.bundle))
       node.dataset.dmEnergyRagione = spiegazione;
     else delete node.dataset.dmEnergyRagione;
@@ -3183,7 +3212,13 @@ async function eseguiIlRefresh(period, carico) {
     applyAtomicEnergyBundle(bundle);
     const { confermati, adesso } = confermaIMancanti(bundle.mancanti, state5.mancantiDiPrima);
     state5.mancantiDiPrima = adesso;
-    segnaLaRagione(ragioneDelPacchetto({ caduta: bundle.caduta, mancanti: confermati }), true);
+    segnaLaRagione(
+      (vista) => ragioneDelPacchetto(
+        { caduta: bundle.caduta, senzaNumeri: bundle.senzaNumeri, mancanti: confermati },
+        vista
+      ),
+      true
+    );
     root.dispatchEvent?.(new CustomEvent("dashboardmodern:period-bundle", { detail: bundle }));
     root.dispatchEvent?.(new CustomEvent("dashboardmodern:energy-stable", { detail: bundle }));
     return true;

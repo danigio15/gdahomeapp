@@ -1677,8 +1677,8 @@ export default Object.freeze({
   "Home Assistant version": "Wersja Home Assistanta",
   "Home Assistant water heater": "Bojler z Home Assistanta",
   "Home Assistant · Core system": "Home Assistant · System główny",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Recorder Home Assistant odpowiadał zbyt długo. Dzieje się tak, gdy historia jest duża albo serwer mały: ponawia próbę sam, a jeśli zdarza się często, warto zmniejszyć liczbę przechowywanych dni (purge_keep_days) albo wykluczyć niepotrzebne encje.",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant nie zwrócił jeszcze historii z tego okresu: za kilka minut spróbuję ponownie samodzielnie.",
   "Home consumption": "Zużycie domu",
   "Home consumption power (W)": "Moc zużycia domu (W)",
   "Home consumption · Month": "Zużycie domu · Miesiąc",

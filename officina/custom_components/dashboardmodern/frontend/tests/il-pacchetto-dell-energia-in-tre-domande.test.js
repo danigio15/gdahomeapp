@@ -239,13 +239,25 @@ test("una domanda caduta lascia in piedi gli archi che sono arrivati", async () 
   /* L'anno non si dipinge: sotto restano i numeri di prima, non degli zeri. */
   assert.equal(pacchetto.letti.year, false);
   assert.match(pacchetto.caduta, /timeout/);
-  assert.match(energia.spiegazioneDellErrore(energia.ragioneDelPacchetto(pacchetto)), /Recorder/);
+  assert.match(
+    energia.spiegazioneDellErrore(energia.ragioneDelPacchetto(pacchetto)),
+    /non ha ancora dato lo storico/,
+  );
+  /* E si dice solo dove toglie dei numeri: nella Panoramica, che l'anno lo
+   * mostra, non sopra la Giornaliera e la Mensile che i loro li hanno. */
+  assert.deepEqual({ ...pacchetto.senzaNumeri }, { day: false, month: false, year: true });
+  assert.equal(energia.ragioneDelPacchetto(pacchetto, "view-day"), "");
+  assert.equal(energia.ragioneDelPacchetto(pacchetto, "view-month"), "");
+  assert.match(energia.ragioneDelPacchetto(pacchetto, "view-panoramica"), /timeout/);
 });
 
 test("se non arriva niente e non c'e' niente in mano, l'errore esce e la ripresa se ne occupa", async () => {
   runtime.bundle = null;
   recorderFinto({ cade: () => true });
-  await assert.rejects(energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, ORA_FERMA), /timeout/);
+  await assert.rejects(
+    energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, ORA_FERMA),
+    /timeout/,
+  );
 });
 
 test("con un pacchetto vecchio in mano una domanda caduta non azzera niente", async () => {
@@ -258,5 +270,79 @@ test("con un pacchetto vecchio in mano una domanda caduta non azzera niente", as
   assert.ok(dopo, "non si butta via il pacchetto buono che c'era");
   assert.equal(dopo.month.house, buono.month.house);
   assert.match(dopo.caduta, /timeout/);
+  /* «Un'altra volta sto messaggio»: i numeri sotto sono quelli dello stesso
+   * periodo, di un attimo prima, e la domanda si riprova da sola. Sopra dei
+   * numeri buoni non si scrive niente, su nessuna pagina. */
+  assert.deepEqual({ ...dopo.senzaNumeri }, { day: false, month: false, year: false });
+  for (const vista of ["view-day", "view-month", "view-panoramica"])
+    assert.equal(energia.ragioneDelPacchetto(dopo, vista), "", vista);
+  /* E una domanda caduta non e' un contatore senza statistiche: non finisce
+   * fra i mancanti, che al secondo giro direbbero di controllare i sensori. */
+  assert.deepEqual([...dopo.mancanti], []);
   runtime.bundle = null;
+});
+
+test("i numeri tenuti non si spacciano per freschi oltre la mezz'ora", async () => {
+  runtime.bundle = null;
+  recorderFinto();
+  runtime.bundle = await energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, ORA_FERMA);
+  recorderFinto({ cade: () => true });
+  /* Le riprove continuano a cadere: finche' i numeri sono di poco fa si tace,
+   * e ogni pacchetto si porta dietro l'ora dell'ultima lettura vera. */
+  const fra = (minuti) => new Date(ORA_FERMA.getTime() + minuti * 60000);
+  for (const minuti of [5, 10, 20]) {
+    runtime.bundle = await energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, fra(minuti));
+    assert.equal(runtime.bundle.senzaNumeri.month, false, `dopo ${minuti} minuti`);
+    assert.equal(runtime.bundle.lettoAlle.month, ORA_FERMA.getTime());
+  }
+  const tardi = Math.ceil(energia.NUMERI_VECCHI_MS / 60000) + 1;
+  const vecchio = await energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, fra(tardi));
+  assert.equal(vecchio.senzaNumeri.month, true, "numeri fermi da troppo: si dice");
+  assert.match(energia.ragioneDelPacchetto(vecchio, "view-month"), /timeout/);
+  /* E appena la domanda torna a rispondere l'avviso se ne va. */
+  runtime.bundle = vecchio;
+  recorderFinto();
+  const tornato = await energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, fra(tardi + 5));
+  assert.equal(tornato.caduta, "");
+  assert.equal(tornato.senzaNumeri.month, false);
+  assert.equal(tornato.lettoAlle.month, fra(tardi + 5).getTime());
+  runtime.bundle = null;
+});
+
+test("i numeri di un altro mese sotto l'etichetta di questo si dicono, e si continua a dirlo", async () => {
+  runtime.bundle = null;
+  recorderFinto();
+  const agosto = { year: ORA_FERMA.getFullYear(), month: ORA_FERMA.getMonth() };
+  runtime.bundle = await energia.loadAtomicEnergyBundle(agosto, () => {}, ORA_FERMA);
+  /* Si passa al mese in corso e la sua domanda cade: sotto restano i kWh di
+   * agosto, che non sono i numeri di questa pagina. */
+  const giornoIn = (_period, _ids, inizio) => inizio.getTime() < ORA_FERMA.getTime() - 2 * 864e5;
+  recorderFinto({ cade: giornoIn });
+  const primo = await energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, ORA_FERMA);
+  assert.equal(primo.senzaNumeri.month, true);
+  assert.match(energia.ragioneDelPacchetto(primo, "view-month"), /timeout/);
+  /* Alla riprova il pacchetto di prima e' gia' «del mese in corso», ma i suoi
+   * numeri del mese no: l'avviso non sparisce solo perche' e' passato un giro. */
+  runtime.bundle = primo;
+  recorderFinto({ cade: giornoIn });
+  const secondo = await energia.loadAtomicEnergyBundle(periodoDiOggi(), () => {}, ORA_FERMA);
+  assert.equal(secondo.senzaNumeri.month, true);
+  assert.match(energia.ragioneDelPacchetto(secondo, "view-month"), /timeout/);
+  runtime.bundle = null;
+});
+
+test("un pacchetto che non sa dove mancano i numeri lo dice ovunque, com'era", () => {
+  const diPrima = { caduta: "Home Assistant response timeout", mancanti: [] };
+  assert.equal(energia.laCadutaToccaLaVista(diPrima, "view-month"), true);
+  assert.match(energia.ragioneDelPacchetto(diPrima, "view-month"), /timeout/);
+  /* Una vista che non si conosce non si zittisce per sbaglio. */
+  const nuovo = { ...diPrima, senzaNumeri: { day: false, month: false, year: false } };
+  assert.equal(energia.laCadutaToccaLaVista(nuovo, "view-che-non-c-e"), true);
+  assert.equal(energia.laCadutaToccaLaVista(nuovo, "view-month"), false);
+  /* Le caselle che il Recorder non puo' riempire si dicono comunque. */
+  const conMancanti = {
+    ...nuovo,
+    mancanti: [{ kind: "day", plan: { group: "house", key: "house", entity: "sensor.casa_tot" } }],
+  };
+  assert.match(energia.ragioneDelPacchetto(conMancanti, "view-month"), /Incomplete Home Assistant/);
 });

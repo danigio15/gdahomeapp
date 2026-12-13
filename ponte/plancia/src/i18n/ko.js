@@ -1671,8 +1671,8 @@ export default Object.freeze({
   "Home Assistant version": "Home Assistant 버전",
   "Home Assistant water heater": "Home Assistant 온수기",
   "Home Assistant · Core system": "Home Assistant · 코어 시스템",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Home Assistant의 Recorder가 응답하는 데 너무 오래 걸렸습니다. 기록이 크거나 서버가 작을 때 생깁니다: 스스로 다시 시도하며, 자주 발생하면 Recorder가 보관하는 일수를 줄이거나(purge_keep_days) 필요 없는 엔티티를 제외하는 것이 좋습니다.",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant가 아직 이 기간의 기록을 보내지 않았습니다. 몇 분 뒤에 자동으로 다시 시도합니다.",
   "Home consumption": "집 전체 소비",
   "Home consumption power (W)": "집 소비 전력 (W)",
   "Home consumption · Month": "집 소비 · 이번 달",

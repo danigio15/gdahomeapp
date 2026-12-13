@@ -1,6 +1,6 @@
 import {
   chiediAHomeAssistant
-} from "./chunk-AHNTYWKI.js";
+} from "./chunk-UOJRWRN7.js";
 
 // src/sections/casa-3d/modello-dal-ponte.js
 var PEZZO_IN_SALITA = 512 * 1024;

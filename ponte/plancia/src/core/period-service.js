@@ -1015,6 +1015,12 @@ function readDirectState(entity, states = {}) {
  * attesa, e' una pagina che sembra rotta. */
 export const TEMPO_MASSIMO_STATISTICHE = 60000;
 
+/* La chiave sotto cui si tiene la risposta a una domanda di statistiche: il
+ * passo, l'arco (con la fine arrotondata, vedi `fineDaChiave`) e le entita'. */
+export function chiaveDelleStatistiche(period, startIso, endIso, ids) {
+  return `statistics|${period}|${startIso}|${fineDaChiave(endIso)}|${(ids || []).join(",")}`;
+}
+
 /* Quante domande pesanti il Recorder riceve insieme. */
 export const CORSIE_DEL_RECORDER = 2;
 
@@ -1573,7 +1579,7 @@ export class HomeAssistantBroker {
     /* La chiave porta la fine arrotondata, non quella al millisecondo: due
      * domande dello stesso arco corrente dentro lo stesso passo di
      * compilazione sono la stessa domanda, e la seconda si serve da qui. */
-    const key = `statistics|${period}|${startIso}|${fineDaChiave(endIso)}|${statisticIds.join(",")}`;
+    const key = chiaveDelleStatistiche(period, startIso, endIso, statisticIds);
     const payload = {
       type: "recorder/statistics_during_period",
       start_time: startIso,
@@ -1602,29 +1608,37 @@ export class HomeAssistantBroker {
    * Vedi `statistiche-tenute.js`: l'anno in una domanda sola, su una casa con
    * lo storico grande, scadeva sempre, e scadendo non si teneva mai. Un arco
    * piu' lungo di un mese che scade si rifa' a spicchi — le stesse righe — e
-   * per una settimana quella casa si chiede direttamente a spicchi, senza
-   * buttare ogni volta il minuto della domanda intera. */
+   * da li' in poi quella casa si chiede direttamente a spicchi
+   * (`RICORDO_DEL_RECORDER_LENTO_MS`), senza buttare ogni volta il minuto
+   * della domanda intera. */
   async righeDelRecorder(payload, key, startIso, endIso) {
     const spicchi = spicchiDellArco(startIso, endIso);
     if (spicchi.length > 1 && this.tenute.recorderLento())
-      return this.righeASpicchi(payload, key, spicchi);
+      return this.righeASpicchi(payload, spicchi);
     try {
       return await this.righeDiUnArco(payload, key, startIso, endIso);
     } catch (errore) {
       if (spicchi.length < 2 || !/timeout/i.test(String(errore?.message || errore))) throw errore;
       this.tenute.segnaIlRecorderLento();
-      return this.righeASpicchi(payload, key, spicchi);
+      return this.righeASpicchi(payload, spicchi);
     }
   }
 
-  async righeASpicchi(payload, key, spicchi) {
+  /* Ogni spicchio si tiene per conto suo, non sotto l'arco da cui viene.
+   *
+   * La chiave portava dentro quella dell'arco intero: il primo del mese
+   * l'arco dell'anno si allunga di un mese, la sua chiave cambia, e undici
+   * mesi gia' in mano tornavano tutti da chiedere. Uno spicchio e' una
+   * domanda come le altre — queste entita', da qui a li' — e chi la rifa'
+   * dentro un altro arco trova la stessa risposta. */
+  async righeASpicchi(payload, spicchi) {
     const risposte = await Promise.all(
       spicchi.map(({ start, end }) => {
         const da = start.toISOString();
         const a = end.toISOString();
         return this.righeDiUnArco(
           { ...payload, start_time: da, end_time: a },
-          `${key}|spicchio|${da}|${fineDaChiave(a)}`,
+          chiaveDelleStatistiche(payload.period, da, a, payload.statistic_ids),
           da,
           a,
         );
