@@ -141,7 +141,14 @@ function intestazioniDellIngress(richiesta) {
   };
 }
 
-async function alzaLaCatena({ licenza = "spente", ritardo = 0, muro = null } = {}) {
+async function alzaLaCatena({
+  licenza = "spente",
+  ritardo = 0,
+  muro = null,
+  go2rtc = "",
+  /* Valori da mettere sopra la configurazione della plancia principale. */
+  valori = null,
+} = {}) {
   const spegni = [];
   const casa = alzaLaCasaFinta();
   const portaVeraDellaCasa = await casa.ascolta();
@@ -193,7 +200,11 @@ async function alzaLaCatena({ licenza = "spente", ritardo = 0, muro = null } = {
     join(archivio, "plancia.json"),
     JSON.stringify({
       profiles: {
-        primary: { ...SCATTO_DEMO, history: [] },
+        primary: {
+          ...SCATTO_DEMO,
+          ...(valori ? { values: { ...SCATTO_DEMO.values, ...valori } } : {}),
+          history: [],
+        },
         salone: {
           ...SCATTO_DEMO,
           values: { ...SCATTO_DEMO.values, ...(muro ? { cd_muro: JSON.stringify(muro) } : {}) },
@@ -243,6 +254,8 @@ async function alzaLaCatena({ licenza = "spente", ritardo = 0, muro = null } = {
       PONTE_CHAT: "http://127.0.0.1:9",
       PONTE_QUADRO_DOVE: "http://127.0.0.1:9",
       PONTE_WWW_CASA: www,
+      /* Il go2rtc di casa, quando la prova ne ha uno (`go2rtc.js`). */
+      ...(go2rtc ? { PONTE_GO2RTC: go2rtc } : {}),
       ...(licenza !== "spente" ? { PONTE_CHIAVE_LICENZE: PUBBLICA_DI_PROVA } : {}),
     },
     stdio: ["ignore", "ignore", "ignore"],
@@ -519,6 +532,213 @@ test("una plancia aperta dentro Home Assistant non riapre fili verso la casa per
     ).toBe(0);
 
     /* E la plancia e' viva: la casa le parla ancora sulla presa di sempre. */
+    expect(catena.campanella).toEqual([]);
+  } finally {
+    await contesto.close();
+    await catena.abbassa();
+  }
+});
+
+/* «Telecamere nella plancia: falle prendere direttamente da go2rtc invece che
+ * dalle entita' telecamera di Home Assistant.»
+ *
+ * La catena vera, con un go2rtc accanto: la pagina dentro Home Assistant
+ * chiede all'add-on quali telecamere go2rtc ha, e aprendone una la trattativa
+ * WebRTC arriva a go2rtc portata dall'add-on, col flusso scelto da lui.
+ *
+ * Due prove. La prima gira sempre, con un go2rtc finto che sa l'elenco ma
+ * alla trattativa dice di no: si guarda che la domanda arrivi giusta e che il
+ * popup, senza la diretta, mostri lo stesso la telecamera dalla strada di Home
+ * Assistant. La seconda vuole un go2rtc VERO (`GO2RTC_VERO=indirizzo`, con un
+ * flusso `ingresso` che il browser sa leggere) e guarda il video arrivare:
+ * non gira da sola perche' un go2rtc sul banco delle prove non c'e'. */
+async function unGo2rtcFinto(flussi) {
+  const chieste = [];
+  const finto = createServer((richiesta, risposta) => {
+    const pezzi = [];
+    richiesta.on("data", (pezzo) => pezzi.push(pezzo));
+    richiesta.on("end", () => {
+      const dove = new URL(richiesta.url || "/", "http://go2rtc");
+      chieste.push({
+        metodo: richiesta.method,
+        via: dove.pathname,
+        src: dove.searchParams.get("src"),
+        corpo: Buffer.concat(pezzi).toString("utf8"),
+      });
+      if (dove.pathname === "/api/streams") {
+        risposta.writeHead(200, { "content-type": "application/json" });
+        risposta.end(JSON.stringify(Object.fromEntries(flussi.map((nome) => [nome, {}]))));
+        return;
+      }
+      risposta.writeHead(500, { "content-type": "text/plain" });
+      risposta.end("la telecamera non risponde");
+    });
+  });
+  await new Promise((ok) => finto.listen(0, "127.0.0.1", ok));
+  return {
+    indirizzo: `127.0.0.1:${finto.address().port}`,
+    chieste,
+    spegni: () => new Promise((ok) => finto.close(() => ok())),
+  };
+}
+
+/* Apre il popup della prima telecamera della plancia, come un tocco sulla sua
+ * tessera, e raccoglie in `spediti` i comandi delle telecamere che la pagina
+ * manda sul filo. */
+async function apriLaPrimaTelecamera(pagina, spediti, { tocca = true } = {}) {
+  pagina.on("websocket", (presa) => {
+    presa.on("framesent", (f) => {
+      const testo = String(f.payload);
+      if (testo.includes('"ponte/go2rtc/') || testo.includes('"camera/webrtc/'))
+        spediti.push(JSON.parse(testo));
+    });
+  });
+  const apri = encodeURIComponent("/local/gdahome/apri.html?addon=gdahome");
+  return async (catena) => {
+    await pagina.goto(`${catena.indirizzo}?apri=${apri}`);
+    await expect
+      .poll(
+        () =>
+          laPlancia(pagina)
+            ?.evaluate(() =>
+              typeof window.apriCamera === "function" && typeof window.getCameras === "function"
+                ? window.getCameras().length
+                : 0,
+            )
+            .catch(() => 0) ?? 0,
+        { timeout: 60_000 },
+      )
+      .toBeGreaterThan(0);
+    if (!tocca) return;
+    /* Il tocco sulla tessera chiama questo, con la telecamera e il suo titolo. */
+    await laPlancia(pagina).evaluate(() => {
+      const prima = window.getCameras()[0];
+      window.apriCamera(window.camSlug(prima, 0), "CAM 01 // INGRESSO");
+    });
+  };
+}
+
+test("la telecamera si chiede a go2rtc dall'add-on, e se go2rtc dice di no si vede lo stesso", async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "la catena vera si prova su un browser solo");
+  test.setTimeout(180_000);
+  const go2rtc = await unGo2rtcFinto(["ingresso", "un-altro"]);
+  const catena = await alzaLaCatena({ go2rtc: go2rtc.indirizzo });
+  const contesto = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const spediti = [];
+  try {
+    const pagina = await contesto.newPage();
+    const apri = await apriLaPrimaTelecamera(pagina, spediti);
+    await apri(catena);
+    /* Prima di scegliere la strada la pagina chiede all'add-on delle sue
+     * telecamere, per entita'. */
+    await expect
+      .poll(() => spediti.filter((uno) => uno.type === "ponte/go2rtc/stato").length, {
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(0);
+    const stato = spediti.find((uno) => uno.type === "ponte/go2rtc/stato");
+    expect(stato.entita).toContain("camera.ingresso");
+    /* L'offerta arriva a go2rtc col flusso scelto dall'add-on: la pagina ha
+     * detto solo l'entita'. */
+    await expect
+      .poll(() => go2rtc.chieste.filter((una) => una.via === "/api/webrtc").length, {
+        timeout: 30_000,
+      })
+      .toBe(1);
+    const offerta = spediti.find((uno) => uno.type === "ponte/go2rtc/offerta");
+    expect(Object.keys(offerta).sort()).toEqual(["entity_id", "id", "offer", "type"]);
+    expect(offerta.entity_id).toBe("camera.ingresso");
+    const arrivata = go2rtc.chieste.find((una) => una.via === "/api/webrtc");
+    expect(arrivata.metodo).toBe("POST");
+    expect(arrivata.src).toBe("ingresso");
+    const corpo = JSON.parse(arrivata.corpo);
+    expect(corpo.type).toBe("offer");
+    expect(corpo.sdp).toBe(offerta.offer);
+    expect(corpo.sdp).toMatch(/^v=0/);
+    expect(corpo.sdp).toMatch(/m=video/);
+    /* go2rtc ha detto di no: il popup non resta sul nero ne' su un errore.
+     * Mostra la telecamera dalla strada di Home Assistant. */
+    await expect
+      .poll(
+        () =>
+          laPlancia(pagina).evaluate(() => {
+            const corpoDelPopup = document.getElementById("details-list");
+            return {
+              errore: Boolean(corpoDelPopup?.querySelector(".cam-popup-error")),
+              lettore: ["cam-hls", "cam-mjpeg", "cam-polling"].some((id) =>
+                document.getElementById(id),
+              ),
+            };
+          }),
+        { timeout: 60_000 },
+      )
+      .toEqual({ errore: false, lettore: true });
+    /* E non ci si riprova subito: una sola trattativa. */
+    expect(go2rtc.chieste.filter((una) => una.via === "/api/webrtc")).toHaveLength(1);
+    expect(catena.campanella).toEqual([]);
+  } finally {
+    await contesto.close();
+    await catena.abbassa();
+    await go2rtc.spegni();
+  }
+});
+
+test("con un go2rtc vero il video della telecamera arriva dritto da lui", async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "la catena vera si prova su un browser solo");
+  test.skip(!process.env.GO2RTC_VERO, "vuole un go2rtc vero: GO2RTC_VERO=indirizzo");
+  test.setTimeout(180_000);
+  /* La telecamera dell'ingresso messa «dal vivo»: la sua tessera monta il video. */
+  const telecamere = JSON.parse(SCATTO_DEMO.values.cd_cameras).map((una) =>
+    una.entity === "camera.ingresso" ? { ...una, vivo: true } : una,
+  );
+  const catena = await alzaLaCatena({
+    go2rtc: process.env.GO2RTC_VERO,
+    valori: { cd_cameras: JSON.stringify(telecamere) },
+  });
+  const contesto = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  /* Per la foto, un giorno qualunque: il tempo scorre lo stesso. */
+  if (process.env.GO2RTC_FOTO)
+    await contesto.clock.install({ time: new Date("2026-10-14T18:30:00") });
+  const foto = async (pagina, nome) => {
+    if (!process.env.GO2RTC_FOTO) return;
+    await pagina.waitForTimeout(1500);
+    await pagina.screenshot({ path: `${process.env.GO2RTC_FOTO}-${nome}.png` });
+  };
+  const spediti = [];
+  const siVede = (pagina, selettore) =>
+    laPlancia(pagina).evaluate((quale) => {
+      const video = document.querySelector(quale);
+      return Boolean(video && video.videoWidth > 0 && video.readyState >= 2 && !video.paused);
+    }, selettore);
+  try {
+    const pagina = await contesto.newPage();
+    const apri = await apriLaPrimaTelecamera(pagina, spediti, { tocca: false });
+    await apri(catena);
+    /* La tessera dal vivo, nella pagina Sicurezza. */
+    await laPlancia(pagina).evaluate(() =>
+      document.querySelector('.tab[data-tab="security"]').click(),
+    );
+    await expect.poll(() => siVede(pagina, "video.dm-cam-video"), { timeout: 30_000 }).toBe(true);
+    expect(spediti.filter((uno) => uno.type === "ponte/go2rtc/offerta")).toHaveLength(1);
+    await laPlancia(pagina).evaluate(() =>
+      document.querySelector("video.dm-cam-video").scrollIntoView({ block: "center" }),
+    );
+    await foto(pagina, "tessera");
+    /* E il popup: il video della tessera gli passa cosi' com'e', senza una
+     * trattativa nuova. */
+    await laPlancia(pagina).evaluate(() => {
+      const prima = window.getCameras()[0];
+      window.apriCamera(window.camSlug(prima, 0), "CAM 01 // INGRESSO");
+    });
+    await expect.poll(() => siVede(pagina, "#cam-video"), { timeout: 30_000 }).toBe(true);
+    await foto(pagina, "popup");
+    expect(spediti.filter((uno) => uno.type === "ponte/go2rtc/offerta")).toHaveLength(1);
+    /* Nessuna trattativa con Home Assistant: il video non passa da lui. */
+    expect(spediti.some((uno) => String(uno.type).startsWith("camera/webrtc"))).toBe(false);
     expect(catena.campanella).toEqual([]);
   } finally {
     await contesto.close();

@@ -30,7 +30,7 @@ import {
 import { runSteps, stepReporter } from "../src/core/runtime-steps.js";
 import { DashboardStore } from "../src/core/dashboard-store.js";
 import { daProvare, diagnosi, siSveglia, strategieDellaTelecamera } from "../src/core/strategie-telecamera.js";
-import { capacitaDellaTelecamera } from "../src/sections/telecamera-capacita-section.js";
+import { capacitaDellaTelecamera, vaDiretta } from "../src/sections/telecamera-capacita-section.js";
 import { go2rtcRaggiungibile, stradaAppenaCaduta } from "../src/sections/telecamera-subito-section.js";
 import {
   eIlModoIntelligente,
@@ -104,8 +104,9 @@ export const reportDelPiano = (appliances, loads, states) =>
 
 /* Le strade della telecamera per la fila del guscio, con quello che la plancia
  * sa e il guscio no (#164): che flussi ha dichiarato Home Assistant, se il
- * nome del flusso go2rtc da qui si raggiunge, e quale strada il popup ha
- * appena provato col suo tempo intero. Senza, la fila sceglieva con i soli
+ * nome del flusso go2rtc da qui si raggiunge, quale strada il popup ha
+ * appena provato col suo tempo intero, e se il go2rtc di casa questa
+ * telecamera la da' dritta. Senza, la fila sceglieva con i soli
  * attributi — che dal 2025.6 non dicono piu' niente — e a una Ring caduta sul
  * WebRTC proponeva un HLS che non ha. Quello che il guscio passa vince: lui
  * sa del browser. */
@@ -114,6 +115,7 @@ function strategieDellaTelecameraDiCasa(cam = {}, stato = {}, opzioni = {}) {
   return strategieDellaTelecamera(cam, stato, {
     capacita: capacitaDellaTelecamera(entity),
     go2rtcRaggiungibile: go2rtcRaggiungibile(),
+    diretta: vaDiretta(entity),
     appenaCaduta: stradaAppenaCaduta(entity),
     ...opzioni,
   });

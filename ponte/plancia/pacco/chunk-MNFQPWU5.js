@@ -10,7 +10,7 @@ import {
   ilValoreDelSempreAcceso,
   laFilaDelSempreServe,
   stradaAppenaCaduta
-} from "./chunk-6SZD3RE2.js";
+} from "./chunk-L2TQWBFV.js";
 import {
   canonicalReportDevices,
   capacitaDellaTelecamera,
@@ -19,8 +19,9 @@ import {
   runSteps,
   siSveglia,
   stepReporter,
-  strategieDellaTelecamera
-} from "./chunk-CIB3GO4W.js";
+  strategieDellaTelecamera,
+  vaDiretta
+} from "./chunk-PE3ARLQR.js";
 import {
   IMPIANTO_SCELTO_KEY,
   getDeviceDisplayName,
@@ -194,6 +195,7 @@ function strategieDellaTelecameraDiCasa(cam = {}, stato = {}, opzioni = {}) {
   return strategieDellaTelecamera(cam, stato, {
     capacita: capacitaDellaTelecamera(entity),
     go2rtcRaggiungibile: go2rtcRaggiungibile(),
+    diretta: vaDiretta(entity),
     appenaCaduta: stradaAppenaCaduta(entity),
     ...opzioni
   });

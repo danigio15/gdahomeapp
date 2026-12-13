@@ -54,6 +54,8 @@ import {
   capacitaChieste,
   capacitaDellaTelecamera,
   chiediLeCapacita,
+  direttaInArrivo,
+  vaDiretta,
 } from "./telecamera-capacita-section.js";
 import { fermaIlNegoziatoDelPopup, NON_SI_COLLEGA } from "./telecamera-webrtc-section.js";
 import { isStructurallyHostedDashboard } from "../transport/hosted-bridge-guard.js";
@@ -274,6 +276,8 @@ function stradeDiAdesso(cam) {
      * che trova negli attributi. */
     capacita: capacitaDellaTelecamera(clean(cam?.entity)),
     go2rtcRaggiungibile: go2rtcRaggiungibile(),
+    /* E se il go2rtc di casa questa telecamera la da' dritta. */
+    diretta: vaDiretta(clean(cam?.entity)),
   });
 }
 
@@ -374,6 +378,13 @@ export function installTelecameraSubito() {
       } catch (_errore) {}
       if (!ancora()) return undefined;
     }
+    /* E se il go2rtc di casa questa telecamera la da' dritta: di solito si sa
+     * gia', e allora qui non si aspetta niente. Si chiede solo per una
+     * telecamera di cui l'add-on non ha ancora detto nulla. */
+    try {
+      await direttaInArrivo(entity);
+    } catch (_errore) {}
+    if (!ancora()) return undefined;
     const ricordo = ricordoDellaTelecamera(memoria(), entity, Date.now());
     const strade = stradeDiAdesso(cam);
     /* La strada la si prende da qui quando si sa da che parte andare.

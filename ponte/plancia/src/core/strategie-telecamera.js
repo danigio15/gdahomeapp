@@ -58,6 +58,12 @@ const pulito = (valore) => String(valore ?? "").trim();
  * una telecamera rotta deve pur arrendersi. */
 export const ATTESE = Object.freeze({
   WEBRTC: 3_000,
+  /* Il video dritto da go2rtc, trattato dall'add-on (`opzioni.diretta`): il
+   * tempo perche' go2rtc si colleghi alla telecamera, risponda, e il video si
+   * colleghi. In casa e' un secondo; da fuori casa non si collega, e allora
+   * questo e' quanto si perde prima di tornare alla strada di Home Assistant
+   * — una volta, poi la plancia per un po' non ci riprova. */
+  DIRETTA: 6_000,
   HLS_LOCALE: 10_000,
   HLS_SVEGLIA: 25_000,
   /* Il proxy dal vivo risponde appena ha un'immagine. E' la strada di chi un
@@ -237,6 +243,13 @@ export function strategieDellaTelecamera(cam = {}, stato = {}, opzioni = {}) {
    * l'ha configurata, questa non chiede niente — lo dichiara Home Assistant. */
   const tipi = tipiDiFlusso(stato, opzioni.capacita);
   const nativa = tipi.has("web_rtc");
+  /* Il video dritto dal go2rtc di casa: l'add-on sa dov'e' e ha detto che
+   * questa telecamera ce l'ha. Si negozia per entita' sul filo di casa, come
+   * il WebRTC nativo — l'add-on porta l'offerta a go2rtc — e il video poi non
+   * passa ne' da Home Assistant ne' dal Supervisor. Non e' una strada in piu'
+   * nella fila: e' il modo in cui si percorre quella WebRTC, e se non si
+   * collega (da fuori casa) chi la percorre continua con quella nativa. */
+  const diretta = opzioni.diretta === true;
 
   /* Una strada si SCEGLIE, non si prova.
    *
@@ -267,17 +280,24 @@ export function strategieDellaTelecamera(cam = {}, stato = {}, opzioni = {}) {
   const GIA_SCELTA = "strada-gia-scelta";
 
   if (!webrtcNelBrowser) strade.push({ nome: "WebRTC", salta: "browser-senza-webrtc" });
-  else if (appenaCaduta === "WebRTC" && (go2rtc || nativa))
+  else if (appenaCaduta === "WebRTC" && (go2rtc || nativa || diretta))
     strade.push({ nome: "WebRTC", salta: "appena-caduta" });
   else if (go2rtc) strade.push({ nome: "WebRTC", attesa: ATTESE.WEBRTC, flusso: nomeDelFlusso });
-  else if (nativa)
+  else if (nativa || diretta)
     strade.push({
       nome: "WebRTC",
       /* Una telecamera in cloud che negozia in nativo deve prima svegliarsi:
        * il tempo e' quello della sveglia, non quello della rete di casa. E qui
-       * l'attesa non e' buttata — e' la strada scelta, non una prova. */
-      attesa: attesaDelSuoFlusso,
+       * l'attesa non e' buttata — e' la strada scelta, non una prova.
+       *
+       * Con la diretta davanti il tempo e' la somma dei due: se go2rtc non si
+       * raggiunge, alla nativa deve restare tutto il suo. Chi ha solo la
+       * diretta ha solo il suo, e dopo tocca all'HLS o al proxy. */
+      attesa: (nativa ? attesaDelSuoFlusso : 0) + (diretta ? ATTESE.DIRETTA : 0),
+      /* `nativa` dice al guscio COME si negozia — per entita', sul filo di
+       * casa — ed e' cosi' anche per la diretta. */
       nativa: true,
+      ...(diretta ? { diretta: true } : {}),
     });
   else
     strade.push({
