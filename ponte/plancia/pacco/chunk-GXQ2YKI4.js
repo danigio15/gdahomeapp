@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-TAHAHY6I.js";
+} from "./chunk-5UOUSHC2.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -84,7 +84,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-2XY42F4A.js";
+} from "./chunk-IT7AL5IJ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,

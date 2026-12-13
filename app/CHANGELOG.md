@@ -8,6 +8,23 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.1
+
+- **Ognuno vede la sua parte.** Il menu dell'app segue chi sei e la plancia
+  che hai aperto. Console, Cruscotto, Gestione, Zigbee e Aggiornamenti li vede
+  solo chi amministra, anche quando portano il lucchetto Premium. La
+  Configurazione la vede solo chi può configurare quella plancia. Salute e
+  Automazioni spariscono se nella tua plancia quella sezione è spenta.
+- **GdANav per tutti, l'auto solo con la sua plancia.** La tessera del
+  navigatore resta nel menu di chiunque. L'auto, con batteria e autonomia,
+  compare solo se la tua plancia ha la sezione Auto, e lo stesso vale per la
+  mappa e per Android Auto.
+- **Le notifiche seguono la plancia.** Il telefono dice alla casa quale
+  plancia ha aperto: a chi ha solo la plancia delle telecamere non arriva
+  «elettrodomestico finito», l'antifurto e il campanello sì. Fumo, gas e
+  acqua arrivano sempre. Nella pagina Notifiche ci sono solo le voci della
+  tua plancia. Serve l'add-on 2.0.1.
+
 ## 2.0.0
 
 - **Antifurto, una pagina sua.** Lo stato di ogni centrale (spento,

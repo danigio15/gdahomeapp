@@ -11,10 +11,10 @@
 library;
 
 /// Come si chiama: la versione dell'app (l'add-on ha la sua).
-const String versioneDiQuestApp = "2.0.0";
+const String versioneDiQuestApp = "2.0.1";
 
 /// Il numero di costruzione, quello che vogliono i negozi.
-const int costruzioneDiQuestApp = 2000005;
+const int costruzioneDiQuestApp = 2000101;
 
 /// Come si scrive per chi legge: `1.4.30 (104301)`.
-const String numeroDiQuestApp = "2.0.0 (2000005)";
+const String numeroDiQuestApp = "2.0.1 (2000101)";
