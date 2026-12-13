@@ -699,12 +699,15 @@ test("con un go2rtc vero il video della telecamera arriva dritto da lui", async 
     go2rtc: process.env.GO2RTC_VERO,
     valori: { cd_cameras: JSON.stringify(telecamere) },
   });
-  const contesto = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const contesto = await browser.newContext({
+    viewport: { width: 1280, height: process.env.GO2RTC_FOTO ? 1100 : 800 },
+  });
   /* Per la foto, un giorno qualunque: il tempo scorre lo stesso. */
   if (process.env.GO2RTC_FOTO)
     await contesto.clock.install({ time: new Date("2026-10-14T18:30:00") });
   const foto = async (pagina, nome) => {
     if (!process.env.GO2RTC_FOTO) return;
+    await laPlancia(pagina).locator("#cd-boot-overlay").waitFor({ state: "hidden" });
     await pagina.waitForTimeout(1500);
     await pagina.screenshot({ path: `${process.env.GO2RTC_FOTO}-${nome}.png` });
   };
@@ -736,8 +739,17 @@ test("con un go2rtc vero il video della telecamera arriva dritto da lui", async 
     });
     await expect.poll(() => siVede(pagina, "#cam-video"), { timeout: 30_000 }).toBe(true);
     await foto(pagina, "popup");
+    /* Finche' il popup e' aperto la tessera sotto non ne apre un secondo: il
+     * muro ripassa le tessere ogni quattro secondi, e qui ne passano sei. */
+    await pagina.waitForTimeout(6_000);
     expect(spediti.filter((uno) => uno.type === "ponte/go2rtc/offerta")).toHaveLength(1);
+    expect(await siVede(pagina, "#cam-video")).toBe(true);
     /* Nessuna trattativa con Home Assistant: il video non passa da lui. */
+    expect(spediti.some((uno) => String(uno.type).startsWith("camera/webrtc"))).toBe(false);
+    /* Chiuso il popup la tessera riparte da sola, di nuovo dritta. */
+    await laPlancia(pagina).evaluate(() => window.forceClose("details-modal"));
+    await expect.poll(() => siVede(pagina, "video.dm-cam-video"), { timeout: 30_000 }).toBe(true);
+    expect(spediti.filter((uno) => uno.type === "ponte/go2rtc/offerta")).toHaveLength(2);
     expect(spediti.some((uno) => String(uno.type).startsWith("camera/webrtc"))).toBe(false);
     expect(catena.campanella).toEqual([]);
   } finally {

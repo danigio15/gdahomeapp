@@ -635,6 +635,11 @@ export async function provaIlVideo(camera, image) {
   /* Mentre si aspettava la risposta la tessera puo' essere stata ridisegnata:
    * un video per un'immagine che non c'e' piu' non lo guarderebbe nessuno. */
   if ((!tipo && !diretta) || image.isConnected === false) return false;
+  /* Il popup sta mostrando proprio questa: la tessera sotto aspetta. */
+  if (ilPopupMostra(entity)) {
+    nelPopup.tessera = { camera: { entity }, image };
+    return true;
+  }
   const viva = state.sessioni.get(entity);
   if (viva) {
     if (viva.image === image) return true;
@@ -783,6 +788,46 @@ let chiudiIlNegoziatoDelPopup = null;
  * non deve aprire niente. */
 let giroDelPopup = 0;
 
+/* La telecamera che il popup sta mostrando, e la tessera che le sta sotto.
+ *
+ * Mentre il popup e' aperto la tessera della stessa telecamera non riapre il
+ * suo video. Lo riapriva: il muro ripassa le tessere ogni pochi secondi, quella
+ * sotto il popup risultava senza video — l'aveva appena dato al popup, o le era
+ * stato spento — e se ne negoziava uno nuovo. Due video della stessa
+ * telecamera, di cui uno sotto un velo dove nessuno lo guarda: un secondo
+ * collegamento e una seconda decodifica su un pannello che ne ha gia' poche, e
+ * per una telecamera che regge un flusso solo quello della tessera lo toglieva
+ * al popup.
+ *
+ * Il popup si riconosce dal suo video ancora nella pagina: una strada che
+ * cade viene sostituita dalla successiva, e il suo video esce con lei. Alla
+ * chiusura la tessera riparte da sola, senza aspettare il giro del muro. */
+let nelPopup = null;
+export const LA_TESSERA_RIPARTE_DOPO = 400;
+
+export function ilPopupMostra(entity) {
+  return Boolean(
+    nelPopup && nelPopup.entity === entity && nelPopup.video && nelPopup.video.isConnected !== false,
+  );
+}
+
+function ridaiLaTesseraAlMuro() {
+  const era = nelPopup;
+  nelPopup = null;
+  const tessera = era?.tessera;
+  if (!tessera?.image) return false;
+  root.setTimeout?.(() => {
+    /* Riaperto nel frattempo, o la pagina delle telecamere non si vede piu':
+     * allora no, ci pensa il muro quando torna. */
+    if (ilPopupMostra(era.entity)) return;
+    const { image } = tessera;
+    if (image.isConnected === false) return;
+    if (typeof image.getClientRects === "function" && !image.getClientRects().length) return;
+    provaIlVideo(tessera.camera, image).catch(() => {});
+  }, LA_TESSERA_RIPARTE_DOPO);
+  return true;
+}
+
 /* Il passaggio del video dalla tessera al popup. Torna la connessione, che da
  * qui in avanti è del popup: la chiude la sua pulizia, come una negoziata da
  * lui. `null` se la tessera non ha un WebRTC vivo e collegato. */
@@ -819,6 +864,12 @@ async function avviaPerIlPopup(entityId, videoEl) {
   chiudiIlNegoziatoDelPopup = null;
   giroDelPopup += 1;
   const mioGiro = giroDelPopup;
+  const sotto = state.sessioni.get(entity);
+  nelPopup = {
+    entity,
+    video: videoEl,
+    tessera: sotto?.image ? { camera: { entity }, image: sotto.image } : null,
+  };
   /* La tessera della stessa telecamera stava già trasmettendo in WebRTC: il
    * suo video passa al popup così com'è, senza un negoziato nuovo. È il caso
    * più veloce che ci sia — il video c'è già — e prima lo si buttava via per
@@ -947,6 +998,7 @@ export function siCollega(pc, entro = COLLEGAMENTO_ENTRO) {
 /** Ferma il negoziato del popup, se ce n'e' uno in volo. */
 export function fermaIlNegoziatoDelPopup() {
   giroDelPopup += 1;
+  ridaiLaTesseraAlMuro();
   if (!chiudiIlNegoziatoDelPopup) return false;
   try {
     chiudiIlNegoziatoDelPopup();

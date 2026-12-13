@@ -1177,6 +1177,10 @@ async function provaIlVideo(camera, image) {
   const tipo = tipoDiFlusso(stato, await capacitaInArrivo(entity));
   const diretta = await direttaInArrivo(entity);
   if (!tipo && !diretta || image.isConnected === false) return false;
+  if (ilPopupMostra(entity)) {
+    nelPopup.tessera = { camera: { entity }, image };
+    return true;
+  }
   const viva = state2.sessioni.get(entity);
   if (viva) {
     if (viva.image === image) return true;
@@ -1266,6 +1270,28 @@ function fermaIVideoFuoriVista(seSiVede, adesso = Date.now()) {
 }
 var chiudiIlNegoziatoDelPopup = null;
 var giroDelPopup = 0;
+var nelPopup = null;
+var LA_TESSERA_RIPARTE_DOPO = 400;
+function ilPopupMostra(entity) {
+  return Boolean(
+    nelPopup && nelPopup.entity === entity && nelPopup.video && nelPopup.video.isConnected !== false
+  );
+}
+function ridaiLaTesseraAlMuro() {
+  const era = nelPopup;
+  nelPopup = null;
+  const tessera = era?.tessera;
+  if (!tessera?.image) return false;
+  root.setTimeout?.(() => {
+    if (ilPopupMostra(era.entity)) return;
+    const { image } = tessera;
+    if (image.isConnected === false) return;
+    if (typeof image.getClientRects === "function" && !image.getClientRects().length) return;
+    provaIlVideo(tessera.camera, image).catch(() => {
+    });
+  }, LA_TESSERA_RIPARTE_DOPO);
+  return true;
+}
 function passaIlVideoDellaTessera(entity, videoEl) {
   const tessera = state2.sessioni.get(entity);
   const flusso = tessera?.viva && tessera.pc && tessera.video?.srcObject;
@@ -1300,6 +1326,12 @@ async function avviaPerIlPopup(entityId, videoEl) {
   chiudiIlNegoziatoDelPopup = null;
   giroDelPopup += 1;
   const mioGiro = giroDelPopup;
+  const sotto = state2.sessioni.get(entity);
+  nelPopup = {
+    entity,
+    video: videoEl,
+    tessera: sotto?.image ? { camera: { entity }, image: sotto.image } : null
+  };
   const passato = passaIlVideoDellaTessera(entity, videoEl);
   if (passato) return passato;
   spegniSessione(entity, { pausa: false });
@@ -1378,6 +1410,7 @@ function siCollega(pc, entro = COLLEGAMENTO_ENTRO) {
 }
 function fermaIlNegoziatoDelPopup() {
   giroDelPopup += 1;
+  ridaiLaTesseraAlMuro();
   if (!chiudiIlNegoziatoDelPopup) return false;
   try {
     chiudiIlNegoziatoDelPopup();
@@ -1663,7 +1696,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.4", "dashboardVersion": "2.0.4", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-13T18:27:34+00:00", "commit": "d4b450d2d80d7a0b561f75d95eadfb777f148516", "assetHash": "36ef4cda89e00ba5" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.4", "dashboardVersion": "2.0.4", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-13T18:46:06+00:00", "commit": "4d0d77548a73e5b48cbbe743b0a33772347e44fe", "assetHash": "468fa9b18068b4ab" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
