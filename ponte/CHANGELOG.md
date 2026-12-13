@@ -14,6 +14,19 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.3
+
+- **Telecamere più svelte ad aprirsi.** Quando il video diretto non riesce a
+  collegarsi (succede soprattutto da fuori casa) il popup non aspetta più
+  dieci o venticinque secondi: dopo pochi secondi passa da solo a un altro
+  modo di mostrare il video, e non riprova la strada appena fallita.
+- **Mentre si collega si vede la telecamera.** Al posto del riquadro grigio
+  col triangolo «play» sfocato c'è l'ultima immagine, nitida, finché non
+  parte il video.
+- **☰ in alto come quello della Home.** Senza la Home il tasto del menu ha la
+  stessa misura e lo stesso posto di quello della Home, e scorrendo se ne va
+  con la pagina invece di restare sopra le schede.
+
 ## 2.0.2
 
 - **La plancia arriva anche sul telefono appena associato.** Con un QR nuovo,
