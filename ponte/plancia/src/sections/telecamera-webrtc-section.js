@@ -646,7 +646,62 @@ async function avviaPerIlPopup(entityId, videoEl) {
     root.eval('typeof _dmPc !== "undefined" && (_dmPc = __dmWebRtcPc)');
   } catch (_error) {}
   root._dmNativeSubId = sessione.idSottoscrizione;
+  /* «Caricamento telecamera ancora lento.» Il negoziato finisce quando arriva
+   * la risposta di Home Assistant, ma il video passa solo se poi la
+   * connessione si fa davvero. Fuori casa, senza un server che faccia da
+   * ponte, non si fa mai: e il guscio aspettava il primo fotogramma fino in
+   * fondo al suo tempo, dieci o venticinque secondi, su una connessione gia'
+   * fallita. Adesso si aspetta che si colleghi, per poco: chi si collega lo fa
+   * in un secondo o due, e chi non si collega lascia subito la strada a HLS o
+   * MJPEG (#63). */
+  try {
+    await siCollega(sessione.pc);
+  } catch (errore) {
+    try {
+      sessione.chiudi?.();
+    } catch (_error) {}
+    throw errore;
+  }
   return sessione.pc;
+}
+
+/** Il tempo che ha una connessione, dopo la risposta, per collegarsi. */
+export const COLLEGAMENTO_ENTRO = 6000;
+export const NON_SI_COLLEGA = "webrtc-non-si-collega";
+
+/**
+ * Si risolve quando la connessione e' collegata, cade se fallisce o se entro
+ * `entro` millisecondi non si e' collegata. Il primo fotogramma puo' arrivare
+ * dopo (la telecamera aspetta il suo fotogramma intero): quello lo aspetta il
+ * guscio, col suo tempo. Qui si guarda solo che la strada ci sia.
+ */
+export function siCollega(pc, entro = COLLEGAMENTO_ENTRO) {
+  const collegata = () =>
+    pc?.connectionState === "connected" ||
+    ["connected", "completed"].includes(pc?.iceConnectionState);
+  const caduta = () =>
+    ["failed", "closed"].includes(pc?.connectionState) || pc?.iceConnectionState === "failed";
+  if (!pc || collegata()) return Promise.resolve(pc);
+  if (caduta()) return Promise.reject(new Error(NON_SI_COLLEGA));
+  return new Promise((resolve, reject) => {
+    let finito = false;
+    const fine = (errore) => {
+      if (finito) return;
+      finito = true;
+      root.clearTimeout?.(timer);
+      pc.removeEventListener?.("connectionstatechange", guarda);
+      pc.removeEventListener?.("iceconnectionstatechange", guarda);
+      if (errore) reject(errore);
+      else resolve(pc);
+    };
+    const guarda = () => {
+      if (collegata()) fine();
+      else if (caduta()) fine(new Error(NON_SI_COLLEGA));
+    };
+    const timer = root.setTimeout?.(() => fine(new Error(NON_SI_COLLEGA)), entro);
+    pc.addEventListener?.("connectionstatechange", guarda);
+    pc.addEventListener?.("iceconnectionstatechange", guarda);
+  });
 }
 
 /** Ferma il negoziato del popup, se ce n'e' uno in volo. */

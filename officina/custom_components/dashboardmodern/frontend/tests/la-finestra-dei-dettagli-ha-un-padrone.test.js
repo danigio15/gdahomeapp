@@ -190,6 +190,6 @@ test("il catalogo arrivato tardi riveste solo l'elettrodomestico che aveva apert
 test("la telecamera aperta subito non scrive e non ripulisce dopo che e' passata ad altri", () => {
   assert.match(SUBITO, /const apertura = giaAperta \|\| nuovaApertura\(content\);/);
   assert.match(SUBITO, /await corsaDelGuscio\(corta, cam, corpo\);/);
-  assert.match(SUBITO, /\} catch \(_errore\) \{\s*if \(!ancora\(\)\) return undefined;\s*\/\* Col tempo intero/);
+  assert.match(SUBITO, /\} catch \(errore\) \{\s*if \(!ancora\(\)\) return undefined;\s*\/\* Col tempo intero/);
   assert.match(SUBITO, /precedente\.call\(this, cam, title, content, apertura\)/);
 });

@@ -1093,7 +1093,43 @@ async function avviaPerIlPopup(entityId, videoEl) {
   } catch (_error) {
   }
   root._dmNativeSubId = sessione.idSottoscrizione;
+  try {
+    await siCollega(sessione.pc);
+  } catch (errore) {
+    try {
+      sessione.chiudi?.();
+    } catch (_error) {
+    }
+    throw errore;
+  }
   return sessione.pc;
+}
+var COLLEGAMENTO_ENTRO = 6e3;
+var NON_SI_COLLEGA = "webrtc-non-si-collega";
+function siCollega(pc, entro = COLLEGAMENTO_ENTRO) {
+  const collegata = () => pc?.connectionState === "connected" || ["connected", "completed"].includes(pc?.iceConnectionState);
+  const caduta = () => ["failed", "closed"].includes(pc?.connectionState) || pc?.iceConnectionState === "failed";
+  if (!pc || collegata()) return Promise.resolve(pc);
+  if (caduta()) return Promise.reject(new Error(NON_SI_COLLEGA));
+  return new Promise((resolve, reject) => {
+    let finito = false;
+    const fine = (errore) => {
+      if (finito) return;
+      finito = true;
+      root.clearTimeout?.(timer);
+      pc.removeEventListener?.("connectionstatechange", guarda);
+      pc.removeEventListener?.("iceconnectionstatechange", guarda);
+      if (errore) reject(errore);
+      else resolve(pc);
+    };
+    const guarda = () => {
+      if (collegata()) fine();
+      else if (caduta()) fine(new Error(NON_SI_COLLEGA));
+    };
+    const timer = root.setTimeout?.(() => fine(new Error(NON_SI_COLLEGA)), entro);
+    pc.addEventListener?.("connectionstatechange", guarda);
+    pc.addEventListener?.("iceconnectionstatechange", guarda);
+  });
 }
 function fermaIlNegoziatoDelPopup() {
   if (!chiudiIlNegoziatoDelPopup) return false;
@@ -1381,7 +1417,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.2", "dashboardVersion": "2.0.2", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-13T08:44:23+00:00", "commit": "ace9c447d65ecbc97330eee8b667cc92844aa391", "assetHash": "15a420f6fce51665" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.2", "dashboardVersion": "2.0.2", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-13T11:18:22+00:00", "commit": "720b5dbe7224640171537e4d2a39ea9a13ac053c", "assetHash": "aabf24f14166aff1" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
@@ -4386,6 +4422,7 @@ export {
   avviaWebRtcNativo,
   provaIlVideo,
   fermaIVideo,
+  NON_SI_COLLEGA,
   fermaIlNegoziatoDelPopup,
   installTelecameraWebRtc,
   isStructurallyHostedDashboard,

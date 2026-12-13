@@ -55,7 +55,7 @@ import {
   capacitaDellaTelecamera,
   chiediLeCapacita,
 } from "./telecamera-capacita-section.js";
-import { fermaIlNegoziatoDelPopup } from "./telecamera-webrtc-section.js";
+import { fermaIlNegoziatoDelPopup, NON_SI_COLLEGA } from "./telecamera-webrtc-section.js";
 import { isStructurallyHostedDashboard } from "../transport/hosted-bridge-guard.js";
 
 const KEY = "__DASHBOARDMODERN_TELECAMERA_SUBITO__";
@@ -205,12 +205,22 @@ const PRONTO = Object.freeze({
   IFRAME: ["load"],
 });
 
+/* Un pixel trasparente: il poster che non disegna niente. */
+export const POSTER_TRASPARENTE =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 function quandoDipinge(content) {
   if (!content?.querySelectorAll) return;
   for (const nodo of content.querySelectorAll("video,img,iframe")) {
     if (nodo.dataset?.dmCamAtteso === "1") continue;
     if (nodo.classList?.contains?.("dm-cam-anteprima")) continue;
     if (nodo.dataset) nodo.dataset.dmCamAtteso = "1";
+    /* Un video senza fotogrammi, sul telefono Android, non e' trasparente: la
+     * WebView ci disegna sopra il suo segnaposto, un triangolo «play» grigio,
+     * che copriva il fermo e sotto il velo sembrava la telecamera sfocata. Un
+     * poster trasparente toglie il segnaposto e lascia vedere il fermo (#63). */
+    if (nodo.tagName === "VIDEO" && !nodo.getAttribute?.("poster"))
+      nodo.setAttribute?.("poster", POSTER_TRASPARENTE);
     for (const evento of PRONTO[nodo.tagName] || [])
       nodo.addEventListener(evento, () => spogliaIlPopup(content), { once: true });
     /* Un'immagine che era gia' in cache il suo `load` l'ha gia' fatto. */
@@ -385,11 +395,15 @@ export function installTelecameraSubito() {
         if (!ancora()) return undefined;
         imparaLaStrada(entity, corta.nome, Date.now() - inizio);
         return undefined;
-      } catch (_errore) {
+      } catch (errore) {
         if (!ancora()) return undefined;
         /* Col tempo intero, la fila non la rifa' (vedi `stradaAppenaCaduta`). */
         const intera = strade.find((strada) => strada.nome === corta.nome && !strada.salta);
-        if (Number(corta.attesa) >= Number(intera?.attesa || 0))
+        /* Una connessione che non si collega non si collega neanche col
+         * tempo intero: riprovarla nella fila voleva dire altri dieci o
+         * venticinque secondi per lo stesso no (#63). */
+        const nonSiCollega = clean(errore?.message) === NON_SI_COLLEGA;
+        if (nonSiCollega || Number(corta.attesa) >= Number(intera?.attesa || 0))
           state.caduta = { entity, nome: clean(corta.nome), quando: Date.now() };
         /* La strada di ieri oggi non regge, o il permesso corto non le e'
          * bastato. Si dimentica — insistere domani costerebbe di nuovo questo
@@ -457,5 +471,9 @@ function css() {
      nessun figlio: vedi la prova «il riquadro del video non si sfonda col
      fermo dietro». */
   .dm-cam-con-fermo video{background:transparent}
+  /* Col fermo dietro il velo non sfoca: si vede la telecamera com'era un
+     attimo fa, appena smorzata, con sopra la scritta (#63). */
+  .dm-cam-con-fermo .cam-video-loader-overlay{
+    -webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,23,42,.28)}
   `;
 }

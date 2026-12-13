@@ -301,7 +301,7 @@ test("il popup ricorda la caduta solo se la strada ha avuto il suo tempo intero"
   assert.match(apertura, /await chiediLeCapacita\(entity, Date\.now\(\), \{ forza: true \}\);/);
   assert.match(
     apertura,
-    /if \(Number\(corta\.attesa\) >= Number\(intera\?\.attesa \|\| 0\)\)\n\s*state\.caduta = \{ entity, nome: clean\(corta\.nome\), quando: Date\.now\(\) \};/,
+    /if \(nonSiCollega \|\| Number\(corta\.attesa\) >= Number\(intera\?\.attesa \|\| 0\)\)\n\s*state\.caduta = \{ entity, nome: clean\(corta\.nome\), quando: Date\.now\(\) \};/,
   );
   /* E ogni apertura ricomincia da capo: il ricordo si cancella prima di
    * qualunque strada, anche quando il popup non ne prende una sua. */
