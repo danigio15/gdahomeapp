@@ -78,6 +78,14 @@ class UnaPlancia {
     );
   }
 
+  /// Com'era scritta: quello che [daJson] rilegge uguale.
+  Map<String, Object?> comeJson() => {
+    'profilo': profilo,
+    'titolo': titolo,
+    'istanza': istanza,
+    'primaria': primaria,
+  };
+
   @override
   String toString() => 'UnaPlancia($profilo, «$titolo»)';
 }
@@ -195,6 +203,27 @@ class PannelloDellaPlancia {
   /// pannello a muro ([sulMuro]) e' quello della pagina del solo pannello.
   String percorsoDellaPagina(String lingua, {bool? muro}) =>
       '$base/legacy/${pagina(lingua, muro: muro ?? sulMuro)}';
+
+  /// Questa plancia com'e' arrivata dal ponte, da tenere da parte
+  /// (`memoria_della_plancia.dart`): quello che [leggiLaPlanciaDelPonte]
+  /// rilegge uguale. `null` per una plancia trovata fra i pannelli di Home
+  /// Assistant invece che nell'add-on: quella non si ricorda, e si chiede
+  /// ogni volta com'e' sempre stato.
+  Map<String, Object?>? daRicordare() {
+    if (percorso != _gdahome) return null;
+    return {
+      'base': base,
+      'titolo': titolo,
+      'istanza': istanza,
+      'profilo': profilo,
+      'primario': primario,
+      if (configurata != null) 'configurata': configurata,
+      'velo': velo,
+      'testata': testata,
+      'varianti': varianti,
+      'plance': [for (final una in plance) una.comeJson()],
+    };
+  }
 
   @override
   String toString() => 'PannelloDellaPlancia($percorso → $base)';

@@ -948,16 +948,30 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
     if (_apertaSenzaCasa && collegamento.dentro) {
       _apertaSenzaCasa = false;
       _giaRicaricata = true;
+      /* Sul pannello la pagina era ancora sotto l'attesa ([aspettaLaCasa]):
+       * ci resta, senza scoprirsi per un fotogramma fra la casa che arriva e
+       * la pagina che si rifa'. */
+      if (sulMuro) _rimettiIlVelo();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ricarica();
       });
     }
 
+    /* Sul pannello la pagina puo' essere partita dalla plancia dell'ultima
+     * volta, prima del filo (`plancia/memoria_della_plancia.dart`): si carica
+     * intanto, ma finche' la casa non c'e' resta sotto l'attesa del muro. Una
+     * plancia senza i suoi dati — tessere vuote, e poi di colpo piene — non
+     * e' un avvio piu' veloce, e' un avvio piu' brutto: col Wi-Fi che tarda
+     * si vede la stessa attesa di sempre, e la pagina sotto e' gia' pronta. */
+    final aspettaLaCasa =
+        sulMuro && collegamento.pannelloRicordato && !collegamento.dentro;
+    final veloSu = _veloSu || aspettaLaCasa;
+
     /* Sul pannello la plancia la mostra Android sopra Flutter
      * (`riquadro/nativa.dart`): si fa vedere solo quando non c'e' niente di
      * Flutter da mostrarle davanti, l'attesa o l'errore. */
     if (sulMuro) {
-      final siVede = _perche == null && !_veloSu;
+      final siVede = _perche == null && !veloSu;
       if (planciaNativaPuoVedersi.value != siVede) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           planciaNativaPuoVedersi.value = siVede;
@@ -1085,7 +1099,7 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
          * — e da subito lascia passare i tocchi alla plancia, che sotto c'e'
          * gia'. */
         UscitaDelCaricamento(
-          su: _perche == null && _veloSu,
+          su: _perche == null && veloSu,
           child: CaricamentoDellaPlancia(
             fase: FaseDelCaricamento.apro,
             inFondo: inFondo,
@@ -1094,7 +1108,9 @@ class PlanciaVeraState extends State<PlanciaVera> with WidgetsBindingObserver {
         ),
         /* Una riga sottile che dice «sto ricollegando»: la plancia resta a
          * schermo coi suoi dati, e si vede che stanno per cambiare. */
-        if (collegamento.comeVa == ComeVa.inCammino)
+        /* Non sopra l'attesa del muro all'accensione: li' c'e' gia' la sua
+         * barra, e due cose che avanzano sono una di troppo. */
+        if (collegamento.comeVa == ComeVa.inCammino && !aspettaLaCasa)
           const Positioned(
             left: 0,
             right: 0,

@@ -20,12 +20,15 @@ import 'package:gdahome/casa/cassaforte.dart';
 import 'package:gdahome/casa/collegamento.dart';
 import 'package:gdahome/casa/dispensa/dispensa.dart';
 import 'package:gdahome/casa/impostazioni.dart';
+import 'package:gdahome/muro/sul_muro.dart';
+import 'package:gdahome/plancia/memoria_della_plancia.dart';
 import 'package:gdahome/plancia/pannello.dart';
 import 'package:gdahome/plancia/servitore_qui/qui.dart';
 import 'package:gdahome/ponte/filo.dart';
 import 'package:gdahome/ponte/sonda.dart';
 import 'package:gdahome/schermate/caricamento.dart';
 import 'package:gdahome/schermate/plancia_vera.dart';
+import 'package:gdahome/schermate/riquadro/nativa_segnale.dart';
 
 import 'ponte/ponte_finto.dart';
 
@@ -529,4 +532,185 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await chiudiLaCasa(tester);
   });
+
+  /* ─── Sul pannello, la plancia ricordata ─────────────────────────────────
+   *
+   * «NSPanel ci mette 56 secondi per riavviarsi.» Sul pannello a muro dove
+   * sta la plancia si ricorda dall'ultima volta
+   * (`plancia/memoria_della_plancia.dart`), e la pagina parte mentre il filo
+   * con la casa si apre. Ma una plancia senza la casa non si mostra: resta
+   * sotto l'attesa dell'accensione finche' la casa non c'e'. */
+  group('sul pannello, con la plancia ricordata', () {
+    late Completer<void> laCasaRisponde;
+    late Future<void> aperto;
+
+    setUp(() {
+      sulMuro = true;
+      partenzaDelMuro = DateTime.now();
+      planciaNativaPuoVedersi.value = false;
+    });
+    tearDown(() {
+      sulMuro = false;
+      planciaNativaPuoVedersi.value = false;
+    });
+
+    /// Il pannello appena acceso: la plancia la ricorda, e la casa non ha
+    /// ancora risposto — rispondera' quando la prova lo dice.
+    Future<void> accendiIlPannello(WidgetTester tester) =>
+        tester.runAsync(() async {
+          ponte = await PonteFinto.alza();
+          final archivio = ArchivioDelleCase(CassaforteInMemoria());
+          await archivio.apri();
+          final casa = await archivio.aggiungi(
+            nome: 'Casa',
+            segno: segnoBuono,
+            identificativo: chiBuono,
+            chiave: chiaveBuona,
+            inCasa: ponte.indirizzo,
+          );
+          laCasaRisponde = Completer<void>();
+          collegamento = Collegamento(
+            archivio: archivio,
+            sonda: Sonda(
+              bussa: (dove) async {
+                await laCasaRisponde.future;
+                return dove == ponte.indirizzo.salute;
+              },
+            ),
+            memoriaDellaPlancia: _MemoriaFinta()
+              ..cose[casa.id] = PonteFinto.planciaNelPonte(),
+          );
+          aperto = collegamento.apri();
+          await _finoA(() => collegamento.pannelloRicordato);
+          impostazioni = Impostazioni(
+            sulTelefono: true,
+            android: true,
+            dispensa: DispensaInMemoria(),
+          );
+          await impostazioni.carica();
+        });
+
+    Future<void> arrivaLaCasa(WidgetTester tester) => tester.runAsync(() async {
+      laCasaRisponde.complete();
+      await aperto;
+      await _finoA(
+        () => collegamento.dentro && !collegamento.pannelloRicordato,
+      );
+    });
+
+    int quanteVolteChiestaLaPlancia() => ponte.arrivati
+        .where((quale) => quale['type'] == 'ponte/plancia')
+        .length;
+
+    testWidgets('la pagina parte prima della casa, e resta sotto l\'attesa '
+        'finché la casa non c\'è', (tester) async {
+      await accendiIlPannello(tester);
+      final plancia = _PlanciaFinta(daSola: false);
+      await tester.pumpWidget(
+        _laSchermata(collegamento, plancia, impostazioni),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(collegamento.dentro, isFalse);
+      expect(plancia.nati, 1, reason: 'la pagina non ha aspettato il filo');
+      expect(ilVelo(), findsOneWidget);
+      /* Una cosa sola che avanza: l'attesa dell'accensione, senza la riga
+       * del «sto ricollegando» sopra. */
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(planciaNativaPuoVedersi.value, isFalse);
+
+      /* La pagina e' finita e dice che si vede: senza la casa sarebbe una
+       * plancia di tessere vuote, e sotto l'attesa resta. */
+      plancia.caricata!();
+      plancia.siVede!();
+      await tester.pump();
+      await tester.pump();
+      expect(ilVelo(), findsOneWidget);
+      expect(planciaNativaPuoVedersi.value, isFalse);
+      /* Anche oltre la scadenza del velo: quella e' per una pagina che non
+       * dice niente, non per una casa che non c'e' ancora. */
+      await tester.pump(quantoDuraAlPiuIlVelo + const Duration(seconds: 1));
+      await tester.pump();
+      expect(ilVelo(), findsOneWidget);
+      expect(planciaNativaPuoVedersi.value, isFalse);
+
+      /* La casa arriva: la pagina, aperta senza di lei, si rifa' una volta
+       * — e fra la casa che arriva e la pagina rifatta non si scopre. */
+      final chiestaPrima = quanteVolteChiestaLaPlancia();
+      await arrivaLaCasa(tester);
+      await tester.pump();
+      expect(ilVelo(), findsOneWidget, reason: 'si è scoperta per un attimo');
+      await tester.pump();
+      expect(ilVelo(), findsOneWidget);
+      expect(planciaNativaPuoVedersi.value, isFalse);
+      expect(plancia.nati, 1, reason: 'la stessa plancia: lo stesso riquadro');
+      expect(plancia.morti, 0);
+      await tester.runAsync(
+        () => _finoA(() => quanteVolteChiestaLaPlancia() > chiestaPrima + 1),
+      );
+
+      /* E adesso che la casa c'e', appena la pagina si vede l'attesa va. */
+      plancia.siVede!();
+      await tester.pump();
+      await tester.pump();
+      expect(ilVelo(), findsNothing);
+      expect(planciaNativaPuoVedersi.value, isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      await chiudiLaCasa(tester);
+    });
+
+    testWidgets('se la casa arriva prima che la pagina sia finita, la pagina '
+        'non si rifà: è già quella buona', (tester) async {
+      await accendiIlPannello(tester);
+      final plancia = _PlanciaFinta(daSola: false);
+      await tester.pumpWidget(
+        _laSchermata(collegamento, plancia, impostazioni),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(plancia.nati, 1);
+      expect(ilVelo(), findsOneWidget);
+
+      await arrivaLaCasa(tester);
+      await tester.pump();
+      await tester.pump();
+      /* La casa ha detto la sua, una volta, aprendo il filo: nessuno ha
+       * ricaricato, e quindi nessuno gliel'ha richiesta. */
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      expect(quanteVolteChiestaLaPlancia(), 1);
+      expect(ilVelo(), findsOneWidget, reason: 'la pagina non si vede ancora');
+
+      plancia.siVede!();
+      await tester.pump();
+      await tester.pump();
+      expect(ilVelo(), findsNothing);
+      expect(planciaNativaPuoVedersi.value, isTrue);
+      expect(plancia.nati, 1);
+      expect(plancia.morti, 0);
+
+      await tester.pumpWidget(const SizedBox());
+      await chiudiLaCasa(tester);
+    });
+  });
+}
+
+/// Una memoria della plancia che sta in una mappa.
+class _MemoriaFinta implements MemoriaDellaPlancia {
+  final Map<String, Object?> cose = {};
+
+  @override
+  Object? leggi(String casa) => cose[casa];
+
+  @override
+  void scrivi(String casa, Object? risposta) {
+    if (risposta == null) {
+      cose.remove(casa);
+    } else {
+      cose[casa] = risposta;
+    }
+  }
 }

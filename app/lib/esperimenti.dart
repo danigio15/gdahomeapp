@@ -31,6 +31,13 @@ const statiCondivisi = 'stati-condivisi';
 /// principale come prima, per confrontare.
 const busteQui = 'buste-qui';
 
+/// Un altro contrario: sul pannello a muro la pagina parte dalla plancia
+/// ricordata sul disco, mentre il filo con la casa si apre
+/// (`plancia/memoria_della_plancia.dart`, acceso da `main_muro.dart`). Questo
+/// nome lo spegne — si torna ad aspettare il filo e a chiedere alla casa dove
+/// sta la plancia prima di cominciare, per confrontare.
+const planciaDalFilo = 'plancia-dal-filo';
+
 /// Se l'esperimento [nome] e' acceso in questa costruzione dell'app.
 bool esperimentoAcceso(String nome) => _accesi.contains(nome);
 

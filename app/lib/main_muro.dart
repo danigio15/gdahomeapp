@@ -24,9 +24,11 @@ import 'esperimenti.dart';
 import 'main.dart';
 import 'muro/avvio_muro.dart';
 import 'muro/barra_d_avvio.dart';
+import 'muro/plancia_ricordata.dart';
 import 'muro/polso_del_muro.dart';
 import 'muro/sul_muro.dart';
 import 'muro/webview_vecchia.dart';
+import 'plancia/memoria_della_plancia.dart';
 import 'ponte/cifra.dart';
 
 Future<void> main() async {
@@ -47,6 +49,13 @@ Future<void> main() async {
    * cosi' c'e' gia' al primo fotogramma. */
   await BarraDellAvvio.leggiLAccensione();
   final ilLogo = ImmaginiDellAvvio.preparaPerLoSchermo();
+  /* E dove stava la plancia l'ultima volta, dal disco: con quella la pagina
+   * parte mentre il filo con la casa si apre, invece di aspettarlo
+   * (`muro/plancia_ricordata.dart`). Si legge intanto, e si aspetta prima di
+   * disegnare. `ESPERIMENTI=plancia-dal-filo` la spegne. */
+  final laPlanciaRicordata = esperimentoAcceso(planciaDalFilo)
+      ? null
+      : PlanciaRicordata.delPannello();
   /* Prima di tutto la WebView: una troppo vecchia per la plancia, su
    * Android 7, faceva chiudere l'app a ogni apertura. Qui si dice e basta. */
   final webview = await versioneDellaWebView();
@@ -70,6 +79,7 @@ Future<void> main() async {
   );
   await impostazioni.carica();
   await ilLogo;
+  laMemoriaDellaPlancia = await laPlanciaRicordata;
   runApp(AppDiCasa(impostazioni: impostazioni));
   /* E una riga al minuto nel registro di Android con quanta roba passa: la
    * legge l'analisi dell'add-on, per confrontare un prima e un dopo sullo
