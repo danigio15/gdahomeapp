@@ -28,6 +28,12 @@ contrario.
   casa Base, il navigatore in auto mostra la pagina Premium invece della
   mappa. Prima, tolta la casa, l'auto si ricordava l'ultimo Premium e
   guidava lo stesso. GdANav sul telefono resta com'è.
+- **La plancia piena anche sul telefono appena associato.** L'app scaricava
+  da sola la configurazione intera della casa (foto comprese) per sapere se
+  c'era l'auto, e a ogni cambiamento del collegamento ne partiva un'altra
+  copia in parallelo: il filo si intasava e la configurazione della plancia
+  non arrivava. Adesso una lettura alla volta, e dopo la prima la casa
+  risponde «uguale» in pochi byte.
 - **Il telefono appena associato vede la sua plancia.** Anche da fuori casa,
   dove la configurazione arriva più lenta: prima si apriva la plancia vuota.
   Serve l'add-on 2.0.2.

@@ -738,9 +738,54 @@ class IlFiloDellaVettura {
   /* Il profilo dell'ultima configurazione letta: `null` prima della prima. */
   String? _lettaDa;
 
+  /* La revisione dell'ultima configurazione letta, per [_lettaDa]: con
+   * questa la casa risponde «uguale» senza rimandare i valori. */
+  int _revisioneLetta = 0;
+
+  /* La rilettura in corso, e se nel frattempo ne e' stata chiesta un'altra. */
+  Future<void>? _inCorso;
+  bool _ancora = false;
+
+  /// Quanto si aspetta la configurazione: alcuni megabyte con le foto, sul
+  /// filo cifrato del telefono. Come la plancia
+  /// (`ATTESA_DELLA_CONFIGURAZIONE` in `config-persistence-section.js`).
+  static const attesaDellaConfigurazione = Duration(minutes: 2);
+
   /// Rilegge la configurazione della plancia: quale auto, e con quali
   /// sensori. Se nel frattempo l'auto e' cambiata, gdanav lo sa adesso.
-  Future<void> rileggi() async {
+  ///
+  /// **Una alla volta.** Dal campo: «riassocio il telefono e la plancia
+  /// resta vuota». La configurazione intera — foto comprese, qualche
+  /// megabyte — si chiedeva a ogni cambiamento del collegamento finche' la
+  /// prima lettura non era finita: cinque, dieci letture in parallelo sullo
+  /// stesso filo, ognuna scaduta prima di arrivare, e dietro di loro quella
+  /// della plancia, che non arrivava mai. Adesso chi chiede mentre una
+  /// lettura e' in corso aspetta quella, e al piu' se ne fa una dopo.
+  ///
+  /// **E «uguale» quando e' uguale.** La rilettura di ogni minuto dice alla
+  /// casa la revisione che ha gia' (`se_diversa_da`): se non e' cambiata, la
+  /// risposta sono pochi byte invece della configurazione intera.
+  Future<void> rileggi() {
+    final corrente = _inCorso;
+    if (corrente != null) {
+      _ancora = true;
+      return corrente;
+    }
+    final giro = () async {
+      try {
+        do {
+          _ancora = false;
+          await _rileggiUnaVolta();
+        } while (_ancora && !_spento);
+      } finally {
+        _inCorso = null;
+      }
+    }();
+    _inCorso = giro;
+    return giro;
+  }
+
+  Future<void> _rileggiUnaVolta() async {
     final filo = collegamento.filo;
     if (filo == null || !collegamento.dentro || _spento) return;
     /* Finche' la casa non ha detto quale plancia e' di questo telefono non si
@@ -753,16 +798,22 @@ class IlFiloDellaVettura {
     }
     try {
       final profilo = _profiloDi(collegamento);
+      final giaLetta = _lettaDa == profilo ? _revisioneLetta : 0;
       final risposta = await filo.risultato({
         'type': 'dashboardmodern/config/get',
         'profile': profilo,
-      });
+        if (giaLetta > 0) 'se_diversa_da': giaLetta,
+      }, entro: attesaDellaConfigurazione);
+      /* «Uguale a quella che hai»: niente da rifare. */
+      if (risposta is Map && risposta['unchanged'] == true) return;
       final valori = risposta is Map ? risposta['snapshot'] : null;
       if (_spento || valori is! Map || valori['values'] is! Map) return;
       /* Una risposta per una plancia che nel frattempo non e' piu' quella
        * aperta non vale: la rilettura giusta e' gia' partita. */
       if (_profiloDi(collegamento) != profilo) return;
       _lettaDa = profilo;
+      final revisione = valori['revision'];
+      _revisioneLetta = revisione is num ? revisione.toInt() : 0;
       final tutti = Map<String, dynamic>.from(valori['values'] as Map);
       /* «GdANav deve esserci, ma l'auto deve comparire solo se ha la
        * plancia dove e' presente l'auto»: con la sezione Auto spenta nella
@@ -796,6 +847,7 @@ class IlFiloDellaVettura {
    * lettura sulla tessera. */
   void _togliLAuto() {
     _lettaDa = null;
+    _revisioneLetta = 0;
     _vettura = null;
     fonte.ultima = null;
     _mandata = null;

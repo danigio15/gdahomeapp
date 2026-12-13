@@ -584,6 +584,24 @@ class PonteFinto {
       });
       return;
     }
+    /* Una configurazione che arriva lenta, come dal filo del telefono con
+     * le foto dentro. */
+    final lenta = configurazioneLenta;
+    if (lenta != null && detto['type'] == 'dashboardmodern/config/get') {
+      final risposta =
+          configurazioniPerProfilo[detto['profile']] ??
+          configurazione ??
+          {'profile': 'primary', 'snapshot': null};
+      Future<void>.delayed(lenta, () {
+        _manda(presa, {
+          'id': id,
+          'type': 'result',
+          'success': true,
+          'result': risposta,
+        });
+      });
+      return;
+    }
     _manda(presa, {
       'id': id,
       'type': 'result',
@@ -1733,6 +1751,9 @@ class PonteFinto {
   /// come la da' l'integrazione. `null` vuol dire una plancia mai
   /// configurata.
   Map<String, dynamic>? configurazione;
+
+  /// Quando c'e', `dashboardmodern/config/get` si risponde dopo questo.
+  Duration? configurazioneLenta;
 
   /// Le configurazioni delle plance oltre la principale, per profilo: chi
   /// non e' qui risponde con [configurazione].

@@ -447,6 +447,65 @@ void main() {
     },
   );
 
+  /* «Riassocio il telefono e la plancia resta vuota.» La configurazione
+   * intera — foto comprese — si chiedeva a ogni cambiamento del collegamento
+   * finche' la prima lettura non era finita: tante letture in parallelo sullo
+   * stesso filo, e quella della plancia dietro, che non arrivava mai. */
+  test(
+    'la configurazione si legge una volta alla volta, e poi «se e\' cambiata»',
+    () async {
+      final ponte = await PonteFinto.alza();
+      ponte.configurazione = {
+        'profile': 'primary',
+        'snapshot': {'revision': 7, 'values': <String, dynamic>{}},
+      };
+      final archivio = ArchivioDelleCase(CassaforteInMemoria());
+      await archivio.aggiungi(
+        nome: 'Casa',
+        segno: segnoBuono,
+        identificativo: chiBuono,
+        chiave: chiaveBuona,
+        inCasa: ponte.indirizzo,
+      );
+      final collegamento = Collegamento(
+        archivio: archivio,
+        sonda: Sonda(bussa: (dove) async => dove == ponte.indirizzo.salute),
+      );
+      final fonte = SorgenteGdahome();
+      final filo = IlFiloDellaVettura(collegamento, fonte);
+      addTearDown(() async {
+        filo.ferma();
+        await collegamento.chiudi();
+        await ponte.spegni();
+      });
+
+      await collegamento.apri();
+      for (var i = 0; i < 100 && !collegamento.pannelloLetto; i += 1) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(collegamento.pannelloLetto, isTrue);
+
+      List<Map<String, dynamic>> letture() => [
+        for (final uno in ponte.arrivati)
+          if (uno['type'] == 'dashboardmodern/config/get') uno,
+      ];
+
+      ponte.configurazioneLenta = const Duration(milliseconds: 600);
+      final insieme = [for (var i = 0; i < 6; i += 1) filo.rileggi()];
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(letture(), hasLength(1), reason: 'una sola lettura in corso');
+      await Future.wait(insieme);
+      /* Chi ha chiesto mentre una era in corso ne ha fatta fare al piu' una. */
+      expect(letture(), hasLength(2));
+      expect(letture().first.containsKey('se_diversa_da'), isFalse);
+      expect(letture().last['se_diversa_da'], 7);
+
+      ponte.configurazioneLenta = null;
+      await filo.rileggi();
+      expect(letture().last['se_diversa_da'], 7);
+    },
+  );
+
   test('senza un\'auto elettrica non ci si abbona a niente', () async {
     final ponte = await PonteFinto.alza();
     ponte.configurazione = {
