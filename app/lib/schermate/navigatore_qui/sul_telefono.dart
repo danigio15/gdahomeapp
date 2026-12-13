@@ -183,6 +183,10 @@ void _lasciaLaCasa(Object chi) {
   _attesaDeiComandi = null;
   _premiumDellaCasa?.removeListener(_copiaIlPremium);
   _premiumDellaCasa = null;
+  /* Senza la casa non resta il suo Premium: si torna a com'e' a app appena
+   * aperta. Prima restava l'ultimo «si'», e gdanav lo scriveva per l'auto:
+   * casa tolta, telefono da collegare, e Android Auto guidava lo stesso. */
+  _premiumOspite.value = !licenzeInQuestaApp;
   _filoDellaVettura?.ferma();
   _filoDellaVettura = null;
 }
