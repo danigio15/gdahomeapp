@@ -14,6 +14,24 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.4
+
+- **Le telecamere non diventano nere uscendo e rientrando nella sezione.**
+  Lasciando la Sicurezza i video delle tessere si spengono, e rientrando la
+  tessera restava nera — o sulla foto di minuti prima — finché il video non si
+  ricollegava. Adesso tiene l'ultimo fotogramma finché il video non riparte,
+  anche quando si chiude il popup di una telecamera.
+- **Una telecamera «dal vivo» mostra davvero il video.** Sul muro, se la
+  telecamera dava anche la foto, si vedeva la foto ferma col video acceso
+  sotto. Adesso il video sta sopra.
+- **Una telecamera di solo video che cade ci riprova.** Dopo una caduta,
+  anche per un attimo di rete, restava nera fino a ricaricare la pagina.
+- **Meno lavoro per il server di casa.** Il muro chiede un fotogramma solo
+  alle telecamere che si vedono sullo schermo, e ferma il video di quelle
+  rimaste fuori vista: con nove telecamere su un telefono le richieste a Home
+  Assistant scendono a un terzo. Scorrendo, si aggiornano appena arrivano in
+  vista.
+
 ## 2.0.3
 
 - **La plancia con una sezione sola si apre su quella sezione, anche
