@@ -659,8 +659,31 @@ function sharedPayload(extra = {}) {
  * all'`auth_ok` invece di perdersi (vedi `bridgeRequest`). Persa, la
  * configurazione condivisa arrivava solo al giro dopo, dieci secondi piu'
  * tardi, e su un tablet lento quasi mai al primo. */
-function sharedGet() {
-  return bridgeRequest(SHARED_GET, sharedPayload(), { rimanda: true });
+/* Quanto si aspetta la configurazione, in lettura e in scrittura.
+ *
+ * «Ho riassociato il mio telefono, non vedo piu' nulla.» La configurazione di
+ * una casa vera, con le foto dentro, sono alcuni megabyte; dal telefono, sul
+ * filo cifrato, passano a qualche centinaio di kilobyte al secondo. Otto
+ * secondi non bastavano: la pagina chiudeva, la richiedeva da capo, e la
+ * scaricava per sempre senza finirla mai. Chi aveva la copia nel telefono non
+ * se ne accorgeva — vedeva quella, e la sentiva solo come un'app lenta — chi
+ * non l'aveva, un telefono appena abbinato, restava con la plancia vuota.
+ * Una lettura aspettata a lungo non fa danni; una scrittura nemmeno, perche'
+ * il cassetto la controlla con la revisione attesa. */
+export const ATTESA_DELLA_CONFIGURAZIONE = 120_000;
+
+/* `seDiversaDa`: la revisione che questo dispositivo ha gia', identica in
+ * ogni chiave. Il ponte, se e' ancora quella, risponde «uguale» senza
+ * rimandare i valori (`commissioni.js`, `se_diversa_da`): a ogni ritorno in
+ * primo piano la pagina rileggeva tutta la configurazione, foto comprese. Chi
+ * non lo conosce — l'integrazione di Home Assistant, un ponte di ieri —
+ * risponde come sempre, con tutto. */
+function sharedGet({ seDiversaDa = 0 } = {}) {
+  return bridgeRequest(
+    SHARED_GET,
+    sharedPayload(Number(seDiversaDa) > 0 ? { se_diversa_da: Number(seDiversaDa) } : {}),
+    { rimanda: true, attesa: ATTESA_DELLA_CONFIGURAZIONE },
+  );
 }
 
 function sharedSet(value, { expectedRevision = null, reset = false } = {}) {
@@ -679,11 +702,14 @@ function sharedSet(value, { expectedRevision = null, reset = false } = {}) {
       ...(expectedRevision === null ? {} : { expected_revision: Number(expectedRevision) }),
       ...(reset ? { reset: true } : {}),
     }),
+    { attesa: ATTESA_DELLA_CONFIGURAZIONE },
   );
 }
 
 function sharedRestoreRevision(revision) {
-  return bridgeRequest(SHARED_RESTORE, sharedPayload({ revision: Number(revision) }));
+  return bridgeRequest(SHARED_RESTORE, sharedPayload({ revision: Number(revision) }), {
+    attesa: ATTESA_DELLA_CONFIGURAZIONE,
+  });
 }
 
 /**
@@ -758,12 +784,33 @@ function rimettiInSospeso(chiavi = []) {
   writeMeta({ pending_at: state.dirtyAt, pending_keys: chiaviInSospeso() });
 }
 
+/* L'impronta dei valori: chiave per chiave, testo esatto. Dice se quello che
+ * c'e' qui e' proprio quello che si e' letto (o scritto) alla revisione
+ * ricordata — e solo allora si puo' chiedere al ponte «se e' cambiata». */
+export function improntaDeiValori(values = {}) {
+  let h = 0x811c9dc5;
+  let lunghezza = 0;
+  for (const chiave of CONFIG_KEYS) {
+    const valore = values?.[chiave];
+    if (valore === null || valore === undefined) continue;
+    const testo = `${chiave}\u0000${String(valore)}\u0001`;
+    lunghezza += testo.length;
+    for (let i = 0; i < testo.length; i += 1) {
+      h ^= testo.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  }
+  return `${h.toString(16)}-${lunghezza}`;
+}
+
 function rememberSynced(revision, updatedAt, values = null) {
-  ricordaBase(values || localValues());
+  const sincronizzati = values || localValues();
+  ricordaBase(sincronizzati);
   state.dirtyAt = 0;
   state.dirtyKeys = new Set();
   state.remoteRevision = Number(revision) || 0;
   writeMeta({
+    synced_impronta: improntaDeiValori(sincronizzati),
     synced_at: Number(updatedAt) || Date.now(),
     synced_revision: state.remoteRevision,
     pending_at: 0,
@@ -1039,13 +1086,64 @@ async function readLegacyUserData() {
   }
 }
 
+/* La revisione da dire al ponte perche' risponda «uguale» invece di tutto:
+ * solo se questo dispositivo ce l'ha davvero — letta, niente in sospeso, e
+ * ogni chiave identica, al carattere, a come l'ha letta (`impronta`).
+ * Altrimenti 0, e si legge tutto. */
+export function revisioneGiaInMano({ local = {}, impronta = "", pendingAt = 0, syncedRevision = 0 } = {}) {
+  if (!(Number(syncedRevision) > 0) || Number(pendingAt) > 0 || !impronta) return 0;
+  if (!meaningfulConfigValues(local) || improntaDeiValori(local) !== String(impronta)) return 0;
+  return Number(syncedRevision);
+}
+
 async function hydrateShared() {
-  const response = await sharedGet();
+  const prima = readMeta();
+  const giaInMano = revisioneGiaInMano({
+    local: localValues(),
+    impronta: prima.synced_impronta,
+    pendingAt: Math.max(Number(state.dirtyAt) || 0, Number(prima.pending_at) || 0),
+    syncedRevision: Number(prima.synced_revision) || 0,
+  });
+  const response = await sharedGet({ seDiversaDa: giaInMano });
   state.lastPullAt = Date.now();
   const local = localValues();
   const meta = readMeta();
   const pendingAt = Math.max(Number(state.dirtyAt) || 0, Number(meta.pending_at) || 0);
   const syncedRevision = Number(meta.synced_revision) || 0;
+  /* «Uguale a quella che hai»: vale solo se nel frattempo qui non e' cambiato
+   * niente. Se e' cambiato, si rilegge tutto. */
+  if (response?.unchanged === true) {
+    const uguale =
+      giaInMano > 0 &&
+      Number(response?.snapshot?.revision) === giaInMano &&
+      syncedRevision === giaInMano &&
+      revisioneGiaInMano({ local, impronta: meta.synced_impronta, pendingAt, syncedRevision }) ===
+        giaInMano;
+    if (uguale) {
+      state.remoteRevision = giaInMano;
+      state.remoteConfigured = true;
+      state.localWasConfigured = true;
+      return false;
+    }
+    return hydrateSharedTutta();
+  }
+  return riconcilia(response, { local, meta, pendingAt, syncedRevision });
+}
+
+async function hydrateSharedTutta() {
+  const response = await sharedGet();
+  state.lastPullAt = Date.now();
+  const local = localValues();
+  const meta = readMeta();
+  return riconcilia(response, {
+    local,
+    meta,
+    pendingAt: Math.max(Number(state.dirtyAt) || 0, Number(meta.pending_at) || 0),
+    syncedRevision: Number(meta.synced_revision) || 0,
+  });
+}
+
+async function riconcilia(response, { local, meta, pendingAt, syncedRevision }) {
   let stored = normalizeSharedSnapshot(response?.snapshot);
   const recoverable = Array.isArray(response?.recoverable) ? response.recoverable : [];
 

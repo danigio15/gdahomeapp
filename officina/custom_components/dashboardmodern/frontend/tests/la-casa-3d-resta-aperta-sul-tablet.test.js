@@ -166,7 +166,7 @@ test("la domanda della licenza si rimanda all'auth_ok, e un errore non la spegne
   assert.match(corpo, /premiumSenzaRisposta\(state\.premium, ricordo\(\)\.premium\)/);
   assert.doesNotMatch(corpo, /return state\.premium === true;/);
   const persistenza = leggi("../src/sections/config-persistence-section.js");
-  assert.match(persistenza, /bridgeRequest\(SHARED_GET, sharedPayload\(\), \{ rimanda: true \}\)/);
+  assert.match(persistenza, /bridgeRequest\(\s*SHARED_GET,[\s\S]{0,160}?\{ rimanda: true, attesa: ATTESA_DELLA_CONFIGURAZIONE \}/);
 });
 
 test("le scene chiedono la qualita' giusta e restituiscono il disegno uscendo", () => {

@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-XBCTMN6H.js";
+} from "../../chunk-AEZFIGTL.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -149,7 +149,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-6GTHMS5G.js";
+} from "../../chunk-7QQKMUW4.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-VUVH5U6X.js";
+} from "../../chunk-XJ2DIHSH.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-ZF3Y42KA.js";
+} from "../../chunk-2VH6IO5G.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-2QFI247S.js";
+} from "../../chunk-OPTO5F5K.js";
 import {
   pivotKey
 } from "../../chunk-4KXPR2RX.js";
@@ -21244,7 +21244,14 @@ function chiudiLePorte() {
 function applica2() {
   if (!doc?.body) return;
   const puo2 = puoConfigurare();
+  const prima = doc.body.classList.contains(CLASSE);
   doc.body.classList.toggle(CLASSE, !puo2);
+  if (prima === puo2) {
+    try {
+      root.dispatchEvent?.(new CustomEvent("dashboardmodern:voci-della-barra"));
+    } catch (_error) {
+    }
+  }
   try {
     root.updateEditButtonVisibility?.();
   } catch (_error) {
@@ -89783,38 +89790,39 @@ function sorvegliaLaBarra() {
   if (state103.barraSorvegliata === barra3) return false;
   state103.sorvegliante?.disconnect?.();
   state103.barraSorvegliata = barra3;
-  state103.sorvegliante = new Sorvegliante(() => {
+  state103.sorvegliante = new Sorvegliante((cambi) => {
+    const entrati = (cambi || []).some((uno3) => uno3?.type === "childList");
+    if (entrati) state103.ridisegnaInCoda = true;
     if (state103.disegnoInCoda) return;
     const chiedi8 = root.requestAnimationFrame || root.setTimeout;
     if (typeof chiedi8 !== "function") return;
     state103.disegnoInCoda = true;
     chiedi8.call(root, () => {
       state103.disegnoInCoda = false;
-      disegniNellaBarra();
+      const ridisegna41 = state103.ridisegnaInCoda;
+      state103.ridisegnaInCoda = false;
+      try {
+        if (ridisegna41) disegniNellaBarra();
+        else ilMenuInAlto();
+      } catch (_errore) {
+      }
     });
   });
-  state103.sorvegliante.observe(barra3, { childList: true, subtree: true });
-  state103.sorveglianteDelleVoci?.disconnect?.();
-  state103.sorveglianteDelleVoci = new Sorvegliante(() => {
-    if (state103.vociInCoda) return;
-    const chiedi8 = root.requestAnimationFrame || root.setTimeout;
-    if (typeof chiedi8 !== "function") return;
-    state103.vociInCoda = true;
-    chiedi8.call(root, () => {
-      state103.vociInCoda = false;
+  state103.sorvegliante.observe(barra3, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "hidden", "class"]
+  });
+  if (!state103.ascoltaLeVoci) {
+    state103.ascoltaLeVoci = true;
+    root.addEventListener?.("dashboardmodern:voci-della-barra", () => {
       try {
         ilMenuInAlto();
       } catch (_errore) {
       }
     });
-  });
-  state103.sorveglianteDelleVoci.observe(barra3, {
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["style", "hidden", "class"]
-  });
-  if (doc?.body)
-    state103.sorveglianteDelleVoci.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
+  }
   return true;
 }
 var ATTESA_MASSIMA_DELLA_BARRA = 2500;
@@ -113856,6 +113864,7 @@ function conIlCampo(dove3, scrivi6) {
 }
 function disegna12() {
   if (!doc) return false;
+  agganciati();
   insegnaLaVisibilita3();
   ensureLaLinguetta();
   aggiornaIlTasto();
@@ -114139,6 +114148,13 @@ ${S} .ad-chiusa .carta small{font-size:11.5px;font-weight:600;color:var(--second
 `
   );
 }
+function laVoceDelGiro() {
+  const tab = doc?.querySelector(`nav.tabs .tab[data-tab="${AUTOMAZIONI_CASA_TAB}"]`);
+  if (tab) vediSeServe(tab);
+}
+function agganciati() {
+  wrapFunction("cdApplyNavVis", "__dmAutomazioniCasaVis", laVoceDelGiro);
+}
 function installAutomazioniCasaSection() {
   if (!doc || state147.installed) return false;
   state147.installed = true;
@@ -114160,10 +114176,9 @@ function installAutomazioniCasaSection() {
     },
     true
   );
-  wrapFunction("cdApplyNavVis", "__dmAutomazioniCasaVis", () => {
-    const tab = doc.querySelector(`nav.tabs .tab[data-tab="${AUTOMAZIONI_CASA_TAB}"]`);
-    if (tab) vediSeServe(tab);
-  });
+  agganciati();
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
+    root.addEventListener?.(evento, agganciati);
   piuTardi();
   return true;
 }

@@ -2509,10 +2509,30 @@ export class Commissioni {
             this._lePlanceSue(chiChiede, amministra, soloLaPrima).map((una) => una.profilo),
           );
           const letta = cassetta.leggi(profilo);
-          return si(id, {
-            ...letta,
-            profiles: (letta?.profiles || []).filter((uno) => sue.has(uno)),
-          });
+          const profiles = (letta?.profiles || []).filter((uno) => sue.has(uno));
+          /* «Uguale a quella che hai.» La pagina dice la revisione che ha gia'
+           * (`se_diversa_da`, in `config-persistence-section.js`): se e'
+           * ancora quella, i valori — alcuni megabyte con le foto — non si
+           * rimandano. Rileggeva tutto a ogni ritorno in primo piano. */
+          const giaSua = Number(detto.se_diversa_da);
+          const scatto = letta?.snapshot;
+          if (
+            scatto &&
+            Number.isInteger(giaSua) &&
+            giaSua > 0 &&
+            giaSua === Number(scatto.revision)
+          ) {
+            const { values: _valori, ...senzaValori } = scatto;
+            return si(id, {
+              profile: letta.profile,
+              requested_profile: letta.requested_profile ?? null,
+              unchanged: true,
+              snapshot: senzaValori,
+              recoverable: [],
+              profiles,
+            });
+          }
+          return si(id, { ...letta, profiles });
         }
         await this._laPrendeDallIntegrazione(profilo);
         return si(id, cassetta.leggi(profilo));

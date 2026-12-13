@@ -51,7 +51,7 @@ test("senza la Home e con una voce sola: il ☰ in alto, e la barra in basso non
   /* La Config a chi non la amministra non si apre, e la sua voce non c'e':
    * e' la plancia della segnalazione, la sola Sicurezza. */
   await page.addStyleTag({ content: 'nav.tabs .tab[data-tab="config"]{display:none!important}' });
-  await page.evaluate(() => document.body.classList.add("dm-prova-senza-config"));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("dashboardmodern:voci-della-barra")));
   await expect.poll(() => voci(page)).toEqual(["security"]);
   await expect(menu(page)).toBeVisible();
   await expect(menu(page)).toHaveClass(/ha-menu-btn/);

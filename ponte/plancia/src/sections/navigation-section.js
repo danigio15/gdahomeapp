@@ -1153,45 +1153,46 @@ function sorvegliaLaBarra() {
   if (state.barraSorvegliata === barra) return false;
   state.sorvegliante?.disconnect?.();
   state.barraSorvegliata = barra;
-  state.sorvegliante = new Sorvegliante(() => {
+  /* Un sorvegliante solo, sulla sola barra. Chi entra e chi esce ridisegna;
+   * uno stile, una classe o un `hidden` cambiati su una voce — il guscio li
+   * riscrive a ogni giro di visibilita' — rifanno soltanto il conto del ☰ in
+   * alto e della barra di una voce sola, al piu' una volta per quadro: per
+   * quel conto una voce che si spegne E' la notizia, e si spegne con uno
+   * stile. */
+  state.sorvegliante = new Sorvegliante((cambi) => {
+    const entrati = (cambi || []).some((uno) => uno?.type === "childList");
+    if (entrati) state.ridisegnaInCoda = true;
     if (state.disegnoInCoda) return;
     const chiedi = root.requestAnimationFrame || root.setTimeout;
     if (typeof chiedi !== "function") return;
     state.disegnoInCoda = true;
     chiedi.call(root, () => {
       state.disegnoInCoda = false;
-      disegniNellaBarra();
-    });
-  });
-  /* Solo chi entra e chi esce: gli stili, che il guscio riscrive a ogni giro di
-   * visibilita', non sono una notizia. */
-  state.sorvegliante.observe(barra, { childList: true, subtree: true });
-  /* Per il ☰ in alto e per la barra di una voce sola invece una voce che si
-   * spegne E' la notizia, e si spegne proprio con uno stile. Un secondo
-   * sorvegliante, sulle sole voci e sui soli attributi che le nascondono, che
-   * rifa' soltanto quel conto: niente disegni, al piu' una volta per quadro. */
-  state.sorveglianteDelleVoci?.disconnect?.();
-  state.sorveglianteDelleVoci = new Sorvegliante(() => {
-    if (state.vociInCoda) return;
-    const chiedi = root.requestAnimationFrame || root.setTimeout;
-    if (typeof chiedi !== "function") return;
-    state.vociInCoda = true;
-    chiedi.call(root, () => {
-      state.vociInCoda = false;
+      const ridisegna = state.ridisegnaInCoda;
+      state.ridisegnaInCoda = false;
       try {
-        ilMenuInAlto();
+        if (ridisegna) disegniNellaBarra();
+        else ilMenuInAlto();
       } catch (_errore) {}
     });
   });
-  state.sorveglianteDelleVoci.observe(barra, {
+  state.sorvegliante.observe(barra, {
+    childList: true,
     subtree: true,
     attributes: true,
     attributeFilter: ["style", "hidden", "class"],
   });
-  /* E il corpo: alcune voci si spengono con una classe sua — la Config per
-   * chi non la amministra (`la-config-e-di-chi-la-amministra-section.js`). */
-  if (doc?.body)
-    state.sorveglianteDelleVoci.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
+  /* Il documento non si sorveglia. Una voce che si spegne con una classe
+   * del corpo — la Config per chi non la amministra — lo dice chi la spegne
+   * (`la-config-e-di-chi-la-amministra-section.js`). */
+  if (!state.ascoltaLeVoci) {
+    state.ascoltaLeVoci = true;
+    root.addEventListener?.("dashboardmodern:voci-della-barra", () => {
+      try {
+        ilMenuInAlto();
+      } catch (_errore) {}
+    });
+  }
   return true;
 }
 

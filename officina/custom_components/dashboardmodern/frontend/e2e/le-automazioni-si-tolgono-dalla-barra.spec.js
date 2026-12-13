@@ -64,7 +64,8 @@ test("l'interruttore delle Automazioni sta nell'elenco e le toglie dalla barra",
       state: "on",
       attributes: { friendly_name: "Luci della sera", id: "1" },
     };
-    window.applyStates?.();
+    /* Come fa la plancia vera quando arrivano stati nuovi. */
+    window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
   });
   await expect.poll(() => comeSta(page).then((s) => s.voce)).toBe("in vista");
 
