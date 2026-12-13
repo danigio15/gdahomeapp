@@ -1950,8 +1950,12 @@ function securityCss() {
 /* Un fotogramma che non e' arrivato non si mostra (#294): l'immagine rotta
    di Safari e' «un quadratino azzurro» in mezzo alla tessera. Resta il fondo
    scuro del video, e una riga che dice cosa si sta aspettando. */
+/* Il video sta SOPRA la foto. L'immagine ha z-index 1 e il video non ne
+   aveva: una telecamera «dal vivo» che la foto la da' restava sulla foto di
+   quando si era entrati, ferma, col video acceso sotto e coperto. Viene dopo
+   l'immagine nella pagina, quindi a pari livello le passa davanti. */
 .dm-cam-feed>video.dm-cam-video{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;
+  position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;opacity:0;
   pointer-events:none;background:#0b1220;transition:opacity .35s ease}
 .dm-cam-feed[data-dm-video="on"]>video.dm-cam-video{opacity:1}
 .dm-cam-feed>img[data-dm-camera-state="unavailable"]:not([data-dm-camera-frame]){opacity:0}

@@ -25,7 +25,9 @@ import {
   section,
   senzaCadere,
 } from "./shared.js";
-import { fermaIVideo, provaIlVideo } from "./telecamera-webrtc-section.js";
+import { fermaIVideo, fermaIVideoFuoriVista, provaIlVideo } from "./telecamera-webrtc-section.js";
+import { doveStaLaTessera, vaChiestoIlFotogramma } from "../core/tessera-in-vista.js";
+import { videoInPausa } from "../core/telecamera-webrtc.js";
 import { chiediLeCapacitaDiTutte } from "./telecamera-capacita-section.js";
 import { normalizePeople } from "../core/person-model.js";
 import { CHIAVE_RISERVATE, telecamereVisibili } from "../core/telecamere-riservate.js";
@@ -394,7 +396,14 @@ export async function loadCameraFrame(camera, image, registry = state.cameraUrls
       image.dataset.dmSoloVideo = "1";
       return true;
     }
-    delete image.dataset.dmSoloVideo;
+    /* Il segno si toglie a chi una strada per il video non ce l'ha, non a chi
+     * e' solo in pausa. Lo si toglieva sempre: e una telecamera di solo video
+     * caduta una volta — basta un attimo di rete — non ci riprovava mai piu'.
+     * Il fotogramma mostrato la lasciava «pronta», la foto continuava a non
+     * arrivare, e nessuna delle tre condizioni qui sopra tornava vera: la
+     * tessera restava nera fino a ricaricare la pagina. Adesso, finita la
+     * pausa, il segno e' ancora li' e il video riparte. */
+    if (!videoInPausa(image)) delete image.dataset.dmSoloVideo;
   }
   if (image.dataset.dmCameraStream) delete image.dataset.dmCameraStream;
   if (!istantanea) {
@@ -572,7 +581,47 @@ function securityVisible() {
   return Boolean(doc?.getElementById("page-security")?.classList.contains("active"));
 }
 
-export async function refreshCameraThumbnails({ force = false } = {}) {
+/* Dove sta la tessera di una telecamera, adesso (`core/tessera-in-vista.js`).
+ * Un'immagine che non sa dire dov'e' — una prova senza browser — sta dentro. */
+function doveSta(image) {
+  if (typeof image?.getBoundingClientRect !== "function") return "dentro";
+  let rettangolo = null;
+  try {
+    rettangolo = image.getBoundingClientRect();
+  } catch (_error) {
+    return "dentro";
+  }
+  return doveStaLaTessera(rettangolo, {
+    alto: root.innerHeight || doc?.documentElement?.clientHeight,
+    largo: root.innerWidth || doc?.documentElement?.clientWidth,
+  });
+}
+
+/* Quando e' stato chiesto l'ultimo fotogramma di ogni immagine: chi scorre
+ * non fa ripartire una domanda appena fatta. */
+const chiestaIl = new WeakMap();
+
+/* Le telecamere a cui chiedere un fotogramma in questo giro.
+ *
+ * `force` le chiede tutte: e' il primo giro di un muro appena costruito, o di
+ * una pagina appena aperta. Il cronometro chiede solo quelle che si vedono; e
+ * chi ha appena finito di scorrere (`soloNuove`) solo quelle che si vedono e
+ * che non sono state chieste da un giro intero. */
+function telecamereDaChiedere(
+  cameras,
+  { force = false, soloNuove = false } = {},
+  adesso = Date.now(),
+) {
+  if (force) return cameras;
+  return cameras.filter((camera) => {
+    const image = doc?.getElementById(cameraSlug(camera));
+    if (!image) return true;
+    if (!vaChiestoIlFotogramma(doveSta(image), Boolean(image.dataset.dmCameraFrame))) return false;
+    return !soloNuove || adesso - (chiestaIl.get(image) || 0) >= CAMERA_REFRESH_MS;
+  });
+}
+
+export async function refreshCameraThumbnails({ force = false, soloNuove = false } = {}) {
   if (!doc || (!force && !securityVisible())) return false;
   const cameras = telecamereVive();
   if (!cameras.length) return false;
@@ -597,7 +646,18 @@ export async function refreshCameraThumbnails({ force = false } = {}) {
    * La pausa di mezzo minuto fra una domanda e l'altra la tiene
    * `chiediLeCapacita`, e le tessere da sole continuano a non chiederne. */
   chiediLeCapacitaDiTutte();
-  await Promise.all(cameras.map(loadCameraImage));
+  /* Solo le tessere che si vedono (la CPU del server di casa): ogni
+   * fotogramma e' Home Assistant che lo tira fuori dal flusso, e quello di una
+   * tessera sotto lo schermo non lo guarda nessuno. Lo stesso per i video:
+   * fuori vista da un po', si fermano sull'ultimo fotogramma. */
+  const adesso = Date.now();
+  const daChiedere = telecamereDaChiedere(cameras, { force, soloNuove }, adesso);
+  for (const camera of daChiedere) {
+    const image = doc.getElementById(cameraSlug(camera));
+    if (image) chiestaIl.set(image, adesso);
+  }
+  if (!force) fermaIVideoFuoriVista((image) => doveSta(image) === "dentro", adesso);
+  await Promise.all(daChiedere.map(loadCameraImage));
   // However the page was reached — a tab, a card, a restored session — asking
   // for frames is also what arms the timer that keeps them coming.
   syncCameraTimer();
@@ -724,6 +784,24 @@ export function installLiveUiSection() {
     syncCameraTimer();
     if (planciaVisibile() && securityVisible()) refreshCameraThumbnails();
   });
+
+  /* Chi scorre il muro porta in vista tessere che il cronometro stava
+   * saltando: appena il dito si ferma si chiedono, senza aspettare il giro
+   * dopo. Lo scorrimento non risale la pagina — a scorrere e' il corpo — e
+   * percio' lo si ascolta in discesa, dal documento. */
+  doc.addEventListener(
+    "scroll",
+    () => {
+      if (!state.cameraTimer) return;
+      root.clearTimeout?.(state.dopoLoScorrimento);
+      state.dopoLoScorrimento = root.setTimeout?.(() => {
+        state.dopoLoScorrimento = 0;
+        if (state.cameraTimer && securityVisible() && planciaVisibile())
+          refreshCameraThumbnails({ soloNuove: true });
+      }, 250);
+    },
+    { capture: true, passive: true },
+  );
 
   doc.addEventListener(
     "click",

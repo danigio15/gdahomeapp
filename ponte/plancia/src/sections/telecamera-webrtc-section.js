@@ -449,15 +449,66 @@ function videoDellaTessera(image) {
   return video;
 }
 
+/* L'ultimo fotogramma del video resta nella tessera.
+ *
+ * «Sistema le telecamere nere entrando e uscendo dalla sezione.» Lasciando la
+ * pagina i video si spengono, ed e' giusto: una connessione per telecamera che
+ * nessuno guarda e' banda buttata. Ma col video se ne andava anche quello che
+ * la tessera mostrava. Sotto restava l'immagine com'era prima che il video
+ * partisse: la foto di quando si era entrati la prima volta, vecchia di
+ * minuti — o niente, per una telecamera che di foto non ne da'. E rientrando
+ * si ripartiva da li': il fondo scuro della tessera finche' il video non si
+ * ricollegava, cioe' per secondi, a ogni rientro.
+ *
+ * Adesso, prima di spegnere, l'ultimo fotogramma si copia nell'immagine della
+ * tessera: resta li' mentre si e' via, ed e' quello che si trova rientrando,
+ * finche' il video nuovo non gli passa sopra. Un fotogramma di un flusso che
+ * il browser non lascia leggere (un HLS di un'altra origine) non si copia, e
+ * la tessera resta com'era prima di questa funzione.
+ *
+ * Se sotto il video girava ancora un MJPEG — il video era caduto, il flusso
+ * aveva preso il suo posto, e poi il video e' tornato — il fermo immagine lo
+ * chiude: due flussi per la stessa tessera, di cui uno coperto, erano lavoro
+ * per Home Assistant e per chi guarda senza che nessuno li vedesse. */
+export const LATO_DEL_FERMO = 640;
+
+export function tieniLUltimoFotogramma(video, image) {
+  if (!doc || !video || !image) return false;
+  const largo = Number(video.videoWidth) || 0;
+  const alto = Number(video.videoHeight) || 0;
+  if (!largo || !alto || Number(video.readyState) < 2) return false;
+  try {
+    const scala = Math.min(1, LATO_DEL_FERMO / Math.max(largo, alto));
+    const tela = doc.createElement("canvas");
+    tela.width = Math.max(1, Math.round(largo * scala));
+    tela.height = Math.max(1, Math.round(alto * scala));
+    tela.getContext("2d").drawImage(video, 0, 0, tela.width, tela.height);
+    const fermo = tela.toDataURL("image/jpeg", 0.78);
+    if (!String(fermo).startsWith("data:image/jpeg")) return false;
+    image.onload = null;
+    image.onerror = null;
+    delete image.dataset.dmCameraStream;
+    image.src = fermo;
+    image.dataset.dmCameraFrame = "1";
+    image.dataset.dmCameraState = "ready";
+    return true;
+  } catch (_error) {
+    return false;
+  }
+}
+
 function spegniSessione(entity, { pausa = true } = {}) {
   const sessione = state.sessioni.get(entity);
   if (!sessione) return false;
   state.sessioni.delete(entity);
   root.clearTimeout?.(sessione.timer);
+  const { video, image } = sessione;
+  /* Prima il fermo immagine, poi si chiude: a connessione chiusa il video non
+   * ha piu' niente da copiare. */
+  if (sessione.viva) tieniLUltimoFotogramma(video, image);
   try {
     sessione.chiudi?.();
   } catch (_error) {}
-  const { video, image } = sessione;
   if (video) {
     try {
       video.srcObject = null;
@@ -506,6 +557,8 @@ export async function provaIlVideo(camera, image) {
     if (cornice) cornice.dataset.dmVideo = "on";
     image.dataset.dmCameraFrame = "1";
     image.dataset.dmCameraState = "ready";
+    /* Sotto c'era un MJPEG: il video lo copre, e non serve piu'. */
+    if (image.dataset.dmCameraStream) tieniLUltimoFotogramma(video, image);
   };
   video.addEventListener("playing", primoFotogramma);
   video.addEventListener("loadeddata", primoFotogramma);
@@ -549,6 +602,38 @@ export function fermaIVideo() {
   return fermati;
 }
 
+/* I video delle tessere che non si vedono si fermano.
+ *
+ * «Cerca di migliorare il discorso CPU.» Un muro di nove telecamere su un
+ * telefono ne mostra tre: le altre sei stanno sotto, fuori dallo schermo, e
+ * il loro video correva lo stesso — sei connessioni, sei decodifiche, per
+ * nessuno. Una tessera rimasta fuori vista per un quarto di minuto si ferma
+ * sul suo ultimo fotogramma; quando torna in vista il muro la richiede e il
+ * video riparte. Il quarto di minuto e' per chi scorre su e giu': fermare e
+ * rinegoziare a ogni passaggio costerebbe piu' del video stesso.
+ *
+ * `seSiVede` lo porta chi chiama (il muro sa dov'e' ogni tessera). */
+export const FUORI_VISTA_PER = 15_000;
+
+export function fermaIVideoFuoriVista(seSiVede, adesso = Date.now()) {
+  if (typeof seSiVede !== "function") return 0;
+  let fermati = 0;
+  for (const [entity, sessione] of [...state.sessioni.entries()]) {
+    let siVede = true;
+    try {
+      siVede = seSiVede(sessione.image) !== false;
+    } catch (_error) {}
+    if (siVede) {
+      sessione.fuoriDal = 0;
+      continue;
+    }
+    sessione.fuoriDal ||= adesso;
+    if (adesso - sessione.fuoriDal < FUORI_VISTA_PER) continue;
+    if (spegniSessione(entity, { pausa: false })) fermati += 1;
+  }
+  return fermati;
+}
+
 /* ── il popup del guscio ──────────────────────────────────────────────── */
 
 /* Il popup della telecamera negozia il WebRTC nativo con la funzione del
@@ -585,6 +670,9 @@ export function passaIlVideoDellaTessera(entity, videoEl) {
   if (!flusso || !videoEl || tessera.pc.connectionState !== "connected") return null;
   state.sessioni.delete(entity);
   root.clearTimeout?.(tessera.timer);
+  /* La tessera resta sotto il popup con l'ultimo fotogramma, non col buio: e'
+   * quello che si rivede chiudendolo, finche' il suo video non riparte. */
+  tieniLUltimoFotogramma(tessera.video, tessera.image);
   try {
     tessera.video.srcObject = null;
     const cornice = tessera.video.parentElement;

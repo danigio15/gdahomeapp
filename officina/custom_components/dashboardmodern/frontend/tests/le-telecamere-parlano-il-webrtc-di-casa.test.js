@@ -132,7 +132,10 @@ test("senza subscribeMessage il ponte lo dice, invece di restare muto", async ()
 
 test("le tessere provano il video prima del MJPEG, e lo spengono lasciando la pagina", async () => {
   const live = await leggi("sections/live-ui-section.js");
-  assert.match(live, /import \{ fermaIVideo, provaIlVideo \} from "\.\/telecamera-webrtc-section\.js";/);
+  assert.match(
+    live,
+    /import \{ fermaIVideo, fermaIVideoFuoriVista, provaIlVideo \} from "\.\/telecamera-webrtc-section\.js";/,
+  );
   const video = live.indexOf("if (await provaIlVideo(camera, image)) return true;");
   const mjpeg = live.indexOf("if (!flussoInPausa(image) && (await avviaIlFlusso(camera, image, picture, registry))) return true;");
   assert.ok(video > 0 && mjpeg > video, "il video viene prima del flusso MJPEG");
