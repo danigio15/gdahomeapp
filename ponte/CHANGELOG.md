@@ -14,6 +14,34 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.1
+
+- **Ruoli e plance, fino in fondo.** Le notifiche arrivano a un telefono solo
+  se la sezione dell'avviso è accesa nella plancia che quel telefono ha
+  aperto: con una plancia per le sole telecamere non arriva
+  «elettrodomestico finito», l'antifurto e il campanello sì. Fumo, gas e
+  acqua arrivano sempre. All'ospite arriva solo quello che l'invito permette
+  (antifurto, telecamere). L'app riceve le sezioni spente della sua plancia,
+  e chi la può configurare, per mostrare solo quello che serve; le ricariche
+  dell'auto e «La tua giornata» si leggono solo da una plancia con Auto ed
+  Energia. Con l'app 2.0.1.
+- **Pannello a muro sul NSPanel.** Su 480×480 la testa resta intera su ogni
+  pagina: ☰, titolo e ora non si tagliano più e l'ora ha sempre la stessa
+  misura. Se le linguette non ci stanno scorrono da sole, e la testa non
+  scivola più di lato.
+- **Il ☰ anche senza la Home.** In una plancia senza la Home (per esempio
+  solo Sicurezza) il ☰ compare nella barra in basso e apre il menu, quello
+  di Home Assistant o quello dell'app.
+- **Mini PC: la temperatura CPU si vede.** La card della temperatura
+  ricompare appena la sua casella è compilata, senza ricaricare la pagina.
+- **Stanze e Home più ordinate.** I nomi lunghi delle stanze vanno su due
+  righe invece di tagliarsi; una caldaia accesa sta nella fila degli avvisi;
+  lo spazio fra i blocchi della Home è uguale per tutti.
+- **Rapporto al quadro ogni 15 minuti.** Di serie la casa manda il suo
+  rapporto ogni quarto d'ora invece che ogni minuto, e la stessa plancia al
+  massimo una volta l'ora: meno lavoro per il Mini PC. Chi aveva già scritto
+  un numero nelle opzioni lo tiene.
+
 ## 2.0.0
 
 - **Nuovo aspetto «Tenue».** Tutta la plancia, pannello a muro compreso, ha

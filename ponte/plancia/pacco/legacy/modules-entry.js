@@ -10,7 +10,7 @@ import {
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-DTDPV4VE.js";
+} from "../chunk-PBZVDFPK.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -18,7 +18,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-OX2DPKNK.js";
+} from "../chunk-4G6AKBWL.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -30,7 +30,7 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-355YY7BI.js";
+} from "../chunk-ID4WTS4Q.js";
 import {
   CAR_BRANDS,
   ROOM_CATALOG,
@@ -56,14 +56,14 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-TAHAHY6I.js";
+} from "../chunk-5UOUSHC2.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-2XY42F4A.js";
+} from "../chunk-IT7AL5IJ.js";
 import {
   LENTE_SELECTOR,
   SCHEMA_VERSION,
