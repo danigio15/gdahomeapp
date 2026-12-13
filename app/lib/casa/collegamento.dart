@@ -27,6 +27,7 @@ import '../muro/sul_muro.dart';
 import '../notifiche/notifiche.dart';
 import '../licenza/ricevuta_da_fuori.dart';
 import '../parole.dart';
+import '../plancia/memoria_della_plancia.dart';
 import '../plancia/pannello.dart';
 import '../ponte/abbinamento.dart' hide codicePulito;
 import '../ponte/errori.dart';
@@ -109,6 +110,7 @@ class Collegamento {
     this.ogniQuantoLaLicenza = const Duration(hours: 6),
     this.ogniQuantoSiRiprovaDaFuori = const Duration(minutes: 1),
     this.consegnaAlCentralino,
+    this.memoriaDellaPlancia,
     Future<Map<String, String>> Function()? comeSiPresenta,
   }) : _comeSiPresenta = comeSiPresenta ?? (() => _presentazioneVera(archivio)),
        _sonda = sonda ?? Sonda(),
@@ -119,6 +121,11 @@ class Collegamento {
 
   final ArchivioDelleCase archivio;
   final Sonda _sonda;
+
+  /// Dove sta la plancia, dall'ultima volta: sul pannello a muro la pagina
+  /// parte da qui mentre il filo si apre, invece di aspettarlo
+  /// (`plancia/memoria_della_plancia.dart`). Sul telefono non c'e'.
+  final MemoriaDellaPlancia? memoriaDellaPlancia;
 
   /// Quanto una ricevuta comprata fuori casa aspetta la strada del
   /// centralino prima di restare al negozio (`mandaLaRicevuta`).
@@ -233,6 +240,10 @@ class Collegamento {
   StatoDellaCasa? _stato;
   PannelloDellaPlancia? _pannello;
   bool _pannelloLetto = false;
+
+  /* La plancia che si ha e' quella ricordata, e la casa non ha ancora detto
+   * la sua: vedi [pannelloRicordato]. */
+  bool _pannelloRicordato = false;
 
   /* Se in questa casa le plance ci sono ma nessuna e' per questa utenza.
    *
@@ -376,6 +387,11 @@ class Collegamento {
   PannelloDellaPlancia? get pannello => _pannello;
   bool get pannelloLetto => _pannelloLetto;
 
+  /// Se [pannello] e' quello dell'ultima volta, preso dalla memoria, e la
+  /// casa non ha ancora risposto. Torna falso alla sua prima risposta, quale
+  /// che sia.
+  bool get pannelloRicordato => _pannelloRicordato;
+
   /// `true` quando la casa ha delle plance e nessuna e' di chi guarda.
   bool get nessunaPlanciaPerMe => _nessunaPerMe;
 
@@ -477,6 +493,9 @@ class Collegamento {
       return;
     }
 
+    /* Con la plancia dell'ultima volta la pagina puo' partire adesso, mentre
+     * il filo si apre: chi disegna trova gia' dove sta. */
+    _riprendiLaPlanciaRicordata(casa);
     _vai(ComeVa.inCammino);
 
     /* Una casa che l'app crede Base puo' non esserlo piu': si prova da fuori,
@@ -1442,12 +1461,17 @@ class Collegamento {
     final voluto = profilo ?? (licenza.premium ? _casa?.plancia : null) ?? '';
     PannelloDellaPlancia? trovato;
     var nessunaPerMe = false;
+    /* La casa ha risposto — una plancia, nessuna, «non per te» — e non e'
+     * stato un intoppo per strada: solo allora la memoria si riscrive. */
+    var haRisposto = false;
     try {
       trovato = await trovaLaPlancia(filo, profilo: voluto);
+      haRisposto = true;
     } on NessunaPlanciaPerTe {
       /* Le plance ci sono, ma non per questa utenza. Non si cerca altrove e
        * non si apre niente: la schermata lo scrive. */
       nessunaPerMe = true;
+      haRisposto = true;
     } on FiloCaduto {
       /* Il filo e' caduto mentre si chiedeva: la casa non ha detto niente, e
        * «niente» non vuol dire «la plancia non c'e'». Se si sapeva gia' dove
@@ -1472,7 +1496,28 @@ class Collegamento {
     _pannello = trovato;
     _nessunaPerMe = nessunaPerMe;
     _pannelloLetto = true;
+    _pannelloRicordato = false;
+    final casa = _casa;
+    if (haRisposto && casa != null) {
+      memoriaDellaPlancia?.scrivi(casa.id, trovato?.daRicordare());
+    }
     _avvisa();
+  }
+
+  /* La plancia dell'ultima volta, dalla memoria: solo se non se ne ha gia'
+   * una — rifacendo il filo della stessa casa quella letta resta — e solo
+   * dove una memoria c'e'. Una memoria che non si legge piu' come una
+   * plancia vale come vuota. */
+  void _riprendiLaPlanciaRicordata(CasaConosciuta casa) {
+    if (_pannelloLetto) return;
+    final ricordata = leggiLaPlanciaDelPonte(
+      memoriaDellaPlancia?.leggi(casa.id),
+    );
+    if (ricordata == null) return;
+    _pannello = ricordata;
+    _nessunaPerMe = false;
+    _pannelloLetto = true;
+    _pannelloRicordato = true;
   }
 
   /// Richiede alla casa dove sta la plancia: dopo un aggiornamento
@@ -1738,6 +1783,7 @@ class Collegamento {
   void _dimenticaLaPlancia() {
     _pannello = null;
     _pannelloLetto = false;
+    _pannelloRicordato = false;
     _nessunaPerMe = false;
   }
 

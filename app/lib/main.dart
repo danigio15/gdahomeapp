@@ -45,6 +45,7 @@ import 'schermate/novita.dart' show LeNovitaDellApp;
 import 'licenza/negozio.dart';
 import 'misure/diario_dell_avvio.dart';
 import 'casa/lo_schermo.dart' show loSchermoRimetti;
+import 'plancia/memoria_della_plancia.dart';
 import 'schermate/plancia_vera.dart';
 import 'salute/ad_app_chiusa.dart';
 import 'salute/lettore.dart';
@@ -575,7 +576,12 @@ Collegamento? _filoDiCasa;
 
 /// Il filo con la casa dell'app. Lo crea chi lo chiede per primo.
 Collegamento ilFiloConLaCasa() => _filoDiCasa ??= _conIlBigliettoPerLAuto(
-  Collegamento(archivio: ArchivioDelleCase(const CassaforteDelSistema())),
+  Collegamento(
+    archivio: ArchivioDelleCase(const CassaforteDelSistema()),
+    /* Sul pannello a muro, dove sta la plancia dall'ultima volta: la mette
+     * `main_muro.dart`. Sul telefono e' vuota. */
+    memoriaDellaPlancia: laMemoriaDellaPlancia,
+  ),
 );
 
 /* Se la casa e' Premium, detto allo schermo dell'auto.
@@ -1193,11 +1199,15 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
     final diario = DiarioDellAvvio.io;
     diario.passo('portone: apro il filo');
     final esito = await aspettaAlPiu(
-      () => apriIlFiloConLaCasa(_collegamento),
+      () => _ilFiloOLaPlanciaRicordata(),
       widget.attesaDelFilo,
       seFallisce: (errore) => diario.passo('portone: il filo, $errore'),
     );
-    diario.passo('portone: il filo, ${esito.nome}');
+    diario.passo(
+      _collegamento.pannelloRicordato && !_collegamento.dentro
+          ? 'portone: la plancia ricordata, il filo arriva'
+          : 'portone: il filo, ${esito.nome}',
+    );
     /* L'elenco delle case pero' si aspetta: e' sul telefono, e senza averlo
      * letto la home direbbe «aggiungi una casa» a chi una casa ce l'ha — e
      * un abbinamento fatto da li' riscriverebbe l'archivio. Si riprova, con
@@ -1300,6 +1310,38 @@ class _PortoneState extends State<Portone> with WidgetsBindingObserver {
         unawaited(acquistiDellApp?.riprova());
       }
     });
+  }
+
+  /* Il filo con la casa — o, sul pannello a muro, la plancia dell'ultima
+   * volta: chi arriva prima.
+   *
+   * «NSPanel ci mette 56 secondi per riavviarsi.» Qui il pannello restava
+   * fermo sull'attesa finche' il filo non era dentro, e solo dopo si
+   * accendeva il servitore e cominciava la pagina: secondi in fila, per una
+   * pagina i cui file stanno gia' sul disco. Con la plancia ricordata
+   * (`plancia/memoria_della_plancia.dart`) l'app si fa vedere appena le case
+   * sono lette, la pagina parte, e il filo si apre intanto. Quando arriva,
+   * la pagina si rifa' una volta — com'e' sempre stato per una pagina aperta
+   * prima della casa (`plancia_vera.dart`) — col servitore gia' acceso e il
+   * riquadro gia' in piedi; fino ad allora resta sotto l'attesa del muro.
+   *
+   * Senza memoria — il telefono, o un pannello alla sua prima accensione —
+   * la seconda attesa non finisce mai, ed e' tutto com'era. */
+  Future<void> _ilFiloOLaPlanciaRicordata() {
+    if (_collegamento.memoriaDellaPlancia == null) {
+      return apriIlFiloConLaCasa(_collegamento);
+    }
+    /* Prima ci si mette in ascolto e poi si apre: un avviso dato prima che
+     * qualcuno ascolti e' un avviso perso. */
+    final ricordata = Completer<void>();
+    final ascolto = _collegamento.cambiamenti.listen((_) {
+      if (_collegamento.pannelloRicordato && !ricordata.isCompleted) {
+        ricordata.complete();
+      }
+    });
+    final filo = apriIlFiloConLaCasa(_collegamento);
+    return Future.any<void>([filo, ricordata.future])
+        .whenComplete(ascolto.cancel);
   }
 
   @override
