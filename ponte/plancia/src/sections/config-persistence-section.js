@@ -1309,6 +1309,37 @@ async function hydrateRemote(options = {}) {
   }
 }
 
+/* Una scrittura fatta altrove — un'altra scheda, un'altra cornice — che
+ * riguarda la configurazione di QUESTA plancia.
+ *
+ * «Controlla da dove arrivano quelle riconnessioni continue.» Il browser
+ * avvisa ogni documento quando un altro, sullo stesso indirizzo, scrive nella
+ * memoria locale; e qui a ogni avviso si rileggeva la configurazione
+ * condivisa, su una presa nuova. Serve a chi tiene la stessa plancia aperta
+ * in due schede: una la cambia, l'altra la rilegge. Ma l'avviso arriva per
+ * QUALUNQUE chiave: il ricordo della strada di una telecamera, l'ultimo
+ * numero letto dai cerchi dell'energia, la memoria di un'altra plancia, quella
+ * di Home Assistant stesso. Con la plancia delle telecamere in una cornice e
+ * un'altra aperta accanto, ognuna faceva rileggere l'altra a ogni sua
+ * scrittura — una presa al secondo, e per ogni presa un filo verso Home
+ * Assistant.
+ *
+ * Ci riguarda la scrittura di una chiave che viaggia, o del nostro registro
+ * (`PERSIST_META_KEY`, che cambia quando l'altra scheda ha finito di
+ * allineare), nel NOSTRO spazio: le chiavi stanno sotto `cd_<istanza>_`
+ * (`legacy/storage-namespace.js`). Senza chiave — la memoria svuotata tutta
+ * insieme — si rilegge, come prima. */
+export function scritturaCheCiRiguarda(chiave, istanza = root.__DASHBOARDMODERN_STORAGE_NS__) {
+  if (chiave === null || chiave === undefined) return true;
+  let nome = String(chiave);
+  const spazio = istanza ? `cd_${istanza}_` : "";
+  if (spazio) {
+    if (!nome.startsWith(spazio)) return false;
+    nome = nome.slice(spazio.length);
+  }
+  return nome === PERSIST_META_KEY || CONFIG_KEYS.includes(nome);
+}
+
 function scheduleRemoteRefresh(delay = 0) {
   if (state.resetting || !hostedBridge()) return;
   if (root.document?.visibilityState === "hidden") return;
@@ -1597,7 +1628,9 @@ export function installConfigPersistenceSection() {
 
   root.addEventListener?.("focus", () => scheduleRemoteRefresh(40));
   root.addEventListener?.("pageshow", () => scheduleRemoteRefresh(40));
-  root.addEventListener?.("storage", () => scheduleRemoteRefresh(40));
+  root.addEventListener?.("storage", (evento) => {
+    if (scritturaCheCiRiguarda(evento?.key)) scheduleRemoteRefresh(40);
+  });
   root.document?.addEventListener?.("visibilitychange", () => {
     if (root.document?.visibilityState === "visible") scheduleRemoteRefresh(40);
   });

@@ -98,6 +98,10 @@ export class Cucitura {
     /* I messaggi arrivati prima che il filo con la casa ci fosse: vedi
      * `_dallaPagina`. */
     this._inAttesa = [];
+    /* Se `auth_ok` e' stato detto prima di aprire il filo, e il filo che si
+     * sta aprendo: vedi `avvia`. */
+    this._quandoServe = false;
+    this._alzando = null;
     presa.onMessaggio = (testo) => this._dallaPagina(testo);
     presa.onChiusa = () => this._laPaginaSeNEAndata();
     /* Un utente tolto o spento in Home Assistant non resta dentro: come i
@@ -117,12 +121,35 @@ export class Cucitura {
     this.chiudi(1008, "l'utente non c'e' piu'");
   }
 
-  /* Si apre il filo verso Home Assistant e si dice alla pagina che e'
-   * dentro.
+  /* Si dice alla pagina che e' dentro, e si apre il filo verso Home
+   * Assistant.
    *
    * `auth_ok` e basta, e senza aspettare un `auth`: la plancia ospitata non ne
    * manda nessuno — glielo dice `__DASHBOARDMODERN_HOSTED__` — e resterebbe
-   * ad aspettare per sempre. */
+   * ad aspettare per sempre.
+   *
+   * **Il filo si apre quando serve.** «Controlla da dove arrivano quelle
+   * riconnessioni continue.» Una plancia non apre una presa sola: ogni
+   * lettura e ogni scrittura della configurazione, l'elenco delle plance, le
+   * foto, la licenza se ne aprono una loro, fanno una domanda e chiudono
+   * (`bridgeRequest`, nella pagina). Sono tutte domande a cui risponde il
+   * ponte (`commissioni.js`): Home Assistant non le vede. Ma per ognuna qui
+   * si apriva lo stesso un filo verso Home Assistant, attraverso il
+   * Supervisor, con la sua stretta di mano — per buttarlo un attimo dopo
+   * senza averci scritto niente. Una plancia lasciata aperta in una scheda ne
+   * faceva decine al minuto, e nel registro erano una fila di «si e' aperta»
+   * e «si e' chiusa dopo 0 s».
+   *
+   * Adesso, se il ponte con la casa ci sta gia' parlando (`casa.eViva`), alla
+   * pagina si dice subito che e' dentro e il filo si apre al primo messaggio
+   * che a Home Assistant deve arrivare davvero; quelli arrivati nel frattempo
+   * aspettano in fila, come hanno sempre fatto (`_dallaPagina`). Una presa
+   * che fa solo commissioni non lo apre mai.
+   *
+   * Se invece il ponte con la casa non sta parlando — Home Assistant che si
+   * riavvia, il ponte appena partito — si fa come prima: prima il filo, poi
+   * `auth_ok`. Li' la pagina deve sentirsi dire `auth_invalid`, col perche',
+   * e non «sei dentro» seguito da una porta chiusa. */
   async avvia() {
     if (this.chiGuarda && this.utenti?.amministratore) {
       try {
@@ -131,6 +158,32 @@ export class Cucitura {
         this._amministraAllaStretta = false;
       }
     }
+    if (this.chiusa) return;
+    let viva = false;
+    try {
+      viva = this.casa?.eViva?.() === true;
+    } catch (_errore) {
+      viva = false;
+    }
+    if (viva) {
+      this._quandoServe = true;
+      this._manda({ type: "auth_ok", ha_version: NOME });
+      /* Quello che la pagina ha mandato mentre si chiedeva chi e'. */
+      if (this._inAttesa.length > 0) await this._alzaIlFilo();
+      return;
+    }
+    await this._alzaIlFilo();
+  }
+
+  /* Il filo verso Home Assistant, una volta sola. `_quandoServe` dice che
+   * alla pagina `auth_ok` e' gia' stato detto. */
+  _alzaIlFilo() {
+    this._alzando ||= this._alzaIlFiloDavvero();
+    return this._alzando;
+  }
+
+  async _alzaIlFiloDavvero() {
+    const giaDentro = this._quandoServe === true;
     try {
       this.filo = await this.casa.apriIlFilo({
         onMessaggio: (dallaCasa) => this._allaPagina(dallaCasa),
@@ -153,20 +206,22 @@ export class Cucitura {
         errore instanceof CasaIrraggiungibile ? errore.message : "non riesco a parlare con la casa";
       this.registro.errore(`la plancia non si e' cucita: ${perche}`);
       /* `auth_invalid` e non un silenzio: la pagina lo sa leggere, e dice che
-       * la casa non risponde invece di restare a girare. */
-      this._manda({ type: "auth_invalid", message: perche });
+       * la casa non risponde invece di restare a girare. A chi `auth_ok` l'ha
+       * gia' sentito non si dice: per lui e' un filo caduto, e si chiude. */
+      if (!giaDentro) this._manda({ type: "auth_invalid", message: perche });
       this.chiudi(1011, perche);
       return;
     }
     if (this.chiusa) {
       this.filo.chiudi();
+      this.filo = null;
       return;
     }
     this._apertaIl = Date.now();
     this.registro.info(
       `la plancia${this.quale?.titolo ? ` «${this.quale.titolo}»` : ""} si e' aperta da ${this.da}`,
     );
-    this._manda({ type: "auth_ok", ha_version: NOME });
+    if (!giaDentro) this._manda({ type: "auth_ok", ha_version: NOME });
     /* Quello che la pagina ha mandato mentre il filo si apriva. */
     const tenuti = this._inAttesa.splice(0);
     for (const uno of tenuti) {
@@ -241,6 +296,8 @@ export class Cucitura {
         }
         this._inAttesa.push(uno);
       }
+      /* Il filo che si apre quando serve: adesso serve. */
+      if (this._quandoServe && passa.length > 0) void this._alzaIlFilo();
       return;
     }
     for (const uno of passa) {

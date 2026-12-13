@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-QXL5DPQZ.js";
+} from "./chunk-CIB3GO4W.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -4540,6 +4540,16 @@ async function hydrateRemote(options = {}) {
     state3.hydrating = false;
   }
 }
+function scritturaCheCiRiguarda(chiave, istanza = root.__DASHBOARDMODERN_STORAGE_NS__) {
+  if (chiave === null || chiave === void 0) return true;
+  let nome = String(chiave);
+  const spazio = istanza ? `cd_${istanza}_` : "";
+  if (spazio) {
+    if (!nome.startsWith(spazio)) return false;
+    nome = nome.slice(spazio.length);
+  }
+  return nome === PERSIST_META_KEY || CONFIG_KEYS.includes(nome);
+}
 function scheduleRemoteRefresh(delay = 0) {
   if (state3.resetting || !hostedBridge()) return;
   if (root.document?.visibilityState === "hidden") return;
@@ -4738,7 +4748,9 @@ function installConfigPersistenceSection() {
   root.addEventListener?.("dashboardmodern:store-user-write", () => markPending());
   root.addEventListener?.("focus", () => scheduleRemoteRefresh(40));
   root.addEventListener?.("pageshow", () => scheduleRemoteRefresh(40));
-  root.addEventListener?.("storage", () => scheduleRemoteRefresh(40));
+  root.addEventListener?.("storage", (evento) => {
+    if (scritturaCheCiRiguarda(evento?.key)) scheduleRemoteRefresh(40);
+  });
   root.document?.addEventListener?.("visibilitychange", () => {
     if (root.document?.visibilityState === "visible") scheduleRemoteRefresh(40);
   });

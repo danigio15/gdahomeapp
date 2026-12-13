@@ -151,9 +151,15 @@ async function alzaLaCatena({ licenza = "spente", ritardo = 0, muro = null } = {
    * `ritardo` ms. E' quello che si vede da dentro l'add-on quando Home
    * Assistant o il Supervisor sono carichi. */
   const tutte = new Set();
+  /* I fili aperti verso Home Assistant: le connessioni che chiedono di
+   * diventare un WebSocket. Le domande HTTP del ponte non contano. */
+  const fili = [];
   const lenta = createNetServer((dentro) => {
     tutte.add(dentro);
     dentro.pause();
+    dentro.once("data", (pezzo) => {
+      if (/^upgrade:\s*websocket/im.test(pezzo.toString("latin1"))) fili.push(Date.now());
+    });
     setTimeout(
       () => {
         const fuori = connect(portaVeraDellaCasa, "127.0.0.1", () => {
@@ -336,6 +342,7 @@ async function alzaLaCatena({ licenza = "spente", ritardo = 0, muro = null } = {
     indirizzo: `http://127.0.0.1:${front.address().port}/`,
     campanella,
     prese,
+    fili,
     async abbassa() {
       for (const una of spegni) {
         try {
@@ -420,6 +427,98 @@ test("«salone» a muro, Premium, su una casa lenta: pronta, con le luci, e la l
       document.querySelector(`#dm-muro .mu-carta[data-mu-entita="${id}"]`).click();
     }, FARETTI);
     await expect.poll(statoDeiFaretti, { timeout: 15_000 }).toBe("Spenta");
+    expect(catena.campanella).toEqual([]);
+  } finally {
+    await contesto.close();
+    await catena.abbassa();
+  }
+});
+
+/* «Controlla da dove arrivano quelle riconnessioni continue.»
+ *
+ * Una plancia lasciata aperta dentro Home Assistant, con un'altra scheda
+ * aperta accanto. Due cose facevano la fila di fili verso la casa:
+ *
+ *  - il browser avvisa ogni documento quando un altro, sullo stesso indirizzo,
+ *    scrive nella memoria locale, e la plancia a ogni avviso rileggeva la
+ *    configurazione su una presa nuova — per QUALUNQUE chiave, anche quelle
+ *    di Home Assistant;
+ *  - per ogni presa il ponte apriva un filo verso Home Assistant, anche quando
+ *    la presa faceva una domanda sola e a rispondere era il ponte.
+ *
+ * Qui gira la catena vera e si contano le due cose: le prese che la pagina
+ * apre, e i fili che arrivano a Home Assistant. */
+test("una plancia aperta dentro Home Assistant non riapre fili verso la casa per niente", async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "la catena vera si prova su un browser solo");
+  test.setTimeout(180_000);
+  const catena = await alzaLaCatena();
+  const contesto = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const aperte = [];
+  try {
+    const pagina = await contesto.newPage();
+    pagina.on("websocket", (presa) => aperte.push(presa.url()));
+    await pagina.goto(catena.indirizzo);
+    await expect.poll(() => Boolean(laPlancia(pagina)), { timeout: 30_000 }).toBe(true);
+    const spazio = () =>
+      laPlancia(pagina)
+        ?.evaluate(() => String(window.__DASHBOARDMODERN_STORAGE_NS__ || ""))
+        .catch(() => "") ?? "";
+    await expect.poll(spazio, { timeout: 30_000 }).not.toBe("");
+    const istanza = await spazio();
+
+    /* Si aspetta che l'avvio abbia finito di aprire le sue prese. */
+    let prima = -1;
+    await expect
+      .poll(
+        async () => {
+          const adesso = aperte.length + catena.fili.length;
+          const ferma = adesso === prima && aperte.length >= 2;
+          prima = adesso;
+          return ferma;
+        },
+        { timeout: 60_000, intervals: [4000] },
+      )
+      .toBe(true);
+    const preseAllAvvio = aperte.length;
+    const filiAllAvvio = catena.fili.length;
+
+    /* Un'altra scheda, sullo stesso indirizzo, scrive nella memoria locale
+     * quello che non e' la configurazione di questa plancia: Home Assistant
+     * il suo tema, un'altra plancia la sua configurazione, questa stessa
+     * plancia (in un'altra scheda) la strada di una telecamera. */
+    const altra = await contesto.newPage();
+    await altra.goto(`${catena.indirizzo}local/gdahome/apri.html?nessuno`).catch(() => {});
+    for (let giro = 0; giro < 5; giro += 1) {
+      await altra.evaluate(
+        ({ chi, quando }) => {
+          localStorage.setItem("selectedTheme", `{"giro":${quando}}`);
+          localStorage.setItem("cd_un_altra_plancia_cd_cameras", `[${quando}]`);
+          localStorage.setItem(`cd_${chi}_cd_cam_strade`, `{"giro":${quando}}`);
+        },
+        { chi: istanza, quando: giro },
+      );
+      await attendi(1500);
+    }
+    expect(
+      aperte.length - preseAllAvvio,
+      "nessuna presa nuova per scritture che non la riguardano",
+    ).toBe(0);
+    expect(catena.fili.length - filiAllAvvio, "e nessun filo nuovo verso Home Assistant").toBe(0);
+
+    /* Quando serve davvero — chi torna sulla scheda — la configurazione si
+     * rilegge: una presa. Ma la domanda e' per il ponte, e a Home Assistant
+     * non arriva nessun filo. */
+    await laPlancia(pagina).evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect.poll(() => aperte.length - preseAllAvvio, { timeout: 10_000 }).toBe(1);
+    await attendi(1500);
+    expect(
+      catena.fili.length - filiAllAvvio,
+      "una lettura della configurazione non apre un filo",
+    ).toBe(0);
+
+    /* E la plancia e' viva: la casa le parla ancora sulla presa di sempre. */
     expect(catena.campanella).toEqual([]);
   } finally {
     await contesto.close();
