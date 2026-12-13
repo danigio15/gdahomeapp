@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-2VH6IO5G.js";
+} from "./chunk-AUBEFKZX.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -84,7 +84,7 @@ import {
   temperatureEntries,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-OPTO5F5K.js";
+} from "./chunk-4MWLYZTE.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -41130,7 +41130,7 @@ function misura2(nodo, muro) {
   if (dentro2.style.height !== alto) dentro2.style.height = alto;
 }
 var GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-minime"];
-var linguette2 = { chiave: "", gradino: "", minimo: "", strettissima: false };
+var linguette2 = { chiave: "", gradino: "", minimo: "", strettissima: false, misura: null };
 var MISURE_DELLE_LINGUETTE = /* @__PURE__ */ new Map();
 var MISURE_TENUTE = 32;
 function larghezzaDelTesto(nodo) {
@@ -41175,6 +41175,43 @@ function sporge(testa2) {
   }
   return false;
 }
+var SCALA_DEL_TITOLO = 0.5;
+function postoDelTitolo(titolo, nome, fila2) {
+  const nomi2 = [...fila2.querySelectorAll("button[aria-label]")].map((b2) => b2.getAttribute("aria-label") || "");
+  if (!nomi2.length) nomi2.push(nome.textContent || "");
+  const prova2 = doc.createElement("div");
+  prova2.setAttribute("aria-hidden", "true");
+  prova2.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;left:0;top:0";
+  titolo.appendChild(prova2);
+  let largo = 0;
+  let corto = Infinity;
+  try {
+    for (const testo3 of nomi2) {
+      prova2.className = `mu-tit${titoloLungo(testo3)}`;
+      prova2.textContent = testo3;
+      const massimo = Number.parseFloat(getComputedStyle(prova2).maxWidth);
+      const intero3 = larghezzaDelTesto(prova2);
+      const pieno = Number.isFinite(massimo) ? Math.min(intero3, massimo) : intero3;
+      largo = Math.max(largo, pieno);
+      corto = Math.min(corto, pieno);
+    }
+  } finally {
+    prova2.remove();
+  }
+  if (!Number.isFinite(corto)) corto = 0;
+  return Math.ceil(Math.max(corto, largo * SCALA_DEL_TITOLO));
+}
+function nomeCheCiSta(nome) {
+  nome.style.removeProperty("font-size");
+  const posto = nome.clientWidth;
+  const serve = larghezzaDelTesto(nome);
+  if (!(posto > 0) || serve <= posto + 0.5) return "";
+  const grande = Number.parseFloat(getComputedStyle(nome).fontSize);
+  if (!Number.isFinite(grande) || grande <= 0) return "";
+  const px = `${Math.floor(grande * Math.max(SCALA_DEL_TITOLO, posto / serve) * 10) / 10}px`;
+  nome.style.setProperty("font-size", px);
+  return px;
+}
 function adattaLeLinguette(nodo) {
   const fila2 = nodo.querySelector(".mu-testa .mu-pagine");
   if (!fila2) return;
@@ -41188,59 +41225,84 @@ function adattaLeLinguette(nodo) {
     nodo.dataset.verso,
     doc.fonts?.status,
     testa2.className.replace(/\bmu-strett(?:issim)?a\b/g, "").trim(),
-    (testa2.textContent || "").replace(/\d/g, "0"),
-    fila2.childElementCount
+    [...fila2.querySelectorAll("button")].map((b2) => b2.getAttribute("aria-label") || "").join("")
   ].join("|");
-  const ricordata = chiave === linguette2.chiave ? linguette2 : MISURE_DELLE_LINGUETTE.get(chiave);
-  if (ricordata) {
-    linguette2.chiave = chiave;
-    linguette2.minimo = ricordata.minimo;
-    linguette2.gradino = ricordata.gradino;
-    if (titolo && linguette2.minimo) titolo.style.setProperty("--mu-tit-min", linguette2.minimo);
-    for (const g of GRADINI_DELLE_LINGUETTE)
-      if (g) classeSeCambia(fila2, g, g === linguette2.gradino);
-    classeSeCambia(testa2, "mu-stretta", linguette2.gradino === "mu-minime");
-    classeSeCambia(testa2, "mu-strettissima", Boolean(ricordata.strettissima));
-    linguette2.strettissima = Boolean(ricordata.strettissima);
-    tieniInVistaLaLinguetta(testa2, fila2);
-    return;
-  }
-  linguette2.minimo = "";
+  const testo3 = (testa2.textContent || "").replace(/\d/g, "0");
   const tienIlNome = () => {
     if (!nome) return;
-    const massimo = Number.parseFloat(getComputedStyle(nome).maxWidth);
-    const testo3 = larghezzaDelTesto(nome);
-    const pieno = Number.isFinite(massimo) ? Math.min(testo3, massimo) : testo3;
-    linguette2.minimo = `${Math.ceil(pieno)}px`;
+    nome.style.removeProperty("font-size");
+    linguette2.minimo = `${postoDelTitolo(titolo, nome, fila2)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette2.minimo);
   };
-  classeSeCambia(testa2, "mu-strettissima", false);
-  tienIlNome();
-  linguette2.chiave = chiave;
-  for (const gradino of GRADINI_DELLE_LINGUETTE) {
-    fila2.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
-    if (gradino) fila2.classList.add(gradino);
-    const stretta = gradino === "mu-minime";
-    const cambia = stretta !== testa2.classList.contains("mu-stretta");
-    classeSeCambia(testa2, "mu-stretta", stretta);
-    if (cambia) tienIlNome();
-    linguette2.gradino = gradino;
-    if (!sporge(testa2)) break;
-  }
-  linguette2.strettissima = linguette2.gradino === "mu-minime" && sporge(testa2);
-  if (linguette2.strettissima) {
-    classeSeCambia(testa2, "mu-strettissima", true);
+  const metti = (misura4) => {
+    linguette2.chiave = chiave;
+    linguette2.minimo = misura4.minimo;
+    linguette2.gradino = misura4.gradino;
+    linguette2.strettissima = Boolean(misura4.strettissima);
+    if (titolo && misura4.minimo) titolo.style.setProperty("--mu-tit-min", misura4.minimo);
+    for (const g of GRADINI_DELLE_LINGUETTE) if (g) classeSeCambia(fila2, g, g === misura4.gradino);
+    classeSeCambia(testa2, "mu-stretta", misura4.gradino === "mu-minime");
+    classeSeCambia(testa2, "mu-strettissima", linguette2.strettissima);
+  };
+  const scendiDa = (da) => {
+    for (const gradino of GRADINI_DELLE_LINGUETTE.slice(da)) {
+      fila2.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
+      if (gradino) fila2.classList.add(gradino);
+      const stretta = gradino === "mu-minime";
+      const cambia = stretta !== testa2.classList.contains("mu-stretta");
+      classeSeCambia(testa2, "mu-stretta", stretta);
+      if (cambia) tienIlNome();
+      linguette2.gradino = gradino;
+      if (!sporge(testa2)) break;
+    }
+    linguette2.strettissima = linguette2.gradino === "mu-minime" && sporge(testa2);
+    if (linguette2.strettissima) {
+      classeSeCambia(testa2, "mu-strettissima", true);
+      tienIlNome();
+    }
+  };
+  let misura3 = chiave === linguette2.chiave && linguette2.misura ? linguette2.misura : MISURE_DELLE_LINGUETTE.get(chiave);
+  if (misura3) {
+    metti(misura3);
+    const giaVista = misura3.nomi.get(testo3);
+    if (giaVista !== void 0) {
+      if (nome) {
+        if (giaVista) nome.style.setProperty("font-size", giaVista);
+        else nome.style.removeProperty("font-size");
+      }
+      linguette2.misura = misura3;
+      tieniInVistaLaLinguetta(testa2, fila2);
+      return;
+    }
+    if (nome) nome.style.removeProperty("font-size");
+    if (!linguette2.strettissima && sporge(testa2)) {
+      scendiDa(Math.max(0, GRADINI_DELLE_LINGUETTE.indexOf(misura3.gradino)));
+      misura3 = { ...misura3, gradino: linguette2.gradino, strettissima: linguette2.strettissima, minimo: linguette2.minimo };
+    }
+  } else {
+    linguette2.minimo = "";
+    classeSeCambia(testa2, "mu-strettissima", false);
     tienIlNome();
-  }
-  tieniInVistaLaLinguetta(testa2, fila2);
-  if (doc.fonts?.status !== "loading") {
-    if (MISURE_DELLE_LINGUETTE.size >= MISURE_TENUTE)
-      MISURE_DELLE_LINGUETTE.delete(MISURE_DELLE_LINGUETTE.keys().next().value);
-    MISURE_DELLE_LINGUETTE.set(chiave, {
+    scendiDa(0);
+    misura3 = {
       minimo: linguette2.minimo,
       gradino: linguette2.gradino,
-      strettissima: linguette2.strettissima
-    });
+      strettissima: linguette2.strettissima,
+      nomi: /* @__PURE__ */ new Map()
+    };
+  }
+  linguette2.chiave = chiave;
+  const nomePx = nome ? nomeCheCiSta(nome) : "";
+  misura3.nomi = new Map(misura3.nomi);
+  if (misura3.nomi.size >= MISURE_TENUTE) misura3.nomi.delete(misura3.nomi.keys().next().value);
+  misura3.nomi.set(testo3, nomePx);
+  linguette2.misura = misura3;
+  tieniInVistaLaLinguetta(testa2, fila2);
+  if (doc.fonts?.status !== "loading") {
+    MISURE_DELLE_LINGUETTE.delete(chiave);
+    if (MISURE_DELLE_LINGUETTE.size >= MISURE_TENUTE)
+      MISURE_DELLE_LINGUETTE.delete(MISURE_DELLE_LINGUETTE.keys().next().value);
+    MISURE_DELLE_LINGUETTE.set(chiave, misura3);
   }
 }
 function disegna2() {
@@ -42999,7 +43061,7 @@ ${MURO} .mu-ora{margin-left:auto;display:flex;align-items:center;gap:22px;text-a
    interrompa a meta', niente menu del tocco lungo. */
 ${MURO} .mu-ora{touch-action:none;-webkit-touch-callout:none}
 ${MURO} .mu-pagine+.mu-ora{margin-left:24px}
-${MURO} .mu-testa>.mu-titolo{flex:0 1 auto;min-width:var(--mu-tit-min,0)}
+${MURO} .mu-testa>.mu-titolo{flex:0 1000 auto;min-width:var(--mu-tit-min,0)}
 ${MURO} .mu-testa>.mu-titolo .mu-sot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-h{font-family:Oswald,Inter,sans-serif;font-weight:500;font-size:58px;line-height:.9}
 ${MURO} .mu-d{font-size:12px;font-weight:900;letter-spacing:.11em;color:var(--text-dim);margin-top:6px}
@@ -44454,15 +44516,14 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
 #${ID}[data-leggero="1"] .mu-mp-arte{box-shadow:none}
 #${ID}[data-leggero="1"] .mu-velo{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,8,15,.8)}
 #${ID}[data-leggero="1"] *,#${ID}[data-leggero="1"] *::before,#${ID}[data-leggero="1"] *::after{transition:none!important}
-/* I trattini del flusso sul pannello leggero stanno fermi da subito. Con la
- * «Plancia leggera» dell'app facevano gia' un giro solo e poi si fermavano
- * (\`animation-iteration-count:1\`), ma quel giro muove lo
- * \`stroke-dashoffset\`, che il compositore non sa animare: a ogni ingresso
- * nella pagina Energia erano un centinaio di quadri dipinti dal filo
- * principale in due secondi (misurato: 105 quadri contro 3). Fermi sono
- * come restavano dopo il giro. E senza trattini che corrono l'SVG non ha
- * piu' bisogno di uno strato suo. */
-#${ID}[data-leggero="1"] .mu-fl-scia{animation:none}
+/* I trattini del flusso sul pannello leggero corrono a scatti. Il loro giro
+ * muove lo \`stroke-dashoffset\`, che il compositore non sa animare: a sessanta
+ * quadri al secondo erano un centinaio di quadri dipinti dal filo principale
+ * in due secondi (misurato: 105 contro 3), e per questo stavano fermi. Ma
+ * fermi non dicono da dove va l'energia: «in Energia sul pannello non ci sono
+ * animazioni». A scatti — sei per giro — il verso si vede e i quadri dipinti
+ * sono una decina al secondo. L'SVG non ha bisogno di uno strato suo. */
+#${ID}[data-leggero="1"] .mu-fl-scia{animation-timing-function:steps(6,end)}
 #${ID}[data-leggero="1"] .mu-fl-svg{will-change:auto}
 /* «Sistema ancora i testi... non entrano, esce il ...», sul 4 pollici a
  * densita' bassa: i nomi delle schede erano tagliati coi puntini, e l'Oswald

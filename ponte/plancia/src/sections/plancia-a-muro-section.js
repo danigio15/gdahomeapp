@@ -6505,7 +6505,7 @@ const GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-min
  * un pezzo grosso di ogni ridisegno, e a ogni giro — l'ora che cambia, una
  * luce — la testa e' la stessa di prima. Se lo e', si rimette quello che si
  * era misurato, senza chiedere niente al browser. */
-const linguette = { chiave: "", gradino: "", minimo: "", strettissima: false };
+const linguette = { chiave: "", gradino: "", minimo: "", strettissima: false, misura: null };
 /* Le misure gia' fatte, una per testa: pagina, schermo, caratteri. Ogni
  * cambio di pagina cambia il titolo, e con la chiave sola di prima ogni
  * tocco su una linguetta rimisurava tutto da capo — titolo, gradini, e a ogni
@@ -6581,18 +6581,71 @@ function sporge(testa) {
   }
   return false;
 }
+/* Le linguette uguali su tutte le pagine.
+ *
+ * «Se clicco su Energia si tolgono i nomi delle altre card e cambia il
+ * layout.» Il titolo si teneva tutto il suo nome, e le linguette avevano il
+ * posto che restava: «ENERGIA» e' piu' largo di «LUCI», e sul pannello da
+ * dieci pollici bastava per farle passare dai nomi al solo nome dell'aperta.
+ * Ogni tocco su una linguetta cambiava la fila intera.
+ *
+ * Adesso il posto del titolo e' lo stesso su ogni pagina: quello del nome piu'
+ * corto fra tutte — le linguette hanno lo spazio che avevano sulla pagina
+ * migliore — ma mai meno di quanto serve al piu' lungo a mezzo carattere
+ * (`SCALA_DEL_TITOLO`). Le linguette si misurano contro quel posto, e quindi
+ * sono le stesse ovunque; il nome che non ci sta intero rimpicciolisce il
+ * carattere invece di finire coi puntini. */
+const SCALA_DEL_TITOLO = 0.5;
+
+function postoDelTitolo(titolo, nome, fila) {
+  const nomi = [...fila.querySelectorAll("button[aria-label]")].map((b) => b.getAttribute("aria-label") || "");
+  if (!nomi.length) nomi.push(nome.textContent || "");
+  const prova = doc.createElement("div");
+  prova.setAttribute("aria-hidden", "true");
+  prova.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;left:0;top:0";
+  titolo.appendChild(prova);
+  let largo = 0;
+  let corto = Infinity;
+  try {
+    for (const testo of nomi) {
+      prova.className = `mu-tit${titoloLungo(testo)}`;
+      prova.textContent = testo;
+      const massimo = Number.parseFloat(getComputedStyle(prova).maxWidth);
+      const intero = larghezzaDelTesto(prova);
+      const pieno = Number.isFinite(massimo) ? Math.min(intero, massimo) : intero;
+      largo = Math.max(largo, pieno);
+      corto = Math.min(corto, pieno);
+    }
+  } finally {
+    prova.remove();
+  }
+  if (!Number.isFinite(corto)) corto = 0;
+  return Math.ceil(Math.max(corto, largo * SCALA_DEL_TITOLO));
+}
+
+/* Il nome che non ci sta intero nel suo posto rimpicciolisce, fino alla
+ * scala del posto. Torna la grandezza scelta, in pixel, o "" se va bene com'e'. */
+function nomeCheCiSta(nome) {
+  nome.style.removeProperty("font-size");
+  const posto = nome.clientWidth;
+  const serve = larghezzaDelTesto(nome);
+  if (!(posto > 0) || serve <= posto + 0.5) return "";
+  const grande = Number.parseFloat(getComputedStyle(nome).fontSize);
+  if (!Number.isFinite(grande) || grande <= 0) return "";
+  const px = `${Math.floor(grande * Math.max(SCALA_DEL_TITOLO, posto / serve) * 10) / 10}px`;
+  nome.style.setProperty("font-size", px);
+  return px;
+}
+
 function adattaLeLinguette(nodo) {
   const fila = nodo.querySelector(".mu-testa .mu-pagine");
   if (!fila) return;
   const testa = fila.parentElement;
-  /* Il titolo cede la riga sotto («LUCI · CLIMA · TAPPARE…») prima che le
-   * linguette perdano i nomi; il nome della pagina invece resta intero. */
   const titolo = testa.querySelector(".mu-titolo");
   const nome = titolo?.querySelector(".mu-tit");
-  /* Nella chiave le cifre contano tutte uguali: l'ora e i gradi in alto
-   * cambiano ogni minuto, la larghezza quasi mai. E senza la classe che la
-   * misura stessa mette, perche' la stessa testa abbia sempre la stessa
-   * chiave. */
+  /* La chiave e' lo schermo, non la pagina: lo schermo, i caratteri, la testa
+   * senza le classi che la misura stessa mette, e i nomi di tutte le pagine.
+   * La pagina aperta non c'entra: le linguette sono le stesse su tutte. */
   const chiave = [
     root.innerWidth,
     root.innerHeight,
@@ -6600,73 +6653,101 @@ function adattaLeLinguette(nodo) {
     nodo.dataset.verso,
     doc.fonts?.status,
     testa.className.replace(/\bmu-strett(?:issim)?a\b/g, "").trim(),
-    (testa.textContent || "").replace(/\d/g, "0"),
-    fila.childElementCount,
+    [...fila.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") || "").join("\u0001"),
   ].join("|");
-  const ricordata = chiave === linguette.chiave ? linguette : MISURE_DELLE_LINGUETTE.get(chiave);
-  if (ricordata) {
-    linguette.chiave = chiave;
-    linguette.minimo = ricordata.minimo;
-    linguette.gradino = ricordata.gradino;
-    if (titolo && linguette.minimo) titolo.style.setProperty("--mu-tit-min", linguette.minimo);
-    for (const g of GRADINI_DELLE_LINGUETTE)
-      if (g) classeSeCambia(fila, g, g === linguette.gradino);
-    classeSeCambia(testa, "mu-stretta", linguette.gradino === "mu-minime");
-    classeSeCambia(testa, "mu-strettissima", Boolean(ricordata.strettissima));
-    linguette.strettissima = Boolean(ricordata.strettissima);
-    tieniInVistaLaLinguetta(testa, fila);
-    return;
-  }
-  linguette.minimo = "";
-  /* Il posto del nome e' quello del suo testo intero, misurato col carattere
-   * che ha adesso: la testa stretta lo rimpicciolisce, e un minimo preso
-   * prima restava piu' largo del nome di una quindicina di pixel — quelli che
-   * sul NSPanel spingevano l'ora fuori dalla testa. */
+  /* Il resto della testa — titolo, sottotitolo, gradi, ora — cambia da una
+   * pagina all'altra. Le cifre contano tutte uguali: l'ora cambia ogni minuto,
+   * le larghezze quasi mai. */
+  const testo = (testa.textContent || "").replace(/\d/g, "0");
   const tienIlNome = () => {
     if (!nome) return;
-    const massimo = Number.parseFloat(getComputedStyle(nome).maxWidth);
-    const testo = larghezzaDelTesto(nome);
-    const pieno = Number.isFinite(massimo) ? Math.min(testo, massimo) : testo;
-    linguette.minimo = `${Math.ceil(pieno)}px`;
+    nome.style.removeProperty("font-size");
+    linguette.minimo = `${postoDelTitolo(titolo, nome, fila)}px`;
     titolo.style.setProperty("--mu-tit-min", linguette.minimo);
   };
-  classeSeCambia(testa, "mu-strettissima", false);
-  tienIlNome();
-  linguette.chiave = chiave;
-  for (const gradino of GRADINI_DELLE_LINGUETTE) {
-    fila.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
-    if (gradino) fila.classList.add(gradino);
-    /* All'ultimo gradino si stringono anche gli spazi della testa. */
-    const stretta = gradino === "mu-minime";
-    const cambia = stretta !== testa.classList.contains("mu-stretta");
-    classeSeCambia(testa, "mu-stretta", stretta);
-    if (cambia) tienIlNome();
-    linguette.gradino = gradino;
-    if (!sporge(testa)) break;
-  }
-  /* L'ultimo gradino, quando nemmeno le sole icone ci stanno: sul NSPanel da
-   * 4 pollici, con quattro pagine e un nome lungo («Soggiorno»), l'ora usciva
-   * dalla testa — «18:3» — e la testa, piu' larga di se', scorreva di lato a
-   * ogni tocco su una linguetta: il ☰ e il titolo sparivano a sinistra. Qui si
-   * stringono le linguette, e se non basta scorrono loro sole:
-   * il nome della pagina e l'ora restano interi. */
-  linguette.strettissima =
-    linguette.gradino === "mu-minime" && sporge(testa);
-  if (linguette.strettissima) {
-    classeSeCambia(testa, "mu-strettissima", true);
+  const metti = (misura) => {
+    linguette.chiave = chiave;
+    linguette.minimo = misura.minimo;
+    linguette.gradino = misura.gradino;
+    linguette.strettissima = Boolean(misura.strettissima);
+    if (titolo && misura.minimo) titolo.style.setProperty("--mu-tit-min", misura.minimo);
+    for (const g of GRADINI_DELLE_LINGUETTE) if (g) classeSeCambia(fila, g, g === misura.gradino);
+    classeSeCambia(testa, "mu-stretta", misura.gradino === "mu-minime");
+    classeSeCambia(testa, "mu-strettissima", linguette.strettissima);
+  };
+  /* Si prova dal gradino `da` in giu' e ci si ferma al primo che ci sta. */
+  const scendiDa = (da) => {
+    for (const gradino of GRADINI_DELLE_LINGUETTE.slice(da)) {
+      fila.classList.remove(...GRADINI_DELLE_LINGUETTE.filter(Boolean));
+      if (gradino) fila.classList.add(gradino);
+      /* All'ultimo gradino si stringono anche gli spazi della testa. */
+      const stretta = gradino === "mu-minime";
+      const cambia = stretta !== testa.classList.contains("mu-stretta");
+      classeSeCambia(testa, "mu-stretta", stretta);
+      if (cambia) tienIlNome();
+      linguette.gradino = gradino;
+      if (!sporge(testa)) break;
+    }
+    /* L'ultimo gradino, quando nemmeno le sole icone ci stanno: sul NSPanel
+     * da 4 pollici, con quattro pagine e un nome lungo («Soggiorno»), l'ora
+     * usciva dalla testa — «18:3» — e la testa, piu' larga di se', scorreva
+     * di lato a ogni tocco su una linguetta: il ☰ e il titolo sparivano a
+     * sinistra. Qui si stringono le linguette, e se non basta scorrono loro
+     * sole: il nome della pagina e l'ora restano interi. */
+    linguette.strettissima = linguette.gradino === "mu-minime" && sporge(testa);
+    if (linguette.strettissima) {
+      classeSeCambia(testa, "mu-strettissima", true);
+      tienIlNome();
+    }
+  };
+  let misura = chiave === linguette.chiave && linguette.misura ? linguette.misura : MISURE_DELLE_LINGUETTE.get(chiave);
+  if (misura) {
+    metti(misura);
+    const giaVista = misura.nomi.get(testo);
+    if (giaVista !== undefined) {
+      if (nome) {
+        if (giaVista) nome.style.setProperty("font-size", giaVista);
+        else nome.style.removeProperty("font-size");
+      }
+      linguette.misura = misura;
+      tieniInVistaLaLinguetta(testa, fila);
+      return;
+    }
+    /* Una pagina mai vista su questo schermo: le linguette restano quelle di
+     * prima, a meno che qui non ci stiano proprio — allora si stringono, e da
+     * li' in poi restano strette su tutte le pagine. Mai il contrario: tornare
+     * larghe e' la fila che cambia a ogni tocco. */
+    if (nome) nome.style.removeProperty("font-size");
+    if (!linguette.strettissima && sporge(testa)) {
+      scendiDa(Math.max(0, GRADINI_DELLE_LINGUETTE.indexOf(misura.gradino)));
+      misura = { ...misura, gradino: linguette.gradino, strettissima: linguette.strettissima, minimo: linguette.minimo };
+    }
+  } else {
+    linguette.minimo = "";
+    classeSeCambia(testa, "mu-strettissima", false);
     tienIlNome();
+    scendiDa(0);
+    misura = {
+      minimo: linguette.minimo,
+      gradino: linguette.gradino,
+      strettissima: linguette.strettissima,
+      nomi: new Map(),
+    };
   }
+  linguette.chiave = chiave;
+  const nomePx = nome ? nomeCheCiSta(nome) : "";
+  misura.nomi = new Map(misura.nomi);
+  if (misura.nomi.size >= MISURE_TENUTE) misura.nomi.delete(misura.nomi.keys().next().value);
+  misura.nomi.set(testo, nomePx);
+  linguette.misura = misura;
   tieniInVistaLaLinguetta(testa, fila);
   /* Si ricorda solo una misura fatta coi caratteri gia' arrivati: con quelli
    * di riserva le larghezze sono altre. */
   if (doc.fonts?.status !== "loading") {
+    MISURE_DELLE_LINGUETTE.delete(chiave);
     if (MISURE_DELLE_LINGUETTE.size >= MISURE_TENUTE)
       MISURE_DELLE_LINGUETTE.delete(MISURE_DELLE_LINGUETTE.keys().next().value);
-    MISURE_DELLE_LINGUETTE.set(chiave, {
-      minimo: linguette.minimo,
-      gradino: linguette.gradino,
-      strettissima: linguette.strettissima,
-    });
+    MISURE_DELLE_LINGUETTE.set(chiave, misura);
   }
 }
 
@@ -8921,7 +9002,7 @@ ${MURO} .mu-ora{margin-left:auto;display:flex;align-items:center;gap:22px;text-a
    interrompa a meta', niente menu del tocco lungo. */
 ${MURO} .mu-ora{touch-action:none;-webkit-touch-callout:none}
 ${MURO} .mu-pagine+.mu-ora{margin-left:24px}
-${MURO} .mu-testa>.mu-titolo{flex:0 1 auto;min-width:var(--mu-tit-min,0)}
+${MURO} .mu-testa>.mu-titolo{flex:0 1000 auto;min-width:var(--mu-tit-min,0)}
 ${MURO} .mu-testa>.mu-titolo .mu-sot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-h{font-family:Oswald,Inter,sans-serif;font-weight:500;font-size:58px;line-height:.9}
 ${MURO} .mu-d{font-size:12px;font-weight:900;letter-spacing:.11em;color:var(--text-dim);margin-top:6px}
@@ -10376,15 +10457,14 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
 #${ID}[data-leggero="1"] .mu-mp-arte{box-shadow:none}
 #${ID}[data-leggero="1"] .mu-velo{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(5,8,15,.8)}
 #${ID}[data-leggero="1"] *,#${ID}[data-leggero="1"] *::before,#${ID}[data-leggero="1"] *::after{transition:none!important}
-/* I trattini del flusso sul pannello leggero stanno fermi da subito. Con la
- * «Plancia leggera» dell'app facevano gia' un giro solo e poi si fermavano
- * (\`animation-iteration-count:1\`), ma quel giro muove lo
- * \`stroke-dashoffset\`, che il compositore non sa animare: a ogni ingresso
- * nella pagina Energia erano un centinaio di quadri dipinti dal filo
- * principale in due secondi (misurato: 105 quadri contro 3). Fermi sono
- * come restavano dopo il giro. E senza trattini che corrono l'SVG non ha
- * piu' bisogno di uno strato suo. */
-#${ID}[data-leggero="1"] .mu-fl-scia{animation:none}
+/* I trattini del flusso sul pannello leggero corrono a scatti. Il loro giro
+ * muove lo \`stroke-dashoffset\`, che il compositore non sa animare: a sessanta
+ * quadri al secondo erano un centinaio di quadri dipinti dal filo principale
+ * in due secondi (misurato: 105 contro 3), e per questo stavano fermi. Ma
+ * fermi non dicono da dove va l'energia: «in Energia sul pannello non ci sono
+ * animazioni». A scatti — sei per giro — il verso si vede e i quadri dipinti
+ * sono una decina al secondo. L'SVG non ha bisogno di uno strato suo. */
+#${ID}[data-leggero="1"] .mu-fl-scia{animation-timing-function:steps(6,end)}
 #${ID}[data-leggero="1"] .mu-fl-svg{will-change:auto}
 /* «Sistema ancora i testi... non entrano, esce il ...», sul 4 pollici a
  * densita' bassa: i nomi delle schede erano tagliati coi puntini, e l'Oswald
