@@ -259,7 +259,15 @@ export function installReportTendinaDispositiviSection() {
     "dashboardmodern:persistence-restored",
   ])
     root.addEventListener?.(evento, vestiIlSelettore);
-  doc.addEventListener("click", () => root.queueMicrotask?.(vestiIlSelettore), true);
+  /* Un tocco sul pannello a muro non cambia la tendina del Report. */
+  doc.addEventListener(
+    "click",
+    (evento) => {
+      if (evento?.target?.closest?.("#dm-muro")) return;
+      root.queueMicrotask?.(vestiIlSelettore);
+    },
+    true,
+  );
   return true;
 }
 

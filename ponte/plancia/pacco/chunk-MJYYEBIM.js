@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-6YJ3B3PV.js";
+} from "./chunk-QXL5DPQZ.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -1001,6 +1001,12 @@ if (doc?.readyState === "loading")
 else senzaCadere(installLightsAlertsSection);
 
 // src/sections/lo-stile-dei-riquadri.js
+var CHI_SI_FA_BIANCO = "div,span,b,strong,label,p,h1,h2,h3,h4,em,output";
+var COME_SI_FA_BIANCO = "color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.45)";
+var IL_TESTO_SI_FA_BIANCO = `.dm-rq-fondo :where(${CHI_SI_FA_BIANCO}):not(button *,button,select *,input,[class*="pill"],[class*="pill"] *,[class*="badge"] *,[class*="chip"] *,[class*="flag"],[class*="tag"]){${COME_SI_FA_BIANCO}}`;
+var IL_TESTO_SI_FA_BIANCO_SENZA_ANTENATI = `.dm-rq-fondo{--dm-rq-bianco:1}
+.dm-rq-fondo :is([class*="pill"],[class*="badge"],[class*="chip"]){--dm-rq-bianco:0}
+@container style(--dm-rq-bianco:1){.dm-rq-fondo :where(${CHI_SI_FA_BIANCO}):not(button *,button,select *,input,[class*="pill"],[class*="flag"],[class*="tag"]){${COME_SI_FA_BIANCO}}}`;
 var STILE_DEI_RIQUADRI = `
 .dm-rq{position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;box-sizing:border-box;
   border-radius:22px;background:#0b1220;color:#fff;text-align:left;
@@ -1082,7 +1088,7 @@ button.dm-rq{border:0;padding:0;margin:0;font:inherit;cursor:pointer;-webkit-tap
 /* Il testo si fa bianco; i tasti tengono il loro vestito (e il loro stato,
  * acceso o spento), col vetro dietro perche' si stacchino dalla foto. */
 .dm-rq-fondo{color:#fff}
-.dm-rq-fondo :where(div,span,b,strong,label,p,h1,h2,h3,h4,em,output):not(button *,button,select *,input,[class*="pill"],[class*="pill"] *,[class*="badge"] *,[class*="chip"] *,[class*="flag"],[class*="tag"]){color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+${IL_TESTO_SI_FA_BIANCO}
 .dm-rq-fondo :where(button){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* Le tessere della Home sono un <button>, e la regola qui sopra lascia
  * stare quello che sta dentro i bottoni: il nome e il numero restavano nei
@@ -1237,8 +1243,47 @@ html[data-theme="dark"] .dev-card.on:not(.dm-rq) .dev-pwr{background:rgba(14,165
 #ed-body .dm-rq-card-pannello .dm-rq-riga[data-dm-rq-stato="spenta"] .dm-rq-pollicino{filter:grayscale(1);opacity:.55}
 .dm-rq-card-pannello .dm-rq-sub-titolo{margin:16px 2px 6px;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim,#64748b)}
 `;
+function stileDeiRiquadri({ domandeDiStile = false } = {}) {
+  return domandeDiStile ? STILE_DEI_RIQUADRI.replace(IL_TESTO_SI_FA_BIANCO, IL_TESTO_SI_FA_BIANCO_SENZA_ANTENATI) : STILE_DEI_RIQUADRI;
+}
+var CHIAVE_DELLE_DOMANDE = "dm_rq_domande_di_stile";
+function capisceLeDomandeDiStile(scope = globalThis) {
+  const documento = scope.document;
+  if (!documento?.createElement || typeof scope.getComputedStyle !== "function") return false;
+  const browser = String(scope.navigator?.userAgent || "");
+  try {
+    const saputo = JSON.parse(scope.localStorage?.getItem(CHIAVE_DELLE_DOMANDE) || "null");
+    if (saputo && saputo.browser === browser) return saputo.si === true;
+  } catch (_errore) {
+  }
+  let si = false;
+  try {
+    const prova = documento.createElement("div");
+    prova.setAttribute("aria-hidden", "true");
+    prova.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;--dm-rq-prova:1";
+    const foglio = documento.createElement("style");
+    foglio.textContent = "@container style(--dm-rq-prova:1){.dm-rq-prova-dentro{--dm-rq-prova-esito:1}}";
+    const dentro = documento.createElement("i");
+    dentro.className = "dm-rq-prova-dentro";
+    prova.append(foglio, dentro);
+    (documento.body || documento.documentElement).append(prova);
+    si = scope.getComputedStyle(dentro).getPropertyValue("--dm-rq-prova-esito").trim() === "1";
+    prova.remove();
+  } catch (_errore) {
+    si = false;
+  }
+  try {
+    scope.localStorage?.setItem(CHIAVE_DELLE_DOMANDE, JSON.stringify({ browser, si }));
+  } catch (_errore) {
+  }
+  return si;
+}
 function installaLoStileDeiRiquadri() {
-  return installStyle("dm-riquadri-con-immagine-style", STILE_DEI_RIQUADRI);
+  if (!doc?.head || doc.getElementById("dm-riquadri-con-immagine-style")) return false;
+  return installStyle(
+    "dm-riquadri-con-immagine-style",
+    stileDeiRiquadri({ domandeDiStile: capisceLeDomandeDiStile() })
+  );
 }
 
 // src/core/energy-writer.js
@@ -6894,13 +6939,29 @@ function hostForFrame() {
 function viewportHeightValue(height) {
   return height > 300 ? `${height}px` : "100dvh";
 }
-function updateKioskViewport() {
-  const target = ownerWindow();
-  const viewport = target.visualViewport;
-  const height = Math.max(1, Math.round(viewport?.height || target.innerHeight || 0));
-  const width = Math.max(1, Math.round(viewport?.width || target.innerWidth || 0));
-  doc?.documentElement?.style?.setProperty?.("--dm-ios-kiosk-height", `${height}px`);
-  doc?.documentElement?.style?.setProperty?.("--dm-ios-kiosk-width", `${width}px`);
+function dimenticaLaMisura() {
+  state4.viewport = null;
+}
+function updateKioskViewport(evento) {
+  if (evento) dimenticaLaMisura();
+  let misura = state4.viewport;
+  if (!misura) {
+    const target = ownerWindow();
+    const viewport = target.visualViewport;
+    misura = {
+      height: Math.max(1, Math.round(viewport?.height || target.innerHeight || 0)),
+      width: Math.max(1, Math.round(viewport?.width || target.innerWidth || 0))
+    };
+    state4.viewport = misura;
+  }
+  const { height, width } = misura;
+  const stile = doc?.documentElement?.style;
+  for (const [nome, valore] of [
+    ["--dm-ios-kiosk-height", `${height}px`],
+    ["--dm-ios-kiosk-width", `${width}px`]
+  ]) {
+    if (stile?.getPropertyValue?.(nome) !== valore) stile?.setProperty?.(nome, valore);
+  }
   if (state4.active && state4.kioskHost?.style) {
     const value = viewportHeightValue(height);
     for (const property of ["height", "min-height", "max-height"]) {
@@ -7186,7 +7247,13 @@ function diciAllAppIlChiosco(acceso) {
   } catch (_error) {
   }
 }
-function syncIosKiosk() {
+var ANNUNCI_SENZA_MISURA = /* @__PURE__ */ new Set([
+  "dashboardmodern:legacy-ready",
+  "dashboardmodern:runtime-ready",
+  "dashboardmodern:states-ready"
+]);
+function syncIosKiosk(evento) {
+  if (evento?.type && !ANNUNCI_SENZA_MISURA.has(evento.type)) dimenticaLaMisura();
   bindKioskGesture();
   if (kioskEnabled()) activateIosKiosk();
   else deactivateIosKiosk();
@@ -7279,8 +7346,12 @@ if (!state4.listeners) {
   doc?.addEventListener?.("visibilitychange", syncIosKiosk);
   let misuraFerma = null;
   const allaNuovaMisura = () => {
+    dimenticaLaMisura();
     root.clearTimeout?.(misuraFerma);
-    misuraFerma = root.setTimeout?.(syncIosKiosk, 180);
+    misuraFerma = root.setTimeout?.(() => {
+      dimenticaLaMisura();
+      syncIosKiosk();
+    }, 180);
   };
   for (const vista of new Set([root, parentWindow()].filter(Boolean)))
     vista.addEventListener?.("resize", allaNuovaMisura, { passive: true });

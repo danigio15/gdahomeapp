@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-4H4RSNRN.js";
+} from "../../chunk-BHBFFZFK.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -149,7 +149,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-C5KW5DW6.js";
+} from "../../chunk-PXK6PA7Q.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-H47LSVSV.js";
+} from "../../chunk-GXU36PV7.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-EKP5OGUF.js";
+} from "../../chunk-MJYYEBIM.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-6YJ3B3PV.js";
+} from "../../chunk-QXL5DPQZ.js";
 import {
   pivotKey
 } from "../../chunk-4KXPR2RX.js";
@@ -74723,7 +74723,14 @@ function installReportTendinaDispositiviSection() {
     "dashboardmodern:persistence-restored"
   ])
     root.addEventListener?.(evento, vestiIlSelettore);
-  doc.addEventListener("click", () => root.queueMicrotask?.(vestiIlSelettore), true);
+  doc.addEventListener(
+    "click",
+    (evento) => {
+      if (evento?.target?.closest?.("#dm-muro")) return;
+      root.queueMicrotask?.(vestiIlSelettore);
+    },
+    true
+  );
   return true;
 }
 if (doc?.readyState === "loading") {
@@ -107895,6 +107902,7 @@ function togli4() {
 }
 function prossimoGiro4() {
   if (!state136.aspetto) return;
+  if (!planciaVisibile()) return;
   if (!state136.giro) {
     const passo = root.requestAnimationFrame || ((f) => root.setTimeout(f, 16));
     state136.giro = passo(() => {

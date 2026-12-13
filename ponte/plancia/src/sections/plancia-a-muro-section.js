@@ -1054,16 +1054,18 @@ function testa(pagina, muro) {
   const lato = menuDiLato(muro, state.verso, state.compatto);
   const linguette =
     !lato && muro.pagine.length > 1
-      ? `<div class="mu-pagine" role="tablist">${muro.pagine
+      ? `<div class="mu-pagine${misureNelDisegno().fila}" role="tablist">${muro.pagine
           .map(
             (p, i) =>
               `<button type="button" role="tab" class="${i === state.pagina ? "si" : ""}" style="--acc:${accentoDi(p)}" aria-label="${esc(titoloDi(p))}" data-mu-pagina="${i}" aria-selected="${i === state.pagina}">${disegno(clean(p.disegno) || DISEGNO_DEL_MODELLO[p.modello], 22, `ling-${p.id}`)}<span>${esc(titoloDi(p))}</span></button>`,
           )
           .join("")}</div>`
       : "";
-  return `<div class="mu-carta mu-testa${lato ? " mu-testa-lato" : ""}" style="--acc:${accento}">
+  /* Le misure delle linguette, gia' nel disegno (`misureNelDisegno`). */
+  const mis = misureNelDisegno(titoloDi(pagina));
+  return `<div class="mu-carta mu-testa${lato ? " mu-testa-lato" : ""}${mis.testa}" style="--acc:${accento}">
     ${lato ? "" : tastoDelMenu()}
-    <div class="mu-titolo"><div class="mu-tit${titoloLungo(titoloDi(pagina))}">${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
+    <div class="mu-titolo"${mis.titolo}><div class="mu-tit${titoloLungo(titoloDi(pagina))}"${mis.nome}>${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
     ${rigaNellaTesta(pagina)}${linguette}${tastoDelCitofono()}
     <div class="mu-ora" data-mu-orologio>${chipDelMeteo}<div><div class="mu-h">${esc(o.ora)}</div><div class="mu-d">${esc(o.giorno)}</div></div></div>
   </div>`;
@@ -2752,6 +2754,11 @@ function rigaDellaFinestra() {
   return `<span class="mu-cr-valvola mu-cr-finestra">${FINESTRA_DEL_TASTO}<b>${esc(t("Finestra aperta", "Window open"))}</b></span>`;
 }
 
+/* Il nome scritto sul tasto: quello dell'unita', o della sua stanza. */
+function nomeDelTastoRapido(unita, stanza = stanzaDellUnita(unita)) {
+  return clean(unita.name) || clean(stanza?.name) || nomeDi(clean(unita.entity));
+}
+
 function tastoClimaRapido(unita, modo, valvola = valvolaDelTastoRapido(unita)) {
   const id = clean(unita.entity);
   const {
@@ -2763,7 +2770,7 @@ function tastoClimaRapido(unita, modo, valvola = valvolaDelTastoRapido(unita)) {
     finestra,
   } = comeStaIlTastoRapido(unita, modo);
   const stanza = stanzaDellUnita(unita);
-  const nome = clean(unita.name) || clean(stanza?.name) || nomeDi(id);
+  const nome = nomeDelTastoRapido(unita, stanza);
   const icona = iconaDelTastoRapido(id, unita, stanza, { on, freddo });
   /* «Su clima caldo non si vedono i gradi impostati e quelli della stanza.»
    * In alto a destra quelli impostati, in alto a sinistra, col termometro,
@@ -2836,7 +2843,40 @@ function suggerimentoRapido(modo) {
  * pannello, una volta dopo il disegno, e colonne, righe e misura della carta
  * le calcola il nucleo (`misureDellaGrigliaRapida`) e le scrive in pixel. Il
  * foglio di stile resta solo il primo valore, finche' la misura non c'e'. */
-const grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false, scelta: null };
+const grigliaRapida = {
+  w: 0,
+  h: 0,
+  nomi: [],
+  minimo: 0,
+  chiave: "",
+  valvola: false,
+  scelta: null,
+  /* Le misure gia' fatte, una per griglia (`chiaveDellaGrigliaRapida`). */
+  viste: new Map(),
+};
+/* Una griglia del Clima rapido, senza le sue misure: lo schermo, quante
+ * stanze, i loro nomi, la valvola, la griglia scelta.
+ *
+ * «Lenti anche nelle sotto schede, tipo clima, da freddo a caldo.» Freddo e
+ * Caldo sono due griglie diverse (altre stanze, altri nomi), e se ne
+ * ricordava una sola: a ogni tocco sulla linguetta il disegno usciva con le
+ * misure dell'altra, e la misura dopo il disegno le rifaceva da capo — la
+ * pagina impaginata altre due volte. Adesso ogni griglia tiene le sue, e
+ * tornando su una gia' vista il disegno esce gia' giusto. */
+function chiaveDellaGrigliaRapida(nomi, valvola, scelta) {
+  return [
+    root.innerWidth,
+    root.innerHeight,
+    state.accanto || 0,
+    state.verso || "",
+    state.compatto ? 1 : 0,
+    valvola ? 1 : 0,
+    scelta ? `${scelta.colonne}x${scelta.righe}` : "auto",
+    nomi.length,
+    nomi.join("|"),
+  ].join("|");
+}
+const GRIGLIE_RAPIDE_TENUTE = 12;
 
 /* La griglia che chi configura ha scelto per il Clima rapido (`grigliaRapida`
  * della pagina: 0 e' la disposizione automatica di sempre), girata per il
@@ -2887,6 +2927,16 @@ function misuraLaGrigliaRapida(nodo) {
    * cambiano larghezza, stanze o nomi: misurato una volta, non a ogni giro. */
   const scelta = grigliaRapida.scelta;
   const chiave = `${w}|${quante}|${nomi.join("|")}|${state.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}|${scelta ? `${scelta.colonne}x${scelta.righe}` : "auto"}`;
+  const questa = chiaveDellaGrigliaRapida(nomi, grigliaRapida.valvola, scelta);
+  /* Una griglia gia' misurata a questa larghezza riprende il suo minimo: il
+   * disegno l'ha gia' scritto (`paginaClimaRapido`), e non c'e' da toglierlo
+   * per rimisurare. */
+  const nota = grigliaRapida.viste.get(questa);
+  if (chiave !== grigliaRapida.chiave && nota?.chiave === chiave) {
+    grigliaRapida.chiave = chiave;
+    grigliaRapida.minimo = nota.minimo;
+    grigliaRapida.carte = nota.carte;
+  }
   if (chiave !== grigliaRapida.chiave) {
     grigliaRapida.chiave = chiave;
     grigliaRapida.minimo = 0;
@@ -2929,6 +2979,16 @@ function misuraLaGrigliaRapida(nodo) {
   grigliaRapida.w = w;
   grigliaRapida.h = h;
   grigliaRapida.nomi = nomi;
+  grigliaRapida.viste.delete(questa);
+  if (grigliaRapida.viste.size >= GRIGLIE_RAPIDE_TENUTE)
+    grigliaRapida.viste.delete(grigliaRapida.viste.keys().next().value);
+  grigliaRapida.viste.set(questa, {
+    chiave,
+    w,
+    h,
+    minimo: grigliaRapida.minimo,
+    carte: grigliaRapida.carte || 0,
+  });
   const stile = stileDellaGrigliaRapida(quante, w, h, nomi);
   if (stile && tasti.getAttribute("style") !== stile) tasti.setAttribute("style", stile);
   const righe = righeDelNome(stile);
@@ -2958,10 +3018,19 @@ function paginaClimaRapido(pagina) {
         : "mu-cr-tante";
   const valvole = unita.map(valvolaDelTastoRapido);
   grigliaRapida.valvola = valvole.some(Boolean);
-  const stileRapido = stileDellaGrigliaRapida(unita.length);
+  /* Le misure di questa griglia, se si e' gia' vista; se no quelle
+   * dell'ultima, come prima: le corregge `misuraLaGrigliaRapida`. */
+  const nomi = unita.map((u) => nomeDelTastoRapido(u));
+  const nota = grigliaRapida.viste.get(
+    chiaveDellaGrigliaRapida(nomi, grigliaRapida.valvola, grigliaRapida.scelta),
+  );
+  const stileRapido = nota
+    ? stileDellaGrigliaRapida(unita.length, nota.w, nota.h, nomi)
+    : stileDellaGrigliaRapida(unita.length);
+  const minimo = nota ? nota.minimo : grigliaRapida.minimo;
   const griglia = unita.length
     ? `<div class="mu-cr-griglia ${quante}"${
-        grigliaRapida.minimo ? ` style="min-height:${grigliaRapida.minimo}px"` : ""
+        minimo ? ` style="min-height:${minimo}px"` : ""
       }><div class="mu-cr-tasti"${
         stileRapido ? ` style="${stileRapido}" data-nome="${righeDelNome(stileRapido)}"` : ""
       }>${unita.map((u, i) => tastoClimaRapido(u, modo, valvole[i])).join("")}</div></div>`
@@ -6505,7 +6574,56 @@ const GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-min
  * un pezzo grosso di ogni ridisegno, e a ogni giro — l'ora che cambia, una
  * luce — la testa e' la stessa di prima. Se lo e', si rimette quello che si
  * era misurato, senza chiedere niente al browser. */
-const linguette = { chiave: "", gradino: "", minimo: "", strettissima: false, misura: null };
+const linguette = {
+  chiave: "",
+  gradino: "",
+  minimo: "",
+  strettissima: false,
+  misura: null,
+  /* Quello che l'ultima misura ha lasciato sulla testa: lo riscrive il
+   * disegno (`misureNelDisegno`). */
+  messo: null,
+};
+/* Le misure della testa dentro il disegno.
+ *
+ * «Sono lenti in cambia scheda, e anche nelle sotto schede.» Le classi delle
+ * linguette, il posto del titolo e il carattere del nome li mette la misura
+ * dopo il disegno, e il disegno non li sapeva: a ogni giro il rattoppo li
+ * toglieva dalla testa (non erano nel markup) e la misura li rimetteva. Due
+ * scritture, con in mezzo qualcuno che chiede una misura al browser: la
+ * pagina intera impaginata due e tre volte per ogni tocco, e anche per l'ora
+ * che cambia. Dal tracciato di un 480x480 con la CPU rallentata sei volte,
+ * fra 100 e 250 ms di ogni cambio. Adesso il disegno scrive quello che
+ * l'ultima misura aveva messo, il rattoppo lo trova uguale e non tocca
+ * niente; la misura corregge solo se lo schermo o i nomi sono cambiati. */
+const NIENTE_DA_METTERE = Object.freeze({ testa: "", fila: "", titolo: "", nome: "" });
+function misureNelDisegno(titolo = "") {
+  const m = linguette.messo;
+  if (!m || anteprimaInCorso) return NIENTE_DA_METTERE;
+  const px = titolo ? m.nomi.get(titolo) : "";
+  return {
+    testa: `${m.gradino === "mu-minime" ? " mu-stretta" : ""}${m.strettissima ? " mu-strettissima" : ""}`,
+    fila: m.gradino ? ` ${m.gradino}` : "",
+    titolo: m.minimo ? ` style="--mu-tit-min:${esc(m.minimo)}"` : "",
+    nome: px ? ` style="font-size:${esc(px)}"` : "",
+  };
+}
+/* Si ricorda quello che la misura ha lasciato, per il prossimo disegno. */
+function ricordaLeMisure(nome) {
+  const nomi = new Map(linguette.messo?.nomi || []);
+  if (nome) {
+    const testo = nome.textContent || "";
+    nomi.delete(testo);
+    if (nomi.size >= MISURE_TENUTE) nomi.delete(nomi.keys().next().value);
+    nomi.set(testo, nome.style.getPropertyValue("font-size") || "");
+  }
+  linguette.messo = {
+    gradino: linguette.gradino,
+    strettissima: linguette.strettissima,
+    minimo: linguette.minimo,
+    nomi,
+  };
+}
 /* Le misure gia' fatte, una per testa: pagina, schermo, caratteri. Ogni
  * cambio di pagina cambia il titolo, e con la chiave sola di prima ogni
  * tocco su una linguetta rimisurava tutto da capo — titolo, gradini, e a ogni
@@ -6670,7 +6788,8 @@ function adattaLeLinguette(nodo) {
     linguette.minimo = misura.minimo;
     linguette.gradino = misura.gradino;
     linguette.strettissima = Boolean(misura.strettissima);
-    if (titolo && misura.minimo) titolo.style.setProperty("--mu-tit-min", misura.minimo);
+    if (titolo && misura.minimo && titolo.style.getPropertyValue("--mu-tit-min") !== misura.minimo)
+      titolo.style.setProperty("--mu-tit-min", misura.minimo);
     for (const g of GRADINI_DELLE_LINGUETTE) if (g) classeSeCambia(fila, g, g === misura.gradino);
     classeSeCambia(testa, "mu-stretta", misura.gradino === "mu-minime");
     classeSeCambia(testa, "mu-strettissima", linguette.strettissima);
@@ -6705,11 +6824,12 @@ function adattaLeLinguette(nodo) {
     metti(misura);
     const giaVista = misura.nomi.get(testo);
     if (giaVista !== undefined) {
-      if (nome) {
+      if (nome && nome.style.getPropertyValue("font-size") !== giaVista) {
         if (giaVista) nome.style.setProperty("font-size", giaVista);
         else nome.style.removeProperty("font-size");
       }
       linguette.misura = misura;
+      ricordaLeMisure(nome);
       tieniInVistaLaLinguetta(testa, fila);
       return;
     }
@@ -6740,6 +6860,7 @@ function adattaLeLinguette(nodo) {
   if (misura.nomi.size >= MISURE_TENUTE) misura.nomi.delete(misura.nomi.keys().next().value);
   misura.nomi.set(testo, nomePx);
   linguette.misura = misura;
+  ricordaLeMisure(nome);
   tieniInVistaLaLinguetta(testa, fila);
   /* Si ricorda solo una misura fatta coi caratteri gia' arrivati: con quelli
    * di riserva le larghezze sono altre. */

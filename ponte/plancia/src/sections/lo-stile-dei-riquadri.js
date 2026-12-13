@@ -4,7 +4,41 @@
  * a tutto quello che serve a sceglierle e caricarle. Il pannello a muro
  * (`muro-runtime.js`) le immagini le mostra e basta: gli serve solo il
  * foglio, e senza le tessere col disegno uscivano senza stile. */
-import { installStyle } from "./shared.js";
+import { doc, installStyle } from "./shared.js";
+
+/* Il testo di una card con la foto sotto si fa bianco — tranne i tasti, e
+ * tranne quello che sta dentro una pillola, un distintivo o un'etichetta, che
+ * hanno il loro fondo e il loro colore.
+ *
+ * La regola e' sempre stata questa, e dice «tranne» guardando gli antenati:
+ * `[class*="pill"] *`. Sembra innocua e non lo e'. Per sapere a chi puo'
+ * cambiare lo stile quando cambia una classe, il browser si tiene per ogni
+ * regola l'elenco di chi dipende da cosa; e di una regola che dipende da «un
+ * antenato qualunque con una classe che contiene…» non puo' tenere niente di
+ * preciso: da li' in poi, a **ogni** classe che cambia su **qualunque**
+ * elemento della pagina — non solo sulle card con la foto, e anche se di card
+ * con la foto non ce n'e' nessuna — ricalcola lo stile di tutto quello che
+ * quell'elemento ha dentro. Sul pannello a muro il cambio di scheda cambia la
+ * classe della pagina: tutti i pezzi della pagina ricalcolati, ogni volta, e
+ * con la fascia delle luci (ottocento pezzi di disegno) sei decimi e mezzo
+ * di secondo su un NSPanel solo per quello.
+ *
+ * La stessa cosa si puo' dire senza guardare gli antenati: la card dice «qui
+ * il testo e' bianco» con una variabile, che scende da sola a chi sta dentro;
+ * la pillola, il distintivo e l'etichetta la spengono per i loro; e la regola
+ * del bianco vale solo dove il contenitore la tiene accesa (una domanda di
+ * stile, `@container style(...)`). Il risultato e' lo stesso, elemento per
+ * elemento, e una classe che cambia tocca solo chi la porta.
+ *
+ * Le domande di stile non le capiscono tutti i browser (iOS prima del 18,
+ * Firefox): li' resta la regola di prima, che e' lenta ma giusta. Si prova
+ * una volta per browser e si tiene scritto ([capisceLeDomandeDiStile]). */
+const CHI_SI_FA_BIANCO = "div,span,b,strong,label,p,h1,h2,h3,h4,em,output";
+const COME_SI_FA_BIANCO = "color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.45)";
+const IL_TESTO_SI_FA_BIANCO = `.dm-rq-fondo :where(${CHI_SI_FA_BIANCO}):not(button *,button,select *,input,[class*="pill"],[class*="pill"] *,[class*="badge"] *,[class*="chip"] *,[class*="flag"],[class*="tag"]){${COME_SI_FA_BIANCO}}`;
+const IL_TESTO_SI_FA_BIANCO_SENZA_ANTENATI = `.dm-rq-fondo{--dm-rq-bianco:1}
+.dm-rq-fondo :is([class*="pill"],[class*="badge"],[class*="chip"]){--dm-rq-bianco:0}
+@container style(--dm-rq-bianco:1){.dm-rq-fondo :where(${CHI_SI_FA_BIANCO}):not(button *,button,select *,input,[class*="pill"],[class*="flag"],[class*="tag"]){${COME_SI_FA_BIANCO}}}`;
 
 /* Il velo e' quello delle prove (`riquadri-immagine`): scuro al 90% sul fondo,
  * dove stanno il nome e lo stato, e un filo in cima per l'interruttore. Cosi'
@@ -91,7 +125,7 @@ button.dm-rq{border:0;padding:0;margin:0;font:inherit;cursor:pointer;-webkit-tap
 /* Il testo si fa bianco; i tasti tengono il loro vestito (e il loro stato,
  * acceso o spento), col vetro dietro perche' si stacchino dalla foto. */
 .dm-rq-fondo{color:#fff}
-.dm-rq-fondo :where(div,span,b,strong,label,p,h1,h2,h3,h4,em,output):not(button *,button,select *,input,[class*="pill"],[class*="pill"] *,[class*="badge"] *,[class*="chip"] *,[class*="flag"],[class*="tag"]){color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+${IL_TESTO_SI_FA_BIANCO}
 .dm-rq-fondo :where(button){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* Le tessere della Home sono un <button>, e la regola qui sopra lascia
  * stare quello che sta dentro i bottoni: il nome e il numero restavano nei
@@ -248,6 +282,54 @@ html[data-theme="dark"] .dev-card.on:not(.dm-rq) .dev-pwr{background:rgba(14,165
 `;
 
 /** Il foglio in pagina, una volta sola (lo stesso id dei due ingressi). */
+/** Il foglio, con la regola del testo bianco nella forma che il browser capisce. */
+export function stileDeiRiquadri({ domandeDiStile = false } = {}) {
+  return domandeDiStile
+    ? STILE_DEI_RIQUADRI.replace(IL_TESTO_SI_FA_BIANCO, IL_TESTO_SI_FA_BIANCO_SENZA_ANTENATI)
+    : STILE_DEI_RIQUADRI;
+}
+
+/* Se il browser capisce `@container style(...)`. Non c'e' modo di chiederlo:
+ * si prova, con un pezzo che non si vede, e si guarda se la regola ha preso.
+ * Guardare costa un ricalcolo degli stili, quindi la risposta si tiene
+ * scritta accanto al nome del browser e si richiede solo quando cambia. */
+const CHIAVE_DELLE_DOMANDE = "dm_rq_domande_di_stile";
+export function capisceLeDomandeDiStile(scope = globalThis) {
+  const documento = scope.document;
+  if (!documento?.createElement || typeof scope.getComputedStyle !== "function") return false;
+  const browser = String(scope.navigator?.userAgent || "");
+  try {
+    const saputo = JSON.parse(scope.localStorage?.getItem(CHIAVE_DELLE_DOMANDE) || "null");
+    if (saputo && saputo.browser === browser) return saputo.si === true;
+  } catch (_errore) {}
+  let si = false;
+  try {
+    const prova = documento.createElement("div");
+    prova.setAttribute("aria-hidden", "true");
+    prova.style.cssText =
+      "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;--dm-rq-prova:1";
+    const foglio = documento.createElement("style");
+    foglio.textContent =
+      "@container style(--dm-rq-prova:1){.dm-rq-prova-dentro{--dm-rq-prova-esito:1}}";
+    const dentro = documento.createElement("i");
+    dentro.className = "dm-rq-prova-dentro";
+    prova.append(foglio, dentro);
+    (documento.body || documento.documentElement).append(prova);
+    si = scope.getComputedStyle(dentro).getPropertyValue("--dm-rq-prova-esito").trim() === "1";
+    prova.remove();
+  } catch (_errore) {
+    si = false;
+  }
+  try {
+    scope.localStorage?.setItem(CHIAVE_DELLE_DOMANDE, JSON.stringify({ browser, si }));
+  } catch (_errore) {}
+  return si;
+}
+
 export function installaLoStileDeiRiquadri() {
-  return installStyle("dm-riquadri-con-immagine-style", STILE_DEI_RIQUADRI);
+  if (!doc?.head || doc.getElementById("dm-riquadri-con-immagine-style")) return false;
+  return installStyle(
+    "dm-riquadri-con-immagine-style",
+    stileDeiRiquadri({ domandeDiStile: capisceLeDomandeDiStile() }),
+  );
 }
