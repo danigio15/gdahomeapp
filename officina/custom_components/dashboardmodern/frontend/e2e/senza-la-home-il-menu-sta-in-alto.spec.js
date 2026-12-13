@@ -97,3 +97,42 @@ test("con la Home nella barra il ☰ resta solo nella testata", async ({ page },
     .toBe(true);
   await expect(barra(page)).toBeVisible();
 });
+
+/* «Hamburger sballato deve essere come sta sulla home della plancia e deve
+ * restare in alto. Non deve scendere.» Le misure di quello della testata, e
+ * scorrendo se ne va con la pagina invece di restare sopra le schede. */
+test("il ☰ in alto ha le misure di quello della Home e scorre via con la pagina", async ({
+  page,
+}, testInfo) => {
+  await avvia(page, testInfo, { home: true, security: true });
+  const casa = await page.locator("header .ha-menu-btn").first().boundingBox();
+  await avvia(page, testInfo, { home: false, security: true, gdanav: false });
+  await page.addStyleTag({ content: 'nav.tabs .tab[data-tab="config"]{display:none!important}' });
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent("dashboardmodern:voci-della-barra")),
+  );
+  await expect(menu(page)).toBeVisible();
+  const prima = await menu(page).boundingBox();
+  expect(Math.round(prima.width)).toBe(Math.round(casa.width));
+  expect(Math.round(prima.height)).toBe(Math.round(casa.height));
+  /* Sul telefono anche nello stesso punto. Sul computer la testata della Home
+   * e' un'altra — larga, col nome al centro — e il ☰ resta nell'angolo. */
+  if (testInfo.project.name === "mobile") {
+    expect(Math.abs(prima.x - casa.x)).toBeLessThan(2);
+    expect(Math.abs(prima.y - casa.y)).toBeLessThan(2);
+  }
+  /* A scorrere e' il corpo o il documento, dipende dal vetro: si scorrono
+   * tutti e due. */
+  await page.evaluate(() => {
+    const giu = Math.min(300, document.body.scrollHeight - document.body.clientHeight);
+    document.body.scrollTop = giu;
+    document.scrollingElement.scrollTop = giu;
+  });
+  const scorso = await page.evaluate(() =>
+    Math.max(document.body.scrollTop, document.scrollingElement.scrollTop),
+  );
+  test.skip(scorso < 40, "la pagina e' troppo corta per scorrere");
+  await expect
+    .poll(async () => (await menu(page).boundingBox())?.y ?? -999)
+    .toBeLessThan(prima.y - 30);
+});

@@ -64,7 +64,7 @@ test("la scorciatoia che scade ferma il suo negoziato prima di riprovare", () =>
    * seconda. */
   assert.match(
     SUBITO,
-    /import \{ fermaIlNegoziatoDelPopup \} from "\.\/telecamera-webrtc-section\.js";/,
+    /import \{ fermaIlNegoziatoDelPopup, NON_SI_COLLEGA \} from "\.\/telecamera-webrtc-section\.js";/,
   );
   const pulizia = SUBITO.slice(SUBITO.indexOf("function ripulisci()"));
   const corpo = pulizia.slice(0, pulizia.indexOf("\n}"));

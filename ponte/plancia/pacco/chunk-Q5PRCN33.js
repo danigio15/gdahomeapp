@@ -1,5 +1,6 @@
 import {
   ENERGY_SLOT_MAP,
+  NON_SI_COLLEGA,
   POWER_PAIRS,
   SECTION_KEYS,
   SIGNED_GROUPS,
@@ -21,7 +22,7 @@ import {
   spentoAMano,
   stradaScelta,
   strategieDellaTelecamera
-} from "./chunk-TSEO6HIC.js";
+} from "./chunk-S2MQS43C.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
@@ -1495,12 +1496,15 @@ var PRONTO = Object.freeze({
   IMG: ["load"],
   IFRAME: ["load"]
 });
+var POSTER_TRASPARENTE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 function quandoDipinge(content) {
   if (!content?.querySelectorAll) return;
   for (const nodo of content.querySelectorAll("video,img,iframe")) {
     if (nodo.dataset?.dmCamAtteso === "1") continue;
     if (nodo.classList?.contains?.("dm-cam-anteprima")) continue;
     if (nodo.dataset) nodo.dataset.dmCamAtteso = "1";
+    if (nodo.tagName === "VIDEO" && !nodo.getAttribute?.("poster"))
+      nodo.setAttribute?.("poster", POSTER_TRASPARENTE);
     for (const evento of PRONTO[nodo.tagName] || [])
       nodo.addEventListener(evento, () => spogliaIlPopup(content), { once: true });
     if (nodo.tagName === "IMG" && nodo.complete && nodo.naturalWidth) spogliaIlPopup(content);
@@ -1614,10 +1618,11 @@ function installTelecameraSubito() {
         if (!ancora()) return void 0;
         imparaLaStrada(entity, corta.nome, Date.now() - inizio);
         return void 0;
-      } catch (_errore) {
+      } catch (errore) {
         if (!ancora()) return void 0;
         const intera = strade.find((strada) => strada.nome === corta.nome && !strada.salta);
-        if (Number(corta.attesa) >= Number(intera?.attesa || 0))
+        const nonSiCollega = clean(errore?.message) === NON_SI_COLLEGA;
+        if (nonSiCollega || Number(corta.attesa) >= Number(intera?.attesa || 0))
           state.caduta = { entity, nome: clean(corta.nome), quando: Date.now() };
         ripulisci();
         scriviLaMemoria(senzaIlRicordo(memoria(), entity));
@@ -1669,6 +1674,10 @@ function css() {
      nessun figlio: vedi la prova «il riquadro del video non si sfonda col
      fermo dietro». */
   .dm-cam-con-fermo video{background:transparent}
+  /* Col fermo dietro il velo non sfoca: si vede la telecamera com'era un
+     attimo fa, appena smorzata, con sopra la scritta (#63). */
+  .dm-cam-con-fermo .cam-video-loader-overlay{
+    -webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,23,42,.28)}
   `;
 }
 

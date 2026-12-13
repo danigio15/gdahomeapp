@@ -58,10 +58,24 @@ function installStyles() {
       /* Il ☰ quando la Home non c'e': in alto a sinistra, sotto la barra del
        * telefono, come quello della testata della Home. La pagina scende di
        * quanto serve per non finirci sotto. */
-      body>.dm-menu-in-alto{position:fixed;top:calc(var(--gdahome-alto,env(safe-area-inset-top,0px)) + 10px);left:max(14px,env(safe-area-inset-left,0px));z-index:9000;width:46px;height:46px;border-radius:15px}
+      /* «Hamburger sballato deve essere come sta sulla home della plancia e
+       * deve restare in alto. Non deve scendere.» Sta in cima alla pagina e
+       * scorre via con lei, come la testata della Home: non resta sospeso
+       * sopra le schede mentre si scorre. E ha le misure di quello della Home:
+       * 48 sul computer, 34 sul telefono, allineato a dove sta la' (#62).
+       * A scorrere e' il corpo, non il documento: «absolute» senza un corpo
+       * posizionato si misura dalla finestra e resta fermo come «fixed».
+       * Col corpo posizionato si misura dal corpo, e scorre con lui. */
+      html.dm-col-menu-in-alto body{position:relative}
+      body>.dm-menu-in-alto{position:absolute;top:calc(var(--gdahome-alto,env(safe-area-inset-top,0px)) + 11px);left:max(27px,env(safe-area-inset-left,0px));z-index:30;margin:0}
       body>.dm-menu-in-alto[hidden]{display:none!important}
       html.dm-col-menu-in-alto body>section.page{scroll-margin-top:70px}
-      html.dm-col-menu-in-alto body>section.page.active{padding-top:62px!important}
+      html.dm-col-menu-in-alto body>section.page.active{padding-top:66px!important}
+      @media (max-width:768px){
+        body>.dm-menu-in-alto{width:34px;height:34px;padding:0;border-radius:12px}
+        html.dm-col-menu-in-alto body>section.page{scroll-margin-top:56px}
+        html.dm-col-menu-in-alto body>section.page.active{padding-top:52px!important}
+      }
       /* Con una voce sola la barra in basso non serve: non c'e' dove andare. */
       html.dm-barra-sola nav.tabs.bottom-nav-bar,html.dm-barra-sola #bottomNavHandle{display:none!important}
       /* La barra a riposo, quella tirata fuori e quella tenuta ferma: tutte e
