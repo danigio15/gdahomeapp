@@ -14,6 +14,22 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.2
+
+- **La plancia arriva anche sul telefono appena associato.** Con un QR nuovo,
+  soprattutto da fuori casa, l'app apriva la plancia vuota: la configurazione
+  non faceva in tempo ad arrivare. Adesso ha il tempo che le serve, e se sul
+  telefono c'è già quella giusta non viene rimandata.
+- **Pannello a muro: le linguette restano uguali su ogni pagina.** Aprendo
+  Energia (o un'altra pagina col titolo lungo) le altre linguette perdevano i
+  nomi e la testa cambiava forma. Adesso la misura è una per schermo: è il
+  titolo a stringersi, non le linguette.
+- **Pannello a muro: i flussi dell'Energia si muovono.** Sui pannelli che
+  lavorano leggeri i trattini dei flussi erano fermi; adesso corrono, a
+  piccoli scatti per non affaticare il pannello.
+- **☰ in alto con una sezione sola**, e l'auto di GdANav solo con la sua
+  plancia. Con l'app 2.0.1.
+
 ## 2.0.1
 
 - **Ruoli e plance, fino in fondo.** Le notifiche arrivano a un telefono solo

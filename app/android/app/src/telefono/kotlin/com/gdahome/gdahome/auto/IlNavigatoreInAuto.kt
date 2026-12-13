@@ -25,6 +25,7 @@
 package com.gdahome.gdahome.auto
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.location.Location
 import android.os.Handler
@@ -35,6 +36,7 @@ import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
+import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.SessionInfo
 import androidx.car.app.model.Action
@@ -190,6 +192,18 @@ class NavigatoreCarAppService : CarAppService() {
 
 class SessioneNavigatore : SessioneGdanav({ IlNavigatoreInAuto.salito(it) }) {
     private val arrivo = ArrivoACasa { carContext }
+
+    /* Android Auto e' di Premium: senza (niente casa, o casa Base) gdanav apre
+     * la sua pagina Premium invece della mappa (`LaLicenzaInAuto.kt`). */
+    override fun onCreateScreen(intent: Intent): Screen {
+        LaLicenzaInAuto.chiudiIlNavigatoreSenzaPremium(carContext)
+        return super.onCreateScreen(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        LaLicenzaInAuto.chiudiIlNavigatoreSenzaPremium(carContext)
+        super.onNewIntent(intent)
+    }
 
     /* Come `SessioneInAuto`: finita la sessione, il motore dei comandi della
      * casa non serve piu'. Quello dell'app no — e' anche del telefono. */

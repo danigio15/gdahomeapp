@@ -24,6 +24,13 @@ contrario.
   «elettrodomestico finito», l'antifurto e il campanello sì. Fumo, gas e
   acqua arrivano sempre. Nella pagina Notifiche ci sono solo le voci della
   tua plancia. Serve l'add-on 2.0.1.
+- **Android Auto è di Premium, sempre.** Senza una casa collegata, o con una
+  casa Base, il navigatore in auto mostra la pagina Premium invece della
+  mappa. Prima, tolta la casa, l'auto si ricordava l'ultimo Premium e
+  guidava lo stesso. GdANav sul telefono resta com'è.
+- **Il telefono appena associato vede la sua plancia.** Anche da fuori casa,
+  dove la configurazione arriva più lenta: prima si apriva la plancia vuota.
+  Serve l'add-on 2.0.2.
 
 ## 2.0.0
 

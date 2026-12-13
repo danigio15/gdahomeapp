@@ -46,6 +46,23 @@ object LaLicenzaInAuto {
             adesso,
         )
 
+    /**
+     * Il navigatore in auto e' di Premium anche lui. gdanav decide da se' se
+     * guidare, da quello che si ricorda (`PonteAuto.guidaInAuto`, scritto dal
+     * Dart): e quel ricordo restava «si'» anche a casa tolta, col telefono da
+     * collegare. Qui, quando l'auto apre il navigatore, il biglietto conta
+     * di piu': se non dice Premium, il ricordo diventa «no» e gdanav mostra
+     * la sua pagina Premium. Un «si'» lo scrive solo il Dart, come prima.
+     */
+    fun chiudiIlNavigatoreSenzaPremium(context: Context) {
+        if (premium(context)) return
+        context.getSharedPreferences("gdanav", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("premium", false)
+            .putBoolean("guida_in_auto", false)
+            .apply()
+    }
+
     /** Le stesse regole di `laLicenzaVale` in Dart: tutto quello che non e' un biglietto giusto e valido e' «no». */
     fun vale(scritto: String?, adesso: Long): Boolean {
         if (scritto.isNullOrBlank()) return false
