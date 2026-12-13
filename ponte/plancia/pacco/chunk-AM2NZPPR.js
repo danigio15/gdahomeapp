@@ -962,16 +962,42 @@ function videoDellaTessera(image) {
   }
   return video;
 }
+var LATO_DEL_FERMO = 640;
+function tieniLUltimoFotogramma(video, image) {
+  if (!doc || !video || !image) return false;
+  const largo = Number(video.videoWidth) || 0;
+  const alto = Number(video.videoHeight) || 0;
+  if (!largo || !alto || Number(video.readyState) < 2) return false;
+  try {
+    const scala = Math.min(1, LATO_DEL_FERMO / Math.max(largo, alto));
+    const tela = doc.createElement("canvas");
+    tela.width = Math.max(1, Math.round(largo * scala));
+    tela.height = Math.max(1, Math.round(alto * scala));
+    tela.getContext("2d").drawImage(video, 0, 0, tela.width, tela.height);
+    const fermo = tela.toDataURL("image/jpeg", 0.78);
+    if (!String(fermo).startsWith("data:image/jpeg")) return false;
+    image.onload = null;
+    image.onerror = null;
+    delete image.dataset.dmCameraStream;
+    image.src = fermo;
+    image.dataset.dmCameraFrame = "1";
+    image.dataset.dmCameraState = "ready";
+    return true;
+  } catch (_error) {
+    return false;
+  }
+}
 function spegniSessione(entity, { pausa = true } = {}) {
   const sessione = state2.sessioni.get(entity);
   if (!sessione) return false;
   state2.sessioni.delete(entity);
   root.clearTimeout?.(sessione.timer);
+  const { video, image } = sessione;
+  if (sessione.viva) tieniLUltimoFotogramma(video, image);
   try {
     sessione.chiudi?.();
   } catch (_error) {
   }
-  const { video, image } = sessione;
   if (video) {
     try {
       video.srcObject = null;
@@ -1009,6 +1035,7 @@ async function provaIlVideo(camera, image) {
     if (cornice) cornice.dataset.dmVideo = "on";
     image.dataset.dmCameraFrame = "1";
     image.dataset.dmCameraState = "ready";
+    if (image.dataset.dmCameraStream) tieniLUltimoFotogramma(video, image);
   };
   video.addEventListener("playing", primoFotogramma);
   video.addEventListener("loadeddata", primoFotogramma);
@@ -1045,6 +1072,26 @@ function fermaIVideo() {
     if (spegniSessione(entity, { pausa: false })) fermati += 1;
   return fermati;
 }
+var FUORI_VISTA_PER = 15e3;
+function fermaIVideoFuoriVista(seSiVede, adesso = Date.now()) {
+  if (typeof seSiVede !== "function") return 0;
+  let fermati = 0;
+  for (const [entity, sessione] of [...state2.sessioni.entries()]) {
+    let siVede = true;
+    try {
+      siVede = seSiVede(sessione.image) !== false;
+    } catch (_error) {
+    }
+    if (siVede) {
+      sessione.fuoriDal = 0;
+      continue;
+    }
+    sessione.fuoriDal ||= adesso;
+    if (adesso - sessione.fuoriDal < FUORI_VISTA_PER) continue;
+    if (spegniSessione(entity, { pausa: false })) fermati += 1;
+  }
+  return fermati;
+}
 var chiudiIlNegoziatoDelPopup = null;
 function passaIlVideoDellaTessera(entity, videoEl) {
   const tessera = state2.sessioni.get(entity);
@@ -1052,6 +1099,7 @@ function passaIlVideoDellaTessera(entity, videoEl) {
   if (!flusso || !videoEl || tessera.pc.connectionState !== "connected") return null;
   state2.sessioni.delete(entity);
   root.clearTimeout?.(tessera.timer);
+  tieniLUltimoFotogramma(tessera.video, tessera.image);
   try {
     tessera.video.srcObject = null;
     const cornice = tessera.video.parentElement;
@@ -1417,7 +1465,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.3", "dashboardVersion": "2.0.3", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-13T12:54:32+00:00", "commit": "d074ab04c8f37d805e82e71f2c16a14295dcda2a", "assetHash": "f36dc16b3e83ae58" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.3", "dashboardVersion": "2.0.3", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-13T13:52:45+00:00", "commit": "4c6ce9a27bc3aa279772e4f9d9548219042229c0", "assetHash": "8d40b0f5d29a5cb7" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
@@ -4419,9 +4467,11 @@ export {
   chiediLeCapacita,
   chiediLeCapacitaDiTutte,
   installTelecameraCapacita,
+  videoInPausa,
   avviaWebRtcNativo,
   provaIlVideo,
   fermaIVideo,
+  fermaIVideoFuoriVista,
   NON_SI_COLLEGA,
   fermaIlNegoziatoDelPopup,
   installTelecameraWebRtc,

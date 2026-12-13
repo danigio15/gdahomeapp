@@ -23,6 +23,6 @@ test("il giro del muro richiede le capacità prima di chiedere i fotogrammi", ()
     /import \{ chiediLeCapacitaDiTutte \} from "\.\/telecamera-capacita-section\.js";/,
   );
   const giro = muro.indexOf("chiediLeCapacitaDiTutte();");
-  const fotogrammi = muro.indexOf("await Promise.all(cameras.map(loadCameraImage));");
+  const fotogrammi = muro.indexOf("await Promise.all(daChiedere.map(loadCameraImage));");
   assert.ok(giro > 0 && fotogrammi > giro, "le capacità prima dei fotogrammi");
 });

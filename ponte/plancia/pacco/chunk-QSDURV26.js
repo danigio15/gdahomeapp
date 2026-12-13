@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-ZDJZD545.js";
+} from "./chunk-BKXWSA4R.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -62,6 +62,7 @@ import {
   elencoComandi,
   entitaDaRiconoscere,
   fermaIVideo,
+  fermaIVideoFuoriVista,
   genereDelComando,
   ilTastoCentrale,
   isDerivedEntity,
@@ -82,9 +83,10 @@ import {
   stanzaAllAperto,
   tastiDelTelecomando,
   temperatureEntries,
+  videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-YPNBQMCD.js";
+} from "./chunk-AM2NZPPR.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -6544,6 +6546,30 @@ function creaSorveglianza(fermoDopo = FERMO_DOPO_MS) {
   };
 }
 
+// src/core/tessera-in-vista.js
+var MARGINE_IN_VISTA = 80;
+function doveStaLaTessera(rettangolo, finestra5 = {}, margine = MARGINE_IN_VISTA) {
+  const numero20 = (valore) => Number.isFinite(Number(valore)) ? Number(valore) : 0;
+  if (!rettangolo) return "dentro";
+  const largo = numero20(rettangolo.width);
+  const alto = numero20(rettangolo.height);
+  if (largo <= 0 && alto <= 0) return "nascosta";
+  const altezza = numero20(finestra5.alto);
+  const larghezza = numero20(finestra5.largo);
+  if (altezza <= 0 || larghezza <= 0) return "dentro";
+  const bordo = Math.max(0, numero20(margine));
+  const sopra = numero20(rettangolo.top) + alto < -bordo;
+  const sotto = numero20(rettangolo.top) > altezza + bordo;
+  const aSinistra = numero20(rettangolo.left) + largo < -bordo;
+  const aDestra = numero20(rettangolo.left) > larghezza + bordo;
+  return sopra || sotto || aSinistra || aDestra ? "fuori" : "dentro";
+}
+function vaChiestoIlFotogramma(dove, haGiaUnFotogramma) {
+  if (dove === "nascosta") return false;
+  if (dove === "dentro") return true;
+  return !haGiaUnFotogramma;
+}
+
 // src/core/avatar-catalog.js
 var AVATAR_LATO = 192;
 var AVATAR_PERSONE = [
@@ -10985,7 +11011,7 @@ async function loadCameraFrame(camera, image, registry = state10.cameraUrls) {
       image.dataset.dmSoloVideo = "1";
       return true;
     }
-    delete image.dataset.dmSoloVideo;
+    if (!videoInPausa(image)) delete image.dataset.dmSoloVideo;
   }
   if (image.dataset.dmCameraStream) delete image.dataset.dmCameraStream;
   if (!istantanea) {
@@ -11104,7 +11130,30 @@ function sorvegliaIFlussi(adesso = Date.now()) {
 function securityVisible() {
   return Boolean(doc?.getElementById("page-security")?.classList.contains("active"));
 }
-async function refreshCameraThumbnails({ force = false } = {}) {
+function doveSta(image) {
+  if (typeof image?.getBoundingClientRect !== "function") return "dentro";
+  let rettangolo = null;
+  try {
+    rettangolo = image.getBoundingClientRect();
+  } catch (_error) {
+    return "dentro";
+  }
+  return doveStaLaTessera(rettangolo, {
+    alto: root.innerHeight || doc?.documentElement?.clientHeight,
+    largo: root.innerWidth || doc?.documentElement?.clientWidth
+  });
+}
+var chiestaIl = /* @__PURE__ */ new WeakMap();
+function telecamereDaChiedere(cameras, { force = false, soloNuove = false } = {}, adesso = Date.now()) {
+  if (force) return cameras;
+  return cameras.filter((camera) => {
+    const image = doc?.getElementById(cameraSlug(camera));
+    if (!image) return true;
+    if (!vaChiestoIlFotogramma(doveSta(image), Boolean(image.dataset.dmCameraFrame))) return false;
+    return !soloNuove || adesso - (chiestaIl.get(image) || 0) >= CAMERA_REFRESH_MS;
+  });
+}
+async function refreshCameraThumbnails({ force = false, soloNuove = false } = {}) {
   if (!doc || !force && !securityVisible()) return false;
   const cameras = telecamereVive();
   if (!cameras.length) return false;
@@ -11120,7 +11169,14 @@ async function refreshCameraThumbnails({ force = false } = {}) {
     }
   }
   chiediLeCapacitaDiTutte();
-  await Promise.all(cameras.map(loadCameraImage));
+  const adesso = Date.now();
+  const daChiedere = telecamereDaChiedere(cameras, { force, soloNuove }, adesso);
+  for (const camera of daChiedere) {
+    const image = doc.getElementById(cameraSlug(camera));
+    if (image) chiestaIl.set(image, adesso);
+  }
+  if (!force) fermaIVideoFuoriVista((image) => doveSta(image) === "dentro", adesso);
+  await Promise.all(daChiedere.map(loadCameraImage));
   syncCameraTimer();
   return true;
 }
@@ -11202,6 +11258,19 @@ function installLiveUiSection() {
     syncCameraTimer();
     if (planciaVisibile() && securityVisible()) refreshCameraThumbnails();
   });
+  doc.addEventListener(
+    "scroll",
+    () => {
+      if (!state10.cameraTimer) return;
+      root.clearTimeout?.(state10.dopoLoScorrimento);
+      state10.dopoLoScorrimento = root.setTimeout?.(() => {
+        state10.dopoLoScorrimento = 0;
+        if (state10.cameraTimer && securityVisible() && planciaVisibile())
+          refreshCameraThumbnails({ soloNuove: true });
+      }, 250);
+    },
+    { capture: true, passive: true }
+  );
   doc.addEventListener(
     "click",
     (event) => {
