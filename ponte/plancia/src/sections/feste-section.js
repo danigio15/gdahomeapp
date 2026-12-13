@@ -342,6 +342,11 @@ function disegnaLeLuciInHome(config, states, adesso) {
     }
     return false;
   }
+  /* Sotto il pannello a muro la Home non la vede nessuno: il riquadro resta
+   * com'e' (o non nasce ancora). Rifarlo voleva dire misurare la Home e
+   * ridisegnare la scena — centinaia di pezzi — a ogni luce di Natale accesa
+   * dal pannello e a ogni minuto. Tolto il muro, il primo giro lo rimette. */
+  if (copertaDalMuro()) return Boolean(riquadro);
   const sopra = postoInHome();
   if (!sopra) return false;
   if (!riquadro) {
@@ -480,9 +485,12 @@ function disegnaIlConto(adesso, config) {
 
 /* ── la neve ────────────────────────────────────────────────────────────── */
 
+/* Il pannello a muro copre la plancia tutta. */
+const copertaDalMuro = () => doc.documentElement.classList.contains("dm-muro-acceso");
+
 function neveFerma() {
   /* Il pannello a muro copre la pagina: la sua neve, se c'e', e' la sua. */
-  return doc.documentElement.classList.contains("dm-muro-acceso");
+  return copertaDalMuro();
 }
 
 function accendiLaNeve() {

@@ -19,7 +19,7 @@
  * niente e per quando il video non parte. La regola sta in
  * `core/telecamera-webrtc.js`; qui ci sono il socket e il DOM.
  */
-import { attesaDelFlusso } from "../core/strategie-telecamera.js";
+import { ATTESE, attesaDelFlusso } from "../core/strategie-telecamera.js";
 import {
   attesaDelVideo,
   candidatoDaEvento,
@@ -39,7 +39,14 @@ import {
   root,
   senzaCadere,
 } from "./shared.js";
-import { capacitaDellaTelecamera, capacitaInArrivo } from "./telecamera-capacita-section.js";
+import {
+  capacitaDellaTelecamera,
+  capacitaInArrivo,
+  direttaInArrivo,
+  laDirettaNonVa,
+  laDirettaVa,
+  vaDiretta,
+} from "./telecamera-capacita-section.js";
 
 const KEY = "__DASHBOARDMODERN_TELECAMERA_WEBRTC__";
 const state = (root[KEY] ||= { installed: false, sessioni: new Map() });
@@ -388,6 +395,92 @@ export async function avviaWebRtcNativo(
   });
 }
 
+/* ── il video dritto dal go2rtc di casa ───────────────────────────────── */
+
+/* Quanto ha l'add-on per riportare la risposta di go2rtc, e quanto ha poi il
+ * video per collegarsi. La prima attesa è go2rtc che si collega alla
+ * telecamera; la seconda è la strada fra chi guarda e go2rtc, che in casa c'è
+ * in un attimo e da fuori casa non c'è. Insieme stanno dentro `ATTESE.DIRETTA`,
+ * che è il tempo che la strategia ha messo in conto per questa strada. */
+export const DIRETTA_SI_COLLEGA_ENTRO = 2500;
+export const DIRETTA_RISPONDE_ENTRO = ATTESE.DIRETTA - DIRETTA_SI_COLLEGA_ENTRO;
+/* I candidati di chi guarda stanno dentro l'offerta, perché la trattativa è
+ * una domanda e una risposta sole. Senza server ICE da interrogare sono quelli
+ * di casa, e si raccolgono subito: questo è il tetto, non l'attesa. */
+const RACCOLTA_DELLA_DIRETTA = 400;
+
+/**
+ * Il video di una telecamera dritto dal go2rtc di casa.
+ *
+ * La trattativa la porta l'add-on (`ponte/go2rtc/offerta`): la pagina gli dà
+ * l'entità e la sua offerta, lui sceglie il flusso, lo chiede a go2rtc e
+ * riporta la risposta. Da lì in poi il video viaggia fra questo browser e
+ * go2rtc: non passa da Home Assistant, dal Supervisor o dall'add-on.
+ *
+ * Senza server ICE apposta: questa è la strada di chi sta in casa, sulla
+ * stessa rete di go2rtc. Chi è fuori non si collega, lo si vede entro
+ * `DIRETTA_SI_COLLEGA_ENTRO`, e chi chiama torna alla strada di Home
+ * Assistant, che i server per uscire di casa li ha.
+ *
+ * Torna la sessione come `avviaWebRtcNativo`, già COLLEGATA; cade se la
+ * trattativa o il collegamento non riescono, e dice alla plancia di non
+ * riprovarci subito (`laDirettaNonVa`).
+ */
+export async function avviaDaGo2rtc(
+  entity,
+  video,
+  { conAudio = false, quandoSiPuoChiudere = null } = {},
+) {
+  if (typeof root.RTCPeerConnection !== "function") throw new Error("browser-senza-webrtc");
+  presa();
+  const pc = new root.RTCPeerConnection({ iceServers: [], bundlePolicy: "max-bundle" });
+  let chiusa = false;
+  const chiudi = () => {
+    if (chiusa) return;
+    chiusa = true;
+    try {
+      pc.close();
+    } catch (_error) {}
+  };
+  quandoSiPuoChiudere?.(chiudi);
+  pc.ontrack = (evento) => {
+    const flusso = evento.streams?.[0];
+    if (flusso && video && video.srcObject !== flusso) {
+      video.srcObject = flusso;
+      faiPartireIlVideo(video, { conAudio }).catch(() => {});
+    }
+  };
+  pc.addTransceiver("audio", { direction: "recvonly" });
+  pc.addTransceiver("video", { direction: "recvonly" });
+  let trattata = false;
+  try {
+    const offerta = await pc.createOffer();
+    await pc.setLocalDescription(offerta);
+    await raccoltaIceFinita(pc, RACCOLTA_DELLA_DIRETTA);
+    const risposta = await chiediAHomeAssistant(
+      {
+        type: "ponte/go2rtc/offerta",
+        entity_id: entity,
+        offer: pc.localDescription?.sdp || offerta.sdp,
+      },
+      DIRETTA_RISPONDE_ENTRO,
+    );
+    const answer = typeof risposta?.answer === "string" ? risposta.answer : "";
+    if (!answer) throw new Error("go2rtc-senza-risposta");
+    if (chiusa) throw new Error("closed");
+    await pc.setRemoteDescription({ type: "answer", sdp: answer });
+    trattata = true;
+    await siCollega(pc, DIRETTA_SI_COLLEGA_ENTRO);
+  } catch (errore) {
+    /* Chiusa da chi guarda non è una caduta: non c'è niente da imparare. */
+    if (!chiusa) laDirettaNonVa(entity, { rete: trattata });
+    chiudi();
+    throw errore;
+  }
+  laDirettaVa(entity);
+  return { pc, chiudi, idSottoscrizione: null, diretta: true };
+}
+
 /* HLS: la playlist da `camera/stream`, nel video. Safari la legge da solo;
  * gli altri passano da hls.js, che il guscio prende quando serve. */
 export async function avviaHls(entity, video) {
@@ -536,9 +629,17 @@ export async function provaIlVideo(camera, image) {
   /* Le capacita' chieste a Home Assistant, come nel popup (#164): senza, la
    * tessera leggeva un attributo che non c'e' piu' e il video non partiva. */
   const tipo = tipoDiFlusso(stato, await capacitaInArrivo(entity));
+  /* E se il go2rtc di casa la da' dritta: allora il video c'e' anche per una
+   * telecamera che a Home Assistant non dichiara nessun flusso. */
+  const diretta = await direttaInArrivo(entity);
   /* Mentre si aspettava la risposta la tessera puo' essere stata ridisegnata:
    * un video per un'immagine che non c'e' piu' non lo guarderebbe nessuno. */
-  if (!tipo || image.isConnected === false) return false;
+  if ((!tipo && !diretta) || image.isConnected === false) return false;
+  /* Il popup sta mostrando proprio questa: la tessera sotto aspetta. */
+  if (ilPopupMostra(entity)) {
+    nelPopup.tessera = { camera: { entity }, image };
+    return true;
+  }
   const viva = state.sessioni.get(entity);
   if (viva) {
     if (viva.image === image) return true;
@@ -567,13 +668,34 @@ export async function provaIlVideo(camera, image) {
     spegniSessione(entity);
   };
   video.addEventListener("error", caduta, { once: true });
-  sessione.timer = root.setTimeout?.(() => {
-    if (!sessione.viva) caduta();
-  }, attesaDelVideo(stato));
-  const avvio =
+  /* Con la diretta davanti il tempo e' la somma dei due: se go2rtc non si
+   * raggiunge, alla strada di Home Assistant deve restare tutto il suo. */
+  sessione.timer = root.setTimeout?.(
+    () => {
+      if (!sessione.viva) caduta();
+    },
+    (tipo ? attesaDelVideo(stato) : 0) + (diretta ? ATTESE.DIRETTA : 0),
+  );
+  const diCasa = () =>
     tipo === "web_rtc"
       ? avviaWebRtcNativo(entity, video, { attesa: attesaDelVideo(stato) })
-      : avviaHls(entity, video);
+      : tipo
+        ? avviaHls(entity, video)
+        : Promise.reject(new Error("senza-flusso"));
+  /* Prima dritta da go2rtc; se non si collega, la strada di Home Assistant —
+   * ma solo se la tessera e' ancora questa: una spenta nel frattempo non
+   * deve far partire un secondo negoziato per nessuno. */
+  const avvio = diretta
+    ? avviaDaGo2rtc(entity, video, {
+        quandoSiPuoChiudere: (chiudi) => {
+          sessione.chiudi = chiudi;
+        },
+      }).catch((errore) => {
+        if (state.sessioni.get(entity) !== sessione) throw errore;
+        sessione.chiudi = null;
+        return diCasa();
+      })
+    : diCasa();
   avvio
     .then((esito) => {
       if (state.sessioni.get(entity) !== sessione) {
@@ -660,6 +782,51 @@ export function fermaIVideoFuoriVista(seSiVede, adesso = Date.now()) {
  * Qui si tiene il modo di chiudere quello in corso, e la prima cosa che fa
  * un'apertura nuova e' chiudere la vecchia. */
 let chiudiIlNegoziatoDelPopup = null;
+/* Il numero dell'apertura in corso nel popup: cambia a ogni apertura e a ogni
+ * chiusura. Serve alla diretta, che quando cade deve sapere se passare alla
+ * strada di Home Assistant o se intanto il popup e' stato chiuso — e allora
+ * non deve aprire niente. */
+let giroDelPopup = 0;
+
+/* La telecamera che il popup sta mostrando, e la tessera che le sta sotto.
+ *
+ * Mentre il popup e' aperto la tessera della stessa telecamera non riapre il
+ * suo video. Lo riapriva: il muro ripassa le tessere ogni pochi secondi, quella
+ * sotto il popup risultava senza video — l'aveva appena dato al popup, o le era
+ * stato spento — e se ne negoziava uno nuovo. Due video della stessa
+ * telecamera, di cui uno sotto un velo dove nessuno lo guarda: un secondo
+ * collegamento e una seconda decodifica su un pannello che ne ha gia' poche, e
+ * per una telecamera che regge un flusso solo quello della tessera lo toglieva
+ * al popup.
+ *
+ * Il popup si riconosce dal suo video ancora nella pagina: una strada che
+ * cade viene sostituita dalla successiva, e il suo video esce con lei. Alla
+ * chiusura la tessera riparte da sola, senza aspettare il giro del muro. */
+let nelPopup = null;
+export const LA_TESSERA_RIPARTE_DOPO = 400;
+
+export function ilPopupMostra(entity) {
+  return Boolean(
+    nelPopup && nelPopup.entity === entity && nelPopup.video && nelPopup.video.isConnected !== false,
+  );
+}
+
+function ridaiLaTesseraAlMuro() {
+  const era = nelPopup;
+  nelPopup = null;
+  const tessera = era?.tessera;
+  if (!tessera?.image) return false;
+  root.setTimeout?.(() => {
+    /* Riaperto nel frattempo, o la pagina delle telecamere non si vede piu':
+     * allora no, ci pensa il muro quando torna. */
+    if (ilPopupMostra(era.entity)) return;
+    const { image } = tessera;
+    if (image.isConnected === false) return;
+    if (typeof image.getClientRects === "function" && !image.getClientRects().length) return;
+    provaIlVideo(tessera.camera, image).catch(() => {});
+  }, LA_TESSERA_RIPARTE_DOPO);
+  return true;
+}
 
 /* Il passaggio del video dalla tessera al popup. Torna la connessione, che da
  * qui in avanti è del popup: la chiude la sua pulizia, come una negoziata da
@@ -695,6 +862,14 @@ async function avviaPerIlPopup(entityId, videoEl) {
     chiudiIlNegoziatoDelPopup?.();
   } catch (_error) {}
   chiudiIlNegoziatoDelPopup = null;
+  giroDelPopup += 1;
+  const mioGiro = giroDelPopup;
+  const sotto = state.sessioni.get(entity);
+  nelPopup = {
+    entity,
+    video: videoEl,
+    tessera: sotto?.image ? { camera: { entity }, image: sotto.image } : null,
+  };
   /* La tessera della stessa telecamera stava già trasmettendo in WebRTC: il
    * suo video passa al popup così com'è, senza un negoziato nuovo. È il caso
    * più veloce che ci sia — il video c'è già — e prima lo si buttava via per
@@ -705,6 +880,34 @@ async function avviaPerIlPopup(entityId, videoEl) {
    * nessuno la sta guardando — e per una telecamera che regge un flusso solo,
    * due sono uno di troppo. */
   spegniSessione(entity, { pausa: false });
+  /* Prima dritta dal go2rtc di casa, se l'add-on ha detto che questa
+   * telecamera ce l'ha: il video non passa da Home Assistant. Torna gia'
+   * collegata. Se non si collega — da fuori casa, o go2rtc spento — si
+   * continua qui sotto con la strada di Home Assistant, per chi ce l'ha; chi
+   * non negozia in nativo lascia la strada alla fila, che ha HLS e proxy. E
+   * se intanto il popup e' stato chiuso non si apre piu' niente. */
+  if (vaDiretta(entity)) {
+    try {
+      const diretta = await avviaDaGo2rtc(entity, videoEl, {
+        conAudio: true,
+        quandoSiPuoChiudere: (chiudi) => {
+          chiudiIlNegoziatoDelPopup = chiudi;
+        },
+      });
+      root.__dmWebRtcPc = diretta.pc;
+      try {
+        root.eval('typeof _dmPc !== "undefined" && (_dmPc = __dmWebRtcPc)');
+      } catch (_error) {}
+      root._dmNativeSubId = null;
+      return diretta.pc;
+    } catch (errore) {
+      if (mioGiro !== giroDelPopup) throw errore;
+      chiudiIlNegoziatoDelPopup = null;
+      const nativa =
+        tipoDiFlusso(allStates()?.[entity], capacitaDellaTelecamera(entity)) === "web_rtc";
+      if (!nativa) throw new Error(NON_SI_COLLEGA);
+    }
+  }
   /* Il tempo e' quello che la strategia ha dato a QUESTA strada, non un numero
    * scritto qui.
    *
@@ -794,6 +997,8 @@ export function siCollega(pc, entro = COLLEGAMENTO_ENTRO) {
 
 /** Ferma il negoziato del popup, se ce n'e' uno in volo. */
 export function fermaIlNegoziatoDelPopup() {
+  giroDelPopup += 1;
+  ridaiLaTesseraAlMuro();
   if (!chiudiIlNegoziatoDelPopup) return false;
   try {
     chiudiIlNegoziatoDelPopup();

@@ -11,6 +11,7 @@ import {
   capacitaChieste,
   capacitaDellaTelecamera,
   chiediLeCapacita,
+  direttaInArrivo,
   fermaIlNegoziatoDelPopup,
   isStructurallyHostedDashboard,
   migrateState,
@@ -21,8 +22,9 @@ import {
   signedSource,
   spentoAMano,
   stradaScelta,
-  strategieDellaTelecamera
-} from "./chunk-6YJ3B3PV.js";
+  strategieDellaTelecamera,
+  vaDiretta
+} from "./chunk-66CSPOW4.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
@@ -1543,7 +1545,9 @@ function stradeDiAdesso(cam) {
      * ancora detto vale `null`, e chi sceglie la strada si arrangia con quello
      * che trova negli attributi. */
     capacita: capacitaDellaTelecamera(clean(cam?.entity)),
-    go2rtcRaggiungibile: go2rtcRaggiungibile()
+    go2rtcRaggiungibile: go2rtcRaggiungibile(),
+    /* E se il go2rtc di casa questa telecamera la da' dritta. */
+    diretta: vaDiretta(clean(cam?.entity))
   });
 }
 function nuovaApertura(content) {
@@ -1607,6 +1611,11 @@ function installTelecameraSubito() {
       }
       if (!ancora()) return void 0;
     }
+    try {
+      await direttaInArrivo(entity);
+    } catch (_errore) {
+    }
+    if (!ancora()) return void 0;
     const ricordo = ricordoDellaTelecamera(memoria(), entity, Date.now());
     const strade = stradeDiAdesso(cam);
     const corta = scorciatoia(ricordo, strade, Date.now()) || (capacitaChieste(entity) ? stradaScelta(strade) : null);

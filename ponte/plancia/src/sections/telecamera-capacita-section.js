@@ -187,6 +187,169 @@ export function chiediLeCapacitaDiTutte(adesso = Date.now()) {
   }
 }
 
+/* ── il video dritto dal go2rtc di casa ───────────────────────────────── */
+
+/* Quali telecamere il go2rtc di casa le dà dritte.
+ *
+ * «Telecamere nella plancia: falle prendere direttamente da go2rtc invece che
+ * dalle entità telecamera di Home Assistant.» Dov'è go2rtc lo sa l'add-on
+ * (una casella nella sua scheda), e quali telecamere ha lo dice lui:
+ * `ponte/go2rtc/stato` torna l'elenco, fra quelle che la pagina nomina, di
+ * quelle che a chi guarda si possono dare da lì. È un'altra cosa che una
+ * telecamera «sa fare», e sta qui con le altre.
+ *
+ * Tre silenzi, e nessuno è un errore:
+ *
+ *   · la plancia senza add-on, o un add-on di prima: il comando non lo
+ *     conosce nessuno, e non lo si richiede più fino al ricaricamento;
+ *   · la casella vuota: `acceso: false`, e si richiede ogni tanto — chi la
+ *     riempie deve vedere le telecamere cambiare senza ricaricare;
+ *   · il socket che non c'è ancora: si riprova al giro dopo.
+ *
+ * In tutti e tre l'elenco è vuoto, e le telecamere fanno la strada di sempre. */
+state.dirette ||= {
+  telecamere: new Set(),
+  /* Le telecamere chieste oltre a quelle della scheda Telecamere: il pannello
+   * a muro e la Home ne mostrano anche di non configurate. */
+  altre: new Set(),
+  chieste: new Set(),
+  chiestoIl: 0,
+  inCorso: null,
+  senza: false,
+  reteCadutaIl: 0,
+  cadute: new Map(),
+};
+
+/** Ogni quanto si richiede all'add-on: l'elenco cambia quando chi installa tocca go2rtc. */
+export const DIRETTE_OGNI = 60_000;
+/* Per quanto non si riprova la diretta dopo che il video non si è collegato.
+ *
+ * Il video dritto viaggia fra chi guarda e go2rtc: da fuori casa quella strada
+ * non c'è, e lo si scopre aspettando. Pagare quell'attesa a ogni telecamera
+ * aperta sarebbe peggio di non avere la diretta: la si paga una volta, e per
+ * dieci minuti si va dalla strada di Home Assistant. Quando la rete torna
+ * (`online`) si riprova subito: è il telefono che è rientrato in casa. */
+export const PAUSA_DELLA_RETE = 10 * 60_000;
+/** E per quanto non la si riprova su UNA telecamera a cui go2rtc ha detto di no. */
+export const PAUSA_DELLA_TELECAMERA = 60_000;
+
+/** Se questa telecamera adesso si prende dritta da go2rtc. */
+export function vaDiretta(entity, adesso = Date.now()) {
+  const dirette = state.dirette;
+  const cercata = clean(entity);
+  if (!cercata || !dirette.telecamere.has(cercata)) return false;
+  if (dirette.reteCadutaIl && adesso - dirette.reteCadutaIl < PAUSA_DELLA_RETE) return false;
+  const caduta = dirette.cadute.get(cercata);
+  return !(caduta && adesso - caduta < PAUSA_DELLA_TELECAMERA);
+}
+
+/**
+ * La diretta non è andata.
+ *
+ * `rete: true` quando la trattativa è riuscita ma il video non si è collegato:
+ * non è la telecamera, è la strada fra chi guarda e go2rtc, e vale per tutte.
+ * Altrimenti è questa telecamera — go2rtc non la raggiunge, o non la conosce
+ * più — e le altre restano dirette.
+ */
+export function laDirettaNonVa(entity, { rete = false } = {}, adesso = Date.now()) {
+  if (rete) state.dirette.reteCadutaIl = adesso;
+  else state.dirette.cadute.set(clean(entity), adesso);
+}
+
+/** La diretta è andata: la strada c'è, e si smette di evitarla. */
+export function laDirettaVa(entity) {
+  state.dirette.reteCadutaIl = 0;
+  state.dirette.cadute.delete(clean(entity));
+}
+
+function telecamereDaChiedere() {
+  return [...new Set([...entitaDelle(telecamereDiCasa()), ...state.dirette.altre])];
+}
+
+/**
+ * Chiede all'add-on quali telecamere go2rtc le dà dritte.
+ *
+ * Una domanda per tutte, non una per telecamera, e non più di una al minuto:
+ * `forza` è per chi sta aprendo adesso una telecamera di cui non si sa ancora.
+ */
+export function chiediLeDirette(adesso = Date.now(), { forza = false } = {}) {
+  const dirette = state.dirette;
+  if (dirette.inCorso) return dirette.inCorso;
+  if (dirette.senza) return Promise.resolve(false);
+  if (!forza && dirette.chiestoIl && adesso - dirette.chiestoIl < DIRETTE_OGNI)
+    return Promise.resolve(false);
+  const entita = telecamereDaChiedere();
+  if (!entita.length) {
+    dirette.telecamere = new Set();
+    return Promise.resolve(false);
+  }
+  dirette.chiestoIl = adesso;
+  dirette.inCorso = chiediAHomeAssistant({ type: "ponte/go2rtc/stato", entita }, ATTESA)
+    .then(
+      (risposta) => {
+        const elenco = Array.isArray(risposta?.telecamere) ? risposta.telecamere : [];
+        dirette.telecamere = new Set(elenco.map((una) => clean(una)).filter(Boolean));
+        dirette.chieste = new Set(entita);
+        return true;
+      },
+      (errore) => {
+        dirette.telecamere = new Set();
+        /* Chi il comando non lo conosce non lo conoscerà fra un minuto: Home
+         * Assistant senza add-on, un add-on di prima, o il ponte del pannello
+         * che non lo lascia passare. */
+        const codice = clean(errore?.code);
+        if (
+          codice === "unknown_command" ||
+          codice === "unknown_type" ||
+          /not permitted/i.test(clean(errore?.message))
+        )
+          dirette.senza = true;
+        /* Il socket non c'era ancora: non è una risposta, si richiede presto. */
+        else if (clean(errore?.message) === "socket") dirette.chiestoIl = 0;
+        else dirette.chieste = new Set(entita);
+        return false;
+      },
+    )
+    .finally(() => {
+      dirette.inCorso = null;
+    });
+  return dirette.inCorso;
+}
+
+/**
+ * Se questa telecamera va dritta, aspettando la risposta dell'add-on quando di
+ * lei non si sa ancora niente.
+ *
+ * È per chi sta per aprire un video — una tessera dal vivo, il popup — e deve
+ * scegliere la strada adesso: la domanda all'add-on è piccola e la risposta è
+ * già pronta da lui, mentre scegliere senza vorrebbe dire far passare da Home
+ * Assistant proprio il primo video, quello che si apre appena arrivati.
+ */
+export async function direttaInArrivo(entity, adesso = Date.now()) {
+  const dirette = state.dirette;
+  const cercata = clean(entity);
+  if (!cercata.startsWith("camera.") || dirette.senza) return false;
+  if (dirette.inCorso) await dirette.inCorso.catch(() => false);
+  if (!dirette.chieste.has(cercata)) {
+    if (!entitaDelle(telecamereDiCasa()).includes(cercata)) dirette.altre.add(cercata);
+    await chiediLeDirette(adesso, { forza: true }).catch(() => false);
+  }
+  return vaDiretta(cercata, adesso);
+}
+
+/** Dimentica quello che si sapeva delle dirette: per le prove, e per chi cambia casa. */
+export function scordaLeDirette() {
+  const dirette = state.dirette;
+  dirette.telecamere = new Set();
+  dirette.altre = new Set();
+  dirette.chieste = new Set();
+  dirette.chiestoIl = 0;
+  dirette.inCorso = null;
+  dirette.senza = false;
+  dirette.reteCadutaIl = 0;
+  dirette.cadute = new Map();
+}
+
 /** Dimentica quello che si sapeva: l'impianto è cambiato. */
 export function scordaLeCapacita() {
   state.dette.clear();
@@ -202,10 +365,22 @@ export function installTelecameraCapacita() {
     "dashboardmodern:states-ready",
     "dashboardmodern:bridge-ready",
   ])
-    root.addEventListener?.(evento, () => chiediLeCapacitaDiTutte());
+    root.addEventListener?.(evento, () => {
+      chiediLeCapacitaDiTutte();
+      chiediLeDirette().catch(() => {});
+    });
   /* E quando si salva la configurazione: una telecamera appena aggiunta deve
    * poter dire cosa sa fare senza aspettare un ricaricamento. */
-  root.addEventListener?.("dashboardmodern:config-saved", () => chiediLeCapacitaDiTutte());
+  root.addEventListener?.("dashboardmodern:config-saved", () => {
+    chiediLeCapacitaDiTutte();
+    /* Il nome del flusso appena scritto decide se la telecamera va dritta. */
+    chiediLeDirette(Date.now(), { forza: true }).catch(() => {});
+  });
+  /* La rete è tornata: chi era fuori casa può essere rientrato. */
+  root.addEventListener?.("online", () => {
+    state.dirette.reteCadutaIl = 0;
+  });
   chiediLeCapacitaDiTutte();
+  chiediLeDirette().catch(() => {});
   return true;
 }

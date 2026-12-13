@@ -44,7 +44,10 @@ const NATIVA = { frontend_stream_types: ["web_rtc"] };
  * tutte e due le strade. */
 const DI_CASA = { frontend_stream_types: ["hls", "web_rtc"] };
 const inCasa = { entity_id: "camera.cameretta", attributes: { friendly_name: "Cam 02 Cameretta" } };
-const inCloud = { entity_id: "camera.arlo_giardino", attributes: { friendly_name: "Arlo Giardino" } };
+const inCloud = {
+  entity_id: "camera.arlo_giardino",
+  attributes: { friendly_name: "Arlo Giardino" },
+};
 
 test("il tempo della strada nativa è quello della sveglia, o quello di casa", () => {
   assert.equal(attesaDelFlusso(inCasa), ATTESE.HLS_LOCALE);
@@ -106,10 +109,13 @@ test("il negoziato del popup chiede quel tempo, non ne tiene uno suo", () => {
    * Ring il popup darebbe dieci secondi e la strategia venticinque. */
   assert.match(
     SORGENTE,
-    /import \{ capacitaDellaTelecamera, capacitaInArrivo \} from "\.\/telecamera-capacita-section\.js";/,
+    /import \{[^}]*\bcapacitaDellaTelecamera,[^}]*\} from "\.\/telecamera-capacita-section\.js";/,
   );
   /* E il numero non è scritto qui: viene dal modulo che sceglie le strade. */
-  assert.match(SORGENTE, /import \{ attesaDelFlusso \} from "\.\.\/core\/strategie-telecamera\.js";/);
+  assert.match(
+    SORGENTE,
+    /import \{[^}]*\battesaDelFlusso\b[^}]*\} from "\.\.\/core\/strategie-telecamera\.js";/,
+  );
   const negoziato = SORGENTE.slice(SORGENTE.indexOf("async function avviaPerIlPopup"));
   assert.ok(
     !/attesa:\s*\d/.test(negoziato),

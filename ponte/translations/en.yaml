@@ -162,3 +162,10 @@ configuration:
           On, a wall panel gets the entities it has on screen right away, and the
           others at most every five minutes: less work for a slow panel. On by default. Turn it
           off if a panel seems late on something: it gets everything again.
+      go2rtc:
+        name: go2rtc address (direct camera video)
+        description: >-
+          If you run your own go2rtc, write the address of its page here, for example
+          http://192.0.2.10:1984. Video from the cameras go2rtc knows comes straight
+          from it to whoever is watching, without going through Home Assistant. Empty,
+          nothing changes. Away from home the dashboard falls back to Home Assistant by itself.

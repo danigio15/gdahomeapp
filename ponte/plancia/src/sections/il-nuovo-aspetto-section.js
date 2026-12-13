@@ -24,7 +24,7 @@
  * tema, e la cambia anche l'evento `dashboardmodern:aspetto`. Tocca solo
  * l'aspetto: nessun comando cambia. */
 import { oggettoWidget } from "../core/oggetti-widget.js";
-import { doc, esc, installStyle, root, t } from "./shared.js";
+import { doc, esc, installStyle, planciaVisibile, root, t } from "./shared.js";
 
 export const CHIAVE_DELL_ASPETTO = "cd_aspetto";
 export const ASPETTI = Object.freeze(["tenue"]);
@@ -586,6 +586,11 @@ function togli() {
  * e ancora un momento dopo, per quello che si ridisegna con calma. */
 function prossimoGiro() {
   if (!state.aspetto) return;
+  /* Sotto il pannello a muro (o con la plancia da parte) non c'e' niente da
+   * decorare che si veda: ogni tocco sul muro e ogni stato di casa facevano
+   * cercare due volte in tutto il documento. Tolto il muro arriva un
+   * «states-ready», e si ripassa. */
+  if (!planciaVisibile()) return;
   if (!state.giro) {
     const passo = root.requestAnimationFrame || ((f) => root.setTimeout(f, 16));
     state.giro = passo(() => {

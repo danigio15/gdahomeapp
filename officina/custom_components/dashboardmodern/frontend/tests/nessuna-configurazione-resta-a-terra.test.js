@@ -66,6 +66,8 @@ const SOLO_DI_QUESTO_DISPOSITIVO = Object.freeze({
   dm_fresh_start: "segno che la plancia e' appena stata svuotata",
   dm_flusso_ultimi_numeri:
     "l'ultimo numero del giorno e del mese che i cerchi del flusso hanno letto QUI, perche' alla riapertura non tornino a «—» mentre il Recorder risponde. E' una copia di quello che Home Assistant sa gia', non una scelta",
+  dm_rq_domande_di_stile:
+    "se il browser di QUESTO schermo capisce le domande di stile (`@container style`), provato una volta e tenuto scritto insieme al nome del browser: decide solo quale delle due scritture della stessa regola si installa, e la risposta di un tablet non vale per un telefono",
   dm_testa_fissa:
     "l'intestazione ferma su questo vetro: il tablet al muro la vuole, il telefono no",
   dm_persistence_meta: "cosa sa questo dispositivo dell'ultimo salvataggio",

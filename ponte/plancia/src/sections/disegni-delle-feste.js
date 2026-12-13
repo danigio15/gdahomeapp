@@ -250,6 +250,14 @@ export class NeveLeggera {
  * non si vede e riparte quando torna. `fotogramma(dt, adesso)` disegna; se
  * torna `false` il giro si ferma da solo. Con `fermo` (meno movimento) si
  * disegna un fotogramma solo.
+ *
+ * Fra un fotogramma e l'altro si dorme (`setTimeout`), e il fotogramma al
+ * browser si chiede solo per disegnare. Prima lo si chiedeva a ogni giro
+ * dello schermo e si disegnava una volta su due, o su quattro: dalla diagnosi
+ * di un pannello a muro, la neve del riposo a quindici fotogrammi chiedeva
+ * cinquanta fotogrammi al secondo, e a ogni richiesta il browser, il suo
+ * compositore e la scheda video facevano un giro a vuoto — piu' di un core
+ * occupato per un pannello che dorme.
  */
 export function giraIFotogrammi(
   fotogramma,
@@ -257,9 +265,28 @@ export function giraIFotogrammi(
 ) {
   const documento = finestra.document;
   let richiesta = 0;
+  let attesa = 0;
   let prima = 0;
   let spento = false;
   const intervallo = 1000 / Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
+  /* Quanto si dorme prima di chiedere il fotogramma: quasi tutto
+   * l'intervallo, cosi' il primo giro di schermo che arriva e' gia' quello
+   * buono. Dove `setTimeout` non c'e' si chiede subito. */
+  const sonno = Math.max(0, intervallo - 4);
+  const chiedi = () => {
+    richiesta = finestra.requestAnimationFrame?.(giro) || 0;
+  };
+  const prossimo = () => {
+    if (spento || richiesta || attesa) return;
+    if (!sonno || typeof finestra.setTimeout !== "function") return chiedi();
+    attesa =
+      finestra.setTimeout(() => {
+        attesa = 0;
+        if (spento || documento?.hidden) return;
+        chiedi();
+      }, sonno) || 0;
+    if (!attesa) chiedi();
+  };
   const giro = (adesso) => {
     richiesta = 0;
     if (spento) return;
@@ -268,13 +295,16 @@ export function giraIFotogrammi(
     if (dt >= intervallo - 2) {
       prima = adesso;
       if (fotogramma(Math.min(dt, 100) / 1000, adesso) === false) return;
+      prossimo();
+      return;
     }
-    richiesta = finestra.requestAnimationFrame?.(giro) || 0;
+    /* Arrivato presto: si aspetta il giro di schermo dopo, senza dormire. */
+    chiedi();
   };
   const riparti = () => {
-    if (spento || richiesta || documento?.hidden || fermo) return;
+    if (spento || richiesta || attesa || documento?.hidden || fermo) return;
     prima = 0;
-    richiesta = finestra.requestAnimationFrame?.(giro) || 0;
+    chiedi();
   };
   const allaVista = () => riparti();
   if (fermo) fotogramma(0, finestra.performance?.now?.() || 0);
@@ -284,7 +314,9 @@ export function giraIFotogrammi(
     ferma() {
       spento = true;
       if (richiesta) finestra.cancelAnimationFrame?.(richiesta);
+      if (attesa) finestra.clearTimeout?.(attesa);
       richiesta = 0;
+      attesa = 0;
       documento?.removeEventListener?.("visibilitychange", allaVista);
     },
     riparti,

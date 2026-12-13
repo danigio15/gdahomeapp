@@ -133,6 +133,7 @@ import {
   percorsoSenzaTrucchi,
   senzaIGettoniDelleTelecamere,
 } from "./dogana.js";
+import { Go2rtcNo, flussiScritti, flussoDellaTelecamera } from "./go2rtc.js";
 import { iFili, iRami, laMappaDisegnata } from "./mappa-zigbee.js";
 import { comeSiPresenta } from "./zigbee.js";
 import {
@@ -213,6 +214,10 @@ const PLANCE = new Map([
  * l'indirizzo non gli si fa credere sulla parola — ci bussa, e lo tiene solo
  * se risponde. */
 const DOVE_TORNARE = "ponte/casa/dove";
+/* Il video dritto da go2rtc (`go2rtc.js`). */
+const GO2RTC_STATO = "ponte/go2rtc/stato";
+const GO2RTC_OFFERTA = "ponte/go2rtc/offerta";
+const ENTITA_TELECAMERA = /^camera\.[a-z0-9_]+$/;
 
 /* Se questa casa ha il cruscotto di chi installa, la gestione, o tutt'e due.
  *
@@ -740,6 +745,9 @@ export class Commissioni {
     licenze = null,
     /* La musica della casa da ascoltare in auto (`musica-della-casa.js`). */
     musica = null,
+    /* Il go2rtc di casa, per il video senza giri (`go2rtc.js`). Senza, o con
+     * la casella vuota, le telecamere fanno la strada di sempre. */
+    go2rtc = null,
     scarica = scaricaDavvero,
     insieme = INSIEME,
   } = {}) {
@@ -814,6 +822,7 @@ export class Commissioni {
     this.ritorno = ritorno;
     this.licenze = licenze;
     this.musica = musica;
+    this.go2rtc = go2rtc;
     this.scarica = scarica;
     this.insieme = insieme;
     this._inCorso = 0;
@@ -966,6 +975,11 @@ export class Commissioni {
      * CHI E' ENTRATO e vede il pannello. Torna solo quello che il pannello
      * mostra, senza codici: vedi `_laFonteDelMuro`. E il codice di un tasto
      * dell'antifurto lo controlla il ponte: vedi `_ilCodiceDelMuro`. */
+    /* Il video dritto da go2rtc (`go2rtc.js`): SOLO CHI E' ENTRATO e vede le
+     * telecamere, con le stesse quattro promesse delle altre strade (`_http`).
+     * Dal ponte passa solo la trattativa — due testi — e non resta niente. */
+    if (tipo === GO2RTC_STATO || tipo === GO2RTC_OFFERTA)
+      return this._go2rtc(detto, chiChiede, amministra, puoAmministrare, ospite);
     if (tipo === MURO_FONTE) return this._laFonteDelMuro(detto, chiChiede, amministra, soloLaPrima);
     if (tipo === MURO_CODICE)
       return this._ilCodiceDelMuro(detto, chiChiede, amministra, soloLaPrima);
@@ -3549,6 +3563,98 @@ export class Commissioni {
     const chiuse = chi ? this.telecamereChiuse(chi, amministra) : TUTTE_CHIUSE;
     const pulito = senzaIGettoniDelleTelecamere(testo, chiuse);
     return pulito === testo ? corpo : Buffer.from(pulito, "utf8");
+  }
+
+  /* Il video dritto da go2rtc.
+   *
+   * `ponte/go2rtc/stato` dice quali, fra le telecamere che la pagina nomina,
+   * go2rtc le ha: un elenco di entita', senza i nomi dei flussi.
+   * `ponte/go2rtc/offerta` porta a go2rtc l'offerta WebRTC di chi guarda e
+   * ne riporta la risposta.
+   *
+   * La pagina nomina sempre l'ENTITA', mai il flusso: quale flusso sia lo
+   * decide il ponte (`flussoDellaTelecamera`), dalle plance che chi chiede
+   * vede. E prima guarda chi chiede, come ogni strada delle telecamere:
+   * una persona di Home Assistant attiva adesso, non un ospite senza il
+   * permesso, e non una telecamera di una plancia che non e' sua. */
+  async _go2rtc(detto, chiChiede = "", amministra = null, puoAmministrare = false, ospite = null) {
+    const id = detto?.id ?? null;
+    const tipo = detto?.type;
+    const spento = !this.go2rtc?.acceso;
+    if (tipo === GO2RTC_STATO && spento) return si(id, { acceso: false, telecamere: [] });
+    if (spento) return no(id, "not_found", "go2rtc non e' configurato");
+    if (
+      (ospite && ospite.permessi?.telecamere !== true) ||
+      !(await this._vedeLeTelecamere(chiChiede))
+    ) {
+      return no(id, "unauthorized", "le telecamere si mostrano solo a chi e' entrato in casa");
+    }
+    const chiuse = puoAmministrare === true ? null : this.telecamereChiuse(chiChiede, amministra);
+    const aperta = (entita) => ENTITA_TELECAMERA.test(entita) && !chiuse?.has(entita);
+    const scritti = this._iFlussiScritti(chiChiede, amministra, puoAmministrare === true);
+    const flussi = await this.go2rtc.flussi();
+    const flussoDi = (entita) =>
+      aperta(entita) ? flussoDellaTelecamera(entita, { flussi, ...scritti }) : "";
+
+    if (tipo === GO2RTC_STATO) {
+      const chieste = Array.isArray(detto?.entita) ? detto.entita.slice(0, ENTITA_MASSIME) : [];
+      const telecamere = [];
+      for (const una of chieste) {
+        const entita = typeof una === "string" ? una.trim().toLowerCase() : "";
+        if (entita && !telecamere.includes(entita) && flussoDi(entita)) telecamere.push(entita);
+      }
+      return si(id, { acceso: true, telecamere });
+    }
+
+    const entita = typeof detto?.entity_id === "string" ? detto.entity_id.trim().toLowerCase() : "";
+    if (!ENTITA_TELECAMERA.test(entita)) return no(id, "invalid_format", "quale telecamera?");
+    if (chiuse?.has(entita))
+      return no(id, "unauthorized", "quella telecamera sta in una plancia che non e' tua");
+    const nome = flussoDi(entita);
+    if (!nome) return no(id, "not_found", "go2rtc quella telecamera non ce l'ha");
+    try {
+      return si(id, { answer: await this.go2rtc.rispondi(nome, detto?.offer) });
+    } catch (errore) {
+      const codice = errore instanceof Go2rtcNo ? errore.code : "go2rtc";
+      /* Nel registro va che non ha funzionato, non quale telecamera. */
+      if (codice !== "invalid_format" && codice !== "not_found")
+        this.registro.attenzione(`go2rtc: la trattativa non e' riuscita (${codice})`);
+      return no(id, codice, String(errore?.message || "go2rtc non ha risposto"));
+    }
+  }
+
+  /* I nomi dei flussi scritti nelle plance: quelli delle plance che chi
+   * chiede VEDE valgono per aprire, quelli di tutte servono a non indovinare
+   * un nome che e' di un'altra telecamera. Una plancia che non si legge non
+   * apre niente e non chiude niente: restano i nomi delle altre. */
+  _iFlussiScritti(chiChiede = "", amministra = null, leVedeTutte = false) {
+    const dichiarati = new Map();
+    const diChi = new Map();
+    let tutte = [];
+    try {
+      tutte = this.plance && this.configurazione ? this.plance.elenco() : [];
+    } catch (_errore) {
+      tutte = [];
+    }
+    for (const una of tutte) {
+      let valori = null;
+      try {
+        valori = this.configurazione.leggi(una.profilo)?.snapshot?.values;
+      } catch (_errore) {
+        continue;
+      }
+      /* Chi amministra le telecamere le vede tutte, come in Home Assistant:
+       * per lui vale il nome scritto in qualunque plancia. */
+      const vista = leVedeTutte || laVede(una, chiChiede, amministra);
+      for (const [entita, nome] of flussiScritti(valori)) {
+        if (!diChi.has(nome)) diChi.set(nome, new Set());
+        diChi.get(nome).add(entita);
+        if (!vista) continue;
+        if (!dichiarati.has(entita)) dichiarati.set(entita, []);
+        if (!dichiarati.get(entita).includes(nome)) dichiarati.get(entita).push(nome);
+      }
+    }
+    return { dichiarati, diChi };
   }
 
   /* Se chi chiede puo' vedere una telecamera: una persona di Home Assistant,

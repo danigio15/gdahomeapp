@@ -257,13 +257,45 @@ function viewportHeightValue(height) {
   return height > 300 ? `${height}px` : "100dvh";
 }
 
-function updateKioskViewport() {
-  const target = ownerWindow();
-  const viewport = target.visualViewport;
-  const height = Math.max(1, Math.round(viewport?.height || target.innerHeight || 0));
-  const width = Math.max(1, Math.round(viewport?.width || target.innerWidth || 0));
-  doc?.documentElement?.style?.setProperty?.("--dm-ios-kiosk-height", `${height}px`);
-  doc?.documentElement?.style?.setProperty?.("--dm-ios-kiosk-width", `${width}px`);
+/* La misura della finestra si legge quando la finestra cambia, non ogni volta
+ * che si ridecide il chiosco.
+ *
+ * Leggerla non e' gratis: `visualViewport.height` e `innerHeight` obbligano il
+ * browser a rifare subito gli stili e l'impaginazione di tutto quello che e'
+ * cambiato fin li'. E il chiosco si ridecide spesso proprio mentre la plancia
+ * si accende — il guscio pronto, i moduli pronti, gli stati arrivati — cioe'
+ * mentre ogni sezione sta ancora aggiungendo il suo foglio: sul pannello a
+ * muro erano tre o quattro ricalcoli dell'intera pagina in fila, al posto di
+ * uno. La misura di prima vale finche' la finestra non dice di essere
+ * cambiata (`resize`, la rotazione, il ritorno in primo piano): allora si
+ * butta ([dimenticaLaMisura]) e si rilegge. */
+function dimenticaLaMisura() {
+  state.viewport = null;
+}
+
+function updateKioskViewport(evento) {
+  /* Chiamata da un `resize`: la misura e' proprio quella che e' cambiata. */
+  if (evento) dimenticaLaMisura();
+  let misura = state.viewport;
+  if (!misura) {
+    const target = ownerWindow();
+    const viewport = target.visualViewport;
+    misura = {
+      height: Math.max(1, Math.round(viewport?.height || target.innerHeight || 0)),
+      width: Math.max(1, Math.round(viewport?.width || target.innerWidth || 0)),
+    };
+    state.viewport = misura;
+  }
+  const { height, width } = misura;
+  const stile = doc?.documentElement?.style;
+  /* E si scrive solo quello che cambia: una variabile riscritta sulla radice
+   * rimette in discussione gli stili di tutta la pagina. */
+  for (const [nome, valore] of [
+    ["--dm-ios-kiosk-height", `${height}px`],
+    ["--dm-ios-kiosk-width", `${width}px`],
+  ]) {
+    if (stile?.getPropertyValue?.(nome) !== valore) stile?.setProperty?.(nome, valore);
+  }
   if (state.active && state.kioskHost?.style) {
     const value = viewportHeightValue(height);
     for (const property of ["height", "min-height", "max-height"]) {
@@ -669,7 +701,18 @@ function diciAllAppIlChiosco(acceso) {
   } catch (_error) {}
 }
 
-function syncIosKiosk() {
+/* Gli annunci della plancia che fanno ridecidere il chiosco senza che la
+ * finestra sia cambiata: per questi la misura di prima e' ancora buona. */
+const ANNUNCI_SENZA_MISURA = new Set([
+  "dashboardmodern:legacy-ready",
+  "dashboardmodern:runtime-ready",
+  "dashboardmodern:states-ready",
+]);
+
+function syncIosKiosk(evento) {
+  /* Un evento della finestra (la rotazione, il ritorno in primo piano, la
+   * misura nuova) puo' averla cambiata: si rimisura. */
+  if (evento?.type && !ANNUNCI_SENZA_MISURA.has(evento.type)) dimenticaLaMisura();
   bindKioskGesture();
   if (kioskEnabled()) activateIosKiosk();
   else deactivateIosKiosk();
@@ -784,8 +827,12 @@ if (!state.listeners) {
    * una volta sola a misura ferma. */
   let misuraFerma = null;
   const allaNuovaMisura = () => {
+    dimenticaLaMisura();
     root.clearTimeout?.(misuraFerma);
-    misuraFerma = root.setTimeout?.(syncIosKiosk, 180);
+    misuraFerma = root.setTimeout?.(() => {
+      dimenticaLaMisura();
+      syncIosKiosk();
+    }, 180);
   };
   for (const vista of new Set([root, parentWindow()].filter(Boolean)))
     vista.addEventListener?.("resize", allaNuovaMisura, { passive: true });

@@ -445,6 +445,18 @@ options:
     # tutto, come prima: e' la casella da togliere se un pannello sembra in
     # ritardo su qualcosa che dovrebbe vedere subito.
     stati_al_muro: true
+    # Il go2rtc di casa, per il video delle telecamere senza giri (`src/go2rtc.js`).
+    #
+    # Vuoto, le telecamere fanno la strada di sempre: il video lo chiede la
+    # plancia a Home Assistant. Con l'indirizzo di go2rtc — quello della sua
+    # pagina, per esempio `http://192.0.2.10:1984` — l'add-on gli porta la
+    # trattativa iniziale e il video viaggia dritto fra go2rtc e chi guarda,
+    # senza passare da Home Assistant ne' dal Supervisor. Vale per le
+    # telecamere che go2rtc ha fra i suoi flussi: col nome scritto nella scheda
+    # Telecamere della plancia («Nome stream go2rtc»), o con lo stesso nome
+    # dell'entita'. Da fuori casa, dove go2rtc non si raggiunge, la plancia
+    # torna da sola alla strada di Home Assistant.
+    go2rtc: ""
 
 schema:
   # ─────────────────────────────────────────────────────────────────────────
@@ -505,3 +517,5 @@ schema:
     registro: list(debug|info|attenzione|errore)
     # Facoltativa: una scheda di prima non ce l'ha, e vale accesa.
     stati_al_muro: bool?
+    # Facoltativa, e vuota di serie: senza, niente cambia.
+    go2rtc: str?

@@ -81,6 +81,7 @@ const DOVE_STAVANO = Object.freeze({
   porta_app: ["avanzate", "porta_app"],
   registro: ["avanzate", "registro"],
   stati_al_muro: ["avanzate", "stati_al_muro"],
+  go2rtc: ["avanzate", "go2rtc"],
 });
 
 /* Le opzioni in **una riga sola di chiavi**, come le leggeva questo file
@@ -241,6 +242,9 @@ export function leggiLeOpzioni(cartella = process.env.PONTE_ARCHIVIO || "/data")
      * dal 12% al 2,8% del processore). Lo spegne solo chi scrive `false` nella
      * scheda; una scheda vecchia, senza la casella, lo tiene acceso. */
     statiAlMuro: scritte.stati_al_muro !== false,
+    /* Dov'e' il go2rtc di casa (`go2rtc.js`). Vuoto vuol dire spento: le
+     * telecamere fanno la strada di sempre. `PONTE_GO2RTC` e' per il banco. */
+    go2rtc: String(process.env.PONTE_GO2RTC ?? scritte.go2rtc ?? "").trim(),
     /* La cartella della console si cerca di fianco al codice, non dentro la
      * cartella da cui si e' stati lanciati: `npm test` e l'add-on partono da
      * due posti diversi, e la pagina deve trovarsi in tutti e due. */

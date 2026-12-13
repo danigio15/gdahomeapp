@@ -298,6 +298,16 @@ Object.assign(Casa.prototype, {
     });
   },
 
+  /* Se il ponte con la casa ci sta parlando adesso: il suo filo e' su.
+   *
+   * Lo chiede chi deve decidere se fidarsi che Home Assistant risponda senza
+   * provarlo ogni volta (`cucitura.js`, il filo che si apre quando serve).
+   * Il ponte un filo suo lo tiene sempre — ci ascolta i cambi di stato per le
+   * notifiche — e se e' su, la casa c'e'. */
+  eViva() {
+    return this._mio?.viva === true;
+  },
+
   _filoMio() {
     if (this._mio?.viva) return Promise.resolve(this._mio);
     if (this._aperturaMia) return this._aperturaMia;

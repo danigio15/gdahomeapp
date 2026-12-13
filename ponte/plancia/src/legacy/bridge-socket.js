@@ -59,6 +59,11 @@ export const ALLOWED_MESSAGE_TYPES = Object.freeze([
   "camera/webrtc/candidate",
   "camera/webrtc/get_client_config",
   "camera/web_rtc_offer",
+  // Il video dritto dal go2rtc di casa: quali telecamere ha, e la trattativa
+  // WebRTC portata a lui. Le fa il ponte (`ponte/src/go2rtc.js`), che guarda
+  // chi chiede come per ogni altra strada delle telecamere.
+  "ponte/go2rtc/stato",
+  "ponte/go2rtc/offerta",
   "frontend/get_user_data",
   "frontend/set_user_data",
   // Shared plancia configuration. frontend/*_user_data stays allowed only so

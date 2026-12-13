@@ -17,7 +17,7 @@ import { Casa } from "./casa.js";
 import { CasaDiProva } from "./casa-di-prova.js";
 import { Chat } from "./chat.js";
 import { Chiamata } from "./chiamata.js";
-import { Commissioni } from "./commissioni.js";
+import { Commissioni, scaricaDavvero } from "./commissioni.js";
 import { Catalogo } from "./catalogo.js";
 import { Configurazione } from "./configurazione.js";
 import { portaNellaPrincipale } from "./la-plancia-di-base.js";
@@ -76,6 +76,7 @@ import { TelefoniAlTramite } from "./telefoni-al-tramite.js";
 import { Automazioni } from "./automazioni.js";
 import { Integrazioni } from "./integrazioni.js";
 import { Aiutanti } from "./aiutanti.js";
+import { Go2rtc } from "./go2rtc.js";
 import { MusicaDellaCasa } from "./musica-della-casa.js";
 
 /* Ogni quanto si guarda se qualche telefono e' sparito da troppo tempo. */
@@ -329,6 +330,8 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     licenze,
     /* La musica della casa da ascoltare in auto: `ponte/musica/*`. */
     musica: new MusicaDellaCasa({ casa, registro }),
+    /* Il go2rtc di casa, se la scheda dice dov'e' (`go2rtc.js`). */
+    go2rtc: new Go2rtc({ indirizzo: opzioni.go2rtc, scarica: scaricaDavvero, registro }),
   });
   const ponte = new Ponte({
     casa,

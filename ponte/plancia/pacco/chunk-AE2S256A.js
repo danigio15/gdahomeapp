@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-EKP5OGUF.js";
+} from "./chunk-QWNYEOMW.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -86,7 +86,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-6YJ3B3PV.js";
+} from "./chunk-66CSPOW4.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -20515,9 +20515,24 @@ var NeveLeggera = class {
 function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO } = {}) {
   const documento = finestra5.document;
   let richiesta = 0;
+  let attesa = 0;
   let prima = 0;
   let spento = false;
   const intervallo = 1e3 / Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
+  const sonno = Math.max(0, intervallo - 4);
+  const chiedi2 = () => {
+    richiesta = finestra5.requestAnimationFrame?.(giro) || 0;
+  };
+  const prossimo = () => {
+    if (spento || richiesta || attesa) return;
+    if (!sonno || typeof finestra5.setTimeout !== "function") return chiedi2();
+    attesa = finestra5.setTimeout(() => {
+      attesa = 0;
+      if (spento || documento?.hidden) return;
+      chiedi2();
+    }, sonno) || 0;
+    if (!attesa) chiedi2();
+  };
   const giro = (adesso) => {
     richiesta = 0;
     if (spento) return;
@@ -20526,13 +20541,15 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
     if (dt >= intervallo - 2) {
       prima = adesso;
       if (fotogramma2(Math.min(dt, 100) / 1e3, adesso) === false) return;
+      prossimo();
+      return;
     }
-    richiesta = finestra5.requestAnimationFrame?.(giro) || 0;
+    chiedi2();
   };
   const riparti2 = () => {
-    if (spento || richiesta || documento?.hidden || fermo) return;
+    if (spento || richiesta || attesa || documento?.hidden || fermo) return;
     prima = 0;
-    richiesta = finestra5.requestAnimationFrame?.(giro) || 0;
+    chiedi2();
   };
   const allaVista = () => riparti2();
   if (fermo) fotogramma2(0, finestra5.performance?.now?.() || 0);
@@ -20542,7 +20559,9 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
     ferma() {
       spento = true;
       if (richiesta) finestra5.cancelAnimationFrame?.(richiesta);
+      if (attesa) finestra5.clearTimeout?.(attesa);
       richiesta = 0;
+      attesa = 0;
       documento?.removeEventListener?.("visibilitychange", allaVista);
     },
     riparti: riparti2
@@ -22255,6 +22274,7 @@ function disegnaLeLuciInHome(config, states, adesso) {
     }
     return false;
   }
+  if (copertaDalMuro()) return Boolean(riquadro);
   const sopra = postoInHome();
   if (!sopra) return false;
   if (!riquadro) {
@@ -22368,8 +22388,9 @@ function disegnaIlConto(adesso, config) {
     pillola2.style.top = `${Math.max(8, Math.round(suo.top - box.top + suo.height / 2 - 18))}px`;
   }
 }
+var copertaDalMuro = () => doc.documentElement.classList.contains("dm-muro-acceso");
 function neveFerma() {
-  return doc.documentElement.classList.contains("dm-muro-acceso");
+  return copertaDalMuro();
 }
 function accendiLaNeve() {
   let tela2 = doc.getElementById(ID_NEVE);
@@ -37594,12 +37615,13 @@ function testa(pagina, muro) {
   const chipDelMeteo = inCasa ? `<div class="mu-meteo mu-meteo-casa" data-mu-temperatura="casa"><div class="mu-meteo-su">${m ? disegno("meteo", 44, "testa-meteo") : disegno("temperatura", 40, "testa-temp")}<b>${esc(inCasa)}</b></div><div class="mu-et">${esc([doveDellaTemperatura(sensore.fuori), parolaDelMeteo].filter(Boolean).join(" · "))}</div></div><span class="mu-sep"></span>` : m && !suMeteo && numero18(m.temperatura) !== null ? `<div class="mu-meteo" data-mu-temperatura="meteo"><div class="mu-meteo-su">${disegno("meteo", 44, "testa-meteo")}<b>${decimale2(m.temperatura, 0)}°</b></div><div class="mu-et">${esc(parolaDelMeteo)}</div></div><span class="mu-sep"></span>` : "";
   const accento = accentoDi(pagina);
   const lato = menuDiLato(muro, state26.verso, state26.compatto);
-  const linguette3 = !lato && muro.pagine.length > 1 ? `<div class="mu-pagine" role="tablist">${muro.pagine.map(
+  const linguette3 = !lato && muro.pagine.length > 1 ? `<div class="mu-pagine${misureNelDisegno().fila}" role="tablist">${muro.pagine.map(
     (p, i) => `<button type="button" role="tab" class="${i === state26.pagina ? "si" : ""}" style="--acc:${accentoDi(p)}" aria-label="${esc(titoloDi(p))}" data-mu-pagina="${i}" aria-selected="${i === state26.pagina}">${disegno(clean(p.disegno) || DISEGNO_DEL_MODELLO[p.modello], 22, `ling-${p.id}`)}<span>${esc(titoloDi(p))}</span></button>`
   ).join("")}</div>` : "";
-  return `<div class="mu-carta mu-testa${lato ? " mu-testa-lato" : ""}" style="--acc:${accento}">
+  const mis = misureNelDisegno(titoloDi(pagina));
+  return `<div class="mu-carta mu-testa${lato ? " mu-testa-lato" : ""}${mis.testa}" style="--acc:${accento}">
     ${lato ? "" : tastoDelMenu()}
-    <div class="mu-titolo"><div class="mu-tit${titoloLungo(titoloDi(pagina))}">${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
+    <div class="mu-titolo"${mis.titolo}><div class="mu-tit${titoloLungo(titoloDi(pagina))}"${mis.nome}>${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
     ${rigaNellaTesta(pagina)}${linguette3}${tastoDelCitofono()}
     <div class="mu-ora" data-mu-orologio>${chipDelMeteo}<div><div class="mu-h">${esc(o.ora)}</div><div class="mu-d">${esc(o.giorno)}</div></div></div>
   </div>`;
@@ -38638,6 +38660,9 @@ function finestraPiccola() {
 function rigaDellaFinestra() {
   return `<span class="mu-cr-valvola mu-cr-finestra">${FINESTRA_DEL_TASTO}<b>${esc(t("Finestra aperta", "Window open"))}</b></span>`;
 }
+function nomeDelTastoRapido(unita2, stanza = stanzaDellUnita(unita2)) {
+  return clean(unita2.name) || clean(stanza?.name) || nomeDi3(clean(unita2.entity));
+}
 function tastoClimaRapido(unita2, modo, valvola = valvolaDelTastoRapido(unita2)) {
   const id = clean(unita2.entity);
   const {
@@ -38649,7 +38674,7 @@ function tastoClimaRapido(unita2, modo, valvola = valvolaDelTastoRapido(unita2))
     finestra: finestra5
   } = comeStaIlTastoRapido(unita2, modo);
   const stanza = stanzaDellUnita(unita2);
-  const nome = clean(unita2.name) || clean(stanza?.name) || nomeDi3(id);
+  const nome = nomeDelTastoRapido(unita2, stanza);
   const icona2 = iconaDelTastoRapido(id, unita2, stanza, { on, freddo });
   const qui = ambiente;
   const obiettivo2 = impostati || (qui ? "" : gradi4);
@@ -38686,7 +38711,31 @@ function suggerimentoRapido(modo) {
     modes: NOMI_DEI_MODI_RAPIDI()
   });
 }
-var grigliaRapida = { w: 0, h: 0, nomi: [], minimo: 0, chiave: "", valvola: false, scelta: null };
+var grigliaRapida = {
+  w: 0,
+  h: 0,
+  nomi: [],
+  minimo: 0,
+  chiave: "",
+  valvola: false,
+  scelta: null,
+  /* Le misure gia' fatte, una per griglia (`chiaveDellaGrigliaRapida`). */
+  viste: /* @__PURE__ */ new Map()
+};
+function chiaveDellaGrigliaRapida(nomi2, valvola, scelta2) {
+  return [
+    root.innerWidth,
+    root.innerHeight,
+    state26.accanto || 0,
+    state26.verso || "",
+    state26.compatto ? 1 : 0,
+    valvola ? 1 : 0,
+    scelta2 ? `${scelta2.colonne}x${scelta2.righe}` : "auto",
+    nomi2.length,
+    nomi2.join("|")
+  ].join("|");
+}
+var GRIGLIE_RAPIDE_TENUTE = 12;
 function sceltaDellaGrigliaRapida(pagina) {
   const n = Number(pagina?.grigliaRapida);
   if (!GRIGLIE[n]) return null;
@@ -38723,6 +38772,13 @@ function misuraLaGrigliaRapida(nodo) {
   grigliaRapida.valvola = Boolean(tasti.querySelector(".mu-cr-valvola"));
   const scelta2 = grigliaRapida.scelta;
   const chiave = `${w}|${quante2}|${nomi2.join("|")}|${state26.compatto ? 1 : 0}|${grigliaRapida.valvola ? 1 : 0}|${scelta2 ? `${scelta2.colonne}x${scelta2.righe}` : "auto"}`;
+  const questa = chiaveDellaGrigliaRapida(nomi2, grigliaRapida.valvola, scelta2);
+  const nota = grigliaRapida.viste.get(questa);
+  if (chiave !== grigliaRapida.chiave && nota?.chiave === chiave) {
+    grigliaRapida.chiave = chiave;
+    grigliaRapida.minimo = nota.minimo;
+    grigliaRapida.carte = nota.carte;
+  }
   if (chiave !== grigliaRapida.chiave) {
     grigliaRapida.chiave = chiave;
     grigliaRapida.minimo = 0;
@@ -38759,6 +38815,16 @@ function misuraLaGrigliaRapida(nodo) {
   grigliaRapida.w = w;
   grigliaRapida.h = h;
   grigliaRapida.nomi = nomi2;
+  grigliaRapida.viste.delete(questa);
+  if (grigliaRapida.viste.size >= GRIGLIE_RAPIDE_TENUTE)
+    grigliaRapida.viste.delete(grigliaRapida.viste.keys().next().value);
+  grigliaRapida.viste.set(questa, {
+    chiave,
+    w,
+    h,
+    minimo: grigliaRapida.minimo,
+    carte: grigliaRapida.carte || 0
+  });
   const stile2 = stileDellaGrigliaRapida(quante2, w, h, nomi2);
   if (stile2 && tasti.getAttribute("style") !== stile2) tasti.setAttribute("style", stile2);
   const righe = righeDelNome(stile2);
@@ -38774,8 +38840,13 @@ function paginaClimaRapido(pagina) {
   const quante2 = unita2.length <= STANZE_DISPOSTE ? `mu-cr-n${unita2.length}` : grigliaRapida.scelta ? `mu-cr-n${STANZE_DISPOSTE}` : "mu-cr-tante";
   const valvole = unita2.map(valvolaDelTastoRapido);
   grigliaRapida.valvola = valvole.some(Boolean);
-  const stileRapido = stileDellaGrigliaRapida(unita2.length);
-  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"${grigliaRapida.minimo ? ` style="min-height:${grigliaRapida.minimo}px"` : ""}><div class="mu-cr-tasti"${stileRapido ? ` style="${stileRapido}" data-nome="${righeDelNome(stileRapido)}"` : ""}>${unita2.map((u, i) => tastoClimaRapido(u, modo, valvole[i])).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
+  const nomi2 = unita2.map((u) => nomeDelTastoRapido(u));
+  const nota = grigliaRapida.viste.get(
+    chiaveDellaGrigliaRapida(nomi2, grigliaRapida.valvola, grigliaRapida.scelta)
+  );
+  const stileRapido = nota ? stileDellaGrigliaRapida(unita2.length, nota.w, nota.h, nomi2) : stileDellaGrigliaRapida(unita2.length);
+  const minimo = nota ? nota.minimo : grigliaRapida.minimo;
+  const griglia2 = unita2.length ? `<div class="mu-cr-griglia ${quante2}"${minimo ? ` style="min-height:${minimo}px"` : ""}><div class="mu-cr-tasti"${stileRapido ? ` style="${stileRapido}" data-nome="${righeDelNome(stileRapido)}"` : ""}>${unita2.map((u, i) => tastoClimaRapido(u, modo, valvole[i])).join("")}</div></div>` : `<p class="mu-cr-vuoto">${esc(
     modo === "caldo" ? t("Nessun termosifone configurato", "No radiator configured") : t("Nessun condizionatore configurato", "No air conditioner configured")
   )}</p>`;
   const voci2 = modo === "caldo" ? vociTermicheVive(state26.fonte?.termico, allStates() || {}) : [];
@@ -41199,7 +41270,43 @@ function misura2(nodo, muro) {
   if (dentro2.style.height !== alto) dentro2.style.height = alto;
 }
 var GRADINI_DELLE_LINGUETTE = ["", "mu-fitte", "mu-molte", "mu-icone", "mu-minime"];
-var linguette2 = { chiave: "", gradino: "", minimo: "", strettissima: false, misura: null };
+var linguette2 = {
+  chiave: "",
+  gradino: "",
+  minimo: "",
+  strettissima: false,
+  misura: null,
+  /* Quello che l'ultima misura ha lasciato sulla testa: lo riscrive il
+   * disegno (`misureNelDisegno`). */
+  messo: null
+};
+var NIENTE_DA_METTERE = Object.freeze({ testa: "", fila: "", titolo: "", nome: "" });
+function misureNelDisegno(titolo = "") {
+  const m = linguette2.messo;
+  if (!m || anteprimaInCorso) return NIENTE_DA_METTERE;
+  const px = titolo ? m.nomi.get(titolo) : "";
+  return {
+    testa: `${m.gradino === "mu-minime" ? " mu-stretta" : ""}${m.strettissima ? " mu-strettissima" : ""}`,
+    fila: m.gradino ? ` ${m.gradino}` : "",
+    titolo: m.minimo ? ` style="--mu-tit-min:${esc(m.minimo)}"` : "",
+    nome: px ? ` style="font-size:${esc(px)}"` : ""
+  };
+}
+function ricordaLeMisure(nome) {
+  const nomi2 = new Map(linguette2.messo?.nomi || []);
+  if (nome) {
+    const testo3 = nome.textContent || "";
+    nomi2.delete(testo3);
+    if (nomi2.size >= MISURE_TENUTE) nomi2.delete(nomi2.keys().next().value);
+    nomi2.set(testo3, nome.style.getPropertyValue("font-size") || "");
+  }
+  linguette2.messo = {
+    gradino: linguette2.gradino,
+    strettissima: linguette2.strettissima,
+    minimo: linguette2.minimo,
+    nomi: nomi2
+  };
+}
 var MISURE_DELLE_LINGUETTE = /* @__PURE__ */ new Map();
 var MISURE_TENUTE = 32;
 function larghezzaDelTesto(nodo) {
@@ -41308,7 +41415,8 @@ function adattaLeLinguette(nodo) {
     linguette2.minimo = misura4.minimo;
     linguette2.gradino = misura4.gradino;
     linguette2.strettissima = Boolean(misura4.strettissima);
-    if (titolo && misura4.minimo) titolo.style.setProperty("--mu-tit-min", misura4.minimo);
+    if (titolo && misura4.minimo && titolo.style.getPropertyValue("--mu-tit-min") !== misura4.minimo)
+      titolo.style.setProperty("--mu-tit-min", misura4.minimo);
     for (const g of GRADINI_DELLE_LINGUETTE) if (g) classeSeCambia(fila2, g, g === misura4.gradino);
     classeSeCambia(testa2, "mu-stretta", misura4.gradino === "mu-minime");
     classeSeCambia(testa2, "mu-strettissima", linguette2.strettissima);
@@ -41335,11 +41443,12 @@ function adattaLeLinguette(nodo) {
     metti(misura3);
     const giaVista = misura3.nomi.get(testo3);
     if (giaVista !== void 0) {
-      if (nome) {
+      if (nome && nome.style.getPropertyValue("font-size") !== giaVista) {
         if (giaVista) nome.style.setProperty("font-size", giaVista);
         else nome.style.removeProperty("font-size");
       }
       linguette2.misura = misura3;
+      ricordaLeMisure(nome);
       tieniInVistaLaLinguetta(testa2, fila2);
       return;
     }
@@ -41366,6 +41475,7 @@ function adattaLeLinguette(nodo) {
   if (misura3.nomi.size >= MISURE_TENUTE) misura3.nomi.delete(misura3.nomi.keys().next().value);
   misura3.nomi.set(testo3, nomePx);
   linguette2.misura = misura3;
+  ricordaLeMisure(nome);
   tieniInVistaLaLinguetta(testa2, fila2);
   if (doc.fonts?.status !== "loading") {
     MISURE_DELLE_LINGUETTE.delete(chiave);
