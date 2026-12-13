@@ -14,6 +14,33 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.5
+
+- **Pannello a muro: cambiare scheda è più svelto.** Passando da una scheda
+  all'altra, e fra le linguette dentro una sezione (nel Clima, da Freddo a
+  Caldo), il pannello rifaceva i conti di tutta la pagina a ogni tocco.
+  Adesso tocca solo quello che cambia.
+- **Pannello a muro: si riaccende prima.** Dopo un riavvio l'app del
+  pannello aspettava di essere collegata alla casa prima di cominciare ad
+  aprire la plancia. Adesso comincia subito, da dove stava la plancia
+  l'ultima volta, e intanto si collega: qualche secondo in meno, dalla
+  seconda accensione dopo l'aggiornamento. Finché la casa non risponde resta
+  la schermata d'attesa di sempre.
+- **Niente più riconnessioni continue verso Home Assistant.** Con due plance
+  aperte insieme ognuna faceva ricollegare l'altra a ogni salvataggio, e
+  l'add-on apriva un collegamento con Home Assistant anche per le domande a
+  cui risponde da solo. Adesso il collegamento si apre solo quando serve.
+- **Telecamere: il video può arrivare dritto da go2rtc.** Per chi ha un
+  go2rtc suo: nella Configurazione dell'add-on, sotto «Avanzate», c'è
+  «Indirizzo di go2rtc». Scritto quello, il video delle telecamere che go2rtc
+  conosce — con lo stesso nome della telecamera — arriva da lui a chi guarda,
+  senza passare da Home Assistant. Vuoto, tutto resta com'è; e dove go2rtc
+  non si raggiunge, come da fuori casa, la plancia torna da sola alla strada
+  di sempre.
+- **Una telecamera aperta in grande non accende due video.** Con il popup
+  aperto la tessera sotto continuava a ricollegare il suo video ogni pochi
+  secondi. Adesso aspetta, e riparte quando il popup si chiude.
+
 ## 2.0.4
 
 - **Le telecamere non diventano nere uscendo e rientrando nella sezione.**
