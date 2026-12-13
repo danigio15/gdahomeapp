@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-6EZET24K.js";
+} from "../../chunk-RD6BQAPB.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -149,7 +149,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-WQ2FXDY2.js";
+} from "../../chunk-PSEE5U37.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-IYTG7S4P.js";
+} from "../../chunk-FEYFPH2F.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-EDFP2ZYX.js";
+} from "../../chunk-ZDJZD545.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-URURVFCE.js";
+} from "../../chunk-YPNBQMCD.js";
 import {
   pivotKey
 } from "../../chunk-4KXPR2RX.js";
@@ -81467,9 +81467,20 @@ function homeSpenta(sezioni2 = readJson("cd_sections", {})) {
 function visibile4(voce2) {
   if (!voce2 || voce2.hidden) return false;
   if (voce2.style?.display === "none") return false;
-  if (typeof voce2.getClientRects === "function" && voce2.getClientRects().length === 0) return false;
   const stile8 = root.getComputedStyle?.(voce2);
-  return !stile8 || stile8.display !== "none" && stile8.visibility !== "hidden";
+  if (stile8 && (stile8.display === "none" || stile8.visibility === "hidden")) return false;
+  if (typeof voce2.getClientRects === "function" && voce2.getClientRects().length === 0)
+    return nellaBarraDiUnaVoceSola(voce2);
+  return true;
+}
+function nellaBarraDiUnaVoceSola(voce2) {
+  if (!doc?.documentElement?.classList?.contains?.("dm-barra-sola")) return false;
+  const barra3 = voce2.closest?.("nav.tabs");
+  if (!barra3) return false;
+  for (let su2 = voce2.parentElement; su2 && su2 !== barra3; su2 = su2.parentElement) {
+    if (su2.hidden || root.getComputedStyle?.(su2)?.display === "none") return false;
+  }
+  return true;
 }
 var IN_FONDO = /* @__PURE__ */ new Set(["gdanav", "config"]);
 function primaVoceVisibile(voci3, siVede5 = visibile4) {

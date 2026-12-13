@@ -105,7 +105,20 @@ test("il ☰ in alto ha le misure di quello della Home e scorre via con la pagin
   page,
 }, testInfo) => {
   await avvia(page, testInfo, { home: true, security: true });
-  const casa = await page.locator("header .ha-menu-btn").first().boundingBox();
+  /* La testata del telefono prende la sua forma un attimo dopo l'avvio: si
+   * misura quando ha smesso di cambiare. */
+  const misura = () => page.locator("header .ha-menu-btn").first().boundingBox();
+  let casa = await misura();
+  await expect
+    .poll(
+      async () => {
+        const prima = casa;
+        casa = await misura();
+        return Math.round(prima.width) === Math.round(casa.width);
+      },
+      { intervals: [400], timeout: 15_000 },
+    )
+    .toBe(true);
   await avvia(page, testInfo, { home: false, security: true, gdanav: false });
   await page.addStyleTag({ content: 'nav.tabs .tab[data-tab="config"]{display:none!important}' });
   await page.evaluate(() =>
