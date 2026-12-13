@@ -163,14 +163,16 @@ const regola = (foglio, selettore) =>
     .filter((riga) => riga.includes(selettore))
     .join("\n");
 
-test("sul pannello leggero i trattini del flusso stanno fermi e l'SVG non ha uno strato suo", () => {
-  /* Un giro solo di `stroke-dashoffset` erano cento quadri dipinti dal filo
-   * principale a ogni ingresso nella pagina Energia. */
-  assert.match(muro, /\[data-leggero="1"\] \.mu-fl-scia\{animation:none\}/);
+test("sul pannello leggero i trattini del flusso corrono a scatti e l'SVG non ha uno strato suo", () => {
+  /* Il giro di `stroke-dashoffset` a sessanta quadri al secondo erano cento
+   * quadri dipinti dal filo principale a ogni ingresso nella pagina Energia;
+   * fermi pero' non dicevano il verso. A scatti: pochi quadri, e si muovono. */
+  assert.match(muro, /\[data-leggero="1"\] \.mu-fl-scia\{animation-timing-function:steps\(6,end\)\}/);
+  assert.doesNotMatch(muro, /\[data-leggero="1"\] \.mu-fl-scia\{animation:none\}/);
   assert.match(muro, /\[data-leggero="1"\] \.mu-fl-svg\{will-change:auto\}/);
   /* Dopo la regola che li fa correre: a parita' di peso vince l'ultima. */
   assert.ok(
-    muro.indexOf('[data-leggero="1"] .mu-fl-scia{animation:none}') >
+    muro.indexOf('[data-leggero="1"] .mu-fl-scia{animation-timing-function') >
       muro.indexOf(".mu-fl-scia{fill:none"),
   );
   /* Dove non e' leggero corrono come prima. */
