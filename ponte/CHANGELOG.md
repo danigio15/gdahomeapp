@@ -16,6 +16,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.3
 
+- **La plancia con una sezione sola si apre su quella sezione, anche
+  nell'app.** Una plancia con la sola Sicurezza e la Home spenta, aperta
+  dall'app, restava sulla Home: i suoi widget, senza barra. Da Home Assistant
+  si apriva giusta. Adesso si apre sulla sua sezione anche lì.
 - **Telecamere più svelte ad aprirsi.** Quando il video diretto non riesce a
   collegarsi (succede soprattutto da fuori casa) il popup non aspetta più
   dieci o venticinque secondi: dopo pochi secondi passa da solo a un altro

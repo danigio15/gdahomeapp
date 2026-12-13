@@ -37,9 +37,34 @@ export function homeSpenta(sezioni = readJson("cd_sections", {})) {
 function visibile(voce) {
   if (!voce || voce.hidden) return false;
   if (voce.style?.display === "none") return false;
-  if (typeof voce.getClientRects === "function" && voce.getClientRects().length === 0) return false;
   const stile = root.getComputedStyle?.(voce);
-  return !stile || (stile.display !== "none" && stile.visibility !== "hidden");
+  if (stile && (stile.display === "none" || stile.visibility === "hidden")) return false;
+  if (typeof voce.getClientRects === "function" && voce.getClientRects().length === 0)
+    return nellaBarraDiUnaVoceSola(voce);
+  return true;
+}
+
+/* Con una voce sola la barra in basso non c'e' (`dm-barra-sola`, in
+ * navigation-section), e le sue voci non hanno riquadri: ma quella voce e'
+ * proprio la pagina da aprire.
+ *
+ * «Da app con mio profilo clicco su una plancia e vedo una cosa e da HA la
+ * vedo corretta»: una plancia con la sola Sicurezza, nell'app, restava sulla
+ * Home spenta — i suoi widget, senza barra. La barra era gia' nascosta quando
+ * arrivava la configurazione, «la prima voce che si vede» non trovava niente
+ * e dalla Home non si usciva. In Home Assistant chi amministra ha anche la
+ * Config: due voci, la barra resta, e li' andava.
+ *
+ * Vale solo per la barra nascosta per quel motivo, e solo se fra la voce e la
+ * barra non c'e' un contenitore chiuso. */
+function nellaBarraDiUnaVoceSola(voce) {
+  if (!doc?.documentElement?.classList?.contains?.("dm-barra-sola")) return false;
+  const barra = voce.closest?.("nav.tabs");
+  if (!barra) return false;
+  for (let su = voce.parentElement; su && su !== barra; su = su.parentElement) {
+    if (su.hidden || root.getComputedStyle?.(su)?.display === "none") return false;
+  }
+  return true;
 }
 
 /* Il navigatore e il Config sono voci della barra ma non sezioni della casa:
