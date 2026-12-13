@@ -55,9 +55,15 @@ function installStyles() {
        * passa da una variabile cosi' che una prova possa fingere un telefono
        * coi tasti e guardare la barra spostarsi davvero. */
       :root{--dm-fondo-di-sistema:env(safe-area-inset-bottom,0px)}
-      /* Il ☰ della barra quando la Home non c'e': piccolo, in testa alle voci. */
-      nav.tabs.bottom-nav-bar>.dm-nav-menu{width:44px;height:44px;border-radius:14px;margin:auto 4px auto 2px;align-self:center;flex:none}
-      nav.tabs.bottom-nav-bar>.dm-nav-menu[hidden]{display:none!important}
+      /* Il ☰ quando la Home non c'e': in alto a sinistra, sotto la barra del
+       * telefono, come quello della testata della Home. La pagina scende di
+       * quanto serve per non finirci sotto. */
+      body>.dm-menu-in-alto{position:fixed;top:calc(var(--gdahome-alto,env(safe-area-inset-top,0px)) + 10px);left:max(14px,env(safe-area-inset-left,0px));z-index:9000;width:46px;height:46px;border-radius:15px}
+      body>.dm-menu-in-alto[hidden]{display:none!important}
+      html.dm-col-menu-in-alto body>section.page{scroll-margin-top:70px}
+      html.dm-col-menu-in-alto body>section.page.active{padding-top:62px!important}
+      /* Con una voce sola la barra in basso non serve: non c'e' dove andare. */
+      html.dm-barra-sola nav.tabs.bottom-nav-bar,html.dm-barra-sola #bottomNavHandle{display:none!important}
       /* La barra a riposo, quella tirata fuori e quella tenuta ferma: tutte e
        * tre misurano dal fondo, e tutte e tre devono scansare i tasti.
        *
@@ -1001,7 +1007,7 @@ export function disegniNellaBarra(scope = doc) {
   const schede = scope?.querySelectorAll?.("nav.tabs .tab[data-tab]");
   if (!schede?.length) return 0;
   try {
-    ilMenuNellaBarra(scope);
+    ilMenuInAlto(scope);
   } catch (_errore) {}
   let messi = 0;
   for (const scheda of schede) {
@@ -1025,44 +1031,76 @@ export function disegniNellaBarra(scope = doc) {
   return messi;
 }
 
-/* ── il ☰ nella barra, quando la Home non c'e' ──────────────────────────────
+/* ── il ☰ in alto, quando la Home non c'e' ─────────────────────────────────
  *
  * «Se c'e' solo una sezione oppure manca Home devi mettere l'hamburger per
- * aprire la barra laterale o il menu dell'app.» Il ☰ sta nella testata della
- * Home: una plancia con la sola Sicurezza, o con la Home spenta, non aveva
- * piu' nessun modo di aprire il menu laterale di Home Assistant ne' quello
- * dell'app. Allora il ☰ va nella barra in basso, in testa alle voci, e fa la
- * stessa cosa di quello della testata (`apriMenuLaterale`). La classe e' la
- * stessa, `ha-menu-btn`: l'app riconosce il tasto da quella e apre il suo
- * menu. Con la Home fra le voci non serve, e non c'e'. */
-const MENU_DELLA_BARRA = "dm-nav-menu";
+ * aprire la barra laterale o il menu dell'app.» E poi: «Hamburger deve essere
+ * in alto e se non ci sono altre sezioni la navbar scompare.»
+ *
+ * Il ☰ sta nella testata della Home: una plancia con la sola Sicurezza, o con
+ * la Home spenta, non aveva piu' nessun modo di aprire il menu laterale di Home
+ * Assistant ne' quello dell'app. Allora un ☰ sta in alto a sinistra su ogni
+ * pagina, e fa la stessa cosa di quello della testata (`apriMenuLaterale`). La
+ * classe e' la stessa, `ha-menu-btn`: l'app riconosce il tasto da quella e
+ * apre il suo menu. Con la Home fra le voci non serve, e non c'e'.
+ *
+ * E con una voce sola la barra in basso sparisce: portava a una pagina sola,
+ * quella dove si e' gia'.
+ *
+ * Quali voci si vedono si guarda dallo stile della voce, non dalle sue misure:
+ * con la barra nascosta tutte le voci misurano zero, e il conto direbbe
+ * «nessuna» — e la barra tornerebbe su al giro dopo, avanti e indietro. */
+const MENU_IN_ALTO = "dm-menu-in-alto";
+const VECCHIO_MENU_DELLA_BARRA = "dm-nav-menu";
 
 const voceVisibile = (voce) => {
-  if (!voce || voce.hidden || voce.style?.display === "none") return false;
-  const r = voce.getBoundingClientRect?.();
-  return !r || r.width > 0;
+  if (!voce || voce.hidden) return false;
+  if (voce.style?.display === "none") return false;
+  try {
+    return root.getComputedStyle?.(voce)?.display !== "none";
+  } catch (_errore) {
+    return true;
+  }
 };
 
-/** Se nella barra serve il ☰: la Home non e' fra le voci che si vedono. */
-export function serveIlMenuNellaBarra(scope = doc) {
-  const voci = [...(scope?.querySelectorAll?.("nav.tabs .tab[data-tab]") || [])];
-  if (!voci.length) return false;
-  return !voci.some((voce) => clean(voce.dataset.tab) === "home" && voceVisibile(voce));
+/** Le voci della barra che si vedono, il ☰ escluso. */
+export function vociCheSiVedono(scope = doc) {
+  return [...(scope?.querySelectorAll?.("nav.tabs .tab[data-tab]") || [])].filter(voceVisibile);
 }
 
-export function ilMenuNellaBarra(scope = doc) {
-  const barra = scope?.querySelector?.("nav.tabs.bottom-nav-bar");
-  if (!barra) return false;
-  let tasto = barra.querySelector(`:scope > .${MENU_DELLA_BARRA}`);
-  const serve = serveIlMenuNellaBarra(scope);
+/** Se serve il ☰ in alto: la Home non e' fra le voci che si vedono. */
+export function serveIlMenuInAlto(scope = doc) {
+  const voci = [...(scope?.querySelectorAll?.("nav.tabs .tab[data-tab]") || [])];
+  if (!voci.length) return false;
+  return !vociCheSiVedono(scope).some((voce) => clean(voce.dataset.tab) === "home");
+}
+
+/* Sul pannello a muro la testa e la barra sono altre: qui non si tocca. */
+const sulMuro = (scope) =>
+  Boolean(root.__GDAHOME_MURO__) ||
+  Boolean(scope?.documentElement?.classList?.contains?.("dm-muro-acceso"));
+
+export function ilMenuInAlto(scope = doc) {
+  const corpo = scope?.body;
+  const radice = scope?.documentElement;
+  if (!corpo || !radice) return false;
+  /* Il ☰ che stava nella barra, da una versione di prima: via. */
+  for (const vecchio of scope.querySelectorAll?.(`nav.tabs .${VECCHIO_MENU_DELLA_BARRA}`) || [])
+    vecchio.remove();
+  const muro = sulMuro(scope);
+  const serve = !muro && serveIlMenuInAlto(scope);
+  const sola = !muro && vociCheSiVedono(scope).length <= 1 && Boolean(scope.querySelector?.("nav.tabs .tab[data-tab]"));
+  if (radice.classList.contains("dm-barra-sola") !== sola) radice.classList.toggle("dm-barra-sola", sola);
+  let tasto = corpo.querySelector(`:scope > .${MENU_IN_ALTO}`);
   if (!serve) {
     if (tasto && !tasto.hidden) tasto.hidden = true;
+    if (radice.classList.contains("dm-col-menu-in-alto")) radice.classList.remove("dm-col-menu-in-alto");
     return false;
   }
   if (!tasto) {
     tasto = scope.createElement("button");
     tasto.type = "button";
-    tasto.className = `ha-menu-btn ${MENU_DELLA_BARRA}`;
+    tasto.className = `ha-menu-btn ${MENU_IN_ALTO}`;
     tasto.setAttribute("aria-label", t("Apri il menu", "Open the menu"));
     tasto.innerHTML =
       '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>';
@@ -1072,9 +1110,10 @@ export function ilMenuNellaBarra(scope = doc) {
         root.apriMenuLaterale?.();
       } catch (_errore) {}
     });
-    barra.insertBefore(tasto, barra.firstChild);
-  } else if (barra.firstChild !== tasto) barra.insertBefore(tasto, barra.firstChild);
+    corpo.appendChild(tasto);
+  }
   if (tasto.hidden) tasto.hidden = false;
+  if (!radice.classList.contains("dm-col-menu-in-alto")) radice.classList.add("dm-col-menu-in-alto");
   return true;
 }
 
@@ -1127,6 +1166,32 @@ function sorvegliaLaBarra() {
   /* Solo chi entra e chi esce: gli stili, che il guscio riscrive a ogni giro di
    * visibilita', non sono una notizia. */
   state.sorvegliante.observe(barra, { childList: true, subtree: true });
+  /* Per il ☰ in alto e per la barra di una voce sola invece una voce che si
+   * spegne E' la notizia, e si spegne proprio con uno stile. Un secondo
+   * sorvegliante, sulle sole voci e sui soli attributi che le nascondono, che
+   * rifa' soltanto quel conto: niente disegni, al piu' una volta per quadro. */
+  state.sorveglianteDelleVoci?.disconnect?.();
+  state.sorveglianteDelleVoci = new Sorvegliante(() => {
+    if (state.vociInCoda) return;
+    const chiedi = root.requestAnimationFrame || root.setTimeout;
+    if (typeof chiedi !== "function") return;
+    state.vociInCoda = true;
+    chiedi.call(root, () => {
+      state.vociInCoda = false;
+      try {
+        ilMenuInAlto();
+      } catch (_errore) {}
+    });
+  });
+  state.sorveglianteDelleVoci.observe(barra, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "hidden", "class"],
+  });
+  /* E il corpo: alcune voci si spengono con una classe sua — la Config per
+   * chi non la amministra (`la-config-e-di-chi-la-amministra-section.js`). */
+  if (doc?.body)
+    state.sorveglianteDelleVoci.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
   return true;
 }
 

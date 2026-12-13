@@ -1940,6 +1940,15 @@ export class Commissioni {
     if (quale && !sue.some((una) => una.profilo === quale.profilo)) {
       quale = sue[0] ?? null;
     }
+    /* Chi non ha scelto niente — un telefono appena abbinato, o riabbinato —
+     * riceve la prima delle sue. Ma se la prima e' vuota e un'altra delle sue
+     * e' configurata, apre quella: «ho riassociato il mio telefono, non vedo
+     * piu' nulla» era la principale mai configurata, con la plancia vera
+     * accanto. Una scelta detta per nome non si tocca. */
+    if (!voluto && quale && this._laTieneConfigurata(quale) === false) {
+      const piena = sue.find((una) => this._laTieneConfigurata(una) === true);
+      if (piena) quale = piena;
+    }
     return si(id, {
       ...this.plancia.descrizione(quale),
       /* Se questa plancia ha una configurazione.

@@ -782,6 +782,11 @@ class Postino extends ChangeNotifier {
     final casa = collegamento.casa;
     final filo = collegamento.filo;
     if (!_acceso || casa == null || filo == null || !filo.dentro) return;
+    /* Prima che la casa dica quale plancia e' di questo telefono, la plancia
+     * sarebbe «nessuna»: le notifiche partirebbero con le sezioni della
+     * principale, fino alla volta dopo. Si aspetta un momento: la risposta
+     * arriva subito dopo il filo, e con lei un altro cambiamento. */
+    if (!collegamento.pannelloLetto) return;
     /* Il gettone che non c'era all'avvio (sull'iPhone, prima che Apple dia il
      * suo): si richiede qui, al piu' una volta al minuto. */
     if (_gettone == null && permesse && _sipuoRichiedereIlGettone()) {
