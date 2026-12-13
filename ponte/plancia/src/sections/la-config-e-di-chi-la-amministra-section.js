@@ -230,7 +230,15 @@ export function chiudiLePorte() {
 export function applica() {
   if (!doc?.body) return;
   const puo = puoConfigurare();
+  const prima = doc.body.classList.contains(CLASSE);
   doc.body.classList.toggle(CLASSE, !puo);
+  /* La voce della Config c'e' o non c'e': la barra ricalcola il suo ☰
+   * (`navigation-section.js`, `ilMenuInAlto`). */
+  if (prima === puo) {
+    try {
+      root.dispatchEvent?.(new CustomEvent("dashboardmodern:voci-della-barra"));
+    } catch (_error) {}
+  }
   try {
     root.updateEditButtonVisibility?.();
   } catch (_error) {}

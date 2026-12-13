@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-IT7AL5IJ.js";
+} from "./chunk-OPTO5F5K.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -4005,8 +4005,13 @@ function sharedPayload(extra = {}) {
   if (instance) payload.entry_id = instance;
   return payload;
 }
-function sharedGet() {
-  return bridgeRequest(SHARED_GET, sharedPayload(), { rimanda: true });
+var ATTESA_DELLA_CONFIGURAZIONE = 12e4;
+function sharedGet({ seDiversaDa = 0 } = {}) {
+  return bridgeRequest(
+    SHARED_GET,
+    sharedPayload(Number(seDiversaDa) > 0 ? { se_diversa_da: Number(seDiversaDa) } : {}),
+    { rimanda: true, attesa: ATTESA_DELLA_CONFIGURAZIONE }
+  );
 }
 function sharedSet(value, { expectedRevision = null, reset = false } = {}) {
   return bridgeRequest(
@@ -4023,11 +4028,14 @@ function sharedSet(value, { expectedRevision = null, reset = false } = {}) {
       },
       ...expectedRevision === null ? {} : { expected_revision: Number(expectedRevision) },
       ...reset ? { reset: true } : {}
-    })
+    }),
+    { attesa: ATTESA_DELLA_CONFIGURAZIONE }
   );
 }
 function sharedRestoreRevision(revision) {
-  return bridgeRequest(SHARED_RESTORE, sharedPayload({ revision: Number(revision) }));
+  return bridgeRequest(SHARED_RESTORE, sharedPayload({ revision: Number(revision) }), {
+    attesa: ATTESA_DELLA_CONFIGURAZIONE
+  });
 }
 function chiaviInSospeso(meta = readMeta()) {
   const scritte = Array.isArray(meta.pending_keys) ? meta.pending_keys : [];
@@ -4067,12 +4075,29 @@ function rimettiInSospeso(chiavi = []) {
   state3.dirtyAt = Date.now();
   writeMeta({ pending_at: state3.dirtyAt, pending_keys: chiaviInSospeso() });
 }
+function improntaDeiValori(values = {}) {
+  let h = 2166136261;
+  let lunghezza = 0;
+  for (const chiave of CONFIG_KEYS) {
+    const valore = values?.[chiave];
+    if (valore === null || valore === void 0) continue;
+    const testo = `${chiave}\0${String(valore)}`;
+    lunghezza += testo.length;
+    for (let i = 0; i < testo.length; i += 1) {
+      h ^= testo.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+  }
+  return `${h.toString(16)}-${lunghezza}`;
+}
 function rememberSynced(revision, updatedAt, values = null) {
-  ricordaBase(values || localValues());
+  const sincronizzati = values || localValues();
+  ricordaBase(sincronizzati);
   state3.dirtyAt = 0;
   state3.dirtyKeys = /* @__PURE__ */ new Set();
   state3.remoteRevision = Number(revision) || 0;
   writeMeta({
+    synced_impronta: improntaDeiValori(sincronizzati),
     synced_at: Number(updatedAt) || Date.now(),
     synced_revision: state3.remoteRevision,
     pending_at: 0,
@@ -4298,13 +4323,50 @@ async function readLegacyUserData() {
     return null;
   }
 }
+function revisioneGiaInMano({ local = {}, impronta = "", pendingAt = 0, syncedRevision = 0 } = {}) {
+  if (!(Number(syncedRevision) > 0) || Number(pendingAt) > 0 || !impronta) return 0;
+  if (!meaningfulConfigValues(local) || improntaDeiValori(local) !== String(impronta)) return 0;
+  return Number(syncedRevision);
+}
 async function hydrateShared() {
-  const response = await sharedGet();
+  const prima = readMeta();
+  const giaInMano = revisioneGiaInMano({
+    local: localValues(),
+    impronta: prima.synced_impronta,
+    pendingAt: Math.max(Number(state3.dirtyAt) || 0, Number(prima.pending_at) || 0),
+    syncedRevision: Number(prima.synced_revision) || 0
+  });
+  const response = await sharedGet({ seDiversaDa: giaInMano });
   state3.lastPullAt = Date.now();
   const local = localValues();
   const meta = readMeta();
   const pendingAt = Math.max(Number(state3.dirtyAt) || 0, Number(meta.pending_at) || 0);
   const syncedRevision = Number(meta.synced_revision) || 0;
+  if (response?.unchanged === true) {
+    const uguale = giaInMano > 0 && Number(response?.snapshot?.revision) === giaInMano && syncedRevision === giaInMano && revisioneGiaInMano({ local, impronta: meta.synced_impronta, pendingAt, syncedRevision }) === giaInMano;
+    if (uguale) {
+      state3.remoteRevision = giaInMano;
+      state3.remoteConfigured = true;
+      state3.localWasConfigured = true;
+      return false;
+    }
+    return hydrateSharedTutta();
+  }
+  return riconcilia(response, { local, meta, pendingAt, syncedRevision });
+}
+async function hydrateSharedTutta() {
+  const response = await sharedGet();
+  state3.lastPullAt = Date.now();
+  const local = localValues();
+  const meta = readMeta();
+  return riconcilia(response, {
+    local,
+    meta,
+    pendingAt: Math.max(Number(state3.dirtyAt) || 0, Number(meta.pending_at) || 0),
+    syncedRevision: Number(meta.synced_revision) || 0
+  });
+}
+async function riconcilia(response, { local, meta, pendingAt, syncedRevision }) {
   let stored = normalizeSharedSnapshot(response?.snapshot);
   const recoverable = Array.isArray(response?.recoverable) ? response.recoverable : [];
   if (!stored || !meaningfulConfigValues(stored.values)) {

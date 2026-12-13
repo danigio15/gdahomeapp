@@ -374,6 +374,79 @@ void main() {
     );
   });
 
+  /* «L'auto deve comparire solo se ha la plancia dove e' presente l'auto»:
+   * chi ha la sola plancia Telecamere non deve vedere, nemmeno per un
+   * momento, l'auto della principale. Al collegamento la casa dice quale
+   * plancia e' la sua un attimo dopo il filo: prima si leggeva la principale
+   * nel frattempo, e non la si rileggeva piu'. */
+  test(
+    'con la sola plancia senza auto, l\'auto della principale non arriva',
+    () async {
+      final ponte = await PonteFinto.alza();
+      ponte.configurazione = {
+        'profile': 'primary',
+        'snapshot': {
+          'values': valori(auto: [zoe], attiva: 'auto-1'),
+        },
+      };
+      ponte.configurazioniPerProfilo['telecamere'] = {
+        'profile': 'telecamere',
+        'snapshot': {
+          'values': {'cd_cameras': '[{"entity":"camera.portone"}]'},
+        },
+      };
+      /* Le plance ci sono tutte e due, ma a questa utenza si apre solo
+     * Telecamere: e' la prima che il ponte risponde. */
+      ponte.plance
+        ..clear()
+        ..add({
+          'profilo': 'telecamere',
+          'titolo': 'Telecamere',
+          'istanza': 'gdahome-telecamere',
+          'primaria': false,
+          'creata_il': 1,
+        });
+      ponte.entita = [
+        PonteFinto.unaEntita('sensor.zoe_batteria', '80', unita: '%'),
+      ];
+      final archivio = ArchivioDelleCase(CassaforteInMemoria());
+      await archivio.aggiungi(
+        nome: 'Casa',
+        segno: segnoBuono,
+        identificativo: chiBuono,
+        chiave: chiaveBuona,
+        inCasa: ponte.indirizzo,
+      );
+      final collegamento = Collegamento(
+        archivio: archivio,
+        sonda: Sonda(bussa: (dove) async => dove == ponte.indirizzo.salute),
+      );
+      final fonte = SorgenteGdahome();
+      final filo = IlFiloDellaVettura(collegamento, fonte);
+      addTearDown(() async {
+        filo.ferma();
+        await collegamento.chiudi();
+        await ponte.spegni();
+      });
+
+      filo.avvia();
+      await collegamento.apri();
+      for (var i = 0; i < 100 && !collegamento.pannelloLetto; i += 1) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(collegamento.planciaScelta, 'telecamere');
+      expect(fonte.auto, isNull);
+      expect(fonte.ultima, isNull);
+      final chieste = [
+        for (final uno in ponte.arrivati)
+          if (uno['type'] == 'dashboardmodern/config/get') uno['profile'],
+      ];
+      expect(chieste, isNotEmpty);
+      expect(chieste, everyElement('telecamere'));
+    },
+  );
+
   test('senza un\'auto elettrica non ci si abbona a niente', () async {
     final ponte = await PonteFinto.alza();
     ponte.configurazione = {

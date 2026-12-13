@@ -604,7 +604,9 @@ class PonteFinto {
         // I viaggi pianificati di gdanav (`ponte/src/viaggi.js`).
         'ponte/viaggi/elenco' => {'sbloccato': true, 'viaggi': viaggi},
         'dashboardmodern/config/get' =>
-          configurazione ?? {'profile': 'primary', 'snapshot': null},
+          configurazioniPerProfilo[detto['profile']] ??
+              configurazione ??
+              {'profile': 'primary', 'snapshot': null},
         _ => null,
       },
     });
@@ -1731,6 +1733,10 @@ class PonteFinto {
   /// come la da' l'integrazione. `null` vuol dire una plancia mai
   /// configurata.
   Map<String, dynamic>? configurazione;
+
+  /// Le configurazioni delle plance oltre la principale, per profilo: chi
+  /// non e' qui risponde con [configurazione].
+  final Map<String, Map<String, dynamic>> configurazioniPerProfilo = {};
 
   /// Scrive solo se dall'altra parte c'e' ancora qualcuno.
   ///

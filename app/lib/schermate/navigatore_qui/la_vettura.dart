@@ -718,23 +718,51 @@ class IlFiloDellaVettura {
   void _comeVa() {
     final dentro = collegamento.dentro;
     fonte.collegamento(dentro);
-    if (dentro && !_dentro) unawaited(rileggi());
+    /* Anche quando la plancia di questo telefono si sa adesso, o non e' piu'
+     * quella letta: al collegamento la casa dice quale plancia e' la sua un
+     * momento dopo il filo, e senza questa riga l'auto restava quella della
+     * principale — una plancia che magari a questa persona non si apre. */
+    if (dentro &&
+        (!_dentro ||
+            (collegamento.pannelloLetto &&
+                _profiloDi(collegamento) != _lettaDa))) {
+      unawaited(rileggi());
+    }
     _dentro = dentro;
   }
+
+  /* Il profilo da chiedere: quello della plancia aperta, o la principale. */
+  static String _profiloDi(Collegamento c) =>
+      c.planciaScelta.isEmpty ? 'primary' : c.planciaScelta;
+
+  /* Il profilo dell'ultima configurazione letta: `null` prima della prima. */
+  String? _lettaDa;
 
   /// Rilegge la configurazione della plancia: quale auto, e con quali
   /// sensori. Se nel frattempo l'auto e' cambiata, gdanav lo sa adesso.
   Future<void> rileggi() async {
     final filo = collegamento.filo;
     if (filo == null || !collegamento.dentro || _spento) return;
+    /* Finche' la casa non ha detto quale plancia e' di questo telefono non si
+     * legge niente: chiedere la principale «nel frattempo» voleva dire
+     * mostrare l'auto di una plancia che non e' la sua. */
+    if (!collegamento.pannelloLetto) return;
+    if (collegamento.nessunaPlanciaPerMe) {
+      _togliLAuto();
+      return;
+    }
     try {
-      final profilo = collegamento.planciaScelta;
+      final profilo = _profiloDi(collegamento);
       final risposta = await filo.risultato({
         'type': 'dashboardmodern/config/get',
-        'profile': profilo.isEmpty ? 'primary' : profilo,
+        'profile': profilo,
       });
       final valori = risposta is Map ? risposta['snapshot'] : null;
       if (_spento || valori is! Map || valori['values'] is! Map) return;
+      /* Una risposta per una plancia che nel frattempo non e' piu' quella
+       * aperta non vale: la rilettura giusta e' gia' partita. */
+      if (_profiloDi(collegamento) != profilo) return;
+      _lettaDa = profilo;
       final tutti = Map<String, dynamic>.from(valori['values'] as Map);
       /* «GdANav deve esserci, ma l'auto deve comparire solo se ha la
        * plancia dove e' presente l'auto»: con la sezione Auto spenta nella
@@ -746,7 +774,7 @@ class IlFiloDellaVettura {
       if (vettura != null) {
         vettura = vettura.coiVicini(await _viciniDi(filo, vettura));
       }
-      if (vettura == null && _vettura != null) {
+      if (vettura == null) {
         /* L'auto non c'e' piu' (tolta, o sezione Auto spenta): via anche la
          * sua ultima lettura, se no la tessera continuerebbe a dire la
          * batteria di un'auto che questa plancia non mostra. */
@@ -762,6 +790,16 @@ class IlFiloDellaVettura {
       /* La configurazione non e' arrivata: resta quella di prima, e si
        * riprova alla prossima occasione, al piu' fra un minuto. */
     }
+  }
+
+  /* Nessuna plancia per questa persona: nessuna auto, e nessuna sua ultima
+   * lettura sulla tessera. */
+  void _togliLAuto() {
+    _lettaDa = null;
+    _vettura = null;
+    fonte.ultima = null;
+    _mandata = null;
+    fonte.descrivi(null);
   }
 
   /// I sensori dello stesso dispositivo della batteria ([LaVettura.vicini]).

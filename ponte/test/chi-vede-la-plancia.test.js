@@ -34,6 +34,7 @@ import { UtentiDiCasa } from "../src/utenti.js";
 import { Abbinamento } from "../src/abbinamento.js";
 import { Dispositivi } from "../src/dispositivi.js";
 import { Commissioni } from "../src/commissioni.js";
+import { Configurazione } from "../src/configurazione.js";
 
 const ZITTO = { info() {}, attenzione() {}, errore() {} };
 
@@ -630,6 +631,56 @@ test("un telefono di prima, che non dice di chi e', vede solo le plance aperte a
     );
     assert.equal(togli.success, false);
     assert.ok(plance.quale("primary"));
+  } finally {
+    via();
+  }
+});
+
+test("un telefono senza scelta e la principale vuota: si apre la sua plancia configurata", async () => {
+  /* «Ho riassociato il mio telefono, non vedo piu' nulla»: la scelta ricordata
+   * se ne va col vecchio abbinamento, e la prima delle sue era la principale
+   * mai configurata, con la plancia vera accanto. */
+  const { cartella, via } = unPosto();
+  try {
+    const plance = new Plance({ cartella, registro: ZITTO });
+    const telecamere = plance.aggiungi("Telecamere");
+    const configurazione = new Configurazione({ cartella, adesso: () => 5000 });
+    configurazione.scrivi(telecamere.profilo, {
+      cd_cameras: JSON.stringify([{ entity: "camera.cancello", name: "Cancello" }]),
+    });
+    const commissioni = new Commissioni({
+      plance,
+      configurazione,
+      plancia: { cE: true, descrizione: (quale) => ({ profilo: quale?.profilo }) },
+      registro: ZITTO,
+    });
+
+    const senzaScelta = await commissioni.rispondi(
+      { id: 1, type: "ponte/plancia" },
+      { chiChiede: IO },
+    );
+    assert.equal(senzaScelta.success, true);
+    assert.equal(senzaScelta.result.profilo, telecamere.profilo);
+    assert.equal(senzaScelta.result.configurata, true);
+
+    /* Chi la principale la chiede per nome la riceve, vuota com'e'. */
+    const perNome = await commissioni.rispondi(
+      { id: 2, type: "ponte/plancia", profilo: "primary" },
+      { chiChiede: IO },
+    );
+    assert.equal(perNome.result.profilo, "primary");
+
+    /* E la plancia configurata riservata a un altro non si apre al posto della
+     * principale vuota. */
+    plance.chiLaVede(telecamere.profilo, [LEI]);
+    const nonSua = await commissioni.rispondi({ id: 3, type: "ponte/plancia" }, { chiChiede: IO });
+    assert.equal(nonSua.result.profilo, "primary");
+
+    /* Con la principale configurata si apre lei, come sempre. */
+    plance.chiLaVede(telecamere.profilo, []);
+    configurazione.scrivi("primary", { cd_stanze: '[{"name":"Cucina","temp":"sensor.t"}]' });
+    const piena = await commissioni.rispondi({ id: 4, type: "ponte/plancia" }, { chiChiede: IO });
+    assert.equal(piena.result.profilo, "primary");
   } finally {
     via();
   }

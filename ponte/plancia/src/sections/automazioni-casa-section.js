@@ -617,6 +617,7 @@ function conIlCampo(dove, scrivi) {
 
 export function disegna() {
   if (!doc) return false;
+  agganciati();
   insegnaLaVisibilita();
   ensureLaLinguetta();
   aggiornaIlTasto();
@@ -931,6 +932,22 @@ ${S} .ad-chiusa .carta small{font-size:11.5px;font-weight:600;color:var(--second
 
 /* ── installare ──────────────────────────────────────────────────────────── */
 
+function laVoceDelGiro() {
+  const tab = doc?.querySelector(`nav.tabs .tab[data-tab="${AUTOMAZIONI_CASA_TAB}"]`);
+  if (tab) vediSeServe(tab);
+}
+
+/* L'aggancio al giro della barra.
+ *
+ * Il giro della barra (`cdApplyNavVis`) rimette in vista le voci che conosce:
+ * dopo di lui si ridice se questa serve. Il guscio puo' non avere ancora quella
+ * funzione quando la sezione si installa, e i suoi annunci possono essere gia'
+ * passati: allora l'aggancio si perdeva per sempre. Si riprova a ogni disegno;
+ * `wrapFunction` non avvolge due volte. */
+function agganciati() {
+  wrapFunction("cdApplyNavVis", "__dmAutomazioniCasaVis", laVoceDelGiro);
+}
+
 export function installAutomazioniCasaSection() {
   if (!doc || state.installed) return false;
   state.installed = true;
@@ -956,12 +973,10 @@ export function installAutomazioniCasaSection() {
     },
     true,
   );
-  /* Il giro della barra (`cdApplyNavVis`) rimette in vista le voci che
-   * conosce: dopo di lui si ridice se questa serve. */
-  wrapFunction("cdApplyNavVis", "__dmAutomazioniCasaVis", () => {
-    const tab = doc.querySelector(`nav.tabs .tab[data-tab="${AUTOMAZIONI_CASA_TAB}"]`);
-    if (tab) vediSeServe(tab);
-  });
+  /* Gli agganci al guscio: vedi `agganciati`. */
+  agganciati();
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
+    root.addEventListener?.(evento, agganciati);
   piuTardi();
   return true;
 }

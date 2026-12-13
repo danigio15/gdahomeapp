@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-PBZVDFPK.js";
+} from "../../chunk-AEZFIGTL.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -149,7 +149,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-ID4WTS4Q.js";
+} from "../../chunk-7QQKMUW4.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-GXQ2YKI4.js";
+} from "../../chunk-XJ2DIHSH.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-5UOUSHC2.js";
+} from "../../chunk-2VH6IO5G.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-IT7AL5IJ.js";
+} from "../../chunk-OPTO5F5K.js";
 import {
   pivotKey
 } from "../../chunk-4KXPR2RX.js";
@@ -21244,7 +21244,14 @@ function chiudiLePorte() {
 function applica2() {
   if (!doc?.body) return;
   const puo2 = puoConfigurare();
+  const prima = doc.body.classList.contains(CLASSE);
   doc.body.classList.toggle(CLASSE, !puo2);
+  if (prima === puo2) {
+    try {
+      root.dispatchEvent?.(new CustomEvent("dashboardmodern:voci-della-barra"));
+    } catch (_error) {
+    }
+  }
   try {
     root.updateEditButtonVisibility?.();
   } catch (_error) {
@@ -88923,9 +88930,15 @@ function installStyles38() {
        * passa da una variabile cosi' che una prova possa fingere un telefono
        * coi tasti e guardare la barra spostarsi davvero. */
       :root{--dm-fondo-di-sistema:env(safe-area-inset-bottom,0px)}
-      /* Il ☰ della barra quando la Home non c'e': piccolo, in testa alle voci. */
-      nav.tabs.bottom-nav-bar>.dm-nav-menu{width:44px;height:44px;border-radius:14px;margin:auto 4px auto 2px;align-self:center;flex:none}
-      nav.tabs.bottom-nav-bar>.dm-nav-menu[hidden]{display:none!important}
+      /* Il ☰ quando la Home non c'e': in alto a sinistra, sotto la barra del
+       * telefono, come quello della testata della Home. La pagina scende di
+       * quanto serve per non finirci sotto. */
+      body>.dm-menu-in-alto{position:fixed;top:calc(var(--gdahome-alto,env(safe-area-inset-top,0px)) + 10px);left:max(14px,env(safe-area-inset-left,0px));z-index:9000;width:46px;height:46px;border-radius:15px}
+      body>.dm-menu-in-alto[hidden]{display:none!important}
+      html.dm-col-menu-in-alto body>section.page{scroll-margin-top:70px}
+      html.dm-col-menu-in-alto body>section.page.active{padding-top:62px!important}
+      /* Con una voce sola la barra in basso non serve: non c'e' dove andare. */
+      html.dm-barra-sola nav.tabs.bottom-nav-bar,html.dm-barra-sola #bottomNavHandle{display:none!important}
       /* La barra a riposo, quella tirata fuori e quella tenuta ferma: tutte e
        * tre misurano dal fondo, e tutte e tre devono scansare i tasti.
        *
@@ -89697,7 +89710,7 @@ function disegniNellaBarra(scope = doc) {
   const schede = scope?.querySelectorAll?.("nav.tabs .tab[data-tab]");
   if (!schede?.length) return 0;
   try {
-    ilMenuNellaBarra(scope);
+    ilMenuInAlto(scope);
   } catch (_errore) {
   }
   let messi = 0;
@@ -89715,30 +89728,46 @@ function disegniNellaBarra(scope = doc) {
   }
   return messi;
 }
-var MENU_DELLA_BARRA = "dm-nav-menu";
+var MENU_IN_ALTO = "dm-menu-in-alto";
+var VECCHIO_MENU_DELLA_BARRA = "dm-nav-menu";
 var voceVisibile = (voce2) => {
-  if (!voce2 || voce2.hidden || voce2.style?.display === "none") return false;
-  const r = voce2.getBoundingClientRect?.();
-  return !r || r.width > 0;
+  if (!voce2 || voce2.hidden) return false;
+  if (voce2.style?.display === "none") return false;
+  try {
+    return root.getComputedStyle?.(voce2)?.display !== "none";
+  } catch (_errore) {
+    return true;
+  }
 };
-function serveIlMenuNellaBarra(scope = doc) {
+function vociCheSiVedono(scope = doc) {
+  return [...scope?.querySelectorAll?.("nav.tabs .tab[data-tab]") || []].filter(voceVisibile);
+}
+function serveIlMenuInAlto(scope = doc) {
   const voci3 = [...scope?.querySelectorAll?.("nav.tabs .tab[data-tab]") || []];
   if (!voci3.length) return false;
-  return !voci3.some((voce2) => clean(voce2.dataset.tab) === "home" && voceVisibile(voce2));
+  return !vociCheSiVedono(scope).some((voce2) => clean(voce2.dataset.tab) === "home");
 }
-function ilMenuNellaBarra(scope = doc) {
-  const barra3 = scope?.querySelector?.("nav.tabs.bottom-nav-bar");
-  if (!barra3) return false;
-  let tasto6 = barra3.querySelector(`:scope > .${MENU_DELLA_BARRA}`);
-  const serve3 = serveIlMenuNellaBarra(scope);
+var sulMuro = (scope) => Boolean(root.__GDAHOME_MURO__) || Boolean(scope?.documentElement?.classList?.contains?.("dm-muro-acceso"));
+function ilMenuInAlto(scope = doc) {
+  const corpo6 = scope?.body;
+  const radice2 = scope?.documentElement;
+  if (!corpo6 || !radice2) return false;
+  for (const vecchio of scope.querySelectorAll?.(`nav.tabs .${VECCHIO_MENU_DELLA_BARRA}`) || [])
+    vecchio.remove();
+  const muro = sulMuro(scope);
+  const serve3 = !muro && serveIlMenuInAlto(scope);
+  const sola = !muro && vociCheSiVedono(scope).length <= 1 && Boolean(scope.querySelector?.("nav.tabs .tab[data-tab]"));
+  if (radice2.classList.contains("dm-barra-sola") !== sola) radice2.classList.toggle("dm-barra-sola", sola);
+  let tasto6 = corpo6.querySelector(`:scope > .${MENU_IN_ALTO}`);
   if (!serve3) {
     if (tasto6 && !tasto6.hidden) tasto6.hidden = true;
+    if (radice2.classList.contains("dm-col-menu-in-alto")) radice2.classList.remove("dm-col-menu-in-alto");
     return false;
   }
   if (!tasto6) {
     tasto6 = scope.createElement("button");
     tasto6.type = "button";
-    tasto6.className = `ha-menu-btn ${MENU_DELLA_BARRA}`;
+    tasto6.className = `ha-menu-btn ${MENU_IN_ALTO}`;
     tasto6.setAttribute("aria-label", t("Apri il menu", "Open the menu"));
     tasto6.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>';
     tasto6.addEventListener("click", (evento) => {
@@ -89748,9 +89777,10 @@ function ilMenuNellaBarra(scope = doc) {
       } catch (_errore) {
       }
     });
-    barra3.insertBefore(tasto6, barra3.firstChild);
-  } else if (barra3.firstChild !== tasto6) barra3.insertBefore(tasto6, barra3.firstChild);
+    corpo6.appendChild(tasto6);
+  }
   if (tasto6.hidden) tasto6.hidden = false;
+  if (!radice2.classList.contains("dm-col-menu-in-alto")) radice2.classList.add("dm-col-menu-in-alto");
   return true;
 }
 function sorvegliaLaBarra() {
@@ -89760,17 +89790,39 @@ function sorvegliaLaBarra() {
   if (state103.barraSorvegliata === barra3) return false;
   state103.sorvegliante?.disconnect?.();
   state103.barraSorvegliata = barra3;
-  state103.sorvegliante = new Sorvegliante(() => {
+  state103.sorvegliante = new Sorvegliante((cambi) => {
+    const entrati = (cambi || []).some((uno3) => uno3?.type === "childList");
+    if (entrati) state103.ridisegnaInCoda = true;
     if (state103.disegnoInCoda) return;
     const chiedi8 = root.requestAnimationFrame || root.setTimeout;
     if (typeof chiedi8 !== "function") return;
     state103.disegnoInCoda = true;
     chiedi8.call(root, () => {
       state103.disegnoInCoda = false;
-      disegniNellaBarra();
+      const ridisegna41 = state103.ridisegnaInCoda;
+      state103.ridisegnaInCoda = false;
+      try {
+        if (ridisegna41) disegniNellaBarra();
+        else ilMenuInAlto();
+      } catch (_errore) {
+      }
     });
   });
-  state103.sorvegliante.observe(barra3, { childList: true, subtree: true });
+  state103.sorvegliante.observe(barra3, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "hidden", "class"]
+  });
+  if (!state103.ascoltaLeVoci) {
+    state103.ascoltaLeVoci = true;
+    root.addEventListener?.("dashboardmodern:voci-della-barra", () => {
+      try {
+        ilMenuInAlto();
+      } catch (_errore) {
+      }
+    });
+  }
   return true;
 }
 var ATTESA_MASSIMA_DELLA_BARRA = 2500;
@@ -113812,6 +113864,7 @@ function conIlCampo(dove3, scrivi6) {
 }
 function disegna12() {
   if (!doc) return false;
+  agganciati();
   insegnaLaVisibilita3();
   ensureLaLinguetta();
   aggiornaIlTasto();
@@ -114095,6 +114148,13 @@ ${S} .ad-chiusa .carta small{font-size:11.5px;font-weight:600;color:var(--second
 `
   );
 }
+function laVoceDelGiro() {
+  const tab = doc?.querySelector(`nav.tabs .tab[data-tab="${AUTOMAZIONI_CASA_TAB}"]`);
+  if (tab) vediSeServe(tab);
+}
+function agganciati() {
+  wrapFunction("cdApplyNavVis", "__dmAutomazioniCasaVis", laVoceDelGiro);
+}
 function installAutomazioniCasaSection() {
   if (!doc || state147.installed) return false;
   state147.installed = true;
@@ -114116,10 +114176,9 @@ function installAutomazioniCasaSection() {
     },
     true
   );
-  wrapFunction("cdApplyNavVis", "__dmAutomazioniCasaVis", () => {
-    const tab = doc.querySelector(`nav.tabs .tab[data-tab="${AUTOMAZIONI_CASA_TAB}"]`);
-    if (tab) vediSeServe(tab);
-  });
+  agganciati();
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
+    root.addEventListener?.(evento, agganciati);
   piuTardi();
   return true;
 }

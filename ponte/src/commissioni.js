@@ -1940,6 +1940,15 @@ export class Commissioni {
     if (quale && !sue.some((una) => una.profilo === quale.profilo)) {
       quale = sue[0] ?? null;
     }
+    /* Chi non ha scelto niente — un telefono appena abbinato, o riabbinato —
+     * riceve la prima delle sue. Ma se la prima e' vuota e un'altra delle sue
+     * e' configurata, apre quella: «ho riassociato il mio telefono, non vedo
+     * piu' nulla» era la principale mai configurata, con la plancia vera
+     * accanto. Una scelta detta per nome non si tocca. */
+    if (!voluto && quale && this._laTieneConfigurata(quale) === false) {
+      const piena = sue.find((una) => this._laTieneConfigurata(una) === true);
+      if (piena) quale = piena;
+    }
     return si(id, {
       ...this.plancia.descrizione(quale),
       /* Se questa plancia ha una configurazione.
@@ -2500,10 +2509,30 @@ export class Commissioni {
             this._lePlanceSue(chiChiede, amministra, soloLaPrima).map((una) => una.profilo),
           );
           const letta = cassetta.leggi(profilo);
-          return si(id, {
-            ...letta,
-            profiles: (letta?.profiles || []).filter((uno) => sue.has(uno)),
-          });
+          const profiles = (letta?.profiles || []).filter((uno) => sue.has(uno));
+          /* «Uguale a quella che hai.» La pagina dice la revisione che ha gia'
+           * (`se_diversa_da`, in `config-persistence-section.js`): se e'
+           * ancora quella, i valori — alcuni megabyte con le foto — non si
+           * rimandano. Rileggeva tutto a ogni ritorno in primo piano. */
+          const giaSua = Number(detto.se_diversa_da);
+          const scatto = letta?.snapshot;
+          if (
+            scatto &&
+            Number.isInteger(giaSua) &&
+            giaSua > 0 &&
+            giaSua === Number(scatto.revision)
+          ) {
+            const { values: _valori, ...senzaValori } = scatto;
+            return si(id, {
+              profile: letta.profile,
+              requested_profile: letta.requested_profile ?? null,
+              unchanged: true,
+              snapshot: senzaValori,
+              recoverable: [],
+              profiles,
+            });
+          }
+          return si(id, { ...letta, profiles });
         }
         await this._laPrendeDallIntegrazione(profilo);
         return si(id, cassetta.leggi(profilo));
