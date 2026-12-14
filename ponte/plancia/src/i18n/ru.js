@@ -1680,8 +1680,8 @@ export default Object.freeze({
   "Home Assistant version": "Версия Home Assistant",
   "Home Assistant water heater": "Бойлер из Home Assistant",
   "Home Assistant · Core system": "Home Assistant · Ядро системы",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Recorder Home Assistant отвечал слишком долго. Так бывает, когда история большая или сервер слабый: он повторит попытку сам, а если это повторяется часто, стоит уменьшить число хранимых дней (purge_keep_days) или исключить ненужные сущности.",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant пока не вернул историю за этот период: через несколько минут я попробую снова сам.",
   "Home consumption": "Потребление дома",
   "Home consumption power (W)": "Мощность потребления дома (Вт)",
   "Home consumption · Month": "Потребление дома · Месяц",
@@ -8820,4 +8820,9 @@ export default Object.freeze({
   "Save camera": "Сохранить камеру",
   "Camera saved": "Камера сохранена",
   "boilers on": "котлы включены",
+  "After 1 minute": "Через 1 минуту",
+  "After ${minuti} minutes": "Через ${minuti} мин",
+  "Go back to Home on its own": "Возвращаться на Home самой",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "Если остаться на странице, не касаясь экрана, панель вернётся на Home. Этого не происходит, пока открыта Config или окно, например камера. Только на этом устройстве.",
 });

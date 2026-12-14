@@ -1681,8 +1681,8 @@ export default Object.freeze({
   "Home Assistant version": "Home Assistant-versie",
   "Home Assistant water heater": "Boiler van Home Assistant",
   "Home Assistant · Core system": "Home Assistant · Kernsysteem",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "De Recorder van Home Assistant deed er te lang over. Dat gebeurt als de geschiedenis groot of de server klein is: hij probeert het vanzelf opnieuw, en als het vaak gebeurt kun je beter het aantal bewaarde dagen verlagen (purge_keep_days) of entiteiten uitsluiten die je niet nodig hebt.",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant heeft de geschiedenis van deze periode nog niet teruggegeven: ik probeer het over een paar minuten vanzelf opnieuw.",
   "Home consumption": "Verbruik van het huis",
   "Home consumption power (W)": "Vermogen van het huisverbruik (W)",
   "Home consumption · Month": "Huisverbruik · Maand",
@@ -8834,4 +8834,9 @@ export default Object.freeze({
   "Save camera": "Camera opslaan",
   "Camera saved": "Camera opgeslagen",
   "boilers on": "ketels aan",
+  "After 1 minute": "Na 1 minuut",
+  "After ${minuti} minutes": "Na ${minuti} minuten",
+  "Go back to Home on its own": "Vanzelf terug naar Home",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "Blijf je op een pagina zonder het scherm aan te raken, dan gaat het dashboard terug naar Home. Dat gebeurt niet zolang de Config of een venster, bijvoorbeeld een camera, open is. Alleen op dit apparaat.",
 });

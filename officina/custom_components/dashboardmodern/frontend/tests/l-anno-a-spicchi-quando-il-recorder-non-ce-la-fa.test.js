@@ -15,6 +15,7 @@ import test from "node:test";
 
 import { HomeAssistantBroker } from "../src/core/period-service.js";
 import {
+  RICORDO_DEL_RECORDER_LENTO_MS,
   StatisticheTenute,
   improntaDellaCasa,
   spicchiDellArco,
@@ -90,6 +91,73 @@ test("l'anno che scade si rifa' a mesi, con le stesse righe dell'arco intero", a
   );
 });
 
+test("che l'anno e' scaduto si ricorda per mesi, non per una settimana", async () => {
+  const storage = dispensa();
+  let ora = Date.UTC(2026, 10, 2);
+  const tenute = () =>
+    new StatisticheTenute({ storage, impronta: () => "casa-a", adesso: () => ora });
+  assert.equal(tenute().recorderLento(), false);
+  tenute().segnaIlRecorderLento();
+  /* Ogni settimana l'anno intero tornava a essere una domanda sola, che
+   * scadeva dopo un minuto trascinandosi dietro il giorno e il mese. */
+  ora += 8 * 86400000;
+  assert.equal(tenute().recorderLento(), true, "dopo otto giorni si va ancora a spicchi");
+  ora += 150 * 86400000;
+  assert.equal(tenute().recorderLento(), true);
+  ora = Date.UTC(2026, 10, 2) + RICORDO_DEL_RECORDER_LENTO_MS + 1;
+  assert.equal(tenute().recorderLento(), false, "prima o poi si riprova");
+  assert.ok(RICORDO_DEL_RECORDER_LENTO_MS >= 90 * 86400000);
+});
+
+test("un arco corto a cavallo di due mesi resta una domanda sola", async () => {
+  const { broker, domande } = brokerFinto({ storage: dispensa() });
+  const da = new Date(2026, 9, 20);
+  const a = new Date(2026, 10, 10);
+  const righe = await broker.statistics(["sensor.casa_totale"], da, a, "day");
+  assert.equal(domande.length, 1);
+  assert.equal(righe["sensor.casa_totale"].length, 21);
+});
+
+test("un arco corto che scade si rifa' a spicchi, e per un po' ci si va subito", async () => {
+  const storage = dispensa();
+  const da = new Date(2026, 9, 20);
+  const a = new Date(2026, 10, 10);
+  const primo = brokerFinto({ storage, oltre: 15 });
+  const righe = await primo.broker.statistics(["sensor.casa_totale"], da, a, "day");
+  /* La domanda intera (scaduta), poi ottobre e novembre. */
+  assert.equal(primo.domande.length, 3);
+  assert.equal(righe["sensor.casa_totale"].length, 21);
+  /* Un'altra entita', cosi' niente arriva dal dispositivo: stavolta non si
+   * riprova l'arco intero. */
+  const secondo = brokerFinto({ storage, oltre: 15 });
+  await secondo.broker.statistics(["sensor.altra"], da, a, "day");
+  assert.equal(secondo.domande.length, 2);
+});
+
+test("le righe tenute si riaprono solo quando il testo cambia", () => {
+  const storage = dispensa();
+  let letture = 0;
+  const contata = {
+    getItem: (chiave) => {
+      letture += 1;
+      return storage.getItem(chiave);
+    },
+    setItem: storage.setItem,
+  };
+  const tenute = new StatisticheTenute({ storage: contata, impronta: () => "c" });
+  assert.equal(tenute.metti("k", { result: { a: [{ sum: 1 }] } }), true);
+  const prima = tenute.prendi("k");
+  assert.deepEqual(prima.result, { a: [{ sum: 1 }] });
+  /* Un'altra scheda scrive sotto la stessa chiave: lo si vede subito. */
+  const altra = new StatisticheTenute({ storage: contata, impronta: () => "c" });
+  assert.equal(altra.metti("k", { result: { a: [{ sum: 2 }] } }), true);
+  assert.deepEqual(tenute.prendi("k").result, { a: [{ sum: 2 }] });
+  /* E un'altra dispensa con lo stesso testo non eredita niente per sbaglio. */
+  const vuota = new StatisticheTenute({ storage: dispensa(), impronta: () => "c" });
+  assert.equal(vuota.prendi("k"), null);
+  assert.ok(letture > 0);
+});
+
 test("la volta dopo i mesi chiusi arrivano dal dispositivo, senza chiedere", async () => {
   const storage = dispensa();
   const primo = brokerFinto({ storage });
@@ -100,6 +168,20 @@ test("la volta dopo i mesi chiusi arrivano dal dispositivo, senza chiedere", asy
   const righe = await secondo.broker.statistics(["sensor.casa_totale"], INIZIO, FINE, "day");
   assert.equal(secondo.domande.length, 0, "il Recorder non si richiama per dei mesi chiusi");
   assert.equal(righe["sensor.casa_totale"].length, Math.round((FINE - INIZIO) / 86400000));
+});
+
+test("il mese dopo si chiede solo il mese che si e' chiuso", async () => {
+  const storage = dispensa();
+  await brokerFinto({ storage }).broker.statistics(["sensor.casa_totale"], INIZIO, FINE, "day");
+  /* Il primo del mese l'arco dell'anno si allunga: gli undici mesi di prima
+   * sono gia' sul dispositivo, ognuno per conto suo, e l'arco intero — che
+   * su questa casa e' scaduto — non si riprova. */
+  const dopo = brokerFinto({ storage });
+  const unMeseInPiu = new Date(2026, 11, 1);
+  const righe = await dopo.broker.statistics(["sensor.casa_totale"], INIZIO, unMeseInPiu, "day");
+  assert.equal(dopo.domande.length, 1);
+  assert.equal(dopo.domande[0].start_time, FINE.toISOString());
+  assert.equal(righe["sensor.casa_totale"].length, Math.round((unMeseInPiu - INIZIO) / 86400000));
 });
 
 test("un'altra casa sullo stesso dispositivo non legge le righe della prima", async () => {

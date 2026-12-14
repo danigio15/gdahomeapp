@@ -14,6 +14,33 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.6
+
+- **La plancia può tornare alla Home da sola (#654).** In ⚙️ Impostazioni,
+  sotto l'intestazione fissa, c'è «Torna alla Home da sola»: si sceglie dopo
+  quanti minuti senza toccare lo schermo — 1, 2, 5, 10, 15 o 30 — e chi lascia
+  il tablet sulle Luci o sull'Energia lo ritrova sulla Home. Nasce su «Mai» e
+  vale solo sull'apparecchio dove la si accende: il tablet appeso sì, il
+  telefono no. Non succede mentre è aperto il Config o una finestra, per
+  esempio una telecamera, e sul pannello a muro, che ha già il suo riposo.
+- **Energia: l'avviso giallo dello storico non compare più sopra i numeri
+  buoni.** Bastava che Home Assistant non rispondesse in tempo a una sola
+  delle domande — di solito quella dell'anno — perché l'avviso comparisse
+  su tutte le pagine dell'Energia, anche sulla Giornaliera e sulla Mensile
+  che i loro numeri li avevano. Adesso si scrive solo sulla pagina a cui i
+  numeri mancano davvero; se sotto ci sono già quelli dello stesso periodo
+  non si dice niente e si riprova da solo, e lo si dice soltanto se restano
+  fermi per più di mezz'ora. Il testo è più corto.
+- **Energia: l'anno non torna ogni settimana a far aspettare un minuto.**
+  Su una casa con lo storico grande l'anno intero veniva richiesto di nuovo
+  in una domanda sola ogni settimana, su ogni dispositivo: scadeva dopo un
+  minuto e nel frattempo rallentava anche il giorno e il mese. Adesso, una
+  volta scaduto, l'anno si chiede un mese alla volta per sei mesi, e al
+  cambio del mese si chiede solo il mese appena chiuso.
+- **Energia: una domanda scaduta non diventa «statistiche mancanti».** Dopo
+  due letture andate male l'avviso poteva dire di controllare sensori che
+  non avevano niente.
+
 ## 2.0.5
 
 - **Pannello a muro: cambiare scheda è più svelto.** Passando da una scheda

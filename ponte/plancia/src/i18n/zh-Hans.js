@@ -1647,8 +1647,8 @@ export default Object.freeze({
   "Home Assistant version": "Home Assistant 版本",
   "Home Assistant water heater": "Home Assistant 的热水器",
   "Home Assistant · Core system": "Home Assistant · 核心系统",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Home Assistant 的 Recorder 响应太慢。历史数据大或服务器性能低时会这样：它会自动重试；如果经常发生，建议减少 Recorder 保留的天数（purge_keep_days）或排除不需要的实体。",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant 尚未返回此时段的历史记录：几分钟后我会自动重试。",
   "Home consumption": "家庭用电",
   "Home consumption power (W)": "家庭用电功率（W）",
   "Home consumption · Month": "家庭用电 · 本月",
@@ -8667,4 +8667,9 @@ export default Object.freeze({
   "Save camera": "保存摄像头",
   "Camera saved": "摄像头已保存",
   "boilers on": "锅炉开启",
+  "After 1 minute": "1 分钟后",
+  "After ${minuti} minutes": "${minuti} 分钟后",
+  "Go back to Home on its own": "自动返回 Home",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "如果停留在某个页面而不触摸屏幕，面板会返回 Home。打开 Config 或窗口（例如摄像头）时不会返回。仅在本设备生效。",
 });

@@ -669,6 +669,12 @@ function mancantiDi(kind, record) {
  * sopra ai numeri cosa manca e chi lo riguarda, e quello che non e' arrivato
  * non si ridomanda subito: un contatore senza statistiche non ne mette su
  * perche' glielo si richiede quattro volte al secondo. */
+
+/* Per quanto i numeri di prima reggono in silenzio una domanda caduta: oltre,
+ * sono numeri fermi e lo si dice (vedi `senzaNumeri`). Mezz'ora sono sei
+ * riprove andate male, con le riprove a cinque minuti dopo una scadenza. */
+export const NUMERI_VECCHI_MS = 30 * 60000;
+
 export async function loadAtomicEnergyBundle(
   period = selectedPeriod(),
   alPasso = () => {},
@@ -780,10 +786,14 @@ export async function loadAtomicEnergyBundle(
     month: buildPeriodRecord(fonti.month, letture.fonteMonth.valori),
     year: buildPeriodRecord(fonti.year, letture.fonteYear.valori),
   };
+  /* Mancano le statistiche solo dove il Recorder ha RISPOSTO, e senza righe.
+   * Una domanda caduta non e' un contatore senza statistiche a lungo termine:
+   * contandola qui, dopo due giri andati male l'avviso diceva di andare a
+   * controllare la `state_class` di sensori che non avevano niente. */
   const mancanti = Object.freeze([
-    ...mancantiDi("day", record.day),
-    ...mancantiDi("month", record.month),
-    ...mancantiDi("year", record.year),
+    ...(cadutaLa(letture.fonteDay) ? [] : mancantiDi("day", record.day)),
+    ...(cadutaLa(letture.fonteMonth) ? [] : mancantiDi("month", record.month)),
+    ...(cadutaLa(letture.fonteYear) ? [] : mancantiDi("year", record.year)),
   ]);
 
   /* Quello che non e' arrivato non si dipinge: sotto restano i numeri che
@@ -863,6 +873,40 @@ export async function loadAtomicEnergyBundle(
     return { devices: piani.devices, values };
   };
 
+  /* Per quali periodi la domanda caduta lascia davvero senza numeri.
+   *
+   * «Un'altra volta sto messaggio», sopra la Mensile coi suoi kWh al loro
+   * posto. Bastava che cadesse UNA delle domande — l'anno, di solito — perche'
+   * l'avviso del Recorder comparisse su tutte le pagine dell'Energia, anche
+   * su quelle i cui numeri erano appena arrivati, o erano quelli di un
+   * minuto prima dello stesso periodo. Una domanda che si riprova da sola,
+   * con dei numeri buoni a schermo, non e' una cosa da dire a chi guarda.
+   *
+   * Si dice solo dove i numeri mancano: il periodo e' caduto e sotto non
+   * c'e' niente dello STESSO periodo da tenere (niente del tutto, o i numeri
+   * di un altro mese — e quelli vanno detti, perche' stanno sotto
+   * un'etichetta che non e' la loro). E si dice quando i numeri tenuti sono
+   * diventati vecchi ([NUMERI_VECCHI_MS]): tacere per un giro che si riprova
+   * e' giusto, tacere per un pomeriggio sarebbe far passare per di adesso
+   * dei numeri fermi. */
+  const cadutoIl = {
+    day: cadutaLa(letture.fonteDay) || cadutaLa(letture.dispDay) || cadutaLa(letture.carichi),
+    month: cadutaLa(letture.fonteMonth) || cadutaLa(letture.dispMonth),
+    year: cadutaLa(letture.fonteYear) || cadutaLa(letture.dispYear),
+  };
+  const ora = today.getTime();
+  const lettoAlle = {};
+  const senzaNumeri = {};
+  for (const kind of ["day", "month", "year"]) {
+    const prima = stessoPeriodo(kind) ? state.bundle : null;
+    /* Da quando sono letti i numeri che restano sotto: zero se non ce ne
+     * sono di questo periodo — e zero resta, giro dopo giro, finche' la
+     * domanda non risponde. */
+    const daQuando = (prima?.letti?.[kind] && Number(prima.lettoAlle?.[kind])) || 0;
+    lettoAlle[kind] = cadutoIl[kind] ? daQuando : ora;
+    senzaNumeri[kind] = cadutoIl[kind] && (!daQuando || ora - daQuando > NUMERI_VECCHI_MS);
+  }
+
   return reconcileEnergyBundle(
     Object.freeze({
       generation,
@@ -874,6 +918,8 @@ export async function loadAtomicEnergyBundle(
       letti: Object.freeze(letti),
       mancanti,
       caduta: caduti.length ? clean(caduti[0]?.errore?.message || caduti[0]?.errore) : "",
+      senzaNumeri: Object.freeze(senzaNumeri),
+      lettoAlle: Object.freeze(lettoAlle),
       /* Il giorno su cui sono stati tagliati gli archi: il paniere del giorno
        * si tiene solo dentro lo stesso giorno. */
       giorno: today.toDateString(),
@@ -927,10 +973,28 @@ export function confermaIMancanti(mancanti, primaErano) {
 
 /* La ragione che va scritta sopra i numeri per QUESTO pacchetto: prima la
  * domanda caduta, che si riprova da sola; poi le caselle che il Recorder non
- * puo' riempire, che invece vanno configurate. */
-export function ragioneDelPacchetto(bundle) {
+ * puo' riempire, che invece vanno configurate.
+ *
+ * Con una `vista` la domanda caduta si dice solo se a quella pagina toglie
+ * dei numeri (`senzaNumeri`, nel pacchetto): la Mensile non porta l'avviso
+ * per un anno che non e' arrivato. Un pacchetto che non lo sa — di prima —
+ * lo dice ovunque, com'era. */
+const PERIODI_DELLA_VISTA = Object.freeze({
+  "view-day": ["day"],
+  "view-month": ["month"],
+  "view-panoramica": ["day", "month", "year"],
+});
+
+export function laCadutaToccaLaVista(bundle, vista) {
+  const senza = bundle?.senzaNumeri;
+  const periodi = PERIODI_DELLA_VISTA[vista];
+  if (!senza || !periodi) return true;
+  return periodi.some((kind) => senza[kind]);
+}
+
+export function ragioneDelPacchetto(bundle, vista = "") {
   if (!bundle) return "";
-  if (bundle.caduta) return bundle.caduta;
+  if (bundle.caduta && (!vista || laCadutaToccaLaVista(bundle, vista))) return bundle.caduta;
   if (bundle.mancanti?.length)
     return `Incomplete Home Assistant statistics: ${incompleteMessage(bundle.mancanti)}`;
   return "";
@@ -2021,8 +2085,8 @@ export function spiegazioneDellErrore(testo, states = allStates()) {
     );
   if (/timeout/i.test(grezzo))
     return t(
-      "Il Recorder di Home Assistant ci ha messo troppo a rispondere. Succede quando lo storico è grande o il server è piccolo: si riprova da solo, e se capita spesso conviene ridurre i giorni tenuti dal Recorder (purge_keep_days) o escludere le entità che non servono.",
-      "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.",
+      "Home Assistant non ha ancora dato lo storico di questo periodo: ci riprovo da solo fra qualche minuto.",
+      "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.",
     );
   return grezzo;
 }
@@ -2054,8 +2118,11 @@ function segnaLAttesa() {
  * numeri si vedono: sono quelli, meno una casella, e chi guarda deve sapere
  * quale e perche'. */
 function segnaLaRagione(testo, ancheColPacchetto = false) {
-  const spiegazione = spiegazioneDellErrore(testo);
+  /* `testo` puo' essere una funzione della vista: la domanda caduta si dice
+   * solo sulla pagina a cui toglie dei numeri (`ragioneDelPacchetto`). */
+  const perVista = typeof testo === "function" ? testo : () => testo;
   doc?.querySelectorAll("#view-day,#view-month,#view-panoramica").forEach((node) => {
+    const spiegazione = spiegazioneDellErrore(perVista(node.id));
     if (spiegazione && (ancheColPacchetto || !state.bundle))
       node.dataset.dmEnergyRagione = spiegazione;
     else delete node.dataset.dmEnergyRagione;
@@ -2121,7 +2188,14 @@ async function eseguiIlRefresh(period, carico) {
     /* Non alla prima lettura: vedi `confermaIMancanti`. */
     const { confermati, adesso } = confermaIMancanti(bundle.mancanti, state.mancantiDiPrima);
     state.mancantiDiPrima = adesso;
-    segnaLaRagione(ragioneDelPacchetto({ caduta: bundle.caduta, mancanti: confermati }), true);
+    segnaLaRagione(
+      (vista) =>
+        ragioneDelPacchetto(
+          { caduta: bundle.caduta, senzaNumeri: bundle.senzaNumeri, mancanti: confermati },
+          vista,
+        ),
+      true,
+    );
     root.dispatchEvent?.(new CustomEvent("dashboardmodern:period-bundle", { detail: bundle }));
     root.dispatchEvent?.(new CustomEvent("dashboardmodern:energy-stable", { detail: bundle }));
     return true;

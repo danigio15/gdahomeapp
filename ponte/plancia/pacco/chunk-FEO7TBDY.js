@@ -10,7 +10,7 @@ import {
   ilValoreDelSempreAcceso,
   laFilaDelSempreServe,
   stradaAppenaCaduta
-} from "./chunk-4SH36WUD.js";
+} from "./chunk-SOS2K3BI.js";
 import {
   canonicalReportDevices,
   capacitaDellaTelecamera,
@@ -21,14 +21,14 @@ import {
   stepReporter,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-QC2V6X7W.js";
+} from "./chunk-UEBXV2GD.js";
 import {
   IMPIANTO_SCELTO_KEY,
   getDeviceDisplayName,
   getDeviceVisual,
   normalizeDevice,
   plantAt
-} from "./chunk-AHNTYWKI.js";
+} from "./chunk-23PCENTW.js";
 
 // src/legacy/dashboard-data.js
 function stableRoomId(room, index = 0) {

@@ -4370,7 +4370,7 @@ var runtimeMetrics = createRuntimeMetrics();
 // src/core/statistiche-tenute.js
 var DURATA_DELLE_STATISTICHE_TENUTE_MS = 14 * 864e5;
 var SPAZIO_DELLE_STATISTICHE_TENUTE = 15e5;
-var RICORDO_DEL_RECORDER_LENTO_MS = 7 * 864e5;
+var RICORDO_DEL_RECORDER_LENTO_MS = 180 * 864e5;
 var CHIAVE_DELLE_RIGHE = "dm_statistiche_tenute_v1";
 var CHIAVE_DEL_RECORDER_LENTO = "dm_recorder_a_spicchi_v1";
 function spicchiDellArco(start, end) {
@@ -4429,12 +4429,17 @@ function improntaDellaCasa(root3 = globalThis) {
     return "";
   }
 }
+var aperti = /* @__PURE__ */ new Map();
 function leggi(storage, chiave) {
   try {
     const testo2 = storage?.getItem?.(chiave);
     if (!testo2) return null;
-    const valore = JSON.parse(testo2);
-    return valore && typeof valore === "object" ? valore : null;
+    const gia = aperti.get(chiave);
+    if (gia && gia.storage === storage && gia.testo === testo2) return gia.valore;
+    const aperto = JSON.parse(testo2);
+    const valore = aperto && typeof aperto === "object" ? aperto : null;
+    aperti.set(chiave, { storage, testo: testo2, valore });
+    return valore;
   } catch (_errore) {
     return null;
   }
@@ -4498,7 +4503,7 @@ var StatisticheTenute = class {
   }
   segnaIlRecorderLento() {
     const casa = this.impronta() || "_";
-    const tutte = leggi(this.storage, CHIAVE_DEL_RECORDER_LENTO) || {};
+    const tutte = { ...leggi(this.storage, CHIAVE_DEL_RECORDER_LENTO) };
     tutte[casa] = this.adesso();
     scrivi(this.storage, CHIAVE_DEL_RECORDER_LENTO, tutte);
   }
@@ -4957,6 +4962,9 @@ function readDirectState(entity, states = {}) {
   return inKwh == null ? null : Math.max(0, inKwh);
 }
 var TEMPO_MASSIMO_STATISTICHE = 6e4;
+function chiaveDelleStatistiche(period, startIso, endIso, ids) {
+  return `statistics|${period}|${startIso}|${fineDaChiave(endIso)}|${(ids || []).join(",")}`;
+}
 var CORSIE_DEL_RECORDER = 2;
 var PESANTI_PER_IL_RECORDER = Object.freeze(
   /* @__PURE__ */ new Set(["recorder/statistics_during_period", "history/history_during_period"])
@@ -5396,7 +5404,7 @@ var HomeAssistantBroker = class {
     const statisticIds = [...new Set([...mapped.values()].filter(Boolean))];
     const startIso = new Date(start).toISOString();
     const endIso = new Date(end).toISOString();
-    const key = `statistics|${period}|${startIso}|${fineDaChiave(endIso)}|${statisticIds.join(",")}`;
+    const key = chiaveDelleStatistiche(period, startIso, endIso, statisticIds);
     const payload = {
       type: "recorder/statistics_during_period",
       start_time: startIso,
@@ -5424,28 +5432,36 @@ var HomeAssistantBroker = class {
    * Vedi `statistiche-tenute.js`: l'anno in una domanda sola, su una casa con
    * lo storico grande, scadeva sempre, e scadendo non si teneva mai. Un arco
    * piu' lungo di un mese che scade si rifa' a spicchi — le stesse righe — e
-   * per una settimana quella casa si chiede direttamente a spicchi, senza
-   * buttare ogni volta il minuto della domanda intera. */
+   * da li' in poi quella casa si chiede direttamente a spicchi
+   * (`RICORDO_DEL_RECORDER_LENTO_MS`), senza buttare ogni volta il minuto
+   * della domanda intera. */
   async righeDelRecorder(payload, key, startIso, endIso) {
     const spicchi = spicchiDellArco(startIso, endIso);
     if (spicchi.length > 1 && this.tenute.recorderLento())
-      return this.righeASpicchi(payload, key, spicchi);
+      return this.righeASpicchi(payload, spicchi);
     try {
       return await this.righeDiUnArco(payload, key, startIso, endIso);
     } catch (errore) {
       if (spicchi.length < 2 || !/timeout/i.test(String(errore?.message || errore))) throw errore;
       this.tenute.segnaIlRecorderLento();
-      return this.righeASpicchi(payload, key, spicchi);
+      return this.righeASpicchi(payload, spicchi);
     }
   }
-  async righeASpicchi(payload, key, spicchi) {
+  /* Ogni spicchio si tiene per conto suo, non sotto l'arco da cui viene.
+   *
+   * La chiave portava dentro quella dell'arco intero: il primo del mese
+   * l'arco dell'anno si allunga di un mese, la sua chiave cambia, e undici
+   * mesi gia' in mano tornavano tutti da chiedere. Uno spicchio e' una
+   * domanda come le altre — queste entita', da qui a li' — e chi la rifa'
+   * dentro un altro arco trova la stessa risposta. */
+  async righeASpicchi(payload, spicchi) {
     const risposte = await Promise.all(
       spicchi.map(({ start, end }) => {
         const da = start.toISOString();
         const a = end.toISOString();
         return this.righeDiUnArco(
           { ...payload, start_time: da, end_time: a },
-          `${key}|spicchio|${da}|${fineDaChiave(a)}`,
+          chiaveDelleStatistiche(payload.period, da, a, payload.statistic_ids),
           da,
           a
         );
@@ -6311,6 +6327,7 @@ var ORDINE_IMPOSTAZIONI = Object.freeze({
   lingua: 10,
   chiosco: 15,
   testaFissa: 17,
+  tornaAllaHome: 18,
   assist: 20,
   sezioni: 30
 });
@@ -6843,6 +6860,7 @@ export {
   contenutoNoto,
   readJson,
   quandoSiCambiaPagina,
+  MURO_ACCESO,
   sulPannelloAMuro,
   planciaVisibile,
   paginaVisibile,

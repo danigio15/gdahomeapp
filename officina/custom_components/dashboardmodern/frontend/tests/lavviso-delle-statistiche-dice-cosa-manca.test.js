@@ -89,7 +89,10 @@ test("l'avviso resta quello che era: quale sensore, e che intanto si vedono gli 
 });
 
 test("gli altri errori non cambiano", () => {
-  assert.match(spiegazioneDellErrore("timeout waiting for recorder"), /Recorder/);
+  assert.match(
+    spiegazioneDellErrore("timeout waiting for recorder"),
+    /non ha ancora dato lo storico/,
+  );
   assert.equal(spiegazioneDellErrore(""), "");
   assert.equal(spiegazioneDellErrore("boh"), "boh");
 });

@@ -1675,8 +1675,8 @@ export default Object.freeze({
   "Home Assistant version": "Home Assistant sürümü",
   "Home Assistant water heater": "Home Assistant termosifonu",
   "Home Assistant · Core system": "Home Assistant · Çekirdek sistem",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Home Assistant'ın Recorder'ı yanıt vermekte çok gecikti. Geçmiş büyük ya da sunucu küçük olduğunda olur: kendiliğinden yeniden dener, sık oluyorsa Recorder'ın sakladığı gün sayısını azaltmak (purge_keep_days) ya da gereksiz varlıkları hariç tutmak iyi olur.",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant bu dönemin geçmişini henüz göndermedi: birkaç dakika içinde kendiliğinden yeniden deneyeceğim.",
   "Home consumption": "Ev tüketimi",
   "Home consumption power (W)": "Ev tüketiminin gücü (W)",
   "Home consumption · Month": "Ev tüketimi · Ay",
@@ -8801,4 +8801,9 @@ export default Object.freeze({
   "Save camera": "Kamerayı kaydet",
   "Camera saved": "Kamera kaydedildi",
   "boilers on": "kazanlar açık",
+  "After 1 minute": "1 dakika sonra",
+  "After ${minuti} minutes": "${minuti} dakika sonra",
+  "Go back to Home on its own": "Kendiliğinden Home'a dön",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "Ekrana dokunmadan bir sayfada kalırsan pano Home'a döner. Config veya bir pencere, örneğin bir kamera, açıkken bu olmaz. Yalnızca bu cihazda.",
 });

@@ -1671,8 +1671,8 @@ export default Object.freeze({
   "Home Assistant version": "Home Assistant 버전",
   "Home Assistant water heater": "Home Assistant 온수기",
   "Home Assistant · Core system": "Home Assistant · 코어 시스템",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Home Assistant의 Recorder가 응답하는 데 너무 오래 걸렸습니다. 기록이 크거나 서버가 작을 때 생깁니다: 스스로 다시 시도하며, 자주 발생하면 Recorder가 보관하는 일수를 줄이거나(purge_keep_days) 필요 없는 엔티티를 제외하는 것이 좋습니다.",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant가 아직 이 기간의 기록을 보내지 않았습니다. 몇 분 뒤에 자동으로 다시 시도합니다.",
   "Home consumption": "집 전체 소비",
   "Home consumption power (W)": "집 소비 전력 (W)",
   "Home consumption · Month": "집 소비 · 이번 달",
@@ -8770,4 +8770,9 @@ export default Object.freeze({
   "Save camera": "카메라 저장",
   "Camera saved": "카메라가 저장됨",
   "boilers on": "보일러 켜짐",
+  "After 1 minute": "1분 후",
+  "After ${minuti} minutes": "${minuti}분 후",
+  "Go back to Home on its own": "자동으로 Home으로 돌아가기",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "화면을 건드리지 않고 한 페이지에 머물면 대시보드가 Home으로 돌아갑니다. Config나 창(예: 카메라)이 열려 있는 동안에는 돌아가지 않습니다. 이 기기에서만 적용됩니다.",
 });

@@ -95,5 +95,8 @@ test("la presa caduta non si dice colpa del Recorder", () => {
     spiegazioneDellErrore("Home Assistant connection lost", {}),
     /connessione con Home Assistant si è interrotta/,
   );
-  assert.match(spiegazioneDellErrore("Home Assistant response timeout", {}), /Recorder/);
+  assert.match(
+    spiegazioneDellErrore("Home Assistant response timeout", {}),
+    /non ha ancora dato lo storico/,
+  );
 });

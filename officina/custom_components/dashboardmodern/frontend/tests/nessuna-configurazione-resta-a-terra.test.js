@@ -70,6 +70,8 @@ const SOLO_DI_QUESTO_DISPOSITIVO = Object.freeze({
     "se il browser di QUESTO schermo capisce le domande di stile (`@container style`), provato una volta e tenuto scritto insieme al nome del browser: decide solo quale delle due scritture della stessa regola si installa, e la risposta di un tablet non vale per un telefono",
   dm_testa_fissa:
     "l'intestazione ferma su questo vetro: il tablet al muro la vuole, il telefono no",
+  dm_torna_alla_home:
+    "dopo quanti minuti senza toccare la plancia torna alla Home su QUESTO vetro (#654): il tablet appeso la vuole, il telefono no",
   dm_persistence_meta: "cosa sa questo dispositivo dell'ultimo salvataggio",
   dm_stanze_di_home_assistant:
     "la mappa «entita' → stanza» ricavata dai registri di QUESTA installazione di Home Assistant. Non e' una configurazione, e' una copia: ogni dispositivo collegato alla stessa casa se la ricava da solo, gratis, da quello che ha gia' in mano. Farla viaggiare vorrebbe dire spedire decine di kilobyte di roba ricavata dentro il salvataggio condiviso a ogni modifica, per consegnare a ognuno quello che ognuno sa gia'",

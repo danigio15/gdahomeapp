@@ -32,8 +32,17 @@ export const DURATA_DELLE_STATISTICHE_TENUTE_MS = 14 * 86400000;
 export const SPAZIO_DELLE_STATISTICHE_TENUTE = 1_500_000;
 
 /* Per quanto, dopo che un arco lungo e' scaduto, lo si chiede direttamente a
- * spicchi senza riprovare prima tutto intero (un minuto buttato a ogni giro). */
-export const RICORDO_DEL_RECORDER_LENTO_MS = 7 * 86400000;
+ * spicchi senza riprovare prima tutto intero (un minuto buttato a ogni giro).
+ *
+ * Era una settimana: cioe' ogni settimana, su ogni dispositivo, l'anno
+ * tornava a essere una domanda sola. Scadeva dopo un minuto — ma Home
+ * Assistant una domanda scaduta non la smette di servire, e mentre ci
+ * lavorava anche il giorno e il mese, che di solito rispondono in un attimo,
+ * non stavano piu' nel loro tempo: «un'altra volta sto messaggio». A spicchi
+ * le righe sono le stesse e ogni mese chiuso si tiene per conto suo, quindi
+ * ricordarselo a lungo non costa niente: mezzo anno, e un segno piu' vecchio
+ * di una settimana che e' ancora li' torna a valere. */
+export const RICORDO_DEL_RECORDER_LENTO_MS = 180 * 86400000;
 
 const CHIAVE_DELLE_RIGHE = "dm_statistiche_tenute_v1";
 const CHIAVE_DEL_RECORDER_LENTO = "dm_recorder_a_spicchi_v1";
@@ -109,12 +118,24 @@ export function improntaDellaCasa(root = globalThis) {
   }
 }
 
+/* L'ultimo testo letto, gia' aperto.
+ *
+ * Le righe tenute stanno tutte sotto una chiave, e possono essere un
+ * megabyte: un anno a spicchi sono dodici letture per giro, e riaprire dodici
+ * volte lo stesso megabyte e' lavoro buttato — su un pannello a muro, lavoro
+ * che si vede. Se il testo e' lo stesso di prima, e' la stessa cosa. */
+const aperti = new Map();
+
 function leggi(storage, chiave) {
   try {
     const testo = storage?.getItem?.(chiave);
     if (!testo) return null;
-    const valore = JSON.parse(testo);
-    return valore && typeof valore === "object" ? valore : null;
+    const gia = aperti.get(chiave);
+    if (gia && gia.storage === storage && gia.testo === testo) return gia.valore;
+    const aperto = JSON.parse(testo);
+    const valore = aperto && typeof aperto === "object" ? aperto : null;
+    aperti.set(chiave, { storage, testo, valore });
+    return valore;
   } catch (_errore) {
     return null;
   }
@@ -193,7 +214,7 @@ export class StatisticheTenute {
 
   segnaIlRecorderLento() {
     const casa = this.impronta() || "_";
-    const tutte = leggi(this.storage, CHIAVE_DEL_RECORDER_LENTO) || {};
+    const tutte = { ...leggi(this.storage, CHIAVE_DEL_RECORDER_LENTO) };
     tutte[casa] = this.adesso();
     scrivi(this.storage, CHIAVE_DEL_RECORDER_LENTO, tutte);
   }

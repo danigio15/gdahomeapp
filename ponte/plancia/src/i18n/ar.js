@@ -1660,8 +1660,8 @@ export default Object.freeze({
   "Home Assistant version": "إصدار Home Assistant",
   "Home Assistant water heater": "سخان Home Assistant",
   "Home Assistant · Core system": "Home Assistant · النظام الأساسي",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "استغرق Recorder في Home Assistant وقتًا طويلًا للرد. يحدث ذلك عندما يكون السجل كبيرًا أو الخادم صغيرًا: يعيد المحاولة من تلقاء نفسه، وإذا تكرر الأمر فمن الأفضل تقليل الأيام التي يحتفظ بها Recorder (purge_keep_days) أو استبعاد الكيانات غير اللازمة.",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "لم يُرجع Home Assistant سجل هذه الفترة بعد: سأعيد المحاولة تلقائيًا خلال بضع دقائق.",
   "Home consumption": "استهلاك المنزل",
   "Home consumption power (W)": "قدرة استهلاك المنزل (واط)",
   "Home consumption · Month": "استهلاك المنزل · الشهر",
@@ -8748,4 +8748,9 @@ export default Object.freeze({
   "Save camera": "حفظ الكاميرا",
   "Camera saved": "تم حفظ الكاميرا",
   "boilers on": "غلايات تعمل",
+  "After 1 minute": "بعد دقيقة واحدة",
+  "After ${minuti} minutes": "بعد ${minuti} دقائق",
+  "Go back to Home on its own": "العودة إلى Home تلقائيًا",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "إذا بقيت على صفحة دون لمس الشاشة، تعود اللوحة إلى Home. لا يحدث ذلك أثناء فتح Config أو نافذة، مثل كاميرا. على هذا الجهاز فقط.",
 });

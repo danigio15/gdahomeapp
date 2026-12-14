@@ -1673,8 +1673,8 @@ export default Object.freeze({
   "Home Assistant version": "Home Assistant のバージョン",
   "Home Assistant water heater": "Home Assistant の給湯器",
   "Home Assistant · Core system": "Home Assistant · コアシステム",
-  "Home Assistant's Recorder took too long to answer. That happens when the history is large or the server is small: it retries on its own, and if it keeps happening it is worth lowering the days the Recorder keeps (purge_keep_days) or excluding entities you do not need.":
-    "Home Assistant の Recorder の応答に時間がかかりすぎました。履歴が大きいかサーバーが小さいときに起こります：自動で再試行しますが、頻発する場合は Recorder が保持する日数を減らす（purge_keep_days）か、不要なエンティティを除外するとよいです。",
+  "Home Assistant has not returned this period's history yet: I will retry on my own in a few minutes.":
+    "Home Assistant からこの期間の履歴がまだ届いていません。数分後に自動で再試行します。",
   "Home consumption": "住宅の消費",
   "Home consumption power (W)": "家全体の消費電力 (W)",
   "Home consumption · Month": "家の消費 · 今月",
@@ -8801,4 +8801,9 @@ export default Object.freeze({
   "Save camera": "カメラを保存",
   "Camera saved": "カメラを保存しました",
   "boilers on": "ボイラー稼働中",
+  "After 1 minute": "1分後",
+  "After ${minuti} minutes": "${minuti}分後",
+  "Go back to Home on its own": "自動で Home に戻る",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "画面に触れずにページを開いたままにすると、ダッシュボードが Home に戻ります。Config やウィンドウ（カメラなど）を開いている間は戻りません。この端末のみ。",
 });
