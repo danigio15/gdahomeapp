@@ -104,3 +104,14 @@ test("le finestre salgono dal basso solo su uno schermo stretto e alto", () => {
     /@media\(prefers-reduced-motion:reduce\)\{\s*\$\{P\} \.oc-finestra\{animation:none\}/,
   );
 });
+
+test("un numero lungo nel cerchio si scrive più piccolo, e oltre i mille senza decimo", () => {
+  assert.match(SEZIONE, /function valoreMarkup\(scritta\) \{/);
+  assert.match(SEZIONE, /\.length >= 5;/);
+  assert.match(SEZIONE, /\$\{P\} \.oc-n-val\[data-lungo="true"\]\{font-size:1\.34em\}/);
+  assert.match(
+    SEZIONE,
+    /\.oc-n\[data-nodo="casa"\] \.oc-n-val\[data-lungo="true"\]\{font-size:1\.5em\}/,
+  );
+  assert.match(SEZIONE, /numero\(v, Math\.abs\(v\) >= 1000 \? 0 : 1\)\} kWh/);
+});

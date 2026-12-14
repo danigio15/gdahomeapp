@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-FQXFBDYT.js";
+} from "../../chunk-47ZGTWZ4.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -142,7 +142,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-24UD2MBI.js";
+} from "../../chunk-3YKBAB4I.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -563,7 +563,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-C6L65PUN.js";
+} from "../../chunk-ZQLLNFF2.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -719,7 +719,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-R3CSQJIV.js";
+} from "../../chunk-VZFR3V2Z.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -807,7 +807,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-HU3FIWAT.js";
+} from "../../chunk-I45OX2Y5.js";
 import {
   pivotKey
 } from "../../chunk-5GUNLEOZ.js";
@@ -132694,12 +132694,17 @@ function potenzaInParole2(v) {
 var manca = (f) => f.attesa ? "…" : "—";
 function valoreDelNodo(v, f) {
   if (f.unita === "W") return potenzaInParole2(v);
-  return v == null ? manca(f) : `${numero45(v, 1)} kWh`;
+  return v == null ? manca(f) : `${numero45(v, Math.abs(v) >= 1e3 ? 0 : 1)} kWh`;
 }
 function numeroEUnita2(scritta) {
   const taglio = scritta.lastIndexOf(" ");
   if (taglio < 0) return esc(scritta);
   return `${esc(scritta.slice(0, taglio))} <small>${esc(scritta.slice(taglio + 1))}</small>`;
+}
+function valoreMarkup(scritta) {
+  const taglio = scritta.lastIndexOf(" ");
+  const lungo = (taglio < 0 ? scritta : scritta.slice(0, taglio)).length >= 5;
+  return `<span class="oc-n-val"${lungo ? ' data-lungo="true"' : ""}>${numeroEUnita2(scritta)}</span>`;
 }
 function dueVersi(f, entra, esce) {
   const a = f.nodi[entra];
@@ -132758,7 +132763,7 @@ function flussoMarkup3(f) {
     </div>`;
   return `<div class="oc-palco" data-periodo="${esc(f.periodo)}">
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${binari}</svg>
-      ${nodo4("solare", t("Solare", "Solar"), "☀️", "#f59e0b", `<span class="oc-n-val">${numeroEUnita2(valoreDelNodo(nodi2.solare, f))}</span>`)}
+      ${nodo4("solare", t("Solare", "Solar"), "☀️", "#f59e0b", valoreMarkup(valoreDelNodo(nodi2.solare, f)))}
       ${nodo4("rete", t("Rete", "Grid"), "⚡", "#1e40af", dueVersi(f, "comprata", "venduta"))}
       ${nodo4(
     "batteria",
@@ -132768,7 +132773,7 @@ function flussoMarkup3(f) {
     dueVersi(f, "carica", "scarica"),
     f.soc != null ? `<span class="oc-n-soc">${esc(numero45(f.soc))}%</span>` : ""
   )}
-      ${nodo4("casa", t("Casa", "Home"), "🏠", "#3b82f6", `<span class="oc-n-val">${numeroEUnita2(valoreDelNodo(nodi2.casa, f))}</span>`)}
+      ${nodo4("casa", t("Casa", "Home"), "🏠", "#3b82f6", valoreMarkup(valoreDelNodo(nodi2.casa, f)))}
     </div>`;
 }
 function telecamereFinestra(occhio2) {
@@ -133536,6 +133541,8 @@ function installaLoStile8() {
     ${P13} .oc-n-val i{display:inline-block;font-style:normal;font-size:.62em;transform:translateY(-.12em)}
     ${P13} .oc-n-val>small{font-size:.6em;font-weight:700;letter-spacing:.02em}
     ${P13} .oc-n[data-nodo="casa"] .oc-n-val{font-size:1.8em}
+    ${P13} .oc-n-val[data-lungo="true"]{font-size:1.34em}
+    ${P13} .oc-n[data-nodo="casa"] .oc-n-val[data-lungo="true"]{font-size:1.5em}
     ${P13} .oc-n-doppio,${P13} .oc-n[data-nodo="casa"] .oc-n-doppio{display:flex;flex-direction:column;align-items:center;font-size:1.4em;line-height:1.1}
     ${P13} .oc-n-doppio b{font-weight:700}
     ${P13} .oc-n-doppio small{font-family:'Inter',system-ui,sans-serif;font-size:.56em;font-weight:800;letter-spacing:.06em;color:var(--oc-fioco)}
@@ -149550,7 +149557,7 @@ function toglieteLeVecchie(vive) {
     pagina3.remove();
   }
 }
-function valoreMarkup(riga3) {
+function valoreMarkup2(riga3) {
   if (riga3.muto) return `<b class="dm-mia-muta">${esc(t("Non risponde", "Not reporting"))}</b>`;
   if (riga3.numero !== null)
     return `<b>${esc(formatNumber(riga3.numero, Number.isInteger(riga3.numero) ? 0 : 1))}${riga3.unita ? `<small> ${esc(riga3.unita)}</small>` : ""}</b>`;
@@ -149598,7 +149605,7 @@ function rigaMarkup25(riga3, formato) {
     <span class="dm-mia-nome">
       <strong>${esc(riga3.nome)}</strong>
     </span>
-    <span class="dm-mia-val">${riga3.comandabile && !riga3.muto ? "" : valoreMarkup(riga3)}</span>
+    <span class="dm-mia-val">${riga3.comandabile && !riga3.muto ? "" : valoreMarkup2(riga3)}</span>
     <span class="dm-mia-coda">${codaMarkup(riga3)}</span>
     ${attributiMarkup(riga3, formato)}
   </article>`;
@@ -150424,7 +150431,7 @@ var STYLE_ID34 = "dm-entita-mie-style";
 var state192 = root[KEY193] ||= { installed: false, frame: 0, firme: /* @__PURE__ */ new Map() };
 var voci = () => readJson(CHIAVE_ENTITA_MIE, []);
 var eInterruttore = (riga3) => riga3?.tipo === TIPO_INTERRUTTORE;
-function valoreMarkup2(riga3) {
+function valoreMarkup3(riga3) {
   if (eInterruttore(riga3) && !riga3.muto) {
     if (riga3.impulso) return `<b class="dm-mie-muta">${esc(t("Tasto", "Button"))}</b>`;
     return `<b>${esc(riga3.acceso ? t("Acceso", "On") : t("Spento", "Off"))}</b>`;
@@ -150463,7 +150470,7 @@ function rigaMarkup26(grezza) {
   return `<article class="dm-mie-riga" data-on="${riga3.acceso}" data-muta="${riga3.muto}"${eInterruttore(riga3) ? ` data-dm-mie-tipo="interruttore"` : ""}>
     <span class="dm-mie-ic" aria-hidden="true">${disegno6(riga3)}</span>
     <span class="dm-mie-nome"><strong>${esc(riga3.nome)}</strong></span>
-    <span class="dm-mie-val">${valoreMarkup2(riga3)}</span>
+    <span class="dm-mie-val">${valoreMarkup3(riga3)}</span>
     ${codaMarkup2(riga3)}
   </article>`;
 }

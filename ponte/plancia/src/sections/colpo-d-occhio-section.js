@@ -665,7 +665,8 @@ const manca = (f) => (f.attesa ? "…" : "—");
 
 function valoreDelNodo(v, f) {
   if (f.unita === "W") return potenzaInParole(v);
-  return v == null ? manca(f) : `${numero(v, 1)} kWh`;
+  /* Oltre i mille il decimo non lo legge nessuno, e nel cerchio non ci sta. */
+  return v == null ? manca(f) : `${numero(v, Math.abs(v) >= 1000 ? 0 : 1)} kWh`;
 }
 
 /* Il numero grande e l'unita' piccola accanto: «386,2 kWh» in un cerchio da
@@ -674,6 +675,14 @@ function numeroEUnita(scritta) {
   const taglio = scritta.lastIndexOf(" ");
   if (taglio < 0) return esc(scritta);
   return `${esc(scritta.slice(0, taglio))} <small>${esc(scritta.slice(taglio + 1))}</small>`;
+}
+
+/* Il valore di un cerchio. Un numero lungo («370,0») si scrive un po' piu'
+ * piccolo: nel cerchio di un telefono, grande come gli altri, tocca l'anello. */
+function valoreMarkup(scritta) {
+  const taglio = scritta.lastIndexOf(" ");
+  const lungo = (taglio < 0 ? scritta : scritta.slice(0, taglio)).length >= 5;
+  return `<span class="oc-n-val"${lungo ? ' data-lungo="true"' : ""}>${numeroEUnita(scritta)}</span>`;
 }
 
 /* Rete e batteria hanno due versi. Adesso se ne dice uno, con la freccia
@@ -745,7 +754,7 @@ function flussoMarkup(f) {
     </div>`;
   return `<div class="oc-palco" data-periodo="${esc(f.periodo)}">
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${binari}</svg>
-      ${nodo("solare", t("Solare", "Solar"), "☀️", "#f59e0b", `<span class="oc-n-val">${numeroEUnita(valoreDelNodo(nodi.solare, f))}</span>`)}
+      ${nodo("solare", t("Solare", "Solar"), "☀️", "#f59e0b", valoreMarkup(valoreDelNodo(nodi.solare, f)))}
       ${nodo("rete", t("Rete", "Grid"), "⚡", "#1e40af", dueVersi(f, "comprata", "venduta"))}
       ${nodo(
         "batteria",
@@ -755,7 +764,7 @@ function flussoMarkup(f) {
         dueVersi(f, "carica", "scarica"),
         f.soc != null ? `<span class="oc-n-soc">${esc(numero(f.soc))}%</span>` : "",
       )}
-      ${nodo("casa", t("Casa", "Home"), "🏠", "#3b82f6", `<span class="oc-n-val">${numeroEUnita(valoreDelNodo(nodi.casa, f))}</span>`)}
+      ${nodo("casa", t("Casa", "Home"), "🏠", "#3b82f6", valoreMarkup(valoreDelNodo(nodi.casa, f)))}
     </div>`;
 }
 
@@ -1705,6 +1714,8 @@ function installaLoStile() {
     ${P} .oc-n-val i{display:inline-block;font-style:normal;font-size:.62em;transform:translateY(-.12em)}
     ${P} .oc-n-val>small{font-size:.6em;font-weight:700;letter-spacing:.02em}
     ${P} .oc-n[data-nodo="casa"] .oc-n-val{font-size:1.8em}
+    ${P} .oc-n-val[data-lungo="true"]{font-size:1.34em}
+    ${P} .oc-n[data-nodo="casa"] .oc-n-val[data-lungo="true"]{font-size:1.5em}
     ${P} .oc-n-doppio,${P} .oc-n[data-nodo="casa"] .oc-n-doppio{display:flex;flex-direction:column;align-items:center;font-size:1.4em;line-height:1.1}
     ${P} .oc-n-doppio b{font-weight:700}
     ${P} .oc-n-doppio small{font-family:'Inter',system-ui,sans-serif;font-size:.56em;font-weight:800;letter-spacing:.06em;color:var(--oc-fioco)}

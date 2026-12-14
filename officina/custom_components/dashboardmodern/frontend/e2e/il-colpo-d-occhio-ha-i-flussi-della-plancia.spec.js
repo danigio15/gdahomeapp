@@ -417,6 +417,30 @@ test("dai contatori totali escono oggi e il mese", async ({ page }, testInfo) =>
   /* ottobre: 12 + 10 + 5,5, più 1 da allora; settembre non c'entra */
   await expect(tela.locator('.oc-n[data-nodo="solare"]')).toContainText("28,5 kWh");
   await expect(tela.locator('.oc-n[data-nodo="casa"]')).toContainText("370,0 kWh");
+  /* Un numero lungo sta dentro il suo cerchio, anche su un telefono: nessun
+   * angolo della scritta arriva all'anello. */
+  const casa = tela.locator('.oc-n[data-nodo="casa"]');
+  await expect(casa.locator(".oc-n-val")).toHaveAttribute("data-lungo", "true");
+  await expect(tela.locator('.oc-n[data-nodo="solare"] .oc-n-val')).not.toHaveAttribute(
+    "data-lungo",
+    "true",
+  );
+  await expect
+    .poll(() =>
+      casa.evaluate((nodo) => {
+        const c = nodo.getBoundingClientRect();
+        const v = nodo.querySelector(".oc-n-val").getBoundingClientRect();
+        const cx = c.left + c.width / 2;
+        const cy = c.top + c.height / 2;
+        const lontano = Math.max(
+          ...[v.left, v.right].flatMap((x) =>
+            [v.top, v.bottom].map((y) => Math.hypot(x - cx, y - cy)),
+          ),
+        );
+        return lontano / (c.width / 2);
+      }),
+    )
+    .toBeLessThan(0.9);
   await scatta(page, testInfo, "totali-mese");
   /* Una domanda sola al Recorder, per quanto si cambi linguetta. */
   await tela.locator('[data-oc-periodo="giorno"]').click();
