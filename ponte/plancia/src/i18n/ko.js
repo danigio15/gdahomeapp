@@ -8791,4 +8791,7 @@ export default Object.freeze({
     "누적 계량기",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "계속 증가하는 계량기(누적 에너지)만 있다면 여기에 입력하세요. 오늘과 이번 달은 Home Assistant의 통계에서 계산됩니다. “오늘”과 “이번 달” 센서가 설정되어 있으면 그 값이 우선합니다.",
+  "Add device": "기기 추가",
+  "At most ${DISPOSITIVI_MAX} devices.": "기기는 최대 ${DISPOSITIVI_MAX}대까지입니다.",
+  "Device to restart": "다시 시작할 기기",
 });

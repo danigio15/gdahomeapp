@@ -8855,4 +8855,7 @@ export default Object.freeze({
     "Totaalmeters",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "Heb je alleen de meter die altijd oploopt (totale energie), vul die dan hier in: vandaag en deze maand worden berekend uit de statistieken van Home Assistant. De sensoren voor ‘Vandaag’ en ‘Deze maand’ gaan voor waar ze zijn ingevuld.",
+  "Add device": "Apparaat toevoegen",
+  "At most ${DISPOSITIVI_MAX} devices.": "Hoogstens ${DISPOSITIVI_MAX} apparaten.",
+  "Device to restart": "Apparaat om te herstarten",
 });

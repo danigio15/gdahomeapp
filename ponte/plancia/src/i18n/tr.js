@@ -8822,4 +8822,7 @@ export default Object.freeze({
     "Toplam sayaçlar",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "Yalnızca sürekli artan sayacınız (toplam enerji) varsa buraya yazın: bugün ve bu ay Home Assistant istatistiklerinden hesaplanır. “Bugün” ve “Bu ay” sensörleri ayarlandıkları yerde önceliklidir.",
+  "Add device": "Cihaz ekle",
+  "At most ${DISPOSITIVI_MAX} devices.": "En fazla ${DISPOSITIVI_MAX} cihaz.",
+  "Device to restart": "Yeniden başlatılacak cihaz",
 });

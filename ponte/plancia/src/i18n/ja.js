@@ -8822,4 +8822,7 @@ export default Object.freeze({
     "積算メーター",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "常に増え続けるメーター(積算エネルギー)しかない場合は、ここに入力してください。今日と今月の値は Home Assistant の統計から算出されます。「今日」と「今月」のセンサーが設定されている場合は、そちらが優先されます。",
+  "Add device": "デバイスを追加",
+  "At most ${DISPOSITIVI_MAX} devices.": "デバイスは最大 ${DISPOSITIVI_MAX} 台までです。",
+  "Device to restart": "再起動するデバイス",
 });

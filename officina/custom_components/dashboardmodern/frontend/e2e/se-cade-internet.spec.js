@@ -115,22 +115,58 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
     campo.dispatchEvent(new Event("input", { bubbles: true }));
     campo.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await scheda
-    .locator("[data-ic-dispositivi]")
-    .fill("switch.presa_ripetitore, button.router_riavvia");
+  /* «Dispositivi da riavviare non è come l'inserimento entità delle altre.»
+   * Niente casella di testo con le virgole: «Aggiungi dispositivo» apre il
+   * selettore della plancia, e ogni scelta diventa una riga come quella del
+   * modem, con «Modifica» ed «Elimina». */
+  await expect(scheda.locator("textarea")).toHaveCount(0);
+  const righe = scheda.locator("[data-ic-altro]");
+  await expect(righe).toHaveCount(0);
+  const aggiungi = async (entita) => {
+    await scheda.locator("[data-ic-piu]").click();
+    const selettore = page.locator("#cd-entpick");
+    await expect(selettore).toBeVisible();
+    await selettore.locator("#cd-ep-search").fill(entita);
+    await selettore.getByText(entita).first().click();
+    await expect(selettore).toHaveCount(0);
+  };
+  await aggiungi("switch.presa_ripetitore");
+  await expect(righe).toHaveCount(1);
+  await aggiungi("button.router_riavvia");
+  await expect(righe).toHaveCount(2);
+  /* Ogni riga è la riga d'entità delle altre schede: la pastiglia che dice
+   * cosa c'è, e i due comandi scritti. */
+  const prima = righe.first();
+  await expect(prima.locator(".dm-slot-chip")).toContainText("switch.presa_ripetitore");
+  await expect(prima.locator(".dm-chip-manual")).toBeVisible();
+  await expect(prima.locator(".dm-chip-clear")).toBeVisible();
+  /* Lo stesso dispositivo scelto due volte resta una riga sola. */
+  await aggiungi("switch.presa_ripetitore");
+  await expect(righe).toHaveCount(2);
   await scheda.locator("[data-ic-attesa]").selectOption("2");
   await scheda.locator("[data-ic-tentativi]").selectOption("3");
-  /* Una luce non e' una presa da riavviare. */
-  await scheda
-    .locator("[data-ic-dispositivi]")
-    .fill("switch.presa_ripetitore, button.router_riavvia, light.salone");
+  /* Una luce non e' una presa da riavviare: scritta a mano, il salvataggio
+   * la rifiuta. */
+  await scheda.locator("[data-ic-piu]").click();
+  await page.locator("#cd-entpick").evaluate((nodo) => nodo.remove());
+  await expect(righe).toHaveCount(3);
+  await righe
+    .nth(2)
+    .locator("[data-ic-dispositivo]")
+    .evaluate((campo) => {
+      campo.value = "light.salone";
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+      campo.dispatchEvent(new Event("change", { bubbles: true }));
+    });
   /* Si salva dal tasto in fondo alla scheda, come fa chi usa la plancia. */
   const salvaSezione = page.locator("#ed-body [data-dm-save-all]");
   await salvaSezione.click();
   await expect(scheda.locator("[data-ic-error]")).toContainText("light.salone");
-  await scheda
-    .locator("[data-ic-dispositivi]")
-    .fill("switch.presa_ripetitore, button.router_riavvia");
+  /* «Elimina» toglie la riga, non lascia un campo vuoto. */
+  await righe.nth(2).locator(".dm-chip-clear").click();
+  await expect(righe).toHaveCount(2);
+  /* e l'errore, che parlava della riga tolta, non resta scritto */
+  await expect(scheda.locator("[data-ic-error]")).toHaveText("");
   await scheda.locator("[data-ic-attiva]").check();
   await salvaSezione.click();
 
@@ -147,11 +183,15 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
     tentativi: 3,
   });
 
+  /* Salvato, le due righe restano: sono quelle scritte nella casa. */
+  await expect(righe).toHaveCount(2);
+  await expect(righe.locator("[data-ic-dispositivo]").nth(1)).toHaveValue("button.router_riavvia");
+
   const dove = foto(testInfo, "se-cade-internet-config");
   if (dove) {
     await expect(page.locator("#ed-toast")).not.toHaveClass(/show/, { timeout: 8_000 });
-    await scheda.scrollIntoViewIfNeeded();
-    await scheda.screenshot({ path: dove, animations: "disabled" });
+    await scheda.locator("[data-ic-altri]").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: dove, animations: "disabled" });
   }
 });
 

@@ -8769,4 +8769,7 @@ export default Object.freeze({
     "العدادات الإجمالية",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "إذا كان لديك فقط العداد الذي يزداد دائمًا (إجمالي الطاقة)، فاكتبه هنا: اليوم وهذا الشهر يُحسبان من إحصاءات Home Assistant. وحيثما وُجدت مستشعرات «اليوم» و«هذا الشهر» فهي المعتمدة.",
+  "Add device": "إضافة جهاز",
+  "At most ${DISPOSITIVI_MAX} devices.": "${DISPOSITIVI_MAX} أجهزة على الأكثر.",
+  "Device to restart": "جهاز لإعادة التشغيل",
 });

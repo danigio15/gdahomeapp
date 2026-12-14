@@ -8841,4 +8841,7 @@ export default Object.freeze({
     "Общие счётчики",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "Если у вас есть только постоянно растущий счётчик (общая энергия), укажите его здесь: значения за сегодня и за этот месяц рассчитываются по статистике Home Assistant. Датчики «Сегодня» и «Этот месяц», если они заданы, имеют приоритет.",
+  "Add device": "Добавить устройство",
+  "At most ${DISPOSITIVI_MAX} devices.": "Не больше ${DISPOSITIVI_MAX} устройств.",
+  "Device to restart": "Устройство для перезапуска",
 });

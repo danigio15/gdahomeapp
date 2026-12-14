@@ -17,6 +17,8 @@
  */
 import {
   CHIAVE_INTERNET_CADUTO,
+  DISPOSITIVI_MAX,
+  DOMINI_DEI_DISPOSITIVI,
   RIPROVA_DOPO_RESA,
   SCELTE,
   buonDispositivo,
@@ -244,10 +246,19 @@ function scelte(nome, valori, attuale, parola) {
     .join("")}</select>`;
 }
 
-function tastoAggiungi(id) {
-  return `<button type="button" class="dm-ic-aggiungi" data-ic-pick="${id}" aria-label="${esc(
-    t("Scegli entità", "Choose entity"),
-  )}">＋ ${esc(t("Aggiungi", "Add"))}</button>`;
+/* «Dispositivi da riavviare non è come l'inserimento entità delle altre.»
+ * Era una casella di testo con gli id separati da virgole. Adesso ogni
+ * dispositivo e' un campo d'entita' della plancia, come la presa del modem:
+ * `data-entity-input` e' il patto con cui la casella diventa la riga «Scegli
+ * entità ›» con «Modifica» ed «Elimina» (`editor-slots-section.js`). */
+let campiAltri = 0;
+function rigaDelDispositivo(valore = "") {
+  const id = `dm-ic-altro-${campiAltri++}`;
+  return `<span class="ed-form-row dm-ic-altro" data-ic-altro><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
+    " ",
+  )}" value="${esc(valore)}" placeholder="switch.presa_router" aria-label="${esc(
+    t("Dispositivo da riavviare", "Device to restart"),
+  )}" autocomplete="off" spellcheck="false"></span>`;
 }
 
 function sensoreMarkup() {
@@ -299,17 +310,22 @@ export function schedaMarkup(impostazioni) {
         ),
       )}</small>
     </label>
-    <label class="dm-ic-campo"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
-      <span class="ed-form-row"><textarea class="ed-input mono dm-ic-elenco" data-ic-dispositivi rows="2" placeholder="switch.presa_router, button.nas_riavvia" autocomplete="off" spellcheck="false">${esc(
-        impostazioni.dispositivi.join(", "),
-      )}</textarea><input id="dm-ic-cerca-altri" type="hidden" data-ic-cerca="dispositivi">${tastoAggiungi("dm-ic-cerca-altri")}</span>
+    <div class="dm-ic-campo" role="group" aria-label="${esc(
+      t("Altri dispositivi da riavviare", "Other devices to restart"),
+    )}"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
+      <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi
+        .map((id) => rigaDelDispositivo(id))
+        .join("")}</div>
+      <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-piu>＋ ${esc(
+        t("Aggiungi dispositivo", "Add device"),
+      )}</button>
       <small>${esc(
         t(
           "Prese (switch.…) che si spengono e riaccendono col modem, e pulsanti (button.…) che si premono: router, ripetitori, NAS. Non mettere la presa del Mini PC: è lui che riaccende tutto.",
           "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.",
         ),
       )}</small>
-    </label>
+    </div>
     <div class="dm-ic-campi">
       <label class="dm-ic-campo"><span>${esc(t("Senza internet da", "Internet down for"))}</span>
         ${scelte("attesa", SCELTE.attesa, impostazioni.attesa, min)}</label>
@@ -353,11 +369,15 @@ export function ensureSchedaInternetCaduto() {
   return false;
 }
 
-const elencoScritto = (testo) =>
-  clean(testo)
-    .split(/[\s,;]+/)
-    .map((pezzo) => pezzo.trim())
-    .filter(Boolean);
+/* I dispositivi scritti nelle righe, nell'ordine: le righe vuote non contano
+ * e lo stesso dispositivo non si riavvia due volte. */
+const dispositiviScritti = (blocco) => [
+  ...new Set(
+    [...blocco.querySelectorAll("[data-ic-dispositivo]")]
+      .map((campo) => clean(campo.value))
+      .filter(Boolean),
+  ),
+];
 
 /** Le impostazioni come sono scritte nella scheda, o il primo errore. */
 export function impostazioniDellaScheda(blocco) {
@@ -377,7 +397,7 @@ export function impostazioniDellaScheda(blocco) {
         "Choose the modem plug: without it, the home cannot restart the network.",
       ),
     };
-  const dispositivi = elencoScritto(blocco.querySelector("[data-ic-dispositivi]")?.value);
+  const dispositivi = dispositiviScritti(blocco);
   const strano = dispositivi.find((id) => !buonDispositivo(id));
   if (strano)
     return {
@@ -409,11 +429,9 @@ function salva(impostazioni) {
 function onClick(event) {
   const blocco = doc?.getElementById?.(BLOCK_ID);
   if (!blocco || !blocco.contains(event.target)) return;
-  const cerca = event.target.closest("[data-ic-pick]");
-  if (cerca) {
+  if (event.target.closest("[data-ic-piu]")) {
     event.preventDefault();
-    const campo = doc.getElementById(clean(cerca.dataset.icPick));
-    if (campo) root.wzPickEntity?.(campo);
+    aggiungiUnDispositivo(blocco);
     return;
   }
   if (!event.target.closest("[data-ic-salva]")) return;
@@ -430,25 +448,49 @@ function onClick(event) {
   root.edToast?.(t("💾 Salvato", "💾 Saved"));
 }
 
-/* Il modem e' un campo d'entita' della plancia, col suo selettore. Gli altri
- * sono un elenco: quello che il cercatore sceglie finisce in una casella
- * nascosta, e si aggiunge all'elenco invece di sostituirlo. */
-function aggiungiDalCercatore(nascosta, blocco) {
-  const scelto = clean(nascosta.value);
-  nascosta.value = "";
-  if (!scelto) return;
-  const dove = blocco.querySelector("[data-ic-dispositivi]");
-  if (!dove) return;
-  const elenco = elencoScritto(dove.value);
-  if (!elenco.includes(scelto)) elenco.push(scelto);
-  dove.value = elenco.join(", ");
+/* «＋ Aggiungi dispositivo»: una riga nuova, col selettore gia' aperto. Se
+ * una riga vuota c'e' gia' si usa quella: toccare due volte non ne lascia due. */
+function aggiungiUnDispositivo(blocco) {
+  const elenco = blocco.querySelector("[data-ic-altri]");
+  if (!elenco) return;
+  let campo = [...elenco.querySelectorAll("[data-ic-dispositivo]")].find((c) => !clean(c.value));
+  if (!campo) {
+    const errore = blocco.querySelector("[data-ic-error]");
+    if (elenco.querySelectorAll("[data-ic-dispositivo]").length >= DISPOSITIVI_MAX) {
+      if (errore)
+        errore.textContent = t(
+          `Al massimo ${DISPOSITIVI_MAX} dispositivi.`,
+          `At most ${DISPOSITIVI_MAX} devices.`,
+        );
+      return;
+    }
+    elenco.insertAdjacentHTML("beforeend", rigaDelDispositivo());
+    campo = elenco.lastElementChild?.querySelector("[data-ic-dispositivo]");
+  }
+  if (campo) root.wzPickEntity?.(campo);
+}
+
+/* «Elimina» svuota il campo: la riga vuota se ne va, non resta li' a chiedere
+ * un'entita'. E lo stesso dispositivo scelto due volte resta una riga sola. */
+function riordinaIDispositivi(campo, blocco) {
+  const scelto = clean(campo.value);
+  const riga = campo.closest("[data-ic-altro]");
+  const doppio =
+    scelto &&
+    [...blocco.querySelectorAll("[data-ic-dispositivo]")].some(
+      (altro) => altro !== campo && clean(altro.value) === scelto,
+    );
+  if (!scelto || doppio) riga?.remove();
+  /* L'errore di prima parlava dell'elenco di prima. */
+  const errore = blocco.querySelector("[data-ic-error]");
+  if (errore) errore.textContent = "";
 }
 
 function onCambio(event) {
   const blocco = doc?.getElementById?.(BLOCK_ID);
   if (!blocco || !blocco.contains(event.target)) return;
-  const nascosta = event.target.closest?.("[data-ic-cerca]");
-  if (nascosta) aggiungiDalCercatore(nascosta, blocco);
+  const dispositivo = event.target.closest?.("[data-ic-dispositivo]");
+  if (dispositivo) riordinaIDispositivi(dispositivo, blocco);
   /* L'interruttore si applica da solo; spegnerlo si puo' sempre, accenderlo
    * vuole la presa del modem. */
   const casella = event.target.closest?.("[data-ic-attiva]");
@@ -554,9 +596,8 @@ function css() {
     #ed-body .dm-ic-campo > small{font-size:11.5px;line-height:1.5;color:var(--secondary-text-color,#64748b)}
     #ed-body .dm-ic-campo .ed-form-row{display:flex;gap:6px;min-width:0}
     #ed-body .dm-ic-campo .ed-form-row > :first-child{flex:1 1 auto;min-width:0}
-    #ed-body .dm-ic-aggiungi{flex:0 0 auto;align-self:flex-start;min-height:44px;padding:0 14px;border-radius:12px;
-      border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff);color:var(--primary-color,#0ea5e9);
-      font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
-    #ed-body .dm-ic-elenco{min-height:44px;resize:vertical;line-height:1.45;font-family:inherit}
+    #ed-body .dm-ic-altri{display:grid;gap:8px;min-width:0}
+    #ed-body .dm-ic-altri:empty{display:none}
+    #ed-body .dm-ic-aggiungi{justify-self:start;width:auto;margin:0;min-height:44px;padding:0 16px}
   `;
 }

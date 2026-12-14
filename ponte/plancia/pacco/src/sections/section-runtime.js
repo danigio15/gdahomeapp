@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-NIRX5IV5.js";
+} from "../../chunk-BPK7Z6QM.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -142,7 +142,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-3K3EEDE2.js";
+} from "../../chunk-B46BRDGI.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -563,7 +563,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-JEZMBUTY.js";
+} from "../../chunk-JMDQX2OM.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -719,7 +719,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-SLGAKALE.js";
+} from "../../chunk-AKLNG5JK.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -807,10 +807,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-QPNHLESJ.js";
+} from "../../chunk-PUKOW5ZM.js";
 import {
   pivotKey
-} from "../../chunk-5GUNLEOZ.js";
+} from "../../chunk-6X7VHJ56.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -131991,10 +131991,14 @@ function scelte4(nome, valori, attuale, parola2) {
     (v) => `<option value="${v}"${v === attuale ? " selected" : ""}>${esc(parola2(v))}</option>`
   ).join("")}</select>`;
 }
-function tastoAggiungi4(id) {
-  return `<button type="button" class="dm-ic-aggiungi" data-ic-pick="${id}" aria-label="${esc(
-    t("Scegli entità", "Choose entity")
-  )}">＋ ${esc(t("Aggiungi", "Add"))}</button>`;
+var campiAltri = 0;
+function rigaDelDispositivo2(valore3 = "") {
+  const id = `dm-ic-altro-${campiAltri++}`;
+  return `<span class="ed-form-row dm-ic-altro" data-ic-altro><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
+    " "
+  )}" value="${esc(valore3)}" placeholder="switch.presa_router" aria-label="${esc(
+    t("Dispositivo da riavviare", "Device to restart")
+  )}" autocomplete="off" spellcheck="false"></span>`;
 }
 function sensoreMarkup() {
   const sensore2 = ilSensore();
@@ -132044,17 +132048,20 @@ function schedaMarkup14(impostazioni) {
     )
   )}</small>
     </label>
-    <label class="dm-ic-campo"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
-      <span class="ed-form-row"><textarea class="ed-input mono dm-ic-elenco" data-ic-dispositivi rows="2" placeholder="switch.presa_router, button.nas_riavvia" autocomplete="off" spellcheck="false">${esc(
-    impostazioni.dispositivi.join(", ")
-  )}</textarea><input id="dm-ic-cerca-altri" type="hidden" data-ic-cerca="dispositivi">${tastoAggiungi4("dm-ic-cerca-altri")}</span>
+    <div class="dm-ic-campo" role="group" aria-label="${esc(
+    t("Altri dispositivi da riavviare", "Other devices to restart")
+  )}"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
+      <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi.map((id) => rigaDelDispositivo2(id)).join("")}</div>
+      <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-piu>＋ ${esc(
+    t("Aggiungi dispositivo", "Add device")
+  )}</button>
       <small>${esc(
     t(
       "Prese (switch.…) che si spengono e riaccendono col modem, e pulsanti (button.…) che si premono: router, ripetitori, NAS. Non mettere la presa del Mini PC: è lui che riaccende tutto.",
       "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on."
     )
   )}</small>
-    </label>
+    </div>
     <div class="dm-ic-campi">
       <label class="dm-ic-campo"><span>${esc(t("Senza internet da", "Internet down for"))}</span>
         ${scelte4("attesa", SCELTE5.attesa, impostazioni.attesa, min)}</label>
@@ -132094,7 +132101,11 @@ function ensureSchedaInternetCaduto() {
   }
   return false;
 }
-var elencoScritto2 = (testo3) => clean(testo3).split(/[\s,;]+/).map((pezzo3) => pezzo3.trim()).filter(Boolean);
+var dispositiviScritti = (blocco2) => [
+  ...new Set(
+    [...blocco2.querySelectorAll("[data-ic-dispositivo]")].map((campo7) => clean(campo7.value)).filter(Boolean)
+  )
+];
 function impostazioniDellaScheda(blocco2) {
   const modem = clean(blocco2.querySelector("[data-ic-modem]")?.value);
   const attiva2 = Boolean(blocco2.querySelector("[data-ic-attiva]")?.checked);
@@ -132112,7 +132123,7 @@ function impostazioniDellaScheda(blocco2) {
         "Choose the modem plug: without it, the home cannot restart the network."
       )
     };
-  const dispositivi = elencoScritto2(blocco2.querySelector("[data-ic-dispositivi]")?.value);
+  const dispositivi = dispositiviScritti(blocco2);
   const strano = dispositivi.find((id) => !buonDispositivo(id));
   if (strano)
     return {
@@ -132142,11 +132153,9 @@ function salva37(impostazioni) {
 function onClick61(event) {
   const blocco2 = doc?.getElementById?.(BLOCK_ID11);
   if (!blocco2 || !blocco2.contains(event.target)) return;
-  const cerca5 = event.target.closest("[data-ic-pick]");
-  if (cerca5) {
+  if (event.target.closest("[data-ic-piu]")) {
     event.preventDefault();
-    const campo7 = doc.getElementById(clean(cerca5.dataset.icPick));
-    if (campo7) root.wzPickEntity?.(campo7);
+    aggiungiUnDispositivo(blocco2);
     return;
   }
   if (!event.target.closest("[data-ic-salva]")) return;
@@ -132162,21 +132171,40 @@ function onClick61(event) {
   ensureSchedaInternetCaduto();
   root.edToast?.(t("💾 Salvato", "💾 Saved"));
 }
-function aggiungiDalCercatore2(nascosta, blocco2) {
-  const scelto = clean(nascosta.value);
-  nascosta.value = "";
-  if (!scelto) return;
-  const dove3 = blocco2.querySelector("[data-ic-dispositivi]");
-  if (!dove3) return;
-  const elenco11 = elencoScritto2(dove3.value);
-  if (!elenco11.includes(scelto)) elenco11.push(scelto);
-  dove3.value = elenco11.join(", ");
+function aggiungiUnDispositivo(blocco2) {
+  const elenco11 = blocco2.querySelector("[data-ic-altri]");
+  if (!elenco11) return;
+  let campo7 = [...elenco11.querySelectorAll("[data-ic-dispositivo]")].find((c) => !clean(c.value));
+  if (!campo7) {
+    const errore = blocco2.querySelector("[data-ic-error]");
+    if (elenco11.querySelectorAll("[data-ic-dispositivo]").length >= DISPOSITIVI_MAX) {
+      if (errore)
+        errore.textContent = t(
+          `Al massimo ${DISPOSITIVI_MAX} dispositivi.`,
+          `At most ${DISPOSITIVI_MAX} devices.`
+        );
+      return;
+    }
+    elenco11.insertAdjacentHTML("beforeend", rigaDelDispositivo2());
+    campo7 = elenco11.lastElementChild?.querySelector("[data-ic-dispositivo]");
+  }
+  if (campo7) root.wzPickEntity?.(campo7);
+}
+function riordinaIDispositivi(campo7, blocco2) {
+  const scelto = clean(campo7.value);
+  const riga3 = campo7.closest("[data-ic-altro]");
+  const doppio = scelto && [...blocco2.querySelectorAll("[data-ic-dispositivo]")].some(
+    (altro) => altro !== campo7 && clean(altro.value) === scelto
+  );
+  if (!scelto || doppio) riga3?.remove();
+  const errore = blocco2.querySelector("[data-ic-error]");
+  if (errore) errore.textContent = "";
 }
 function onCambio8(event) {
   const blocco2 = doc?.getElementById?.(BLOCK_ID11);
   if (!blocco2 || !blocco2.contains(event.target)) return;
-  const nascosta = event.target.closest?.("[data-ic-cerca]");
-  if (nascosta) aggiungiDalCercatore2(nascosta, blocco2);
+  const dispositivo3 = event.target.closest?.("[data-ic-dispositivo]");
+  if (dispositivo3) riordinaIDispositivi(dispositivo3, blocco2);
   const casella7 = event.target.closest?.("[data-ic-attiva]");
   if (!casella7) return;
   const { impostazioni, errore: detto2 } = impostazioniDellaScheda(blocco2);
@@ -132269,10 +132297,9 @@ function css14() {
     #ed-body .dm-ic-campo > small{font-size:11.5px;line-height:1.5;color:var(--secondary-text-color,#64748b)}
     #ed-body .dm-ic-campo .ed-form-row{display:flex;gap:6px;min-width:0}
     #ed-body .dm-ic-campo .ed-form-row > :first-child{flex:1 1 auto;min-width:0}
-    #ed-body .dm-ic-aggiungi{flex:0 0 auto;align-self:flex-start;min-height:44px;padding:0 14px;border-radius:12px;
-      border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff);color:var(--primary-color,#0ea5e9);
-      font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
-    #ed-body .dm-ic-elenco{min-height:44px;resize:vertical;line-height:1.45;font-family:inherit}
+    #ed-body .dm-ic-altri{display:grid;gap:8px;min-width:0}
+    #ed-body .dm-ic-altri:empty{display:none}
+    #ed-body .dm-ic-aggiungi{justify-self:start;width:auto;margin:0;min-height:44px;padding:0 16px}
   `;
 }
 

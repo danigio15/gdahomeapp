@@ -8842,4 +8842,7 @@ export default Object.freeze({
     "Liczniki całkowite",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "Jeśli masz tylko licznik, który stale rośnie (energia całkowita), wpisz go tutaj: dzisiaj i ten miesiąc są wyliczane ze statystyk Home Assistant. Czujniki „Dzisiaj” i „Ten miesiąc”, tam gdzie są ustawione, mają pierwszeństwo.",
+  "Add device": "Dodaj urządzenie",
+  "At most ${DISPOSITIVI_MAX} devices.": "Najwyżej ${DISPOSITIVI_MAX} urządzeń.",
+  "Device to restart": "Urządzenie do ponownego uruchomienia",
 });

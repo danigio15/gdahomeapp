@@ -8804,4 +8804,7 @@ export default Object.freeze({
     "कुल मीटर",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "अगर आपके पास केवल हमेशा बढ़ने वाला मीटर (कुल ऊर्जा) है, तो उसे यहाँ लिखें: आज और इस महीने का हिसाब Home Assistant के आँकड़ों से निकाला जाता है। जहाँ «आज» और «इस महीने» के सेंसर दिए गए हैं, वहाँ वही मान्य होते हैं।",
+  "Add device": "डिवाइस जोड़ें",
+  "At most ${DISPOSITIVI_MAX} devices.": "अधिकतम ${DISPOSITIVI_MAX} डिवाइस।",
+  "Device to restart": "फिर से चालू करने वाला डिवाइस",
 });

@@ -8688,4 +8688,7 @@ export default Object.freeze({
     "累计电表",
   "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
     "如果你只有一直增长的电表(累计电量),请填在这里:今天和本月的数值会根据 Home Assistant 的统计数据算出。已填写“今天”和“本月”传感器的地方,以它们为准。",
+  "Add device": "添加设备",
+  "At most ${DISPOSITIVI_MAX} devices.": "最多 ${DISPOSITIVI_MAX} 台设备。",
+  "Device to restart": "要重启的设备",
 });
