@@ -14,7 +14,7 @@ library;
 const String versioneDiQuestApp = "2.0.1";
 
 /// Il numero di costruzione, quello che vogliono i negozi.
-const int costruzioneDiQuestApp = 2000103;
+const int costruzioneDiQuestApp = 2000104;
 
 /// Come si scrive per chi legge: `1.4.30 (104301)`.
-const String numeroDiQuestApp = "2.0.1 (2000103)";
+const String numeroDiQuestApp = "2.0.1 (2000104)";

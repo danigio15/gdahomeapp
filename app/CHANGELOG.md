@@ -37,6 +37,25 @@ contrario.
 - **Il telefono appena associato vede la sua plancia.** Anche da fuori casa,
   dove la configurazione arriva più lenta: prima si apriva la plancia vuota.
   Serve l'add-on 2.0.2.
+- **GdANav in auto: la freccia non resta indietro in coda.** A passo d'uomo
+  il GPS del telefono ripete lo stesso punto, e la freccia restava alla
+  svolta mentre l'auto era già oltre. Adesso, quando l'auto dice la sua
+  velocità, la freccia avanza coi metri fatti secondo il tachimetro.
+- **GdANav in auto: la vista «Corsie» da più lontano.** Parte da circa 160
+  metri di strada in larghezza, uguale su ogni schermo, e si avvicina di più
+  arrivando a uno svincolo.
+- **GdANav in auto: le strade fra cui scegliere, anche in guida.** A lato,
+  accanto allo zoom, un tasto apre l'elenco da dove sei: più rapida, più
+  breve, risparmia energia. Se non ci sono alternative ricalcola quella in
+  uso. Segnala resta fra i tasti; con la casa in alto l'audio si cambia dal
+  Menu.
+- **GdANav in auto: la ricerca non cancella quello che scrivi.** Mentre
+  cercava, lo schermo toglieva la tastiera e il testo.
+- **GdANav: il primo percorso si calcola prima.** Con l'auto elettrica il
+  calcolo aspettava lo stato delle colonnine di tutta Italia e una posizione
+  nuova dal GPS: adesso al più tre secondi, e vale la posizione che c'è già.
+- **GdANav in auto: da fermi il telefono lavora meno.** Al semaforo e in
+  coda la mappa in 3D si ridisegnava di continuo come in marcia.
 
 ## 2.0.0
 
