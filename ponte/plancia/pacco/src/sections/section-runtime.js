@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-EGM4GTIG.js";
+} from "../../chunk-BSJTELN7.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -149,7 +149,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-SOS2K3BI.js";
+} from "../../chunk-Y2MUMTAW.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-P7QSQDH2.js";
+} from "../../chunk-SBGEAQ56.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-FLIMZLUE.js";
+} from "../../chunk-XOEKI5TM.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -748,6 +748,7 @@ import {
   bricioleDellaSezione,
   canonicalReportDevices,
   chiediLeCapacita,
+  chiediLeDirette,
   comandiDelDispositivo,
   comandiVicini,
   comandoCheAbilita,
@@ -808,6 +809,7 @@ import {
   signedSourceEntities,
   stanzaAllAperto,
   stanzaDalRiferimento,
+  statoDelGo2rtcDiretto,
   telecomandiInCasa,
   telecomandoGemello,
   temperatureEntries,
@@ -815,10 +817,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-UEBXV2GD.js";
+} from "../../chunk-HKHTGQCT.js";
 import {
   pivotKey
-} from "../../chunk-HZSJ4R6P.js";
+} from "../../chunk-RDXZ5IVW.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -5017,7 +5019,14 @@ var FRASI_NEUTRE = Object.freeze([
   "normale",
   "tutto ok",
   "no anomalie",
-  "no problems"
+  "no problems",
+  /* Le stesse in inglese: la scheda in inglese dice «“OK”, “Normal” or “No
+   * faults” are not shown», e una centrale che parla inglese scrive cosi'. */
+  "normal",
+  "no fault",
+  "no faults",
+  "no anomalies",
+  "all ok"
 ]);
 var NEUTRE = new Set(FRASI_NEUTRE);
 function eNeutro(testo3) {
@@ -5299,6 +5308,10 @@ var TESSERE_PER_GRUPPO = Object.freeze({
   fumo: "fumo"
 });
 var GRUPPI_SENZA_TESSERA = Object.freeze(["win", "luci", "clima", "risc"]);
+var TESSERE_SENZA_SCELTA = Object.freeze(["sicurezza"]);
+function tesseraSenzaScelta(tessera2) {
+  return TESSERE_SENZA_SCELTA.includes(pulito4(tessera2));
+}
 function tesseraDelGruppo(gruppo2) {
   return TESSERE_PER_GRUPPO[pulito4(gruppo2)] || "";
 }
@@ -46649,16 +46662,16 @@ function securityModel(states) {
   const alarm = stateOf(states, RIF_CENTRALE);
   const miei = normalizzaModiSuMisura(readJson(CHIAVE_ANTIFURTO_SU_MISURA, []));
   const mioAcceso = miei.length ? modoSuMisuraAcceso(miei, states) : "";
-  if (!alarm && !miei.length) return null;
-  const raw = clean(alarm?.state).toLowerCase();
   const scattato = normalizzaScattato(
     readJson(CHIAVE_ANTIFURTO_SCATTATO, {}),
     clean((readJson("cd_entity_overrides", {}) || {})[CASELLA_DELLO_SCATTATO])
   );
   const suona = eScattatoAdesso(scattato, states);
+  if (!alarm && !miei.length && !suona) return null;
+  const raw = clean(alarm?.state).toLowerCase();
   const triggered = raw === "triggered" || raw === "pending" || suona;
   const armed = raw.startsWith("armed") || Boolean(mioAcceso);
-  const value = !alarm && !miei.length ? "—" : triggered ? t("Allarme!", "Alarm!") : armed ? t("Inserito", "Armed") : t("Disinserito", "Disarmed");
+  const value = triggered ? t("Allarme!", "Alarm!") : armed ? t("Inserito", "Armed") : t("Disinserito", "Disarmed");
   let testi = "";
   try {
     testi = didascaliaDeiTesti(
@@ -80534,6 +80547,7 @@ var KEY94 = "__DASHBOARDMODERN_TELECAMERA_RTSP__";
 var state92 = root[KEY94] ||= { installed: false };
 var CAMPO = "dm-cam-rtsp";
 var NOTA = "dm-cam-rtsp-nota";
+var DIRETTO = "dm-cam-go2rtc-diretto";
 var STRADA_GENERICA = "/config/integrations/dashboard/add?domain=generic";
 var valoreDi2 = (id) => clean(doc?.getElementById?.(id)?.value);
 var campoDelFlusso = () => doc?.getElementById?.("ed-cam-stream") || null;
@@ -80559,7 +80573,7 @@ function notaMarkup2(indirizzo) {
     letto.nome ? `${t("flusso", "stream")} «${letto.nome}»` : "",
     letto.conCredenziali ? t("con credenziali", "with credentials") : ""
   ].filter(Boolean).join(" · ");
-  const dentro2 = !go2rtcRaggiungibile();
+  const dentro2 = !go2rtcRaggiungibile() && statoDelGo2rtcDiretto().stato !== "acceso";
   return `<span class="dm-rtsp-nota-riga dm-rtsp-letto">${esc(capito)}</span>
     <span class="dm-rtsp-nota-riga">${esc(
     t(
@@ -80604,6 +80618,50 @@ function notaMarkup2(indirizzo) {
   )}</span>` : ""}
     </span>`;
 }
+function notaDelDirettoMarkup({ stato = "ignoto", telecamere: telecamere3 = 0, chieste = 0 } = {}) {
+  if (stato === "acceso") {
+    const quante2 = chieste > 0 ? telecamere3 > 0 ? t(
+      `go2rtc dà dritte ${telecamere3} telecamere su ${chieste}. Le altre passano da Home Assistant: per averle da go2rtc scrivi qui sopra il nome del loro flusso com'è in go2rtc, o chiamalo come l'entità.`,
+      `go2rtc serves ${telecamere3} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.`
+    ) : t(
+      "go2rtc non ha ancora nessuna di queste telecamere: scrivi qui sopra il nome del flusso com'è in go2rtc, o chiamalo come l'entità.",
+      "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity."
+    ) : "";
+    return `<span class="dm-rtsp-nota-riga dm-go2rtc-acceso"><b>${esc(
+      t("Video diretto da go2rtc: acceso.", "Direct video from go2rtc: on.")
+    )}</b> ${esc(quante2)}</span>`;
+  }
+  if (stato === "spento") {
+    return `<span class="dm-rtsp-nota-riga dm-go2rtc-spento"><b>${esc(
+      t("Video diretto da go2rtc: spento.", "Direct video from go2rtc: off.")
+    )}</b> ${esc(
+      t(
+        "Si accende nella scheda dell'add-on GdAHome, non qui: Configurazione → «Avanzate» → «Indirizzo di go2rtc» (quello della sua pagina, per esempio http://192.0.2.10:1984). Salva e riavvia l'add-on: il video delle telecamere che go2rtc conosce arriva dritto da lui.",
+        "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it."
+      )
+    )}</span>`;
+  }
+  return "";
+}
+function aggiornaIlDiretto() {
+  const nota2 = doc?.getElementById?.(DIRETTO);
+  if (!nota2) return;
+  const detto2 = statoDelGo2rtcDiretto();
+  const markup7 = notaDelDirettoMarkup(detto2);
+  if (nota2.dataset.stato !== detto2.stato || nota2.innerHTML !== markup7) {
+    nota2.dataset.stato = detto2.stato;
+    nota2.innerHTML = markup7;
+  }
+  if (nota2.hidden !== !markup7) nota2.hidden = !markup7;
+}
+function chiediIlDiretto() {
+  const ignoto = statoDelGo2rtcDiretto().stato === "ignoto";
+  try {
+    Promise.resolve(chiediLeDirette(Date.now(), { forza: ignoto, ancheSenzaTelecamere: true })).then(aggiornaIlDiretto, aggiornaIlDiretto).catch(() => {
+    });
+  } catch (_errore) {
+  }
+}
 function aggiornaNota() {
   const nota2 = doc?.getElementById?.(NOTA);
   if (!nota2) return;
@@ -80646,13 +80704,22 @@ function metti2() {
   if (!flusso) return false;
   if (doc?.getElementById?.(CAMPO)) {
     aggiornaNota();
+    aggiornaIlDiretto();
+    chiediIlDiretto();
     return false;
   }
   const casella7 = doc.createElement("div");
   casella7.className = "dm-rtsp-casella";
   casella7.innerHTML = campoMarkup3(indirizzoDelForm());
   (flusso.nextElementSibling || flusso).after(casella7);
+  const diretto = doc.createElement("small");
+  diretto.id = DIRETTO;
+  diretto.className = "dm-rtsp-nota dm-go2rtc-diretto";
+  diretto.hidden = true;
+  casella7.before(diretto);
   aggiornaNota();
+  aggiornaIlDiretto();
+  chiediIlDiretto();
   return true;
 }
 function arricchisci(cams) {
@@ -80705,6 +80772,12 @@ function installStyles32() {
         display:block;margin:4px 2px 0;font-size:11px;line-height:1.45;
         color:var(--text-dim,#64748b)}
       #ed-body .dm-rtsp-nota-riga{display:block}
+      #ed-body .dm-go2rtc-diretto{
+        margin:6px 0 2px;padding:7px 10px;border-radius:10px;
+        border:1px solid var(--card-border,#e2e8f0);background:var(--bg-sculpted,#f0f4f8)}
+      #ed-body .dm-go2rtc-diretto[hidden]{display:none}
+      #ed-body .dm-go2rtc-diretto b{color:var(--text,#0f172a)}
+      #ed-body .dm-go2rtc-diretto[data-stato="acceso"] b{color:#047857}
       #ed-body .dm-rtsp-letto{
         font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
         color:var(--text,#0f172a);word-break:break-all}
@@ -112893,6 +112966,10 @@ function ensureEntityChoices() {
       continue;
     }
     const { tessera: tessera2, fuori } = perTessera(slot);
+    if (tesseraSenzaScelta(tessera2)) {
+      slot.querySelector(`:scope [${CHOICE_ATTRIBUTE}]`)?.remove();
+      continue;
+    }
     if (attacca2(slot, entities, fuori, tessera2, (button) => {
       button.classList.add("dm-widget-entity-slot");
       const etichetta3 = slot.querySelector(".ed-slot-lbl");
@@ -112924,6 +113001,10 @@ function ensureEntityChoices() {
     const entities = entitiesOfRow(row);
     if (!entities.length) continue;
     const { tessera: tessera2, fuori } = perTessera(row);
+    if (tesseraSenzaScelta(tessera2)) {
+      row.querySelector(`[${CHOICE_ATTRIBUTE}]`)?.remove();
+      continue;
+    }
     const dentro2 = entities.some((entity2) => !fuori.has(entity2));
     let button = row.querySelector(`[${CHOICE_ATTRIBUTE}]`);
     if (!button) {

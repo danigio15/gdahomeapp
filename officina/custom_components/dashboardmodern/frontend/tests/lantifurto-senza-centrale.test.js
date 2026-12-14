@@ -238,7 +238,9 @@ test("la tessera in Home nasce e si accende anche con i soli tasti su misura", (
    * tessera loro (#457) e questa nasce per l'antifurto e basta — la centrale
    * o i tasti scritti a mano. Chi ha soltanto le aperture non si ritrova una
    * Sicurezza vuota: si ritrova le Porte. */
-  assert.match(sorgente, /if \(!alarm && !miei\.length\) return null;/);
+  /* O mentre suona: chi ha scritto solo l'interruttore dello scattato la
+   * tessera la vede, rossa, finché suona. */
+  assert.match(sorgente, /if \(!alarm && !miei\.length && !suona\) return null;/);
   assert.doesNotMatch(
     sorgente,
     /!doors\.length && !miei\.length/,

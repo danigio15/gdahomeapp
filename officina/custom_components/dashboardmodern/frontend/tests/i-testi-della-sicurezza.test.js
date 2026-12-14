@@ -79,6 +79,12 @@ test("le frasi tranquille sono neutre, comunque siano scritte", () => {
     "No anomalie",
     "no problems",
     "No Problems.",
+    /* Quelle che la scheda in inglese promette di non mostrare. */
+    "Normal",
+    "No faults",
+    "No fault.",
+    "No anomalies",
+    "All OK",
   ])
     assert.equal(eNeutro(frase), true, `«${frase}» deve essere neutro`);
   /* L'elenco e' scritto gia' ripulito: una voce scritta con una maiuscola o
@@ -95,6 +101,8 @@ test("quello che non e' nell'elenco e' una notizia", () => {
     "OK, ma porta garage aperta",
     "No",
     "Guasto",
+    "Fault zone 3",
+    "Not normal",
   ])
     assert.equal(eNeutro(frase), false, `«${frase}» non deve essere neutro`);
 });

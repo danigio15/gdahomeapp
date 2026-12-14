@@ -34,8 +34,10 @@ const {
   laDirettaNonVa,
   laDirettaVa,
   scordaLeDirette,
+  statoDelGo2rtcDiretto,
   vaDiretta,
 } = await import("../src/sections/telecamera-capacita-section.js");
+const { notaDelDirettoMarkup } = await import("../src/sections/telecamera-rtsp-section.js");
 const { DIRETTA_RISPONDE_ENTRO, DIRETTA_SI_COLLEGA_ENTRO, avviaDaGo2rtc } =
   await import("../src/sections/telecamera-webrtc-section.js");
 
@@ -251,6 +253,80 @@ test("con la casella vuota nell'add-on tutto resta com'era, e ogni tanto si rich
   assert.equal(vaDiretta("camera.cancello"), false);
   await chiediLeDirette(1 + DIRETTE_OGNI + 1);
   assert.equal(spediti.length, 2);
+});
+
+/* «Non trovo l'opzione per abilitare go2rtc.» Si accende nella scheda
+ * dell'add-on, e la scheda delle Telecamere adesso lo dice: com'è, e dove. */
+test("la pagina sa se nell'add-on go2rtc è acceso, spento, o se l'add-on non c'è", async () => {
+  casa(() => undefined);
+  assert.deepEqual(statoDelGo2rtcDiretto(), { stato: "ignoto", telecamere: 0, chieste: 0 });
+
+  casa(() => ({ acceso: false, telecamere: [] }));
+  await chiediLeDirette(1);
+  assert.deepEqual(statoDelGo2rtcDiretto(), { stato: "spento", telecamere: 0, chieste: 2 });
+
+  casa(addOnConGo2rtc, ["camera.cancello", "camera.soffitta"]);
+  await chiediLeDirette(1);
+  assert.deepEqual(statoDelGo2rtcDiretto(), { stato: "acceso", telecamere: 1, chieste: 2 });
+
+  casa(() => ({ errore: { code: "unknown_command", message: "Unknown command." } }));
+  await chiediLeDirette(1);
+  assert.equal(statoDelGo2rtcDiretto().stato, "senza");
+
+  /* Cambiata casa, non si sa più niente. */
+  scordaLeDirette();
+  assert.equal(statoDelGo2rtcDiretto().stato, "ignoto");
+});
+
+test("senza telecamere non si chiede niente, tranne che dalla scheda delle Telecamere", async () => {
+  const spediti = casa(() => ({ acceso: false, telecamere: [] }), []);
+  await chiediLeDirette(1);
+  assert.equal(spediti.length, 0);
+  assert.equal(statoDelGo2rtcDiretto().stato, "ignoto");
+  await chiediLeDirette(2, { forza: true, ancheSenzaTelecamere: true });
+  assert.equal(spediti.length, 1);
+  assert.deepEqual(spediti[0].entita, []);
+  assert.equal(statoDelGo2rtcDiretto().stato, "spento");
+});
+
+test("la scheda delle Telecamere dice com'è il video diretto e dove si accende", () => {
+  const spento = notaDelDirettoMarkup({ stato: "spento" });
+  assert.match(spento, /Video diretto da go2rtc: spento\./);
+  assert.match(spento, /add-on GdAHome/);
+  assert.match(spento, /«Avanzate» → «Indirizzo di go2rtc»/);
+  /* L'esempio è un indirizzo da manuale, non quello di una casa. */
+  assert.match(spento, /http:\/\/192\.0\.2\.10:1984/);
+
+  const acceso = notaDelDirettoMarkup({ stato: "acceso", telecamere: 3, chieste: 9 });
+  assert.match(acceso, /Video diretto da go2rtc: acceso\./);
+  assert.match(acceso, /3 telecamere su 9/);
+  const nessuna = notaDelDirettoMarkup({ stato: "acceso", telecamere: 0, chieste: 4 });
+  assert.match(nessuna, /non ha ancora nessuna di queste telecamere/);
+  /* Acceso e nessuna telecamera scritta: si dice che è acceso, e basta. */
+  assert.match(notaDelDirettoMarkup({ stato: "acceso" }), /acceso\./);
+
+  /* Senza add-on, o prima della risposta, non si dice niente. */
+  assert.equal(notaDelDirettoMarkup({ stato: "senza" }), "");
+  assert.equal(notaDelDirettoMarkup({ stato: "ignoto" }), "");
+  assert.equal(notaDelDirettoMarkup(), "");
+});
+
+test("la riga sta accanto al nome del flusso, e la nota di prima non dice più il falso", () => {
+  const sorgente = readFileSync(
+    new URL("../src/sections/telecamera-rtsp-section.js", import.meta.url),
+    "utf8",
+  );
+  /* Si chiede all'add-on anche senza telecamere scritte, e si forza solo la prima volta. */
+  assert.match(
+    sorgente,
+    /chiediLeDirette\(Date\.now\(\), \{ forza: ignoto, ancheSenzaTelecamere: true \}\)/,
+  );
+  /* «Il nome del flusso vale solo fuori da Home Assistant» non si dice a chi
+   * ha il video diretto acceso: lì quel nome serve. */
+  assert.match(
+    sorgente,
+    /const dentro = !go2rtcRaggiungibile\(\) && statoDelGo2rtcDiretto\(\)\.stato !== "acceso";/,
+  );
 });
 
 test("una telecamera fuori dalla scheda Telecamere si chiede quando serve, una volta", async () => {

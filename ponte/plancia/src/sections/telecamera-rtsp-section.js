@@ -25,6 +25,7 @@
  */
 import { analizzaRtsp, cosaManca, rigaGo2rtc, sembraRtsp } from "../core/telecamera-rtsp.js";
 import { clean, doc, esc, installStyle, onEditorRedraw, root, t } from "./shared.js";
+import { chiediLeDirette, statoDelGo2rtcDiretto } from "./telecamera-capacita-section.js";
 import { go2rtcRaggiungibile } from "./telecamera-subito-section.js";
 
 const KEY = "__DASHBOARDMODERN_TELECAMERA_RTSP__";
@@ -32,6 +33,7 @@ const state = (root[KEY] ||= { installed: false });
 
 const CAMPO = "dm-cam-rtsp";
 const NOTA = "dm-cam-rtsp-nota";
+const DIRETTO = "dm-cam-go2rtc-diretto";
 
 /* Dove Home Assistant apre la procedura della telecamera Generica. E' la
  * stessa che si raggiunge da Impostazioni → Dispositivi e servizi → Aggiungi
@@ -75,7 +77,10 @@ function notaMarkup(indirizzo) {
     .join(" · ");
   /* Dentro Home Assistant il nome del flusso go2rtc non si raggiunge (#164):
    * la terza strada si dice lo stesso, ma per quello che vale. */
-  const dentro = !go2rtcRaggiungibile();
+  /* Col video dritto acceso quel nome una strada ce l'ha anche qui dentro: e'
+   * quello con cui l'add-on trova la telecamera in go2rtc. Dire «non si
+   * raggiunge» sarebbe falso. */
+  const dentro = !go2rtcRaggiungibile() && statoDelGo2rtcDiretto().stato !== "acceso";
   return `<span class="dm-rtsp-nota-riga dm-rtsp-letto">${esc(capito)}</span>
     <span class="dm-rtsp-nota-riga">${esc(
       t(
@@ -123,6 +128,70 @@ function notaMarkup(indirizzo) {
           : ""
       }
     </span>`;
+}
+
+/* «Non trovo l'opzione per abilitare go2rtc.»
+ *
+ * Il video dritto da go2rtc si accende nella scheda dell'ADD-ON, non qui: e'
+ * li' che si scrive dov'e' go2rtc, perche' e' l'add-on a portargli la
+ * trattativa. Ma chi lo cerca lo cerca qui, accanto al «nome stream go2rtc», e
+ * qui non c'era scritto ne' che esiste ne' dove sta. Questa riga lo dice, e
+ * dice com'e' adesso: acceso (e per quante telecamere), o spento e dove si
+ * accende. Senza add-on — o con uno di prima, che la domanda non la conosce —
+ * non dice niente: non c'e' niente da accendere. */
+export function notaDelDirettoMarkup({ stato = "ignoto", telecamere = 0, chieste = 0 } = {}) {
+  if (stato === "acceso") {
+    const quante =
+      chieste > 0
+        ? telecamere > 0
+          ? t(
+              `go2rtc dà dritte ${telecamere} telecamere su ${chieste}. Le altre passano da Home Assistant: per averle da go2rtc scrivi qui sopra il nome del loro flusso com'è in go2rtc, o chiamalo come l'entità.`,
+              `go2rtc serves ${telecamere} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.`,
+            )
+          : t(
+              "go2rtc non ha ancora nessuna di queste telecamere: scrivi qui sopra il nome del flusso com'è in go2rtc, o chiamalo come l'entità.",
+              "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity.",
+            )
+        : "";
+    return `<span class="dm-rtsp-nota-riga dm-go2rtc-acceso"><b>${esc(
+      t("Video diretto da go2rtc: acceso.", "Direct video from go2rtc: on."),
+    )}</b> ${esc(quante)}</span>`;
+  }
+  if (stato === "spento") {
+    return `<span class="dm-rtsp-nota-riga dm-go2rtc-spento"><b>${esc(
+      t("Video diretto da go2rtc: spento.", "Direct video from go2rtc: off."),
+    )}</b> ${esc(
+      t(
+        "Si accende nella scheda dell'add-on GdAHome, non qui: Configurazione → «Avanzate» → «Indirizzo di go2rtc» (quello della sua pagina, per esempio http://192.0.2.10:1984). Salva e riavvia l'add-on: il video delle telecamere che go2rtc conosce arriva dritto da lui.",
+        "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.",
+      ),
+    )}</span>`;
+  }
+  return "";
+}
+
+function aggiornaIlDiretto() {
+  const nota = doc?.getElementById?.(DIRETTO);
+  if (!nota) return;
+  const detto = statoDelGo2rtcDiretto();
+  const markup = notaDelDirettoMarkup(detto);
+  if (nota.dataset.stato !== detto.stato || nota.innerHTML !== markup) {
+    nota.dataset.stato = detto.stato;
+    nota.innerHTML = markup;
+  }
+  if (nota.hidden !== !markup) nota.hidden = !markup;
+}
+
+/* Si chiede all'add-on quando la scheda si apre, e si ridisegna la riga alla
+ * risposta. La domanda ha gia' il suo freno (una al minuto): si forza solo la
+ * prima, quando ancora non si sa niente. */
+function chiediIlDiretto() {
+  const ignoto = statoDelGo2rtcDiretto().stato === "ignoto";
+  try {
+    Promise.resolve(chiediLeDirette(Date.now(), { forza: ignoto, ancheSenzaTelecamere: true }))
+      .then(aggiornaIlDiretto, aggiornaIlDiretto)
+      .catch(() => {});
+  } catch (_errore) {}
 }
 
 function aggiornaNota() {
@@ -182,6 +251,8 @@ function metti() {
   if (!flusso) return false;
   if (doc?.getElementById?.(CAMPO)) {
     aggiornaNota();
+    aggiornaIlDiretto();
+    chiediIlDiretto();
     return false;
   }
   const casella = doc.createElement("div");
@@ -190,7 +261,16 @@ function metti() {
   /* Sotto il campo del flusso, non sopra: si legge dall'alto in basso — prima
    * l'entita', poi il flusso, poi da dove arriva il video. */
   (flusso.nextElementSibling || flusso).after(casella);
+  /* E fra i due, attaccata al campo del flusso di cui parla, la riga che dice
+   * se il video dritto da go2rtc e' acceso e dove si accende. */
+  const diretto = doc.createElement("small");
+  diretto.id = DIRETTO;
+  diretto.className = "dm-rtsp-nota dm-go2rtc-diretto";
+  diretto.hidden = true;
+  casella.before(diretto);
   aggiornaNota();
+  aggiornaIlDiretto();
+  chiediIlDiretto();
   return true;
 }
 
@@ -254,6 +334,12 @@ function installStyles() {
         display:block;margin:4px 2px 0;font-size:11px;line-height:1.45;
         color:var(--text-dim,#64748b)}
       #ed-body .dm-rtsp-nota-riga{display:block}
+      #ed-body .dm-go2rtc-diretto{
+        margin:6px 0 2px;padding:7px 10px;border-radius:10px;
+        border:1px solid var(--card-border,#e2e8f0);background:var(--bg-sculpted,#f0f4f8)}
+      #ed-body .dm-go2rtc-diretto[hidden]{display:none}
+      #ed-body .dm-go2rtc-diretto b{color:var(--text,#0f172a)}
+      #ed-body .dm-go2rtc-diretto[data-stato="acceso"] b{color:#047857}
       #ed-body .dm-rtsp-letto{
         font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
         color:var(--text,#0f172a);word-break:break-all}
@@ -292,4 +378,4 @@ export function installTelecameraRtsp() {
   return true;
 }
 
-export { arricchisci, metti };
+export { aggiornaIlDiretto, arricchisci, metti };

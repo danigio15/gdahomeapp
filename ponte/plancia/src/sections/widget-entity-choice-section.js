@@ -49,6 +49,7 @@ import {
   ilGruppoNonHaTessera,
   MARCHIO_TESSERA,
   SENZA_TESSERA,
+  tesseraSenzaScelta,
   rimettiNellaTessera,
   tesseraDelBlocco,
   tesseraDelGruppo,
@@ -292,6 +293,12 @@ export function ensureEntityChoices() {
       continue;
     }
     const { tessera, fuori } = perTessera(slot);
+    /* Nemmeno le caselle dell'antifurto: la tessera della Sicurezza le legge
+     * tutte, e l'interruttore li' non comandava niente. */
+    if (tesseraSenzaScelta(tessera)) {
+      slot.querySelector(`:scope [${CHOICE_ATTRIBUTE}]`)?.remove();
+      continue;
+    }
     if (
       attacca(slot, entities, fuori, tessera, (button) => {
         button.classList.add("dm-widget-entity-slot");
@@ -351,6 +358,10 @@ export function ensureEntityChoices() {
     const entities = entitiesOfRow(row);
     if (!entities.length) continue;
     const { tessera, fuori } = perTessera(row);
+    if (tesseraSenzaScelta(tessera)) {
+      row.querySelector(`[${CHOICE_ATTRIBUTE}]`)?.remove();
+      continue;
+    }
     const dentro = entities.some((entity) => !fuori.has(entity));
     let button = row.querySelector(`[${CHOICE_ATTRIBUTE}]`);
     if (!button) {

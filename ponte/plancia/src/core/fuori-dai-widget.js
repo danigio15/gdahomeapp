@@ -279,6 +279,23 @@ export const TESSERE_PER_GRUPPO = Object.freeze({
  */
 export const GRUPPI_SENZA_TESSERA = Object.freeze(["win", "luci", "clima", "risc"]);
 
+/* Le tessere che non si compongono di entita' scelte una a una.
+ *
+ * «Verifica che le cose legate alla sezione Sicurezza le vedo anche in Home.»
+ * Si vedono sempre: la tessera della Sicurezza legge l'antifurto com'e'
+ * scritto nella sua scheda — la centrale, l'interruttore che dice «è
+ * scattato», i tasti su misura — e non guarda l'elenco delle escluse. Accanto
+ * a quelle caselle l'interruttore «nel widget» c'era lo stesso, e spegnerlo
+ * non toglieva niente: un comando che non comanda. Li' non si mette. Chi la
+ * tessera non la vuole la nasconde dalla scheda Widget, che e' il posto dove
+ * si nasconde una tessera intera. */
+export const TESSERE_SENZA_SCELTA = Object.freeze(["sicurezza"]);
+
+/** Se in questa tessera le entita' non si scelgono una a una. */
+export function tesseraSenzaScelta(tessera) {
+  return TESSERE_SENZA_SCELTA.includes(pulito(tessera));
+}
+
 /** La tessera di un gruppo sorvegliato, o «» se quel gruppo non ne ha una. */
 export function tesseraDelGruppo(gruppo) {
   return TESSERE_PER_GRUPPO[pulito(gruppo)] || "";

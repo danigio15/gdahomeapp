@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-FLIMZLUE.js";
+} from "./chunk-XOEKI5TM.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -86,7 +86,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-UEBXV2GD.js";
+} from "./chunk-HKHTGQCT.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -921,7 +921,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-O3CCWCWH.js").then(
+  indiceInArrivo = import("./source-index-B7QMZSOZ.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);

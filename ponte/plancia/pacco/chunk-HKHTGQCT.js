@@ -597,6 +597,8 @@ state.dirette ||= {
   chiestoIl: 0,
   inCorso: null,
   senza: false,
+  /* Se nell'add-on l'indirizzo di go2rtc c'è: `null` finché non l'ha detto. */
+  acceso: null,
   reteCadutaIl: 0,
   cadute: /* @__PURE__ */ new Map()
 };
@@ -622,14 +624,14 @@ function laDirettaVa(entity) {
 function telecamereDaChiedere() {
   return [.../* @__PURE__ */ new Set([...entitaDelle(telecamereDiCasa()), ...state.dirette.altre])];
 }
-function chiediLeDirette(adesso = Date.now(), { forza = false } = {}) {
+function chiediLeDirette(adesso = Date.now(), { forza = false, ancheSenzaTelecamere = false } = {}) {
   const dirette = state.dirette;
   if (dirette.inCorso) return dirette.inCorso;
   if (dirette.senza) return Promise.resolve(false);
   if (!forza && dirette.chiestoIl && adesso - dirette.chiestoIl < DIRETTE_OGNI)
     return Promise.resolve(false);
   const entita = telecamereDaChiedere();
-  if (!entita.length) {
+  if (!entita.length && !ancheSenzaTelecamere) {
     dirette.telecamere = /* @__PURE__ */ new Set();
     return Promise.resolve(false);
   }
@@ -639,6 +641,7 @@ function chiediLeDirette(adesso = Date.now(), { forza = false } = {}) {
       const elenco = Array.isArray(risposta?.telecamere) ? risposta.telecamere : [];
       dirette.telecamere = new Set(elenco.map((una) => clean(una)).filter(Boolean));
       dirette.chieste = new Set(entita);
+      dirette.acceso = typeof risposta?.acceso === "boolean" ? risposta.acceso : elenco.length ? true : null;
       return true;
     },
     (errore) => {
@@ -665,6 +668,11 @@ async function direttaInArrivo(entity, adesso = Date.now()) {
     await chiediLeDirette(adesso, { forza: true }).catch(() => false);
   }
   return vaDiretta(cercata, adesso);
+}
+function statoDelGo2rtcDiretto() {
+  const dirette = state.dirette;
+  const stato = dirette.senza ? "senza" : dirette.acceso === true ? "acceso" : dirette.acceso === false ? "spento" : "ignoto";
+  return { stato, telecamere: dirette.telecamere.size, chieste: dirette.chieste.size };
 }
 function installTelecameraCapacita() {
   if (state.installed) return false;
@@ -1696,7 +1704,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.6", "dashboardVersion": "2.0.6", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-14T07:25:28+00:00", "commit": "83edd12d4b59ebebcf0400dbcca36ba122cf1f3d", "assetHash": "000b9983f025ee41" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.6", "dashboardVersion": "2.0.6", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-14T14:30:55+00:00", "commit": "27f7423128564bd613aa8940785ee3646c9f1016", "assetHash": "63c69ab28e9d7d78" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
@@ -4698,7 +4706,9 @@ export {
   chiediLeCapacita,
   chiediLeCapacitaDiTutte,
   vaDiretta,
+  chiediLeDirette,
   direttaInArrivo,
+  statoDelGo2rtcDiretto,
   installTelecameraCapacita,
   videoInPausa,
   avviaWebRtcNativo,

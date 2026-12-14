@@ -106,6 +106,13 @@ export const FRASI_NEUTRE = Object.freeze([
   "tutto ok",
   "no anomalie",
   "no problems",
+  /* Le stesse in inglese: la scheda in inglese dice «“OK”, “Normal” or “No
+   * faults” are not shown», e una centrale che parla inglese scrive cosi'. */
+  "normal",
+  "no fault",
+  "no faults",
+  "no anomalies",
+  "all ok",
 ]);
 
 const NEUTRE = new Set(FRASI_NEUTRE);

@@ -216,6 +216,8 @@ state.dirette ||= {
   chiestoIl: 0,
   inCorso: null,
   senza: false,
+  /* Se nell'add-on l'indirizzo di go2rtc c'è: `null` finché non l'ha detto. */
+  acceso: null,
   reteCadutaIl: 0,
   cadute: new Map(),
 };
@@ -272,14 +274,20 @@ function telecamereDaChiedere() {
  * Una domanda per tutte, non una per telecamera, e non più di una al minuto:
  * `forza` è per chi sta aprendo adesso una telecamera di cui non si sa ancora.
  */
-export function chiediLeDirette(adesso = Date.now(), { forza = false } = {}) {
+export function chiediLeDirette(
+  adesso = Date.now(),
+  { forza = false, ancheSenzaTelecamere = false } = {},
+) {
   const dirette = state.dirette;
   if (dirette.inCorso) return dirette.inCorso;
   if (dirette.senza) return Promise.resolve(false);
   if (!forza && dirette.chiestoIl && adesso - dirette.chiestoIl < DIRETTE_OGNI)
     return Promise.resolve(false);
   const entita = telecamereDaChiedere();
-  if (!entita.length) {
+  /* Senza telecamere non c'è niente da chiedere — tranne per la scheda delle
+   * Telecamere, che deve dire se go2rtc è acceso anche a chi sta scrivendo la
+   * prima (`ancheSenzaTelecamere`). */
+  if (!entita.length && !ancheSenzaTelecamere) {
     dirette.telecamere = new Set();
     return Promise.resolve(false);
   }
@@ -290,6 +298,8 @@ export function chiediLeDirette(adesso = Date.now(), { forza = false } = {}) {
         const elenco = Array.isArray(risposta?.telecamere) ? risposta.telecamere : [];
         dirette.telecamere = new Set(elenco.map((una) => clean(una)).filter(Boolean));
         dirette.chieste = new Set(entita);
+        dirette.acceso =
+          typeof risposta?.acceso === "boolean" ? risposta.acceso : elenco.length ? true : null;
         return true;
       },
       (errore) => {
@@ -337,9 +347,32 @@ export async function direttaInArrivo(entity, adesso = Date.now()) {
   return vaDiretta(cercata, adesso);
 }
 
+/**
+ * Che cosa si sa del video dritto da go2rtc, per dirlo nella scheda delle
+ * Telecamere («non trovo l'opzione per abilitare go2rtc»).
+ *
+ *   · `acceso`  — nell'add-on l'indirizzo c'è; `telecamere` dice quante, fra
+ *                 le `chieste`, go2rtc le dà dritte;
+ *   · `spento`  — l'add-on c'è e la casella è vuota;
+ *   · `senza`   — il comando non lo conosce nessuno: niente add-on, o uno di prima;
+ *   · `ignoto`  — non l'ha ancora detto nessuno.
+ */
+export function statoDelGo2rtcDiretto() {
+  const dirette = state.dirette;
+  const stato = dirette.senza
+    ? "senza"
+    : dirette.acceso === true
+      ? "acceso"
+      : dirette.acceso === false
+        ? "spento"
+        : "ignoto";
+  return { stato, telecamere: dirette.telecamere.size, chieste: dirette.chieste.size };
+}
+
 /** Dimentica quello che si sapeva delle dirette: per le prove, e per chi cambia casa. */
 export function scordaLeDirette() {
   const dirette = state.dirette;
+  dirette.acceso = null;
   dirette.telecamere = new Set();
   dirette.altre = new Set();
   dirette.chieste = new Set();
