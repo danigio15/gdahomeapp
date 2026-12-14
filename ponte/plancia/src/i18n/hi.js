@@ -8742,7 +8742,6 @@ export default Object.freeze({
   "${n} times": "${n} बार",
   "1 restart": "1 रीस्टार्ट",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "${attesa} मिनट इंटरनेट न रहने पर घर नेटवर्क को बंद करके चालू करता है, और मॉडेम को तब तक दोबारा चालू करता है जब तक वह चालू न हो जाए।",
-  "Also restarted": "ये भी रीस्टार्ट होंगे",
   "Choose the modem plug: without it, the home cannot restart the network.": "मॉडेम का प्लग चुनें: इसके बिना घर नेटवर्क रीस्टार्ट नहीं कर सकता।",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "पहले ऊपर “इंटरनेट” पैरामीटर चुनें: यह घर को बताता है कि इंटरनेट कब बंद है। Ping इंटीग्रेशन का बाइनरी सेंसर सबसे अच्छा रहता है।",
   "If internet drops": "अगर इंटरनेट चला जाए",
@@ -8807,4 +8806,5 @@ export default Object.freeze({
   "Add device": "डिवाइस जोड़ें",
   "At most ${DISPOSITIVI_MAX} devices.": "अधिकतम ${DISPOSITIVI_MAX} डिवाइस।",
   "Device to restart": "फिर से चालू करने वाला डिवाइस",
+  "Gets pressed": "दबाया जाता है",
 });

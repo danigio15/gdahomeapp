@@ -4,13 +4,12 @@ import {
   activeVehicle,
   apri,
   bozzaAperta,
-  decorateEntityFields,
   editedVehicle,
   preferredApplianceVisual,
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-JOIIT6Y3.js";
+} from "../chunk-KUXAR7E3.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -18,7 +17,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-RVBTCOMV.js";
+} from "../chunk-HDZVCRPP.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -30,7 +29,7 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-RRJR3G3I.js";
+} from "../chunk-YATMXH3H.js";
 import {
   CAR_BRANDS,
   ROOM_CATALOG,
@@ -56,18 +55,17 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-J4TXYL2Y.js";
+} from "../chunk-G6VZPJX6.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-W2EBN2D5.js";
+} from "../chunk-OVEO7LPT.js";
 import "../chunk-ZN3SALEE.js";
 import "../chunk-TLUEIUXH.js";
 import {
-  LENTE_SELECTOR,
   SCHEMA_VERSION,
   allStates,
   attributoSeCambia,
@@ -615,201 +613,10 @@ function install2() {
 }
 senzaCadere(install2);
 
-// src/sections/entity-picker-guard-section.js
-var KEY3 = "__DASHBOARDMODERN_ENTITY_PICKER_GUARD__";
-var state3 = root[KEY3] ||= { installed: false, frame: 0, subscribed: false };
-var ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
-var PICKABLE_TYPES = /* @__PURE__ */ new Set(["text", "search", "url"]);
-var NON_ENTITY_IDS = /* @__PURE__ */ new Set([
-  "ed-avv-name",
-  "ed-avv-val",
-  "ed-avv-icon",
-  "ed-cam-name",
-  "ed-cam-stream",
-  "ed-irr-name",
-  "ed-tp-name"
-]);
-function isEntityInput(input) {
-  if (!(input instanceof HTMLInputElement) || !PICKABLE_TYPES.has(input.type)) return false;
-  const id = clean(input.id).toLowerCase();
-  if (NON_ENTITY_IDS.has(id)) return false;
-  if (id.startsWith("ed-avv-")) return id === "ed-avv-ent";
-  if (input.dataset.entityInput === "true" || input.closest("[data-entity-field]")) return true;
-  if (input.matches(".ed-slot-in[data-ref],input[data-domain]")) return true;
-  if (/^(?:luce|light)-add-ent$|^appl-ent-new$|^ed-(?:pl-|irr-|tp-|luce-|cam-)/.test(id)) return true;
-  const reference = clean(input.dataset.ref);
-  if (reference && /(?:entity|entita|sensore|sensor|switch|climate|light|cover|camera|power|energy|temp|humid|weather|rain|pump)/i.test(reference)) return true;
-  const placeholder = clean(input.placeholder);
-  if (/^(sensor|binary_sensor|switch|light|cover|climate|camera|weather|automation|script|scene|select|number|person|device_tracker|zone|input_[a-z_]+)\./i.test(placeholder)) return true;
-  if (ENTITY_ID.test(clean(input.value)) && input.classList.contains("mono")) return true;
-  return Boolean(input.nextElementSibling?.matches?.(LENTE_SELECTOR));
-}
-function cleanupFalsePicker(input) {
-  if (!(input instanceof HTMLInputElement)) return false;
-  const stale = NON_ENTITY_IDS.has(clean(input.id).toLowerCase()) || !PICKABLE_TYPES.has(input.type);
-  if (!stale) return false;
-  const parent = input.parentElement;
-  const generated = input.nextElementSibling?.matches?.(".dm-entity-picker[data-dm-persistent-picker='true']") ? input.nextElementSibling : parent?.querySelector?.(`.dm-entity-picker[data-entity-target="${CSS.escape(input.id)}"][data-dm-persistent-picker="true"]`);
-  generated?.remove();
-  delete input.dataset.entityInput;
-  if (parent?.classList.contains("dm-entity-picker-row") && !parent.querySelector("input[data-entity-input='true']")) {
-    classeSeCambia(parent, "dm-entity-picker-row", false);
-  }
-  return Boolean(generated);
-}
-function ensureId(input) {
-  if (input.id) return input.id;
-  input.id = `dm-entity-${Math.random().toString(36).slice(2, 10)}`;
-  return input.id;
-}
-function closeOpenPickers() {
-  doc?.querySelectorAll?.("#cd-entpick").forEach((node) => node.remove());
-}
-function guardSingleDialog() {
-  const current = root.wzPickEntity;
-  if (typeof current !== "function" || current.__dmSingleDialog) return false;
-  function wrapped(...args) {
-    closeOpenPickers();
-    return current.apply(this, args);
-  }
-  Object.assign(wrapped, current);
-  wrapped.__dmSingleDialog = true;
-  wrapped.__dmPrevious = current;
-  root.wzPickEntity = wrapped;
-  return true;
-}
-function choose(input) {
-  if (!input?.isConnected) return;
-  guardSingleDialog();
-  closeOpenPickers();
-  try {
-    root.wzPickEntity?.(input);
-  } catch (_error) {
-    try {
-      root.wzPickEntity?.(`#${input.id}`);
-    } catch (_ignore) {
-    }
-  }
-}
-var NEVER_A_PICKER_ROW = "#ed-body,.ed-body,.ed-shell,#editor-modal,#setup-wizard,.ed-list,.dm-section-dialog,body";
-function markPickerRow(parent) {
-  if (!parent || !["LABEL", "SPAN", "DIV"].includes(parent.tagName)) return;
-  if (parent.matches?.(NEVER_A_PICKER_ROW)) return;
-  if (parent.querySelectorAll("input,select,textarea").length > 1) return;
-  classeSeCambia(parent, "dm-entity-picker-row", true);
-}
-function mountOne(input) {
-  cleanupFalsePicker(input);
-  if (!isEntityInput(input)) return false;
-  const id = ensureId(input);
-  attributoSeCambia(input, "data-entity-input", "true");
-  let button = input.nextElementSibling?.matches?.(LENTE_SELECTOR) ? input.nextElementSibling : null;
-  if (!button) button = input.parentElement?.querySelector?.(`.dm-entity-picker[data-entity-target="${CSS.escape(id)}"]`) || null;
-  const created = !button;
-  if (created) {
-    button = doc.createElement("button");
-    button.type = "button";
-    button.className = "dm-entity-picker";
-    button.textContent = "🔍";
-    button.dataset.dmPersistentPicker = "true";
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      choose(input);
-    });
-    input.insertAdjacentElement("afterend", button);
-  }
-  classeSeCambia(button, "dm-entity-picker", true);
-  attributoSeCambia(button, "type", "button");
-  attributoSeCambia(button, "data-entity-target", id);
-  attributoSeCambia(button, "aria-label", button.getAttribute("aria-label") || `Seleziona entità per ${input.getAttribute("aria-label") || input.name || id}`);
-  markPickerRow(input.parentElement);
-  return true;
-}
-function reconcileEntityPickers(scope = doc) {
-  if (!scope?.querySelectorAll) return 0;
-  try {
-    root.DashboardModernModules?.render?.mountEntityPickers?.(scope);
-  } catch (_error) {
-  }
-  for (const node of [scope, ...scope.querySelectorAll(NEVER_A_PICKER_ROW)]) {
-    classeSeCambia(node, "dm-entity-picker-row", false);
-  }
-  let count = 0;
-  scope.querySelectorAll("input").forEach((input) => {
-    if (mountOne(input)) count += 1;
-  });
-  try {
-    decorateEntityFields(scope);
-  } catch (_error) {
-  }
-  return count;
-}
-function schedule() {
-  const activeEditor = doc.getElementById("ed-body");
-  if (activeEditor) reconcileEntityPickers(activeEditor);
-  if (state3.frame) return;
-  const run5 = () => {
-    state3.frame = 0;
-    for (const scope of [doc.getElementById("ed-body"), doc.getElementById("editor-modal"), doc.getElementById("setup-wizard"), ...doc.querySelectorAll(".dm-section-modal")].filter(Boolean)) {
-      reconcileEntityPickers(scope);
-    }
-    guardSingleDialog();
-    const duplicates = [...doc.querySelectorAll("#cd-entpick")];
-    if (duplicates.length > 1) duplicates.slice(1).forEach((node) => node.remove());
-  };
-  state3.frame = root.requestAnimationFrame?.(run5) || root.setTimeout?.(run5, 0);
-}
-function subscribeStore() {
-  if (state3.subscribed) return;
-  const store2 = root.DashboardModernModules?.store;
-  if (typeof store2?.subscribe !== "function") return;
-  state3.subscribed = true;
-  store2.subscribe(() => schedule());
-}
-function installStyles() {
-  installStyle("dm-entity-picker-guard-style", `
-    .dm-entity-picker-row{display:flex!important;align-items:stretch!important;gap:8px!important;min-width:0!important}
-    .dm-entity-picker-row>.ed-input,.dm-entity-picker-row>input{flex:1 1 auto!important;min-width:0!important}
-    .dm-entity-picker{display:inline-grid!important;place-items:center!important;flex:0 0 50px!important;width:50px!important;min-width:50px!important;height:50px!important;min-height:50px!important;padding:0!important;border:0!important;border-radius:13px!important;background:linear-gradient(145deg,#12aee4,#047faf)!important;color:#fff!important;font-size:16px!important;cursor:pointer!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;box-shadow:0 7px 16px rgba(2,132,199,.17)!important}
-    .dm-entity-picker:hover{transform:translateY(-1px)!important;filter:brightness(1.04)!important}
-    .dm-entity-picker:focus-visible{outline:3px solid color-mix(in srgb,var(--primary-color,#0ea5e9) 32%,transparent)!important;outline-offset:2px!important}
-    @media(max-width:600px){.dm-entity-picker{flex-basis:46px!important;width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important}}
-  `);
-}
-function installEntityPickerGuardSection() {
-  if (!doc || state3.installed) return;
-  state3.installed = true;
-  installStyles();
-  root.addEventListener?.("dashboardmodern:legacy-ready", () => {
-    guardSingleDialog();
-    for (const name of ["editorSwitch", "edFilterSez", "editorRenderLuci", "editorRenderStanze"]) {
-      wrapFunction(name, `__dmPickerGuard_${name}`, schedule);
-    }
-    subscribeStore();
-    schedule();
-  });
-  root.addEventListener?.("dashboardmodern:runtime-ready", () => {
-    guardSingleDialog();
-    subscribeStore();
-    schedule();
-  });
-  root.addEventListener?.("dashboardmodern:period-bundle", schedule);
-  root.addEventListener?.("dashboardmodern:energy-bundle", schedule);
-  doc.addEventListener("click", (event) => {
-    if (event.target?.closest?.(".ed-tab,[data-tab],[data-dm-edit-kind],.ed-btn-add,.ed-save-btn,.ed-del")) root.setTimeout?.(schedule, 0);
-  }, true);
-  doc.addEventListener("change", (event) => {
-    if (event.target?.closest?.("#editor-modal,#ed-body,.dm-section-modal,#setup-wizard")) root.setTimeout?.(schedule, 0);
-  }, true);
-  schedule();
-}
-senzaCadere(installEntityPickerGuardSection);
-
 // src/sections/personalization-section.js
 globalThis.__DM_20260815C__ = true;
-var KEY4 = "__DASHBOARDMODERN_PERSONALIZATION_SECTION__";
-var state4 = root[KEY4] ||= { installed: false, frame: 0, actionEditIndex: -1, subscribed: false, evHomeAttempts: 0 };
+var KEY3 = "__DASHBOARDMODERN_PERSONALIZATION_SECTION__";
+var state3 = root[KEY3] ||= { installed: false, frame: 0, actionEditIndex: -1, subscribed: false, evHomeAttempts: 0 };
 var CAR_MODELS = Object.freeze({
   "Abarth": ["500e", "600e"],
   "Alfa Romeo": ["Junior Elettrica", "Junior Ibrida", "Tonale Plug-In Hybrid Q4"],
@@ -1209,7 +1016,7 @@ function renameSection(key, current) {
     writeJsonIfChanged("cd_section_names", names);
     applySectionNames();
     modal.remove();
-    schedule2();
+    schedule();
   });
   root.setTimeout?.(() => modal.querySelector("input")?.select(), 30);
 }
@@ -1258,7 +1065,7 @@ async function saveEvAppearance(brand, model) {
   const nomeInScheda = clean(doc?.getElementById("ed-evcar-name")?.value);
   const inBozza = Boolean(nomeInScheda) && Array.isArray(cars) && !cars.some((car) => clean(car?.name) === nomeInScheda);
   if (inBozza) {
-    schedule2();
+    schedule();
     return;
   }
   const store2 = root.DashboardModernModules?.store;
@@ -1272,7 +1079,7 @@ async function saveEvAppearance(brand, model) {
   root.cdEvCarsRefresh?.();
   root.dmRenderVehicleSelector?.();
   applyEvAppearance();
-  schedule2();
+  schedule();
 }
 function applyEvAppearance() {
   const { cars, current, fallback, bozza } = evVisual();
@@ -1324,21 +1131,21 @@ function ensureEvAppearanceEditor() {
     const home = evAccordionBody();
     if (home) {
       if (existing.parentElement !== home) home.prepend(existing);
-      state4.evHomeAttempts = 0;
-    } else if ((state4.evHomeAttempts || 0) < 20) {
-      state4.evHomeAttempts = (state4.evHomeAttempts || 0) + 1;
-      root.setTimeout?.(schedule2, 120);
+      state3.evHomeAttempts = 0;
+    } else if ((state3.evHomeAttempts || 0) < 20) {
+      state3.evHomeAttempts = (state3.evHomeAttempts || 0) + 1;
+      root.setTimeout?.(schedule, 120);
     }
     return;
   }
   if (!evAccordionBody()) {
-    if ((state4.evHomeAttempts || 0) < 20) {
-      state4.evHomeAttempts = (state4.evHomeAttempts || 0) + 1;
-      root.setTimeout?.(schedule2, 120);
+    if ((state3.evHomeAttempts || 0) < 20) {
+      state3.evHomeAttempts = (state3.evHomeAttempts || 0) + 1;
+      root.setTimeout?.(schedule, 120);
     }
     return;
   }
-  state4.evHomeAttempts = 0;
+  state3.evHomeAttempts = 0;
   const { current, fallback, bozza } = evVisual();
   const visual = bozza ? {} : current || fallback || {};
   const panel = doc.createElement("section");
@@ -1415,10 +1222,10 @@ function correctDisplayedVersion() {
     });
   });
 }
-function schedule2() {
-  if (state4.frame) return;
+function schedule() {
+  if (state3.frame) return;
   const run5 = () => {
-    state4.frame = 0;
+    state3.frame = 0;
     decorateRoomModal();
     decorateActionModal();
     decorateLegacyIconPickers();
@@ -1430,16 +1237,16 @@ function schedule2() {
     applyEvAppearance();
     correctDisplayedVersion();
   };
-  state4.frame = root.requestAnimationFrame?.(run5) || root.setTimeout?.(run5, 0);
+  state3.frame = root.requestAnimationFrame?.(run5) || root.setTimeout?.(run5, 0);
 }
-function subscribeStore2() {
-  if (state4.subscribed) return;
+function subscribeStore() {
+  if (state3.subscribed) return;
   const store2 = root.DashboardModernModules?.store;
   if (typeof store2?.subscribe !== "function") return;
-  state4.subscribed = true;
-  store2.subscribe(() => schedule2());
+  state3.subscribed = true;
+  store2.subscribe(() => schedule());
 }
-function installStyles2() {
+function installStyles() {
   installStyle("dm-personalization-style", `
     .dm-visual-picker{z-index:100020!important}.dm-picker-dialog{width:min(760px,calc(100vw - 24px))!important;max-height:min(82vh,760px)!important}.dm-picker-search{padding:14px 18px 6px}.dm-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:12px 18px 20px;overflow:auto}.dm-picker-option{display:grid;place-items:center;gap:7px;min-height:108px;padding:10px;border:1px solid var(--divider-color,#dbe4ee);border-radius:16px;background:var(--card-background-color,#fff);color:var(--text,#0f172a);cursor:pointer}.dm-picker-option:hover{border-color:var(--primary-color,#0ea5e9);transform:translateY(-1px)}.dm-picker-option b{font-size:12px;line-height:1.2;text-align:center}.dm-picker-option[hidden]{display:none!important}.dm-picker-visual{display:grid;place-items:center;min-width:52px;min-height:52px}.dm-room-art{display:inline-grid;place-items:center;color:var(--primary-color,#0ea5e9)}
     /* Il marchio non prende l'accento della plancia: quelli che un colore ce
@@ -1475,12 +1282,12 @@ function installStyles2() {
   `);
 }
 function installPersonalizationSection() {
-  if (!doc || state4.installed) return;
-  state4.installed = true;
-  installStyles2();
+  if (!doc || state3.installed) return;
+  state3.installed = true;
+  installStyles();
   doc.addEventListener("click", (event) => {
     const edit = event.target?.closest?.('[data-dm-edit-kind="action"]');
-    if (edit) state4.actionEditIndex = Number(edit.dataset.dmEditIndex);
+    if (edit) state3.actionEditIndex = Number(edit.dataset.dmEditIndex);
     const roomPicker = event.target?.closest?.('.dm-icon-picker[data-icon-category="rooms"],.dm-icon-picker[data-dm-room-catalog="true"],button[onclick*="dmIconPicker"][onclick*="rooms"]');
     if (roomPicker) {
       const targetId = roomPicker.dataset.iconTarget || roomPicker.closest(".dm-icon-field")?.querySelector("input")?.id || "ed-room-icon";
@@ -1494,30 +1301,30 @@ function installPersonalizationSection() {
     if (event.target?.closest?.(
       ".ed-tab,[data-tab],[data-dm-edit-kind],.ed-btn-add,.ed-save-btn,.ed-del,[data-ev-edit],[data-ev-add-new]"
     ))
-      root.setTimeout?.(schedule2, 0);
+      root.setTimeout?.(schedule, 0);
   }, true);
   root.addEventListener?.("dashboardmodern:legacy-ready", () => {
-    for (const name of ["editorSwitch", "buildTempCards", "buildClimaCards", "cdApplyNavOrder", "cdApplyNavVis", "cdEvCarsRefresh", "editorRenderStanze"]) wrapFunction(name, `__dmPersonal_${name}`, schedule2);
-    subscribeStore2();
-    schedule2();
+    for (const name of ["editorSwitch", "buildTempCards", "buildClimaCards", "cdApplyNavOrder", "cdApplyNavVis", "cdEvCarsRefresh", "editorRenderStanze"]) wrapFunction(name, `__dmPersonal_${name}`, schedule);
+    subscribeStore();
+    schedule();
   });
   root.addEventListener?.("dashboardmodern:runtime-ready", () => {
-    subscribeStore2();
-    schedule2();
+    subscribeStore();
+    schedule();
   });
-  root.addEventListener?.("dashboardmodern:period-bundle", schedule2);
+  root.addEventListener?.("dashboardmodern:period-bundle", schedule);
   doc.addEventListener("change", (event) => {
     if (event.target?.matches?.("select[data-ev-tipo]")) riordinaIModelli();
-    if (event.target?.closest?.("#editor-modal,#ed-body,.dm-section-modal")) root.setTimeout?.(schedule2, 0);
+    if (event.target?.closest?.("#editor-modal,#ed-body,.dm-section-modal")) root.setTimeout?.(schedule, 0);
   }, true);
-  schedule2();
+  schedule();
 }
 senzaCadere(installPersonalizationSection);
 
 // src/sections/editor-polish-section.js
 globalThis.__DM_20260815C__ = true;
-var KEY5 = "__DASHBOARDMODERN_EDITOR_POLISH__";
-var state5 = root[KEY5] ||= { installed: false, frame: 0, subscribed: false };
+var KEY4 = "__DASHBOARDMODERN_EDITOR_POLISH__";
+var state4 = root[KEY4] ||= { installed: false, frame: 0, subscribed: false };
 function activeTab() {
   return clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab);
 }
@@ -1712,28 +1519,28 @@ function ensureActionPolish() {
   body.classList.add("dm-actions-editor");
   return true;
 }
-function schedule3() {
-  if (state5.frame) return;
+function schedule2() {
+  if (state4.frame) return;
   const run5 = () => {
-    state5.frame = 0;
+    state4.frame = 0;
     polishCanonicalLights();
     polishLoadsEditor();
     ensureServerEditor();
     ensureActionPolish();
   };
-  state5.frame = root.requestAnimationFrame?.(run5) || root.setTimeout?.(run5, 0);
+  state4.frame = root.requestAnimationFrame?.(run5) || root.setTimeout?.(run5, 0);
 }
-function subscribeStore3() {
-  if (state5.subscribed) return;
+function subscribeStore2() {
+  if (state4.subscribed) return;
   const store2 = root.DashboardModernModules?.store;
   if (typeof store2?.subscribe !== "function") return;
-  state5.subscribed = true;
+  state4.subscribed = true;
   store2.subscribe((change) => {
     if (["lights", "loads", "rooms", "entityOverrides", "snapshot"].includes(change?.section))
-      schedule3();
+      schedule2();
   });
 }
-function installStyles3() {
+function installStyles2() {
   installStyle(POLISH_STYLE_ID, polishCss());
   restyleOnLocaleChange(POLISH_STYLE_ID, polishCss);
 }
@@ -1818,35 +1625,35 @@ function polishCss() {
   `;
 }
 function installEditorPolishSection() {
-  if (!doc || state5.installed) return;
-  state5.installed = true;
-  installStyles3();
+  if (!doc || state4.installed) return;
+  state4.installed = true;
+  installStyles2();
   root.addEventListener?.("dashboardmodern:legacy-ready", () => {
     for (const name of ["editorSwitch", "editorRenderLuci"])
-      wrapFunction(name, `__dmEditorPolish_${name}`, schedule3);
-    subscribeStore3();
-    schedule3();
+      wrapFunction(name, `__dmEditorPolish_${name}`, schedule2);
+    subscribeStore2();
+    schedule2();
   });
   root.addEventListener?.("dashboardmodern:runtime-ready", () => {
-    subscribeStore3();
-    schedule3();
+    subscribeStore2();
+    schedule2();
   });
   doc.addEventListener(
     "click",
     (event) => {
       if (event.target?.closest?.(".ed-tab,[data-tab],.ed-btn-add,.ed-save-btn,.ed-del"))
-        root.setTimeout?.(schedule3, 0);
+        root.setTimeout?.(schedule2, 0);
     },
     true
   );
-  schedule3();
+  schedule2();
 }
 senzaCadere(installEditorPolishSection);
 
 // src/sections/beta4-mobile-polish-section.js
 globalThis.__DM_20260815C__ = true;
-var KEY6 = "__DASHBOARDMODERN_BETA5_ROOT_CAUSES__";
-var state6 = root[KEY6] ||= { installed: false, frame: 0, listeners: false, dailyChart: null };
+var KEY5 = "__DASHBOARDMODERN_BETA5_ROOT_CAUSES__";
+var state5 = root[KEY5] ||= { installed: false, frame: 0, listeners: false, dailyChart: null };
 var TAB_ICONS = Object.freeze({
   visib: "⚙️",
   sez0: "🏠",
@@ -2132,7 +1939,7 @@ function openRoomPicker(input) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     closeRoomPicker();
-    schedule4();
+    schedule3();
   }));
   root.setTimeout?.(() => modal.querySelector("[data-search]")?.focus(), 20);
 }
@@ -2356,10 +2163,10 @@ function destroyDailyChart(canvas) {
   } catch (_error) {
   }
   try {
-    state6.dailyChart?.destroy?.();
+    state5.dailyChart?.destroy?.();
   } catch (_error) {
   }
-  state6.dailyChart = null;
+  state5.dailyChart = null;
 }
 async function renderRealDailyChart(daysInMonth, selMonth, selYear) {
   const loading = doc?.getElementById("ed-chart-loading");
@@ -2424,7 +2231,7 @@ async function renderRealDailyChart(daysInMonth, selMonth, selYear) {
   canvas.style.display = "block";
   canvas.dataset.dmBeta5RealHistory = `${year}-${String(month).padStart(2, "0")}`;
   canvas.dataset.dmBeta5LastDay = String(visibleDays);
-  state6.dailyChart = new root.Chart(canvas.getContext("2d"), {
+  state5.dailyChart = new root.Chart(canvas.getContext("2d"), {
     type: "line",
     data: {
       labels,
@@ -2457,7 +2264,7 @@ function installRealDailyChartOwner() {
   return true;
 }
 function run() {
-  state6.frame = 0;
+  state5.frame = 0;
   syncConfigTabIcons();
   normalizeSectionRenameButtons();
   polishCarBrandMarks();
@@ -2468,11 +2275,11 @@ function run() {
   keepSecondaryEnergyFlowsComplete();
   installRealDailyChartOwner();
 }
-function schedule4() {
-  if (state6.frame) return;
-  state6.frame = root.requestAnimationFrame?.(run) || root.setTimeout?.(run, 0);
+function schedule3() {
+  if (state5.frame) return;
+  state5.frame = root.requestAnimationFrame?.(run) || root.setTimeout?.(run, 0);
 }
-function installStyles4() {
+function installStyles3() {
   installStyle("dm-beta5-root-causes-style", `
     /* Un telefono paga il vetro smerigliato anche quando non si vede.
      *
@@ -2667,9 +2474,9 @@ function installStyles4() {
   `);
 }
 function installBeta4MobilePolishSection() {
-  if (!doc || state6.installed) return;
-  state6.installed = true;
-  installStyles4();
+  if (!doc || state5.installed) return;
+  state5.installed = true;
+  installStyles3();
   const afterLegacy = () => {
     installRealDailyChartOwner();
     for (const name of [
@@ -2681,33 +2488,33 @@ function installBeta4MobilePolishSection() {
       "renderEnergyDashboard",
       "render",
       "buildClimaCards"
-    ]) wrapFunction(name, `__dmBeta5_${name}`, schedule4);
-    schedule4();
+    ]) wrapFunction(name, `__dmBeta5_${name}`, schedule3);
+    schedule3();
   };
   root.addEventListener?.("dashboardmodern:legacy-ready", afterLegacy);
   root.addEventListener?.("dashboardmodern:runtime-ready", () => {
     installRealDailyChartOwner();
-    schedule4();
+    schedule3();
   });
-  root.addEventListener?.("dashboardmodern:period-bundle", schedule4);
-  root.addEventListener?.("dashboardmodern:energy-stable", schedule4);
-  if (!state6.listeners) {
-    state6.listeners = true;
+  root.addEventListener?.("dashboardmodern:period-bundle", schedule3);
+  root.addEventListener?.("dashboardmodern:energy-stable", schedule3);
+  if (!state5.listeners) {
+    state5.listeners = true;
     doc.addEventListener("click", (event) => {
-      if (event.target?.closest?.(".ed-tab,.dm-inline-rename,[data-brand-preview],.dm-picker-option,.ed-btn-add,.dm-entity-picker,.sub-tab-btn")) root.setTimeout?.(schedule4, 0);
+      if (event.target?.closest?.(".ed-tab,.dm-inline-rename,[data-brand-preview],.dm-picker-option,.ed-btn-add,.dm-entity-picker,.sub-tab-btn")) root.setTimeout?.(schedule3, 0);
     }, true);
     doc.addEventListener("change", (event) => {
-      if (event.target?.closest?.("#editor-modal,#ed-body,#dm-visual-picker,#page-energy")) root.setTimeout?.(schedule4, 0);
+      if (event.target?.closest?.("#editor-modal,#ed-body,#dm-visual-picker,#page-energy")) root.setTimeout?.(schedule3, 0);
     }, true);
   }
   installRealDailyChartOwner();
-  schedule4();
+  schedule3();
 }
 senzaCadere(installBeta4MobilePolishSection);
 
 // src/sections/beta9-real-device-polish-section.js
-var KEY7 = "__DASHBOARDMODERN_BETA9_REAL_DEVICE_POLISH__";
-var state7 = root[KEY7] ||= {
+var KEY6 = "__DASHBOARDMODERN_BETA9_REAL_DEVICE_POLISH__";
+var state6 = root[KEY6] ||= {
   installed: false,
   frame: 0,
   storeUnsubscribe: null
@@ -2958,7 +2765,7 @@ function ensureStyleLast() {
   if (style && style.parentElement === doc.head && style !== doc.head.lastElementChild) doc.head.append(style);
 }
 function run2() {
-  state7.frame = 0;
+  state6.frame = 0;
   installOwners();
   ensureStyleLast();
   polishQuickActions();
@@ -2969,14 +2776,14 @@ function run2() {
   polishAlertAnimations();
   polishLightAddForm();
 }
-function schedule5() {
-  if (state7.frame) return;
-  state7.frame = root.requestAnimationFrame?.(run2) || root.setTimeout?.(run2, 0) || 0;
+function schedule4() {
+  if (state6.frame) return;
+  state6.frame = root.requestAnimationFrame?.(run2) || root.setTimeout?.(run2, 0) || 0;
 }
 function scheduleAfterLegacyWork() {
-  schedule5();
-  root.setTimeout?.(schedule5, 0);
-  root.setTimeout?.(schedule5, 70);
+  schedule4();
+  root.setTimeout?.(schedule4, 0);
+  root.setTimeout?.(schedule4, 70);
 }
 function installOwners() {
   for (const name of [
@@ -2994,16 +2801,16 @@ function installOwners() {
     "cdRenderCustomAvvisi"
   ]) wrapFunction(name, "__dmBeta9RealDevicePolish", scheduleAfterLegacyWork);
 }
-function subscribeStore4() {
-  if (state7.storeUnsubscribe) return;
+function subscribeStore3() {
+  if (state6.storeUnsubscribe) return;
   const store2 = dashboardStore();
   if (typeof store2?.subscribe !== "function") return;
-  state7.storeUnsubscribe = store2.subscribe((change) => {
+  state6.storeUnsubscribe = store2.subscribe((change) => {
     if (["rooms", "ev", "lights", "covers", "snapshot"].includes(change?.section))
       scheduleAfterLegacyWork();
   });
 }
-function installStyles5() {
+function installStyles4() {
   installStyle("dm-beta9-real-device-polish-style", `
     html body #page-home #qa-grid .qa-btn .icon{
       display:grid!important;place-items:center!important;width:58px!important;height:58px!important;
@@ -3216,25 +3023,25 @@ function installStyles5() {
   `);
 }
 function installBeta9RealDevicePolishSection() {
-  if (!doc || state7.installed) return;
-  state7.installed = true;
-  installStyles5();
+  if (!doc || state6.installed) return;
+  state6.installed = true;
+  installStyles4();
   installOwners();
-  subscribeStore4();
+  subscribeStore3();
   for (const name of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready",
     "dashboardmodern:states-ready"
   ]) root.addEventListener?.(name, () => {
     installOwners();
-    subscribeStore4();
+    subscribeStore3();
     scheduleAfterLegacyWork();
   });
   root.addEventListener?.("dashboardmodern:state-changed", (event) => {
     const id = clean(event?.detail?.entity_id);
-    if (/^(cover|binary_sensor|sensor|light)\./.test(id)) schedule5();
+    if (/^(cover|binary_sensor|sensor|light)\./.test(id)) schedule4();
   });
-  root.addEventListener?.("dashboardmodern:widgets-painted", () => schedule5());
+  root.addEventListener?.("dashboardmodern:widgets-painted", () => schedule4());
   doc.addEventListener("click", (event) => {
     if (event.target?.closest?.(
       '.ed-tab[data-tab="sez2"],.ed-tab[data-tab="stanze"],.ed-tab[data-tab="sez7"],.ed-tab[data-tab="luci"],.tab[data-tab="tapparelle"],.dm-beta6-qa-icon-trigger'
@@ -3458,8 +3265,8 @@ if (typeof document !== "undefined") {
 }
 
 // src/sections/save-engine-section.js
-var KEY8 = "__DASHBOARDMODERN_SAVE_ENGINE__";
-var state8 = root[KEY8] ||= {
+var KEY7 = "__DASHBOARDMODERN_SAVE_ENGINE__";
+var state7 = root[KEY7] ||= {
   installed: false,
   saveOwner: null,
   visibilityRepairing: false
@@ -3534,9 +3341,9 @@ function entityReference(value) {
 }
 async function repairConfiguredVisibility() {
   const store2 = dashboardStore();
-  if (!store2?.getState || !store2?.getSection || !store2?.transact || state8.visibilityRepairing)
+  if (!store2?.getState || !store2?.getSection || !store2?.transact || state7.visibilityRepairing)
     return false;
-  state8.visibilityRepairing = true;
+  state7.visibilityRepairing = true;
   let changed = false;
   try {
     for (const section2 of Object.keys(SECTION_KEYS)) {
@@ -3560,7 +3367,7 @@ async function repairConfiguredVisibility() {
       changed = true;
     }
   } finally {
-    state8.visibilityRepairing = false;
+    state7.visibilityRepairing = false;
   }
   return changed;
 }
@@ -3585,7 +3392,7 @@ function installSectionSaveOwner() {
   const current = root.edSecSave;
   if (typeof current !== "function") return false;
   if (current.__dmCanonicalSaveEngine) return true;
-  state8.saveOwner ||= current;
+  state7.saveOwner ||= current;
   async function canonicalSaveSection() {
     try {
       return await saveCurrentSection();
@@ -3618,8 +3425,8 @@ function synchronizeEnergyDraftBeforeSave(save) {
   editor.querySelectorAll('[data-energy-panel="flows"] input[name]').forEach((input) => input.dispatchEvent(new Event("change", { bubbles: true })));
 }
 function installDomContracts() {
-  if (!doc || state8.installed) return;
-  state8.installed = true;
+  if (!doc || state7.installed) return;
+  state7.installed = true;
   doc.addEventListener(
     "input",
     (event) => {
@@ -3667,8 +3474,8 @@ senzaCadere(installSaveEngineSection);
 
 // src/sections/beta11-real-device-polish-section.js
 globalThis.__DM_20260815C__ = true;
-var KEY9 = "__DASHBOARDMODERN_BETA11_REAL_DEVICE_POLISH__";
-var state9 = root[KEY9] ||= {
+var KEY8 = "__DASHBOARDMODERN_BETA11_REAL_DEVICE_POLISH__";
+var state8 = root[KEY8] ||= {
   installed: false,
   frame: 0,
   listeners: false,
@@ -3852,28 +3659,28 @@ function decorateAlertIconField() {
   return vestita;
 }
 function run3() {
-  state9.frame = 0;
+  state8.frame = 0;
   ensureOwners();
   decorateRoomRows();
   decorateAlertIconField();
 }
-function schedule6() {
-  if (state9.frame) return;
-  state9.frame = root.requestAnimationFrame?.(run3) || root.setTimeout?.(run3, 0) || 0;
+function schedule5() {
+  if (state8.frame) return;
+  state8.frame = root.requestAnimationFrame?.(run3) || root.setTimeout?.(run3, 0) || 0;
 }
 function ensureOwners() {
   for (const name of ["editorSwitch", "cdEvApplyCar", "cdEvCarsRefresh"])
-    wrapFunction(name, "__dmBeta11Compatibility", schedule6);
+    wrapFunction(name, "__dmBeta11Compatibility", schedule5);
 }
-function subscribeStore5() {
-  if (state9.storeUnsubscribe) return;
+function subscribeStore4() {
+  if (state8.storeUnsubscribe) return;
   const store2 = dashboardStore();
   if (typeof store2?.subscribe !== "function") return;
-  state9.storeUnsubscribe = store2.subscribe((change) => {
-    if (["rooms", "ev", "snapshot"].includes(change?.section)) schedule6();
+  state8.storeUnsubscribe = store2.subscribe((change) => {
+    if (["rooms", "ev", "snapshot"].includes(change?.section)) schedule5();
   });
 }
-function installStyles6() {
+function installStyles5() {
   installStyle(
     "dm-beta11-real-device-polish-style",
     `
@@ -3899,13 +3706,13 @@ function installStyles6() {
   );
 }
 function install3() {
-  if (!doc || state9.installed) return;
-  state9.installed = true;
-  installStyles6();
+  if (!doc || state8.installed) return;
+  state8.installed = true;
+  installStyles5();
   ensureOwners();
-  subscribeStore5();
-  if (!state9.listeners) {
-    state9.listeners = true;
+  subscribeStore4();
+  if (!state8.listeners) {
+    state8.listeners = true;
     doc.addEventListener(
       "click",
       (event) => {
@@ -3925,20 +3732,20 @@ function install3() {
           const panel = doc.querySelector("#ed-body [data-ev-appearance]");
           if (panel) delete panel.dataset.dmBeta11ManualEdit;
         }
-        if (event.target?.closest?.(".ed-tab,.dm-vehicle-profile-card")) schedule6();
+        if (event.target?.closest?.(".ed-tab,.dm-vehicle-profile-card")) schedule5();
       },
       true
     );
     doc.addEventListener(
       "change",
       (event) => {
-        if (event.target?.closest?.("#editor-modal,#ed-body")) schedule6();
+        if (event.target?.closest?.("#editor-modal,#ed-body")) schedule5();
       },
       true
     );
-    root.addEventListener?.("dashboardmodern:legacy-ready", schedule6);
+    root.addEventListener?.("dashboardmodern:legacy-ready", schedule5);
   }
-  schedule6();
+  schedule5();
 }
 if (doc?.readyState === "loading") {
   doc.addEventListener("DOMContentLoaded", install3, { once: true });
@@ -3948,7 +3755,7 @@ if (doc?.readyState === "loading") {
 
 // src/sections/beta14-real-device-hotfix-section.js
 var capturedRooms = readJson("cd_stanze", []);
-var state10 = root.__DASHBOARDMODERN_BETA14_HOTFIX__ ||= { installed: false, queued: false, bootRecovered: false, reconcileWrites: 0 };
+var state9 = root.__DASHBOARDMODERN_BETA14_HOTFIX__ ||= { installed: false, queued: false, bootRecovered: false, reconcileWrites: 0 };
 var same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 function matchingRoom(room, candidates) {
   const id = clean(room?.id);
@@ -3975,8 +3782,8 @@ function recoverRoomSnapshot(base, fallback, { appendMissing = false } = {}) {
   return result;
 }
 function resolvedRooms(canonical, current, captured = capturedRooms) {
-  if (!state10.bootRecovered) {
-    state10.bootRecovered = true;
+  if (!state9.bootRecovered) {
+    state9.bootRecovered = true;
     return recoverRoomSnapshot(canonical, captured, { appendMissing: !Array.isArray(canonical) || canonical.length === 0 });
   }
   if (!Array.isArray(current) || current.length === 0) return canonical;
@@ -3988,14 +3795,14 @@ function reconcileRooms() {
   const canonical = store2.getSection("rooms") || [];
   const next = resolvedRooms(canonical, readJson("cd_stanze", []));
   if (same(next, canonical)) {
-    state10.reconcileWrites = 0;
+    state9.reconcileWrites = 0;
     return next;
   }
-  if (state10.reconcileWrites >= 3) {
+  if (state9.reconcileWrites >= 3) {
     console.warn("[DashboardModern beta14] room reconciliation circuit breaker open");
     return next;
   }
-  state10.reconcileWrites += 1;
+  state9.reconcileWrites += 1;
   store2.replaceSection?.("rooms", next);
   return next;
 }
@@ -4108,7 +3915,7 @@ function runUiRepairs() {
   repairRoomRows();
   repairTemperatureRoomIcons();
 }
-function installStyles7() {
+function installStyles6() {
   installStyle("dm-beta14-real-device-hotfix-style", `
     #page-home #qa-grid .qa-btn .icon[data-dm-beta12-display-glyph]{
       width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important
@@ -4128,11 +3935,11 @@ function installStyles7() {
     }
   `);
 }
-function schedule7() {
-  if (state10.queued) return;
-  state10.queued = true;
+function schedule6() {
+  if (state9.queued) return;
+  state9.queued = true;
   const run5 = () => {
-    state10.queued = false;
+    state9.queued = false;
     runUiRepairs();
   };
   if (typeof root.requestAnimationFrame === "function") root.requestAnimationFrame(run5);
@@ -4143,7 +3950,7 @@ function wrapOwner(name) {
   if (typeof current !== "function" || current.__dmBeta14Owner) return;
   function wrapped(...args) {
     const result = current.apply(this, args);
-    const repair = () => name === "editorSwitch" ? runUiRepairs() : schedule7();
+    const repair = () => name === "editorSwitch" ? runUiRepairs() : schedule6();
     if (result?.finally) result.finally(repair);
     else repair();
     return result;
@@ -4161,21 +3968,21 @@ function installOwners3() {
 function installBeta14RealDeviceHotfix() {
   installTemperatureCompatibleIconEngine();
   installOwners3();
-  if (state10.installed || !doc) return;
-  state10.installed = true;
-  installStyles7();
+  if (state9.installed || !doc) return;
+  state9.installed = true;
+  installStyles6();
   doc.addEventListener("click", (event) => {
-    if (event.target?.closest?.("[data-dm-edit-kind]")) schedule7();
+    if (event.target?.closest?.("[data-dm-edit-kind]")) schedule6();
   });
-  schedule7();
+  schedule6();
 }
 if (doc?.readyState === "loading") doc.addEventListener("DOMContentLoaded", installBeta14RealDeviceHotfix, { once: true });
 else senzaCadere(installBeta14RealDeviceHotfix);
 
 // src/sections/beta16-real-device-layout-section.js
 globalThis.__DM_20260815C__ = true;
-var KEY10 = "__DASHBOARDMODERN_BETA16_REAL_DEVICE_LAYOUT__";
-var state11 = root[KEY10] ||= {
+var KEY9 = "__DASHBOARDMODERN_BETA16_REAL_DEVICE_LAYOUT__";
+var state10 = root[KEY9] ||= {
   installed: false,
   frame: 0,
   listeners: false,
@@ -4226,8 +4033,8 @@ function climateRoomMigration() {
   });
   if (!changed) return false;
   const signature = JSON.stringify(next.map((item) => [item.entity, item.room]));
-  if (signature === state11.climateMigration) return false;
-  state11.climateMigration = signature;
+  if (signature === state10.climateMigration) return false;
+  state10.climateMigration = signature;
   writeJsonIfChanged("cd_clima_units", next, { sync: false });
   root.cdMarkDirty?.();
   root.cdSyncPush?.();
@@ -4408,7 +4215,7 @@ function repairClimateRoomHeadings() {
   return repaired;
 }
 function run4() {
-  state11.frame = 0;
+  state10.frame = 0;
   climateRoomMigration();
   repairQuickActionRows();
   repairClimateEditorRows();
@@ -4416,9 +4223,9 @@ function run4() {
   repairRoomSelects();
   repairClimateRoomHeadings();
 }
-function schedule8() {
-  if (state11.frame) return;
-  state11.frame = root.requestAnimationFrame?.(run4) || root.setTimeout?.(run4, 0) || 0;
+function schedule7() {
+  if (state10.frame) return;
+  state10.frame = root.requestAnimationFrame?.(run4) || root.setTimeout?.(run4, 0) || 0;
 }
 function installOwners4() {
   for (const name of [
@@ -4430,17 +4237,17 @@ function installOwners4() {
     "renderTemperature",
     "buildClimaCards",
     "setClimaPageMode"
-  ]) wrapFunction(name, `__dmBeta16_${name}`, schedule8);
+  ]) wrapFunction(name, `__dmBeta16_${name}`, schedule7);
 }
-function subscribeStore6() {
-  if (state11.storeUnsubscribe) return;
+function subscribeStore5() {
+  if (state10.storeUnsubscribe) return;
   const store2 = dashboardStore();
   if (typeof store2?.subscribe !== "function") return;
-  state11.storeUnsubscribe = store2.subscribe((change) => {
-    if (["rooms", "snapshot"].includes(change?.section)) schedule8();
+  state10.storeUnsubscribe = store2.subscribe((change) => {
+    if (["rooms", "snapshot"].includes(change?.section)) schedule7();
   });
 }
-function installStyles8() {
+function installStyles7() {
   installStyle("dm-beta16-real-device-layout-style", `
     #editor-modal #ed-body [data-dm-beta16-readable="true"]{display:block!important;min-width:0!important;overflow:hidden!important}
     #editor-modal #ed-body [data-dm-beta16-readable="true"]>.ed-row-new{display:block!important;color:var(--text,#0f172a)!important;font-weight:900!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
@@ -4474,26 +4281,26 @@ function installStyles8() {
 }
 function installBeta16RealDeviceLayout() {
   installOwners4();
-  subscribeStore6();
-  if (state11.installed || !doc) return;
-  state11.installed = true;
-  installStyles8();
+  subscribeStore5();
+  if (state10.installed || !doc) return;
+  state10.installed = true;
+  installStyles7();
   for (const eventName of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready",
     "dashboardmodern:states-ready"
   ]) root.addEventListener?.(eventName, () => {
     installOwners4();
-    subscribeStore6();
-    schedule8();
+    subscribeStore5();
+    schedule7();
   });
   doc.addEventListener("click", (event) => {
-    if (event.target?.closest?.("#editor-modal,#page-clima,#page-temp")) schedule8();
+    if (event.target?.closest?.("#editor-modal,#page-clima,#page-temp")) schedule7();
   }, true);
   doc.addEventListener("change", (event) => {
-    if (event.target?.closest?.("#editor-modal")) schedule8();
+    if (event.target?.closest?.("#editor-modal")) schedule7();
   }, true);
-  schedule8();
+  schedule7();
 }
 if (doc?.readyState === "loading") doc.addEventListener("DOMContentLoaded", installBeta16RealDeviceLayout, { once: true });
 else senzaCadere(installBeta16RealDeviceLayout);
@@ -4557,9 +4364,9 @@ function captureBeforeMigration(storage) {
     retiredEnergyLoads: parseStorage(storage, "cd_energy_loads", [])
   };
 }
-function ensureEnergyShape(state13) {
-  state13.sections ||= {};
-  const current = objectValue(state13.sections.energy);
+function ensureEnergyShape(state12) {
+  state12.sections ||= {};
+  const current = objectValue(state12.sections.energy);
   const energy = {
     ...current,
     house: { ...objectValue(current.house) },
@@ -4577,16 +4384,16 @@ function ensureEnergyShape(state13) {
     cooling: { ...objectValue(current.cooling) },
     metadata: { ...objectValue(current.metadata) }
   };
-  state13.sections.energy = energy;
+  state12.sections.energy = energy;
   return energy;
 }
-function recoverEnergyConfiguration(state13, captured = {}) {
-  if (!state13 || typeof state13 !== "object") return 0;
-  const energy = ensureEnergyShape(state13);
+function recoverEnergyConfiguration(state12, captured = {}) {
+  if (!state12 || typeof state12 !== "object") return 0;
+  const energy = ensureEnergyShape(state12);
   const legacyEnergy = objectValue(captured.energy);
   const overrides = {
     ...objectValue(captured.overrides),
-    ...objectValue(state13.sections?.entityOverrides)
+    ...objectValue(state12.sections?.entityOverrides)
   };
   let recovered = 0;
   for (const group of ["house", "grid", "solar", "battery"]) {
@@ -4663,16 +4470,16 @@ function retiredLoadCandidate(item = {}, index = 0) {
     metadata: { ...item.metadata || {}, migrated_from_beta22_energy_loads: true }
   };
 }
-function recoverCanonicalLoads(state13, captured = {}) {
-  if (!state13 || typeof state13 !== "object") return 0;
-  state13.sections ||= {};
-  const rooms = Array.isArray(state13.sections.rooms) ? state13.sections.rooms : [];
-  const current = Array.isArray(state13.sections.loads) ? state13.sections.loads.slice() : [];
+function recoverCanonicalLoads(state12, captured = {}) {
+  if (!state12 || typeof state12 !== "object") return 0;
+  state12.sections ||= {};
+  const rooms = Array.isArray(state12.sections.rooms) ? state12.sections.rooms : [];
+  const current = Array.isArray(state12.sections.loads) ? state12.sections.loads.slice() : [];
   const candidates = [];
   if (Array.isArray(captured.loads)) candidates.push(...captured.loads);
   const overrides = {
     ...objectValue(captured.overrides),
-    ...objectValue(state13.sections.entityOverrides)
+    ...objectValue(state12.sections.entityOverrides)
   };
   for (const definition of LEGACY_FIXED_LOADS) {
     const power = clean2(overrides[definition.powerSlot]);
@@ -4692,7 +4499,7 @@ function recoverCanonicalLoads(state13, captured = {}) {
     });
   }
   const retired = [
-    ...Array.isArray(state13.sections.energyLoads) ? state13.sections.energyLoads : [],
+    ...Array.isArray(state12.sections.energyLoads) ? state12.sections.energyLoads : [],
     ...Array.isArray(captured.retiredEnergyLoads) ? captured.retiredEnergyLoads : []
   ];
   retired.forEach((item, index) => candidates.push(retiredLoadCandidate(item, index)));
@@ -4704,8 +4511,8 @@ function recoverCanonicalLoads(state13, captured = {}) {
     current.push(candidate);
     added += 1;
   }
-  state13.sections.loads = current.map((item, index) => normalizeLoad(item, rooms, index));
-  state13.sections.energyLoads = [];
+  state12.sections.loads = current.map((item, index) => normalizeLoad(item, rooms, index));
+  state12.sections.energyLoads = [];
   return added;
 }
 function markRecoveredConfigPending(storage, now = Date.now()) {
@@ -4769,8 +4576,8 @@ try {
 }
 
 // src/sections/beta25-compatibility-section.js
-var KEY11 = "__DASHBOARDMODERN_BETA25_COMPATIBILITY__";
-var state12 = root[KEY11] ||= {
+var KEY10 = "__DASHBOARDMODERN_BETA25_COMPATIBILITY__";
+var state11 = root[KEY10] ||= {
   installed: false,
   listeners: false,
   storeUnsubscribe: null,
@@ -4783,7 +4590,7 @@ function appliances() {
 var inCoda = /* @__PURE__ */ new Set();
 var inRitardo = /* @__PURE__ */ new Set();
 var RITARDO_MS = 250;
-function schedule9(callback) {
+function schedule8(callback) {
   if (!inCoda.has(callback)) {
     inCoda.add(callback);
     const subito = () => {
@@ -4920,8 +4727,8 @@ function withVisualIntent(item = {}) {
 }
 function wrapApplianceStoreWrites() {
   const store2 = dashboardStore();
-  if (!store2 || state12.storeWritesWrapped) return false;
-  state12.storeWritesWrapped = true;
+  if (!store2 || state11.storeWritesWrapped) return false;
+  state11.storeWritesWrapped = true;
   const originalReplace = store2.replaceSection?.bind(store2);
   if (originalReplace)
     store2.replaceSection = (name, value) => originalReplace(
@@ -5073,23 +4880,23 @@ function bindRuntimeOwners() {
   for (const name of ["buildTempCards", "renderTemperature"])
     wrapFunction(name, "__dmBeta25CompatTemperature", restoreTemperatureContracts);
   for (const name of ["renderAppliances", "renderApplianceSection"])
-    wrapFunction(name, "__dmBeta25CompatAppliances", () => schedule9(reconcileAppliances));
+    wrapFunction(name, "__dmBeta25CompatAppliances", () => schedule8(reconcileAppliances));
   for (const name of ["editorSwitch", "edApplEdit", "dmApplianceChoose"])
-    wrapFunction(name, "__dmBeta26CompatEditor", () => schedule9(restoreEditorVisualContracts));
+    wrapFunction(name, "__dmBeta26CompatEditor", () => schedule8(restoreEditorVisualContracts));
 }
-function subscribeStore7() {
+function subscribeStore6() {
   const store2 = dashboardStore();
-  if (state12.storeUnsubscribe || !store2?.subscribe) return;
-  state12.storeUnsubscribe = store2.subscribe((change) => {
+  if (state11.storeUnsubscribe || !store2?.subscribe) return;
+  state11.storeUnsubscribe = store2.subscribe((change) => {
     if (change?.section === "appliances" || change?.section === "snapshot") {
       protectLegacyCustomImages();
-      schedule9(repairExplicitCatalogArtwork);
-      schedule9(syncApplianceEditorVisuals);
+      schedule8(repairExplicitCatalogArtwork);
+      schedule8(syncApplianceEditorVisuals);
     }
     if (change?.section === "loads" || change?.section === "snapshot")
-      schedule9(ensureLoadIconPicker);
+      schedule8(ensureLoadIconPicker);
     if (change?.section === "rooms" || change?.section === "snapshot")
-      schedule9(restoreTemperatureContracts);
+      schedule8(restoreTemperatureContracts);
   });
 }
 function installEditorStyles() {
@@ -5116,12 +4923,12 @@ function installBeta25Compatibility() {
   installEditorStyles();
   bindRuntimeOwners();
   wrapApplianceStoreWrites();
-  subscribeStore7();
+  subscribeStore6();
   protectLegacyCustomImages();
-  schedule9(restoreEditorVisualContracts);
-  schedule9(repairExplicitCatalogArtwork);
-  if (!state12.listeners) {
-    state12.listeners = true;
+  schedule8(restoreEditorVisualContracts);
+  schedule8(repairExplicitCatalogArtwork);
+  if (!state11.listeners) {
+    state11.listeners = true;
     for (const name of [
       "dashboardmodern:legacy-ready",
       "dashboardmodern:runtime-ready",
@@ -5131,14 +4938,14 @@ function installBeta25Compatibility() {
       root.addEventListener?.(name, () => {
         bindRuntimeOwners();
         wrapApplianceStoreWrites();
-        subscribeStore7();
+        subscribeStore6();
         protectLegacyCustomImages();
-        schedule9(restoreEditorVisualContracts);
-        schedule9(repairExplicitCatalogArtwork);
+        schedule8(restoreEditorVisualContracts);
+        schedule8(repairExplicitCatalogArtwork);
       });
     root.addEventListener?.(
       "dashboardmodern:state-changed",
-      () => schedule9(repairExplicitCatalogArtwork)
+      () => schedule8(repairExplicitCatalogArtwork)
     );
     for (const type of ["pointerdown", "touchstart", "mousedown", "focusin"])
       doc.addEventListener(
@@ -5155,22 +4962,22 @@ function installBeta25Compatibility() {
         if (event.target?.closest?.(
           "[data-beta25-temperature-edit],[data-beta25-temperature-cancel],.ed-tab[data-tab='sez7'],[data-tab='temperature'],[data-tab='temp']"
         ))
-          schedule9(restoreTemperatureContracts);
+          schedule8(restoreTemperatureContracts);
         if (event.target?.closest?.("#page-appliances-main,.appl-section-tab"))
-          schedule9(repairExplicitCatalogArtwork);
+          schedule8(repairExplicitCatalogArtwork);
         if (event.target?.closest?.(
           "#editor-modal,.ed-tab,[data-edit-load],#appl-icon-btn"
         ))
-          schedule9(restoreEditorVisualContracts);
+          schedule8(restoreEditorVisualContracts);
       },
       true
     );
     doc.addEventListener("submit", (event) => {
       if (event.target?.matches?.("[data-beta25-temperature-form]"))
-        schedule9(restoreTemperatureContracts);
+        schedule8(restoreTemperatureContracts);
     });
   }
-  state12.installed = true;
+  state11.installed = true;
   return true;
 }
 if (doc?.readyState === "loading")

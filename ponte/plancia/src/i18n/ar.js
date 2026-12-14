@@ -8707,7 +8707,6 @@ export default Object.freeze({
   "${n} times": "${n} مرات",
   "1 restart": "إعادة تشغيل واحدة",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "بعد ${attesa} دقيقة بدون إنترنت، يطفئ المنزل الشبكة ثم يشغّلها، ويواصل تشغيل المودم حتى يعمل.",
-  "Also restarted": "يُعاد تشغيلها أيضًا",
   "Choose the modem plug: without it, the home cannot restart the network.": "اختر مقبس المودم: بدونه لا يستطيع المنزل إعادة تشغيل الشبكة.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "اختر أولًا معامل «الإنترنت» أعلاه: فهو يخبر المنزل متى ينقطع الإنترنت. أفضل خيار هو مستشعر ثنائي من تكامل Ping.",
   "If internet drops": "إذا انقطع الإنترنت",
@@ -8772,4 +8771,5 @@ export default Object.freeze({
   "Add device": "إضافة جهاز",
   "At most ${DISPOSITIVI_MAX} devices.": "${DISPOSITIVI_MAX} أجهزة على الأكثر.",
   "Device to restart": "جهاز لإعادة التشغيل",
+  "Gets pressed": "يُضغط",
 });

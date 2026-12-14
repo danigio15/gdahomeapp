@@ -252,24 +252,38 @@ test("la finestra dell'energia chiede i totali, e li riscrive senza rifarsi", ()
 
 test("i cerchi del flusso stanno dove li mette la plancia principale, coi loro binari", () => {
   const sezione = leggi("sections/colpo-d-occhio-section.js");
+  /* Le posizioni del flusso della plancia: larghezza in percento, altezza in
+   * punti di un palco alto 380. */
   for (const [nodo, sinistra, alto] of [
-    ["solare", 50, 18],
-    ["rete", 19, 46],
-    ["batteria", 81, 46],
-    ["casa", 50, 77],
+    ["solare", 50, 86],
+    ["rete", 25, 185],
+    ["batteria", 75, 185],
+    ["casa", 50, 279],
   ])
     assert.ok(
-      new RegExp(`\\.oc-n\\[data-nodo="${nodo}"\\]\\{[^}]*left:${sinistra}%;top:${alto}%`).test(
+      new RegExp(`\\.oc-n\\[data-nodo="${nodo}"\\]\\{[^}]*left:${sinistra}%;top:${alto}px`).test(
         sezione,
       ),
       nodo,
     );
-  /* i binari partono e arrivano al centro dei cerchi (in millesimi) */
-  assert.match(sezione, /"sole-casa": \["#f59e0b", "M 500 180 L 500 770"\]/);
-  assert.match(sezione, /"rete-casa": \["#2563eb", "M 190 460 Q 190 770 500 770"\]/);
-  assert.match(sezione, /"batteria-casa": \["#15803d", "M 810 460 Q 810 770 500 770"\]/);
-  /* il diametro si misura sul palco: su un telefono non si accavallano */
-  assert.match(sezione, /container-type:size;--dn:min\(30cqw,26cqh,150px\)/);
+  assert.match(sezione, /\.oc-palco\{position:relative;width:100%;height:380px;/);
+  assert.match(sezione, /const ALTO_DEL_PALCO = 380;/);
+  /* le strade sono quelle delle linee della plancia: una per lo schermo
+   * largo e una per quello stretto */
+  assert.match(sezione, /"sole-casa": \["#ff9f0a", "M 500 138 L 500 219", "M 500 72 L 500 295"\]/);
+  assert.match(
+    sezione,
+    /"rete-casa": \["#2563eb", "M 307 185 Q 500 185 500 219", "M 200 166 Q 500 166 500 295"\]/,
+  );
+  assert.match(
+    sezione,
+    /"batteria-casa": \["#14b8a6", "M 693 185 Q 500 185 500 219", "M 800 166 Q 500 166 500 295"\]/,
+  );
+  /* sullo schermo stretto Rete e Batteria stanno piu' ai lati e piu' in alto */
+  const stretto = sezione.slice(sezione.indexOf('.oc-strade[data-per="largo"]{display:none}'));
+  assert.match(stretto, /\.oc-n\[data-nodo="rete"\]\{left:20%;top:166px\}/);
+  assert.match(stretto, /\.oc-n\[data-nodo="batteria"\]\{left:80%;top:166px\}/);
+  assert.match(stretto, /\.oc-n\[data-nodo="casa"\]\{top:295px;width:96px;height:96px\}/);
   /* le linguette su una riga sola */
   assert.match(sezione, /\.oc-linguette-flusso\{display:grid;grid-auto-flow:column/);
 });

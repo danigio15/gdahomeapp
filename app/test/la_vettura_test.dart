@@ -9,6 +9,7 @@ import 'package:gdahome/casa/archivio_delle_case.dart';
 import 'package:gdahome/casa/cassaforte.dart';
 import 'package:gdahome/casa/collegamento.dart';
 import 'package:gdahome/casa/entita.dart';
+import 'package:gdahome/licenza/licenza.dart';
 import 'package:gdahome/ponte/sonda.dart';
 import 'package:gdahome/schermate/navigatore_qui/la_vettura.dart';
 import 'package:gdanav_app/gdanav_app.dart';
@@ -33,6 +34,20 @@ Entita e(String id, String stato, [Map<String, dynamic> a = const {}]) =>
       attributi: a,
       aggiornataIl: DateTime(2026, 9, 25, 10),
     );
+
+/* Una fonte che sa dimenticare, come quella del gdanav dopo quello fissato
+ * in pubspec.lock: qui si conta quante volte glielo dicono. */
+class FonteCheDimentica extends SorgenteGdahome {
+  int dimenticate = 0;
+
+  /* Senza `@override` finche' il gdanav fissato non ha `dimentica`; quando lo
+   * avra', questa prende il suo posto. */
+  // ignore: annotate_overrides
+  void dimentica() {
+    dimenticate += 1;
+    ultima = null;
+  }
+}
 
 void main() {
   final zoe = {
@@ -446,6 +461,149 @@ void main() {
       expect(chieste, everyElement('telecamere'));
     },
   );
+
+  /* «Se seleziono una plancia dove non c'e' l'auto, nel navigatore restano i
+   * dati dell'auto»: il modello, la batteria, l'autonomia, «Ultimo dato da
+   * gdahome · 2 h fa». Qui la lettura si toglieva dalla fonte, ma gdanav
+   * l'aveva gia' presa e nessuno glielo diceva: adesso glielo si dice
+   * (`SorgenteGdahome.dimentica`), e a un gdanav di prima, che non lo sa
+   * fare, si fa come prima. */
+  group('da una plancia con l\'auto a una senza', () {
+    /* Un'auto inventata, coi suoi sensori. */
+    final vettura = {
+      'uid': 'auto-9',
+      'name': 'La mia',
+      'brand': 'Marca',
+      'model': 'Modello',
+      'kwh': '50',
+      'ov': {
+        'dm.ev_batteria_auto': 'sensor.vettura_batteria',
+        'dm.ev_autonomia': 'sensor.vettura_autonomia',
+      },
+    };
+    final conLAuto = valori(auto: [vettura], attiva: 'auto-9');
+
+    Future<void> finche(bool Function() fatto) async {
+      for (var i = 0; i < 100 && !fatto(); i += 1) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
+
+    /* La casa con due plance: la principale con l'auto, e «Altra» coi valori
+     * dati. Si parte dalla principale, con la lettura gia' arrivata. */
+    Future<Collegamento> sullaPrincipale(
+      SorgenteGdahome fonte,
+      Map<String, dynamic> nellAltra,
+    ) async {
+      final ponte = await PonteFinto.alza();
+      ponte.configurazione = {
+        'profile': 'primary',
+        'snapshot': {'values': conLAuto},
+      };
+      ponte.unaPlanciaInPiu('Altra');
+      ponte.configurazioniPerProfilo['altra'] = {
+        'profile': 'altra',
+        'snapshot': {'values': nellAltra},
+      };
+      ponte.entita = [
+        PonteFinto.unaEntita('sensor.vettura_batteria', '80', unita: '%'),
+        PonteFinto.unaEntita('sensor.vettura_autonomia', '300', unita: 'km'),
+      ];
+      final archivio = ArchivioDelleCase(CassaforteInMemoria());
+      await archivio.aggiungi(
+        nome: 'Casa',
+        segno: segnoBuono,
+        identificativo: chiBuono,
+        chiave: chiaveBuona,
+        inCasa: ponte.indirizzo,
+      );
+      final collegamento = Collegamento(
+        archivio: archivio,
+        sonda: Sonda(bussa: (dove) async => dove == ponte.indirizzo.salute),
+        /* Qui si prova l'auto, non la licenza: senza chiave, la casa e'
+         * Premium, e le plance si aprono tutte. */
+        licenza: GestoreLicenza(chiave: ''),
+      );
+      final filo = IlFiloDellaVettura(collegamento, fonte);
+      addTearDown(() async {
+        filo.ferma();
+        await collegamento.chiudi();
+        await ponte.spegni();
+      });
+      filo.avvia();
+      await collegamento.apri();
+      await finche(() => fonte.ultima != null);
+      expect(collegamento.planciaScelta, 'primary');
+      expect(fonte.auto?.etichetta, 'La mia');
+      expect(fonte.ultima?.batteria, 80);
+      expect(fonte.ultima?.autonomiaKm, 300);
+      return collegamento;
+    }
+
+    final senzaAuto = <String, Map<String, dynamic>>{
+      'una plancia senza auto': {'cd_cameras': '[{"entity":"camera.portone"}]'},
+      /* La stessa auto, ma con la sezione Auto spenta. */
+      'una plancia con la sezione Auto spenta': {
+        ...conLAuto,
+        'cd_sections': jsonEncode({'ev': false}),
+      },
+    };
+
+    for (final MapEntry(key: quale, value: nellAltra) in senzaAuto.entries) {
+      test('$quale: a gdanav si dice di dimenticarla', () async {
+        final fonte = FonteCheDimentica();
+        final collegamento = await sullaPrincipale(fonte, nellAltra);
+        expect(fonte.dimenticate, 0);
+
+        await collegamento.cambiaPlancia('altra');
+        await finche(() => fonte.dimenticate > 0);
+        expect(collegamento.planciaScelta, 'altra');
+        expect(fonte.dimenticate, greaterThan(0));
+        expect(fonte.ultima, isNull);
+
+        /* Tornando alla plancia con l'auto, torna lei con la sua lettura:
+         * anche uguale a quella di prima, che gdanav ha dimenticato. */
+        await collegamento.cambiaPlancia('primary');
+        await finche(() => fonte.ultima != null);
+        expect(fonte.auto?.etichetta, 'La mia');
+        expect(fonte.ultima?.batteria, 80);
+      });
+    }
+
+    /* Con la fonte vera. Quella del gdanav fissato oggi in pubspec.lock non
+     * sa dimenticare, e qui passa la strada di prima: la lettura tolta dalla
+     * fonte, i dati del consumo vuoti, «nessuna auto». Con un gdanav che lo
+     * sa fare, la stessa prova passa da `dimentica`. */
+    test('via l\'auto, la lettura e i dati del consumo, e tornano con '
+        'lei', () async {
+      final fonte = SorgenteGdahome();
+      final collegamento = await sullaPrincipale(fonte, senzaAuto.values.first);
+      /* La capacita' scritta nella plancia viaggia accanto alla lettura. */
+      expect(fonte.ultima?.capacitaKwh, 50);
+
+      await collegamento.cambiaPlancia('altra');
+      await finche(() => fonte.auto == null);
+      expect(fonte.auto, isNull);
+      expect(fonte.ultima, isNull);
+      /* E i dati del consumo dell'auto di prima non restano attaccati alla
+       * prossima lettura. */
+      fonte.manda(
+        StatoAuto(
+          sorgente: TipoSorgente.gdahome,
+          letto: DateTime(2026, 9, 25, 10),
+          batteria: 40,
+        ),
+      );
+      expect(fonte.ultima?.capacitaKwh, isNull);
+      fonte.ultima = null;
+
+      await collegamento.cambiaPlancia('primary');
+      await finche(() => fonte.ultima?.capacitaKwh != null);
+      expect(fonte.auto?.etichetta, 'La mia');
+      expect(fonte.ultima?.batteria, 80);
+      expect(fonte.ultima?.capacitaKwh, 50);
+    });
+  });
 
   /* «Riassocio il telefono e la plancia resta vuota.» La configurazione
    * intera — foto comprese — si chiedeva a ogni cambiamento del collegamento

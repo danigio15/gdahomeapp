@@ -14,6 +14,30 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.9
+
+- **Colpo d'occhio: i flussi dell'energia uguali a quelli della plancia.**
+  Stessi cerchi, stessi anelli che si riempiono in proporzione, stesse scie
+  che corrono solo dove passa energia, stessi caratteri e colori. Nei giorni
+  e nei mesi la rete e la batteria dicono le due direzioni, con le frecce
+  rosse e verdi di sempre.
+- **Colpo d'occhio sul telefono: niente finisce sotto le fasce del
+  telefono.** L'orologio e le icone in alto non coprono più la testata, anche
+  a tutto schermo su un pieghevole aperto; l'ultimo riquadro non resta sotto i
+  tasti di Android, e la pagina si scorre fino in fondo. Anche le finestre
+  stanno fra le due fasce.
+- **Colpo d'occhio: il video di una telecamera sta tutto nello schermo.** La
+  finestra si misura sull'altezza che c'è: il video, «Schermo intero» e
+  l'audio si vedono insieme senza scorrere, anche su un tablet sdraiato, un
+  pieghevole aperto o un telefono girato.
+- **Se cade internet: i dispositivi da riavviare si scelgono come le altre
+  entità.** Il campo ha la sua etichetta con il nome, «Modifica» ed
+  «Elimina», anche sul computer e dopo che la scheda si ridisegna da sola.
+- **Se cade internet: lo stato di ogni dispositivo.** Nella sezione Mini PC
+  ogni dispositivo messo nell'elenco ha la sua riga: che cosa gli succede
+  (si spegne e si riaccende, si preme) e come sta adesso — acceso, spento,
+  non risponde.
+
 ## 2.0.8
 
 - **Colpo d'occhio rifatto: tutto lo schermo, senza barra.** La pagina unica

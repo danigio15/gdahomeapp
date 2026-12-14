@@ -28,6 +28,7 @@ import {
   siPuoFare,
 } from "../core/internet-caduto.js";
 import { SENZA_TESSERA } from "../core/fuori-dai-widget.js";
+import { reconcileEntityPickers } from "./entity-picker-guard-section.js";
 import {
   allStates,
   chiediAHomeAssistant,
@@ -155,22 +156,41 @@ export function adessoInParole(stato, impostazioni, adesso = Date.now()) {
   }
 }
 
+/* Com'e' messo un dispositivo, adesso: una presa e' accesa, spenta o non
+ * risponde; un pulsante non ha uno stato — si preme e basta. */
+function statoDelDispositivo(id, stato) {
+  if (id.startsWith("button."))
+    return { tipo: "muto", ruolo: t("Pulsante", "Button"), detto: t("Si preme", "Gets pressed") };
+  const ruolo = t("Presa", "Plug");
+  if (stato === "on") return { tipo: "su", ruolo, detto: t("Acceso", "On") };
+  if (stato === "off") return { tipo: "giu", ruolo, detto: t("Spento", "Off") };
+  return { tipo: "assente", ruolo, detto: t("Non risponde", "Not responding") };
+}
+
+function rigaDelRiquadro(id, stato, states, ruolo = "") {
+  const come = statoDelDispositivo(id, stato);
+  return `<div class="dm-ic-riga" data-ic-stato="${come.tipo}" data-ic-entita="${esc(id)}">
+      <b>${esc(ruolo || come.ruolo)}</b><i>${esc(come.detto)}</i><span>${esc(nomeDi(id, states))}</span>
+    </div>`;
+}
+
 export function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso = Date.now()) {
   if (!siPuoFare(impostazioni)) return "";
   const states = allStates();
-  const statoDelModem = clean(ponte?.modem ?? states?.[impostazioni.modem]?.state);
-  const acceso = statoDelModem === "on";
+  const statoDi = (id) => clean(states?.[id]?.state);
+  /* «Mostrami nella sezione lo stato di tutti i dispositivi inseriti»: una
+   * riga per ognuno, col suo stato, non un elenco di nomi in fila. Il modem
+   * lo dice la casa, che lo ha appena comandato; gli altri li dice Home
+   * Assistant. */
   const righe = [
-    `<div class="dm-ic-riga" data-ic-stato="${acceso ? "su" : statoDelModem === "off" ? "giu" : "muto"}">
-      <b>${esc(t("Modem", "Modem"))}</b><span>${esc(nomeDi(impostazioni.modem, states))}</span>
-    </div>`,
+    rigaDelRiquadro(
+      impostazioni.modem,
+      clean(ponte?.modem) || statoDi(impostazioni.modem),
+      states,
+      t("Modem", "Modem"),
+    ),
+    ...impostazioni.dispositivi.map((id) => rigaDelRiquadro(id, statoDi(id), states)),
   ];
-  if (impostazioni.dispositivi.length)
-    righe.push(`<div class="dm-ic-riga">
-      <b>${esc(t("Si riavviano anche", "Also restarted"))}</b><span>${esc(
-        impostazioni.dispositivi.map((id) => nomeDi(id, states)).join(", "),
-      )}</span>
-    </div>`);
   const detto = assente
     ? t("Serve l'add-on: è la casa a farlo", "Needs the add-on: the home does it")
     : [adessoInParole(ponte, impostazioni, adesso), lUltimaVolta(ponte?.esito, adesso)]
@@ -361,12 +381,28 @@ export function ensureSchedaInternetCaduto() {
   if (blocco.previousElementSibling !== sopra) sopra.after(blocco);
   const impostazioni = leImpostazioni();
   const firma = JSON.stringify([impostazioni, ilSensore()]);
-  if (blocco.dataset.firma !== firma) {
+  const rifatta = blocco.dataset.firma !== firma;
+  if (rifatta) {
     blocco.dataset.firma = firma;
     blocco.innerHTML = schedaMarkup(impostazioni);
-    return true;
   }
-  return false;
+  vestiICampi(blocco);
+  return rifatta;
+}
+
+/* «Continuo a vedere male i dati dei modem da riavviare.» Sul computer la
+ * presa del modem e i dispositivi restavano caselle nude con l'id dentro:
+ * a vestirle — la riga «Scegli entità ›» con «Modifica» ed «Elimina» — era
+ * solo il giro dei campi d'entita' del Config, che passa quando si cambia
+ * scheda. Questa scheda pero' si ridisegna da sola, dopo: quando arrivano le
+ * impostazioni salvate, quando cambia il sensore. Chi arrivava dopo quel
+ * giro restava nudo finche' non si toccava qualcosa. Adesso se le veste lei,
+ * ogni volta che si disegna: non aspetta nessuno. */
+function vestiICampi(blocco) {
+  if (!blocco?.querySelector?.('input[data-entity-input="true"]:not(.dm-chip-raw)')) return;
+  try {
+    reconcileEntityPickers(blocco);
+  } catch (_errore) {}
 }
 
 /* I dispositivi scritti nelle righe, nell'ordine: le righe vuote non contano
@@ -466,6 +502,7 @@ function aggiungiUnDispositivo(blocco) {
     }
     elenco.insertAdjacentHTML("beforeend", rigaDelDispositivo());
     campo = elenco.lastElementChild?.querySelector("[data-ic-dispositivo]");
+    vestiICampi(blocco);
   }
   if (campo) root.wzPickEntity?.(campo);
 }
@@ -566,14 +603,18 @@ function css() {
     ${P} .dm-ic-adesso:is([data-ic-fase="spento"],[data-ic-fase="riacceso"]){background:color-mix(in srgb,#f59e0b 14%,transparent)}
     ${P} .dm-ic-adesso[data-ic-fase="resa"]{background:color-mix(in srgb,#dc2626 12%,transparent)}
     ${P} .dm-ic-righe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
-    ${P} .dm-ic-riga{--c:#94a3b8;display:grid;gap:2px;padding:9px 12px;border-radius:14px;min-width:0;
-      border:1px solid var(--card-border,#e2e8f0);background:var(--surface-2,#f8fafc)}
+    ${P} .dm-ic-riga{--c:#94a3b8;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:9px 12px;
+      border-radius:14px;min-width:0;border:1px solid var(--card-border,#e2e8f0);background:var(--surface-2,#f8fafc)}
     ${P} .dm-ic-riga[data-ic-stato="su"]{--c:#16a34a}
     ${P} .dm-ic-riga[data-ic-stato="giu"]{--c:#dc2626}
-    ${P} .dm-ic-riga b{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:.04em;
+    ${P} .dm-ic-riga[data-ic-stato="assente"]{--c:#d97706}
+    ${P} .dm-ic-riga b{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;font-weight:900;letter-spacing:.04em;
       text-transform:uppercase;color:var(--text-dim,#64748b)}
-    ${P} .dm-ic-riga[data-ic-stato] b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-    ${P} .dm-ic-riga span{font-size:13px;font-weight:750;line-height:1.4;color:var(--text,#0f172a);overflow-wrap:anywhere}
+    ${P} .dm-ic-riga b::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--c)}
+    /* Lo stato, scritto: il pallino da solo non lo legge chi non distingue i colori. */
+    ${P} .dm-ic-riga i{padding:2px 9px;border-radius:999px;font-style:normal;font-size:11px;font-weight:850;white-space:nowrap;
+      color:color-mix(in srgb,var(--c) 78%,var(--text,#0f172a));background:color-mix(in srgb,var(--c) 15%,transparent)}
+    ${P} .dm-ic-riga span{grid-column:1/-1;font-size:13px;font-weight:750;line-height:1.4;color:var(--text,#0f172a);overflow-wrap:anywhere}
 
     #ed-body .dm-ic-scheda{display:grid;gap:10px;margin:14px 0 4px}
     #ed-body .dm-ic-intro{margin:0}
@@ -590,6 +631,11 @@ function css() {
     #ed-body .dm-ic-avviso{padding:9px 12px;border-radius:12px;font-weight:700;color:#92400e;
       background:color-mix(in srgb,#f59e0b 14%,transparent)}
     #ed-body .dm-ic-campi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+    /* Safari le tendine le disegna a modo suo, strette e grigie: qui hanno la
+     * forma delle altre caselle, con la loro freccia. */
+    #ed-body .dm-ic-campi select.ed-input{-webkit-appearance:none;appearance:none;min-height:44px;padding-right:34px;
+      background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 13px center}
     #ed-body .dm-ic-campo{display:grid;gap:4px;min-width:0}
     #ed-body .dm-ic-campo > span:first-child{margin:0 2px;font-size:11px;font-weight:800;letter-spacing:.04em;
       text-transform:uppercase;color:var(--text-dim,#64748b)}

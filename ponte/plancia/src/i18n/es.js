@@ -8808,7 +8808,6 @@ export default Object.freeze({
   "${n} times": "${n} veces",
   "1 restart": "1 reinicio",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Tras ${attesa} min sin internet, la casa apaga y enciende la red, y vuelve a encender el módem hasta que esté encendido.",
-  "Also restarted": "También reiniciados",
   "Choose the modem plug: without it, the home cannot restart the network.": "Elige el enchufe del módem: sin él, la casa no puede reiniciar la red.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Primero elige arriba el parámetro «Internet»: le indica a la casa cuándo no hay internet. Lo mejor es un sensor binario de la integración Ping.",
   "If internet drops": "Si se cae internet",
@@ -8873,4 +8872,5 @@ export default Object.freeze({
   "Add device": "Añadir dispositivo",
   "At most ${DISPOSITIVI_MAX} devices.": "Como máximo ${DISPOSITIVI_MAX} dispositivos.",
   "Device to restart": "Dispositivo que reiniciar",
+  "Gets pressed": "Se pulsa",
 });
