@@ -8760,7 +8760,6 @@ export default Object.freeze({
   "${n} times": "${n} 回",
   "1 restart": "再起動 1 回",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "インターネットが ${attesa} 分つながらないと、ホームがネットワークをオフ・オンし、モデムがオンになるまで電源を入れ直します。",
-  "Also restarted": "一緒に再起動",
   "Choose the modem plug: without it, the home cannot restart the network.": "モデムのプラグを選んでください：これがないとホームはネットワークを再起動できません。",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "まず上の「インターネット」パラメーターを選んでください：インターネットが切れたことをホームに知らせます。Ping 統合のバイナリセンサーが最適です。",
   "If internet drops": "インターネットが切れたら",
@@ -8825,4 +8824,5 @@ export default Object.freeze({
   "Add device": "デバイスを追加",
   "At most ${DISPOSITIVI_MAX} devices.": "デバイスは最大 ${DISPOSITIVI_MAX} 台までです。",
   "Device to restart": "再起動するデバイス",
+  "Gets pressed": "押されます",
 });

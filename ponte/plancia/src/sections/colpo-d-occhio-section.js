@@ -484,9 +484,9 @@ function riquadriMarkup(occhio, states) {
 
 /* ── le finestre ──────────────────────────────────────────────────────── */
 
-function finestraMarkup(titolo, corpo, { larga = false } = {}) {
+function finestraMarkup(titolo, corpo, { larga = false, video = false } = {}) {
   return `<div class="oc-velo" data-oc="velo">
-      <section class="oc-finestra${larga ? " oc-larga" : ""}" role="dialog" aria-modal="true">
+      <section class="oc-finestra${larga ? " oc-larga" : ""}${video ? " oc-del-video" : ""}" role="dialog" aria-modal="true">
         <div class="oc-finestra-testa">
           <h3>${titolo}</h3>
           <button type="button" class="oc-chiudi" data-oc="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button>
@@ -629,17 +629,18 @@ function totaliDiAdesso(occhio, states) {
   return conti;
 }
 
-/* Il fotovoltaico: il flusso dell'energia, con la struttura di quello della
- * plancia principale.
+/* Il fotovoltaico: il flusso dell'energia, uguale a quello della plancia
+ * principale.
  *
  * «I flussi energia non mi piacciono, devono essere come la plancia principale
- * come struttura.» Il Solare in alto al centro, la Rete a sinistra e la
- * Batteria a destra un po' più giù, la Casa sotto al centro; i binari sottili
- * che li legano, e sul binario dove passa energia un tratto colorato che
- * corre; attorno a ogni cerchio l'anello chiaro con l'arco pieno che dice
- * quanto pesa quel numero (per la batteria: quanto è carica). I cerchi si
- * misurano sul palco, così su un telefono non si accavallano. I numeri sono
- * quelli scelti nella scheda Colpo d'occhio. */
+ * come struttura.» E poi: «graficamente non è uguale alla plancia principale,
+ * deve essere uguale.» Il Solare in alto al centro, la Rete a sinistra e la
+ * Batteria a destra un po' più giù, la Casa sotto al centro; le linee solo
+ * dove passa energia, col binario tenue e la scia che corre; attorno a ogni
+ * cerchio l'anello chiaro con l'arco pieno che dice quanto pesa quel numero
+ * (per la batteria: quanto è carica). Misure, colori e scritte sono quelli del
+ * flusso della plancia; i numeri sono quelli scelti nella scheda Colpo
+ * d'occhio. */
 function energiaFinestra(occhio, states) {
   const periodi = periodiDellEnergia(occhio);
   if (!periodi.includes(state.periodo)) state.periodo = periodi[0] || "adesso";
@@ -689,47 +690,47 @@ function valoreDelNodo(v, f) {
   return v == null ? manca(f) : `${numero(v, Math.abs(v) >= 1000 ? 0 : 1)} kWh`;
 }
 
-/* Il numero grande e l'unita' piccola accanto: «386,2 kWh» in un cerchio da
- * telefono ci sta solo cosi'. */
-function numeroEUnita(scritta) {
-  const taglio = scritta.lastIndexOf(" ");
-  if (taglio < 0) return esc(scritta);
-  return `${esc(scritta.slice(0, taglio))} <small>${esc(scritta.slice(taglio + 1))}</small>`;
-}
-
-/* Il valore di un cerchio. Un numero lungo («370,0») si scrive un po' piu'
- * piccolo: nel cerchio di un telefono, grande come gli altri, tocca l'anello. */
+/* Il valore di un cerchio, scritto come nella plancia principale: numero e
+ * unita' della stessa misura, sulla stessa riga. Un numero lungo («370,0
+ * kWh») si scrive un po' piu' piccolo, cosi' nel cerchio di un telefono non
+ * tocca l'anello. */
 function valoreMarkup(scritta) {
   const taglio = scritta.lastIndexOf(" ");
   const lungo = (taglio < 0 ? scritta : scritta.slice(0, taglio)).length >= 5;
-  return `<span class="oc-n-val"${lungo ? ' data-lungo="true"' : ""}>${numeroEUnita(scritta)}</span>`;
+  return `<span class="oc-n-val"${lungo ? ' data-lungo="true"' : ""}>${esc(scritta)}</span>`;
 }
 
-/* Rete e batteria hanno due versi. Adesso se ne dice uno, con la freccia
- * come nella plancia (▼ entra, ▲ esce); nei periodi tutti e due. */
+/* Rete e batteria hanno due versi, e si scrivono come nella plancia
+ * principale. Adesso: la rete col segno (meno quando si vende), la batteria
+ * con la freccia (▼ si carica, ▲ si scarica). Nei periodi tutti e due i
+ * versi, uno sotto l'altro: rosso quello che costa, verde quello che rende. */
 function dueVersi(f, entra, esce) {
   const a = f.nodi[entra];
   const b = f.nodi[esce];
+  const rete = entra === "comprata";
   if (f.unita === "W") {
-    const soglia = entra === "comprata" ? 50 : 30;
-    if ((a ?? 0) > soglia)
-      return `<span class="oc-n-val"><i>▼</i> ${numeroEUnita(potenzaInParole(a))}</span>`;
-    if ((b ?? 0) > soglia)
-      return `<span class="oc-n-val"><i>▲</i> ${numeroEUnita(potenzaInParole(b))}</span>`;
-    return `<span class="oc-n-val">${a == null && b == null ? "—" : numeroEUnita("0 W")}</span>`;
+    const soglia = rete ? 50 : 30;
+    let scritta = a == null && b == null ? "—" : "0 W";
+    if ((a ?? 0) > soglia) scritta = `${rete ? "" : "▼ "}${potenzaInParole(a)}`;
+    else if ((b ?? 0) > soglia) scritta = `${rete ? "-" : "▲ "}${potenzaInParole(b)}`;
+    return `<span class="oc-n-val">${esc(scritta)}</span>`;
   }
-  const n = (v) => (v == null ? manca(f) : numero(v, 1));
-  return `<span class="oc-n-val oc-n-doppio"><b><i>▼</i> ${esc(n(a))}</b><b><i>▲</i> ${esc(n(b))}</b><small>kWh</small></span>`;
+  const n = (v) => (v == null ? manca(f) : numero(v, Math.abs(v) >= 1000 ? 0 : 1));
+  const [giu, su] = rete ? ["costa", "rende"] : ["rende", "costa"];
+  return `<span class="oc-n-val oc-n-doppio"><b data-verso="${giu}">↓ ${esc(n(a))} kWh</b><b data-verso="${su}">↑ ${esc(n(b))} kWh</b></span>`;
 }
 
-/* Dove stanno i quattro cerchi sul palco, in millesimi: gli stessi numeri
- * fanno le percentuali dei cerchi (nel foglio) e i binari che li legano. */
+/* I binari fra i quattro cerchi, con le stesse strade del flusso della
+ * plancia principale: uno per lo schermo largo e uno per quello stretto. La
+ * larghezza e' in millesimi del palco, l'altezza in punti (il palco e' alto
+ * quanto dice ALTO_DEL_PALCO); i colori sono quelli delle sue linee. */
+const ALTO_DEL_PALCO = 380;
 const BINARI = Object.freeze({
-  "sole-casa": ["#f59e0b", "M 500 180 L 500 770"],
-  "sole-rete": ["#f59e0b", "M 500 180 Q 190 180 190 460"],
-  "sole-batteria": ["#f59e0b", "M 500 180 Q 810 180 810 460"],
-  "rete-casa": ["#2563eb", "M 190 460 Q 190 770 500 770"],
-  "batteria-casa": ["#15803d", "M 810 460 Q 810 770 500 770"],
+  "sole-casa": ["#ff9f0a", "M 500 138 L 500 219", "M 500 72 L 500 295"],
+  "sole-rete": ["#ff9f0a", "M 442 86 Q 250 86 250 132", "M 450 72 Q 200 72 200 166"],
+  "sole-batteria": ["#ff9f0a", "M 558 86 Q 750 86 750 132", "M 550 72 Q 800 72 800 166"],
+  "rete-casa": ["#2563eb", "M 307 185 Q 500 185 500 219", "M 200 166 Q 500 166 500 295"],
+  "batteria-casa": ["#14b8a6", "M 693 185 Q 500 185 500 219", "M 800 166 Q 500 166 500 295"],
 });
 
 function flussoMarkup(f) {
@@ -749,7 +750,8 @@ function flussoMarkup(f) {
     casa: l.soleCasa || l.reteCasa || l.batteriaCasa,
   };
   /* L'arco dell'anello: quanto pesa il numero di quel cerchio rispetto al più
-   * grande dei quattro. La batteria, se dice quanto è carica, dice quello. */
+   * grande dei quattro, con un filo visibile se c'è qualcosa. La batteria, se
+   * dice quanto è carica, dice quello. */
   const peso = {
     solare: nodi.solare ?? 0,
     rete: Math.max(nodi.comprata ?? 0, nodi.venduta ?? 0),
@@ -760,30 +762,31 @@ function flussoMarkup(f) {
   const arco = (chi) => {
     if (chi === "batteria" && f.soc != null) return Math.max(0, Math.min(100, Math.round(f.soc)));
     if (!(massimo > 0) || !(peso[chi] > 0)) return 0;
-    return Math.max(6, Math.round((peso[chi] / massimo) * 100));
+    return Math.max(4, Math.round((peso[chi] / massimo) * 100));
   };
-  const binari = Object.entries(BINARI)
-    .map(
-      ([id, [colore, d]]) =>
-        `<path class="oc-binario" style="--c:${colore}" d="${d}"/><path class="oc-linea" data-linea="${id}" data-acceso="${acceso[id]}" style="--c:${colore}" d="${d}"/>`,
-    )
-    .join("");
+  /* Sotto ogni scia il suo binario tenue; la strada e' lunga cento
+   * (pathLength), cosi' la scia e' un settimo della strada, qualunque sia. */
+  const binari = (quale) =>
+    Object.entries(BINARI)
+      .map(
+        ([id, strade]) =>
+          `<path class="oc-binario" data-acceso="${acceso[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/><path class="oc-linea" pathLength="100" data-linea="${id}" data-acceso="${acceso[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/>`,
+      )
+      .join("");
   const nodo = (chi, nome, icona, colore, corpo, extra = "") =>
     `<div class="oc-n" data-nodo="${chi}" data-attivo="${attivo[chi]}" data-doppio="${corpo.includes("oc-n-doppio")}" style="--n:${colore};--arco:${arco(chi)}">
       <span class="oc-n-nome">${esc(nome)}</span><span class="oc-n-ic" aria-hidden="true">${icona}</span>${corpo}${extra}
     </div>`;
+  /* Quanto e' carica la batteria sta sotto i suoi watt, come nella plancia:
+   * solo adesso, nei periodi il cerchio dice i due versi. */
+  const carica =
+    f.unita === "W" && f.soc != null ? `<span class="oc-n-soc">${esc(numero(f.soc))}%</span>` : "";
   return `<div class="oc-palco" data-periodo="${esc(f.periodo)}">
-      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${binari}</svg>
+      <svg class="oc-strade" data-per="largo" viewBox="0 0 1000 ${ALTO_DEL_PALCO}" preserveAspectRatio="none" aria-hidden="true">${binari(1)}</svg>
+      <svg class="oc-strade" data-per="stretto" viewBox="0 0 1000 ${ALTO_DEL_PALCO}" preserveAspectRatio="none" aria-hidden="true">${binari(2)}</svg>
       ${nodo("solare", t("Solare", "Solar"), "☀️", "#f59e0b", valoreMarkup(valoreDelNodo(nodi.solare, f)))}
       ${nodo("rete", t("Rete", "Grid"), "⚡", "#1e40af", dueVersi(f, "comprata", "venduta"))}
-      ${nodo(
-        "batteria",
-        t("Batteria", "Battery"),
-        "🔋",
-        "#15803d",
-        dueVersi(f, "carica", "scarica"),
-        f.soc != null ? `<span class="oc-n-soc">${esc(numero(f.soc))}%</span>` : "",
-      )}
+      ${nodo("batteria", t("Batteria", "Battery"), "🔋", "#15803d", dueVersi(f, "carica", "scarica"), carica)}
       ${nodo("casa", t("Casa", "Home"), "🏠", "#3b82f6", valoreMarkup(valoreDelNodo(nodi.casa, f)))}
     </div>`;
 }
@@ -826,7 +829,7 @@ function telecameraFinestra(occhio) {
       c.nome || c.entity,
     )}`,
     `<div class="oc-video" data-oc-video="${esc(c.entity)}"></div>`,
-    { larga: true },
+    { larga: true, video: true },
   );
 }
 
@@ -1671,10 +1674,11 @@ function installaLoStile() {
       30%{box-shadow:var(--oc-ombra),0 0 0 16px transparent;transform:scale(1.04)}100%{transform:scale(1)}}
     ${P} .oc-vuoto{margin:0;padding:28px 12px;text-align:center;font-size:13px;font-weight:800;color:var(--oc-fioco)}
 
-    ${P} .oc-velo{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;
+    ${P} .oc-velo{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+      padding:var(--oc-velo-su) 20px var(--oc-velo-giu);
       background:rgba(15,23,42,.65);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:oc-entra .35s cubic-bezier(.4,0,.2,1)}
     @keyframes oc-entra{from{opacity:0}to{opacity:1}}
-    ${P} .oc-finestra{display:flex;flex-direction:column;width:100%;max-width:520px;max-height:86vh;overflow:hidden;border-radius:28px;
+    ${P} .oc-finestra{display:flex;flex-direction:column;width:100%;max-width:520px;max-height:min(86vh,calc(var(--oc-vh) - var(--oc-velo-su) - var(--oc-velo-giu)));overflow:hidden;border-radius:28px;
       background:var(--oc-card);box-shadow:0 30px 80px rgba(0,0,0,.4);animation:oc-sale .45s cubic-bezier(.16,1,.3,1)}
     ${P} .oc-finestra.oc-larga{max-width:900px}
     @keyframes oc-sale{0%{transform:translateY(24px) scale(.94);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
@@ -1711,47 +1715,73 @@ function installaLoStile() {
       transition:background .25s,color .25s,box-shadow .25s}
     ${P} .oc-linguette-flusso button i{font-style:normal}
     ${P} .oc-linguette-flusso button[aria-pressed="true"]{color:var(--oc-testo);background:var(--oc-card);box-shadow:0 2px 8px rgba(15,23,42,.14)}
-    /* Il flusso, con la struttura di quello della plancia principale: i
-     * quattro cerchi ai loro posti, i binari sottili, il tratto che corre dove
-     * passa energia. \`--dn\` e' il diametro dei cerchi, misurato sul palco:
-     * poco piu' di un quarto della larghezza, mai piu' di un quarto
-     * dell'altezza. Dove il browser non sa misurare sul contenitore resta la
-     * misura fissa. */
-    ${P} .oc-palco{--dn:118px;position:relative;width:100%;max-width:640px;height:clamp(360px,58vh,520px);margin:0 auto;border-radius:28px;overflow:hidden;
-      background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,#f59e0b 7%,var(--oc-card)) 0%,var(--oc-card) 62%);border:1px solid var(--oc-bordo)}
-    @supports (width:1cqw){${P} .oc-palco{container-type:size;--dn:min(30cqw,26cqh,150px)}}
-    ${P} .oc-palco>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    ${P} .oc-binario{fill:none;stroke:color-mix(in srgb,var(--c) 28%,var(--oc-bordo));stroke-width:2;vector-effect:non-scaling-stroke}
-    ${P} .oc-linea{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round;stroke-dasharray:16 104;vector-effect:non-scaling-stroke;opacity:0;
-      transition:opacity .4s ease}
-    ${P} .oc-linea[data-acceso="true"]{opacity:1;animation:oc-scorre 1.5s linear infinite}
-    @keyframes oc-scorre{to{stroke-dashoffset:-120}}
-    ${P} .oc-n{--n:#64748b;--arco:0;--d:var(--dn);position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-      gap:.12em;width:var(--d);height:var(--d);font-size:calc(var(--d) * .1);transform:translate(-50%,-50%);border-radius:50%;text-align:center;
-      background:radial-gradient(closest-side,var(--oc-card) calc(100% - .72em),transparent calc(100% - .64em)),
-        conic-gradient(var(--n) calc(var(--arco) * 1%),color-mix(in srgb,var(--n) 22%,var(--oc-card)) 0);
-      box-shadow:0 .5em 1.3em rgba(15,23,42,.10);transition:box-shadow .5s ease}
-    ${P} .oc-n[data-attivo="true"]{box-shadow:0 .6em 1.9em color-mix(in srgb,var(--n) 40%,transparent)}
-    ${P} .oc-n[data-nodo="solare"]{left:50%;top:18%}
-    ${P} .oc-n[data-nodo="rete"]{left:19%;top:46%}
-    ${P} .oc-n[data-nodo="batteria"]{left:81%;top:46%}
-    ${P} .oc-n[data-nodo="casa"]{--d:calc(var(--dn) * 1.16);left:50%;top:77%}
-    ${P} .oc-n-nome{font-size:.98em;font-weight:800;letter-spacing:.09em;line-height:1;text-transform:uppercase;color:var(--oc-fioco)}
-    ${P} .oc-n-ic{font-size:2.3em;line-height:1.05}
-    ${P} .oc-n[data-doppio="true"] .oc-n-ic{font-size:1.7em}
-    ${P} .oc-n-val{font-family:'Oswald',system-ui,sans-serif;font-size:1.62em;font-weight:700;line-height:1.08;color:var(--oc-testo);white-space:nowrap;
-      font-variant-numeric:tabular-nums}
-    ${P} .oc-n-val i{display:inline-block;font-style:normal;font-size:.62em;transform:translateY(-.12em)}
-    ${P} .oc-n-val>small{font-size:.6em;font-weight:700;letter-spacing:.02em}
-    ${P} .oc-n[data-nodo="casa"] .oc-n-val{font-size:1.8em}
-    ${P} .oc-n-val[data-lungo="true"]{font-size:1.34em}
-    ${P} .oc-n[data-nodo="casa"] .oc-n-val[data-lungo="true"]{font-size:1.5em}
-    ${P} .oc-n-doppio,${P} .oc-n[data-nodo="casa"] .oc-n-doppio{display:flex;flex-direction:column;align-items:center;font-size:1.4em;line-height:1.1}
-    ${P} .oc-n-doppio b{font-weight:700}
-    ${P} .oc-n-doppio small{font-family:'Inter',system-ui,sans-serif;font-size:.56em;font-weight:800;letter-spacing:.06em;color:var(--oc-fioco)}
-    /* Quanto e' carica la batteria: una pastiglia sull'anello, in basso. */
-    ${P} .oc-n-soc{position:absolute;left:50%;bottom:-.75em;transform:translateX(-50%);padding:.2em .7em;border-radius:999px;font-size:1.05em;font-weight:800;
-      line-height:1.25;color:#fff;background:var(--n);box-shadow:0 .2em .6em color-mix(in srgb,var(--n) 40%,transparent);font-variant-numeric:tabular-nums}
+    /* Il flusso, uguale a quello della plancia principale.
+     *
+     * «Graficamente non e' uguale alla plancia principale, deve essere
+     * uguale.» Le stesse misure, prese sulla plancia: la carta bianca col
+     * bordo sottile; i cerchi di carta con l'anello intorno che si riempie
+     * quanto pesa il numero, e l'alone del loro colore quando ci passa
+     * energia; il nome piccolo in maiuscolo, il disegno, il numero in Oswald
+     * con l'unita' della stessa misura; le linee solo dove passa energia, col
+     * binario tenue e la scia che corre. Il Solare in alto, la Rete e la
+     * Batteria ai lati, la Casa sotto al centro, sulle stesse strade. */
+    ${P} .oc-palco{position:relative;width:100%;height:380px;margin:0 auto;border-radius:16px;overflow:hidden;
+      background:var(--oc-card);border:1px solid var(--oc-bordo);box-shadow:0 1px 2px rgba(15,23,42,.05)}
+    ${P} .oc-strade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    ${P} .oc-strade[data-per="stretto"]{display:none}
+    ${P} .oc-binario{fill:none;stroke:var(--c);stroke-opacity:.2;stroke-width:3px;stroke-linecap:round}
+    ${P} .oc-linea{fill:none;stroke:var(--c);stroke-width:4.5px;stroke-linecap:round;stroke-dasharray:14 86;
+      filter:drop-shadow(0 0 5px var(--c));animation:oc-scorre 1.6s linear infinite}
+    ${P} .oc-binario[data-acceso="false"],${P} .oc-linea[data-acceso="false"]{display:none}
+    @keyframes oc-scorre{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+    ${P} .oc-n{--n:#64748b;--arco:0;position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      width:140px;height:140px;padding:5px;transform:translate(-50%,-50%);border-radius:50%;text-align:center;
+      background:var(--oc-card);border:1px solid var(--oc-bordo);box-shadow:0 4px 14px rgba(15,23,42,.08);
+      transition:transform .3s ease,box-shadow .3s ease}
+    ${P} .oc-n::before{content:"";position:absolute;inset:-7px;z-index:-1;border-radius:50%;pointer-events:none;
+      background:conic-gradient(var(--n) calc(var(--arco) * 1%),color-mix(in srgb,var(--n) 16%,transparent) 0);
+      -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));
+      mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));transition:background .4s ease}
+    ${P} .oc-n[data-attivo="true"]{transform:translate(-50%,-50%) scale(1.07);
+      box-shadow:0 4px 14px rgba(15,23,42,.08),0 0 22px color-mix(in srgb,var(--n) 30%,transparent)}
+    ${P} .oc-n[data-nodo="solare"]{left:50%;top:86px}
+    ${P} .oc-n[data-nodo="rete"]{left:25%;top:185px}
+    ${P} .oc-n[data-nodo="batteria"]{left:75%;top:185px}
+    ${P} .oc-n[data-nodo="casa"]{left:50%;top:279px;width:145px;height:145px}
+    /* (Il maiuscolo e la spaziatura col punto esclamativo: il nuovo aspetto li
+     * toglie a tutto quello che non e' il flusso della plancia, e questo lo e'.) */
+    ${P} .oc-n-nome{width:90%;font-size:9.5px;font-weight:800;letter-spacing:-.2px!important;line-height:1.1;text-transform:uppercase!important;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis;color:var(--oc-fioco)}
+    ${P} .oc-n-ic{margin:1px 0;font-size:21px;line-height:1.25}
+    ${P} .oc-n-val{margin-top:2px;font-family:'DM Oswald','Oswald',sans-serif;font-size:17px;font-weight:700;line-height:1.1;color:var(--oc-testo);
+      white-space:nowrap;font-variant-numeric:tabular-nums}
+    ${P} .oc-palco:not([data-periodo="adesso"]) .oc-n-val{font-size:16px;letter-spacing:-.5px!important}
+    ${P} .oc-palco:not([data-periodo="adesso"]) .oc-n-val[data-lungo="true"]{font-size:15px}
+    ${P} .oc-palco .oc-n .oc-n-val.oc-n-doppio{display:flex;flex-direction:column;align-items:center;margin-top:1px;font-family:'Inter',system-ui,sans-serif;font-size:11.5px;
+      font-weight:800;line-height:1.15;letter-spacing:-.5px!important}
+    ${P} .oc-n-doppio b{font-weight:800}
+    ${P} .oc-n-doppio b[data-verso="costa"]{color:#e11d48}
+    ${P} .oc-n-doppio b[data-verso="rende"]{color:#10b981}
+    /* Quanto e' carica la batteria: piccolo, sotto i suoi watt. */
+    ${P} .oc-n-soc{font-size:10px;font-weight:800;line-height:1.15;letter-spacing:-.5px!important;color:var(--oc-fioco);font-variant-numeric:tabular-nums}
+    /* Sullo schermo stretto, come nella plancia: i cerchi piu' piccoli, Rete e
+     * Batteria piu' in alto e piu' ai lati, la Casa piu' giu', le strade loro. */
+    @media(max-width:768px){
+      ${P} .oc-strade[data-per="largo"]{display:none}
+      ${P} .oc-strade[data-per="stretto"]{display:block}
+      ${P} .oc-n{width:82px;height:82px;padding:3px}
+      ${P} .oc-n[data-nodo="solare"]{top:72px}
+      ${P} .oc-n[data-nodo="rete"]{left:20%;top:166px}
+      ${P} .oc-n[data-nodo="batteria"]{left:80%;top:166px}
+      ${P} .oc-n[data-nodo="casa"]{top:295px;width:96px;height:96px}
+      ${P} .oc-n-nome{font-size:8px}
+      ${P} .oc-n-ic{font-size:18px}
+      ${P} .oc-n-val{font-size:13px}
+      ${P} .oc-palco:not([data-periodo="adesso"]) .oc-n-val{font-size:11px}
+      ${P} .oc-palco:not([data-periodo="adesso"]) .oc-n-val[data-lungo="true"]{font-size:10.5px}
+      ${P} .oc-palco .oc-n .oc-n-val.oc-n-doppio{font-size:10px;line-height:1.1}
+      ${P} .oc-n-soc{font-size:9px}
+    }
     /* La conferma prima di aprire. */
     ${P} .oc-conferma{--oc:#10b981;display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 4px 4px;text-align:center}
     ${P} .oc-conferma-ic{display:grid;place-items:center;width:84px;height:84px;border-radius:28px;
@@ -1796,6 +1826,46 @@ function installaLoStile() {
     ${P} .oc-cam-giu i{color:#06b6d4}
     @keyframes oc-rec{50%{opacity:.5}}
     ${P} .oc-video{min-height:200px}
+    /* «Anche il popup video non si adatta perfettamente allo schermo.» La
+     * finestra era larga quanto lo schermo e il video, che e' alto nove
+     * sedicesimi della larghezza, finiva piu' alto del posto che c'era: il
+     * fondo dell'immagine e il tasto «Schermo intero» restavano fuori, da
+     * andare a cercare scorrendo. Adesso la larghezza si fa sull'altezza che
+     * c'e' davvero — lo schermo meno le fasce del telefono, meno la testata
+     * e il tasto — e il video ci sta tutto, grande quanto si puo'. */
+    ${P} .oc-finestra.oc-del-video{--oc-alto:calc(var(--oc-vh) - var(--oc-velo-su) - var(--oc-velo-giu));--oc-sotto:200px;max-height:var(--oc-alto);
+      max-width:min(1280px,max(240px,calc((var(--oc-alto) - var(--oc-sotto))*16/9 + 28px)))}
+    /* Quando il video non parte da solo (l'anteprima a scatti) sotto ci sono
+     * due tasti e una riga di spiegazione: i tasti stanno uno accanto
+     * all'altro, cosi' il posto in piu' da lasciare e' solo quello della riga. */
+    ${P} .oc-finestra.oc-del-video:has(.cam-audio-btn){--oc-sotto:244px}
+    ${P} .oc-del-video .cam-popup-body{--oc-g:15px;--oc-t:50px;gap:var(--oc-g)}
+    ${P} .oc-del-video .cam-popup-body:has(>.cam-audio-btn)>:is(.cam-fs-btn,.cam-audio-btn){box-sizing:border-box;width:calc(50% - 6px);height:var(--oc-t);
+      margin-top:0;padding:0 8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${P} .oc-del-video .cam-popup-body:has(>.cam-audio-btn)>.cam-fs-btn{align-self:flex-start}
+    ${P} .oc-del-video .cam-popup-body:has(>.cam-audio-btn)>.cam-audio-btn{align-self:flex-end;margin-top:calc(0px - var(--oc-t) - var(--oc-g))}
+    /* Un telefono sdraiato e' basso: la testata e i margini si stringono, e
+     * quello che avanza va al video. */
+    @media(max-height:480px){
+      ${P} .oc-del-video .oc-finestra-testa{padding:8px 14px}
+      ${P} .oc-del-video .oc-finestra-corpo{padding:8px 10px 10px}
+      ${P} .oc-finestra.oc-del-video{--oc-sotto:158px;max-width:min(1280px,max(240px,calc((var(--oc-alto) - var(--oc-sotto))*16/9 + 20px)))}
+      ${P} .oc-finestra.oc-del-video:has(.cam-audio-btn){--oc-sotto:196px}
+      ${P} .oc-del-video .cam-popup-body{--oc-g:8px;--oc-t:40px}
+      ${P} .oc-del-video .cam-fs-btn{margin-top:0;padding:10px}
+      ${P} .oc-del-video .cam-popup-hint{margin-top:0}
+    }
+    /* Il posto del video e' alto quanto il video: su un telefono sdraiato
+     * duecento punti di minimo erano piu' dello schermo che resta. */
+    ${P} .oc-del-video .oc-video{min-height:0}
+    ${P} .oc-del-video .oc-video:empty{aspect-ratio:16/9}
+    /* E comunque vada — un tasto in piu', una riga che va a capo — a cedere e'
+     * la cornice del video, non il fondo della finestra: la cornice si
+     * accorcia e l'immagine ci sta dentro intera, coi tasti sempre in vista. */
+    ${P} .oc-del-video .oc-finestra-corpo{display:flex;flex-direction:column;min-height:0}
+    ${P} .oc-del-video .oc-video,${P} .oc-del-video .cam-popup-body{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
+    ${P} .oc-del-video .cam-popup-body>*{flex:0 0 auto}
+    ${P} .oc-del-video .cam-popup-body>.cam-zoom-container:not(:fullscreen){flex:0 1 auto;min-height:110px;padding-top:0!important;aspect-ratio:16/9}
 
     ${P} .oc-modi{display:flex;flex-direction:column;gap:16px}
     /* Il clima: quanto fa, e quanto si vuole fra un − e un + grandi. */
@@ -1866,14 +1936,13 @@ function installaLoStile() {
     ${P} .oc-modo[data-acceso="true"] .oc-modo-stato{color:#fff;background:var(--oc);border-color:var(--oc)}
     ${P} .oc-modo[data-acceso="true"] .oc-modo-stato::before{background:#fff}
 
-    ${P} .oc-avviso{position:fixed;bottom:30px;left:50%;z-index:3;transform:translateX(-50%) translateY(20px);padding:14px 24px;border-radius:999px;
+    ${P} .oc-avviso{position:fixed;bottom:calc(30px + var(--oc-fondo));left:50%;z-index:3;transform:translateX(-50%) translateY(20px);padding:14px 24px;border-radius:999px;
       font-size:14px;font-weight:800;letter-spacing:.5px;white-space:nowrap;color:#fff;background:#059669;box-shadow:0 12px 32px rgba(0,0,0,.3);
       opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.165,.84,.44,1)}
     ${P} .oc-avviso[data-tipo="male"]{background:#dc2626}
     ${P} .oc-avviso.visto{opacity:1;transform:translateX(-50%) translateY(0)}
 
     /* Chi non sa misurare sul contenitore, sul telefono: cerchi fissi piu' piccoli. */
-    @supports not (width:1cqw){@media(max-width:768px){${P} .oc-palco{--dn:96px}}}
     @media(max-width:420px){${P} .oc-linguette-flusso button i{display:none}}
     @media(max-width:768px){
       ${P} .oc-pagina{padding:12px 12px 80px}
@@ -1906,7 +1975,6 @@ function installaLoStile() {
       ${P} .oc-finestra-testa{padding:16px 18px}
       ${P} .oc-finestra-testa h3{font-size:16px}
       ${P} .oc-finestra-corpo{padding:12px 14px 16px}
-      ${P} .oc-palco{border-radius:22px}
       ${P} .oc-linguette-flusso button{padding:9px 4px;font-size:11px;letter-spacing:.3px}
       ${P} .oc-conferma p{font-size:21px}
       ${P} .oc-conferma-tasti button{min-height:58px;font-size:18px}
@@ -1930,8 +1998,8 @@ function installaLoStile() {
       ${P} .oc-meteo{padding:16px 16px 14px;border-radius:22px}
       ${P} .oc-meteo-segno{font-size:46px}
       ${P} .oc-meteo-gradi>b{font-size:38px}
-      ${P} .oc-velo{align-items:flex-end;padding:0}
-      ${P} .oc-finestra{max-width:100%;max-height:92vh;border-radius:26px 26px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);
+      ${P} .oc-velo{align-items:flex-end;padding:calc(var(--oc-cima) + 10px) 0 0}
+      ${P} .oc-finestra,${P} .oc-finestra.oc-del-video{max-width:100%;max-height:min(92vh,calc(var(--oc-vh) - var(--oc-cima) - 10px));border-radius:26px 26px 0 0;padding-bottom:var(--oc-fondo);
         animation:oc-foglio .38s cubic-bezier(.16,1,.3,1)}
       ${P} .oc-finestra-testa{position:relative;padding-top:24px}
       ${P} .oc-finestra-testa::before{content:"";position:absolute;top:9px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:var(--oc-bordo)}
@@ -1986,7 +2054,26 @@ function installaLoStile() {
      *   · i riquadri si spartiscono l'altezza che avanza;
      *   · su uno schermo sdraiato (tablet, pannello a muro) il meteo sta di
      *     fianco, alto quanto lo schermo, con l'ora grande: e' un cruscotto. */
-    ${P} .oc-pagina{display:flex;flex-direction:column;min-height:100%;padding:16px 16px max(20px,env(safe-area-inset-bottom,0px))}
+    /* Le fasce del telefono. La pagina e' fissa a tutto schermo e non eredita
+     * i margini del corpo: l'orologio e le icone in cima, i tasti in fondo, se
+     * li scansa da sola.
+     *
+     * «Su zfold 8 aperto tutto schermo i dati superiori del telefono vanno
+     * sulla plancia»: la testata cominciava dal bordo del vetro, sotto
+     * l'orologio. «Da smartphone non scrolla e come puoi vedere cancello è
+     * sotto»: l'ultimo riquadro finiva dietro i tasti di Android, e non c'era
+     * altra pagina da scorrere per tirarlo fuori. I due numeri sono quelli
+     * della plancia (navigation-section): dentro una cornice env() risponde
+     * zero, e li misura lei dal documento in cima o glieli scrive l'app. */
+    ${P}{--oc-cima:max(var(--dm-cima-libera,0px),env(safe-area-inset-top,0px));
+      --oc-fondo:max(var(--dm-fondo-di-sistema,0px),env(safe-area-inset-bottom,0px));
+      --oc-velo-su:max(20px,calc(var(--oc-cima) + 10px));--oc-velo-giu:max(20px,calc(var(--oc-fondo) + 10px));--oc-vh:100vh}
+    @supports(height:100dvh){${P}{--oc-vh:100dvh}}
+    /* E chi scorre non passa dietro l'orologio: la fascia resta del colore
+     * della pagina, alta quanto la fascia e non un pixel di piu'. */
+    ${P}::before{content:"";position:sticky;top:0;z-index:1;display:block;height:var(--oc-cima);margin-bottom:calc(-1*var(--oc-cima));
+      background:var(--oc-bg);pointer-events:none}
+    ${P} .oc-pagina{display:flex;flex-direction:column;min-height:100%;padding:calc(16px + var(--oc-cima)) 16px calc(20px + var(--oc-fondo))}
     ${P} .oc-testa{margin-bottom:14px;padding:2px 4px;border:0;border-radius:0;background:none;box-shadow:none;gap:14px}
     ${P} .oc-menu,${P} .oc-config{width:48px;height:48px;border-radius:16px;background:var(--oc-card);border:1px solid var(--oc-bordo);box-shadow:var(--oc-ombra)}
     ${P} .oc-testa-ic{width:48px;height:48px;border-radius:16px}
@@ -2049,7 +2136,7 @@ function installaLoStile() {
       ${P} .oc-riquadri[data-colonne="3"] .oc-riquadro[data-vivi="true"] .oc-riquadro-vivi{grid-template-columns:minmax(0,1fr);font-size:15px}
     }
     @media(max-width:768px){
-      ${P} .oc-pagina{padding:12px 12px max(16px,env(safe-area-inset-bottom,0px))}
+      ${P} .oc-pagina{padding:calc(12px + var(--oc-cima)) 12px calc(16px + var(--oc-fondo))}
       ${P} .oc-testa{padding:2px 2px;gap:10px}
       ${P} .oc-menu,${P} .oc-config,${P} .oc-testa-ic{width:44px;height:44px;border-radius:14px}
       ${P} .oc-testa-stato{flex-direction:column;align-items:flex-end;gap:5px}
@@ -2061,6 +2148,9 @@ function installaLoStile() {
     /* Il telefono: il riquadro dell'energia prende tutta la riga e dice i suoi
      * numeri senza aprire niente. */
     @media(max-width:600px) and (min-height:560px){
+      /* Sul telefono in fondo resta sempre da scorrere: anche dove la fascia
+       * dei tasti non si riesce a misurare, l'ultimo riquadro sale sopra. */
+      ${P} .oc-pagina{padding-bottom:max(72px,calc(16px + var(--oc-fondo)))}
       ${P} .oc-riquadri{grid-auto-flow:dense}
       ${P} .oc-riquadro:is([data-vivi="true"],[data-coda="true"]){--ic:56px;grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;
         min-height:0;padding:16px}
@@ -2083,7 +2173,7 @@ function installaLoStile() {
      * schermo; a destra i riquadri, che si spartiscono tutto il resto. */
     @media(min-width:900px) and (min-height:480px) and (min-aspect-ratio:5/4){
       ${P} .oc-pagina{display:grid;grid-template-columns:minmax(min(300px,100%),34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px;
-        max-width:none;padding:16px 22px 22px}
+        max-width:none;padding:calc(16px + var(--oc-cima)) 22px calc(22px + var(--oc-fondo))}
       ${P} .oc-pagina[data-meteo="false"]{grid-template-columns:minmax(0,1fr)}
       ${P} .oc-testa{grid-column:1/-1}
       ${P} .oc-titolo{display:none}

@@ -281,14 +281,12 @@ for (const tema of ["light", "dark"]) {
     await expect(tela.locator('.oc-riquadro[data-tipo="energia"]')).toContainText("3,42 kW");
     await tela.locator('.oc-riquadro[data-tipo="energia"]').click();
     await expect(tela.locator('.oc-n[data-nodo="solare"]')).toContainText("3,42 kW");
-    await expect(tela.locator('.oc-linea[data-linea="sole-rete"]')).toHaveAttribute(
-      "data-acceso",
-      "true",
-    );
-    await expect(tela.locator('.oc-linea[data-linea="sole-batteria"]')).toHaveAttribute(
-      "data-acceso",
-      "true",
-    );
+    await expect(
+      tela.locator('.oc-strade:visible .oc-linea[data-linea="sole-rete"]'),
+    ).toHaveAttribute("data-acceso", "true");
+    await expect(
+      tela.locator('.oc-strade:visible .oc-linea[data-linea="sole-batteria"]'),
+    ).toHaveAttribute("data-acceso", "true");
     await expect(tela.locator(".oc-n-soc")).toHaveText("78%");
     await scatta(page, testInfo, `occhio-energia-adesso-${tema}`);
     await tela.locator('[data-oc-periodo="giorno"]').click();
@@ -701,3 +699,67 @@ test("la telecamera dal vivo si chiude: la ✕, la freccia indietro, l'Esc", asy
   await tela.locator('.oc-finestra [data-oc="chiudi"]').first().click();
   await expect(tela.locator(".oc-finestra")).toHaveCount(0, { timeout: 10_000 });
 });
+
+/* «Anche il popup video non si adatta perfettamente allo schermo»: sul Fold
+ * aperto la finestra era larga quanto lo schermo e il video, alto nove
+ * sedicesimi della larghezza, usciva dal fondo insieme al tasto «Schermo
+ * intero». La finestra si fa sull'altezza che c'e': il video ci sta tutto. */
+for (const [nome, largo, alto] of [
+  ["pieghevole aperto", 904, 640],
+  ["tablet piccolo", 768, 540],
+  ["tablet sdraiato", 1280, 800],
+  ["telefono sdraiato", 844, 390],
+  ["telefono in piedi", 390, 844],
+]) {
+  test(`il video di una telecamera sta tutto nello schermo: ${nome}`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "le misure le sceglie la prova");
+    await page.setViewportSize({ width: largo, height: alto });
+    await boot(page, testInfo);
+    const tela = page.locator("#dm-occhio");
+    /* l'orologio del telefono in cima, come dentro l'app */
+    await page.evaluate(() => document.documentElement.style.setProperty("--gdahome-alto", "30px"));
+    /* si misura la finestra ferma, non mentre sale */
+    await page.addStyleTag({ content: "#dm-occhio .oc-finestra{animation:none!important}" });
+    await tela.locator('.oc-riquadro[data-tipo="telecamere"]').click();
+    await expect(tela.locator(".oc-cam").first()).toBeVisible({ timeout: 10_000 });
+    await tela.locator(".oc-cam").first().click();
+    const posto = tela.locator("[data-oc-video]");
+    await expect(posto).toHaveCount(1, { timeout: 10_000 });
+    /* Si misura con quello che il motore delle telecamere ci mette davvero:
+     * la cornice 16:9 e, sotto, il tasto dello schermo intero; quando il
+     * video non parte da solo anche «Attiva audio» e una riga di spiegazione. */
+    await expect(posto.locator(".cam-zoom-container")).toHaveCount(1, { timeout: 15_000 });
+    await expect(posto.locator(".cam-fs-btn")).toBeVisible({ timeout: 15_000 });
+    const m = await tela.evaluate((nodo) => {
+      const r = (sel) => nodo.querySelector(sel).getBoundingClientRect();
+      const corpo = nodo.querySelector(".oc-finestra-corpo");
+      const sotto = [...nodo.querySelectorAll(".cam-popup-body > *")].map((el) =>
+        el.getBoundingClientRect(),
+      );
+      return {
+        finestra: r(".oc-finestra"),
+        video: r(".cam-zoom-container"),
+        tasto: r(".cam-fs-btn"),
+        ultimo: Math.max(...sotto.map((q) => q.bottom)),
+        scorre: corpo.scrollHeight - corpo.clientHeight,
+      };
+    });
+    /* niente da scorrere per vedere il fondo dell'immagine o il tasto */
+    expect(m.scorre).toBeLessThanOrEqual(1);
+    expect(m.finestra.top).toBeGreaterThanOrEqual(30);
+    expect(m.finestra.bottom).toBeLessThanOrEqual(alto);
+    expect(m.tasto.bottom).toBeLessThanOrEqual(m.finestra.bottom);
+    /* tutto quello che sta sotto il video e' dentro la finestra */
+    expect(m.ultimo).toBeLessThanOrEqual(m.finestra.bottom);
+    expect(m.video.bottom).toBeLessThan(m.tasto.top);
+    /* e il video resta in sedici noni (o poco piu' largo: l'immagine ci sta
+     * dentro intera), grande quanto lo schermo permette */
+    const forma = m.video.width / m.video.height;
+    expect(forma).toBeGreaterThan(16 / 9 - 0.02);
+    expect(forma).toBeLessThan(alto < 480 ? 2.6 : 16 / 9 + 0.12);
+    if (largo >= 700 && alto >= 500) expect(m.video.height).toBeGreaterThan(alto * 0.4);
+    await scatta(page, testInfo, `video-${largo}x${alto}`);
+  });
+}

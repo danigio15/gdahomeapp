@@ -8793,7 +8793,6 @@ export default Object.freeze({
   "${n} times": "${n} keer",
   "1 restart": "1 herstart",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Na ${attesa} min zonder internet zet het huis het netwerk uit en aan, en zet het de modem weer aan tot die aan is.",
-  "Also restarted": "Ook herstart",
   "Choose the modem plug: without it, the home cannot restart the network.": "Kies de stekker van de modem: zonder die kan het huis het netwerk niet herstarten.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Kies eerst hierboven de parameter “Internet”: die vertelt het huis wanneer internet weg is. Een binaire sensor van de Ping-integratie werkt het best.",
   "If internet drops": "Als internet wegvalt",
@@ -8858,4 +8857,5 @@ export default Object.freeze({
   "Add device": "Apparaat toevoegen",
   "At most ${DISPOSITIVI_MAX} devices.": "Hoogstens ${DISPOSITIVI_MAX} apparaten.",
   "Device to restart": "Apparaat om te herstarten",
+  "Gets pressed": "Wordt ingedrukt",
 });

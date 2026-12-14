@@ -8760,7 +8760,6 @@ export default Object.freeze({
   "${n} times": "${n} kez",
   "1 restart": "1 yeniden başlatma",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "${attesa} dakika internetsiz kalınca ev ağı kapatıp açar ve modem açılana kadar onu yeniden açar.",
-  "Also restarted": "Bunlar da yeniden başlatılır",
   "Choose the modem plug: without it, the home cannot restart the network.": "Modem prizini seç: o olmadan ev ağı yeniden başlatamaz.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Önce yukarıdaki “İnternet” parametresini seç: internetin ne zaman kesildiğini eve o söyler. En iyisi Ping entegrasyonunun ikili sensörüdür.",
   "If internet drops": "İnternet kesilirse",
@@ -8825,4 +8824,5 @@ export default Object.freeze({
   "Add device": "Cihaz ekle",
   "At most ${DISPOSITIVI_MAX} devices.": "En fazla ${DISPOSITIVI_MAX} cihaz.",
   "Device to restart": "Yeniden başlatılacak cihaz",
+  "Gets pressed": "Basılır",
 });

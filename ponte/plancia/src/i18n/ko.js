@@ -8729,7 +8729,6 @@ export default Object.freeze({
   "${n} times": "${n}회",
   "1 restart": "재시작 1회",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "인터넷이 ${attesa}분 동안 끊기면 홈이 네트워크를 껐다 켜고, 모뎀이 켜질 때까지 다시 켭니다.",
-  "Also restarted": "함께 재시작",
   "Choose the modem plug: without it, the home cannot restart the network.": "모뎀 플러그를 선택하세요: 없으면 홈이 네트워크를 재시작할 수 없습니다.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "먼저 위의 “인터넷” 매개변수를 선택하세요: 인터넷이 끊긴 때를 홈에 알려 줍니다. Ping 통합의 바이너리 센서가 가장 좋습니다.",
   "If internet drops": "인터넷이 끊기면",
@@ -8794,4 +8793,5 @@ export default Object.freeze({
   "Add device": "기기 추가",
   "At most ${DISPOSITIVI_MAX} devices.": "기기는 최대 ${DISPOSITIVI_MAX}대까지입니다.",
   "Device to restart": "다시 시작할 기기",
+  "Gets pressed": "눌립니다",
 });

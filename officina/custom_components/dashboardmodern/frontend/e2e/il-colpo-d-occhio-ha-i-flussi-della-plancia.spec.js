@@ -326,8 +326,11 @@ for (const tema of ["light", "dark"]) {
     }
     expect(m.vuotoMinimo).toBeGreaterThan(18);
 
-    /* I binari ci sono tutti; dove passa energia il tratto corre. */
-    await expect(tela.locator(".oc-binario")).toHaveCount(5);
+    /* Le strade ci sono tutte, ma si vedono solo dove passa energia: il
+     * binario tenue e, sopra, la scia che corre. Come nella plancia. */
+    const strade = tela.locator(".oc-strade:visible");
+    await expect(strade).toHaveCount(1);
+    await expect(strade.locator(".oc-binario")).toHaveCount(5);
     for (const [linea, acceso] of [
       ["sole-casa", "true"],
       ["sole-rete", "true"],
@@ -335,12 +338,70 @@ for (const tema of ["light", "dark"]) {
       ["rete-casa", "false"],
       ["batteria-casa", "false"],
     ]) {
-      const tratto = tela.locator(`.oc-linea[data-linea="${linea}"]`);
+      const tratto = strade.locator(`.oc-linea[data-linea="${linea}"]`);
       await expect(tratto).toHaveAttribute("data-acceso", acceso);
-      expect(await tratto.evaluate((el) => getComputedStyle(el).animationName)).toBe(
-        acceso === "true" ? "oc-scorre" : "none",
-      );
+      const come = await tratto.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const binario = getComputedStyle(el.previousElementSibling);
+        return {
+          si: cs.display !== "none",
+          corre: cs.animationName,
+          quanto: cs.animationDuration,
+          tratteggio: cs.strokeDasharray.replace(/px/g, "").replace(/,\s*/g, " "),
+          spessore: cs.strokeWidth,
+          lunga: el.getAttribute("pathLength"),
+          binario: binario.display !== "none",
+          tenue: binario.strokeOpacity,
+        };
+      });
+      expect(come.si, `${linea} si vede`).toBe(acceso === "true");
+      expect(come.binario, `il binario di ${linea}`).toBe(acceso === "true");
+      if (acceso !== "true") continue;
+      /* Le misure della scia della plancia principale. */
+      expect(come).toMatchObject({
+        corre: "oc-scorre",
+        quanto: "1.6s",
+        tratteggio: "14 86",
+        spessore: "4.5px",
+        lunga: "100",
+        tenue: "0.2",
+      });
     }
+    /* I cerchi sono quelli della plancia: la carta col bordo sottile, l'anello
+     * intorno, il nome piccolo in maiuscolo, il numero in Oswald con l'unita'
+     * della stessa misura. */
+    const telefono = testInfo.project.name === "mobile";
+    const cerchio = await tela.locator('.oc-n[data-nodo="solare"]').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const anello = getComputedStyle(el, "::before");
+      const nome = getComputedStyle(el.querySelector(".oc-n-nome"));
+      const valore = getComputedStyle(el.querySelector(".oc-n-val"));
+      return {
+        lato: el.offsetWidth,
+        bordo: cs.borderTopWidth,
+        anello: anello.top,
+        nome: [nome.fontSize, nome.fontWeight, nome.textTransform],
+        valore: [valore.fontSize, valore.fontWeight],
+        carattere: valore.fontFamily,
+        figli: el.querySelector(".oc-n-val").children.length,
+      };
+    });
+    expect(cerchio).toMatchObject({
+      lato: telefono ? 82 : 140,
+      bordo: "1px",
+      anello: "-7px",
+      nome: [telefono ? "8px" : "9.5px", "800", "uppercase"],
+      valore: [telefono ? "13px" : "17px", "700"],
+      figli: 0,
+    });
+    expect(cerchio.carattere).toContain("Oswald");
+    expect(await tela.locator('.oc-n[data-nodo="casa"]').evaluate((el) => el.offsetWidth)).toBe(
+      telefono ? 96 : 145,
+    );
+    /* La rete che vende si scrive col meno, la batteria che si carica con la
+     * freccia in giu': come nel flusso della plancia. */
+    await expect(tela.locator('.oc-n[data-nodo="rete"] .oc-n-val')).toHaveText("-1,54 kW");
+    await expect(tela.locator('.oc-n[data-nodo="batteria"] .oc-n-val')).toHaveText("▼ 700 W");
     /* L'arco della batteria dice quanto è carica. */
     await expect(tela.locator(".oc-n-soc")).toHaveText("78%");
     expect(
@@ -356,6 +417,10 @@ for (const tema of ["light", "dark"]) {
         ...new Set(tasti.map((b) => Math.round(b.getBoundingClientRect().top))),
       ]);
     expect(righe).toHaveLength(1);
+    /* nella foto la scia a meta' strada, non ferma alla partenza */
+    await page.addStyleTag({
+      content: "#dm-occhio .oc-linea{animation:none!important;stroke-dashoffset:-45}",
+    });
     await scatta(page, testInfo, `flusso-adesso-${tema}`);
 
     /* «Quando si cambia con il tab fa un refresh il popup.» La finestra è
@@ -379,8 +444,8 @@ for (const tema of ["light", "dark"]) {
       });
     await tela.locator('[data-oc-periodo="giorno"]').click();
     await expect(tela.locator('.oc-n[data-nodo="solare"]')).toContainText("14,8 kWh");
-    await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("▼ 1,2");
-    await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("▲ 4,6");
+    await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("↓ 1,2 kWh");
+    await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("↑ 4,6 kWh");
     await expect(tela.locator('[data-oc-periodo="giorno"]')).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -430,13 +495,12 @@ test("dai contatori totali escono oggi e il mese", async ({ page }, testInfo) =>
   /* in Wh: 3000 chiusi, più 1000 da allora */
   await expect(tela.locator('.oc-n[data-nodo="casa"]')).toContainText("4,0 kWh");
   /* senza statistiche: dalla storia di oggi, 2103,2 − 2101,1 */
-  await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("▼ 2,1");
+  await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("↓ 2,1 kWh");
   /* chi non ha né misura né totale resta un trattino */
-  await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("▲ —");
-  await expect(tela.locator('.oc-linea[data-linea="sole-casa"]')).toHaveAttribute(
-    "data-acceso",
-    "true",
-  );
+  await expect(tela.locator('.oc-n[data-nodo="rete"]')).toContainText("↑ — kWh");
+  await expect(
+    tela.locator('.oc-strade:visible .oc-linea[data-linea="sole-casa"]'),
+  ).toHaveAttribute("data-acceso", "true");
   await scatta(page, testInfo, "totali-giorno");
   await tela.locator('[data-oc-periodo="mese"]').click();
   /* ottobre: 12 + 10 + 5,5, più 1 da allora; settembre non c'entra */
@@ -687,7 +751,9 @@ test("la pagina è tutto lo schermo: niente barra in basso, niente da scorrere",
   });
   expect(misure.scorre).toBeLessThanOrEqual(1);
   expect(Math.max(...misure.fondi)).toBeLessThanOrEqual(schermo.height);
-  expect(misure.fondo).toBeLessThanOrEqual(24);
+  /* (sul telefono in fondo resta sempre da scorrere, per i tasti di sistema:
+   * e' la prova qui sotto) */
+  if (testInfo.project.name !== "mobile") expect(misure.fondo).toBeLessThanOrEqual(24);
   const oraGrande = tela.locator(".oc-meteo-ora b");
   if (testInfo.project.name === "mobile") {
     /* sul telefono l'ora la dice già la testata */
@@ -712,6 +778,71 @@ test("la pagina è tutto lo schermo: niente barra in basso, niente da scorrere",
   /* I minuti li tiene il battito della pagina, senza ridisegnarla. */
   await page.clock.runFor(61_000);
   await expect(oraGrande).toHaveText("12:31");
+});
+
+/* «Su zfold 8 aperto tutto schermo i dati superiori del telefono vanno sulla
+ * plancia.» «Da smartphone non scrolla e come puoi vedere cancello è sotto.»
+ * La pagina è fissa a tutto schermo: l'orologio in cima e i tasti in fondo se
+ * li scansa lei, coi numeri che la plancia misura o che l'app le scrive. */
+test("l'orologio del telefono e i tasti di Android non coprono niente", async ({
+  page,
+}, testInfo) => {
+  await boot(page, testInfo, { config: SEI });
+  await accendiLaCasa(page);
+  const tela = page.locator("#dm-occhio");
+  const schermo = page.viewportSize();
+  const telefono = testInfo.project.name === "mobile";
+  const inFondo = () =>
+    tela.evaluate((nodo) => {
+      nodo.scrollTop = nodo.scrollHeight;
+      return Math.max(
+        ...[...nodo.querySelectorAll(".oc-riquadro")].map((x) => x.getBoundingClientRect().bottom),
+      );
+    });
+  /* Senza nessuna fascia detta: sul telefono in fondo resta lo stesso da
+   * scorrere quanto i tre tasti, l'ultimo riquadro sale sopra. */
+  if (telefono) expect(await inFondo()).toBeLessThanOrEqual(schermo.height - 48);
+  await tela.evaluate((nodo) => (nodo.scrollTop = 0));
+  const primaDellaFascia = (await tela.locator(".oc-testa").boundingBox()).y;
+
+  /* L'app dice la fascia dell'orologio; la plancia misura i tasti. */
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("--gdahome-alto", "36px");
+    document.getElementById("dm-occhio").style.setProperty("--dm-fondo-di-sistema", "48px");
+  });
+  /* (La pagina puo' star ridisegnando la testata proprio adesso: si aspetta
+   * che ci sia, e che sia scesa.) */
+  const doveLaTesta = async () => (await tela.locator(".oc-testa").boundingBox())?.y ?? -1;
+  await expect.poll(async () => Math.round((await doveLaTesta()) - primaDellaFascia)).toBe(36);
+  expect(await doveLaTesta()).toBeGreaterThanOrEqual(36);
+  /* in fondo: l'ultimo riquadro finisce sopra i tasti, sempre */
+  expect(await inFondo()).toBeLessThanOrEqual(schermo.height - 48);
+  /* e chi scorre non passa dietro l'orologio: la fascia resta coperta */
+  const fascia = await tela.evaluate((nodo) => {
+    const stile = getComputedStyle(nodo, "::before");
+    return { alta: parseFloat(stile.height), ferma: stile.position };
+  });
+  expect(fascia).toEqual({ alta: 36, ferma: "sticky" });
+  await scatta(page, testInfo, "fasce-in-fondo");
+  await tela.evaluate((nodo) => (nodo.scrollTop = 0));
+  await scatta(page, testInfo, "fasce-in-cima");
+
+  /* Le finestre: sotto l'orologio, e sopra i tasti. (Ferme: non si misura
+   * un foglio mentre sale.) */
+  await page.addStyleTag({ content: "#dm-occhio .oc-finestra{animation:none!important}" });
+  await tela.locator('.oc-riquadro[data-tipo="energia"]').click();
+  const finestra = tela.locator(".oc-finestra");
+  await expect(finestra).toBeVisible();
+  const m = await finestra.boundingBox();
+  expect(m.y).toBeGreaterThanOrEqual(36);
+  if (telefono) {
+    /* il foglio arriva in fondo, ma quello che porta si ferma sopra i tasti */
+    expect(Math.round(m.y + m.height)).toBe(schermo.height);
+    expect(await finestra.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBe(
+      48,
+    );
+  } else expect(m.y + m.height).toBeLessThanOrEqual(schermo.height - 48);
+  await scatta(page, testInfo, "fasce-finestra");
 });
 
 test("tablet in piedi e sdraiato: i riquadri riempiono lo schermo, accesi si tingono", async ({

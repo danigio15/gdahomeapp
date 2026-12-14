@@ -51,6 +51,10 @@ const STATI = {
   "switch.presa_ripetitore": stato("switch.presa_ripetitore", "on", {
     friendly_name: "Presa ripetitore",
   }),
+  "switch.presa_switch_studio": stato("switch.presa_switch_studio", "off", {
+    friendly_name: "Presa switch studio",
+  }),
+  "switch.presa_nas": stato("switch.presa_nas", "unavailable", { friendly_name: "Presa NAS" }),
   "button.router_riavvia": stato("button.router_riavvia", "unknown", {
     friendly_name: "Router · Riavvia",
   }),
@@ -204,7 +208,12 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
       JSON.stringify({
         attiva: true,
         modem: "switch.presa_modem",
-        dispositivi: ["switch.presa_ripetitore", "button.router_riavvia"],
+        dispositivi: [
+          "switch.presa_ripetitore",
+          "switch.presa_switch_studio",
+          "switch.presa_nas",
+          "button.router_riavvia",
+        ],
         attesa: 3,
         tentativi: 3,
       }),
@@ -235,8 +244,38 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
   await expect(riquadro).toHaveCount(1, { timeout: 20_000 });
   await expect(riquadro).toContainText(/Internet c'è|Internet is up/);
   await expect(riquadro).toContainText(/tornato dopo 7 min|back after 7 min/);
-  await expect(riquadro).toContainText(/Presa modem/);
-  await expect(riquadro).toContainText(/Presa ripetitore, Router · Riavvia/);
+  /* «Mostrami nella sezione lo stato di tutti i dispositivi inseriti»: una
+   * riga per ognuno, col suo stato scritto. */
+  const riga = (entita) => riquadro.locator(`.dm-ic-riga[data-ic-entita="${entita}"]`);
+  await expect(riquadro.locator(".dm-ic-riga")).toHaveCount(5);
+  for (const [entita, come, nome, detto] of [
+    ["switch.presa_modem", "su", "Presa modem", /Acceso|On/],
+    ["switch.presa_ripetitore", "su", "Presa ripetitore", /Acceso|On/],
+    ["switch.presa_switch_studio", "giu", "Presa switch studio", /Spento|Off/],
+    ["switch.presa_nas", "assente", "Presa NAS", /Non risponde|Not responding/],
+    ["button.router_riavvia", "muto", "Router · Riavvia", /Si preme|Gets pressed/],
+  ]) {
+    await expect(riga(entita)).toHaveAttribute("data-ic-stato", come);
+    await expect(riga(entita).locator("span")).toHaveText(nome);
+    await expect(riga(entita).locator("i")).toHaveText(detto);
+  }
+  /* E lo stato segue la casa: la presa che si spegne diventa «Spento». */
+  await page.evaluate(() => {
+    const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
+    const nuovo = { ...raw["switch.presa_ripetitore"], state: "off" };
+    raw["switch.presa_ripetitore"] = nuovo;
+    window.__HASS__.states["switch.presa_ripetitore"] = nuovo;
+    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
+  });
+  await expect(riga("switch.presa_ripetitore")).toHaveAttribute("data-ic-stato", "giu");
+  await page.evaluate(() => {
+    const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
+    const nuovo = { ...raw["switch.presa_ripetitore"], state: "on" };
+    raw["switch.presa_ripetitore"] = nuovo;
+    window.__HASS__.states["switch.presa_ripetitore"] = nuovo;
+    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
+  });
+  await expect(riga("switch.presa_ripetitore")).toHaveAttribute("data-ic-stato", "su");
 
   const dove = foto(testInfo, "se-cade-internet-pagina");
   if (dove) {
@@ -257,5 +296,98 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
       path: foto(testInfo, "se-cade-internet-al-lavoro"),
       animations: "disabled",
     });
+  }
+});
+
+/* «Continuo a vedere male i dati dei modem da riavviare»: sul computer la
+ * presa del modem e i dispositivi restavano caselle nude con l'id dentro.
+ * La scheda si ridisegna da sola — arrivano le impostazioni salvate, cambia
+ * il sensore — e a vestirla era solo il giro dei campi d'entita', che passa
+ * quando si tocca qualcosa. Qui si ridisegna senza toccare niente. */
+test("la scheda che si ridisegna da sola resta vestita, senza toccare niente", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  await avvia(page, testInfo);
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      "cd_internet_caduto",
+      JSON.stringify({
+        attiva: true,
+        modem: "switch.presa_modem",
+        dispositivi: [
+          "switch.presa_ripetitore",
+          "switch.presa_switch_studio",
+          "switch.presa_nas",
+          "button.router_riavvia",
+        ],
+      }),
+    );
+  });
+  await page.evaluate(() => window.apriConfigEntita?.());
+  await page.waitForTimeout(600);
+  await page.evaluate(() =>
+    document.querySelector('#editor-modal .ed-tab[data-tab="sez6"]')?.click(),
+  );
+  const scheda = page.locator("#dm-internet-caduto");
+  await expect(scheda).toHaveCount(1, { timeout: 20_000 });
+  const vestita = async () => {
+    await expect(scheda.locator(".dm-slot-chip")).toHaveCount(5);
+    await expect(scheda.locator(".dm-chip-manual")).toHaveCount(5);
+    await expect(scheda.locator(".dm-chip-clear")).toHaveCount(5);
+    /* la casella nuda non si vede: c'e' la riga che dice cosa e' scelto */
+    for (const campo of await scheda.locator('input[data-entity-input="true"]').all())
+      await expect(campo).toBeHidden();
+  };
+  await vestita();
+  /* La casa che cambia le impostazioni da un altro dispositivo: la scheda si
+   * riscrive da capo, e nessuno ha toccato niente. */
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      "cd_internet_caduto",
+      JSON.stringify({
+        attiva: true,
+        modem: "switch.presa_modem",
+        dispositivi: ["switch.presa_ripetitore", "switch.presa_switch_studio", "switch.presa_nas"],
+      }),
+    );
+    const corpo = document.getElementById("ed-body");
+    const sasso = document.createElement("i");
+    corpo.append(sasso);
+    sasso.remove();
+  });
+  await expect(scheda.locator("[data-ic-altro]")).toHaveCount(3);
+  /* subito, nello stesso giro: non «al prossimo tocco» */
+  const nude = await scheda.locator('input[data-entity-input="true"]:not(.dm-chip-raw)').count();
+  expect(nude).toBe(0);
+  await expect(scheda.locator(".dm-slot-chip")).toHaveCount(4);
+
+  const dove = foto(testInfo, "se-cade-internet-campi");
+  if (dove) {
+    await page.evaluate(() => {
+      window.localStorage.setItem(
+        "cd_internet_caduto",
+        JSON.stringify({
+          attiva: true,
+          modem: "switch.presa_modem",
+          dispositivi: [
+            "switch.presa_ripetitore",
+            "switch.presa_switch_studio",
+            "switch.presa_nas",
+            "button.router_riavvia",
+          ],
+        }),
+      );
+      const corpo = document.getElementById("ed-body");
+      const sasso = document.createElement("i");
+      corpo.append(sasso);
+      sasso.remove();
+    });
+    await vestita();
+    /* Con l'orologio fermo della foto la schermata d'avvio non se ne va. */
+    await page.locator("#cd-boot-overlay").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
+    await scheda.locator(".dm-ic-sensore").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: dove, animations: "disabled" });
   }
 });

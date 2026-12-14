@@ -8626,7 +8626,6 @@ export default Object.freeze({
   "${n} times": "${n} 次",
   "1 restart": "重启 1 次",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "断网 ${attesa} 分钟后，家居会关闭再打开网络，并持续打开调制解调器，直到它开启。",
-  "Also restarted": "同时重启",
   "Choose the modem plug: without it, the home cannot restart the network.": "请选择调制解调器插座：没有它，家居无法重启网络。",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "请先选择上方的“互联网”参数：它告诉家居何时断网。最好使用 Ping 集成的二元传感器。",
   "If internet drops": "断网时",
@@ -8691,4 +8690,5 @@ export default Object.freeze({
   "Add device": "添加设备",
   "At most ${DISPOSITIVI_MAX} devices.": "最多 ${DISPOSITIVI_MAX} 台设备。",
   "Device to restart": "要重启的设备",
+  "Gets pressed": "会被按下",
 });
