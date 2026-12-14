@@ -10,7 +10,7 @@ import {
   ilValoreDelSempreAcceso,
   laFilaDelSempreServe,
   stradaAppenaCaduta
-} from "./chunk-4J5E5TBZ.js";
+} from "./chunk-YATMXH3H.js";
 import {
   canonicalReportDevices,
   capacitaDellaTelecamera,
@@ -21,7 +21,7 @@ import {
   stepReporter,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-OMC2AXJL.js";
+} from "./chunk-OVEO7LPT.js";
 import {
   IMPIANTO_SCELTO_KEY,
   getDeviceDisplayName,
