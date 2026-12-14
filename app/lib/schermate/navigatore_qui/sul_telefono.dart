@@ -33,6 +33,7 @@ import '../../vestito/pezzi.dart';
 import '../../vestito/tema.dart';
 import '../comandi_in_auto.dart';
 import 'la_vettura.dart';
+import 'lo_spazio_dei_luoghi.dart';
 
 /// Il portachiavi di gdanav: un altro scomparto da quello della casa.
 ///
@@ -148,6 +149,7 @@ void _seguiLaCasa(Object chi, Collegamento? casa) {
   _filoDellaVettura?.ferma();
   _filoDellaVettura = IlFiloDellaVettura(casa, _vettura, persone: _persone)
     ..avvia();
+  _spazioDeiLuoghi.segui(() => casa.casa, casa.cambiamenti);
   _copiaIlPremium();
   _proponiIComandiQuandoRisponde(casa);
 }
@@ -189,7 +191,12 @@ void _lasciaLaCasa(Object chi) {
   _premiumOspite.value = !licenzeInQuestaApp;
   _filoDellaVettura?.ferma();
   _filoDellaVettura = null;
+  _spazioDeiLuoghi.lascia();
 }
+
+/* I luoghi e le ultime ricerche di gdanav sono della plancia che si guarda
+ * (`lo_spazio_dei_luoghi.dart`): uno per tutta l'app, come il navigatore. */
+final _spazioDeiLuoghi = LoSpazioDeiLuoghi();
 
 /// Chi segue la casa per conto dell'auto, quando la schermata non c'e'.
 const _perLAuto = #auto;
@@ -199,6 +206,11 @@ const _perLAuto = #auto;
 Future<GdanavApp> accendiIlNavigatore() => _acceso ??= () async {
   final app = await _accendi();
   _seguiLArrivo(app);
+  /* Prima di mostrarlo: i luoghi devono gia' essere quelli di questa plancia. */
+  await _spazioDeiLuoghi.acceso(
+    app.luoghi,
+    adesso: (_filoDellaVettura?.collegamento ?? _laCasaDellApp?.call())?.casa,
+  );
   return app;
 }();
 
