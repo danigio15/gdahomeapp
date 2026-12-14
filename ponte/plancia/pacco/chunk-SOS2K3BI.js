@@ -24,7 +24,7 @@ import {
   stradaScelta,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-EFFHBC5E.js";
+} from "./chunk-UEBXV2GD.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
@@ -45,7 +45,7 @@ import {
   runtimeMetrics,
   t,
   writeJsonIfChanged
-} from "./chunk-UOJRWRN7.js";
+} from "./chunk-23PCENTW.js";
 
 // src/core/appliance-program.js
 var clean2 = (value) => String(value ?? "").trim();

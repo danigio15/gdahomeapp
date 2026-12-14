@@ -8801,4 +8801,9 @@ export default Object.freeze({
   "Save camera": "Kamerayı kaydet",
   "Camera saved": "Kamera kaydedildi",
   "boilers on": "kazanlar açık",
+  "After 1 minute": "1 dakika sonra",
+  "After ${minuti} minutes": "${minuti} dakika sonra",
+  "Go back to Home on its own": "Kendiliğinden Home'a dön",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "Ekrana dokunmadan bir sayfada kalırsan pano Home'a döner. Config veya bir pencere, örneğin bir kamera, açıkken bu olmaz. Yalnızca bu cihazda.",
 });

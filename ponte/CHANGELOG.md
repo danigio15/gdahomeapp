@@ -16,6 +16,13 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.6
 
+- **La plancia può tornare alla Home da sola (#654).** In ⚙️ Impostazioni,
+  sotto l'intestazione fissa, c'è «Torna alla Home da sola»: si sceglie dopo
+  quanti minuti senza toccare lo schermo — 1, 2, 5, 10, 15 o 30 — e chi lascia
+  il tablet sulle Luci o sull'Energia lo ritrova sulla Home. Nasce su «Mai» e
+  vale solo sull'apparecchio dove la si accende: il tablet appeso sì, il
+  telefono no. Non succede mentre è aperto il Config o una finestra, per
+  esempio una telecamera, e sul pannello a muro, che ha già il suo riposo.
 - **Energia: l'avviso giallo dello storico non compare più sopra i numeri
   buoni.** Bastava che Home Assistant non rispondesse in tempo a una sola
   delle domande — di solito quella dell'anno — perché l'avviso comparisse

@@ -1801,8 +1801,10 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // spenta non e' piu' la pagina d'arrivo e non ha la freccia «← Home»).
   // 611 con `core/tessera-in-vista.js`: il muro delle telecamere chiede il
   // fotogramma solo alle tessere che si vedono (la CPU del server di casa).
+  // 612 con `sections/torna-alla-home-da-sola-section.js` (#654): la plancia
+  // che torna alla Home dopo i minuti scelti, spenta di serie.
   assert.ok(
-    relative.length <= 611,
+    relative.length <= 612,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

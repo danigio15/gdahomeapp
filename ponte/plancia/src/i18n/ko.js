@@ -8770,4 +8770,9 @@ export default Object.freeze({
   "Save camera": "카메라 저장",
   "Camera saved": "카메라가 저장됨",
   "boilers on": "보일러 켜짐",
+  "After 1 minute": "1분 후",
+  "After ${minuti} minutes": "${minuti}분 후",
+  "Go back to Home on its own": "자동으로 Home으로 돌아가기",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "화면을 건드리지 않고 한 페이지에 머물면 대시보드가 Home으로 돌아갑니다. Config나 창(예: 카메라)이 열려 있는 동안에는 돌아가지 않습니다. 이 기기에서만 적용됩니다.",
 });

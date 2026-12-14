@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-NGHUIWZN.js";
+} from "./chunk-FLIMZLUE.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -86,7 +86,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-EFFHBC5E.js";
+} from "./chunk-UEBXV2GD.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -195,7 +195,7 @@ import {
   windowOpenFromState,
   wrapFunction,
   writeJsonIfChanged
-} from "./chunk-UOJRWRN7.js";
+} from "./chunk-23PCENTW.js";
 
 // src/core/entita-configurate.js
 var ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
@@ -921,7 +921,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-Y7GD7C25.js").then(
+  indiceInArrivo = import("./source-index-O3CCWCWH.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);

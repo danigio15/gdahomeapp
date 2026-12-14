@@ -119,6 +119,7 @@ import { installPlanciaAMuroEditor } from "./plancia-a-muro-editor-section.js";
 import { installFeste } from "./feste-section.js";
 import { installLuciDiNataleEditor } from "./luci-di-natale-editor-section.js";
 import { installTestaFissa } from "./testa-fissa-section.js";
+import { installTornaAllaHome } from "./torna-alla-home-da-sola-section.js";
 import { installBatterie } from "./batterie-section.js";
 import { installBatterieEditor } from "./batterie-editor-section.js";
 import { installVideoSiMuove, installWebRtcDipinge } from "./telecamera-il-video-si-muove-section.js";
@@ -1113,6 +1114,7 @@ export function installSectionRuntime() {
      * la parte iniziale, e se uno scorre verso il basso vede il resto». Sono
      * la stessa famiglia di scelte — come si vede la plancia su questo vetro. */
     senzaCadere(installTestaFissa);
+    senzaCadere(installTornaAllaHome);
     /* Le batterie hanno la loro pagina e la loro scheda (#398): «le batterie
      * quelle cariche non le fa vedere? sarebbe carino che stessero nel config
      * come le altre cose». */

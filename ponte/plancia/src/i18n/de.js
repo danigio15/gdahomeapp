@@ -8862,4 +8862,9 @@ export default Object.freeze({
   "Save camera": "Kamera speichern",
   "Camera saved": "Kamera gespeichert",
   "boilers on": "Heizkessel an",
+  "After 1 minute": "Nach 1 Minute",
+  "After ${minuti} minutes": "Nach ${minuti} Minuten",
+  "Go back to Home on its own": "Von selbst zurück zu Home",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "Bleibst du auf einer Seite, ohne den Bildschirm zu berühren, kehrt das Dashboard zu Home zurück. Das passiert nicht, solange die Config oder ein Fenster, zum Beispiel eine Kamera, offen ist. Nur auf diesem Gerät.",
 });

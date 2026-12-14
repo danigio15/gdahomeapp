@@ -6327,6 +6327,7 @@ var ORDINE_IMPOSTAZIONI = Object.freeze({
   lingua: 10,
   chiosco: 15,
   testaFissa: 17,
+  tornaAllaHome: 18,
   assist: 20,
   sezioni: 30
 });
@@ -6859,6 +6860,7 @@ export {
   contenutoNoto,
   readJson,
   quandoSiCambiaPagina,
+  MURO_ACCESO,
   sulPannelloAMuro,
   planciaVisibile,
   paginaVisibile,

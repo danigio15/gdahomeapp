@@ -8667,4 +8667,9 @@ export default Object.freeze({
   "Save camera": "保存摄像头",
   "Camera saved": "摄像头已保存",
   "boilers on": "锅炉开启",
+  "After 1 minute": "1 分钟后",
+  "After ${minuti} minutes": "${minuti} 分钟后",
+  "Go back to Home on its own": "自动返回 Home",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "如果停留在某个页面而不触摸屏幕，面板会返回 Home。打开 Config 或窗口（例如摄像头）时不会返回。仅在本设备生效。",
 });

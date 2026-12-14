@@ -8820,4 +8820,9 @@ export default Object.freeze({
   "Save camera": "Сохранить камеру",
   "Camera saved": "Камера сохранена",
   "boilers on": "котлы включены",
+  "After 1 minute": "Через 1 минуту",
+  "After ${minuti} minutes": "Через ${minuti} мин",
+  "Go back to Home on its own": "Возвращаться на Home самой",
+  "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
+    "Если остаться на странице, не касаясь экрана, панель вернётся на Home. Этого не происходит, пока открыта Config или окно, например камера. Только на этом устройстве.",
 });
