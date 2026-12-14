@@ -138,6 +138,9 @@ async function apri(page) {
 async function fotografa(page, nome, testInfo) {
   const cartella = process.env.FOTO_SICUREZZA;
   if (!cartella) return;
+  /* Con l'orologio fermo la schermata d'avvio non se ne va da sola: conta il
+   * tempo passato, e qui non passa. Sotto la plancia c'è già tutta. */
+  await page.locator("#cd-boot-overlay").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
   await page.waitForTimeout(700);
   await page.screenshot({
     path: `${cartella}/${nome}-${testInfo.project.name}.png`,
