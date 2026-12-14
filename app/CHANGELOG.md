@@ -56,6 +56,13 @@ contrario.
   nuova dal GPS: adesso al più tre secondi, e vale la posizione che c'è già.
 - **GdANav in auto: da fermi il telefono lavora meno.** Al semaforo e in
   coda la mappa in 3D si ridisegnava di continuo come in marcia.
+- **GdANav in auto: la mappa in 3D chiede meno al telefono anche in
+  marcia.** Le righe e le frecce a terra si disegnano solo entro 600 metri
+  dall'auto: più in là erano più sottili di un punto dello schermo. È circa
+  un quarto del disegno in meno a ogni fotogramma, e a schermo non cambia.
+- **GdANav in auto: «Il calore in guida» nella diagnosi.** Nella scheda
+  Android Auto del telefono si legge quanto ha scaldato il telefono
+  nell'ultimo viaggio e quanti fotogrammi ha disegnato davvero la mappa.
 
 ## 2.0.0
 
