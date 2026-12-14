@@ -39,6 +39,7 @@ import {
   ingressiScritti,
   zoneScritte,
 } from "../core/le-zone-della-centrale.js";
+import { conLaCentraleTecnoalarm } from "../core/centrale-tecnoalarm.js";
 import { CHIAVE_PRESENZA, presenzaDiCasa } from "../core/presenza-in-casa.js";
 import { CHIAVE_VARCHI, varchiDiCasa } from "../core/varchi-di-casa.js";
 import {
@@ -57,6 +58,14 @@ import {
   wrapFunction,
   writeJsonIfChanged,
 } from "./shared.js";
+import {
+  STILE_TECNOALARM,
+  clicTecnoalarm,
+  collegaTecnoalarm,
+  leggiTecnoalarm,
+  tecnoalarmMarkup,
+  versioneTecnoalarm,
+} from "./centrale-tecnoalarm-section.js";
 
 const KEY = "__DASHBOARDMODERN_CENTRALI_EDITOR__";
 const state = (root[KEY] ||= { installed: false, aperto: -1 });
@@ -266,7 +275,8 @@ function corpoMarkup() {
   const lista = centrali();
   const inElenco = readJson(CHIAVE_CENTRALI, []);
   if (!aree(inElenco)) {
-    return `${zoneDellaSolaMarkup(lista[0])}
+    return `${tecnoalarmMarkup()}
+    ${zoneDellaSolaMarkup(lista[0])}
     <button type="button" class="ed-btn-add" data-area-add>＋ ${esc(
       t("Aggiungi una seconda area d'allarme", "Add a second alarm area"),
     )}</button>
@@ -277,7 +287,8 @@ function corpoMarkup() {
       ),
     )}</div>`;
   }
-  return `<div class="ed-sec-title">🛡️ ${esc(t("Le tue aree d'allarme", "Your alarm areas"))}</div>
+  return `${tecnoalarmMarkup()}
+  <div class="ed-sec-title">🛡️ ${esc(t("Le tue aree d'allarme", "Your alarm areas"))}</div>
   <div class="ed-intro">${esc(
     t(
       "Ogni area è una centrale di Home Assistant, con i suoi inserimenti. Quella segnata «in pagina adesso» è quella che il quadrante e il tastierino stanno comandando: l'occhio accanto a un'altra la porta a schermo al posto suo.",
@@ -355,12 +366,39 @@ export function ensureAreeEditor() {
     blocco.className = BLOCCO;
     const dove = accordion?.querySelector?.(".ed-acc-body") || accordion || body;
     dove.append(blocco);
+    /* Scheda appena aperta: com'e' la Tecnoalarm lo si chiede adesso, non a
+     * ogni ridisegno — dopo un riavvio di Home Assistant e' qui che si vede
+     * che l'integrazione e' arrivata. */
+    void leggiTecnoalarm();
   }
-  const firma = JSON.stringify([state.aperto, centrali()]);
+  const firma = JSON.stringify([state.aperto, centrali(), versioneTecnoalarm()]);
   if (blocco.dataset.dmFirma === firma) return true;
   blocco.dataset.dmFirma = firma;
   blocco.innerHTML = corpoMarkup();
   return true;
+}
+
+/* La Tecnoalarm appena collegata entra nella Sicurezza: la centrale se non
+ * ce n'era una, un'area accanto se c'era (`core/centrale-tecnoalarm.js`).
+ * Torna «area» o «centrale», per la frase da dire. */
+function usaLaTecnoalarm({ entita, zone, nome, voce } = {}) {
+  const esito = conLaCentraleTecnoalarm({
+    lista: centrali(),
+    mappata: clean(readJson("cd_entity_overrides", {})[RIF_CENTRALE]),
+    entita,
+    zone,
+    nome,
+    voce,
+  });
+  if (!esito) throw new Error(t("La centrale non ha un pannello valido.", "The panel has no valid entity."));
+  salva(esito.righe, esito.scelta);
+  /* La casella del guscio mostra la centrale appena scritta, senza aspettare
+   * che qualcuno riapra la scheda. */
+  const campo = doc?.querySelector?.(`#ed-body [data-ref="${RIF_CENTRALE}"]`);
+  if (campo && "value" in campo && esito.righe.length === 1) campo.value = clean(entita);
+  ridisegna();
+  const posto = esito.righe.findIndex((riga) => clean(riga?.caselle?.[RIF_CENTRALE]) === clean(entita));
+  return posto > 0 ? "area" : "centrale";
 }
 
 function ridisegna() {
@@ -372,6 +410,7 @@ function ridisegna() {
 function onClick(event) {
   const body = doc?.getElementById("ed-body");
   if (!body || schedaAttiva() !== SCHEDA || !body.contains(event.target)) return;
+  if (clicTecnoalarm(event)) return;
 
   if (event.target.closest("[data-area-add]")) {
     event.preventDefault();
@@ -503,7 +542,8 @@ function installStyles() {
     #ed-body .dm-area-voce i svg{width:15px;height:15px;display:block}
     #ed-body .dm-area-voce[data-on="true"]{border-color:var(--primary-color,#0ea5e9);
       box-shadow:0 0 0 1px var(--primary-color,#0ea5e9) inset}
-    #ed-body .dm-area-voce[data-on="false"]{opacity:.5}`,
+    #ed-body .dm-area-voce[data-on="false"]{opacity:.5}
+    ${STILE_TECNOALARM}`,
   );
 }
 
@@ -522,6 +562,7 @@ export function installCentraliAllarmeEditor() {
   state.installed = true;
   installStyles();
   doc.addEventListener("click", onClick);
+  collegaTecnoalarm({ alCambio: ridisegna, quandoCollegata: usaLaTecnoalarm });
   wrapFunction("apriConfigEntita", "__dmCentraliEditor", ripassa);
   onEditorRedraw("__dmCentraliEditorGiro", ripassa);
   for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:editor-rendered"])

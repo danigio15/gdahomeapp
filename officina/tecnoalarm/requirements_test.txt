@@ -1,0 +1,2 @@
+# La versione con cui le prove sono passate: Home Assistant 2026.2.3.
+pytest-homeassistant-custom-component==0.13.316

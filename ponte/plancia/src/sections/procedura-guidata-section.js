@@ -45,6 +45,7 @@ const state = (root[KEY] ||= {
   inVolo: false,
   errore: "",
   quandoFinisce: null,
+  prefisso: "ponte/flussi",
   attesa: 0,
   finita: false,
 });
@@ -63,13 +64,19 @@ function chiedi(tipo, campi = {}) {
 /** Apre la procedura: una nuova (`handler`, e `genere: "opzioni"` per le
  * opzioni di una voce) o una gia' cominciata da Home Assistant (`flow_id`:
  * un dispositivo trovato in rete, un accesso da rifare). `quandoFinisce`
- * viene chiamata quando Home Assistant ha creato o cambiato la voce. */
+ * viene chiamata quando Home Assistant ha creato o cambiato la voce.
+ *
+ * `prefisso` dice da quali porte del ponte passa: quelle di tutte le
+ * integrazioni (`ponte/flussi`, dall'app e con Premium) o quelle di una sola,
+ * come la centrale Tecnoalarm dal Config della Sicurezza (`ponte/tecnoalarm`,
+ * `ponte/src/centrale-tecnoalarm.js`), che il gestore lo decide il ponte. */
 export function apriLaProcedura({
   handler = "",
   genere = "integrazione",
   flow_id = "",
   nome = "",
   quandoFinisce = null,
+  prefisso = "ponte/flussi",
 } = {}) {
   if (!doc?.body) return false;
   stili();
@@ -82,12 +89,13 @@ export function apriLaProcedura({
     inVolo: true,
     errore: "",
     quandoFinisce,
+    prefisso: clean(prefisso) || "ponte/flussi",
     finita: false,
   });
   disegna();
   const domanda = flow_id
-    ? chiedi("ponte/flussi/leggi", { flow_id })
-    : chiedi("ponte/flussi/avvia", { handler, genere });
+    ? chiedi(`${state.prefisso}/leggi`, { flow_id })
+    : chiedi(`${state.prefisso}/avvia`, { handler, genere });
   void domanda.then(mostra, sbagliato);
   return true;
 }
@@ -129,7 +137,7 @@ function mostra(passo) {
   if (passo?.tipo === "progress")
     state.attesa = root.setTimeout?.(() => {
       if (!proceduraAperta() || state.passo?.flow_id !== passo.flow_id) return;
-      void chiedi("ponte/flussi/leggi", { flow_id: passo.flow_id }).then(mostra, sbagliato);
+      void chiedi(`${state.prefisso}/leggi`, { flow_id: passo.flow_id }).then(mostra, sbagliato);
     }, 2000);
   disegna();
 }
@@ -333,7 +341,7 @@ function rispondi(dati) {
   state.inVolo = true;
   state.errore = "";
   disegna();
-  void chiedi("ponte/flussi/passo", { flow_id: p.flow_id, dati }).then(mostra, (e) => {
+  void chiedi(`${state.prefisso}/passo`, { flow_id: p.flow_id, dati }).then(mostra, (e) => {
     state.inVolo = false;
     state.errore = clean(e?.message) || t("Non ha funzionato.", "That did not work.");
     disegna();
@@ -355,7 +363,7 @@ export function chiudiLaProcedura() {
   root.clearTimeout?.(state.attesa);
   const p = state.passo;
   if (p?.flow_id && !state.finita && !["abort", "create_entry"].includes(p.tipo))
-    void chiedi("ponte/flussi/annulla", { flow_id: p.flow_id }).catch(() => {});
+    void chiedi(`${state.prefisso}/annulla`, { flow_id: p.flow_id }).catch(() => {});
   state.passo = null;
   doc?.getElementById?.(ID_DEL_FOGLIO)?.remove();
 }

@@ -202,6 +202,11 @@ export class Integrazioni {
     return COMANDI_DELLE_INTEGRAZIONI.includes(tipo);
   }
 
+  /** Se una procedura e' cominciata da qui e non e' ancora finita. */
+  conosce(flow_id) {
+    return this._flussi.has(pulito(flow_id));
+  }
+
   /* I nomi delle integrazioni, nella lingua di chi guarda. */
   async _nomi(lingua = "it") {
     const nomi = {};
