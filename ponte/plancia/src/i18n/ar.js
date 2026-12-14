@@ -8765,4 +8765,8 @@ export default Object.freeze({
     "يقدّم go2rtc مباشرةً ${telecamere} من ${chieste} كاميرات. الباقي يمرّ عبر Home Assistant: للحصول عليها من go2rtc اكتب أعلاه اسم بثّها كما هو في go2rtc، أو سمِّه باسم الكيان.",
   "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
     "يُشغَّل من صفحة إضافة GdAHome وليس من هنا: الإعدادات ← «Advanced» ← «go2rtc address» (عنوان صفحته، مثلًا http://192.0.2.10:1984). احفظ وأعد تشغيل الإضافة: فيديو الكاميرات التي يعرفها go2rtc يصل منه مباشرة.",
+  "Total meters":
+    "العدادات الإجمالية",
+  "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
+    "إذا كان لديك فقط العداد الذي يزداد دائمًا (إجمالي الطاقة)، فاكتبه هنا: اليوم وهذا الشهر يُحسبان من إحصاءات Home Assistant. وحيثما وُجدت مستشعرات «اليوم» و«هذا الشهر» فهي المعتمدة.",
 });

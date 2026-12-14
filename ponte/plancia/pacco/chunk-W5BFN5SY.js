@@ -939,6 +939,73 @@ function periodiDellEnergia(config) {
   return fuori;
 }
 var MISURE = Object.freeze(["solare", "casa", "comprata", "venduta", "carica", "scarica"]);
+function contatoriTotali(config) {
+  const e = energiaPulita(config?.energia || config || {});
+  const fuori = /* @__PURE__ */ new Set();
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    if (id && (!e.giorno[misura] || !e.mese[misura])) fuori.add(id);
+  }
+  return [...fuori];
+}
+function domandaDeiTotali(config, adesso) {
+  const ids = contatoriTotali(config);
+  if (!ids.length) return null;
+  return { ...domandaDeiConsumi(ids, adesso), types: ["change", "state"] };
+}
+function kwhPerUnita2(states, id) {
+  const unita = clean(states?.[id]?.attributes?.unit_of_measurement).toLowerCase();
+  return unita === "wh" ? 1e-3 : unita === "mwh" ? 1e3 : 1;
+}
+function ultimoStato(risposta, id) {
+  const elenco3 = Array.isArray(risposta?.[id]) ? risposta[id] : [];
+  for (let i = elenco3.length - 1; i >= 0; i -= 1) {
+    const v = elenco3[i]?.state;
+    if (v === null || v === void 0 || v === "") continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+function kwhDaiTotali(risposta, config, states = {}, adesso = Date.now()) {
+  const e = energiaPulita(config?.energia || config || {});
+  const fuori = { giorno: {}, mese: {}, senzaStatistiche: [] };
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    fuori.giorno[misura] = null;
+    fuori.mese[misura] = null;
+    if (!id) continue;
+    const conto = consumiDallaRisposta(risposta, id, adesso);
+    if (conto.oggi === null && conto.mese === null) {
+      if (!fuori.senzaStatistiche.includes(id)) fuori.senzaStatistiche.push(id);
+      continue;
+    }
+    const prima = ultimoStato(risposta, id);
+    const ora = numeroDi(states, id);
+    const coda = prima !== null && ora !== null && ora >= prima ? ora - prima : 0;
+    const k = kwhPerUnita2(states, id);
+    if (conto.oggi !== null) fuori.giorno[misura] = Math.max(0, conto.oggi + coda) * k;
+    if (conto.mese !== null) fuori.mese[misura] = Math.max(0, conto.mese + coda) * k;
+  }
+  return fuori;
+}
+function domandaDellaStoriaDeiTotali(ids, periodo, adesso) {
+  return domandaDellaStoria(ids, periodo === "mese" ? "month" : "day", adesso);
+}
+function aggiungiDallaStoria(conti, risposta, config, states, periodo, adesso) {
+  const e = energiaPulita(config?.energia || config || {});
+  const inizio = inizioDelPeriodo(periodo === "mese" ? "month" : "day", adesso).getTime();
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    if (!id || conti[periodo][misura] !== null) continue;
+    const righe = righeDellaStoria(risposta, id);
+    if (!righe.length) continue;
+    if (periodo === "mese" && righe[0].quando > inizio + 6e4) continue;
+    const unita = clean(states?.[id]?.attributes?.unit_of_measurement) || "kWh";
+    conti[periodo][misura] = kwhDallaStoriaDelContatore(risposta, id, unita);
+  }
+  return conti;
+}
 function servizioPerAprire(id) {
   const d = dominio(id);
   if (d === "button" || d === "input_button") return { domain: d, service: "press" };
@@ -1842,6 +1909,11 @@ export {
   numeroDi,
   flussoDellEnergia,
   periodiDellEnergia,
+  contatoriTotali,
+  domandaDeiTotali,
+  kwhDaiTotali,
+  domandaDellaStoriaDeiTotali,
+  aggiungiDallaStoria,
   servizioPerAprire,
   servizioDelModo,
   modoInserito,

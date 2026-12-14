@@ -8787,4 +8787,8 @@ export default Object.freeze({
     "go2rtc가 카메라 ${chieste}대 중 ${telecamere}대를 직접 제공합니다. 나머지는 Home Assistant를 거칩니다. go2rtc에서 받으려면 위에 go2rtc에 있는 스트림 이름을 그대로 쓰거나 엔티티와 같은 이름으로 지으세요.",
   "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
     "여기가 아니라 GdAHome 애드온 페이지에서 켭니다: 구성 → “Advanced” → “go2rtc address”(go2rtc 페이지의 주소, 예: http://192.0.2.10:1984). 저장하고 애드온을 다시 시작하면 go2rtc가 아는 카메라의 영상이 직접 옵니다.",
+  "Total meters":
+    "누적 계량기",
+  "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
+    "계속 증가하는 계량기(누적 에너지)만 있다면 여기에 입력하세요. 오늘과 이번 달은 Home Assistant의 통계에서 계산됩니다. “오늘”과 “이번 달” 센서가 설정되어 있으면 그 값이 우선합니다.",
 });

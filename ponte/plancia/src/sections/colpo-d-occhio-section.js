@@ -39,6 +39,11 @@ import {
   servizioDellaTapparella,
   servizioPerAprire,
   statoDelRiquadro,
+  aggiungiDallaStoria,
+  contatoriTotali,
+  domandaDeiTotali,
+  domandaDellaStoriaDeiTotali,
+  kwhDaiTotali,
 } from "../core/colpo-d-occhio.js";
 import { roomPages } from "./rooms-page-section.js";
 import { roomGlyph } from "../core/personalization-catalog.js";
@@ -60,12 +65,14 @@ import { puoConfigurare } from "./la-config-e-di-chi-la-amministra-section.js";
 import {
   allStates,
   chiamaServizio,
+  chiediAHomeAssistant,
   clean,
   doc,
   esc,
   installStyle,
   lexicalGlobal,
   locale,
+  rattoppaSeCambia,
   readJson,
   root,
   scriviSeCambia,
@@ -494,23 +501,111 @@ function meteoFinestra(occhio, states) {
   return finestraMarkup(`🌤️ ${esc(t("Previsioni 7 giorni", "7-day forecast"))}`, corpo);
 }
 
-/* Il fotovoltaico: il flusso dell'energia, disegnato come quello della
+/* ── i contatori totali ───────────────────────────────────────────────────
+ *
+ * «Non c'è la possibilità di inserire l'entità totale e da lì ricavare i dati
+ * giornalieri e mensili.» Il conto lo fa `core/colpo-d-occhio.js`; qui c'è
+ * solo la domanda a Home Assistant, fatta quando la finestra è aperta e
+ * rifatta ogni cinque minuti: nel mezzo il contatore di adesso porta avanti il
+ * numero da solo (`kwhDaiTotali` aggiunge quello che è cresciuto dall'ultima
+ * ora chiusa). */
+const TOTALI_OGNI_MS = 5 * 60_000;
+const TOTALI_RIPROVA_MS = 30_000;
+/* Il Recorder tiene di solito dieci giorni di storia: dopo il dieci del mese
+ * la storia non arriva al primo, e chiederla tutta non servirebbe. */
+const STORIA_DEL_MESE_FINO_AL = 10;
+
+function chiediITotali(occhio, memo) {
+  const firma = memo.firma;
+  const domanda = domandaDeiTotali(occhio, Date.now());
+  if (!domanda) return;
+  memo.inCorso = true;
+  chiediAHomeAssistant(domanda, 20000)
+    .then(async (risposta) => {
+      const adesso = Date.now();
+      const conti = kwhDaiTotali(risposta || {}, occhio, allStates() || {}, adesso);
+      const storia = {};
+      /* Un contatore che il Recorder registra ma di cui non compila le
+       * statistiche (gli manca `state_class`): lo si cerca nella storia. */
+      if (conti.senzaStatistiche.length) {
+        const periodi =
+          new Date(adesso).getDate() <= STORIA_DEL_MESE_FINO_AL ? ["giorno", "mese"] : ["giorno"];
+        for (const periodo of periodi) {
+          try {
+            storia[periodo] = await chiediAHomeAssistant(
+              domandaDellaStoriaDeiTotali(conti.senzaStatistiche, periodo, adesso),
+              20000,
+            );
+          } catch (_errore) {}
+        }
+      }
+      if (memo.firma !== firma) return;
+      Object.assign(memo, { risposta: risposta || {}, storia, quando: Date.now(), fallita: 0 });
+    })
+    .catch(() => {
+      memo.fallita = Date.now();
+    })
+    .finally(() => {
+      memo.inCorso = false;
+      ridisegna();
+    });
+}
+
+/* I kilowattora di oggi e del mese ricavati dai totali: `null` finché la
+ * prima risposta non è arrivata (la finestra scrive «…»), poi i numeri. */
+function totaliDiAdesso(occhio, states) {
+  const ids = contatoriTotali(occhio);
+  if (!ids.length) return null;
+  const firma = ids.join("|");
+  const memo = (state.totali ||= {
+    firma: "",
+    quando: 0,
+    risposta: null,
+    storia: {},
+    inCorso: false,
+    fallita: 0,
+  });
+  if (memo.firma !== firma)
+    Object.assign(memo, { firma, quando: 0, risposta: null, storia: {}, fallita: 0 });
+  const adesso = Date.now();
+  if (
+    !memo.inCorso &&
+    adesso - memo.quando > TOTALI_OGNI_MS &&
+    adesso - memo.fallita > TOTALI_RIPROVA_MS
+  )
+    chiediITotali(occhio, memo);
+  /* Home Assistant non ha risposto: un trattino, non un'attesa senza fine. */
+  if (!memo.risposta) return memo.fallita ? { giorno: {}, mese: {} } : null;
+  const conti = kwhDaiTotali(memo.risposta, occhio, states, adesso);
+  for (const periodo of ["giorno", "mese"])
+    if (memo.storia[periodo])
+      aggiungiDallaStoria(conti, memo.storia[periodo], occhio, states, periodo, adesso);
+  return conti;
+}
+
+/* Il fotovoltaico: il flusso dell'energia, con la struttura di quello della
  * plancia principale.
  *
- * «Parlavo solo del semplice disegno»: gli stessi cerchi — fondo da carta,
- * anello pieno del suo colore, il nome in alto dentro, l'icona, il numero
- * grande — la Casa piu' grande con l'anello blu, le linee tratteggiate che
- * corrono da un bordo all'altro, la luce attorno a chi sta lavorando. I numeri
- * sono quelli scelti nella scheda Colpo d'occhio. */
+ * «I flussi energia non mi piacciono, devono essere come la plancia principale
+ * come struttura.» Il Solare in alto al centro, la Rete a sinistra e la
+ * Batteria a destra un po' più giù, la Casa sotto al centro; i binari sottili
+ * che li legano, e sul binario dove passa energia un tratto colorato che
+ * corre; attorno a ogni cerchio l'anello chiaro con l'arco pieno che dice
+ * quanto pesa quel numero (per la batteria: quanto è carica). I cerchi si
+ * misurano sul palco, così su un telefono non si accavallano. I numeri sono
+ * quelli scelti nella scheda Colpo d'occhio. */
 function energiaFinestra(occhio, states) {
   const periodi = periodiDellEnergia(occhio);
   if (!periodi.includes(state.periodo)) state.periodo = periodi[0] || "adesso";
   const nomi = {
-    adesso: `⚡ ${t("Istantanea", "Live")}`,
-    giorno: `📅 ${t("Giornaliera", "Daily")}`,
-    mese: `📆 ${t("Mensile", "Monthly")}`,
+    adesso: ["⚡", t("Istantanea", "Live")],
+    giorno: ["📅", t("Giornaliera", "Daily")],
+    mese: ["📆", t("Mensile", "Monthly")],
   };
-  const f = flussoDellEnergia(occhio, states, state.periodo);
+  /* I totali si chiedono appena la finestra si apre, non al primo tocco su
+   * «Giornaliera»: quando ci si arriva il numero c'è già. */
+  const totali = totaliDiAdesso(occhio, states);
+  const f = flussoDellEnergia(occhio, states, state.periodo, totali);
   if (!f.configurato)
     return finestraMarkup(
       `${segno("solar", 22)} ${esc(t("Fotovoltaico", "Solar"))}`,
@@ -521,7 +616,7 @@ function energiaFinestra(occhio, states) {
       ? `<div class="oc-linguette-flusso">${periodi
           .map(
             (p) =>
-              `<button type="button" data-oc="periodo" data-oc-periodo="${p}" aria-pressed="${p === state.periodo}">${esc(nomi[p])}</button>`,
+              `<button type="button" data-oc="periodo" data-oc-periodo="${p}" aria-pressed="${p === state.periodo}"><i aria-hidden="true">${nomi[p][0]}</i> ${esc(nomi[p][1])}</button>`,
           )
           .join("")}</div>`
       : "";
@@ -538,9 +633,21 @@ function potenzaInParole(v) {
   return Math.abs(v) >= 1000 ? `${numero(v / 1000, 2)} kW` : `${numero(Math.round(v))} W`;
 }
 
+/* Un numero che sta arrivando (i totali chiesti a Home Assistant) è «…»,
+ * uno che non c'è è un trattino. */
+const manca = (f) => (f.attesa ? "…" : "—");
+
 function valoreDelNodo(v, f) {
   if (f.unita === "W") return potenzaInParole(v);
-  return v == null ? "—" : `${numero(v, 1)} kWh`;
+  return v == null ? manca(f) : `${numero(v, 1)} kWh`;
+}
+
+/* Il numero grande e l'unita' piccola accanto: «386,2 kWh» in un cerchio da
+ * telefono ci sta solo cosi'. */
+function numeroEUnita(scritta) {
+  const taglio = scritta.lastIndexOf(" ");
+  if (taglio < 0) return esc(scritta);
+  return `${esc(scritta.slice(0, taglio))} <small>${esc(scritta.slice(taglio + 1))}</small>`;
 }
 
 /* Rete e batteria hanno due versi. Adesso se ne dice uno, con la freccia
@@ -550,38 +657,69 @@ function dueVersi(f, entra, esce) {
   const b = f.nodi[esce];
   if (f.unita === "W") {
     const soglia = entra === "comprata" ? 50 : 30;
-    if ((a ?? 0) > soglia) return `<span class="oc-n-val">▼ ${esc(potenzaInParole(a))}</span>`;
-    if ((b ?? 0) > soglia) return `<span class="oc-n-val">▲ ${esc(potenzaInParole(b))}</span>`;
-    return `<span class="oc-n-val">${a == null && b == null ? "—" : "0 W"}</span>`;
+    if ((a ?? 0) > soglia)
+      return `<span class="oc-n-val"><i>▼</i> ${numeroEUnita(potenzaInParole(a))}</span>`;
+    if ((b ?? 0) > soglia)
+      return `<span class="oc-n-val"><i>▲</i> ${numeroEUnita(potenzaInParole(b))}</span>`;
+    return `<span class="oc-n-val">${a == null && b == null ? "—" : numeroEUnita("0 W")}</span>`;
   }
-  const n = (v) => (v == null ? "—" : numero(v, 1));
-  return `<span class="oc-n-val oc-n-doppio"><b>▼ ${esc(n(a))}</b><b>▲ ${esc(n(b))}</b><small>kWh</small></span>`;
+  const n = (v) => (v == null ? manca(f) : numero(v, 1));
+  return `<span class="oc-n-val oc-n-doppio"><b><i>▼</i> ${esc(n(a))}</b><b><i>▲</i> ${esc(n(b))}</b><small>kWh</small></span>`;
 }
+
+/* Dove stanno i quattro cerchi sul palco, in millesimi: gli stessi numeri
+ * fanno le percentuali dei cerchi (nel foglio) e i binari che li legano. */
+const BINARI = Object.freeze({
+  "sole-casa": ["#f59e0b", "M 500 180 L 500 770"],
+  "sole-rete": ["#f59e0b", "M 500 180 Q 190 180 190 460"],
+  "sole-batteria": ["#f59e0b", "M 500 180 Q 810 180 810 460"],
+  "rete-casa": ["#2563eb", "M 190 460 Q 190 770 500 770"],
+  "batteria-casa": ["#15803d", "M 810 460 Q 810 770 500 770"],
+});
 
 function flussoMarkup(f) {
   const l = f.linee;
   const nodi = f.nodi;
+  const acceso = {
+    "sole-casa": l.soleCasa,
+    "sole-rete": l.soleRete,
+    "sole-batteria": l.soleBatteria,
+    "rete-casa": l.reteCasa,
+    "batteria-casa": l.batteriaCasa,
+  };
   const attivo = {
     solare: l.soleCasa || l.soleRete || l.soleBatteria,
     rete: l.reteCasa || l.soleRete,
     batteria: l.batteriaCasa || l.soleBatteria,
     casa: l.soleCasa || l.reteCasa || l.batteriaCasa,
   };
-  const linea = (id, acceso, colore, d) =>
-    `<path class="oc-linea" data-linea="${id}" data-acceso="${acceso}" style="--c:${colore}" d="${d}"/>`;
+  /* L'arco dell'anello: quanto pesa il numero di quel cerchio rispetto al più
+   * grande dei quattro. La batteria, se dice quanto è carica, dice quello. */
+  const peso = {
+    solare: nodi.solare ?? 0,
+    rete: Math.max(nodi.comprata ?? 0, nodi.venduta ?? 0),
+    batteria: Math.max(nodi.carica ?? 0, nodi.scarica ?? 0),
+    casa: nodi.casa ?? 0,
+  };
+  const massimo = Math.max(peso.solare, peso.rete, peso.batteria, peso.casa);
+  const arco = (chi) => {
+    if (chi === "batteria" && f.soc != null) return Math.max(0, Math.min(100, Math.round(f.soc)));
+    if (!(massimo > 0) || !(peso[chi] > 0)) return 0;
+    return Math.max(6, Math.round((peso[chi] / massimo) * 100));
+  };
+  const binari = Object.entries(BINARI)
+    .map(
+      ([id, [colore, d]]) =>
+        `<path class="oc-binario" style="--c:${colore}" d="${d}"/><path class="oc-linea" data-linea="${id}" data-acceso="${acceso[id]}" style="--c:${colore}" d="${d}"/>`,
+    )
+    .join("");
   const nodo = (chi, nome, icona, colore, corpo, extra = "") =>
-    `<div class="oc-n" data-nodo="${chi}" data-attivo="${attivo[chi]}" style="--n:${colore}">
+    `<div class="oc-n" data-nodo="${chi}" data-attivo="${attivo[chi]}" data-doppio="${corpo.includes("oc-n-doppio")}" style="--n:${colore};--arco:${arco(chi)}">
       <span class="oc-n-nome">${esc(nome)}</span><span class="oc-n-ic" aria-hidden="true">${icona}</span>${corpo}${extra}
     </div>`;
-  return `<div class="oc-palco">
-      <svg viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
-        ${linea("sole-casa", l.soleCasa, "#f59e0b", "M 500 118 L 500 453")}
-        ${linea("sole-rete", l.soleRete, "#f59e0b", "M 500 118 Q 220 118 220 279")}
-        ${linea("sole-batteria", l.soleBatteria, "#f59e0b", "M 500 118 Q 780 118 780 279")}
-        ${linea("rete-casa", l.reteCasa, "#2563eb", "M 220 279 Q 260 453 500 453")}
-        ${linea("batteria-casa", l.batteriaCasa, "#15803d", "M 780 279 Q 740 453 500 453")}
-      </svg>
-      ${nodo("solare", t("Solare", "Solar"), "☀️", "#f59e0b", `<span class="oc-n-val">${esc(valoreDelNodo(nodi.solare, f))}</span>`)}
+  return `<div class="oc-palco" data-periodo="${esc(f.periodo)}">
+      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${binari}</svg>
+      ${nodo("solare", t("Solare", "Solar"), "☀️", "#f59e0b", `<span class="oc-n-val">${numeroEUnita(valoreDelNodo(nodi.solare, f))}</span>`)}
       ${nodo("rete", t("Rete", "Grid"), "⚡", "#1e40af", dueVersi(f, "comprata", "venduta"))}
       ${nodo(
         "batteria",
@@ -591,7 +729,7 @@ function flussoMarkup(f) {
         dueVersi(f, "carica", "scarica"),
         f.soc != null ? `<span class="oc-n-soc">${esc(numero(f.soc))}%</span>` : "",
       )}
-      ${nodo("casa", t("Casa", "Home"), "🏠", "#3b82f6", `<span class="oc-n-val">${esc(valoreDelNodo(nodi.casa, f))}</span>`)}
+      ${nodo("casa", t("Casa", "Home"), "🏠", "#3b82f6", `<span class="oc-n-val">${numeroEUnita(valoreDelNodo(nodi.casa, f))}</span>`)}
     </div>`;
 }
 
@@ -755,7 +893,36 @@ function finestraDiAdesso(occhio, states) {
   if (f.tipo === "codice") return codiceFinestra(occhio);
   if (f.tipo === "clima") return climaFinestra(occhio, states);
   if (f.tipo === "tapparella") return tapparellaFinestra(occhio, states);
+  if (f.tipo === "conferma") return confermaFinestra(occhio);
   return "";
+}
+
+/* La stessa finestra, anche quando dentro cambia tutto: i giorni del meteo e
+ * le ore di un giorno, i modi dell'antifurto e il suo tastierino. */
+const famigliaDellaFinestra = (f) =>
+  !f ? "" : f.tipo === "codice" ? "antifurto" : f.id ? `${f.tipo}:${f.id}` : f.tipo;
+
+/* Una telecamera della griglia resta com'è: la foto e il video ce li ha messi
+ * il motore della plancia, e il disegno nuovo non li sa. */
+const tieniLaTelecamera = (a, b) =>
+  Boolean(a.classList?.contains("oc-cam")) && a.dataset.ocCam === b.dataset?.ocCam;
+
+/* «Sistema il popup di conferma dell'apertura del cancello.» Era la finestra
+ * del browser — grigia, piccola, col nome del sito in cima, e su un pannello
+ * a muro nemmeno compare. È una finestra della pagina, come le altre: la
+ * domanda, e due tasti grandi. */
+function confermaFinestra(occhio) {
+  const r = riquadroDellaFinestra(occhio);
+  if (!r) return "";
+  const corpo = `<div class="oc-conferma" style="--oc:${esc(r.colore)}">
+      <span class="oc-conferma-ic" aria-hidden="true">${segno(r.disegno, 44)}</span>
+      <p>${esc(t(`Aprire ${nomeDelRiquadro(r)}?`, `Open ${nomeDelRiquadro(r)}?`))}</p>
+      <div class="oc-conferma-tasti">
+        <button type="button" class="oc-conferma-no" data-oc="chiudi">${esc(t("Annulla", "Cancel"))}</button>
+        <button type="button" class="oc-conferma-si" data-oc="conferma-si">${esc(t("Apri", "Open"))}</button>
+      </div>
+    </div>`;
+  return finestraMarkup(`${segno(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo);
 }
 
 /* Il riquadro della finestra aperta. */
@@ -946,7 +1113,20 @@ export function disegna() {
   if (video && ancoraLei && occhio.telecamere.some((c) => c.entity === video.dataset.ocVideo))
     return;
   if (video) chiudiIlVideo();
-  if (scriviSeCambia(sopra, finestraDiAdesso(occhio, states))) {
+  /* «Quando si cambia con il tab fa un refresh il popup, non mi piace.» La
+   * finestra si riscriveva intera a ogni cambio — una linguetta, un numero
+   * nuovo — e rifaceva la sua entrata: il velo che sfuma, il foglio che sale.
+   * Finché la finestra è la stessa si cambia solo quello che è diverso; una
+   * finestra nuova entra, com'è giusto. Il video di una telecamera no: quello
+   * si scrive una volta e resta (vedi sopra). */
+  const markup = finestraDiAdesso(occhio, states);
+  const famiglia = markup ? famigliaDellaFinestra(state.finestra) : "";
+  const stessa = famiglia && famiglia !== "telecamera" && sopra.dataset.ocFinestra === famiglia;
+  const cambiata = stessa
+    ? rattoppaSeCambia(sopra, markup, { tieni: tieniLaTelecamera })
+    : scriviSeCambia(sopra, markup);
+  sopra.dataset.ocFinestra = famiglia;
+  if (cambiata) {
     if (!sopra.querySelector("img[data-oc-foto]")) lasciaLeTelecamere();
     aggiornaLeTelecamere();
     accendiIlVideo(occhio, sopra);
@@ -1168,18 +1348,14 @@ function premiIlTasto(r, bottone) {
   manda(servizio, nomeDelRiquadro(r), bottone);
 }
 
-function apriIlCancello(r, bottone) {
+function apriIlCancello(r, bottone, { confermato = false } = {}) {
   const servizio = servizioPerAprire(r.entita);
   if (!servizio) {
     avviso(t("Scegli cosa apre nel Config", "Pick what it opens in the Config"), "male");
     return;
   }
-  if (
-    r.conferma &&
-    typeof root.confirm === "function" &&
-    !root.confirm(t(`Aprire ${nomeDelRiquadro(r)}?`, `Open ${nomeDelRiquadro(r)}?`))
-  )
-    return;
+  /* La conferma e' una finestra della pagina (`confermaFinestra`). */
+  if (r.conferma && !confermato) return apriFinestra({ tipo: "conferma", id: r.id });
   try {
     chiamaServizio({
       domain: servizio.domain,
@@ -1262,6 +1438,16 @@ function alClic(evento) {
           : servizioDelClima(r.entita, allStates(), cosa === "clima-su" ? 1 : -1);
     if (!servizio) return;
     return manda(servizio, nomeDelRiquadro(r), el);
+  }
+  if (cosa === "conferma-si") {
+    const r = riquadroDellaFinestra(occhio);
+    state.finestra = null;
+    ridisegna();
+    if (!r) return;
+    const tasto = [...(doc.getElementById(ID)?.querySelectorAll(".oc-riquadro") || [])].find(
+      (x) => x.dataset.ocId === r.id,
+    );
+    return apriIlCancello(r, tasto || null, { confermato: true });
   }
   if (cosa === "modo") return premiIlModo(occhio, Number(el.dataset.ocModo));
   if (cosa === "antifurto") return apriFinestra({ tipo: "antifurto" });
@@ -1432,43 +1618,66 @@ function installaLoStile() {
     ${P} .oc-ore strong{font-family:'Oswald',system-ui,sans-serif;font-size:18px;color:#e11d48}
     ${P} .oc-ore small{font-size:11px;font-weight:700;color:#0ea5e9}
 
-    /* Il flusso come quello della plancia principale. */
-    ${P} .oc-linguette-flusso{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 0 16px}
-    ${P} .oc-linguette-flusso button{padding:11px 20px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;letter-spacing:1px;
-      text-transform:uppercase;color:var(--oc-testo);background:var(--oc-card);border:1px solid var(--oc-bordo);transition:all .25s}
-    ${P} .oc-linguette-flusso button[aria-pressed="true"]{color:var(--oc-testo);background:color-mix(in srgb,#0ea5e9 16%,var(--oc-card));
-      border-color:color-mix(in srgb,#0ea5e9 45%,transparent);box-shadow:0 8px 22px color-mix(in srgb,#0ea5e9 22%,transparent)}
-    /* Il disegno e' quello del flusso della plancia principale (.flow-stage,
-     * .flow-line, .node): bordo pieno, e quando passa energia l'alone,
-     * l'ingrandimento e l'anello tratteggiato che gira. */
-    ${P} .oc-palco{position:relative;width:100%;height:560px;border-radius:36px;overflow:hidden;background:var(--oc-card);border:1px solid var(--oc-bordo);
-      box-shadow:var(--oc-ombra)}
+    /* Le linguette dei periodi: una riga sola, anche sul telefono. */
+    ${P} .oc-linguette-flusso{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;max-width:520px;margin:0 auto 14px;padding:4px;
+      border-radius:999px;background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
+    ${P} .oc-linguette-flusso button{min-width:0;padding:10px 8px;border:0;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:800;
+      letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--oc-fioco);background:transparent;
+      transition:background .25s,color .25s,box-shadow .25s}
+    ${P} .oc-linguette-flusso button i{font-style:normal}
+    ${P} .oc-linguette-flusso button[aria-pressed="true"]{color:var(--oc-testo);background:var(--oc-card);box-shadow:0 2px 8px rgba(15,23,42,.14)}
+    /* Il flusso, con la struttura di quello della plancia principale: i
+     * quattro cerchi ai loro posti, i binari sottili, il tratto che corre dove
+     * passa energia. \`--dn\` e' il diametro dei cerchi, misurato sul palco:
+     * poco piu' di un quarto della larghezza, mai piu' di un quarto
+     * dell'altezza. Dove il browser non sa misurare sul contenitore resta la
+     * misura fissa. */
+    ${P} .oc-palco{--dn:118px;position:relative;width:100%;max-width:640px;height:clamp(360px,58vh,520px);margin:0 auto;border-radius:28px;overflow:hidden;
+      background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,#f59e0b 7%,var(--oc-card)) 0%,var(--oc-card) 62%);border:1px solid var(--oc-bordo)}
+    @supports (width:1cqw){${P} .oc-palco{container-type:size;--dn:min(30cqw,26cqh,150px)}}
     ${P} .oc-palco>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    ${P} .oc-linea{fill:none;stroke:#cbd5e1;stroke-width:4;stroke-linecap:round;stroke-dasharray:10 10;opacity:.3;transition:all .5s ease}
-    ${P} .oc-linea[data-acceso="true"]{opacity:1;stroke:var(--c);stroke-width:6;animation:oc-scorre 1s linear infinite;filter:drop-shadow(0 0 10px var(--c))}
-    @keyframes oc-scorre{to{stroke-dashoffset:-20}}
-    ${P} .oc-n{--n:#64748b;position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-      width:170px;height:170px;padding:5px;box-sizing:border-box;transform:translate(-50%,-50%);border-radius:50%;text-align:center;
-      background:var(--oc-card);border:5px solid var(--n);box-shadow:var(--oc-ombra);transition:all .5s ease}
-    ${P} .oc-n::after{content:"";position:absolute;inset:-12px;z-index:-1;border-radius:50%;pointer-events:none;
-      border:3px dashed color-mix(in srgb,var(--n) 35%,transparent);opacity:0;transition:.5s;animation:oc-anello 10s linear infinite}
-    @keyframes oc-anello{to{transform:rotate(360deg)}}
-    ${P} .oc-n[data-attivo="true"]{transform:translate(-50%,-50%) scale(1.07);
-      box-shadow:10px 15px 30px #d1d9e6,-10px -10px 20px #fff,0 15px 35px color-mix(in srgb,var(--n) 35%,transparent)}
-    ${P} .oc-n[data-attivo="true"]::after{opacity:1}
-    ${P} .oc-n[data-nodo="solare"]{left:50%;top:19%}
-    ${P} .oc-n[data-nodo="rete"]{left:22%;top:45%}
-    ${P} .oc-n[data-nodo="batteria"]{left:78%;top:45%}
-    ${P} .oc-n[data-nodo="casa"]{left:50%;top:73%;width:210px;height:210px}
-    ${P} .oc-n-nome{font-size:14px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--oc-fioco)}
-    ${P} .oc-n-ic{font-size:34px;line-height:1.1}
-    ${P} .oc-n[data-nodo="casa"] .oc-n-ic{font-size:40px}
-    ${P} .oc-n-val{font-family:'Oswald',system-ui,sans-serif;font-size:30px;font-weight:700;line-height:1.05;color:var(--oc-testo);white-space:nowrap}
-    ${P} .oc-n[data-nodo="casa"] .oc-n-val{font-size:38px}
-    ${P} .oc-n-doppio{display:flex;flex-direction:column;align-items:center;font-size:19px!important;line-height:1.15}
+    ${P} .oc-binario{fill:none;stroke:color-mix(in srgb,var(--c) 28%,var(--oc-bordo));stroke-width:2;vector-effect:non-scaling-stroke}
+    ${P} .oc-linea{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round;stroke-dasharray:16 104;vector-effect:non-scaling-stroke;opacity:0;
+      transition:opacity .4s ease}
+    ${P} .oc-linea[data-acceso="true"]{opacity:1;animation:oc-scorre 1.5s linear infinite}
+    @keyframes oc-scorre{to{stroke-dashoffset:-120}}
+    ${P} .oc-n{--n:#64748b;--arco:0;--d:var(--dn);position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:.12em;width:var(--d);height:var(--d);font-size:calc(var(--d) * .1);transform:translate(-50%,-50%);border-radius:50%;text-align:center;
+      background:radial-gradient(closest-side,var(--oc-card) calc(100% - .72em),transparent calc(100% - .64em)),
+        conic-gradient(var(--n) calc(var(--arco) * 1%),color-mix(in srgb,var(--n) 22%,var(--oc-card)) 0);
+      box-shadow:0 .5em 1.3em rgba(15,23,42,.10);transition:box-shadow .5s ease}
+    ${P} .oc-n[data-attivo="true"]{box-shadow:0 .6em 1.9em color-mix(in srgb,var(--n) 40%,transparent)}
+    ${P} .oc-n[data-nodo="solare"]{left:50%;top:18%}
+    ${P} .oc-n[data-nodo="rete"]{left:19%;top:46%}
+    ${P} .oc-n[data-nodo="batteria"]{left:81%;top:46%}
+    ${P} .oc-n[data-nodo="casa"]{--d:calc(var(--dn) * 1.16);left:50%;top:77%}
+    ${P} .oc-n-nome{font-size:.98em;font-weight:800;letter-spacing:.09em;line-height:1;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P} .oc-n-ic{font-size:2.3em;line-height:1.05}
+    ${P} .oc-n[data-doppio="true"] .oc-n-ic{font-size:1.7em}
+    ${P} .oc-n-val{font-family:'Oswald',system-ui,sans-serif;font-size:1.62em;font-weight:700;line-height:1.08;color:var(--oc-testo);white-space:nowrap;
+      font-variant-numeric:tabular-nums}
+    ${P} .oc-n-val i{display:inline-block;font-style:normal;font-size:.62em;transform:translateY(-.12em)}
+    ${P} .oc-n-val>small{font-size:.6em;font-weight:700;letter-spacing:.02em}
+    ${P} .oc-n[data-nodo="casa"] .oc-n-val{font-size:1.8em}
+    ${P} .oc-n-doppio,${P} .oc-n[data-nodo="casa"] .oc-n-doppio{display:flex;flex-direction:column;align-items:center;font-size:1.4em;line-height:1.1}
     ${P} .oc-n-doppio b{font-weight:700}
-    ${P} .oc-n-doppio small{font-family:'Inter',system-ui,sans-serif;font-size:11px;font-weight:800;color:var(--oc-fioco)}
-    ${P} .oc-n-soc{font-size:14px;font-weight:800;color:var(--oc-fioco)}
+    ${P} .oc-n-doppio small{font-family:'Inter',system-ui,sans-serif;font-size:.56em;font-weight:800;letter-spacing:.06em;color:var(--oc-fioco)}
+    /* Quanto e' carica la batteria: una pastiglia sull'anello, in basso. */
+    ${P} .oc-n-soc{position:absolute;left:50%;bottom:-.75em;transform:translateX(-50%);padding:.2em .7em;border-radius:999px;font-size:1.05em;font-weight:800;
+      line-height:1.25;color:#fff;background:var(--n);box-shadow:0 .2em .6em color-mix(in srgb,var(--n) 40%,transparent);font-variant-numeric:tabular-nums}
+    /* La conferma prima di aprire. */
+    ${P} .oc-conferma{--oc:#10b981;display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 4px 4px;text-align:center}
+    ${P} .oc-conferma-ic{display:grid;place-items:center;width:84px;height:84px;border-radius:28px;
+      background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,transparent));box-shadow:0 12px 28px color-mix(in srgb,var(--oc) 35%,transparent)}
+    ${P} .oc-conferma-ic svg{width:46px;height:46px}
+    ${P} .oc-conferma p{margin:0;font-family:'Oswald',system-ui,sans-serif;font-size:24px;font-weight:700;letter-spacing:.6px;line-height:1.2;overflow-wrap:anywhere}
+    ${P} .oc-conferma-tasti{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:6px}
+    ${P} .oc-conferma-tasti button{min-height:64px;padding:0 14px;border-radius:20px;cursor:pointer;font-family:'Oswald',system-ui,sans-serif;font-size:20px;
+      font-weight:700;letter-spacing:1.2px;text-transform:uppercase;transition:transform .15s ease}
+    ${P} .oc-conferma-tasti button:active{transform:scale(.97)}
+    ${P} .oc-conferma-no{color:var(--oc-testo);background:var(--oc-morbido);border:2px solid var(--oc-bordo)}
+    ${P} .oc-conferma-si{color:#fff;border:2px solid transparent;background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 72%,#000));
+      box-shadow:0 10px 24px color-mix(in srgb,var(--oc) 38%,transparent)}
     ${P} .oc-cctv{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding:12px 16px;border-radius:16px;
       background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
     ${P} .oc-cctv strong{font-family:'Oswald',system-ui,sans-serif;font-size:16px;letter-spacing:.8px;text-transform:uppercase}
@@ -1576,6 +1785,9 @@ function installaLoStile() {
     ${P} .oc-avviso[data-tipo="male"]{background:#dc2626}
     ${P} .oc-avviso.visto{opacity:1;transform:translateX(-50%) translateY(0)}
 
+    /* Chi non sa misurare sul contenitore, sul telefono: cerchi fissi piu' piccoli. */
+    @supports not (width:1cqw){@media(max-width:768px){${P} .oc-palco{--dn:96px}}}
+    @media(max-width:420px){${P} .oc-linguette-flusso button i{display:none}}
     @media(max-width:768px){
       ${P} .oc-pagina{padding:12px 12px 80px}
       ${P} .oc-testa{padding:16px 18px;border-radius:22px;gap:12px}
@@ -1607,24 +1819,10 @@ function installaLoStile() {
       ${P} .oc-finestra-testa{padding:16px 18px}
       ${P} .oc-finestra-testa h3{font-size:16px}
       ${P} .oc-finestra-corpo{padding:12px 14px 16px}
-      ${P} .oc-palco{height:470px;border-radius:22px}
-      ${P} .oc-n{width:106px;height:106px;border-width:4px}
-      ${P} .oc-n[data-nodo="casa"]{width:136px;height:136px}
-      ${P} .oc-n-nome{font-size:9px;letter-spacing:.3px}
-      ${P} .oc-n-ic{font-size:19px}
-      ${P} .oc-n[data-nodo="casa"] .oc-n-ic{font-size:24px}
-      ${P} .oc-n-val{font-size:16px}
-      ${P} .oc-n[data-nodo="casa"] .oc-n-val{font-size:20px}
-      ${P} .oc-n-doppio{font-size:13px!important}
-      ${P} .oc-n-doppio small{font-size:9px}
-      ${P} .oc-n-soc{font-size:10px}
-      /* Nei periodi i numeri sono due: il disegno si fa piccolo per farli stare. */
-      /* Nei periodi i due numeri stanno su una riga, l'unita' sotto. */
-      ${P} .oc-n-doppio{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:0 7px;line-height:1.1}
-      ${P} .oc-n-doppio small{flex-basis:100%;text-align:center}
-      ${P} .oc-n[data-nodo="rete"]{left:21%}
-      ${P} .oc-n[data-nodo="batteria"]{left:79%}
-      ${P} .oc-linguette-flusso button{padding:9px 14px;font-size:12px}
+      ${P} .oc-palco{border-radius:22px}
+      ${P} .oc-linguette-flusso button{padding:9px 4px;font-size:11px;letter-spacing:.3px}
+      ${P} .oc-conferma p{font-size:21px}
+      ${P} .oc-conferma-tasti button{min-height:58px;font-size:18px}
       ${P} .oc-modi{gap:12px}
       ${P} .oc-clima-voluta{padding:16px;gap:10px}
       ${P} .oc-clima-voluta>div b{font-size:48px}

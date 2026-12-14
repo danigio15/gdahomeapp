@@ -8684,4 +8684,8 @@ export default Object.freeze({
     "go2rtc 直接提供 ${chieste} 个摄像头中的 ${telecamere} 个。其余的走 Home Assistant:要从 go2rtc 获取,请在上方填写它们在 go2rtc 中的流名称,或让它与实体同名。",
   "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
     "它在 GdAHome 加载项的页面中开启,而不是这里:配置 → “Advanced” → “go2rtc address”(其页面的地址,例如 http://192.0.2.10:1984)。保存并重启加载项:go2rtc 认识的摄像头视频会直接由它提供。",
+  "Total meters":
+    "累计电表",
+  "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
+    "如果你只有一直增长的电表(累计电量),请填在这里:今天和本月的数值会根据 Home Assistant 的统计数据算出。已填写“今天”和“本月”传感器的地方,以它们为准。",
 });
