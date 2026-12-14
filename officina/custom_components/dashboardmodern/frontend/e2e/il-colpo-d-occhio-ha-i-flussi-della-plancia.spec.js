@@ -176,7 +176,28 @@ async function boot(page, testInfo, { tema = "light", config = OCCHIO, lento = 0
           window.__DOMANDE.push(m);
           result = storia(new Date(m.start_time).getDate() === 1 ? "mese" : "giorno");
         } else if (m.type === "call_service" && m.service === "get_forecasts") {
-          result = { response: { [m.target?.entity_id]: { forecast: [] } } };
+          const giorno = (n, condition, temperature, templow) => ({
+            datetime: new Date(Date.UTC(2026, 9, 25 + n, 11)).toISOString(),
+            condition,
+            temperature,
+            templow,
+          });
+          result = {
+            response: {
+              [m.target?.entity_id]: {
+                forecast:
+                  m.service_data?.type === "hourly"
+                    ? []
+                    : [
+                        giorno(0, "partlycloudy", 21, 11),
+                        giorno(1, "sunny", 20, 12),
+                        giorno(2, "rainy", 19, 13),
+                        giorno(3, "cloudy", 18, 11),
+                        giorno(4, "sunny", 17, 12),
+                      ],
+              },
+            },
+          };
         } else if (m.type === "call_service") {
           window.__CHIAMATE.push([m.domain, m.service, m.service_data?.entity_id]);
           result = {};
@@ -219,6 +240,10 @@ async function boot(page, testInfo, { tema = "light", config = OCCHIO, lento = 0
   await expect(page.locator("#dm-occhio .oc-riquadro")).toHaveCount(config.riquadri.length, {
     timeout: 20_000,
   });
+  /* Le previsioni arrivano un attimo dopo e ridisegnano la pagina: si misura
+   * quando ci sono, non mentre arrivano. */
+  if (config.meteo)
+    await expect(page.locator("#dm-occhio .oc-meteo-giorno")).toHaveCount(4, { timeout: 10_000 });
 }
 
 async function scatta(page, testInfo, nome) {
@@ -584,6 +609,12 @@ test("sul telefono l'energia dice i suoi numeri senza aprire, e le finestre salg
     );
   });
   expect(fuori).toBe(false);
+  /* Il cancello, rimasto solo sotto, non lascia un buco di fianco: prende
+   * tutta la riga anche lui. */
+  const coda = tela.locator('.oc-riquadro[data-coda="true"]');
+  await expect(coda).toHaveCount(1);
+  await expect(coda).toHaveAttribute("data-tipo", "apri");
+  expect(Math.abs((await coda.boundingBox()).width - pagina.width)).toBeLessThan(2);
   await scatta(page, testInfo, "telefono-home");
   /* Un numero che cambia si vede lì, senza aprire niente. */
   await metti(page, "sensor.fv_potenza", "2950", { unit_of_measurement: "W" });
@@ -610,6 +641,179 @@ test("sul telefono l'energia dice i suoi numeri senza aprire, e le finestre salg
   await expect(foglio).toHaveCount(0);
 });
 
+/* Sei riquadri con la casa che risponde: due cose accese, due spente. */
+const SEI = {
+  ...OCCHIO,
+  riquadri: [
+    { id: "r1", tipo: "energia" },
+    { id: "r2", tipo: "apri", nome: "Cancello", entita: "switch.cancello", conferma: true },
+    { id: "r3", tipo: "luce", nome: "Salotto", entita: "light.salotto" },
+    { id: "r4", tipo: "luce", nome: "Cucina", entita: "light.cucina" },
+    { id: "r5", tipo: "presa", nome: "Lavatrice", entita: "switch.presa" },
+    { id: "r6", tipo: "scena", nome: "Buonanotte", entita: "scene.buonanotte" },
+  ],
+};
+
+async function accendiLaCasa(page) {
+  await metti(page, "light.salotto", "on", { brightness: 204 });
+  await metti(page, "light.cucina", "off");
+  await metti(page, "switch.presa", "on");
+  await metti(page, "scene.buonanotte", "2026-10-24T21:40:00+00:00");
+}
+
+/* «A colpo d'occhio non ha navbar, in quanto ha solo quella sezione. Quindi
+ * rielabora tutto.» La pagina è tutto lo schermo e lo riempie. */
+test("la pagina è tutto lo schermo: niente barra in basso, niente da scorrere", async ({
+  page,
+}, testInfo) => {
+  await boot(page, testInfo);
+  const tela = page.locator("#dm-occhio");
+  /* La barra della plancia e il tasto che galleggia non si disegnano. */
+  await expect(page.locator("nav.tabs.bottom-nav-bar")).toBeHidden();
+  await expect(page.locator("#dm-assist-tasto")).toBeHidden();
+  const schermo = page.viewportSize();
+  const misure = await tela.evaluate((nodo) => {
+    const r = (sel) => nodo.querySelector(sel)?.getBoundingClientRect();
+    return {
+      scorre: nodo.scrollHeight - nodo.clientHeight,
+      meteo: r(".oc-meteo"),
+      riquadri: r(".oc-riquadri"),
+      fondi: [...nodo.querySelectorAll(".oc-riquadro")].map(
+        (x) => x.getBoundingClientRect().bottom,
+      ),
+      /* quanto spazio resta in fondo alla pagina: non quello di una barra */
+      fondo: parseFloat(getComputedStyle(nodo.querySelector(".oc-pagina")).paddingBottom),
+    };
+  });
+  expect(misure.scorre).toBeLessThanOrEqual(1);
+  expect(Math.max(...misure.fondi)).toBeLessThanOrEqual(schermo.height);
+  expect(misure.fondo).toBeLessThanOrEqual(24);
+  const oraGrande = tela.locator(".oc-meteo-ora b");
+  if (testInfo.project.name === "mobile") {
+    /* sul telefono l'ora la dice già la testata */
+    await expect(oraGrande).toBeHidden();
+    await expect(tela.locator(".oc-ora")).toBeVisible();
+    await scatta(page, testInfo, "tutto-schermo");
+    return;
+  }
+  /* Schermo sdraiato: il cruscotto. Il meteo a sinistra, alto quanto lo
+   * schermo; i riquadri a destra, fino in fondo. */
+  expect(misure.meteo.right).toBeLessThan(misure.riquadri.left);
+  expect(misure.meteo.bottom).toBeGreaterThan(schermo.height - 40);
+  expect(misure.riquadri.bottom).toBeGreaterThan(schermo.height - 40);
+  expect(Math.abs(misure.meteo.top - misure.riquadri.top)).toBeLessThan(2);
+  /* L'ora grande sta nel meteo, e la pastiglia della testata non la ripete. */
+  await expect(oraGrande).toHaveText("12:30");
+  await expect(tela.locator(".oc-meteo-ora i")).toContainText("25");
+  await expect(tela.locator(".oc-ora")).toBeHidden();
+  /* nel cruscotto l'energia dice i suoi numeri */
+  await expect(tela.locator('.oc-riquadro[data-tipo="energia"] .oc-riquadro-vivi')).toBeVisible();
+  await scatta(page, testInfo, "tutto-schermo");
+  /* I minuti li tiene il battito della pagina, senza ridisegnarla. */
+  await page.clock.runFor(61_000);
+  await expect(oraGrande).toHaveText("12:31");
+});
+
+test("tablet in piedi e sdraiato: i riquadri riempiono lo schermo, accesi si tingono", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "basta una misura");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await boot(page, testInfo, { config: SEI });
+  await accendiLaCasa(page);
+  const tela = page.locator("#dm-occhio");
+  const acceso = tela.locator('.oc-riquadro[data-oc-id="r3"]');
+  const spento = tela.locator('.oc-riquadro[data-oc-id="r4"]');
+  await expect(acceso).toHaveAttribute("data-acceso", "true");
+  await expect(spento).toHaveAttribute("data-acceso", "false");
+  /* Acceso: il fondo si tinge e compare il punto luminoso. */
+  const aspetto = (riquadro) =>
+    riquadro.evaluate((el) => ({
+      fondo: getComputedStyle(el).backgroundImage,
+      punto: getComputedStyle(el, "::after").opacity,
+    }));
+  await expect.poll(async () => (await aspetto(acceso)).punto).toBe("1");
+  expect((await aspetto(spento)).punto).toBe("0");
+  expect((await aspetto(acceso)).fondo).not.toBe((await aspetto(spento)).fondo);
+  /* Sdraiato: tre colonne per due righe accanto al meteo, fino in fondo. */
+  const griglia = async () =>
+    tela.locator(".oc-riquadro").evaluateAll((tasti) => {
+      const r = tasti.map((x) => x.getBoundingClientRect());
+      return {
+        colonne: new Set(r.map((x) => Math.round(x.left))).size,
+        righe: new Set(r.map((x) => Math.round(x.top))).size,
+        fondo: Math.round(Math.max(...r.map((x) => x.bottom))),
+        alto: Math.round(Math.min(...r.map((x) => x.height))),
+      };
+    });
+  let g = await griglia();
+  expect(g.colonne).toBe(3);
+  expect(g.righe).toBe(2);
+  expect(g.fondo).toBeGreaterThan(800 - 40);
+  expect(g.fondo).toBeLessThanOrEqual(800);
+  /* I numeri dell'energia stanno dentro il loro riquadro, anche in tre colonne. */
+  const numeriFuori = () =>
+    tela.locator('.oc-riquadro[data-tipo="energia"]').evaluate((el) => {
+      const dentro = el.getBoundingClientRect();
+      const tagliati = [...el.querySelectorAll(".oc-riquadro-vivi b")].some(
+        (x) => x.scrollWidth > x.clientWidth + 1,
+      );
+      const pezzi = [...el.querySelectorAll(".oc-riquadro-vivi > span")].map((x) =>
+        x.getBoundingClientRect(),
+      );
+      const accavallati = pezzi.some((a, i) =>
+        pezzi.some(
+          (b, j) =>
+            j > i &&
+            a.left < b.right - 1 &&
+            b.left < a.right - 1 &&
+            a.top < b.bottom - 1 &&
+            b.top < a.bottom - 1,
+        ),
+      );
+      return (
+        tagliati ||
+        accavallati ||
+        pezzi.some((x) => x.right > dentro.right - 8 || x.bottom > dentro.bottom - 8)
+      );
+    });
+  expect(await numeriFuori()).toBe(false);
+  await scatta(page, testInfo, "tablet-sdraiato");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed"));
+  });
+  await expect(tela).toHaveAttribute("data-tema", "dark");
+  await scatta(page, testInfo, "tablet-sdraiato-scuro");
+  /* In piedi: il meteo sopra, largo; sotto i riquadri si spartiscono
+   * l'altezza che avanza, senza passare il tetto e senza far scorrere. */
+  await page.setViewportSize({ width: 800, height: 1280 });
+  await expect.poll(async () => (await griglia()).colonne).toBe(3);
+  g = await griglia();
+  expect(g.righe).toBe(2);
+  expect(g.alto).toBeGreaterThan(250);
+  expect(g.alto).toBeLessThanOrEqual(480);
+  expect(g.fondo).toBeGreaterThan(1280 - 40);
+  expect(g.fondo).toBeLessThanOrEqual(1280);
+  /* Stretto com'e', i numeri dell'energia stanno interi: nessuno coi puntini. */
+  expect(await numeriFuori()).toBe(false);
+  const sopra = await tela.evaluate((nodo) => {
+    const m = nodo.querySelector(".oc-meteo").getBoundingClientRect();
+    const q = nodo.querySelector(".oc-riquadri").getBoundingClientRect();
+    return m.bottom <= q.top && nodo.scrollHeight - nodo.clientHeight <= 1;
+  });
+  expect(sopra).toBe(true);
+  await expect(tela.locator(".oc-meteo-ora b")).toBeVisible();
+  await scatta(page, testInfo, "tablet-in-piedi-scuro");
+  await page.evaluate(() => {
+    document.documentElement.setAttribute("data-theme", "light");
+    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed"));
+  });
+  await expect(tela).toHaveAttribute("data-tema", "light");
+  await scatta(page, testInfo, "tablet-in-piedi");
+});
+
 test("su un pannello a muro restano sei tasti in vista, e la finestra al centro", async ({
   page,
 }, testInfo) => {
@@ -627,6 +831,7 @@ test("su un pannello a muro restano sei tasti in vista, e la finestra al centro"
   };
   await page.setViewportSize({ width: 1024, height: 600 });
   await boot(page, testInfo, { config: sei });
+  await accendiLaCasa(page);
   const tela = page.locator("#dm-occhio");
   /* i sei tasti, tutti dentro lo schermo: niente da scorrere */
   const fondi = await tela

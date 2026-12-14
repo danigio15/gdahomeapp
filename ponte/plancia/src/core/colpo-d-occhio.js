@@ -831,6 +831,34 @@ export function colonneDeiRiquadri(quanti) {
   return [3, 5, 6, 9].includes(Number(quanti)) ? 3 : 4;
 }
 
+/**
+ * Come stanno i riquadri sulla pagina, che non ha barre ne' sezioni: e' tutto
+ * lo schermo, e i riquadri lo riempiono.
+ *
+ *   · `colonne`, `righe`: impilati su uno schermo largo (tre o quattro per riga);
+ *   · `righeInDue`: le righe quando stanno in due colonne (schermo stretto);
+ *   · `codaSola`: sul telefono, in due colonne, l'ultimo resterebbe solo con
+ *     un buco di fianco: prende tutta la riga. Con `vivo` il riquadro
+ *     dell'energia ha gia' una riga sua e non entra nel conto;
+ *   · `accanto`: quante colonne quando i riquadri stanno di fianco al meteo
+ *     (schermo largo e basso: tablet sdraiato, pannello a muro);
+ *   · `primoLargo`: tre, cinque, sette riquadri lascerebbero un buco in
+ *     fondo: il primo ne prende due e la griglia torna piena.
+ */
+export function grigliaDeiRiquadri(quanti, { vivo = false } = {}) {
+  const n = Math.max(0, Math.floor(Number(quanti) || 0));
+  const colonne = colonneDeiRiquadri(n);
+  const accanto = n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 || n === 9 ? 3 : 4;
+  return {
+    colonne,
+    righe: Math.max(1, Math.ceil(n / colonne)),
+    righeInDue: Math.max(1, Math.ceil(n / 2)),
+    codaSola: (n - (vivo && n > 0 ? 1 : 0)) % 2 === 1,
+    accanto,
+    primoLargo: n === 3 || n === 5 || n === 7,
+  };
+}
+
 const acceso = (s) => {
   const v = clean(s?.state).toLowerCase();
   if (MUTI.has(v)) return null;

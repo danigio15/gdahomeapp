@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 
-import { cieloDelMeteo } from "../src/core/colpo-d-occhio.js";
+import { cieloDelMeteo, grigliaDeiRiquadri } from "../src/core/colpo-d-occhio.js";
 
 const leggi = (percorso) => readFileSync(new URL(`../src/${percorso}`, import.meta.url), "utf8");
 const SEZIONE = leggi("sections/colpo-d-occhio-section.js");
@@ -77,14 +77,132 @@ test("la card del meteo porta il cielo, e ogni cielo ha i suoi colori", () => {
   }
 });
 
-test("i numeri dell'energia stanno nel riquadro, ma si vedono solo sul telefono", () => {
+test("i numeri dell'energia stanno nel riquadro, e si vedono dove c'è posto", () => {
   assert.match(SEZIONE, /function viviDellEnergia\(occhio, states\) \{/);
-  assert.match(SEZIONE, /data-vivi="\$\{Boolean\(vivi\)\}"/);
-  /* di serie nascosti: su tablet e pannello il riquadro resta un tasto */
+  assert.match(SEZIONE, /data-vivi="\$\{Boolean\(suoi\)\}"/);
+  /* di serie nascosti: su un pannello basso il riquadro resta un tasto */
   assert.match(SEZIONE, /\$\{P\} \.oc-riquadro-vivi\{display:none\}/);
-  const telefono = SEZIONE.slice(SEZIONE.indexOf("@media(max-width:600px) and (min-height:560px)"));
-  assert.match(telefono, /\.oc-riquadro\[data-vivi="true"\]\{grid-column:1\/-1/);
+  /* sul telefono il riquadro prende tutta la riga */
+  const telefono = SEZIONE.slice(
+    SEZIONE.lastIndexOf("@media(max-width:600px) and (min-height:560px)"),
+  );
   assert.match(telefono, /\.oc-riquadro\[data-vivi="true"\] \.oc-riquadro-vivi\{display:grid/);
+  /* su un tablet in piedi e nel cruscotto, solo con l'altezza che serve */
+  assert.match(SEZIONE, /@media\(min-width:600px\) and \(min-height:900px\)\{/);
+  assert.match(
+    SEZIONE,
+    /@media\(min-width:900px\) and \(min-height:680px\) and \(min-aspect-ratio:5\/4\)\{/,
+  );
+  /* un numero che non ci sta finisce coi puntini, non sopra al vicino */
+  assert.match(SEZIONE, /\.oc-riquadro-vivi b\{min-width:0;overflow:hidden;text-overflow:ellipsis/);
+});
+
+/* «A colpo d'occhio non ha navbar, in quanto ha solo quella sezione.» */
+
+test("la pagina è tutto lo schermo: la barra in basso e il tasto della voce non ci sono", () => {
+  const regola = SEZIONE.slice(SEZIONE.indexOf("html.dm-occhio-acceso nav.tabs.bottom-nav-bar"));
+  assert.ok(regola.length > 0 && regola.length < SEZIONE.length);
+  const fino = regola.slice(0, regola.indexOf("}") + 1);
+  for (const cosa of ["nav.tabs.bottom-nav-bar", ".bottom-nav-handle", "#dm-assist-tasto"]) {
+    assert.ok(fino.includes(`html.dm-occhio-acceso ${cosa}`), cosa);
+  }
+  assert.match(fino, /\{display:none!important\}$/);
+  /* niente spazio tenuto in fondo per una barra che non c'è */
+  const cruscotto = SEZIONE.slice(SEZIONE.indexOf("── il cruscotto"));
+  assert.match(
+    cruscotto,
+    /\.oc-pagina\{display:flex;flex-direction:column;min-height:100%;padding:16px 16px max\(20px,env\(safe-area-inset-bottom,0px\)\)\}/,
+  );
+});
+
+test("la griglia dei riquadri: impilati, in due colonne, di fianco al meteo", () => {
+  /* nessuno: una riga vuota, mai zero righe (la griglia divide per le righe) */
+  assert.deepEqual(grigliaDeiRiquadri(0), {
+    colonne: 4,
+    righe: 1,
+    righeInDue: 1,
+    accanto: 1,
+    primoLargo: false,
+    codaSola: false,
+  });
+  const attesi = {
+    1: { colonne: 4, righe: 1, righeInDue: 1, accanto: 1, primoLargo: false, codaSola: true },
+    2: { colonne: 4, righe: 1, righeInDue: 1, accanto: 1, primoLargo: false, codaSola: false },
+    3: { colonne: 3, righe: 1, righeInDue: 2, accanto: 2, primoLargo: true, codaSola: true },
+    4: { colonne: 4, righe: 1, righeInDue: 2, accanto: 2, primoLargo: false, codaSola: false },
+    5: { colonne: 3, righe: 2, righeInDue: 3, accanto: 3, primoLargo: true, codaSola: true },
+    6: { colonne: 3, righe: 2, righeInDue: 3, accanto: 3, primoLargo: false, codaSola: false },
+    7: { colonne: 4, righe: 2, righeInDue: 4, accanto: 4, primoLargo: true, codaSola: true },
+    8: { colonne: 4, righe: 2, righeInDue: 4, accanto: 4, primoLargo: false, codaSola: false },
+    9: { colonne: 3, righe: 3, righeInDue: 5, accanto: 3, primoLargo: false, codaSola: true },
+    12: { colonne: 4, righe: 3, righeInDue: 6, accanto: 4, primoLargo: false, codaSola: false },
+  };
+  for (const [quanti, griglia] of Object.entries(attesi)) {
+    assert.deepEqual(grigliaDeiRiquadri(Number(quanti)), griglia, `${quanti} riquadri`);
+  }
+  /* di fianco al meteo, col primo largo due, non resta mai un buco in fondo */
+  for (let n = 1; n <= 12; n += 1) {
+    const g = grigliaDeiRiquadri(n);
+    const caselle = n + (g.primoLargo ? 1 : 0);
+    if (g.primoLargo) assert.equal(caselle % g.accanto, 0, `${n} riquadri`);
+  }
+});
+
+test("sul telefono l'ultimo riquadro non resta solo con un buco di fianco", () => {
+  /* l'energia coi suoi numeri ha già una riga sua: non entra nel conto */
+  assert.equal(grigliaDeiRiquadri(4).codaSola, false);
+  assert.equal(grigliaDeiRiquadri(4, { vivo: true }).codaSola, true);
+  assert.equal(grigliaDeiRiquadri(5, { vivo: true }).codaSola, false);
+  assert.equal(grigliaDeiRiquadri(1, { vivo: true }).codaSola, false);
+  assert.equal(grigliaDeiRiquadri(0, { vivo: true }).codaSola, false);
+  assert.match(SEZIONE, /data-coda="\$\{i === coda\}"/);
+  const telefono = SEZIONE.slice(
+    SEZIONE.lastIndexOf("@media(max-width:600px) and (min-height:560px)"),
+  );
+  assert.match(
+    telefono,
+    /\.oc-riquadro:is\(\[data-vivi="true"\],\[data-coda="true"\]\)\{--ic:56px;grid-column:1\/-1/,
+  );
+});
+
+test("quello che non è un numero non rompe la griglia", () => {
+  for (const strano of [null, undefined, "", "tre", -2, Number.NaN]) {
+    assert.equal(grigliaDeiRiquadri(strano).righe, 1);
+    assert.equal(grigliaDeiRiquadri(strano).righeInDue, 1);
+  }
+  assert.equal(grigliaDeiRiquadri("6").colonne, 3);
+  assert.equal(grigliaDeiRiquadri(6.9).righe, 2);
+});
+
+test("i riquadri portano la loro griglia, e il cruscotto è per gli schermi sdraiati", () => {
+  assert.match(SEZIONE, /const griglia = grigliaDeiRiquadri\(/);
+  assert.match(SEZIONE, /--oc-r2:\$\{griglia\.righeInDue\}/);
+  assert.match(SEZIONE, /data-accanto="\$\{griglia\.accanto\}"/);
+  assert.match(SEZIONE, /--oc-ca:\$\{griglia\.accanto\}/);
+  assert.match(SEZIONE, /data-largo="\$\{griglia\.primoLargo && i === 0\}"/);
+  const cruscotto = SEZIONE.slice(
+    SEZIONE.indexOf("@media(min-width:900px) and (min-height:480px) and (min-aspect-ratio:5/4){"),
+  );
+  assert.match(cruscotto, /\.oc-pagina\{display:grid;grid-template-columns:minmax\(min\(300px,100%\),34%\)/);
+  assert.match(cruscotto, /grid-template-columns:repeat\(var\(--oc-ca,2\),minmax\(0,1fr\)\)/);
+  /* senza meteo i riquadri prendono tutta la larghezza */
+  assert.match(SEZIONE, /pagina\.dataset\.meteo = String\(Boolean\(meteo\)\);/);
+  assert.match(
+    cruscotto,
+    /\.oc-pagina\[data-meteo="false"\]\{grid-template-columns:minmax\(0,1fr\)\}/,
+  );
+});
+
+test("l'ora grande sta nella card del meteo, e cammina col suo orologio", () => {
+  assert.match(SEZIONE, /<b data-oc-minuti>\$\{/);
+  assert.match(SEZIONE, /querySelectorAll\("\[data-oc-minuti\]"\)/);
+  /* dove c'è l'ora grande, la pastiglia dell'ora in testata si toglie */
+  assert.match(
+    SEZIONE,
+    /@media\(min-width:760px\)\{\s*\$\{P\} \.oc-pagina\[data-meteo="true"\] \.oc-ora\{display:none\}/,
+  );
+  /* un riquadro acceso si tinge del suo colore e porta il punto luminoso */
+  assert.match(SEZIONE, /\.oc-riquadro\[data-acceso="true"\]::after\{opacity:1\}/);
 });
 
 test("le finestre salgono dal basso solo su uno schermo stretto e alto", () => {

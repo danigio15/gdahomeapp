@@ -27,6 +27,7 @@ import {
   riquadriDallaStanza,
   riquadriDelPannello,
   colonneDeiRiquadri,
+  grigliaDeiRiquadri,
   flussoDellEnergia,
   modoInserito,
   numeroDi,
@@ -241,6 +242,9 @@ function testataMarkup(occhio, admin) {
     </div>`;
 }
 
+const minutiDi = (quando) =>
+  quando.toLocaleTimeString(lingua(), { hour: "2-digit", minute: "2-digit" });
+
 /* Il meteo come la card della plancia principale: il segno grosso, i gradi,
  * la condizione e la massima e la minima di oggi; le misure in pastiglie
  * larghe uguali (umidita', vento, pressione, tramonto); sotto un filo, i
@@ -278,7 +282,14 @@ function meteoMarkup(occhio, states) {
       ora(tramonto, { hour: "2-digit", minute: "2-digit" }),
     ]);
   const giorni = giorniCheVengono(p.giornaliere, 4);
+  /* L'ora e il giorno, grandi: di fianco al meteo sono la prima cosa che si
+   * legge da lontano. I minuti li tiene il battito della pagina. */
+  const adesso = new Date();
   return `<button type="button" class="oc-meteo" data-oc="meteo" data-cielo="${cieloDelMeteo(m.stato.state, states["sun.sun"]?.state)}">
+      <span class="oc-meteo-ora">
+        <b data-oc-minuti>${esc(minutiDi(adesso))}</b>
+        <i>${esc(adesso.toLocaleDateString(lingua(), { weekday: "long", day: "numeric", month: "long" }))}</i>
+      </span>
       <span class="oc-meteo-capo">
         <span class="oc-meteo-segno" aria-hidden="true">${segnoDelTempo(m.stato.state)}</span>
         <span class="oc-meteo-gradi">
@@ -445,17 +456,26 @@ function riquadriMarkup(occhio, states) {
     return `<p class="oc-vuoto">${esc(
       t("Nessun riquadro: aggiungili dal Config.", "No tiles: add them from the Config."),
     )}</p>`;
+  const vivi = viviDellEnergia(occhio, states);
+  const eVivo = (r) => Boolean(vivi) && r.tipo === "energia";
+  const griglia = grigliaDeiRiquadri(occhio.riquadri.length, {
+    vivo: occhio.riquadri.some(eVivo),
+  });
+  /* L'ultimo che non sia l'energia coi suoi numeri: sul telefono, rimasto
+   * solo, prende tutta la riga. */
+  let coda = -1;
+  if (griglia.codaSola) occhio.riquadri.forEach((r, i) => !eVivo(r) && (coda = i));
   return `<h2 class="oc-titolo">${esc(t("Azioni rapide", "Quick actions"))}</h2>
-    <div class="oc-riquadri" data-colonne="${colonneDeiRiquadri(occhio.riquadri.length)}">${occhio.riquadri
-      .map((r) => {
-        const vivi = r.tipo === "energia" ? viviDellEnergia(occhio, states) : "";
+    <div class="oc-riquadri" data-colonne="${griglia.colonne}" data-accanto="${griglia.accanto}" style="--oc-rg:${griglia.righe};--oc-r2:${griglia.righeInDue};--oc-ca:${griglia.accanto}">${occhio.riquadri
+      .map((r, i) => {
+        const suoi = r.tipo === "energia" ? vivi : "";
         return `<button type="button" class="oc-riquadro" data-oc="riquadro" data-oc-id="${esc(r.id)}"
-          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio, states)}" data-vivi="${Boolean(vivi)}" style="--oc:${esc(r.colore)}">
+          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio, states)}" data-vivi="${Boolean(suoi)}" data-largo="${griglia.primoLargo && i === 0}" data-coda="${i === coda}" style="--oc:${esc(r.colore)}">
           <span class="oc-riquadro-ic" aria-hidden="true">${segno(r.disegno, 34)}</span>
           <span class="oc-riquadro-testo">
             <strong>${esc(nomeDelRiquadro(r))}</strong>
             <small>${esc(sottoDelRiquadro(r, occhio, states))}</small>
-            ${vivi}
+            ${suoi}
           </span>
         </button>`;
       })
@@ -1128,10 +1148,11 @@ export function disegna() {
   const nodo = tela();
   doc.documentElement.classList.add("dm-occhio-acceso");
   nodo.dataset.tema = doc.documentElement.getAttribute("data-theme") || "light";
-  scriviSeCambia(
-    nodo.querySelector(".oc-pagina"),
-    `${testataMarkup(occhio, admin)}${meteoMarkup(occhio, states)}${riquadriMarkup(occhio, states)}`,
-  );
+  const pagina = nodo.querySelector(".oc-pagina");
+  const meteo = meteoMarkup(occhio, states);
+  /* Senza meteo i riquadri prendono tutta la larghezza. */
+  pagina.dataset.meteo = String(Boolean(meteo));
+  scriviSeCambia(pagina, `${testataMarkup(occhio, admin)}${meteo}${riquadriMarkup(occhio, states)}`);
   /* Il video vivo non si ridisegna: la finestra della telecamera resta
    * com'e' finche' resta aperta, se no ogni stato che cambia lo riavvierebbe.
    * Una telecamera riservata che smette di potersi vedere — e' rientrato
@@ -1222,6 +1243,10 @@ function aggiornaGliOrologi(nodo, adesso) {
     intatto: pezzo.dataset.dmScritto !== undefined && pezzo.textContent === pezzo.dataset.dmTesto,
   }));
   for (const el of nodo.querySelectorAll("[data-oc-orologio]")) el.textContent = adesso;
+  /* L'ora grande dice i minuti: si riscrive solo quando cambiano. */
+  const minuti = minutiDi(new Date());
+  for (const el of nodo.querySelectorAll("[data-oc-minuti]"))
+    if (el.textContent !== minuti) el.textContent = minuti;
   for (const { pezzo, intatto } of pezzi) if (intatto) pezzo.dataset.dmTesto = pezzo.textContent;
 }
 
@@ -1521,6 +1546,11 @@ function installaLoStile() {
     html.dm-occhio-acceso:not(:has(#editor-modal)),html.dm-occhio-acceso:not(:has(#editor-modal)) body{overflow:hidden!important}
     html:has(#editor-modal) #${ID}{display:none!important}
     html.dm-occhio-acceso #custom-keypad{z-index:2147483600!important}
+    /* Il colpo d'occhio e' una pagina sola: non c'e' dove andare, quindi la
+     * barra in basso, la sua maniglia e il tasto che galleggia non si
+     * disegnano, mai. Lo schermo e' tutto suo. */
+    html.dm-occhio-acceso nav.tabs.bottom-nav-bar,html.dm-occhio-acceso .bottom-nav-handle,html.dm-occhio-acceso #bottomNavHandle,
+    html.dm-occhio-acceso #dm-assist-tasto{display:none!important}
     ${P}{--oc-bg:#eef2f7;--oc-card:#fff;--oc-bordo:#e2e8f0;--oc-testo:#0a0e17;--oc-fioco:#64748b;--oc-morbido:#f8fafc;
       --oc-ombra:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.06);--oc-ombra-su:0 6px 20px rgba(15,23,42,.10);
       position:fixed;inset:0;z-index:2147483000;overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -1893,22 +1923,13 @@ function installaLoStile() {
       /* Il nome si stringe, la pastiglia dello stato resta intera dentro la scheda. */
       ${P} .oc-modo-stato{padding:9px 12px;font-size:10px;letter-spacing:.5px;gap:6px}
     }
-    /* Il telefono. Il riquadro dell'energia prende tutta la riga e dice i suoi
-     * numeri senza aprire niente; le finestre salgono dal basso, a portata di
-     * pollice, come i fogli delle app. Un pannello quadrato da quattro
-     * pollici (480×480) non e' un telefono: li' resta tutto com'era. */
+    /* Il telefono. Le finestre salgono dal basso, a portata di pollice, come
+     * i fogli delle app. Un pannello quadrato da quattro pollici (480×480)
+     * non e' un telefono: li' restano al centro. */
     @media(max-width:600px) and (min-height:560px){
       ${P} .oc-meteo{padding:16px 16px 14px;border-radius:22px}
       ${P} .oc-meteo-segno{font-size:46px}
       ${P} .oc-meteo-gradi>b{font-size:38px}
-      ${P} .oc-riquadro[data-vivi="true"]{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:14px;min-height:0;padding:16px;text-align:left}
-      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-ic{margin-bottom:0;flex:0 0 auto}
-      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-testo{align-items:flex-start;flex:1}
-      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-vivi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;width:100%;margin-top:10px}
-      ${P} .oc-riquadro[data-vivi="true"] small{display:none}
-      ${P} .oc-riquadro-vivi>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px}
-      ${P} .oc-riquadro-vivi i{font-style:normal;font-size:15px}
-      ${P} .oc-riquadro-vivi b{font-family:'Oswald',system-ui,sans-serif;font-weight:700;letter-spacing:.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
       ${P} .oc-velo{align-items:flex-end;padding:0}
       ${P} .oc-finestra{max-width:100%;max-height:92vh;border-radius:26px 26px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);
         animation:oc-foglio .38s cubic-bezier(.16,1,.3,1)}
@@ -1950,6 +1971,170 @@ function installaLoStile() {
       ${P} .oc-titolo{display:none}
       ${P} .oc-riquadro{padding:12px 8px}
       ${P} .oc-riquadro-ic{width:40px;height:40px;margin-bottom:6px}
+    }
+
+    /* ── il cruscotto ────────────────────────────────────────────────────
+     *
+     * «A colpo d'occhio non ha navbar, in quanto ha solo quella sezione.»
+     * La pagina e' tutto lo schermo, e lo riempie: niente spazio tenuto per
+     * una barra che non c'e', niente meta' schermo vuota sotto i riquadri.
+     *
+     *   · la testata e' una riga leggera, non una card;
+     *   · un riquadro ha il disegno in alto a sinistra e il nome in basso,
+     *     come i tasti delle app di casa; acceso, si tinge del suo colore e
+     *     porta un punto luminoso: si legge dall'altra parte della stanza;
+     *   · i riquadri si spartiscono l'altezza che avanza;
+     *   · su uno schermo sdraiato (tablet, pannello a muro) il meteo sta di
+     *     fianco, alto quanto lo schermo, con l'ora grande: e' un cruscotto. */
+    ${P} .oc-pagina{display:flex;flex-direction:column;min-height:100%;padding:16px 16px max(20px,env(safe-area-inset-bottom,0px))}
+    ${P} .oc-testa{margin-bottom:14px;padding:2px 4px;border:0;border-radius:0;background:none;box-shadow:none;gap:14px}
+    ${P} .oc-menu,${P} .oc-config{width:48px;height:48px;border-radius:16px;background:var(--oc-card);border:1px solid var(--oc-bordo);box-shadow:var(--oc-ombra)}
+    ${P} .oc-testa-ic{width:48px;height:48px;border-radius:16px}
+    ${P} .oc-testa-ic svg{width:28px;height:28px}
+    ${P} .oc-testa-stato{flex-direction:row;align-items:center;gap:8px}
+    ${P} .oc-ora{background:var(--oc-card);border:1px solid var(--oc-bordo)}
+    ${P} .oc-titolo{margin:4px 4px 12px}
+
+    ${P} .oc-meteo{margin-bottom:16px;border-radius:30px}
+    ${P} .oc-meteo::after{content:"";position:absolute;left:-90px;bottom:-150px;width:340px;height:340px;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 68%)}
+    ${P} .oc-meteo-ora{display:none;flex-direction:column;gap:6px;min-width:0}
+    ${P} .oc-meteo-ora b{font-size:56px;font-weight:800;letter-spacing:-2.5px;line-height:.95;font-variant-numeric:tabular-nums}
+    ${P} .oc-meteo-ora i{display:block;font-style:normal;font-size:13px;font-weight:700;letter-spacing:.02em;color:rgba(255,255,255,.88);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${P} .oc-meteo-ora i::first-letter{text-transform:uppercase}
+
+    ${P} .oc-riquadro{--ic:54px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(10px,1fr) auto;justify-items:start;align-items:start;
+      min-height:132px;padding:18px;border-radius:26px;text-align:left}
+    ${P} .oc-riquadro::before{background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--oc) 15%,transparent) 0%,transparent 62%)}
+    ${P} .oc-riquadro::after{content:"";position:absolute;top:20px;right:20px;width:10px;height:10px;border-radius:50%;opacity:0;
+      background:var(--oc);box-shadow:0 0 0 5px color-mix(in srgb,var(--oc) 22%,transparent);transition:opacity .25s ease}
+    ${P} .oc-riquadro[data-acceso="true"]::after{opacity:1}
+    ${P} .oc-riquadro[data-acceso="true"],${P} .oc-riquadro:is([data-tipo="luce"],[data-tipo="presa"])[data-acceso="true"]{
+      border-color:color-mix(in srgb,var(--oc) 70%,transparent);
+      background:linear-gradient(150deg,color-mix(in srgb,var(--oc) 24%,var(--oc-card)) 0%,color-mix(in srgb,var(--oc) 7%,var(--oc-card)) 78%)}
+    ${P} .oc-riquadro-ic{grid-row:1;width:var(--ic);height:var(--ic);margin:0;border-radius:30%}
+    ${P} .oc-riquadro-ic svg{width:calc(var(--ic)*.58);height:calc(var(--ic)*.58)}
+    ${P} .oc-riquadro-testo{grid-row:3;align-items:flex-start;gap:7px;width:100%}
+    ${P} .oc-riquadro strong{font-size:18px;text-align:left}
+    ${P} .oc-riquadro small{margin-top:0}
+    ${P} .oc-riquadro-vivi>span{display:flex;align-items:center;gap:7px;min-width:0}
+    ${P} .oc-riquadro-vivi i{font-style:normal}
+    ${P} .oc-riquadro-vivi b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:'Oswald',system-ui,sans-serif;font-weight:700;letter-spacing:.3px;
+      white-space:nowrap;font-variant-numeric:tabular-nums}
+
+    /* Dai seicento in su i riquadri si spartiscono l'altezza che avanza, fino
+     * a un tetto per riga: un tasto alto mezzo metro non serve a nessuno. */
+    @media(min-width:600px){
+      ${P} .oc-riquadri{--oc-r:var(--oc-r2,1);--oc-tetto:clamp(230px,36vh,480px);flex:1 1 auto;grid-auto-rows:minmax(min-content,1fr);
+        max-height:calc(var(--oc-r)*var(--oc-tetto) + (var(--oc-r) - 1)*14px)}
+      ${P} .oc-riquadri[data-colonne="3"]{--oc-r:var(--oc-rg,1)}
+      /* Gli anelli in basso a destra, del colore del riquadro: un tasto
+       * grande non resta un rettangolo vuoto. */
+      ${P} .oc-riquadro{--ic:60px;--anello:36px}
+      ${P} .oc-riquadro::before{
+        background:repeating-radial-gradient(circle at 100% 100%,transparent 0 var(--anello),color-mix(in srgb,var(--oc) 13%,transparent) var(--anello) calc(var(--anello) + 2px));
+        -webkit-mask-image:radial-gradient(circle at 100% 100%,#000 0,rgba(0,0,0,.5) 34%,transparent 62%);mask-image:radial-gradient(circle at 100% 100%,#000 0,rgba(0,0,0,.5) 34%,transparent 62%)}
+      ${P} .oc-riquadro:not([data-acceso="true"]){background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--oc) 13%,var(--oc-card)) 0%,var(--oc-card) 60%)}
+    }
+    @media(min-width:1000px){${P} .oc-riquadri{--oc-r:var(--oc-rg,1)}}
+    /* Un tablet in piedi ha riquadri alti: l'energia ci scrive i suoi numeri. */
+    @media(min-width:600px) and (min-height:900px){
+      ${P} .oc-riquadro[data-vivi="true"] small{display:none}
+      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-vivi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;width:100%;font-size:14px}
+    }
+    /* Tre riquadri per riga su uno schermo stretto: i numeri uno sotto l'altro,
+     * che in due colonne «1,54 kW» non ci sta. */
+    @media(min-width:600px) and (max-width:899px) and (min-height:900px){
+      ${P} .oc-riquadri[data-colonne="3"] .oc-riquadro[data-vivi="true"] .oc-riquadro-vivi{grid-template-columns:minmax(0,1fr);font-size:15px}
+    }
+    @media(max-width:768px){
+      ${P} .oc-pagina{padding:12px 12px max(16px,env(safe-area-inset-bottom,0px))}
+      ${P} .oc-testa{padding:2px 2px;gap:10px}
+      ${P} .oc-menu,${P} .oc-config,${P} .oc-testa-ic{width:44px;height:44px;border-radius:14px}
+      ${P} .oc-testa-stato{flex-direction:column;align-items:flex-end;gap:5px}
+      ${P} .oc-riquadri{--oc-tetto:210px;gap:12px}
+      ${P} .oc-riquadro{--ic:46px;min-height:128px;padding:14px;border-radius:22px}
+      ${P} .oc-riquadro::after{top:16px;right:16px;width:9px;height:9px}
+      ${P} .oc-riquadro strong{font-size:15px}
+    }
+    /* Il telefono: il riquadro dell'energia prende tutta la riga e dice i suoi
+     * numeri senza aprire niente. */
+    @media(max-width:600px) and (min-height:560px){
+      ${P} .oc-riquadri{grid-auto-flow:dense}
+      ${P} .oc-riquadro:is([data-vivi="true"],[data-coda="true"]){--ic:56px;grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;
+        min-height:0;padding:16px}
+      ${P} .oc-riquadro:is([data-vivi="true"],[data-coda="true"]) .oc-riquadro-ic{flex:0 0 auto}
+      ${P} .oc-riquadro:is([data-vivi="true"],[data-coda="true"]) .oc-riquadro-testo{flex:1;gap:9px}
+      ${P} .oc-riquadro[data-vivi="true"] small{display:none}
+      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-vivi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;width:100%;font-size:15px}
+    }
+    /* Un tablet in piedi: l'ora grande sta nella card del meteo, a sinistra. */
+    @media(min-width:760px){
+      ${P} .oc-pagina[data-meteo="true"] .oc-ora{display:none}
+      ${P} .oc-meteo{grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr)}
+      ${P} .oc-meteo-ora{display:flex;justify-content:center;align-self:stretch;padding-right:22px;border-right:1px solid rgba(255,255,255,.24)}
+    }
+    @media(min-width:760px) and (max-height:640px){
+      ${P} .oc-meteo-ora b{font-size:38px;letter-spacing:-1.5px}
+      ${P} .oc-meteo-ora i{font-size:11px}
+    }
+    /* Lo schermo sdraiato: il cruscotto. Il meteo a sinistra, alto quanto lo
+     * schermo; a destra i riquadri, che si spartiscono tutto il resto. */
+    @media(min-width:900px) and (min-height:480px) and (min-aspect-ratio:5/4){
+      ${P} .oc-pagina{display:grid;grid-template-columns:minmax(min(300px,100%),34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px;
+        max-width:none;padding:16px 22px 22px}
+      ${P} .oc-pagina[data-meteo="false"]{grid-template-columns:minmax(0,1fr)}
+      ${P} .oc-testa{grid-column:1/-1}
+      ${P} .oc-titolo{display:none}
+      ${P} .oc-meteo{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:clamp(12px,2.2vh,22px);margin:0;
+        padding:clamp(18px,3.4vh,36px) clamp(18px,2.2vw,34px);border-radius:34px}
+      ${P} .oc-meteo-ora{display:flex;padding:0;border:0;align-self:auto}
+      ${P} .oc-meteo-ora b{font-size:clamp(50px,6.6vw,104px);letter-spacing:-.04em}
+      ${P} .oc-meteo-ora i{font-size:clamp(12px,1.9vh,17px)}
+      ${P} .oc-meteo-capo{flex:1 1 auto;gap:clamp(12px,1.6vw,22px)}
+      ${P} .oc-meteo-segno{font-size:clamp(48px,10.5vh,104px)}
+      ${P} .oc-meteo-gradi{gap:5px}
+      ${P} .oc-meteo-gradi>b{font-size:clamp(40px,8.4vh,80px)}
+      ${P} .oc-meteo-gradi small{font-size:clamp(11px,1.7vh,15px)}
+      ${P} .oc-meteo-gradi em{font-size:clamp(11px,1.7vh,15px)}
+      ${P} .oc-meteo-misure{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+      ${P} .oc-meteo-misure>span{padding:clamp(7px,1.3vh,12px) 13px}
+      ${P} .oc-meteo-giorni{display:grid;padding-top:clamp(10px,1.8vh,18px)}
+      ${P} .oc-meteo-giorno{padding:clamp(7px,1.5vh,14px) 4px}
+      ${P} .oc-riquadri,${P} .oc-riquadri[data-colonne="3"]{grid-column:2;grid-row:2;grid-template-columns:repeat(var(--oc-ca,2),minmax(0,1fr));
+        gap:16px;max-height:none;min-height:0}
+      ${P} .oc-pagina[data-meteo="false"] .oc-riquadri{grid-column:1;grid-template-columns:repeat(4,minmax(0,1fr))}
+      ${P} .oc-pagina[data-meteo="false"] .oc-riquadri[data-colonne="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+      ${P} .oc-pagina[data-meteo="true"] .oc-riquadro[data-largo="true"]{grid-column:span 2}
+      ${P} .oc-riquadro{--ic:clamp(44px,9.2vh,86px);--anello:clamp(26px,5.2vh,46px);min-height:112px;padding:clamp(14px,2.8vh,28px);border-radius:clamp(22px,3.6vh,32px)}
+      ${P} .oc-riquadro::after{top:clamp(16px,3vh,30px);right:clamp(16px,3vh,30px);width:12px;height:12px}
+      ${P} .oc-riquadro-testo{gap:clamp(6px,1.2vh,12px)}
+      ${P} .oc-riquadro strong{font-size:clamp(15px,3vh,28px)}
+      ${P} .oc-riquadro small{padding:clamp(3px,.7vh,6px) clamp(9px,1.4vh,14px);font-size:clamp(10px,1.55vh,13.5px)}
+    }
+    /* Con l'altezza che c'e', nel cruscotto l'energia dice i suoi numeri. */
+    @media(min-width:900px) and (min-height:680px) and (min-aspect-ratio:5/4){
+      ${P} .oc-riquadro[data-vivi="true"] small{display:none}
+      /* Due colonne di numeri, grandi quanto lascia la larghezza del riquadro;
+       * con quattro riquadri per riga, una colonna sola. */
+      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-vivi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.1vh,12px) 10px;width:100%;
+        font-size:clamp(12.5px,calc(3.1vw / var(--oc-ca,2)),23px)}
+      ${P} .oc-riquadri[data-accanto="4"] .oc-riquadro-vivi{grid-template-columns:minmax(0,1fr);gap:3px;font-size:14px}
+      ${P} .oc-riquadri[data-accanto="1"] .oc-riquadro-vivi{grid-template-columns:repeat(4,minmax(0,max-content));gap:8px 30px;font-size:23px}
+    }
+    @media(min-width:900px) and (min-aspect-ratio:5/4) and (max-height:540px){
+      ${P} .oc-meteo-giorni{display:none}
+    }
+    /* Con uno schermo alto i giorni che vengono si leggono uno sotto l'altro. */
+    @media(min-width:900px) and (min-height:760px) and (min-aspect-ratio:5/4){
+      ${P} .oc-meteo-capo{flex:0 0 auto;margin-top:clamp(4px,1.6vh,18px)}
+      ${P} .oc-meteo-misure{margin-top:auto}
+      ${P} .oc-meteo-giorni{grid-template-columns:minmax(0,1fr);gap:8px}
+      ${P} .oc-meteo-giorno{flex-direction:row;justify-content:space-between;gap:12px;padding:clamp(9px,1.5vh,14px) 16px;border-radius:16px}
+      ${P} .oc-meteo-giorno>i{flex:1;font-size:12px;text-align:left}
+      ${P} .oc-meteo-giorno>span{font-size:24px}
+      ${P} .oc-meteo-giorno>b{flex:1;font-size:15px;text-align:right}
     }
     `,
   );

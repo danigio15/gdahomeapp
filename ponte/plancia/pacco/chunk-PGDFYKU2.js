@@ -1104,6 +1104,19 @@ function cieloDelMeteo(condizione, sole = "") {
 function colonneDeiRiquadri(quanti) {
   return [3, 5, 6, 9].includes(Number(quanti)) ? 3 : 4;
 }
+function grigliaDeiRiquadri(quanti, { vivo = false } = {}) {
+  const n = Math.max(0, Math.floor(Number(quanti) || 0));
+  const colonne = colonneDeiRiquadri(n);
+  const accanto = n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 || n === 9 ? 3 : 4;
+  return {
+    colonne,
+    righe: Math.max(1, Math.ceil(n / colonne)),
+    righeInDue: Math.max(1, Math.ceil(n / 2)),
+    codaSola: (n - (vivo && n > 0 ? 1 : 0)) % 2 === 1,
+    accanto,
+    primoLargo: n === 3 || n === 5 || n === 7
+  };
+}
 var acceso = (s) => {
   const v = clean(s?.state).toLowerCase();
   if (MUTI2.has(v)) return null;
@@ -1942,7 +1955,7 @@ export {
   conEntita,
   riquadriDallaStanza,
   cieloDelMeteo,
-  colonneDeiRiquadri,
+  grigliaDeiRiquadri,
   statoDelRiquadro,
   climaDi,
   servizioDelRiquadro,
