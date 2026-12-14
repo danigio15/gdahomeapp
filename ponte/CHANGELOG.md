@@ -14,6 +14,41 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.8
+
+- **Colpo d'occhio rifatto: tutto lo schermo, senza barra.** La pagina unica
+  non tiene più il posto per una barra che non ha e non lascia mezzo schermo
+  vuoto. Su uno schermo sdraiato — computer, tablet, pannello a muro — il
+  meteo sta di fianco, alto quanto lo schermo, con l'ora grande e i giorni che
+  vengono; i riquadri riempiono il resto. Su un tablet in piedi si spartiscono
+  l'altezza che avanza. Sul telefono l'energia dice i suoi quattro numeri senza
+  aprire niente, e le finestre salgono dal basso. Un riquadro acceso si tinge
+  del suo colore e porta un punto luminoso; la card del meteo prende il colore
+  del cielo, e di notte si fa blu notte.
+- **Colpo d'occhio: i flussi dell'energia come nella plancia principale.** Il
+  sole in alto, la rete e la batteria ai lati, la casa in basso, con i tratti
+  che corrono dove passa energia. Le linguette Istantanea, Giornaliera e
+  Mensile cambiano i numeri senza rifare la finestra.
+- **Colpo d'occhio: giornaliero e mensile dai contatori totali.** Nel Config
+  dell'energia si possono indicare i contatori che crescono sempre —
+  produzione, prelievo, immissione, carica e scarica della batteria: da lì
+  escono i dati di oggi e del mese, per chi non ha i sensori giornalieri.
+- **Colpo d'occhio: il cancello chiede conferma con una finestra della
+  pagina**, non con quella del browser: il nome di cosa si apre e i due tasti
+  grandi, «Annulla» e «Apri».
+- **Telecamere: le tessere dal vivo non restano più blu scuro.** Su alcune
+  telecamere l'immagine andava e veniva: il video partiva ma non dipingeva, e
+  copriva la foto. Adesso il video sale sopra la foto solo quando dipinge
+  davvero; fino ad allora resta la foto.
+- **Config: l'antifurto sta solo nella scheda Sicurezza.** Nella scheda della
+  Home comparivano i blocchi dell'antifurto scattato, dei tasti su misura, dei
+  testi e dei modi: erano fuori posto, e adesso si trovano solo in Sicurezza.
+- **Se cade internet: i dispositivi da riavviare si scelgono come le altre
+  entità.** Al posto della casella di testo con gli id separati da virgole c'è
+  una riga per ogni dispositivo, uguale a quella della presa del modem, con
+  «Modifica» ed «Elimina»; «Aggiungi dispositivo» apre il selettore, che
+  propone prese e pulsanti. Quelli già scelti restano.
+
 ## 2.0.7
 
 - **Telecamere con go2rtc: il popup non resta più nero.** A chi aveva scritto
