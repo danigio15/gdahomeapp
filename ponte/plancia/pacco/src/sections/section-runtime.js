@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-UZ256RPW.js";
+} from "../../chunk-YAMUODMC.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -147,9 +147,10 @@ import {
   problemiDelCiclo,
   righeDellaStoria,
   scritto,
+  staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-MIRC3FHK.js";
+} from "../../chunk-PVOCUIFU.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +571,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-7RFW3L2D.js";
+} from "../../chunk-X56WAO7O.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +731,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-PV7ANET4.js";
+} from "../../chunk-Y5YEBUO3.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -818,7 +819,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-XIV4VUJ3.js";
+} from "../../chunk-JXNIF2AQ.js";
 import {
   pivotKey
 } from "../../chunk-RXMCP5OV.js";
@@ -75310,7 +75311,9 @@ function casellaDellaCentrale() {
   return [...body.querySelectorAll(".ed-slot")].find(
     (slot) => clean(slot.querySelector(".ed-slot-in[data-ref]")?.getAttribute("data-ref")).startsWith(
       "dm.security_centrale"
-    )
+    ) && /* Il guscio ripete la centrale fra le caselle della Home: quella non
+     * è la scheda Sicurezza, e i blocchi dell'antifurto lì non vanno. */
+    !staNelModuloDellaHome(slot)
   ) || null;
 }
 function ensureAlarmModesBlock() {

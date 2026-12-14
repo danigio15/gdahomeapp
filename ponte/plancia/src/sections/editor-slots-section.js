@@ -25,7 +25,11 @@
  * Nothing here reads or writes Home Assistant state beyond the friendly name of
  * an entity already in `_RAW_STATES`.
  */
-import { isRetiredEditorSlot } from "../core/editor-slots.js";
+import {
+  eDiUnAltraSchedaInHome,
+  isRetiredEditorSlot,
+  staNelModuloDellaHome,
+} from "../core/editor-slots.js";
 import {
   LENTE_SELECTOR,
   clean,
@@ -219,6 +223,15 @@ export function dropRetiredSlots(scope = doc?.getElementById("ed-body")) {
     if (!isRetiredEditorSlot(input.dataset.ref)) continue;
     const row = input.closest(".ed-slot");
     if (!row) continue;
+    row.remove();
+    dropped += 1;
+  }
+  /* La centrale dell'allarme ripetuta fra le caselle della Home: è della
+   * scheda Sicurezza, e si scrive lì. */
+  for (const input of scope.querySelectorAll(".ed-slot-in[data-ref]")) {
+    if (!eDiUnAltraSchedaInHome(input.dataset.ref)) continue;
+    const row = input.closest(".ed-slot");
+    if (!row || !staNelModuloDellaHome(row)) continue;
     row.remove();
     dropped += 1;
   }

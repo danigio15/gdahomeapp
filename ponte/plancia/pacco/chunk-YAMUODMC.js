@@ -1,10 +1,12 @@
 import {
   createApplianceViewModel,
   createEntityPickerField,
+  eDiUnAltraSchedaInHome,
   isRetiredEditorSlot,
   programFacts,
-  sectionForEditorSlot
-} from "./chunk-MIRC3FHK.js";
+  sectionForEditorSlot,
+  staNelModuloDellaHome
+} from "./chunk-PVOCUIFU.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -73,7 +75,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-PV7ANET4.js";
+} from "./chunk-Y5YEBUO3.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -89,7 +91,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-XIV4VUJ3.js";
+} from "./chunk-JXNIF2AQ.js";
 import {
   GRUPPI_DISEGNI,
   IMPIANTO_SCELTO_KEY,
@@ -6620,6 +6622,13 @@ function dropRetiredSlots(scope = doc?.getElementById("ed-body")) {
     if (!isRetiredEditorSlot(input.dataset.ref)) continue;
     const row = input.closest(".ed-slot");
     if (!row) continue;
+    row.remove();
+    dropped += 1;
+  }
+  for (const input of scope.querySelectorAll(".ed-slot-in[data-ref]")) {
+    if (!eDiUnAltraSchedaInHome(input.dataset.ref)) continue;
+    const row = input.closest(".ed-slot");
+    if (!row || !staNelModuloDellaHome(row)) continue;
     row.remove();
     dropped += 1;
   }

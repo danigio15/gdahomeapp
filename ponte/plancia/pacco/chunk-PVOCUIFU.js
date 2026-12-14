@@ -24,7 +24,7 @@ import {
   stradaScelta,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-XIV4VUJ3.js";
+} from "./chunk-JXNIF2AQ.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
@@ -822,6 +822,11 @@ var RETIRED_EDITOR_SLOTS = Object.freeze([
   "dm.boiler_sensore_pompa_solare"
 ]);
 var RETIRED = new Set(RETIRED_EDITOR_SLOTS);
+var eDiUnAltraSchedaInHome = (slot) => String(slot || "").trim().startsWith("dm.security_");
+function staNelModuloDellaHome(riga) {
+  const modulo = riga?.closest?.(".ed-acc-body");
+  return Boolean(modulo?.querySelector?.('.ed-slot-in[data-ref^="dm.home_meteo"]'));
+}
 var isRetiredEditorSlot = (slot) => RETIRED.has(String(slot || "").trim());
 function sectionForEditorSlot(slot) {
   if (EDITOR_SLOT_SECTIONS[slot]) return EDITOR_SLOT_SECTIONS[slot];
@@ -2482,6 +2487,8 @@ export {
   onRunHoldExpiry,
   letturaDelloStato,
   createApplianceViewModel,
+  eDiUnAltraSchedaInHome,
+  staNelModuloDellaHome,
   isRetiredEditorSlot,
   sectionForEditorSlot,
   VISIBILITY_SECTION,
