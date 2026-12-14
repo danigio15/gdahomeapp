@@ -24,7 +24,7 @@ import {
   stradaScelta,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-BEOTAFMF.js";
+} from "./chunk-EFFHBC5E.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
