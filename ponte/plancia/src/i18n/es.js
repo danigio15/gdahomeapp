@@ -8866,4 +8866,11 @@ export default Object.freeze({
     "go2rtc da directamente ${telecamere} de ${chieste} cámaras. Las demás pasan por Home Assistant: para tenerlas desde go2rtc, escribe arriba el nombre de su flujo tal como está en go2rtc, o llámalo como la entidad.",
   "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
     "Se enciende en la página del complemento GdAHome, no aquí: Configuración → «Advanced» → «go2rtc address» (la dirección de su página, por ejemplo http://192.0.2.10:1984). Guarda y reinicia el complemento: el vídeo de las cámaras que go2rtc conoce llega directamente de él.",
+  "Total meters":
+    "Contadores totales",
+  "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
+    "Si solo tienes el contador que siempre crece (energía total), escríbelo aquí: hoy y este mes se calculan a partir de las estadísticas de Home Assistant. Los sensores de «Hoy» y «Este mes», donde estén, tienen prioridad.",
+  "Add device": "Añadir dispositivo",
+  "At most ${DISPOSITIVI_MAX} devices.": "Como máximo ${DISPOSITIVI_MAX} dispositivos.",
+  "Device to restart": "Dispositivo que reiniciar",
 });

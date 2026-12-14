@@ -25,7 +25,12 @@ import {
   section,
   senzaCadere,
 } from "./shared.js";
-import { fermaIVideo, fermaIVideoFuoriVista, provaIlVideo } from "./telecamera-webrtc-section.js";
+import {
+  fermaIVideo,
+  fermaIVideoFuoriVista,
+  provaIlVideo,
+  sorvegliaIVideo,
+} from "./telecamera-webrtc-section.js";
 import { doveStaLaTessera, vaChiestoIlFotogramma } from "../core/tessera-in-vista.js";
 import { videoInPausa } from "../core/telecamera-webrtc.js";
 import { chiediLeCapacitaDiTutte } from "./telecamera-capacita-section.js";
@@ -539,6 +544,11 @@ function loadCameraImage(camera) {
  * fra un minuto si riprova. La regola sta in `core/flusso-fermo.js`; qui c'e'
  * solo la tela su cui misurare. */
 export function sorvegliaIFlussi(adesso = Date.now()) {
+  /* I video delle tessere, allo stesso passo: uno che non dipinge non resta
+   * sopra la foto. Sta prima dei freni dei flussi MJPEG, che sono altri. */
+  try {
+    sorvegliaIVideo(adesso);
+  } catch (_error) {}
   if (!doc || state.sorveglianzaNegata) return 0;
   if (adesso - state.ultimoSguardo < OGNI_SGUARDO_MS) return 0;
   state.ultimoSguardo = adesso;

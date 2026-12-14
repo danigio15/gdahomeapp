@@ -10,7 +10,6 @@ import {
   elettrodomesticiDellImpianto,
   getDeviceVisual,
   getLocale,
-  immaginePulita,
   isCumulativeEnergyEntity,
   lexicalGlobal,
   normalizeDevice,
@@ -20,7 +19,10 @@ import {
   readJson,
   root,
   senzaCadere
-} from "./chunk-23PCENTW.js";
+} from "./chunk-IATBESQZ.js";
+import {
+  immaginePulita
+} from "./chunk-WXPJNU7Q.js";
 
 // src/core/runtime-steps.js
 function runSteps(steps, { onError } = {}) {
@@ -786,6 +788,52 @@ function mettiInPausaIlVideo(immagine, adesso = Date.now(), durata = PAUSA_VIDEO
   immagine.dataset.dmCameraVideoPausa = String(fino);
   return fino;
 }
+function ilVideoDipinge(video) {
+  if (!video || !(Number(video.videoWidth) > 0)) return false;
+  try {
+    const qualita = video.getVideoPlaybackQuality?.();
+    if (qualita && Number.isFinite(qualita.totalVideoFrames) && qualita.totalVideoFrames === 0)
+      return false;
+  } catch (_errore) {
+  }
+  return true;
+}
+function fotogrammiDelVideo(video) {
+  try {
+    const n = video?.getVideoPlaybackQuality?.()?.totalVideoFrames;
+    return Number.isFinite(n) ? n : null;
+  } catch (_errore) {
+    return null;
+  }
+}
+var PAUSA_SENZA_IMMAGINE_MS = 10 * 6e4;
+var PAUSA_VIDEO_FERMO_MS = 5 * 6e4;
+var VIDEO_FERMO_DOPO_MS = 12e3;
+function ilVideoSiEFermato(memoria, fotogrammi, adesso, { siVede = true } = {}) {
+  if (!memoria) return false;
+  if (!siVede || fotogrammi === null || fotogrammi === void 0) {
+    memoria.fermoDa = 0;
+    return false;
+  }
+  if (fotogrammi !== memoria.fotogrammi) {
+    memoria.fotogrammi = fotogrammi;
+    memoria.fermoDa = 0;
+    return false;
+  }
+  memoria.fermoDa ||= adesso;
+  return adesso - memoria.fermoDa >= VIDEO_FERMO_DOPO_MS;
+}
+function senzaImmagineFinoA(registro, entity, adesso = Date.now()) {
+  const fino = Number(registro?.get?.(pulito2(entity)));
+  return Number.isFinite(fino) && fino > adesso ? fino : 0;
+}
+function segnaSenzaImmagine(registro, entity, adesso = Date.now(), durata) {
+  const chi = pulito2(entity);
+  if (!registro?.set || !chi) return 0;
+  const fino = adesso + (Number(durata) > 0 ? Number(durata) : PAUSA_SENZA_IMMAGINE_MS);
+  registro.set(chi, fino);
+  return fino;
+}
 var ATTESA_VIDEO = Object.freeze({ SVEGLIA: 25e3, LOCALE: 12e3 });
 function attesaDelVideo(stato = {}) {
   const acceso2 = pulito2(stato?.state).toLowerCase() === "streaming";
@@ -796,6 +844,7 @@ function attesaDelVideo(stato = {}) {
 var KEY2 = "__DASHBOARDMODERN_TELECAMERA_WEBRTC__";
 var state2 = root[KEY2] ||= { installed: false, sessioni: /* @__PURE__ */ new Map() };
 state2.ice ||= /* @__PURE__ */ new Map();
+state2.senzaImmagine ||= /* @__PURE__ */ new Map();
 async function faiPartireIlVideo(video, { conAudio = false } = {}) {
   if (!video || typeof video.play !== "function") return "";
   const prova = async (muto) => {
@@ -920,7 +969,8 @@ function offertaVecchia(entity, pc, sdp) {
   ).then((risposta) => {
     const answer = clean(risposta?.answer);
     if (!answer) throw new Error("web_rtc_offer");
-    return pc.setRemoteDescription({ type: "answer", sdp: answer });
+    return pc.setRemoteDescription({ type: "answer", sdp: `${answer}\r
+` });
   });
 }
 async function avviaWebRtcNativo(entity, video, { attesa = 15e3, conAudio = false, quandoSiPuoChiudere = null, microfono = null } = {}) {
@@ -1200,6 +1250,33 @@ function tieniLUltimoFotogramma(video, image) {
     return false;
   }
 }
+function staNelloSchermo(video) {
+  try {
+    const r = video.getBoundingClientRect?.();
+    if (!r || !r.width || !r.height) return false;
+    const alto = Number(root.innerHeight) || 0;
+    const largo = Number(root.innerWidth) || 0;
+    return r.bottom > 0 && r.right > 0 && (!alto || r.top < alto) && (!largo || r.left < largo);
+  } catch (_errore) {
+    return true;
+  }
+}
+function sorvegliaIVideo(adesso = Date.now()) {
+  let caduti = 0;
+  for (const sessione of [...state2.sessioni.values()]) {
+    if (!sessione.viva) {
+      if (sessione.partito) sessione.guardaSeDipinge?.();
+      continue;
+    }
+    const fermo = ilVideoSiEFermato(sessione, fotogrammiDelVideo(sessione.video), adesso, {
+      siVede: !doc?.hidden && !sessione.fuoriDal && staNelloSchermo(sessione.video)
+    });
+    if (!fermo) continue;
+    sessione.cade?.({ senzaImmagine: PAUSA_VIDEO_FERMO_MS });
+    caduti += 1;
+  }
+  return caduti;
+}
 function spegniSessione(entity, { pausa = true } = {}) {
   const sessione = state2.sessioni.get(entity);
   if (!sessione) return false;
@@ -1241,30 +1318,51 @@ async function provaIlVideo(camera, image) {
     spegniSessione(entity, { pausa: false });
   }
   if (videoInPausa(image)) return false;
+  if (senzaImmagineFinoA(state2.senzaImmagine, entity)) return false;
   const video = videoDellaTessera(image);
   if (!video) return false;
-  const sessione = { entity, image, video, tipo, chiudi: null, timer: 0, viva: false };
+  const sessione = {
+    entity,
+    image,
+    video,
+    tipo,
+    chiudi: null,
+    timer: 0,
+    viva: false,
+    /* Il lettore e' partito (`playing`), con o senza immagini. */
+    partito: false,
+    fotogrammi: null,
+    fermoDa: 0
+  };
   state2.sessioni.set(entity, sessione);
   const cornice = video.parentElement;
-  const primoFotogramma = () => {
+  const caduta = ({ senzaImmagine: senzaImmagine3 = 0 } = {}) => {
     if (state2.sessioni.get(entity) !== sessione) return;
+    if (senzaImmagine3) segnaSenzaImmagine(state2.senzaImmagine, entity, Date.now(), senzaImmagine3);
+    spegniSessione(entity);
+  };
+  const primoFotogramma = () => {
+    if (state2.sessioni.get(entity) !== sessione || sessione.viva) return;
+    sessione.partito = true;
+    if (!ilVideoDipinge(video)) return;
     sessione.viva = true;
     root.clearTimeout?.(sessione.timer);
     if (cornice) cornice.dataset.dmVideo = "on";
     image.dataset.dmCameraFrame = "1";
     image.dataset.dmCameraState = "ready";
     if (image.dataset.dmCameraStream) tieniLUltimoFotogramma(video, image);
+    sessione.fotogrammi = fotogrammiDelVideo(video);
   };
+  sessione.guardaSeDipinge = primoFotogramma;
+  sessione.cade = caduta;
   video.addEventListener("playing", primoFotogramma);
   video.addEventListener("loadeddata", primoFotogramma);
-  const caduta = () => {
-    if (state2.sessioni.get(entity) !== sessione) return;
-    spegniSessione(entity);
-  };
-  video.addEventListener("error", caduta, { once: true });
+  video.addEventListener("resize", primoFotogramma);
+  video.addEventListener("timeupdate", primoFotogramma);
+  video.addEventListener("error", () => caduta(), { once: true });
   sessione.timer = root.setTimeout?.(
     () => {
-      if (!sessione.viva) caduta();
+      if (!sessione.viva) caduta({ senzaImmagine: sessione.partito ? PAUSA_SENZA_IMMAGINE_MS : 0 });
     },
     (tipo ? attesaDelVideo(stato) : 0) + (diretta ? ATTESE.DIRETTA : 0)
   );
@@ -1753,7 +1851,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.7", "dashboardVersion": "2.0.7", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-14T15:05:00+00:00", "commit": "b7bee2654c28523ddacfe7a6ee5a2e7bd949505c", "assetHash": "2d5a3b845004447f" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.8", "dashboardVersion": "2.0.8", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-14T19:36:44+00:00", "commit": "abb96bf7c162363a668f0c123909c28f775cd1aa", "assetHash": "9e8f8f933c1b3ddb" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
@@ -4762,6 +4860,7 @@ export {
   installTelecameraCapacita,
   videoInPausa,
   avviaWebRtcNativo,
+  sorvegliaIVideo,
   provaIlVideo,
   fermaIVideo,
   fermaIVideoFuoriVista,

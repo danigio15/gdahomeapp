@@ -354,7 +354,14 @@ function energiaMarkup(o) {
     ${spunta(t("Inverti il segno della rete", "Flip the grid sign"), "energia.reteGirata", e.reteGirata)}
     ${spunta(t("Inverti il segno della batteria", "Flip the battery sign"), "energia.batteriaGirata", e.batteriaGirata)}
     ${periodo("giorno", t("Oggi", "Today"))}
-    ${periodo("mese", t("Questo mese", "This month"))}`;
+    ${periodo("mese", t("Questo mese", "This month"))}
+    ${periodo("totale", t("Contatori totali", "Total meters"))}
+    <p class="dm-oc-ed-nota">${esc(
+      t(
+        "Se hai solo il contatore che cresce sempre (l'energia totale), scrivilo qui: oggi e questo mese li ricava la plancia dalle statistiche di Home Assistant. Le misure di «Oggi» e «Questo mese», dove ci sono, valgono loro.",
+        "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.",
+      ),
+    )}</p>`;
 }
 
 function telecamereMarkup(o) {

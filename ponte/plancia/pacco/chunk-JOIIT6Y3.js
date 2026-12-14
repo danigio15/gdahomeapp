@@ -1,10 +1,12 @@
 import {
   createApplianceViewModel,
   createEntityPickerField,
+  eDiUnAltraSchedaInHome,
   isRetiredEditorSlot,
   programFacts,
-  sectionForEditorSlot
-} from "./chunk-MIRC3FHK.js";
+  sectionForEditorSlot,
+  staNelModuloDellaHome
+} from "./chunk-RRJR3G3I.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -61,7 +63,6 @@ import {
   resolveRate,
   rgbToHex,
   rgbToHsv,
-  righeDichiarate,
   roomGlyph,
   statoDellImmagine,
   storedVehicles,
@@ -73,7 +74,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-PV7ANET4.js";
+} from "./chunk-J4TXYL2Y.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -89,36 +90,29 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-XIV4VUJ3.js";
+} from "./chunk-W2EBN2D5.js";
 import {
-  GRUPPI_DISEGNI,
+  righeDichiarate
+} from "./chunk-TLUEIUXH.js";
+import {
   IMPIANTO_SCELTO_KEY,
   LENTE_SELECTOR,
-  ZOOM_MASSIMO,
-  ZOOM_MINIMO,
   activeLocale,
   allStates,
   applyTemperatureReading,
   canonicalApplianceVisualKey,
-  cercaDisegni,
   chiamaServizio,
-  chiaveDelDisegno,
   clean,
   comfortBadgeText,
   contenutoNoto,
   dashboardStore,
-  disegnoDaRiquadro,
   disegnoDelCatalogo,
   doc,
   entitaSoloLettura,
   esc,
-  finestraVisibile,
-  fondoMarkup,
   formatNumber,
-  fuocoDallaFinestra,
   getLocale,
   gettoneDiAccesso,
-  immaginePulita,
   installStyle,
   intlLocale,
   lexicalGlobal,
@@ -131,7 +125,6 @@ import {
   quandoSiCambiaPagina,
   readJson,
   registraIlContoDelleFasce,
-  riquadroConImmagineMarkup,
   root,
   scriviSeCambia,
   scriviTestoSeCambia,
@@ -140,15 +133,28 @@ import {
   senzaCadere,
   setLexicalGlobal,
   siComanda,
-  srcDaMostrare,
-  stileInLinea,
   t,
   temperatureCardLabels,
   tr,
   wrapFunction,
   writeIconGlyph,
   writeJsonIfChanged
-} from "./chunk-23PCENTW.js";
+} from "./chunk-IATBESQZ.js";
+import {
+  GRUPPI_DISEGNI,
+  ZOOM_MASSIMO,
+  ZOOM_MINIMO,
+  cercaDisegni,
+  chiaveDelDisegno,
+  disegnoDaRiquadro,
+  finestraVisibile,
+  fondoMarkup,
+  fuocoDallaFinestra,
+  immaginePulita,
+  riquadroConImmagineMarkup,
+  srcDaMostrare,
+  stileInLinea
+} from "./chunk-WXPJNU7Q.js";
 
 // src/core/chi-ha-la-finestra.js
 var FINESTRA_LUCI = "gestione_luci";
@@ -6620,6 +6626,13 @@ function dropRetiredSlots(scope = doc?.getElementById("ed-body")) {
     if (!isRetiredEditorSlot(input.dataset.ref)) continue;
     const row = input.closest(".ed-slot");
     if (!row) continue;
+    row.remove();
+    dropped += 1;
+  }
+  for (const input of scope.querySelectorAll(".ed-slot-in[data-ref]")) {
+    if (!eDiUnAltraSchedaInHome(input.dataset.ref)) continue;
+    const row = input.closest(".ed-slot");
+    if (!row || !staNelModuloDellaHome(row)) continue;
     row.remove();
     dropped += 1;
   }

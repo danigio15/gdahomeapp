@@ -1,6 +1,623 @@
 import {
+  avvioDallaStoria
+} from "./chunk-ZN3SALEE.js";
+import {
   normalizzaIlCodice
 } from "./chunk-4JB7FPEY.js";
+import {
+  righeDichiarate
+} from "./chunk-TLUEIUXH.js";
+
+// src/core/giorni-alla-soglia.js
+var numero = (valore) => {
+  if (valore === "" || valore == null) return null;
+  const n = Number(String(valore).replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+var GIORNO_MS = 864e5;
+function giorniAllaSoglia(serie, { soglia, salto = 1, punti: minimoDiPunti = 3, giorni: minimoDiGiorni = 0 } = {}) {
+  const limite = numero(soglia);
+  if (limite === null) return null;
+  const punti = (Array.isArray(serie) ? serie : []).map((voce) => ({ x: Number(voce?.quando) / GIORNO_MS, y: numero(voce?.valore) })).filter((p) => Number.isFinite(p.x) && p.y !== null).sort((a, b) => a.x - b.x);
+  let inizio = 0;
+  for (let i = 1; i < punti.length; i += 1) if (punti[i].y > punti[i - 1].y + salto) inizio = i;
+  const usati = punti.slice(inizio);
+  if (usati.length < minimoDiPunti) return null;
+  if (usati[usati.length - 1].x - usati[0].x < minimoDiGiorni) return null;
+  const mediaX = usati.reduce((s, p) => s + p.x, 0) / usati.length;
+  const mediaY = usati.reduce((s, p) => s + p.y, 0) / usati.length;
+  let sopra = 0;
+  let sotto = 0;
+  for (const p of usati) {
+    sopra += (p.x - mediaX) * (p.y - mediaY);
+    sotto += (p.x - mediaX) ** 2;
+  }
+  if (!sotto) return null;
+  const alGiorno = sopra / sotto;
+  if (!(alGiorno < 0)) return null;
+  const ultimo = usati[usati.length - 1].y;
+  return Math.max(0, Math.floor((ultimo - limite) / -alGiorno));
+}
+
+// src/core/contatori-di-casa.js
+var pulito = (valore) => String(valore ?? "").trim();
+var numero2 = (valore) => {
+  if (valore === "" || valore == null) return null;
+  const n = Number(String(valore).replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+var H = 36e5;
+var GIORNO_MS2 = 24 * H;
+var CHIAVE_CONTATORI = "cd_contatori";
+var GENERI = Object.freeze(["acqua", "gas", "pressione", "portata", "sale"]);
+var CAMPI_IN_PIU = Object.freeze([
+  "genere",
+  "prezzo",
+  "coefficiente",
+  "minimo",
+  "massimo",
+  "soglia"
+]);
+var DISEGNI = Object.freeze({
+  acqua: "meter",
+  gas: "flame",
+  pressione: "gauge",
+  portata: "water",
+  sale: "softener"
+});
+function disegnoDelGenere(genere) {
+  return DISEGNI[pulito(genere)] || "meter";
+}
+function genereValido(genere) {
+  const scritto = pulito(genere);
+  return GENERI.includes(scritto) ? scritto : "";
+}
+var LITRI_PER_UNITA = Object.freeze({
+  "m³": 1e3,
+  m3: 1e3,
+  l: 1,
+  L: 1,
+  gal: 3.785411784,
+  "ft³": 28.316846592,
+  ft3: 28.316846592,
+  ccf: 2831.6846592,
+  CCF: 2831.6846592
+});
+function litriPerUnita(unita) {
+  const u = pulito(unita);
+  return LITRI_PER_UNITA[u] ?? LITRI_PER_UNITA[u.toLowerCase()] ?? null;
+}
+function comeSiDiceIlVolume(litri) {
+  const n = numero2(litri);
+  if (n === null) return null;
+  if (Math.abs(n) < 1e3) return { valore: Math.round(n), unita: "L", decimali: 0 };
+  const metri = n / 1e3;
+  return { valore: metri, unita: "m³", decimali: Math.abs(metri) < 100 ? 1 : 0 };
+}
+var LITRI_AL_MINUTO = Object.freeze({
+  "L/min": 1,
+  "l/min": 1,
+  "L/h": 1 / 60,
+  "l/h": 1 / 60,
+  "L/s": 60,
+  "l/s": 60,
+  "mL/s": 0.06,
+  "m³/h": 1e3 / 60,
+  "m3/h": 1e3 / 60,
+  "m³/min": 1e3,
+  "m³/s": 6e4,
+  "gal/min": 3.785411784,
+  "ft³/min": 28.316846592
+});
+function litriAlMinutoPerUnita(unita) {
+  return LITRI_AL_MINUTO[pulito(unita)] ?? null;
+}
+function inLitriAlMinuto(valore, unita) {
+  const n = numero2(valore);
+  const fattore = litriAlMinutoPerUnita(unita);
+  return n === null || fattore === null ? null : n * fattore;
+}
+var BAR_PER_UNITA = Object.freeze({
+  bar: 1,
+  psi: 0.0689475729,
+  kPa: 0.01,
+  MPa: 10
+});
+function barPerUnita(unita) {
+  return BAR_PER_UNITA[pulito(unita)] ?? null;
+}
+function inBar(valore, unita) {
+  const n = numero2(valore);
+  const fattore = barPerUnita(unita);
+  return n === null || fattore === null ? null : n * fattore;
+}
+var FORCELLA_DELLA_PRESSIONE = Object.freeze({ minimo: 2, massimo: 4 });
+function giudizioDellaPressione(bar, { minimo, massimo } = {}) {
+  const valore = numero2(bar);
+  if (valore === null) return "";
+  const basso = numero2(minimo) ?? FORCELLA_DELLA_PRESSIONE.minimo;
+  const alto = numero2(massimo) ?? FORCELLA_DELLA_PRESSIONE.massimo;
+  if (valore < basso) return "low";
+  if (valore > alto) return "high";
+  return "ok";
+}
+var KWH_PER_METRO_CUBO = 10.7;
+function kwhDelGas(metriCubi, coefficiente = KWH_PER_METRO_CUBO) {
+  const m = numero2(metriCubi);
+  const c = numero2(coefficiente);
+  if (m === null) return null;
+  return m * (c !== null && c > 0 ? c : KWH_PER_METRO_CUBO);
+}
+function quantoCosta(metriCubi, prezzoAlMetroCubo) {
+  const m = numero2(metriCubi);
+  const p = numero2(prezzoAlMetroCubo);
+  if (m === null || p === null || p <= 0) return null;
+  return m * p;
+}
+var PAROLE_DEL_SALE = /(^|[^a-z])(sale|salt|salz|sel)([^a-z]|$)|addolcitor|softener/i;
+var PAROLE_DEL_GAS = /gas|metano|methane/i;
+var PAROLE_DELL_ACQUA = /acqua|water|idric|autoclave|acquedott/i;
+var PAROLE_DEL_RISCALDAMENTO = /caldaia|boiler|riscald|heating|termic|radiator|pavimento/i;
+var UNITA_IN_GIORNI = /^(d|day|days|giorni|giorno|gg)$/i;
+function saleInGiorni(unita) {
+  return UNITA_IN_GIORNI.test(pulito(unita));
+}
+function genereDelSensore(entity, stato) {
+  const attributi = stato?.attributes || {};
+  const classe = pulito(attributi.device_class).toLowerCase();
+  const unita = pulito(attributi.unit_of_measurement);
+  const testo3 = `${pulito(entity)} ${pulito(attributi.friendly_name)}`;
+  if (classe === "water") return "acqua";
+  if (classe === "gas") return "gas";
+  if (classe === "volume_flow_rate" || litriAlMinutoPerUnita(unita) !== null) return "portata";
+  if (PAROLE_DEL_SALE.test(testo3)) return "sale";
+  if (barPerUnita(unita) !== null) return "pressione";
+  if (litriPerUnita(unita) !== null) return PAROLE_DEL_GAS.test(testo3) ? "gas" : "acqua";
+  return "";
+}
+function contatoreDaProporre(entity, stato) {
+  const id = pulito(entity);
+  if (!id.startsWith("sensor.")) return "";
+  const genere = genereDelSensore(id, stato);
+  if (!genere) return "";
+  const attributi = stato?.attributes || {};
+  const classe = pulito(attributi.device_class).toLowerCase();
+  const testo3 = `${id} ${pulito(attributi.friendly_name)}`;
+  if (PAROLE_DEL_RISCALDAMENTO.test(testo3)) return "";
+  if (genere === "acqua" || genere === "gas") {
+    const conta = /^(total|total_increasing)$/.test(pulito(attributi.state_class));
+    if (!conta) return "";
+    if (classe === "water" || classe === "gas") return genere;
+    return PAROLE_DELL_ACQUA.test(testo3) || PAROLE_DEL_GAS.test(testo3) ? genere : "";
+  }
+  if (genere === "pressione") return PAROLE_DELL_ACQUA.test(testo3) ? genere : "";
+  return genere;
+}
+function righeDeiContatori(config) {
+  return (righeDichiarate(config, CAMPI_IN_PIU) || []).filter((riga) => riga.entity);
+}
+function contatoriConfigurati(config) {
+  return righeDeiContatori(config).length > 0;
+}
+function contatoriDaImportare(states = {}, config, nomeDi = (entity) => entity) {
+  const gia = new Set(righeDeiContatori(config).map((riga) => riga.entity));
+  const righe = [];
+  for (const [entity, stato] of Object.entries(states || {})) {
+    if (gia.has(entity)) continue;
+    const genere = contatoreDaProporre(entity, stato);
+    if (!genere) continue;
+    righe.push({
+      entity,
+      name: pulito(nomeDi(entity)) || entity,
+      icon: disegnoDelGenere(genere),
+      genere
+    });
+  }
+  const posto = (riga) => GENERI.indexOf(riga.genere);
+  return righe.sort((a, b) => posto(a) - posto(b) || a.name.localeCompare(b.name));
+}
+var MUTI = /* @__PURE__ */ new Set(["", "unknown", "unavailable", "none"]);
+function istanteDelCambio(stato) {
+  const quando = Date.parse(pulito(stato?.last_changed) || pulito(stato?.last_updated) || "");
+  return Number.isFinite(quando) ? quando : null;
+}
+function letturaDelContatore(riga, stato, nomeDi = (entity) => entity) {
+  const entity = pulito(riga?.entity);
+  const genere = genereValido(riga?.genere) || genereDelSensore(entity, stato) || "acqua";
+  const unita = pulito(stato?.attributes?.unit_of_measurement);
+  const grezzo = MUTI.has(pulito(stato?.state).toLowerCase()) ? null : numero2(stato?.state);
+  return Object.freeze({
+    entity,
+    name: pulito(riga?.name) || pulito(nomeDi(entity)) || entity,
+    icon: pulito(riga?.icon) || disegnoDelGenere(genere),
+    genere,
+    unita,
+    valore: grezzo,
+    muto: grezzo === null,
+    bar: genere === "pressione" ? inBar(grezzo, unita) : null,
+    litriAlMinuto: genere === "portata" ? inLitriAlMinuto(grezzo, unita) : null,
+    da: istanteDelCambio(stato),
+    prezzo: numero2(riga?.prezzo),
+    coefficiente: numero2(riga?.coefficiente),
+    minimo: numero2(riga?.minimo),
+    massimo: numero2(riga?.massimo),
+    soglia: numero2(riga?.soglia)
+  });
+}
+function contatoriDiCasa(states = {}, config, nomeDi = (entity) => entity) {
+  const lette = righeDeiContatori(config).map(
+    (riga) => letturaDelContatore(riga, states?.[riga.entity], nomeDi)
+  );
+  const posto = (lettura) => GENERI.indexOf(lettura.genere);
+  return lette.map((lettura, indice) => ({ lettura, indice })).sort((a, b) => posto(a.lettura) - posto(b.lettura) || a.indice - b.indice).map((voce) => voce.lettura);
+}
+function mezzanotte(ms) {
+  const giorno = new Date(ms);
+  giorno.setHours(0, 0, 0, 0);
+  return giorno.getTime();
+}
+function primoDelMese(ms, spostamento = 0) {
+  const giorno = new Date(ms);
+  return new Date(giorno.getFullYear(), giorno.getMonth() + spostamento, 1).getTime();
+}
+var chiaveDelGiorno = (ms) => {
+  const giorno = new Date(ms);
+  return `${giorno.getFullYear()}-${giorno.getMonth() + 1}-${giorno.getDate()}`;
+};
+var chiaveDelMese = (ms) => {
+  const giorno = new Date(ms);
+  return `${giorno.getFullYear()}-${giorno.getMonth() + 1}`;
+};
+function domandaDeiConsumi(entita2, adesso) {
+  return {
+    type: "recorder/statistics_during_period",
+    start_time: new Date(primoDelMese(adesso, -1)).toISOString(),
+    end_time: new Date(adesso).toISOString(),
+    statistic_ids: [...new Set((entita2 || []).map(pulito).filter(Boolean))],
+    period: "day",
+    types: ["change"]
+  };
+}
+function inizioDelSecchiello(voce) {
+  const inizio = voce?.start;
+  if (typeof inizio === "number") return inizio;
+  const letto = Date.parse(pulito(inizio));
+  return Number.isFinite(letto) ? letto : null;
+}
+function secchielli(risposta, entity) {
+  const elenco3 = risposta?.[pulito(entity)];
+  return (Array.isArray(elenco3) ? elenco3 : []).map((voce) => ({ quando: inizioDelSecchiello(voce), voce })).filter((voce) => voce.quando !== null).sort((a, b) => a.quando - b.quando);
+}
+function consumiDallaRisposta(risposta, entity, adesso) {
+  const elenco3 = secchielli(risposta, entity);
+  if (!elenco3.length) return { oggi: null, ieri: null, mese: null, meseScorso: null };
+  const oggi = chiaveDelGiorno(adesso);
+  const ieri = chiaveDelGiorno(mezzanotte(adesso) - GIORNO_MS2 / 2);
+  const mese = chiaveDelMese(adesso);
+  const meseScorso = chiaveDelMese(primoDelMese(adesso) - GIORNO_MS2 / 2);
+  const somme = { oggi: null, ieri: null, mese: null, meseScorso: null };
+  const aggiungi = (dove, valore) => {
+    somme[dove] = (somme[dove] ?? 0) + valore;
+  };
+  for (const { quando, voce } of elenco3) {
+    const cambio = numero2(voce.change);
+    if (cambio === null) continue;
+    const meta = quando + GIORNO_MS2 / 2;
+    const giorno = chiaveDelGiorno(meta);
+    const delMese = chiaveDelMese(meta);
+    if (giorno === oggi) aggiungi("oggi", cambio);
+    if (giorno === ieri) aggiungi("ieri", cambio);
+    if (delMese === mese) aggiungi("mese", cambio);
+    if (delMese === meseScorso) aggiungi("meseScorso", cambio);
+  }
+  if (somme.oggi === null && somme.ieri !== null) somme.oggi = 0;
+  if (somme.mese === null && somme.oggi !== null) somme.mese = somme.oggi;
+  return somme;
+}
+function domandaDelleOre(entita2, adesso) {
+  const inizio = new Date(adesso - 25 * H);
+  inizio.setMinutes(0, 0, 0);
+  return {
+    type: "recorder/statistics_during_period",
+    start_time: inizio.toISOString(),
+    end_time: new Date(adesso).toISOString(),
+    statistic_ids: [...new Set((entita2 || []).map(pulito).filter(Boolean))],
+    period: "hour",
+    types: ["change"]
+  };
+}
+function oreDallaRisposta(risposta, entity) {
+  return secchielli(risposta, entity).map(({ voce }) => numero2(voce.change));
+}
+function domandaDelSale(entita2, adesso) {
+  return {
+    type: "recorder/statistics_during_period",
+    start_time: new Date(mezzanotte(adesso) - 30 * GIORNO_MS2).toISOString(),
+    end_time: new Date(adesso).toISOString(),
+    statistic_ids: [...new Set((entita2 || []).map(pulito).filter(Boolean))],
+    period: "day",
+    types: ["mean"]
+  };
+}
+function serieDalleStatistiche(risposta, entity) {
+  return secchielli(risposta, entity).map(({ quando, voce }) => ({ quando: quando + GIORNO_MS2 / 2, valore: numero2(voce.mean) })).filter((punto2) => punto2.valore !== null);
+}
+function serieDallaStoria(righe) {
+  const perGiorno = /* @__PURE__ */ new Map();
+  for (const riga of Array.isArray(righe) ? righe : []) {
+    const valore = numero2(riga?.stato);
+    if (valore === null || !Number.isFinite(riga?.quando)) continue;
+    const chiave2 = chiaveDelGiorno(riga.quando);
+    const prima = perGiorno.get(chiave2);
+    if (!prima || prima.quando <= riga.quando)
+      perGiorno.set(chiave2, { quando: riga.quando, valore });
+  }
+  return [...perGiorno.values()].sort((a, b) => a.quando - b.quando);
+}
+var ORE_PRIMA_DELLA_PERDITA = 3;
+var PAUSA_CHE_NON_FERMA_MS = 60 * 1e3;
+function scorreDa(righe, { adesso, da = -Infinity, soglia = 0 } = {}) {
+  const limite = numero2(soglia) ?? 0;
+  return avvioDallaStoria(righe, {
+    inFunzione: (stato) => {
+      const n = numero2(stato);
+      return n !== null && n > limite;
+    },
+    adesso,
+    da,
+    pausaMs: PAUSA_CHE_NON_FERMA_MS
+  });
+}
+function giudizioDellaPerdita(scorre, { adesso, ore = ORE_PRIMA_DELLA_PERDITA } = {}) {
+  if (!scorre || !Number.isFinite(scorre.quando)) return { perdita: false, ore: 0 };
+  const durata = Math.max(0, (Number(adesso) - scorre.quando) / 36e5);
+  const soglia = numero2(ore) ?? ORE_PRIMA_DELLA_PERDITA;
+  return { perdita: durata >= soglia, ore: durata, certo: scorre.certo !== false };
+}
+function nessunaOraFerma(ore) {
+  const elenco3 = (Array.isArray(ore) ? ore : []).map(numero2);
+  if (elenco3.length < 24) return false;
+  return elenco3.slice(-24).every((consumo) => consumo !== null && consumo > 0);
+}
+var SALE_DA_RICOMPRARE = 10;
+function giorniDiSale(serie, { soglia = SALE_DA_RICOMPRARE } = {}) {
+  return giorniAllaSoglia(serie, { soglia: numero2(soglia) ?? SALE_DA_RICOMPRARE, salto: 1 });
+}
+function comeStaIlSale(lettura, serie = []) {
+  const soglia = lettura?.soglia ?? SALE_DA_RICOMPRARE;
+  const valore = lettura?.valore ?? null;
+  if (valore === null) return { giorni: null, livello: null, basso: false };
+  if (saleInGiorni(lettura.unita))
+    return { giorni: Math.max(0, Math.floor(valore)), livello: null, basso: valore <= soglia };
+  const punti = [...Array.isArray(serie) ? serie : []];
+  const ultimo = punti.reduce((a, b) => Math.max(a, Number(b?.quando) || -Infinity), -Infinity);
+  if (Number.isFinite(lettura.da) && lettura.da > ultimo)
+    punti.push({ quando: lettura.da, valore });
+  const giorni = giorniDiSale(punti, { soglia });
+  let livello = null;
+  if (pulito(lettura.unita) === "%") livello = valore;
+  else {
+    const massimo = Math.max(valore, ...punti.map((p) => numero2(p?.valore) ?? 0));
+    livello = massimo > 0 ? valore / massimo * 100 : null;
+  }
+  return {
+    giorni,
+    livello: livello === null ? null : Math.max(0, Math.min(100, livello)),
+    basso: valore <= soglia
+  };
+}
+var somma = (valori) => {
+  const letti = valori.filter((valore) => valore !== null && valore !== void 0);
+  return letti.length ? letti.reduce((a, b) => a + b, 0) : null;
+};
+function consumiDelGenere(letture, consumi, genere) {
+  const suoi = letture.filter((lettura) => lettura.genere === genere);
+  if (!suoi.length) return null;
+  const perUnita = genere === "gas" ? 1e3 : 1;
+  const voci = suoi.map((lettura) => {
+    const dati = consumi?.[lettura.entity];
+    const litriPer = litriPerUnita(lettura.unita);
+    if (!dati || litriPer === null) return null;
+    const converti = (valore) => valore === null ? null : valore * litriPer / perUnita;
+    const oggi = converti(dati.oggi);
+    const mese = converti(dati.mese);
+    const metriCubiOggi = oggi === null ? null : oggi * perUnita / 1e3;
+    const metriCubiMese = mese === null ? null : mese * perUnita / 1e3;
+    return {
+      entity: lettura.entity,
+      oggi,
+      ieri: converti(dati.ieri),
+      mese,
+      meseScorso: converti(dati.meseScorso),
+      costoOggi: quantoCosta(metriCubiOggi, lettura.prezzo),
+      costoMese: quantoCosta(metriCubiMese, lettura.prezzo),
+      kwhOggi: genere === "gas" ? kwhDelGas(metriCubiOggi, lettura.coefficiente) : null,
+      kwhMese: genere === "gas" ? kwhDelGas(metriCubiMese, lettura.coefficiente) : null
+    };
+  }).filter(Boolean);
+  const campo = (nome) => somma(voci.map((voce) => voce[nome]));
+  return {
+    letture: suoi,
+    /* Ogni contatore anche da solo: il semaforo ha una riga per contatore, e
+     * scriverci il totale di tutti vorrebbe dire lo stesso numero due volte. */
+    perContatore: Object.fromEntries(voci.map((voce) => [voce.entity, voce])),
+    letto: voci.length > 0,
+    oggi: campo("oggi"),
+    ieri: campo("ieri"),
+    mese: campo("mese"),
+    meseScorso: campo("meseScorso"),
+    costoOggi: campo("costoOggi"),
+    costoMese: campo("costoMese"),
+    kwhOggi: campo("kwhOggi"),
+    kwhMese: campo("kwhMese")
+  };
+}
+function storiaConAdesso(storia, lettura) {
+  const righe = Array.isArray(storia?.righe) ? [...storia.righe] : [];
+  if (lettura.valore !== null) {
+    const ultima = righe.reduce((a, b) => b.quando > (a?.quando ?? -Infinity) ? b : a, null);
+    const quando = Number.isFinite(lettura.da) ? lettura.da : ultima?.quando ?? -Infinity;
+    if (!ultima || quando >= ultima.quando) righe.push({ stato: String(lettura.valore), quando });
+    else if (numero2(ultima.stato) !== lettura.valore)
+      righe.push({ stato: String(lettura.valore), quando: ultima.quando });
+  }
+  return righe;
+}
+function comeStannoIContatori(letture = [], dati = {}, { adesso = 0, qualcunoInCasa = null } = {}) {
+  const elenco3 = Array.isArray(letture) ? letture : [];
+  const acqua = consumiDelGenere(elenco3, dati?.consumi, "acqua");
+  const gas = consumiDelGenere(elenco3, dati?.consumi, "gas");
+  const pressioni = elenco3.filter((lettura) => lettura.genere === "pressione").map((lettura) => {
+    const minimo = lettura.minimo ?? FORCELLA_DELLA_PRESSIONE.minimo;
+    const massimo = lettura.massimo ?? FORCELLA_DELLA_PRESSIONE.massimo;
+    return {
+      lettura,
+      bar: lettura.bar,
+      minimo,
+      massimo,
+      verdetto: giudizioDellaPressione(lettura.bar, { minimo, massimo })
+    };
+  });
+  const portate = elenco3.filter((lettura) => lettura.genere === "portata").map((lettura) => {
+    const storia = dati?.portata?.[lettura.entity];
+    if (!storia || lettura.muto) return { lettura, scorre: void 0, perdita: null };
+    const scorre = scorreDa(storiaConAdesso(storia, lettura), { adesso, da: storia.da });
+    return { lettura, scorre, perdita: giudizioDellaPerdita(scorre, { adesso }) };
+  });
+  const sali = elenco3.filter((lettura) => lettura.genere === "sale").map((lettura) => ({ lettura, ...comeStaIlSale(lettura, dati?.sale?.[lettura.entity]) }));
+  let perdita = null;
+  const dallaPortata = portate.find((voce) => voce.perdita?.perdita);
+  if (dallaPortata)
+    perdita = {
+      tipo: "portata",
+      lettura: dallaPortata.lettura,
+      ore: dallaPortata.perdita.ore,
+      certo: dallaPortata.perdita.certo
+    };
+  else if (!portate.length) {
+    const dalContatore = (acqua?.letture || []).find(
+      (lettura) => nessunaOraFerma(dati?.ore?.[lettura.entity])
+    );
+    if (dalContatore) perdita = { tipo: "contatore", lettura: dalContatore, ore: 24, certo: false };
+  }
+  const fuori = pressioni.find((voce) => voce.verdetto === "low" || voce.verdetto === "high");
+  return {
+    acqua,
+    gas,
+    pressioni,
+    portate,
+    sali,
+    perdita,
+    pressioneFuori: fuori || null,
+    saleBasso: sali.some((voce) => voce.basso),
+    nessunoInCasa: qualcunoInCasa === false,
+    stato: perdita ? "perdita" : fuori ? "pressione" : "normale"
+  };
+}
+
+// src/core/kwh-dalla-potenza.js
+var pulito2 = (valore) => String(valore ?? "").trim();
+var numero3 = (valore) => {
+  if (valore === "" || valore == null) return null;
+  const n = Number(String(valore).replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+function inizioDelPeriodo(periodo, adesso) {
+  const inizio = new Date(Number(adesso));
+  inizio.setHours(0, 0, 0, 0);
+  if (periodo === "month") inizio.setDate(1);
+  return inizio;
+}
+function domandaDeiKwhDallaPotenza(entita2, periodo, adesso) {
+  return {
+    type: "recorder/statistics_during_period",
+    start_time: inizioDelPeriodo(periodo, adesso).toISOString(),
+    end_time: new Date(Number(adesso)).toISOString(),
+    statistic_ids: [...new Set((entita2 || []).map(pulito2).filter(Boolean))],
+    period: "hour",
+    types: ["mean"]
+  };
+}
+function wattPerUnita(unita) {
+  const scritta = pulito2(unita).toLowerCase();
+  if (scritta === "kw") return 1e3;
+  if (scritta === "mw") return 1e6;
+  return 1;
+}
+function kwhDallaPotenza(risposta, entity, unita = "W") {
+  const elenco3 = risposta?.[pulito2(entity)];
+  if (!Array.isArray(elenco3) || !elenco3.length) return null;
+  const fattore = wattPerUnita(unita);
+  let wattora = 0;
+  let ore = 0;
+  for (const voce of elenco3) {
+    const media = numero3(voce?.mean);
+    if (media === null) continue;
+    wattora += Math.max(0, media) * fattore;
+    ore += 1;
+  }
+  return ore ? wattora / 1e3 : null;
+}
+function domandaDellaStoria(entita2, periodo, adesso) {
+  return {
+    type: "history/history_during_period",
+    start_time: inizioDelPeriodo(periodo, adesso).toISOString(),
+    end_time: new Date(Number(adesso)).toISOString(),
+    entity_ids: [...new Set((entita2 || []).map(pulito2).filter(Boolean))],
+    include_start_time_state: true,
+    significant_changes_only: false,
+    minimal_response: true,
+    no_attributes: true
+  };
+}
+function istante(valore) {
+  if (typeof valore === "number") return valore < 1e12 ? valore * 1e3 : valore;
+  const letto = Date.parse(pulito2(valore));
+  return Number.isFinite(letto) ? letto : null;
+}
+function righeDellaStoria(risposta, entity) {
+  const elenco3 = risposta?.[pulito2(entity)];
+  if (!Array.isArray(elenco3)) return [];
+  return elenco3.map((voce) => ({
+    quando: istante(voce?.lc ?? voce?.lu ?? voce?.last_changed ?? voce?.last_updated),
+    valore: numero3(voce?.s ?? voce?.state)
+  })).filter((riga) => riga.quando !== null).sort((a, b) => a.quando - b.quando);
+}
+function kwhDallaStoriaDellaPotenza(risposta, entity, unita = "W", inizio, adesso) {
+  const righe = righeDellaStoria(risposta, entity);
+  if (!righe.some((riga) => riga.valore !== null)) return null;
+  const fattore = wattPerUnita(unita);
+  const da = Number(inizio);
+  const a = Number(adesso);
+  let wattora = 0;
+  righe.forEach((riga, indice) => {
+    if (riga.valore === null) return;
+    const partenza = Number.isFinite(da) ? Math.max(riga.quando, da) : riga.quando;
+    const fine = indice + 1 < righe.length ? righe[indice + 1].quando : a;
+    if (!Number.isFinite(fine) || fine <= partenza) return;
+    wattora += Math.max(0, riga.valore) * fattore * ((fine - partenza) / 36e5);
+  });
+  return wattora / 1e3;
+}
+function kwhPerUnita(unita) {
+  const scritta = pulito2(unita).toLowerCase();
+  if (scritta === "wh") return 1e-3;
+  if (scritta === "mwh") return 1e3;
+  return 1;
+}
+function kwhDallaStoriaDelContatore(risposta, entity, unita = "kWh") {
+  const numeri = righeDellaStoria(risposta, entity).map((riga) => riga.valore).filter((valore) => valore !== null);
+  if (!numeri.length) return null;
+  let crescita = 0;
+  let prima = numeri[0];
+  for (const dopo of numeri.slice(1)) {
+    const ritocco = dopo < prima && dopo > prima * 0.1;
+    if (ritocco) continue;
+    crescita += dopo >= prima ? dopo - prima : Math.max(0, dopo);
+    prima = dopo;
+  }
+  return crescita * kwhPerUnita(unita);
+}
 
 // src/core/colpo-d-occhio.js
 var CHIAVE_OCCHIO = "cd_occhio";
@@ -82,7 +699,10 @@ function energiaPulita(grezza = {}) {
     scarica: entita(e.scarica),
     soc: entita(e.soc),
     giorno: periodo(e.giorno),
-    mese: periodo(e.mese)
+    mese: periodo(e.mese),
+    /* I contatori che crescono sempre: da loro il giorno e il mese si
+     * ricavano (vedi `kwhDaiTotali`). */
+    totale: periodo(e.totale)
   };
 }
 function modoPulito(grezzo = {}, indice = 0) {
@@ -207,11 +827,11 @@ function occhioPulito(input) {
 function nuovoRiquadro(tipo, campi = {}) {
   return riquadroPulito({ id: nuovoId(), tipo, ...campi });
 }
-var MUTI = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
+var MUTI2 = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 function numeroDi(states, id) {
   const s = states?.[entita(id)];
   const v = clean(s?.state);
-  if (!s || MUTI.has(v.toLowerCase())) return null;
+  if (!s || MUTI2.has(v.toLowerCase())) return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
@@ -242,19 +862,26 @@ function dueVersi(states, conSegno, girata, unaParte, altraParte) {
 }
 var SOGLIA_W = 30;
 var SOGLIA_KWH = 0.05;
-function flussoDellEnergia(config, states = {}, periodo = "adesso") {
+function flussoDellEnergia(config, states = {}, periodo = "adesso", totali = null) {
   const e = energiaPulita(config?.energia || config || {});
   const soc = numeroDi(states, e.soc);
   if (periodo === "giorno" || periodo === "mese") {
     const p = e[periodo];
-    const leggi = (id) => entita(id) ? kwh(states, id) : null;
+    let attesa = false;
+    const leggi = (misura) => {
+      if (entita(p[misura])) return kwh(states, p[misura]);
+      if (!entita(e.totale[misura])) return null;
+      const v = totali?.[periodo]?.[misura];
+      if (totali == null) attesa = true;
+      return Number.isFinite(v) ? Math.max(0, v) : null;
+    };
     const n2 = {
-      solare: leggi(p.solare),
-      casa: leggi(p.casa),
-      comprata: leggi(p.comprata),
-      venduta: leggi(p.venduta),
-      carica: leggi(p.carica),
-      scarica: leggi(p.scarica)
+      solare: leggi("solare"),
+      casa: leggi("casa"),
+      comprata: leggi("comprata"),
+      venduta: leggi("venduta"),
+      carica: leggi("carica"),
+      scarica: leggi("scarica")
     };
     const c2 = (v) => (v ?? 0) > SOGLIA_KWH;
     return {
@@ -262,6 +889,7 @@ function flussoDellEnergia(config, states = {}, periodo = "adesso") {
       unita: "kWh",
       soc,
       nodi: n2,
+      attesa,
       linee: {
         soleCasa: c2(n2.solare) && c2(n2.casa),
         soleRete: c2(n2.solare) && c2(n2.venduta),
@@ -269,7 +897,7 @@ function flussoDellEnergia(config, states = {}, periodo = "adesso") {
         reteCasa: c2(n2.comprata),
         batteriaCasa: c2(n2.scarica)
       },
-      configurato: Object.values(p).some(Boolean)
+      configurato: Object.values(p).some(Boolean) || Object.values(e.totale).some(Boolean)
     };
   }
   const solare = watt(states, e.solare);
@@ -290,6 +918,7 @@ function flussoDellEnergia(config, states = {}, periodo = "adesso") {
     unita: "W",
     soc,
     nodi: n,
+    attesa: false,
     linee: {
       soleCasa: c(n.solare) && c(n.casa),
       soleRete: c(n.solare) && c(n.venduta, 50),
@@ -304,9 +933,78 @@ function periodiDellEnergia(config) {
   const e = energiaPulita(config?.energia || {});
   const fuori = [];
   if (e.solare || e.casa || e.rete || e.prelievo || e.batteria || e.scarica) fuori.push("adesso");
-  if (Object.values(e.giorno).some(Boolean)) fuori.push("giorno");
-  if (Object.values(e.mese).some(Boolean)) fuori.push("mese");
+  const totale = Object.values(e.totale).some(Boolean);
+  if (totale || Object.values(e.giorno).some(Boolean)) fuori.push("giorno");
+  if (totale || Object.values(e.mese).some(Boolean)) fuori.push("mese");
   return fuori;
+}
+var MISURE = Object.freeze(["solare", "casa", "comprata", "venduta", "carica", "scarica"]);
+function contatoriTotali(config) {
+  const e = energiaPulita(config?.energia || config || {});
+  const fuori = /* @__PURE__ */ new Set();
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    if (id && (!e.giorno[misura] || !e.mese[misura])) fuori.add(id);
+  }
+  return [...fuori];
+}
+function domandaDeiTotali(config, adesso) {
+  const ids = contatoriTotali(config);
+  if (!ids.length) return null;
+  return { ...domandaDeiConsumi(ids, adesso), types: ["change", "state"] };
+}
+function kwhPerUnita2(states, id) {
+  const unita = clean(states?.[id]?.attributes?.unit_of_measurement).toLowerCase();
+  return unita === "wh" ? 1e-3 : unita === "mwh" ? 1e3 : 1;
+}
+function ultimoStato(risposta, id) {
+  const elenco3 = Array.isArray(risposta?.[id]) ? risposta[id] : [];
+  for (let i = elenco3.length - 1; i >= 0; i -= 1) {
+    const v = elenco3[i]?.state;
+    if (v === null || v === void 0 || v === "") continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+function kwhDaiTotali(risposta, config, states = {}, adesso = Date.now()) {
+  const e = energiaPulita(config?.energia || config || {});
+  const fuori = { giorno: {}, mese: {}, senzaStatistiche: [] };
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    fuori.giorno[misura] = null;
+    fuori.mese[misura] = null;
+    if (!id) continue;
+    const conto = consumiDallaRisposta(risposta, id, adesso);
+    if (conto.oggi === null && conto.mese === null) {
+      if (!fuori.senzaStatistiche.includes(id)) fuori.senzaStatistiche.push(id);
+      continue;
+    }
+    const prima = ultimoStato(risposta, id);
+    const ora = numeroDi(states, id);
+    const coda = prima !== null && ora !== null && ora >= prima ? ora - prima : 0;
+    const k = kwhPerUnita2(states, id);
+    if (conto.oggi !== null) fuori.giorno[misura] = Math.max(0, conto.oggi + coda) * k;
+    if (conto.mese !== null) fuori.mese[misura] = Math.max(0, conto.mese + coda) * k;
+  }
+  return fuori;
+}
+function domandaDellaStoriaDeiTotali(ids, periodo, adesso) {
+  return domandaDellaStoria(ids, periodo === "mese" ? "month" : "day", adesso);
+}
+function aggiungiDallaStoria(conti, risposta, config, states, periodo, adesso) {
+  const e = energiaPulita(config?.energia || config || {});
+  const inizio = inizioDelPeriodo(periodo === "mese" ? "month" : "day", adesso).getTime();
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    if (!id || conti[periodo][misura] !== null) continue;
+    const righe = righeDellaStoria(risposta, id);
+    if (!righe.length) continue;
+    if (periodo === "mese" && righe[0].quando > inizio + 6e4) continue;
+    const unita = clean(states?.[id]?.attributes?.unit_of_measurement) || "kWh";
+    conti[periodo][misura] = kwhDallaStoriaDelContatore(risposta, id, unita);
+  }
+  return conti;
 }
 function servizioPerAprire(id) {
   const d = dominio(id);
@@ -381,19 +1079,54 @@ function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
   metti("presa", vociDelBlocco(pagina, "prese"));
   return proposti;
 }
+var CIELI = Object.freeze({
+  sunny: "sole",
+  "clear-night": "notte",
+  partlycloudy: "nuvole-sole",
+  cloudy: "nuvole",
+  windy: "nuvole-sole",
+  "windy-variant": "nuvole",
+  fog: "nebbia",
+  rainy: "pioggia",
+  pouring: "pioggia",
+  hail: "pioggia",
+  lightning: "temporale",
+  "lightning-rainy": "temporale",
+  snowy: "neve",
+  "snowy-rainy": "neve",
+  exceptional: "nuvole"
+});
+function cieloDelMeteo(condizione, sole = "") {
+  const cielo = CIELI[clean(condizione).toLowerCase()] || "sole";
+  const notte = clean(sole).toLowerCase() === "below_horizon";
+  return notte && (cielo === "sole" || cielo === "nuvole-sole") ? "notte" : cielo;
+}
 function colonneDeiRiquadri(quanti) {
   return [3, 5, 6, 9].includes(Number(quanti)) ? 3 : 4;
 }
+function grigliaDeiRiquadri(quanti, { vivo = false } = {}) {
+  const n = Math.max(0, Math.floor(Number(quanti) || 0));
+  const colonne = colonneDeiRiquadri(n);
+  const accanto = n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 || n === 9 ? 3 : 4;
+  return {
+    colonne,
+    righe: Math.max(1, Math.ceil(n / colonne)),
+    righeInDue: Math.max(1, Math.ceil(n / 2)),
+    codaSola: (n - (vivo && n > 0 ? 1 : 0)) % 2 === 1,
+    accanto,
+    primoLargo: n === 3 || n === 5 || n === 7
+  };
+}
 var acceso = (s) => {
   const v = clean(s?.state).toLowerCase();
-  if (MUTI.has(v)) return null;
+  if (MUTI2.has(v)) return null;
   return v === "on" || v === "open" || v === "opening" || v === "heat" || v === "cool";
 };
 function statoDelRiquadro(r, states = {}) {
   const id = entita(r?.entita);
   const s = states?.[id];
   if (!id) return { configurato: false };
-  if (!s || MUTI.has(clean(s.state).toLowerCase())) return { configurato: true, muto: true };
+  if (!s || MUTI2.has(clean(s.state).toLowerCase())) return { configurato: true, muto: true };
   const a = s.attributes || {};
   if (r.tipo === "luce" || r.tipo === "presa") {
     const su = acceso(s);
@@ -689,7 +1422,7 @@ var ELETTRODOMESTICI_3D = Object.freeze(
 var clean2 = (v) => String(v ?? "").trim();
 var testo2 = (v, quanto = 60) => clean2(v).slice(0, quanto);
 var elenco2 = (v) => Array.isArray(v) ? v : [];
-var numero = (v, min, max, ripiego) => {
+var numero4 = (v, min, max, ripiego) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : ripiego;
 };
@@ -753,20 +1486,20 @@ function espandiGriglia(testo64, N) {
   }
   return tipo;
 }
-function ricampiona({ W, H, passo, tipo }, nuovoPasso = PASSO_SALVATO) {
+function ricampiona({ W, H: H2, passo, tipo }, nuovoPasso = PASSO_SALVATO) {
   const f = passo / nuovoPasso;
-  const W2 = Math.max(1, Math.round(W * f)), H2 = Math.max(1, Math.round(H * f));
-  const out = new Int16Array(W2 * H2);
-  for (let y = 0; y < H2; y++) {
-    const sy = Math.min(H - 1, Math.floor((y + 0.5) / f));
+  const W2 = Math.max(1, Math.round(W * f)), H22 = Math.max(1, Math.round(H2 * f));
+  const out = new Int16Array(W2 * H22);
+  for (let y = 0; y < H22; y++) {
+    const sy = Math.min(H2 - 1, Math.floor((y + 0.5) / f));
     for (let x = 0; x < W2; x++) {
       const sx = Math.min(W - 1, Math.floor((x + 0.5) / f));
       out[y * W2 + x] = tipo[sy * W + sx];
     }
   }
-  return { W: W2, H: H2, passo: nuovoPasso, tipo: out };
+  return { W: W2, H: H22, passo: nuovoPasso, tipo: out };
 }
-var punto = (p) => ({ x: numero(p?.x, -500, 500, 0), y: numero(p?.y, -500, 500, 0) });
+var punto = (p) => ({ x: numero4(p?.x, -500, 500, 0), y: numero4(p?.y, -500, 500, 0) });
 function stanzaPulita(s) {
   const id = Number(s?.id);
   if (!Number.isInteger(id) || id < 1 || id > 247) return null;
@@ -791,11 +1524,11 @@ function aperturaPulita(a) {
   return {
     tipo,
     ...punto({ x: a.cx ?? a.x, y: a.cy ?? a.y }),
-    largo: numero(a?.largo, 0.4, 6, 0.9),
+    largo: numero4(a?.largo, 0.4, 6, 0.9),
     orizz: a?.orizz !== false,
     verso: [-1, 0, 1].includes(a?.verso) ? a.verso : 0,
     portafinestra: a?.portafinestra === true,
-    stanza: numero(a?.stanza, 0, 247, 0) | 0
+    stanza: numero4(a?.stanza, 0, 247, 0) | 0
   };
 }
 function arredoPulito(a) {
@@ -803,13 +1536,13 @@ function arredoPulito(a) {
   if (!k) return null;
   return {
     k,
-    stanza: numero(a?.stanza, 0, 247, 0) | 0,
+    stanza: numero4(a?.stanza, 0, 247, 0) | 0,
     ...punto(a),
-    rot: numero(a?.rot, -100, 100, 0),
+    rot: numero4(a?.rot, -100, 100, 0),
     tinta: colore2(a?.tinta),
     sotto: a?.sotto === true,
     /* la larghezza vista nella foto, se diversa da quella del catalogo */
-    ...Number(a?.l) > 0 ? { l: numero(a.l, 0.2, 8, 0) } : {}
+    ...Number(a?.l) > 0 ? { l: numero4(a.l, 0.2, 8, 0) } : {}
   };
 }
 function dispositivoPulito(d) {
@@ -817,32 +1550,32 @@ function dispositivoPulito(d) {
   if (!k) return null;
   return {
     k,
-    stanza: numero(d?.stanza, 0, 247, 0) | 0,
+    stanza: numero4(d?.stanza, 0, 247, 0) | 0,
     ...punto(d),
-    h: numero(
+    h: numero4(
       d?.h,
       0,
       4,
       DISPOSITIVI_3D[k].mont === "soffitto" ? 2.9 : DISPOSITIVI_3D[k].mont === "pavimento" ? 0 : 2.3
     ),
-    rot: numero(d?.rot, -100, 100, 0),
+    rot: numero4(d?.rot, -100, 100, 0),
     entity: entita(d?.entity),
     nome: testo2(d?.nome, 40),
-    fov: k === "telecamera" ? numero(d?.fov, 40, 180, 100) : void 0,
+    fov: k === "telecamera" ? numero4(d?.fov, 40, 180, 100) : void 0,
     da: ["foto", "mano", "auto"].includes(d?.da) ? d.da : "mano"
   };
 }
 function pianoPulito(p, i) {
-  const W = numero(p?.W, 1, 1200, 0) | 0, H = numero(p?.H, 1, 1200, 0) | 0;
-  if (!W || !H || W * H > CELLE_AL_MASSIMO || !clean2(p?.griglia)) return null;
+  const W = numero4(p?.W, 1, 1200, 0) | 0, H2 = numero4(p?.H, 1, 1200, 0) | 0;
+  if (!W || !H2 || W * H2 > CELLE_AL_MASSIMO || !clean2(p?.griglia)) return null;
   const stanze = elenco2(p?.stanze).map(stanzaPulita).filter(Boolean).slice(0, STANZE_AL_MASSIMO2);
   return {
     k: chiave(p?.k, `piano${i}`),
     nome: testo2(p?.nome, 30) || `Piano ${i}`,
-    livello: numero(p?.livello, -3, 30, i) | 0,
+    livello: numero4(p?.livello, -3, 30, i) | 0,
     W,
-    H,
-    passo: numero(p?.passo, 0.02, 0.2, PASSO_SALVATO),
+    H: H2,
+    passo: numero4(p?.passo, 0.02, 0.2, PASSO_SALVATO),
     griglia: clean2(p.griglia).slice(0, 2e6),
     stanze,
     aperture: elenco2(p?.aperture).map(aperturaPulita).filter(Boolean).slice(0, APERTURE_AL_MASSIMO),
@@ -862,7 +1595,7 @@ var COORDINATA = 1e7;
 function dispositivoDelModelloPulito(d) {
   const base = dispositivoPulito(d);
   if (!base) return null;
-  const c = (v) => numero(v, -COORDINATA, COORDINATA, 0);
+  const c = (v) => numero4(v, -COORDINATA, COORDINATA, 0);
   return {
     k: base.k,
     x: c(d?.x),
@@ -879,18 +1612,18 @@ function modelloPulito(m) {
   const id = /^[a-f0-9]{16}$/.test(clean2(m.id)) ? clean2(m.id) : "";
   const formato = FORMATI_DEL_MODELLO.includes(m.formato) ? m.formato : "";
   if (!id || !formato) return null;
-  const rot = Math.round(numero(m.rot, -180, 180, 0));
+  const rot = Math.round(numero4(m.rot, -180, 180, 0));
   return {
     id,
     formato,
     nome: testo2(m.nome, 80) || `modello.${formato}`,
-    peso: Math.round(numero(m.peso, 0, 1e9, 0)),
+    peso: Math.round(numero4(m.peso, 0, 1e9, 0)),
     impronta: /^[a-f0-9]{16,64}$/.test(clean2(m.impronta)) ? clean2(m.impronta) : "",
     unita: Object.keys(UNITA_DEL_MODELLO).includes(m.unita) ? m.unita : "m",
     su: m.su === "z" ? "z" : "y",
     rot,
-    scala: numero(m.scala, 1e-3, 1e3, 1),
-    triangoli: Math.round(numero(m.triangoli, 0, 1e9, 0)),
+    scala: numero4(m.scala, 1e-3, 1e3, 1),
+    triangoli: Math.round(numero4(m.triangoli, 0, 1e9, 0)),
     /* Spento, resta scritto: si torna alla casa generata senza perderlo. */
     attivo: m.attivo !== false,
     dispositivi: elenco2(m.dispositivi).map(dispositivoDelModelloPulito).filter(Boolean).slice(0, DISPOSITIVI_AL_MASSIMO)
@@ -930,8 +1663,8 @@ function casa3dPulita(raw) {
     attiva: c.attiva === true,
     tipo,
     esterno: {
-      pianiPalazzo: numero(e.pianiPalazzo, 2, 20, 6) | 0,
-      mioPiano: numero(e.mioPiano, 0, 19, 0) | 0,
+      pianiPalazzo: numero4(e.pianiPalazzo, 2, 20, 6) | 0,
+      mioPiano: numero4(e.mioPiano, 0, 19, 0) | 0,
       tetto: e.tetto === "piano" ? "piano" : "falde",
       facciata: colore2(e.facciata, "#e9d4ae"),
       persiane: colore2(e.persiane, "#3f6b4e"),
@@ -1167,6 +1900,35 @@ function cosaFareDelVideo(finestra, inPagina, guardabili) {
 }
 
 export {
+  giorniAllaSoglia,
+  CHIAVE_CONTATORI,
+  GENERI,
+  CAMPI_IN_PIU,
+  disegnoDelGenere,
+  genereValido,
+  comeSiDiceIlVolume,
+  FORCELLA_DELLA_PRESSIONE,
+  KWH_PER_METRO_CUBO,
+  saleInGiorni,
+  genereDelSensore,
+  contatoriConfigurati,
+  contatoriDaImportare,
+  contatoriDiCasa,
+  domandaDeiConsumi,
+  consumiDallaRisposta,
+  domandaDelleOre,
+  oreDallaRisposta,
+  domandaDelSale,
+  serieDalleStatistiche,
+  serieDallaStoria,
+  SALE_DA_RICOMPRARE,
+  comeStannoIContatori,
+  inizioDelPeriodo,
+  domandaDeiKwhDallaPotenza,
+  kwhDallaPotenza,
+  domandaDellaStoria,
+  kwhDallaStoriaDellaPotenza,
+  kwhDallaStoriaDelContatore,
   CHIAVE_OCCHIO,
   TIPI_DI_RIQUADRO,
   DOMINI_DEI_RIQUADRI,
@@ -1182,12 +1944,18 @@ export {
   numeroDi,
   flussoDellEnergia,
   periodiDellEnergia,
+  contatoriTotali,
+  domandaDeiTotali,
+  kwhDaiTotali,
+  domandaDellaStoriaDeiTotali,
+  aggiungiDallaStoria,
   servizioPerAprire,
   servizioDelModo,
   modoInserito,
   conEntita,
   riquadriDallaStanza,
-  colonneDeiRiquadri,
+  cieloDelMeteo,
+  grigliaDeiRiquadri,
   statoDelRiquadro,
   climaDi,
   servizioDelRiquadro,

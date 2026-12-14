@@ -107,6 +107,91 @@ export function mettiInPausaIlVideo(immagine, adesso = Date.now(), durata = PAUS
   return fino;
 }
 
+/* ── un video che non dipinge ─────────────────────────────────────────────
+ *
+ * «Solo su queste tre telecamere: non si riescono a vedere. L'immagine va e
+ * viene.» Nella griglia dal vivo tre riquadri restavano blu scuro mentre gli
+ * altri nove si vedevano: il fondo del video, sopra un'istantanea che c'era.
+ *
+ * La tessera dava il video per partito all'evento `playing` del lettore. Ma
+ * il lettore suona anche quando di immagini non ne arrivano: una trattativa
+ * che porta solo l'audio, un flusso in un formato che quel browser non sa
+ * decodificare (l'H.265 di molte telecamere). Il video saliva sopra la foto,
+ * nero. Poi la connessione cadeva, tornava la foto, dopo un minuto si
+ * riprovava, e di nuovo nero: va e viene.
+ *
+ * Tre regole, e stanno qui perche' si provano senza un browser:
+ *   · il video sale sopra la foto solo quando dipinge davvero — ha una
+ *     larghezza e, dove il browser lo dice, almeno un fotogramma decodificato;
+ *   · una telecamera che si collega e non dipinge non si riprova fra un
+ *     minuto: per dieci minuti vive di istantanee, che si vedono;
+ *   · un video partito che smette di dipingere (collegato, ma fermo) scende
+ *     e lascia la foto, e si riprova dopo cinque minuti.
+ */
+
+/** Se quel video sta mostrando un'immagine vera. */
+export function ilVideoDipinge(video) {
+  if (!video || !(Number(video.videoWidth) > 0)) return false;
+  try {
+    const qualita = video.getVideoPlaybackQuality?.();
+    if (qualita && Number.isFinite(qualita.totalVideoFrames) && qualita.totalVideoFrames === 0)
+      return false;
+  } catch (_errore) {}
+  return true;
+}
+
+/** Quanti fotogrammi ha contato finora, o `null` dove il browser non lo dice. */
+export function fotogrammiDelVideo(video) {
+  try {
+    const n = video?.getVideoPlaybackQuality?.()?.totalVideoFrames;
+    return Number.isFinite(n) ? n : null;
+  } catch (_errore) {
+    return null;
+  }
+}
+
+export const PAUSA_SENZA_IMMAGINE_MS = 10 * 60_000;
+export const PAUSA_VIDEO_FERMO_MS = 5 * 60_000;
+export const VIDEO_FERMO_DOPO_MS = 12_000;
+
+/**
+ * Il video si e' fermato? `memoria` e' della sessione (`{ fotogrammi,
+ * fermoDa }`) e si aggiorna qui. Chi non si vede — la scheda dietro, la
+ * tessera fuori dallo schermo — non si giudica: un browser puo' smettere di
+ * dipingere quello che nessuno guarda. E dove il conto dei fotogrammi non
+ * c'e', non si sa: non e' fermo.
+ */
+export function ilVideoSiEFermato(memoria, fotogrammi, adesso, { siVede = true } = {}) {
+  if (!memoria) return false;
+  if (!siVede || fotogrammi === null || fotogrammi === undefined) {
+    memoria.fermoDa = 0;
+    return false;
+  }
+  if (fotogrammi !== memoria.fotogrammi) {
+    memoria.fotogrammi = fotogrammi;
+    memoria.fermoDa = 0;
+    return false;
+  }
+  memoria.fermoDa ||= adesso;
+  return adesso - memoria.fermoDa >= VIDEO_FERMO_DOPO_MS;
+}
+
+/* Le telecamere che non dipingono, per entita': il segno sull'immagine se ne
+ * va quando la griglia si ridisegna, e a ogni apertura si rifarebbe l'attesa
+ * intera. `registro` e' una `Map`. */
+export function senzaImmagineFinoA(registro, entity, adesso = Date.now()) {
+  const fino = Number(registro?.get?.(pulito(entity)));
+  return Number.isFinite(fino) && fino > adesso ? fino : 0;
+}
+
+export function segnaSenzaImmagine(registro, entity, adesso = Date.now(), durata) {
+  const chi = pulito(entity);
+  if (!registro?.set || !chi) return 0;
+  const fino = adesso + (Number(durata) > 0 ? Number(durata) : PAUSA_SENZA_IMMAGINE_MS);
+  registro.set(chi, fino);
+  return fino;
+}
+
 /** Quanto aspettare il primo fotogramma: chi dorme ha bisogno di piu' tempo. */
 export const ATTESA_VIDEO = Object.freeze({ SVEGLIA: 25_000, LOCALE: 12_000 });
 

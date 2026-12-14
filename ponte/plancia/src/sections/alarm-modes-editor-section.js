@@ -18,6 +18,7 @@ import {
   ALARM_MODE_CHOICE_KEY,
   alarmHiddenModes,
 } from "../core/alarm-panel.js";
+import { staNelModuloDellaHome } from "../core/editor-slots.js";
 import {
   clean,
   doc,
@@ -102,10 +103,14 @@ export function casellaDellaCentrale() {
   const body = doc?.getElementById?.("ed-body");
   if (!body) return null;
   return (
-    [...body.querySelectorAll(".ed-slot")].find((slot) =>
-      clean(slot.querySelector(".ed-slot-in[data-ref]")?.getAttribute("data-ref")).startsWith(
-        "dm.security_centrale",
-      ),
+    [...body.querySelectorAll(".ed-slot")].find(
+      (slot) =>
+        clean(slot.querySelector(".ed-slot-in[data-ref]")?.getAttribute("data-ref")).startsWith(
+          "dm.security_centrale",
+        ) &&
+        /* Il guscio ripete la centrale fra le caselle della Home: quella non
+         * è la scheda Sicurezza, e i blocchi dell'antifurto lì non vanno. */
+        !staNelModuloDellaHome(slot),
     ) || null
   );
 }

@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-PV7ANET4.js";
+} from "./chunk-J4TXYL2Y.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -80,13 +80,14 @@ import {
   servizioDelGruppo,
   siPuoDireLAutosufficienza,
   signedSource,
+  sorvegliaIVideo,
   stanzaAllAperto,
   tastiDelTelecomando,
   temperatureEntries,
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-XIV4VUJ3.js";
+} from "./chunk-W2EBN2D5.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -100,20 +101,14 @@ import {
   vuoleIlVivo
 } from "./chunk-4JB7FPEY.js";
 import {
-  ACCENTO,
   CHIAVE_VERSI,
   DEFAULT_LOCALE,
-  DISEGNI_DA_RIQUADRO,
-  FRONTALE,
   HomeAssistantBroker,
   IMPIANTO_SCELTO_KEY,
   LOCALE_EVENT,
-  PANNELLO,
   PERIOD_SOURCES,
   PLANT_GROUPS,
-  SCOCCA,
   SOURCE_LOCALE,
-  SPENTO,
   accesoPerIlConsumo,
   activeLocale,
   allStates,
@@ -126,7 +121,6 @@ import {
   chiamaServizio,
   chiaveDellArco,
   chiediAHomeAssistant,
-  classeDelFondo,
   classeSeCambia,
   clean,
   climaScalda,
@@ -136,17 +130,13 @@ import {
   doc,
   esc,
   finite,
-  fondoMarkup,
   formatNumber,
   getLocale,
   gettoneDiAccesso,
   giorniPerLaMedia,
-  guscio,
   ilCambioTocca,
   ilContoEsattoDelleFasce,
   ilGiornoDelPicco,
-  immagineMarkup,
-  immaginePulita,
   initLocale,
   insiemeInvertiti,
   installStyle,
@@ -173,7 +163,6 @@ import {
   recorderBucketConsumptions,
   resolveLocale,
   reverseLookup,
-  riquadroConImmagineMarkup,
   root,
   rowTimestamp,
   runtimeMetrics,
@@ -195,7 +184,21 @@ import {
   windowOpenFromState,
   wrapFunction,
   writeJsonIfChanged
-} from "./chunk-23PCENTW.js";
+} from "./chunk-IATBESQZ.js";
+import {
+  ACCENTO,
+  DISEGNI_DA_RIQUADRO,
+  FRONTALE,
+  PANNELLO,
+  SCOCCA,
+  SPENTO,
+  classeDelFondo,
+  fondoMarkup,
+  guscio,
+  immagineMarkup,
+  immaginePulita,
+  riquadroConImmagineMarkup
+} from "./chunk-WXPJNU7Q.js";
 
 // src/core/entita-configurate.js
 var ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
@@ -921,7 +924,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-FHC3ROW5.js").then(
+  indiceInArrivo = import("./source-index-R4FFN7SU.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -11128,6 +11131,10 @@ function loadCameraImage(camera) {
   return loadCameraFrame(camera, doc?.getElementById(cameraSlug(camera)));
 }
 function sorvegliaIFlussi(adesso = Date.now()) {
+  try {
+    sorvegliaIVideo(adesso);
+  } catch (_error) {
+  }
   if (!doc || state10.sorveglianzaNegata) return 0;
   if (adesso - state10.ultimoSguardo < OGNI_SGUARDO_MS) return 0;
   state10.ultimoSguardo = adesso;

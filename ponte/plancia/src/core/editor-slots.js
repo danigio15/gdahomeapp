@@ -45,6 +45,30 @@ export const RETIRED_EDITOR_SLOTS = Object.freeze([
 
 const RETIRED = new Set(RETIRED_EDITOR_SLOTS);
 
+/* Le caselle che il modulo della Home ripete e che sono di un'altra scheda.
+ *
+ * «I dati della sicurezza sono presenti nel config della sezione Home in
+ * maniera errata: quelli sono solo su Sicurezza.» Il guscio storico mette la
+ * centrale dell'allarme anche fra le caselle della Home, accanto al meteo: è
+ * la stessa mappatura della scheda Sicurezza, scritta due volte. E siccome i
+ * blocchi dell'antifurto — lo scattato, i tasti su misura, i testi, i modi
+ * della casa — si attaccano sotto la casella della centrale, in Home
+ * comparivano tutti. La casella si scrive in Sicurezza, e solo lì.
+ *
+ * Come per quelle in pensione, la riga esce dal modulo e basta: quello che è
+ * già mappato resta dov'è. */
+export const eDiUnAltraSchedaInHome = (slot) =>
+  String(slot || "")
+    .trim()
+    .startsWith("dm.security_");
+
+/* Il modulo della Home si riconosce dal meteo: è la sola fisarmonica che lo
+ * chiede. `riga` è una `.ed-slot`, o un nodo dentro di lei. */
+export function staNelModuloDellaHome(riga) {
+  const modulo = riga?.closest?.(".ed-acc-body");
+  return Boolean(modulo?.querySelector?.('.ed-slot-in[data-ref^="dm.home_meteo"]'));
+}
+
 export const isRetiredEditorSlot = (slot) => RETIRED.has(String(slot || "").trim());
 
 export function sectionForEditorSlot(slot) {

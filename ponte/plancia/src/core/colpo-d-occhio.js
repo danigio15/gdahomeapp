@@ -18,6 +18,13 @@
 
 import { vuoleIlVivo } from "./telecamera-dal-vivo.js";
 import { normalizzaIlCodice } from "./codice-a-tastierino.js";
+import { consumiDallaRisposta, domandaDeiConsumi } from "./contatori-di-casa.js";
+import {
+  domandaDellaStoria,
+  inizioDelPeriodo,
+  kwhDallaStoriaDelContatore,
+  righeDellaStoria,
+} from "./kwh-dalla-potenza.js";
 
 export const CHIAVE_OCCHIO = "cd_occhio";
 
@@ -126,6 +133,9 @@ export function energiaPulita(grezza = {}) {
     soc: entita(e.soc),
     giorno: periodo(e.giorno),
     mese: periodo(e.mese),
+    /* I contatori che crescono sempre: da loro il giorno e il mese si
+     * ricavano (vedi `kwhDaiTotali`). */
+    totale: periodo(e.totale),
   };
 }
 
@@ -452,19 +462,29 @@ const SOGLIA_KWH = 0.05;
  * dove passa energia: dal sole alla casa, alla rete, alla batteria; dalla rete
  * alla casa; dalla batteria alla casa.
  */
-export function flussoDellEnergia(config, states = {}, periodo = "adesso") {
+export function flussoDellEnergia(config, states = {}, periodo = "adesso", totali = null) {
   const e = energiaPulita(config?.energia || config || {});
   const soc = numeroDi(states, e.soc);
   if (periodo === "giorno" || periodo === "mese") {
     const p = e[periodo];
-    const leggi = (id) => (entita(id) ? kwh(states, id) : null);
+    /* La misura del periodo quando c'e'; altrimenti quello che si ricava dal
+     * contatore totale. `attesa` dice che un totale c'e' ma il suo conto non
+     * e' ancora arrivato: li' si aspetta, non si scrive un trattino. */
+    let attesa = false;
+    const leggi = (misura) => {
+      if (entita(p[misura])) return kwh(states, p[misura]);
+      if (!entita(e.totale[misura])) return null;
+      const v = totali?.[periodo]?.[misura];
+      if (totali == null) attesa = true;
+      return Number.isFinite(v) ? Math.max(0, v) : null;
+    };
     const n = {
-      solare: leggi(p.solare),
-      casa: leggi(p.casa),
-      comprata: leggi(p.comprata),
-      venduta: leggi(p.venduta),
-      carica: leggi(p.carica),
-      scarica: leggi(p.scarica),
+      solare: leggi("solare"),
+      casa: leggi("casa"),
+      comprata: leggi("comprata"),
+      venduta: leggi("venduta"),
+      carica: leggi("carica"),
+      scarica: leggi("scarica"),
     };
     const c = (v) => (v ?? 0) > SOGLIA_KWH;
     return {
@@ -472,6 +492,7 @@ export function flussoDellEnergia(config, states = {}, periodo = "adesso") {
       unita: "kWh",
       soc,
       nodi: n,
+      attesa,
       linee: {
         soleCasa: c(n.solare) && c(n.casa),
         soleRete: c(n.solare) && c(n.venduta),
@@ -479,7 +500,7 @@ export function flussoDellEnergia(config, states = {}, periodo = "adesso") {
         reteCasa: c(n.comprata),
         batteriaCasa: c(n.scarica),
       },
-      configurato: Object.values(p).some(Boolean),
+      configurato: Object.values(p).some(Boolean) || Object.values(e.totale).some(Boolean),
     };
   }
   const solare = watt(states, e.solare);
@@ -501,6 +522,7 @@ export function flussoDellEnergia(config, states = {}, periodo = "adesso") {
     unita: "W",
     soc,
     nodi: n,
+    attesa: false,
     linee: {
       soleCasa: c(n.solare) && c(n.casa),
       soleRete: c(n.solare) && c(n.venduta, 50),
@@ -517,9 +539,129 @@ export function periodiDellEnergia(config) {
   const e = energiaPulita(config?.energia || {});
   const fuori = [];
   if (e.solare || e.casa || e.rete || e.prelievo || e.batteria || e.scarica) fuori.push("adesso");
-  if (Object.values(e.giorno).some(Boolean)) fuori.push("giorno");
-  if (Object.values(e.mese).some(Boolean)) fuori.push("mese");
+  /* Un contatore totale basta per tutti e due: il giorno e il mese li ricava
+   * la plancia. */
+  const totale = Object.values(e.totale).some(Boolean);
+  if (totale || Object.values(e.giorno).some(Boolean)) fuori.push("giorno");
+  if (totale || Object.values(e.mese).some(Boolean)) fuori.push("mese");
   return fuori;
+}
+
+/* ── i contatori totali ─────────────────────────────────────────────────
+ *
+ * «Non c'è la possibilità di inserire l'entità totale e da lì ricavare i dati
+ * giornalieri e mensili.» Chi ha un inverter che dà solo il contatore che
+ * cresce sempre — «energia prodotta, totale» — non aveva niente da scrivere
+ * nelle misure di oggi e del mese. Qui il giorno e il mese si ricavano da
+ * quel contatore: Home Assistant tiene, per ogni contatore, quanto è
+ * cresciuto giorno per giorno (le statistiche del Recorder), e quello che è
+ * cresciuto dall'ultima ora chiusa lo dice il contatore stesso, adesso.
+ *
+ * È puro: entra il config e l'adesso, esce la domanda; entra la risposta,
+ * escono i kilowattora. */
+
+const MISURE = Object.freeze(["solare", "casa", "comprata", "venduta", "carica", "scarica"]);
+
+/** I contatori totali che servono davvero: quelli senza la misura del periodo. */
+export function contatoriTotali(config) {
+  const e = energiaPulita(config?.energia || config || {});
+  const fuori = new Set();
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    if (id && (!e.giorno[misura] || !e.mese[misura])) fuori.add(id);
+  }
+  return [...fuori];
+}
+
+/** La domanda al Recorder: quanto e' cresciuto ogni contatore, giorno per giorno. */
+export function domandaDeiTotali(config, adesso) {
+  const ids = contatoriTotali(config);
+  if (!ids.length) return null;
+  /* `state` e' dove stava il contatore all'ultima ora chiusa: da li' ad
+   * adesso lo dice lo stato di adesso. */
+  return { ...domandaDeiConsumi(ids, adesso), types: ["change", "state"] };
+}
+
+/* Quanti kilowattora vale un'unita' del contatore. */
+function kwhPerUnita(states, id) {
+  const unita = clean(states?.[id]?.attributes?.unit_of_measurement).toLowerCase();
+  return unita === "wh" ? 0.001 : unita === "mwh" ? 1000 : 1;
+}
+
+/* Dove stava il contatore all'ultima ora che il Recorder ha chiuso. */
+function ultimoStato(risposta, id) {
+  const elenco = Array.isArray(risposta?.[id]) ? risposta[id] : [];
+  for (let i = elenco.length - 1; i >= 0; i -= 1) {
+    const v = elenco[i]?.state;
+    if (v === null || v === undefined || v === "") continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+
+/**
+ * I kilowattora di oggi e del mese, misura per misura, dai contatori totali.
+ *
+ * `{ giorno: { solare, casa, … }, mese: { … }, senzaStatistiche: [id, …] }`:
+ * un numero dove il Recorder ha risposto, `null` dove quel contatore non ha
+ * statistiche (gli manca `state_class`) — quelli tornano in
+ * `senzaStatistiche`, e chi chiama li cerca nella storia.
+ */
+export function kwhDaiTotali(risposta, config, states = {}, adesso = Date.now()) {
+  const e = energiaPulita(config?.energia || config || {});
+  const fuori = { giorno: {}, mese: {}, senzaStatistiche: [] };
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    fuori.giorno[misura] = null;
+    fuori.mese[misura] = null;
+    if (!id) continue;
+    const conto = consumiDallaRisposta(risposta, id, adesso);
+    if (conto.oggi === null && conto.mese === null) {
+      if (!fuori.senzaStatistiche.includes(id)) fuori.senzaStatistiche.push(id);
+      continue;
+    }
+    /* Da quell'ora chiusa ad adesso: il contatore e' andato avanti. Se e'
+     * tornato indietro e' stato azzerato o corretto, e li' non si aggiunge. */
+    const prima = ultimoStato(risposta, id);
+    const ora = numeroDi(states, id);
+    const coda = prima !== null && ora !== null && ora >= prima ? ora - prima : 0;
+    const k = kwhPerUnita(states, id);
+    if (conto.oggi !== null) fuori.giorno[misura] = Math.max(0, conto.oggi + coda) * k;
+    if (conto.mese !== null) fuori.mese[misura] = Math.max(0, conto.mese + coda) * k;
+  }
+  return fuori;
+}
+
+/** La domanda della storia per i contatori senza statistiche. */
+export function domandaDellaStoriaDeiTotali(ids, periodo, adesso) {
+  return domandaDellaStoria(ids, periodo === "mese" ? "month" : "day", adesso);
+}
+
+/**
+ * Lo stesso conto dalla storia degli stati, per un contatore che il Recorder
+ * registra ma di cui non compila le statistiche. Riempie `conti` (quello di
+ * `kwhDaiTotali`) dove era rimasto `null`.
+ *
+ * Il giorno c'e' sempre; il mese solo se la storia arriva davvero al primo
+ * del mese — il Recorder di solito tiene dieci giorni, e un mese contato da
+ * meta' sarebbe un numero sbagliato scritto come giusto.
+ */
+export function aggiungiDallaStoria(conti, risposta, config, states, periodo, adesso) {
+  const e = energiaPulita(config?.energia || config || {});
+  const inizio = inizioDelPeriodo(periodo === "mese" ? "month" : "day", adesso).getTime();
+  for (const misura of MISURE) {
+    const id = e.totale[misura];
+    if (!id || conti[periodo][misura] !== null) continue;
+    const righe = righeDellaStoria(risposta, id);
+    if (!righe.length) continue;
+    /* Un minuto di margine: lo stato «all'inizio» Home Assistant lo timbra
+     * con l'inizio stesso. */
+    if (periodo === "mese" && righe[0].quando > inizio + 60_000) continue;
+    const unita = clean(states?.[id]?.attributes?.unit_of_measurement) || "kWh";
+    conti[periodo][misura] = kwhDallaStoriaDelContatore(risposta, id, unita);
+  }
+  return conti;
 }
 
 /** Il servizio che apre: un tasto si preme, una serratura si sblocca. */
@@ -644,6 +786,40 @@ export function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
   return proposti;
 }
 
+/* ── il cielo della card del meteo ──────────────────────────────────────
+ *
+ * La card del meteo prende il colore del cielo che c'e': azzurro col sole,
+ * grigio con le nuvole, blu notte dopo il tramonto. Qui c'e' solo il nome
+ * del cielo; i colori li mette il foglio. */
+const CIELI = Object.freeze({
+  sunny: "sole",
+  "clear-night": "notte",
+  partlycloudy: "nuvole-sole",
+  cloudy: "nuvole",
+  windy: "nuvole-sole",
+  "windy-variant": "nuvole",
+  fog: "nebbia",
+  rainy: "pioggia",
+  pouring: "pioggia",
+  hail: "pioggia",
+  lightning: "temporale",
+  "lightning-rainy": "temporale",
+  snowy: "neve",
+  "snowy-rainy": "neve",
+  exceptional: "nuvole",
+});
+
+/**
+ * Il cielo di una condizione di Home Assistant. `sole` e' lo stato di
+ * `sun.sun` quando c'e': col sole sotto l'orizzonte il sereno e il poco
+ * nuvoloso sono notte; la pioggia e la neve restano quello che sono.
+ */
+export function cieloDelMeteo(condizione, sole = "") {
+  const cielo = CIELI[clean(condizione).toLowerCase()] || "sole";
+  const notte = clean(sole).toLowerCase() === "below_horizon";
+  return notte && (cielo === "sole" || cielo === "nuvole-sole") ? "notte" : cielo;
+}
+
 /**
  * Quante colonne fanno i riquadri su uno schermo largo.
  *
@@ -653,6 +829,34 @@ export function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
  */
 export function colonneDeiRiquadri(quanti) {
   return [3, 5, 6, 9].includes(Number(quanti)) ? 3 : 4;
+}
+
+/**
+ * Come stanno i riquadri sulla pagina, che non ha barre ne' sezioni: e' tutto
+ * lo schermo, e i riquadri lo riempiono.
+ *
+ *   · `colonne`, `righe`: impilati su uno schermo largo (tre o quattro per riga);
+ *   · `righeInDue`: le righe quando stanno in due colonne (schermo stretto);
+ *   · `codaSola`: sul telefono, in due colonne, l'ultimo resterebbe solo con
+ *     un buco di fianco: prende tutta la riga. Con `vivo` il riquadro
+ *     dell'energia ha gia' una riga sua e non entra nel conto;
+ *   · `accanto`: quante colonne quando i riquadri stanno di fianco al meteo
+ *     (schermo largo e basso: tablet sdraiato, pannello a muro);
+ *   · `primoLargo`: tre, cinque, sette riquadri lascerebbero un buco in
+ *     fondo: il primo ne prende due e la griglia torna piena.
+ */
+export function grigliaDeiRiquadri(quanti, { vivo = false } = {}) {
+  const n = Math.max(0, Math.floor(Number(quanti) || 0));
+  const colonne = colonneDeiRiquadri(n);
+  const accanto = n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 || n === 9 ? 3 : 4;
+  return {
+    colonne,
+    righe: Math.max(1, Math.ceil(n / colonne)),
+    righeInDue: Math.max(1, Math.ceil(n / 2)),
+    codaSola: (n - (vivo && n > 0 ? 1 : 0)) % 2 === 1,
+    accanto,
+    primoLargo: n === 3 || n === 5 || n === 7,
+  };
 }
 
 const acceso = (s) => {

@@ -4,7 +4,10 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-XIV4VUJ3.js";
+} from "./chunk-W2EBN2D5.js";
+import {
+  righeDichiarate
+} from "./chunk-TLUEIUXH.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -12,12 +15,10 @@ import {
   chiaviDaProvare,
   clean,
   contactEntity,
-  disegnoDaRiquadro,
   disegnoDelCatalogo,
   doc,
   esc,
   getLocale,
-  immaginePulita,
   inferriataEntity,
   installStyle,
   jsArg,
@@ -34,11 +35,15 @@ import {
   segnoPiuAlto,
   senzaCadere,
   siComanda,
-  srcDaMostrare,
   storedPlants,
   t,
   writeJsonIfChanged
-} from "./chunk-23PCENTW.js";
+} from "./chunk-IATBESQZ.js";
+import {
+  disegnoDaRiquadro,
+  immaginePulita,
+  srcDaMostrare
+} from "./chunk-WXPJNU7Q.js";
 
 // src/core/appliance-artwork.js
 function canonicalArtworkType(value) {
@@ -8636,78 +8641,30 @@ function lettureStufe(stored, states = {}, resolve = (value) => value) {
   }));
 }
 
-// src/core/elenco-dichiarato.js
-var pulito4 = (valore) => String(valore ?? "").trim();
-function rigaPulita(voce, inPiu = []) {
-  if (!voce || typeof voce !== "object") return null;
-  const entity = pulito4(voce.entity);
-  const name = pulito4(voce.name);
-  const icon = pulito4(voce.icon);
-  if (!entity && !name) return null;
-  const riga2 = { entity, name, icon };
-  for (const campo of Array.isArray(inPiu) ? inPiu : [])
-    if (voce[campo] !== void 0 && voce[campo] !== null) riga2[campo] = voce[campo];
-  const immagine = immaginePulita(voce.immagine);
-  if (immagine) riga2.immagine = immagine;
-  return riga2;
-}
-function righeDichiarate(stored, inPiu = []) {
-  const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  if (!Array.isArray(dato.righe)) return null;
-  const viste = /* @__PURE__ */ new Set();
-  const righe = [];
-  for (const voce of dato.righe) {
-    const riga2 = rigaPulita(voce, inPiu);
-    if (!riga2) continue;
-    if (riga2.entity && viste.has(riga2.entity)) continue;
-    if (riga2.entity) viste.add(riga2.entity);
-    righe.push(riga2);
-  }
-  return righe;
-}
-function conLaRiga(config, indice, riga2, inPiu = []) {
-  const righe = [...righeDichiarate(config, inPiu) || []];
-  const pulita = rigaPulita(riga2, inPiu) || { entity: "", name: "", icon: "" };
-  if (indice >= 0 && indice < righe.length) righe[indice] = pulita;
-  else righe.push(pulita);
-  return { ...config && typeof config === "object" ? config : {}, righe };
-}
-function senzaLaRiga(config, indice, inPiu = []) {
-  const righe = (righeDichiarate(config, inPiu) || []).filter((_riga, posto) => posto !== indice);
-  return { ...config && typeof config === "object" ? config : {}, righe };
-}
-function conLeRighe(config, aggiunte, inPiu = []) {
-  const righe = [
-    ...righeDichiarate(config, inPiu) || [],
-    ...Array.isArray(aggiunte) ? aggiunte : []
-  ];
-  return { ...config && typeof config === "object" ? config : {}, righe };
-}
-
 // src/core/l-esclusione-del-varco.js
-var pulito5 = (valore) => String(valore ?? "").trim();
+var pulito4 = (valore) => String(valore ?? "").trim();
 var CAMPO_ESCLUSIONE = "esclusione";
 var DOMINI = Object.freeze(["switch.", "input_boolean."]);
 function puoEscludere(entity) {
-  const id = pulito5(entity);
+  const id = pulito4(entity);
   return DOMINI.some((dominio2) => id.startsWith(dominio2)) && id.split(".")[1]?.length > 0;
 }
 var PAROLE2 = Object.freeze(["bypass", "esclusione", "escludi", "escluso"]);
 var PAROLA_DEL_DISPOSITIVO = /(^|[^a-z0-9])(bypass|bypassed|exclude|excluded|esclusione|escludi|escluso|esclusa)($|[^a-z0-9])/i;
 function esclusioneDelDispositivo(entity, states = {}, dispositivi = null) {
-  const id = pulito5(entity);
-  const suo = pulito5(dispositivi?.[id]);
+  const id = pulito4(entity);
+  const suo = pulito4(dispositivi?.[id]);
   if (!id || !suo) return "";
   const trovati = Object.keys(states || {}).filter((quale) => {
     if (quale === id || !puoEscludere(quale)) return false;
-    if (pulito5(dispositivi?.[quale]) !== suo) return false;
-    const nome = pulito5(states?.[quale]?.attributes?.friendly_name);
+    if (pulito4(dispositivi?.[quale]) !== suo) return false;
+    const nome = pulito4(states?.[quale]?.attributes?.friendly_name);
     return PAROLA_DEL_DISPOSITIVO.test(quale.split(".")[1]) || PAROLA_DEL_DISPOSITIVO.test(nome);
   });
   return trovati.length === 1 ? trovati[0] : "";
 }
 function esclusioneProposta(entity, states = {}, dispositivi = null) {
-  const id = pulito5(entity);
+  const id = pulito4(entity);
   const oggetto = id.split(".")[1] || "";
   if (!oggetto) return "";
   const dalDispositivo = esclusioneDelDispositivo(id, states, dispositivi);
@@ -8722,7 +8679,7 @@ function esclusioneProposta(entity, states = {}, dispositivi = null) {
 }
 var NESSUNA_ESCLUSIONE = "-";
 function lInterruttoreDelVarco(entity, scritto2, states = {}, dispositivi = null) {
-  const mano = pulito5(scritto2);
+  const mano = pulito4(scritto2);
   if (mano === NESSUNA_ESCLUSIONE) return { interruttore: "", trovato: false };
   if (mano) return { interruttore: mano, trovato: false };
   const trovato = esclusioneProposta(entity, states, dispositivi);
@@ -8730,16 +8687,16 @@ function lInterruttoreDelVarco(entity, scritto2, states = {}, dispositivi = null
 }
 var MUTI = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 function comeStaLEsclusione(interruttore, states = {}) {
-  const id = pulito5(interruttore);
+  const id = pulito4(interruttore);
   if (!puoEscludere(id)) return "";
-  const grezzo = pulito5(states?.[id]?.state).toLowerCase();
+  const grezzo = pulito4(states?.[id]?.state).toLowerCase();
   if (MUTI.has(grezzo)) return "";
   if (grezzo === "on" || grezzo === "true") return "escluso";
   if (grezzo === "off" || grezzo === "false") return "sorvegliato";
   return "";
 }
 function ilComandoDellEsclusione(interruttore, states = {}) {
-  const id = pulito5(interruttore);
+  const id = pulito4(interruttore);
   const come = comeStaLEsclusione(id, states);
   if (!come) return null;
   return {
@@ -8752,20 +8709,20 @@ var DURA_LA_DOMANDA_DELLO_SCUDO = 4e3;
 var DURA_L_ANNULLA_DELLO_SCUDO = 5e3;
 var DURA_L_ERRORE_DELLO_SCUDO = 9e3;
 function laMossaDelloScudo(riga2, states = {}, siComanda2 = () => true) {
-  const interruttore = pulito5(riga2?.esclusione);
+  const interruttore = pulito4(riga2?.esclusione);
   const comando = ilComandoDellEsclusione(interruttore, states);
   if (!comando) return { mossa: "niente", comando: null };
-  if (!siComanda2(interruttore) || !siComanda2(pulito5(riga2?.entity)))
+  if (!siComanda2(interruttore) || !siComanda2(pulito4(riga2?.entity)))
     return { mossa: "bloccato", comando: null };
   return { mossa: comando.service === "turn_on" ? "chiedi" : "manda", comando };
 }
 function contoDelleEsclusioni(righe = []) {
   const escluse = (Array.isArray(righe) ? righe : []).filter(
-    (riga2) => pulito5(riga2?.esclusione) && riga2?.escluso === "escluso"
+    (riga2) => pulito4(riga2?.esclusione) && riga2?.escluso === "escluso"
   );
   return {
     esclusi: escluse.length,
-    nomi: escluse.map((riga2) => pulito5(riga2?.name)).filter(Boolean)
+    nomi: escluse.map((riga2) => pulito4(riga2?.name)).filter(Boolean)
   };
 }
 
@@ -9153,10 +9110,6 @@ export {
   comandoObiettivo,
   comandoAccensione,
   lettureStufe,
-  righeDichiarate,
-  conLaRiga,
-  senzaLaRiga,
-  conLeRighe,
   CAMPO_ESCLUSIONE,
   esclusioneProposta,
   DURA_LA_DOMANDA_DELLO_SCUDO,

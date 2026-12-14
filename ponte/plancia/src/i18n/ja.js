@@ -8818,4 +8818,11 @@ export default Object.freeze({
     "go2rtc は ${chieste} 台中 ${telecamere} 台のカメラを直接配信しています。残りは Home Assistant 経由です。go2rtc から受け取るには、上に go2rtc でのストリーム名をそのまま書くか、エンティティと同じ名前にしてください。",
   "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
     "ここではなく、GdAHome アドオンのページでオンにします: 設定 →「Advanced」→「go2rtc address」(go2rtc のページのアドレス。例: http://192.0.2.10:1984)。保存してアドオンを再起動すると、go2rtc が知っているカメラの映像が直接届きます。",
+  "Total meters":
+    "積算メーター",
+  "If you only have the ever-growing meter (total energy), enter it here: today and this month are worked out from Home Assistant's statistics. The “Today” and “This month” sensors, where set, take precedence.":
+    "常に増え続けるメーター(積算エネルギー)しかない場合は、ここに入力してください。今日と今月の値は Home Assistant の統計から算出されます。「今日」と「今月」のセンサーが設定されている場合は、そちらが優先されます。",
+  "Add device": "デバイスを追加",
+  "At most ${DISPOSITIVI_MAX} devices.": "デバイスは最大 ${DISPOSITIVI_MAX} 台までです。",
+  "Device to restart": "再起動するデバイス",
 });

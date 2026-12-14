@@ -24,7 +24,10 @@ import {
   stradaScelta,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-XIV4VUJ3.js";
+} from "./chunk-W2EBN2D5.js";
+import {
+  PAUSA_DENTRO_UN_CICLO_MS
+} from "./chunk-ZN3SALEE.js";
 import {
   IMPIANTO_SCELTO_KEY,
   SCHEMA_VERSION,
@@ -45,7 +48,7 @@ import {
   runtimeMetrics,
   t,
   writeJsonIfChanged
-} from "./chunk-23PCENTW.js";
+} from "./chunk-IATBESQZ.js";
 
 // src/core/appliance-program.js
 var clean2 = (value) => String(value ?? "").trim();
@@ -270,76 +273,6 @@ function programFacts(device = {}, states = {}, { locale = "it", mode = "" } = {
   };
 }
 
-// src/core/quando-e-partito.js
-var ORE_DI_STORIA = 24;
-var PAUSA_DENTRO_UN_CICLO_MS = 20 * 60 * 1e3;
-var numero2 = (valore) => {
-  if (valore === "" || valore == null) return null;
-  const n = Number(valore);
-  return Number.isFinite(n) ? n : null;
-};
-function finestraDellAvvio(adesso, ore = ORE_DI_STORIA) {
-  const a = Number(adesso);
-  return { da: a - ore * 36e5, a };
-}
-function domandaDellAvvio(entity, adesso, ore = ORE_DI_STORIA) {
-  const { da, a } = finestraDellAvvio(adesso, ore);
-  return {
-    type: "history/history_during_period",
-    start_time: new Date(da).toISOString(),
-    end_time: new Date(a).toISOString(),
-    entity_ids: [String(entity)],
-    /* Lo stato al bordo serve: senza, una macchina partita prima della
-     * finestra non avrebbe nessuna riga accesa e sembrerebbe ferma. */
-    include_start_time_state: true,
-    /* Tutti i cambi, non solo quelli «significativi»: su un sensore di
-     * potenza il significativo salta proprio i passaggi da e verso lo zero,
-     * che sono gli unici che qui contano. */
-    significant_changes_only: false,
-    minimal_response: true,
-    no_attributes: true
-  };
-}
-function righeDellaStoria(risposta, entity) {
-  const elenco = Array.isArray(risposta?.[entity]) ? risposta[entity] : Array.isArray(risposta) ? risposta.flat() : [];
-  return elenco.map((voce) => {
-    const stato = String(voce?.s ?? voce?.state ?? "");
-    const secondi = numero2(voce?.lu ?? voce?.last_updated_ts ?? voce?.last_changed_ts);
-    const quando = secondi != null ? secondi * 1e3 : Date.parse(voce?.last_changed ?? voce?.last_updated ?? "");
-    return Number.isFinite(quando) ? { stato, quando } : null;
-  }).filter(Boolean);
-}
-function avvioDallaStoria(righe, { inFunzione, adesso, da = -Infinity, pausaMs = PAUSA_DENTRO_UN_CICLO_MS }) {
-  const ordinate = (Array.isArray(righe) ? righe : []).filter((riga) => Number.isFinite(riga?.quando) && riga.quando <= adesso).sort((a, b) => a.quando - b.quando);
-  if (!ordinate.length) return null;
-  const fineDi = (i2) => i2 + 1 < ordinate.length ? ordinate[i2 + 1].quando : adesso;
-  let i = ordinate.length - 1;
-  if (!inFunzione(ordinate[i].stato)) return null;
-  let avvio = ordinate[i].quando;
-  for (i -= 1; i >= 0; i -= 1) {
-    const riga = ordinate[i];
-    if (inFunzione(riga.stato)) {
-      avvio = riga.quando;
-      continue;
-    }
-    if (fineDi(i) - riga.quando <= pausaMs) continue;
-    break;
-  }
-  return { quando: avvio, certo: avvio > da };
-}
-function dalleParole(letturaDelloStato2) {
-  return (stato) => letturaDelloStato2(stato) === "running";
-}
-function dallInterruttore() {
-  return (stato) => String(stato ?? "").trim().toLowerCase() === "on";
-}
-function daiWatt(soglia, fattore = 1) {
-  return (stato) => {
-    const watt = numero2(stato);
-    return watt != null && watt * fattore >= soglia;
-  };
-}
-
 // src/core/il-ciclo-di-un-elettrodomestico.js
 var MINUTO = 60 * 1e3;
 var SOGLIA_IN_FUNZIONE_DI_SERIE = 5;
@@ -379,9 +312,9 @@ function regoleDelLavoro(device = {}) {
   const ritardo = Math.max(0, scritto(device?.off_delay_minutes) ?? consigliati?.ritardo ?? 0);
   return { inFunzione, standby, ritardo, tipo: consigliati ? tipoACiclo(device) : "" };
 }
-function trattenutaInMinuti(device = {}, { daiWatt: daiWatt2 = true } = {}) {
+function trattenutaInMinuti(device = {}, { daiWatt = true } = {}) {
   const { ritardo, tipo } = regoleDelLavoro(device);
-  if (tipo && daiWatt2) return Math.max(ritardo, PAUSA_DENTRO_UN_CICLO_MS / MINUTO);
+  if (tipo && daiWatt) return Math.max(ritardo, PAUSA_DENTRO_UN_CICLO_MS / MINUTO);
   return ritardo;
 }
 function pausaDentroUnCiclo(device = {}) {
@@ -714,11 +647,11 @@ function createApplianceViewModel(device = {}, states = {}, rooms = [], locale =
      * un ciclo in pausa o con l'avvio ritardato merita. */
     explicitWaiting || genericOn || watts != null && watts >= standby ? "standby" : "off"
   );
-  const daiWatt2 = Boolean(powerEntity) && !dettoDalloStato && !activityBinary;
+  const daiWatt = Boolean(powerEntity) && !dettoDalloStato && !activityBinary;
   const trattenuta = applyRunHold({
     key: clean3(device.id) || powerEntity || controlEntity || stateEntity,
     mode: sampledMode,
-    delayMinutes: trattenutaInMinuti(device, { daiWatt: daiWatt2 }),
+    delayMinutes: trattenutaInMinuti(device, { daiWatt }),
     explicitOff: explicitlyOff || Boolean(controlEntity) && controlState === "off",
     now: Number.isFinite(options.now) ? options.now : Date.now(),
     holds: options.holds instanceof Map ? options.holds : runHolds
@@ -822,6 +755,11 @@ var RETIRED_EDITOR_SLOTS = Object.freeze([
   "dm.boiler_sensore_pompa_solare"
 ]);
 var RETIRED = new Set(RETIRED_EDITOR_SLOTS);
+var eDiUnAltraSchedaInHome = (slot) => String(slot || "").trim().startsWith("dm.security_");
+function staNelModuloDellaHome(riga) {
+  const modulo = riga?.closest?.(".ed-acc-body");
+  return Boolean(modulo?.querySelector?.('.ed-slot-in[data-ref^="dm.home_meteo"]'));
+}
 var isRetiredEditorSlot = (slot) => RETIRED.has(String(slot || "").trim());
 function sectionForEditorSlot(slot) {
   if (EDITOR_SLOT_SECTIONS[slot]) return EDITOR_SLOT_SECTIONS[slot];
@@ -1375,7 +1313,7 @@ var VALIDITA_DEL_RICORDO_MS = 7 * 24 * 60 * 60 * 1e3;
 var MARGINE_DEL_RICORDO_MS = 4e3;
 var ATTESA_MASSIMA_DEL_RICORDO_MS = 2e4;
 var STRADE_NOTE = Object.freeze(["WebRTC", "HLS", "MJPEG", "Istantanee"]);
-var numero3 = (valore) => {
+var numero2 = (valore) => {
   const n = Number(valore);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
@@ -1385,14 +1323,14 @@ function normalizzaMemoria(stored) {
   for (const [entity, ricordo] of Object.entries(dato)) {
     const id = pulito2(entity);
     const strada = pulito2(ricordo?.strada);
-    const quando = numero3(ricordo?.quando);
+    const quando = numero2(ricordo?.quando);
     if (!id.includes(".") || !STRADE_NOTE.includes(strada) || quando === null) continue;
-    memoria2[id] = Object.freeze({ strada, quando, ms: numero3(ricordo?.ms) ?? 0 });
+    memoria2[id] = Object.freeze({ strada, quando, ms: numero2(ricordo?.ms) ?? 0 });
   }
   return memoria2;
 }
 function ricordoScaduto(ricordo, adesso = 0, validita = VALIDITA_DEL_RICORDO_MS) {
-  const quando = numero3(ricordo?.quando);
+  const quando = numero2(ricordo?.quando);
   if (quando === null) return true;
   return adesso - quando > validita;
 }
@@ -1408,7 +1346,7 @@ function conIlRicordo(memoria2, entity, strada, ms, adesso = 0) {
   if (!id.includes(".") || !STRADE_NOTE.includes(nome)) return pulita;
   return Object.freeze({
     ...pulita,
-    [id]: Object.freeze({ strada: nome, quando: adesso, ms: numero3(ms) ?? 0 })
+    [id]: Object.freeze({ strada: nome, quando: adesso, ms: numero2(ms) ?? 0 })
   });
 }
 function senzaIlRicordo(memoria2, entity) {
@@ -1417,7 +1355,7 @@ function senzaIlRicordo(memoria2, entity) {
   return Object.freeze(pulita);
 }
 function attesaDelRicordo(ricordo) {
-  const speso = numero3(ricordo?.ms) ?? 0;
+  const speso = numero2(ricordo?.ms) ?? 0;
   return Math.min(ATTESA_MASSIMA_DEL_RICORDO_MS, speso + MARGINE_DEL_RICORDO_MS);
 }
 var STRADE_SENZA_SCORCIATOIA = Object.freeze(/* @__PURE__ */ new Set(["Istantanee"]));
@@ -2464,14 +2402,6 @@ function loadPopupMetrics(load, states = {}, costPerKwh = 0) {
 export {
   faseInParole,
   programFacts,
-  PAUSA_DENTRO_UN_CICLO_MS,
-  finestraDellAvvio,
-  domandaDellAvvio,
-  righeDellaStoria,
-  avvioDallaStoria,
-  dalleParole,
-  dallInterruttore,
-  daiWatt,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
   SOGLIA_STANDBY_DI_SERIE,
   scritto,
@@ -2482,6 +2412,8 @@ export {
   onRunHoldExpiry,
   letturaDelloStato,
   createApplianceViewModel,
+  eDiUnAltraSchedaInHome,
+  staNelModuloDellaHome,
   isRetiredEditorSlot,
   sectionForEditorSlot,
   VISIBILITY_SECTION,

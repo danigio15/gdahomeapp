@@ -10,7 +10,7 @@ import {
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-UZ256RPW.js";
+} from "../chunk-JOIIT6Y3.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -18,7 +18,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-L7JRKWLL.js";
+} from "../chunk-RVBTCOMV.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -30,7 +30,7 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-MIRC3FHK.js";
+} from "../chunk-RRJR3G3I.js";
 import {
   CAR_BRANDS,
   ROOM_CATALOG,
@@ -56,14 +56,16 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-PV7ANET4.js";
+} from "../chunk-J4TXYL2Y.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-XIV4VUJ3.js";
+} from "../chunk-W2EBN2D5.js";
+import "../chunk-ZN3SALEE.js";
+import "../chunk-TLUEIUXH.js";
 import {
   LENTE_SELECTOR,
   SCHEMA_VERSION,
@@ -89,7 +91,8 @@ import {
   t,
   wrapFunction,
   writeJsonIfChanged
-} from "../chunk-23PCENTW.js";
+} from "../chunk-IATBESQZ.js";
+import "../chunk-WXPJNU7Q.js";
 
 // src/sections/beta17-final-icon-polish-section.js
 root.__DM_20260815C__ = true;
