@@ -1853,6 +1853,7 @@ function installaLoStile() {
       ${P} .oc-finestra.oc-del-video:has(.cam-audio-btn){--oc-sotto:196px}
       ${P} .oc-del-video .cam-popup-body{--oc-g:8px;--oc-t:40px}
       ${P} .oc-del-video .cam-fs-btn{margin-top:0;padding:10px}
+      ${P} .oc-del-video .cam-popup-body:has(>.cam-audio-btn)>:is(.cam-fs-btn,.cam-audio-btn){font-size:11px;letter-spacing:.2px;padding:0 4px}
       ${P} .oc-del-video .cam-popup-hint{margin-top:0}
     }
     /* Il posto del video e' alto quanto il video: su un telefono sdraiato

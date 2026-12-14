@@ -117,7 +117,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-N7WSVQ3P.js";
+} from "../../chunk-JWBPECRG.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -143,7 +143,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-XU7AEXD4.js";
+} from "../../chunk-4J5E5TBZ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -564,7 +564,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-GB7NLMJN.js";
+} from "../../chunk-BSWIKEGZ.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -720,7 +720,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-S5AUB5SN.js";
+} from "../../chunk-PFL3HBSB.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -808,7 +808,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-5EKKDF62.js";
+} from "../../chunk-OMC2AXJL.js";
 import {
   pivotKey
 } from "../../chunk-X33KSVKT.js";
@@ -133717,6 +133717,7 @@ function installaLoStile8() {
       ${P13} .oc-finestra.oc-del-video:has(.cam-audio-btn){--oc-sotto:196px}
       ${P13} .oc-del-video .cam-popup-body{--oc-g:8px;--oc-t:40px}
       ${P13} .oc-del-video .cam-fs-btn{margin-top:0;padding:10px}
+      ${P13} .oc-del-video .cam-popup-body:has(>.cam-audio-btn)>:is(.cam-fs-btn,.cam-audio-btn){font-size:11px;letter-spacing:.2px;padding:0 4px}
       ${P13} .oc-del-video .cam-popup-hint{margin-top:0}
     }
     /* Il posto del video e' alto quanto il video: su un telefono sdraiato
