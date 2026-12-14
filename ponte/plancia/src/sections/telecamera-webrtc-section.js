@@ -43,6 +43,7 @@ import {
   capacitaDellaTelecamera,
   capacitaInArrivo,
   direttaInArrivo,
+  ilPopupGuardaDritta,
   laDirettaNonVa,
   laDirettaVa,
   vaDiretta,
@@ -408,6 +409,41 @@ export const DIRETTA_RISPONDE_ENTRO = ATTESE.DIRETTA - DIRETTA_SI_COLLEGA_ENTRO;
  * una domanda e una risposta sole. Senza server ICE da interrogare sono quelli
  * di casa, e si raccolgono subito: questo è il tetto, non l'attesa. */
 const RACCOLTA_DELLA_DIRETTA = 400;
+/** go2rtc ha risposto, ma di immagini non ne manda: solo l'audio, o niente. */
+export const GO2RTC_SENZA_VIDEO = "go2rtc-senza-video";
+
+/**
+ * Se nella risposta di go2rtc c'è un video che arriverà davvero.
+ *
+ * «Ho messo l'indirizzo di go2rtc ma vedo nero.» go2rtc dà a chi guarda solo
+ * quello che il suo browser sa leggere. Una telecamera che trasmette in H.265
+ * a un browser che non lo legge resta senza video, e se l'audio invece si
+ * capisce la risposta arriva lo stesso: una trattativa riuscita, una
+ * connessione che si collega, e dentro solo il suono. Il popup toglieva il
+ * velo — per lui un flusso che suona è un flusso partito — e restava nero,
+ * senza provare la strada di Home Assistant.
+ *
+ * Il video c'è quando la sua sezione non è rifiutata (porta 0) e go2rtc dice
+ * di mandarlo: `sendonly` o `sendrecv`, che è anche quello che vale quando non
+ * dice niente.
+ */
+export function laRispostaMandaVideo(sdp) {
+  const sezioni = String(sdp ?? "")
+    .split(/\r?\n(?=m=)/)
+    .slice(1);
+  return sezioni.some((sezione) => {
+    const righe = sezione.split(/\r?\n/);
+    const testa = /^m=video\s+(\d+)\s/.exec(righe[0] || "");
+    if (!testa || Number(testa[1]) === 0) return false;
+    return !righe.some((riga) => /^a=(inactive|recvonly)\s*$/.test(riga));
+  });
+}
+
+/* Se in quel flusso un video c'è. Un flusso di solo audio non si mette nel
+ * video: lo farebbe «partire» senza niente da vedere. */
+function portaImmagini(flusso) {
+  return typeof flusso?.getVideoTracks !== "function" || flusso.getVideoTracks().length > 0;
+}
 
 /**
  * Il video di una telecamera dritto dal go2rtc di casa.
@@ -423,8 +459,9 @@ const RACCOLTA_DELLA_DIRETTA = 400;
  * Assistant, che i server per uscire di casa li ha.
  *
  * Torna la sessione come `avviaWebRtcNativo`, già COLLEGATA; cade se la
- * trattativa o il collegamento non riescono, e dice alla plancia di non
- * riprovarci subito (`laDirettaNonVa`).
+ * trattativa o il collegamento non riescono, o se go2rtc risponde senza video
+ * (`laRispostaMandaVideo`), e dice alla plancia di non riprovarci subito
+ * (`laDirettaNonVa`).
  */
 export async function avviaDaGo2rtc(
   entity,
@@ -445,7 +482,7 @@ export async function avviaDaGo2rtc(
   quandoSiPuoChiudere?.(chiudi);
   pc.ontrack = (evento) => {
     const flusso = evento.streams?.[0];
-    if (flusso && video && video.srcObject !== flusso) {
+    if (flusso && video && video.srcObject !== flusso && portaImmagini(flusso)) {
       video.srcObject = flusso;
       faiPartireIlVideo(video, { conAudio }).catch(() => {});
     }
@@ -453,6 +490,7 @@ export async function avviaDaGo2rtc(
   pc.addTransceiver("audio", { direction: "recvonly" });
   pc.addTransceiver("video", { direction: "recvonly" });
   let trattata = false;
+  let senzaVideo = false;
   try {
     const offerta = await pc.createOffer();
     await pc.setLocalDescription(offerta);
@@ -468,12 +506,18 @@ export async function avviaDaGo2rtc(
     const answer = typeof risposta?.answer === "string" ? risposta.answer : "";
     if (!answer) throw new Error("go2rtc-senza-risposta");
     if (chiusa) throw new Error("closed");
+    /* Solo audio: non serve nemmeno collegarsi. Si lascia subito la strada a
+     * Home Assistant, e questa telecamera non si riprova dritta per un pezzo. */
+    if (!laRispostaMandaVideo(answer)) {
+      senzaVideo = true;
+      throw new Error(GO2RTC_SENZA_VIDEO);
+    }
     await pc.setRemoteDescription({ type: "answer", sdp: answer });
     trattata = true;
     await siCollega(pc, DIRETTA_SI_COLLEGA_ENTRO);
   } catch (errore) {
     /* Chiusa da chi guarda non è una caduta: non c'è niente da imparare. */
-    if (!chiusa) laDirettaNonVa(entity, { rete: trattata });
+    if (!chiusa) laDirettaNonVa(entity, senzaVideo ? { senzaVideo } : { rete: trattata });
     chiudi();
     throw errore;
   }
@@ -864,6 +908,7 @@ async function avviaPerIlPopup(entityId, videoEl) {
   chiudiIlNegoziatoDelPopup = null;
   giroDelPopup += 1;
   const mioGiro = giroDelPopup;
+  ilPopupGuardaDritta("");
   const sotto = state.sessioni.get(entity);
   nelPopup = {
     entity,
@@ -899,6 +944,10 @@ async function avviaPerIlPopup(entityId, videoEl) {
         root.eval('typeof _dmPc !== "undefined" && (_dmPc = __dmWebRtcPc)');
       } catch (_error) {}
       root._dmNativeSubId = null;
+      /* Chi guarda se il video dipinge (`installWebRtcDipinge`) deve sapere
+       * che questa era la diretta: se resta nera, non si riprova a ogni
+       * apertura. */
+      ilPopupGuardaDritta(entity);
       return diretta.pc;
     } catch (errore) {
       if (mioGiro !== giroDelPopup) throw errore;
@@ -998,6 +1047,7 @@ export function siCollega(pc, entro = COLLEGAMENTO_ENTRO) {
 /** Ferma il negoziato del popup, se ce n'e' uno in volo. */
 export function fermaIlNegoziatoDelPopup() {
   giroDelPopup += 1;
+  ilPopupGuardaDritta("");
   ridaiLaTesseraAlMuro();
   if (!chiudiIlNegoziatoDelPopup) return false;
   try {

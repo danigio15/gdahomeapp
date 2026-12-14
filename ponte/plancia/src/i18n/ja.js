@@ -8806,4 +8806,16 @@ export default Object.freeze({
   "Go back to Home on its own": "自動で Home に戻る",
   "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
     "画面に触れずにページを開いたままにすると、ダッシュボードが Home に戻ります。Config やウィンドウ（カメラなど）を開いている間は戻りません。この端末のみ。",
+  "Direct video from go2rtc: off.":
+    "go2rtc からの直接映像: オフ。",
+  "Direct video from go2rtc: on.":
+    "go2rtc からの直接映像: オン。",
+  "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.":
+    "このうち ${senzaVideo} 台は、go2rtc がこのブラウザで読める映像を送っていません(多くは H.265 で配信しています)。Home Assistant 経由になります。直接受け取るには、go2rtc に H.264 のストリームを設定してください。多くの場合、カメラの 2 番目のストリームです。",
+  "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc にはまだこれらのカメラがありません。上に go2rtc でのストリーム名をそのまま書くか、エンティティと同じ名前にしてください。",
+  "go2rtc serves ${telecamere} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc は ${chieste} 台中 ${telecamere} 台のカメラを直接配信しています。残りは Home Assistant 経由です。go2rtc から受け取るには、上に go2rtc でのストリーム名をそのまま書くか、エンティティと同じ名前にしてください。",
+  "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
+    "ここではなく、GdAHome アドオンのページでオンにします: 設定 →「Advanced」→「go2rtc address」(go2rtc のページのアドレス。例: http://192.0.2.10:1984)。保存してアドオンを再起動すると、go2rtc が知っているカメラの映像が直接届きます。",
 });

@@ -8839,4 +8839,16 @@ export default Object.freeze({
   "Go back to Home on its own": "Vanzelf terug naar Home",
   "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
     "Blijf je op een pagina zonder het scherm aan te raken, dan gaat het dashboard terug naar Home. Dat gebeurt niet zolang de Config of een venster, bijvoorbeeld een camera, open is. Alleen op dit apparaat.",
+  "Direct video from go2rtc: off.":
+    "Directe video van go2rtc: uit.",
+  "Direct video from go2rtc: on.":
+    "Directe video van go2rtc: aan.",
+  "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.":
+    "Voor ${senzaVideo} hiervan stuurt go2rtc geen video die deze browser kan lezen (meestal streamen ze in H.265): ze lopen via Home Assistant. Om ze direct te krijgen, geef go2rtc hun H.264-stream, vaak de tweede stream van de camera.",
+  "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc heeft nog geen van deze camera's: schrijf hierboven de naam van de stream zoals die in go2rtc staat, of noem hem zoals de entiteit.",
+  "go2rtc serves ${telecamere} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc levert ${telecamere} van de ${chieste} camera's direct. De andere lopen via Home Assistant: om ze van go2rtc te krijgen, schrijf hierboven de naam van hun stream zoals die in go2rtc staat, of noem hem zoals de entiteit.",
+  "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
+    "Het wordt aangezet op de pagina van de GdAHome-add-on, niet hier: Configuratie → “Advanced” → “go2rtc address” (het adres van zijn pagina, bijvoorbeeld http://192.0.2.10:1984). Sla op en herstart de add-on: de video van de camera's die go2rtc kent komt rechtstreeks van hem.",
 });

@@ -597,39 +597,61 @@ state.dirette ||= {
   chiestoIl: 0,
   inCorso: null,
   senza: false,
+  /* Se nell'add-on l'indirizzo di go2rtc c'è: `null` finché non l'ha detto. */
+  acceso: null,
   reteCadutaIl: 0,
-  cadute: /* @__PURE__ */ new Map()
+  cadute: /* @__PURE__ */ new Map(),
+  /* Le telecamere a cui go2rtc ha risposto senza video, e quando. */
+  mute: /* @__PURE__ */ new Map(),
+  /* La telecamera che il popup sta guardando dritta da go2rtc, se ce n'è una. */
+  nelPopup: ""
 };
+state.dirette.mute ||= /* @__PURE__ */ new Map();
 var DIRETTE_OGNI = 6e4;
 var PAUSA_DELLA_RETE = 10 * 6e4;
 var PAUSA_DELLA_TELECAMERA = 6e4;
+var PAUSA_SENZA_VIDEO = 10 * 6e4;
 function vaDiretta(entity, adesso = Date.now()) {
   const dirette = state.dirette;
   const cercata = clean(entity);
   if (!cercata || !dirette.telecamere.has(cercata)) return false;
   if (dirette.reteCadutaIl && adesso - dirette.reteCadutaIl < PAUSA_DELLA_RETE) return false;
+  const muta = dirette.mute.get(cercata);
+  if (muta && adesso - muta < PAUSA_SENZA_VIDEO) return false;
   const caduta = dirette.cadute.get(cercata);
   return !(caduta && adesso - caduta < PAUSA_DELLA_TELECAMERA);
 }
-function laDirettaNonVa(entity, { rete = false } = {}, adesso = Date.now()) {
-  if (rete) state.dirette.reteCadutaIl = adesso;
+function laDirettaNonVa(entity, { rete = false, senzaVideo = false } = {}, adesso = Date.now()) {
+  if (senzaVideo) state.dirette.mute.set(clean(entity), adesso);
+  else if (rete) state.dirette.reteCadutaIl = adesso;
   else state.dirette.cadute.set(clean(entity), adesso);
 }
 function laDirettaVa(entity) {
   state.dirette.reteCadutaIl = 0;
   state.dirette.cadute.delete(clean(entity));
+  state.dirette.mute.delete(clean(entity));
+}
+function ilPopupGuardaDritta(entity = "") {
+  state.dirette.nelPopup = clean(entity);
+}
+function laDirettaDelPopupNonSiVede(adesso = Date.now()) {
+  const entity = state.dirette.nelPopup;
+  if (!entity) return false;
+  state.dirette.nelPopup = "";
+  laDirettaNonVa(entity, { senzaVideo: true }, adesso);
+  return true;
 }
 function telecamereDaChiedere() {
   return [.../* @__PURE__ */ new Set([...entitaDelle(telecamereDiCasa()), ...state.dirette.altre])];
 }
-function chiediLeDirette(adesso = Date.now(), { forza = false } = {}) {
+function chiediLeDirette(adesso = Date.now(), { forza = false, ancheSenzaTelecamere = false } = {}) {
   const dirette = state.dirette;
   if (dirette.inCorso) return dirette.inCorso;
   if (dirette.senza) return Promise.resolve(false);
   if (!forza && dirette.chiestoIl && adesso - dirette.chiestoIl < DIRETTE_OGNI)
     return Promise.resolve(false);
   const entita = telecamereDaChiedere();
-  if (!entita.length) {
+  if (!entita.length && !ancheSenzaTelecamere) {
     dirette.telecamere = /* @__PURE__ */ new Set();
     return Promise.resolve(false);
   }
@@ -639,6 +661,7 @@ function chiediLeDirette(adesso = Date.now(), { forza = false } = {}) {
       const elenco = Array.isArray(risposta?.telecamere) ? risposta.telecamere : [];
       dirette.telecamere = new Set(elenco.map((una) => clean(una)).filter(Boolean));
       dirette.chieste = new Set(entita);
+      dirette.acceso = typeof risposta?.acceso === "boolean" ? risposta.acceso : elenco.length ? true : null;
       return true;
     },
     (errore) => {
@@ -665,6 +688,19 @@ async function direttaInArrivo(entity, adesso = Date.now()) {
     await chiediLeDirette(adesso, { forza: true }).catch(() => false);
   }
   return vaDiretta(cercata, adesso);
+}
+function statoDelGo2rtcDiretto(adesso = Date.now()) {
+  const dirette = state.dirette;
+  const stato = dirette.senza ? "senza" : dirette.acceso === true ? "acceso" : dirette.acceso === false ? "spento" : "ignoto";
+  let senzaVideo = 0;
+  for (const [una, quando] of dirette.mute)
+    if (dirette.telecamere.has(una) && adesso - quando < PAUSA_SENZA_VIDEO) senzaVideo += 1;
+  return {
+    stato,
+    telecamere: dirette.telecamere.size,
+    chieste: dirette.chieste.size,
+    senzaVideo
+  };
 }
 function installTelecameraCapacita() {
   if (state.installed) return false;
@@ -1018,6 +1054,19 @@ async function avviaWebRtcNativo(entity, video, { attesa = 15e3, conAudio = fals
 var DIRETTA_SI_COLLEGA_ENTRO = 2500;
 var DIRETTA_RISPONDE_ENTRO = ATTESE.DIRETTA - DIRETTA_SI_COLLEGA_ENTRO;
 var RACCOLTA_DELLA_DIRETTA = 400;
+var GO2RTC_SENZA_VIDEO = "go2rtc-senza-video";
+function laRispostaMandaVideo(sdp) {
+  const sezioni = String(sdp ?? "").split(/\r?\n(?=m=)/).slice(1);
+  return sezioni.some((sezione) => {
+    const righe = sezione.split(/\r?\n/);
+    const testa = /^m=video\s+(\d+)\s/.exec(righe[0] || "");
+    if (!testa || Number(testa[1]) === 0) return false;
+    return !righe.some((riga) => /^a=(inactive|recvonly)\s*$/.test(riga));
+  });
+}
+function portaImmagini(flusso) {
+  return typeof flusso?.getVideoTracks !== "function" || flusso.getVideoTracks().length > 0;
+}
 async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiudere = null } = {}) {
   if (typeof root.RTCPeerConnection !== "function") throw new Error("browser-senza-webrtc");
   presa();
@@ -1034,7 +1083,7 @@ async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiud
   quandoSiPuoChiudere?.(chiudi);
   pc.ontrack = (evento) => {
     const flusso = evento.streams?.[0];
-    if (flusso && video && video.srcObject !== flusso) {
+    if (flusso && video && video.srcObject !== flusso && portaImmagini(flusso)) {
       video.srcObject = flusso;
       faiPartireIlVideo(video, { conAudio }).catch(() => {
       });
@@ -1043,6 +1092,7 @@ async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiud
   pc.addTransceiver("audio", { direction: "recvonly" });
   pc.addTransceiver("video", { direction: "recvonly" });
   let trattata = false;
+  let senzaVideo = false;
   try {
     const offerta = await pc.createOffer();
     await pc.setLocalDescription(offerta);
@@ -1058,11 +1108,15 @@ async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiud
     const answer = typeof risposta?.answer === "string" ? risposta.answer : "";
     if (!answer) throw new Error("go2rtc-senza-risposta");
     if (chiusa) throw new Error("closed");
+    if (!laRispostaMandaVideo(answer)) {
+      senzaVideo = true;
+      throw new Error(GO2RTC_SENZA_VIDEO);
+    }
     await pc.setRemoteDescription({ type: "answer", sdp: answer });
     trattata = true;
     await siCollega(pc, DIRETTA_SI_COLLEGA_ENTRO);
   } catch (errore) {
-    if (!chiusa) laDirettaNonVa(entity, { rete: trattata });
+    if (!chiusa) laDirettaNonVa(entity, senzaVideo ? { senzaVideo } : { rete: trattata });
     chiudi();
     throw errore;
   }
@@ -1326,6 +1380,7 @@ async function avviaPerIlPopup(entityId, videoEl) {
   chiudiIlNegoziatoDelPopup = null;
   giroDelPopup += 1;
   const mioGiro = giroDelPopup;
+  ilPopupGuardaDritta("");
   const sotto = state2.sessioni.get(entity);
   nelPopup = {
     entity,
@@ -1349,6 +1404,7 @@ async function avviaPerIlPopup(entityId, videoEl) {
       } catch (_error) {
       }
       root._dmNativeSubId = null;
+      ilPopupGuardaDritta(entity);
       return diretta.pc;
     } catch (errore) {
       if (mioGiro !== giroDelPopup) throw errore;
@@ -1410,6 +1466,7 @@ function siCollega(pc, entro = COLLEGAMENTO_ENTRO) {
 }
 function fermaIlNegoziatoDelPopup() {
   giroDelPopup += 1;
+  ilPopupGuardaDritta("");
   ridaiLaTesseraAlMuro();
   if (!chiudiIlNegoziatoDelPopup) return false;
   try {
@@ -1696,7 +1753,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.6", "dashboardVersion": "2.0.6", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-14T07:25:28+00:00", "commit": "83edd12d4b59ebebcf0400dbcca36ba122cf1f3d", "assetHash": "000b9983f025ee41" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.7", "dashboardVersion": "2.0.7", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-14T15:05:00+00:00", "commit": "b7bee2654c28523ddacfe7a6ee5a2e7bd949505c", "assetHash": "2d5a3b845004447f" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
@@ -4698,7 +4755,10 @@ export {
   chiediLeCapacita,
   chiediLeCapacitaDiTutte,
   vaDiretta,
+  laDirettaDelPopupNonSiVede,
+  chiediLeDirette,
   direttaInArrivo,
+  statoDelGo2rtcDiretto,
   installTelecameraCapacita,
   videoInPausa,
   avviaWebRtcNativo,

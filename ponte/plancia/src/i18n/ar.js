@@ -8753,4 +8753,16 @@ export default Object.freeze({
   "Go back to Home on its own": "العودة إلى Home تلقائيًا",
   "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
     "إذا بقيت على صفحة دون لمس الشاشة، تعود اللوحة إلى Home. لا يحدث ذلك أثناء فتح Config أو نافذة، مثل كاميرا. على هذا الجهاز فقط.",
+  "Direct video from go2rtc: off.":
+    "الفيديو المباشر من go2rtc: متوقف.",
+  "Direct video from go2rtc: on.":
+    "الفيديو المباشر من go2rtc: يعمل.",
+  "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.":
+    "في ${senzaVideo} من هذه الكاميرات لا يرسل go2rtc فيديو يستطيع هذا المتصفح قراءته (غالبًا تبث بترميز H.265): فتمرّ عبر Home Assistant. للحصول عليها مباشرة أعطِ go2rtc بثّها بترميز H.264، وهو غالبًا البث الثاني للكاميرا.",
+  "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity.":
+    "ليس لدى go2rtc أي من هذه الكاميرات بعد: اكتب أعلاه اسم البث كما هو في go2rtc، أو سمِّه باسم الكيان.",
+  "go2rtc serves ${telecamere} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.":
+    "يقدّم go2rtc مباشرةً ${telecamere} من ${chieste} كاميرات. الباقي يمرّ عبر Home Assistant: للحصول عليها من go2rtc اكتب أعلاه اسم بثّها كما هو في go2rtc، أو سمِّه باسم الكيان.",
+  "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
+    "يُشغَّل من صفحة إضافة GdAHome وليس من هنا: الإعدادات ← «Advanced» ← «go2rtc address» (عنوان صفحته، مثلًا http://192.0.2.10:1984). احفظ وأعد تشغيل الإضافة: فيديو الكاميرات التي يعرفها go2rtc يصل منه مباشرة.",
 });

@@ -1726,10 +1726,6 @@ function securityModel(states) {
    * porta la tessera diceva «—» a antifurto inserito. */
   const miei = normalizzaModiSuMisura(readJson(CHIAVE_ANTIFURTO_SU_MISURA, []));
   const mioAcceso = miei.length ? modoSuMisuraAcceso(miei, states) : "";
-  // Senza antifurto non c'e' una sicurezza da raccontare: le telecamere e le
-  // aperture, da sole, hanno gia' la loro tessera.
-  if (!alarm && !miei.length) return null;
-  const raw = clean(alarm?.state).toLowerCase();
   /* «Ho uno switch che mi controlla se è scattato antifurto»: lo scattato su
    * misura vale quanto il `triggered` della centrale, e la tessera lo dice in
    * rosso con la zona — non «Inserito» mentre in cima c'e' «ALLARME!». */
@@ -1738,16 +1734,22 @@ function securityModel(states) {
     clean((readJson("cd_entity_overrides", {}) || {})[CASELLA_DELLO_SCATTATO]),
   );
   const suona = eScattatoAdesso(scattato, states);
+  // Senza antifurto non c'e' una sicurezza da raccontare: le telecamere e le
+  // aperture, da sole, hanno gia' la loro tessera.
+  /* Tranne quando sta suonando. Chi ha scritto solo l'interruttore dello
+   * scattato — niente centrale, nessun tasto su misura — una tessera a riposo
+   * non ce l'ha e non gliene nasce una; ma «quando vale scattato la tessera
+   * della Home diventa rossa» sta scritto nella sua scheda, e con l'allarme
+   * che suona la tessera c'e', rossa, finche' suona. */
+  if (!alarm && !miei.length && !suona) return null;
+  const raw = clean(alarm?.state).toLowerCase();
   const triggered = raw === "triggered" || raw === "pending" || suona;
   const armed = raw.startsWith("armed") || Boolean(mioAcceso);
-  const value =
-    !alarm && !miei.length
-      ? "—"
-      : triggered
-        ? t("Allarme!", "Alarm!")
-        : armed
-          ? t("Inserito", "Armed")
-          : t("Disinserito", "Disarmed");
+  const value = triggered
+    ? t("Allarme!", "Alarm!")
+    : armed
+      ? t("Inserito", "Armed")
+      : t("Disinserito", "Disarmed");
   // La didascalia parla di quello che questa tessera comanda — l'antifurto —
   // non delle telecamere ne' delle porte: quelle hanno la loro tessera, e
   // dirle due volte era dire due volte la stessa cosa.
