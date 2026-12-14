@@ -24,7 +24,14 @@ import {
   attesaDelVideo,
   candidatoDaEvento,
   candidatoInJson,
+  fotogrammiDelVideo,
+  ilVideoDipinge,
+  ilVideoSiEFermato,
   mettiInPausaIlVideo,
+  PAUSA_SENZA_IMMAGINE_MS,
+  PAUSA_VIDEO_FERMO_MS,
+  segnaSenzaImmagine,
+  senzaImmagineFinoA,
   serverIce,
   tipoDiFlusso,
   videoInPausa,
@@ -52,6 +59,9 @@ import {
 const KEY = "__DASHBOARDMODERN_TELECAMERA_WEBRTC__";
 const state = (root[KEY] ||= { installed: false, sessioni: new Map() });
 state.ice ||= new Map();
+/* Le telecamere che si collegano e non dipingono, e fino a quando lasciarle
+ * alle istantanee (vedi `core/telecamera-webrtc.js`). */
+state.senzaImmagine ||= new Map();
 
 /* ── far partire il video ─────────────────────────────────────────────── */
 
@@ -234,7 +244,9 @@ function offertaVecchia(entity, pc, sdp) {
   ).then((risposta) => {
     const answer = clean(risposta?.answer);
     if (!answer) throw new Error("web_rtc_offer");
-    return pc.setRemoteDescription({ type: "answer", sdp: answer });
+    /* `clean` toglie l'a capo in fondo, e senza quello il browser rifiuta
+     * l'ultima riga della risposta («Invalid SDP line»). */
+    return pc.setRemoteDescription({ type: "answer", sdp: `${answer}\r\n` });
   });
 }
 
@@ -634,6 +646,48 @@ export function tieniLUltimoFotogramma(video, image) {
   }
 }
 
+/* Se quel video sta dentro lo schermo: di una tessera scorsa via non si
+ * giudica se dipinge. */
+function staNelloSchermo(video) {
+  try {
+    const r = video.getBoundingClientRect?.();
+    if (!r || !r.width || !r.height) return false;
+    const alto = Number(root.innerHeight) || 0;
+    const largo = Number(root.innerWidth) || 0;
+    return r.bottom > 0 && r.right > 0 && (!alto || r.top < alto) && (!largo || r.left < largo);
+  } catch (_errore) {
+    return true;
+  }
+}
+
+/**
+ * Uno sguardo ai video delle tessere, al passo di chi tiene la griglia (il
+ * muro, il colpo d'occhio): chi e' partito senza immagini e adesso dipinge
+ * sale sopra la foto; chi dipingeva e si e' fermato — collegato, ma senza piu'
+ * fotogrammi — scende e lascia la foto. Non ha un orologio suo.
+ */
+export function sorvegliaIVideo(adesso = Date.now()) {
+  let caduti = 0;
+  for (const sessione of [...state.sessioni.values()]) {
+    if (!sessione.viva) {
+      if (sessione.partito) sessione.guardaSeDipinge?.();
+      continue;
+    }
+    const fermo = ilVideoSiEFermato(sessione, fotogrammiDelVideo(sessione.video), adesso, {
+      siVede: !doc?.hidden && !sessione.fuoriDal && staNelloSchermo(sessione.video),
+    });
+    if (!fermo) continue;
+    sessione.cade?.({ senzaImmagine: PAUSA_VIDEO_FERMO_MS });
+    caduti += 1;
+  }
+  return caduti;
+}
+
+/** Le telecamere lasciate alle istantanee si riprovano: per le prove, e per chi cambia flusso. */
+export function scordaLeSenzaImmagine() {
+  state.senzaImmagine.clear();
+}
+
 function spegniSessione(entity, { pausa = true } = {}) {
   const sessione = state.sessioni.get(entity);
   if (!sessione) return false;
@@ -690,13 +744,40 @@ export async function provaIlVideo(camera, image) {
     spegniSessione(entity, { pausa: false });
   }
   if (videoInPausa(image)) return false;
+  /* Si e' collegata e non ha dipinto, poco fa: resta alle istantanee. */
+  if (senzaImmagineFinoA(state.senzaImmagine, entity)) return false;
   const video = videoDellaTessera(image);
   if (!video) return false;
-  const sessione = { entity, image, video, tipo, chiudi: null, timer: 0, viva: false };
+  const sessione = {
+    entity,
+    image,
+    video,
+    tipo,
+    chiudi: null,
+    timer: 0,
+    viva: false,
+    /* Il lettore e' partito (`playing`), con o senza immagini. */
+    partito: false,
+    fotogrammi: null,
+    fermoDa: 0,
+  };
   state.sessioni.set(entity, sessione);
   const cornice = video.parentElement;
-  const primoFotogramma = () => {
+  const caduta = ({ senzaImmagine = 0 } = {}) => {
     if (state.sessioni.get(entity) !== sessione) return;
+    if (senzaImmagine) segnaSenzaImmagine(state.senzaImmagine, entity, Date.now(), senzaImmagine);
+    spegniSessione(entity);
+  };
+  /* Il video sale sopra la foto solo quando dipinge davvero: `playing` suona
+   * anche per il solo audio e per un flusso che il browser non decodifica, e
+   * la tessera restava col fondo scuro del video sopra una foto che c'era. */
+  const primoFotogramma = () => {
+    if (state.sessioni.get(entity) !== sessione || sessione.viva) return;
+    sessione.partito = true;
+    /* Senza immagini si aspetta: ci ripassano gli eventi del lettore
+     * (`resize` quando arriva la misura, `timeupdate` mentre suona) e lo
+     * sguardo di chi tiene la griglia (`sorvegliaIVideo`). */
+    if (!ilVideoDipinge(video)) return;
     sessione.viva = true;
     root.clearTimeout?.(sessione.timer);
     if (cornice) cornice.dataset.dmVideo = "on";
@@ -704,19 +785,22 @@ export async function provaIlVideo(camera, image) {
     image.dataset.dmCameraState = "ready";
     /* Sotto c'era un MJPEG: il video lo copre, e non serve piu'. */
     if (image.dataset.dmCameraStream) tieniLUltimoFotogramma(video, image);
+    sessione.fotogrammi = fotogrammiDelVideo(video);
   };
+  sessione.guardaSeDipinge = primoFotogramma;
+  sessione.cade = caduta;
   video.addEventListener("playing", primoFotogramma);
   video.addEventListener("loadeddata", primoFotogramma);
-  const caduta = () => {
-    if (state.sessioni.get(entity) !== sessione) return;
-    spegniSessione(entity);
-  };
-  video.addEventListener("error", caduta, { once: true });
+  video.addEventListener("resize", primoFotogramma);
+  video.addEventListener("timeupdate", primoFotogramma);
+  video.addEventListener("error", () => caduta(), { once: true });
   /* Con la diretta davanti il tempo e' la somma dei due: se go2rtc non si
    * raggiunge, alla strada di Home Assistant deve restare tutto il suo. */
   sessione.timer = root.setTimeout?.(
     () => {
-      if (!sessione.viva) caduta();
+      /* Partito ma senza immagini: non e' una telecamera che dorme, e' una
+       * che cosi' non si vede. Dieci minuti di istantanee, non uno. */
+      if (!sessione.viva) caduta({ senzaImmagine: sessione.partito ? PAUSA_SENZA_IMMAGINE_MS : 0 });
     },
     (tipo ? attesaDelVideo(stato) : 0) + (diretta ? ATTESE.DIRETTA : 0),
   );
