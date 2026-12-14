@@ -116,7 +116,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-BSJTELN7.js";
+} from "../../chunk-UZ256RPW.js";
 import {
   ENERGY_GROUPS,
   PAUSA_DENTRO_UN_CICLO_MS,
@@ -149,7 +149,7 @@ import {
   scritto,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-Y2MUMTAW.js";
+} from "../../chunk-MIRC3FHK.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-SBGEAQ56.js";
+} from "../../chunk-7RFW3L2D.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-XOEKI5TM.js";
+} from "../../chunk-PV7ANET4.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -773,6 +773,7 @@ import {
   installTelecameraCapacita,
   installTelecameraWebRtc,
   isDerivedEntity,
+  laDirettaDelPopupNonSiVede,
   lettoriConfigurati,
   letturaDelLettore,
   lettureDeiLettori,
@@ -817,10 +818,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-HKHTGQCT.js";
+} from "../../chunk-XIV4VUJ3.js";
 import {
   pivotKey
-} from "../../chunk-RDXZ5IVW.js";
+} from "../../chunk-RXMCP5OV.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -80618,8 +80619,17 @@ function notaMarkup2(indirizzo) {
   )}</span>` : ""}
     </span>`;
 }
-function notaDelDirettoMarkup({ stato = "ignoto", telecamere: telecamere3 = 0, chieste = 0 } = {}) {
+function notaDelDirettoMarkup({
+  stato = "ignoto",
+  telecamere: telecamere3 = 0,
+  chieste = 0,
+  senzaVideo = 0
+} = {}) {
   if (stato === "acceso") {
+    const mute = senzaVideo > 0 ? t(
+      `Per ${senzaVideo} di queste go2rtc non manda un video che questo browser sa leggere (di solito trasmettono in H.265): passano da Home Assistant. Per averle dritte dai a go2rtc il loro flusso in H.264, che spesso è il secondo flusso della telecamera.`,
+      `For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.`
+    ) : "";
     const quante2 = chieste > 0 ? telecamere3 > 0 ? t(
       `go2rtc dà dritte ${telecamere3} telecamere su ${chieste}. Le altre passano da Home Assistant: per averle da go2rtc scrivi qui sopra il nome del loro flusso com'è in go2rtc, o chiamalo come l'entità.`,
       `go2rtc serves ${telecamere3} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.`
@@ -80629,7 +80639,7 @@ function notaDelDirettoMarkup({ stato = "ignoto", telecamere: telecamere3 = 0, c
     ) : "";
     return `<span class="dm-rtsp-nota-riga dm-go2rtc-acceso"><b>${esc(
       t("Video diretto da go2rtc: acceso.", "Direct video from go2rtc: on.")
-    )}</b> ${esc(quante2)}</span>`;
+    )}</b> ${esc(quante2)}${mute ? ` <span class="dm-go2rtc-senza-video">${esc(mute)}</span>` : ""}</span>`;
   }
   if (stato === "spento") {
     return `<span class="dm-rtsp-nota-riga dm-go2rtc-spento"><b>${esc(
@@ -80778,6 +80788,7 @@ function installStyles32() {
       #ed-body .dm-go2rtc-diretto[hidden]{display:none}
       #ed-body .dm-go2rtc-diretto b{color:var(--text,#0f172a)}
       #ed-body .dm-go2rtc-diretto[data-stato="acceso"] b{color:#047857}
+      #ed-body .dm-go2rtc-senza-video{display:block;margin-top:4px;color:#b45309}
       #ed-body .dm-rtsp-letto{
         font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
         color:var(--text,#0f172a);word-break:break-all}
@@ -101457,13 +101468,18 @@ function installWebRtcDipinge() {
   if (typeof precedente !== "function" || precedente.__dmWebRtcDipinge) return false;
   async function avvolta(cam, strada2, content, attesa) {
     const inizio = Date.now();
-    const esito2 = await precedente.call(this, cam, strada2, content, attesa);
-    const concesso = Number(attesa) > 0 ? Number(attesa) : ATTESA_MINIMA;
-    const resto = Math.max(ATTESA_MINIMA, concesso - (Date.now() - inizio));
-    const video = doc?.getElementById("cam-video");
-    mettiIlPoster(video, cam?.entity);
-    await aspettaUnImmagine(video, { attesa: resto });
-    return esito2;
+    try {
+      const esito2 = await precedente.call(this, cam, strada2, content, attesa);
+      const concesso = Number(attesa) > 0 ? Number(attesa) : ATTESA_MINIMA;
+      const resto = Math.max(ATTESA_MINIMA, concesso - (Date.now() - inizio));
+      const video = doc?.getElementById("cam-video");
+      mettiIlPoster(video, cam?.entity);
+      await aspettaUnImmagine(video, { attesa: resto });
+      return esito2;
+    } catch (errore) {
+      laDirettaDelPopupNonSiVede();
+      throw errore;
+    }
   }
   avvolta.__dmWebRtcDipinge = true;
   avvolta.__dmPrevious = precedente;

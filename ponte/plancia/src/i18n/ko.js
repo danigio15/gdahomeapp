@@ -8775,4 +8775,16 @@ export default Object.freeze({
   "Go back to Home on its own": "자동으로 Home으로 돌아가기",
   "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
     "화면을 건드리지 않고 한 페이지에 머물면 대시보드가 Home으로 돌아갑니다. Config나 창(예: 카메라)이 열려 있는 동안에는 돌아가지 않습니다. 이 기기에서만 적용됩니다.",
+  "Direct video from go2rtc: off.":
+    "go2rtc 직접 영상: 꺼짐.",
+  "Direct video from go2rtc: on.":
+    "go2rtc 직접 영상: 켜짐.",
+  "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.":
+    "이 중 ${senzaVideo}대는 go2rtc가 이 브라우저가 읽을 수 있는 영상을 보내지 않습니다(보통 H.265로 송출합니다). Home Assistant를 거칩니다. 직접 받으려면 go2rtc에 H.264 스트림을 지정하세요. 대개 카메라의 두 번째 스트림입니다.",
+  "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc에 아직 이 카메라가 하나도 없습니다. 위에 go2rtc에 있는 스트림 이름을 그대로 쓰거나 엔티티와 같은 이름으로 지으세요.",
+  "go2rtc serves ${telecamere} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc가 카메라 ${chieste}대 중 ${telecamere}대를 직접 제공합니다. 나머지는 Home Assistant를 거칩니다. go2rtc에서 받으려면 위에 go2rtc에 있는 스트림 이름을 그대로 쓰거나 엔티티와 같은 이름으로 지으세요.",
+  "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
+    "여기가 아니라 GdAHome 애드온 페이지에서 켭니다: 구성 → “Advanced” → “go2rtc address”(go2rtc 페이지의 주소, 예: http://192.0.2.10:1984). 저장하고 애드온을 다시 시작하면 go2rtc가 아는 카메라의 영상이 직접 옵니다.",
 });

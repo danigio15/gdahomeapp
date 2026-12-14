@@ -62,6 +62,7 @@
  * del nero; e se il video parte, parte sopra la stessa immagine.
  */
 import { allStates, clean, doc, root, t, senzaCadere } from "./shared.js";
+import { laDirettaDelPopupNonSiVede } from "./telecamera-capacita-section.js";
 
 const KEY = "__DASHBOARDMODERN_VIDEO_SI_MUOVE__";
 const state = (root[KEY] ||= { installed: false });
@@ -248,13 +249,24 @@ export function installWebRtcDipinge() {
   if (typeof precedente !== "function" || precedente.__dmWebRtcDipinge) return false;
   async function avvolta(cam, strada, content, attesa) {
     const inizio = Date.now();
-    const esito = await precedente.call(this, cam, strada, content, attesa);
-    const concesso = Number(attesa) > 0 ? Number(attesa) : ATTESA_MINIMA;
-    const resto = Math.max(ATTESA_MINIMA, concesso - (Date.now() - inizio));
-    const video = doc?.getElementById("cam-video");
-    mettiIlPoster(video, cam?.entity);
-    await aspettaUnImmagine(video, { attesa: resto });
-    return esito;
+    try {
+      const esito = await precedente.call(this, cam, strada, content, attesa);
+      const concesso = Number(attesa) > 0 ? Number(attesa) : ATTESA_MINIMA;
+      const resto = Math.max(ATTESA_MINIMA, concesso - (Date.now() - inizio));
+      const video = doc?.getElementById("cam-video");
+      mettiIlPoster(video, cam?.entity);
+      await aspettaUnImmagine(video, { attesa: resto });
+      return esito;
+    } catch (errore) {
+      /* Se era il video dritto da go2rtc, collegato e rimasto senza immagini
+       * — che lo dica il guscio («nessun fotogramma») o il controllo qui
+       * sopra — la volta dopo non lo si riprova: la fila scende adesso, e alla
+       * prossima apertura parte gia' dalla strada di Home Assistant invece di
+       * rifare gli stessi secondi di attesa. Una diretta che non si e'
+       * nemmeno collegata non e' segnata come «nel popup», e qui non conta. */
+      laDirettaDelPopupNonSiVede();
+      throw errore;
+    }
   }
   avvolta.__dmWebRtcDipinge = true;
   avvolta.__dmPrevious = precedente;

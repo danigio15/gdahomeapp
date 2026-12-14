@@ -220,7 +220,12 @@ state.dirette ||= {
   acceso: null,
   reteCadutaIl: 0,
   cadute: new Map(),
+  /* Le telecamere a cui go2rtc ha risposto senza video, e quando. */
+  mute: new Map(),
+  /* La telecamera che il popup sta guardando dritta da go2rtc, se ce n'è una. */
+  nelPopup: "",
 };
+state.dirette.mute ||= new Map();
 
 /** Ogni quanto si richiede all'add-on: l'elenco cambia quando chi installa tocca go2rtc. */
 export const DIRETTE_OGNI = 60_000;
@@ -234,6 +239,12 @@ export const DIRETTE_OGNI = 60_000;
 export const PAUSA_DELLA_RETE = 10 * 60_000;
 /** E per quanto non la si riprova su UNA telecamera a cui go2rtc ha detto di no. */
 export const PAUSA_DELLA_TELECAMERA = 60_000;
+/* E per quanto su una a cui go2rtc ha risposto SENZA video: non è un inciampo
+ * che passa da solo, è come trasmette la telecamera (di solito H.265, che
+ * questo browser non legge). Riprovarla a ogni apertura sarebbe una trattativa
+ * buttata ogni volta; ogni dieci minuti basta a chi nel frattempo ha cambiato
+ * il flusso in go2rtc, e chi ricarica la pagina la riprova subito. */
+export const PAUSA_SENZA_VIDEO = 10 * 60_000;
 
 /** Se questa telecamera adesso si prende dritta da go2rtc. */
 export function vaDiretta(entity, adesso = Date.now()) {
@@ -241,6 +252,8 @@ export function vaDiretta(entity, adesso = Date.now()) {
   const cercata = clean(entity);
   if (!cercata || !dirette.telecamere.has(cercata)) return false;
   if (dirette.reteCadutaIl && adesso - dirette.reteCadutaIl < PAUSA_DELLA_RETE) return false;
+  const muta = dirette.mute.get(cercata);
+  if (muta && adesso - muta < PAUSA_SENZA_VIDEO) return false;
   const caduta = dirette.cadute.get(cercata);
   return !(caduta && adesso - caduta < PAUSA_DELLA_TELECAMERA);
 }
@@ -251,10 +264,17 @@ export function vaDiretta(entity, adesso = Date.now()) {
  * `rete: true` quando la trattativa è riuscita ma il video non si è collegato:
  * non è la telecamera, è la strada fra chi guarda e go2rtc, e vale per tutte.
  * Altrimenti è questa telecamera — go2rtc non la raggiunge, o non la conosce
- * più — e le altre restano dirette.
+ * più — e le altre restano dirette. `senzaVideo: true` quando go2rtc ha
+ * risposto ma di immagini non ne manda: è lei anche qui, e per più tempo
+ * (`PAUSA_SENZA_VIDEO`).
  */
-export function laDirettaNonVa(entity, { rete = false } = {}, adesso = Date.now()) {
-  if (rete) state.dirette.reteCadutaIl = adesso;
+export function laDirettaNonVa(
+  entity,
+  { rete = false, senzaVideo = false } = {},
+  adesso = Date.now(),
+) {
+  if (senzaVideo) state.dirette.mute.set(clean(entity), adesso);
+  else if (rete) state.dirette.reteCadutaIl = adesso;
   else state.dirette.cadute.set(clean(entity), adesso);
 }
 
@@ -262,6 +282,29 @@ export function laDirettaNonVa(entity, { rete = false } = {}, adesso = Date.now(
 export function laDirettaVa(entity) {
   state.dirette.reteCadutaIl = 0;
   state.dirette.cadute.delete(clean(entity));
+  state.dirette.mute.delete(clean(entity));
+}
+
+/** Il popup sta guardando questa telecamera dritta da go2rtc; `""` per nessuna. */
+export function ilPopupGuardaDritta(entity = "") {
+  state.dirette.nelPopup = clean(entity);
+}
+
+/**
+ * Il popup guardava una diretta, collegata, e di immagini non ne ha viste.
+ *
+ * La risposta di go2rtc il video lo prometteva, e non è arrivato: un flusso
+ * che il browser dice di leggere e poi non decodifica, o una telecamera che
+ * non manda fotogrammi. Il popup scende da solo alla strada dopo; qui si
+ * segna che per questa telecamera la diretta non si riprova a ogni apertura
+ * — sarebbero ogni volta gli stessi secondi di nero. Torna `true` se c'era.
+ */
+export function laDirettaDelPopupNonSiVede(adesso = Date.now()) {
+  const entity = state.dirette.nelPopup;
+  if (!entity) return false;
+  state.dirette.nelPopup = "";
+  laDirettaNonVa(entity, { senzaVideo: true }, adesso);
+  return true;
 }
 
 function telecamereDaChiedere() {
@@ -356,8 +399,11 @@ export async function direttaInArrivo(entity, adesso = Date.now()) {
  *   · `spento`  — l'add-on c'è e la casella è vuota;
  *   · `senza`   — il comando non lo conosce nessuno: niente add-on, o uno di prima;
  *   · `ignoto`  — non l'ha ancora detto nessuno.
+ *
+ * `senzaVideo` conta quelle a cui go2rtc ha risposto senza immagini: passano
+ * da Home Assistant, e chi configura deve saperlo.
  */
-export function statoDelGo2rtcDiretto() {
+export function statoDelGo2rtcDiretto(adesso = Date.now()) {
   const dirette = state.dirette;
   const stato = dirette.senza
     ? "senza"
@@ -366,7 +412,16 @@ export function statoDelGo2rtcDiretto() {
       : dirette.acceso === false
         ? "spento"
         : "ignoto";
-  return { stato, telecamere: dirette.telecamere.size, chieste: dirette.chieste.size };
+  /* Quante, fra quelle che go2rtc dà dritte, hanno risposto senza video. */
+  let senzaVideo = 0;
+  for (const [una, quando] of dirette.mute)
+    if (dirette.telecamere.has(una) && adesso - quando < PAUSA_SENZA_VIDEO) senzaVideo += 1;
+  return {
+    stato,
+    telecamere: dirette.telecamere.size,
+    chieste: dirette.chieste.size,
+    senzaVideo,
+  };
 }
 
 /** Dimentica quello che si sapeva delle dirette: per le prove, e per chi cambia casa. */
@@ -381,6 +436,8 @@ export function scordaLeDirette() {
   dirette.senza = false;
   dirette.reteCadutaIl = 0;
   dirette.cadute = new Map();
+  dirette.mute = new Map();
+  dirette.nelPopup = "";
 }
 
 /** Dimentica quello che si sapeva: l'impianto è cambiato. */

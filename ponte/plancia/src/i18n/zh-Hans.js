@@ -8672,4 +8672,16 @@ export default Object.freeze({
   "Go back to Home on its own": "自动返回 Home",
   "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
     "如果停留在某个页面而不触摸屏幕，面板会返回 Home。打开 Config 或窗口（例如摄像头）时不会返回。仅在本设备生效。",
+  "Direct video from go2rtc: off.":
+    "来自 go2rtc 的直连视频:已关闭。",
+  "Direct video from go2rtc: on.":
+    "来自 go2rtc 的直连视频:已开启。",
+  "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.":
+    "其中 ${senzaVideo} 个,go2rtc 没有发送此浏览器能读取的视频(它们通常以 H.265 传输):改走 Home Assistant。要直连,请把它们的 H.264 码流交给 go2rtc,通常是摄像头的第二路码流。",
+  "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc 还没有这些摄像头中的任何一个:请在上方填写 go2rtc 中的流名称,或让它与实体同名。",
+  "go2rtc serves ${telecamere} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc 直接提供 ${chieste} 个摄像头中的 ${telecamere} 个。其余的走 Home Assistant:要从 go2rtc 获取,请在上方填写它们在 go2rtc 中的流名称,或让它与实体同名。",
+  "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
+    "它在 GdAHome 加载项的页面中开启,而不是这里:配置 → “Advanced” → “go2rtc address”(其页面的地址,例如 http://192.0.2.10:1984)。保存并重启加载项:go2rtc 认识的摄像头视频会直接由它提供。",
 });

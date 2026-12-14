@@ -14,6 +14,33 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.7
+
+- **Telecamere con go2rtc: il popup non resta più nero.** A chi aveva scritto
+  l'indirizzo di go2rtc nell'add-on poteva capitare di aprire una telecamera e
+  vedere un riquadro nero: go2rtc dà a chi guarda solo quello che il suo
+  browser sa leggere, e di una telecamera che trasmette in H.265 a volte
+  arrivava il solo audio. La plancia lo prendeva per un video partito. Adesso
+  se ne accorge dalla risposta, passa subito alla strada di Home Assistant —
+  com'era prima di accendere go2rtc — e quella telecamera non la riprova
+  diretta a ogni apertura. Vale anche per le tessere dal vivo. Per averla
+  dritta da go2rtc serve il suo flusso in H.264, che spesso è il secondo
+  flusso della telecamera: la scheda delle Telecamere lo dice, e dice per
+  quante.
+- **Dove si accende go2rtc, detto dove lo si cerca.** Nella scheda delle
+  Telecamere, accanto al nome del flusso, una riga dice se il video diretto
+  da go2rtc è acceso e per quante telecamere, oppure che è spento e dove si
+  accende: nella scheda dell'add-on, Configurazione → «Avanzate» →
+  «Indirizzo di go2rtc», poi si riavvia l'add-on.
+- **Sicurezza: quello che si configura si vede anche in Home.** Sui campi
+  della scheda Sicurezza c'era un interruttore «Nel widget» che non faceva
+  niente: la tessera Sicurezza della Home mostra sempre lo stato, i tasti su
+  misura e i testi, e l'interruttore è stato tolto. La tessera adesso compare
+  anche a chi ha configurato il solo «antifurto scattato», mentre suona, con
+  scritto «Allarme!». E le frasi che vogliono dire «tutto a posto» si
+  riconoscono anche in inglese, così sotto il meteo non resta scritto
+  «Normal» come fosse un'anomalia.
+
 ## 2.0.6
 
 - **La plancia può tornare alla Home da sola (#654).** In ⚙️ Impostazioni,

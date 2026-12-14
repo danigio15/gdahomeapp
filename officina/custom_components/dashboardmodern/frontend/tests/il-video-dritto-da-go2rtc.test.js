@@ -29,8 +29,11 @@ const {
   DIRETTE_OGNI,
   PAUSA_DELLA_RETE,
   PAUSA_DELLA_TELECAMERA,
+  PAUSA_SENZA_VIDEO,
   chiediLeDirette,
   direttaInArrivo,
+  ilPopupGuardaDritta,
+  laDirettaDelPopupNonSiVede,
   laDirettaNonVa,
   laDirettaVa,
   scordaLeDirette,
@@ -38,10 +41,16 @@ const {
   vaDiretta,
 } = await import("../src/sections/telecamera-capacita-section.js");
 const { notaDelDirettoMarkup } = await import("../src/sections/telecamera-rtsp-section.js");
-const { DIRETTA_RISPONDE_ENTRO, DIRETTA_SI_COLLEGA_ENTRO, avviaDaGo2rtc } =
-  await import("../src/sections/telecamera-webrtc-section.js");
+const {
+  DIRETTA_RISPONDE_ENTRO,
+  DIRETTA_SI_COLLEGA_ENTRO,
+  GO2RTC_SENZA_VIDEO,
+  avviaDaGo2rtc,
+  laRispostaMandaVideo,
+} = await import("../src/sections/telecamera-webrtc-section.js");
 
 const strada = (strade, nome) => strade.find((voce) => voce.nome === nome);
+const leggi = (percorso) => readFileSync(new URL(percorso, import.meta.url), "utf8");
 
 /* ─── La casa finta: il socket del guscio e l'add-on dall'altra parte ───── */
 
@@ -120,7 +129,27 @@ class Connessione {
 }
 globalThis.RTCPeerConnection = Connessione;
 
-const RISPOSTA = "v=0\r\ns=go2rtc\r\n";
+/* La risposta di go2rtc com'è fatta: una sezione per l'audio e una per il
+ * video, ognuna con quello che lui manda (`sendonly`). `video` dice com'è la
+ * sua: mandato, rifiutato (porta 0), o lasciato fermo (`inactive`). */
+const risposta = ({ video = "sendonly", porta = 9, audio = true } = {}) =>
+  [
+    "v=0",
+    "o=- 1 1 IN IP4 0.0.0.0",
+    "s=go2rtc",
+    "t=0 0",
+    "a=group:BUNDLE 0 1",
+    ...(audio
+      ? ["m=audio 9 UDP/TLS/RTP/SAVPF 8", "c=IN IP4 0.0.0.0", "a=mid:0", "a=sendonly"]
+      : ["m=audio 0 UDP/TLS/RTP/SAVPF 8", "a=mid:0", "a=inactive"]),
+    `m=video ${porta} UDP/TLS/RTP/SAVPF 96`,
+    "c=IN IP4 0.0.0.0",
+    "a=mid:1",
+    ...(video ? [`a=${video}`] : []),
+    "a=rtpmap:96 H264/90000",
+    "",
+  ].join("\r\n");
+const RISPOSTA = risposta();
 const addOnConGo2rtc = (messaggio) => {
   if (messaggio.type === "ponte/go2rtc/stato")
     return {
@@ -259,15 +288,30 @@ test("con la casella vuota nell'add-on tutto resta com'era, e ogni tanto si rich
  * dell'add-on, e la scheda delle Telecamere adesso lo dice: com'è, e dove. */
 test("la pagina sa se nell'add-on go2rtc è acceso, spento, o se l'add-on non c'è", async () => {
   casa(() => undefined);
-  assert.deepEqual(statoDelGo2rtcDiretto(), { stato: "ignoto", telecamere: 0, chieste: 0 });
+  assert.deepEqual(statoDelGo2rtcDiretto(), {
+    stato: "ignoto",
+    telecamere: 0,
+    chieste: 0,
+    senzaVideo: 0,
+  });
 
   casa(() => ({ acceso: false, telecamere: [] }));
   await chiediLeDirette(1);
-  assert.deepEqual(statoDelGo2rtcDiretto(), { stato: "spento", telecamere: 0, chieste: 2 });
+  assert.deepEqual(statoDelGo2rtcDiretto(), {
+    stato: "spento",
+    telecamere: 0,
+    chieste: 2,
+    senzaVideo: 0,
+  });
 
   casa(addOnConGo2rtc, ["camera.cancello", "camera.soffitta"]);
   await chiediLeDirette(1);
-  assert.deepEqual(statoDelGo2rtcDiretto(), { stato: "acceso", telecamere: 1, chieste: 2 });
+  assert.deepEqual(statoDelGo2rtcDiretto(), {
+    stato: "acceso",
+    telecamere: 1,
+    chieste: 2,
+    senzaVideo: 0,
+  });
 
   casa(() => ({ errore: { code: "unknown_command", message: "Unknown command." } }));
   await chiediLeDirette(1);
@@ -424,6 +468,142 @@ test("se go2rtc dice di no a una telecamera, le altre restano dirette", async ()
   assert.equal(vaDiretta("camera.portico"), true);
 });
 
+/* ─── «Ho messo l'indirizzo di go2rtc ma vedo nero» ────────────────────── */
+
+test("si legge dalla risposta se go2rtc manda un video o solo l'audio", () => {
+  assert.equal(laRispostaMandaVideo(RISPOSTA), true);
+  assert.equal(laRispostaMandaVideo(risposta({ video: "sendrecv" })), true);
+  /* Senza direzione scritta vale quella di serie, che manda. */
+  assert.equal(laRispostaMandaVideo(risposta({ video: "" })), true);
+  assert.equal(laRispostaMandaVideo(risposta({ audio: false })), true);
+  /* Con le righe che finiscono solo in «a capo», come le scrive qualcuno. */
+  assert.equal(laRispostaMandaVideo(RISPOSTA.replaceAll("\r\n", "\n")), true);
+  /* Il video lasciato fermo, rifiutato, o chiesto invece che dato. */
+  assert.equal(laRispostaMandaVideo(risposta({ video: "inactive" })), false);
+  assert.equal(laRispostaMandaVideo(risposta({ porta: 0 })), false);
+  assert.equal(laRispostaMandaVideo(risposta({ video: "recvonly" })), false);
+  /* E una risposta senza la sezione del video, o che non è una risposta. */
+  assert.equal(laRispostaMandaVideo("v=0\r\ns=go2rtc\r\nm=audio 9 RTP 8\r\na=sendonly\r\n"), false);
+  assert.equal(laRispostaMandaVideo("v=0\r\ns=go2rtc\r\n"), false);
+  assert.equal(laRispostaMandaVideo(""), false);
+  assert.equal(laRispostaMandaVideo(null), false);
+  /* L'audio che manda non conta come video, nemmeno se sta dopo. */
+  assert.equal(
+    laRispostaMandaVideo(
+      "v=0\r\nm=video 0 RTP 96\r\na=inactive\r\nm=audio 9 RTP 8\r\na=sendonly\r\n",
+    ),
+    false,
+  );
+});
+
+test("se go2rtc risponde col solo audio non ci si collega nemmeno, e si torna a Home Assistant", async () => {
+  casa((messaggio) =>
+    messaggio.type === "ponte/go2rtc/offerta"
+      ? { answer: risposta({ video: "inactive" }) }
+      : addOnConGo2rtc(messaggio),
+  );
+  const adesso = Date.now();
+  await chiediLeDirette(adesso);
+  Connessione.tutte.length = 0;
+  Connessione.siCollega = true;
+  const video = {};
+  await assert.rejects(avviaDaGo2rtc("camera.cancello", video), new RegExp(GO2RTC_SENZA_VIDEO));
+  const pc = Connessione.tutte.at(-1);
+  /* La risposta non si è nemmeno messa: non c'è niente da vedere. */
+  assert.equal(pc.remota, undefined);
+  assert.equal(pc.chiusa, true);
+  assert.equal(video.srcObject, undefined);
+  /* È questa telecamera, non la strada: le altre restano dirette. */
+  assert.equal(vaDiretta("camera.cancello"), false);
+  assert.equal(vaDiretta("camera.portico"), true);
+  /* E non è un inciampo di un minuto: è come trasmette. */
+  assert.equal(vaDiretta("camera.cancello", adesso + PAUSA_DELLA_TELECAMERA + 5_000), false);
+  assert.equal(vaDiretta("camera.cancello", adesso + PAUSA_SENZA_VIDEO - 5_000), false);
+  assert.equal(vaDiretta("camera.cancello", adesso + PAUSA_SENZA_VIDEO + 5_000), true);
+});
+
+test("un flusso di solo audio non si mette nel video, uno con le immagini sì", async () => {
+  casa(addOnConGo2rtc);
+  await chiediLeDirette(Date.now());
+  Connessione.tutte.length = 0;
+  Connessione.siCollega = true;
+  const video = { play: async () => {} };
+  const sessione = await avviaDaGo2rtc("camera.cancello", video);
+  const pc = Connessione.tutte.at(-1);
+  const soloAudio = { getVideoTracks: () => [] };
+  pc.ontrack({ streams: [soloAudio] });
+  assert.equal(video.srcObject, undefined);
+  const intero = { getVideoTracks: () => [{ kind: "video" }] };
+  pc.ontrack({ streams: [intero] });
+  assert.equal(video.srcObject, intero);
+  sessione.chiudi();
+});
+
+test("la scheda sa quante telecamere go2rtc le dà senza video, e una che riparte non si conta più", async () => {
+  casa(addOnConGo2rtc);
+  const adesso = 7_000_000;
+  await chiediLeDirette(adesso);
+  assert.equal(statoDelGo2rtcDiretto(adesso).senzaVideo, 0);
+  laDirettaNonVa("camera.cancello", { senzaVideo: true }, adesso);
+  assert.equal(statoDelGo2rtcDiretto(adesso + 1).senzaVideo, 1);
+  /* Una che go2rtc non dà dritta non si conta: non è fra le sue. */
+  laDirettaNonVa("camera.soffitta", { senzaVideo: true }, adesso);
+  assert.equal(statoDelGo2rtcDiretto(adesso + 1).senzaVideo, 1);
+  assert.equal(statoDelGo2rtcDiretto(adesso + PAUSA_SENZA_VIDEO + 1).senzaVideo, 0);
+  laDirettaVa("camera.cancello");
+  assert.equal(statoDelGo2rtcDiretto(adesso + 1).senzaVideo, 0);
+  assert.equal(vaDiretta("camera.cancello", adesso + 1), true);
+});
+
+test("la scheda delle Telecamere dice quali passano da Home Assistant perché senza video", () => {
+  const senza = notaDelDirettoMarkup({ stato: "acceso", telecamere: 3, chieste: 3 });
+  assert.doesNotMatch(senza, /dm-go2rtc-senza-video/);
+  const con = notaDelDirettoMarkup({ stato: "acceso", telecamere: 3, chieste: 3, senzaVideo: 2 });
+  assert.match(con, /dm-go2rtc-senza-video/);
+  assert.match(con, /Per 2 di queste go2rtc non manda un video/);
+  assert.match(con, /H\.264/);
+  /* Con go2rtc spento non c'è niente da dire di loro. */
+  assert.doesNotMatch(
+    notaDelDirettoMarkup({ stato: "spento", senzaVideo: 2 }),
+    /dm-go2rtc-senza-video/,
+  );
+});
+
+test("un popup rimasto senza immagini sulla diretta non la riprova a ogni apertura", async () => {
+  casa(addOnConGo2rtc);
+  const adesso = 9_000_000;
+  await chiediLeDirette(adesso);
+  /* Il popup non stava guardando una diretta: non c'è niente da segnare. */
+  assert.equal(laDirettaDelPopupNonSiVede(adesso), false);
+  assert.equal(vaDiretta("camera.cancello", adesso + 1), true);
+  ilPopupGuardaDritta("camera.cancello");
+  assert.equal(laDirettaDelPopupNonSiVede(adesso), true);
+  assert.equal(vaDiretta("camera.cancello", adesso + 1), false);
+  assert.equal(vaDiretta("camera.portico", adesso + 1), true);
+  assert.equal(statoDelGo2rtcDiretto(adesso + 1).senzaVideo, 1);
+  /* Si segna una volta: il popup dopo non la stava più guardando dritta. */
+  assert.equal(laDirettaDelPopupNonSiVede(adesso), false);
+  /* E chi chiude, o apre un'altra telecamera, toglie il segno. */
+  ilPopupGuardaDritta("camera.portico");
+  ilPopupGuardaDritta("");
+  assert.equal(laDirettaDelPopupNonSiVede(adesso), false);
+  assert.equal(vaDiretta("camera.portico", adesso + 1), true);
+
+  const webrtc = leggi("../src/sections/telecamera-webrtc-section.js");
+  const popup = webrtc.slice(
+    webrtc.indexOf("async function avviaPerIlPopup"),
+    webrtc.indexOf("/** Il tempo che ha una connessione"),
+  );
+  /* All'apertura il segno si toglie, e si rimette solo a diretta riuscita. */
+  assert.ok(popup.indexOf('ilPopupGuardaDritta("");') > 0);
+  assert.ok(popup.indexOf('ilPopupGuardaDritta("");') < popup.indexOf("avviaDaGo2rtc("));
+  assert.ok(popup.indexOf("ilPopupGuardaDritta(entity);") > popup.indexOf("avviaDaGo2rtc("));
+  assert.ok(popup.indexOf("ilPopupGuardaDritta(entity);") < popup.indexOf("return diretta.pc;"));
+  /* Chi guarda se il video dipinge lo dice prima di far scendere la fila. */
+  const dipinge = leggi("../src/sections/telecamera-il-video-si-muove-section.js");
+  assert.match(dipinge, /laDirettaDelPopupNonSiVede\(\);\s+throw errore;/);
+});
+
 test("chiusa da chi guarda non è una caduta: non c'è niente da imparare", async () => {
   casa(addOnConGo2rtc);
   await chiediLeDirette(Date.now());
@@ -445,8 +625,6 @@ test("chiusa da chi guarda non è una caduta: non c'è niente da imparare", asyn
 });
 
 /* ─── Dove passa ───────────────────────────────────────────────────────── */
-
-const leggi = (percorso) => readFileSync(new URL(percorso, import.meta.url), "utf8");
 
 test("il ponte della pagina lascia passare i due comandi", () => {
   const ponte = leggi("../src/legacy/bridge-socket.js");

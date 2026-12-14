@@ -8806,4 +8806,16 @@ export default Object.freeze({
   "Go back to Home on its own": "Kendiliğinden Home'a dön",
   "If you stay on a page without touching the screen, the dashboard goes back to Home. It does not happen while the Config or a window, a camera for example, is open. This device only.":
     "Ekrana dokunmadan bir sayfada kalırsan pano Home'a döner. Config veya bir pencere, örneğin bir kamera, açıkken bu olmaz. Yalnızca bu cihazda.",
+  "Direct video from go2rtc: off.":
+    "go2rtc'den doğrudan video: kapalı.",
+  "Direct video from go2rtc: on.":
+    "go2rtc'den doğrudan video: açık.",
+  "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.":
+    "Bunların ${senzaVideo} tanesi için go2rtc bu tarayıcının okuyabildiği bir video göndermiyor (genellikle H.265 yayınlarlar): Home Assistant üzerinden geçiyorlar. Doğrudan almak için go2rtc'ye H.264 akışlarını verin; bu çoğu zaman kameranın ikinci akışıdır.",
+  "go2rtc has none of these cameras yet: write above the name of the stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc'de bu kameraların hiçbiri henüz yok: yukarıya akışın adını go2rtc'de yazdığı gibi yazın ya da varlıkla aynı adı verin.",
+  "go2rtc serves ${telecamere} of ${chieste} cameras directly. The others go through Home Assistant: to get them from go2rtc, write above the name of their stream as it is in go2rtc, or name it like the entity.":
+    "go2rtc ${chieste} kameradan ${telecamere} tanesini doğrudan veriyor. Diğerleri Home Assistant üzerinden geçiyor: onları go2rtc'den almak için yukarıya akışlarının adını go2rtc'de yazdığı gibi yazın ya da varlıkla aynı adı verin.",
+  "It is turned on in the GdAHome add-on page, not here: Configuration → “Advanced” → “go2rtc address” (the address of its page, for example http://192.0.2.10:1984). Save and restart the add-on: the video of the cameras go2rtc knows comes straight from it.":
+    "Burada değil, GdAHome eklentisinin sayfasında açılır: Yapılandırma → “Advanced” → “go2rtc address” (sayfasının adresi, örneğin http://192.0.2.10:1984). Kaydedin ve eklentiyi yeniden başlatın: go2rtc'nin bildiği kameraların videosu doğrudan ondan gelir.",
 });

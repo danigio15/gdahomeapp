@@ -2722,6 +2722,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "for ${m} min",
   "for ${minuti} min",
   "for ${ore} h",
+  "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.",
   "for at least",
   "For each item enter",
   "For every source, Total energy meter is the cumulative Recorder source (normally state_class: total_increasing). It is not a period value: day, month and year are calculated as final Recorder sum minus initial Recorder sum, so meter resets are preserved. Period sensors are optional current-period overrides.",

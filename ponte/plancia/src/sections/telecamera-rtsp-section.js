@@ -139,8 +139,23 @@ function notaMarkup(indirizzo) {
  * dice com'e' adesso: acceso (e per quante telecamere), o spento e dove si
  * accende. Senza add-on — o con uno di prima, che la domanda non la conosce —
  * non dice niente: non c'e' niente da accendere. */
-export function notaDelDirettoMarkup({ stato = "ignoto", telecamere = 0, chieste = 0 } = {}) {
+export function notaDelDirettoMarkup({
+  stato = "ignoto",
+  telecamere = 0,
+  chieste = 0,
+  senzaVideo = 0,
+} = {}) {
   if (stato === "acceso") {
+    /* «Ho messo l'indirizzo ma vedo nero»: go2rtc rispondeva con il solo
+     * audio. Adesso quelle telecamere tornano da Home Assistant, e qui si
+     * dice perché e come averle dritte. */
+    const mute =
+      senzaVideo > 0
+        ? t(
+            `Per ${senzaVideo} di queste go2rtc non manda un video che questo browser sa leggere (di solito trasmettono in H.265): passano da Home Assistant. Per averle dritte dai a go2rtc il loro flusso in H.264, che spesso è il secondo flusso della telecamera.`,
+            `For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.`,
+          )
+        : "";
     const quante =
       chieste > 0
         ? telecamere > 0
@@ -155,7 +170,9 @@ export function notaDelDirettoMarkup({ stato = "ignoto", telecamere = 0, chieste
         : "";
     return `<span class="dm-rtsp-nota-riga dm-go2rtc-acceso"><b>${esc(
       t("Video diretto da go2rtc: acceso.", "Direct video from go2rtc: on."),
-    )}</b> ${esc(quante)}</span>`;
+    )}</b> ${esc(quante)}${
+      mute ? ` <span class="dm-go2rtc-senza-video">${esc(mute)}</span>` : ""
+    }</span>`;
   }
   if (stato === "spento") {
     return `<span class="dm-rtsp-nota-riga dm-go2rtc-spento"><b>${esc(
@@ -340,6 +357,7 @@ function installStyles() {
       #ed-body .dm-go2rtc-diretto[hidden]{display:none}
       #ed-body .dm-go2rtc-diretto b{color:var(--text,#0f172a)}
       #ed-body .dm-go2rtc-diretto[data-stato="acceso"] b{color:#047857}
+      #ed-body .dm-go2rtc-senza-video{display:block;margin-top:4px;color:#b45309}
       #ed-body .dm-rtsp-letto{
         font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
         color:var(--text,#0f172a);word-break:break-all}

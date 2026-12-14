@@ -5128,6 +5128,7 @@ export const SOURCE_INDEX = Object.freeze({
   "Pendente": "Pendant",
   "Pensate sui tuoi dispositivi e su come li usi": "Based on your devices and how you use them",
   "per": "for",
+  "Per ${senzaVideo} di queste go2rtc non manda un video che questo browser sa leggere (di solito trasmettono in H.265): passano da Home Assistant. Per averle dritte dai a go2rtc il loro flusso in H.264, che spesso è il secondo flusso della telecamera.": "For ${senzaVideo} of these go2rtc sends no video this browser can read (they usually stream in H.265): they go through Home Assistant. To get them directly, give go2rtc their H.264 stream, which is often the camera's second stream.",
   "per accenderla o spegnerla manualmente.": "to switch it on or off manually.",
   "Per arrivare ${alLim} servono ${quanto} a ${kwT} kW: comincia prima o finisci più tardi.": "Reaching ${lim} takes ${quanto} at ${kwT} kW: start earlier or end later.",
   "Per categoria": "By category",
