@@ -4,11 +4,11 @@ import {
   posaDelModello,
   puntoDelFile,
   puntoNelMondo
-} from "./chunk-RKITOH7Y.js";
+} from "./chunk-UFH6IWGI.js";
 import {
   creaLeScritte,
   installaLoStile
-} from "./chunk-FD5DNZB2.js";
+} from "./chunk-EDNPJKAF.js";
 import {
   memoriaDelDispositivo,
   nucleiDelDispositivo,
@@ -21,7 +21,7 @@ import {
   entitaCandidate,
   entitaProposta,
   statoDelDispositivo
-} from "./chunk-W5BFN5SY.js";
+} from "./chunk-QHWKRLY3.js";
 import "./chunk-ZN3SALEE.js";
 import "./chunk-4JB7FPEY.js";
 import "./chunk-TLUEIUXH.js";

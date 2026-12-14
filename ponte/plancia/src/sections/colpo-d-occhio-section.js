@@ -40,6 +40,7 @@ import {
   servizioPerAprire,
   statoDelRiquadro,
   aggiungiDallaStoria,
+  cieloDelMeteo,
   contatoriTotali,
   domandaDeiTotali,
   domandaDellaStoriaDeiTotali,
@@ -277,7 +278,7 @@ function meteoMarkup(occhio, states) {
       ora(tramonto, { hour: "2-digit", minute: "2-digit" }),
     ]);
   const giorni = giorniCheVengono(p.giornaliere, 4);
-  return `<button type="button" class="oc-meteo" data-oc="meteo">
+  return `<button type="button" class="oc-meteo" data-oc="meteo" data-cielo="${cieloDelMeteo(m.stato.state, states["sun.sun"]?.state)}">
       <span class="oc-meteo-capo">
         <span class="oc-meteo-segno" aria-hidden="true">${segnoDelTempo(m.stato.state)}</span>
         <span class="oc-meteo-gradi">
@@ -385,6 +386,29 @@ function sottoDelRiquadro(r, occhio, states) {
   return "";
 }
 
+/* I numeri vivi del riquadro dell'energia, quando sul telefono prende tutta
+ * la riga: il sole, la casa, la rete e la batteria, senza aprire niente. */
+function viviDellEnergia(occhio, states) {
+  const f = flussoDellEnergia(occhio, states, "adesso");
+  const n = f.nodi;
+  const pezzi = [];
+  if (n.solare != null) pezzi.push(["☀️", potenzaInParole(n.solare)]);
+  if (n.casa != null) pezzi.push(["🏠", potenzaInParole(n.casa)]);
+  if (n.comprata != null || n.venduta != null) {
+    const esce = (n.venduta ?? 0) > 50;
+    const entra = (n.comprata ?? 0) > 50;
+    pezzi.push([
+      "⚡",
+      `${esce ? "▲ " : entra ? "▼ " : ""}${potenzaInParole(esce ? n.venduta : (n.comprata ?? 0))}`,
+    ]);
+  }
+  if (f.soc != null) pezzi.push(["🔋", `${numero(f.soc)}%`]);
+  if (pezzi.length < 2) return "";
+  return `<span class="oc-riquadro-vivi">${pezzi
+    .map(([icona, valore]) => `<span><i aria-hidden="true">${icona}</i><b>${esc(valore)}</b></span>`)
+    .join("")}</span>`;
+}
+
 function nomeDelRiquadro(r) {
   if (r.nome) return r.nome;
   return {
@@ -423,16 +447,18 @@ function riquadriMarkup(occhio, states) {
     )}</p>`;
   return `<h2 class="oc-titolo">${esc(t("Azioni rapide", "Quick actions"))}</h2>
     <div class="oc-riquadri" data-colonne="${colonneDeiRiquadri(occhio.riquadri.length)}">${occhio.riquadri
-      .map(
-        (
-          r,
-        ) => `<button type="button" class="oc-riquadro" data-oc="riquadro" data-oc-id="${esc(r.id)}"
-          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio, states)}" style="--oc:${esc(r.colore)}">
+      .map((r) => {
+        const vivi = r.tipo === "energia" ? viviDellEnergia(occhio, states) : "";
+        return `<button type="button" class="oc-riquadro" data-oc="riquadro" data-oc-id="${esc(r.id)}"
+          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio, states)}" data-vivi="${Boolean(vivi)}" style="--oc:${esc(r.colore)}">
           <span class="oc-riquadro-ic" aria-hidden="true">${segno(r.disegno, 34)}</span>
-          <strong>${esc(nomeDelRiquadro(r))}</strong>
-          <small>${esc(sottoDelRiquadro(r, occhio, states))}</small>
-        </button>`,
-      )
+          <span class="oc-riquadro-testo">
+            <strong>${esc(nomeDelRiquadro(r))}</strong>
+            <small>${esc(sottoDelRiquadro(r, occhio, states))}</small>
+            ${vivi}
+          </span>
+        </button>`;
+      })
       .join("")}</div>`;
 }
 
@@ -1489,7 +1515,7 @@ function installaLoStile() {
     ${P}{--oc-bg:#eef2f7;--oc-card:#fff;--oc-bordo:#e2e8f0;--oc-testo:#0a0e17;--oc-fioco:#64748b;--oc-morbido:#f8fafc;
       --oc-ombra:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.06);--oc-ombra-su:0 6px 20px rgba(15,23,42,.10);
       position:fixed;inset:0;z-index:2147483000;overflow-y:auto;-webkit-overflow-scrolling:touch;
-      background:var(--oc-bg);color:var(--oc-testo);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+      background:radial-gradient(1100px 420px at 50% -120px,color-mix(in srgb,#38bdf8 9%,var(--oc-bg)) 0%,var(--oc-bg) 70%) var(--oc-bg);color:var(--oc-testo);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
     ${P}[data-tema="dark"]{--oc-bg:#0b1120;--oc-card:#111827;--oc-bordo:#1f2a44;--oc-testo:#e5e7eb;--oc-fioco:#94a3b8;--oc-morbido:#0f172a;
       --oc-ombra:0 1px 2px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.35);--oc-ombra-su:0 10px 28px rgba(0,0,0,.45)}
     ${P} *{box-sizing:border-box}
@@ -1526,32 +1552,46 @@ function installaLoStile() {
       background:var(--oc-morbido);cursor:pointer}
     ${P} .oc-config svg{width:22px;height:22px}
 
-    /* Il meteo vestito come la card della plancia principale. */
-    ${P} .oc-meteo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:14px 20px;width:100%;
-      margin-bottom:20px;padding:20px 22px 16px;border-radius:22px;cursor:pointer;text-align:left;
-      background:var(--oc-card);border:1px solid var(--oc-bordo);box-shadow:var(--oc-ombra);
-      transition:transform .18s cubic-bezier(.16,1,.3,1),box-shadow .2s ease}
-    ${P} .oc-meteo:hover{transform:translateY(-4px);box-shadow:var(--oc-ombra-su)}
+    /* Il meteo: la card prende il colore del cielo che c'e' (\`data-cielo\`),
+     * e sopra le scritte sono chiare. La forma resta quella della card della
+     * plancia principale: il segno e i gradi, le misure in pastiglie, sotto
+     * un filo i quattro giorni che vengono. */
+    ${P} .oc-meteo{--c1:#1e90e6;--c2:#1d4ed8;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+      align-items:center;gap:14px 20px;width:100%;margin-bottom:20px;padding:22px 24px 18px;border:0;border-radius:26px;cursor:pointer;text-align:left;
+      color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 14px 34px color-mix(in srgb,var(--c2) 34%,transparent);
+      text-shadow:0 1px 2px rgba(15,23,42,.18);transition:transform .18s cubic-bezier(.16,1,.3,1),box-shadow .2s ease}
+    ${P} .oc-meteo::before{content:"";position:absolute;right:-70px;top:-110px;width:300px;height:300px;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,rgba(255,255,255,.30),rgba(255,255,255,0) 66%)}
+    ${P} .oc-meteo>*{position:relative}
+    ${P} .oc-meteo[data-cielo="nuvole-sole"]{--c1:#4b8fe0;--c2:#3b5fc4}
+    ${P} .oc-meteo[data-cielo="nuvole"]{--c1:#6c7f9b;--c2:#465670}
+    ${P} .oc-meteo[data-cielo="nebbia"]{--c1:#7a889e;--c2:#525f75}
+    ${P} .oc-meteo[data-cielo="pioggia"]{--c1:#4f7399;--c2:#2f4664}
+    ${P} .oc-meteo[data-cielo="temporale"]{--c1:#4a5480;--c2:#252b49}
+    ${P} .oc-meteo[data-cielo="neve"]{--c1:#4a8ccc;--c2:#345fae}
+    ${P} .oc-meteo[data-cielo="notte"]{--c1:#27336b;--c2:#0f172a}
+    ${P} .oc-meteo[data-cielo="notte"]::before{background:radial-gradient(circle,rgba(199,210,254,.22),rgba(199,210,254,0) 66%)}
+    ${P} .oc-meteo:hover{transform:translateY(-4px);box-shadow:0 20px 44px color-mix(in srgb,var(--c2) 42%,transparent)}
     ${P} .oc-meteo-capo{display:flex;align-items:center;gap:16px;min-width:0}
-    ${P} .oc-meteo-segno{font-size:52px;line-height:1;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(15,23,42,.14))}
+    ${P} .oc-meteo-segno{font-size:58px;line-height:1;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(15,23,42,.22))}
     ${P} .oc-meteo-gradi{display:grid;gap:3px;min-width:0}
-    ${P} .oc-meteo-gradi>b{font-size:42px;font-weight:900;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
-    ${P} .oc-meteo-gradi small{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--oc-fioco);
+    ${P} .oc-meteo-gradi>b{font-size:48px;font-weight:900;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+    ${P} .oc-meteo-gradi small{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.9);
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    ${P} .oc-meteo-gradi em{font-style:normal;font-size:12px;font-weight:800;color:var(--oc-fioco);font-variant-numeric:tabular-nums}
-    ${P} .oc-meteo-gradi em b{color:var(--oc-testo)}
+    ${P} .oc-meteo-gradi em{font-style:normal;font-size:12px;font-weight:800;color:rgba(255,255,255,.82);font-variant-numeric:tabular-nums}
+    ${P} .oc-meteo-gradi em b{color:#fff}
     ${P} .oc-meteo-misure{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-    ${P} .oc-meteo-misure>span{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;background:var(--oc-morbido);
-      border:1px solid var(--oc-bordo);font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    ${P} .oc-meteo-misure i{font-style:normal;color:var(--oc-fioco)}
+    ${P} .oc-meteo-misure>span{display:flex;align-items:center;gap:7px;padding:9px 13px;border-radius:14px;background:rgba(255,255,255,.16);
+      border:1px solid rgba(255,255,255,.22);font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ${P} .oc-meteo-misure i{font-style:normal;color:rgba(255,255,255,.82)}
     ${P} .oc-meteo-misure b{font-weight:900;font-variant-numeric:tabular-nums}
     ${P} .oc-meteo-giorni{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
-      border-top:1px dashed var(--oc-bordo);padding-top:13px}
-    ${P} .oc-meteo-giorno{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px;border-radius:13px;background:var(--oc-morbido)}
-    ${P} .oc-meteo-giorno>i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--oc-fioco)}
-    ${P} .oc-meteo-giorno>span{font-size:21px;line-height:1}
-    ${P} .oc-meteo-giorno>b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
-    ${P} .oc-meteo-giorno>b i{font-style:normal;color:var(--oc-fioco)}
+      border-top:1px solid rgba(255,255,255,.22);padding-top:14px}
+    ${P} .oc-meteo-giorno{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border-radius:15px;background:rgba(255,255,255,.14)}
+    ${P} .oc-meteo-giorno>i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+    ${P} .oc-meteo-giorno>span{font-size:22px;line-height:1}
+    ${P} .oc-meteo-giorno>b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+    ${P} .oc-meteo-giorno>b i{font-style:normal;color:rgba(255,255,255,.72)}
 
     ${P} .oc-titolo{margin:18px 4px 14px;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--oc-fioco)}
     ${P} .oc-riquadri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -1578,9 +1618,15 @@ function installaLoStile() {
     ${P} .oc-riquadro-ic{position:relative;display:grid;place-items:center;width:64px;height:64px;margin-bottom:12px;border-radius:20px;
       background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,transparent));box-shadow:0 8px 20px color-mix(in srgb,var(--oc) 35%,transparent)}
     ${P} .oc-riquadro-ic svg{width:36px;height:36px}
-    ${P} .oc-riquadro strong{position:relative;font-family:'Oswald',system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:1.2px;
-      text-transform:uppercase;line-height:1}
-    ${P} .oc-riquadro small{position:relative;margin-top:6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P} .oc-riquadro-testo{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%}
+    ${P} .oc-riquadro strong{position:relative;max-width:100%;font-family:'Oswald',system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:1.2px;
+      text-transform:uppercase;line-height:1.05;overflow-wrap:anywhere}
+    /* Lo stato in una pastiglia del colore del riquadro: si legge da lontano. */
+    ${P} .oc-riquadro small{position:relative;max-width:100%;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.6px;
+      text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      color:color-mix(in srgb,var(--oc) 46%,var(--oc-testo));background:color-mix(in srgb,var(--oc) 11%,var(--oc-morbido))}
+    ${P} .oc-riquadro[data-acceso="true"] small{color:#fff;background:var(--oc)}
+    ${P} .oc-riquadro-vivi{display:none}
     ${P} .oc-pulsa{animation:oc-pulsa 1.2s ease-out}
     @keyframes oc-pulsa{0%{box-shadow:var(--oc-ombra),0 0 0 0 color-mix(in srgb,var(--oc) 50%,transparent);transform:scale(1)}
       30%{box-shadow:var(--oc-ombra),0 0 0 16px transparent;transform:scale(1.04)}100%{transform:scale(1)}}
@@ -1814,7 +1860,7 @@ function installaLoStile() {
       ${P} .oc-riquadro-ic{width:52px;height:52px;border-radius:16px;margin-bottom:10px}
       ${P} .oc-riquadro-ic svg{width:30px;height:30px}
       ${P} .oc-riquadro strong{font-size:14px;letter-spacing:1px}
-      ${P} .oc-riquadro small{font-size:9px;margin-top:4px}
+      ${P} .oc-riquadro small{font-size:9.5px;margin-top:6px;padding:3px 8px}
       ${P} .oc-finestra{max-width:96vw;border-radius:22px}
       ${P} .oc-finestra-testa{padding:16px 18px}
       ${P} .oc-finestra-testa h3{font-size:16px}
@@ -1835,6 +1881,33 @@ function installaLoStile() {
       ${P} .oc-modo strong{font-size:20px;letter-spacing:.5px}
       /* Il nome si stringe, la pastiglia dello stato resta intera dentro la scheda. */
       ${P} .oc-modo-stato{padding:9px 12px;font-size:10px;letter-spacing:.5px;gap:6px}
+    }
+    /* Il telefono. Il riquadro dell'energia prende tutta la riga e dice i suoi
+     * numeri senza aprire niente; le finestre salgono dal basso, a portata di
+     * pollice, come i fogli delle app. Un pannello quadrato da quattro
+     * pollici (480×480) non e' un telefono: li' resta tutto com'era. */
+    @media(max-width:600px) and (min-height:560px){
+      ${P} .oc-meteo{padding:16px 16px 14px;border-radius:22px}
+      ${P} .oc-meteo-segno{font-size:46px}
+      ${P} .oc-meteo-gradi>b{font-size:38px}
+      ${P} .oc-riquadro[data-vivi="true"]{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:14px;min-height:0;padding:16px;text-align:left}
+      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-ic{margin-bottom:0;flex:0 0 auto}
+      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-testo{align-items:flex-start;flex:1}
+      ${P} .oc-riquadro[data-vivi="true"] .oc-riquadro-vivi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;width:100%;margin-top:10px}
+      ${P} .oc-riquadro[data-vivi="true"] small{display:none}
+      ${P} .oc-riquadro-vivi>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px}
+      ${P} .oc-riquadro-vivi i{font-style:normal;font-size:15px}
+      ${P} .oc-riquadro-vivi b{font-family:'Oswald',system-ui,sans-serif;font-weight:700;letter-spacing:.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+      ${P} .oc-velo{align-items:flex-end;padding:0}
+      ${P} .oc-finestra{max-width:100%;max-height:92vh;border-radius:26px 26px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);
+        animation:oc-foglio .38s cubic-bezier(.16,1,.3,1)}
+      ${P} .oc-finestra-testa{position:relative;padding-top:24px}
+      ${P} .oc-finestra-testa::before{content:"";position:absolute;top:9px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:var(--oc-bordo)}
+    }
+    @keyframes oc-foglio{from{transform:translateY(100%)}to{transform:none}}
+    /* Chi ha chiesto meno movimento: la finestra c'e' e basta, non sale. */
+    @media(prefers-reduced-motion:reduce){
+      ${P} .oc-finestra{animation:none}
     }
     /* I pannelli a muro: un 7 pollici e' alto 600, un 4 pollici quadrato 480.
      * «Se ci fosse un 7 o 8 pollici i tasti diventano 6»: e i sei si devono

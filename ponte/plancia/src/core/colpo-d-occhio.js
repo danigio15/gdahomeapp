@@ -786,6 +786,40 @@ export function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
   return proposti;
 }
 
+/* ── il cielo della card del meteo ──────────────────────────────────────
+ *
+ * La card del meteo prende il colore del cielo che c'e': azzurro col sole,
+ * grigio con le nuvole, blu notte dopo il tramonto. Qui c'e' solo il nome
+ * del cielo; i colori li mette il foglio. */
+const CIELI = Object.freeze({
+  sunny: "sole",
+  "clear-night": "notte",
+  partlycloudy: "nuvole-sole",
+  cloudy: "nuvole",
+  windy: "nuvole-sole",
+  "windy-variant": "nuvole",
+  fog: "nebbia",
+  rainy: "pioggia",
+  pouring: "pioggia",
+  hail: "pioggia",
+  lightning: "temporale",
+  "lightning-rainy": "temporale",
+  snowy: "neve",
+  "snowy-rainy": "neve",
+  exceptional: "nuvole",
+});
+
+/**
+ * Il cielo di una condizione di Home Assistant. `sole` e' lo stato di
+ * `sun.sun` quando c'e': col sole sotto l'orizzonte il sereno e il poco
+ * nuvoloso sono notte; la pioggia e la neve restano quello che sono.
+ */
+export function cieloDelMeteo(condizione, sole = "") {
+  const cielo = CIELI[clean(condizione).toLowerCase()] || "sole";
+  const notte = clean(sole).toLowerCase() === "below_horizon";
+  return notte && (cielo === "sole" || cielo === "nuvole-sole") ? "notte" : cielo;
+}
+
 /**
  * Quante colonne fanno i riquadri su uno schermo largo.
  *

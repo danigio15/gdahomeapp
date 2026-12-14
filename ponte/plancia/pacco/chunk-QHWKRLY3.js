@@ -1079,6 +1079,28 @@ function riquadriDallaStanza(pagina, quanti = TASTI_DELLA_STANZA) {
   metti("presa", vociDelBlocco(pagina, "prese"));
   return proposti;
 }
+var CIELI = Object.freeze({
+  sunny: "sole",
+  "clear-night": "notte",
+  partlycloudy: "nuvole-sole",
+  cloudy: "nuvole",
+  windy: "nuvole-sole",
+  "windy-variant": "nuvole",
+  fog: "nebbia",
+  rainy: "pioggia",
+  pouring: "pioggia",
+  hail: "pioggia",
+  lightning: "temporale",
+  "lightning-rainy": "temporale",
+  snowy: "neve",
+  "snowy-rainy": "neve",
+  exceptional: "nuvole"
+});
+function cieloDelMeteo(condizione, sole = "") {
+  const cielo = CIELI[clean(condizione).toLowerCase()] || "sole";
+  const notte = clean(sole).toLowerCase() === "below_horizon";
+  return notte && (cielo === "sole" || cielo === "nuvole-sole") ? "notte" : cielo;
+}
 function colonneDeiRiquadri(quanti) {
   return [3, 5, 6, 9].includes(Number(quanti)) ? 3 : 4;
 }
@@ -1919,6 +1941,7 @@ export {
   modoInserito,
   conEntita,
   riquadriDallaStanza,
+  cieloDelMeteo,
   colonneDeiRiquadri,
   statoDelRiquadro,
   climaDi,

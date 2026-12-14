@@ -40,6 +40,7 @@ const ADESSO_W = {
 const OCCHIO = {
   attiva: true,
   titolo: "Casa",
+  meteo: "weather.casa",
   riquadri: [
     { id: "r1", tipo: "energia" },
     { id: "r2", tipo: "apri", nome: "Cancello", entita: "switch.cancello", conferma: true },
@@ -83,6 +84,7 @@ const s = (state, attributes = {}) => ({ state: String(state), attributes });
 function stati() {
   const kwh = { unit_of_measurement: "kWh" };
   const fuori = {
+    "weather.casa": s("partlycloudy", { temperature: 19.4, humidity: 62, wind_speed: 11 }),
     "sensor.fv_potenza": s(3420, { unit_of_measurement: "W" }),
     "sensor.casa_potenza": s(1180, { unit_of_measurement: "W" }),
     "sensor.rete_potenza": s(-1540, { unit_of_measurement: "W" }),
@@ -173,6 +175,8 @@ async function boot(page, testInfo, { tema = "light", config = OCCHIO, lento = 0
         ) {
           window.__DOMANDE.push(m);
           result = storia(new Date(m.start_time).getDate() === 1 ? "mese" : "giorno");
+        } else if (m.type === "call_service" && m.service === "get_forecasts") {
+          result = { response: { [m.target?.entity_id]: { forecast: [] } } };
         } else if (m.type === "call_service") {
           window.__CHIAMATE.push([m.domain, m.service, m.service_data?.entity_id]);
           result = {};
@@ -469,4 +473,157 @@ test("il cancello chiede conferma con una finestra della pagina", async ({ page 
   await expect(tela.locator(".oc-avviso")).toContainText("Cancello");
   /* La finestra grigia del browser non si è mai aperta. */
   expect(await page.evaluate(() => window.__CONFERME_DEL_BROWSER)).toBe(0);
+});
+
+/* ── la proposta grafica ──────────────────────────────────────────────────
+ *
+ * «Proponimi un miglioramento grafico totale e che ovviamente sia adattato a
+ * smartphone anche.» */
+
+const metti = (page, id, stato, attributi = {}) =>
+  page.evaluate(
+    ({ id, stato, attributi }) => {
+      const nuovo = { entity_id: id, state: stato, attributes: attributi };
+      _RAW_STATES[id] = nuovo;
+      window.__HASS__.states[id] = nuovo;
+      window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed"));
+    },
+    { id, stato, attributi },
+  );
+
+test("la card del meteo prende il colore del cielo, e di notte si fa blu notte", async ({
+  page,
+}, testInfo) => {
+  await boot(page, testInfo);
+  const meteo = page.locator("#dm-occhio .oc-meteo");
+  await expect(meteo).toHaveAttribute("data-cielo", "nuvole-sole");
+  await expect(meteo).toContainText("19°");
+  const colori = async () =>
+    meteo.evaluate((el) => {
+      const stile = getComputedStyle(el);
+      return { fondo: stile.backgroundImage, scritta: stile.color };
+    });
+  const diGiorno = await colori();
+  /* le scritte sono chiare, sopra un cielo colorato */
+  expect(diGiorno.scritta).toBe("rgb(255, 255, 255)");
+  expect(diGiorno.fondo).toContain("linear-gradient");
+  await scatta(page, testInfo, "cielo-nuvole-sole");
+  const aria = { temperature: 19.4, humidity: 62, wind_speed: 11 };
+  const cieli = {};
+  for (const [condizione, cielo] of [
+    ["sunny", "sole"],
+    ["cloudy", "nuvole"],
+    ["rainy", "pioggia"],
+    ["lightning-rainy", "temporale"],
+    ["snowy", "neve"],
+    ["fog", "nebbia"],
+    ["clear-night", "notte"],
+  ]) {
+    await metti(page, "weather.casa", condizione, aria);
+    await expect(meteo).toHaveAttribute("data-cielo", cielo);
+    cieli[cielo] = (await colori()).fondo;
+    if (["sole", "pioggia", "notte"].includes(cielo))
+      await scatta(page, testInfo, `cielo-${cielo}`);
+  }
+  /* ogni cielo ha il suo colore */
+  expect(new Set(Object.values(cieli)).size).toBe(7);
+  /* dopo il tramonto il poco nuvoloso è notte; la pioggia resta pioggia */
+  await metti(page, "sun.sun", "below_horizon");
+  await metti(page, "weather.casa", "partlycloudy", aria);
+  await expect(meteo).toHaveAttribute("data-cielo", "notte");
+  await metti(page, "weather.casa", "rainy", aria);
+  await expect(meteo).toHaveAttribute("data-cielo", "pioggia");
+});
+
+test("sul telefono l'energia dice i suoi numeri senza aprire, e le finestre salgono dal basso", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "è il telefono");
+  await boot(page, testInfo);
+  const tela = page.locator("#dm-occhio");
+  const energia = tela.locator('.oc-riquadro[data-tipo="energia"]');
+  /* Il riquadro prende tutta la riga, e i quattro numeri si leggono. */
+  await expect(energia).toHaveAttribute("data-vivi", "true");
+  const vivi = energia.locator(".oc-riquadro-vivi");
+  await expect(vivi).toBeVisible();
+  await expect(vivi.locator("span b")).toHaveText(["3,42 kW", "1,18 kW", "▲ 1,54 kW", "78%"]);
+  const largo = await energia.boundingBox();
+  const pagina = await tela.locator(".oc-riquadri").boundingBox();
+  expect(Math.abs(largo.width - pagina.width)).toBeLessThan(2);
+  /* la riga piccola di prima non c'è due volte */
+  await expect(energia.locator("small")).toBeHidden();
+  /* e i numeri non escono dal riquadro */
+  const fuori = await vivi.evaluate((el) => {
+    const r = el.closest(".oc-riquadro").getBoundingClientRect();
+    return [...el.querySelectorAll("span")].some(
+      (x) => x.getBoundingClientRect().right > r.right - 4,
+    );
+  });
+  expect(fuori).toBe(false);
+  await scatta(page, testInfo, "telefono-home");
+  /* Un numero che cambia si vede lì, senza aprire niente. */
+  await metti(page, "sensor.fv_potenza", "2950", { unit_of_measurement: "W" });
+  await expect(vivi.locator("span b").first()).toHaveText("2,95 kW");
+
+  /* Le finestre: un foglio che sale dal basso, largo quanto lo schermo. */
+  await energia.click();
+  const foglio = tela.locator(".oc-finestra");
+  await expect(foglio).toBeVisible();
+  const schermo = page.viewportSize();
+  await expect
+    .poll(async () => {
+      const m = await foglio.boundingBox();
+      return Math.round(m.y + m.height);
+    })
+    .toBe(schermo.height);
+  const misura = await foglio.boundingBox();
+  expect(Math.round(misura.width)).toBe(schermo.width);
+  expect(misura.y).toBeGreaterThan(20);
+  expect(await foglio.evaluate((el) => getComputedStyle(el).animationName)).toBe("oc-foglio");
+  await scatta(page, testInfo, "telefono-foglio-energia");
+  /* tocco fuori, sul velo: si chiude */
+  await page.mouse.click(schermo.width / 2, 10);
+  await expect(foglio).toHaveCount(0);
+});
+
+test("su un pannello a muro restano sei tasti in vista, e la finestra al centro", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "basta una misura");
+  const sei = {
+    ...OCCHIO,
+    riquadri: [
+      { id: "r1", tipo: "energia" },
+      { id: "r2", tipo: "apri", nome: "Cancello", entita: "switch.cancello", conferma: true },
+      { id: "r3", tipo: "luce", nome: "Salotto", entita: "light.salotto" },
+      { id: "r4", tipo: "luce", nome: "Cucina", entita: "light.cucina" },
+      { id: "r5", tipo: "presa", nome: "Presa", entita: "switch.presa" },
+      { id: "r6", tipo: "scena", nome: "Buonanotte", entita: "scene.buonanotte" },
+    ],
+  };
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await boot(page, testInfo, { config: sei });
+  const tela = page.locator("#dm-occhio");
+  /* i sei tasti, tutti dentro lo schermo: niente da scorrere */
+  const fondi = await tela
+    .locator(".oc-riquadro")
+    .evaluateAll((tasti) => tasti.map((t) => Math.round(t.getBoundingClientRect().bottom)));
+  expect(fondi).toHaveLength(6);
+  expect(Math.max(...fondi)).toBeLessThanOrEqual(600);
+  /* qui il riquadro dell'energia resta un tasto come gli altri */
+  await expect(tela.locator('.oc-riquadro[data-tipo="energia"] .oc-riquadro-vivi')).toBeHidden();
+  await scatta(page, testInfo, "pannello-7-pollici");
+  /* un quadrato da quattro pollici non è un telefono: la finestra sta al centro */
+  await page.setViewportSize({ width: 480, height: 480 });
+  await tela.locator('.oc-riquadro[data-tipo="apri"]').click();
+  const foglio = tela.locator(".oc-finestra");
+  await expect(foglio).toBeVisible();
+  await expect
+    .poll(async () => {
+      const m = await foglio.boundingBox();
+      return m.y + m.height;
+    })
+    .toBeLessThan(470);
+  expect(await foglio.evaluate((el) => getComputedStyle(el).animationName)).toBe("oc-sale");
+  await scatta(page, testInfo, "pannello-4-pollici-conferma");
 });
