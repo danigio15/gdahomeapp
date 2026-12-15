@@ -8872,4 +8872,17 @@ export default Object.freeze({
   "Network switch": "Сетевой коммутатор",
   "Repeater": "Повторитель",
   "Router": "Роутер",
+  "“${storto}” does not look like an IP address.": "«${storto}» не похоже на IP-адрес.",
+  "Add branch": "Добавить ответвление",
+  "At most ${RAMI_MAX} branches.": "Не более ${RAMI_MAX} ответвлений.",
+  "Branch name": "Название ответвления",
+  "Connected to": "Подключено к",
+  "Connected to ${nome}": "Подключено к: ${nome}",
+  "Entity that tells whether it is connected":
+    "Объект, который показывает, подключено ли устройство",
+  "IP address": "IP-адрес",
+  "IP address (optional)": "IP-адрес (необязательно)",
+  "Network branches": "Ответвления сети",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "То, что стоит за коммутатором или модемом: точки доступа, повторители, NAS. Дом их не перезагружает, а показывает в звезде с их адресом. Чтобы знать, подключены ли они, выберите объект, который это показывает: интеграция Ping в Home Assistant создаёт по одному на каждый адрес.",
 });

@@ -14,6 +14,28 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.12
+
+- **Se cade internet: le diramazioni della rete.** Nella stella della pagina
+  Mini PC adesso c'è anche quello che sta dietro a uno switch o al modem:
+  l'access point collegato allo switch dello studio, il ripetitore dietro
+  l'access point. Nel Config del Mini PC, sotto i dispositivi da riavviare,
+  «Aggiungi diramazione»: un nome, il tipo, a cosa è collegata e il suo
+  indirizzo. Chi è collegato al modem sta sulla stella con gli altri; chi sta
+  dietro a un dispositivo sta in colonna oltre lui, legato da una staffa. La
+  casa non le riavvia: le mostra.
+- **Se cade internet: connesso o non connesso.** A ogni diramazione si può
+  dare l'entità che dice se risponde — un sensore dell'integrazione Ping, la
+  presenza che il router tiene dei suoi dispositivi — e la stella scrive
+  «Connesso», «Non connesso» o «Non risponde», col colore che lo dice prima
+  delle parole. Senza entità non si inventa niente: resta il nome e
+  l'indirizzo.
+- **Se cade internet: l'indirizzo IP di ogni dispositivo.** Accanto al nome
+  del modem, degli switch e degli altri dispositivi da riavviare c'è il campo
+  dell'indirizzo, e la stella lo mostra sotto il nome. Si scrive a mano: la
+  presa che comanda uno switch non sa che indirizzo ha lo switch. Per le
+  diramazioni, se non lo scrivi, si usa quello che l'entità porta con sé.
+
 ## 2.0.11
 
 - **Se cade internet: la rete di casa a stella.** Nella pagina Mini PC il

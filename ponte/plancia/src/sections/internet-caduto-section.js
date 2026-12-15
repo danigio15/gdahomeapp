@@ -19,13 +19,18 @@ import {
   CHIAVE_INTERNET_CADUTO,
   DISPOSITIVI_MAX,
   DOMINI_DEI_DISPOSITIVI,
+  DOMINI_DELLA_CONNESSIONE,
   NOME_MAX,
+  RAMI_MAX,
   RIPROVA_DOPO_RESA,
   SCELTE,
   TIPI_DI_DISPOSITIVO,
   buonDispositivo,
+  buonIndirizzo,
   buonModem,
   impostazioniPulite,
+  indirizzoNegliAttributi,
+  letturaDellaRete,
   sensoreDellaRete,
   siPuoFare,
   tipoIndovinato,
@@ -219,6 +224,43 @@ const disegnoDelTipo = (tipo, id, misura) =>
     misura,
   );
 
+/* ── le diramazioni ────────────────────────────────────────────────────── */
+
+/* «Se su uno switch c'è un AP, con l'IP dell'AP e se è connesso o meno.» Una
+ * diramazione la casa non la comanda: dice solo se risponde, e lo sa
+ * dall'entita' scelta nel Config — un sensore di ping, la presenza che il
+ * router tiene dei suoi dispositivi. Senza entita' non si inventa niente. */
+export function statoDelRamo(ramo, states = allStates()) {
+  if (!ramo?.entita) return { tipo: "muto", detto: "" };
+  const letto = letturaDellaRete(states?.[ramo.entita]?.state);
+  if (letto === true) return { tipo: "su", detto: t("Connesso", "Connected") };
+  if (letto === false) return { tipo: "giu", detto: t("Non connesso", "Not connected") };
+  return { tipo: "assente", detto: t("Non risponde", "Not responding") };
+}
+
+const nomeDellEntita = (id, states) => clean(states?.[id]?.attributes?.friendly_name);
+
+export function tipoDelRamo(ramo, states = allStates()) {
+  return ramo.tipo || tipoIndovinato(ramo.nome, nomeDellEntita(ramo.entita, states), ramo.entita);
+}
+
+const parolaDelRamo = (tipo) =>
+  tipo === "altro" ? t("Dispositivo", "Device") : parolaDelTipo(tipo);
+
+/* Il nome scritto; se manca, quello dell'entita'; se manca anche lei, il tipo. */
+export function nomeDelRamo(ramo, states = allStates()) {
+  return (
+    clean(ramo.nome) ||
+    nomeDellEntita(ramo.entita, states) ||
+    parolaDelRamo(tipoDelRamo(ramo, states))
+  );
+}
+
+/* L'indirizzo scritto a mano, o quello che l'entita' porta con se'. */
+export function indirizzoDelRamo(ramo, states = allStates()) {
+  return clean(ramo.ip) || indirizzoNegliAttributi(states?.[ramo.entita]?.attributes);
+}
+
 /* ── la stella ─────────────────────────────────────────────────────────── */
 
 const giusto = (numero) => Math.round(numero * 100) / 100;
@@ -249,25 +291,181 @@ export function postiDellaStella(quanti) {
   };
 }
 
+/* Le diramazioni non stanno sull'anello: non c'e' posto, e sul telefono meno
+ * ancora. Stanno in colonna oltre il dispositivo a cui sono collegate — sopra
+ * chi sta nella meta' alta della stella, sotto gli altri — e il riquadro si
+ * allunga di quanto serve. Una staffa sul lato esterno le lega al loro
+ * dispositivo: un tronco e una stanga per ognuna, cosi' due AP sullo stesso
+ * switch sono due cose collegate allo switch, non una in fila all'altra. */
+const PASSO = 31;
+const COLONNA_SINISTRA = 16;
+const COLONNA_DESTRA = 84;
+/* Sotto l'ultimo nodo, per le sue scritte: quattro righe con l'indirizzo. */
+const MARGINE = 20;
+const MARGINE_COL_RAMO = 24;
+/* Da quanti raggi in su, con gli indirizzi scritti, l'anello va allargato. */
+const ANELLO_FITTO = 7;
+
+/**
+ * Dove sta tutto, con le diramazioni. `anello` sono le chiavi di chi sta
+ * intorno al modem, nell'ordine; `figli` dice chi e' collegato a chi. Le
+ * misure sono centesimi del riquadro, che e' alto `alto` volte quello di una
+ * stella senza diramazioni.
+ */
+export function pianoDellaStella(anello = [], figli = {}, margine = MARGINE) {
+  const base = postiDellaStella(anello.length);
+  const posti = {};
+  anello.forEach((chiave, i) => {
+    posti[chiave] = base.dispositivi[i];
+  });
+  const occupati = [{ ...base.centro, grosso: true }, base.internet, ...base.dispositivi];
+  const libero = (p) =>
+    occupati.every(
+      (o) =>
+        Math.abs(o.x - p.x) >= (o.grosso ? 36 : 32) ||
+        Math.abs(o.y - p.y) >= (o.grosso ? 34 : PASSO - 0.5),
+    );
+  const diChi = (chiave) => (Array.isArray(figli?.[chiave]) ? figli[chiave] : []);
+  /* Tutti quelli che stanno dietro a uno, nell'ordine in cui si disegnano:
+   * ognuno subito seguito dai suoi. */
+  const dietro = (chiave, visti, fuori = []) => {
+    for (const figlio of diChi(chiave)) {
+      if (visti.has(figlio)) continue;
+      visti.add(figlio);
+      fuori.push(figlio);
+      dietro(figlio, visti, fuori);
+    }
+    return fuori;
+  };
+  const piani = (chiave) => {
+    const sotto = diChi(chiave).filter((figlio) => posti[figlio]);
+    return sotto.length ? 1 + Math.max(...sotto.map(piani)) : 0;
+  };
+  const staffe = [];
+  const visti = new Set(anello);
+  let infondo = 0;
+  for (const capo of anello) {
+    const catena = dietro(capo, visti);
+    if (!catena.length) continue;
+    const da = posti[capo];
+    const x = da.x < 40 ? COLONNA_SINISTRA : da.x > 60 ? COLONNA_DESTRA : da.x;
+    const lato = x < 50 ? -1 : 1;
+    const prova = (verso) => {
+      const altezze = [];
+      let y = da.y;
+      for (let i = 0; i < catena.length; i++) {
+        do y += verso * PASSO;
+        while (!libero({ x, y }));
+        altezze.push(giusto(y));
+      }
+      return altezze;
+    };
+    /* Chi sta in alto cresce verso l'alto, gli altri verso il basso; ma se da
+     * quella parte la strada e' occupata e dall'altra no, si va dall'altra. */
+    const preferito = da.y < base.centro.y - 2 ? -1 : 1;
+    const lontano = (altezze) => Math.abs(altezze[altezze.length - 1] - da.y);
+    const li = prova(preferito);
+    const la = prova(-preferito);
+    const altezze = lontano(la) < lontano(li) ? la : li;
+    catena.forEach((chiave, i) => {
+      posti[chiave] = { x, y: altezze[i] };
+      occupati.push(posti[chiave]);
+      infondo = Math.max(infondo, altezze[i]);
+    });
+    for (const genitore of [capo, ...catena]) {
+      const suoi = diChi(genitore).filter((figlio) => catena.includes(figlio));
+      if (!suoi.length) continue;
+      const tutti = [posti[genitore].y, ...suoi.map((figlio) => posti[figlio].y)];
+      const staffa = {
+        x,
+        lato,
+        corsia: piani(genitore) - 1,
+        y1: Math.min(...tutti),
+        y2: Math.max(...tutti),
+        da: genitore,
+        a: suoi,
+      };
+      /* Due tronchi sulla stessa riga sembrerebbero uno solo: il secondo si
+       * scosta di una corsia. */
+      const pesta = (altra) =>
+        altra.lato === lato &&
+        Math.abs(altra.x - x) < 1 &&
+        altra.corsia === staffa.corsia &&
+        altra.y1 < staffa.y2 &&
+        staffa.y1 < altra.y2;
+      while (staffe.some(pesta)) staffa.corsia++;
+      staffe.push(staffa);
+    }
+  }
+  /* Il riquadro cresce in alto e in basso di quanto le colonne sporgono, e
+   * tutte le altezze tornano centesimi del riquadro cresciuto. */
+  const altezzeDiTutti = [base.internet.y, ...Object.values(posti).map((p) => p.y)];
+  const su = Math.max(0, base.internet.y - Math.min(...altezzeDiTutti));
+  const giu = Math.max(
+    0,
+    Math.max(...altezzeDiTutti) + margine - 100,
+    infondo + MARGINE_COL_RAMO - 100,
+  );
+  const totale = 100 + su + giu;
+  const alto = giusto(totale / 100);
+  const messo = (p) => ({ x: p.x, y: giusto(((p.y + su) * 100) / totale) });
+  const finali = {};
+  for (const [chiave, p] of Object.entries(posti)) finali[chiave] = messo(p);
+  return {
+    folla: base.folla,
+    alto,
+    centro: messo(base.centro),
+    internet: messo(base.internet),
+    posti: finali,
+    staffe: staffe.map((staffa) => ({
+      x: staffa.x,
+      lato: staffa.lato,
+      corsia: staffa.corsia,
+      y1: messo({ x: 0, y: staffa.y1 }).y,
+      y2: messo({ x: 0, y: staffa.y2 }).y,
+      da: { chiave: staffa.da, ...finali[staffa.da] },
+      a: staffa.a.map((chiave) => ({ chiave, ...finali[chiave] })),
+    })),
+  };
+}
+
 function nodoDellaStella({
   classe = "",
   stato,
   id = "",
+  ramo = "",
   tipo = "",
   disegno,
   sopra,
   nome,
+  ip = "",
   detto,
   posto,
 }) {
   return `<div class="dm-ic-nodo${classe ? ` ${classe}` : ""}" data-ic-stato="${stato}"${
     id ? ` data-ic-entita="${esc(id)}"` : ""
-  }${tipo ? ` data-ic-tipo="${tipo}"` : ""} style="left:${posto.x}%;top:${posto.y}%">
+  }${ramo ? ` data-ic-ramo="${esc(ramo)}"` : ""}${
+    tipo ? ` data-ic-tipo="${tipo}"` : ""
+  } style="left:${posto.x}%;top:${posto.y}%">
       <span class="dm-ic-cerchio" aria-hidden="true">${disegno}</span>
       <span class="dm-ic-etichetta">${sopra ? `<small>${esc(sopra)}</small>` : ""}<span class="dm-ic-nome">${esc(
         nome,
-      )}</span>${detto ? `<i>${esc(detto)}</i>` : ""}</span>
+      )}</span>${ip ? `<em class="dm-ic-ip">${esc(ip)}</em>` : ""}${
+        detto ? `<i>${esc(detto)}</i>` : ""
+      }</span>
     </div>`;
+}
+
+/* Una staffa: il tronco sul lato esterno della colonna, una stanga neutra
+ * verso il dispositivo e una colorata verso ogni diramazione. */
+function staffaDellaStella(staffa, statoDi) {
+  const stanga = (nodo, stato) =>
+    `<i class="dm-ic-stanga" data-ic-lato="${staffa.lato}" data-ic-stato="${stato}" style="--xn:${nodo.x};--dx:${giusto(
+      (staffa.x - nodo.x) * staffa.lato,
+    )};--l:${staffa.corsia};top:${nodo.y}%"></i>`;
+  return `<i class="dm-ic-tronco" style="--x:${staffa.x};--s:${staffa.lato};--l:${staffa.corsia};top:${staffa.y1}%;height:${giusto(
+    staffa.y2 - staffa.y1,
+  )}%"></i>${stanga(staffa.da, "muto")}${staffa.a.map((nodo) => stanga(nodo, statoDi(nodo.chiave))).join("")}`;
 }
 
 /* Un raggio: il binario, e sopra la scia che corre solo dove passa la rete. */
@@ -281,7 +479,28 @@ function raggioDellaStella(da, a, stato) {
 function stellaMarkup(impostazioni, ponte, breve, states) {
   const statoDi = (id) => clean(states?.[id]?.state);
   const nomi = impostazioni.nomi;
-  const posti = postiDellaStella(impostazioni.dispositivi.length);
+  const indirizzi = impostazioni.indirizzi || {};
+  const rami = impostazioni.rami || [];
+  /* Sull'anello, intorno al modem: i dispositivi da riavviare e le
+   * diramazioni collegate direttamente a lui. Le altre stanno in colonna. */
+  const figli = {};
+  for (const ramo of rami) if (ramo.sotto) (figli[ramo.sotto] ||= []).push(ramo.id);
+  const anello = [
+    ...impostazioni.dispositivi,
+    ...rami.filter((ramo) => !ramo.sotto).map((ramo) => ramo.id),
+  ];
+  const conIndirizzi = rami.length > 0 || Object.keys(indirizzi).length > 0;
+  const piano = pianoDellaStella(anello, figli, conIndirizzi ? MARGINE_COL_RAMO : MARGINE);
+  /* L'indirizzo e' una riga in piu' sotto ogni nome: quando l'anello e' fitto
+   * il riquadro si allunga un poco, se no le scritte di uno finirebbero sul
+   * cerchio di quello sotto. */
+  const fitto = conIndirizzi && anello.length + 1 >= ANELLO_FITTO ? 1.14 : 1;
+  const posti = {
+    folla: piano.folla,
+    centro: piano.centro,
+    internet: piano.internet,
+    dispositivi: impostazioni.dispositivi.map((id) => piano.posti[id]),
+  };
   /* Il modem lo dice la casa, che lo ha appena comandato; gli altri li dice
    * Home Assistant. */
   const modem = statoDelDispositivo(
@@ -311,11 +530,38 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
         disegno: disegnoDelTipo(tipo, id, 40),
         sopra: parolaDelTipo(tipo, id),
         nome: nomeDi(id, states, nomi),
+        ip: indirizzi[id],
         detto: come.detto,
         posto: posti.dispositivi[i],
       }),
     );
   });
+  const comeStaIlRamo = {};
+  for (const ramo of rami) {
+    const posto = piano.posti[ramo.id];
+    if (!posto) continue;
+    const come = statoDelRamo(ramo, states);
+    const tipo = tipoDelRamo(ramo, states);
+    comeStaIlRamo[ramo.id] = come.tipo;
+    if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, come.tipo));
+    nodi.push(
+      nodoDellaStella({
+        classe: "dm-ic-nodo-ramo",
+        stato: come.tipo,
+        ramo: ramo.id,
+        tipo,
+        disegno: disegnoDelCatalogo(DISEGNO_DEL_TIPO[tipo] || "computer", 40),
+        sopra: parolaDelRamo(tipo),
+        nome: nomeDelRamo(ramo, states),
+        ip: indirizzoDelRamo(ramo, states),
+        detto: come.detto,
+        posto,
+      }),
+    );
+  }
+  const staffe = piano.staffe
+    .map((staffa) => staffaDellaStella(staffa, (chiave) => comeStaIlRamo[chiave] || "muto"))
+    .join("");
   /* Il modem per ultimo: sta sopra i raggi che partono da lui. */
   nodi.push(
     nodoDellaStella({
@@ -326,14 +572,18 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
       disegno: disegnoDelCatalogo("modem", 52),
       sopra: t("Modem", "Modem"),
       nome: nomeDi(impostazioni.modem, states, nomi),
+      ip: indirizzi[impostazioni.modem],
       detto: modem.detto,
       posto: posti.centro,
     }),
   );
-  return `<div class="dm-ic-stella" data-ic-folla="${posti.folla}">
+  return `<div class="dm-ic-stella" data-ic-folla="${posti.folla}" style="--alto:${giusto(
+    piano.alto * fitto,
+  )}">
       <svg class="dm-ic-raggi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${raggi.join(
         "",
       )}</svg>
+      ${staffe ? `<div class="dm-ic-staffe" aria-hidden="true">${staffe}</div>` : ""}
       ${nodi.join("")}
     </div>`;
 }
@@ -481,7 +731,7 @@ function campoDelNome(attributo, valore, etichetta) {
  * pastiglia — e il nome gli sta accanto, nella stessa voce. */
 /* Il tipo decide il disegno nella stella. «Tipo automatico» lo legge dal nome:
  * «Switch della mansarda» e' uno switch senza doverlo dire. */
-function sceltaDelTipo(attuale = "") {
+function sceltaDelTipo(attuale = "", attributo = "data-ic-tipo") {
   const voci = [
     ["", t("Tipo automatico", "Automatic type")],
     ...TIPI_DI_DISPOSITIVO.map((tipo) => [
@@ -489,7 +739,7 @@ function sceltaDelTipo(attuale = "") {
       tipo === "altro" ? t("Altro", "Other") : parolaDelTipo(tipo),
     ]),
   ];
-  return `<select class="ed-input dm-ic-tipo-in" data-ic-tipo aria-label="${esc(
+  return `<select class="ed-input dm-ic-tipo-in" ${attributo} aria-label="${esc(
     t("Tipo di dispositivo", "Device type"),
   )}">${voci
     .map(
@@ -499,18 +749,73 @@ function sceltaDelTipo(attuale = "") {
     .join("")}</select>`;
 }
 
+/* «E mettere che IP agli switch.» L'indirizzo si scrive a mano: la presa che
+ * comanda uno switch non sa che indirizzo ha lo switch. */
+function campoDellIndirizzo(attributo, valore) {
+  return `<input type="text" class="ed-input mono dm-ic-ip-in" ${attributo} value="${esc(
+    valore,
+  )}" maxlength="45" placeholder="${esc(
+    t("Indirizzo IP (facoltativo)", "IP address (optional)"),
+  )}" aria-label="${esc(t("Indirizzo IP", "IP address"))}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+}
+
 let campiAltri = 0;
-function rigaDelDispositivo(valore = "", nome = "", tipo = "") {
+function rigaDelDispositivo(valore = "", nome = "", tipo = "", ip = "") {
   const id = `dm-ic-altro-${campiAltri++}`;
   return `<div class="dm-ic-voce dm-ic-altro" data-ic-altro><div class="dm-ic-voce-testa">${campoDelNome(
     "data-ic-nome",
     nome,
     t("Nome del dispositivo", "Device name"),
-  )}${sceltaDelTipo(tipo)}</div><span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
+  )}${sceltaDelTipo(tipo)}${campoDellIndirizzo("data-ic-ip", ip)}</div><span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
     " ",
   )}" value="${esc(valore)}" placeholder="switch.presa_router" aria-label="${esc(
     t("Dispositivo da riavviare", "Device to restart"),
   )}" autocomplete="off" spellcheck="false"></span></div>`;
+}
+
+/* ── le diramazioni, nel Config ────────────────────────────────────────── */
+
+/* A cosa si puo' collegare una diramazione: al modem, a un dispositivo da
+ * riavviare, a un'altra diramazione. */
+function collegamentiDi(impostazioni, states = allStates()) {
+  const voci = [["", clean(impostazioni.nomi?.[impostazioni.modem]) || t("Modem", "Modem")]];
+  for (const id of impostazioni.dispositivi)
+    voci.push([id, nomeDi(id, states, impostazioni.nomi)]);
+  for (const ramo of impostazioni.rami || []) voci.push([ramo.id, nomeDelRamo(ramo, states)]);
+  return voci;
+}
+
+function vociDelCollegamento(voci, attuale, io) {
+  return voci
+    .filter(([valore]) => valore !== io)
+    .map(([valore, nome]) => {
+      const detto = t(`Collegato a ${nome}`, `Connected to ${nome}`);
+      return `<option value="${esc(valore)}"${valore === attuale ? " selected" : ""}>${esc(detto)}</option>`;
+    })
+    .join("");
+}
+
+let campiRami = 0;
+function rigaDelRamo(ramo, voci) {
+  const campo = `dm-ic-ramo-${campiRami++}`;
+  return `<div class="dm-ic-voce dm-ic-ramo" data-ic-ramo="${esc(ramo.id)}"><div class="dm-ic-voce-testa">${campoDelNome(
+    "data-ic-ramo-nome",
+    ramo.nome || "",
+    t("Nome della diramazione", "Branch name"),
+  )}${sceltaDelTipo(ramo.tipo || "", "data-ic-ramo-tipo")}<select class="ed-input dm-ic-sotto-in" data-ic-ramo-sotto aria-label="${esc(
+    t("Collegato a", "Connected to"),
+  )}">${vociDelCollegamento(voci, ramo.sotto || "", ramo.id)}</select>${campoDellIndirizzo(
+    "data-ic-ramo-ip",
+    ramo.ip || "",
+  )}</div><small class="dm-ic-voce-nota">${esc(
+    t("Entità che dice se è connesso", "Entity that tells whether it is connected"),
+  )}</small><span class="ed-form-row"><input id="${campo}" class="ed-input mono" data-ic-ramo-entita data-entity-input="true" data-domain="${DOMINI_DELLA_CONNESSIONE.join(
+    " ",
+  )}" value="${esc(ramo.entita || "")}" placeholder="binary_sensor.ap_soggiorno" aria-label="${esc(
+    t("Entità che dice se è connesso", "Entity that tells whether it is connected"),
+  )}" autocomplete="off" spellcheck="false"></span><button type="button" class="ed-btn-add dm-ic-via" data-ic-ramo-via>✕ ${esc(
+    t("Togli", "Drop"),
+  )}</button></div>`;
 }
 
 function sensoreMarkup() {
@@ -554,11 +859,14 @@ export function schedaMarkup(impostazioni) {
     <div class="dm-ic-campo" role="group" aria-label="${esc(
       t("Presa del modem", "Modem plug"),
     )}"><span>${esc(t("Presa del modem", "Modem plug"))}</span>
-      <div class="dm-ic-voce">${campoDelNome(
+      <div class="dm-ic-voce"><div class="dm-ic-voce-testa">${campoDelNome(
         "data-ic-nome-modem",
         impostazioni.nomi[impostazioni.modem] || "",
         t("Nome del modem", "Modem name"),
-      )}<span class="ed-form-row"><input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
+      )}${campoDellIndirizzo(
+        "data-ic-ip-modem",
+        impostazioni.indirizzi?.[impostazioni.modem] || "",
+      )}</div><span class="ed-form-row"><input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
         impostazioni.modem,
       )}" placeholder="switch.presa_modem" aria-label="${esc(
         t("Presa del modem", "Modem plug"),
@@ -575,7 +883,12 @@ export function schedaMarkup(impostazioni) {
     )}"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
       <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi
         .map((id) =>
-          rigaDelDispositivo(id, impostazioni.nomi[id] || "", impostazioni.tipi[id] || ""),
+          rigaDelDispositivo(
+            id,
+            impostazioni.nomi[id] || "",
+            impostazioni.tipi[id] || "",
+            impostazioni.indirizzi?.[id] || "",
+          ),
         )
         .join("")}</div>
       <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-piu>＋ ${esc(
@@ -585,6 +898,22 @@ export function schedaMarkup(impostazioni) {
         t(
           "Prese (switch.…) che si spengono e riaccendono col modem, e pulsanti (button.…) che si premono: router, ripetitori, NAS. Non mettere la presa del Mini PC: è lui che riaccende tutto.",
           "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.",
+        ),
+      )}</small>
+    </div>
+    <div class="dm-ic-campo" role="group" aria-label="${esc(
+      t("Diramazioni della rete", "Network branches"),
+    )}"><span>${esc(t("Diramazioni della rete", "Network branches"))}</span>
+      <div class="dm-ic-altri" data-ic-rami>${(impostazioni.rami || [])
+        .map((ramo) => rigaDelRamo(ramo, collegamentiDi(impostazioni)))
+        .join("")}</div>
+      <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-ramo-piu>＋ ${esc(
+        t("Aggiungi diramazione", "Add branch"),
+      )}</button>
+      <small>${esc(
+        t(
+          "Quello che sta dietro a uno switch o al modem: access point, ripetitori, NAS. La casa non li riavvia, li mostra nella stella col loro indirizzo. Per sapere se sono connessi scegli l'entità che lo dice: l'integrazione Ping di Home Assistant ne crea una per ogni indirizzo.",
+          "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.",
         ),
       )}</small>
     </div>
@@ -685,6 +1014,34 @@ function tipiScritti(blocco) {
   return tipi;
 }
 
+/* L'indirizzo scritto accanto a ogni dispositivo, e quello del modem. */
+function indirizziScritti(blocco, modem) {
+  const indirizzi = {};
+  const delModem = clean(blocco.querySelector("[data-ic-ip-modem]")?.value);
+  if (modem && delModem) indirizzi[modem] = delModem;
+  for (const campo of blocco.querySelectorAll("[data-ic-dispositivo]")) {
+    const id = clean(campo.value);
+    const ip = clean(campo.closest?.("[data-ic-altro]")?.querySelector?.("[data-ic-ip]")?.value);
+    if (id && ip && !indirizzi[id]) indirizzi[id] = ip;
+  }
+  return indirizzi;
+}
+
+/* Le diramazioni, una per riga. */
+function ramiScritti(blocco) {
+  return [...blocco.querySelectorAll("[data-ic-ramo]")].map((riga) => {
+    const scritto = (campo) => clean(riga.querySelector?.(`[data-ic-ramo-${campo}]`)?.value);
+    return {
+      id: clean(riga.getAttribute?.("data-ic-ramo")),
+      nome: scritto("nome"),
+      tipo: scritto("tipo"),
+      sotto: scritto("sotto"),
+      entita: scritto("entita"),
+      ip: scritto("ip"),
+    };
+  });
+}
+
 /** Le impostazioni come sono scritte nella scheda, o il primo errore. */
 export function impostazioniDellaScheda(blocco) {
   const modem = clean(blocco.querySelector("[data-ic-modem]")?.value);
@@ -712,6 +1069,19 @@ export function impostazioniDellaScheda(blocco) {
         `“${strano}” is neither a plug nor a button: switch.… or button.… are needed.`,
       ),
     };
+  const indirizzi = indirizziScritti(blocco, modem);
+  const rami = ramiScritti(blocco);
+  /* Un indirizzo scritto male sparirebbe al salvataggio senza dire niente. */
+  const storto = [...Object.values(indirizzi), ...rami.map((ramo) => ramo.ip)].find(
+    (ip) => ip && !buonIndirizzo(ip),
+  );
+  if (storto)
+    return {
+      errore: t(
+        `«${storto}» non sembra un indirizzo IP.`,
+        `“${storto}” does not look like an IP address.`,
+      ),
+    };
   const numero = (nome) => Number(blocco.querySelector(`[data-ic-${nome}]`)?.value);
   return {
     impostazioni: impostazioniPulite({
@@ -720,6 +1090,8 @@ export function impostazioniDellaScheda(blocco) {
       dispositivi,
       nomi: nomiScritti(blocco, modem),
       tipi: tipiScritti(blocco),
+      indirizzi,
+      rami,
       attesa: numero("attesa"),
       spento: numero("spento"),
       prova: numero("prova"),
@@ -740,6 +1112,18 @@ function onClick(event) {
   if (event.target.closest("[data-ic-piu]")) {
     event.preventDefault();
     aggiungiUnDispositivo(blocco);
+    return;
+  }
+  if (event.target.closest("[data-ic-ramo-piu]")) {
+    event.preventDefault();
+    aggiungiUnRamo(blocco);
+    return;
+  }
+  const via = event.target.closest("[data-ic-ramo-via]");
+  if (via) {
+    event.preventDefault();
+    via.closest("[data-ic-ramo]")?.remove();
+    aggiornaICollegamenti(blocco);
     return;
   }
   if (!event.target.closest("[data-ic-salva]")) return;
@@ -779,6 +1163,60 @@ function aggiungiUnDispositivo(blocco) {
   if (campo) root.wzPickEntity?.(campo);
 }
 
+/* Le tendine «Collegato a» seguono quello che c'e' scritto adesso nella
+ * scheda, non quello che era salvato: un dispositivo appena aggiunto si puo'
+ * scegliere subito, e una diramazione tolta non resta fra le scelte. */
+function collegamentiScritti(blocco) {
+  const states = allStates();
+  const modem = clean(blocco.querySelector("[data-ic-modem]")?.value);
+  const nomi = nomiScritti(blocco, modem);
+  return collegamentiDi(
+    { modem, nomi, dispositivi: dispositiviScritti(blocco), rami: ramiScritti(blocco) },
+    states,
+  );
+}
+
+function aggiornaICollegamenti(blocco) {
+  const voci = collegamentiScritti(blocco);
+  for (const riga of blocco.querySelectorAll("[data-ic-ramo]")) {
+    const tendina = riga.querySelector("[data-ic-ramo-sotto]");
+    if (!tendina) continue;
+    const io = riga.getAttribute("data-ic-ramo");
+    const scelto = voci.some(([valore]) => valore === tendina.value && valore !== io)
+      ? tendina.value
+      : "";
+    const markup = vociDelCollegamento(voci, scelto, io);
+    if (tendina.innerHTML !== markup) tendina.innerHTML = markup;
+    tendina.value = scelto;
+  }
+}
+
+/* «＋ Aggiungi diramazione»: una riga nuova, col nome da scrivere. */
+function aggiungiUnRamo(blocco) {
+  const elenco = blocco.querySelector("[data-ic-rami]");
+  if (!elenco) return;
+  const errore = blocco.querySelector("[data-ic-error]");
+  const righe = [...elenco.querySelectorAll("[data-ic-ramo]")];
+  if (righe.length >= RAMI_MAX) {
+    if (errore)
+      errore.textContent = t(
+        `Al massimo ${RAMI_MAX} diramazioni.`,
+        `At most ${RAMI_MAX} branches.`,
+      );
+    return;
+  }
+  const presi = new Set(righe.map((riga) => riga.getAttribute("data-ic-ramo")));
+  let n = 1;
+  while (presi.has(`ramo_${n}`)) n++;
+  elenco.insertAdjacentHTML(
+    "beforeend",
+    rigaDelRamo({ id: `ramo_${n}` }, collegamentiScritti(blocco)),
+  );
+  vestiICampi(blocco);
+  aggiornaICollegamenti(blocco);
+  elenco.lastElementChild?.querySelector("[data-ic-ramo-nome]")?.focus?.();
+}
+
 /* «Elimina» svuota il campo: la riga vuota se ne va, non resta li' a chiedere
  * un'entita'. E lo stesso dispositivo scelto due volte resta una riga sola. */
 function riordinaIDispositivi(campo, blocco) {
@@ -800,6 +1238,8 @@ function onCambio(event) {
   if (!blocco || !blocco.contains(event.target)) return;
   const dispositivo = event.target.closest?.("[data-ic-dispositivo]");
   if (dispositivo) riordinaIDispositivi(dispositivo, blocco);
+  /* Un nome cambiato, un dispositivo in piu' o in meno: le tendine lo sanno. */
+  if (!event.target.closest?.("[data-ic-ramo-sotto]")) aggiornaICollegamenti(blocco);
   /* L'interruttore si applica da solo; spegnerlo si puo' sempre, accenderlo
    * vuole la presa del modem. */
   const casella = event.target.closest?.("[data-ic-attiva]");
@@ -887,8 +1327,9 @@ function css() {
 
     /* La stella: il modem al centro, internet in cima, i dispositivi intorno.
      * I posti sono in centesimi del riquadro, uguali per i nodi e per i raggi. */
-    ${P} .dm-ic-stella{--d:58px;position:relative;width:100%;max-width:620px;height:460px;margin:0 auto;min-width:0}
-    ${P} .dm-ic-stella[data-ic-folla="true"]{height:560px}
+    ${P} .dm-ic-stella{--d:58px;--w:112px;--h:460px;position:relative;width:100%;max-width:620px;
+      height:calc(var(--h) * var(--alto,1));margin:0 auto;min-width:0}
+    ${P} .dm-ic-stella[data-ic-folla="true"]{--h:560px}
     ${P} .dm-ic-raggi{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
     ${P} .dm-ic-raggio,${P} .dm-ic-scia{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
     ${P} .dm-ic-raggio{--c:#94a3b8;stroke:color-mix(in srgb,var(--c) 34%,transparent);stroke-width:3}
@@ -899,7 +1340,31 @@ function css() {
     ${P} .dm-ic-scia{stroke:#16a34a;stroke-width:4;stroke-dasharray:.1 16;animation:dm-ic-corre 1.1s linear infinite}
     @keyframes dm-ic-corre{from{stroke-dashoffset:0}to{stroke-dashoffset:-16.1}}
     @media (prefers-reduced-motion:reduce){${P} .dm-ic-scia{animation:none}}
-    ${P} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:112px;
+    /* Le staffe delle diramazioni: un tronco sul lato esterno della colonna e
+     * una stanga per ogni nodo. Le altezze sono centesimi come i nodi; di
+     * lato si scostano di mezza larghezza del nodo, che cambia con lo schermo. */
+    ${P} .dm-ic-staffe{position:absolute;inset:0;pointer-events:none}
+    ${P} .dm-ic-tronco,${P} .dm-ic-stanga{--c:#94a3b8;position:absolute;display:block;border-radius:2px;
+      background:color-mix(in srgb,var(--c) 42%,transparent)}
+    ${P} .dm-ic-tronco{width:3px;
+      left:calc(var(--x) * 1% + var(--s) * (var(--w) / 2 + 2px + var(--l) * 6px) - 1.5px)}
+    ${P} .dm-ic-stanga{height:3px;margin-top:-1.5px;
+      width:calc(var(--dx) * 1% + var(--w) / 2 + 2px + var(--l) * 6px - var(--d) / 2 + 1.5px)}
+    ${P} .dm-ic-stanga[data-ic-lato="1"]{left:calc(var(--xn) * 1% + var(--d) / 2)}
+    ${P} .dm-ic-stanga[data-ic-lato="-1"]{right:calc((100 - var(--xn)) * 1% + var(--d) / 2)}
+    ${P} .dm-ic-stanga[data-ic-stato="su"]{--c:#16a34a}
+    ${P} .dm-ic-stanga[data-ic-stato="giu"]{--c:#dc2626}
+    ${P} .dm-ic-stanga[data-ic-stato="assente"]{--c:#d97706}
+    ${P} .dm-ic-stanga:is([data-ic-stato="giu"],[data-ic-stato="assente"]){
+      background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent) 0 4px,transparent 4px 9px)}
+    /* Dove la rete passa corrono i puntini, come sui raggi. */
+    ${P} .dm-ic-stanga[data-ic-stato="su"]::after{content:"";position:absolute;inset:-1px 0;
+      background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 0 50%/16px 5px repeat-x;
+      animation:dm-ic-scorre 1.1s linear infinite}
+    ${P} .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="-1"]::after{animation-direction:reverse}
+    @keyframes dm-ic-scorre{from{background-position-x:16px}to{background-position-x:0}}
+    @media (prefers-reduced-motion:reduce){${P} .dm-ic-stanga::after{animation:none}}
+    ${P} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:var(--w);
       transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
     ${P} .dm-ic-nodo[data-ic-stato="su"]{--c:#16a34a}
     ${P} .dm-ic-nodo[data-ic-stato="giu"]{--c:#dc2626}
@@ -916,6 +1381,9 @@ function css() {
     ${P} .dm-ic-etichetta small{font-size:9px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;line-height:1.3;color:var(--text-dim,#64748b)}
     ${P} .dm-ic-nome{font-size:12.5px;font-weight:800;line-height:1.2;color:var(--text,#0f172a);overflow-wrap:anywhere;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    /* L'indirizzo: cifre tutte larghe uguali, su una riga sola. */
+    ${P} .dm-ic-ip{font-style:normal;font-size:10px;font-weight:750;line-height:1.35;letter-spacing:0;white-space:nowrap;
+      max-width:100%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--text-dim,#64748b)}
     /* Lo stato, scritto: il colore da solo non lo legge chi non lo distingue. */
     ${P} .dm-ic-etichetta i{font-style:normal;font-size:10.5px;font-weight:850;line-height:1.35;white-space:nowrap;
       color:color-mix(in srgb,var(--c) 82%,var(--text,#0f172a))}
@@ -924,9 +1392,9 @@ function css() {
     ${P} .dm-ic-nodo-internet{--d:62px}
     /* Sul computer c'e' posto: cerchi e scritte piu' grandi. */
     @media (min-width:900px){
-      ${P} .dm-ic-stella{--d:70px;max-width:760px;height:540px}
-      ${P} .dm-ic-stella[data-ic-folla="true"]{height:640px}
-      ${P} .dm-ic-nodo{width:140px}
+      ${P} .dm-ic-stella{--d:70px;--w:140px;--h:540px;max-width:760px}
+      ${P} .dm-ic-stella[data-ic-folla="true"]{--h:640px}
+      ${P} .dm-ic-ip{font-size:11px}
       ${P} .dm-ic-nodo-modem{--d:104px;width:160px}
       ${P} .dm-ic-nodo-internet{--d:76px}
       ${P} .dm-ic-etichetta small{font-size:10px}
@@ -935,9 +1403,8 @@ function css() {
       ${P} .dm-ic-etichetta i{font-size:12px}
     }
     @media (max-width:520px){
-      ${P} .dm-ic-stella{--d:52px;height:440px}
-      ${P} .dm-ic-stella[data-ic-folla="true"]{height:540px}
-      ${P} .dm-ic-nodo{width:96px}
+      ${P} .dm-ic-stella{--d:52px;--w:96px;--h:440px}
+      ${P} .dm-ic-stella[data-ic-folla="true"]{--h:540px}
       ${P} .dm-ic-nodo-modem{--d:74px;width:116px}
       ${P} .dm-ic-nodo-internet{--d:56px}
     }
@@ -985,5 +1452,8 @@ function css() {
     #ed-body .dm-ic-altri{display:grid;gap:8px;min-width:0}
     #ed-body .dm-ic-altri:empty{display:none}
     #ed-body .dm-ic-aggiungi{justify-self:start;width:auto;margin:0;min-height:44px;padding:0 16px}
+    #ed-body .dm-ic-voce .dm-ic-ip-in{min-width:0;min-height:44px}
+    #ed-body .dm-ic-voce-nota{margin:2px 4px -2px;font-size:11px;font-weight:750;color:var(--text-dim,#64748b)}
+    #ed-body .dm-ic-via{justify-self:end;width:auto;margin:0;min-height:40px;padding:0 14px}
   `;
 }

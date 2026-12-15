@@ -8800,4 +8800,16 @@ export default Object.freeze({
   "Network switch": "سويتش الشبكة",
   "Repeater": "مقوّي الإشارة",
   "Router": "الراوتر",
+  "“${storto}” does not look like an IP address.": "«${storto}» لا يبدو عنوان IP.",
+  "Add branch": "إضافة تفرّع",
+  "At most ${RAMI_MAX} branches.": "${RAMI_MAX} تفرّعات على الأكثر.",
+  "Branch name": "اسم التفرّع",
+  "Connected to": "متصل بـ",
+  "Connected to ${nome}": "متصل بـ ${nome}",
+  "Entity that tells whether it is connected": "الكيان الذي يخبر إن كان متصلاً",
+  "IP address": "عنوان IP",
+  "IP address (optional)": "عنوان IP (اختياري)",
+  "Network branches": "تفرّعات الشبكة",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "ما يقع خلف سويتش أو المودم: نقاط الوصول، المقوّيات، NAS. البيت لا يعيد تشغيلها، بل يعرضها في النجمة مع عنوانها. لمعرفة إن كانت متصلة اختر الكيان الذي يخبر بذلك: تكامل Ping في Home Assistant ينشئ واحداً لكل عنوان.",
 });

@@ -8873,4 +8873,16 @@ export default Object.freeze({
   "Network switch": "Switch sieciowy",
   "Repeater": "Wzmacniacz sygnału",
   "Router": "Router",
+  "“${storto}” does not look like an IP address.": "„${storto}” nie wygląda na adres IP.",
+  "Add branch": "Dodaj odgałęzienie",
+  "At most ${RAMI_MAX} branches.": "Najwyżej ${RAMI_MAX} odgałęzień.",
+  "Branch name": "Nazwa odgałęzienia",
+  "Connected to": "Podłączone do",
+  "Connected to ${nome}": "Podłączone do: ${nome}",
+  "Entity that tells whether it is connected": "Encja, która mówi, czy jest połączone",
+  "IP address": "Adres IP",
+  "IP address (optional)": "Adres IP (opcjonalnie)",
+  "Network branches": "Odgałęzienia sieci",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "To, co stoi za switchem lub modemem: punkty dostępowe, wzmacniacze, NAS. Dom ich nie restartuje, pokazuje je w gwieździe z ich adresem. Aby wiedzieć, czy są połączone, wybierz encję, która to mówi: integracja Ping w Home Assistant tworzy jedną dla każdego adresu.",
 });

@@ -8835,4 +8835,16 @@ export default Object.freeze({
   "Network switch": "नेटवर्क स्विच",
   "Repeater": "रिपीटर",
   "Router": "राउटर",
+  "“${storto}” does not look like an IP address.": "“${storto}” IP पता नहीं लगता।",
+  "Add branch": "शाखा जोड़ें",
+  "At most ${RAMI_MAX} branches.": "अधिकतम ${RAMI_MAX} शाखाएँ।",
+  "Branch name": "शाखा का नाम",
+  "Connected to": "इससे जुड़ा",
+  "Connected to ${nome}": "${nome} से जुड़ा",
+  "Entity that tells whether it is connected": "वह एंटिटी जो बताती है कि यह जुड़ा है या नहीं",
+  "IP address": "IP पता",
+  "IP address (optional)": "IP पता (वैकल्पिक)",
+  "Network branches": "नेटवर्क की शाखाएँ",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "जो किसी स्विच या मॉडेम के पीछे लगा है: एक्सेस पॉइंट, रिपीटर, NAS. घर इन्हें रीस्टार्ट नहीं करता, इन्हें तारे में उनके पते के साथ दिखाता है। ये जुड़े हैं या नहीं, यह जानने के लिए वह एंटिटी चुनें जो यह बताती है: Home Assistant का Ping इंटीग्रेशन हर पते के लिए एक बनाता है।",
 });

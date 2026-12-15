@@ -8719,4 +8719,16 @@ export default Object.freeze({
   "Network switch": "网络交换机",
   "Repeater": "中继器",
   "Router": "路由器",
+  "“${storto}” does not look like an IP address.": "“${storto}”看起来不像 IP 地址。",
+  "Add branch": "添加分支",
+  "At most ${RAMI_MAX} branches.": "最多 ${RAMI_MAX} 个分支。",
+  "Branch name": "分支名称",
+  "Connected to": "连接到",
+  "Connected to ${nome}": "连接到 ${nome}",
+  "Entity that tells whether it is connected": "表明是否已连接的实体",
+  "IP address": "IP 地址",
+  "IP address (optional)": "IP 地址（可选）",
+  "Network branches": "网络分支",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "交换机或调制解调器后面的设备：接入点、中继器、NAS。家不会重启它们，只在星形图中连同地址一起显示。要知道它们是否已连接，请选择表明这一点的实体：Home Assistant 的 Ping 集成会为每个地址创建一个。",
 });

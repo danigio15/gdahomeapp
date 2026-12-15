@@ -8853,4 +8853,16 @@ export default Object.freeze({
   "Network switch": "ネットワークスイッチ",
   "Repeater": "中継機",
   "Router": "ルーター",
+  "“${storto}” does not look like an IP address.": "「${storto}」はIPアドレスではないようです。",
+  "Add branch": "分岐を追加",
+  "At most ${RAMI_MAX} branches.": "分岐は最大${RAMI_MAX}個までです。",
+  "Branch name": "分岐の名前",
+  "Connected to": "接続先",
+  "Connected to ${nome}": "${nome} に接続",
+  "Entity that tells whether it is connected": "接続されているかを示すエンティティ",
+  "IP address": "IPアドレス",
+  "IP address (optional)": "IPアドレス（任意）",
+  "Network branches": "ネットワークの分岐",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "スイッチやモデムの先にあるもの：アクセスポイント、中継機、NAS。家はこれらを再起動せず、スターの中にアドレス付きで表示します。接続されているかを知るには、それを示すエンティティを選んでください。Home AssistantのPing統合がアドレスごとに1つ作成します。",
 });

@@ -8853,4 +8853,16 @@ export default Object.freeze({
   "Network switch": "Ağ anahtarı",
   "Repeater": "Sinyal güçlendirici",
   "Router": "Router",
+  "“${storto}” does not look like an IP address.": "“${storto}” bir IP adresine benzemiyor.",
+  "Add branch": "Dal ekle",
+  "At most ${RAMI_MAX} branches.": "En fazla ${RAMI_MAX} dal.",
+  "Branch name": "Dalın adı",
+  "Connected to": "Bağlı olduğu yer",
+  "Connected to ${nome}": "${nome} cihazına bağlı",
+  "Entity that tells whether it is connected": "Bağlı olup olmadığını söyleyen varlık",
+  "IP address": "IP adresi",
+  "IP address (optional)": "IP adresi (isteğe bağlı)",
+  "Network branches": "Ağ dalları",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "Bir switch'in veya modemin arkasında duranlar: erişim noktaları, tekrarlayıcılar, NAS. Ev bunları yeniden başlatmaz, yıldızda adresleriyle gösterir. Bağlı olup olmadıklarını bilmek için bunu söyleyen varlığı seç: Home Assistant'ın Ping entegrasyonu her adres için bir tane oluşturur.",
 });

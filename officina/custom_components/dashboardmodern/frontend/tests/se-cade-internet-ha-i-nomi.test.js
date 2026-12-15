@@ -211,7 +211,9 @@ function blocco({ nomeDelModem = "", righe = [] } = {}) {
   const campi = righe.map(([value, nome, tipo = ""]) => ({
     value,
     closest: () => ({
-      querySelector: (q) => ({ value: q === "[data-ic-tipo]" ? tipo : nome }),
+      querySelector: (q) => ({
+        value: q === "[data-ic-tipo]" ? tipo : q === "[data-ic-nome]" ? nome : "",
+      }),
     }),
   }));
   return {

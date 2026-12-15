@@ -8822,4 +8822,16 @@ export default Object.freeze({
   "Network switch": "네트워크 스위치",
   "Repeater": "중계기",
   "Router": "공유기",
+  "“${storto}” does not look like an IP address.": "“${storto}”은(는) IP 주소가 아닌 것 같습니다.",
+  "Add branch": "분기 추가",
+  "At most ${RAMI_MAX} branches.": "분기는 최대 ${RAMI_MAX}개입니다.",
+  "Branch name": "분기 이름",
+  "Connected to": "연결 대상",
+  "Connected to ${nome}": "${nome}에 연결됨",
+  "Entity that tells whether it is connected": "연결 여부를 알려주는 엔티티",
+  "IP address": "IP 주소",
+  "IP address (optional)": "IP 주소 (선택 사항)",
+  "Network branches": "네트워크 분기",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "스위치나 모뎀 뒤에 있는 것: 액세스 포인트, 중계기, NAS. 집은 이들을 재시작하지 않고 별 모양에 주소와 함께 보여줍니다. 연결 여부를 알려면 이를 알려주는 엔티티를 선택하세요. Home Assistant의 Ping 통합이 주소마다 하나씩 만듭니다.",
 });

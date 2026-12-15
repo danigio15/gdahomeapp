@@ -8886,4 +8886,16 @@ export default Object.freeze({
   "Network switch": "Netwerkswitch",
   "Repeater": "Repeater",
   "Router": "Router",
+  "“${storto}” does not look like an IP address.": "„${storto}” lijkt geen IP-adres.",
+  "Add branch": "Aftakking toevoegen",
+  "At most ${RAMI_MAX} branches.": "Hoogstens ${RAMI_MAX} aftakkingen.",
+  "Branch name": "Naam van de aftakking",
+  "Connected to": "Verbonden met",
+  "Connected to ${nome}": "Verbonden met ${nome}",
+  "Entity that tells whether it is connected": "Entiteit die aangeeft of het verbonden is",
+  "IP address": "IP-adres",
+  "IP address (optional)": "IP-adres (optioneel)",
+  "Network branches": "Netwerkaftakkingen",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "Wat achter een switch of de modem hangt: access points, repeaters, NAS. Het huis herstart ze niet, het toont ze in de ster met hun adres. Om te weten of ze verbonden zijn kies je de entiteit die dat aangeeft: de Ping-integratie van Home Assistant maakt er één per adres.",
 });

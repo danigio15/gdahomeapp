@@ -117,7 +117,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-DDNNJSOD.js";
+} from "../../chunk-6I5YPL7F.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -143,7 +143,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-U4TCDDID.js";
+} from "../../chunk-E65YOZZ6.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -564,7 +564,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-T4ACWII2.js";
+} from "../../chunk-PBEKJCOS.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -720,7 +720,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-5KYHCYH5.js";
+} from "../../chunk-LGLHLF5P.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -808,10 +808,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-RL5D536Y.js";
+} from "../../chunk-6N64KK6T.js";
 import {
   pivotKey
-} from "../../chunk-S5GTVX56.js";
+} from "../../chunk-CM2NFK6B.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -132119,6 +132119,62 @@ function tipoIndovinato(...parole5) {
   }
   return "altro";
 }
+var RAMI_MAX = 12;
+var RAMO = /^ramo_[a-z0-9]{1,12}$/;
+var INDIRIZZO = /^[0-9a-z][0-9a-z.:-]{0,44}$/i;
+var buonIndirizzo = (valore3) => INDIRIZZO.test(pulito57(valore3));
+var buonRamo = (id) => RAMO.test(pulito57(id));
+var DOMINI_DELLA_CONNESSIONE = Object.freeze([
+  "binary_sensor",
+  "device_tracker",
+  "sensor",
+  "switch"
+]);
+var buonaConnessione = (id) => ENTITA5.test(pulito57(id)) && DOMINI_DELLA_CONNESSIONE.includes(dominio8(id));
+var ATTRIBUTI_DELL_INDIRIZZO = Object.freeze(["ip", "ip_address", "ip_addr", "local_ip"]);
+function indirizzoNegliAttributi(attributi) {
+  for (const chiave2 of ATTRIBUTI_DELL_INDIRIZZO) {
+    const valore3 = pulito57(attributi?.[chiave2]);
+    if (buonIndirizzo(valore3)) return valore3;
+  }
+  return "";
+}
+function ramiPuliti(scritti, modem, dispositivi) {
+  const rami = [];
+  const visti = /* @__PURE__ */ new Set();
+  for (const voce2 of Array.isArray(scritti) ? scritti : []) {
+    if (!voce2 || typeof voce2 !== "object" || Array.isArray(voce2)) continue;
+    const id = pulito57(voce2.id);
+    if (!buonRamo(id) || visti.has(id)) continue;
+    const nome = pulito57(voce2.nome).replace(/\s+/g, " ").slice(0, NOME_MAX).trim();
+    const entita3 = buonaConnessione(voce2.entita) ? pulito57(voce2.entita) : "";
+    const ip = buonIndirizzo(voce2.ip) ? pulito57(voce2.ip) : "";
+    if (!nome && !entita3 && !ip) continue;
+    const tipo = TIPI_DI_DISPOSITIVO2.includes(pulito57(voce2.tipo)) ? pulito57(voce2.tipo) : "";
+    visti.add(id);
+    rami.push({ id, nome, tipo, sotto: pulito57(voce2.sotto), entita: entita3, ip });
+    if (rami.length >= RAMI_MAX) break;
+  }
+  const genitori = new Map(rami.map((ramo) => [ramo.id, ramo]));
+  for (const ramo of rami) {
+    if (ramo.sotto === modem || ramo.sotto === ramo.id) ramo.sotto = "";
+    if (ramo.sotto && !dispositivi.includes(ramo.sotto) && !genitori.has(ramo.sotto))
+      ramo.sotto = "";
+  }
+  for (const ramo of rami) {
+    const strada2 = /* @__PURE__ */ new Set([ramo.id]);
+    let su2 = genitori.get(ramo.sotto);
+    while (su2) {
+      if (strada2.has(su2.id)) {
+        ramo.sotto = "";
+        break;
+      }
+      strada2.add(su2.id);
+      su2 = genitori.get(su2.sotto);
+    }
+  }
+  return rami;
+}
 var DISPOSITIVI_MAX = 12;
 var RIACCENDI_OGNI = 30 * SECONDO;
 var RIACCENDI_POI_OGNI = 5 * MINUTO7;
@@ -132169,12 +132225,19 @@ function impostazioniPulite3(dato2) {
     const tipo = pulito57(scelti[id]);
     if (TIPI_DI_DISPOSITIVO2.includes(tipo)) tipi[id] = tipo;
   }
+  const dati = d.indirizzi && typeof d.indirizzi === "object" && !Array.isArray(d.indirizzi) ? d.indirizzi : {};
+  const indirizzi = {};
+  for (const id of [modem, ...dispositivi]) {
+    if (id && buonIndirizzo(dati[id])) indirizzi[id] = pulito57(dati[id]);
+  }
   return {
     attiva: d.attiva === true,
     modem,
     dispositivi,
     nomi,
     tipi,
+    indirizzi,
+    rami: ramiPuliti(d.rami, modem, dispositivi),
     attesa: unaDelle(d.attesa, SCELTE5.attesa, IMPOSTAZIONI_DI_SERIE2.attesa),
     spento: unaDelle(d.spento, SCELTE5.spento, IMPOSTAZIONI_DI_SERIE2.spento),
     prova: unaDelle(d.prova, SCELTE5.prova, IMPOSTAZIONI_DI_SERIE2.prova),
@@ -132182,6 +132245,35 @@ function impostazioniPulite3(dato2) {
   };
 }
 var siPuoFare = (impostazioni) => Boolean(impostazioni?.attiva && impostazioni?.modem);
+var CONNESSO = /* @__PURE__ */ new Set([
+  "on",
+  "connected",
+  "connesso",
+  "online",
+  "up",
+  "ok",
+  "true",
+  "home",
+  "1"
+]);
+var SCONNESSO = /* @__PURE__ */ new Set([
+  "off",
+  "disconnected",
+  "non connesso",
+  "offline",
+  "down",
+  "false",
+  "not_home",
+  "0"
+]);
+function letturaDellaRete(stato) {
+  const grezzo2 = pulito57(stato == null ? "" : String(stato)).toLowerCase();
+  if (!grezzo2 || grezzo2 === "unavailable" || grezzo2 === "unknown") return null;
+  if (CONNESSO.has(grezzo2)) return true;
+  if (SCONNESSO.has(grezzo2)) return false;
+  const numero49 = Number(grezzo2.replace(",", "."));
+  return Number.isFinite(numero49) ? true : null;
+}
 function sensoreDellaRete(risolvi5) {
   for (const casella7 of CASELLE_DI_RETE) {
     const id = pulito57(risolvi5?.(casella7));
@@ -132336,6 +132428,24 @@ var disegnoDelTipo2 = (tipo, id, misura7) => disegnoDelCatalogo(
   DISEGNO_DEL_TIPO[tipo] || (id.startsWith("button.") ? "power" : "socket"),
   misura7
 );
+function statoDelRamo(ramo, states = allStates()) {
+  if (!ramo?.entita) return { tipo: "muto", detto: "" };
+  const letto = letturaDellaRete(states?.[ramo.entita]?.state);
+  if (letto === true) return { tipo: "su", detto: t("Connesso", "Connected") };
+  if (letto === false) return { tipo: "giu", detto: t("Non connesso", "Not connected") };
+  return { tipo: "assente", detto: t("Non risponde", "Not responding") };
+}
+var nomeDellEntita3 = (id, states) => clean(states?.[id]?.attributes?.friendly_name);
+function tipoDelRamo(ramo, states = allStates()) {
+  return ramo.tipo || tipoIndovinato(ramo.nome, nomeDellEntita3(ramo.entita, states), ramo.entita);
+}
+var parolaDelRamo = (tipo) => tipo === "altro" ? t("Dispositivo", "Device") : parolaDelTipo4(tipo);
+function nomeDelRamo(ramo, states = allStates()) {
+  return clean(ramo.nome) || nomeDellEntita3(ramo.entita, states) || parolaDelRamo(tipoDelRamo(ramo, states));
+}
+function indirizzoDelRamo(ramo, states = allStates()) {
+  return clean(ramo.ip) || indirizzoNegliAttributi(states?.[ramo.entita]?.attributes);
+}
 var giusto = (numero49) => Math.round(numero49 * 100) / 100;
 var RAGGI_SU_UN_CERCHIO = 8;
 function postiDellaStella(quanti3) {
@@ -132357,23 +132467,140 @@ function postiDellaStella(quanti3) {
     dispositivi: Array.from({ length: quanti3 }, (_, i) => posto(i + 1, folla && i % 2 === 1))
   };
 }
+var PASSO2 = 31;
+var COLONNA_SINISTRA = 16;
+var COLONNA_DESTRA = 84;
+var MARGINE = 20;
+var MARGINE_COL_RAMO = 24;
+var ANELLO_FITTO = 7;
+function pianoDellaStella(anello2 = [], figli = {}, margine = MARGINE) {
+  const base = postiDellaStella(anello2.length);
+  const posti = {};
+  anello2.forEach((chiave2, i) => {
+    posti[chiave2] = base.dispositivi[i];
+  });
+  const occupati = [{ ...base.centro, grosso: true }, base.internet, ...base.dispositivi];
+  const libero = (p) => occupati.every(
+    (o) => Math.abs(o.x - p.x) >= (o.grosso ? 36 : 32) || Math.abs(o.y - p.y) >= (o.grosso ? 34 : PASSO2 - 0.5)
+  );
+  const diChi = (chiave2) => Array.isArray(figli?.[chiave2]) ? figli[chiave2] : [];
+  const dietro = (chiave2, visti2, fuori = []) => {
+    for (const figlio of diChi(chiave2)) {
+      if (visti2.has(figlio)) continue;
+      visti2.add(figlio);
+      fuori.push(figlio);
+      dietro(figlio, visti2, fuori);
+    }
+    return fuori;
+  };
+  const piani = (chiave2) => {
+    const sotto = diChi(chiave2).filter((figlio) => posti[figlio]);
+    return sotto.length ? 1 + Math.max(...sotto.map(piani)) : 0;
+  };
+  const staffe = [];
+  const visti = new Set(anello2);
+  let infondo = 0;
+  for (const capo of anello2) {
+    const catena = dietro(capo, visti);
+    if (!catena.length) continue;
+    const da = posti[capo];
+    const x = da.x < 40 ? COLONNA_SINISTRA : da.x > 60 ? COLONNA_DESTRA : da.x;
+    const lato = x < 50 ? -1 : 1;
+    const prova2 = (verso2) => {
+      const altezze2 = [];
+      let y = da.y;
+      for (let i = 0; i < catena.length; i++) {
+        do
+          y += verso2 * PASSO2;
+        while (!libero({ x, y }));
+        altezze2.push(giusto(y));
+      }
+      return altezze2;
+    };
+    const preferito = da.y < base.centro.y - 2 ? -1 : 1;
+    const lontano = (altezze2) => Math.abs(altezze2[altezze2.length - 1] - da.y);
+    const li = prova2(preferito);
+    const la = prova2(-preferito);
+    const altezze = lontano(la) < lontano(li) ? la : li;
+    catena.forEach((chiave2, i) => {
+      posti[chiave2] = { x, y: altezze[i] };
+      occupati.push(posti[chiave2]);
+      infondo = Math.max(infondo, altezze[i]);
+    });
+    for (const genitore of [capo, ...catena]) {
+      const suoi = diChi(genitore).filter((figlio) => catena.includes(figlio));
+      if (!suoi.length) continue;
+      const tutti = [posti[genitore].y, ...suoi.map((figlio) => posti[figlio].y)];
+      const staffa = {
+        x,
+        lato,
+        corsia: piani(genitore) - 1,
+        y1: Math.min(...tutti),
+        y2: Math.max(...tutti),
+        da: genitore,
+        a: suoi
+      };
+      const pesta = (altra) => altra.lato === lato && Math.abs(altra.x - x) < 1 && altra.corsia === staffa.corsia && altra.y1 < staffa.y2 && staffa.y1 < altra.y2;
+      while (staffe.some(pesta)) staffa.corsia++;
+      staffe.push(staffa);
+    }
+  }
+  const altezzeDiTutti = [base.internet.y, ...Object.values(posti).map((p) => p.y)];
+  const su2 = Math.max(0, base.internet.y - Math.min(...altezzeDiTutti));
+  const giu2 = Math.max(
+    0,
+    Math.max(...altezzeDiTutti) + margine - 100,
+    infondo + MARGINE_COL_RAMO - 100
+  );
+  const totale = 100 + su2 + giu2;
+  const alto = giusto(totale / 100);
+  const messo = (p) => ({ x: p.x, y: giusto((p.y + su2) * 100 / totale) });
+  const finali = {};
+  for (const [chiave2, p] of Object.entries(posti)) finali[chiave2] = messo(p);
+  return {
+    folla: base.folla,
+    alto,
+    centro: messo(base.centro),
+    internet: messo(base.internet),
+    posti: finali,
+    staffe: staffe.map((staffa) => ({
+      x: staffa.x,
+      lato: staffa.lato,
+      corsia: staffa.corsia,
+      y1: messo({ x: 0, y: staffa.y1 }).y,
+      y2: messo({ x: 0, y: staffa.y2 }).y,
+      da: { chiave: staffa.da, ...finali[staffa.da] },
+      a: staffa.a.map((chiave2) => ({ chiave: chiave2, ...finali[chiave2] }))
+    }))
+  };
+}
 function nodoDellaStella({
   classe: classe3 = "",
   stato,
   id = "",
+  ramo = "",
   tipo = "",
   disegno: disegno7,
   sopra,
   nome,
+  ip = "",
   detto: detto2,
   posto
 }) {
-  return `<div class="dm-ic-nodo${classe3 ? ` ${classe3}` : ""}" data-ic-stato="${stato}"${id ? ` data-ic-entita="${esc(id)}"` : ""}${tipo ? ` data-ic-tipo="${tipo}"` : ""} style="left:${posto.x}%;top:${posto.y}%">
+  return `<div class="dm-ic-nodo${classe3 ? ` ${classe3}` : ""}" data-ic-stato="${stato}"${id ? ` data-ic-entita="${esc(id)}"` : ""}${ramo ? ` data-ic-ramo="${esc(ramo)}"` : ""}${tipo ? ` data-ic-tipo="${tipo}"` : ""} style="left:${posto.x}%;top:${posto.y}%">
       <span class="dm-ic-cerchio" aria-hidden="true">${disegno7}</span>
       <span class="dm-ic-etichetta">${sopra ? `<small>${esc(sopra)}</small>` : ""}<span class="dm-ic-nome">${esc(
     nome
-  )}</span>${detto2 ? `<i>${esc(detto2)}</i>` : ""}</span>
+  )}</span>${ip ? `<em class="dm-ic-ip">${esc(ip)}</em>` : ""}${detto2 ? `<i>${esc(detto2)}</i>` : ""}</span>
     </div>`;
+}
+function staffaDellaStella(staffa, statoDi6) {
+  const stanga = (nodo4, stato) => `<i class="dm-ic-stanga" data-ic-lato="${staffa.lato}" data-ic-stato="${stato}" style="--xn:${nodo4.x};--dx:${giusto(
+    (staffa.x - nodo4.x) * staffa.lato
+  )};--l:${staffa.corsia};top:${nodo4.y}%"></i>`;
+  return `<i class="dm-ic-tronco" style="--x:${staffa.x};--s:${staffa.lato};--l:${staffa.corsia};top:${staffa.y1}%;height:${giusto(
+    staffa.y2 - staffa.y1
+  )}%"></i>${stanga(staffa.da, "muto")}${staffa.a.map((nodo4) => stanga(nodo4, statoDi6(nodo4.chiave))).join("")}`;
 }
 function raggioDellaStella(da, a, stato) {
   const linea = `x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"`;
@@ -132382,7 +132609,23 @@ function raggioDellaStella(da, a, stato) {
 function stellaMarkup(impostazioni, ponte, breve, states) {
   const statoDi6 = (id) => clean(states?.[id]?.state);
   const nomi = impostazioni.nomi;
-  const posti = postiDellaStella(impostazioni.dispositivi.length);
+  const indirizzi = impostazioni.indirizzi || {};
+  const rami = impostazioni.rami || [];
+  const figli = {};
+  for (const ramo of rami) if (ramo.sotto) (figli[ramo.sotto] ||= []).push(ramo.id);
+  const anello2 = [
+    ...impostazioni.dispositivi,
+    ...rami.filter((ramo) => !ramo.sotto).map((ramo) => ramo.id)
+  ];
+  const conIndirizzi = rami.length > 0 || Object.keys(indirizzi).length > 0;
+  const piano = pianoDellaStella(anello2, figli, conIndirizzi ? MARGINE_COL_RAMO : MARGINE);
+  const fitto = conIndirizzi && anello2.length + 1 >= ANELLO_FITTO ? 1.14 : 1;
+  const posti = {
+    folla: piano.folla,
+    centro: piano.centro,
+    internet: piano.internet,
+    dispositivi: impostazioni.dispositivi.map((id) => piano.posti[id])
+  };
   const modem = statoDelDispositivo2(
     impostazioni.modem,
     clean(ponte?.modem) || statoDi6(impostazioni.modem)
@@ -132410,11 +132653,36 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
         disegno: disegnoDelTipo2(tipo, id, 40),
         sopra: parolaDelTipo4(tipo, id),
         nome: nomeDi14(id, states, nomi),
+        ip: indirizzi[id],
         detto: come.detto,
         posto: posti.dispositivi[i]
       })
     );
   });
+  const comeStaIlRamo = {};
+  for (const ramo of rami) {
+    const posto = piano.posti[ramo.id];
+    if (!posto) continue;
+    const come = statoDelRamo(ramo, states);
+    const tipo = tipoDelRamo(ramo, states);
+    comeStaIlRamo[ramo.id] = come.tipo;
+    if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, come.tipo));
+    nodi2.push(
+      nodoDellaStella({
+        classe: "dm-ic-nodo-ramo",
+        stato: come.tipo,
+        ramo: ramo.id,
+        tipo,
+        disegno: disegnoDelCatalogo(DISEGNO_DEL_TIPO[tipo] || "computer", 40),
+        sopra: parolaDelRamo(tipo),
+        nome: nomeDelRamo(ramo, states),
+        ip: indirizzoDelRamo(ramo, states),
+        detto: come.detto,
+        posto
+      })
+    );
+  }
+  const staffe = piano.staffe.map((staffa) => staffaDellaStella(staffa, (chiave2) => comeStaIlRamo[chiave2] || "muto")).join("");
   nodi2.push(
     nodoDellaStella({
       classe: "dm-ic-nodo-modem",
@@ -132424,14 +132692,18 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
       disegno: disegnoDelCatalogo("modem", 52),
       sopra: t("Modem", "Modem"),
       nome: nomeDi14(impostazioni.modem, states, nomi),
+      ip: indirizzi[impostazioni.modem],
       detto: modem.detto,
       posto: posti.centro
     })
   );
-  return `<div class="dm-ic-stella" data-ic-folla="${posti.folla}">
+  return `<div class="dm-ic-stella" data-ic-folla="${posti.folla}" style="--alto:${giusto(
+    piano.alto * fitto
+  )}">
       <svg class="dm-ic-raggi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${raggi.join(
     ""
   )}</svg>
+      ${staffe ? `<div class="dm-ic-staffe" aria-hidden="true">${staffe}</div>` : ""}
       ${nodi2.join("")}
     </div>`;
 }
@@ -132544,7 +132816,7 @@ function campoDelNome(attributo3, valore3, etichetta3) {
     t("Nome da mostrare (es. Router)", "Name to show (e.g. Router)")
   )}" aria-label="${esc(etichetta3)}" autocomplete="off">`;
 }
-function sceltaDelTipo(attuale = "") {
+function sceltaDelTipo(attuale = "", attributo3 = "data-ic-tipo") {
   const voci3 = [
     ["", t("Tipo automatico", "Automatic type")],
     ...TIPI_DI_DISPOSITIVO2.map((tipo) => [
@@ -132552,24 +132824,66 @@ function sceltaDelTipo(attuale = "") {
       tipo === "altro" ? t("Altro", "Other") : parolaDelTipo4(tipo)
     ])
   ];
-  return `<select class="ed-input dm-ic-tipo-in" data-ic-tipo aria-label="${esc(
+  return `<select class="ed-input dm-ic-tipo-in" ${attributo3} aria-label="${esc(
     t("Tipo di dispositivo", "Device type")
   )}">${voci3.map(
     ([valore3, parola2]) => `<option value="${valore3}"${valore3 === attuale ? " selected" : ""}>${esc(parola2)}</option>`
   ).join("")}</select>`;
 }
+function campoDellIndirizzo(attributo3, valore3) {
+  return `<input type="text" class="ed-input mono dm-ic-ip-in" ${attributo3} value="${esc(
+    valore3
+  )}" maxlength="45" placeholder="${esc(
+    t("Indirizzo IP (facoltativo)", "IP address (optional)")
+  )}" aria-label="${esc(t("Indirizzo IP", "IP address"))}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+}
 var campiAltri = 0;
-function rigaDelDispositivo2(valore3 = "", nome = "", tipo = "") {
+function rigaDelDispositivo2(valore3 = "", nome = "", tipo = "", ip = "") {
   const id = `dm-ic-altro-${campiAltri++}`;
   return `<div class="dm-ic-voce dm-ic-altro" data-ic-altro><div class="dm-ic-voce-testa">${campoDelNome(
     "data-ic-nome",
     nome,
     t("Nome del dispositivo", "Device name")
-  )}${sceltaDelTipo(tipo)}</div><span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
+  )}${sceltaDelTipo(tipo)}${campoDellIndirizzo("data-ic-ip", ip)}</div><span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
     " "
   )}" value="${esc(valore3)}" placeholder="switch.presa_router" aria-label="${esc(
     t("Dispositivo da riavviare", "Device to restart")
   )}" autocomplete="off" spellcheck="false"></span></div>`;
+}
+function collegamentiDi(impostazioni, states = allStates()) {
+  const voci3 = [["", clean(impostazioni.nomi?.[impostazioni.modem]) || t("Modem", "Modem")]];
+  for (const id of impostazioni.dispositivi)
+    voci3.push([id, nomeDi14(id, states, impostazioni.nomi)]);
+  for (const ramo of impostazioni.rami || []) voci3.push([ramo.id, nomeDelRamo(ramo, states)]);
+  return voci3;
+}
+function vociDelCollegamento(voci3, attuale, io) {
+  return voci3.filter(([valore3]) => valore3 !== io).map(([valore3, nome]) => {
+    const detto2 = t(`Collegato a ${nome}`, `Connected to ${nome}`);
+    return `<option value="${esc(valore3)}"${valore3 === attuale ? " selected" : ""}>${esc(detto2)}</option>`;
+  }).join("");
+}
+var campiRami = 0;
+function rigaDelRamo(ramo, voci3) {
+  const campo7 = `dm-ic-ramo-${campiRami++}`;
+  return `<div class="dm-ic-voce dm-ic-ramo" data-ic-ramo="${esc(ramo.id)}"><div class="dm-ic-voce-testa">${campoDelNome(
+    "data-ic-ramo-nome",
+    ramo.nome || "",
+    t("Nome della diramazione", "Branch name")
+  )}${sceltaDelTipo(ramo.tipo || "", "data-ic-ramo-tipo")}<select class="ed-input dm-ic-sotto-in" data-ic-ramo-sotto aria-label="${esc(
+    t("Collegato a", "Connected to")
+  )}">${vociDelCollegamento(voci3, ramo.sotto || "", ramo.id)}</select>${campoDellIndirizzo(
+    "data-ic-ramo-ip",
+    ramo.ip || ""
+  )}</div><small class="dm-ic-voce-nota">${esc(
+    t("Entità che dice se è connesso", "Entity that tells whether it is connected")
+  )}</small><span class="ed-form-row"><input id="${campo7}" class="ed-input mono" data-ic-ramo-entita data-entity-input="true" data-domain="${DOMINI_DELLA_CONNESSIONE.join(
+    " "
+  )}" value="${esc(ramo.entita || "")}" placeholder="binary_sensor.ap_soggiorno" aria-label="${esc(
+    t("Entità che dice se è connesso", "Entity that tells whether it is connected")
+  )}" autocomplete="off" spellcheck="false"></span><button type="button" class="ed-btn-add dm-ic-via" data-ic-ramo-via>✕ ${esc(
+    t("Togli", "Drop")
+  )}</button></div>`;
 }
 function sensoreMarkup() {
   const sensore2 = ilSensore();
@@ -132611,11 +132925,14 @@ function schedaMarkup14(impostazioni) {
     <div class="dm-ic-campo" role="group" aria-label="${esc(
     t("Presa del modem", "Modem plug")
   )}"><span>${esc(t("Presa del modem", "Modem plug"))}</span>
-      <div class="dm-ic-voce">${campoDelNome(
+      <div class="dm-ic-voce"><div class="dm-ic-voce-testa">${campoDelNome(
     "data-ic-nome-modem",
     impostazioni.nomi[impostazioni.modem] || "",
     t("Nome del modem", "Modem name")
-  )}<span class="ed-form-row"><input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
+  )}${campoDellIndirizzo(
+    "data-ic-ip-modem",
+    impostazioni.indirizzi?.[impostazioni.modem] || ""
+  )}</div><span class="ed-form-row"><input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
     impostazioni.modem
   )}" placeholder="switch.presa_modem" aria-label="${esc(
     t("Presa del modem", "Modem plug")
@@ -132631,7 +132948,12 @@ function schedaMarkup14(impostazioni) {
     t("Altri dispositivi da riavviare", "Other devices to restart")
   )}"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
       <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi.map(
-    (id) => rigaDelDispositivo2(id, impostazioni.nomi[id] || "", impostazioni.tipi[id] || "")
+    (id) => rigaDelDispositivo2(
+      id,
+      impostazioni.nomi[id] || "",
+      impostazioni.tipi[id] || "",
+      impostazioni.indirizzi?.[id] || ""
+    )
   ).join("")}</div>
       <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-piu>＋ ${esc(
     t("Aggiungi dispositivo", "Add device")
@@ -132640,6 +132962,20 @@ function schedaMarkup14(impostazioni) {
     t(
       "Prese (switch.…) che si spengono e riaccendono col modem, e pulsanti (button.…) che si premono: router, ripetitori, NAS. Non mettere la presa del Mini PC: è lui che riaccende tutto.",
       "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on."
+    )
+  )}</small>
+    </div>
+    <div class="dm-ic-campo" role="group" aria-label="${esc(
+    t("Diramazioni della rete", "Network branches")
+  )}"><span>${esc(t("Diramazioni della rete", "Network branches"))}</span>
+      <div class="dm-ic-altri" data-ic-rami>${(impostazioni.rami || []).map((ramo) => rigaDelRamo(ramo, collegamentiDi(impostazioni))).join("")}</div>
+      <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-ramo-piu>＋ ${esc(
+    t("Aggiungi diramazione", "Add branch")
+  )}</button>
+      <small>${esc(
+    t(
+      "Quello che sta dietro a uno switch o al modem: access point, ripetitori, NAS. La casa non li riavvia, li mostra nella stella col loro indirizzo. Per sapere se sono connessi scegli l'entità che lo dice: l'integrazione Ping di Home Assistant ne crea una per ogni indirizzo.",
+      "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address."
     )
   )}</small>
     </div>
@@ -132719,6 +133055,30 @@ function tipiScritti(blocco2) {
   }
   return tipi;
 }
+function indirizziScritti(blocco2, modem) {
+  const indirizzi = {};
+  const delModem = clean(blocco2.querySelector("[data-ic-ip-modem]")?.value);
+  if (modem && delModem) indirizzi[modem] = delModem;
+  for (const campo7 of blocco2.querySelectorAll("[data-ic-dispositivo]")) {
+    const id = clean(campo7.value);
+    const ip = clean(campo7.closest?.("[data-ic-altro]")?.querySelector?.("[data-ic-ip]")?.value);
+    if (id && ip && !indirizzi[id]) indirizzi[id] = ip;
+  }
+  return indirizzi;
+}
+function ramiScritti(blocco2) {
+  return [...blocco2.querySelectorAll("[data-ic-ramo]")].map((riga3) => {
+    const scritto3 = (campo7) => clean(riga3.querySelector?.(`[data-ic-ramo-${campo7}]`)?.value);
+    return {
+      id: clean(riga3.getAttribute?.("data-ic-ramo")),
+      nome: scritto3("nome"),
+      tipo: scritto3("tipo"),
+      sotto: scritto3("sotto"),
+      entita: scritto3("entita"),
+      ip: scritto3("ip")
+    };
+  });
+}
 function impostazioniDellaScheda(blocco2) {
   const modem = clean(blocco2.querySelector("[data-ic-modem]")?.value);
   const attiva2 = Boolean(blocco2.querySelector("[data-ic-attiva]")?.checked);
@@ -132745,6 +133105,18 @@ function impostazioniDellaScheda(blocco2) {
         `“${strano}” is neither a plug nor a button: switch.… or button.… are needed.`
       )
     };
+  const indirizzi = indirizziScritti(blocco2, modem);
+  const rami = ramiScritti(blocco2);
+  const storto = [...Object.values(indirizzi), ...rami.map((ramo) => ramo.ip)].find(
+    (ip) => ip && !buonIndirizzo(ip)
+  );
+  if (storto)
+    return {
+      errore: t(
+        `«${storto}» non sembra un indirizzo IP.`,
+        `“${storto}” does not look like an IP address.`
+      )
+    };
   const numero49 = (nome) => Number(blocco2.querySelector(`[data-ic-${nome}]`)?.value);
   return {
     impostazioni: impostazioniPulite3({
@@ -132753,6 +133125,8 @@ function impostazioniDellaScheda(blocco2) {
       dispositivi,
       nomi: nomiScritti(blocco2, modem),
       tipi: tipiScritti(blocco2),
+      indirizzi,
+      rami,
       attesa: numero49("attesa"),
       spento: numero49("spento"),
       prova: numero49("prova"),
@@ -132771,6 +133145,18 @@ function onClick61(event) {
   if (event.target.closest("[data-ic-piu]")) {
     event.preventDefault();
     aggiungiUnDispositivo(blocco2);
+    return;
+  }
+  if (event.target.closest("[data-ic-ramo-piu]")) {
+    event.preventDefault();
+    aggiungiUnRamo(blocco2);
+    return;
+  }
+  const via = event.target.closest("[data-ic-ramo-via]");
+  if (via) {
+    event.preventDefault();
+    via.closest("[data-ic-ramo]")?.remove();
+    aggiornaICollegamenti(blocco2);
     return;
   }
   if (!event.target.closest("[data-ic-salva]")) return;
@@ -132806,6 +133192,51 @@ function aggiungiUnDispositivo(blocco2) {
   }
   if (campo7) root.wzPickEntity?.(campo7);
 }
+function collegamentiScritti(blocco2) {
+  const states = allStates();
+  const modem = clean(blocco2.querySelector("[data-ic-modem]")?.value);
+  const nomi = nomiScritti(blocco2, modem);
+  return collegamentiDi(
+    { modem, nomi, dispositivi: dispositiviScritti(blocco2), rami: ramiScritti(blocco2) },
+    states
+  );
+}
+function aggiornaICollegamenti(blocco2) {
+  const voci3 = collegamentiScritti(blocco2);
+  for (const riga3 of blocco2.querySelectorAll("[data-ic-ramo]")) {
+    const tendina4 = riga3.querySelector("[data-ic-ramo-sotto]");
+    if (!tendina4) continue;
+    const io = riga3.getAttribute("data-ic-ramo");
+    const scelto = voci3.some(([valore3]) => valore3 === tendina4.value && valore3 !== io) ? tendina4.value : "";
+    const markup7 = vociDelCollegamento(voci3, scelto, io);
+    if (tendina4.innerHTML !== markup7) tendina4.innerHTML = markup7;
+    tendina4.value = scelto;
+  }
+}
+function aggiungiUnRamo(blocco2) {
+  const elenco11 = blocco2.querySelector("[data-ic-rami]");
+  if (!elenco11) return;
+  const errore = blocco2.querySelector("[data-ic-error]");
+  const righe5 = [...elenco11.querySelectorAll("[data-ic-ramo]")];
+  if (righe5.length >= RAMI_MAX) {
+    if (errore)
+      errore.textContent = t(
+        `Al massimo ${RAMI_MAX} diramazioni.`,
+        `At most ${RAMI_MAX} branches.`
+      );
+    return;
+  }
+  const presi = new Set(righe5.map((riga3) => riga3.getAttribute("data-ic-ramo")));
+  let n = 1;
+  while (presi.has(`ramo_${n}`)) n++;
+  elenco11.insertAdjacentHTML(
+    "beforeend",
+    rigaDelRamo({ id: `ramo_${n}` }, collegamentiScritti(blocco2))
+  );
+  vestiICampi(blocco2);
+  aggiornaICollegamenti(blocco2);
+  elenco11.lastElementChild?.querySelector("[data-ic-ramo-nome]")?.focus?.();
+}
 function riordinaIDispositivi(campo7, blocco2) {
   const scelto = clean(campo7.value);
   const riga3 = campo7.closest("[data-ic-altro]");
@@ -132821,6 +133252,7 @@ function onCambio8(event) {
   if (!blocco2 || !blocco2.contains(event.target)) return;
   const dispositivo3 = event.target.closest?.("[data-ic-dispositivo]");
   if (dispositivo3) riordinaIDispositivi(dispositivo3, blocco2);
+  if (!event.target.closest?.("[data-ic-ramo-sotto]")) aggiornaICollegamenti(blocco2);
   const casella7 = event.target.closest?.("[data-ic-attiva]");
   if (!casella7) return;
   const { impostazioni, errore: detto2 } = impostazioniDellaScheda(blocco2);
@@ -132895,8 +133327,9 @@ function css14() {
 
     /* La stella: il modem al centro, internet in cima, i dispositivi intorno.
      * I posti sono in centesimi del riquadro, uguali per i nodi e per i raggi. */
-    ${P13} .dm-ic-stella{--d:58px;position:relative;width:100%;max-width:620px;height:460px;margin:0 auto;min-width:0}
-    ${P13} .dm-ic-stella[data-ic-folla="true"]{height:560px}
+    ${P13} .dm-ic-stella{--d:58px;--w:112px;--h:460px;position:relative;width:100%;max-width:620px;
+      height:calc(var(--h) * var(--alto,1));margin:0 auto;min-width:0}
+    ${P13} .dm-ic-stella[data-ic-folla="true"]{--h:560px}
     ${P13} .dm-ic-raggi{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
     ${P13} .dm-ic-raggio,${P13} .dm-ic-scia{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
     ${P13} .dm-ic-raggio{--c:#94a3b8;stroke:color-mix(in srgb,var(--c) 34%,transparent);stroke-width:3}
@@ -132907,7 +133340,31 @@ function css14() {
     ${P13} .dm-ic-scia{stroke:#16a34a;stroke-width:4;stroke-dasharray:.1 16;animation:dm-ic-corre 1.1s linear infinite}
     @keyframes dm-ic-corre{from{stroke-dashoffset:0}to{stroke-dashoffset:-16.1}}
     @media (prefers-reduced-motion:reduce){${P13} .dm-ic-scia{animation:none}}
-    ${P13} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:112px;
+    /* Le staffe delle diramazioni: un tronco sul lato esterno della colonna e
+     * una stanga per ogni nodo. Le altezze sono centesimi come i nodi; di
+     * lato si scostano di mezza larghezza del nodo, che cambia con lo schermo. */
+    ${P13} .dm-ic-staffe{position:absolute;inset:0;pointer-events:none}
+    ${P13} .dm-ic-tronco,${P13} .dm-ic-stanga{--c:#94a3b8;position:absolute;display:block;border-radius:2px;
+      background:color-mix(in srgb,var(--c) 42%,transparent)}
+    ${P13} .dm-ic-tronco{width:3px;
+      left:calc(var(--x) * 1% + var(--s) * (var(--w) / 2 + 2px + var(--l) * 6px) - 1.5px)}
+    ${P13} .dm-ic-stanga{height:3px;margin-top:-1.5px;
+      width:calc(var(--dx) * 1% + var(--w) / 2 + 2px + var(--l) * 6px - var(--d) / 2 + 1.5px)}
+    ${P13} .dm-ic-stanga[data-ic-lato="1"]{left:calc(var(--xn) * 1% + var(--d) / 2)}
+    ${P13} .dm-ic-stanga[data-ic-lato="-1"]{right:calc((100 - var(--xn)) * 1% + var(--d) / 2)}
+    ${P13} .dm-ic-stanga[data-ic-stato="su"]{--c:#16a34a}
+    ${P13} .dm-ic-stanga[data-ic-stato="giu"]{--c:#dc2626}
+    ${P13} .dm-ic-stanga[data-ic-stato="assente"]{--c:#d97706}
+    ${P13} .dm-ic-stanga:is([data-ic-stato="giu"],[data-ic-stato="assente"]){
+      background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent) 0 4px,transparent 4px 9px)}
+    /* Dove la rete passa corrono i puntini, come sui raggi. */
+    ${P13} .dm-ic-stanga[data-ic-stato="su"]::after{content:"";position:absolute;inset:-1px 0;
+      background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 0 50%/16px 5px repeat-x;
+      animation:dm-ic-scorre 1.1s linear infinite}
+    ${P13} .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="-1"]::after{animation-direction:reverse}
+    @keyframes dm-ic-scorre{from{background-position-x:16px}to{background-position-x:0}}
+    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-stanga::after{animation:none}}
+    ${P13} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:var(--w);
       transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
     ${P13} .dm-ic-nodo[data-ic-stato="su"]{--c:#16a34a}
     ${P13} .dm-ic-nodo[data-ic-stato="giu"]{--c:#dc2626}
@@ -132924,6 +133381,9 @@ function css14() {
     ${P13} .dm-ic-etichetta small{font-size:9px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;line-height:1.3;color:var(--text-dim,#64748b)}
     ${P13} .dm-ic-nome{font-size:12.5px;font-weight:800;line-height:1.2;color:var(--text,#0f172a);overflow-wrap:anywhere;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    /* L'indirizzo: cifre tutte larghe uguali, su una riga sola. */
+    ${P13} .dm-ic-ip{font-style:normal;font-size:10px;font-weight:750;line-height:1.35;letter-spacing:0;white-space:nowrap;
+      max-width:100%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--text-dim,#64748b)}
     /* Lo stato, scritto: il colore da solo non lo legge chi non lo distingue. */
     ${P13} .dm-ic-etichetta i{font-style:normal;font-size:10.5px;font-weight:850;line-height:1.35;white-space:nowrap;
       color:color-mix(in srgb,var(--c) 82%,var(--text,#0f172a))}
@@ -132932,9 +133392,9 @@ function css14() {
     ${P13} .dm-ic-nodo-internet{--d:62px}
     /* Sul computer c'e' posto: cerchi e scritte piu' grandi. */
     @media (min-width:900px){
-      ${P13} .dm-ic-stella{--d:70px;max-width:760px;height:540px}
-      ${P13} .dm-ic-stella[data-ic-folla="true"]{height:640px}
-      ${P13} .dm-ic-nodo{width:140px}
+      ${P13} .dm-ic-stella{--d:70px;--w:140px;--h:540px;max-width:760px}
+      ${P13} .dm-ic-stella[data-ic-folla="true"]{--h:640px}
+      ${P13} .dm-ic-ip{font-size:11px}
       ${P13} .dm-ic-nodo-modem{--d:104px;width:160px}
       ${P13} .dm-ic-nodo-internet{--d:76px}
       ${P13} .dm-ic-etichetta small{font-size:10px}
@@ -132943,9 +133403,8 @@ function css14() {
       ${P13} .dm-ic-etichetta i{font-size:12px}
     }
     @media (max-width:520px){
-      ${P13} .dm-ic-stella{--d:52px;height:440px}
-      ${P13} .dm-ic-stella[data-ic-folla="true"]{height:540px}
-      ${P13} .dm-ic-nodo{width:96px}
+      ${P13} .dm-ic-stella{--d:52px;--w:96px;--h:440px}
+      ${P13} .dm-ic-stella[data-ic-folla="true"]{--h:540px}
       ${P13} .dm-ic-nodo-modem{--d:74px;width:116px}
       ${P13} .dm-ic-nodo-internet{--d:56px}
     }
@@ -132993,6 +133452,9 @@ function css14() {
     #ed-body .dm-ic-altri{display:grid;gap:8px;min-width:0}
     #ed-body .dm-ic-altri:empty{display:none}
     #ed-body .dm-ic-aggiungi{justify-self:start;width:auto;margin:0;min-height:44px;padding:0 16px}
+    #ed-body .dm-ic-voce .dm-ic-ip-in{min-width:0;min-height:44px}
+    #ed-body .dm-ic-voce-nota{margin:2px 4px -2px;font-size:11px;font-weight:750;color:var(--text-dim,#64748b)}
+    #ed-body .dm-ic-via{justify-self:end;width:auto;margin:0;min-height:40px;padding:0 14px}
   `;
 }
 
@@ -138146,7 +138608,7 @@ function candidato(seg, posizioni, cuore, cuore0, cuore1, vanoMin, vanoMax) {
 }
 
 // src/core/pianta-da-foto.js
-var PASSO2 = 0.03;
+var PASSO3 = 0.03;
 function stimaInclinazione(im) {
   const { width: w, height: h } = im, k = Math.max(1, Math.round(Math.max(w, h) / 500));
   const ink = inchiostro(im), pts = [];
@@ -138618,7 +139080,7 @@ function pezziDi3(g, W2, H4) {
   return { id, pezzi: pezzi2 };
 }
 function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: disegno7 = false } = {}) {
-  const lato = PASSO2 / mpp, W2 = Math.max(1, Math.floor(w / lato)), H4 = Math.max(1, Math.floor(h / lato)), riga3 = new Uint8Array(W2 * H4);
+  const lato = PASSO3 / mpp, W2 = Math.max(1, Math.floor(w / lato)), H4 = Math.max(1, Math.floor(h / lato)), riga3 = new Uint8Array(W2 * H4);
   for (let cy = 0; cy < H4; cy++)
     for (let cx = 0; cx < W2; cx++) {
       const x0 = Math.floor(cx * lato), y0 = Math.floor(cy * lato), x1 = Math.max(x0 + 1, Math.floor((cx + 1) * lato)), y1 = Math.max(y0 + 1, Math.floor((cy + 1) * lato));
@@ -138671,12 +139133,12 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
       if (j >= 0 && j < W2 * H4) semina(j);
   }
   for (let i = 0; i < W2 * H4; i++) if (fondo[i]) riga3[i] = 0;
-  const r = Math.max(1, Math.round(0.2 / PASSO2));
+  const r = Math.max(1, Math.round(0.2 / PASSO3));
   const chiusaProvvisoria = stringi(allarga(riga3, W2, H4, r), W2, H4, r);
   const { vere, piastrelle, segnaScale } = (() => {
     const { corsaO: corsaO2, corsaV: corsaV2 } = corseDelleRighe(riga3, W2, H4);
     const scale = trovaLeScale(chiusaProvvisoria, corsaO2, corsaV2, W2, H4);
-    const lunga = Math.round(0.5 / PASSO2);
+    const lunga = Math.round(0.5 / PASSO3);
     for (const s of scale.vere) {
       const diTraverso2 = s.oriz ? corsaO2 : corsaV2;
       const sullOrlo = (x, y) => s.oriz ? y <= s.y0 + 2 || y >= s.y1 - 2 : x <= s.x0 + 2 || x >= s.x1 - 2;
@@ -138689,7 +139151,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
     return scale;
   })();
   for (let i = 0; i < W2 * H4; i++) if (segnaScale[i]) riga3[i] = 0;
-  const archi = disegno7 || vetri ? { archi: [] } : archiDellePorte(riga3, chiusaProvvisoria, W2, H4, PASSO2);
+  const archi = disegno7 || vetri ? { archi: [] } : archiDellePorte(riga3, chiusaProvvisoria, W2, H4, PASSO3);
   if (archi.celle) {
     for (let i = 0; i < W2 * H4; i++) if (archi.celle[i]) riga3[i] = 0;
   }
@@ -138724,7 +139186,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
       y = e;
     }
   }
-  const corsaMuro = Math.round(0.45 / PASSO2), pezzoMuro = Math.round(0.7 / PASSO2);
+  const corsaMuro = Math.round(0.45 / PASSO3), pezzoMuro = Math.round(0.7 / PASSO3);
   const sostegno = new Uint8Array(W2 * H4);
   const tracce = pezziDi3(riga3, W2, H4);
   {
@@ -138747,7 +139209,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
     return n / p.celle.length;
   };
   const { pezzi: pezzi2 } = pezziDi3(spessi, W2, H4);
-  const muro = new Uint8Array(W2 * H4), minimo = 0.4 / PASSO2, metro = 1 / PASSO2;
+  const muro = new Uint8Array(W2 * H4), minimo = 0.4 / PASSO3, metro = 1 / PASSO3;
   const grande = (p) => p.x1 - p.x0 + 1 >= W2 * 0.85 || p.y1 - p.y0 + 1 >= H4 * 0.85;
   const qualcosaDentro = (p) => pezzi2.some(
     (q) => q !== p && Math.max(q.x1 - q.x0, q.y1 - q.y0) + 1 >= metro && q.x0 > p.x0 && q.x1 < p.x1 && q.y0 > p.y0 && q.y1 < p.y1
@@ -138776,7 +139238,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
         });
       const tenuti = new Uint8Array(rete.pezzi.length);
       tenuti[maggiore] = 1;
-      const porta = Math.round(1.3 / PASSO2);
+      const porta = Math.round(1.3 / PASSO3);
       const unito3 = new Uint8Array(W2 * H4);
       for (let i = 0; i < W2 * H4; i++) unito3[i] = riga3[i] || celleVetri[i] ? 1 : 0;
       const legami = pezziDi3(unito3, W2, H4);
@@ -138848,7 +139310,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
         }
         return false;
       };
-      const tre2 = Math.round(3 / PASSO2);
+      const tre2 = Math.round(3 / PASSO3);
       rete.pezzi.forEach((p, k) => {
         const corto = Math.max(p.x1 - p.x0, p.y1 - p.y0) + 1 < tre2;
         if (!tenuti[k] || k !== maggiore && corto && !appoggio[k] && !inFila(p))
@@ -138856,7 +139318,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
       });
     }
   }
-  const spessoreMax = Math.round(0.7 / PASSO2), vanoMin = Math.round(0.4 / PASSO2), vanoMax = Math.round(3.2 / PASSO2);
+  const spessoreMax = Math.round(0.7 / PASSO3), vanoMin = Math.round(0.4 / PASSO3), vanoMax = Math.round(3.2 / PASSO3);
   const tO = new Int32Array(W2 * H4), tV = new Int32Array(W2 * H4);
   for (let y = 0; y < H4; y++) {
     let x = 0;
@@ -138930,13 +139392,13 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
   }
   for (let i = 0; i < W2 * H4; i++) if (vetro[i]) muro[i] = 0;
   if (!vetri) {
-    const { vetro: trovate, finestre } = finestreNeiMuri(riga3, muro, W2, H4, PASSO2);
+    const { vetro: trovate, finestre } = finestreNeiMuri(riga3, muro, W2, H4, PASSO3);
     for (let i = 0; i < W2 * H4; i++)
       if (trovate[i] && muro[i]) {
         vetro[i] = 1;
         muro[i] = 0;
       }
-    const poco = Math.round(0.2 / PASSO2);
+    const poco = Math.round(0.2 / PASSO3);
     for (const f of finestre) {
       const lungo = f.oriz ? [f.x0, f.x1] : [f.y0, f.y1], capi = f.oriz ? [f.y0, f.y1] : [f.x0, f.x1];
       for (let p = lungo[0]; p <= lungo[1]; p++)
@@ -138965,7 +139427,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
   for (let i = 0; i < W2 * H4; i++) if (riga3[i] && !muro[i]) resto[i] = 1;
   const { corsaO: rO, corsaV: rV } = corseDritte(resto, W2, H4);
   const dritta = (p) => {
-    const corsa = Math.round(0.24 / PASSO2);
+    const corsa = Math.round(0.24 / PASSO3);
     let n = 0;
     for (const c of p.celle) if (rO[c] >= corsa || rV[c] >= corsa) n++;
     return n >= p.celle.length * 0.8;
@@ -138990,7 +139452,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
         vetro[c] = 1;
       }
   }
-  const varco = Math.round(1.3 / PASSO2), tratto = Math.round(0.2 / PASSO2);
+  const varco = Math.round(1.3 / PASSO3), tratto = Math.round(0.2 / PASSO3);
   const soglie = new Uint8Array(W2 * H4);
   const dritto = (i, passo) => {
     for (let k = 0; k < tratto; k++) {
@@ -139026,12 +139488,12 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
     if (stessoMuro2(a, b, passo, largo2)) return true;
     return fine(a, -passo, largo2) && corre(b, passo, 2) >= 2 && diTraverso(b, a, largo2) || fine(b, passo, largo2) && corre(a, -passo, 2) >= 2 && diTraverso(a, b, largo2);
   };
-  const varcoLargo = Math.round(4 / PASSO2);
+  const varcoLargo = Math.round(4 / PASSO3);
   const segnato = allarga(
     celleVetri.map((v, i) => v || cellePorte[i] ? 1 : 0),
     W2,
     H4,
-    Math.max(1, Math.round(0.2 / PASSO2))
+    Math.max(1, Math.round(0.2 / PASSO3))
   );
   const fino = (i, passo, k) => {
     for (let q = 0; q < k; q++) if (segnato[i + passo * q]) return true;
@@ -139063,7 +139525,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
       for (let x = Math.max(0, a.apertura.x0); x <= Math.min(W2 - 1, a.apertura.x1); x++)
         if (!muro[y * W2 + x]) soglie[y * W2 + x] = 1;
   if (vere.length) {
-    const vicino2 = allarga(segnaScale, W2, H4, Math.round(0.3 / PASSO2));
+    const vicino2 = allarga(segnaScale, W2, H4, Math.round(0.3 / PASSO3));
     for (let i = 0; i < W2 * H4; i++) if (vicino2[i]) soglie[i] = 0;
   }
   for (let i = 0; i < W2 * H4; i++) if (soglie[i]) barriera[i] = 1;
@@ -139077,7 +139539,7 @@ function grigliaDeiMuri(ink, w, h, mpp, { vetri = null, porte = null, disegno: d
     }
   let fuoriCasa = null;
   if (!disegno7 && !vetri) {
-    const spessoMin = Math.round(0.2 / PASSO2);
+    const spessoMin = Math.round(0.2 / PASSO3);
     fuoriCasa = new Uint8Array(W2 * H4);
     const chiuso = (i) => muro[i] && Math.min(tO[i], tV[i]) >= spessoMin || vetroDelVano[i] || soglie[i];
     const pila = [];
@@ -139136,7 +139598,7 @@ function grigliaDallaFoto(im, mpp, { vetri = null, porte = null, disegno: disegn
   return np >= stanze3(righe5) * 0.75 ? aPieni : righe5;
 }
 function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, soglie: chiuse = null } = {}) {
-  const lato = PASSO2 / mpp, W2 = Math.max(1, Math.floor(w / lato)), H4 = Math.max(1, Math.floor(h / lato)), N = W2 * H4;
+  const lato = PASSO3 / mpp, W2 = Math.max(1, Math.floor(w / lato)), H4 = Math.max(1, Math.floor(h / lato)), N = W2 * H4;
   const celleDi = (px, quota2) => {
     const celle = new Uint8Array(N);
     for (let cy = 0; cy < H4; cy++)
@@ -139155,7 +139617,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
   let muro = celleDi(ink, 0.5);
   muro = stringi(allarga(muro, W2, H4, 1), W2, H4, 1);
   {
-    const { pezzi: pezzi2 } = pezziDi3(muro, W2, H4), corto = 1.5 / PASSO2, lontano = Math.round(3.2 / PASSO2);
+    const { pezzi: pezzi2 } = pezziDi3(muro, W2, H4), corto = 1.5 / PASSO3, lontano = Math.round(3.2 / PASSO3);
     for (const p of pezzi2) {
       const lw = p.x1 - p.x0 + 1, lh = p.y1 - p.y0 + 1;
       if (Math.max(lw, lh) >= corto) continue;
@@ -139218,7 +139680,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
         let n = 1;
         for (let j = i - passo; j >= 0 && muro[j] && n < 40; j -= passo) n++;
         for (let j = i + passo; j < N && muro[j] && n < 40; j += passo) n++;
-        if (n <= Math.round(0.7 / PASSO2)) accanto = Math.max(accanto, n);
+        if (n <= Math.round(0.7 / PASSO3)) accanto = Math.max(accanto, n);
       }
     return accanto > banda + 1;
   };
@@ -139226,7 +139688,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
   {
     const scuro = new Uint8Array(N);
     for (let i = 0; i < N; i++) scuro[i] = muro[i] || riga3[i] ? 1 : 0;
-    const lunga = Math.round(0.9 / PASSO2), sMin = 3, sMax = Math.round(0.21 / PASSO2);
+    const lunga = Math.round(0.9 / PASSO3), sMin = 3, sMax = Math.round(0.21 / PASSO3);
     for (const oriz of [true, false]) {
       const n = oriz ? H4 : W2, m = oriz ? W2 : H4, at = oriz ? (a, b) => a * W2 + b : (a, b) => b * W2 + a;
       const run2 = new Int32Array(N);
@@ -139258,7 +139720,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
       }
     }
     for (let i = 0; i < N; i++) if (muro[i]) pieno[i] = 0;
-    const oltre = Math.round(0.5 / PASSO2);
+    const oltre = Math.round(0.5 / PASSO3);
     for (const p of pezziDi3(pieno, W2, H4).pezzi) {
       const oriz = p.x1 - p.x0 >= p.y1 - p.y0, x0 = Math.max(0, p.x0 - (oriz ? oltre : 0)), x1 = Math.min(W2 - 1, p.x1 + (oriz ? oltre : 0)), y0 = Math.max(0, p.y0 - (oriz ? 0 : oltre)), y1 = Math.min(H4 - 1, p.y1 + (oriz ? 0 : oltre));
       let m = 0, a = 0;
@@ -139273,7 +139735,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
   }
   const { corsaO, corsaV } = corseDelleRighe(riga3, W2, H4);
   const tramezzo = new Uint8Array(N);
-  const lungaT = Math.round(0.9 / PASSO2), dMin = 2, dMax = Math.round(0.4 / PASSO2);
+  const lungaT = Math.round(0.9 / PASSO3), dMin = 2, dMax = Math.round(0.4 / PASSO3);
   const cercaDoppie = (oriz) => {
     const c = oriz ? corsaO : corsaV, passo = oriz ? W2 : 1;
     for (let i = 0; i < N; i++) {
@@ -139307,11 +139769,11 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
   const { vere, piastrelle, segnaScale } = trovaLeScale(muro, corsaO, corsaV, W2, H4);
   for (let i = 0; i < N; i++) if ((tramezzo[i] || pieno[i]) && !segnaScale[i]) muro[i] = 1;
   {
-    const { pezzi: pezzi2 } = pezziDi3(muro, W2, H4), minimo = 0.8 / PASSO2;
+    const { pezzi: pezzi2 } = pezziDi3(muro, W2, H4), minimo = 0.8 / PASSO3;
     for (const p of pezzi2)
       if (Math.max(p.x1 - p.x0, p.y1 - p.y0) + 1 < minimo || p.x0 === 0 || p.y0 === 0 || p.x1 === W2 - 1 || p.y1 === H4 - 1)
         for (const c of p.celle) muro[c] = 0;
-    const unita3 = pezziDi3(allarga(muro, W2, H4, Math.round(0.8 / PASSO2)), W2, H4);
+    const unita3 = pezziDi3(allarga(muro, W2, H4, Math.round(0.8 / PASSO3)), W2, H4);
     if (unita3.pezzi.length > 1) {
       let k = 0;
       unita3.pezzi.forEach((p, i) => {
@@ -139321,7 +139783,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
     }
   }
   const vetro = new Uint8Array(N), soglie = new Uint8Array(N);
-  const spessoreMax = Math.round(0.7 / PASSO2), varco = Math.round(1.3 / PASSO2), varcoLargo = Math.round(4 / PASSO2), vetroMax = Math.round(3 / PASSO2), varcoUnLato = Math.round(1 / PASSO2), mezzo = Math.round(0.5 / PASSO2), tratto = Math.round(0.2 / PASSO2), mezzoMuro = Math.round(0.35 / PASSO2);
+  const spessoreMax = Math.round(0.7 / PASSO3), varco = Math.round(1.3 / PASSO3), varcoLargo = Math.round(4 / PASSO3), vetroMax = Math.round(3 / PASSO3), varcoUnLato = Math.round(1 / PASSO3), mezzo = Math.round(0.5 / PASSO3), tratto = Math.round(0.2 / PASSO3), mezzoMuro = Math.round(0.35 / PASSO3);
   const corre = (i, passo, fino) => {
     let n = 0;
     for (let j = i; n < fino && j >= 0 && j < N && muro[j]; j += passo) n++;
@@ -139379,7 +139841,7 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
   varchi(true);
   varchi(false);
   {
-    const vicino = allarga(segnaScale, W2, H4, Math.round(0.3 / PASSO2));
+    const vicino = allarga(segnaScale, W2, H4, Math.round(0.3 / PASSO3));
     for (let i = 0; i < N; i++) if (vicino[i]) vetro[i] = soglie[i] = 0;
   }
   {
@@ -139418,10 +139880,10 @@ function grigliaDaMuriPieni(ink, linee, w, h, mpp, { render: render3 = false, so
   };
 }
 var inMetri = (riquadri) => riquadri.map((s) => ({
-  x0: s.x0 * PASSO2,
-  x1: (s.x1 + 1) * PASSO2,
-  y0: s.y0 * PASSO2,
-  y1: (s.y1 + 1) * PASSO2
+  x0: s.x0 * PASSO3,
+  x1: (s.x1 + 1) * PASSO3,
+  y0: s.y0 * PASSO3,
+  y1: (s.y1 + 1) * PASSO3
 }));
 var scaleInMetri = (vere) => vere.map((s) => ({ ...inMetri([s])[0], oriz: s.oriz, gradini: s.gradini }));
 function corseDritte(g, W2, H4) {
@@ -139483,7 +139945,7 @@ function corseDelleRighe(riga3, W2, H4) {
 function trovaLeScale(muro, corsaO, corsaV, W2, H4) {
   const N = W2 * H4;
   const scale = [];
-  const gradino2 = Math.round(0.6 / PASSO2), gradinoMax = Math.round(3 / PASSO2), pMin = Math.round(0.18 / PASSO2), pMax = Math.round(0.4 / PASSO2);
+  const gradino2 = Math.round(0.6 / PASSO3), gradinoMax = Math.round(3 / PASSO3), pMin = Math.round(0.18 / PASSO3), pMax = Math.round(0.4 / PASSO3);
   const segnaScale = new Uint8Array(N);
   for (const oriz of [true, false]) {
     const c = oriz ? corsaO : corsaV;
@@ -139560,7 +140022,7 @@ function trovaLeScale(muro, corsaO, corsaV, W2, H4) {
         -1
       );
       const a0 = pezzi2[0].a0, a1 = pezzi2[pezzi2.length - 1].a1;
-      const oltre = [0.8, 1.2, 1.6].map((d) => Math.round(d / PASSO2));
+      const oltre = [0.8, 1.2, 1.6].map((d) => Math.round(d / PASSO3));
       const eMuro = (bb) => {
         const sopra = oltre.every((d) => a0 - d >= 0 && muro[at(a0 - d, bb)]), sotto = oltre.every((d) => a1 + d < n && muro[at(a1 + d, bb)]);
         return sopra || sotto;
@@ -139569,7 +140031,7 @@ function trovaLeScale(muro, corsaO, corsaV, W2, H4) {
       while (e > b + gradino2 && eMuro(e - 1)) e--;
       const toccaMuro = (q, capo) => {
         for (let a = q.a0; a <= q.a1; a++)
-          for (let d = 0; d <= Math.round(0.25 / PASSO2); d++) {
+          for (let d = 0; d <= Math.round(0.25 / PASSO3); d++) {
             const bb = capo ? e + d : b - 1 - d;
             if (bb >= 0 && bb < m && muro[at(a, bb)]) return true;
           }
@@ -139631,7 +140093,7 @@ function riconosciDaFoto({
   soglie = null,
   archi = []
 }, { fuori = /* @__PURE__ */ new Set(), squadra = true } = {}) {
-  const N = W2 * H4, passo = PASSO2, ostacolo = barriera || muro;
+  const N = W2 * H4, passo = PASSO3, ostacolo = barriera || muro;
   const dist = new Int32Array(N).fill(1e9), coda = new Int32Array(N);
   let t2 = 0, k = 0;
   for (let i = 0; i < N; i++)
@@ -140145,7 +140607,7 @@ function allinea3(valori, tolleranza) {
 }
 function squadraLaCasa(tipo, W2, H4, stanze3) {
   const N = W2 * H4;
-  const minimo = Math.round(1.2 / (PASSO2 * PASSO2));
+  const minimo = Math.round(1.2 / (PASSO3 * PASSO3));
   const rett = [];
   for (const s of stanze3) {
     const m = new Uint8Array(N);
@@ -140164,7 +140626,7 @@ function squadraLaCasa(tipo, W2, H4, stanze3) {
     }
   }
   if (!rett.length) return;
-  const max = Math.round(0.6 / PASSO2);
+  const max = Math.round(0.6 / PASSO3);
   const libera = (i, id) => tipo[i] === id || tipo[i] !== -3 && tipo[i] !== -4 && tipo[i] !== -5 && tipo[i] <= 0 && tipo[i] !== -2;
   const striscia = (r, lato) => {
     let liberi = 0, tutti = 0;
@@ -140187,7 +140649,7 @@ function squadraLaCasa(tipo, W2, H4, stanze3) {
         else if (lato === "sx") r.x0--;
         else r.x1++;
       }
-  const tol = Math.max(2, Math.round(0.15 / PASSO2));
+  const tol = Math.max(2, Math.round(0.15 / PASSO3));
   const alto = (r) => r.y1 - r.y0 + 1, largo = (r) => r.x1 - r.x0 + 1;
   const x0s = allinea3(
     rett.map((r) => ({ v: r.x0, peso: alto(r) })),
@@ -140246,7 +140708,7 @@ function squadraLaCasa(tipo, W2, H4, stanze3) {
     }
   }
   {
-    const r = Math.max(2, Math.round(0.3 / PASSO2));
+    const r = Math.max(2, Math.round(0.3 / PASSO3));
     for (const s of stanze3) {
       const sua = new Uint8Array(N);
       let ce = false;
@@ -140264,7 +140726,7 @@ function squadraLaCasa(tipo, W2, H4, stanze3) {
         }
     }
   }
-  const fino = Math.max(3, Math.round(0.3 / PASSO2));
+  const fino = Math.max(3, Math.round(0.3 / PASSO3));
   const dist = new Int16Array(N).fill(32767);
   const coda = new Int32Array(N);
   let testa = 0, fondo = 0;
@@ -140288,7 +140750,7 @@ function squadraLaCasa(tipo, W2, H4, stanze3) {
         }
       }
   }
-  const rc = Math.round(1 / PASSO2);
+  const rc = Math.round(1 / PASSO3);
   const casa3 = stringi(allarga(dipinto, W2, H4, rc), W2, H4, rc);
   for (let i = 0; i < N; i++) {
     if (dipinto[i]) continue;
@@ -141967,8 +142429,8 @@ function riprendiIlPiano(piano, { margine = 0.6 } = {}) {
   if (!W0 || !H0 || !clean28(piano?.griglia)) return null;
   const passo0 = Number(piano.passo) > 0 ? Number(piano.passo) : PASSO_SALVATO;
   const salvata3 = espandiGriglia(piano.griglia, W0 * H0);
-  const r = ricampiona({ W: W0, H: H0, passo: passo0, tipo: salvata3 }, PASSO2);
-  const m = Math.max(2, Math.round(margine / PASSO2)), W2 = r.W + 2 * m, H4 = r.H + 2 * m, N = W2 * H4;
+  const r = ricampiona({ W: W0, H: H0, passo: passo0, tipo: salvata3 }, PASSO3);
+  const m = Math.max(2, Math.round(margine / PASSO3)), W2 = r.W + 2 * m, H4 = r.H + 2 * m, N = W2 * H4;
   const tipo = new Int16Array(N).fill(CELLA.fuori);
   for (let y = 0; y < r.H; y++)
     for (let x = 0; x < r.W; x++) tipo[(y + m) * W2 + x + m] = r.tipo[y * r.W + x];
@@ -142014,7 +142476,7 @@ function riprendiIlPiano(piano, { margine = 0.6 } = {}) {
     if (s.pavimento || s.pareti)
       finiture[id] = { pavimento: s.pavimento || null, pareti: colore2(s.pareti) };
   }
-  const dx = m * PASSO2;
+  const dx = m * PASSO3;
   const sposta2 = (o) => {
     const id = daA.get(Number(o?.stanza))?.nuova;
     if (!id || !Number.isFinite(o?.x) || !Number.isFinite(o?.y)) return [];
@@ -142320,7 +142782,7 @@ function pezzi(g, w, h) {
 var rotDelDavanti = (fx, fy) => Math.round(Math.atan2(fx, fy) * 1e4) / 1e4;
 function arrediDallaPianta(im, casa3, mpp) {
   if (!im?.data || !casa3?.tipo || !(mpp > 0)) return [];
-  const { width: w, height: h, data } = im, N = w * h, { W: W2, H: H4, tipo } = casa3, lato = PASSO2 / mpp, m = (v) => v / mpp;
+  const { width: w, height: h, data } = im, N = w * h, { W: W2, H: H4, tipo } = casa3, lato = PASSO3 / mpp, m = (v) => v / mpp;
   const cella = (x, y) => {
     const cx = Math.floor(x / lato), cy = Math.floor(y / lato);
     return cx < 0 || cy < 0 || cx >= W2 || cy >= H4 ? -2 : tipo[cy * W2 + cx];
@@ -143171,17 +143633,17 @@ function trattoLibero(S, s, l) {
 }
 var MURO_ESTERNO = 0.3;
 var MURO_INTERNO = 0.12;
-var MARGINE = 1;
+var MARGINE2 = 1;
 function grigliaDalleStanze(disposte) {
   const S = elenco9(disposte);
   if (!S.length) return null;
   const x0 = Math.min(...S.map((s) => s.x)), y0 = Math.min(...S.map((s) => s.y));
   const x1 = Math.max(...S.map((s) => s.x + s.larghezza)), y1 = Math.max(...S.map((s) => s.y + s.profondita));
-  const ox = MARGINE + MURO_ESTERNO - x0, oy = MARGINE + MURO_ESTERNO - y0;
-  const W2 = Math.ceil((x1 + ox + MURO_ESTERNO + MARGINE) / PASSO2), H4 = Math.ceil((y1 + oy + MURO_ESTERNO + MARGINE) / PASSO2);
+  const ox = MARGINE2 + MURO_ESTERNO - x0, oy = MARGINE2 + MURO_ESTERNO - y0;
+  const W2 = Math.ceil((x1 + ox + MURO_ESTERNO + MARGINE2) / PASSO3), H4 = Math.ceil((y1 + oy + MURO_ESTERNO + MARGINE2) / PASSO3);
   const N = W2 * H4;
   const muro = new Uint8Array(N), barriera = new Uint8Array(N), vetro = new Uint8Array(N), dentro2 = new Uint8Array(N);
-  const c = (m2) => Math.round(m2 / PASSO2);
+  const c = (m2) => Math.round(m2 / PASSO3);
   const riempi = (dove3, ax, ay, bx, by, v = 1) => {
     for (let y = Math.max(0, ay); y < Math.min(H4, by); y++)
       for (let x = Math.max(0, ax); x < Math.min(W2, bx); x++) dove3[y * W2 + x] = v;
@@ -143257,7 +143719,7 @@ function grigliaDalleStanze(disposte) {
      * che con una stanza sola diventava una stanza. Qui le soglie (la
      * barriera) tengono il fuori fuori da sole. */
     pieni: false,
-    passo: PASSO2,
+    passo: PASSO3,
     origine: { x: ox, y: oy },
     centri,
     porte,
@@ -145966,7 +146428,7 @@ function disegnaPianta() {
   if (S.passo < P12.stanze) return;
   const sopra = pezzo2(".c3c-sopra");
   for (const s of c.stanze) {
-    const [x, y] = aSchermo(s.sx / PASSO2 - x0, s.sy / PASSO2 - y0), nf = (S.foto[s.id] || []).length;
+    const [x, y] = aSchermo(s.sx / PASSO3 - x0, s.sy / PASSO3 - y0), nf = (S.foto[s.id] || []).length;
     sopra.insertAdjacentHTML(
       "beforeend",
       `<div class="c3c-nome-st" style="left:${x}px;top:${y}px">${S.fuori.has(s.id) ? "🌳 " : S.balconi?.has(s.id) ? "🪴 " : ""}${esc(nomeDi15(s.id))}<i>${esc(numero47(s.area))} m²${nf ? ` · 📷 ${nf}` : ""}</i></div>`
@@ -145974,7 +146436,7 @@ function disegnaPianta() {
   }
   if (S.passo === P12.stanze)
     for (const a of (S.arredi || []).filter((a2) => a2.daPianta)) {
-      const [x, y] = aSchermo(a.x / PASSO2 - x0, a.y / PASSO2 - y0), V = ARREDI_DELLE_FOTO[a.k];
+      const [x, y] = aSchermo(a.x / PASSO3 - x0, a.y / PASSO3 - y0), V = ARREDI_DELLE_FOTO[a.k];
       sopra.insertAdjacentHTML(
         "beforeend",
         `<div class="c3c-arr-pianta" style="left:${x}px;top:${y}px" title="${esc(V ? due4(V.nome) : a.k)}">${V?.icona || "📦"}</div>`
@@ -145982,7 +146444,7 @@ function disegnaPianta() {
     }
   if (S.passo === P12.dispositivi || S.passo === P12.fine)
     for (const d of tuttiIDispositivi()) {
-      const [x, y] = aSchermo(d.x / PASSO2 - x0, d.y / PASSO2 - y0);
+      const [x, y] = aSchermo(d.x / PASSO3 - x0, d.y / PASSO3 - y0);
       sopra.insertAdjacentHTML(
         "beforeend",
         `<div class="c3c-disp-pianta${d.entity ? " si" : ""}${S.selDisp === d.ref ? " scelto" : ""}" style="left:${x}px;top:${y}px" title="${esc(due4(DISPOSITIVI_3D[d.k].nome))}">${DISPOSITIVI_3D[d.k].icona}</div>`
@@ -146812,7 +147274,7 @@ function creaLaPiantaDalleFoto() {
         "No wall found for the front door: open one with the «Door» tool."
       )
     );
-  const m = Math.round(0.6 / PASSO2);
+  const m = Math.round(0.6 / PASSO3);
   Object.assign(S, {
     passo: P12.muri,
     img: tela3,
@@ -146826,7 +147288,7 @@ function creaLaPiantaDalleFoto() {
     dwg: null,
     vetri: null,
     porte: null,
-    mpp: PASSO2,
+    mpp: PASSO3,
     mppMuri: null,
     scalaAvviso: null,
     centimetri: false,
@@ -146834,7 +147296,7 @@ function creaLaPiantaDalleFoto() {
       [m, m / 2],
       [g.W - m, m / 2]
     ],
-    metri: Math.round((g.W - 2 * m) * PASSO2 * 100) / 100,
+    metri: Math.round((g.W - 2 * m) * PASSO3 * 100) / 100,
     griglia: { W: g.W, H: g.H, muro: g.muro, barriera: g.barriera, vetro: g.vetro },
     casa: casa3,
     nomi,
@@ -147668,7 +148130,7 @@ function ricalcola2() {
   let dalPdf = null;
   if (S.pdf?.tav && S.mpp) {
     try {
-      const lato = PASSO2 / S.mpp;
+      const lato = PASSO3 / S.mpp;
       S.casa = porteDelDisegno(S.casa, S.pdf.tav, S.mpp);
       const prima = stanzeDalPdf(S.casa, S.pdf.tav, lato);
       S.casa = unisciLeStanze(S.casa, prima.balconi, S.griglia.barriera);
@@ -147692,7 +148154,7 @@ function ricalcola2() {
     if (v.foto) foto[s.id] = v.foto;
   }
   if (S.etichette?.length && S.mpp) {
-    const dalDisegno = nomiDalleScritte(S.casa, S.etichette, PASSO2 / S.mpp), giaViste = new Set(Object.values(daA));
+    const dalDisegno = nomiDalleScritte(S.casa, S.etichette, PASSO3 / S.mpp), giaViste = new Set(Object.values(daA));
     for (const [id, nome] of Object.entries(dalDisegno)) {
       if (nomi[id]) continue;
       nomi[id] = nome;
@@ -147763,7 +148225,7 @@ function stimaLaScala() {
       let meglio = null;
       for (const lungo of [12, 18, 27]) {
         const prova2 = lungo / lato;
-        const raggi = (grigliaDeiMuri(ink, im.width, im.height, prova2).archi || []).map((a) => a.raggio * PASSO2).sort((a, b) => a - b);
+        const raggi = (grigliaDeiMuri(ink, im.width, im.height, prova2).archi || []).map((a) => a.raggio * PASSO3).sort((a, b) => a - b);
         if (raggi.length >= 2 && (!meglio || raggi.length > meglio.n))
           meglio = { n: raggi.length, mpp: prova2 * 0.8 / raggi[raggi.length >> 1] };
       }
@@ -147831,7 +148293,7 @@ function apriVarco(x, y, largo) {
     oriz += m(cx + d, cy);
     vert += m(cx, cy + d);
   }
-  const L = Math.round(largo / PASSO2 / 2);
+  const L = Math.round(largo / PASSO3 / 2);
   for (let a = -L; a <= L; a++)
     for (let b = -12; b <= 12; b++) {
       const xx = oriz >= vert ? cx + a : cx + b, yy = oriz >= vert ? cy + b : cy + a;
@@ -148601,7 +149063,7 @@ function riprendi(dato2) {
     im.data.set([v, v, v, 255], i * 4);
   }
   g.putImageData(im, 0, 0);
-  const m = Math.round(0.6 / PASSO2);
+  const m = Math.round(0.6 / PASSO3);
   Object.assign(S, {
     passo: P12.muri,
     img: tela3,
@@ -148609,12 +149071,12 @@ function riprendi(dato2) {
     pulita: null,
     render: false,
     disegno: true,
-    mpp: PASSO2,
+    mpp: PASSO3,
     punti: [
       [m, m / 2],
       [W2 - m, m / 2]
     ],
-    metri: Math.round((W2 - 2 * m) * PASSO2 * 100) / 100,
+    metri: Math.round((W2 - 2 * m) * PASSO3 * 100) / 100,
     griglia: r.griglia,
     casa: r.casa,
     nomi: r.nomi,

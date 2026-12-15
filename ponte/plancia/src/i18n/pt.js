@@ -8885,4 +8885,16 @@ export default Object.freeze({
   "Network switch": "Switch de rede",
   "Repeater": "Repetidor",
   "Router": "Router",
+  "“${storto}” does not look like an IP address.": "«${storto}» não parece um endereço IP.",
+  "Add branch": "Adicionar ramificação",
+  "At most ${RAMI_MAX} branches.": "No máximo ${RAMI_MAX} ramificações.",
+  "Branch name": "Nome da ramificação",
+  "Connected to": "Ligado a",
+  "Connected to ${nome}": "Ligado a ${nome}",
+  "Entity that tells whether it is connected": "Entidade que indica se está ligado",
+  "IP address": "Endereço IP",
+  "IP address (optional)": "Endereço IP (opcional)",
+  "Network branches": "Ramificações da rede",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
+    "O que está atrás de um switch ou do modem: pontos de acesso, repetidores, NAS. A casa não os reinicia, mostra-os na estrela com o seu endereço. Para saber se estão ligados escolhe a entidade que o indica: a integração Ping do Home Assistant cria uma por endereço.",
 });

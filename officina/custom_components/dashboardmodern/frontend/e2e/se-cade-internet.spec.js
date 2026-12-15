@@ -154,6 +154,48 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
   /* e il tipo, che decide il disegno nella stella: di serie si legge dal nome */
   await expect(prima.locator("[data-ic-tipo]")).toHaveValue("");
   await righe.nth(1).locator("[data-ic-tipo]").selectOption("ap");
+  /* «E mettere che IP agli switch»: accanto al nome c'è l'indirizzo, scritto
+   * a mano — la presa non sa che indirizzo ha quello che alimenta. */
+  await scheda.locator("[data-ic-ip-modem]").fill("192.0.2.1");
+  await prima.locator("[data-ic-ip]").fill("192.0.2.5");
+  /* «Possiamo aggiungere anche eventuali diramazioni della rete, cioè se su
+   * uno switch c'è un AP, con l'IP dell'AP e se è connesso o meno.» */
+  const rami = scheda.locator("[data-ic-ramo]");
+  await expect(rami).toHaveCount(0);
+  await scheda.locator("[data-ic-ramo-piu]").click();
+  await expect(rami).toHaveCount(1);
+  const ramo = rami.first();
+  await ramo.locator("[data-ic-ramo-nome]").fill("AP del soggiorno");
+  /* «Collegato a»: il modem e i dispositivi scritti adesso nella scheda,
+   * anche quelli non ancora salvati, coi loro nomi */
+  const collegato = ramo.locator("[data-ic-ramo-sotto]");
+  await expect(collegato).toHaveValue("");
+  await expect(collegato.locator("option")).toHaveCount(3);
+  await expect(collegato.locator('option[value=""]')).toContainText("Modem fibra");
+  await expect(collegato.locator('option[value="switch.presa_ripetitore"]')).toContainText(
+    "Ripetitore di sopra",
+  );
+  await collegato.selectOption("switch.presa_ripetitore");
+  await ramo.locator("[data-ic-ramo-ip]").fill("192.0.2.21");
+  /* chi dice se è connesso è un campo d'entità come gli altri */
+  await ramo.locator("[data-ic-ramo-entita]").evaluate((campo) => {
+    campo.value = "binary_sensor.internet";
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+    campo.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(ramo.locator(".dm-slot-chip")).toContainText("binary_sensor.internet");
+  await expect(collegato).toHaveValue("switch.presa_ripetitore");
+  /* una seconda, dietro alla prima; e una terza che si toglie subito */
+  await scheda.locator("[data-ic-ramo-piu]").click();
+  await expect(rami).toHaveCount(2);
+  await rami.nth(1).locator("[data-ic-ramo-nome]").fill("Ripetitore del giardino");
+  await rami.nth(1).locator("[data-ic-ramo-nome]").blur();
+  await expect(rami.nth(1).locator("[data-ic-ramo-sotto] option")).toHaveCount(4);
+  await rami.nth(1).locator("[data-ic-ramo-sotto]").selectOption("ramo_1");
+  await scheda.locator("[data-ic-ramo-piu]").click();
+  await expect(rami).toHaveCount(3);
+  await rami.nth(2).locator("[data-ic-ramo-via]").click();
+  await expect(rami).toHaveCount(2);
   await scheda.locator("[data-ic-attesa]").selectOption("2");
   await scheda.locator("[data-ic-tentativi]").selectOption("3");
   /* Una luce non e' una presa da riavviare: scritta a mano, il salvataggio
@@ -178,8 +220,14 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
   await expect(righe).toHaveCount(2);
   /* e l'errore, che parlava della riga tolta, non resta scritto */
   await expect(scheda.locator("[data-ic-error]")).toHaveText("");
+  /* Un indirizzo scritto male non sparisce in silenzio. */
+  await rami.nth(1).locator("[data-ic-ramo-ip]").fill("in giardino");
+  await salvaSezione.click();
+  await expect(scheda.locator("[data-ic-error]")).toContainText("in giardino");
+  await rami.nth(1).locator("[data-ic-ramo-ip]").fill("");
   await scheda.locator("[data-ic-attiva]").check();
   await salvaSezione.click();
+  await expect(scheda.locator("[data-ic-error]")).toHaveText("");
 
   const salvato = await page.evaluate(() =>
     JSON.parse(window.localStorage.getItem("cd_internet_caduto") || "{}"),
@@ -191,6 +239,17 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
     /* il pulsante non ha un nome scritto: resta quello di Home Assistant */
     nomi: { "switch.presa_modem": "Modem fibra", "switch.presa_ripetitore": "Ripetitore di sopra" },
     tipi: { "button.router_riavvia": "ap" },
+    indirizzi: { "switch.presa_modem": "192.0.2.1", "switch.presa_ripetitore": "192.0.2.5" },
+    rami: [
+      {
+        id: "ramo_1",
+        nome: "AP del soggiorno",
+        sotto: "switch.presa_ripetitore",
+        ip: "192.0.2.21",
+        entita: "binary_sensor.internet",
+      },
+      { id: "ramo_2", nome: "Ripetitore del giardino", sotto: "ramo_1", ip: "", entita: "" },
+    ],
     attesa: 2,
     spento: 30,
     prova: 5,
@@ -204,12 +263,26 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
   await expect(righe.locator("[data-ic-nome]").first()).toHaveValue("Ripetitore di sopra");
   await expect(righe.locator("[data-ic-nome]").nth(1)).toHaveValue("");
   await expect(righe.locator("[data-ic-tipo]").nth(1)).toHaveValue("ap");
+  /* e cosi' gli indirizzi e le diramazioni, vestite come le altre righe */
+  await expect(scheda.locator("[data-ic-ip-modem]")).toHaveValue("192.0.2.1");
+  await expect(righe.locator("[data-ic-ip]").first()).toHaveValue("192.0.2.5");
+  await expect(rami).toHaveCount(2);
+  await expect(rami.first().locator("[data-ic-ramo-nome]")).toHaveValue("AP del soggiorno");
+  await expect(rami.first().locator("[data-ic-ramo-sotto]")).toHaveValue("switch.presa_ripetitore");
+  await expect(rami.first().locator("[data-ic-ramo-ip]")).toHaveValue("192.0.2.21");
+  await expect(rami.first().locator(".dm-slot-chip")).toContainText("binary_sensor.internet");
+  await expect(rami.nth(1).locator("[data-ic-ramo-sotto]")).toHaveValue("ramo_1");
 
   const dove = foto(testInfo, "se-cade-internet-config");
   if (dove) {
     await expect(page.locator("#ed-toast")).not.toHaveClass(/show/, { timeout: 8_000 });
-    await scheda.locator("[data-ic-altri]").scrollIntoViewIfNeeded();
+    await scheda.locator("[data-ic-altri]").first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: dove, animations: "disabled" });
+    await scheda.locator("[data-ic-rami]").scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: foto(testInfo, "se-cade-internet-config-diramazioni"),
+      animations: "disabled",
+    });
   }
 });
 
@@ -373,6 +446,224 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
       path: foto(testInfo, "se-cade-internet-al-lavoro"),
       animations: "disabled",
     });
+  }
+});
+
+/* «Possiamo aggiungere anche eventuali diramazioni della rete, cioè se su uno
+ * switch c'è un AP, con l'IP dell'AP e se è connesso o meno.» «E mettere che
+ * IP agli switch.» Dietro allo switch dello studio ci sono due access point,
+ * uno connesso e uno no; al modem e' collegato un altro switch, senza presa
+ * comandata, e dietro a lui un terzo access point. */
+const CASA_CON_DIRAMAZIONI = {
+  attiva: true,
+  modem: "switch.presa_modem",
+  dispositivi: [
+    "switch.presa_ripetitore",
+    "switch.presa_switch_studio",
+    "switch.presa_nas",
+    "button.router_riavvia",
+  ],
+  nomi: {
+    "switch.presa_modem": "Modem fibra",
+    "switch.presa_ripetitore": "Ripetitore di sopra",
+    "switch.presa_switch_studio": "Switch dello studio",
+    "button.router_riavvia": "Router",
+  },
+  indirizzi: {
+    "switch.presa_modem": "192.0.2.1",
+    "switch.presa_switch_studio": "192.0.2.2",
+    "button.router_riavvia": "192.0.2.254",
+  },
+  rami: [
+    {
+      id: "ramo_1",
+      nome: "AP del soggiorno",
+      sotto: "switch.presa_switch_studio",
+      ip: "192.0.2.21",
+      entita: "binary_sensor.ap_soggiorno",
+    },
+    {
+      id: "ramo_2",
+      nome: "AP della camera",
+      sotto: "switch.presa_switch_studio",
+      ip: "192.0.2.22",
+      entita: "binary_sensor.ap_camera",
+    },
+    { id: "ramo_3", nome: "Switch della mansarda", sotto: "", ip: "192.0.2.3" },
+    /* senza un indirizzo scritto: lo porta con se' l'entita' */
+    {
+      id: "ramo_4",
+      nome: "AP della mansarda",
+      sotto: "ramo_3",
+      entita: "device_tracker.ap_mansarda",
+    },
+  ],
+};
+
+const STATI_DELLE_DIRAMAZIONI = {
+  "switch.presa_switch_studio": stato("switch.presa_switch_studio", "on", {
+    friendly_name: "Presa switch studio",
+  }),
+  "binary_sensor.ap_soggiorno": stato("binary_sensor.ap_soggiorno", "on", {
+    friendly_name: "AP soggiorno",
+    device_class: "connectivity",
+  }),
+  "binary_sensor.ap_camera": stato("binary_sensor.ap_camera", "off", {
+    friendly_name: "AP camera",
+    device_class: "connectivity",
+  }),
+  "device_tracker.ap_mansarda": stato("device_tracker.ap_mansarda", "home", {
+    friendly_name: "AP mansarda",
+    ip: "192.0.2.31",
+  }),
+};
+
+/* Nessun nodo esce dal riquadro ne' finisce sopra un altro. */
+async function nessunoSiCopre(riquadro) {
+  const scatole = await riquadro.locator(".dm-ic-nodo").evaluateAll((nodi) =>
+    nodi.map((nodo) => {
+      const r = nodo.getBoundingClientRect();
+      return {
+        chi: nodo.textContent.trim().slice(0, 40),
+        s: r.left,
+        d: r.right,
+        a: r.top,
+        b: r.bottom,
+      };
+    }),
+  );
+  const dentro = await riquadro.evaluate((nodo) => {
+    const r = nodo.getBoundingClientRect();
+    return { s: r.left, d: r.right, a: r.top, b: r.bottom };
+  });
+  for (const n of scatole) {
+    expect(n.s, `${n.chi} esce a sinistra`).toBeGreaterThanOrEqual(dentro.s - 1);
+    expect(n.d, `${n.chi} esce a destra`).toBeLessThanOrEqual(dentro.d + 1);
+    expect(n.a, `${n.chi} esce in alto`).toBeGreaterThanOrEqual(dentro.a - 1);
+    expect(n.b, `${n.chi} esce in basso`).toBeLessThanOrEqual(dentro.b + 1);
+  }
+  for (let i = 0; i < scatole.length; i += 1)
+    for (let j = i + 1; j < scatole.length; j += 1) {
+      const a = scatole[i];
+      const b = scatole[j];
+      const sopra = a.s < b.d - 1 && b.s < a.d - 1 && a.a < b.b - 1 && b.a < a.b - 1;
+      expect(sopra, `«${a.chi}» e «${b.chi}» si coprono`).toBe(false);
+    }
+  return scatole;
+}
+
+test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  await avvia(page, testInfo);
+  await page.evaluate(
+    ([casa, stati]) => {
+      window.localStorage.setItem("cd_internet_caduto", JSON.stringify(casa));
+      const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
+      Object.assign(raw, stati);
+      Object.assign(window.__HASS__.states, stati);
+      window.__DASHBOARDMODERN_INTERNET_CADUTO__.ponte = {
+        attiva: true,
+        sensore: "binary_sensor.internet",
+        internet: true,
+        modem: "on",
+        fase: "calma",
+        giri: 0,
+        riaccensioni: 0,
+        esito: null,
+      };
+      window.__DASHBOARDMODERN_INTERNET_CADUTO__.chiestoIl = Date.now() + 3600_000;
+    },
+    [CASA_CON_DIRAMAZIONI, STATI_DELLE_DIRAMAZIONI],
+  );
+  await page.evaluate(() => document.querySelector('.tab[data-tab="server"]')?.click());
+  const riquadro = page.locator("#page-server [data-dm-internet-caduto]");
+  await expect(riquadro).toHaveCount(1, { timeout: 20_000 });
+  /* internet, il modem, quattro dispositivi e quattro diramazioni */
+  await expect(riquadro.locator(".dm-ic-nodo")).toHaveCount(10);
+  const ramo = (id) => riquadro.locator(`.dm-ic-nodo[data-ic-ramo="${id}"]`);
+  for (const [id, come, nome, ip, detto, tipo] of [
+    ["ramo_1", "su", "AP del soggiorno", "192.0.2.21", /Connesso|Connected/, "ap"],
+    ["ramo_2", "giu", "AP della camera", "192.0.2.22", /Non connesso|Not connected/, "ap"],
+    /* senza un'entita' non si dice se e' connesso: non lo si sa */
+    ["ramo_3", "muto", "Switch della mansarda", "192.0.2.3", null, "switch"],
+    /* l'indirizzo non scritto e' quello che l'entita' porta con se' */
+    ["ramo_4", "su", "AP della mansarda", "192.0.2.31", /Connesso|Connected/, "ap"],
+  ]) {
+    await expect(ramo(id)).toHaveAttribute("data-ic-stato", come);
+    await expect(ramo(id)).toHaveAttribute("data-ic-tipo", tipo);
+    await expect(ramo(id).locator(".dm-ic-nome")).toHaveText(nome);
+    await expect(ramo(id).locator(".dm-ic-ip")).toHaveText(ip);
+    if (detto) await expect(ramo(id).locator("i")).toHaveText(detto);
+    else await expect(ramo(id).locator("i")).toHaveCount(0);
+  }
+  /* «E mettere che IP agli switch»: anche i dispositivi da riavviare e il
+   * modem mostrano l'indirizzo scritto; chi non ne ha non mostra niente. */
+  const riga = (entita) => riquadro.locator(`.dm-ic-nodo[data-ic-entita="${entita}"]`);
+  await expect(riga("switch.presa_modem").locator(".dm-ic-ip")).toHaveText("192.0.2.1");
+  await expect(riga("switch.presa_switch_studio").locator(".dm-ic-ip")).toHaveText("192.0.2.2");
+  await expect(riga("switch.presa_nas").locator(".dm-ic-ip")).toHaveCount(0);
+  /* Chi e' collegato al modem sta sulla stella, con un raggio suo; chi sta
+   * dietro a un dispositivo sta in colonna oltre lui, legato da una staffa:
+   * due staffe, una per lo switch dello studio e una per quello della mansarda. */
+  await expect(riquadro.locator(".dm-ic-raggio")).toHaveCount(6);
+  await expect(riquadro.locator(".dm-ic-tronco")).toHaveCount(2);
+  /* una stanga per ogni capo e una per ogni diramazione appesa */
+  await expect(riquadro.locator(".dm-ic-stanga")).toHaveCount(5);
+  await expect(riquadro.locator('.dm-ic-stanga[data-ic-stato="su"]')).toHaveCount(2);
+  await expect(riquadro.locator('.dm-ic-stanga[data-ic-stato="giu"]')).toHaveCount(1);
+  await nessunoSiCopre(riquadro);
+  /* Ogni stanga arriva al suo tronco: un capo sul tronco, l'altro verso il nodo. */
+  const staffe = await riquadro.locator(".dm-ic-staffe").evaluate((nodo) => {
+    const scatola = (n) => {
+      const r = n.getBoundingClientRect();
+      return { s: r.left, d: r.right, a: r.top, b: r.bottom };
+    };
+    return {
+      tronchi: [...nodo.querySelectorAll(".dm-ic-tronco")].map(scatola),
+      stanghe: [...nodo.querySelectorAll(".dm-ic-stanga")].map(scatola),
+    };
+  });
+  for (const stanga of staffe.stanghe) {
+    const y = (stanga.a + stanga.b) / 2;
+    const attaccata = staffe.tronchi.some(
+      (tronco) =>
+        y >= tronco.a - 2 &&
+        y <= tronco.b + 2 &&
+        (Math.abs(stanga.s - tronco.s) < 3 || Math.abs(stanga.d - tronco.d) < 3),
+    );
+    expect(attaccata, "una stanga non tocca il suo tronco").toBe(true);
+    expect(stanga.d - stanga.s).toBeGreaterThan(8);
+  }
+  /* L'access point che smette di rispondere diventa «Non connesso». */
+  await page.evaluate(() => {
+    const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
+    const nuovo = { ...raw["binary_sensor.ap_soggiorno"], state: "off" };
+    raw["binary_sensor.ap_soggiorno"] = nuovo;
+    window.__HASS__.states["binary_sensor.ap_soggiorno"] = nuovo;
+    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
+  });
+  await expect(ramo("ramo_1")).toHaveAttribute("data-ic-stato", "giu");
+  await page.evaluate(() => {
+    const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
+    const nuovo = { ...raw["binary_sensor.ap_soggiorno"], state: "on" };
+    raw["binary_sensor.ap_soggiorno"] = nuovo;
+    window.__HASS__.states["binary_sensor.ap_soggiorno"] = nuovo;
+    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
+  });
+  await expect(ramo("ramo_1")).toHaveAttribute("data-ic-stato", "su");
+
+  const dove = foto(testInfo, "se-cade-internet-diramazioni");
+  if (dove) {
+    await senzaLaBarra(page);
+    /* Il riquadro con le diramazioni e' piu' alto dello schermo: per la foto
+     * intera lo schermo si allunga. */
+    const schermo = page.viewportSize();
+    await page.setViewportSize({ width: schermo.width, height: 1900 });
+    await riquadro.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    await riquadro.screenshot({ path: dove, animations: "disabled" });
   }
 });
 
