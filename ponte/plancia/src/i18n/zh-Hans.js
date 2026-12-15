@@ -8626,7 +8626,6 @@ export default Object.freeze({
   "${n} times": "${n} 次",
   "1 restart": "重启 1 次",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "断网 ${attesa} 分钟后，家居会关闭再打开网络，并持续打开调制解调器，直到它开启。",
-  "Also restarted": "同时重启",
   "Choose the modem plug: without it, the home cannot restart the network.": "请选择调制解调器插座：没有它，家居无法重启网络。",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "请先选择上方的“互联网”参数：它告诉家居何时断网。最好使用 Ping 集成的二元传感器。",
   "If internet drops": "断网时",
@@ -8704,4 +8703,5 @@ export default Object.freeze({
   "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services → Tecnoalarm, then pick the panel above.": "主机已连接，但 Home Assistant 尚未创建它的实体。请检查 设置 → 设备与服务 → Tecnoalarm，然后在上方选择主机。",
   "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.": "Tecnoalarm 集成已在 Home Assistant 中，但 Home Assistant 要重启后才能看到它。请重启，然后回到这里再次点按“添加 Tecnoalarm 主机”。",
   "This add-on does not carry the Tecnoalarm integration: update GdAHome.": "此加载项不包含 Tecnoalarm 集成：请更新 GdAHome。",
+  "Gets pressed": "会被按下",
 });

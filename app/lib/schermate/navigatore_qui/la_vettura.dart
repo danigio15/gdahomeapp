@@ -826,11 +826,11 @@ class IlFiloDellaVettura {
         vettura = vettura.coiVicini(await _viciniDi(filo, vettura));
       }
       if (vettura == null) {
-        /* L'auto non c'e' piu' (tolta, o sezione Auto spenta): via anche la
-         * sua ultima lettura, se no la tessera continuerebbe a dire la
-         * batteria di un'auto che questa plancia non mostra. */
-        fonte.ultima = null;
-        _mandata = null;
+        /* L'auto non c'e' piu' (tolta, sezione Auto spenta, o un'altra
+         * plancia che non ne ha): via anche la sua ultima lettura, se no la
+         * tessera continuerebbe a dire la batteria di un'auto che questa
+         * plancia non mostra. */
+        _dimenticaLAuto();
       }
       _vettura = vettura;
       if (persone != null) _diCasa = lePersoneDallaPlancia(tutti);
@@ -849,9 +849,40 @@ class IlFiloDellaVettura {
     _lettaDa = null;
     _revisioneLetta = 0;
     _vettura = null;
-    fonte.ultima = null;
+    _dimenticaLAuto();
+  }
+
+  /// Dice a gdanav che in questa plancia non c'e' un'auto
+  /// (`SorgenteGdahome.dimentica`): via l'auto, la sua ultima lettura e i
+  /// suoi dati del consumo, anche da chi li aveva gia' presi.
+  ///
+  /// Dal campo: «se seleziono una plancia dove non c'e' l'auto, nel
+  /// navigatore restano i dati dell'auto». Qui si metteva `ultima` a `null`,
+  /// ma un campo non avvisa nessuno: gdanav la lettura l'aveva gia' presa, e
+  /// la sua scheda restava col modello, la batteria e «2 h fa».
+  ///
+  /// Per nome, come [_chiediDa]: il gdanav fissato in pubspec.lock puo' non
+  /// averlo ancora. Con quello si fa come prima — la lettura tolta dalla
+  /// fonte, e «nessuna auto» — che alla tessera del menu basta.
+  void _dimenticaLAuto() {
     _mandata = null;
-    fonte.descrivi(null);
+    /* Se l'auto torna, il suo consumo si rimanda: anche uguale a prima. */
+    _consumoMandato = '';
+    try {
+      (fonte as dynamic).dimentica();
+    } on NoSuchMethodError {
+      /* gdanav di prima. La lettura per prima: i dati del consumo, cambiando,
+       * rimandano l'ultima che c'e'. */
+      fonte.ultima = null;
+      if (!_consumoSenzaPosto) {
+        try {
+          (fonte as dynamic).datiDelConsumo = const <String, Object?>{};
+        } on NoSuchMethodError {
+          _consumoSenzaPosto = true;
+        }
+      }
+      fonte.descrivi(null);
+    }
   }
 
   /// I sensori dello stesso dispositivo della batteria ([LaVettura.vicini]).

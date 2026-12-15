@@ -8793,7 +8793,6 @@ export default Object.freeze({
   "${n} times": "${n} keer",
   "1 restart": "1 herstart",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Na ${attesa} min zonder internet zet het huis het netwerk uit en aan, en zet het de modem weer aan tot die aan is.",
-  "Also restarted": "Ook herstart",
   "Choose the modem plug: without it, the home cannot restart the network.": "Kies de stekker van de modem: zonder die kan het huis het netwerk niet herstarten.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Kies eerst hierboven de parameter “Internet”: die vertelt het huis wanneer internet weg is. Een binaire sensor van de Ping-integratie werkt het best.",
   "If internet drops": "Als internet wegvalt",
@@ -8871,4 +8870,5 @@ export default Object.freeze({
   "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services → Tecnoalarm, then pick the panel above.": "De centrale is verbonden, maar Home Assistant heeft zijn entiteit nog niet aangemaakt. Kijk bij Instellingen → Apparaten & diensten → Tecnoalarm en kies dan hierboven de centrale.",
   "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.": "De Tecnoalarm-integratie staat in Home Assistant, maar Home Assistant ziet hem pas na een herstart. Herstart, kom dan hier terug en druk opnieuw op ‘Tecnoalarm-centrale toevoegen’.",
   "This add-on does not carry the Tecnoalarm integration: update GdAHome.": "Deze add-on bevat de Tecnoalarm-integratie niet: werk GdAHome bij.",
+  "Gets pressed": "Wordt ingedrukt",
 });

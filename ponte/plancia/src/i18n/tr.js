@@ -8760,7 +8760,6 @@ export default Object.freeze({
   "${n} times": "${n} kez",
   "1 restart": "1 yeniden başlatma",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "${attesa} dakika internetsiz kalınca ev ağı kapatıp açar ve modem açılana kadar onu yeniden açar.",
-  "Also restarted": "Bunlar da yeniden başlatılır",
   "Choose the modem plug: without it, the home cannot restart the network.": "Modem prizini seç: o olmadan ev ağı yeniden başlatamaz.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Önce yukarıdaki “İnternet” parametresini seç: internetin ne zaman kesildiğini eve o söyler. En iyisi Ping entegrasyonunun ikili sensörüdür.",
   "If internet drops": "İnternet kesilirse",
@@ -8838,4 +8837,5 @@ export default Object.freeze({
   "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services → Tecnoalarm, then pick the panel above.": "Panel bağlı, ancak Home Assistant henüz varlığını oluşturmadı. Ayarlar → Cihazlar ve hizmetler → Tecnoalarm'ı kontrol edin, ardından yukarıdan paneli seçin.",
   "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.": "Tecnoalarm entegrasyonu Home Assistant'ta, ancak Home Assistant onu yalnızca yeniden başlatmadan sonra görür. Yeniden başlatın, sonra buraya dönüp yine “Tecnoalarm paneli ekle”ye basın.",
   "This add-on does not carry the Tecnoalarm integration: update GdAHome.": "Bu eklenti Tecnoalarm entegrasyonunu içermiyor: GdAHome'u güncelleyin.",
+  "Gets pressed": "Basılır",
 });

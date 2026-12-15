@@ -8742,7 +8742,6 @@ export default Object.freeze({
   "${n} times": "${n} बार",
   "1 restart": "1 रीस्टार्ट",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "${attesa} मिनट इंटरनेट न रहने पर घर नेटवर्क को बंद करके चालू करता है, और मॉडेम को तब तक दोबारा चालू करता है जब तक वह चालू न हो जाए।",
-  "Also restarted": "ये भी रीस्टार्ट होंगे",
   "Choose the modem plug: without it, the home cannot restart the network.": "मॉडेम का प्लग चुनें: इसके बिना घर नेटवर्क रीस्टार्ट नहीं कर सकता।",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "पहले ऊपर “इंटरनेट” पैरामीटर चुनें: यह घर को बताता है कि इंटरनेट कब बंद है। Ping इंटीग्रेशन का बाइनरी सेंसर सबसे अच्छा रहता है।",
   "If internet drops": "अगर इंटरनेट चला जाए",
@@ -8820,4 +8819,5 @@ export default Object.freeze({
   "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services → Tecnoalarm, then pick the panel above.": "पैनल जुड़ा है, लेकिन Home Assistant ने अभी उसकी एंटिटी नहीं बनाई है। सेटिंग्स → डिवाइस और सेवाएँ → Tecnoalarm देखें, फिर ऊपर पैनल चुनें।",
   "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.": "Tecnoalarm इंटीग्रेशन Home Assistant में है, लेकिन Home Assistant उसे रीस्टार्ट के बाद ही देखता है। रीस्टार्ट करें, फिर यहाँ लौटकर दोबारा “Tecnoalarm पैनल जोड़ें” दबाएँ।",
   "This add-on does not carry the Tecnoalarm integration: update GdAHome.": "इस ऐड-ऑन में Tecnoalarm इंटीग्रेशन नहीं है: GdAHome अपडेट करें।",
+  "Gets pressed": "दबाया जाता है",
 });

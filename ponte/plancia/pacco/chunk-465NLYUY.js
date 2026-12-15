@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-WEDV22JT.js";
+} from "./chunk-YXFQ63BM.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -74,7 +74,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-NJYISTOF.js";
+} from "./chunk-4BE2D2J4.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -90,7 +90,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-XHA3NUHP.js";
+} from "./chunk-PXLJB36S.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -100,8 +100,10 @@ import {
   activeLocale,
   allStates,
   applyTemperatureReading,
+  attributoSeCambia,
   canonicalApplianceVisualKey,
   chiamaServizio,
+  classeSeCambia,
   clean,
   comfortBadgeText,
   contenutoNoto,
@@ -9548,6 +9550,197 @@ if (doc?.readyState === "loading") {
   senzaCadere(installConfigUniformitySection);
 }
 
+// src/sections/entity-picker-guard-section.js
+var KEY12 = "__DASHBOARDMODERN_ENTITY_PICKER_GUARD__";
+var state13 = root[KEY12] ||= { installed: false, frame: 0, subscribed: false };
+var ENTITY_ID2 = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
+var PICKABLE_TYPES = /* @__PURE__ */ new Set(["text", "search", "url"]);
+var NON_ENTITY_IDS = /* @__PURE__ */ new Set([
+  "ed-avv-name",
+  "ed-avv-val",
+  "ed-avv-icon",
+  "ed-cam-name",
+  "ed-cam-stream",
+  "ed-irr-name",
+  "ed-tp-name"
+]);
+function isEntityInput(input) {
+  if (!(input instanceof HTMLInputElement) || !PICKABLE_TYPES.has(input.type)) return false;
+  const id = clean(input.id).toLowerCase();
+  if (NON_ENTITY_IDS.has(id)) return false;
+  if (id.startsWith("ed-avv-")) return id === "ed-avv-ent";
+  if (input.dataset.entityInput === "true" || input.closest("[data-entity-field]")) return true;
+  if (input.matches(".ed-slot-in[data-ref],input[data-domain]")) return true;
+  if (/^(?:luce|light)-add-ent$|^appl-ent-new$|^ed-(?:pl-|irr-|tp-|luce-|cam-)/.test(id)) return true;
+  const reference = clean(input.dataset.ref);
+  if (reference && /(?:entity|entita|sensore|sensor|switch|climate|light|cover|camera|power|energy|temp|humid|weather|rain|pump)/i.test(reference)) return true;
+  const placeholder = clean(input.placeholder);
+  if (/^(sensor|binary_sensor|switch|light|cover|climate|camera|weather|automation|script|scene|select|number|person|device_tracker|zone|input_[a-z_]+)\./i.test(placeholder)) return true;
+  if (ENTITY_ID2.test(clean(input.value)) && input.classList.contains("mono")) return true;
+  return Boolean(input.nextElementSibling?.matches?.(LENTE_SELECTOR));
+}
+function cleanupFalsePicker(input) {
+  if (!(input instanceof HTMLInputElement)) return false;
+  const stale = NON_ENTITY_IDS.has(clean(input.id).toLowerCase()) || !PICKABLE_TYPES.has(input.type);
+  if (!stale) return false;
+  const parent = input.parentElement;
+  const generated = input.nextElementSibling?.matches?.(".dm-entity-picker[data-dm-persistent-picker='true']") ? input.nextElementSibling : parent?.querySelector?.(`.dm-entity-picker[data-entity-target="${CSS.escape(input.id)}"][data-dm-persistent-picker="true"]`);
+  generated?.remove();
+  delete input.dataset.entityInput;
+  if (parent?.classList.contains("dm-entity-picker-row") && !parent.querySelector("input[data-entity-input='true']")) {
+    classeSeCambia(parent, "dm-entity-picker-row", false);
+  }
+  return Boolean(generated);
+}
+function ensureId(input) {
+  if (input.id) return input.id;
+  input.id = `dm-entity-${Math.random().toString(36).slice(2, 10)}`;
+  return input.id;
+}
+function closeOpenPickers() {
+  doc?.querySelectorAll?.("#cd-entpick").forEach((node) => node.remove());
+}
+function guardSingleDialog() {
+  const current = root.wzPickEntity;
+  if (typeof current !== "function" || current.__dmSingleDialog) return false;
+  function wrapped(...args) {
+    closeOpenPickers();
+    return current.apply(this, args);
+  }
+  Object.assign(wrapped, current);
+  wrapped.__dmSingleDialog = true;
+  wrapped.__dmPrevious = current;
+  root.wzPickEntity = wrapped;
+  return true;
+}
+function choose(input) {
+  if (!input?.isConnected) return;
+  guardSingleDialog();
+  closeOpenPickers();
+  try {
+    root.wzPickEntity?.(input);
+  } catch (_error) {
+    try {
+      root.wzPickEntity?.(`#${input.id}`);
+    } catch (_ignore) {
+    }
+  }
+}
+var NEVER_A_PICKER_ROW = "#ed-body,.ed-body,.ed-shell,#editor-modal,#setup-wizard,.ed-list,.dm-section-dialog,body";
+function markPickerRow(parent) {
+  if (!parent || !["LABEL", "SPAN", "DIV"].includes(parent.tagName)) return;
+  if (parent.matches?.(NEVER_A_PICKER_ROW)) return;
+  if (parent.querySelectorAll("input,select,textarea").length > 1) return;
+  classeSeCambia(parent, "dm-entity-picker-row", true);
+}
+function mountOne(input) {
+  cleanupFalsePicker(input);
+  if (!isEntityInput(input)) return false;
+  const id = ensureId(input);
+  attributoSeCambia(input, "data-entity-input", "true");
+  let button = input.nextElementSibling?.matches?.(LENTE_SELECTOR) ? input.nextElementSibling : null;
+  if (!button) button = input.parentElement?.querySelector?.(`.dm-entity-picker[data-entity-target="${CSS.escape(id)}"]`) || null;
+  const created = !button;
+  if (created) {
+    button = doc.createElement("button");
+    button.type = "button";
+    button.className = "dm-entity-picker";
+    button.textContent = "🔍";
+    button.dataset.dmPersistentPicker = "true";
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      choose(input);
+    });
+    input.insertAdjacentElement("afterend", button);
+  }
+  classeSeCambia(button, "dm-entity-picker", true);
+  attributoSeCambia(button, "type", "button");
+  attributoSeCambia(button, "data-entity-target", id);
+  attributoSeCambia(button, "aria-label", button.getAttribute("aria-label") || `Seleziona entità per ${input.getAttribute("aria-label") || input.name || id}`);
+  markPickerRow(input.parentElement);
+  return true;
+}
+function reconcileEntityPickers(scope = doc) {
+  if (!scope?.querySelectorAll) return 0;
+  try {
+    root.DashboardModernModules?.render?.mountEntityPickers?.(scope);
+  } catch (_error) {
+  }
+  for (const node of [scope, ...scope.querySelectorAll(NEVER_A_PICKER_ROW)]) {
+    classeSeCambia(node, "dm-entity-picker-row", false);
+  }
+  let count = 0;
+  scope.querySelectorAll("input").forEach((input) => {
+    if (mountOne(input)) count += 1;
+  });
+  try {
+    decorateEntityFields(scope);
+  } catch (_error) {
+  }
+  return count;
+}
+function schedule5() {
+  const activeEditor = doc.getElementById("ed-body");
+  if (activeEditor) reconcileEntityPickers(activeEditor);
+  if (state13.frame) return;
+  const run = () => {
+    state13.frame = 0;
+    for (const scope of [doc.getElementById("ed-body"), doc.getElementById("editor-modal"), doc.getElementById("setup-wizard"), ...doc.querySelectorAll(".dm-section-modal")].filter(Boolean)) {
+      reconcileEntityPickers(scope);
+    }
+    guardSingleDialog();
+    const duplicates = [...doc.querySelectorAll("#cd-entpick")];
+    if (duplicates.length > 1) duplicates.slice(1).forEach((node) => node.remove());
+  };
+  state13.frame = root.requestAnimationFrame?.(run) || root.setTimeout?.(run, 0);
+}
+function subscribeStore2() {
+  if (state13.subscribed) return;
+  const store2 = root.DashboardModernModules?.store;
+  if (typeof store2?.subscribe !== "function") return;
+  state13.subscribed = true;
+  store2.subscribe(() => schedule5());
+}
+function installStyles8() {
+  installStyle("dm-entity-picker-guard-style", `
+    .dm-entity-picker-row{display:flex!important;align-items:stretch!important;gap:8px!important;min-width:0!important}
+    .dm-entity-picker-row>.ed-input,.dm-entity-picker-row>input{flex:1 1 auto!important;min-width:0!important}
+    .dm-entity-picker{display:inline-grid!important;place-items:center!important;flex:0 0 50px!important;width:50px!important;min-width:50px!important;height:50px!important;min-height:50px!important;padding:0!important;border:0!important;border-radius:13px!important;background:linear-gradient(145deg,#12aee4,#047faf)!important;color:#fff!important;font-size:16px!important;cursor:pointer!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;box-shadow:0 7px 16px rgba(2,132,199,.17)!important}
+    .dm-entity-picker:hover{transform:translateY(-1px)!important;filter:brightness(1.04)!important}
+    .dm-entity-picker:focus-visible{outline:3px solid color-mix(in srgb,var(--primary-color,#0ea5e9) 32%,transparent)!important;outline-offset:2px!important}
+    @media(max-width:600px){.dm-entity-picker{flex-basis:46px!important;width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important}}
+  `);
+}
+function installEntityPickerGuardSection() {
+  if (!doc || state13.installed) return;
+  state13.installed = true;
+  installStyles8();
+  root.addEventListener?.("dashboardmodern:legacy-ready", () => {
+    guardSingleDialog();
+    for (const name of ["editorSwitch", "edFilterSez", "editorRenderLuci", "editorRenderStanze"]) {
+      wrapFunction(name, `__dmPickerGuard_${name}`, schedule5);
+    }
+    subscribeStore2();
+    schedule5();
+  });
+  root.addEventListener?.("dashboardmodern:runtime-ready", () => {
+    guardSingleDialog();
+    subscribeStore2();
+    schedule5();
+  });
+  root.addEventListener?.("dashboardmodern:period-bundle", schedule5);
+  root.addEventListener?.("dashboardmodern:energy-bundle", schedule5);
+  doc.addEventListener("click", (event) => {
+    if (event.target?.closest?.(".ed-tab,[data-tab],[data-dm-edit-kind],.ed-btn-add,.ed-save-btn,.ed-del")) root.setTimeout?.(schedule5, 0);
+  }, true);
+  doc.addEventListener("change", (event) => {
+    if (event.target?.closest?.("#editor-modal,#ed-body,.dm-section-modal,#setup-wizard")) root.setTimeout?.(schedule5, 0);
+  }, true);
+  schedule5();
+}
+senzaCadere(installEntityPickerGuardSection);
+
 // src/sections/beta22-load-slots-hotfix-section.js
 var root2 = globalThis;
 var doc2 = root2.document;
@@ -9983,18 +10176,18 @@ function applyAll() {
   repairTemperatureRows();
   repairEnergyCostEditor();
 }
-function schedule5(delay = 0) {
+function schedule6(delay = 0) {
   if (!doc2) return;
   if (delay > 0) {
-    root2.setTimeout?.(() => schedule5(), delay);
+    root2.setTimeout?.(() => schedule6(), delay);
     return;
   }
   if (flowState.frame) return;
   flowState.frame = root2.requestAnimationFrame?.(applyAll) || root2.setTimeout?.(applyAll, 0);
 }
 function scheduleSettled() {
-  schedule5();
-  schedule5(90);
+  schedule6();
+  schedule6(90);
 }
 function wrapAfter(name) {
   const current = root2[name];
@@ -10132,10 +10325,10 @@ if (doc2?.readyState === "loading") doc2.addEventListener("DOMContentLoaded", in
 else senzaCadere(install);
 
 // src/sections/energy-report-polish-section.js
-var KEY12 = "__DASHBOARDMODERN_ENERGY_REPORT_POLISH__";
-var state13 = root[KEY12] ||= { installed: false, frame: 0, dailyChart: null, legacyDailyChart: null, subscribed: false, contoAFasce: null };
+var KEY13 = "__DASHBOARDMODERN_ENERGY_REPORT_POLISH__";
+var state14 = root[KEY13] ||= { installed: false, frame: 0, dailyChart: null, legacyDailyChart: null, subscribed: false, contoAFasce: null };
 function registraIlContoAFasce(lettore) {
-  state13.contoAFasce = typeof lettore === "function" ? lettore : null;
+  state14.contoAFasce = typeof lettore === "function" ? lettore : null;
   registraIlContoDelleFasce(lettore);
   return true;
 }
@@ -10187,7 +10380,7 @@ function bucketMap(rows = [], daysInMonth = 31) {
   return values;
 }
 function barreDelleFasce(giorniDelMese, mese, anno) {
-  const conto = state13.contoAFasce?.();
+  const conto = state14.contoAFasce?.();
   const giorni = conto?.report?.giorni;
   if (!giorni?.length) return [];
   const quante = conto.report.fasce.length;
@@ -10251,10 +10444,10 @@ function destroyDailyChart(canvas) {
   } catch (_error) {
   }
   try {
-    state13.dailyChart?.destroy?.();
+    state14.dailyChart?.destroy?.();
   } catch (_error) {
   }
-  state13.dailyChart = null;
+  state14.dailyChart = null;
 }
 async function renderActualDailyChart(daysInMonth, selMonth, selYear) {
   const loading = doc?.getElementById("ed-chart-loading");
@@ -10302,7 +10495,7 @@ async function renderActualDailyChart(daysInMonth, selMonth, selYear) {
     canvas.style.display = "block";
     canvas.dataset.dmActualHistory = `${year}-${String(month).padStart(2, "0")}`;
     canvas.dataset.dmFasce = String(fasce.length);
-    state13.dailyChart = new root.Chart(canvas.getContext("2d"), {
+    state14.dailyChart = new root.Chart(canvas.getContext("2d"), {
       type: "line",
       data: {
         labels,
@@ -10335,12 +10528,12 @@ async function renderActualDailyChart(daysInMonth, selMonth, selYear) {
     return true;
   } catch (error) {
     root.console?.warn?.("[DashboardModern] real daily chart unavailable", error);
-    if (typeof state13.legacyDailyChart === "function") {
+    if (typeof state14.legacyDailyChart === "function") {
       try {
         destroyDailyChart(canvas);
         loading.style.display = "none";
         canvas.style.display = "block";
-        await state13.legacyDailyChart(daysInMonth, selMonth, selYear);
+        await state14.legacyDailyChart(daysInMonth, selMonth, selYear);
         canvas.dataset.dmHistoryFallback = "legacy-compatible";
         return true;
       } catch (fallbackError) {
@@ -10354,7 +10547,7 @@ async function renderActualDailyChart(daysInMonth, selMonth, selYear) {
 function installDailyChartOverride() {
   const current = root.renderEdDailyChart;
   if (typeof current !== "function" || current.__dmActualHistory) return false;
-  state13.legacyDailyChart = current;
+  state14.legacyDailyChart = current;
   const override = async (daysInMonth, selMonth, selYear) => renderActualDailyChart(daysInMonth, selMonth, selYear);
   override.__dmActualHistory = true;
   root.renderEdDailyChart = override;
@@ -10420,7 +10613,7 @@ function applyFinancialOverview(bundle) {
   const importPrice = rateOrDefault("cd_costo_kwh", DEFAULT_IMPORT_RATE);
   const exportPrice = rateOrDefault("cd_prezzo_immissione", DEFAULT_EXPORT_RATE);
   const data = bundle.month;
-  const aFasce = state13.contoAFasce?.() || null;
+  const aFasce = state14.contoAFasce?.() || null;
   const importCost = aFasce ? Math.max(0, aFasce.euro) : Math.max(0, Number(data.gridImport) || 0) * importPrice;
   const withoutSolar = Math.max(0, Number(data.house) || 0) * importPrice;
   const exportIncome = Math.max(0, Number(data.gridExport) || 0) * exportPrice;
@@ -10491,10 +10684,10 @@ function removeWeeklyDash() {
     diff.setAttribute("aria-hidden", "true");
   }
 }
-function schedule6() {
-  if (state13.frame) return;
-  state13.frame = root.requestAnimationFrame?.(() => {
-    state13.frame = 0;
+function schedule7() {
+  if (state14.frame) return;
+  state14.frame = root.requestAnimationFrame?.(() => {
+    state14.frame = 0;
     removeWeeklyDash();
     applyReportArtwork();
     installDailyChartOverride();
@@ -10502,7 +10695,7 @@ function schedule6() {
     const bundle = root.__DASHBOARDMODERN_RUNTIME_ROOT__?.bundle;
     if (bundle?.month) applyFinancialOverview(bundle);
   }) || root.setTimeout?.(() => {
-    state13.frame = 0;
+    state14.frame = 0;
     removeWeeklyDash();
     applyReportArtwork();
     installDailyChartOverride();
@@ -10511,16 +10704,16 @@ function schedule6() {
     if (bundle?.month) applyFinancialOverview(bundle);
   }, 0);
 }
-function subscribeStore2() {
-  if (state13.subscribed) return;
+function subscribeStore3() {
+  if (state14.subscribed) return;
   const store2 = root.DashboardModernModules?.store;
   if (typeof store2?.subscribe !== "function") return;
-  state13.subscribed = true;
+  state14.subscribed = true;
   store2.subscribe((change) => {
-    if (["appliances", "loads", "energy", "report", "snapshot"].includes(change?.section)) schedule6();
+    if (["appliances", "loads", "energy", "report", "snapshot"].includes(change?.section)) schedule7();
   });
 }
-function installStyles8() {
+function installStyles9() {
   installStyle("dm-energy-report-polish-style", `
     #ed-w-diff{display:none!important}
     #ed-device-list .ed-dev-icon[data-dm-artwork]{display:grid!important;place-items:center!important;width:58px!important;height:58px!important;min-width:58px!important;padding:0!important;border-radius:17px!important;background:transparent!important;overflow:hidden!important}
@@ -10553,42 +10746,42 @@ function installStyles8() {
   `);
 }
 function installEnergyReportPolishSection() {
-  if (!doc || state13.installed) return;
-  state13.installed = true;
-  installStyles8();
+  if (!doc || state14.installed) return;
+  state14.installed = true;
+  installStyles9();
   installCostSettingsOwner();
   root.addEventListener?.("dashboardmodern:legacy-ready", () => {
     installDailyChartOverride();
     installCostSettingsOwner();
-    for (const name of ["renderEnergyDashboard", "renderEdDeviceList"]) wrapFunction(name, `__dmEnergyReport_${name}`, schedule6);
-    subscribeStore2();
-    schedule6();
+    for (const name of ["renderEnergyDashboard", "renderEdDeviceList"]) wrapFunction(name, `__dmEnergyReport_${name}`, schedule7);
+    subscribeStore3();
+    schedule7();
   });
   root.addEventListener?.("dashboardmodern:runtime-ready", () => {
-    subscribeStore2();
+    subscribeStore3();
     installCostSettingsOwner();
-    schedule6();
+    schedule7();
   });
   root.addEventListener?.("dashboardmodern:period-bundle", (event) => {
     applyAutonomy(event.detail);
     applyFinancialOverview(event.detail);
-    schedule6();
+    schedule7();
   });
   root.addEventListener?.("dashboardmodern:energy-stable", (event) => {
     applyAutonomy(event.detail);
     applyFinancialOverview(event.detail);
-    schedule6();
+    schedule7();
   });
   doc.addEventListener("click", (event) => {
-    if (event.target?.closest?.("[data-energy-tab],.energy-tab,.sub-tab-btn,.ed-tab")) root.setTimeout?.(schedule6, 0);
+    if (event.target?.closest?.("[data-energy-tab],.energy-tab,.sub-tab-btn,.ed-tab")) root.setTimeout?.(schedule7, 0);
   }, true);
-  schedule6();
+  schedule7();
 }
 senzaCadere(installEnergyReportPolishSection);
 
 // src/sections/beta25-real-device-fixes-section.js
-var KEY13 = "__DASHBOARDMODERN_BETA25_REAL_DEVICE_FIXES__";
-var state14 = root[KEY13] ||= {
+var KEY14 = "__DASHBOARDMODERN_BETA25_REAL_DEVICE_FIXES__";
+var state15 = root[KEY14] ||= {
   installed: false,
   listeners: false,
   storeUnsubscribe: null,
@@ -10787,7 +10980,7 @@ function preferredApplianceVisual(device = {}) {
   return kind ? { kind: "asset", value: selected, artwork: kind } : null;
 }
 async function repairStoredApplianceVisuals() {
-  if (state14.repairingAppliances) return false;
+  if (state15.repairingAppliances) return false;
   const store2 = dashboardStore();
   if (!store2?.getSection || !store2?.updateItem) return false;
   const repairs = store2.getSection("appliances").filter((device) => {
@@ -10795,13 +10988,13 @@ async function repairStoredApplianceVisuals() {
     return visual?.kind === "asset" && (clean(device.image) || clean(device.image_url));
   });
   if (!repairs.length) return false;
-  state14.repairingAppliances = true;
+  state15.repairingAppliances = true;
   try {
     for (const device of repairs)
       await store2.updateItem("appliances", device.id, { image: "", image_url: "" });
     return true;
   } finally {
-    state14.repairingAppliances = false;
+    state15.repairingAppliances = false;
   }
 }
 function repairApplianceCards() {
@@ -10826,9 +11019,9 @@ function repairApplianceCards() {
 function installTemperatureOwners() {
   return false;
 }
-function subscribeStore3() {
-  if (state14.storeUnsubscribe || !dashboardStore()?.subscribe) return;
-  state14.storeUnsubscribe = dashboardStore().subscribe((change) => {
+function subscribeStore4() {
+  if (state15.storeUnsubscribe || !dashboardStore()?.subscribe) return;
+  state15.storeUnsubscribe = dashboardStore().subscribe((change) => {
     if (change?.section === "rooms" || change?.section === "snapshot") {
       installTemperatureOwners();
       renderBeta25TemperatureCards();
@@ -10854,12 +11047,12 @@ function scheduleTemperatureEditor() {
 function installBeta25RealDeviceFixes() {
   if (!doc) return false;
   installTemperatureOwners();
-  subscribeStore3();
+  subscribeStore4();
   repairStoredApplianceVisuals();
   repairApplianceCards();
   renderBeta25TemperatureCards();
-  if (!state14.listeners) {
-    state14.listeners = true;
+  if (!state15.listeners) {
+    state15.listeners = true;
     for (const name of [
       "dashboardmodern:legacy-ready",
       "dashboardmodern:runtime-ready",
@@ -10867,7 +11060,7 @@ function installBeta25RealDeviceFixes() {
     ])
       root.addEventListener?.(name, () => {
         installTemperatureOwners();
-        subscribeStore3();
+        subscribeStore4();
         renderBeta25TemperatureCards();
         repairStoredApplianceVisuals();
         repairApplianceCards();
@@ -10893,7 +11086,7 @@ function installBeta25RealDeviceFixes() {
       true
     );
   }
-  state14.installed = true;
+  state15.installed = true;
   return true;
 }
 if (doc?.readyState === "loading")
@@ -12295,8 +12488,8 @@ function planciaGiaConfigurata(leggi) {
 }
 
 // src/sections/beta26-real-device-stability-section.js
-var KEY14 = "__DASHBOARDMODERN_BETA26_REAL_DEVICE_STABILITY__";
-var state15 = root[KEY14] ||= {
+var KEY15 = "__DASHBOARDMODERN_BETA26_REAL_DEVICE_STABILITY__";
+var state16 = root[KEY15] ||= {
   installed: false,
   listeners: false,
   storeUnsubscribe: null,
@@ -12312,7 +12505,7 @@ var state15 = root[KEY14] ||= {
   popupGroup: "",
   managedRuntimeGroups: /* @__PURE__ */ new Set()
 };
-state15.managedRuntimeGroups ||= /* @__PURE__ */ new Set();
+state16.managedRuntimeGroups ||= /* @__PURE__ */ new Set();
 var FLOW_NODE_DEFAULTS = Object.freeze({
   lav: Object.freeze({
     label: "Carico 1",
@@ -12495,23 +12688,23 @@ function applyTemperatureRoomFilter() {
   const grid = doc?.getElementById?.("temp-grid");
   if (!grid) return false;
   const tabs = temperatureRoomTabsModel();
-  if (!tabs.some((tab) => tab.id === state15.activeTemperatureRoom))
-    state15.activeTemperatureRoom = "all";
+  if (!tabs.some((tab) => tab.id === state16.activeTemperatureRoom))
+    state16.activeTemperatureRoom = "all";
   grid.querySelectorAll(".temp-card[data-room-id]").forEach((card) => {
-    const visible = state15.activeTemperatureRoom === "all" || clean(card.dataset.roomId) === state15.activeTemperatureRoom;
+    const visible = state16.activeTemperatureRoom === "all" || clean(card.dataset.roomId) === state16.activeTemperatureRoom;
     card.hidden = !visible;
     if (visible) card.style?.removeProperty?.("display");
     else card.style?.setProperty?.("display", "none", "important");
     card.dataset.dmBeta27Filtered = visible ? "visible" : "hidden";
   });
   grid.querySelectorAll("[data-dm-temp-fuori-sep]").forEach((separatore) => {
-    separatore.hidden = state15.activeTemperatureRoom !== "all";
+    separatore.hidden = state16.activeTemperatureRoom !== "all";
     if (separatore.hidden) separatore.style?.setProperty?.("display", "none", "important");
     else separatore.style?.removeProperty?.("display");
   });
   doc?.querySelectorAll?.("#dm-beta16-temperature-tabs [data-room-filter]").forEach(
     (button) => {
-      const active = button.dataset.roomFilter === state15.activeTemperatureRoom;
+      const active = button.dataset.roomFilter === state16.activeTemperatureRoom;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", active ? "true" : "false");
     }
@@ -12521,20 +12714,20 @@ function applyTemperatureRoomFilter() {
 function observeTemperatureGrid() {
   const grid = doc?.getElementById?.("temp-grid");
   if (!grid || typeof root.MutationObserver !== "function") return false;
-  if (state15.temperatureGridObserved === grid) return true;
-  state15.temperatureGridObserver?.disconnect?.();
+  if (state16.temperatureGridObserved === grid) return true;
+  state16.temperatureGridObserver?.disconnect?.();
   const observer = new root.MutationObserver(() => {
-    if (state15.temperatureFilterReentrant) return;
-    state15.temperatureFilterReentrant = true;
+    if (state16.temperatureFilterReentrant) return;
+    state16.temperatureFilterReentrant = true;
     try {
       applyTemperatureRoomFilter();
     } finally {
-      state15.temperatureFilterReentrant = false;
+      state16.temperatureFilterReentrant = false;
     }
   });
   observer.observe(grid, { childList: true });
-  state15.temperatureGridObserver = observer;
-  state15.temperatureGridObserved = grid;
+  state16.temperatureGridObserver = observer;
+  state16.temperatureGridObserved = grid;
   return true;
 }
 function ensureTemperatureRoomTabs() {
@@ -12566,7 +12759,7 @@ function ensureTemperatureRoomTabs() {
           kind: "room"
         });
         button.addEventListener("click", () => {
-          state15.activeTemperatureRoom = tab.id;
+          state16.activeTemperatureRoom = tab.id;
           applyTemperatureRoomFilter();
         });
         return button;
@@ -12584,9 +12777,9 @@ function renderStableBeta27Temperature() {
   const records = temperatureRecords2();
   const signature = temperatureSignature();
   const cards = grid.querySelectorAll(".temp-card[data-room-id]");
-  const needsStructure = signature !== state15.temperatureSignature || cards.length !== records.length;
+  const needsStructure = signature !== state16.temperatureSignature || cards.length !== records.length;
   if (needsStructure) {
-    state15.temperatureSignature = signature;
+    state16.temperatureSignature = signature;
     renderBeta25TemperatureCards();
   }
   if (records.length) {
@@ -12752,12 +12945,12 @@ function seedModernSectionVisibility() {
   return changed;
 }
 function scheduleVisibilityRepair(delay = 80, espressa = "") {
-  if (state15.visibilityTimer && !espressa) espressa = clean(state15.visibilityEspressa);
-  state15.visibilityEspressa = espressa;
-  root.clearTimeout?.(state15.visibilityTimer);
-  state15.visibilityTimer = root.setTimeout?.(() => {
-    state15.visibilityTimer = 0;
-    state15.visibilityEspressa = "";
+  if (state16.visibilityTimer && !espressa) espressa = clean(state16.visibilityEspressa);
+  state16.visibilityEspressa = espressa;
+  root.clearTimeout?.(state16.visibilityTimer);
+  state16.visibilityTimer = root.setTimeout?.(() => {
+    state16.visibilityTimer = 0;
+    state16.visibilityEspressa = "";
     ensureConfiguredSectionsVisible({ espressa, spegni: true });
   }, delay);
 }
@@ -12906,10 +13099,10 @@ function synchronizeLegacySubloadRuntime() {
   const extras = loadExtras();
   const groups = loadGroupsModel();
   const activeIds = new Set(groups.map((group) => group.id));
-  for (const groupId of state15.managedRuntimeGroups) {
+  for (const groupId of state16.managedRuntimeGroups) {
     if (!activeIds.has(groupId)) {
       delete runtime[groupId];
-      state15.managedRuntimeGroups.delete(groupId);
+      state16.managedRuntimeGroups.delete(groupId);
     }
   }
   for (const group of groups) {
@@ -12922,7 +13115,7 @@ function synchronizeLegacySubloadRuntime() {
     runtime[group.id].title = group.name;
     runtime[group.id].icon = group.icon || "🔌";
     runtime[group.id].items = Array.isArray(extras[group.id]) ? [...extras[group.id]] : [];
-    if (!group.builtin) state15.managedRuntimeGroups.add(group.id);
+    if (!group.builtin) state16.managedRuntimeGroups.add(group.id);
   }
   return true;
 }
@@ -12952,7 +13145,7 @@ function groupMarkup2(group) {
   return `<details class="ed-acc dm-beta27-load-group" data-beta27-group="${esc(group.id)}" open><summary class="ed-acc-head"><span>${esc(group.icon || "🔌")} ${esc(group.name)}</span><small>${children.length} ${t("carichi", "loads")}</small></summary><div class="ed-acc-body"><div class="ed-form-row dm-beta27-group-meta"><input class="ed-input" data-group-name value="${esc(group.name)}" aria-label="${t("Nome gruppo", "Group name")}"><input class="ed-input ed-icon-input" data-group-icon value="${esc(group.icon || "🔌")}" aria-label="${t("Icona gruppo", "Group icon")}"><input class="dm-beta27-color" data-group-color type="color" value="${esc(group.color || "#64748b")}" title="${t("Colore", "Color")}"><button type="button" class="ed-btn-secondary" data-beta27-group-save>💾</button>${group.builtin ? "" : `<button type="button" class="ed-del" data-beta27-group-delete>🗑️</button>`}</div><div class="ed-list dm-beta27-child-list">${rows || `<div class="ed-empty">${t("Nessun carico in questo gruppo.", "No loads in this group.")}</div>`}</div><button type="button" class="ed-btn-add" data-beta27-child-add>＋ ${t("Aggiungi carico", "Add load")}</button></div></details>`;
 }
 function childFormMarkup() {
-  const editing = state15.editingChild;
+  const editing = state16.editingChild;
   if (!editing) return "";
   const children = groupChildren(editing.groupId);
   const index = editing.id ? childIndexByIdentity(editing.groupId, editing.id, children) : -1;
@@ -12967,9 +13160,9 @@ function loadsPanelOwnedElsewhere() {
   return root.__DM_20260817B__ === true;
 }
 function renderBeta27LoadsEditor(target) {
-  if (!target || state15.loadsRendering || loadsPanelOwnedElsewhere()) return false;
+  if (!target || state16.loadsRendering || loadsPanelOwnedElsewhere()) return false;
   if (!target.matches?.('[data-energy-panel="loads"]')) return false;
-  state15.loadsRendering = true;
+  state16.loadsRendering = true;
   try {
     const nodes = normalizeFlowNodesForEditor();
     const groups = loadGroupsModel();
@@ -12983,7 +13176,7 @@ function renderBeta27LoadsEditor(target) {
     host.innerHTML = `<div class="dm-beta27-load-editor"><div class="ed-intro dm-beta27-load-intro"><b>${t("Flow carichi Energia", "Energy load flow")}</b><br>${t("Prima configura i cerchi collegati a Casa. Ogni cerchio può usare un sensore di potenza diretto oppure sommare automaticamente tutti i carichi del gruppo collegato. Poi inserisci forno, frigo, lavastoviglie e gli altri dispositivi dentro il gruppo. I nodi vuoti o disabilitati non vengono forzati nel flow.", "First configure the circles connected to Home. Each circle can use a direct power sensor or automatically sum every child of a load group. Then create the appliances inside each group. Empty or disabled nodes are not forced into the flow.")}</div><section class="dm-beta27-load-section"><div class="ed-sec-title">① ${t("CERCHI SOTTO CASA", "CIRCLES UNDER HOME")}</div><div class="ed-intro">${t("Nome, icona, colore, visibilità, gruppo e potenza diretta sono indipendenti per ogni nodo del flow.", "Name, icon, color, visibility, group and direct power are independent for every flow node.")}</div>${Object.values(nodes).map(flowNodeMarkup).join("")}<button type="button" class="ed-save-btn" data-beta27-flow-save>💾 ${t("Salva cerchi flow", "Save flow circles")}</button></section><section class="dm-beta27-load-section"><div class="ed-sec-title">② ${t("GRUPPI E CARICHI INTERNI", "GROUPS AND CHILD LOADS")}</div><div class="ed-intro">${t("Il gruppo è il popup aperto dal cerchio del flow. I figli sono le card interne, per esempio Forno, Frigorifero o Lavastoviglie.", "Groups are the popup opened from a flow circle. Their children are the cards shown inside, such as Oven, Fridge or Dishwasher.")}</div>${groups.map(groupMarkup2).join("")}${newGroupMarkup()}${childFormMarkup()}</section></div>`;
     mountBeta27LoadsEditor(host, target);
   } finally {
-    state15.loadsRendering = false;
+    state16.loadsRendering = false;
   }
   return true;
 }
@@ -13023,7 +13216,7 @@ function deleteGroup(groupId) {
   writeJsonIfChanged("cd_flow_nodes", nodes);
   const runtime = legacySubloadsConfig();
   if (runtime) delete runtime[clean(groupId)];
-  state15.managedRuntimeGroups.delete(clean(groupId));
+  state16.managedRuntimeGroups.delete(clean(groupId));
   synchronizeLegacySubloadRuntime();
   void removeCanonicalGroup(groupId).catch(
     (error) => console.error("[DashboardModern] unable to remove canonical load group", error)
@@ -13118,7 +13311,7 @@ function mountBeta27LoadsEditor(target, panel = target) {
     button.addEventListener("click", () => {
       const block = button.closest("[data-beta27-group]");
       deleteGroup(block.dataset.beta27Group);
-      state15.editingChild = null;
+      state16.editingChild = null;
       renderBeta27LoadsEditor(panel);
     });
   });
@@ -13139,7 +13332,7 @@ function mountBeta27LoadsEditor(target, panel = target) {
   target.querySelectorAll("[data-beta27-child-add]").forEach((button) => {
     button.addEventListener("click", () => {
       const groupId = button.closest("[data-beta27-group]").dataset.beta27Group;
-      state15.editingChild = { groupId, id: null };
+      state16.editingChild = { groupId, id: null };
       renderBeta27LoadsEditor(panel);
       panel.querySelector("[data-beta27-child-form]")?.scrollIntoView?.({
         behavior: "smooth",
@@ -13150,7 +13343,7 @@ function mountBeta27LoadsEditor(target, panel = target) {
   target.querySelectorAll("[data-beta27-child-edit]").forEach((button) => {
     button.addEventListener("click", () => {
       const row = button.closest("[data-beta27-child-group]");
-      state15.editingChild = {
+      state16.editingChild = {
         groupId: clean(row.dataset.beta27ChildGroup),
         id: clean(row.dataset.beta27ChildId)
       };
@@ -13175,7 +13368,7 @@ function mountBeta27LoadsEditor(target, panel = target) {
     });
   }
   target.querySelector("[data-beta27-child-cancel]")?.addEventListener("click", () => {
-    state15.editingChild = null;
+    state16.editingChild = null;
     renderBeta27LoadsEditor(panel);
   });
   target.querySelector("[data-beta27-child-save]")?.addEventListener("click", () => {
@@ -13187,7 +13380,7 @@ function mountBeta27LoadsEditor(target, panel = target) {
       return root.alert?.(t("Scegli il gruppo e inserisci il nome del carico.", "Choose a group and enter the load name."));
     if (!power.includes("."))
       return root.alert?.(t("Configura una entità valida per la potenza istantanea.", "Configure a valid instant power entity."));
-    const editingId = clean(state15.editingChild?.id);
+    const editingId = clean(state16.editingChild?.id);
     const child = {
       id: editingId,
       name,
@@ -13199,13 +13392,13 @@ function mountBeta27LoadsEditor(target, panel = target) {
       monthly: clean(form.querySelector("#dm-beta27-child-monthly")?.value),
       total: clean(form.querySelector("#dm-beta27-child-total")?.value)
     };
-    if (state15.editingChild?.groupId && state15.editingChild.groupId !== groupId && editingId) {
-      mutateChild(state15.editingChild.groupId, editingId, "delete", {
+    if (state16.editingChild?.groupId && state16.editingChild.groupId !== groupId && editingId) {
+      mutateChild(state16.editingChild.groupId, editingId, "delete", {
         removeCanonical: false
       });
     }
     saveChild(groupId, editingId, child);
-    state15.editingChild = null;
+    state16.editingChild = null;
     ensureConfiguredSectionsVisible({ render: false });
     renderBeta27LoadsEditor(panel);
   });
@@ -13265,7 +13458,7 @@ function applyFlowNodeCustomization() {
   }
   return true;
 }
-function patchSubloadPopup(groupId = state15.popupGroup) {
+function patchSubloadPopup(groupId = state16.popupGroup) {
   const id = clean(groupId);
   if (!id) return false;
   if (doc?.getElementById?.("subloads-list")?.dataset?.dmSubloadOwner === "beta30") return false;
@@ -13283,7 +13476,7 @@ function installPopupOwner() {
   let installed = false;
   for (const name of ["apriSubLoads"]) {
     let beta27OpenSubLoads = function(type, ...args) {
-      state15.popupGroup = clean(type);
+      state16.popupGroup = clean(type);
       const result = current.call(this, type, ...args);
       root.queueMicrotask?.(() => patchSubloadPopup(type));
       return result;
@@ -13298,21 +13491,21 @@ function installPopupOwner() {
   }
   return installed;
 }
-function subscribeStore4() {
-  if (state15.storeUnsubscribe) return true;
+function subscribeStore5() {
+  if (state16.storeUnsubscribe) return true;
   const store2 = dashboardStore();
   if (typeof store2?.subscribe !== "function") return false;
-  state15.storeUnsubscribe = store2.subscribe((change) => {
+  state16.storeUnsubscribe = store2.subscribe((change) => {
     if (change?.status !== "optimistic" && change?.status !== "success") return;
     if (change?.section === "rooms" || change?.section === "snapshot") {
-      state15.temperatureSignature = "";
+      state16.temperatureSignature = "";
       renderStableBeta27Temperature();
     }
     if (change?.section === "loads" || change?.section === "energy") scheduleLoadsEditor();
   });
   return true;
 }
-function installStyles9() {
+function installStyles10() {
   installStyle(
     "dm-beta27-real-device-stability-style",
     `
@@ -13375,17 +13568,17 @@ function installStyles9() {
 }
 function installBeta26RealDeviceStability() {
   if (!doc) return false;
-  installStyles9();
+  installStyles10();
   installCanonicalApplianceArtworkBridge();
   installStableTemperatureOwners();
   installPopupOwner();
-  subscribeStore4();
+  subscribeStore5();
   synchronizeLegacySubloadRuntime();
   renderStableBeta27Temperature();
   scheduleLoadsEditor();
   root.queueMicrotask?.(applyFlowNodeCustomization);
-  if (!state15.listeners) {
-    state15.listeners = true;
+  if (!state16.listeners) {
+    state16.listeners = true;
     for (const eventName of [
       "dashboardmodern:legacy-ready",
       "dashboardmodern:runtime-ready",
@@ -13397,7 +13590,7 @@ function installBeta26RealDeviceStability() {
         installCanonicalApplianceArtworkBridge();
         installStableTemperatureOwners();
         installPopupOwner();
-        subscribeStore4();
+        subscribeStore5();
         synchronizeLegacySubloadRuntime();
         renderStableBeta27Temperature();
         scheduleLoadsEditor();
@@ -13452,18 +13645,18 @@ function installBeta26RealDeviceStability() {
   });
   for (const eventName of ["dashboardmodern:states-ready", "dashboardmodern:state-changed"])
     root.addEventListener?.(eventName, () => {
-      if (state15.treSeminate) return;
+      if (state16.treSeminate) return;
       try {
         const visibility = readJson("cd_sections", {});
         if (SEZIONI_CHE_LEGGONO_LA_CASA.every((chiave) => chiave in (visibility || {}))) {
-          state15.treSeminate = true;
+          state16.treSeminate = true;
           return;
         }
         seedModernSectionVisibility();
       } catch (_error) {
       }
     });
-  state15.installed = true;
+  state16.installed = true;
   return true;
 }
 if (doc?.readyState === "loading")
@@ -13531,8 +13724,8 @@ function voceDaOffrire({
 }
 
 // src/sections/segnalazioni-section.js
-var KEY15 = "__DASHBOARDMODERN_SEGNALAZIONI__";
-var state16 = root[KEY15] ||= {
+var KEY16 = "__DASHBOARDMODERN_SEGNALAZIONI__";
+var state17 = root[KEY16] ||= {
   installed: false,
   tickets: [],
   delivery: false,
@@ -13687,7 +13880,7 @@ var TIPI = [
     )
   }
 ];
-function tipoAttivo(id = state16.tipo) {
+function tipoAttivo(id = state17.tipo) {
   return TIPI.find((voce) => voce.id === id) || TIPI[0];
 }
 var STATI = {
@@ -13736,14 +13929,14 @@ async function chiedi2(type, payload = {}) {
   return canale.request({ type, ...payload });
 }
 async function haVersion() {
-  if (state16.config) return state16.config;
+  if (state17.config) return state17.config;
   try {
     const config = await chiedi2("get_config");
-    state16.config = clean(config?.version);
+    state17.config = clean(config?.version);
   } catch (_error) {
-    state16.config = "";
+    state17.config = "";
   }
-  return state16.config;
+  return state17.config;
 }
 function versioneIntegrazione() {
   const info = root.DashboardModernModules?.diagnostics?.BUILD_INFO;
@@ -13783,7 +13976,7 @@ function formaDellaTestata() {
   return parti.join(" ").slice(0, 190);
 }
 async function diagnostica() {
-  const sezione = clean(state16.bozza.sezione);
+  const sezione = clean(state17.bozza.sezione);
   const raccolta = {
     integration_version: versioneIntegrazione(),
     ha_version: await haVersion(),
@@ -13792,7 +13985,7 @@ async function diagnostica() {
     /* Le parole, non gli identificativi: la segnalazione la legge una persona,
      * e «Energia» si capisce dove `energia` va tradotto a mente. */
     sezione: nomeDellaSezione2(sezione),
-    funzione: state16.bozza.funzione ? nomeDellaParte(state16.bozza.funzione) : "",
+    funzione: state17.bozza.funzione ? nomeDellaParte(state17.bozza.funzione) : "",
     user_agent: clean(root.navigator?.userAgent).slice(0, 190),
     intestazione: formaDellaTestata()
   };
@@ -13803,9 +13996,9 @@ async function diagnostica() {
   );
 }
 function codiceMarkup() {
-  if (!state16.auth) return "";
-  const codice = clean(state16.auth.user_code);
-  const dove = `${clean(state16.auth.verification_uri) || "https://github.com/login/device"}?user_code=${encodeURIComponent(codice)}`;
+  if (!state17.auth) return "";
+  const codice = clean(state17.auth.user_code);
+  const dove = `${clean(state17.auth.verification_uri) || "https://github.com/login/device"}?user_code=${encodeURIComponent(codice)}`;
   return `
     <div class="dm-tkt-avviso dm-tkt-device">
       <div>${esc(
@@ -13825,11 +14018,11 @@ function codiceMarkup() {
     </div>`;
 }
 function contoMarkup() {
-  if (!state16.delivery) return "";
-  if (state16.account.connected) {
+  if (!state17.delivery) return "";
+  if (state17.account.connected) {
     return `
       <div class="dm-tkt-conto">
-        <span>${esc(t("Collegato come", "Connected as"))} <b>${esc(state16.account.login)}</b></span>
+        <span>${esc(t("Collegato come", "Connected as"))} <b>${esc(state17.account.login)}</b></span>
         <button type="button" class="dm-tkt-tolgi" data-dm-tkt="scollega">${esc(
       t("Scollega", "Disconnect")
     )}</button>
@@ -13849,29 +14042,29 @@ function contoMarkup() {
     </div>`;
 }
 async function collega({ salvata = false } = {}) {
-  if (!salvata) state16.avviso = "";
+  if (!salvata) state17.avviso = "";
   try {
     const avvio = await chiedi2(WS_AUTH_START);
-    state16.auth = avvio;
+    state17.auth = avvio;
     disegna2();
     attendiAutorizzazione(avvio);
   } catch (errore) {
     const guasto = clean(errore?.message) || t("Non riuscita.", "It did not work.");
-    state16.avviso = salvata ? `!${t("Salvata, ma l'autorizzazione non e' partita:", "Saved, but the authorization did not start:")} ${guasto} ${t("Riprova da «Le mie».", "Try again from «Mine».")}` : `!${guasto}`;
+    state17.avviso = salvata ? `!${t("Salvata, ma l'autorizzazione non e' partita:", "Saved, but the authorization did not start:")} ${guasto} ${t("Riprova da «Le mie».", "Try again from «Mine».")}` : `!${guasto}`;
     disegna2();
   }
 }
 function fermaAttesa() {
-  if (state16.authTimer) root.clearTimeout?.(state16.authTimer);
-  state16.authTimer = 0;
+  if (state17.authTimer) root.clearTimeout?.(state17.authTimer);
+  state17.authTimer = 0;
 }
 function attendiAutorizzazione(avvio) {
   fermaAttesa();
   const scadenza = Date.now() + (Number(avvio.expires_in) || 900) * 1e3;
   const giro2 = async (attesa2) => {
-    if (!state16.auth || Date.now() > scadenza) {
-      state16.auth = null;
-      state16.avviso = `!${t("Il codice e' scaduto: riprova.", "The code expired: try again.")}`;
+    if (!state17.auth || Date.now() > scadenza) {
+      state17.auth = null;
+      state17.avviso = `!${t("Il codice e' scaduto: riprova.", "The code expired: try again.")}`;
       disegna2();
       return;
     }
@@ -13879,40 +14072,40 @@ function attendiAutorizzazione(avvio) {
       const risposta = await chiedi2(WS_AUTH_POLL, { device_code: avvio.device_code });
       if (risposta?.pending) {
         const prossima = Math.max(Number(risposta.interval) || attesa2, 1) * 1e3;
-        state16.authTimer = root.setTimeout?.(() => giro2(prossima / 1e3), prossima);
+        state17.authTimer = root.setTimeout?.(() => giro2(prossima / 1e3), prossima);
         return;
       }
-      state16.auth = null;
-      if (risposta?.account) state16.account = risposta.account;
-      state16.avviso = risposta?.delivered ? t(
+      state17.auth = null;
+      if (risposta?.account) state17.account = risposta.account;
+      state17.avviso = risposta?.delivered ? t(
         "Collegato. Le segnalazioni in attesa sono partite.",
         "Connected. Pending reports were sent."
       ) : t("Collegato.", "Connected.");
       await ricarica2();
     } catch (errore) {
-      state16.auth = null;
-      state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+      state17.auth = null;
+      state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
       disegna2();
     }
   };
   const attesa = Math.max(Number(avvio.interval) || 5, 1);
-  state16.authTimer = root.setTimeout?.(() => giro2(attesa), attesa * 1e3);
+  state17.authTimer = root.setTimeout?.(() => giro2(attesa), attesa * 1e3);
 }
 function annullaCollegamento() {
   fermaAttesa();
-  state16.auth = null;
+  state17.auth = null;
   disegna2();
 }
 async function scollega() {
   fermaAttesa();
   try {
     await chiedi2(WS_AUTH_FORGET);
-    state16.avviso = t(
+    state17.avviso = t(
       "Scollegato da qui. Per revocare del tutto l'accesso, toglilo anche dalle applicazioni autorizzate su github.com.",
       "Disconnected here. To revoke access entirely, remove it from your authorized apps on github.com too."
     );
   } catch (errore) {
-    state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+    state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
   }
   await ricarica2();
 }
@@ -14147,7 +14340,7 @@ a.dm-tkt-btn { text-decoration:none; display:inline-flex; align-items:center; }
 }
 `;
 function tesseraMarkup2() {
-  const daInviare = state16.tickets.filter((ticket) => ticket.state === "bozza").length;
+  const daInviare = state17.tickets.filter((ticket) => ticket.state === "bozza").length;
   const pallino = daInviare ? `<span class="dm-tkt-badge">${daInviare}</span>` : "";
   return `
     <div class="cfg-card-ico" style="--cc-rgb: 14,165,233;">🎫</div>
@@ -14207,8 +14400,8 @@ function finestra2() {
 function apri2(dove = "") {
   const modale = finestra2();
   if (!modale) return;
-  state16.avviso = "";
-  if (dove === "mie" || dove === "nuova") state16.tab = dove;
+  state17.avviso = "";
+  if (dove === "mie" || dove === "nuova") state17.tab = dove;
   modale.classList.add("show");
   disegna2();
   ricarica2();
@@ -14216,22 +14409,22 @@ function apri2(dove = "") {
 }
 function chiudi2() {
   fermaAttesa();
-  state16.auth = null;
-  state16.appena = null;
+  state17.auth = null;
+  state17.appena = null;
   doc?.getElementById?.("dm-tkt-modal")?.classList.remove("show");
 }
 var CODA_FRESCA = 10 * 60 * 1e3;
 function battitoDellaCoda() {
   fermaBattito();
-  state16.codaTimer = root.setInterval?.(async () => {
-    if (!state16.console || doc?.hidden) return;
+  state17.codaTimer = root.setInterval?.(async () => {
+    if (!state17.console || doc?.hidden) return;
     await caricaCoda2({ zitta: true });
     root.dispatchEvent?.(new CustomEvent("dashboardmodern:segnalazioni-coda"));
   }, CODA_FRESCA);
 }
 function fermaBattito() {
-  if (state16.codaTimer) root.clearInterval?.(state16.codaTimer);
-  state16.codaTimer = 0;
+  if (state17.codaTimer) root.clearInterval?.(state17.codaTimer);
+  state17.codaTimer = 0;
 }
 var GIORNI_VECCHIA = 30;
 var TIPI_NOTI = ["bug", "feature", "assistenza"];
@@ -14243,14 +14436,14 @@ function giornoDi(istante) {
   return `${quando2.getFullYear()}-${mese}-${giorno}`;
 }
 function sommarioConsole() {
-  if (!state16.console || !Array.isArray(state16.queue)) return null;
-  const daLavorare = state16.queue.filter((ticket) => !CHIUSA.includes(clean(ticket.state)));
+  if (!state17.console || !Array.isArray(state17.queue)) return null;
+  const daLavorare = state17.queue.filter((ticket) => !CHIUSA.includes(clean(ticket.state)));
   const perTipo = (tipo) => daLavorare.filter((ticket) => clean(ticket.type) === tipo).length;
   const adesso = Date.now();
   const oggi = giornoDi(adesso);
   const nate = (ticket) => Date.parse(clean(ticket.created_at));
   const limite = adesso - GIORNI_VECCHIA * 864e5;
-  const diOggi = state16.queue.filter((ticket) => {
+  const diOggi = state17.queue.filter((ticket) => {
     const quando2 = nate(ticket);
     return Number.isFinite(quando2) && giornoDi(quando2) === oggi;
   });
@@ -14278,7 +14471,7 @@ function sommarioConsole() {
     quante: daLavorare.length,
     nuove: daLavorare.filter((ticket) => clean(ticket.state) === "inviato").length,
     inLavorazione: daLavorare.filter((ticket) => clean(ticket.state) === "in-carico").length,
-    chiuse: state16.queue.length - daLavorare.length,
+    chiuse: state17.queue.length - daLavorare.length,
     bug: perTipo("bug"),
     feature: perTipo("feature"),
     assistenza: perTipo("assistenza"),
@@ -14289,14 +14482,14 @@ function sommarioConsole() {
      *
      * Conversazioni, non messaggi: chi guarda vuole sapere quante porte ha da
      * aprire, non quante frasi ci sono dietro. Quante siano lo dice il filo. */
-    nonLetti: state16.nonLetti.length,
+    nonLetti: state17.nonLetti.length,
     /* La piu' vecchia fra le ferme, per numero: la finestra in Home la nomina. */
     piuVecchia: (() => {
       const ferme = daLavorare.map((ticket) => ({ numero: Number(ticket.number) || 0, quando: nate(ticket) })).filter((voce) => voce.numero && Number.isFinite(voce.quando) && voce.quando < limite).sort((a, b) => a.quando - b.quando);
       return ferme[0]?.numero || 0;
     })(),
-    conversazioni: state16.nonLetti.map((voce) => {
-      const ticket = state16.queue.find(
+    conversazioni: state17.nonLetti.map((voce) => {
+      const ticket = state17.queue.find(
         (una) => (Number(una?.number) || 0) === (Number(voce?.number) || 0)
       );
       return {
@@ -14313,15 +14506,15 @@ function sommarioConsole() {
 async function ricarica2() {
   try {
     const risposta = await chiedi2(WS_LIST);
-    state16.tickets = Array.isArray(risposta?.tickets) ? risposta.tickets : [];
-    state16.delivery = Boolean(risposta?.delivery);
-    state16.console = Boolean(risposta?.console);
-    if (risposta?.account) state16.account = risposta.account;
+    state17.tickets = Array.isArray(risposta?.tickets) ? risposta.tickets : [];
+    state17.delivery = Boolean(risposta?.delivery);
+    state17.console = Boolean(risposta?.console);
+    if (risposta?.account) state17.account = risposta.account;
     sistemaIlCruscotto();
-    if (state16.console) {
+    if (state17.console) {
       await caricaCoda2({ zitta: true });
       root.dispatchEvent?.(new CustomEvent("dashboardmodern:segnalazioni-coda"));
-      if (!state16.codaTimer) battitoDellaCoda();
+      if (!state17.codaTimer) battitoDellaCoda();
     }
   } catch (_error) {
   }
@@ -14334,28 +14527,28 @@ function schede() {
     ["mie", t("Le mie", "Mine")]
   ];
   return `<div class="dm-tkt-tabs">${voci.map(
-    ([id, nome]) => `<button type="button" class="dm-tkt-tab${state16.tab === id ? " attiva" : ""}" data-dm-tab="${id}">${esc(nome)}</button>`
+    ([id, nome]) => `<button type="button" class="dm-tkt-tab${state17.tab === id ? " attiva" : ""}" data-dm-tab="${id}">${esc(nome)}</button>`
   ).join("")}</div>`;
 }
 function avvisoMarkup2() {
-  if (!state16.avviso) return "";
-  const male = state16.avviso.startsWith("!");
+  if (!state17.avviso) return "";
+  const male = state17.avviso.startsWith("!");
   return `<div class="dm-tkt-avviso${male ? " male" : ""}">${esc(
-    male ? state16.avviso.slice(1) : state16.avviso
+    male ? state17.avviso.slice(1) : state17.avviso
   )}</div>`;
 }
 function moduloMarkup() {
   const scelto = tipoAttivo();
   const tipi = TIPI.map(
     (tipo) => `
-      <button type="button" class="dm-tkt-tipo${state16.tipo === tipo.id ? " attivo" : ""}" data-dm-tipo="${tipo.id}" style="--tk-rgb:${tipo.rgb};"
-        aria-pressed="${state16.tipo === tipo.id}">
+      <button type="button" class="dm-tkt-tipo${state17.tipo === tipo.id ? " attivo" : ""}" data-dm-tipo="${tipo.id}" style="--tk-rgb:${tipo.rgb};"
+        aria-pressed="${state17.tipo === tipo.id}">
         <span class="dm-tkt-tipo-ico">${disegnoDelCatalogo(tipo.disegno, 30)}</span>
         <span class="dm-tkt-tipo-nm">${esc(tipo.nome())}</span>
         <span class="dm-tkt-tipo-ds">${esc(tipo.che())}</span>
       </button>`
   ).join("");
-  const nonConfigurato = state16.delivery ? "" : `<div class="dm-tkt-nota"><span class="dm-tkt-nota-ico" aria-hidden="true">💤</span><span>${esc(
+  const nonConfigurato = state17.delivery ? "" : `<div class="dm-tkt-nota"><span class="dm-tkt-nota-ico" aria-hidden="true">💤</span><span>${esc(
     t(
       "L'invio non e' configurato su questa plancia: la segnalazione resta qui e partira' da sola quando lo sara'.",
       "Sending is not configured on this dashboard: the report stays here and will be sent on its own once it is."
@@ -14371,13 +14564,13 @@ function moduloMarkup() {
       <label for="dm-tkt-campo-titolo">${esc(t("Titolo", "Title"))}</label>
       <input id="dm-tkt-campo-titolo" type="text" maxlength="${MAX_TITOLO}"
         autocomplete="off" placeholder="${esc(scelto.titolo())}"
-        value="${esc(state16.bozza.title)}">
+        value="${esc(state17.bozza.title)}">
     </div>
     <div class="dm-tkt-campo">
       <label for="dm-tkt-corpo">${esc(t("Descrizione", "Description"))}</label>
       <textarea id="dm-tkt-corpo" maxlength="${MAX_CORPO}"
-        placeholder="${esc(scelto.corpo())}">${esc(state16.bozza.body)}</textarea>
-      <div class="dm-tkt-conta" data-dm-tkt="conta">${state16.bozza.body.length} / ${MAX_CORPO}</div>
+        placeholder="${esc(scelto.corpo())}">${esc(state17.bozza.body)}</textarea>
+      <div class="dm-tkt-conta" data-dm-tkt="conta">${state17.bozza.body.length} / ${MAX_CORPO}</div>
     </div>
     <div class="dm-tkt-passo">${esc(t("4 · Cosa parte", "4 · What gets sent"))}</div>
     <details class="dm-tkt-diag">
@@ -14405,7 +14598,7 @@ function moduloMarkup() {
   )}</span>
     </div>
     <div class="dm-tkt-azioni">
-      <button type="button" class="dm-tkt-btn" data-dm-tkt="invia" ${state16.busy ? "disabled" : ""}>${esc(state16.busy ? t("Invio…", "Sending…") : t("Invia", "Send"))}</button>
+      <button type="button" class="dm-tkt-btn" data-dm-tkt="invia" ${state17.busy ? "disabled" : ""}>${esc(state17.busy ? t("Invio…", "Sending…") : t("Invia", "Send"))}</button>
     </div>`;
 }
 function nomeDellaParte(id) {
@@ -14491,10 +14684,10 @@ function sezioniDellaBarra() {
 function tendineMarkup() {
   const sezioni = sezioniDellaBarra();
   if (!sezioni.length) return "";
-  if (!state16.bozza.sezione && sezioni.some((voce) => voce.id === paginaAttiva()))
-    state16.bozza.sezione = paginaAttiva();
-  const scelta = clean(state16.bozza.sezione);
-  const parte = parteValida(scelta, state16.bozza.funzione) ? clean(state16.bozza.funzione) : "";
+  if (!state17.bozza.sezione && sezioni.some((voce) => voce.id === paginaAttiva()))
+    state17.bozza.sezione = paginaAttiva();
+  const scelta = clean(state17.bozza.sezione);
+  const parte = parteValida(scelta, state17.bozza.funzione) ? clean(state17.bozza.funzione) : "";
   const opzioniSezione = [
     `<option value="">${esc(t("Non lo so", "I do not know"))}</option>`,
     ...sezioni.map(
@@ -14525,8 +14718,8 @@ function statoMarkup(stato) {
   return `<span class="dm-tkt-stato" data-stato="${esc(stato)}">${voce.icona} ${esc(voce.nome())}</span>`;
 }
 function mioCampoMarkup(numero4) {
-  if (!numero4 || !state16.fili[numero4]) return "";
-  if (!state16.account.connected) {
+  if (!numero4 || !state17.fili[numero4]) return "";
+  if (!state17.account.connected) {
     return `<div class="dm-tkt-filo-attesa">${esc(
       t(
         "Collega GitHub per scrivere sotto questa segnalazione.",
@@ -14556,7 +14749,7 @@ function voceMarkup(ticket) {
   const risposta = ticket.reply ? `<div class="dm-tkt-risposta">${esc(ticket.reply)}</div>` : "";
   const errore = ticket.delivery_error ? `<div class="dm-tkt-voce-pie">⚠︎ ${esc(ticket.delivery_error)}</div>` : "";
   const numero4 = Number(ticket.remote_id) || 0;
-  const aperto = Boolean(state16.fili[numero4] || state16.filiInCorso[numero4]);
+  const aperto = Boolean(state17.fili[numero4] || state17.filiInCorso[numero4]);
   const issue = numero4 ? `<button type="button" class="dm-tkt-tolgi" data-dm-filo="${numero4}"
          aria-expanded="${aperto}">${esc(
     aperto ? t("Nascondi tutto", "Hide everything") : t("Vedi la discussione", "See the discussion")
@@ -14589,7 +14782,7 @@ function voceMarkup(ticket) {
       </div>
     </div>`;
 }
-function appenaApertaMarkup(appena = state16.appena) {
+function appenaApertaMarkup(appena = state17.appena) {
   if (!appena) return "";
   const numero4 = appena.numero ? `#${esc(appena.numero)}` : "";
   return `
@@ -14616,7 +14809,7 @@ function appenaApertaMarkup(appena = state16.appena) {
     </div>`;
 }
 function elencoMarkup() {
-  if (!state16.tickets.length) {
+  if (!state17.tickets.length) {
     return `
       <div class="dm-tkt-vuoto">
         <div class="dm-tkt-vuoto-ico" aria-hidden="true">🎫</div>
@@ -14631,16 +14824,16 @@ function elencoMarkup() {
   }
   const statiColConto = FILTRI_STATO.map((filtro) => ({
     ...filtro,
-    quante: perStato(state16.tickets, filtro.id).length
+    quante: perStato(state17.tickets, filtro.id).length
   }));
-  const mie = perStato(state16.tickets, state16.filtroMie);
+  const mie = perStato(state17.tickets, state17.filtroMie);
   return `
     ${appenaApertaMarkup()}
-    ${filaMarkup(statiColConto, state16.filtroMie, "data-dm-filtro-mie")}
+    ${filaMarkup(statiColConto, state17.filtroMie, "data-dm-filtro-mie")}
     <div class="dm-tkt-elenco">${mie.length ? mie.map(voceMarkup).join("") : `<div class="dm-tkt-vuoto"><div>${esc(t("Nessuna segnalazione in questo stato.", "No report in this state."))}</div></div>`}</div>
     ${contoMarkup()}
     <div class="dm-tkt-azioni">
-      <button type="button" class="dm-tkt-btn chiaro" data-dm-tkt="aggiorna" ${state16.busy ? "disabled" : ""}>${esc(t("Aggiorna", "Refresh"))}</button>
+      <button type="button" class="dm-tkt-btn chiaro" data-dm-tkt="aggiorna" ${state17.busy ? "disabled" : ""}>${esc(t("Aggiorna", "Refresh"))}</button>
     </div>`;
 }
 var FILTRI_STATO_ID = Object.freeze(["aperte", "in-carico", "chiuse", "tutte"]);
@@ -14706,14 +14899,14 @@ function filaMarkup(voci, scelto, attributo) {
   }).join("")}</div>`;
 }
 function filtriMarkup(coda) {
-  const dentroLoStato = perStato(coda, state16.filtro);
+  const dentroLoStato = perStato(coda, state17.filtro);
   const conIlConto = FILTRI_TIPO.map((filtro) => ({
     ...filtro,
     quante: filtro.id ? dentroLoStato.filter((ticket) => clean(ticket.type) === filtro.id).length : dentroLoStato.length
   }));
-  return filaMarkup(FILTRI_STATO, state16.filtro, "data-dm-filtro") + filaMarkup(conIlConto, state16.tipoCoda, "data-dm-tipo-coda");
+  return filaMarkup(FILTRI_STATO, state17.filtro, "data-dm-filtro") + filaMarkup(conIlConto, state17.tipoCoda, "data-dm-tipo-coda");
 }
-function filtra(coda, filtro = state16.filtro, tipo = state16.tipoCoda) {
+function filtra(coda, filtro = state17.filtro, tipo = state17.tipoCoda) {
   const perLoStato = perStato(coda, filtro);
   if (!tipo) return perLoStato;
   return perLoStato.filter((ticket) => clean(ticket.type) === tipo);
@@ -14784,12 +14977,12 @@ function quandoLeggibile(iso) {
   return Number.isFinite(quando2) ? new Date(quando2).toLocaleString() : "";
 }
 function filoMarkup2(numero4) {
-  if (state16.filiInCorso[numero4]) {
+  if (state17.filiInCorso[numero4]) {
     return `<div class="dm-tkt-filo-attesa">${esc(
       t("Leggo la segnalazione…", "Reading the report…")
     )}</div>`;
   }
-  const filo = state16.fili[numero4];
+  const filo = state17.fili[numero4];
   if (!filo) return "";
   const commenti = Array.isArray(filo.comments) ? filo.comments : [];
   const corpo2 = `
@@ -14811,7 +15004,7 @@ function filoMarkup2(numero4) {
        * filo lo legge anche chi ha segnalato, quella
        * pastiglia gli diceva che la risposta del manutentore
        * l'aveva scritta lui. */
-      state16.console ? t("tu", "you") : t("manutentore", "maintainer")
+      state17.console ? t("tu", "you") : t("manutentore", "maintainer")
     )}</span>` : ""}
                 <span>${esc(quandoLeggibile(commento.at))}</span>
               </div>
@@ -14893,7 +15086,7 @@ function codaVoceMarkup(ticket) {
   const numero4 = Number(ticket.number) || 0;
   const tipo = tipoInCoda(clean(ticket.type));
   const chiusa = CHIUSA.includes(clean(ticket.state));
-  const aperto = Boolean(state16.fili[numero4] || state16.filiInCorso[numero4]);
+  const aperto = Boolean(state17.fili[numero4] || state17.filiInCorso[numero4]);
   const scrive = ` data-dm-serve-testo="${numero4}" disabled`;
   const incaricati = Array.isArray(ticket.assignees) ? ticket.assignees.map(clean) : [];
   const presa = incaricati.length > 0;
@@ -14958,28 +15151,28 @@ function codaVoceMarkup(ticket) {
     </div>`;
 }
 function vuotoMarkup2() {
-  if (state16.tipoCoda) {
+  if (state17.tipoCoda) {
     return t("Niente di questo tipo, qui.", "Nothing of this kind here.");
   }
-  if (state16.filtro === "aperte") {
+  if (state17.filtro === "aperte") {
     return t("Nessuna segnalazione da lavorare. Buon per te.", "Nothing to work on. Good for you.");
   }
-  if (state16.filtro === "nuove") {
+  if (state17.filtro === "nuove") {
     return t("Nessuna segnalazione ancora da prendere in carico.", "No report left to take on.");
   }
-  if (state16.filtro === "in-carico") {
+  if (state17.filtro === "in-carico") {
     return t("Non hai niente in lavorazione.", "You have nothing in progress.");
   }
-  if (state16.filtro === "chiuse") {
+  if (state17.filtro === "chiuse") {
     return t("Ancora niente di chiuso.", "Nothing closed yet.");
   }
   return t("Niente con questo filtro.", "Nothing under this filter.");
 }
 function consoleMarkup2() {
-  if (state16.queue === null) {
+  if (state17.queue === null) {
     return `<div class="dm-tkt-vuoto">${esc(t("Carico la coda…", "Loading the queue…"))}</div>`;
   }
-  const coda = state16.queue;
+  const coda = state17.queue;
   const scelte = filtra(coda);
   const elenco = scelte.length ? `<div class="dm-tkt-elenco">${scelte.map(codaVoceMarkup).join("")}</div>` : `<div class="dm-tkt-vuoto">${esc(vuotoMarkup2())}</div>`;
   return `
@@ -14987,7 +15180,7 @@ function consoleMarkup2() {
     ${filtriMarkup(coda)}
     ${elenco}
     <div class="dm-tkt-azioni">
-      <button type="button" class="dm-tkt-btn chiaro" data-dm-tkt="ricarica-coda" ${state16.busy ? "disabled" : ""}>${esc(t("Aggiorna", "Refresh"))}</button>
+      <button type="button" class="dm-tkt-btn chiaro" data-dm-tkt="ricarica-coda" ${state17.busy ? "disabled" : ""}>${esc(t("Aggiorna", "Refresh"))}</button>
     </div>`;
 }
 var CRUSCOTTO_TAB = "cruscotto";
@@ -15048,7 +15241,7 @@ function insegnaLaVisibilitaDelCruscotto() {
 }
 function sistemaIlCruscotto() {
   if (!doc) return;
-  if (!state16.console) {
+  if (!state17.console) {
     doc.querySelector(`.tab[data-tab="${CRUSCOTTO_TAB}"]`)?.remove();
     doc.getElementById(CRUSCOTTO_PAGE_ID)?.remove();
     return;
@@ -15060,19 +15253,19 @@ function sistemaIlCruscotto() {
   disegnaCruscotto();
 }
 function guastoDellaCoda() {
-  if (!state16.codaErrore) return "";
-  const cache = Array.isArray(state16.queue) ? ` ${t(
+  if (!state17.codaErrore) return "";
+  const cache = Array.isArray(state17.queue) ? ` ${t(
     "I numeri qui sotto sono quelli dell'ultima lettura riuscita.",
     "The numbers below are from the last successful read."
   )}` : "";
   return `<div class="dm-tkt-vuoto">${esc(
-    `${t("Non sono riuscito a leggere la coda:", "I could not read the queue:")} ${state16.codaErrore}${cache}`
+    `${t("Non sono riuscito a leggere la coda:", "I could not read the queue:")} ${state17.codaErrore}${cache}`
   )}</div>`;
 }
 function disegnaCruscotto() {
   const dentro = doc?.querySelector?.("[data-dm-cruscotto]");
   if (!dentro) return;
-  const quante = Array.isArray(state16.queue) ? state16.queue.length : 0;
+  const quante = Array.isArray(state17.queue) ? state17.queue.length : 0;
   dentro.innerHTML = `
     <div class="cfg-hero dm-tkt-hero">
       <div class="cfg-hero-ico" aria-hidden="true">🎫</div>
@@ -15085,12 +15278,12 @@ function disegnaCruscotto() {
     </div>
     ${avvisoMarkup2()}
     ${guastoDellaCoda()}
-    ${Array.isArray(state16.queue) ? consoleMarkup2() : state16.codaErrore ? "" : `<div class="dm-tkt-vuoto">${esc(t("Sto leggendo la coda…", "Reading the queue…"))}</div>`}`;
+    ${Array.isArray(state17.queue) ? consoleMarkup2() : state17.codaErrore ? "" : `<div class="dm-tkt-vuoto">${esc(t("Sto leggendo la coda…", "Reading the queue…"))}</div>`}`;
   agganciaEventi2(dentro);
 }
 function sottotitolo() {
-  if (state16.account.connected) {
-    return `${t("Le tue richieste", "Your requests")} · ${state16.account.login}`;
+  if (state17.account.connected) {
+    return `${t("Le tue richieste", "Your requests")} · ${state17.account.login}`;
   }
   return t(
     "Segnala un difetto, proponi un'idea, chiedi aiuto",
@@ -15104,10 +15297,10 @@ function disegnaLaFinestra() {
   modale.querySelector('[data-dm-tkt="sottotitolo"]').textContent = sottotitolo();
   modale.querySelector('[data-dm-tkt="chiudi"]').textContent = t("Chiudi", "Close");
   const corpo2 = modale.querySelector('[data-dm-tkt="corpo"]');
-  const pannello = state16.tab === "mie" ? elencoMarkup() : moduloMarkup();
+  const pannello = state17.tab === "mie" ? elencoMarkup() : moduloMarkup();
   corpo2.innerHTML = schede() + avvisoMarkup2() + codiceMarkup() + pannello;
   agganciaEventi2(corpo2);
-  if (state16.tab === "nuova") mostraDiagnostica(corpo2);
+  if (state17.tab === "nuova") mostraDiagnostica(corpo2);
 }
 function disegna2() {
   disegnaLaFinestra();
@@ -15131,7 +15324,7 @@ function raccogliBozza() {
   const modale = doc?.getElementById?.("dm-tkt-modal");
   if (!modale?.querySelector("#dm-tkt-campo-titolo")) return;
   const sezione = clean(modale.querySelector("#dm-tkt-sezione")?.value);
-  state16.bozza = {
+  state17.bozza = {
     title: modale.querySelector("#dm-tkt-campo-titolo")?.value ?? "",
     body: modale.querySelector("#dm-tkt-corpo")?.value ?? "",
     sezione,
@@ -15144,8 +15337,8 @@ function agganciaEventi2(corpo2) {
   corpo2.querySelectorAll("[data-dm-tab]").forEach((bottone) => {
     bottone.addEventListener("click", () => {
       raccogliBozza();
-      state16.tab = bottone.dataset.dmTab;
-      state16.avviso = "";
+      state17.tab = bottone.dataset.dmTab;
+      state17.avviso = "";
       disegna2();
     });
   });
@@ -15158,19 +15351,19 @@ function agganciaEventi2(corpo2) {
   corpo2.querySelectorAll("[data-dm-tipo]").forEach((bottone) => {
     bottone.addEventListener("click", () => {
       raccogliBozza();
-      state16.tipo = bottone.dataset.dmTipo;
+      state17.tipo = bottone.dataset.dmTipo;
       disegna2();
     });
   });
   corpo2.querySelectorAll("[data-dm-filtro]").forEach((bottone) => {
     bottone.addEventListener("click", () => {
-      state16.filtro = bottone.dataset.dmFiltro;
+      state17.filtro = bottone.dataset.dmFiltro;
       disegna2();
     });
   });
   corpo2.querySelectorAll("[data-dm-filtro-mie]").forEach((bottone) => {
     bottone.addEventListener("click", () => {
-      state16.filtroMie = bottone.dataset.dmFiltroMie;
+      state17.filtroMie = bottone.dataset.dmFiltroMie;
       disegna2();
     });
   });
@@ -15186,7 +15379,7 @@ function agganciaEventi2(corpo2) {
   });
   corpo2.querySelectorAll("[data-dm-tipo-coda]").forEach((bottone) => {
     bottone.addEventListener("click", () => {
-      state16.tipoCoda = bottone.dataset.dmTipoCoda;
+      state17.tipoCoda = bottone.dataset.dmTipoCoda;
       disegna2();
     });
   });
@@ -15215,7 +15408,7 @@ function agganciaEventi2(corpo2) {
     );
   });
   corpo2.querySelector('[data-dm-tkt="congeda"]')?.addEventListener("click", () => {
-    state16.appena = null;
+    state17.appena = null;
     disegna2();
   });
   corpo2.querySelector('[data-dm-tkt="collega"]')?.addEventListener("click", collega);
@@ -15231,74 +15424,74 @@ function agganciaEventi2(corpo2) {
 }
 async function invia() {
   raccogliBozza();
-  const titolo = clean(state16.bozza.title);
-  const corpo2 = clean(state16.bozza.body);
+  const titolo = clean(state17.bozza.title);
+  const corpo2 = clean(state17.bozza.body);
   if (!titolo) {
-    state16.avviso = `!${t("Manca il titolo.", "The title is missing.")}`;
+    state17.avviso = `!${t("Manca il titolo.", "The title is missing.")}`;
     disegna2();
     return;
   }
   if (!corpo2) {
-    state16.avviso = `!${t("Manca la descrizione.", "The description is missing.")}`;
+    state17.avviso = `!${t("Manca la descrizione.", "The description is missing.")}`;
     disegna2();
     return;
   }
-  state16.busy = true;
-  state16.avviso = "";
+  state17.busy = true;
+  state17.avviso = "";
   let chiediAutorizzazione = false;
   disegna2();
   try {
     const risposta = await chiedi2(WS_CREATE, {
-      ticket_type: state16.tipo,
+      ticket_type: state17.tipo,
       title: titolo,
       body: corpo2,
       diagnostics: await diagnostica()
     });
-    state16.bozza = { title: "", body: "", sezione: "", funzione: "" };
+    state17.bozza = { title: "", body: "", sezione: "", funzione: "" };
     const aperta2 = risposta?.ticket || {};
-    state16.appena = risposta?.delivered && aperta2.issue_url ? { numero: clean(aperta2.remote_id), url: clean(aperta2.issue_url) } : null;
+    state17.appena = risposta?.delivered && aperta2.issue_url ? { numero: clean(aperta2.remote_id), url: clean(aperta2.issue_url) } : null;
     if (risposta?.delivered) {
-      state16.avviso = t("Inviata. Grazie.", "Sent. Thank you.");
-    } else if (state16.delivery && !state16.account.connected) {
-      state16.avviso = t(
+      state17.avviso = t("Inviata. Grazie.", "Sent. Thank you.");
+    } else if (state17.delivery && !state17.account.connected) {
+      state17.avviso = t(
         "Salvata. Manca solo la firma: autorizza GitHub e parte.",
         "Saved. Only the signature is missing: authorize GitHub and it goes."
       );
       chiediAutorizzazione = true;
     } else {
-      state16.avviso = t(
+      state17.avviso = t(
         "Salvata. Partira' da sola appena l'invio sara' configurato.",
         "Saved. It will be sent on its own once sending is configured."
       );
     }
-    state16.tab = "mie";
+    state17.tab = "mie";
   } catch (errore) {
-    state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+    state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
   } finally {
-    state16.busy = false;
+    state17.busy = false;
     await ricarica2();
     if (chiediAutorizzazione) await collega({ salvata: true });
   }
 }
 var RISPOSTE_FRESCHE = 60 * 1e3;
 async function sincronizza({ zitta = false } = {}) {
-  if (zitta && Date.now() - state16.syncAt < RISPOSTE_FRESCHE) return;
+  if (zitta && Date.now() - state17.syncAt < RISPOSTE_FRESCHE) return;
   if (!zitta) {
-    state16.busy = true;
+    state17.busy = true;
     disegna2();
   }
   try {
     const risposta = await chiedi2(WS_SYNC);
-    state16.tickets = Array.isArray(risposta?.tickets) ? risposta.tickets : state16.tickets;
-    state16.delivery = Boolean(risposta?.delivery);
-    state16.syncAt = Date.now();
+    state17.tickets = Array.isArray(risposta?.tickets) ? risposta.tickets : state17.tickets;
+    state17.delivery = Boolean(risposta?.delivery);
+    state17.syncAt = Date.now();
     await caricaNonLetti();
   } catch (errore) {
     if (!zitta) {
-      state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+      state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
     }
   } finally {
-    state16.busy = false;
+    state17.busy = false;
     installaTessera2();
     disegna2();
   }
@@ -15306,36 +15499,36 @@ async function sincronizza({ zitta = false } = {}) {
 async function caricaNonLetti() {
   try {
     const risposta = await chiedi2(WS_UNREAD);
-    state16.nonLetti = Array.isArray(risposta?.messages) ? risposta.messages : [];
+    state17.nonLetti = Array.isArray(risposta?.messages) ? risposta.messages : [];
   } catch {
   }
 }
 function nonLetto(numero4) {
-  return state16.nonLetti.some((voce) => Number(voce?.number) === Number(numero4));
+  return state17.nonLetti.some((voce) => Number(voce?.number) === Number(numero4));
 }
 async function elimina(id) {
   if (!id) return;
   try {
     await chiedi2(WS_DELETE, { ticket_id: id });
   } catch (errore) {
-    state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+    state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
   }
   await ricarica2();
 }
 async function caricaCoda2({ zitta = false } = {}) {
-  if (zitta && Array.isArray(state16.queue) && Date.now() - state16.queueAt < CODA_FRESCA) return;
+  if (zitta && Array.isArray(state17.queue) && Date.now() - state17.queueAt < CODA_FRESCA) return;
   try {
     const risposta = await chiedi2(WS_QUEUE2);
-    state16.queue = Array.isArray(risposta?.tickets) ? risposta.tickets : [];
-    state16.queueAt = Date.now();
-    state16.codaErrore = "";
+    state17.queue = Array.isArray(risposta?.tickets) ? risposta.tickets : [];
+    state17.queueAt = Date.now();
+    state17.codaErrore = "";
     await caricaNonLetti();
   } catch (errore) {
     const motivo = clean(errore?.message) || t("Coda non raggiungibile.", "Queue unreachable.");
-    state16.codaErrore = motivo;
+    state17.codaErrore = motivo;
     if (zitta) return;
-    state16.queue = [];
-    state16.avviso = `!${motivo}`;
+    state17.queue = [];
+    state17.avviso = `!${motivo}`;
   }
   if (zitta) aggiornaIlCruscotto();
   else disegna2();
@@ -15350,21 +15543,21 @@ function aggiornaIlCruscotto() {
 async function apriFilo(numero4) {
   const chiave = String(Number(numero4) || 0);
   if (chiave === "0") return;
-  if (state16.fili[chiave]) {
-    delete state16.fili[chiave];
+  if (state17.fili[chiave]) {
+    delete state17.fili[chiave];
     disegna2();
     return;
   }
-  if (state16.filiInCorso[chiave]) return;
-  state16.filiInCorso[chiave] = true;
+  if (state17.filiInCorso[chiave]) return;
+  state17.filiInCorso[chiave] = true;
   disegna2();
   try {
-    state16.fili[chiave] = await chiedi2(WS_THREAD2, { number: Number(chiave) });
-    state16.nonLetti = state16.nonLetti.filter((voce) => Number(voce?.number) !== Number(chiave));
+    state17.fili[chiave] = await chiedi2(WS_THREAD2, { number: Number(chiave) });
+    state17.nonLetti = state17.nonLetti.filter((voce) => Number(voce?.number) !== Number(chiave));
   } catch (errore) {
-    state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+    state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
   } finally {
-    delete state16.filiInCorso[chiave];
+    delete state17.filiInCorso[chiave];
     disegna2();
   }
 }
@@ -15376,33 +15569,33 @@ async function scrivi(numero4) {
   if (!issue) return;
   const testo = campoDi2(`dm-tkt-mio-${issue}`);
   if (!testo) return;
-  state16.busy = true;
+  state17.busy = true;
   disegna2();
   try {
     await chiedi2(WS_REPLY, { number: issue, message: testo });
-    state16.avviso = t("Messaggio mandato.", "Message sent.");
-    delete state16.fili[String(issue)];
+    state17.avviso = t("Messaggio mandato.", "Message sent.");
+    delete state17.fili[String(issue)];
   } catch (errore) {
-    state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+    state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
   } finally {
-    state16.busy = false;
+    state17.busy = false;
     disegna2();
   }
 }
 async function prendiInCarico(numero4, prendi) {
   const issue = Number(numero4) || 0;
   if (!issue) return;
-  state16.busy = true;
+  state17.busy = true;
   disegna2();
   try {
     await chiedi2(WS_TAKE, { number: issue, take: Boolean(prendi) });
-    state16.avviso = prendi ? t("Presa in carico.", "Taken.") : t("Lasciata libera.", "Released.");
-    state16.queue = null;
+    state17.avviso = prendi ? t("Presa in carico.", "Taken.") : t("Lasciata libera.", "Released.");
+    state17.queue = null;
   } catch (errore) {
-    state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+    state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
   } finally {
-    state16.busy = false;
-    if (state16.queue === null) await caricaCoda2();
+    state17.busy = false;
+    if (state17.queue === null) await caricaCoda2();
     else disegna2();
   }
 }
@@ -15411,24 +15604,24 @@ async function rispondi(numero4, chiusura) {
   if (!issue) return;
   const testo = campoDi2(`dm-tkt-risposta-${issue}`);
   if (!testo && !chiusura) return;
-  state16.busy = true;
+  state17.busy = true;
   disegna2();
   try {
     await chiedi2(WS_ANSWER2, { number: issue, reply: testo, close: chiusura || "" });
-    state16.avviso = t("Risposta pubblicata.", "Reply published.");
-    delete state16.fili[String(issue)];
-    state16.queue = null;
+    state17.avviso = t("Risposta pubblicata.", "Reply published.");
+    delete state17.fili[String(issue)];
+    state17.queue = null;
   } catch (errore) {
-    state16.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
+    state17.avviso = `!${clean(errore?.message) || t("Non riuscita.", "It did not work.")}`;
   } finally {
-    state16.busy = false;
-    if (state16.queue === null) await caricaCoda2();
+    state17.busy = false;
+    if (state17.queue === null) await caricaCoda2();
     else disegna2();
   }
 }
 function installSegnalazioniSection() {
-  if (!doc || state16.installed) return state16;
-  state16.installed = true;
+  if (!doc || state17.installed) return state17;
+  state17.installed = true;
   installStyle("dm-tkt-style", CSS3);
   const prova = () => {
     if (installaTessera2()) ricarica2();
@@ -15455,7 +15648,7 @@ function installSegnalazioniSection() {
     // Serve al generatore delle anteprime: semina lo stato, poi chiede la pagina.
     sistema: sistemaIlCruscotto
   });
-  return state16;
+  return state17;
 }
 senzaCadere(installSegnalazioniSection);
 
@@ -15514,6 +15707,7 @@ export {
   decoraCaselleDiUnaCarta,
   decorateEntityFields,
   installEditorSlotsSection,
+  reconcileEntityPickers,
   registraIlContoAFasce,
   renderActualDailyChart,
   applyFinancialOverview,

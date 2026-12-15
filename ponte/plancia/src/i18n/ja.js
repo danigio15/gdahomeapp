@@ -8760,7 +8760,6 @@ export default Object.freeze({
   "${n} times": "${n} 回",
   "1 restart": "再起動 1 回",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "インターネットが ${attesa} 分つながらないと、ホームがネットワークをオフ・オンし、モデムがオンになるまで電源を入れ直します。",
-  "Also restarted": "一緒に再起動",
   "Choose the modem plug: without it, the home cannot restart the network.": "モデムのプラグを選んでください：これがないとホームはネットワークを再起動できません。",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "まず上の「インターネット」パラメーターを選んでください：インターネットが切れたことをホームに知らせます。Ping 統合のバイナリセンサーが最適です。",
   "If internet drops": "インターネットが切れたら",
@@ -8838,4 +8837,5 @@ export default Object.freeze({
   "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services → Tecnoalarm, then pick the panel above.": "パネルは接続されていますが、Home Assistant がまだエンティティを作成していません。設定 → デバイスとサービス → Tecnoalarm を確認し、上でパネルを選んでください。",
   "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.": "Tecnoalarm 連携は Home Assistant に入っていますが、再起動するまで Home Assistant には見えません。再起動してからここに戻り、もう一度「Tecnoalarm パネルを追加」を押してください。",
   "This add-on does not carry the Tecnoalarm integration: update GdAHome.": "このアドオンには Tecnoalarm 連携が含まれていません。GdAHome を更新してください。",
+  "Gets pressed": "押されます",
 });

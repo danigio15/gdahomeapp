@@ -107,11 +107,16 @@ test("la pagina è tutto lo schermo: la barra in basso e il tasto della voce non
     assert.ok(fino.includes(`html.dm-occhio-acceso ${cosa}`), cosa);
   }
   assert.match(fino, /\{display:none!important\}$/);
-  /* niente spazio tenuto in fondo per una barra che non c'è */
+  /* niente spazio tenuto in fondo per una barra che non c'è: solo quello
+   * dell'orologio del telefono in cima e dei tasti di sistema in fondo */
   const cruscotto = SEZIONE.slice(SEZIONE.indexOf("── il cruscotto"));
   assert.match(
     cruscotto,
-    /\.oc-pagina\{display:flex;flex-direction:column;min-height:100%;padding:16px 16px max\(20px,env\(safe-area-inset-bottom,0px\)\)\}/,
+    /\.oc-pagina\{display:flex;flex-direction:column;min-height:100%;padding:calc\(16px \+ var\(--oc-cima\)\) 16px calc\(20px \+ var\(--oc-fondo\)\)\}/,
+  );
+  assert.match(
+    SEZIONE,
+    /--oc-cima:max\(var\(--dm-cima-libera,0px\),env\(safe-area-inset-top,0px\)\)/,
   );
 });
 
@@ -183,7 +188,10 @@ test("i riquadri portano la loro griglia, e il cruscotto è per gli schermi sdra
   const cruscotto = SEZIONE.slice(
     SEZIONE.indexOf("@media(min-width:900px) and (min-height:480px) and (min-aspect-ratio:5/4){"),
   );
-  assert.match(cruscotto, /\.oc-pagina\{display:grid;grid-template-columns:minmax\(min\(300px,100%\),34%\)/);
+  assert.match(
+    cruscotto,
+    /\.oc-pagina\{display:grid;grid-template-columns:minmax\(min\(300px,100%\),34%\)/,
+  );
   assert.match(cruscotto, /grid-template-columns:repeat\(var\(--oc-ca,2\),minmax\(0,1fr\)\)/);
   /* senza meteo i riquadri prendono tutta la larghezza */
   assert.match(SEZIONE, /pagina\.dataset\.meteo = String\(Boolean\(meteo\)\);/);
@@ -212,9 +220,18 @@ test("le finestre salgono dal basso solo su uno schermo stretto e alto", () => {
   const inizio = SEZIONE.indexOf("@media(max-width:600px) and (min-height:560px)");
   assert.ok(inizio > 0);
   const telefono = SEZIONE.slice(inizio);
-  assert.match(telefono, /\.oc-velo\{align-items:flex-end;padding:0\}/);
+  /* il foglio sta sotto l'orologio del telefono, e quello che porta si ferma
+   * sopra i tasti di Android */
+  assert.match(
+    telefono,
+    /\.oc-velo\{align-items:flex-end;padding:calc\(var\(--oc-cima\) \+ 10px\) 0 0\}/,
+  );
   assert.match(telefono, /animation:oc-foglio/);
-  assert.match(telefono, /env\(safe-area-inset-bottom/);
+  assert.match(telefono, /padding-bottom:var\(--oc-fondo\)/);
+  assert.match(
+    SEZIONE,
+    /--oc-fondo:max\(var\(--dm-fondo-di-sistema,0px\),env\(safe-area-inset-bottom,0px\)\)/,
+  );
   assert.match(SEZIONE, /@keyframes oc-foglio\{from\{transform:translateY\(100%\)\}/);
   /* chi ha chiesto meno movimento non vede salire niente */
   assert.match(
@@ -223,13 +240,60 @@ test("le finestre salgono dal basso solo su uno schermo stretto e alto", () => {
   );
 });
 
+test("il flusso è quello della plancia principale: i cerchi, gli anelli, le scie", () => {
+  /* «Graficamente non è uguale alla plancia principale, deve essere uguale.»
+   * Le misure sono quelle del flusso dell'Energia. */
+  assert.match(
+    SEZIONE,
+    /\$\{P\} \.oc-n\{[^}]*width:140px;height:140px;[^}]*border:1px solid var\(--oc-bordo\)/,
+  );
+  assert.match(
+    SEZIONE,
+    /\.oc-n\[data-nodo="casa"\]\{left:50%;top:279px;width:145px;height:145px\}/,
+  );
+  assert.match(
+    SEZIONE,
+    /\.oc-n::before\{[^}]*inset:-7px;[^}]*conic-gradient\(var\(--n\) calc\(var\(--arco\) \* 1%\),color-mix\(in srgb,var\(--n\) 16%,transparent\) 0\)/,
+  );
+  assert.match(
+    SEZIONE,
+    /\.oc-n\[data-attivo="true"\]\{transform:translate\(-50%,-50%\) scale\(1\.07\)/,
+  );
+  assert.match(
+    SEZIONE,
+    /\.oc-binario\{fill:none;stroke:var\(--c\);stroke-opacity:\.2;stroke-width:3px/,
+  );
+  assert.match(SEZIONE, /\.oc-linea\{[^}]*stroke-width:4\.5px;[^}]*stroke-dasharray:14 86;/);
+  assert.match(SEZIONE, /animation:oc-scorre 1\.6s linear infinite/);
+  assert.match(SEZIONE, /class="oc-linea" pathLength="100"/);
+  /* le linee si vedono solo dove passa energia */
+  assert.match(
+    SEZIONE,
+    /\.oc-binario\[data-acceso="false"\],\$\{P\} \.oc-linea\[data-acceso="false"\]\{display:none\}/,
+  );
+  /* i colori delle linee della plancia */
+  assert.match(SEZIONE, /"sole-casa": \["#ff9f0a"/);
+  assert.match(SEZIONE, /"rete-casa": \["#2563eb"/);
+  assert.match(SEZIONE, /"batteria-casa": \["#14b8a6"/);
+  /* nei periodi i due versi: rosso quello che costa, verde quello che rende */
+  assert.match(SEZIONE, /\.oc-n-doppio b\[data-verso="costa"\]\{color:#e11d48\}/);
+  assert.match(SEZIONE, /\.oc-n-doppio b\[data-verso="rende"\]\{color:#10b981\}/);
+  /* il nuovo aspetto non toglie il maiuscolo ai nomi dei cerchi */
+  assert.match(SEZIONE, /\.oc-n-nome\{[^}]*text-transform:uppercase!important/);
+});
+
 test("un numero lungo nel cerchio si scrive più piccolo, e oltre i mille senza decimo", () => {
   assert.match(SEZIONE, /function valoreMarkup\(scritta\) \{/);
   assert.match(SEZIONE, /\.length >= 5;/);
-  assert.match(SEZIONE, /\$\{P\} \.oc-n-val\[data-lungo="true"\]\{font-size:1\.34em\}/);
+  /* nei periodi: il numero della plancia e' 16 (11 sul telefono), quello lungo
+   * mezzo punto o un punto di meno */
   assert.match(
     SEZIONE,
-    /\.oc-n\[data-nodo="casa"\] \.oc-n-val\[data-lungo="true"\]\{font-size:1\.5em\}/,
+    /\.oc-palco:not\(\[data-periodo="adesso"\]\) \.oc-n-val\[data-lungo="true"\]\{font-size:15px\}/,
+  );
+  assert.match(
+    SEZIONE,
+    /\.oc-palco:not\(\[data-periodo="adesso"\]\) \.oc-n-val\[data-lungo="true"\]\{font-size:10\.5px\}/,
   );
   assert.match(SEZIONE, /numero\(v, Math\.abs\(v\) >= 1000 \? 0 : 1\)\} kWh/);
 });

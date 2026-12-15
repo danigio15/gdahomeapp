@@ -63,6 +63,14 @@ contrario.
 - **GdANav in auto: «Il calore in guida» nella diagnosi.** Nella scheda
   Android Auto del telefono si legge quanto ha scaldato il telefono
   nell'ultimo viaggio e quanti fotogrammi ha disegnato davvero la mappa.
+- **GdANav: l'auto segue la plancia.** Scelta una plancia senza la sezione
+  Auto, l'auto se ne va anche dal navigatore: prima restavano la scheda, la
+  batteria e il profilo dell'ultima plancia. Tornando su una plancia con
+  l'auto, torna. Un'auto scelta a mano nel navigatore non si tocca.
+- **GdANav: luoghi e ultime ricerche per plancia.** Casa, Lavoro, i preferiti
+  e le ultime ricerche non sono più comuni: ogni plancia di ogni casa ha i
+  suoi, sul telefono e in auto. Quelli salvati finora restano alla plancia
+  aperta al primo avvio dopo l'aggiornamento; le altre partono vuote.
 
 ## 2.0.0
 

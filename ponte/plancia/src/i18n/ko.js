@@ -8729,7 +8729,6 @@ export default Object.freeze({
   "${n} times": "${n}회",
   "1 restart": "재시작 1회",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "인터넷이 ${attesa}분 동안 끊기면 홈이 네트워크를 껐다 켜고, 모뎀이 켜질 때까지 다시 켭니다.",
-  "Also restarted": "함께 재시작",
   "Choose the modem plug: without it, the home cannot restart the network.": "모뎀 플러그를 선택하세요: 없으면 홈이 네트워크를 재시작할 수 없습니다.",
   "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "먼저 위의 “인터넷” 매개변수를 선택하세요: 인터넷이 끊긴 때를 홈에 알려 줍니다. Ping 통합의 바이너리 센서가 가장 좋습니다.",
   "If internet drops": "인터넷이 끊기면",
@@ -8807,4 +8806,5 @@ export default Object.freeze({
   "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services → Tecnoalarm, then pick the panel above.": "패널은 연결되었지만 Home Assistant가 아직 엔티티를 만들지 않았습니다. 설정 → 기기 및 서비스 → Tecnoalarm을 확인한 뒤 위에서 패널을 선택하세요.",
   "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.": "Tecnoalarm 통합이 Home Assistant에 있지만, Home Assistant는 다시 시작한 뒤에야 인식합니다. 다시 시작한 다음 여기로 돌아와 “Tecnoalarm 패널 추가”를 다시 누르세요.",
   "This add-on does not carry the Tecnoalarm integration: update GdAHome.": "이 애드온에는 Tecnoalarm 통합이 없습니다. GdAHome을 업데이트하세요.",
+  "Gets pressed": "눌립니다",
 });
