@@ -86,6 +86,7 @@ import {
   activeLocale,
   allStates,
   chiamaServizio,
+  chiediAHomeAssistant,
   clean,
   disegnoDiCasa,
   doc,
@@ -93,6 +94,7 @@ import {
   esc,
   jsArg,
   installStyle,
+  lexicalGlobal,
   readJson,
   restyleOnLocaleChange,
   root,
@@ -103,6 +105,7 @@ import {
   senzaCadere,
 } from "./shared.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
+import { comandoCheEsclude, leggiIlRifiuto } from "../core/il-rifiuto-della-centrale.js";
 import { normalizePeople } from "../core/person-model.js";
 import {
   CHIAVE_RISERVATE,
@@ -1347,6 +1350,61 @@ export function vistaDellaSicurezza(scelta, { telecamere = true } = {}) {
   return VISTE.has(scelta) ? scelta : "antifurto";
 }
 
+/* «Se la centrale antifurto non e' configurata il tab deve scomparire.»
+ *
+ * Una linguetta che apre una pagina vuota non dice «non hai una centrale»:
+ * sembra una pagina rotta. Le linguette servono a scegliere fra due cose, e
+ * ci sono solo quando le cose sono due. Senza telecamere resta la centrale
+ * (com'era); senza niente sotto «Centrale antifurto» restano le telecamere,
+ * subito, senza dover premere niente. La scelta ricordata non si tocca: il
+ * giorno che la centrale arriva, le linguette tornano dov'erano. */
+export function linguetteDaMostrare(scelta, { telecamere = true, centrale = true } = {}) {
+  if (!telecamere) return { vista: "antifurto", linguette: false };
+  if (!centrale) return { vista: "telecamere", linguette: false };
+  return { vista: vistaDellaSicurezza(scelta), linguette: true };
+}
+
+/* Un pezzo della pagina si vede? Chi lo nasconde lo fa in uno di questi tre
+ * modi: `hidden`, il `display:none` scritto addosso (il guscio, per la
+ * centrale non mappata), o «Sposta e nascondi» (`data-dm-nascosto`). Non si
+ * chiede lo stile calcolato: sotto la linguetta «Telecamere» direbbe nascosto
+ * anche quello che c'e'. */
+export function ilPezzoSiVede(pezzo) {
+  if (!pezzo) return false;
+  if (pezzo.hidden === true || pezzo.style?.display === "none") return false;
+  return !pezzo.hasAttribute?.("data-dm-nascosto");
+}
+
+const NON_E_DELLA_CENTRALE =
+  ".dm-sec-mast,.dm-sec-schede,.dm-sec-cctv,[data-dm-disp-ctrl],[data-dm-disp-titolo],[data-dm-disp-barra],script,style";
+
+/* La centrale non mappata: il guscio toglie il riquadro dell'antifurto al
+ * suo giro, che puo' arrivare dopo il primo disegno. Qui si sa gia', e le
+ * linguette non fanno in tempo a comparire per poi sparire. Chi ha i tasti
+ * scritti a mano una centrale, a modo suo, ce l'ha. */
+function lAntifurtoNonCe() {
+  const states = allStates();
+  const manca = (riferimento) => {
+    let risolto = riferimento;
+    try {
+      risolto = clean(root.resolveEntity?.(riferimento)) || riferimento;
+    } catch (_error) {}
+    const stato = states[risolto] || states[riferimento] || null;
+    return !stato || clean(stato.entity_id) === "dm.unmapped";
+  };
+  return manca(RIF_CENTRALE) && manca(CASELLA_DELLO_SCATTATO) && !modiSuMisura().length;
+}
+
+function laCentraleHaQualcosa(shell) {
+  const fantasma = lAntifurtoNonCe();
+  for (const pezzo of shell.children) {
+    if (pezzo.matches?.(NON_E_DELLA_CENTRALE)) continue;
+    if (fantasma && pezzo.id === "alarm-stage") continue;
+    if (ilPezzoSiVede(pezzo)) return true;
+  }
+  return false;
+}
+
 function vistaRicordata() {
   try {
     return clean(root.localStorage?.getItem(CHIAVE_DELLA_VISTA));
@@ -1383,12 +1441,19 @@ export function linguetteDellaSicurezza({ vista = "antifurto", daGuardare = 0, t
 }
 
 function syncSchede(shell, { siVedono, telecamere, vive }) {
-  const vista = vistaDellaSicurezza(state.vista || vistaRicordata(), { telecamere: siVedono });
-  state.vista = vista;
+  const scelta = vistaDellaSicurezza(state.vista || vistaRicordata(), { telecamere: siVedono });
+  state.vista = scelta;
+  const { vista, linguette } = linguetteDaMostrare(scelta, {
+    telecamere: siVedono,
+    centrale: laCentraleHaQualcosa(shell),
+  });
   let barra = shell.querySelector(":scope > [data-dm-sec-schede]");
-  if (!siVedono) {
+  if (!linguette) {
     barra?.remove();
-    delete shell.dataset.dmSecVista;
+    /* Senza centrale la pagina e' il muro delle telecamere, e i pezzi vuoti
+     * della centrale restano dove sono, nascosti come sotto la linguetta. */
+    if (siVedono) shell.dataset.dmSecVista = vista;
+    else delete shell.dataset.dmSecVista;
     return vista;
   }
   if (!barra) {
@@ -1826,6 +1891,147 @@ function agganciaLeAreeInsieme() {
   return true;
 }
 
+/* Quando la centrale dice di no, si dice perche'.
+ *
+ * «Se imposto la centrale Tecnoalarm non mi fa inserire l'antifurto.»
+ *
+ * Il guscio manda il servizio sulla presa e non ascolta la risposta: per una
+ * centrale che obbedisce sempre non serve, lo stato che cambia e' la risposta.
+ * Una centrale vera pero' sa rifiutare — una zona aperta, un codice che non
+ * comanda quel programma, la rete che non arriva — e quel no restava dentro
+ * Home Assistant: si premeva «Fuori» e non succedeva niente, senza una parola.
+ *
+ * Qui il comando parte come domanda (`chiediAHomeAssistant`) e, se torna un
+ * no, lo si dice con la finestra di conferma del guscio: cosa ha detto la
+ * centrale, e «Riprova». Per le zone aperte di una Tecnoalarm il tasto e'
+ * un altro: «Inserisci escludendole», che chiama `tecnoalarm.inserisci` — e
+ * lo decide chi ha appena letto quali zone sono, volta per volta.
+ *
+ * Non passano di qui i tasti scritti a mano (non chiamano la centrale) ne' le
+ * aree inserite insieme (il loro giro lo fa `agganciaLeAreeInsieme`). E se la
+ * presa non c'e', si lascia fare al guscio come ha sempre fatto. */
+const ATTESA_DELLA_CENTRALE = 30000;
+
+function laPresaCe() {
+  const presa = lexicalGlobal("ws");
+  return Boolean(presa && presa.readyState === 1 && lexicalGlobal("pendingWsCallbacks"));
+}
+
+function leParoleDelNo(rifiuto, eraQuelloCheEsclude) {
+  if (rifiuto.genere === "codice") return t("Codice sbagliato.", "Wrong code.");
+  if (rifiuto.genere === "rifiutato")
+    return t(
+      `La centrale ha rifiutato il comando: ${rifiuto.dettaglio}`,
+      `The panel rejected the command: ${rifiuto.dettaglio}`,
+    );
+  if (rifiuto.genere === "irraggiungibile")
+    return t(
+      `Non riesco a parlare con la centrale: ${rifiuto.dettaglio}`,
+      `Cannot talk to the panel: ${rifiuto.dettaglio}`,
+    );
+  if (rifiuto.genere === "muta")
+    return t(
+      "La centrale non ha risposto. Controlla che sia accesa e in rete, poi riprova.",
+      "The panel did not answer. Check that it is on and on the network, then try again.",
+    );
+  if (rifiuto.genere === "riavvio" && eraQuelloCheEsclude)
+    return t(
+      "Per inserire escludendo le zone aperte serve riavviare Home Assistant: l'integrazione della centrale è stata aggiornata e parte dal prossimo avvio.",
+      "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.",
+    );
+  return rifiuto.testo || t("La centrale ha rifiutato il comando.", "The panel rejected the command.");
+}
+
+function diLoIlNo(comando, errore, eraQuelloCheEsclude) {
+  if (typeof root.confermaAzione !== "function") return;
+  const rifiuto = leggiIlRifiuto(errore);
+  const esclude = eraQuelloCheEsclude ? null : comandoCheEsclude({ ...comando, rifiuto });
+  try {
+    if (rifiuto.genere === "zone_aperte") {
+      const zone = rifiuto.zone || "—";
+      root.confermaAzione({
+        icon: "\u{1F6AA}",
+        title: t("Ci sono zone aperte", "Some zones are open"),
+        message: esclude
+          ? t(
+              `Aperte adesso: ${zone}. Le escludo e inserisco lo stesso? Restano escluse finché non disinserisci.`,
+              `Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.`,
+            )
+          : t(
+              `Aperte adesso: ${zone}. Chiudile e riprova.`,
+              `Open right now: ${zone}. Close them and try again.`,
+            ),
+        confirmLabel: esclude
+          ? t("Inserisci escludendole", "Arm and bypass them")
+          : t("Riprova", "Try again"),
+        cancelLabel: t("Annulla", "Cancel"),
+        onConfirm: () => comandaLaCentrale(comando, esclude),
+      });
+      return;
+    }
+    root.confermaAzione({
+      icon: "\u26A0\uFE0F",
+      iconRgb: "220, 38, 38",
+      title: INSERISCE.test(comando.servizio)
+        ? t("L'antifurto non si è inserito", "The alarm did not arm")
+        : t("L'antifurto non ha preso il comando", "The alarm did not take the command"),
+      message: leParoleDelNo(rifiuto, eraQuelloCheEsclude),
+      confirmLabel: t("Riprova", "Try again"),
+      cancelLabel: t("Chiudi", "Close"),
+      onConfirm: () => comandaLaCentrale(comando, eraQuelloCheEsclude ? eraQuelloCheEsclude : null),
+    });
+  } catch (_errore) {}
+}
+
+/* Il comando, ascoltando la risposta. `chiamata` e' quella che esclude le
+ * zone aperte, quando e' stata scelta; senza, e' il servizio della centrale. */
+async function comandaLaCentrale(comando, chiamata = null) {
+  const data = { entity_id: comando.entita };
+  if (comando.codice) data.code = comando.codice;
+  const richiesta = chiamata
+    ? { domain: chiamata.domain, service: chiamata.service, service_data: chiamata.data }
+    : { domain: "alarm_control_panel", service: comando.servizio, service_data: data };
+  try {
+    await chiediAHomeAssistant({ type: "call_service", ...richiesta }, ATTESA_DELLA_CENTRALE);
+    return true;
+  } catch (errore) {
+    diLoIlNo(comando, errore, chiamata);
+    return false;
+  }
+}
+
+function agganciaIlNoDellaCentrale() {
+  const nome = "callAlarmService";
+  const originale = root[nome];
+  if (typeof originale !== "function" || originale.__dmIlNoDellaCentrale) return false;
+  function avvolta(...argomenti) {
+    const servizio = clean(argomenti[0]);
+    let entita = "";
+    let gruppo = [];
+    try {
+      entita = clean(alarmStateObject()?.entity_id);
+      gruppo = securityVisible() ? areeInsieme() : [];
+    } catch (_errore) {
+      entita = "";
+    }
+    if (
+      !servizio ||
+      modoDalServizio(servizio) ||
+      gruppo.length ||
+      !/^alarm_control_panel\./.test(entita) ||
+      !laPresaCe()
+    )
+      return originale.apply(this, argomenti);
+    comandaLaCentrale({ entita, servizio, codice: clean(argomenti[1]) });
+    return undefined;
+  }
+  Object.assign(avvolta, originale);
+  avvolta.__dmIlNoDellaCentrale = true;
+  avvolta.__dmPrevious = originale;
+  root[nome] = avvolta;
+  return true;
+}
+
 /* Le due domande sulla centrale, per il runtime vecchio.
  *
  * Il tasto acceso e il tastierino li disegna e li apre la plancia storica, che
@@ -1904,6 +2110,7 @@ export function installSecurityShowcaseSection() {
   agganciaIModiSuMisura();
   agganciaIlCodiceDeiModiSuMisura();
   agganciaLeAreeInsieme();
+  agganciaIlNoDellaCentrale();
   agganciaIlControlloDegliIngressi();
   agganciaLaFinestraRapida();
   if (!state.listeners) {
@@ -1938,6 +2145,7 @@ export function installSecurityShowcaseSection() {
         agganciaIModiSuMisura();
         agganciaIlCodiceDeiModiSuMisura();
         agganciaLeAreeInsieme();
+        agganciaIlNoDellaCentrale();
         agganciaIlControlloDegliIngressi();
         agganciaLaFinestraRapida();
         renderSecurity();

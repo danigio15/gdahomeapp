@@ -8869,4 +8869,22 @@ export default Object.freeze({
     "प्लग केवल “चालू” या “बंद” बताता है, और घर रीस्टार्ट के लिए इसी को चलाता है। अगर आप IP पता लिखते हैं, तो घर यह भी देखता है कि डिवाइस नेटवर्क पर जवाब देता है या नहीं, और तारा “जुड़ा है” या “जुड़ी नहीं” बताता है।",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "जो किसी स्विच या मॉडेम के पीछे लगा है: एक्सेस पॉइंट, रिपीटर, NAS. घर इन्हें रीस्टार्ट नहीं करता, इन्हें तारे में दिखाता है। IP पता लिखें: घर देखता है कि वह जवाब देता है या नहीं, और तारा “जुड़ा है” या “जुड़ी नहीं” बताता है। अगर आपके पास ऐसी एंटिटी है जो यह बताती है तो आप उसे चुन सकते हैं, पर ज़रूरी नहीं।",
+  "Arm and bypass them": "इन्हें छोड़कर आर्म करें",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "पैनल से बात नहीं हो पा रही: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "अभी खुले हैं: ${zone}. इन्हें छोड़कर फिर भी आर्म करूँ? डिसआर्म करने तक ये छोड़े रहेंगे।",
+  "Open right now: ${zone}. Close them and try again.":
+    "अभी खुले हैं: ${zone}. इन्हें बंद करें और फिर कोशिश करें।",
+  "Some zones are open": "कुछ ज़ोन खुले हैं",
+  "The alarm did not arm": "अलार्म आर्म नहीं हुआ",
+  "The alarm did not take the command": "अलार्म ने आदेश नहीं लिया",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "पैनल ने जवाब नहीं दिया। देखें कि वह चालू है और नेटवर्क पर है, फिर दोबारा कोशिश करें।",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "पैनल ने आदेश ठुकरा दिया: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "पैनल ने आदेश ठुकरा दिया।",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "खुले ज़ोन छोड़कर आर्म करने के लिए Home Assistant को रीस्टार्ट करना होगा: पैनल का इंटीग्रेशन अपडेट हुआ है और अगली शुरुआत पर लोड होगा।",
+  "Wrong code.": "गलत कोड।",
 });

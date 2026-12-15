@@ -8887,4 +8887,21 @@ export default Object.freeze({
     "Priz yalnızca “Açık” veya “Kapalı” der ve evin yeniden başlatmak için kumanda ettiği odur. IP adresini yazarsan ev, cihazın ağda yanıt verip vermediğine de bakar ve yıldız “Bağlı” veya “Bağlı değil” der.",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "Bir switch'in veya modemin arkasında duranlar: erişim noktaları, tekrarlayıcılar, NAS. Ev bunları yeniden başlatmaz, yıldızda gösterir. IP adresini yaz: ev yanıt verip vermediğine bakar ve yıldız “Bağlı” veya “Bağlı değil” der. Bunu söyleyen bir varlığın varsa seçebilirsin, ama gerekmez.",
+  "Arm and bypass them": "Bunları atlayarak kur",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "Panelle konuşulamıyor: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Şu an açık: ${zone}. Bunları atlayıp yine de kurayım mı? Devre dışı bırakana kadar atlanmış kalırlar.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Şu an açık: ${zone}. Kapatıp yeniden dene.",
+  "Some zones are open": "Açık bölgeler var",
+  "The alarm did not arm": "Alarm kurulmadı",
+  "The alarm did not take the command": "Alarm komutu almadı",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "Panel yanıt vermedi. Açık ve ağda olduğunu kontrol edip yeniden dene.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "Panel komutu reddetti: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "Panel komutu reddetti.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Açık bölgeleri atlayarak kurmak için Home Assistant'ın yeniden başlatılması gerekir: panel entegrasyonu güncellendi ve bir sonraki başlatmada yüklenir.",
+  "Wrong code.": "Yanlış kod.",
 });

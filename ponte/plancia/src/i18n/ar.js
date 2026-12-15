@@ -8834,4 +8834,20 @@ export default Object.freeze({
     "المقبس يقول فقط «يعمل» أو «متوقف»، وهو ما يتحكم به البيت لإعادة التشغيل. إذا كتبت عنوان IP، ينظر البيت أيضاً إن كان الجهاز يجيب على الشبكة وتقول النجمة «متصل» أو «غير موصولة».",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "ما يقع خلف سويتش أو المودم: نقاط الوصول، المقوّيات، NAS. البيت لا يعيد تشغيلها، بل يعرضها في النجمة. اكتب عنوان IP: البيت ينظر إن كان يجيب وتقول النجمة «متصل» أو «غير موصولة». إن كان لديك كيان يخبر بذلك يمكنك اختياره، لكنه غير ضروري.",
+  "Arm and bypass them": "التفعيل مع استثنائها",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "تعذّر التواصل مع اللوحة: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "المفتوحة الآن: ${zone}. هل أستثنيها وأفعّل الإنذار على أي حال؟ تبقى مستثناة حتى تلغي التفعيل.",
+  "Open right now: ${zone}. Close them and try again.":
+    "المفتوحة الآن: ${zone}. أغلقها ثم حاول مجدداً.",
+  "Some zones are open": "توجد مناطق مفتوحة",
+  "The alarm did not arm": "لم يتم تفعيل الإنذار",
+  "The alarm did not take the command": "لم يقبل الإنذار الأمر",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "لم تجب اللوحة. تأكد أنها تعمل ومتصلة بالشبكة ثم حاول مجدداً.",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "رفضت اللوحة الأمر: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "رفضت اللوحة الأمر.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "للتفعيل مع استثناء المناطق المفتوحة يجب إعادة تشغيل Home Assistant: تم تحديث تكامل اللوحة وسيُحمَّل عند التشغيل التالي.",
+  "Wrong code.": "الرمز خاطئ.",
 });

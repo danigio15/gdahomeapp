@@ -26,6 +26,22 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   l'indirizzo. Un dispositivo acceso che non risponde diventa rosso. Per le
   diramazioni l'entità che dice se è connessa resta, ma è facoltativa: basta
   l'indirizzo. Senza indirizzo e senza entità non si inventa niente.
+- **L'antifurto dice perché non si inserisce.** Con la centrale Tecnoalarm si
+  premeva «Fuori» o «Notte» e non succedeva niente: la centrale aveva detto di
+  no — una zona aperta, un codice che non comanda quel programma, la rete che
+  non arriva — e quel no restava dentro Home Assistant. Adesso la plancia
+  ascolta la risposta e la dice: quali zone sono aperte, oppure che cosa ha
+  risposto la centrale, con «Riprova». Per le zone aperte c'è anche
+  «Inserisci escludendole»: inserisce lo stesso lasciandole fuori, finché non
+  disinserisci, e lo decidi tu volta per volta dopo aver letto quali sono.
+  Vale per tutte le centrali, non solo Tecnoalarm: il motivo del rifiuto si
+  legge sempre. **Dopo l'aggiornamento riavvia Home Assistant**: «Inserisci
+  escludendole» sta nell'integrazione Tecnoalarm nuova (0.3.0), che Home
+  Assistant carica al riavvio.
+- **Sicurezza: senza centrale niente linguetta vuota.** Chi ha solo le
+  telecamere apriva la Sicurezza sulla linguetta «Centrale antifurto», vuota,
+  con le telecamere dietro l'altra. Le linguette adesso ci sono solo quando le
+  cose sono due: senza centrale si vedono subito le telecamere.
 
 ## 2.0.12
 

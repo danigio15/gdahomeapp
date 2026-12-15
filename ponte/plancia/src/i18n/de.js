@@ -8949,4 +8949,22 @@ export default Object.freeze({
     "Die Steckdose sagt nur „An“ oder „Aus“, und sie ist es, die das Zuhause zum Neustarten schaltet. Wenn du die IP-Adresse einträgst, prüft das Zuhause auch, ob das Gerät im Netzwerk antwortet, und der Stern zeigt „Verbunden“ oder „Nicht verbunden“.",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "Was hinter einem Switch oder dem Modem hängt: Access Points, Repeater, NAS. Das Zuhause startet sie nicht neu, es zeigt sie im Stern. Trag die IP-Adresse ein: Das Zuhause prüft, ob sie antwortet, und der Stern zeigt „Verbunden“ oder „Nicht verbunden“. Wenn du eine Entität hast, die das anzeigt, kannst du sie wählen, nötig ist sie nicht.",
+  "Arm and bypass them": "Scharf schalten und sie ausschließen",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Keine Verbindung zur Zentrale: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Jetzt offen: ${zone}. Ausschließen und trotzdem scharf schalten? Sie bleiben ausgeschlossen, bis du unscharf schaltest.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Jetzt offen: ${zone}. Schließe sie und versuch es erneut.",
+  "Some zones are open": "Einige Zonen sind offen",
+  "The alarm did not arm": "Die Alarmanlage wurde nicht scharf geschaltet",
+  "The alarm did not take the command": "Die Alarmanlage hat den Befehl nicht angenommen",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "Die Zentrale hat nicht geantwortet. Prüfe, ob sie eingeschaltet und im Netzwerk ist, und versuch es dann erneut.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "Die Zentrale hat den Befehl abgelehnt: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "Die Zentrale hat den Befehl abgelehnt.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Um mit ausgeschlossenen offenen Zonen scharf zu schalten, muss Home Assistant neu gestartet werden: Die Integration der Zentrale wurde aktualisiert und lädt beim nächsten Start.",
+  "Wrong code.": "Falscher Code.",
 });

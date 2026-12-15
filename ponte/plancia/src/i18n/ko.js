@@ -8855,4 +8855,19 @@ export default Object.freeze({
     "플러그는 “켜짐” 또는 “꺼짐”만 알려주며, 집이 재시작할 때 제어하는 것이 바로 이 플러그입니다. IP 주소를 입력하면 집이 기기가 네트워크에서 응답하는지도 확인하고, 별 모양에 “연결됨” 또는 “연결 안 됨”이라고 표시합니다.",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "스위치나 모뎀 뒤에 있는 것: 액세스 포인트, 중계기, NAS. 집은 이들을 재시작하지 않고 별 모양에 보여줍니다. IP 주소를 입력하세요. 집이 응답하는지 확인하고 별 모양에 “연결됨” 또는 “연결 안 됨”이라고 표시합니다. 이를 알려주는 엔티티가 있으면 선택할 수 있지만 꼭 필요하지는 않습니다.",
+  "Arm and bypass them": "제외하고 경비 설정",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "패널과 통신할 수 없습니다: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "지금 열려 있음: ${zone}. 제외하고 그대로 경비를 설정할까요? 해제할 때까지 제외된 상태로 유지됩니다.",
+  "Open right now: ${zone}. Close them and try again.": "지금 열려 있음: ${zone}. 닫은 뒤 다시 시도하세요.",
+  "Some zones are open": "열려 있는 구역이 있습니다",
+  "The alarm did not arm": "경보가 설정되지 않았습니다",
+  "The alarm did not take the command": "경보가 명령을 받지 않았습니다",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "패널이 응답하지 않았습니다. 켜져 있고 네트워크에 연결되어 있는지 확인한 뒤 다시 시도하세요.",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "패널이 명령을 거부했습니다: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "패널이 명령을 거부했습니다.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "열린 구역을 제외하고 경비를 설정하려면 Home Assistant를 다시 시작해야 합니다. 패널 통합이 업데이트되었으며 다음 시작 때 로드됩니다.",
+  "Wrong code.": "코드가 틀렸습니다.",
 });

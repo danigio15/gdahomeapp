@@ -278,6 +278,49 @@ async def test_inserire_con_una_finestra_aperta(hass: HomeAssistant, centrale: C
     assert hass.states.get(TOTALE).state == AlarmControlPanelState.ARMED_CUSTOM_BYPASS
 
 
+async def test_inserire_lo_stesso_escludendo_le_zone_aperte(
+    hass: HomeAssistant, centrale: CentraleFinta, voce
+) -> None:
+    """«Non mi fa inserire»: con una zona aperta si può dire «escludila»."""
+    await _avvia(hass, voce)
+    centrale.stato.aperte = {1}
+    with pytest.raises(HomeAssistantError) as errore:
+        await _servizio(hass, "alarm_control_panel", "alarm_arm_night", CENTRALE)
+    assert errore.value.translation_key == "zone_aperte"
+    assert centrale.stato.programmi[:3] == [0, 0, 0]
+
+    # Senza escludere, il servizio nostro si rifiuta allo stesso modo.
+    with pytest.raises(HomeAssistantError) as errore:
+        await _servizio(hass, DOMAIN, "inserisci", CENTRALE, modo="notte", escludi_aperte=False)
+    assert errore.value.translation_key == "zone_aperte"
+    assert centrale.stato.programmi[:3] == [0, 0, 0]
+
+    # Escludendo, la Notte si inserisce: parziale, perché una zona è fuori.
+    await _servizio(hass, DOMAIN, "inserisci", CENTRALE, modo="notte")
+    assert centrale.stato.programmi[:3] == [0, 0, p.PARZIALE]
+
+    # Da Notte a Fuori: la Notte si spegne, il Totale si accende escludendo.
+    await _servizio(hass, DOMAIN, "inserisci", CENTRALE, modo="fuori", escludi_aperte=True)
+    assert centrale.stato.programmi[:3] == [p.PARZIALE, 0, 0]
+
+    # Un programma da solo: il modo non sceglie niente.
+    await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE)
+    await _servizio(hass, DOMAIN, "inserisci", PERIMETRALE)
+    assert centrale.stato.programmi[:3] == [0, p.PARZIALE, 0]
+
+
+async def test_inserisci_un_modo_senza_programmi(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    voce.add_to_hass(hass)
+    hass.config_entries.async_update_entry(voce, options={**voce.options, CONF_PROGRAMMI_CASA: []})
+    await _avvia(hass, voce)
+    with pytest.raises(ServiceValidationError) as errore:
+        await _servizio(hass, DOMAIN, "inserisci", CENTRALE, modo="casa")
+    assert errore.value.translation_key == "modo_senza_programmi"
+    with pytest.raises(Exception):
+        await _servizio(hass, DOMAIN, "inserisci", CENTRALE, modo="vacanza")
+    assert centrale.stato.programmi == [0] * 8
+
+
 async def test_uscita_e_allarme(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
     await _avvia(hass, voce)
     centrale.stato.programmi[0] = p.USCITA

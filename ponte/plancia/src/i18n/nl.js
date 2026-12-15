@@ -8920,4 +8920,22 @@ export default Object.freeze({
     "De stekker zegt alleen „Aan” of „Uit”, en die schakelt het huis om te herstarten. Als je het IP-adres invult, kijkt het huis ook of het apparaat op het netwerk antwoordt en zegt de ster „Verbonden” of „Niet verbonden”.",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "Wat achter een switch of de modem hangt: access points, repeaters, NAS. Het huis herstart ze niet, het toont ze in de ster. Vul het IP-adres in: het huis kijkt of het antwoordt en de ster zegt „Verbonden” of „Niet verbonden”. Heb je een entiteit die dat aangeeft, dan kun je die kiezen, maar het hoeft niet.",
+  "Arm and bypass them": "Inschakelen en ze overbruggen",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Kan de centrale niet bereiken: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Nu open: ${zone}. Overbruggen en toch inschakelen? Ze blijven overbrugd tot je uitschakelt.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Nu open: ${zone}. Sluit ze en probeer het opnieuw.",
+  "Some zones are open": "Er staan zones open",
+  "The alarm did not arm": "Het alarm is niet ingeschakeld",
+  "The alarm did not take the command": "Het alarm heeft de opdracht niet aangenomen",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "De centrale heeft niet geantwoord. Controleer of ze aanstaat en op het netwerk zit en probeer het dan opnieuw.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "De centrale heeft de opdracht geweigerd: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "De centrale heeft de opdracht geweigerd.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Om in te schakelen met overbrugde open zones moet Home Assistant opnieuw worden gestart: de integratie van de centrale is bijgewerkt en laadt bij de volgende start.",
+  "Wrong code.": "Verkeerde code.",
 });

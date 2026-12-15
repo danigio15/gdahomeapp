@@ -504,6 +504,17 @@ export function chiediAHomeAssistant(payload, timeout = 8000) {
         /* E il motivo, quando il ponte lo dice (il modello 3D, #440). */
         const motivo = clean(message?.error?.motivo);
         if (motivo) errore.motivo = motivo;
+        /* E la frase con cui un'integrazione dice il suo no: Home Assistant
+         * manda le parole in inglese, ma accanto manda la chiave e i pezzi
+         * («zone_aperte», quali zone), e con quelli chi chiede lo ridice nella
+         * lingua di chi guarda. */
+        const chiave = clean(message?.error?.translation_key);
+        if (chiave) {
+          errore.chiave = chiave;
+          errore.dominio = clean(message?.error?.translation_domain);
+          const pezzi = message?.error?.translation_placeholders;
+          errore.segnaposto = pezzi && typeof pezzi === "object" ? { ...pezzi } : {};
+        }
         reject(errore);
       } else resolve(message?.result);
     };

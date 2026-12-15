@@ -8935,4 +8935,22 @@ export default Object.freeze({
     "El enchufe solo dice «Encendido» o «Apagado», y es lo que la casa controla para reiniciar. Si escribes la dirección IP, la casa mira también si el dispositivo responde en la red y la estrella dice «Conectado» o «No conectado».",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "Lo que está detrás de un switch o del módem: puntos de acceso, repetidores, NAS. La casa no los reinicia, los muestra en la estrella. Escribe la dirección IP: la casa mira si responde y la estrella dice «Conectado» o «No conectado». Si tienes una entidad que lo indica puedes elegirla, pero no hace falta.",
+  "Arm and bypass them": "Armar excluyéndolas",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "No consigo hablar con la central: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Abiertas ahora: ${zone}. ¿Las excluyo y armo igualmente? Quedan excluidas hasta que desarmes.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Abiertas ahora: ${zone}. Ciérralas y vuelve a intentarlo.",
+  "Some zones are open": "Hay zonas abiertas",
+  "The alarm did not arm": "La alarma no se ha armado",
+  "The alarm did not take the command": "La alarma no ha aceptado la orden",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "La central no ha respondido. Comprueba que esté encendida y en la red, y vuelve a intentarlo.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "La central ha rechazado la orden: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "La central ha rechazado la orden.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Para armar excluyendo las zonas abiertas hay que reiniciar Home Assistant: la integración de la central se ha actualizado y se carga en el próximo arranque.",
+  "Wrong code.": "Código incorrecto.",
 });

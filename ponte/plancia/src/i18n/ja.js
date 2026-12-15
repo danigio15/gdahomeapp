@@ -8886,4 +8886,19 @@ export default Object.freeze({
     "プラグは「オン」か「オフ」しか示さず、家が再起動のために操作するのはこのプラグです。IPアドレスを入力すると、家はその機器がネットワーク上で応答するかも確認し、スターに「接続済み」または「未接続」と表示します。",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "スイッチやモデムの先にあるもの：アクセスポイント、中継機、NAS。家はこれらを再起動せず、スターの中に表示します。IPアドレスを入力してください。家が応答するかを確認し、スターに「接続済み」または「未接続」と表示します。それを示すエンティティがあれば選べますが、必須ではありません。",
+  "Arm and bypass them": "除外して警戒をセット",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "警報盤と通信できません：${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "現在開いています：${zone}。除外してこのまま警戒をセットしますか？解除するまで除外されたままです。",
+  "Open right now: ${zone}. Close them and try again.": "現在開いています：${zone}。閉じてからもう一度お試しください。",
+  "Some zones are open": "開いているゾーンがあります",
+  "The alarm did not arm": "警戒をセットできませんでした",
+  "The alarm did not take the command": "警報がコマンドを受け付けませんでした",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "警報盤から応答がありません。電源が入っていてネットワークにつながっているか確認し、もう一度お試しください。",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "警報盤がコマンドを拒否しました：${rifiuto.dettaglio}",
+  "The panel rejected the command.": "警報盤がコマンドを拒否しました。",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "開いているゾーンを除外して警戒をセットするには、Home Assistant の再起動が必要です。警報盤の統合が更新され、次回の起動時に読み込まれます。",
+  "Wrong code.": "コードが違います。",
 });

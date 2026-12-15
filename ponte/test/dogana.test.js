@@ -444,6 +444,7 @@ test("chi non amministra chiama solo i servizi delle cose di casa", () => {
     ["climate", "set_temperature"],
     ["lock", "unlock"],
     ["alarm_control_panel", "alarm_disarm"],
+    ["tecnoalarm", "inserisci"],
     ["vacuum", "start"],
     ["input_boolean", "toggle"],
     ["select", "select_option"],
@@ -458,6 +459,7 @@ test("chi non amministra chiama solo i servizi delle cose di casa", () => {
   }
   for (const [dominio, servizio] of [
     ["frontend", "set_theme"],
+    ["tecnoalarm", "qualunque_altro"],
     ["group", "set"],
     ["input_boolean", "reload"],
     ["scene", "create"],

@@ -8906,4 +8906,22 @@ export default Object.freeze({
     "Розетка говорит только «Включено» или «Выключено», и именно ею дом управляет при перезагрузке. Если указать IP-адрес, дом также проверяет, отвечает ли устройство в сети, и звезда показывает «Подключено» или «Не подключён».",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "То, что стоит за коммутатором или модемом: точки доступа, повторители, NAS. Дом их не перезагружает, а показывает в звезде. Укажите IP-адрес: дом проверяет, отвечает ли он, и звезда показывает «Подключено» или «Не подключён». Если есть объект, который это показывает, его можно выбрать, но это не обязательно.",
+  "Arm and bypass them": "Поставить, исключив их",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Не удаётся связаться с панелью: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Сейчас открыты: ${zone}. Исключить их и всё равно поставить на охрану? Они останутся исключёнными до снятия с охраны.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Сейчас открыты: ${zone}. Закройте их и повторите попытку.",
+  "Some zones are open": "Есть открытые зоны",
+  "The alarm did not arm": "Сигнализация не встала на охрану",
+  "The alarm did not take the command": "Сигнализация не приняла команду",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "Панель не ответила. Проверьте, что она включена и в сети, и повторите попытку.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "Панель отклонила команду: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "Панель отклонила команду.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Чтобы поставить на охрану с исключением открытых зон, нужно перезапустить Home Assistant: интеграция панели обновлена и загрузится при следующем запуске.",
+  "Wrong code.": "Неверный код.",
 });

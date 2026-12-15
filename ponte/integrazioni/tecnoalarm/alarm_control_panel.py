@@ -9,6 +9,13 @@ Il pannello della centrale mette insieme i programmi: Fuori, Casa e Notte
 inseriscono i programmi scelti nelle opzioni (e disinseriscono gli altri),
 Disinserisci li spegne tutti. Lo stato si legge confrontando i programmi
 inseriti con quei tre gruppi: se non somiglia a nessuno è «personalizzato».
+
+«Se imposto la centrale Tecnoalarm non mi fa inserire l'antifurto.» Con una
+zona aperta — una finestra, ma anche il volumetrico davanti a chi sta
+inserendo — la centrale si rifiuta, e i tre servizi di Home Assistant non hanno
+modo di dire «inserisci lo stesso, escludendola». Il servizio
+`tecnoalarm.inserisci` è quella risposta: lo stesso modo, con le zone aperte
+escluse, deciso volta per volta da chi ha letto quali sono.
 """
 
 from __future__ import annotations
@@ -21,7 +28,9 @@ from homeassistant.components.alarm_control_panel import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+import voluptuous as vol
 
 from . import protocollo as p
 from .const import (
@@ -38,6 +47,9 @@ from .entita import EntitaTecnoalarm
 from .riconosci import modi_predefiniti
 
 PARALLEL_UPDATES = 1
+
+SERVIZIO_INSERISCI = "inserisci"
+MODI = ("fuori", "casa", "notte")
 
 
 def modi_della_centrale(coordinatore: CoordinatoreTecnoalarm) -> dict[str, list[int]]:
@@ -71,6 +83,16 @@ async def async_setup_entry(
         for i in range(anagrafica.max_programmi)
     )
     async_add_entities(entita)
+
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        SERVIZIO_INSERISCI,
+        {
+            vol.Optional("modo", default="fuori"): vol.In(MODI),
+            vol.Optional("escludi_aperte", default=True): cv.boolean,
+            vol.Optional("code"): cv.string,
+        },
+        "async_inserisci",
+    )
 
 
 def _stato_programma(programma: p.StatoProgramma) -> AlarmControlPanelState:
@@ -156,6 +178,11 @@ class PannelloProgramma(_Pannello):
         self._controlla_codice(code)
         await self._metti([self._indice], escludi=True)
 
+    async def async_inserisci(self, modo: str = "fuori", escludi_aperte: bool = True, code: str | None = None) -> None:
+        """Il programma è uno solo: il modo non sceglie niente."""
+        self._controlla_codice(code)
+        await self._metti([self._indice], escludi=escludi_aperte)
+
 
 class PannelloCentrale(_Pannello):
     """Tutta la centrale: Fuori, Casa e Notte sono gruppi di programmi."""
@@ -209,7 +236,7 @@ class PannelloCentrale(_Pannello):
             "programmi_notte": [anagrafica.nome_programma(i) for i in self._modi["notte"]],
         }
 
-    async def _modo(self, modo: str, codice: str | None) -> None:
+    async def _modo(self, modo: str, codice: str | None, *, escludi: bool | None = None) -> None:
         self._controlla_codice(codice)
         voluti = self._modi[modo]
         programmi = self._programmi()
@@ -218,7 +245,11 @@ class PannelloCentrale(_Pannello):
             i for i, prog in enumerate(programmi) if prog.stato != p.DISINSERITO and i not in voluti and i in comandabili
         ]
         da_inserire = [i for i in voluti if programmi[i].stato == p.DISINSERITO]
-        await self._metti(da_inserire, escludi=self._escludi_aperte, da_disinserire=da_disinserire)
+        await self._metti(
+            da_inserire,
+            escludi=self._escludi_aperte if escludi is None else escludi,
+            da_disinserire=da_disinserire,
+        )
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         self._controlla_codice(code)
@@ -239,3 +270,13 @@ class PannelloCentrale(_Pannello):
 
     async def async_alarm_arm_night(self, code: str | None = None) -> None:
         await self._modo("notte", code)
+
+    async def async_inserisci(self, modo: str = "fuori", escludi_aperte: bool = True, code: str | None = None) -> None:
+        """Fuori, Casa o Notte, decidendo qui se le zone aperte si escludono."""
+        if not self._modi.get(modo):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="modo_senza_programmi",
+                translation_placeholders={"modo": modo},
+            )
+        await self._modo(modo, code, escludi=escludi_aperte)

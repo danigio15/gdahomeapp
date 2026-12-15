@@ -8752,4 +8752,19 @@ export default Object.freeze({
     "插座只会显示“开”或“关”，家重启时控制的就是它。如果填写 IP 地址，家还会查看设备在网络上是否有响应，星形图会显示“已连接”或“未连接”。",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "交换机或调制解调器后面的设备：接入点、中继器、NAS。家不会重启它们，只在星形图中显示。填写 IP 地址：家会查看它是否有响应，星形图会显示“已连接”或“未连接”。如果你有能表明这一点的实体也可以选择，但不是必需的。",
+  "Arm and bypass them": "旁路后布防",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "无法与主机通信：${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "当前打开：${zone}。旁路它们并照常布防吗？撤防前它们会一直被旁路。",
+  "Open right now: ${zone}. Close them and try again.": "当前打开：${zone}。请关好后重试。",
+  "Some zones are open": "有防区处于打开状态",
+  "The alarm did not arm": "报警未能布防",
+  "The alarm did not take the command": "报警未接受指令",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "主机没有响应。请检查它是否已开机并联网，然后重试。",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "主机拒绝了指令：${rifiuto.dettaglio}",
+  "The panel rejected the command.": "主机拒绝了指令。",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "要在旁路打开防区的情况下布防，需要重启 Home Assistant：主机集成已更新，将在下次启动时加载。",
+  "Wrong code.": "密码错误。",
 });

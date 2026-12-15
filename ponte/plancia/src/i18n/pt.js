@@ -8919,4 +8919,22 @@ export default Object.freeze({
     "A tomada só diz «Ligado» ou «Desligado», e é ela que a casa comanda para reiniciar. Se escreveres o endereço IP, a casa vê também se o dispositivo responde na rede e a estrela diz «Ligado» ou «Não ligado».",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "O que está atrás de um switch ou do modem: pontos de acesso, repetidores, NAS. A casa não os reinicia, mostra-os na estrela. Escreve o endereço IP: a casa vê se responde e a estrela diz «Ligado» ou «Não ligado». Se tiveres uma entidade que o indica podes escolhê-la, mas não é preciso.",
+  "Arm and bypass them": "Armar excluindo-as",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Não consigo falar com a central: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Abertas agora: ${zone}. Excluo-as e armo na mesma? Ficam excluídas até desarmares.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Abertas agora: ${zone}. Fecha-as e tenta de novo.",
+  "Some zones are open": "Há zonas abertas",
+  "The alarm did not arm": "O alarme não foi armado",
+  "The alarm did not take the command": "O alarme não aceitou o comando",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "A central não respondeu. Verifica se está ligada e na rede e tenta de novo.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "A central recusou o comando: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "A central recusou o comando.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Para armar excluindo as zonas abertas é preciso reiniciar o Home Assistant: a integração da central foi atualizada e carrega no próximo arranque.",
+  "Wrong code.": "Código errado.",
 });

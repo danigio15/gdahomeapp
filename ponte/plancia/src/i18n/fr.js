@@ -8965,4 +8965,22 @@ export default Object.freeze({
     "La prise dit seulement « Allumé » ou « Éteint », et c'est elle que la maison commande pour redémarrer. Si tu écris l'adresse IP, la maison regarde aussi si l'appareil répond sur le réseau et l'étoile indique « Connecté » ou « Non connectée ».",
   "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
     "Ce qui se trouve derrière un switch ou le modem : points d'accès, répéteurs, NAS. La maison ne les redémarre pas, elle les montre dans l'étoile. Écris l'adresse IP : la maison regarde si elle répond et l'étoile indique « Connecté » ou « Non connectée ». Si tu as une entité qui l'indique tu peux la choisir, mais ce n'est pas nécessaire.",
+  "Arm and bypass them": "Armer en les excluant",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Impossible de joindre la centrale : ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Ouvertes en ce moment : ${zone}. Les exclure et armer quand même ? Elles restent exclues jusqu'au désarmement.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Ouvertes en ce moment : ${zone}. Ferme-les et réessaie.",
+  "Some zones are open": "Des zones sont ouvertes",
+  "The alarm did not arm": "L'alarme ne s'est pas armée",
+  "The alarm did not take the command": "L'alarme n'a pas pris la commande",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "La centrale n'a pas répondu. Vérifie qu'elle est allumée et sur le réseau, puis réessaie.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "La centrale a refusé la commande : ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "La centrale a refusé la commande.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Pour armer en excluant les zones ouvertes, il faut redémarrer Home Assistant : l'intégration de la centrale a été mise à jour et se charge au prochain démarrage.",
+  "Wrong code.": "Code incorrect.",
 });

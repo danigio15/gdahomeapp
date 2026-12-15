@@ -330,6 +330,11 @@ const DOMINI_PER_TUTTI = new Map([
    * alla TV qualunque richiesta del suo sistema, e quello e' per chi
    * amministra. */
   ["webostv", new Set(["button"])],
+  /* La centrale Tecnoalarm (`integrazioni/tecnoalarm`): con una zona aperta
+   * la centrale si rifiuta, e «inserisci lo stesso, escludendola» i servizi
+   * di `alarm_control_panel` non lo sanno dire. Passa quel servizio solo: e'
+   * un inserimento, come quelli dell'antifurto qui sopra. */
+  ["tecnoalarm", new Set(["inserisci"])],
   /* La friggitrice Philips da HACS (#71): tasti non ne pubblica, e si comanda
    * solo coi suoi servizi. Passano quelli della cottura — fermarla, farla
    * ripartire, darle un minuto o cinque gradi in piu', accenderla e spegnerla —
@@ -455,6 +460,8 @@ export function servizioVietato(dominio, servizio, { amministra = false } = {}) 
  * filo (`senzaTelecamere`, `ponte.js`). */
 const PORTE_DELL_OSPITE = Object.freeze({
   alarm_control_panel: ["antifurto", "l'antifurto"],
+  /* L'inserimento della Tecnoalarm e' un inserimento: stessa porta. */
+  tecnoalarm: ["antifurto", "l'antifurto"],
   lock: ["serrature", "le serrature"],
 });
 
