@@ -139,6 +139,8 @@ const SECTION_TABLES = Object.freeze([
   /* I riquadri dichiarati della disposizione (#379): pagina, dove, id, it, en. */
   { file: "disposizione-section.js", name: "DICHIARATI", rows: "items", at: [3, 4] },
   { file: "alerts-section.js", name: "GROUPS", rows: "items", at: [2, 3] },
+  /* Come sta ogni centrale Tecnoalarm aggiunta dalla Sicurezza. */
+  { file: "centrale-tecnoalarm-section.js", name: "PAROLE_DELLO_STATO", rows: "values", at: [0, 1] },
   /* Le famiglie di notifiche che gli Echo possono dire. */
   { file: "alexa-editor-section.js", name: "NOMI_DELLE_FAMIGLIE", rows: "values", at: [0, 1] },
   { file: "alexa-editor-section.js", name: "GIORNI", rows: "values", at: [0, 1] },

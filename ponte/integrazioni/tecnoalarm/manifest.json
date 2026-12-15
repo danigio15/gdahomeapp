@@ -1,0 +1,18 @@
+{
+  "domain": "tecnoalarm",
+  "name": "Tecnoalarm",
+  "codeowners": [
+    "@danigio15"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/danigio15/gdahomeapp/tree/main/ponte/integrazioni/tecnoalarm",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/danigio15/gdahomeapp/issues",
+  "loggers": [
+    "custom_components.tecnoalarm"
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}

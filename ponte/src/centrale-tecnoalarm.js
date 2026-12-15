@@ -1,0 +1,313 @@
+/* La centrale Tecnoalarm, aggiunta dal Config della Sicurezza.
+ *
+ * «Inserisci la possibilita' di aggiungere l'integrazione direttamente dal
+ * config della sicurezza: aggiungi centrale Tecnoalarm.»
+ *
+ * L'integrazione e' nostra e viaggia dentro l'add-on
+ * (`ponte/integrazioni/tecnoalarm`): parla con la centrale in rete di casa,
+ * come l'app myTecnoalarm in locale, e da' a Home Assistant un pannello
+ * d'allarme per la centrale e per ogni programma, un sensore per ogni zona, lo
+ * stato della centrale e i telecomandi. Qui si fa quello che serve per
+ * arrivarci da un tasto solo:
+ *
+ *  - `ponte/tecnoalarm/stato`: se l'integrazione e' in casa, se e' la nostra,
+ *    se Home Assistant l'ha gia' caricata, le centrali collegate e le loro
+ *    entita' (il pannello della centrale, le zone col loro tipo);
+ *  - `…/installa`: la copia in `custom_components/tecnoalarm`. Home Assistant
+ *    le integrazioni nuove le vede solo all'avvio, quindi la prima volta serve
+ *    un riavvio — e lo si dice;
+ *  - `…/riavvia`: il riavvio di Home Assistant, lo stesso di Impostazioni;
+ *  - `…/avvia`, `…/passo`, `…/leggi`, `…/annulla`: la procedura guidata di
+ *    Home Assistant (indirizzo, passphrase, codice), per QUESTA integrazione
+ *    e basta. Sono le stesse porte di `integrazioni.js`, con una regola piu'
+ *    stretta sul cosa e piu' larga sul dove: solo `tecnoalarm`, ma anche dalla
+ *    plancia dentro Home Assistant e senza Premium — la centrale d'allarme si
+ *    aggiunge da dove si configura la Sicurezza.
+ *
+ * ── Chi puo' ─────────────────────────────────────────────────────────────
+ *
+ * Solo chi amministra Home Assistant, e nessun ospite: e' una cosa che cambia
+ * la casa intera (lo controlla `commissioni.js` prima di passare di qui).
+ * Passphrase e codice vanno a Home Assistant e basta: qui non si tengono e
+ * non finiscono nei registri.
+ *
+ * ── Una cartella che non e' nostra non si tocca ──────────────────────────
+ *
+ * Se in `custom_components/tecnoalarm` c'e' gia' qualcosa che non abbiamo
+ * messo noi — un'altra integrazione Tecnoalarm presa da HACS — non la si
+ * sovrascrive: lo si dice, e chi la tiene decide. La nostra si riconosce dal
+ * foglietto che le lasciamo accanto (`FOGLIETTO`). Quella nostra invece si
+ * tiene al passo con l'add-on: a ogni avvio, se la versione portata e' un'altra,
+ * la si ricopia (vale dal prossimo riavvio di Home Assistant).
+ */
+
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+
+import { Integrazioni } from "./integrazioni.js";
+
+export const DOMINIO_TECNOALARM = "tecnoalarm";
+
+export const COMANDI_TECNOALARM = Object.freeze([
+  "ponte/tecnoalarm/stato",
+  "ponte/tecnoalarm/installa",
+  "ponte/tecnoalarm/riavvia",
+  "ponte/tecnoalarm/avvia",
+  "ponte/tecnoalarm/passo",
+  "ponte/tecnoalarm/leggi",
+  "ponte/tecnoalarm/annulla",
+]);
+
+export const FOGLIETTO = "GDAHOME.txt";
+
+const TESTO_DEL_FOGLIETTO =
+  "Questa integrazione l'ha messa qui l'add-on «GdAHome», dal Config della\n" +
+  "Sicurezza («Aggiungi centrale Tecnoalarm»). L'add-on la tiene aggiornata:\n" +
+  "a ogni suo avvio, se ne porta una versione nuova, la ricopia qui.\n" +
+  "Se vuoi toglierla, elimina prima la centrale da Impostazioni → Dispositivi e\n" +
+  "servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
+
+/* Le classi di Home Assistant che fanno di una zona una «zona» (un
+ * rilevatore) o un «ingresso» (un contatto), come li conta la plancia. */
+const CLASSI_ZONA = new Set(["motion", "occupancy", "presence", "moving"]);
+const CLASSI_INGRESSO = new Set(["door", "window", "garage_door", "opening"]);
+
+const NUMERO_BUONO = /^[A-Za-z0-9_-]{6,64}$/;
+const RISPOSTA_AL_PIU = 32 * 1024;
+
+const no = (id, code, message) => ({
+  id,
+  type: "result",
+  success: false,
+  error: { code, message },
+});
+const si = (id, result) => ({ id, type: "result", success: true, result });
+const pulito = (v) => String(v ?? "").trim();
+
+function versioneDi(cartella) {
+  try {
+    return pulito(JSON.parse(readFileSync(join(cartella, "manifest.json"), "utf8"))?.version);
+  } catch (_errore) {
+    return "";
+  }
+}
+
+/* Niente cache di Python: quella la rifa' Home Assistant. */
+const daCopiare = (percorso) => basename(percorso) !== "__pycache__" && !percorso.endsWith(".pyc");
+
+export class CentraleTecnoalarm {
+  constructor({
+    casa,
+    registro = null,
+    aggiornamenti = null,
+    sorgente = process.env.PONTE_TECNOALARM || "/app/integrazioni/tecnoalarm",
+    destinazione = join(
+      process.env.PONTE_COMPONENTI_CASA || "/homeassistant/custom_components",
+      DOMINIO_TECNOALARM,
+    ),
+  } = {}) {
+    this.casa = casa;
+    this.registro = registro ?? { info() {}, attenzione() {}, errore() {} };
+    this.aggiornamenti = aggiornamenti;
+    this.sorgente = sorgente;
+    this.destinazione = destinazione;
+    /* Le procedure guidate passano dalle stesse porte delle integrazioni, ma
+     * con un suo elenco: una procedura cominciata altrove qui non si muove. */
+    this.procedure = new Integrazioni({ casa, registro: this.registro });
+  }
+
+  riconosce(tipo) {
+    return COMANDI_TECNOALARM.includes(tipo);
+  }
+
+  get portata() {
+    return Boolean(versioneDi(this.sorgente));
+  }
+
+  get installata() {
+    return existsSync(join(this.destinazione, "manifest.json"));
+  }
+
+  get nostra() {
+    return existsSync(join(this.destinazione, FOGLIETTO));
+  }
+
+  /** Se Home Assistant l'ha caricata, e quale versione: `""` se non la conosce.
+   * Un'integrazione copiata dopo l'avvio Home Assistant non la vede finche'
+   * non riparte. */
+  async versioneCaricata() {
+    try {
+      const m = await this.casa.chiedi({ type: "manifest/get", integration: DOMINIO_TECNOALARM });
+      return pulito(m?.version) || "?";
+    } catch (_errore) {
+      return "";
+    }
+  }
+
+  async stato() {
+    const disponibile = versioneDi(this.sorgente);
+    const installata = this.installata;
+    const caricata = await this.versioneCaricata();
+    const voci = ((await this.casa.chiedi({ type: "config_entries/get" }).catch(() => [])) || [])
+      .filter((v) => v?.domain === DOMINIO_TECNOALARM)
+      .map((v) => ({
+        id: pulito(v.entry_id),
+        titolo: pulito(v.title) || "Tecnoalarm",
+        stato: pulito(v.state),
+        disattivata: Boolean(v.disabled_by),
+      }));
+    let centrali = [];
+    let zone = [];
+    if (voci.length) {
+      const sue = new Set(voci.map((v) => v.id));
+      const entita = (
+        (await this.casa.chiedi({ type: "config/entity_registry/list" }).catch(() => [])) || []
+      ).filter((e) => e?.platform === DOMINIO_TECNOALARM && sue.has(e.config_entry_id));
+      centrali = entita
+        .filter((e) => pulito(e.unique_id) === `${e.config_entry_id}_centrale`)
+        .map((e) => ({ voce: e.config_entry_id, entity_id: e.entity_id }));
+      zone = entita
+        .filter((e) => /_zona_\d+$/.test(pulito(e.unique_id)) && !e.disabled_by)
+        .map((e) => {
+          const classe = pulito(e.device_class) || pulito(e.original_device_class);
+          return {
+            voce: e.config_entry_id,
+            entity_id: e.entity_id,
+            classe,
+            genere: CLASSI_ZONA.has(classe)
+              ? "zona"
+              : CLASSI_INGRESSO.has(classe)
+                ? "ingresso"
+                : "",
+          };
+        });
+    }
+    return {
+      portata: Boolean(disponibile),
+      versione: disponibile,
+      installata,
+      nostra: installata && this.nostra,
+      versioneInstallata: installata ? versioneDi(this.destinazione) : "",
+      caricata: Boolean(caricata),
+      versioneCaricata: caricata,
+      /* Serve un riavvio: c'e' in casa, ma Home Assistant non la conosce
+       * ancora, o conosce una versione che non e' piu' quella su disco. */
+      serveRiavvio:
+        installata &&
+        (!caricata ||
+          (this.nostra && caricata !== "?" && caricata !== versioneDi(this.destinazione))),
+      voci,
+      centrali,
+      zone,
+    };
+  }
+
+  /** Copia l'integrazione in casa, se la cartella e' libera o e' gia' nostra. */
+  installa() {
+    if (!this.portata) {
+      const errore = new Error("questo add-on non porta l'integrazione Tecnoalarm");
+      errore.code = "non-portata";
+      throw errore;
+    }
+    if (this.installata && !this.nostra) {
+      const errore = new Error(
+        "in Home Assistant c'e' gia' un'altra integrazione Tecnoalarm (custom_components/tecnoalarm): toglila prima, oppure usa quella",
+      );
+      errore.code = "occupata";
+      throw errore;
+    }
+    this._copia();
+    this.registro.info(`tecnoalarm: integrazione ${versioneDi(this.sorgente)} copiata in casa`);
+  }
+
+  /** All'avvio del ponte: la nostra si tiene al passo con l'add-on. Una
+   * cartella che non c'e' resta che non c'e' — la si porta solo a chi la
+   * chiede — e una che non e' nostra non si tocca. */
+  aggiornaSeNostra() {
+    try {
+      if (!this.portata || !this.installata || !this.nostra) return false;
+      if (versioneDi(this.destinazione) === versioneDi(this.sorgente)) return false;
+      this._copia();
+      this.registro.info(
+        `tecnoalarm: integrazione aggiornata alla ${versioneDi(this.sorgente)}, vale dal prossimo riavvio di Home Assistant`,
+      );
+      return true;
+    } catch (errore) {
+      this.registro.attenzione(
+        `tecnoalarm: aggiornamento non riuscito: ${errore?.message || errore}`,
+      );
+      return false;
+    }
+  }
+
+  _copia() {
+    /* Prima via la vecchia: un file tolto da una versione non deve restare a
+     * farsi importare da Home Assistant. */
+    if (this.installata) rmSync(this.destinazione, { recursive: true, force: true });
+    mkdirSync(this.destinazione, { recursive: true });
+    cpSync(this.sorgente, this.destinazione, { recursive: true, filter: daCopiare });
+    writeFileSync(join(this.destinazione, FOGLIETTO), TESTO_DEL_FOGLIETTO, "utf8");
+  }
+
+  async riavvia() {
+    if (this.aggiornamenti?.riavvia) return this.aggiornamenti.riavvia();
+    try {
+      await this.casa.chiedi({ type: "call_service", domain: "homeassistant", service: "restart" });
+    } catch (_errore) {
+      /* Il filo cade perche' Home Assistant si spegne: e' la risposta. */
+    }
+    return { avviato: true };
+  }
+
+  async rispondi(detto) {
+    const id = detto?.id ?? null;
+    const tipo = detto?.type;
+    if (!this.riconosce(tipo)) return no(id, "unknown_command", `non conosco ${tipo}`);
+    const lingua = /^[a-z]{2}(-[A-Za-z]{2,4})?$/.test(pulito(detto.lingua))
+      ? pulito(detto.lingua)
+      : "it";
+    try {
+      if (tipo === "ponte/tecnoalarm/stato") return si(id, await this.stato());
+      if (tipo === "ponte/tecnoalarm/installa") {
+        this.installa();
+        return si(id, await this.stato());
+      }
+      if (tipo === "ponte/tecnoalarm/riavvia") return si(id, await this.riavvia());
+      if (tipo === "ponte/tecnoalarm/avvia") {
+        if (!(await this.versioneCaricata()))
+          return no(
+            id,
+            "non-caricata",
+            this.installata
+              ? "Home Assistant non ha ancora caricato l'integrazione Tecnoalarm: riavvialo"
+              : "l'integrazione Tecnoalarm non e' ancora in casa",
+          );
+        return si(id, await this.procedure.avvia({ handler: DOMINIO_TECNOALARM, lingua }));
+      }
+      const flow = pulito(detto.flow_id);
+      if (!NUMERO_BUONO.test(flow) || !this.procedure.conosce(flow))
+        return no(id, "not_found", "questa procedura non c'e' piu': ricomincia");
+      if (tipo === "ponte/tecnoalarm/annulla")
+        return si(id, await this.procedure.annulla({ flow_id: flow }));
+      if (tipo === "ponte/tecnoalarm/leggi")
+        return si(id, await this.procedure.leggi({ flow_id: flow, lingua }));
+      const dati =
+        detto.dati && typeof detto.dati === "object" && !Array.isArray(detto.dati)
+          ? detto.dati
+          : {};
+      if (Buffer.byteLength(JSON.stringify(dati)) > RISPOSTA_AL_PIU)
+        return no(id, "invalid_format", "risposta troppo lunga");
+      return si(id, await this.procedure.passo({ flow_id: flow, dati, lingua }));
+    } catch (errore) {
+      /* Il messaggio e basta: mai i dati della domanda, che portano passphrase
+       * e codice. */
+      this.registro.errore(`tecnoalarm: ${errore?.code || ""} ${errore?.message || errore}`);
+      const messaggio =
+        ["non-portata", "occupata"].includes(errore?.code) ||
+        String(errore?.code || "").startsWith("http_")
+          ? String(errore.message)
+          : "non ha funzionato";
+      return no(id, errore?.code === "occupata" ? "occupata" : "ponte_tecnoalarm", messaggio);
+    }
+  }
+}

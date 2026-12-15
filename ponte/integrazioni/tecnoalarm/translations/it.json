@@ -1,0 +1,165 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega la centrale Tecnoalarm",
+        "description": "Home Assistant parla con la centrale in rete di casa, come l'app myTecnoalarm in modalità locale, senza passare dal cloud. Non aprire mai la porta della centrale verso internet.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "passphrase": "Passphrase di rete",
+          "codice": "Codice utente"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della scheda di rete della centrale, per esempio 192.168.1.50. Conviene fissarlo nel router.",
+          "port": "Di solito 10001.",
+          "passphrase": "La stessa che chiede l'app myTecnoalarm per collegarsi in locale. La imposta l'installatore.",
+          "codice": "Un codice della centrale, di 4-6 cifre. Comanda i programmi che comanda dalla tastiera; col codice master si possono anche escludere le zone."
+        }
+      },
+      "reauth_confirm": {
+        "title": "La centrale non accetta più le credenziali",
+        "description": "La centrale {host} ha rifiutato il codice. Scrivi di nuovo passphrase e codice.",
+        "data": {
+          "passphrase": "Passphrase di rete",
+          "codice": "Codice utente"
+        },
+        "data_description": {
+          "passphrase": "La stessa che chiede l'app myTecnoalarm per collegarsi in locale. La imposta l'installatore.",
+          "codice": "Un codice della centrale, di 4-6 cifre. Comanda i programmi che comanda dalla tastiera; col codice master si possono anche escludere le zone."
+        }
+      },
+      "reconfigure": {
+        "title": "Cambia indirizzo della centrale",
+        "description": "Se la centrale ha cambiato indirizzo in rete.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della scheda di rete della centrale, per esempio 192.168.1.50. Conviene fissarlo nel router.",
+          "port": "Di solito 10001."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "La centrale non risponde a quell'indirizzo e porta. Controlla l'IP e che la scheda di rete sia accesa.",
+      "passphrase_sbagliata": "La centrale risponde ma non capisce: la passphrase di rete (o la porta) è sbagliata. Se l'app myTecnoalarm è collegata in locale, chiudila e riprova.",
+      "codice_sbagliato": "La centrale ha rifiutato il codice.",
+      "codice_non_valido": "Il codice è di 4-6 cifre.",
+      "unknown": "La centrale ha risposto in un modo inatteso. Attiva il log di debug e riprova."
+    },
+    "abort": {
+      "already_configured": "Questa centrale è già collegata.",
+      "reauth_successful": "Credenziali aggiornate.",
+      "reconfigure_successful": "Indirizzo aggiornato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni della centrale",
+        "description": "Fuori, Casa e Notte sono i tasti del pannello della centrale: ognuno inserisce i programmi scelti e disinserisce gli altri. Un modo senza programmi non compare.",
+        "data": {
+          "intervallo": "Ogni quanto leggere la centrale",
+          "tieni_aperta": "Tieni la connessione sempre aperta",
+          "programmi_fuori": "Programmi di «Fuori»",
+          "programmi_casa": "Programmi di «Casa»",
+          "programmi_notte": "Programmi di «Notte»",
+          "escludi_aperte": "Inserisci anche con zone aperte, escludendole",
+          "codice_richiesto": "Chiedi il codice in Home Assistant"
+        },
+        "data_description": {
+          "intervallo": "Secondi fra una lettura e l'altra. Mentre un programma sta uscendo o c'è un preallarme si legge ogni 3 secondi.",
+          "tieni_aperta": "Più veloce, ma molte centrali accettano un solo collegamento: l'app myTecnoalarm in locale resterebbe fuori.",
+          "programmi_fuori": "Di solito il programma totale.",
+          "programmi_casa": "Per esempio il perimetrale.",
+          "programmi_notte": "Per esempio il programma notte.",
+          "escludi_aperte": "Spento: con una finestra aperta l'inserimento si rifiuta e dice quale zona è aperta. Acceso: la zona aperta resta esclusa finché non si disinserisce.",
+          "codice_richiesto": "Per inserire e disinserire da Home Assistant bisogna scrivere il codice configurato."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "allarme": {
+        "name": "Allarme"
+      },
+      "sabotaggio": {
+        "name": "Sabotaggio"
+      },
+      "rete": {
+        "name": "Alimentazione di rete"
+      },
+      "batteria": {
+        "name": "Batteria"
+      },
+      "guasto": {
+        "name": "Guasto"
+      },
+      "anomalia": {
+        "name": "Anomalia"
+      },
+      "rapina": {
+        "name": "Rapina"
+      },
+      "panico": {
+        "name": "Panico"
+      },
+      "mascheramento": {
+        "name": "Mascheramento"
+      },
+      "sirena_interna": {
+        "name": "Sirena interna"
+      },
+      "sirena_esterna": {
+        "name": "Sirena esterna"
+      },
+      "manutenzione": {
+        "name": "Manutenzione"
+      },
+      "zone_escluse": {
+        "name": "Zone escluse"
+      },
+      "memoria_allarme": {
+        "name": "Memoria d'allarme"
+      },
+      "collegamento": {
+        "name": "Collegamento"
+      }
+    },
+    "sensor": {
+      "zone_aperte": {
+        "name": "Zone aperte"
+      },
+      "zone_escluse_elenco": {
+        "name": "Zone escluse (quante)"
+      }
+    },
+    "switch": {
+      "esclusione": {
+        "name": "Esclusione {zona}"
+      }
+    },
+    "button": {
+      "rileggi": {
+        "name": "Rileggi la centrale"
+      }
+    }
+  },
+  "exceptions": {
+    "zone_aperte": {
+      "message": "Non si inserisce «{programma}»: ci sono zone aperte ({zone}). Chiudile, oppure inserisci escludendole."
+    },
+    "comando_rifiutato": {
+      "message": "La centrale ha rifiutato il comando: {errore}"
+    },
+    "centrale_irraggiungibile": {
+      "message": "Non riesco a parlare con la centrale: {errore}"
+    },
+    "codice_sbagliato": {
+      "message": "Codice sbagliato."
+    }
+  }
+}
