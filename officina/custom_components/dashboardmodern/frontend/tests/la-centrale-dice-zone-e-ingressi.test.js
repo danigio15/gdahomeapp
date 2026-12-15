@@ -246,7 +246,9 @@ test("i sommari delle zone chiedono i liberi e i muti, non il totale", () => {
     join(dirname(fileURLToPath(import.meta.url)), "..", "src", "sections", "security-showcase-section.js"),
     "utf8",
   );
-  assert.match(sorgente, /zoneSommario\(conto\.attivi, conto\.liberi, conto\.muti\)/);
+  /* Gli attivi sono quelli in allarme a centrale inserita; a centrale
+   * disinserita sono movimento e si contano a parte. */
+  assert.match(sorgente, /zoneSommario\(allarmi, conto\.liberi, conto\.muti, movimento\)/);
   assert.match(sorgente, /ingressiSommario\(varchi\.aperti, varchi\.chiusi, varchi\.muti\)/);
   assert.doesNotMatch(sorgente, /zoneSommario\(conto\.attivi, conto\.totale\)/);
   assert.doesNotMatch(sorgente, /ingressiSommario\(varchi\.aperti, ingressi\.length\)/);

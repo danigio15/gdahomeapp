@@ -71,6 +71,7 @@ const SCHEDA_DELLA_CASELLA = Object.freeze({
   cd_cameras: "sez4",
   cd_centrali: "sez4",
   cd_centrale_scelta: "sez4",
+  cd_nomi_rivelatori: "sez4",
   cd_antifurto_modi: "sez4",
   cd_testi_sicurezza: "sez4",
   cd_modi_della_casa: "sez4",

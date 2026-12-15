@@ -8922,4 +8922,11 @@ export default Object.freeze({
     "Panel bağlandı, ama Home Assistant varlığını henüz oluşturmadı. Ayarlar → Cihazlar ve hizmetler bölümüne bak, sonra yukarıdan paneli seç.",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "Bu eklenti alarm paneli entegrasyonunu içermiyor: GdAHome'u güncelle.",
+  "Motion": "Hareket",
+  "with motion": "hareketli",
+  "{n} with motion": "{n} hareketli",
+  "Detector names": "Dedektör adları",
+  "Name of {nome}": "{nome} adı",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "Bu santralin her bölgesi ve girişi için Güvenlik sayfasında görmek istediğin ad. Gri yazılan Home Assistant adını korumak için boş bırak. Aşağıdaki düğmeyle kaydedilir.",
 });

@@ -53,6 +53,17 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   protocolli pubblici e provate contro centrali finte, non ancora su centrali
   vere — chi ne ha una ci dica come va. Chi non preme quel tasto non ha niente
   di nuovo in Home Assistant.
+- **Ad antifurto spento le zone dicono «Movimento», non «In allarme».** Con
+  la centrale disinserita un rivelatore che vede passare qualcuno non è un
+  allarme: la tessera diventa azzurra e scrive «Movimento» (o «Aperta» per
+  porte e finestre), e in testa «2 in movimento» al posto di «2 in allarme».
+  Ad antifurto inserito resta rosso e «In allarme», come prima.
+- **I rivelatori col nome che scegli tu.** Nel Config, sotto la centrale
+  antifurto, «Nomi dei rivelatori» elenca tutte le zone e gli ingressi che la
+  centrale ha trovato, ognuno con una casella: scrivi il nome che vuoi leggere,
+  premi «Salva sezione», e la pagina Sicurezza usa quello. Lasciata vuota, la
+  casella tiene il nome di Home Assistant, scritto in grigio. I nomi viaggiano
+  con la plancia su tutti i dispositivi.
 - **La procedura guidata sta al centro, e la tastiera non copre più i campi.**
   Il foglio dove si collega una centrale (Tecnoalarm o di un'altra marca) e
   dove si aggiunge un'integrazione sul telefono saliva dal basso, storto

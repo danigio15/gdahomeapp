@@ -8942,4 +8942,11 @@ export default Object.freeze({
     "Панель подключена, но Home Assistant ещё не создал её объект. Проверьте в Настройки → Устройства и службы, затем выберите панель выше.",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "В этом дополнении нет интеграции охранных панелей: обновите GdAHome.",
+  "Motion": "Движение",
+  "with motion": "с движением",
+  "{n} with motion": "{n} с движением",
+  "Detector names": "Названия датчиков",
+  "Name of {nome}": "Название: {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "Название, которое ты хочешь видеть на странице «Безопасность», для каждой зоны и каждого входа этой централи. Оставь пустым, чтобы сохранить название из Home Assistant, написанное серым. Сохраняется кнопкой ниже.",
 });

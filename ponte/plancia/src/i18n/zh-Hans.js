@@ -8785,4 +8785,11 @@ export default Object.freeze({
     "主机已连接，但 Home Assistant 还没有创建它的实体。请在 设置 → 设备与服务 中查看，然后在上方选择主机。",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "此加载项不包含报警主机集成：请更新 GdAHome。",
+  "Motion": "有移动",
+  "with motion": "有移动",
+  "{n} with motion": "{n} 处有移动",
+  "Detector names": "探测器名称",
+  "Name of {nome}": "{nome} 的名称",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "你想在“安全”页面上看到的名称，适用于此报警主机的每个防区和出入口。留空则保留以灰色显示的 Home Assistant 名称。用下方按钮保存。",
 });

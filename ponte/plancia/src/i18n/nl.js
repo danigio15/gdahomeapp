@@ -8956,4 +8956,11 @@ export default Object.freeze({
     "De centrale is verbonden, maar Home Assistant heeft zijn entiteit nog niet aangemaakt. Kijk bij Instellingen → Apparaten en diensten en kies daarna de centrale hierboven.",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "Deze add-on bevat de integratie van de alarmcentrales niet: werk GdAHome bij.",
+  "Motion": "Beweging",
+  "with motion": "met beweging",
+  "{n} with motion": "{n} met beweging",
+  "Detector names": "Namen van de melders",
+  "Name of {nome}": "Naam van {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "De naam die je op de pagina Beveiliging wilt lezen, voor elke zone en toegang van deze centrale. Laat leeg om die van Home Assistant te houden, in grijs geschreven. Opslaan met de knop hieronder.",
 });

@@ -8905,4 +8905,11 @@ export default Object.freeze({
     "पैनल जुड़ गया है, पर Home Assistant ने अभी उसकी एंटिटी नहीं बनाई है। सेटिंग्स → डिवाइस और सेवाएँ में देखें, फिर ऊपर पैनल चुनें।",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "इस ऐड-ऑन में अलार्म पैनलों का इंटीग्रेशन नहीं है: GdAHome अपडेट करें।",
+  "Motion": "हलचल",
+  "with motion": "हलचल में",
+  "{n} with motion": "{n} हलचल में",
+  "Detector names": "डिटेक्टरों के नाम",
+  "Name of {nome}": "{nome} का नाम",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "वह नाम जो आप सुरक्षा पेज पर पढ़ना चाहते हैं, इस पैनल के हर ज़ोन और प्रवेश के लिए। Home Assistant वाला नाम रखने के लिए खाली छोड़ें, जो धूसर में लिखा है। नीचे वाले बटन से सहेजा जाता है।",
 });

@@ -8985,4 +8985,11 @@ export default Object.freeze({
     "Die Zentrale ist verbunden, aber Home Assistant hat ihre Entität noch nicht angelegt. Prüfe unter Einstellungen → Geräte & Dienste und wähle dann die Zentrale oben aus.",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "Dieses Add-on enthält die Integration der Alarmzentralen nicht: aktualisiere GdAHome.",
+  "Motion": "Bewegung",
+  "with motion": "in Bewegung",
+  "{n} with motion": "{n} in Bewegung",
+  "Detector names": "Namen der Melder",
+  "Name of {nome}": "Name von {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "Der Name, den du auf der Seite Sicherheit lesen willst, für jede Zone und jeden Zugang dieser Zentrale. Leer lassen, um den von Home Assistant zu behalten, grau geschrieben. Gespeichert wird mit der Taste unten.",
 });

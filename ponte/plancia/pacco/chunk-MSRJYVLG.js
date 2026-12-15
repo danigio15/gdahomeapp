@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-6VVKUBRM.js";
+} from "./chunk-R6ZRC2BL.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-XP3XWYZG.js";
+} from "./chunk-CSFIYHFQ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -929,7 +929,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-NF2X25R2.js").then(
+  indiceInArrivo = import("./source-index-JBONKIBQ.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -45694,6 +45694,8 @@ export {
   elencoDiEntita,
   zoneScritte,
   ingressiScritti,
+  rigaDellaZona,
+  rigaDellIngresso,
   zoneDellaCentrale,
   ingressiDellaCentrale,
   ceQualcosaDaMostrare,

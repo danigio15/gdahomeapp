@@ -8888,4 +8888,11 @@ export default Object.freeze({
     "패널은 연결되었지만 Home Assistant가 아직 엔티티를 만들지 않았습니다. 설정 → 기기 및 서비스에서 확인한 뒤 위에서 패널을 선택하세요.",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "이 애드온에는 경보 패널 통합이 없습니다. GdAHome을 업데이트하세요.",
+  "Motion": "움직임",
+  "with motion": "움직임 있음",
+  "{n} with motion": "{n}곳 움직임",
+  "Detector names": "감지기 이름",
+  "Name of {nome}": "{nome} 이름",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "이 패널의 각 구역과 출입구에 대해 보안 페이지에서 보고 싶은 이름입니다. 회색으로 쓰인 Home Assistant 이름을 그대로 두려면 비워 두세요. 아래 버튼으로 저장됩니다.",
 });

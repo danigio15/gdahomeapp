@@ -8868,4 +8868,11 @@ export default Object.freeze({
     "اللوحة موصولة، لكن Home Assistant لم ينشئ كيانها بعد. تحقق من الإعدادات → الأجهزة والخدمات، ثم اختر اللوحة أعلاه.",
   "This add-on does not carry the alarm panel integration: update GdAHome.":
     "هذه الإضافة لا تحمل تكامل لوحات الإنذار: حدّث GdAHome.",
+  "Motion": "حركة",
+  "with motion": "فيها حركة",
+  "{n} with motion": "{n} فيها حركة",
+  "Detector names": "أسماء الكواشف",
+  "Name of {nome}": "اسم {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "الاسم الذي تريد قراءته في صفحة الأمان، لكل منطقة ومدخل في هذه اللوحة. اتركه فارغًا للإبقاء على اسم Home Assistant المكتوب بالرمادي. يُحفظ بالزر أدناه.",
 });

@@ -298,7 +298,10 @@ test("togliere una chiave non alza la revisione", async () => {
    * Notte e Fuori sono della casa, e il ponte le legge dalla principale. */
   /* La 83 con «se cade internet» (`cd_internet_caduto`): la presa del modem
    * scelta dal computer vale per la casa, e il ponte la legge da li'. */
-  assert.equal(CONFIG_KEYS_REVISION, 83);
+  /* La 84 coi nomi dei rivelatori (`cd_nomi_rivelatori`): scritti dal
+   * computer, la pagina Sicurezza del tablet dice gli stessi nomi. */
+  assert.equal(CONFIG_KEYS_REVISION, 84);
+  assert.ok(CONFIG_KEYS.includes("cd_nomi_rivelatori"));
   assert.ok(CONFIG_KEYS.includes("cd_internet_caduto"));
   assert.ok(CONFIG_KEYS.includes("cd_modi_della_casa"));
   assert.ok(CONFIG_KEYS.includes("cd_valvola_acqua"));

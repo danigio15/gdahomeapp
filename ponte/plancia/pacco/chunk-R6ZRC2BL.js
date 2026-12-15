@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-XP3XWYZG.js";
+} from "./chunk-CSFIYHFQ.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -1390,7 +1390,7 @@ function persistSignedSource(store, group, signed, plantId = "") {
 }
 
 // src/core/chiavi-di-configurazione.js
-var CONFIG_KEYS_REVISION = 83;
+var CONFIG_KEYS_REVISION = 84;
 var CONFIG_KEYS = Object.freeze([
   "dm_dashboard_state",
   "dm_schema_version",
@@ -1736,7 +1736,10 @@ var CONFIG_KEYS = Object.freeze([
   "cd_modi_della_casa",
   /* Se cade internet: la ragione per cui sta qui e' scritta accanto alla
    * revisione 83. */
-  "cd_internet_caduto"
+  "cd_internet_caduto",
+  /* I nomi dei rivelatori: la ragione per cui stanno qui e' scritta accanto
+   * alla revisione 84. */
+  "cd_nomi_rivelatori"
 ]);
 
 // src/core/le-unita-della-corrente.js
