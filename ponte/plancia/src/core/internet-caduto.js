@@ -72,6 +72,10 @@ export const IMPOSTAZIONI_DI_SERIE = Object.freeze({
   tentativi: 3,
 });
 
+/* Il nome che ognuno da' alle sue cose: «Router», «Ripetitore del piano di
+ * sopra». Corto, perche' sta in una tessera. */
+export const NOME_MAX = 40;
+
 /* Al piu' quanti dispositivi oltre al modem: una casa non ne ha di piu' fra
  * la porta di casa e internet, e un elenco infinito e' un errore. */
 export const DISPOSITIVI_MAX = 12;
@@ -129,10 +133,20 @@ export function impostazioniPulite(dato) {
     dispositivi.push(scritto);
     if (dispositivi.length >= DISPOSITIVI_MAX) break;
   }
+  /* «Devi mettere i nomi non entità»: ogni dispositivo ha il nome che gli da'
+   * chi abita la casa. Si tengono solo quelli di cio' che c'e' ancora: tolto
+   * il dispositivo, il suo nome non resta in giro. Al ponte non servono. */
+  const scritti = d.nomi && typeof d.nomi === "object" && !Array.isArray(d.nomi) ? d.nomi : {};
+  const nomi = {};
+  for (const id of [modem, ...dispositivi]) {
+    const nome = pulito(scritti[id]).replace(/\s+/g, " ").slice(0, NOME_MAX).trim();
+    if (id && nome) nomi[id] = nome;
+  }
   return {
     attiva: d.attiva === true,
     modem,
     dispositivi,
+    nomi,
     attesa: unaDelle(d.attesa, SCELTE.attesa, IMPOSTAZIONI_DI_SERIE.attesa),
     spento: unaDelle(d.spento, SCELTE.spento, IMPOSTAZIONI_DI_SERIE.spento),
     prova: unaDelle(d.prova, SCELTE.prova, IMPOSTAZIONI_DI_SERIE.prova),

@@ -14,6 +14,19 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.10
+
+- **Se cade internet: i nomi li scegli tu.** Nel Config del Mini PC, accanto
+  alla presa del modem e a ogni dispositivo da riavviare, c'è il nome da
+  mostrare: «Modem fibra», «Ripetitore di sopra». Nella pagina si legge quello,
+  non più il tipo dell'entità. Dove non scrivi niente resta il nome che
+  l'entità ha in Home Assistant.
+- **Se cade internet: il riquadro rifatto.** Una testa che dice come sta la
+  rete — «Internet c'è», «Internet assente», «La casa riavvia la rete» — con
+  la fascia e la pastiglia verdi, rosse o ambra; il modem in evidenza, e una
+  tessera per ogni dispositivo col suo disegno e lo stato scritto. Chi è
+  spento o non risponde si nota dal bordo colorato.
+
 ## 2.0.9
 
 - **Colpo d'occhio: i flussi dell'energia uguali a quelli della plancia.**

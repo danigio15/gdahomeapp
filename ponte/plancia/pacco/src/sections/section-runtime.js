@@ -117,7 +117,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-KUXAR7E3.js";
+} from "../../chunk-XJLZNGFA.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -143,7 +143,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-YATMXH3H.js";
+} from "../../chunk-EGVZTPOZ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -564,7 +564,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-XSWEKUJW.js";
+} from "../../chunk-ASZMBV3H.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -720,7 +720,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-G6VZPJX6.js";
+} from "../../chunk-RU4VQ6ZI.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -808,10 +808,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-OVEO7LPT.js";
+} from "../../chunk-X7ASBKKT.js";
 import {
   pivotKey
-} from "../../chunk-X33KSVKT.js";
+} from "../../chunk-HUUFV7LW.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -83925,9 +83925,9 @@ function indietroDellaScheda(app) {
 }
 function testaDellaScheda(v, { nome = null } = {}) {
   const cat = CATEGORIA()[categoriaDi(v)];
-  const campoDelNome = nome === null ? `data-au-rinomina value="${esc(v.nome)}"${v.modificabile ? "" : " disabled"}` : `data-au-testo="nome" value="${esc(nome || "")}"`;
+  const campoDelNome2 = nome === null ? `data-au-rinomina value="${esc(v.nome)}"${v.modificabile ? "" : " disabled"}` : `data-au-testo="nome" value="${esc(nome || "")}"`;
   const aree2 = Array.isArray(state99.ponte?.aree) ? state99.ponte.aree : [];
-  return `<div class="ha-testa"><div class="ha-testa-su"><span class="au-ico">${disegno(cat[2], `testa-${v.entity_id}`)}</span><label class="ha-in"><input type="text" maxlength="100" ${campoDelNome} aria-label="${esc(
+  return `<div class="ha-testa"><div class="ha-testa-su"><span class="au-ico">${disegno(cat[2], `testa-${v.entity_id}`)}</span><label class="ha-in"><input type="text" maxlength="100" ${campoDelNome2} aria-label="${esc(
     t("Nome", "Name")
   )}"><i aria-hidden="true">✎</i></label><button type="button" class="au-int" role="switch" aria-checked="${v.attiva}" data-au-attiva="${esc(
     v.entity_id
@@ -131752,6 +131752,7 @@ var IMPOSTAZIONI_DI_SERIE2 = Object.freeze({
   /* Quante volte si spegne e riaccende il modem per lo stesso buco. */
   tentativi: 3
 });
+var NOME_MAX = 40;
 var DISPOSITIVI_MAX = 12;
 var RIACCENDI_OGNI = 30 * SECONDO;
 var RIACCENDI_POI_OGNI = 5 * MINUTO7;
@@ -131790,10 +131791,17 @@ function impostazioniPulite3(dato2) {
     dispositivi.push(scritto3);
     if (dispositivi.length >= DISPOSITIVI_MAX) break;
   }
+  const scritti = d.nomi && typeof d.nomi === "object" && !Array.isArray(d.nomi) ? d.nomi : {};
+  const nomi = {};
+  for (const id of [modem, ...dispositivi]) {
+    const nome = pulito56(scritti[id]).replace(/\s+/g, " ").slice(0, NOME_MAX).trim();
+    if (id && nome) nomi[id] = nome;
+  }
   return {
     attiva: d.attiva === true,
     modem,
     dispositivi,
+    nomi,
     attesa: unaDelle(d.attesa, SCELTE5.attesa, IMPOSTAZIONI_DI_SERIE2.attesa),
     spento: unaDelle(d.spento, SCELTE5.spento, IMPOSTAZIONI_DI_SERIE2.spento),
     prova: unaDelle(d.prova, SCELTE5.prova, IMPOSTAZIONI_DI_SERIE2.prova),
@@ -131849,7 +131857,7 @@ function ilSensore() {
     return readJson("cd_entity_overrides", {})?.[casella7] || "";
   });
 }
-var nomeDi14 = (id, states = allStates()) => clean(states?.[id]?.attributes?.friendly_name) || id;
+var nomeDi14 = (id, states = allStates(), nomi = null) => clean(nomi?.[id]) || clean(states?.[id]?.attributes?.friendly_name) || id;
 var ora6 = (istante6) => new Date(istante6).toLocaleTimeString(locale() || "it", { hour: "2-digit", minute: "2-digit" });
 var minuti2 = (ms) => Math.max(1, Math.round(ms / 6e4));
 function quandoDetto4(istante6, adesso3) {
@@ -131918,41 +131926,84 @@ function adessoInParole2(stato, impostazioni, adesso3 = Date.now()) {
 }
 function statoDelDispositivo2(id, stato) {
   if (id.startsWith("button."))
-    return { tipo: "muto", ruolo: t("Pulsante", "Button"), detto: t("Si preme", "Gets pressed") };
-  const ruolo = t("Presa", "Plug");
-  if (stato === "on") return { tipo: "su", ruolo, detto: t("Acceso", "On") };
-  if (stato === "off") return { tipo: "giu", ruolo, detto: t("Spento", "Off") };
-  return { tipo: "assente", ruolo, detto: t("Non risponde", "Not responding") };
+    return { tipo: "muto", disegno: "power", detto: t("Si preme", "Gets pressed") };
+  const disegno7 = "socket";
+  if (stato === "on") return { tipo: "su", disegno: disegno7, detto: t("Acceso", "On") };
+  if (stato === "off") return { tipo: "giu", disegno: disegno7, detto: t("Spento", "Off") };
+  return { tipo: "assente", disegno: disegno7, detto: t("Non risponde", "Not responding") };
 }
-function rigaDelRiquadro(id, stato, states, ruolo = "") {
+function rigaDelRiquadro(id, stato, states, nomi, modem = false) {
   const come = statoDelDispositivo2(id, stato);
-  return `<div class="dm-ic-riga" data-ic-stato="${come.tipo}" data-ic-entita="${esc(id)}">
-      <b>${esc(ruolo || come.ruolo)}</b><i>${esc(come.detto)}</i><span>${esc(nomeDi14(id, states))}</span>
+  const disegno7 = disegnoDelCatalogo(modem ? "router" : come.disegno, 26);
+  return `<div class="dm-ic-riga${modem ? " dm-ic-riga-modem" : ""}" data-ic-stato="${come.tipo}" data-ic-entita="${esc(id)}">
+      <span class="dm-ic-riga-ic" aria-hidden="true">${disegno7}</span>
+      <span class="dm-ic-riga-testi">${modem ? `<small>${esc(t("Modem principale", "Main modem"))}</small>` : ""}<span class="dm-ic-nome">${esc(nomeDi14(id, states, nomi))}</span></span>
+      <i>${esc(come.detto)}</i>
     </div>`;
+}
+function inBreve2(stato, impostazioni, assente = false) {
+  const titolo3 = t("Se cade internet", "If internet drops");
+  if (assente || !stato) return { tipo: "muto", titolo: titolo3, pillola: "" };
+  if (stato.fase === "spento" || stato.fase === "riacceso") {
+    const n = stato.giri;
+    const di = impostazioni.tentativi;
+    return {
+      tipo: "lavoro",
+      titolo: t("La casa riavvia la rete", "The home is restarting the network"),
+      pillola: t(`riavvio ${n} di ${di}`, `restart ${n} of ${di}`)
+    };
+  }
+  if (stato.fase === "resa")
+    return {
+      tipo: "giu",
+      titolo: t("Internet non è tornato", "Internet did not come back"),
+      pillola: t("Offline", "Offline")
+    };
+  if (stato.internet === false)
+    return {
+      tipo: "giu",
+      titolo: t("Internet assente", "Internet is down"),
+      pillola: t("Offline", "Offline")
+    };
+  if (stato.internet === true)
+    return {
+      tipo: "su",
+      titolo: t("Internet c'è", "Internet is up"),
+      pillola: t("Online", "Online")
+    };
+  return { tipo: "muto", titolo: titolo3, pillola: "" };
 }
 function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso3 = Date.now()) {
   if (!siPuoFare(impostazioni)) return "";
   const states = allStates();
   const statoDi6 = (id) => clean(states?.[id]?.state);
+  const nomi = impostazioni.nomi;
   const righe5 = [
     rigaDelRiquadro(
       impostazioni.modem,
       clean(ponte?.modem) || statoDi6(impostazioni.modem),
       states,
-      t("Modem", "Modem")
+      nomi,
+      true
     ),
-    ...impostazioni.dispositivi.map((id) => rigaDelRiquadro(id, statoDi6(id), states))
+    ...impostazioni.dispositivi.map((id) => rigaDelRiquadro(id, statoDi6(id), states, nomi))
   ];
-  const detto2 = assente ? t("Serve l'add-on: è la casa a farlo", "Needs the add-on: the home does it") : [adessoInParole2(ponte, impostazioni, adesso3), lUltimaVolta2(ponte?.esito, adesso3)].filter(Boolean).join(" ");
+  const breve = inBreve2(ponte, impostazioni, assente);
+  const calmo = breve.tipo === "su";
+  const detto2 = assente ? t("Serve l'add-on: è la casa a farlo", "Needs the add-on: the home does it") : [calmo ? "" : adessoInParole2(ponte, impostazioni, adesso3), lUltimaVolta2(ponte?.esito, adesso3)].filter(Boolean).join(" ");
   const attesa = impostazioni.attesa;
   const regola = t(
     `Dopo ${attesa} min senza internet la casa spegne e riaccende la rete, e riaccende il modem finché non è acceso.`,
     `After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.`
   );
-  return `<div class="dm-ic-testa"><strong>🌐 ${esc(t("Se cade internet", "If internet drops"))}</strong>
-      <small>${esc(regola)}</small></div>
+  return `<div class="dm-ic-testa" data-ic-rete="${breve.tipo}">
+      <span class="dm-ic-ic" aria-hidden="true">${disegnoDelCatalogo("globe", 26)}</span>
+      <div><small>${esc(t("Rete di casa", "Home network"))}</small><strong>${esc(breve.titolo)}</strong></div>
+      ${breve.pillola ? `<b class="dm-ic-pill">${esc(breve.pillola)}</b>` : ""}
+    </div>
     ${detto2 ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto2)}</p>` : ""}
-    <div class="dm-ic-righe">${righe5.join("")}</div>`;
+    <div class="dm-ic-righe">${righe5.join("")}</div>
+    <small class="dm-ic-regola">${esc(regola)}</small>`;
 }
 function riquadroInPagina3(pagina3) {
   let riquadro2 = pagina3.querySelector(":scope [data-dm-internet-caduto]");
@@ -131976,6 +132027,8 @@ function disegnaIlRiquadro(impostazioni = leImpostazioni3()) {
     return false;
   }
   const riquadro2 = riquadroInPagina3(pagina3);
+  const rete = inBreve2(state178.ponte, impostazioni, state178.assente).tipo;
+  if (riquadro2.dataset.icRete !== rete) riquadro2.dataset.icRete = rete;
   if (riquadro2.innerHTML !== markup7) riquadro2.innerHTML = markup7;
   return true;
 }
@@ -132003,14 +132056,25 @@ function scelte4(nome, valori, attuale, parola2) {
     (v) => `<option value="${v}"${v === attuale ? " selected" : ""}>${esc(parola2(v))}</option>`
   ).join("")}</select>`;
 }
+function campoDelNome(attributo3, valore3, etichetta3) {
+  return `<input type="text" class="ed-input dm-ic-nome-in" ${attributo3} value="${esc(
+    valore3
+  )}" maxlength="${NOME_MAX}" placeholder="${esc(
+    t("Nome da mostrare (es. Router)", "Name to show (e.g. Router)")
+  )}" aria-label="${esc(etichetta3)}" autocomplete="off">`;
+}
 var campiAltri = 0;
-function rigaDelDispositivo2(valore3 = "") {
+function rigaDelDispositivo2(valore3 = "", nome = "") {
   const id = `dm-ic-altro-${campiAltri++}`;
-  return `<span class="ed-form-row dm-ic-altro" data-ic-altro><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
+  return `<div class="dm-ic-voce dm-ic-altro" data-ic-altro>${campoDelNome(
+    "data-ic-nome",
+    nome,
+    t("Nome del dispositivo", "Device name")
+  )}<span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
     " "
   )}" value="${esc(valore3)}" placeholder="switch.presa_router" aria-label="${esc(
     t("Dispositivo da riavviare", "Device to restart")
-  )}" autocomplete="off" spellcheck="false"></span>`;
+  )}" autocomplete="off" spellcheck="false"></span></div>`;
 }
 function sensoreMarkup() {
   const sensore2 = ilSensore();
@@ -132049,21 +132113,29 @@ function schedaMarkup14(impostazioni) {
       </span>
     </label>
     ${sensoreMarkup()}
-    <label class="dm-ic-campo"><span>${esc(t("Presa del modem", "Modem plug"))}</span>
-      <input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
+    <div class="dm-ic-campo" role="group" aria-label="${esc(
+    t("Presa del modem", "Modem plug")
+  )}"><span>${esc(t("Presa del modem", "Modem plug"))}</span>
+      <div class="dm-ic-voce">${campoDelNome(
+    "data-ic-nome-modem",
+    impostazioni.nomi[impostazioni.modem] || "",
+    t("Nome del modem", "Modem name")
+  )}<span class="ed-form-row"><input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
     impostazioni.modem
-  )}" placeholder="switch.presa_modem" autocomplete="off" spellcheck="false">
+  )}" placeholder="switch.presa_modem" aria-label="${esc(
+    t("Presa del modem", "Modem plug")
+  )}" autocomplete="off" spellcheck="false"></span></div>
       <small>${esc(
     t(
       "La presa comandata che dà corrente al modem principale. Meglio una presa Zigbee o con la riaccensione automatica: una presa in Wi-Fi, col modem spento, può non sentire il comando di riaccendersi.",
       "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off."
     )
   )}</small>
-    </label>
+    </div>
     <div class="dm-ic-campo" role="group" aria-label="${esc(
     t("Altri dispositivi da riavviare", "Other devices to restart")
   )}"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
-      <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi.map((id) => rigaDelDispositivo2(id)).join("")}</div>
+      <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi.map((id) => rigaDelDispositivo2(id, impostazioni.nomi[id] || "")).join("")}</div>
       <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-piu>＋ ${esc(
     t("Aggiungi dispositivo", "Add device")
   )}</button>
@@ -132126,6 +132198,19 @@ var dispositiviScritti = (blocco2) => [
     [...blocco2.querySelectorAll("[data-ic-dispositivo]")].map((campo7) => clean(campo7.value)).filter(Boolean)
   )
 ];
+function nomiScritti(blocco2, modem) {
+  const nomi = {};
+  const delModem = clean(blocco2.querySelector("[data-ic-nome-modem]")?.value);
+  if (modem && delModem) nomi[modem] = delModem;
+  for (const campo7 of blocco2.querySelectorAll("[data-ic-dispositivo]")) {
+    const id = clean(campo7.value);
+    const nome = clean(
+      campo7.closest?.("[data-ic-altro]")?.querySelector?.("[data-ic-nome]")?.value
+    );
+    if (id && nome && !nomi[id]) nomi[id] = nome;
+  }
+  return nomi;
+}
 function impostazioniDellaScheda(blocco2) {
   const modem = clean(blocco2.querySelector("[data-ic-modem]")?.value);
   const attiva2 = Boolean(blocco2.querySelector("[data-ic-attiva]")?.checked);
@@ -132158,6 +132243,7 @@ function impostazioniDellaScheda(blocco2) {
       attiva: attiva2,
       modem,
       dispositivi,
+      nomi: nomiScritti(blocco2, modem),
       attesa: numero49("attesa"),
       spento: numero49("spento"),
       prova: numero49("prova"),
@@ -132277,29 +132363,66 @@ function installInternetCaduto() {
 function css14() {
   const P13 = `#${PAGINA3}`;
   return `
-    ${P13} .dm-ic{display:grid;gap:10px;margin:14px 0 0;padding:14px 16px;border-radius:22px;
-      border:1px solid var(--card-border,#e2e8f0);background:var(--card-bg,#fff);
+    ${P13} .dm-ic{--r:#94a3b8;display:grid;gap:12px;margin:14px 0 0;padding:18px;position:relative;overflow:hidden;
+      box-sizing:border-box;min-width:0;border-radius:22px;border:1px solid var(--card-border,#e2e8f0);
+      background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--r) 11%,transparent),transparent 55%),var(--card-bg,#fff);
       box-shadow:var(--shadow-sculpted,0 6px 18px rgba(15,23,42,.07))}
-    ${P13} .dm-ic-testa{display:grid;gap:3px}
-    ${P13} .dm-ic-testa strong{font-size:11px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:var(--text,#0f172a)}
-    ${P13} .dm-ic-testa small{font-size:12px;font-weight:650;line-height:1.45;color:var(--text-dim,#64748b)}
-    ${P13} .dm-ic-adesso{margin:0;padding:9px 12px;border-radius:14px;font-size:13px;font-weight:750;line-height:1.45;
-      color:var(--text,#0f172a);background:color-mix(in srgb,#16a34a 10%,transparent)}
-    ${P13} .dm-ic-adesso:is([data-ic-fase="spento"],[data-ic-fase="riacceso"]){background:color-mix(in srgb,#f59e0b 14%,transparent)}
-    ${P13} .dm-ic-adesso[data-ic-fase="resa"]{background:color-mix(in srgb,#dc2626 12%,transparent)}
-    ${P13} .dm-ic-righe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
-    ${P13} .dm-ic-riga{--c:#94a3b8;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:9px 12px;
-      border-radius:14px;min-width:0;border:1px solid var(--card-border,#e2e8f0);background:var(--surface-2,#f8fafc)}
+    ${P13} .dm-ic[data-ic-rete="su"]{--r:#16a34a}
+    ${P13} .dm-ic[data-ic-rete="lavoro"]{--r:#d97706}
+    ${P13} .dm-ic[data-ic-rete="giu"]{--r:#dc2626}
+    ${P13} .dm-ic::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
+      background:linear-gradient(90deg,var(--r),color-mix(in srgb,var(--r) 55%,#38bdf8))}
+    ${P13} .dm-ic-testa{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px}
+    ${P13} .dm-ic-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;
+      background:color-mix(in srgb,var(--r) 14%,transparent)}
+    ${P13} .dm-ic-ic svg{width:26px;height:26px}
+    ${P13} .dm-ic-testa>div{display:grid;gap:1px;min-width:0}
+    ${P13} .dm-ic-testa>div>small{font-size:10.5px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-dim,#64748b)}
+    ${P13} .dm-ic-testa>div>strong{font-family:'Oswald',system-ui,sans-serif;font-size:26px;font-weight:700;line-height:1.1;
+      color:var(--text,#0f172a);overflow-wrap:anywhere}
+    ${P13} .dm-ic-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:900;
+      letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb,var(--r) 80%,var(--text,#0f172a));
+      background:color-mix(in srgb,var(--r) 14%,transparent)}
+    ${P13} .dm-ic-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--r)}
+    ${P13} .dm-ic-adesso{margin:0;padding:9px 12px;border-radius:14px;font-size:12.5px;font-weight:700;line-height:1.45;
+      color:var(--text,#0f172a);background:color-mix(in srgb,var(--r) 9%,var(--surface-2,#f8fafc))}
+    ${P13} .dm-ic-righe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+    /* Sul telefono le tessere stanno due per riga e sono strette: il disegno,
+     * sotto il nome, sotto lo stato. Una riga sola non ci starebbe. */
+    ${P13} .dm-ic-riga{--c:#94a3b8;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:start;gap:8px;
+      padding:12px;border-radius:16px;min-width:0;border:1px solid var(--card-border,#e2e8f0);background:var(--surface-2,#f8fafc)}
     ${P13} .dm-ic-riga[data-ic-stato="su"]{--c:#16a34a}
     ${P13} .dm-ic-riga[data-ic-stato="giu"]{--c:#dc2626}
     ${P13} .dm-ic-riga[data-ic-stato="assente"]{--c:#d97706}
-    ${P13} .dm-ic-riga b{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;font-weight:900;letter-spacing:.04em;
-      text-transform:uppercase;color:var(--text-dim,#64748b)}
-    ${P13} .dm-ic-riga b::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--c)}
+    /* Chi non e' acceso si nota da lontano: il bordo prende il suo colore. */
+    ${P13} .dm-ic-riga:is([data-ic-stato="giu"],[data-ic-stato="assente"]){border-color:color-mix(in srgb,var(--c) 45%,transparent);
+      background:color-mix(in srgb,var(--c) 6%,var(--surface-2,#f8fafc))}
+    ${P13} .dm-ic-riga-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;
+      background:color-mix(in srgb,var(--c) 14%,transparent)}
+    ${P13} .dm-ic-riga-ic svg{width:22px;height:22px}
     /* Lo stato, scritto: il pallino da solo non lo legge chi non distingue i colori. */
-    ${P13} .dm-ic-riga i{padding:2px 9px;border-radius:999px;font-style:normal;font-size:11px;font-weight:850;white-space:nowrap;
+    ${P13} .dm-ic-riga i{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+      font-style:normal;font-size:11px;font-weight:850;white-space:nowrap;
       color:color-mix(in srgb,var(--c) 78%,var(--text,#0f172a));background:color-mix(in srgb,var(--c) 15%,transparent)}
-    ${P13} .dm-ic-riga span{grid-column:1/-1;font-size:13px;font-weight:750;line-height:1.4;color:var(--text,#0f172a);overflow-wrap:anywhere}
+    ${P13} .dm-ic-riga i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+    ${P13} .dm-ic-riga-testi{display:grid;gap:1px;min-width:0}
+    ${P13} .dm-ic-riga-testi small{font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim,#64748b)}
+    ${P13} .dm-ic-nome{font-size:14px;font-weight:800;line-height:1.3;color:var(--text,#0f172a);overflow-wrap:anywhere}
+    /* Il modem: tutta la riga, in orizzontale, col nome piu' grande. */
+    ${P13} .dm-ic-riga-modem{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
+    ${P13} .dm-ic-riga-modem .dm-ic-riga-ic{width:44px;height:44px}
+    ${P13} .dm-ic-riga-modem .dm-ic-riga-ic svg{width:26px;height:26px}
+    ${P13} .dm-ic-riga-modem .dm-ic-nome{font-size:16px}
+    /* Dove c'e' posto ogni tessera sta su una riga, come il modem. */
+    @media (min-width:720px){
+      ${P13} .dm-ic-righe{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+      ${P13} .dm-ic-riga{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
+    }
+    ${P13} .dm-ic-regola{font-size:11.5px;font-weight:650;line-height:1.5;color:var(--text-dim,#64748b)}
+    @media (max-width:520px){
+      ${P13} .dm-ic{padding:14px}
+      ${P13} .dm-ic-testa>div>strong{font-size:22px}
+    }
 
     #ed-body .dm-ic-scheda{display:grid;gap:10px;margin:14px 0 4px}
     #ed-body .dm-ic-intro{margin:0}
@@ -132325,6 +132448,10 @@ function css14() {
     #ed-body .dm-ic-campo > span:first-child{margin:0 2px;font-size:11px;font-weight:800;letter-spacing:.04em;
       text-transform:uppercase;color:var(--text-dim,#64748b)}
     #ed-body .dm-ic-campo > small{font-size:11.5px;line-height:1.5;color:var(--secondary-text-color,#64748b)}
+    /* Una voce: il nome da mostrare e, accanto, l'entita' che lo comanda. */
+    #ed-body .dm-ic-voce{display:grid;gap:6px;min-width:0;padding:8px;border-radius:16px;
+      background:color-mix(in srgb,var(--primary-color,#0ea5e9) 6%,transparent)}
+    #ed-body .dm-ic-voce .dm-ic-nome-in{min-width:0;min-height:44px;font-weight:700}
     #ed-body .dm-ic-campo .ed-form-row{display:flex;gap:6px;min-width:0}
     #ed-body .dm-ic-campo .ed-form-row > :first-child{flex:1 1 auto;min-width:0}
     #ed-body .dm-ic-altri{display:grid;gap:8px;min-width:0}
@@ -147009,8 +147136,8 @@ function ricalcola2() {
       S.casa = porteDelDisegno(S.casa, S.pdf.tav, S.mpp);
       const prima = stanzeDalPdf(S.casa, S.pdf.tav, lato);
       S.casa = unisciLeStanze(S.casa, prima.balconi, S.griglia.barriera);
-      const nomiScritti = S.etichette?.length ? nomiDalleScritte(S.casa, S.etichette, lato) : {};
-      dalPdf = stanzeDalPdf(S.casa, S.pdf.tav, lato, nomiScritti);
+      const nomiScritti2 = S.etichette?.length ? nomiDalleScritte(S.casa, S.etichette, lato) : {};
+      dalPdf = stanzeDalPdf(S.casa, S.pdf.tav, lato, nomiScritti2);
       S.pdf.fattore = dalPdf.fattore;
       S.pdf.confronti = dalPdf.fattore === 1 ? dalPdf.confronti : 0;
       S.pdf.vani = dalPdf.vani;
