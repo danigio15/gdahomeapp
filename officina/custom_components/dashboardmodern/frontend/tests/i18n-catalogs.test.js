@@ -293,6 +293,8 @@ const LOCALE_IDENTITIES = {
     "Animal",
   ]),
   fr: new Set([
+    /* La zona della centrale Tecnoalarm: «Zone» e' la stessa parola. */
+    "Zone",
     /* Strava: le calorie di un'attivita', in francese si scrive uguale. */
     "Calories",
     /* La scheda delle notifiche di Alexa: in francese si dice uguale. */
@@ -398,6 +400,8 @@ const LOCALE_IDENTITIES = {
     "Zone",
   ]),
   de: new Set([
+    /* La zona della centrale Tecnoalarm: «Zone» e' la stessa parola. */
+    "Zone",
     /* La Salute: la pressione «ottimale» in tedesco si dice uguale. */
     "Optimal",
     /* Lo sport: parole che in questa lingua si scrivono come in inglese
@@ -515,6 +519,9 @@ const LOCALE_IDENTITIES = {
     "Volume",
   ]),
   nl: new Set([
+    /* La zona della centrale Tecnoalarm: «Zone» e' la stessa parola (e «open» il contatto aperto). */
+    "Zone",
+    "open",
     /* Lo sport: parole che in questa lingua si scrivono come in inglese
      * («d» per i giorni, «Pts» per i punti in classifica). */
     "Team",

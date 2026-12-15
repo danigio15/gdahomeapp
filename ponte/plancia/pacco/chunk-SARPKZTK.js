@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-C62EPAGF.js";
+} from "./chunk-BBJBJWAG.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -87,7 +87,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-RITCNTUC.js";
+} from "./chunk-IONX32PM.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -924,7 +924,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-H2PWKCTS.js").then(
+  indiceInArrivo = import("./source-index-W7RUJSAR.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -25379,10 +25379,14 @@ function zoneDellaCentrale(righe = [], centrale = {}, { states = null, nomeDi: n
   );
 }
 function ingressiDellaCentrale(righe = [], centrale = {}, { states = null, nomeDi: nomeDi4 = null } = {}) {
-  return suoi(
+  const trovati = suoi(
     Array.isArray(righe) ? righe : [],
     ingressiScritti(centrale),
     states ? (id) => rigaDellIngresso(id, states, nomeDi4) : null
+  );
+  if (!states) return trovati;
+  return trovati.map(
+    (riga3) => riga3.escluso !== "escluso" && states?.[pulito15(riga3.entity)]?.attributes?.esclusa === true ? { ...riga3, escluso: "escluso" } : riga3
   );
 }
 function ceQualcosaDaMostrare(zone = [], ingressi = []) {
@@ -45530,6 +45534,13 @@ export {
   entitaDellaCentrale,
   nomeDellaCentrale,
   overridesPerCentrale,
+  vuoleLeStatistiche,
+  attesaPer,
+  domandaStatistiche,
+  domandaStoriaLeggera,
+  righeDalleStatistiche,
+  dentroHomeAssistant,
+  apriLaSchedaDellEntita,
   AVATAR_LATO,
   PERSONE,
   CARNAGIONI,
@@ -45649,8 +45660,6 @@ export {
   climateIsOff,
   spazioDaPercorrere,
   durataDellaDeriva,
-  dentroHomeAssistant,
-  apriLaSchedaDellEntita,
   daQuanto,
   statiDelleCaldaie,
   installTermicoDelCaldo,
@@ -45672,11 +45681,6 @@ export {
   apriIlLettore,
   ridisegnaMediaPlayer,
   installMediaPlayer,
-  vuoleLeStatistiche,
-  attesaPer,
-  domandaStatistiche,
-  domandaStoriaLeggera,
-  righeDalleStatistiche,
   CHIAVE_SOGLIA_UMIDITA,
   SOGLIA_PREDEFINITA,
   SOGLIA_MINIMA,

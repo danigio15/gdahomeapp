@@ -161,16 +161,27 @@ export function zoneDellaCentrale(
   );
 }
 
-/** Gli ingressi di questa centrale: le righe dei Varchi che le appartengono. */
+/** Gli ingressi di questa centrale: le righe dei Varchi che le appartengono.
+ *
+ * Con `states`, anche l'esclusione che dice la centrale stessa (l'attributo
+ * `esclusa` delle zone Tecnoalarm) arriva sulle righe dei Varchi: quella
+ * pagina conosce solo le esclusioni fatte dalla plancia, e una finestra
+ * esclusa dal tastierino si sarebbe vista sorvegliata. */
 export function ingressiDellaCentrale(
   righe = [],
   centrale = {},
   { states = null, nomeDi = null } = {},
 ) {
-  return suoi(
+  const trovati = suoi(
     Array.isArray(righe) ? righe : [],
     ingressiScritti(centrale),
     states ? (id) => rigaDellIngresso(id, states, nomeDi) : null,
+  );
+  if (!states) return trovati;
+  return trovati.map((riga) =>
+    riga.escluso !== "escluso" && states?.[pulito(riga.entity)]?.attributes?.esclusa === true
+      ? { ...riga, escluso: "escluso" }
+      : riga,
   );
 }
 

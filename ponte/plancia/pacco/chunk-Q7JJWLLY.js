@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-IDRIEVOW.js";
+} from "./chunk-KISOSIY3.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -74,7 +74,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-C62EPAGF.js";
+} from "./chunk-BBJBJWAG.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -90,7 +90,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-RITCNTUC.js";
+} from "./chunk-IONX32PM.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -15770,6 +15770,7 @@ export {
   rilevatoriDaImportare,
   presenzaConfigurata,
   ASSENTE,
+  istanteDelCambio,
   presenzaDiCasa,
   contoDellaPresenza,
   ultimoMovimento,
