@@ -1953,7 +1953,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Connect GitHub",
   "Connect GitHub to write under this report.",
   "Connect the charger",
-  "Connect the Tecnoalarm panel on your home network, without the cloud: you need the panel address, the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.",
+  "Connect the Tecnoalarm panel on your home network, without the cloud: Home Assistant looks for it on the network by itself (if it does not find it, you type the address), then you need the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.",
   "connected",
   "Connected",
   "CONNECTED",

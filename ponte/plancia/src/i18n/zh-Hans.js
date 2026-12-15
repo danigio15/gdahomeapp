@@ -8694,7 +8694,7 @@ export default Object.freeze({
   "“{nome}” is the Security panel.": "“{nome}”是安防的主机。",
   "Add another Tecnoalarm panel": "再添加一台 Tecnoalarm 主机",
   "Add Tecnoalarm panel": "添加 Tecnoalarm 主机",
-  "Connect the Tecnoalarm panel on your home network, without the cloud: you need the panel address, the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.": "在家庭网络中连接 Tecnoalarm 主机，无需云端：需要主机地址、网络口令（与本地模式下 myTecnoalarm 应用相同）和一个用户码。它会成为安防的主机，带上它的防区和出入口；如果已有主机，它会作为一个区域加在旁边。",
+  "Connect the Tecnoalarm panel on your home network, without the cloud: Home Assistant looks for it on the network by itself (if it does not find it, you type the address), then you need the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.": "在家庭网络中连接 Tecnoalarm 主机，无需云端：Home Assistant 会自动在网络中查找它（找不到时由你输入地址），然后需要网络口令（与本地模式下 myTecnoalarm 应用相同）和一个用户码。它会成为安防的主机，带上它的防区和出入口；如果已有主机，它会作为一个区域加在旁边。",
   "GdAHome will put the Tecnoalarm integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome 将把 Tecnoalarm 集成放入 Home Assistant。之后 Home Assistant 需要重启一次。继续吗？",
   "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add Tecnoalarm panel”.": "Home Assistant 正在重启。几分钟后重新打开安防，并点按“添加 Tecnoalarm 主机”。",
   "Panel connected: adding it to Security…": "主机已连接：正在添加到安防…",

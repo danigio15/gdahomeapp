@@ -1,5 +1,9 @@
 """La configurazione: dove sta la centrale, la passphrase di rete e il codice.
 
+Prima si cerca la centrale nella rete di casa (`cerca.py`) e si propongono gli
+indirizzi trovati; se non se ne trova nessuno, o se chi configura preferisce,
+l'indirizzo si scrive a mano.
+
 La passphrase è quella che l'app myTecnoalarm chiede per collegarsi in locale
 (la imposta l'installatore sulla scheda di rete della centrale). Il codice è un
 codice utente della centrale: comanda i programmi che quel codice comanda
@@ -20,6 +24,7 @@ import voluptuous as vol
 
 from . import protocollo as p
 from .alarm_control_panel import modi_della_centrale
+from .cerca import cerca_centrali
 from .const import (
     CONF_APP_ID,
     CONF_CODICE,
@@ -40,6 +45,11 @@ from .coordinatore import TecnoalarmConfigEntry
 
 _PASSWORD = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))
 _PORTA = vol.All(vol.Coerce(int), vol.Range(min=1, max=65535))
+
+# Le due voci del menu delle centrali trovate che non sono un indirizzo.
+SCELTA_A_MANO = "a_mano"
+SCELTA_CERCA_ANCORA = "cerca_ancora"
+CONF_CENTRALE = "centrale"
 
 
 def _schema_credenziali(predefiniti: Mapping[str, Any] | None = None) -> dict:
@@ -86,18 +96,87 @@ async def _prova(dati: Mapping[str, Any]) -> tuple[str | None, dict[str, str]]:
 class TecnoalarmConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._trovate: list[str] | None = None
+        self._scelta: str | None = None
+
+    def _gia_collegate(self) -> set[str]:
+        return {
+            str(voce.data.get(CONF_HOST))
+            for voce in self._async_current_entries(include_ignore=False)
+            if voce.data.get(CONF_HOST)
+        }
+
+    async def _collega(self, dati: dict[str, Any]) -> tuple[ConfigFlowResult | None, dict[str, str]]:
+        """Prova la centrale e, se risponde, crea la voce. Torna (fatto, errori)."""
+        dati = {**dati, CONF_CODICE: str(dati[CONF_CODICE]).strip()}
+        dati[CONF_APP_ID] = secrets.randbelow(0xFFFE) + 1
+        await self.async_set_unique_id(f"{dati[CONF_HOST]}:{dati[CONF_PORT]}")
+        self._abort_if_unique_id_configured()
+        modello, errori = await _prova(dati)
+        if errori:
+            return None, errori
+        return self.async_create_entry(title=f"Tecnoalarm {modello}", data=dati), {}
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        errori: dict[str, str] = {}
+        """Le centrali trovate nella rete di casa, da scegliere."""
         if user_input is not None:
-            dati = {**user_input, CONF_CODICE: str(user_input[CONF_CODICE]).strip()}
-            dati[CONF_APP_ID] = secrets.randbelow(0xFFFE) + 1
-            await self.async_set_unique_id(f"{dati[CONF_HOST]}:{dati[CONF_PORT]}")
-            self._abort_if_unique_id_configured()
-            modello, errori = await _prova(dati)
-            if not errori:
-                return self.async_create_entry(title=f"Tecnoalarm {modello}", data=dati)
+            scelta = str(user_input.get(CONF_CENTRALE, ""))
+            if scelta == SCELTA_A_MANO:
+                return await self.async_step_a_mano()
+            if scelta == SCELTA_CERCA_ANCORA:
+                self._trovate = None
+            elif scelta in (self._trovate or []):
+                self._scelta = scelta
+                return await self.async_step_credenziali()
+        if self._trovate is None:
+            self._trovate = await cerca_centrali(self.hass, escludi=self._gia_collegate())
+        if not self._trovate:
+            return await self.async_step_a_mano()
+        scelte = [selector.SelectOptionDict(value=i, label=i) for i in self._trovate]
+        scelte.append(selector.SelectOptionDict(value=SCELTA_CERCA_ANCORA, label=SCELTA_CERCA_ANCORA))
+        scelte.append(selector.SelectOptionDict(value=SCELTA_A_MANO, label=SCELTA_A_MANO))
         return self.async_show_form(
             step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_CENTRALE, default=self._trovate[0]): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=scelte,
+                            mode=selector.SelectSelectorMode.LIST,
+                            translation_key=CONF_CENTRALE,
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"quante": str(len(self._trovate))},
+        )
+
+    async def async_step_credenziali(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Passphrase e codice della centrale scelta fra quelle trovate."""
+        errori: dict[str, str] = {}
+        if user_input is not None:
+            fatto, errori = await self._collega(
+                {CONF_HOST: self._scelta, CONF_PORT: p.PORTA_PREDEFINITA, **user_input}
+            )
+            if fatto is not None:
+                return fatto
+        return self.async_show_form(
+            step_id="credenziali",
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(_schema_credenziali()), user_input),
+            description_placeholders={"host": str(self._scelta)},
+            errors=errori,
+        )
+
+    async def async_step_a_mano(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Indirizzo, porta, passphrase e codice scritti a mano."""
+        errori: dict[str, str] = {}
+        if user_input is not None:
+            fatto, errori = await self._collega(dict(user_input))
+            if fatto is not None:
+                return fatto
+        return self.async_show_form(
+            step_id="a_mano",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({**_schema_indirizzo(), **_schema_credenziali()}), user_input
             ),

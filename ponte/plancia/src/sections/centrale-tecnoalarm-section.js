@@ -134,8 +134,8 @@ export function tecnoalarmMarkup() {
     }
     <div class="ed-intro">${esc(
       t(
-        "Collega la centrale Tecnoalarm in rete di casa, senza cloud: servono l'indirizzo della centrale, la passphrase di rete (la stessa dell'app myTecnoalarm in locale) e un codice utente. Diventa la centrale della Sicurezza, con le sue zone e i suoi ingressi; se una centrale c'è già, arriva accanto come area.",
-        "Connect the Tecnoalarm panel on your home network, without the cloud: you need the panel address, the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.",
+        "Collega la centrale Tecnoalarm in rete di casa, senza cloud: Home Assistant la cerca da solo nella rete (se non la trova, scrivi tu l'indirizzo), poi servono la passphrase di rete (la stessa dell'app myTecnoalarm in locale) e un codice utente. Diventa la centrale della Sicurezza, con le sue zone e i suoi ingressi; se una centrale c'è già, arriva accanto come area.",
+        "Connect the Tecnoalarm panel on your home network, without the cloud: Home Assistant looks for it on the network by itself (if it does not find it, you type the address), then you need the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.",
       ),
     )}</div>
     <output class="dm-tecno-msg" data-tecno-msg data-errore="${state.errore ? "true" : "false"}">${esc(
