@@ -8835,4 +8835,7 @@ export default Object.freeze({
   "Network switch": "नेटवर्क स्विच",
   "Repeater": "रिपीटर",
   "Router": "राउटर",
+  "All zones in Security": "सभी ज़ोन सुरक्षा में",
+  "The {n} zones of “{nome}” are in Security.": "“{nome}” के {n} ज़ोन सुरक्षा में हैं।",
+  "“{nome}” has no enabled zones in Home Assistant.": "Home Assistant में “{nome}” का कोई सक्रिय ज़ोन नहीं है।",
 });

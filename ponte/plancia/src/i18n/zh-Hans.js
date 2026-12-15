@@ -8719,4 +8719,7 @@ export default Object.freeze({
   "Network switch": "网络交换机",
   "Repeater": "中继器",
   "Router": "路由器",
+  "All zones in Security": "全部防区加入安防",
+  "The {n} zones of “{nome}” are in Security.": "“{nome}”的 {n} 个防区已在安防中。",
+  "“{nome}” has no enabled zones in Home Assistant.": "“{nome}”在 Home Assistant 中没有已启用的防区。",
 });

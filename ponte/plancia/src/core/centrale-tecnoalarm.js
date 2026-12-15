@@ -17,9 +17,15 @@
  * dichiarato, e che non le dichiariamo noi al posto di chi abita
  * (`le-zone-della-centrale.js`). Qui pero' non si adotta niente: le zone di
  * una Tecnoalarm sono le zone che la centrale stessa dice di avere. I
- * rilevatori (movimento, presenza) vanno fra le zone, i contatti (porte,
- * finestre, basculanti) fra gli ingressi; il resto (fumo, gas, allagamento)
- * resta fuori, come in pagina. Da li' si tolgono e si aggiungono come sempre.
+ * contatti (porte, finestre, basculanti) vanno fra gli ingressi, tutte le
+ * altre fra le zone — anche fumo, gas, e quelle che dal nome non si capisce
+ * cosa siano: «voglio vedere nella sezione sicurezza tutta la centrale con
+ * tutte le zone». Da li' si tolgono e si aggiungono come sempre.
+ *
+ * Con `tutte`, una centrale gia' in elenco riprende tutte le sue zone: e' il
+ * tasto «Tutte le zone nella Sicurezza», per chi l'ha collegata quando le zone
+ * dal nome incerto restavano fuori, o ne ha tolte e le rivuole. Le entita'
+ * aggiunte a mano che non sono della centrale restano.
  *
  * E' puro: niente pagina, niente memoria.
  */
@@ -66,6 +72,7 @@ export function conLaCentraleTecnoalarm({
   zone = [],
   nome = "",
   voce = "",
+  tutte = false,
 } = {}) {
   const pannello = pulito(entita);
   if (!/^alarm_control_panel\.[a-z0-9_]+$/i.test(pannello)) return null;
@@ -78,16 +85,33 @@ export function conLaCentraleTecnoalarm({
       if (sue[campo].length) nuova[campo] = sue[campo];
     return nuova;
   };
+  /* Tutte le sue, piu' quelle d'altri scritte a mano. Una zona della centrale
+   * che cambia genere (da zona a ingresso) passa di la', non resta in tutti e
+   * due gli elenchi. */
+  const tutteLeSue = new Set([...sue[CAMPO_ZONE], ...sue[CAMPO_INGRESSI]]);
+  const conTutteLeSue = (riga) => {
+    const nuova = { ...riga };
+    for (const campo of [CAMPO_ZONE, CAMPO_INGRESSI]) {
+      const altre = (Array.isArray(riga?.[campo]) ? riga[campo] : []).filter(
+        (id) => !tutteLeSue.has(pulito(id)),
+      );
+      const elenco = [...new Set([...sue[campo], ...altre])];
+      if (elenco.length) nuova[campo] = elenco;
+      else delete nuova[campo];
+    }
+    return nuova;
+  };
 
   /* Gia' in elenco: non si raddoppia. Le zone le prende solo se non ne ha —
-   * quelle scelte a mano non si riscrivono. */
+   * quelle scelte a mano non si riscrivono — o se si chiedono `tutte`. */
   const gia = righe.findIndex((r) => entitaDellaCentrale(r) === pannello);
   if (gia >= 0 || pulito(mappata) === pannello) {
     const posto = gia >= 0 ? gia : 0;
     const senza = !righe[posto]?.[CAMPO_ZONE] && !righe[posto]?.[CAMPO_INGRESSI];
     if (!righe.length)
       righe.push({ id: PRIMA_CENTRALE, nome: "", caselle: { [RIF_CENTRALE]: pannello } });
-    if (senza) righe[posto] = conLeSue(righe[posto]);
+    if (tutte) righe[posto] = conTutteLeSue(righe[posto]);
+    else if (senza) righe[posto] = conLeSue(righe[posto]);
     return { righe, scelta: corrente || righe[posto].id, nuova: false };
   }
 

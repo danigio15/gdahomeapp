@@ -135,7 +135,7 @@ test("prima di inserire si dice cosa è ancora aperto, e non si blocca niente", 
    * che non c'entrano la si impara a saltare. */
   assert.match(
     sorgente,
-    /contoDeiVarchi\(ingressiDellaCentrale\(righeDeiVarchi\(\), centrale\)\)\.aperte/,
+    /contoDeiVarchi\(ingressiDellaCentrale\(righeDeiVarchi\(\), centrale, leggiLeZone\(\)\)\)\.aperte/,
   );
 
   /* E non impedisce mai: se la conferma del guscio non c'è, si passa. */

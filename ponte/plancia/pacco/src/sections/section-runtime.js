@@ -117,7 +117,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-DDNNJSOD.js";
+} from "../../chunk-E7GB3HDE.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -143,7 +143,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-U4TCDDID.js";
+} from "../../chunk-PS5XY2PJ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -564,7 +564,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-T4ACWII2.js";
+} from "../../chunk-EJ7ZSBIF.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -720,7 +720,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-5KYHCYH5.js";
+} from "../../chunk-4SHKQBTE.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -808,10 +808,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-RL5D536Y.js";
+} from "../../chunk-CYJPHPQM.js";
 import {
   pivotKey
-} from "../../chunk-S5GTVX56.js";
+} from "../../chunk-JGQF5QDP.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -9630,13 +9630,17 @@ function riquadroDelleZone(zone, ingressi, labels) {
     ingressi.map(pastigliaDellIngresso).join("")
   )}`;
 }
+function leggiLeZone() {
+  const states = allStates();
+  return { states, nomeDi: (entity2) => clean(states?.[entity2]?.attributes?.friendly_name) };
+}
 function syncZone(shell, labels) {
   const stage = shell.querySelector("#alarm-stage");
   if (!stage) return false;
   const lista7 = centraliDiCasa();
   const centrale = lista7.find((riga3) => riga3.corrente === true) || lista7[0] || {};
-  const zone = zoneDellaCentrale(righeDellaPresenza(), centrale);
-  const ingressi = ingressiDellaCentrale(righeDeiVarchi(), centrale);
+  const zone = zoneDellaCentrale(righeDellaPresenza(), centrale, leggiLeZone());
+  const ingressi = ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone());
   let riquadro2 = shell.querySelector("[data-dm-sec-zone]");
   if (!ceQualcosaDaMostrare(zone, ingressi)) {
     riquadro2?.remove();
@@ -10085,7 +10089,7 @@ var INSERISCE = /^alarm_arm_/i;
 function ingressiApertiAdesso() {
   const lista7 = centraliDiCasa();
   const centrale = lista7.find((riga3) => riga3.corrente === true) || lista7[0] || {};
-  return contoDeiVarchi(ingressiDellaCentrale(righeDeiVarchi(), centrale)).aperte;
+  return contoDeiVarchi(ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone())).aperte;
 }
 function agganciaIlControlloDegliIngressi() {
   const nome = "promptPinAndSet";
@@ -80286,7 +80290,8 @@ function conLaCentraleTecnoalarm({
   entita: entita3 = "",
   zone = [],
   nome = "",
-  voce: voce2 = ""
+  voce: voce2 = "",
+  tutte = false
 } = {}) {
   const pannello = pulito41(entita3);
   if (!/^alarm_control_panel\.[a-z0-9_]+$/i.test(pannello)) return null;
@@ -80299,13 +80304,27 @@ function conLaCentraleTecnoalarm({
       if (sue[campo7].length) nuova[campo7] = sue[campo7];
     return nuova;
   };
+  const tutteLeSue = /* @__PURE__ */ new Set([...sue[CAMPO_ZONE], ...sue[CAMPO_INGRESSI]]);
+  const conTutteLeSue = (riga3) => {
+    const nuova = { ...riga3 };
+    for (const campo7 of [CAMPO_ZONE, CAMPO_INGRESSI]) {
+      const altre = (Array.isArray(riga3?.[campo7]) ? riga3[campo7] : []).filter(
+        (id) => !tutteLeSue.has(pulito41(id))
+      );
+      const elenco11 = [.../* @__PURE__ */ new Set([...sue[campo7], ...altre])];
+      if (elenco11.length) nuova[campo7] = elenco11;
+      else delete nuova[campo7];
+    }
+    return nuova;
+  };
   const gia = righe5.findIndex((r) => entitaDellaCentrale(r) === pannello);
   if (gia >= 0 || pulito41(mappata) === pannello) {
     const posto = gia >= 0 ? gia : 0;
     const senza = !righe5[posto]?.[CAMPO_ZONE] && !righe5[posto]?.[CAMPO_INGRESSI];
     if (!righe5.length)
       righe5.push({ id: PRIMA_CENTRALE, nome: "", caselle: { [RIF_CENTRALE]: pannello } });
-    if (senza) righe5[posto] = conLeSue(righe5[posto]);
+    if (tutte) righe5[posto] = conTutteLeSue(righe5[posto]);
+    else if (senza) righe5[posto] = conLeSue(righe5[posto]);
     return { righe: righe5, scelta: corrente || righe5[posto].id, nuova: false };
   }
   if (!pulito41(mappata) && righe5.length <= 1 && !entitaDellaCentrale(righe5[0])) {
@@ -81021,7 +81040,9 @@ function tecnoalarmMarkup() {
   const elenco11 = voci3.length ? `<ul class="dm-tecno-voci">${voci3.map((voce2) => {
     const come = statoDellaVoceTecnoalarm(voce2);
     const [it, en] = PAROLE_DELLO_STATO2[come] || PAROLE_DELLO_STATO2.errore;
-    return `<li data-stato="${esc(come)}"><strong>${esc(voce2.titolo)}</strong><span>${esc(t(it, en))}</span></li>`;
+    const conPannello = (s?.centrali || []).some((c) => c?.voce === voce2.id);
+    const tasto6 = conPannello && !state94.vietato ? `<button type="button" class="ed-save-btn dm-tecno-zone" data-tecno-zone="${esc(voce2.id)}"${state94.inVolo ? " disabled" : ""}>🛡️ ${esc(t("Tutte le zone nella Sicurezza", "All zones in Security"))}</button>` : "";
+    return `<li data-stato="${esc(come)}"><strong>${esc(voce2.titolo)}</strong><span>${esc(t(it, en))}</span>${tasto6}</li>`;
   }).join("")}</ul>` : "";
   const riavvio3 = s?.serveRiavvio ? `<div class="dm-tecno-nota">${esc(
     t(
@@ -81055,21 +81076,44 @@ function dice(messaggio, errore = "") {
   state94.errore = clean(errore);
   cambiato();
 }
+function laCentrale(s, voce2) {
+  const centrale = (s?.centrali || []).find((c) => c?.voce === voce2);
+  if (!centrale) return null;
+  return {
+    entita: centrale.entity_id,
+    zone: (s.zone || []).filter((z) => z?.voce === voce2),
+    nome: clean((s.voci || []).find((v) => v?.id === voce2)?.titolo),
+    voce: voce2
+  };
+}
 async function aspettaLaCentrale(voce2) {
   for (let giro = 0; giro < 20; giro += 1) {
-    const s = await leggiTecnoalarm().catch(() => null);
-    const centrale = (s?.centrali || []).find((c) => c?.voce === voce2);
-    if (centrale) {
-      return {
-        entita: centrale.entity_id,
-        zone: (s.zone || []).filter((z) => z?.voce === voce2),
-        nome: clean((s.voci || []).find((v) => v?.id === voce2)?.titolo),
-        voce: voce2
-      };
-    }
+    const centrale = laCentrale(await leggiTecnoalarm().catch(() => null), voce2);
+    if (centrale) return centrale;
     await new Promise((fatto) => root.setTimeout?.(fatto, 1e3));
   }
   return null;
+}
+async function tutteLeZone(voce2) {
+  if (state94.inVolo || !voce2) return;
+  state94.inVolo = true;
+  dice(t("Un momento…", "One moment…"));
+  try {
+    const centrale = laCentrale(await leggiTecnoalarm(), voce2);
+    if (!centrale) throw new Error(t("La centrale non ha un pannello valido.", "The panel has no valid entity."));
+    state94.quandoCollegata?.({ ...centrale, tutte: true });
+    dice(
+      centrale.zone.length ? t("Le {n} zone di «{nome}» sono nella Sicurezza.", "The {n} zones of “{nome}” are in Security.").replace("{n}", String(centrale.zone.length)).replace("{nome}", centrale.nome) : t(
+        "«{nome}» non ha zone attive in Home Assistant.",
+        "“{nome}” has no enabled zones in Home Assistant."
+      ).replace("{nome}", centrale.nome)
+    );
+  } catch (errore) {
+    dice("", clean(errore?.message) || t("Non ha funzionato.", "That did not work."));
+  } finally {
+    state94.inVolo = false;
+    cambiato();
+  }
 }
 async function collegata(passo) {
   const voce2 = clean(passo?.voce);
@@ -81175,6 +81219,12 @@ function clicTecnoalarm(event) {
     void aggiungi3();
     return true;
   }
+  const zone = event.target.closest?.("[data-tecno-zone]");
+  if (zone) {
+    event.preventDefault();
+    void tutteLeZone(clean(zone.getAttribute?.("data-tecno-zone")));
+    return true;
+  }
   if (event.target.closest?.("[data-tecno-riavvia]")) {
     event.preventDefault();
     void riavvia();
@@ -81184,8 +81234,9 @@ function clicTecnoalarm(event) {
 }
 var STILE_TECNOALARM = `#ed-body .dm-tecno{margin:6px 0 18px}
     #ed-body .dm-tecno-voci{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
-    #ed-body .dm-tecno-voci li{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    #ed-body .dm-tecno-voci li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;
       padding:9px 12px;border-radius:12px;border:1px solid var(--card-border,#e2e8f0);font-size:13px}
+    #ed-body .dm-tecno-voci li .dm-tecno-zone{flex-basis:100%;margin:2px 0 0}
     #ed-body .dm-tecno-voci li span{font-size:11.5px;font-weight:800;opacity:.75}
     #ed-body .dm-tecno-voci li[data-stato="collegata"] span{color:#16a34a;opacity:1}
     #ed-body .dm-tecno-voci li[data-stato="errore"] span,
@@ -81415,14 +81466,15 @@ function ensureAreeEditor() {
   blocco2.innerHTML = corpoMarkup6();
   return true;
 }
-function usaLaTecnoalarm({ entita: entita3, zone, nome, voce: voce2 } = {}) {
+function usaLaTecnoalarm({ entita: entita3, zone, nome, voce: voce2, tutte = false } = {}) {
   const esito2 = conLaCentraleTecnoalarm({
     lista: centrali(),
     mappata: clean(readJson("cd_entity_overrides", {})[RIF_CENTRALE]),
     entita: entita3,
     zone,
     nome,
-    voce: voce2
+    voce: voce2,
+    tutte
   });
   if (!esito2) throw new Error(t("La centrale non ha un pannello valido.", "The panel has no valid entity."));
   salva19(esito2.righe, esito2.scelta);

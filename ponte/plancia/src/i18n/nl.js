@@ -8886,4 +8886,7 @@ export default Object.freeze({
   "Network switch": "Netwerkswitch",
   "Repeater": "Repeater",
   "Router": "Router",
+  "All zones in Security": "Alle zones in Beveiliging",
+  "The {n} zones of “{nome}” are in Security.": "De {n} zones van ‘{nome}’ staan in Beveiliging.",
+  "“{nome}” has no enabled zones in Home Assistant.": "‘{nome}’ heeft geen actieve zones in Home Assistant.",
 });

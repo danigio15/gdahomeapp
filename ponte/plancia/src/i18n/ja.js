@@ -8853,4 +8853,7 @@ export default Object.freeze({
   "Network switch": "ネットワークスイッチ",
   "Repeater": "中継機",
   "Router": "ルーター",
+  "All zones in Security": "すべてのゾーンをセキュリティに",
+  "The {n} zones of “{nome}” are in Security.": "「{nome}」の {n} 個のゾーンがセキュリティに入りました。",
+  "“{nome}” has no enabled zones in Home Assistant.": "「{nome}」には Home Assistant で有効なゾーンがありません。",
 });

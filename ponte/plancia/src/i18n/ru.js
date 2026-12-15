@@ -8872,4 +8872,7 @@ export default Object.freeze({
   "Network switch": "Сетевой коммутатор",
   "Repeater": "Повторитель",
   "Router": "Роутер",
+  "All zones in Security": "Все зоны в «Безопасность»",
+  "The {n} zones of “{nome}” are in Security.": "Зоны панели «{nome}» ({n}) добавлены в «Безопасность».",
+  "“{nome}” has no enabled zones in Home Assistant.": "У «{nome}» нет включённых зон в Home Assistant.",
 });

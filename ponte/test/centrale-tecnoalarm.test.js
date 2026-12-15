@@ -284,6 +284,13 @@ test("lo stato dice le centrali collegate, il loro pannello e le zone col loro g
         unique_id: `${VOCE}_zona_4`,
         original_device_class: "smoke",
       },
+      {
+        entity_id: "binary_sensor.tecnoalarm_tp42_ufficio",
+        platform: "tecnoalarm",
+        config_entry_id: VOCE,
+        unique_id: `${VOCE}_zona_11`,
+        original_device_class: null,
+      },
     ],
   });
   const centrale = new CentraleTecnoalarm({
@@ -306,7 +313,10 @@ test("lo stato dice le centrali collegate, il loro pannello e le zone col loro g
       ["binary_sensor.tecnoalarm_tp42_ir_soggiorno", "zona"],
       /* Il «Mostra come» di chi abita vince su quello che ha indovinato l'integrazione. */
       ["binary_sensor.tecnoalarm_tp42_cantina", "ingresso"],
-      ["binary_sensor.tecnoalarm_tp42_fumo", ""],
+      /* Ogni altra zona della centrale e' una zona: anche il fumo, anche
+       * quella che dal nome non si capisce cosa sia. */
+      ["binary_sensor.tecnoalarm_tp42_fumo", "zona"],
+      ["binary_sensor.tecnoalarm_tp42_ufficio", "zona"],
     ],
   );
 });

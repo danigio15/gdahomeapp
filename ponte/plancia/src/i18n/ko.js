@@ -8822,4 +8822,7 @@ export default Object.freeze({
   "Network switch": "네트워크 스위치",
   "Repeater": "중계기",
   "Router": "공유기",
+  "All zones in Security": "모든 구역을 보안에",
+  "The {n} zones of “{nome}” are in Security.": "“{nome}”의 구역 {n}개가 보안에 있습니다.",
+  "“{nome}” has no enabled zones in Home Assistant.": "“{nome}”에는 Home Assistant에서 활성화된 구역이 없습니다.",
 });

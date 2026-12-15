@@ -381,7 +381,7 @@ export function ensureAreeEditor() {
 /* La Tecnoalarm appena collegata entra nella Sicurezza: la centrale se non
  * ce n'era una, un'area accanto se c'era (`core/centrale-tecnoalarm.js`).
  * Torna «area» o «centrale», per la frase da dire. */
-function usaLaTecnoalarm({ entita, zone, nome, voce } = {}) {
+function usaLaTecnoalarm({ entita, zone, nome, voce, tutte = false } = {}) {
   const esito = conLaCentraleTecnoalarm({
     lista: centrali(),
     mappata: clean(readJson("cd_entity_overrides", {})[RIF_CENTRALE]),
@@ -389,6 +389,7 @@ function usaLaTecnoalarm({ entita, zone, nome, voce } = {}) {
     zone,
     nome,
     voce,
+    tutte,
   });
   if (!esito) throw new Error(t("La centrale non ha un pannello valido.", "The panel has no valid entity."));
   salva(esito.righe, esito.scelta);

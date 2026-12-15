@@ -67,9 +67,12 @@ const TESTO_DEL_FOGLIETTO =
   "Se vuoi toglierla, elimina prima la centrale da Impostazioni → Dispositivi e\n" +
   "servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
 
-/* Le classi di Home Assistant che fanno di una zona una «zona» (un
- * rilevatore) o un «ingresso» (un contatto), come li conta la plancia. */
-const CLASSI_ZONA = new Set(["motion", "occupancy", "presence", "moving"]);
+/* Le classi di Home Assistant che fanno di una zona un «ingresso» (un
+ * contatto: porta, finestra, basculante). Tutte le altre zone della centrale
+ * sono «zone»: per una centrale d'allarme ogni suo ingresso d'allarme e' una
+ * zona, anche quando dal nome scritto dall'installatore non si capisce se e'
+ * un volumetrico, un rilevatore di fumo o altro. Prima restavano fuori, e la
+ * Sicurezza non mostrava la centrale intera. */
 const CLASSI_INGRESSO = new Set(["door", "window", "garage_door", "opening"]);
 
 const NUMERO_BUONO = /^[A-Za-z0-9_-]{6,64}$/;
@@ -174,11 +177,7 @@ export class CentraleTecnoalarm {
             voce: e.config_entry_id,
             entity_id: e.entity_id,
             classe,
-            genere: CLASSI_ZONA.has(classe)
-              ? "zona"
-              : CLASSI_INGRESSO.has(classe)
-                ? "ingresso"
-                : "",
+            genere: CLASSI_INGRESSO.has(classe) ? "ingresso" : "zona",
           };
         });
     }

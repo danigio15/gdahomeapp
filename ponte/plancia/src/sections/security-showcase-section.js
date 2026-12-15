@@ -624,13 +624,20 @@ export function riquadroDelleZone(zone, ingressi, labels) {
     )}`;
 }
 
+/* Le zone dichiarate si vedono tutte: quelle che la Presenza e i Varchi non
+ * conoscono si leggono dal loro stato (`le-zone-della-centrale.js`). */
+function leggiLeZone() {
+  const states = allStates();
+  return { states, nomeDi: (entity) => clean(states?.[entity]?.attributes?.friendly_name) };
+}
+
 function syncZone(shell, labels) {
   const stage = shell.querySelector("#alarm-stage");
   if (!stage) return false;
   const lista = centraliDiCasa();
   const centrale = lista.find((riga) => riga.corrente === true) || lista[0] || {};
-  const zone = zoneDellaCentrale(righeDellaPresenza(), centrale);
-  const ingressi = ingressiDellaCentrale(righeDeiVarchi(), centrale);
+  const zone = zoneDellaCentrale(righeDellaPresenza(), centrale, leggiLeZone());
+  const ingressi = ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone());
   let riquadro = shell.querySelector("[data-dm-sec-zone]");
   /* Senza niente da dire il riquadro non c'e': un titolo «Zone» sopra il vuoto
    * non dice che non ci sono zone, sembra che la pagina si sia rotta. */
@@ -1328,11 +1335,13 @@ function nominaIlTastierino(modo) {
 const INSERISCE = /^alarm_arm_/i;
 
 /* Gli ingressi della centrale che si sta guardando, aperti adesso. La regola di
- * cosa conti per «aperto» e' quella dei Varchi, e sta in un posto solo. */
+ * cosa conti per «aperto» e' quella dei Varchi, e sta in un posto solo. Contano
+ * anche gli ingressi che i Varchi non conoscono: un ingresso della centrale
+ * aperto e' aperto anche se la pagina Varchi non lo elenca. */
 function ingressiApertiAdesso() {
   const lista = centraliDiCasa();
   const centrale = lista.find((riga) => riga.corrente === true) || lista[0] || {};
-  return contoDeiVarchi(ingressiDellaCentrale(righeDeiVarchi(), centrale)).aperte;
+  return contoDeiVarchi(ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone())).aperte;
 }
 
 function agganciaIlControlloDegliIngressi() {

@@ -8800,4 +8800,7 @@ export default Object.freeze({
   "Network switch": "سويتش الشبكة",
   "Repeater": "مقوّي الإشارة",
   "Router": "الراوتر",
+  "All zones in Security": "كل المناطق في الأمان",
+  "The {n} zones of “{nome}” are in Security.": "مناطق «{nome}» ({n}) موجودة في الأمان.",
+  "“{nome}” has no enabled zones in Home Assistant.": "لا توجد مناطق مفعّلة لـ «{nome}» في Home Assistant.",
 });

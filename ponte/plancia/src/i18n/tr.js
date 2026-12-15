@@ -8853,4 +8853,7 @@ export default Object.freeze({
   "Network switch": "Ağ anahtarı",
   "Repeater": "Sinyal güçlendirici",
   "Router": "Router",
+  "All zones in Security": "Tüm bölgeler Güvenlik'e",
+  "The {n} zones of “{nome}” are in Security.": "“{nome}” panelinin {n} bölgesi Güvenlik'te.",
+  "“{nome}” has no enabled zones in Home Assistant.": "“{nome}” panelinin Home Assistant'ta etkin bölgesi yok.",
 });
