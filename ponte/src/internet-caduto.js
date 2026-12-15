@@ -21,11 +21,17 @@
  * per scriverle. Alla plancia si risponde in sola lettura,
  * `ponte/internet-caduto/stato`: cosa sta facendo, e com'e' andata l'ultima
  * volta.
+ *
+ * E **chi risponde in rete** (`chi-risponde.js`): la presa dice se lo switch
+ * ha corrente, non se e' connesso. Quando la plancia chiede lo stato, la casa
+ * guarda gli indirizzi scritti nel Config e dice per ognuno se c'e' qualcuno.
+ * E' solo da mostrare: le regole che riavviano la rete non lo guardano.
  */
 
 import { join } from "node:path";
 
 import { Archivio } from "./archivio.js";
+import { ChiRisponde } from "./chi-risponde.js";
 import { PROFILO_PRINCIPALE } from "./configurazione.js";
 import { risolutoreDalla } from "./ricarica-di-notte.js";
 import {
@@ -33,6 +39,7 @@ import {
   ESITO_VALE,
   ilGiro,
   impostazioniPulite,
+  indirizziDaGuardare,
   letturaDellaRete,
   memoriaPulita,
   sensoreDellaRete,
@@ -53,6 +60,8 @@ export class InternetCaduto {
     /* Lo stato di un'entita', dallo specchio della casa: `(id) => { state }`. */
     stati = () => null,
     registro = null,
+    /* Chi dice se un indirizzo risponde: nelle prove uno finto. */
+    chiRisponde = null,
     adesso = () => Date.now(),
     ogni = (quanto, cosa) => setInterval(cosa, quanto),
     smetti = (segno) => clearInterval(segno),
@@ -64,6 +73,7 @@ export class InternetCaduto {
     this.stati = stati;
     this.registro = registro ?? { info() {}, attenzione() {}, errore() {} };
     this.adesso = adesso;
+    this.chiRisponde = chiRisponde ?? new ChiRisponde({ adesso });
     this._ogni = ogni;
     this._smetti = smetti;
     this._battito = null;
@@ -175,12 +185,33 @@ export class InternetCaduto {
 
   /* ── quello che si dice alla plancia ──────────────────────────────── */
 
+  /* Gli indirizzi da guardare: quelli scritti nel Config e, per le
+   * diramazioni che non ne hanno uno scritto, quello che la loro entita'
+   * porta con se'. */
+  _indirizzi(impostazioni) {
+    return indirizziDaGuardare(impostazioni, (id) => {
+      try {
+        return this.stati(id)?.attributes ?? null;
+      } catch (_errore) {
+        return null;
+      }
+    });
+  }
+
   stato() {
     const ora = this.adesso();
     const { impostazioni, sensore, internet, modem } = this.situazione();
     const memoria = this.memoria;
     const esito = memoria.esito && ora - memoria.esito.alle < ESITO_VALE ? memoria.esito : null;
+    /* Di ogni indirizzo l'ultima cosa saputa: chi non e' stato ancora
+     * guardato non c'e', e la plancia non dice niente. */
+    const raggiungibili = {};
+    for (const indirizzo of this._indirizzi(impostazioni)) {
+      const risponde = this.chiRisponde.noto(indirizzo);
+      if (risponde !== null) raggiungibili[indirizzo] = risponde;
+    }
     return {
+      raggiungibili,
       attiva: siPuoFare(impostazioni),
       sensore,
       internet,
@@ -199,7 +230,18 @@ export class InternetCaduto {
     return tipo === COMANDO_DELLO_STATO;
   }
 
-  rispondi(detto, { utente = "" } = {}) {
+  /** Lo stato, dopo aver guardato chi risponde in rete. */
+  async statoGuardato() {
+    const { impostazioni } = this.situazione();
+    try {
+      await this.chiRisponde.guarda(this._indirizzi(impostazioni));
+    } catch (errore) {
+      this.registro.attenzione(`internet caduto: chi risponde (${errore?.message || errore})`);
+    }
+    return this.stato();
+  }
+
+  async rispondi(detto, { utente = "" } = {}) {
     const id = detto?.id ?? null;
     if (!String(utente || "").trim())
       return {
@@ -216,7 +258,7 @@ export class InternetCaduto {
         error: { code: "unknown_command", message: `non conosco ${detto?.type}` },
       };
     try {
-      return { id, type: "result", success: true, result: this.stato() };
+      return { id, type: "result", success: true, result: await this.statoGuardato() };
     } catch (errore) {
       this.registro.errore(`internet caduto: ${errore?.message || errore}`);
       return {

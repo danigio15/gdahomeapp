@@ -8725,12 +8725,9 @@ export default Object.freeze({
   "Branch name": "分支名称",
   "Connected to": "连接到",
   "Connected to ${nome}": "连接到 ${nome}",
-  "Entity that tells whether it is connected": "表明是否已连接的实体",
   "IP address": "IP 地址",
   "IP address (optional)": "IP 地址（可选）",
   "Network branches": "网络分支",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "交换机或调制解调器后面的设备：接入点、中继器、NAS。家不会重启它们，只在星形图中连同地址一起显示。要知道它们是否已连接，请选择表明这一点的实体：Home Assistant 的 Ping 集成会为每个地址创建一个。",
   "All zones in Security": "全部防区加入安防",
   "The {n} zones of “{nome}” are in Security.": "“{nome}”的 {n} 个防区已在安防中。",
   "“{nome}” has no enabled zones in Home Assistant.": "“{nome}”在 Home Assistant 中没有已启用的防区。",
@@ -8750,4 +8747,9 @@ export default Object.freeze({
   "bypassed": "已旁路",
   "Zone": "防区",
   "Cameras": "摄像头",
+  "Entity that tells whether it is connected (optional)": "表明是否已连接的实体（可选）",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "插座只会显示“开”或“关”，家重启时控制的就是它。如果填写 IP 地址，家还会查看设备在网络上是否有响应，星形图会显示“已连接”或“未连接”。",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "交换机或调制解调器后面的设备：接入点、中继器、NAS。家不会重启它们，只在星形图中显示。填写 IP 地址：家会查看它是否有响应，星形图会显示“已连接”或“未连接”。如果你有能表明这一点的实体也可以选择，但不是必需的。",
 });

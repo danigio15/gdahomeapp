@@ -8828,12 +8828,9 @@ export default Object.freeze({
   "Branch name": "분기 이름",
   "Connected to": "연결 대상",
   "Connected to ${nome}": "${nome}에 연결됨",
-  "Entity that tells whether it is connected": "연결 여부를 알려주는 엔티티",
   "IP address": "IP 주소",
   "IP address (optional)": "IP 주소 (선택 사항)",
   "Network branches": "네트워크 분기",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "스위치나 모뎀 뒤에 있는 것: 액세스 포인트, 중계기, NAS. 집은 이들을 재시작하지 않고 별 모양에 주소와 함께 보여줍니다. 연결 여부를 알려면 이를 알려주는 엔티티를 선택하세요. Home Assistant의 Ping 통합이 주소마다 하나씩 만듭니다.",
   "All zones in Security": "모든 구역을 보안에",
   "The {n} zones of “{nome}” are in Security.": "“{nome}”의 구역 {n}개가 보안에 있습니다.",
   "“{nome}” has no enabled zones in Home Assistant.": "“{nome}”에는 Home Assistant에서 활성화된 구역이 없습니다.",
@@ -8853,4 +8850,9 @@ export default Object.freeze({
   "bypassed": "제외됨",
   "Zone": "구역",
   "Cameras": "카메라",
+  "Entity that tells whether it is connected (optional)": "연결 여부를 알려주는 엔티티 (선택 사항)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "플러그는 “켜짐” 또는 “꺼짐”만 알려주며, 집이 재시작할 때 제어하는 것이 바로 이 플러그입니다. IP 주소를 입력하면 집이 기기가 네트워크에서 응답하는지도 확인하고, 별 모양에 “연결됨” 또는 “연결 안 됨”이라고 표시합니다.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "스위치나 모뎀 뒤에 있는 것: 액세스 포인트, 중계기, NAS. 집은 이들을 재시작하지 않고 별 모양에 보여줍니다. IP 주소를 입력하세요. 집이 응답하는지 확인하고 별 모양에 “연결됨” 또는 “연결 안 됨”이라고 표시합니다. 이를 알려주는 엔티티가 있으면 선택할 수 있지만 꼭 필요하지는 않습니다.",
 });

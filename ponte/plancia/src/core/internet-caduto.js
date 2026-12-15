@@ -146,6 +146,24 @@ export function indirizzoNegliAttributi(attributi) {
   return "";
 }
 
+/**
+ * Gli indirizzi di cui la casa guarda se rispondono: quelli scritti accanto
+ * al modem e ai dispositivi, quelli delle diramazioni e, per le diramazioni
+ * che non ne hanno uno scritto, quello che la loro entita' porta con se'
+ * (`attributiDi`). Ognuno una volta sola.
+ */
+export function indirizziDaGuardare(impostazioni, attributiDi = () => null) {
+  const visti = new Set();
+  for (const indirizzo of Object.values(impostazioni?.indirizzi || {}))
+    if (buonIndirizzo(indirizzo)) visti.add(pulito(indirizzo));
+  for (const ramo of impostazioni?.rami || []) {
+    const indirizzo =
+      pulito(ramo?.ip) || (ramo?.entita ? indirizzoNegliAttributi(attributiDi(ramo.entita)) : "");
+    if (buonIndirizzo(indirizzo)) visti.add(indirizzo);
+  }
+  return [...visti];
+}
+
 function ramiPuliti(scritti, modem, dispositivi) {
   const rami = [];
   const visti = new Set();

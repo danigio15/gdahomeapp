@@ -8937,12 +8937,9 @@ export default Object.freeze({
   "Branch name": "Nom de la branche",
   "Connected to": "Relié à",
   "Connected to ${nome}": "Relié à ${nome}",
-  "Entity that tells whether it is connected": "Entité qui indique s'il est connecté",
   "IP address": "Adresse IP",
   "IP address (optional)": "Adresse IP (facultatif)",
   "Network branches": "Branches du réseau",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "Ce qui se trouve derrière un switch ou le modem : points d'accès, répéteurs, NAS. La maison ne les redémarre pas, elle les montre dans l'étoile avec leur adresse. Pour savoir s'ils sont connectés, choisis l'entité qui l'indique : l'intégration Ping de Home Assistant en crée une par adresse.",
   "All zones in Security": "Toutes les zones dans la Sécurité",
   "The {n} zones of “{nome}” are in Security.": "Les {n} zones de « {nome} » sont dans la Sécurité.",
   "“{nome}” has no enabled zones in Home Assistant.": "« {nome} » n'a aucune zone active dans Home Assistant.",
@@ -8962,4 +8959,10 @@ export default Object.freeze({
   "bypassed": "exclu",
   "Zone": "Zone",
   "Cameras": "Caméras",
+  "Entity that tells whether it is connected (optional)":
+    "Entité qui indique s'il est connecté (facultatif)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "La prise dit seulement « Allumé » ou « Éteint », et c'est elle que la maison commande pour redémarrer. Si tu écris l'adresse IP, la maison regarde aussi si l'appareil répond sur le réseau et l'étoile indique « Connecté » ou « Non connectée ».",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "Ce qui se trouve derrière un switch ou le modem : points d'accès, répéteurs, NAS. La maison ne les redémarre pas, elle les montre dans l'étoile. Écris l'adresse IP : la maison regarde si elle répond et l'étoile indique « Connecté » ou « Non connectée ». Si tu as une entité qui l'indique tu peux la choisir, mais ce n'est pas nécessaire.",
 });

@@ -8892,12 +8892,9 @@ export default Object.freeze({
   "Branch name": "Naam van de aftakking",
   "Connected to": "Verbonden met",
   "Connected to ${nome}": "Verbonden met ${nome}",
-  "Entity that tells whether it is connected": "Entiteit die aangeeft of het verbonden is",
   "IP address": "IP-adres",
   "IP address (optional)": "IP-adres (optioneel)",
   "Network branches": "Netwerkaftakkingen",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "Wat achter een switch of de modem hangt: access points, repeaters, NAS. Het huis herstart ze niet, het toont ze in de ster met hun adres. Om te weten of ze verbonden zijn kies je de entiteit die dat aangeeft: de Ping-integratie van Home Assistant maakt er één per adres.",
   "All zones in Security": "Alle zones in Beveiliging",
   "The {n} zones of “{nome}” are in Security.": "De {n} zones van ‘{nome}’ staan in Beveiliging.",
   "“{nome}” has no enabled zones in Home Assistant.": "‘{nome}’ heeft geen actieve zones in Home Assistant.",
@@ -8917,4 +8914,10 @@ export default Object.freeze({
   "bypassed": "overbrugd",
   "Zone": "Zone",
   "Cameras": "Camera's",
+  "Entity that tells whether it is connected (optional)":
+    "Entiteit die aangeeft of het verbonden is (optioneel)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "De stekker zegt alleen „Aan” of „Uit”, en die schakelt het huis om te herstarten. Als je het IP-adres invult, kijkt het huis ook of het apparaat op het netwerk antwoordt en zegt de ster „Verbonden” of „Niet verbonden”.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "Wat achter een switch of de modem hangt: access points, repeaters, NAS. Het huis herstart ze niet, het toont ze in de ster. Vul het IP-adres in: het huis kijkt of het antwoordt en de ster zegt „Verbonden” of „Niet verbonden”. Heb je een entiteit die dat aangeeft, dan kun je die kiezen, maar het hoeft niet.",
 });

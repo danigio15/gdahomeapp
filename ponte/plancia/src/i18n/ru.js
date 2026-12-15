@@ -8878,13 +8878,9 @@ export default Object.freeze({
   "Branch name": "Название ответвления",
   "Connected to": "Подключено к",
   "Connected to ${nome}": "Подключено к: ${nome}",
-  "Entity that tells whether it is connected":
-    "Объект, который показывает, подключено ли устройство",
   "IP address": "IP-адрес",
   "IP address (optional)": "IP-адрес (необязательно)",
   "Network branches": "Ответвления сети",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "То, что стоит за коммутатором или модемом: точки доступа, повторители, NAS. Дом их не перезагружает, а показывает в звезде с их адресом. Чтобы знать, подключены ли они, выберите объект, который это показывает: интеграция Ping в Home Assistant создаёт по одному на каждый адрес.",
   "All zones in Security": "Все зоны в «Безопасность»",
   "The {n} zones of “{nome}” are in Security.": "Зоны панели «{nome}» ({n}) добавлены в «Безопасность».",
   "“{nome}” has no enabled zones in Home Assistant.": "У «{nome}» нет включённых зон в Home Assistant.",
@@ -8904,4 +8900,10 @@ export default Object.freeze({
   "bypassed": "исключён",
   "Zone": "Зона",
   "Cameras": "Камеры",
+  "Entity that tells whether it is connected (optional)":
+    "Объект, который показывает, подключено ли устройство (необязательно)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "Розетка говорит только «Включено» или «Выключено», и именно ею дом управляет при перезагрузке. Если указать IP-адрес, дом также проверяет, отвечает ли устройство в сети, и звезда показывает «Подключено» или «Не подключён».",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "То, что стоит за коммутатором или модемом: точки доступа, повторители, NAS. Дом их не перезагружает, а показывает в звезде. Укажите IP-адрес: дом проверяет, отвечает ли он, и звезда показывает «Подключено» или «Не подключён». Если есть объект, который это показывает, его можно выбрать, но это не обязательно.",
 });

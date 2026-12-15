@@ -14,6 +14,19 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.13
+
+- **Se cade internet: connesso o non connesso, dall'indirizzo.** La presa che
+  comanda uno switch dice solo se gli dà corrente, non se lo switch è in rete.
+  Adesso, dove hai scritto l'indirizzo IP, è la casa a guardare se il
+  dispositivo risponde: un ping e una bussata alle porte più comuni, solo
+  mentre hai la pagina Mini PC davanti. La stella scrive due righe: «Acceso» o
+  «Spento», che è quello che dice la presa e che la casa comanda per
+  riavviare, e sotto «Connesso» o «Non connesso», che è quello che risponde
+  l'indirizzo. Un dispositivo acceso che non risponde diventa rosso. Per le
+  diramazioni l'entità che dice se è connessa resta, ma è facoltativa: basta
+  l'indirizzo. Senza indirizzo e senza entità non si inventa niente.
+
 ## 2.0.12
 
 - **Se cade internet: le diramazioni della rete.** Nella stella della pagina

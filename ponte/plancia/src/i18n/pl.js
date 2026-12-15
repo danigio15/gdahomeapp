@@ -8879,12 +8879,9 @@ export default Object.freeze({
   "Branch name": "Nazwa odgałęzienia",
   "Connected to": "Podłączone do",
   "Connected to ${nome}": "Podłączone do: ${nome}",
-  "Entity that tells whether it is connected": "Encja, która mówi, czy jest połączone",
   "IP address": "Adres IP",
   "IP address (optional)": "Adres IP (opcjonalnie)",
   "Network branches": "Odgałęzienia sieci",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "To, co stoi za switchem lub modemem: punkty dostępowe, wzmacniacze, NAS. Dom ich nie restartuje, pokazuje je w gwieździe z ich adresem. Aby wiedzieć, czy są połączone, wybierz encję, która to mówi: integracja Ping w Home Assistant tworzy jedną dla każdego adresu.",
   "All zones in Security": "Wszystkie strefy w Bezpieczeństwie",
   "The {n} zones of “{nome}” are in Security.": "{n} stref centrali „{nome}” jest w Bezpieczeństwie.",
   "“{nome}” has no enabled zones in Home Assistant.": "„{nome}” nie ma aktywnych stref w Home Assistant.",
@@ -8904,4 +8901,10 @@ export default Object.freeze({
   "bypassed": "wyłączone",
   "Zone": "Strefa",
   "Cameras": "Kamery",
+  "Entity that tells whether it is connected (optional)":
+    "Encja, która mówi, czy jest połączone (opcjonalnie)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "Gniazdko mówi tylko „Włączone” lub „Wyłączone” i to nim dom steruje przy restarcie. Jeśli wpiszesz adres IP, dom sprawdza też, czy urządzenie odpowiada w sieci, a gwiazda pokazuje „Połączono” lub „Niepodłączony”.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "To, co stoi za switchem lub modemem: punkty dostępowe, wzmacniacze, NAS. Dom ich nie restartuje, pokazuje je w gwieździe. Wpisz adres IP: dom sprawdza, czy odpowiada, a gwiazda pokazuje „Połączono” lub „Niepodłączony”. Jeśli masz encję, która to mówi, możesz ją wybrać, ale nie jest potrzebna.",
 });

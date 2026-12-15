@@ -8841,12 +8841,9 @@ export default Object.freeze({
   "Branch name": "शाखा का नाम",
   "Connected to": "इससे जुड़ा",
   "Connected to ${nome}": "${nome} से जुड़ा",
-  "Entity that tells whether it is connected": "वह एंटिटी जो बताती है कि यह जुड़ा है या नहीं",
   "IP address": "IP पता",
   "IP address (optional)": "IP पता (वैकल्पिक)",
   "Network branches": "नेटवर्क की शाखाएँ",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "जो किसी स्विच या मॉडेम के पीछे लगा है: एक्सेस पॉइंट, रिपीटर, NAS. घर इन्हें रीस्टार्ट नहीं करता, इन्हें तारे में उनके पते के साथ दिखाता है। ये जुड़े हैं या नहीं, यह जानने के लिए वह एंटिटी चुनें जो यह बताती है: Home Assistant का Ping इंटीग्रेशन हर पते के लिए एक बनाता है।",
   "All zones in Security": "सभी ज़ोन सुरक्षा में",
   "The {n} zones of “{nome}” are in Security.": "“{nome}” के {n} ज़ोन सुरक्षा में हैं।",
   "“{nome}” has no enabled zones in Home Assistant.": "Home Assistant में “{nome}” का कोई सक्रिय ज़ोन नहीं है।",
@@ -8866,4 +8863,10 @@ export default Object.freeze({
   "bypassed": "बाहर रखा",
   "Zone": "ज़ोन",
   "Cameras": "कैमरे",
+  "Entity that tells whether it is connected (optional)":
+    "वह एंटिटी जो बताती है कि यह जुड़ा है या नहीं (वैकल्पिक)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "प्लग केवल “चालू” या “बंद” बताता है, और घर रीस्टार्ट के लिए इसी को चलाता है। अगर आप IP पता लिखते हैं, तो घर यह भी देखता है कि डिवाइस नेटवर्क पर जवाब देता है या नहीं, और तारा “जुड़ा है” या “जुड़ी नहीं” बताता है।",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "जो किसी स्विच या मॉडेम के पीछे लगा है: एक्सेस पॉइंट, रिपीटर, NAS. घर इन्हें रीस्टार्ट नहीं करता, इन्हें तारे में दिखाता है। IP पता लिखें: घर देखता है कि वह जवाब देता है या नहीं, और तारा “जुड़ा है” या “जुड़ी नहीं” बताता है। अगर आपके पास ऐसी एंटिटी है जो यह बताती है तो आप उसे चुन सकते हैं, पर ज़रूरी नहीं।",
 });

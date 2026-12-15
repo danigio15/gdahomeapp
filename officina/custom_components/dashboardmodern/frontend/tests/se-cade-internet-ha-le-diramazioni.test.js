@@ -20,6 +20,8 @@ import {
   memoriaPulita,
 } from "../src/core/internet-caduto.js";
 import {
+  coloreDelNodo,
+  connessioneDi,
   impostazioniDellaScheda,
   indirizzoDelRamo,
   nomeDelRamo,
@@ -200,6 +202,106 @@ test("connesso, non connesso, non risponde — e senza entità non si inventa ni
     statoDelRamo({ entita: "binary_sensor.ap_camera" }, stati).detto,
     /Non conness|Not connected/,
   );
+});
+
+/* «Riesci a fornire la connessione del dispositivo da IP? Non ho entità che
+ * mi dicono la connessione.» La casa guarda gli indirizzi e dice chi
+ * risponde (`ponte/src/chi-risponde.js`): alla plancia arriva un elenco,
+ * indirizzo per indirizzo. */
+test("connesso lo si vede dall'indirizzo: lo dice la casa, senza nessuna entità", () => {
+  const visti = { "192.0.2.21": true, "192.0.2.22": false };
+  assert.deepEqual(connessioneDi("192.0.2.21", visti).tipo, "su");
+  assert.match(connessioneDi("192.0.2.21", visti).detto, /Conness|Connected/);
+  assert.deepEqual(connessioneDi("192.0.2.22", visti).tipo, "giu");
+  assert.match(connessioneDi("192.0.2.22", visti).detto, /Non conness|Not connected/);
+  /* non ancora guardato, senza indirizzo, o un add-on che non lo sa fare:
+   * non si dice niente */
+  assert.equal(connessioneDi("192.0.2.99", visti), null);
+  assert.equal(connessioneDi("", visti), null);
+  assert.equal(connessioneDi("192.0.2.21", null), null);
+  assert.equal(connessioneDi("192.0.2.21", undefined), null);
+  /* una diramazione senza entita' */
+  const ap = { id: "ramo_1", nome: "AP", sotto: "", entita: "", ip: "192.0.2.21" };
+  assert.equal(statoDelRamo(ap, {}, visti).tipo, "su");
+  assert.equal(statoDelRamo({ ...ap, ip: "192.0.2.22" }, {}, visti).tipo, "giu");
+  assert.equal(statoDelRamo({ ...ap, ip: "192.0.2.99" }, {}, visti).tipo, "muto");
+  /* con l'entita' e con l'indirizzo: vale quello che ha visto la casa */
+  const stati = { "binary_sensor.ap": { state: "on" } };
+  const doppia = { ...ap, entita: "binary_sensor.ap", ip: "192.0.2.22" };
+  assert.equal(statoDelRamo(doppia, stati, visti).tipo, "giu");
+  /* e finche' la casa non ha guardato, vale l'entita' */
+  assert.equal(statoDelRamo(doppia, stati, {}).tipo, "su");
+  assert.equal(statoDelRamo(doppia, stati).tipo, "su");
+  /* l'indirizzo che l'entita' porta con se' si guarda come quello scritto */
+  const conAttributi = {
+    "device_tracker.ap": { state: "home", attributes: { ip: "192.0.2.22" } },
+  };
+  assert.equal(
+    statoDelRamo({ ...ap, ip: "", entita: "device_tracker.ap" }, conAttributi, visti).tipo,
+    "giu",
+  );
+});
+
+test("il colore del cerchio: la presa, e la rete quando manca", () => {
+  const su = { tipo: "su" };
+  const giu = { tipo: "giu" };
+  /* senza un indirizzo guardato resta il colore della presa */
+  for (const presa of ["su", "giu", "assente", "muto"])
+    assert.equal(coloreDelNodo(presa, null), presa);
+  /* acceso ma fuori dalla rete: rosso */
+  assert.equal(coloreDelNodo("su", giu), "giu");
+  assert.equal(coloreDelNodo("muto", giu), "giu");
+  /* acceso e in rete: verde; un pulsante, che non ha uno stato, anche */
+  assert.equal(coloreDelNodo("su", su), "su");
+  assert.equal(coloreDelNodo("muto", su), "su");
+  /* la presa che non risponde resta un avviso anche se il dispositivo c'e' */
+  assert.equal(coloreDelNodo("assente", su), "assente");
+  assert.equal(coloreDelNodo("giu", su), "giu");
+});
+
+test("nel riquadro: «Acceso» dalla presa e «Connesso» dall'indirizzo, due righe", () => {
+  const markup = riquadroMarkup(
+    impostazioniPulite({
+      ...CASA,
+      indirizzi: {
+        "switch.presa_modem": "192.0.2.1",
+        "switch.presa_switch_studio": "192.0.2.2",
+        "button.router_riavvia": "192.0.2.254",
+      },
+      rami: [{ id: "ramo_1", nome: "AP del soggiorno", sotto: "", ip: "192.0.2.21" }],
+    }),
+    {
+      internet: true,
+      fase: "calma",
+      giri: 0,
+      modem: "on",
+      raggiungibili: { "192.0.2.1": true, "192.0.2.254": false, "192.0.2.21": true },
+    },
+  );
+  const nodo = (attributo) =>
+    markup.match(new RegExp(`<div class="dm-ic-nodo[^>]*${attributo}[\\s\\S]*?</div>`))[0];
+  /* il modem: acceso (lo dice la casa che lo comanda) e connesso */
+  const modem = nodo('data-ic-entita="switch.presa_modem"');
+  assert.match(modem, /<i data-ic-detto="su">[^<]+<\/i><b class="dm-ic-rete" data-ic-detto="su">/);
+  assert.match(modem, /data-ic-stato="su"/);
+  /* il router: un pulsante, e il suo indirizzo non risponde */
+  const router = nodo('data-ic-entita="button.router_riavvia"');
+  assert.match(router, /<i data-ic-detto="muto">/);
+  assert.match(router, /<b class="dm-ic-rete" data-ic-detto="giu">/);
+  assert.match(router, /data-ic-stato="giu"/);
+  /* lo switch dello studio: la casa non ha ancora guardato, c'e' solo la presa */
+  const studio = nodo('data-ic-entita="switch.presa_switch_studio"');
+  assert.doesNotMatch(studio, /dm-ic-rete/);
+  /* la diramazione senza entita': connessa, lo dice l'indirizzo */
+  const ap = nodo('data-ic-ramo="ramo_1"');
+  assert.match(ap, /data-ic-stato="su"/);
+  assert.match(ap, /<i data-ic-detto="su">/);
+  /* e senza la casa che guarda, il riquadro e' quello di prima */
+  const senza = riquadroMarkup(
+    impostazioniPulite({ ...CASA, indirizzi: { "switch.presa_modem": "192.0.2.1" } }),
+    { internet: true, fase: "calma", giri: 0, modem: "on" },
+  );
+  assert.ok(!senza.includes("dm-ic-rete"));
 });
 
 test("il nome, il tipo e l'indirizzo: scritti, o letti dall'entità", () => {
@@ -404,7 +506,7 @@ test("nel riquadro: l'access point dietro lo switch, col suo indirizzo e se è c
   assert.match(nodo("ramo_2"), /data-ic-tipo="switch"/);
   assert.match(nodo("ramo_2"), /data-dm-art="network-switch"/);
   /* senza un'entita' non c'e' scritto se e' connesso */
-  assert.doesNotMatch(nodo("ramo_2"), /<i>/);
+  assert.doesNotMatch(nodo("ramo_2"), /<i[ >]/);
   assert.match(nodo("ramo_2"), /data-ic-stato="muto"/);
   /* con un'entita' che Home Assistant qui non ha: non risponde */
   assert.match(nodo("ramo_1"), /data-ic-stato="assente"/);

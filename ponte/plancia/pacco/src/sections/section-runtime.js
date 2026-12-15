@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-Z2J5SZ45.js";
+} from "../../chunk-XY3YQMKO.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-47WT7QJD.js";
+} from "../../chunk-TALDIXHD.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -565,7 +565,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-QG2XHXRS.js";
+} from "../../chunk-ZY6QIK2D.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -721,7 +721,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-7JCJPZKP.js";
+} from "../../chunk-IZUN3Q7H.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -809,10 +809,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-6FWXMQSK.js";
+} from "../../chunk-ZQQXZZHR.js";
 import {
   pivotKey
-} from "../../chunk-ARUYQC6W.js";
+} from "../../chunk-HJNBTYWI.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -132825,12 +132825,25 @@ var disegnoDelTipo2 = (tipo, id, misura7) => disegnoDelCatalogo(
   DISEGNO_DEL_TIPO[tipo] || (id.startsWith("button.") ? "power" : "socket"),
   misura7
 );
-function statoDelRamo(ramo, states = allStates()) {
+function statoDelRamo(ramo, states = allStates(), raggiungibili = null) {
+  const visto = connessioneDi(indirizzoDelRamo(ramo, states), raggiungibili);
+  if (visto) return visto;
   if (!ramo?.entita) return { tipo: "muto", detto: "" };
   const letto = letturaDellaRete(states?.[ramo.entita]?.state);
   if (letto === true) return { tipo: "su", detto: t("Connesso", "Connected") };
   if (letto === false) return { tipo: "giu", detto: t("Non connesso", "Not connected") };
   return { tipo: "assente", detto: t("Non risponde", "Not responding") };
+}
+function connessioneDi(indirizzo, raggiungibili) {
+  const risponde2 = indirizzo ? raggiungibili?.[indirizzo] : null;
+  if (risponde2 === true) return { tipo: "su", detto: t("Connesso", "Connected") };
+  if (risponde2 === false) return { tipo: "giu", detto: t("Non connesso", "Not connected") };
+  return null;
+}
+function coloreDelNodo(presa, connessione) {
+  if (!connessione) return presa;
+  if (connessione.tipo === "giu") return "giu";
+  return presa === "muto" ? "su" : presa;
 }
 var nomeDellEntita3 = (id, states) => clean(states?.[id]?.attributes?.friendly_name);
 function tipoDelRamo(ramo, states = allStates()) {
@@ -132864,11 +132877,11 @@ function postiDellaStella(quanti3) {
     dispositivi: Array.from({ length: quanti3 }, (_, i) => posto(i + 1, folla && i % 2 === 1))
   };
 }
-var PASSO2 = 31;
+var PASSO2 = 33;
 var COLONNA_SINISTRA = 16;
 var COLONNA_DESTRA = 84;
 var MARGINE = 20;
-var MARGINE_COL_RAMO = 24;
+var MARGINE_COL_RAMO = 27;
 var ANELLO_FITTO = 7;
 function pianoDellaStella(anello2 = [], figli = {}, margine = MARGINE) {
   const base = postiDellaStella(anello2.length);
@@ -132982,13 +132995,17 @@ function nodoDellaStella({
   nome,
   ip = "",
   detto: detto2,
+  /* Come sta la presa, quando non e' il colore del cerchio a dirlo. */
+  comeDetto = stato,
+  /* La seconda riga: la connessione, vista dall'indirizzo. */
+  connessione = null,
   posto
 }) {
   return `<div class="dm-ic-nodo${classe3 ? ` ${classe3}` : ""}" data-ic-stato="${stato}"${id ? ` data-ic-entita="${esc(id)}"` : ""}${ramo ? ` data-ic-ramo="${esc(ramo)}"` : ""}${tipo ? ` data-ic-tipo="${tipo}"` : ""} style="left:${posto.x}%;top:${posto.y}%">
       <span class="dm-ic-cerchio" aria-hidden="true">${disegno7}</span>
       <span class="dm-ic-etichetta">${sopra ? `<small>${esc(sopra)}</small>` : ""}<span class="dm-ic-nome">${esc(
     nome
-  )}</span>${ip ? `<em class="dm-ic-ip">${esc(ip)}</em>` : ""}${detto2 ? `<i>${esc(detto2)}</i>` : ""}</span>
+  )}</span>${ip ? `<em class="dm-ic-ip">${esc(ip)}</em>` : ""}${detto2 ? `<i data-ic-detto="${comeDetto}">${esc(detto2)}</i>` : ""}${connessione ? `<b class="dm-ic-rete" data-ic-detto="${connessione.tipo}">${esc(connessione.detto)}</b>` : ""}</span>
     </div>`;
 }
 function staffaDellaStella(staffa, statoDi6) {
@@ -133008,6 +133025,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
   const nomi = impostazioni.nomi;
   const indirizzi = impostazioni.indirizzi || {};
   const rami = impostazioni.rami || [];
+  const raggiungibili = ponte?.raggiungibili || null;
   const figli = {};
   for (const ramo of rami) if (ramo.sotto) (figli[ramo.sotto] ||= []).push(ramo.id);
   const anello2 = [
@@ -133016,7 +133034,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
   ];
   const conIndirizzi = rami.length > 0 || Object.keys(indirizzi).length > 0;
   const piano = pianoDellaStella(anello2, figli, conIndirizzi ? MARGINE_COL_RAMO : MARGINE);
-  const fitto = conIndirizzi && anello2.length + 1 >= ANELLO_FITTO ? 1.14 : 1;
+  const fitto = conIndirizzi && anello2.length + 1 >= ANELLO_FITTO ? 1.27 : 1;
   const posti = {
     folla: piano.folla,
     centro: piano.centro,
@@ -133040,11 +133058,15 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
   ];
   impostazioni.dispositivi.forEach((id, i) => {
     const come = statoDelDispositivo2(id, statoDi6(id));
+    const connessione = connessioneDi(indirizzi[id], raggiungibili);
+    const colore4 = coloreDelNodo(come.tipo, connessione);
     const tipo = tipoDi2(id, impostazioni, states);
-    raggi.push(raggioDellaStella(posti.centro, posti.dispositivi[i], come.tipo));
+    raggi.push(raggioDellaStella(posti.centro, posti.dispositivi[i], colore4));
     nodi2.push(
       nodoDellaStella({
-        stato: come.tipo,
+        stato: colore4,
+        comeDetto: come.tipo,
+        connessione,
         id,
         tipo,
         disegno: disegnoDelTipo2(tipo, id, 40),
@@ -133060,7 +133082,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
   for (const ramo of rami) {
     const posto = piano.posti[ramo.id];
     if (!posto) continue;
-    const come = statoDelRamo(ramo, states);
+    const come = statoDelRamo(ramo, states, raggiungibili);
     const tipo = tipoDelRamo(ramo, states);
     comeStaIlRamo[ramo.id] = come.tipo;
     if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, come.tipo));
@@ -133080,10 +133102,13 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
     );
   }
   const staffe = piano.staffe.map((staffa) => staffaDellaStella(staffa, (chiave2) => comeStaIlRamo[chiave2] || "muto")).join("");
+  const delModem = connessioneDi(indirizzi[impostazioni.modem], raggiungibili);
   nodi2.push(
     nodoDellaStella({
       classe: "dm-ic-nodo-modem",
-      stato: modem.tipo,
+      stato: coloreDelNodo(modem.tipo, delModem),
+      comeDetto: modem.tipo,
+      connessione: delModem,
       id: impostazioni.modem,
       tipo: "modem",
       disegno: disegnoDelCatalogo("modem", 52),
@@ -133273,11 +133298,17 @@ function rigaDelRamo(ramo, voci3) {
     "data-ic-ramo-ip",
     ramo.ip || ""
   )}</div><small class="dm-ic-voce-nota">${esc(
-    t("Entità che dice se è connesso", "Entity that tells whether it is connected")
+    t(
+      "Entità che dice se è connesso (facoltativa)",
+      "Entity that tells whether it is connected (optional)"
+    )
   )}</small><span class="ed-form-row"><input id="${campo7}" class="ed-input mono" data-ic-ramo-entita data-entity-input="true" data-domain="${DOMINI_DELLA_CONNESSIONE.join(
     " "
   )}" value="${esc(ramo.entita || "")}" placeholder="binary_sensor.ap_soggiorno" aria-label="${esc(
-    t("Entità che dice se è connesso", "Entity that tells whether it is connected")
+    t(
+      "Entità che dice se è connesso (facoltativa)",
+      "Entity that tells whether it is connected (optional)"
+    )
   )}" autocomplete="off" spellcheck="false"></span><button type="button" class="ed-btn-add dm-ic-via" data-ic-ramo-via>✕ ${esc(
     t("Togli", "Drop")
   )}</button></div>`;
@@ -133361,6 +133392,12 @@ function schedaMarkup14(impostazioni) {
       "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on."
     )
   )}</small>
+      <small>${esc(
+    t(
+      "La presa dice solo «Acceso» o «Spento», ed è quella che la casa comanda per riavviare. Se scrivi l'indirizzo IP, la casa guarda anche se il dispositivo risponde in rete e la stella dice «Connesso» o «Non connesso».",
+      "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”."
+    )
+  )}</small>
     </div>
     <div class="dm-ic-campo" role="group" aria-label="${esc(
     t("Diramazioni della rete", "Network branches")
@@ -133371,8 +133408,8 @@ function schedaMarkup14(impostazioni) {
   )}</button>
       <small>${esc(
     t(
-      "Quello che sta dietro a uno switch o al modem: access point, ripetitori, NAS. La casa non li riavvia, li mostra nella stella col loro indirizzo. Per sapere se sono connessi scegli l'entità che lo dice: l'integrazione Ping di Home Assistant ne crea una per ogni indirizzo.",
-      "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address."
+      "Quello che sta dietro a uno switch o al modem: access point, ripetitori, NAS. La casa non li riavvia, li mostra nella stella. Scrivi l'indirizzo IP: è la casa a guardare se risponde, e la stella dice «Connesso» o «Non connesso». Se hai un'entità che lo dice puoi sceglierla, ma non serve.",
+      "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed."
     )
   )}</small>
     </div>
@@ -133782,8 +133819,13 @@ function css14() {
     ${P13} .dm-ic-ip{font-style:normal;font-size:10px;font-weight:750;line-height:1.35;letter-spacing:0;white-space:nowrap;
       max-width:100%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--text-dim,#64748b)}
     /* Lo stato, scritto: il colore da solo non lo legge chi non lo distingue. */
-    ${P13} .dm-ic-etichetta i{font-style:normal;font-size:10.5px;font-weight:850;line-height:1.35;white-space:nowrap;
+    ${P13} .dm-ic-etichetta :is(i,.dm-ic-rete){font-style:normal;font-size:10.5px;font-weight:850;line-height:1.35;white-space:nowrap;
       color:color-mix(in srgb,var(--c) 82%,var(--text,#0f172a))}
+    /* Ogni riga ha il suo colore: la presa puo' essere accesa e la rete no. */
+    ${P13} .dm-ic-etichetta [data-ic-detto="muto"]{--c:#94a3b8}
+    ${P13} .dm-ic-etichetta [data-ic-detto="su"]{--c:#16a34a}
+    ${P13} .dm-ic-etichetta [data-ic-detto="giu"]{--c:#dc2626}
+    ${P13} .dm-ic-etichetta :is([data-ic-detto="assente"],[data-ic-detto="lavoro"]){--c:#d97706}
     ${P13} .dm-ic-nodo-modem{--d:84px;z-index:2;width:132px}
     ${P13} .dm-ic-nodo-modem .dm-ic-nome{font-size:14px}
     ${P13} .dm-ic-nodo-internet{--d:62px}
@@ -133797,7 +133839,7 @@ function css14() {
       ${P13} .dm-ic-etichetta small{font-size:10px}
       ${P13} .dm-ic-nome{font-size:14px}
       ${P13} .dm-ic-nodo-modem .dm-ic-nome{font-size:16px}
-      ${P13} .dm-ic-etichetta i{font-size:12px}
+      ${P13} .dm-ic-etichetta :is(i,.dm-ic-rete){font-size:12px}
     }
     @media (max-width:520px){
       ${P13} .dm-ic-stella{--d:52px;--w:96px;--h:440px}

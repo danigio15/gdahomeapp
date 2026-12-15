@@ -8859,12 +8859,9 @@ export default Object.freeze({
   "Branch name": "Dalın adı",
   "Connected to": "Bağlı olduğu yer",
   "Connected to ${nome}": "${nome} cihazına bağlı",
-  "Entity that tells whether it is connected": "Bağlı olup olmadığını söyleyen varlık",
   "IP address": "IP adresi",
   "IP address (optional)": "IP adresi (isteğe bağlı)",
   "Network branches": "Ağ dalları",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "Bir switch'in veya modemin arkasında duranlar: erişim noktaları, tekrarlayıcılar, NAS. Ev bunları yeniden başlatmaz, yıldızda adresleriyle gösterir. Bağlı olup olmadıklarını bilmek için bunu söyleyen varlığı seç: Home Assistant'ın Ping entegrasyonu her adres için bir tane oluşturur.",
   "All zones in Security": "Tüm bölgeler Güvenlik'e",
   "The {n} zones of “{nome}” are in Security.": "“{nome}” panelinin {n} bölgesi Güvenlik'te.",
   "“{nome}” has no enabled zones in Home Assistant.": "“{nome}” panelinin Home Assistant'ta etkin bölgesi yok.",
@@ -8884,4 +8881,10 @@ export default Object.freeze({
   "bypassed": "devre dışı",
   "Zone": "Bölge",
   "Cameras": "Kameralar",
+  "Entity that tells whether it is connected (optional)":
+    "Bağlı olup olmadığını söyleyen varlık (isteğe bağlı)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "Priz yalnızca “Açık” veya “Kapalı” der ve evin yeniden başlatmak için kumanda ettiği odur. IP adresini yazarsan ev, cihazın ağda yanıt verip vermediğine de bakar ve yıldız “Bağlı” veya “Bağlı değil” der.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "Bir switch'in veya modemin arkasında duranlar: erişim noktaları, tekrarlayıcılar, NAS. Ev bunları yeniden başlatmaz, yıldızda gösterir. IP adresini yaz: ev yanıt verip vermediğine bakar ve yıldız “Bağlı” veya “Bağlı değil” der. Bunu söyleyen bir varlığın varsa seçebilirsin, ama gerekmez.",
 });

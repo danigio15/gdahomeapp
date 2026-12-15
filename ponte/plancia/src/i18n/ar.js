@@ -8806,12 +8806,9 @@ export default Object.freeze({
   "Branch name": "اسم التفرّع",
   "Connected to": "متصل بـ",
   "Connected to ${nome}": "متصل بـ ${nome}",
-  "Entity that tells whether it is connected": "الكيان الذي يخبر إن كان متصلاً",
   "IP address": "عنوان IP",
   "IP address (optional)": "عنوان IP (اختياري)",
   "Network branches": "تفرّعات الشبكة",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "ما يقع خلف سويتش أو المودم: نقاط الوصول، المقوّيات، NAS. البيت لا يعيد تشغيلها، بل يعرضها في النجمة مع عنوانها. لمعرفة إن كانت متصلة اختر الكيان الذي يخبر بذلك: تكامل Ping في Home Assistant ينشئ واحداً لكل عنوان.",
   "All zones in Security": "كل المناطق في الأمان",
   "The {n} zones of “{nome}” are in Security.": "مناطق «{nome}» ({n}) موجودة في الأمان.",
   "“{nome}” has no enabled zones in Home Assistant.": "لا توجد مناطق مفعّلة لـ «{nome}» في Home Assistant.",
@@ -8831,4 +8828,10 @@ export default Object.freeze({
   "bypassed": "مستثنى",
   "Zone": "منطقة",
   "Cameras": "الكاميرات",
+  "Entity that tells whether it is connected (optional)":
+    "الكيان الذي يخبر إن كان متصلاً (اختياري)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "المقبس يقول فقط «يعمل» أو «متوقف»، وهو ما يتحكم به البيت لإعادة التشغيل. إذا كتبت عنوان IP، ينظر البيت أيضاً إن كان الجهاز يجيب على الشبكة وتقول النجمة «متصل» أو «غير موصولة».",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "ما يقع خلف سويتش أو المودم: نقاط الوصول، المقوّيات، NAS. البيت لا يعيد تشغيلها، بل يعرضها في النجمة. اكتب عنوان IP: البيت ينظر إن كان يجيب وتقول النجمة «متصل» أو «غير موصولة». إن كان لديك كيان يخبر بذلك يمكنك اختياره، لكنه غير ضروري.",
 });

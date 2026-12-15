@@ -453,7 +453,13 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
  * switch c'è un AP, con l'IP dell'AP e se è connesso o meno.» «E mettere che
  * IP agli switch.» Dietro allo switch dello studio ci sono due access point,
  * uno connesso e uno no; al modem e' collegato un altro switch, senza presa
- * comandata, e dietro a lui un terzo access point. */
+ * comandata, e dietro a lui un terzo access point.
+ *
+ * «Riesci a fornire la connessione del dispositivo da IP? Non ho entità che
+ * mi dicono la connessione. Ho entità che dicono acceso, non connesso:
+ * quelle che danno acceso sono quelle che comandi tu per riavviare; connesso
+ * lo devi vedere da IP.» I due access point dello studio non hanno nessuna
+ * entita': se rispondono lo dice la casa, che ha guardato il loro indirizzo. */
 const CASA_CON_DIRAMAZIONI = {
   attiva: true,
   modem: "switch.presa_modem",
@@ -480,17 +486,17 @@ const CASA_CON_DIRAMAZIONI = {
       nome: "AP del soggiorno",
       sotto: "switch.presa_switch_studio",
       ip: "192.0.2.21",
-      entita: "binary_sensor.ap_soggiorno",
     },
     {
       id: "ramo_2",
       nome: "AP della camera",
       sotto: "switch.presa_switch_studio",
       ip: "192.0.2.22",
-      entita: "binary_sensor.ap_camera",
     },
+    /* un indirizzo che la casa non ha ancora guardato */
     { id: "ramo_3", nome: "Switch della mansarda", sotto: "", ip: "192.0.2.3" },
-    /* senza un indirizzo scritto: lo porta con se' l'entita' */
+    /* senza un indirizzo scritto: lo porta con se' l'entita', e chi dice se
+     * e' connesso, finche' la casa non lo guarda, e' lei */
     {
       id: "ramo_4",
       nome: "AP della mansarda",
@@ -503,14 +509,6 @@ const CASA_CON_DIRAMAZIONI = {
 const STATI_DELLE_DIRAMAZIONI = {
   "switch.presa_switch_studio": stato("switch.presa_switch_studio", "on", {
     friendly_name: "Presa switch studio",
-  }),
-  "binary_sensor.ap_soggiorno": stato("binary_sensor.ap_soggiorno", "on", {
-    friendly_name: "AP soggiorno",
-    device_class: "connectivity",
-  }),
-  "binary_sensor.ap_camera": stato("binary_sensor.ap_camera", "off", {
-    friendly_name: "AP camera",
-    device_class: "connectivity",
   }),
   "device_tracker.ap_mansarda": stato("device_tracker.ap_mansarda", "home", {
     friendly_name: "AP mansarda",
@@ -572,6 +570,15 @@ test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso"
         giri: 0,
         riaccensioni: 0,
         esito: null,
+        /* Chi risponde, secondo la casa: il modem, lo switch dello studio e
+         * un access point si'; il router e l'altro access point no. */
+        raggiungibili: {
+          "192.0.2.1": true,
+          "192.0.2.2": true,
+          "192.0.2.254": false,
+          "192.0.2.21": true,
+          "192.0.2.22": false,
+        },
       };
       window.__DASHBOARDMODERN_INTERNET_CADUTO__.chiestoIl = Date.now() + 3600_000;
     },
@@ -586,7 +593,8 @@ test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso"
   for (const [id, come, nome, ip, detto, tipo] of [
     ["ramo_1", "su", "AP del soggiorno", "192.0.2.21", /Connesso|Connected/, "ap"],
     ["ramo_2", "giu", "AP della camera", "192.0.2.22", /Non connesso|Not connected/, "ap"],
-    /* senza un'entita' non si dice se e' connesso: non lo si sa */
+    /* la casa non l'ha ancora guardato e un'entita' non c'e': non si dice
+     * se e' connesso, perche' non lo si sa */
     ["ramo_3", "muto", "Switch della mansarda", "192.0.2.3", null, "switch"],
     /* l'indirizzo non scritto e' quello che l'entita' porta con se' */
     ["ramo_4", "su", "AP della mansarda", "192.0.2.31", /Connesso|Connected/, "ap"],
@@ -604,6 +612,24 @@ test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso"
   await expect(riga("switch.presa_modem").locator(".dm-ic-ip")).toHaveText("192.0.2.1");
   await expect(riga("switch.presa_switch_studio").locator(".dm-ic-ip")).toHaveText("192.0.2.2");
   await expect(riga("switch.presa_nas").locator(".dm-ic-ip")).toHaveCount(0);
+  /* «Quelle che danno acceso sono quelle che comandi tu per riavviare;
+   * connesso lo devi vedere da IP»: la presa dice «Acceso», l'indirizzo dice
+   * «Connesso». Due righe, ognuna col suo colore. */
+  const studio = riga("switch.presa_switch_studio");
+  await expect(studio.locator("i")).toHaveText(/Acceso|On/);
+  await expect(studio.locator(".dm-ic-rete")).toHaveText(/Connesso|Connected/);
+  await expect(studio.locator(".dm-ic-rete")).toHaveAttribute("data-ic-detto", "su");
+  await expect(studio).toHaveAttribute("data-ic-stato", "su");
+  await expect(riga("switch.presa_modem").locator(".dm-ic-rete")).toHaveText(/Connesso|Connected/);
+  /* il router si riavvia con un pulsante, che non ha uno stato: ma il suo
+   * indirizzo non risponde, e il cerchio diventa rosso */
+  const router = riga("button.router_riavvia");
+  await expect(router.locator("i")).toHaveText(/Si preme|Gets pressed/);
+  await expect(router.locator(".dm-ic-rete")).toHaveText(/Non connesso|Not connected/);
+  await expect(router.locator(".dm-ic-rete")).toHaveAttribute("data-ic-detto", "giu");
+  await expect(router).toHaveAttribute("data-ic-stato", "giu");
+  /* chi non ha un indirizzo ha solo la riga della presa */
+  await expect(riga("switch.presa_ripetitore").locator(".dm-ic-rete")).toHaveCount(0);
   /* Chi e' collegato al modem sta sulla stella, con un raggio suo; chi sta
    * dietro a un dispositivo sta in colonna oltre lui, legato da una staffa:
    * due staffe, una per lo switch dello studio e una per quello della mansarda. */
@@ -636,23 +662,31 @@ test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso"
     expect(attaccata, "una stanga non tocca il suo tronco").toBe(true);
     expect(stanga.d - stanga.s).toBeGreaterThan(8);
   }
-  /* L'access point che smette di rispondere diventa «Non connesso». */
-  await page.evaluate(() => {
-    const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
-    const nuovo = { ...raw["binary_sensor.ap_soggiorno"], state: "off" };
-    raw["binary_sensor.ap_soggiorno"] = nuovo;
-    window.__HASS__.states["binary_sensor.ap_soggiorno"] = nuovo;
-    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
-  });
+  /* L'access point che smette di rispondere diventa «Non connesso»: lo dice
+   * la casa alla domanda dopo. */
+  const laCasaDice = (indirizzo, risponde) =>
+    page.evaluate(
+      ([indirizzo, risponde]) => {
+        const s = window.__DASHBOARDMODERN_INTERNET_CADUTO__;
+        s.ponte = {
+          ...s.ponte,
+          raggiungibili: { ...s.ponte.raggiungibili, [indirizzo]: risponde },
+        };
+        window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
+      },
+      [indirizzo, risponde],
+    );
+  await laCasaDice("192.0.2.21", false);
   await expect(ramo("ramo_1")).toHaveAttribute("data-ic-stato", "giu");
-  await page.evaluate(() => {
-    const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
-    const nuovo = { ...raw["binary_sensor.ap_soggiorno"], state: "on" };
-    raw["binary_sensor.ap_soggiorno"] = nuovo;
-    window.__HASS__.states["binary_sensor.ap_soggiorno"] = nuovo;
-    window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
-  });
+  await expect(ramo("ramo_1").locator("i")).toHaveText(/Non connesso|Not connected/);
+  await laCasaDice("192.0.2.21", true);
   await expect(ramo("ramo_1")).toHaveAttribute("data-ic-stato", "su");
+  /* Quando la casa guarda anche l'indirizzo che l'entita' porta con se',
+   * vale quello che ha visto lei. */
+  await laCasaDice("192.0.2.31", false);
+  await expect(ramo("ramo_4")).toHaveAttribute("data-ic-stato", "giu");
+  await laCasaDice("192.0.2.31", true);
+  await expect(ramo("ramo_4")).toHaveAttribute("data-ic-stato", "su");
 
   const dove = foto(testInfo, "se-cade-internet-diramazioni");
   if (dove) {

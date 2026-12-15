@@ -8859,12 +8859,9 @@ export default Object.freeze({
   "Branch name": "分岐の名前",
   "Connected to": "接続先",
   "Connected to ${nome}": "${nome} に接続",
-  "Entity that tells whether it is connected": "接続されているかを示すエンティティ",
   "IP address": "IPアドレス",
   "IP address (optional)": "IPアドレス（任意）",
   "Network branches": "ネットワークの分岐",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "スイッチやモデムの先にあるもの：アクセスポイント、中継機、NAS。家はこれらを再起動せず、スターの中にアドレス付きで表示します。接続されているかを知るには、それを示すエンティティを選んでください。Home AssistantのPing統合がアドレスごとに1つ作成します。",
   "All zones in Security": "すべてのゾーンをセキュリティに",
   "The {n} zones of “{nome}” are in Security.": "「{nome}」の {n} 個のゾーンがセキュリティに入りました。",
   "“{nome}” has no enabled zones in Home Assistant.": "「{nome}」には Home Assistant で有効なゾーンがありません。",
@@ -8884,4 +8881,9 @@ export default Object.freeze({
   "bypassed": "除外",
   "Zone": "ゾーン",
   "Cameras": "カメラ",
+  "Entity that tells whether it is connected (optional)": "接続されているかを示すエンティティ（任意）",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "プラグは「オン」か「オフ」しか示さず、家が再起動のために操作するのはこのプラグです。IPアドレスを入力すると、家はその機器がネットワーク上で応答するかも確認し、スターに「接続済み」または「未接続」と表示します。",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "スイッチやモデムの先にあるもの：アクセスポイント、中継機、NAS。家はこれらを再起動せず、スターの中に表示します。IPアドレスを入力してください。家が応答するかを確認し、スターに「接続済み」または「未接続」と表示します。それを示すエンティティがあれば選べますが、必須ではありません。",
 });
