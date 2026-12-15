@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator, Generator
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
@@ -25,6 +25,15 @@ def senza_attesa() -> Generator[None]:
     """La mezza secondo che la centrale vera vuole prima del cifrato, qui no."""
     with patch("custom_components.tecnoalarm.protocollo.ATTESA_CIFRATURA", 0):
         yield
+
+
+@pytest.fixture(autouse=True)
+def ricerca() -> Generator[AsyncMock]:
+    """La ricerca in rete, finta: di serie non trova niente (e non bussa alla
+    rete della macchina che fa le prove). Una prova le mette le centrali che
+    vuole in `return_value`."""
+    with patch("custom_components.tecnoalarm.config_flow.cerca_centrali", AsyncMock(return_value=[])) as finta:
+        yield finta
 
 
 @pytest.fixture

@@ -2,8 +2,30 @@
   "config": {
     "step": {
       "user": {
-        "title": "Collega la centrale Tecnoalarm",
+        "title": "Centrali trovate in rete",
+        "description": "Nella rete di casa ho trovato {quante} indirizzi che si comportano come una centrale Tecnoalarm (la porta 10001 è aperta e aspetta). Scegli quello della centrale: al passo dopo la passphrase dirà se è lei.",
+        "data": {
+          "centrale": "Centrale"
+        },
+        "data_description": {
+          "centrale": "Se la tua non c'è, cerca di nuovo o scrivi tu l'indirizzo."
+        }
+      },
+      "credenziali": {
+        "title": "Collega la centrale {host}",
         "description": "Home Assistant parla con la centrale in rete di casa, come l'app myTecnoalarm in modalità locale, senza passare dal cloud. Non aprire mai la porta della centrale verso internet.",
+        "data": {
+          "passphrase": "Passphrase di rete",
+          "codice": "Codice utente"
+        },
+        "data_description": {
+          "passphrase": "La stessa che chiede l'app myTecnoalarm per collegarsi in locale. La imposta l'installatore.",
+          "codice": "Un codice della centrale, di 4-6 cifre. Comanda i programmi che comanda dalla tastiera; col codice master si possono anche escludere le zone."
+        }
+      },
+      "a_mano": {
+        "title": "Collega la centrale Tecnoalarm",
+        "description": "Non ho trovato la centrale nella rete di casa, oppure preferisci scrivere tu l'indirizzo. Home Assistant parla con la centrale in rete di casa, come l'app myTecnoalarm in modalità locale, senza passare dal cloud. Non aprire mai la porta della centrale verso internet.",
         "data": {
           "host": "Indirizzo della centrale",
           "port": "Porta",
@@ -160,6 +182,14 @@
     },
     "codice_sbagliato": {
       "message": "Codice sbagliato."
+    }
+  },
+  "selector": {
+    "centrale": {
+      "options": {
+        "cerca_ancora": "🔎 Cerca di nuovo",
+        "a_mano": "✏️ Scrivo io l'indirizzo"
+      }
     }
   }
 }

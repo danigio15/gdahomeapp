@@ -56,7 +56,9 @@ async def _servizio(hass: HomeAssistant, dominio: str, servizio: str, entita: st
 
 async def test_configurazione_riuscita(hass: HomeAssistant, centrale: CentraleFinta) -> None:
     risultato = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    # Nessuna centrale trovata in rete: si scrive l'indirizzo a mano.
     assert risultato["type"] is FlowResultType.FORM
+    assert risultato["step_id"] == "a_mano"
     risultato = await hass.config_entries.flow.async_configure(
         risultato["flow_id"],
         {CONF_HOST: "127.0.0.1", CONF_PORT: centrale.porta, CONF_PASSPHRASE: PASSPHRASE, CONF_CODICE: CODICE_MASTER},
@@ -107,6 +109,60 @@ async def test_la_stessa_centrale_due_volte(hass: HomeAssistant, centrale: Centr
     )
     assert risultato["type"] is FlowResultType.ABORT
     assert risultato["reason"] == "already_configured"
+
+
+async def test_la_centrale_trovata_in_rete(
+    hass: HomeAssistant, centrale: CentraleFinta, ricerca, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # La centrale trovata si collega sulla porta di sempre: qui quella della finta.
+    monkeypatch.setattr(p, "PORTA_PREDEFINITA", centrale.porta)
+    ricerca.return_value = ["127.0.0.1", "192.168.1.77"]
+    risultato = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert risultato["type"] is FlowResultType.FORM
+    assert risultato["step_id"] == "user"
+    assert risultato["description_placeholders"] == {"quante": "2"}
+    scelte = [o["value"] for o in risultato["data_schema"].schema["centrale"].config["options"]]
+    assert scelte == ["127.0.0.1", "192.168.1.77", "cerca_ancora", "a_mano"]
+
+    risultato = await hass.config_entries.flow.async_configure(risultato["flow_id"], {"centrale": "127.0.0.1"})
+    assert risultato["step_id"] == "credenziali"
+    assert risultato["description_placeholders"] == {"host": "127.0.0.1"}
+
+    risultato = await hass.config_entries.flow.async_configure(
+        risultato["flow_id"], {CONF_PASSPHRASE: "sbagliata", CONF_CODICE: CODICE_MASTER}
+    )
+    assert risultato["step_id"] == "credenziali"
+    assert risultato["errors"] == {"base": "passphrase_sbagliata"}
+
+    risultato = await hass.config_entries.flow.async_configure(
+        risultato["flow_id"], {CONF_PASSPHRASE: PASSPHRASE, CONF_CODICE: CODICE_MASTER}
+    )
+    assert risultato["type"] is FlowResultType.CREATE_ENTRY
+    assert risultato["title"] == "Tecnoalarm TP42"
+    assert risultato["data"][CONF_HOST] == "127.0.0.1"
+    assert risultato["data"][CONF_PORT] == centrale.porta
+
+
+async def test_cerca_di_nuovo_e_a_mano(hass: HomeAssistant, ricerca) -> None:
+    ricerca.return_value = ["192.168.1.77"]
+    risultato = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert ricerca.await_count == 1
+
+    ricerca.return_value = ["192.168.1.77", "192.168.1.78"]
+    risultato = await hass.config_entries.flow.async_configure(risultato["flow_id"], {"centrale": "cerca_ancora"})
+    assert ricerca.await_count == 2
+    assert risultato["step_id"] == "user"
+    assert risultato["description_placeholders"] == {"quante": "2"}
+
+    risultato = await hass.config_entries.flow.async_configure(risultato["flow_id"], {"centrale": "a_mano"})
+    assert risultato["step_id"] == "a_mano"
+    assert risultato["errors"] == {}
+
+
+async def test_la_ricerca_salta_le_centrali_gia_collegate(hass: HomeAssistant, ricerca, voce) -> None:
+    voce.add_to_hass(hass)
+    await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert ricerca.await_args.kwargs["escludi"] == {"127.0.0.1"}
 
 
 # --- Le entità ------------------------------------------------------------------

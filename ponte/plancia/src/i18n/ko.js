@@ -8797,7 +8797,7 @@ export default Object.freeze({
   "“{nome}” is the Security panel.": "“{nome}”이(가) 보안 패널입니다.",
   "Add another Tecnoalarm panel": "Tecnoalarm 패널 하나 더 추가",
   "Add Tecnoalarm panel": "Tecnoalarm 패널 추가",
-  "Connect the Tecnoalarm panel on your home network, without the cloud: you need the panel address, the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.": "클라우드 없이 집 네트워크에서 Tecnoalarm 패널을 연결합니다. 패널 주소, 네트워크 암호 문구(로컬 모드의 myTecnoalarm 앱과 동일) 및 사용자 코드가 필요합니다. 구역과 출입구와 함께 보안 패널이 되며, 이미 패널이 있으면 그 옆에 구역으로 추가됩니다.",
+  "Connect the Tecnoalarm panel on your home network, without the cloud: Home Assistant looks for it on the network by itself (if it does not find it, you type the address), then you need the network passphrase (the same as the myTecnoalarm app in local mode) and a user code. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.": "클라우드 없이 집 네트워크에서 Tecnoalarm 패널을 연결합니다. Home Assistant가 네트워크에서 패널을 직접 찾고(찾지 못하면 주소를 입력합니다), 그다음 네트워크 암호 문구(로컬 모드의 myTecnoalarm 앱과 동일)와 사용자 코드가 필요합니다. 구역과 출입구와 함께 보안 패널이 되며, 이미 패널이 있으면 그 옆에 구역으로 추가됩니다.",
   "GdAHome will put the Tecnoalarm integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome이 Tecnoalarm 통합을 Home Assistant에 넣습니다. 그런 다음 Home Assistant를 한 번 다시 시작해야 합니다. 계속할까요?",
   "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add Tecnoalarm panel”.": "Home Assistant를 다시 시작하는 중입니다. 몇 분 뒤 보안을 다시 열고 “Tecnoalarm 패널 추가”를 누르세요.",
   "Panel connected: adding it to Security…": "패널 연결됨: 보안에 추가하는 중…",

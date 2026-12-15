@@ -5,7 +5,9 @@
     "@danigio15"
   ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "network"
+  ],
   "documentation": "https://github.com/danigio15/gdahomeapp/tree/main/ponte/integrazioni/tecnoalarm",
   "integration_type": "device",
   "iot_class": "local_polling",
@@ -14,5 +16,5 @@
     "custom_components.tecnoalarm"
   ],
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
