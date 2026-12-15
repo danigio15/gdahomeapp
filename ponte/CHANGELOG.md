@@ -45,11 +45,13 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   marca e i dati della centrale. Da lì la centrale entra nella Sicurezza come
   la Tecnoalarm: stato, Fuori/Casa/Notte dove la centrale li ha, zone e
   ingressi, e il motivo quando dice di no. Le marche: **Elmax** (centrali con
-  la scheda video IP, in rete di casa); **Comelit VEDO** (la pagina web della
-  centrale, in rete di casa). Sono tutte **in prova**: scritte sui protocolli
-  pubblici e provate contro centrali finte, non ancora su centrali vere — chi
-  ne ha una ci dica come va. Chi non preme quel tasto non ha niente di nuovo in
-  Home Assistant.
+  la scheda video IP, in rete di casa); **SATEL** (INTEGRA col modulo ETHM-1
+  Plus, in rete di casa); **Comelit VEDO** (la pagina web della centrale, in
+  rete di casa); **RISCO** (LightSYS e ProSYS Plus, in rete di casa);
+  **Combivox** (Amica con Amicaweb o Smartweb, in rete di casa). Sono tutte
+  **in prova**: scritte sui protocolli pubblici e provate contro centrali
+  finte, non ancora su centrali vere — chi ne ha una ci dica come va. Chi non
+  preme quel tasto non ha niente di nuovo in Home Assistant.
 - **La procedura guidata sta al centro, e la tastiera non copre più i campi.**
   Il foglio dove si collega una centrale (Tecnoalarm o di un'altra marca) e
   dove si aggiunge un'integrazione sul telefono saliva dal basso, storto

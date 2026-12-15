@@ -24,6 +24,22 @@
           "codice": "A user code of the panel: the one you type on the keypad. It is used to connect and to arm and disarm."
         }
       },
+      "satel": {
+        "title": "Connect the SATEL panel",
+        "description": "For SATEL INTEGRA and INTEGRA Plus panels with the ETHM-1 Plus network module, on your home network, without the cloud. The “integration protocol” must be enabled in the module: your installer does that. The module accepts one connection only: if another application is already using it, close it. Never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "ETHM-1 Plus module address",
+          "port": "Port",
+          "codice": "User code",
+          "passphrase": "Integration key"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's network module, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "The port of the integration protocol: 7094 by default.",
+          "codice": "A user code of the panel: the one you type on the keypad (if the panel wants a prefix, prefix and code one after the other). It is used to arm, disarm and bypass zones; the panel checks it only when a command arrives.",
+          "passphrase": "Only if the integration is encrypted in the module: the same key entered there, up to 12 characters. Otherwise leave it empty."
+        }
+      },
       "comelit": {
         "title": "Connect the Comelit VEDO panel",
         "description": "For Comelit VEDO panels that have the web page on your home network, without the cloud. The connection is not encrypted: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
@@ -40,13 +56,42 @@
           "pin_hub": "Leave it empty if the address is the panel's. Fill it in only if the address is the Comelit hub's: it is the hub's PIN, which may differ from the alarm's."
         }
       },
+      "risco": {
+        "title": "Connect the RISCO panel",
+        "description": "For RISCO LightSYS, LightSYS Plus, ProSYS Plus and Agility-family panels reached directly on your home network, without going through RISCO Cloud. The connection is only obfuscated, not protected: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "codice": "Access code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel on your home network, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 1000.",
+          "codice": "The panel's remote access code, the one the installer's software also uses (often 5678 from the factory): it is not the code you type on the keypad. It is used to connect; if you choose to have Home Assistant ask for a code to arm and disarm, this is the one."
+        }
+      },
+      "combivox": {
+        "title": "Connect the Combivox panel",
+        "description": "For Combivox Amica and Elisa panels with the Amicaweb, Amicaweb Plus or Smartweb network board: Home Assistant uses the panel's own web site, on your home network, without the cloud. The connection is not encrypted: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "codice": "Panel code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel, for example 192.0.2.50: what you type in the browser to open its site. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "codice": "The main (master) code you use to log in to the panel's site, digits only. It is used to connect and to arm and disarm."
+        }
+      },
       "reauth_confirm": {
         "title": "The panel no longer accepts the credentials",
         "description": "“{nome}” rejected the credentials. Enter them again.",
         "data": {
           "codice": "Code",
           "utente": "User",
-          "password": "Password"
+          "password": "Password",
+          "passphrase": "Integration key"
         }
       },
       "reconfigure": {
@@ -136,7 +181,10 @@
     "marca": {
       "options": {
         "elmax": "Elmax (local network, being tested)",
-        "comelit": "Comelit VEDO (local network, being tested)"
+        "satel": "SATEL INTEGRA (ETHM-1 Plus, on your home network, being tested)",
+        "comelit": "Comelit VEDO (local network, being tested)",
+        "risco": "RISCO (LightSYS, ProSYS Plus, Agility: local network, being tested)",
+        "combivox": "Combivox (Amica and Elisa with Amicaweb or Smartweb, local network, being tested)"
       }
     },
     "modo": {

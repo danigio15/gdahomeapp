@@ -24,6 +24,22 @@
           "codice": "Un codice utente della centrale: quello che scrivi sul tastierino. Serve per collegarsi e per inserire e disinserire."
         }
       },
+      "satel": {
+        "title": "Collega la centrale SATEL",
+        "description": "Per le centrali SATEL INTEGRA e INTEGRA Plus col modulo di rete ETHM-1 Plus, in rete di casa, senza cloud. Nel modulo dev'essere attivo il «protocollo di integrazione»: lo attiva l'installatore. Il modulo accetta un collegamento solo: se un'altra applicazione lo sta già usando, va chiusa. Non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: nessuno l'ha verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo del modulo ETHM-1 Plus",
+          "port": "Porta",
+          "codice": "Codice utente",
+          "passphrase": "Chiave di integrazione"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) del modulo di rete della centrale, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "La porta del protocollo di integrazione: di serie 7094.",
+          "codice": "Un codice utente della centrale: quello che scrivi sul tastierino (se la centrale vuole un prefisso, prefisso e codice di seguito). Serve per inserire, disinserire ed escludere le zone; la centrale lo controlla solo quando arriva un comando.",
+          "passphrase": "Solo se nel modulo l'integrazione è cifrata: la stessa chiave scritta lì, fino a 12 caratteri. Altrimenti lascia vuoto."
+        }
+      },
       "comelit": {
         "title": "Collega la centrale Comelit VEDO",
         "description": "Per le centrali Comelit VEDO che hanno la pagina web in rete di casa, senza cloud. Il collegamento non è cifrato: non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
@@ -40,13 +56,42 @@
           "pin_hub": "Lascialo vuoto se l'indirizzo è quello della centrale. Scrivilo solo se l'indirizzo è quello dell'hub Comelit: è il PIN dell'hub, che può essere diverso da quello dell'allarme."
         }
       },
+      "risco": {
+        "title": "Collega la centrale RISCO",
+        "description": "Per le centrali RISCO LightSYS, LightSYS Plus, ProSYS Plus e della famiglia Agility che si raggiungono in rete di casa, direttamente, senza passare da RISCO Cloud. Il collegamento è solo mascherato, non protetto: non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "codice": "Codice d'accesso"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della centrale in rete di casa, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "Di solito 1000.",
+          "codice": "Il codice d'accesso remoto della centrale, quello che usa anche il programma dell'installatore (di fabbrica spesso 5678): non è il codice che digiti sul tastierino. Serve per collegarsi; se scegli che Home Assistant chieda un codice per inserire e disinserire, è questo."
+        }
+      },
+      "combivox": {
+        "title": "Collega la centrale Combivox",
+        "description": "Per le centrali Combivox Amica ed Elisa con la scheda di rete Amicaweb, Amicaweb Plus o Smartweb: Home Assistant usa il sito della centrale, in rete di casa, senza cloud. Il collegamento non è cifrato: non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "codice": "Codice della centrale"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della centrale, per esempio 192.0.2.50: quello che scrivi nel browser per aprire il suo sito. Meglio riservarlo nel router.",
+          "port": "Di solito 80.",
+          "codice": "Il codice principale (master) con cui entri nel sito della centrale, di sole cifre. Serve per collegarsi e per inserire e disinserire."
+        }
+      },
       "reauth_confirm": {
         "title": "La centrale non accetta più le credenziali",
         "description": "«{nome}» ha rifiutato le credenziali. Scrivile di nuovo.",
         "data": {
           "codice": "Codice",
           "utente": "Utente",
-          "password": "Password"
+          "password": "Password",
+          "passphrase": "Chiave di integrazione"
         }
       },
       "reconfigure": {
@@ -136,7 +181,10 @@
     "marca": {
       "options": {
         "elmax": "Elmax (in rete di casa, in prova)",
-        "comelit": "Comelit VEDO (in rete di casa, in prova)"
+        "satel": "SATEL INTEGRA (ETHM-1 Plus, in rete di casa, in prova)",
+        "comelit": "Comelit VEDO (in rete di casa, in prova)",
+        "risco": "RISCO (LightSYS, ProSYS Plus, Agility: in rete di casa, in prova)",
+        "combivox": "Combivox (Amica ed Elisa con Amicaweb o Smartweb, in rete di casa, in prova)"
       }
     },
     "modo": {
