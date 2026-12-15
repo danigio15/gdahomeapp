@@ -338,6 +338,9 @@ test("all'ospite l'antifurto e le serrature restano chiusi, se l'invito non li a
   assert.match(vietatoAllOspite("alarm_control_panel", "alarm_disarm", OSPITE_CHIUSO), /antifurto/);
   assert.match(vietatoAllOspite("tecnoalarm", "inserisci", OSPITE_CHIUSO), /antifurto/);
   assert.equal(vietatoAllOspite("tecnoalarm", "inserisci", OSPITE_APERTO), null);
+  /* E quello delle centrali delle altre marche: e' un inserimento anche lui. */
+  assert.match(vietatoAllOspite("gdahome_antifurto", "inserisci", OSPITE_CHIUSO), /antifurto/);
+  assert.equal(vietatoAllOspite("gdahome_antifurto", "inserisci", OSPITE_APERTO), null);
   assert.match(vietatoAllOspite("lock", "unlock", OSPITE_CHIUSO), /serrature/);
   assert.equal(vietatoAllOspite("light", "turn_on", OSPITE_CHIUSO), null);
   assert.equal(vietatoAllOspite("alarm_control_panel", "alarm_disarm", OSPITE_APERTO), null);

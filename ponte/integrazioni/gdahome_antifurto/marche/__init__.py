@@ -1,0 +1,13 @@
+"""Le marche che questa integrazione sa parlare.
+
+Aggiungerne una è: un file qui con una classe `Marca`, una riga in `MARCHE`, e
+le sue parole in `strings.json` (il passo della procedura guidata, col suo
+nome, e la voce nell'elenco delle marche).
+"""
+
+from __future__ import annotations
+
+from ..modello import Marca
+from .elmax import Elmax
+
+MARCHE: dict[str, type[Marca]] = {marca.CHIAVE: marca for marca in (Elmax,)}

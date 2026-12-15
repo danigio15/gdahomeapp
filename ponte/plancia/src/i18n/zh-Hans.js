@@ -8769,4 +8769,20 @@ export default Object.freeze({
     "请先在侧边菜单的迷你电脑条目中，在“服务器监控”下选择“互联网”参数：它负责告诉家何时断网。最好使用 Ping 集成的二元传感器。",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "迷你电脑条目中“服务器监控”下的“互联网”参数。",
+  "Add a panel of another brand": "添加其他品牌的主机",
+  "Add another panel": "再添加一台主机",
+  "Brands: {marche}.": "品牌：{marche}。",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "适用于非 Tecnoalarm 的主机：选择品牌并连接，主机支持时走家庭网络。它会带着自己的防区和出入口成为安防的主机；如果已经有主机，它会作为区域出现在旁边。",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome 会把报警主机集成放进 Home Assistant。之后需要重启一次 Home Assistant。继续吗？",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant 正在重启。过几分钟重新打开安防，再点“添加其他品牌的主机”。",
+  "Panel of another brand": "其他品牌的主机",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "报警主机集成已在 Home Assistant 中，但要重启后 Home Assistant 才能识别。请重启，然后回到这里再点一次“添加其他品牌的主机”。",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "主机已连接，但 Home Assistant 还没有创建它的实体。请在 设置 → 设备与服务 中查看，然后在上方选择主机。",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "此加载项不包含报警主机集成：请更新 GdAHome。",
 });

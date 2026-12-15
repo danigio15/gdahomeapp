@@ -8926,4 +8926,20 @@ export default Object.freeze({
     "Сначала выберите параметр «Интернет» в разделе «Мониторинг сервера», в пункте Мини-ПК бокового меню: он сообщает дому, когда интернета нет. Лучше всего подходит бинарный датчик интеграции Ping.",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "параметр «Интернет» из «Мониторинга сервера», в пункте Мини-ПК.",
+  "Add a panel of another brand": "Добавить панель другой марки",
+  "Add another panel": "Добавить ещё одну панель",
+  "Brands: {marche}.": "Марки: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Для панелей не Tecnoalarm: выберите марку и подключите её — в домашней сети, если панель это позволяет. Она становится панелью «Безопасности» со своими зонами и входами; если панель уже есть, она появится рядом как область.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome добавит интеграцию охранных панелей в Home Assistant. После этого Home Assistant нужно один раз перезапустить. Продолжить?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant перезапускается. Через пару минут снова откройте «Безопасность» и нажмите «Добавить панель другой марки».",
+  "Panel of another brand": "Панель другой марки",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "Интеграция охранных панелей уже в Home Assistant, но он увидит её только после перезапуска. Перезапустите его, вернитесь сюда и снова нажмите «Добавить панель другой марки».",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "Панель подключена, но Home Assistant ещё не создал её объект. Проверьте в Настройки → Устройства и службы, затем выберите панель выше.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "В этом дополнении нет интеграции охранных панелей: обновите GdAHome.",
 });

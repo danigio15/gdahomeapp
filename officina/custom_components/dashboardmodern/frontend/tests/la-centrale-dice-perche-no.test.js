@@ -111,6 +111,48 @@ test("escludere le zone aperte: solo Tecnoalarm, solo Fuori, Casa e Notte", () =
   assert.equal(comandoCheEsclude({ entita, servizio: "alarm_arm_away" }), null);
 });
 
+test("le centrali delle altre marche dicono di no con le stesse chiavi", () => {
+  const delleAltre = (chiave, segnaposto = {}) => ({
+    message: "no",
+    code: "home_assistant_error",
+    chiave,
+    dominio: "gdahome_antifurto",
+    segnaposto,
+  });
+  const entita = "alarm_control_panel.centrale_di_prova";
+  /* Una marca che le zone le sa escludere: lo stesso passo dopo, col suo
+   * servizio. */
+  const cheEsclude = leggiIlRifiuto(delleAltre("zone_aperte", { zone: "Finestra cucina" }));
+  assert.deepEqual(
+    [cheEsclude.genere, cheEsclude.zone, cheEsclude.esclude, cheEsclude.tecnoalarm],
+    ["zone_aperte", "Finestra cucina", true, false],
+  );
+  assert.deepEqual(comandoCheEsclude({ entita, servizio: "alarm_arm_home", rifiuto: cheEsclude }), {
+    domain: "gdahome_antifurto",
+    service: "inserisci",
+    data: { entity_id: entita, modo: "casa", escludi_aperte: true },
+  });
+  /* Una che non lo sa fare: le zone si dicono, ma non c'e' niente da proporre. */
+  const eBasta = leggiIlRifiuto(
+    delleAltre("zone_aperte_e_basta", { programma: "Casa", zone: "IR soggiorno" }),
+  );
+  assert.deepEqual(
+    [eBasta.genere, eBasta.zone, eBasta.programma, eBasta.esclude],
+    ["zone_aperte", "IR soggiorno", "Casa", false],
+  );
+  assert.equal(comandoCheEsclude({ entita, servizio: "alarm_arm_away", rifiuto: eBasta }), null);
+  /* Gli altri no. */
+  assert.equal(leggiIlRifiuto(delleAltre("codice_sbagliato")).genere, "codice");
+  assert.equal(
+    leggiIlRifiuto(delleAltre("comando_rifiutato", { errore: "HTTP 409" })).dettaglio,
+    "HTTP 409",
+  );
+  assert.equal(leggiIlRifiuto(delleAltre("centrale_irraggiungibile")).genere, "irraggiungibile");
+  /* La Tecnoalarm resta quella di prima. */
+  const tecno = leggiIlRifiuto(delLaTecnoalarm("zone_aperte", { zone: "Finestra cucina" }));
+  assert.deepEqual([tecno.esclude, tecno.dominio], [true, "tecnoalarm"]);
+});
+
 test("chi chiede a Home Assistant riceve anche la chiave e i pezzi del no", () => {
   const shared = leggi("sections", "shared.js");
   assert.match(shared, /errore\.chiave = chiave/);

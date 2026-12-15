@@ -8906,4 +8906,20 @@ export default Object.freeze({
     "Önce yan menüdeki Mini PC girişinde, “Sunucu izleme” altındaki “İnternet” parametresini seç: eve internetin ne zaman kesildiğini o söyler. En iyisi Ping entegrasyonunun ikili sensörüdür.",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "Mini PC girişinde, “Sunucu izleme” altındaki “İnternet” parametresi.",
+  "Add a panel of another brand": "Başka marka bir panel ekle",
+  "Add another panel": "Başka bir panel ekle",
+  "Brands: {marche}.": "Markalar: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Tecnoalarm olmayan paneller için: markayı seç ve bağla; panel izin veriyorsa ev ağında. Bölgeleri ve girişleriyle Güvenlik paneli olur; zaten bir panel varsa yanına alan olarak gelir.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome alarm paneli entegrasyonunu Home Assistant'a koyacak. Sonra Home Assistant'ın bir kez yeniden başlatılması gerekiyor. Devam edeyim mi?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant yeniden başlatılıyor. Birkaç dakika sonra Güvenlik'i yeniden aç ve “Başka marka bir panel ekle”ye bas.",
+  "Panel of another brand": "Başka marka panel",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "Alarm paneli entegrasyonu Home Assistant'ta, ama Home Assistant onu ancak yeniden başlatınca görür. Yeniden başlat, sonra buraya dön ve yine “Başka marka bir panel ekle”ye bas.",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "Panel bağlandı, ama Home Assistant varlığını henüz oluşturmadı. Ayarlar → Cihazlar ve hizmetler bölümüne bak, sonra yukarıdan paneli seç.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "Bu eklenti alarm paneli entegrasyonunu içermiyor: GdAHome'u güncelle.",
 });

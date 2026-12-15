@@ -150,8 +150,9 @@ test("il blocco sta nella scheda Sicurezza e passa dalle porte della sola Tecnoa
   assert.match(editor, /tecnoalarmMarkup\(\)/);
   assert.match(editor, /clicTecnoalarm\(event\)/);
   const blocco = sorgente("src/sections/centrale-tecnoalarm-section.js");
-  assert.match(blocco, /const PREFISSO = "ponte\/tecnoalarm"/);
-  assert.match(blocco, /handler: "tecnoalarm"/);
+  assert.match(blocco, /prefisso: "ponte\/tecnoalarm",\s+handler: "tecnoalarm"/);
+  /* Le altre marche hanno le loro porte, e non si mescolano con queste. */
+  assert.match(blocco, /prefisso: "ponte\/antifurto",\s+handler: "gdahome_antifurto"/);
   /* La procedura guidata usa le porte che le si dicono. */
   const procedura = sorgente("src/sections/procedura-guidata-section.js");
   assert.match(procedura, /chiedi\(`\$\{state\.prefisso\}\/passo`/);

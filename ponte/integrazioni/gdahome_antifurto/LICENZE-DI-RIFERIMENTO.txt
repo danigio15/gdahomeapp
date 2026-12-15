@@ -1,0 +1,28 @@
+Le marche di questa integrazione sono scritte da GdAHome. Dove il protocollo di
+una centrale non ha una specifica pubblica, il formato dei messaggi e' stato
+letto in librerie a sorgente aperto con licenza permissiva, che qui si
+ringraziano e di cui si riporta l'avviso.
+
+--------------------------------------------------------------------------------
+Elmax (marche/elmax.py) — riferimento: elmax-api, di Alberto Geniola
+https://github.com/albertogeniola/elmax-api — licenza MIT
+
+Copyright (c) Alberto Geniola
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

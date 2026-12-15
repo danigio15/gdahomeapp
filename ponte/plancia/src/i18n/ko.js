@@ -8872,4 +8872,20 @@ export default Object.freeze({
     "먼저 사이드 메뉴의 미니 PC 항목에서 “서버 모니터링” 아래의 “인터넷” 매개변수를 선택하세요. 인터넷이 끊겼을 때 집에 알려주는 값입니다. Ping 통합의 이진 센서가 가장 좋습니다.",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "미니 PC 항목의 “서버 모니터링” 아래에 있는 “인터넷” 매개변수.",
+  "Add a panel of another brand": "다른 브랜드의 패널 추가",
+  "Add another panel": "패널 하나 더 추가",
+  "Brands: {marche}.": "브랜드: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Tecnoalarm이 아닌 패널용입니다. 브랜드를 고르고 연결하세요(패널이 지원하면 집 네트워크에서). 구역과 출입구를 가지고 보안의 패널이 되며, 이미 패널이 있으면 그 옆에 영역으로 들어옵니다.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome이 경보 패널 통합을 Home Assistant에 넣습니다. 그다음 Home Assistant를 한 번 재시작해야 합니다. 진행할까요?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant가 재시작 중입니다. 몇 분 뒤 보안을 다시 열고 “다른 브랜드의 패널 추가”를 누르세요.",
+  "Panel of another brand": "다른 브랜드의 패널",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "경보 패널 통합이 Home Assistant에 들어갔지만, 재시작한 뒤에야 인식됩니다. 재시작한 다음 여기로 돌아와 다시 “다른 브랜드의 패널 추가”를 누르세요.",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "패널은 연결되었지만 Home Assistant가 아직 엔티티를 만들지 않았습니다. 설정 → 기기 및 서비스에서 확인한 뒤 위에서 패널을 선택하세요.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "이 애드온에는 경보 패널 통합이 없습니다. GdAHome을 업데이트하세요.",
 });

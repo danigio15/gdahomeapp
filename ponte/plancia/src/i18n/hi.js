@@ -8889,4 +8889,20 @@ export default Object.freeze({
     "पहले साइड मेनू की मिनी पीसी प्रविष्टि में, “सर्वर निगरानी” के अंतर्गत “इंटरनेट” पैरामीटर चुनें: वही घर को बताता है कि इंटरनेट कब बंद है। Ping इंटीग्रेशन का बाइनरी सेंसर सबसे अच्छा रहता है।",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "मिनी पीसी प्रविष्टि में, “सर्वर निगरानी” के अंतर्गत “इंटरनेट” पैरामीटर।",
+  "Add a panel of another brand": "किसी और ब्रांड का पैनल जोड़ें",
+  "Add another panel": "एक और पैनल जोड़ें",
+  "Brands: {marche}.": "ब्रांड: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "जो पैनल Tecnoalarm के नहीं हैं उनके लिए: ब्रांड चुनें और उसे जोड़ें, जब पैनल अनुमति दे तो घर के नेटवर्क पर। यह अपने ज़ोन और प्रवेश-द्वारों के साथ सुरक्षा का पैनल बन जाता है; अगर पैनल पहले से है, तो यह उसके बगल में एक क्षेत्र के रूप में आता है।",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome अलार्म पैनलों का इंटीग्रेशन Home Assistant में डालेगा। फिर Home Assistant को एक बार रीस्टार्ट करना होगा। आगे बढ़ूँ?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant रीस्टार्ट हो रहा है। कुछ मिनट बाद सुरक्षा फिर खोलें और “किसी और ब्रांड का पैनल जोड़ें” दबाएँ।",
+  "Panel of another brand": "किसी और ब्रांड का पैनल",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "अलार्म पैनलों का इंटीग्रेशन Home Assistant में है, पर Home Assistant उसे रीस्टार्ट के बाद ही देखता है। उसे रीस्टार्ट करें, फिर यहाँ लौटकर दोबारा “किसी और ब्रांड का पैनल जोड़ें” दबाएँ।",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "पैनल जुड़ गया है, पर Home Assistant ने अभी उसकी एंटिटी नहीं बनाई है। सेटिंग्स → डिवाइस और सेवाएँ में देखें, फिर ऊपर पैनल चुनें।",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "इस ऐड-ऑन में अलार्म पैनलों का इंटीग्रेशन नहीं है: GdAHome अपडेट करें।",
 });

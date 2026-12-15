@@ -8852,4 +8852,20 @@ export default Object.freeze({
     "اختر أولاً معيار «الإنترنت» ضمن «مراقبة الخادم»، في بند الحاسوب الصغير بالقائمة الجانبية: هو الذي يخبر البيت متى ينقطع الإنترنت. الأفضل مستشعر ثنائي من تكامل Ping.",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "معيار «الإنترنت» ضمن «مراقبة الخادم»، في بند الحاسوب الصغير.",
+  "Add a panel of another brand": "إضافة لوحة من علامة أخرى",
+  "Add another panel": "إضافة لوحة أخرى",
+  "Brands: {marche}.": "العلامات: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "للوحات التي ليست Tecnoalarm: اختر العلامة ووصّلها، على شبكة المنزل عندما تسمح اللوحة بذلك. تصبح لوحة الأمان بمناطقها ومداخلها؛ وإن كانت هناك لوحة من قبل فتأتي بجانبها كمنطقة.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "سيضع GdAHome تكامل لوحات الإنذار في Home Assistant. بعدها يحتاج Home Assistant إلى إعادة تشغيل مرة واحدة. هل أتابع؟",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant يعيد التشغيل. بعد دقيقتين افتح الأمان من جديد واضغط «إضافة لوحة من علامة أخرى».",
+  "Panel of another brand": "لوحة من علامة أخرى",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "تكامل لوحات الإنذار موجود في Home Assistant، لكن Home Assistant لا يراه إلا بعد إعادة التشغيل. أعد تشغيله ثم عد إلى هنا واضغط مرة أخرى «إضافة لوحة من علامة أخرى».",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "اللوحة موصولة، لكن Home Assistant لم ينشئ كيانها بعد. تحقق من الإعدادات → الأجهزة والخدمات، ثم اختر اللوحة أعلاه.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "هذه الإضافة لا تحمل تكامل لوحات الإنذار: حدّث GdAHome.",
 });

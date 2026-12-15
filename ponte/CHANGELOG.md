@@ -38,6 +38,24 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   legge sempre. **Dopo l'aggiornamento riavvia Home Assistant**: «Inserisci
   escludendole» sta nell'integrazione Tecnoalarm nuova (0.3.0), che Home
   Assistant carica al riavvio.
+- **Centrali antifurto di altre marche: un'integrazione nostra.** Nel Config,
+  sotto «Centrale antifurto», accanto alla Tecnoalarm c'è «Aggiungi centrale
+  di un'altra marca»: l'add-on mette in Home Assistant la sua integrazione
+  «GdAHome Antifurto», si riavvia una volta, e la procedura guidata chiede la
+  marca e i dati della centrale. Da lì la centrale entra nella Sicurezza come
+  la Tecnoalarm: stato, Fuori/Casa/Notte, zone e ingressi, e il motivo quando
+  dice di no. La prima marca è **Elmax** (centrali con la scheda video IP, in
+  rete di casa, senza cloud). È **in prova**: è scritta sul protocollo
+  pubblico e provata contro una centrale finta, non ancora su una vera — chi
+  ce l'ha ci dica come va. Chi non preme quel tasto non ha niente di nuovo in
+  Home Assistant.
+- **La procedura guidata sta al centro, e la tastiera non copre più i campi.**
+  Il foglio dove si collega una centrale (Tecnoalarm o di un'altra marca) e
+  dove si aggiunge un'integrazione sul telefono saliva dal basso, storto
+  rispetto allo schermo, e la tastiera finiva sopra il campo in cui stavi
+  scrivendo. Adesso è una finestra al centro, su telefono e su computer; quando
+  la tastiera sale, la finestra si sposta nella parte di schermo che resta
+  libera e il campo in cui scrivi resta in vista.
 - **Sicurezza: senza centrale niente linguetta vuota.** Chi ha solo le
   telecamere apriva la Sicurezza sulla linguetta «Centrale antifurto», vuota,
   con le telecamere dietro l'altra. Le linguette adesso ci sono solo quando le

@@ -8939,4 +8939,20 @@ export default Object.freeze({
     "Escolhe primeiro o parâmetro «Internet» em «Monitorização do servidor», na entrada Mini PC do menu lateral: é ele que diz à casa quando a internet falha. O melhor é um sensor binário da integração Ping.",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "o parâmetro «Internet» de «Monitorização do servidor», na entrada Mini PC.",
+  "Add a panel of another brand": "Adicionar central de outra marca",
+  "Add another panel": "Adicionar outra central",
+  "Brands: {marche}.": "Marcas: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Para as centrais que não são Tecnoalarm: escolhe a marca e liga-a, na rede de casa quando a central o permite. Passa a ser a central da Segurança, com as suas zonas e os seus acessos; se já houver uma central, chega ao lado como área.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "O GdAHome vai pôr a integração das centrais no Home Assistant. Depois é preciso reiniciar o Home Assistant, uma só vez. Continuo?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "O Home Assistant está a reiniciar. Daqui a uns minutos volta a abrir a Segurança e carrega em «Adicionar central de outra marca».",
+  "Panel of another brand": "Central de outra marca",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "A integração das centrais está no Home Assistant, mas o Home Assistant só a vê depois de reiniciar. Reinicia-o, volta aqui e carrega de novo em «Adicionar central de outra marca».",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "A central está ligada, mas o Home Assistant ainda não criou a sua entidade. Vê em Definições → Dispositivos e serviços e depois escolhe a central aqui em cima.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "Este add-on não traz a integração das centrais: atualiza o GdAHome.",
 });

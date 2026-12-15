@@ -1,0 +1,153 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Che centrale d'allarme è?",
+        "description": "Scegli la marca della tua centrale. Home Assistant le parla direttamente, in rete di casa quando la centrale lo permette.",
+        "data": {
+          "marca": "Marca"
+        }
+      },
+      "elmax": {
+        "title": "Collega la centrale Elmax",
+        "description": "Per le centrali Elmax con la scheda video IP (API locale v2), in rete di casa, senza cloud. Non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: facci sapere come va.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "ssl": "Collegamento cifrato (HTTPS)",
+          "codice": "PIN della centrale"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della centrale, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "Di solito 443 col collegamento cifrato, 80 senza.",
+          "ssl": "Il certificato della centrale si prende adesso, e da allora ci si fida solo di quello.",
+          "codice": "Un codice utente della centrale: quello che scrivi sul tastierino. Serve per collegarsi e per inserire e disinserire."
+        }
+      },
+      "reauth_confirm": {
+        "title": "La centrale non accetta più le credenziali",
+        "description": "«{nome}» ha rifiutato le credenziali. Scrivile di nuovo.",
+        "data": {
+          "codice": "Codice",
+          "utente": "Utente",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Cambia l'indirizzo della centrale",
+        "description": "Se «{nome}» ha cambiato indirizzo di rete.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "ssl": "Collegamento cifrato (HTTPS)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "La centrale non risponde a quell'indirizzo e a quella porta. Controlla l'indirizzo e che la sua scheda di rete sia accesa.",
+      "credenziali_sbagliate": "La centrale risponde, ma ha rifiutato le credenziali.",
+      "occupata": "La centrale è occupata: forse c'è un'altra app collegata. Chiudila e riprova.",
+      "nessuna_area": "La centrale ha risposto, ma non mostra nessuna area che questo codice possa comandare.",
+      "unknown": "La centrale ha risposto in un modo che non mi aspettavo. Attiva i log di debug e riprova."
+    },
+    "abort": {
+      "already_configured": "Questa centrale è già collegata.",
+      "reauth_successful": "Credenziali aggiornate.",
+      "reconfigure_successful": "Indirizzo aggiornato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni della centrale",
+        "data": {
+          "intervallo": "Ogni quanto leggere la centrale",
+          "codice_richiesto": "Chiedi il codice in Home Assistant"
+        },
+        "data_description": {
+          "intervallo": "Secondi fra una lettura e l'altra. Mentre un'area è nel tempo d'uscita o sta per suonare, la centrale si legge ogni 3 secondi.",
+          "codice_richiesto": "Per inserire e disinserire da Home Assistant bisogna scrivere il codice."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "allarme": {
+        "name": "Allarme"
+      },
+      "sabotaggio": {
+        "name": "Sabotaggio"
+      },
+      "rete": {
+        "name": "Rete elettrica"
+      },
+      "batteria": {
+        "name": "Batteria"
+      },
+      "guasto": {
+        "name": "Guasto"
+      },
+      "sirena": {
+        "name": "Sirena"
+      },
+      "collegamento": {
+        "name": "Collegamento"
+      }
+    }
+  },
+  "exceptions": {
+    "zone_aperte": {
+      "message": "«{programma}» non inserito: ci sono zone aperte ({zone}). Chiudile, oppure inserisci escludendole."
+    },
+    "zone_aperte_e_basta": {
+      "message": "«{programma}» non inserito: ci sono zone aperte ({zone}). Chiudile e riprova."
+    },
+    "comando_rifiutato": {
+      "message": "La centrale ha rifiutato il comando: {errore}"
+    },
+    "centrale_irraggiungibile": {
+      "message": "Non riesco a parlare con la centrale: {errore}"
+    },
+    "codice_sbagliato": {
+      "message": "Codice sbagliato."
+    },
+    "modo_non_previsto": {
+      "message": "Questa centrale non ha l'inserimento «{modo}»."
+    }
+  },
+  "selector": {
+    "marca": {
+      "options": {
+        "elmax": "Elmax (in rete di casa, in prova)"
+      }
+    },
+    "modo": {
+      "options": {
+        "fuori": "Fuori",
+        "casa": "Casa",
+        "notte": "Notte"
+      }
+    }
+  },
+  "services": {
+    "inserisci": {
+      "name": "Inserisci",
+      "description": "Inserisce Fuori, Casa o Notte, decidendo qui se le zone aperte si escludono.",
+      "fields": {
+        "modo": {
+          "name": "Modo",
+          "description": "Fuori, Casa o Notte."
+        },
+        "escludi_aperte": {
+          "name": "Escludi le zone aperte",
+          "description": "Acceso: le zone aperte in questo momento si escludono prima di inserire, se questa centrale lo sa fare da qui. Spento: con una zona aperta la centrale si rifiuta e dice quale."
+        },
+        "code": {
+          "name": "Codice",
+          "description": "Solo quando la centrale chiede il codice in Home Assistant."
+        }
+      }
+    }
+  }
+}

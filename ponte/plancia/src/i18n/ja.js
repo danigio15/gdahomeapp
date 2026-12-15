@@ -8903,4 +8903,20 @@ export default Object.freeze({
     "まず、サイドメニューのミニPCの項目にある「サーバー監視」で「インターネット」パラメーターを選んでください。インターネットが切れたことを家に知らせるのはこの値です。Ping統合のバイナリセンサーが最適です。",
   "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
     "ミニPCの項目の「サーバー監視」にある「インターネット」パラメーター。",
+  "Add a panel of another brand": "別メーカーのパネルを追加",
+  "Add another panel": "パネルをもう1台追加",
+  "Brands: {marche}.": "メーカー: {marche}。",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Tecnoalarm 以外のパネル用です。メーカーを選んで接続します（パネルが対応していれば家庭内ネットワークで）。ゾーンと出入口ごとセキュリティのパネルになり、すでにパネルがある場合はエリアとして隣に追加されます。",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome が警報パネルのインテグレーションを Home Assistant に入れます。そのあと Home Assistant を一度だけ再起動する必要があります。続けますか？",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant を再起動しています。数分後にセキュリティを開き直して「別メーカーのパネルを追加」を押してください。",
+  "Panel of another brand": "別メーカーのパネル",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "警報パネルのインテグレーションは Home Assistant に入りましたが、再起動するまで認識されません。再起動してからここに戻り、もう一度「別メーカーのパネルを追加」を押してください。",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "パネルは接続されましたが、Home Assistant がまだエンティティを作成していません。設定 → デバイスとサービス を確認してから、上でパネルを選んでください。",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "このアドオンには警報パネルのインテグレーションが含まれていません。GdAHome を更新してください。",
 });
