@@ -8,6 +8,7 @@ nome, e la voce nell'elenco delle marche).
 from __future__ import annotations
 
 from ..modello import Marca
+from .bentel import Bentel
 from .combivox import Combivox
 from .comelit import Comelit
 from .elmax import Elmax
@@ -21,6 +22,7 @@ MARCHE: dict[str, type[Marca]] = {
         Satel,
         Comelit,
         Risco,
+        Bentel,
         Combivox,
     )
 }

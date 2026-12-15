@@ -70,6 +70,20 @@
           "codice": "The panel's remote access code, the one the installer's software also uses (often 5678 from the factory): it is not the code you type on the keypad. It is used to connect; if you choose to have Home Assistant ask for a code to arm and disarm, this is the one."
         }
       },
+      "bentel": {
+        "title": "Connect the Bentel Absoluta panel",
+        "description": "For Bentel Absoluta and Absoluta Plus panels with the ABS-IP network board, on your home network, without the cloud (ITv2 protocol, with encryption off). The board keeps a single connection: connect the panel only once, and while BOSS or the Bentel app are connected Home Assistant stays out until they are done. Never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "ABS-IP board address",
+          "port": "Port",
+          "codice": "A user's PIN"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's ABS-IP board, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 3064. Port and encryption are installer settings.",
+          "codice": "The PIN you type on the keypad, digits only. It is used to connect and to arm and disarm: Home Assistant sees and controls only that user's areas and zones."
+        }
+      },
       "combivox": {
         "title": "Connect the Combivox panel",
         "description": "For Combivox Amica and Elisa panels with the Amicaweb, Amicaweb Plus or Smartweb network board: Home Assistant uses the panel's own web site, on your home network, without the cloud. The connection is not encrypted: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
@@ -184,6 +198,7 @@
         "satel": "SATEL INTEGRA (ETHM-1 Plus, on your home network, being tested)",
         "comelit": "Comelit VEDO (local network, being tested)",
         "risco": "RISCO (LightSYS, ProSYS Plus, Agility: local network, being tested)",
+        "bentel": "Bentel Absoluta (ABS-IP board, local network, being tested)",
         "combivox": "Combivox (Amica and Elisa with Amicaweb or Smartweb, local network, being tested)"
       }
     },

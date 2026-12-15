@@ -70,6 +70,20 @@
           "codice": "Il codice d'accesso remoto della centrale, quello che usa anche il programma dell'installatore (di fabbrica spesso 5678): non è il codice che digiti sul tastierino. Serve per collegarsi; se scegli che Home Assistant chieda un codice per inserire e disinserire, è questo."
         }
       },
+      "bentel": {
+        "title": "Collega la centrale Bentel Absoluta",
+        "description": "Per le centrali Bentel Absoluta e Absoluta Plus con la scheda di rete ABS-IP, in rete di casa, senza cloud (protocollo ITv2, con la cifratura spenta). La scheda tiene un collegamento solo: collega la centrale una volta sola, e quando si collegano BOSS o l'app Bentel Home Assistant resta fuori finché non hanno finito. Non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo della scheda ABS-IP",
+          "port": "Porta",
+          "codice": "PIN di un utente"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della scheda ABS-IP della centrale, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "Di solito 3064. Porta e cifratura sono impostazioni dell'installatore.",
+          "codice": "Il PIN che scrivi sul tastierino, solo cifre. Serve per collegarsi e per inserire e disinserire: Home Assistant vede e comanda solo le aree e le zone di quell'utente."
+        }
+      },
       "combivox": {
         "title": "Collega la centrale Combivox",
         "description": "Per le centrali Combivox Amica ed Elisa con la scheda di rete Amicaweb, Amicaweb Plus o Smartweb: Home Assistant usa il sito della centrale, in rete di casa, senza cloud. Il collegamento non è cifrato: non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
@@ -184,6 +198,7 @@
         "satel": "SATEL INTEGRA (ETHM-1 Plus, in rete di casa, in prova)",
         "comelit": "Comelit VEDO (in rete di casa, in prova)",
         "risco": "RISCO (LightSYS, ProSYS Plus, Agility: in rete di casa, in prova)",
+        "bentel": "Bentel Absoluta (scheda ABS-IP, in rete di casa, in prova)",
         "combivox": "Combivox (Amica ed Elisa con Amicaweb o Smartweb, in rete di casa, in prova)"
       }
     },
