@@ -410,6 +410,11 @@ function accendiLaCasella(id) {
   const campo = laCasellaInPagina(id);
   const riga = campo?.closest?.(".ed-slot") || campo;
   if (!riga) return;
+  /* La casella puo' stare sotto un'altra voce della scheda (le telecamere,
+   * nella Sicurezza): prima si apre quella. */
+  try {
+    root.dmMostraLaVoceDi?.(riga);
+  } catch (_errore) {}
   riga.scrollIntoView?.({ block: "center", behavior: "smooth" });
   riga.classList?.add?.(`${BARRA}-accesa`);
   root.setTimeout?.(() => riga.classList?.remove?.(`${BARRA}-accesa`), 2400);

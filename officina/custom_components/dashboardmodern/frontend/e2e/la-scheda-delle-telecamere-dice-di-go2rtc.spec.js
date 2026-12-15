@@ -86,7 +86,8 @@ async function avvia(page, testInfo, risposta) {
     );
   }, risposta);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="sez4"]').first().click();
+  /* Le telecamere hanno la loro voce nel menu, sotto la Sicurezza. */
+  await page.locator('.ed-tab[data-tab="sez4"][data-dm-vista="telecamere"]').click();
   const campo = page.locator("#ed-cam-stream");
   await expect(campo).toHaveCount(1, { timeout: 20_000 });
   await campo.evaluate((nodo) => {

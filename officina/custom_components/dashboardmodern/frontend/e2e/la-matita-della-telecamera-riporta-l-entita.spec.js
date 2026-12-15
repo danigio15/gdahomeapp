@@ -32,12 +32,10 @@ test("la matita riempie campo E veste", async ({ page }, testInfo) => {
   await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, SEME);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.evaluate(() => {
-    const tab = [...document.querySelectorAll(".ed-tab")].find((v) =>
-      /sicurezza|security/i.test(v.textContent || ""),
-    );
-    tab?.click();
-  });
+  /* Le telecamere hanno la loro voce nel menu, sotto la Sicurezza. */
+  await page.evaluate(() =>
+    document.querySelector('.ed-tab[data-tab="sez4"][data-dm-vista="telecamere"]')?.click(),
+  );
   await page.waitForTimeout(2000);
   await page.evaluate(() => {
     const acc = [...document.querySelectorAll("details.ed-acc")].find((d) =>

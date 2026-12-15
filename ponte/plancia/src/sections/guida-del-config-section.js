@@ -128,6 +128,7 @@ export function trovaIlCampo(corpo, parole) {
   if (!corpo || !parole?.length) return null;
   for (const parola of parole) {
     let migliore = null;
+    let altrove = null;
     let area = Infinity;
     for (const uno of corpo.querySelectorAll("*")) {
       if (uno.closest?.(`.${FOGLIO}`)) continue;
@@ -138,7 +139,12 @@ export function trovaIlCampo(corpo, parole) {
         nascosto.open = true;
       const r = uno.getBoundingClientRect?.();
       const quanto = r ? Math.max(1, r.width * r.height) : Infinity;
-      if (!r || (r.width === 0 && r.height === 0)) continue;
+      if (!r || (r.width === 0 && r.height === 0)) {
+        /* Non si vede perche' sta sotto un'altra voce della scheda (le
+         * telecamere, nella Sicurezza): ci si torna se non c'e' di meglio. */
+        if (!altrove && uno.closest?.("[data-dm-vista-fuori]")) altrove = uno;
+        continue;
+      }
       if (quanto < area) {
         area = quanto;
         migliore = uno;
@@ -149,6 +155,13 @@ export function trovaIlCampo(corpo, parole) {
        * se è una riga piccola (un campo, un interruttore, un tasto). */
       const riga = migliore.closest?.("button, label, summary, .ed-slot, .dm-entity-picker, .ed-row, .ed-field");
       return riga && riga !== corpo ? riga : migliore;
+    }
+    if (altrove) {
+      let aperta = false;
+      try {
+        aperta = root.dmMostraLaVoceDi?.(altrove) === true;
+      } catch (_errore) {}
+      if (aperta) return trovaIlCampo(corpo, [parola]);
     }
   }
   return null;

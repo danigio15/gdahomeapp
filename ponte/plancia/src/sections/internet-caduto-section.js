@@ -876,12 +876,15 @@ function sensoreMarkup() {
   if (!sensore)
     return `<p class="dm-ic-avviso">${esc(
       t(
-        "Prima scegli qui sopra il parametro «Internet»: è lui che dice alla casa quando internet manca. Meglio un sensore binario dell'integrazione Ping.",
-        "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.",
+        "Prima scegli il parametro «Internet» in «Monitoraggio server», nella voce del Mini PC qui a lato: è lui che dice alla casa quando internet manca. Meglio un sensore binario dell'integrazione Ping.",
+        "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.",
       ),
     )}</p>`;
   return `<p class="dm-ic-sensore">${esc(t("Guarda", "Watches"))} <code>${esc(sensore)}</code>, ${esc(
-    t("il parametro «Internet» qui sopra.", "the “Internet” parameter above."),
+    t(
+      "il parametro «Internet» di «Monitoraggio server», nella voce del Mini PC.",
+      "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.",
+    ),
   )}</p>`;
 }
 

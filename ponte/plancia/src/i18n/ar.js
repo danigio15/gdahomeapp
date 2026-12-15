@@ -8708,7 +8708,6 @@ export default Object.freeze({
   "1 restart": "إعادة تشغيل واحدة",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "بعد ${attesa} دقيقة بدون إنترنت، يطفئ المنزل الشبكة ثم يشغّلها، ويواصل تشغيل المودم حتى يعمل.",
   "Choose the modem plug: without it, the home cannot restart the network.": "اختر مقبس المودم: بدونه لا يستطيع المنزل إعادة تشغيل الشبكة.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "اختر أولًا معامل «الإنترنت» أعلاه: فهو يخبر المنزل متى ينقطع الإنترنت. أفضل خيار هو مستشعر ثنائي من تكامل Ping.",
   "If internet drops": "إذا انقطع الإنترنت",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "لم يعد الإنترنت: يبقى المودم قيد التشغيل، ومحاولة جديدة ${quando}.",
   "Internet down for": "مدة انقطاع الإنترنت",
@@ -8728,7 +8727,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "مقابس (switch.…) تُطفأ وتُشغَّل مع المودم، وأزرار (button.…) يتم ضغطها: الراوتر، مقويات الإشارة، NAS. لا تُضف مقبس Mini PC: فهو الذي يعيد تشغيل كل شيء.",
   "restart ${n} of ${di}": "إعادة التشغيل ${n} من ${di}",
   "Restart the network when internet drops": "إعادة تشغيل الشبكة عند انقطاع الإنترنت",
-  "the “Internet” parameter above.": "معامل «الإنترنت» أعلاه.",
   "The modem is not back on yet: the home keeps telling it.": "لم يعمل المودم بعد: يواصل المنزل إرسال الأمر.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "المقبس الذكي الذي يغذي المودم الرئيسي. الأفضل مقبس Zigbee أو مقبس يعمل تلقائيًا: قد لا يسمع مقبس Wi-Fi أمر التشغيل بينما المودم مطفأ.",
   "today at ${alle}": "اليوم عند ${alle}",
@@ -8850,4 +8848,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "للتفعيل مع استثناء المناطق المفتوحة يجب إعادة تشغيل Home Assistant: تم تحديث تكامل اللوحة وسيُحمَّل عند التشغيل التالي.",
   "Wrong code.": "الرمز خاطئ.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "اختر أولاً معيار «الإنترنت» ضمن «مراقبة الخادم»، في بند الحاسوب الصغير بالقائمة الجانبية: هو الذي يخبر البيت متى ينقطع الإنترنت. الأفضل مستشعر ثنائي من تكامل Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "معيار «الإنترنت» ضمن «مراقبة الخادم»، في بند الحاسوب الصغير.",
 });

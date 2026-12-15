@@ -8627,7 +8627,6 @@ export default Object.freeze({
   "1 restart": "重启 1 次",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "断网 ${attesa} 分钟后，家居会关闭再打开网络，并持续打开调制解调器，直到它开启。",
   "Choose the modem plug: without it, the home cannot restart the network.": "请选择调制解调器插座：没有它，家居无法重启网络。",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "请先选择上方的“互联网”参数：它告诉家居何时断网。最好使用 Ping 集成的二元传感器。",
   "If internet drops": "断网时",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "网络未恢复：调制解调器保持开启，将于${quando}重试。",
   "Internet down for": "断网时长",
@@ -8647,7 +8646,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "随调制解调器一起关闭再打开的插座（switch.…），以及会被按下的按钮（button.…）：路由器、扩展器、NAS。不要添加 Mini PC 的插座：正是它负责重新开启一切。",
   "restart ${n} of ${di}": "第 ${n}/${di} 次重启",
   "Restart the network when internet drops": "断网时重启网络",
-  "the “Internet” parameter above.": "上方的“互联网”参数。",
   "The modem is not back on yet: the home keeps telling it.": "调制解调器尚未重新开启：家居会持续发送开启指令。",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "为主调制解调器供电的智能插座。最好使用 Zigbee 插座或能自动通电的插座：调制解调器关闭时，Wi-Fi 插座可能收不到开启指令。",
   "today at ${alle}": "今天 ${alle}",
@@ -8767,4 +8765,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "要在旁路打开防区的情况下布防，需要重启 Home Assistant：主机集成已更新，将在下次启动时加载。",
   "Wrong code.": "密码错误。",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "请先在侧边菜单的迷你电脑条目中，在“服务器监控”下选择“互联网”参数：它负责告诉家何时断网。最好使用 Ping 集成的二元传感器。",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "迷你电脑条目中“服务器监控”下的“互联网”参数。",
 });

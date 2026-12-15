@@ -8838,7 +8838,6 @@ export default Object.freeze({
   "1 restart": "1 redémarrage",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Après ${attesa} min sans internet, la maison éteint et rallume le réseau, et rallume le modem jusqu'à ce qu'il soit allumé.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Choisissez la prise du modem : sans elle, la maison ne peut pas redémarrer le réseau.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Choisissez d'abord le paramètre « Internet » ci-dessus : il indique à la maison quand internet est coupé. Un capteur binaire de l'intégration Ping est idéal.",
   "If internet drops": "Si internet tombe",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Internet n'est pas revenu : le modem reste allumé, nouvel essai ${quando}.",
   "Internet down for": "Internet coupé depuis",
@@ -8858,7 +8857,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Prises (switch.…) éteintes et rallumées avec le modem, et boutons (button.…) à presser : routeur, répéteurs, NAS. N'ajoutez pas la prise du Mini PC : c'est elle qui rallume tout.",
   "restart ${n} of ${di}": "redémarrage ${n} sur ${di}",
   "Restart the network when internet drops": "Redémarrer le réseau quand internet tombe",
-  "the “Internet” parameter above.": "le paramètre « Internet » ci-dessus.",
   "The modem is not back on yet: the home keeps telling it.": "Le modem n'est pas encore rallumé : la maison continue de le lui demander.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "La prise connectée qui alimente le modem principal. Une prise Zigbee ou avec rallumage automatique est idéale : une prise Wi-Fi peut ne pas entendre l'ordre d'allumage tant que le modem est éteint.",
   "today at ${alle}": "aujourd'hui à ${alle}",
@@ -8983,4 +8981,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "Pour armer en excluant les zones ouvertes, il faut redémarrer Home Assistant : l'intégration de la centrale a été mise à jour et se charge au prochain démarrage.",
   "Wrong code.": "Code incorrect.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Choisissez d'abord le paramètre « Internet » sous « Surveillance du serveur », dans l'entrée Mini PC du menu latéral : il indique à la maison quand internet est coupé. Un capteur binaire de l'intégration Ping est idéal.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "le paramètre « Internet » sous « Surveillance du serveur », dans l'entrée Mini PC.",
 });

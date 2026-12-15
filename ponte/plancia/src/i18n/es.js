@@ -8809,7 +8809,6 @@ export default Object.freeze({
   "1 restart": "1 reinicio",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Tras ${attesa} min sin internet, la casa apaga y enciende la red, y vuelve a encender el módem hasta que esté encendido.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Elige el enchufe del módem: sin él, la casa no puede reiniciar la red.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Primero elige arriba el parámetro «Internet»: le indica a la casa cuándo no hay internet. Lo mejor es un sensor binario de la integración Ping.",
   "If internet drops": "Si se cae internet",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Internet no ha vuelto: el módem sigue encendido, nuevo intento ${quando}.",
   "Internet down for": "Sin internet durante",
@@ -8829,7 +8828,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Enchufes (switch.…) que se apagan y encienden con el módem, y botones (button.…) que se pulsan: router, repetidores, NAS. No añadas el enchufe del Mini PC: es el que vuelve a encenderlo todo.",
   "restart ${n} of ${di}": "reinicio ${n} de ${di}",
   "Restart the network when internet drops": "Reiniciar la red cuando se cae internet",
-  "the “Internet” parameter above.": "el parámetro «Internet» de arriba.",
   "The modem is not back on yet: the home keeps telling it.": "El módem aún no se ha encendido: la casa sigue insistiendo.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "El enchufe inteligente que alimenta el módem principal. Lo mejor es un enchufe Zigbee o uno con encendido automático: un enchufe Wi-Fi podría no oír la orden de encendido mientras el módem está apagado.",
   "today at ${alle}": "hoy a las ${alle}",
@@ -8953,4 +8951,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "Para armar excluyendo las zonas abiertas hay que reiniciar Home Assistant: la integración de la central se ha actualizado y se carga en el próximo arranque.",
   "Wrong code.": "Código incorrecto.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Elige primero el parámetro «Internet» en «Monitorización del servidor», en la entrada Mini PC del menú lateral: es el que dice a la casa cuándo falta internet. Lo mejor es un sensor binario de la integración Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "el parámetro «Internet» de «Monitorización del servidor», en la entrada Mini PC.",
 });

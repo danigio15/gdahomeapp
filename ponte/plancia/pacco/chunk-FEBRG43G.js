@@ -4,9 +4,11 @@ import {
   DEFAULT_IMPORT_RATE,
   ID_FOGLIO_OGGETTI,
   VEHICLE_OVERRIDES_FIELD,
+  VISTE,
   actionCatalogMatch,
   bridgeRequest,
   cavoDalloStato,
+  chiaveDellaVoce,
   codiceDellaRicarica,
   configuredLightGroups,
   currentProfile,
@@ -46,8 +48,11 @@ import {
   sumEnergy,
   varchiDiCasa,
   vehicleList,
-  vehiclePhotos
-} from "./chunk-XWJKBFDW.js";
+  vehiclePhotos,
+  vistaDelPezzo,
+  vistaDellaScheda,
+  visteDellaScheda
+} from "./chunk-3TJ3UNZ7.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -87,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-2SL4QD7G.js";
+} from "./chunk-JLED273F.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -924,7 +929,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-2KWYR73V.js").then(
+  indiceInArrivo = import("./source-index-7DJJ322B.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -18909,6 +18914,7 @@ var state18 = root[KEY20] ||= {
   riordinando: false,
   famiglia: ""
 };
+state18.vista ||= { scheda: "", chiave: "" };
 var FILA = "dm-alberatura-famiglie";
 var INSEGNA = "dm-alberatura-insegna";
 function fila() {
@@ -18922,6 +18928,164 @@ function schedaAttiva() {
 }
 function nomeDellaFamiglia(voce3) {
   return nomeDellaFamigliaCon(voce3, t);
+}
+var VISTA_FUORI = "data-dm-vista-fuori";
+function chiaveDi(nodo) {
+  return chiaveDellaVoce(clean(nodo?.dataset?.tab), clean(nodo?.dataset?.dmVista));
+}
+function nomeDellaVoce(voce3) {
+  return t(voce3.it, voce3.en);
+}
+function scriviIlNome(bottone, nome) {
+  const pezzo = bottone.querySelector("[data-dm-config-name]");
+  if (pezzo) {
+    if (pezzo.textContent !== nome) pezzo.textContent = nome;
+    return;
+  }
+  const adesso = clean(bottone.textContent);
+  const simbolo = adesso.match(/^[^\p{L}\p{N}]+/u)?.[0]?.trim() || "";
+  const testo3 = simbolo ? `${simbolo} ${nome}` : nome;
+  if (adesso !== testo3) bottone.textContent = testo3;
+}
+function ensureLeVoci(dentro2) {
+  for (const [scheda, viste] of Object.entries(VISTE)) {
+    const madre = dentro2.querySelector(
+      `:scope > .ed-tab[data-tab="${CSS.escape(scheda)}"]:not([data-dm-vista])`
+    );
+    const figlie = [
+      ...dentro2.querySelectorAll(`:scope > .ed-tab[data-tab="${CSS.escape(scheda)}"][data-dm-vista]`)
+    ];
+    if (!madre) {
+      for (const orfana of figlie) orfana.remove();
+      continue;
+    }
+    if (viste.principale) {
+      madre.dataset.dmVistaNome = "true";
+      scriviIlNome(madre, nomeDellaVoce(viste.principale));
+    }
+    let dopo = madre;
+    for (const voce3 of viste.altre) {
+      let nodo = figlie.find((una) => clean(una.dataset.dmVista) === voce3.chiave);
+      if (!nodo) {
+        nodo = doc.createElement("button");
+        nodo.type = "button";
+        nodo.className = "ed-tab";
+        nodo.dataset.tab = scheda;
+        nodo.dataset.dmVista = voce3.chiave;
+        nodo.dataset.dmVistaNome = "true";
+        nodo.textContent = `${voce3.glifo} ${nomeDellaVoce(voce3)}`;
+        dopo.after(nodo);
+      } else scriviIlNome(nodo, nomeDellaVoce(voce3));
+      dopo = nodo;
+    }
+    for (const vecchia of figlie)
+      if (!vistaDellaScheda(scheda, vecchia.dataset.dmVista)) vecchia.remove();
+  }
+}
+function vistaCorrente(attiva) {
+  if (state18.vista.scheda !== attiva) state18.vista = { scheda: attiva, chiave: "" };
+  if (!visteDellaScheda(attiva).length) return "";
+  return vistaDellaScheda(attiva, state18.vista.chiave) ? state18.vista.chiave : "";
+}
+var lettoreDelPezzo = (pezzo) => ({
+  e: (selettore) => pezzo.matches(selettore),
+  contiene: (selettore) => Boolean(pezzo.querySelector(selettore))
+});
+function applicaLeViste() {
+  const corpo = doc?.getElementById?.("ed-body");
+  const dentro2 = fila();
+  if (!corpo || !dentro2) return false;
+  const attiva = schedaAttiva();
+  const viste = visteDellaScheda(attiva);
+  const chiave = vistaCorrente(attiva);
+  if (viste.length)
+    for (const nodo of dentro2.querySelectorAll(`:scope > .ed-tab[data-tab="${CSS.escape(attiva)}"]`))
+      nodo.classList.toggle("active", clean(nodo.dataset.dmVista) === chiave);
+  for (const pezzo of corpo.children) {
+    const di = viste.length ? vistaDelPezzo(attiva, lettoreDelPezzo(pezzo)) : "tutte";
+    const fuori = di !== "tutte" && di !== chiave;
+    if (fuori !== pezzo.hasAttribute(VISTA_FUORI)) pezzo.toggleAttribute(VISTA_FUORI, fuori);
+  }
+  if (state18.apri) {
+    state18.apri = false;
+    apriLaFisarmonicaSola(corpo);
+  }
+  return true;
+}
+function apriLaFisarmonicaSola(corpo) {
+  const viste = [...corpo.querySelectorAll(":scope > details.ed-acc")].filter(
+    (una) => !una.hasAttribute(VISTA_FUORI) && !una.hidden && una.getClientRects?.().length
+  );
+  if (viste.length === 1 && !viste[0].open) viste[0].open = true;
+}
+var RIPASSI = [0, 150, 450, 1e3];
+function ripassaLeViste() {
+  for (const attesa of RIPASSI)
+    root.setTimeout?.(() => {
+      try {
+        applicaLeViste();
+      } catch (_error) {
+      }
+    }, attesa);
+}
+function mostraLaVoceDi(elemento) {
+  const corpo = doc?.getElementById?.("ed-body");
+  if (!corpo || !elemento || !corpo.contains(elemento)) return false;
+  let pezzo = elemento;
+  while (pezzo && pezzo.parentElement !== corpo) pezzo = pezzo.parentElement;
+  if (!pezzo || !pezzo.hasAttribute(VISTA_FUORI)) return false;
+  const attiva = schedaAttiva();
+  const di = vistaDelPezzo(attiva, lettoreDelPezzo(pezzo));
+  state18.vista = { scheda: attiva, chiave: di === "tutte" ? "" : di };
+  ensureAlberatura();
+  return true;
+}
+function onVoce(evento) {
+  const bottone = evento.target?.closest?.(".ed-tab[data-tab]");
+  if (!bottone || bottone.parentElement !== fila()) return;
+  const scheda = clean(bottone.dataset.tab);
+  if (!visteDellaScheda(scheda).length) return;
+  const eUnaVoce = bottone.hasAttribute("data-dm-vista");
+  const giaQui = schedaAttiva() === scheda;
+  state18.vista = { scheda, chiave: clean(bottone.dataset.dmVista) };
+  state18.apri = true;
+  if (!giaQui && !eUnaVoce) return;
+  if (!giaQui) {
+    const scelta2 = { ...state18.vista };
+    try {
+      root.editorSwitch?.(scheda);
+    } catch (_error) {
+    }
+    state18.vista = scelta2;
+  } else if (!eUnaVoce) {
+    state18.restaQui = scheda;
+    root.setTimeout?.(() => {
+      state18.restaQui = "";
+    }, 0);
+  }
+  ensureAlberatura();
+  ripassaLeViste();
+  const corpo = doc.getElementById("ed-body");
+  if (corpo) corpo.scrollTop = 0;
+}
+function avvolgiIlCambioDiScheda() {
+  const nome = "editorSwitch";
+  const originale = root[nome];
+  if (typeof originale !== "function" || originale.__dmAlberaturaVoci) return false;
+  function avvolta(...argomenti) {
+    const resta = clean(state18.restaQui);
+    state18.restaQui = "";
+    const verso2 = clean(argomenti[0]);
+    if (resta && verso2 === resta && schedaAttiva() === resta) return void 0;
+    if (verso2 && schedaAttiva() !== verso2 && state18.vista.scheda !== verso2)
+      state18.vista = { scheda: verso2, chiave: "" };
+    return originale.apply(this, argomenti);
+  }
+  Object.assign(avvolta, originale);
+  avvolta.__dmAlberaturaVoci = true;
+  avvolta.__dmPrevious = originale;
+  root[nome] = avvolta;
+  return true;
 }
 function insegna(dentro2, voce3) {
   let nodo = dentro2.querySelector(
@@ -18940,8 +19104,9 @@ function insegna(dentro2, voce3) {
 function riordinaLeLinguette() {
   const dentro2 = fila();
   if (!dentro2 || state18.riordinando) return false;
+  ensureLeVoci(dentro2);
   const bottoni = new Map(
-    linguette(dentro2).map((nodo) => [clean(nodo.dataset.tab), nodo]).filter(([id]) => id)
+    linguette(dentro2).map((nodo) => [chiaveDi(nodo), nodo]).filter(([id]) => id)
   );
   if (!bottoni.size) return false;
   const gruppi = famiglieConSchede([...bottoni.keys()]);
@@ -19046,7 +19211,7 @@ function ensureTitoloDellaSezione() {
   const corpo = doc?.getElementById?.("ed-body");
   if (!corpo) return false;
   const attiva = schedaAttiva();
-  const bottone = attiva ? doc.querySelector(`.ed-tab[data-tab="${CSS.escape(attiva)}"]`) : null;
+  const bottone = attiva ? doc.querySelector(`.ed-tab.active[data-tab="${CSS.escape(attiva)}"]`) || doc.querySelector(`.ed-tab[data-tab="${CSS.escape(attiva)}"]`) : null;
   const nome = nomeDellaScheda(bottone);
   if (!nome) return false;
   const famiglia = famiglieConSchede([attiva]).find((voce3) => voce3.schede.includes(attiva));
@@ -19076,6 +19241,7 @@ function partiDallaPlancia() {
 }
 function ensureAlberatura() {
   const fatto2 = riordinaLeLinguette();
+  applicaLeViste();
   ilFiltroSegueLaScheda();
   applicaIlFiltro();
   ensureFila();
@@ -19155,6 +19321,11 @@ function installStili() {
        il Config si apre con «Tutte» acceso, cioe' vedendo tutto, e il filtro
        si accende toccando una famiglia. */
     .ed-tab.${NASCOSTA},.${INSEGNA}.${NASCOSTA}{display:none!important}
+    /* I pezzi della scheda che sono di un'altra voce del menu: ci sono, e non
+       si vedono finche' non si sceglie la loro. Con la finestra davanti:
+       piu' di un blocco si scrive addosso il suo display con la stessa forza,
+       e a parita' vincerebbe chi arriva dopo. */
+    #editor-modal #ed-body>[${VISTA_FUORI}]{display:none!important}
     /* L'insegna sta nella fila delle linguette e non è una linguetta: non si
        preme, non si sceglie, dice soltanto dove comincia una famiglia. */
     .${INSEGNA}{
@@ -19262,18 +19433,25 @@ function installAlberatura() {
   state18.installed = true;
   installStili();
   doc.addEventListener("click", onClick4);
+  doc.addEventListener("click", onVoce, true);
+  root.dmMostraLaVoceDi = mostraLaVoceDi;
   const giro = () => {
     ensureAlberatura();
     root.setTimeout?.(ensureAlberatura, 0);
+    ripassaLeViste();
   };
   onEditorRedraw("__dmAlberatura", () => root.queueMicrotask?.(giro));
   avvolgiLApertura();
+  avvolgiIlCambioDiScheda();
   for (const evento of [
     "dashboardmodern:editor-rendered",
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready"
   ])
-    root.addEventListener?.(evento, () => root.queueMicrotask?.(giro));
+    root.addEventListener?.(evento, () => {
+      avvolgiIlCambioDiScheda();
+      root.queueMicrotask?.(giro);
+    });
   giro();
   return true;
 }

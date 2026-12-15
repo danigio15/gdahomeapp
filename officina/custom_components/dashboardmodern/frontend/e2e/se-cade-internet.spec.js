@@ -97,8 +97,11 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
   await avvia(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita?.());
   await page.waitForTimeout(600);
+  /* «Se cade internet» ha la sua voce nel menu, sotto il Mini PC. */
   await page.evaluate(() =>
-    document.querySelector('#editor-modal .ed-tab[data-tab="sez6"]')?.click(),
+    document
+      .querySelector('#editor-modal .ed-tab[data-tab="sez6"][data-dm-vista="internet"]')
+      ?.click(),
   );
 
   const scheda = page.locator("#dm-internet-caduto");

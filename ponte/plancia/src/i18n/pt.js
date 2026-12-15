@@ -8793,7 +8793,6 @@ export default Object.freeze({
   "1 restart": "1 reinício",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Após ${attesa} min sem internet, a casa desliga e liga a rede, e volta a ligar o modem até que ele esteja ligado.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Escolha a tomada do modem: sem ela, a casa não consegue reiniciar a rede.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Primeiro escolha acima o parâmetro “Internet”: ele informa à casa quando a internet caiu. Um sensor binário da integração Ping funciona melhor.",
   "If internet drops": "Se a internet cair",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "A internet não voltou: o modem continua ligado, nova tentativa ${quando}.",
   "Internet down for": "Internet fora há",
@@ -8813,7 +8812,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Tomadas (switch.…) desligadas e ligadas com o modem, e botões (button.…) que são pressionados: roteador, repetidores, NAS. Não adicione a tomada do Mini PC: é ela que liga tudo de novo.",
   "restart ${n} of ${di}": "reinício ${n} de ${di}",
   "Restart the network when internet drops": "Reiniciar a rede quando a internet cair",
-  "the “Internet” parameter above.": "o parâmetro “Internet” acima.",
   "The modem is not back on yet: the home keeps telling it.": "O modem ainda não ligou: a casa continua insistindo.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "A tomada inteligente que alimenta o modem principal. O ideal é uma tomada Zigbee ou com religamento automático: uma tomada Wi-Fi pode não ouvir o comando de ligar enquanto o modem está desligado.",
   "today at ${alle}": "hoje às ${alle}",
@@ -8937,4 +8935,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "Para armar excluindo as zonas abertas é preciso reiniciar o Home Assistant: a integração da central foi atualizada e carrega no próximo arranque.",
   "Wrong code.": "Código errado.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Escolhe primeiro o parâmetro «Internet» em «Monitorização do servidor», na entrada Mini PC do menu lateral: é ele que diz à casa quando a internet falha. O melhor é um sensor binário da integração Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "o parâmetro «Internet» de «Monitorização do servidor», na entrada Mini PC.",
 });

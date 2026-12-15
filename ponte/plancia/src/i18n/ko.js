@@ -8730,7 +8730,6 @@ export default Object.freeze({
   "1 restart": "재시작 1회",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "인터넷이 ${attesa}분 동안 끊기면 홈이 네트워크를 껐다 켜고, 모뎀이 켜질 때까지 다시 켭니다.",
   "Choose the modem plug: without it, the home cannot restart the network.": "모뎀 플러그를 선택하세요: 없으면 홈이 네트워크를 재시작할 수 없습니다.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "먼저 위의 “인터넷” 매개변수를 선택하세요: 인터넷이 끊긴 때를 홈에 알려 줍니다. Ping 통합의 바이너리 센서가 가장 좋습니다.",
   "If internet drops": "인터넷이 끊기면",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "인터넷이 돌아오지 않았습니다: 모뎀은 켜 둔 채로, ${quando}에 다시 시도합니다.",
   "Internet down for": "인터넷 끊김 시간",
@@ -8750,7 +8749,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "모뎀과 함께 껐다 켜는 플러그(switch.…)와 누르는 버튼(button.…): 라우터, 익스텐더, NAS. Mini PC의 플러그는 추가하지 마세요: 모든 것을 다시 켜는 것이 바로 그 플러그입니다.",
   "restart ${n} of ${di}": "재시작 ${n}/${di}",
   "Restart the network when internet drops": "인터넷이 끊기면 네트워크 재시작",
-  "the “Internet” parameter above.": "위의 “인터넷” 매개변수.",
   "The modem is not back on yet: the home keeps telling it.": "모뎀이 아직 켜지지 않았습니다: 홈이 계속 켜기 명령을 보내고 있습니다.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "메인 모뎀에 전원을 공급하는 스마트 플러그입니다. Zigbee 플러그나 자동 전원 켜짐 기능이 있는 플러그가 가장 좋습니다: Wi-Fi 플러그는 모뎀이 꺼져 있는 동안 전원 켜기 명령을 받지 못할 수 있습니다.",
   "today at ${alle}": "오늘 ${alle}",
@@ -8870,4 +8868,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "열린 구역을 제외하고 경비를 설정하려면 Home Assistant를 다시 시작해야 합니다. 패널 통합이 업데이트되었으며 다음 시작 때 로드됩니다.",
   "Wrong code.": "코드가 틀렸습니다.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "먼저 사이드 메뉴의 미니 PC 항목에서 “서버 모니터링” 아래의 “인터넷” 매개변수를 선택하세요. 인터넷이 끊겼을 때 집에 알려주는 값입니다. Ping 통합의 이진 센서가 가장 좋습니다.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "미니 PC 항목의 “서버 모니터링” 아래에 있는 “인터넷” 매개변수.",
 });

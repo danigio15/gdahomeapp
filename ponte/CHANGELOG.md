@@ -42,6 +42,14 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   telecamere apriva la Sicurezza sulla linguetta «Centrale antifurto», vuota,
   con le telecamere dietro l'altra. Le linguette adesso ci sono solo quando le
   cose sono due: senza centrale si vedono subito le telecamere.
+- **Il Config è più ordinato: Sicurezza e Mini PC divisi in voci.** Sotto
+  «Sicurezza» c'era tutto in fila, centrale e telecamere insieme, e sotto «Mini
+  PC» il server, le macchine e «Se cade internet». Adesso nel menu a lato ci
+  sono voci separate: «Centrale antifurto» e «Telecamere» per la Sicurezza;
+  «MiniPC», «Macchine e container» e «Se cade internet» per il Mini PC. Ogni
+  voce mostra solo le sue cose. Passando da una voce all'altra quello che hai
+  scritto resta, e il «Salva» in fondo salva tutta la scheda come prima. La
+  ricerca e la guida aprono da sole la voce giusta.
 
 ## 2.0.12
 

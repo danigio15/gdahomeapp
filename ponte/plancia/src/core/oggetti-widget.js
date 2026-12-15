@@ -419,6 +419,24 @@ const OGGETTI = Object.freeze({
     <path d="M7.7 24.3 24.3 7.7" stroke="#fff" stroke-opacity=".92" stroke-width="4.4" stroke-linecap="round"/>
     <path d="M7.7 24.3 24.3 7.7" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>`,
 
+  /* «Se cade internet»: il mondo, e sotto la scatola del modem con le sue
+   * spie. Non il segnale sbarrato — quello e' di chi non risponde — ma la
+   * cosa che si guarda: la casa attaccata alla rete. */
+  internet: `<defs>
+      <linearGradient id="dmoNetG" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7dd3fc"/><stop offset=".55" stop-color="#0ea5e9"/>
+        <stop offset="1" stop-color="#0369a1"/></linearGradient>
+      <linearGradient id="dmoNetM" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1f5f9"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs>
+    ${OMBRA(16, 28.2, 8.6)}
+    <circle cx="16" cy="12.4" r="8.6" fill="url(#dmoNetG)"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".82" stroke-width="1.3" stroke-linecap="round">
+      <ellipse cx="16" cy="12.4" rx="3.6" ry="8.6"/>
+      <path d="M7.6 12.4h16.8"/><path d="M9.2 8h13.6"/><path d="M9.2 16.8h13.6"/></g>
+    <rect x="6.2" y="20.4" width="19.6" height="6.4" rx="2.4" fill="url(#dmoNetM)"/>
+    <g fill="#22c55e"><circle cx="10" cy="23.6" r="1.1"/><circle cx="13.4" cy="23.6" r="1.1"/></g>
+    <rect x="17.4" y="22.6" width="6" height="2" rx="1" fill="#475569"/>`,
+
   /* La raccolta differenziata (#293): il bidone verde col coperchio e il
    * simbolo del riciclo sul fianco. Verde perche' e' il colore che sta sui
    * bidoni, non quello del semaforo. */

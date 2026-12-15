@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-CZ3SJ3UO.js";
+} from "../../chunk-CB7RXWZR.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-7FTEOVLW.js";
+} from "../../chunk-MA3LI6H5.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -565,7 +565,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EKYF4NET.js";
+} from "../../chunk-FEBRG43G.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -721,7 +721,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-XWJKBFDW.js";
+} from "../../chunk-3TJ3UNZ7.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -809,10 +809,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-2SL4QD7G.js";
+} from "../../chunk-JLED273F.js";
 import {
   pivotKey
-} from "../../chunk-BS3BDPZX.js";
+} from "../../chunk-GTKN5PZU.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -71416,6 +71416,10 @@ function accendiLaCasella(id) {
   const campo7 = laCasellaInPagina(id);
   const riga3 = campo7?.closest?.(".ed-slot") || campo7;
   if (!riga3) return;
+  try {
+    root.dmMostraLaVoceDi?.(riga3);
+  } catch (_errore) {
+  }
   riga3.scrollIntoView?.({ block: "center", behavior: "smooth" });
   riga3.classList?.add?.(`${BARRA}-accesa`);
   root.setTimeout?.(() => riga3.classList?.remove?.(`${BARRA}-accesa`), 2400);
@@ -74130,6 +74134,7 @@ function trovaIlCampo(corpo6, parole5) {
   if (!corpo6 || !parole5?.length) return null;
   for (const parola2 of parole5) {
     let migliore = null;
+    let altrove = null;
     let area2 = Infinity;
     for (const uno3 of corpo6.querySelectorAll("*")) {
       if (uno3.closest?.(`.${FOGLIO}`)) continue;
@@ -74140,7 +74145,10 @@ function trovaIlCampo(corpo6, parole5) {
         nascosto.open = true;
       const r = uno3.getBoundingClientRect?.();
       const quanto = r ? Math.max(1, r.width * r.height) : Infinity;
-      if (!r || r.width === 0 && r.height === 0) continue;
+      if (!r || r.width === 0 && r.height === 0) {
+        if (!altrove && uno3.closest?.("[data-dm-vista-fuori]")) altrove = uno3;
+        continue;
+      }
       if (quanto < area2) {
         area2 = quanto;
         migliore = uno3;
@@ -74149,6 +74157,14 @@ function trovaIlCampo(corpo6, parole5) {
     if (migliore) {
       const riga3 = migliore.closest?.("button, label, summary, .ed-slot, .dm-entity-picker, .ed-row, .ed-field");
       return riga3 && riga3 !== corpo6 ? riga3 : migliore;
+    }
+    if (altrove) {
+      let aperta2 = false;
+      try {
+        aperta2 = root.dmMostraLaVoceDi?.(altrove) === true;
+      } catch (_errore) {
+      }
+      if (aperta2) return trovaIlCampo(corpo6, [parola2]);
     }
   }
   return null;
@@ -133520,12 +133536,15 @@ function sensoreMarkup() {
   if (!sensore2)
     return `<p class="dm-ic-avviso">${esc(
       t(
-        "Prima scegli qui sopra il parametro «Internet»: è lui che dice alla casa quando internet manca. Meglio un sensore binario dell'integrazione Ping.",
-        "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best."
+        "Prima scegli il parametro «Internet» in «Monitoraggio server», nella voce del Mini PC qui a lato: è lui che dice alla casa quando internet manca. Meglio un sensore binario dell'integrazione Ping.",
+        "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best."
       )
     )}</p>`;
   return `<p class="dm-ic-sensore">${esc(t("Guarda", "Watches"))} <code>${esc(sensore2)}</code>, ${esc(
-    t("il parametro «Internet» qui sopra.", "the “Internet” parameter above.")
+    t(
+      "il parametro «Internet» di «Monitoraggio server», nella voce del Mini PC.",
+      "the “Internet” parameter under “Server monitoring”, in the Mini PC entry."
+    )
   )}</p>`;
 }
 function schedaMarkup14(impostazioni) {

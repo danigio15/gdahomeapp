@@ -8794,7 +8794,6 @@ export default Object.freeze({
   "1 restart": "1 herstart",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Na ${attesa} min zonder internet zet het huis het netwerk uit en aan, en zet het de modem weer aan tot die aan is.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Kies de stekker van de modem: zonder die kan het huis het netwerk niet herstarten.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Kies eerst hierboven de parameter “Internet”: die vertelt het huis wanneer internet weg is. Een binaire sensor van de Ping-integratie werkt het best.",
   "If internet drops": "Als internet wegvalt",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Internet is niet teruggekomen: de modem blijft aan, nieuwe poging ${quando}.",
   "Internet down for": "Internet weg gedurende",
@@ -8814,7 +8813,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Stekkers (switch.…) die met de modem uit en aan gaan, en knoppen (button.…) die worden ingedrukt: router, extenders, NAS. Voeg de stekker van de Mini PC niet toe: die zet alles weer aan.",
   "restart ${n} of ${di}": "herstart ${n} van ${di}",
   "Restart the network when internet drops": "Netwerk herstarten als internet wegvalt",
-  "the “Internet” parameter above.": "de parameter “Internet” hierboven.",
   "The modem is not back on yet: the home keeps telling it.": "De modem is nog niet weer aan: het huis blijft het commando sturen.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "De slimme stekker die de hoofdmodem van stroom voorziet. Een Zigbee-stekker of een met automatisch inschakelen werkt het best: een Wi-Fi-stekker hoort het aan-commando misschien niet zolang de modem uit is.",
   "today at ${alle}": "vandaag om ${alle}",
@@ -8938,4 +8936,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "Om in te schakelen met overbrugde open zones moet Home Assistant opnieuw worden gestart: de integratie van de centrale is bijgewerkt en laadt bij de volgende start.",
   "Wrong code.": "Verkeerde code.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Kies eerst de parameter „Internet” onder „Serverbewaking”, in het item Mini-pc van het zijmenu: die vertelt het huis wanneer internet wegvalt. Een binaire sensor van de Ping-integratie werkt het best.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "de parameter „Internet” onder „Serverbewaking”, in het item Mini-pc.",
 });

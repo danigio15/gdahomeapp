@@ -41,12 +41,10 @@ test("sotto le telecamere ci sono i rilevamenti, le riservate e l'interruttore",
     localStorage.setItem("cd_people", JSON.stringify([{ name: "Anna", entity: "person.anna" }])),
   );
   await page.evaluate(() => window.apriConfigEntita());
-  await page.evaluate(() => {
-    const tab = [...document.querySelectorAll(".ed-tab")].find((voce) =>
-      /sicurezza|security/i.test(voce.textContent || ""),
-    );
-    tab?.click();
-  });
+  /* Le telecamere hanno la loro voce nel menu, sotto la Sicurezza. */
+  await page.evaluate(() =>
+    document.querySelector('.ed-tab[data-tab="sez4"][data-dm-vista="telecamere"]')?.click(),
+  );
 
   const riservate = page.locator("#ed-body #dm-cam-privata");
   await expect(riservate).toBeAttached({ timeout: 15_000 });

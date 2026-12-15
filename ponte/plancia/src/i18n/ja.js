@@ -8761,7 +8761,6 @@ export default Object.freeze({
   "1 restart": "再起動 1 回",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "インターネットが ${attesa} 分つながらないと、ホームがネットワークをオフ・オンし、モデムがオンになるまで電源を入れ直します。",
   "Choose the modem plug: without it, the home cannot restart the network.": "モデムのプラグを選んでください：これがないとホームはネットワークを再起動できません。",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "まず上の「インターネット」パラメーターを選んでください：インターネットが切れたことをホームに知らせます。Ping 統合のバイナリセンサーが最適です。",
   "If internet drops": "インターネットが切れたら",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "インターネットが戻りませんでした：モデムはオンのまま、${quando}に再試行します。",
   "Internet down for": "インターネット切断時間",
@@ -8781,7 +8780,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "モデムと一緒にオフ・オンするプラグ（switch.…）と、押すボタン（button.…）：ルーター、中継器、NAS。Mini PC のプラグは追加しないでください：すべてを再びオンにするのはそのプラグです。",
   "restart ${n} of ${di}": "再起動 ${n}/${di}",
   "Restart the network when internet drops": "インターネットが切れたらネットワークを再起動",
-  "the “Internet” parameter above.": "上の「インターネット」パラメーター。",
   "The modem is not back on yet: the home keeps telling it.": "モデムがまだオンに戻っていません：ホームはオンの指示を送り続けています。",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "メインのモデムに電源を供給するスマートプラグ。Zigbee プラグか自動で電源が入るものが最適です：Wi-Fi プラグは、モデムがオフの間は電源オンの指示を受け取れないことがあります。",
   "today at ${alle}": "今日 ${alle}",
@@ -8901,4 +8899,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "開いているゾーンを除外して警戒をセットするには、Home Assistant の再起動が必要です。警報盤の統合が更新され、次回の起動時に読み込まれます。",
   "Wrong code.": "コードが違います。",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "まず、サイドメニューのミニPCの項目にある「サーバー監視」で「インターネット」パラメーターを選んでください。インターネットが切れたことを家に知らせるのはこの値です。Ping統合のバイナリセンサーが最適です。",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "ミニPCの項目の「サーバー監視」にある「インターネット」パラメーター。",
 });

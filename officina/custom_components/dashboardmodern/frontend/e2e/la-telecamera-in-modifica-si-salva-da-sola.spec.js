@@ -35,12 +35,10 @@ const SEME = {
 
 async function apriLeTelecamere(page) {
   await page.evaluate(() => window.apriConfigEntita());
-  await page.evaluate(() => {
-    const tab = [...document.querySelectorAll(".ed-tab")].find((v) =>
-      /sicurezza|security/i.test(v.textContent || ""),
-    );
-    tab?.click();
-  });
+  /* Le telecamere hanno la loro voce nel menu, sotto la Sicurezza. */
+  await page.evaluate(() =>
+    document.querySelector('.ed-tab[data-tab="sez4"][data-dm-vista="telecamere"]')?.click(),
+  );
   await expect(page.locator("#ed-cam-ent")).toHaveCount(1, { timeout: 15000 });
   await page.evaluate(() => {
     const acc = document.getElementById("ed-cam-ent")?.closest("details.ed-acc");

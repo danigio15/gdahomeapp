@@ -8781,7 +8781,6 @@ export default Object.freeze({
   "1 restart": "1 ponowne uruchomienie",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Po ${attesa} min bez internetu dom wyłącza i włącza sieć, a modem włącza ponownie, aż będzie włączony.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Wybierz gniazdko modemu: bez niego dom nie może zrestartować sieci.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Najpierw wybierz powyżej parametr „Internet”: mówi on domowi, kiedy nie ma internetu. Najlepiej sprawdza się czujnik binarny z integracji Ping.",
   "If internet drops": "Gdy padnie internet",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Internet nie wrócił: modem zostaje włączony, kolejna próba ${quando}.",
   "Internet down for": "Brak internetu przez",
@@ -8801,7 +8800,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Gniazdka (switch.…) wyłączane i włączane razem z modemem oraz przyciski (button.…), które zostaną naciśnięte: router, wzmacniacze, NAS. Nie dodawaj gniazdka Mini PC: to ono włącza wszystko z powrotem.",
   "restart ${n} of ${di}": "restart ${n} z ${di}",
   "Restart the network when internet drops": "Restartuj sieć, gdy padnie internet",
-  "the “Internet” parameter above.": "parametr „Internet” powyżej.",
   "The modem is not back on yet: the home keeps telling it.": "Modem jeszcze się nie włączył: dom ponawia polecenie.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "Inteligentne gniazdko zasilające główny modem. Najlepsze jest gniazdko Zigbee lub z automatycznym włączaniem: gniazdko Wi-Fi może nie usłyszeć polecenia włączenia, gdy modem jest wyłączony.",
   "today at ${alle}": "dziś o ${alle}",
@@ -8925,4 +8923,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "Aby uzbroić z pominięciem otwartych stref, trzeba ponownie uruchomić Home Assistant: integracja centrali została zaktualizowana i wczyta się przy następnym starcie.",
   "Wrong code.": "Błędny kod.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Najpierw wybierz parametr „Internet” w „Monitorowaniu serwera”, w pozycji Mini PC w menu bocznym: to on mówi domowi, kiedy nie ma internetu. Najlepiej sprawdza się czujnik binarny integracji Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "parametr „Internet” z „Monitorowania serwera”, w pozycji Mini PC.",
 });

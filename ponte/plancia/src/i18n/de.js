@@ -8822,7 +8822,6 @@ export default Object.freeze({
   "1 restart": "1 Neustart",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Nach ${attesa} Min. ohne Internet schaltet das Haus das Netzwerk aus und wieder ein und schaltet das Modem wieder ein, bis es an ist.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Wähle die Modem-Steckdose: Ohne sie kann das Haus das Netzwerk nicht neu starten.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Wähle zuerst oben den Parameter „Internet“: Er sagt dem Haus, wann das Internet weg ist. Am besten eignet sich ein Binärsensor der Ping-Integration.",
   "If internet drops": "Wenn das Internet ausfällt",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Das Internet ist nicht zurückgekommen: Das Modem bleibt an, neuer Versuch ${quando}.",
   "Internet down for": "Internet weg seit",
@@ -8842,7 +8841,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Steckdosen (switch.…), die mit dem Modem aus- und eingeschaltet werden, und Tasten (button.…), die gedrückt werden: Router, Repeater, NAS. Füge nicht die Steckdose des Mini PC hinzu: Sie schaltet alles wieder ein.",
   "restart ${n} of ${di}": "Neustart ${n} von ${di}",
   "Restart the network when internet drops": "Netzwerk neu starten, wenn das Internet ausfällt",
-  "the “Internet” parameter above.": "den Parameter „Internet“ oben.",
   "The modem is not back on yet: the home keeps telling it.": "Das Modem ist noch nicht wieder an: Das Haus schickt den Befehl weiter.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "Die smarte Steckdose, die das Hauptmodem mit Strom versorgt. Am besten eine Zigbee-Steckdose oder eine mit automatischem Einschalten: Eine Wi-Fi-Steckdose hört den Einschaltbefehl eventuell nicht, solange das Modem aus ist.",
   "today at ${alle}": "heute um ${alle}",
@@ -8967,4 +8965,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "Um mit ausgeschlossenen offenen Zonen scharf zu schalten, muss Home Assistant neu gestartet werden: Die Integration der Zentrale wurde aktualisiert und lädt beim nächsten Start.",
   "Wrong code.": "Falscher Code.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Wähle zuerst den Parameter „Internet“ unter „Server-Überwachung“, im Eintrag Mini-PC des Seitenmenüs: Er sagt dem Haus, wann das Internet weg ist. Am besten eignet sich ein Binärsensor der Ping-Integration.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "den Parameter „Internet“ unter „Server-Überwachung“, im Eintrag Mini-PC.",
 });

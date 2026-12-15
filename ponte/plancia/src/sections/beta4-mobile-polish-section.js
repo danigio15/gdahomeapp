@@ -104,6 +104,12 @@ const OGGETTO_DELLA_SCHEDA = Object.freeze({
   muro: "widget",
   runtime: "runtime",
   telecamere: "telecamere",
+  /* Le voci dentro la Sicurezza e il Mini PC (`VISTE`, nell'alberatura): la
+   * telecamera, le macchine virtuali, e il mondo con la presa per «Se cade
+   * internet». */
+  "sez4-telecamere": "telecamere",
+  "sez6-macchine": "macchine",
+  "sez6-internet": "internet",
   /* Le sezioni che si fa l'utente (#262): questa colonna vuole un disegno per
    * ogni voce, e la prova che lo sorveglia falliva sull'unica senza. */
   mie: "mie",
@@ -236,7 +242,10 @@ function brandLogo(brand) {
 
 function syncConfigTabIcons() {
   doc?.querySelectorAll?.(".ed-tab[data-tab]").forEach((button) => {
-    const tab = clean(button.dataset.tab);
+    /* Una voce dentro una scheda (`data-dm-vista`) porta il `data-tab` della
+     * scheda ma e' un'altra riga della colonna, col suo disegno. */
+    const voce = clean(button.dataset.dmVista);
+    const tab = voce ? `${clean(button.dataset.tab)}-${voce}` : clean(button.dataset.tab);
     /* Chi non e' in tabella tiene il simbolo che si scrive da solo.
      *
      * Prima si usciva subito, e quella linguetta non veniva divisa in simbolo

@@ -8780,7 +8780,6 @@ export default Object.freeze({
   "1 restart": "1 перезапуск",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "После ${attesa} мин без интернета дом выключает и включает сеть и снова включает модем, пока он не включится.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Выберите розетку модема: без неё дом не сможет перезапустить сеть.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Сначала выберите выше параметр «Интернет»: он сообщает дому, когда интернета нет. Лучше всего подходит бинарный датчик интеграции Ping.",
   "If internet drops": "Если пропал интернет",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Интернет не вернулся: модем остаётся включённым, новая попытка ${quando}.",
   "Internet down for": "Нет интернета в течение",
@@ -8800,7 +8799,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Розетки (switch.…), которые выключаются и включаются вместе с модемом, и кнопки (button.…), которые нажимаются: роутер, репитеры, NAS. Не добавляйте розетку Mini PC: именно она снова всё включает.",
   "restart ${n} of ${di}": "перезапуск ${n} из ${di}",
   "Restart the network when internet drops": "Перезапускать сеть при пропаже интернета",
-  "the “Internet” parameter above.": "параметром «Интернет» выше.",
   "The modem is not back on yet: the home keeps telling it.": "Модем ещё не включился: дом продолжает отправлять команду.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "Умная розетка, питающая основной модем. Лучше всего розетка Zigbee или с автоматическим включением: розетка Wi-Fi может не услышать команду включения, пока модем выключен.",
   "today at ${alle}": "сегодня в ${alle}",
@@ -8924,4 +8922,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "Чтобы поставить на охрану с исключением открытых зон, нужно перезапустить Home Assistant: интеграция панели обновлена и загрузится при следующем запуске.",
   "Wrong code.": "Неверный код.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Сначала выберите параметр «Интернет» в разделе «Мониторинг сервера», в пункте Мини-ПК бокового меню: он сообщает дому, когда интернета нет. Лучше всего подходит бинарный датчик интеграции Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "параметр «Интернет» из «Мониторинга сервера», в пункте Мини-ПК.",
 });

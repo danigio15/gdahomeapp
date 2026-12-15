@@ -95,25 +95,30 @@ async function boot(page, testInfo, sections) {
 
 test("every entity row says which field it fills", async ({ page }, testInfo) => {
   await boot(page, testInfo);
-  for (const tab of ["pool", "irr", "tapp", "sez4", "luci"]) {
-    const rows = await page.evaluate(async (name) => {
+  /* A tab can be split into entries of the side menu: each entry is checked
+   * on its own, with the rows it actually shows. */
+  for (const tab of ["pool", "irr", "tapp", "sez4", "sez4:telecamere", "luci"]) {
+    const rows = await page.evaluate(async (voce) => {
+      const [name, vista] = voce.split(":");
       if (!document.getElementById("editor-modal")?.classList.contains("show"))
         window.apriConfigEntita();
       window.editorSwitch(name);
+      if (vista)
+        document.querySelector(`.ed-tab[data-tab="${name}"][data-dm-vista="${vista}"]`)?.click();
       await new Promise((resolve) => setTimeout(resolve, 1500));
-      return [...document.querySelectorAll('#ed-body input[data-entity-input="true"]')].map(
-        (input) => {
+      return [...document.querySelectorAll('#ed-body input[data-entity-input="true"]')]
+        .filter((input) => !input.closest("[data-dm-vista-fuori]"))
+        .map((input) => {
           const host = input.closest('[data-dm-entity-chip="true"]') || input.parentElement;
           const own = host?.querySelector(".dm-chip-caption")?.textContent?.trim();
           // A slot's own label is sometimes a renameable input rather than text.
           const slotLabel = input
             .closest(".ed-slot,[data-entity-field]")
-            ?.querySelector(".ed-slot-lbl,.dm-entity-label");
+            ?.querySelector(".ed-slot-lbl,.dm-entity-label,.dm-tsic-lbl");
           const inherited =
             slotLabel?.querySelector("input")?.value?.trim() || slotLabel?.textContent?.trim();
           return own || inherited || "";
-        },
-      );
+        });
     }, tab);
     expect(rows.length, `tab ${tab} has entity rows`).toBeGreaterThan(0);
     expect(

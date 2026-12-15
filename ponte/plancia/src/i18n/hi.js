@@ -8743,7 +8743,6 @@ export default Object.freeze({
   "1 restart": "1 रीस्टार्ट",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "${attesa} मिनट इंटरनेट न रहने पर घर नेटवर्क को बंद करके चालू करता है, और मॉडेम को तब तक दोबारा चालू करता है जब तक वह चालू न हो जाए।",
   "Choose the modem plug: without it, the home cannot restart the network.": "मॉडेम का प्लग चुनें: इसके बिना घर नेटवर्क रीस्टार्ट नहीं कर सकता।",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "पहले ऊपर “इंटरनेट” पैरामीटर चुनें: यह घर को बताता है कि इंटरनेट कब बंद है। Ping इंटीग्रेशन का बाइनरी सेंसर सबसे अच्छा रहता है।",
   "If internet drops": "अगर इंटरनेट चला जाए",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "इंटरनेट वापस नहीं आया: मॉडेम चालू रहेगा, अगली कोशिश ${quando}।",
   "Internet down for": "इंटरनेट बंद रहने का समय",
@@ -8763,7 +8762,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "प्लग (switch.…) जो मॉडेम के साथ बंद और चालू होते हैं, और बटन (button.…) जो दबाए जाते हैं: राउटर, एक्सटेंडर, NAS। Mini PC का प्लग न जोड़ें: वही सब कुछ फिर से चालू करता है।",
   "restart ${n} of ${di}": "रीस्टार्ट ${n}/${di}",
   "Restart the network when internet drops": "इंटरनेट जाने पर नेटवर्क रीस्टार्ट करें",
-  "the “Internet” parameter above.": "ऊपर वाला “इंटरनेट” पैरामीटर।",
   "The modem is not back on yet: the home keeps telling it.": "मॉडेम अभी चालू नहीं हुआ: घर उसे कमांड भेजता रहता है।",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "वह स्मार्ट प्लग जो मुख्य मॉडेम को बिजली देता है। Zigbee प्लग या अपने-आप चालू होने वाला प्लग सबसे अच्छा है: Wi-Fi प्लग मॉडेम बंद होने पर चालू करने की कमांड शायद न सुन पाए।",
   "today at ${alle}": "आज ${alle} बजे",
@@ -8887,4 +8885,8 @@ export default Object.freeze({
   "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
     "खुले ज़ोन छोड़कर आर्म करने के लिए Home Assistant को रीस्टार्ट करना होगा: पैनल का इंटीग्रेशन अपडेट हुआ है और अगली शुरुआत पर लोड होगा।",
   "Wrong code.": "गलत कोड।",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "पहले साइड मेनू की मिनी पीसी प्रविष्टि में, “सर्वर निगरानी” के अंतर्गत “इंटरनेट” पैरामीटर चुनें: वही घर को बताता है कि इंटरनेट कब बंद है। Ping इंटीग्रेशन का बाइनरी सेंसर सबसे अच्छा रहता है।",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "मिनी पीसी प्रविष्टि में, “सर्वर निगरानी” के अंतर्गत “इंटरनेट” पैरामीटर।",
 });
