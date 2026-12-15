@@ -177,7 +177,13 @@ export class StoricoDelClima {
       risolvi,
       attributiDi: (id) => this.stati(id)?.attributes || null,
     });
-    const generatori = caldaieDallaConfigurazione(valori, { risolvi });
+    /* Le caldaie come le vede il report: anche quella dell'elenco libero
+     * dello Stato termico, e quella storica se in casa c'e' davvero. */
+    const generatori = caldaieDallaConfigurazione(valori, {
+      risolvi,
+      cE: (id) => Boolean(this.stati(id)),
+      semina: unita.length > 0,
+    });
     return { unita, generatori };
   }
 
@@ -212,9 +218,27 @@ export class StoricoDelClima {
   }
 
   /** I giorni chiusi degli ultimi trenta che non sono ancora nell'archivio,
-   * o che ci sono col conto di prima (`CONTO_DEL_RIASSUNTO`): quelli si
-   * rifanno, `rifai` vero. */
-  giorniDaRiassumere() {
+   * o che ci sono col conto di prima (`CONTO_DEL_RIASSUNTO`), o a cui manca
+   * una caldaia di adesso che nessuno ha ancora chiesto alla storia (`gc`):
+   * quelli si rifanno, `rifai` vero.
+   *
+   * `caldaie` sono le entita' delle caldaie di adesso; senza, si leggono
+   * dalla configurazione. */
+  giorniDaRiassumere(caldaie = null) {
+    let entita = caldaie;
+    if (!Array.isArray(entita)) {
+      try {
+        entita = this.impianto().generatori.map((g) => g.entity);
+      } catch (_errore) {
+        entita = [];
+      }
+    }
+    const mancaUnaCaldaia = (gia) => {
+      const caldo = gia?.caldo;
+      if (!caldo || typeof caldo !== "object") return false;
+      const chieste = new Set(Array.isArray(caldo.gc) ? caldo.gc : []);
+      return entita.some((una) => !caldo.generatori?.[una] && !chieste.has(una));
+    };
     const oggi = new Date(this.adesso());
     const fuori = [];
     for (let indietro = GIORNI_DA_RECUPERARE; indietro >= 1; indietro -= 1) {
@@ -231,7 +255,7 @@ export class StoricoDelClima {
       const chiave = chiaveDelGiorno(inizio);
       if (this._vuoti.has(chiave)) continue;
       const gia = this.giorni[chiave];
-      if (gia && contoDelGiorno(gia) >= CONTO_DEL_RIASSUNTO) continue;
+      if (gia && contoDelGiorno(gia) >= CONTO_DEL_RIASSUNTO && !mancaUnaCaldaia(gia)) continue;
       fuori.push({ chiave, inizio, fine, chiuso: true, rifai: Boolean(gia) });
     }
     return fuori;
@@ -244,9 +268,10 @@ export class StoricoDelClima {
     if (this._inCorso || !this.casa?.chiedi) return null;
     this._inCorso = true;
     try {
-      const giorni = this.giorniDaRiassumere();
-      if (!giorni.length) return { scritti: 0 };
       const { unita: scritte, generatori } = this.impianto();
+      const caldaie = generatori.map((g) => g.entity);
+      const giorni = this.giorniDaRiassumere(caldaie);
+      if (!giorni.length) return { scritti: 0 };
       const unita = await this.conIlConsumo(scritte);
       const entita = [
         ...new Set([
@@ -307,6 +332,10 @@ export class StoricoDelClima {
           this.giorni[giorno.chiave] = giorno.rifai
             ? { ...(this.giorni[giorno.chiave] || {}), ...riassunti }
             : riassunti;
+          /* Le caldaie che a questo giorno si sono chieste: una che quel
+           * giorno non ha detto niente non si richiede a ogni ora. */
+          const caldo = this.giorni[giorno.chiave].caldo;
+          if (caldo && caldaie.length) caldo.gc = caldaie;
           scritti += 1;
         }
       }

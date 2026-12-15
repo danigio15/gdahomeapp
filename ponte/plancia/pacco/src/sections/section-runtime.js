@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-CB7RXWZR.js";
+} from "../../chunk-U36CB7DQ.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-MA3LI6H5.js";
+} from "../../chunk-KZLRPPND.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -565,7 +565,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-FEBRG43G.js";
+} from "../../chunk-J3U2AJI5.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -721,7 +721,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-3TJ3UNZ7.js";
+} from "../../chunk-TG6NSUON.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -809,7 +809,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-JLED273F.js";
+} from "../../chunk-DOPXI46E.js";
 import {
   pivotKey
 } from "../../chunk-GTKN5PZU.js";
@@ -88279,6 +88279,27 @@ function riassuntoDelGiorno({
     }
   };
 }
+var QUOTA_DEL_GIORNO_INTERO = 0.9;
+function conLeCaldaieDellaStoria(record2, { generatori = [], storie = {}, giorno: giorno2, adesso: adesso3 = Date.now() } = {}) {
+  if (!record2 || !giorno2) return record2;
+  const mancano = (generatori || []).filter((g) => !record2.generatori?.[pulito48(g.entity)]);
+  if (!mancano.length) return record2;
+  const dalla = riassuntoDelGiorno({
+    impianto: "caldo",
+    unita: [],
+    storie,
+    generatori: mancano,
+    giorno: giorno2,
+    adesso: adesso3
+  });
+  if (!dalla) return record2;
+  const intero2 = minuti(giorno2.fine - giorno2.inizio) * QUOTA_DEL_GIORNO_INTERO;
+  const nuove = Object.fromEntries(
+    Object.entries(dalla.generatori).filter(([, caldaia]) => caldaia.n >= intero2)
+  );
+  if (!Object.keys(nuove).length) return record2;
+  return { ...record2, generatori: { ...record2.generatori || {}, ...nuove } };
+}
 var UNITA_DELLE_STATISTICHE = Object.freeze({ power: "W", energy: "kWh" });
 function domandaStatisticheDelClima(ids, da, a) {
   return {
@@ -89334,6 +89355,28 @@ async function giorniDelReport({ impianto, unita: unita3, generatori, periodo })
   }
   let errori = 0;
   let domande = 0;
+  const senzaCaldaia = generatori.length ? giorni.filter(
+    (g) => g.record && g.chiuso && generatori.some((gen) => !g.record.generatori?.[gen.entity])
+  ) : [];
+  if (senzaCaldaia.length) {
+    const tratto = {
+      ...periodo,
+      inizio: senzaCaldaia[0].inizio,
+      fine: senzaCaldaia.at(-1).fine,
+      inCorso: false
+    };
+    const storie = {};
+    await Promise.all(
+      generatori.map(async (gen) => {
+        try {
+          storie[gen.entity] = await storiaDi(gen.entity, tratto);
+        } catch (_errore) {
+        }
+      })
+    );
+    for (const g of senzaCaldaia)
+      g.record = conLeCaldaieDellaStoria(g.record, { generatori, storie, giorno: g, adesso: adesso3 });
+  }
   const mancanti = giorni.filter((g) => !g.record);
   if (mancanti.length) {
     const delReport = unitaDellImpianto(impianto, unita3);

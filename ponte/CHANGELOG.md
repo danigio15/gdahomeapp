@@ -50,6 +50,16 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   voce mostra solo le sue cose. Passando da una voce all'altra quello che hai
   scritto resta, e il «Salva» in fondo salva tutta la scheda come prima. La
   ricerca e la guida aprono da sole la voce giusta.
+- **Report del clima: la caldaia dei giorni passati.** Nel mese le stanze
+  avevano le loro ore, ma il grafico «Caldaia accesa» era a righe per tutti i
+  giorni passati e contava solo oggi. La casa metteva da parte i giorni
+  guardando solo le caldaie della «Gestione termica»: quella scritta
+  nell'elenco dello «Stato termico», che la pagina mostra, restava fuori.
+  Adesso le guarda tutte e due. I giorni già messi da parte senza la caldaia
+  si rifanno da soli, una volta, finché la storia di Home Assistant li ha
+  ancora (di serie dieci giorni): quelli più vecchi restano «senza dati»,
+  perché nessuno li sa più. E la pagina, se a un giorno manca la caldaia, la
+  chiede lei alla storia.
 
 ## 2.0.12
 

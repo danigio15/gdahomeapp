@@ -47,6 +47,7 @@ import {
   unitaDellImpianto,
 } from "./report-del-clima.js";
 import { canonicalClimateType } from "./device-model.js";
+import { NOME_DI_CALDAIA, VOCI_TERMICHE_STORICHE, vocePulita } from "./voci-termiche.js";
 import { eUnTermostatoACoppia } from "./i-due-obiettivi-del-clima.js";
 
 const pulito = (valore) => String(valore ?? "").trim();
@@ -176,8 +177,21 @@ export function unitaDallaConfigurazione(
  * statistiche (un binary_sensor non ne ha, una modulazione si'). */
 const CASELLE_CHE_LAVORANO = Object.freeze(["stato", "fiamma", "modulazione", "interruttore"]);
 
-/** Le caldaie dalla configurazione salvata: `{ nome, entity, statistiche }`. */
-export function caldaieDallaConfigurazione(valori = {}, { risolvi = (x) => x } = {}) {
+/**
+ * Le caldaie dalla configurazione salvata: `{ nome, entity, statistiche }`.
+ *
+ * Le fonti sono le due che il report guarda (`caldaieDelReport`): la Gestione
+ * termica (`cd_caldaia`) e l'elenco libero dello Stato termico
+ * (`cd_termico_caldo`), dove una caldaia si riconosce dal nome. Chi non ha
+ * mai scritto l'elenco ha la caldaia storica, se in casa c'e' davvero (`cE`)
+ * e il clima e' configurato (`semina`). Senza la seconda fonte la casa
+ * metteva da parte i giorni senza la caldaia che la pagina poi cercava: il
+ * grafico «Caldaia accesa» restava a righe per tutti i giorni passati.
+ */
+export function caldaieDallaConfigurazione(
+  valori = {},
+  { risolvi = (x) => x, cE = () => false, semina = true } = {},
+) {
   const grezze = leggiJson(valori?.cd_caldaia);
   const righe = Array.isArray(grezze)
     ? grezze
@@ -186,7 +200,7 @@ export function caldaieDallaConfigurazione(valori = {}, { risolvi = (x) => x } =
       : [];
   const vera = (entity) => pulito(risolvi(pulito(entity))) || pulito(entity);
   const viste = new Set();
-  return righe.flatMap((riga) => {
+  const daGestione = righe.flatMap((riga) => {
     const caselle = CASELLE_CHE_LAVORANO.map((campo) => pulito(riga?.[campo]))
       .filter(Boolean)
       .map(vera);
@@ -194,6 +208,20 @@ export function caldaieDallaConfigurazione(valori = {}, { risolvi = (x) => x } =
     viste.add(caselle[0]);
     return [{ nome: pulito(riga?.name), entity: caselle[0], statistiche: [...new Set(caselle)] }];
   });
+  const scritte = leggiJson(valori?.cd_termico_caldo);
+  const libere = Array.isArray(scritte)
+    ? scritte.map(vocePulita).filter(Boolean)
+    : semina
+      ? VOCI_TERMICHE_STORICHE.filter((voce) => voce.diretta && cE(voce.entity))
+      : [];
+  for (const voce of libere) {
+    if (!NOME_DI_CALDAIA.test(voce.name)) continue;
+    const entity = vera(voce.entity);
+    if (!entity || viste.has(entity)) continue;
+    viste.add(entity);
+    daGestione.push({ nome: pulito(voce.name), entity, statistiche: [entity] });
+  }
+  return daGestione;
 }
 
 export { CASELLE_CHE_LAVORANO };
@@ -296,6 +324,45 @@ export function riassuntoDelGiorno({
       o: ore(durataNeiSecchielli(unione, periodo.secchielli)),
     },
   };
+}
+
+/* Quanto di un giorno deve sapere la storia perche' le ore di una caldaia si
+ * possano aggiungere a un giorno dell'archivio: quasi tutto. Una storia che
+ * comincia a meta' giornata (il Recorder l'ha gia' potata) direbbe poche ore
+ * dove non si sa. */
+export const QUOTA_DEL_GIORNO_INTERO = 0.9;
+
+/**
+ * Un giorno dell'archivio a cui manca una caldaia che la pagina conosce, con
+ * le sue ore prese dalla storia quando la storia quel giorno ce l'ha intero.
+ *
+ * Succede a chi ha la caldaia in un posto che la casa non guardava, o l'ha
+ * aggiunta dopo: le stanze di quel giorno ci sono, la caldaia no. Non si
+ * tocca quello che l'archivio dice gia'. Torna lo stesso record se non c'e'
+ * niente da aggiungere.
+ */
+export function conLeCaldaieDellaStoria(
+  record,
+  { generatori = [], storie = {}, giorno, adesso = Date.now() } = {},
+) {
+  if (!record || !giorno) return record;
+  const mancano = (generatori || []).filter((g) => !record.generatori?.[pulito(g.entity)]);
+  if (!mancano.length) return record;
+  const dalla = riassuntoDelGiorno({
+    impianto: "caldo",
+    unita: [],
+    storie,
+    generatori: mancano,
+    giorno,
+    adesso,
+  });
+  if (!dalla) return record;
+  const intero = minuti(giorno.fine - giorno.inizio) * QUOTA_DEL_GIORNO_INTERO;
+  const nuove = Object.fromEntries(
+    Object.entries(dalla.generatori).filter(([, caldaia]) => caldaia.n >= intero),
+  );
+  if (!Object.keys(nuove).length) return record;
+  return { ...record, generatori: { ...(record.generatori || {}), ...nuove } };
 }
 
 /* ── le statistiche a lungo termine ───────────────────────────────────── */

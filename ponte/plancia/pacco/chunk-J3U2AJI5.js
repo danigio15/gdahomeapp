@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-3TJ3UNZ7.js";
+} from "./chunk-TG6NSUON.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-JLED273F.js";
+} from "./chunk-DOPXI46E.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -14607,6 +14607,7 @@ var VOCI_TERMICHE_STORICHE = Object.freeze([
     diretta: false
   })
 ]);
+var NOME_DI_CALDAIA = /calda|boiler|chaudi|kessel|calder|furnace|ketel|kotel/i;
 var pulito5 = (valore) => String(valore ?? "").trim();
 function vocePulita(voce3) {
   const name = pulito5(voce3?.name);
@@ -14687,7 +14688,7 @@ function scriviCaldaiaInHome(si) {
   }
   pillolaDellaCaldaia();
 }
-var REGEX_CALDAIA = /calda|boiler|chaudi|kessel|calder|furnace|ketel|kotel/i;
+var REGEX_CALDAIA = NOME_DI_CALDAIA;
 function vociTermiche2(config, states = {}, overrides = {}, opzioni2 = {}) {
   const semina = opzioni2.semina ?? seminaLeVociStoriche(readClimateUnits());
   return vociTermiche(config, states, overrides, { ...opzioni2, semina });

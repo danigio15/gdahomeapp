@@ -28,6 +28,7 @@ import {
 import { normalizzaCaldaie } from "../core/impianti-termici.js";
 import {
   daQuantoTempo,
+  NOME_DI_CALDAIA,
   seminaLeVociStoriche,
   voceTermicaCommutabile,
   vociTermiche as vociTermicheDelNucleo,
@@ -63,11 +64,9 @@ function scriviCaldaiaInHome(si) {
   pillolaDellaCaldaia();
 }
 
-/* La voce caldaia si riconosce dal nome, in piu' lingue: caldaia/scaldabagno
- * (calda…), boiler, chaudiere, Kessel, caldera, furnace, ketel, kotel. Un
- * ruolo esplicito sulla riga sarebbe piu' pulito, ma cambierebbe la forma di
- * cd_termico_caldo: per ora la rete si allarga. */
-const REGEX_CALDAIA = /calda|boiler|chaudi|kessel|calder|furnace|ketel|kotel/i;
+/* La voce caldaia si riconosce dal nome: la regola sta nel nucleo
+ * (`NOME_DI_CALDAIA`), perche' la usa anche la casa per lo storico. */
+const REGEX_CALDAIA = NOME_DI_CALDAIA;
 
 /* Le voci e la loro semina stanno nel nucleo (`core/voci-termiche.js`): le
  * disegna anche la pagina Clima del pannello a muro, che questa sezione non

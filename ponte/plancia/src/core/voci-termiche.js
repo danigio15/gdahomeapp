@@ -24,6 +24,14 @@ export const VOCI_TERMICHE_STORICHE = Object.freeze([
   }),
 ]);
 
+/* La voce caldaia si riconosce dal nome, in piu' lingue: caldaia/scaldabagno
+ * (calda…), boiler, chaudiere, Kessel, caldera, furnace, ketel, kotel. Un
+ * ruolo esplicito sulla riga sarebbe piu' pulito, ma cambierebbe la forma di
+ * cd_termico_caldo: per ora la rete si allarga. Sta qui perche' la stessa
+ * regola serve alla casa, che la pagina non ce l'ha: lo storico del clima
+ * deve mettere da parte la stessa caldaia che il report poi cerca. */
+export const NOME_DI_CALDAIA = /calda|boiler|chaudi|kessel|calder|furnace|ketel|kotel/i;
+
 const pulito = (valore) => String(valore ?? "").trim();
 
 /** Una voce, ripulita: senza nome o senza un'entita' vera non c'e'. */

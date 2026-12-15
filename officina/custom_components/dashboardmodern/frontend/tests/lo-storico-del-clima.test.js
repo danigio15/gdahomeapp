@@ -17,8 +17,10 @@ import { periodoDelReport, reportDellImpianto } from "../src/core/report-del-cli
 import {
   GIORNI_CONSERVATI,
   GIORNI_CON_LE_ORE,
+  QUOTA_DEL_GIORNO_INTERO,
   caldaieDallaConfigurazione,
   chiaveDelGiorno,
+  conLeCaldaieDellaStoria,
   domandaStatisticheDelClima,
   giorniDelPeriodo,
   giorniFra,
@@ -436,4 +438,113 @@ test("le unita' e le caldaie dalla configurazione salvata, come le vede la pagin
     dm_dashboard_state: JSON.stringify({ sections: { climate: [{ entity: "climate.x", type: "termo" }] } }),
   });
   assert.deepEqual(dalDeposito.map((u) => u.entity), ["climate.x"]);
+});
+
+/* ── la caldaia che la pagina mostra e l'archivio non aveva ───────────── */
+
+/* Dal campo: «non memorizza i dati nei giorni trascorsi». Il mese aveva le
+ * ore delle stanze e il grafico «Caldaia accesa» a righe per tutti i giorni
+ * passati: la casa metteva da parte solo le caldaie della Gestione termica, e
+ * la pagina mostra anche quella dell'elenco dello Stato termico. */
+test("le caldaie della casa sono le stesse del report: anche quella dello Stato termico", () => {
+  const gestione = JSON.stringify([{ name: "Giorno", stato: "binary_sensor.fiamma" }]);
+  const elenco = JSON.stringify([
+    { name: "Caldaia", entity: "dm.caldaia_di_casa", icon: "🔥" },
+    { name: "Pompa del termocamino", entity: "switch.pompa" },
+    /* La stessa della Gestione termica, scritta anche qui: una sola. */
+    { name: "Boiler", entity: "binary_sensor.fiamma" },
+  ]);
+  const risolvi = (rif) => (rif === "dm.caldaia_di_casa" ? "switch.caldaia_vera" : "");
+  assert.deepEqual(
+    caldaieDallaConfigurazione({ cd_caldaia: gestione, cd_termico_caldo: elenco }, { risolvi }),
+    [
+      { nome: "Giorno", entity: "binary_sensor.fiamma", statistiche: ["binary_sensor.fiamma"] },
+      { nome: "Caldaia", entity: "switch.caldaia_vera", statistiche: ["switch.caldaia_vera"] },
+    ],
+  );
+  /* Mai scritto l'elenco: la caldaia storica, se in casa c'e' e il clima e'
+   * configurato. */
+  const storica = [{ nome: "Caldaia", entity: "switch.caldaia", statistiche: ["switch.caldaia"] }];
+  assert.deepEqual(
+    caldaieDallaConfigurazione({}, { cE: (id) => id === "switch.caldaia" }),
+    storica,
+  );
+  assert.deepEqual(caldaieDallaConfigurazione({}, { cE: () => false }), []);
+  assert.deepEqual(caldaieDallaConfigurazione({}, { cE: () => true, semina: false }), []);
+  /* Svuotato apposta resta vuoto. */
+  assert.deepEqual(caldaieDallaConfigurazione({ cd_termico_caldo: "[]" }, { cE: () => true }), []);
+});
+
+test("a un giorno dell'archivio senza la caldaia le ore si aggiungono dalla storia, se il giorno c'e' intero", () => {
+  const inizio = new Date(2026, 9, 12).getTime();
+  const giorno = { chiave: chiaveDelGiorno(inizio), inizio, fine: inizio + GIORNO, chiuso: true };
+  const adesso = inizio + 3 * GIORNO;
+  const generatori = [{ nome: "Caldaia", entity: "switch.caldaia" }];
+  const record = {
+    fonte: "archivio",
+    conto: 2,
+    stanze: { "climate.sala": { r: 120, a: 600, n: 1440 } },
+    generatori: {},
+    stima: { ms: 120, acc: 1, o: null },
+  };
+  const intera = [
+    { t: inizio - H, s: "off", a: {} },
+    { t: inizio + 6 * H, s: "on", a: {} },
+    { t: inizio + 8 * H, s: "off", a: {} },
+  ];
+  const completo = conLeCaldaieDellaStoria(record, {
+    generatori,
+    storie: { "switch.caldaia": intera },
+    giorno,
+    adesso,
+  });
+  assert.equal(completo.generatori["switch.caldaia"].ms, 120);
+  assert.equal(completo.generatori["switch.caldaia"].acc, 1);
+  assert.equal(completo.fonte, "archivio", "il giorno resta dell'archivio");
+  assert.deepEqual(completo.stanze, record.stanze, "le stanze non si toccano");
+  assert.deepEqual(record.generatori, {}, "il record di prima non si cambia");
+
+  /* Col report, quel giorno non e' piu' «senza dati». */
+  const periodo = periodoDelReport("settimana", new Date(inizio), new Date(adesso));
+  const unita = [{ entity: "climate.sala", name: "Sala", zone: "caldo" }];
+  const colonna = (r) =>
+    reportDaiGiorni({
+      impianto: "caldo",
+      unita,
+      generatori,
+      periodo,
+      giorni: giorniCon(periodo, (g) => (g.inizio === inizio ? r : null)),
+    }).secchielli.find((s) => s.inizio === inizio);
+  assert.equal(colonna(completo).noto, true);
+  assert.equal(colonna(completo).ms, 2 * H);
+
+  /* La storia che comincia a meta' giornata (il Recorder l'ha potata) non
+   * basta: poche ore dove non si sa sarebbero peggio delle righe. */
+  assert.ok(QUOTA_DEL_GIORNO_INTERO > 0.5);
+  const tagliata = [{ t: inizio + 14 * H, s: "off", a: {} }];
+  assert.equal(
+    conLeCaldaieDellaStoria(record, {
+      generatori,
+      storie: { "switch.caldaia": tagliata },
+      giorno,
+      adesso,
+    }),
+    record,
+  );
+  /* Senza storia, o con la caldaia che c'e' gia', torna lo stesso record. */
+  assert.equal(conLeCaldaieDellaStoria(record, { generatori, storie: {}, giorno, adesso }), record);
+  const giaDetta = {
+    ...record,
+    generatori: { "switch.caldaia": { ms: 45, acc: 2, o: null, n: 1440 } },
+  };
+  assert.equal(
+    conLeCaldaieDellaStoria(giaDetta, {
+      generatori,
+      storie: { "switch.caldaia": intera },
+      giorno,
+      adesso,
+    }),
+    giaDetta,
+    "quello che l'archivio dice non si riscrive",
+  );
 });

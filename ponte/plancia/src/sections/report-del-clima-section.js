@@ -29,6 +29,7 @@ import { temperatureEntries } from "../core/room-overview.js";
 import {
   CASELLE_CHE_LAVORANO,
   GIORNI_CON_LE_ORE,
+  conLeCaldaieDellaStoria,
   domandaStatisticheDelClima,
   giorniDelPeriodo,
   oreDelleStatistiche,
@@ -788,6 +789,35 @@ async function giorniDelReport({ impianto, unita, generatori, periodo }) {
   }
   let errori = 0;
   let domande = 0;
+
+  /* I giorni dell'archivio a cui manca una caldaia che questa pagina mostra:
+   * una caldaia aggiunta dopo, o scritta dove la casa non guardava. Finche'
+   * la storia quei giorni li ha, le ore si prendono di li'. E' un di piu':
+   * se la storia non risponde il giorno resta com'era, senza errore. */
+  const senzaCaldaia = generatori.length
+    ? giorni.filter(
+        (g) => g.record && g.chiuso && generatori.some((gen) => !g.record.generatori?.[gen.entity]),
+      )
+    : [];
+  if (senzaCaldaia.length) {
+    /* Giorni chiusi: la loro storia non cambia piu', e si puo' ricordare. */
+    const tratto = {
+      ...periodo,
+      inizio: senzaCaldaia[0].inizio,
+      fine: senzaCaldaia.at(-1).fine,
+      inCorso: false,
+    };
+    const storie = {};
+    await Promise.all(
+      generatori.map(async (gen) => {
+        try {
+          storie[gen.entity] = await storiaDi(gen.entity, tratto);
+        } catch (_errore) {}
+      }),
+    );
+    for (const g of senzaCaldaia)
+      g.record = conLeCaldaieDellaStoria(g.record, { generatori, storie, giorno: g, adesso });
+  }
 
   const mancanti = giorni.filter((g) => !g.record);
   if (mancanti.length) {

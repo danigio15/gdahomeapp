@@ -415,3 +415,118 @@ test("il giorno piu' vecchio che la storia ha solo a meta' non si rifa', e non s
   assert.deepEqual(await dopo.battito(), { scritti: 0 });
   assert.equal(casa.domande.length, prima);
 });
+
+/* ── la caldaia che la pagina mostra e la casa non guardava ───────────── */
+
+/* Dal campo: nel report del mese le stanze avevano le loro ore, e il grafico
+ * «Caldaia accesa» era a righe per tutti i giorni passati — «non memorizza i
+ * dati nei giorni trascorsi». La casa leggeva le caldaie solo dalla Gestione
+ * termica; la pagina mostra anche quella dell'elenco dello Stato termico. */
+const conValori = (valori) => ({ leggi: () => ({ snapshot: { values: valori } }) });
+const UNITA_DI_PROVA = JSON.stringify([{ entity: "climate.sala", type: "termo", name: "Sala" }]);
+
+test("la caldaia dell'elenco dello Stato termico si mette da parte come quella della Gestione termica", async () => {
+  const storico = nuovo({
+    casa: casaFinta({ tiene: 10 }),
+    configurazione: conValori({
+      cd_clima_units: UNITA_DI_PROVA,
+      cd_termico_caldo: JSON.stringify([
+        { name: "Caldaia", entity: "switch.caldaia", icon: "🔥" },
+        { name: "Pompa del termocamino", entity: "switch.pompa" },
+      ]),
+    }),
+  });
+  assert.deepEqual(
+    storico.impianto().generatori.map((g) => g.entity),
+    ["switch.caldaia"],
+    "la pompa non e' una caldaia",
+  );
+  await storico.battito();
+  const ieri = storico.giorni[chiaveDelGiorno(giornoFa(1))];
+  assert.equal(ieri.caldo.generatori["switch.caldaia"].ms, 120);
+});
+
+test("chi non ha mai scritto l'elenco ha la caldaia storica, se in casa c'e' davvero", async () => {
+  const valori = { cd_clima_units: UNITA_DI_PROVA };
+  const conLaCaldaia = nuovo({
+    configurazione: conValori(valori),
+    stati: (id) => (id === "switch.caldaia" ? { state: "off", attributes: {} } : null),
+  });
+  assert.deepEqual(
+    conLaCaldaia.impianto().generatori.map((g) => g.entity),
+    ["switch.caldaia"],
+  );
+  /* Una casa che quell'interruttore non ce l'ha non se lo inventa. */
+  assert.deepEqual(nuovo({ configurazione: conValori(valori) }).impianto().generatori, []);
+  /* L'elenco svuotato apposta resta vuoto. */
+  const svuotato = nuovo({
+    configurazione: conValori({ ...valori, cd_termico_caldo: "[]" }),
+    stati: () => ({ state: "off", attributes: {} }),
+  });
+  assert.deepEqual(svuotato.impianto().generatori, []);
+  /* E senza il clima configurato non si semina niente. */
+  const senzaClima = nuovo({
+    configurazione: conValori({}),
+    stati: () => ({ state: "off", attributes: {} }),
+  });
+  assert.deepEqual(senzaClima.impianto().generatori, []);
+});
+
+test("i giorni messi da parte senza la caldaia si rifanno finche' la storia li ha, una volta sola", async () => {
+  const casa = casaFinta({ tiene: 10 });
+  const cartella = mkdtempSync(join(tmpdir(), "storico-clima-"));
+  const crea = (valori) =>
+    new StoricoDelClima({
+      cartella,
+      configurazione: conValori(valori),
+      casa,
+      adesso: () => ADESSO,
+      ogni: () => null,
+      fra: () => null,
+    });
+  /* Com'era prima: la casa non sapeva della caldaia. */
+  const prima = crea({ cd_clima_units: UNITA_DI_PROVA, cd_termico_caldo: "[]" });
+  await prima.battito();
+  const ieri = chiaveDelGiorno(giornoFa(1));
+  assert.deepEqual(prima.giorni[ieri].caldo.generatori, {});
+  assert.equal(prima.giorni[ieri].caldo.stanze["climate.sala"].r, 120);
+
+  /* Adesso la sa: i dieci giorni che la storia ha si rifanno. */
+  const dopo = crea({
+    cd_clima_units: UNITA_DI_PROVA,
+    cd_termico_caldo: JSON.stringify([{ name: "Caldaia", entity: "switch.caldaia" }]),
+  });
+  assert.equal(dopo.giorniDaRiassumere().length, 10);
+  assert.ok(dopo.giorniDaRiassumere().every((g) => g.rifai));
+  await dopo.battito();
+  assert.equal(dopo.giorni[ieri].caldo.generatori["switch.caldaia"].ms, 120);
+  assert.equal(dopo.giorni[ieri].caldo.stanze["climate.sala"].r, 120, "le stanze restano");
+  assert.deepEqual(dopo.giorni[ieri].caldo.gc, ["switch.caldaia"]);
+  const domande = casa.domande.length;
+  assert.deepEqual(await dopo.battito(), { scritti: 0 });
+  assert.equal(casa.domande.length, domande, "al giro dopo non si richiede niente");
+
+  /* Una caldaia che in quei giorni non ha detto niente si chiede una volta,
+   * non a ogni ora: e quello che c'era resta. */
+  const muta = crea({
+    cd_clima_units: UNITA_DI_PROVA,
+    cd_termico_caldo: JSON.stringify([
+      { name: "Caldaia", entity: "switch.caldaia" },
+      { name: "Caldaia della mansarda", entity: "switch.caldaia_mansarda" },
+    ]),
+  });
+  assert.equal(muta.giorniDaRiassumere().length, 10);
+  await muta.battito();
+  assert.equal(muta.giorni[ieri].caldo.generatori["switch.caldaia"].ms, 120);
+  assert.equal(muta.giorni[ieri].caldo.generatori["switch.caldaia_mansarda"], undefined);
+  assert.deepEqual(muta.giorniDaRiassumere(), []);
+  /* Anche dopo un riavvio. */
+  const riacceso = crea({
+    cd_clima_units: UNITA_DI_PROVA,
+    cd_termico_caldo: JSON.stringify([
+      { name: "Caldaia", entity: "switch.caldaia" },
+      { name: "Caldaia della mansarda", entity: "switch.caldaia_mansarda" },
+    ]),
+  });
+  assert.deepEqual(riacceso.giorniDaRiassumere(), []);
+});
