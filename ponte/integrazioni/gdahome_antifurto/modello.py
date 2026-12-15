@@ -165,6 +165,10 @@ class Marca(ABC):
     INTERVALLO: ClassVar[int] = 10
     # Sa escludere una zona da qui (serve a «inserisci escludendo le aperte»).
     ESCLUDE_ZONE: ClassVar[bool] = False
+    # Per inserire e disinserire vuole un codice utente. False per le marche
+    # che comandano con l'accesso della configurazione (un account, un gettone):
+    # a quelle Home Assistant un codice non lo chiede.
+    VUOLE_CODICE: ClassVar[bool] = True
     # «local_polling», «local_push», «cloud_polling»: per la diagnostica.
     COME: ClassVar[str] = "local_polling"
 

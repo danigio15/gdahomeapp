@@ -79,8 +79,11 @@ class _Pannello(EntitaAntifurto, AlarmControlPanelEntity):
         entry = coordinatore.config_entry
         self._memorizzato: str = str(entry.data.get(CONF_CODICE) or "")
         # Il codice si chiede in Home Assistant quando l'ha voluto chi abita,
-        # o quando non ce n'è uno in memoria da dare alla centrale.
-        self._da_digitare: bool = entry.options.get(CONF_CODICE_RICHIESTO, False) or not self._memorizzato
+        # o quando non ce n'è uno in memoria da dare alla centrale. Mai a una
+        # marca che di codici non ne usa: non ci sarebbe con che confrontarlo.
+        self._da_digitare: bool = coordinatore.marca.VUOLE_CODICE and (
+            entry.options.get(CONF_CODICE_RICHIESTO, False) or not self._memorizzato
+        )
         if self._da_digitare:
             self._attr_code_format = CodeFormat.NUMBER
             self._attr_code_arm_required = True

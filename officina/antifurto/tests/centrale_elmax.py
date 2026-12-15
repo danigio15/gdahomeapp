@@ -8,6 +8,7 @@ quello che le è stato chiesto, così le prove sanno che cosa è passato sul fil
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import time
 
@@ -167,3 +168,13 @@ class CentraleElmaxFinta:
         area["statoSessione"] = 2 if comando else 0
         self._pronta()
         return web.json_response({})
+
+
+def dati_di_prova(finta: CentraleElmaxFinta) -> dict:
+    """I dati della procedura guidata che portano a questa centrale finta."""
+    return {"host": "127.0.0.1", "port": finta.porta, "ssl": False, "codice": PIN}
+
+
+def collega(finta: CentraleElmaxFinta) -> contextlib.AbstractContextManager:
+    """Quello che serve perché la marca arrivi alla finta: per la Elmax niente."""
+    return contextlib.nullcontext()

@@ -189,22 +189,20 @@ class OpzioniAntifurto(OptionsFlow):
         entry: AntifurtoConfigEntry = self.config_entry
         classe = MARCHE[entry.data[CONF_MARCA]]
         opzioni = entry.options
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_INTERVALLO, default=opzioni.get(CONF_INTERVALLO, classe.INTERVALLO)
-                    ): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=INTERVALLO_MINIMO,
-                            max=INTERVALLO_MASSIMO,
-                            step=1,
-                            unit_of_measurement="s",
-                            mode=selector.NumberSelectorMode.BOX,
-                        )
-                    ),
-                    vol.Required(CONF_CODICE_RICHIESTO, default=opzioni.get(CONF_CODICE_RICHIESTO, False)): bool,
-                }
+        campi: dict = {
+            vol.Required(
+                CONF_INTERVALLO, default=opzioni.get(CONF_INTERVALLO, classe.INTERVALLO)
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=INTERVALLO_MINIMO,
+                    max=INTERVALLO_MASSIMO,
+                    step=1,
+                    unit_of_measurement="s",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
             ),
-        )
+        }
+        # «Chiedi il codice» ha senso solo dove un codice c'è.
+        if classe.VUOLE_CODICE:
+            campi[vol.Required(CONF_CODICE_RICHIESTO, default=opzioni.get(CONF_CODICE_RICHIESTO, False))] = bool
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(campi))
