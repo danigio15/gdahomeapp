@@ -144,6 +144,7 @@ import {
 import { CHIAVE_AUTOMAZIONI } from "../plancia/src/core/automazioni.js";
 import { COMANDI_DELLE_AUTOMAZIONI } from "./automazioni.js";
 import { COMANDI_DELLE_INTEGRAZIONI } from "./integrazioni.js";
+import { COMANDI_TECNOALARM } from "./centrale-tecnoalarm.js";
 import { COMANDI_DEGLI_AIUTANTI } from "./aiutanti.js";
 
 /* Quando chi chiede non ha nessuna plancia. Non e' un guasto ed e' l'app a
@@ -1182,6 +1183,17 @@ export class Commissioni {
      * dispositivo) passa a Home Assistant e basta: non si tiene e non va nei
      * registri. Ricaricare, disattivare ed eliminare una voce sono le stesse
      * porte della pagina di Home Assistant; eliminare vuole la conferma. */
+    /* La centrale Tecnoalarm dal Config della Sicurezza
+     * (`centrale-tecnoalarm.js`): installare un'integrazione, riavviare Home
+     * Assistant, collegare la centrale d'allarme. Solo chi amministra e mai un
+     * ospite — cambia la casa intera — ma anche dalla plancia dentro Home
+     * Assistant e senza Premium: e' la Sicurezza, e si configura da li'. */
+    if (COMANDI_TECNOALARM.includes(tipo)) {
+      if (puoAmministrare !== true || ospite)
+        return no(id, "unauthorized", "la centrale d'allarme la aggiunge chi amministra la casa");
+      if (!this.tecnoalarm) return no(id, "unknown_command", `non conosco ${tipo}`);
+      return this.tecnoalarm.rispondi(detto);
+    }
     if (COMANDI_DELLE_INTEGRAZIONI.includes(tipo) || COMANDI_DEGLI_AIUTANTI.includes(tipo)) {
       const chi = COMANDI_DEGLI_AIUTANTI.includes(tipo) ? this.aiutanti : this.integrazioni;
       if (!chi) return no(id, "unknown_command", `non conosco ${tipo}`);

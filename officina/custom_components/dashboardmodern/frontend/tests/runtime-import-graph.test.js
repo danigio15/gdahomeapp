@@ -1803,8 +1803,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // fotogramma solo alle tessere che si vedono (la CPU del server di casa).
   // 612 con `sections/torna-alla-home-da-sola-section.js` (#654): la plancia
   // che torna alla Home dopo i minuti scelti, spenta di serie.
+  // 614 con `sections/centrale-tecnoalarm-section.js` e
+  // `core/centrale-tecnoalarm.js`: «Aggiungi centrale Tecnoalarm» nel Config
+  // della Sicurezza, e la centrale aggiunta che entra nelle righe.
   assert.ok(
-    relative.length <= 612,
+    relative.length <= 614,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

@@ -29,6 +29,7 @@ import { inventarioSenzaDati } from "./inventario.js";
 import { Plancia } from "./plancia.js";
 import { Plance } from "./plance.js";
 import { PlanceInCasa } from "./plance-in-casa.js";
+import { CentraleTecnoalarm } from "./centrale-tecnoalarm.js";
 import { IL_CRUSCOTTO, LA_GESTIONE, VoceNellaBarra } from "./voci-nella-barra.js";
 import { UtentiDiCasa } from "./utenti.js";
 import { Identita } from "./identita.js";
@@ -801,6 +802,12 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   const integrazioni = new Integrazioni({ casa, licenze, registro });
   commissioni.integrazioni = integrazioni;
   commissioni.aiutanti = new Aiutanti({ casa, licenze, integrazioni, registro });
+  /* La centrale Tecnoalarm, dal Config della Sicurezza: l'integrazione viaggia
+   * nell'add-on e si copia in casa solo a chi la chiede; quella gia' copiata
+   * si tiene al passo con l'add-on (`centrale-tecnoalarm.js`). */
+  const tecnoalarm = new CentraleTecnoalarm({ casa, aggiornamenti, registro });
+  tecnoalarm.aggiornaSeNostra();
+  commissioni.tecnoalarm = tecnoalarm;
   /* «Cosa c'e' in casa» nel config: lo sa l'assistente delle notifiche. */
   commissioni.notifiche = notifiche;
   /* Una casa di prova fatta prima di un riavvio vale ancora: al centralino

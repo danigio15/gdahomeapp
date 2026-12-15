@@ -57,6 +57,11 @@ COPY app/ /app/app/
 # GdAHome OS (`muro/LEGGIMI.md`). Senza, l'installazione si fermava su «Manca
 # GdAHome OS in questo add-on».
 COPY muro/ /app/muro/
+# Le integrazioni di Home Assistant che GdAHome porta con se'. Per ora una:
+# la centrale d'allarme Tecnoalarm, in rete locale. Non si installa da sola:
+# la copia il ponte in `custom_components` quando qualcuno preme «Aggiungi
+# centrale Tecnoalarm» nel Config della Sicurezza (`src/centrale-tecnoalarm.js`).
+COPY integrazioni/tecnoalarm/ /app/integrazioni/tecnoalarm/
 COPY run.sh /
 RUN chmod a+x /run.sh
 

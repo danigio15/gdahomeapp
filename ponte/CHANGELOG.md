@@ -14,7 +14,7 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
-## 2.0.10
+## 2.0.11
 
 - **Se cade internet: la rete di casa a stella.** Nella pagina Mini PC il
   modem sta al centro, internet in cima e i dispositivi tutto intorno, ognuno
@@ -30,6 +30,28 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   del modem e a ogni dispositivo da riavviare, c'è il nome da mostrare:
   «Modem fibra», «Ripetitore di sopra». Dove non scrivi niente resta il nome
   che l'entità ha in Home Assistant.
+
+## 2.0.10
+
+- **Sicurezza: «Aggiungi centrale Tecnoalarm» dal Config.** Nella scheda
+  Sicurezza del Config c'è un pulsante che collega una centrale Tecnoalarm
+  della serie TP (TP42, TP888, TP440…) nella rete di casa, senza cloud. La
+  prima volta GdAHome mette l'integrazione in Home Assistant e chiede un
+  riavvio. Poi Home Assistant cerca da solo la centrale nella rete di casa e
+  propone gli indirizzi che trova; se non la trova, l'indirizzo si scrive a
+  mano. Servono la passphrase di rete (la stessa dell'app myTecnoalarm in
+  modalità locale) e un codice utente. La centrale diventa quella della
+  Sicurezza, con le sue zone e i suoi ingressi presi dai rilevatori; se una
+  centrale c'era già, arriva accanto come area. Il riquadro dice come sta
+  ogni centrale collegata: collegata, non risponde, in avvio, disattivata.
+- **L'integrazione Tecnoalarm viaggia dentro l'add-on.** Inserisce e
+  disinserisce i programmi, dà un rilevatore per ogni zona (aperta o chiusa,
+  e se è esclusa), l'esclusione di ogni zona, i telecomandi della centrale, e
+  lo stato della centrale: allarme, sabotaggio, rete, batteria, guasti e
+  memorie d'allarme. La aggiunge solo chi amministra la casa, mai un ospite.
+  Una cartella `tecnoalarm` messa da altri, per esempio da HACS, non si
+  tocca; quella messa da GdAHome si aggiorna da sola quando arriva un add-on
+  con una versione nuova, e Home Assistant la usa dal riavvio seguente.
 
 ## 2.0.9
 

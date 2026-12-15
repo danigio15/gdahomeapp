@@ -1,0 +1,195 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Panels found on the network",
+        "description": "On your home network I found {quante} addresses that behave like a Tecnoalarm panel (port 10001 is open and waiting). Pick your panel's: at the next step the passphrase will tell whether it is the one.",
+        "data": {
+          "centrale": "Panel"
+        },
+        "data_description": {
+          "centrale": "If yours is not listed, search again or type the address yourself."
+        }
+      },
+      "credenziali": {
+        "title": "Connect the panel {host}",
+        "description": "Home Assistant talks to the panel on your home network, like the myTecnoalarm app in local mode, without the cloud. Never open the panel's port to the internet.",
+        "data": {
+          "passphrase": "Network passphrase",
+          "codice": "User code"
+        },
+        "data_description": {
+          "passphrase": "The same one the myTecnoalarm app asks for in local mode. Your installer sets it.",
+          "codice": "A 4-6 digit panel code. It controls the programs it controls from the keypad; with the master code zones can also be bypassed."
+        }
+      },
+      "a_mano": {
+        "title": "Connect the Tecnoalarm panel",
+        "description": "I did not find the panel on your home network, or you prefer to type the address yourself. Home Assistant talks to the panel on your home network, like the myTecnoalarm app in local mode, without the cloud. Never open the panel's port to the internet.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "passphrase": "Network passphrase",
+          "codice": "User code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's network board, for example 192.168.1.50. Better reserve it in your router.",
+          "port": "Usually 10001.",
+          "passphrase": "The same one the myTecnoalarm app asks for in local mode. Your installer sets it.",
+          "codice": "A 4-6 digit panel code. It controls the programs it controls from the keypad; with the master code zones can also be bypassed."
+        }
+      },
+      "reauth_confirm": {
+        "title": "The panel no longer accepts the credentials",
+        "description": "The panel at {host} rejected the code. Enter the passphrase and code again.",
+        "data": {
+          "passphrase": "Network passphrase",
+          "codice": "User code"
+        },
+        "data_description": {
+          "passphrase": "The same one the myTecnoalarm app asks for in local mode. Your installer sets it.",
+          "codice": "A 4-6 digit panel code. It controls the programs it controls from the keypad; with the master code zones can also be bypassed."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the panel address",
+        "description": "If the panel got a new network address.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's network board, for example 192.168.1.50. Better reserve it in your router.",
+          "port": "Usually 10001."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The panel does not answer at that address and port. Check the IP and that the network board is on.",
+      "passphrase_sbagliata": "The panel answers but does not understand: the network passphrase (or port) is wrong. If the myTecnoalarm app is connected locally, close it and try again.",
+      "codice_sbagliato": "The panel rejected the code.",
+      "codice_non_valido": "The code has 4-6 digits.",
+      "unknown": "The panel answered unexpectedly. Enable debug logging and try again."
+    },
+    "abort": {
+      "already_configured": "This panel is already connected.",
+      "reauth_successful": "Credentials updated.",
+      "reconfigure_successful": "Address updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Panel options",
+        "description": "Away, Home and Night are the buttons of the panel entity: each one arms the chosen programs and disarms the others. A mode with no programs is hidden.",
+        "data": {
+          "intervallo": "How often to read the panel",
+          "tieni_aperta": "Keep the connection open",
+          "programmi_fuori": "Programs for “Away”",
+          "programmi_casa": "Programs for “Home”",
+          "programmi_notte": "Programs for “Night”",
+          "escludi_aperte": "Arm even with open zones, bypassing them",
+          "codice_richiesto": "Ask for the code in Home Assistant"
+        },
+        "data_description": {
+          "intervallo": "Seconds between reads. While a program is in exit time or pre-alarm the panel is read every 3 seconds.",
+          "tieni_aperta": "Faster, but many panels accept a single connection: the myTecnoalarm app in local mode would be locked out.",
+          "programmi_fuori": "Usually the total program.",
+          "programmi_casa": "For example the perimeter one.",
+          "programmi_notte": "For example the night program.",
+          "escludi_aperte": "Off: with a window open arming is refused and tells which zone is open. On: the open zone stays bypassed until disarmed.",
+          "codice_richiesto": "Arming and disarming from Home Assistant require typing the configured code."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "allarme": {
+        "name": "Alarm"
+      },
+      "sabotaggio": {
+        "name": "Tamper"
+      },
+      "rete": {
+        "name": "Mains power"
+      },
+      "batteria": {
+        "name": "Battery"
+      },
+      "guasto": {
+        "name": "Fault"
+      },
+      "anomalia": {
+        "name": "Anomaly"
+      },
+      "rapina": {
+        "name": "Robbery"
+      },
+      "panico": {
+        "name": "Panic"
+      },
+      "mascheramento": {
+        "name": "Masking"
+      },
+      "sirena_interna": {
+        "name": "Indoor siren"
+      },
+      "sirena_esterna": {
+        "name": "Outdoor siren"
+      },
+      "manutenzione": {
+        "name": "Maintenance"
+      },
+      "zone_escluse": {
+        "name": "Bypassed zones"
+      },
+      "memoria_allarme": {
+        "name": "Alarm memory"
+      },
+      "collegamento": {
+        "name": "Connection"
+      }
+    },
+    "sensor": {
+      "zone_aperte": {
+        "name": "Open zones"
+      },
+      "zone_escluse_elenco": {
+        "name": "Bypassed zones (count)"
+      }
+    },
+    "switch": {
+      "esclusione": {
+        "name": "Bypass {zona}"
+      }
+    },
+    "button": {
+      "rileggi": {
+        "name": "Reload from panel"
+      }
+    }
+  },
+  "exceptions": {
+    "zone_aperte": {
+      "message": "“{programma}” not armed: some zones are open ({zone}). Close them, or arm bypassing them."
+    },
+    "comando_rifiutato": {
+      "message": "The panel rejected the command: {errore}"
+    },
+    "centrale_irraggiungibile": {
+      "message": "Cannot talk to the panel: {errore}"
+    },
+    "codice_sbagliato": {
+      "message": "Wrong code."
+    }
+  },
+  "selector": {
+    "centrale": {
+      "options": {
+        "cerca_ancora": "🔎 Search again",
+        "a_mano": "✏️ I'll type the address"
+      }
+    }
+  }
+}
