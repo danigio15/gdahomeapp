@@ -14,6 +14,49 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.12
+
+- **Se cade internet: le diramazioni della rete.** Nella stella della pagina
+  Mini PC adesso c'è anche quello che sta dietro a uno switch o al modem:
+  l'access point collegato allo switch dello studio, il ripetitore dietro
+  l'access point. Nel Config del Mini PC, sotto i dispositivi da riavviare,
+  «Aggiungi diramazione»: un nome, il tipo, a cosa è collegata e il suo
+  indirizzo. Chi è collegato al modem sta sulla stella con gli altri; chi sta
+  dietro a un dispositivo sta in colonna oltre lui, legato da una staffa. La
+  casa non le riavvia: le mostra.
+- **Se cade internet: connesso o non connesso.** A ogni diramazione si può
+  dare l'entità che dice se risponde — un sensore dell'integrazione Ping, la
+  presenza che il router tiene dei suoi dispositivi — e la stella scrive
+  «Connesso», «Non connesso» o «Non risponde», col colore che lo dice prima
+  delle parole. Senza entità non si inventa niente: resta il nome e
+  l'indirizzo.
+- **Se cade internet: l'indirizzo IP di ogni dispositivo.** Accanto al nome
+  del modem, degli switch e degli altri dispositivi da riavviare c'è il campo
+  dell'indirizzo, e la stella lo mostra sotto il nome. Si scrive a mano: la
+  presa che comanda uno switch non sa che indirizzo ha lo switch. Per le
+  diramazioni, se non lo scrivi, si usa quello che l'entità porta con sé.
+- **Sicurezza in due linguette.** In alto «Centrale antifurto» e
+  «Telecamere»: sotto la prima lo stato della centrale e i modi, le aree, le
+  zone e gli ingressi, i modi della casa e il fumo; sotto la seconda solo il
+  muro delle telecamere. La linguetta segna in rosso quante zone sono da
+  guardare. La scelta resta su ogni schermo, e in «Sposta e nascondi» si vede
+  tutto come prima.
+- **Zone e ingressi, rifatti.** In alto un anello col giudizio — «Tutto
+  tranquillo», «2 da guardare» — e i numeri; sotto una tessera per sensore
+  col nome, il numero di zona della centrale, lo stato e da quanto. Chi va
+  guardato viene prima e prende la riga intera, gli esclusi sono a righe
+  ambra, e toccata una tessera apre le sue ultime 24 ore. Linguette Tutti,
+  Zone, Ingressi.
+- **Tecnoalarm: tutta la centrale nella Sicurezza.** Ogni zona della
+  centrale si vede, anche quelle che dal nome non si capiscono (fumo, zone
+  senza classe): prima restavano fuori. Nel Config della Sicurezza, accanto
+  alla centrale collegata, «Tutte le zone nella Sicurezza» riprende le zone
+  di una centrale già associata. E una finestra esclusa dal tastierino si
+  vede esclusa.
+- **Tecnoalarm: i tasti del Config si vedono.** «Tutte le zone nella
+  Sicurezza» e «Riavvia Home Assistant» erano nascosti insieme ai tasti
+  «Salva» del Config.
+
 ## 2.0.11
 
 - **Se cade internet: la rete di casa a stella.** Nella pagina Mini PC il

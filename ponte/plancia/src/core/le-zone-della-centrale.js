@@ -75,25 +75,114 @@ export function ingressiScritti(centrale = {}) {
  * Un elenco vuoto vuol dire «nessuna», e un riquadro vuoto non si disegna —
  * ci pensa `ceQualcosaDaMostrare`. Nessuno viene adottato per assomigliare a
  * una zona: la centrale mostra quello che le e' stato detto, e finche' non le
- * si dice niente la pagina Sicurezza resta quella di prima. */
-function suoi(righe, scelte) {
+ * si dice niente la pagina Sicurezza resta quella di prima.
+ *
+ * E quello che le e' stato detto si vede TUTTO. Una zona dichiarata che la
+ * Presenza o i Varchi non conoscono — un'entita' senza la classe giusta, o
+ * fuori dall'elenco scritto a mano di quelle pagine — prima spariva in
+ * silenzio: «voglio vedere nella sezione sicurezza tutta la centrale con
+ * tutte le zone». Una centrale Tecnoalarm chiama zona ogni suo ingresso
+ * d'allarme, anche quando dal nome non si capisce se e' un volumetrico. Per
+ * quelle si fa la riga dallo stato, con le stesse parole: `riserva`. */
+function suoi(righe, scelte, riserva = null) {
   if (!scelte.length) return [];
   const insieme = new Set(scelte);
-  return righe.filter((riga) => insieme.has(pulito(riga?.entity)));
+  const trovate = righe.filter((riga) => insieme.has(pulito(riga?.entity)));
+  if (typeof riserva !== "function") return trovate;
+  const viste = new Set(trovate.map((riga) => pulito(riga.entity)));
+  const mancanti = scelte
+    .filter((id) => !viste.has(id))
+    .map((id) => riserva(id))
+    .filter(Boolean)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  return [...trovate, ...mancanti];
+}
+
+const MUTI = new Set(["unavailable", "unknown", "none", ""]);
+
+/* Il nome di una zona letta dallo stato: quello che Home Assistant mostra. */
+function nomeDallo(stato, id, nomeDi) {
+  return pulito(nomeDi?.(id)) || pulito(stato?.attributes?.friendly_name) || id;
+}
+
+/** La riga di una zona che la Presenza non conosce, letta dal suo stato.
+ *
+ * Gli stessi tre stati della Presenza: attivo, libero, muto. Un'entita' che
+ * non c'e' piu' fra gli stati e' muta, non libera. */
+export function rigaDellaZona(id, states = {}, nomeDi = null) {
+  const entity = pulito(id);
+  if (!entity.includes(".")) return null;
+  const stato = states?.[entity];
+  const grezzo = pulito(stato?.state).toLowerCase();
+  return {
+    entity,
+    name: nomeDallo(stato, entity, nomeDi),
+    stato: MUTI.has(grezzo) ? "" : grezzo === "on" ? "attivo" : "libero",
+    glifo: "motion",
+  };
+}
+
+/** La riga di un ingresso che i Varchi non conoscono, letta dal suo stato.
+ *
+ * Aperto, chiuso, muto; finestra o porta dalla classe; esclusa se la centrale
+ * lo dice (l'attributo `esclusa` delle zone Tecnoalarm). */
+export function rigaDellIngresso(id, states = {}, nomeDi = null) {
+  const entity = pulito(id);
+  if (!entity.includes(".")) return null;
+  const stato = states?.[entity];
+  const grezzo = pulito(stato?.state).toLowerCase();
+  const finestra = pulito(stato?.attributes?.device_class) === "window";
+  return {
+    entity,
+    name: nomeDallo(stato, entity, nomeDi),
+    stato: MUTI.has(grezzo) ? "" : grezzo === "on" ? "aperto" : "chiuso",
+    glifo: finestra ? "window" : "door",
+    tipo: finestra ? "finestra" : "porta",
+    escluso: stato?.attributes?.esclusa === true ? "escluso" : "",
+  };
 }
 
 /**
  * Le zone di questa centrale: le righe della Presenza che le appartengono.
  *
- * `righe` sono quelle di `presenzaDiCasa`, gia' fatte e gia' ordinate.
+ * `righe` sono quelle di `presenzaDiCasa`, gia' fatte e gia' ordinate. Con
+ * `states` (e, se c'e', `nomeDi`) anche le zone dichiarate che la Presenza non
+ * ha si vedono, lette dal loro stato.
  */
-export function zoneDellaCentrale(righe = [], centrale = {}) {
-  return suoi(Array.isArray(righe) ? righe : [], zoneScritte(centrale));
+export function zoneDellaCentrale(
+  righe = [],
+  centrale = {},
+  { states = null, nomeDi = null } = {},
+) {
+  return suoi(
+    Array.isArray(righe) ? righe : [],
+    zoneScritte(centrale),
+    states ? (id) => rigaDellaZona(id, states, nomeDi) : null,
+  );
 }
 
-/** Gli ingressi di questa centrale: le righe dei Varchi che le appartengono. */
-export function ingressiDellaCentrale(righe = [], centrale = {}) {
-  return suoi(Array.isArray(righe) ? righe : [], ingressiScritti(centrale));
+/** Gli ingressi di questa centrale: le righe dei Varchi che le appartengono.
+ *
+ * Con `states`, anche l'esclusione che dice la centrale stessa (l'attributo
+ * `esclusa` delle zone Tecnoalarm) arriva sulle righe dei Varchi: quella
+ * pagina conosce solo le esclusioni fatte dalla plancia, e una finestra
+ * esclusa dal tastierino si sarebbe vista sorvegliata. */
+export function ingressiDellaCentrale(
+  righe = [],
+  centrale = {},
+  { states = null, nomeDi = null } = {},
+) {
+  const trovati = suoi(
+    Array.isArray(righe) ? righe : [],
+    ingressiScritti(centrale),
+    states ? (id) => rigaDellIngresso(id, states, nomeDi) : null,
+  );
+  if (!states) return trovati;
+  return trovati.map((riga) =>
+    riga.escluso !== "escluso" && states?.[pulito(riga.entity)]?.attributes?.esclusa === true
+      ? { ...riga, escluso: "escluso" }
+      : riga,
+  );
 }
 
 /**

@@ -1851,7 +1851,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.11", "dashboardVersion": "2.0.11", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-15T06:41:06+00:00", "commit": "c89733676754762fccddefaf8637b725efd3dd0d", "assetHash": "2845416399a72cc3" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.12", "dashboardVersion": "2.0.12", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-15T10:58:48+00:00", "commit": "aaf278dfb480abf8861a1f8e5a49306ae1f045ec", "assetHash": "5ee1c47b53abd190" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();

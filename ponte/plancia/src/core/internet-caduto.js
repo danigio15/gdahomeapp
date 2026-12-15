@@ -113,6 +113,80 @@ export function tipoIndovinato(...parole) {
   return "altro";
 }
 
+/* «Possiamo aggiungere anche eventuali diramazioni della rete, cioè se su uno
+ * switch c'è un AP, con l'IP dell'AP e se è connesso o meno.» Una diramazione
+ * e' una cosa che sta dietro a un'altra: la casa non la riavvia, la mostra.
+ * Ha un nome, un tipo, a cosa e' collegata (`sotto`: vuoto e' il modem, se no
+ * un dispositivo da riavviare o un'altra diramazione), il suo indirizzo e,
+ * se c'e', l'entita' che dice se risponde. */
+export const RAMI_MAX = 12;
+const RAMO = /^ramo_[a-z0-9]{1,12}$/;
+/* Un indirizzo: IPv4, IPv6 o un nome di rete. Si mostra soltanto. */
+const INDIRIZZO = /^[0-9a-z][0-9a-z.:-]{0,44}$/i;
+export const buonIndirizzo = (valore) => INDIRIZZO.test(pulito(valore));
+export const buonRamo = (id) => RAMO.test(pulito(id));
+/* Chi dice se una diramazione e' connessa: un sensore di ping, la presenza
+ * che il router tiene dei suoi dispositivi, o un sensore qualunque. */
+export const DOMINI_DELLA_CONNESSIONE = Object.freeze([
+  "binary_sensor",
+  "device_tracker",
+  "sensor",
+  "switch",
+]);
+export const buonaConnessione = (id) =>
+  ENTITA.test(pulito(id)) && DOMINI_DELLA_CONNESSIONE.includes(dominio(id));
+
+/* Dove l'entita' di un dispositivo tiene il suo indirizzo, quando lo tiene. */
+const ATTRIBUTI_DELL_INDIRIZZO = Object.freeze(["ip", "ip_address", "ip_addr", "local_ip"]);
+export function indirizzoNegliAttributi(attributi) {
+  for (const chiave of ATTRIBUTI_DELL_INDIRIZZO) {
+    const valore = pulito(attributi?.[chiave]);
+    if (buonIndirizzo(valore)) return valore;
+  }
+  return "";
+}
+
+function ramiPuliti(scritti, modem, dispositivi) {
+  const rami = [];
+  const visti = new Set();
+  for (const voce of Array.isArray(scritti) ? scritti : []) {
+    if (!voce || typeof voce !== "object" || Array.isArray(voce)) continue;
+    const id = pulito(voce.id);
+    if (!buonRamo(id) || visti.has(id)) continue;
+    const nome = pulito(voce.nome).replace(/\s+/g, " ").slice(0, NOME_MAX).trim();
+    const entita = buonaConnessione(voce.entita) ? pulito(voce.entita) : "";
+    const ip = buonIndirizzo(voce.ip) ? pulito(voce.ip) : "";
+    /* Una riga senza niente non e' una diramazione. */
+    if (!nome && !entita && !ip) continue;
+    const tipo = TIPI_DI_DISPOSITIVO.includes(pulito(voce.tipo)) ? pulito(voce.tipo) : "";
+    visti.add(id);
+    rami.push({ id, nome, tipo, sotto: pulito(voce.sotto), entita, ip });
+    if (rami.length >= RAMI_MAX) break;
+  }
+  /* A cosa e' collegata: al modem (vuoto), a un dispositivo o a un'altra
+   * diramazione. Chi indica qualcosa che non c'e' piu' torna sul modem, e
+   * cosi' chi si morde la coda: A sotto B sotto A non e' una rete. */
+  const genitori = new Map(rami.map((ramo) => [ramo.id, ramo]));
+  for (const ramo of rami) {
+    if (ramo.sotto === modem || ramo.sotto === ramo.id) ramo.sotto = "";
+    if (ramo.sotto && !dispositivi.includes(ramo.sotto) && !genitori.has(ramo.sotto))
+      ramo.sotto = "";
+  }
+  for (const ramo of rami) {
+    const strada = new Set([ramo.id]);
+    let su = genitori.get(ramo.sotto);
+    while (su) {
+      if (strada.has(su.id)) {
+        ramo.sotto = "";
+        break;
+      }
+      strada.add(su.id);
+      su = genitori.get(su.sotto);
+    }
+  }
+  return rami;
+}
+
 /* Al piu' quanti dispositivi oltre al modem: una casa non ne ha di piu' fra
  * la porta di casa e internet, e un elenco infinito e' un errore. */
 export const DISPOSITIVI_MAX = 12;
@@ -186,12 +260,24 @@ export function impostazioniPulite(dato) {
     const tipo = pulito(scelti[id]);
     if (TIPI_DI_DISPOSITIVO.includes(tipo)) tipi[id] = tipo;
   }
+  /* «E mettere che IP agli switch»: l'indirizzo di ogni dispositivo, scritto
+   * a mano. La presa che lo comanda non lo sa: il suo indirizzo e' il suo. */
+  const dati =
+    d.indirizzi && typeof d.indirizzi === "object" && !Array.isArray(d.indirizzi)
+      ? d.indirizzi
+      : {};
+  const indirizzi = {};
+  for (const id of [modem, ...dispositivi]) {
+    if (id && buonIndirizzo(dati[id])) indirizzi[id] = pulito(dati[id]);
+  }
   return {
     attiva: d.attiva === true,
     modem,
     dispositivi,
     nomi,
     tipi,
+    indirizzi,
+    rami: ramiPuliti(d.rami, modem, dispositivi),
     attesa: unaDelle(d.attesa, SCELTE.attesa, IMPOSTAZIONI_DI_SERIE.attesa),
     spento: unaDelle(d.spento, SCELTE.spento, IMPOSTAZIONI_DI_SERIE.spento),
     prova: unaDelle(d.prova, SCELTE.prova, IMPOSTAZIONI_DI_SERIE.prova),
