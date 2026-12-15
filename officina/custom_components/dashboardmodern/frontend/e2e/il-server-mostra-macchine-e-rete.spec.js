@@ -283,6 +283,8 @@ test("dal config si spunta l'integrazione, e la sezione si riempie", async ({ pa
     window.apriConfigEntita?.();
     window.editorSwitch?.("sez6");
   });
+  /* Le macchine hanno la loro voce nel menu, sotto il Mini PC. */
+  await page.locator('.ed-tab[data-tab="sez6"][data-dm-vista="macchine"]').click();
 
   /* Il menù arriva quando il registro ha risposto: una riga per integrazione,
    * col nome leggibile e quanto porterebbe. */

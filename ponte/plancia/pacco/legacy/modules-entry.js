@@ -9,7 +9,7 @@ import {
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-Z2J5SZ45.js";
+} from "../chunk-NH4IHZB5.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -17,7 +17,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-AHKWPXKW.js";
+} from "../chunk-LJOFYKHA.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -29,7 +29,7 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-47WT7QJD.js";
+} from "../chunk-N6QQU7CG.js";
 import {
   CAR_BRANDS,
   ROOM_CATALOG,
@@ -55,14 +55,14 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-7JCJPZKP.js";
+} from "../chunk-R6ZRC2BL.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-6FWXMQSK.js";
+} from "../chunk-CSFIYHFQ.js";
 import "../chunk-ZN3SALEE.js";
 import "../chunk-TLUEIUXH.js";
 import {
@@ -89,7 +89,7 @@ import {
   t,
   wrapFunction,
   writeJsonIfChanged
-} from "../chunk-JWLDS76N.js";
+} from "../chunk-5S7PXJ3Q.js";
 import "../chunk-WXPJNU7Q.js";
 
 // src/sections/beta17-final-icon-polish-section.js
@@ -981,7 +981,7 @@ function applySectionNames() {
       node.textContent = value;
     });
     for (const editorTab of EDITOR_TABS_FOR_SECTION[key] || []) {
-      doc?.querySelectorAll?.(`.ed-tab[data-tab="${CSS.escape(editorTab)}"]`).forEach((button) => replaceButtonLabel(button, value));
+      doc?.querySelectorAll?.(`.ed-tab[data-tab="${CSS.escape(editorTab)}"]:not([data-dm-vista-nome])`).forEach((button) => replaceButtonLabel(button, value));
     }
     doc?.querySelectorAll?.(`.ed-row[data-section-key="${CSS.escape(key)}"] .ed-row-new`).forEach((node) => {
       const raw = clean(node.textContent);
@@ -1736,6 +1736,12 @@ var OGGETTO_DELLA_SCHEDA = Object.freeze({
   muro: "widget",
   runtime: "runtime",
   telecamere: "telecamere",
+  /* Le voci dentro la Sicurezza e il Mini PC (`VISTE`, nell'alberatura): la
+   * telecamera, le macchine virtuali, e il mondo con la presa per «Se cade
+   * internet». */
+  "sez4-telecamere": "telecamere",
+  "sez6-macchine": "macchine",
+  "sez6-internet": "internet",
   /* Le sezioni che si fa l'utente (#262): questa colonna vuole un disegno per
    * ogni voce, e la prova che lo sorveglia falliva sull'unica senza. */
   mie: "mie",
@@ -1844,7 +1850,8 @@ function brandLogo(brand) {
 }
 function syncConfigTabIcons() {
   doc?.querySelectorAll?.(".ed-tab[data-tab]").forEach((button) => {
-    const tab = clean(button.dataset.tab);
+    const voce = clean(button.dataset.dmVista);
+    const tab = voce ? `${clean(button.dataset.tab)}-${voce}` : clean(button.dataset.tab);
     const disegno = disegnoDellaScheda(tab);
     const icon = TAB_ICONS[tab] || primoSimbolo(button);
     if (!icon && !disegno) return;

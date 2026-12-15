@@ -1806,8 +1806,12 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 614 con `sections/centrale-tecnoalarm-section.js` e
   // `core/centrale-tecnoalarm.js`: «Aggiungi centrale Tecnoalarm» nel Config
   // della Sicurezza, e la centrale aggiunta che entra nelle righe.
+  // 615 con `core/il-rifiuto-della-centrale.js`: quando la centrale dice di
+  // no all'inserimento si legge perche' (zone aperte, codice, rete).
+  // 616 con `core/i-nomi-dei-rivelatori.js`: il nome che la casa da' a ogni
+  // zona della centrale, scritto nel Config e letto nella Sicurezza.
   assert.ok(
-    relative.length <= 614,
+    relative.length <= 616,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

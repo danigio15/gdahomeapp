@@ -3910,6 +3910,13 @@ function chiediAHomeAssistant(payload, timeout = 8e3) {
         if (codice) errore.code = codice;
         const motivo = clean6(message?.error?.motivo);
         if (motivo) errore.motivo = motivo;
+        const chiave = clean6(message?.error?.translation_key);
+        if (chiave) {
+          errore.chiave = chiave;
+          errore.dominio = clean6(message?.error?.translation_domain);
+          const pezzi = message?.error?.translation_placeholders;
+          errore.segnaposto = pezzi && typeof pezzi === "object" ? { ...pezzi } : {};
+        }
         reject(errore);
       } else resolve(message?.result);
     };

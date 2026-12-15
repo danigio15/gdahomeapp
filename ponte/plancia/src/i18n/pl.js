@@ -8781,7 +8781,6 @@ export default Object.freeze({
   "1 restart": "1 ponowne uruchomienie",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Po ${attesa} min bez internetu dom wyłącza i włącza sieć, a modem włącza ponownie, aż będzie włączony.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Wybierz gniazdko modemu: bez niego dom nie może zrestartować sieci.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Najpierw wybierz powyżej parametr „Internet”: mówi on domowi, kiedy nie ma internetu. Najlepiej sprawdza się czujnik binarny z integracji Ping.",
   "If internet drops": "Gdy padnie internet",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Internet nie wrócił: modem zostaje włączony, kolejna próba ${quando}.",
   "Internet down for": "Brak internetu przez",
@@ -8801,7 +8800,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Gniazdka (switch.…) wyłączane i włączane razem z modemem oraz przyciski (button.…), które zostaną naciśnięte: router, wzmacniacze, NAS. Nie dodawaj gniazdka Mini PC: to ono włącza wszystko z powrotem.",
   "restart ${n} of ${di}": "restart ${n} z ${di}",
   "Restart the network when internet drops": "Restartuj sieć, gdy padnie internet",
-  "the “Internet” parameter above.": "parametr „Internet” powyżej.",
   "The modem is not back on yet: the home keeps telling it.": "Modem jeszcze się nie włączył: dom ponawia polecenie.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "Inteligentne gniazdko zasilające główny modem. Najlepsze jest gniazdko Zigbee lub z automatycznym włączaniem: gniazdko Wi-Fi może nie usłyszeć polecenia włączenia, gdy modem jest wyłączony.",
   "today at ${alle}": "dziś o ${alle}",
@@ -8879,12 +8877,9 @@ export default Object.freeze({
   "Branch name": "Nazwa odgałęzienia",
   "Connected to": "Podłączone do",
   "Connected to ${nome}": "Podłączone do: ${nome}",
-  "Entity that tells whether it is connected": "Encja, która mówi, czy jest połączone",
   "IP address": "Adres IP",
   "IP address (optional)": "Adres IP (opcjonalnie)",
   "Network branches": "Odgałęzienia sieci",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "To, co stoi za switchem lub modemem: punkty dostępowe, wzmacniacze, NAS. Dom ich nie restartuje, pokazuje je w gwieździe z ich adresem. Aby wiedzieć, czy są połączone, wybierz encję, która to mówi: integracja Ping w Home Assistant tworzy jedną dla każdego adresu.",
   "All zones in Security": "Wszystkie strefy w Bezpieczeństwie",
   "The {n} zones of “{nome}” are in Security.": "{n} stref centrali „{nome}” jest w Bezpieczeństwie.",
   "“{nome}” has no enabled zones in Home Assistant.": "„{nome}” nie ma aktywnych stref w Home Assistant.",
@@ -8904,4 +8899,55 @@ export default Object.freeze({
   "bypassed": "wyłączone",
   "Zone": "Strefa",
   "Cameras": "Kamery",
+  "Entity that tells whether it is connected (optional)":
+    "Encja, która mówi, czy jest połączone (opcjonalnie)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "Gniazdko mówi tylko „Włączone” lub „Wyłączone” i to nim dom steruje przy restarcie. Jeśli wpiszesz adres IP, dom sprawdza też, czy urządzenie odpowiada w sieci, a gwiazda pokazuje „Połączono” lub „Niepodłączony”.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "To, co stoi za switchem lub modemem: punkty dostępowe, wzmacniacze, NAS. Dom ich nie restartuje, pokazuje je w gwieździe. Wpisz adres IP: dom sprawdza, czy odpowiada, a gwiazda pokazuje „Połączono” lub „Niepodłączony”. Jeśli masz encję, która to mówi, możesz ją wybrać, ale nie jest potrzebna.",
+  "Arm and bypass them": "Uzbrój z ich pominięciem",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Nie mogę połączyć się z centralą: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Otwarte teraz: ${zone}. Pominąć je i mimo to uzbroić? Pozostaną pominięte do rozbrojenia.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Otwarte teraz: ${zone}. Zamknij je i spróbuj ponownie.",
+  "Some zones are open": "Niektóre strefy są otwarte",
+  "The alarm did not arm": "Alarm nie został uzbrojony",
+  "The alarm did not take the command": "Alarm nie przyjął polecenia",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "Centrala nie odpowiedziała. Sprawdź, czy jest włączona i w sieci, a potem spróbuj ponownie.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "Centrala odrzuciła polecenie: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "Centrala odrzuciła polecenie.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Aby uzbroić z pominięciem otwartych stref, trzeba ponownie uruchomić Home Assistant: integracja centrali została zaktualizowana i wczyta się przy następnym starcie.",
+  "Wrong code.": "Błędny kod.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Najpierw wybierz parametr „Internet” w „Monitorowaniu serwera”, w pozycji Mini PC w menu bocznym: to on mówi domowi, kiedy nie ma internetu. Najlepiej sprawdza się czujnik binarny integracji Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "parametr „Internet” z „Monitorowania serwera”, w pozycji Mini PC.",
+  "Add a panel of another brand": "Dodaj centralę innej marki",
+  "Add another panel": "Dodaj kolejną centralę",
+  "Brands: {marche}.": "Marki: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Dla central, które nie są Tecnoalarm: wybierz markę i podłącz ją, w sieci domowej, jeśli centrala na to pozwala. Staje się centralą Bezpieczeństwa, ze swoimi strefami i wejściami; jeśli centrala już jest, pojawia się obok jako obszar.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome umieści integrację central alarmowych w Home Assistant. Potem trzeba raz uruchomić Home Assistant ponownie. Kontynuować?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant uruchamia się ponownie. Za kilka minut otwórz znów Bezpieczeństwo i naciśnij „Dodaj centralę innej marki”.",
+  "Panel of another brand": "Centrala innej marki",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "Integracja central alarmowych jest w Home Assistant, ale Home Assistant zobaczy ją dopiero po ponownym uruchomieniu. Uruchom go ponownie, wróć tutaj i naciśnij jeszcze raz „Dodaj centralę innej marki”.",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "Centrala jest połączona, ale Home Assistant nie utworzył jeszcze jej encji. Sprawdź w Ustawienia → Urządzenia i usługi, a potem wybierz centralę powyżej.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "Ten dodatek nie zawiera integracji central alarmowych: zaktualizuj GdAHome.",
+  "Motion": "Ruch",
+  "with motion": "z ruchem",
+  "{n} with motion": "{n} z ruchem",
+  "Detector names": "Nazwy czujek",
+  "Name of {nome}": "Nazwa: {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "Nazwa, którą chcesz widzieć na stronie Bezpieczeństwo, dla każdej strefy i wejścia tej centrali. Zostaw puste, aby zachować nazwę z Home Assistant, zapisaną na szaro. Zapisuje się przyciskiem poniżej.",
 });

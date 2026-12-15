@@ -1,0 +1,22 @@
+inserisci:
+  target:
+    entity:
+      integration: gdahome_antifurto
+      domain: alarm_control_panel
+  fields:
+    modo:
+      default: fuori
+      selector:
+        select:
+          translation_key: modo
+          options:
+            - fuori
+            - casa
+            - notte
+    escludi_aperte:
+      default: true
+      selector:
+        boolean:
+    code:
+      selector:
+        text:

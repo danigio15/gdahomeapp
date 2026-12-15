@@ -71,6 +71,7 @@ const SCHEDA_DELLA_CASELLA = Object.freeze({
   cd_cameras: "sez4",
   cd_centrali: "sez4",
   cd_centrale_scelta: "sez4",
+  cd_nomi_rivelatori: "sez4",
   cd_antifurto_modi: "sez4",
   cd_testi_sicurezza: "sez4",
   cd_modi_della_casa: "sez4",
@@ -410,6 +411,11 @@ function accendiLaCasella(id) {
   const campo = laCasellaInPagina(id);
   const riga = campo?.closest?.(".ed-slot") || campo;
   if (!riga) return;
+  /* La casella puo' stare sotto un'altra voce della scheda (le telecamere,
+   * nella Sicurezza): prima si apre quella. */
+  try {
+    root.dmMostraLaVoceDi?.(riga);
+  } catch (_errore) {}
   riga.scrollIntoView?.({ block: "center", behavior: "smooth" });
   riga.classList?.add?.(`${BARRA}-accesa`);
   root.setTimeout?.(() => riga.classList?.remove?.(`${BARRA}-accesa`), 2400);

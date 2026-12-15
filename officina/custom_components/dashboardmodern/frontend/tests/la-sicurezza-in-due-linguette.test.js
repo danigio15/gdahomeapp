@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import {
+  ilPezzoSiVede,
+  linguetteDaMostrare,
   linguetteDellaSicurezza,
   vistaDellaSicurezza,
 } from "../src/sections/security-showcase-section.js";
@@ -69,4 +71,53 @@ test("ogni linguetta nasconde l'altra, e in «Sposta e nascondi» si vede tutto"
   /* La scelta si ricorda, e il muro tornato visibile chiede i fotogrammi. */
   assert.match(sorgente, /const CHIAVE_DELLA_VISTA = "cd_sicurezza_vista";/);
   assert.match(sorgente, /if \(state\.vista === "telecamere"\) requestCameraFrames\(\);/);
+});
+
+/* «Se la centrale antifurto non è configurata il tab deve scomparire.» */
+test("senza centrale niente linguette: restano le telecamere, subito", () => {
+  assert.deepEqual(linguetteDaMostrare("antifurto", { telecamere: true, centrale: false }), {
+    vista: "telecamere",
+    linguette: false,
+  });
+  /* Con tutte e due si sceglie, e la scelta e' quella ricordata. */
+  assert.deepEqual(linguetteDaMostrare("telecamere", { telecamere: true, centrale: true }), {
+    vista: "telecamere",
+    linguette: true,
+  });
+  assert.deepEqual(linguetteDaMostrare("", { telecamere: true, centrale: true }), {
+    vista: "antifurto",
+    linguette: true,
+  });
+  /* Senza telecamere resta la centrale, com'era; e senza niente, pure. */
+  assert.deepEqual(linguetteDaMostrare("telecamere", { telecamere: false, centrale: true }), {
+    vista: "antifurto",
+    linguette: false,
+  });
+  assert.deepEqual(linguetteDaMostrare("", { telecamere: false, centrale: false }), {
+    vista: "antifurto",
+    linguette: false,
+  });
+});
+
+test("un pezzo si vede se nessuno l'ha nascosto, in nessuno dei tre modi", () => {
+  const pezzo = (cosa = {}) => ({
+    hidden: false,
+    style: { display: "" },
+    hasAttribute: () => false,
+    ...cosa,
+  });
+  assert.equal(ilPezzoSiVede(pezzo()), true);
+  assert.equal(ilPezzoSiVede(pezzo({ hidden: true })), false);
+  /* Il guscio, per la centrale non mappata. */
+  assert.equal(ilPezzoSiVede(pezzo({ style: { display: "none" } })), false);
+  /* «Sposta e nascondi». */
+  assert.equal(
+    ilPezzoSiVede(pezzo({ hasAttribute: (nome) => nome === "data-dm-nascosto" })),
+    false,
+  );
+  assert.equal(ilPezzoSiVede(null), false);
+  /* La scelta ricordata non si tocca, e i pezzi vuoti restano nascosti come
+   * sotto la linguetta «Telecamere». */
+  assert.match(sorgente, /if \(siVedono\) shell\.dataset\.dmSecVista = vista;/);
+  assert.match(sorgente, /state\.vista = scelta;/);
 });

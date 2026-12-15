@@ -96,7 +96,15 @@ const seme = () => ({
 async function avvia(
   page,
   testInfo,
-  { caldaia = true, tema = "light", storiaCorta = 0, archivio = [], statistiche = 0 } = {},
+  {
+    caldaia = true,
+    tema = "light",
+    storiaCorta = 0,
+    archivio = [],
+    statistiche = 0,
+    /* Falso: il ponte ha messo da parte i giorni senza sapere della caldaia. */
+    caldaiaDelPonte = true,
+  } = {},
 ) {
   test.setTimeout(180_000);
   await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
@@ -104,7 +112,7 @@ async function avvia(
   await page.waitForFunction(() => window.__DASHBOARDMODERN_RUNTIME_ROOT__?.ready === true);
   await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
   await page.evaluate(
-    async ({ caldaia, tema, storiaCorta, archivio, statistiche }) => {
+    async ({ caldaia, tema, storiaCorta, archivio, statistiche, caldaiaDelPonte }) => {
       document.documentElement.setAttribute("data-theme", tema);
       const caldaiaEntita = caldaia === "potenza" ? "sensor.caldaia_potenza" : "switch.caldaia";
       if (caldaia)
@@ -302,7 +310,8 @@ async function avvia(
         { entity: "climate.studio", zone: "caldo" },
         { entity: "climate.split_sala", zone: "freddo" },
       ];
-      const caldaieDelPonte = caldaia ? [{ nome: "Caldaia", entity: caldaiaEntita }] : [];
+      const caldaieDelPonte =
+        caldaia && caldaiaDelPonte ? [{ nome: "Caldaia", entity: caldaiaEntita }] : [];
       const giornoDellArchivio = (chiave) => {
         const inizio = STORICO.inizioDellaChiave(chiave);
         const fine = new Date(inizio).setDate(new Date(inizio).getDate() + 1);
@@ -483,7 +492,7 @@ async function avvia(
         };
       window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
     },
-    { caldaia, tema, storiaCorta, archivio, statistiche },
+    { caldaia, tema, storiaCorta, archivio, statistiche, caldaiaDelPonte },
   );
   await page
     .locator('.tab[data-tab="clima"]')
@@ -798,4 +807,46 @@ for (const [schermo, misura] of [
       await foto(page, `03-riscaldamento-settimana-archivio-e-statistiche-${schermo}-${luce}`);
     });
   }
+}
+
+/* ── la caldaia che l'archivio non aveva ──────────────────────────────── */
+
+/* Dal campo: «non memorizza i dati nei giorni trascorsi». Il mese aveva le
+ * ore delle stanze, e il grafico «Caldaia accesa» era a righe per tutti i
+ * giorni passati: l'archivio della casa li aveva messi da parte senza la
+ * caldaia che la pagina mostra. Finche' la storia quei giorni li ha interi,
+ * le ore della caldaia si prendono di li'. */
+for (const [schermo, misura] of [
+  ["telefono", TELEFONO],
+  ["computer", COMPUTER],
+]) {
+  test(`i giorni dell'archivio senza la caldaia la prendono dalla storia (${schermo})`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize(misura);
+    /* Giovedi' 22 ottobre: ventuno giorni chiusi, tutti nell'archivio, e la
+     * storia di Home Assistant che ne tiene dieci. */
+    await page.clock.setFixedTime(new Date("2026-10-22T10:30:00"));
+    const archivio = Array.from({ length: 21 }, (_, i) => `2026-10-${due(i + 1)}`);
+    const tasto = await avvia(page, testInfo, {
+      storiaCorta: 10,
+      archivio,
+      caldaiaDelPonte: false,
+    });
+    await page.locator("#clima-page-mode-caldo").evaluate((b) => b.click());
+    await tasto.click();
+    await attendiIlReport(page);
+    await scegli(page, { vista: "mese" });
+
+    const report = await ultimo(page);
+    expect(report.fonti.archivio, "i giorni chiusi restano dell'archivio").toBe(21);
+    const noti = report.secchielli.map((s) => s.noto);
+    /* Dal 13 al 21 la storia c'e' intera: la caldaia si sa. Il 12 comincia a
+     * meta' mattina, e i giorni prima non ci sono piu': restano «non so». */
+    expect(noti.slice(12, 21)).toEqual(Array.from({ length: 9 }, () => true));
+    expect(noti.slice(0, 12)).toEqual(Array.from({ length: 12 }, () => false));
+    expect(report.secchielli.slice(12, 21).some((s) => s.ms > 0)).toBe(true);
+    await expect(page.locator("#dm-rcl .dm-rcl-legenda")).toContainText("12 giorni senza dati");
+    await foto(page, `13-la-caldaia-dalla-storia-${schermo}`);
+  });
 }

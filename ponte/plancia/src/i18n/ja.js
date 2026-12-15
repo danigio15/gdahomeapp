@@ -8761,7 +8761,6 @@ export default Object.freeze({
   "1 restart": "再起動 1 回",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "インターネットが ${attesa} 分つながらないと、ホームがネットワークをオフ・オンし、モデムがオンになるまで電源を入れ直します。",
   "Choose the modem plug: without it, the home cannot restart the network.": "モデムのプラグを選んでください：これがないとホームはネットワークを再起動できません。",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "まず上の「インターネット」パラメーターを選んでください：インターネットが切れたことをホームに知らせます。Ping 統合のバイナリセンサーが最適です。",
   "If internet drops": "インターネットが切れたら",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "インターネットが戻りませんでした：モデムはオンのまま、${quando}に再試行します。",
   "Internet down for": "インターネット切断時間",
@@ -8781,7 +8780,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "モデムと一緒にオフ・オンするプラグ（switch.…）と、押すボタン（button.…）：ルーター、中継器、NAS。Mini PC のプラグは追加しないでください：すべてを再びオンにするのはそのプラグです。",
   "restart ${n} of ${di}": "再起動 ${n}/${di}",
   "Restart the network when internet drops": "インターネットが切れたらネットワークを再起動",
-  "the “Internet” parameter above.": "上の「インターネット」パラメーター。",
   "The modem is not back on yet: the home keeps telling it.": "モデムがまだオンに戻っていません：ホームはオンの指示を送り続けています。",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "メインのモデムに電源を供給するスマートプラグ。Zigbee プラグか自動で電源が入るものが最適です：Wi-Fi プラグは、モデムがオフの間は電源オンの指示を受け取れないことがあります。",
   "today at ${alle}": "今日 ${alle}",
@@ -8859,12 +8857,9 @@ export default Object.freeze({
   "Branch name": "分岐の名前",
   "Connected to": "接続先",
   "Connected to ${nome}": "${nome} に接続",
-  "Entity that tells whether it is connected": "接続されているかを示すエンティティ",
   "IP address": "IPアドレス",
   "IP address (optional)": "IPアドレス（任意）",
   "Network branches": "ネットワークの分岐",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "スイッチやモデムの先にあるもの：アクセスポイント、中継機、NAS。家はこれらを再起動せず、スターの中にアドレス付きで表示します。接続されているかを知るには、それを示すエンティティを選んでください。Home AssistantのPing統合がアドレスごとに1つ作成します。",
   "All zones in Security": "すべてのゾーンをセキュリティに",
   "The {n} zones of “{nome}” are in Security.": "「{nome}」の {n} 個のゾーンがセキュリティに入りました。",
   "“{nome}” has no enabled zones in Home Assistant.": "「{nome}」には Home Assistant で有効なゾーンがありません。",
@@ -8884,4 +8879,51 @@ export default Object.freeze({
   "bypassed": "除外",
   "Zone": "ゾーン",
   "Cameras": "カメラ",
+  "Entity that tells whether it is connected (optional)": "接続されているかを示すエンティティ（任意）",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "プラグは「オン」か「オフ」しか示さず、家が再起動のために操作するのはこのプラグです。IPアドレスを入力すると、家はその機器がネットワーク上で応答するかも確認し、スターに「接続済み」または「未接続」と表示します。",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "スイッチやモデムの先にあるもの：アクセスポイント、中継機、NAS。家はこれらを再起動せず、スターの中に表示します。IPアドレスを入力してください。家が応答するかを確認し、スターに「接続済み」または「未接続」と表示します。それを示すエンティティがあれば選べますが、必須ではありません。",
+  "Arm and bypass them": "除外して警戒をセット",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "警報盤と通信できません：${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "現在開いています：${zone}。除外してこのまま警戒をセットしますか？解除するまで除外されたままです。",
+  "Open right now: ${zone}. Close them and try again.": "現在開いています：${zone}。閉じてからもう一度お試しください。",
+  "Some zones are open": "開いているゾーンがあります",
+  "The alarm did not arm": "警戒をセットできませんでした",
+  "The alarm did not take the command": "警報がコマンドを受け付けませんでした",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "警報盤から応答がありません。電源が入っていてネットワークにつながっているか確認し、もう一度お試しください。",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "警報盤がコマンドを拒否しました：${rifiuto.dettaglio}",
+  "The panel rejected the command.": "警報盤がコマンドを拒否しました。",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "開いているゾーンを除外して警戒をセットするには、Home Assistant の再起動が必要です。警報盤の統合が更新され、次回の起動時に読み込まれます。",
+  "Wrong code.": "コードが違います。",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "まず、サイドメニューのミニPCの項目にある「サーバー監視」で「インターネット」パラメーターを選んでください。インターネットが切れたことを家に知らせるのはこの値です。Ping統合のバイナリセンサーが最適です。",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "ミニPCの項目の「サーバー監視」にある「インターネット」パラメーター。",
+  "Add a panel of another brand": "別メーカーのパネルを追加",
+  "Add another panel": "パネルをもう1台追加",
+  "Brands: {marche}.": "メーカー: {marche}。",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Tecnoalarm 以外のパネル用です。メーカーを選んで接続します（パネルが対応していれば家庭内ネットワークで）。ゾーンと出入口ごとセキュリティのパネルになり、すでにパネルがある場合はエリアとして隣に追加されます。",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome が警報パネルのインテグレーションを Home Assistant に入れます。そのあと Home Assistant を一度だけ再起動する必要があります。続けますか？",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant を再起動しています。数分後にセキュリティを開き直して「別メーカーのパネルを追加」を押してください。",
+  "Panel of another brand": "別メーカーのパネル",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "警報パネルのインテグレーションは Home Assistant に入りましたが、再起動するまで認識されません。再起動してからここに戻り、もう一度「別メーカーのパネルを追加」を押してください。",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "パネルは接続されましたが、Home Assistant がまだエンティティを作成していません。設定 → デバイスとサービス を確認してから、上でパネルを選んでください。",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "このアドオンには警報パネルのインテグレーションが含まれていません。GdAHome を更新してください。",
+  "Motion": "動きあり",
+  "with motion": "動きあり",
+  "{n} with motion": "{n} か所で動きあり",
+  "Detector names": "検知器の名前",
+  "Name of {nome}": "{nome} の名前",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "このパネルの各ゾーンと出入口について、セキュリティ画面に表示したい名前です。空欄なら灰色で書かれた Home Assistant の名前のままです。下のボタンで保存します。",
 });

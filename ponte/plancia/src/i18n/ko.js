@@ -8730,7 +8730,6 @@ export default Object.freeze({
   "1 restart": "재시작 1회",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "인터넷이 ${attesa}분 동안 끊기면 홈이 네트워크를 껐다 켜고, 모뎀이 켜질 때까지 다시 켭니다.",
   "Choose the modem plug: without it, the home cannot restart the network.": "모뎀 플러그를 선택하세요: 없으면 홈이 네트워크를 재시작할 수 없습니다.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "먼저 위의 “인터넷” 매개변수를 선택하세요: 인터넷이 끊긴 때를 홈에 알려 줍니다. Ping 통합의 바이너리 센서가 가장 좋습니다.",
   "If internet drops": "인터넷이 끊기면",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "인터넷이 돌아오지 않았습니다: 모뎀은 켜 둔 채로, ${quando}에 다시 시도합니다.",
   "Internet down for": "인터넷 끊김 시간",
@@ -8750,7 +8749,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "모뎀과 함께 껐다 켜는 플러그(switch.…)와 누르는 버튼(button.…): 라우터, 익스텐더, NAS. Mini PC의 플러그는 추가하지 마세요: 모든 것을 다시 켜는 것이 바로 그 플러그입니다.",
   "restart ${n} of ${di}": "재시작 ${n}/${di}",
   "Restart the network when internet drops": "인터넷이 끊기면 네트워크 재시작",
-  "the “Internet” parameter above.": "위의 “인터넷” 매개변수.",
   "The modem is not back on yet: the home keeps telling it.": "모뎀이 아직 켜지지 않았습니다: 홈이 계속 켜기 명령을 보내고 있습니다.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "메인 모뎀에 전원을 공급하는 스마트 플러그입니다. Zigbee 플러그나 자동 전원 켜짐 기능이 있는 플러그가 가장 좋습니다: Wi-Fi 플러그는 모뎀이 꺼져 있는 동안 전원 켜기 명령을 받지 못할 수 있습니다.",
   "today at ${alle}": "오늘 ${alle}",
@@ -8828,12 +8826,9 @@ export default Object.freeze({
   "Branch name": "분기 이름",
   "Connected to": "연결 대상",
   "Connected to ${nome}": "${nome}에 연결됨",
-  "Entity that tells whether it is connected": "연결 여부를 알려주는 엔티티",
   "IP address": "IP 주소",
   "IP address (optional)": "IP 주소 (선택 사항)",
   "Network branches": "네트워크 분기",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "스위치나 모뎀 뒤에 있는 것: 액세스 포인트, 중계기, NAS. 집은 이들을 재시작하지 않고 별 모양에 주소와 함께 보여줍니다. 연결 여부를 알려면 이를 알려주는 엔티티를 선택하세요. Home Assistant의 Ping 통합이 주소마다 하나씩 만듭니다.",
   "All zones in Security": "모든 구역을 보안에",
   "The {n} zones of “{nome}” are in Security.": "“{nome}”의 구역 {n}개가 보안에 있습니다.",
   "“{nome}” has no enabled zones in Home Assistant.": "“{nome}”에는 Home Assistant에서 활성화된 구역이 없습니다.",
@@ -8853,4 +8848,51 @@ export default Object.freeze({
   "bypassed": "제외됨",
   "Zone": "구역",
   "Cameras": "카메라",
+  "Entity that tells whether it is connected (optional)": "연결 여부를 알려주는 엔티티 (선택 사항)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "플러그는 “켜짐” 또는 “꺼짐”만 알려주며, 집이 재시작할 때 제어하는 것이 바로 이 플러그입니다. IP 주소를 입력하면 집이 기기가 네트워크에서 응답하는지도 확인하고, 별 모양에 “연결됨” 또는 “연결 안 됨”이라고 표시합니다.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "스위치나 모뎀 뒤에 있는 것: 액세스 포인트, 중계기, NAS. 집은 이들을 재시작하지 않고 별 모양에 보여줍니다. IP 주소를 입력하세요. 집이 응답하는지 확인하고 별 모양에 “연결됨” 또는 “연결 안 됨”이라고 표시합니다. 이를 알려주는 엔티티가 있으면 선택할 수 있지만 꼭 필요하지는 않습니다.",
+  "Arm and bypass them": "제외하고 경비 설정",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "패널과 통신할 수 없습니다: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "지금 열려 있음: ${zone}. 제외하고 그대로 경비를 설정할까요? 해제할 때까지 제외된 상태로 유지됩니다.",
+  "Open right now: ${zone}. Close them and try again.": "지금 열려 있음: ${zone}. 닫은 뒤 다시 시도하세요.",
+  "Some zones are open": "열려 있는 구역이 있습니다",
+  "The alarm did not arm": "경보가 설정되지 않았습니다",
+  "The alarm did not take the command": "경보가 명령을 받지 않았습니다",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "패널이 응답하지 않았습니다. 켜져 있고 네트워크에 연결되어 있는지 확인한 뒤 다시 시도하세요.",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "패널이 명령을 거부했습니다: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "패널이 명령을 거부했습니다.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "열린 구역을 제외하고 경비를 설정하려면 Home Assistant를 다시 시작해야 합니다. 패널 통합이 업데이트되었으며 다음 시작 때 로드됩니다.",
+  "Wrong code.": "코드가 틀렸습니다.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "먼저 사이드 메뉴의 미니 PC 항목에서 “서버 모니터링” 아래의 “인터넷” 매개변수를 선택하세요. 인터넷이 끊겼을 때 집에 알려주는 값입니다. Ping 통합의 이진 센서가 가장 좋습니다.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "미니 PC 항목의 “서버 모니터링” 아래에 있는 “인터넷” 매개변수.",
+  "Add a panel of another brand": "다른 브랜드의 패널 추가",
+  "Add another panel": "패널 하나 더 추가",
+  "Brands: {marche}.": "브랜드: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Tecnoalarm이 아닌 패널용입니다. 브랜드를 고르고 연결하세요(패널이 지원하면 집 네트워크에서). 구역과 출입구를 가지고 보안의 패널이 되며, 이미 패널이 있으면 그 옆에 영역으로 들어옵니다.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome이 경보 패널 통합을 Home Assistant에 넣습니다. 그다음 Home Assistant를 한 번 재시작해야 합니다. 진행할까요?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant가 재시작 중입니다. 몇 분 뒤 보안을 다시 열고 “다른 브랜드의 패널 추가”를 누르세요.",
+  "Panel of another brand": "다른 브랜드의 패널",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "경보 패널 통합이 Home Assistant에 들어갔지만, 재시작한 뒤에야 인식됩니다. 재시작한 다음 여기로 돌아와 다시 “다른 브랜드의 패널 추가”를 누르세요.",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "패널은 연결되었지만 Home Assistant가 아직 엔티티를 만들지 않았습니다. 설정 → 기기 및 서비스에서 확인한 뒤 위에서 패널을 선택하세요.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "이 애드온에는 경보 패널 통합이 없습니다. GdAHome을 업데이트하세요.",
+  "Motion": "움직임",
+  "with motion": "움직임 있음",
+  "{n} with motion": "{n}곳 움직임",
+  "Detector names": "감지기 이름",
+  "Name of {nome}": "{nome} 이름",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "이 패널의 각 구역과 출입구에 대해 보안 페이지에서 보고 싶은 이름입니다. 회색으로 쓰인 Home Assistant 이름을 그대로 두려면 비워 두세요. 아래 버튼으로 저장됩니다.",
 });

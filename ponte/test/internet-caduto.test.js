@@ -317,7 +317,7 @@ test("il ponte riavviato col modem spento lo riaccende", async () => {
 
 test("il comando dello stato: solo chi e' entrato, anche dalle commissioni", async () => {
   const { rete } = ponteFinto();
-  const anonimo = rete.rispondi({ id: 1, type: "ponte/internet-caduto/stato" }, {});
+  const anonimo = await rete.rispondi({ id: 1, type: "ponte/internet-caduto/stato" }, {});
   assert.equal(anonimo.error.code, "unauthorized");
   const commissioni = new Commissioni({
     casa: {},

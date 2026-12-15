@@ -187,7 +187,7 @@ test("si sceglie quali modalità dell'antifurto vedere, e la sezione ubbidisce",
 }, testInfo) => {
   await boot(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('#editor-modal .ed-tab[data-tab="sez4"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="sez4"]:not([data-dm-vista])').click();
   const pastiglie = page.locator("#dm-alarm-modes [data-dm-alarm-mode]");
   await expect(pastiglie).toHaveCount(5);
   // Lo sblocco non e' fra le scelte: quello c'e' sempre.

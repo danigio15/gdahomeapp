@@ -407,7 +407,8 @@ test.describe("sul computer", () => {
             .map((el) => el.getAttribute("data-dm-blocco"));
         }),
       )
-      .toEqual(["fumo", "antifurto", ...prima.slice(2)]);
+      /* Le telecamere stanno sotto la loro linguetta: qui si guarda la centrale. */
+      .toEqual(["fumo", "antifurto", ...prima.slice(2).filter((una) => una !== "telecamere")]);
   });
 
   test("con delle modifiche aperte, lasciare la scheda chiede prima", async ({ page }) => {

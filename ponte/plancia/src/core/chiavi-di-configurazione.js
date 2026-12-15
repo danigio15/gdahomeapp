@@ -395,7 +395,11 @@
  * presa del modem, i dispositivi da riavviare e i tempi. La esegue il ponte,
  * che legge la casella dalla plancia principale, e vale per la casa, non per
  * il dispositivo da cui si e' scritta. */
-export const CONFIG_KEYS_REVISION = 83;
+/* La revisione 84 aggiunge i nomi dei rivelatori (`cd_nomi_rivelatori`): il
+ * nome che la casa ha dato a ogni zona e ingresso della centrale, scritto nel
+ * Config sotto le zone. Si legge nella pagina Sicurezza di ogni dispositivo:
+ * scritto dal computer, il tablet a muro deve dire lo stesso nome. */
+export const CONFIG_KEYS_REVISION = 84;
 
 // Complete shared dashboard configuration snapshot. Runtime counters/timers and
 // true per-device preferences (connection credentials, theme/navbar mode) stay
@@ -746,4 +750,7 @@ export const CONFIG_KEYS = Object.freeze([
   /* Se cade internet: la ragione per cui sta qui e' scritta accanto alla
    * revisione 83. */
   "cd_internet_caduto",
+  /* I nomi dei rivelatori: la ragione per cui stanno qui e' scritta accanto
+   * alla revisione 84. */
+  "cd_nomi_rivelatori",
 ]);

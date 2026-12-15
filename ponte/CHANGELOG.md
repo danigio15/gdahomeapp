@@ -14,6 +14,86 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.13
+
+- **Se cade internet: connesso o non connesso, dall'indirizzo.** La presa che
+  comanda uno switch dice solo se gli dà corrente, non se lo switch è in rete.
+  Adesso, dove hai scritto l'indirizzo IP, è la casa a guardare se il
+  dispositivo risponde: un ping e una bussata alle porte più comuni, solo
+  mentre hai la pagina Mini PC davanti. La stella scrive due righe: «Acceso» o
+  «Spento», che è quello che dice la presa e che la casa comanda per
+  riavviare, e sotto «Connesso» o «Non connesso», che è quello che risponde
+  l'indirizzo. Un dispositivo acceso che non risponde diventa rosso. Per le
+  diramazioni l'entità che dice se è connessa resta, ma è facoltativa: basta
+  l'indirizzo. Senza indirizzo e senza entità non si inventa niente.
+- **L'antifurto dice perché non si inserisce.** Con la centrale Tecnoalarm si
+  premeva «Fuori» o «Notte» e non succedeva niente: la centrale aveva detto di
+  no — una zona aperta, un codice che non comanda quel programma, la rete che
+  non arriva — e quel no restava dentro Home Assistant. Adesso la plancia
+  ascolta la risposta e la dice: quali zone sono aperte, oppure che cosa ha
+  risposto la centrale, con «Riprova». Per le zone aperte c'è anche
+  «Inserisci escludendole»: inserisce lo stesso lasciandole fuori, finché non
+  disinserisci, e lo decidi tu volta per volta dopo aver letto quali sono.
+  Vale per tutte le centrali, non solo Tecnoalarm: il motivo del rifiuto si
+  legge sempre. **Dopo l'aggiornamento riavvia Home Assistant**: «Inserisci
+  escludendole» sta nell'integrazione Tecnoalarm nuova (0.3.0), che Home
+  Assistant carica al riavvio.
+- **Centrali antifurto di altre marche: un'integrazione nostra.** Nel Config,
+  sotto «Centrale antifurto», accanto alla Tecnoalarm c'è «Aggiungi centrale di
+  un'altra marca»: l'add-on mette in Home Assistant la sua integrazione
+  «GdAHome Antifurto», si riavvia una volta, e la procedura guidata chiede la
+  marca e i dati della centrale. Da lì la centrale entra nella Sicurezza come
+  la Tecnoalarm: stato, Fuori/Casa/Notte dove la centrale li ha, zone e
+  ingressi, e il motivo quando dice di no. Le marche: **Elmax** (centrali con
+  la scheda video IP, in rete di casa); **SATEL** (INTEGRA col modulo ETHM-1
+  Plus, in rete di casa); **Comelit VEDO** (la pagina web della centrale, in
+  rete di casa); **RISCO** (LightSYS e ProSYS Plus, in rete di casa); **Bentel
+  Absoluta** (con la scheda di rete, in rete di casa); **Combivox** (Amica con
+  Amicaweb o Smartweb, in rete di casa). Sono tutte **in prova**: scritte sui
+  protocolli pubblici e provate contro centrali finte, non ancora su centrali
+  vere — chi ne ha una ci dica come va. Chi non preme quel tasto non ha niente
+  di nuovo in Home Assistant.
+- **Ad antifurto spento le zone dicono «Movimento», non «In allarme».** Con
+  la centrale disinserita un rivelatore che vede passare qualcuno non è un
+  allarme: la tessera diventa azzurra e scrive «Movimento» (o «Aperta» per
+  porte e finestre), e in testa «2 in movimento» al posto di «2 in allarme».
+  Ad antifurto inserito resta rosso e «In allarme», come prima.
+- **I rivelatori col nome che scegli tu.** Nel Config, sotto la centrale
+  antifurto, «Nomi dei rivelatori» elenca tutte le zone e gli ingressi che la
+  centrale ha trovato, ognuno con una casella: scrivi il nome che vuoi leggere,
+  premi «Salva sezione», e la pagina Sicurezza usa quello. Lasciata vuota, la
+  casella tiene il nome di Home Assistant, scritto in grigio. I nomi viaggiano
+  con la plancia su tutti i dispositivi.
+- **La procedura guidata sta al centro, e la tastiera non copre più i campi.**
+  Il foglio dove si collega una centrale (Tecnoalarm o di un'altra marca) e
+  dove si aggiunge un'integrazione sul telefono saliva dal basso, storto
+  rispetto allo schermo, e la tastiera finiva sopra il campo in cui stavi
+  scrivendo. Adesso è una finestra al centro, su telefono e su computer; quando
+  la tastiera sale, la finestra si sposta nella parte di schermo che resta
+  libera e il campo in cui scrivi resta in vista.
+- **Sicurezza: senza centrale niente linguetta vuota.** Chi ha solo le
+  telecamere apriva la Sicurezza sulla linguetta «Centrale antifurto», vuota,
+  con le telecamere dietro l'altra. Le linguette adesso ci sono solo quando le
+  cose sono due: senza centrale si vedono subito le telecamere.
+- **Il Config è più ordinato: Sicurezza e Mini PC divisi in voci.** Sotto
+  «Sicurezza» c'era tutto in fila, centrale e telecamere insieme, e sotto «Mini
+  PC» il server, le macchine e «Se cade internet». Adesso nel menu a lato ci
+  sono voci separate: «Centrale antifurto» e «Telecamere» per la Sicurezza;
+  «MiniPC», «Macchine e container» e «Se cade internet» per il Mini PC. Ogni
+  voce mostra solo le sue cose. Passando da una voce all'altra quello che hai
+  scritto resta, e il «Salva» in fondo salva tutta la scheda come prima. La
+  ricerca e la guida aprono da sole la voce giusta.
+- **Report del clima: la caldaia dei giorni passati.** Nel mese le stanze
+  avevano le loro ore, ma il grafico «Caldaia accesa» era a righe per tutti i
+  giorni passati e contava solo oggi. La casa metteva da parte i giorni
+  guardando solo le caldaie della «Gestione termica»: quella scritta
+  nell'elenco dello «Stato termico», che la pagina mostra, restava fuori.
+  Adesso le guarda tutte e due. I giorni già messi da parte senza la caldaia
+  si rifanno da soli, una volta, finché la storia di Home Assistant li ha
+  ancora (di serie dieci giorni): quelli più vecchi restano «senza dati»,
+  perché nessuno li sa più. E la pagina, se a un giorno manca la caldaia, la
+  chiede lei alla storia.
+
 ## 2.0.12
 
 - **Se cade internet: le diramazioni della rete.** Nella stella della pagina

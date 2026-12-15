@@ -8761,7 +8761,6 @@ export default Object.freeze({
   "1 restart": "1 yeniden başlatma",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "${attesa} dakika internetsiz kalınca ev ağı kapatıp açar ve modem açılana kadar onu yeniden açar.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Modem prizini seç: o olmadan ev ağı yeniden başlatamaz.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Önce yukarıdaki “İnternet” parametresini seç: internetin ne zaman kesildiğini eve o söyler. En iyisi Ping entegrasyonunun ikili sensörüdür.",
   "If internet drops": "İnternet kesilirse",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "İnternet geri gelmedi: modem açık kalıyor, yeni deneme ${quando}.",
   "Internet down for": "İnternet kesinti süresi",
@@ -8781,7 +8780,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Modemle birlikte kapatılıp açılan prizler (switch.…) ve basılan düğmeler (button.…): yönlendirici, genişleticiler, NAS. Mini PC'nin prizini ekleme: her şeyi yeniden açan odur.",
   "restart ${n} of ${di}": "yeniden başlatma ${n}/${di}",
   "Restart the network when internet drops": "İnternet kesilince ağı yeniden başlat",
-  "the “Internet” parameter above.": "yukarıdaki “İnternet” parametresi.",
   "The modem is not back on yet: the home keeps telling it.": "Modem henüz açılmadı: ev komut göndermeye devam ediyor.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "Ana modemi besleyen akıllı priz. En iyisi Zigbee priz veya otomatik açılan bir priz: Wi-Fi priz, modem kapalıyken açma komutunu duymayabilir.",
   "today at ${alle}": "bugün ${alle}",
@@ -8859,12 +8857,9 @@ export default Object.freeze({
   "Branch name": "Dalın adı",
   "Connected to": "Bağlı olduğu yer",
   "Connected to ${nome}": "${nome} cihazına bağlı",
-  "Entity that tells whether it is connected": "Bağlı olup olmadığını söyleyen varlık",
   "IP address": "IP adresi",
   "IP address (optional)": "IP adresi (isteğe bağlı)",
   "Network branches": "Ağ dalları",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "Bir switch'in veya modemin arkasında duranlar: erişim noktaları, tekrarlayıcılar, NAS. Ev bunları yeniden başlatmaz, yıldızda adresleriyle gösterir. Bağlı olup olmadıklarını bilmek için bunu söyleyen varlığı seç: Home Assistant'ın Ping entegrasyonu her adres için bir tane oluşturur.",
   "All zones in Security": "Tüm bölgeler Güvenlik'e",
   "The {n} zones of “{nome}” are in Security.": "“{nome}” panelinin {n} bölgesi Güvenlik'te.",
   "“{nome}” has no enabled zones in Home Assistant.": "“{nome}” panelinin Home Assistant'ta etkin bölgesi yok.",
@@ -8884,4 +8879,54 @@ export default Object.freeze({
   "bypassed": "devre dışı",
   "Zone": "Bölge",
   "Cameras": "Kameralar",
+  "Entity that tells whether it is connected (optional)":
+    "Bağlı olup olmadığını söyleyen varlık (isteğe bağlı)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "Priz yalnızca “Açık” veya “Kapalı” der ve evin yeniden başlatmak için kumanda ettiği odur. IP adresini yazarsan ev, cihazın ağda yanıt verip vermediğine de bakar ve yıldız “Bağlı” veya “Bağlı değil” der.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "Bir switch'in veya modemin arkasında duranlar: erişim noktaları, tekrarlayıcılar, NAS. Ev bunları yeniden başlatmaz, yıldızda gösterir. IP adresini yaz: ev yanıt verip vermediğine bakar ve yıldız “Bağlı” veya “Bağlı değil” der. Bunu söyleyen bir varlığın varsa seçebilirsin, ama gerekmez.",
+  "Arm and bypass them": "Bunları atlayarak kur",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "Panelle konuşulamıyor: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Şu an açık: ${zone}. Bunları atlayıp yine de kurayım mı? Devre dışı bırakana kadar atlanmış kalırlar.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Şu an açık: ${zone}. Kapatıp yeniden dene.",
+  "Some zones are open": "Açık bölgeler var",
+  "The alarm did not arm": "Alarm kurulmadı",
+  "The alarm did not take the command": "Alarm komutu almadı",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "Panel yanıt vermedi. Açık ve ağda olduğunu kontrol edip yeniden dene.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "Panel komutu reddetti: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "Panel komutu reddetti.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Açık bölgeleri atlayarak kurmak için Home Assistant'ın yeniden başlatılması gerekir: panel entegrasyonu güncellendi ve bir sonraki başlatmada yüklenir.",
+  "Wrong code.": "Yanlış kod.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Önce yan menüdeki Mini PC girişinde, “Sunucu izleme” altındaki “İnternet” parametresini seç: eve internetin ne zaman kesildiğini o söyler. En iyisi Ping entegrasyonunun ikili sensörüdür.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "Mini PC girişinde, “Sunucu izleme” altındaki “İnternet” parametresi.",
+  "Add a panel of another brand": "Başka marka bir panel ekle",
+  "Add another panel": "Başka bir panel ekle",
+  "Brands: {marche}.": "Markalar: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Tecnoalarm olmayan paneller için: markayı seç ve bağla; panel izin veriyorsa ev ağında. Bölgeleri ve girişleriyle Güvenlik paneli olur; zaten bir panel varsa yanına alan olarak gelir.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome alarm paneli entegrasyonunu Home Assistant'a koyacak. Sonra Home Assistant'ın bir kez yeniden başlatılması gerekiyor. Devam edeyim mi?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant yeniden başlatılıyor. Birkaç dakika sonra Güvenlik'i yeniden aç ve “Başka marka bir panel ekle”ye bas.",
+  "Panel of another brand": "Başka marka panel",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "Alarm paneli entegrasyonu Home Assistant'ta, ama Home Assistant onu ancak yeniden başlatınca görür. Yeniden başlat, sonra buraya dön ve yine “Başka marka bir panel ekle”ye bas.",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "Panel bağlandı, ama Home Assistant varlığını henüz oluşturmadı. Ayarlar → Cihazlar ve hizmetler bölümüne bak, sonra yukarıdan paneli seç.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "Bu eklenti alarm paneli entegrasyonunu içermiyor: GdAHome'u güncelle.",
+  "Motion": "Hareket",
+  "with motion": "hareketli",
+  "{n} with motion": "{n} hareketli",
+  "Detector names": "Dedektör adları",
+  "Name of {nome}": "{nome} adı",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "Bu santralin her bölgesi ve girişi için Güvenlik sayfasında görmek istediğin ad. Gri yazılan Home Assistant adını korumak için boş bırak. Aşağıdaki düğmeyle kaydedilir.",
 });

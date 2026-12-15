@@ -36,9 +36,14 @@ import {
   CAMPO_INGRESSI,
   CAMPO_ZONE,
   elencoDiEntita,
+  ingressiDellaCentrale,
   ingressiScritti,
+  rigaDellIngresso,
+  rigaDellaZona,
+  zoneDellaCentrale,
   zoneScritte,
 } from "../core/le-zone-della-centrale.js";
+import { CHIAVE_NOMI_RIVELATORI, conIlNome, conINomiScelti, nomiDeiRivelatori } from "../core/i-nomi-dei-rivelatori.js";
 import { conLaCentraleTecnoalarm } from "../core/centrale-tecnoalarm.js";
 import { CHIAVE_PRESENZA, presenzaDiCasa } from "../core/presenza-in-casa.js";
 import { CHIAVE_VARCHI, varchiDiCasa } from "../core/varchi-di-casa.js";
@@ -171,6 +176,67 @@ function nomiDeiVarchi() {
  * quelle scelte. Qui si accendevano tutte quando non c'era scelto niente,
  * perche' la regola di prima diceva che vuoto vuol dire tutte — ed e' la fila
  * tutta accesa che si vedeva in pagina come settanta zone adottate da noi. */
+/* Tutti i rivelatori trovati, non solo quelli della Presenza e dei Varchi.
+ *
+ * Una centrale Tecnoalarm dichiara le sue zone da se', e molte non sono fra i
+ * rilevatori della Presenza: la pagina Sicurezza le mostrava, ma qui non c'era
+ * la pastiglia per spegnerle ne' il posto dove dar loro un nome. Quelle che
+ * mancano si leggono dal loro stato, come fa la pagina. */
+function conQuelleDellaCentrale(righe, scelte, riserva) {
+  const viste = new Set(righe.map((riga) => clean(riga.entity)));
+  const mancanti = scelte
+    .filter((id) => !viste.has(id))
+    .map((id) => riserva(id))
+    .filter(Boolean);
+  return [...righe, ...mancanti];
+}
+
+function leggiStati() {
+  const states = allStates();
+  return { states, nomeDi: (entity) => clean(states?.[entity]?.attributes?.friendly_name) };
+}
+
+/* I nomi dei rivelatori di quest'area: uno per zona e per ingresso, con il
+ * nome di Home Assistant come suggerimento. Vuoto vuol dire «quello». */
+function nomiMarkup(voce) {
+  const lettura = leggiStati();
+  const zone = zoneDellaCentrale(nomiDellaPresenza(), voce, lettura);
+  const ingressi = ingressiDellaCentrale(nomiDeiVarchi(), voce, lettura);
+  const righe = [...zone, ...ingressi];
+  if (!righe.length) return "";
+  const scelti = nomiDeiRivelatori(readJson(CHIAVE_NOMI_RIVELATORI, {}));
+  return `<div class="ed-slot dm-area-nomi">
+    <span class="ed-slot-lbl">${esc(t("Nomi dei rivelatori", "Detector names"))}</span>
+    <div class="dm-area-nomi-righe">${righe
+      .map(
+        (riga) => `<label class="dm-area-nome" title="${esc(riga.entity)}">
+          <i aria-hidden="true">${disegnoDiCasa(riga.glifo, { misura: 20, ripiego: "motion" })}</i>
+          <input class="ed-input" data-nome-rivelatore="${esc(riga.entity)}" value="${esc(
+            scelti[riga.entity] || "",
+          )}" placeholder="${esc(riga.name)}" maxlength="60" autocomplete="off" aria-label="${esc(
+            t("Nome di {nome}", "Name of {nome}").replace("{nome}", riga.name),
+          )}">
+        </label>`,
+      )
+      .join("")}</div>
+    <small>${esc(
+      t(
+        "Il nome che vuoi leggere nella pagina Sicurezza, per ogni zona e ingresso di questa centrale. Lascia vuoto per tenere quello di Home Assistant, scritto in grigio. Si salva col tasto qui sotto.",
+        "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.",
+      ),
+    )}</small>
+  </div>`;
+}
+
+/* I nomi scritti nella riga, salvati tutti insieme. */
+function salvaINomi(riga) {
+  const caselle = [...(riga?.querySelectorAll?.("[data-nome-rivelatore]") || [])];
+  if (!caselle.length) return;
+  let nomi = readJson(CHIAVE_NOMI_RIVELATORI, {});
+  for (const casella of caselle) nomi = conIlNome(nomi, casella.dataset.nomeRivelatore, casella.value);
+  writeJsonIfChanged(CHIAVE_NOMI_RIVELATORI, nomiDeiRivelatori(nomi));
+}
+
 function pastiglieDaScegliere(righe, scelte, campo) {
   const dentro = new Set(scelte);
   return righe
@@ -184,8 +250,16 @@ function pastiglieDaScegliere(righe, scelte, campo) {
 }
 
 function zoneMarkup(voce) {
-  const presenza = nomiDellaPresenza();
-  const varchi = nomiDeiVarchi();
+  const { states, nomeDi } = leggiStati();
+  const nomi = readJson(CHIAVE_NOMI_RIVELATORI, {});
+  const presenza = conINomiScelti(
+    conQuelleDellaCentrale(nomiDellaPresenza(), zoneScritte(voce), (id) => rigaDellaZona(id, states, nomeDi)),
+    nomi,
+  );
+  const varchi = conINomiScelti(
+    conQuelleDellaCentrale(nomiDeiVarchi(), ingressiScritti(voce), (id) => rigaDellIngresso(id, states, nomeDi)),
+    nomi,
+  );
   if (!presenza.length && !varchi.length) return "";
   const fila = (etichetta, righe, scelte, campo, nota) =>
     righe.length
@@ -214,7 +288,8 @@ function zoneMarkup(voce) {
       "I contatti di porte e finestre che questa centrale sorveglia: accendi quelli che vuoi vedere fra gli ingressi. Compaiono nella pagina Sicurezza sotto «Ingressi», con lo stesso nome e lo stesso stato che hanno nei Varchi.",
       "The door and window contacts this panel watches: switch on the ones you want among the entry points. They show on the Security page under “Entry points”, with the same name and the same state they have under Openings.",
     ),
-  )}`;
+  )}
+  ${nomiMarkup(voce)}`;
 }
 
 function rigaMarkup(voce, indice) {
@@ -513,6 +588,7 @@ function onClick(event) {
     }
     if (errore) errore.textContent = "";
     state.aperto = -1;
+    salvaINomi(riga);
     salva(prossime, accesa(lista));
     ridisegna();
     root.edToast?.(
@@ -544,6 +620,15 @@ function installStyles() {
     #ed-body .dm-area-voce[data-on="true"]{border-color:var(--primary-color,#0ea5e9);
       box-shadow:0 0 0 1px var(--primary-color,#0ea5e9) inset}
     #ed-body .dm-area-voce[data-on="false"]{opacity:.5}
+    /* I nomi dei rivelatori: una casella per zona, col disegno davanti. */
+    #ed-body .dm-area-nomi{display:grid;gap:6px;margin-top:14px}
+    #ed-body .dm-area-nomi-righe{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:7px}
+    #ed-body .dm-area-nome{display:flex;align-items:center;gap:8px;min-width:0}
+    #ed-body .dm-area-nome i{flex:0 0 30px;width:30px;height:30px;border-radius:10px;display:inline-flex;align-items:center;
+      justify-content:center;font-style:normal;line-height:0;background:color-mix(in srgb,var(--primary-color,#0ea5e9) 12%,transparent)}
+    #ed-body .dm-area-nome i .dm-catalogo-art{display:inline-flex;line-height:0}
+    #ed-body .dm-area-nome i svg{width:17px;height:17px;display:block}
+    #ed-body .dm-area-nome .ed-input{flex:1 1 auto;min-width:0}
     ${STILE_TECNOALARM}`,
   );
 }

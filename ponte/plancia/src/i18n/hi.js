@@ -8743,7 +8743,6 @@ export default Object.freeze({
   "1 restart": "1 रीस्टार्ट",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "${attesa} मिनट इंटरनेट न रहने पर घर नेटवर्क को बंद करके चालू करता है, और मॉडेम को तब तक दोबारा चालू करता है जब तक वह चालू न हो जाए।",
   "Choose the modem plug: without it, the home cannot restart the network.": "मॉडेम का प्लग चुनें: इसके बिना घर नेटवर्क रीस्टार्ट नहीं कर सकता।",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "पहले ऊपर “इंटरनेट” पैरामीटर चुनें: यह घर को बताता है कि इंटरनेट कब बंद है। Ping इंटीग्रेशन का बाइनरी सेंसर सबसे अच्छा रहता है।",
   "If internet drops": "अगर इंटरनेट चला जाए",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "इंटरनेट वापस नहीं आया: मॉडेम चालू रहेगा, अगली कोशिश ${quando}।",
   "Internet down for": "इंटरनेट बंद रहने का समय",
@@ -8763,7 +8762,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "प्लग (switch.…) जो मॉडेम के साथ बंद और चालू होते हैं, और बटन (button.…) जो दबाए जाते हैं: राउटर, एक्सटेंडर, NAS। Mini PC का प्लग न जोड़ें: वही सब कुछ फिर से चालू करता है।",
   "restart ${n} of ${di}": "रीस्टार्ट ${n}/${di}",
   "Restart the network when internet drops": "इंटरनेट जाने पर नेटवर्क रीस्टार्ट करें",
-  "the “Internet” parameter above.": "ऊपर वाला “इंटरनेट” पैरामीटर।",
   "The modem is not back on yet: the home keeps telling it.": "मॉडेम अभी चालू नहीं हुआ: घर उसे कमांड भेजता रहता है।",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "वह स्मार्ट प्लग जो मुख्य मॉडेम को बिजली देता है। Zigbee प्लग या अपने-आप चालू होने वाला प्लग सबसे अच्छा है: Wi-Fi प्लग मॉडेम बंद होने पर चालू करने की कमांड शायद न सुन पाए।",
   "today at ${alle}": "आज ${alle} बजे",
@@ -8841,12 +8839,9 @@ export default Object.freeze({
   "Branch name": "शाखा का नाम",
   "Connected to": "इससे जुड़ा",
   "Connected to ${nome}": "${nome} से जुड़ा",
-  "Entity that tells whether it is connected": "वह एंटिटी जो बताती है कि यह जुड़ा है या नहीं",
   "IP address": "IP पता",
   "IP address (optional)": "IP पता (वैकल्पिक)",
   "Network branches": "नेटवर्क की शाखाएँ",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "जो किसी स्विच या मॉडेम के पीछे लगा है: एक्सेस पॉइंट, रिपीटर, NAS. घर इन्हें रीस्टार्ट नहीं करता, इन्हें तारे में उनके पते के साथ दिखाता है। ये जुड़े हैं या नहीं, यह जानने के लिए वह एंटिटी चुनें जो यह बताती है: Home Assistant का Ping इंटीग्रेशन हर पते के लिए एक बनाता है।",
   "All zones in Security": "सभी ज़ोन सुरक्षा में",
   "The {n} zones of “{nome}” are in Security.": "“{nome}” के {n} ज़ोन सुरक्षा में हैं।",
   "“{nome}” has no enabled zones in Home Assistant.": "Home Assistant में “{nome}” का कोई सक्रिय ज़ोन नहीं है।",
@@ -8866,4 +8861,55 @@ export default Object.freeze({
   "bypassed": "बाहर रखा",
   "Zone": "ज़ोन",
   "Cameras": "कैमरे",
+  "Entity that tells whether it is connected (optional)":
+    "वह एंटिटी जो बताती है कि यह जुड़ा है या नहीं (वैकल्पिक)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "प्लग केवल “चालू” या “बंद” बताता है, और घर रीस्टार्ट के लिए इसी को चलाता है। अगर आप IP पता लिखते हैं, तो घर यह भी देखता है कि डिवाइस नेटवर्क पर जवाब देता है या नहीं, और तारा “जुड़ा है” या “जुड़ी नहीं” बताता है।",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "जो किसी स्विच या मॉडेम के पीछे लगा है: एक्सेस पॉइंट, रिपीटर, NAS. घर इन्हें रीस्टार्ट नहीं करता, इन्हें तारे में दिखाता है। IP पता लिखें: घर देखता है कि वह जवाब देता है या नहीं, और तारा “जुड़ा है” या “जुड़ी नहीं” बताता है। अगर आपके पास ऐसी एंटिटी है जो यह बताती है तो आप उसे चुन सकते हैं, पर ज़रूरी नहीं।",
+  "Arm and bypass them": "इन्हें छोड़कर आर्म करें",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "पैनल से बात नहीं हो पा रही: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "अभी खुले हैं: ${zone}. इन्हें छोड़कर फिर भी आर्म करूँ? डिसआर्म करने तक ये छोड़े रहेंगे।",
+  "Open right now: ${zone}. Close them and try again.":
+    "अभी खुले हैं: ${zone}. इन्हें बंद करें और फिर कोशिश करें।",
+  "Some zones are open": "कुछ ज़ोन खुले हैं",
+  "The alarm did not arm": "अलार्म आर्म नहीं हुआ",
+  "The alarm did not take the command": "अलार्म ने आदेश नहीं लिया",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "पैनल ने जवाब नहीं दिया। देखें कि वह चालू है और नेटवर्क पर है, फिर दोबारा कोशिश करें।",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "पैनल ने आदेश ठुकरा दिया: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "पैनल ने आदेश ठुकरा दिया।",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "खुले ज़ोन छोड़कर आर्म करने के लिए Home Assistant को रीस्टार्ट करना होगा: पैनल का इंटीग्रेशन अपडेट हुआ है और अगली शुरुआत पर लोड होगा।",
+  "Wrong code.": "गलत कोड।",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "पहले साइड मेनू की मिनी पीसी प्रविष्टि में, “सर्वर निगरानी” के अंतर्गत “इंटरनेट” पैरामीटर चुनें: वही घर को बताता है कि इंटरनेट कब बंद है। Ping इंटीग्रेशन का बाइनरी सेंसर सबसे अच्छा रहता है।",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "मिनी पीसी प्रविष्टि में, “सर्वर निगरानी” के अंतर्गत “इंटरनेट” पैरामीटर।",
+  "Add a panel of another brand": "किसी और ब्रांड का पैनल जोड़ें",
+  "Add another panel": "एक और पैनल जोड़ें",
+  "Brands: {marche}.": "ब्रांड: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "जो पैनल Tecnoalarm के नहीं हैं उनके लिए: ब्रांड चुनें और उसे जोड़ें, जब पैनल अनुमति दे तो घर के नेटवर्क पर। यह अपने ज़ोन और प्रवेश-द्वारों के साथ सुरक्षा का पैनल बन जाता है; अगर पैनल पहले से है, तो यह उसके बगल में एक क्षेत्र के रूप में आता है।",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome अलार्म पैनलों का इंटीग्रेशन Home Assistant में डालेगा। फिर Home Assistant को एक बार रीस्टार्ट करना होगा। आगे बढ़ूँ?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant रीस्टार्ट हो रहा है। कुछ मिनट बाद सुरक्षा फिर खोलें और “किसी और ब्रांड का पैनल जोड़ें” दबाएँ।",
+  "Panel of another brand": "किसी और ब्रांड का पैनल",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "अलार्म पैनलों का इंटीग्रेशन Home Assistant में है, पर Home Assistant उसे रीस्टार्ट के बाद ही देखता है। उसे रीस्टार्ट करें, फिर यहाँ लौटकर दोबारा “किसी और ब्रांड का पैनल जोड़ें” दबाएँ।",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "पैनल जुड़ गया है, पर Home Assistant ने अभी उसकी एंटिटी नहीं बनाई है। सेटिंग्स → डिवाइस और सेवाएँ में देखें, फिर ऊपर पैनल चुनें।",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "इस ऐड-ऑन में अलार्म पैनलों का इंटीग्रेशन नहीं है: GdAHome अपडेट करें।",
+  "Motion": "हलचल",
+  "with motion": "हलचल में",
+  "{n} with motion": "{n} हलचल में",
+  "Detector names": "डिटेक्टरों के नाम",
+  "Name of {nome}": "{nome} का नाम",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "वह नाम जो आप सुरक्षा पेज पर पढ़ना चाहते हैं, इस पैनल के हर ज़ोन और प्रवेश के लिए। Home Assistant वाला नाम रखने के लिए खाली छोड़ें, जो धूसर में लिखा है। नीचे वाले बटन से सहेजा जाता है।",
 });

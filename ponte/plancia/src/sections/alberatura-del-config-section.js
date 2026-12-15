@@ -36,10 +36,15 @@
  * trova il suo posto senza che nessuno la registri da nessuna parte.
  */
 import {
+  VISTE,
+  chiaveDellaVoce,
   famigliaDellaScheda,
   famiglieConSchede,
   inOrdine,
   nomeDellaFamigliaCon,
+  vistaDelPezzo,
+  vistaDellaScheda,
+  visteDellaScheda,
 } from "../core/alberatura-del-config.js";
 import { clean, doc, esc, installStyle, onEditorRedraw, root, t, senzaCadere } from "./shared.js";
 
@@ -49,6 +54,8 @@ const state = (root[KEY] ||= {
   riordinando: false,
   famiglia: "",
 });
+/* La voce che si sta guardando dentro la scheda aperta ("" e' la principale). */
+state.vista ||= { scheda: "", chiave: "" };
 
 const FILA = "dm-alberatura-famiglie";
 const INSEGNA = "dm-alberatura-insegna";
@@ -68,6 +75,234 @@ function schedaAttiva() {
 /** Come si chiama una famiglia adesso, nella lingua di chi guarda. */
 function nomeDellaFamiglia(voce) {
   return nomeDellaFamigliaCon(voce, t);
+}
+
+/* ── le voci dentro una scheda ────────────────────────────────────────── */
+
+/* «Spacca la sezione sicurezza: crea telecamere ai lati nel menu e centrale
+ * antifurto, altrimenti non si capisce nulla.»
+ *
+ * La tabella sta nel nucleo (`VISTE`), qui la si disegna. Una voce in piu' e'
+ * una linguetta come le altre — stessa classe, stesso `data-tab` della sua
+ * scheda — piu' `data-dm-vista`, che dice quale pezzo della scheda mostra.
+ * Lo stesso `data-tab` e' voluto: sessanta moduli chiedono «che scheda e'
+ * aperta» alla linguetta accesa, e devono continuare a sentirsi rispondere
+ * `sez4` anche mentre si guardano le telecamere.
+ *
+ * Il guscio accende tutte le linguette di una scheda insieme; qui se ne
+ * lascia accesa una sola, quella della voce che si guarda. */
+const VISTA_FUORI = "data-dm-vista-fuori";
+
+function chiaveDi(nodo) {
+  return chiaveDellaVoce(clean(nodo?.dataset?.tab), clean(nodo?.dataset?.dmVista));
+}
+
+function nomeDellaVoce(voce) {
+  return t(voce.it, voce.en);
+}
+
+/* Il nome di una linguetta, senza toccarle il simbolo. Chi veste la colonna
+ * (`beta4`) la divide in simbolo e nome: se l'ha gia' fatto si scrive nel
+ * pezzo del nome, se no nel testo, dietro al simbolo che c'e'. */
+function scriviIlNome(bottone, nome) {
+  const pezzo = bottone.querySelector("[data-dm-config-name]");
+  if (pezzo) {
+    if (pezzo.textContent !== nome) pezzo.textContent = nome;
+    return;
+  }
+  const adesso = clean(bottone.textContent);
+  const simbolo = adesso.match(/^[^\p{L}\p{N}]+/u)?.[0]?.trim() || "";
+  const testo = simbolo ? `${simbolo} ${nome}` : nome;
+  if (adesso !== testo) bottone.textContent = testo;
+}
+
+function ensureLeVoci(dentro) {
+  for (const [scheda, viste] of Object.entries(VISTE)) {
+    const madre = dentro.querySelector(
+      `:scope > .ed-tab[data-tab="${CSS.escape(scheda)}"]:not([data-dm-vista])`,
+    );
+    const figlie = [
+      ...dentro.querySelectorAll(`:scope > .ed-tab[data-tab="${CSS.escape(scheda)}"][data-dm-vista]`),
+    ];
+    /* Senza la scheda — spenta, o non ancora arrivata — niente voci sue. */
+    if (!madre) {
+      for (const orfana of figlie) orfana.remove();
+      continue;
+    }
+    if (viste.principale) {
+      /* Il nome e' di questa tabella: chi rinomina le sezioni lo lascia stare. */
+      madre.dataset.dmVistaNome = "true";
+      scriviIlNome(madre, nomeDellaVoce(viste.principale));
+    }
+    let dopo = madre;
+    for (const voce of viste.altre) {
+      let nodo = figlie.find((una) => clean(una.dataset.dmVista) === voce.chiave);
+      if (!nodo) {
+        nodo = doc.createElement("button");
+        nodo.type = "button";
+        nodo.className = "ed-tab";
+        nodo.dataset.tab = scheda;
+        nodo.dataset.dmVista = voce.chiave;
+        nodo.dataset.dmVistaNome = "true";
+        nodo.textContent = `${voce.glifo} ${nomeDellaVoce(voce)}`;
+        dopo.after(nodo);
+      } else scriviIlNome(nodo, nomeDellaVoce(voce));
+      dopo = nodo;
+    }
+    for (const vecchia of figlie)
+      if (!vistaDellaScheda(scheda, vecchia.dataset.dmVista)) vecchia.remove();
+  }
+}
+
+/* La voce che si guarda nella scheda aperta. Cambiando scheda si riparte
+ * dalla principale: chi arriva da un collegamento o dalla ricerca trova la
+ * scheda come se l'aspetta, non dov'era rimasto l'ultimo che c'e' passato. */
+function vistaCorrente(attiva) {
+  if (state.vista.scheda !== attiva) state.vista = { scheda: attiva, chiave: "" };
+  if (!visteDellaScheda(attiva).length) return "";
+  return vistaDellaScheda(attiva, state.vista.chiave) ? state.vista.chiave : "";
+}
+
+const lettoreDelPezzo = (pezzo) => ({
+  e: (selettore) => pezzo.matches(selettore),
+  contiene: (selettore) => Boolean(pezzo.querySelector(selettore)),
+});
+
+/**
+ * Accende la linguetta della voce che si guarda e mostra i suoi pezzi.
+ *
+ * I pezzi delle altre voci si nascondono, non si tolgono: quello che vi si e'
+ * scritto resta, e il «Salva» in fondo li prende tutti.
+ */
+export function applicaLeViste() {
+  const corpo = doc?.getElementById?.("ed-body");
+  const dentro = fila();
+  if (!corpo || !dentro) return false;
+  const attiva = schedaAttiva();
+  const viste = visteDellaScheda(attiva);
+  const chiave = vistaCorrente(attiva);
+  if (viste.length)
+    for (const nodo of dentro.querySelectorAll(`:scope > .ed-tab[data-tab="${CSS.escape(attiva)}"]`))
+      nodo.classList.toggle("active", clean(nodo.dataset.dmVista) === chiave);
+  for (const pezzo of corpo.children) {
+    const di = viste.length ? vistaDelPezzo(attiva, lettoreDelPezzo(pezzo)) : "tutte";
+    const fuori = di !== "tutte" && di !== chiave;
+    if (fuori !== pezzo.hasAttribute(VISTA_FUORI)) pezzo.toggleAttribute(VISTA_FUORI, fuori);
+  }
+  if (state.apri) {
+    state.apri = false;
+    apriLaFisarmonicaSola(corpo);
+  }
+  return true;
+}
+
+/* Sotto una voce resta spesso una fisarmonica sola — «Telecamere» sotto
+ * Telecamere — e trovarla chiusa vuol dire premere due volte per la stessa
+ * cosa. Si apre quando ci si arriva scegliendo la voce; chi poi la chiude la
+ * trova chiusa. */
+function apriLaFisarmonicaSola(corpo) {
+  const viste = [...corpo.querySelectorAll(":scope > details.ed-acc")].filter(
+    (una) => !una.hasAttribute(VISTA_FUORI) && !una.hidden && una.getClientRects?.().length,
+  );
+  if (viste.length === 1 && !viste[0].open) viste[0].open = true;
+}
+
+/* I moduli infilano i loro blocchi nel corpo quando vogliono, anche un poco
+ * dopo il ridisegno: un blocco arrivato tardi va messo sotto la sua voce. Non
+ * con un osservatore in piu' — la pagina ne ha gia' abbastanza, e c'e' una
+ * prova che li conta — ma ripassando qualche volta: segnare una dozzina di
+ * figli che sono gia' segnati non costa niente. */
+const RIPASSI = [0, 150, 450, 1000];
+
+function ripassaLeViste() {
+  for (const attesa of RIPASSI)
+    root.setTimeout?.(() => {
+      try {
+        applicaLeViste();
+      } catch (_error) {}
+    }, attesa);
+}
+
+/**
+ * Porta in vista la voce che contiene un elemento del corpo. Serve a chi ci
+ * arriva per un'altra strada — la ricerca, la guida — e deve accendere una
+ * casella che sta sotto una voce diversa da quella aperta.
+ */
+export function mostraLaVoceDi(elemento) {
+  const corpo = doc?.getElementById?.("ed-body");
+  if (!corpo || !elemento || !corpo.contains(elemento)) return false;
+  let pezzo = elemento;
+  while (pezzo && pezzo.parentElement !== corpo) pezzo = pezzo.parentElement;
+  if (!pezzo || !pezzo.hasAttribute(VISTA_FUORI)) return false;
+  const attiva = schedaAttiva();
+  const di = vistaDelPezzo(attiva, lettoreDelPezzo(pezzo));
+  state.vista = { scheda: attiva, chiave: di === "tutte" ? "" : di };
+  ensureAlberatura();
+  return true;
+}
+
+/* Il tocco su una voce.
+ *
+ * Si ascolta in discesa, prima della linguetta: bisogna sapere quale voce e'
+ * stata scelta prima che il guscio ridisegni. Dentro la stessa scheda non si
+ * ridisegna affatto — ridisegnare butterebbe via quello che si e' scritto e
+ * non ancora salvato — si cambia soltanto cosa si vede. La voce principale
+ * pero' il suo `editorSwitch` ce l'ha scritto addosso dal guscio: per quel
+ * tocco lo si lascia a vuoto (`restaQui`), senza fermare l'evento, che lo
+ * aspettano in molti. */
+function onVoce(evento) {
+  const bottone = evento.target?.closest?.(".ed-tab[data-tab]");
+  if (!bottone || bottone.parentElement !== fila()) return;
+  const scheda = clean(bottone.dataset.tab);
+  if (!visteDellaScheda(scheda).length) return;
+  const eUnaVoce = bottone.hasAttribute("data-dm-vista");
+  const giaQui = schedaAttiva() === scheda;
+  state.vista = { scheda, chiave: clean(bottone.dataset.dmVista) };
+  state.apri = true;
+  /* La voce principale da un'altra scheda: la apre il guscio, come sempre. */
+  if (!giaQui && !eUnaVoce) return;
+  if (!giaQui) {
+    /* Mentre il guscio cambia scheda qualcuno puo' ripassare le viste con la
+     * scheda vecchia ancora accesa, e la scelta si perderebbe: la si rimette. */
+    const scelta = { ...state.vista };
+    try {
+      root.editorSwitch?.(scheda);
+    } catch (_error) {}
+    state.vista = scelta;
+  } else if (!eUnaVoce) {
+    state.restaQui = scheda;
+    root.setTimeout?.(() => {
+      state.restaQui = "";
+    }, 0);
+  }
+  ensureAlberatura();
+  ripassaLeViste();
+  const corpo = doc.getElementById("ed-body");
+  if (corpo) corpo.scrollTop = 0;
+}
+
+/* Il cambio di scheda che non ridisegna, quando la scheda e' gia' quella e si
+ * e' solo scelta un'altra sua voce. */
+function avvolgiIlCambioDiScheda() {
+  const nome = "editorSwitch";
+  const originale = root[nome];
+  if (typeof originale !== "function" || originale.__dmAlberaturaVoci) return false;
+  function avvolta(...argomenti) {
+    const resta = clean(state.restaQui);
+    state.restaQui = "";
+    const verso = clean(argomenti[0]);
+    if (resta && verso === resta && schedaAttiva() === resta) return undefined;
+    /* Si cambia scheda: si riparte dalla sua prima voce, a meno che il tocco
+     * non ne abbia appena scelta un'altra. */
+    if (verso && schedaAttiva() !== verso && state.vista.scheda !== verso)
+      state.vista = { scheda: verso, chiave: "" };
+    return originale.apply(this, argomenti);
+  }
+  Object.assign(avvolta, originale);
+  avvolta.__dmAlberaturaVoci = true;
+  avvolta.__dmPrevious = originale;
+  root[nome] = avvolta;
+  return true;
 }
 
 /* ── il riordino ──────────────────────────────────────────────────────── */
@@ -100,9 +335,12 @@ function insegna(dentro, voce) {
 export function riordinaLeLinguette() {
   const dentro = fila();
   if (!dentro || state.riordinando) return false;
+  ensureLeVoci(dentro);
+  /* Per chiave di voce, non per scheda: le voci di una scheda portano tutte
+   * il suo `data-tab`, e una mappa per scheda ne terrebbe una sola. */
   const bottoni = new Map(
     linguette(dentro)
-      .map((nodo) => [clean(nodo.dataset.tab), nodo])
+      .map((nodo) => [chiaveDi(nodo), nodo])
       .filter(([id]) => id),
   );
   if (!bottoni.size) return false;
@@ -300,7 +538,12 @@ export function ensureTitoloDellaSezione() {
   const corpo = doc?.getElementById?.("ed-body");
   if (!corpo) return false;
   const attiva = schedaAttiva();
-  const bottone = attiva ? doc.querySelector(`.ed-tab[data-tab="${CSS.escape(attiva)}"]`) : null;
+  /* La linguetta accesa, non la prima: una scheda con piu' voci ne ha piu'
+   * d'una, e in cima va il nome di quella che si guarda. */
+  const bottone = attiva
+    ? doc.querySelector(`.ed-tab.active[data-tab="${CSS.escape(attiva)}"]`) ||
+      doc.querySelector(`.ed-tab[data-tab="${CSS.escape(attiva)}"]`)
+    : null;
   const nome = nomeDellaScheda(bottone);
   if (!nome) return false;
   const famiglia = famiglieConSchede([attiva]).find((voce) => voce.schede.includes(attiva));
@@ -355,6 +598,7 @@ export function partiDallaPlancia() {
 /** Un giro solo: l'ordine, il filtro che non nasconde l'attiva, poi l'indice. */
 export function ensureAlberatura() {
   const fatto = riordinaLeLinguette();
+  applicaLeViste();
   ilFiltroSegueLaScheda();
   applicaIlFiltro();
   ensureFila();
@@ -440,6 +684,11 @@ function installStili() {
        il Config si apre con «Tutte» acceso, cioe' vedendo tutto, e il filtro
        si accende toccando una famiglia. */
     .ed-tab.${NASCOSTA},.${INSEGNA}.${NASCOSTA}{display:none!important}
+    /* I pezzi della scheda che sono di un'altra voce del menu: ci sono, e non
+       si vedono finche' non si sceglie la loro. Con la finestra davanti:
+       piu' di un blocco si scrive addosso il suo display con la stessa forza,
+       e a parita' vincerebbe chi arriva dopo. */
+    #editor-modal #ed-body>[${VISTA_FUORI}]{display:none!important}
     /* L'insegna sta nella fila delle linguette e non è una linguetta: non si
        preme, non si sceglie, dice soltanto dove comincia una famiglia. */
     .${INSEGNA}{
@@ -553,12 +802,16 @@ export function installAlberatura() {
   state.installed = true;
   installStili();
   doc.addEventListener("click", onClick);
+  doc.addEventListener("click", onVoce, true);
+  /* Per la ricerca e la guida, che accendono una casella sapendo solo dov'e'. */
+  root.dmMostraLaVoceDi = mostraLaVoceDi;
   /* Due passate: una subito e una dopo i microtask, perché è in quelli che i
    * quattordici moduli si aggiungono la loro linguetta. La seconda costa il
    * riordino di trentadue nodi che sono già in ordine — cioè niente. */
   const giro = () => {
     ensureAlberatura();
     root.setTimeout?.(ensureAlberatura, 0);
+    ripassaLeViste();
   };
   onEditorRedraw("__dmAlberatura", () => root.queueMicrotask?.(giro));
   /* All'apertura si parte dalla Plancia: una volta, e SUBITO.
@@ -570,12 +823,16 @@ export function installAlberatura() {
    * «Widget» e ci si ritrovava su «Impostazioni». Qui si scrive la scheda
    * mentre la finestra si apre, cosi' chiunque parli dopo ha ragione. */
   avvolgiLApertura();
+  avvolgiIlCambioDiScheda();
   for (const evento of [
     "dashboardmodern:editor-rendered",
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready",
   ])
-    root.addEventListener?.(evento, () => root.queueMicrotask?.(giro));
+    root.addEventListener?.(evento, () => {
+      avvolgiIlCambioDiScheda();
+      root.queueMicrotask?.(giro);
+    });
   giro();
   return true;
 }

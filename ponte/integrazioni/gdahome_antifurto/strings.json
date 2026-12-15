@@ -1,0 +1,233 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Which alarm panel is it?",
+        "description": "Pick the brand of your alarm panel. Home Assistant talks to it directly, on your home network when the panel allows it.",
+        "data": {
+          "marca": "Brand"
+        }
+      },
+      "elmax": {
+        "title": "Connect the Elmax panel",
+        "description": "For Elmax panels with the IP video board (local API v2), on your home network, without the cloud. Never open the panel's port to the internet. This brand is still being tested: tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "ssl": "Encrypted connection (HTTPS)",
+          "codice": "Panel PIN"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 443 with the encrypted connection, 80 without.",
+          "ssl": "The panel's own certificate is fetched now and trusted from then on.",
+          "codice": "A user code of the panel: the one you type on the keypad. It is used to connect and to arm and disarm."
+        }
+      },
+      "satel": {
+        "title": "Connect the SATEL panel",
+        "description": "For SATEL INTEGRA and INTEGRA Plus panels with the ETHM-1 Plus network module, on your home network, without the cloud. The “integration protocol” must be enabled in the module: your installer does that. The module accepts one connection only: if another application is already using it, close it. Never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "ETHM-1 Plus module address",
+          "port": "Port",
+          "codice": "User code",
+          "passphrase": "Integration key"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's network module, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "The port of the integration protocol: 7094 by default.",
+          "codice": "A user code of the panel: the one you type on the keypad (if the panel wants a prefix, prefix and code one after the other). It is used to arm, disarm and bypass zones; the panel checks it only when a command arrives.",
+          "passphrase": "Only if the integration is encrypted in the module: the same key entered there, up to 12 characters. Otherwise leave it empty."
+        }
+      },
+      "comelit": {
+        "title": "Connect the Comelit VEDO panel",
+        "description": "For Comelit VEDO panels that have the web page on your home network, without the cloud. The connection is not encrypted: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "codice": "Alarm PIN",
+          "pin_hub": "Comelit hub PIN (only if needed)"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the VEDO panel, for example 192.0.2.50; or of the Comelit hub, if the alarm is reached through it. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "codice": "The PIN you use to log in to the panel's web page. It is used to connect and to arm and disarm.",
+          "pin_hub": "Leave it empty if the address is the panel's. Fill it in only if the address is the Comelit hub's: it is the hub's PIN, which may differ from the alarm's."
+        }
+      },
+      "risco": {
+        "title": "Connect the RISCO panel",
+        "description": "For RISCO LightSYS, LightSYS Plus, ProSYS Plus and Agility-family panels reached directly on your home network, without going through RISCO Cloud. The connection is only obfuscated, not protected: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "codice": "Access code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel on your home network, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 1000.",
+          "codice": "The panel's remote access code, the one the installer's software also uses (often 5678 from the factory): it is not the code you type on the keypad. It is used to connect; if you choose to have Home Assistant ask for a code to arm and disarm, this is the one."
+        }
+      },
+      "bentel": {
+        "title": "Connect the Bentel Absoluta panel",
+        "description": "For Bentel Absoluta and Absoluta Plus panels with the ABS-IP network board, on your home network, without the cloud (ITv2 protocol, with encryption off). The board keeps a single connection: connect the panel only once, and while BOSS or the Bentel app are connected Home Assistant stays out until they are done. Never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "ABS-IP board address",
+          "port": "Port",
+          "codice": "A user's PIN"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's ABS-IP board, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 3064. Port and encryption are installer settings.",
+          "codice": "The PIN you type on the keypad, digits only. It is used to connect and to arm and disarm: Home Assistant sees and controls only that user's areas and zones."
+        }
+      },
+      "combivox": {
+        "title": "Connect the Combivox panel",
+        "description": "For Combivox Amica and Elisa panels with the Amicaweb, Amicaweb Plus or Smartweb network board: Home Assistant uses the panel's own web site, on your home network, without the cloud. The connection is not encrypted: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "codice": "Panel code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel, for example 192.0.2.50: what you type in the browser to open its site. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "codice": "The main (master) code you use to log in to the panel's site, digits only. It is used to connect and to arm and disarm."
+        }
+      },
+      "reauth_confirm": {
+        "title": "The panel no longer accepts the credentials",
+        "description": "“{nome}” rejected the credentials. Enter them again.",
+        "data": {
+          "codice": "Code",
+          "utente": "User",
+          "password": "Password",
+          "passphrase": "Integration key"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the panel address",
+        "description": "If “{nome}” got a new network address.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "ssl": "Encrypted connection (HTTPS)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The panel does not answer at that address and port. Check the address and that its network board is on.",
+      "credenziali_sbagliate": "The panel answers, but rejected the credentials.",
+      "occupata": "The panel is busy: another app may be connected. Close it and try again.",
+      "nessuna_area": "The panel answered, but shows no area that this code can control.",
+      "unknown": "The panel answered unexpectedly. Enable debug logging and try again."
+    },
+    "abort": {
+      "already_configured": "This panel is already connected.",
+      "reauth_successful": "Credentials updated.",
+      "reconfigure_successful": "Address updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Panel options",
+        "data": {
+          "intervallo": "How often to read the panel",
+          "codice_richiesto": "Ask for the code in Home Assistant"
+        },
+        "data_description": {
+          "intervallo": "Seconds between reads. While an area is in exit time or about to sound, the panel is read every 3 seconds.",
+          "codice_richiesto": "Arming and disarming from Home Assistant require typing the code."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "allarme": {
+        "name": "Alarm"
+      },
+      "sabotaggio": {
+        "name": "Tamper"
+      },
+      "rete": {
+        "name": "Mains power"
+      },
+      "batteria": {
+        "name": "Battery"
+      },
+      "guasto": {
+        "name": "Fault"
+      },
+      "sirena": {
+        "name": "Siren"
+      },
+      "collegamento": {
+        "name": "Connection"
+      }
+    }
+  },
+  "exceptions": {
+    "zone_aperte": {
+      "message": "“{programma}” not armed: some zones are open ({zone}). Close them, or arm bypassing them."
+    },
+    "zone_aperte_e_basta": {
+      "message": "“{programma}” not armed: some zones are open ({zone}). Close them and try again."
+    },
+    "comando_rifiutato": {
+      "message": "The panel rejected the command: {errore}"
+    },
+    "centrale_irraggiungibile": {
+      "message": "Cannot talk to the panel: {errore}"
+    },
+    "codice_sbagliato": {
+      "message": "Wrong code."
+    },
+    "modo_non_previsto": {
+      "message": "This panel has no “{modo}” arming."
+    }
+  },
+  "selector": {
+    "marca": {
+      "options": {
+        "elmax": "Elmax (local network, being tested)",
+        "satel": "SATEL INTEGRA (ETHM-1 Plus, on your home network, being tested)",
+        "comelit": "Comelit VEDO (local network, being tested)",
+        "risco": "RISCO (LightSYS, ProSYS Plus, Agility: local network, being tested)",
+        "bentel": "Bentel Absoluta (ABS-IP board, local network, being tested)",
+        "combivox": "Combivox (Amica and Elisa with Amicaweb or Smartweb, local network, being tested)"
+      }
+    },
+    "modo": {
+      "options": {
+        "fuori": "Away",
+        "casa": "Home",
+        "notte": "Night"
+      }
+    }
+  },
+  "services": {
+    "inserisci": {
+      "name": "Arm",
+      "description": "Arms Away, Home or Night, choosing here whether the zones that are open get bypassed.",
+      "fields": {
+        "modo": {
+          "name": "Mode",
+          "description": "Away, Home or Night."
+        },
+        "escludi_aperte": {
+          "name": "Bypass open zones",
+          "description": "On: the zones open right now are bypassed before arming, if this panel can do it from here. Off: with an open zone the panel refuses and says which one."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Only when the panel asks for the code in Home Assistant."
+        }
+      }
+    }
+  }
+}

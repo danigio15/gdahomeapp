@@ -8708,7 +8708,6 @@ export default Object.freeze({
   "1 restart": "إعادة تشغيل واحدة",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "بعد ${attesa} دقيقة بدون إنترنت، يطفئ المنزل الشبكة ثم يشغّلها، ويواصل تشغيل المودم حتى يعمل.",
   "Choose the modem plug: without it, the home cannot restart the network.": "اختر مقبس المودم: بدونه لا يستطيع المنزل إعادة تشغيل الشبكة.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "اختر أولًا معامل «الإنترنت» أعلاه: فهو يخبر المنزل متى ينقطع الإنترنت. أفضل خيار هو مستشعر ثنائي من تكامل Ping.",
   "If internet drops": "إذا انقطع الإنترنت",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "لم يعد الإنترنت: يبقى المودم قيد التشغيل، ومحاولة جديدة ${quando}.",
   "Internet down for": "مدة انقطاع الإنترنت",
@@ -8728,7 +8727,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "مقابس (switch.…) تُطفأ وتُشغَّل مع المودم، وأزرار (button.…) يتم ضغطها: الراوتر، مقويات الإشارة، NAS. لا تُضف مقبس Mini PC: فهو الذي يعيد تشغيل كل شيء.",
   "restart ${n} of ${di}": "إعادة التشغيل ${n} من ${di}",
   "Restart the network when internet drops": "إعادة تشغيل الشبكة عند انقطاع الإنترنت",
-  "the “Internet” parameter above.": "معامل «الإنترنت» أعلاه.",
   "The modem is not back on yet: the home keeps telling it.": "لم يعمل المودم بعد: يواصل المنزل إرسال الأمر.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "المقبس الذكي الذي يغذي المودم الرئيسي. الأفضل مقبس Zigbee أو مقبس يعمل تلقائيًا: قد لا يسمع مقبس Wi-Fi أمر التشغيل بينما المودم مطفأ.",
   "today at ${alle}": "اليوم عند ${alle}",
@@ -8806,12 +8804,9 @@ export default Object.freeze({
   "Branch name": "اسم التفرّع",
   "Connected to": "متصل بـ",
   "Connected to ${nome}": "متصل بـ ${nome}",
-  "Entity that tells whether it is connected": "الكيان الذي يخبر إن كان متصلاً",
   "IP address": "عنوان IP",
   "IP address (optional)": "عنوان IP (اختياري)",
   "Network branches": "تفرّعات الشبكة",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "ما يقع خلف سويتش أو المودم: نقاط الوصول، المقوّيات، NAS. البيت لا يعيد تشغيلها، بل يعرضها في النجمة مع عنوانها. لمعرفة إن كانت متصلة اختر الكيان الذي يخبر بذلك: تكامل Ping في Home Assistant ينشئ واحداً لكل عنوان.",
   "All zones in Security": "كل المناطق في الأمان",
   "The {n} zones of “{nome}” are in Security.": "مناطق «{nome}» ({n}) موجودة في الأمان.",
   "“{nome}” has no enabled zones in Home Assistant.": "لا توجد مناطق مفعّلة لـ «{nome}» في Home Assistant.",
@@ -8831,4 +8826,53 @@ export default Object.freeze({
   "bypassed": "مستثنى",
   "Zone": "منطقة",
   "Cameras": "الكاميرات",
+  "Entity that tells whether it is connected (optional)":
+    "الكيان الذي يخبر إن كان متصلاً (اختياري)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "المقبس يقول فقط «يعمل» أو «متوقف»، وهو ما يتحكم به البيت لإعادة التشغيل. إذا كتبت عنوان IP، ينظر البيت أيضاً إن كان الجهاز يجيب على الشبكة وتقول النجمة «متصل» أو «غير موصولة».",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "ما يقع خلف سويتش أو المودم: نقاط الوصول، المقوّيات، NAS. البيت لا يعيد تشغيلها، بل يعرضها في النجمة. اكتب عنوان IP: البيت ينظر إن كان يجيب وتقول النجمة «متصل» أو «غير موصولة». إن كان لديك كيان يخبر بذلك يمكنك اختياره، لكنه غير ضروري.",
+  "Arm and bypass them": "التفعيل مع استثنائها",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "تعذّر التواصل مع اللوحة: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "المفتوحة الآن: ${zone}. هل أستثنيها وأفعّل الإنذار على أي حال؟ تبقى مستثناة حتى تلغي التفعيل.",
+  "Open right now: ${zone}. Close them and try again.":
+    "المفتوحة الآن: ${zone}. أغلقها ثم حاول مجدداً.",
+  "Some zones are open": "توجد مناطق مفتوحة",
+  "The alarm did not arm": "لم يتم تفعيل الإنذار",
+  "The alarm did not take the command": "لم يقبل الإنذار الأمر",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "لم تجب اللوحة. تأكد أنها تعمل ومتصلة بالشبكة ثم حاول مجدداً.",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "رفضت اللوحة الأمر: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "رفضت اللوحة الأمر.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "للتفعيل مع استثناء المناطق المفتوحة يجب إعادة تشغيل Home Assistant: تم تحديث تكامل اللوحة وسيُحمَّل عند التشغيل التالي.",
+  "Wrong code.": "الرمز خاطئ.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "اختر أولاً معيار «الإنترنت» ضمن «مراقبة الخادم»، في بند الحاسوب الصغير بالقائمة الجانبية: هو الذي يخبر البيت متى ينقطع الإنترنت. الأفضل مستشعر ثنائي من تكامل Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "معيار «الإنترنت» ضمن «مراقبة الخادم»، في بند الحاسوب الصغير.",
+  "Add a panel of another brand": "إضافة لوحة من علامة أخرى",
+  "Add another panel": "إضافة لوحة أخرى",
+  "Brands: {marche}.": "العلامات: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "للوحات التي ليست Tecnoalarm: اختر العلامة ووصّلها، على شبكة المنزل عندما تسمح اللوحة بذلك. تصبح لوحة الأمان بمناطقها ومداخلها؛ وإن كانت هناك لوحة من قبل فتأتي بجانبها كمنطقة.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "سيضع GdAHome تكامل لوحات الإنذار في Home Assistant. بعدها يحتاج Home Assistant إلى إعادة تشغيل مرة واحدة. هل أتابع؟",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant يعيد التشغيل. بعد دقيقتين افتح الأمان من جديد واضغط «إضافة لوحة من علامة أخرى».",
+  "Panel of another brand": "لوحة من علامة أخرى",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "تكامل لوحات الإنذار موجود في Home Assistant، لكن Home Assistant لا يراه إلا بعد إعادة التشغيل. أعد تشغيله ثم عد إلى هنا واضغط مرة أخرى «إضافة لوحة من علامة أخرى».",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "اللوحة موصولة، لكن Home Assistant لم ينشئ كيانها بعد. تحقق من الإعدادات → الأجهزة والخدمات، ثم اختر اللوحة أعلاه.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "هذه الإضافة لا تحمل تكامل لوحات الإنذار: حدّث GdAHome.",
+  "Motion": "حركة",
+  "with motion": "فيها حركة",
+  "{n} with motion": "{n} فيها حركة",
+  "Detector names": "أسماء الكواشف",
+  "Name of {nome}": "اسم {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "الاسم الذي تريد قراءته في صفحة الأمان، لكل منطقة ومدخل في هذه اللوحة. اتركه فارغًا للإبقاء على اسم Home Assistant المكتوب بالرمادي. يُحفظ بالزر أدناه.",
 });

@@ -63,6 +63,7 @@ import { prossimoCambioDelDaQuando, quantoTempoInParole } from "../core/da-quant
 import { attributiPerLeUltime } from "./ultime-rilevazioni-section.js";
 import { CHIAVE_VARCHI, contoDeiVarchi, varchiDiCasa } from "../core/varchi-di-casa.js";
 import { iDispositiviRicordati } from "../core/i-dispositivi-di-home-assistant.js";
+import { CHIAVE_NOMI_RIVELATORI, conINomiScelti } from "../core/i-nomi-dei-rivelatori.js";
 import {
   CASELLA_DELLO_SCATTATO,
   CHIAVE_ANTIFURTO_SCATTATO,
@@ -86,6 +87,7 @@ import {
   activeLocale,
   allStates,
   chiamaServizio,
+  chiediAHomeAssistant,
   clean,
   disegnoDiCasa,
   doc,
@@ -93,6 +95,7 @@ import {
   esc,
   jsArg,
   installStyle,
+  lexicalGlobal,
   readJson,
   restyleOnLocaleChange,
   root,
@@ -103,6 +106,7 @@ import {
   senzaCadere,
 } from "./shared.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
+import { comandoCheEsclude, leggiIlRifiuto } from "../core/il-rifiuto-della-centrale.js";
 import { normalizePeople } from "../core/person-model.js";
 import {
   CHIAVE_RISERVATE,
@@ -207,9 +211,10 @@ const copy = () => ({
    * Sicurezza quella non e' un'imprecisione: e' presentare come sorvegliata
    * una centrale che non sta guardando niente. I contatori tengono `liberi`,
    * `chiusi` e `muti` proprio per questo, e qui si usano quelli. */
-  zoneSommario: (attive, libere, mute) =>
+  zoneSommario: (attive, libere, mute, movimento = 0) =>
     [
       attive ? `${attive} ${t("in allarme", "triggered")}` : "",
+      movimento ? `${movimento} ${t("in movimento", "with motion")}` : "",
       libere ? `${libere} ${t("in quiete", "quiet")}` : "",
       mute === 1 ? `1 ${t("non risponde", "not answering")}` : mute ? `${mute} ${t("non rispondono", "not answering")}` : "",
     ]
@@ -569,17 +574,26 @@ function righeDeiVarchi() {
  * zona che scatta e l'ingresso aperto, `quiete` per quelli a posto, `muta` per
  * chi non risponde. Uno che non risponde non e' «a posto» — contarlo verde
  * sarebbe la bugia tranquillizzante che le pagine Presenza e Varchi evitano gia'. */
-function comeStaLaZona(riga) {
-  return riga.stato === "attivo" ? "allarme" : riga.stato === "libero" ? "quiete" : "muta";
+/* «Se non e' inserito l'antifurto non scrivere in allarme, che non e'
+ * coerente: se c'e' movimento davanti a un sensore cambia nome.» Una zona
+ * attiva e' un allarme solo con la centrale inserita; disinserita e' qualcuno
+ * che passa, e si dice cosi', con un colore che non spaventa. */
+function comeStaLaZona(riga, inserita = true) {
+  if (riga.stato === "attivo") return inserita ? "allarme" : "movimento";
+  return riga.stato === "libero" ? "quiete" : "muta";
 }
+
+const DISEGNI_DA_INFISSO = new Set(["door", "window", "gate", "garage", "porta", "finestra", "cancello"]);
 
 function comeStaLIngresso(riga) {
   return riga.stato === "aperto" ? "allarme" : riga.stato === "chiuso" ? "quiete" : "muta";
 }
 
 /* Le parole sotto il nome: com'e' la zona, com'e' l'infisso. */
-function parolaDellaZona(come) {
+function parolaDellaZona(come, riga = {}) {
   if (come === "allarme") return t("In allarme", "Triggered");
+  if (come === "movimento")
+    return DISEGNI_DA_INFISSO.has(clean(riga.glifo)) ? t("Aperta", "Open") : t("Movimento", "Motion");
   if (come === "quiete") return t("In quiete", "Quiet");
   return t("Non risponde", "Not answering");
 }
@@ -651,11 +665,11 @@ function numeroDellaZona(riga, states) {
  * Il lucchetto sta solo sugli ingressi (1.9.2): una zona della Presenza non si
  * esclude, e nella 1.9.0 il lucchetto sulla zona, che `escluso` non ce l'ha,
  * fermava con un ReferenceError tutta la parte a moduli della plancia. */
-function tessera(riga, genere, { prefisso = "", states = {}, adesso = Date.now() } = {}) {
+function tessera(riga, genere, { prefisso = "", states = {}, adesso = Date.now(), inserita = true } = {}) {
   const ingresso = genere === "ingresso";
-  const come = ingresso ? comeStaLIngresso(riga) : comeStaLaZona(riga);
+  const come = ingresso ? comeStaLIngresso(riga) : comeStaLaZona(riga, inserita);
   const escluso = ingresso && riga.escluso === "escluso";
-  const parola = ingresso ? parolaDellIngresso(come) : parolaDellaZona(come);
+  const parola = ingresso ? parolaDellIngresso(come) : parolaDellaZona(come, riga);
   const quanto = daQuantoInParole(daQuando(riga, states), adesso);
   const numero = numeroDellaZona(riga, states);
   const nome = senzaIlPrefisso(riga.name, prefisso);
@@ -687,11 +701,11 @@ function tessera(riga, genere, { prefisso = "", states = {}, adesso = Date.now()
 /* Prima quelle da guardare, poi chi non risponde, poi quelle a posto: chi apre
  * la Sicurezza vuole sapere subito che cosa non va. Dentro ogni gruppo resta
  * l'ordine della centrale. */
-const PRIMA = { allarme: 0, muta: 1, quiete: 2 };
+const PRIMA = { allarme: 0, movimento: 1, muta: 2, quiete: 3 };
 
 function inOrdine(righe, comeSta) {
   return righe
-    .map((riga, posto) => ({ riga, posto, peso: PRIMA[comeSta(riga)] ?? 3 }))
+    .map((riga, posto) => ({ riga, posto, peso: PRIMA[comeSta(riga)] ?? 4 }))
     .sort((a, b) => a.peso - b.peso || a.posto - b.posto)
     .map((voce) => voce.riga);
 }
@@ -733,25 +747,40 @@ export function riquadroDelleZone(
   zone,
   ingressi,
   labels,
-  { nome = "", filtro = filtroDelleZone, states = {}, adesso = Date.now() } = {},
+  { nome = "", filtro = filtroDelleZone, states = {}, adesso = Date.now(), inserita = true } = {},
 ) {
   const conto = contoDellaPresenza(zone);
   const varchi = contoDeiVarchi(ingressi);
-  const daGuardare = conto.attivi + varchi.aperti;
+  /* Con la centrale disinserita una zona attiva e' un movimento, non una cosa
+   * da guardare: non accende il rosso e non entra nel numero sulla linguetta.
+   * Si conta per righe e non per stanze, come le tessere qui sotto. */
+  const movimento = inserita ? 0 : zone.filter((riga) => riga.stato === "attivo").length;
+  const allarmi = inserita ? conto.attivi : 0;
+  const daGuardare = allarmi + varchi.aperti;
   const muti = conto.muti + varchi.muti;
   const aPosto = conto.liberi + varchi.chiusi;
   const esclusi = ingressi.filter((riga) => riga.escluso === "escluso").length;
   const totale = zone.length + ingressi.length;
   const prefisso = prefissoComune([...zone, ...ingressi].map((riga) => riga.name));
   const chi = prefisso || clean(nome);
-  const perLeTessere = { prefisso, states, adesso };
+  const perLeTessere = { prefisso, states, adesso, inserita };
 
   /* Il giudizio: rosso se qualcosa scatta o e' aperto, grigio se nessuno
    * risponde, verde solo se e' davvero tutto a posto. */
-  const come = daGuardare ? "allarme" : aPosto ? (muti ? "attenzione" : "quiete") : "muta";
+  const come = daGuardare
+    ? "allarme"
+    : movimento
+      ? "movimento"
+      : aPosto
+        ? muti
+          ? "attenzione"
+          : "quiete"
+        : "muta";
   const giudizio = daGuardare
     ? t("{n} da guardare", "{n} to check").replace("{n}", String(daGuardare))
-    : !aPosto
+    : movimento
+      ? t("{n} in movimento", "{n} with motion").replace("{n}", String(movimento))
+      : !aPosto
       ? t("Nessuno risponde", "Nothing is answering")
       : t("Tutto tranquillo", "All quiet");
 
@@ -778,6 +807,7 @@ export function riquadroDelleZone(
       <div class="dm-sec-anello">
         ${anelloDelleZone([
           { stato: "allarme", quanti: daGuardare },
+          { stato: "movimento", quanti: movimento },
           { stato: "muta", quanti: muti },
           { stato: "quiete", quanti: aPosto },
         ])}
@@ -793,6 +823,7 @@ export function riquadroDelleZone(
     </div>
     <div class="dm-sec-zone-bollini">
       ${bollino("allarme", daGuardare, t("da guardare", "to check"))}
+      ${bollino("movimento", movimento, t("in movimento", "with motion"))}
       ${bollino("quiete", aPosto, t("a posto", "OK"))}
       ${bollino("muta", muti, muti === 1 ? t("non risponde", "not answering") : t("non rispondono", "not answering"))}
       ${bollino("escluso", esclusi, esclusi === 1 ? t("escluso", "bypassed") : t("esclusi", "bypassed"))}
@@ -811,8 +842,8 @@ export function riquadroDelleZone(
         ? ""
         : gruppo(
             labels.zone,
-            labels.zoneSommario(conto.attivi, conto.liberi, conto.muti),
-            inOrdine(zone, comeStaLaZona)
+            labels.zoneSommario(allarmi, conto.liberi, conto.muti, movimento),
+            inOrdine(zone, (riga) => comeStaLaZona(riga, inserita))
               .map((riga) => tessera(riga, "zona", perLeTessere))
               .join(""),
           )
@@ -842,10 +873,24 @@ function syncZone(shell, labels) {
   if (!stage) return false;
   const lista = centraliDiCasa();
   const centrale = lista.find((riga) => riga.corrente === true) || lista[0] || {};
-  const zone = zoneDellaCentrale(righeDellaPresenza(), centrale, leggiLeZone());
-  const ingressi = ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone());
-  /* Quante da guardare: lo dice anche la linguetta «Centrale antifurto». */
-  state.daGuardare = contoDellaPresenza(zone).attivi + contoDeiVarchi(ingressi).aperti;
+  /* I nomi scelti nel Config, sotto le zone della centrale: quelli si vedono
+   * qui al posto dei nomi di Home Assistant. */
+  const nomiScelti = readJson(CHIAVE_NOMI_RIVELATORI, {});
+  const zoneDiHA = zoneDellaCentrale(righeDellaPresenza(), centrale, leggiLeZone());
+  const ingressiDiHA = ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone());
+  /* Il pezzo che tutti i nomi di Home Assistant hanno in comune si toglie
+   * PRIMA di mettere i nomi scelti: un nome scelto non lo ha, e calcolato
+   * dopo il pezzo non sarebbe piu' comune — una zona rinominata riportava
+   * «Centrale … » davanti a tutte le altre. */
+  const comune = prefissoComune([...zoneDiHA, ...ingressiDiHA].map((riga) => riga.name));
+  const accorciate = (righe) =>
+    comune ? righe.map((riga) => ({ ...riga, name: senzaIlPrefisso(riga.name, comune) })) : righe;
+  const zone = conINomiScelti(accorciate(zoneDiHA), nomiScelti);
+  const ingressi = conINomiScelti(accorciate(ingressiDiHA), nomiScelti);
+  const inserita = centraleInserita();
+  /* Quante da guardare: lo dice anche la linguetta «Centrale antifurto». Un
+   * movimento a centrale disinserita non ci entra. */
+  state.daGuardare = (inserita ? contoDellaPresenza(zone).attivi : 0) + contoDeiVarchi(ingressi).aperti;
   let riquadro = shell.querySelector("[data-dm-sec-zone]");
   /* Senza niente da dire il riquadro non c'e': un titolo «Zone» sopra il vuoto
    * non dice che non ci sono zone, sembra che la pagina si sia rotta. */
@@ -861,7 +906,12 @@ function syncZone(shell, labels) {
   }
   const states = allStates();
   const adesso = Date.now();
-  const markup = riquadroDelleZone(zone, ingressi, labels, { nome: clean(centrale.nome), states, adesso });
+  const markup = riquadroDelleZone(zone, ingressi, labels, {
+    nome: comune || clean(centrale.nome),
+    states,
+    adesso,
+    inserita,
+  });
   if (riquadro.innerHTML !== markup) riquadro.innerHTML = markup;
   svegliaPerIlDaQuanto([...zone, ...ingressi].map((riga) => ({ da: daQuando(riga, states) })), adesso);
   return true;
@@ -908,6 +958,26 @@ function svegliaPerIlDaQuanto(righe, adesso) {
  * Un'entita' non mappata non e' una centrale che non risponde: e' una centrale
  * che non c'e'. Un `unavailable` vero invece resta una centrale — sta solo
  * dormendo, e chi l'ha configurata vuole ritrovare i suoi tasti al risveglio. */
+/* Se la centrale in pagina sta sorvegliando: inserita in un modo qualunque,
+ * col tempo d'ingresso che corre, o gia' scattata. Il tempo d'uscita no: chi
+ * esce sta ancora passando davanti ai sensori. Senza una centrale da leggere
+ * si resta alle parole di prima. */
+const STATI_CHE_SORVEGLIANO = new Set([
+  "armed_away",
+  "armed_home",
+  "armed_night",
+  "armed_vacation",
+  "armed_custom_bypass",
+  "pending",
+  "triggered",
+]);
+
+function centraleInserita(stateObj = alarmStateObject()) {
+  const stato = clean(stateObj?.state).toLowerCase();
+  if (!stato || stato === "unavailable" || stato === "unknown") return true;
+  return STATI_CHE_SORVEGLIANO.has(stato);
+}
+
 function alarmStateObject() {
   const riferimento = RIF_CENTRALE;
   let risolto = riferimento;
@@ -1347,6 +1417,61 @@ export function vistaDellaSicurezza(scelta, { telecamere = true } = {}) {
   return VISTE.has(scelta) ? scelta : "antifurto";
 }
 
+/* «Se la centrale antifurto non e' configurata il tab deve scomparire.»
+ *
+ * Una linguetta che apre una pagina vuota non dice «non hai una centrale»:
+ * sembra una pagina rotta. Le linguette servono a scegliere fra due cose, e
+ * ci sono solo quando le cose sono due. Senza telecamere resta la centrale
+ * (com'era); senza niente sotto «Centrale antifurto» restano le telecamere,
+ * subito, senza dover premere niente. La scelta ricordata non si tocca: il
+ * giorno che la centrale arriva, le linguette tornano dov'erano. */
+export function linguetteDaMostrare(scelta, { telecamere = true, centrale = true } = {}) {
+  if (!telecamere) return { vista: "antifurto", linguette: false };
+  if (!centrale) return { vista: "telecamere", linguette: false };
+  return { vista: vistaDellaSicurezza(scelta), linguette: true };
+}
+
+/* Un pezzo della pagina si vede? Chi lo nasconde lo fa in uno di questi tre
+ * modi: `hidden`, il `display:none` scritto addosso (il guscio, per la
+ * centrale non mappata), o «Sposta e nascondi» (`data-dm-nascosto`). Non si
+ * chiede lo stile calcolato: sotto la linguetta «Telecamere» direbbe nascosto
+ * anche quello che c'e'. */
+export function ilPezzoSiVede(pezzo) {
+  if (!pezzo) return false;
+  if (pezzo.hidden === true || pezzo.style?.display === "none") return false;
+  return !pezzo.hasAttribute?.("data-dm-nascosto");
+}
+
+const NON_E_DELLA_CENTRALE =
+  ".dm-sec-mast,.dm-sec-schede,.dm-sec-cctv,[data-dm-disp-ctrl],[data-dm-disp-titolo],[data-dm-disp-barra],script,style";
+
+/* La centrale non mappata: il guscio toglie il riquadro dell'antifurto al
+ * suo giro, che puo' arrivare dopo il primo disegno. Qui si sa gia', e le
+ * linguette non fanno in tempo a comparire per poi sparire. Chi ha i tasti
+ * scritti a mano una centrale, a modo suo, ce l'ha. */
+function lAntifurtoNonCe() {
+  const states = allStates();
+  const manca = (riferimento) => {
+    let risolto = riferimento;
+    try {
+      risolto = clean(root.resolveEntity?.(riferimento)) || riferimento;
+    } catch (_error) {}
+    const stato = states[risolto] || states[riferimento] || null;
+    return !stato || clean(stato.entity_id) === "dm.unmapped";
+  };
+  return manca(RIF_CENTRALE) && manca(CASELLA_DELLO_SCATTATO) && !modiSuMisura().length;
+}
+
+function laCentraleHaQualcosa(shell) {
+  const fantasma = lAntifurtoNonCe();
+  for (const pezzo of shell.children) {
+    if (pezzo.matches?.(NON_E_DELLA_CENTRALE)) continue;
+    if (fantasma && pezzo.id === "alarm-stage") continue;
+    if (ilPezzoSiVede(pezzo)) return true;
+  }
+  return false;
+}
+
 function vistaRicordata() {
   try {
     return clean(root.localStorage?.getItem(CHIAVE_DELLA_VISTA));
@@ -1383,12 +1508,19 @@ export function linguetteDellaSicurezza({ vista = "antifurto", daGuardare = 0, t
 }
 
 function syncSchede(shell, { siVedono, telecamere, vive }) {
-  const vista = vistaDellaSicurezza(state.vista || vistaRicordata(), { telecamere: siVedono });
-  state.vista = vista;
+  const scelta = vistaDellaSicurezza(state.vista || vistaRicordata(), { telecamere: siVedono });
+  state.vista = scelta;
+  const { vista, linguette } = linguetteDaMostrare(scelta, {
+    telecamere: siVedono,
+    centrale: laCentraleHaQualcosa(shell),
+  });
   let barra = shell.querySelector(":scope > [data-dm-sec-schede]");
-  if (!siVedono) {
+  if (!linguette) {
     barra?.remove();
-    delete shell.dataset.dmSecVista;
+    /* Senza centrale la pagina e' il muro delle telecamere, e i pezzi vuoti
+     * della centrale restano dove sono, nascosti come sotto la linguetta. */
+    if (siVedono) shell.dataset.dmSecVista = vista;
+    else delete shell.dataset.dmSecVista;
     return vista;
   }
   if (!barra) {
@@ -1826,6 +1958,147 @@ function agganciaLeAreeInsieme() {
   return true;
 }
 
+/* Quando la centrale dice di no, si dice perche'.
+ *
+ * «Se imposto la centrale Tecnoalarm non mi fa inserire l'antifurto.»
+ *
+ * Il guscio manda il servizio sulla presa e non ascolta la risposta: per una
+ * centrale che obbedisce sempre non serve, lo stato che cambia e' la risposta.
+ * Una centrale vera pero' sa rifiutare — una zona aperta, un codice che non
+ * comanda quel programma, la rete che non arriva — e quel no restava dentro
+ * Home Assistant: si premeva «Fuori» e non succedeva niente, senza una parola.
+ *
+ * Qui il comando parte come domanda (`chiediAHomeAssistant`) e, se torna un
+ * no, lo si dice con la finestra di conferma del guscio: cosa ha detto la
+ * centrale, e «Riprova». Per le zone aperte di una Tecnoalarm il tasto e'
+ * un altro: «Inserisci escludendole», che chiama `tecnoalarm.inserisci` — e
+ * lo decide chi ha appena letto quali zone sono, volta per volta.
+ *
+ * Non passano di qui i tasti scritti a mano (non chiamano la centrale) ne' le
+ * aree inserite insieme (il loro giro lo fa `agganciaLeAreeInsieme`). E se la
+ * presa non c'e', si lascia fare al guscio come ha sempre fatto. */
+const ATTESA_DELLA_CENTRALE = 30000;
+
+function laPresaCe() {
+  const presa = lexicalGlobal("ws");
+  return Boolean(presa && presa.readyState === 1 && lexicalGlobal("pendingWsCallbacks"));
+}
+
+function leParoleDelNo(rifiuto, eraQuelloCheEsclude) {
+  if (rifiuto.genere === "codice") return t("Codice sbagliato.", "Wrong code.");
+  if (rifiuto.genere === "rifiutato")
+    return t(
+      `La centrale ha rifiutato il comando: ${rifiuto.dettaglio}`,
+      `The panel rejected the command: ${rifiuto.dettaglio}`,
+    );
+  if (rifiuto.genere === "irraggiungibile")
+    return t(
+      `Non riesco a parlare con la centrale: ${rifiuto.dettaglio}`,
+      `Cannot talk to the panel: ${rifiuto.dettaglio}`,
+    );
+  if (rifiuto.genere === "muta")
+    return t(
+      "La centrale non ha risposto. Controlla che sia accesa e in rete, poi riprova.",
+      "The panel did not answer. Check that it is on and on the network, then try again.",
+    );
+  if (rifiuto.genere === "riavvio" && eraQuelloCheEsclude)
+    return t(
+      "Per inserire escludendo le zone aperte serve riavviare Home Assistant: l'integrazione della centrale è stata aggiornata e parte dal prossimo avvio.",
+      "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.",
+    );
+  return rifiuto.testo || t("La centrale ha rifiutato il comando.", "The panel rejected the command.");
+}
+
+function diLoIlNo(comando, errore, eraQuelloCheEsclude) {
+  if (typeof root.confermaAzione !== "function") return;
+  const rifiuto = leggiIlRifiuto(errore);
+  const esclude = eraQuelloCheEsclude ? null : comandoCheEsclude({ ...comando, rifiuto });
+  try {
+    if (rifiuto.genere === "zone_aperte") {
+      const zone = rifiuto.zone || "—";
+      root.confermaAzione({
+        icon: "\u{1F6AA}",
+        title: t("Ci sono zone aperte", "Some zones are open"),
+        message: esclude
+          ? t(
+              `Aperte adesso: ${zone}. Le escludo e inserisco lo stesso? Restano escluse finché non disinserisci.`,
+              `Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.`,
+            )
+          : t(
+              `Aperte adesso: ${zone}. Chiudile e riprova.`,
+              `Open right now: ${zone}. Close them and try again.`,
+            ),
+        confirmLabel: esclude
+          ? t("Inserisci escludendole", "Arm and bypass them")
+          : t("Riprova", "Try again"),
+        cancelLabel: t("Annulla", "Cancel"),
+        onConfirm: () => comandaLaCentrale(comando, esclude),
+      });
+      return;
+    }
+    root.confermaAzione({
+      icon: "\u26A0\uFE0F",
+      iconRgb: "220, 38, 38",
+      title: INSERISCE.test(comando.servizio)
+        ? t("L'antifurto non si è inserito", "The alarm did not arm")
+        : t("L'antifurto non ha preso il comando", "The alarm did not take the command"),
+      message: leParoleDelNo(rifiuto, eraQuelloCheEsclude),
+      confirmLabel: t("Riprova", "Try again"),
+      cancelLabel: t("Chiudi", "Close"),
+      onConfirm: () => comandaLaCentrale(comando, eraQuelloCheEsclude ? eraQuelloCheEsclude : null),
+    });
+  } catch (_errore) {}
+}
+
+/* Il comando, ascoltando la risposta. `chiamata` e' quella che esclude le
+ * zone aperte, quando e' stata scelta; senza, e' il servizio della centrale. */
+async function comandaLaCentrale(comando, chiamata = null) {
+  const data = { entity_id: comando.entita };
+  if (comando.codice) data.code = comando.codice;
+  const richiesta = chiamata
+    ? { domain: chiamata.domain, service: chiamata.service, service_data: chiamata.data }
+    : { domain: "alarm_control_panel", service: comando.servizio, service_data: data };
+  try {
+    await chiediAHomeAssistant({ type: "call_service", ...richiesta }, ATTESA_DELLA_CENTRALE);
+    return true;
+  } catch (errore) {
+    diLoIlNo(comando, errore, chiamata);
+    return false;
+  }
+}
+
+function agganciaIlNoDellaCentrale() {
+  const nome = "callAlarmService";
+  const originale = root[nome];
+  if (typeof originale !== "function" || originale.__dmIlNoDellaCentrale) return false;
+  function avvolta(...argomenti) {
+    const servizio = clean(argomenti[0]);
+    let entita = "";
+    let gruppo = [];
+    try {
+      entita = clean(alarmStateObject()?.entity_id);
+      gruppo = securityVisible() ? areeInsieme() : [];
+    } catch (_errore) {
+      entita = "";
+    }
+    if (
+      !servizio ||
+      modoDalServizio(servizio) ||
+      gruppo.length ||
+      !/^alarm_control_panel\./.test(entita) ||
+      !laPresaCe()
+    )
+      return originale.apply(this, argomenti);
+    comandaLaCentrale({ entita, servizio, codice: clean(argomenti[1]) });
+    return undefined;
+  }
+  Object.assign(avvolta, originale);
+  avvolta.__dmIlNoDellaCentrale = true;
+  avvolta.__dmPrevious = originale;
+  root[nome] = avvolta;
+  return true;
+}
+
 /* Le due domande sulla centrale, per il runtime vecchio.
  *
  * Il tasto acceso e il tastierino li disegna e li apre la plancia storica, che
@@ -1904,6 +2177,7 @@ export function installSecurityShowcaseSection() {
   agganciaIModiSuMisura();
   agganciaIlCodiceDeiModiSuMisura();
   agganciaLeAreeInsieme();
+  agganciaIlNoDellaCentrale();
   agganciaIlControlloDegliIngressi();
   agganciaLaFinestraRapida();
   if (!state.listeners) {
@@ -1938,6 +2212,7 @@ export function installSecurityShowcaseSection() {
         agganciaIModiSuMisura();
         agganciaIlCodiceDeiModiSuMisura();
         agganciaLeAreeInsieme();
+        agganciaIlNoDellaCentrale();
         agganciaIlControlloDegliIngressi();
         agganciaLaFinestraRapida();
         renderSecurity();
@@ -2152,7 +2427,7 @@ html[data-dm-modifica] #page-security .dm-sec-schede{display:none!important}
    stesso rosso delle aperture, lo stesso verde della quiete. Con le linguette
    una casa con trenta sensori guarda solo le zone o solo gli ingressi. */
 .dm-sec-zone{
-  --dm-z-rosso:#ef4444;--dm-z-verde:#16a34a;--dm-z-grigio:#94a3b8;--dm-z-ambra:#f59e0b;
+  --dm-z-rosso:#ef4444;--dm-z-verde:#16a34a;--dm-z-grigio:#94a3b8;--dm-z-ambra:#f59e0b;--dm-z-blu:#0ea5e9;
   --dm-z-inchiostro:var(--text,#0f172a);--dm-z-fioco:var(--text-dim,#64748b);--dm-z-carta:var(--card-bg,#fff);
   position:relative;margin:0 0 16px;padding:18px 16px 16px;border-radius:24px;overflow:hidden;
   border:1px solid var(--card-border,#e2e8f0);background:var(--dm-z-carta);box-shadow:0 14px 34px -26px rgba(15,23,42,.55)
@@ -2161,6 +2436,7 @@ html[data-dm-modifica] #page-security .dm-sec-schede{display:none!important}
 .dm-sec-zone::before{content:"";position:absolute;inset:0 0 auto;height:150px;pointer-events:none;
   background:radial-gradient(120% 100% at 0% 0%,color-mix(in srgb,var(--dm-z-alone,var(--dm-z-verde)) 16%,transparent),transparent 70%)}
 .dm-sec-zone:has(.dm-sec-zone-head[data-stato="allarme"]){--dm-z-alone:var(--dm-z-rosso)}
+.dm-sec-zone:has(.dm-sec-zone-head[data-stato="movimento"]){--dm-z-alone:var(--dm-z-blu)}
 .dm-sec-zone:has(.dm-sec-zone-head[data-stato="muta"]),.dm-sec-zone:has(.dm-sec-zone-head[data-stato="attenzione"]){--dm-z-alone:var(--dm-z-grigio)}
 .dm-sec-zone>*{position:relative}
 .dm-sec-zone-head{display:flex;align-items:center;gap:16px;margin:0 0 14px}
@@ -2170,10 +2446,12 @@ html[data-dm-modifica] #page-security .dm-sec-schede{display:none!important}
 .dm-sec-anello .dm-sec-anello-fondo{stroke:color-mix(in srgb,var(--dm-z-grigio) 16%,transparent)}
 .dm-sec-anello circle[data-stato="allarme"]{stroke:var(--dm-z-rosso)}
 .dm-sec-anello circle[data-stato="muta"]{stroke:var(--dm-z-grigio)}
+.dm-sec-anello circle[data-stato="movimento"]{stroke:var(--dm-z-blu)}
 .dm-sec-anello circle[data-stato="quiete"]{stroke:var(--dm-z-verde)}
 .dm-sec-zone-ic{position:absolute;inset:22px;display:flex;align-items:center;justify-content:center;border-radius:50%;
   color:var(--dm-z-verde);background:color-mix(in srgb,var(--dm-z-verde) 13%,var(--dm-z-carta))}
 .dm-sec-zone-head[data-stato="allarme"] .dm-sec-zone-ic{color:var(--dm-z-rosso);background:color-mix(in srgb,var(--dm-z-rosso) 13%,var(--dm-z-carta))}
+.dm-sec-zone-head[data-stato="movimento"] .dm-sec-zone-ic{color:#0284c7;background:color-mix(in srgb,var(--dm-z-blu) 13%,var(--dm-z-carta))}
 .dm-sec-zone-head[data-stato="muta"] .dm-sec-zone-ic,.dm-sec-zone-head[data-stato="attenzione"] .dm-sec-zone-ic{
   color:#64748b;background:color-mix(in srgb,var(--dm-z-grigio) 16%,var(--dm-z-carta))}
 .dm-sec-zone-ic svg{width:28px;height:28px}
@@ -2181,6 +2459,8 @@ html[data-dm-modifica] #page-security .dm-sec-schede{display:none!important}
 .dm-sec-zone-head h3{margin:0;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--dm-z-fioco)}
 .dm-sec-zone-giudizio{font-size:23px;font-weight:900;line-height:1.1;letter-spacing:-.02em;color:#15803d}
 .dm-sec-zone-giudizio[data-stato="allarme"]{color:#dc2626}
+.dm-sec-zone-giudizio[data-stato="movimento"]{color:#0369a1}
+html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="movimento"]{color:#7dd3fc}
 .dm-sec-zone-giudizio[data-stato="muta"],.dm-sec-zone-giudizio[data-stato="attenzione"]{color:#475569}
 html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="allarme"]{color:#f87171}
 html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="quiete"]{color:#4ade80}
@@ -2195,6 +2475,7 @@ html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="muta"],html[data-theme
 .dm-sec-zone-bollino b{font-weight:900}
 .dm-sec-zone-bollino[data-stato="allarme"]{--dm-z-c:var(--dm-z-rosso)}
 .dm-sec-zone-bollino[data-stato="muta"]{--dm-z-c:var(--dm-z-grigio)}
+.dm-sec-zone-bollino[data-stato="movimento"]{--dm-z-c:var(--dm-z-blu)}
 .dm-sec-zone-bollino[data-stato="escluso"]{--dm-z-c:var(--dm-z-ambra)}
 .dm-sec-zone-tabs{display:flex;gap:4px;padding:4px;margin:0 0 16px;border-radius:14px;background:color-mix(in srgb,var(--dm-z-grigio) 14%,transparent)}
 .dm-sec-zone-tab{
@@ -2228,6 +2509,7 @@ html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="muta"],html[data-theme
   background:linear-gradient(120deg,color-mix(in srgb,var(--dm-z-rosso) 17%,var(--dm-z-carta)),color-mix(in srgb,var(--dm-z-rosso) 6%,var(--dm-z-carta)));
   box-shadow:0 10px 26px -18px var(--dm-z-rosso)}
 .dm-sec-zona[data-stato="muta"]{--dm-z-c:var(--dm-z-grigio)}
+.dm-sec-zona[data-stato="movimento"]{--dm-z-c:var(--dm-z-blu);border-color:color-mix(in srgb,var(--dm-z-blu) 38%,transparent)}
 .dm-sec-zona-ic{
   flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:13px;
   font-style:normal;line-height:0;background:color-mix(in srgb,var(--dm-z-c) 17%,transparent)

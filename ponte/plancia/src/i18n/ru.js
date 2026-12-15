@@ -8780,7 +8780,6 @@ export default Object.freeze({
   "1 restart": "1 перезапуск",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "После ${attesa} мин без интернета дом выключает и включает сеть и снова включает модем, пока он не включится.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Выберите розетку модема: без неё дом не сможет перезапустить сеть.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Сначала выберите выше параметр «Интернет»: он сообщает дому, когда интернета нет. Лучше всего подходит бинарный датчик интеграции Ping.",
   "If internet drops": "Если пропал интернет",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Интернет не вернулся: модем остаётся включённым, новая попытка ${quando}.",
   "Internet down for": "Нет интернета в течение",
@@ -8800,7 +8799,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Розетки (switch.…), которые выключаются и включаются вместе с модемом, и кнопки (button.…), которые нажимаются: роутер, репитеры, NAS. Не добавляйте розетку Mini PC: именно она снова всё включает.",
   "restart ${n} of ${di}": "перезапуск ${n} из ${di}",
   "Restart the network when internet drops": "Перезапускать сеть при пропаже интернета",
-  "the “Internet” parameter above.": "параметром «Интернет» выше.",
   "The modem is not back on yet: the home keeps telling it.": "Модем ещё не включился: дом продолжает отправлять команду.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "Умная розетка, питающая основной модем. Лучше всего розетка Zigbee или с автоматическим включением: розетка Wi-Fi может не услышать команду включения, пока модем выключен.",
   "today at ${alle}": "сегодня в ${alle}",
@@ -8878,13 +8876,9 @@ export default Object.freeze({
   "Branch name": "Название ответвления",
   "Connected to": "Подключено к",
   "Connected to ${nome}": "Подключено к: ${nome}",
-  "Entity that tells whether it is connected":
-    "Объект, который показывает, подключено ли устройство",
   "IP address": "IP-адрес",
   "IP address (optional)": "IP-адрес (необязательно)",
   "Network branches": "Ответвления сети",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "То, что стоит за коммутатором или модемом: точки доступа, повторители, NAS. Дом их не перезагружает, а показывает в звезде с их адресом. Чтобы знать, подключены ли они, выберите объект, который это показывает: интеграция Ping в Home Assistant создаёт по одному на каждый адрес.",
   "All zones in Security": "Все зоны в «Безопасность»",
   "The {n} zones of “{nome}” are in Security.": "Зоны панели «{nome}» ({n}) добавлены в «Безопасность».",
   "“{nome}” has no enabled zones in Home Assistant.": "У «{nome}» нет включённых зон в Home Assistant.",
@@ -8904,4 +8898,55 @@ export default Object.freeze({
   "bypassed": "исключён",
   "Zone": "Зона",
   "Cameras": "Камеры",
+  "Entity that tells whether it is connected (optional)":
+    "Объект, который показывает, подключено ли устройство (необязательно)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "Розетка говорит только «Включено» или «Выключено», и именно ею дом управляет при перезагрузке. Если указать IP-адрес, дом также проверяет, отвечает ли устройство в сети, и звезда показывает «Подключено» или «Не подключён».",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "То, что стоит за коммутатором или модемом: точки доступа, повторители, NAS. Дом их не перезагружает, а показывает в звезде. Укажите IP-адрес: дом проверяет, отвечает ли он, и звезда показывает «Подключено» или «Не подключён». Если есть объект, который это показывает, его можно выбрать, но это не обязательно.",
+  "Arm and bypass them": "Поставить, исключив их",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Не удаётся связаться с панелью: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Сейчас открыты: ${zone}. Исключить их и всё равно поставить на охрану? Они останутся исключёнными до снятия с охраны.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Сейчас открыты: ${zone}. Закройте их и повторите попытку.",
+  "Some zones are open": "Есть открытые зоны",
+  "The alarm did not arm": "Сигнализация не встала на охрану",
+  "The alarm did not take the command": "Сигнализация не приняла команду",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "Панель не ответила. Проверьте, что она включена и в сети, и повторите попытку.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "Панель отклонила команду: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "Панель отклонила команду.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Чтобы поставить на охрану с исключением открытых зон, нужно перезапустить Home Assistant: интеграция панели обновлена и загрузится при следующем запуске.",
+  "Wrong code.": "Неверный код.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Сначала выберите параметр «Интернет» в разделе «Мониторинг сервера», в пункте Мини-ПК бокового меню: он сообщает дому, когда интернета нет. Лучше всего подходит бинарный датчик интеграции Ping.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "параметр «Интернет» из «Мониторинга сервера», в пункте Мини-ПК.",
+  "Add a panel of another brand": "Добавить панель другой марки",
+  "Add another panel": "Добавить ещё одну панель",
+  "Brands: {marche}.": "Марки: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Для панелей не Tecnoalarm: выберите марку и подключите её — в домашней сети, если панель это позволяет. Она становится панелью «Безопасности» со своими зонами и входами; если панель уже есть, она появится рядом как область.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome добавит интеграцию охранных панелей в Home Assistant. После этого Home Assistant нужно один раз перезапустить. Продолжить?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant перезапускается. Через пару минут снова откройте «Безопасность» и нажмите «Добавить панель другой марки».",
+  "Panel of another brand": "Панель другой марки",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "Интеграция охранных панелей уже в Home Assistant, но он увидит её только после перезапуска. Перезапустите его, вернитесь сюда и снова нажмите «Добавить панель другой марки».",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "Панель подключена, но Home Assistant ещё не создал её объект. Проверьте в Настройки → Устройства и службы, затем выберите панель выше.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "В этом дополнении нет интеграции охранных панелей: обновите GdAHome.",
+  "Motion": "Движение",
+  "with motion": "с движением",
+  "{n} with motion": "{n} с движением",
+  "Detector names": "Названия датчиков",
+  "Name of {nome}": "Название: {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "Название, которое ты хочешь видеть на странице «Безопасность», для каждой зоны и каждого входа этой централи. Оставь пустым, чтобы сохранить название из Home Assistant, написанное серым. Сохраняется кнопкой ниже.",
 });

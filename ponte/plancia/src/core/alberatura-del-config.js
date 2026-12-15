@@ -234,9 +234,136 @@ export const SCHEDE = Object.freeze({
   scollegati: { famiglia: "macchine", posizione: 20 },
 });
 
+/* ── Le voci dentro una scheda ────────────────────────────────────────────
+ *
+ * «Spacca la sezione sicurezza: crea telecamere ai lati nel menu e centrale
+ * antifurto, altrimenti non si capisce nulla.» E il Mini PC uguale.
+ *
+ * Due schede erano diventate un cassetto solo con dentro mestieri diversi:
+ * nella Sicurezza la centrale con i suoi modi e, sotto, le telecamere coi
+ * rilevamenti; nel Mini PC il server, le macchine virtuali e «Se cade
+ * internet». Si scorreva una pagina lunga senza sapere dove finiva una cosa
+ * e cominciava l'altra.
+ *
+ * La scheda resta UNA — `sez4` resta `sez4`, con un solo «Salva» in fondo —
+ * perche' quell'identificativo lo conoscono i moduli che ci scrivono dentro,
+ * la ricerca e le prove. Quello che cambia e' il menu a lato: la scheda ci
+ * sta con piu' voci, e ogni voce mostra i suoi pezzi e nasconde gli altri.
+ * Nascosti, non smontati: quello che si e' scritto in una voce resta li'
+ * mentre si guarda l'altra, e il «Salva» li prende tutti.
+ *
+ * `principale` e' il nome che prende la voce della scheda quando le altre le
+ * tolgono un pezzo del mestiere (la Sicurezza senza telecamere e' la centrale
+ * antifurto); dove manca, la voce tiene il nome che ha. `pezzi` dice quali
+ * blocchi del corpo sono di quella voce: `sono` li riconosce da quello che
+ * sono, `contengono` da quello che hanno dentro. Quello che nessuna voce
+ * reclama resta alla principale: un blocco nuovo non sparisce.
+ *
+ * I nomi sono quelli che la plancia usa gia' per le stesse cose — il titolo
+ * del riquadro, la linguetta della pagina — cosi' sono gia' tradotti. */
+export const VISTE = Object.freeze({
+  sez4: Object.freeze({
+    principale: Object.freeze({ it: "Centrale antifurto", en: "Alarm panel" }),
+    altre: Object.freeze([
+      Object.freeze({
+        chiave: "telecamere",
+        posizione: 15,
+        glifo: "📹",
+        it: "Telecamere",
+        en: "Cameras",
+        pezzi: Object.freeze({
+          sono: "#dm-rilevamenti,#dm-cam-privata,#dm-cam-spenta",
+          contengono: "#ed-cam-ent",
+        }),
+      }),
+    ]),
+  }),
+  sez6: Object.freeze({
+    principale: null,
+    altre: Object.freeze([
+      Object.freeze({
+        chiave: "macchine",
+        posizione: 12,
+        glifo: "🗄️",
+        it: "Macchine e container",
+        en: "Machines and containers",
+        pezzi: Object.freeze({ sono: "#dm-macchine-ed", contengono: "" }),
+      }),
+      Object.freeze({
+        chiave: "internet",
+        posizione: 14,
+        glifo: "🌐",
+        it: "Se cade internet",
+        en: "If internet drops",
+        pezzi: Object.freeze({ sono: "#dm-internet-caduto", contengono: "" }),
+      }),
+    ]),
+  }),
+});
+
+/* Quello che si vede sotto ogni voce: il nome della scheda in cima e il
+ * «Salva» in fondo. */
+export const PEZZI_DI_TUTTE_LE_VOCI = ".dm-alberatura-titolo,.dm-save-footer";
+
+/** Le voci in piu' di una scheda, o nessuna. */
+export function visteDellaScheda(id) {
+  return VISTE[pulito(id)]?.altre || [];
+}
+
+/** Una voce di una scheda, per chiave. */
+export function vistaDellaScheda(id, chiave) {
+  return visteDellaScheda(id).find((vista) => vista.chiave === pulito(chiave)) || null;
+}
+
+/** Come si chiama una voce nell'elenco: `sez4` la principale, `sez4:telecamere`. */
+export function chiaveDellaVoce(id, vista = "") {
+  const scheda = pulito(id);
+  const chiave = pulito(vista);
+  return chiave ? `${scheda}:${chiave}` : scheda;
+}
+
+/** I due pezzi di una chiave: la scheda, e la voce ("" per la principale). */
+export function schedaDellaVoce(chiave) {
+  const [scheda, vista = ""] = pulito(chiave).split(":");
+  return { scheda, vista };
+}
+
+/**
+ * Di quale voce e' un blocco del corpo.
+ *
+ * `pezzo` dice due cose di se', senza che qui si tocchi la pagina:
+ * `e(selettore)` — «sono questo» — e `contiene(selettore)` — «ho dentro
+ * questo». Torna la chiave della voce, `""` per la principale, `"tutte"` per
+ * quello che si vede sempre.
+ */
+export function vistaDelPezzo(id, pezzo) {
+  const prova = (modo, selettore) => {
+    if (!selettore) return false;
+    try {
+      return pezzo?.[modo]?.(selettore) === true;
+    } catch (_errore) {
+      return false;
+    }
+  };
+  if (prova("e", PEZZI_DI_TUTTE_LE_VOCI)) return "tutte";
+  for (const vista of visteDellaScheda(id))
+    if (prova("e", vista.pezzi.sono) || prova("contiene", vista.pezzi.contengono))
+      return vista.chiave;
+  return "";
+}
+
+/* Il posto di una voce: la scheda dice la famiglia, la voce la posizione. */
+function postoDellaVoce(chiave) {
+  const { scheda, vista } = schedaDellaVoce(chiave);
+  const base = SCHEDE[scheda];
+  if (!vista) return base;
+  const voce = vistaDellaScheda(scheda, vista);
+  return base && voce ? { famiglia: base.famiglia, posizione: voce.posizione } : undefined;
+}
+
 /** Di che famiglia è questa scheda. Una che non si conosce va in fondo. */
 export function famigliaDellaScheda(id) {
-  return SCHEDE[pulito(id)]?.famiglia || FAMIGLIA_IGNOTA;
+  return postoDellaVoce(id)?.famiglia || FAMIGLIA_IGNOTA;
 }
 
 /**
@@ -261,7 +388,7 @@ export function famiglia(chiave) {
 const PESO_IGNOTO = 100000;
 
 export function pesoDellaScheda(id, arrivo = 0) {
-  const voce = SCHEDE[pulito(id)];
+  const voce = postoDellaVoce(id);
   if (!voce) return PESO_IGNOTO + arrivo;
   const famigliaIndice = FAMIGLIE.findIndex((riga) => riga.chiave === voce.famiglia);
   return (famigliaIndice < 0 ? FAMIGLIE.length : famigliaIndice) * 1000 + voce.posizione;

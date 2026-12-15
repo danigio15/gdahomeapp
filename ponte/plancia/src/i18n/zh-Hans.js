@@ -8627,7 +8627,6 @@ export default Object.freeze({
   "1 restart": "重启 1 次",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "断网 ${attesa} 分钟后，家居会关闭再打开网络，并持续打开调制解调器，直到它开启。",
   "Choose the modem plug: without it, the home cannot restart the network.": "请选择调制解调器插座：没有它，家居无法重启网络。",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "请先选择上方的“互联网”参数：它告诉家居何时断网。最好使用 Ping 集成的二元传感器。",
   "If internet drops": "断网时",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "网络未恢复：调制解调器保持开启，将于${quando}重试。",
   "Internet down for": "断网时长",
@@ -8647,7 +8646,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "随调制解调器一起关闭再打开的插座（switch.…），以及会被按下的按钮（button.…）：路由器、扩展器、NAS。不要添加 Mini PC 的插座：正是它负责重新开启一切。",
   "restart ${n} of ${di}": "第 ${n}/${di} 次重启",
   "Restart the network when internet drops": "断网时重启网络",
-  "the “Internet” parameter above.": "上方的“互联网”参数。",
   "The modem is not back on yet: the home keeps telling it.": "调制解调器尚未重新开启：家居会持续发送开启指令。",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "为主调制解调器供电的智能插座。最好使用 Zigbee 插座或能自动通电的插座：调制解调器关闭时，Wi-Fi 插座可能收不到开启指令。",
   "today at ${alle}": "今天 ${alle}",
@@ -8725,12 +8723,9 @@ export default Object.freeze({
   "Branch name": "分支名称",
   "Connected to": "连接到",
   "Connected to ${nome}": "连接到 ${nome}",
-  "Entity that tells whether it is connected": "表明是否已连接的实体",
   "IP address": "IP 地址",
   "IP address (optional)": "IP 地址（可选）",
   "Network branches": "网络分支",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "交换机或调制解调器后面的设备：接入点、中继器、NAS。家不会重启它们，只在星形图中连同地址一起显示。要知道它们是否已连接，请选择表明这一点的实体：Home Assistant 的 Ping 集成会为每个地址创建一个。",
   "All zones in Security": "全部防区加入安防",
   "The {n} zones of “{nome}” are in Security.": "“{nome}”的 {n} 个防区已在安防中。",
   "“{nome}” has no enabled zones in Home Assistant.": "“{nome}”在 Home Assistant 中没有已启用的防区。",
@@ -8750,4 +8745,51 @@ export default Object.freeze({
   "bypassed": "已旁路",
   "Zone": "防区",
   "Cameras": "摄像头",
+  "Entity that tells whether it is connected (optional)": "表明是否已连接的实体（可选）",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "插座只会显示“开”或“关”，家重启时控制的就是它。如果填写 IP 地址，家还会查看设备在网络上是否有响应，星形图会显示“已连接”或“未连接”。",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "交换机或调制解调器后面的设备：接入点、中继器、NAS。家不会重启它们，只在星形图中显示。填写 IP 地址：家会查看它是否有响应，星形图会显示“已连接”或“未连接”。如果你有能表明这一点的实体也可以选择，但不是必需的。",
+  "Arm and bypass them": "旁路后布防",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}": "无法与主机通信：${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "当前打开：${zone}。旁路它们并照常布防吗？撤防前它们会一直被旁路。",
+  "Open right now: ${zone}. Close them and try again.": "当前打开：${zone}。请关好后重试。",
+  "Some zones are open": "有防区处于打开状态",
+  "The alarm did not arm": "报警未能布防",
+  "The alarm did not take the command": "报警未接受指令",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "主机没有响应。请检查它是否已开机并联网，然后重试。",
+  "The panel rejected the command: ${rifiuto.dettaglio}": "主机拒绝了指令：${rifiuto.dettaglio}",
+  "The panel rejected the command.": "主机拒绝了指令。",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "要在旁路打开防区的情况下布防，需要重启 Home Assistant：主机集成已更新，将在下次启动时加载。",
+  "Wrong code.": "密码错误。",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "请先在侧边菜单的迷你电脑条目中，在“服务器监控”下选择“互联网”参数：它负责告诉家何时断网。最好使用 Ping 集成的二元传感器。",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "迷你电脑条目中“服务器监控”下的“互联网”参数。",
+  "Add a panel of another brand": "添加其他品牌的主机",
+  "Add another panel": "再添加一台主机",
+  "Brands: {marche}.": "品牌：{marche}。",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "适用于非 Tecnoalarm 的主机：选择品牌并连接，主机支持时走家庭网络。它会带着自己的防区和出入口成为安防的主机；如果已经有主机，它会作为区域出现在旁边。",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome 会把报警主机集成放进 Home Assistant。之后需要重启一次 Home Assistant。继续吗？",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant 正在重启。过几分钟重新打开安防，再点“添加其他品牌的主机”。",
+  "Panel of another brand": "其他品牌的主机",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "报警主机集成已在 Home Assistant 中，但要重启后 Home Assistant 才能识别。请重启，然后回到这里再点一次“添加其他品牌的主机”。",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "主机已连接，但 Home Assistant 还没有创建它的实体。请在 设置 → 设备与服务 中查看，然后在上方选择主机。",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "此加载项不包含报警主机集成：请更新 GdAHome。",
+  "Motion": "有移动",
+  "with motion": "有移动",
+  "{n} with motion": "{n} 处有移动",
+  "Detector names": "探测器名称",
+  "Name of {nome}": "{nome} 的名称",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "你想在“安全”页面上看到的名称，适用于此报警主机的每个防区和出入口。留空则保留以灰色显示的 Home Assistant 名称。用下方按钮保存。",
 });

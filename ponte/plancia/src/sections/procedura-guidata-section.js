@@ -48,6 +48,10 @@ const state = (root[KEY] ||= {
   prefisso: "ponte/flussi",
   attesa: 0,
   finita: false,
+  /* Il posto del foglio: quanto e' alto lo schermo senza tastiera, e l'attesa
+   * dopo che si e' toccato un campo. */
+  altoPieno: 0,
+  dopoIlTocco: 0,
 });
 
 const ID_DEL_FOGLIO = "pg-foglio";
@@ -303,8 +307,69 @@ function disegna() {
     velo.id = ID_DEL_FOGLIO;
     velo.className = "ad-velo";
     doc.body.append(velo);
+    state.altoPieno = 0;
   }
   velo.innerHTML = htmlDelFoglio();
+  velo.classList.remove("pg-tastiera");
+  misura();
+}
+
+/* ── il posto del foglio ─────────────────────────────────────────────────── */
+
+/* «Sistema questo popup al centro … da smartphone non viene centrato bene e
+ * la tastiera copre i dati.»
+ *
+ * Il foglio sta al centro di quello che si vede davvero: lo schermo meno la
+ * tastiera. Dove la tastiera stringe la pagina (o la sua parte visibile) lo
+ * dice il browser, e il velo si mette li'. Dove invece la tastiera sale sopra
+ * la pagina senza dirlo a nessuno — certi telefoni dentro l'app — il foglio
+ * va in alto, nella meta' che la tastiera non copre, finche' si scrive. */
+const altoCheSiVede = () => Math.round(root.visualViewport?.height || root.innerHeight || 0);
+
+function misura() {
+  const velo = doc?.getElementById?.(ID_DEL_FOGLIO);
+  if (!velo) return;
+  const alto = altoCheSiVede();
+  if (alto <= 0) return;
+  state.altoPieno = Math.max(state.altoPieno, alto);
+  velo.style.setProperty("--pg-alto", `${alto}px`);
+  velo.style.setProperty("--pg-su", `${Math.round(root.visualViewport?.offsetTop || 0)}px`);
+  /* Lo spazio e' cambiato sotto le dita: il campo in cui si scrive resta in
+   * vista. */
+  if (velo.contains(doc.activeElement)) inVista(doc.activeElement);
+}
+
+const siScriveCon = (nodo) =>
+  Boolean(nodo?.matches?.("input:not([type=checkbox]):not([type=radio]),textarea"));
+
+function inVista(campo) {
+  try {
+    campo?.scrollIntoView?.({ block: "center" });
+  } catch (_errore) {}
+}
+
+function onFocusIn(event) {
+  const velo = doc.getElementById(ID_DEL_FOGLIO);
+  const campo = event.target;
+  if (!velo || !velo.contains(campo) || !siScriveCon(campo)) return;
+  root.clearTimeout?.(state.dopoIlTocco);
+  /* La tastiera ci mette un momento a salire. */
+  state.dopoIlTocco = root.setTimeout?.(() => {
+    if (doc.activeElement !== campo || !velo.isConnected) return;
+    const conLeDita = root.matchMedia?.("(pointer:coarse)")?.matches === true;
+    const haStretto = altoCheSiVede() < state.altoPieno - 120;
+    velo.classList.toggle("pg-tastiera", conLeDita && !haStretto);
+    inVista(campo);
+  }, 350);
+}
+
+function onFocusOut() {
+  root.clearTimeout?.(state.dopoIlTocco);
+  /* Da un campo all'altro il foglio non balla: si guarda dopo. */
+  state.dopoIlTocco = root.setTimeout?.(() => {
+    const velo = doc.getElementById(ID_DEL_FOGLIO);
+    if (velo && !siScriveCon(doc.activeElement)) velo.classList.remove("pg-tastiera");
+  }, 120);
 }
 
 /* ── le risposte ─────────────────────────────────────────────────────────── */
@@ -361,6 +426,7 @@ function invia() {
 
 export function chiudiLaProcedura() {
   root.clearTimeout?.(state.attesa);
+  root.clearTimeout?.(state.dopoIlTocco);
   const p = state.passo;
   if (p?.flow_id && !state.finita && !["abort", "create_entry"].includes(p.tipo))
     void chiedi(`${state.prefisso}/annulla`, { flow_id: p.flow_id }).catch(() => {});
@@ -457,6 +523,12 @@ html[data-theme="dark"] .ad-foglio.pg .pg-no{color:#fca5a5}
 .ad-foglio.pg .pg-fatto b{font-size:17px}
 .ad-foglio.pg .pg-fatto small{font-size:13px;font-weight:600;color:var(--secondary-text-color,#64748b)}
 .ad-foglio.pg .tasti button:disabled{opacity:.6;cursor:default}
+#pg-foglio.ad-velo{inset:auto 0 auto 0;top:var(--pg-su,0px);height:var(--pg-alto,100%);align-items:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+#pg-foglio .ad-foglio.pg{width:min(480px,100%);max-height:100%;border-radius:28px;padding:16px 20px 20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);overscroll-behavior:contain}
+#pg-foglio .ad-foglio.pg .man{display:none}
+#pg-foglio.pg-tastiera{align-items:flex-start}
+#pg-foglio.pg-tastiera .ad-foglio.pg{max-height:52%}
+@media (min-width:700px){#pg-foglio .ad-foglio.pg{padding:20px 24px 24px}}
 `,
   );
 }
@@ -468,6 +540,11 @@ export function installProceduraGuidataSection() {
   doc.addEventListener("click", onClick);
   doc.addEventListener("keydown", onKey);
   doc.addEventListener("input", onInput);
+  doc.addEventListener("focusin", onFocusIn);
+  doc.addEventListener("focusout", onFocusOut);
+  root.addEventListener?.("resize", misura, { passive: true });
+  root.visualViewport?.addEventListener?.("resize", misura, { passive: true });
+  root.visualViewport?.addEventListener?.("scroll", misura, { passive: true });
   return true;
 }
 

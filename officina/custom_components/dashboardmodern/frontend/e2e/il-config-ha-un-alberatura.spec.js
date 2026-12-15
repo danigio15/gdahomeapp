@@ -43,11 +43,22 @@ async function avvia(page, testInfo) {
   ).toBeVisible();
 }
 
-/** Le linguette come stanno adesso, nell'ordine del documento. */
+/** Le linguette come stanno adesso, nell'ordine del documento. Una scheda
+ * divisa in voci ha una linguetta per voce: la prima porta il nome della
+ * scheda, le altre «scheda:voce». */
 function linguette(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll("#editor-modal .ed-tabs > .ed-tab")].map((n) => n.dataset.tab),
+    [...document.querySelectorAll("#editor-modal .ed-tabs > .ed-tab")].map((n) =>
+      n.dataset.dmVista ? `${n.dataset.tab}:${n.dataset.dmVista}` : n.dataset.tab,
+    ),
   );
+}
+
+/** La linguetta di una scheda, o di una sua voce. */
+function linguetta(page, id) {
+  const [scheda, voce] = id.split(":");
+  const quale = voce ? `[data-dm-vista="${voce}"]` : ":not([data-dm-vista])";
+  return page.locator(`#editor-modal .ed-tab[data-tab="${scheda}"]${quale}`);
 }
 
 test("le linguette stanno in ordine di famiglia, e nessuna si perde", async ({
@@ -73,7 +84,14 @@ test("le linguette stanno in ordine di famiglia, e nessuna si perde", async ({
   expect(posto("rifiuti")).toBeLessThan(posto("sez6"));
   /* E le macchine chiudono la fila: il server, e dietro i dispositivi che non
    * rispondono, che stanno con lui perché la ragione è quasi sempre la rete. */
-  expect(ordine.slice(posto("sez6"))).toEqual(["sez6", "scollegati"]);
+  expect(ordine.slice(posto("sez6"))).toEqual([
+    "sez6",
+    "sez6:macchine",
+    "sez6:internet",
+    "scollegati",
+  ]);
+  /* E la Sicurezza si apre con la centrale, e subito dopo le telecamere. */
+  expect(ordine.slice(posto("sez4"), posto("sez4") + 2)).toEqual(["sez4", "sez4:telecamere"]);
 });
 
 test("ogni famiglia ha la sua insegna, davanti al suo gruppo", async ({ page }, testInfo) => {
@@ -109,8 +127,7 @@ test("nessuna linguetta si nasconde: si possono ancora premere tutte", async ({
   /* È la promessa su cui poggia tutto il resto del progetto: una quarantina di
    * prove aprono una scheda cliccandola. Se una linguetta diventa invisibile,
    * quelle cadono tutte insieme. */
-  for (const id of ordine)
-    await expect(page.locator(`#editor-modal .ed-tab[data-tab="${id}"]`)).toBeVisible();
+  for (const id of ordine) await expect(linguetta(page, id)).toBeVisible();
 });
 
 test("la fila delle famiglie non finisce sotto la colonna delle linguette", async ({
@@ -152,7 +169,8 @@ test("toccare una famiglia mostra solo le sue schede, e ritoccarla le rimostra t
   await page.locator('#dm-alberatura-famiglie [data-dm-famiglia="sicurezza"]').click();
   /* Adesso si vedono solo le sue: Rifiuti sta negli Avvisi e sparisce. */
   await expect(page.locator('#editor-modal .ed-tab[data-tab="rifiuti"]')).toBeHidden();
-  await expect(page.locator('#editor-modal .ed-tab[data-tab="sez4"]')).toBeVisible();
+  await expect(linguetta(page, "sez4")).toBeVisible();
+  await expect(linguetta(page, "sez4:telecamere")).toBeVisible();
   await expect(page.locator('#editor-modal .ed-tab[data-tab="varchi"]')).toBeVisible();
   await expect(
     page.locator('#dm-alberatura-famiglie [data-dm-famiglia="sicurezza"]'),
@@ -191,7 +209,7 @@ test("la fila delle famiglie porta dove dice, e si accende su quella giusta", as
 
   await page.locator('#dm-alberatura-famiglie [data-dm-famiglia="sicurezza"]').click();
   /* La prima scheda della famiglia, e l'insegna accesa. */
-  await expect(page.locator('#editor-modal .ed-tab[data-tab="sez4"]')).toHaveClass(/active/);
+  await expect(linguetta(page, "sez4")).toHaveClass(/active/);
   await expect(page.locator('#dm-alberatura-famiglie [data-dm-famiglia="sicurezza"]')).toHaveClass(
     /active/,
   );

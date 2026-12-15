@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-6FWXMQSK.js";
+} from "./chunk-CSFIYHFQ.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -38,7 +38,7 @@ import {
   storedPlants,
   t,
   writeJsonIfChanged
-} from "./chunk-JWLDS76N.js";
+} from "./chunk-5S7PXJ3Q.js";
 import {
   disegnoDaRiquadro,
   immaginePulita,
@@ -1390,7 +1390,7 @@ function persistSignedSource(store, group, signed, plantId = "") {
 }
 
 // src/core/chiavi-di-configurazione.js
-var CONFIG_KEYS_REVISION = 83;
+var CONFIG_KEYS_REVISION = 84;
 var CONFIG_KEYS = Object.freeze([
   "dm_dashboard_state",
   "dm_schema_version",
@@ -1736,7 +1736,10 @@ var CONFIG_KEYS = Object.freeze([
   "cd_modi_della_casa",
   /* Se cade internet: la ragione per cui sta qui e' scritta accanto alla
    * revisione 83. */
-  "cd_internet_caduto"
+  "cd_internet_caduto",
+  /* I nomi dei rivelatori: la ragione per cui stanno qui e' scritta accanto
+   * alla revisione 84. */
+  "cd_nomi_rivelatori"
 ]);
 
 // src/core/le-unita-della-corrente.js
@@ -5871,6 +5874,23 @@ var OGGETTI = Object.freeze({
     <path d="M12.4 19.9h7.2" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>
     <path d="M7.7 24.3 24.3 7.7" stroke="#fff" stroke-opacity=".92" stroke-width="4.4" stroke-linecap="round"/>
     <path d="M7.7 24.3 24.3 7.7" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>`,
+  /* «Se cade internet»: il mondo, e sotto la scatola del modem con le sue
+   * spie. Non il segnale sbarrato — quello e' di chi non risponde — ma la
+   * cosa che si guarda: la casa attaccata alla rete. */
+  internet: `<defs>
+      <linearGradient id="dmoNetG" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7dd3fc"/><stop offset=".55" stop-color="#0ea5e9"/>
+        <stop offset="1" stop-color="#0369a1"/></linearGradient>
+      <linearGradient id="dmoNetM" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1f5f9"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs>
+    ${OMBRA(16, 28.2, 8.6)}
+    <circle cx="16" cy="12.4" r="8.6" fill="url(#dmoNetG)"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".82" stroke-width="1.3" stroke-linecap="round">
+      <ellipse cx="16" cy="12.4" rx="3.6" ry="8.6"/>
+      <path d="M7.6 12.4h16.8"/><path d="M9.2 8h13.6"/><path d="M9.2 16.8h13.6"/></g>
+    <rect x="6.2" y="20.4" width="19.6" height="6.4" rx="2.4" fill="url(#dmoNetM)"/>
+    <g fill="#22c55e"><circle cx="10" cy="23.6" r="1.1"/><circle cx="13.4" cy="23.6" r="1.1"/></g>
+    <rect x="17.4" y="22.6" width="6" height="2" rx="1" fill="#475569"/>`,
   /* La raccolta differenziata (#293): il bidone verde col coperchio e il
    * simbolo del riciclo sul fianco. Verde perche' e' il colore che sta sui
    * bidoni, non quello del semaforo. */
@@ -7627,15 +7647,92 @@ var SCHEDE = Object.freeze({
    * spento, un wifi che non arriva in fondo al giardino. */
   scollegati: { famiglia: "macchine", posizione: 20 }
 });
+var VISTE = Object.freeze({
+  sez4: Object.freeze({
+    principale: Object.freeze({ it: "Centrale antifurto", en: "Alarm panel" }),
+    altre: Object.freeze([
+      Object.freeze({
+        chiave: "telecamere",
+        posizione: 15,
+        glifo: "📹",
+        it: "Telecamere",
+        en: "Cameras",
+        pezzi: Object.freeze({
+          sono: "#dm-rilevamenti,#dm-cam-privata,#dm-cam-spenta",
+          contengono: "#ed-cam-ent"
+        })
+      })
+    ])
+  }),
+  sez6: Object.freeze({
+    principale: null,
+    altre: Object.freeze([
+      Object.freeze({
+        chiave: "macchine",
+        posizione: 12,
+        glifo: "🗄️",
+        it: "Macchine e container",
+        en: "Machines and containers",
+        pezzi: Object.freeze({ sono: "#dm-macchine-ed", contengono: "" })
+      }),
+      Object.freeze({
+        chiave: "internet",
+        posizione: 14,
+        glifo: "🌐",
+        it: "Se cade internet",
+        en: "If internet drops",
+        pezzi: Object.freeze({ sono: "#dm-internet-caduto", contengono: "" })
+      })
+    ])
+  })
+});
+var PEZZI_DI_TUTTE_LE_VOCI = ".dm-alberatura-titolo,.dm-save-footer";
+function visteDellaScheda(id) {
+  return VISTE[pulito2(id)]?.altre || [];
+}
+function vistaDellaScheda(id, chiave) {
+  return visteDellaScheda(id).find((vista) => vista.chiave === pulito2(chiave)) || null;
+}
+function chiaveDellaVoce(id, vista = "") {
+  const scheda = pulito2(id);
+  const chiave = pulito2(vista);
+  return chiave ? `${scheda}:${chiave}` : scheda;
+}
+function schedaDellaVoce(chiave) {
+  const [scheda, vista = ""] = pulito2(chiave).split(":");
+  return { scheda, vista };
+}
+function vistaDelPezzo(id, pezzo) {
+  const prova = (modo, selettore) => {
+    if (!selettore) return false;
+    try {
+      return pezzo?.[modo]?.(selettore) === true;
+    } catch (_errore) {
+      return false;
+    }
+  };
+  if (prova("e", PEZZI_DI_TUTTE_LE_VOCI)) return "tutte";
+  for (const vista of visteDellaScheda(id))
+    if (prova("e", vista.pezzi.sono) || prova("contiene", vista.pezzi.contengono))
+      return vista.chiave;
+  return "";
+}
+function postoDellaVoce(chiave) {
+  const { scheda, vista } = schedaDellaVoce(chiave);
+  const base = SCHEDE[scheda];
+  if (!vista) return base;
+  const voce = vistaDellaScheda(scheda, vista);
+  return base && voce ? { famiglia: base.famiglia, posizione: voce.posizione } : void 0;
+}
 function famigliaDellaScheda(id) {
-  return SCHEDE[pulito2(id)]?.famiglia || FAMIGLIA_IGNOTA;
+  return postoDellaVoce(id)?.famiglia || FAMIGLIA_IGNOTA;
 }
 function nomeDellaFamigliaCon(voce, t2) {
   return voce?.nome || t2(voce?.it, voce?.en);
 }
 var PESO_IGNOTO = 1e5;
 function pesoDellaScheda(id, arrivo = 0) {
-  const voce = SCHEDE[pulito2(id)];
+  const voce = postoDellaVoce(id);
   if (!voce) return PESO_IGNOTO + arrivo;
   const famigliaIndice = FAMIGLIE.findIndex((riga2) => riga2.chiave === voce.famiglia);
   return (famigliaIndice < 0 ? FAMIGLIE.length : famigliaIndice) * 1e3 + voce.posizione;
@@ -9055,6 +9152,11 @@ export {
   kioskAttivo,
   setKioskMode,
   FAMIGLIE,
+  VISTE,
+  visteDellaScheda,
+  vistaDellaScheda,
+  chiaveDellaVoce,
+  vistaDelPezzo,
   famigliaDellaScheda,
   nomeDellaFamigliaCon,
   inOrdine,

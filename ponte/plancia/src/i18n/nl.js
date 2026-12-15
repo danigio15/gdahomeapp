@@ -8794,7 +8794,6 @@ export default Object.freeze({
   "1 restart": "1 herstart",
   "After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.": "Na ${attesa} min zonder internet zet het huis het netwerk uit en aan, en zet het de modem weer aan tot die aan is.",
   "Choose the modem plug: without it, the home cannot restart the network.": "Kies de stekker van de modem: zonder die kan het huis het netwerk niet herstarten.",
-  "First choose the “Internet” parameter above: it tells the home when internet is down. A Ping integration binary sensor works best.": "Kies eerst hierboven de parameter “Internet”: die vertelt het huis wanneer internet weg is. Een binaire sensor van de Ping-integratie werkt het best.",
   "If internet drops": "Als internet wegvalt",
   "Internet did not come back: the modem stays on, retrying at ${quando}.": "Internet is niet teruggekomen: de modem blijft aan, nieuwe poging ${quando}.",
   "Internet down for": "Internet weg gedurende",
@@ -8814,7 +8813,6 @@ export default Object.freeze({
   "Plugs (switch.…) turned off and on with the modem, and buttons (button.…) that get pressed: router, extenders, NAS. Do not add the Mini PC's plug: it is what turns everything back on.": "Stekkers (switch.…) die met de modem uit en aan gaan, en knoppen (button.…) die worden ingedrukt: router, extenders, NAS. Voeg de stekker van de Mini PC niet toe: die zet alles weer aan.",
   "restart ${n} of ${di}": "herstart ${n} van ${di}",
   "Restart the network when internet drops": "Netwerk herstarten als internet wegvalt",
-  "the “Internet” parameter above.": "de parameter “Internet” hierboven.",
   "The modem is not back on yet: the home keeps telling it.": "De modem is nog niet weer aan: het huis blijft het commando sturen.",
   "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off.": "De slimme stekker die de hoofdmodem van stroom voorziet. Een Zigbee-stekker of een met automatisch inschakelen werkt het best: een Wi-Fi-stekker hoort het aan-commando misschien niet zolang de modem uit is.",
   "today at ${alle}": "vandaag om ${alle}",
@@ -8892,12 +8890,9 @@ export default Object.freeze({
   "Branch name": "Naam van de aftakking",
   "Connected to": "Verbonden met",
   "Connected to ${nome}": "Verbonden met ${nome}",
-  "Entity that tells whether it is connected": "Entiteit die aangeeft of het verbonden is",
   "IP address": "IP-adres",
   "IP address (optional)": "IP-adres (optioneel)",
   "Network branches": "Netwerkaftakkingen",
-  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star with their address. To know whether they are connected choose the entity that tells it: the Home Assistant Ping integration creates one per address.":
-    "Wat achter een switch of de modem hangt: access points, repeaters, NAS. Het huis herstart ze niet, het toont ze in de ster met hun adres. Om te weten of ze verbonden zijn kies je de entiteit die dat aangeeft: de Ping-integratie van Home Assistant maakt er één per adres.",
   "All zones in Security": "Alle zones in Beveiliging",
   "The {n} zones of “{nome}” are in Security.": "De {n} zones van ‘{nome}’ staan in Beveiliging.",
   "“{nome}” has no enabled zones in Home Assistant.": "‘{nome}’ heeft geen actieve zones in Home Assistant.",
@@ -8917,4 +8912,55 @@ export default Object.freeze({
   "bypassed": "overbrugd",
   "Zone": "Zone",
   "Cameras": "Camera's",
+  "Entity that tells whether it is connected (optional)":
+    "Entiteit die aangeeft of het verbonden is (optioneel)",
+  "The plug only says “On” or “Off”, and it is what the home commands to restart. If you write the IP address, the home also checks whether the device answers on the network and the star says “Connected” or “Not connected”.":
+    "De stekker zegt alleen „Aan” of „Uit”, en die schakelt het huis om te herstarten. Als je het IP-adres invult, kijkt het huis ook of het apparaat op het netwerk antwoordt en zegt de ster „Verbonden” of „Niet verbonden”.",
+  "What sits behind a switch or the modem: access points, extenders, NAS. The home does not restart them, it shows them in the star. Write the IP address: the home checks whether it answers, and the star says “Connected” or “Not connected”. If you have an entity that tells it you can choose it, but it is not needed.":
+    "Wat achter een switch of de modem hangt: access points, repeaters, NAS. Het huis herstart ze niet, het toont ze in de ster. Vul het IP-adres in: het huis kijkt of het antwoordt en de ster zegt „Verbonden” of „Niet verbonden”. Heb je een entiteit die dat aangeeft, dan kun je die kiezen, maar het hoeft niet.",
+  "Arm and bypass them": "Inschakelen en ze overbruggen",
+  "Cannot talk to the panel: ${rifiuto.dettaglio}":
+    "Kan de centrale niet bereiken: ${rifiuto.dettaglio}",
+  "Open right now: ${zone}. Bypass them and arm anyway? They stay bypassed until you disarm.":
+    "Nu open: ${zone}. Overbruggen en toch inschakelen? Ze blijven overbrugd tot je uitschakelt.",
+  "Open right now: ${zone}. Close them and try again.":
+    "Nu open: ${zone}. Sluit ze en probeer het opnieuw.",
+  "Some zones are open": "Er staan zones open",
+  "The alarm did not arm": "Het alarm is niet ingeschakeld",
+  "The alarm did not take the command": "Het alarm heeft de opdracht niet aangenomen",
+  "The panel did not answer. Check that it is on and on the network, then try again.":
+    "De centrale heeft niet geantwoord. Controleer of ze aanstaat en op het netwerk zit en probeer het dan opnieuw.",
+  "The panel rejected the command: ${rifiuto.dettaglio}":
+    "De centrale heeft de opdracht geweigerd: ${rifiuto.dettaglio}",
+  "The panel rejected the command.": "De centrale heeft de opdracht geweigerd.",
+  "To arm bypassing the open zones Home Assistant has to be restarted: the panel integration was updated and loads at the next start.":
+    "Om in te schakelen met overbrugde open zones moet Home Assistant opnieuw worden gestart: de integratie van de centrale is bijgewerkt en laadt bij de volgende start.",
+  "Wrong code.": "Verkeerde code.",
+  "First choose the “Internet” parameter under “Server monitoring”, in the Mini PC entry of the side menu: it tells the home when internet is down. A Ping integration binary sensor works best.":
+    "Kies eerst de parameter „Internet” onder „Serverbewaking”, in het item Mini-pc van het zijmenu: die vertelt het huis wanneer internet wegvalt. Een binaire sensor van de Ping-integratie werkt het best.",
+  "the “Internet” parameter under “Server monitoring”, in the Mini PC entry.":
+    "de parameter „Internet” onder „Serverbewaking”, in het item Mini-pc.",
+  "Add a panel of another brand": "Centrale van een ander merk toevoegen",
+  "Add another panel": "Nog een centrale toevoegen",
+  "Brands: {marche}.": "Merken: {marche}.",
+  "For panels that are not Tecnoalarm: pick the brand and connect it, on your home network when the panel allows it. It becomes the Security panel, with its zones and entry points; if there is already a panel, it arrives beside it as an area.":
+    "Voor centrales die geen Tecnoalarm zijn: kies het merk en verbind hem, op je thuisnetwerk als de centrale dat toelaat. Hij wordt de centrale van Beveiliging, met zijn zones en toegangen; is er al een centrale, dan komt hij ernaast als gebied.",
+  "GdAHome will put the alarm panel integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?":
+    "GdAHome zet de integratie van de alarmcentrales in Home Assistant. Daarna moet Home Assistant één keer opnieuw starten. Doorgaan?",
+  "Home Assistant is restarting. In a couple of minutes reopen Security and press “Add a panel of another brand”.":
+    "Home Assistant start opnieuw. Open over een paar minuten Beveiliging weer en druk op “Centrale van een ander merk toevoegen”.",
+  "Panel of another brand": "Centrale van een ander merk",
+  "The alarm panel integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add a panel of another brand” again.":
+    "De integratie van de alarmcentrales staat in Home Assistant, maar Home Assistant ziet hem pas na een herstart. Start opnieuw, kom hier terug en druk nog eens op “Centrale van een ander merk toevoegen”.",
+  "The panel is connected, but Home Assistant has not created its entity yet. Check Settings → Devices & services, then pick the panel above.":
+    "De centrale is verbonden, maar Home Assistant heeft zijn entiteit nog niet aangemaakt. Kijk bij Instellingen → Apparaten en diensten en kies daarna de centrale hierboven.",
+  "This add-on does not carry the alarm panel integration: update GdAHome.":
+    "Deze add-on bevat de integratie van de alarmcentrales niet: werk GdAHome bij.",
+  "Motion": "Beweging",
+  "with motion": "met beweging",
+  "{n} with motion": "{n} met beweging",
+  "Detector names": "Namen van de melders",
+  "Name of {nome}": "Naam van {nome}",
+  "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
+    "De naam die je op de pagina Beveiliging wilt lezen, voor elke zone en toegang van deze centrale. Laat leeg om die van Home Assistant te houden, in grijs geschreven. Opslaan met de knop hieronder.",
 });

@@ -182,6 +182,9 @@
     },
     "codice_sbagliato": {
       "message": "Codice sbagliato."
+    },
+    "modo_senza_programmi": {
+      "message": "A «{modo}» non è assegnato nessun programma: sceglili nelle opzioni della centrale."
     }
   },
   "selector": {
@@ -189,6 +192,33 @@
       "options": {
         "cerca_ancora": "🔎 Cerca di nuovo",
         "a_mano": "✏️ Scrivo io l'indirizzo"
+      }
+    },
+    "modo": {
+      "options": {
+        "fuori": "Fuori",
+        "casa": "Casa",
+        "notte": "Notte"
+      }
+    }
+  },
+  "services": {
+    "inserisci": {
+      "name": "Inserisci",
+      "description": "Inserisce Fuori, Casa o Notte, decidendo qui se le zone aperte si escludono.",
+      "fields": {
+        "modo": {
+          "name": "Modo",
+          "description": "Quale gruppo di programmi inserire. Un programma da solo lo ignora."
+        },
+        "escludi_aperte": {
+          "name": "Escludi le zone aperte",
+          "description": "Acceso: la zona aperta resta esclusa finché non si disinserisce. Spento: con una zona aperta la centrale si rifiuta e dice quale."
+        },
+        "code": {
+          "name": "Codice",
+          "description": "Solo se la centrale è impostata per chiedere il codice in Home Assistant."
+        }
       }
     }
   }

@@ -182,6 +182,9 @@
     },
     "codice_sbagliato": {
       "message": "Wrong code."
+    },
+    "modo_senza_programmi": {
+      "message": "No program is assigned to “{modo}”: choose them in the panel options."
     }
   },
   "selector": {
@@ -189,6 +192,33 @@
       "options": {
         "cerca_ancora": "🔎 Search again",
         "a_mano": "✏️ I'll type the address"
+      }
+    },
+    "modo": {
+      "options": {
+        "fuori": "Away",
+        "casa": "Home",
+        "notte": "Night"
+      }
+    }
+  },
+  "services": {
+    "inserisci": {
+      "name": "Arm",
+      "description": "Arms Away, Home or Night, choosing here whether the zones that are open get bypassed.",
+      "fields": {
+        "modo": {
+          "name": "Mode",
+          "description": "Which group of programs to arm. A single program ignores it."
+        },
+        "escludi_aperte": {
+          "name": "Bypass open zones",
+          "description": "On: an open zone stays bypassed until the panel is disarmed. Off: with an open zone the panel refuses and says which one."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Only when the panel is set to ask for the code in Home Assistant."
+        }
       }
     }
   }

@@ -423,7 +423,8 @@ export function applySectionNames() {
     doc?.querySelectorAll?.(`.tab[data-tab="${CSS.escape(key)}"] .text`).forEach((node) => { node.textContent = value; });
     if (rawKey === "appliances") doc?.querySelectorAll?.('.tab[data-tab="appliances-main"] .text').forEach((node) => { node.textContent = value; });
     for (const editorTab of EDITOR_TABS_FOR_SECTION[key] || []) {
-      doc?.querySelectorAll?.(`.ed-tab[data-tab="${CSS.escape(editorTab)}"]`).forEach((button) => replaceButtonLabel(button, value));
+      /* Non le voci dentro una scheda (`data-dm-vista-nome`): «Telecamere» e «Centrale antifurto» non sono il nome della sezione. */
+      doc?.querySelectorAll?.(`.ed-tab[data-tab="${CSS.escape(editorTab)}"]:not([data-dm-vista-nome])`).forEach((button) => replaceButtonLabel(button, value));
     }
     doc?.querySelectorAll?.(`.ed-row[data-section-key="${CSS.escape(key)}"] .ed-row-new`).forEach((node) => {
       const raw = clean(node.textContent);
