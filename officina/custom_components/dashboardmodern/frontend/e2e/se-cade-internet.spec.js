@@ -147,6 +147,13 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
   /* Lo stesso dispositivo scelto due volte resta una riga sola. */
   await aggiungi("switch.presa_ripetitore");
   await expect(righe).toHaveCount(2);
+  /* «Devi mettere i nomi non entità»: accanto a ogni entità c'è il nome che
+   * la pagina Mini PC mostra, e lo scrive chi abita la casa. */
+  await scheda.locator("[data-ic-nome-modem]").fill("Modem fibra");
+  await prima.locator("[data-ic-nome]").fill("Ripetitore di sopra");
+  /* e il tipo, che decide il disegno nella stella: di serie si legge dal nome */
+  await expect(prima.locator("[data-ic-tipo]")).toHaveValue("");
+  await righe.nth(1).locator("[data-ic-tipo]").selectOption("ap");
   await scheda.locator("[data-ic-attesa]").selectOption("2");
   await scheda.locator("[data-ic-tentativi]").selectOption("3");
   /* Una luce non e' una presa da riavviare: scritta a mano, il salvataggio
@@ -181,6 +188,9 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
     attiva: true,
     modem: "switch.presa_modem",
     dispositivi: ["switch.presa_ripetitore", "button.router_riavvia"],
+    /* il pulsante non ha un nome scritto: resta quello di Home Assistant */
+    nomi: { "switch.presa_modem": "Modem fibra", "switch.presa_ripetitore": "Ripetitore di sopra" },
+    tipi: { "button.router_riavvia": "ap" },
     attesa: 2,
     spento: 30,
     prova: 5,
@@ -190,6 +200,10 @@ test("la scheda «Se cade internet»: spenta di serie, si sceglie il modem, si s
   /* Salvato, le due righe restano: sono quelle scritte nella casa. */
   await expect(righe).toHaveCount(2);
   await expect(righe.locator("[data-ic-dispositivo]").nth(1)).toHaveValue("button.router_riavvia");
+  await expect(scheda.locator("[data-ic-nome-modem]")).toHaveValue("Modem fibra");
+  await expect(righe.locator("[data-ic-nome]").first()).toHaveValue("Ripetitore di sopra");
+  await expect(righe.locator("[data-ic-nome]").nth(1)).toHaveValue("");
+  await expect(righe.locator("[data-ic-tipo]").nth(1)).toHaveValue("ap");
 
   const dove = foto(testInfo, "se-cade-internet-config");
   if (dove) {
@@ -214,6 +228,13 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
           "switch.presa_nas",
           "button.router_riavvia",
         ],
+        /* I nomi li ha scritti la casa; la presa del NAS non ne ha uno. */
+        nomi: {
+          "switch.presa_modem": "Modem fibra",
+          "switch.presa_ripetitore": "Ripetitore di sopra",
+          "switch.presa_switch_studio": "Switch dello studio",
+          "button.router_riavvia": "Router",
+        },
         attesa: 3,
         tentativi: 3,
       }),
@@ -242,23 +263,78 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
   await page.evaluate(() => document.querySelector('.tab[data-tab="server"]')?.click());
   const riquadro = page.locator("#page-server [data-dm-internet-caduto]");
   await expect(riquadro).toHaveCount(1, { timeout: 20_000 });
-  await expect(riquadro).toContainText(/Internet c'è|Internet is up/);
+  await expect(riquadro.locator(".dm-ic-testa strong")).toHaveText(/Internet c'è|Internet is up/);
+  await expect(riquadro.locator(".dm-ic-pill")).toHaveText(/Online/i);
+  await expect(riquadro).toHaveAttribute("data-ic-rete", "su");
+  /* il modem è il centro della stella */
+  await expect(riquadro.locator(".dm-ic-nodo-modem")).toHaveCount(1);
   await expect(riquadro).toContainText(/tornato dopo 7 min|back after 7 min/);
   /* «Mostrami nella sezione lo stato di tutti i dispositivi inseriti»: una
    * riga per ognuno, col suo stato scritto. */
-  const riga = (entita) => riquadro.locator(`.dm-ic-riga[data-ic-entita="${entita}"]`);
-  await expect(riquadro.locator(".dm-ic-riga")).toHaveCount(5);
+  const riga = (entita) => riquadro.locator(`.dm-ic-nodo[data-ic-entita="${entita}"]`);
+  /* cinque dispositivi e internet, in cima alla stella */
+  await expect(riquadro.locator(".dm-ic-nodo")).toHaveCount(6);
+  await expect(riquadro.locator(".dm-ic-nodo-internet")).toHaveAttribute("data-ic-stato", "su");
   for (const [entita, come, nome, detto] of [
-    ["switch.presa_modem", "su", "Presa modem", /Acceso|On/],
-    ["switch.presa_ripetitore", "su", "Presa ripetitore", /Acceso|On/],
-    ["switch.presa_switch_studio", "giu", "Presa switch studio", /Spento|Off/],
+    ["switch.presa_modem", "su", "Modem fibra", /Acceso|On/],
+    ["switch.presa_ripetitore", "su", "Ripetitore di sopra", /Acceso|On/],
+    ["switch.presa_switch_studio", "giu", "Switch dello studio", /Spento|Off/],
+    /* senza un nome scritto resta quello che l'entità ha in Home Assistant */
     ["switch.presa_nas", "assente", "Presa NAS", /Non risponde|Not responding/],
-    ["button.router_riavvia", "muto", "Router · Riavvia", /Si preme|Gets pressed/],
+    ["button.router_riavvia", "muto", "Router", /Si preme|Gets pressed/],
   ]) {
     await expect(riga(entita)).toHaveAttribute("data-ic-stato", come);
-    await expect(riga(entita).locator("span")).toHaveText(nome);
+    await expect(riga(entita).locator(".dm-ic-nome")).toHaveText(nome);
     await expect(riga(entita).locator("i")).toHaveText(detto);
   }
+  /* «Con immagini e tipologia del dispositivo»: il tipo si legge nel nome, e
+   * ognuno ha il disegno del suo tipo. */
+  for (const [entita, tipo, disegno] of [
+    ["switch.presa_modem", "modem", "modem"],
+    ["switch.presa_ripetitore", "ripetitore", "repeater"],
+    ["switch.presa_switch_studio", "switch", "network-switch"],
+    ["switch.presa_nas", "nas", "nas"],
+    ["button.router_riavvia", "router", "router"],
+  ]) {
+    await expect(riga(entita)).toHaveAttribute("data-ic-tipo", tipo);
+    await expect(riga(entita).locator("[data-dm-art]")).toHaveAttribute("data-dm-art", disegno);
+  }
+  /* È una stella: il modem al centro, gli altri tutto intorno, e nessuno
+   * esce dal riquadro né finisce sopra un altro. */
+  const scatole = await riquadro.locator(".dm-ic-nodo").evaluateAll((nodi) =>
+    nodi.map((nodo) => {
+      const r = nodo.getBoundingClientRect();
+      const c = nodo.querySelector(".dm-ic-cerchio").getBoundingClientRect();
+      return {
+        modem: nodo.classList.contains("dm-ic-nodo-modem"),
+        s: r.left,
+        d: r.right,
+        a: r.top,
+        b: r.bottom,
+        cx: c.left + c.width / 2,
+        cy: c.top + c.height / 2,
+      };
+    }),
+  );
+  const dentro = await riquadro.evaluate((nodo) => {
+    const r = nodo.getBoundingClientRect();
+    return { s: r.left, d: r.right, a: r.top, b: r.bottom };
+  });
+  const centro = scatole.find((n) => n.modem);
+  for (const n of scatole) {
+    expect(n.s).toBeGreaterThanOrEqual(dentro.s - 1);
+    expect(n.d).toBeLessThanOrEqual(dentro.d + 1);
+    expect(n.a).toBeGreaterThanOrEqual(dentro.a - 1);
+    expect(n.b).toBeLessThanOrEqual(dentro.b + 1);
+    if (!n.modem) expect(Math.hypot(n.cx - centro.cx, n.cy - centro.cy)).toBeGreaterThan(90);
+  }
+  for (let i = 0; i < scatole.length; i += 1)
+    for (let j = i + 1; j < scatole.length; j += 1) {
+      const a = scatole[i];
+      const b = scatole[j];
+      const sopra = a.s < b.d - 1 && b.s < a.d - 1 && a.a < b.b - 1 && b.a < a.b - 1;
+      expect(sopra, `i nodi ${i} e ${j} si coprono`).toBe(false);
+    }
   /* E lo stato segue la casa: la presa che si spegne diventa «Spento». */
   await page.evaluate(() => {
     const raw = window.eval("typeof _RAW_STATES !== 'undefined' ? _RAW_STATES : null");
@@ -291,7 +367,8 @@ test("la pagina Mini PC dice cosa sta facendo la casa", async ({ page }, testInf
       document.querySelector('.tab[data-tab="server"]')?.click();
       window.dispatchEvent(new CustomEvent("dashboardmodern:runtime-ready", { detail: {} }));
     });
-    await expect(riquadro).toContainText(/riavvio 2 di 3|restart 2 of 3/);
+    await expect(riquadro).toContainText(/riavvio 2 di 3|restart 2 of 3/i);
+    await expect(riquadro).toHaveAttribute("data-ic-rete", "lavoro");
     await riquadro.screenshot({
       path: foto(testInfo, "se-cade-internet-al-lavoro"),
       animations: "disabled",

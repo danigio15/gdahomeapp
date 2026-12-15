@@ -14,6 +14,23 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.11
+
+- **Se cade internet: la rete di casa a stella.** Nella pagina Mini PC il
+  modem sta al centro, internet in cima e i dispositivi tutto intorno, ognuno
+  nel suo cerchio: verde se è acceso, rosso se è spento, ambra se non
+  risponde. Lungo i raggi corrono i puntini solo dove la rete passa. Sopra,
+  la testa dice come sta la rete: «Internet c'è», «Internet assente», «La casa
+  riavvia la rete».
+- **Se cade internet: ogni dispositivo col disegno del suo tipo.** Modem,
+  router, switch di rete, access point, ripetitore, NAS: il tipo si legge dal
+  nome — «Switch della mansarda» è uno switch — e nel Config del Mini PC si può
+  scegliere a mano.
+- **Se cade internet: i nomi li scegli tu.** Nel Config, accanto alla presa
+  del modem e a ogni dispositivo da riavviare, c'è il nome da mostrare:
+  «Modem fibra», «Ripetitore di sopra». Dove non scrivi niente resta il nome
+  che l'entità ha in Home Assistant.
+
 ## 2.0.10
 
 - **Sicurezza: «Aggiungi centrale Tecnoalarm» dal Config.** Nella scheda
@@ -8844,7 +8861,7 @@ che risponde `404`, e l'iniziale torna al suo posto.
 
 Nella 1.4.32.11 c'è scritto che gli interruttori Zigbee restano con la
 loro iniziale, e che quella era la risposta giusta. Non lo era: tre «S»
-identiche per «Switch casa», «Switch cortile» e «Switch tavernetta» non
+identiche per «Switch casa», «Switch della mansarda» e «Switch tavernetta» non
 dicono niente, e una riga che non si distingue dalle altre due tanto vale
 che non ci sia.
 

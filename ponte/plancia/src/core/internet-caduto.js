@@ -72,6 +72,47 @@ export const IMPOSTAZIONI_DI_SERIE = Object.freeze({
   tentativi: 3,
 });
 
+/* Il nome che ognuno da' alle sue cose: «Router», «Ripetitore del piano di
+ * sopra». Corto, perche' sta in una tessera. */
+export const NOME_MAX = 40;
+
+/* «Crea qualcosa a stella con immagini e tipologia del dispositivo, tipo se è
+ * un modem, uno switch o un AP.» Ogni dispositivo ha un tipo, e dal tipo
+ * viene il disegno. Di solito si capisce dal nome — «Switch dello studio» —
+ * e chi vuole lo sceglie a mano. */
+export const TIPI_DI_DISPOSITIVO = Object.freeze([
+  "modem",
+  "router",
+  "switch",
+  "ap",
+  "ripetitore",
+  "nas",
+  "altro",
+]);
+
+const INDIZI = Object.freeze([
+  ["modem", /modem|\bont\b|fibra|\bdsl\b/],
+  ["router", /router|gateway|firewall/],
+  ["ap", /access[ _-]?point|\bap\b|antenna|wi[ _-]?fi/],
+  ["ripetitore", /ripetitore|repeater|extender|mesh/],
+  ["nas", /\bnas\b|synology|qnap/],
+  ["switch", /switch/],
+]);
+
+/** Il tipo che si legge in un nome: «Switch della mansarda» e' uno switch. Si guarda
+ * il nome, non il dominio: `switch.presa_nas` e' la presa di un NAS. */
+export function tipoIndovinato(...parole) {
+  for (const parola of parole) {
+    const detto = pulito(parola)
+      .toLowerCase()
+      .replace(/^[a-z_]+\./, "")
+      .replace(/_/g, " ");
+    if (!detto) continue;
+    for (const [tipo, indizio] of INDIZI) if (indizio.test(detto)) return tipo;
+  }
+  return "altro";
+}
+
 /* Al piu' quanti dispositivi oltre al modem: una casa non ne ha di piu' fra
  * la porta di casa e internet, e un elenco infinito e' un errore. */
 export const DISPOSITIVI_MAX = 12;
@@ -129,10 +170,28 @@ export function impostazioniPulite(dato) {
     dispositivi.push(scritto);
     if (dispositivi.length >= DISPOSITIVI_MAX) break;
   }
+  /* «Devi mettere i nomi non entità»: ogni dispositivo ha il nome che gli da'
+   * chi abita la casa. Si tengono solo quelli di cio' che c'e' ancora: tolto
+   * il dispositivo, il suo nome non resta in giro. Al ponte non servono. */
+  const scritti = d.nomi && typeof d.nomi === "object" && !Array.isArray(d.nomi) ? d.nomi : {};
+  const nomi = {};
+  for (const id of [modem, ...dispositivi]) {
+    const nome = pulito(scritti[id]).replace(/\s+/g, " ").slice(0, NOME_MAX).trim();
+    if (id && nome) nomi[id] = nome;
+  }
+  /* Il tipo scelto a mano; chi non l'ha scelto se lo fa indovinare dal nome. */
+  const scelti = d.tipi && typeof d.tipi === "object" && !Array.isArray(d.tipi) ? d.tipi : {};
+  const tipi = {};
+  for (const id of dispositivi) {
+    const tipo = pulito(scelti[id]);
+    if (TIPI_DI_DISPOSITIVO.includes(tipo)) tipi[id] = tipo;
+  }
   return {
     attiva: d.attiva === true,
     modem,
     dispositivi,
+    nomi,
+    tipi,
     attesa: unaDelle(d.attesa, SCELTE.attesa, IMPOSTAZIONI_DI_SERIE.attesa),
     spento: unaDelle(d.spento, SCELTE.spento, IMPOSTAZIONI_DI_SERIE.spento),
     prova: unaDelle(d.prova, SCELTE.prova, IMPOSTAZIONI_DI_SERIE.prova),

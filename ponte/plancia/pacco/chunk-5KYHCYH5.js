@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-VK6QTUP5.js";
+} from "./chunk-RL5D536Y.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -38,7 +38,7 @@ import {
   storedPlants,
   t,
   writeJsonIfChanged
-} from "./chunk-IATBESQZ.js";
+} from "./chunk-JWLDS76N.js";
 import {
   disegnoDaRiquadro,
   immaginePulita,

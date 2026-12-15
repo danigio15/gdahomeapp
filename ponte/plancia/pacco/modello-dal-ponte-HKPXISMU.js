@@ -1,6 +1,6 @@
 import {
   chiediAHomeAssistant
-} from "./chunk-IATBESQZ.js";
+} from "./chunk-JWLDS76N.js";
 import "./chunk-WXPJNU7Q.js";
 
 // src/sections/casa-3d/modello-dal-ponte.js

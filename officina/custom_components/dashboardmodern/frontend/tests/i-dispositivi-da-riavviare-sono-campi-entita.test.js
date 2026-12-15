@@ -34,7 +34,12 @@ test("ogni dispositivo è un campo d'entità della plancia, non una casella di t
   assert.match(campi[1], /value="button\.nas_riavvia"/);
   /* ogni campo sta da solo nella sua riga: è lì che la plancia mette la card */
   assert.equal(
-    [...markup.matchAll(/<span class="ed-form-row dm-ic-altro" data-ic-altro>/g)].length,
+    [...markup.matchAll(/<span class="ed-form-row"><input id="dm-ic-altro-\d+"/g)].length,
+    2,
+  );
+  /* e ogni voce tiene insieme il nome da mostrare e la sua entità */
+  assert.equal(
+    [...markup.matchAll(/<div class="dm-ic-voce dm-ic-altro" data-ic-altro>/g)].length,
     2,
   );
   /* ognuno col suo id, anche ridisegnando */

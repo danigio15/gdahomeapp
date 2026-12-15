@@ -24,7 +24,7 @@ import {
   stradaScelta,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-VK6QTUP5.js";
+} from "./chunk-RL5D536Y.js";
 import {
   PAUSA_DENTRO_UN_CICLO_MS
 } from "./chunk-ZN3SALEE.js";
@@ -48,7 +48,7 @@ import {
   runtimeMetrics,
   t,
   writeJsonIfChanged
-} from "./chunk-IATBESQZ.js";
+} from "./chunk-JWLDS76N.js";
 
 // src/core/appliance-program.js
 var clean2 = (value) => String(value ?? "").trim();

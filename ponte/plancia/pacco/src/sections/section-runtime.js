@@ -117,7 +117,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-RQXOVCYX.js";
+} from "../../chunk-DDNNJSOD.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -143,7 +143,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-I4HD7JBL.js";
+} from "../../chunk-U4TCDDID.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -564,7 +564,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-I5IEK3RX.js";
+} from "../../chunk-T4ACWII2.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -720,7 +720,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-PIUM32PI.js";
+} from "../../chunk-5KYHCYH5.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -808,10 +808,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-VK6QTUP5.js";
+} from "../../chunk-RL5D536Y.js";
 import {
   pivotKey
-} from "../../chunk-OSQ3BEK7.js";
+} from "../../chunk-S5GTVX56.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -1098,7 +1098,7 @@ import {
   wrapFunction,
   writeIconGlyph,
   writeJsonIfChanged
-} from "../../chunk-IATBESQZ.js";
+} from "../../chunk-JWLDS76N.js";
 import "../../chunk-WXPJNU7Q.js";
 
 // src/core/l-indice-subito.js
@@ -55728,8 +55728,8 @@ function premuti(card2, gruppo2, scelta4) {
   for (const tasto6 of card2.querySelectorAll(
     `[data-dm-deum-gruppo="${gruppo2}"] [data-dm-deum-valore]`
   )) {
-    const giusto = String(tasto6.dataset.dmDeumValore === scelta4);
-    if (tasto6.getAttribute("aria-pressed") !== giusto) tasto6.setAttribute("aria-pressed", giusto);
+    const giusto2 = String(tasto6.dataset.dmDeumValore === scelta4);
+    if (tasto6.getAttribute("aria-pressed") !== giusto2) tasto6.setAttribute("aria-pressed", giusto2);
   }
 }
 function sincronizzaIDeumidificatori(host3, letture) {
@@ -84884,9 +84884,9 @@ function indietroDellaScheda(app) {
 }
 function testaDellaScheda(v, { nome = null } = {}) {
   const cat = CATEGORIA()[categoriaDi(v)];
-  const campoDelNome = nome === null ? `data-au-rinomina value="${esc(v.nome)}"${v.modificabile ? "" : " disabled"}` : `data-au-testo="nome" value="${esc(nome || "")}"`;
+  const campoDelNome2 = nome === null ? `data-au-rinomina value="${esc(v.nome)}"${v.modificabile ? "" : " disabled"}` : `data-au-testo="nome" value="${esc(nome || "")}"`;
   const aree2 = Array.isArray(state101.ponte?.aree) ? state101.ponte.aree : [];
-  return `<div class="ha-testa"><div class="ha-testa-su"><span class="au-ico">${disegno(cat[2], `testa-${v.entity_id}`)}</span><label class="ha-in"><input type="text" maxlength="100" ${campoDelNome} aria-label="${esc(
+  return `<div class="ha-testa"><div class="ha-testa-su"><span class="au-ico">${disegno(cat[2], `testa-${v.entity_id}`)}</span><label class="ha-in"><input type="text" maxlength="100" ${campoDelNome2} aria-label="${esc(
     t("Nome", "Name")
   )}"><i aria-hidden="true">✎</i></label><button type="button" class="au-int" role="switch" aria-checked="${v.attiva}" data-au-attiva="${esc(
     v.entity_id
@@ -118631,13 +118631,13 @@ function scriviLaPercentuale(valore3) {
     l.lettore.entita("dm.ev_target_soc")
   );
   if (!info?.scrivibile) return;
-  const giusto = percentualeConsentita(info, valore3);
-  if (giusto === null) return;
-  state154.voluta = giusto;
+  const giusto2 = percentualeConsentita(info, valore3);
+  if (giusto2 === null) return;
+  state154.voluta = giusto2;
   state154.volutaAlle = Date.now();
-  const voce2 = info.voci.find((v) => v.n === giusto);
+  const voce2 = info.voci.find((v) => v.n === giusto2);
   try {
-    root.changeSelect?.("dm.ev_target_soc", voce2 ? voce2.id : String(giusto));
+    root.changeSelect?.("dm.ev_target_soc", voce2 ? voce2.id : String(giusto2));
   } catch (errore) {
     root.console?.warn?.("[DashboardModern] obiettivo di carica", errore);
   }
@@ -132093,6 +132093,32 @@ var IMPOSTAZIONI_DI_SERIE2 = Object.freeze({
   /* Quante volte si spegne e riaccende il modem per lo stesso buco. */
   tentativi: 3
 });
+var NOME_MAX = 40;
+var TIPI_DI_DISPOSITIVO2 = Object.freeze([
+  "modem",
+  "router",
+  "switch",
+  "ap",
+  "ripetitore",
+  "nas",
+  "altro"
+]);
+var INDIZI = Object.freeze([
+  ["modem", /modem|\bont\b|fibra|\bdsl\b/],
+  ["router", /router|gateway|firewall/],
+  ["ap", /access[ _-]?point|\bap\b|antenna|wi[ _-]?fi/],
+  ["ripetitore", /ripetitore|repeater|extender|mesh/],
+  ["nas", /\bnas\b|synology|qnap/],
+  ["switch", /switch/]
+]);
+function tipoIndovinato(...parole5) {
+  for (const parola2 of parole5) {
+    const detto2 = pulito57(parola2).toLowerCase().replace(/^[a-z_]+\./, "").replace(/_/g, " ");
+    if (!detto2) continue;
+    for (const [tipo, indizio] of INDIZI) if (indizio.test(detto2)) return tipo;
+  }
+  return "altro";
+}
 var DISPOSITIVI_MAX = 12;
 var RIACCENDI_OGNI = 30 * SECONDO;
 var RIACCENDI_POI_OGNI = 5 * MINUTO7;
@@ -132131,10 +132157,24 @@ function impostazioniPulite3(dato2) {
     dispositivi.push(scritto3);
     if (dispositivi.length >= DISPOSITIVI_MAX) break;
   }
+  const scritti = d.nomi && typeof d.nomi === "object" && !Array.isArray(d.nomi) ? d.nomi : {};
+  const nomi = {};
+  for (const id of [modem, ...dispositivi]) {
+    const nome = pulito57(scritti[id]).replace(/\s+/g, " ").slice(0, NOME_MAX).trim();
+    if (id && nome) nomi[id] = nome;
+  }
+  const scelti = d.tipi && typeof d.tipi === "object" && !Array.isArray(d.tipi) ? d.tipi : {};
+  const tipi = {};
+  for (const id of dispositivi) {
+    const tipo = pulito57(scelti[id]);
+    if (TIPI_DI_DISPOSITIVO2.includes(tipo)) tipi[id] = tipo;
+  }
   return {
     attiva: d.attiva === true,
     modem,
     dispositivi,
+    nomi,
+    tipi,
     attesa: unaDelle(d.attesa, SCELTE5.attesa, IMPOSTAZIONI_DI_SERIE2.attesa),
     spento: unaDelle(d.spento, SCELTE5.spento, IMPOSTAZIONI_DI_SERIE2.spento),
     prova: unaDelle(d.prova, SCELTE5.prova, IMPOSTAZIONI_DI_SERIE2.prova),
@@ -132190,7 +132230,7 @@ function ilSensore() {
     return readJson("cd_entity_overrides", {})?.[casella7] || "";
   });
 }
-var nomeDi14 = (id, states = allStates()) => clean(states?.[id]?.attributes?.friendly_name) || id;
+var nomeDi14 = (id, states = allStates(), nomi = null) => clean(nomi?.[id]) || clean(states?.[id]?.attributes?.friendly_name) || id;
 var ora6 = (istante6) => new Date(istante6).toLocaleTimeString(locale() || "it", { hour: "2-digit", minute: "2-digit" });
 var minuti2 = (ms) => Math.max(1, Math.round(ms / 6e4));
 function quandoDetto4(istante6, adesso3) {
@@ -132258,42 +132298,193 @@ function adessoInParole2(stato, impostazioni, adesso3 = Date.now()) {
   }
 }
 function statoDelDispositivo2(id, stato) {
-  if (id.startsWith("button."))
-    return { tipo: "muto", ruolo: t("Pulsante", "Button"), detto: t("Si preme", "Gets pressed") };
-  const ruolo = t("Presa", "Plug");
-  if (stato === "on") return { tipo: "su", ruolo, detto: t("Acceso", "On") };
-  if (stato === "off") return { tipo: "giu", ruolo, detto: t("Spento", "Off") };
-  return { tipo: "assente", ruolo, detto: t("Non risponde", "Not responding") };
+  if (id.startsWith("button.")) return { tipo: "muto", detto: t("Si preme", "Gets pressed") };
+  if (stato === "on") return { tipo: "su", detto: t("Acceso", "On") };
+  if (stato === "off") return { tipo: "giu", detto: t("Spento", "Off") };
+  return { tipo: "assente", detto: t("Non risponde", "Not responding") };
 }
-function rigaDelRiquadro(id, stato, states, ruolo = "") {
-  const come = statoDelDispositivo2(id, stato);
-  return `<div class="dm-ic-riga" data-ic-stato="${come.tipo}" data-ic-entita="${esc(id)}">
-      <b>${esc(ruolo || come.ruolo)}</b><i>${esc(come.detto)}</i><span>${esc(nomeDi14(id, states))}</span>
+var DISEGNO_DEL_TIPO = Object.freeze({
+  modem: "modem",
+  router: "router",
+  switch: "network-switch",
+  ap: "access-point",
+  ripetitore: "repeater",
+  nas: "nas"
+});
+function parolaDelTipo4(tipo, id = "") {
+  switch (tipo) {
+    case "modem":
+      return t("Modem", "Modem");
+    case "router":
+      return t("Router", "Router");
+    case "switch":
+      return t("Switch di rete", "Network switch");
+    case "ap":
+      return t("Access point", "Access point");
+    case "ripetitore":
+      return t("Ripetitore", "Repeater");
+    case "nas":
+      return t("NAS", "NAS");
+    default:
+      return id.startsWith("button.") ? t("Pulsante", "Button") : t("Presa", "Plug");
+  }
+}
+function tipoDi2(id, impostazioni, states = allStates()) {
+  return impostazioni?.tipi?.[id] || tipoIndovinato(impostazioni?.nomi?.[id], states?.[id]?.attributes?.friendly_name, id);
+}
+var disegnoDelTipo2 = (tipo, id, misura7) => disegnoDelCatalogo(
+  DISEGNO_DEL_TIPO[tipo] || (id.startsWith("button.") ? "power" : "socket"),
+  misura7
+);
+var giusto = (numero49) => Math.round(numero49 * 100) / 100;
+var RAGGI_SU_UN_CERCHIO = 8;
+function postiDellaStella(quanti3) {
+  const raggi = quanti3 + 1;
+  const folla = raggi > RAGGI_SU_UN_CERCHIO;
+  const centro3 = { x: 50, y: 44 };
+  const posto = (i, vicino) => {
+    const angolo2 = (-90 + 360 * i / raggi) * Math.PI / 180;
+    const quanto = vicino ? 0.6 : 1;
+    return {
+      x: giusto(centro3.x + 37 * quanto * Math.cos(angolo2)),
+      y: giusto(centro3.y + 36 * quanto * Math.sin(angolo2))
+    };
+  };
+  return {
+    folla,
+    centro: centro3,
+    internet: posto(0, false),
+    dispositivi: Array.from({ length: quanti3 }, (_, i) => posto(i + 1, folla && i % 2 === 1))
+  };
+}
+function nodoDellaStella({
+  classe: classe3 = "",
+  stato,
+  id = "",
+  tipo = "",
+  disegno: disegno7,
+  sopra,
+  nome,
+  detto: detto2,
+  posto
+}) {
+  return `<div class="dm-ic-nodo${classe3 ? ` ${classe3}` : ""}" data-ic-stato="${stato}"${id ? ` data-ic-entita="${esc(id)}"` : ""}${tipo ? ` data-ic-tipo="${tipo}"` : ""} style="left:${posto.x}%;top:${posto.y}%">
+      <span class="dm-ic-cerchio" aria-hidden="true">${disegno7}</span>
+      <span class="dm-ic-etichetta">${sopra ? `<small>${esc(sopra)}</small>` : ""}<span class="dm-ic-nome">${esc(
+    nome
+  )}</span>${detto2 ? `<i>${esc(detto2)}</i>` : ""}</span>
     </div>`;
+}
+function raggioDellaStella(da, a, stato) {
+  const linea = `x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"`;
+  return `<line class="dm-ic-raggio" data-ic-stato="${stato}" ${linea}/>${stato === "su" ? `<line class="dm-ic-scia" ${linea}/>` : ""}`;
+}
+function stellaMarkup(impostazioni, ponte, breve, states) {
+  const statoDi6 = (id) => clean(states?.[id]?.state);
+  const nomi = impostazioni.nomi;
+  const posti = postiDellaStella(impostazioni.dispositivi.length);
+  const modem = statoDelDispositivo2(
+    impostazioni.modem,
+    clean(ponte?.modem) || statoDi6(impostazioni.modem)
+  );
+  const raggi = [raggioDellaStella(posti.internet, posti.centro, breve.tipo)];
+  const nodi2 = [
+    nodoDellaStella({
+      classe: "dm-ic-nodo-internet",
+      stato: breve.tipo,
+      disegno: disegnoDelCatalogo("globe", 40),
+      nome: t("Internet", "Internet"),
+      detto: breve.pillola,
+      posto: posti.internet
+    })
+  ];
+  impostazioni.dispositivi.forEach((id, i) => {
+    const come = statoDelDispositivo2(id, statoDi6(id));
+    const tipo = tipoDi2(id, impostazioni, states);
+    raggi.push(raggioDellaStella(posti.centro, posti.dispositivi[i], come.tipo));
+    nodi2.push(
+      nodoDellaStella({
+        stato: come.tipo,
+        id,
+        tipo,
+        disegno: disegnoDelTipo2(tipo, id, 40),
+        sopra: parolaDelTipo4(tipo, id),
+        nome: nomeDi14(id, states, nomi),
+        detto: come.detto,
+        posto: posti.dispositivi[i]
+      })
+    );
+  });
+  nodi2.push(
+    nodoDellaStella({
+      classe: "dm-ic-nodo-modem",
+      stato: modem.tipo,
+      id: impostazioni.modem,
+      tipo: "modem",
+      disegno: disegnoDelCatalogo("modem", 52),
+      sopra: t("Modem", "Modem"),
+      nome: nomeDi14(impostazioni.modem, states, nomi),
+      detto: modem.detto,
+      posto: posti.centro
+    })
+  );
+  return `<div class="dm-ic-stella" data-ic-folla="${posti.folla}">
+      <svg class="dm-ic-raggi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${raggi.join(
+    ""
+  )}</svg>
+      ${nodi2.join("")}
+    </div>`;
+}
+function inBreve2(stato, impostazioni, assente = false) {
+  const titolo3 = t("Se cade internet", "If internet drops");
+  if (assente || !stato) return { tipo: "muto", titolo: titolo3, pillola: "" };
+  if (stato.fase === "spento" || stato.fase === "riacceso") {
+    const n = stato.giri;
+    const di = impostazioni.tentativi;
+    return {
+      tipo: "lavoro",
+      titolo: t("La casa riavvia la rete", "The home is restarting the network"),
+      pillola: t(`riavvio ${n} di ${di}`, `restart ${n} of ${di}`)
+    };
+  }
+  if (stato.fase === "resa")
+    return {
+      tipo: "giu",
+      titolo: t("Internet non è tornato", "Internet did not come back"),
+      pillola: t("Offline", "Offline")
+    };
+  if (stato.internet === false)
+    return {
+      tipo: "giu",
+      titolo: t("Internet assente", "Internet is down"),
+      pillola: t("Offline", "Offline")
+    };
+  if (stato.internet === true)
+    return {
+      tipo: "su",
+      titolo: t("Internet c'è", "Internet is up"),
+      pillola: t("Online", "Online")
+    };
+  return { tipo: "muto", titolo: titolo3, pillola: "" };
 }
 function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso3 = Date.now()) {
   if (!siPuoFare(impostazioni)) return "";
   const states = allStates();
-  const statoDi6 = (id) => clean(states?.[id]?.state);
-  const righe5 = [
-    rigaDelRiquadro(
-      impostazioni.modem,
-      clean(ponte?.modem) || statoDi6(impostazioni.modem),
-      states,
-      t("Modem", "Modem")
-    ),
-    ...impostazioni.dispositivi.map((id) => rigaDelRiquadro(id, statoDi6(id), states))
-  ];
-  const detto2 = assente ? t("Serve l'add-on: è la casa a farlo", "Needs the add-on: the home does it") : [adessoInParole2(ponte, impostazioni, adesso3), lUltimaVolta2(ponte?.esito, adesso3)].filter(Boolean).join(" ");
+  const breve = inBreve2(ponte, impostazioni, assente);
+  const calmo = breve.tipo === "su";
+  const detto2 = assente ? t("Serve l'add-on: è la casa a farlo", "Needs the add-on: the home does it") : [calmo ? "" : adessoInParole2(ponte, impostazioni, adesso3), lUltimaVolta2(ponte?.esito, adesso3)].filter(Boolean).join(" ");
   const attesa = impostazioni.attesa;
   const regola = t(
     `Dopo ${attesa} min senza internet la casa spegne e riaccende la rete, e riaccende il modem finché non è acceso.`,
     `After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.`
   );
-  return `<div class="dm-ic-testa"><strong>🌐 ${esc(t("Se cade internet", "If internet drops"))}</strong>
-      <small>${esc(regola)}</small></div>
+  return `<div class="dm-ic-testa" data-ic-rete="${breve.tipo}">
+      <div><small>${esc(t("Rete di casa", "Home network"))}</small><strong>${esc(breve.titolo)}</strong></div>
+      ${breve.pillola ? `<b class="dm-ic-pill">${esc(breve.pillola)}</b>` : ""}
+    </div>
+    ${stellaMarkup(impostazioni, ponte, breve, states)}
     ${detto2 ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto2)}</p>` : ""}
-    <div class="dm-ic-righe">${righe5.join("")}</div>`;
+    <small class="dm-ic-regola">${esc(regola)}</small>`;
 }
 function riquadroInPagina3(pagina3) {
   let riquadro2 = pagina3.querySelector(":scope [data-dm-internet-caduto]");
@@ -132317,6 +132508,8 @@ function disegnaIlRiquadro(impostazioni = leImpostazioni3()) {
     return false;
   }
   const riquadro2 = riquadroInPagina3(pagina3);
+  const rete = inBreve2(state179.ponte, impostazioni, state179.assente).tipo;
+  if (riquadro2.dataset.icRete !== rete) riquadro2.dataset.icRete = rete;
   if (riquadro2.innerHTML !== markup7) riquadro2.innerHTML = markup7;
   return true;
 }
@@ -132344,14 +132537,39 @@ function scelte4(nome, valori, attuale, parola2) {
     (v) => `<option value="${v}"${v === attuale ? " selected" : ""}>${esc(parola2(v))}</option>`
   ).join("")}</select>`;
 }
+function campoDelNome(attributo3, valore3, etichetta3) {
+  return `<input type="text" class="ed-input dm-ic-nome-in" ${attributo3} value="${esc(
+    valore3
+  )}" maxlength="${NOME_MAX}" placeholder="${esc(
+    t("Nome da mostrare (es. Router)", "Name to show (e.g. Router)")
+  )}" aria-label="${esc(etichetta3)}" autocomplete="off">`;
+}
+function sceltaDelTipo(attuale = "") {
+  const voci3 = [
+    ["", t("Tipo automatico", "Automatic type")],
+    ...TIPI_DI_DISPOSITIVO2.map((tipo) => [
+      tipo,
+      tipo === "altro" ? t("Altro", "Other") : parolaDelTipo4(tipo)
+    ])
+  ];
+  return `<select class="ed-input dm-ic-tipo-in" data-ic-tipo aria-label="${esc(
+    t("Tipo di dispositivo", "Device type")
+  )}">${voci3.map(
+    ([valore3, parola2]) => `<option value="${valore3}"${valore3 === attuale ? " selected" : ""}>${esc(parola2)}</option>`
+  ).join("")}</select>`;
+}
 var campiAltri = 0;
-function rigaDelDispositivo2(valore3 = "") {
+function rigaDelDispositivo2(valore3 = "", nome = "", tipo = "") {
   const id = `dm-ic-altro-${campiAltri++}`;
-  return `<span class="ed-form-row dm-ic-altro" data-ic-altro><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
+  return `<div class="dm-ic-voce dm-ic-altro" data-ic-altro><div class="dm-ic-voce-testa">${campoDelNome(
+    "data-ic-nome",
+    nome,
+    t("Nome del dispositivo", "Device name")
+  )}${sceltaDelTipo(tipo)}</div><span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
     " "
   )}" value="${esc(valore3)}" placeholder="switch.presa_router" aria-label="${esc(
     t("Dispositivo da riavviare", "Device to restart")
-  )}" autocomplete="off" spellcheck="false"></span>`;
+  )}" autocomplete="off" spellcheck="false"></span></div>`;
 }
 function sensoreMarkup() {
   const sensore2 = ilSensore();
@@ -132390,21 +132608,31 @@ function schedaMarkup14(impostazioni) {
       </span>
     </label>
     ${sensoreMarkup()}
-    <label class="dm-ic-campo"><span>${esc(t("Presa del modem", "Modem plug"))}</span>
-      <input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
+    <div class="dm-ic-campo" role="group" aria-label="${esc(
+    t("Presa del modem", "Modem plug")
+  )}"><span>${esc(t("Presa del modem", "Modem plug"))}</span>
+      <div class="dm-ic-voce">${campoDelNome(
+    "data-ic-nome-modem",
+    impostazioni.nomi[impostazioni.modem] || "",
+    t("Nome del modem", "Modem name")
+  )}<span class="ed-form-row"><input id="dm-ic-modem" class="ed-input mono" data-ic-modem data-entity-input="true" value="${esc(
     impostazioni.modem
-  )}" placeholder="switch.presa_modem" autocomplete="off" spellcheck="false">
+  )}" placeholder="switch.presa_modem" aria-label="${esc(
+    t("Presa del modem", "Modem plug")
+  )}" autocomplete="off" spellcheck="false"></span></div>
       <small>${esc(
     t(
       "La presa comandata che dà corrente al modem principale. Meglio una presa Zigbee o con la riaccensione automatica: una presa in Wi-Fi, col modem spento, può non sentire il comando di riaccendersi.",
       "The smart plug that powers the main modem. A Zigbee plug or one with automatic power-on is best: a Wi-Fi plug may not hear the power-on command while the modem is off."
     )
   )}</small>
-    </label>
+    </div>
     <div class="dm-ic-campo" role="group" aria-label="${esc(
     t("Altri dispositivi da riavviare", "Other devices to restart")
   )}"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
-      <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi.map((id) => rigaDelDispositivo2(id)).join("")}</div>
+      <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi.map(
+    (id) => rigaDelDispositivo2(id, impostazioni.nomi[id] || "", impostazioni.tipi[id] || "")
+  ).join("")}</div>
       <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-piu>＋ ${esc(
     t("Aggiungi dispositivo", "Add device")
   )}</button>
@@ -132467,6 +132695,30 @@ var dispositiviScritti = (blocco2) => [
     [...blocco2.querySelectorAll("[data-ic-dispositivo]")].map((campo7) => clean(campo7.value)).filter(Boolean)
   )
 ];
+function nomiScritti(blocco2, modem) {
+  const nomi = {};
+  const delModem = clean(blocco2.querySelector("[data-ic-nome-modem]")?.value);
+  if (modem && delModem) nomi[modem] = delModem;
+  for (const campo7 of blocco2.querySelectorAll("[data-ic-dispositivo]")) {
+    const id = clean(campo7.value);
+    const nome = clean(
+      campo7.closest?.("[data-ic-altro]")?.querySelector?.("[data-ic-nome]")?.value
+    );
+    if (id && nome && !nomi[id]) nomi[id] = nome;
+  }
+  return nomi;
+}
+function tipiScritti(blocco2) {
+  const tipi = {};
+  for (const campo7 of blocco2.querySelectorAll("[data-ic-dispositivo]")) {
+    const id = clean(campo7.value);
+    const tipo = clean(
+      campo7.closest?.("[data-ic-altro]")?.querySelector?.("[data-ic-tipo]")?.value
+    );
+    if (id && tipo && !tipi[id]) tipi[id] = tipo;
+  }
+  return tipi;
+}
 function impostazioniDellaScheda(blocco2) {
   const modem = clean(blocco2.querySelector("[data-ic-modem]")?.value);
   const attiva2 = Boolean(blocco2.querySelector("[data-ic-attiva]")?.checked);
@@ -132499,6 +132751,8 @@ function impostazioniDellaScheda(blocco2) {
       attiva: attiva2,
       modem,
       dispositivi,
+      nomi: nomiScritti(blocco2, modem),
+      tipi: tipiScritti(blocco2),
       attesa: numero49("attesa"),
       spento: numero49("spento"),
       prova: numero49("prova"),
@@ -132618,29 +132872,88 @@ function installInternetCaduto() {
 function css14() {
   const P13 = `#${PAGINA3}`;
   return `
-    ${P13} .dm-ic{display:grid;gap:10px;margin:14px 0 0;padding:14px 16px;border-radius:22px;
-      border:1px solid var(--card-border,#e2e8f0);background:var(--card-bg,#fff);
+    ${P13} .dm-ic{--r:#94a3b8;display:grid;gap:12px;margin:14px 0 0;padding:18px;position:relative;overflow:hidden;
+      box-sizing:border-box;min-width:0;border-radius:22px;border:1px solid var(--card-border,#e2e8f0);
+      background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--r) 11%,transparent),transparent 55%),var(--card-bg,#fff);
       box-shadow:var(--shadow-sculpted,0 6px 18px rgba(15,23,42,.07))}
-    ${P13} .dm-ic-testa{display:grid;gap:3px}
-    ${P13} .dm-ic-testa strong{font-size:11px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:var(--text,#0f172a)}
-    ${P13} .dm-ic-testa small{font-size:12px;font-weight:650;line-height:1.45;color:var(--text-dim,#64748b)}
-    ${P13} .dm-ic-adesso{margin:0;padding:9px 12px;border-radius:14px;font-size:13px;font-weight:750;line-height:1.45;
-      color:var(--text,#0f172a);background:color-mix(in srgb,#16a34a 10%,transparent)}
-    ${P13} .dm-ic-adesso:is([data-ic-fase="spento"],[data-ic-fase="riacceso"]){background:color-mix(in srgb,#f59e0b 14%,transparent)}
-    ${P13} .dm-ic-adesso[data-ic-fase="resa"]{background:color-mix(in srgb,#dc2626 12%,transparent)}
-    ${P13} .dm-ic-righe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
-    ${P13} .dm-ic-riga{--c:#94a3b8;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:9px 12px;
-      border-radius:14px;min-width:0;border:1px solid var(--card-border,#e2e8f0);background:var(--surface-2,#f8fafc)}
-    ${P13} .dm-ic-riga[data-ic-stato="su"]{--c:#16a34a}
-    ${P13} .dm-ic-riga[data-ic-stato="giu"]{--c:#dc2626}
-    ${P13} .dm-ic-riga[data-ic-stato="assente"]{--c:#d97706}
-    ${P13} .dm-ic-riga b{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;font-weight:900;letter-spacing:.04em;
-      text-transform:uppercase;color:var(--text-dim,#64748b)}
-    ${P13} .dm-ic-riga b::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--c)}
-    /* Lo stato, scritto: il pallino da solo non lo legge chi non distingue i colori. */
-    ${P13} .dm-ic-riga i{padding:2px 9px;border-radius:999px;font-style:normal;font-size:11px;font-weight:850;white-space:nowrap;
-      color:color-mix(in srgb,var(--c) 78%,var(--text,#0f172a));background:color-mix(in srgb,var(--c) 15%,transparent)}
-    ${P13} .dm-ic-riga span{grid-column:1/-1;font-size:13px;font-weight:750;line-height:1.4;color:var(--text,#0f172a);overflow-wrap:anywhere}
+    ${P13} .dm-ic[data-ic-rete="su"]{--r:#16a34a}
+    ${P13} .dm-ic[data-ic-rete="lavoro"]{--r:#d97706}
+    ${P13} .dm-ic[data-ic-rete="giu"]{--r:#dc2626}
+    ${P13} .dm-ic::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
+      background:linear-gradient(90deg,var(--r),color-mix(in srgb,var(--r) 55%,#38bdf8))}
+    ${P13} .dm-ic-testa{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+    ${P13} .dm-ic-testa>div{display:grid;gap:1px;min-width:0}
+    ${P13} .dm-ic-testa>div>small{font-size:10.5px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-dim,#64748b)}
+    ${P13} .dm-ic-testa>div>strong{font-family:'Oswald',system-ui,sans-serif;font-size:26px;font-weight:700;line-height:1.1;
+      color:var(--text,#0f172a);overflow-wrap:anywhere}
+    ${P13} .dm-ic-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:900;
+      letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb,var(--r) 80%,var(--text,#0f172a));
+      background:color-mix(in srgb,var(--r) 14%,transparent)}
+    ${P13} .dm-ic-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--r)}
+    ${P13} .dm-ic-adesso{margin:0;padding:9px 12px;border-radius:14px;font-size:12.5px;font-weight:700;line-height:1.45;
+      color:var(--text,#0f172a);background:color-mix(in srgb,var(--r) 9%,var(--surface-2,#f8fafc))}
+
+    /* La stella: il modem al centro, internet in cima, i dispositivi intorno.
+     * I posti sono in centesimi del riquadro, uguali per i nodi e per i raggi. */
+    ${P13} .dm-ic-stella{--d:58px;position:relative;width:100%;max-width:620px;height:460px;margin:0 auto;min-width:0}
+    ${P13} .dm-ic-stella[data-ic-folla="true"]{height:560px}
+    ${P13} .dm-ic-raggi{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+    ${P13} .dm-ic-raggio,${P13} .dm-ic-scia{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
+    ${P13} .dm-ic-raggio{--c:#94a3b8;stroke:color-mix(in srgb,var(--c) 34%,transparent);stroke-width:3}
+    ${P13} .dm-ic-raggio[data-ic-stato="su"]{--c:#16a34a}
+    ${P13} .dm-ic-raggio[data-ic-stato="giu"]{--c:#dc2626;stroke:color-mix(in srgb,var(--c) 60%,transparent);stroke-dasharray:2 7}
+    ${P13} .dm-ic-raggio:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706;stroke:color-mix(in srgb,var(--c) 60%,transparent);stroke-dasharray:2 7}
+    /* La scia: puntini che corrono lungo il raggio, solo dove la rete passa. */
+    ${P13} .dm-ic-scia{stroke:#16a34a;stroke-width:4;stroke-dasharray:.1 16;animation:dm-ic-corre 1.1s linear infinite}
+    @keyframes dm-ic-corre{from{stroke-dashoffset:0}to{stroke-dashoffset:-16.1}}
+    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-scia{animation:none}}
+    ${P13} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:112px;
+      transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
+    ${P13} .dm-ic-nodo[data-ic-stato="su"]{--c:#16a34a}
+    ${P13} .dm-ic-nodo[data-ic-stato="giu"]{--c:#dc2626}
+    ${P13} .dm-ic-nodo:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706}
+    ${P13} .dm-ic-cerchio{box-sizing:border-box;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%;
+      border:3px solid var(--c);background:#e0f2fe;overflow:hidden;
+      box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 16%,transparent),0 6px 14px rgba(15,23,42,.12)}
+    ${P13} .dm-ic-cerchio .dm-appliance-art{display:block;line-height:0}
+    ${P13} .dm-ic-cerchio svg{display:block;width:calc(var(--d) * .72);height:calc(var(--d) * .72)}
+    /* Chi e' spento o non risponde perde il colore: si vede prima di leggerlo. */
+    ${P13} .dm-ic-nodo:is([data-ic-stato="giu"],[data-ic-stato="assente"]) .dm-ic-cerchio svg{filter:grayscale(1);opacity:.6}
+    ${P13} .dm-ic-etichetta{display:grid;justify-items:center;gap:0;max-width:100%;padding:2px 6px 3px;border-radius:10px;
+      background:color-mix(in srgb,var(--card-bg,#fff) 70%,transparent)}
+    ${P13} .dm-ic-etichetta small{font-size:9px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;line-height:1.3;color:var(--text-dim,#64748b)}
+    ${P13} .dm-ic-nome{font-size:12.5px;font-weight:800;line-height:1.2;color:var(--text,#0f172a);overflow-wrap:anywhere;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    /* Lo stato, scritto: il colore da solo non lo legge chi non lo distingue. */
+    ${P13} .dm-ic-etichetta i{font-style:normal;font-size:10.5px;font-weight:850;line-height:1.35;white-space:nowrap;
+      color:color-mix(in srgb,var(--c) 82%,var(--text,#0f172a))}
+    ${P13} .dm-ic-nodo-modem{--d:84px;z-index:2;width:132px}
+    ${P13} .dm-ic-nodo-modem .dm-ic-nome{font-size:14px}
+    ${P13} .dm-ic-nodo-internet{--d:62px}
+    /* Sul computer c'e' posto: cerchi e scritte piu' grandi. */
+    @media (min-width:900px){
+      ${P13} .dm-ic-stella{--d:70px;max-width:760px;height:540px}
+      ${P13} .dm-ic-stella[data-ic-folla="true"]{height:640px}
+      ${P13} .dm-ic-nodo{width:140px}
+      ${P13} .dm-ic-nodo-modem{--d:104px;width:160px}
+      ${P13} .dm-ic-nodo-internet{--d:76px}
+      ${P13} .dm-ic-etichetta small{font-size:10px}
+      ${P13} .dm-ic-nome{font-size:14px}
+      ${P13} .dm-ic-nodo-modem .dm-ic-nome{font-size:16px}
+      ${P13} .dm-ic-etichetta i{font-size:12px}
+    }
+    @media (max-width:520px){
+      ${P13} .dm-ic-stella{--d:52px;height:440px}
+      ${P13} .dm-ic-stella[data-ic-folla="true"]{height:540px}
+      ${P13} .dm-ic-nodo{width:96px}
+      ${P13} .dm-ic-nodo-modem{--d:74px;width:116px}
+      ${P13} .dm-ic-nodo-internet{--d:56px}
+    }
+    ${P13} .dm-ic-regola{font-size:11.5px;font-weight:650;line-height:1.5;color:var(--text-dim,#64748b)}
+    @media (max-width:520px){
+      ${P13} .dm-ic{padding:14px}
+      ${P13} .dm-ic-testa>div>strong{font-size:22px}
+    }
 
     #ed-body .dm-ic-scheda{display:grid;gap:10px;margin:14px 0 4px}
     #ed-body .dm-ic-intro{margin:0}
@@ -132666,6 +132979,15 @@ function css14() {
     #ed-body .dm-ic-campo > span:first-child{margin:0 2px;font-size:11px;font-weight:800;letter-spacing:.04em;
       text-transform:uppercase;color:var(--text-dim,#64748b)}
     #ed-body .dm-ic-campo > small{font-size:11.5px;line-height:1.5;color:var(--secondary-text-color,#64748b)}
+    /* Una voce: il nome da mostrare e, accanto, l'entita' che lo comanda. */
+    #ed-body .dm-ic-voce{display:grid;gap:6px;min-width:0;padding:8px;border-radius:16px;
+      background:color-mix(in srgb,var(--primary-color,#0ea5e9) 6%,transparent)}
+    #ed-body .dm-ic-voce .dm-ic-nome-in{min-width:0;min-height:44px;font-weight:700}
+    /* Il nome e, accanto, il tipo: sul telefono uno sotto l'altro. */
+    #ed-body .dm-ic-voce-testa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px;min-width:0}
+    #ed-body .dm-ic-voce select.ed-input{-webkit-appearance:none;appearance:none;min-width:0;min-height:44px;padding-right:34px;
+      background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 13px center}
     #ed-body .dm-ic-campo .ed-form-row{display:flex;gap:6px;min-width:0}
     #ed-body .dm-ic-campo .ed-form-row > :first-child{flex:1 1 auto;min-width:0}
     #ed-body .dm-ic-altri{display:grid;gap:8px;min-width:0}
@@ -135551,7 +135873,7 @@ async function correggi() {
   S.lavoro = t("Scarico il modello… 0%", "Downloading the model… 0%");
   disegna16();
   try {
-    const { scaricaIlModello } = await import("../../modello-dal-ponte-EHUCXIVF.js");
+    const { scaricaIlModello } = await import("../../modello-dal-ponte-HKPXISMU.js");
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
         const pct5 = Math.round(fatti / Math.max(1, tutti) * 100);
@@ -135586,7 +135908,7 @@ async function usa() {
     S.lavoro = t("Caricamento… 0%", "Uploading… 0%");
     disegna16();
     try {
-      const { caricaIlModello } = await import("../../modello-dal-ponte-EHUCXIVF.js");
+      const { caricaIlModello } = await import("../../modello-dal-ponte-HKPXISMU.js");
       const fatto = await caricaIlModello(S.file.byte, {
         profilo: profilo2(),
         quandoAvanza: (fatti, tutti) => {
@@ -135610,7 +135932,7 @@ async function usa() {
     modello: { ...dati, ...S.imp, triangoli: S.triangoli, attivo: true }
   });
   if (prima && prima.id !== dati.id) {
-    const { togliIlModello } = await import("../../modello-dal-ponte-EHUCXIVF.js");
+    const { togliIlModello } = await import("../../modello-dal-ponte-HKPXISMU.js");
     togliIlModello(prima.id, { profilo: profilo2() });
   }
   chiudi5();
@@ -135627,7 +135949,7 @@ async function togli5() {
   );
   if (ok === false) return;
   scrivi5({ ...casaSalvata(), modello: null });
-  const { togliIlModello } = await import("../../modello-dal-ponte-EHUCXIVF.js");
+  const { togliIlModello } = await import("../../modello-dal-ponte-HKPXISMU.js");
   togliIlModello(m.id, { profilo: profilo2() });
   chiudi5();
 }
@@ -136397,7 +136719,7 @@ async function avviaIlModello(admin) {
   try {
     const [{ THREE, caricatori, scena: scena2 }, { scaricaIlModello }] = await Promise.all([
       caricaIlMotore(),
-      import("../../modello-dal-ponte-EHUCXIVF.js")
+      import("../../modello-dal-ponte-HKPXISMU.js")
     ]);
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
@@ -139579,10 +139901,10 @@ function riconosciDaFoto({
   const nicchia = pieni ? 0.7 : 1;
   for (const s of stanze3) if ((conta4.get(s.id) || 0) * passo * passo < nicchia) s.via = true;
   const aperture = [];
-  const tipoDi2 = (lbl) => esterno.has(lbl) ? -2 : idDi.get(radice2(lbl)) || -2;
+  const tipoDi3 = (lbl) => esterno.has(lbl) ? -2 : idDi.get(radice2(lbl)) || -2;
   for (const gr of gruppi2) {
     if (gr.unito || gr.largo < 0.5 || gr.largo > 4) continue;
-    const ta = tipoDi2(gr.a), tb = tipoDi2(gr.b);
+    const ta = tipoDi3(gr.a), tb = tipoDi3(gr.b);
     if (ta === tb) continue;
     const verso0 = ta === -2 || tb === -2;
     const segna = [], { x0, x1, y0, y1, orizz } = gr;
@@ -147350,8 +147672,8 @@ function ricalcola2() {
       S.casa = porteDelDisegno(S.casa, S.pdf.tav, S.mpp);
       const prima = stanzeDalPdf(S.casa, S.pdf.tav, lato);
       S.casa = unisciLeStanze(S.casa, prima.balconi, S.griglia.barriera);
-      const nomiScritti = S.etichette?.length ? nomiDalleScritte(S.casa, S.etichette, lato) : {};
-      dalPdf = stanzeDalPdf(S.casa, S.pdf.tav, lato, nomiScritti);
+      const nomiScritti2 = S.etichette?.length ? nomiDalleScritte(S.casa, S.etichette, lato) : {};
+      dalPdf = stanzeDalPdf(S.casa, S.pdf.tav, lato, nomiScritti2);
       S.pdf.fattore = dalPdf.fattore;
       S.pdf.confronti = dalPdf.fattore === 1 ? dalPdf.confronti : 0;
       S.pdf.vani = dalPdf.vani;
