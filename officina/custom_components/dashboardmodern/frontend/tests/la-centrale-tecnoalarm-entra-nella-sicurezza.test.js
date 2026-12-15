@@ -3,8 +3,9 @@
  * Finita la procedura guidata, la centrale appena collegata entra nella
  * Sicurezza da sola: la centrale se non ce n'era una, un'area accanto se
  * c'era — senza spostare quella in pagina — e mai due volte. Le sue zone le
- * porta lei: i rilevatori fra le zone, i contatti fra gli ingressi, il resto
- * fuori.
+ * porta lei: i contatti fra gli ingressi, tutte le altre fra le zone (il
+ * genere lo decide il ponte). E nella pagina Sicurezza si vedono tutte, anche
+ * quelle che la Presenza e i Varchi non conoscono.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,7 +19,12 @@ import {
   statoDellaVoceTecnoalarm,
   zoneEIngressi,
 } from "../src/core/centrale-tecnoalarm.js";
-import { CAMPO_INGRESSI, CAMPO_ZONE } from "../src/core/le-zone-della-centrale.js";
+import {
+  CAMPO_INGRESSI,
+  CAMPO_ZONE,
+  ingressiDellaCentrale,
+  zoneDellaCentrale,
+} from "../src/core/le-zone-della-centrale.js";
 
 const QUI = dirname(fileURLToPath(import.meta.url));
 const sorgente = (percorso) => readFileSync(join(QUI, "..", percorso), "utf8");
@@ -150,4 +156,126 @@ test("il blocco sta nella scheda Sicurezza e passa dalle porte della sola Tecnoa
   const procedura = sorgente("src/sections/procedura-guidata-section.js");
   assert.match(procedura, /chiedi\(`\$\{state\.prefisso\}\/passo`/);
   assert.doesNotMatch(procedura, /chiedi\("ponte\/flussi\//);
+});
+
+test("«Tutte le zone nella Sicurezza»: la centrale riprende tutte le sue, quelle d'altri restano", () => {
+  const lista = [
+    { id: PRIMA_CENTRALE, nome: "", caselle: { [RIF_CENTRALE]: "alarm_control_panel.altra" } },
+    {
+      id: `${PRIMA_CENTRALE}-tecnoalarm-1jtecno`,
+      nome: "Tecnoalarm TP42",
+      caselle: { [RIF_CENTRALE]: PANNELLO },
+      /* Collegata con le regole di prima: solo il volumetrico, e il fumo fuori.
+       * Il sensore di casa aggiunto a mano resta. La finestra della cucina era
+       * finita fra le zone: adesso e' un ingresso, e passa di la'. */
+      [CAMPO_ZONE]: [
+        "binary_sensor.tecnoalarm_tp42_ir_soggiorno",
+        "binary_sensor.tecnoalarm_tp42_finestra_cucina",
+        "binary_sensor.pir_garage",
+      ],
+    },
+  ];
+  const zone = [
+    { entity_id: "binary_sensor.tecnoalarm_tp42_porta_ingresso", genere: "ingresso" },
+    { entity_id: "binary_sensor.tecnoalarm_tp42_ir_soggiorno", genere: "zona" },
+    { entity_id: "binary_sensor.tecnoalarm_tp42_finestra_cucina", genere: "ingresso" },
+    { entity_id: "binary_sensor.tecnoalarm_tp42_fumo_cucina", genere: "zona" },
+    { entity_id: "binary_sensor.tecnoalarm_tp42_ufficio", genere: "zona" },
+  ];
+  const senza = conLaCentraleTecnoalarm({ lista, mappata: "", entita: PANNELLO, zone });
+  /* Senza `tutte`, quelle scelte a mano non si riscrivono. */
+  assert.deepEqual(senza.righe[1][CAMPO_ZONE], lista[1][CAMPO_ZONE]);
+
+  const esito = conLaCentraleTecnoalarm({
+    lista,
+    mappata: "",
+    entita: PANNELLO,
+    zone,
+    tutte: true,
+  });
+  assert.equal(esito.nuova, false);
+  assert.equal(esito.righe.length, 2);
+  assert.deepEqual(esito.righe[0], lista[0]);
+  assert.deepEqual(esito.righe[1][CAMPO_ZONE], [
+    "binary_sensor.tecnoalarm_tp42_ir_soggiorno",
+    "binary_sensor.tecnoalarm_tp42_fumo_cucina",
+    "binary_sensor.tecnoalarm_tp42_ufficio",
+    "binary_sensor.pir_garage",
+  ]);
+  assert.deepEqual(esito.righe[1][CAMPO_INGRESSI], [
+    "binary_sensor.tecnoalarm_tp42_porta_ingresso",
+    "binary_sensor.tecnoalarm_tp42_finestra_cucina",
+  ]);
+});
+
+test("nella Sicurezza si vedono tutte le zone dichiarate, anche quelle che Presenza e Varchi non hanno", () => {
+  const centrale = {
+    [CAMPO_ZONE]: [
+      "binary_sensor.pir",
+      "binary_sensor.tecnoalarm_tp42_ufficio",
+      "binary_sensor.sparita",
+    ],
+    [CAMPO_INGRESSI]: ["binary_sensor.tecnoalarm_tp42_finestra_cucina"],
+  };
+  const presenza = [{ entity: "binary_sensor.pir", name: "PIR", stato: "libero", glifo: "motion" }];
+  const states = {
+    "binary_sensor.tecnoalarm_tp42_ufficio": {
+      state: "on",
+      attributes: { friendly_name: "Tecnoalarm TP42 Ufficio" },
+    },
+    "binary_sensor.tecnoalarm_tp42_finestra_cucina": {
+      state: "off",
+      attributes: { friendly_name: "Finestra cucina", device_class: "window", esclusa: true },
+    },
+  };
+  /* Senza gli stati, la regola di prima: solo le righe che la Presenza ha. */
+  assert.deepEqual(zoneDellaCentrale(presenza, centrale), presenza);
+
+  const zone = zoneDellaCentrale(presenza, centrale, { states });
+  assert.deepEqual(zone, [
+    presenza[0],
+    { entity: "binary_sensor.sparita", name: "binary_sensor.sparita", stato: "", glifo: "motion" },
+    {
+      entity: "binary_sensor.tecnoalarm_tp42_ufficio",
+      name: "Tecnoalarm TP42 Ufficio",
+      stato: "attivo",
+      glifo: "motion",
+    },
+  ]);
+  assert.deepEqual(ingressiDellaCentrale([], centrale, { states }), [
+    {
+      entity: "binary_sensor.tecnoalarm_tp42_finestra_cucina",
+      name: "Finestra cucina",
+      stato: "chiuso",
+      glifo: "window",
+      tipo: "finestra",
+      escluso: "escluso",
+    },
+  ]);
+});
+
+test("il Config ha «Tutte le zone nella Sicurezza» accanto a ogni centrale col suo pannello", () => {
+  const blocco = sorgente("src/sections/centrale-tecnoalarm-section.js");
+  assert.match(blocco, /data-tecno-zone="\$\{esc\(voce\.id\)\}"/);
+  assert.match(blocco, /state\.quandoCollegata\?\.\(\{ \.\.\.centrale, tutte: true \}\)/);
+  const editor = sorgente("src/sections/centrali-allarme-editor-section.js");
+  assert.match(
+    editor,
+    /function usaLaTecnoalarm\(\{ entita, zone, nome, voce, tutte = false \} = \{\}\)/,
+  );
+  const pagina = sorgente("src/sections/security-showcase-section.js");
+  assert.match(pagina, /zoneDellaCentrale\(righeDellaPresenza\(\), centrale, leggiLeZone\(\)\)/);
+  assert.match(pagina, /ingressiDellaCentrale\(righeDeiVarchi\(\), centrale, leggiLeZone\(\)\)/);
+});
+
+test("i tasti della Tecnoalarm si vedono: nel Config ogni .ed-save-btn e' nascosto", () => {
+  /* Il Config salva da solo e nasconde tutti i tasti «Salva» (.ed-save-btn):
+   * «Tutte le zone nella Sicurezza» e «Riavvia Home Assistant» non sono
+   * salvataggi, e con quella classe sparivano. */
+  const blocco = sorgente("src/sections/centrale-tecnoalarm-section.js");
+  assert.doesNotMatch(blocco, /ed-save-btn/);
+  assert.match(blocco, /class="ed-btn-add dm-tecno-zone"/);
+  assert.match(blocco, /class="ed-btn-add dm-tecno-riavvia"/);
+  const uniforme = sorgente("src/sections/config-uniformity-section.js");
+  assert.match(uniforme, /"\.ed-save-btn",/);
 });

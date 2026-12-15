@@ -47,7 +47,7 @@ import {
   varchiDiCasa,
   vehicleList,
   vehiclePhotos
-} from "./chunk-LGLHLF5P.js";
+} from "./chunk-7JCJPZKP.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -87,7 +87,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-6N64KK6T.js";
+} from "./chunk-6FWXMQSK.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -924,7 +924,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-TDRJMRCB.js").then(
+  indiceInArrivo = import("./source-index-5BQURMZB.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -25331,16 +25331,63 @@ function zoneScritte(centrale = {}) {
 function ingressiScritti(centrale = {}) {
   return elencoDiEntita(centrale?.[CAMPO_INGRESSI]);
 }
-function suoi(righe, scelte2) {
+function suoi(righe, scelte2, riserva = null) {
   if (!scelte2.length) return [];
   const insieme = new Set(scelte2);
-  return righe.filter((riga3) => insieme.has(pulito15(riga3?.entity)));
+  const trovate = righe.filter((riga3) => insieme.has(pulito15(riga3?.entity)));
+  if (typeof riserva !== "function") return trovate;
+  const viste = new Set(trovate.map((riga3) => pulito15(riga3.entity)));
+  const mancanti = scelte2.filter((id) => !viste.has(id)).map((id) => riserva(id)).filter(Boolean).sort((a, b2) => String(a.name).localeCompare(String(b2.name)));
+  return [...trovate, ...mancanti];
 }
-function zoneDellaCentrale(righe = [], centrale = {}) {
-  return suoi(Array.isArray(righe) ? righe : [], zoneScritte(centrale));
+var MUTI2 = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
+function nomeDallo(stato4, id, nomeDi4) {
+  return pulito15(nomeDi4?.(id)) || pulito15(stato4?.attributes?.friendly_name) || id;
 }
-function ingressiDellaCentrale(righe = [], centrale = {}) {
-  return suoi(Array.isArray(righe) ? righe : [], ingressiScritti(centrale));
+function rigaDellaZona(id, states = {}, nomeDi4 = null) {
+  const entity = pulito15(id);
+  if (!entity.includes(".")) return null;
+  const stato4 = states?.[entity];
+  const grezzo = pulito15(stato4?.state).toLowerCase();
+  return {
+    entity,
+    name: nomeDallo(stato4, entity, nomeDi4),
+    stato: MUTI2.has(grezzo) ? "" : grezzo === "on" ? "attivo" : "libero",
+    glifo: "motion"
+  };
+}
+function rigaDellIngresso(id, states = {}, nomeDi4 = null) {
+  const entity = pulito15(id);
+  if (!entity.includes(".")) return null;
+  const stato4 = states?.[entity];
+  const grezzo = pulito15(stato4?.state).toLowerCase();
+  const finestra5 = pulito15(stato4?.attributes?.device_class) === "window";
+  return {
+    entity,
+    name: nomeDallo(stato4, entity, nomeDi4),
+    stato: MUTI2.has(grezzo) ? "" : grezzo === "on" ? "aperto" : "chiuso",
+    glifo: finestra5 ? "window" : "door",
+    tipo: finestra5 ? "finestra" : "porta",
+    escluso: stato4?.attributes?.esclusa === true ? "escluso" : ""
+  };
+}
+function zoneDellaCentrale(righe = [], centrale = {}, { states = null, nomeDi: nomeDi4 = null } = {}) {
+  return suoi(
+    Array.isArray(righe) ? righe : [],
+    zoneScritte(centrale),
+    states ? (id) => rigaDellaZona(id, states, nomeDi4) : null
+  );
+}
+function ingressiDellaCentrale(righe = [], centrale = {}, { states = null, nomeDi: nomeDi4 = null } = {}) {
+  const trovati = suoi(
+    Array.isArray(righe) ? righe : [],
+    ingressiScritti(centrale),
+    states ? (id) => rigaDellIngresso(id, states, nomeDi4) : null
+  );
+  if (!states) return trovati;
+  return trovati.map(
+    (riga3) => riga3.escluso !== "escluso" && states?.[pulito15(riga3.entity)]?.attributes?.esclusa === true ? { ...riga3, escluso: "escluso" } : riga3
+  );
 }
 function ceQualcosaDaMostrare(zone = [], ingressi = []) {
   return zone.length > 0 || ingressi.length > 0;
@@ -33252,7 +33299,7 @@ var DOMINI_COMANDABILI = Object.freeze([
   "valve",
   "humidifier"
 ]);
-var MUTI2 = /* @__PURE__ */ new Set(["unavailable", "unknown"]);
+var MUTI3 = /* @__PURE__ */ new Set(["unavailable", "unknown"]);
 var ESTERNO = /(estern|outdoor|outside|fuori|giardin|balcon|terrazz|cortile|garden|meteo|weather)/i;
 var NON_STANZA = /(frig|freez|congel|forno|oven|cpu|processor|nas\b|server|batter|acqua|water|boiler|caldaia|piscin|pool|auto\b|car\b|mandata|ritorno|pannell|inverter|scaldabagno|puffer|accumul|stampant|printer|router|disk|disco|motore|engine|esp\b|chip|rpi|raspberry|tv\b|lavatric|lavastovigl|asciugatric|aquari|acquari|compressore)/i;
 var ACCUMULO = /(accumul|storage|powerwall|home batter|batteria (?:di casa|impianto|fotovolt|inverter)|battery (?:storage|soc|level)|state of charge|\bsoc\b)/i;
@@ -33318,7 +33365,7 @@ function fuoriDallaCasa(states, entita3, fonti) {
   const a = meteo3?.attributes || {};
   return {
     meteo: meteo3 ? meteoId : "",
-    condizione: meteo3 && !MUTI2.has(pulito23(meteo3.state)) ? pulito23(meteo3.state) : "",
+    condizione: meteo3 && !MUTI3.has(pulito23(meteo3.state)) ? pulito23(meteo3.state) : "",
     temperatura: numero15(fonti.fuori?.temperatura) ?? (sensore ? numero15(sensore.stato) : numero15(a.temperature)),
     umidita: umido ? numero15(umido.stato) : numero15(a.humidity),
     vento: numero15(a.wind_speed),
@@ -33342,7 +33389,7 @@ function personeDellaCasa(states, fonti, adesso) {
       stato: stato4,
       // Anche una zona fatta apposta per la casa, che si chiama «Casa».
       inCasa: stato4 === "home" || /^(?:a\s+)?(?:casa|home)(?:\s+\S+)?$/i.test(zona),
-      noto: Boolean(stato4) && !MUTI2.has(stato4),
+      noto: Boolean(stato4) && !MUTI3.has(stato4),
       zona,
       daQuando: daQuando(s, adesso)
     };
@@ -45487,6 +45534,13 @@ export {
   entitaDellaCentrale,
   nomeDellaCentrale,
   overridesPerCentrale,
+  vuoleLeStatistiche,
+  attesaPer,
+  domandaStatistiche,
+  domandaStoriaLeggera,
+  righeDalleStatistiche,
+  dentroHomeAssistant,
+  apriLaSchedaDellEntita,
   AVATAR_LATO,
   PERSONE,
   CARNAGIONI,
@@ -45606,8 +45660,6 @@ export {
   climateIsOff,
   spazioDaPercorrere,
   durataDellaDeriva,
-  dentroHomeAssistant,
-  apriLaSchedaDellEntita,
   daQuanto,
   statiDelleCaldaie,
   installTermicoDelCaldo,
@@ -45629,11 +45681,6 @@ export {
   apriIlLettore,
   ridisegnaMediaPlayer,
   installMediaPlayer,
-  vuoleLeStatistiche,
-  attesaPer,
-  domandaStatistiche,
-  domandaStoriaLeggera,
-  righeDalleStatistiche,
   CHIAVE_SOGLIA_UMIDITA,
   SOGLIA_PREDEFINITA,
   SOGLIA_MINIMA,

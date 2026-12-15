@@ -53,7 +53,14 @@ import {
   CHIAVE_TELECAMERE_IN_SICUREZZA,
   leTelecamereSiVedono,
 } from "../core/le-telecamere-si-vedono.js";
-import { CHIAVE_PRESENZA, contoDellaPresenza, presenzaDiCasa } from "../core/presenza-in-casa.js";
+import {
+  CHIAVE_PRESENZA,
+  contoDellaPresenza,
+  istanteDelCambio,
+  presenzaDiCasa,
+} from "../core/presenza-in-casa.js";
+import { prossimoCambioDelDaQuando, quantoTempoInParole } from "../core/da-quanto.js";
+import { attributiPerLeUltime } from "./ultime-rilevazioni-section.js";
 import { CHIAVE_VARCHI, contoDeiVarchi, varchiDiCasa } from "../core/varchi-di-casa.js";
 import { iDispositiviRicordati } from "../core/i-dispositivi-di-home-assistant.js";
 import {
@@ -204,15 +211,15 @@ const copy = () => ({
     [
       attive ? `${attive} ${t("in allarme", "triggered")}` : "",
       libere ? `${libere} ${t("in quiete", "quiet")}` : "",
-      mute ? `${mute} ${t("non rispondono", "not answering")}` : "",
+      mute === 1 ? `1 ${t("non risponde", "not answering")}` : mute ? `${mute} ${t("non rispondono", "not answering")}` : "",
     ]
       .filter(Boolean)
       .join(" · "),
   ingressiSommario: (aperti, chiusi, muti) =>
     [
-      aperti ? `${aperti} ${t("aperti", "open")}` : "",
-      chiusi ? `${chiusi} ${t("chiusi", "closed")}` : "",
-      muti ? `${muti} ${t("non rispondono", "not answering")}` : "",
+      aperti === 1 ? `1 ${t("aperto", "open")}` : aperti ? `${aperti} ${t("aperti", "open")}` : "",
+      chiusi === 1 ? `1 ${t("chiuso", "closed")}` : chiusi ? `${chiusi} ${t("chiusi", "closed")}` : "",
+      muti === 1 ? `1 ${t("non risponde", "not answering")}` : muti ? `${muti} ${t("non rispondono", "not answering")}` : "",
     ]
       .filter(Boolean)
       .join(" · "),
@@ -558,70 +565,276 @@ function righeDeiVarchi() {
   );
 }
 
-function pastigliaDellaZona(riga) {
-  /* Attivo, libero, muto: gli stessi tre stati della pagina Presenza, con gli
-   * stessi colori. Uno che non risponde non e' «libero» — contarlo libero
-   * sarebbe la bugia tranquillizzante che quella pagina evita gia'. */
-  const come = riga.stato === "attivo" ? "attiva" : riga.stato === "libero" ? "libera" : "muta";
-  return `<span class="dm-sec-zona" data-stato="${esc(come)}" title="${esc(riga.entity)}">
-    <i aria-hidden="true">${disegnoDiCasa(riga.glifo, { misura: 20, ripiego: "motion" })}</i><b>${esc(riga.name)}</b></span>`;
+/* Lo stato di una tessera, in una parola sola per i colori: `allarme` per la
+ * zona che scatta e l'ingresso aperto, `quiete` per quelli a posto, `muta` per
+ * chi non risponde. Uno che non risponde non e' «a posto» — contarlo verde
+ * sarebbe la bugia tranquillizzante che le pagine Presenza e Varchi evitano gia'. */
+function comeStaLaZona(riga) {
+  return riga.stato === "attivo" ? "allarme" : riga.stato === "libero" ? "quiete" : "muta";
 }
 
-/* Un ingresso escluso dall'antifurto lo dice anche qui (#136).
+function comeStaLIngresso(riga) {
+  return riga.stato === "aperto" ? "allarme" : riga.stato === "chiuso" ? "quiete" : "muta";
+}
+
+/* Le parole sotto il nome: com'e' la zona, com'e' l'infisso. */
+function parolaDellaZona(come) {
+  if (come === "allarme") return t("In allarme", "Triggered");
+  if (come === "quiete") return t("In quiete", "Quiet");
+  return t("Non risponde", "Not answering");
+}
+
+function parolaDellIngresso(come) {
+  if (come === "allarme") return t("Aperto", "Open");
+  if (come === "quiete") return t("Chiuso", "Closed");
+  return t("Non risponde", "Not answering");
+}
+
+/* Il pezzo di nome che tutti hanno in comune.
  *
- * E' il posto in cui conta piu' che altrove: questa fila sta sopra i tasti che
- * inseriscono la centrale, e chi sta per premere «Totale» deve vedere che una
- * finestra e' esclusa PRIMA di premere. Qui non si comanda — lo scudo da premere
- * sta nella pagina Varchi, dove c'e' l'elenco intero — qui si dice, che e' quello
- * che serve a questa fila.
+ * Home Assistant chiama ogni zona col nome del dispositivo davanti: dodici
+ * tessere «Tecnoalarm TP42 Volum. sala», «Tecnoalarm TP42 Ufficio»... dicono
+ * dodici volte la stessa cosa e tagliano il pezzo che conta. Quello comune si
+ * dice una volta sola, sotto il titolo, e nelle tessere resta il resto. Si
+ * toglie a parole intere, e solo se a tutti ne resta almeno una. */
+export function prefissoComune(nomi = []) {
+  const parole = nomi.map((nome) => clean(nome).split(/\s+/).filter(Boolean));
+  if (parole.length < 2) return "";
+  let quante = 0;
+  for (;;) {
+    const parola = parole[0][quante];
+    if (!parola) break;
+    if (!parole.every((p) => p[quante] === parola && p.length > quante + 1)) break;
+    quante += 1;
+  }
+  return parole[0].slice(0, quante).join(" ");
+}
+
+function senzaIlPrefisso(nome, prefisso) {
+  const pulito = clean(nome);
+  return prefisso && pulito.startsWith(`${prefisso} `) ? pulito.slice(prefisso.length + 1) : pulito;
+}
+
+/* Da quando sta cosi': lo dice la riga, se l'ha gia', o lo stato. */
+function daQuando(riga, states) {
+  if (Number.isFinite(riga?.da)) return riga.da;
+  return istanteDelCambio(states?.[clean(riga?.entity)]);
+}
+
+/* «da 5 minuti», «appena adesso»: il numero fuori dalla frase da tradurre,
+ * come vuole `core/da-quanto.js`. */
+function daQuantoInParole(da, adesso) {
+  if (!Number.isFinite(da) || !Number.isFinite(adesso)) return "";
+  const minuti = Math.max(0, (adesso - da) / 60000);
+  if (minuti < 1) return quantoTempoInParole(0);
+  return t("da {tempo}", "for {tempo}").replace("{tempo}", quantoTempoInParole(minuti));
+}
+
+/* Il numero della zona sulla centrale, quando l'integrazione lo dice
+ * (l'attributo `zona` delle zone Tecnoalarm): e' quello del tastierino e
+ * dell'installatore, «la 7 e' scattata». */
+function numeroDellaZona(riga, states) {
+  const numero = Number(states?.[clean(riga?.entity)]?.attributes?.zona);
+  return Number.isInteger(numero) && numero > 0 ? numero : null;
+}
+
+/* Una tessera: l'icona nel suo tondo colorato, il nome, lo stato in parole e
+ * da quanto. Toccata, apre le sue ultime 24 ore come nelle pagine Presenza e
+ * Varchi (#269). Chi va guardato prende tutta la riga, con la spia che pulsa.
  *
- * La parola resta quella dell'infisso: esclusa o no, aperta e' aperta. La
- * differenza la fanno il tratteggio, la stessa che usa la carta di la', e il
- * lucchetto aperto del catalogo accanto al nome, che si legge anche da chi il
- * tratteggio non lo nota.
+ * Un ingresso escluso dall'antifurto lo dice anche qui (#136). E' il posto in
+ * cui conta piu' che altrove: questo riquadro sta sotto i tasti che inseriscono
+ * la centrale, e chi sta per premere «Totale» deve vedere che una finestra e'
+ * esclusa PRIMA di premere. La parola resta quella dell'infisso — esclusa o no,
+ * aperta e' aperta —, la differenza la fanno le righe ambra e il lucchetto.
  *
- * Il lucchetto sta qui, e solo qui (1.9.2). Nella 1.9.0 era finito nella
- * pastiglia della ZONA, che `escluso` non ce l'ha: in una casa con le zone
- * scritte sulla centrale la fila si fermava con un ReferenceError, e siccome
- * questa pagina si disegna mentre il modulo si carica, con lei cadeva tutta
- * la parte a moduli della plancia. Una zona della Presenza non si esclude:
- * si escludono gli ingressi. */
-function pastigliaDellIngresso(riga) {
-  const come = riga.stato === "aperto" ? "aperto" : riga.stato === "chiuso" ? "chiuso" : "muto";
-  const escluso = riga.escluso === "escluso";
-  const titolo = escluso
-    ? `${riga.entity} · ${t("Esclusione dall'antifurto", "Alarm bypass")}`
-    : riga.entity;
-  return `<span class="dm-sec-zona" data-stato="${esc(come)}" data-escluso="${escluso}" title="${esc(titolo)}">
-    <i aria-hidden="true">${disegnoDiCasa(riga.glifo, { misura: 20, ripiego: "door" })}</i><b>${esc(riga.name)}</b>${
-      escluso ? `<em class="dm-sec-zona-esclusa">🔓</em>` : ""
+ * Il lucchetto sta solo sugli ingressi (1.9.2): una zona della Presenza non si
+ * esclude, e nella 1.9.0 il lucchetto sulla zona, che `escluso` non ce l'ha,
+ * fermava con un ReferenceError tutta la parte a moduli della plancia. */
+function tessera(riga, genere, { prefisso = "", states = {}, adesso = Date.now() } = {}) {
+  const ingresso = genere === "ingresso";
+  const come = ingresso ? comeStaLIngresso(riga) : comeStaLaZona(riga);
+  const escluso = ingresso && riga.escluso === "escluso";
+  const parola = ingresso ? parolaDellIngresso(come) : parolaDellaZona(come);
+  const quanto = daQuantoInParole(daQuando(riga, states), adesso);
+  const numero = numeroDellaZona(riga, states);
+  const nome = senzaIlPrefisso(riga.name, prefisso);
+  const disegno = disegnoDiCasa(riga.glifo, { misura: 24, ripiego: ingresso ? "door" : "motion" });
+  const titolo = escluso ? `${riga.entity} · ${t("Esclusione dall'antifurto", "Alarm bypass")}` : riga.entity;
+  return `<span class="dm-sec-zona" data-stato="${esc(come)}" data-genere="${genere}" data-escluso="${escluso}" title="${esc(
+    titolo,
+  )}"${attributiPerLeUltime({
+    entity: riga.entity,
+    famiglia: ingresso ? "varco" : "movimento",
+    nome,
+    glifo: riga.glifo,
+    tipo: riga.tipo || "",
+  })}>
+    <i class="dm-sec-zona-ic">${disegno}${
+      numero ? `<u class="dm-sec-zona-num" title="${esc(t("Zona", "Zone"))} ${numero}">${numero}</u>` : ""
+    }</i>
+    <span class="dm-sec-zona-txt"><b>${esc(nome)}</b><small><strong>${esc(parola)}</strong>${
+      quanto ? ` <span>${esc(quanto)}</span>` : ""
+    }</small>${
+      escluso
+        ? `<em class="dm-sec-zona-esclusa"><i aria-hidden="true">🔓</i> ${esc(t("Escluso", "Bypassed"))}</em>`
+        : ""
+    }</span>${
+      come === "allarme" ? `<s class="dm-sec-zona-led" aria-hidden="true"></s>` : ""
     }</span>`;
 }
 
-export function riquadroDelleZone(zone, ingressi, labels) {
+/* Prima quelle da guardare, poi chi non risponde, poi quelle a posto: chi apre
+ * la Sicurezza vuole sapere subito che cosa non va. Dentro ogni gruppo resta
+ * l'ordine della centrale. */
+const PRIMA = { allarme: 0, muta: 1, quiete: 2 };
+
+function inOrdine(righe, comeSta) {
+  return righe
+    .map((riga, posto) => ({ riga, posto, peso: PRIMA[comeSta(riga)] ?? 3 }))
+    .sort((a, b) => a.peso - b.peso || a.posto - b.posto)
+    .map((voce) => voce.riga);
+}
+
+/* L'anello: quanti sensori in ogni stato, attorno allo scudo. Fette con un
+ * piccolo stacco fra l'una e l'altra; una fetta sola fa il giro intero. */
+export function anelloDelleZone(fette = []) {
+  const piene = fette.filter((f) => f.quanti > 0);
+  const totale = piene.reduce((somma, f) => somma + f.quanti, 0);
+  const raggio = 40;
+  const giro = 2 * Math.PI * raggio;
+  const stacco = piene.length > 1 ? 4 : 0;
+  let partenza = 0;
+  const archi = piene
+    .map((fetta) => {
+      const lungo = (fetta.quanti / totale) * giro;
+      const arco = `<circle r="${raggio}" cx="50" cy="50" data-stato="${fetta.stato}" stroke-dasharray="${Math.max(
+        0.5,
+        lungo - stacco,
+      ).toFixed(2)} ${giro.toFixed(2)}" stroke-dashoffset="${(-partenza).toFixed(2)}"/>`;
+      partenza += lungo;
+      return arco;
+    })
+    .join("");
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle r="${raggio}" cx="50" cy="50" class="dm-sec-anello-fondo"/>${archi}</svg>`;
+}
+
+/* La linguetta scelta: Tutti, Zone o Ingressi. Vive finche' vive la pagina. */
+let filtroDelleZone = "tutti";
+
+export function scegliIlFiltroDelleZone(filtro) {
+  const nuovo = ["tutti", "zone", "ingressi"].includes(filtro) ? filtro : "tutti";
+  const cambiato = nuovo !== filtroDelleZone;
+  filtroDelleZone = nuovo;
+  return cambiato;
+}
+
+export function riquadroDelleZone(
+  zone,
+  ingressi,
+  labels,
+  { nome = "", filtro = filtroDelleZone, states = {}, adesso = Date.now() } = {},
+) {
   const conto = contoDellaPresenza(zone);
   const varchi = contoDeiVarchi(ingressi);
-  const fila = (titolo, sommario, pastiglie) =>
-    pastiglie
+  const daGuardare = conto.attivi + varchi.aperti;
+  const muti = conto.muti + varchi.muti;
+  const aPosto = conto.liberi + varchi.chiusi;
+  const esclusi = ingressi.filter((riga) => riga.escluso === "escluso").length;
+  const totale = zone.length + ingressi.length;
+  const prefisso = prefissoComune([...zone, ...ingressi].map((riga) => riga.name));
+  const chi = prefisso || clean(nome);
+  const perLeTessere = { prefisso, states, adesso };
+
+  /* Il giudizio: rosso se qualcosa scatta o e' aperto, grigio se nessuno
+   * risponde, verde solo se e' davvero tutto a posto. */
+  const come = daGuardare ? "allarme" : aPosto ? (muti ? "attenzione" : "quiete") : "muta";
+  const giudizio = daGuardare
+    ? t("{n} da guardare", "{n} to check").replace("{n}", String(daGuardare))
+    : !aPosto
+      ? t("Nessuno risponde", "Nothing is answering")
+      : t("Tutto tranquillo", "All quiet");
+
+  const bollino = (stato, quanti, parola) =>
+    quanti
+      ? `<span class="dm-sec-zone-bollino" data-stato="${stato}"><b>${quanti}</b> ${esc(parola)}</span>`
+      : "";
+
+  const entrambi = zone.length > 0 && ingressi.length > 0;
+  const scelto = entrambi ? filtro : "tutti";
+  const linguetta = (chiave, parola, quanti) =>
+    `<button type="button" class="dm-sec-zone-tab" data-dm-sec-filtro="${chiave}" aria-pressed="${
+      scelto === chiave
+    }">${esc(parola)} <span>${quanti}</span></button>`;
+  const gruppo = (titolo, sommario, tessere) =>
+    tessere
       ? `<div class="dm-sec-zone-fila">
           <div class="dm-sec-zone-cap"><strong>${esc(titolo)}</strong><span>${esc(sommario)}</span></div>
-          <div class="dm-sec-zone-righe">${pastiglie}</div>
+          <div class="dm-sec-zone-righe">${tessere}</div>
         </div>`
       : "";
-  return `<div class="dm-sec-zone-head">
-      <span class="dm-sec-zone-ic" aria-hidden="true">${ICONS.shield}</span>
-      <h3>${esc(labels.zoneTitolo)}</h3>
+
+  return `<div class="dm-sec-zone-head" data-stato="${come}">
+      <div class="dm-sec-anello">
+        ${anelloDelleZone([
+          { stato: "allarme", quanti: daGuardare },
+          { stato: "muta", quanti: muti },
+          { stato: "quiete", quanti: aPosto },
+        ])}
+        <span class="dm-sec-zone-ic" aria-hidden="true">${ICONS.shield}</span>
+      </div>
+      <div class="dm-sec-zone-tit">
+        <h3>${esc(labels.zoneTitolo)}</h3>
+        <strong class="dm-sec-zone-giudizio" data-stato="${come}">${esc(giudizio)}</strong>
+        <span>${esc(
+          [chi, t("{n} sensori", "{n} sensors").replace("{n}", String(totale))].filter(Boolean).join(" · "),
+        )}</span>
+      </div>
     </div>
-    ${fila(
-      labels.zone,
-      labels.zoneSommario(conto.attivi, conto.liberi, conto.muti),
-      zone.map(pastigliaDellaZona).join(""),
-    )}
-    ${fila(
-      labels.ingressi,
-      labels.ingressiSommario(varchi.aperti, varchi.chiusi, varchi.muti),
-      ingressi.map(pastigliaDellIngresso).join(""),
-    )}`;
+    <div class="dm-sec-zone-bollini">
+      ${bollino("allarme", daGuardare, t("da guardare", "to check"))}
+      ${bollino("quiete", aPosto, t("a posto", "OK"))}
+      ${bollino("muta", muti, muti === 1 ? t("non risponde", "not answering") : t("non rispondono", "not answering"))}
+      ${bollino("escluso", esclusi, esclusi === 1 ? t("escluso", "bypassed") : t("esclusi", "bypassed"))}
+    </div>
+    ${
+      entrambi
+        ? `<div class="dm-sec-zone-tabs" role="group">${linguetta("tutti", t("Tutti", "All"), totale)}${linguetta(
+            "zone",
+            labels.zone,
+            zone.length,
+          )}${linguetta("ingressi", labels.ingressi, ingressi.length)}</div>`
+        : ""
+    }
+    ${
+      scelto === "ingressi"
+        ? ""
+        : gruppo(
+            labels.zone,
+            labels.zoneSommario(conto.attivi, conto.liberi, conto.muti),
+            inOrdine(zone, comeStaLaZona)
+              .map((riga) => tessera(riga, "zona", perLeTessere))
+              .join(""),
+          )
+    }
+    ${
+      scelto === "zone"
+        ? ""
+        : gruppo(
+            labels.ingressi,
+            labels.ingressiSommario(varchi.aperti, varchi.chiusi, varchi.muti),
+            inOrdine(ingressi, comeStaLIngresso)
+              .map((riga) => tessera(riga, "ingresso", perLeTessere))
+              .join(""),
+          )
+    }`;
+}
+
+/* Le zone dichiarate si vedono tutte: quelle che la Presenza e i Varchi non
+ * conoscono si leggono dal loro stato (`le-zone-della-centrale.js`). */
+function leggiLeZone() {
+  const states = allStates();
+  return { states, nomeDi: (entity) => clean(states?.[entity]?.attributes?.friendly_name) };
 }
 
 function syncZone(shell, labels) {
@@ -629,8 +842,10 @@ function syncZone(shell, labels) {
   if (!stage) return false;
   const lista = centraliDiCasa();
   const centrale = lista.find((riga) => riga.corrente === true) || lista[0] || {};
-  const zone = zoneDellaCentrale(righeDellaPresenza(), centrale);
-  const ingressi = ingressiDellaCentrale(righeDeiVarchi(), centrale);
+  const zone = zoneDellaCentrale(righeDellaPresenza(), centrale, leggiLeZone());
+  const ingressi = ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone());
+  /* Quante da guardare: lo dice anche la linguetta «Centrale antifurto». */
+  state.daGuardare = contoDellaPresenza(zone).attivi + contoDeiVarchi(ingressi).aperti;
   let riquadro = shell.querySelector("[data-dm-sec-zone]");
   /* Senza niente da dire il riquadro non c'e': un titolo «Zone» sopra il vuoto
    * non dice che non ci sono zone, sembra che la pagina si sia rotta. */
@@ -644,9 +859,34 @@ function syncZone(shell, labels) {
     riquadro.dataset.dmSecZone = "true";
     stage.after(riquadro);
   }
-  const markup = riquadroDelleZone(zone, ingressi, labels);
+  const states = allStates();
+  const adesso = Date.now();
+  const markup = riquadroDelleZone(zone, ingressi, labels, { nome: clean(centrale.nome), states, adesso });
   if (riquadro.innerHTML !== markup) riquadro.innerHTML = markup;
+  svegliaPerIlDaQuanto([...zone, ...ingressi].map((riga) => ({ da: daQuando(riga, states) })), adesso);
   return true;
+}
+
+/* «da 5 minuti» lo fa l'orologio, non lo stato: senza una sveglia resterebbe
+ * fermo finche' un sensore non si muove. Una sveglia sola, al minuto (o
+ * all'ora) in cui la prima scritta cambia davvero. */
+let svegliaDelleZone = null;
+
+function svegliaPerIlDaQuanto(righe, adesso) {
+  const fra = prossimoCambioDelDaQuando(righe, adesso);
+  if (svegliaDelleZone) root.clearTimeout?.(svegliaDelleZone);
+  svegliaDelleZone = null;
+  if (fra == null) return;
+  svegliaDelleZone = root.setTimeout?.(
+    () => {
+      svegliaDelleZone = null;
+      if (!securityVisible()) return;
+      try {
+        renderSecurity();
+      } catch (_error) {}
+    },
+    Math.max(1000, fra + 250),
+  );
 }
 
 /* Lo stato della centrale, con l'entita' risolta come la risolve il runtime. */
@@ -1084,6 +1324,97 @@ function spegniLaSirena() {
   });
 }
 
+/* ── le due linguette: Centrale antifurto e Telecamere ────────────────── */
+
+/* «Nella sezione sicurezza prevedi un tab in alto che e' centrale antifurto e
+ * li' metti queste cose: non mischiamo tutto con telecamere.»
+ *
+ * La pagina resta una: le linguette dicono solo che cosa si vede. Sotto
+ * «Centrale antifurto» tutto quello che riguarda la centrale — lo stato e i
+ * modi, le aree, le zone e gli ingressi, i modi della casa, il fumo —; sotto
+ * «Telecamere» il muro delle telecamere. Si nasconde, non si smonta: le zone
+ * continuano a contare, e tornando di qua sono gia' giuste.
+ *
+ * In «Sposta e nascondi» (`html[data-dm-modifica]`) le linguette se ne vanno
+ * e si vede tutto, o i pezzi della linguetta chiusa non si potrebbero
+ * spostare. E chi le telecamere nella Sicurezza non le vuole (#113) non ha
+ * niente da scegliere: niente linguette, solo la centrale. */
+const CHIAVE_DELLA_VISTA = "cd_sicurezza_vista";
+const VISTE = new Set(["antifurto", "telecamere"]);
+
+export function vistaDellaSicurezza(scelta, { telecamere = true } = {}) {
+  if (!telecamere) return "antifurto";
+  return VISTE.has(scelta) ? scelta : "antifurto";
+}
+
+function vistaRicordata() {
+  try {
+    return clean(root.localStorage?.getItem(CHIAVE_DELLA_VISTA));
+  } catch (_error) {
+    return "";
+  }
+}
+
+function ricordaLaVista(vista) {
+  try {
+    root.localStorage?.setItem(CHIAVE_DELLA_VISTA, vista);
+  } catch (_error) {}
+}
+
+export function linguetteDellaSicurezza({ vista = "antifurto", daGuardare = 0, telecamere = 0, vive = 0 } = {}) {
+  const scheda = (chiave, icona, parola, conto) =>
+    `<button type="button" role="tab" class="dm-sec-scheda" data-dm-sec-scheda="${chiave}" aria-selected="${
+      vista === chiave
+    }"><span class="dm-sec-scheda-ic" aria-hidden="true">${icona}</span><b>${esc(parola)}</b>${conto}</button>`;
+  const allarme = daGuardare
+    ? `<i class="dm-sec-scheda-conto" data-stato="allarme" title="${esc(
+        t("{n} da guardare", "{n} to check").replace("{n}", String(daGuardare)),
+      )}">${daGuardare}</i>`
+    : "";
+  const camere = telecamere
+    ? `<i class="dm-sec-scheda-conto" data-stato="${vive ? "vive" : "spente"}">${telecamere}</i>`
+    : "";
+  return `${scheda("antifurto", ICONS.shield, t("Centrale antifurto", "Alarm panel"), allarme)}${scheda(
+    "telecamere",
+    ICONS.camera,
+    t("Telecamere", "Cameras"),
+    camere,
+  )}`;
+}
+
+function syncSchede(shell, { siVedono, telecamere, vive }) {
+  const vista = vistaDellaSicurezza(state.vista || vistaRicordata(), { telecamere: siVedono });
+  state.vista = vista;
+  let barra = shell.querySelector(":scope > [data-dm-sec-schede]");
+  if (!siVedono) {
+    barra?.remove();
+    delete shell.dataset.dmSecVista;
+    return vista;
+  }
+  if (!barra) {
+    barra = doc.createElement("nav");
+    barra.className = "dm-sec-schede sub-tabs";
+    barra.dataset.dmSecSchede = "true";
+    barra.setAttribute("role", "tablist");
+    const mast = shell.querySelector(":scope > .dm-sec-mast");
+    if (mast) mast.after(barra);
+    else shell.prepend(barra);
+  }
+  barra.setAttribute("aria-label", sectionName());
+  const markup = linguetteDellaSicurezza({ vista, daGuardare: state.daGuardare || 0, telecamere, vive });
+  if (barra.innerHTML !== markup) barra.innerHTML = markup;
+  shell.dataset.dmSecVista = vista;
+  return vista;
+}
+
+function scegliLaVista(vista) {
+  const nuova = vistaDellaSicurezza(vista);
+  if (nuova === state.vista) return false;
+  state.vista = nuova;
+  ricordaLaVista(nuova);
+  return true;
+}
+
 export function renderSecurity() {
   const host = doc?.getElementById?.("page-security");
   if (!host) return false;
@@ -1154,6 +1485,7 @@ export function renderSecurity() {
     if (text)
       text.textContent = total === 0 ? labels.cctvNone : live ? labels.cctvOn : labels.cctvOff;
   }
+  syncSchede(shell, { siVedono, telecamere: total, vive: online });
   return true;
 }
 
@@ -1199,6 +1531,28 @@ function onShellClick(event) {
   if (area) {
     event.preventDefault();
     if (passaAllAreaAllarme(clean(area.dataset.dmArea))) {
+      try {
+        renderSecurity();
+      } catch (_error) {}
+    }
+    return;
+  }
+  const linguetta = target?.closest?.("button[data-dm-sec-scheda]");
+  if (linguetta) {
+    event.preventDefault();
+    if (scegliLaVista(clean(linguetta.dataset.dmSecScheda))) {
+      try {
+        renderSecurity();
+      } catch (_error) {}
+      /* Il muro nascosto non chiedeva fotogrammi: tornando visibile li chiede. */
+      if (state.vista === "telecamere") requestCameraFrames();
+    }
+    return;
+  }
+  const filtro = target?.closest?.("[data-dm-sec-filtro]");
+  if (filtro) {
+    event.preventDefault();
+    if (scegliIlFiltroDelleZone(clean(filtro.dataset.dmSecFiltro))) {
       try {
         renderSecurity();
       } catch (_error) {}
@@ -1328,11 +1682,13 @@ function nominaIlTastierino(modo) {
 const INSERISCE = /^alarm_arm_/i;
 
 /* Gli ingressi della centrale che si sta guardando, aperti adesso. La regola di
- * cosa conti per «aperto» e' quella dei Varchi, e sta in un posto solo. */
+ * cosa conti per «aperto» e' quella dei Varchi, e sta in un posto solo. Contano
+ * anche gli ingressi che i Varchi non conoscono: un ingresso della centrale
+ * aperto e' aperto anche se la pagina Varchi non lo elenca. */
 function ingressiApertiAdesso() {
   const lista = centraliDiCasa();
   const centrale = lista.find((riga) => riga.corrente === true) || lista[0] || {};
-  return contoDeiVarchi(ingressiDellaCentrale(righeDeiVarchi(), centrale)).aperte;
+  return contoDeiVarchi(ingressiDellaCentrale(righeDeiVarchi(), centrale, leggiLeZone())).aperte;
 }
 
 function agganciaIlControlloDegliIngressi() {
@@ -1765,39 +2121,151 @@ function securityCss() {
 /* Le aree (#285): la fila sopra il quadrante, con lo stato di ognuna.
    Con due aree si vuole sapere se l'altra è inserita senza passare di là. */
 .dm-sec-aree{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-/* Le zone e gli ingressi della centrale (#511): stessa carta delle altre
-   sezioni della pagina, e le pastiglie col colore del loro stato — lo stesso
-   rosso delle aperture, lo stesso verde della quiete. Le righe scorrono se non
-   ci stanno: una casa con trenta sensori non deve allungare la pagina. */
-.dm-sec-zone{margin:0 0 16px;padding:14px 16px;border-radius:20px;border:1px solid var(--card-border,#e2e8f0);background:var(--card-bg,#fff)}
-.dm-sec-zone-head{display:flex;align-items:center;gap:9px;margin:0 0 10px}
-.dm-sec-zone-head h3{margin:0;font-size:13px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
-.dm-sec-zone-ic{display:inline-flex;width:22px;height:22px;opacity:.7}
-.dm-sec-zone-ic svg{width:100%;height:100%}
-.dm-sec-zone-fila{display:grid;gap:6px;margin:0 0 10px}
+/* Le due linguette in alto: Centrale antifurto e Telecamere. */
+.dm-sec-schede{display:flex;gap:6px;margin:0 0 16px;padding:5px;border-radius:18px;
+  background:color-mix(in srgb,#94a3b8 15%,transparent);border:1px solid var(--dm-sec-border,#e8edf3)}
+.dm-sec-scheda{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 12px;
+  border:0;border-radius:14px;background:transparent;color:var(--dm-sec-dim,#64748b);font:inherit;font-size:14px;font-weight:800;
+  cursor:pointer;transition:background .2s ease,color .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
+.dm-sec-scheda b{min-width:0;font-weight:inherit;line-height:1.15;text-align:left;overflow-wrap:break-word}
+.dm-sec-scheda-ic{flex:0 0 auto;display:inline-flex;width:20px;height:20px}
+.dm-sec-scheda-ic svg{width:100%;height:100%}
+.dm-sec-scheda[aria-selected="true"]{background:var(--dm-sec-card,#fff);color:var(--dm-sec-text,#0f172a);
+  box-shadow:0 4px 14px -6px rgba(15,23,42,.35)}
+.dm-sec-scheda[aria-selected="true"] .dm-sec-scheda-ic{color:#0284c7}
+.dm-sec-scheda:focus-visible{outline:2px solid #0284c7;outline-offset:2px}
+.dm-sec-scheda-conto{flex:0 0 auto;min-width:20px;padding:1px 6px;border-radius:999px;font-style:normal;font-size:11.5px;font-weight:900;
+  line-height:18px;text-align:center;color:#475569;background:color-mix(in srgb,#94a3b8 24%,transparent)}
+.dm-sec-scheda-conto[data-stato="allarme"]{color:#fff;background:#ef4444;box-shadow:0 0 0 3px color-mix(in srgb,#ef4444 22%,transparent)}
+.dm-sec-scheda-conto[data-stato="vive"]{color:#15803d;background:color-mix(in srgb,#16a34a 16%,transparent)}
+html[data-theme="dark"] .dm-sec-scheda-conto{color:#cbd5e1}
+html[data-theme="dark"] .dm-sec-scheda-conto[data-stato="vive"]{color:#4ade80}
+html[data-theme="dark"] .dm-sec-scheda-conto[data-stato="allarme"]{color:#fff}
+html[data-theme="dark"] .dm-sec-scheda[aria-selected="true"] .dm-sec-scheda-ic{color:#38bdf8}
+/* Si vede una linguetta alla volta; in «Sposta e nascondi» si vede tutto. */
+html:not([data-dm-modifica]) #page-security .dm-sec-shell[data-dm-sec-vista="antifurto"]>.dm-sec-cctv,
+html:not([data-dm-modifica]) #page-security .dm-sec-shell[data-dm-sec-vista="antifurto"] [data-dm-cctv-pill],
+html:not([data-dm-modifica]) #page-security .dm-sec-shell[data-dm-sec-vista="telecamere"]>:not(.dm-sec-mast):not(.dm-sec-schede):not(.dm-sec-cctv){display:none!important}
+html[data-dm-modifica] #page-security .dm-sec-schede{display:none!important}
+/* Le zone e gli ingressi della centrale (#511): in alto l'anello, il giudizio
+   e i bollini, sotto una tessera per sensore col colore del suo stato — lo
+   stesso rosso delle aperture, lo stesso verde della quiete. Con le linguette
+   una casa con trenta sensori guarda solo le zone o solo gli ingressi. */
+.dm-sec-zone{
+  --dm-z-rosso:#ef4444;--dm-z-verde:#16a34a;--dm-z-grigio:#94a3b8;--dm-z-ambra:#f59e0b;
+  --dm-z-inchiostro:var(--text,#0f172a);--dm-z-fioco:var(--text-dim,#64748b);--dm-z-carta:var(--card-bg,#fff);
+  position:relative;margin:0 0 16px;padding:18px 16px 16px;border-radius:24px;overflow:hidden;
+  border:1px solid var(--card-border,#e2e8f0);background:var(--dm-z-carta);box-shadow:0 14px 34px -26px rgba(15,23,42,.55)
+}
+/* Un alone del colore del giudizio dietro la testata: si capisce prima di leggere. */
+.dm-sec-zone::before{content:"";position:absolute;inset:0 0 auto;height:150px;pointer-events:none;
+  background:radial-gradient(120% 100% at 0% 0%,color-mix(in srgb,var(--dm-z-alone,var(--dm-z-verde)) 16%,transparent),transparent 70%)}
+.dm-sec-zone:has(.dm-sec-zone-head[data-stato="allarme"]){--dm-z-alone:var(--dm-z-rosso)}
+.dm-sec-zone:has(.dm-sec-zone-head[data-stato="muta"]),.dm-sec-zone:has(.dm-sec-zone-head[data-stato="attenzione"]){--dm-z-alone:var(--dm-z-grigio)}
+.dm-sec-zone>*{position:relative}
+.dm-sec-zone-head{display:flex;align-items:center;gap:16px;margin:0 0 14px}
+.dm-sec-anello{position:relative;flex:0 0 92px;width:92px;height:92px}
+.dm-sec-anello>svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dm-sec-anello>svg circle{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .5s ease,stroke-dashoffset .5s ease}
+.dm-sec-anello .dm-sec-anello-fondo{stroke:color-mix(in srgb,var(--dm-z-grigio) 16%,transparent)}
+.dm-sec-anello circle[data-stato="allarme"]{stroke:var(--dm-z-rosso)}
+.dm-sec-anello circle[data-stato="muta"]{stroke:var(--dm-z-grigio)}
+.dm-sec-anello circle[data-stato="quiete"]{stroke:var(--dm-z-verde)}
+.dm-sec-zone-ic{position:absolute;inset:22px;display:flex;align-items:center;justify-content:center;border-radius:50%;
+  color:var(--dm-z-verde);background:color-mix(in srgb,var(--dm-z-verde) 13%,var(--dm-z-carta))}
+.dm-sec-zone-head[data-stato="allarme"] .dm-sec-zone-ic{color:var(--dm-z-rosso);background:color-mix(in srgb,var(--dm-z-rosso) 13%,var(--dm-z-carta))}
+.dm-sec-zone-head[data-stato="muta"] .dm-sec-zone-ic,.dm-sec-zone-head[data-stato="attenzione"] .dm-sec-zone-ic{
+  color:#64748b;background:color-mix(in srgb,var(--dm-z-grigio) 16%,var(--dm-z-carta))}
+.dm-sec-zone-ic svg{width:28px;height:28px}
+.dm-sec-zone-tit{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.dm-sec-zone-head h3{margin:0;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--dm-z-fioco)}
+.dm-sec-zone-giudizio{font-size:23px;font-weight:900;line-height:1.1;letter-spacing:-.02em;color:#15803d}
+.dm-sec-zone-giudizio[data-stato="allarme"]{color:#dc2626}
+.dm-sec-zone-giudizio[data-stato="muta"],.dm-sec-zone-giudizio[data-stato="attenzione"]{color:#475569}
+html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="allarme"]{color:#f87171}
+html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="quiete"]{color:#4ade80}
+html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="muta"],html[data-theme="dark"] .dm-sec-zone-giudizio[data-stato="attenzione"]{color:#cbd5e1}
+.dm-sec-zone-tit>span{font-size:12.5px;font-weight:700;color:var(--dm-z-fioco);overflow-wrap:anywhere}
+/* I bollini: i numeri, uno per stato, solo quelli che ci sono. */
+.dm-sec-zone-bollini{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.dm-sec-zone-bollino{--dm-z-c:var(--dm-z-verde);display:inline-flex;align-items:center;gap:5px;padding:5px 11px 5px 9px;border-radius:999px;
+  font-size:12px;font-weight:800;color:color-mix(in srgb,var(--dm-z-c) 70%,var(--dm-z-inchiostro));
+  background:color-mix(in srgb,var(--dm-z-c) 12%,transparent);border:1px solid color-mix(in srgb,var(--dm-z-c) 24%,transparent)}
+.dm-sec-zone-bollino::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dm-z-c)}
+.dm-sec-zone-bollino b{font-weight:900}
+.dm-sec-zone-bollino[data-stato="allarme"]{--dm-z-c:var(--dm-z-rosso)}
+.dm-sec-zone-bollino[data-stato="muta"]{--dm-z-c:var(--dm-z-grigio)}
+.dm-sec-zone-bollino[data-stato="escluso"]{--dm-z-c:var(--dm-z-ambra)}
+.dm-sec-zone-tabs{display:flex;gap:4px;padding:4px;margin:0 0 16px;border-radius:14px;background:color-mix(in srgb,var(--dm-z-grigio) 14%,transparent)}
+.dm-sec-zone-tab{
+  flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;
+  border:0;border-radius:11px;background:transparent;color:var(--dm-z-fioco);font:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  transition:background .2s,color .2s
+}
+.dm-sec-zone-tab span{font-size:11px;font-weight:900;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--dm-z-grigio) 22%,transparent)}
+.dm-sec-zone-tab[aria-pressed="true"]{background:var(--dm-z-carta);color:var(--dm-z-inchiostro);box-shadow:0 2px 10px -4px rgba(15,23,42,.4)}
+.dm-sec-zone-fila{display:grid;gap:9px;margin:0 0 16px}
 .dm-sec-zone-fila:last-child{margin-bottom:0}
-.dm-sec-zone-cap{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.dm-sec-zone-cap strong{font-size:11.5px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
-.dm-sec-zone-cap span{font-size:11px;font-weight:700;color:var(--secondary-text-color,#94a3b8)}
-.dm-sec-zone-righe{display:flex;gap:7px;flex-wrap:wrap}
-.dm-sec-zona{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:11.5px;font-weight:800;border:1px solid var(--card-border,#e2e8f0);background:var(--card-background-color,#fff)}
-.dm-sec-zona i{font-style:normal;line-height:1;display:inline-flex}
-.dm-sec-zona i .dm-catalogo-art{display:inline-flex;line-height:0}
-.dm-sec-zona i svg{width:15px;height:15px;display:block}
-.dm-sec-zona[data-stato="attiva"],.dm-sec-zona[data-stato="aperto"]{
-  border-color:color-mix(in srgb,#dc2626 42%,transparent);
-  background:color-mix(in srgb,#dc2626 13%,var(--card-bg,#fff));color:#b91c1c}
-.dm-sec-zona[data-stato="libera"],.dm-sec-zona[data-stato="chiuso"]{
-  border-color:color-mix(in srgb,#16a34a 38%,transparent);
-  background:color-mix(in srgb,#16a34a 11%,var(--card-bg,#fff));color:#15803d}
-/* Chi non risponde non e' verde: contarlo a posto sarebbe la bugia
-   tranquillizzante che le due pagine evitano gia' nel loro conto. */
-.dm-sec-zona[data-stato="muta"],.dm-sec-zona[data-stato="muto"]{opacity:.6}
-/* Escluso dall'antifurto (#136): tratteggio ambra, la stessa lingua della carta
+.dm-sec-zone-cap{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:0 2px}
+.dm-sec-zone-cap strong{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.dm-sec-zone-cap span{font-size:11.5px;font-weight:700;color:var(--dm-z-fioco)}
+/* Le tessere: due per riga sul telefono, di piu' dove c'e' posto; chi va
+   guardato prende la riga intera. */
+.dm-sec-zone-righe{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:9px}
+@media (min-width:700px){.dm-sec-zone-righe{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .dm-sec-zone-righe .dm-sec-zona[data-stato="allarme"]{grid-column:span 2}}
+.dm-sec-zona{
+  --dm-z-c:var(--dm-z-verde);position:relative;display:flex;align-items:center;gap:11px;min-width:0;padding:11px 12px 11px 11px;
+  border-radius:18px;border:1px solid color-mix(in srgb,var(--dm-z-c) 20%,var(--card-border,#e2e8f0));
+  background:linear-gradient(160deg,color-mix(in srgb,var(--dm-z-c) 9%,var(--dm-z-carta)),color-mix(in srgb,var(--dm-z-c) 3%,var(--dm-z-carta)));
+  cursor:pointer;transition:transform .15s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent
+}
+.dm-sec-zona:active{transform:scale(.97)}
+@media (hover:hover){.dm-sec-zona:hover{box-shadow:0 8px 22px -14px color-mix(in srgb,var(--dm-z-c) 70%,transparent)}}
+.dm-sec-zona:focus-visible{outline:2px solid var(--dm-z-c);outline-offset:2px}
+.dm-sec-zona[data-stato="allarme"]{--dm-z-c:var(--dm-z-rosso);grid-column:1/-1;padding:14px 14px 14px 13px;
+  border-color:color-mix(in srgb,var(--dm-z-rosso) 45%,transparent);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--dm-z-rosso) 17%,var(--dm-z-carta)),color-mix(in srgb,var(--dm-z-rosso) 6%,var(--dm-z-carta)));
+  box-shadow:0 10px 26px -18px var(--dm-z-rosso)}
+.dm-sec-zona[data-stato="muta"]{--dm-z-c:var(--dm-z-grigio)}
+.dm-sec-zona-ic{
+  flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:13px;
+  font-style:normal;line-height:0;background:color-mix(in srgb,var(--dm-z-c) 17%,transparent)
+}
+.dm-sec-zona[data-stato="allarme"] .dm-sec-zona-ic{flex-basis:46px;width:46px;height:46px;border-radius:15px;
+  background:color-mix(in srgb,var(--dm-z-rosso) 22%,transparent)}
+.dm-sec-zona[data-stato="muta"] .dm-sec-zona-ic>:not(.dm-sec-zona-num){filter:grayscale(1);opacity:.7}
+.dm-sec-zona-ic .dm-catalogo-art{display:inline-flex;line-height:0}
+.dm-sec-zona-ic svg{width:22px;height:22px;display:block}
+.dm-sec-zona-txt{display:grid;gap:2px;min-width:0}
+.dm-sec-zona[data-stato="allarme"] .dm-sec-zona-txt{padding-right:18px}
+/* Il nome va a capo invece di perdersi nei puntini: «Volum. ca…» non dice quale stanza. */
+.dm-sec-zona-txt b{font-size:13.5px;font-weight:800;line-height:1.2;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dm-sec-zona[data-stato="allarme"] .dm-sec-zona-txt b{font-size:15.5px}
+.dm-sec-zona-txt small{display:flex;flex-wrap:wrap;column-gap:5px;font-size:11.5px;font-weight:700;line-height:1.3;color:var(--dm-z-fioco)}
+.dm-sec-zona-txt small strong{font-weight:900;color:color-mix(in srgb,var(--dm-z-c) 78%,var(--dm-z-inchiostro))}
+.dm-sec-zona[data-stato="muta"] .dm-sec-zona-txt small strong{color:var(--dm-z-fioco)}
+.dm-sec-zona[data-stato="muta"] .dm-sec-zona-txt b{opacity:.7}
+/* Il numero della zona, come sul tastierino. */
+.dm-sec-zona-ic{position:relative}
+.dm-sec-zona-num{position:absolute;right:-6px;bottom:-5px;min-width:17px;padding:0 4px;border-radius:7px;text-decoration:none;
+  font-size:9.5px;font-weight:900;line-height:15px;text-align:center;font-variant-numeric:tabular-nums;
+  color:#fff;background:color-mix(in srgb,var(--dm-z-c) 85%,#0f172a);border:2px solid var(--dm-z-carta)}
+.dm-sec-zona[data-stato="muta"] .dm-sec-zona-ic .dm-sec-zona-num{background:#64748b}
+/* La spia di chi va guardato: pulsa, se chi guarda non ha chiesto meno movimento. */
+.dm-sec-zona-led{position:absolute;top:16px;right:13px;width:9px;height:9px;border-radius:50%;background:var(--dm-z-rosso);
+  box-shadow:0 0 0 0 color-mix(in srgb,var(--dm-z-rosso) 60%,transparent);animation:dm-sec-zona-pulsa 1.6s ease-out infinite}
+@keyframes dm-sec-zona-pulsa{to{box-shadow:0 0 0 9px transparent}}
+@media (prefers-reduced-motion:reduce){.dm-sec-zona-led{animation:none}.dm-sec-zona{transition:none}}
+/* Escluso dall'antifurto (#136): le righe ambra, la stessa lingua della carta
    nella pagina Varchi. Sopra il colore dello stato, non al posto suo: com'e' la
    finestra e se la centrale la guarda sono due cose, e si leggono insieme. */
-.dm-sec-zona[data-escluso="true"]{border-style:dashed;border-color:#f59e0b}
-.dm-sec-zona-esclusa{display:inline-flex;align-items:center;font-style:normal;color:#b45309}
+.dm-sec-zona[data-escluso="true"]{border:1px dashed var(--dm-z-ambra);
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dm-z-ambra) 10%,var(--dm-z-carta)) 0 8px,var(--dm-z-carta) 8px 16px)}
+.dm-sec-zona-esclusa{display:inline-flex;align-items:center;gap:3px;justify-self:start;margin-top:3px;padding:1px 8px 1px 6px;border-radius:999px;
+  font-style:normal;font-size:10.5px;font-weight:900;color:#b45309;background:color-mix(in srgb,var(--dm-z-ambra) 18%,transparent)}
+.dm-sec-zona-esclusa i{font-style:normal;font-size:10px}
+html[data-theme="dark"] .dm-sec-zona-esclusa{color:#fbbf24}
 .dm-sec-area{
   flex:1 1 140px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;
   padding:9px 13px;border-radius:14px;font:inherit;text-align:left;cursor:pointer;

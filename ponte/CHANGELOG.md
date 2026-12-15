@@ -35,6 +35,27 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   dell'indirizzo, e la stella lo mostra sotto il nome. Si scrive a mano: la
   presa che comanda uno switch non sa che indirizzo ha lo switch. Per le
   diramazioni, se non lo scrivi, si usa quello che l'entità porta con sé.
+- **Sicurezza in due linguette.** In alto «Centrale antifurto» e
+  «Telecamere»: sotto la prima lo stato della centrale e i modi, le aree, le
+  zone e gli ingressi, i modi della casa e il fumo; sotto la seconda solo il
+  muro delle telecamere. La linguetta segna in rosso quante zone sono da
+  guardare. La scelta resta su ogni schermo, e in «Sposta e nascondi» si vede
+  tutto come prima.
+- **Zone e ingressi, rifatti.** In alto un anello col giudizio — «Tutto
+  tranquillo», «2 da guardare» — e i numeri; sotto una tessera per sensore
+  col nome, il numero di zona della centrale, lo stato e da quanto. Chi va
+  guardato viene prima e prende la riga intera, gli esclusi sono a righe
+  ambra, e toccata una tessera apre le sue ultime 24 ore. Linguette Tutti,
+  Zone, Ingressi.
+- **Tecnoalarm: tutta la centrale nella Sicurezza.** Ogni zona della
+  centrale si vede, anche quelle che dal nome non si capiscono (fumo, zone
+  senza classe): prima restavano fuori. Nel Config della Sicurezza, accanto
+  alla centrale collegata, «Tutte le zone nella Sicurezza» riprende le zone
+  di una centrale già associata. E una finestra esclusa dal tastierino si
+  vede esclusa.
+- **Tecnoalarm: i tasti del Config si vedono.** «Tutte le zone nella
+  Sicurezza» e «Riavvia Home Assistant» erano nascosti insieme ai tasti
+  «Salva» del Config.
 
 ## 2.0.11
 

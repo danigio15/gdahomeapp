@@ -104,7 +104,15 @@ export function tecnoalarmMarkup() {
         .map((voce) => {
           const come = statoDellaVoceTecnoalarm(voce);
           const [it, en] = PAROLE_DELLO_STATO[come] || PAROLE_DELLO_STATO.errore;
-          return `<li data-stato="${esc(come)}"><strong>${esc(voce.titolo)}</strong><span>${esc(t(it, en))}</span></li>`;
+          /* Il tasto delle zone c'e' quando la centrale ha il suo pannello. */
+          const conPannello = (s?.centrali || []).some((c) => c?.voce === voce.id);
+          const tasto =
+            conPannello && !state.vietato
+              ? `<button type="button" class="ed-btn-add dm-tecno-zone" data-tecno-zone="${esc(voce.id)}"${
+                  state.inVolo ? " disabled" : ""
+                }>🛡️ ${esc(t("Tutte le zone nella Sicurezza", "All zones in Security"))}</button>`
+              : "";
+          return `<li data-stato="${esc(come)}"><strong>${esc(voce.titolo)}</strong><span>${esc(t(it, en))}</span>${tasto}</li>`;
         })
         .join("")}</ul>`
     : "";
@@ -115,7 +123,7 @@ export function tecnoalarmMarkup() {
           "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.",
         ),
       )}</div>
-      <button type="button" class="ed-save-btn dm-tecno-riavvia" data-tecno-riavvia${state.inVolo ? " disabled" : ""}>🔄 ${esc(
+      <button type="button" class="ed-btn-add dm-tecno-riavvia" data-tecno-riavvia${state.inVolo ? " disabled" : ""}>🔄 ${esc(
         t("Riavvia Home Assistant", "Restart Home Assistant"),
       )}</button>`
     : "";
@@ -153,21 +161,52 @@ function dice(messaggio, errore = "") {
 /* Dopo la procedura Home Assistant fa partire la centrale per conto suo: il
  * pannello e le zone arrivano nel registro qualche istante dopo. Si guarda
  * ogni secondo, per un po'. */
+function laCentrale(s, voce) {
+  const centrale = (s?.centrali || []).find((c) => c?.voce === voce);
+  if (!centrale) return null;
+  return {
+    entita: centrale.entity_id,
+    zone: (s.zone || []).filter((z) => z?.voce === voce),
+    nome: clean((s.voci || []).find((v) => v?.id === voce)?.titolo),
+    voce,
+  };
+}
+
 async function aspettaLaCentrale(voce) {
   for (let giro = 0; giro < 20; giro += 1) {
-    const s = await leggiTecnoalarm().catch(() => null);
-    const centrale = (s?.centrali || []).find((c) => c?.voce === voce);
-    if (centrale) {
-      return {
-        entita: centrale.entity_id,
-        zone: (s.zone || []).filter((z) => z?.voce === voce),
-        nome: clean((s.voci || []).find((v) => v?.id === voce)?.titolo),
-        voce,
-      };
-    }
+    const centrale = laCentrale(await leggiTecnoalarm().catch(() => null), voce);
+    if (centrale) return centrale;
     await new Promise((fatto) => root.setTimeout?.(fatto, 1000));
   }
   return null;
+}
+
+/* «Tutte le zone nella Sicurezza»: la centrale gia' collegata riprende tutte
+ * le sue zone, con quello che il ponte dice adesso. */
+async function tutteLeZone(voce) {
+  if (state.inVolo || !voce) return;
+  state.inVolo = true;
+  dice(t("Un momento…", "One moment…"));
+  try {
+    const centrale = laCentrale(await leggiTecnoalarm(), voce);
+    if (!centrale) throw new Error(t("La centrale non ha un pannello valido.", "The panel has no valid entity."));
+    state.quandoCollegata?.({ ...centrale, tutte: true });
+    dice(
+      centrale.zone.length
+        ? t("Le {n} zone di «{nome}» sono nella Sicurezza.", "The {n} zones of “{nome}” are in Security.")
+            .replace("{n}", String(centrale.zone.length))
+            .replace("{nome}", centrale.nome)
+        : t(
+            "«{nome}» non ha zone attive in Home Assistant.",
+            "“{nome}” has no enabled zones in Home Assistant.",
+          ).replace("{nome}", centrale.nome),
+    );
+  } catch (errore) {
+    dice("", clean(errore?.message) || t("Non ha funzionato.", "That did not work."));
+  } finally {
+    state.inVolo = false;
+    cambiato();
+  }
 }
 
 async function collegata(passo) {
@@ -286,6 +325,12 @@ export function clicTecnoalarm(event) {
     void aggiungi();
     return true;
   }
+  const zone = event.target.closest?.("[data-tecno-zone]");
+  if (zone) {
+    event.preventDefault();
+    void tutteLeZone(clean(zone.getAttribute?.("data-tecno-zone")));
+    return true;
+  }
   if (event.target.closest?.("[data-tecno-riavvia]")) {
     event.preventDefault();
     void riavvia();
@@ -296,8 +341,9 @@ export function clicTecnoalarm(event) {
 
 export const STILE_TECNOALARM = `#ed-body .dm-tecno{margin:6px 0 18px}
     #ed-body .dm-tecno-voci{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
-    #ed-body .dm-tecno-voci li{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    #ed-body .dm-tecno-voci li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;
       padding:9px 12px;border-radius:12px;border:1px solid var(--card-border,#e2e8f0);font-size:13px}
+    #ed-body .dm-tecno-voci li .dm-tecno-zone{flex-basis:100%;margin:2px 0 0}
     #ed-body .dm-tecno-voci li span{font-size:11.5px;font-weight:800;opacity:.75}
     #ed-body .dm-tecno-voci li[data-stato="collegata"] span{color:#16a34a;opacity:1}
     #ed-body .dm-tecno-voci li[data-stato="errore"] span,
