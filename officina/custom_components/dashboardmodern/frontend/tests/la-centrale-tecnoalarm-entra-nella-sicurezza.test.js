@@ -186,7 +186,13 @@ test("«Tutte le zone nella Sicurezza»: la centrale riprende tutte le sue, quel
   /* Senza `tutte`, quelle scelte a mano non si riscrivono. */
   assert.deepEqual(senza.righe[1][CAMPO_ZONE], lista[1][CAMPO_ZONE]);
 
-  const esito = conLaCentraleTecnoalarm({ lista, mappata: "", entita: PANNELLO, zone, tutte: true });
+  const esito = conLaCentraleTecnoalarm({
+    lista,
+    mappata: "",
+    entita: PANNELLO,
+    zone,
+    tutte: true,
+  });
   assert.equal(esito.nuova, false);
   assert.equal(esito.righe.length, 2);
   assert.deepEqual(esito.righe[0], lista[0]);
@@ -204,7 +210,11 @@ test("«Tutte le zone nella Sicurezza»: la centrale riprende tutte le sue, quel
 
 test("nella Sicurezza si vedono tutte le zone dichiarate, anche quelle che Presenza e Varchi non hanno", () => {
   const centrale = {
-    [CAMPO_ZONE]: ["binary_sensor.pir", "binary_sensor.tecnoalarm_tp42_ufficio", "binary_sensor.sparita"],
+    [CAMPO_ZONE]: [
+      "binary_sensor.pir",
+      "binary_sensor.tecnoalarm_tp42_ufficio",
+      "binary_sensor.sparita",
+    ],
     [CAMPO_INGRESSI]: ["binary_sensor.tecnoalarm_tp42_finestra_cucina"],
   };
   const presenza = [{ entity: "binary_sensor.pir", name: "PIR", stato: "libero", glifo: "motion" }];
@@ -249,8 +259,23 @@ test("il Config ha «Tutte le zone nella Sicurezza» accanto a ogni centrale col
   assert.match(blocco, /data-tecno-zone="\$\{esc\(voce\.id\)\}"/);
   assert.match(blocco, /state\.quandoCollegata\?\.\(\{ \.\.\.centrale, tutte: true \}\)/);
   const editor = sorgente("src/sections/centrali-allarme-editor-section.js");
-  assert.match(editor, /function usaLaTecnoalarm\(\{ entita, zone, nome, voce, tutte = false \} = \{\}\)/);
+  assert.match(
+    editor,
+    /function usaLaTecnoalarm\(\{ entita, zone, nome, voce, tutte = false \} = \{\}\)/,
+  );
   const pagina = sorgente("src/sections/security-showcase-section.js");
   assert.match(pagina, /zoneDellaCentrale\(righeDellaPresenza\(\), centrale, leggiLeZone\(\)\)/);
   assert.match(pagina, /ingressiDellaCentrale\(righeDeiVarchi\(\), centrale, leggiLeZone\(\)\)/);
+});
+
+test("i tasti della Tecnoalarm si vedono: nel Config ogni .ed-save-btn e' nascosto", () => {
+  /* Il Config salva da solo e nasconde tutti i tasti «Salva» (.ed-save-btn):
+   * «Tutte le zone nella Sicurezza» e «Riavvia Home Assistant» non sono
+   * salvataggi, e con quella classe sparivano. */
+  const blocco = sorgente("src/sections/centrale-tecnoalarm-section.js");
+  assert.doesNotMatch(blocco, /ed-save-btn/);
+  assert.match(blocco, /class="ed-btn-add dm-tecno-zone"/);
+  assert.match(blocco, /class="ed-btn-add dm-tecno-riavvia"/);
+  const uniforme = sorgente("src/sections/config-uniformity-section.js");
+  assert.match(uniforme, /"\.ed-save-btn",/);
 });

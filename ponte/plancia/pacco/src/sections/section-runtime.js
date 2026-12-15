@@ -117,7 +117,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-E7GB3HDE.js";
+} from "../../chunk-QLYTRN6K.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -143,7 +143,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-PS5XY2PJ.js";
+} from "../../chunk-IDRIEVOW.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -564,7 +564,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EJ7ZSBIF.js";
+} from "../../chunk-I3NER5U2.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -720,7 +720,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-4SHKQBTE.js";
+} from "../../chunk-C62EPAGF.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -808,7 +808,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-CYJPHPQM.js";
+} from "../../chunk-RITCNTUC.js";
 import {
   pivotKey
 } from "../../chunk-JGQF5QDP.js";
@@ -81041,7 +81041,7 @@ function tecnoalarmMarkup() {
     const come = statoDellaVoceTecnoalarm(voce2);
     const [it, en] = PAROLE_DELLO_STATO2[come] || PAROLE_DELLO_STATO2.errore;
     const conPannello = (s?.centrali || []).some((c) => c?.voce === voce2.id);
-    const tasto6 = conPannello && !state94.vietato ? `<button type="button" class="ed-save-btn dm-tecno-zone" data-tecno-zone="${esc(voce2.id)}"${state94.inVolo ? " disabled" : ""}>🛡️ ${esc(t("Tutte le zone nella Sicurezza", "All zones in Security"))}</button>` : "";
+    const tasto6 = conPannello && !state94.vietato ? `<button type="button" class="ed-btn-add dm-tecno-zone" data-tecno-zone="${esc(voce2.id)}"${state94.inVolo ? " disabled" : ""}>🛡️ ${esc(t("Tutte le zone nella Sicurezza", "All zones in Security"))}</button>` : "";
     return `<li data-stato="${esc(come)}"><strong>${esc(voce2.titolo)}</strong><span>${esc(t(it, en))}</span>${tasto6}</li>`;
   }).join("")}</ul>` : "";
   const riavvio3 = s?.serveRiavvio ? `<div class="dm-tecno-nota">${esc(
@@ -81050,7 +81050,7 @@ function tecnoalarmMarkup() {
       "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again."
     )
   )}</div>
-      <button type="button" class="ed-save-btn dm-tecno-riavvia" data-tecno-riavvia${state94.inVolo ? " disabled" : ""}>🔄 ${esc(
+      <button type="button" class="ed-btn-add dm-tecno-riavvia" data-tecno-riavvia${state94.inVolo ? " disabled" : ""}>🔄 ${esc(
     t("Riavvia Home Assistant", "Restart Home Assistant")
   )}</button>` : "";
   return `<div class="dm-tecno" data-tecno>

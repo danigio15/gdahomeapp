@@ -108,7 +108,7 @@ export function tecnoalarmMarkup() {
           const conPannello = (s?.centrali || []).some((c) => c?.voce === voce.id);
           const tasto =
             conPannello && !state.vietato
-              ? `<button type="button" class="ed-save-btn dm-tecno-zone" data-tecno-zone="${esc(voce.id)}"${
+              ? `<button type="button" class="ed-btn-add dm-tecno-zone" data-tecno-zone="${esc(voce.id)}"${
                   state.inVolo ? " disabled" : ""
                 }>🛡️ ${esc(t("Tutte le zone nella Sicurezza", "All zones in Security"))}</button>`
               : "";
@@ -123,7 +123,7 @@ export function tecnoalarmMarkup() {
           "The Tecnoalarm integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Add Tecnoalarm panel” again.",
         ),
       )}</div>
-      <button type="button" class="ed-save-btn dm-tecno-riavvia" data-tecno-riavvia${state.inVolo ? " disabled" : ""}>🔄 ${esc(
+      <button type="button" class="ed-btn-add dm-tecno-riavvia" data-tecno-riavvia${state.inVolo ? " disabled" : ""}>🔄 ${esc(
         t("Riavvia Home Assistant", "Restart Home Assistant"),
       )}</button>`
     : "";
