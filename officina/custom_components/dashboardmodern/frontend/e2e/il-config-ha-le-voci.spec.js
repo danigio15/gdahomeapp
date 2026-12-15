@@ -42,7 +42,7 @@ const voce = (scheda, vista = "") =>
     ? `#editor-modal .ed-tab[data-tab="${scheda}"][data-dm-vista="${vista}"]`
     : `#editor-modal .ed-tab[data-tab="${scheda}"]:not([data-dm-vista])`;
 
-async function apriIlConfig(page, testInfo) {
+async function apriIlConfig(page, testInfo, giaConfigurato = null) {
   test.setTimeout(150_000);
   if (process.env.DM_FOTO) await page.clock.setFixedTime(new Date("2026-10-15T10:30:00"));
   await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
@@ -52,6 +52,11 @@ async function apriIlConfig(page, testInfo) {
     timeout: 60_000,
   });
   await page.evaluate(() => document.getElementById("cd-boot-overlay")?.remove());
+  if (giaConfigurato)
+    await page.evaluate((valori) => {
+      for (const [chiave, valore] of Object.entries(valori))
+        window.localStorage.setItem(chiave, JSON.stringify(valore));
+    }, giaConfigurato);
   await page.evaluate(() => window.apriConfigEntita?.());
   await expect(page.locator(voce("sez4", "telecamere"))).toHaveCount(1, { timeout: 20_000 });
 }
@@ -222,4 +227,102 @@ test("da un'altra scheda si arriva dritti alla voce, e tornando si riparte dalla
   expect(aperta).toBe(true);
   expect(await accese(page)).toEqual(["sez4:telecamere"]);
   await expect(page.locator("#ed-body #ed-cam-name")).toBeVisible();
+});
+
+/* «Mi raccomando: nel rifare il Config fa in modo che le cose gia' configurate
+ * non si perdano.» Le voci cambiano solo cosa si vede: sotto ognuna si preme
+ * «Salva», che salva la scheda intera coi pezzi delle altre voci nascosti, e
+ * quello che la casa aveva gia' deve restare com'era — le telecamere, la
+ * centrale, il sensore del Mini PC, le macchine, «Se cade internet». */
+const GIA_CONFIGURATO = {
+  cd_internet_caduto: {
+    attiva: true,
+    modem: "switch.presa_modem",
+    dispositivi: ["switch.presa_ripetitore", "button.router_riavvia"],
+    nomi: { "switch.presa_modem": "Modem fibra", "switch.presa_ripetitore": "Ripetitore di sopra" },
+    indirizzi: { "switch.presa_modem": "192.0.2.1", "switch.presa_ripetitore": "192.0.2.5" },
+    rami: [
+      {
+        id: "ramo_1",
+        nome: "AP del soggiorno",
+        sotto: "switch.presa_ripetitore",
+        ip: "192.0.2.21",
+      },
+    ],
+    attesa: 3,
+    tentativi: 4,
+  },
+  cd_macchine: {
+    integrazioni: [],
+    righe: [
+      { entity: "sensor.nas_stato", name: "Presa NAS", icon: "server", famiglia: "rete" },
+      {
+        entity: "sensor.ap_mansarda_stato",
+        name: "AP della mansarda",
+        icon: "router",
+        famiglia: "rete",
+      },
+    ],
+  },
+};
+
+const quelloCheCe = (page) =>
+  page.evaluate(() => ({
+    telecamere: (window.getCameras?.() || []).map((c) => `${c.name}|${c.entity}`),
+    centrale: window.resolveEntity?.("dm.security_centrale_allarme"),
+    cpu: window.resolveEntity?.("dm.server_cpu"),
+    internet: JSON.parse(window.localStorage.getItem("cd_internet_caduto") || "null"),
+    macchine: JSON.parse(window.localStorage.getItem("cd_macchine") || "null"),
+  }));
+
+test("premere «Salva» sotto ogni voce non perde quello che era gia' configurato", async ({
+  page,
+}, testInfo) => {
+  await apriIlConfig(page, testInfo, GIA_CONFIGURATO);
+  await page.evaluate(() => {
+    window.alert = () => {};
+  });
+  const prima = await quelloCheCe(page);
+  expect(prima.telecamere).toEqual(["Cortile|camera.cortile", "Ingresso|camera.ingresso"]);
+  expect(prima.centrale).toBe("alarm_control_panel.casa");
+  expect(prima.cpu).toBe("sensor.cpu");
+  expect(prima.internet).toMatchObject(GIA_CONFIGURATO.cd_internet_caduto);
+  expect(prima.macchine.righe.map((r) => r.entity)).toEqual([
+    "sensor.nas_stato",
+    "sensor.ap_mansarda_stato",
+  ]);
+
+  const salva = page.locator("#ed-body [data-dm-save-all]");
+  for (const [scheda, vista] of [
+    ["sez4", ""],
+    ["sez4", "telecamere"],
+    ["sez6", ""],
+    ["sez6", "macchine"],
+    ["sez6", "internet"],
+  ]) {
+    await premi(page, voce(scheda, vista));
+    expect(await accese(page)).toEqual([vista ? `${scheda}:${vista}` : scheda]);
+    await expect(salva).toBeVisible();
+    await salva.click();
+    await page.waitForTimeout(700);
+    const dopo = await quelloCheCe(page);
+    const dove = vista ? `${scheda}:${vista}` : scheda;
+    expect(dopo.telecamere, `le telecamere, salvando da ${dove}`).toEqual(prima.telecamere);
+    expect(dopo.centrale, `la centrale, salvando da ${dove}`).toBe(prima.centrale);
+    expect(dopo.cpu, `il sensore del Mini PC, salvando da ${dove}`).toBe(prima.cpu);
+    expect(dopo.internet, `«Se cade internet», salvando da ${dove}`).toMatchObject(
+      GIA_CONFIGURATO.cd_internet_caduto,
+    );
+    expect(dopo.macchine.righe, `le macchine, salvando da ${dove}`).toEqual(prima.macchine.righe);
+  }
+
+  /* E riaprendo il Config da capo c'e' ancora tutto, sotto la sua voce. */
+  await page.locator(".ed-head-close").first().click();
+  await page.evaluate(() => window.apriConfigEntita?.());
+  await premi(page, voce("sez4", "telecamere"));
+  await expect(page.locator("#ed-body")).toContainText("camera.cortile");
+  await premi(page, voce("sez6", "macchine"));
+  await expect(page.locator("#dm-macchine-ed .dm-dich-riga")).toHaveCount(2);
+  await premi(page, voce("sez6", "internet"));
+  await expect(page.locator("#dm-internet-caduto [data-ic-attiva]")).toBeChecked();
 });
