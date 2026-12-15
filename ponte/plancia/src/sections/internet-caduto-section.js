@@ -22,11 +22,13 @@ import {
   NOME_MAX,
   RIPROVA_DOPO_RESA,
   SCELTE,
+  TIPI_DI_DISPOSITIVO,
   buonDispositivo,
   buonModem,
   impostazioniPulite,
   sensoreDellaRete,
   siPuoFare,
+  tipoIndovinato,
 } from "../core/internet-caduto.js";
 import { disegnoDelCatalogo } from "../core/catalogo-disegni.js";
 import { SENZA_TESSERA } from "../core/fuori-dai-widget.js";
@@ -165,25 +167,174 @@ export function adessoInParole(stato, impostazioni, adesso = Date.now()) {
 /* Com'e' messo un dispositivo, adesso: una presa e' accesa, spenta o non
  * risponde; un pulsante non ha uno stato — si preme e basta. */
 function statoDelDispositivo(id, stato) {
-  if (id.startsWith("button."))
-    return { tipo: "muto", disegno: "power", detto: t("Si preme", "Gets pressed") };
-  const disegno = "socket";
-  if (stato === "on") return { tipo: "su", disegno, detto: t("Acceso", "On") };
-  if (stato === "off") return { tipo: "giu", disegno, detto: t("Spento", "Off") };
-  return { tipo: "assente", disegno, detto: t("Non risponde", "Not responding") };
+  if (id.startsWith("button.")) return { tipo: "muto", detto: t("Si preme", "Gets pressed") };
+  if (stato === "on") return { tipo: "su", detto: t("Acceso", "On") };
+  if (stato === "off") return { tipo: "giu", detto: t("Spento", "Off") };
+  return { tipo: "assente", detto: t("Non risponde", "Not responding") };
 }
 
-/* Una tessera per dispositivo: il disegno, il nome che gli ha dato la casa e
- * lo stato scritto. Il modem e' il primo e il piu' grande: e' lui che conta. */
-function rigaDelRiquadro(id, stato, states, nomi, modem = false) {
-  const come = statoDelDispositivo(id, stato);
-  const disegno = disegnoDelCatalogo(modem ? "router" : come.disegno, 26);
-  return `<div class="dm-ic-riga${modem ? " dm-ic-riga-modem" : ""}" data-ic-stato="${come.tipo}" data-ic-entita="${esc(id)}">
-      <span class="dm-ic-riga-ic" aria-hidden="true">${disegno}</span>
-      <span class="dm-ic-riga-testi">${
-        modem ? `<small>${esc(t("Modem principale", "Main modem"))}</small>` : ""
-      }<span class="dm-ic-nome">${esc(nomeDi(id, states, nomi))}</span></span>
-      <i>${esc(come.detto)}</i>
+/* «Crea qualcosa a stella con immagini e tipologia del dispositivo, tipo se è
+ * un modem, uno switch o un AP.» Ogni tipo ha il suo disegno e la sua parola. */
+const DISEGNO_DEL_TIPO = Object.freeze({
+  modem: "modem",
+  router: "router",
+  switch: "network-switch",
+  ap: "access-point",
+  ripetitore: "repeater",
+  nas: "nas",
+});
+
+export function parolaDelTipo(tipo, id = "") {
+  switch (tipo) {
+    case "modem":
+      return t("Modem", "Modem");
+    case "router":
+      return t("Router", "Router");
+    case "switch":
+      return t("Switch di rete", "Network switch");
+    case "ap":
+      return t("Access point", "Access point");
+    case "ripetitore":
+      return t("Ripetitore", "Repeater");
+    case "nas":
+      return t("NAS", "NAS");
+    default:
+      /* Di un dispositivo qualunque si dice almeno com'e' comandato. */
+      return id.startsWith("button.") ? t("Pulsante", "Button") : t("Presa", "Plug");
+  }
+}
+
+/** Il tipo di un dispositivo: quello scelto nel Config, o quello che si legge
+ * nel suo nome. */
+export function tipoDi(id, impostazioni, states = allStates()) {
+  return (
+    impostazioni?.tipi?.[id] ||
+    tipoIndovinato(impostazioni?.nomi?.[id], states?.[id]?.attributes?.friendly_name, id)
+  );
+}
+
+const disegnoDelTipo = (tipo, id, misura) =>
+  disegnoDelCatalogo(
+    DISEGNO_DEL_TIPO[tipo] || (id.startsWith("button.") ? "power" : "socket"),
+    misura,
+  );
+
+/* ── la stella ─────────────────────────────────────────────────────────── */
+
+const giusto = (numero) => Math.round(numero * 100) / 100;
+
+/* Oltre quanti raggi i dispositivi si alternano su due cerchi: a uno solo le
+ * scritte si pesterebbero i piedi. */
+const RAGGI_SU_UN_CERCHIO = 8;
+
+/** Dove sta ognuno, in centesimi del riquadro: il modem al centro, internet
+ * in cima, i dispositivi tutto intorno a distanze uguali. */
+export function postiDellaStella(quanti) {
+  const raggi = quanti + 1;
+  const folla = raggi > RAGGI_SU_UN_CERCHIO;
+  const centro = { x: 50, y: 44 };
+  const posto = (i, vicino) => {
+    const angolo = ((-90 + (360 * i) / raggi) * Math.PI) / 180;
+    const quanto = vicino ? 0.6 : 1;
+    return {
+      x: giusto(centro.x + 37 * quanto * Math.cos(angolo)),
+      y: giusto(centro.y + 36 * quanto * Math.sin(angolo)),
+    };
+  };
+  return {
+    folla,
+    centro,
+    internet: posto(0, false),
+    dispositivi: Array.from({ length: quanti }, (_, i) => posto(i + 1, folla && i % 2 === 1)),
+  };
+}
+
+function nodoDellaStella({
+  classe = "",
+  stato,
+  id = "",
+  tipo = "",
+  disegno,
+  sopra,
+  nome,
+  detto,
+  posto,
+}) {
+  return `<div class="dm-ic-nodo${classe ? ` ${classe}` : ""}" data-ic-stato="${stato}"${
+    id ? ` data-ic-entita="${esc(id)}"` : ""
+  }${tipo ? ` data-ic-tipo="${tipo}"` : ""} style="left:${posto.x}%;top:${posto.y}%">
+      <span class="dm-ic-cerchio" aria-hidden="true">${disegno}</span>
+      <span class="dm-ic-etichetta">${sopra ? `<small>${esc(sopra)}</small>` : ""}<span class="dm-ic-nome">${esc(
+        nome,
+      )}</span>${detto ? `<i>${esc(detto)}</i>` : ""}</span>
+    </div>`;
+}
+
+/* Un raggio: il binario, e sopra la scia che corre solo dove passa la rete. */
+function raggioDellaStella(da, a, stato) {
+  const linea = `x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"`;
+  return `<line class="dm-ic-raggio" data-ic-stato="${stato}" ${linea}/>${
+    stato === "su" ? `<line class="dm-ic-scia" ${linea}/>` : ""
+  }`;
+}
+
+function stellaMarkup(impostazioni, ponte, breve, states) {
+  const statoDi = (id) => clean(states?.[id]?.state);
+  const nomi = impostazioni.nomi;
+  const posti = postiDellaStella(impostazioni.dispositivi.length);
+  /* Il modem lo dice la casa, che lo ha appena comandato; gli altri li dice
+   * Home Assistant. */
+  const modem = statoDelDispositivo(
+    impostazioni.modem,
+    clean(ponte?.modem) || statoDi(impostazioni.modem),
+  );
+  const raggi = [raggioDellaStella(posti.internet, posti.centro, breve.tipo)];
+  const nodi = [
+    nodoDellaStella({
+      classe: "dm-ic-nodo-internet",
+      stato: breve.tipo,
+      disegno: disegnoDelCatalogo("globe", 40),
+      nome: t("Internet", "Internet"),
+      detto: breve.pillola,
+      posto: posti.internet,
+    }),
+  ];
+  impostazioni.dispositivi.forEach((id, i) => {
+    const come = statoDelDispositivo(id, statoDi(id));
+    const tipo = tipoDi(id, impostazioni, states);
+    raggi.push(raggioDellaStella(posti.centro, posti.dispositivi[i], come.tipo));
+    nodi.push(
+      nodoDellaStella({
+        stato: come.tipo,
+        id,
+        tipo,
+        disegno: disegnoDelTipo(tipo, id, 40),
+        sopra: parolaDelTipo(tipo, id),
+        nome: nomeDi(id, states, nomi),
+        detto: come.detto,
+        posto: posti.dispositivi[i],
+      }),
+    );
+  });
+  /* Il modem per ultimo: sta sopra i raggi che partono da lui. */
+  nodi.push(
+    nodoDellaStella({
+      classe: "dm-ic-nodo-modem",
+      stato: modem.tipo,
+      id: impostazioni.modem,
+      tipo: "modem",
+      disegno: disegnoDelCatalogo("modem", 52),
+      sopra: t("Modem", "Modem"),
+      nome: nomeDi(impostazioni.modem, states, nomi),
+      detto: modem.detto,
+      posto: posti.centro,
+    }),
+  );
+  return `<div class="dm-ic-stella" data-ic-folla="${posti.folla}">
+      <svg class="dm-ic-raggi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${raggi.join(
+        "",
+      )}</svg>
+      ${nodi.join("")}
     </div>`;
 }
 
@@ -224,22 +375,6 @@ export function inBreve(stato, impostazioni, assente = false) {
 export function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso = Date.now()) {
   if (!siPuoFare(impostazioni)) return "";
   const states = allStates();
-  const statoDi = (id) => clean(states?.[id]?.state);
-  const nomi = impostazioni.nomi;
-  /* «Mostrami nella sezione lo stato di tutti i dispositivi inseriti»: una
-   * tessera per ognuno, col suo stato, non un elenco di nomi in fila. Il
-   * modem lo dice la casa, che lo ha appena comandato; gli altri li dice
-   * Home Assistant. */
-  const righe = [
-    rigaDelRiquadro(
-      impostazioni.modem,
-      clean(ponte?.modem) || statoDi(impostazioni.modem),
-      states,
-      nomi,
-      true,
-    ),
-    ...impostazioni.dispositivi.map((id) => rigaDelRiquadro(id, statoDi(id), states, nomi)),
-  ];
   const breve = inBreve(ponte, impostazioni, assente);
   /* «Internet c'è» lo dice gia' la testa: sotto resta solo l'ultima volta. */
   const calmo = breve.tipo === "su";
@@ -253,13 +388,14 @@ export function riquadroMarkup(impostazioni, ponte = null, assente = false, ades
     `Dopo ${attesa} min senza internet la casa spegne e riaccende la rete, e riaccende il modem finché non è acceso.`,
     `After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.`,
   );
+  /* «Mostrami nella sezione lo stato di tutti i dispositivi inseriti»: sono
+   * tutti nella stella, ognuno col suo disegno, il suo nome e il suo stato. */
   return `<div class="dm-ic-testa" data-ic-rete="${breve.tipo}">
-      <span class="dm-ic-ic" aria-hidden="true">${disegnoDelCatalogo("globe", 26)}</span>
       <div><small>${esc(t("Rete di casa", "Home network"))}</small><strong>${esc(breve.titolo)}</strong></div>
       ${breve.pillola ? `<b class="dm-ic-pill">${esc(breve.pillola)}</b>` : ""}
     </div>
+    ${stellaMarkup(impostazioni, ponte, breve, states)}
     ${detto ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto)}</p>` : ""}
-    <div class="dm-ic-righe">${righe.join("")}</div>
     <small class="dm-ic-regola">${esc(regola)}</small>`;
 }
 
@@ -343,14 +479,34 @@ function campoDelNome(attributo, valore, etichetta) {
  * entità ›» con «Modifica» ed «Elimina» (`editor-slots-section.js`). Il campo
  * d'entita' sta da solo nella sua riga — e' li' che la plancia mette la
  * pastiglia — e il nome gli sta accanto, nella stessa voce. */
+/* Il tipo decide il disegno nella stella. «Tipo automatico» lo legge dal nome:
+ * «Switch della mansarda» e' uno switch senza doverlo dire. */
+function sceltaDelTipo(attuale = "") {
+  const voci = [
+    ["", t("Tipo automatico", "Automatic type")],
+    ...TIPI_DI_DISPOSITIVO.map((tipo) => [
+      tipo,
+      tipo === "altro" ? t("Altro", "Other") : parolaDelTipo(tipo),
+    ]),
+  ];
+  return `<select class="ed-input dm-ic-tipo-in" data-ic-tipo aria-label="${esc(
+    t("Tipo di dispositivo", "Device type"),
+  )}">${voci
+    .map(
+      ([valore, parola]) =>
+        `<option value="${valore}"${valore === attuale ? " selected" : ""}>${esc(parola)}</option>`,
+    )
+    .join("")}</select>`;
+}
+
 let campiAltri = 0;
-function rigaDelDispositivo(valore = "", nome = "") {
+function rigaDelDispositivo(valore = "", nome = "", tipo = "") {
   const id = `dm-ic-altro-${campiAltri++}`;
-  return `<div class="dm-ic-voce dm-ic-altro" data-ic-altro>${campoDelNome(
+  return `<div class="dm-ic-voce dm-ic-altro" data-ic-altro><div class="dm-ic-voce-testa">${campoDelNome(
     "data-ic-nome",
     nome,
     t("Nome del dispositivo", "Device name"),
-  )}<span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
+  )}${sceltaDelTipo(tipo)}</div><span class="ed-form-row"><input id="${id}" class="ed-input mono" data-ic-dispositivo data-entity-input="true" data-domain="${DOMINI_DEI_DISPOSITIVI.join(
     " ",
   )}" value="${esc(valore)}" placeholder="switch.presa_router" aria-label="${esc(
     t("Dispositivo da riavviare", "Device to restart"),
@@ -418,7 +574,9 @@ export function schedaMarkup(impostazioni) {
       t("Altri dispositivi da riavviare", "Other devices to restart"),
     )}"><span>${esc(t("Altri dispositivi da riavviare", "Other devices to restart"))}</span>
       <div class="dm-ic-altri" data-ic-altri>${impostazioni.dispositivi
-        .map((id) => rigaDelDispositivo(id, impostazioni.nomi[id] || ""))
+        .map((id) =>
+          rigaDelDispositivo(id, impostazioni.nomi[id] || "", impostazioni.tipi[id] || ""),
+        )
         .join("")}</div>
       <button type="button" class="ed-btn-add dm-ic-aggiungi" data-ic-piu>＋ ${esc(
         t("Aggiungi dispositivo", "Add device"),
@@ -514,6 +672,19 @@ function nomiScritti(blocco, modem) {
   return nomi;
 }
 
+/* Il tipo scelto in ogni riga; «Tipo automatico» non si scrive. */
+function tipiScritti(blocco) {
+  const tipi = {};
+  for (const campo of blocco.querySelectorAll("[data-ic-dispositivo]")) {
+    const id = clean(campo.value);
+    const tipo = clean(
+      campo.closest?.("[data-ic-altro]")?.querySelector?.("[data-ic-tipo]")?.value,
+    );
+    if (id && tipo && !tipi[id]) tipi[id] = tipo;
+  }
+  return tipi;
+}
+
 /** Le impostazioni come sono scritte nella scheda, o il primo errore. */
 export function impostazioniDellaScheda(blocco) {
   const modem = clean(blocco.querySelector("[data-ic-modem]")?.value);
@@ -548,6 +719,7 @@ export function impostazioniDellaScheda(blocco) {
       modem,
       dispositivi,
       nomi: nomiScritti(blocco, modem),
+      tipi: tipiScritti(blocco),
       attesa: numero("attesa"),
       spento: numero("spento"),
       prova: numero("prova"),
@@ -701,10 +873,7 @@ function css() {
     ${P} .dm-ic[data-ic-rete="giu"]{--r:#dc2626}
     ${P} .dm-ic::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
       background:linear-gradient(90deg,var(--r),color-mix(in srgb,var(--r) 55%,#38bdf8))}
-    ${P} .dm-ic-testa{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px}
-    ${P} .dm-ic-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;
-      background:color-mix(in srgb,var(--r) 14%,transparent)}
-    ${P} .dm-ic-ic svg{width:26px;height:26px}
+    ${P} .dm-ic-testa{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
     ${P} .dm-ic-testa>div{display:grid;gap:1px;min-width:0}
     ${P} .dm-ic-testa>div>small{font-size:10.5px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-dim,#64748b)}
     ${P} .dm-ic-testa>div>strong{font-family:'Oswald',system-ui,sans-serif;font-size:26px;font-weight:700;line-height:1.1;
@@ -715,37 +884,62 @@ function css() {
     ${P} .dm-ic-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--r)}
     ${P} .dm-ic-adesso{margin:0;padding:9px 12px;border-radius:14px;font-size:12.5px;font-weight:700;line-height:1.45;
       color:var(--text,#0f172a);background:color-mix(in srgb,var(--r) 9%,var(--surface-2,#f8fafc))}
-    ${P} .dm-ic-righe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
-    /* Sul telefono le tessere stanno due per riga e sono strette: il disegno,
-     * sotto il nome, sotto lo stato. Una riga sola non ci starebbe. */
-    ${P} .dm-ic-riga{--c:#94a3b8;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:start;gap:8px;
-      padding:12px;border-radius:16px;min-width:0;border:1px solid var(--card-border,#e2e8f0);background:var(--surface-2,#f8fafc)}
-    ${P} .dm-ic-riga[data-ic-stato="su"]{--c:#16a34a}
-    ${P} .dm-ic-riga[data-ic-stato="giu"]{--c:#dc2626}
-    ${P} .dm-ic-riga[data-ic-stato="assente"]{--c:#d97706}
-    /* Chi non e' acceso si nota da lontano: il bordo prende il suo colore. */
-    ${P} .dm-ic-riga:is([data-ic-stato="giu"],[data-ic-stato="assente"]){border-color:color-mix(in srgb,var(--c) 45%,transparent);
-      background:color-mix(in srgb,var(--c) 6%,var(--surface-2,#f8fafc))}
-    ${P} .dm-ic-riga-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;
-      background:color-mix(in srgb,var(--c) 14%,transparent)}
-    ${P} .dm-ic-riga-ic svg{width:22px;height:22px}
-    /* Lo stato, scritto: il pallino da solo non lo legge chi non distingue i colori. */
-    ${P} .dm-ic-riga i{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
-      font-style:normal;font-size:11px;font-weight:850;white-space:nowrap;
-      color:color-mix(in srgb,var(--c) 78%,var(--text,#0f172a));background:color-mix(in srgb,var(--c) 15%,transparent)}
-    ${P} .dm-ic-riga i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
-    ${P} .dm-ic-riga-testi{display:grid;gap:1px;min-width:0}
-    ${P} .dm-ic-riga-testi small{font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim,#64748b)}
-    ${P} .dm-ic-nome{font-size:14px;font-weight:800;line-height:1.3;color:var(--text,#0f172a);overflow-wrap:anywhere}
-    /* Il modem: tutta la riga, in orizzontale, col nome piu' grande. */
-    ${P} .dm-ic-riga-modem{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
-    ${P} .dm-ic-riga-modem .dm-ic-riga-ic{width:44px;height:44px}
-    ${P} .dm-ic-riga-modem .dm-ic-riga-ic svg{width:26px;height:26px}
-    ${P} .dm-ic-riga-modem .dm-ic-nome{font-size:16px}
-    /* Dove c'e' posto ogni tessera sta su una riga, come il modem. */
-    @media (min-width:720px){
-      ${P} .dm-ic-righe{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
-      ${P} .dm-ic-riga{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
+
+    /* La stella: il modem al centro, internet in cima, i dispositivi intorno.
+     * I posti sono in centesimi del riquadro, uguali per i nodi e per i raggi. */
+    ${P} .dm-ic-stella{--d:58px;position:relative;width:100%;max-width:620px;height:460px;margin:0 auto;min-width:0}
+    ${P} .dm-ic-stella[data-ic-folla="true"]{height:560px}
+    ${P} .dm-ic-raggi{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+    ${P} .dm-ic-raggio,${P} .dm-ic-scia{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
+    ${P} .dm-ic-raggio{--c:#94a3b8;stroke:color-mix(in srgb,var(--c) 34%,transparent);stroke-width:3}
+    ${P} .dm-ic-raggio[data-ic-stato="su"]{--c:#16a34a}
+    ${P} .dm-ic-raggio[data-ic-stato="giu"]{--c:#dc2626;stroke:color-mix(in srgb,var(--c) 60%,transparent);stroke-dasharray:2 7}
+    ${P} .dm-ic-raggio:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706;stroke:color-mix(in srgb,var(--c) 60%,transparent);stroke-dasharray:2 7}
+    /* La scia: puntini che corrono lungo il raggio, solo dove la rete passa. */
+    ${P} .dm-ic-scia{stroke:#16a34a;stroke-width:4;stroke-dasharray:.1 16;animation:dm-ic-corre 1.1s linear infinite}
+    @keyframes dm-ic-corre{from{stroke-dashoffset:0}to{stroke-dashoffset:-16.1}}
+    @media (prefers-reduced-motion:reduce){${P} .dm-ic-scia{animation:none}}
+    ${P} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:112px;
+      transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
+    ${P} .dm-ic-nodo[data-ic-stato="su"]{--c:#16a34a}
+    ${P} .dm-ic-nodo[data-ic-stato="giu"]{--c:#dc2626}
+    ${P} .dm-ic-nodo:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706}
+    ${P} .dm-ic-cerchio{box-sizing:border-box;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%;
+      border:3px solid var(--c);background:#e0f2fe;overflow:hidden;
+      box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 16%,transparent),0 6px 14px rgba(15,23,42,.12)}
+    ${P} .dm-ic-cerchio .dm-appliance-art{display:block;line-height:0}
+    ${P} .dm-ic-cerchio svg{display:block;width:calc(var(--d) * .72);height:calc(var(--d) * .72)}
+    /* Chi e' spento o non risponde perde il colore: si vede prima di leggerlo. */
+    ${P} .dm-ic-nodo:is([data-ic-stato="giu"],[data-ic-stato="assente"]) .dm-ic-cerchio svg{filter:grayscale(1);opacity:.6}
+    ${P} .dm-ic-etichetta{display:grid;justify-items:center;gap:0;max-width:100%;padding:2px 6px 3px;border-radius:10px;
+      background:color-mix(in srgb,var(--card-bg,#fff) 70%,transparent)}
+    ${P} .dm-ic-etichetta small{font-size:9px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;line-height:1.3;color:var(--text-dim,#64748b)}
+    ${P} .dm-ic-nome{font-size:12.5px;font-weight:800;line-height:1.2;color:var(--text,#0f172a);overflow-wrap:anywhere;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    /* Lo stato, scritto: il colore da solo non lo legge chi non lo distingue. */
+    ${P} .dm-ic-etichetta i{font-style:normal;font-size:10.5px;font-weight:850;line-height:1.35;white-space:nowrap;
+      color:color-mix(in srgb,var(--c) 82%,var(--text,#0f172a))}
+    ${P} .dm-ic-nodo-modem{--d:84px;z-index:2;width:132px}
+    ${P} .dm-ic-nodo-modem .dm-ic-nome{font-size:14px}
+    ${P} .dm-ic-nodo-internet{--d:62px}
+    /* Sul computer c'e' posto: cerchi e scritte piu' grandi. */
+    @media (min-width:900px){
+      ${P} .dm-ic-stella{--d:70px;max-width:760px;height:540px}
+      ${P} .dm-ic-stella[data-ic-folla="true"]{height:640px}
+      ${P} .dm-ic-nodo{width:140px}
+      ${P} .dm-ic-nodo-modem{--d:104px;width:160px}
+      ${P} .dm-ic-nodo-internet{--d:76px}
+      ${P} .dm-ic-etichetta small{font-size:10px}
+      ${P} .dm-ic-nome{font-size:14px}
+      ${P} .dm-ic-nodo-modem .dm-ic-nome{font-size:16px}
+      ${P} .dm-ic-etichetta i{font-size:12px}
+    }
+    @media (max-width:520px){
+      ${P} .dm-ic-stella{--d:52px;height:440px}
+      ${P} .dm-ic-stella[data-ic-folla="true"]{height:540px}
+      ${P} .dm-ic-nodo{width:96px}
+      ${P} .dm-ic-nodo-modem{--d:74px;width:116px}
+      ${P} .dm-ic-nodo-internet{--d:56px}
     }
     ${P} .dm-ic-regola{font-size:11.5px;font-weight:650;line-height:1.5;color:var(--text-dim,#64748b)}
     @media (max-width:520px){
@@ -781,6 +975,11 @@ function css() {
     #ed-body .dm-ic-voce{display:grid;gap:6px;min-width:0;padding:8px;border-radius:16px;
       background:color-mix(in srgb,var(--primary-color,#0ea5e9) 6%,transparent)}
     #ed-body .dm-ic-voce .dm-ic-nome-in{min-width:0;min-height:44px;font-weight:700}
+    /* Il nome e, accanto, il tipo: sul telefono uno sotto l'altro. */
+    #ed-body .dm-ic-voce-testa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px;min-width:0}
+    #ed-body .dm-ic-voce select.ed-input{-webkit-appearance:none;appearance:none;min-width:0;min-height:44px;padding-right:34px;
+      background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 13px center}
     #ed-body .dm-ic-campo .ed-form-row{display:flex;gap:6px;min-width:0}
     #ed-body .dm-ic-campo .ed-form-row > :first-child{flex:1 1 auto;min-width:0}
     #ed-body .dm-ic-altri{display:grid;gap:8px;min-width:0}

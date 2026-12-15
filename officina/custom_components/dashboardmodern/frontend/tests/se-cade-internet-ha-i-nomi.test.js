@@ -1,20 +1,29 @@
 /* «Devi mettere i nomi non entità e voglio qualcosa di più bello.»
+ * «Crea qualcosa a stella con immagini e tipologia del dispositivo, tipo se è
+ * un modem, uno switch o un AP.»
  *
  * Nella pagina Mini PC il riquadro «Se cade internet» mostrava, per ogni
- * dispositivo, il tipo («Presa») e il nome che l'entità ha in Home Assistant.
- * Adesso ognuno ha il nome che gli dà chi abita la casa, scritto nel Config
- * accanto all'entità, e il riquadro ha una testa che dice come sta la rete.
+ * dispositivo, «Presa» e il nome che l'entità ha in Home Assistant. Adesso è
+ * una stella: il modem al centro, internet in cima, i dispositivi intorno,
+ * ognuno col nome che gli dà chi abita la casa e col disegno del suo tipo.
  * Nel browser lo prova `e2e/se-cade-internet.spec.js`.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { NOME_MAX, impostazioniPulite } from "../src/core/internet-caduto.js";
+import {
+  NOME_MAX,
+  TIPI_DI_DISPOSITIVO,
+  impostazioniPulite,
+  tipoIndovinato,
+} from "../src/core/internet-caduto.js";
 import {
   impostazioniDellaScheda,
   inBreve,
+  postiDellaStella,
   riquadroMarkup,
   schedaMarkup,
+  tipoDi,
 } from "../src/sections/internet-caduto-section.js";
 
 const CASA = {
@@ -41,7 +50,7 @@ test("i nomi si tengono solo per quello che c'è, corti e puliti", () => {
   assert.deepEqual(impostazioniPulite({ ...CASA, nomi: ["a"] }).nomi, {});
 });
 
-test("il riquadro mostra il nome scritto, non il tipo dell'entità", () => {
+test("il riquadro mostra il nome scritto, col disegno del tipo", () => {
   const markup = riquadroMarkup(
     impostazioniPulite({
       ...CASA,
@@ -50,20 +59,77 @@ test("il riquadro mostra il nome scritto, non il tipo dell'entità", () => {
     { internet: true, fase: "calma", giri: 0, modem: "on" },
   );
   const nomi = [...markup.matchAll(/<span class="dm-ic-nome">([^<]*)<\/span>/g)].map((m) => m[1]);
-  /* il terzo non ha un nome scritto e qui Home Assistant non c'è: resta l'id */
-  assert.deepEqual(nomi, ["Modem fibra", "Router &lt;di sopra&gt;", "button.nas_riavvia"]);
-  assert.doesNotMatch(markup, />Presa<|>Plug<|>Pulsante<|>Button</);
-  /* il modem è la prima tessera e lo dice */
-  assert.match(markup, /class="dm-ic-riga dm-ic-riga-modem" data-ic-stato="su"/);
-  assert.equal([...markup.matchAll(/class="dm-ic-riga"/g)].length, 2);
-  /* ogni tessera ha il suo disegno: il modem, la presa, il pulsante */
+  /* internet, i dispositivi, e il modem per ultimo: sta sopra i suoi raggi.
+   * Il NAS non ha un nome scritto e qui Home Assistant non c'è: resta l'id. */
+  assert.deepEqual(nomi, [
+    "Internet",
+    "Router &lt;di sopra&gt;",
+    "button.nas_riavvia",
+    "Modem fibra",
+  ]);
+  /* ognuno ha il disegno del suo tipo, letto nel nome */
   const disegni = [
-    ...markup.matchAll(/class="dm-ic-riga-ic"[^>]*><span[^>]*data-dm-art="([a-z]+)"/g),
-  ];
-  assert.deepEqual(
-    disegni.map((m) => m[1]),
-    ["router", "socket", "power"],
-  );
+    ...markup.matchAll(/class="dm-ic-cerchio"[^>]*><span[^>]*data-dm-art="([a-z-]+)"/g),
+  ].map((m) => m[1]);
+  assert.deepEqual(disegni, ["globe", "router", "nas", "modem"]);
+  assert.match(markup, /class="dm-ic-nodo dm-ic-nodo-modem" data-ic-stato="su"/);
+  /* un raggio per internet e uno per dispositivo; la scia corre solo dove
+   * la rete passa: qui internet c'è, la presa non risponde (Home Assistant
+   * non c'è) e il pulsante non ha uno stato */
+  assert.equal([...markup.matchAll(/<line class="dm-ic-raggio"/g)].length, 3);
+  assert.equal([...markup.matchAll(/<line class="dm-ic-scia"/g)].length, 1);
+});
+
+test("il tipo si legge nel nome, e chi vuole lo sceglie", () => {
+  assert.equal(tipoIndovinato("", "Switch della mansarda", "switch.presa_mansarda"), "switch");
+  /* il dominio `switch.` non fa di una presa uno switch di rete */
+  assert.equal(tipoIndovinato("", "", "switch.presa_lavatrice"), "altro");
+  assert.equal(tipoIndovinato("AP sala"), "ap");
+  assert.equal(tipoIndovinato("Cappa"), "altro");
+  assert.equal(tipoIndovinato("", "Access Point giardino"), "ap");
+  assert.equal(tipoIndovinato("", "", "button.router_riavvia"), "router");
+  assert.equal(tipoIndovinato("", "Presa NAS"), "nas");
+  assert.equal(tipoIndovinato("", "", "switch.presa_ripetitore"), "ripetitore");
+  /* il nome scritto dalla casa conta più di quello dell'entità */
+  assert.equal(tipoIndovinato("Router", "Presa modem vecchio"), "router");
+  for (const tipo of TIPI_DI_DISPOSITIVO) assert.match(tipo, /^[a-z]+$/);
+
+  const pulite = impostazioniPulite({
+    ...CASA,
+    tipi: { "switch.presa_router": "ap", "button.nas_riavvia": "boh", "switch.tolta": "nas" },
+  });
+  assert.deepEqual(pulite.tipi, { "switch.presa_router": "ap" });
+  assert.deepEqual(impostazioniPulite(CASA).tipi, {});
+  /* scelto a mano vince; altrimenti si indovina */
+  assert.equal(tipoDi("switch.presa_router", pulite, {}), "ap");
+  assert.equal(tipoDi("button.nas_riavvia", pulite, {}), "nas");
+  const markup = riquadroMarkup(pulite, { internet: true, fase: "calma", modem: "on" });
+  assert.match(markup, /data-ic-entita="switch\.presa_router" data-ic-tipo="ap"/);
+  assert.match(markup, /data-dm-art="access-point"/);
+});
+
+test("è una stella: il modem al centro, internet in cima, gli altri intorno", () => {
+  for (const quanti of [0, 1, 4, 7, 12]) {
+    const posti = postiDellaStella(quanti);
+    assert.equal(posti.dispositivi.length, quanti);
+    assert.equal(posti.internet.x, 50);
+    assert.ok(posti.internet.y < posti.centro.y);
+    const tutti = [posti.internet, ...posti.dispositivi];
+    for (const p of tutti) {
+      assert.ok(p.x >= 10 && p.x <= 90, `x ${p.x} con ${quanti}`);
+      assert.ok(p.y >= 5 && p.y <= 82, `y ${p.y} con ${quanti}`);
+    }
+    /* nessuno sta sopra un altro */
+    for (let i = 0; i < tutti.length; i += 1)
+      for (let j = i + 1; j < tutti.length; j += 1)
+        assert.ok(
+          Math.hypot(tutti[i].x - tutti[j].x, tutti[i].y - tutti[j].y) > 12,
+          `${i} e ${j} con ${quanti}`,
+        );
+  }
+  /* fino a sette dispositivi stanno su un cerchio solo; oltre, su due */
+  assert.equal(postiDellaStella(7).folla, false);
+  assert.equal(postiDellaStella(8).folla, true);
 });
 
 test("la testa dice come sta la rete", () => {
@@ -81,6 +147,7 @@ test("la testa dice come sta la rete", () => {
 
   const su = riquadroMarkup(imp, { internet: true, fase: "calma", giri: 0, modem: "on" });
   assert.match(su, /<div class="dm-ic-testa" data-ic-rete="su">/);
+  assert.match(su, /class="dm-ic-nodo dm-ic-nodo-internet" data-ic-stato="su"/);
   assert.match(su, /<b class="dm-ic-pill">Online<\/b>/);
   /* «Internet c'è» lo dice la testa: non si ripete sotto */
   assert.doesNotMatch(su, /dm-ic-adesso/);
@@ -92,6 +159,9 @@ test("la testa dice come sta la rete", () => {
     giuDa: Date.now() - 60_000,
   });
   assert.match(giu, /data-ic-rete="giu"/);
+  assert.match(giu, /class="dm-ic-nodo dm-ic-nodo-internet" data-ic-stato="giu"/);
+  /* senza internet la scia non corre verso il modem */
+  assert.match(giu, /<line class="dm-ic-raggio" data-ic-stato="giu"/);
   assert.match(giu, /dm-ic-adesso/);
 });
 
@@ -108,6 +178,18 @@ test("nel Config ogni entità ha accanto il nome da mostrare", () => {
   assert.equal(nomi.length, 2);
   assert.match(nomi[0], /value="Router &quot;grande&quot;"/);
   assert.match(nomi[1], /value=""/);
+  /* e il tipo, che decide il disegno: di serie lo si legge dal nome */
+  const tipi = [...markup.matchAll(/<select[^>]*data-ic-tipo[^>]*>(.*?)<\/select>/gs)].map(
+    (m) => m[1],
+  );
+  assert.equal(tipi.length, 2);
+  assert.match(tipi[0], /<option value="" selected>/);
+  for (const tipo of TIPI_DI_DISPOSITIVO)
+    assert.match(tipi[0], new RegExp(`<option value="${tipo}">`));
+  const scelto = schedaMarkup(
+    impostazioniPulite({ ...CASA, tipi: { "button.nas_riavvia": "nas" } }),
+  );
+  assert.match(scelto, /<option value="nas" selected>/);
   /* il modem non sta più in una <label>: dentro ci sono due caselle */
   assert.doesNotMatch(
     markup,
@@ -126,9 +208,11 @@ function blocco({ nomeDelModem = "", righe = [] } = {}) {
     "[data-ic-prova]": { value: "5" },
     "[data-ic-tentativi]": { value: "3" },
   };
-  const campi = righe.map(([value, nome]) => ({
+  const campi = righe.map(([value, nome, tipo = ""]) => ({
     value,
-    closest: () => ({ querySelector: () => ({ value: nome }) }),
+    closest: () => ({
+      querySelector: (q) => ({ value: q === "[data-ic-tipo]" ? tipo : nome }),
+    }),
   }));
   return {
     querySelector: (q) => uno[q] || null,
@@ -136,13 +220,13 @@ function blocco({ nomeDelModem = "", righe = [] } = {}) {
   };
 }
 
-test("si salvano i nomi scritti accanto alle entità", () => {
+test("si salvano i nomi e i tipi scritti accanto alle entità", () => {
   const { impostazioni, errore } = impostazioniDellaScheda(
     blocco({
       nomeDelModem: " Modem fibra ",
       righe: [
-        ["switch.presa_router", "Router"],
-        ["button.nas_riavvia", ""],
+        ["switch.presa_router", "Router", "ap"],
+        ["button.nas_riavvia", "", ""],
         ["", "Riga vuota"],
       ],
     }),
@@ -153,4 +237,6 @@ test("si salvano i nomi scritti accanto alle entità", () => {
     "switch.presa_modem": "Modem fibra",
     "switch.presa_router": "Router",
   });
+  /* «Tipo automatico» non si scrive */
+  assert.deepEqual(impostazioni.tipi, { "switch.presa_router": "ap" });
 });

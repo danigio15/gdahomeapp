@@ -19,7 +19,7 @@ import {
   readJson,
   root,
   senzaCadere
-} from "./chunk-IATBESQZ.js";
+} from "./chunk-JWLDS76N.js";
 import {
   immaginePulita
 } from "./chunk-WXPJNU7Q.js";
@@ -1851,7 +1851,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.10", "dashboardVersion": "2.0.10", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-15T05:49:44+00:00", "commit": "1e6ba8d328a29f8a8e615223b1daf88760a0132c", "assetHash": "d2057330bec8debe" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.10", "dashboardVersion": "2.0.10", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-15T06:21:16+00:00", "commit": "05a259ecc34460f50e3d40cf06b00d7157d2898e", "assetHash": "2872e86659e1b20b" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();

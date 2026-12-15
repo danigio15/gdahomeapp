@@ -192,6 +192,20 @@ const CORPI = Object.freeze({
 
   /* ── e le due che restavano fuori ───────────────────────────────────── */
 
+  /* La rete di casa, per la stella di «Se cade internet»: ognuno si riconosce
+   * dalla forma, non dalla scritta. Il modem ha il filo della linea che entra,
+   * lo switch le porte in fila, l'access point e' il disco al soffitto, il
+   * ripetitore sta nella presa con le antenne, il NAS ha i dischi. */
+  modem: `${PANNELLO}<rect ${ACCENTO} x="39" y="12" width="18" height="13" rx="4"/><path ${TRATTO} d="M48 25v15"/><rect ${SCOCCA} x="14" y="40" width="68" height="32" rx="10"/><circle ${VERDE} cx="27" cy="56" r="3.4"/><circle ${VERDE} cx="38" cy="56" r="3.4"/><circle ${ACCENTO} cx="49" cy="56" r="3.4"/><path ${TRATTO_CHIARO} d="M60 56h12"/><path ${TRATTO} d="M26 72v8M70 72v8"/>`,
+
+  "network-switch": `${PANNELLO}<rect ${SCOCCA} x="8" y="30" width="80" height="34" rx="9"/><rect ${FRONTALE} x="15" y="45" width="10" height="11" rx="2.5"/><rect ${FRONTALE} x="29" y="45" width="10" height="11" rx="2.5"/><rect ${FRONTALE} x="43" y="45" width="10" height="11" rx="2.5"/><rect ${FRONTALE} x="57" y="45" width="10" height="11" rx="2.5"/><rect ${FRONTALE} x="71" y="45" width="10" height="11" rx="2.5"/><circle ${VERDE} cx="20" cy="38" r="2.4"/><circle ${VERDE} cx="34" cy="38" r="2.4"/><circle ${ACCENTO} cx="48" cy="38" r="2.4"/><circle ${VERDE} cx="62" cy="38" r="2.4"/><path ${TRATTO_ACCENTO} d="M20 64v10c0 5 4 8 9 8h10M76 64v14"/>`,
+
+  "access-point": `${PANNELLO}<circle ${SCOCCA} cx="48" cy="58" r="26"/><circle ${FRONTALE} cx="48" cy="58" r="15"/><circle ${VERDE} cx="48" cy="58" r="5"/><path ${TRATTO_ACCENTO} d="M33 25c9-8 21-8 30 0M24 16c14-12 34-12 48 0"/>`,
+
+  repeater: `${PANNELLO}<path ${TRATTO} d="M37 38V18M59 38V18"/><rect ${SCOCCA} x="27" y="36" width="42" height="40" rx="10"/><circle ${VERDE} cx="48" cy="50" r="4"/><path ${TRATTO_CHIARO} d="M38 63h20"/><rect ${SCOCCA} x="38" y="76" width="5" height="10" rx="2"/><rect ${SCOCCA} x="53" y="76" width="5" height="10" rx="2"/><path ${TRATTO_ACCENTO} d="M43 24c3-3 7-3 10 0M70 30c5 5 5 13 0 18M26 30c-5 5-5 13 0 18"/>`,
+
+  nas: `${PANNELLO}<rect ${SCOCCA} x="20" y="12" width="56" height="72" rx="11"/><rect ${FRONTALE} x="28" y="20" width="40" height="17" rx="4"/><rect ${FRONTALE} x="28" y="42" width="40" height="17" rx="4"/><path ${TRATTO} d="M35 28.5h14M35 50.5h14"/><circle ${VERDE} cx="34" cy="71" r="3.4"/><circle ${ACCENTO} cx="45" cy="71" r="3.4"/><path ${TRATTO_CHIARO} d="M56 71h8"/>`,
+
   socket: `${PANNELLO}<rect ${SCOCCA} x="18" y="18" width="60" height="60" rx="16"/><circle ${FRONTALE} cx="48" cy="48" r="21"/><circle ${SCOCCA} cx="39" cy="44" r="4"/><circle ${SCOCCA} cx="57" cy="44" r="4"/><rect ${SCOCCA} x="44" y="56" width="8" height="6" rx="3"/>`,
 
   fireplace: `${PANNELLO}<rect ${SCOCCA} x="16" y="16" width="64" height="68" rx="10"/><rect ${FRONTALE} x="24" y="24" width="48" height="40" rx="7"/><path ${CALDO} d="M48 32c5 6 6 11 4 15 4-1 6-5 6-9 5 6 6 13 2 19H38c-4-9-2-19 10-25Z"/><path ${TRATTO_CHIARO} d="M30 74h36"/>`,

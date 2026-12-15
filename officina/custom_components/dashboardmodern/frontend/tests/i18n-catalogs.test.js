@@ -216,6 +216,12 @@ const SHARED_ACROSS_LANGUAGES = new Set([
   /* «Se cade internet»: il modem si chiama cosi' in tedesco, francese,
    * olandese, polacco, portoghese e turco. */
   "Modem",
+  /* La stella della rete di casa: «NAS» e' una sigla, «Router» si dice cosi'
+   * in tedesco, spagnolo, olandese, polacco, portoghese e turco, «Repeater»
+   * in tedesco e olandese. */
+  "NAS",
+  "Router",
+  "Repeater",
   /* Il gruppo di continuita' (#390): «perche' non rinominare il widget
    * "Continuita'" in "UPS"?». Nessuno cerca «Continuita'», e la sigla e' la
    * stessa dappertutto — e' l'unico nome che non ha bisogno di traduzione. */
