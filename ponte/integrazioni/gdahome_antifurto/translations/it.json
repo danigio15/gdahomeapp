@@ -24,6 +24,22 @@
           "codice": "Un codice utente della centrale: quello che scrivi sul tastierino. Serve per collegarsi e per inserire e disinserire."
         }
       },
+      "comelit": {
+        "title": "Collega la centrale Comelit VEDO",
+        "description": "Per le centrali Comelit VEDO che hanno la pagina web in rete di casa, senza cloud. Il collegamento non è cifrato: non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "codice": "PIN dell'allarme",
+          "pin_hub": "PIN dell'hub Comelit (solo se serve)"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della centrale VEDO, per esempio 192.0.2.50; oppure quello dell'hub Comelit, se l'allarme si raggiunge da lì. Meglio riservarlo nel router.",
+          "port": "Di solito 80.",
+          "codice": "Il PIN con cui entri nella pagina web della centrale. Serve per collegarsi e per inserire e disinserire.",
+          "pin_hub": "Lascialo vuoto se l'indirizzo è quello della centrale. Scrivilo solo se l'indirizzo è quello dell'hub Comelit: è il PIN dell'hub, che può essere diverso da quello dell'allarme."
+        }
+      },
       "reauth_confirm": {
         "title": "La centrale non accetta più le credenziali",
         "description": "«{nome}» ha rifiutato le credenziali. Scrivile di nuovo.",
@@ -119,7 +135,8 @@
   "selector": {
     "marca": {
       "options": {
-        "elmax": "Elmax (in rete di casa, in prova)"
+        "elmax": "Elmax (in rete di casa, in prova)",
+        "comelit": "Comelit VEDO (in rete di casa, in prova)"
       }
     },
     "modo": {

@@ -24,6 +24,22 @@
           "codice": "A user code of the panel: the one you type on the keypad. It is used to connect and to arm and disarm."
         }
       },
+      "comelit": {
+        "title": "Connect the Comelit VEDO panel",
+        "description": "For Comelit VEDO panels that have the web page on your home network, without the cloud. The connection is not encrypted: never open the panel's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "codice": "Alarm PIN",
+          "pin_hub": "Comelit hub PIN (only if needed)"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the VEDO panel, for example 192.0.2.50; or of the Comelit hub, if the alarm is reached through it. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "codice": "The PIN you use to log in to the panel's web page. It is used to connect and to arm and disarm.",
+          "pin_hub": "Leave it empty if the address is the panel's. Fill it in only if the address is the Comelit hub's: it is the hub's PIN, which may differ from the alarm's."
+        }
+      },
       "reauth_confirm": {
         "title": "The panel no longer accepts the credentials",
         "description": "“{nome}” rejected the credentials. Enter them again.",
@@ -119,7 +135,8 @@
   "selector": {
     "marca": {
       "options": {
-        "elmax": "Elmax (local network, being tested)"
+        "elmax": "Elmax (local network, being tested)",
+        "comelit": "Comelit VEDO (local network, being tested)"
       }
     },
     "modo": {

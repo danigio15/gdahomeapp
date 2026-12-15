@@ -39,15 +39,16 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   escludendole» sta nell'integrazione Tecnoalarm nuova (0.3.0), che Home
   Assistant carica al riavvio.
 - **Centrali antifurto di altre marche: un'integrazione nostra.** Nel Config,
-  sotto «Centrale antifurto», accanto alla Tecnoalarm c'è «Aggiungi centrale
-  di un'altra marca»: l'add-on mette in Home Assistant la sua integrazione
+  sotto «Centrale antifurto», accanto alla Tecnoalarm c'è «Aggiungi centrale di
+  un'altra marca»: l'add-on mette in Home Assistant la sua integrazione
   «GdAHome Antifurto», si riavvia una volta, e la procedura guidata chiede la
   marca e i dati della centrale. Da lì la centrale entra nella Sicurezza come
-  la Tecnoalarm: stato, Fuori/Casa/Notte, zone e ingressi, e il motivo quando
-  dice di no. La prima marca è **Elmax** (centrali con la scheda video IP, in
-  rete di casa, senza cloud). È **in prova**: è scritta sul protocollo
-  pubblico e provata contro una centrale finta, non ancora su una vera — chi
-  ce l'ha ci dica come va. Chi non preme quel tasto non ha niente di nuovo in
+  la Tecnoalarm: stato, Fuori/Casa/Notte dove la centrale li ha, zone e
+  ingressi, e il motivo quando dice di no. Le marche: **Elmax** (centrali con
+  la scheda video IP, in rete di casa); **Comelit VEDO** (la pagina web della
+  centrale, in rete di casa). Sono tutte **in prova**: scritte sui protocolli
+  pubblici e provate contro centrali finte, non ancora su centrali vere — chi
+  ne ha una ci dica come va. Chi non preme quel tasto non ha niente di nuovo in
   Home Assistant.
 - **La procedura guidata sta al centro, e la tastiera non copre più i campi.**
   Il foglio dove si collega una centrale (Tecnoalarm o di un'altra marca) e

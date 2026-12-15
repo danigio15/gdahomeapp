@@ -8,6 +8,13 @@ nome, e la voce nell'elenco delle marche).
 from __future__ import annotations
 
 from ..modello import Marca
+from .comelit import Comelit
 from .elmax import Elmax
 
-MARCHE: dict[str, type[Marca]] = {marca.CHIAVE: marca for marca in (Elmax,)}
+MARCHE: dict[str, type[Marca]] = {
+    marca.CHIAVE: marca
+    for marca in (
+        Elmax,
+        Comelit,
+    )
+}
