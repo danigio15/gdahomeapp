@@ -76,8 +76,8 @@ test("il riquadro mostra il nome scritto, col disegno del tipo", () => {
   /* un raggio per internet e uno per dispositivo; la scia corre solo dove
    * la rete passa: qui internet c'è, la presa non risponde (Home Assistant
    * non c'è) e il pulsante non ha uno stato */
-  assert.equal([...markup.matchAll(/<path class="dm-ic-raggio"/g)].length, 3);
-  assert.equal([...markup.matchAll(/<path class="dm-ic-scia"/g)].length, 1);
+  assert.equal([...markup.matchAll(/<line class="dm-ic-raggio"/g)].length, 3);
+  assert.equal([...markup.matchAll(/<line class="dm-ic-scia"/g)].length, 1);
 });
 
 test("il tipo si legge nel nome, e chi vuole lo sceglie", () => {
@@ -161,7 +161,7 @@ test("la testa dice come sta la rete", () => {
   assert.match(giu, /data-ic-rete="giu"/);
   assert.match(giu, /class="dm-ic-nodo dm-ic-nodo-internet" data-ic-stato="giu"/);
   /* senza internet la scia non corre verso il modem */
-  assert.match(giu, /<path class="dm-ic-raggio" data-ic-stato="giu"/);
+  assert.match(giu, /<line class="dm-ic-raggio" data-ic-stato="giu"/);
   assert.match(giu, /dm-ic-adesso/);
 });
 

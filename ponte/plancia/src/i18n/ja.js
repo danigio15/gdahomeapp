@@ -8937,10 +8937,4 @@ export default Object.freeze({
   "Restart in progress": "再起動中",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "前回 ${quando}: ネットワークを手動で再起動、${giri}の後もインターネットは戻りませんでした。",
   "Last time ${quando}: network restarted by hand, modem back on.": "前回 ${quando}: ネットワークを手動で再起動、モデムは再びオンになりました。",
-  "${n} up": "稼働中 ${n}",
-  "${n} not responding": "応答なし ${n}",
-  "${n} off or offline": "オフまたはオフライン ${n}",
-  "1 up": "稼働中 1",
-  "1 not responding": "応答なし 1",
-  "1 off or offline": "オフまたはオフライン 1",
 });

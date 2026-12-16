@@ -660,10 +660,7 @@ test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso"
       fondo: getComputedStyle(n).backgroundColor,
       corre: getComputedStyle(n, "::after").animationName,
     }));
-  /* Verde: quello della plancia, o quello piu' acceso dello schermo scuro. */
-  expect(verde.fondo).toMatch(
-    /22, 163, 74|srgb 0\.08\d* 0\.63\d* 0\.29|34, 197, 94|srgb 0\.13\d* 0\.77\d* 0\.36/,
-  );
+  expect(verde.fondo).toMatch(/22, 163, 74|srgb 0\.08\d* 0\.63\d* 0\.29/);
   expect(verde.corre).toBe("dm-ic-sale");
   await nessunoSiCopre(riquadro);
   /* Ogni stanga arriva al suo tronco: un capo sul tronco, l'altro verso il nodo. */
