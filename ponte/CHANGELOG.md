@@ -40,7 +40,8 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   nell'angolo, il tipo, il nome, l'indirizzo e lo stato scritto col suo
   pallino. Le schede sono tutte della stessa misura e il modem ha la più
   grande, con un alone del colore della rete che respira intorno. Sul
-  computer la scheda è distesa, sul telefono è in piedi. Sotto, una carta a
+  computer la scheda è distesa, sul telefono è in piedi, e le linee delle
+  diramazioni stanno dalla parte di dentro, lontane dal bordo. Sotto, una carta a
   puntini che sfuma verso i bordi. Le linee sono curve morbide, verdi e
   piene dove la rete passa, con un lampo di luce che corre dal modem al
   dispositivo, e tratteggiate dove no. In cima, il riepilogo: quanti sono attivi, quanti

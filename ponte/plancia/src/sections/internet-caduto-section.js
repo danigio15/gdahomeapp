@@ -522,13 +522,18 @@ function staffaDellaStella(staffa, statoDi) {
   const passa = stati.includes("su") ? "su" : "muto";
   /* I puntini sul tronco salgono se lo switch sta sotto le sue diramazioni. */
   const sale = staffa.da.y > (staffa.y1 + staffa.y2) / 2 ? "1" : "0";
+  /* «Le linee sono ai margini del telefono, non mi piace»: sul telefono il
+   * tronco sta dalla parte di dentro, nello spazio tra la colonna e il
+   * centro, accanto alla scheda piu' interna della staffa. */
+  const xx = [staffa.da.x, ...staffa.a.map((nodo) => nodo.x)];
+  const dentro = staffa.lato > 0 ? Math.min(...xx) : Math.max(...xx);
   const stanga = (nodo, stato, verso) =>
     `<i class="dm-ic-stanga" data-ic-lato="${staffa.lato}" data-ic-stato="${stato}"${
       verso ? ` data-ic-verso="${verso}"` : ""
-    } style="--xn:${nodo.x};--dx:${giusto((staffa.x - nodo.x) * staffa.lato)};--l:${staffa.corsia};top:${
-      nodo.y
-    }%"></i>`;
-  return `<i class="dm-ic-tronco" data-ic-stato="${passa}" data-ic-sale="${sale}" style="--x:${staffa.x};--s:${
+    } style="--xn:${nodo.x};--dx:${giusto((staffa.x - nodo.x) * staffa.lato)};--di:${giusto(
+      (nodo.x - dentro) * staffa.lato,
+    )};--l:${staffa.corsia};top:${nodo.y}%"></i>`;
+  return `<i class="dm-ic-tronco" data-ic-stato="${passa}" data-ic-sale="${sale}" style="--x:${staffa.x};--xi:${dentro};--s:${
     staffa.lato
   };--l:${staffa.corsia};top:${staffa.y1}%;height:${giusto(staffa.y2 - staffa.y1)}%"></i>${stanga(
     staffa.da,
@@ -1806,7 +1811,8 @@ function css() {
       ${P} .dm-ic-schermo .dm-ic-nodo-internet{--d:50px;width:180px}
     }
     @media (max-width:520px){
-      ${P} .dm-ic-schermo{margin:0 -8px;padding:34px 0 8px;--sg:10px}
+      ${P} .dm-ic-schermo{margin:0 -8px;padding:34px 0 8px;--sg:8px}
+      ${P} .dm-ic-schermo .dm-ic-stella{--w:92px}
       ${P} .dm-ic-schermo .dm-ic-nodo{--d:34px;gap:3px;padding:8px 4px 7px}
       ${P} .dm-ic-schermo .dm-ic-nodo-modem{--d:42px}
       ${P} .dm-ic-schermo .dm-ic-nodo-internet{--d:36px}
@@ -1853,6 +1859,15 @@ function css() {
       ${P} .dm-ic-schermo .dm-ic-etichetta{column-gap:6px;row-gap:2px}
       ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete){font-size:9.5px;padding:0;gap:3px}
       ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete)::before{width:6px;height:6px;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 18%,transparent)}
+      /* Le staffe dalla parte di dentro: lontane dal bordo del telefono. */
+      ${P} .dm-ic-schermo .dm-ic-tronco{left:calc(var(--xi) * 1% - var(--s) * (var(--w) / 2 + var(--sg) + var(--l) * 7px) - 1.75px)}
+      ${P} .dm-ic-schermo .dm-ic-stanga{width:calc(var(--di) * 1% + var(--sg) + var(--l) * 7px + 1.75px)}
+      ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-lato="1"]{left:auto;right:calc((100 - var(--xn)) * 1% + var(--w) / 2)}
+      ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-lato="-1"]{right:auto;left:calc(var(--xn) * 1% + var(--w) / 2)}
+      ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="1"]::after{animation-direction:reverse}
+      ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="-1"]::after{animation-direction:normal}
+      ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"][data-ic-lato="1"]::after{animation-direction:normal}
+      ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"][data-ic-lato="-1"]::after{animation-direction:reverse}
     }
     @media (prefers-reduced-motion:reduce){${P} .dm-ic-schermo .dm-ic-alone::before,${P} .dm-ic-schermo .dm-ic-alone::after{animation:none}}
     ${P} .dm-ic-piede{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
