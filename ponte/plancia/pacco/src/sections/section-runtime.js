@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-PUYSW4CI.js";
+} from "../../chunk-ZMAVOQA5.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-IMP3EDIH.js";
+} from "../../chunk-NNJZ2EYC.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-MJ3LYPGT.js";
+} from "../../chunk-OXMF5LEU.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-J2EJUPLI.js";
+} from "../../chunk-S37CUFWH.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,7 +811,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-Q3TZTPA7.js";
+} from "../../chunk-K23IWUSQ.js";
 import {
   pivotKey
 } from "../../chunk-RRJGH5UK.js";
@@ -11773,7 +11773,7 @@ function scegliIlFiltroDelleZone(filtro) {
   filtroDelleZone = nuovo;
   return cambiato2;
 }
-function riquadroDelleZone(zone, ingressi, labels, { nome = "", filtro = filtroDelleZone, states = {}, adesso: adesso3 = Date.now(), inserita = true } = {}) {
+function riquadroDelleZone(zone, ingressi, labels, { nome = "", nomeScelto: nomeScelto2 = "", filtro = filtroDelleZone, states = {}, adesso: adesso3 = Date.now(), inserita = true } = {}) {
   const conto = contoDellaPresenza(zone);
   const varchi = contoDeiVarchi(ingressi);
   const movimento = inserita ? 0 : zone.filter((riga3) => riga3.stato === "attivo").length;
@@ -11784,7 +11784,7 @@ function riquadroDelleZone(zone, ingressi, labels, { nome = "", filtro = filtroD
   const esclusi = ingressi.filter((riga3) => riga3.escluso === "escluso").length;
   const totale = zone.length + ingressi.length;
   const prefisso = prefissoComune([...zone, ...ingressi].map((riga3) => riga3.name));
-  const chi = prefisso || clean(nome);
+  const chi = clean(nomeScelto2) || prefisso || clean(nome);
   const perLeTessere = { prefisso, states, adesso: adesso3, inserita };
   const come = daGuardare ? "allarme" : movimento ? "movimento" : aPosto ? muti ? "attenzione" : "quiete" : "muta";
   const giudizio = daGuardare ? t("{n} da guardare", "{n} to check").replace("{n}", String(daGuardare)) : movimento ? t("{n} in movimento", "{n} with motion").replace("{n}", String(movimento)) : !aPosto ? t("Nessuno risponde", "Nothing is answering") : t("Tutto tranquillo", "All quiet");
@@ -11870,6 +11870,7 @@ function syncZone(shell, labels) {
   const adesso3 = Date.now();
   const markup7 = riquadroDelleZone(zone, ingressi, labels, {
     nome: comune || clean(centrale.nome),
+    nomeScelto: clean(centrale.nome),
     states,
     adesso: adesso3,
     inserita
