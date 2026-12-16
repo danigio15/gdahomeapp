@@ -180,6 +180,62 @@
           "programmi_notte": "Per esempio G1,G2. Lascia vuoto se non vuoi il tasto «Notte»."
         }
       },
+      "urmet": {
+        "title": "Collega la centrale Urmet 1067",
+        "description": "Per le centrali Urmet della serie 1067 che hanno la loro pagina web (il «WebServer», lo stesso a cui si collega l'app): Home Assistant usa quella pagina, in rete di casa, senza cloud. Le «zone» della centrale (i gruppi che si inseriscono insieme) qui diventano le aree, e gli «ingressi» diventano le zone; ogni area si inserisce e si disinserisce per intero, e i parziali sono le aree stesse. La centrale accetta una sola sessione alla volta: Home Assistant entra, legge ed esce una volta al minuto, quindi lo stato arriva con un ritardo fino a un minuto; mentre usi l'app o il browser le letture saltano, e se l'app non entra riprova dopo qualche secondo. Codici utente sbagliati ripetuti bloccano la centrale: controlla il codice prima di scriverlo. Il collegamento non è cifrato: non aprire mai la porta della centrale verso internet. Le centrali Elkron non sono comprese. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "utente": "Utente",
+          "password": "Password",
+          "codice": "Codice utente della centrale"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della centrale in rete di casa, per esempio 192.0.2.50: quello che scrivi nel browser per aprire la sua pagina. Meglio riservarlo nel router.",
+          "port": "Di solito 80.",
+          "utente": "Il nome utente con cui entri nella pagina web della centrale (lo stesso dell'app).",
+          "password": "La password di quella pagina, non il codice dell'allarme.",
+          "codice": "Il codice che digiti sulla tastiera per inserire e disinserire. Serve solo per comandare ed escludere le zone; viene provato subito, una volta. Se lo lasci vuoto Home Assistant legge soltanto, e te lo chiede a ogni comando."
+        }
+      },
+      "amc": {
+        "title": "Collega la centrale AMC",
+        "description": "Per le centrali AMC Elettronica serie X e serie K collegate al cloud di AMC col modulo IP o GPRS: quelle che si usano con l'app AMC Plus. Si passa dal cloud del produttore, non dalla rete di casa: serve internet, e quando il cloud di AMC non risponde da qui la centrale non si vede e non si comanda. Home Assistant entra con l'account dell'app e con l'«Account Cloud» della centrale. Ogni area si inserisce e si disinserisce per intero («Fuori»): «Casa» e «Notte» queste centrali non li hanno. Questa marca è ancora in prova: nessuno l'ha verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "utente": "E-mail dell'account AMC",
+          "password": "Password dell'account AMC",
+          "id_centrale": "Codice UID della centrale",
+          "utente_centrale": "User Name della centrale",
+          "password_centrale": "Password della centrale",
+          "codice": "Codice utente (solo se la centrale lo vuole)"
+        },
+        "data_description": {
+          "utente": "L'e-mail con cui entri nell'app AMC Plus.",
+          "password": "La password di quell'account. Resta in Home Assistant e va solo al cloud di AMC.",
+          "id_centrale": "Sul tastierino della centrale: Utente → Parametri di rete → Account Cloud → codice UID. Sono 32 caratteri, cifre e lettere dalla A alla F.",
+          "utente_centrale": "Nello stesso menu, «User Name»: quello che hai scritto nell'app quando hai aggiunto la centrale.",
+          "password_centrale": "Nello stesso menu, «Password».",
+          "codice": "Le centrali più nuove (le serie con la V, per esempio X 864 V) vogliono il codice di un utente a ogni comando: scrivi quello che digiti sul tastierino. Per le altre lascia vuoto. Home Assistant lo usa da sé, senza chiedertelo ogni volta."
+        }
+      },
+      "elmo": {
+        "title": "Collega l'impianto El.Mo. (e-Connect o Metronet)",
+        "description": "Per le centrali El.Mo. che usi con e-Connect e per quelle IESS che usi con Metronet. Qui non c'è collegamento in rete di casa: Home Assistant passa dal cloud del produttore, con il tuo utente e la tua password, attraverso un'API non ufficiale (quella che usano le pagine web di e-Connect), che il produttore può cambiare o chiudere senza avviso. Serve internet: se cade la linea o il cloud non risponde, da qui l'antifurto non si vede e non si comanda. Ogni settore della centrale diventa un'area che si inserisce e si disinserisce; i modi Casa e Notte qui non ci sono, e le zone non si escludono da qui. Mentre Home Assistant comanda, la centrale è presa per qualche istante e l'app del produttore può trovarla in uso. Questa marca è ancora in prova: nessuno l'ha ancora verificata su un impianto vero, facci sapere come va.",
+        "data": {
+          "utente": "Utente e-Connect (o Metronet)",
+          "password": "Password",
+          "dominio": "Dominio",
+          "metronet": "È un impianto IESS Metronet",
+          "codice": "Codice utente dell'antifurto"
+        },
+        "data_description": {
+          "utente": "Il nome utente con cui entri nell'app o nel sito di e-Connect (o di Metronet).",
+          "password": "La password di quell'utente. Resta in Home Assistant e va solo al cloud del produttore.",
+          "dominio": "Lascia «default» se entri da connect.elmospa.com (o da metronet.iessonline.com) senza altro dopo. Se il tuo indirizzo d'accesso ha una parola in più dopo la barra, scrivi quella parola: è il dominio del tuo installatore.",
+          "metronet": "Accendilo solo se entri da metronet.iessonline.com. Per e-Connect di El.Mo. lascialo spento.",
+          "codice": "Il codice che digiti sul tastierino. Serve solo per inserire e disinserire, e passa anche lui dal cloud. Se lo lasci vuoto Home Assistant legge soltanto, e te lo chiede ogni volta che comandi. Se la tua centrale vuole anche il numero dell'utente, scrivilo davanti al codice, di fila."
+        }
+      },
       "reauth_confirm": {
         "title": "La centrale non accetta più le credenziali",
         "description": "«{nome}» ha rifiutato le credenziali. Scrivile di nuovo.",
@@ -187,7 +243,9 @@
           "codice": "Codice",
           "utente": "Utente",
           "password": "Password",
-          "passphrase": "Chiave di integrazione"
+          "passphrase": "Chiave di integrazione",
+          "utente_centrale": "User Name della centrale",
+          "password_centrale": "Password della centrale"
         }
       },
       "reconfigure": {
@@ -201,7 +259,7 @@
       }
     },
     "error": {
-      "cannot_connect": "La centrale non risponde a quell'indirizzo e a quella porta. Controlla l'indirizzo e che la sua scheda di rete sia accesa.",
+      "cannot_connect": "La centrale non risponde. Controlla l'indirizzo e la porta e che la sua scheda di rete sia accesa; per le centrali che passano dal cloud del produttore, che Home Assistant arrivi a internet.",
       "credenziali_sbagliate": "La centrale risponde, ma ha rifiutato le credenziali.",
       "occupata": "La centrale è occupata: forse c'è un'altra app collegata. Chiudila e riprova.",
       "nessuna_area": "La centrale ha risposto, ma non mostra nessuna area che questo codice possa comandare.",
@@ -286,7 +344,10 @@
         "bticino": "BTicino MyHOME (antifurto dal gateway OpenWebNet, sola lettura, in prova)",
         "paradox": "Paradox (modulo IP100 o IP150 con firmware sotto il 4, in rete di casa, in prova)",
         "vimar": "Vimar By-alarm e By-alarm Plus (gateway SAIG, in rete di casa, in prova)",
-        "lince": "Lince (Europlus e GR868 col modulo EuroNET, in rete di casa, in prova)"
+        "lince": "Lince (Europlus e GR868 col modulo EuroNET, in rete di casa, in prova)",
+        "urmet": "Urmet (centrali 1067 con la pagina web, in rete di casa, in prova)",
+        "amc": "AMC Elettronica (serie X e serie K, dal cloud di AMC: serve internet, in prova)",
+        "elmo": "El.Mo. (e-Connect o IESS Metronet: dal cloud del produttore, serve internet, in prova)"
       }
     },
     "modo": {

@@ -368,6 +368,20 @@ async def test_opzioni_e_diagnostica(
     assert [z["nome"] for z in diagnostica["quadro"]["zone"]] == ["Porta ingresso", "Finestra cucina", "IR soggiorno"]
 
 
+def test_la_diagnostica_nasconde_anche_i_campi_del_cloud() -> None:
+    # I campi delle marche dal cloud portano a un account: non escono mai.
+    from custom_components.gdahome_antifurto.diagnostics import DA_NASCONDERE
+    from custom_components.gdahome_antifurto.marche import MARCHE
+
+    segreti = {"password", "utente", "host", "dominio", "codice", "passphrase", "pin", "id_"}
+    for marca in MARCHE.values():
+        for campo in marca.CAMPI:
+            if campo.genere == "segreto" or campo.credenziale or any(p in campo.chiave for p in segreti):
+                assert campo.chiave in DA_NASCONDERE, f"{marca.CHIAVE}: {campo.chiave} esce in chiaro"
+    # Il PIN del modulo Comelit e il codice dell'installatore Lince compresi.
+    assert {"pin_hub", "codice_installatore"} <= DA_NASCONDERE
+
+
 async def test_si_scarica_pulita(hass: HomeAssistant, elmax: CentraleElmaxFinta, voce_elmax: MockConfigEntry) -> None:
     await _avvia(hass, voce_elmax)
     assert await hass.config_entries.async_unload(voce_elmax.entry_id)

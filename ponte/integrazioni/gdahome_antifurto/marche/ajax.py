@@ -314,6 +314,8 @@ def _quadro(hub: list[tuple[str, Mapping, list, list]]) -> Quadro:
                     libero += 1
                 numeri.add(libero)
             aperta, manomessa = _zona(voce, genere)
+            if manomessa:
+                manomissioni.append(True)
             gruppo = voce.get("groupId")
             sua = f"{ident}:{gruppo}" if coi_gruppi and gruppo not in (None, "") else ident
             zone.append(

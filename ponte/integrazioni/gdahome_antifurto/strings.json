@@ -180,6 +180,62 @@
           "programmi_notte": "For example G1,G2. Leave empty if you do not want the “Night” button."
         }
       },
+      "urmet": {
+        "title": "Connect the Urmet 1067 panel",
+        "description": "For Urmet 1067-series panels that have their own web page (the “WebServer”, the same one the app connects to): Home Assistant uses that page, on your home network, without the cloud. The panel's “zones” (the groups that arm together) become areas here, and its “inputs” become zones; each area arms and disarms as a whole, and partial arming means arming some areas. The panel accepts a single session at a time: Home Assistant logs in, reads and logs out once a minute, so the state can be up to a minute late; while you use the app or the browser the readings are skipped, and if the app cannot log in, try again after a few seconds. Repeated wrong user codes lock the panel: check the code before typing it. The connection is not encrypted: never open the panel's port to the internet. Elkron panels are not covered. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "utente": "User",
+          "password": "Password",
+          "codice": "Panel user code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel on your home network, for example 192.0.2.50: what you type in the browser to open its page. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "utente": "The user name you log in to the panel's web page with (the same as the app).",
+          "password": "The password of that page, not the alarm code.",
+          "codice": "The code you type on the keypad to arm and disarm. It is only needed to send commands and bypass zones; it is tried right away, once. If you leave it empty Home Assistant only reads, and asks for it at every command."
+        }
+      },
+      "amc": {
+        "title": "Connect the AMC panel",
+        "description": "For AMC Elettronica X-series and K-series panels connected to the AMC cloud through their IP or GPRS module: the ones you use with the AMC Plus app. This goes through the manufacturer's cloud, not your home network: it needs internet, and when the AMC cloud does not answer the panel cannot be seen or controlled from here. Home Assistant signs in with the app account and with the panel's “Account Cloud”. Each area is armed and disarmed as a whole (“Away”): these panels have no “Home” or “Night”. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "utente": "AMC account e-mail",
+          "password": "AMC account password",
+          "id_centrale": "Panel UID code",
+          "utente_centrale": "Panel User Name",
+          "password_centrale": "Panel password",
+          "codice": "User code (only if the panel wants one)"
+        },
+        "data_description": {
+          "utente": "The e-mail you sign in to the AMC Plus app with.",
+          "password": "The password of that account. It stays in Home Assistant and only goes to the AMC cloud.",
+          "id_centrale": "On the panel keypad: Utente → Parametri di rete → Account Cloud → UID code. It is 32 characters, digits and letters A to F.",
+          "utente_centrale": "In the same menu, “User Name”: the one you typed in the app when you added the panel.",
+          "password_centrale": "In the same menu, “Password”.",
+          "codice": "Newer panels (the series with a V, for example X 864 V) want a user's code with every command: enter the one you type on the keypad. For the others leave it empty. Home Assistant uses it by itself, without asking you each time."
+        }
+      },
+      "elmo": {
+        "title": "Connect the El.Mo. system (e-Connect or Metronet)",
+        "description": "For El.Mo. panels you use with e-Connect and for IESS panels you use with Metronet. There is no home-network connection here: Home Assistant goes through the manufacturer's cloud, with your user name and password, through an unofficial API (the one the e-Connect web pages use), which the manufacturer can change or shut down without notice. It needs internet: if your line goes down or the cloud does not answer, the alarm cannot be seen or controlled from here. Each sector of the panel becomes an area you can arm and disarm; the Home and Night modes do not exist here, and zones cannot be bypassed from here. While Home Assistant sends a command the panel is taken for a few moments and the manufacturer's app may find it in use. This brand is still being tested: nobody has verified it on a real system yet, tell us how it goes.",
+        "data": {
+          "utente": "e-Connect (or Metronet) user name",
+          "password": "Password",
+          "dominio": "Domain",
+          "metronet": "It is an IESS Metronet system",
+          "codice": "Alarm user code"
+        },
+        "data_description": {
+          "utente": "The user name you sign in with in the e-Connect (or Metronet) app or website.",
+          "password": "That user's password. It stays in Home Assistant and goes only to the manufacturer's cloud.",
+          "dominio": "Leave “default” if you sign in at connect.elmospa.com (or metronet.iessonline.com) with nothing after it. If your sign-in address has one more word after the slash, enter that word: it is your installer's domain.",
+          "metronet": "Turn it on only if you sign in at metronet.iessonline.com. For El.Mo. e-Connect leave it off.",
+          "codice": "The code you type on the keypad. It is only needed to arm and disarm, and it goes through the cloud too. If you leave it empty Home Assistant only reads, and asks for it every time you send a command. If your panel also wants the user number, write it in front of the code, with no space."
+        }
+      },
       "reauth_confirm": {
         "title": "The panel no longer accepts the credentials",
         "description": "“{nome}” rejected the credentials. Enter them again.",
@@ -187,7 +243,9 @@
           "codice": "Code",
           "utente": "User",
           "password": "Password",
-          "passphrase": "Integration key"
+          "passphrase": "Integration key",
+          "utente_centrale": "Panel User Name",
+          "password_centrale": "Panel password"
         }
       },
       "reconfigure": {
@@ -201,7 +259,7 @@
       }
     },
     "error": {
-      "cannot_connect": "The panel does not answer at that address and port. Check the address and that its network board is on.",
+      "cannot_connect": "The panel does not answer. Check the address and port and that its network card is on; for panels that go through the maker's cloud, that Home Assistant can reach the internet.",
       "credenziali_sbagliate": "The panel answers, but rejected the credentials.",
       "occupata": "The panel is busy: another app may be connected. Close it and try again.",
       "nessuna_area": "The panel answered, but shows no area that this code can control.",
@@ -286,7 +344,10 @@
         "bticino": "BTicino MyHOME (burglar alarm through the OpenWebNet gateway, read-only, being tested)",
         "paradox": "Paradox (IP100 or IP150 module with firmware below 4, local network, being tested)",
         "vimar": "Vimar By-alarm and By-alarm Plus (SAIG gateway, local network, being tested)",
-        "lince": "Lince (Europlus and GR868 with the EuroNET module, local network, being tested)"
+        "lince": "Lince (Europlus and GR868 with the EuroNET module, local network, being tested)",
+        "urmet": "Urmet (1067 panels with the web page, local network, being tested)",
+        "amc": "AMC Elettronica (X and K series, through the AMC cloud: needs internet, being tested)",
+        "elmo": "El.Mo. (e-Connect or IESS Metronet: through the manufacturer's cloud, needs internet, being tested)"
       }
     },
     "modo": {

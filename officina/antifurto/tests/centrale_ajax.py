@@ -11,7 +11,9 @@ caso più semplice, e lo si dice: lo stato di un hub è scritto sempre nella
 forma lunga (`DISARMED_NIGHT_MODE_OFF`), quello di un hub coi gruppi inseriti
 solo in parte è `PARTIALLY_ARMED`, un comando eseguito risponde 204, e la
 parola dentro `bypassState` è inventata (alla marca importa solo che l'elenco
-non sia vuoto).
+non sia vuoto). Dei messaggi dei no, sono del cloud vero solo i tre
+dell'accesso scritti qui sotto: gli altri sono parole qualsiasi, che la marca
+non legge.
 """
 
 from __future__ import annotations
