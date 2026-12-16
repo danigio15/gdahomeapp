@@ -42,6 +42,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   esempio un modulo Paradox col firmware nuovo) dà un messaggio suo, invece
   dell'errore generico.
 
+- **Sull'iPhone la X del video a schermo intero si vede.** Aperto il video di
+  una telecamera e premuto «Schermo intero», la X per tornare indietro stava
+  sotto l'ora, nella fascia in alto del telefono: non si vedeva e non si
+  riusciva a premere. Adesso scende sotto la fascia, e col telefono di
+  traverso scansa la tacca.
+
 L'integrazione «GdAHome Antifurto» passa alla 0.2.0: **dopo l'aggiornamento
 riavvia Home Assistant** perché carichi le marche nuove.
 

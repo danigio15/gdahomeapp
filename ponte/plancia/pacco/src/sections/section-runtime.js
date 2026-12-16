@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-S5TOKSVK.js";
+} from "../../chunk-BJVBPWR7.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-JA36IMOR.js";
+} from "../../chunk-NOHUNQFC.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-P4FQLI2J.js";
+} from "../../chunk-S6GXZFWT.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-4M4VXCJB.js";
+} from "../../chunk-NCZZQ4YG.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,7 +811,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-2Q22OO52.js";
+} from "../../chunk-BN74CD5Y.js";
 import {
   pivotKey
 } from "../../chunk-3VPTTRMU.js";
@@ -91512,6 +91512,16 @@ function installaLaCima() {
       }
       @supports (-webkit-touch-callout:none){
         html body .modal-wrapper:not(#editor-modal){padding-top:max(8px,var(--dm-cima-libera))!important}
+      }
+      /* La X del video a schermo intero. Su iPhone lo schermo intero e'
+         finto — il riquadro del video diventa fisso e prende tutto il vetro —
+         e la X stava a 16 pixel dal bordo di sopra: sotto l'ora e la fascia
+         dell'app, dove non si vedeva e il dito non la prendeva. Scende sotto
+         la fascia, e a destra scansa la tacca col telefono di traverso. Dove
+         la fascia non c'e' resta a 16 pixel, come prima. */
+      html body #close-fullscreen-btn{
+        top:max(16px,calc(var(--dm-cima-libera,0px) + 12px),calc(env(safe-area-inset-top,0px) + 12px))!important;
+        right:max(16px,calc(env(safe-area-inset-right,0px) + 12px))!important
       }
       html body #editor-modal.modal-wrapper{padding-top:max(24px,var(--dm-cima-libera))!important}
       @media(max-width:760px){
