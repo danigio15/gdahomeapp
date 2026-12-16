@@ -833,7 +833,10 @@ class ClienteTecnoalarm:
         La precedenza negata non ferma il comando: una TP42 la negava sempre,
         due volte su due, senza segnalare niente nel suo stato. Se la centrale
         il comando lo vuole solo con la precedenza, lo rifiuta lei; se no si
-        inserisce lo stesso.
+        inserisce lo stesso. Per questo la precedenza negata non è un avviso
+        nel registro: con la TP42 sarebbe una riga a ogni comando andato bene.
+        Se poi il comando lo rifiuta, il passo negato finisce nel perché e in
+        `ultimo_rifiuto`.
         """
         passi: list[str] = []
         for tentativo in (1, 2):
@@ -842,7 +845,7 @@ class ClienteTecnoalarm:
                 await self._priorita()
             except ErroreNak as err:
                 passi.append("precedenza")
-                _LOGGER.warning(
+                _LOGGER.debug(
                     "La centrale ha negato la precedenza (%s %d, tentativo %d): %s; si manda il comando lo stesso",
                     cosa,
                     bersaglio + 1,

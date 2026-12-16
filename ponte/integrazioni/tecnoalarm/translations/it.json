@@ -89,7 +89,7 @@
           "programmi_casa": "Programmi di «Casa»",
           "programmi_notte": "Programmi di «Notte»",
           "escludi_aperte": "Inserisci anche con zone aperte, escludendole",
-          "codice_richiesto": "Chiedi il codice in Home Assistant"
+          "codice_richiesto": "Quando chiedere il codice"
         },
         "data_description": {
           "intervallo": "Secondi fra una lettura e l'altra. Mentre un programma sta uscendo o c'è un preallarme si legge ogni 3 secondi.",
@@ -98,7 +98,7 @@
           "programmi_casa": "Per esempio il perimetrale.",
           "programmi_notte": "Per esempio il programma notte.",
           "escludi_aperte": "Spento: con una finestra aperta l'inserimento si rifiuta e dice quale zona è aperta. Acceso: la zona aperta resta esclusa finché non si disinserisce.",
-          "codice_richiesto": "Per inserire e disinserire da Home Assistant bisogna scrivere il codice configurato."
+          "codice_richiesto": "Per disinserire si scrive il codice configurato, come sulla tastiera della centrale. «Per inserire e disinserire» lo chiede anche per inserire."
         }
       }
     }
@@ -199,6 +199,13 @@
         "fuori": "Fuori",
         "casa": "Casa",
         "notte": "Notte"
+      }
+    },
+    "codice_richiesto": {
+      "options": {
+        "disinserire": "Per disinserire",
+        "sempre": "Per inserire e disinserire",
+        "mai": "Mai"
       }
     }
   },

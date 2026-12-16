@@ -89,7 +89,7 @@
           "programmi_casa": "Programs for “Home”",
           "programmi_notte": "Programs for “Night”",
           "escludi_aperte": "Arm even with open zones, bypassing them",
-          "codice_richiesto": "Ask for the code in Home Assistant"
+          "codice_richiesto": "When to ask for the code"
         },
         "data_description": {
           "intervallo": "Seconds between reads. While a program is in exit time or pre-alarm the panel is read every 3 seconds.",
@@ -98,7 +98,7 @@
           "programmi_casa": "For example the perimeter one.",
           "programmi_notte": "For example the night program.",
           "escludi_aperte": "Off: with a window open arming is refused and tells which zone is open. On: the open zone stays bypassed until disarmed.",
-          "codice_richiesto": "Arming and disarming from Home Assistant require typing the configured code."
+          "codice_richiesto": "Disarming asks for the configured code, as on the panel keypad. «To arm and disarm» asks for it to arm too."
         }
       }
     }
@@ -199,6 +199,13 @@
         "fuori": "Away",
         "casa": "Home",
         "notte": "Night"
+      }
+    },
+    "codice_richiesto": {
+      "options": {
+        "disinserire": "To disarm",
+        "sempre": "To arm and disarm",
+        "mai": "Never"
       }
     }
   },

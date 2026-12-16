@@ -14,6 +14,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.tecnoalarm import protocollo as p
 from custom_components.tecnoalarm.const import (
+    CODICE_MAI,
+    CODICE_SEMPRE,
     CONF_APP_ID,
     CONF_CODICE,
     CONF_CODICE_RICHIESTO,
@@ -234,7 +236,9 @@ async def test_fuori_casa_notte_e_disinserisci(hass: HomeAssistant, centrale: Ce
         | AlarmControlPanelEntityFeature.ARM_HOME
         | AlarmControlPanelEntityFeature.ARM_NIGHT
     )
-    assert stato.attributes["code_format"] is None
+    # Di serie il codice serve per disinserire, non per inserire.
+    assert stato.attributes["code_format"] == "number"
+    assert stato.attributes["code_arm_required"] is False
     assert stato.attributes["programmi_fuori"] == ["Totale"]
     assert stato.attributes["programmi_casa"] == ["Perimetrale"]
     assert stato.attributes["programmi_notte"] == ["Notte"]
@@ -258,7 +262,7 @@ async def test_fuori_casa_notte_e_disinserisci(hass: HomeAssistant, centrale: Ce
     await _rileggi(hass, voce)
     assert hass.states.get(CENTRALE).state == AlarmControlPanelState.ARMED_CUSTOM_BYPASS
 
-    await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE)
+    await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE, code=CODICE_MASTER)
     assert centrale.stato.programmi == [0] * 8
     assert hass.states.get(CENTRALE).state == AlarmControlPanelState.DISARMED
 
@@ -324,7 +328,7 @@ async def test_inserire_lo_stesso_escludendo_le_zone_aperte(
     assert centrale.stato.programmi[:3] == [p.PARZIALE, 0, 0]
 
     # Un programma da solo: il modo non sceglie niente.
-    await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE)
+    await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE, code=CODICE_MASTER)
     await _servizio(hass, DOMAIN, "inserisci", PERIMETRALE)
     assert centrale.stato.programmi[:3] == [0, p.PARZIALE, 0]
 
@@ -427,7 +431,7 @@ async def test_opzioni(hass: HomeAssistant, centrale: CentraleFinta, voce) -> No
             CONF_PROGRAMMI_CASA: [],
             CONF_PROGRAMMI_NOTTE: ["2"],
             CONF_ESCLUDI_APERTE: True,
-            CONF_CODICE_RICHIESTO: True,
+            CONF_CODICE_RICHIESTO: CODICE_SEMPRE,
         },
     )
     assert risultato["type"] is FlowResultType.CREATE_ENTRY
@@ -447,6 +451,53 @@ async def test_opzioni(hass: HomeAssistant, centrale: CentraleFinta, voce) -> No
     await _servizio(hass, "alarm_control_panel", "alarm_arm_away", CENTRALE, code=CODICE_MASTER)
     assert centrale.stato.programmi[:2] == [p.PARZIALE, p.PARZIALE]
     assert hass.states.get(CENTRALE).state == AlarmControlPanelState.ARMED_AWAY
+
+
+async def test_il_codice_serve_per_disinserire(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    """«Non si è aperto il tastierino per il codice in disinserimento»."""
+    await _avvia(hass, voce)
+    stato = hass.states.get(CENTRALE)
+    # `code_format` apre il tastierino della plancia per disinserire; per
+    # inserire no, come sulla tastiera della centrale.
+    assert stato.attributes["code_format"] == "number"
+    assert stato.attributes["code_arm_required"] is False
+
+    await _servizio(hass, "alarm_control_panel", "alarm_arm_away", CENTRALE)
+    assert centrale.stato.programmi[0] == p.INSERITO
+
+    for codice in ({}, {"code": "000000"}):
+        with pytest.raises(ServiceValidationError):
+            await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE, **codice)
+        with pytest.raises(ServiceValidationError):
+            await _servizio(hass, "alarm_control_panel", "alarm_disarm", TOTALE, **codice)
+    assert centrale.stato.programmi[0] == p.INSERITO
+
+    await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE, code=CODICE_MASTER)
+    assert centrale.stato.programmi[0] == p.DISINSERITO
+
+
+@pytest.mark.parametrize(
+    ("salvato", "formato", "per_inserire"),
+    [
+        (True, "number", True),  # il vecchio «Chiedi il codice» acceso
+        (False, "number", False),  # il vecchio spento: il codice per disinserire
+        (CODICE_SEMPRE, "number", True),
+        (CODICE_MAI, None, False),
+    ],
+)
+async def test_quando_il_codice_dalle_opzioni(
+    hass: HomeAssistant, centrale: CentraleFinta, voce, salvato, formato, per_inserire
+) -> None:
+    voce.add_to_hass(hass)
+    hass.config_entries.async_update_entry(voce, options={CONF_CODICE_RICHIESTO: salvato})
+    await _avvia(hass, voce)
+    stato = hass.states.get(CENTRALE)
+    assert stato.attributes["code_format"] == formato
+    assert stato.attributes["code_arm_required"] is per_inserire
+    if formato is None:
+        await _servizio(hass, "alarm_control_panel", "alarm_arm_away", CENTRALE)
+        await _servizio(hass, "alarm_control_panel", "alarm_disarm", CENTRALE)
+        assert centrale.stato.programmi[0] == p.DISINSERITO
 
 
 async def test_i_nomi_si_leggono_una_volta(hass: HomeAssistant, centrale: CentraleFinta, voce, hass_storage) -> None:

@@ -14,6 +14,18 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.16
+
+- **Tecnoalarm: il tastierino per disinserire.** Disinserendo dalla plancia
+  ora si apre il tastierino e si scrive il codice configurato
+  nell'integrazione, come sulla tastiera della centrale; per inserire non
+  serve. Nelle opzioni dell'integrazione, «Quando chiedere il codice»:
+  per disinserire (di serie), per inserire e disinserire, oppure mai.
+- **Tecnoalarm: niente più avvisi per la precedenza negata.** Quando il
+  comando va a buon fine, la precedenza negata non si scrive più nel
+  registro come avviso. Se la centrale rifiuta il comando, il motivo resta
+  nel messaggio e nella diagnostica.
+
 ## 2.0.15
 
 - **Tecnoalarm: il comando parte anche se la centrale nega la precedenza.**
