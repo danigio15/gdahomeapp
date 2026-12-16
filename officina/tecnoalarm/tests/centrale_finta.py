@@ -52,6 +52,8 @@ class StatoFinto:
     connessioni: int = 0
     comandi: list[tuple[int, int, list[int]]] = field(default_factory=list)
     rifiuta_tutto: bool = False
+    # Quante volte ancora dire NAK (col solo byte di controllo) ai comandi.
+    nak_ai_comandi: int = 0
 
 
 class CentraleFinta:
@@ -213,6 +215,9 @@ class CentraleFinta:
         # Nei dati non c'è un conteggio: la zona 0 e il riempimento sono
         # entrambi zero. Si leggono tante voci quante sono le zone aperte.
         escluse = list(struct.unpack_from("<25H", dati, 10)[: len(aperte)])
+        if s.nak_ai_comandi and azione != 24:
+            s.nak_ai_comandi -= 1
+            return bytes((DLE, NAK))
         if s.rifiuta_tutto and azione != 24:
             return r(bytes((NAK,)))
         if azione == 24:

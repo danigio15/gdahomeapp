@@ -29,6 +29,7 @@ aperta verso internet.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 import logging
 import secrets
@@ -224,6 +225,9 @@ BIT_STATO_GENERALE = (
 ZONE_PER_RICHIESTA = 25
 # L'app ufficiale lascia alla centrale il tempo di passare in cifrato.
 ATTESA_CIFRATURA = 0.5
+# Dopo un NAK a un comando si riprova una volta, dopo un attimo: la centrale
+# dice di no anche quando è occupata con la tastiera o con un'altra app.
+ATTESA_RIPROVA = 1.5
 
 
 class ErroreTecnoalarm(Exception):
@@ -244,6 +248,62 @@ class ErroreCodice(ErroreTecnoalarm):
 
 class ErroreComando(ErroreTecnoalarm):
     """La centrale ha rifiutato un comando, o il codice non lo permette."""
+
+
+class ErroreNak(ErroreComando):
+    """La centrale ha risposto NAK: la richiesta non l'ha eseguita."""
+
+    def __init__(self, record: int, dettaglio: str = "NAK") -> None:
+        self.record = record
+        super().__init__(f"la centrale ha risposto {dettaglio} al record {record}")
+
+
+# Quello che la centrale segnala nel suo stato e che di solito spiega un NAK.
+MOTIVI_DEL_RIFIUTO = {
+    "maintenance": "è in manutenzione",
+    "tamper_active": "c'è una manomissione",
+    "anomaly_active": "c'è un'anomalia",
+    "fault": "c'è un guasto",
+    "mask_active": "un rivelatore è accecato",
+    "power_alarm": "manca la corrente",
+    "battery_alarm": "la batteria è bassa",
+    "exit_time": "c'è un tempo d'uscita in corso",
+    "alarm": "c'è un allarme in corso",
+    "prealarm": "c'è un preallarme in corso",
+    "access_denied": "ha negato l'accesso",
+}
+
+
+class ComandoRifiutato(ErroreComando):
+    """Un comando a cui la centrale ha detto NAK anche la seconda volta.
+
+    Il testo dice dove si è fermato e, se la centrale lo segnala, perché:
+    «ha rifiutato la richiesta (NAK)» non diceva niente a chi era davanti
+    alla porta col telefono in mano.
+    """
+
+    def __init__(self, cosa: str, bersaglio: int, passo: str, motivi: list[str]) -> None:
+        self.cosa = cosa
+        self.bersaglio = bersaglio
+        self.passo = passo
+        self.motivi = motivi
+        super().__init__(self.testo())
+
+    def testo(self, nome: str = "") -> str:
+        chi = f"«{nome}»" if nome else f"{self.cosa} {self.bersaglio + 1}"
+        # Si legge dopo «La centrale ha rifiutato il comando: », che è di chi
+        # lo mostra: qui solo chi e perché.
+        if self.motivi:
+            return f"{chi}, perché segnala che " + ", ".join(self.motivi) + "."
+        if self.passo == "precedenza":
+            return (
+                f"{chi}, perché non ha dato la precedenza a Home Assistant: di solito una tastiera "
+                "o l'app myTecnoalarm la stanno usando. Riprova fra poco."
+            )
+        return (
+            f"{chi}, due volte e senza dire perché. Succede se una zona del programma è in "
+            "anomalia o manomessa, o se il codice non può farlo: guarda cosa segnala la tastiera."
+        )
 
 
 class ZoneAperte(ErroreComando):
@@ -362,7 +422,7 @@ def leggi_risposta(risposta: bytes, sessione: int, record: int, indice: int, att
     scarto = 2 if risposta[1] == BUSY else 0
     controllo = risposta[scarto + 1]
     if controllo == NAK:
-        raise ErroreComando("la centrale ha rifiutato la richiesta (NAK)")
+        raise ErroreNak(record)
     if controllo == ACK:
         if attesi:
             raise ErroreTecnoalarm("la centrale ha risposto ACK senza i dati attesi")
@@ -733,26 +793,68 @@ class ClienteTecnoalarm:
             raise ErroreComando(f"il codice non comanda il programma {programma + 1}")
         if (await self.stato_centrale()).generale["maintenance"]:
             raise ErroreComando("la centrale è in manutenzione")
-        aperte = await self.zone_aperte(programma)
-        if aperte and not escludi_aperte:
-            raise ZoneAperte(programma, aperte)
-        await self._priorita()
-        await self._operazione(OP_INSERISCI, programma, aperte)
-        return aperte
+
+        async def le_aperte() -> list[int]:
+            aperte = await self.zone_aperte(programma)
+            if aperte and not escludi_aperte:
+                raise ZoneAperte(programma, aperte)
+            return aperte
+
+        return await self._comanda(OP_INSERISCI, programma, "programma", le_aperte)
 
     async def disinserisci(self, programma: int) -> None:
         await self._controlla("programma", programma)
         if programma not in (await self.permessi()).programmi:
             raise ErroreComando(f"il codice non comanda il programma {programma + 1}")
-        await self._priorita()
-        await self._operazione(OP_DISINSERISCI, programma)
+        await self._comanda(OP_DISINSERISCI, programma, "programma")
 
     async def telecomando(self, telecomando: int, acceso: bool) -> None:
         await self._controlla("telecomando", telecomando)
         if (await self.permessi()).telecomandi is False:
             raise ErroreComando("il codice non comanda i telecomandi")
-        await self._priorita()
-        await self._operazione(OP_TELECOMANDO_ON if acceso else OP_TELECOMANDO_OFF, telecomando)
+        await self._comanda(OP_TELECOMANDO_ON if acceso else OP_TELECOMANDO_OFF, telecomando, "telecomando")
+
+    async def _comanda(
+        self,
+        azione: int,
+        bersaglio: int,
+        cosa: str,
+        zone: Callable[[], Awaitable[list[int]]] | None = None,
+    ) -> list[int]:
+        """Precedenza e comando; a un NAK si riprova una volta, poi si dice perché.
+
+        Un NAK vuol dire che la centrale non ha eseguito niente: riprovare non
+        inserisce due volte. Le zone aperte si rileggono a ogni giro, perché
+        nel frattempo qualcuno può aver aperto una porta.
+        """
+        passo = "precedenza"
+        for tentativo in (1, 2):
+            escluse = await zone() if zone else []
+            passo = "precedenza"
+            try:
+                await self._priorita()
+                passo = "comando"
+                await self._operazione(azione, bersaglio, escluse)
+                return escluse
+            except ErroreNak as err:
+                _LOGGER.warning(
+                    "La centrale ha detto NAK (%s, %s %d, tentativo %d): %s",
+                    passo,
+                    cosa,
+                    bersaglio + 1,
+                    tentativo,
+                    err,
+                )
+                if tentativo == 1:
+                    await asyncio.sleep(ATTESA_RIPROVA)
+        raise ComandoRifiutato(cosa, bersaglio, passo, await self._motivi_del_rifiuto())
+
+    async def _motivi_del_rifiuto(self) -> list[str]:
+        try:
+            generale = (await self.stato_centrale()).generale
+        except ErroreTecnoalarm:
+            return []
+        return [motivo for chiave, motivo in MOTIVI_DEL_RIFIUTO.items() if generale.get(chiave)]
 
     async def escludi_zona(self, zona: int, esclusa: bool) -> None:
         await self._controlla("zona", zona)
@@ -771,7 +873,7 @@ class ClienteTecnoalarm:
             R_OPERAZIONE, dati=dati_operazione(azione, bersaglio, self.sessione, zone_escluse), attesi=1
         )
         if risposta != bytes((ACK,)):
-            raise ErroreComando(f"comando rifiutato dalla centrale ({risposta.hex()})")
+            raise ErroreNak(R_OPERAZIONE, f"{risposta.hex()} invece di ACK")
 
     async def _controlla(self, tipo: str, indice: int) -> None:
         profilo = await self.profilo()

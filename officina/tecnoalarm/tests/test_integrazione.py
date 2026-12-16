@@ -278,6 +278,26 @@ async def test_inserire_con_una_finestra_aperta(hass: HomeAssistant, centrale: C
     assert hass.states.get(TOTALE).state == AlarmControlPanelState.ARMED_CUSTOM_BYPASS
 
 
+async def test_un_nak_della_centrale_si_spiega_col_nome_del_programma(
+    hass: HomeAssistant, centrale: CentraleFinta, voce, monkeypatch
+) -> None:
+    """«La centrale ha rifiutato il comando: … ha rifiutato la richiesta (NAK)»."""
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    await _avvia(hass, voce)
+    centrale.stato.nak_ai_comandi = 2
+    centrale.stato.generale.add((0, 5))  # anomalia in corso
+    with pytest.raises(HomeAssistantError) as errore:
+        await _servizio(hass, "alarm_control_panel", "alarm_arm_away", CENTRALE)
+    assert errore.value.translation_key == "comando_rifiutato"
+    assert errore.value.translation_placeholders == {"errore": "«Totale», perché segnala che c'è un'anomalia."}
+    assert centrale.stato.programmi[0] == p.DISINSERITO
+
+    # Un NAK solo: si riprova e si inserisce.
+    centrale.stato.nak_ai_comandi = 1
+    await _servizio(hass, "alarm_control_panel", "alarm_arm_away", CENTRALE)
+    assert centrale.stato.programmi[0] == p.INSERITO
+
+
 async def test_inserire_lo_stesso_escludendo_le_zone_aperte(
     hass: HomeAssistant, centrale: CentraleFinta, voce
 ) -> None:

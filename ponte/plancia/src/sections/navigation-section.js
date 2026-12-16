@@ -1672,6 +1672,16 @@ function installaLaCima() {
       @supports (-webkit-touch-callout:none){
         html body .modal-wrapper:not(#editor-modal){padding-top:max(8px,var(--dm-cima-libera))!important}
       }
+      /* La X del video a schermo intero. Su iPhone lo schermo intero e'
+         finto — il riquadro del video diventa fisso e prende tutto il vetro —
+         e la X stava a 16 pixel dal bordo di sopra: sotto l'ora e la fascia
+         dell'app, dove non si vedeva e il dito non la prendeva. Scende sotto
+         la fascia, e a destra scansa la tacca col telefono di traverso. Dove
+         la fascia non c'e' resta a 16 pixel, come prima. */
+      html body #close-fullscreen-btn{
+        top:max(16px,calc(var(--dm-cima-libera,0px) + 12px),calc(env(safe-area-inset-top,0px) + 12px))!important;
+        right:max(16px,calc(env(safe-area-inset-right,0px) + 12px))!important
+      }
       html body #editor-modal.modal-wrapper{padding-top:max(24px,var(--dm-cima-libera))!important}
       @media(max-width:760px){
         html body #editor-modal.modal-wrapper{padding-top:var(--dm-cima-libera)!important}

@@ -494,16 +494,32 @@ function nodoDellaStella({
     </div>`;
 }
 
-/* Una staffa: il tronco sul lato esterno della colonna, una stanga neutra
- * verso il dispositivo e una colorata verso ogni diramazione. */
+/* Una staffa: il tronco sul lato esterno della colonna, una stanga verso il
+ * dispositivo e una colorata verso ogni diramazione.
+ *
+ * «Se su switch manca il ma ap collegato a lui e connessi metti la linea
+ * verde con animazione non lasciare grigia.» Il tronco e la stanga dello
+ * switch restavano grigi anche con gli access point connessi: la rete per
+ * arrivare a loro passa di li', quindi se una diramazione risponde quel
+ * tratto e' verde e i puntini corrono dallo switch verso di lei. */
 function staffaDellaStella(staffa, statoDi) {
-  const stanga = (nodo, stato) =>
-    `<i class="dm-ic-stanga" data-ic-lato="${staffa.lato}" data-ic-stato="${stato}" style="--xn:${nodo.x};--dx:${giusto(
-      (staffa.x - nodo.x) * staffa.lato,
-    )};--l:${staffa.corsia};top:${nodo.y}%"></i>`;
-  return `<i class="dm-ic-tronco" style="--x:${staffa.x};--s:${staffa.lato};--l:${staffa.corsia};top:${staffa.y1}%;height:${giusto(
-    staffa.y2 - staffa.y1,
-  )}%"></i>${stanga(staffa.da, "muto")}${staffa.a.map((nodo) => stanga(nodo, statoDi(nodo.chiave))).join("")}`;
+  const stati = staffa.a.map((nodo) => statoDi(nodo.chiave));
+  const passa = stati.includes("su") ? "su" : "muto";
+  /* I puntini sul tronco salgono se lo switch sta sotto le sue diramazioni. */
+  const sale = staffa.da.y > (staffa.y1 + staffa.y2) / 2 ? "1" : "0";
+  const stanga = (nodo, stato, verso) =>
+    `<i class="dm-ic-stanga" data-ic-lato="${staffa.lato}" data-ic-stato="${stato}"${
+      verso ? ` data-ic-verso="${verso}"` : ""
+    } style="--xn:${nodo.x};--dx:${giusto((staffa.x - nodo.x) * staffa.lato)};--l:${staffa.corsia};top:${
+      nodo.y
+    }%"></i>`;
+  return `<i class="dm-ic-tronco" data-ic-stato="${passa}" data-ic-sale="${sale}" style="--x:${staffa.x};--s:${
+    staffa.lato
+  };--l:${staffa.corsia};top:${staffa.y1}%;height:${giusto(staffa.y2 - staffa.y1)}%"></i>${stanga(
+    staffa.da,
+    passa,
+    "esce",
+  )}${staffa.a.map((nodo, i) => stanga(nodo, stati[i])).join("")}`;
 }
 
 /* Un raggio: il binario, e sopra la scia che corre solo dove passa la rete. */
@@ -581,13 +597,29 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
     );
   });
   const comeStaIlRamo = {};
+  const comeStaDavvero = {};
+  for (const ramo of rami) {
+    if (!piano.posti[ramo.id]) continue;
+    comeStaDavvero[ramo.id] = statoDelRamo(ramo, states, raggiungibili);
+    comeStaIlRamo[ramo.id] = comeStaDavvero[ramo.id].tipo;
+  }
+  /* Uno switch che non dice se e' connesso, con dietro un access point che
+   * risponde: la rete per arrivare all'access point passa da lui, quindi la
+   * linea che lo raggiunge e' verde. Il suo cerchio resta com'e': di lui non
+   * si sa. */
+  const passa = (id, visti = new Set()) => {
+    if (visti.has(id)) return false;
+    visti.add(id);
+    return comeStaIlRamo[id] === "su" || (figli[id] || []).some((figlio) => passa(figlio, visti));
+  };
+  const lineaVerso = (id) =>
+    comeStaIlRamo[id] === "muto" && passa(id) ? "su" : comeStaIlRamo[id] || "muto";
   for (const ramo of rami) {
     const posto = piano.posti[ramo.id];
     if (!posto) continue;
-    const come = statoDelRamo(ramo, states, raggiungibili);
+    const come = comeStaDavvero[ramo.id];
     const tipo = tipoDelRamo(ramo, states);
-    comeStaIlRamo[ramo.id] = come.tipo;
-    if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, come.tipo));
+    if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, lineaVerso(ramo.id)));
     nodi.push(
       nodoDellaStella({
         classe: "dm-ic-nodo-ramo",
@@ -603,9 +635,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
       }),
     );
   }
-  const staffe = piano.staffe
-    .map((staffa) => staffaDellaStella(staffa, (chiave) => comeStaIlRamo[chiave] || "muto"))
-    .join("");
+  const staffe = piano.staffe.map((staffa) => staffaDellaStella(staffa, lineaVerso)).join("");
   /* Il modem per ultimo: sta sopra i raggi che partono da lui. */
   const delModem = connessioneDi(indirizzi[impostazioni.modem], raggiungibili);
   nodi.push(
@@ -1424,8 +1454,18 @@ function css() {
       background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 0 50%/16px 5px repeat-x;
       animation:dm-ic-scorre 1.1s linear infinite}
     ${P} .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="-1"]::after{animation-direction:reverse}
+    /* La stanga dello switch: i puntini escono da lui verso il tronco. */
+    ${P} .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"]::after{animation-direction:reverse}
+    ${P} .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"][data-ic-lato="-1"]::after{animation-direction:normal}
     @keyframes dm-ic-scorre{from{background-position-x:16px}to{background-position-x:0}}
-    @media (prefers-reduced-motion:reduce){${P} .dm-ic-stanga::after{animation:none}}
+    /* Il tronco verde, coi puntini che vanno dallo switch alle diramazioni. */
+    ${P} .dm-ic-tronco[data-ic-stato="su"]{--c:#16a34a}
+    ${P} .dm-ic-tronco[data-ic-stato="su"]::after{content:"";position:absolute;inset:0 -1px;
+      background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 50% 0/5px 16px repeat-y;
+      animation:dm-ic-sale 1.1s linear infinite}
+    ${P} .dm-ic-tronco[data-ic-stato="su"][data-ic-sale="0"]::after{animation-direction:reverse}
+    @keyframes dm-ic-sale{from{background-position-y:16px}to{background-position-y:0}}
+    @media (prefers-reduced-motion:reduce){${P} .dm-ic-stanga::after,${P} .dm-ic-tronco::after{animation:none}}
     ${P} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:var(--w);
       transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
     ${P} .dm-ic-nodo[data-ic-stato="su"]{--c:#16a34a}

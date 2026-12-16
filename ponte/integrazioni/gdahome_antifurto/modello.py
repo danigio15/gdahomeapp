@@ -169,7 +169,7 @@ class Marca(ABC):
     # che comandano con l'accesso della configurazione (un account, un gettone):
     # a quelle Home Assistant un codice non lo chiede.
     VUOLE_CODICE: ClassVar[bool] = True
-    # «local_polling», «local_push», «cloud_polling»: per la diagnostica.
+    # «local_polling», «local_push», «cloud_polling», «cloud_push»: per la diagnostica.
     COME: ClassVar[str] = "local_polling"
 
     def __init__(self, dati: Mapping[str, Any], sessione: Any = None) -> None:

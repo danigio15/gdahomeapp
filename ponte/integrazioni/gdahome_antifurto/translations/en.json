@@ -98,6 +98,158 @@
           "codice": "The main (master) code you use to log in to the panel's site, digits only. It is used to connect and to arm and disarm."
         }
       },
+      "bticino": {
+        "title": "Connect the BTicino MyHOME burglar alarm",
+        "description": "For BTicino MyHOME burglar alarms (3485, 3486 central units) reached through the system's OpenWebNet gateway (F454, MH202, MH200N…), on your home network and without the cloud. It is read-only: you see whether the system is armed, the alarms, the battery and the mains, but you cannot arm or disarm from here, because the central unit does not accept it from the gateway. Zones turn on only when an alarm goes off in that zone: a door left open while the system is disarmed is not seen. The connection is not encrypted: never open the gateway's port to the internet. This brand is still being tested: nobody has verified it on a real system yet, tell us how it goes.",
+        "data": {
+          "host": "Gateway address",
+          "port": "Port",
+          "password": "Gateway OPEN password (if needed)",
+          "nomi": "Names of the system and of the zones"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the OpenWebNet gateway, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 20000.",
+          "password": "The OPEN password set in the gateway: digits only on older gateways, letters too on newer ones. Leave it empty if the gateway is set to trust Home Assistant's address without a password.",
+          "nomi": "The bus carries no names: write them here, separated by commas. 0 is the system, 1 to 8 the burglar-alarm zones you use. For example: 0=Casa, 1=Porta ingresso, 2=Finestra cucina, 3=IR soggiorno. Only the zones you write appear; if you leave it empty, only the zones the gateway mentions by itself appear, without a name."
+        }
+      },
+      "paradox": {
+        "title": "Connect the Paradox panel",
+        "description": "For Paradox panels with the IP100 or IP150 network module that still has its own web page (module firmware below 4): Home Assistant uses that page, on your home network, without the cloud. IP150 modules with the newer firmware (5.x) no longer have that page and do not work here. The module keeps a single session: while Home Assistant is connected, whoever opens the module's page in a browser logs it out, and the other way round. Repeated failed logins lock the module for ten minutes: try the user and password on the module's page first. The connection is not encrypted: never open the module's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "IP module address",
+          "port": "Port",
+          "utente": "User",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's IP100 or IP150 module, for example 192.0.2.50: what you type in the browser to open its page. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "utente": "What you type in the first field of the module's login page: usually your user code of the panel. Whoever is logged in is in control: Home Assistant arms and disarms without asking for another code.",
+          "password": "What you type in the second field of the module's login page: usually the module's password, not the alarm code."
+        }
+      },
+      "vimar": {
+        "title": "Connect the Vimar By-alarm system",
+        "description": "For Vimar By-alarm and By-alarm Plus burglar alarms with the SAIG gateway (art. 03812), on your home network, without the cloud. This is not the By-me system. Besides the address you need five values, and two of them (the account identifier and the gateway password) are not shown by the Vimar apps: you extract them once from your own account, as the guide of the byalarm_saig project on GitHub explains. Without them this panel cannot be connected. Never open the gateway's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Gateway address",
+          "port": "Port",
+          "utente": "Vimar account e-mail",
+          "id_utente": "Account identifier (User UID)",
+          "id_dispositivo": "Gateway identifier (DUID)",
+          "password": "Gateway password",
+          "codice": "Alarm user code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the SAIG gateway, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 20615.",
+          "utente": "The e-mail you use to sign in to the Vimar VIEW app.",
+          "id_utente": "It is not the e-mail and the app does not show it: it is the “sub” field of the token the app receives when you sign in to your account.",
+          "id_dispositivo": "The identifier of the SAIG gateway among the system's devices: in the VIEW app, Settings, System info.",
+          "password": "It is not your account password: it is the one the Vimar cloud assigns to the gateway, and that the VIEW Pro program keeps stored.",
+          "codice": "The code you type on the keypad. It is already needed to read the state, as well as to arm and disarm: Home Assistant sees and controls what that code is allowed to."
+        }
+      },
+      "lince": {
+        "title": "Connect the Lince panel",
+        "description": "For Lince Europlus and GR868 panels fitted with the EuroNET network module (4124EURONET), on your home network, without going through the Lince cloud. Gold panels, which only work through the cloud, are not covered. The module's web panel keeps a single session: while Home Assistant is connected, anyone logging in to the module from a browser may be kicked out, and vice versa. The connection is not encrypted: never open the module's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "EuroNET module address",
+          "port": "Port",
+          "password": "EuroNET module password",
+          "codice": "Alarm user code",
+          "zone_filari": "How many wired zones",
+          "zone_radio": "How many wireless zones",
+          "codice_installatore": "Installer code (only to read the zone names)",
+          "programmi_fuori": "Programs for “Away”",
+          "programmi_casa": "Programs for “Home”",
+          "programmi_notte": "Programs for “Night”"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the EuroNET module on your home network, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "password": "The password your browser uses to open the module's pages. The user is always admin.",
+          "codice": "The code you type on the keypad to arm and disarm, six digits at most. Home Assistant uses it for every command; the module offers no way to check it now, so a wrong one shows up at the first arming.",
+          "zone_filari": "From 0 to 35: the panel does not say how many there are, enter the number of the last wired zone you use.",
+          "zone_radio": "From 0 to 64. In Home Assistant wireless zones are numbered from 101 up.",
+          "codice_installatore": "Optional. It is used once, now, to read the zone names from the module, and it is not kept. Without it the zones are called “Zona 1”, “Zona 2”… and you rename them in Home Assistant.",
+          "programmi_fuori": "Which panel programs “Away” arms, comma-separated: G1, G2, G3, GEXT.",
+          "programmi_casa": "For example G1. Leave empty if you do not want the “Home” button.",
+          "programmi_notte": "For example G1,G2. Leave empty if you do not want the “Night” button."
+        }
+      },
+      "urmet": {
+        "title": "Connect the Urmet 1067 panel",
+        "description": "For Urmet 1067-series panels that have their own web page (the “WebServer”, the same one the app connects to): Home Assistant uses that page, on your home network, without the cloud. The panel's “zones” (the groups that arm together) become areas here, and its “inputs” become zones; each area arms and disarms as a whole, and partial arming means arming some areas. The panel accepts a single session at a time: Home Assistant logs in, reads and logs out once a minute, so the state can be up to a minute late; while you use the app or the browser the readings are skipped, and if the app cannot log in, try again after a few seconds. Repeated wrong user codes lock the panel: check the code before typing it. The connection is not encrypted: never open the panel's port to the internet. Elkron panels are not covered. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Panel address",
+          "port": "Port",
+          "utente": "User",
+          "password": "Password",
+          "codice": "Panel user code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel on your home network, for example 192.0.2.50: what you type in the browser to open its page. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "utente": "The user name you log in to the panel's web page with (the same as the app).",
+          "password": "The password of that page, not the alarm code.",
+          "codice": "The code you type on the keypad to arm and disarm. It is only needed to send commands and bypass zones; it is tried right away, once. If you leave it empty Home Assistant only reads, and asks for it at every command."
+        }
+      },
+      "amc": {
+        "title": "Connect the AMC panel",
+        "description": "For AMC Elettronica X-series and K-series panels connected to the AMC cloud through their IP or GPRS module: the ones you use with the AMC Plus app. This goes through the manufacturer's cloud, not your home network: it needs internet, and when the AMC cloud does not answer the panel cannot be seen or controlled from here. Home Assistant signs in with the app account and with the panel's “Account Cloud”. Each area is armed and disarmed as a whole (“Away”): these panels have no “Home” or “Night”. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "utente": "AMC account e-mail",
+          "password": "AMC account password",
+          "id_centrale": "Panel UID code",
+          "utente_centrale": "Panel User Name",
+          "password_centrale": "Panel password",
+          "codice": "User code (only if the panel wants one)"
+        },
+        "data_description": {
+          "utente": "The e-mail you sign in to the AMC Plus app with.",
+          "password": "The password of that account. It stays in Home Assistant and only goes to the AMC cloud.",
+          "id_centrale": "On the panel keypad: Utente → Parametri di rete → Account Cloud → UID code. It is 32 characters, digits and letters A to F.",
+          "utente_centrale": "In the same menu, “User Name”: the one you typed in the app when you added the panel.",
+          "password_centrale": "In the same menu, “Password”.",
+          "codice": "Newer panels (the series with a V, for example X 864 V) want a user's code with every command: enter the one you type on the keypad. For the others leave it empty. Home Assistant uses it by itself, without asking you each time."
+        }
+      },
+      "elmo": {
+        "title": "Connect the El.Mo. system (e-Connect or Metronet)",
+        "description": "For El.Mo. panels you use with e-Connect and for IESS panels you use with Metronet. There is no home-network connection here: Home Assistant goes through the manufacturer's cloud, with your user name and password, through an unofficial API (the one the e-Connect web pages use), which the manufacturer can change or shut down without notice. It needs internet: if your line goes down or the cloud does not answer, the alarm cannot be seen or controlled from here. Each sector of the panel becomes an area you can arm and disarm; the Home and Night modes do not exist here, and zones cannot be bypassed from here. While Home Assistant sends a command the panel is taken for a few moments and the manufacturer's app may find it in use. This brand is still being tested: nobody has verified it on a real system yet, tell us how it goes.",
+        "data": {
+          "utente": "e-Connect (or Metronet) user name",
+          "password": "Password",
+          "dominio": "Domain",
+          "metronet": "It is an IESS Metronet system",
+          "codice": "Alarm user code"
+        },
+        "data_description": {
+          "utente": "The user name you sign in with in the e-Connect (or Metronet) app or website.",
+          "password": "That user's password. It stays in Home Assistant and goes only to the manufacturer's cloud.",
+          "dominio": "Leave “default” if you sign in at connect.elmospa.com (or metronet.iessonline.com) with nothing after it. If your sign-in address has one more word after the slash, enter that word: it is your installer's domain.",
+          "metronet": "Turn it on only if you sign in at metronet.iessonline.com. For El.Mo. e-Connect leave it off.",
+          "codice": "The code you type on the keypad. It is only needed to arm and disarm, and it goes through the cloud too. If you leave it empty Home Assistant only reads, and asks for it every time you send a command. If your panel also wants the user number, write it in front of the code, with no space."
+        }
+      },
+      "ajax": {
+        "title": "Connect the Ajax system",
+        "description": "For Ajax hubs (Hub, Hub Plus, Hub 2, Hub 2 Plus). Ajax hubs cannot be controlled from your home network: this goes through the Ajax cloud. It needs internet, and whenever the Ajax cloud does not answer, the system cannot be seen or controlled from here. It also needs an API key that only Ajax can issue: the key of their “Enterprise API”, which you request from Ajax and which they may not grant to everyone. Without that key this brand cannot be used. Besides the key you need the e-mail and password of the Ajax account, and the account must not have two-step verification turned on. You can arm “Away” and “Night” (Ajax night mode); Ajax has no “Home” mode. The cloud does not say whether a motion detector is seeing someone: here they always show as clear. This brand is still being tested: nobody has verified it on a real system yet, tell us how it goes.",
+        "data": {
+          "chiave_api": "Ajax API key",
+          "utente": "Ajax account e-mail",
+          "password": "Ajax account password"
+        },
+        "data_description": {
+          "chiave_api": "The “Enterprise API” key Ajax gave you. It is not the app password and it is not found in the app: only Ajax issues it, on request.",
+          "utente": "The e-mail you use to sign in to the Ajax app. Every hub of this account ends up in this entry. Better use an account made just for Home Assistant, invited to the hub with permission to arm and disarm.",
+          "password": "That account's password. Type it carefully: after a few wrong attempts Ajax locks the account for a while. If the account has two-step verification turned on, this cannot sign in."
+        }
+      },
       "reauth_confirm": {
         "title": "The panel no longer accepts the credentials",
         "description": "“{nome}” rejected the credentials. Enter them again.",
@@ -105,7 +257,10 @@
           "codice": "Code",
           "utente": "User",
           "password": "Password",
-          "passphrase": "Integration key"
+          "passphrase": "Integration key",
+          "utente_centrale": "Panel User Name",
+          "password_centrale": "Panel password",
+          "chiave_api": "Ajax API key"
         }
       },
       "reconfigure": {
@@ -119,11 +274,12 @@
       }
     },
     "error": {
-      "cannot_connect": "The panel does not answer at that address and port. Check the address and that its network board is on.",
+      "cannot_connect": "The panel does not answer. Check the address and port and that its network card is on; for panels that go through the maker's cloud, that Home Assistant can reach the internet.",
       "credenziali_sbagliate": "The panel answers, but rejected the credentials.",
       "occupata": "The panel is busy: another app may be connected. Close it and try again.",
       "nessuna_area": "The panel answered, but shows no area that this code can control.",
-      "unknown": "The panel answered unexpectedly. Enable debug logging and try again."
+      "unknown": "The panel answered unexpectedly. Enable debug logging and try again.",
+      "non_supportata": "The panel answers, but in a way this integration cannot use yet (for example a firmware that is too new). The log says why."
     },
     "abort": {
       "already_configured": "This panel is already connected.",
@@ -199,7 +355,15 @@
         "comelit": "Comelit VEDO (local network, being tested)",
         "risco": "RISCO (LightSYS, ProSYS Plus, Agility: local network, being tested)",
         "bentel": "Bentel Absoluta (ABS-IP board, local network, being tested)",
-        "combivox": "Combivox (Amica and Elisa with Amicaweb or Smartweb, local network, being tested)"
+        "combivox": "Combivox (Amica and Elisa with Amicaweb or Smartweb, local network, being tested)",
+        "bticino": "BTicino MyHOME (burglar alarm through the OpenWebNet gateway, read-only, being tested)",
+        "paradox": "Paradox (IP100 or IP150 module with firmware below 4, local network, being tested)",
+        "vimar": "Vimar By-alarm and By-alarm Plus (SAIG gateway, local network, being tested)",
+        "lince": "Lince (Europlus and GR868 with the EuroNET module, local network, being tested)",
+        "urmet": "Urmet (1067 panels with the web page, local network, being tested)",
+        "amc": "AMC Elettronica (X and K series, through the AMC cloud: needs internet, being tested)",
+        "elmo": "El.Mo. (e-Connect or IESS Metronet: through the manufacturer's cloud, needs internet, being tested)",
+        "ajax": "Ajax (Hub, Hub 2, Hub Plus: through the Ajax cloud, needs internet and an API key from Ajax, being tested)"
       }
     },
     "modo": {

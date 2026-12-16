@@ -14,6 +14,59 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.14
+
+- **Centrali antifurto: otto marche in più.** «Aggiungi centrale di un'altra
+  marca», nel Config sotto «Centrale antifurto», ora conosce anche:
+  **BTicino MyHOME** (dal gateway OpenWebNet, in rete di casa: si legge lo
+  stato, ma inserire e disinserire no, perché la centrale non lo accetta dal
+  gateway); **Paradox** (le pagine web del modulo IP100/IP150, solo col
+  firmware del modulo sotto il 4); **Vimar By-alarm** (dal gateway SAIG, in
+  rete di casa); **Lince** (Europlus e GR868 col modulo EuroNET, in rete di
+  casa); **Urmet 1067** (la pagina web della centrale, in rete di casa);
+  **AMC** (dal cloud dell'app AMC Plus); **El.Mo.** (dal cloud e-Connect o
+  Metronet); **Ajax** (dal cloud di Ajax, con una chiave API che rilascia
+  Ajax). Quelle dal cloud mandano utente e password al cloud del produttore,
+  come la sua app. Sono tutte **in prova**: scritte sui protocolli pubblici
+  o su progetti aperti e provate contro centrali finte, non ancora su
+  centrali vere — chi ne ha una ci dica come va. Quello che ognuna sa fare
+  dipende dalla centrale: alcune hanno solo «Fuori», alcune non dicono quale
+  zona ha fermato l'inserimento.
+- **La diagnostica non mostra più nessun segreto.** Il file di diagnostica
+  dell'integrazione «GdAHome Antifurto» nascondeva codice, utente e
+  password, ma non il PIN del modulo Comelit. Adesso nasconde da sé ogni
+  campo segreto o identificativo di ogni marca. Se hai una Comelit e hai già
+  condiviso quel file, conviene cambiare il PIN del modulo.
+- **Se la centrale non si può usare, la procedura guidata lo dice.** Una
+  centrale che risponde in un modo che l'integrazione non sa usare (per
+  esempio un modulo Paradox col firmware nuovo) dà un messaggio suo, invece
+  dell'errore generico.
+
+- **Sull'iPhone la X del video a schermo intero si vede.** Aperto il video di
+  una telecamera e premuto «Schermo intero», la X per tornare indietro stava
+  sotto l'ora, nella fascia in alto del telefono: non si vedeva e non si
+  riusciva a premere. Adesso scende sotto la fascia, e col telefono di
+  traverso scansa la tacca.
+
+- **Tecnoalarm: quando la centrale dice di no, si capisce perché.** Al posto
+  di «La centrale ha rifiutato il comando: la centrale ha rifiutato la
+  richiesta (NAK)», la centrale prima riprova da sola una volta (dice di no
+  anche quando è occupata con la tastiera o con un'altra app), e se dice di
+  no di nuovo il messaggio scrive il nome del programma e quello che la
+  centrale segnala: una manomissione, un'anomalia, un guasto, la
+  manutenzione, la corrente o la batteria. Se non segnala niente, dice cosa
+  guardare sulla tastiera.
+- **Se cade internet: la linea verso gli access point connessi è verde.**
+  Nella stella, la linea che dallo switch va agli access point restava
+  grigia anche con gli access point connessi, soprattutto dietro a uno
+  switch senza indirizzo IP. Adesso, se dietro a uno switch almeno un
+  dispositivo risponde, tutta la strada fino a lui è verde e coi puntini che
+  corrono. Il cerchio dello switch resta com'è: di lui non si sa.
+
+L'integrazione «GdAHome Antifurto» passa alla 0.2.0 e quella Tecnoalarm alla
+0.3.1: **dopo l'aggiornamento riavvia Home Assistant** perché carichi le
+versioni nuove.
+
 ## 2.0.13
 
 - **Se cade internet: connesso o non connesso, dall'indirizzo.** La presa che
