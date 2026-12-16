@@ -8792,4 +8792,6 @@ export default Object.freeze({
   "Name of {nome}": "{nome} 的名称",
   "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
     "你想在“安全”页面上看到的名称，适用于此报警主机的每个防区和出入口。留空则保留以灰色显示的 Home Assistant 名称。用下方按钮保存。",
+  "Colour and brightness": "颜色和亮度",
+  "Other colour": "其他颜色",
 });
