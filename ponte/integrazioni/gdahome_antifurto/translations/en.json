@@ -236,6 +236,20 @@
           "codice": "The code you type on the keypad. It is only needed to arm and disarm, and it goes through the cloud too. If you leave it empty Home Assistant only reads, and asks for it every time you send a command. If your panel also wants the user number, write it in front of the code, with no space."
         }
       },
+      "ajax": {
+        "title": "Connect the Ajax system",
+        "description": "For Ajax hubs (Hub, Hub Plus, Hub 2, Hub 2 Plus). Ajax hubs cannot be controlled from your home network: this goes through the Ajax cloud. It needs internet, and whenever the Ajax cloud does not answer, the system cannot be seen or controlled from here. It also needs an API key that only Ajax can issue: the key of their “Enterprise API”, which you request from Ajax and which they may not grant to everyone. Without that key this brand cannot be used. Besides the key you need the e-mail and password of the Ajax account, and the account must not have two-step verification turned on. You can arm “Away” and “Night” (Ajax night mode); Ajax has no “Home” mode. The cloud does not say whether a motion detector is seeing someone: here they always show as clear. This brand is still being tested: nobody has verified it on a real system yet, tell us how it goes.",
+        "data": {
+          "chiave_api": "Ajax API key",
+          "utente": "Ajax account e-mail",
+          "password": "Ajax account password"
+        },
+        "data_description": {
+          "chiave_api": "The “Enterprise API” key Ajax gave you. It is not the app password and it is not found in the app: only Ajax issues it, on request.",
+          "utente": "The e-mail you use to sign in to the Ajax app. Every hub of this account ends up in this entry. Better use an account made just for Home Assistant, invited to the hub with permission to arm and disarm.",
+          "password": "That account's password. Type it carefully: after a few wrong attempts Ajax locks the account for a while. If the account has two-step verification turned on, this cannot sign in."
+        }
+      },
       "reauth_confirm": {
         "title": "The panel no longer accepts the credentials",
         "description": "“{nome}” rejected the credentials. Enter them again.",
@@ -245,7 +259,8 @@
           "password": "Password",
           "passphrase": "Integration key",
           "utente_centrale": "Panel User Name",
-          "password_centrale": "Panel password"
+          "password_centrale": "Panel password",
+          "chiave_api": "Ajax API key"
         }
       },
       "reconfigure": {
@@ -347,7 +362,8 @@
         "lince": "Lince (Europlus and GR868 with the EuroNET module, local network, being tested)",
         "urmet": "Urmet (1067 panels with the web page, local network, being tested)",
         "amc": "AMC Elettronica (X and K series, through the AMC cloud: needs internet, being tested)",
-        "elmo": "El.Mo. (e-Connect or IESS Metronet: through the manufacturer's cloud, needs internet, being tested)"
+        "elmo": "El.Mo. (e-Connect or IESS Metronet: through the manufacturer's cloud, needs internet, being tested)",
+        "ajax": "Ajax (Hub, Hub 2, Hub Plus: through the Ajax cloud, needs internet and an API key from Ajax, being tested)"
       }
     },
     "modo": {

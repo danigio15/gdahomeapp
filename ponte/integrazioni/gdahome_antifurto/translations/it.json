@@ -236,6 +236,20 @@
           "codice": "Il codice che digiti sul tastierino. Serve solo per inserire e disinserire, e passa anche lui dal cloud. Se lo lasci vuoto Home Assistant legge soltanto, e te lo chiede ogni volta che comandi. Se la tua centrale vuole anche il numero dell'utente, scrivilo davanti al codice, di fila."
         }
       },
+      "ajax": {
+        "title": "Collega l'impianto Ajax",
+        "description": "Per gli hub Ajax (Hub, Hub Plus, Hub 2, Hub 2 Plus). Gli hub Ajax non si lasciano comandare dalla rete di casa: si passa dal cloud di Ajax. Serve internet, e quando il cloud di Ajax non risponde da qui l'impianto non si vede e non si comanda. Serve anche una chiave API, che solo Ajax può dare: è quella della loro «Enterprise API», si chiede ad Ajax e non è detto che la diano a tutti. Senza quella chiave questa marca non si può usare. Oltre alla chiave servono l'e-mail e la password dell'account Ajax, e l'account non deve avere la verifica in due passaggi. Si inserisce «Fuori» e «Notte» (la modalità notte di Ajax); «Casa» Ajax non ce l'ha. Dei rilevatori di movimento il cloud non dice se stanno vedendo qualcuno: qui risultano sempre a riposo. Questa marca è ancora in prova: nessuno l'ha verificata su un impianto vero, facci sapere come va.",
+        "data": {
+          "chiave_api": "Chiave API di Ajax",
+          "utente": "E-mail dell'account Ajax",
+          "password": "Password dell'account Ajax"
+        },
+        "data_description": {
+          "chiave_api": "La chiave della «Enterprise API» che Ajax ti ha dato. Non è la password dell'app e non si trova nell'app: la rilascia solo Ajax, su richiesta.",
+          "utente": "L'e-mail con cui entri nell'app Ajax. Tutti gli hub di questo account finiscono in questa voce. Meglio un account fatto apposta per Home Assistant, invitato sull'hub coi permessi di inserire e disinserire.",
+          "password": "La password di quell'account. Scrivila con cura: dopo alcuni tentativi sbagliati Ajax blocca l'account per un po'. Se l'account ha la verifica in due passaggi da qui non si entra."
+        }
+      },
       "reauth_confirm": {
         "title": "La centrale non accetta più le credenziali",
         "description": "«{nome}» ha rifiutato le credenziali. Scrivile di nuovo.",
@@ -245,7 +259,8 @@
           "password": "Password",
           "passphrase": "Chiave di integrazione",
           "utente_centrale": "User Name della centrale",
-          "password_centrale": "Password della centrale"
+          "password_centrale": "Password della centrale",
+          "chiave_api": "Chiave API di Ajax"
         }
       },
       "reconfigure": {
@@ -347,7 +362,8 @@
         "lince": "Lince (Europlus e GR868 col modulo EuroNET, in rete di casa, in prova)",
         "urmet": "Urmet (centrali 1067 con la pagina web, in rete di casa, in prova)",
         "amc": "AMC Elettronica (serie X e serie K, dal cloud di AMC: serve internet, in prova)",
-        "elmo": "El.Mo. (e-Connect o IESS Metronet: dal cloud del produttore, serve internet, in prova)"
+        "elmo": "El.Mo. (e-Connect o IESS Metronet: dal cloud del produttore, serve internet, in prova)",
+        "ajax": "Ajax (Hub, Hub 2, Hub Plus: dal cloud Ajax, serve internet e una chiave API di Ajax, in prova)"
       }
     },
     "modo": {

@@ -8,6 +8,7 @@ nome, e la voce nell'elenco delle marche).
 from __future__ import annotations
 
 from ..modello import Marca
+from .ajax import Ajax
 from .amc import Amc
 from .bentel import Bentel
 from .bticino import Bticino
@@ -38,5 +39,6 @@ MARCHE: dict[str, type[Marca]] = {
         Urmet,
         Amc,
         Elmo,
+        Ajax,
     )
 }
