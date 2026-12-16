@@ -14,6 +14,28 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.15
+
+- **Tecnoalarm: il comando parte anche se la centrale nega la precedenza.**
+  Prima di inserire o disinserire, l'integrazione chiede alla centrale la
+  precedenza, come fa l'app myTecnoalarm. Su una TP42 la centrale la negava
+  sempre, senza segnalare niente, e l'antifurto non si inseriva mai da Home
+  Assistant. Adesso, se la precedenza viene negata, il comando si manda lo
+  stesso: se la centrale non ne ha bisogno si inserisce, se ne ha bisogno lo
+  rifiuta lei e il messaggio lo dice.
+- **Nella diagnostica, l'ultimo rifiuto.** Il file di diagnostica
+  dell'integrazione Tecnoalarm scrive l'ultimo comando che la centrale ha
+  rifiutato: quale passo, se il codice usato è il master, cosa segnalava la
+  centrale. Senza codici né passphrase.
+- **Colpo d'occhio: la luce a colori si regola.** Una luce che si può
+  regolare ha in alto nel riquadro il segno dei cursori: apre la finestra con
+  l'intensità (la barra e 10, 50, 100%) e, se la luce li sa fare, otto colori
+  pronti, il selettore per tutti gli altri e i bianchi caldo, neutro e
+  freddo. Il tocco sul riquadro accende e spegne come prima.
+
+L'integrazione Tecnoalarm passa alla 0.3.2: **dopo l'aggiornamento riavvia
+Home Assistant**.
+
 ## 2.0.14
 
 - **Centrali antifurto: otto marche in più.** «Aggiungi centrale di un'altra

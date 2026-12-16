@@ -297,8 +297,9 @@ class ComandoRifiutato(ErroreComando):
             return f"{chi}, perché segnala che " + ", ".join(self.motivi) + "."
         if self.passo == "precedenza":
             return (
-                f"{chi}, perché non ha dato la precedenza a Home Assistant: di solito una tastiera "
-                "o l'app myTecnoalarm la stanno usando. Riprova fra poco."
+                f"{chi}, perché non ha dato la precedenza a Home Assistant e il comando senza "
+                "precedenza non l'ha voluto. Di solito una tastiera o l'app myTecnoalarm la stanno "
+                "usando: se non è così, manda la diagnostica dell'integrazione Tecnoalarm."
             )
         return (
             f"{chi}, due volte e senza dire perché. Succede se una zona del programma è in "
@@ -618,6 +619,8 @@ class ClienteTecnoalarm:
         self._ricevuti = bytearray()
         self._profilo: Profilo | None = None
         self._permessi: Permessi | None = None
+        # L'ultimo comando che la centrale ha rifiutato: va nella diagnostica.
+        self.ultimo_rifiuto: dict[str, object] | None = None
 
     @property
     def collegato(self) -> bool:
@@ -826,20 +829,32 @@ class ClienteTecnoalarm:
         Un NAK vuol dire che la centrale non ha eseguito niente: riprovare non
         inserisce due volte. Le zone aperte si rileggono a ogni giro, perché
         nel frattempo qualcuno può aver aperto una porta.
+
+        La precedenza negata non ferma il comando: una TP42 la negava sempre,
+        due volte su due, senza segnalare niente nel suo stato. Se la centrale
+        il comando lo vuole solo con la precedenza, lo rifiuta lei; se no si
+        inserisce lo stesso.
         """
-        passo = "precedenza"
+        passi: list[str] = []
         for tentativo in (1, 2):
             escluse = await zone() if zone else []
-            passo = "precedenza"
             try:
                 await self._priorita()
-                passo = "comando"
-                await self._operazione(azione, bersaglio, escluse)
-                return escluse
             except ErroreNak as err:
+                passi.append("precedenza")
                 _LOGGER.warning(
-                    "La centrale ha detto NAK (%s, %s %d, tentativo %d): %s",
-                    passo,
+                    "La centrale ha negato la precedenza (%s %d, tentativo %d): %s; si manda il comando lo stesso",
+                    cosa,
+                    bersaglio + 1,
+                    tentativo,
+                    err,
+                )
+            try:
+                await self._operazione(azione, bersaglio, escluse)
+            except ErroreNak as err:
+                passi.append("comando")
+                _LOGGER.warning(
+                    "La centrale ha detto NAK al comando (%s %d, tentativo %d): %s",
                     cosa,
                     bersaglio + 1,
                     tentativo,
@@ -847,7 +862,21 @@ class ClienteTecnoalarm:
                 )
                 if tentativo == 1:
                     await asyncio.sleep(ATTESA_RIPROVA)
-        raise ComandoRifiutato(cosa, bersaglio, passo, await self._motivi_del_rifiuto())
+                continue
+            self.ultimo_rifiuto = None
+            return escluse
+        motivi = await self._motivi_del_rifiuto()
+        passo = "precedenza" if "precedenza" in passi else "comando"
+        self.ultimo_rifiuto = {
+            "cosa": cosa,
+            "bersaglio": bersaglio + 1,
+            "azione": azione,
+            "passi_rifiutati": passi,
+            "sessione": self.sessione,
+            "codice_master": self.master,
+            "motivi": motivi,
+        }
+        raise ComandoRifiutato(cosa, bersaglio, passo, motivi)
 
     async def _motivi_del_rifiuto(self) -> list[str]:
         try:

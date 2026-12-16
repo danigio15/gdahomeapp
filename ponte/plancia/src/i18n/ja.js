@@ -8926,4 +8926,6 @@ export default Object.freeze({
   "Name of {nome}": "{nome} の名前",
   "The name you want to read on the Security page, for every zone and entry point of this panel. Leave it empty to keep the Home Assistant one, shown in grey. It is saved with the button below.":
     "このパネルの各ゾーンと出入口について、セキュリティ画面に表示したい名前です。空欄なら灰色で書かれた Home Assistant の名前のままです。下のボタンで保存します。",
+  "Colour and brightness": "色と明るさ",
+  "Other colour": "ほかの色",
 });

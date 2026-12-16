@@ -71,6 +71,13 @@ contrario.
   e le ultime ricerche non sono più comuni: ogni plancia di ogni casa ha i
   suoi, sul telefono e in auto. Quelli salvati finora restano alla plancia
   aperta al primo avvio dopo l'aggiornamento; le altre partono vuote.
+- **GdANav in Android Auto: l'arrivo si chiude e si riparte.** Arrivati, il
+  riepilogo dell'arrivo restava sullo schermo dell'auto e un nuovo indirizzo
+  non si calcolava più: adesso il riepilogo si chiude e il nuovo viaggio
+  parte, anche cercato dall'auto.
+- **GdANav in auto: niente linea verde nel vuoto dopo l'arrivo.** La mappa in
+  3D teneva disegnato il percorso finito, staccato da dove sta l'auto; adesso
+  all'arrivo se ne va. Sul telefono resta come prima.
 
 ## 2.0.0
 
