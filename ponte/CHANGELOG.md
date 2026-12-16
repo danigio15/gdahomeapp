@@ -37,11 +37,13 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   amministra la casa.
 - **Se cade internet: la stella a schede.** Ogni dispositivo è una scheda
   sola, sfumata del colore del suo stato: il disegno grande col pallino
-  nell'angolo, il tipo, il nome, l'indirizzo e lo stato in pillola; il
-  modem ha la scheda più grande. Sul computer la scheda è distesa, sul
-  telefono è in piedi. Le linee sono curve morbide, verdi e piene dove la
-  rete passa, con un lampo di luce che corre dal modem al dispositivo, e
-  tratteggiate dove no. In cima, il riepilogo: quanti sono attivi, quanti
+  nell'angolo, il tipo, il nome, l'indirizzo e lo stato scritto col suo
+  pallino. Le schede sono tutte della stessa misura e il modem ha la più
+  grande, con un alone del colore della rete che respira intorno. Sul
+  computer la scheda è distesa, sul telefono è in piedi. Sotto, una carta a
+  puntini che sfuma verso i bordi. Le linee sono curve morbide, verdi e
+  piene dove la rete passa, con un lampo di luce che corre dal modem al
+  dispositivo, e tratteggiate dove no. In cima, il riepilogo: quanti sono attivi, quanti
   spenti o fuori rete, quanti non rispondono.
 
 ## 2.0.15

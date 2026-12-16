@@ -1816,6 +1816,45 @@ function css() {
       ${P} .dm-ic-schermo .dm-ic-ip{font-size:9px}
       ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete){font-size:9.5px;padding:0 6px 0 5px}
     }
+    /* La stella rifinita, per il telefono e per il computer. Meno scatole
+     * dentro le scatole: gli stati sono scritti col loro pallino, sulla
+     * stessa riga quando c'e' posto, e le schede hanno tutte la stessa
+     * misura. Sotto, la carta a puntini sfuma verso i bordi e intorno al
+     * modem respira un alone del colore della rete, con un'onda che parte da
+     * lui. Le linee hanno tutte lo stesso spessore, con le punte arrotondate. */
+    ${P} .dm-ic-schermo .dm-ic-stella::before{display:block;inset:-10px -8px;opacity:.5;
+      -webkit-mask:radial-gradient(70% 60% at 50% 45%,#000 30%,transparent 100%);mask:radial-gradient(70% 60% at 50% 45%,#000 30%,transparent 100%)}
+    ${P} .dm-ic-schermo .dm-ic-alone{display:block;width:calc(var(--w) * 2.4);
+      background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 8%,transparent) 60%,transparent 80%)}
+    ${P} .dm-ic-schermo .dm-ic-alone::before,${P} .dm-ic-schermo .dm-ic-alone::after{inset:28%;border-width:1.5px;
+      border-color:color-mix(in srgb,var(--c) 30%,transparent)}
+    ${P} .dm-ic-schermo .dm-ic-raggio[data-ic-stato="su"]{stroke-width:4}
+    ${P} .dm-ic-schermo .dm-ic-raggio{stroke-linecap:round}
+    ${P} .dm-ic-schermo :is(.dm-ic-tronco,.dm-ic-stanga){border-radius:999px}
+    /* La scheda: piu' aria, angoli piu' morbidi, l'ombra che la stacca dalla
+     * carta. */
+    ${P} .dm-ic-schermo .dm-ic-nodo{border-radius:20px;
+      box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 1px 3px rgba(15,23,42,.06),0 18px 36px -22px color-mix(in srgb,var(--c) 55%,rgba(15,23,42,.45))}
+    /* Gli stati: niente pillole, il pallino e la parola. */
+    ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete){padding:0;border:0;background:none;gap:4px;font-size:10.5px}
+    ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete)::before{width:7px;height:7px;
+      box-shadow:0 0 0 2.5px color-mix(in srgb,var(--c) 18%,transparent)}
+    ${P} .dm-ic-schermo .dm-ic-etichetta{column-gap:9px;row-gap:3px}
+    ${P} .dm-ic-schermo .dm-ic-etichetta>.dm-ic-ip{flex:1 0 100%;max-width:max-content;margin:1px auto 2px}
+    @media (min-width:900px){
+      ${P} .dm-ic-schermo .dm-ic-nodo:not(.dm-ic-nodo-internet){min-height:104px}
+      ${P} .dm-ic-schermo .dm-ic-etichetta>.dm-ic-ip{margin:1px 0 2px}
+      ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete){font-size:11.5px}
+      ${P} .dm-ic-schermo .dm-ic-etichetta small{font-size:9px;letter-spacing:1.2px}
+    }
+    @media (max-width:520px){
+      ${P} .dm-ic-schermo .dm-ic-nodo{border-radius:16px;padding:9px 4px 8px}
+      ${P} .dm-ic-schermo .dm-ic-nodo:not(.dm-ic-nodo-internet){min-height:112px;align-content:center}
+      ${P} .dm-ic-schermo .dm-ic-etichetta{column-gap:6px;row-gap:2px}
+      ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete){font-size:9.5px;padding:0;gap:3px}
+      ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete)::before{width:6px;height:6px;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 18%,transparent)}
+    }
+    @media (prefers-reduced-motion:reduce){${P} .dm-ic-schermo .dm-ic-alone::before,${P} .dm-ic-schermo .dm-ic-alone::after{animation:none}}
     ${P} .dm-ic-piede{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     ${P} .dm-ic-piede>.dm-ic-regola{flex:1 1 220px;min-width:0}
     ${P} .dm-ic-riavvia{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;cursor:pointer;
