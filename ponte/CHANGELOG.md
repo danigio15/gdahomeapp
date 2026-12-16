@@ -48,8 +48,24 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   riusciva a premere. Adesso scende sotto la fascia, e col telefono di
   traverso scansa la tacca.
 
-L'integrazione «GdAHome Antifurto» passa alla 0.2.0: **dopo l'aggiornamento
-riavvia Home Assistant** perché carichi le marche nuove.
+- **Tecnoalarm: quando la centrale dice di no, si capisce perché.** Al posto
+  di «La centrale ha rifiutato il comando: la centrale ha rifiutato la
+  richiesta (NAK)», la centrale prima riprova da sola una volta (dice di no
+  anche quando è occupata con la tastiera o con un'altra app), e se dice di
+  no di nuovo il messaggio scrive il nome del programma e quello che la
+  centrale segnala: una manomissione, un'anomalia, un guasto, la
+  manutenzione, la corrente o la batteria. Se non segnala niente, dice cosa
+  guardare sulla tastiera.
+- **Se cade internet: la linea verso gli access point connessi è verde.**
+  Nella stella, la linea che dallo switch va agli access point restava
+  grigia anche con gli access point connessi, soprattutto dietro a uno
+  switch senza indirizzo IP. Adesso, se dietro a uno switch almeno un
+  dispositivo risponde, tutta la strada fino a lui è verde e coi puntini che
+  corrono. Il cerchio dello switch resta com'è: di lui non si sa.
+
+L'integrazione «GdAHome Antifurto» passa alla 0.2.0 e quella Tecnoalarm alla
+0.3.1: **dopo l'aggiornamento riavvia Home Assistant** perché carichi le
+versioni nuove.
 
 ## 2.0.13
 

@@ -159,6 +159,37 @@ async def test_la_centrale_rifiuta_un_comando(centrale):
             await cliente.disinserisci(0)
 
 
+async def test_a_un_nak_si_riprova_una_volta(centrale, monkeypatch):
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    centrale.stato.nak_ai_comandi = 1
+    async with _cliente(centrale) as cliente:
+        await cliente.inserisci(1)
+    assert centrale.stato.programmi[1] == p.INSERITO
+
+
+async def test_due_nak_e_la_centrale_dice_perche(centrale, monkeypatch):
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    centrale.stato.nak_ai_comandi = 2
+    centrale.stato.generale.add((0, 4))  # manomissione in corso
+    async with _cliente(centrale) as cliente:
+        with pytest.raises(p.ComandoRifiutato) as errore:
+            await cliente.inserisci(1)
+    assert errore.value.motivi == ["c'è una manomissione"]
+    assert "NAK" not in errore.value.testo("Notte")
+    assert errore.value.testo("Notte").startswith("«Notte», perché segnala")
+    assert centrale.stato.programmi[1] == p.DISINSERITO
+
+
+async def test_due_nak_senza_motivi_dice_cosa_guardare(centrale, monkeypatch):
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    centrale.stato.nak_ai_comandi = 2
+    async with _cliente(centrale) as cliente:
+        with pytest.raises(p.ComandoRifiutato) as errore:
+            await cliente.disinserisci(0)
+    assert errore.value.motivi == []
+    assert "tastiera" in errore.value.testo()
+
+
 def _tecnoctl():
     """tecnoctl vuole `cryptography` 47: a quella di Home Assistant si presta la CFB."""
     try:

@@ -226,6 +226,17 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
                     "zone": zone,
                 },
             ) from err
+        except p.ComandoRifiutato as err:
+            nome = (
+                self.anagrafica.nome_programma(err.bersaglio)
+                if err.cosa == "programma"
+                else self.anagrafica.nome_telecomando(err.bersaglio)
+            )
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="comando_rifiutato",
+                translation_placeholders={"errore": err.testo(nome)},
+            ) from err
         except p.ErroreComando as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,

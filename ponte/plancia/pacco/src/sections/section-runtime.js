@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-BJVBPWR7.js";
+} from "../../chunk-4GHG52BS.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-NOHUNQFC.js";
+} from "../../chunk-QMR3UWYO.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-S6GXZFWT.js";
+} from "../../chunk-MK2W6GNM.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-NCZZQ4YG.js";
+} from "../../chunk-WGBHDKDV.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,7 +811,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-BN74CD5Y.js";
+} from "../../chunk-I7CZKT6E.js";
 import {
   pivotKey
 } from "../../chunk-3VPTTRMU.js";
@@ -133551,12 +133551,15 @@ function nodoDellaStella({
     </div>`;
 }
 function staffaDellaStella(staffa, statoDi6) {
-  const stanga = (nodo4, stato) => `<i class="dm-ic-stanga" data-ic-lato="${staffa.lato}" data-ic-stato="${stato}" style="--xn:${nodo4.x};--dx:${giusto(
-    (staffa.x - nodo4.x) * staffa.lato
-  )};--l:${staffa.corsia};top:${nodo4.y}%"></i>`;
-  return `<i class="dm-ic-tronco" style="--x:${staffa.x};--s:${staffa.lato};--l:${staffa.corsia};top:${staffa.y1}%;height:${giusto(
-    staffa.y2 - staffa.y1
-  )}%"></i>${stanga(staffa.da, "muto")}${staffa.a.map((nodo4) => stanga(nodo4, statoDi6(nodo4.chiave))).join("")}`;
+  const stati4 = staffa.a.map((nodo4) => statoDi6(nodo4.chiave));
+  const passa = stati4.includes("su") ? "su" : "muto";
+  const sale = staffa.da.y > (staffa.y1 + staffa.y2) / 2 ? "1" : "0";
+  const stanga = (nodo4, stato, verso2) => `<i class="dm-ic-stanga" data-ic-lato="${staffa.lato}" data-ic-stato="${stato}"${verso2 ? ` data-ic-verso="${verso2}"` : ""} style="--xn:${nodo4.x};--dx:${giusto((staffa.x - nodo4.x) * staffa.lato)};--l:${staffa.corsia};top:${nodo4.y}%"></i>`;
+  return `<i class="dm-ic-tronco" data-ic-stato="${passa}" data-ic-sale="${sale}" style="--x:${staffa.x};--s:${staffa.lato};--l:${staffa.corsia};top:${staffa.y1}%;height:${giusto(staffa.y2 - staffa.y1)}%"></i>${stanga(
+    staffa.da,
+    passa,
+    "esce"
+  )}${staffa.a.map((nodo4, i) => stanga(nodo4, stati4[i])).join("")}`;
 }
 function raggioDellaStella(da, a, stato) {
   const linea = `x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"`;
@@ -133621,13 +133624,24 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
     );
   });
   const comeStaIlRamo = {};
+  const comeStaDavvero = {};
+  for (const ramo of rami) {
+    if (!piano.posti[ramo.id]) continue;
+    comeStaDavvero[ramo.id] = statoDelRamo(ramo, states, raggiungibili);
+    comeStaIlRamo[ramo.id] = comeStaDavvero[ramo.id].tipo;
+  }
+  const passa = (id, visti = /* @__PURE__ */ new Set()) => {
+    if (visti.has(id)) return false;
+    visti.add(id);
+    return comeStaIlRamo[id] === "su" || (figli[id] || []).some((figlio) => passa(figlio, visti));
+  };
+  const lineaVerso = (id) => comeStaIlRamo[id] === "muto" && passa(id) ? "su" : comeStaIlRamo[id] || "muto";
   for (const ramo of rami) {
     const posto = piano.posti[ramo.id];
     if (!posto) continue;
-    const come = statoDelRamo(ramo, states, raggiungibili);
+    const come = comeStaDavvero[ramo.id];
     const tipo = tipoDelRamo(ramo, states);
-    comeStaIlRamo[ramo.id] = come.tipo;
-    if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, come.tipo));
+    if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, lineaVerso(ramo.id)));
     nodi2.push(
       nodoDellaStella({
         classe: "dm-ic-nodo-ramo",
@@ -133643,7 +133657,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
       })
     );
   }
-  const staffe = piano.staffe.map((staffa) => staffaDellaStella(staffa, (chiave2) => comeStaIlRamo[chiave2] || "muto")).join("");
+  const staffe = piano.staffe.map((staffa) => staffaDellaStella(staffa, lineaVerso)).join("");
   const delModem = connessioneDi(indirizzi[impostazioni.modem], raggiungibili);
   nodi2.push(
     nodoDellaStella({
@@ -134341,8 +134355,18 @@ function css14() {
       background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 0 50%/16px 5px repeat-x;
       animation:dm-ic-scorre 1.1s linear infinite}
     ${P13} .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="-1"]::after{animation-direction:reverse}
+    /* La stanga dello switch: i puntini escono da lui verso il tronco. */
+    ${P13} .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"]::after{animation-direction:reverse}
+    ${P13} .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"][data-ic-lato="-1"]::after{animation-direction:normal}
     @keyframes dm-ic-scorre{from{background-position-x:16px}to{background-position-x:0}}
-    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-stanga::after{animation:none}}
+    /* Il tronco verde, coi puntini che vanno dallo switch alle diramazioni. */
+    ${P13} .dm-ic-tronco[data-ic-stato="su"]{--c:#16a34a}
+    ${P13} .dm-ic-tronco[data-ic-stato="su"]::after{content:"";position:absolute;inset:0 -1px;
+      background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 50% 0/5px 16px repeat-y;
+      animation:dm-ic-sale 1.1s linear infinite}
+    ${P13} .dm-ic-tronco[data-ic-stato="su"][data-ic-sale="0"]::after{animation-direction:reverse}
+    @keyframes dm-ic-sale{from{background-position-y:16px}to{background-position-y:0}}
+    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-stanga::after,${P13} .dm-ic-tronco::after{animation:none}}
     ${P13} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:var(--w);
       transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
     ${P13} .dm-ic-nodo[data-ic-stato="su"]{--c:#16a34a}

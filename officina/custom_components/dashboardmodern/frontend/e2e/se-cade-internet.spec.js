@@ -640,8 +640,28 @@ test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso"
   await expect(riquadro.locator(".dm-ic-tronco")).toHaveCount(2);
   /* una stanga per ogni capo e una per ogni diramazione appesa */
   await expect(riquadro.locator(".dm-ic-stanga")).toHaveCount(5);
-  await expect(riquadro.locator('.dm-ic-stanga[data-ic-stato="su"]')).toHaveCount(2);
+  /* «Se su switch manca il ma ap collegato a lui e connessi metti la linea
+   * verde con animazione non lasciare grigia»: dove dietro allo switch c'e'
+   * almeno una diramazione connessa, anche il tronco e la stanga dello
+   * switch sono verdi coi puntini — tutte e due le staffe, qui. Le stanghe
+   * verdi sono quelle dei due access point connessi e quelle dei due capi. */
+  await expect(riquadro.locator('.dm-ic-stanga[data-ic-stato="su"]')).toHaveCount(4);
   await expect(riquadro.locator('.dm-ic-stanga[data-ic-stato="giu"]')).toHaveCount(1);
+  await expect(riquadro.locator('.dm-ic-tronco[data-ic-stato="su"]')).toHaveCount(2);
+  /* Lo switch della mansarda non dice se e' connesso, ma l'access point dietro
+   * di lui si': anche il raggio dal modem a lui e' verde (con internet, lo
+   * switch dello studio e il ripetitore), il suo cerchio resta neutro. */
+  await expect(riquadro.locator('.dm-ic-raggio[data-ic-stato="su"]')).toHaveCount(4);
+  await expect(ramo("ramo_3")).toHaveAttribute("data-ic-stato", "muto");
+  const verde = await riquadro
+    .locator('.dm-ic-tronco[data-ic-stato="su"]')
+    .first()
+    .evaluate((n) => ({
+      fondo: getComputedStyle(n).backgroundColor,
+      corre: getComputedStyle(n, "::after").animationName,
+    }));
+  expect(verde.fondo).toMatch(/22, 163, 74|srgb 0\.08\d* 0\.63\d* 0\.29/);
+  expect(verde.corre).toBe("dm-ic-sale");
   await nessunoSiCopre(riquadro);
   /* Ogni stanga arriva al suo tronco: un capo sul tronco, l'altro verso il nodo. */
   const staffe = await riquadro.locator(".dm-ic-staffe").evaluate((nodo) => {
@@ -682,12 +702,18 @@ test("le diramazioni: l'AP dietro lo switch, col suo indirizzo e se è connesso"
   await laCasaDice("192.0.2.21", false);
   await expect(ramo("ramo_1")).toHaveAttribute("data-ic-stato", "giu");
   await expect(ramo("ramo_1").locator("i")).toHaveText(/Non connesso|Not connected/);
+  /* Dietro allo switch dello studio non risponde piu' nessuno: il suo tronco
+   * torna neutro, quello della mansarda resta verde. */
+  await expect(riquadro.locator('.dm-ic-tronco[data-ic-stato="su"]')).toHaveCount(1);
   await laCasaDice("192.0.2.21", true);
   await expect(ramo("ramo_1")).toHaveAttribute("data-ic-stato", "su");
   /* Quando la casa guarda anche l'indirizzo che l'entita' porta con se',
    * vale quello che ha visto lei. */
   await laCasaDice("192.0.2.31", false);
   await expect(ramo("ramo_4")).toHaveAttribute("data-ic-stato", "giu");
+  /* Dietro allo switch della mansarda non risponde piu' nessuno: il raggio
+   * verso di lui torna neutro. */
+  await expect(riquadro.locator('.dm-ic-raggio[data-ic-stato="su"]')).toHaveCount(3);
   await laCasaDice("192.0.2.31", true);
   await expect(ramo("ramo_4")).toHaveAttribute("data-ic-stato", "su");
 
