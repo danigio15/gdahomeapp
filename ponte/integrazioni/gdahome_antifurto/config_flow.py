@@ -29,7 +29,7 @@ from .const import (
 )
 from .coordinatore import AntifurtoConfigEntry
 from .marche import MARCHE
-from .modello import Campo, ErroreAccesso, ErroreCentrale, ErroreConnessione, ErroreOccupata, Marca
+from .modello import Campo, ErroreAccesso, ErroreCentrale, ErroreConnessione, ErroreOccupata, Marca, NonSiPuo
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -72,6 +72,11 @@ async def _prova(hass, classe: type[Marca], dati: dict[str, Any]) -> tuple[dict[
         return dati, "", {"base": "occupata"}
     except ErroreConnessione:
         return dati, "", {"base": "cannot_connect"}
+    except NonSiPuo:
+        # La centrale risponde, ma in un modo che la marca non sa parlare
+        # (per esempio un firmware troppo nuovo): non e' un errore a caso.
+        _LOGGER.debug("La centrale non si puo' usare cosi'", exc_info=True)
+        return dati, "", {"base": "non_supportata"}
     except ErroreCentrale:
         _LOGGER.debug("La centrale ha risposto in un modo che non mi aspettavo", exc_info=True)
         return dati, "", {"base": "unknown"}

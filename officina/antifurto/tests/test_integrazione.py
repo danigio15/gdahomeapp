@@ -100,6 +100,23 @@ async def test_una_centrale_senza_aree_non_si_collega(hass: HomeAssistant, elmax
     assert risultato["errors"] == {"base": "nessuna_area"}
 
 
+async def test_una_centrale_che_la_marca_non_sa_usare_lo_dice(
+    hass: HomeAssistant, elmax: CentraleElmaxFinta, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Per esempio un modulo col firmware troppo nuovo: non un errore a caso.
+    from custom_components.gdahome_antifurto.marche.elmax import Elmax
+    from custom_components.gdahome_antifurto.modello import NonSiPuo
+
+    async def leggi(self):
+        raise NonSiPuo("firmware troppo nuovo")
+
+    monkeypatch.setattr(Elmax, "leggi", leggi)
+    risultato = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    risultato = await hass.config_entries.flow.async_configure(risultato["flow_id"], {CONF_MARCA: "elmax"})
+    risultato = await hass.config_entries.flow.async_configure(risultato["flow_id"], _dati(elmax))
+    assert risultato["errors"] == {"base": "non_supportata"}
+
+
 async def test_la_stessa_centrale_non_si_collega_due_volte(
     hass: HomeAssistant, elmax: CentraleElmaxFinta, voce_elmax: MockConfigEntry
 ) -> None:

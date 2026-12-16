@@ -9,11 +9,15 @@ from __future__ import annotations
 
 from ..modello import Marca
 from .bentel import Bentel
+from .bticino import Bticino
 from .combivox import Combivox
 from .comelit import Comelit
 from .elmax import Elmax
+from .lince import Lince
+from .paradox import Paradox
 from .risco import Risco
 from .satel import Satel
+from .vimar import Vimar
 
 MARCHE: dict[str, type[Marca]] = {
     marca.CHIAVE: marca
@@ -24,5 +28,9 @@ MARCHE: dict[str, type[Marca]] = {
         Risco,
         Bentel,
         Combivox,
+        Bticino,
+        Paradox,
+        Vimar,
+        Lince,
     )
 }

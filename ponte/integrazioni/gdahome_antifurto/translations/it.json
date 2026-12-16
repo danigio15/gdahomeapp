@@ -98,6 +98,88 @@
           "codice": "Il codice principale (master) con cui entri nel sito della centrale, di sole cifre. Serve per collegarsi e per inserire e disinserire."
         }
       },
+      "bticino": {
+        "title": "Collega l'antifurto BTicino MyHOME",
+        "description": "Per gli antifurto BTicino MyHOME (centrali 3485, 3486) raggiunti attraverso il gateway OpenWebNet dell'impianto (F454, MH202, MH200N…), in rete di casa e senza cloud. È in sola lettura: vedi se l'impianto è inserito, gli allarmi, la batteria e la rete elettrica, ma da qui non si inserisce e non si disinserisce, perché la centrale non lo accetta dal gateway. Le zone si accendono solo quando in quella zona scatta un allarme: una porta aperta a impianto disinserito non si vede. Il collegamento non è cifrato: non aprire mai la porta del gateway verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su un impianto vero, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo del gateway",
+          "port": "Porta",
+          "password": "Password OPEN del gateway (se serve)",
+          "nomi": "Nomi dell'impianto e delle zone"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) del gateway OpenWebNet, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "Di solito 20000.",
+          "password": "La password OPEN impostata nel gateway: di sole cifre nei gateway di prima, anche con lettere in quelli nuovi. Lasciala vuota se il gateway è impostato per fidarsi dell'indirizzo di Home Assistant senza password.",
+          "nomi": "Sul bus i nomi non ci sono: scrivili qui, separati da virgole. 0 è l'impianto, da 1 a 8 le zone dell'antifurto che usi. Per esempio: 0=Casa, 1=Porta ingresso, 2=Finestra cucina, 3=IR soggiorno. Compaiono solo le zone che scrivi; se lo lasci vuoto compaiono, senza nome, solo quelle di cui il gateway parla da sé."
+        }
+      },
+      "paradox": {
+        "title": "Collega la centrale Paradox",
+        "description": "Per le centrali Paradox col modulo di rete IP100 o IP150 che ha ancora la sua pagina web (firmware del modulo sotto il 4): Home Assistant usa quella pagina, in rete di casa, senza cloud. I moduli IP150 col firmware nuovo (5.x) quella pagina non l'hanno più e qui non funzionano. Il modulo tiene una sessione sola: quando Home Assistant è collegato, chi apre la pagina del modulo dal browser lo butta fuori e viceversa. Accessi sbagliati ripetuti bloccano il modulo per dieci minuti: prova prima utente e password nella pagina del modulo. Il collegamento non è cifrato: non aprire mai la porta del modulo verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo del modulo IP",
+          "port": "Porta",
+          "utente": "Utente",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) del modulo IP100 o IP150 della centrale, per esempio 192.0.2.50: quello che scrivi nel browser per aprire la sua pagina. Meglio riservarlo nel router.",
+          "port": "Di solito 80.",
+          "utente": "Quello che scrivi nel primo campo della pagina d'accesso del modulo: di solito è il tuo codice utente della centrale. Chi è entrato comanda: Home Assistant inserisce e disinserisce senza chiedere un altro codice.",
+          "password": "Quella che scrivi nel secondo campo della pagina d'accesso del modulo: di solito è la password del modulo, non il codice dell'allarme."
+        }
+      },
+      "vimar": {
+        "title": "Collega l'antifurto Vimar By-alarm",
+        "description": "Per gli antifurto Vimar By-alarm e By-alarm Plus col gateway SAIG (art. 03812), in rete di casa, senza cloud. Non è il sistema By-me. Oltre all'indirizzo servono cinque dati, e due di questi (l'identificativo dell'account e la password del gateway) le app Vimar non li mostrano: si ricavano una volta sola dal proprio account, come spiega la guida del progetto byalarm_saig su GitHub. Senza, questa centrale non si collega. Non aprire mai la porta del gateway verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo del gateway",
+          "port": "Porta",
+          "utente": "E-mail dell'account Vimar",
+          "id_utente": "Identificativo dell'account (User UID)",
+          "id_dispositivo": "Identificativo del gateway (DUID)",
+          "password": "Password del gateway",
+          "codice": "Codice utente dell'antifurto"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) del gateway SAIG, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "Di solito 20615.",
+          "utente": "L'e-mail con cui entri nell'app Vimar VIEW.",
+          "id_utente": "Non è l'e-mail e l'app non lo mostra: è il campo «sub» del gettone che l'app riceve quando entri nel tuo account.",
+          "id_dispositivo": "L'identificativo del gateway SAIG tra i dispositivi dell'impianto: nell'app VIEW, Impostazioni, Informazioni impianto.",
+          "password": "Non è la password del tuo account: è quella che il cloud Vimar assegna al gateway, e che il programma VIEW Pro tiene in memoria.",
+          "codice": "Il codice che scrivi sul tastierino. Serve già per leggere lo stato, oltre che per inserire e disinserire: Home Assistant vede e comanda quello che quel codice può."
+        }
+      },
+      "lince": {
+        "title": "Collega la centrale Lince",
+        "description": "Per le centrali Lince Europlus e GR868 che hanno il modulo di rete EuroNET (4124EURONET), in rete di casa, senza passare dal cloud Lince. Le centrali Gold, che vanno solo dal cloud, non sono previste. Il pannello del modulo tiene una sessione sola: mentre Home Assistant è collegato, chi entra dal browser nel modulo può essere buttato fuori, e viceversa. Il collegamento non è cifrato: non aprire mai la porta del modulo verso internet. Questa marca è ancora in prova: nessuno l'ha ancora verificata su una centrale vera, facci sapere come va.",
+        "data": {
+          "host": "Indirizzo del modulo EuroNET",
+          "port": "Porta",
+          "password": "Password del modulo EuroNET",
+          "codice": "Codice utente dell'allarme",
+          "zone_filari": "Quante zone filari",
+          "zone_radio": "Quante zone radio",
+          "codice_installatore": "Codice installatore (solo per leggere i nomi delle zone)",
+          "programmi_fuori": "Programmi di «Fuori»",
+          "programmi_casa": "Programmi di «Casa»",
+          "programmi_notte": "Programmi di «Notte»"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) del modulo EuroNET in rete di casa, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "Di solito 80.",
+          "password": "La password con cui il browser entra nelle pagine del modulo. L'utente è sempre admin.",
+          "codice": "Il codice che digiti sul tastierino per inserire e disinserire, al più sei cifre. Home Assistant lo usa per ogni comando; il modulo non permette di controllarlo adesso, quindi se è sbagliato te ne accorgi al primo inserimento.",
+          "zone_filari": "Da 0 a 35: il pannello non dice quante sono, scrivi il numero dell'ultima zona filare che usi.",
+          "zone_radio": "Da 0 a 64. In Home Assistant le zone radio hanno il numero da 101 in su.",
+          "codice_installatore": "Facoltativo. Si usa una volta sola, adesso, per leggere dal modulo i nomi delle zone, e non viene conservato. Senza, le zone si chiamano «Zona 1», «Zona 2»… e le rinomini tu in Home Assistant.",
+          "programmi_fuori": "Quali programmi della centrale inserisce «Fuori», separati da virgole: G1, G2, G3, GEXT.",
+          "programmi_casa": "Per esempio G1. Lascia vuoto se non vuoi il tasto «Casa».",
+          "programmi_notte": "Per esempio G1,G2. Lascia vuoto se non vuoi il tasto «Notte»."
+        }
+      },
       "reauth_confirm": {
         "title": "La centrale non accetta più le credenziali",
         "description": "«{nome}» ha rifiutato le credenziali. Scrivile di nuovo.",
@@ -123,7 +205,8 @@
       "credenziali_sbagliate": "La centrale risponde, ma ha rifiutato le credenziali.",
       "occupata": "La centrale è occupata: forse c'è un'altra app collegata. Chiudila e riprova.",
       "nessuna_area": "La centrale ha risposto, ma non mostra nessuna area che questo codice possa comandare.",
-      "unknown": "La centrale ha risposto in un modo che non mi aspettavo. Attiva i log di debug e riprova."
+      "unknown": "La centrale ha risposto in un modo che non mi aspettavo. Attiva i log di debug e riprova.",
+      "non_supportata": "La centrale risponde, ma in un modo che questa integrazione non sa ancora usare (per esempio un firmware troppo nuovo). Il registro dice perché."
     },
     "abort": {
       "already_configured": "Questa centrale è già collegata.",
@@ -199,7 +282,11 @@
         "comelit": "Comelit VEDO (in rete di casa, in prova)",
         "risco": "RISCO (LightSYS, ProSYS Plus, Agility: in rete di casa, in prova)",
         "bentel": "Bentel Absoluta (scheda ABS-IP, in rete di casa, in prova)",
-        "combivox": "Combivox (Amica ed Elisa con Amicaweb o Smartweb, in rete di casa, in prova)"
+        "combivox": "Combivox (Amica ed Elisa con Amicaweb o Smartweb, in rete di casa, in prova)",
+        "bticino": "BTicino MyHOME (antifurto dal gateway OpenWebNet, sola lettura, in prova)",
+        "paradox": "Paradox (modulo IP100 o IP150 con firmware sotto il 4, in rete di casa, in prova)",
+        "vimar": "Vimar By-alarm e By-alarm Plus (gateway SAIG, in rete di casa, in prova)",
+        "lince": "Lince (Europlus e GR868 col modulo EuroNET, in rete di casa, in prova)"
       }
     },
     "modo": {

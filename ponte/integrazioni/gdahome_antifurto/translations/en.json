@@ -98,6 +98,88 @@
           "codice": "The main (master) code you use to log in to the panel's site, digits only. It is used to connect and to arm and disarm."
         }
       },
+      "bticino": {
+        "title": "Connect the BTicino MyHOME burglar alarm",
+        "description": "For BTicino MyHOME burglar alarms (3485, 3486 central units) reached through the system's OpenWebNet gateway (F454, MH202, MH200N…), on your home network and without the cloud. It is read-only: you see whether the system is armed, the alarms, the battery and the mains, but you cannot arm or disarm from here, because the central unit does not accept it from the gateway. Zones turn on only when an alarm goes off in that zone: a door left open while the system is disarmed is not seen. The connection is not encrypted: never open the gateway's port to the internet. This brand is still being tested: nobody has verified it on a real system yet, tell us how it goes.",
+        "data": {
+          "host": "Gateway address",
+          "port": "Port",
+          "password": "Gateway OPEN password (if needed)",
+          "nomi": "Names of the system and of the zones"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the OpenWebNet gateway, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 20000.",
+          "password": "The OPEN password set in the gateway: digits only on older gateways, letters too on newer ones. Leave it empty if the gateway is set to trust Home Assistant's address without a password.",
+          "nomi": "The bus carries no names: write them here, separated by commas. 0 is the system, 1 to 8 the burglar-alarm zones you use. For example: 0=Casa, 1=Porta ingresso, 2=Finestra cucina, 3=IR soggiorno. Only the zones you write appear; if you leave it empty, only the zones the gateway mentions by itself appear, without a name."
+        }
+      },
+      "paradox": {
+        "title": "Connect the Paradox panel",
+        "description": "For Paradox panels with the IP100 or IP150 network module that still has its own web page (module firmware below 4): Home Assistant uses that page, on your home network, without the cloud. IP150 modules with the newer firmware (5.x) no longer have that page and do not work here. The module keeps a single session: while Home Assistant is connected, whoever opens the module's page in a browser logs it out, and the other way round. Repeated failed logins lock the module for ten minutes: try the user and password on the module's page first. The connection is not encrypted: never open the module's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "IP module address",
+          "port": "Port",
+          "utente": "User",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the panel's IP100 or IP150 module, for example 192.0.2.50: what you type in the browser to open its page. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "utente": "What you type in the first field of the module's login page: usually your user code of the panel. Whoever is logged in is in control: Home Assistant arms and disarms without asking for another code.",
+          "password": "What you type in the second field of the module's login page: usually the module's password, not the alarm code."
+        }
+      },
+      "vimar": {
+        "title": "Connect the Vimar By-alarm system",
+        "description": "For Vimar By-alarm and By-alarm Plus burglar alarms with the SAIG gateway (art. 03812), on your home network, without the cloud. This is not the By-me system. Besides the address you need five values, and two of them (the account identifier and the gateway password) are not shown by the Vimar apps: you extract them once from your own account, as the guide of the byalarm_saig project on GitHub explains. Without them this panel cannot be connected. Never open the gateway's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "Gateway address",
+          "port": "Port",
+          "utente": "Vimar account e-mail",
+          "id_utente": "Account identifier (User UID)",
+          "id_dispositivo": "Gateway identifier (DUID)",
+          "password": "Gateway password",
+          "codice": "Alarm user code"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the SAIG gateway, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 20615.",
+          "utente": "The e-mail you use to sign in to the Vimar VIEW app.",
+          "id_utente": "It is not the e-mail and the app does not show it: it is the “sub” field of the token the app receives when you sign in to your account.",
+          "id_dispositivo": "The identifier of the SAIG gateway among the system's devices: in the VIEW app, Settings, System info.",
+          "password": "It is not your account password: it is the one the Vimar cloud assigns to the gateway, and that the VIEW Pro program keeps stored.",
+          "codice": "The code you type on the keypad. It is already needed to read the state, as well as to arm and disarm: Home Assistant sees and controls what that code is allowed to."
+        }
+      },
+      "lince": {
+        "title": "Connect the Lince panel",
+        "description": "For Lince Europlus and GR868 panels fitted with the EuroNET network module (4124EURONET), on your home network, without going through the Lince cloud. Gold panels, which only work through the cloud, are not covered. The module's web panel keeps a single session: while Home Assistant is connected, anyone logging in to the module from a browser may be kicked out, and vice versa. The connection is not encrypted: never open the module's port to the internet. This brand is still being tested: nobody has verified it on a real panel yet, tell us how it goes.",
+        "data": {
+          "host": "EuroNET module address",
+          "port": "Port",
+          "password": "EuroNET module password",
+          "codice": "Alarm user code",
+          "zone_filari": "How many wired zones",
+          "zone_radio": "How many wireless zones",
+          "codice_installatore": "Installer code (only to read the zone names)",
+          "programmi_fuori": "Programs for “Away”",
+          "programmi_casa": "Programs for “Home”",
+          "programmi_notte": "Programs for “Night”"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the EuroNET module on your home network, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "Usually 80.",
+          "password": "The password your browser uses to open the module's pages. The user is always admin.",
+          "codice": "The code you type on the keypad to arm and disarm, six digits at most. Home Assistant uses it for every command; the module offers no way to check it now, so a wrong one shows up at the first arming.",
+          "zone_filari": "From 0 to 35: the panel does not say how many there are, enter the number of the last wired zone you use.",
+          "zone_radio": "From 0 to 64. In Home Assistant wireless zones are numbered from 101 up.",
+          "codice_installatore": "Optional. It is used once, now, to read the zone names from the module, and it is not kept. Without it the zones are called “Zona 1”, “Zona 2”… and you rename them in Home Assistant.",
+          "programmi_fuori": "Which panel programs “Away” arms, comma-separated: G1, G2, G3, GEXT.",
+          "programmi_casa": "For example G1. Leave empty if you do not want the “Home” button.",
+          "programmi_notte": "For example G1,G2. Leave empty if you do not want the “Night” button."
+        }
+      },
       "reauth_confirm": {
         "title": "The panel no longer accepts the credentials",
         "description": "“{nome}” rejected the credentials. Enter them again.",
@@ -123,7 +205,8 @@
       "credenziali_sbagliate": "The panel answers, but rejected the credentials.",
       "occupata": "The panel is busy: another app may be connected. Close it and try again.",
       "nessuna_area": "The panel answered, but shows no area that this code can control.",
-      "unknown": "The panel answered unexpectedly. Enable debug logging and try again."
+      "unknown": "The panel answered unexpectedly. Enable debug logging and try again.",
+      "non_supportata": "The panel answers, but in a way this integration cannot use yet (for example a firmware that is too new). The log says why."
     },
     "abort": {
       "already_configured": "This panel is already connected.",
@@ -199,7 +282,11 @@
         "comelit": "Comelit VEDO (local network, being tested)",
         "risco": "RISCO (LightSYS, ProSYS Plus, Agility: local network, being tested)",
         "bentel": "Bentel Absoluta (ABS-IP board, local network, being tested)",
-        "combivox": "Combivox (Amica and Elisa with Amicaweb or Smartweb, local network, being tested)"
+        "combivox": "Combivox (Amica and Elisa with Amicaweb or Smartweb, local network, being tested)",
+        "bticino": "BTicino MyHOME (burglar alarm through the OpenWebNet gateway, read-only, being tested)",
+        "paradox": "Paradox (IP100 or IP150 module with firmware below 4, local network, being tested)",
+        "vimar": "Vimar By-alarm and By-alarm Plus (SAIG gateway, local network, being tested)",
+        "lince": "Lince (Europlus and GR868 with the EuroNET module, local network, being tested)"
       }
     },
     "modo": {
