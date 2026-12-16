@@ -444,9 +444,10 @@ class Paradox(Marca):
     async def _pagina_di_stato(self) -> _Stato:
         codice, pagina = await self._chiedi("/statuslive.html")
         if codice == 404:
-            # Il firmware nuovo del modulo (dal 4.x) fa entrare ma questa pagina non ce l'ha più.
+            # Il firmware nuovo del modulo (il riferimento lo dice del 5.x) fa entrare
+            # ma questa pagina non ce l'ha più.
             await self._esci()
-            raise NonSiPuo("questo modulo non ha più le pagine di stato (firmware 4.x o successivo)")
+            raise NonSiPuo("questo modulo non ha più le pagine di stato: serve un firmware sotto il 4")
         if not 200 <= codice < 300:
             raise _Caduta(f"HTTP {codice}")
         try:

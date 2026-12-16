@@ -3,7 +3,7 @@
 Risponde come il modulo IP100/IP150 (firmware fino al 3.x) a `login_page.html`,
 `default.html`, `index.html`, `statuslive.html`, `keep_alive.html` e
 `logout.html`: il formato è quello documentato in `marche/paradox.py`. Con
-`firmware_nuovo=True` fa il modulo dal firmware 4.x in poi, che fa entrare ma
+`firmware_nuovo=True` fa il modulo col firmware nuovo (il 5.x), che fa entrare ma
 la pagina di stato non ce l'ha più (404).
 
 Come il modulo vero tiene una sessione sola e senza biscotti, e a un comando
@@ -133,12 +133,12 @@ class CentraleParadoxFinta:
     async def avvia(self) -> None:
         app = web.Application()
         for percorso, pagina in (
-            ("/login_page.html", self._login_page),
-            ("/default.html", self._default),
-            ("/index.html", self._index),
-            ("/statuslive.html", self._statuslive),
-            ("/keep_alive.html", self._keep_alive),
-            ("/logout.html", self._logout),
+            ("/login_page.html", "_login_page"),
+            ("/default.html", "_default"),
+            ("/index.html", "_index"),
+            ("/statuslive.html", "_statuslive"),
+            ("/keep_alive.html", "_keep_alive"),
+            ("/logout.html", "_logout"),
         ):
             app.router.add_get(percorso, self._servi(pagina))
         self._runner = web.AppRunner(app, shutdown_timeout=0.1)
@@ -152,7 +152,10 @@ class CentraleParadoxFinta:
             await self._runner.cleanup()
             self._runner = None
 
-    def _servi(self, pagina):
+    def _servi(self, pagina: str):
+        """La pagina si cerca per nome a ogni richiesta: così una prova può
+        cambiarne una anche a centrale accesa."""
+
         async def servi(richiesta: web.Request) -> web.Response:
             self.richieste.append((richiesta.path, dict(richiesta.query)))
             self.testate.append((richiesta.path, dict(richiesta.headers)))
@@ -160,7 +163,7 @@ class CentraleParadoxFinta:
                 await asyncio.sleep(self.lenta)
             if self.rotta:
                 return web.Response(status=500, text="errore")
-            risposta = pagina(richiesta)
+            risposta = getattr(self, pagina)(richiesta)
             if isinstance(risposta, web.Response):
                 return risposta
             return web.Response(text=risposta, content_type="text/html", charset="utf-8")
