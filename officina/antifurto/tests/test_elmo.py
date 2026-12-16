@@ -440,7 +440,7 @@ _STATUSADV = """{
     },
     "PanelAlignmentAdv": {"ManualFwUpAvailable": false, "Id": 1, "Index": -1, "Element": 0}
 }"""
-_PANEL = {"Description": "T-800 1.0.1", "Major": 1, "Minor": 0, "Revision": 1, "Model": "T-800"}
+_PANEL = {"Description": "ET-PROVA 1.0.1", "Major": 1, "Minor": 0, "Revision": 1, "Model": "ET-PROVA"}
 _PAGINA_DI_STATO = """
 <script type="text/javascript">
     var sessionTimeout = 1200000;
@@ -470,7 +470,7 @@ def test_il_quadro_dalle_risposte_del_riferimento() -> None:
         ("2", 2, "Finestra cucina", True, False),
         ("3", 3, "", False, True),
     ]
-    assert (quadro.modello, quadro.firmware) == ("T-800", "1.0.1")
+    assert (quadro.modello, quadro.firmware) == ("ET-PROVA", "1.0.1")
     assert quadro.guasti == {"sabotaggio": False, "rete": False, "batteria": False, "guasto": False}
 
 
