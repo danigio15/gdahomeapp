@@ -38,8 +38,9 @@ test.use({
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
 });
 
-async function aSchermoIntero(page, testInfo, alto) {
+async function aSchermoIntero(page, testInfo, alto, primaDiPartire = async () => {}) {
   await page.setViewportSize({ width: 393, height: 852 });
+  await primaDiPartire();
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, SEME);
   // Il velo dell'avvio se ne va da se' quando la casa risponde; qui la casa
   // e' finta, e per la foto lo si toglie a mano.
@@ -90,4 +91,31 @@ test("senza fascia la X resta a 16 pixel, come prima", async ({ page }, testInfo
   const x = await aSchermoIntero(page, testInfo, 0);
   const riquadro = await x.boundingBox();
   expect(Math.round(riquadro.y)).toBe(16);
+});
+
+/* Nell'app di Home Assistant, col chiosco, la fascia non la scrive nessuno:
+ * la misura la plancia dalla zona sicura del telefono. La X deve scendere
+ * anche li'. */
+test("nell'app di Home Assistant la X scende sotto la fascia misurata", async ({
+  page,
+  browserName,
+}, testInfo) => {
+  test.skip(browserName !== "chromium", "la fascia si finge con il protocollo di Chromium");
+  const x = await aSchermoIntero(page, testInfo, 0, async () => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: FASCIA, bottom: 34 } });
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await expect
+    .poll(async () => Math.round((await x.boundingBox()).y))
+    .toBeGreaterThanOrEqual(FASCIA);
+  const riquadro = await x.boundingBox();
+  const preso = await page.evaluate(({ cx, cy }) => document.elementFromPoint(cx, cy)?.id || "", {
+    cx: riquadro.x + riquadro.width / 2,
+    cy: riquadro.y + riquadro.height / 2,
+  });
+  expect(preso).toBe("close-fullscreen-btn");
+  if (process.env.DM_FOTO) {
+    await page.screenshot({ path: `${process.env.DM_FOTO}/x-del-video-home-assistant.png` });
+  }
 });
