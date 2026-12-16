@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-P4BJTBG6.js";
+} from "../../chunk-E7FBZKYQ.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-KJWDANNW.js";
+} from "../../chunk-KDQMBPK7.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-WF7BCOHR.js";
+} from "../../chunk-DUS4VIA7.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-ZVJGRTXL.js";
+} from "../../chunk-PME2M63Q.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,7 +811,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-CY3MXFTB.js";
+} from "../../chunk-C7X3Q33S.js";
 import {
   pivotKey
 } from "../../chunk-3VPTTRMU.js";
@@ -821,7 +821,7 @@ import {
   controllaIlModello,
   troppoPerQuestoDispositivo,
   unitaProbabili
-} from "../../chunk-VL66S5Z3.js";
+} from "../../chunk-7EPY4E3A.js";
 import {
   ATTESA_DEL_RITORNO_MS,
   CHIAVE_NOMI_CASA3D,
@@ -835,12 +835,14 @@ import {
   senzaLeCaduteDiAdesso
 } from "../../chunk-IPWWRYQF.js";
 import {
+  BIANCHI_DELLA_LUCE,
   CAMPI_IN_PIU as CAMPI_IN_PIU2,
   CELLA,
   CHIAVE_CASA3D,
   CHIAVE_CONTATORI,
   CHIAVE_OCCHIO,
   CHIAVE_STANZA_QUI,
+  COLORI_DELLA_LUCE,
   DISPOSITIVI_3D,
   DOMINI_DEI_RIQUADRI,
   FORCELLA_DELLA_PRESSIONE,
@@ -882,6 +884,7 @@ import {
   entita,
   entitaCandidate,
   entitaProposta,
+  esadecimaleDaRgb,
   espandiGriglia,
   flussoDellEnergia,
   genereDelSensore,
@@ -900,6 +903,8 @@ import {
   occhioPulito,
   oreDallaRisposta,
   periodiDellEnergia,
+  regolazioniDellaLuce,
+  rgbDaEsadecimale,
   ricampiona,
   riquadriDallaStanza,
   riquadriDelPannello,
@@ -910,12 +915,13 @@ import {
   servizioDelModo,
   servizioDelModoDelClima,
   servizioDelRiquadro,
+  servizioDellaLuce,
   servizioDellaTapparella,
   servizioPerAprire,
   statoDelDispositivo,
   statoDelRiquadro,
   usaIlModello
-} from "../../chunk-PGDFYKU2.js";
+} from "../../chunk-TSOT3ZV5.js";
 import {
   PAUSA_DENTRO_UN_CICLO_MS,
   avvioDallaStoria,
@@ -81787,8 +81793,8 @@ function cambiato() {
   } catch (_errore) {
   }
 }
-function collegaTecnoalarm({ alCambio: alCambio7 = null, quandoCollegata = null } = {}) {
-  state94.alCambio = alCambio7;
+function collegaTecnoalarm({ alCambio: alCambio8 = null, quandoCollegata = null } = {}) {
+  state94.alCambio = alCambio8;
   state94.quandoCollegata = quandoCollegata;
 }
 var versioneTecnoalarm = () => state94.versione;
@@ -134754,9 +134760,12 @@ function riquadriMarkup(occhio2, states) {
   return `<h2 class="oc-titolo">${esc(t("Azioni rapide", "Quick actions"))}</h2>
     <div class="oc-riquadri" data-colonne="${griglia2.colonne}" data-accanto="${griglia2.accanto}" style="--oc-rg:${griglia2.righe};--oc-r2:${griglia2.righeInDue};--oc-ca:${griglia2.accanto}">${occhio2.riquadri.map((r, i) => {
     const suoi = r.tipo === "energia" ? vivi : "";
+    const regola = r.tipo === "luce" && regolazioniDellaLuce(r.entita, states) !== null;
     return `<button type="button" class="oc-riquadro" data-oc="riquadro" data-oc-id="${esc(r.id)}"
-          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio2, states)}" data-vivi="${Boolean(suoi)}" data-largo="${griglia2.primoLargo && i === 0}" data-coda="${i === coda}" style="--oc:${esc(r.colore)}">
-          <span class="oc-riquadro-ic" aria-hidden="true">${segno3(r.disegno, 34)}</span>
+          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio2, states)}" data-vivi="${Boolean(suoi)}" data-largo="${griglia2.primoLargo && i === 0}" data-coda="${i === coda}" data-regola="${regola}" style="--oc:${esc(r.colore)}">
+          <span class="oc-riquadro-ic" aria-hidden="true">${segno3(r.disegno, 34)}</span>${regola ? `<span class="oc-riquadro-regola" data-oc="luce" data-oc-id="${esc(r.id)}" role="button" aria-label="${esc(
+      t("Colore e intensità", "Colour and brightness")
+    )}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>` : ""}
           <span class="oc-riquadro-testo">
             <strong>${esc(nomeDelRiquadro(r))}</strong>
             <small>${esc(sottoDelRiquadro(r, occhio2, states))}</small>
@@ -135103,6 +135112,7 @@ function finestraDiAdesso(occhio2, states) {
   if (f.tipo === "codice") return codiceFinestra(occhio2);
   if (f.tipo === "clima") return climaFinestra(occhio2, states);
   if (f.tipo === "tapparella") return tapparellaFinestra(occhio2, states);
+  if (f.tipo === "luce") return luceFinestra(occhio2, states);
   if (f.tipo === "conferma") return confermaFinestra(occhio2);
   return "";
 }
@@ -135179,6 +135189,69 @@ function tapparellaFinestra(occhio2, states) {
     </div>`;
   return finestraMarkup(`${segno3(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo6);
 }
+function luceFinestra(occhio2, states) {
+  const r = riquadroDellaFinestra(occhio2);
+  if (!r) return "";
+  const l = regolazioniDellaLuce(r.entita, states);
+  if (!l) return "";
+  const adesso3 = l.rgb ? esadecimaleDaRgb(l.rgb) : "";
+  const pronti = [10, 50, 100].map(
+    (p) => `<button type="button" class="oc-luce-livello" data-oc="luce-livello" data-oc-livello="${p}" data-acceso="${l.acceso && l.percento === p}">${p}%</button>`
+  ).join("");
+  const colori2 = l.colori ? `<div class="oc-luce-gruppo"><span>${esc(t("Colore", "Colour"))}</span><div class="oc-luce-colori">${COLORI_DELLA_LUCE.map(
+    (c, i) => {
+      const hex = esadecimaleDaRgb(c);
+      return `<button type="button" class="oc-luce-colore" data-oc="luce-colore" data-oc-colore="${i}" data-acceso="${hex === adesso3}" style="--c:${hex}" aria-label="${hex}"></button>`;
+    }
+  ).join(
+    ""
+  )}<label class="oc-luce-altro" aria-label="${esc(t("Altro colore", "Other colour"))}" style="--c:${esc(adesso3 || "#ffffff")}"><input type="color" data-oc-luce="colore" value="${esc(adesso3 || "#ffffff")}"></label></div></div>` : "";
+  const parole5 = [t("Caldo", "Warm"), t("Neutro", "Neutral"), t("Freddo", "Cool")];
+  const bianchi = l.bianchi ? `<div class="oc-luce-gruppo"><span>${esc(t("Bianco", "White"))}</span><div class="oc-luce-bianchi">${BIANCHI_DELLA_LUCE.map(
+    (k, i) => `<button type="button" class="oc-luce-bianco" data-oc="luce-bianco" data-oc-kelvin="${k}" data-k="${i}">${esc(parole5[i])}</button>`
+  ).join("")}</div></div>` : "";
+  const corpo6 = `<div class="oc-luce" style="--oc:${esc(r.colore)};--luce:${esc(adesso3 || r.colore)}" data-acceso="${l.acceso}">
+      <div class="oc-luce-ora">
+        <span>${esc(t("Intensità", "Brightness"))}</span>
+        <b>${esc(l.acceso ? `${l.percento}%` : t("Spenta", "Off"))}</b>
+      </div>
+      <input class="oc-luce-barra" type="range" min="1" max="100" step="1" value="${l.acceso ? l.percento : 1}" data-oc-luce="livello" aria-label="${esc(
+    t("Intensità", "Brightness")
+  )}" style="--p:${l.acceso ? l.percento : 0}%">
+      <div class="oc-luce-livelli">${pronti}</div>
+      ${colori2}
+      ${bianchi}
+      <button type="button" class="oc-luce-spegni" data-oc="luce-spegni" data-acceso="${l.acceso}">${esc(
+    l.acceso ? t("Spegni", "Turn off") : t("Accendi", "Turn on")
+  )}</button>
+    </div>`;
+  return finestraMarkup(`${segno3(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo6);
+}
+function regolaLaLuce(occhio2, voluto, el = null) {
+  const r = riquadroDellaFinestra(occhio2);
+  if (!r) return;
+  const servizio2 = servizioDellaLuce(r.entita, voluto, allStates() || {});
+  if (!servizio2) return;
+  manda2(servizio2, nomeDelRiquadro(r), el);
+}
+function alCambio5(evento) {
+  const el = evento.target;
+  const cosa = el?.dataset?.ocLuce;
+  if (!cosa || state180.finestra?.tipo !== "luce") return;
+  const occhio2 = occhioDiQui();
+  if (cosa === "livello") return regolaLaLuce(occhio2, { percento: Number(el.value) });
+  if (cosa === "colore") {
+    const rgb = rgbDaEsadecimale(el.value);
+    if (rgb) regolaLaLuce(occhio2, { rgb });
+  }
+}
+function allInput(evento) {
+  const el = evento.target;
+  if (el?.dataset?.ocLuce !== "livello") return;
+  el.style.setProperty("--p", `${el.value}%`);
+  const scritta = el.closest(".oc-luce")?.querySelector(".oc-luce-ora b");
+  if (scritta) scritta.textContent = `${el.value}%`;
+}
 var MEZZ_ORA = 30 * 60 * 1e3;
 function eCasaPremium() {
   if (state180.premium === null && premiumRicordato() === true) state180.premium = true;
@@ -135209,6 +135282,8 @@ function tela() {
     nodo4.innerHTML = `<div class="oc-pagina"></div><div class="oc-sopra"></div><div class="oc-avviso" role="status" aria-live="polite"></div>`;
     doc.body.appendChild(nodo4);
     nodo4.addEventListener("click", alClic4);
+    nodo4.addEventListener("change", alCambio5);
+    nodo4.addEventListener("input", allInput);
   }
   return nodo4;
 }
@@ -135483,6 +135558,23 @@ function alClic4(evento) {
   if (cosa === "telecamere") return apriFinestra({ tipo: "telecamere" });
   if (cosa === "telecamera")
     return apriFinestra({ tipo: "telecamera", cam: clean(el.dataset.ocCam) });
+  if (cosa === "luce") {
+    const r = occhio2.riquadri.find((x) => x.id === el.dataset.ocId);
+    if (r) apriFinestra({ tipo: "luce", id: r.id });
+    return;
+  }
+  if (cosa === "luce-livello") return regolaLaLuce(occhio2, { percento: Number(el.dataset.ocLivello) }, el);
+  if (cosa === "luce-colore") {
+    const rgb = COLORI_DELLA_LUCE[Number(el.dataset.ocColore)];
+    if (rgb) regolaLaLuce(occhio2, { rgb }, el);
+    return;
+  }
+  if (cosa === "luce-bianco") return regolaLaLuce(occhio2, { kelvin: Number(el.dataset.ocKelvin) }, el);
+  if (cosa === "luce-spegni") {
+    const r = riquadroDellaFinestra(occhio2);
+    const l = r ? regolazioniDellaLuce(r.entita, allStates() || {}) : null;
+    return regolaLaLuce(occhio2, l?.acceso ? { spegni: true } : { percento: l?.percento || 100 }, el);
+  }
   if (cosa === "riquadro") {
     const r = occhio2.riquadri.find((x) => x.id === el.dataset.ocId);
     if (!r) return;
@@ -135885,6 +135977,40 @@ function installaLoStile8() {
     ${P13} .oc-clima-modo{flex:1 1 120px;min-height:52px;padding:10px 14px;border-radius:16px;cursor:pointer;font-size:15px;font-weight:800;
       color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
     ${P13} .oc-clima-modo[data-acceso="true"]{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 12%,var(--oc-card))}
+    /* La luce che si regola: il segno nel riquadro, e la sua finestra. */
+    ${P13} .oc-riquadro-regola{position:absolute;top:12px;right:12px;z-index:2;display:grid;place-items:center;width:40px;height:40px;border-radius:14px;
+      color:var(--oc-testo);background:color-mix(in srgb,var(--oc-card) 82%,transparent);border:1px solid var(--oc-bordo);box-shadow:var(--oc-ombra);cursor:pointer}
+    ${P13} .oc-riquadro[data-acceso="true"] .oc-riquadro-regola{color:#fff;border-color:transparent;
+      background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000))}
+    ${P13} .oc-riquadro[data-regola="true"]::after{display:none}
+    ${P13} .oc-luce{--oc:#f59e0b;--luce:var(--oc);display:flex;flex-direction:column;gap:16px}
+    ${P13} .oc-luce-ora{display:flex;align-items:baseline;justify-content:space-between;padding:12px 16px;border-radius:16px;
+      background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
+    ${P13} .oc-luce-ora span,${P13} .oc-luce-gruppo>span{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P13} .oc-luce-ora b{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+    ${P13} .oc-luce-barra{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;border-radius:18px;cursor:pointer;
+      background:linear-gradient(90deg,var(--luce) 0 var(--p,0%),var(--oc-morbido) var(--p,0%) 100%);border:2px solid var(--oc-bordo)}
+    ${P13} .oc-luce-barra::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:48px;border-radius:12px;background:#fff;
+      box-shadow:0 2px 8px rgba(15,23,42,.35)}
+    ${P13} .oc-luce-barra::-moz-range-thumb{width:26px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.35)}
+    ${P13} .oc-luce-livelli,${P13} .oc-luce-bianchi{display:flex;gap:10px}
+    ${P13} :is(.oc-luce-livello,.oc-luce-bianco){flex:1;min-height:52px;border-radius:16px;cursor:pointer;font-size:16px;font-weight:800;
+      color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
+    ${P13} .oc-luce-livello[data-acceso="true"]{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 12%,var(--oc-card))}
+    ${P13} .oc-luce-bianco[data-k="0"]{background:linear-gradient(135deg,#ffd9a0,#fff1dc);color:#1f2937}
+    ${P13} .oc-luce-bianco[data-k="1"]{background:linear-gradient(135deg,#fff7ea,#ffffff);color:#1f2937}
+    ${P13} .oc-luce-bianco[data-k="2"]{background:linear-gradient(135deg,#dbeafe,#f8fbff);color:#1f2937}
+    ${P13} .oc-luce-gruppo{display:flex;flex-direction:column;gap:10px}
+    ${P13} .oc-luce-colori{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px}
+    ${P13} :is(.oc-luce-colore,.oc-luce-altro){aspect-ratio:1;min-width:0;border-radius:50%;cursor:pointer;background:var(--c);
+      border:3px solid var(--oc-card);box-shadow:0 0 0 2px var(--oc-bordo)}
+    ${P13} .oc-luce-colore[data-acceso="true"]{box-shadow:0 0 0 3px var(--oc-testo)}
+    ${P13} .oc-luce-altro{position:relative;overflow:hidden;background:conic-gradient(#ff3b30,#ffd60a,#34c759,#0a84ff,#5e5ce6,#ff37af,#ff3b30)}
+    ${P13} .oc-luce-altro input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+    ${P13} .oc-luce-spegni{min-height:56px;border-radius:18px;cursor:pointer;font-family:'Oswald',system-ui,sans-serif;font-size:20px;font-weight:700;
+      letter-spacing:1.2px;text-transform:uppercase;color:#fff;border:0;background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000))}
+    ${P13} .oc-luce-spegni[data-acceso="true"]{color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
+    @media(max-width:480px){${P13} .oc-luce-colori{grid-template-columns:repeat(5,minmax(0,1fr))}}
     /* La tapparella: la finestra disegnata, quanto e' aperta, e i tre tasti. */
     ${P13} .oc-tapparella{--oc:#0ea5e9;display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:stretch}
     ${P13} .oc-tapparella-finestra{position:relative;min-height:220px;border-radius:18px;overflow:hidden;border:6px solid var(--oc-bordo);
@@ -137065,7 +137191,7 @@ async function caricaIlMotore() {
   const [THREE, caricatori, scena2] = await Promise.all([
     import(MOTORE.tre),
     import(MOTORE.caricatori),
-    import("../../scena-modello-BCPMKQNX.js")
+    import("../../scena-modello-OFDLXT3B.js")
   ]);
   return { THREE, caricatori, scena: scena2 };
 }
@@ -137232,7 +137358,7 @@ function apriLaFinestra() {
     </section>`;
   doc.body.appendChild(n);
   n.addEventListener("click", alClic5);
-  n.addEventListener("change", alCambio5);
+  n.addEventListener("change", alCambio6);
   return n;
 }
 function apriIlModello3D() {
@@ -137456,7 +137582,7 @@ function alClic5(ev) {
   disegna16();
   inquadraLAnteprima();
 }
-function alCambio5(ev) {
+function alCambio6(ev) {
   const S = state182.S;
   if (!S) return;
   if (ev.target.matches("[data-c3mm-file]")) {
@@ -138287,7 +138413,7 @@ async function avviaLaPianta(admin, come) {
   state183.caricando = true;
   state183.guasto = "";
   try {
-    const { creaPianta } = await import("../../pianta-EHCFU2XO.js");
+    const { creaPianta } = await import("../../pianta-K33CCZN7.js");
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -138335,7 +138461,7 @@ async function avviaLaScena(admin) {
   state183.caricando = true;
   state183.guasto = "";
   try {
-    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-F2J6Z4RK.js")]);
+    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-KN47NLL4.js")]);
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -149759,7 +149885,7 @@ function aggiornaLaScheda(ref, disp, aMano) {
   }
   disegnaLaTela();
 }
-function alCambio6(ev) {
+function alCambio7(ev) {
   const S = state185.S, e = ev.target, d = e.dataset;
   if (!S || !nodo3()?.contains(e)) return;
   if (d.c3cTipo !== void 0) {
@@ -150029,7 +150155,7 @@ function montaLaTela() {
     <input type="file" data-c3c-file="dwg" accept=".dwg,image/vnd.dwg,application/acad,application/x-dwg" hidden>`;
   doc.body.appendChild(n);
   n.addEventListener("click", alClic7);
-  n.addEventListener("change", alCambio6);
+  n.addEventListener("change", alCambio7);
   n.addEventListener("input", alScrivere);
   const tela3 = n.querySelector(".c3c-tela");
   tela3.addEventListener("pointerdown", giu);

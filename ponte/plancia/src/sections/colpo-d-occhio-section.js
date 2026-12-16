@@ -23,7 +23,13 @@ import {
   CHIAVE_OCCHIO,
   CHIAVE_STANZA_QUI,
   climaDi,
+  BIANCHI_DELLA_LUCE,
+  COLORI_DELLA_LUCE,
+  esadecimaleDaRgb,
   idDiStanza,
+  regolazioniDellaLuce,
+  rgbDaEsadecimale,
+  servizioDellaLuce,
   riquadriDallaStanza,
   riquadriDelPannello,
   colonneDeiRiquadri,
@@ -469,9 +475,16 @@ function riquadriMarkup(occhio, states) {
     <div class="oc-riquadri" data-colonne="${griglia.colonne}" data-accanto="${griglia.accanto}" style="--oc-rg:${griglia.righe};--oc-r2:${griglia.righeInDue};--oc-ca:${griglia.accanto}">${occhio.riquadri
       .map((r, i) => {
         const suoi = r.tipo === "energia" ? vivi : "";
+        const regola = r.tipo === "luce" && regolazioniDellaLuce(r.entita, states) !== null;
         return `<button type="button" class="oc-riquadro" data-oc="riquadro" data-oc-id="${esc(r.id)}"
-          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio, states)}" data-vivi="${Boolean(suoi)}" data-largo="${griglia.primoLargo && i === 0}" data-coda="${i === coda}" style="--oc:${esc(r.colore)}">
-          <span class="oc-riquadro-ic" aria-hidden="true">${segno(r.disegno, 34)}</span>
+          data-tipo="${esc(r.tipo)}" data-acceso="${riquadroAcceso(r, occhio, states)}" data-vivi="${Boolean(suoi)}" data-largo="${griglia.primoLargo && i === 0}" data-coda="${i === coda}" data-regola="${regola}" style="--oc:${esc(r.colore)}">
+          <span class="oc-riquadro-ic" aria-hidden="true">${segno(r.disegno, 34)}</span>${
+            regola
+              ? `<span class="oc-riquadro-regola" data-oc="luce" data-oc-id="${esc(r.id)}" role="button" aria-label="${esc(
+                  t("Colore e intensità", "Colour and brightness"),
+                )}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>`
+              : ""
+          }
           <span class="oc-riquadro-testo">
             <strong>${esc(nomeDelRiquadro(r))}</strong>
             <small>${esc(sottoDelRiquadro(r, occhio, states))}</small>
@@ -951,6 +964,7 @@ function finestraDiAdesso(occhio, states) {
   if (f.tipo === "codice") return codiceFinestra(occhio);
   if (f.tipo === "clima") return climaFinestra(occhio, states);
   if (f.tipo === "tapparella") return tapparellaFinestra(occhio, states);
+  if (f.tipo === "luce") return luceFinestra(occhio, states);
   if (f.tipo === "conferma") return confermaFinestra(occhio);
   return "";
 }
@@ -1072,6 +1086,89 @@ function tapparellaFinestra(occhio, states) {
   return finestraMarkup(`${segno(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo);
 }
 
+/* La luce che si regola: l'intensita' (la barra e i tre livelli pronti) e,
+ * se la luce li sa fare, i colori (otto pronti e il selettore per tutti gli
+ * altri) e i bianchi. «Una lampada RGB sulla plancia a colpo d'occhio: si
+ * può inserire il controllo del cambio colore e intensità?» */
+function luceFinestra(occhio, states) {
+  const r = riquadroDellaFinestra(occhio);
+  if (!r) return "";
+  const l = regolazioniDellaLuce(r.entita, states);
+  if (!l) return "";
+  const adesso = l.rgb ? esadecimaleDaRgb(l.rgb) : "";
+  const pronti = [10, 50, 100]
+    .map(
+      (p) =>
+        `<button type="button" class="oc-luce-livello" data-oc="luce-livello" data-oc-livello="${p}" data-acceso="${l.acceso && l.percento === p}">${p}%</button>`,
+    )
+    .join("");
+  const colori = l.colori
+    ? `<div class="oc-luce-gruppo"><span>${esc(t("Colore", "Colour"))}</span><div class="oc-luce-colori">${COLORI_DELLA_LUCE.map(
+        (c, i) => {
+          const hex = esadecimaleDaRgb(c);
+          return `<button type="button" class="oc-luce-colore" data-oc="luce-colore" data-oc-colore="${i}" data-acceso="${hex === adesso}" style="--c:${hex}" aria-label="${hex}"></button>`;
+        },
+      ).join(
+        "",
+      )}<label class="oc-luce-altro" aria-label="${esc(t("Altro colore", "Other colour"))}" style="--c:${esc(adesso || "#ffffff")}"><input type="color" data-oc-luce="colore" value="${esc(adesso || "#ffffff")}"></label></div></div>`
+    : "";
+  const parole = [t("Caldo", "Warm"), t("Neutro", "Neutral"), t("Freddo", "Cool")];
+  const bianchi = l.bianchi
+    ? `<div class="oc-luce-gruppo"><span>${esc(t("Bianco", "White"))}</span><div class="oc-luce-bianchi">${BIANCHI_DELLA_LUCE.map(
+        (k, i) =>
+          `<button type="button" class="oc-luce-bianco" data-oc="luce-bianco" data-oc-kelvin="${k}" data-k="${i}">${esc(parole[i])}</button>`,
+      ).join("")}</div></div>`
+    : "";
+  const corpo = `<div class="oc-luce" style="--oc:${esc(r.colore)};--luce:${esc(adesso || r.colore)}" data-acceso="${l.acceso}">
+      <div class="oc-luce-ora">
+        <span>${esc(t("Intensità", "Brightness"))}</span>
+        <b>${esc(l.acceso ? `${l.percento}%` : t("Spenta", "Off"))}</b>
+      </div>
+      <input class="oc-luce-barra" type="range" min="1" max="100" step="1" value="${l.acceso ? l.percento : 1}" data-oc-luce="livello" aria-label="${esc(
+        t("Intensità", "Brightness"),
+      )}" style="--p:${l.acceso ? l.percento : 0}%">
+      <div class="oc-luce-livelli">${pronti}</div>
+      ${colori}
+      ${bianchi}
+      <button type="button" class="oc-luce-spegni" data-oc="luce-spegni" data-acceso="${l.acceso}">${esc(
+        l.acceso ? t("Spegni", "Turn off") : t("Accendi", "Turn on"),
+      )}</button>
+    </div>`;
+  return finestraMarkup(`${segno(r.disegno, 22)} ${esc(nomeDelRiquadro(r))}`, corpo);
+}
+
+/* Un comando della finestra della luce. */
+function regolaLaLuce(occhio, voluto, el = null) {
+  const r = riquadroDellaFinestra(occhio);
+  if (!r) return;
+  const servizio = servizioDellaLuce(r.entita, voluto, allStates() || {});
+  if (!servizio) return;
+  manda(servizio, nomeDelRiquadro(r), el);
+}
+
+/* La barra dell'intensita' e il selettore del colore: il comando parte
+ * quando si lascia, non a ogni passo. */
+function alCambio(evento) {
+  const el = evento.target;
+  const cosa = el?.dataset?.ocLuce;
+  if (!cosa || state.finestra?.tipo !== "luce") return;
+  const occhio = occhioDiQui();
+  if (cosa === "livello") return regolaLaLuce(occhio, { percento: Number(el.value) });
+  if (cosa === "colore") {
+    const rgb = rgbDaEsadecimale(el.value);
+    if (rgb) regolaLaLuce(occhio, { rgb });
+  }
+}
+
+/* Mentre si trascina, la barra si riempie e il numero segue il dito. */
+function allInput(evento) {
+  const el = evento.target;
+  if (el?.dataset?.ocLuce !== "livello") return;
+  el.style.setProperty("--p", `${el.value}%`);
+  const scritta = el.closest(".oc-luce")?.querySelector(".oc-luce-ora b");
+  if (scritta) scritta.textContent = `${el.value}%`;
+}
+
 /* ── Premium ──────────────────────────────────────────────────────────────
  *
  * Come la plancia a muro: la pagina a colpo d'occhio si accende solo se il
@@ -1120,6 +1217,8 @@ function tela() {
     nodo.innerHTML = `<div class="oc-pagina"></div><div class="oc-sopra"></div><div class="oc-avviso" role="status" aria-live="polite"></div>`;
     doc.body.appendChild(nodo);
     nodo.addEventListener("click", alClic);
+    nodo.addEventListener("change", alCambio);
+    nodo.addEventListener("input", allInput);
   }
   return nodo;
 }
@@ -1471,6 +1570,25 @@ function alClic(evento) {
   if (cosa === "telecamere") return apriFinestra({ tipo: "telecamere" });
   if (cosa === "telecamera")
     return apriFinestra({ tipo: "telecamera", cam: clean(el.dataset.ocCam) });
+  /* Il segno della luce che si regola, dentro il riquadro: apre la sua
+   * finestra invece di accendere o spegnere. */
+  if (cosa === "luce") {
+    const r = occhio.riquadri.find((x) => x.id === el.dataset.ocId);
+    if (r) apriFinestra({ tipo: "luce", id: r.id });
+    return;
+  }
+  if (cosa === "luce-livello") return regolaLaLuce(occhio, { percento: Number(el.dataset.ocLivello) }, el);
+  if (cosa === "luce-colore") {
+    const rgb = COLORI_DELLA_LUCE[Number(el.dataset.ocColore)];
+    if (rgb) regolaLaLuce(occhio, { rgb }, el);
+    return;
+  }
+  if (cosa === "luce-bianco") return regolaLaLuce(occhio, { kelvin: Number(el.dataset.ocKelvin) }, el);
+  if (cosa === "luce-spegni") {
+    const r = riquadroDellaFinestra(occhio);
+    const l = r ? regolazioniDellaLuce(r.entita, allStates() || {}) : null;
+    return regolaLaLuce(occhio, l?.acceso ? { spegni: true } : { percento: l?.percento || 100 }, el);
+  }
   if (cosa === "riquadro") {
     const r = occhio.riquadri.find((x) => x.id === el.dataset.ocId);
     if (!r) return;
@@ -1888,6 +2006,40 @@ function installaLoStile() {
     ${P} .oc-clima-modo{flex:1 1 120px;min-height:52px;padding:10px 14px;border-radius:16px;cursor:pointer;font-size:15px;font-weight:800;
       color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
     ${P} .oc-clima-modo[data-acceso="true"]{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 12%,var(--oc-card))}
+    /* La luce che si regola: il segno nel riquadro, e la sua finestra. */
+    ${P} .oc-riquadro-regola{position:absolute;top:12px;right:12px;z-index:2;display:grid;place-items:center;width:40px;height:40px;border-radius:14px;
+      color:var(--oc-testo);background:color-mix(in srgb,var(--oc-card) 82%,transparent);border:1px solid var(--oc-bordo);box-shadow:var(--oc-ombra);cursor:pointer}
+    ${P} .oc-riquadro[data-acceso="true"] .oc-riquadro-regola{color:#fff;border-color:transparent;
+      background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000))}
+    ${P} .oc-riquadro[data-regola="true"]::after{display:none}
+    ${P} .oc-luce{--oc:#f59e0b;--luce:var(--oc);display:flex;flex-direction:column;gap:16px}
+    ${P} .oc-luce-ora{display:flex;align-items:baseline;justify-content:space-between;padding:12px 16px;border-radius:16px;
+      background:var(--oc-morbido);border:1px solid var(--oc-bordo)}
+    ${P} .oc-luce-ora span,${P} .oc-luce-gruppo>span{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--oc-fioco)}
+    ${P} .oc-luce-ora b{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+    ${P} .oc-luce-barra{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;border-radius:18px;cursor:pointer;
+      background:linear-gradient(90deg,var(--luce) 0 var(--p,0%),var(--oc-morbido) var(--p,0%) 100%);border:2px solid var(--oc-bordo)}
+    ${P} .oc-luce-barra::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:48px;border-radius:12px;background:#fff;
+      box-shadow:0 2px 8px rgba(15,23,42,.35)}
+    ${P} .oc-luce-barra::-moz-range-thumb{width:26px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.35)}
+    ${P} .oc-luce-livelli,${P} .oc-luce-bianchi{display:flex;gap:10px}
+    ${P} :is(.oc-luce-livello,.oc-luce-bianco){flex:1;min-height:52px;border-radius:16px;cursor:pointer;font-size:16px;font-weight:800;
+      color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
+    ${P} .oc-luce-livello[data-acceso="true"]{border-color:var(--oc);background:color-mix(in srgb,var(--oc) 12%,var(--oc-card))}
+    ${P} .oc-luce-bianco[data-k="0"]{background:linear-gradient(135deg,#ffd9a0,#fff1dc);color:#1f2937}
+    ${P} .oc-luce-bianco[data-k="1"]{background:linear-gradient(135deg,#fff7ea,#ffffff);color:#1f2937}
+    ${P} .oc-luce-bianco[data-k="2"]{background:linear-gradient(135deg,#dbeafe,#f8fbff);color:#1f2937}
+    ${P} .oc-luce-gruppo{display:flex;flex-direction:column;gap:10px}
+    ${P} .oc-luce-colori{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px}
+    ${P} :is(.oc-luce-colore,.oc-luce-altro){aspect-ratio:1;min-width:0;border-radius:50%;cursor:pointer;background:var(--c);
+      border:3px solid var(--oc-card);box-shadow:0 0 0 2px var(--oc-bordo)}
+    ${P} .oc-luce-colore[data-acceso="true"]{box-shadow:0 0 0 3px var(--oc-testo)}
+    ${P} .oc-luce-altro{position:relative;overflow:hidden;background:conic-gradient(#ff3b30,#ffd60a,#34c759,#0a84ff,#5e5ce6,#ff37af,#ff3b30)}
+    ${P} .oc-luce-altro input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+    ${P} .oc-luce-spegni{min-height:56px;border-radius:18px;cursor:pointer;font-family:'Oswald',system-ui,sans-serif;font-size:20px;font-weight:700;
+      letter-spacing:1.2px;text-transform:uppercase;color:#fff;border:0;background:linear-gradient(135deg,var(--oc),color-mix(in srgb,var(--oc) 70%,#000))}
+    ${P} .oc-luce-spegni[data-acceso="true"]{color:var(--oc-testo);background:var(--oc-card);border:2px solid var(--oc-bordo)}
+    @media(max-width:480px){${P} .oc-luce-colori{grid-template-columns:repeat(5,minmax(0,1fr))}}
     /* La tapparella: la finestra disegnata, quanto e' aperta, e i tre tasti. */
     ${P} .oc-tapparella{--oc:#0ea5e9;display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:stretch}
     ${P} .oc-tapparella-finestra{position:relative;min-height:220px;border-radius:18px;overflow:hidden;border:6px solid var(--oc-bordo);

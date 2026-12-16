@@ -4,7 +4,7 @@ import {
   azioneDelTocco,
   espandiGriglia,
   statoDelDispositivo
-} from "./chunk-PGDFYKU2.js";
+} from "./chunk-TSOT3ZV5.js";
 import "./chunk-ZN3SALEE.js";
 import "./chunk-4JB7FPEY.js";
 import "./chunk-TLUEIUXH.js";

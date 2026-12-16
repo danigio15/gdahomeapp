@@ -27,6 +27,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   dell'integrazione Tecnoalarm scrive l'ultimo comando che la centrale ha
   rifiutato: quale passo, se il codice usato è il master, cosa segnalava la
   centrale. Senza codici né passphrase.
+- **Colpo d'occhio: la luce a colori si regola.** Una luce che si può
+  regolare ha in alto nel riquadro il segno dei cursori: apre la finestra con
+  l'intensità (la barra e 10, 50, 100%) e, se la luce li sa fare, otto colori
+  pronti, il selettore per tutti gli altri e i bianchi caldo, neutro e
+  freddo. Il tocco sul riquadro accende e spegne come prima.
 
 L'integrazione Tecnoalarm passa alla 0.3.2: **dopo l'aggiornamento riavvia
 Home Assistant**.

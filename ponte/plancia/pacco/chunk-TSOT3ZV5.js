@@ -1188,6 +1188,81 @@ function servizioDelRiquadro(r) {
   }
   return null;
 }
+var MODI_A_COLORI = /* @__PURE__ */ new Set(["hs", "rgb", "rgbw", "rgbww", "xy"]);
+var COLORI_DELLA_LUCE = Object.freeze([
+  [255, 59, 48],
+  [255, 149, 0],
+  [255, 214, 10],
+  [52, 199, 89],
+  [0, 199, 190],
+  [10, 132, 255],
+  [94, 92, 230],
+  [255, 55, 175]
+]);
+var BIANCHI_DELLA_LUCE = Object.freeze([2700, 4e3, 6e3]);
+function regolazioniDellaLuce(id, states = {}) {
+  const e = entita(id);
+  if (dominio(e) !== "light") return null;
+  const s = states?.[e];
+  if (!s) return null;
+  const a = s.attributes || {};
+  const modi = elenco(a.supported_color_modes).map((m) => clean(m).toLowerCase());
+  const luminosita = Number(a.brightness);
+  const intensita = modi.length ? modi.some((m) => m !== "onoff") : Number.isFinite(luminosita);
+  if (!intensita) return null;
+  const minimo = numeroFinito(a.min_color_temp_kelvin);
+  const massimo = numeroFinito(a.max_color_temp_kelvin);
+  const su = clean(s.state).toLowerCase() === "on";
+  const rgb = elenco(a.rgb_color).map(Number);
+  return {
+    acceso: su,
+    percento: su && Number.isFinite(luminosita) ? Math.max(1, Math.round(luminosita / 255 * 100)) : su ? 100 : 0,
+    colori: modi.some((m) => MODI_A_COLORI.has(m)),
+    bianchi: modi.includes("color_temp"),
+    minimoK: minimo ?? 2e3,
+    massimoK: massimo ?? 6500,
+    rgb: su && rgb.length === 3 && rgb.every(Number.isFinite) ? rgb : null
+  };
+}
+var unByte = (v) => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
+function rgbDaEsadecimale(testo3) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(clean(testo3));
+  if (!m) return null;
+  const n = Number.parseInt(m[1], 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
+function esadecimaleDaRgb(rgb) {
+  return `#${elenco(rgb).slice(0, 3).map((v) => unByte(v).toString(16).padStart(2, "0")).join("")}`;
+}
+function servizioDellaLuce(id, voluto = {}, states = {}) {
+  const e = entita(id);
+  if (dominio(e) !== "light") return null;
+  const data = { entity_id: e };
+  if (voluto.spegni) return { domain: "light", service: "turn_off", data };
+  if (voluto.percento !== void 0) {
+    const p = Math.round(Number(voluto.percento));
+    if (!Number.isFinite(p)) return null;
+    if (p <= 0) return { domain: "light", service: "turn_off", data };
+    return {
+      domain: "light",
+      service: "turn_on",
+      data: { ...data, brightness_pct: Math.min(100, p) }
+    };
+  }
+  if (voluto.rgb) {
+    const rgb = elenco(voluto.rgb).slice(0, 3).map(unByte);
+    if (rgb.length !== 3) return null;
+    return { domain: "light", service: "turn_on", data: { ...data, rgb_color: rgb } };
+  }
+  if (voluto.kelvin !== void 0) {
+    const k = Number(voluto.kelvin);
+    if (!Number.isFinite(k)) return null;
+    const l = regolazioniDellaLuce(e, states);
+    const kelvin = Math.round(l ? Math.min(l.massimoK, Math.max(l.minimoK, k)) : k);
+    return { domain: "light", service: "turn_on", data: { ...data, color_temp_kelvin: kelvin } };
+  }
+  return null;
+}
 function servizioDelClima(id, states = {}, verso = 1) {
   const c = climaDi(id, states);
   const da = c.obiettivo ?? c.attuale;
@@ -1959,6 +2034,12 @@ export {
   statoDelRiquadro,
   climaDi,
   servizioDelRiquadro,
+  COLORI_DELLA_LUCE,
+  BIANCHI_DELLA_LUCE,
+  regolazioniDellaLuce,
+  rgbDaEsadecimale,
+  esadecimaleDaRgb,
+  servizioDellaLuce,
   servizioDelClima,
   servizioDelModoDelClima,
   servizioDellaTapparella,

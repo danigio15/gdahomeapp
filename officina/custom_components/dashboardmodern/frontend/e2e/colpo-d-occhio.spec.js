@@ -193,6 +193,7 @@ async function boot(page, testInfo, { tema = "light", config = OCCHIO, premium =
               response: { [id]: { forecast: m.service_data?.type === "hourly" ? ore : giorni } },
             };
           } else if (m.type === "call_service") {
+            (window.__DATI ||= []).push({ ...m.service_data });
             window.__CHIAMATE.push([
               m.domain,
               m.service,
@@ -763,3 +764,107 @@ for (const [nome, largo, alto] of [
     await scatta(page, testInfo, `video-${largo}x${alto}`);
   });
 }
+
+/* «Una lampada RGB sulla plancia a colpo d'occhio: si può inserire il
+ * controllo del cambio colore e intensità?» Il tocco sul riquadro accende e
+ * spegne come prima; il segno in alto apre la finestra della luce. */
+test("la luce a colori si regola: intensità, colore e bianco", async ({ page }, testInfo) => {
+  const config = {
+    ...OCCHIO,
+    riquadri: [
+      { id: "l1", tipo: "luce", nome: "Striscia soggiorno", entita: "light.striscia" },
+      { id: "l2", tipo: "luce", nome: "Lampadina", entita: "light.lampadina" },
+      { id: "r1", tipo: "energia" },
+      { id: "r4", tipo: "apri", nome: "Cancello", entita: "switch.cancello" },
+    ],
+  };
+  await page.addInitScript(() => {
+    window.__LUCI__ = {
+      "light.striscia": {
+        entity_id: "light.striscia",
+        state: "on",
+        attributes: {
+          friendly_name: "Striscia soggiorno",
+          supported_color_modes: ["rgb", "color_temp"],
+          color_mode: "rgb",
+          brightness: 153,
+          rgb_color: [255, 149, 0],
+          min_color_temp_kelvin: 2200,
+          max_color_temp_kelvin: 6500,
+        },
+      },
+      "light.lampadina": {
+        entity_id: "light.lampadina",
+        state: "on",
+        attributes: { friendly_name: "Lampadina", supported_color_modes: ["onoff"] },
+      },
+    };
+  });
+  await page.addInitScript(() => {
+    window.addEventListener("dashboardmodern:states-ready", () => {
+      if (window.__luciMesse) return;
+      window.__luciMesse = true;
+      Object.assign(_RAW_STATES, window.__LUCI__);
+      window.__HASS__ = { states: { ...(window.__HASS__?.states || {}), ...window.__LUCI__ } };
+      window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready"));
+    });
+  });
+  await boot(page, testInfo, { config });
+  const tela = page.locator("#dm-occhio");
+  const striscia = tela.locator('.oc-riquadro[data-oc-id="l1"]');
+  await expect(striscia).toHaveAttribute("data-regola", "true");
+  await expect(striscia.locator("small")).toHaveText("Accesa · 60%");
+  // Una lampadina solo accesa e spenta non ha niente da regolare.
+  await expect(tela.locator('.oc-riquadro[data-oc-id="l2"]')).toHaveAttribute(
+    "data-regola",
+    "false",
+  );
+  await expect(tela.locator('.oc-riquadro[data-oc-id="l2"] .oc-riquadro-regola')).toHaveCount(0);
+
+  await scatta(page, testInfo, "colpo-d-occhio-luce-riquadro");
+  // Il segno apre la finestra, senza spegnere la luce.
+  await striscia.locator(".oc-riquadro-regola").click();
+  const finestra = tela.locator(".oc-finestra");
+  await expect(finestra.locator(".oc-luce")).toBeVisible();
+  expect(await page.evaluate(() => window.__CHIAMATE.length)).toBe(0);
+  await expect(finestra.locator(".oc-luce-ora b")).toHaveText("60%");
+  await expect(finestra.locator(".oc-luce-colore")).toHaveCount(8);
+  await expect(finestra.locator(".oc-luce-colore[data-acceso='true']")).toHaveCount(1);
+  await expect(finestra.locator(".oc-luce-bianco")).toHaveCount(3);
+  await scatta(page, testInfo, "colpo-d-occhio-luce");
+
+  // L'intensità: un livello pronto, poi la barra.
+  await finestra.locator('[data-oc="luce-livello"][data-oc-livello="10"]').click();
+  await finestra.locator(".oc-luce-barra").fill("75");
+  // Un colore pronto, il selettore per un altro, un bianco (stretto ai 6500 K).
+  await finestra.locator('[data-oc="luce-colore"][data-oc-colore="5"]').click();
+  await finestra.locator('input[type="color"]').fill("#00ff80");
+  await finestra.locator('[data-oc="luce-bianco"]').nth(2).click();
+  await finestra.locator('[data-oc="luce-spegni"]').click();
+  const dati = await page.evaluate(() => window.__DATI);
+  expect(dati).toEqual([
+    { entity_id: "light.striscia", brightness_pct: 10 },
+    { entity_id: "light.striscia", brightness_pct: 75 },
+    { entity_id: "light.striscia", rgb_color: [10, 132, 255] },
+    { entity_id: "light.striscia", rgb_color: [0, 255, 128] },
+    { entity_id: "light.striscia", color_temp_kelvin: 6000 },
+    { entity_id: "light.striscia" },
+  ]);
+  expect((await page.evaluate(() => window.__CHIAMATE)).map(([d, sv]) => `${d}.${sv}`)).toEqual([
+    "light.turn_on",
+    "light.turn_on",
+    "light.turn_on",
+    "light.turn_on",
+    "light.turn_on",
+    "light.turn_off",
+  ]);
+
+  // Chiusa la finestra, il tocco sul riquadro accende e spegne come prima.
+  await finestra.locator('[data-oc="chiudi"]').click();
+  await striscia.click({ position: { x: 30, y: 90 } });
+  expect((await page.evaluate(() => window.__CHIAMATE)).at(-1)).toEqual([
+    "light",
+    "toggle",
+    "light.striscia",
+  ]);
+});
