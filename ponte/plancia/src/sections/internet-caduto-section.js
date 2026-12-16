@@ -751,7 +751,7 @@ export function riquadroMarkup(impostazioni, ponte = null, assente = false, ades
       ${breve.pillola ? `<b class="dm-ic-pill">${esc(breve.pillola)}</b>` : ""}
     </div>
     ${riepilogoMarkup(conta)}
-    ${stella}
+    <div class="dm-ic-schermo" data-ic-rete="${breve.tipo}">${stella}</div>
     ${detto ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto)}</p>` : ""}
     <div class="dm-ic-piede"><small class="dm-ic-regola">${esc(regola)}</small>${tastoDelRiavvio(
       ponte,
@@ -1702,6 +1702,70 @@ function css() {
       ${P} .dm-ic-nodo-internet{--d:56px}
       ${P} .dm-ic-etichetta{padding:2px 6px 3px}
     }
+
+    /* Lo schermo della rete: la stella sta su un pannello blu notte, come una
+     * console di rete, uguale col tema chiaro e con quello scuro. Dentro i
+     * colori del testo e delle targhette passano al buio da soli. */
+    ${P} .dm-ic-schermo{--r2:#38bdf8;--text:#f1f5f9;--text-dim:#94a3b8;--card-bg:#0b1224;--card-border:rgba(148,163,184,.22);
+      position:relative;isolation:isolate;overflow:hidden;border-radius:20px;padding:26px 14px 18px;
+      background:radial-gradient(80% 60% at 50% 42%,color-mix(in srgb,var(--r) 16%,#0f1b33),#0a1122 70%,#070d1a);
+      border:1px solid rgba(148,163,184,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -30px 60px -30px rgba(0,0,0,.6),0 18px 40px -24px rgba(2,6,23,.7)}
+    ${P} .dm-ic-schermo::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+      background:linear-gradient(rgba(148,163,184,.09) 1px,transparent 1px) 0 0/30px 30px,
+        linear-gradient(90deg,rgba(148,163,184,.09) 1px,transparent 1px) 0 0/30px 30px;
+      -webkit-mask:radial-gradient(70% 70% at 50% 45%,#000 30%,transparent 100%);mask:radial-gradient(70% 70% at 50% 45%,#000 30%,transparent 100%)}
+    ${P} .dm-ic-schermo::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+      background:linear-gradient(180deg,rgba(56,189,248,.08),transparent 22%,transparent 80%,rgba(56,189,248,.05))}
+    ${P} .dm-ic-schermo .dm-ic-stella::before{display:none}
+    /* Le linee al buio: neon, con la luce che corre piu' viva. */
+    ${P} .dm-ic-schermo .dm-ic-raggio{stroke:color-mix(in srgb,var(--c) 40%,transparent)}
+    ${P} .dm-ic-schermo .dm-ic-raggio[data-ic-stato="su"]{--c:#22c55e;stroke:color-mix(in srgb,var(--c) 70%,transparent);
+      filter:drop-shadow(0 0 4px rgba(34,197,94,.75))}
+    ${P} .dm-ic-schermo .dm-ic-raggio[data-ic-stato="giu"]{--c:#f87171;stroke:var(--c);filter:drop-shadow(0 0 3px rgba(248,113,113,.6))}
+    ${P} .dm-ic-schermo .dm-ic-raggio:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#fbbf24;stroke:var(--c);
+      filter:drop-shadow(0 0 3px rgba(251,191,36,.6))}
+    ${P} .dm-ic-schermo .dm-ic-scia{stroke:#dcfce7;stroke-width:4.5;filter:drop-shadow(0 0 6px #4ade80) drop-shadow(0 0 2px #fff)}
+    ${P} .dm-ic-schermo :is(.dm-ic-stanga,.dm-ic-tronco){background:color-mix(in srgb,var(--c) 55%,transparent)}
+    ${P} .dm-ic-schermo :is(.dm-ic-stanga,.dm-ic-tronco)[data-ic-stato="su"]{--c:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.7)}
+    ${P} .dm-ic-schermo .dm-ic-stanga:is([data-ic-stato="giu"],[data-ic-stato="assente"]){
+      background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 10px)}
+    ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="giu"]{--c:#f87171}
+    ${P} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="assente"]{--c:#fbbf24}
+    /* I nodi al buio: colori accesi, anello che brilla, gioiello chiaro dentro. */
+    ${P} .dm-ic-schermo .dm-ic-nodo[data-ic-stato="su"]{--c:#22c55e}
+    ${P} .dm-ic-schermo .dm-ic-nodo[data-ic-stato="giu"]{--c:#f87171}
+    ${P} .dm-ic-schermo .dm-ic-nodo:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#fbbf24}
+    ${P} .dm-ic-schermo .dm-ic-nodo[data-ic-stato="muto"]{--c:#64748b}
+    ${P} .dm-ic-schermo .dm-ic-cerchio{border-color:color-mix(in srgb,var(--c) 85%,#fff);
+      background:radial-gradient(circle at 32% 26%,#ffffff,#e2ecf7 58%,#b8c7da);
+      box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent),0 0 22px 2px color-mix(in srgb,var(--c) 45%,transparent),
+        0 12px 24px -10px rgba(0,0,0,.8),inset 0 -6px 12px -6px rgba(15,23,42,.35)}
+    ${P} .dm-ic-schermo .dm-ic-nodo[data-ic-stato="muto"] .dm-ic-cerchio{box-shadow:0 0 0 4px rgba(100,116,139,.18),0 12px 24px -10px rgba(0,0,0,.8)}
+    ${P} .dm-ic-schermo .dm-ic-nodo:is([data-ic-stato="giu"],[data-ic-stato="assente"]) .dm-ic-cerchio{
+      background:radial-gradient(circle at 32% 26%,#cbd5e1,#94a3b8 70%,#64748b)}
+    ${P} .dm-ic-schermo .dm-ic-cerchio::after{border-color:#0b1224;box-shadow:0 0 10px var(--c),0 0 2px #fff}
+    ${P} .dm-ic-schermo .dm-ic-nodo-modem .dm-ic-cerchio{
+      box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 24%,transparent),0 0 0 13px color-mix(in srgb,var(--c) 10%,transparent),
+        0 0 46px 6px color-mix(in srgb,var(--c) 50%,transparent),0 16px 30px -10px rgba(0,0,0,.85)}
+    ${P} .dm-ic-schermo .dm-ic-nodo-modem .dm-ic-cerchio::before{inset:-11px;
+      background:conic-gradient(from 0deg,transparent 0 55%,#38bdf8 70%,color-mix(in srgb,var(--c) 80%,#fff) 82%,transparent 84%)}
+    ${P} .dm-ic-schermo .dm-ic-nodo-internet[data-ic-stato="su"] .dm-ic-cerchio{
+      background:radial-gradient(circle at 32% 26%,#fff,#dbeafe 55%,#93c5fd)}
+    ${P} .dm-ic-schermo .dm-ic-alone[data-ic-stato="su"]{--c:#22c55e}
+    ${P} .dm-ic-schermo .dm-ic-alone{background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 9%,transparent) 55%,transparent 72%),
+        repeating-radial-gradient(circle,transparent 0 calc(var(--d) * .62),color-mix(in srgb,var(--c) 22%,transparent) calc(var(--d) * .62) calc(var(--d) * .62 + 1px))}
+    /* Le targhette: vetro scuro, nome bianco, indirizzo azzurro. */
+    ${P} .dm-ic-schermo .dm-ic-etichetta{background:rgba(9,15,30,.72);border-color:color-mix(in srgb,var(--c) 30%,rgba(148,163,184,.2));
+      box-shadow:0 8px 20px -10px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)}
+    ${P} .dm-ic-schermo .dm-ic-etichetta small{color:color-mix(in srgb,var(--c) 55%,#cbd5e1)}
+    ${P} .dm-ic-schermo .dm-ic-ip{color:#7dd3fc;background:rgba(56,189,248,.12)}
+    ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete){color:color-mix(in srgb,var(--c) 88%,#fff)}
+    ${P} .dm-ic-schermo .dm-ic-etichetta :is(i,.dm-ic-rete)::before{box-shadow:0 0 6px var(--c)}
+    ${P} .dm-ic-schermo .dm-ic-etichetta [data-ic-detto="su"]{--c:#4ade80}
+    ${P} .dm-ic-schermo .dm-ic-etichetta [data-ic-detto="giu"]{--c:#f87171}
+    ${P} .dm-ic-schermo .dm-ic-etichetta :is([data-ic-detto="assente"],[data-ic-detto="lavoro"]){--c:#fbbf24}
+    ${P} .dm-ic-schermo .dm-ic-etichetta [data-ic-detto="muto"]{--c:#94a3b8}
+    @media (max-width:520px){${P} .dm-ic-schermo{margin:0 -8px;padding:20px 0 14px;border-radius:16px}}
     ${P} .dm-ic-piede{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     ${P} .dm-ic-piede>.dm-ic-regola{flex:1 1 220px;min-width:0}
     ${P} .dm-ic-riavvia{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;cursor:pointer;
