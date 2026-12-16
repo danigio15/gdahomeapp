@@ -8965,4 +8965,13 @@ export default Object.freeze({
     "De naam die je op de pagina Beveiliging wilt lezen, voor elke zone en toegang van deze centrale. Laat leeg om die van Home Assistant te houden, in grijs geschreven. Opslaan met de knop hieronder.",
   "Colour and brightness": "Kleur en helderheid",
   "Other colour": "Andere kleur",
+  "🔄 The home is restarting the network": "🔄 Het huis herstart het netwerk",
+  "Confirmation not available": "Bevestiging niet beschikbaar",
+  "Not restarted: ${detto}": "Niet herstart: ${detto}",
+  "Not restarted: the home is not answering": "Niet herstart: het huis antwoordt niet",
+  "Restart now": "Nu herstarten",
+  "Restart the network?": "Netwerk herstarten?",
+  "Restart in progress": "Herstart bezig",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Laatste keer ${quando}: netwerk met de hand herstart, internet kwam na ${giri} niet terug.",
+  "Last time ${quando}: network restarted by hand, modem back on.": "Laatste keer ${quando}: netwerk met de hand herstart, modem weer aan.",
 });

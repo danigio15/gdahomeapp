@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-ZMAVOQA5.js";
+} from "../../chunk-UCPAGNLC.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-NNJZ2EYC.js";
+} from "../../chunk-TY2DBIQB.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OXMF5LEU.js";
+} from "../../chunk-EEI75TQE.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-S37CUFWH.js";
+} from "../../chunk-4H5MT6XH.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,10 +811,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-K23IWUSQ.js";
+} from "../../chunk-DCTZUAK3.js";
 import {
   pivotKey
-} from "../../chunk-RRJGH5UK.js";
+} from "../../chunk-HN5GBZ32.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -133241,7 +133241,8 @@ var CALMA = Object.freeze({
   accesoDa: 0,
   comandoAlle: 0,
   riaccensioni: 0,
-  riaccendendoDa: 0
+  riaccendendoDa: 0,
+  aMano: false
 });
 
 // src/sections/internet-caduto-section.js
@@ -133255,7 +133256,8 @@ var state179 = root[KEY180] ||= {
   ponte: null,
   assente: false,
   chiedendo: false,
-  chiestoIl: 0
+  chiestoIl: 0,
+  riavviando: false
 };
 var OGNI6 = 6e4;
 function leImpostazioni3() {
@@ -133286,6 +133288,14 @@ function lUltimaVolta2(esito2, adesso3 = Date.now()) {
   const durata5 = esito2.caduto ? minuti2(esito2.alle - esito2.caduto) : 0;
   const n = esito2.giri;
   const giri = n === 1 ? t("1 riavvio", "1 restart") : t(`${n} riavvii`, `${n} restarts`);
+  if (esito2.aMano)
+    return esito2.tornato ? t(
+      `Ultima volta ${quando5}: rete riavviata a mano, modem riacceso.`,
+      `Last time ${quando5}: network restarted by hand, modem back on.`
+    ) : t(
+      `Ultima volta ${quando5}: rete riavviata a mano, internet non è tornato dopo ${giri}.`,
+      `Last time ${quando5}: network restarted by hand, internet did not come back after ${giri}.`
+    );
   if (esito2.tornato)
     return durata5 ? t(
       `Ultima volta ${quando5}: internet tornato dopo ${durata5} min, con ${giri}.`,
@@ -133741,7 +133751,16 @@ function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso3 = D
     </div>
     ${stellaMarkup(impostazioni, ponte, breve, states)}
     ${detto2 ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto2)}</p>` : ""}
-    <small class="dm-ic-regola">${esc(regola)}</small>`;
+    <div class="dm-ic-piede"><small class="dm-ic-regola">${esc(regola)}</small>${tastoDelRiavvio(
+    ponte,
+    assente
+  )}</div>`;
+}
+function tastoDelRiavvio(ponte, assente = false, riavviando = state179.riavviando) {
+  if (assente || !ponte) return "";
+  const inCorso2 = riavviando || ponte.fase && ponte.fase !== "calma";
+  const parola2 = inCorso2 ? t("Riavvio in corso", "Restart in progress") : t("Riavvia ora", "Restart now");
+  return `<button type="button" class="dm-ic-riavvia" data-ic-riavvia${inCorso2 ? " disabled" : ""}><span aria-hidden="true">↻</span> ${esc(parola2)}</button>`;
 }
 function riquadroInPagina3(pagina3) {
   let riquadro2 = pagina3.querySelector(":scope [data-dm-internet-caduto]");
@@ -134139,7 +134158,58 @@ function salva37(impostazioni) {
   schedule46();
   void chiediAllaCasa4(true);
 }
+function chiediIlRiavvio() {
+  if (state179.riavviando) return;
+  const imp = leImpostazioni3();
+  const nomi = imp.nomi || {};
+  const modem = nomeDi14(imp.modem, allStates(), nomi);
+  const altri = imp.dispositivi.length;
+  const messaggio = t(
+    `Si spegne ${modem}${altri ? ` e altri ${altri} dispositivi` : ""} per ${imp.spento} secondi, poi si riaccende tutto. Internet manca per qualche minuto.`,
+    `${modem}${altri ? ` and ${altri} other devices` : ""} turn off for ${imp.spento} seconds, then everything turns back on. Internet is down for a few minutes.`
+  );
+  const vai = () => void riavviaOra();
+  if (typeof root.confermaAzione === "function") {
+    try {
+      root.confermaAzione({
+        icon: "🔄",
+        title: t("Riavviare la rete?", "Restart the network?"),
+        message: messaggio,
+        confirmLabel: t("Riavvia", "Restart"),
+        cancelLabel: t("Annulla", "Cancel"),
+        onConfirm: vai
+      });
+      return;
+    } catch (_errore) {
+    }
+  }
+  root.edToast?.(t("Conferma non disponibile", "Confirmation not available"));
+}
+async function riavviaOra() {
+  if (state179.riavviando) return;
+  state179.riavviando = true;
+  schedule46();
+  try {
+    state179.ponte = await chiediAHomeAssistant({ type: "ponte/internet-caduto/riavvia" }, 15e3);
+    state179.assente = false;
+    root.edToast?.(t("🔄 La casa riavvia la rete", "🔄 The home is restarting the network"));
+  } catch (errore) {
+    const detto2 = clean(errore?.message);
+    root.edToast?.(
+      detto2 && detto2 !== "socket" ? t(`Non riavviato: ${detto2}`, `Not restarted: ${detto2}`) : t("Non riavviato: la casa non risponde", "Not restarted: the home is not answering")
+    );
+  } finally {
+    state179.riavviando = false;
+    state179.chiestoIl = Date.now();
+    schedule46();
+  }
+}
 function onClick61(event) {
+  if (event.target?.closest?.("[data-dm-internet-caduto] [data-ic-riavvia]")) {
+    event.preventDefault();
+    chiediIlRiavvio();
+    return;
+  }
   const blocco3 = doc?.getElementById?.(BLOCK_ID11);
   if (!blocco3 || !blocco3.contains(event.target)) return;
   if (event.target.closest("[data-ic-piu]")) {
@@ -134423,6 +134493,15 @@ function css14() {
       ${P13} .dm-ic-nodo-modem{--d:74px;width:116px}
       ${P13} .dm-ic-nodo-internet{--d:56px}
     }
+    ${P13} .dm-ic-piede{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    ${P13} .dm-ic-piede>.dm-ic-regola{flex:1 1 220px;min-width:0}
+    ${P13} .dm-ic-riavvia{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;cursor:pointer;
+      border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.12);color:color-mix(in srgb,#f59e0b 70%,var(--text,#0f172a));font:inherit;font-size:12.5px;font-weight:850;
+      letter-spacing:.2px;white-space:nowrap;transition:background .15s ease,transform .1s ease}
+    ${P13} .dm-ic-riavvia>span{font-size:15px;line-height:1}
+    ${P13} .dm-ic-riavvia:hover{background:rgba(245,158,11,.2)}
+    ${P13} .dm-ic-riavvia:active{transform:scale(.97)}
+    ${P13} .dm-ic-riavvia[disabled]{cursor:default;opacity:.6;transform:none}
     ${P13} .dm-ic-regola{font-size:11.5px;font-weight:650;line-height:1.5;color:var(--text-dim,#64748b)}
     @media (max-width:520px){
       ${P13} .dm-ic{padding:14px}

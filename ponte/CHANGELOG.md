@@ -29,6 +29,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   comando va a buon fine, la precedenza negata non si scrive più nel
   registro come avviso. Se la centrale rifiuta il comando, il motivo resta
   nel messaggio e nella diagnostica.
+- **Se cade internet: il tasto «Riavvia ora».** Nel riquadro della rete,
+  nella pagina Mini PC, un tasto fa partire subito il giro di riavvio, senza
+  aspettare che internet cada: si spengono il modem e i dispositivi scelti,
+  si aspetta il tempo scelto, si riaccende tutto e il modem si ridice finché
+  non è acceso. Chiede conferma prima di partire, e lo può usare solo chi
+  amministra la casa.
 
 ## 2.0.15
 

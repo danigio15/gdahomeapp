@@ -8980,4 +8980,13 @@ export default Object.freeze({
     "El nombre que quieres leer en la página Seguridad, para cada zona y acceso de esta central. Déjalo vacío para mantener el de Home Assistant, escrito en gris. Se guarda con el botón de abajo.",
   "Colour and brightness": "Color e intensidad",
   "Other colour": "Otro color",
+  "🔄 The home is restarting the network": "🔄 La casa está reiniciando la red",
+  "Confirmation not available": "Confirmación no disponible",
+  "Not restarted: ${detto}": "No reiniciado: ${detto}",
+  "Not restarted: the home is not answering": "No reiniciado: la casa no responde",
+  "Restart now": "Reiniciar ahora",
+  "Restart the network?": "¿Reiniciar la red?",
+  "Restart in progress": "Reinicio en curso",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Última vez ${quando}: red reiniciada a mano, internet no volvió tras ${giri}.",
+  "Last time ${quando}: network restarted by hand, modem back on.": "Última vez ${quando}: red reiniciada a mano, módem encendido de nuevo.",
 });

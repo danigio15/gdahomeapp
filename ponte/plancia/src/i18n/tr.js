@@ -8931,4 +8931,13 @@ export default Object.freeze({
     "Bu santralin her bölgesi ve girişi için Güvenlik sayfasında görmek istediğin ad. Gri yazılan Home Assistant adını korumak için boş bırak. Aşağıdaki düğmeyle kaydedilir.",
   "Colour and brightness": "Renk ve parlaklık",
   "Other colour": "Başka renk",
+  "🔄 The home is restarting the network": "🔄 Ev ağı yeniden başlatıyor",
+  "Confirmation not available": "Onay kullanılamıyor",
+  "Not restarted: ${detto}": "Yeniden başlatılmadı: ${detto}",
+  "Not restarted: the home is not answering": "Yeniden başlatılmadı: ev yanıt vermiyor",
+  "Restart now": "Şimdi yeniden başlat",
+  "Restart the network?": "Ağ yeniden başlatılsın mı?",
+  "Restart in progress": "Yeniden başlatılıyor",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Son kez ${quando}: ağ elle yeniden başlatıldı, ${giri} sonrasında internet geri gelmedi.",
+  "Last time ${quando}: network restarted by hand, modem back on.": "Son kez ${quando}: ağ elle yeniden başlatıldı, modem yeniden açık.",
 });

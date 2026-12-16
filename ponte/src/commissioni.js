@@ -485,6 +485,8 @@ const SOLO_CHI_AMMINISTRA = new Set([
   "ponte/plance/togli",
   "ponte/aggiornamenti/installa",
   "ponte/aggiornamenti/riavvia",
+  /* «Riavvia ora» nel riquadro «Se cade internet»: spegne la rete di casa. */
+  "ponte/internet-caduto/riavvia",
   /* L'avviso del Marketplace: Home Assistant lo fa leggere e accettare solo
    * a chi amministra (`require_admin`), e qui vale lo stesso. */
   AVVISO_STATO,
@@ -1103,8 +1105,9 @@ export class Commissioni {
       return this.ricaricaDiNotte.rispondi(detto, { utente: chiChiede });
     }
     /* Internet caduto (`internet-caduto.js`): cosa sta facendo la casa con
-     * la rete, in sola lettura. Le impostazioni stanno nella plancia. */
-    if (tipo === "ponte/internet-caduto/stato") {
+     * la rete, e il tasto «Riavvia ora» (solo chi amministra: stacca la rete
+     * a tutta la casa). Le impostazioni stanno nella plancia. */
+    if (tipo === "ponte/internet-caduto/stato" || tipo === "ponte/internet-caduto/riavvia") {
       if (!this.internetCaduto) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.internetCaduto.rispondi(detto, { utente: chiChiede });
     }

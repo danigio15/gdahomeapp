@@ -8877,4 +8877,13 @@ export default Object.freeze({
     "الاسم الذي تريد قراءته في صفحة الأمان، لكل منطقة ومدخل في هذه اللوحة. اتركه فارغًا للإبقاء على اسم Home Assistant المكتوب بالرمادي. يُحفظ بالزر أدناه.",
   "Colour and brightness": "اللون والسطوع",
   "Other colour": "لون آخر",
+  "🔄 The home is restarting the network": "🔄 المنزل يعيد تشغيل الشبكة",
+  "Confirmation not available": "التأكيد غير متاح",
+  "Not restarted: ${detto}": "لم تتم إعادة التشغيل: ${detto}",
+  "Not restarted: the home is not answering": "لم تتم إعادة التشغيل: المنزل لا يستجيب",
+  "Restart now": "أعد التشغيل الآن",
+  "Restart the network?": "إعادة تشغيل الشبكة؟",
+  "Restart in progress": "إعادة التشغيل جارية",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "آخر مرة ${quando}: أُعيد تشغيل الشبكة يدويًا، ولم يعد الإنترنت بعد ${giri}.",
+  "Last time ${quando}: network restarted by hand, modem back on.": "آخر مرة ${quando}: أُعيد تشغيل الشبكة يدويًا، والمودم يعمل من جديد.",
 });

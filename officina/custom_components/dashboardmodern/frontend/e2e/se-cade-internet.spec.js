@@ -822,3 +822,116 @@ test("la scheda che si ridisegna da sola resta vestita, senza toccare niente", a
     await page.screenshot({ path: dove, animations: "disabled" });
   }
 });
+
+/* «Prevedi un tasto per far partire automazione su riavvio modem.» In fondo
+ * al riquadro c'e' «Riavvia ora»: chiede conferma con la finestra della
+ * plancia, e solo dopo il «Riavvia» manda alla casa il comando. Con un giro
+ * in corso il tasto resta spento. */
+test("«Riavvia ora» chiede conferma e fa partire il giro", async ({ page }, testInfo) => {
+  test.setTimeout(150_000);
+  await avvia(page, testInfo);
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      "cd_internet_caduto",
+      JSON.stringify({
+        attiva: true,
+        modem: "switch.presa_modem",
+        dispositivi: ["switch.presa_ripetitore", "button.router_riavvia"],
+        nomi: {
+          "switch.presa_modem": "Modem fibra",
+          "switch.presa_ripetitore": "Ripetitore di sopra",
+          "button.router_riavvia": "Router",
+        },
+        attesa: 3,
+        spento: 30,
+        tentativi: 3,
+      }),
+    );
+    const calma = {
+      attiva: true,
+      sensore: "binary_sensor.internet",
+      internet: true,
+      modem: "on",
+      fase: "calma",
+      giri: 0,
+      riaccensioni: 0,
+      esito: null,
+    };
+    window.__DASHBOARDMODERN_INTERNET_CADUTO__.ponte = calma;
+    window.__DASHBOARDMODERN_INTERNET_CADUTO__.chiestoIl = Date.now() + 3600_000;
+    /* La casa finta: al «riavvia» risponde che il giro e' partito. */
+    window.__CHIESTE__ = [];
+    const vero = window.eval("ws");
+    window.__FINTO__ = {
+      readyState: 1,
+      send(grezzo) {
+        const m = JSON.parse(grezzo);
+        if (!String(m.type).startsWith("ponte/internet-caduto/")) return vero?.send?.(grezzo);
+        window.__CHIESTE__.push(m.type);
+        const result =
+          m.type === "ponte/internet-caduto/riavvia"
+            ? { ...calma, internet: true, fase: "spento", giri: 1, aMano: true }
+            : calma;
+        setTimeout(() => {
+          const attese = window.eval("pendingWsCallbacks");
+          const torna = attese[m.id];
+          delete attese[m.id];
+          torna?.({ id: m.id, type: "result", success: true, result });
+        }, 15);
+      },
+    };
+    window.eval("ws = window.__FINTO__");
+  });
+  await page.evaluate(() => document.querySelector('.tab[data-tab="server"]')?.click());
+  const riquadro = page.locator("#page-server [data-dm-internet-caduto]");
+  await expect(riquadro).toHaveCount(1, { timeout: 20_000 });
+  const tasto = riquadro.locator("[data-ic-riavvia]");
+  await expect(tasto).toHaveText(/Riavvia ora|Restart now/);
+  await expect(tasto).toBeEnabled();
+
+  const dove = foto(testInfo, "se-cade-internet-riavvia-ora");
+  if (dove) {
+    /* Col tempo fermo delle foto il velo dell'avvio non se ne va da solo. */
+    await page.locator("#cd-boot-overlay").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
+    await senzaLaBarra(page);
+    await riquadro.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    await riquadro.screenshot({ path: dove, animations: "disabled" });
+  }
+
+  const tocca = (chi) => chi.evaluate((nodo) => nodo.click());
+  await tocca(tasto);
+  /* La finestra della plancia, non quella del browser: si puo' annullare. */
+  const finestra = page.locator("#confirm-modal");
+  await expect(finestra).toHaveClass(/show/);
+  await expect(finestra.locator("#confirm-title")).toHaveText(
+    /Riavviare la rete\?|Restart the network\?/,
+  );
+  await expect(finestra.locator("#confirm-message")).toContainText("Modem fibra");
+  await expect(finestra.locator("#confirm-message")).toContainText(/30/);
+  const domanda = foto(testInfo, "se-cade-internet-riavvia-conferma");
+  if (domanda) await page.screenshot({ path: domanda, animations: "disabled" });
+  await tocca(finestra.locator(".confirm-btn-cancel"));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__CHIESTE__)).not.toContain(
+    "ponte/internet-caduto/riavvia",
+  );
+
+  await tocca(tasto);
+  await expect(finestra).toHaveClass(/show/);
+  await tocca(finestra.locator("#confirm-ok-btn"));
+  await expect
+    .poll(() => page.evaluate(() => window.__CHIESTE__))
+    .toContain("ponte/internet-caduto/riavvia");
+  /* Partito: la testa dice che la casa riavvia la rete, e il tasto aspetta. */
+  await expect(riquadro).toHaveAttribute("data-ic-rete", "lavoro");
+  await expect(riquadro.locator("[data-ic-riavvia]")).toBeDisabled();
+  await expect(riquadro.locator("[data-ic-riavvia]")).toHaveText(
+    /Riavvio in corso|Restart in progress/,
+  );
+  const partito = foto(testInfo, "se-cade-internet-riavvio-partito");
+  if (partito) {
+    await page.waitForTimeout(800);
+    await riquadro.screenshot({ path: partito, animations: "disabled" });
+  }
+});

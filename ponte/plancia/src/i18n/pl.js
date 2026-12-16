@@ -8952,4 +8952,13 @@ export default Object.freeze({
     "Nazwa, którą chcesz widzieć na stronie Bezpieczeństwo, dla każdej strefy i wejścia tej centrali. Zostaw puste, aby zachować nazwę z Home Assistant, zapisaną na szaro. Zapisuje się przyciskiem poniżej.",
   "Colour and brightness": "Kolor i jasność",
   "Other colour": "Inny kolor",
+  "🔄 The home is restarting the network": "🔄 Dom uruchamia ponownie sieć",
+  "Confirmation not available": "Potwierdzenie niedostępne",
+  "Not restarted: ${detto}": "Nie uruchomiono ponownie: ${detto}",
+  "Not restarted: the home is not answering": "Nie uruchomiono ponownie: dom nie odpowiada",
+  "Restart now": "Uruchom ponownie teraz",
+  "Restart the network?": "Uruchomić ponownie sieć?",
+  "Restart in progress": "Ponowne uruchamianie w toku",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Ostatnio ${quando}: sieć uruchomiona ponownie ręcznie, internet nie wrócił po ${giri}.",
+  "Last time ${quando}: network restarted by hand, modem back on.": "Ostatnio ${quando}: sieć uruchomiona ponownie ręcznie, modem znów włączony.",
 });
