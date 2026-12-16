@@ -23,6 +23,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Tecnoal
         "opzioni": dict(entry.options),
         "anagrafica": asdict(coordinatore.anagrafica),
         "ultimo_aggiornamento_riuscito": coordinatore.last_update_success,
+        "ultimo_rifiuto": coordinatore.cliente.ultimo_rifiuto,
         "stato": None
         if dati is None
         else {

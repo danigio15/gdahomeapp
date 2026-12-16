@@ -522,6 +522,7 @@ async def test_codice_cambiato_chiede_le_credenziali(hass: HomeAssistant, centra
 async def test_diagnostica_senza_segreti(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
     await _avvia(hass, voce)
     diagnostica = await async_get_config_entry_diagnostics(hass, voce)
+    assert diagnostica["ultimo_rifiuto"] is None
     testo = str(diagnostica)
     assert PASSPHRASE not in testo
     assert CODICE_MASTER not in testo

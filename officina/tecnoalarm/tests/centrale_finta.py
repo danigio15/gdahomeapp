@@ -54,6 +54,9 @@ class StatoFinto:
     rifiuta_tutto: bool = False
     # Quante volte ancora dire NAK (col solo byte di controllo) ai comandi.
     nak_ai_comandi: int = 0
+    # La precedenza negata sempre, e se senza precedenza i comandi si rifiutano.
+    nega_precedenza: bool = False
+    vuole_precedenza: bool = False
 
 
 class CentraleFinta:
@@ -196,7 +199,7 @@ class CentraleFinta:
                 risposta += bytes((b0, 0, 0, 0))
             return r(bytes(risposta))
         if record == 2319:
-            return bytes((DLE, ACK))
+            return bytes((DLE, NAK)) if s.nega_precedenza else bytes((DLE, ACK))
         if record in (2320, 2321):
             if sessione != 1:
                 return r(bytes((NAK,)))
@@ -215,6 +218,8 @@ class CentraleFinta:
         # Nei dati non c'è un conteggio: la zona 0 e il riempimento sono
         # entrambi zero. Si leggono tante voci quante sono le zone aperte.
         escluse = list(struct.unpack_from("<25H", dati, 10)[: len(aperte)])
+        if s.nega_precedenza and s.vuole_precedenza and azione != 24:
+            return bytes((DLE, NAK))
         if s.nak_ai_comandi and azione != 24:
             s.nak_ai_comandi -= 1
             return bytes((DLE, NAK))

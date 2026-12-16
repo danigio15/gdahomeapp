@@ -190,6 +190,37 @@ async def test_due_nak_senza_motivi_dice_cosa_guardare(centrale, monkeypatch):
     assert "tastiera" in errore.value.testo()
 
 
+async def test_senza_precedenza_il_comando_si_manda_lo_stesso(centrale, monkeypatch):
+    """La TP42 negava la precedenza due volte su due, senza segnalare niente."""
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    centrale.stato.nega_precedenza = True
+    async with _cliente(centrale) as cliente:
+        await cliente.inserisci(1)
+        assert cliente.ultimo_rifiuto is None
+    assert centrale.stato.programmi[1] == p.INSERITO
+
+
+async def test_senza_precedenza_e_senza_comando_lo_dice_e_lo_ricorda(centrale, monkeypatch):
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    centrale.stato.nega_precedenza = True
+    centrale.stato.vuole_precedenza = True
+    async with _cliente(centrale) as cliente:
+        with pytest.raises(p.ComandoRifiutato) as errore:
+            await cliente.inserisci(1)
+        assert cliente.ultimo_rifiuto == {
+            "cosa": "programma",
+            "bersaglio": 2,
+            "azione": p.OP_INSERISCI,
+            "passi_rifiutati": ["precedenza", "comando", "precedenza", "comando"],
+            "sessione": 1,
+            "codice_master": True,
+            "motivi": [],
+        }
+    assert errore.value.passo == "precedenza"
+    assert "diagnostica" in errore.value.testo("Notte")
+    assert centrale.stato.programmi[1] == p.DISINSERITO
+
+
 def _tecnoctl():
     """tecnoctl vuole `cryptography` 47: a quella di Home Assistant si presta la CFB."""
     try:
