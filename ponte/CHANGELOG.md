@@ -35,14 +35,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   si aspetta il tempo scelto, si riaccende tutto e il modem si ridice finché
   non è acceso. Chiede conferma prima di partire, e lo può usare solo chi
   amministra la casa.
-- **Se cade internet: la stella della rete più bella.** Ogni dispositivo
-  è una tessera col suo disegno, come le icone del telefono, con l'anello e
-  il pallino del colore del suo stato. Sulle linee verso chi è connesso
-  corrono i pacchetti, dal modem verso di lui; il modem al centro ha un
-  alone e un filo di luce che gli gira intorno. Le targhette sono più
-  compatte e il fondo resta quello chiaro della plancia. In cima, il
-  riepilogo: quanti sono attivi, quanti spenti o fuori rete, quanti non
-  rispondono.
+- **Se cade internet: la stella della rete più pulita.** Ogni dispositivo
+  è una tessera col suo disegno, col bordo e il pallino del colore del suo
+  stato; sotto ci sono solo il nome, l'indirizzo e lo stato. Le linee sono
+  verdi dove la rete passa, con un filo di luce che corre piano, e
+  tratteggiate dove no. In cima, il riepilogo: quanti sono attivi, quanti
+  spenti o fuori rete, quanti non rispondono.
 
 ## 2.0.15
 

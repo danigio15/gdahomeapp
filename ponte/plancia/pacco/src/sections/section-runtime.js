@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-QVAUIBIR.js";
+} from "../../chunk-QYEGOLFV.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-PYI5RVE3.js";
+} from "../../chunk-BPWXNS5E.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-6RCXZYL6.js";
+} from "../../chunk-WKKJDVWI.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-QSBHLT4D.js";
+} from "../../chunk-MIWRMITF.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,7 +811,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-BQWBO2VA.js";
+} from "../../chunk-K5ZWL3QX.js";
 import {
   pivotKey
 } from "../../chunk-C3PJGND3.js";
@@ -134503,8 +134503,8 @@ function css14() {
       background:linear-gradient(180deg,transparent 0 30%,#4ade80 46%,#bbf7d0 50%,#4ade80 54%,transparent 70% 100%) 0 0/100% 48px repeat-y;
       animation:dm-ic-sale 1.6s linear infinite}
     ${P13} .dm-ic-tronco[data-ic-stato="su"][data-ic-sale="0"]::after{animation-direction:reverse}
-    /* Il passo dei pacchetti sul tronco: quello dei punti dello schermo. */
-    @keyframes dm-ic-sale{from{background-position-y:12.5px}to{background-position-y:0}}
+    /* Il passo della luce sul tronco: quello delle stanghe. */
+    @keyframes dm-ic-sale{from{background-position-y:120px}to{background-position-y:0}}
     @media (prefers-reduced-motion:reduce){${P13} .dm-ic-stanga::after,${P13} .dm-ic-tronco::after{animation:none}}
     ${P13} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:var(--w);
       transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
@@ -134586,79 +134586,58 @@ function css14() {
       ${P13} .dm-ic-etichetta{padding:2px 6px 3px}
     }
 
-    /* La stella, terza mano. «Riesci a fare di meglio», «Prova a fare meglio»,
-     * «Non voglio lo sfondo scuro»: resta il fondo della plancia, chiaro col
-     * tema chiaro e scuro col tema scuro. I dispositivi sono tessere come le
-     * icone di un telefono, con l'anello del colore dello stato; sulle linee
-     * dove passa la rete corrono i pacchetti, dal modem verso chi risponde. */
-    ${P13} .dm-ic-schermo{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;padding:26px 14px 16px;
-      background:radial-gradient(55% 50% at 50% 44%,color-mix(in srgb,var(--r) 8%,transparent),transparent 75%),
-        color-mix(in srgb,var(--text-dim,#64748b) 4%,var(--card-bg,#fff));
-      border:1px solid color-mix(in srgb,var(--text-dim,#64748b) 14%,transparent)}
-    /* Il fondo: una trama di punti fini che sfuma ai bordi. */
-    ${P13} .dm-ic-schermo::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-      background:radial-gradient(circle,color-mix(in srgb,var(--text-dim,#64748b) 32%,transparent) 1px,transparent 1.6px) 0 0/22px 22px;
-      -webkit-mask:radial-gradient(75% 70% at 50% 45%,#000 25%,transparent 100%);mask:radial-gradient(75% 70% at 50% 45%,#000 25%,transparent 100%)}
-    ${P13} .dm-ic-schermo .dm-ic-stella::before{display:none}
-    /* Le linee: un filo sottile, verde dove la rete passa, tratteggiato dove no. */
-    ${P13} .dm-ic-schermo .dm-ic-raggio{stroke:color-mix(in srgb,var(--c) 45%,transparent);stroke-width:2.5}
-    ${P13} .dm-ic-schermo .dm-ic-raggio[data-ic-stato="su"]{stroke:color-mix(in srgb,var(--c) 38%,transparent);stroke-width:3.5;filter:none}
+    /* La stella, pulita. «Non voglio lo sfondo scuro», «lo vedo confusionale»:
+     * via gli aloni, l'anello che gira, la trama di punti, le targhette a
+     * riquadro e la parola del tipo (lo dice gia' il disegno). Restano il
+     * disegno, il nome, l'indirizzo e lo stato, e linee semplici: verdi dove
+     * la rete passa, con un filo di luce che corre piano, tratteggiate dove no. */
+    ${P13} .dm-ic-schermo{position:relative;padding:22px 8px 10px}
+    ${P13} .dm-ic-schermo .dm-ic-stella::before,${P13} .dm-ic-schermo .dm-ic-alone{display:none}
+    ${P13} .dm-ic-schermo .dm-ic-raggio{stroke:color-mix(in srgb,var(--c) 40%,transparent);stroke-width:2}
+    ${P13} .dm-ic-schermo .dm-ic-raggio[data-ic-stato="su"]{stroke:color-mix(in srgb,var(--c) 60%,transparent);stroke-width:3;filter:none}
     ${P13} .dm-ic-schermo .dm-ic-raggio:is([data-ic-stato="giu"],[data-ic-stato="assente"],[data-ic-stato="lavoro"]){
-      stroke:color-mix(in srgb,var(--c) 80%,transparent);stroke-dasharray:2 7}
-    /* I pacchetti: punti verdi che corrono lungo il filo. */
-    ${P13} .dm-ic-schermo .dm-ic-scia{stroke:#16a34a;stroke-width:6;stroke-dasharray:0 12.5;stroke-dashoffset:12.5;
-      filter:drop-shadow(0 0 3px rgba(34,197,94,.55));animation:dm-ic-pacchetti 1.5s linear infinite}
-    @keyframes dm-ic-pacchetti{from{stroke-dashoffset:12.5}to{stroke-dashoffset:0}}
-    ${P13} .dm-ic-schermo :is(.dm-ic-stanga,.dm-ic-tronco)[data-ic-stato="su"]{background:color-mix(in srgb,var(--c) 38%,transparent);box-shadow:none}
+      stroke:color-mix(in srgb,var(--c) 70%,transparent);stroke-width:2;stroke-dasharray:4 6}
+    ${P13} .dm-ic-schermo .dm-ic-scia{stroke:#bbf7d0;stroke-width:3;stroke-dasharray:14 86;stroke-dashoffset:100;filter:none;
+      animation:dm-ic-corre 2.4s linear infinite}
+    ${P13} .dm-ic-schermo :is(.dm-ic-stanga,.dm-ic-tronco){background:color-mix(in srgb,var(--c) 40%,transparent);box-shadow:none}
+    ${P13} .dm-ic-schermo :is(.dm-ic-stanga,.dm-ic-tronco)[data-ic-stato="su"]{background:color-mix(in srgb,var(--c) 60%,transparent)}
     ${P13} .dm-ic-schermo .dm-ic-stanga:is([data-ic-stato="giu"],[data-ic-stato="assente"]){
-      background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 80%,transparent) 0 3px,transparent 3px 9px)}
-    ${P13} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"]::after{inset:-1.5px 0;
-      background:radial-gradient(circle,#16a34a 0 2.6px,transparent 3.2px) 0 50%/12.5px 100% repeat-x;
-      filter:drop-shadow(0 0 3px rgba(34,197,94,.55));animation-name:dm-ic-scorre-p}
-    ${P13} .dm-ic-schermo .dm-ic-tronco[data-ic-stato="su"]::after{inset:0 -1.5px;
-      background:radial-gradient(circle,#16a34a 0 2.6px,transparent 3.2px) 50% 0/100% 12.5px repeat-y;
-      filter:drop-shadow(0 0 3px rgba(34,197,94,.55))}
-    @keyframes dm-ic-scorre-p{from{background-position-x:12.5px}to{background-position-x:0}}
-    /* I dispositivi: tessere come le icone di un telefono, con l'anello del
-     * colore dello stato e il pallino nell'angolo. */
-    ${P13} .dm-ic-schermo .dm-ic-nodo{gap:5px}
-    ${P13} .dm-ic-schermo .dm-ic-cerchio{border:0;border-radius:22%;background:color-mix(in srgb,var(--text-dim,#64748b) 18%,var(--card-bg,#fff));
-      box-shadow:0 0 0 2px var(--c),0 0 0 6px color-mix(in srgb,var(--c) 14%,transparent),
-        0 12px 22px -10px color-mix(in srgb,var(--c) 55%,rgba(15,23,42,.45))}
-    ${P13} .dm-ic-schermo .dm-ic-nodo[data-ic-stato="muto"] .dm-ic-cerchio{
-      box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent),0 12px 22px -12px rgba(15,23,42,.4)}
-    /* Il disegno riempie la tessera: il suo pannello azzurro e' la tessera. */
-    ${P13} .dm-ic-schermo .dm-ic-cerchio .dm-appliance-art{margin:calc(var(--d) * -.034)}
-    ${P13} .dm-ic-schermo .dm-ic-cerchio svg{width:calc(var(--d) * 1.068);height:calc(var(--d) * 1.068);border-radius:0}
-    ${P13} .dm-ic-schermo .dm-ic-nodo:is([data-ic-stato="giu"],[data-ic-stato="assente"]) .dm-ic-cerchio svg{filter:grayscale(1);opacity:.5}
-    ${P13} .dm-ic-schermo .dm-ic-cerchio::after{right:calc(var(--d) * -.1);bottom:calc(var(--d) * -.1);width:calc(var(--d) * .26);height:calc(var(--d) * .26);
-      border:3px solid var(--card-bg,#fff);box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent)}
-    /* Il modem: la tessera grande, con l'alone e un filo di luce che le gira
-     * intorno. */
-    ${P13} .dm-ic-schermo .dm-ic-nodo-modem .dm-ic-cerchio{
-      box-shadow:0 0 0 2.5px var(--c),0 0 0 9px color-mix(in srgb,var(--c) 13%,transparent),
-        0 0 40px 4px color-mix(in srgb,var(--c) 28%,transparent),0 18px 30px -12px color-mix(in srgb,var(--c) 55%,rgba(15,23,42,.5))}
-    ${P13} .dm-ic-schermo .dm-ic-nodo-modem .dm-ic-cerchio::before{inset:-12px;padding:2.5px;box-sizing:border-box;
-      border-radius:calc(var(--d) * .22 + 12px);
-      background:conic-gradient(from var(--dm-ic-giro,0deg),transparent 0 48%,#38bdf8 66%,var(--c) 82%,transparent 86%);
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-      mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-      transform:none;animation:dm-ic-giro 3.6s linear infinite}
-    @property --dm-ic-giro{syntax:"<angle>";inherits:false;initial-value:0deg}
-    @keyframes dm-ic-giro{to{--dm-ic-giro:360deg}}
-    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-schermo .dm-ic-nodo-modem .dm-ic-cerchio::before{animation:none}}
-    ${P13} .dm-ic-schermo .dm-ic-alone{width:calc(var(--d) * 3.6);
-      background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 16%,transparent),color-mix(in srgb,var(--c) 5%,transparent) 60%,transparent 76%)}
-    ${P13} .dm-ic-schermo .dm-ic-alone::before,${P13} .dm-ic-schermo .dm-ic-alone::after{border-radius:28%;inset:32%;border-width:1.5px}
-    /* Le targhette: il nome, e sotto l'indirizzo e gli stati in fila, quando
-     * ci stanno. */
-    ${P13} .dm-ic-schermo .dm-ic-etichetta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:6px;row-gap:0;
-      padding:2px 7px 3px;border-radius:11px;background:color-mix(in srgb,var(--card-bg,#fff) 90%,transparent);
-      border:1px solid color-mix(in srgb,var(--text-dim,#64748b) 14%,transparent);box-shadow:0 8px 18px -12px rgba(15,23,42,.35)}
-    ${P13} .dm-ic-schermo .dm-ic-etichetta>:is(small,.dm-ic-nome){flex:1 0 100%}
-    ${P13} .dm-ic-schermo .dm-ic-etichetta small{display:block}
-    ${P13} .dm-ic-schermo .dm-ic-ip{color:#0369a1;background:color-mix(in srgb,#0ea5e9 12%,transparent)}
-    @media (max-width:520px){${P13} .dm-ic-schermo{margin:0 -8px;padding:20px 0 14px;border-radius:16px}}
+      background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent) 0 4px,transparent 4px 10px)}
+    ${P13} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"]::after{inset:0;
+      background:linear-gradient(90deg,transparent 0 40%,#bbf7d0 46% 54%,transparent 60% 100%) 0 0/120px 100% repeat-x;
+      animation:dm-ic-scorre-p 2.4s linear infinite}
+    ${P13} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="-1"]::after{animation-direction:reverse}
+    ${P13} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"]::after{animation-direction:reverse}
+    ${P13} .dm-ic-schermo .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"][data-ic-lato="-1"]::after{animation-direction:normal}
+    ${P13} .dm-ic-schermo .dm-ic-tronco[data-ic-stato="su"]::after{inset:0;
+      background:linear-gradient(180deg,transparent 0 40%,#bbf7d0 46% 54%,transparent 60% 100%) 50% 0/100% 120px repeat-y;
+      animation-duration:2.4s}
+    @keyframes dm-ic-scorre-p{from{background-position-x:120px}to{background-position-x:0}}
+    /* Il disegno, in una tessera col bordo del colore dello stato e il
+     * pallino nell'angolo: niente altro intorno. */
+    ${P13} .dm-ic-schermo .dm-ic-nodo{gap:4px}
+    ${P13} .dm-ic-schermo .dm-ic-cerchio{border:2px solid var(--c);border-radius:24%;background:color-mix(in srgb,var(--c) 9%,var(--card-bg,#fff));
+      box-shadow:0 4px 10px -6px rgba(15,23,42,.35)}
+    ${P13} .dm-ic-schermo .dm-ic-nodo[data-ic-stato="muto"] .dm-ic-cerchio{border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+    ${P13} .dm-ic-schermo .dm-ic-cerchio svg{width:calc(var(--d) * .86);height:calc(var(--d) * .86);border-radius:0}
+    /* Il disegno senza il suo pannello azzurro: sta sul fondo della tessera. */
+    ${P13} .dm-ic-schermo .dm-ic-cerchio :is(.dm-art-panel,.dm-art-highlight){display:none}
+    ${P13} .dm-ic-schermo .dm-ic-nodo:is([data-ic-stato="giu"],[data-ic-stato="assente"]) .dm-ic-cerchio svg{filter:grayscale(1);opacity:.45}
+    ${P13} .dm-ic-schermo .dm-ic-cerchio::after{right:calc(var(--d) * -.1);bottom:calc(var(--d) * -.1);width:calc(var(--d) * .24);height:calc(var(--d) * .24);
+      border:2.5px solid var(--card-bg,#fff);box-shadow:none}
+    ${P13} .dm-ic-schermo .dm-ic-nodo-modem .dm-ic-cerchio{border-width:2.5px;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--c) 60%,rgba(15,23,42,.4))}
+    ${P13} .dm-ic-schermo .dm-ic-nodo-modem .dm-ic-cerchio::before{display:none}
+    /* Le scritte, senza riquadro: il fondo della plancia dietro, cosi' le
+     * linee non ci passano sopra. Il nome, l'indirizzo in grigio, gli stati
+     * sulla stessa riga. */
+    ${P13} .dm-ic-schermo .dm-ic-etichetta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:7px;row-gap:0;
+      padding:1px 5px 2px;border:0;border-radius:10px;background:var(--card-bg,#fff);box-shadow:0 0 6px 4px var(--card-bg,#fff);
+      -webkit-backdrop-filter:none;backdrop-filter:none}
+    ${P13} .dm-ic-schermo .dm-ic-etichetta>small{display:none}
+    ${P13} .dm-ic-schermo .dm-ic-etichetta>.dm-ic-nome{flex:1 0 100%}
+    ${P13} .dm-ic-schermo .dm-ic-ip{flex:1 0 100%;padding:0;background:none;color:var(--text-dim,#64748b);font-weight:650}
+    ${P13} .dm-ic-schermo .dm-ic-ip+*{margin-top:1px}
+    @media (max-width:520px){${P13} .dm-ic-schermo{margin:0 -8px;padding:18px 0 8px}}
     ${P13} .dm-ic-piede{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     ${P13} .dm-ic-piede>.dm-ic-regola{flex:1 1 220px;min-width:0}
     ${P13} .dm-ic-riavvia{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;cursor:pointer;
