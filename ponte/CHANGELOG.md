@@ -35,6 +35,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   si aspetta il tempo scelto, si riaccende tutto e il modem si ridice finché
   non è acceso. Chiede conferma prima di partire, e lo può usare solo chi
   amministra la casa.
+- **Se cade internet: la stella della rete più bella.** Il modem al centro
+  ha un alone che pulsa e un anello che gira, le linee verso chi è connesso
+  sono fibre luminose con un impulso che corre, ogni dispositivo ha il
+  pallino del suo stato sul cerchio e una targhetta con nome, indirizzo e
+  stati. In cima, il riepilogo: quanti sono attivi, quanti spenti o fuori
+  rete, quanti non rispondono.
 
 ## 2.0.15
 

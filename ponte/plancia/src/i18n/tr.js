@@ -8940,4 +8940,10 @@ export default Object.freeze({
   "Restart in progress": "Yeniden başlatılıyor",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Son kez ${quando}: ağ elle yeniden başlatıldı, ${giri} sonrasında internet geri gelmedi.",
   "Last time ${quando}: network restarted by hand, modem back on.": "Son kez ${quando}: ağ elle yeniden başlatıldı, modem yeniden açık.",
+  "${n} up": "${n} etkin",
+  "${n} not responding": "${n} yanıt vermiyor",
+  "${n} off or offline": "${n} kapalı veya çevrimdışı",
+  "1 up": "1 etkin",
+  "1 not responding": "1 yanıt vermiyor",
+  "1 off or offline": "1 kapalı veya çevrimdışı",
 });

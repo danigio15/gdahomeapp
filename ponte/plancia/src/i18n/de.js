@@ -9003,4 +9003,10 @@ export default Object.freeze({
   "Restart in progress": "Neustart läuft",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Letztes Mal ${quando}: Netzwerk von Hand neu gestartet, das Internet kam nach ${giri} nicht zurück.",
   "Last time ${quando}: network restarted by hand, modem back on.": "Letztes Mal ${quando}: Netzwerk von Hand neu gestartet, Modem wieder an.",
+  "${n} up": "${n} aktiv",
+  "${n} not responding": "${n} antworten nicht",
+  "${n} off or offline": "${n} aus oder offline",
+  "1 up": "1 aktiv",
+  "1 not responding": "1 antwortet nicht",
+  "1 off or offline": "1 aus oder offline",
 });

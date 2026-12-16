@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-UCPAGNLC.js";
+} from "../../chunk-XHG7ICXY.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-TY2DBIQB.js";
+} from "../../chunk-GHJ4CBEF.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EEI75TQE.js";
+} from "../../chunk-HQKO5E3P.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-4H5MT6XH.js";
+} from "../../chunk-5P3QBNM3.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,10 +811,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-DCTZUAK3.js";
+} from "../../chunk-OD4XUONZ.js";
 import {
   pivotKey
-} from "../../chunk-HN5GBZ32.js";
+} from "../../chunk-C3PJGND3.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -133580,9 +133580,12 @@ function staffaDellaStella(staffa, statoDi6) {
 }
 function raggioDellaStella(da, a, stato) {
   const linea = `x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"`;
-  return `<line class="dm-ic-raggio" data-ic-stato="${stato}" ${linea}/>${stato === "su" ? `<line class="dm-ic-scia" ${linea}/>` : ""}`;
+  return `<line class="dm-ic-raggio" data-ic-stato="${stato}" ${linea}/>${stato === "su" ? `<line class="dm-ic-scia" pathLength="100" ${linea}/>` : ""}`;
 }
-function stellaMarkup(impostazioni, ponte, breve, states) {
+function stellaMarkup(impostazioni, ponte, breve, states, conta4 = {}) {
+  const conto = (stato) => {
+    conta4[stato] = (conta4[stato] || 0) + 1;
+  };
   const statoDi6 = (id) => clean(states?.[id]?.state);
   const nomi = impostazioni.nomi;
   const indirizzi = impostazioni.indirizzi || {};
@@ -133622,6 +133625,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
     const come = statoDelDispositivo2(id, statoDi6(id));
     const connessione = connessioneDi(indirizzi[id], raggiungibili);
     const colore4 = coloreDelNodo(come.tipo, connessione);
+    conto(colore4);
     const tipo = tipoDi2(id, impostazioni, states);
     raggi.push(raggioDellaStella(posti.centro, posti.dispositivi[i], colore4));
     nodi2.push(
@@ -133657,6 +133661,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
     const posto = piano.posti[ramo.id];
     if (!posto) continue;
     const come = comeStaDavvero[ramo.id];
+    conto(come.tipo);
     const tipo = tipoDelRamo(ramo, states);
     if (!ramo.sotto) raggi.push(raggioDellaStella(posti.centro, posto, lineaVerso(ramo.id)));
     nodi2.push(
@@ -133676,10 +133681,12 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
   }
   const staffe = piano.staffe.map((staffa) => staffaDellaStella(staffa, lineaVerso)).join("");
   const delModem = connessioneDi(indirizzi[impostazioni.modem], raggiungibili);
+  const coloreDelModem = coloreDelNodo(modem.tipo, delModem);
+  conto(coloreDelModem);
   nodi2.push(
     nodoDellaStella({
       classe: "dm-ic-nodo-modem",
-      stato: coloreDelNodo(modem.tipo, delModem),
+      stato: coloreDelModem,
       comeDetto: modem.tipo,
       connessione: delModem,
       id: impostazioni.modem,
@@ -133695,6 +133702,7 @@ function stellaMarkup(impostazioni, ponte, breve, states) {
   return `<div class="dm-ic-stella" data-ic-folla="${posti.folla}" style="--alto:${giusto(
     piano.alto * fitto
   )}">
+      <i class="dm-ic-alone" data-ic-stato="${coloreDelModem}" style="left:${posti.centro.x}%;top:${posti.centro.y}%" aria-hidden="true"></i>
       <svg class="dm-ic-raggi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${raggi.join(
     ""
   )}</svg>
@@ -133745,16 +133753,36 @@ function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso3 = D
     `Dopo ${attesa} min senza internet la casa spegne e riaccende la rete, e riaccende il modem finché non è acceso.`,
     `After ${attesa} min without internet the home turns the network off and on, and turns the modem back on until it is on.`
   );
+  const conta4 = {};
+  const stella = stellaMarkup(impostazioni, ponte, breve, states, conta4);
   return `<div class="dm-ic-testa" data-ic-rete="${breve.tipo}">
       <div><small>${esc(t("Rete di casa", "Home network"))}</small><strong>${esc(breve.titolo)}</strong></div>
       ${breve.pillola ? `<b class="dm-ic-pill">${esc(breve.pillola)}</b>` : ""}
     </div>
-    ${stellaMarkup(impostazioni, ponte, breve, states)}
+    ${riepilogoMarkup(conta4)}
+    ${stella}
     ${detto2 ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto2)}</p>` : ""}
     <div class="dm-ic-piede"><small class="dm-ic-regola">${esc(regola)}</small>${tastoDelRiavvio(
     ponte,
     assente
   )}</div>`;
+}
+function riepilogoMarkup(conta4 = {}) {
+  const voci3 = [
+    ["su", conta4.su, (n) => n === 1 ? t("1 attivo", "1 up") : t(`${n} attivi`, `${n} up`)],
+    [
+      "giu",
+      conta4.giu,
+      (n) => n === 1 ? t("1 spento o fuori rete", "1 off or offline") : t(`${n} spenti o fuori rete`, `${n} off or offline`)
+    ],
+    [
+      "assente",
+      conta4.assente,
+      (n) => n === 1 ? t("1 non risponde", "1 not responding") : t(`${n} non rispondono`, `${n} not responding`)
+    ]
+  ].filter(([, n]) => n > 0);
+  if (!voci3.length) return "";
+  return `<div class="dm-ic-conta">${voci3.map(([tipo, n, parola2]) => `<span data-ic-detto="${tipo}">${esc(parola2(n))}</span>`).join("")}</div>`;
 }
 function tastoDelRiavvio(ponte, assente = false, riavviando = state179.riavviando) {
   if (assente || !ponte) return "";
@@ -134395,94 +134423,156 @@ function css14() {
     ${P13} .dm-ic-adesso{margin:0;padding:9px 12px;border-radius:14px;font-size:12.5px;font-weight:700;line-height:1.45;
       color:var(--text,#0f172a);background:color-mix(in srgb,var(--r) 9%,var(--surface-2,#f8fafc))}
 
+    /* Il colpo d'occhio: quanti vanno e quanti no, in pillole. */
+    ${P13} .dm-ic-conta{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+    ${P13} .dm-ic-conta>span{--c:#94a3b8;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;
+      font-size:11.5px;font-weight:850;line-height:1.2;white-space:nowrap;color:color-mix(in srgb,var(--c) 78%,var(--text,#0f172a));
+      background:color-mix(in srgb,var(--c) 11%,var(--card-bg,#fff));border:1px solid color-mix(in srgb,var(--c) 26%,transparent)}
+    ${P13} .dm-ic-conta>span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);
+      box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+    ${P13} .dm-ic-conta>[data-ic-detto="su"]{--c:#16a34a}
+    ${P13} .dm-ic-conta>[data-ic-detto="giu"]{--c:#dc2626}
+    ${P13} .dm-ic-conta>[data-ic-detto="assente"]{--c:#d97706}
+
     /* La stella: il modem al centro, internet in cima, i dispositivi intorno.
-     * I posti sono in centesimi del riquadro, uguali per i nodi e per i raggi. */
+     * I posti sono in centesimi del riquadro, uguali per i nodi e per i raggi.
+     * Sotto, un fondo a puntini che sfuma verso i bordi: la «sala macchine». */
     ${P13} .dm-ic-stella{--d:58px;--w:112px;--h:460px;position:relative;width:100%;max-width:620px;
-      height:calc(var(--h) * var(--alto,1));margin:0 auto;min-width:0}
+      height:calc(var(--h) * var(--alto,1));margin:0 auto;min-width:0;isolation:isolate}
+    ${P13} .dm-ic-stella::before{content:"";position:absolute;inset:-6px -18px;z-index:-1;pointer-events:none;border-radius:24px;
+      background:radial-gradient(circle,color-mix(in srgb,var(--text-dim,#64748b) 30%,transparent) 1px,transparent 1.6px) 0 0/18px 18px;
+      -webkit-mask:radial-gradient(closest-side,#000 35%,transparent 100%);mask:radial-gradient(closest-side,#000 35%,transparent 100%);opacity:.55}
     ${P13} .dm-ic-stella[data-ic-folla="true"]{--h:560px}
-    ${P13} .dm-ic-raggi{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+    /* L'alone del modem: cerchi che si allargano piano, del colore della rete. */
+    ${P13} .dm-ic-alone{--c:#94a3b8;position:absolute;z-index:0;width:calc(var(--d) * 4.2);aspect-ratio:1;border-radius:50%;
+      transform:translate(-50%,-50%);pointer-events:none;
+      background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 22%,transparent),color-mix(in srgb,var(--c) 7%,transparent) 55%,transparent 72%),
+        repeating-radial-gradient(circle,transparent 0 calc(var(--d) * .62),color-mix(in srgb,var(--c) 14%,transparent) calc(var(--d) * .62) calc(var(--d) * .62 + 1px))}
+    ${P13} .dm-ic-alone::before,${P13} .dm-ic-alone::after{content:"";position:absolute;inset:30%;border-radius:50%;
+      border:2px solid color-mix(in srgb,var(--c) 45%,transparent);opacity:0}
+    ${P13} .dm-ic-alone[data-ic-stato="su"]{--c:#16a34a}
+    ${P13} .dm-ic-alone[data-ic-stato="giu"]{--c:#dc2626}
+    ${P13} .dm-ic-alone:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706}
+    ${P13} .dm-ic-alone:not([data-ic-stato="muto"])::before{animation:dm-ic-onda 3.2s ease-out infinite}
+    ${P13} .dm-ic-alone:not([data-ic-stato="muto"])::after{animation:dm-ic-onda 3.2s ease-out 1.6s infinite}
+    @keyframes dm-ic-onda{0%{transform:scale(.7);opacity:.75}100%{transform:scale(1.6);opacity:0}}
+    ${P13} .dm-ic-raggi{position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:visible;pointer-events:none}
     ${P13} .dm-ic-raggio,${P13} .dm-ic-scia{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
-    ${P13} .dm-ic-raggio{--c:#94a3b8;stroke:color-mix(in srgb,var(--c) 34%,transparent);stroke-width:3}
-    ${P13} .dm-ic-raggio[data-ic-stato="su"]{--c:#16a34a}
-    ${P13} .dm-ic-raggio[data-ic-stato="giu"]{--c:#dc2626;stroke:color-mix(in srgb,var(--c) 60%,transparent);stroke-dasharray:2 7}
-    ${P13} .dm-ic-raggio:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706;stroke:color-mix(in srgb,var(--c) 60%,transparent);stroke-dasharray:2 7}
-    /* La scia: puntini che corrono lungo il raggio, solo dove la rete passa. */
-    ${P13} .dm-ic-scia{stroke:#16a34a;stroke-width:4;stroke-dasharray:.1 16;animation:dm-ic-corre 1.1s linear infinite}
-    @keyframes dm-ic-corre{from{stroke-dashoffset:0}to{stroke-dashoffset:-16.1}}
-    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-scia{animation:none}}
+    /* Il binario: una fibra morbida; verde e piena dove la rete passa. */
+    ${P13} .dm-ic-raggio{--c:#94a3b8;stroke:color-mix(in srgb,var(--c) 30%,transparent);stroke-width:3.5}
+    ${P13} .dm-ic-raggio[data-ic-stato="su"]{--c:#16a34a;stroke:color-mix(in srgb,var(--c) 40%,transparent);stroke-width:4;
+      filter:drop-shadow(0 0 3px color-mix(in srgb,#16a34a 45%,transparent))}
+    ${P13} .dm-ic-raggio[data-ic-stato="giu"]{--c:#dc2626;stroke:color-mix(in srgb,var(--c) 65%,transparent);stroke-dasharray:3 8}
+    ${P13} .dm-ic-raggio:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706;stroke:color-mix(in srgb,var(--c) 65%,transparent);stroke-dasharray:3 8}
+    /* La scia: un impulso di luce che corre dal modem verso chi e' connesso. */
+    ${P13} .dm-ic-scia{stroke:#4ade80;stroke-width:4;stroke-dasharray:16 84;stroke-dashoffset:100;
+      filter:drop-shadow(0 0 4px #22c55e);animation:dm-ic-corre 1.8s cubic-bezier(.45,0,.55,1) infinite}
+    @keyframes dm-ic-corre{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-scia,${P13} .dm-ic-alone::before,${P13} .dm-ic-alone::after{animation:none}
+      ${P13} .dm-ic-scia{stroke-dasharray:none;opacity:.35}}
     /* Le staffe delle diramazioni: un tronco sul lato esterno della colonna e
      * una stanga per ogni nodo. Le altezze sono centesimi come i nodi; di
      * lato si scostano di mezza larghezza del nodo, che cambia con lo schermo. */
-    ${P13} .dm-ic-staffe{position:absolute;inset:0;pointer-events:none}
-    ${P13} .dm-ic-tronco,${P13} .dm-ic-stanga{--c:#94a3b8;position:absolute;display:block;border-radius:2px;
-      background:color-mix(in srgb,var(--c) 42%,transparent)}
-    ${P13} .dm-ic-tronco{width:3px;
-      left:calc(var(--x) * 1% + var(--s) * (var(--w) / 2 + 2px + var(--l) * 6px) - 1.5px)}
-    ${P13} .dm-ic-stanga{height:3px;margin-top:-1.5px;
-      width:calc(var(--dx) * 1% + var(--w) / 2 + 2px + var(--l) * 6px - var(--d) / 2 + 1.5px)}
+    ${P13} .dm-ic-staffe{position:absolute;inset:0;z-index:0;pointer-events:none}
+    ${P13} .dm-ic-tronco,${P13} .dm-ic-stanga{--c:#94a3b8;position:absolute;display:block;border-radius:3px;
+      background:color-mix(in srgb,var(--c) 36%,transparent)}
+    ${P13} .dm-ic-tronco{width:3.5px;
+      left:calc(var(--x) * 1% + var(--s) * (var(--w) / 2 + 2px + var(--l) * 6px) - 1.75px)}
+    ${P13} .dm-ic-stanga{height:3.5px;margin-top:-1.75px;
+      width:calc(var(--dx) * 1% + var(--w) / 2 + 2px + var(--l) * 6px - var(--d) / 2 + 1.75px)}
     ${P13} .dm-ic-stanga[data-ic-lato="1"]{left:calc(var(--xn) * 1% + var(--d) / 2)}
     ${P13} .dm-ic-stanga[data-ic-lato="-1"]{right:calc((100 - var(--xn)) * 1% + var(--d) / 2)}
     ${P13} .dm-ic-stanga[data-ic-stato="su"]{--c:#16a34a}
     ${P13} .dm-ic-stanga[data-ic-stato="giu"]{--c:#dc2626}
     ${P13} .dm-ic-stanga[data-ic-stato="assente"]{--c:#d97706}
     ${P13} .dm-ic-stanga:is([data-ic-stato="giu"],[data-ic-stato="assente"]){
-      background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent) 0 4px,transparent 4px 9px)}
-    /* Dove la rete passa corrono i puntini, come sui raggi. */
-    ${P13} .dm-ic-stanga[data-ic-stato="su"]::after{content:"";position:absolute;inset:-1px 0;
-      background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 0 50%/16px 5px repeat-x;
-      animation:dm-ic-scorre 1.1s linear infinite}
+      background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent) 0 4px,transparent 4px 10px)}
+    ${P13} :is(.dm-ic-stanga,.dm-ic-tronco)[data-ic-stato="su"]{box-shadow:0 0 6px color-mix(in srgb,#16a34a 45%,transparent)}
+    /* Dove la rete passa corre la luce, come sui raggi. */
+    ${P13} .dm-ic-stanga[data-ic-stato="su"]::after{content:"";position:absolute;inset:-.5px 0;border-radius:inherit;
+      background:linear-gradient(90deg,transparent 0 30%,#4ade80 46%,#bbf7d0 50%,#4ade80 54%,transparent 70% 100%) 0 0/48px 100% repeat-x;
+      animation:dm-ic-scorre 1.6s linear infinite}
     ${P13} .dm-ic-stanga[data-ic-stato="su"][data-ic-lato="-1"]::after{animation-direction:reverse}
-    /* La stanga dello switch: i puntini escono da lui verso il tronco. */
+    /* La stanga dello switch: la luce esce da lui verso il tronco. */
     ${P13} .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"]::after{animation-direction:reverse}
     ${P13} .dm-ic-stanga[data-ic-stato="su"][data-ic-verso="esce"][data-ic-lato="-1"]::after{animation-direction:normal}
-    @keyframes dm-ic-scorre{from{background-position-x:16px}to{background-position-x:0}}
-    /* Il tronco verde, coi puntini che vanno dallo switch alle diramazioni. */
+    @keyframes dm-ic-scorre{from{background-position-x:48px}to{background-position-x:0}}
+    /* Il tronco verde, con la luce che va dallo switch alle diramazioni. */
     ${P13} .dm-ic-tronco[data-ic-stato="su"]{--c:#16a34a}
-    ${P13} .dm-ic-tronco[data-ic-stato="su"]::after{content:"";position:absolute;inset:0 -1px;
-      background:radial-gradient(circle,#16a34a 2px,transparent 2.6px) 50% 0/5px 16px repeat-y;
-      animation:dm-ic-sale 1.1s linear infinite}
+    ${P13} .dm-ic-tronco[data-ic-stato="su"]::after{content:"";position:absolute;inset:0 -.5px;border-radius:inherit;
+      background:linear-gradient(180deg,transparent 0 30%,#4ade80 46%,#bbf7d0 50%,#4ade80 54%,transparent 70% 100%) 0 0/100% 48px repeat-y;
+      animation:dm-ic-sale 1.6s linear infinite}
     ${P13} .dm-ic-tronco[data-ic-stato="su"][data-ic-sale="0"]::after{animation-direction:reverse}
-    @keyframes dm-ic-sale{from{background-position-y:16px}to{background-position-y:0}}
+    @keyframes dm-ic-sale{from{background-position-y:48px}to{background-position-y:0}}
     @media (prefers-reduced-motion:reduce){${P13} .dm-ic-stanga::after,${P13} .dm-ic-tronco::after{animation:none}}
     ${P13} .dm-ic-nodo{--c:#94a3b8;position:absolute;z-index:1;display:grid;justify-items:center;gap:3px;width:var(--w);
       transform:translate(-50%,calc(var(--d) / -2));text-align:center;pointer-events:none}
     ${P13} .dm-ic-nodo[data-ic-stato="su"]{--c:#16a34a}
     ${P13} .dm-ic-nodo[data-ic-stato="giu"]{--c:#dc2626}
     ${P13} .dm-ic-nodo:is([data-ic-stato="assente"],[data-ic-stato="lavoro"]){--c:#d97706}
-    ${P13} .dm-ic-cerchio{box-sizing:border-box;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%;
-      border:3px solid var(--c);background:#e0f2fe;overflow:hidden;
-      box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 16%,transparent),0 6px 14px rgba(15,23,42,.12)}
+    /* Il cerchio: vetro chiaro con l'anello del colore dello stato, e un
+     * pallino in basso a destra che lo ripete anche da lontano. */
+    ${P13} .dm-ic-cerchio{box-sizing:border-box;position:relative;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%;
+      border:2.5px solid var(--c);
+      background:radial-gradient(circle at 30% 25%,#fff,color-mix(in srgb,var(--c) 6%,#f1f5f9) 62%,color-mix(in srgb,var(--c) 14%,#e2e8f0));
+      box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 13%,transparent),0 10px 22px -8px color-mix(in srgb,var(--c) 55%,rgba(15,23,42,.35)),
+        inset 0 -6px 12px -6px color-mix(in srgb,var(--c) 30%,transparent)}
+    ${P13} .dm-ic-cerchio::after{content:"";position:absolute;right:calc(var(--d) * .02);bottom:calc(var(--d) * .02);
+      width:calc(var(--d) * .2);height:calc(var(--d) * .2);min-width:11px;min-height:11px;border-radius:50%;background:var(--c);
+      border:2.5px solid var(--card-bg,#fff);box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent)}
+    ${P13} .dm-ic-nodo[data-ic-stato="muto"] .dm-ic-cerchio::after{display:none}
     ${P13} .dm-ic-cerchio .dm-appliance-art{display:block;line-height:0}
-    ${P13} .dm-ic-cerchio svg{display:block;width:calc(var(--d) * .72);height:calc(var(--d) * .72)}
+    ${P13} .dm-ic-cerchio svg{display:block;width:calc(var(--d) * .7);height:calc(var(--d) * .7);border-radius:50%}
     /* Chi e' spento o non risponde perde il colore: si vede prima di leggerlo. */
-    ${P13} .dm-ic-nodo:is([data-ic-stato="giu"],[data-ic-stato="assente"]) .dm-ic-cerchio svg{filter:grayscale(1);opacity:.6}
-    ${P13} .dm-ic-etichetta{display:grid;justify-items:center;gap:0;max-width:100%;padding:2px 6px 3px;border-radius:10px;
-      background:color-mix(in srgb,var(--card-bg,#fff) 70%,transparent)}
-    ${P13} .dm-ic-etichetta small{font-size:9px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;line-height:1.3;color:var(--text-dim,#64748b)}
+    ${P13} .dm-ic-nodo:is([data-ic-stato="giu"],[data-ic-stato="assente"]) .dm-ic-cerchio svg{filter:grayscale(1);opacity:.55}
+    /* La targhetta sotto il cerchio: vetro, tipo, nome, indirizzo, stati. */
+    ${P13} .dm-ic-etichetta{display:grid;justify-items:center;gap:0;max-width:100%;padding:2px 7px 3px;border-radius:12px;box-sizing:border-box;
+      background:color-mix(in srgb,var(--card-bg,#fff) 82%,transparent);border:1px solid color-mix(in srgb,var(--c) 14%,var(--card-border,#e2e8f0));
+      box-shadow:0 4px 12px -6px rgba(15,23,42,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+    ${P13} .dm-ic-etichetta small{font-size:8.5px;font-weight:900;letter-spacing:1px;text-transform:uppercase;line-height:1.3;
+      color:color-mix(in srgb,var(--c) 45%,var(--text-dim,#64748b))}
     ${P13} .dm-ic-nome{font-size:12.5px;font-weight:800;line-height:1.2;color:var(--text,#0f172a);overflow-wrap:anywhere;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    /* L'indirizzo: cifre tutte larghe uguali, su una riga sola. */
-    ${P13} .dm-ic-ip{font-style:normal;font-size:10px;font-weight:750;line-height:1.35;letter-spacing:0;white-space:nowrap;
-      max-width:100%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--text-dim,#64748b)}
-    /* Lo stato, scritto: il colore da solo non lo legge chi non lo distingue. */
-    ${P13} .dm-ic-etichetta :is(i,.dm-ic-rete){font-style:normal;font-size:10.5px;font-weight:850;line-height:1.35;white-space:nowrap;
-      color:color-mix(in srgb,var(--c) 82%,var(--text,#0f172a))}
+    /* L'indirizzo: una targhetta a cifre larghe uguali, su una riga sola. */
+    ${P13} .dm-ic-ip{font-style:normal;font-size:9.5px;font-weight:750;line-height:1.35;letter-spacing:.2px;white-space:nowrap;
+      max-width:100%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--text-dim,#64748b);
+      font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:0 5px;border-radius:6px;
+      background:color-mix(in srgb,var(--text-dim,#64748b) 10%,transparent)}
+    /* Lo stato, scritto, col suo pallino: il colore da solo non lo legge chi
+     * non lo distingue. */
+    ${P13} .dm-ic-etichetta :is(i,.dm-ic-rete){display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:10.5px;
+      font-weight:850;line-height:1.35;white-space:nowrap;color:color-mix(in srgb,var(--c) 82%,var(--text,#0f172a))}
+    ${P13} .dm-ic-etichetta :is(i,.dm-ic-rete)::before{content:"";width:6px;height:6px;border-radius:50%;flex:none;background:var(--c)}
     /* Ogni riga ha il suo colore: la presa puo' essere accesa e la rete no. */
     ${P13} .dm-ic-etichetta [data-ic-detto="muto"]{--c:#94a3b8}
     ${P13} .dm-ic-etichetta [data-ic-detto="su"]{--c:#16a34a}
     ${P13} .dm-ic-etichetta [data-ic-detto="giu"]{--c:#dc2626}
     ${P13} .dm-ic-etichetta :is([data-ic-detto="assente"],[data-ic-detto="lavoro"]){--c:#d97706}
+    /* Il modem: il cuore della rete, piu' grande, con l'anello che gira. */
     ${P13} .dm-ic-nodo-modem{--d:84px;z-index:2;width:132px}
     ${P13} .dm-ic-nodo-modem .dm-ic-nome{font-size:14px}
+    ${P13} .dm-ic-nodo-modem .dm-ic-cerchio{border-width:3px;
+      box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 16%,transparent),0 0 0 12px color-mix(in srgb,var(--c) 7%,transparent),
+        0 16px 30px -10px color-mix(in srgb,var(--c) 65%,rgba(15,23,42,.4)),inset 0 -8px 16px -8px color-mix(in srgb,var(--c) 35%,transparent)}
+    ${P13} .dm-ic-nodo-modem .dm-ic-cerchio::before{content:"";position:absolute;inset:-9px;border-radius:50%;
+      background:conic-gradient(from 0deg,transparent 0 62%,color-mix(in srgb,var(--c) 85%,#fff) 78%,transparent 80%);
+      -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));
+      mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));animation:dm-ic-gira 3.6s linear infinite}
+    ${P13} .dm-ic-nodo-modem[data-ic-stato="muto"] .dm-ic-cerchio::before{display:none}
+    @keyframes dm-ic-gira{to{transform:rotate(1turn)}}
+    @media (prefers-reduced-motion:reduce){${P13} .dm-ic-nodo-modem .dm-ic-cerchio::before{animation:none}}
+    /* Internet: il cielo, azzurro quando c'e'. */
     ${P13} .dm-ic-nodo-internet{--d:62px}
+    ${P13} .dm-ic-nodo-internet[data-ic-stato="su"] .dm-ic-cerchio{
+      background:radial-gradient(circle at 30% 25%,#fff,#e0f2fe 60%,#bae6fd)}
     /* Sul computer c'e' posto: cerchi e scritte piu' grandi. */
     @media (min-width:900px){
       ${P13} .dm-ic-stella{--d:70px;--w:140px;--h:540px;max-width:760px}
       ${P13} .dm-ic-stella[data-ic-folla="true"]{--h:640px}
-      ${P13} .dm-ic-ip{font-size:11px}
+      ${P13} .dm-ic-ip{font-size:10.5px}
       ${P13} .dm-ic-nodo-modem{--d:104px;width:160px}
       ${P13} .dm-ic-nodo-internet{--d:76px}
-      ${P13} .dm-ic-etichetta small{font-size:10px}
+      ${P13} .dm-ic-etichetta small{font-size:9.5px}
       ${P13} .dm-ic-nome{font-size:14px}
       ${P13} .dm-ic-nodo-modem .dm-ic-nome{font-size:16px}
       ${P13} .dm-ic-etichetta :is(i,.dm-ic-rete){font-size:12px}
@@ -134492,6 +134582,7 @@ function css14() {
       ${P13} .dm-ic-stella[data-ic-folla="true"]{--h:540px}
       ${P13} .dm-ic-nodo-modem{--d:74px;width:116px}
       ${P13} .dm-ic-nodo-internet{--d:56px}
+      ${P13} .dm-ic-etichetta{padding:2px 6px 3px}
     }
     ${P13} .dm-ic-piede{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     ${P13} .dm-ic-piede>.dm-ic-regola{flex:1 1 220px;min-width:0}

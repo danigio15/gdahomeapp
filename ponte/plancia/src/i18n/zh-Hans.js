@@ -8803,4 +8803,10 @@ export default Object.freeze({
   "Restart in progress": "正在重启",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "上次 ${quando}：手动重启了网络，${giri}后互联网仍未恢复。",
   "Last time ${quando}: network restarted by hand, modem back on.": "上次 ${quando}：手动重启了网络，调制解调器已重新开启。",
+  "${n} up": "${n} 个在线",
+  "${n} not responding": "${n} 个无响应",
+  "${n} off or offline": "${n} 个关闭或离线",
+  "1 up": "1 个在线",
+  "1 not responding": "1 个无响应",
+  "1 off or offline": "1 个关闭或离线",
 });

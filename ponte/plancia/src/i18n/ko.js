@@ -8906,4 +8906,10 @@ export default Object.freeze({
   "Restart in progress": "다시 시작하는 중",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "지난번 ${quando}: 네트워크를 수동으로 다시 시작, ${giri} 후에도 인터넷이 돌아오지 않음.",
   "Last time ${quando}: network restarted by hand, modem back on.": "지난번 ${quando}: 네트워크를 수동으로 다시 시작, 모뎀 다시 켜짐.",
+  "${n} up": "작동 중 ${n}",
+  "${n} not responding": "응답 없음 ${n}",
+  "${n} off or offline": "꺼짐 또는 오프라인 ${n}",
+  "1 up": "작동 중 1",
+  "1 not responding": "응답 없음 1",
+  "1 off or offline": "꺼짐 또는 오프라인 1",
 });

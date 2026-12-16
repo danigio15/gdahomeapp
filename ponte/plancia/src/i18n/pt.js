@@ -8973,4 +8973,10 @@ export default Object.freeze({
   "Restart in progress": "Reinício em curso",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Última vez ${quando}: rede reiniciada à mão, a internet não voltou após ${giri}.",
   "Last time ${quando}: network restarted by hand, modem back on.": "Última vez ${quando}: rede reiniciada à mão, modem ligado de novo.",
+  "${n} up": "${n} ativos",
+  "${n} not responding": "${n} não respondem",
+  "${n} off or offline": "${n} desligados ou fora da rede",
+  "1 up": "1 ativo",
+  "1 not responding": "1 não responde",
+  "1 off or offline": "1 desligado ou fora da rede",
 });

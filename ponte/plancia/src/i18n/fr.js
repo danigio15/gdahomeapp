@@ -9019,4 +9019,10 @@ export default Object.freeze({
   "Restart in progress": "Redémarrage en cours",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "Dernière fois ${quando} : réseau redémarré à la main, internet n'est pas revenu après ${giri}.",
   "Last time ${quando}: network restarted by hand, modem back on.": "Dernière fois ${quando} : réseau redémarré à la main, modem rallumé.",
+  "${n} up": "${n} actifs",
+  "${n} not responding": "${n} ne répondent pas",
+  "${n} off or offline": "${n} éteints ou hors réseau",
+  "1 up": "1 actif",
+  "1 not responding": "1 ne répond pas",
+  "1 off or offline": "1 éteint ou hors réseau",
 });

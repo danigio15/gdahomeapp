@@ -8960,4 +8960,10 @@ export default Object.freeze({
   "Restart in progress": "Идёт перезапуск",
   "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "В прошлый раз ${quando}: сеть перезапущена вручную, интернет не вернулся после ${giri}.",
   "Last time ${quando}: network restarted by hand, modem back on.": "В прошлый раз ${quando}: сеть перезапущена вручную, модем снова включён.",
+  "${n} up": "Активны: ${n}",
+  "${n} not responding": "Не отвечают: ${n}",
+  "${n} off or offline": "Выключены или не в сети: ${n}",
+  "1 up": "1 активен",
+  "1 not responding": "1 не отвечает",
+  "1 off or offline": "1 выключен или не в сети",
 });
