@@ -35,9 +35,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   si aspetta il tempo scelto, si riaccende tutto e il modem si ridice finché
   non è acceso. Chiede conferma prima di partire, e lo può usare solo chi
   amministra la casa.
-- **Se cade internet: la stella della rete più pulita.** Ogni dispositivo
-  è una tessera col suo disegno, col bordo e il pallino del colore del suo
-  stato; sotto ci sono solo il nome, l'indirizzo e lo stato. Le linee sono
+- **Se cade internet: la stella a schede.** Ogni dispositivo è una scheda
+  sola, col disegno, il tipo, il nome, l'indirizzo e lo stato dentro, e la
+  riga del colore dello stato sul bordo; il modem ha la scheda più grande.
+  Sul computer la scheda è distesa, sul telefono è in piedi. Le linee sono
   verdi dove la rete passa, con un filo di luce che corre piano, e
   tratteggiate dove no. In cima, il riepilogo: quanti sono attivi, quanti
   spenti o fuori rete, quanti non rispondono.
