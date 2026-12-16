@@ -400,14 +400,17 @@ def dati_di_prova(finta: CentraleAmcFinta) -> dict:
 
 def collega(finta: CentraleAmcFinta, **altro) -> contextlib.AbstractContextManager:
     """La marca va al cloud finto invece che a quello di AMC, e non aspetta:
-    né fra un accesso e l'altro, né a lungo l'effetto di un comando."""
+    né fra un accesso e l'altro, né a lungo un effetto che non arriva. Con
+    `altro` una prova cambia le attese che le servono."""
     return patch.multiple(
         "custom_components.gdahome_antifurto.marche.amc",
         **{
             "CLOUD": finta.indirizzo,
+            # Chi è stato fermato per i troppi accessi, in un'altra prova: qui nessuno.
+            "_FERMI": {},
             "ATTESA_FRA_ACCESSI": 0,
             "ATTESA_SE_FERMA": 0,
-            "TEMPO_DELL_EFFETTO": 1.0,
+            "TEMPO_DELL_EFFETTO": 5.0,
             "PASSO_DELL_EFFETTO": 0.05,
             **altro,
         },

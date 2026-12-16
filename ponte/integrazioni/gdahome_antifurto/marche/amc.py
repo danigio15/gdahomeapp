@@ -152,6 +152,11 @@ _GUASTO_DELLA_VOCE = {
 
 _MODELLO = re.compile(r"([A-Za-z0-9-]+)/([\w.-]+)\s*$")
 
+# Fino a quando un account non deve riprovare a entrare, dopo un «too many
+# requests». Sta qui e non nella marca: vale per l'account, e la marca Home
+# Assistant la rifà da capo ogni volta che riprova a collegarla.
+_FERMI: dict[str, float] = {}
+
 
 # --- Il documento della centrale ----------------------------------------------
 
@@ -330,10 +335,10 @@ def _posto(fila: list, indice: str) -> int:
 
 def _dentro(nodo: Any, passo: str) -> Any:
     if isinstance(nodo, list):
-        try:
-            return nodo[int(passo)]
-        except (ValueError, IndexError) as err:
-            raise NonCombacia(f"posto {passo} che non c'è") from err
+        # Solo un posto contato da capo: «-1» per Python sarebbe l'ultimo.
+        if not passo.isdigit() or int(passo) >= len(nodo):
+            raise NonCombacia(f"posto {passo} che non c'è")
+        return nodo[int(passo)]
     if isinstance(nodo, dict) and passo in nodo:
         return nodo[passo]
     raise NonCombacia(f"manca {passo}")
@@ -367,8 +372,8 @@ def applica_toppa(documento: dict, toppa: Any) -> None:
             if cosa == "add" and passo == "-":
                 nodo.append(valore)
                 return
-            posto = _intero(passo)
-            if posto is None or not 0 <= posto <= len(nodo) - (cosa != "add"):
+            posto = int(passo) if passo.isdigit() else -1
+            if not 0 <= posto <= len(nodo) - (cosa != "add"):
                 raise NonCombacia(f"posto {passo} che non c'è")
             if cosa == "add":
                 nodo.insert(posto, valore)
@@ -446,8 +451,9 @@ class _Filo:
         if self._ws is None or not self.vivo:
             raise ErroreConnessione("il filo col cloud è caduto")
         try:
-            await self._ws.send_str(json.dumps(messaggio))
-        except (aiohttp.ClientError, OSError) as err:
+            async with asyncio.timeout(TEMPO_MASSIMO):
+                await self._ws.send_str(json.dumps(messaggio))
+        except (aiohttp.ClientError, TimeoutError, OSError) as err:
             raise ErroreConnessione(f"non riesco a scrivere al cloud: {err or type(err).__name__}") from err
 
     async def chiedi(self, messaggio: dict) -> dict:
@@ -521,6 +527,7 @@ class Amc(Marca):
         super().__init__(dati, sessione)
         self._uid = str(self.dati.get(CONF_ID_CENTRALE) or "").strip()
         self._codice = str(self.dati.get(CONF_CODICE) or "").strip()
+        self._account = str(self.dati.get(CONF_UTENTE) or "").strip().lower()
         self._filo: _Filo | None = None
         # L'ultimo documento della centrale, come l'ha dato il cloud, e la chiave sotto cui l'ha dato.
         self._centrale: dict | None = None
@@ -530,7 +537,6 @@ class Amc(Marca):
         self._arrivato_a = 0.0
         self._novita = asyncio.Event()
         self._entrato_a: float | None = None
-        self._troppi_fino_a = 0.0
         self._ha_funzionato = False
         self._rifiuti = 0
 
@@ -551,7 +557,7 @@ class Amc(Marca):
     def _puo_entrare(self) -> None:
         """Chi entra di continuo si fa chiudere fuori: fra un accesso e l'altro si aspetta."""
         adesso = time.monotonic()
-        if adesso < self._troppi_fino_a:
+        if adesso < _FERMI.get(self._account, 0.0):
             raise ErroreOccupata("il cloud di AMC ha detto «troppi accessi»: riprovo più tardi")
         if self._entrato_a is not None and adesso - self._entrato_a < ATTESA_FRA_ACCESSI:
             raise ErroreConnessione("sono appena entrato nel cloud di AMC e devo rientrare: riprovo fra poco")
@@ -575,7 +581,7 @@ class Amc(Marca):
             filo.gettone = gettone
             return
         if _TROPPI in esito.lower():
-            self._troppi_fino_a = time.monotonic() + ATTESA_SE_TROPPI_ACCESSI
+            _FERMI[self._account] = time.monotonic() + ATTESA_SE_TROPPI_ACCESSI
             raise ErroreOccupata("il cloud di AMC ha detto «troppi accessi»: riprovo più tardi")
         raise ErroreAccesso(f"il cloud di AMC ha rifiutato l'accesso ({esito or 'senza dire perché'})")
 
@@ -678,7 +684,7 @@ class Amc(Marca):
 
     async def _aggiorna(self, filo: _Filo) -> None:
         """Richiede tutto quando serve: all'inizio, dopo una toppa che non combacia, e ogni tanto per sicurezza."""
-        buona = bool(self._centrale) and self._centrale.get("statusID") == _FUNZIONA
+        buona = bool(self._centrale) and isinstance(self._centrale.get("data"), list)
         eta = time.monotonic() - self._arrivato_a
         if self._centrale is None or self._da_rileggere or eta >= (RINFRESCO if buona else ATTESA_SE_FERMA):
             await self._chiedi_stati(filo)

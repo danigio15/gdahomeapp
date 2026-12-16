@@ -10,6 +10,7 @@ import aiohttp
 import pytest
 
 from custom_components.gdahome_antifurto.const import CONF_CODICE
+from custom_components.gdahome_antifurto.marche import amc
 from custom_components.gdahome_antifurto.marche.amc import (
     Amc,
     NonCombacia,
@@ -520,11 +521,20 @@ async def test_troppi_accessi(fabbrica: Callable[..., Amc], cloud: CentraleAmcFi
     cloud.esito_accesso = None
     with pytest.raises(ErroreOccupata):
         await marca.leggi()
+    # Vale per l'account: nemmeno una marca rifatta da capo ci riprova (Home
+    # Assistant la rifà ogni volta che ritenta di collegarla).
+    with pytest.raises(ErroreOccupata):
+        await fabbrica().apri()
     assert cloud.accessi == 1
-    # Passata l'attesa, rientra.
-    marca._troppi_fino_a = 0
-    assert [a.nome for a in (await marca.leggi()).aree] == ["Casa"]
+    assert len(cloud.fili) == 0
+    # Un altro account non c'entra: arriva al cloud, che gli risponde per quello che è.
+    with pytest.raises(ErroreAccesso):
+        await fabbrica(utente="altro@example.com").leggi()
     assert cloud.accessi == 2
+    # Passata l'attesa, rientra.
+    amc._FERMI[EMAIL] -= amc.ATTESA_SE_TROPPI_ACCESSI
+    assert [a.nome for a in (await marca.leggi()).aree] == ["Casa"]
+    assert cloud.accessi == 3
 
 
 # --- Il filo ------------------------------------------------------------------
@@ -913,6 +923,9 @@ def test_le_toppe_delle_notifiche() -> None:
         {"op": "remove", "path": f"/centrals/{UID}/data/2/list/23/notifications/0"},
         {"op": "add", "path": f"/centrals/{UID}/data/2/list/23/notifications/5", "value": 1},
         {"op": "add", "path": f"/centrals/{UID}/data/2/list/23/name/x", "value": 1},
+        # Un posto si conta da capo: «-1» non è l'ultimo.
+        {"op": "replace", "path": f"/centrals/{UID}/data/5/list/-1/name", "value": "x"},
+        {"op": "remove", "path": f"/centrals/{UID}/data/5/list/-1"},
         {"op": "move", "path": f"/centrals/{UID}/realName", "from": "/x"},
         {"op": "replace", "path": "centrals", "value": {}},
         {"op": "replace", "value": {}},
