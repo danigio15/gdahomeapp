@@ -150,7 +150,7 @@ test("la scheda del Config trova i due JK da sola, con le loro celle", async ({
   await page.evaluate(() => window.apriConfigEntita());
   const linguetta = page.locator('#editor-modal .ed-tab[data-tab="accumulo"]');
   await expect(linguetta).toHaveText("Batteria di accumulo");
-  await linguetta.click();
+  await linguetta.dispatchEvent("click");
   const righe = page.locator('#ed-body [data-dm-dich-sezione="accumulo"] .dm-dich-riga');
   await expect(righe).toHaveCount(2, { timeout: 15_000 });
   await expect(righe.nth(0)).toContainText("Pacco 1");

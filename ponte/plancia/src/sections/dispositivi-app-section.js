@@ -44,6 +44,7 @@ import {
   installStyle,
   root,
   t,
+  wrapFunction,
 } from "./shared.js";
 
 const KEY = "__DASHBOARDMODERN_DISPOSITIVI_APP__";
@@ -1246,7 +1247,17 @@ function onClick(event) {
   }
   if (d.dvInt) {
     event.stopPropagation();
-    chiamaServizio({ domain: dominio(d.dvInt), service: "toggle", data: { entity_id: d.dvInt } });
+    /* Si accende o si spegne quello che si vede, non il contrario di quello
+     * che Home Assistant crede in quel momento; e l'interruttore cambia
+     * subito: il prossimo ridisegno lo rimette com'e' davvero. */
+    const tocco = event.target?.closest?.("[data-dv-int]");
+    const acceso = tocco?.getAttribute?.("aria-checked") === "true";
+    chiamaServizio({
+      domain: dominio(d.dvInt),
+      service: acceso ? "turn_off" : "turn_on",
+      data: { entity_id: d.dvInt },
+    });
+    tocco?.setAttribute?.("aria-checked", String(!acceso));
     return;
   }
   if (d.dvRicarica) {
@@ -1432,6 +1443,15 @@ function piuTardi() {
   else root.setTimeout?.(fai, 0);
 }
 
+function seInVista() {
+  const pagina = doc?.getElementById?.(ID_DEI_DISPOSITIVI);
+  if (pagina?.classList?.contains?.("active")) piuTardi();
+}
+
+function agganciaIlRidisegno() {
+  wrapFunction("render", "__dmDispositiviApp", seInVista);
+}
+
 export function installDispositiviAppSection() {
   if (!doc || state.installed) return false;
   state.installed = true;
@@ -1440,8 +1460,15 @@ export function installDispositiviAppSection() {
   doc.addEventListener("click", onClick);
   doc.addEventListener("input", onInput);
   doc.addEventListener("keydown", onKey);
-  /* I valori e gli interruttori seguono gli stati della casa. */
+  /* I valori e gli interruttori seguono gli stati della casa: non solo
+   * quando arrivano tutti insieme, ma a ogni cambio. «Tocco per spegnerla,
+   * la luce si spegne ma la grafica resta accesa»: la pagina si ridisegnava
+   * solo all'avvio e quando il filo si riallacciava. `render` gira a ogni
+   * stato che cambia, anche delle entita' che nessuna scheda nomina. */
   root.addEventListener?.("dashboardmodern:states-ready", piuTardi);
+  agganciaIlRidisegno();
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
+    root.addEventListener?.(evento, agganciaIlRidisegno);
   return true;
 }
 

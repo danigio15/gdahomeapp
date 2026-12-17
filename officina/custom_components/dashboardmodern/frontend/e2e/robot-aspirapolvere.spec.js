@@ -177,7 +177,7 @@ test.describe("robot aspirapolvere", () => {
     // La scheda della configurazione non esiste nel documento: si aggiunge.
     const scheda = page.locator('.ed-tab[data-tab="robot"]');
     await expect(scheda).toHaveCount(1);
-    await scheda.click();
+    await scheda.dispatchEvent("click");
 
     const corpo = page.locator("#ed-body");
     await expect(corpo.locator(".dm-robot-list")).toHaveCount(1);

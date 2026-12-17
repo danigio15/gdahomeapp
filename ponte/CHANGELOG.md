@@ -26,6 +26,15 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   sopra: in alto il nome e la ricerca restano fermi, sotto la colonna delle
   sezioni e la sezione scorrono ognuna per conto suo, e «Salva sezione»
   resta sempre in fondo. Sul telefono non cambia niente.
+- **Salute: una persona sola, non due.** Le misure mandate dall'app e quelle
+  dell'app di Home Assistant dello stesso telefono si uniscono anche quando
+  il nome del telefono non porta quello della persona: le lega l'utente di
+  Home Assistant. Senza un nome scritto nell'app vale quello dell'utente, non
+  più «GdAHome»; e due persone a cui nel Config dai lo stesso nome diventano
+  una.
+- **Dispositivi: l'interruttore segue la luce.** Toccato, accende o spegne
+  quello che vedi e cambia subito; e segue anche quello che si accende o si
+  spegne altrove, senza riaprire la pagina.
 
 ## 2.0.17
 

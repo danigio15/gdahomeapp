@@ -282,8 +282,13 @@ export function personeDellaSalute(states = {}, config = {}) {
     metti(entity, states[entity], chiave);
   }
   unisciITelefoni(persone, states);
-  return [...persone.values()]
-    .map((p) => ({ ...p, nome: nomi[p.chi] || p.chi }))
+  return unisciGliStessiNomi(
+    [...persone.values()].map(({ eraChi, ...p }) => ({
+      ...p,
+      nome: nomi[p.chi] || (eraChi && nomi[eraChi]) || p.chi,
+    })),
+    states,
+  )
     .filter((p) => Object.keys(p.misure).length)
     .sort(
       (a, b) =>
@@ -325,24 +330,97 @@ function stessaPersona(padrone, chi) {
   return p === c || p.startsWith(`${c} `) || c.startsWith(`${p} `);
 }
 
+/* Le misure di `altra` passano a `sua`: per ogni misura vince quella che
+ * `sua` ha gia', l'altra le sta dietro per lo storico. */
+function passaLeMisure(sua, altra) {
+  for (const [chiave, lettura] of Object.entries(altra.misure)) {
+    const gia = sua.misure[chiave];
+    const { altre = [], ...sola } = lettura;
+    if (!gia) sua.misure[chiave] = lettura;
+    else gia.altre = [...(gia.altre || []), sola, ...altre];
+  }
+}
+
+/* «2 persone» (iPhone, la stessa persona): quando il nome del telefono non
+ * porta quello della persona — «iPhone 17 Pro», o le misure di GdAHome col
+ * nome «GdAHome» — il legame lo da' Home Assistant. Il ponte scrive l'utente
+ * del telefono (`gdahome_utente`); la sua `person.*` ha quell'utente
+ * (`user_id`) e i suoi telefoni (`device_trackers`), e i sensori dell'app di
+ * Home Assistant di un telefono si chiamano come il suo tracker:
+ * `device_tracker.iphone_17_pro` → `sensor.iphone_17_pro_steps`. */
+function laSuaPersona(p, states) {
+  const utente = Object.values(p.misure)
+    .map((m) => clean(states?.[m.entity]?.attributes?.gdahome_utente))
+    .find(Boolean);
+  if (!utente) return null;
+  for (const [entity, stato] of Object.entries(states || {})) {
+    if (entity.startsWith("person.") && clean(stato?.attributes?.user_id) === utente) return stato;
+  }
+  return null;
+}
+
+function iSuoiTelefoni(persona) {
+  const tracker = persona?.attributes?.device_trackers;
+  return (Array.isArray(tracker) ? tracker : [])
+    .map((t) => clean(t))
+    .filter((t) => t.startsWith("device_tracker."))
+    .map((t) => `sensor.${t.slice("device_tracker.".length)}_`);
+}
+
 function unisciITelefoni(persone, states) {
   const diGdahome = [...persone.values()].filter((p) =>
     Object.values(p.misure).some((m) => clean(states?.[m.entity]?.attributes?.gdahome_persona)),
   );
   if (!diGdahome.length) return;
+  const telefoniDi = new Map();
+  for (const p of diGdahome) {
+    const persona = laSuaPersona(p, states);
+    telefoniDi.set(p, iSuoiTelefoni(persona));
+    /* «GdAHome» e' il nome di riserva del ponte: quello vero e' della sua
+     * persona in Home Assistant. */
+    const nome = clean(persona?.attributes?.friendly_name);
+    if (p.chi === "GdAHome" && nome && !persone.has(nome)) {
+      persone.delete(p.chi);
+      p.eraChi = p.chi;
+      p.chi = nome;
+      persone.set(nome, p);
+    }
+  }
+  const delSuoTelefono = (p, altra) =>
+    Object.values(altra.misure).some((m) =>
+      (telefoniDi.get(p) || []).some((inizio) => clean(m.entity).startsWith(inizio)),
+    );
   for (const [chi, altra] of [...persone]) {
     if (diGdahome.includes(altra)) continue;
     const padrone = padroneDelTelefono(chi);
-    const sua = diGdahome.find((p) => stessaPersona(padrone, p.chi));
+    const sua =
+      diGdahome.find((p) => stessaPersona(padrone, p.chi)) ||
+      diGdahome.find((p) => delSuoTelefono(p, altra));
     if (!sua) continue;
-    for (const [chiave, lettura] of Object.entries(altra.misure)) {
-      const gia = sua.misure[chiave];
-      const { altre = [], ...sola } = lettura;
-      if (!gia) sua.misure[chiave] = lettura;
-      else gia.altre = [...(gia.altre || []), sola, ...altre];
-    }
+    passaLeMisure(sua, altra);
     persone.delete(chi);
   }
+}
+
+/* Due persone che nel Config hanno lo stesso nome sono la stessa: e' il modo
+ * di unirle a mano, quando niente in Home Assistant le lega. Resta la prima
+ * (quella di GdAHome, se c'e'), le misure dell'altra le stanno dietro. */
+function unisciGliStessiNomi(elenco, states) {
+  const fuori = [];
+  const perNome = new Map();
+  const diGdahome = (p) =>
+    Object.values(p.misure).some((m) => clean(states?.[m.entity]?.attributes?.gdahome_persona));
+  const ordinate = [...elenco].sort((a, b) => Number(diGdahome(b)) - Number(diGdahome(a)));
+  for (const p of ordinate) {
+    const chiave = minuscolo(p.nome);
+    const gia = chiave ? perNome.get(chiave) : null;
+    if (gia) passaLeMisure(gia, p);
+    else {
+      if (chiave) perNome.set(chiave, p);
+      fuori.push(p);
+    }
+  }
+  return fuori;
 }
 
 /**

@@ -18,7 +18,7 @@ import {
 
 const ADESSO = Date.parse("2026-10-29T10:00:00Z");
 
-function prepara({ telefoni = ["tel-marco", "tel-giulia"], diProva = [] } = {}) {
+function prepara({ telefoni = ["tel-marco", "tel-giulia"], diProva = [], utenti = null } = {}) {
   const chiamate = [];
   const righe = [];
   const casa = {
@@ -42,6 +42,7 @@ function prepara({ telefoni = ["tel-marco", "tel-giulia"], diProva = [] } = {}) 
     casa,
     dispositivi,
     registro,
+    utenti,
     adesso: () => ADESSO,
   });
   return { corpo, chiamate, righe, cartella };
@@ -155,6 +156,26 @@ test("una misura tolta dalle scelte sparisce; senza nome si usa il proprietario"
     chiamate.find((c) => c.metodo === "POST").corpo.attributes.friendly_name.split(" ")[0],
     "Marco",
   );
+});
+
+test("senza nome dal telefono vale quello dell'utente di Home Assistant, e l'utente si scrive", async () => {
+  const utenti = { elenco: async () => [{ id: "marco", nome: "Marco Rossi" }] };
+  const { corpo, chiamate } = prepara({ utenti });
+  const senzaNome = { id: "tel-marco", utente: "marco" };
+  await corpo.rispondi({ id: 1, type: SALUTE_MISURE, misure: MISURE }, { dispositivo: senzaNome });
+  const passi = chiamate.find((c) => c.metodo === "POST" && c.percorso.endsWith("_passi"));
+  assert.equal(passi.corpo.attributes.friendly_name, "Marco Rossi Steps");
+  assert.equal(passi.corpo.attributes.gdahome_persona, "Marco Rossi");
+  assert.equal(passi.corpo.attributes.gdahome_utente, "marco");
+  /* Home Assistant che non risponde: si torna a «GdAHome», senza cadere. */
+  const rotto = prepara({ utenti: { elenco: async () => Promise.reject(new Error("giu'")) } });
+  await rotto.corpo.rispondi(
+    { id: 1, type: SALUTE_MISURE, misure: MISURE },
+    { dispositivo: senzaNome },
+  );
+  const suo = rotto.chiamate.find((c) => c.metodo === "POST" && c.percorso.endsWith("_passi"));
+  assert.equal(suo.corpo.attributes.gdahome_persona, "GdAHome");
+  assert.equal(suo.corpo.attributes.gdahome_utente, "marco");
 });
 
 test("il giro dei dieci minuti riscrive, e chi non e' piu' della casa perde le sue misure", async () => {

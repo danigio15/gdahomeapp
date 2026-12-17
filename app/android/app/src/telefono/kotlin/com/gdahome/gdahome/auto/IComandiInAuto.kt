@@ -55,6 +55,9 @@ data class ComandoInAuto(
      * quando il genere non lo sa dire: vedi [ilSegno]. */
     val dominio: String,
     val conferma: Boolean,
+    /* L'entita' che comanda («light.cucina»): l'id e' quello del comando
+     * («c|light.cucina|toggle»), lo stato nella fotografia sta sotto l'entita'. */
+    val entita: String = "",
 )
 
 /** [metri]: a quanti metri da Casa si propone [arrivo], come scelto sul telefono. */
@@ -86,6 +89,7 @@ fun leggiIComandi(context: Context, nomeDelFile: String): IComandi? {
                     icona = uno.optString("icona", "").trim(),
                     dominio = uno.optString("dominio", "").trim(),
                     conferma = uno.optBoolean("conferma", false),
+                    entita = uno.optString("entita", "").trim(),
                 ),
             )
         }

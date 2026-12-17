@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-ZB5OGBYD.js";
+} from "../../chunk-7GZDER7O.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-AWPYTKNA.js";
+} from "../../chunk-UYAEVCXO.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-4ARDGHFK.js";
+} from "../../chunk-25WGJW56.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-5NC2H6FG.js";
+} from "../../chunk-EYZLGPHS.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-ZZW246KA.js";
+} from "../../chunk-BG7KKQXQ.js";
 import {
   pivotKey
 } from "../../chunk-5IFQDYZR.js";
@@ -43597,7 +43597,13 @@ function personeDellaSalute(states = {}, config = {}) {
     metti6(entity2, states[entity2], chiave2);
   }
   unisciITelefoni(persone3, states);
-  return [...persone3.values()].map((p) => ({ ...p, nome: nomi[p.chi] || p.chi })).filter((p) => Object.keys(p.misure).length).sort(
+  return unisciGliStessiNomi(
+    [...persone3.values()].map(({ eraChi, ...p }) => ({
+      ...p,
+      nome: nomi[p.chi] || eraChi && nomi[eraChi] || p.chi
+    })),
+    states
+  ).filter((p) => Object.keys(p.misure).length).sort(
     (a, b) => Object.keys(b.misure).length - Object.keys(a.misure).length || a.chi.localeCompare(b.chi)
   );
 }
@@ -43615,24 +43621,70 @@ function stessaPersona2(padrone, chi) {
   if (!p || !c) return false;
   return p === c || p.startsWith(`${c} `) || c.startsWith(`${p} `);
 }
+function passaLeMisure(sua, altra) {
+  for (const [chiave2, lettura4] of Object.entries(altra.misure)) {
+    const gia = sua.misure[chiave2];
+    const { altre = [], ...sola } = lettura4;
+    if (!gia) sua.misure[chiave2] = lettura4;
+    else gia.altre = [...gia.altre || [], sola, ...altre];
+  }
+}
+function laSuaPersona(p, states) {
+  const utente = Object.values(p.misure).map((m) => clean21(states?.[m.entity]?.attributes?.gdahome_utente)).find(Boolean);
+  if (!utente) return null;
+  for (const [entity2, stato] of Object.entries(states || {})) {
+    if (entity2.startsWith("person.") && clean21(stato?.attributes?.user_id) === utente) return stato;
+  }
+  return null;
+}
+function iSuoiTelefoni(persona) {
+  const tracker2 = persona?.attributes?.device_trackers;
+  return (Array.isArray(tracker2) ? tracker2 : []).map((t2) => clean21(t2)).filter((t2) => t2.startsWith("device_tracker.")).map((t2) => `sensor.${t2.slice("device_tracker.".length)}_`);
+}
 function unisciITelefoni(persone3, states) {
   const diGdahome = [...persone3.values()].filter(
     (p) => Object.values(p.misure).some((m) => clean21(states?.[m.entity]?.attributes?.gdahome_persona))
   );
   if (!diGdahome.length) return;
+  const telefoniDi = /* @__PURE__ */ new Map();
+  for (const p of diGdahome) {
+    const persona = laSuaPersona(p, states);
+    telefoniDi.set(p, iSuoiTelefoni(persona));
+    const nome = clean21(persona?.attributes?.friendly_name);
+    if (p.chi === "GdAHome" && nome && !persone3.has(nome)) {
+      persone3.delete(p.chi);
+      p.eraChi = p.chi;
+      p.chi = nome;
+      persone3.set(nome, p);
+    }
+  }
+  const delSuoTelefono = (p, altra) => Object.values(altra.misure).some(
+    (m) => (telefoniDi.get(p) || []).some((inizio) => clean21(m.entity).startsWith(inizio))
+  );
   for (const [chi, altra] of [...persone3]) {
     if (diGdahome.includes(altra)) continue;
     const padrone = padroneDelTelefono(chi);
-    const sua = diGdahome.find((p) => stessaPersona2(padrone, p.chi));
+    const sua = diGdahome.find((p) => stessaPersona2(padrone, p.chi)) || diGdahome.find((p) => delSuoTelefono(p, altra));
     if (!sua) continue;
-    for (const [chiave2, lettura4] of Object.entries(altra.misure)) {
-      const gia = sua.misure[chiave2];
-      const { altre = [], ...sola } = lettura4;
-      if (!gia) sua.misure[chiave2] = lettura4;
-      else gia.altre = [...gia.altre || [], sola, ...altre];
-    }
+    passaLeMisure(sua, altra);
     persone3.delete(chi);
   }
+}
+function unisciGliStessiNomi(elenco11, states) {
+  const fuori = [];
+  const perNome = /* @__PURE__ */ new Map();
+  const diGdahome = (p) => Object.values(p.misure).some((m) => clean21(states?.[m.entity]?.attributes?.gdahome_persona));
+  const ordinate2 = [...elenco11].sort((a, b) => Number(diGdahome(b)) - Number(diGdahome(a)));
+  for (const p of ordinate2) {
+    const chiave2 = minuscolo9(p.nome);
+    const gia = chiave2 ? perNome.get(chiave2) : null;
+    if (gia) passaLeMisure(gia, p);
+    else {
+      if (chiave2) perNome.set(chiave2, p);
+      fuori.push(p);
+    }
+  }
+  return fuori;
 }
 function giorniUniti(principali = [], altri = [], classe3 = "") {
   const somma4 = /^total/.test(clean21(classe3));
@@ -118147,7 +118199,14 @@ function onClick47(event) {
   }
   if (d.dvInt) {
     event.stopPropagation();
-    chiamaServizio({ domain: dominio6(d.dvInt), service: "toggle", data: { entity_id: d.dvInt } });
+    const tocco3 = event.target?.closest?.("[data-dv-int]");
+    const acceso5 = tocco3?.getAttribute?.("aria-checked") === "true";
+    chiamaServizio({
+      domain: dominio6(d.dvInt),
+      service: acceso5 ? "turn_off" : "turn_on",
+      data: { entity_id: d.dvInt }
+    });
+    tocco3?.setAttribute?.("aria-checked", String(!acceso5));
     return;
   }
   if (d.dvRicarica) {
@@ -118321,6 +118380,13 @@ function piuTardi2() {
   if (root.requestAnimationFrame) root.requestAnimationFrame(fai);
   else root.setTimeout?.(fai, 0);
 }
+function seInVista() {
+  const pagina3 = doc?.getElementById?.(ID_DEI_DISPOSITIVI);
+  if (pagina3?.classList?.contains?.("active")) piuTardi2();
+}
+function agganciaIlRidisegno() {
+  wrapFunction("render", "__dmDispositiviApp", seInVista);
+}
 function installDispositiviAppSection() {
   if (!doc || state152.installed) return false;
   state152.installed = true;
@@ -118330,6 +118396,9 @@ function installDispositiviAppSection() {
   doc.addEventListener("input", onInput8);
   doc.addEventListener("keydown", onKey7);
   root.addEventListener?.("dashboardmodern:states-ready", piuTardi2);
+  agganciaIlRidisegno();
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
+    root.addEventListener?.(evento, agganciaIlRidisegno);
   return true;
 }
 
