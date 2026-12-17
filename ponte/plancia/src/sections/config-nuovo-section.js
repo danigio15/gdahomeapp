@@ -666,7 +666,22 @@ export function ensureConfigNuovo() {
   const finestra = modale();
   if (!finestra) return false;
   const modo = state.inizio ? "inizio" : "scheda";
-  if (finestra.getAttribute("data-dm-cn") !== modo) finestra.setAttribute("data-dm-cn", modo);
+  /* La sezione nascosta dietro la pagina iniziale si ricorda dov'era
+   * arrivata, e un «torna in cima» dato mentre e' nascosta non conta: la
+   * scheda dopo si apriva a meta'. Si riporta in cima prima di nasconderla,
+   * e di nuovo appena si rivede. */
+  const corpo = finestra.querySelector("#ed-body");
+  if (finestra.getAttribute("data-dm-cn") !== modo) {
+    if (modo === "inizio" && corpo) {
+      corpo.scrollTop = 0;
+      state.daCima = true;
+    }
+    finestra.setAttribute("data-dm-cn", modo);
+  }
+  if (modo === "scheda" && state.daCima && corpo?.scrollHeight > 0) {
+    corpo.scrollTop = 0;
+    state.daCima = false;
+  }
   const scheda = schedaAccesa();
   if (finestra.getAttribute("data-dm-cn-scheda") !== scheda) finestra.setAttribute("data-dm-cn-scheda", scheda);
   ensureInizio();
@@ -1151,6 +1166,10 @@ function installStili() {
     ${M} #ed-body:has(#ed-irr-ent) input[type="checkbox"]{width:44px!important;min-width:44px!important;max-width:44px!important;height:26px!important;min-height:26px!important}
     ${M} #ed-body:has(#ed-irr-ent) label.ed-intro:has(>input[type="checkbox"]){display:flex!important}
     ${M} #ed-body .dm-presa-lock input[type="checkbox"]{width:44px!important;min-width:44px!important;height:26px!important}
+    /* Il Report fissa la sua casella a 18px: da interruttore la pallina
+       usciva e copriva la scritta «Report». */
+    ${M} #ed-body .dm-report-enabled{gap:10px!important}
+    ${M} #ed-body .dm-report-enabled input[type="checkbox"]{flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:26px!important}
 
     /* Un interruttore con la sua scritta sta a DESTRA, come in tutte le altre
        righe: in queste righe era a sinistra, attaccato alla scritta. */

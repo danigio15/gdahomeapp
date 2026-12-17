@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-3RAN6VRC.js";
+} from "../../chunk-ZB5OGBYD.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-QSNDD4TJ.js";
+} from "../../chunk-AWPYTKNA.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-NMTZQXWK.js";
+} from "../../chunk-4ARDGHFK.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-S6CQLBKW.js";
+} from "../../chunk-5NC2H6FG.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-KGRBBXU2.js";
+} from "../../chunk-ZZW246KA.js";
 import {
   pivotKey
 } from "../../chunk-5IFQDYZR.js";
@@ -96263,6 +96263,13 @@ function installStyles44() {
       .dm-modal-check{display:flex!important;align-items:center!important;gap:9px!important;min-height:44px!important;font-weight:850!important}.dm-modal-check input{width:20px!important;height:20px!important}
       @media(max-width:980px){#editor-modal [data-energy-panel="report"] .dm-report-row{grid-template-columns:104px minmax(0,1fr) 52px 116px!important;grid-template-areas:"enabled label icon actions" "history history history history" "help help help help"!important}}
       @media(max-width:620px){#editor-modal [data-energy-panel="report"] .dm-report-row{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"enabled actions" "label label" "icon icon" "history history" "help help"!important;align-items:center!important}.dm-report-actions{grid-template-columns:repeat(3,36px)!important}.dm-report-icon{justify-items:start!important}.dm-report-icon button{margin:0!important}}
+      /* Le voci manuali hanno anche il campo «Storico»: senza un posto suo
+         finiva nella prima colonna, larga quanto la scritta «Report», e
+         l'entita' si leggeva «sensor…». Sta sotto l'entita' del Report. */
+      #editor-modal [data-energy-panel="report"] .dm-report-row>.dm-entity-field:not(.dm-report-history){grid-area:storico!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}
+      #editor-modal [data-energy-panel="report"] .dm-report-row:has(>.dm-entity-field:not(.dm-report-history)){grid-template-areas:"enabled label icon history actions" ". . . storico ." "help help help help help"!important}
+      @media(max-width:980px){#editor-modal [data-energy-panel="report"] .dm-report-row:has(>.dm-entity-field:not(.dm-report-history)){grid-template-areas:"enabled label icon actions" "history history history history" "storico storico storico storico" "help help help help"!important}}
+      @media(max-width:620px){#editor-modal [data-energy-panel="report"] .dm-report-row:has(>.dm-entity-field:not(.dm-report-history)){grid-template-areas:"enabled actions" "label label" "icon icon" "history history" "storico storico" "help help"!important}}
     `
   );
 }
@@ -98954,7 +98961,18 @@ function ensureConfigNuovo() {
   const finestra3 = modale();
   if (!finestra3) return false;
   const modo = state121.inizio ? "inizio" : "scheda";
-  if (finestra3.getAttribute("data-dm-cn") !== modo) finestra3.setAttribute("data-dm-cn", modo);
+  const corpo7 = finestra3.querySelector("#ed-body");
+  if (finestra3.getAttribute("data-dm-cn") !== modo) {
+    if (modo === "inizio" && corpo7) {
+      corpo7.scrollTop = 0;
+      state121.daCima = true;
+    }
+    finestra3.setAttribute("data-dm-cn", modo);
+  }
+  if (modo === "scheda" && state121.daCima && corpo7?.scrollHeight > 0) {
+    corpo7.scrollTop = 0;
+    state121.daCima = false;
+  }
   const scheda9 = schedaAccesa();
   if (finestra3.getAttribute("data-dm-cn-scheda") !== scheda9) finestra3.setAttribute("data-dm-cn-scheda", scheda9);
   ensureInizio();
@@ -99403,6 +99421,10 @@ function installStili2() {
     ${M} #ed-body:has(#ed-irr-ent) input[type="checkbox"]{width:44px!important;min-width:44px!important;max-width:44px!important;height:26px!important;min-height:26px!important}
     ${M} #ed-body:has(#ed-irr-ent) label.ed-intro:has(>input[type="checkbox"]){display:flex!important}
     ${M} #ed-body .dm-presa-lock input[type="checkbox"]{width:44px!important;min-width:44px!important;height:26px!important}
+    /* Il Report fissa la sua casella a 18px: da interruttore la pallina
+       usciva e copriva la scritta «Report». */
+    ${M} #ed-body .dm-report-enabled{gap:10px!important}
+    ${M} #ed-body .dm-report-enabled input[type="checkbox"]{flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:26px!important}
 
     /* Un interruttore con la sua scritta sta a DESTRA, come in tutte le altre
        righe: in queste righe era a sinistra, attaccato alla scritta. */
