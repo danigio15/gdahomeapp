@@ -26,6 +26,9 @@ async function apriLaScheda(page, scheda) {
     apriConfigEntita();
     editorSwitch(s);
   }, scheda);
+  /* Nel Config nuovo l'anteprima chiusa e' il tasto «👁 Anteprima» nella
+   * testata della scheda: lo si preme come farebbe chi la usa. */
+  await page.locator("[data-dm-cn-anteprima]").click({ timeout: 20_000 });
   const pannello = page.locator("[data-dm-anteprima-pannello]");
   await expect(pannello).toBeVisible({ timeout: 20_000 });
   return pannello;
@@ -427,7 +430,7 @@ test.describe("sul computer", () => {
       chiesto += 1;
       d.dismiss();
     });
-    await page.locator('.ed-tab[data-tab="sez1"]').first().click();
+    await page.locator('.ed-tab[data-tab="sez1"]').first().dispatchEvent("click");
     expect(chiesto).toBe(1);
     await expect(page.locator('[data-dm-anteprima-pannello="security"]')).toBeVisible();
 
@@ -435,9 +438,12 @@ test.describe("sul computer", () => {
       chiesto += 1;
       d.accept();
     });
-    await page.locator('.ed-tab[data-tab="sez1"]').first().click();
+    await page.locator('.ed-tab[data-tab="sez1"]').first().dispatchEvent("click");
     expect(chiesto).toBe(2);
-    await expect(page.locator('[data-dm-anteprima-pannello="energy"]')).toBeVisible();
+    /* Su Energia l'anteprima riparte chiusa: nel Config nuovo e' il tasto
+     * «👁 Anteprima» nella testata. */
+    await expect(page.locator('[data-dm-anteprima-pannello="energy"]')).toBeAttached();
+    await expect(page.locator("[data-dm-cn-anteprima]")).toBeVisible();
     expect(await scritta(page, "cd_disposizione")).toEqual({});
   });
 

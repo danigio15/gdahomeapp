@@ -209,8 +209,11 @@ async function boot(page, testInfo) {
    * modulo quando l'editor si disegna. */
   await page.evaluate(() => window.apriConfigEntita());
   const linguetta = page.locator('.ed-tab[data-tab="animali"]');
-  await linguetta.waitFor({ state: "visible" });
-  await linguetta.click();
+  await linguetta.waitFor({ state: "attached" });
+  /* Nel Config nuovo la linguetta non si vede: gli animali stanno nella
+   * sezione Persone, e dentro hanno il loro tasto. */
+  await page.locator('#dm-cn-inizio [data-dm-cn-voce="persone"]').click();
+  await page.locator('#ed-body [data-dm-cn-parte="animali"]').click();
   await expect(page.locator("#ed-body .dm-animale-list")).toBeVisible();
 }
 

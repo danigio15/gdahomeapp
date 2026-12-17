@@ -88,7 +88,7 @@ test("i comandi del robot: senza «Scorciatoia», e col nome che si vuole", asyn
 
   /* Nel Config, ogni comando ha il suo nome. */
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="robot"]').click();
+  await page.locator('.ed-tab[data-tab="robot"]').dispatchEvent("click");
   await page.locator("[data-robot-index] [data-robot-edit]").first().click();
   const nome = page.locator('[data-robot-nome="button.dreame_scorciatoia_2"]');
   await expect(nome).toBeVisible();

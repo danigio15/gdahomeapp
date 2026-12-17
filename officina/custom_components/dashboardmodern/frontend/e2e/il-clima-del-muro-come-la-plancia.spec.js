@@ -125,7 +125,7 @@ test("nel config del muro si sceglie, in Altre impostazioni, e si salva", async 
   await page.setViewportSize({ width: 1280, height: 900 });
   await apriLaCasaAMuro(page, testInfo, { muro: muroCon(undefined), stati: STATI, seme: SEME });
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="muro"]').click();
+  await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
   const body = page.locator("#ed-body");
   await body.locator("[data-mu-ed-altro]").click();
   const scelta = body.locator('[data-mu-ed-metti="cartaClima"][data-mu-ed-valore="plancia"]');

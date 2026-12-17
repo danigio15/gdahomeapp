@@ -93,21 +93,27 @@ fun iTastiSulloSchermo(context: Context, quanti: Int = TASTI_SULLO_SCHERMO): Lis
     fun metti(t: TastoSulloSchermo) {
         if (fuori.size < quanti && visti.add(t.id)) fuori.add(t)
     }
+    val foto = leggiLaFoto(context)
     val scelti = leggiIComandi(context, NOME_DEL_WIDGET)
     if (scelti != null) {
+        /* Anche i tasti scelti dicono se la luce e' accesa: lo stato e' quello
+         * della fotografia della casa, lo stesso dei tasti scelti da soli. */
+        val comeSono = foto?.dispositivi.orEmpty().associateBy { it.id }
         scelti.comandi.forEach {
+            val adesso = comeSono[it.entita.ifEmpty { it.id }] ?: comeSono[it.id]
             metti(
                 TastoSulloSchermo(
                     id = it.id,
                     nome = it.nome,
                     segno = it.icona.ifEmpty { ilGenere(it.genere, it.dominio) },
+                    stato = adesso?.stato.orEmpty(),
+                    acceso = adesso?.acceso == true,
                     conferma = it.conferma,
                 ),
             )
         }
         return fuori
     }
-    val foto = leggiLaFoto(context)
     foto?.dispositivi.orEmpty().forEach {
         metti(TastoSulloSchermo(id = it.id, nome = it.nome, segno = it.genere, stato = it.stato, acceso = it.acceso))
     }

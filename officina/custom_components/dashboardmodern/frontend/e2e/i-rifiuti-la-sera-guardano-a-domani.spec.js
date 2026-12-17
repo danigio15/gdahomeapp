@@ -70,7 +70,7 @@ test("la sera la tessera dice cosa mettere fuori per domani", async ({ page }, t
 test("l'ora del cambio si sceglie nella scheda Rifiuti del Config", async ({ page }, testInfo) => {
   await aCheOra(page, testInfo, 19);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="rifiuti"]').click();
+  await page.locator('.ed-tab[data-tab="rifiuti"]').dispatchEvent("click");
   const campo = page.locator("#ed-body [data-dm-rifiuti-dopo-le]");
   await expect(campo).toHaveValue("14");
   await campo.evaluate((nodo) => nodo.closest("label")?.scrollIntoView({ block: "center" }));

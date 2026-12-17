@@ -245,7 +245,7 @@ test("in Config › Persone, «Cosa c'è in casa»: quello che ha capito, e si c
     window.eval("ws = window.__FINTO__");
   });
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="people"]').click();
+  await page.locator('.ed-tab[data-tab="people"]').dispatchEvent("click");
   await page.locator("#ed-body [data-person-casa-apri]").click();
   const righe = page.locator("#ed-body .dm-people-casa-riga");
   await expect(righe).toHaveCount(5);
@@ -271,7 +271,7 @@ test("in Config › Persone, «Cosa c'è in casa»: quello che ha capito, e si c
 test("in Config › Persone si spegne, e si regola", async ({ page }, testInfo) => {
   await boot(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="people"]').click();
+  await page.locator('.ed-tab[data-tab="people"]').dispatchEvent("click");
   const scelte = page.locator("#ed-body [data-person-accanto]");
   await expect(scelte).toHaveText(["Assistente di casa", "Niente"]);
   /* Le regolazioni: di cosa parla, quanto, e da che ora e' notte. */

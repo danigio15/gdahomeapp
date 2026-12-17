@@ -381,6 +381,7 @@ export class IlCorpoDalTelefono {
     dispositivi = null,
     licenze = null,
     registro = null,
+    utenti = null,
     adesso = () => Date.now(),
   } = {}) {
     this.archivio = new Archivio(
@@ -391,6 +392,7 @@ export class IlCorpoDalTelefono {
     this.casa = casa;
     this.dispositivi = dispositivi;
     this.licenze = licenze;
+    this.utenti = utenti;
     this.registro = registro ?? { info() {}, attenzione() {}, errore() {} };
     this.adesso = adesso;
     this.timer = [];
@@ -751,6 +753,7 @@ export class IlCorpoDalTelefono {
       personaPulita(base?.persona) ||
       personaPulita(prima?.persona) ||
       personaPulita(utente ? this.nomi[utente] : "") ||
+      (utente ? await this._nomeDellUtente(utente) : "") ||
       "GdAHome";
     if (utente && persona !== "GdAHome") this.nomi[utente] = persona;
     /* Una misura che non arriva piu' (si e' tolta dalle scelte nell'app)
@@ -779,6 +782,19 @@ export class IlCorpoDalTelefono {
     return si(id, { scritte: Object.keys(misure) });
   }
 
+  /* Nessun nome dal telefono: quello dell'utente di Home Assistant a cui e'
+   * intestato, prima di «GdAHome». Con «GdAHome» la plancia non sapeva di chi
+   * fossero le misure e ne faceva una persona a parte, accanto ai sensori
+   * dell'app di Home Assistant dello stesso telefono. */
+  async _nomeDellUtente(utente) {
+    try {
+      const elenco = (await this.utenti?.elenco?.()) || [];
+      return personaPulita(elenco.find((uno) => uno.id === utente)?.nome);
+    } catch (_errore) {
+      return "";
+    }
+  }
+
   _entitaDi(radice, chiave) {
     return `sensor.${radice}_${chiave.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
   }
@@ -805,6 +821,10 @@ export class IlCorpoDalTelefono {
              * Salute scrive «alle 07:12» da qui. */
             misurato_il: new Date(m.quando).toISOString(),
             gdahome_persona: voce.persona,
+            /* L'utente di Home Assistant: la plancia ci trova la sua
+             * `person.*` e, da li', i sensori dell'app di Home Assistant
+             * dello stesso telefono, anche se i nomi non si somigliano. */
+            ...(voce.utente ? { gdahome_utente: voce.utente } : {}),
             attribution: "Dal telefono, con GdAHome",
           },
         });

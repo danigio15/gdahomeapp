@@ -109,7 +109,7 @@ async function apriLaRigaNelConfig(page, indice) {
     window.editorSwitch?.("sez6");
   });
   /* Le macchine hanno la loro voce nel menu, sotto il Mini PC. */
-  await page.locator('.ed-tab[data-tab="sez6"][data-dm-vista="macchine"]').click();
+  await page.locator('.ed-tab[data-tab="sez6"][data-dm-vista="macchine"]').dispatchEvent("click");
   const blocco = page.locator("#dm-macchine-ed");
   await expect(blocco.locator(".dm-dich-riga")).toHaveCount(3, { timeout: 20_000 });
   await blocco.locator(`[data-dm-dich-apri="${indice}"]`).click();

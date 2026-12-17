@@ -45,7 +45,7 @@ async function avvia(page, testInfo) {
     window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready"));
   }, PERSONE);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="people"]').click();
+  await page.locator('.ed-tab[data-tab="people"]').dispatchEvent("click");
   await expect(page.locator("#ed-body .dm-people-row")).toHaveCount(3);
 }
 

@@ -263,7 +263,7 @@ test("le caselle del pellet stanno nella scheda, sotto il loro titolo", async ({
   await apriGestioneTermica(page, testInfo, CALDAIA_PELLET);
 
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="sez3"]').click();
+  await page.locator('.ed-tab[data-tab="sez3"]').dispatchEvent("click");
   const riga = page.locator("#ed-body .dm-caldaia-row").first();
   await expect(riga).toBeVisible({ timeout: 30000 });
   await riga.locator("[data-caldaia-edit]").click();

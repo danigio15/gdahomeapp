@@ -68,8 +68,19 @@ final class IlPonteDelloSchermo: NSObject, SchermoDaAccendere {
       if fuori.count < LaCasaDaMostrare.tasti, visti.insert(t.id).inserted { fuori.append(t) }
     }
     if let scelti = LaCasaInCarPlay.iTastiDelWidget() {
+      /* Anche i tasti scelti dicono se la luce e' accesa: lo stato e' quello
+       * della fotografia della casa, lo stesso dei tasti scelti da soli. */
+      var comeSono = [String: [String: Any]]()
+      for d in foto?["dispositivi"] as? [[String: Any]] ?? [] {
+        let id = testo(d["id"])
+        if !id.isEmpty, comeSono[id] == nil { comeSono[id] = d }
+      }
       for c in scelti {
-        metti(TastoSulloSchermo(id: c.id, nome: c.nome, segno: c.disegno, conferma: c.conferma))
+        let adesso = comeSono[c.entita.isEmpty ? c.id : c.entita] ?? comeSono[c.id]
+        metti(
+          TastoSulloSchermo(
+            id: c.id, nome: c.nome, segno: c.disegno, stato: testo(adesso?["stato"]),
+            acceso: (adesso?["acceso"] as? Bool) == true, conferma: c.conferma))
       }
       return fuori
     }

@@ -132,6 +132,10 @@ test("no translation is left as its English source", async () => {
 /* Strings that legitimately read the same in every language we ship. */
 const SHARED_ACROSS_LANGUAGES = new Set([
   "Alexa",
+  /* Il Raspberry Pi e il Mini PC: nomi di prodotto, uguali in ogni lingua
+   * (anche nelle frasi gia' tradotte, «Mini PC y servidor»). */
+  "Raspberry",
+  "Mini PC",
   ".",
   /* «Wallbox» si dice cosi' in tedesco, spagnolo, polacco, portoghese. */
   "Wallbox",

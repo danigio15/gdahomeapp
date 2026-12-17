@@ -4,7 +4,7 @@
  * Il Config nuovo raccoglie le linguette in aree e sezioni. Qui si tiene
  * ferma la tabella: nessuna linguetta si perde, nessuna sta in due sezioni,
  * lo stato di una sezione si legge giusto, le parti di Impostazioni si
- * dividono dove devono — e, spento, il modulo non tocca niente.
+ * dividono dove devono — e il Config di prima non torna: niente interruttore.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,7 +14,6 @@ import test from "node:test";
 
 import {
   AREE,
-  CHIAVE_CONFIG_NUOVO,
   VOCI,
   areaDellaFamiglia,
   areeConVoci,
@@ -138,27 +137,34 @@ test("Impostazioni si divide in generali, sezioni e manutenzione", () => {
   assert.deepEqual(partiDeiBlocchi("sez9", ["a"], trova), [""]);
 });
 
-test("spento di serie: la chiave e' una, e senza il suo «1» il modulo non si accende", () => {
-  assert.equal(CHIAVE_CONFIG_NUOVO, "dm_config_nuovo");
+test("sempre acceso: niente interruttore, niente chiave, e su uno schermo largo prende tutta la pagina", () => {
+  /* «Deve partire in automatico il Config nuovo, togli il flag: il Config
+   *  vecchio non si deve vedere più.» */
   const sezione = leggi("sections", "config-nuovo-section.js");
-  assert.match(sezione, /getItem\(CHIAVE_CONFIG_NUOVO\) === "1"/);
-  /* Tutta la veste vale solo con l'attributo che il modulo mette quando e'
-   * acceso: spento, il Config e' quello di prima. */
+  const nucleo = leggi("core", "config-nuovo.js");
+  for (const testo of [sezione, nucleo]) {
+    assert.doesNotMatch(testo, /dm_config_nuovo|CHIAVE_CONFIG_NUOVO|configNuovoAcceso/);
+    assert.doesNotMatch(testo, /data-dm-cn-scelta|data-dm-cn-spegni|Config di prima", "Back/);
+  }
+  /* Ogni giro mette la veste, senza condizioni. */
+  const giro = sezione.slice(
+    sezione.indexOf("export function ensureConfigNuovo"),
+    sezione.indexOf("const RIPASSI"),
+  );
+  assert.match(giro, /finestra\.setAttribute\("data-dm-cn", modo\)/);
+  assert.doesNotMatch(giro, /removeAttribute\("data-dm-cn"\)/);
+  /* Da 761 pixel in su: tutta la pagina, e scorrono la sezione e la colonna,
+   * non la finestra. */
   const stili = sezione.slice(
     sezione.indexOf("function installStili"),
     sezione.indexOf("export function installConfigNuovo"),
   );
-  const regole = stili
-    .split("\n")
-    .map((riga) => riga.trim())
-    .filter((riga) => /^[#.$].*\{/.test(riga) && !riga.startsWith("const"));
-  for (const regola of regole)
-    assert.ok(
-      /\$\{M\}|data-dm-cn|\.dm-cn-|\$\{(INIZIO|BINARIO|TESTA)\}|\[data-dm-cn-modificato\]/.test(
-        regola,
-      ),
-      `regola che vale anche a interruttore spento: ${regola.slice(0, 80)}`,
-    );
+  const largo = stili.slice(stili.indexOf("@media (min-width: 761px)"));
+  assert.match(largo, /#editor-modal\.modal-wrapper\[data-dm-cn\]\{padding:var\(--dm-cima-libera,0px\) 0 0!important;overflow:hidden!important/);
+  assert.match(largo, /max-width:none!important;\s*height:calc\(100dvh - var\(--dm-cima-libera,0px\)\)!important/);
+  assert.match(largo, /grid-template-rows:auto auto auto minmax\(0,1fr\)!important/);
+  assert.match(largo, /\.ed-shell>\.ed-body,\$\{M\} \.ed-shell>\.\$\{INIZIO\}\{[^}]*overflow-y:auto!important/);
+  assert.doesNotMatch(stili, /width:min\(100%,1180px\)/);
 });
 
 test("il modulo e' installato dal guscio, dopo l'alberatura", () => {

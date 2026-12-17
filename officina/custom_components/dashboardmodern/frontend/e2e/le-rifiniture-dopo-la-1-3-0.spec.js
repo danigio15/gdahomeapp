@@ -162,10 +162,20 @@ test("scegliere una vista dell'Energia non spegne l'impianto scelto", async ({
   await expect(impianti.nth(1)).toHaveClass(/active/);
 });
 
-test("le linguette della configurazione stanno in colonna", async ({ page }, testInfo) => {
+test("le sezioni della configurazione stanno in colonna, e la scheda accanto", async ({
+  page,
+}, testInfo) => {
   await boot(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  const voci = page.locator("#editor-modal .ed-tab");
+  /* Nel Config nuovo la colonna e' quella delle sezioni dell'area, a sinistra,
+   * e c'e' solo su uno schermo largo: sul telefono si torna all'indice. */
+  await page.locator('#dm-cn-inizio [data-dm-cn-voce="luci"]').click();
+  const binario = page.locator("#dm-cn-binario");
+  if (!(await binario.isVisible())) {
+    await expect(page.locator("#editor-modal [data-dm-cn-inizio]:visible").first()).toBeVisible();
+    return;
+  }
+  const voci = binario.locator(".dm-cn-binario-voce");
   await expect(voci.first()).toBeVisible();
   const inColonna = await voci.evaluateAll((elenco) => {
     const prima = elenco[0].getBoundingClientRect();
@@ -175,7 +185,7 @@ test("le linguette della configurazione stanno in colonna", async ({ page }, tes
   expect(inColonna).toBe(true);
   // E il corpo della scheda si apre accanto, non sotto.
   const accanto = await page.evaluate(() => {
-    const barra = document.querySelector("#editor-modal .ed-tabs").getBoundingClientRect();
+    const barra = document.getElementById("dm-cn-binario").getBoundingClientRect();
     const corpo = document.querySelector("#editor-modal .ed-body").getBoundingClientRect();
     return corpo.left >= barra.right - 2 && corpo.top < barra.bottom;
   });
@@ -187,7 +197,9 @@ test("si sceglie quali modalità dell'antifurto vedere, e la sezione ubbidisce",
 }, testInfo) => {
   await boot(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('#editor-modal .ed-tab[data-tab="sez4"]:not([data-dm-vista])').click();
+  await page
+    .locator('#editor-modal .ed-tab[data-tab="sez4"]:not([data-dm-vista])')
+    .dispatchEvent("click");
   const pastiglie = page.locator("#dm-alarm-modes [data-dm-alarm-mode]");
   await expect(pastiglie).toHaveCount(5);
   // Lo sblocco non e' fra le scelte: quello c'e' sempre.

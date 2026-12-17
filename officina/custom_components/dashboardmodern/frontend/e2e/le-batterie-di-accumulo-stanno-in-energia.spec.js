@@ -103,7 +103,7 @@ async function avvia(page, testInfo, { dichiarati = true } = {}) {
     /* I pacchi come li scrive la scheda alla prima apertura: è la prima prova
      * qui sotto a dire che li scrive così. */
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('#editor-modal .ed-tab[data-tab="accumulo"]').click();
+    await page.locator('#editor-modal .ed-tab[data-tab="accumulo"]').dispatchEvent("click");
     await expect(
       page.locator('#ed-body [data-dm-dich-sezione="accumulo"] .dm-dich-riga'),
     ).toHaveCount(2, {
@@ -150,7 +150,7 @@ test("la scheda del Config trova i due JK da sola, con le loro celle", async ({
   await page.evaluate(() => window.apriConfigEntita());
   const linguetta = page.locator('#editor-modal .ed-tab[data-tab="accumulo"]');
   await expect(linguetta).toHaveText("Batteria di accumulo");
-  await linguetta.click();
+  await linguetta.dispatchEvent("click");
   const righe = page.locator('#ed-body [data-dm-dich-sezione="accumulo"] .dm-dich-riga');
   await expect(righe).toHaveCount(2, { timeout: 15_000 });
   await expect(righe.nth(0)).toContainText("Pacco 1");
@@ -272,7 +272,7 @@ test("un pacco nuovo ha il suo «Salva», e «Aggiungi» non butta via quello sc
    * premo Aggiungi cancella tutto.» */
   await avvia(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('#editor-modal .ed-tab[data-tab="accumulo"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="accumulo"]').dispatchEvent("click");
   const righe = page.locator('#ed-body [data-dm-dich-sezione="accumulo"] .dm-dich-riga');
   await expect(righe).toHaveCount(2, { timeout: 15_000 });
 

@@ -259,7 +259,8 @@ test("la scheda Salute del Config: il nome, l'obiettivo, una misura tolta, l'int
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("cd_salute") || "{}")))
     .toMatchObject({ obiettivoPassi: 8000, nomi: { "Pixel 8": "Marco" }, scelte: { sonno: "-" } });
-  await page.locator('#ed-body [data-key="salute"]').click();
+  /* Nel Config nuovo la fascia e' l'interruttore «Si vede nella plancia». */
+  await page.locator('#ed-body [data-dm-cn-vede="salute"]').click();
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("cd_sections") || "{}").salute))
     .toBe(false);

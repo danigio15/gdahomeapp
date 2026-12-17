@@ -90,7 +90,7 @@ test("senza Alexa Media Player gli Echo di Alexa Devices si scelgono, e parlano 
     window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
   }, STATI);
   await page.evaluate(() => globalThis.apriConfigEntita?.());
-  await page.locator('.ed-tab[data-tab="alexa"]').click();
+  await page.locator('.ed-tab[data-tab="alexa"]').dispatchEvent("click");
 
   const blocco = page.locator("[data-dm-alexa-ed]");
   await expect(blocco).toHaveCount(1, { timeout: 20_000 });

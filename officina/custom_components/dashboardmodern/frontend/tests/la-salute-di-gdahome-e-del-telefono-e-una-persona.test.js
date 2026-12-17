@@ -175,3 +175,72 @@ test("i giorni del sensore nuovo coi giorni passati del contapassi", () => {
     g(3, 81.4),
   ]);
 });
+
+/* «2 persone» (iPhone, l'app di Home Assistant e GdAHome sullo stesso
+ * telefono): il telefono si chiama «iPhone 17 Pro», senza il nome della
+ * persona, e le misure di GdAHome portavano il nome di riserva «GdAHome».
+ * Le lega Home Assistant: l'utente scritto dal ponte, la sua `person.*` e i
+ * telefoni di quella persona. */
+function statiSenzaNomi() {
+  const suo = { gdahome_persona: "GdAHome", gdahome_utente: "u-1", misurato_il: "2026-11-03T14:41:00Z" };
+  return {
+    "person.marco": {
+      state: "home",
+      attributes: {
+        friendly_name: "Marco",
+        user_id: "u-1",
+        device_trackers: ["device_tracker.iphone_17_pro"],
+      },
+    },
+    "person.giulia": {
+      state: "home",
+      attributes: {
+        friendly_name: "Giulia",
+        user_id: "u-2",
+        device_trackers: ["device_tracker.pixel_8"],
+      },
+    },
+    "sensor.iphone_17_pro_steps": sensore(1949, "iPhone 17 Pro Steps", "steps", {}, "total_increasing"),
+    "sensor.pixel_8_steps": sensore(5120, "Pixel 8 Steps", "steps", {}, "total_increasing"),
+    "sensor.gdahome_9f8e7d6c_passi": sensore(2410, "GdAHome Steps", "steps", suo, "total_increasing"),
+    "sensor.gdahome_9f8e7d6c_battito": sensore(72, "GdAHome Heart rate", "bpm", suo),
+  };
+}
+
+test("l'utente di Home Assistant lega GdAHome e il telefono anche senza nomi", () => {
+  const persone = personeDellaSalute(statiSenzaNomi());
+  const marco = persone.find((p) => p.chi === "Marco");
+  assert.ok(marco, "le misure di «GdAHome» prendono il nome della sua persona");
+  assert.equal(marco.nome, "Marco");
+  assert.equal(marco.misure.passi.valore, 2410);
+  assert.deepEqual(
+    marco.misure.passi.altre.map((m) => m.entity),
+    ["sensor.iphone_17_pro_steps"],
+  );
+  assert.equal(marco.misure.battito.valore, 72);
+  /* Il Pixel non e' di Marco: resta per conto suo. */
+  assert.ok(persone.some((p) => p.misure.passi?.entity === "sensor.pixel_8_steps"));
+  assert.equal(persone.length, 2);
+});
+
+test("un nome dato a «GdAHome» nel Config vale anche dopo il legame", () => {
+  const [marco] = personeDellaSalute(statiSenzaNomi(), {
+    nomi: { GdAHome: "Marco R." },
+  }).filter((p) => p.chi === "Marco");
+  assert.equal(marco.nome, "Marco R.");
+});
+
+test("due persone con lo stesso nome nel Config diventano una, GdAHome davanti", () => {
+  const stati = statiSenzaNomi();
+  delete stati["person.marco"];
+  const persone = personeDellaSalute(stati, {
+    nomi: { GdAHome: "Marco", "iPhone 17 Pro": "Marco" },
+  });
+  const marco = persone.filter((p) => p.nome === "Marco");
+  assert.equal(marco.length, 1);
+  assert.equal(marco[0].misure.passi.entity, "sensor.gdahome_9f8e7d6c_passi");
+  assert.deepEqual(
+    marco[0].misure.passi.altre.map((m) => m.entity),
+    ["sensor.iphone_17_pro_steps"],
+  );
+});

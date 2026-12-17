@@ -299,7 +299,7 @@ test.describe("l'ingresso ha le partizioni e le altre letture", () => {
   }, testInfo) => {
     await apri(page, testInfo, { centrale: "alarm_control_panel.interno" });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     const campo = (via) => body.locator(`[data-mu-ed-campo="${via}"]`);
     const via = "pagine.0.ingresso";

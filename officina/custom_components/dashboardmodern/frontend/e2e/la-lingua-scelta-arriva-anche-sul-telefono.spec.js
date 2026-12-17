@@ -55,7 +55,7 @@ async function apriLeImpostazioni(page) {
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="visib"]').first().click();
+  await page.locator('.ed-tab[data-tab="visib"]').first().dispatchEvent("click");
 }
 
 test("la tendina della lingua è nelle Impostazioni, anche dal telefono", async ({

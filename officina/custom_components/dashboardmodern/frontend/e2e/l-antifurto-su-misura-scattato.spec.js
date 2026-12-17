@@ -93,7 +93,7 @@ test("il riquadro «Quando è scattato» salva l'interruttore, e anche la casell
   test.setTimeout(150_000);
   await avvia(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="sez4"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez4"]').first().dispatchEvent("click");
 
   const riquadro = page.locator("#dm-antifurto-scattato");
   await expect(riquadro).toHaveCount(1, { timeout: 20_000 });

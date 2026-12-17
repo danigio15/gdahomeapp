@@ -61,7 +61,7 @@ async function scegliDalleImpostazioni(page, minuti) {
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="visib"]').first().click();
+  await page.locator('.ed-tab[data-tab="visib"]').first().dispatchEvent("click");
   const tendina = page.locator("#dm-torna-home [data-dm-torna-scelta]");
   await expect(tendina).toBeVisible();
   await tendina.selectOption(String(minuti));
@@ -85,7 +85,7 @@ test("scelta dalle Impostazioni, a tempo scaduto apre la Home; un tocco fa ripar
   /* Il comando: sotto l'intestazione fissa, nasce su «Mai», e scrive su
    * questo apparecchio. */
   await page.evaluate(() => apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="visib"]').first().click();
+  await page.locator('.ed-tab[data-tab="visib"]').first().dispatchEvent("click");
   const tendina = page.locator("#dm-torna-home [data-dm-torna-scelta]");
   await expect(tendina).toBeVisible();
   await expect(tendina).toHaveValue("0");

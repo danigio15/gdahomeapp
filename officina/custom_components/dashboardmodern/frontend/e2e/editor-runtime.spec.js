@@ -284,7 +284,7 @@ for (const variant of PRIMARY) {
     await expect(page.locator("#ed-modal")).toHaveCount(0);
     await page.evaluate(() => window.apriConfigEntita());
     await expect(page.locator('.ed-tab[data-tab="runtime"]')).toHaveCount(1);
-    await page.locator('.ed-tab[data-tab="runtime"]').click();
+    await page.locator('.ed-tab[data-tab="runtime"]').dispatchEvent("click");
     /* Una riga per voce, e il numero e' proprio la prova: se un'etichetta
      * tradotta torna vuota la sua chiave collassa, la riga sparisce senza
      * rumore, e solo il conto se ne accorge.

@@ -8,6 +8,13 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.3
+
+- **Widget: le luci dicono se sono accese.** I tasti scelti in «Widget sul
+  telefono» mostravano sempre la luce spenta, anche accesa: adesso il widget
+  di iPhone e di Android ha lo stato vero di ogni tasto, come quelli scelti
+  da solo.
+
 ## 2.0.2
 
 - **GdANav in Android Auto: l'arrivo si chiude e si riparte.** Arrivati, il

@@ -63,7 +63,7 @@ test("si scrive l'entità, e la stampante compare con le sue cartucce", async ({
   }, STATI);
 
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="stampanti"]').click();
+  await page.locator('.ed-tab[data-tab="stampanti"]').dispatchEvent("click");
   await page.locator("#ed-body [data-dm-stampante-aggiungi]").click();
   /* Il campo dell'entità la configurazione lo veste da tasto «Scegli entità»:
    * l'input vero resta lì sotto, e si riempie come lo riempie la lente. */

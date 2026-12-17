@@ -51,7 +51,7 @@ async function apriScheda(page, testInfo, tab) {
     window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
   });
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator(`.ed-tab[data-tab="${tab}"]`).click();
+  await page.locator(`.ed-tab[data-tab="${tab}"]`).dispatchEvent("click");
   /* Coi veicoli salvati il modulo e' chiuso: si apre con la matita. */
   if (tab === "sez2") await page.locator("#ed-body [data-ev-edit]").first().click();
   await expect(page.locator("#ed-body .ed-slot").first()).toBeVisible();

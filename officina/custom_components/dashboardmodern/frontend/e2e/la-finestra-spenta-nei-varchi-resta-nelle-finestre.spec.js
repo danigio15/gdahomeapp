@@ -62,7 +62,7 @@ const interruttore = (page) =>
 
 async function nellaSchedaDeiVarchi(page) {
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('#editor-modal .ed-tab[data-tab="varchi"]').first().click();
+  await page.locator('#editor-modal .ed-tab[data-tab="varchi"]').first().dispatchEvent("click");
   await expect(interruttore(page)).toBeVisible();
 }
 

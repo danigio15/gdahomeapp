@@ -103,6 +103,8 @@ test("il MiniPC nascosto dall'elenco delle sezioni resta nascosto", async ({ pag
       .find((nodo) => nodo.dataset.tab === "visib")
       ?.click();
   });
+  /* Nel Config nuovo l'elenco sta nella parte «Sezioni» delle Impostazioni. */
+  await page.locator('[data-dm-cn-parte-di="sezioni"]').click();
   const interruttore = page.locator('#dm-elenco-sezioni [data-dm-sezione-int="server"]');
   await expect(interruttore, "l'elenco delle sezioni non offre il MiniPC").toBeVisible();
 
@@ -148,6 +150,8 @@ test("e riaccenderlo dall'elenco lo riporta nella barra", async ({ page }, testI
       .find((nodo) => nodo.dataset.tab === "visib")
       ?.click();
   });
+  /* Nel Config nuovo l'elenco sta nella parte «Sezioni» delle Impostazioni. */
+  await page.locator('[data-dm-cn-parte-di="sezioni"]').click();
   const interruttore = page.locator('#dm-elenco-sezioni [data-dm-sezione-int="server"]');
   await expect(interruttore).toBeVisible();
 

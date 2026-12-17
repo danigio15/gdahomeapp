@@ -705,6 +705,7 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     dispositivi,
     licenze,
     registro,
+    utenti,
   });
   ilCorpo.avvia();
   ponte.ilCorpo = ilCorpo;

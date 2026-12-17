@@ -36,7 +36,7 @@ test("le temperature dell'inverter e la ventola si collegano dalle impostazioni 
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, seme);
 
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator(".ed-tab[data-tab='sez1']").click();
+  await page.locator(".ed-tab[data-tab='sez1']").dispatchEvent("click");
 
   /* Il gesto in UN turno di thread: la lezione del banco del ritratto. */
   await page

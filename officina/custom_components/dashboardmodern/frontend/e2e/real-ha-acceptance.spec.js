@@ -314,7 +314,13 @@ for (const variant of ["dashboard.html", "dashboard-en.html"]) {
     await openEditor(page, "sez7");
     const actions = page.locator(".dm-temperature-actions");
     await expect(actions).toBeVisible();
-    await expect(actions.locator("button").first()).toHaveCSS("min-height", "44px");
+    /* Un dito ci sta: almeno 44 pixel (il Config nuovo li porta a 46). */
+    expect(
+      await actions
+        .locator("button")
+        .first()
+        .evaluate((node) => parseFloat(getComputedStyle(node).minHeight)),
+    ).toBeGreaterThanOrEqual(44);
 
     await page.screenshot({
       path: `test-results/${testInfo.project.name}-${variant}-real-ha-acceptance.png`,

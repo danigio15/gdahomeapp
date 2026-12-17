@@ -111,7 +111,7 @@ test("nella scheda «Luci di Natale» l'interruttore lo accende e lo spegne", as
 }, testInfo) => {
   await boot(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="feste"]').click();
+  await page.locator('.ed-tab[data-tab="feste"]').dispatchEvent("click");
   const scheda = page.locator("#ed-body .fe-ed");
   await expect(scheda).toBeVisible({ timeout: 20_000 });
   const interruttore = scheda.locator('[data-fe-interruttore="contoPresto"]');
@@ -151,7 +151,7 @@ test("fuori dalle feste l'interruttore non c'e'", async ({ page }, testInfo) => 
     timeout: 60_000,
   });
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="feste"]').click();
+  await page.locator('.ed-tab[data-tab="feste"]').dispatchEvent("click");
   const scheda = page.locator("#ed-body .fe-ed");
   await expect(scheda).toBeVisible({ timeout: 20_000 });
   await expect(scheda.locator('[data-fe-interruttore="automatico"]')).toHaveCount(1);

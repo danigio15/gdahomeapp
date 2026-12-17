@@ -417,7 +417,7 @@ const allaRigaDelloStile = (body) =>
 
 async function apriLAltro(page) {
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="muro"]').click();
+  await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
   const body = page.locator("#ed-body");
   await expect(body.locator(".mu-ed")).toBeVisible();
   await body.locator("[data-mu-ed-altro]").click();

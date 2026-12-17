@@ -41,7 +41,7 @@ async function avvia(page, testInfo) {
     window.localStorage.setItem("cd_stanze", JSON.stringify(stanze));
   }, STANZE);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="stanze"]').click();
+  await page.locator('.ed-tab[data-tab="stanze"]').dispatchEvent("click");
   await expect(page.locator("#ed-body .ed-list > .ed-row")).toHaveCount(4);
 }
 
@@ -113,7 +113,7 @@ test("al telefono il nome della stanza non si spezza a metà parola", async ({ p
     window.localStorage.setItem("cd_floors", JSON.stringify(["Piano terra"]));
   }, conIlPiano);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="stanze"]').click();
+  await page.locator('.ed-tab[data-tab="stanze"]').dispatchEvent("click");
   /* La veste del telefono si mette quando la scheda si ridisegna: la si
    * ridisegna, come succede tornandoci sopra. */
   await page.evaluate(() => window.editorSwitch?.("stanze"));

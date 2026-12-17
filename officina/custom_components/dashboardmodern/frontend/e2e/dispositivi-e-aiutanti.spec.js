@@ -672,6 +672,8 @@ async function avvia(page, testInfo, { no = "" } = {}) {
             const s = grezzi[dati.entity_id];
             if (s && m.service === "toggle")
               metti(dati.entity_id, { ...s, state: s.state === "on" ? "off" : "on" });
+            if (s && (m.service === "turn_on" || m.service === "turn_off"))
+              metti(dati.entity_id, { ...s, state: m.service === "turn_on" ? "on" : "off" });
             if (s && m.service === "set_value")
               metti(dati.entity_id, { ...s, state: String(dati.value) });
             if (s && m.service === "increment")
@@ -756,15 +758,33 @@ test("Dispositivi: per stanza, il foglio con le entità comandabili, per integra
   await expect(pagina.locator(".ad-kpi .dm-lucip-kpi b")).toHaveText(["7", "10", "1"]);
   await expect(pagina.locator('[data-dv-disp="d6"]')).toContainText("Non risponde");
   await foto(page, testInfo, "dispositivi-per-stanza", { intera: true });
-  /* L'interruttore della riga comanda l'entità principale. */
-  await pagina.locator('[data-dv-disp="d3"] [data-dv-int]').click();
+  /* L'interruttore della riga comanda l'entità principale: accende quello
+   * che si vede spento, e cambia subito. */
+  const presa = pagina.locator('[data-dv-disp="d3"] [data-dv-int]');
+  await expect(presa).toHaveAttribute("aria-checked", "false");
+  await presa.click();
   await expect
     .poll(() => servizi(page))
     .toContainEqual({
       domain: "switch",
-      service: "toggle",
+      service: "turn_on",
       data: { entity_id: "switch.presa_forno" },
     });
+  await expect(presa).toHaveAttribute("aria-checked", "true");
+  /* Spenta da un'altra parte: la riga la segue al primo ridisegno della
+   * plancia, senza aspettare che il filo si riallacci. */
+  await page.evaluate(() => {
+    const grezzi = window.eval("_RAW_STATES");
+    grezzi["switch.presa_forno"] = { ...grezzi["switch.presa_forno"], state: "off" };
+    window.__HASS__ = {
+      states: {
+        ...(window.__HASS__?.states || {}),
+        "switch.presa_forno": grezzi["switch.presa_forno"],
+      },
+    };
+    window.render();
+  });
+  await expect(presa).toHaveAttribute("aria-checked", "false");
   await pagina.locator('[data-dv-disp="d1"]').click();
   const foglio = page.locator("#dv-foglio .ad-foglio");
   await expect(foglio.locator("h4")).toHaveText("Lampada divano");

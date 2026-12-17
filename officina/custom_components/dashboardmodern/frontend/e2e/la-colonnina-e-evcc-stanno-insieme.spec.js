@@ -138,7 +138,7 @@ async function apriLaSchedaAuto(page) {
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez2"]').click();
+  await page.locator('.ed-tab[data-tab="sez2"]').dispatchEvent("click");
   /* Due tasti, non uno: «devono essere due per selezionare le cose». */
   await expect(page.locator('#ed-body [data-wallbox-integ="colonnina"]')).toBeVisible();
   await expect(page.locator('#ed-body [data-wallbox-integ="evcc"]')).toBeVisible();

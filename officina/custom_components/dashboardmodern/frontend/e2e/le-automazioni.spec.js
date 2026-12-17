@@ -1020,8 +1020,9 @@ test("nell'app: niente linguetta e niente voce, la pagina del menu con «＋ Nuo
   await avvia(page, testInfo, { app: true, aperti: [] });
   expect(await linguette(page)).not.toContain("automazioni");
   await page.evaluate(() => window.apriConfigEntita?.());
-  await expect(page.locator("#editor-modal .ed-tab").first()).toBeVisible();
+  await expect(page.locator("#dm-cn-inizio .dm-cn-carta").first()).toBeVisible();
   await expect(page.locator('#editor-modal .ed-tab[data-tab="automazioni"]')).toHaveCount(0);
+  await expect(page.locator('#dm-cn-inizio [data-dm-cn-voce="automazioni"]')).toHaveCount(0);
   await page.evaluate(() => {
     document.querySelector("#editor-modal .ed-head-close")?.click();
     document.getElementById("editor-modal")?.remove();

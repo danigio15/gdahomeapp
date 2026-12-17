@@ -57,7 +57,7 @@ test("nel config «Si apre su» ha tre scelte, e Termostato si salva", async ({ 
     muro: { attiva: true, pagine: [{ id: "p1", modello: "clima" }] },
   });
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="muro"]').click();
+  await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
   const body = page.locator("#ed-body");
   await expect(body.locator(".mu-ed")).toBeVisible();
   const scelte = body.locator('[data-mu-ed-metti="pagine.0.zona"]');
@@ -136,7 +136,7 @@ test("senza termostati col caldo e il freddo la scelta lo dice, e la pagina si a
     "true",
   );
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="muro"]').click();
+  await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
   const body = page.locator("#ed-body");
   await expect(body.getByText(/non c'è ancora un termostato/)).toBeVisible();
 });

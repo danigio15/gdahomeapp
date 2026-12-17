@@ -1,11 +1,15 @@
-/* Il Config nuovo, dietro un interruttore spento di serie.
+/* Il Config nuovo: l'unico Config.
  *
  * «Voglio rivedere completamente tutta la sezione config. È diventata troppo
  *  grande con tantissime cose e non la vedo organizzata bene, troppo
  *  confusionale: le cose non si capiscono cosa fanno e a cosa servono, e i
  *  campi sono sempre differenti.»
  *
- * Cosa cambia, con l'interruttore acceso:
+ * «Deve partire in automatico il Config nuovo, togli il flag: il Config
+ *  vecchio non si deve vedere più. E da desktop adattalo a tutta la pagina,
+ *  anche lo scroll.» Niente interruttore: chi apre il Config apre questo.
+ *
+ * Cosa cambia rispetto al Config di una volta:
  *
  * - si entra da una PAGINA INIZIALE: otto aree, e dentro le sezioni come
  *   carte, ognuna con una riga che dice a cosa serve e se si vede nella
@@ -23,11 +27,13 @@
  * stessi campi e lo stesso salvataggio; le linguette restano nel documento,
  * nascoste, e ci si arriva premendole — così chi cambia scheda passa dalla
  * stessa strada di sempre, e l'alberatura, le voci, la ricerca e la guida
- * continuano a funzionare. Spento l'interruttore, il Config è quello di prima,
- * pixel per pixel: questo modulo non tocca niente finché non è acceso.
+ * continuano a funzionare.
+ *
+ * Su uno schermo largo la finestra prende tutta la pagina: in alto il nome e
+ * la ricerca, fermi; sotto la colonna delle sezioni e la sezione, e ognuna
+ * scorre per conto suo.
  */
 import {
-  CHIAVE_CONFIG_NUOVO,
   areeConVoci,
   partiDeiBlocchi,
   partiDellaScheda,
@@ -42,7 +48,6 @@ import {
   contenutoNoto,
   doc,
   esc,
-  inserisciInOrdine,
   installStyle,
   onEditorRedraw,
   readJson,
@@ -56,7 +61,9 @@ const state = (root[KEY] ||= {
   installed: false,
   inizio: false,
   aprendo: false,
+  dentro: false,
   chiesta: "",
+  chiestaDopo: "",
   parte: { scheda: "", chiave: "" },
   modificato: false,
 });
@@ -65,24 +72,6 @@ const INIZIO = "dm-cn-inizio";
 const BINARIO = "dm-cn-binario";
 const TESTA = "dm-cn-testa";
 const FUORI = "data-dm-cn-fuori";
-const ORDINE_INTERRUTTORE = 19;
-
-/* ── l'interruttore ───────────────────────────────────────────────────── */
-
-export function configNuovoAcceso() {
-  try {
-    return root.localStorage?.getItem(CHIAVE_CONFIG_NUOVO) === "1";
-  } catch (_error) {
-    return false;
-  }
-}
-
-function scriviInterruttore(acceso) {
-  try {
-    if (acceso) root.localStorage?.setItem(CHIAVE_CONFIG_NUOVO, "1");
-    else root.localStorage?.removeItem(CHIAVE_CONFIG_NUOVO);
-  } catch (_error) {}
-}
 
 /* ── i testi ──────────────────────────────────────────────────────────── */
 
@@ -341,15 +330,14 @@ function inizioMarkup() {
           <div class="dm-cn-griglia">${area.voci.map(cartaMarkup).join("")}</div>
         </section>`;
       })
-      .join("")}
-    <div class="dm-cn-inizio-piede"><button type="button" class="dm-cn-link" data-dm-cn-spegni>${esc(t("Torna al Config di prima", "Back to the previous Config"))}</button></div>`;
+      .join("")}`;
 }
 
 function ensureInizio() {
   const shell = guscio();
   if (!shell) return;
   let pagina = doc.getElementById(INIZIO);
-  if (!state.inizio || !configNuovoAcceso()) {
+  if (!state.inizio) {
     pagina?.remove();
     return;
   }
@@ -405,10 +393,6 @@ function ensureBinario() {
   const shell = guscio();
   if (!shell) return;
   let binario = doc.getElementById(BINARIO);
-  if (!configNuovoAcceso()) {
-    binario?.remove();
-    return;
-  }
   if (!binario) {
     binario = doc.createElement("nav");
     binario.id = BINARIO;
@@ -425,9 +409,21 @@ function ensureBinario() {
 
 /* ── la testata di ogni sezione ───────────────────────────────────────── */
 
+function tastoAnteprima() {
+  return corpo()?.querySelector?.(":scope > .dm-ant [data-dm-ant-apri]")
+    ? `<button type="button" class="dm-cn-anteprima" data-dm-cn-anteprima>👁 ${esc(t("Anteprima", "Preview"))}</button>`
+    : "";
+}
+
 function vedeMarkup(id, voce) {
   const chiave = chiaveDellaScheda(id);
-  if (!chiave) return "";
+  /* Una scheda senza interruttore (le Prese, per dire) ha comunque la sua
+   * pagina da guardare: l'anteprima chiusa non si vede, quindi il tasto ci
+   * dev'essere anche qui, da solo. */
+  if (!chiave) {
+    const solo = tastoAnteprima();
+    return solo ? `<div class="dm-cn-solo-anteprima">${solo}</div>` : "";
+  }
   const accesa = sezioneAccesa(sezioni(), chiave);
   const vuota = contenutoNoto(chiave) === false;
   const piu = voce.schede.length > 1 ? `${nomeDellaLinguetta(linguettaDi(id))} · ` : "";
@@ -441,9 +437,7 @@ function vedeMarkup(id, voce) {
     : accesa
       ? t("Ha la sua pagina e la sua voce nella barra.", "It has its own page and its entry in the bar.")
       : t("Non compare nella barra né nella Home.", "It does not appear in the bar or on Home.");
-  const anteprima = corpo()?.querySelector?.(":scope > .dm-ant [data-dm-ant-apri]")
-    ? `<button type="button" class="dm-cn-anteprima" data-dm-cn-anteprima>👁 ${esc(t("Anteprima", "Preview"))}</button>`
-    : "";
+  const anteprima = tastoAnteprima();
   return `<div class="dm-cn-vede" data-stato="${accesa && !vuota ? "vede" : vuota && accesa ? "vuota" : "spenta"}">
     <div class="dm-cn-vede-testo"><b>${esc(titolo)}</b><small>${esc(piu + sotto)}</small></div>
     ${anteprima}
@@ -487,7 +481,7 @@ function ensureTesta() {
   const body = corpo();
   if (!body) return;
   let testa = body.querySelector(`:scope > .${TESTA}`);
-  if (!configNuovoAcceso() || state.inizio) {
+  if (state.inizio) {
     testa?.remove();
     return;
   }
@@ -531,7 +525,7 @@ function applicaLeParti() {
   const body = corpo();
   if (!body) return;
   const id = schedaAccesa();
-  const acceso = configNuovoAcceso() && !state.inizio && partiDellaScheda(id).length > 0;
+  const acceso = !state.inizio && partiDellaScheda(id).length > 0;
   const blocchi = [...body.children].filter((blocco) => !blocco.matches(DI_TUTTE));
   if (!acceso) {
     for (const blocco of body.querySelectorAll(`:scope > [${FUORI}]`)) blocco.removeAttribute(FUORI);
@@ -552,16 +546,55 @@ function applicaLeParti() {
   });
 }
 
+/* La ricerca e la guida portano a un campo preciso: se sta in una parte
+ * che non si vede (l'ordine della barra mentre e' aperta «Generali»), prima si
+ * apre quella parte, poi il campo si accende. Si aggiunge a quello che fa gia'
+ * l'alberatura con le sue voci, che passa dallo stesso aggancio. */
+export function mostraLaParteDi(elemento) {
+  const body = corpo();
+  if (!body || !elemento || !body.contains(elemento)) return false;
+  let pezzo = elemento;
+  while (pezzo && pezzo.parentElement !== body) pezzo = pezzo.parentElement;
+  if (!pezzo || !pezzo.hasAttribute(FUORI)) return false;
+  const id = schedaAccesa();
+  const blocchi = [...body.children].filter((blocco) => !blocco.matches(DI_TUTTE));
+  const trova = (blocco, selettore) => {
+    try {
+      return blocco.matches(selettore) || Boolean(blocco.querySelector(selettore));
+    } catch (_error) {
+      return false;
+    }
+  };
+  const chiave = partiDeiBlocchi(id, blocchi, trova)[blocchi.indexOf(pezzo)];
+  if (!chiave) return false;
+  state.parte = { scheda: id, chiave };
+  ensureConfigNuovo();
+  return true;
+}
+
+function avvolgiMostraLaVoce() {
+  const nome = "dmMostraLaVoceDi";
+  const originale = root[nome];
+  if (originale?.__dmConfigNuovoParte) return false;
+  function avvolta(elemento) {
+    let voce = false;
+    try {
+      voce = typeof originale === "function" && originale(elemento) === true;
+    } catch (_error) {}
+    return mostraLaParteDi(elemento) || voce;
+  }
+  avvolta.__dmConfigNuovoParte = true;
+  avvolta.__dmPrevious = originale;
+  root[nome] = avvolta;
+  return true;
+}
+
 /* ── «Salva», fermo in fondo ──────────────────────────────────────────── */
 
 function ensureSalva() {
   const piede = corpo()?.querySelector?.(":scope > [data-dm-save-footer]");
   if (!piede) return;
   let stato = piede.querySelector(".dm-cn-salva-stato");
-  if (!configNuovoAcceso()) {
-    stato?.remove();
-    return;
-  }
   if (!stato) {
     stato = doc.createElement("span");
     stato.className = "dm-cn-salva-stato";
@@ -593,11 +626,6 @@ const NOMINABILI = '#ed-body div[style*="display:flex"] > :is(input[title]:not([
 function ensureNomi() {
   const body = corpo();
   if (!body) return;
-  if (!configNuovoAcceso()) {
-    for (const nome of body.querySelectorAll(".dm-cn-nome")) nome.remove();
-    for (const riga of body.querySelectorAll("[data-dm-cn-nomi]")) riga.removeAttribute("data-dm-cn-nomi");
-    return;
-  }
   const extra = NOMI_SENZA_TITOLO();
   const righe = new Set();
   for (const campo of doc.querySelectorAll(NOMINABILI)) if (body.contains(campo)) righe.add(campo.parentElement);
@@ -632,48 +660,28 @@ function ensureNomi() {
   }
 }
 
-/* ── l'interruttore, dentro Impostazioni ──────────────────────────────── */
-
-function ensureInterruttore() {
-  const body = corpo();
-  if (!body || schedaAccesa() !== "visib") return;
-  let riga = body.querySelector(":scope > .dm-cn-scelta");
-  const acceso = configNuovoAcceso();
-  const markup = `<span class="ed-slot-lbl">🧭 ${esc(t("Config nuovo", "New Config"))}</span>
-    <label class="dm-cn-scelta-riga"><small>${esc(t("Il Config diviso in aree, con una pagina iniziale e le sezioni fatte tutte allo stesso modo. Vale solo su questo apparecchio.", "The Config split into areas, with a start page and every section laid out the same way. Only on this device."))}</small>
-    <button type="button" class="dm-cn-interruttore" role="switch" aria-checked="${acceso}" data-dm-cn-scelta><i aria-hidden="true"></i></button></label>`;
-  if (!riga) {
-    riga = doc.createElement("div");
-    riga.className = "ed-slot dm-cn-scelta";
-    inserisciInOrdine(body, riga, ORDINE_INTERRUTTORE, () => body.querySelector('[onclick*="edSaveGeneral"]'));
-  }
-  if (riga.dataset.dmCnFirma !== markup) {
-    riga.innerHTML = markup;
-    riga.dataset.dmCnFirma = markup;
-  }
-}
-
 /* ── un giro ──────────────────────────────────────────────────────────── */
 
 export function ensureConfigNuovo() {
   const finestra = modale();
   if (!finestra) return false;
-  ensureInterruttore();
-  if (!configNuovoAcceso()) {
-    if (finestra.hasAttribute("data-dm-cn")) {
-      finestra.removeAttribute("data-dm-cn");
-      finestra.removeAttribute("data-dm-cn-scheda");
-    }
-    ensureInizio();
-    ensureBinario();
-    ensureTesta();
-    applicaLeParti();
-    ensureSalva();
-    ensureNomi();
-    return false;
-  }
   const modo = state.inizio ? "inizio" : "scheda";
-  if (finestra.getAttribute("data-dm-cn") !== modo) finestra.setAttribute("data-dm-cn", modo);
+  /* La sezione nascosta dietro la pagina iniziale si ricorda dov'era
+   * arrivata, e un «torna in cima» dato mentre e' nascosta non conta: la
+   * scheda dopo si apriva a meta'. Si riporta in cima prima di nasconderla,
+   * e di nuovo appena si rivede. */
+  const corpo = finestra.querySelector("#ed-body");
+  if (finestra.getAttribute("data-dm-cn") !== modo) {
+    if (modo === "inizio" && corpo) {
+      corpo.scrollTop = 0;
+      state.daCima = true;
+    }
+    finestra.setAttribute("data-dm-cn", modo);
+  }
+  if (modo === "scheda" && state.daCima && corpo?.scrollHeight > 0) {
+    corpo.scrollTop = 0;
+    state.daCima = false;
+  }
   const scheda = schedaAccesa();
   if (finestra.getAttribute("data-dm-cn-scheda") !== scheda) finestra.setAttribute("data-dm-cn-scheda", scheda);
   ensureInizio();
@@ -696,11 +704,13 @@ function giro() {
     }, attesa);
 }
 
+/* Su uno schermo largo scorrono la sezione e la pagina iniziale; sul
+ * telefono la finestra intera. Si torna in cima a tutte. */
 function inCima() {
-  const carta = modale()?.querySelector?.(".modal-card");
-  if (carta) carta.scrollTop = 0;
   const finestra = modale();
-  if (finestra) finestra.scrollTop = 0;
+  if (!finestra) return;
+  finestra.scrollTop = 0;
+  for (const nodo of finestra.querySelectorAll(`.modal-card,#ed-body,#${INIZIO}`)) nodo.scrollTop = 0;
 }
 
 /* ── i gesti ──────────────────────────────────────────────────────────── */
@@ -729,17 +739,23 @@ function apriLaVoce(chiave) {
 function onClick(evento) {
   const bersaglio = evento.target;
   if (!bersaglio?.closest?.("#editor-modal")) return;
-  const scelta = bersaglio.closest("[data-dm-cn-scelta]");
-  if (scelta) {
-    evento.preventDefault();
-    const acceso = !configNuovoAcceso();
-    scriviInterruttore(acceso);
-    state.inizio = acceso;
+  /* Un risultato della ricerca porta in una scheda: anche quando e' quella
+   * gia' accesa dietro la pagina iniziale, ci si va. Il suo cambio di scheda
+   * e' gia' passato (il risultato ascolta prima di noi) e, sulla stessa
+   * scheda, sembrava uno dei tanti ridisegni. */
+  /* Lo stesso per una linguetta premuta davvero (dalla tastiera, da un
+   * collegamento che la preme): anche la scheda di partenza, che dietro la
+   * pagina iniziale e' gia' accesa, si apre. */
+  if (state.inizio && bersaglio.closest(".ed-shell>.ed-tabs>.ed-tab")) {
+    state.inizio = false;
     ensureConfigNuovo();
-    inCima();
     return;
   }
-  if (!configNuovoAcceso()) return;
+  if (state.inizio && bersaglio.closest('.dm-cerca-config-esito[data-salta="si"]')) {
+    state.inizio = false;
+    ensureConfigNuovo();
+    return;
+  }
   const voce = bersaglio.closest("[data-dm-cn-voce]");
   if (voce) {
     evento.preventDefault();
@@ -787,13 +803,6 @@ function onClick(evento) {
     root.setTimeout?.(() => corpo()?.querySelector?.(":scope > .dm-ant")?.scrollIntoView?.({ block: "start" }), 60);
     return;
   }
-  if (bersaglio.closest("[data-dm-cn-spegni]")) {
-    evento.preventDefault();
-    scriviInterruttore(false);
-    state.inizio = false;
-    ensureConfigNuovo();
-    return;
-  }
   if (bersaglio.closest("[data-dm-save-all]")) {
     state.modificato = false;
     root.setTimeout?.(ensureSalva, 0);
@@ -802,7 +811,6 @@ function onClick(evento) {
 
 /* Qualcosa scritto in un campo della scheda: «Salva» lo dice. */
 function onModifica(evento) {
-  if (!configNuovoAcceso()) return;
   const campo = evento.target;
   if (!campo?.closest?.("#ed-body") || campo.closest(`.${TESTA}`)) return;
   if (!campo.matches?.("input,select,textarea")) return;
@@ -814,9 +822,12 @@ function onModifica(evento) {
 /* All'apertura si parte dalla pagina iniziale.
  *
  * Chi apre il Config e nella stessa riga chiede una scheda precisa — la
- * ricerca, un collegamento, «Configura» — la scheda la vuole vedere: se nello
- * stesso giro qualcuno ne chiede una diversa da quella in cui l'alberatura fa
- * partire, si va lì. */
+ * ricerca, un collegamento, «Configura» — la scheda la vuole vedere, anche
+ * quando e' proprio quella da cui il Config partirebbe (Impostazioni, in una
+ * plancia con poche sezioni). L'apertura stessa sceglie una scheda: quella si
+ * riconosce perche' arriva MENTRE apre, e conta solo se e' diversa da quella
+ * in cui l'alberatura fa partire. Quello che arriva DOPO, nello stesso giro,
+ * l'ha chiesto chi ha aperto. */
 function primaDellaPlancia() {
   return famiglieConSchede(linguette().map((nodo) => clean(nodo.dataset.tab)))[0]?.schede?.[0] || "";
 }
@@ -827,21 +838,22 @@ function avvolgiLApertura() {
   if (typeof originale !== "function" || originale.__dmConfigNuovoApre) return false;
   function avvolta(...argomenti) {
     state.aprendo = true;
+    state.dentro = true;
     state.chiesta = "";
+    state.chiestaDopo = "";
     let esito;
     try {
       esito = originale.apply(this, argomenti);
     } finally {
-      if (configNuovoAcceso()) {
-        state.inizio = true;
-        state.modificato = false;
-        root.setTimeout?.(() => {
-          state.aprendo = false;
-          const chiesta = clean(state.chiesta);
-          if (chiesta && chiesta !== primaDellaPlancia()) state.inizio = false;
-          ensureConfigNuovo();
-        }, 0);
-      } else state.aprendo = false;
+      state.dentro = false;
+      state.inizio = true;
+      state.modificato = false;
+      root.setTimeout?.(() => {
+        state.aprendo = false;
+        const chiesta = clean(state.chiesta);
+        if (clean(state.chiestaDopo) || (chiesta && chiesta !== primaDellaPlancia())) state.inizio = false;
+        ensureConfigNuovo();
+      }, 0);
       try {
         ensureConfigNuovo();
       } catch (_error) {}
@@ -861,7 +873,8 @@ function avvolgiIlCambioDiScheda() {
   if (typeof originale !== "function" || originale.__dmConfigNuovoCambia) return false;
   function avvolta(...argomenti) {
     const verso = clean(argomenti[0]);
-    if (state.aprendo) state.chiesta = verso;
+    if (state.aprendo && state.dentro) state.chiesta = verso;
+    else if (state.aprendo) state.chiestaDopo = verso;
     /* Un ridisegno della stessa scheda non fa uscire dalla pagina iniziale:
      * lo chiedono in tanti, per rinfrescare. Un'altra scheda sì. */
     else if (state.inizio && verso && verso !== schedaAccesa()) state.inizio = false;
@@ -887,7 +900,35 @@ function installStili() {
        posto c'e' la colonna delle sezioni. */
     ${M} .ed-shell>.ed-tabs,${M} .ed-shell>#dm-alberatura-famiglie{display:none!important}
     ${M} #ed-body>.dm-alberatura-titolo{display:none!important}
-    ${M} .ed-shell{width:min(100%,1180px)!important}
+
+    /* ── su uno schermo largo, tutta la pagina ──
+       La finestra non e' piu' una carta larga al massimo 1180 pixel che
+       scorre tutta insieme, con la ricerca appiccicata sopra: prende il vetro
+       intero. In alto il nome e la ricerca stanno fermi; sotto, la colonna
+       delle sezioni e la sezione scorrono ognuna per conto suo, e «Salva»
+       resta in fondo alla sezione. Sotto l'eventuale fascia dell'app
+       (--dm-cima-libera), e accanto alla guida quando e' aperta. */
+    @media (min-width: 761px){
+      html body #editor-modal.modal-wrapper[data-dm-cn]{padding:var(--dm-cima-libera,0px) 0 0!important;overflow:hidden!important;
+        align-items:stretch!important;justify-content:flex-start!important}
+      ${M} .ed-shell{box-sizing:border-box!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;
+        height:calc(100dvh - var(--dm-cima-libera,0px))!important;max-height:none!important;margin:0!important;border-radius:0!important;
+        overflow:hidden!important;grid-template-rows:auto auto auto minmax(0,1fr)!important;grid-template-columns:auto minmax(0,1fr)!important}
+      ${M} .ed-shell>.dm-cerca-config{position:relative!important;top:auto!important;margin-left:0!important;margin-right:0!important}
+      ${M} .ed-shell>.${BINARIO}{position:relative!important;top:auto!important;align-self:stretch!important;height:auto!important;max-height:none!important;min-height:0!important;overscroll-behavior:contain}
+      ${M} .ed-shell>.ed-body,${M} .ed-shell>.${INIZIO}{align-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain}
+      ${M} .ed-shell>.${INIZIO}{padding-left:max(26px,calc((100% - 1500px) / 2))!important;padding-right:max(26px,calc((100% - 1500px) / 2))!important}
+      ${M} .ed-shell>.ed-body{padding-left:clamp(24px,3vw,48px)!important;padding-right:clamp(24px,3vw,48px)!important;padding-bottom:0!important;
+        scroll-padding-top:12px;scroll-padding-bottom:96px}
+      /* Ora la sezione ha un'altezza sua e scorre dentro: se e' una colonna
+         flessibile o una griglia (Energia), un blocco che scorre per conto suo
+         — il Report — si restringeva fino a zero. I blocchi tengono la loro
+         altezza. */
+      ${M} .ed-shell>.ed-body{grid-auto-rows:max-content!important;grid-template-rows:none!important}
+      ${M} .ed-shell>.ed-body>*{flex-shrink:0!important}
+      /* «Salva» e' fermo in fondo alla sezione: chi porta un campo in vista (la
+         ricerca, la guida, il tasto Tab) lo lascia sopra la fascia, non sotto. */
+    }
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.${BINARIO}{grid-area:4 / 1 / 5 / 2}
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.ed-body{grid-area:4 / 2 / 5 / 3}
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.${INIZIO}{grid-area:4 / 1 / 5 / 3}
@@ -945,8 +986,6 @@ function installStili() {
       background:#f1f5f9;color:#64748b}
     .dm-cn-stato[data-stato="vede"]{background:#dcfce7;color:#166534}
     .dm-cn-stato[data-stato="vuota"]{background:#fef3c7;color:#92400e}
-    .dm-cn-inizio-piede{margin-top:30px;text-align:center}
-    .dm-cn-link{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--text-dim,#64748b);text-decoration:underline}
 
     /* ── la testata della sezione ── */
     ${M} #ed-body{padding-top:22px!important}
@@ -976,6 +1015,7 @@ function installStili() {
     .dm-cn-vede-testo b{display:block;font-size:14.5px;font-weight:800;color:var(--text,#0f172a)}
     .dm-cn-vede[data-stato="vede"] .dm-cn-vede-testo b{color:#065f46}
     .dm-cn-vede-testo small{display:block;margin-top:2px;font-size:12.5px;color:var(--text-dim,#64748b)}
+    .dm-cn-solo-anteprima{display:flex;margin:14px 0 0}
     .dm-cn-anteprima{all:unset;cursor:pointer;flex:0 0 auto;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:800;
       background:var(--card-bg,#fff);border:1px solid var(--card-border,#e2e8f0);color:var(--primary-color,#0284c7)}
     .dm-cn-interruttore{all:unset;cursor:pointer;flex:0 0 auto;position:relative;width:50px;height:30px;border-radius:999px;background:#cbd5e1;transition:background .15s}
@@ -1069,8 +1109,13 @@ function installStili() {
        spenta, «Salva generali») dicono gia' cosa fanno, e restano come sono. */
     ${M} #ed-body .ed-btn-add:not(.dm-section-switch):not([style*="background"]):not([onclick*="edSecTog"]){min-height:46px!important;border-radius:12px!important;
       border:1.5px dashed color-mix(in srgb,var(--primary-color,#0ea5e9) 55%,transparent)!important;
-      background:color-mix(in srgb,var(--primary-color,#0ea5e9) 5%,transparent)!important;color:var(--primary-color,#0369a1)!important;
+      background:#f0f9ff!important;color:#075985!important;
       font-size:14px!important;font-weight:800!important;box-shadow:none!important}
+    /* L'azzurro della plancia da solo, sul chiaro, si legge a 3 a 1: la
+       scritta e' un blu scuro su un fondo pieno appena azzurro (e al buio il
+       contrario). Cosi' passa i 4,5 a 1 in tutti e due i temi. */
+    html[data-theme="dark"] ${M} #ed-body .ed-btn-add:not(.dm-section-switch):not([style*="background"]):not([onclick*="edSecTog"]){
+      background:#132a46!important;color:#bae6fd!important}
 
     /* Le scelte a pillole (chi vede, quanto avvisare, i modi dell'antifurto):
        abbastanza grandi da leggerle e toccarle. */
@@ -1121,6 +1166,10 @@ function installStili() {
     ${M} #ed-body:has(#ed-irr-ent) input[type="checkbox"]{width:44px!important;min-width:44px!important;max-width:44px!important;height:26px!important;min-height:26px!important}
     ${M} #ed-body:has(#ed-irr-ent) label.ed-intro:has(>input[type="checkbox"]){display:flex!important}
     ${M} #ed-body .dm-presa-lock input[type="checkbox"]{width:44px!important;min-width:44px!important;height:26px!important}
+    /* Il Report fissa la sua casella a 18px: da interruttore la pallina
+       usciva e copriva la scritta «Report». */
+    ${M} #ed-body .dm-report-enabled{gap:10px!important}
+    ${M} #ed-body .dm-report-enabled input[type="checkbox"]{flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:26px!important}
 
     /* Un interruttore con la sua scritta sta a DESTRA, come in tutte le altre
        righe: in queste righe era a sinistra, attaccato alla scritta. */
@@ -1182,8 +1231,11 @@ function installStili() {
     ${M} #ed-body :is(input,textarea)::placeholder{font-weight:500!important;color:var(--text-dim,#7b8799)!important;opacity:.85!important}
     ${M} #ed-body :is(input.ed-input,select.ed-input,textarea.ed-input,.ed-form input[type="text"],.ed-form input[type="number"],.ed-form select){
       font-size:15px!important;border:1.5px solid #c5cfdc!important}
+    /* Al buio il campo e' un gradino PIU' chiaro della riga che lo contiene,
+       come nel resto della plancia scura: col fondo della carta sembrava un
+       buco. */
     html[data-theme="dark"] ${M} #ed-body :is(input.ed-input,select.ed-input,textarea.ed-input,.ed-form input[type="text"],.ed-form input[type="number"],.ed-form select){
-      border-color:#3a4a6b!important}
+      border-color:#3a4a6b!important;background:var(--surface-3,#212d4c)!important}
     ${M} #ed-body :is(input,select,textarea):disabled{font-weight:500!important}
     /* Il nome di cosa inserire: scuro e marcato, non grigio. */
     ${M} #ed-body :is(.ed-slot-lbl,.ed-form label:not(.ed-check)>span:first-child,.ed-form-row>label:not(.ed-check)){color:var(--text,#0f172a)!important;font-weight:800!important}
@@ -1217,8 +1269,6 @@ function installStili() {
     ${M}[data-dm-cn="scheda"] .dm-guida-riga [data-apri="percorso"]{display:none!important}
 
     /* ── l'interruttore dentro Impostazioni ── */
-    .dm-cn-scelta-riga{display:flex;align-items:center;gap:14px}
-    .dm-cn-scelta-riga small{flex:1 1 auto}
 
     /* ── telefono ── */
     @media (max-width: 760px){
@@ -1259,10 +1309,12 @@ export function installConfigNuovo() {
   onEditorRedraw("__dmConfigNuovo", giro);
   avvolgiLApertura();
   avvolgiIlCambioDiScheda();
+  avvolgiMostraLaVoce();
   for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
     root.addEventListener?.(evento, () => {
       avvolgiLApertura();
       avvolgiIlCambioDiScheda();
+      avvolgiMostraLaVoce();
       giro();
     });
   return true;

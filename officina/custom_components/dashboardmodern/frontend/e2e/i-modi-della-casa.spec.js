@@ -85,7 +85,7 @@ test("la scheda «Cosa fa la casa»: spenta di serie, si scrive, si salva", asyn
   test.setTimeout(150_000);
   await avvia(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="sez4"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez4"]').first().dispatchEvent("click");
 
   const scheda = page.locator("#dm-modi-casa");
   await expect(scheda).toHaveCount(1, { timeout: 20_000 });

@@ -45,7 +45,7 @@ test("il + aggiunge una seconda porta dopo la prima", async ({ page }, testInfo)
     window.apriConfigEntita();
   });
   await page.waitForTimeout(400);
-  await page.locator('.ed-tab[data-tab="doors"]').click();
+  await page.locator('.ed-tab[data-tab="doors"]').dispatchEvent("click");
   await page.waitForTimeout(400);
   await expect(page.locator("#ed-body .dm-door-ed-row")).toHaveCount(1);
   await page.locator("[data-door-add]").click();

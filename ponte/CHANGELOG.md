@@ -14,6 +14,33 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.18
+
+- **Il Config nuovo è il Config.** Parte da solo, senza interruttore: chi
+  apre il Config trova la pagina con le sezioni divise in aree, e il
+  Config di prima non c'è più (via anche «🧭 Config nuovo» da Impostazioni
+  e «Torna al Config di prima»). I campi, i salvataggi e le schede sono gli
+  stessi: una prova passa tutte le schede, scrive, salva e rilegge.
+- **Sul computer prende tutta la pagina.** Niente più carta stretta in
+  mezzo allo schermo che scorre tutta insieme, con la ricerca che ci passa
+  sopra: in alto il nome e la ricerca restano fermi, sotto la colonna delle
+  sezioni e la sezione scorrono ognuna per conto suo, e «Salva sezione»
+  resta sempre in fondo. Sul telefono non cambia niente.
+- **Salute: una persona sola, non due.** Le misure mandate dall'app e quelle
+  dell'app di Home Assistant dello stesso telefono si uniscono anche quando
+  il nome del telefono non porta quello della persona: le lega l'utente di
+  Home Assistant. Senza un nome scritto nell'app vale quello dell'utente, non
+  più «GdAHome»; e due persone a cui nel Config dai lo stesso nome diventano
+  una.
+- **Dispositivi: l'interruttore segue la luce.** Toccato, accende o spegne
+  quello che vedi e cambia subito; e segue anche quello che si accende o si
+  spegne altrove, senza riaprire la pagina.
+- **Mini PC: il tasto «Riavvia».** Nel Config, Mini PC e server, due caselle
+  nuove: «Riavvio Mini PC» e «Riavvio Raspberry o secondo apparecchio», dove
+  scegli il pulsante o lo script che riavvia la macchina. La pagina del Mini
+  PC mette il tasto in alto, chiede sempre conferma e poi resta «Riavvio in
+  corso» per due minuti. Senza caselle compilate il tasto non c'è.
+
 ## 2.0.17
 
 - **Config nuovo, da provare (spento di serie).** In Impostazioni ›

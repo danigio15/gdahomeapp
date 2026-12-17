@@ -186,7 +186,7 @@ test.describe("il riquadro dei due tasti", () => {
       },
     });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await expect(body.locator(".mu-ed")).toBeVisible();
     const via = "pagine.0.comandi.1";

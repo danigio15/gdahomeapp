@@ -70,6 +70,9 @@ enum LaCasaInCarPlay {
     let icona: String
     /// «light», «cover»…: per il disegno quando il genere non c'e'.
     var dominio: String = ""
+    /// L'entita' che comanda («light.cucina»): l'id e' quello del comando
+    /// («c|light.cucina|toggle»), lo stato nella fotografia sta sotto l'entita'.
+    var entita: String = ""
 
     /// Quello che si disegna: l'icona scelta, se no il genere, se no quello
     /// che dice il dominio. Come `ilSegno` e `ilGenere` in `IComandiInAuto.kt`.
@@ -115,7 +118,8 @@ enum LaCasaInCarPlay {
         genere: testo(uno["genere"]),
         conferma: (uno["conferma"] as? Bool) == true,
         icona: testo(uno["icona"]),
-        dominio: testo(uno["dominio"])
+        dominio: testo(uno["dominio"]),
+        entita: testo(uno["entita"])
       )
     }
   }

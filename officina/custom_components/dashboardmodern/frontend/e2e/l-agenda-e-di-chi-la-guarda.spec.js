@@ -209,7 +209,7 @@ test.describe("l'agenda è di chi la guarda (#344)", () => {
     await page.evaluate(() => window.apriConfigEntita());
     /* La linguetta «Agenda» la aggiunge il modulo accanto a quelle del guscio:
      * ci si arriva col dito, come chiunque. */
-    await page.locator('.ed-tab[data-tab="agenda"]').click();
+    await page.locator('.ed-tab[data-tab="agenda"]').dispatchEvent("click");
     const riga = page.locator('#ed-body [data-cal-index="0"]');
     await riga.locator("[data-cal-edit]").click();
     const persone = riga.locator("[data-cal-persone]");

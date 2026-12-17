@@ -240,6 +240,7 @@ import { installIndirizzoDiCasa } from "./indirizzo-di-casa-section.js";
 import { installStanzePerNome } from "./stanze-per-nome-section.js";
 import { installRadarMeteo } from "./radar-meteo-section.js";
 import { installMinipcShowcaseSection } from "./minipc-showcase-section.js";
+import { installRiavvioDelMinipc } from "./riavvio-del-mini-pc-section.js";
 import { installLegacySections, LEGACY_SECTION_KEYS } from "./legacy-sections-registry.js";
 import {
   activeLocale,
@@ -1385,6 +1386,8 @@ export function installSectionRuntime() {
     // The MiniPC skin owns the presentation of #page-server: it reads the bars,
     // the temperature arc and the status badges the legacy render loop writes.
     senzaCadere(installMinipcShowcaseSection);
+    /* Il tasto «Riavvia» del Mini PC (#683): dopo la vetrina, nella sua testata. */
+    senzaCadere(installRiavvioDelMinipc);
 
     root[RUNTIME_KEY] = Object.freeze({
       installed: true,

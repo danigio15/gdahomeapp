@@ -23,8 +23,9 @@ async function boot(page, testInfo) {
     window.apriConfigEntita();
   });
   const tab = page.locator('.ed-tab[data-tab="backup"]');
-  await expect(tab).toBeVisible();
-  await tab.click();
+  await expect(tab).toBeAttached();
+  /* Nel Config nuovo la linguetta non si vede: si tocca la carta dell'indice. */
+  await page.locator('#dm-cn-inizio [data-dm-cn-voce="backup"]').click();
   await expect(page.locator("#ed-body .dm-backup-card")).toHaveCount(2);
 }
 

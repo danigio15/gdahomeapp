@@ -1813,8 +1813,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 618 con `core/config-nuovo.js` e `sections/config-nuovo-section.js`: il
   // Config diviso in aree, con una pagina iniziale, dietro un interruttore
   // spento di serie.
+  // 619 con `sections/riavvio-del-mini-pc-section.js`: il tasto «Riavvia»
+  // nella pagina del Mini PC, che c'e' solo se nel Config si sceglie un
+  // pulsante o uno script.
   assert.ok(
-    relative.length <= 618,
+    relative.length <= 619,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

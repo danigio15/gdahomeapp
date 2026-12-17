@@ -163,6 +163,8 @@ for (const variant of PRIMARY) {
     await boot(page, variant, testInfo);
 
     await openEditor(page, "visib");
+    /* Nel Config nuovo le righe delle sezioni stanno nella parte «Sezioni». */
+    await page.locator('[data-dm-cn-parte-di="sezioni"]').click();
     const renameRows = page.locator("#ed-body .ed-row[data-section-key]");
     await expect(renameRows.first()).toBeVisible();
     await expect

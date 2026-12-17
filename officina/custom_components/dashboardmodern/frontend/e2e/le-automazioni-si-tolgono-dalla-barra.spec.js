@@ -75,6 +75,8 @@ test("l'interruttore delle Automazioni sta nell'elenco e le toglie dalla barra",
       .find((nodo) => nodo.dataset.tab === "visib")
       ?.click();
   });
+  /* Nel Config nuovo l'elenco sta nella parte «Sezioni» delle Impostazioni. */
+  await page.locator('[data-dm-cn-parte-di="sezioni"]').click();
   const interruttore = page.locator('#dm-elenco-sezioni [data-dm-sezione-int="automazioni"]');
   await expect(interruttore, "l'elenco delle sezioni non offre le Automazioni").toBeVisible();
   if (process.env.DM_FOTO) {

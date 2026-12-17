@@ -160,7 +160,7 @@ test("il riquadro col meteo scende in pagina, e resta piccolo", async ({ page },
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   const rigaMeteo = page.locator('#ed-body [data-dm-home-blocchi] [data-blocco="meteo"]');
   await expect(rigaMeteo).toBeVisible({ timeout: 20_000 });
   await expect(rigaMeteo).toContainText(/Intestazione col meteo|Weather header/);
@@ -207,7 +207,7 @@ test("il riquadro col meteo scende in pagina, e resta piccolo", async ({ page },
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   await page.locator('#ed-body [data-blocco="meteo"] [data-blocco-su]').click();
   await page.evaluate(() => document.getElementById("editor-modal")?.classList.remove("show"));
   await expect

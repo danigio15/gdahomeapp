@@ -61,7 +61,7 @@ async function conStati(page, valori) {
 
 async function apriAvvisi(page, scheda = "alexa") {
   await page.evaluate(() => globalThis.apriConfigEntita?.());
-  await page.locator(`.ed-tab[data-tab="${scheda}"]`).click();
+  await page.locator(`.ed-tab[data-tab="${scheda}"]`).dispatchEvent("click");
 }
 
 test("gli Echo si scelgono nella scheda Avvisi e la scelta si salva", async ({

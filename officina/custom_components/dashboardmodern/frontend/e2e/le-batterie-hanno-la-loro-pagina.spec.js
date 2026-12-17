@@ -100,7 +100,7 @@ test("la scheda del Config esiste, e la soglia che si scrive è quella che color
   await avvia(page, testInfo);
 
   await page.evaluate(() => window.apriConfigEntita?.());
-  await page.locator('#editor-modal .ed-tab[data-tab="batterie"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="batterie"]').dispatchEvent("click");
   const soglia = page.locator("#ed-body [data-dm-batt-soglia]");
   await expect(soglia).toHaveValue("20", { timeout: 15_000 });
 
@@ -123,7 +123,7 @@ test("una batteria tolta dalla scheda sparisce anche dalla pagina", async ({ pag
   await avvia(page, testInfo);
 
   await page.evaluate(() => window.apriConfigEntita?.());
-  await page.locator('#editor-modal .ed-tab[data-tab="batterie"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="batterie"]').dispatchEvent("click");
   /* Dal #74 la scheda e' un elenco dichiarato, come Varchi e Presenza: le
    * righe sono `.dm-dich-riga` e una si toglie col cestino. */
   const righe = page.locator("#ed-body .dm-dich-riga");

@@ -93,10 +93,10 @@ test("la matita apre le entità di quel veicolo", async ({ page }, testInfo) => 
   await expect(nome(page)).toHaveValue("T03");
   await expect(page.locator("#ed-body [data-ev-save-car]")).toBeVisible();
   /* Aprire non e' modificare: cambiando scheda non chiede di salvare. */
-  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').dispatchEvent("click");
   await expect(page.locator("#dm-ricordati-di-salvare")).toHaveCount(0);
   /* E tornando ai veicoli si riparte dall'elenco. */
-  await page.locator('#editor-modal .ed-tab[data-tab="sez2"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="sez2"]').dispatchEvent("click");
   await expect(page.locator("#ed-body [data-ev-add-new]")).toBeVisible();
   await expect(modulo(page)).toBeHidden();
 });

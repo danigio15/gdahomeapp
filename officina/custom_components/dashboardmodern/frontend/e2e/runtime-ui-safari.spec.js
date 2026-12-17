@@ -155,12 +155,21 @@ for (const variant of PRIMARY) {
     });
     const modal = page.locator("#editor-modal");
     await expect(modal).toBeVisible();
-    expect(await modal.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
-    await modal.evaluate((node) => {
+    /* Uno scorrimento solo. Sul telefono scorre la finestra e la scheda no;
+     * sul computer, dove il Config nuovo prende tutta la pagina, scorre la
+     * scheda e la finestra sta ferma. Mai tutti e due. */
+    const scorreLaScheda =
+      (await body.evaluate((node) => getComputedStyle(node).overflowY)) === "auto";
+    const scorre = scorreLaScheda ? body : modal;
+    const ferma = scorreLaScheda ? modal : body;
+    expect(await scorre.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+    await scorre.evaluate((node) => {
       node.scrollTop = node.scrollHeight;
     });
-    expect(await modal.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-    expect(await body.evaluate((node) => getComputedStyle(node).overflowY)).toBe("visible");
+    expect(await scorre.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    expect(await ferma.evaluate((node) => getComputedStyle(node).overflowY)).toMatch(
+      /visible|hidden/,
+    );
     await page.screenshot({
       path: `test-results/${testInfo.project.name}-${variant}-runtime-scroll.png`,
     });

@@ -37,7 +37,7 @@ async function avvia(page, testInfo) {
 }
 
 async function scriviNellUps(page) {
-  await page.locator('#editor-modal .ed-tab[data-tab="ups"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="ups"]').dispatchEvent("click");
   await expect(page.locator("#ed-body .dm-ups-ed")).toBeVisible();
   if (!(await page.locator("#ed-body input[data-dm-ups-field]").count())) {
     await page.locator("#ed-body [data-dm-ups-aggiungi]").click();
@@ -62,7 +62,7 @@ test("un'entità non salvata: cambiando scheda la plancia chiede", async ({ page
   await scriviNellUps(page);
 
   const luci = page.locator('#editor-modal .ed-tab[data-tab="luci"]');
-  await luci.click();
+  await luci.dispatchEvent("click");
   await expect(page.locator(DIALOGO)).toBeVisible();
   await expect(page.locator(`${DIALOGO} .dm-rds-scheda`)).toContainText("UPS");
   /* Il tocco è stato fermato: si è ancora nell'UPS. */
@@ -72,12 +72,12 @@ test("un'entità non salvata: cambiando scheda la plancia chiede", async ({ page
   await expect(page.locator(DIALOGO)).toHaveCount(0);
   await expect(page.locator("#editor-modal .ed-tab.active")).toHaveAttribute("data-tab", "ups");
 
-  await luci.click();
+  await luci.dispatchEvent("click");
   await page.locator(`${DIALOGO} [data-dm-rds="esci"]`).click();
   await expect(page.locator(DIALOGO)).toHaveCount(0);
   await expect(page.locator("#editor-modal .ed-tab.active")).toHaveAttribute("data-tab", "luci");
   /* Uscito senza salvare: tornando alle altre schede non chiede più. */
-  await page.locator('#editor-modal .ed-tab[data-tab="ups"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="ups"]').dispatchEvent("click");
   await expect(page.locator(DIALOGO)).toHaveCount(0);
 });
 
@@ -85,7 +85,7 @@ test("«Salva e continua» salva e porta dove si voleva", async ({ page }, testI
   await avvia(page, testInfo);
   await scriviNellUps(page);
 
-  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').dispatchEvent("click");
   await page.locator(`${DIALOGO} [data-dm-rds="salva"]`).click();
   await expect(page.locator(DIALOGO)).toHaveCount(0);
   await expect(page.locator("#editor-modal .ed-tab.active")).toHaveAttribute("data-tab", "luci");
@@ -98,7 +98,7 @@ test("dopo «Salva sezione» cambiare scheda non chiede niente", async ({ page }
   await avvia(page, testInfo);
   await scriviNellUps(page);
   await page.locator("#ed-body [data-dm-save-all]").click();
-  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').dispatchEvent("click");
   await expect(page.locator(DIALOGO)).toHaveCount(0);
   await expect(page.locator("#editor-modal .ed-tab.active")).toHaveAttribute("data-tab", "luci");
 });

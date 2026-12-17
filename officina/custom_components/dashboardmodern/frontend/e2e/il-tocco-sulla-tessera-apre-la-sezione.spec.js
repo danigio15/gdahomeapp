@@ -114,7 +114,7 @@ test("la casella sta nel Config dei widget e salva la scelta", async ({ page }, 
   await avvia(page, testInfo, null);
   await page.locator(".ha-menu-btn").click();
   await page.locator("#cd-app-menu button", { hasText: /Configurazione|Configuration/ }).click();
-  await page.locator('.ed-tab[data-tab="todo"]').click();
+  await page.locator('.ed-tab[data-tab="todo"]').dispatchEvent("click");
   const casella = page.locator('#ed-body [data-widget-diretta="temperatura"]');
   await expect(casella).toBeAttached({ timeout: 15_000 });
   /* Le tessere che vivono solo in Home non la offrono: gli allagamenti e le
