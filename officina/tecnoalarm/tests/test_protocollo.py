@@ -221,6 +221,32 @@ async def test_senza_precedenza_e_senza_comando_lo_dice_e_lo_ricorda(centrale, m
     assert centrale.stato.programmi[1] == p.DISINSERITO
 
 
+async def test_senza_precedenza_la_zona_si_esclude_lo_stesso(centrale, monkeypatch):
+    """La TP42 nega la precedenza anche prima di un'esclusione: «NAK al record 2319»."""
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    centrale.stato.nega_precedenza = True
+    async with _cliente(centrale) as cliente:
+        await cliente.escludi_zona(7, True)
+        assert 7 in centrale.stato.escluse
+        await cliente.escludi_zona(7, False)
+        assert 7 not in centrale.stato.escluse
+        assert cliente.ultimo_rifiuto is None
+
+
+async def test_esclusione_rifiutata_lo_dice_e_lo_ricorda(centrale, monkeypatch):
+    monkeypatch.setattr(p, "ATTESA_RIPROVA", 0)
+    centrale.stato.nega_precedenza = True
+    centrale.stato.vuole_precedenza = True
+    async with _cliente(centrale) as cliente:
+        with pytest.raises(p.ComandoRifiutato) as errore:
+            await cliente.escludi_zona(7, True)
+        assert cliente.ultimo_rifiuto["cosa"] == "zona"
+        assert cliente.ultimo_rifiuto["bersaglio"] == 8
+        assert cliente.ultimo_rifiuto["passi_rifiutati"] == ["precedenza", "comando", "precedenza", "comando"]
+    assert errore.value.cosa == "zona"
+    assert 7 not in centrale.stato.escluse
+
+
 def _tecnoctl():
     """tecnoctl vuole `cryptography` 47: a quella di Home Assistant si presta la CFB."""
     try:

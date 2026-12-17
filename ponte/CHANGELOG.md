@@ -16,6 +16,13 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.17
 
+- **Tecnoalarm: escludere una zona ora funziona anche con la TP42.** Prima
+  di escludere (o reincludere) una zona si chiedeva la precedenza, e se la
+  centrale la negava ci si fermava lì: la TP42 la nega sempre, e Home
+  Assistant diceva «NAK al record 2319» senza aver mandato niente. Ora,
+  come già per inserire e disinserire, l'esclusione si manda lo stesso e a
+  un rifiuto si riprova una volta; se la centrale dice di no anche allora,
+  l'errore dice quale zona e perché.
 - **Sicurezza: il nome della centrale anche con una centrale sola.** Con
   una centrale sola il nome restava quello scritto quando l'hai collegata
   (per esempio il modello) e nel Config non c'era un posto per cambiarlo.

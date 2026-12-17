@@ -203,6 +203,8 @@ class CentraleFinta:
         if record in (2320, 2321):
             if sessione != 1:
                 return r(bytes((NAK,)))
+            if s.nega_precedenza and s.vuole_precedenza:
+                return bytes((DLE, NAK))
             (s.escluse.add if record == 2320 else s.escluse.discard)(indice)
             return r(bytes((ACK,)))
         if record == 2306:

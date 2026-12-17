@@ -227,11 +227,12 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
                 },
             ) from err
         except p.ComandoRifiutato as err:
-            nome = (
-                self.anagrafica.nome_programma(err.bersaglio)
-                if err.cosa == "programma"
-                else self.anagrafica.nome_telecomando(err.bersaglio)
-            )
+            if err.cosa == "programma":
+                nome = self.anagrafica.nome_programma(err.bersaglio)
+            elif err.cosa == "zona":
+                nome = self.anagrafica.nome_zona(err.bersaglio)
+            else:
+                nome = self.anagrafica.nome_telecomando(err.bersaglio)
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="comando_rifiutato",
