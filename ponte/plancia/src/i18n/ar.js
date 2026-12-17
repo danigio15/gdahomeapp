@@ -343,6 +343,8 @@ export default Object.freeze({
     "أي الغرف تظهر في الواجهة، مع درجة الحرارة وعدد الأشياء المشغّلة: لمسة واحدة تأخذك إلى الغرفة. بقدر ما تشاء؛ وإذا لم تختر أيّاً فلا يظهر القسم إطلاقاً.",
   "Windows and shutters": "النوافذ والستائر",
   "Zones and entry points of the panel": "مناطق لوحة الإنذار ومداخلها",
+  "House alarm": "إنذار المنزل",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "الاسم الذي تعرضه صفحة الأمان فوق المناطق. اتركه فارغًا لاستخدام الجزء المشترك بين أسماء المناطق في Home Assistant.",
   "at least": "على الأقل",
   "climate first": "التكييف مسبقًا",
   "for ${giorni} days": "منذ ${giorni} يوم",

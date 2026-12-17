@@ -348,6 +348,8 @@ export default Object.freeze({
     "ホームにどの部屋を出すか。温度と、いくつがオンかを一緒に表示し、タップするとその部屋に入ります。いくつでも。ひとつも選ばなければ、このブロックは出ません。",
   "Windows and shutters": "窓とシャッター",
   "Zones and entry points of the panel": "警備パネルのゾーンと出入口",
+  "House alarm": "家の警報",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "セキュリティページでゾーンの上に表示される名前です。空のままにすると、Home Assistant のゾーン名に共通する部分が使われます。",
   "at least": "少なくとも",
   "climate first": "事前にエアコン",
   "for ${giorni} days": "${giorni} 日前から",

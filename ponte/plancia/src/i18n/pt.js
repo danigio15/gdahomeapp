@@ -346,6 +346,8 @@ export default Object.freeze({
     "Que divisões aparecem no ecrã inicial, com a temperatura e quantas coisas estão ligadas: um toque leva-o para dentro da divisão. As que quiseres; sem nenhuma assinalada não há bloco.",
   "Windows and shutters": "Janelas e estores",
   "Zones and entry points of the panel": "Zonas e acessos da central",
+  "House alarm": "Alarme da casa",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "O nome que a página Segurança mostra acima das zonas. Deixe vazio para usar a parte que os nomes das zonas têm em comum no Home Assistant.",
   "at least": "pelo menos",
   "climate first": "clima antes",
   "for ${giorni} days": "há ${giorni} dias",

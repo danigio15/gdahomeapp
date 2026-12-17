@@ -348,6 +348,8 @@ export default Object.freeze({
     "Какие комнаты видны на главной — с температурой и числом включённого: одно касание открывает комнату. Сколько угодно; если ни одной не отмечено, блока нет вовсе.",
   "Windows and shutters": "Окна и жалюзи",
   "Zones and entry points of the panel": "Зоны и входы централи",
+  "House alarm": "Домашняя сигнализация",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "Название, которое страница «Безопасность» показывает над зонами. Оставьте пустым, чтобы использовать общую часть названий зон в Home Assistant.",
   "at least": "не менее",
   "climate first": "климат заранее",
   "for ${giorni} days": "${giorni} дн.",

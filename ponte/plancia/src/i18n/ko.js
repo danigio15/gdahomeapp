@@ -348,6 +348,8 @@ export default Object.freeze({
     "홈에 어느 방을 보일지: 온도와 켜져 있는 개수를 함께 보여 주고, 한 번 누르면 그 방으로 들어갑니다. 원하는 만큼; 하나도 고르지 않으면 블록 자체가 없습니다.",
   "Windows and shutters": "창문과 셔터",
   "Zones and entry points of the panel": "패널의 구역과 출입구",
+  "House alarm": "집 경보",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "보안 페이지에서 구역 위에 표시되는 이름입니다. 비워 두면 Home Assistant에서 구역 이름이 공통으로 가진 부분을 사용합니다.",
   "at least": "최소",
   "climate first": "미리 공조",
   "for ${giorni} days": "${giorni}일째",

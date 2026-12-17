@@ -338,6 +338,8 @@ export default Object.freeze({
     "主页上显示哪些房间，带上温度和有多少东西开着；点一下就进入该房间。想放几个都行；一个都不选就没有这个板块。",
   "Windows and shutters": "门窗与卷帘",
   "Zones and entry points of the panel": "主机的分区与出入口",
+  "House alarm": "家庭警报",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "安全页面在区域上方显示的名称。留空则使用 Home Assistant 中各区域名称的共同部分。",
   "at least": "至少",
   "climate first": "提前开空调",
   "for ${giorni} days": "已 ${giorni} 天",

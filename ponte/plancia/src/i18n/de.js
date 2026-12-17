@@ -349,6 +349,8 @@ export default Object.freeze({
     "Welche Räume auf der Startseite erscheinen, mit der Temperatur und wie viele Dinge an sind: ein Tippen führt in den Raum. So viele du willst; ist keiner angehakt, gibt es den Bereich gar nicht.",
   "Windows and shutters": "Fenster und Rollläden",
   "Zones and entry points of the panel": "Zonen und Zugänge der Zentrale",
+  "House alarm": "Hausalarm",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "Der Name, den die Sicherheitsseite über den Zonen zeigt. Leer lassen, um den Teil zu verwenden, den die Zonennamen in Home Assistant gemeinsam haben.",
   "at least": "mindestens",
   "climate first": "Klima vorher an",
   "for ${giorni} days": "seit ${giorni} Tagen",

@@ -346,6 +346,8 @@ export default Object.freeze({
     "Ana ekranda hangi odalar görünsün: sıcaklıkla ve kaç şeyin açık olduğuyla birlikte; bir dokunuş seni odanın içine götürür. İstediğin kadar; hiçbiri işaretli değilse blok hiç çıkmaz.",
   "Windows and shutters": "Pencereler ve panjurlar",
   "Zones and entry points of the panel": "Panelin bölgeleri ve girişleri",
+  "House alarm": "Ev alarmı",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "Güvenlik sayfasının bölgelerin üzerinde gösterdiği ad. Home Assistant'taki bölge adlarının ortak kısmını kullanmak için boş bırakın.",
   "at least": "en az",
   "climate first": "klima önceden",
   "for ${giorni} days": "${giorni} gündür",

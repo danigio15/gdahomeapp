@@ -353,6 +353,8 @@ export default Object.freeze({
     "Quelles pièces apparaissent sur l’accueil, avec la température et le nombre de choses allumées : une touche vous emmène dans la pièce. Autant que vous voulez ; sans aucune cochée, le bloc n’existe pas.",
   "Windows and shutters": "Fenêtres et volets",
   "Zones and entry points of the panel": "Zones et accès de la centrale",
+  "House alarm": "Alarme de la maison",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "Le nom que la page Sécurité affiche au-dessus des zones. Laissez-le vide pour utiliser la partie que les noms des zones ont en commun dans Home Assistant.",
   "at least": "au moins",
   "climate first": "clim avant",
   "for ${giorni} days": "depuis ${giorni} jours",

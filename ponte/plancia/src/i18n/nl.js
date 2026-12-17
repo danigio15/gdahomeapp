@@ -347,6 +347,8 @@ export default Object.freeze({
     "Welke kamers op Home verschijnen, met de temperatuur en hoeveel dingen aan staan: één tik brengt je in de kamer. Zoveel als je wilt; niets aangevinkt betekent geen blok.",
   "Windows and shutters": "Ramen en rolluiken",
   "Zones and entry points of the panel": "Zones en toegangen van de centrale",
+  "House alarm": "Huisalarm",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "De naam die de pagina Beveiliging boven de zones toont. Laat leeg om het deel te gebruiken dat de zonenamen in Home Assistant gemeen hebben.",
   "at least": "minstens",
   "climate first": "klimaat vooraf",
   "for ${giorni} days": "al ${giorni} dagen",

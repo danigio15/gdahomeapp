@@ -346,6 +346,8 @@ export default Object.freeze({
     "होम पर कौन-से कमरे दिखें, तापमान और कितनी चीज़ें चालू हैं के साथ: एक टैप आपको कमरे में ले जाता है। जितने चाहें उतने; कोई नहीं चुनने पर ब्लॉक नहीं आता।",
   "Windows and shutters": "खिड़कियाँ और शटर",
   "Zones and entry points of the panel": "पैनल के ज़ोन और प्रवेश बिंदु",
+  "House alarm": "घर का अलार्म",
+  "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.": "वह नाम जो सुरक्षा पेज ज़ोन के ऊपर दिखाता है। Home Assistant में ज़ोन के नामों का साझा हिस्सा इस्तेमाल करने के लिए इसे खाली छोड़ें।",
   "at least": "कम से कम",
   "climate first": "पहले क्लाइमेट",
   "for ${giorni} days": "${giorni} दिन से",
