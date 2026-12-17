@@ -113,6 +113,7 @@ import { installAlberatura } from "./alberatura-del-config-section.js";
 import { installRicordatiDiSalvare } from "./ricordati-di-salvare-section.js";
 import { installIlDitoScorreOTocca } from "./il-dito-scorre-o-tocca-section.js";
 import { installElencoDelleSezioni } from "./lelenco-delle-sezioni-section.js";
+import { installConfigNuovo } from "./config-nuovo-section.js";
 import { installModoChiosco } from "./modo-chiosco-section.js";
 import { installPlanciaAMuro } from "./plancia-a-muro-section.js";
 import { installPlanciaAMuroEditor } from "./plancia-a-muro-editor-section.js";
@@ -1106,6 +1107,10 @@ export function installSectionRuntime() {
     /* L'elenco unico delle sezioni, in ⚙️ Impostazioni: cosa c'e' e se si
      * vede, senza aprire ventiquattro schede per scoprirlo. */
     senzaCadere(installElencoDelleSezioni);
+    /* Il Config nuovo — pagina iniziale, aree, sezioni fatte tutte allo
+     * stesso modo — dietro un interruttore spento di serie. Dopo
+     * l'alberatura: le sue linguette sono la strada per cambiare scheda. */
+    senzaCadere(installConfigNuovo);
     /* E l'interruttore del modo chiosco, nella stessa scheda (#480): c'era gia'
      * ma si accendeva solo tenendo premuto l'hamburger o scrivendo ?kiosk=1
      * nell'indirizzo, cioe' per chi lo cercava non c'era. */

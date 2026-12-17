@@ -16,6 +16,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.17
 
+- **Config nuovo, da provare (spento di serie).** In Impostazioni ›
+  Generali c'è «🧭 Config nuovo»: acceso, il Config si apre su una pagina
+  con tutte le sezioni divise in otto aree, e ogni sezione è fatta allo
+  stesso modo — in cima a cosa serve e se si vede nella plancia, poi i
+  campi, in fondo «Salva». Vale solo sull'apparecchio dove lo accendi, e
+  «Torna al Config di prima» lo spegne.
 - **Salute: niente misure da chi rivede l'app.** Chi prova l'app per Apple
   o Google entra col codice della casa di prova, e il suo telefono mandava
   la sua Salute come quello di uno di casa: nella pagina Salute compariva

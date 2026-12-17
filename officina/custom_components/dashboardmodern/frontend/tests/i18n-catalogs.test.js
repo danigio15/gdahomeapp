@@ -131,6 +131,7 @@ test("no translation is left as its English source", async () => {
 
 /* Strings that legitimately read the same in every language we ship. */
 const SHARED_ACROSS_LANGUAGES = new Set([
+  "Alexa",
   ".",
   /* «Wallbox» si dice cosi' in tedesco, spagnolo, polacco, portoghese. */
   "Wallbox",
@@ -258,6 +259,7 @@ const SHARED_ACROSS_LANGUAGES = new Set([
  */
 const LOCALE_IDENTITIES = {
   es: new Set([
+    "General",
     /* Lo sport: parole che in questa lingua si scrivono come in inglese
      * («d» per i giorni, «Pts» per i punti in classifica). */
     "Pts",
@@ -293,6 +295,7 @@ const LOCALE_IDENTITIES = {
     "Animal",
   ]),
   fr: new Set([
+    "Sections",
     /* La zona della centrale Tecnoalarm: «Zone» e' la stessa parola. */
     "Zone",
     /* Strava: le calorie di un'attivita', in francese si scrive uguale. */

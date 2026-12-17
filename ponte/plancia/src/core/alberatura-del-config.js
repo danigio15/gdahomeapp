@@ -302,8 +302,8 @@ export const VISTE = Object.freeze({
 });
 
 /* Quello che si vede sotto ogni voce: il nome della scheda in cima e il
- * «Salva» in fondo. */
-export const PEZZI_DI_TUTTE_LE_VOCI = ".dm-alberatura-titolo,.dm-save-footer";
+ * «Salva» in fondo — e, col Config nuovo acceso, la sua testata. */
+export const PEZZI_DI_TUTTE_LE_VOCI = ".dm-alberatura-titolo,.dm-save-footer,.dm-cn-testa";
 
 /** Le voci in piu' di una scheda, o nessuna. */
 export function visteDellaScheda(id) {

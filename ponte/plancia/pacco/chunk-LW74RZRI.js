@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-G5HAFJOQ.js";
+} from "./chunk-RWGKHGQF.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -7686,7 +7686,7 @@ var VISTE = Object.freeze({
     ])
   })
 });
-var PEZZI_DI_TUTTE_LE_VOCI = ".dm-alberatura-titolo,.dm-save-footer";
+var PEZZI_DI_TUTTE_LE_VOCI = ".dm-alberatura-titolo,.dm-save-footer,.dm-cn-testa";
 function visteDellaScheda(id) {
   return VISTE[pulito2(id)]?.altre || [];
 }
@@ -9156,6 +9156,7 @@ export {
   visteDellaScheda,
   vistaDellaScheda,
   chiaveDellaVoce,
+  schedaDellaVoce,
   vistaDelPezzo,
   famigliaDellaScheda,
   nomeDellaFamigliaCon,
