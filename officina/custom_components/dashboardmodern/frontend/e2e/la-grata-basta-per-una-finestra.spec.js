@@ -50,7 +50,7 @@ test("con la sola grata la finestra si aggiunge, senza il rifiuto della cover", 
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
   await expect(page.locator("#ed-tp-inferriata")).toHaveCount(1, { timeout: 15_000 });
 
   /* Le caselle delle entita' hanno il loro selettore addosso: si scrive dentro

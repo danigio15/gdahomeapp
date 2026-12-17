@@ -69,7 +69,7 @@ async function apriLaScheda(page) {
   });
   /* La linguetta si preme: e' il click che accende `.ed-tab.active`, e il
    * modulo guarda quella per sapere se la scheda e' la sua. */
-  await page.locator('.ed-tab[data-tab="people"]').first().click();
+  await page.locator('.ed-tab[data-tab="people"]').first().dispatchEvent("click");
   await expect(page.locator("#ed-body .dm-people-row").first()).toBeVisible({ timeout: 15_000 });
 }
 

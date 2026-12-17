@@ -42,7 +42,7 @@ test("una casella appena scritta sopravvive a un gesto dell'aria", async ({ page
     if (!document.getElementById("editor-modal")?.classList.contains("show"))
       globalThis.apriConfigEntita?.();
   });
-  await page.locator('.ed-tab[data-tab="allerte"]').first().click();
+  await page.locator('.ed-tab[data-tab="allerte"]').first().dispatchEvent("click");
 
   /* Le caselle delle entità si scrivono a mano dalla matita, come fa una
    * persona: il campo grezzo sta dietro di lei. */

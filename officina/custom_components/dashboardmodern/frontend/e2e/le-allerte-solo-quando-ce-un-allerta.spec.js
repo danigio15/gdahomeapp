@@ -57,7 +57,7 @@ const metti = (page, avviso) =>
 async function apriLeTessere(page) {
   await page.locator(".ha-menu-btn").click();
   await page.locator("#cd-app-menu button", { hasText: /Configurazione|Configuration/ }).click();
-  await page.locator('.ed-tab[data-tab="todo"]').click();
+  await page.locator('.ed-tab[data-tab="todo"]').dispatchEvent("click");
 }
 
 const foto = async (page, testInfo, nome) => {

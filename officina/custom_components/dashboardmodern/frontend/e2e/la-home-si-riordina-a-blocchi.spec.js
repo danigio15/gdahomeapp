@@ -151,13 +151,13 @@ test("le azioni rapide si portano in cima alla Home, e ci restano", async ({ pag
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   const riga = page.locator('#ed-body [data-dm-home-blocchi] [data-blocco="azioni"]');
   await expect(riga).toBeVisible({ timeout: 15_000 });
   /* E nella scheda dei Widget non c'e' piu': spostare vuol dire togliere di la'. */
-  await page.locator('.ed-tab[data-tab="todo"]').first().click();
+  await page.locator('.ed-tab[data-tab="todo"]').first().dispatchEvent("click");
   await expect(page.locator('#ed-body [data-blocco="azioni"]')).toHaveCount(0);
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   await expect(riga).toBeVisible({ timeout: 15_000 });
   /* Una freccia per ogni posto che lo separa dalla cima: quanti siano lo dice
    * il modello, non un numero battuto qui. */

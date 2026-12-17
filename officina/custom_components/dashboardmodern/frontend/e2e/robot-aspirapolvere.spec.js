@@ -222,7 +222,7 @@ test.describe("robot aspirapolvere", () => {
     await page.evaluate(() => {
       window.apriConfigEntita();
     });
-    await page.locator('.ed-tab[data-tab="robot"]').click();
+    await page.locator('.ed-tab[data-tab="robot"]').dispatchEvent("click");
     await page.locator("#ed-body [data-robot-add]").click();
     await expect(page.locator("[data-robot-index]")).toHaveCount(1);
     await page.evaluate(() => {

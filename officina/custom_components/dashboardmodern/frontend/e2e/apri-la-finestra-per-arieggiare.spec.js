@@ -211,7 +211,7 @@ test("ogni finestra ha la sua soglia, scritta nella riga e riletta dalla modale"
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
 
   /* Nella creazione della singola finestra c'e' la casella, sotto quella
    * della chiusura. */
@@ -248,7 +248,7 @@ test("ogni finestra ha la sua soglia, scritta nella riga e riletta dalla modale"
   await expect(misura).toContainText("80%");
 
   /* E riaprendo la matita, la soglia scritta si rilegge. */
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
   await matita.first().click();
   await expect(modale.locator("input[name=umidita]")).toHaveValue("80");
   await expect(modale.locator("select[name=room]")).toHaveValue("room-bagno");
@@ -262,7 +262,7 @@ test("la soglia si trova nella scheda Finestre, e dice cosa manca", async ({ pag
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
 
   const soglia = page.locator("#ed-body #ed-umidita-soglia");
   await expect(soglia).toHaveCount(1, { timeout: 15_000 });
@@ -286,7 +286,7 @@ test("la soglia si trova nella scheda Finestre, e dice cosa manca", async ({ pag
   expect(temperatura).not.toBe("");
   await expect(page.locator("#editor-modal #ed-umidita-soglia")).toHaveCount(0);
 
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
 
   /* Qui c'e' tutto — igrometro in stanza, finestra nella stanza — e la riga
    * lo dice invece di lasciare uno in dubbio. Il fuori non e' fra le cose che
@@ -298,7 +298,7 @@ test("la soglia si trova nella scheda Finestre, e dice cosa manca", async ({ pag
       if (registro["sensor.meteo_umidita"]) registro["sensor.meteo_umidita"].state = "unavailable";
     window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
   });
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
   await expect(nota).toHaveAttribute("data-dm-umidita-manca", "pronto", { timeout: 15_000 });
   await expect(nota).not.toContainText(/Stazione meteo|Weather station/i);
 
@@ -309,7 +309,7 @@ test("la soglia si trova nella scheda Finestre, e dice cosa manca", async ({ pag
     for (const stanza of stanze) delete stanza.hum;
     localStorage.setItem("cd_stanze", JSON.stringify(stanze));
   });
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
   await expect(nota).toHaveAttribute("data-dm-umidita-manca", "manca", { timeout: 15_000 });
   await expect(nota).toContainText(/Temperature/i);
 });
@@ -327,7 +327,7 @@ test("la finestra dice quale igrometro si porta dalla stanza", async ({ page }, 
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="tapp"]').first().click();
+  await page.locator('.ed-tab[data-tab="tapp"]').first().dispatchEvent("click");
 
   const tendina = page.locator("#ed-body #ed-tp-room");
   await expect(tendina).toHaveCount(1, { timeout: 15_000 });

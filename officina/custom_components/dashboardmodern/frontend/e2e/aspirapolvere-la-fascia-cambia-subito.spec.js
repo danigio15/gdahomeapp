@@ -35,7 +35,7 @@ test("la fascia diventa grigia appena la si tocca", async ({ page }, testInfo) =
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, seme);
 
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="robot"]').click();
+  await page.locator('.ed-tab[data-tab="robot"]').dispatchEvent("click");
 
   const fascia = page.locator('#ed-body [data-key="robot"]').first();
   await expect(fascia).toHaveCount(1);

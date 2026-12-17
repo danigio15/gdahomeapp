@@ -243,7 +243,7 @@ test("nella scheda della Sicurezza non c'è più l'interruttore «Nel widget»",
 }, testInfo) => {
   await avvia(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="sez4"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez4"]').first().dispatchEvent("click");
   await expect(page.locator("#dm-antifurto-scattato")).toHaveCount(1, { timeout: 20_000 });
   await page.waitForTimeout(2500);
   await expect(

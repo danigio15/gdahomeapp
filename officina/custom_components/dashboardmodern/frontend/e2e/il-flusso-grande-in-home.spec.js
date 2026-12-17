@@ -80,7 +80,7 @@ test("si accende dal Config, va in primo piano e dice dove va l'energia", async 
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   const casella = page.locator("#ed-body [data-dm-flusso-home-acceso]");
   await expect(casella).toHaveCount(1, { timeout: 15_000 });
   await page.locator("#ed-body .dm-blocco-flusso .dm-blocco-switch").click();

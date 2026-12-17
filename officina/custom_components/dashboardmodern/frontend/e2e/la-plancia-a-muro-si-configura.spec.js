@@ -8,7 +8,7 @@ import { MURO_DI_PROVA, apriLaCasaAMuro } from "./helpers/casa-a-muro.js";
 
 async function apriLaScheda(page) {
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="muro"]').click();
+  await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
   await expect(page.locator("#ed-body .mu-ed")).toBeVisible();
 }
 

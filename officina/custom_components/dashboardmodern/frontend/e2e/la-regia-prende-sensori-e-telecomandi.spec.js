@@ -160,7 +160,7 @@ test.describe("la regia prende i sensori e i telecomandi", () => {
   }, testInfo) => {
     await apriLaCasaAMuro(page, testInfo, { muro: MIXER, stati: STATI });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     const campo = (via) => body.locator(`[data-mu-ed-campo="${via}"]`);
     const canale = "pagine.0.mixer.gruppi.0.canali";

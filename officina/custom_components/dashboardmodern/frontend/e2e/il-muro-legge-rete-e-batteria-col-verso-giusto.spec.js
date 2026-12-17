@@ -86,7 +86,7 @@ test("rete in due sensori e batteria girata: cede e carica, non preleva", async 
   /* Nel config: «Due sensori» acceso, l'interruttore della batteria girato. */
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="muro"]').click();
+  await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
   const body = page.locator("#ed-body");
   await expect(body.locator('[data-mu-ed-campo="pagine.0.energia.prelievo"]')).toHaveCount(1);
   await expect(body.locator('[data-mu-ed-campo="pagine.0.energia.rete"]')).toHaveCount(0);

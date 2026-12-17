@@ -14,6 +14,19 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.18
+
+- **Il Config nuovo è il Config.** Parte da solo, senza interruttore: chi
+  apre il Config trova la pagina con le sezioni divise in aree, e il
+  Config di prima non c'è più (via anche «🧭 Config nuovo» da Impostazioni
+  e «Torna al Config di prima»). I campi, i salvataggi e le schede sono gli
+  stessi: una prova passa tutte le schede, scrive, salva e rilegge.
+- **Sul computer prende tutta la pagina.** Niente più carta stretta in
+  mezzo allo schermo che scorre tutta insieme, con la ricerca che ci passa
+  sopra: in alto il nome e la ricerca restano fermi, sotto la colonna delle
+  sezioni e la sezione scorrono ognuna per conto suo, e «Salva sezione»
+  resta sempre in fondo. Sul telefono non cambia niente.
+
 ## 2.0.17
 
 - **Config nuovo, da provare (spento di serie).** In Impostazioni ›

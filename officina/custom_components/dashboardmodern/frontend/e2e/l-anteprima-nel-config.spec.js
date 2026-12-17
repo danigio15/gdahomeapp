@@ -427,7 +427,7 @@ test.describe("sul computer", () => {
       chiesto += 1;
       d.dismiss();
     });
-    await page.locator('.ed-tab[data-tab="sez1"]').first().click();
+    await page.locator('.ed-tab[data-tab="sez1"]').first().dispatchEvent("click");
     expect(chiesto).toBe(1);
     await expect(page.locator('[data-dm-anteprima-pannello="security"]')).toBeVisible();
 
@@ -435,7 +435,7 @@ test.describe("sul computer", () => {
       chiesto += 1;
       d.accept();
     });
-    await page.locator('.ed-tab[data-tab="sez1"]').first().click();
+    await page.locator('.ed-tab[data-tab="sez1"]').first().dispatchEvent("click");
     expect(chiesto).toBe(2);
     await expect(page.locator('[data-dm-anteprima-pannello="energy"]')).toBeVisible();
     expect(await scritta(page, "cd_disposizione")).toEqual({});

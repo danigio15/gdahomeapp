@@ -149,7 +149,7 @@ test.describe("il campanello si sceglie nel config", () => {
       document.documentElement.dataset.theme = "dark";
       window.apriConfigEntita();
     });
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await expect(body.locator(".mu-ed")).toBeVisible();
     await body.locator('[data-mu-ed-apri="2"]').click();
@@ -194,7 +194,7 @@ test.describe("il campanello si sceglie nel config", () => {
       stati: STATI_DEL_CONFIG,
     });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await body.locator('[data-mu-ed-apri="2"]').click();
     await expect(body.locator("[data-mu-ed-campanello-avviso]")).toContainText(

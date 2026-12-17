@@ -62,7 +62,7 @@ async function avvia(page, testInfo) {
    * della scheda quando la scheda cambia, e il corpo cambia sotto le dita di
    * chi tocca. Chiamando `editorSwitch` a mano si prova una plancia che
    * nessuno usa. */
-  await page.locator('.ed-tab[data-tab="sez4"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez4"]').first().dispatchEvent("click");
 }
 
 test("il «＋» si può premere più di una volta", async ({ page }, testInfo) => {

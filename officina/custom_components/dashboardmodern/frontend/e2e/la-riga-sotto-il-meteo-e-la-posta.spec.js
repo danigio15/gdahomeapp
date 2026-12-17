@@ -191,7 +191,7 @@ test("la posta arriva mentre non si guarda, e resta finche' non la si tocca", as
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   await expect(page.locator("#ed-body [data-dm-casa-posta]")).toHaveCount(1, { timeout: 15_000 });
   /* La casella dell'entita' sta dietro la matita, come in tutta la
    * configurazione: si fa il gesto che farebbe una persona. */
@@ -276,7 +276,7 @@ test("una voce spenta nella scheda Home sparisce dalla riga", async ({ page }, t
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   const casella = page.locator('#ed-body [data-dm-casa-voce="luci"]');
   await expect(casella).toBeVisible({ timeout: 15_000 });
   await casella.uncheck();
@@ -318,7 +318,7 @@ test("una mia entità si aggiunge dalla scheda e compare solo quando dico io", a
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   const piu = page.locator("#ed-body [data-dm-casa-mia-piu]");
   await expect(piu).toBeVisible({ timeout: 15_000 });
   await piu.click();

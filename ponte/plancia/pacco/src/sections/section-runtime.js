@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-HI3FP3VT.js";
+} from "../../chunk-QP7EKSWF.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-Y7KODAY5.js";
+} from "../../chunk-4AYKXVX4.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-3WJTM6RA.js";
+} from "../../chunk-L2DMQDLF.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-ZN2GSFYS.js";
+} from "../../chunk-V5Z4RZEA.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,10 +815,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-FOOZPX6C.js";
+} from "../../chunk-C6YQAOEF.js";
 import {
   pivotKey
-} from "../../chunk-TDQD2RIZ.js";
+} from "../../chunk-5IFQDYZR.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -98335,7 +98335,6 @@ senzaCadere(installElencoDelleSezioni);
 
 // src/core/config-nuovo.js
 var pulito54 = (valore3) => String(valore3 ?? "").trim();
-var CHIAVE_CONFIG_NUOVO = "dm_config_nuovo";
 var AREE = Object.freeze([
   Object.freeze({ chiave: "plancia", glifo: "🏠" }),
   Object.freeze({ chiave: "energia", glifo: "⚡" }),
@@ -98464,7 +98463,9 @@ var state121 = root[KEY123] ||= {
   installed: false,
   inizio: false,
   aprendo: false,
+  dentro: false,
   chiesta: "",
+  chiestaDopo: "",
   parte: { scheda: "", chiave: "" },
   modificato: false
 };
@@ -98472,21 +98473,6 @@ var INIZIO = "dm-cn-inizio";
 var BINARIO = "dm-cn-binario";
 var TESTA = "dm-cn-testa";
 var FUORI2 = "data-dm-cn-fuori";
-var ORDINE_INTERRUTTORE = 19;
-function configNuovoAcceso() {
-  try {
-    return root.localStorage?.getItem(CHIAVE_CONFIG_NUOVO) === "1";
-  } catch (_error) {
-    return false;
-  }
-}
-function scriviInterruttore(acceso5) {
-  try {
-    if (acceso5) root.localStorage?.setItem(CHIAVE_CONFIG_NUOVO, "1");
-    else root.localStorage?.removeItem(CHIAVE_CONFIG_NUOVO);
-  } catch (_error) {
-  }
-}
 function testiDellArea(chiave2) {
   switch (chiave2) {
     case "plancia":
@@ -98703,14 +98689,13 @@ function inizioMarkup() {
           <h3><span class="dm-cn-area-glifo" aria-hidden="true">${esc(area2.glifo)}</span><span><b>${esc(nome)}</b><small>${esc(scopo)}</small></span></h3>
           <div class="dm-cn-griglia">${area2.voci.map(cartaMarkup).join("")}</div>
         </section>`;
-  }).join("")}
-    <div class="dm-cn-inizio-piede"><button type="button" class="dm-cn-link" data-dm-cn-spegni>${esc(t("Torna al Config di prima", "Back to the previous Config"))}</button></div>`;
+  }).join("")}`;
 }
 function ensureInizio() {
   const shell = guscio2();
   if (!shell) return;
   let pagina3 = doc.getElementById(INIZIO);
-  if (!state121.inizio || !configNuovoAcceso()) {
+  if (!state121.inizio) {
     pagina3?.remove();
     return;
   }
@@ -98756,10 +98741,6 @@ function ensureBinario() {
   const shell = guscio2();
   if (!shell) return;
   let binario2 = doc.getElementById(BINARIO);
-  if (!configNuovoAcceso()) {
-    binario2?.remove();
-    return;
-  }
   if (!binario2) {
     binario2 = doc.createElement("nav");
     binario2.id = BINARIO;
@@ -98817,7 +98798,7 @@ function ensureTesta() {
   const body = corpo2();
   if (!body) return;
   let testa = body.querySelector(`:scope > .${TESTA}`);
-  if (!configNuovoAcceso() || state121.inizio) {
+  if (state121.inizio) {
     testa?.remove();
     return;
   }
@@ -98853,7 +98834,7 @@ function applicaLeParti() {
   const body = corpo2();
   if (!body) return;
   const id = schedaAccesa();
-  const acceso5 = configNuovoAcceso() && !state121.inizio && partiDellaScheda(id).length > 0;
+  const acceso5 = !state121.inizio && partiDellaScheda(id).length > 0;
   const blocchi = [...body.children].filter((blocco3) => !blocco3.matches(DI_TUTTE));
   if (!acceso5) {
     for (const blocco3 of body.querySelectorAll(`:scope > [${FUORI2}]`)) blocco3.removeAttribute(FUORI2);
@@ -98877,10 +98858,6 @@ function ensureSalva() {
   const piede = corpo2()?.querySelector?.(":scope > [data-dm-save-footer]");
   if (!piede) return;
   let stato = piede.querySelector(".dm-cn-salva-stato");
-  if (!configNuovoAcceso()) {
-    stato?.remove();
-    return;
-  }
   if (!stato) {
     stato = doc.createElement("span");
     stato.className = "dm-cn-salva-stato";
@@ -98900,11 +98877,6 @@ var NOMINABILI = '#ed-body div[style*="display:flex"] > :is(input[title]:not([ty
 function ensureNomi() {
   const body = corpo2();
   if (!body) return;
-  if (!configNuovoAcceso()) {
-    for (const nome of body.querySelectorAll(".dm-cn-nome")) nome.remove();
-    for (const riga3 of body.querySelectorAll("[data-dm-cn-nomi]")) riga3.removeAttribute("data-dm-cn-nomi");
-    return;
-  }
   const extra = NOMI_SENZA_TITOLO();
   const righe5 = /* @__PURE__ */ new Set();
   for (const campo7 of doc.querySelectorAll(NOMINABILI)) if (body.contains(campo7)) righe5.add(campo7.parentElement);
@@ -98934,41 +98906,9 @@ function ensureNomi() {
     if (riga3.getAttribute("data-dm-cn-nomi") !== colonne2) riga3.setAttribute("data-dm-cn-nomi", colonne2);
   }
 }
-function ensureInterruttore() {
-  const body = corpo2();
-  if (!body || schedaAccesa() !== "visib") return;
-  let riga3 = body.querySelector(":scope > .dm-cn-scelta");
-  const acceso5 = configNuovoAcceso();
-  const markup7 = `<span class="ed-slot-lbl">🧭 ${esc(t("Config nuovo", "New Config"))}</span>
-    <label class="dm-cn-scelta-riga"><small>${esc(t("Il Config diviso in aree, con una pagina iniziale e le sezioni fatte tutte allo stesso modo. Vale solo su questo apparecchio.", "The Config split into areas, with a start page and every section laid out the same way. Only on this device."))}</small>
-    <button type="button" class="dm-cn-interruttore" role="switch" aria-checked="${acceso5}" data-dm-cn-scelta><i aria-hidden="true"></i></button></label>`;
-  if (!riga3) {
-    riga3 = doc.createElement("div");
-    riga3.className = "ed-slot dm-cn-scelta";
-    inserisciInOrdine(body, riga3, ORDINE_INTERRUTTORE, () => body.querySelector('[onclick*="edSaveGeneral"]'));
-  }
-  if (riga3.dataset.dmCnFirma !== markup7) {
-    riga3.innerHTML = markup7;
-    riga3.dataset.dmCnFirma = markup7;
-  }
-}
 function ensureConfigNuovo() {
   const finestra3 = modale();
   if (!finestra3) return false;
-  ensureInterruttore();
-  if (!configNuovoAcceso()) {
-    if (finestra3.hasAttribute("data-dm-cn")) {
-      finestra3.removeAttribute("data-dm-cn");
-      finestra3.removeAttribute("data-dm-cn-scheda");
-    }
-    ensureInizio();
-    ensureBinario();
-    ensureTesta();
-    applicaLeParti();
-    ensureSalva();
-    ensureNomi();
-    return false;
-  }
   const modo = state121.inizio ? "inizio" : "scheda";
   if (finestra3.getAttribute("data-dm-cn") !== modo) finestra3.setAttribute("data-dm-cn", modo);
   const scheda9 = schedaAccesa();
@@ -98992,10 +98932,10 @@ function giro() {
     }, attesa);
 }
 function inCima() {
-  const carta = modale()?.querySelector?.(".modal-card");
-  if (carta) carta.scrollTop = 0;
   const finestra3 = modale();
-  if (finestra3) finestra3.scrollTop = 0;
+  if (!finestra3) return;
+  finestra3.scrollTop = 0;
+  for (const nodo4 of finestra3.querySelectorAll(`.modal-card,#ed-body,#${INIZIO}`)) nodo4.scrollTop = 0;
 }
 function apri4(id) {
   const linguetta3 = linguettaDi(id);
@@ -99017,17 +98957,6 @@ function apriLaVoce2(chiave2) {
 function onClick30(evento) {
   const bersaglio = evento.target;
   if (!bersaglio?.closest?.("#editor-modal")) return;
-  const scelta4 = bersaglio.closest("[data-dm-cn-scelta]");
-  if (scelta4) {
-    evento.preventDefault();
-    const acceso5 = !configNuovoAcceso();
-    scriviInterruttore(acceso5);
-    state121.inizio = acceso5;
-    ensureConfigNuovo();
-    inCima();
-    return;
-  }
-  if (!configNuovoAcceso()) return;
   const voce3 = bersaglio.closest("[data-dm-cn-voce]");
   if (voce3) {
     evento.preventDefault();
@@ -99075,20 +99004,12 @@ function onClick30(evento) {
     root.setTimeout?.(() => corpo2()?.querySelector?.(":scope > .dm-ant")?.scrollIntoView?.({ block: "start" }), 60);
     return;
   }
-  if (bersaglio.closest("[data-dm-cn-spegni]")) {
-    evento.preventDefault();
-    scriviInterruttore(false);
-    state121.inizio = false;
-    ensureConfigNuovo();
-    return;
-  }
   if (bersaglio.closest("[data-dm-save-all]")) {
     state121.modificato = false;
     root.setTimeout?.(ensureSalva, 0);
   }
 }
 function onModifica(evento) {
-  if (!configNuovoAcceso()) return;
   const campo7 = evento.target;
   if (!campo7?.closest?.("#ed-body") || campo7.closest(`.${TESTA}`)) return;
   if (!campo7.matches?.("input,select,textarea")) return;
@@ -99105,21 +99026,22 @@ function avvolgiLApertura2() {
   if (typeof originale !== "function" || originale.__dmConfigNuovoApre) return false;
   function avvolta(...argomenti) {
     state121.aprendo = true;
+    state121.dentro = true;
     state121.chiesta = "";
+    state121.chiestaDopo = "";
     let esito2;
     try {
       esito2 = originale.apply(this, argomenti);
     } finally {
-      if (configNuovoAcceso()) {
-        state121.inizio = true;
-        state121.modificato = false;
-        root.setTimeout?.(() => {
-          state121.aprendo = false;
-          const chiesta = clean(state121.chiesta);
-          if (chiesta && chiesta !== primaDellaPlancia()) state121.inizio = false;
-          ensureConfigNuovo();
-        }, 0);
-      } else state121.aprendo = false;
+      state121.dentro = false;
+      state121.inizio = true;
+      state121.modificato = false;
+      root.setTimeout?.(() => {
+        state121.aprendo = false;
+        const chiesta = clean(state121.chiesta);
+        if (clean(state121.chiestaDopo) || chiesta && chiesta !== primaDellaPlancia()) state121.inizio = false;
+        ensureConfigNuovo();
+      }, 0);
       try {
         ensureConfigNuovo();
       } catch (_error) {
@@ -99139,7 +99061,8 @@ function avvolgiIlCambioDiScheda() {
   if (typeof originale !== "function" || originale.__dmConfigNuovoCambia) return false;
   function avvolta(...argomenti) {
     const verso2 = clean(argomenti[0]);
-    if (state121.aprendo) state121.chiesta = verso2;
+    if (state121.aprendo && state121.dentro) state121.chiesta = verso2;
+    else if (state121.aprendo) state121.chiestaDopo = verso2;
     else if (state121.inizio && verso2 && verso2 !== schedaAccesa()) state121.inizio = false;
     if (verso2 && verso2 !== schedaAccesa()) state121.modificato = false;
     return originale.apply(this, argomenti);
@@ -99160,7 +99083,26 @@ function installStili2() {
        posto c'e' la colonna delle sezioni. */
     ${M} .ed-shell>.ed-tabs,${M} .ed-shell>#dm-alberatura-famiglie{display:none!important}
     ${M} #ed-body>.dm-alberatura-titolo{display:none!important}
-    ${M} .ed-shell{width:min(100%,1180px)!important}
+
+    /* ── su uno schermo largo, tutta la pagina ──
+       La finestra non e' piu' una carta larga al massimo 1180 pixel che
+       scorre tutta insieme, con la ricerca appiccicata sopra: prende il vetro
+       intero. In alto il nome e la ricerca stanno fermi; sotto, la colonna
+       delle sezioni e la sezione scorrono ognuna per conto suo, e «Salva»
+       resta in fondo alla sezione. Sotto l'eventuale fascia dell'app
+       (--dm-cima-libera), e accanto alla guida quando e' aperta. */
+    @media (min-width: 761px){
+      html body #editor-modal.modal-wrapper[data-dm-cn]{padding:var(--dm-cima-libera,0px) 0 0!important;overflow:hidden!important;
+        align-items:stretch!important;justify-content:flex-start!important}
+      ${M} .ed-shell{box-sizing:border-box!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;
+        height:calc(100dvh - var(--dm-cima-libera,0px))!important;max-height:none!important;margin:0!important;border-radius:0!important;
+        overflow:hidden!important;grid-template-rows:auto auto auto minmax(0,1fr)!important;grid-template-columns:auto minmax(0,1fr)!important}
+      ${M} .ed-shell>.dm-cerca-config{position:relative!important;top:auto!important;margin-left:0!important;margin-right:0!important}
+      ${M} .ed-shell>.${BINARIO}{position:relative!important;top:auto!important;align-self:stretch!important;height:auto!important;max-height:none!important;min-height:0!important;overscroll-behavior:contain}
+      ${M} .ed-shell>.ed-body,${M} .ed-shell>.${INIZIO}{align-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain}
+      ${M} .ed-shell>.${INIZIO}{padding-left:max(26px,calc((100% - 1500px) / 2))!important;padding-right:max(26px,calc((100% - 1500px) / 2))!important}
+      ${M} .ed-shell>.ed-body{padding-left:clamp(24px,3vw,48px)!important;padding-right:clamp(24px,3vw,48px)!important;padding-bottom:0!important}
+    }
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.${BINARIO}{grid-area:4 / 1 / 5 / 2}
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.ed-body{grid-area:4 / 2 / 5 / 3}
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.${INIZIO}{grid-area:4 / 1 / 5 / 3}
@@ -99218,8 +99160,6 @@ function installStili2() {
       background:#f1f5f9;color:#64748b}
     .dm-cn-stato[data-stato="vede"]{background:#dcfce7;color:#166534}
     .dm-cn-stato[data-stato="vuota"]{background:#fef3c7;color:#92400e}
-    .dm-cn-inizio-piede{margin-top:30px;text-align:center}
-    .dm-cn-link{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--text-dim,#64748b);text-decoration:underline}
 
     /* ── la testata della sezione ── */
     ${M} #ed-body{padding-top:22px!important}
@@ -99490,8 +99430,6 @@ function installStili2() {
     ${M}[data-dm-cn="scheda"] .dm-guida-riga [data-apri="percorso"]{display:none!important}
 
     /* ── l'interruttore dentro Impostazioni ── */
-    .dm-cn-scelta-riga{display:flex;align-items:center;gap:14px}
-    .dm-cn-scelta-riga small{flex:1 1 auto}
 
     /* ── telefono ── */
     @media (max-width: 760px){

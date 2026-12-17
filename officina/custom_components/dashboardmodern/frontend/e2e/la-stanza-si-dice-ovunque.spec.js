@@ -55,7 +55,7 @@ test.describe("la stanza, ovunque", () => {
   test("una casella del solare termico puo' dire in che stanza sta", async ({ page }, testInfo) => {
     await boot(page, testInfo);
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="sez3"]').click();
+    await page.locator('.ed-tab[data-tab="sez3"]').dispatchEvent("click");
     const tendina = page.locator('#ed-body .ed-slot [data-dm-room-entity="sensor.pompa_solare"]');
     await expect(tendina).toHaveCount(1);
     // Le stanze configurate ci sono tutte, piu' la voce che dice «nessuna».

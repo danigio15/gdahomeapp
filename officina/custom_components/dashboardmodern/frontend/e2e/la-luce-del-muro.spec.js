@@ -65,7 +65,7 @@ test.describe("la luminosita' del tablet a muro", () => {
       },
     });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await body.locator("[data-mu-ed-altro]").click();
     const luce = body.locator("[data-mu-ed-luce]");
@@ -147,7 +147,7 @@ test.describe("la luminosita' del tablet a muro", () => {
     await conLApp(page, { luce: true, prossimita: true, piattaforma: "android" });
     await apriLaCasaAMuro(page, testInfo, { muro: { ...MURO_DI_PROVA, luce: { attiva: true } } });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await body.locator("[data-mu-ed-altro]").click();
     const luce = body.locator("[data-mu-ed-luce]");

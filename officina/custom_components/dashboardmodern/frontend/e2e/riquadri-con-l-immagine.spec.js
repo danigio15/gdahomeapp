@@ -130,7 +130,7 @@ test.describe("i riquadri con l'immagine", () => {
   }, testInfo) => {
     await apriLaCasaAMuro(page, testInfo, { muro: MURO_PERSONALE, stati: STATI });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await expect(body.locator(".mu-ed")).toBeVisible();
     const blocco = body.locator('[data-dm-rqi="pagine.0.comandi.0"]');
@@ -279,7 +279,7 @@ test.describe("i riquadri con l'immagine", () => {
       },
     });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await expect(body.locator(".mu-ed")).toBeVisible();
     /* «Qui non c'e' per scegliere»: adesso c'e', sotto l'Icona. */
@@ -474,7 +474,7 @@ test.describe("i riquadri con l'immagine", () => {
       },
     });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     for (const [i, chiave, disegnoScelto, cerca] of [
       [0, "casa", "soggiorno", "soggiorno"],

@@ -27,9 +27,6 @@ import { famigliaDellaScheda, schedaDellaVoce } from "./alberatura-del-config.js
 
 const pulito = (valore) => String(valore ?? "").trim();
 
-/** La chiave di `localStorage` dell'interruttore. Spento di serie. */
-export const CHIAVE_CONFIG_NUOVO = "dm_config_nuovo";
-
 /** Le aree, nell'ordine della pagina iniziale. */
 export const AREE = Object.freeze([
   Object.freeze({ chiave: "plancia", glifo: "🏠" }),

@@ -63,7 +63,7 @@ async function apriLaScheda(page, testInfo) {
     window.applyStates?.();
   }, FESTE);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="feste"]').click();
+  await page.locator('.ed-tab[data-tab="feste"]').dispatchEvent("click");
   const scheda = page.locator("#ed-body .fe-ed");
   await expect(scheda).toBeVisible({ timeout: 20_000 });
   return scheda;

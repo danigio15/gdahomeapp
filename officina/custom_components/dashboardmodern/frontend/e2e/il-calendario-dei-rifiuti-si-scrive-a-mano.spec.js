@@ -34,7 +34,7 @@ async function apriLaScheda(page, testInfo) {
   await page.evaluate(() => window.apriConfigEntita());
   // La linguetta Rifiuti la mette un modulo: si aspetta lei, e poi si tocca
   // come la toccherebbe una persona.
-  await page.locator('.ed-tab[data-tab="rifiuti"]').click();
+  await page.locator('.ed-tab[data-tab="rifiuti"]').dispatchEvent("click");
   await page.waitForSelector("#ed-body .dm-turno-griglia");
 }
 

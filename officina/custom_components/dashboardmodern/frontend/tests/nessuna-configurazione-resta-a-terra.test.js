@@ -29,8 +29,6 @@ const RADICE = fileURLToPath(new URL("../", import.meta.url));
 /* Cio' che resta su un dispositivo solo, e perche'. */
 const SOLO_DI_QUESTO_DISPOSITIVO = Object.freeze({
   cd_connection: "le credenziali di questo dispositivo",
-  dm_config_nuovo:
-    "il Config nuovo si prova su QUESTO schermo: chi lo accende sul computer non lo impone al tablet a muro ne' agli altri della casa",
   dm_alexa_musica_echo:
     "su quali Echo fa partire la musica QUESTO schermo, in Alexa › Musica: la scelta e' di chi tocca, non della casa",
   dm_radio_dove:

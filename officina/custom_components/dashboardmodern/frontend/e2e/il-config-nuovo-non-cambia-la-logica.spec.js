@@ -1,25 +1,31 @@
 import { expect, test } from "@playwright/test";
 import { nellaCasaDemo } from "./helpers/casa-demo.js";
 
-/* Il Config nuovo cambia la veste, non quello che si salva.
+/* Il Config nuovo e' l'unico Config: cambia la veste, non quello che si salva.
  *
- * La stessa casa demo, la stessa sequenza di gesti, due volte: col Config di
- * prima e col Config nuovo. Si passa ogni scheda, si scrivono gli stessi
- * valori negli stessi campi — i numeri di Piscina e Irrigazione, a cui il
- * Config nuovo mette un nome sopra, e la stanza di una luce — e si preme il
- * «Salva» della scheda. Alla fine:
+ * «Deve partire in automatico il Config nuovo, togli il flag: il Config
+ *  vecchio non si deve vedere più.» Niente interruttore: si apre il Config e
+ * c'e' la pagina iniziale, senza la colonna delle linguette di una volta.
  *
- *  - in ogni scheda ci sono gli stessi campi, con gli stessi valori: il Config
- *    nuovo non ne toglie, non ne aggiunge e non ne sposta fuori dal modulo;
- *  - quello che arriva al ponte e' identico, voce per voce.
+ * Poi la casa demo, scheda per scheda, come una persona: un clic sulla
+ * linguetta (nascosta: la carta della pagina iniziale fa lo stesso clic), si
+ * scrivono dei valori nei campi a cui il Config nuovo mette un nome sopra — i
+ * numeri di Piscina e Irrigazione, l'orario di partenza — e la stanza di una
+ * luce, e si preme il «Salva» della scheda. Alla fine:
  *
- * Se un domani la veste nuova toccasse un campo nel modo sbagliato (un nome
- * messo dove il guscio cerca il vicino, una parte nascosta che non si salva),
- * qui si vede la differenza. */
+ *  - ogni scheda e' passata dalla veste nuova e ha i suoi campi;
+ *  - riaprendo le schede, i campi riportano quello che si e' scritto: e'
+ *    arrivato al ponte ed e' tornato indietro dalla strada di sempre;
+ *  - l'orario scritto e' nel salvataggio.
+ *
+ * Se un domani la veste toccasse un campo nel modo sbagliato (un nome messo
+ * dove il guscio cerca il vicino, una parte nascosta che non si salva), qui
+ * si vede. */
 
-test.describe.configure({ mode: "serial" });
-
-const esiti = {};
+/* Campi che il «Salva» della scheda non salva, e quindi non si rileggono: i
+ * minuti della zona d'irrigazione NUOVA vanno con «Aggiungi zona», e il
+ * modulo torna ai suoi 10 a ogni disegno. */
+const DI_UN_ALTRO_TASTO = ["ed-irr-min"];
 
 const FUORI_DAL_MODULO = "#dm-cn-inizio,#dm-cn-binario,.dm-cn-testa,.dm-cn-scelta,.dm-cn-nome";
 
@@ -33,21 +39,21 @@ async function apriIlConfig(page) {
   });
 }
 
-async function giroDelConfig(page, nuovo) {
+async function giroDelConfig(page) {
   page.on("dialog", (d) => d.accept().catch(() => {}));
   await nellaCasaDemo(page);
   await apriIlConfig(page);
-  if (nuovo) {
-    /* Come lo accende una persona: l'interruttore in Impostazioni. */
-    await page.evaluate(() => window.editorSwitch("visib"));
-    await page.locator("[data-dm-cn-scelta]").click();
-    await expect(page.locator("#editor-modal[data-dm-cn]")).toHaveCount(1);
-  }
+  /* Parte da solo, dalla pagina iniziale, senza le linguette di una volta. */
+  await expect(page.locator("#editor-modal[data-dm-cn]")).toHaveCount(1);
+  await expect(page.locator("#dm-cn-inizio")).toBeVisible();
+  await expect(page.locator("#editor-modal .ed-shell > .ed-tabs")).toBeHidden();
+  await expect(page.locator("[data-dm-cn-scelta],[data-dm-cn-spegni]")).toHaveCount(0);
   const schede = await page.evaluate(() =>
     [...document.querySelectorAll("#editor-modal .ed-tab[data-tab]")].map((n) => n.dataset.tab),
   );
   const campi = {};
   const vesti = {};
+  const scritti = {};
   for (const scheda of schede) {
     await apriIlConfig(page);
     /* Come una persona: un clic sulla linguetta (nel Config nuovo e' nascosta,
@@ -88,19 +94,20 @@ async function giroDelConfig(page, nuovo) {
       foto = ancora;
     }
     campi[scheda] = foto;
-    const scritti = await page.evaluate(() => {
+    scritti[scheda] = await page.evaluate((saltati) => {
       const body = document.getElementById("ed-body");
-      if (!body) return 0;
-      let n = 0;
+      if (!body) return [];
+      const n = [];
       const scrivi = (campo, valore) => {
         campo.value = valore;
         campo.dispatchEvent(new Event("input", { bubbles: true }));
         campo.dispatchEvent(new Event("change", { bubbles: true }));
-        n += 1;
+        if (campo.id) n.push([campo.id, valore]);
       };
       for (const campo of body.querySelectorAll(
         'div[style*="display:flex"] > :is(input[title],#ed-irr-time,#ed-pl-time)',
       )) {
+        if (saltati.includes(campo.id)) continue;
         if (campo.type === "number") scrivi(campo, "7");
         else if (campo.type === "time") scrivi(campo, "06:45");
       }
@@ -108,18 +115,30 @@ async function giroDelConfig(page, nuovo) {
         if (stanza.options.length > 1) {
           stanza.selectedIndex = stanza.options.length - 1;
           stanza.dispatchEvent(new Event("change", { bubbles: true }));
-          n += 1;
         }
       }
       return n;
-    });
+    }, DI_UN_ALTRO_TASTO);
     const salva = page.locator("#ed-body [data-dm-save-all]");
-    if (scritti || (await salva.count())) {
-      if (await salva.count()) {
-        await salva.first().evaluate((b) => b.click());
-        await page.waitForTimeout(700);
-      }
+    if (await salva.count()) {
+      await salva.first().evaluate((b) => b.click());
+      await page.waitForTimeout(700);
     }
+  }
+  /* Di nuovo nelle schede dove si e' scritto: i campi lo riportano. */
+  const riletti = {};
+  for (const [scheda, valori] of Object.entries(scritti)) {
+    if (!valori.length) continue;
+    await apriIlConfig(page);
+    await page.evaluate(
+      (s) => document.querySelector(`#editor-modal .ed-tab[data-tab="${s}"]`)?.click(),
+      scheda,
+    );
+    await page.waitForTimeout(1200);
+    riletti[scheda] = await page.evaluate(
+      (ids) => ids.map(([id]) => [id, document.getElementById(id)?.value ?? null]),
+      valori,
+    );
   }
   await page.waitForTimeout(1500);
   const salvato = await page.evaluate(() => {
@@ -133,65 +152,33 @@ async function giroDelConfig(page, nuovo) {
     };
     return Object.fromEntries(Object.entries(valori).map(([k, v]) => [k, leggi(v)]));
   });
-  return { schede, campi, vesti, salvato };
+  return { schede, campi, vesti, scritti, riletti, salvato };
 }
 
-/* Quello che cambia da sola a ogni salvataggio: orari e contatori. */
-function senzaOrologi(valore) {
-  if (Array.isArray(valore)) return valore.map(senzaOrologi);
-  if (!valore || typeof valore !== "object") return valore;
-  return Object.fromEntries(
-    Object.entries(valore)
-      .filter(
-        ([k]) =>
-          !/^(updated_at|updatedAt|saved_at|savedAt|touched_at|revision|writer_generation)$/.test(
-            k,
-          ),
-      )
-      .map(([k, v]) => [
-        k,
-        /* L'id di una luce si rifa' nuovo a ogni salvataggio delle Luci. */
-        k === "id" && /^lights-[0-9a-f-]{36}$/.test(String(v)) ? "lights-#" : senzaOrologi(v),
-      ]),
-  );
-}
-
-test("col Config di prima", async ({ page }) => {
+test("ogni scheda col Config nuovo, e quello che si scrive si salva", async ({ page }) => {
   test.setTimeout(300_000);
-  esiti.prima = await giroDelConfig(page, false);
-  expect(esiti.prima.schede.length).toBeGreaterThan(20);
-  for (const scheda of esiti.prima.schede) expect(esiti.prima.vesti[scheda], scheda).toBe(0);
-});
-
-test("col Config nuovo", async ({ page }) => {
-  test.setTimeout(300_000);
-  esiti.nuovo = await giroDelConfig(page, true);
+  const giro = await giroDelConfig(page);
+  expect(giro.schede.length).toBeGreaterThan(20);
   /* Il giro e' passato davvero dalla veste nuova, scheda per scheda. */
-  expect(esiti.nuovo.schede.filter((scheda) => esiti.nuovo.vesti[scheda] !== 1)).toEqual([]);
-});
-
-test("stessi campi e stesso salvataggio", async () => {
-  test.skip(!esiti.prima || !esiti.nuovo, "manca uno dei due giri");
-  expect(esiti.nuovo.schede).toEqual(esiti.prima.schede);
+  expect(giro.schede.filter((scheda) => giro.vesti[scheda] !== 1)).toEqual([]);
+  expect(giro.schede.filter((scheda) => !giro.campi[scheda]?.length).length).toBeLessThan(
+    giro.schede.length / 2,
+  );
+  const scritti = Object.values(giro.scritti).flat();
+  expect(scritti.length).toBeGreaterThan(3);
   /* Tutte le differenze in una volta, non solo la prima. */
   const differenze = [];
-  const riga = (c) => JSON.stringify(c);
-  for (const scheda of esiti.prima.schede) {
-    const a = (esiti.prima.campi[scheda] || []).map(riga);
-    const b = (esiti.nuovo.campi[scheda] || []).map(riga);
-    const soloPrima = a.filter((x) => !b.includes(x));
-    const soloNuovo = b.filter((x) => !a.includes(x));
-    if (soloPrima.length || soloNuovo.length) differenze.push({ scheda, soloPrima, soloNuovo });
-  }
-  const prima = senzaOrologi(esiti.prima.salvato);
-  const nuovo = senzaOrologi(esiti.nuovo.salvato);
-  for (const chiave of new Set([...Object.keys(prima), ...Object.keys(nuovo)]))
-    if (JSON.stringify(prima[chiave]) !== JSON.stringify(nuovo[chiave]))
-      differenze.push({ salvato: chiave, prima: prima[chiave], nuovo: nuovo[chiave] });
+  for (const [scheda, valori] of Object.entries(giro.scritti))
+    for (const [id, valore] of valori) {
+      const riletto = (giro.riletti[scheda] || []).find(([una]) => una === id)?.[1];
+      if (riletto !== valore) differenze.push({ scheda, id, scritto: valore, riletto });
+    }
   if (process.env.DM_PARITA)
     (await import("node:fs")).writeFileSync(
       process.env.DM_PARITA,
-      JSON.stringify(differenze, null, 1),
+      JSON.stringify({ differenze, scritti: giro.scritti }, null, 1),
     );
   expect(differenze).toEqual([]);
+  if (scritti.some(([, valore]) => valore === "06:45"))
+    expect(JSON.stringify(giro.salvato)).toContain("06:45");
 });

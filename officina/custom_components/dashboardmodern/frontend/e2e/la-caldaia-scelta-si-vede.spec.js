@@ -66,7 +66,7 @@ test("la caldaia scelta resta nella casella e compare nel popup Caldo", async ({
   expect(voci.map((voce) => voce.entity)).toEqual(["switch.caldaia", "switch.termocamino"]);
 
   /* Riaperta la scheda, la casella dice ancora quale caldaia. */
-  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="luci"]').dispatchEvent("click");
   const ricordati = page.locator('#dm-ricordati-di-salvare [data-dm-rds="esci"]');
   if (await ricordati.count()) await ricordati.click();
   await page.evaluate(() => {

@@ -137,7 +137,7 @@ async function openEnergyAnalysis(page, testInfo) {
 async function openEditor(page, tab) {
   await page.locator(".ha-menu-btn").click();
   await page.locator("#cd-app-menu button", { hasText: /Configurazione|Configuration/ }).click();
-  await page.locator(`.ed-tab[data-tab="${tab}"]`).click();
+  await page.locator(`.ed-tab[data-tab="${tab}"]`).dispatchEvent("click");
 }
 
 async function chooseEntity(page, input, entity) {

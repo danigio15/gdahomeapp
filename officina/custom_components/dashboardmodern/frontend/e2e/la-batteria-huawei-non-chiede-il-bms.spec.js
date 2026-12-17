@@ -123,7 +123,7 @@ test("la scheda dell'accumulo dice dove va una LUNA2000, e ne trova i moduli", a
 }, testInfo) => {
   await avvia(page, testInfo);
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('#editor-modal .ed-tab[data-tab="accumulo"]').click();
+  await page.locator('#editor-modal .ed-tab[data-tab="accumulo"]').dispatchEvent("click");
   const scheda = page.locator('#ed-body [data-dm-dich-sezione="accumulo"]');
   await expect(scheda).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(600);

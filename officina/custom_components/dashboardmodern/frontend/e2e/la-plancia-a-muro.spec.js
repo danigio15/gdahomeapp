@@ -1114,7 +1114,7 @@ test.describe("la plancia a muro", () => {
       muro: MURO_DI_PROVA,
     });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await body.locator("[data-mu-ed-altro]").click();
     const riga = (campo) => body.locator(`.mu-ed-riga:has([data-mu-ed-campo="${campo}"])`);
@@ -1564,7 +1564,7 @@ test.describe("la plancia a muro", () => {
   }, testInfo) => {
     await apriLaCasaAMuro(page, testInfo, { muro: MURO_DI_PROVA });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await body.locator("[data-mu-ed-altro]").click();
     const scelta = body.locator('.mu-ed-riga:has([data-mu-ed-metti="temperatura"])');
@@ -1795,7 +1795,7 @@ test.describe("la plancia a muro", () => {
   }, testInfo) => {
     await apriLaCasaAMuro(page, testInfo, { muro: MURO_DI_PROVA, stati: STATI_DELLA_REGIA });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await body.locator('[data-mu-ed-nuova="mixer"]').click();
     const campo = (via) => body.locator(`[data-mu-ed-campo="${via}"]`);

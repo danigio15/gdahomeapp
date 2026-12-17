@@ -43,7 +43,7 @@ async function apriLeImpostazioniEnergia(page, testInfo) {
   await page.evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await page.locator('.ed-tab[data-tab="sez1"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez1"]').first().dispatchEvent("click");
   await page
     .locator("#ed-body .ed-inner-tab", { hasText: /IMPOSTAZIONI|SETTINGS/i })
     .first()

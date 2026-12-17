@@ -46,7 +46,7 @@ const metti = (page, accese) =>
 async function apriLeTessere(page) {
   await page.locator(".ha-menu-btn").click();
   await page.locator("#cd-app-menu button", { hasText: /Configurazione|Configuration/ }).click();
-  await page.locator('.ed-tab[data-tab="todo"]').click();
+  await page.locator('.ed-tab[data-tab="todo"]').dispatchEvent("click");
 }
 
 test("la tessera delle Luci sparisce con tutto spento e torna quando una si accende", async ({

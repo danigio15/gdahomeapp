@@ -151,7 +151,7 @@ test("nel config si aggiunge la pagina Meteo, e si salva", async ({ page }, test
     stati: STATI,
   });
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="muro"]').click();
+  await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
   const body = page.locator("#ed-body");
   await expect(body.locator(".mu-ed")).toBeVisible();
   const aggiungi = body.locator('[data-mu-ed-nuova="meteo"]');

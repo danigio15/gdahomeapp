@@ -143,7 +143,7 @@ async function apriLeImpostazioni(plancia) {
   await plancia.locator("body").evaluate(() => {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
-  await plancia.locator('.ed-tab[data-tab="visib"]').first().click();
+  await plancia.locator('.ed-tab[data-tab="visib"]').first().dispatchEvent("click");
 }
 
 function cardGeometry(page) {

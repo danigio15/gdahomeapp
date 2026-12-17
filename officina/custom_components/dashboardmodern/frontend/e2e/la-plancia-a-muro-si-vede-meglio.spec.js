@@ -166,7 +166,7 @@ test.describe("la plancia a muro si vede meglio", () => {
      * aggiungerne un'altra. */
     await page.setViewportSize({ width: 1280, height: 1000 });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await expect(body.locator('[data-mu-ed-campo="pagine.0.energia.altre.3"]')).toHaveCount(1);
     await scriviLEntita(body, "pagine.0.energia.altre.3", "sensor.wallbox_w");
@@ -188,7 +188,7 @@ test.describe("la plancia a muro si vede meglio", () => {
     });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
 
     /* L'anteprima e' la pagina del tablet, coi suoi sei posti. */
@@ -209,7 +209,7 @@ test.describe("la plancia a muro si vede meglio", () => {
     /* Un'altra scheda e ritorno: la bozza c'e' ancora. */
     const altra = page.locator('.ed-tab:not([data-tab="muro"])').first();
     await altra.click();
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     await expect(body.locator(".mu-ed-sporca")).toBeVisible();
     await expect(
       body.locator('[data-mu-ed-metti="pagine.0.griglia"][data-mu-ed-valore="4"]'),
@@ -237,7 +237,7 @@ test.describe("la plancia a muro si vede meglio", () => {
     await apriLaCasaAMuro(page, testInfo, { muro: { attiva: true, pagine: [] }, stati: STATI });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     for (const modello of ["energia", "ambienti", "telecamere", "tapparelle"])
       await body.locator(`[data-mu-ed-nuova="${modello}"]`).click();
@@ -557,7 +557,7 @@ test.describe("la plancia a muro si vede meglio", () => {
       },
     });
     await page.evaluate(() => window.apriConfigEntita());
-    await page.locator('.ed-tab[data-tab="muro"]').click();
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     const body = page.locator("#ed-body");
     await body.locator("[data-mu-ed-altro]").click();
     const riga = body.locator(".mu-ed-riga", { hasText: "Temperatura mostrata" });

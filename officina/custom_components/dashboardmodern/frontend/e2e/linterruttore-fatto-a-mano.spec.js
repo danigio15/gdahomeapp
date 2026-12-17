@@ -100,7 +100,7 @@ test("un interruttore fatto a mano si crea, si mette in una scheda, si accende e
 
   /* ── la scheda ────────────────────────────────────────────────────── */
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="entita"]').click();
+  await page.locator('.ed-tab[data-tab="entita"]').dispatchEvent("click");
   await page.locator('[data-mia-ent-add="interruttore"]').click();
 
   const riga = page.locator("[data-mia-ent]").last();

@@ -114,7 +114,7 @@ test("i ritratti arrivano in Home, e il costruttore ha le file della v7", async 
    * barba (tradotta in corta) e l'ufficio (ricolorabile), quindi si vedono
    * anche «Colore barba» e «Colore vestito». */
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="people"]').click();
+  await page.locator('.ed-tab[data-tab="people"]').dispatchEvent("click");
   await page.locator("#ed-body [data-person-edit]").first().click();
   const riga = page.locator('#ed-body .dm-people-row[data-open="true"]');
   await expect(

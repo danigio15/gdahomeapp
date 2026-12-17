@@ -143,7 +143,7 @@ test("la soglia del terreno scritta a mano resta scritta dopo il salvataggio", a
   await boot(page, testInfo);
   await page.evaluate(() => apriConfigEntita());
   await expect(page.locator("#editor-modal")).toBeVisible();
-  await page.locator('.ed-tab[data-tab="irr"]').click();
+  await page.locator('.ed-tab[data-tab="irr"]').dispatchEvent("click");
   await expect(page.locator("#ed-irr-soil")).toBeAttached();
   // La casella dell'entita' vive dietro la matita, come tutte le altre.
   await showRawEntityFields(page);
@@ -180,7 +180,7 @@ test("gli altri orari si aggiungono dall'editor e restano scritti", async ({ pag
   await boot(page, testInfo);
   await page.evaluate(() => apriConfigEntita());
   await expect(page.locator("#editor-modal")).toBeVisible();
-  await page.locator('.ed-tab[data-tab="irr"]').click();
+  await page.locator('.ed-tab[data-tab="irr"]').dispatchEvent("click");
   await expect(page.locator("[data-dm-irr-orari-fields]")).toBeVisible();
 
   await page.locator("[data-dm-irr-ora-piu]").click();
@@ -201,7 +201,7 @@ test("gli altri orari si aggiungono dall'editor e restano scritti", async ({ pag
   /* Il salvataggio del runtime riscrive la configurazione coi soli campi che
    * conosce: gli orari devono sopravvivergli, come le soglie del terreno. */
   await page.evaluate(() => edIrrSaveCfg());
-  await page.locator('.ed-tab[data-tab="irr"]').click();
+  await page.locator('.ed-tab[data-tab="irr"]').dispatchEvent("click");
   await expect(page.locator('[data-dm-irr-ora] [data-campo="ora"]').first()).toHaveValue("20:30");
   await expect(page.locator('[data-dm-irr-ora] [data-campo="minuti"]').first()).toHaveValue("12");
 
@@ -217,7 +217,7 @@ test("gli altri orari si aggiungono dall'editor e restano scritti", async ({ pag
 
   /* Tolta la riga, sparisce anche dalla configurazione. */
   await page.evaluate(() => apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="irr"]').click();
+  await page.locator('.ed-tab[data-tab="irr"]').dispatchEvent("click");
   await page.locator("[data-dm-irr-ora-via]").first().click();
   await expect
     .poll(() =>

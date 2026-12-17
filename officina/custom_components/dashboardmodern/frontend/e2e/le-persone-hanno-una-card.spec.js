@@ -74,7 +74,7 @@ test("le card compaiono in Home e l'editor le elenca", async ({ page }, testInfo
 
   // La scheda dell'editor: le stesse persone, e il tasto che ne aggiunge una.
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="people"]').click();
+  await page.locator('.ed-tab[data-tab="people"]').dispatchEvent("click");
   const righe = page.locator("#ed-body .dm-people-row");
   await expect(righe).toHaveCount(2);
   await expect(righe.first()).toContainText("Persona 1");

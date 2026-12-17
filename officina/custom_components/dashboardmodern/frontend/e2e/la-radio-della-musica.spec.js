@@ -243,7 +243,7 @@ test("nel Config: le radio di Home Assistant, filtrate, fra le preferite", async
 }, testInfo) => {
   await boot(page, testInfo);
   await page.evaluate(() => globalThis.apriConfigEntita?.());
-  await page.locator('.ed-tab[data-tab="media_radio"]').click();
+  await page.locator('.ed-tab[data-tab="media_radio"]').dispatchEvent("click");
   const scheda = page.locator("[data-dm-radio-ed]");
   await expect(scheda.locator(".dm-radio-ed-trovata")).toHaveCount(6, { timeout: 20_000 });
   await scheda.locator('[data-dm-radio-aggiungi="media-source://radio_browser/a1"]').click();
@@ -279,14 +279,14 @@ test("nel Config: Home Assistant che rifiuta le radio non blocca la scheda", asy
   await boot(page, testInfo);
   await page.evaluate(() => globalThis.apriConfigEntita?.());
   const prima = await page.evaluate(() => window.__DOMANDE_RADIO__ || 0);
-  await page.locator('.ed-tab[data-tab="media_radio"]').click();
+  await page.locator('.ed-tab[data-tab="media_radio"]').dispatchEvent("click");
   await expect(page.locator("[data-dm-radio-ed]")).toContainText(/non rispondono|not answering/, {
     timeout: 20_000,
   });
   await page.waitForTimeout(1500);
   const dopo = await page.evaluate(() => window.__DOMANDE_RADIO__ || 0);
   expect(dopo - prima).toBeLessThanOrEqual(2);
-  await page.locator('.ed-tab[data-tab="luci"]').click();
+  await page.locator('.ed-tab[data-tab="luci"]').dispatchEvent("click");
   await expect(page.locator("#ed-body")).not.toContainText("non rispondono");
 });
 
@@ -295,7 +295,7 @@ test("i loghi che non arrivano lasciano il 📻, quelli che arrivano si vedono",
 }, testInfo) => {
   await boot(page, testInfo);
   await page.evaluate(() => globalThis.apriConfigEntita?.());
-  await page.locator('.ed-tab[data-tab="media_radio"]').click();
+  await page.locator('.ed-tab[data-tab="media_radio"]').dispatchEvent("click");
   const scheda = page.locator("[data-dm-radio-ed]");
   await expect(scheda.locator(".dm-radio-ed-trovata")).toHaveCount(6, { timeout: 20_000 });
   const logo = (uuid) =>
@@ -319,7 +319,7 @@ test("Alexa › Musica: la radio si sceglie da un elenco, e torna nella pagina M
 }, testInfo) => {
   await boot(page, testInfo, { tema: "dark" });
   await page.evaluate(() => globalThis.apriConfigEntita?.());
-  await page.locator('.ed-tab[data-tab="alexa_musica"]').click();
+  await page.locator('.ed-tab[data-tab="alexa_musica"]').dispatchEvent("click");
   const scheda = page.locator("[data-dm-alexa-ed]");
   await expect(scheda.locator(".dm-alexa-suona-su")).toContainText("Scegli almeno un Echo");
   await scheda.locator("[data-dm-mu-echo='media_player.echo_cucina']").click();

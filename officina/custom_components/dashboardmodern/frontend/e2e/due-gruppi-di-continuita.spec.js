@@ -77,7 +77,7 @@ async function apriLaScheda(page) {
    * schede dei moduli non le conosce — sarebbe una scorciatoia che nessun
    * utente ha. */
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="ups"]').click();
+  await page.locator('.ed-tab[data-tab="ups"]').dispatchEvent("click");
   await expect(page.locator("#ed-body .dm-ups-ed")).toHaveCount(1);
   /* Le caselle delle entita' le veste il selettore, che nasconde il campo e
    * mette i suoi bottoni: «Modifica manuale» e' il tasto con cui chi il

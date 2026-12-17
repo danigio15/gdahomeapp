@@ -77,7 +77,7 @@ test("spuntata la prima stanza, il blocco nasce al suo posto e non in fondo", as
   await expect(page.locator("#dm-stanze-home")).toHaveCount(0);
 
   await page.evaluate(() => window.apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="sez0"]').first().click();
+  await page.locator('.ed-tab[data-tab="sez0"]').first().dispatchEvent("click");
   const spunta = page.locator(
     '#ed-body [data-dm-home-blocchi] [data-dm-stanza-plancia-scelta="room_a"]',
   );
