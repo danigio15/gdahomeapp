@@ -35,6 +35,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 - **Dispositivi: l'interruttore segue la luce.** Toccato, accende o spegne
   quello che vedi e cambia subito; e segue anche quello che si accende o si
   spegne altrove, senza riaprire la pagina.
+- **Mini PC: il tasto «Riavvia».** Nel Config, Mini PC e server, due caselle
+  nuove: «Riavvio Mini PC» e «Riavvio Raspberry o secondo apparecchio», dove
+  scegli il pulsante o lo script che riavvia la macchina. La pagina del Mini
+  PC mette il tasto in alto, chiede sempre conferma e poi resta «Riavvio in
+  corso» per due minuti. Senza caselle compilate il tasto non c'è.
 
 ## 2.0.17
 

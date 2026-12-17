@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-7GZDER7O.js";
+} from "../../chunk-PU2EFI5T.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-UYAEVCXO.js";
+} from "../../chunk-HBULNY54.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-25WGJW56.js";
+} from "../../chunk-UQPL2AUD.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-EYZLGPHS.js";
+} from "../../chunk-OBSSA5PN.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,10 +815,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-BG7KKQXQ.js";
+} from "../../chunk-NQNZWADZ.js";
 import {
   pivotKey
-} from "../../chunk-5IFQDYZR.js";
+} from "../../chunk-3P7EMIBE.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -2613,15 +2613,15 @@ function beta27SubloadRuntimeConfig() {
     return null;
   }
 }
-function protectBeta27SubloadGroup(groupId, group, state199) {
+function protectBeta27SubloadGroup(groupId, group, state200) {
   if (!group || typeof group !== "object") return false;
   const descriptor = Object.getOwnPropertyDescriptor(group, "items");
   if (descriptor?.get?.__dmBeta27Preserved) return true;
   if (descriptor && !descriptor.configurable) return false;
   const configured2 = configuredSubloadIdentities(groupId);
   const preserved = Array.isArray(group.items) ? group.items.filter((item) => !configured2.has(subloadIdentity(item))) : [];
-  const record2 = state199.groups.get(groupId) || { preserved, current: preserved };
-  if (!state199.groups.has(groupId)) state199.groups.set(groupId, record2);
+  const record2 = state200.groups.get(groupId) || { preserved, current: preserved };
+  if (!state200.groups.has(groupId)) state200.groups.set(groupId, record2);
   function getItems() {
     return record2.current;
   }
@@ -2640,16 +2640,16 @@ function protectBeta27SubloadGroup(groupId, group, state199) {
 function installBeta27SubloadPreservation() {
   const runtime = beta27SubloadRuntimeConfig();
   if (!runtime) return false;
-  const state199 = root3[BETA27_SUBLOAD_KEY] ||= {
+  const state200 = root3[BETA27_SUBLOAD_KEY] ||= {
     installed: false,
     groups: /* @__PURE__ */ new Map()
   };
   let protectedAny = false;
   for (const [groupId, group] of Object.entries(runtime)) {
     if (!group || typeof group !== "object" || !Array.isArray(group.items)) continue;
-    if (protectBeta27SubloadGroup(groupId, group, state199)) protectedAny = true;
+    if (protectBeta27SubloadGroup(groupId, group, state200)) protectedAny = true;
   }
-  state199.installed ||= protectedAny;
+  state200.installed ||= protectedAny;
   return protectedAny;
 }
 function reconcileBeta27EntityPickerContract(scope = doc2) {
@@ -2670,7 +2670,7 @@ function scheduleBeta27EntityPickerContract() {
   root3.queueMicrotask?.(() => reconcileBeta27EntityPickerContract());
 }
 function installBeta27EditorContractBridge() {
-  const state199 = root3[BETA27_PICKER_KEY] ||= { installed: false, wrapped: /* @__PURE__ */ new Set() };
+  const state200 = root3[BETA27_PICKER_KEY] ||= { installed: false, wrapped: /* @__PURE__ */ new Set() };
   for (const name of ["editorSwitch", "apriConfigEntita"]) {
     let beta27PickerContractOwner = function(...args) {
       const result = current.apply(this, args);
@@ -2682,10 +2682,10 @@ function installBeta27EditorContractBridge() {
     beta27PickerContractOwner.__dmBeta27PickerContract = true;
     beta27PickerContractOwner.__dmPrevious = current;
     root3[name] = beta27PickerContractOwner;
-    state199.wrapped.add(name);
+    state200.wrapped.add(name);
   }
-  if (!state199.installed) {
-    state199.installed = true;
+  if (!state200.installed) {
+    state200.installed = true;
     doc2?.addEventListener?.(
       "click",
       (event) => {
@@ -5006,9 +5006,9 @@ function normalizeTodoLists(values) {
 }
 function suggestTodoLists(states = {}, existing = []) {
   const known = new Set(normalizeTodoLists(existing).map((item) => item.entity.toLowerCase()));
-  return Object.entries(states).filter(([entity2]) => isTodoEntity(entity2) && !known.has(entity2.toLowerCase())).map(([entity2, state199]) => ({
+  return Object.entries(states).filter(([entity2]) => isTodoEntity(entity2) && !known.has(entity2.toLowerCase())).map(([entity2, state200]) => ({
     entity: entity2,
-    name: clean4(state199?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
+    name: clean4(state200?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
   }));
 }
 function parseTodoItemsResponse(result, entity2) {
@@ -11936,9 +11936,9 @@ function modiVisibili(stateObj = alarmStateObject()) {
     readJson(CHIAVE_ANTIFURTO_SU_MISURA, [])
   );
 }
-function modoAcceso(state199, stateObj = alarmStateObject()) {
+function modoAcceso(state200, stateObj = alarmStateObject()) {
   const acceso5 = alarmActiveMode(
-    state199,
+    state200,
     alarmModes(stateObj).map((voce3) => voce3.mode)
   );
   if (!acceso5) {
@@ -12687,7 +12687,7 @@ function publishAlarmHelpers() {
     }
     return alarmCodeNeeded(alarmStateObject(), service);
   };
-  root.dmAlarmActiveMode = (state199) => modoAcceso(state199);
+  root.dmAlarmActiveMode = (state200) => modoAcceso(state200);
   root.dmAlarmModes = () => modiVisibili().map((voce3) => voce3.mode);
   root.dmAlarmOrbMarkup = (chiave2) => disegnoDelCartellone(chiave2, modiSuMisura());
   root.dmAlarmSuMisuraAcceso = () => {
@@ -15941,8 +15941,8 @@ function configured(references, states = {}, resolve = (value) => value) {
       entity2 = reference;
     }
     if (!entity2 || entity2 === reference) continue;
-    const state199 = states?.[entity2]?.state;
-    if (state199 != null && !MUTO3.test(clean8(state199))) return true;
+    const state200 = states?.[entity2]?.state;
+    if (state200 != null && !MUTO3.test(clean8(state200))) return true;
   }
   return false;
 }
@@ -19223,8 +19223,8 @@ function isWaterHeaterEntity(value) {
 }
 var ACCESI2 = /^(on|true|1|heat|heating|eco|performance|high_demand|electric|gas|heat_pump)$/i;
 var SPENTI2 = /^(off|false|0|standby|idle|none)$/i;
-function accesoDalloStato2(state199) {
-  const valore3 = clean11(state199);
+function accesoDalloStato2(state200) {
+  const valore3 = clean11(state200);
   if (ACCESI2.test(valore3)) return true;
   if (SPENTI2.test(valore3)) return false;
   return null;
@@ -19337,9 +19337,9 @@ function suggerisciScaldabagni(states = {}, esistenti = []) {
   const noti = new Set(
     normalizeScaldabagni(esistenti).map((item) => item.entity.toLowerCase()).filter(Boolean)
   );
-  return Object.entries(states).filter(([entity2]) => isWaterHeaterEntity(entity2) && !noti.has(entity2.toLowerCase())).map(([entity2, state199]) => ({
+  return Object.entries(states).filter(([entity2]) => isWaterHeaterEntity(entity2) && !noti.has(entity2.toLowerCase())).map(([entity2, state200]) => ({
     entity: entity2,
-    name: clean11(state199?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
+    name: clean11(state200?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
   }));
 }
 
@@ -19371,11 +19371,11 @@ var numero11 = (valore3) => {
 var IN_LINEA = /* @__PURE__ */ new Set(["ol", "online", "on_line", "mains", "utility"]);
 var A_BATTERIA = /* @__PURE__ */ new Set(["ob", "onbatt", "onbattery", "on_battery", "battery", "backup"]);
 var SCARICA = /* @__PURE__ */ new Set(["lb", "lowbatt", "low_battery"]);
-function sigle(state199) {
-  return clean12(state199).toLowerCase().split(/[\s,|/]+/).filter(Boolean);
+function sigle(state200) {
+  return clean12(state200).toLowerCase().split(/[\s,|/]+/).filter(Boolean);
 }
-function reteDalloStato(state199) {
-  const pezzi2 = sigle(state199);
+function reteDalloStato(state200) {
+  const pezzi2 = sigle(state200);
   if (!pezzi2.length) return null;
   if (pezzi2.some((pezzo3) => A_BATTERIA.has(pezzo3))) return false;
   if (pezzi2.some((pezzo3) => IN_LINEA.has(pezzo3))) return true;
@@ -19383,8 +19383,8 @@ function reteDalloStato(state199) {
   if (pezzi2.includes("off") || pezzi2.includes("false")) return false;
   return null;
 }
-function batteriaScaricaDalloStato(state199) {
-  return sigle(state199).some((pezzo3) => SCARICA.has(pezzo3));
+function batteriaScaricaDalloStato(state200) {
+  return sigle(state200).some((pezzo3) => SCARICA.has(pezzo3));
 }
 function normalizzaUps(stored, posizione = 0) {
   const dato2 = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
@@ -19562,9 +19562,9 @@ function calendariAssegnati(calendari = []) {
 }
 function suggerisciCalendari(states = {}, esistenti = []) {
   const noti = new Set(normalizzaCalendari(esistenti).map((voce3) => voce3.entity.toLowerCase()));
-  return Object.entries(states).filter(([entity2]) => isCalendarEntity(entity2) && !noti.has(entity2.toLowerCase())).map(([entity2, state199]) => ({
+  return Object.entries(states).filter(([entity2]) => isCalendarEntity(entity2) && !noti.has(entity2.toLowerCase())).map(([entity2, state200]) => ({
     entity: entity2,
-    name: clean13(state199?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
+    name: clean13(state200?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
   }));
 }
 var SOLO_DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -19633,8 +19633,8 @@ function parseCalendarApiEvents(righe5, entity2) {
   }).filter(Boolean);
 }
 var CAPACITA = Object.freeze({ CREA: 1, CANCELLA: 2, MODIFICA: 4 });
-function capacitaDelCalendario(state199) {
-  const bit = Number(state199?.attributes?.supported_features);
+function capacitaDelCalendario(state200) {
+  const bit = Number(state200?.attributes?.supported_features);
   const valore3 = Number.isFinite(bit) ? bit : 0;
   return Object.freeze({
     crea: (valore3 & CAPACITA.CREA) !== 0,
@@ -28241,8 +28241,8 @@ function normalizeSecurityDoors(values) {
   }).filter((item) => isDoorEntity(item.entity));
 }
 var LOCK_SUPPORT_OPEN = 1;
-function serraturaSaAprire(state199) {
-  const features = Number(state199?.attributes?.supported_features);
+function serraturaSaAprire(state200) {
+  const features = Number(state200?.attributes?.supported_features);
   return Number.isFinite(features) && (features & LOCK_SUPPORT_OPEN) === LOCK_SUPPORT_OPEN;
 }
 var GESTI_PORTA = Object.freeze(["apri", "sblocca", "entrambi"]);
@@ -28253,17 +28253,17 @@ function gestoDellaPorta(door) {
 var CHIAMATA_SBLOCCA = Object.freeze({ domain: "lock", service: "unlock", data: {} });
 var CHIAMATA_APRI = Object.freeze({ domain: "lock", service: "open", data: {} });
 var CHIAMATA_BLOCCA = Object.freeze({ domain: "lock", service: "lock", data: {} });
-function azioniDellaPorta(door, state199 = null) {
+function azioniDellaPorta(door, state200 = null) {
   const entity2 = clean16(door?.entity);
   if (!isDoorEntity(entity2)) return [];
   const domain = entity2.toLowerCase().split(".")[0];
   const scelto = gestoDellaPorta(door);
   if (domain !== "lock") {
-    const call = doorOpenCall(entity2, state199, scelto);
+    const call = doorOpenCall(entity2, state200, scelto);
     return call ? [{ gesto: "apri", call }] : [];
   }
   const blocca = { gesto: "blocca", call: CHIAMATA_BLOCCA };
-  if (!serraturaSaAprire(state199)) return [{ gesto: "sblocca", call: CHIAMATA_SBLOCCA }, blocca];
+  if (!serraturaSaAprire(state200)) return [{ gesto: "sblocca", call: CHIAMATA_SBLOCCA }, blocca];
   if (scelto === "sblocca") return [{ gesto: "sblocca", call: CHIAMATA_SBLOCCA }, blocca];
   if (scelto === "entrambi")
     return [
@@ -28273,12 +28273,12 @@ function azioniDellaPorta(door, state199 = null) {
     ];
   return [{ gesto: "apri", call: CHIAMATA_APRI }, blocca];
 }
-function doorOpenCall(entity2, state199 = null, gesto = "") {
+function doorOpenCall(entity2, state200 = null, gesto = "") {
   const id = clean16(entity2).toLowerCase();
   const domain = id.split(".")[0];
   if (!isDoorEntity(id)) return null;
   if (domain === "lock") {
-    if (!serraturaSaAprire(state199)) return { domain, service: "unlock", data: {} };
+    if (!serraturaSaAprire(state200)) return { domain, service: "unlock", data: {} };
     const scelto = gestoDellaPorta({ gesto });
     const sblocca = scelto === "sblocca" || scelto === "entrambi";
     return { domain, service: sblocca ? "unlock" : "open", data: {} };
@@ -32263,7 +32263,7 @@ function fraQuantoSiRiprova(tentativi) {
   return Math.min(12e4, 3e3 * 2 ** Math.min(quanti3 - 1, 6));
 }
 function creaLaMemoriaDeiLoghi({
-  chiedi: chiedi9 = null,
+  chiedi: chiedi10 = null,
   arrivato = () => {
   },
   riprova: riprova2 = () => {
@@ -32274,7 +32274,7 @@ function creaLaMemoriaDeiLoghi({
 } = {}) {
   const memoria2 = /* @__PURE__ */ new Map();
   const coda = [];
-  let inCorso2 = 0;
+  let inCorso3 = 0;
   const diretto = (foto) => indirizzoDiretto(foto, { colPonte: colPonte() === true });
   function segna(entita3, voce3) {
     const prima = memoria2.get(entita3);
@@ -32289,10 +32289,10 @@ function creaLaMemoriaDeiLoghi({
     riprova2(entita3, fra);
   }
   function prossimo() {
-    while (inCorso2 < insieme3 && coda.length) {
+    while (inCorso3 < insieme3 && coda.length) {
       const { entita: entita3, foto } = coda.shift();
-      inCorso2 += 1;
-      Promise.resolve().then(() => chiedi9(entita3)).then(
+      inCorso3 += 1;
+      Promise.resolve().then(() => chiedi10(entita3)).then(
         (risposta) => {
           if (risposta === null || risposta === void 0) {
             segna(entita3, { esito: "niente", url: diretto(foto), tentativi: 0, dopo: 0 });
@@ -32311,7 +32311,7 @@ function creaLaMemoriaDeiLoghi({
           else segna(entita3, { esito: "niente", url: diretto(foto), tentativi: 0, dopo: 0 });
         }
       ).finally(() => {
-        inCorso2 -= 1;
+        inCorso3 -= 1;
         prossimo();
       });
     }
@@ -32323,7 +32323,7 @@ function creaLaMemoriaDeiLoghi({
     if (voce3?.esito === "preso" || voce3?.esito === "niente" || voce3?.esito === "attesa")
       return voce3.url || "";
     if (voce3?.esito === "caduto" && adesso3() < voce3.dopo) return voce3.url || "";
-    if (typeof chiedi9 !== "function") {
+    if (typeof chiedi10 !== "function") {
       const url = diretto(foto);
       memoria2.set(chi, { esito: "niente", url, tentativi: 0, dopo: 0 });
       return url;
@@ -33499,16 +33499,16 @@ function readableName(entity2, states) {
   return tail.charAt(0).toUpperCase() + tail.slice(1);
 }
 function readableValue(entity2, states, locale3) {
-  const state199 = states?.[entity2.entity_id];
-  const raw = clean18(state199?.state);
-  if (!state199 || MUTE.test(raw))
+  const state200 = states?.[entity2.entity_id];
+  const raw = clean18(state200?.state);
+  if (!state200 || MUTE.test(raw))
     return { value: "—", numeric: Boolean(clean18(entity2.unit)), on: false };
-  const unit = clean18(state199.attributes?.unit_of_measurement) || clean18(entity2.unit);
+  const unit = clean18(state200.attributes?.unit_of_measurement) || clean18(entity2.unit);
   const number = Number.parseFloat(raw.replace(",", "."));
   if (Number.isFinite(number) && /^-?\d+([.,]\d+)?$/.test(raw))
     return { value: `${raw}${unit ? ` ${unit}` : ""}`, numeric: true, on: false };
   const apertura = /^(door|window|opening|garage_door)$/i.test(
-    clean18(state199.attributes?.device_class) || clean18(entity2.device_class)
+    clean18(state200.attributes?.device_class) || clean18(entity2.device_class)
   );
   if (/^(on|off)$/i.test(raw))
     return {
@@ -42159,8 +42159,8 @@ function prossimoGpMarkup(r, adesso3, seguito = null) {
       s === prossima ? "prossima" : fatta ? "fatta" : "",
       tocca ? "dm-sport-tocca" : ""
     ].filter(Boolean).join(" ");
-    const inCorso2 = r.dalVivo?.sessione && r.dalVivo.sessione === s.sigla;
-    return `<li class="${inCorso2 ? "prossima in-corso" : classe3}" ${inCorso2 ? "" : tocca}><span>${esc(nomi[s.sigla] || s.sigla)}</span><b>${inCorso2 ? `<span class="dm-sport-live"><i aria-hidden="true"></i>${esc(t("In diretta", "Live"))}</span>` : esc(s.annullata ? t("Annullata", "Cancelled") : quandoInParole2(s.quando, adesso3))}</b>${tocca && !inCorso2 ? `<i class="dm-sport-freccia" aria-hidden="true">›</i>` : ""}</li>`;
+    const inCorso3 = r.dalVivo?.sessione && r.dalVivo.sessione === s.sigla;
+    return `<li class="${inCorso3 ? "prossima in-corso" : classe3}" ${inCorso3 ? "" : tocca}><span>${esc(nomi[s.sigla] || s.sigla)}</span><b>${inCorso3 ? `<span class="dm-sport-live"><i aria-hidden="true"></i>${esc(t("In diretta", "Live"))}</span>` : esc(s.annullata ? t("Annullata", "Cancelled") : quandoInParole2(s.quando, adesso3))}</b>${tocca && !inCorso3 ? `<i class="dm-sport-freccia" aria-hidden="true">›</i>` : ""}</li>`;
   }).join("");
   return schedaMarkup5(
     "",
@@ -51180,9 +51180,9 @@ var LOGHI2 = creaLaMemoriaDeiLoghi({
    * Home e' l'unica cosa accesa. La si chiede a runtime, quando c'e'. Una
    * lettura: se e' partita prima che la porta fosse aperta, si rimanda. */
   chiedi: (entita3) => {
-    const chiedi9 = root.dmBridgeRequest;
-    if (typeof chiedi9 !== "function") return Promise.reject(new Error("bridge not ready"));
-    return chiedi9(
+    const chiedi10 = root.dmBridgeRequest;
+    if (typeof chiedi10 !== "function") return Promise.reject(new Error("bridge not ready"));
+    return chiedi10(
       "ponte/aggiornamenti/logo",
       { entity_id: entita3 },
       { attesa: ATTESA_DEL_LOGO, rimanda: true }
@@ -61959,7 +61959,7 @@ function regoleDeiPrincipali(P13) {
 function mettiIPrincipali() {
   if (!doc?.head) return;
   const { computer, telefono } = posizioniDelFlusso();
-  const css15 = [
+  const css16 = [
     [computer, "(min-width: 769px)"],
     [telefono, TELEFONO2]
   ].map(([P13, media3]) => {
@@ -61969,7 +61969,7 @@ ${regole}
 }` : "";
   }).filter(Boolean).join("\n");
   let foglio6 = doc.getElementById(FOGLIO_ID);
-  if (!css15) {
+  if (!css16) {
     foglio6?.remove();
     return;
   }
@@ -61978,7 +61978,7 @@ ${regole}
     foglio6.id = FOGLIO_ID;
     doc.head.append(foglio6);
   }
-  if (foglio6.textContent !== css15) foglio6.textContent = css15;
+  if (foglio6.textContent !== css16) foglio6.textContent = css16;
 }
 function rimettiDiSerie(linea) {
   const serie2 = linea?.getAttribute?.("data-dm-d-di-serie");
@@ -91321,10 +91321,10 @@ function sorvegliaLaBarra() {
     const entrati = (cambi || []).some((uno3) => uno3?.type === "childList");
     if (entrati) state105.ridisegnaInCoda = true;
     if (state105.disegnoInCoda) return;
-    const chiedi9 = root.requestAnimationFrame || root.setTimeout;
-    if (typeof chiedi9 !== "function") return;
+    const chiedi10 = root.requestAnimationFrame || root.setTimeout;
+    if (typeof chiedi10 !== "function") return;
     state105.disegnoInCoda = true;
-    chiedi9.call(root, () => {
+    chiedi10.call(root, () => {
       state105.disegnoInCoda = false;
       const ridisegna41 = state105.ridisegnaInCoda;
       state105.ridisegnaInCoda = false;
@@ -91389,14 +91389,14 @@ var RIPROVE_MASSIME_DELLA_BARRA = 90;
 function scopriQuandoHaFinito() {
   if (state105.barraScoperta || state105.scopertaInCoda) return;
   applicaLaVisibilita();
-  const chiedi9 = root.requestAnimationFrame || root.setTimeout;
-  if (typeof chiedi9 !== "function") {
+  const chiedi10 = root.requestAnimationFrame || root.setTimeout;
+  if (typeof chiedi10 !== "function") {
     scopriLaBarra();
     return;
   }
   const prima = firmaDellaBarra();
   state105.scopertaInCoda = true;
-  chiedi9.call(root, () => {
+  chiedi10.call(root, () => {
     state105.scopertaInCoda = false;
     if (state105.barraScoperta) return;
     applicaLaVisibilita();
@@ -91450,10 +91450,10 @@ function accodaDopo(nome) {
 }
 function filtraNelFotogramma() {
   if (state105.filtroInCoda) return;
-  const chiedi9 = root.requestAnimationFrame || root.setTimeout;
-  if (typeof chiedi9 !== "function") return;
+  const chiedi10 = root.requestAnimationFrame || root.setTimeout;
+  if (typeof chiedi10 !== "function") return;
   state105.filtroInCoda = true;
-  chiedi9.call(root, () => {
+  chiedi10.call(root, () => {
     state105.filtroInCoda = false;
     applicaLaVisibilita();
     disegniNellaBarra();
@@ -92320,8 +92320,8 @@ function normalizeEntry(raw) {
   const idTokens = tokenize(foldText(object));
   const nameTokens = tokenize(nameFold);
   const areaTokens = areaFold ? tokenize(areaFold) : [];
-  const state199 = String(raw.state ?? "");
-  const penalty = (UNAVAILABLE.has(state199.toLowerCase()) ? -80 : 0) - Math.min(id.length, 80) * 0.25;
+  const state200 = String(raw.state ?? "");
+  const penalty = (UNAVAILABLE.has(state200.toLowerCase()) ? -80 : 0) - Math.min(id.length, 80) * 0.25;
   return {
     id,
     name,
@@ -92331,7 +92331,7 @@ function normalizeEntry(raw) {
     unit: String(raw.unit || attributes.unit_of_measurement || ""),
     sc: String(raw.sc || attributes.state_class || "").toLowerCase(),
     area: area2,
-    state: state199,
+    state: state200,
     penalty,
     idFold,
     objectFold: foldText(object),
@@ -100082,11 +100082,11 @@ function immagineDelPosto(via, c, lista7 = "comandi") {
 }
 function postoMarkup(i, lista7, k, c, posti = 6) {
   const via = `pagine.${i}.${lista7}.${k}`;
-  const inCorso2 = lista7 === "comandi" ? dueTastiInCorso()[via] : null;
-  const due5 = c?.tipo === "duetasti" || Boolean(inCorso2);
+  const inCorso3 = lista7 === "comandi" ? dueTastiInCorso()[via] : null;
+  const due5 = c?.tipo === "duetasti" || Boolean(inCorso3);
   const pieno = c && c.tipo !== "vuoto";
   const azioni2 = azioniUsabili();
-  const descrizione = due5 ? `${clean(inCorso2?.nome || c?.nome) || nomeDi8(inCorso2?.entita || c?.entita || "") || t("Due tasti", "Two buttons")} · ON / OFF` : !pieno ? t("Posto libero", "Empty slot") : c.azione ? `⚡ ${c.azione}` : `${nomeDi8(c.entita)} · ${c.entita}`;
+  const descrizione = due5 ? `${clean(inCorso3?.nome || c?.nome) || nomeDi8(inCorso3?.entita || c?.entita || "") || t("Due tasti", "Two buttons")} · ON / OFF` : !pieno ? t("Posto libero", "Empty slot") : c.azione ? `⚡ ${c.azione}` : `${nomeDi8(c.entita)} · ${c.entita}`;
   const tipo = lista7 === "comandi" ? `<label class="mu-ed-voce"><span>${esc(t("Tipo", "Type"))}</span>${tendina3(`${via}.tipo`, due5 ? "duetasti" : "", TIPI_DEL_POSTO(), null)}</label>` : "";
   return `<div class="mu-ed-posto${pieno || due5 ? " pieno" : ""}" data-mu-ed-posto="${esc(via)}" data-dm-riordina-riga="${k}">
     <div class="mu-ed-posto-testa">${maniglia(`${t("Posto", "Slot")} ${k + 1}`)}<span class="mu-ed-num">${k + 1}</span>
@@ -100094,7 +100094,7 @@ function postoMarkup(i, lista7, k, c, posti = 6) {
       <b class="mu-ed-cosa">${esc(descrizione)}</b>
       ${pieno || due5 ? `<button type="button" class="mu-ed-svuota" data-mu-ed-svuota="${esc(via)}" aria-label="${esc(t("Svuota il posto", "Clear the slot"))}">✕</button>` : ""}</div>
     <div class="mu-ed-posto-corpo">
-      ${tipo}${due5 ? dueTastiMarkup(via, inCorso2 || c) : `<label class="mu-ed-voce" data-entity-field><span class="ed-slot-lbl">${esc(t("Entità", "Entity"))}</span>${cerca(`${via}.entita`, c?.entita || "", { domini: DOMINI_DEI_POSTI })}</label>
+      ${tipo}${due5 ? dueTastiMarkup(via, inCorso3 || c) : `<label class="mu-ed-voce" data-entity-field><span class="ed-slot-lbl">${esc(t("Entità", "Entity"))}</span>${cerca(`${via}.entita`, c?.entita || "", { domini: DOMINI_DEI_POSTI })}</label>
       ${azioni2.length ? `<label class="mu-ed-voce"><span>${esc(t("oppure un'azione", "or an action"))}</span>${tendina3(`${via}.azione`, c?.azione || "", azioni2, t("Nessuna", "None"))}</label>` : ""}
       ${pieno ? `<label class="mu-ed-voce"><span>${esc(t("Nome sul tablet", "Name on the tablet"))}</span>${campo4(`${via}.nome`, c.nome || "", c.azione || nomeDi8(c.entita))}</label>
       <label class="mu-ed-voce"><span>${esc(t("Riga sotto", "Line below"))}</span>${campo4(`${via}.sotto`, c.sotto || "", t("Facoltativa", "Optional"))}</label>
@@ -101313,10 +101313,10 @@ function metti5(via, valore3) {
       const ora8 = posti[k];
       const scritto3 = clean(valore3);
       const chiave2 = `pagine.${i}.${lista7}.${k}`;
-      const inCorso2 = dueTastiInCorso();
+      const inCorso3 = dueTastiInCorso();
       if (lista7 === "comandi" && campo7 === "tipo") {
-        const prima = inCorso2[chiave2] || ora8;
-        delete inCorso2[chiave2];
+        const prima = inCorso3[chiave2] || ora8;
+        delete inCorso3[chiave2];
         const aspettoDiPrima = {
           nome: prima.nome || "",
           sotto: prima.sotto || "",
@@ -101334,7 +101334,7 @@ function metti5(via, valore3) {
           const pulito61 = comandoPulito(bozzaDelPosto);
           if (pulito61) posti[k] = pulito61;
           else {
-            inCorso2[chiave2] = bozzaDelPosto;
+            inCorso3[chiave2] = bozzaDelPosto;
             posti[k] = { tipo: "vuoto" };
           }
         } else if (prima.tipo === "duetasti")
@@ -101344,14 +101344,14 @@ function metti5(via, valore3) {
         state123.bozza = muroPulito(m);
         return;
       }
-      if (lista7 === "comandi" && campo7 !== "svuota" && (inCorso2[chiave2] || ora8.tipo === "duetasti")) {
-        const scrittoQui = { ...inCorso2[chiave2] || ora8, tipo: "duetasti", [campo7]: valore3 };
+      if (lista7 === "comandi" && campo7 !== "svuota" && (inCorso3[chiave2] || ora8.tipo === "duetasti")) {
+        const scrittoQui = { ...inCorso3[chiave2] || ora8, tipo: "duetasti", [campo7]: valore3 };
         const pulito61 = comandoPulito(scrittoQui);
         if (pulito61) {
-          delete inCorso2[chiave2];
+          delete inCorso3[chiave2];
           posti[k] = pulito61;
         } else {
-          inCorso2[chiave2] = scrittoQui;
+          inCorso3[chiave2] = scrittoQui;
           posti[k] = { tipo: "vuoto" };
         }
         p[lista7] = posti;
@@ -101359,7 +101359,7 @@ function metti5(via, valore3) {
         state123.bozza = muroPulito(m);
         return;
       }
-      if (campo7 === "svuota") delete inCorso2[chiave2];
+      if (campo7 === "svuota") delete inCorso3[chiave2];
       const cambiato2 = campo7 === "entita" && scritto3 !== clean(ora8.entita) || campo7 === "azione" && scritto3 !== clean(ora8.azione);
       const aspetto = {
         nome: cambiato2 ? "" : ora8.nome || "",
@@ -101482,8 +101482,8 @@ function onRiordina3(event) {
   }
   ridisegna13();
   root.setTimeout?.(() => {
-    const css15 = root.CSS?.escape ? root.CSS.escape(elenco11) : elenco11;
-    doc.querySelector(`[data-mu-ed-elenco="${css15}"] > [data-dm-riordina-riga="${a}"] [data-dm-maniglia]`)?.focus?.();
+    const css16 = root.CSS?.escape ? root.CSS.escape(elenco11) : elenco11;
+    doc.querySelector(`[data-mu-ed-elenco="${css16}"] > [data-dm-riordina-riga="${a}"] [data-dm-maniglia]`)?.focus?.();
   }, 0);
 }
 function onClick32(event) {
@@ -103598,7 +103598,7 @@ function costruisciSchedaDichiarata(scheda9) {
     salva45(conLaRiga(configurazione22(), aperta2, bozza3(body, aperta2), inPiu));
     return true;
   }
-  function onClick72(event) {
+  function onClick73(event) {
     const body = scheda9.ancora ? doc?.getElementById?.(scheda9.ancora) : doc?.getElementById("ed-body");
     if (!body || !dentroLaScheda() || !body.contains(event.target)) return;
     const lente = event.target.closest("[data-dm-dich-pick]");
@@ -103697,7 +103697,7 @@ function costruisciSchedaDichiarata(scheda9) {
         disegnaScheda();
       });
     });
-    doc.addEventListener("click", onClick72);
+    doc.addEventListener("click", onClick73);
     scheda9.inPiuAllInstallazione?.(doc, { ridisegna: ridisegna41, configurazione: configurazione22, salva: salva45, bozza: bozza3, inPiu });
     for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:editor-rendered"])
       root.addEventListener?.(evento, () => {
@@ -117651,8 +117651,8 @@ function contoDi(v) {
 }
 function rigaDellIntegrazione(v, riparazione = null) {
   const [parola2, tono] = STATI2()[v.stato] || STATI2().errore;
-  const inCorso2 = state152.inCorso[v.id];
-  const destra = riparazione ? `<button type="button" class="dv-tasto pieno" data-dv-ripara="${esc(riparazione.flow_id)}">${esc(t("Ripara", "Repair"))}</button>` : v.ricaricabile && !v.disattivata ? `<button type="button" class="dv-ric${inCorso2 ? " gira" : ""}" data-dv-ricarica="${esc(v.id)}" aria-label="${esc(
+  const inCorso3 = state152.inCorso[v.id];
+  const destra = riparazione ? `<button type="button" class="dv-tasto pieno" data-dv-ripara="${esc(riparazione.flow_id)}">${esc(t("Ripara", "Repair"))}</button>` : v.ricaricabile && !v.disattivata ? `<button type="button" class="dv-ric${inCorso3 ? " gira" : ""}" data-dv-ricarica="${esc(v.id)}" aria-label="${esc(
     t(`Ricarica ${v.titolo}`, `Reload ${v.titolo}`)
   )}" title="${esc(t("Ricarica", "Reload"))}">↻</button>` : "";
   const perche7 = v.stato === "errore" && v.perche ? v.perche : "";
@@ -117953,9 +117953,9 @@ function foglioDellIntegrazione(v) {
   const suoi = (state152.casa?.dispositivi || []).filter((d) => d.voce === v.id);
   const nomi = suoi.slice(0, 6).map((d) => d.nome);
   const resto = suoi.length - nomi.length;
-  const inCorso2 = state152.inCorso[v.id];
+  const inCorso3 = state152.inCorso[v.id];
   const opzioni2 = v.opzioni && !v.disattivata ? `<button type="button" class="modifica" data-dv-opzioni>⚙️ ${esc(t("Opzioni", "Options"))}</button>` : "";
-  const ricarica3 = v.ricaricabile && !v.disattivata ? `<button type="button" class="esegui" data-dv-ricarica="${esc(v.id)}"${inCorso2 ? " disabled" : ""}>↻ ${esc(inCorso2 ? t("Ricarico…", "Reloading…") : t("Ricarica", "Reload"))}</button>` : "";
+  const ricarica3 = v.ricaricabile && !v.disattivata ? `<button type="button" class="esegui" data-dv-ricarica="${esc(v.id)}"${inCorso3 ? " disabled" : ""}>↻ ${esc(inCorso3 ? t("Ricarico…", "Reloading…") : t("Ricarica", "Reload"))}</button>` : "";
   return `<div class="ad-foglio dv-f" role="dialog" aria-modal="true" aria-label="${esc(v.titolo)}" style="--c:${VIOLA3}"><div class="man"></div>
 <div class="su">${logo2(v.titolo, v.dominio).replace("dv-logo", "dv-logo grande")}<div><h4>${esc(v.titolo)}</h4><div class="dove">${esc(v.integrazione)}</div></div><em class="dv-pill ${tono}">${esc(parola2)}</em></div>
 <div class="blk">${perche7 ? `<div class="riga s"><span>${esc(t("Perché", "Why"))}</span><div>${esc(perche7)}</div></div>` : ""}<div class="riga q"><span>${esc(t("Porta", "Brings"))}</span><div>${esc(contoDi({ ...v, integrazione: "" }))}</div></div>${nomi.length ? `<div class="riga a"><span>${esc(t("Dispositivi", "Devices"))}</span><div>${esc(nomi.join(", "))}${resto > 0 ? esc(t(` e altri ${resto}`, ` and ${resto} more`)) : ""}</div></div>` : ""}</div>
@@ -123547,7 +123547,7 @@ function positionsOf(base) {
   );
 }
 function placeMovedPieces() {
-  const css15 = [
+  const css16 = [
     [LANDSCAPE, `not all and ${PORTRAIT_QUERY}`],
     [PORTRAIT, PORTRAIT_QUERY]
   ].map(([base, media3]) => {
@@ -123557,7 +123557,7 @@ ${rules}
 }` : "";
   }).filter(Boolean).join("\n");
   let sheet = doc.getElementById(POSIZIONI_ID);
-  if (!css15) {
+  if (!css16) {
     sheet?.remove();
     return;
   }
@@ -123566,7 +123566,7 @@ ${rules}
     sheet.id = POSIZIONI_ID;
     doc.head?.append(sheet);
   }
-  if (sheet.textContent !== css15) sheet.textContent = css15;
+  if (sheet.textContent !== css16) sheet.textContent = css16;
 }
 function element4(tag, className, text) {
   const node = doc.createElement(tag);
@@ -131867,13 +131867,13 @@ function onRiordina5(event) {
   }
   root.queueMicrotask?.(() => {
     sistema();
-    const css15 = root.CSS?.escape ? root.CSS.escape(chiave2) : chiave2;
-    doc.querySelector(`[data-dm-ordine-barra] > [data-dm-riordina-riga="${css15}"] [data-dm-maniglia]`)?.focus?.();
+    const css16 = root.CSS?.escape ? root.CSS.escape(chiave2) : chiave2;
+    doc.querySelector(`[data-dm-ordine-barra] > [data-dm-riordina-riga="${css16}"] [data-dm-maniglia]`)?.focus?.();
   });
 }
 function nomeDellaPagina2(pagina3) {
-  const css15 = root.CSS?.escape ? root.CSS.escape(pagina3) : pagina3;
-  const voce3 = doc.querySelector(`.tab[data-tab="${css15}"]`);
+  const css16 = root.CSS?.escape ? root.CSS.escape(pagina3) : pagina3;
+  const voce3 = doc.querySelector(`.tab[data-tab="${css16}"]`);
   return voce3?.querySelector(".text")?.textContent?.trim() || voce3?.textContent?.trim() || pagina3;
 }
 function markupDelleSalvate() {
@@ -135103,9 +135103,9 @@ function riquadroMarkup(impostazioni, ponte = null, assente = false, adesso3 = D
 }
 function tastoDelRiavvio(ponte, assente = false, riavviando = state180.riavviando) {
   if (assente || !ponte) return "";
-  const inCorso2 = riavviando || ponte.fase && ponte.fase !== "calma";
-  const parola2 = inCorso2 ? t("Riavvio in corso", "Restart in progress") : t("Riavvia ora", "Restart now");
-  return `<button type="button" class="dm-ic-riavvia" data-ic-riavvia${inCorso2 ? " disabled" : ""}><span aria-hidden="true">↻</span> ${esc(parola2)}</button>`;
+  const inCorso3 = riavviando || ponte.fase && ponte.fase !== "calma";
+  const parola2 = inCorso3 ? t("Riavvio in corso", "Restart in progress") : t("Riavvia ora", "Restart now");
+  return `<button type="button" class="dm-ic-riavvia" data-ic-riavvia${inCorso3 ? " disabled" : ""}><span aria-hidden="true">↻</span> ${esc(parola2)}</button>`;
 }
 function riquadroInPagina3(pagina3) {
   let riquadro2 = pagina3.querySelector(":scope [data-dm-internet-caduto]");
@@ -138219,8 +138219,8 @@ function onRiordina6(event) {
   salva38(config);
   ridisegna33();
   root.setTimeout?.(() => {
-    const css15 = root.CSS?.escape ? root.CSS.escape(dove3) : dove3;
-    doc.querySelector(`[data-dm-oc-elenco="${css15}"] > [data-dm-riordina-riga="${a}"] [data-dm-maniglia]`)?.focus?.();
+    const css16 = root.CSS?.escape ? root.CSS.escape(dove3) : dove3;
+    doc.querySelector(`[data-dm-oc-elenco="${css16}"] > [data-dm-riordina-riga="${a}"] [data-dm-maniglia]`)?.focus?.();
   }, 0);
 }
 function onClick63(event) {
@@ -148659,7 +148659,7 @@ function rilevatoreNelLavoratore(file, quandoMuore) {
       )
     );
   };
-  const chiedi9 = (messaggio, entro, trasferisci) => new Promise((ok, no) => {
+  const chiedi10 = (messaggio, entro, trasferisci) => new Promise((ok, no) => {
     if (morto) return no(morto);
     const id = prossimo++;
     const orologio4 = setTimeout(() => {
@@ -148684,7 +148684,7 @@ function rilevatoreNelLavoratore(file, quandoMuore) {
       no(errore);
     }
   });
-  return chiedi9(
+  return chiedi10(
     {
       tipo: "carica",
       ort: `${VENDOR}ort.wasm.min.js`,
@@ -148698,7 +148698,7 @@ function rilevatoreNelLavoratore(file, quandoMuore) {
     () => {
       pronto = true;
       return rilevatore(
-        (dati, w, h) => chiedi9({ tipo: "rileva", dati, lato: LATO, w, h }, ATTESA_FOTO, [dati.buffer]),
+        (dati, w, h) => chiedi10({ tipo: "rileva", dati, lato: LATO, w, h }, ATTESA_FOTO, [dati.buffer]),
         file.nomi
       );
     },
@@ -156065,6 +156065,202 @@ function installStanzePerNome() {
   return true;
 }
 
+// src/sections/riavvio-del-mini-pc-section.js
+var STYLE_ID36 = "dm-riavvio-minipc-style";
+var PAGINA5 = "page-server";
+var RIAVVIO_IN_CORSO_MS = 12e4;
+var CASELLE_DEL_RIAVVIO = Object.freeze([
+  { ref: "dm.server_riavvio", chi: "minipc" },
+  { ref: "dm.server_riavvio_raspberry", chi: "raspberry" }
+]);
+var SERVIZI2 = Object.freeze({
+  button: "press",
+  input_button: "press",
+  script: "turn_on"
+});
+var state199 = {
+  installed: false,
+  inCorso: {},
+  coda: false
+};
+function etichettaDelRiavvio(ref) {
+  return ref === "dm.server_riavvio_raspberry" ? t(
+    "Riavvio Raspberry o secondo apparecchio (pulsante o script)",
+    "Restart Raspberry or second device (button or script)"
+  ) : t("Riavvio Mini PC (pulsante o script)", "Restart Mini PC (button or script)");
+}
+function nomeDellaMacchina(chi) {
+  return chi === "raspberry" ? t("Raspberry", "Raspberry") : t("Mini PC", "Mini PC");
+}
+function servizioDelRiavvio(entita3) {
+  const dominio9 = clean(entita3).split(".")[0];
+  const servizio2 = SERVIZI2[dominio9];
+  return servizio2 ? { domain: dominio9, service: servizio2 } : null;
+}
+function entitaDi4(ref) {
+  const scelte5 = lexicalGlobal("ENTITY_OVERRIDES");
+  return clean(scelte5 && typeof scelte5 === "object" ? scelte5[ref] : "");
+}
+function tastiDelRiavvio(leggi4 = entitaDi4) {
+  return CASELLE_DEL_RIAVVIO.map((casella7) => ({ ...casella7, entita: clean(leggi4(casella7.ref)) })).filter(
+    (casella7) => casella7.entita
+  );
+}
+function mettiLeCaselleDelRiavvio() {
+  const slots = lexicalGlobal("CD_SLOTS");
+  const sezione2 = slots && typeof slots === "object" ? slots.server : null;
+  if (!Array.isArray(sezione2?.slots)) return false;
+  let aggiunte = 0;
+  for (const { ref } of CASELLE_DEL_RIAVVIO) {
+    if (sezione2.slots.some((slot) => slot?.ref === ref)) continue;
+    sezione2.slots.push({ ref, lbl: etichettaDelRiavvio(ref) });
+    aggiunte += 1;
+  }
+  const refs = lexicalGlobal("CD_SLOT_REFS");
+  if (refs && typeof refs.add === "function") for (const { ref } of CASELLE_DEL_RIAVVIO) refs.add(ref);
+  return aggiunte > 0;
+}
+function inCorso2(ref, adesso3 = Date.now()) {
+  const da = state199.inCorso[ref];
+  return Boolean(da) && adesso3 - da < RIAVVIO_IN_CORSO_MS;
+}
+function htmlDeiTasti(tasti2, adesso3 = Date.now()) {
+  if (!tasti2.length) return "";
+  const soloUno = tasti2.length === 1;
+  return tasti2.map((tasto6) => {
+    const corre = inCorso2(tasto6.ref, adesso3);
+    const nome = nomeDellaMacchina(tasto6.chi);
+    const parola2 = corre ? t("Riavvio in corso", "Restarting") : soloUno ? t("Riavvia", "Restart") : t(`Riavvia ${nome}`, `Restart ${nome}`);
+    return `<button type="button" class="dm-riavvio-tasto" data-dm-riavvio="${esc(tasto6.ref)}"${corre ? ' disabled data-dm-riavvio-corre="true"' : ""} aria-label="${esc(t(`Riavvia ${nome}`, `Restart ${nome}`))}"><span class="dm-riavvio-giro" aria-hidden="true">↻</span><span>${esc(
+      parola2
+    )}</span></button>`;
+  }).join("");
+}
+function disegnaIlRiavvio() {
+  const pagina3 = doc?.getElementById?.(PAGINA5);
+  const testa = pagina3?.querySelector?.(".srv-hero-top");
+  if (!testa) return false;
+  const html = htmlDeiTasti(tastiDelRiavvio());
+  let posto = testa.querySelector(":scope > [data-dm-riavvio-posto]");
+  if (!html) {
+    posto?.remove();
+    return false;
+  }
+  if (!posto) {
+    posto = doc.createElement("div");
+    posto.className = "dm-riavvio";
+    posto.dataset.dmRiavvioPosto = "true";
+    testa.append(posto);
+  }
+  if (posto.dataset.dmRiavvioScritto !== html) {
+    posto.innerHTML = html;
+    posto.dataset.dmRiavvioScritto = html;
+  }
+  return true;
+}
+function piuTardi4() {
+  if (state199.coda) return;
+  state199.coda = true;
+  const fai = () => {
+    state199.coda = false;
+    disegnaIlRiavvio();
+  };
+  if (root.requestAnimationFrame) root.requestAnimationFrame(fai);
+  else root.setTimeout?.(fai, 0);
+}
+function chiedi9(ref) {
+  const casella7 = CASELLE_DEL_RIAVVIO.find((voce3) => voce3.ref === ref);
+  const entita3 = entitaDi4(ref);
+  if (!casella7 || !entita3 || inCorso2(ref)) return;
+  const servizio2 = servizioDelRiavvio(entita3);
+  if (!servizio2) {
+    root.edToast?.(
+      t(
+        "Per il riavvio scegli nel Config un pulsante o uno script",
+        "For the restart, pick a button or a script in Config"
+      )
+    );
+    return;
+  }
+  const nome = nomeDellaMacchina(casella7.chi);
+  const comando2 = clean(allStates()?.[entita3]?.attributes?.friendly_name) || entita3;
+  const vai = () => {
+    state199.inCorso[ref] = Date.now();
+    chiamaServizio({ ...servizio2, data: { entity_id: entita3 } });
+    root.edToast?.(t(`↻ ${nome}: riavvio partito`, `↻ ${nome}: restart started`));
+    disegnaIlRiavvio();
+    root.setTimeout?.(disegnaIlRiavvio, RIAVVIO_IN_CORSO_MS + 50);
+  };
+  if (typeof root.confermaAzione !== "function") {
+    root.edToast?.(t("Conferma non disponibile", "Confirmation not available"));
+    return;
+  }
+  root.confermaAzione({
+    icon: "🔄",
+    title: t(`Riavviare il ${nome}?`, `Restart the ${nome}?`),
+    message: t(
+      `Si preme «${comando2}». Mentre riparte, quello che gira sul ${nome} si ferma per qualche minuto: se c'è Home Assistant, anche la plancia.`,
+      `«${comando2}» is pressed. While it restarts, what runs on the ${nome} stops for a few minutes: if Home Assistant is there, the dashboard too.`
+    ),
+    confirmLabel: t("Riavvia", "Restart"),
+    cancelLabel: t("Annulla", "Cancel"),
+    onConfirm: vai
+  });
+}
+function onClick72(event) {
+  const tasto6 = event.target?.closest?.(`#${PAGINA5} [data-dm-riavvio]`);
+  if (!tasto6 || tasto6.disabled) return;
+  event.preventDefault();
+  event.stopPropagation();
+  chiedi9(tasto6.getAttribute("data-dm-riavvio"));
+}
+function css15() {
+  const P13 = `#${PAGINA5}`;
+  return `
+    ${P13} .srv-hero-top{flex-wrap:wrap;row-gap:10px}
+    ${P13} .dm-riavvio{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;position:relative;z-index:3}
+    ${P13} .dm-riavvio-tasto{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:8px 15px;border-radius:999px;cursor:pointer;
+      border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.12);color:color-mix(in srgb,#f59e0b 62%,var(--text,#0f172a));
+      font:inherit;font-size:12.5px;font-weight:850;letter-spacing:.2px;white-space:nowrap;transition:background .15s ease,transform .1s ease}
+    ${P13} .dm-riavvio-giro{font-size:16px;line-height:1;display:inline-block}
+    ${P13} .dm-riavvio-tasto:hover{background:rgba(245,158,11,.2)}
+    ${P13} .dm-riavvio-tasto:active{transform:scale(.97)}
+    ${P13} .dm-riavvio-tasto:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
+    ${P13} .dm-riavvio-tasto[disabled]{cursor:default;opacity:.75;transform:none}
+    ${P13} .dm-riavvio-tasto[data-dm-riavvio-corre] .dm-riavvio-giro{animation:dm-riavvio-gira 1.4s linear infinite}
+    @media (max-width:520px){
+      ${P13} .dm-riavvio:has(>.dm-riavvio-tasto+.dm-riavvio-tasto){margin-left:0;width:100%}
+      ${P13} .dm-riavvio:has(>.dm-riavvio-tasto+.dm-riavvio-tasto)>.dm-riavvio-tasto{flex:1 1 0;justify-content:center;min-width:0}
+    }
+    @keyframes dm-riavvio-gira{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){${P13} .dm-riavvio-tasto[data-dm-riavvio-corre] .dm-riavvio-giro{animation:none}}
+  `;
+}
+function installRiavvioDelMinipc() {
+  if (!doc || state199.installed) return false;
+  state199.installed = true;
+  installStyle(STYLE_ID36, css15());
+  mettiLeCaselleDelRiavvio();
+  doc.addEventListener("click", onClick72, true);
+  wrapFunction("apriConfigEntita", "__dmRiavvioMinipc", mettiLeCaselleDelRiavvio);
+  wrapFunction("render", "__dmRiavvioMinipc", () => {
+    if (doc.getElementById(PAGINA5)?.classList?.contains?.("active")) piuTardi4();
+  });
+  quandoSiCambiaPagina(piuTardi4);
+  for (const evento of [
+    "dashboardmodern:legacy-ready",
+    "dashboardmodern:runtime-ready",
+    "dashboardmodern:persistence-restored",
+    "dashboardmodern:editor-rendered"
+  ])
+    root.addEventListener?.(evento, () => {
+      mettiLeCaselleDelRiavvio();
+      piuTardi4();
+    });
+  piuTardi4();
+  return true;
+}
+
 // src/sections/section-runtime.js
 var root4 = globalThis;
 var RUNTIME_KEY = "__DASHBOARDMODERN_SECTION_RUNTIME__";
@@ -156516,19 +156712,19 @@ function installApplianceKpiPopupStyle() {
 function installApplianceKpiPopups() {
   const doc3 = root4.document;
   if (!doc3) return;
-  const state199 = root4[APPLIANCE_KPI_STATE_KEY] ||= { installed: false, frame: 0 };
-  if (state199.installed) return;
-  state199.installed = true;
+  const state200 = root4[APPLIANCE_KPI_STATE_KEY] ||= { installed: false, frame: 0 };
+  if (state200.installed) return;
+  state200.installed = true;
   installApplianceKpiPopupStyle();
   ensureApplianceKpiPopup("running");
   ensureApplianceKpiPopup("power");
   const schedule52 = () => {
-    if (state199.frame) return;
+    if (state200.frame) return;
     const run2 = () => {
-      state199.frame = 0;
+      state200.frame = 0;
       syncApplianceKpis();
     };
-    state199.frame = root4.requestAnimationFrame?.(run2) || root4.setTimeout?.(run2, 0);
+    state200.frame = root4.requestAnimationFrame?.(run2) || root4.setTimeout?.(run2, 0);
   };
   for (const name of ["renderAppliances", "renderApplianceSection", "render"]) {
     wrapFunction(name, "__dmApplianceKpiPopups", schedule52);
@@ -156832,6 +157028,7 @@ function installSectionRuntime() {
     senzaCadere(installDoveLoMettoSection);
     senzaCadere(installRadarMeteo);
     senzaCadere(installMinipcShowcaseSection);
+    senzaCadere(installRiavvioDelMinipc);
     root4[RUNTIME_KEY] = Object.freeze({
       installed: true,
       sections: Object.freeze([
