@@ -360,7 +360,10 @@ test.describe("la plancia a muro", () => {
     const tutto = page.locator("#editor-modal [data-mu-tutto-il-config]");
     await expect(tutto).toBeVisible();
     await tutto.click();
-    await expect(page.locator("#editor-modal .ed-tabs")).toBeVisible();
+    /* Il Config intero e' il Config nuovo: le linguette di una volta non si
+     * vedono, ma «Tutte le sezioni» porta a ogni altra scheda. */
+    await expect(page.locator("#editor-modal")).toHaveAttribute("data-dm-cn", /./);
+    await expect(page.locator("#editor-modal [data-dm-cn-inizio]:visible").first()).toBeVisible();
     await expect(tutto).toHaveCount(0);
   });
 

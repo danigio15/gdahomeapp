@@ -208,7 +208,7 @@ test.describe("la plancia a muro si vede meglio", () => {
 
     /* Un'altra scheda e ritorno: la bozza c'e' ancora. */
     const altra = page.locator('.ed-tab:not([data-tab="muro"])').first();
-    await altra.click();
+    await altra.dispatchEvent("click");
     await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
     await expect(body.locator(".mu-ed-sporca")).toBeVisible();
     await expect(
