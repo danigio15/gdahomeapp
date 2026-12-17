@@ -25,7 +25,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   leggono meglio: titoli più grandi dei campi che raccolgono, interruttori
   tutti verdi e tutti a destra, un nome sopra i numeri di Piscina e
   Irrigazione, e in Irrigazione «Salva sezione» e «Programma attivo» non
-  escono più deformati.
+  escono più deformati. Quello che scrivi nei campi è scuro e marcato, i
+  suggerimenti restano più chiari, e «Scegli entità» si legge come un
+  tasto. Cambia solo la veste: una prova passa tutte le schede col Config
+  di prima e col nuovo, scrive gli stessi valori e controlla che si salvi
+  la stessa identica cosa.
 - **Luci: una sola tendina della stanza.** Una luce senza stanza ne
   mostrava due, «— Altre zone —» e «— Nessuna stanza —», che scrivevano in
   posti diversi. Ora resta solo quella della luce.

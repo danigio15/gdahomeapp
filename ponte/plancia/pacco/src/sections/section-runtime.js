@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-KW2LTMCD.js";
+} from "../../chunk-HI3FP3VT.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-RYO3DMFH.js";
+} from "../../chunk-Y7KODAY5.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EVC36FFD.js";
+} from "../../chunk-3WJTM6RA.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-J4ZOFIJS.js";
+} from "../../chunk-ZN2GSFYS.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-EDLFVGPR.js";
+} from "../../chunk-FOOZPX6C.js";
 import {
   pivotKey
 } from "../../chunk-TDQD2RIZ.js";
@@ -98902,10 +98902,7 @@ function ensureNomi() {
   if (!body) return;
   if (!configNuovoAcceso()) {
     for (const nome of body.querySelectorAll(".dm-cn-nome")) nome.remove();
-    for (const riga3 of body.querySelectorAll("[data-dm-cn-nomi]")) {
-      riga3.removeAttribute("data-dm-cn-nomi");
-      riga3.style.removeProperty("--dm-cn-colonne");
-    }
+    for (const riga3 of body.querySelectorAll("[data-dm-cn-nomi]")) riga3.removeAttribute("data-dm-cn-nomi");
     return;
   }
   const extra = NOMI_SENZA_TITOLO();
@@ -98933,8 +98930,8 @@ function ensureNomi() {
       const colonna2 = String(i + 1);
       if (nome.style.gridColumn !== colonna2) nome.style.gridColumn = colonna2;
     });
-    riga3.setAttribute("data-dm-cn-nomi", "");
-    riga3.style.setProperty("--dm-cn-colonne", String(figli.length));
+    const colonne2 = String(Math.min(figli.length, 6));
+    if (riga3.getAttribute("data-dm-cn-nomi") !== colonne2) riga3.setAttribute("data-dm-cn-nomi", colonne2);
   }
 }
 function ensureInterruttore() {
@@ -99441,9 +99438,41 @@ function installStili2() {
     ${M} #ed-body .ed-intro.mono{font-size:11.5px!important;opacity:.7}
     ${M} #ed-body .dm-rifiuti-ora>b{font-size:15px!important}
     /* Il nome sopra i numeri di Piscina e Irrigazione (vedi ensureNomi). */
-    ${M} #ed-body [data-dm-cn-nomi]{display:grid!important;grid-template-columns:repeat(var(--dm-cn-colonne,2),minmax(0,1fr));column-gap:10px!important;row-gap:5px!important;align-items:end}
+    ${M} #ed-body [data-dm-cn-nomi]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px!important;row-gap:5px!important;align-items:end}
+    ${[1, 3, 4, 5, 6].map((n) => `${M} #ed-body [data-dm-cn-nomi="${n}"]{grid-template-columns:repeat(${n},minmax(0,1fr))}`).join("\n    ")}
     ${M} #ed-body [data-dm-cn-nomi]>:not(.dm-cn-nome){grid-row:2;width:100%!important;min-width:0!important}
-    ${M} #ed-body .dm-cn-nome{grid-row:1;font-size:13px;font-weight:800;line-height:1.3;color:var(--text,#0f172a)}
+    ${M} #ed-body .dm-cn-nome{grid-row:1;font-size:13.5px;font-weight:800;line-height:1.3;color:var(--text,#0f172a)}
+
+    /* ── un carattere piu' deciso dove si scrive ──
+       Il valore scritto in un campo era sottile e grigio, col carattere di
+       sistema del browser: si confondeva con il suggerimento grigio chiaro e
+       non si capiva cosa c'era dentro e cosa andava inserito. Ora quello che
+       e' scritto e' scuro e marcato (Inter, come il resto della plancia), il
+       suggerimento resta piu' leggero, e il bordo del campo si vede. */
+    ${M} #ed-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]),select,textarea){
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;font-weight:650!important;color:var(--text,#0f172a)!important;
+      font-variant-numeric:tabular-nums}
+    ${M} #ed-body :is(input,textarea)::placeholder{font-weight:500!important;color:var(--text-dim,#7b8799)!important;opacity:.85!important}
+    ${M} #ed-body :is(input.ed-input,select.ed-input,textarea.ed-input,.ed-form input[type="text"],.ed-form input[type="number"],.ed-form select){
+      font-size:15px!important;border:1.5px solid #c5cfdc!important}
+    html[data-theme="dark"] ${M} #ed-body :is(input.ed-input,select.ed-input,textarea.ed-input,.ed-form input[type="text"],.ed-form input[type="number"],.ed-form select){
+      border-color:#3a4a6b!important}
+    ${M} #ed-body :is(input,select,textarea):disabled{font-weight:500!important}
+    /* Il nome di cosa inserire: scuro e marcato, non grigio. */
+    ${M} #ed-body :is(.ed-slot-lbl,.ed-form label:not(.ed-check)>span:first-child,.ed-form-row>label:not(.ed-check)){color:var(--text,#0f172a)!important;font-weight:800!important}
+    ${M} #ed-body .ed-slot>small,${M} #ed-body .ed-slot small.ed-help{color:var(--text-dim,#4b5a70)!important}
+    /* Le schede delle entita' («Temperatura piscina», «pH»…): il nome di cosa
+       collegare piu' grande, e «Scegli entita'» che si legge come un tasto
+       da premere, non come un testo spento. Quando c'e' un'entita', il suo
+       nome e' scuro e marcato. */
+    ${M} #ed-body :is(.ed-slot[data-dm-entity-card],.dm-slots .dm-slot)>.ed-slot-lbl{font-size:15px!important;font-weight:800!important;color:var(--text,#0f172a)!important}
+    ${M} #ed-body .dm-slot-chip{min-height:46px;border:1.5px solid #c5cfdc!important;background:var(--card-bg,#fff)!important}
+    html[data-theme="dark"] ${M} #ed-body .dm-slot-chip{border-color:#3a4a6b!important}
+    ${M} #ed-body .dm-slot-chip-copy b{font-size:15px!important;font-weight:700!important;color:var(--text,#0f172a)!important}
+    ${M} #ed-body .dm-slot-chip-copy small{font-size:12px!important;color:var(--text-dim,#526077)!important}
+    ${M} #ed-body [data-dm-slot="empty"] .dm-slot-chip-copy b{color:var(--primary-color,#0369a1)!important;font-weight:750!important}
+    ${M} #ed-body [data-dm-slot="empty"] .dm-slot-chip{border-style:dashed!important}
+    ${M} #ed-body .dm-slot-chip-go{color:var(--primary-color,#0369a1)!important}
 
     /* ── «Salva», fermo in fondo ── */
     ${M} #ed-body>.dm-save-footer{position:sticky!important;bottom:0!important;z-index:5!important;flex-wrap:nowrap!important;
