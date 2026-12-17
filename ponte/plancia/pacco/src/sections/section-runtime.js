@@ -118,7 +118,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-HLETUUYU.js";
+} from "../../chunk-FLCUZCEO.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -144,7 +144,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-WDRWGAE4.js";
+} from "../../chunk-ABNEUBQZ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -567,7 +567,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-7TUA5BXL.js";
+} from "../../chunk-AY6E57RF.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -723,7 +723,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-QPWNRULV.js";
+} from "../../chunk-EPJYJZRD.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -811,7 +811,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-2MEX5M6V.js";
+} from "../../chunk-U2W562VD.js";
 import {
   pivotKey
 } from "../../chunk-HN5GBZ32.js";
@@ -82210,11 +82210,32 @@ function rigaMarkup10(voce2, indice) {
     </div>
   </article>`;
 }
+function nomeDellaSolaMarkup(voce2) {
+  const { states, nomeDi: nomeDi16 } = leggiStati();
+  const diQuesta = (righe5, scelte5, riserva) => {
+    const sue = new Set(scelte5);
+    return conQuelleDellaCentrale(righe5, scelte5, riserva).filter((riga3) => sue.has(clean(riga3.entity)));
+  };
+  const comune = prefissoComune(
+    [
+      ...diQuesta(nomiDellaPresenza(), zoneScritte(voce2), (id) => rigaDellaZona(id, states, nomeDi16)),
+      ...diQuesta(nomiDeiVarchi(), ingressiScritti(voce2), (id) => rigaDellIngresso(id, states, nomeDi16))
+    ].map((riga3) => riga3.name)
+  );
+  return `<label class="ed-slot dm-todo-ed-field dm-area-sola-nome"><span class="ed-slot-lbl">${esc(t("Nome", "Name"))}</span><span class="ed-form-row"><input class="ed-input" data-area-nome value="${esc(clean(voce2?.nome))}" placeholder="${esc(comune || t("Antifurto di casa", "House alarm"))}"></span>
+    <small>${esc(
+    t(
+      "Il nome che la pagina Sicurezza scrive sopra le zone. Lascialo vuoto per usare la parte che i nomi delle zone hanno in comune in Home Assistant.",
+      "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant."
+    )
+  )}</small></label>`;
+}
 function zoneDellaSolaMarkup(voce2) {
   const pastiglie = zoneMarkup2(voce2);
   if (!voce2 || !pastiglie) return "";
   return `<div class="dm-area-sola" data-area-index="0">
     <div class="ed-sec-title">🛡️ ${esc(t("Zone e ingressi della centrale", "Zones and entry points of the panel"))}</div>
+    ${nomeDellaSolaMarkup(voce2)}
     ${pastiglie}
     <output class="dm-todo-ed-error" data-area-error></output>
     <button type="button" class="ed-save-btn" data-area-save>💾 ${esc(t("Salva zone", "Save zones"))}</button>

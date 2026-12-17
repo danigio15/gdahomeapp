@@ -47,6 +47,7 @@ import { CHIAVE_NOMI_RIVELATORI, conIlNome, conINomiScelti, nomiDeiRivelatori } 
 import { conLaCentraleTecnoalarm } from "../core/centrale-tecnoalarm.js";
 import { CHIAVE_PRESENZA, presenzaDiCasa } from "../core/presenza-in-casa.js";
 import { CHIAVE_VARCHI, varchiDiCasa } from "../core/varchi-di-casa.js";
+import { prefissoComune } from "./security-showcase-section.js";
 import {
   allStates,
   clean,
@@ -326,6 +327,38 @@ function rigaMarkup(voce, indice) {
   </article>`;
 }
 
+/* Il nome della centrale sola.
+ *
+ * Con piu' aree il nome sta nella riga di ognuna; con una sola la riga non
+ * c'e', e il nome restava quello scritto al collegamento — «Tecnoalarm …»,
+ * il titolo dell'integrazione in quel momento — senza un posto per cambiarlo.
+ * E' il nome che la pagina Sicurezza scrive sopra le zone: vuoto, scrive il
+ * pezzo che i nomi delle zone hanno in comune in Home Assistant, e quello va
+ * anche nel suggerimento, cosi' si vede cosa comparira'. Si salva con «Salva
+ * zone», nella stessa riga delle zone: `leggiRiga` legge `[data-area-nome]`. */
+function nomeDellaSolaMarkup(voce) {
+  /* Come le legge la Sicurezza: la riga della Presenza o dei Varchi se c'e',
+   * se no quella che la centrale dichiara da se'. */
+  const { states, nomeDi } = leggiStati();
+  const diQuesta = (righe, scelte, riserva) => {
+    const sue = new Set(scelte);
+    return conQuelleDellaCentrale(righe, scelte, riserva).filter((riga) => sue.has(clean(riga.entity)));
+  };
+  const comune = prefissoComune(
+    [
+      ...diQuesta(nomiDellaPresenza(), zoneScritte(voce), (id) => rigaDellaZona(id, states, nomeDi)),
+      ...diQuesta(nomiDeiVarchi(), ingressiScritti(voce), (id) => rigaDellIngresso(id, states, nomeDi)),
+    ].map((riga) => riga.name),
+  );
+  return `<label class="ed-slot dm-todo-ed-field dm-area-sola-nome"><span class="ed-slot-lbl">${esc(t("Nome", "Name"))}</span><span class="ed-form-row"><input class="ed-input" data-area-nome value="${esc(clean(voce?.nome))}" placeholder="${esc(comune || t("Antifurto di casa", "House alarm"))}"></span>
+    <small>${esc(
+      t(
+        "Il nome che la pagina Sicurezza scrive sopra le zone. Lascialo vuoto per usare la parte che i nomi delle zone hanno in comune in Home Assistant.",
+        "The name the Security page shows above the zones. Leave it empty to use the part the zone names share in Home Assistant.",
+      ),
+    )}</small></label>`;
+}
+
 /* Le zone della centrale sola.
  *
  * Con una centrale sola l'elenco delle aree non c'e', e la scelta delle zone
@@ -340,6 +373,7 @@ function zoneDellaSolaMarkup(voce) {
   if (!voce || !pastiglie) return "";
   return `<div class="dm-area-sola" data-area-index="0">
     <div class="ed-sec-title">🛡️ ${esc(t("Zone e ingressi della centrale", "Zones and entry points of the panel"))}</div>
+    ${nomeDellaSolaMarkup(voce)}
     ${pastiglie}
     <output class="dm-todo-ed-error" data-area-error></output>
     <button type="button" class="ed-save-btn" data-area-save>💾 ${esc(t("Salva zone", "Save zones"))}</button>

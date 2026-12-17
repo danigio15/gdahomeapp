@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.17
+
+- **Sicurezza: il nome della centrale anche con una centrale sola.** Con
+  una centrale sola il nome restava quello scritto quando l'hai collegata
+  (per esempio il modello) e nel Config non c'era un posto per cambiarlo.
+  Ora c'è la casella «Nome» sopra le zone della centrale: si salva con
+  «Salva zone». Lasciata vuota, sopra le zone si legge la parte che i nomi
+  delle zone hanno in comune in Home Assistant.
+
 ## 2.0.16
 
 - **Tecnoalarm: il tastierino per disinserire.** Disinserendo dalla plancia
