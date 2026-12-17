@@ -9019,4 +9019,5 @@ export default Object.freeze({
   "What the Echo devices say, custom announcements and music.": "Echo cihazlarının söyledikleri, özel duyurular ve müzik.",
   "Who lives in the house, the pets and health data.": "Evde kimin yaşadığı, evcil hayvanlar ve sağlık verileri.",
   "Your entities and sections": "Varlıklarınız ve bölümleriniz",
+  "Start time": "Başlangıç saati",
 });

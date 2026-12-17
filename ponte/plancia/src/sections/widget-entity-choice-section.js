@@ -177,7 +177,12 @@ export function rigaSenzaTessera(row) {
 
 /** Gli entity_id scritti in chiaro su una riga, senza doppioni. */
 export function entitiesOfRow(row) {
-  const testo = clean(row?.querySelector?.(".ed-row-old")?.textContent);
+  const sotto = row?.querySelector?.(".ed-row-old");
+  /* Le righe della Diagnostica (`data-dm-voce`) dicono come sta la plancia,
+   * non nominano entita': «it / dashboard.html» ha la forma di un entity_id
+   * ma e' una pagina, e ci comparivano «Nel widget» e la tendina della stanza. */
+  if (sotto?.hasAttribute?.("data-dm-voce")) return [];
+  const testo = clean(sotto?.textContent);
   if (!testo) return [];
   const ids = testo
     .split(/[,\s]+/)

@@ -8882,4 +8882,5 @@ export default Object.freeze({
   "What the Echo devices say, custom announcements and music.": "Echo 设备播报的内容、自定义通知和音乐。",
   "Who lives in the house, the pets and health data.": "家庭成员、宠物和健康数据。",
   "Your entities and sections": "你的实体和分区",
+  "Start time": "开始时间",
 });

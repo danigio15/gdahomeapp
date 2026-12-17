@@ -6134,6 +6134,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Start on its own if < (%)",
   "start over",
   "Start schedule",
+  "Start time",
   "Start timer",
   "Start timestamp provided by the integration (e.g. Home Connect).",
   "Started ${quando}",

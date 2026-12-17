@@ -5155,6 +5155,7 @@ var SOURCE_INDEX = Object.freeze({
   "ora per ora, dalle previsioni": "hour by hour, from the forecast",
   "Orari": "Times",
   "Orario": "Hours",
+  "Orario di partenza": "Start time",
   "Orario suo": "Its own times",
   "Ordine dei blocchi della Home": "Order of the Home blocks",
   "Ordine delle luci": "Light order",

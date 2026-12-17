@@ -9016,4 +9016,5 @@ export default Object.freeze({
   "What the Echo devices say, custom announcements and music.": "Echo デバイスの発話、カスタムアナウンス、音楽。",
   "Who lives in the house, the pets and health data.": "家に住む人、ペット、健康データ。",
   "Your entities and sections": "エンティティとセクション",
+  "Start time": "開始時刻",
 });

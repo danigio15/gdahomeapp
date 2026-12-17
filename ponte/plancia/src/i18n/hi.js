@@ -9002,4 +9002,5 @@ export default Object.freeze({
   "What the Echo devices say, custom announcements and music.": "Echo डिवाइस क्या कहते हैं, कस्टम घोषणाएँ और संगीत।",
   "Who lives in the house, the pets and health data.": "घर में कौन रहता है, पालतू जानवर और स्वास्थ्य डेटा।",
   "Your entities and sections": "आपकी एंटिटी और सेक्शन",
+  "Start time": "शुरू होने का समय",
 });

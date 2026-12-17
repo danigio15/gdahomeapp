@@ -8985,4 +8985,5 @@ export default Object.freeze({
   "What the Echo devices say, custom announcements and music.": "Echo 기기가 말하는 내용, 사용자 지정 안내 및 음악.",
   "Who lives in the house, the pets and health data.": "집에 사는 사람, 반려동물 및 건강 데이터.",
   "Your entities and sections": "내 엔티티 및 섹션",
+  "Start time": "시작 시간",
 });

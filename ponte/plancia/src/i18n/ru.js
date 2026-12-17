@@ -9039,4 +9039,5 @@ export default Object.freeze({
   "What the Echo devices say, custom announcements and music.": "Что говорят устройства Echo, свои объявления и музыка.",
   "Who lives in the house, the pets and health data.": "Кто живёт в доме, питомцы и данные о здоровье.",
   "Your entities and sections": "Ваши сущности и разделы",
+  "Start time": "Время начала",
 });

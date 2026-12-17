@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-FY43MUC4.js";
+} from "../../chunk-KW2LTMCD.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-2B7XVSSO.js";
+} from "../../chunk-RYO3DMFH.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EUJGNQ4I.js";
+} from "../../chunk-EVC36FFD.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-LW74RZRI.js";
+} from "../../chunk-J4ZOFIJS.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,10 +815,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-RWGKHGQF.js";
+} from "../../chunk-EDLFVGPR.js";
 import {
   pivotKey
-} from "../../chunk-VJIKL7GR.js";
+} from "../../chunk-TDQD2RIZ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -94108,7 +94108,9 @@ function attacca(contenitore5, entity2, mappa2, dove3) {
   return true;
 }
 function entityOfRow(row) {
-  const testo3 = clean(row?.querySelector?.(".ed-row-old")?.textContent);
+  const sotto = row?.querySelector?.(".ed-row-old");
+  if (sotto?.hasAttribute?.("data-dm-voce")) return "";
+  const testo3 = clean(sotto?.textContent);
   if (!testo3) return "";
   const ids = testo3.split(/[,\s]+/).map(clean).filter((value) => ENTITY_RE.test(value));
   return ids.length === 1 ? ids[0] : "";
@@ -94160,6 +94162,11 @@ function ensureRoomChoices() {
   }
   for (const row of body.querySelectorAll(".ed-row")) {
     if (row.matches(".dm-people-row, .dm-scollegati-riga")) continue;
+    if (row.querySelector(":scope .dm-light-room")) {
+      row.querySelector(`:scope [${ASSIGN_ATTRIBUTE}]`)?.remove();
+      row.querySelector(":scope .dm-room-entity-padrone")?.remove();
+      continue;
+    }
     const entity2 = entityOfRow(row);
     if (entity2 && detto2(entity2)) {
       if (pastigliaDelPadrone(row, entity2, detto2(entity2), (pastiglia5) => {
@@ -98884,6 +98891,52 @@ function ensureSalva() {
   if (stato.textContent !== testo3) stato.textContent = testo3;
   piede.toggleAttribute("data-dm-cn-modificato", state121.modificato);
 }
+var NOMI_SENZA_TITOLO = () => ({
+  "ed-irr-room": t("Stanza", "Room"),
+  "ed-irr-time": t("Orario di partenza", "Start time"),
+  "ed-pl-time": t("Orario di partenza", "Start time")
+});
+var NOMINABILI = '#ed-body div[style*="display:flex"] > :is(input[title]:not([type="checkbox"]):not([type="hidden"]),#ed-irr-room,#ed-irr-time,#ed-pl-time)';
+function ensureNomi() {
+  const body = corpo2();
+  if (!body) return;
+  if (!configNuovoAcceso()) {
+    for (const nome of body.querySelectorAll(".dm-cn-nome")) nome.remove();
+    for (const riga3 of body.querySelectorAll("[data-dm-cn-nomi]")) {
+      riga3.removeAttribute("data-dm-cn-nomi");
+      riga3.style.removeProperty("--dm-cn-colonne");
+    }
+    return;
+  }
+  const extra = NOMI_SENZA_TITOLO();
+  const righe5 = /* @__PURE__ */ new Set();
+  for (const campo7 of doc.querySelectorAll(NOMINABILI)) if (body.contains(campo7)) righe5.add(campo7.parentElement);
+  for (const riga3 of righe5) {
+    const figli = [...riga3.children].filter((n) => !n.classList.contains("dm-cn-nome"));
+    if (!figli.length || figli.some((n) => n.matches("button"))) continue;
+    figli.forEach((campo7, i) => {
+      const testo3 = clean(campo7.getAttribute("title")) || extra[campo7.id] || "";
+      if (!campo7.id) return;
+      let nome = riga3.querySelector(`:scope > .dm-cn-nome[data-per="${campo7.id}"]`);
+      if (!testo3) {
+        nome?.remove();
+        return;
+      }
+      if (!nome) {
+        nome = doc.createElement("span");
+        nome.className = "dm-cn-nome";
+        nome.dataset.per = campo7.id;
+        nome.setAttribute("aria-hidden", "true");
+        riga3.append(nome);
+      }
+      if (nome.textContent !== testo3) nome.textContent = testo3;
+      const colonna2 = String(i + 1);
+      if (nome.style.gridColumn !== colonna2) nome.style.gridColumn = colonna2;
+    });
+    riga3.setAttribute("data-dm-cn-nomi", "");
+    riga3.style.setProperty("--dm-cn-colonne", String(figli.length));
+  }
+}
 function ensureInterruttore() {
   const body = corpo2();
   if (!body || schedaAccesa() !== "visib") return;
@@ -98916,6 +98969,7 @@ function ensureConfigNuovo() {
     ensureTesta();
     applicaLeParti();
     ensureSalva();
+    ensureNomi();
     return false;
   }
   const modo = state121.inizio ? "inizio" : "scheda";
@@ -98927,6 +98981,7 @@ function ensureConfigNuovo() {
   ensureTesta();
   applicaLeParti();
   ensureSalva();
+  ensureNomi();
   return true;
 }
 var RIPASSI = [0, 120, 450, 1e3];
@@ -99189,6 +99244,10 @@ function installStili2() {
       border:1px solid #e2e8f0;background:#f8fafc}
     .dm-cn-vede[data-stato="vede"]{border-color:#a7f3d0;background:#ecfdf5}
     .dm-cn-vede[data-stato="vuota"]{border-color:#fde68a;background:#fffbeb}
+    html[data-theme="dark"] .dm-cn-vede{background:var(--surface-2,#1b2540);border-color:var(--card-border,#263453)}
+    html[data-theme="dark"] .dm-cn-vede[data-stato="vede"]{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.4)}
+    html[data-theme="dark"] .dm-cn-vede[data-stato="vede"] .dm-cn-vede-testo b{color:#6ee7b7}
+    html[data-theme="dark"] .dm-cn-vede[data-stato="vuota"]{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.4)}
     .dm-cn-vede-testo{flex:1 1 auto;min-width:0}
     .dm-cn-vede-testo b{display:block;font-size:14.5px;font-weight:800;color:var(--text,#0f172a)}
     .dm-cn-vede[data-stato="vede"] .dm-cn-vede-testo b{color:#065f46}
@@ -99236,8 +99295,155 @@ function installStili2() {
       flex:0 0 auto;width:44px;height:26px;margin:0;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:background .15s;vertical-align:middle}
     ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera)::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
       border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
-    ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera):checked{background:#10b981}
+    ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera):checked{background:#10b981!important}
     ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera):checked::after{transform:translateX(18px)}
+
+    /* ── leggere senza fatica ──
+       L'esame di tutte le sezioni contava 110 stili di testo e 74 tasti
+       diversi, scritte da 8,5 a 19 px. Qui le stesse cose hanno la stessa
+       veste: un titolo di gruppo, una spiegazione, un'etichetta, un aiuto. */
+    ${M} #ed-body .ed-sec-title{display:block;margin:26px 0 6px!important;padding:0!important;border:0!important;background:none!important;
+      font-size:16.5px!important;font-weight:850!important;letter-spacing:-.01em!important;text-transform:none!important;line-height:1.3!important;
+      color:var(--text,#0f172a)!important}
+    ${M} #ed-body>.ed-sec-title:first-child,${M} #ed-body .dm-cn-testa+.ed-sec-title{margin-top:4px!important}
+    ${M} #ed-body .ed-intro{max-width:78ch;margin:0 0 14px!important;font-size:13.5px!important;line-height:1.55!important;color:var(--text-dim,#475569)!important}
+    ${M} #ed-body :is(small,.ed-hint,.ed-help,.ed-row-old,.ed-empty,.mu-ed-avviso,.dm-salute-ed-nota,.fe-ed-lab,.dm-ev-photo-hint,.dm-energy-contract-note,.dm-solare-aiuto):not(.dm-slot-chip *):not(.dm-cn-testa *){
+      font-size:13px!important;line-height:1.45!important}
+    ${M} #ed-body .ed-row-old{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+      display:block!important;-webkit-line-clamp:unset!important;color:var(--text-dim,#526077)!important}
+    ${M} #ed-body .ed-row-new{font-size:14.5px!important;font-weight:800!important;color:var(--text,#0f172a)!important}
+    ${M} #ed-body .ed-empty{padding:14px 16px!important;border-radius:12px!important;border:1px dashed var(--card-border,#cbd5e1)!important;
+      background:var(--surface-2,#f8fafc)!important;color:var(--text-dim,#526077)!important;text-align:left!important}
+    ${M} #ed-body .ed-acc-n{font-size:12px!important;font-weight:800!important;padding:3px 9px!important;border-radius:999px!important}
+    ${M} #ed-body details.ed-acc>summary{display:flex!important;align-items:center!important;gap:10px!important;min-height:52px;box-sizing:border-box}
+    ${M} #ed-body details.ed-acc>summary .ed-acc-n{margin-left:auto!important}
+
+    /* Un interruttore con la sua scritta: prima la scritta e l'aiuto sotto,
+       l'interruttore a destra. Prima scritta e aiuto si attaccavano
+       («…stazione meteoSpenta, basta…»). */
+    ${M} #ed-body label.ed-check{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;row-gap:3px;align-items:center;
+      padding:12px 2px!important;font-size:14.5px!important;font-weight:750!important;line-height:1.35!important;color:var(--text,#0f172a)!important;cursor:pointer}
+    ${M} #ed-body label.ed-check>input[type="checkbox"]{grid-column:2;grid-row:1 / span 2;align-self:center}
+    ${M} #ed-body label.ed-check>small{grid-column:1;display:block!important;margin:0!important;font-weight:400!important;color:var(--text-dim,#526077)!important}
+    ${M} #ed-body .dm-blocco-switch input:checked+span{background:#10b981!important}
+
+    /* Le frecce e la matita non sono «elimina»: avevano il rosso del
+       cestino. Ora sono tasti neutri, e il rosso resta a chi cancella. */
+    ${M} #ed-body :is(.dm-blocco-move,.dm-widget-move,.dm-move-existing,.dm-edit-existing){
+      width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;border-radius:10px!important;
+      border:1px solid var(--card-border,#dbe3ee)!important;background:var(--card-bg,#fff)!important;color:var(--text,#0f172a)!important;
+      font-size:13px!important;box-shadow:none!important}
+    ${M} #ed-body :is(.dm-blocco-move,.dm-widget-move,.dm-move-existing):disabled{opacity:.35!important}
+    /* Nelle Luci le frecce e la matita usano proprio la classe del cestino. */
+    ${M} #ed-body :is(.dm-light-order>.ed-del,.ed-del.dm-light-edit,.ed-del[onclick*="dmLightRoomMove"]){
+      border:1px solid var(--card-border,#dbe3ee)!important;background:var(--card-bg,#fff)!important;color:var(--text,#0f172a)!important;box-shadow:none!important}
+    ${M} #ed-body :is(.dm-light-order>.ed-del,.ed-del[onclick*="dmLightRoomMove"]):disabled{opacity:.35!important}
+
+    /* «Aggiungi …»: sempre lo stesso tasto tratteggiato, alto da toccare. */
+    /* Solo i tasti «Aggiungi» senza un colore loro: quelli col colore scritto
+       (il rosso di «Reset totale», il verde e il grigio di una sezione accesa o
+       spenta, «Salva generali») dicono gia' cosa fanno, e restano come sono. */
+    ${M} #ed-body .ed-btn-add:not(.dm-section-switch):not([style*="background"]):not([onclick*="edSecTog"]){min-height:46px!important;border-radius:12px!important;
+      border:1.5px dashed color-mix(in srgb,var(--primary-color,#0ea5e9) 55%,transparent)!important;
+      background:color-mix(in srgb,var(--primary-color,#0ea5e9) 5%,transparent)!important;color:var(--primary-color,#0369a1)!important;
+      font-size:14px!important;font-weight:800!important;box-shadow:none!important}
+
+    /* Le scelte a pillole (chi vede, quanto avvisare, i modi dell'antifurto):
+       abbastanza grandi da leggerle e toccarle. */
+    ${M} #ed-body :is(button[role="radio"],.dm-face-mode,.dm-alarm-mode,[data-widget-compatto],[data-dm-radio-posto]):not(:has(small)){
+      min-height:36px!important;padding:0 14px!important;font-size:13px!important;font-weight:750!important}
+
+    /* La casella dell'entità. Vuota si vede che aspetta (bordo tratteggiato,
+       «Scegli entità» in colore); scelta ha il bordo pieno. */
+    ${M} #ed-body :is(.dm-slot,[data-dm-entity-card])[data-dm-slot="empty"] .dm-slot-chip,
+    ${M} #ed-body [data-dm-entity-card="empty"] .dm-slot-chip{border-style:dashed!important;background:transparent!important}
+    ${M} #ed-body :is(.dm-slot[data-dm-slot="empty"],[data-dm-entity-card="empty"]) .dm-slot-chip-copy b{color:var(--primary-color,#0369a1)!important}
+    ${M} #ed-body .dm-slots .dm-slot .wz-lbl-edit{font-size:14px!important;cursor:text}
+    /* Il guscio mette una matita dopo OGNI etichetta, anche dove il nome non
+       si cambia: sembrava un tasto. Resta solo dove si rinomina davvero, e
+       quando ci si passa sopra. */
+    ${M} #ed-body .ed-slot-lbl::after{content:none!important}
+    ${M} #ed-body .ed-slot-lbl:has(.wz-lbl-edit):is(:hover,:focus-within)::after{content:"✏️"!important;opacity:.55;font-size:11px;margin-left:4px}
+    /* I gruppi delle Allerte (Pollini, Comfort termico…): il titolo del
+       gruppo e' piu' grande dei campi che contiene, non piu' piccolo. */
+    ${M} #ed-body .dm-allerte-ed-testa{gap:10px!important;padding:12px 14px!important}
+    ${M} #ed-body .dm-allerte-ed-testa strong{font-size:16px!important;font-weight:850!important;color:var(--text,#0f172a)!important}
+    ${M} #ed-body .ed-slot[data-dm-entity-card]>.ed-slot-lbl{font-size:14px!important}
+    /* «Modifica» (scrivere l'entità a mano) sta sulla riga dell'etichetta,
+       a destra, come un collegamento: prima prendeva una riga sua. */
+    ${M} #ed-body .ed-slot[data-dm-entity-card]{position:relative!important}
+    ${M} #ed-body .ed-slot[data-dm-entity-card] .dm-chip-manual{position:absolute!important;top:6px;right:2px;
+      border:0!important;background:transparent!important;box-shadow:none!important;color:var(--primary-color,#0369a1)!important;
+      font-size:12.5px!important;font-weight:800!important;padding:0 6px!important}
+    ${M} #ed-body .ed-slot[data-dm-entity-card] .dm-chip-manual-tx{font-size:12.5px!important}
+    ${M} #ed-body .ed-slot[data-dm-entity-card]>.ed-slot-lbl{padding-right:96px!important}
+
+    /* Elenchi lunghi di entità (l'auto ne ha trenta): sul computer due
+       colonne, la metà dello scorrere. Quello che non e' una casella sta
+       sulla riga intera. */
+    @media (min-width: 1000px){
+      ${M} #ed-body .dm-slots{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px;align-items:start}
+      ${M} #ed-body .dm-slots>:not(.dm-slot){grid-column:1 / -1}
+    }
+
+    /* L'Irrigazione ha regole sue col «:has(#ed-irr-ent)» (tre id: vincevano
+       su tutte): mettevano a tutta riga anche «Salva sezione» — la scritta
+       accanto finiva una parola per riga — e l'interruttore «Programma attivo»,
+       largo come la pagina. Qui le stesse cose tornano come altrove. */
+    ${M} #ed-body:has(#ed-irr-ent) .dm-section-switch{display:none!important}
+    ${M} #ed-body:has(#ed-irr-ent)>.dm-save-footer{display:flex!important;align-items:center!important;gap:12px!important}
+    ${M} #ed-body:has(#ed-irr-ent)>.dm-save-footer>.dm-cn-salva-stato{width:auto!important;flex:1 1 auto!important;white-space:normal!important}
+    ${M} #ed-body:has(#ed-irr-ent)>.dm-save-footer>.dm-save-footer-btn{width:auto!important;flex:0 0 auto!important;margin:0 0 0 auto!important}
+    ${M} #ed-body:has(#ed-irr-ent) input[type="checkbox"]{width:44px!important;min-width:44px!important;max-width:44px!important;height:26px!important;min-height:26px!important}
+    ${M} #ed-body:has(#ed-irr-ent) label.ed-intro:has(>input[type="checkbox"]){display:flex!important}
+    ${M} #ed-body .dm-presa-lock input[type="checkbox"]{width:44px!important;min-width:44px!important;height:26px!important}
+
+    /* Un interruttore con la sua scritta sta a DESTRA, come in tutte le altre
+       righe: in queste righe era a sinistra, attaccato alla scritta. */
+    ${M} #ed-body :is(label.ed-intro,label.dm-vivo-riga,label.dm-cams-riga,label.dm-assist-ed-riga,label.dm-tsic-home,label.dm-mc-attivi,
+      label.dm-mc-arrivo-si,label.dm-door-ed-conferma,label.dm-ic-attiva,label.dm-widget-solo-acceso,label:not([class])):has(>input[type="checkbox"]:first-child:not([hidden])),
+    ${M} #ed-body .ed-form-row:has(>input[type="checkbox"]:first-child:not([hidden])){
+      display:flex!important;flex-direction:row-reverse!important;justify-content:space-between!important;align-items:center!important;gap:16px!important}
+    ${M} #ed-body label.ed-intro:has(>input[type="checkbox"]){padding:10px 0!important;font-size:14.5px!important;font-weight:750!important;color:var(--text,#0f172a)!important}
+    ${M} #ed-body .ed-form-row:has(>input[type="checkbox"]:first-child)>:not(input){flex:1 1 auto;min-width:0}
+
+    /* Gli interruttori di Plancia a muro, Alexa, Chiosco, l'elenco delle
+       sezioni e l'Acqua calda: acceso e' verde come tutti, spento grigio. */
+    ${M} #ed-body :is(.mu-ed-int,.dm-chiosco-int,.dm-testa-int,.dm-elenco-int):not([aria-checked="true"]),
+    ${M} #ed-body .dm-it-ed-lev:not([data-on="true"]){background:#cbd5e1!important}
+    ${M} #ed-body :is(.mu-ed-int,.dm-chiosco-int,.dm-testa-int,.dm-elenco-int)[aria-checked="true"],
+    ${M} #ed-body .dm-it-ed-lev[data-on="true"]{background:#10b981!important}
+
+    /* I titoli di gruppo scritti piccoli e in maiuscolo (11 px, piu' piccoli
+       dei campi che raccolgono): diventano titoli veri. */
+    ${M} #ed-body :is(.dm-ril-titolo,.dm-camp-titolo,.dm-suo-titolo,.dm-aria-ed-titolo,.dm-ic-campo>span:first-child,.dm-irr-orari>.ed-slot-lbl,.dm-macchina-ed-fascia-lbl){
+      font-size:15px!important;font-weight:850!important;letter-spacing:0!important;text-transform:none!important;color:var(--text,#0f172a)!important}
+    ${M} #ed-body .dm-elenco-insegna{font-size:12px!important;letter-spacing:.06em!important}
+    ${M} #ed-body .dm-tsic-lbl{font-size:13.5px!important;letter-spacing:0!important;text-transform:none!important}
+    ${M} #ed-body .dm-tsic-lbl-piccola{font-size:12.5px!important}
+
+    /* Le carte delle fonti d'energia: il nome tagliato («Fo…», «Re…») e i
+       valori in carattere da macchina da scrivere a 10 px. */
+    ${M} #ed-body .dm-energy-source-contract header{grid-template-columns:auto minmax(0,1fr)!important;row-gap:4px!important}
+    ${M} #ed-body .dm-energy-source-contract header>small{grid-column:2;justify-self:start}
+    ${M} #ed-body .dm-energy-source-contract header>strong{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+    ${M} #ed-body .dm-energy-source-contract dt{font-size:11.5px!important}
+    ${M} #ed-body .dm-energy-source-contract dd{font-family:inherit!important;font-size:13px!important}
+    /* Un numero o un indirizzo da scrivere non e' codice: il carattere da
+       macchina da scrivere resta solo agli entity_id. */
+    ${M} #ed-body input.mono:is([type="number"],[inputmode="numeric"]),${M} #ed-body input.mono::placeholder{font-family:inherit!important}
+    /* I sette giorni delle luci di Natale stanno su una riga sola. */
+    ${M} #ed-body .fe-ed-giorni{flex-wrap:nowrap!important;gap:5px!important}
+    ${M} #ed-body .fe-ed-giorno{flex:0 1 36px;min-width:0;aspect-ratio:1;height:auto!important}
+
+    /* La riga di servizio sotto «Reset totale» resta piccola, e l'ora dei
+       rifiuti («14 :00») non ha i due punti piu' grandi del numero. */
+    ${M} #ed-body .ed-intro.mono{font-size:11.5px!important;opacity:.7}
+    ${M} #ed-body .dm-rifiuti-ora>b{font-size:15px!important}
+    /* Il nome sopra i numeri di Piscina e Irrigazione (vedi ensureNomi). */
+    ${M} #ed-body [data-dm-cn-nomi]{display:grid!important;grid-template-columns:repeat(var(--dm-cn-colonne,2),minmax(0,1fr));column-gap:10px!important;row-gap:5px!important;align-items:end}
+    ${M} #ed-body [data-dm-cn-nomi]>:not(.dm-cn-nome){grid-row:2;width:100%!important;min-width:0!important}
+    ${M} #ed-body .dm-cn-nome{grid-row:1;font-size:13px;font-weight:800;line-height:1.3;color:var(--text,#0f172a)}
 
     /* ── «Salva», fermo in fondo ── */
     ${M} #ed-body>.dm-save-footer{position:sticky!important;bottom:0!important;z-index:5!important;flex-wrap:nowrap!important;
@@ -99273,8 +99479,12 @@ function installStili2() {
       .dm-cn-stato{align-self:center}
       .dm-cn-titolo-glifo{width:44px;height:44px;font-size:22px;border-radius:13px}
       .dm-cn-titolo-testo h2{font-size:22px}
-      .dm-cn-vede{flex-wrap:wrap}
-      .dm-cn-vede-testo{flex-basis:calc(100% - 64px)}
+      /* Sul telefono l'interruttore sta accanto al titolo, a destra come
+         ovunque; «Anteprima» va sotto, a tutta riga. */
+      .dm-cn-vede{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"testo scelta" "ant ant";row-gap:10px}
+      .dm-cn-vede-testo{grid-area:testo}
+      .dm-cn-vede>.dm-cn-interruttore{grid-area:scelta}
+      .dm-cn-vede>.dm-cn-anteprima{grid-area:ant;justify-self:start}
       ${M} #ed-body>.dm-save-footer>.dm-save-footer-btn{min-width:0;padding:0 16px!important;margin-left:auto!important}
       ${M} #ed-body>.dm-save-footer:not([data-dm-cn-modificato])>.dm-cn-salva-stato{visibility:hidden}
       ${M} .dm-guida-riga button{padding:6px 10px!important;font-size:12.5px!important}
@@ -115249,7 +115459,9 @@ function rigaSenzaTessera(row) {
   return ilGruppoNonHaTessera(gruppoDellAvviso(row));
 }
 function entitiesOfRow(row) {
-  const testo3 = clean(row?.querySelector?.(".ed-row-old")?.textContent);
+  const sotto = row?.querySelector?.(".ed-row-old");
+  if (sotto?.hasAttribute?.("data-dm-voce")) return [];
+  const testo3 = clean(sotto?.textContent);
   if (!testo3) return [];
   const ids = testo3.split(/[,\s]+/).map(clean).filter((value) => ENTITY_RE3.test(value));
   return [...new Set(ids)];

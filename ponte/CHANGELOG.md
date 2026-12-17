@@ -21,7 +21,16 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   con tutte le sezioni divise in otto aree, e ogni sezione è fatta allo
   stesso modo — in cima a cosa serve e se si vede nella plancia, poi i
   campi, in fondo «Salva». Vale solo sull'apparecchio dove lo accendi, e
-  «Torna al Config di prima» lo spegne.
+  «Torna al Config di prima» lo spegne. Nel Config nuovo i campi si
+  leggono meglio: titoli più grandi dei campi che raccolgono, interruttori
+  tutti verdi e tutti a destra, un nome sopra i numeri di Piscina e
+  Irrigazione, e in Irrigazione «Salva sezione» e «Programma attivo» non
+  escono più deformati.
+- **Luci: una sola tendina della stanza.** Una luce senza stanza ne
+  mostrava due, «— Altre zone —» e «— Nessuna stanza —», che scrivevano in
+  posti diversi. Ora resta solo quella della luce.
+- **Diagnostica: le righe non sono entità.** «Lingua / variante» riceveva
+  «Nel widget» e la tendina della stanza, come se fosse un sensore.
 - **Salute: niente misure da chi rivede l'app.** Chi prova l'app per Apple
   o Google entra col codice della casa di prova, e il suo telefono mandava
   la sua Salute come quello di uno di casa: nella pagina Salute compariva
