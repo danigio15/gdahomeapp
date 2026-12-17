@@ -129,6 +129,9 @@ test("«Ripristina» nel Config rimette la pagina subito, senza ricaricare", asy
     apriConfigEntita();
     editorSwitch("visib");
   });
+  /* Nel Config nuovo le disposizioni salvate stanno nella parte «Sezioni»
+   * delle Impostazioni. */
+  await page.locator('[data-dm-cn-parte-di="sezioni"]').click();
   const ripristina = page.locator('#ed-body [data-dm-disp-ripristina="security"]');
   await expect(ripristina).toBeVisible({ timeout: 15_000 });
   await ripristina.click();

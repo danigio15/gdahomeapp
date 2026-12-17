@@ -536,6 +536,49 @@ function applicaLeParti() {
   });
 }
 
+/* La ricerca e la guida portano a un campo preciso: se sta in una parte
+ * che non si vede (l'ordine della barra mentre e' aperta «Generali»), prima si
+ * apre quella parte, poi il campo si accende. Si aggiunge a quello che fa gia'
+ * l'alberatura con le sue voci, che passa dallo stesso aggancio. */
+export function mostraLaParteDi(elemento) {
+  const body = corpo();
+  if (!body || !elemento || !body.contains(elemento)) return false;
+  let pezzo = elemento;
+  while (pezzo && pezzo.parentElement !== body) pezzo = pezzo.parentElement;
+  if (!pezzo || !pezzo.hasAttribute(FUORI)) return false;
+  const id = schedaAccesa();
+  const blocchi = [...body.children].filter((blocco) => !blocco.matches(DI_TUTTE));
+  const trova = (blocco, selettore) => {
+    try {
+      return blocco.matches(selettore) || Boolean(blocco.querySelector(selettore));
+    } catch (_error) {
+      return false;
+    }
+  };
+  const chiave = partiDeiBlocchi(id, blocchi, trova)[blocchi.indexOf(pezzo)];
+  if (!chiave) return false;
+  state.parte = { scheda: id, chiave };
+  ensureConfigNuovo();
+  return true;
+}
+
+function avvolgiMostraLaVoce() {
+  const nome = "dmMostraLaVoceDi";
+  const originale = root[nome];
+  if (originale?.__dmConfigNuovoParte) return false;
+  function avvolta(elemento) {
+    let voce = false;
+    try {
+      voce = typeof originale === "function" && originale(elemento) === true;
+    } catch (_error) {}
+    return mostraLaParteDi(elemento) || voce;
+  }
+  avvolta.__dmConfigNuovoParte = true;
+  avvolta.__dmPrevious = originale;
+  root[nome] = avvolta;
+  return true;
+}
+
 /* ── «Salva», fermo in fondo ──────────────────────────────────────────── */
 
 function ensureSalva() {
@@ -671,6 +714,23 @@ function apriLaVoce(chiave) {
 function onClick(evento) {
   const bersaglio = evento.target;
   if (!bersaglio?.closest?.("#editor-modal")) return;
+  /* Un risultato della ricerca porta in una scheda: anche quando e' quella
+   * gia' accesa dietro la pagina iniziale, ci si va. Il suo cambio di scheda
+   * e' gia' passato (il risultato ascolta prima di noi) e, sulla stessa
+   * scheda, sembrava uno dei tanti ridisegni. */
+  /* Lo stesso per una linguetta premuta davvero (dalla tastiera, da un
+   * collegamento che la preme): anche la scheda di partenza, che dietro la
+   * pagina iniziale e' gia' accesa, si apre. */
+  if (state.inizio && bersaglio.closest(".ed-shell>.ed-tabs>.ed-tab")) {
+    state.inizio = false;
+    ensureConfigNuovo();
+    return;
+  }
+  if (state.inizio && bersaglio.closest('.dm-cerca-config-esito[data-salta="si"]')) {
+    state.inizio = false;
+    ensureConfigNuovo();
+    return;
+  }
   const voce = bersaglio.closest("[data-dm-cn-voce]");
   if (voce) {
     evento.preventDefault();
@@ -833,7 +893,16 @@ function installStili() {
       ${M} .ed-shell>.${BINARIO}{position:relative!important;top:auto!important;align-self:stretch!important;height:auto!important;max-height:none!important;min-height:0!important;overscroll-behavior:contain}
       ${M} .ed-shell>.ed-body,${M} .ed-shell>.${INIZIO}{align-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain}
       ${M} .ed-shell>.${INIZIO}{padding-left:max(26px,calc((100% - 1500px) / 2))!important;padding-right:max(26px,calc((100% - 1500px) / 2))!important}
-      ${M} .ed-shell>.ed-body{padding-left:clamp(24px,3vw,48px)!important;padding-right:clamp(24px,3vw,48px)!important;padding-bottom:0!important}
+      ${M} .ed-shell>.ed-body{padding-left:clamp(24px,3vw,48px)!important;padding-right:clamp(24px,3vw,48px)!important;padding-bottom:0!important;
+        scroll-padding-top:12px;scroll-padding-bottom:96px}
+      /* Ora la sezione ha un'altezza sua e scorre dentro: se e' una colonna
+         flessibile o una griglia (Energia), un blocco che scorre per conto suo
+         — il Report — si restringeva fino a zero. I blocchi tengono la loro
+         altezza. */
+      ${M} .ed-shell>.ed-body{grid-auto-rows:max-content!important;grid-template-rows:none!important}
+      ${M} .ed-shell>.ed-body>*{flex-shrink:0!important}
+      /* «Salva» e' fermo in fondo alla sezione: chi porta un campo in vista (la
+         ricerca, la guida, il tasto Tab) lo lascia sopra la fascia, non sotto. */
     }
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.${BINARIO}{grid-area:4 / 1 / 5 / 2}
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.ed-body{grid-area:4 / 2 / 5 / 3}
@@ -1014,8 +1083,13 @@ function installStili() {
        spenta, «Salva generali») dicono gia' cosa fanno, e restano come sono. */
     ${M} #ed-body .ed-btn-add:not(.dm-section-switch):not([style*="background"]):not([onclick*="edSecTog"]){min-height:46px!important;border-radius:12px!important;
       border:1.5px dashed color-mix(in srgb,var(--primary-color,#0ea5e9) 55%,transparent)!important;
-      background:color-mix(in srgb,var(--primary-color,#0ea5e9) 5%,transparent)!important;color:var(--primary-color,#0369a1)!important;
+      background:#f0f9ff!important;color:#075985!important;
       font-size:14px!important;font-weight:800!important;box-shadow:none!important}
+    /* L'azzurro della plancia da solo, sul chiaro, si legge a 3 a 1: la
+       scritta e' un blu scuro su un fondo pieno appena azzurro (e al buio il
+       contrario). Cosi' passa i 4,5 a 1 in tutti e due i temi. */
+    html[data-theme="dark"] ${M} #ed-body .ed-btn-add:not(.dm-section-switch):not([style*="background"]):not([onclick*="edSecTog"]){
+      background:#132a46!important;color:#bae6fd!important}
 
     /* Le scelte a pillole (chi vede, quanto avvisare, i modi dell'antifurto):
        abbastanza grandi da leggerle e toccarle. */
@@ -1127,8 +1201,11 @@ function installStili() {
     ${M} #ed-body :is(input,textarea)::placeholder{font-weight:500!important;color:var(--text-dim,#7b8799)!important;opacity:.85!important}
     ${M} #ed-body :is(input.ed-input,select.ed-input,textarea.ed-input,.ed-form input[type="text"],.ed-form input[type="number"],.ed-form select){
       font-size:15px!important;border:1.5px solid #c5cfdc!important}
+    /* Al buio il campo e' un gradino PIU' chiaro della riga che lo contiene,
+       come nel resto della plancia scura: col fondo della carta sembrava un
+       buco. */
     html[data-theme="dark"] ${M} #ed-body :is(input.ed-input,select.ed-input,textarea.ed-input,.ed-form input[type="text"],.ed-form input[type="number"],.ed-form select){
-      border-color:#3a4a6b!important}
+      border-color:#3a4a6b!important;background:var(--surface-3,#212d4c)!important}
     ${M} #ed-body :is(input,select,textarea):disabled{font-weight:500!important}
     /* Il nome di cosa inserire: scuro e marcato, non grigio. */
     ${M} #ed-body :is(.ed-slot-lbl,.ed-form label:not(.ed-check)>span:first-child,.ed-form-row>label:not(.ed-check)){color:var(--text,#0f172a)!important;font-weight:800!important}
@@ -1202,10 +1279,12 @@ export function installConfigNuovo() {
   onEditorRedraw("__dmConfigNuovo", giro);
   avvolgiLApertura();
   avvolgiIlCambioDiScheda();
+  avvolgiMostraLaVoce();
   for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
     root.addEventListener?.(evento, () => {
       avvolgiLApertura();
       avvolgiIlCambioDiScheda();
+      avvolgiMostraLaVoce();
       giro();
     });
   return true;

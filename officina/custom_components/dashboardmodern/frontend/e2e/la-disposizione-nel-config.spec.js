@@ -21,6 +21,9 @@ async function apriLeImpostazioni(page) {
     apriConfigEntita();
     editorSwitch("visib");
   });
+  /* Nel Config nuovo le Impostazioni sono divise in parti: l'ordine della
+   * barra sta in «Sezioni». */
+  await page.locator('[data-dm-cn-parte-di="sezioni"]').click({ timeout: 15_000 });
   await expect(page.locator("[data-dm-ordine-barra]")).toBeVisible({ timeout: 15_000 });
 }
 

@@ -37,17 +37,26 @@ test("la fascia diventa grigia appena la si tocca", async ({ page }, testInfo) =
   await page.evaluate(() => window.apriConfigEntita());
   await page.locator('.ed-tab[data-tab="robot"]').dispatchEvent("click");
 
-  const fascia = page.locator('#ed-body [data-key="robot"]').first();
-  await expect(fascia).toHaveCount(1);
-  await expect(fascia).toHaveText(/visibile/i);
+  /* Nel Config nuovo la fascia di una volta e' l'interruttore «Si vede nella
+   * plancia» in cima alla scheda: la promessa e' la stessa. */
+  const interruttore = page.locator('#ed-body [data-dm-cn-vede="robot"]');
+  await expect(interruttore).toHaveCount(1);
+  await expect(interruttore).toHaveAttribute("aria-checked", "true");
 
-  await fascia.click();
+  await interruttore.click();
 
   // Subito, senza cambiare linguetta.
-  await expect(page.locator('#ed-body [data-key="robot"]').first()).toHaveText(/nascosta/i);
+  await expect(page.locator('#ed-body [data-dm-cn-vede="robot"]')).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await expect(page.locator("#ed-body .dm-cn-vede")).toHaveAttribute("data-stato", "spenta");
   expect(await page.evaluate(() => window.cdCfg("cd_sections")?.robot)).toBe(false);
 
   // E si torna indietro allo stesso modo.
-  await page.locator('#ed-body [data-key="robot"]').first().click();
-  await expect(page.locator('#ed-body [data-key="robot"]').first()).toHaveText(/visibile/i);
+  await page.locator('#ed-body [data-dm-cn-vede="robot"]').click();
+  await expect(page.locator('#ed-body [data-dm-cn-vede="robot"]')).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
 });

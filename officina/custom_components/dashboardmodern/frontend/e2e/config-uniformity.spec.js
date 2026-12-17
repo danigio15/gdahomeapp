@@ -130,26 +130,33 @@ function tabState(page) {
            non dalle parole, che ormai cambiano per dire cosa sta salvando. */
         node.dataset.evSaveCar !== "true",
     );
-    // The switch of a section: the runtime's own banner, or the one a tab builds
-    // for itself with the same handler behind it (Energia does).
+    // The switch of a section: in the new Config it is the «Si vede nella
+    // plancia» switch at the top of the tab. The runtime's own banner, and the
+    // one Energia builds for itself, are still in the page but no longer seen.
     const banners = [
       ...body.querySelectorAll(
-        "[data-key][onclick*='edSecTog'],[data-dm-energy-visibility='true']",
+        "[data-dm-cn-vede],[data-key][onclick*='edSecTog'],[data-dm-energy-visibility='true']",
       ),
     ].filter(seen);
     const footer = body.querySelector(":scope > [data-dm-save-footer]");
     return {
       saveLabels: saves.map((node) => node.textContent.replace(/\s+/g, " ").trim()),
       banners: banners.length,
-      /* La fascia chiude il corpo della scheda: dopo di lei c'e' solo il piede
-       * del salvataggio, quando la scheda ne ha uno. */
-      bannerClosesBody: banners.length
+      /* L'interruttore apre la scheda: sta nella testata, il primo blocco del
+       * corpo, sotto il nome della sezione. */
+      bannerInHead: banners.length
         ? (() => {
-            let blocco = banners[0];
-            while (blocco.parentElement && blocco.parentElement !== body)
-              blocco = blocco.parentElement;
-            const dopo = blocco.nextElementSibling;
-            return !dopo || dopo === footer;
+            const testa = banners[0].closest(".dm-cn-testa");
+            if (!testa || testa.parentElement !== body) return false;
+            /* Prima della testata non si vede niente: l'anteprima chiusa e il
+             * titolo di una volta restano nel documento, ma nascosti. */
+            for (
+              let prima = testa.previousElementSibling;
+              prima;
+              prima = prima.previousElementSibling
+            )
+              if (seen(prima)) return false;
+            return true;
           })()
         : null,
       footerIsLast: footer ? body.lastElementChild === footer : null,
@@ -225,15 +232,13 @@ test.describe("the configuration behaves the same on every tab", () => {
     }
   });
 
-  /* Sotto il nome della sezione ci vanno i DATI, non un interruttore.
+  /* Ogni sezione ha il suo interruttore, uno solo, e sempre nello stesso
+   * posto — che e' l'unica cosa che lo rende trovabile senza cercarlo.
    *
-   * La fascia stava in cima, e in cima ci sta anche il nome della sezione: due
-   * moduli che si dichiaravano primi tutti e due, e l'ordine lo decideva chi
-   * passava per ultimo. Sopra «PLANCIA / HOME» finiva una fascia verde che col
-   * nome della scheda non c'entra. Adesso la fascia chiude il corpo, e chiude
-   * ogni scheda allo stesso modo — che e' l'unica cosa che la rende trovabile
-   * senza cercarla. */
-  test("the section switch is on every section, and always closes it", async ({
+   * Nel Config di prima la fascia chiudeva il corpo; nel Config nuovo, che e'
+   * l'unico, l'interruttore «Si vede nella plancia» sta nella testata, sotto il
+   * nome della sezione: si vede appena si apre la scheda. */
+  test("the section switch is on every section, once, always in the head", async ({
     page,
   }, testInfo) => {
     await boot(page, testInfo);
@@ -242,8 +247,8 @@ test.describe("the configuration behaves the same on every tab", () => {
       await settledTabState(page, (view) => view.banners, `${tab}: exactly one switch`).toBe(1);
       await settledTabState(
         page,
-        (view) => view.bannerClosesBody,
-        `${tab}: the switch closes the tab`,
+        (view) => view.bannerInHead,
+        `${tab}: the switch is in the head of the tab`,
       ).toBe(true);
     }
     for (const tab of PLAIN_TABS) {

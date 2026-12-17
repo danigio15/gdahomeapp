@@ -169,7 +169,9 @@ for (const variant of PRIMARY) {
       row: "rgb(27, 37, 64)",
       input: "rgb(33, 45, 76)",
       inputText: "rgb(230, 237, 247)",
-      labelText: "rgb(168, 183, 207)",
+      /* Il nome di cosa inserire e' marcato e chiaro come il testo, non piu'
+       * grigio: il Config nuovo lo vuole leggibile («carattere più deciso»). */
+      labelText: "rgb(230, 237, 247)",
     });
     expect(contrastRatio(palette.inputText, palette.input)).toBeGreaterThanOrEqual(7);
     expect(contrastRatio(palette.labelText, palette.row)).toBeGreaterThanOrEqual(4.5);

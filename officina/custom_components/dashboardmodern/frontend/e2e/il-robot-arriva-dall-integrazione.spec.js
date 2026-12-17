@@ -204,8 +204,9 @@ async function boot(page, testInfo) {
    * che compaia, e la si tocca come farebbe un dito. */
   await page.evaluate(() => window.apriConfigEntita());
   const linguetta = page.locator('.ed-tab[data-tab="robot"]');
-  await linguetta.waitFor({ state: "visible" });
-  await linguetta.click();
+  await linguetta.waitFor({ state: "attached" });
+  /* Nel Config nuovo la linguetta non si vede: si tocca la carta dell'indice. */
+  await page.locator('#dm-cn-inizio [data-dm-cn-voce="robot"]').click();
   await expect(page.locator("#ed-body .dm-robot-list")).toBeVisible();
 }
 

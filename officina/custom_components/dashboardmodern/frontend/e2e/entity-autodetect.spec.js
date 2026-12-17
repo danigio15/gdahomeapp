@@ -165,6 +165,9 @@ for (const variant of PRIMARY) {
     await page.waitForFunction(
       () => window.__DASHBOARDMODERN_ENTITY_AUTODETECT__?.installed === true,
     );
+    /* Nel Config nuovo l'autorilevamento sta nella parte «Manutenzione» delle
+     * Impostazioni. */
+    await page.locator('[data-dm-cn-parte-di="manutenzione"]').click();
     const button = page
       .locator("#ed-body button", { hasText: /autorilevamento|auto-?detect/i })
       .first();

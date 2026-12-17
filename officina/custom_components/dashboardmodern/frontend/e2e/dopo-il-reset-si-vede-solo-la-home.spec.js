@@ -33,7 +33,9 @@ test("su una plancia azzerata l'elenco accende solo la Home", async ({ page }, t
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, VUOTA);
   await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
   await page.evaluate(() => apriConfigEntita());
-  await page.locator('.ed-tab[data-tab="visib"]').first().dispatchEvent("click");
+  await page.locator('#dm-cn-inizio [data-dm-cn-voce="impostazioni"]').click();
+  /* Nel Config nuovo l'elenco sta nella parte «Sezioni» delle Impostazioni. */
+  await page.locator('[data-dm-cn-parte-di="sezioni"]').click();
   await expect(page.locator("#dm-elenco-sezioni")).toBeVisible({ timeout: 15_000 });
 
   const accese = () =>

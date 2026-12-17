@@ -26,6 +26,9 @@ async function apriLaScheda(page, scheda) {
     apriConfigEntita();
     editorSwitch(s);
   }, scheda);
+  /* Nel Config nuovo l'anteprima chiusa e' il tasto «👁 Anteprima» nella
+   * testata della scheda: lo si preme come farebbe chi la usa. */
+  await page.locator("[data-dm-cn-anteprima]").click({ timeout: 20_000 });
   const pannello = page.locator("[data-dm-anteprima-pannello]");
   await expect(pannello).toBeVisible({ timeout: 20_000 });
   return pannello;
