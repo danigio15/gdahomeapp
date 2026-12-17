@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-EPJYJZRD.js";
+} from "./chunk-5WUAWORT.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-U2W562VD.js";
+} from "./chunk-44E5I2CF.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -23875,13 +23875,15 @@ async function suonaUnaPronta(nome) {
 }
 var schedaAttiva2 = () => clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab);
 async function chiediLeRadio(posto) {
-  if (state20.chiedendo === posto || state20.risultati[posto]) return;
+  const fallite = state20.fallite ||= {};
+  if (state20.chiedendo === posto || state20.risultati[posto] || fallite[posto]) return;
   state20.chiedendo = posto;
   state20.guaio = "";
   try {
     const risposta = await chiediAHomeAssistant(domandaDelleRadio(posto), 15e3);
     state20.risultati[posto] = stazioniDellaRisposta(risposta);
   } catch (errore) {
+    fallite[posto] = true;
     state20.guaio = clean(errore?.message) || "errore";
   } finally {
     state20.chiedendo = "";
@@ -24032,6 +24034,7 @@ function sullaScheda(evento) {
   if ("dmRadioPosto" in d) {
     state20.posto = POSTI_RADIO.includes(d.dmRadioPosto) ? d.dmRadioPosto : POSTI_RADIO[0];
     state20.guaio = "";
+    delete (state20.fallite ||= {})[state20.posto];
   } else if ("dmRadioAggiungi" in d) {
     const trovata = (state20.risultati[state20.posto] || []).find(
       (una) => una.id === d.dmRadioAggiungi
@@ -24218,6 +24221,7 @@ function installaLaRadio() {
   ])
     root.addEventListener?.(evento, tutto);
   wrapFunction("apriConfigEntita", "__dmRadio", () => {
+    state20.fallite = {};
     ensureRadioTab();
     ridisegnaLaScheda();
   });

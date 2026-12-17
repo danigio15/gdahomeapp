@@ -22,6 +22,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   Ora c'è la casella «Nome» sopra le zone della centrale: si salva con
   «Salva zone». Lasciata vuota, sopra le zone si legge la parte che i nomi
   delle zone hanno in comune in Home Assistant.
+- **Config: la scheda Radio non blocca più la pagina.** Se Home Assistant
+  non rispondeva alla richiesta delle radio (scollegato, o senza Radio
+  Browser), la scheda la ripeteva senza fine e la pagina si bloccava. Ora
+  la richiesta si fa una volta e la scheda dice perché le radio mancano;
+  si riprova scegliendo un altro elenco o riaprendo il Config.
 
 ## 2.0.16
 
