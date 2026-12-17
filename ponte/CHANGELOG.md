@@ -16,6 +16,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.17
 
+- **Salute: niente misure da chi rivede l'app.** Chi prova l'app per Apple
+  o Google entra col codice della casa di prova, e il suo telefono mandava
+  la sua Salute come quello di uno di casa: nella pagina Salute compariva
+  una persona che in casa non c'è. Ora un telefono di prova non scrive
+  niente in Home Assistant, e quello che aveva già scritto sparisce entro
+  dieci minuti dall'aggiornamento.
 - **Tecnoalarm: escludere una zona ora funziona anche con la TP42.** Prima
   di escludere (o reincludere) una zona si chiedeva la precedenza, e se la
   centrale la negava ci si fermava lì: la TP42 la nega sempre, e Home

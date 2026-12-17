@@ -13,6 +13,13 @@
  *     arrivano solo dal filo di un telefono (`ponte.js`), mai dalla plancia, e
  *     solo da un telefono intestato a un utente di Home Assistant: un
  *     telefono senza utente si sente dire di no e non scrive niente.
+ *   - **NIENTE DAI TELEFONI DI PROVA.** Chi rivede l'app per Apple o Google
+ *     entra col codice della casa di prova (`casa-di-prova.js`), e il suo
+ *     telefono manda la sua Salute come quello di chiunque: nella plancia
+ *     compariva una persona che in casa non c'e'. Un telefono di prova si
+ *     sente dire di si' — chi rivede l'app non deve vedere errori — ma non
+ *     scrive niente, e quello che aveva gia' scritto esce da Home Assistant
+ *     al giro dopo.
  *   - **OGNUNO SOLO LE SUE.** Il telefono non dice chi e': lo dice il filo.
  *     Le misure stanno sotto il suo identificativo, i sensori portano un
  *     nome che nasce da quello, e un telefono non puo' scrivere, leggere o
@@ -625,6 +632,33 @@ export class IlCorpoDalTelefono {
     this.registro.attenzione(`salute: misure di un telefono rifiutate, ${perche}`);
   }
 
+  /* Un telefono entrato col codice della casa di prova (`dispositivi.js`).
+   * Nel dubbio — un elenco che non risponde — non lo e': la regola toglie,
+   * e togliere le misure di uno di casa sarebbe peggio. */
+  _diProva(telefono) {
+    try {
+      return this.dispositivi?.diProva?.(telefono) === true;
+    } catch (_errore) {
+      return false;
+    }
+  }
+
+  /* Le misure di un telefono di prova escono da Home Assistant e dal disco.
+   * La serie della persona (`radici`) resta dov'e': se l'utente scelto per la
+   * prova e' uno di casa, il suo telefono vero continua a scriverci. */
+  async _togliQuelloDiProva(telefono) {
+    if (!this.telefoni[telefono]) return;
+    const radice = this._radiceDi(telefono);
+    const condivisa = Object.keys(this.telefoni).some(
+      (altro) => altro !== telefono && this._radiceDi(altro) === radice,
+    );
+    if (!condivisa) await this._cancellaLaRadice(radice, Object.keys(MISURE_DAL_TELEFONO));
+    delete this.telefoni[telefono];
+    if (!condivisa) this._lascia(radice);
+    this._salva();
+    this.registro.info("salute: tolte le misure di un telefono della casa di prova");
+  }
+
   riconosce(tipo) {
     return typeof tipo === "string" && tipo.startsWith(PREFISSO);
   }
@@ -658,6 +692,13 @@ export class IlCorpoDalTelefono {
         });
       }
       case SALUTE_MISURE: {
+        if (this._diProva(telefono)) {
+          this._diUnNo(telefono, "prova", "e' un telefono della casa di prova");
+          return this._inFila(async () => {
+            await this._togliQuelloDiProva(telefono);
+            return si(id, { scritte: [] });
+          });
+        }
         if (!this.sbloccato) {
           this._diUnNo(telefono, "premium", "la casa non ha GdAHome Premium");
           return no(id, "premium-richiesto", "la salute dal telefono e' di GdAHome Premium");
@@ -799,6 +840,10 @@ export class IlCorpoDalTelefono {
       const vivi = this._vivi();
       if (vivi) {
         for (const telefono of Object.keys(this.telefoni)) {
+          if (vivi.has(telefono) && this._diProva(telefono)) {
+            await this._togliQuelloDiProva(telefono);
+            continue;
+          }
           if (vivi.has(telefono)) continue;
           await this._viaLaSerie(telefono, this._utenteDi(telefono, vivi), vivi);
         }
