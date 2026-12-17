@@ -18,9 +18,11 @@
  *
  * Le impostazioni le legge dalla configurazione della plancia principale
  * (`cd_internet_caduto`), che viaggia gia' fra i dispositivi: niente comandi
- * per scriverle. Alla plancia si risponde in sola lettura,
- * `ponte/internet-caduto/stato`: cosa sta facendo, e com'e' andata l'ultima
- * volta.
+ * per scriverle. Alla plancia si risponde `ponte/internet-caduto/stato`: cosa
+ * sta facendo, e com'e' andata l'ultima volta. E c'e' un comando solo,
+ * `ponte/internet-caduto/riavvia`, il tasto «Riavvia ora»: lo stesso giro di
+ * quando cade internet, partito subito (solo chi amministra la casa, lo
+ * decidono le commissioni).
  *
  * E **chi risponde in rete** (`chi-risponde.js`): la presa dice se lo switch
  * ha corrente, non se e' connesso. Quando la plancia chiede lo stato, la casa
@@ -42,6 +44,7 @@ import {
   indirizziDaGuardare,
   letturaDellaRete,
   memoriaPulita,
+  riavvioAMano,
   sensoreDellaRete,
   siPuoFare,
 } from "../plancia/src/core/internet-caduto.js";
@@ -51,6 +54,7 @@ import {
 const BATTITO = 15_000;
 
 export const COMANDO_DELLO_STATO = "ponte/internet-caduto/stato";
+export const COMANDO_DEL_RIAVVIO = "ponte/internet-caduto/riavvia";
 
 export class InternetCaduto {
   constructor({
@@ -160,24 +164,53 @@ export class InternetCaduto {
         modem,
         adesso: this.adesso(),
       });
-      for (const comando of deciso.comandi) {
-        try {
-          await this.casa?.chiedi?.({
-            type: "call_service",
-            domain: comando.domain,
-            service: comando.service,
-            service_data: { entity_id: comando.entity_id },
-          });
-        } catch (errore) {
-          this.registro.attenzione(
-            `internet caduto: ${comando.domain}.${comando.service} su ${comando.entity_id.join(", ")} non e' passato (${errore?.message || errore})`,
-          );
-        }
-      }
+      await this._manda(deciso.comandi);
       if (deciso.comandi.length || deciso.perche === "resa" || deciso.perche === "tornato")
         this.registro.info(`internet caduto: ${deciso.perche}`);
       if (JSON.stringify(deciso.memoria) !== JSON.stringify(prima)) this._salva(deciso.memoria);
       return deciso;
+    } finally {
+      this._inCorso = false;
+    }
+  }
+
+  async _manda(comandi) {
+    for (const comando of comandi) {
+      try {
+        await this.casa?.chiedi?.({
+          type: "call_service",
+          domain: comando.domain,
+          service: comando.service,
+          service_data: { entity_id: comando.entity_id },
+        });
+      } catch (errore) {
+        this.registro.attenzione(
+          `internet caduto: ${comando.domain}.${comando.service} su ${comando.entity_id.join(", ")} non e' passato (${errore?.message || errore})`,
+        );
+      }
+    }
+  }
+
+  /** Il tasto «Riavvia ora»: il giro parte adesso, e da qui lo porta avanti
+   * il battito come uno vero. Torna `null` se e' partito, o il perche' no. */
+  async riavviaOra() {
+    if (this._inCorso) return "in-corso";
+    this._inCorso = true;
+    try {
+      const { impostazioni, modem } = this.situazione();
+      const deciso = riavvioAMano({
+        impostazioni,
+        memoria: this.memoria,
+        modem,
+        adesso: this.adesso(),
+      });
+      if (deciso.no) return deciso.no;
+      /* Prima la memoria, poi i comandi: un add-on che si ferma a meta' deve
+       * sapere, ripartendo, che il modem e' da riaccendere. */
+      this._salva(deciso.memoria);
+      await this._manda(deciso.comandi);
+      this.registro.info("internet caduto: riavvio a mano");
+      return null;
     } finally {
       this._inCorso = false;
     }
@@ -221,13 +254,14 @@ export class InternetCaduto {
       giuDa: memoria.giuDa || null,
       giri: memoria.giri,
       riaccensioni: memoria.riaccensioni,
+      aMano: memoria.aMano,
       esito,
       adesso: ora,
     };
   }
 
   riconosce(tipo) {
-    return tipo === COMANDO_DELLO_STATO;
+    return tipo === COMANDO_DELLO_STATO || tipo === COMANDO_DEL_RIAVVIO;
   }
 
   /** Lo stato, dopo aver guardato chi risponde in rete. */
@@ -250,6 +284,7 @@ export class InternetCaduto {
         success: false,
         error: { code: "unauthorized", message: "la rete di casa la vede chi e' entrato" },
       };
+    if (detto?.type === COMANDO_DEL_RIAVVIO) return this._rispondiAlRiavvio(id);
     if (detto?.type !== COMANDO_DELLO_STATO)
       return {
         id,
@@ -259,6 +294,32 @@ export class InternetCaduto {
       };
     try {
       return { id, type: "result", success: true, result: await this.statoGuardato() };
+    } catch (errore) {
+      this.registro.errore(`internet caduto: ${errore?.message || errore}`);
+      return {
+        id,
+        type: "result",
+        success: false,
+        error: { code: "ponte_internet", message: "non ha funzionato" },
+      };
+    }
+  }
+
+  async _rispondiAlRiavvio(id) {
+    const perche = {
+      spenta: "la regola «Se cade internet» è spenta o senza modem",
+      "in-corso": "la casa sta già riavviando la rete",
+    };
+    try {
+      const no = await this.riavviaOra();
+      if (no)
+        return {
+          id,
+          type: "result",
+          success: false,
+          error: { code: no === "spenta" ? "not_allowed" : "busy", message: perche[no] || no },
+        };
+      return { id, type: "result", success: true, result: this.stato() };
     } catch (errore) {
       this.registro.errore(`internet caduto: ${errore?.message || errore}`);
       return {

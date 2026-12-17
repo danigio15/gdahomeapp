@@ -380,6 +380,7 @@ export function memoriaPulita(dato) {
           caduto: istante(d.esito.caduto),
           giri: conta(d.esito.giri),
           riaccensioni: conta(d.esito.riaccensioni),
+          aMano: d.esito.aMano === true,
         }
       : null;
   return {
@@ -406,6 +407,9 @@ export function memoriaPulita(dato) {
     riaccensioni: conta(d.riaccensioni),
     /* Da quando si e' cominciato a ridire al modem di accendersi. */
     riaccendendoDa: istante(d.riaccendendoDa),
+    /* Il giro l'ha fatto partire qualcuno col tasto «Riavvia ora», non
+     * internet caduto: internet magari c'e' gia', e non basta a chiudere. */
+    aMano: d.aMano === true,
     esito,
   };
 }
@@ -424,6 +428,7 @@ const CALMA = Object.freeze({
   comandoAlle: 0,
   riaccensioni: 0,
   riaccendendoDa: 0,
+  aMano: false,
 });
 
 /* ── i comandi ─────────────────────────────────────────────────────────── */
@@ -483,6 +488,7 @@ export function ilGiro({ impostazioni, memoria, internet, modem, adesso }) {
         caduto: m.giuDa,
         giri: m.giri,
         riaccensioni: m.riaccensioni,
+        aMano: m.aMano,
       },
     },
     perche: "tornato",
@@ -559,6 +565,14 @@ export function ilGiro({ impostazioni, memoria, internet, modem, adesso }) {
     };
   }
 
+  /* Il giro fatto partire a mano: internet poteva esserci anche prima, e il
+   * sensore puo' non essersi accorto del buco — o non esserci proprio. Si
+   * chiude col modem che si e' visto riacceso, a meno che il sensore dica
+   * chiaro che internet manca: allora si va avanti come un buco vero. */
+  if (m.aMano && internet !== false) {
+    if (statoModem !== "on") return ridiAlModem("riaccende-il-modem") || fermo("aspetta-il-modem");
+    return tornato();
+  }
   if (internet === true) return tornato();
 
   if (m.fase === "riacceso") {
@@ -596,6 +610,7 @@ export function ilGiro({ impostazioni, memoria, internet, modem, adesso }) {
           caduto: m.giuDa,
           giri: m.giri,
           riaccensioni: m.riaccensioni,
+          aMano: m.aMano,
         },
       },
       perche: "resa",
@@ -620,5 +635,41 @@ export function ilGiro({ impostazioni, memoria, internet, modem, adesso }) {
       accesoDa: 0,
     },
     perche: "riprova-da-capo",
+  };
+}
+
+/* ── il tasto «Riavvia ora» ───────────────────────────────────────────── */
+
+/**
+ * «Prevedi un tasto per far partire automazione su riavvio modem.» Lo stesso
+ * giro di quando cade internet, partito subito: si spegne tutto, si aspetta
+ * il tempo scelto, si riaccende, e il modem si ridice finche' non e' acceso.
+ * Si puo' solo con la regola accesa e la casa in calma: un giro gia' in corso
+ * non se ne fa partire un altro sopra.
+ *
+ * Torna i comandi e la memoria nuova, oppure `{ no }` con il perche'.
+ */
+export function riavvioAMano({ impostazioni, memoria, modem, adesso }) {
+  const imp = impostazioniPulite(impostazioni);
+  const m = memoriaPulita(memoria);
+  if (!siPuoFare(imp)) return { no: "spenta" };
+  if (m.fase !== "calma") return { no: "in-corso" };
+  const statoModem = pulito(modem == null ? "" : String(modem)).toLowerCase();
+  const { comandi, spenti } = spegniTutto(imp);
+  return {
+    comandi,
+    memoria: {
+      ...CALMA,
+      esito: m.esito,
+      fase: "spento",
+      giuDa: adesso,
+      alle: adesso,
+      giri: 1,
+      modem: imp.modem,
+      spenti,
+      vistoSpento: statoModem === "off",
+      aMano: true,
+    },
+    perche: "a-mano",
   };
 }

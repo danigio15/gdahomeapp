@@ -99,6 +99,18 @@ test("il nome che tutti hanno davanti si dice una volta sola", () => {
   assert.match(html, /Tecnoalarm TP42 · 6 sensori/);
 });
 
+test("il nome scritto nel Config prende il posto di quello di Home Assistant", () => {
+  const html = riquadroDelleZone(ZONE, INGRESSI, PAROLE, {
+    filtro: "tutti",
+    nomeScelto: "Antifurto di casa",
+  });
+  assert.match(html, /Antifurto di casa · 6 sensori/);
+  assert.doesNotMatch(html, /Tecnoalarm TP42 ·/);
+  /* Vuoto vuol dire «quello di Home Assistant». */
+  const senza = riquadroDelleZone(ZONE, INGRESSI, PAROLE, { filtro: "tutti", nomeScelto: "  " });
+  assert.match(senza, /Tecnoalarm TP42 · 6 sensori/);
+});
+
 test("in alto l'anello, il giudizio e i bollini; le tessere da guardare vengono prima", () => {
   const html = riquadroDelleZone(ZONE, INGRESSI, PAROLE, { filtro: "tutti" });
   assert.match(html, /class="dm-sec-zone-giudizio" data-stato="allarme">2 da guardare</);

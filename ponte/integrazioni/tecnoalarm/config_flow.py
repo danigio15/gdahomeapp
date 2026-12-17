@@ -26,6 +26,7 @@ from . import protocollo as p
 from .alarm_control_panel import modi_della_centrale
 from .cerca import cerca_centrali
 from .const import (
+    CODICE_SCELTE,
     CONF_APP_ID,
     CONF_CODICE,
     CONF_CODICE_RICHIESTO,
@@ -40,6 +41,7 @@ from .const import (
     INTERVALLO_MASSIMO,
     INTERVALLO_MINIMO,
     INTERVALLO_PREDEFINITO,
+    quando_il_codice,
 )
 from .coordinatore import TecnoalarmConfigEntry
 
@@ -262,5 +264,13 @@ class OpzioniTecnoalarm(OptionsFlow):
                     selector.SelectSelectorConfig(options=scelte, multiple=True, mode=selector.SelectSelectorMode.LIST)
                 )
         schema[vol.Required(CONF_ESCLUDI_APERTE, default=opzioni.get(CONF_ESCLUDI_APERTE, False))] = bool
-        schema[vol.Required(CONF_CODICE_RICHIESTO, default=opzioni.get(CONF_CODICE_RICHIESTO, False))] = bool
+        schema[vol.Required(CONF_CODICE_RICHIESTO, default=quando_il_codice(opzioni.get(CONF_CODICE_RICHIESTO)))] = (
+            selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(CODICE_SCELTE),
+                    translation_key=CONF_CODICE_RICHIESTO,
+                    mode=selector.SelectSelectorMode.LIST,
+                )
+            )
+        )
         return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))

@@ -8914,4 +8914,13 @@ export default Object.freeze({
     "वह नाम जो आप सुरक्षा पेज पर पढ़ना चाहते हैं, इस पैनल के हर ज़ोन और प्रवेश के लिए। Home Assistant वाला नाम रखने के लिए खाली छोड़ें, जो धूसर में लिखा है। नीचे वाले बटन से सहेजा जाता है।",
   "Colour and brightness": "रंग और चमक",
   "Other colour": "दूसरा रंग",
+  "🔄 The home is restarting the network": "🔄 घर नेटवर्क फिर से शुरू कर रहा है",
+  "Confirmation not available": "पुष्टि उपलब्ध नहीं",
+  "Not restarted: ${detto}": "फिर से शुरू नहीं हुआ: ${detto}",
+  "Not restarted: the home is not answering": "फिर से शुरू नहीं हुआ: घर जवाब नहीं दे रहा",
+  "Restart now": "अभी फिर से शुरू करें",
+  "Restart the network?": "नेटवर्क फिर से शुरू करें?",
+  "Restart in progress": "फिर से शुरू हो रहा है",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "पिछली बार ${quando}: नेटवर्क हाथ से फिर से शुरू किया, ${giri} के बाद भी इंटरनेट वापस नहीं आया।",
+  "Last time ${quando}: network restarted by hand, modem back on.": "पिछली बार ${quando}: नेटवर्क हाथ से फिर से शुरू किया, मॉडेम फिर से चालू।",
 });

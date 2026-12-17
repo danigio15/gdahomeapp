@@ -747,7 +747,7 @@ export function riquadroDelleZone(
   zone,
   ingressi,
   labels,
-  { nome = "", filtro = filtroDelleZone, states = {}, adesso = Date.now(), inserita = true } = {},
+  { nome = "", nomeScelto = "", filtro = filtroDelleZone, states = {}, adesso = Date.now(), inserita = true } = {},
 ) {
   const conto = contoDellaPresenza(zone);
   const varchi = contoDeiVarchi(ingressi);
@@ -762,7 +762,10 @@ export function riquadroDelleZone(
   const esclusi = ingressi.filter((riga) => riga.escluso === "escluso").length;
   const totale = zone.length + ingressi.length;
   const prefisso = prefissoComune([...zone, ...ingressi].map((riga) => riga.name));
-  const chi = prefisso || clean(nome);
+  /* Il nome scritto nel Config, alla voce «Nome» della centrale, vince su
+   * quello che Home Assistant mette davanti a tutti i sensori («Tecnoalarm
+   * TP42»): chi l'ha scritto vuole leggere quello. */
+  const chi = clean(nomeScelto) || prefisso || clean(nome);
   const perLeTessere = { prefisso, states, adesso, inserita };
 
   /* Il giudizio: rosso se qualcosa scatta o e' aperto, grigio se nessuno
@@ -908,6 +911,7 @@ function syncZone(shell, labels) {
   const adesso = Date.now();
   const markup = riquadroDelleZone(zone, ingressi, labels, {
     nome: comune || clean(centrale.nome),
+    nomeScelto: clean(centrale.nome),
     states,
     adesso,
     inserita,

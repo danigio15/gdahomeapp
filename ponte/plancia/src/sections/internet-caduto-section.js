@@ -10,7 +10,9 @@
  *  - **il riquadro** nella pagina, solo con la regola accesa: cosa sta facendo
  *    la casa adesso e com'e' andata l'ultima volta, chiesto all'add-on
  *    (`ponte/internet-caduto/stato`) una volta al minuto, solo con la pagina
- *    davanti.
+ *    davanti. E il tasto «Riavvia ora» («Prevedi un tasto per far partire
+ *    automazione su riavvio modem»): lo stesso giro, fatto partire a mano,
+ *    dopo la conferma (`ponte/internet-caduto/riavvia`).
  *
  * Le regole stanno in `core/internet-caduto.js`. Spenta di serie: una casa che
  * stacca la corrente al modem da sola non l'ha chiesta nessuno.
@@ -66,6 +68,7 @@ const state = (root[KEY] ||= {
   assente: false,
   chiedendo: false,
   chiestoIl: 0,
+  riavviando: false,
 });
 
 /* Ogni quanto si richiede alla casa: un minuto, e solo con la pagina Mini PC
@@ -113,6 +116,18 @@ export function lUltimaVolta(esito, adesso = Date.now()) {
   const durata = esito.caduto ? minuti(esito.alle - esito.caduto) : 0;
   const n = esito.giri;
   const giri = n === 1 ? t("1 riavvio", "1 restart") : t(`${n} riavvii`, `${n} restarts`);
+  /* Fatto partire col tasto: internet magari non era mai caduto, e i minuti
+   * «senza internet» non direbbero niente. */
+  if (esito.aMano)
+    return esito.tornato
+      ? t(
+          `Ultima volta ${quando}: rete riavviata a mano, modem riacceso.`,
+          `Last time ${quando}: network restarted by hand, modem back on.`,
+        )
+      : t(
+          `Ultima volta ${quando}: rete riavviata a mano, internet non è tornato dopo ${giri}.`,
+          `Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.`,
+        );
   if (esito.tornato)
     return durata
       ? t(
@@ -723,7 +738,23 @@ export function riquadroMarkup(impostazioni, ponte = null, assente = false, ades
     </div>
     ${stellaMarkup(impostazioni, ponte, breve, states)}
     ${detto ? `<p class="dm-ic-adesso" data-ic-fase="${esc(ponte?.fase || "")}">${esc(detto)}</p>` : ""}
-    <small class="dm-ic-regola">${esc(regola)}</small>`;
+    <div class="dm-ic-piede"><small class="dm-ic-regola">${esc(regola)}</small>${tastoDelRiavvio(
+      ponte,
+      assente,
+    )}</div>`;
+}
+
+/* «Riavvia ora»: solo con l'add-on che risponde. Con un giro gia' in corso
+ * il tasto resta, spento, a dire che la casa ci sta gia' pensando. */
+export function tastoDelRiavvio(ponte, assente = false, riavviando = state.riavviando) {
+  if (assente || !ponte) return "";
+  const inCorso = riavviando || (ponte.fase && ponte.fase !== "calma");
+  const parola = inCorso
+    ? t("Riavvio in corso", "Restart in progress")
+    : t("Riavvia ora", "Restart now");
+  return `<button type="button" class="dm-ic-riavvia" data-ic-riavvia${
+    inCorso ? " disabled" : ""
+  }><span aria-hidden="true">↻</span> ${esc(parola)}</button>`;
 }
 
 function riquadroInPagina(pagina) {
@@ -1198,7 +1229,64 @@ function salva(impostazioni) {
   void chiediAllaCasa(true);
 }
 
+/* Il tasto chiede conferma con la finestra della plancia: spegnere la rete
+ * di casa per sbaglio, con un dito, non deve succedere. */
+function chiediIlRiavvio() {
+  if (state.riavviando) return;
+  const imp = leImpostazioni();
+  const nomi = imp.nomi || {};
+  const modem = nomeDi(imp.modem, allStates(), nomi);
+  const altri = imp.dispositivi.length;
+  const messaggio = t(
+    `Si spegne ${modem}${altri ? ` e altri ${altri} dispositivi` : ""} per ${imp.spento} secondi, poi si riaccende tutto. Internet manca per qualche minuto.`,
+    `${modem}${altri ? ` and ${altri} other devices` : ""} turn off for ${imp.spento} seconds, then everything turns back on. Internet is down for a few minutes.`,
+  );
+  const vai = () => void riavviaOra();
+  if (typeof root.confermaAzione === "function") {
+    try {
+      root.confermaAzione({
+        icon: "🔄",
+        title: t("Riavviare la rete?", "Restart the network?"),
+        message: messaggio,
+        confirmLabel: t("Riavvia", "Restart"),
+        cancelLabel: t("Annulla", "Cancel"),
+        onConfirm: vai,
+      });
+      return;
+    } catch (_errore) {}
+  }
+  /* Senza la finestra della plancia non si riavvia niente alla cieca. */
+  root.edToast?.(t("Conferma non disponibile", "Confirmation not available"));
+}
+
+async function riavviaOra() {
+  if (state.riavviando) return;
+  state.riavviando = true;
+  schedule();
+  try {
+    state.ponte = await chiediAHomeAssistant({ type: "ponte/internet-caduto/riavvia" }, 15000);
+    state.assente = false;
+    root.edToast?.(t("🔄 La casa riavvia la rete", "🔄 The home is restarting the network"));
+  } catch (errore) {
+    const detto = clean(errore?.message);
+    root.edToast?.(
+      detto && detto !== "socket"
+        ? t(`Non riavviato: ${detto}`, `Not restarted: ${detto}`)
+        : t("Non riavviato: la casa non risponde", "Not restarted: the home is not answering"),
+    );
+  } finally {
+    state.riavviando = false;
+    state.chiestoIl = Date.now();
+    schedule();
+  }
+}
+
 function onClick(event) {
+  if (event.target?.closest?.("[data-dm-internet-caduto] [data-ic-riavvia]")) {
+    event.preventDefault();
+    chiediIlRiavvio();
+    return;
+  }
   const blocco = doc?.getElementById?.(BLOCK_ID);
   if (!blocco || !blocco.contains(event.target)) return;
   if (event.target.closest("[data-ic-piu]")) {
@@ -1515,6 +1603,15 @@ function css() {
       ${P} .dm-ic-nodo-modem{--d:74px;width:116px}
       ${P} .dm-ic-nodo-internet{--d:56px}
     }
+    ${P} .dm-ic-piede{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    ${P} .dm-ic-piede>.dm-ic-regola{flex:1 1 220px;min-width:0}
+    ${P} .dm-ic-riavvia{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;cursor:pointer;
+      border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.12);color:color-mix(in srgb,#f59e0b 70%,var(--text,#0f172a));font:inherit;font-size:12.5px;font-weight:850;
+      letter-spacing:.2px;white-space:nowrap;transition:background .15s ease,transform .1s ease}
+    ${P} .dm-ic-riavvia>span{font-size:15px;line-height:1}
+    ${P} .dm-ic-riavvia:hover{background:rgba(245,158,11,.2)}
+    ${P} .dm-ic-riavvia:active{transform:scale(.97)}
+    ${P} .dm-ic-riavvia[disabled]{cursor:default;opacity:.6;transform:none}
     ${P} .dm-ic-regola{font-size:11.5px;font-weight:650;line-height:1.5;color:var(--text-dim,#64748b)}
     @media (max-width:520px){
       ${P} .dm-ic{padding:14px}

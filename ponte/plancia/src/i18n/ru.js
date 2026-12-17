@@ -8951,4 +8951,13 @@ export default Object.freeze({
     "Название, которое ты хочешь видеть на странице «Безопасность», для каждой зоны и каждого входа этой централи. Оставь пустым, чтобы сохранить название из Home Assistant, написанное серым. Сохраняется кнопкой ниже.",
   "Colour and brightness": "Цвет и яркость",
   "Other colour": "Другой цвет",
+  "🔄 The home is restarting the network": "🔄 Дом перезапускает сеть",
+  "Confirmation not available": "Подтверждение недоступно",
+  "Not restarted: ${detto}": "Не перезапущено: ${detto}",
+  "Not restarted: the home is not answering": "Не перезапущено: дом не отвечает",
+  "Restart now": "Перезапустить сейчас",
+  "Restart the network?": "Перезапустить сеть?",
+  "Restart in progress": "Идёт перезапуск",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "В прошлый раз ${quando}: сеть перезапущена вручную, интернет не вернулся после ${giri}.",
+  "Last time ${quando}: network restarted by hand, modem back on.": "В прошлый раз ${quando}: сеть перезапущена вручную, модем снова включён.",
 });

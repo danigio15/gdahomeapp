@@ -19,6 +19,7 @@ import {
   impostazioniPulite,
   letturaDellaRete,
   memoriaPulita,
+  riavvioAMano,
 } from "../plancia/src/core/internet-caduto.js";
 import { InternetCaduto } from "../src/internet-caduto.js";
 import { Commissioni } from "../src/commissioni.js";
@@ -336,4 +337,152 @@ test("il comando dello stato: solo chi e' entrato, anche dalle commissioni", asy
   );
   assert.equal(con.success, true);
   assert.equal(con.result.fase, "calma");
+});
+
+/* «Prevedi un tasto per far partire automazione su riavvio modem.» */
+
+test("riavvia ora: lo stesso giro, partito subito anche con internet che c'e'", () => {
+  const p = percorso();
+  assert.equal(p.giro(true, "on").perche, "c-e");
+  const parte = riavvioAMano({
+    impostazioni: REGOLE,
+    memoria: p.memoria,
+    modem: "on",
+    adesso: Date.UTC(2026, 11, 10, 3, 0, 0),
+  });
+  assert.equal(parte.perche, "a-mano");
+  assert.deepEqual(servizi(parte), [
+    "switch.turn_off switch.presa_modem,switch.presa_ripetitore,switch.presa_nas",
+    "button.press button.router_riavvia",
+  ]);
+  assert.equal(parte.memoria.fase, "spento");
+  assert.equal(parte.memoria.aMano, true);
+  /* Da qui lo porta avanti il giro di sempre. */
+  let memoria = parte.memoria;
+  let ora = Date.UTC(2026, 11, 10, 3, 0, 0);
+  const giro = (internet, modem) => {
+    const deciso = ilGiro({ impostazioni: REGOLE, memoria, internet, modem, adesso: ora });
+    memoria = deciso.memoria;
+    return deciso;
+  };
+  ora += 15 * SECONDO;
+  assert.equal(giro(true, "off").comandi.length, 0, "internet che c'e' non ferma lo spento");
+  ora += 15 * SECONDO;
+  assert.deepEqual(servizi(giro(true, "off")), [
+    "switch.turn_on switch.presa_modem,switch.presa_ripetitore,switch.presa_nas",
+  ]);
+  /* La presa non ha ancora detto «acceso»: internet (letto da prima) non
+   * chiude il giro, e al modem si ridice di accendersi. */
+  ora += 15 * SECONDO;
+  assert.equal(giro(true, "off").perche, "aspetta-il-modem");
+  ora += 15 * SECONDO;
+  assert.deepEqual(servizi(giro(true, "off")), ["switch.turn_on switch.presa_modem"]);
+  ora += 15 * SECONDO;
+  const chiuso = giro(true, "on");
+  assert.equal(chiuso.perche, "tornato");
+  assert.equal(memoria.fase, "calma");
+  assert.equal(memoria.aMano, false);
+  assert.equal(memoria.esito.aMano, true);
+  assert.equal(memoria.esito.tornato, true);
+});
+
+test("riavvia ora: senza sensore di internet si chiude col modem riacceso", () => {
+  let memoria = riavvioAMano({
+    impostazioni: REGOLE,
+    memoria: null,
+    modem: "on",
+    adesso: 0 + 1,
+  }).memoria;
+  let ora = 1;
+  const giro = (internet, modem) => {
+    const deciso = ilGiro({ impostazioni: REGOLE, memoria, internet, modem, adesso: ora });
+    memoria = deciso.memoria;
+    return deciso;
+  };
+  ora += 30 * SECONDO;
+  assert.equal(giro(null, "off").perche, "riaccende");
+  ora += 15 * SECONDO;
+  assert.equal(giro(null, "on").perche, "tornato");
+  assert.equal(memoria.fase, "calma");
+});
+
+test("riavvia ora: internet che manca davvero dopo il riavvio fa andare avanti i tentativi", () => {
+  let memoria = riavvioAMano({
+    impostazioni: REGOLE,
+    memoria: null,
+    modem: "on",
+    adesso: 1,
+  }).memoria;
+  let ora = 1;
+  const giro = (internet, modem) => {
+    const deciso = ilGiro({ impostazioni: REGOLE, memoria, internet, modem, adesso: ora });
+    memoria = deciso.memoria;
+    return deciso;
+  };
+  ora += 30 * SECONDO;
+  giro(false, "off");
+  ora += 15 * SECONDO;
+  assert.equal(giro(false, "on").perche, "aspetta-internet");
+  ora += 5 * MINUTO;
+  assert.equal(giro(false, "on").perche, "riprova");
+  assert.equal(memoria.giri, 2);
+});
+
+test("riavvia ora: non con la regola spenta, non sopra un giro in corso", () => {
+  assert.equal(
+    riavvioAMano({ impostazioni: { ...REGOLE, attiva: false }, memoria: null, adesso: 1 }).no,
+    "spenta",
+  );
+  assert.equal(riavvioAMano({ impostazioni: { ...REGOLE, modem: "" }, adesso: 1 }).no, "spenta");
+  const inCorso = riavvioAMano({ impostazioni: REGOLE, memoria: null, modem: "on", adesso: 1 });
+  assert.equal(
+    riavvioAMano({ impostazioni: REGOLE, memoria: inCorso.memoria, adesso: 2 }).no,
+    "in-corso",
+  );
+});
+
+test("il ponte: «Riavvia ora» manda i comandi, scrive la memoria, e solo chi amministra", async () => {
+  const { rete, chiamate } = ponteFinto();
+  const fatto = await rete.rispondi(
+    { id: 1, type: "ponte/internet-caduto/riavvia" },
+    { utente: "u1" },
+  );
+  assert.equal(fatto.success, true);
+  assert.equal(fatto.result.fase, "spento");
+  assert.equal(fatto.result.aMano, true);
+  assert.deepEqual(
+    chiamate.map((c) => `${c.domain}.${c.service}`),
+    ["switch.turn_off", "button.press"],
+  );
+  const ancora = await rete.rispondi(
+    { id: 2, type: "ponte/internet-caduto/riavvia" },
+    { utente: "u1" },
+  );
+  assert.equal(ancora.error.code, "busy");
+
+  const commissioni = new Commissioni({
+    casa: {},
+    registro: { info() {}, attenzione() {}, errore() {} },
+  });
+  commissioni.internetCaduto = ponteFinto().rete;
+  const ospite = await commissioni.rispondi(
+    { id: 3, type: "ponte/internet-caduto/riavvia" },
+    { chiChiede: "u1" },
+  );
+  assert.equal(ospite.error.code, "unauthorized");
+  const capo = await commissioni.rispondi(
+    { id: 4, type: "ponte/internet-caduto/riavvia" },
+    { chiChiede: "u1", puoAmministrare: true },
+  );
+  assert.equal(capo.success, true);
+});
+
+test("il ponte: «Riavvia ora» con la regola spenta non tocca niente", async () => {
+  const { rete, chiamate } = ponteFinto({ ...REGOLE, attiva: false });
+  const no = await rete.rispondi(
+    { id: 1, type: "ponte/internet-caduto/riavvia" },
+    { utente: "u1" },
+  );
+  assert.equal(no.error.code, "not_allowed");
+  assert.equal(chiamate.length, 0);
 });

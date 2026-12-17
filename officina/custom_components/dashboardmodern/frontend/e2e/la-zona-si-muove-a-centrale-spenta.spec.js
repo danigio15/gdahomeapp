@@ -219,3 +219,25 @@ test("nel Config ogni rivelatore ha il suo nome, e la Sicurezza lo usa", async (
   await expect(tessera(page, PORTA)).toContainText(/Movimento|Motion/);
   await foto(page, testInfo, "zone-col-nome-scelto", "[data-dm-sec-zone]");
 });
+
+/* «Dai la possibilita' di mettere il nome anziche' Tecnoalarm TP42.» Il nome
+ * scritto nel Config, alla voce «Nome» della centrale, prende il posto di
+ * quello che Home Assistant mette davanti a tutti i sensori. */
+test("sopra le zone si legge il nome dato alla centrale nel Config", async ({ page }, testInfo) => {
+  await boot(page, testInfo, "disarmed");
+  await apriLaSicurezza(page);
+  const sotto = page.locator(".dm-sec-zone-tit > span");
+  await expect(sotto).toContainText("Centrale di prova");
+  await foto(page, testInfo, "zone-nome-di-ha", "[data-dm-sec-zone]");
+
+  await page.evaluate((centrali) => {
+    localStorage.setItem(
+      "cd_centrali",
+      JSON.stringify(centrali.map((c) => ({ ...c, nome: "Antifurto di casa" }))),
+    );
+  }, CENTRALI);
+  await apriLaSicurezza(page);
+  await expect(sotto).toContainText(/Antifurto di casa · 5 (sensori|sensors)/);
+  await expect(sotto).not.toContainText("Centrale di prova");
+  await foto(page, testInfo, "zone-nome-scelto", "[data-dm-sec-zone]");
+});

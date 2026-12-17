@@ -8928,4 +8928,13 @@ export default Object.freeze({
     "このパネルの各ゾーンと出入口について、セキュリティ画面に表示したい名前です。空欄なら灰色で書かれた Home Assistant の名前のままです。下のボタンで保存します。",
   "Colour and brightness": "色と明るさ",
   "Other colour": "ほかの色",
+  "🔄 The home is restarting the network": "🔄 家がネットワークを再起動しています",
+  "Confirmation not available": "確認を表示できません",
+  "Not restarted: ${detto}": "再起動されませんでした: ${detto}",
+  "Not restarted: the home is not answering": "再起動されませんでした: 家が応答しません",
+  "Restart now": "今すぐ再起動",
+  "Restart the network?": "ネットワークを再起動しますか？",
+  "Restart in progress": "再起動中",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "前回 ${quando}: ネットワークを手動で再起動、${giri}の後もインターネットは戻りませんでした。",
+  "Last time ${quando}: network restarted by hand, modem back on.": "前回 ${quando}: ネットワークを手動で再起動、モデムは再びオンになりました。",
 });

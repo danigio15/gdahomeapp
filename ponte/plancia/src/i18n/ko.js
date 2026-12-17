@@ -8897,4 +8897,13 @@ export default Object.freeze({
     "이 패널의 각 구역과 출입구에 대해 보안 페이지에서 보고 싶은 이름입니다. 회색으로 쓰인 Home Assistant 이름을 그대로 두려면 비워 두세요. 아래 버튼으로 저장됩니다.",
   "Colour and brightness": "색상과 밝기",
   "Other colour": "다른 색상",
+  "🔄 The home is restarting the network": "🔄 집이 네트워크를 다시 시작하는 중",
+  "Confirmation not available": "확인을 사용할 수 없음",
+  "Not restarted: ${detto}": "다시 시작되지 않음: ${detto}",
+  "Not restarted: the home is not answering": "다시 시작되지 않음: 집이 응답하지 않음",
+  "Restart now": "지금 다시 시작",
+  "Restart the network?": "네트워크를 다시 시작할까요?",
+  "Restart in progress": "다시 시작하는 중",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "지난번 ${quando}: 네트워크를 수동으로 다시 시작, ${giri} 후에도 인터넷이 돌아오지 않음.",
+  "Last time ${quando}: network restarted by hand, modem back on.": "지난번 ${quando}: 네트워크를 수동으로 다시 시작, 모뎀 다시 켜짐.",
 });

@@ -8794,4 +8794,13 @@ export default Object.freeze({
     "你想在“安全”页面上看到的名称，适用于此报警主机的每个防区和出入口。留空则保留以灰色显示的 Home Assistant 名称。用下方按钮保存。",
   "Colour and brightness": "颜色和亮度",
   "Other colour": "其他颜色",
+  "🔄 The home is restarting the network": "🔄 家正在重启网络",
+  "Confirmation not available": "无法确认",
+  "Not restarted: ${detto}": "未重启：${detto}",
+  "Not restarted: the home is not answering": "未重启：家没有响应",
+  "Restart now": "立即重启",
+  "Restart the network?": "重启网络？",
+  "Restart in progress": "正在重启",
+  "Last time ${quando}: network restarted by hand, internet did not come back after ${giri}.": "上次 ${quando}：手动重启了网络，${giri}后互联网仍未恢复。",
+  "Last time ${quando}: network restarted by hand, modem back on.": "上次 ${quando}：手动重启了网络，调制解调器已重新开启。",
 });

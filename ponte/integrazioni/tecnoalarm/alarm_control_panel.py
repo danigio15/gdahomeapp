@@ -34,6 +34,8 @@ import voluptuous as vol
 
 from . import protocollo as p
 from .const import (
+    CODICE_MAI,
+    CODICE_SEMPRE,
     CONF_CODICE,
     CONF_CODICE_RICHIESTO,
     CONF_ESCLUDI_APERTE,
@@ -41,6 +43,7 @@ from .const import (
     CONF_PROGRAMMI_FUORI,
     CONF_PROGRAMMI_NOTTE,
     DOMAIN,
+    quando_il_codice,
 )
 from .coordinatore import CoordinatoreTecnoalarm, TecnoalarmConfigEntry
 from .entita import EntitaTecnoalarm
@@ -113,17 +116,19 @@ class _Pannello(EntitaTecnoalarm, AlarmControlPanelEntity):
     def __init__(self, coordinatore: CoordinatoreTecnoalarm, chiave: str) -> None:
         super().__init__(coordinatore, chiave)
         opzioni = coordinatore.config_entry.options
-        self._codice_richiesto: bool = opzioni.get(CONF_CODICE_RICHIESTO, False)
+        quando = quando_il_codice(opzioni.get(CONF_CODICE_RICHIESTO))
         self._escludi_aperte: bool = opzioni.get(CONF_ESCLUDI_APERTE, False)
-        if self._codice_richiesto:
-            self._attr_code_format = CodeFormat.NUMBER
-            self._attr_code_arm_required = True
-        else:
-            self._attr_code_format = None
-            self._attr_code_arm_required = False
+        # `code_format` dice alla plancia che un codice c'è, e quindi apre il
+        # tastierino per disinserire; `code_arm_required` lo chiede anche per
+        # inserire.
+        self._codice_per_disinserire = quando != CODICE_MAI
+        self._codice_per_inserire = quando == CODICE_SEMPRE
+        self._attr_code_format = CodeFormat.NUMBER if self._codice_per_disinserire else None
+        self._attr_code_arm_required = self._codice_per_inserire
 
-    def _controlla_codice(self, codice: str | None) -> None:
-        if self._codice_richiesto and codice != self.coordinator.config_entry.data[CONF_CODICE]:
+    def _controlla_codice(self, codice: str | None, *, disinserire: bool = False) -> None:
+        serve = self._codice_per_disinserire if disinserire else self._codice_per_inserire
+        if serve and codice != self.coordinator.config_entry.data[CONF_CODICE]:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="codice_sbagliato")
 
     def _programmi(self) -> tuple[p.StatoProgramma, ...]:
@@ -167,7 +172,7 @@ class PannelloProgramma(_Pannello):
         }
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
-        self._controlla_codice(code)
+        self._controlla_codice(code, disinserire=True)
         await self._metti([], escludi=False, da_disinserire=[self._indice])
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
@@ -252,7 +257,7 @@ class PannelloCentrale(_Pannello):
         )
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
-        self._controlla_codice(code)
+        self._controlla_codice(code, disinserire=True)
         comandabili = set(self.anagrafica.programmi_permessi)
         await self._metti(
             [],

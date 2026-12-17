@@ -14,6 +14,28 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.16
+
+- **Tecnoalarm: il tastierino per disinserire.** Disinserendo dalla plancia
+  ora si apre il tastierino e si scrive il codice configurato
+  nell'integrazione, come sulla tastiera della centrale; per inserire non
+  serve. Nelle opzioni dell'integrazione, «Quando chiedere il codice»:
+  per disinserire (di serie), per inserire e disinserire, oppure mai.
+- **Sicurezza: il nome della centrale lo scegli tu.** Sopra le zone, al
+  posto del nome che Home Assistant dà alla centrale (per esempio il
+  modello), si legge quello scritto nel Config, alla voce «Nome» della
+  centrale. Lasciato vuoto resta quello di prima.
+- **Tecnoalarm: niente più avvisi per la precedenza negata.** Quando il
+  comando va a buon fine, la precedenza negata non si scrive più nel
+  registro come avviso. Se la centrale rifiuta il comando, il motivo resta
+  nel messaggio e nella diagnostica.
+- **Se cade internet: il tasto «Riavvia ora».** Nel riquadro della rete,
+  nella pagina Mini PC, un tasto fa partire subito il giro di riavvio, senza
+  aspettare che internet cada: si spengono il modem e i dispositivi scelti,
+  si aspetta il tempo scelto, si riaccende tutto e il modem si ridice finché
+  non è acceso. Chiede conferma prima di partire, e lo può usare solo chi
+  amministra la casa.
+
 ## 2.0.15
 
 - **Tecnoalarm: il comando parte anche se la centrale nega la precedenza.**
