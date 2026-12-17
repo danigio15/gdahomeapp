@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-JMZMUGHS.js";
+} from "../../chunk-3RAN6VRC.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-NGKKTPXQ.js";
+} from "../../chunk-QSNDD4TJ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-YYUAKKMJ.js";
+} from "../../chunk-NMTZQXWK.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-YIP3BZV6.js";
+} from "../../chunk-S6CQLBKW.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-KWNCFODO.js";
+} from "../../chunk-KGRBBXU2.js";
 import {
   pivotKey
 } from "../../chunk-5IFQDYZR.js";
@@ -98754,15 +98754,21 @@ function ensureBinario() {
     binario2.dataset.dmCnFirma = markup7;
   }
 }
+function tastoAnteprima() {
+  return corpo2()?.querySelector?.(":scope > .dm-ant [data-dm-ant-apri]") ? `<button type="button" class="dm-cn-anteprima" data-dm-cn-anteprima>👁 ${esc(t("Anteprima", "Preview"))}</button>` : "";
+}
 function vedeMarkup(id, voce3) {
   const chiave2 = chiaveDellaScheda(id);
-  if (!chiave2) return "";
+  if (!chiave2) {
+    const solo = tastoAnteprima();
+    return solo ? `<div class="dm-cn-solo-anteprima">${solo}</div>` : "";
+  }
   const accesa3 = sezioneAccesa(sezioni(), chiave2);
   const vuota2 = contenutoNoto(chiave2) === false;
   const piu2 = voce3.schede.length > 1 ? `${nomeDellaLinguetta(linguettaDi(id))} · ` : "";
   const titolo3 = !accesa3 ? t("Nascosta dalla plancia", "Hidden from the dashboard") : vuota2 ? t("Accesa, ma ancora vuota", "On, but still empty") : t("Si vede nella plancia", "Shown on the dashboard");
   const sotto = vuota2 ? t("Si vede quando colleghi almeno un'entità qui sotto.", "It shows once you connect at least one entity below.") : accesa3 ? t("Ha la sua pagina e la sua voce nella barra.", "It has its own page and its entry in the bar.") : t("Non compare nella barra né nella Home.", "It does not appear in the bar or on Home.");
-  const anteprima3 = corpo2()?.querySelector?.(":scope > .dm-ant [data-dm-ant-apri]") ? `<button type="button" class="dm-cn-anteprima" data-dm-cn-anteprima>👁 ${esc(t("Anteprima", "Preview"))}</button>` : "";
+  const anteprima3 = tastoAnteprima();
   return `<div class="dm-cn-vede" data-stato="${accesa3 && !vuota2 ? "vede" : vuota2 && accesa3 ? "vuota" : "spenta"}">
     <div class="dm-cn-vede-testo"><b>${esc(titolo3)}</b><small>${esc(piu2 + sotto)}</small></div>
     ${anteprima3}
@@ -99246,6 +99252,7 @@ function installStili2() {
     .dm-cn-vede-testo b{display:block;font-size:14.5px;font-weight:800;color:var(--text,#0f172a)}
     .dm-cn-vede[data-stato="vede"] .dm-cn-vede-testo b{color:#065f46}
     .dm-cn-vede-testo small{display:block;margin-top:2px;font-size:12.5px;color:var(--text-dim,#64748b)}
+    .dm-cn-solo-anteprima{display:flex;margin:14px 0 0}
     .dm-cn-anteprima{all:unset;cursor:pointer;flex:0 0 auto;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:800;
       background:var(--card-bg,#fff);border:1px solid var(--card-border,#e2e8f0);color:var(--primary-color,#0284c7)}
     .dm-cn-interruttore{all:unset;cursor:pointer;flex:0 0 auto;position:relative;width:50px;height:30px;border-radius:999px;background:#cbd5e1;transition:background .15s}

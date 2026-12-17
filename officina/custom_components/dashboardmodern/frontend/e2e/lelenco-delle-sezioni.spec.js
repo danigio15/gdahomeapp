@@ -46,6 +46,8 @@ async function apriLeImpostazioni(page, testInfo) {
     if (!document.getElementById("editor-modal")?.classList.contains("show")) apriConfigEntita();
   });
   await page.locator('.ed-tab[data-tab="visib"]').first().dispatchEvent("click");
+  /* Nel Config nuovo l'elenco sta nella parte «Sezioni» delle Impostazioni. */
+  await page.locator('[data-dm-cn-parte-di="sezioni"]').click();
   await expect(page.locator("#dm-elenco-sezioni")).toBeVisible({ timeout: 15_000 });
 }
 

@@ -409,9 +409,21 @@ function ensureBinario() {
 
 /* ── la testata di ogni sezione ───────────────────────────────────────── */
 
+function tastoAnteprima() {
+  return corpo()?.querySelector?.(":scope > .dm-ant [data-dm-ant-apri]")
+    ? `<button type="button" class="dm-cn-anteprima" data-dm-cn-anteprima>👁 ${esc(t("Anteprima", "Preview"))}</button>`
+    : "";
+}
+
 function vedeMarkup(id, voce) {
   const chiave = chiaveDellaScheda(id);
-  if (!chiave) return "";
+  /* Una scheda senza interruttore (le Prese, per dire) ha comunque la sua
+   * pagina da guardare: l'anteprima chiusa non si vede, quindi il tasto ci
+   * dev'essere anche qui, da solo. */
+  if (!chiave) {
+    const solo = tastoAnteprima();
+    return solo ? `<div class="dm-cn-solo-anteprima">${solo}</div>` : "";
+  }
   const accesa = sezioneAccesa(sezioni(), chiave);
   const vuota = contenutoNoto(chiave) === false;
   const piu = voce.schede.length > 1 ? `${nomeDellaLinguetta(linguettaDi(id))} · ` : "";
@@ -425,9 +437,7 @@ function vedeMarkup(id, voce) {
     : accesa
       ? t("Ha la sua pagina e la sua voce nella barra.", "It has its own page and its entry in the bar.")
       : t("Non compare nella barra né nella Home.", "It does not appear in the bar or on Home.");
-  const anteprima = corpo()?.querySelector?.(":scope > .dm-ant [data-dm-ant-apri]")
-    ? `<button type="button" class="dm-cn-anteprima" data-dm-cn-anteprima>👁 ${esc(t("Anteprima", "Preview"))}</button>`
-    : "";
+  const anteprima = tastoAnteprima();
   return `<div class="dm-cn-vede" data-stato="${accesa && !vuota ? "vede" : vuota && accesa ? "vuota" : "spenta"}">
     <div class="dm-cn-vede-testo"><b>${esc(titolo)}</b><small>${esc(piu + sotto)}</small></div>
     ${anteprima}
@@ -990,6 +1000,7 @@ function installStili() {
     .dm-cn-vede-testo b{display:block;font-size:14.5px;font-weight:800;color:var(--text,#0f172a)}
     .dm-cn-vede[data-stato="vede"] .dm-cn-vede-testo b{color:#065f46}
     .dm-cn-vede-testo small{display:block;margin-top:2px;font-size:12.5px;color:var(--text-dim,#64748b)}
+    .dm-cn-solo-anteprima{display:flex;margin:14px 0 0}
     .dm-cn-anteprima{all:unset;cursor:pointer;flex:0 0 auto;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:800;
       background:var(--card-bg,#fff);border:1px solid var(--card-border,#e2e8f0);color:var(--primary-color,#0284c7)}
     .dm-cn-interruttore{all:unset;cursor:pointer;flex:0 0 auto;position:relative;width:50px;height:30px;border-radius:999px;background:#cbd5e1;transition:background .15s}

@@ -125,11 +125,16 @@ for (const variant of PRIMARY) {
       tab?.click();
     });
 
-    const banner = page.locator('#ed-body button[data-key="server"]');
+    /* Nel Config nuovo la fascia e' l'interruttore «Si vede nella plancia»
+     * in cima alla scheda. */
+    const banner = page.locator('#ed-body [data-dm-cn-vede="server"]');
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText(/visibile|visible/i);
+    await expect(banner).toHaveAttribute("aria-checked", "true");
     await banner.click();
-    await expect(banner).toContainText(/nascosta|hidden/i);
+    await expect(page.locator('#ed-body [data-dm-cn-vede="server"]')).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
 
     // La passata che accende le sezioni configurate gira su ogni salvataggio e
     // su ogni cambio di stato: qui la si sveglia dalle stesse porte.
