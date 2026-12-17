@@ -204,7 +204,12 @@ function attacca(contenitore, entity, mappa, dove) {
 
 /** L'entita' scritta in chiaro su una riga d'elenco. */
 function entityOfRow(row) {
-  const testo = clean(row?.querySelector?.(".ed-row-old")?.textContent);
+  const sotto = row?.querySelector?.(".ed-row-old");
+  /* Le righe della Diagnostica (`data-dm-voce`) dicono come sta la plancia,
+   * non nominano entita': «it / dashboard.html» ha la forma di un entity_id
+   * ma e' una pagina, e ci comparivano «Nel widget» e la tendina della stanza. */
+  if (sotto?.hasAttribute?.("data-dm-voce")) return "";
+  const testo = clean(sotto?.textContent);
   if (!testo) return "";
   const ids = testo
     .split(/[,\s]+/)
@@ -282,6 +287,14 @@ export function ensureRoomChoices() {
      * La stanza di quell'entita' si mette dove si mette quella di tutte: nella
      * scheda che la possiede. */
     if (row.matches(".dm-people-row, .dm-scollegati-riga")) continue;
+    /* Una luce la sua tendina della stanza ce l'ha («— Altre zone —»): senza
+     * stanza ne compariva una seconda, «— Nessuna stanza —», che scriveva in
+     * un altro posto. Due tendine per la stessa cosa, e una delle due mente. */
+    if (row.querySelector(":scope .dm-light-room")) {
+      row.querySelector(`:scope [${ASSIGN_ATTRIBUTE}]`)?.remove();
+      row.querySelector(":scope .dm-room-entity-padrone")?.remove();
+      continue;
+    }
     const entity = entityOfRow(row);
     if (entity && detto(entity)) {
       if (

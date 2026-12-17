@@ -18,7 +18,7 @@ import {
 
 const ADESSO = Date.parse("2026-10-29T10:00:00Z");
 
-function prepara({ telefoni = ["tel-marco", "tel-giulia"] } = {}) {
+function prepara({ telefoni = ["tel-marco", "tel-giulia"], diProva = [] } = {}) {
   const chiamate = [];
   const righe = [];
   const casa = {
@@ -32,7 +32,10 @@ function prepara({ telefoni = ["tel-marco", "tel-giulia"] } = {}) {
     attenzione: (r) => righe.push(r),
     errore: (r) => righe.push(r),
   };
-  const dispositivi = { elenco: () => telefoni.map((id) => ({ id })) };
+  const dispositivi = {
+    elenco: () => telefoni.map((id) => ({ id })),
+    diProva: (id) => diProva.includes(id),
+  };
   const cartella = mkdtempSync(join(tmpdir(), "corpo-"));
   const corpo = new IlCorpoDalTelefono({
     cartella,
@@ -337,4 +340,48 @@ test("due telefoni vivi della stessa persona hanno ognuno i suoi sensori", async
   assert.ok(
     !chiamate.some((c) => c.percorso === `states/sensor.${radiceDelTelefono("tel-marco")}_passi`),
   );
+});
+
+/* Chi rivede l'app per Apple o Google entra col codice della casa di prova:
+ * la sua Salute nella plancia era una persona che in casa non c'e'. */
+test("un telefono della casa di prova si sente dire di si' ma non scrive niente", async () => {
+  const { corpo, chiamate, righe } = prepara({
+    telefoni: ["tel-marco", "tel-prova"],
+    diProva: ["tel-prova"],
+  });
+  const r = await corpo.rispondi(
+    { id: 9, type: SALUTE_MISURE, persona: "Revisore", misure: MISURE },
+    { dispositivo: { id: "tel-prova", utente: "revisore" } },
+  );
+  assert.equal(r.success, true);
+  assert.deepEqual(r.result.scritte, []);
+  assert.equal(chiamate.filter((c) => c.metodo === "POST").length, 0);
+  assert.ok(!JSON.stringify(corpo.telefoni).includes("tel-prova"));
+  assert.ok(righe.some((riga) => riga.includes("casa di prova")));
+  assert.ok(!righe.join(" ").includes("Revisore"));
+});
+
+test("le misure scritte da un telefono di prova escono al giro dopo, quelle di casa restano", async () => {
+  const diProva = [];
+  const { corpo, chiamate } = prepara({ telefoni: ["tel-marco", "tel-prova"], diProva });
+  /* Un ponte di prima: il telefono di prova ha gia' scritto. */
+  for (const dispositivo of [MARCO, { id: "tel-prova", utente: "revisore" }]) {
+    const r = await corpo.rispondi(
+      { id: 10, type: SALUTE_MISURE, persona: "Qualcuno", misure: MISURE },
+      { dispositivo },
+    );
+    assert.equal(r.success, true);
+  }
+  diProva.push("tel-prova");
+  chiamate.length = 0;
+  await corpo.rimettiGliStati();
+  const radiceProva = radiceDelTelefono("tel-prova");
+  const radiceMarco = radiceDelTelefono("tel-marco");
+  const tolte = chiamate.filter((c) => c.metodo === "DELETE").map((c) => c.percorso);
+  assert.ok(tolte.includes(`states/sensor.${radiceProva}_passi`));
+  assert.ok(!tolte.some((p) => p.includes(radiceMarco)));
+  const riscritte = chiamate.filter((c) => c.metodo === "POST").map((c) => c.percorso);
+  assert.ok(riscritte.includes(`states/sensor.${radiceMarco}_passi`));
+  assert.ok(!riscritte.some((p) => p.includes(radiceProva)));
+  assert.deepEqual(Object.keys(corpo.telefoni), ["tel-marco"]);
 });

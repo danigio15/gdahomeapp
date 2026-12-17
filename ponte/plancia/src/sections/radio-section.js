@@ -598,14 +598,24 @@ async function suonaUnaPronta(nome) {
 
 const schedaAttiva = () => clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab);
 
+/* Una domanda andata male non si rifa' da sola.
+ *
+ * Il ridisegno qui sotto richiama questa funzione, e senza un ricordo del
+ * rifiuto la domanda ripartiva subito: con Home Assistant che rifiuta
+ * all'istante (scollegato, o senza Radio Browser) era un giro senza fine di
+ * domanda, rifiuto e ridisegno, e la pagina si bloccava aprendo la linguetta
+ * «Radio». Si riprova quando lo chiede qualcuno: un altro posto scelto, o il
+ * Config riaperto. */
 async function chiediLeRadio(posto) {
-  if (state.chiedendo === posto || state.risultati[posto]) return;
+  const fallite = (state.fallite ||= {});
+  if (state.chiedendo === posto || state.risultati[posto] || fallite[posto]) return;
   state.chiedendo = posto;
   state.guaio = "";
   try {
     const risposta = await chiediAHomeAssistant(domandaDelleRadio(posto), 15000);
     state.risultati[posto] = stazioniDellaRisposta(risposta);
   } catch (errore) {
+    fallite[posto] = true;
     state.guaio = clean(errore?.message) || "errore";
   } finally {
     state.chiedendo = "";
@@ -787,6 +797,7 @@ function sullaScheda(evento) {
   if ("dmRadioPosto" in d) {
     state.posto = POSTI_RADIO.includes(d.dmRadioPosto) ? d.dmRadioPosto : POSTI_RADIO[0];
     state.guaio = "";
+    delete (state.fallite ||= {})[state.posto];
   } else if ("dmRadioAggiungi" in d) {
     const trovata = (state.risultati[state.posto] || []).find(
       (una) => una.id === d.dmRadioAggiungi,
@@ -981,6 +992,7 @@ export function installaLaRadio() {
   ])
     root.addEventListener?.(evento, tutto);
   wrapFunction("apriConfigEntita", "__dmRadio", () => {
+    state.fallite = {};
     ensureRadioTab();
     ridisegnaLaScheda();
   });

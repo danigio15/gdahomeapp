@@ -14,6 +14,52 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.17
+
+- **Config nuovo, da provare (spento di serie).** In Impostazioni ›
+  Generali c'è «🧭 Config nuovo»: acceso, il Config si apre su una pagina
+  con tutte le sezioni divise in otto aree, e ogni sezione è fatta allo
+  stesso modo — in cima a cosa serve e se si vede nella plancia, poi i
+  campi, in fondo «Salva». Vale solo sull'apparecchio dove lo accendi, e
+  «Torna al Config di prima» lo spegne. Nel Config nuovo i campi si
+  leggono meglio: titoli più grandi dei campi che raccolgono, interruttori
+  tutti verdi e tutti a destra, un nome sopra i numeri di Piscina e
+  Irrigazione, e in Irrigazione «Salva sezione» e «Programma attivo» non
+  escono più deformati. Quello che scrivi nei campi è scuro e marcato, i
+  suggerimenti restano più chiari, e «Scegli entità» si legge come un
+  tasto. Cambia solo la veste: una prova passa tutte le schede col Config
+  di prima e col nuovo, scrive gli stessi valori e controlla che si salvi
+  la stessa identica cosa.
+- **Luci: una sola tendina della stanza.** Una luce senza stanza ne
+  mostrava due, «— Altre zone —» e «— Nessuna stanza —», che scrivevano in
+  posti diversi. Ora resta solo quella della luce.
+- **Diagnostica: le righe non sono entità.** «Lingua / variante» riceveva
+  «Nel widget» e la tendina della stanza, come se fosse un sensore.
+- **Salute: niente misure da chi rivede l'app.** Chi prova l'app per Apple
+  o Google entra col codice della casa di prova, e il suo telefono mandava
+  la sua Salute come quello di uno di casa: nella pagina Salute compariva
+  una persona che in casa non c'è. Ora un telefono di prova non scrive
+  niente in Home Assistant, e quello che aveva già scritto sparisce entro
+  dieci minuti dall'aggiornamento.
+- **Tecnoalarm: escludere una zona ora funziona anche con la TP42.** Prima
+  di escludere (o reincludere) una zona si chiedeva la precedenza, e se la
+  centrale la negava ci si fermava lì: la TP42 la nega sempre, e Home
+  Assistant diceva «NAK al record 2319» senza aver mandato niente. Ora,
+  come già per inserire e disinserire, l'esclusione si manda lo stesso e a
+  un rifiuto si riprova una volta; se la centrale dice di no anche allora,
+  l'errore dice quale zona e perché.
+- **Sicurezza: il nome della centrale anche con una centrale sola.** Con
+  una centrale sola il nome restava quello scritto quando l'hai collegata
+  (per esempio il modello) e nel Config non c'era un posto per cambiarlo.
+  Ora c'è la casella «Nome» sopra le zone della centrale: si salva con
+  «Salva zone». Lasciata vuota, sopra le zone si legge la parte che i nomi
+  delle zone hanno in comune in Home Assistant.
+- **Config: la scheda Radio non blocca più la pagina.** Se Home Assistant
+  non rispondeva alla richiesta delle radio (scollegato, o senza Radio
+  Browser), la scheda la ripeteva senza fine e la pagina si bloccava. Ora
+  la richiesta si fa una volta e la scheda dice perché le radio mancano;
+  si riprova scegliendo un altro elenco o riaprendo il Config.
+
 ## 2.0.16
 
 - **Tecnoalarm: il tastierino per disinserire.** Disinserendo dalla plancia

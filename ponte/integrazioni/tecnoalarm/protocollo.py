@@ -301,6 +301,12 @@ class ComandoRifiutato(ErroreComando):
                 "precedenza non l'ha voluto. Di solito una tastiera o l'app myTecnoalarm la stanno "
                 "usando: se non è così, manda la diagnostica dell'integrazione Tecnoalarm."
             )
+        if self.cosa == "zona":
+            return (
+                f"{chi}, due volte e senza dire perché. Succede se la zona non si può escludere "
+                "(nella programmazione della centrale non è escludibile) o se un programma che la "
+                "contiene è inserito: guarda cosa segnala la tastiera."
+            )
         return (
             f"{chi}, due volte e senza dire perché. Succede se una zona del programma è in "
             "anomalia o manomessa, o se il codice non può farlo: guarda cosa segnala la tastiera."
@@ -889,13 +895,58 @@ class ClienteTecnoalarm:
         return [motivo for chiave, motivo in MOTIVI_DEL_RIFIUTO.items() if generale.get(chiave)]
 
     async def escludi_zona(self, zona: int, esclusa: bool) -> None:
+        """Esclude o reinclude una zona, con la stessa regola dei comandi.
+
+        La precedenza negata non ferma l'esclusione: la TP42 la nega sempre, e
+        fermarsi lì voleva dire non poter escludere niente — «NAK al record
+        2319» a ogni tocco dell'interruttore. Se l'esclusione la vuole solo con
+        la precedenza, la rifiuta lei. A un NAK si riprova una volta.
+        """
         await self._controlla("zona", zona)
         if not self.master:
             raise ErroreComando("escludere una zona richiede il codice master")
-        await self._priorita()
-        risposta = await self._scambio(R_ESCLUDI_ZONA if esclusa else R_REINCLUDI_ZONA, indice=zona, attesi=1)
-        if risposta != bytes((ACK,)):
-            raise ErroreComando(f"esclusione della zona {zona + 1} rifiutata ({risposta.hex()})")
+        record = R_ESCLUDI_ZONA if esclusa else R_REINCLUDI_ZONA
+        passi: list[str] = []
+        for tentativo in (1, 2):
+            try:
+                await self._priorita()
+            except ErroreNak as err:
+                passi.append("precedenza")
+                _LOGGER.debug(
+                    "La centrale ha negato la precedenza (zona %d, tentativo %d): %s; si esclude lo stesso",
+                    zona + 1,
+                    tentativo,
+                    err,
+                )
+            try:
+                risposta = await self._scambio(record, indice=zona, attesi=1)
+                if risposta != bytes((ACK,)):
+                    raise ErroreNak(record, f"{risposta.hex()} invece di ACK")
+            except ErroreNak as err:
+                passi.append("comando")
+                _LOGGER.warning(
+                    "La centrale ha detto NAK all'%s della zona %d (tentativo %d): %s",
+                    "esclusione" if esclusa else "inclusione",
+                    zona + 1,
+                    tentativo,
+                    err,
+                )
+                if tentativo == 1:
+                    await asyncio.sleep(ATTESA_RIPROVA)
+                continue
+            self.ultimo_rifiuto = None
+            return
+        motivi = await self._motivi_del_rifiuto()
+        self.ultimo_rifiuto = {
+            "cosa": "zona",
+            "bersaglio": zona + 1,
+            "azione": record,
+            "passi_rifiutati": passi,
+            "sessione": self.sessione,
+            "codice_master": self.master,
+            "motivi": motivi,
+        }
+        raise ComandoRifiutato("zona", zona, "precedenza" if "precedenza" in passi else "comando", motivi)
 
     async def _priorita(self) -> None:
         await self._scambio(R_PRIORITA, dati=b"\x01\x00\x00\x00")

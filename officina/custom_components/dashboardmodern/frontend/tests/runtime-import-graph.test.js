@@ -1810,8 +1810,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // no all'inserimento si legge perche' (zone aperte, codice, rete).
   // 616 con `core/i-nomi-dei-rivelatori.js`: il nome che la casa da' a ogni
   // zona della centrale, scritto nel Config e letto nella Sicurezza.
+  // 618 con `core/config-nuovo.js` e `sections/config-nuovo-section.js`: il
+  // Config diviso in aree, con una pagina iniziale, dietro un interruttore
+  // spento di serie.
   assert.ok(
-    relative.length <= 616,
+    relative.length <= 618,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

@@ -133,7 +133,8 @@ async function fingiHomeAssistant(page) {
         const messaggio = JSON.parse(payload);
         if (messaggio.type === "auth") return this.manda({ type: "auth_ok", ha_version: "test" });
         if (messaggio.type === "media_source/browse_media") {
-          const cartella = radio[messaggio.media_content_id];
+          window.__DOMANDE_RADIO__ = (window.__DOMANDE_RADIO__ || 0) + 1;
+          const cartella = window.__RADIO_RIFIUTA__ ? null : radio[messaggio.media_content_id];
           return this.manda(
             cartella
               ? { id: messaggio.id, type: "result", success: true, result: cartella }
@@ -263,6 +264,30 @@ test("nel Config: le radio di Home Assistant, filtrate, fra le preferite", async
   await page.screenshot({ path: testInfo.outputPath("radio-config.png") });
   await page.locator("[data-dm-radio-ed] .dm-radio-ed-trovate").scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("radio-config-cerca.png") });
+});
+
+/* Home Assistant che rifiuta subito (scollegato, o senza Radio Browser): la
+ * scheda ridisegnava e richiedeva all'istante, senza fine, e la pagina si
+ * bloccava aprendo la linguetta «Radio». Una domanda, il perche' scritto, e la
+ * pagina che risponde ancora. */
+test("nel Config: Home Assistant che rifiuta le radio non blocca la scheda", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    window.__RADIO_RIFIUTA__ = true;
+  });
+  await boot(page, testInfo);
+  await page.evaluate(() => globalThis.apriConfigEntita?.());
+  const prima = await page.evaluate(() => window.__DOMANDE_RADIO__ || 0);
+  await page.locator('.ed-tab[data-tab="media_radio"]').click();
+  await expect(page.locator("[data-dm-radio-ed]")).toContainText(/non rispondono|not answering/, {
+    timeout: 20_000,
+  });
+  await page.waitForTimeout(1500);
+  const dopo = await page.evaluate(() => window.__DOMANDE_RADIO__ || 0);
+  expect(dopo - prima).toBeLessThanOrEqual(2);
+  await page.locator('.ed-tab[data-tab="luci"]').click();
+  await expect(page.locator("#ed-body")).not.toContainText("non rispondono");
 });
 
 test("i loghi che non arrivano lasciano il 📻, quelli che arrivano si vedono", async ({

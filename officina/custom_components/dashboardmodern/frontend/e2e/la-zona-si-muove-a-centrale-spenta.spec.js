@@ -241,3 +241,61 @@ test("sopra le zone si legge il nome dato alla centrale nel Config", async ({ pa
   await expect(sotto).not.toContainText("Centrale di prova");
   await foto(page, testInfo, "zone-nome-scelto", "[data-dm-sec-zone]");
 });
+
+/* «Ho modificato i nomi ma nella plancia vedo sempre uguale.» Con una centrale
+ * sola il nome era quello scritto al collegamento, e nel Config non c'era un
+ * posto per cambiarlo: la casella «Nome» sta sopra le zone, il suggerimento e'
+ * il pezzo comune dei nomi di Home Assistant, e vuota vuol dire quello. */
+test("con una centrale sola il nome si cambia sopra le zone del Config", async ({
+  page,
+}, testInfo) => {
+  await boot(page, testInfo, "disarmed");
+  await page.evaluate((centrali) => {
+    localStorage.setItem(
+      "cd_centrali",
+      JSON.stringify(centrali.map((c) => ({ ...c, nome: "Nome del collegamento" }))),
+    );
+  }, CENTRALI);
+  page.on("dialog", (finestra) => finestra.accept());
+  await page.waitForFunction(() => window.__DASHBOARDMODERN_SECTION_RUNTIME__?.installed, null, {
+    timeout: 60_000,
+  });
+  await page.evaluate(() => window.apriConfigEntita?.());
+  const voce = '#editor-modal .ed-tab[data-tab="sez4"]:not([data-dm-vista])';
+  await expect(page.locator(voce)).toHaveCount(1, { timeout: 20_000 });
+  await page.locator(voce).evaluate((bottone) => bottone.click());
+  const casella = page.locator("#ed-body .dm-area-sola [data-area-nome]");
+  await expect(casella).toBeVisible({ timeout: 20_000 });
+  await expect(casella).toHaveValue("Nome del collegamento");
+  await expect(casella).toHaveAttribute("placeholder", "Centrale di prova");
+  await casella.fill("Antifurto di casa");
+  await foto(page, testInfo, "config-nome-centrale-sola", "#ed-body .dm-area-sola");
+  await page.locator("#ed-body .dm-area-sola [data-area-save]").evaluate((b) => b.click());
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("cd_centrali") || "[]")[0]?.nome),
+    )
+    .toBe("Antifurto di casa");
+
+  await page.locator("#editor-modal .ed-head-close").first().click();
+  await expect(page.locator("#editor-modal")).toBeHidden();
+  await apriLaSicurezza(page);
+  const sotto = page.locator(".dm-sec-zone-tit > span");
+  await expect(sotto).toContainText("Antifurto di casa");
+  await expect(sotto).not.toContainText("Nome del collegamento");
+
+  /* Vuota: torna il pezzo comune di Home Assistant. */
+  await page.evaluate(() => window.apriConfigEntita?.());
+  await page.locator(voce).evaluate((bottone) => bottone.click());
+  await expect(casella).toHaveValue("Antifurto di casa", { timeout: 20_000 });
+  await casella.fill("");
+  await page.locator("#ed-body .dm-area-sola [data-area-save]").evaluate((b) => b.click());
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("cd_centrali") || "[]")[0]?.nome),
+    )
+    .toBe("");
+  await page.locator("#editor-modal .ed-head-close").first().click();
+  await apriLaSicurezza(page);
+  await expect(sotto).toContainText("Centrale di prova");
+});
