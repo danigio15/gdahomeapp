@@ -14,6 +14,20 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.20
+
+- **Config nell'app Android: «Salva sezione» sopra i tasti del telefono.**
+  Il piede con «Salva» e «Annulla», la pagina d'inizio e l'elenco delle
+  schede si alzano di quanto occupa la barra di Android, invece di finirci
+  sotto.
+- **Immagini dei riquadri: ogni voce col suo segno.** Le luci mostrano 💡,
+  i clima 🌡️, le telecamere 📹 e così via, al posto della cornice 🖼️ uguale
+  per tutte; le stanze mostrano il loro disegno anche nell'app, dove prima
+  il quadratino restava vuoto.
+- **Nomi delle caselle interi.** Nelle righe con stanza ed entità (Auto,
+  Energia…) il nome della casella sta su una riga sua e non viene più
+  tagliato dall'elenco delle stanze.
+
 ## 2.0.19
 
 - **Config: niente più pezzi storti.** Passate tutte le schede, sul

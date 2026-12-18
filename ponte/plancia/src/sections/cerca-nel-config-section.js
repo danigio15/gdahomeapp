@@ -287,8 +287,8 @@ function installaLoStile() {
        \`--dm-cerca-alto\`, che misura \`ensureBarraDiRicerca\`. Sotto, un po'
        d'aria in piu' sui telefoni: la barra dei gesti di Android sta sopra la
        pagina, e l'ultima voce deve poter salire oltre. */
-    #editor-modal.modal-wrapper .ed-shell>.ed-tabs{top:var(--dm-cerca-alto,0px)!important;max-height:calc(100dvh - var(--dm-cerca-alto,0px))!important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;scroll-padding-top:8px!important}
-    @media (pointer:coarse){#editor-modal.modal-wrapper .ed-shell>.ed-tabs{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))!important}}
+    #editor-modal.modal-wrapper .ed-shell>.ed-tabs{top:var(--dm-cerca-alto,0px)!important;max-height:calc(100dvh - var(--dm-cerca-alto,0px))!important;padding-bottom:calc(12px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))!important;scroll-padding-top:8px!important}
+    @media (pointer:coarse){#editor-modal.modal-wrapper .ed-shell>.ed-tabs{padding-bottom:calc(56px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))!important}}
     .${BARRA}-riga{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:center!important}
     .${BARRA}-in{width:100%!important;min-height:42px!important;box-sizing:border-box!important;padding:9px 12px!important;border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:12px!important;background:var(--secondary-background-color,#f8fafc)!important;color:inherit!important;font:inherit!important}
     .${BARRA}-via{min-height:42px!important;padding:0 14px!important;border:0!important;border-radius:12px!important;background:#94a3b8!important;color:#fff!important;font-weight:800!important;cursor:pointer!important}
