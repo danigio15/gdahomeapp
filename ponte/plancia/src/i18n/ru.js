@@ -9047,4 +9047,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Перезагрузка Raspberry или второго устройства (кнопка или скрипт)",
   "Restart the ${nome}?": "Перезагрузить ${nome}?",
   "Restarting": "Перезагрузка",
+  "Add the GdANav integration": "Добавить интеграцию GdANav",
+  "Connect another car to GdANav": "Подключить ещё одну машину к GdANav",
+  "Connect GdANav": "Подключить GdANav",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome добавит интеграцию GdANav в Home Assistant. Затем Home Assistant нужно один раз перезапустить. Продолжить?",
+  "GdANav integration": "Интеграция GdANav",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav уже есть в Home Assistant — добавлена через HACS или вручную: GdAHome её не трогает. Чтобы она следовала за дополнением, удалите её из HACS, удалите папку custom_components/gdanav и вернитесь сюда.",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant перезапускается. Через пару минут снова откройте «Машина и поездки» и нажмите «Подключить GdANav».",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "Это тот же GdANav, что и в приложении GdAHome: он передаёт в Home Assistant машину такой, какой её видит навигатор, пункт назначения, приезд домой и батарею. Он едет внутри дополнения и обновляется вместе с ним.",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "Интеграция GdANav есть в Home Assistant, но Home Assistant увидит её только после перезапуска. Перезапустите его, вернитесь сюда и нажмите «Подключить GdANav».",
 });

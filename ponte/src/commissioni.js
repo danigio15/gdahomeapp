@@ -144,7 +144,7 @@ import {
 import { CHIAVE_AUTOMAZIONI } from "../plancia/src/core/automazioni.js";
 import { COMANDI_DELLE_AUTOMAZIONI } from "./automazioni.js";
 import { COMANDI_DELLE_INTEGRAZIONI } from "./integrazioni.js";
-import { COMANDI_ANTIFURTO, COMANDI_TECNOALARM } from "./centrale-tecnoalarm.js";
+import { COMANDI_ANTIFURTO, COMANDI_GDANAV, COMANDI_TECNOALARM } from "./centrale-tecnoalarm.js";
 import { COMANDI_DEGLI_AIUTANTI } from "./aiutanti.js";
 
 /* Quando chi chiede non ha nessuna plancia. Non e' un guasto ed e' l'app a
@@ -1199,6 +1199,16 @@ export class Commissioni {
       const centrale = COMANDI_ANTIFURTO.includes(tipo) ? this.antifurto : this.tecnoalarm;
       if (!centrale) return no(id, "unknown_command", `non conosco ${tipo}`);
       return centrale.rispondi(detto);
+    }
+    /* L'integrazione GdANav dal Config di «Auto e viaggi» (`ponte/gdanav/*`):
+     * le stesse regole — cambia la casa intera, quindi solo chi amministra e
+     * mai un ospite — anche dalla plancia dentro Home Assistant e senza
+     * Premium: l'integrazione e' gratis, il Premium di GdANav sta nell'app. */
+    if (COMANDI_GDANAV.includes(tipo)) {
+      if (puoAmministrare !== true || ospite)
+        return no(id, "unauthorized", "l'integrazione GdANav la aggiunge chi amministra la casa");
+      if (!this.gdanav) return no(id, "unknown_command", `non conosco ${tipo}`);
+      return this.gdanav.rispondi(detto);
     }
     if (COMANDI_DELLE_INTEGRAZIONI.includes(tipo) || COMANDI_DEGLI_AIUTANTI.includes(tipo)) {
       const chi = COMANDI_DEGLI_AIUTANTI.includes(tipo) ? this.aiutanti : this.integrazioni;

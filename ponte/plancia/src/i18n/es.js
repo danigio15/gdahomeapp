@@ -9076,4 +9076,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Reinicio Raspberry o segundo aparato (botón o script)",
   "Restart the ${nome}?": "¿Reiniciar el ${nome}?",
   "Restarting": "Reiniciando",
+  "Add the GdANav integration": "Añadir la integración GdANav",
+  "Connect another car to GdANav": "Conectar otro coche a GdANav",
+  "Connect GdANav": "Conectar GdANav",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome añadirá la integración GdANav a Home Assistant. Después Home Assistant necesita reiniciarse una vez. ¿Continuar?",
+  "GdANav integration": "Integración GdANav",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav ya está en Home Assistant, añadida desde HACS o a mano: GdAHome no la toca. Para que siga al complemento, quítala de HACS, borra la carpeta custom_components/gdanav y vuelve aquí.",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant se está reiniciando. En un par de minutos vuelve a abrir «Coche y viajes» y pulsa «Conectar GdANav».",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "Es la misma GdANav de la app GdAHome: lleva a Home Assistant el coche tal como lo ve el navegador, el destino, la llegada a casa y la batería. Viaja dentro del complemento y se actualiza con él.",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "La integración GdANav está en Home Assistant, pero Home Assistant solo la ve tras un reinicio. Reinícialo, vuelve aquí y pulsa «Conectar GdANav».",
 });

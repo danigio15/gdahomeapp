@@ -9048,4 +9048,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Ponowne uruchomienie Raspberry lub drugiego urządzenia (przycisk lub skrypt)",
   "Restart the ${nome}?": "Uruchomić ponownie ${nome}?",
   "Restarting": "Uruchamianie ponowne",
+  "Add the GdANav integration": "Dodaj integrację GdANav",
+  "Connect another car to GdANav": "Połącz kolejny samochód z GdANav",
+  "Connect GdANav": "Połącz GdANav",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome doda integrację GdANav do Home Assistant. Potem Home Assistant trzeba raz uruchomić ponownie. Kontynuować?",
+  "GdANav integration": "Integracja GdANav",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav jest już w Home Assistant, dodana z HACS lub ręcznie: GdAHome jej nie rusza. Aby podążała za dodatkiem, usuń ją z HACS, skasuj folder custom_components/gdanav i wróć tutaj.",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant uruchamia się ponownie. Za parę minut otwórz znowu „Auto i podróże” i naciśnij „Połącz GdANav”.",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "To ta sama GdANav co w aplikacji GdAHome: przenosi do Home Assistant samochód tak, jak widzi go nawigacja, cel, przyjazd do domu i baterię. Jedzie w dodatku i aktualizuje się razem z nim.",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "Integracja GdANav jest w Home Assistant, ale Home Assistant widzi ją dopiero po ponownym uruchomieniu. Uruchom go ponownie, wróć tutaj i naciśnij „Połącz GdANav”.",
 });

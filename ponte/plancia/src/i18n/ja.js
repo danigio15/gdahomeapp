@@ -9024,4 +9024,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Raspberry または2台目の機器の再起動（ボタンまたはスクリプト）",
   "Restart the ${nome}?": "${nome} を再起動しますか？",
   "Restarting": "再起動中",
+  "Add the GdANav integration": "GdANav 連携を追加",
+  "Connect another car to GdANav": "別の車を GdANav に接続",
+  "Connect GdANav": "GdANav を接続",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome が GdANav 連携を Home Assistant に追加します。その後、Home Assistant を一度再起動する必要があります。続行しますか？",
+  "GdANav integration": "GdANav 連携",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav はすでに Home Assistant にあります（HACS または手動で追加）。GdAHome はそれに触れません。アドオンに合わせて更新したい場合は、HACS から削除し、custom_components/gdanav フォルダーを消してからここに戻ってください。",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant を再起動しています。数分後に「車と旅行」を開き直し、「GdANav を接続」を押してください。",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "GdAHome アプリと同じ GdANav です。ナビが見た車、目的地、帰宅、バッテリーを Home Assistant に届けます。アドオンに含まれ、アドオンと一緒に更新されます。",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "GdANav 連携は Home Assistant にありますが、Home Assistant は再起動後にしか認識しません。再起動してからここに戻り、「GdANav を接続」を押してください。",
 });
