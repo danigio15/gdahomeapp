@@ -14,6 +14,34 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.19
+
+- **Config: niente più pezzi storti.** Passate tutte le schede, sul
+  telefono e sul computer, e sistemato quello che si vedeva male. Il modo
+  di funzionare e quello che si salva non cambiano.
+- **Le levette hanno tutte la stessa misura.** Niente più pallino bianco
+  sopra i nomi (Mini PC › «Da quali integrazioni») né levette schiacciate.
+- **«Modifica» ed «Elimina» al loro posto.** «🗑 Elimina» non resta più da
+  solo fra il nome della casella e l'entità scelta, e nelle righe del Mini PC
+  e delle Sezioni mie non ci sono più due tasti per cancellare la stessa cosa.
+- **Gli id stanno su una riga.** `sensor.qualcosa_di_lungo` finisce coi
+  puntini invece di andare a capo a metà parola; i nomi arrivano fino a due
+  righe. La stanza scelta nell'elenco si legge intera.
+- **Mini PC:** la testata torna in cima alla pagina, le righe dei parametri
+  hanno icona, nome e scelta in ordine.
+- **Prese:** «Si vede nella plancia» in testa come nelle altre sezioni, al
+  posto della vecchia fascia verde.
+- **«Nel widget» si legge.** Nelle righe di Prese, Luci, Clima e simili la
+  levetta ha la sua scritta e sta sotto il nome.
+- **Azioni e Widget sul telefono:** i tasti ▲ ▼ ✏️ 🗑 non coprono più il
+  nome; la scelta «Cosa mostra» del widget Clima non finisce sopra il resto.
+- **Tornando a «Tutte le sezioni» da «Giardino e acqua»** la sezione non
+  resta più sotto le carte con «Salva sezione» sopra.
+- **Il resto:** le frecce e le matite non sono più rosa come «Elimina», i
+  riquadri dello «Scattato» e della Salute sono allineati, le icone delle
+  stanze si vedono come disegno e non come testo (`mdi:sofa`), i campi
+  dell'ora non tagliano più i numeri.
+
 ## 2.0.18
 
 - **Il Config nuovo è il Config.** Parte da solo, senza interruttore: chi

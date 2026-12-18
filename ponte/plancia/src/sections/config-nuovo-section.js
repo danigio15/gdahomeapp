@@ -415,8 +415,13 @@ function tastoAnteprima() {
     : "";
 }
 
+/* Le Prese non stanno nell'elenco delle chiavi, ma il loro modulo porta la
+ * vecchia fascia verde con la sua `data-key`: la testata la prende da li', e
+ * la fascia (nascosta qui sotto) resta il pezzo che il guscio conosce. */
+const FASCIA_DELLE_PRESE = ":scope > .dm-prese-editor > [data-key][onclick*='edSecTog']";
+
 function vedeMarkup(id, voce) {
-  const chiave = chiaveDellaScheda(id);
+  const chiave = chiaveDellaScheda(id) || clean(corpo()?.querySelector?.(FASCIA_DELLE_PRESE)?.getAttribute?.("data-key"));
   /* Una scheda senza interruttore (le Prese, per dire) ha comunque la sua
    * pagina da guardare: l'anteprima chiusa non si vede, quindi il tasto ci
    * dev'essere anche qui, da solo. */
@@ -933,6 +938,10 @@ function installStili() {
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.ed-body{grid-area:4 / 2 / 5 / 3}
     #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.${INIZIO}{grid-area:4 / 1 / 5 / 3}
     ${M}[data-dm-cn="inizio"] .ed-shell>.ed-body,${M}[data-dm-cn="inizio"] .ed-shell>.${BINARIO}{display:none!important}
+    /* L'Irrigazione si mette \`display:block!important\` con un \`:has(#ed-irr-ent)\`
+       che pesa piu' della riga qui sopra: tornando all'indice da «Giardino e
+       acqua» la sezione restava sotto le carte, con «Salva sezione» sopra. */
+    ${M}[data-dm-cn="inizio"] .ed-shell>#ed-body#ed-body{display:none!important}
 
     /* ── la colonna delle sezioni ── */
     .${BINARIO}{position:sticky;top:var(--dm-cerca-alto,0px);align-self:start;box-sizing:border-box;
@@ -1027,7 +1036,8 @@ function installStili() {
     /* Quello che la testata dice gia': la fascia verde, il riquadro «Sposta
        e nascondi» chiuso, le spiegazioni generiche in cima. */
     ${M} #ed-body :is(.dm-section-switch,[data-dm-energy-visibility="true"]),
-    ${M} #ed-body>[data-key][onclick*="edSecTog"]{display:none!important}
+    ${M} #ed-body>[data-key][onclick*="edSecTog"],
+    ${M} #ed-body>.dm-prese-editor>[data-key][onclick*="edSecTog"]{display:none!important}
     /* Una fascia dentro un riquadro e' l'interruttore di un'ALTRA sezione
        (Assist dentro Impostazioni): resta, ma parla piano. */
     ${M} #ed-body .ed-slot [data-key][onclick*="edSecTog"]{min-height:0!important;padding:8px 12px!important;border-radius:10px!important;
@@ -1057,6 +1067,12 @@ function installStili() {
     ${M} #ed-body details.ed-acc[open]>summary{border-bottom:1px solid var(--card-border,#eef2f7)}
     ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera){appearance:none;-webkit-appearance:none;position:relative;
       flex:0 0 auto;width:44px;height:26px;margin:0;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:background .15s;vertical-align:middle}
+    /* L'interruttore ha sempre la sua misura: alcune schede fissano la loro
+       casella a 18px con !important (le integrazioni del Mini PC), e da
+       interruttore la pallina usciva e copriva il nome accanto. */
+    ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera){width:44px!important;min-width:44px!important;max-width:44px!important;
+      height:26px!important;min-height:26px!important;max-height:26px!important;flex:0 0 44px!important}
+    ${M} #ed-body .dm-macchina-ed-int{grid-template-columns:44px minmax(0,1fr) auto!important}
     ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera)::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
       border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
     ${M} #ed-body input[type="checkbox"]:not([hidden]):not(.dm-cn-libera):checked{background:#10b981!important}
@@ -1268,6 +1284,164 @@ function installStili() {
     ${M}[data-dm-cn="inizio"] .dm-guida-riga [data-apri="scheda"],
     ${M}[data-dm-cn="scheda"] .dm-guida-riga [data-apri="percorso"]{display:none!important}
 
+    /* ── il giro di tutte le schede ──
+       Guardate una per una, sul telefono e sul computer. Qui solo come si
+       vede: nessuna scheda cambia cosa fa. Gli id ripetuti (#ed-body#ed-body)
+       servono a passare sopra le regole dei campi, che pesano di piu'. */
+
+    /* L'entita' sotto il nome si spezzava a meta' parola
+       («light.soggiorno_fa / retti»): ora sta su una riga e, se non ci sta,
+       finisce coi puntini. Il nome, invece, puo' andare su due righe invece
+       di diventare «Faretti soggior…». I veicoli scrivono una frase, non un
+       id, e restano come sono. */
+    ${M} #ed-body#ed-body :is(.ed-row-old.mono,.dm-server-copy>small):not(.ed-row:has(>.dm-veicolo-ic) *){
+      display:block;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+      overflow-wrap:normal!important;word-break:normal!important;max-width:100%}
+    ${M} #ed-body .ed-row-main{min-width:0}
+    ${M} #ed-body#ed-body .ed-row .ed-row-new:not(:has(input,select,[class])){white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;
+      display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word}
+
+    /* La stanza di una riga: «— Nessuna stanza —» si leggeva a meta' perche'
+       la tendina era stretta e il carattere quello grande dei campi. */
+    ${M} #ed-body#ed-body select.dm-room-entity{width:auto!important;max-width:100%!important;min-width:0!important;min-height:34px!important;
+      padding:5px 30px 5px 11px!important;font-size:13px!important;border-radius:10px!important;text-overflow:ellipsis}
+
+    /* Le misure del Mini PC: il nome e l'id in alto accanto all'icona, la
+       scelta dell'entita' sotto a tutta larghezza. Prima la scelta stava nella
+       colonna di mezzo, 164 px sul telefono: «sensor.mi…» e i due tasti uno
+       sull'altro. */
+    ${M} #ed-body#ed-body .dm-server-row{grid-template-columns:44px minmax(0,1fr) 40px!important;
+      grid-template-areas:"icona nome via" "icona id via" "scelta scelta scelta"!important;column-gap:12px!important;row-gap:2px!important;align-items:center!important}
+    ${M} #ed-body#ed-body .dm-server-copy{display:contents!important}
+    ${M} #ed-body#ed-body .dm-server-icon{grid-area:icona}
+    ${M} #ed-body#ed-body .dm-server-copy>strong{grid-area:nome;min-width:0}
+    ${M} #ed-body#ed-body .dm-server-copy>small{grid-area:id;align-self:start}
+    ${M} #ed-body#ed-body .dm-server-row>.ed-del{grid-area:via;align-self:start;width:40px!important;height:40px!important}
+    ${M} #ed-body#ed-body .dm-server-entity-row{grid-area:scelta;margin:10px 0 0!important}
+
+    /* «🗑 Elimina» di un campo con nome: sotto la scelta, a destra, come
+       «✏️ Modifica» sta a destra sopra. Prima restava da solo su una riga fra
+       il nome e la scelta. */
+    ${M} #ed-body#ed-body .ed-slot[data-dm-entity-card] [data-dm-entity-chip="true"] .dm-chip-clear{order:4!important;margin-left:auto!important}
+
+    /* Il nome di un campo a slot (Gestione termica, centrale): il pallino e
+       l'icona stavano soli su una riga, il nome sotto. Ora stanno insieme e
+       vanno a capo solo la stanza e il widget. */
+    ${M} #ed-body#ed-body .ed-slot-lbl.dm-slot-lbl-affollata>input{flex:1 1 150px!important;width:auto!important}
+
+    /* «Nel widget» dove l'interruttore ha una riga sua (Sezioni mie,
+       Batterie, Contatori): senza scritta era una levetta senza nome. */
+    ${M} #ed-body#ed-body :is(.dm-mia-ed-riga,.dm-dich-testo) .dm-widget-entity b{display:inline!important;font-size:10px!important}
+    ${M} #ed-body#ed-body .dm-dich-testo>.dm-widget-entity{float:none!important;margin:0 0 4px!important;align-self:flex-start}
+    /* Nelle righe d'elenco (Prese, Luci, Temperatura…) la levetta senza
+       scritta galleggiava accanto al nome e non si capiva cosa facesse: va
+       sotto l'id, con la sua parola, e il nome si prende tutta la larghezza. */
+    ${M} #ed-body#ed-body .ed-row>.ed-row-main:has(>.dm-widget-entity){display:flex!important;flex-direction:column!important;align-items:flex-start!important}
+    ${M} #ed-body#ed-body .ed-row>.ed-row-main>.dm-widget-entity{order:9!important;float:none!important;margin:6px 0 0!important;max-width:none!important}
+    ${M} #ed-body#ed-body .ed-row>.ed-row-main>.dm-widget-entity b{display:inline;font-size:10px}
+    ${M} #ed-body#ed-body .ed-row>.ed-row-main>:is(.ed-row-new,.ed-row-old){align-self:stretch}
+
+    /* Le righe coi tasti ▲ ▼ ✏️ 🗑: i tasti stanno tutti in fila a destra.
+       Le colonne erano due e i tasti quattro: due finivano sotto. */
+    ${M} #ed-body#ed-body .ed-row.dm-room-config-row{grid-template-columns:52px minmax(0,1fr) repeat(4,38px)!important;gap:8px!important;min-height:72px!important}
+    ${M} #ed-body#ed-body .ed-row.dm-room-config-row>.ed-del{width:38px!important;height:38px!important;margin:0!important}
+    ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row{grid-template-columns:44px minmax(0,1fr) repeat(4,38px)!important;gap:8px!important}
+    ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-beta7-existing-action-icon~div:not([class]){display:none!important}
+    ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.ed-row-main{grid-column:2!important}
+    ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.ed-del{grid-column:auto!important;grid-row:1!important;width:38px!important;height:38px!important;margin:0!important}
+    ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-qa-gruppo-campo{grid-column:1 / -1!important}
+
+    /* Un avviso personalizzato aveva due matite, una rossa e una blu, che
+       aprivano la stessa cosa: resta quella nuova. */
+    ${M} #ed-body .ed-row:has(>.dm-alert-edit)>.ed-del[onclick^="edEditAvvisoCustom"]{display:none!important}
+
+    /* Le tessere del Widget: le due scelte («Solo quando qualcosa è acceso»,
+       «Il tocco apre la sezione») hanno la loro riga, con l'interruttore
+       accanto alla scritta e non a 800 px. */
+    ${M} #ed-body#ed-body .ed-row.dm-widget-pref{display:grid!important;grid-template-columns:22px 32px minmax(0,1fr) repeat(2,38px) auto!important;
+      column-gap:8px!important;row-gap:4px!important;align-items:center!important}
+    ${M} #ed-body#ed-body .dm-widget-pref>.ed-row-main{display:contents!important}
+    ${M} #ed-body#ed-body .dm-widget-pref>:is(.dm-widget-handle,.dm-widget-pref-icon,.dm-widget-move,.dm-widget-shown),
+    ${M} #ed-body#ed-body .dm-widget-pref .ed-row-new{grid-row:1}
+    ${M} #ed-body#ed-body .dm-widget-pref .ed-row-new{grid-column:3}
+    ${M} #ed-body#ed-body .dm-widget-pref>.ed-row-main>:not(.ed-row-new){grid-column:3 / -1;min-width:0}
+    ${M} #ed-body#ed-body .dm-widget-pref .dm-widget-solo-acceso{grid-column:3 / -1;justify-self:stretch;max-width:440px;padding:2px 0!important;gap:12px!important}
+    ${M} #ed-body#ed-body .dm-widget-pref .dm-widget-solo-acceso>span{font-size:13px!important;font-weight:650!important;color:var(--text-dim,#475569)!important}
+    ${M} #ed-body#ed-body .ed-row.dm-widget-compatto-row{flex-wrap:wrap!important}
+    ${M} #ed-body#ed-body .dm-widget-compatto-row>.ed-row-main{flex:1 1 220px!important;min-width:0}
+    ${M} #ed-body#ed-body .dm-widget-compatto-row>.dm-widget-compatto{flex:0 0 auto;margin-left:auto}
+
+    /* Mini PC e Sezioni mie: ogni voce ha gia' il suo 🗑 che la toglie; il
+       secondo «🗑 Elimina» sotto la scelta era un doppione. E «dm.server_cpu»
+       sotto il nome e' un codice interno che non dice niente. */
+    ${M} #ed-body#ed-body :is(.dm-server-entity-row,.dm-mia-ed-riga [data-dm-entity-chip="true"]) .dm-chip-clear{display:none!important}
+    ${M} #ed-body#ed-body .dm-server-copy>small{display:none!important}
+    ${M} #ed-body#ed-body .dm-server-row{grid-template-areas:"icona nome via" "scelta scelta scelta"!important}
+    ${M} #ed-body .dm-energy-visibility-contract{display:none!important}
+
+    /* Irrigazione: i campi del terreno sono scritti DENTRO la riga del
+       sensore pioggia e si mettevano prima del suo nome, che restava solo in
+       una colonna a destra. Vanno dopo, a tutta riga. */
+    ${M} #ed-body#ed-body [data-dm-entity-chip="true"]>[data-dm-irr-soil-fields]{order:10!important;flex:1 1 100%!important;min-width:0}
+    /* Un tasto in piu' dentro una riga (Allerte: «Metti», «Togli») sta sotto
+       la scelta, accanto a «Modifica», non da solo sopra. */
+    ${M} #ed-body#ed-body [data-dm-entity-chip="true"]>.ed-btn-add{order:4!important;width:auto!important;flex:0 0 auto!important}
+    /* «Quando è scattato»: i campi partono tutti dall'alto. */
+    ${M} #ed-body#ed-body .dm-scat-griglia{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))!important;align-items:start!important}
+    /* Salute: le tendine di una fila alla stessa altezza anche se un nome va
+       su due righe. */
+    ${M} #ed-body#ed-body .dm-salute-ed-voci{align-items:start!important}
+    ${M} #ed-body#ed-body .dm-salute-ed-campo{display:grid!important;grid-template-rows:minmax(2.6em,auto) auto auto;align-content:start;gap:4px}
+    ${M} #ed-body#ed-body .dm-salute-ed-campo>.ed-label{display:flex;align-items:flex-end}
+
+    /* Le frecce e la matita sono tasti normali: col fondo rosa del cestino
+       sembravano anche loro un «cancella». */
+    ${M} #ed-body#ed-body .ed-del:is(.dm-people-move,.dm-room-move,.dm-move-existing,.dm-edit-existing,.dm-widget-move,[data-person-edit],[aria-label="Più in alto"],[aria-label="Più in basso"],[aria-label="Move up"],[aria-label="Move down"],[aria-label="Modifica"],[aria-label="Edit"],[title="Modifica"],[title="Edit"],[aria-label^="Sposta"]):not([disabled]){
+      background:var(--card-bg,#fff)!important;border:1px solid var(--card-border,#dbe3ee)!important;color:var(--text,#0f172a)!important}
+
+    /* Persone: sul telefono il nome si prende la riga accanto al ritratto e
+       i tasti vanno sotto, a destra; prima diventava «Person…». */
+    @media (max-width: 560px){
+      /* Azioni rapide e tessere del Widget: ▲ ▼ vanno sulla seconda riga,
+         a destra, e il nome ha lo spazio per essere letto intero
+         («Lavatric / e», «Elettrodomestic / i»). */
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row{grid-template-columns:44px minmax(0,1fr) 38px 38px!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-beta7-existing-action-icon{grid-row:1 / span 2!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.ed-row-main{grid-row:1 / span 2!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-move-existing{grid-row:2!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-move-existing[data-dm-move-passo="-1"]{grid-column:3!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-move-existing[data-dm-move-passo="1"]{grid-column:4!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.ed-del:not(.dm-move-existing){grid-row:1!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-edit-existing{grid-column:3!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.ed-del:not(.dm-move-existing):not(.dm-edit-existing){grid-column:4!important}
+      ${M} #ed-body#ed-body .ed-row.dm-beta7-action-row>.dm-qa-gruppo-campo{grid-row:3!important}
+      ${M} #ed-body#ed-body .ed-row.dm-widget-pref{grid-template-columns:22px 30px minmax(0,1fr) 36px 36px auto!important}
+      ${M} #ed-body#ed-body .dm-widget-pref .ed-row-new{grid-column:3 / 6}
+      ${M} #ed-body#ed-body .dm-widget-pref>.dm-widget-shown{grid-column:6}
+      ${M} #ed-body#ed-body .dm-widget-pref>.dm-widget-move{grid-row:2!important}
+      ${M} #ed-body#ed-body .dm-widget-pref>.dm-widget-move[data-widget-up]{grid-column:4}
+      ${M} #ed-body#ed-body .dm-widget-pref>.dm-widget-move[data-widget-down]{grid-column:5}
+      ${M} #ed-body#ed-body .dm-people-row-head{flex-wrap:wrap!important;row-gap:6px!important}
+      ${M} #ed-body#ed-body .dm-people-row-head>.ed-row-main{flex:1 1 calc(100% - 70px)!important}
+      ${M} #ed-body#ed-body .dm-people-row-head>.dm-people-move:first-of-type{margin-left:auto!important}
+      /* Batterie, contatori e le altre schede dichiarate: stessa cosa, e la
+         tendina della stanza non resta tagliata a «— Nessuna s…». */
+      ${M} #ed-body#ed-body .dm-dich-testa{flex-wrap:wrap!important;row-gap:6px!important}
+      ${M} #ed-body#ed-body .dm-dich-testa>.ed-row-main{flex:1 1 calc(100% - 70px)!important}
+      ${M} #ed-body#ed-body .dm-dich-testa>.ed-row-main+*{margin-left:auto!important}
+    }
+
+    /* Campi con poca misura: l'ora di Alexa («11:00 PN»), la modalita' del
+       Clima («Raffrescament»), le soglie dell'aria (le quattro cifre non ci
+       stavano), le tendine dello Sport (senza veste). */
+    ${M} #ed-body#ed-body input[type="time"]{min-width:136px!important;width:auto!important}
+    ${M} #ed-body .dm-quick-climate-row{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important}
+    ${M} #ed-body#ed-body .dm-aria-ed-misura{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+    ${M} #ed-body#ed-body .dm-aria-ed-misura>.dm-aria-ed-nome{grid-column:1 / -1}
+    ${M} #ed-body#ed-body .dm-aria-ed-soglia{min-width:0!important;width:100%!important;padding:8px 6px!important;text-align:center!important}
+    ${M} #ed-body#ed-body .dm-sport-ed-campo select{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px!important;border-radius:12px!important;
+      border:1.5px solid #c5cfdc!important;background:var(--card-bg,#fff)!important;font-size:15px!important}
+
     /* ── l'interruttore dentro Impostazioni ── */
 
     /* ── telefono ── */
@@ -1294,6 +1468,10 @@ function installStili() {
       ${M} #ed-body>.dm-save-footer>.dm-save-footer-btn{min-width:0;padding:0 16px!important;margin-left:auto!important}
       ${M} #ed-body>.dm-save-footer:not([data-dm-cn-modificato])>.dm-cn-salva-stato{visibility:hidden}
       ${M} .dm-guida-riga button{padding:6px 10px!important;font-size:12.5px!important}
+      /* Le linguette di una voce vanno a capo invece di finire tagliate al
+         bordo («Acqua e ga»). */
+      .dm-cn-parti{flex-wrap:wrap}
+      .dm-cn-parte{flex:1 1 auto;padding:8px 10px;font-size:13px}
     }
     `,
   );
