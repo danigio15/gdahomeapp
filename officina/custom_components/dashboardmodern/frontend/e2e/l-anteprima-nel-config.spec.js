@@ -495,8 +495,8 @@ test.describe("sul telefono", () => {
   test("il Config sul telefono apre l'anteprima del telefono, e ci sta", async ({ page }) => {
     test.setTimeout(180_000);
     await nellaCasaDemo(page);
+    // apriLaScheda ha gia' aperto l'anteprima col tasto della testata.
     const pannello = await apriLaScheda(page, "sez1");
-    await pannello.locator("[data-dm-ant-apri]").click();
     await expect
       .poll(() => page.evaluate(() => window.dmAnteprimaDellaPlancia.stato()), { timeout: 90_000 })
       .toMatchObject({ dispositivo: "telefono", pronta: true });

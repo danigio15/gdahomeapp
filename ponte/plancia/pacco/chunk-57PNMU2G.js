@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-HBULNY54.js";
+} from "./chunk-WK6UDL6D.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -74,7 +74,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-OBSSA5PN.js";
+} from "./chunk-XI4ZKAFV.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -90,7 +90,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-NQNZWADZ.js";
+} from "./chunk-QCDCUF3D.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -2786,7 +2786,10 @@ function pollicino(d) {
   const immagine = immaginePulita(d?.immagine);
   if (immagine)
     return `<img src="${esc(srcDaMostrare(immagine))}" alt="" style="${esc(stileInLinea(immagine))}">`;
-  return esc(clean(d?.icon) || "🔌");
+  const icona = clean(d?.icon) || "🔌";
+  if (/^mdi:/i.test(icona))
+    return typeof root.cdIconMarkup === "function" ? root.cdIconMarkup(icona, 22) : "🖼️";
+  return esc(icona);
 }
 function pannelloDeiDispositivi() {
   const elenco = dispositivi();
@@ -6856,7 +6859,6 @@ var CHIP_LAYOUT = Object.freeze([
   ["min-height", "44px"]
 ]);
 var MANUAL_LAYOUT = Object.freeze([
-  ["order", "2"],
   ["flex", "0 0 auto"],
   ["grid-column", "auto"],
   ["width", "auto"],
@@ -7185,10 +7187,15 @@ function installStyles5() {
    this rule was written to avoid, moved one button along. Worse, up there the
    pencil kept the 36px square it has when a caption shares its line, and
    «✏️ Modifica» spilled out of it. Every declared row is a field its form
-   labels — Openings, Doors and gates, Loads — so this was every one of them. */
-[data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual,
-[data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-clear{order:4!important}
-[data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual{
+   labels — Openings, Doors and gates, Loads — so this was every one of them.
+
+   A field WITH a caption had the same fault the other way round: «✏️
+   Modifica» went up beside the name and «🗑 Elimina» was left alone on a
+   line between the name and the picker (UPS, Antifurto, Irrigazione). Now
+   every row is the same: name, picker, then the two commands together. */
+[data-dm-entity-chip="true"] .dm-chip-manual,
+[data-dm-entity-chip="true"] .dm-chip-clear{order:4!important}
+[data-dm-entity-chip="true"] .dm-chip-manual{
   flex:0 0 auto!important;width:auto!important;min-width:36px!important;max-width:none!important;
   height:36px!important;padding:0 11px!important;gap:5px!important;
   border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:999px!important;
@@ -7229,9 +7236,9 @@ function installStyles5() {
   order:2!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;
   max-width:36px!important;height:36px!important;border:0!important;background:transparent!important
 }
-#ed-body#ed-body [data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual,
-#ed-body#ed-body [data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-clear{order:4!important}
-#ed-body#ed-body [data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual{
+#ed-body#ed-body [data-dm-entity-chip="true"] .dm-chip-manual,
+#ed-body#ed-body [data-dm-entity-chip="true"] .dm-chip-clear{order:4!important}
+#ed-body#ed-body [data-dm-entity-chip="true"] .dm-chip-manual{
   flex:0 0 auto!important;width:auto!important;min-width:36px!important;max-width:none!important;
   height:36px!important;padding:0 11px!important;gap:5px!important;
   border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:999px!important;

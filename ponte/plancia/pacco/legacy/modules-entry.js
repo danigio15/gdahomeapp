@@ -9,7 +9,7 @@ import {
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-PU2EFI5T.js";
+} from "../chunk-57PNMU2G.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -17,7 +17,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-VU7FCU6M.js";
+} from "../chunk-VRLR3ERP.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -29,7 +29,7 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-HBULNY54.js";
+} from "../chunk-WK6UDL6D.js";
 import {
   CAR_BRANDS,
   ROOM_CATALOG,
@@ -55,14 +55,14 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-OBSSA5PN.js";
+} from "../chunk-XI4ZKAFV.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-NQNZWADZ.js";
+} from "../chunk-QCDCUF3D.js";
 import "../chunk-ZN3SALEE.js";
 import "../chunk-TLUEIUXH.js";
 import {
@@ -1488,7 +1488,9 @@ function ensureServerEditor() {
   panel.className = "ed-form dm-server-compact";
   panel.dataset.serverCompact = "true";
   panel.innerHTML = `<div class="ed-sec-title">🖥️ ${t("Monitoraggio server", "Server monitoring")}</div><div class="ed-intro">${t("Aggiungi solo i parametri che vuoi mostrare: ogni voce configurata popola automaticamente la card.", "Add only the parameters you want to show: each configured item automatically populates the card.")}</div><div class="dm-server-add"><select class="ed-input" data-slot-select><option value="">— ${t("Scegli parametro", "Choose parameter")} —</option>${slots.map((slot) => `<option value="${esc(slot.ref)}">${esc(slot.label)}</option>`).join("")}</select><button type="button" class="ed-btn-add" data-add>＋ ${t("Aggiungi", "Add")}</button></div><div class="ed-list dm-server-list" data-server-list></div><button type="button" class="ed-save-btn" data-save>💾 ${t("Salva server", "Save server")}</button>`;
-  body.prepend(panel);
+  const testa = body.querySelector(":scope > .dm-cn-testa");
+  if (testa) testa.after(panel);
+  else body.prepend(panel);
   renderServerCards(panel, slots, visibleRefs);
   panel.querySelector("[data-add]")?.addEventListener("click", () => {
     const ref = clean(panel.querySelector("[data-slot-select]")?.value);
@@ -1590,7 +1592,7 @@ function polishCss() {
     .dm-light-group>.ed-acc-head{border-radius:14px!important;margin-bottom:10px!important}.dm-light-group>.ed-list{display:grid!important;gap:10px!important}
     .dm-light-row{display:grid!important;grid-template-areas:"order main room edit delete"!important;align-items:center!important;min-width:0!important;min-height:82px!important;padding:12px!important;background:var(--secondary-background-color,#f6f8fb)!important;border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:15px!important;overflow:visible!important}
     .dm-light-row .dm-light-order{grid-area:order!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important;align-self:center!important}.dm-light-row .dm-light-order>.ed-del{width:30px!important;height:30px!important;min-width:30px!important;padding:0!important}
-    .dm-light-row .ed-row-main{grid-area:main!important;display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important;max-width:none!important;overflow:visible!important}.dm-light-row .ed-row-new{display:block!important;visibility:visible!important;opacity:1!important;font-weight:800!important;color:var(--text,#0f172a)!important;white-space:normal!important;overflow-wrap:anywhere!important}.dm-light-entity-id{display:block!important;visibility:visible!important;opacity:1!important;margin-top:4px!important;color:var(--secondary-text-color,#64748b)!important;font-size:12px!important;overflow-wrap:anywhere!important;white-space:normal!important}
+    .dm-light-row .ed-row-main{grid-area:main!important;display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important;max-width:none!important;overflow:visible!important}.dm-light-row .ed-row-new{display:block!important;visibility:visible!important;opacity:1!important;font-weight:800!important;color:var(--text,#0f172a)!important;white-space:normal!important;overflow-wrap:anywhere!important}.dm-light-entity-id{display:block!important;visibility:visible!important;opacity:1!important;margin-top:4px!important;color:var(--secondary-text-color,#64748b)!important;font-size:12px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
     .dm-light-room{grid-area:room!important;display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-width:0!important;color:var(--text,#0f172a)!important;background:var(--card-background-color,#fff)!important}.dm-light-edit{grid-area:edit!important}.dm-light-delete{grid-area:delete!important}.dm-light-edit,.dm-light-delete{display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;width:48px!important;height:48px!important;min-width:48px!important;padding:0!important}
     .dm-light-add-form{border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:20px!important;padding:16px!important;background:var(--card-background-color,#fff)!important;display:grid!important;gap:12px!important}.dm-light-add-form>.ed-form-row{display:flex!important;gap:8px!important;min-width:0!important}.dm-light-add-form>.ed-form-row>.ed-input{flex:1 1 auto!important;min-width:0!important}
 

@@ -558,8 +558,10 @@ const CHIP_LAYOUT = Object.freeze([
   ["height", "auto"],
   ["min-height", "44px"],
 ]);
+/* Il posto dei due comandi lo decide il foglio di stile, non l'elemento:
+ * scritto qui con !important, «order:2» passava sopra a ogni regola, e
+ * «🗑 Elimina» restava da solo su una riga fra il nome e la scelta. */
 const MANUAL_LAYOUT = Object.freeze([
-  ["order", "2"],
   ["flex", "0 0 auto"],
   ["grid-column", "auto"],
   ["width", "auto"],
@@ -993,10 +995,15 @@ function installStyles() {
    this rule was written to avoid, moved one button along. Worse, up there the
    pencil kept the 36px square it has when a caption shares its line, and
    «✏️ Modifica» spilled out of it. Every declared row is a field its form
-   labels — Openings, Doors and gates, Loads — so this was every one of them. */
-[data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual,
-[data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-clear{order:4!important}
-[data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual{
+   labels — Openings, Doors and gates, Loads — so this was every one of them.
+
+   A field WITH a caption had the same fault the other way round: «✏️
+   Modifica» went up beside the name and «🗑 Elimina» was left alone on a
+   line between the name and the picker (UPS, Antifurto, Irrigazione). Now
+   every row is the same: name, picker, then the two commands together. */
+[data-dm-entity-chip="true"] .dm-chip-manual,
+[data-dm-entity-chip="true"] .dm-chip-clear{order:4!important}
+[data-dm-entity-chip="true"] .dm-chip-manual{
   flex:0 0 auto!important;width:auto!important;min-width:36px!important;max-width:none!important;
   height:36px!important;padding:0 11px!important;gap:5px!important;
   border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:999px!important;
@@ -1037,9 +1044,9 @@ function installStyles() {
   order:2!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;
   max-width:36px!important;height:36px!important;border:0!important;background:transparent!important
 }
-#ed-body#ed-body [data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual,
-#ed-body#ed-body [data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-clear{order:4!important}
-#ed-body#ed-body [data-dm-entity-chip="true"][data-dm-chip-caption="false"] .dm-chip-manual{
+#ed-body#ed-body [data-dm-entity-chip="true"] .dm-chip-manual,
+#ed-body#ed-body [data-dm-entity-chip="true"] .dm-chip-clear{order:4!important}
+#ed-body#ed-body [data-dm-entity-chip="true"] .dm-chip-manual{
   flex:0 0 auto!important;width:auto!important;min-width:36px!important;max-width:none!important;
   height:36px!important;padding:0 11px!important;gap:5px!important;
   border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:999px!important;

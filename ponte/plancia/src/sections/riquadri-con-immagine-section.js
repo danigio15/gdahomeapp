@@ -661,7 +661,12 @@ function pollicino(d) {
   const immagine = immaginePulita(d?.immagine);
   if (immagine)
     return `<img src="${esc(srcDaMostrare(immagine))}" alt="" style="${esc(stileInLinea(immagine))}">`;
-  return esc(clean(d?.icon) || "🔌");
+  const icona = clean(d?.icon) || "🔌";
+  /* Le stanze portano l'icona di Home Assistant («mdi:sofa»): scritta cosi'
+   * nel quadratino si leggeva il nome tagliato, non il disegno. */
+  if (/^mdi:/i.test(icona))
+    return typeof root.cdIconMarkup === "function" ? root.cdIconMarkup(icona, 22) : "🖼️";
+  return esc(icona);
 }
 
 function pannelloDeiDispositivi() {
