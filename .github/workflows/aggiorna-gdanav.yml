@@ -3,7 +3,9 @@
 # gdanav — lo schermo, la mappa, la guida e i suoi schermi di Android Auto —
 # arriva dalla sua repository (danigio15/gdanav, packages/gdanav_app), fermo
 # al commit scritto in app/pubspec.lock. Questo workflow lo porta all'ultimo:
-# aggiorna il lucchetto, fa le prove dell'app, e se passano apre (o aggiorna)
+# aggiorna il lucchetto, porta allo stesso commit l'integrazione GdANav che
+# l'add-on installa in Home Assistant (ponte/integrazioni/gdanav: app e casa
+# camminano insieme), fa le prove, e se passano apre (o aggiorna)
 # la richiesta di unione «GdANav aggiornato». Se nella repository e' permessa
 # l'unione automatica, si unisce da sola appena le Prove sono verdi.
 #
@@ -70,6 +72,19 @@ jobs:
             echo "cambiato=si" >> "$GITHUB_OUTPUT"
           fi
 
+      # L'integrazione di Home Assistant che l'add-on porta: dallo stesso
+      # commit dell'app, e la prova del ponte che lo controlla.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: steps.gdanav.outputs.cambiato == 'si'
+        with:
+          node-version: 22
+      - name: L'integrazione GdANav dell'add-on
+        if: steps.gdanav.outputs.cambiato == 'si'
+        run: |
+          node strumenti/porta-l-integrazione-gdanav.mjs
+          npm ci --no-audit --no-fund
+          node --test ponte/test/integrazione-gdanav.test.js
+
       # Le stesse prove che le Prove fanno all'app: un gdanav che rompe
       # gdahome non arriva nemmeno alla richiesta di unione.
       - name: L'analisi
@@ -92,7 +107,7 @@ jobs:
           git config user.name "gdahome"
           git config user.email "gdahome@users.noreply.github.com"
           git checkout -B "$ramo"
-          git add app/pubspec.lock
+          git add app/pubspec.lock ponte/integrazioni/gdanav
           git commit -m "GdANav aggiornato: ${PRIMA:0:7} -> ${DOPO:0:7}"
           git push --force origin "$ramo"
           corpo="GdANav (schermo, mappa, guida e Android Auto) passa da ${PRIMA:0:7} a ${DOPO:0:7}.
