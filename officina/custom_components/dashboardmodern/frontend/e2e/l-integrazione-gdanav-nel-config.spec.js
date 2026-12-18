@@ -167,9 +167,7 @@ const comandi = (page, tipo) =>
 
 async function foto(page, testInfo, nome) {
   if (!process.env.DM_FOTO) return;
-  await page
-    .locator(BLOCCO)
-    .evaluate((nodo) => nodo.scrollIntoView({ block: "center" }));
+  await page.locator(BLOCCO).evaluate((nodo) => nodo.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${process.env.DM_FOTO}/${nome}-${testInfo.project.name}.png` });
 }
