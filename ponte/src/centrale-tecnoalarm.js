@@ -64,7 +64,16 @@
  * rifatta conta anche l'impronta scritta in `ORIGINE.json`.
  */
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join } from "node:path";
 
 import { Integrazioni } from "./integrazioni.js";
@@ -91,6 +100,14 @@ export const COMANDI_ANTIFURTO = comandiDi(PREFISSO_ANTIFURTO);
 export const COMANDI_GDANAV = comandiDi(PREFISSO_GDANAV);
 
 export const FOGLIETTO = "GDAHOME.txt";
+
+/* Una copia nuova con lo stesso numero di versione (GdANav cambia anche
+ * senza cambiare numero): Home Assistant dice la versione di prima, che e'
+ * uguale, e non si capirebbe che va riavviato. Questo segno lo ricorda fino
+ * a quando Python ricompila l'integrazione (la sua `__pycache__` e' piu'
+ * nuova del segno, quindi Home Assistant l'ha ricaricata) o fino al riavvio
+ * chiesto da qui. */
+export const DA_RIAVVIARE = ".gdahome-da-riavviare";
 
 const TESTO_DEL_FOGLIETTO =
   "Questa integrazione l'ha messa qui l'add-on «GdAHome», dal Config della\n" +
@@ -232,6 +249,27 @@ export class CentraleTecnoalarm {
     }
   }
 
+  /** Se una copia a pari versione aspetta ancora il riavvio. */
+  _riavvioInSospeso() {
+    const segno = join(this.destinazione, DA_RIAVVIARE);
+    let quando;
+    try {
+      quando = statSync(segno).mtimeMs;
+    } catch (_errore) {
+      return false;
+    }
+    try {
+      const cache = join(this.destinazione, "__pycache__");
+      if (readdirSync(cache).some((f) => statSync(join(cache, f)).mtimeMs > quando)) {
+        rmSync(segno, { force: true });
+        return false;
+      }
+    } catch (_errore) {
+      /* Niente cache: Home Assistant non l'ha ancora ricaricata. */
+    }
+    return true;
+  }
+
   async stato(lingua = "it") {
     const disponibile = versioneDi(this.sorgente);
     const installata = this.installata;
@@ -276,11 +314,14 @@ export class CentraleTecnoalarm {
       caricata: Boolean(caricata),
       versioneCaricata: caricata,
       /* Serve un riavvio: c'e' in casa, ma Home Assistant non la conosce
-       * ancora, o conosce una versione che non e' piu' quella su disco. */
+       * ancora, o conosce una versione che non e' piu' quella su disco, o
+       * gira con una copia di pari versione ma vecchia (solo se ha voci:
+       * senza, Home Assistant la carichera' nuova quando servira'). */
       serveRiavvio:
         installata &&
         (!caricata ||
-          (this.nostra && caricata !== "?" && caricata !== versioneDi(this.destinazione))),
+          (this.nostra && caricata !== "?" && caricata !== versioneDi(this.destinazione)) ||
+          (this.nostra && voci.length > 0 && this._riavvioInSospeso())),
       voci,
       centrali,
       zone,
@@ -312,7 +353,9 @@ export class CentraleTecnoalarm {
     try {
       if (!this.portata || !this.installata || !this.nostra) return false;
       if (firmaDi(this.destinazione) === firmaDi(this.sorgente)) return false;
+      const pariVersione = versioneDi(this.destinazione) === versioneDi(this.sorgente);
       this._copia();
+      if (pariVersione) writeFileSync(join(this.destinazione, DA_RIAVVIARE), "", "utf8");
       this.registro.info(
         `${this.sigla}: integrazione aggiornata alla ${versioneDi(this.sorgente)}, vale dal prossimo riavvio di Home Assistant`,
       );
@@ -335,6 +378,7 @@ export class CentraleTecnoalarm {
   }
 
   async riavvia() {
+    rmSync(join(this.destinazione, DA_RIAVVIARE), { force: true });
     if (this.aggiornamenti?.riavvia) return this.aggiornamenti.riavvia();
     try {
       await this.casa.chiedi({ type: "call_service", domain: "homeassistant", service: "restart" });

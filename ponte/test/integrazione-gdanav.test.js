@@ -14,13 +14,19 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { COMANDI_GDANAV, FOGLIETTO, integrazioneGdanav } from "../src/centrale-tecnoalarm.js";
+import {
+  COMANDI_GDANAV,
+  DA_RIAVVIARE,
+  FOGLIETTO,
+  integrazioneGdanav,
+} from "../src/centrale-tecnoalarm.js";
 import { Commissioni } from "../src/commissioni.js";
 import { commitDellApp, impronta } from "../../strumenti/porta-l-integrazione-gdanav.mjs";
 
@@ -29,7 +35,7 @@ const SORGENTE = join(QUI, "..", "integrazioni", "gdanav");
 const ZITTO = { info() {}, attenzione() {}, errore() {} };
 const origine = () => JSON.parse(readFileSync(join(SORGENTE, "ORIGINE.json"), "utf8"));
 
-function unaCasa({ caricata = "" } = {}) {
+function unaCasa({ caricata = "", voci = [] } = {}) {
   const chieste = [];
   return {
     chieste,
@@ -39,7 +45,7 @@ function unaCasa({ caricata = "" } = {}) {
         if (!caricata) throw new Error("Integration not found");
         return { domain: "gdanav", version: caricata };
       }
-      if (c.type === "config_entries/get") return [];
+      if (c.type === "config_entries/get") return voci;
       if (c.type === "config/entity_registry/list") return [];
       if (c.type === "call_service") return null;
       throw new Error(`domanda inattesa ${c.type}`);
@@ -178,6 +184,47 @@ test("la nostra si ricopia anche quando GdANav cambia senza cambiare numero", as
     assert.ok(existsSync(join(destinazione, "nuovo.py")));
     assert.ok(existsSync(join(destinazione, FOGLIETTO)));
     assert.equal(nuovo.aggiornaSeNostra(), false);
+
+    /* Home Assistant gira ancora con quella di prima, che ha lo stesso
+     * numero: il riavvio va chiesto lo stesso. */
+    const segno = join(destinazione, DA_RIAVVIARE);
+    assert.ok(existsSync(segno));
+    const voci = [{ domain: "gdanav", entry_id: "e1", title: "Auto di prova", state: "loaded" }];
+    const conAuto = integrazioneGdanav({
+      casa: unaCasa({ caricata: o.versione, voci }),
+      registro: ZITTO,
+      sorgente: altra,
+      destinazione,
+    });
+    assert.equal((await conAuto.stato()).serveRiavvio, true);
+    /* Senza auto collegate Home Assistant non l'ha caricata: niente riavvio. */
+    const senzaAuto = integrazioneGdanav({
+      casa: unaCasa({ caricata: o.versione }),
+      registro: ZITTO,
+      sorgente: altra,
+      destinazione,
+    });
+    assert.equal((await senzaAuto.stato()).serveRiavvio, false);
+    /* Dopo il riavvio Python ricompila: la cache e' piu' nuova del segno. */
+    const prima = new Date(Date.now() - 60_000);
+    utimesSync(segno, prima, prima);
+    mkdirSync(join(destinazione, "__pycache__"));
+    writeFileSync(join(destinazione, "__pycache__", "__init__.cpython-313.pyc"), "");
+    assert.equal((await conAuto.stato()).serveRiavvio, false);
+    assert.equal(existsSync(segno), false);
+
+    /* Una cache vecchia non basta; il riavvio chiesto da qui si'. */
+    writeFileSync(join(altra, "altro.py"), "# ancora uno\n");
+    writeFileSync(join(altra, "ORIGINE.json"), JSON.stringify({ ...o, impronta: impronta(altra) }));
+    assert.equal(conAuto.aggiornaSeNostra(), true);
+    mkdirSync(join(destinazione, "__pycache__"));
+    const vecchia = join(destinazione, "__pycache__", "hub.cpython-313.pyc");
+    writeFileSync(vecchia, "");
+    utimesSync(vecchia, prima, prima);
+    assert.equal((await conAuto.stato()).serveRiavvio, true);
+    await conAuto.riavvia();
+    assert.equal(existsSync(segno), false);
+    assert.equal((await conAuto.stato()).serveRiavvio, false);
   } finally {
     rmSync(casa, { recursive: true, force: true });
     rmSync(altra, { recursive: true, force: true });
