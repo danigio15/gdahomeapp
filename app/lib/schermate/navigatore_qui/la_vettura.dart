@@ -804,8 +804,22 @@ class IlFiloDellaVettura {
         'profile': profilo,
         if (giaLetta > 0) 'se_diversa_da': giaLetta,
       }, entro: attesaDellaConfigurazione);
-      /* «Uguale a quella che hai»: niente da rifare. */
-      if (risposta is Map && risposta['unchanged'] == true) return;
+      /* «Uguale a quella che hai»: l'auto e' la stessa, ma l'abbonamento ai
+       * suoi sensori va rifatto se nel frattempo il filo e' cambiato o
+       * l'abbonamento e' morto.
+       *
+       * Dal campo: «non si prende piu' i dati auto». Qui c'era un `return`
+       * e basta: uscendo di casa il filo passa dal Wi-Fi alla strada da
+       * fuori — un filo nuovo — e anche un add-on aggiornato butta giu'
+       * l'abbonamento. La rilettura di ogni minuto doveva rifarlo, e invece
+       * la casa rispondeva «uguale» e ci si fermava prima: gdanav restava
+       * con la batteria e l'autonomia dell'ultima lettura. */
+      if (risposta is Map && risposta['unchanged'] == true) {
+        if (_spento || _profiloDi(collegamento) != profilo) return;
+        await _abbonati(filo);
+        _aggiorna();
+        return;
+      }
       final valori = risposta is Map ? risposta['snapshot'] : null;
       if (_spento || valori is! Map || valori['values'] is! Map) return;
       /* Una risposta per una plancia che nel frattempo non e' piu' quella

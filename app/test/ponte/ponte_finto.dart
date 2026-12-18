@@ -584,6 +584,31 @@ class PonteFinto {
       });
       return;
     }
+    if (diceUguale && detto['type'] == 'dashboardmodern/config/get') {
+      final risposta =
+          configurazioniPerProfilo[detto['profile']] ?? configurazione;
+      final scatto = risposta?['snapshot'];
+      final giaSua = detto['se_diversa_da'];
+      if (scatto is Map &&
+          giaSua is int &&
+          giaSua > 0 &&
+          giaSua == scatto['revision']) {
+        _manda(presa, {
+          'id': id,
+          'type': 'result',
+          'success': true,
+          'result': {
+            'profile': risposta!['profile'],
+            'unchanged': true,
+            'snapshot': {
+              for (final MapEntry(:key, :value) in scatto.entries)
+                if (key != 'values') key: value,
+            },
+          },
+        });
+        return;
+      }
+    }
     /* Una configurazione che arriva lenta, come dal filo del telefono con
      * le foto dentro. */
     final lenta = configurazioneLenta;
@@ -1754,6 +1779,10 @@ class PonteFinto {
 
   /// Quando c'e', `dashboardmodern/config/get` si risponde dopo questo.
   Duration? configurazioneLenta;
+
+  /// Come il ponte vero (`commissioni.js`): a chi dice la revisione che ha
+  /// gia' (`se_diversa_da`) e ha quella, si risponde «uguale» senza i valori.
+  bool diceUguale = false;
 
   /// Le configurazioni delle plance oltre la principale, per profilo: chi
   /// non e' qui risponde con [configurazione].
