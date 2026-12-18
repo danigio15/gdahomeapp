@@ -24,7 +24,7 @@ import {
   stradaScelta,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-QCDCUF3D.js";
+} from "./chunk-TMZ2QCF2.js";
 import {
   PAUSA_DENTRO_UN_CICLO_MS
 } from "./chunk-ZN3SALEE.js";

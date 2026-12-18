@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-57PNMU2G.js";
+} from "../../chunk-3CFJQIAN.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-WK6UDL6D.js";
+} from "../../chunk-KOQ5MO7U.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-43UPXHE3.js";
+} from "../../chunk-CJLR2ECH.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-XI4ZKAFV.js";
+} from "../../chunk-2ULP6RMN.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +815,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-QCDCUF3D.js";
+} from "../../chunk-TMZ2QCF2.js";
 import {
   pivotKey
 } from "../../chunk-3P7EMIBE.js";
@@ -71491,8 +71491,8 @@ function installaLoStile4() {
        \`--dm-cerca-alto\`, che misura \`ensureBarraDiRicerca\`. Sotto, un po'
        d'aria in piu' sui telefoni: la barra dei gesti di Android sta sopra la
        pagina, e l'ultima voce deve poter salire oltre. */
-    #editor-modal.modal-wrapper .ed-shell>.ed-tabs{top:var(--dm-cerca-alto,0px)!important;max-height:calc(100dvh - var(--dm-cerca-alto,0px))!important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;scroll-padding-top:8px!important}
-    @media (pointer:coarse){#editor-modal.modal-wrapper .ed-shell>.ed-tabs{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))!important}}
+    #editor-modal.modal-wrapper .ed-shell>.ed-tabs{top:var(--dm-cerca-alto,0px)!important;max-height:calc(100dvh - var(--dm-cerca-alto,0px))!important;padding-bottom:calc(12px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))!important;scroll-padding-top:8px!important}
+    @media (pointer:coarse){#editor-modal.modal-wrapper .ed-shell>.ed-tabs{padding-bottom:calc(56px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))!important}}
     .${BARRA}-riga{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:center!important}
     .${BARRA}-in{width:100%!important;min-height:42px!important;box-sizing:border-box!important;padding:9px 12px!important;border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:12px!important;background:var(--secondary-background-color,#f8fafc)!important;color:inherit!important;font:inherit!important}
     .${BARRA}-via{min-height:42px!important;padding:0 14px!important;border:0!important;border-radius:12px!important;background:#94a3b8!important;color:#fff!important;font-weight:800!important;cursor:pointer!important}
@@ -99268,7 +99268,7 @@ function installStili2() {
     .dm-cn-punto[data-stato="vuota"]{background:#f59e0b}
 
     /* ── la pagina iniziale ── */
-    .${INIZIO}{box-sizing:border-box;min-width:0;padding:22px 26px 34px}
+    .${INIZIO}{box-sizing:border-box;min-width:0;padding:22px 26px calc(34px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))}
     .dm-cn-inizio-testa h2{margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em;color:var(--text,#0f172a)}
     .dm-cn-inizio-testa p{margin:6px 0 0;max-width:760px;font-size:15px;line-height:1.5;color:var(--text-dim,#475569)}
     .dm-cn-conti{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
@@ -99574,7 +99574,7 @@ function installStili2() {
 
     /* ── «Salva», fermo in fondo ── */
     ${M} #ed-body>.dm-save-footer{position:sticky!important;bottom:0!important;z-index:5!important;flex-wrap:nowrap!important;
-      margin:22px 0 0!important;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))!important;
+      margin:22px 0 0!important;padding:12px 0 calc(12px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))!important;
       background:color-mix(in srgb,var(--card-bg,#fff) 94%,transparent)!important;backdrop-filter:blur(8px);
       border-top:1px solid var(--card-border,#e2e8f0)!important;box-shadow:0 -6px 18px rgba(15,23,42,.06)}
     ${M} #ed-body>.dm-save-footer>.dm-save-footer-btn{flex:0 0 auto!important;width:auto!important;min-width:170px;min-height:46px!important;border-radius:12px!important;padding:0 22px!important}
@@ -99630,7 +99630,7 @@ function installStili2() {
     /* Il nome di un campo a slot (Gestione termica, centrale): il pallino e
        l'icona stavano soli su una riga, il nome sotto. Ora stanno insieme e
        vanno a capo solo la stanza e il widget. */
-    ${M} #ed-body#ed-body .ed-slot-lbl.dm-slot-lbl-affollata>input{flex:1 1 150px!important;width:auto!important}
+    ${M} #ed-body#ed-body .ed-slot-lbl.dm-slot-lbl-affollata>input{flex:1 1 100%!important;width:auto!important}
 
     /* «Nel widget» dove l'interruttore ha una riga sua (Sezioni mie,
        Batterie, Contatori): senza scritta era una levetta senza nome. */
@@ -99753,7 +99753,7 @@ function installStili2() {
       #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.ed-body{grid-area:4 / 1 / 5 / 3}
       ${M} .ed-shell{padding-left:0!important;padding-right:0!important}
       .dm-cn-indietro{display:inline-block}
-      .${INIZIO}{padding:18px 14px 28px}
+      .${INIZIO}{padding:18px 14px calc(28px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))}
       .dm-cn-inizio-testa h2{font-size:26px}
       .dm-cn-inizio-testa p{font-size:14px}
       .dm-cn-griglia{grid-template-columns:1fr;gap:8px}

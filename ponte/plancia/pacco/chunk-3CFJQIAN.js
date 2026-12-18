@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-WK6UDL6D.js";
+} from "./chunk-KOQ5MO7U.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -74,7 +74,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-XI4ZKAFV.js";
+} from "./chunk-2ULP6RMN.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -90,7 +90,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-QCDCUF3D.js";
+} from "./chunk-TMZ2QCF2.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -2787,9 +2787,36 @@ function pollicino(d) {
   if (immagine)
     return `<img src="${esc(srcDaMostrare(immagine))}" alt="" style="${esc(stileInLinea(immagine))}">`;
   const icona = clean(d?.icon) || "🔌";
-  if (/^mdi:/i.test(icona))
-    return typeof root.cdIconMarkup === "function" ? root.cdIconMarkup(icona, 22) : "🖼️";
+  if (/^mdi:/i.test(icona)) {
+    const motore = globalThis.DashboardModernIconEngine;
+    const tipo = d?.superficie === "stanze" ? "room" : "action";
+    if (typeof motore?.markup === "function") return motore.markup(tipo, icona, { size: 24 });
+    const segno2 = SEGNO_DELLA_FAMIGLIA[d?.superficie];
+    return esc(segno2 && !/^mdi:/i.test(segno2) ? segno2 : "🏠");
+  }
   return esc(icona);
+}
+var SEGNO_DELLA_FAMIGLIA = Object.freeze({
+  luci: "💡",
+  clima: "🌡️",
+  tapparelle: "🪟",
+  telecamere: "📹",
+  stanze: "mdi:home",
+  elettrodomestici: "🧺",
+  robot: "🤖",
+  varchi: "🚪",
+  presenza: "🚶",
+  azioni: "⚡",
+  energia: "⚡",
+  piscina: "🏊",
+  irrigazione: "💧",
+  home: "🏠",
+  auto: "🚗",
+  dispositivi: "🔌",
+  prese: "🔌"
+});
+function segnoDellaVoce(superficie, voce) {
+  return clean(voce?.icon) || SEGNO_DELLA_FAMIGLIA[superficie] || "🖼️";
 }
 function pannelloDeiDispositivi() {
   const elenco = dispositivi();
@@ -2982,7 +3009,7 @@ function pannelloDelleCard() {
       }[stato] || (chiaveDelDisegno(immagine) ? t("Disegno", "Drawing") : t("Foto", "Photo"));
       const interruttore = stanza ? `<label class="dm-rq-mostra" title="${esc(t("Immagine", "Image"))}"><input type="checkbox" role="switch" data-dm-rq-mostra="${k}" aria-label="${esc(`${t("Immagine", "Image")} · ${nome}`)}"${immagineAccesa(voce) ? " checked" : ""}></label>` : "";
       return `<div class="ed-row dm-rq-riga" data-dm-rq-card="${esc(chiave)}"${stato ? ` data-dm-rq-stato="${stato}"` : ""}>
-        <span class="dm-rq-pollicino" aria-hidden="true">${pollicino({ ...vista, icon: voce?.icon || "🖼️" })}</span>
+        <span class="dm-rq-pollicino" aria-hidden="true">${pollicino({ ...vista, icon: segnoDellaVoce(superficie.chiave, voce), superficie: superficie.chiave })}</span>
         <span class="ed-row-main"><strong class="ed-row-new">${esc(nome)}</strong><small class="ed-row-old">${esc(detto)}</small></span>
         ${interruttore}<button type="button" class="dm-rq-apri" data-dm-rq-apri-card="${esc(chiave)}" aria-expanded="${aperta2 === chiave}" aria-label="${esc(`${t("Immagine", "Image")} · ${nome}`)}">🖼️<span class="dm-rq-apri-testo"> ${esc(t("Immagine", "Image"))}</span></button>
       </div>${aperta2 === chiave ? bloccoImmagineMarkup({ chiave, immagine, nome, accento: ACCENTO_DEI_DISPOSITIVI, anteprima: { stato: "", acceso: false, destra: "", comandi: "", classi: "dm-rq-lettura" } }) : ""}`;
@@ -3084,7 +3111,7 @@ function onCambiaCard(evento) {
     const pannello = doc?.querySelector?.("[data-dm-rq-card-pannello]");
     const riga = doc?.querySelector?.(`[data-dm-rq-card="${m[0]}"] .dm-rq-pollicino`);
     const voce = vociDi(superficieConImmagine(m[1]))[Number(m[2])];
-    if (riga && voce) riga.innerHTML = pollicino({ ...voce, icon: voce.icon || "🖼️" });
+    if (riga && voce) riga.innerHTML = pollicino({ ...voce, icon: segnoDellaVoce(m[1], voce), superficie: m[1] });
     if (pannello) pannello.dataset.dmFirma = firmaDelleCard();
   });
 }

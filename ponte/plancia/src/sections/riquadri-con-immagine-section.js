@@ -663,10 +663,45 @@ function pollicino(d) {
     return `<img src="${esc(srcDaMostrare(immagine))}" alt="" style="${esc(stileInLinea(immagine))}">`;
   const icona = clean(d?.icon) || "🔌";
   /* Le stanze portano l'icona di Home Assistant («mdi:sofa»): scritta cosi'
-   * nel quadratino si leggeva il nome tagliato, non il disegno. */
-  if (/^mdi:/i.test(icona))
-    return typeof root.cdIconMarkup === "function" ? root.cdIconMarkup(icona, 22) : "🖼️";
+   * nel quadratino si leggeva il nome tagliato. E non va chiesta a
+   * `<ha-icon>`: nell'app la plancia non sta dentro Home Assistant, quel
+   * componente non c'e' e il quadratino restava vuoto. Il disegno lo fa il
+   * motore delle icone di casa, che va ovunque. */
+  if (/^mdi:/i.test(icona)) {
+    const motore = globalThis.DashboardModernIconEngine;
+    const tipo = d?.superficie === "stanze" ? "room" : "action";
+    if (typeof motore?.markup === "function") return motore.markup(tipo, icona, { size: 24 });
+    const segno = SEGNO_DELLA_FAMIGLIA[d?.superficie];
+    return esc(segno && !/^mdi:/i.test(segno) ? segno : "🏠");
+  }
   return esc(icona);
+}
+
+/* Una voce senza icona sua — una luce, un clima — mostrava la cornice 🖼️,
+ * uguale al tasto accanto e uguale per tutte: una colonna di quadretti. Al
+ * suo posto il segno della sua famiglia. */
+const SEGNO_DELLA_FAMIGLIA = Object.freeze({
+  luci: "💡",
+  clima: "🌡️",
+  tapparelle: "🪟",
+  telecamere: "📹",
+  stanze: "mdi:home",
+  elettrodomestici: "🧺",
+  robot: "🤖",
+  varchi: "🚪",
+  presenza: "🚶",
+  azioni: "⚡",
+  energia: "⚡",
+  piscina: "🏊",
+  irrigazione: "💧",
+  home: "🏠",
+  auto: "🚗",
+  dispositivi: "🔌",
+  prese: "🔌",
+});
+
+function segnoDellaVoce(superficie, voce) {
+  return clean(voce?.icon) || SEGNO_DELLA_FAMIGLIA[superficie] || "🖼️";
 }
 
 function pannelloDeiDispositivi() {
@@ -915,7 +950,7 @@ function pannelloDelleCard() {
           ? `<label class="dm-rq-mostra" title="${esc(t("Immagine", "Image"))}"><input type="checkbox" role="switch" data-dm-rq-mostra="${k}" aria-label="${esc(`${t("Immagine", "Image")} · ${nome}`)}"${immagineAccesa(voce) ? " checked" : ""}></label>`
           : "";
         return `<div class="ed-row dm-rq-riga" data-dm-rq-card="${esc(chiave)}"${stato ? ` data-dm-rq-stato="${stato}"` : ""}>
-        <span class="dm-rq-pollicino" aria-hidden="true">${pollicino({ ...vista, icon: voce?.icon || "🖼️" })}</span>
+        <span class="dm-rq-pollicino" aria-hidden="true">${pollicino({ ...vista, icon: segnoDellaVoce(superficie.chiave, voce), superficie: superficie.chiave })}</span>
         <span class="ed-row-main"><strong class="ed-row-new">${esc(nome)}</strong><small class="ed-row-old">${esc(detto)}</small></span>
         ${interruttore}<button type="button" class="dm-rq-apri" data-dm-rq-apri-card="${esc(chiave)}" aria-expanded="${aperta === chiave}" aria-label="${esc(`${t("Immagine", "Image")} · ${nome}`)}">🖼️<span class="dm-rq-apri-testo"> ${esc(t("Immagine", "Image"))}</span></button>
       </div>${aperta === chiave ? bloccoImmagineMarkup({ chiave, immagine, nome, accento: ACCENTO_DEI_DISPOSITIVI, anteprima: { stato: "", acceso: false, destra: "", comandi: "", classi: "dm-rq-lettura" } }) : ""}`;
@@ -1034,7 +1069,7 @@ function onCambiaCard(evento) {
       const pannello = doc?.querySelector?.("[data-dm-rq-card-pannello]");
       const riga = doc?.querySelector?.(`[data-dm-rq-card="${m[0]}"] .dm-rq-pollicino`);
       const voce = vociDi(superficieConImmagine(m[1]))[Number(m[2])];
-      if (riga && voce) riga.innerHTML = pollicino({ ...voce, icon: voce.icon || "🖼️" });
+      if (riga && voce) riga.innerHTML = pollicino({ ...voce, icon: segnoDellaVoce(m[1], voce), superficie: m[1] });
       if (pannello) pannello.dataset.dmFirma = firmaDelleCard();
     });
 }

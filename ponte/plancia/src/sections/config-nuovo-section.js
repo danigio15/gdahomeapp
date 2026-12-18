@@ -965,7 +965,7 @@ function installStili() {
     .dm-cn-punto[data-stato="vuota"]{background:#f59e0b}
 
     /* ── la pagina iniziale ── */
-    .${INIZIO}{box-sizing:border-box;min-width:0;padding:22px 26px 34px}
+    .${INIZIO}{box-sizing:border-box;min-width:0;padding:22px 26px calc(34px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))}
     .dm-cn-inizio-testa h2{margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em;color:var(--text,#0f172a)}
     .dm-cn-inizio-testa p{margin:6px 0 0;max-width:760px;font-size:15px;line-height:1.5;color:var(--text-dim,#475569)}
     .dm-cn-conti{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
@@ -1271,7 +1271,7 @@ function installStili() {
 
     /* ── «Salva», fermo in fondo ── */
     ${M} #ed-body>.dm-save-footer{position:sticky!important;bottom:0!important;z-index:5!important;flex-wrap:nowrap!important;
-      margin:22px 0 0!important;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))!important;
+      margin:22px 0 0!important;padding:12px 0 calc(12px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))!important;
       background:color-mix(in srgb,var(--card-bg,#fff) 94%,transparent)!important;backdrop-filter:blur(8px);
       border-top:1px solid var(--card-border,#e2e8f0)!important;box-shadow:0 -6px 18px rgba(15,23,42,.06)}
     ${M} #ed-body>.dm-save-footer>.dm-save-footer-btn{flex:0 0 auto!important;width:auto!important;min-width:170px;min-height:46px!important;border-radius:12px!important;padding:0 22px!important}
@@ -1327,7 +1327,7 @@ function installStili() {
     /* Il nome di un campo a slot (Gestione termica, centrale): il pallino e
        l'icona stavano soli su una riga, il nome sotto. Ora stanno insieme e
        vanno a capo solo la stanza e il widget. */
-    ${M} #ed-body#ed-body .ed-slot-lbl.dm-slot-lbl-affollata>input{flex:1 1 150px!important;width:auto!important}
+    ${M} #ed-body#ed-body .ed-slot-lbl.dm-slot-lbl-affollata>input{flex:1 1 100%!important;width:auto!important}
 
     /* «Nel widget» dove l'interruttore ha una riga sua (Sezioni mie,
        Batterie, Contatori): senza scritta era una levetta senza nome. */
@@ -1450,7 +1450,7 @@ function installStili() {
       #editor-modal.modal-wrapper[data-dm-cn] .ed-shell>.ed-body{grid-area:4 / 1 / 5 / 3}
       ${M} .ed-shell{padding-left:0!important;padding-right:0!important}
       .dm-cn-indietro{display:inline-block}
-      .${INIZIO}{padding:18px 14px 28px}
+      .${INIZIO}{padding:18px 14px calc(28px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))}
       .dm-cn-inizio-testa h2{font-size:26px}
       .dm-cn-inizio-testa p{font-size:14px}
       .dm-cn-griglia{grid-template-columns:1fr;gap:8px}

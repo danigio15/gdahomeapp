@@ -664,6 +664,91 @@ void main() {
     },
   );
 
+  /* «Non si prende piu' i dati auto»: la casa risponde «uguale» alla
+   * rilettura, e l'abbonamento ai sensori dell'auto — morto col filo di
+   * prima — non si rifaceva piu'. */
+  test('col filo riaperto dopo il riposo, e la casa che dice «uguale», i dati '
+      'dell\'auto tornano ad arrivare', () async {
+    final ponte = await PonteFinto.alza();
+    ponte.diceUguale = true;
+    ponte.configurazione = {
+      'profile': 'primary',
+      'snapshot': {
+        'revision': 7,
+        'values': valori(auto: [zoe], attiva: 'auto-1'),
+      },
+    };
+    ponte.entita = [
+      PonteFinto.unaEntita('sensor.zoe_batteria', '80', unita: '%'),
+      PonteFinto.unaEntita('sensor.zoe_autonomia', '300', unita: 'km'),
+    ];
+    final archivio = ArchivioDelleCase(CassaforteInMemoria());
+    await archivio.aggiungi(
+      nome: 'Casa',
+      segno: segnoBuono,
+      identificativo: chiBuono,
+      chiave: chiaveBuona,
+      inCasa: ponte.indirizzo,
+    );
+    final collegamento = Collegamento(
+      archivio: archivio,
+      sonda: Sonda(bussa: (dove) async => dove == ponte.indirizzo.salute),
+    );
+    final fonte = SorgenteGdahome();
+    final filo = IlFiloDellaVettura(collegamento, fonte);
+    addTearDown(() async {
+      filo.ferma();
+      await collegamento.chiudi();
+      await ponte.spegni();
+    });
+
+    Future<void> finche(bool Function() fatto) async {
+      for (var i = 0; i < 200 && !fatto(); i += 1) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
+
+    List<Map<String, dynamic>> abbonamenti() => [
+      for (final uno in ponte.arrivati)
+        if (uno['type'] == 'subscribe_entities') uno,
+    ];
+
+    filo.avvia();
+    await collegamento.apri();
+    await finche(() => fonte.ultima?.batteria == 80);
+    expect(fonte.ultima?.batteria, 80);
+    final primi = abbonamenti().length;
+
+    /* Il telefono in tasca: il filo si chiude («a riposo»). Tornando
+       * davanti — o salendo in auto — si apre un filo nuovo, e quello
+       * vecchio si porta via il suo abbonamento. */
+    await collegamento.riposa();
+    expect(collegamento.dentro, isFalse);
+    collegamento.sveglia();
+    await finche(() => collegamento.dentro);
+    expect(collegamento.dentro, isTrue);
+    await filo.rileggi();
+    await finche(() => abbonamenti().length > primi);
+
+    final ultimo = abbonamenti().last;
+    ponte.evento(ultimo['id'] as int, {
+      'c': {
+        'sensor.zoe_batteria': {
+          '+': {'s': '41', 'lc': 1788764700.0},
+        },
+      },
+    });
+    await finche(() => fonte.ultima?.batteria == 41);
+    expect(fonte.ultima?.batteria, 41);
+    /* E la configurazione non si e' riletta intera: la casa ha detto
+       * «uguale». */
+    final letture = [
+      for (final uno in ponte.arrivati)
+        if (uno['type'] == 'dashboardmodern/config/get') uno,
+    ];
+    expect(letture.last['se_diversa_da'], 7);
+  });
+
   test('senza un\'auto elettrica non ci si abbona a niente', () async {
     final ponte = await PonteFinto.alza();
     ponte.configurazione = {

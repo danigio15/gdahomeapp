@@ -8,6 +8,15 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.4
+
+- **GdANav: i dati dell'auto tornano ad aggiornarsi.** Dopo aver messo il
+  telefono in tasca, o uscendo di casa, la batteria e l'autonomia nel
+  navigatore restavano quelle dell'ultima lettura: l'app non si
+  riabbonava ai sensori dell'auto quando la casa rispondeva che la plancia
+  non era cambiata. Adesso arrivano di nuovo in tempo reale, anche in
+  Android Auto; lo stesso vale per le persone di casa sulla mappa.
+
 ## 2.0.3
 
 - **Widget: le luci dicono se sono accese.** I tasti scelti in «Widget sul
