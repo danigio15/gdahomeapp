@@ -652,6 +652,12 @@ function numeroDellaZona(riga, states) {
   return Number.isInteger(numero) && numero > 0 ? numero : null;
 }
 
+/* Se la centrale ha escluso questa zona: l'attributo `esclusa` del suo sensore
+ * (le zone Tecnoalarm). */
+export function zonaEsclusa(riga, states) {
+  return states?.[clean(riga?.entity)]?.attributes?.esclusa === true;
+}
+
 /* Una tessera: l'icona nel suo tondo colorato, il nome, lo stato in parole e
  * da quanto. Toccata, apre le sue ultime 24 ore come nelle pagine Presenza e
  * Varchi (#269). Chi va guardato prende tutta la riga, con la spia che pulsa.
@@ -662,13 +668,15 @@ function numeroDellaZona(riga, states) {
  * esclusa PRIMA di premere. La parola resta quella dell'infisso — esclusa o no,
  * aperta e' aperta —, la differenza la fanno le righe ambra e il lucchetto.
  *
- * Il lucchetto sta solo sugli ingressi (1.9.2): una zona della Presenza non si
- * esclude, e nella 1.9.0 il lucchetto sulla zona, che `escluso` non ce l'ha,
- * fermava con un ReferenceError tutta la parte a moduli della plancia. */
+ * Anche una zona della centrale si esclude dal tastierino o dall'interruttore
+ * dell'integrazione: «ho escluso 2 zone ma qua dice in quiete». La zona non ha
+ * `escluso` sulla riga (nella 1.9.0 leggerlo fermava con un ReferenceError la
+ * parte a moduli): lo dice l'attributo `esclusa` del suo sensore, quello delle
+ * zone Tecnoalarm (`zonaEsclusa`). */
 function tessera(riga, genere, { prefisso = "", states = {}, adesso = Date.now(), inserita = true } = {}) {
   const ingresso = genere === "ingresso";
   const come = ingresso ? comeStaLIngresso(riga) : comeStaLaZona(riga, inserita);
-  const escluso = ingresso && riga.escluso === "escluso";
+  const escluso = ingresso ? riga.escluso === "escluso" : zonaEsclusa(riga, states);
   const parola = ingresso ? parolaDellIngresso(come) : parolaDellaZona(come, riga);
   const quanto = daQuantoInParole(daQuando(riga, states), adesso);
   const numero = numeroDellaZona(riga, states);
@@ -759,7 +767,9 @@ export function riquadroDelleZone(
   const daGuardare = allarmi + varchi.aperti;
   const muti = conto.muti + varchi.muti;
   const aPosto = conto.liberi + varchi.chiusi;
-  const esclusi = ingressi.filter((riga) => riga.escluso === "escluso").length;
+  const esclusi =
+    ingressi.filter((riga) => riga.escluso === "escluso").length +
+    zone.filter((riga) => zonaEsclusa(riga, states)).length;
   const totale = zone.length + ingressi.length;
   const prefisso = prefissoComune([...zone, ...ingressi].map((riga) => riga.name));
   /* Il nome scritto nel Config, alla voce «Nome» della centrale, vince su

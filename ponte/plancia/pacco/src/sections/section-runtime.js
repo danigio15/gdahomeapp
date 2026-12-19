@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-BDLFZEWF.js";
+} from "../../chunk-ELVYTDQV.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-XOAOXHLJ.js";
+} from "../../chunk-UOBKS4YC.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -569,7 +569,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OBWYZFUY.js";
+} from "../../chunk-6UGLVOCV.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -728,7 +728,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-5IF3REL6.js";
+} from "../../chunk-5BBQ5SOQ.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -816,7 +816,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-W4M3IN75.js";
+} from "../../chunk-IRFYI4VA.js";
 import {
   pivotKey
 } from "../../chunk-GZ6J2PJ2.js";
@@ -11727,10 +11727,13 @@ function numeroDellaZona(riga3, states) {
   const numero49 = Number(states?.[clean(riga3?.entity)]?.attributes?.zona);
   return Number.isInteger(numero49) && numero49 > 0 ? numero49 : null;
 }
+function zonaEsclusa(riga3, states) {
+  return states?.[clean(riga3?.entity)]?.attributes?.esclusa === true;
+}
 function tessera(riga3, genere, { prefisso = "", states = {}, adesso: adesso3 = Date.now(), inserita = true } = {}) {
   const ingresso = genere === "ingresso";
   const come = ingresso ? comeStaLIngresso(riga3) : comeStaLaZona(riga3, inserita);
-  const escluso = ingresso && riga3.escluso === "escluso";
+  const escluso = ingresso ? riga3.escluso === "escluso" : zonaEsclusa(riga3, states);
   const parola2 = ingresso ? parolaDellIngresso(come) : parolaDellaZona(come, riga3);
   const quanto = daQuantoInParole(daQuando(riga3, states), adesso3);
   const numero49 = numeroDellaZona(riga3, states);
@@ -11786,7 +11789,7 @@ function riquadroDelleZone(zone, ingressi, labels, { nome = "", nomeScelto: nome
   const daGuardare = allarmi + varchi.aperti;
   const muti = conto.muti + varchi.muti;
   const aPosto = conto.liberi + varchi.chiusi;
-  const esclusi = ingressi.filter((riga3) => riga3.escluso === "escluso").length;
+  const esclusi = ingressi.filter((riga3) => riga3.escluso === "escluso").length + zone.filter((riga3) => zonaEsclusa(riga3, states)).length;
   const totale = zone.length + ingressi.length;
   const prefisso = prefissoComune([...zone, ...ingressi].map((riga3) => riga3.name));
   const chi = clean(nomeScelto2) || prefisso || clean(nome);
