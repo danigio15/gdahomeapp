@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-VAI5RNIY.js";
+} from "./chunk-5IF3REL6.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-26OPO4KV.js";
+} from "./chunk-W4M3IN75.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -28587,9 +28587,14 @@ function ingressoPulito(input = {}) {
     ).slice(0, COMANDI_DELL_INGRESSO_AL_MASSIMO)
   };
 }
-function areeDellIngresso(pagina, fonte = {}) {
+function areeDellIngresso(pagina, fonte = {}, qui = {}) {
   const ing = pagina?.ingresso || {};
-  const nomi2 = new Map(elenco2(fonte.aree).map((a) => [a.entita, testo2(a.nome, 40)]));
+  const nomi2 = /* @__PURE__ */ new Map();
+  for (const a of [...elenco2(qui.aree), ...elenco2(fonte.aree)]) {
+    const id = entita2(a?.entita);
+    const nome = testo2(a?.nome, 40);
+    if (id && nome && !nomi2.has(id)) nomi2.set(id, nome);
+  }
   const scelte2 = elenco2(ing.aree).map(entita2).filter(Boolean);
   const vecchia = entita2(ing.centrale);
   const ids = scelte2.length ? scelte2 : vecchia ? [vecchia] : elenco2(fonte.centrali).map(entita2).filter(Boolean);
@@ -29596,6 +29601,7 @@ function fonteDaiValori(valori = {}) {
     azioni: json(valori.cd_quick_actions, []),
     persone: json(valori.cd_people, []),
     centrali: json(valori.cd_centrali, []),
+    centraleScelta: testo2(valori.cd_centrale_scelta),
     overrides: json(valori.cd_entity_overrides, {}),
     avvisi: json(valori.cd_avvisi_custom, []),
     climaUnita: json(valori.cd_clima_units, []),
@@ -29636,18 +29642,42 @@ function zoneDelClima(tipo) {
   if (tipo === "pompa") return ["freddo", "caldo"];
   return ["freddo"];
 }
+function senzaIlNomeComune(nomi2 = []) {
+  const parole2 = elenco2(nomi2).map(
+    (nome) => String(nome ?? "").trim().split(/\s+/).filter(Boolean)
+  );
+  if (parole2.length < 2) return parole2.map((p) => p.join(" "));
+  let quante2 = 0;
+  for (; ; ) {
+    const parola = parole2[0][quante2];
+    if (!parola) break;
+    if (!parole2.every((p) => p[quante2] === parola && p.length > quante2 + 1)) break;
+    quante2 += 1;
+  }
+  return parole2.map((p) => p.slice(quante2).join(" "));
+}
+function nomiDelleAreeDi(centrali, overrides = {}, scelta2 = "") {
+  const nomi2 = /* @__PURE__ */ new Map();
+  const righe = elenco2(centrali);
+  const metti = (id, voce3) => {
+    const nome = testo2(voce3?.nome || voce3?.name, 40);
+    if (id && nome && !nomi2.has(id)) nomi2.set(id, nome);
+  };
+  for (const c of righe) metti(entita2(entitaDellaCentrale(c)), c);
+  const mappature2 = overrides && typeof overrides === "object" ? overrides : {};
+  const lista = centraliAllarme(righe, mappature2, testo2(scelta2));
+  const accesa = lista.findIndex((c) => c?.corrente);
+  if (accesa >= 0 && !entita2(entitaDellaCentrale(righe[accesa])))
+    metti(entita2(entitaDellaCentrale(lista[accesa])), lista[accesa]);
+  return nomi2;
+}
 function fonteDalleSezioni(sezioni = {}, altro = {}) {
   const dispositivi = (nome) => elenco2(sezioni[nome]).filter((d) => d && d.enabled !== false && entita2(d.entity));
   const overrides = altro.overrides && typeof altro.overrides === "object" ? altro.overrides : {};
   const centrali = elenco2(altro.centrali).map((c) => entita2(c?.caselle?.["dm.security_centrale_allarme"])).filter(Boolean);
   const centraleSola = entita2(overrides["dm.security_centrale_allarme"]);
   if (centraleSola && !centrali.includes(centraleSola)) centrali.unshift(centraleSola);
-  const nomiDelleAree = new Map(
-    elenco2(altro.centrali).map((c) => [
-      entita2(c?.caselle?.["dm.security_centrale_allarme"]),
-      testo2(c?.nome || c?.name, 40)
-    ]).filter(([id]) => id)
-  );
+  const nomiDelleAree = nomiDelleAreeDi(altro.centrali, overrides, altro.centraleScelta);
   const misura3 = (chiave) => {
     const id = entita2(overrides[`dm.energy_${chiave}`]);
     return isDerivedEntity(id) ? "" : id;
@@ -37479,6 +37509,7 @@ function fonteDiQui() {
       azioni: readJson("cd_quick_actions", []),
       persone: readJson("cd_people", []),
       centrali: readJson("cd_centrali", []),
+      centraleScelta: laCentraleScelta(),
       overrides: readJson("cd_entity_overrides", {}),
       avvisi: readJson("cd_avvisi_custom", []),
       climaUnita: readJson("cd_clima_units", []),
@@ -37495,6 +37526,13 @@ function fonteDiQui() {
       autoAttiva: laVetturaInUso()
     }
   );
+}
+function laCentraleScelta() {
+  try {
+    return String(root.localStorage?.getItem("cd_centrale_scelta") || "");
+  } catch (_errore) {
+    return "";
+  }
 }
 function laVetturaInUso() {
   try {
@@ -38036,12 +38074,46 @@ function statoDellaCentrale(s) {
   return STATI_DELL_ALLARME()[valore] || valore;
 }
 function areeDellaPagina(pagina) {
-  return areeDellIngresso(pagina, state26.fonte || {});
+  return areeDellIngresso(pagina, state26.fonte || {}, { aree: areeDiQui() });
+}
+function conINomiDiQui(aree) {
+  const qui = new Map(areeDiQui().map((a) => [a.entita, a.nome]));
+  return aree.map((a) => qui.get(a.entita) ? { ...a, nome: qui.get(a.entita) } : a);
+}
+var areeQui = { chiave: "", aree: [] };
+function areeDiQui() {
+  let grezze = ["", "", ""];
+  try {
+    const ls = root.localStorage;
+    grezze = ["cd_centrali", "cd_entity_overrides", "cd_centrale_scelta"].map(
+      (k) => ls?.getItem?.(k) || ""
+    );
+  } catch (_errore) {
+  }
+  const chiave = grezze.join("\0");
+  if (chiave === areeQui.chiave) return areeQui.aree;
+  const nomi2 = grezze[0] ? nomiDelleAreeDi(
+    readJson("cd_centrali", []),
+    readJson("cd_entity_overrides", {}),
+    grezze[2]
+  ) : /* @__PURE__ */ new Map();
+  areeQui = { chiave, aree: [...nomi2].map(([entita3, nome]) => ({ entita: entita3, nome })) };
+  return areeQui.aree;
 }
 function centraleDelMuro(pagina) {
   return areeDellaPagina(pagina)[0]?.entita || state26.fonte?.centrali?.[0] || "";
 }
-var nomeDellArea = (area, i = 0) => clean(area?.nome) || clean(stato3(area?.entita)?.attributes?.friendly_name) || `${t("Area", "Area")} ${i + 1}`;
+var nomeDellArea = (area, i = 0) => clean(area?.nome) || nomeDiHADellArea(area?.entita) || `${t("Area", "Area")} ${i + 1}`;
+function nomeDiHADellArea(id) {
+  const suo = clean(stato3(id)?.attributes?.friendly_name);
+  if (!suo) return "";
+  const ids = [...new Set([id, ...state26.fonte?.centrali || []].map(clean).filter(Boolean))];
+  const nomi2 = ids.map((x) => clean(stato3(x)?.attributes?.friendly_name));
+  const conNome = ids.filter((_x, k) => nomi2[k]);
+  if (conNome.length < 2) return suo;
+  const corti = senzaIlNomeComune(nomi2.filter(Boolean));
+  return corti[conNome.indexOf(id)] || suo;
+}
 function accentoDellAllarme(valore) {
   if (valore === "triggered") return ACCENTI.allarme;
   if (valore === "disarmed") return "#10b981";
@@ -40663,7 +40735,7 @@ function riposo(muro) {
     return `<div class="mu-riposo notte" data-mu-fa="sveglia">${chip ? `<div class="mu-deriva" ${deriva}><div class="mu-avvisi">${chip}</div></div>` : ""}</div>`;
   const m = meteo2();
   const centrale = centraleDelMuro(pagina);
-  const aree = state26.fonte?.aree?.length > 1 ? state26.fonte.aree : null;
+  const aree = state26.fonte?.aree?.length > 1 ? conINomiDiQui(state26.fonte.aree) : null;
   const allarme2 = !aree && centrale && stato3(centrale) ? statoDellaCentrale(stato3(centrale)) : "";
   const rigaDelleAree = aree ? areeSulRiposo(aree) : "";
   const { testo: dentro2, fuori } = temperaturaInCasa(muro);
@@ -40795,7 +40867,7 @@ function pilaDelRiposo(muro) {
 }
 function areeSulRiposo(aree) {
   const lette = aree.map((a, i) => ({
-    nome: clean(a.nome) || clean(stato3(a.entita)?.attributes?.friendly_name) || `${t("Area", "Area")} ${i + 1}`,
+    nome: nomeDellArea(a, i),
     valore: String(stato3(a.entita)?.state || "")
   })).filter((a) => a.valore);
   if (!lette.length) return "";
@@ -46021,6 +46093,7 @@ export {
   SECONDI_PER_ABBASSARE,
   muroPulito,
   nuovaPagina,
+  nomiDelleAreeDi,
   nomeDellaPersonaDelMuro,
   comandiProposti,
   entitaDelMeteoDelMuro,

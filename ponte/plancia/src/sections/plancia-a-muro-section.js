@@ -159,6 +159,8 @@ import {
   ciEIlCitofono,
   CHIAVE_MURO,
   areeDellIngresso,
+  nomiDelleAreeDi,
+  senzaIlNomeComune,
   avvisiAccesi,
   ilTastierinoResta,
   ilTastierinoSiApre,
@@ -509,6 +511,7 @@ function fonteDiQui() {
       azioni: readJson("cd_quick_actions", []),
       persone: readJson("cd_people", []),
       centrali: readJson("cd_centrali", []),
+      centraleScelta: laCentraleScelta(),
       overrides: readJson("cd_entity_overrides", {}),
       avvisi: readJson("cd_avvisi_custom", []),
       climaUnita: readJson("cd_clima_units", []),
@@ -525,6 +528,15 @@ function fonteDiQui() {
       autoAttiva: laVetturaInUso(),
     },
   );
+}
+
+/* L'area «in pagina adesso» della sezione Sicurezza di questa plancia. */
+function laCentraleScelta() {
+  try {
+    return String(root.localStorage?.getItem("cd_centrale_scelta") || "");
+  } catch (_errore) {
+    return "";
+  }
 }
 
 /* L'auto in uso nella sezione Auto di questa plancia (una casella del
@@ -1274,7 +1286,38 @@ function statoDellaCentrale(s) {
  * centrale scritta come prima, o tutte quelle della plancia di origine
  * (`areeDellIngresso`). */
 function areeDellaPagina(pagina) {
-  return areeDellIngresso(pagina, state.fonte || {});
+  return areeDellIngresso(pagina, state.fonte || {}, { aree: areeDiQui() });
+}
+
+/* Le aree della plancia di origine col nome dato qui, dove c'e'. */
+function conINomiDiQui(aree) {
+  const qui = new Map(areeDiQui().map((a) => [a.entita, a.nome]));
+  return aree.map((a) => (qui.get(a.entita) ? { ...a, nome: qui.get(a.entita) } : a));
+}
+
+/* Le aree col nome che ha dato loro la Sicurezza di questo pannello: chi
+ * rinomina le aree dal Config aperto sul tablet le scrive qui, e il muro
+ * legge la plancia di origine. Si rilegge solo quando le caselle cambiano. */
+let areeQui = { chiave: "", aree: [] };
+function areeDiQui() {
+  let grezze = ["", "", ""];
+  try {
+    const ls = root.localStorage;
+    grezze = ["cd_centrali", "cd_entity_overrides", "cd_centrale_scelta"].map(
+      (k) => ls?.getItem?.(k) || "",
+    );
+  } catch (_errore) {}
+  const chiave = grezze.join("\u0000");
+  if (chiave === areeQui.chiave) return areeQui.aree;
+  const nomi = grezze[0]
+    ? nomiDelleAreeDi(
+        readJson("cd_centrali", []),
+        readJson("cd_entity_overrides", {}),
+        grezze[2],
+      )
+    : new Map();
+  areeQui = { chiave, aree: [...nomi].map(([entita, nome]) => ({ entita, nome })) };
+  return areeQui.aree;
 }
 
 function centraleDelMuro(pagina) {
@@ -1282,11 +1325,22 @@ function centraleDelMuro(pagina) {
 }
 
 /* Il nome di un'area: quello della sezione Sicurezza, o quello che le da'
- * Home Assistant, o «Area 2». */
+ * Home Assistant, o «Area 2». Quello di Home Assistant senza il pezzo che
+ * tutte le aree hanno in comune davanti, il nome del dispositivo: tagliato,
+ * era l'unico che si leggeva, uguale per tutte. */
 const nomeDellArea = (area, i = 0) =>
-  clean(area?.nome) ||
-  clean(stato(area?.entita)?.attributes?.friendly_name) ||
-  `${t("Area", "Area")} ${i + 1}`;
+  clean(area?.nome) || nomeDiHADellArea(area?.entita) || `${t("Area", "Area")} ${i + 1}`;
+
+function nomeDiHADellArea(id) {
+  const suo = clean(stato(id)?.attributes?.friendly_name);
+  if (!suo) return "";
+  const ids = [...new Set([id, ...(state.fonte?.centrali || [])].map(clean).filter(Boolean))];
+  const nomi = ids.map((x) => clean(stato(x)?.attributes?.friendly_name));
+  const conNome = ids.filter((_x, k) => nomi[k]);
+  if (conNome.length < 2) return suo;
+  const corti = senzaIlNomeComune(nomi.filter(Boolean));
+  return corti[conNome.indexOf(id)] || suo;
+}
 
 /* Il colore di uno stato dell'antifurto: verde spento, rosso che suona,
  * ambra mentre cambia, indaco inserito. */
@@ -5286,7 +5340,8 @@ function riposo(muro) {
   /* Con piu' aree l'antifurto va su una riga sua, al centro, e dice quali
    * sono inserite: «Antifurto · Spento» non diceva niente a chi ha la
    * perimetrale accesa e la zona notte no. */
-  const aree = state.fonte?.aree?.length > 1 ? state.fonte.aree : null;
+  const aree =
+    state.fonte?.aree?.length > 1 ? conINomiDiQui(state.fonte.aree) : null;
   const allarme = !aree && centrale && stato(centrale) ? statoDellaCentrale(stato(centrale)) : "";
   const rigaDelleAree = aree ? areeSulRiposo(aree) : "";
   const { testo: dentro, fuori } = temperaturaInCasa(muro);
@@ -5478,10 +5533,7 @@ function pilaDelRiposo(muro) {
 function areeSulRiposo(aree) {
   const lette = aree
     .map((a, i) => ({
-      nome:
-        clean(a.nome) ||
-        clean(stato(a.entita)?.attributes?.friendly_name) ||
-        `${t("Area", "Area")} ${i + 1}`,
+      nome: nomeDellArea(a, i),
       valore: String(stato(a.entita)?.state || ""),
     }))
     .filter((a) => a.valore);

@@ -32,6 +32,14 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   ogni 2 secondi (sotto i 5 conviene tenere aperta la connessione). Nella
   diagnostica ci sono i tempi delle letture e l'ultimo errore.
 
+- **Pannello a muro: i nomi delle aree d'allarme.** I nomi dati alle aree
+  nel Config, Sicurezza → «Le tue aree d'allarme», ora arrivano sul pannello
+  a muro, anche quello dell'area «in pagina adesso», che si perdeva. Vale
+  anche se le aree si rinominano nel Config aperto sul pannello stesso.
+  Senza un nome nel Config, il pannello toglie dal nome di Home Assistant il
+  pezzo che tutte le aree hanno uguale davanti (il nome del dispositivo):
+  si legge «M. FINESTRE» invece di «Direct Panel htt…» per tutte e tre.
+
 ## 2.0.21
 
 - **L'integrazione GdANav arriva con l'add-on.** Nel Config, scheda «Auto e

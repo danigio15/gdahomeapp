@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-Y6YHUAA4.js";
+} from "../../chunk-BDLFZEWF.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-4C56FE4F.js";
+} from "../../chunk-XOAOXHLJ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -444,6 +444,7 @@ import {
   nomeDellaCentrale,
   nomeDellaPersonaDelMuro,
   nomeDellaRiga,
+  nomiDelleAreeDi,
   normalizeAvatar3d,
   normalizePeople,
   normalizeQuickClimate,
@@ -568,7 +569,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-WZUTQXZV.js";
+} from "../../chunk-OBWYZFUY.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +728,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-VAI5RNIY.js";
+} from "../../chunk-5IF3REL6.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,7 +816,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-26OPO4KV.js";
+} from "../../chunk-W4M3IN75.js";
 import {
   pivotKey
 } from "../../chunk-GZ6J2PJ2.js";
@@ -101188,8 +101189,13 @@ function paginaMarkup(p, i, tutte) {
   } else {
     const ing = p.ingresso;
     const azioni2 = (f.azioni || []).filter(eUnaScena).map((a) => [a.name, a.name]);
+    const nomiQui = nomiDelleAreeDi(
+      readJson("cd_centrali", []),
+      readJson("cd_entity_overrides", {}),
+      clean(root.localStorage?.getItem?.("cd_centrale_scelta"))
+    );
     const sue = (f.aree || []).map(
-      (a, k) => clean(a.nome) || nomeDi8(a.entita) || `${t("Area", "Area")} ${k + 1}`
+      (a, k) => nomiQui.get(a.entita) || clean(a.nome) || nomeDi8(a.entita) || `${t("Area", "Area")} ${k + 1}`
     );
     const scelte5 = valoriDellElenco(p, "aree");
     dentro2 = `<div class="mu-ed-sotto-titolo">${esc(t("Antifurto", "Alarm"))}</div>
