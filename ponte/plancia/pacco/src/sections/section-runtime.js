@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-S7ASB74V.js";
+} from "../../chunk-PDM5ISSX.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-RLGIRXYH.js";
+} from "../../chunk-6QVERI3M.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -393,6 +393,7 @@ import {
   installIconeLeggibiliSection,
   installIndirizzoDiCasa,
   installLaCardDelMeteo,
+  installLaPlanciaSiAggiorna,
   installLegacySections,
   installLiveUiSection,
   installMediaPlayer,
@@ -569,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-XXCCYE3W.js";
+} from "../../chunk-E4EVW5R3.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -728,7 +729,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-WRXDVABU.js";
+} from "../../chunk-SCGHKUYD.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -816,7 +817,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-BRHFY3XJ.js";
+} from "../../chunk-SONKNDQ7.js";
 import {
   pivotKey
 } from "../../chunk-GZ6J2PJ2.js";
@@ -157665,6 +157666,7 @@ function installSectionRuntime() {
     senzaCadere(installLiveUiSection);
     senzaCadere(installTelecameraWebRtc);
     senzaCadere(installConnectionRecoverySection);
+    senzaCadere(installLaPlanciaSiAggiorna);
     senzaCadere(installNavigationSection);
     senzaCadere(installHomeSpenta);
     senzaCadere(installUnifiedEditorsSection);

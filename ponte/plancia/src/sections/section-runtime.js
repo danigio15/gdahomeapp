@@ -58,6 +58,7 @@ import { installEnglishRuntimeStrings } from "./english-runtime-strings-section.
 import { installLiveUiSection } from "./live-ui-section.js";
 import { installTelecameraWebRtc } from "./telecamera-webrtc-section.js";
 import { installConnectionRecoverySection } from "./connection-recovery-section.js";
+import { installLaPlanciaSiAggiorna } from "./la-plancia-si-aggiorna-section.js";
 import { installAlarmModesEditorSection } from "./alarm-modes-editor-section.js";
 import { installAntifurtoSuMisuraEditorSection } from "./antifurto-su-misura-editor-section.js";
 import { installRilevamentiEditorSection } from "./rilevamenti-editor-section.js";
@@ -1064,6 +1065,10 @@ export function installSectionRuntime() {
      * WebRTC nativo del popup negoziato con i server ICE di casa. */
     senzaCadere(installTelecameraWebRtc);
     senzaCadere(installConnectionRecoverySection);
+    /* Dopo il padrone della riconnessione: quando il filo torna — l'add-on
+     * aggiornato che riparte — si chiede al ponte se la plancia e' cambiata, e
+     * a schermo libero ci si rimette in pari. */
+    senzaCadere(installLaPlanciaSiAggiorna);
     senzaCadere(installNavigationSection);
     /* La Home spenta: niente «← Home» e si parte dalla prima voce. */
     senzaCadere(installHomeSpenta);

@@ -309,6 +309,10 @@ const state = (root[KEY] ||= {
   cambioAlRiposo: "",
   finestra: null,
   uscito: false,
+  /* La pagina dell'app aperta a schermo pieno mentre il pannello si e' fatto
+   * da parte (`metteDaParteIlMuro`): "automazioni", "dispositivi",
+   * "aiutanti", o null. */
+  paginaDaFuori: null,
   trascina: null,
   /* Il dito posato su una luce dimmerabile, prima di sapere se e' un tocco
    * o un trascinamento (`muoviLaLuce`). */
@@ -5577,6 +5581,14 @@ function configAperto() {
     }
     guardaIlConfig = 0;
     doc?.documentElement?.classList?.remove(SOLO_MURO);
+    /* Chiuso perche' dal menu dell'app si e' aperta una sua pagina (le
+     * Automazioni, i Dispositivi, gli Aiutanti): il pannello resta da parte
+     * finche' la pagina e' aperta, e all'app non si dice «home» — tornerebbe
+     * alla plancia lasciando la pagina appena chiesta. */
+    if (state.paginaDaFuori) {
+      state.configDaFuori = false;
+      return;
+    }
     /* Chiuso con la sua ✕ dopo averlo aperto dal menu dell'app: l'app lo
      * deve sapere, se no il menu resta su «Configurazione». */
     if (state.configDaFuori) {
@@ -5906,13 +5918,13 @@ export function tornaDalConfigDaFuori() {
 /* Le due maniglie dell'app: si tengono quelle che il servitore ha messo (o
  * mettera': il suo script puo' arrivare dopo), e davanti si mette la nostra,
  * che decide solo se il pannello e' in scena. */
-function prendiLaManiglia(nome, nostra) {
+function prendiLaManiglia(nome, nostra, quando = muroInScena) {
   const descritta = Object.getOwnPropertyDescriptor(root, nome);
   if (descritta?.get?.__dmMuro) return;
   let loro = descritta?.value;
   const leggi = () =>
     function () {
-      if (muroInScena()) return nostra();
+      if (quando()) return nostra.call(this, loro, arguments);
       return typeof loro === "function" ? loro.apply(this, arguments) : undefined;
     };
   leggi.__dmMuro = true;
@@ -5975,6 +5987,127 @@ function prendiLePorteDelConfig() {
     const nata = root.performance?.getEntriesByType?.("navigation")?.[0]?.name || "";
     if (/#gdahome-config\b/.test(nata)) state.configAllAvvio = true;
   } catch (_errore) {}
+}
+
+/* ── le pagine dell'app a schermo pieno: Automazioni, Dispositivi, Aiutanti ──
+ *
+ * «Ho installato GDA su un tablet da 10 pollici, ma quando premo nel menu
+ * "automazioni" non fa niente e ritorna sulla schermata principale.» Lo
+ * stesso difetto del config chiesto dall'app: la plancia apriva la sua pagina
+ * delle Automazioni (`automazioni-section.js`), ma sotto il pannello a tutto
+ * schermo, dove nessuno la vede; il menu si chiudeva e restava il pannello.
+ *
+ * Qui la pagina e' della plancia, non del muro: il pannello si fa da parte
+ * finche' la pagina e' aperta, come quando si esce, e torna in scena appena
+ * la si lascia — con la maniglia «torna» dell'app (il tasto «Plancia» del
+ * menu), o da dentro la pagina («← Home», una linguetta della plancia). */
+const PAGINE_A_SCHERMO_PIENO = Object.freeze([
+  {
+    nome: "automazioni",
+    apri: "gdahomeApriLeAutomazioni",
+    torna: "gdahomeTornaDalleAutomazioni",
+    bussaPerAprire: "apri-le-automazioni",
+    bussaPerTornare: "torna-dalle-automazioni",
+  },
+  {
+    nome: "dispositivi",
+    apri: "gdahomeApriIDispositivi",
+    torna: "gdahomeTornaDaiDispositivi",
+    bussaPerAprire: "apri-i-dispositivi",
+    bussaPerTornare: "torna-dai-dispositivi",
+  },
+  {
+    nome: "aiutanti",
+    apri: "gdahomeApriGliAiutanti",
+    torna: "gdahomeTornaDagliAiutanti",
+    bussaPerAprire: "apri-gli-aiutanti",
+    bussaPerTornare: "torna-dagli-aiutanti",
+  },
+]);
+
+const paginaAperta = (nome) =>
+  Boolean(doc?.getElementById?.(`page-${nome}`)?.classList?.contains("active"));
+
+/** Il pannello si fa da parte per una pagina dell'app. */
+export function metteDaParteIlMuro(nome) {
+  if (!muroInScena() && !state.paginaDaFuori) return false;
+  state.paginaDaFuori = nome;
+  if (!state.uscito) {
+    state.uscito = true;
+    disegna();
+  }
+  return true;
+}
+
+/** La pagina dell'app e' chiusa: il pannello torna in scena. */
+export function rimetteIlMuro() {
+  if (!state.paginaDaFuori) return false;
+  state.paginaDaFuori = null;
+  state.uscito = false;
+  state.riposo = false;
+  state.tornatoIl = Date.now();
+  tocco();
+  disegna();
+  return true;
+}
+
+/* Dopo un tocco o una maniglia: se nessuna delle pagine e' piu' aperta, il
+ * pannello torna. Al giro dopo, quando chi ha cambiato pagina ha finito. */
+function rimettiSeChiusa() {
+  root.setTimeout?.(() => {
+    if (state.paginaDaFuori && !paginaAperta(state.paginaDaFuori)) rimetteIlMuro();
+  }, 0);
+}
+
+function prendiLePagineASchermoPieno() {
+  for (const pagina of PAGINE_A_SCHERMO_PIENO) {
+    prendiLaManiglia(
+      pagina.apri,
+      function (loro, argomenti) {
+        metteDaParteIlMuro(pagina.nome);
+        const fatto = typeof loro === "function" ? loro.apply(this, argomenti) : undefined;
+        /* Una plancia senza quella pagina non apre niente: il pannello non
+         * resta da parte su una plancia che nessuno ha chiesto. */
+        rimettiSeChiusa();
+        return fatto;
+      },
+      () => muroInScena() || Boolean(state.paginaDaFuori),
+    );
+    prendiLaManiglia(
+      pagina.torna,
+      function (loro, argomenti) {
+        const fatto = typeof loro === "function" ? loro.apply(this, argomenti) : undefined;
+        rimetteIlMuro();
+        return fatto;
+      },
+      () => state.paginaDaFuori === pagina.nome,
+    );
+  }
+  /* Nel browser l'app bussa col messaggio: lo si sente prima della pagina
+   * (in cattura), si fa da parte il pannello e si lascia passare. */
+  root.addEventListener?.(
+    "message",
+    (evento) => {
+      const detto = evento?.data;
+      if (!detto || typeof detto !== "object" || evento.source !== root.parent) return;
+      const aprire = PAGINE_A_SCHERMO_PIENO.find((p) => p.bussaPerAprire === detto.gdahome);
+      if (aprire) {
+        if (metteDaParteIlMuro(aprire.nome)) rimettiSeChiusa();
+        return;
+      }
+      const tornare = PAGINE_A_SCHERMO_PIENO.find((p) => p.bussaPerTornare === detto.gdahome);
+      if (tornare && state.paginaDaFuori === tornare.nome) rimettiSeChiusa();
+    },
+    true,
+  );
+  /* Da dentro la pagina: «← Home» o una linguetta della plancia la chiudono. */
+  doc.addEventListener(
+    "click",
+    (evento) => {
+      if (state.paginaDaFuori && evento.target?.closest?.(".tab, .back-home-btn")) rimettiSeChiusa();
+    },
+    true,
+  );
 }
 
 function agganciaIlConfig() {
@@ -10727,6 +10860,7 @@ export function installPlanciaAMuro() {
   trattieniIlVelo();
   agganciaIlConfig();
   prendiLePorteDelConfig();
+  prendiLePagineASchermoPieno();
   const ancora = () => rileggi().catch(() => {});
   root.addEventListener?.("dashboardmodern:legacy-ready", agganciaIlConfig);
   for (const evento of [

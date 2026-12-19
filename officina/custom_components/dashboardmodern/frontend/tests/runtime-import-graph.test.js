@@ -1816,8 +1816,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 619 con `sections/riavvio-del-mini-pc-section.js`: il tasto «Riavvia»
   // nella pagina del Mini PC, che c'e' solo se nel Config si sceglie un
   // pulsante o uno script.
+  // 621 con `core/la-plancia-aggiornata.js` e
+  // `sections/la-plancia-si-aggiorna-section.js`: quando l'add-on si aggiorna,
+  // la plancia passa da sola alla versione nuova, a schermo libero.
   assert.ok(
-    relative.length <= 619,
+    relative.length <= 621,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);
