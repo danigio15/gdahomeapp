@@ -14,6 +14,32 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.22
+
+- **Notte automatica dell'antifurto.** Nel Config, Sicurezza → «Cosa fa la
+  casa», c'è «Notte automatica», spenta di serie. Si scelgono la centrale,
+  l'ora della sera, l'ora del mattino e i minuti. La sera, se l'antifurto è
+  disinserito, GdAHome mette la Notte; se c'è il Totale non fa niente. Se di
+  notte il Totale viene tolto e l'antifurto resta disinserito per i minuti
+  scelti, rimette la Notte. La mattina toglie la Notte e il Totale resta
+  com'è. Se la Notte non si inserisce (una finestra aperta) arriva un avviso
+  sul telefono. Lo fa l'add-on, anche a pagine chiuse. Il codice della
+  centrale, se serve, resta solo nell'add-on e lo scrive solo chi amministra.
+- **Tecnoalarm più svelta e senza buchi.** Se una lettura della centrale non
+  va (occupata con l'app o con la tastiera), si riprova subito; se nemmeno
+  così, i sensori tengono l'ultimo stato e si riprova dopo 2 secondi, invece
+  di diventare tutti «non disponibili». Le letture possono scendere fino a
+  ogni 2 secondi (sotto i 5 conviene tenere aperta la connessione). Nella
+  diagnostica ci sono i tempi delle letture e l'ultimo errore.
+
+- **Pannello a muro: i nomi delle aree d'allarme.** I nomi dati alle aree
+  nel Config, Sicurezza → «Le tue aree d'allarme», ora arrivano sul pannello
+  a muro, anche quello dell'area «in pagina adesso», che si perdeva. Vale
+  anche se le aree si rinominano nel Config aperto sul pannello stesso.
+  Senza un nome nel Config, il pannello toglie dal nome di Home Assistant il
+  pezzo che tutte le aree hanno uguale davanti (il nome del dispositivo):
+  si legge «M. FINESTRE» invece di «Direct Panel htt…» per tutte e tre.
+
 ## 2.0.21
 
 - **L'integrazione GdANav arriva con l'add-on.** Nel Config, scheda «Auto e

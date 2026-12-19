@@ -11,6 +11,8 @@ import test from "node:test";
 import { climaScalda } from "../src/core/device-model.js";
 import {
   areeDellIngresso,
+  nomiDelleAreeDi,
+  senzaIlNomeComune,
   comandiDellElenco,
   comandiDellaPagina,
   comandoPulito,
@@ -1352,6 +1354,82 @@ test("le aree dell'ingresso: quelle scelte, o la centrale di prima, o tutte quel
   /* Una pagina nuova con piu' aree non ne fissa una: le segue tutte. */
   assert.equal(ingressoProposto(fonte).centrale, "");
   assert.equal(nuovaPagina("ingresso", fonte).ingresso.centrale, "");
+});
+
+test("i nomi delle aree arrivano al muro: anche quella «in pagina adesso», e quelli dati sul pannello", () => {
+  /* L'area in pagina tiene la sua entita' nella mappatura: la sua riga
+   * dell'elenco puo' avere le caselle vuote, e il nome non si perde. */
+  const fonte = fonteDaiValori({
+    ...VALORI,
+    cd_centrali: JSON.stringify([
+      { id: "a1", nome: "Finestre", caselle: {} },
+      {
+        id: "a2",
+        nome: "Volumetrici",
+        caselle: { "dm.security_centrale_allarme": "alarm_control_panel.volumetrici" },
+      },
+    ]),
+    cd_centrale_scelta: "a1",
+    cd_entity_overrides: JSON.stringify({
+      "dm.security_centrale_allarme": "alarm_control_panel.finestre",
+    }),
+  });
+  assert.deepEqual(
+    fonte.aree.map((a) => [a.entita, a.nome]),
+    [
+      ["alarm_control_panel.finestre", "Finestre"],
+      ["alarm_control_panel.volumetrici", "Volumetrici"],
+    ],
+  );
+  /* I nomi scritti nella Sicurezza del pannello stesso vincono su quelli
+   * della plancia di origine; dove il pannello non ne ha, resta l'origine. */
+  const qui = {
+    aree: [
+      ...nomiDelleAreeDi([
+        {
+          id: "q1",
+          nome: "Perimetro",
+          caselle: { "dm.security_centrale_allarme": "alarm_control_panel.finestre" },
+        },
+        {
+          id: "q2",
+          nome: "",
+          caselle: { "dm.security_centrale_allarme": "alarm_control_panel.volumetrici" },
+        },
+      ]),
+    ].map(([entita, nome]) => ({ entita, nome })),
+  };
+  assert.deepEqual(
+    areeDellIngresso(paginaPulita({ modello: "ingresso" }), fonte, qui).map((a) => a.nome),
+    ["Perimetro", "Volumetrici"],
+  );
+  /* Senza nomi da nessuna parte resta vuoto: il muro scrive quello di
+   * Home Assistant. */
+  assert.deepEqual(
+    areeDellIngresso(
+      paginaPulita({ modello: "ingresso", ingresso: { aree: ["alarm_control_panel.altra"] } }),
+      fonte,
+      qui,
+    ).map((a) => a.nome),
+    [""],
+  );
+});
+
+test("i nomi di Home Assistant delle aree senza il nome del dispositivo davanti", () => {
+  assert.deepEqual(
+    senzaIlNomeComune([
+      "Direct Panel https://192.0.2.10:443/api/v2 M. FINESTRE",
+      "Direct Panel https://192.0.2.10:443/api/v2 M. VOLUMETRICI",
+      "Direct Panel https://192.0.2.10:443/api/v2 Rilev. umani",
+    ]),
+    ["M. FINESTRE", "M. VOLUMETRICI", "Rilev. umani"],
+  );
+  /* A ognuno resta almeno una parola; da solo il nome resta intero. */
+  assert.deepEqual(senzaIlNomeComune(["Antifurto casa", "Antifurto"]), [
+    "Antifurto casa",
+    "Antifurto",
+  ]);
+  assert.deepEqual(senzaIlNomeComune(["Antifurto casa"]), ["Antifurto casa"]);
 });
 
 test("le porte e le finestre fra le letture si contano insieme: «Finestre aperte: 2»", () => {

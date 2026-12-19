@@ -10,10 +10,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  centraleSaLaNotte,
   centraliDaGuardare,
   chiamateDelModo,
+  dentroLaFascia,
+  eAppenaPassata,
   impostazioniPulite,
+  laCentraleVuoleIlCodice,
   laRegolaFaQualcosa,
+  minutiDelGiorno,
+  minutiDellOra,
   modoDelCambio,
 } from "../plancia/src/core/i-modi-della-casa.js";
 import { ModiDellaCasa } from "../src/i-modi-della-casa.js";
@@ -398,4 +404,366 @@ test("l'arrivo dalle commissioni: solo chi e' entrato, e lo stato dice l'arrivo"
   const con = await commissioni.rispondi({ ...detto, id: 3 }, { chiChiede: "u1" });
   assert.equal(con.success, true);
   assert.equal(con.result.fatto, true);
+});
+
+/* La Notte automatica: «la sera la Notte se e' disinserito, il Totale non si
+ * tocca, la mattina si disinserisce; e se di notte il Totale si toglie, dopo
+ * qualche minuto torna la Notte». */
+const CENTRALE = "alarm_control_panel.centrale_di_prova";
+const NOTTE_AUTO = {
+  notteAutomatica: {
+    attiva: true,
+    centrale: CENTRALE,
+    sera: "23:30",
+    mattina: "07:00",
+    minuti: 10,
+  },
+};
+
+function notteFinta(regole = NOTTE_AUTO, { codice = false, cartella = null } = {}) {
+  const stati = new Map([
+    [
+      CENTRALE,
+      {
+        state: "disarmed",
+        attributes: {
+          friendly_name: "Centrale di prova",
+          supported_features: 1 | 2 | 4,
+          ...(codice ? { code_format: "number", code_arm_required: true } : {}),
+        },
+      },
+    ],
+  ]);
+  const chiamate = [];
+  const avvisi = [];
+  let ora = Date.UTC(2026, 9, 15, 23, 29, 50);
+  const modi = new ModiDellaCasa({
+    casa: { chiedi: async (m) => chiamate.push(m) },
+    configurazione: {
+      leggi: () => ({ snapshot: { values: { cd_modi_della_casa: JSON.stringify(regole) } } }),
+    },
+    tutti: () => stati,
+    notifiche: { consegna: async (evento) => avvisi.push(evento) },
+    fuso: "UTC",
+    cartella,
+    adesso: () => ora,
+  });
+  const metti = (stato) => stati.set(CENTRALE, { ...stati.get(CENTRALE), state: stato });
+  const alle = (h, m, s = 0) => (ora = Date.UTC(2026, 9, h < 12 ? 16 : 15, h, m, s));
+  const servizi = () =>
+    chiamate.filter((c) => c.type === "call_service").map((c) => `${c.domain}.${c.service}`);
+  return { modi, stati, chiamate, avvisi, metti, alle, servizi, avanti: (ms) => (ora += ms) };
+}
+
+test("le regole della Notte automatica: spenta di serie, orari e minuti sensati", () => {
+  assert.deepEqual(impostazioniPulite(null).notteAutomatica, {
+    attiva: false,
+    centrale: "",
+    sera: "23:30",
+    mattina: "07:00",
+    minuti: 10,
+  });
+  assert.deepEqual(
+    impostazioniPulite({
+      notteAutomatica: {
+        attiva: "si",
+        centrale: "light.no",
+        sera: "25:00",
+        mattina: "6:45",
+        minuti: 7,
+      },
+    }).notteAutomatica,
+    { attiva: false, centrale: "", sera: "23:30", mattina: "06:45", minuti: 10 },
+  );
+  assert.equal(impostazioniPulite(NOTTE_AUTO).notteAutomatica.minuti, 10);
+  assert.equal(impostazioniPulite({ notteAutomatica: { minuti: 45 } }).notteAutomatica.minuti, 45);
+});
+
+test("la fascia e le ore che passano, anche a cavallo della mezzanotte", () => {
+  assert.equal(minutiDellOra("23:30"), 1410);
+  assert.equal(minutiDellOra("7:00"), null);
+  assert.equal(dentroLaFascia(1420, "23:30", "07:00"), true);
+  assert.equal(dentroLaFascia(60, "23:30", "07:00"), true);
+  assert.equal(dentroLaFascia(420, "23:30", "07:00"), false, "alle 07:00 la fascia e' finita");
+  assert.equal(dentroLaFascia(720, "23:30", "07:00"), false);
+  assert.equal(dentroLaFascia(30, "00:15", "06:00"), true);
+  assert.equal(dentroLaFascia(30, "06:00", "06:00"), false);
+  assert.equal(eAppenaPassata(1409, 1410, "23:30"), true);
+  assert.equal(eAppenaPassata(1410, 1410, "23:30"), false);
+  assert.equal(eAppenaPassata(1439, 0, "00:00"), true);
+  assert.equal(eAppenaPassata(1438, 1, "23:59"), true);
+  assert.equal(eAppenaPassata(1000, 1410, "23:30"), false, "un salto lungo non conta");
+  assert.equal(minutiDelGiorno(Date.UTC(2026, 9, 15, 21, 30), "Europe/Rome"), 23 * 60 + 30);
+  assert.equal(minutiDelGiorno(Date.UTC(2026, 9, 15, 21, 30), "UTC"), 21 * 60 + 30);
+  assert.equal(centraleSaLaNotte({ attributes: { supported_features: 7 } }), true);
+  assert.equal(centraleSaLaNotte({ attributes: { supported_features: 3 } }), false);
+  assert.equal(laCentraleVuoleIlCodice({ attributes: {} }, "alarm_arm_night"), false);
+  assert.equal(
+    laCentraleVuoleIlCodice(
+      { attributes: { code_format: "number", code_arm_required: false } },
+      "alarm_arm_night",
+    ),
+    false,
+  );
+  assert.equal(
+    laCentraleVuoleIlCodice(
+      { attributes: { code_format: "number", code_arm_required: false } },
+      "alarm_disarm",
+    ),
+    true,
+  );
+});
+
+test("la sera: disinserita va in Notte, e un minuto dopo si guarda", async () => {
+  const { modi, metti, avvisi, servizi, chiamate, avanti } = notteFinta();
+  await modi.battito();
+  assert.deepEqual(servizi(), []);
+  avanti(12_000);
+  await modi.battito();
+  assert.deepEqual(servizi(), ["alarm_control_panel.alarm_arm_night"]);
+  assert.deepEqual(chiamate.at(-1).service_data, { entity_id: CENTRALE });
+  /* La centrale ci arriva: nessun avviso. */
+  metti("armed_night");
+  avanti(61_000);
+  await modi.battito();
+  assert.equal(avvisi.length, 0);
+  assert.equal(modi.stato().notteAutomatica.ultimo.cosa, "notte");
+  /* La sera dopo nessuno la rifa': e' gia' passata. */
+  avanti(60_000);
+  await modi.battito();
+  assert.deepEqual(servizi(), ["alarm_control_panel.alarm_arm_night"]);
+});
+
+test("la sera col Totale inserito non si tocca niente", async () => {
+  const { modi, metti, servizi, avanti } = notteFinta();
+  metti("armed_away");
+  await modi.battito();
+  avanti(12_000);
+  await modi.battito();
+  assert.deepEqual(servizi(), []);
+});
+
+test("la Notte che non si inserisce (una finestra aperta): i telefoni lo sanno", async () => {
+  const { modi, metti, avvisi, avanti } = notteFinta();
+  await modi.battito();
+  avanti(12_000);
+  await modi.battito();
+  /* Il tempo d'uscita: dopo un minuto ancora «arming», si aspetta. */
+  metti("arming");
+  avanti(61_000);
+  await modi.battito();
+  assert.equal(avvisi.length, 0);
+  metti("disarmed");
+  avanti(4_000);
+  await modi.battito();
+  assert.equal(avvisi.length, 1);
+  assert.equal(avvisi[0].tipo, "antifurto");
+  assert.equal(avvisi[0].entita, CENTRALE);
+  assert.match(avvisi[0].parole.it.titolo, /non si è inserita/);
+  assert.match(avvisi[0].parole.it.testo, /Centrale di prova/);
+  assert.equal(modi.stato().notteAutomatica.ultimo.cosa, "non-inserita");
+});
+
+test("il Totale tolto di notte: dopo i minuti scelti torna la Notte", async () => {
+  const { modi, metti, servizi, alle } = notteFinta();
+  alle(1, 0);
+  metti("armed_away");
+  await modi.battito();
+  alle(1, 0, 4);
+  metti("disarming");
+  await modi.battito();
+  alle(1, 0, 8);
+  metti("disarmed");
+  await modi.battito();
+  alle(1, 9, 50);
+  await modi.battito();
+  assert.deepEqual(servizi(), [], "a nove minuti ancora no");
+  alle(1, 10, 10);
+  await modi.battito();
+  assert.deepEqual(servizi(), ["alarm_control_panel.alarm_arm_night"]);
+});
+
+test("il Totale tolto e rimesso, o tolto di giorno: niente Notte", async () => {
+  const rimesso = notteFinta();
+  rimesso.alle(2, 0);
+  rimesso.metti("armed_away");
+  await rimesso.modi.battito();
+  rimesso.alle(2, 0, 4);
+  rimesso.metti("disarmed");
+  await rimesso.modi.battito();
+  rimesso.alle(2, 3);
+  rimesso.metti("armed_away");
+  await rimesso.modi.battito();
+  rimesso.alle(2, 3, 4);
+  rimesso.metti("disarmed");
+  await rimesso.modi.battito();
+  rimesso.alle(2, 12);
+  await rimesso.modi.battito();
+  assert.deepEqual(rimesso.servizi(), [], "si conta dall'ultima volta che e' stato tolto");
+  rimesso.alle(2, 13, 8);
+  await rimesso.modi.battito();
+  assert.deepEqual(rimesso.servizi(), ["alarm_control_panel.alarm_arm_night"]);
+
+  const giorno = notteFinta();
+  giorno.alle(15, 0);
+  giorno.metti("armed_away");
+  await giorno.modi.battito();
+  giorno.alle(15, 0, 4);
+  giorno.metti("disarmed");
+  await giorno.modi.battito();
+  giorno.alle(15, 30);
+  await giorno.modi.battito();
+  assert.deepEqual(giorno.servizi(), []);
+});
+
+test("la mattina: la Notte si toglie, il Totale no", async () => {
+  const notte = notteFinta();
+  notte.alle(6, 59, 50);
+  notte.metti("armed_night");
+  await notte.modi.battito();
+  notte.alle(7, 0, 2);
+  await notte.modi.battito();
+  assert.deepEqual(notte.servizi(), ["alarm_control_panel.alarm_disarm"]);
+  assert.equal(notte.modi.stato().notteAutomatica.ultimo.cosa, "mattina");
+
+  const totale = notteFinta();
+  totale.alle(6, 59, 50);
+  totale.metti("armed_away");
+  await totale.modi.battito();
+  totale.alle(7, 0, 2);
+  await totale.modi.battito();
+  assert.deepEqual(totale.servizi(), []);
+});
+
+test("la Notte rimessa poco prima della mattina: tolta la mattina, nessun falso avviso", async () => {
+  const { modi, metti, servizi, avvisi, alle } = notteFinta();
+  alle(6, 49);
+  metti("armed_away");
+  await modi.battito();
+  alle(6, 49, 4);
+  metti("disarmed");
+  await modi.battito();
+  alle(6, 59, 10);
+  await modi.battito();
+  assert.deepEqual(servizi(), ["alarm_control_panel.alarm_arm_night"]);
+  metti("armed_night");
+  alle(7, 0, 2);
+  await modi.battito();
+  assert.deepEqual(servizi(), [
+    "alarm_control_panel.alarm_arm_night",
+    "alarm_control_panel.alarm_disarm",
+  ]);
+  metti("disarmed");
+  alle(7, 0, 30);
+  await modi.battito();
+  assert.equal(avvisi.length, 0, "disinserita apposta, non «non si e' inserita»");
+});
+
+test("codice solo per disinserire e non salvato: la Notte non si mette", async () => {
+  const { modi, stati, servizi, avvisi, avanti } = notteFinta();
+  const centrale = stati.get(CENTRALE);
+  stati.set(CENTRALE, {
+    ...centrale,
+    attributes: { ...centrale.attributes, code_format: "number", code_arm_required: false },
+  });
+  await modi.battito();
+  avanti(12_000);
+  await modi.battito();
+  assert.deepEqual(servizi(), [], "la mattina non si potrebbe togliere");
+  assert.equal(avvisi.length, 1);
+  assert.equal(modi.stato().notteAutomatica.ultimo.cosa, "senza-codice");
+});
+
+test("spenta, o al primo sguardo dopo l'avvio, non fa niente", async () => {
+  const spenta = notteFinta({ notteAutomatica: { ...NOTTE_AUTO.notteAutomatica, attiva: false } });
+  await spenta.modi.battito();
+  spenta.avanti(12_000);
+  await spenta.modi.battito();
+  assert.deepEqual(spenta.servizi(), []);
+  assert.equal(spenta.chiamate.length, 0, "spenta non chiede nemmeno il fuso");
+
+  /* L'add-on che riparte alle 23:30 in punto non mette la Notte. */
+  const avvio = notteFinta();
+  avvio.alle(23, 30, 2);
+  await avvio.modi.battito();
+  assert.deepEqual(avvio.servizi(), []);
+  /* Ne' una centrale che non sa la Notte. */
+  const senza = notteFinta();
+  senza.stati.set(CENTRALE, { state: "disarmed", attributes: { supported_features: 3 } });
+  await senza.modi.battito();
+  senza.avanti(12_000);
+  await senza.modi.battito();
+  assert.deepEqual(senza.servizi(), []);
+});
+
+test("il codice: senza non parte e lo dice, con il codice salvato da chi amministra si'", async () => {
+  const { mkdtempSync, readFileSync, rmSync, statSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const cartella = mkdtempSync(join(tmpdir(), "notte-automatica-"));
+  try {
+    const senza = notteFinta(NOTTE_AUTO, { codice: true, cartella });
+    await senza.modi.battito();
+    senza.avanti(12_000);
+    await senza.modi.battito();
+    assert.deepEqual(senza.servizi(), [], "senza codice non si chiama la centrale");
+    assert.equal(senza.avvisi.length, 1);
+    assert.match(senza.avvisi[0].parole.it.titolo, /ferma/);
+    assert.equal(senza.modi.stato().notteAutomatica.codiceSalvato, false);
+
+    /* Solo chi amministra, e passando dalle commissioni. */
+    const commissioni = new Commissioni({
+      casa: {},
+      registro: { info() {}, attenzione() {}, errore() {} },
+    });
+    commissioni.modiDellaCasa = senza.modi;
+    const detto = {
+      id: 1,
+      type: "ponte/modi-della-casa/codice",
+      centrale: CENTRALE,
+      codice: "246810",
+    };
+    assert.ok(commissioni.riconosce(detto));
+    assert.equal((await commissioni.rispondi(detto, { chiChiede: "u1" })).success, false);
+    assert.equal(
+      senza.modi.rispondi(detto, { utente: "u1" }).error.code,
+      "unauthorized",
+      "anche chiesto direttamente",
+    );
+    const fatto = await commissioni.rispondi(detto, { chiChiede: "u1", puoAmministrare: true });
+    assert.equal(fatto.success, true);
+    assert.deepEqual(fatto.result, { centrale: CENTRALE, codiceSalvato: true });
+    /* Lo stato dice che c'e', mai qual e'. */
+    const stato = await commissioni.rispondi(
+      { id: 2, type: "ponte/modi-della-casa/stato" },
+      { chiChiede: "u1" },
+    );
+    assert.equal(stato.result.notteAutomatica.codiceSalvato, true);
+    assert.doesNotMatch(JSON.stringify(stato.result), /246810/);
+    /* Nel file del ponte, leggibile solo dal processo. */
+    const file = join(cartella, "notte-automatica.json");
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).codici[CENTRALE], "246810");
+    assert.equal(statSync(file).mode & 0o777, 0o600);
+
+    /* Un ponte che riparte lo ritrova, e la sera dopo la Notte parte col codice. */
+    const dopo = notteFinta(NOTTE_AUTO, { codice: true, cartella });
+    await dopo.modi.battito();
+    dopo.avanti(12_000);
+    await dopo.modi.battito();
+    assert.deepEqual(dopo.servizi(), ["alarm_control_panel.alarm_arm_night"]);
+    assert.deepEqual(dopo.chiamate.at(-1).service_data, { entity_id: CENTRALE, code: "246810" });
+
+    /* Vuoto lo toglie; un codice con spazi no. */
+    assert.equal(
+      senza.modi.rispondi({ ...detto, codice: "1 2" }, { utente: "u1", puoAmministrare: true })
+        .success,
+      false,
+    );
+    assert.deepEqual(
+      senza.modi.rispondi({ ...detto, codice: "" }, { utente: "u1", puoAmministrare: true }).result,
+      { centrale: CENTRALE, codiceSalvato: false },
+    );
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
 });

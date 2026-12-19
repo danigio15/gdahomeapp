@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.components.alarm_control_panel import AlarmControlPanelEntityFeature, AlarmControlPanelState
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, CONF_HOST, CONF_PORT, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
@@ -540,9 +542,72 @@ async def test_rileggi_la_centrale(hass: HomeAssistant, centrale: CentraleFinta,
     assert sesta.original_device_class == "window"
 
 
+async def test_una_connessione_chiusa_si_riprova_subito(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    await _avvia(hass, voce)
+    coordinatore = voce.runtime_data
+    prima = centrale.stato.connessioni
+    centrale.stato.aperte = {1}
+    centrale.stato.chiudi_le_prossime = 1
+    await _rileggi(hass, voce)
+    assert centrale.stato.connessioni == prima + 2
+    assert hass.states.get("binary_sensor.tecnoalarm_tp42_finestra_cucina").state == STATE_ON
+    assert coordinatore.letture_fallite_di_fila == 0
+    assert coordinatore.update_interval == timedelta(seconds=10)
+
+
+async def test_un_giro_perso_tiene_gli_ultimi_stati(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    await _avvia(hass, voce)
+    coordinatore = voce.runtime_data
+    centrale.stato.aperte = {1}
+    centrale.stato.chiudi_le_prossime = 2
+    await _rileggi(hass, voce)
+    # Niente «non disponibile» per un giro perso: si tengono gli ultimi stati
+    # e si riprova fra due secondi.
+    assert hass.states.get("binary_sensor.tecnoalarm_tp42_finestra_cucina").state == STATE_OFF
+    assert hass.states.get("binary_sensor.tecnoalarm_tp42_collegamento").state == STATE_ON
+    assert coordinatore.letture_fallite_di_fila == 1
+    assert coordinatore.ultimo_errore
+    assert coordinatore.update_interval == timedelta(seconds=2)
+    await _rileggi(hass, voce)
+    assert hass.states.get("binary_sensor.tecnoalarm_tp42_finestra_cucina").state == STATE_ON
+    assert coordinatore.letture_fallite_di_fila == 0
+    assert coordinatore.update_interval == timedelta(seconds=10)
+
+
+async def test_in_uscita_si_tollera_di_meno(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    await _avvia(hass, voce)
+    coordinatore = voce.runtime_data
+    centrale.stato.programmi[0] = p.USCITA
+    await _rileggi(hass, voce)
+    assert coordinatore.update_interval == timedelta(seconds=3)
+    await centrale.ferma()
+    await _rileggi(hass, voce)
+    assert hass.states.get(CENTRALE).state != STATE_UNAVAILABLE
+    # Mentre si esce si legge ogni 3 secondi: tre secondi e venti, non dieci.
+    coordinatore.ultima_lettura_riuscita -= 24
+    await _rileggi(hass, voce)
+    assert hass.states.get(CENTRALE).state == STATE_UNAVAILABLE
+
+
+async def test_diagnostica_senza_indirizzo_negli_errori(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    await _avvia(hass, voce)
+    await centrale.ferma()
+    await _rileggi(hass, voce)
+    diagnostica = await async_get_config_entry_diagnostics(hass, voce)
+    errore = diagnostica["letture"]["ultimo_errore"]
+    assert errore
+    assert "127.0.0.1" not in errore
+    assert diagnostica["letture"]["fallite_di_fila"] == 1
+
+
 async def test_centrale_che_sparisce(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
     await _avvia(hass, voce)
     await centrale.ferma()
+    await _rileggi(hass, voce)
+    # Un giro solo non basta: la centrale può essere occupata un attimo.
+    assert hass.states.get(CENTRALE).state != STATE_UNAVAILABLE
+    # Quando tace da più di un intervallo e venti secondi, si arrende.
+    voce.runtime_data.ultima_lettura_riuscita -= 31
     await _rileggi(hass, voce)
     assert hass.states.get(CENTRALE).state == STATE_UNAVAILABLE
     assert hass.states.get("binary_sensor.tecnoalarm_tp42_porta_ingresso").state == STATE_UNAVAILABLE
@@ -574,6 +639,12 @@ async def test_diagnostica_senza_segreti(hass: HomeAssistant, centrale: Centrale
     await _avvia(hass, voce)
     diagnostica = await async_get_config_entry_diagnostics(hass, voce)
     assert diagnostica["ultimo_rifiuto"] is None
+    letture = diagnostica["letture"]
+    assert letture["riuscite"] >= 1
+    assert letture["fallite"] == 0
+    assert letture["durata_ultima_lettura_s"] is not None
+    assert letture["intervallo_attuale_s"] == 10
+    assert letture["connessione_tenuta_aperta"] is False
     testo = str(diagnostica)
     assert PASSPHRASE not in testo
     assert CODICE_MASTER not in testo

@@ -130,6 +130,7 @@ const BLOCCHI = [
   "dm-antifurto-scattato",
   "dm-testi-sicurezza",
   "dm-modi-casa",
+  "dm-notte-auto",
 ];
 
 const leggi = (page) =>

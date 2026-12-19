@@ -57,6 +57,9 @@ class StatoFinto:
     # La precedenza negata sempre, e se senza precedenza i comandi si rifiutano.
     nega_precedenza: bool = False
     vuole_precedenza: bool = False
+    # Quante delle prossime connessioni chiudere subito, come una centrale
+    # occupata con l'app o con la tastiera.
+    chiudi_le_prossime: int = 0
 
 
 class CentraleFinta:
@@ -79,6 +82,10 @@ class CentraleFinta:
 
     async def _cliente(self, lettore: asyncio.StreamReader, scrittore: asyncio.StreamWriter) -> None:
         self.stato.connessioni += 1
+        if self.stato.chiudi_le_prossime > 0:
+            self.stato.chiudi_le_prossime -= 1
+            scrittore.close()
+            return
         try:
             iv = await lettore.readexactly(16)
             cifrario = Cipher(algorithms.AES(self.chiave), CFB(iv))

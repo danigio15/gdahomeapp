@@ -585,11 +585,21 @@ function ingressoPulito(input = {}) {
  * Quelle scelte nella pagina, nel loro ordine; senza scelta, la centrale
  * scritta come si faceva prima (una sola, come prima); senza nemmeno quella,
  * tutte le aree della plancia di origine. Il nome e' quello che l'area ha
- * nella sezione Sicurezza, vuoto se non ne ha uno.
+ * nella sezione Sicurezza del pannello stesso (`qui`) o, se li' non ne ha,
+ * in quella della plancia di origine; vuoto se non ne ha uno.
  */
-export function areeDellIngresso(pagina, fonte = {}) {
+export function areeDellIngresso(pagina, fonte = {}, qui = {}) {
   const ing = pagina?.ingresso || {};
-  const nomi = new Map(elenco(fonte.aree).map((a) => [a.entita, testo(a.nome, 40)]));
+  /* Prima il nome che le ha dato la Sicurezza del pannello stesso: chi
+   * rinomina le aree dal Config aperto sul tablet le scrive li', non nella
+   * plancia di origine, e vuole leggerle sul muro. Poi quello della plancia
+   * di origine. */
+  const nomi = new Map();
+  for (const a of [...elenco(qui.aree), ...elenco(fonte.aree)]) {
+    const id = entita(a?.entita);
+    const nome = testo(a?.nome, 40);
+    if (id && nome && !nomi.has(id)) nomi.set(id, nome);
+  }
   const scelte = elenco(ing.aree).map(entita).filter(Boolean);
   const vecchia = entita(ing.centrale);
   const ids = scelte.length
@@ -2103,6 +2113,7 @@ export function fonteDaiValori(valori = {}) {
     azioni: json(valori.cd_quick_actions, []),
     persone: json(valori.cd_people, []),
     centrali: json(valori.cd_centrali, []),
+    centraleScelta: testo(valori.cd_centrale_scelta),
     overrides: json(valori.cd_entity_overrides, {}),
     avvisi: json(valori.cd_avvisi_custom, []),
     climaUnita: json(valori.cd_clima_units, []),
@@ -2152,6 +2163,58 @@ export function zoneDelClima(tipo) {
   return ["freddo"];
 }
 
+/**
+ * I nomi senza il pezzo che tutti hanno in comune davanti.
+ *
+ * Home Assistant chiama le aree col nome del dispositivo davanti: «Direct
+ * Panel https://… M. FINESTRE», «Direct Panel https://… M. VOLUMETRICI».
+ * Sul muro il nome si taglia, e tre aree si leggevano tutte uguali. Si toglie
+ * a parole intere, e solo se a tutti ne resta almeno una (come
+ * `prefissoComune` della pagina Sicurezza).
+ */
+export function senzaIlNomeComune(nomi = []) {
+  const parole = elenco(nomi).map((nome) =>
+    String(nome ?? "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean),
+  );
+  if (parole.length < 2) return parole.map((p) => p.join(" "));
+  let quante = 0;
+  for (;;) {
+    const parola = parole[0][quante];
+    if (!parola) break;
+    if (!parole.every((p) => p[quante] === parola && p.length > quante + 1)) break;
+    quante += 1;
+  }
+  return parole.map((p) => p.slice(quante).join(" "));
+}
+
+/**
+ * Il nome di ogni area d'allarme della sezione Sicurezza, per entita'.
+ *
+ * Ogni riga dell'elenco col nome della sua entita'. L'area «in pagina
+ * adesso» (`centraliAllarme`, come la legge la pagina Sicurezza) puo' avere
+ * la riga senza entita', perche' la sua sta nella mappatura: allora il suo
+ * nome va a quella. Letta solo dalla riga, il nome si perdeva e il muro
+ * scriveva quello di Home Assistant.
+ */
+export function nomiDelleAreeDi(centrali, overrides = {}, scelta = "") {
+  const nomi = new Map();
+  const righe = elenco(centrali);
+  const metti = (id, voce) => {
+    const nome = testo(voce?.nome || voce?.name, 40);
+    if (id && nome && !nomi.has(id)) nomi.set(id, nome);
+  };
+  for (const c of righe) metti(entita(entitaDellaCentrale(c)), c);
+  const mappature = overrides && typeof overrides === "object" ? overrides : {};
+  const lista = centraliAllarme(righe, mappature, testo(scelta));
+  const accesa = lista.findIndex((c) => c?.corrente);
+  if (accesa >= 0 && !entita(entitaDellaCentrale(righe[accesa])))
+    metti(entita(entitaDellaCentrale(lista[accesa])), lista[accesa]);
+  return nomi;
+}
+
 /** La stessa fonte, quando le sezioni sono gia' in mano (la plancia stessa). */
 export function fonteDalleSezioni(sezioni = {}, altro = {}) {
   const dispositivi = (nome) =>
@@ -2164,14 +2227,11 @@ export function fonteDalleSezioni(sezioni = {}, altro = {}) {
   if (centraleSola && !centrali.includes(centraleSola)) centrali.unshift(centraleSola);
   /* Il nome di ogni area, come l'ha scritto chi ha configurato l'antifurto:
    * con piu' aree il riposo dice quali sono inserite. */
-  const nomiDelleAree = new Map(
-    elenco(altro.centrali)
-      .map((c) => [
-        entita(c?.caselle?.["dm.security_centrale_allarme"]),
-        testo(c?.nome || c?.name, 40),
-      ])
-      .filter(([id]) => id),
-  );
+  /* L'area «in pagina adesso» tiene la sua entita' nella mappatura e non
+   * sempre nella riga dell'elenco (`centraliAllarme`, come la legge la
+   * pagina Sicurezza): letta solo dalla riga, il suo nome si perdeva e il
+   * muro scriveva quello di Home Assistant. */
+  const nomiDelleAree = nomiDelleAreeDi(altro.centrali, overrides, altro.centraleScelta);
   const misura = (chiave) => {
     const id = entita(overrides[`dm.energy_${chiave}`]);
     return isDerivedEntity(id) ? "" : id;

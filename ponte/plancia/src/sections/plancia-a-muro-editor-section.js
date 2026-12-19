@@ -46,6 +46,7 @@ import {
   PASSAGGI_DI_ESEMPIO,
   SECONDI_PER_ABBASSARE,
   giornataDellaLuce,
+  nomiDelleAreeDi,
 } from "../core/plancia-a-muro.js";
 import { CHIAVI_OGGETTI, oggettoWidget } from "../core/oggetti-widget.js";
 import { eUnTermostatoACoppia } from "../core/i-due-obiettivi-del-clima.js";
@@ -1300,8 +1301,18 @@ function paginaMarkup(p, i, tutte) {
     const azioni = (f.azioni || []).filter(eUnaScena).map((a) => [a.name, a.name]);
     /* Le aree della sezione Sicurezza, col loro nome, per dire cosa vuol
      * dire «vuoto». */
+    /* Col nome che vedra' il muro: prima quello dato qui, poi l'origine. */
+    const nomiQui = nomiDelleAreeDi(
+      readJson("cd_centrali", []),
+      readJson("cd_entity_overrides", {}),
+      clean(root.localStorage?.getItem?.("cd_centrale_scelta")),
+    );
     const sue = (f.aree || []).map(
-      (a, k) => clean(a.nome) || nomeDi(a.entita) || `${t("Area", "Area")} ${k + 1}`,
+      (a, k) =>
+        nomiQui.get(a.entita) ||
+        clean(a.nome) ||
+        nomeDi(a.entita) ||
+        `${t("Area", "Area")} ${k + 1}`,
     );
     const scelte = valoriDellElenco(p, "aree");
     dentro = `<div class="mu-ed-sotto-titolo">${esc(t("Antifurto", "Alarm"))}</div>
