@@ -9090,4 +9090,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "В разделе «Безопасность» панели нет зон: добавьте их там, и они появятся здесь.",
   "Not in the Security section": "Нет в разделе «Безопасность»",
   "The wall fits {n}: the first {n} are shown.": "На стене помещается {n}: показаны первые {n}.",
+  "Reading the areas from the source dashboard…": "Читаю зоны из исходной панели…",
 });

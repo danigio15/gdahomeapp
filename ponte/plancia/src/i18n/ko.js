@@ -9036,4 +9036,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "대시보드 보안 섹션에 구역이 없습니다: 거기에 추가하면 여기에 나타납니다.",
   "Not in the Security section": "보안 섹션에 없음",
   "The wall fits {n}: the first {n} are shown.": "벽에는 {n}개까지: 처음 {n}개가 표시됩니다.",
+  "Reading the areas from the source dashboard…": "원본 대시보드에서 구역을 읽는 중…",
 });

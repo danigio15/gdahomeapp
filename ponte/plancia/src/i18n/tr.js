@@ -9070,4 +9070,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "Panonun Güvenlik bölümünde bölge yok: oraya ekleyin, burada görünürler.",
   "Not in the Security section": "Güvenlik bölümünde değil",
   "The wall fits {n}: the first {n} are shown.": "Duvara {n} tane sığar: ilk {n} tanesi gösterilir.",
+  "Reading the areas from the source dashboard…": "Kaynak panodan alanlar okunuyor…",
 });

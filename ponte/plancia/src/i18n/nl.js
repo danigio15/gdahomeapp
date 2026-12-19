@@ -9104,4 +9104,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "Geen zones in de sectie Beveiliging van het dashboard: voeg ze daar toe en ze verschijnen hier.",
   "Not in the Security section": "Niet in de sectie Beveiliging",
   "The wall fits {n}: the first {n} are shown.": "Op de muur passen er {n}: de eerste {n} worden getoond.",
+  "Reading the areas from the source dashboard…": "De gebieden uit het brondashboard worden gelezen…",
 });

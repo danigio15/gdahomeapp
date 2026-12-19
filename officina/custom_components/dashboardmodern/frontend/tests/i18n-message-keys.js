@@ -5398,6 +5398,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Reading consumption from Home Assistant…",
   "Reading Home Assistant history…",
   "Reading Home Assistant integrations…",
+  "Reading the areas from the source dashboard…",
   "Reading the device's entities…",
   "Reading the DWG drawing…",
   "Reading the history from the Recorder…",

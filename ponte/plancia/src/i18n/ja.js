@@ -9067,4 +9067,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "ダッシュボードのセキュリティにエリアがありません：そこで追加するとここに表示されます。",
   "Not in the Security section": "セキュリティにありません",
   "The wall fits {n}: the first {n} are shown.": "壁には{n}件まで：最初の{n}件を表示します。",
+  "Reading the areas from the source dashboard…": "元のダッシュボードからエリアを読み込んでいます…",
 });

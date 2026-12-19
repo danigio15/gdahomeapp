@@ -108,6 +108,7 @@ const state = (root[KEY] ||= {
   premium: null,
   plance: null,
   chiedendo: false,
+  richiedi: false,
   /* Quale pagina e' aperta nel config: una alla volta, le altre stanno
    * chiuse in una riga. */
   aperta: 0,
@@ -135,10 +136,17 @@ const disegno = (chiave, misura, dove) =>
   );
 
 /* Quello che serve alla scheda e si chiede al ponte: la licenza, la fonte, le
- * plance della casa. Si chiede una volta per apertura. */
+ * plance della casa. Si chiede una volta per apertura, e di nuovo quando
+ * cambia «Prende le cose da». Una scelta fatta mentre la domanda di prima e'
+ * ancora in viaggio non si perde: si richiede appena quella torna, invece di
+ * tenere la plancia di origine di prima. */
 async function chiediAlPonte() {
-  if (state.chiedendo) return;
+  if (state.chiedendo) {
+    state.richiedi = true;
+    return;
+  }
   state.chiedendo = true;
+  state.richiedi = false;
   try {
     state.premium = await premiumDellaCasa({ forza: true });
     state.fonte = await fonteDelMuro(bozza(), { forza: true });
@@ -150,7 +158,10 @@ async function chiediAlPonte() {
     }
   } finally {
     state.chiedendo = false;
-    ridisegna();
+    if (state.richiedi) {
+      state.richiedi = false;
+      chiediAlPonte();
+    } else ridisegna();
   }
 }
 
@@ -1400,7 +1411,12 @@ function paginaMarkup(p, i, tutte) {
             "Le aree della sezione Sicurezza: quelle spuntate si vedono sul muro, ognuna col suo stato e i suoi tasti. Un'area nuova aggiunta in Sicurezza arriva da sola.",
             "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.",
           )
-        : t(
+        : state.fonte === null
+          ? t(
+              "Leggo le aree dalla plancia di origine…",
+              "Reading the areas from the source dashboard…",
+            )
+          : t(
             "Nessuna area nella sezione Sicurezza della plancia: aggiungile lì e compaiono qui.",
             "No areas in the dashboard's Security section: add them there and they show up here.",
           ),

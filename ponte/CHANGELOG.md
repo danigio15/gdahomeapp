@@ -16,6 +16,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.25
 
+- **Pannello a muro: le aree della plancia di origine anche quando è grande.**
+  Con «Prende le cose da» sulla plancia principale, nel Config del muro e
+  sul muro comparivano le aree della plancia del muro stessa. Il muro leggeva
+  la principale scaricandone tutta la configurazione, foto comprese, e su una
+  casa vera non arrivava in tempo. Adesso il ponte gli manda solo quello che
+  il muro mostra, anche per una plancia appena scelta e non ancora salvata.
 - **Antifurto Tecnoalarm: una notifica sola quando si inserisce.** Inserendo
   «Notte», a mano o con la Notte automatica, arrivavano due notifiche: «Inserito
   totale» e poi «Inserito notte». Erano due entità della stessa centrale: la

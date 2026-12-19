@@ -236,3 +236,62 @@ test("un tasto che non c'e', o un pannello che non si vede, non consumano tentat
     rmSync(casa.cartella, { recursive: true, force: true });
   }
 });
+
+/* «Selezionando la plancia principale con tutti i dati dentro si concatena
+ * qualcosa.» Il Config del muro, scelta un'altra origine, la leggeva
+ * scaricandone tutta la configurazione — megabyte, con le foto — e in otto
+ * secondi non arrivava. Adesso chiede `origine` a questa porta, anche prima di
+ * salvarla, e riceve solo quello che il muro mostra. Ma un'origine diversa da
+ * quella salvata la riceve solo chi la vede. */
+const chiediLOrigine = (casa, chi, origine, profilo = casa.muro) =>
+  casa.commissioni.rispondi(
+    { id: 3, type: "ponte/muro/fonte", profile: profilo, origine },
+    { chiChiede: chi },
+  );
+
+test("l'origine scelta nel Config, prima di salvarla: a chi la vede, solo quello che il muro mostra", async () => {
+  const casa = unaCasa();
+  try {
+    /* Il muro salvato legge da se stesso, ed e' ancora spento: come il Config
+     * di chi lo sta preparando. */
+    casa.configurazione.scrivi(
+      casa.muro,
+      { cd_muro: JSON.stringify({ attiva: false, fonte: casa.muro, pagine: [] }) },
+      { ...SCATTO, keys_revision: 2 },
+    );
+    const detto = await chiediLOrigine(casa, MARCO, "primary");
+    assert.equal(detto.success, true);
+    assert.deepEqual(
+      detto.result.fonte.luci.map((l) => l.entity),
+      ["light.salotto"],
+    );
+    const scritto = JSON.stringify(detto);
+    assert.equal(scritto.includes("non deve uscire"), false);
+    assert.equal(scritto.includes("1234"), false);
+    /* Rustico la principale non la vede: un'origine che non e' quella
+     * salvata, per lui, non c'e'. */
+    assert.equal((await chiediLOrigine(casa, RUSTICO, "primary")).error.code, "not_found");
+    /* Il muro non legge da se stesso per questa porta, ne' da un nome storto. */
+    assert.equal((await chiediLOrigine(casa, MARCO, casa.muro)).error.code, "not_found");
+    assert.equal((await chiediLOrigine(casa, MARCO, "../primary")).error.code, "not_found");
+    /* Chi non e' entrato, o non vede il pannello, niente comunque. */
+    assert.equal((await chiediLOrigine(casa, "", "primary")).error.code, "unauthorized");
+    assert.equal((await chiediLOrigine(casa, ESTRANEO, "primary")).error.code, "not_found");
+  } finally {
+    rmSync(casa.cartella, { recursive: true, force: true });
+  }
+});
+
+test("l'origine gia' salvata, chiesta per nome, vale come prima anche per chi non la vede", async () => {
+  const casa = unaCasa();
+  try {
+    const detto = await chiediLOrigine(casa, RUSTICO, "primary");
+    assert.equal(detto.success, true);
+    assert.deepEqual(
+      detto.result.fonte.stanze.map((s) => s.name),
+      ["Salotto"],
+    );
+  } finally {
+    rmSync(casa.cartella, { recursive: true, force: true });
+  }
+});

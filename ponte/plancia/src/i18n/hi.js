@@ -9053,4 +9053,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "डैशबोर्ड के सुरक्षा अनुभाग में कोई क्षेत्र नहीं: उन्हें वहाँ जोड़ें, वे यहाँ दिखेंगे।",
   "Not in the Security section": "सुरक्षा अनुभाग में नहीं है",
   "The wall fits {n}: the first {n} are shown.": "दीवार पर {n} आते हैं: पहले {n} दिखाए जाते हैं।",
+  "Reading the areas from the source dashboard…": "स्रोत डैशबोर्ड से क्षेत्र पढ़ रहे हैं…",
 });

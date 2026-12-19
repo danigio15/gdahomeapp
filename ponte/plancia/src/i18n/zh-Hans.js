@@ -8934,4 +8934,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "仪表板的安全部分没有区域：在那里添加后会显示在这里。",
   "Not in the Security section": "不在安全部分中",
   "The wall fits {n}: the first {n} are shown.": "墙上最多显示 {n} 个：显示前 {n} 个。",
+  "Reading the areas from the source dashboard…": "正在从源仪表板读取区域…",
 });

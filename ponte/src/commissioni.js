@@ -2162,8 +2162,25 @@ export class Commissioni {
     if (this._profiloNascosto(profilo, chiChiede, amministra)) return nonCe;
     await this._laPrendeDallIntegrazione(profilo);
     const muro = muroPulito(cassetta.leggi(profilo)?.snapshot?.values?.[CHIAVE_MURO]);
-    const origine = muro.fonte;
-    if (!muro.attiva || !origine || origine === profilo) return nonCe;
+    /* `origine`: quella che il Config del muro sta scegliendo, prima di
+     * salvarla. «Selezionando la plancia principale con tutti i dati dentro si
+     * concatena qualcosa»: il Config la leggeva scaricando tutta la sua
+     * configurazione, foto comprese — megabyte, che in otto secondi non
+     * arrivavano — e il muro restava coi dati della plancia stessa. Qui esce
+     * solo quello che il muro mostra. Un'origine diversa da quella salvata si
+     * da' solo a chi la vede: e' la stessa cosa che leggerebbe da se'. */
+    const chiesta = String(detto?.origine ?? "");
+    if (chiesta) {
+      if (!Configurazione.profiloBuono(chiesta) || chiesta === profilo) return nonCe;
+      if (soloLaPrima && chiesta !== PROFILO_PRINCIPALE)
+        return {
+          no: no(id, "premium-richiesto", "con GdAHome Base l'app vede la plancia principale"),
+        };
+      if (chiesta !== muro.fonte && this._profiloNascosto(chiesta, chiChiede, amministra))
+        return nonCe;
+    }
+    const origine = chiesta || muro.fonte;
+    if ((!chiesta && !muro.attiva) || !origine || origine === profilo) return nonCe;
     if (!Configurazione.profiloBuono(origine)) return nonCe;
     if (this.plance && !this.plance.quale?.(origine)) return nonCe;
     await this._laPrendeDallIntegrazione(origine);

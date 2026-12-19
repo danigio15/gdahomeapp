@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-DI6ZCWJO.js";
+} from "./chunk-5NCDWQ4E.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -9075,6 +9075,7 @@ export {
   CONFIG_KEYS,
   currentProfile,
   bridgeRequest,
+  ATTESA_DELLA_CONFIGURAZIONE,
   eUnaFotoDaEntita,
   indirizzoDellaFotoDellAuto,
   codiceDellaRicarica,
