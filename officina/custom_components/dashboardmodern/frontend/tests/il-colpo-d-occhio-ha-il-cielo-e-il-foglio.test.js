@@ -213,26 +213,33 @@ test("l'ora grande sta nella card del meteo, e cammina col suo orologio", () => 
   assert.match(SEZIONE, /\.oc-riquadro\[data-acceso="true"\]::after\{opacity:1\}/);
 });
 
-test("le finestre salgono dal basso solo su uno schermo stretto e alto", () => {
-  /* Un pannello quadrato da quattro pollici è stretto ma non è un telefono:
-   * lì la finestra resta al centro. Per questo la regola chiede anche
-   * l'altezza. */
+test("sul telefono le finestre stanno al centro, fra le fasce del telefono", () => {
+  /* «Aggiusta tutti i popup di colpo d'occhio: non sono al centro ma in
+   * basso.» Prima salivano dal basso come un foglio; adesso stanno al centro
+   * come sul tablet, coi margini dell'orologio in alto e dei tasti di
+   * Android in basso. */
   const inizio = SEZIONE.indexOf("@media(max-width:600px) and (min-height:560px)");
   assert.ok(inizio > 0);
-  const telefono = SEZIONE.slice(inizio);
-  /* il foglio sta sotto l'orologio del telefono, e quello che porta si ferma
-   * sopra i tasti di Android */
-  assert.match(
-    telefono,
-    /\.oc-velo\{align-items:flex-end;padding:calc\(var\(--oc-cima\) \+ 10px\) 0 0\}/,
+  const telefono = SEZIONE.slice(
+    inizio,
+    SEZIONE.indexOf("@media(prefers-reduced-motion:reduce)", inizio),
   );
-  assert.match(telefono, /animation:oc-foglio/);
-  assert.match(telefono, /padding-bottom:var\(--oc-fondo\)/);
+  assert.match(telefono, /\.oc-velo\{padding:var\(--oc-velo-su\) 12px var\(--oc-velo-giu\)\}/);
+  assert.doesNotMatch(telefono, /align-items:flex-end/);
+  assert.doesNotMatch(SEZIONE, /oc-foglio/);
+  assert.match(telefono, /border-radius:24px/);
+  assert.match(
+    SEZIONE,
+    /\.oc-velo\{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;/,
+  );
+  assert.match(
+    SEZIONE,
+    /--oc-velo-su:max\(20px,calc\(var\(--oc-cima\) \+ 10px\)\);--oc-velo-giu:max\(20px,calc\(var\(--oc-fondo\) \+ 10px\)\)/,
+  );
   assert.match(
     SEZIONE,
     /--oc-fondo:max\(var\(--dm-fondo-di-sistema,0px\),env\(safe-area-inset-bottom,0px\)\)/,
   );
-  assert.match(SEZIONE, /@keyframes oc-foglio\{from\{transform:translateY\(100%\)\}/);
   /* chi ha chiesto meno movimento non vede salire niente */
   assert.match(
     SEZIONE,

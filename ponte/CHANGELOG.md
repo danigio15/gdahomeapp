@@ -14,6 +14,17 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.23
+
+- **Sicurezza: le zone escluse si vedono.** Una zona della centrale esclusa
+  (dal tastierino o dall'interruttore dell'integrazione Tecnoalarm) diceva
+  solo «In quiete». Adesso la sua tessera ha il lucchetto «Escluso» e il bordo
+  ambra, come già gli ingressi esclusi, e conta nel bollino «esclusi» in alto.
+- **Colpo d'occhio: le finestre al centro anche sul telefono.** Antifurto,
+  telecamere, cancello, energia e tutte le altre finestre salivano dal basso
+  come un foglio. Adesso stanno al centro dello schermo, con un margine ai lati
+  e gli angoli tondi, fra l'orologio in alto e i tasti di Android in basso.
+
 ## 2.0.22
 
 - **Notte automatica dell'antifurto.** Nel Config, Sicurezza → «Cosa fa la

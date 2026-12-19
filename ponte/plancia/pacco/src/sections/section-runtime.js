@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-BDLFZEWF.js";
+} from "../../chunk-S7ASB74V.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-XOAOXHLJ.js";
+} from "../../chunk-RLGIRXYH.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -569,7 +569,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OBWYZFUY.js";
+} from "../../chunk-XXCCYE3W.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -728,7 +728,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-5IF3REL6.js";
+} from "../../chunk-WRXDVABU.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -816,7 +816,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-W4M3IN75.js";
+} from "../../chunk-BRHFY3XJ.js";
 import {
   pivotKey
 } from "../../chunk-GZ6J2PJ2.js";
@@ -11727,10 +11727,13 @@ function numeroDellaZona(riga3, states) {
   const numero49 = Number(states?.[clean(riga3?.entity)]?.attributes?.zona);
   return Number.isInteger(numero49) && numero49 > 0 ? numero49 : null;
 }
+function zonaEsclusa(riga3, states) {
+  return states?.[clean(riga3?.entity)]?.attributes?.esclusa === true;
+}
 function tessera(riga3, genere, { prefisso = "", states = {}, adesso: adesso3 = Date.now(), inserita = true } = {}) {
   const ingresso = genere === "ingresso";
   const come = ingresso ? comeStaLIngresso(riga3) : comeStaLaZona(riga3, inserita);
-  const escluso = ingresso && riga3.escluso === "escluso";
+  const escluso = ingresso ? riga3.escluso === "escluso" : zonaEsclusa(riga3, states);
   const parola2 = ingresso ? parolaDellIngresso(come) : parolaDellaZona(come, riga3);
   const quanto = daQuantoInParole(daQuando(riga3, states), adesso3);
   const numero49 = numeroDellaZona(riga3, states);
@@ -11786,7 +11789,7 @@ function riquadroDelleZone(zone, ingressi, labels, { nome = "", nomeScelto: nome
   const daGuardare = allarmi + varchi.aperti;
   const muti = conto.muti + varchi.muti;
   const aPosto = conto.liberi + varchi.chiusi;
-  const esclusi = ingressi.filter((riga3) => riga3.escluso === "escluso").length;
+  const esclusi = ingressi.filter((riga3) => riga3.escluso === "escluso").length + zone.filter((riga3) => zonaEsclusa(riga3, states)).length;
   const totale = zone.length + ingressi.length;
   const prefisso = prefissoComune([...zone, ...ingressi].map((riga3) => riga3.name));
   const chi = clean(nomeScelto2) || prefisso || clean(nome);
@@ -138329,20 +138332,18 @@ function installaLoStile8() {
       /* Il nome si stringe, la pastiglia dello stato resta intera dentro la scheda. */
       ${P13} .oc-modo-stato{padding:9px 12px;font-size:10px;letter-spacing:.5px;gap:6px}
     }
-    /* Il telefono. Le finestre salgono dal basso, a portata di pollice, come
-     * i fogli delle app. Un pannello quadrato da quattro pollici (480×480)
-     * non e' un telefono: li' restano al centro. */
+    /* Il telefono. «Aggiusta tutti i popup di colpo d'occhio: non sono al
+     * centro ma in basso.» Salivano dal basso come i fogli delle app;
+     * adesso stanno al centro come sul tablet, con un margine ai lati e
+     * fra le fasce del telefono (l'orologio in alto, i tasti di Android in
+     * basso), gli angoli tondi da tutte e quattro le parti. */
     @media(max-width:600px) and (min-height:560px){
       ${P13} .oc-meteo{padding:16px 16px 14px;border-radius:22px}
       ${P13} .oc-meteo-segno{font-size:46px}
       ${P13} .oc-meteo-gradi>b{font-size:38px}
-      ${P13} .oc-velo{align-items:flex-end;padding:calc(var(--oc-cima) + 10px) 0 0}
-      ${P13} .oc-finestra,${P13} .oc-finestra.oc-del-video{max-width:100%;max-height:min(92vh,calc(var(--oc-vh) - var(--oc-cima) - 10px));border-radius:26px 26px 0 0;padding-bottom:var(--oc-fondo);
-        animation:oc-foglio .38s cubic-bezier(.16,1,.3,1)}
-      ${P13} .oc-finestra-testa{position:relative;padding-top:24px}
-      ${P13} .oc-finestra-testa::before{content:"";position:absolute;top:9px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:var(--oc-bordo)}
+      ${P13} .oc-velo{padding:var(--oc-velo-su) 12px var(--oc-velo-giu)}
+      ${P13} .oc-finestra,${P13} .oc-finestra.oc-del-video{max-width:100%;border-radius:24px}
     }
-    @keyframes oc-foglio{from{transform:translateY(100%)}to{transform:none}}
     /* Chi ha chiesto meno movimento: la finestra c'e' e basta, non sale. */
     @media(prefers-reduced-motion:reduce){
       ${P13} .oc-finestra{animation:none}

@@ -51,10 +51,34 @@ test("una zona sulla centrale si disegna, e il lucchetto sta sull'ingresso esclu
   );
   const perNome = Object.fromEntries(pastiglie(html).map((p) => [p.nome, p.html]));
   assert.deepEqual(Object.keys(perNome).sort(), ["Finestra bagno", "Portone", "Salotto"]);
-  /* Una zona della Presenza non si esclude: il lucchetto non ce l'ha. */
+  /* Una zona che la centrale non dice esclusa: il lucchetto non ce l'ha. */
   assert.doesNotMatch(perNome.Salotto, /dm-sec-zona-esclusa/);
   assert.match(perNome["Finestra bagno"], /dm-sec-zona-esclusa/);
   assert.doesNotMatch(perNome.Portone, /dm-sec-zona-esclusa/);
+});
+
+/* «Ho escluso 2 zone ma qua non si vede, dice in quiete»: la zona esclusa
+ * dalla centrale (l'attributo `esclusa` delle zone Tecnoalarm) porta il
+ * lucchetto e il bordo ambra, e conta fra le escluse. */
+test("una zona esclusa dalla centrale lo dice, come l'ingresso escluso", () => {
+  const states = {
+    "binary_sensor.zona_cucina": { state: "off", attributes: { zona: 4, esclusa: true } },
+    "binary_sensor.zona_salone": { state: "off", attributes: { zona: 3, esclusa: false } },
+  };
+  const html = riquadroDelleZone(
+    [
+      { entity: "binary_sensor.zona_cucina", name: "Cucina", stato: "libero", glifo: "" },
+      { entity: "binary_sensor.zona_salone", name: "Salone", stato: "libero", glifo: "" },
+    ],
+    [],
+    PAROLE,
+    { states },
+  );
+  const perNome = Object.fromEntries(pastiglie(html).map((p) => [p.nome, p.html]));
+  assert.match(perNome.Cucina, /data-escluso="true"/);
+  assert.match(perNome.Cucina, /dm-sec-zona-esclusa/);
+  assert.doesNotMatch(perNome.Salone, /dm-sec-zona-esclusa/);
+  assert.match(html, /data-stato="escluso"[^>]*>[\s\S]*?1[\s\S]*?escluso/);
 });
 
 test("senzaCadere: chi cade lo dice, e chi viene dopo parte lo stesso", (t) => {
