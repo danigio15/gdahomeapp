@@ -38,6 +38,7 @@ import { installLegacySections, LEGACY_SECTION_KEYS } from "./legacy-sections-re
  * pannello resterebbe fermo agli stati dell'apertura. */
 import { installEnergySection } from "./energy-section.js";
 import { installConnectionRecoverySection } from "./connection-recovery-section.js";
+import { installLaPlanciaSiAggiorna } from "./la-plancia-si-aggiorna-section.js";
 import { installLiveUiSection } from "./live-ui-section.js";
 import { installTelecameraWebRtc } from "./telecamera-webrtc-section.js";
 import { installMediaPlayer } from "./media-player-section.js";
@@ -65,6 +66,7 @@ export const SEZIONI_DEL_MURO = Object.freeze([
   "energy",
   "state-event-gate",
   "connection-recovery",
+  "la-plancia-si-aggiorna",
   "live-ui",
   "telecamera-webrtc",
   "media-player",
@@ -97,6 +99,9 @@ export function installMuroRuntime() {
       "installStateEventGate",
     );
     senzaCadere(installConnectionRecoverySection);
+    /* Il pannello resta acceso per giorni: quando l'add-on si aggiorna, la
+     * plancia nuova arriva da se', col pannello a riposo. */
+    senzaCadere(installLaPlanciaSiAggiorna);
     /* Le telecamere del pannello: le istantanee e il video in diretta passano
      * dalle stesse strade della plancia intera. */
     senzaCadere(installLiveUiSection);

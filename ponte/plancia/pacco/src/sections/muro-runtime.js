@@ -7,6 +7,7 @@ import {
   installI18nSection,
   installIconeLeggibiliSection,
   installIndirizzoDiCasa,
+  installLaPlanciaSiAggiorna,
   installLegacySections,
   installLiveUiSection,
   installMediaPlayer,
@@ -14,15 +15,15 @@ import {
   installStateEventGate,
   installTavolozzeSection,
   installThemeFoundationSection
-} from "../../chunk-XHTCO6AB.js";
+} from "../../chunk-E4EVW5R3.js";
 import {
   CONFIG_KEYS,
   installaLoStileDeiRiquadri
-} from "../../chunk-GAILB4H6.js";
+} from "../../chunk-SCGHKUYD.js";
 import {
   installHostedBridgeGuard,
   installTelecameraWebRtc
-} from "../../chunk-ZKMLDZKT.js";
+} from "../../chunk-SONKNDQ7.js";
 import "../../chunk-4JB7FPEY.js";
 import "../../chunk-TLUEIUXH.js";
 import {
@@ -46,6 +47,7 @@ var SEZIONI_DEL_MURO = Object.freeze([
   "energy",
   "state-event-gate",
   "connection-recovery",
+  "la-plancia-si-aggiorna",
   "live-ui",
   "telecamera-webrtc",
   "media-player",
@@ -74,6 +76,7 @@ function installMuroRuntime() {
       "installStateEventGate"
     );
     senzaCadere(installConnectionRecoverySection);
+    senzaCadere(installLaPlanciaSiAggiorna);
     senzaCadere(installLiveUiSection);
     senzaCadere(installTelecameraWebRtc);
     senzaCadere(installMediaPlayer);
