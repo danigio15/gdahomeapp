@@ -648,7 +648,7 @@ test("la card del meteo prende il colore del cielo, e di notte si fa blu notte",
   await expect(meteo).toHaveAttribute("data-cielo", "pioggia");
 });
 
-test("sul telefono l'energia dice i suoi numeri senza aprire, e le finestre salgono dal basso", async ({
+test("sul telefono l'energia dice i suoi numeri senza aprire, e le finestre stanno al centro", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "è il telefono");
@@ -684,7 +684,7 @@ test("sul telefono l'energia dice i suoi numeri senza aprire, e le finestre salg
   await metti(page, "sensor.fv_potenza", "2950", { unit_of_measurement: "W" });
   await expect(vivi.locator("span b").first()).toHaveText("2,95 kW");
 
-  /* Le finestre: un foglio che sale dal basso, largo quanto lo schermo. */
+  /* Le finestre: al centro, coi margini ai lati, come sul tablet. */
   await energia.click();
   const foglio = tela.locator(".oc-finestra");
   await expect(foglio).toBeVisible();
@@ -692,13 +692,16 @@ test("sul telefono l'energia dice i suoi numeri senza aprire, e le finestre salg
   await expect
     .poll(async () => {
       const m = await foglio.boundingBox();
-      return Math.round(m.y + m.height);
+      return Math.abs(Math.round(m.y + m.height / 2 - schermo.height / 2));
     })
-    .toBe(schermo.height);
+    .toBeLessThan(24);
+  /* (si misura a finestra ferma: mentre sale e' ancora un po' piu' piccola) */
+  await foglio.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const misura = await foglio.boundingBox();
-  expect(Math.round(misura.width)).toBe(schermo.width);
+  expect(Math.abs(misura.width - (schermo.width - 24))).toBeLessThan(3);
   expect(misura.y).toBeGreaterThan(20);
-  expect(await foglio.evaluate((el) => getComputedStyle(el).animationName)).toBe("oc-foglio");
+  expect(Math.round(misura.y + misura.height)).toBeLessThan(schermo.height - 10);
+  expect(await foglio.evaluate((el) => getComputedStyle(el).animationName)).toBe("oc-sale");
   await scatta(page, testInfo, "telefono-foglio-energia");
   /* tocco fuori, sul velo: si chiude */
   await page.mouse.click(schermo.width / 2, 10);
@@ -835,13 +838,9 @@ test("l'orologio del telefono e i tasti di Android non coprono niente", async ({
   await expect(finestra).toBeVisible();
   const m = await finestra.boundingBox();
   expect(m.y).toBeGreaterThanOrEqual(36);
-  if (telefono) {
-    /* il foglio arriva in fondo, ma quello che porta si ferma sopra i tasti */
-    expect(Math.round(m.y + m.height)).toBe(schermo.height);
-    expect(await finestra.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBe(
-      48,
-    );
-  } else expect(m.y + m.height).toBeLessThanOrEqual(schermo.height - 48);
+  /* sul telefono come sul tablet: la finestra sta al centro e finisce
+   * sopra i tasti di Android */
+  expect(m.y + m.height).toBeLessThanOrEqual(schermo.height - 48);
   await scatta(page, testInfo, "fasce-finestra");
 });
 
