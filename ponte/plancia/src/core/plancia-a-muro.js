@@ -585,17 +585,23 @@ function ingressoPulito(input = {}) {
  * Quelle scelte nella pagina, nel loro ordine; senza scelta, la centrale
  * scritta come si faceva prima (una sola, come prima); senza nemmeno quella,
  * tutte le aree della plancia di origine. Il nome e' quello che l'area ha
- * nella sezione Sicurezza del pannello stesso (`qui`) o, se li' non ne ha,
- * in quella della plancia di origine; vuoto se non ne ha uno.
+ * nella sezione Sicurezza della plancia di origine o, se li' non ne ha, in
+ * quella del pannello stesso (`qui`); vuoto se non ne ha uno.
  */
 export function areeDellIngresso(pagina, fonte = {}, qui = {}) {
   const ing = pagina?.ingresso || {};
-  /* Prima il nome che le ha dato la Sicurezza del pannello stesso: chi
-   * rinomina le aree dal Config aperto sul tablet le scrive li', non nella
-   * plancia di origine, e vuole leggerle sul muro. Poi quello della plancia
-   * di origine. */
+  /* Prima il nome della plancia di origine, poi quello della Sicurezza del
+   * pannello stesso.
+   *
+   * Prima era al contrario, e il muro restava coi nomi vecchi anche dopo
+   * averli cambiati nel Config della plancia di origine. I nomi di qui
+   * sono quelli che il tablet si tiene in memoria, e la pagina leggera del
+   * muro non li riscarica mai: restano quelli dell'ultima volta che sul
+   * tablet girava la plancia intera. Quelli della plancia di origine invece
+   * li manda il ponte, freschi, a ogni cambio di configurazione. Quelli di qui
+   * restano per le aree a cui l'origine non da' un nome. */
   const nomi = new Map();
-  for (const a of [...elenco(qui.aree), ...elenco(fonte.aree)]) {
+  for (const a of [...elenco(fonte.aree), ...elenco(qui.aree)]) {
     const id = entita(a?.entita);
     const nome = testo(a?.nome, 40);
     if (id && nome && !nomi.has(id)) nomi.set(id, nome);

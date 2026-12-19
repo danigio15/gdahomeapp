@@ -28,6 +28,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   plancia se ne accorge e passa alla versione nuova da sola: col pannello a
   riposo, o dopo due minuti che nessuno tocca lo schermo, e mai con il Config,
   una telecamera, il citofono o un'altra finestra aperta.
+- **Pannello a muro: i nomi delle aree d'allarme seguono il Config.**
+  Rinominata un'area nella Sicurezza, sul muro restava il nome di prima: il
+  pannello preferiva la copia dei nomi che teneva in memoria, che la sua pagina
+  leggera non aggiorna mai. Adesso vince il nome della plancia da cui il muro
+  prende i dati; quello del pannello resta solo per le aree che lì non hanno un
+  nome.
 
 ## 2.0.23
 

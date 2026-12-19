@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-SCGHKUYD.js";
+} from "./chunk-4YC4IFHS.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-SONKNDQ7.js";
+} from "./chunk-V2ZBAJZN.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -28800,7 +28800,7 @@ function ingressoPulito(input = {}) {
 function areeDellIngresso(pagina, fonte = {}, qui = {}) {
   const ing = pagina?.ingresso || {};
   const nomi2 = /* @__PURE__ */ new Map();
-  for (const a of [...elenco2(qui.aree), ...elenco2(fonte.aree)]) {
+  for (const a of [...elenco2(fonte.aree), ...elenco2(qui.aree)]) {
     const id = entita2(a?.entita);
     const nome = testo2(a?.nome, 40);
     if (id && nome && !nomi2.has(id)) nomi2.set(id, nome);
@@ -38292,7 +38292,7 @@ function areeDellaPagina(pagina) {
 }
 function conINomiDiQui(aree) {
   const qui = new Map(areeDiQui().map((a) => [a.entita, a.nome]));
-  return aree.map((a) => qui.get(a.entita) ? { ...a, nome: qui.get(a.entita) } : a);
+  return aree.map((a) => !clean(a.nome) && qui.get(a.entita) ? { ...a, nome: qui.get(a.entita) } : a);
 }
 var areeQui = { chiave: "", aree: [] };
 function areeDiQui() {

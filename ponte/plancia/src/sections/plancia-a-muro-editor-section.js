@@ -1301,7 +1301,8 @@ function paginaMarkup(p, i, tutte) {
     const azioni = (f.azioni || []).filter(eUnaScena).map((a) => [a.name, a.name]);
     /* Le aree della sezione Sicurezza, col loro nome, per dire cosa vuol
      * dire «vuoto». */
-    /* Col nome che vedra' il muro: prima quello dato qui, poi l'origine. */
+    /* Col nome che vedra' il muro: prima quello della plancia di origine,
+     * poi quello dato qui (vedi `areeDellIngresso`). */
     const nomiQui = nomiDelleAreeDi(
       readJson("cd_centrali", []),
       readJson("cd_entity_overrides", {}),
@@ -1309,8 +1310,8 @@ function paginaMarkup(p, i, tutte) {
     );
     const sue = (f.aree || []).map(
       (a, k) =>
-        nomiQui.get(a.entita) ||
         clean(a.nome) ||
+        nomiQui.get(a.entita) ||
         nomeDi(a.entita) ||
         `${t("Area", "Area")} ${k + 1}`,
     );

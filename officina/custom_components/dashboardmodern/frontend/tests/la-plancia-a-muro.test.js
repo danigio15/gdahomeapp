@@ -1381,14 +1381,16 @@ test("i nomi delle aree arrivano al muro: anche quella «in pagina adesso», e q
       ["alarm_control_panel.volumetrici", "Volumetrici"],
     ],
   );
-  /* I nomi scritti nella Sicurezza del pannello stesso vincono su quelli
-   * della plancia di origine; dove il pannello non ne ha, resta l'origine. */
+  /* «Ho rinominato l'area, ma sul muro non l'ha cambiata.» I nomi della
+   * plancia di origine vincono su quelli che il pannello si tiene in memoria:
+   * quelli di qui possono essere una copia vecchia, che la pagina leggera del
+   * muro non riscarica. Quelli di qui valgono solo dove l'origine non ne ha. */
   const qui = {
     aree: [
       ...nomiDelleAreeDi([
         {
           id: "q1",
-          nome: "Perimetro",
+          nome: "Perimetro di prima",
           caselle: { "dm.security_centrale_allarme": "alarm_control_panel.finestre" },
         },
         {
@@ -1396,12 +1398,25 @@ test("i nomi delle aree arrivano al muro: anche quella «in pagina adesso», e q
           nome: "",
           caselle: { "dm.security_centrale_allarme": "alarm_control_panel.volumetrici" },
         },
+        {
+          id: "q3",
+          nome: "Garage",
+          caselle: { "dm.security_centrale_allarme": "alarm_control_panel.garage" },
+        },
       ]),
     ].map(([entita, nome]) => ({ entita, nome })),
   };
   assert.deepEqual(
     areeDellIngresso(paginaPulita({ modello: "ingresso" }), fonte, qui).map((a) => a.nome),
-    ["Perimetro", "Volumetrici"],
+    ["Finestre", "Volumetrici"],
+  );
+  assert.deepEqual(
+    areeDellIngresso(
+      paginaPulita({ modello: "ingresso", ingresso: { aree: ["alarm_control_panel.garage"] } }),
+      fonte,
+      qui,
+    ).map((a) => a.nome),
+    ["Garage"],
   );
   /* Senza nomi da nessuna parte resta vuoto: il muro scrive quello di
    * Home Assistant. */

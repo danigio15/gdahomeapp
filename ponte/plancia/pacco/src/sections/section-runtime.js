@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-PDM5ISSX.js";
+} from "../../chunk-ZA2BEU4A.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-6QVERI3M.js";
+} from "../../chunk-GHPPAL5K.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-E4EVW5R3.js";
+} from "../../chunk-4Y2AKQXX.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -729,7 +729,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-SCGHKUYD.js";
+} from "../../chunk-4YC4IFHS.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -817,7 +817,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-SONKNDQ7.js";
+} from "../../chunk-V2ZBAJZN.js";
 import {
   pivotKey
 } from "../../chunk-GZ6J2PJ2.js";
@@ -101199,7 +101199,7 @@ function paginaMarkup(p, i, tutte) {
       clean(root.localStorage?.getItem?.("cd_centrale_scelta"))
     );
     const sue = (f.aree || []).map(
-      (a, k) => nomiQui.get(a.entita) || clean(a.nome) || nomeDi8(a.entita) || `${t("Area", "Area")} ${k + 1}`
+      (a, k) => clean(a.nome) || nomiQui.get(a.entita) || nomeDi8(a.entita) || `${t("Area", "Area")} ${k + 1}`
     );
     const scelte5 = valoriDellElenco(p, "aree");
     dentro2 = `<div class="mu-ed-sotto-titolo">${esc(t("Antifurto", "Alarm"))}</div>
