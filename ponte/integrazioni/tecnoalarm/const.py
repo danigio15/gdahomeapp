@@ -36,7 +36,16 @@ def quando_il_codice(valore: object) -> str:
 CONF_ESCLUDI_APERTE = "escludi_aperte"
 
 INTERVALLO_PREDEFINITO = 10
-INTERVALLO_MINIMO = 5
+# Sotto i 5 secondi conviene tenere aperta la connessione: collegarsi a ogni
+# giro costa da solo quasi un secondo.
+INTERVALLO_MINIMO = 2
 INTERVALLO_MASSIMO = 300
 # Mentre un programma sta uscendo o è in preallarme si guarda più spesso.
 INTERVALLO_IN_TRANSIZIONE = 3
+# Una lettura andata male non spegne subito tutto: la centrale risponde a un
+# client alla volta e basta che l'app myTecnoalarm o la tastiera la tengano
+# occupata un attimo. Si riprova dopo poco e, finché l'ultima lettura buona è
+# più recente di così, le entità tengono gli ultimi stati.
+ATTESA_NUOVO_TENTATIVO = 1.0
+INTERVALLO_DOPO_ERRORE = 2
+TOLLERANZA_ERRORI = 20

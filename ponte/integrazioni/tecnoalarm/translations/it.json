@@ -92,7 +92,7 @@
           "codice_richiesto": "Quando chiedere il codice"
         },
         "data_description": {
-          "intervallo": "Secondi fra una lettura e l'altra. Mentre un programma sta uscendo o c'è un preallarme si legge ogni 3 secondi.",
+          "intervallo": "Secondi fra una lettura e l'altra. Mentre un programma sta uscendo o c'è un preallarme si legge ogni 3 secondi. Sotto i 5 secondi tieni anche la connessione aperta.",
           "tieni_aperta": "Più veloce, ma molte centrali accettano un solo collegamento: l'app myTecnoalarm in locale resterebbe fuori.",
           "programmi_fuori": "Di solito il programma totale.",
           "programmi_casa": "Per esempio il perimetrale.",
