@@ -9060,4 +9060,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Reinício Raspberry ou segundo aparelho (botão ou script)",
   "Restart the ${nome}?": "Reiniciar o ${nome}?",
   "Restarting": "A reiniciar",
+  "Add the GdANav integration": "Adicionar a integração GdANav",
+  "Connect another car to GdANav": "Ligar outro carro ao GdANav",
+  "Connect GdANav": "Ligar o GdANav",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "O GdAHome vai colocar a integração GdANav no Home Assistant. Depois o Home Assistant precisa de reiniciar uma vez. Continuar?",
+  "GdANav integration": "Integração GdANav",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "O GdANav já está no Home Assistant, adicionado pelo HACS ou à mão: o GdAHome não lhe toca. Para que acompanhe o add-on, remove-o do HACS, apaga a pasta custom_components/gdanav e volta aqui.",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "O Home Assistant está a reiniciar. Daqui a uns minutos volta a abrir «Carro e viagens» e carrega em «Ligar o GdANav».",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "É o mesmo GdANav da app GdAHome: leva ao Home Assistant o carro como o navegador o vê, o destino, a chegada a casa e a bateria. Viaja dentro do add-on e atualiza-se com ele.",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "A integração GdANav está no Home Assistant, mas o Home Assistant só a vê depois de reiniciar. Reinicia-o, volta aqui e carrega em «Ligar o GdANav».",
 });

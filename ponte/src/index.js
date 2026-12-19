@@ -29,7 +29,11 @@ import { inventarioSenzaDati } from "./inventario.js";
 import { Plancia } from "./plancia.js";
 import { Plance } from "./plance.js";
 import { PlanceInCasa } from "./plance-in-casa.js";
-import { CentraleTecnoalarm, centraleAntifurto } from "./centrale-tecnoalarm.js";
+import {
+  CentraleTecnoalarm,
+  centraleAntifurto,
+  integrazioneGdanav,
+} from "./centrale-tecnoalarm.js";
 import { IL_CRUSCOTTO, LA_GESTIONE, VoceNellaBarra } from "./voci-nella-barra.js";
 import { UtentiDiCasa } from "./utenti.js";
 import { Identita } from "./identita.js";
@@ -814,6 +818,11 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   const antifurto = centraleAntifurto({ casa, aggiornamenti, registro });
   antifurto.aggiornaSeNostra();
   commissioni.antifurto = antifurto;
+  /* E l'integrazione GdANav, la stessa dell'app: dal Config di «Auto e
+   * viaggi» (`ponte/gdanav/*`), e al passo con l'add-on una volta in casa. */
+  const gdanav = integrazioneGdanav({ casa, aggiornamenti, registro });
+  gdanav.aggiornaSeNostra();
+  commissioni.gdanav = gdanav;
   /* «Cosa c'e' in casa» nel config: lo sa l'assistente delle notifiche. */
   commissioni.notifiche = notifiche;
   /* Una casa di prova fatta prima di un riavvio vale ancora: al centralino

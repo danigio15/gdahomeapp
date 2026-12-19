@@ -1,0 +1,168 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega un'auto a GdANav",
+        "description": "Scegli il dispositivo della tua auto in Home Assistant (per esempio quello della Leapmotor): GdANav riconosce da solo batteria, autonomia, ricarica, temperature, velocità, potenza, contachilometri, energia e clima (con GdAAuto tutto, dalla chiave). Nel passo dopo puoi controllare e correggere. Se l'auto non ha un dispositivo, lascia vuoto e scegli le entità a mano.",
+        "data": {
+          "dispositivo": "Dispositivo dell'auto"
+        }
+      },
+      "entita": {
+        "title": "Le entità dell'auto",
+        "description": "Entità riconosciute: {trovate}. Controlla, correggi se serve e conferma. Serve solo la batteria. Poi apri il dispositivo GdANav: inquadra il QR con l'app, oppure premi «Abbina un telefono» e scrivi nell'app il codice che compare sotto.",
+        "data": {
+          "nome_auto": "Nome dell'auto",
+          "entita_batteria": "Batteria (%)",
+          "entita_autonomia": "Autonomia (km)",
+          "entita_in_carica": "In carica",
+          "entita_potenza_carica": "Potenza di carica",
+          "entita_temperatura_batteria": "Temperatura della batteria",
+          "entita_posizione": "Posizione dell'auto",
+          "entita_temperatura_esterna": "Temperatura esterna",
+          "entita_velocita": "Velocità",
+          "entita_potenza": "Potenza della batteria (in uso)",
+          "entita_odometro": "Contachilometri",
+          "entita_energia_residua": "Energia residua (kWh)",
+          "entita_capacita_batteria": "Capacità della batteria (kWh)",
+          "entita_consumo_medio": "Consumo medio (kWh/100 km)",
+          "entita_potenza_clima": "Potenza del riscaldatore / clima",
+          "entita_clima_acceso": "Clima acceso",
+          "entita_batteria_in_riscaldamento": "Batteria in riscaldamento",
+          "entita_temperatura_interna": "Temperatura interna"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Questa auto è già collegata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Comandi dall'app",
+        "description": "Gli script, i pulsanti e le scene che l'app può avviare, per esempio il pre-condizionamento. L'app non può fare nient'altro.",
+        "data": {
+          "comandi_consentiti": "Comandi consentiti"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "destinazione": {
+        "name": "Destinazione"
+      },
+      "eta": {
+        "name": "Arrivo previsto"
+      },
+      "soc_arrivo": {
+        "name": "Batteria all'arrivo"
+      },
+      "prossima_sosta": {
+        "name": "Prossima sosta"
+      },
+      "soc_necessario": {
+        "name": "Batteria necessaria"
+      },
+      "auto_batteria": {
+        "name": "Batteria dell'auto"
+      },
+      "auto_autonomia": {
+        "name": "Autonomia"
+      },
+      "auto_potenza_carica": {
+        "name": "Potenza di ricarica"
+      },
+      "auto_temperatura_batteria": {
+        "name": "Temperatura della batteria"
+      },
+      "auto_temperatura_esterna": {
+        "name": "Temperatura esterna"
+      },
+      "auto_velocita": {
+        "name": "Velocità"
+      },
+      "auto_potenza": {
+        "name": "Potenza in uso"
+      },
+      "auto_odometro": {
+        "name": "Contachilometri"
+      },
+      "auto_energia_residua": {
+        "name": "Energia residua"
+      },
+      "auto_capacita_batteria": {
+        "name": "Capacità della batteria"
+      },
+      "auto_consumo_medio": {
+        "name": "Consumo medio"
+      },
+      "auto_potenza_clima": {
+        "name": "Potenza del clima"
+      },
+      "auto_temperatura_interna": {
+        "name": "Temperatura interna"
+      }
+    },
+    "binary_sensor": {
+      "in_viaggio": {
+        "name": "In viaggio",
+        "state": {
+          "on": "In viaggio",
+          "off": "Fermo"
+        }
+      },
+      "app_collegata": {
+        "name": "App collegata"
+      },
+      "auto_in_carica": {
+        "name": "In carica"
+      },
+      "auto_clima_acceso": {
+        "name": "Clima acceso"
+      },
+      "auto_batteria_in_riscaldamento": {
+        "name": "Batteria in riscaldamento"
+      }
+    },
+    "image": {
+      "abbinamento": {
+        "name": "QR di abbinamento"
+      }
+    },
+    "button": {
+      "nuovo_codice": {
+        "name": "Abbina un telefono"
+      }
+    }
+  },
+  "services": {
+    "pianifica_viaggio": {
+      "name": "Pianifica viaggio",
+      "description": "Manda un viaggio all'app, che calcola percorso e soste.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Se ne hai più di una. Vuoto: tutte."
+        },
+        "destinazione": {
+          "name": "Destinazione",
+          "description": "Indirizzo o nome del posto."
+        },
+        "latitudine": {
+          "name": "Latitudine",
+          "description": "Facoltativa, se la conosci."
+        },
+        "longitudine": {
+          "name": "Longitudine",
+          "description": "Facoltativa, se la conosci."
+        },
+        "partenza": {
+          "name": "Partenza",
+          "description": "Quando si parte. Vuoto: adesso."
+        }
+      }
+    }
+  }
+}

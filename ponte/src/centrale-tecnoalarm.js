@@ -50,9 +50,30 @@
  * stessa classe, costruita con un altro dominio (`centraleAntifurto`). Le sue
  * entita' portano gli stessi identificativi (`…_centrale`, `…_zona_N`), cosi'
  * quello che legge lo stato di una Tecnoalarm legge anche il loro.
+ *
+ * ── GdANav ──────────────────────────────────────────────────────────────
+ *
+ * «Adeguiamo l'add-on incorporando anche l'integrazione GdANav: deve
+ * camminare sempre tutto insieme.» La terza integrazione che l'add-on porta
+ * e' quella di GdANav (`ponte/integrazioni/gdanav`), che non nasce qui: e' la
+ * copia di `custom_components/gdanav` della repository di GdANav allo stesso
+ * commit che l'app usa per il navigatore (`strumenti/porta-l-integrazione-
+ * gdanav.mjs`). Arriva in casa per la stessa strada, dal Config di «Auto e
+ * viaggi», sulle porte `ponte/gdanav/*` (`integrazioneGdanav`). Il suo numero
+ * di versione non sale a ogni commit: per sapere quando la copia in casa va
+ * rifatta conta anche l'impronta scritta in `ORIGINE.json`.
  */
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join } from "node:path";
 
 import { Integrazioni } from "./integrazioni.js";
@@ -61,8 +82,11 @@ export const DOMINIO_TECNOALARM = "tecnoalarm";
 
 export const DOMINIO_ANTIFURTO = "gdahome_antifurto";
 
+export const DOMINIO_GDANAV = "gdanav";
+
 const PREFISSO_TECNOALARM = "ponte/tecnoalarm";
 const PREFISSO_ANTIFURTO = "ponte/antifurto";
+const PREFISSO_GDANAV = "ponte/gdanav";
 
 const comandiDi = (prefisso) =>
   Object.freeze(
@@ -73,14 +97,31 @@ const comandiDi = (prefisso) =>
 
 export const COMANDI_TECNOALARM = comandiDi(PREFISSO_TECNOALARM);
 export const COMANDI_ANTIFURTO = comandiDi(PREFISSO_ANTIFURTO);
+export const COMANDI_GDANAV = comandiDi(PREFISSO_GDANAV);
 
 export const FOGLIETTO = "GDAHOME.txt";
+
+/* Una copia nuova con lo stesso numero di versione (GdANav cambia anche
+ * senza cambiare numero): Home Assistant dice la versione di prima, che e'
+ * uguale, e non si capirebbe che va riavviato. Questo segno lo ricorda fino
+ * a quando Python ricompila l'integrazione (la sua `__pycache__` e' piu'
+ * nuova del segno, quindi Home Assistant l'ha ricaricata) o fino al riavvio
+ * chiesto da qui. */
+export const DA_RIAVVIARE = ".gdahome-da-riavviare";
 
 const TESTO_DEL_FOGLIETTO =
   "Questa integrazione l'ha messa qui l'add-on «GdAHome», dal Config della\n" +
   "Sicurezza («Aggiungi centrale»). L'add-on la tiene aggiornata:\n" +
   "a ogni suo avvio, se ne porta una versione nuova, la ricopia qui.\n" +
   "Se vuoi toglierla, elimina prima la centrale da Impostazioni → Dispositivi e\n" +
+  "servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
+
+const FOGLIETTO_DI_GDANAV =
+  "Questa integrazione l'ha messa qui l'add-on «GdAHome», dal Config di «Auto e\n" +
+  "viaggi» («Aggiungi l'integrazione GdANav»). E' la stessa GdANav dell'app\n" +
+  "GdAHome, e l'add-on la tiene aggiornata: a ogni suo avvio, se ne porta una\n" +
+  "versione nuova, la ricopia qui.\n" +
+  "Se vuoi toglierla, elimina prima GdANav da Impostazioni → Dispositivi e\n" +
   "servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
 
 /* Le classi di Home Assistant che fanno di una zona un «ingresso» (un
@@ -108,6 +149,20 @@ function versioneDi(cartella) {
     return pulito(JSON.parse(readFileSync(join(cartella, "manifest.json"), "utf8"))?.version);
   } catch (_errore) {
     return "";
+  }
+}
+
+/* Quale copia e': la versione del manifest e, quando c'e', l'impronta di
+ * `ORIGINE.json`. Un'integrazione che arriva da un'altra repository (GdANav)
+ * cambia anche senza cambiare numero; per le nostre resta la versione. */
+function firmaDi(cartella) {
+  const versione = versioneDi(cartella);
+  try {
+    const origine = JSON.parse(readFileSync(join(cartella, "ORIGINE.json"), "utf8"));
+    const impronta = pulito(origine?.impronta);
+    return impronta ? `${versione}@${impronta}` : versione;
+  } catch (_errore) {
+    return versione;
   }
 }
 
@@ -141,6 +196,7 @@ export class CentraleTecnoalarm {
     dominio = DOMINIO_TECNOALARM,
     prefisso = PREFISSO_TECNOALARM,
     nome = "Tecnoalarm",
+    foglietto = TESTO_DEL_FOGLIETTO,
     sorgente = process.env.PONTE_TECNOALARM || "/app/integrazioni/tecnoalarm",
     destinazione = join(
       process.env.PONTE_COMPONENTI_CASA || "/homeassistant/custom_components",
@@ -152,6 +208,7 @@ export class CentraleTecnoalarm {
     this.dominio = dominio;
     this.prefisso = prefisso;
     this.nome = nome;
+    this.foglietto = foglietto;
     this.comandi = comandiDi(prefisso);
     this.sigla = prefisso.split("/").pop();
     this.casa = casa;
@@ -190,6 +247,27 @@ export class CentraleTecnoalarm {
     } catch (_errore) {
       return "";
     }
+  }
+
+  /** Se una copia a pari versione aspetta ancora il riavvio. */
+  _riavvioInSospeso() {
+    const segno = join(this.destinazione, DA_RIAVVIARE);
+    let quando;
+    try {
+      quando = statSync(segno).mtimeMs;
+    } catch (_errore) {
+      return false;
+    }
+    try {
+      const cache = join(this.destinazione, "__pycache__");
+      if (readdirSync(cache).some((f) => statSync(join(cache, f)).mtimeMs > quando)) {
+        rmSync(segno, { force: true });
+        return false;
+      }
+    } catch (_errore) {
+      /* Niente cache: Home Assistant non l'ha ancora ricaricata. */
+    }
+    return true;
   }
 
   async stato(lingua = "it") {
@@ -236,11 +314,14 @@ export class CentraleTecnoalarm {
       caricata: Boolean(caricata),
       versioneCaricata: caricata,
       /* Serve un riavvio: c'e' in casa, ma Home Assistant non la conosce
-       * ancora, o conosce una versione che non e' piu' quella su disco. */
+       * ancora, o conosce una versione che non e' piu' quella su disco, o
+       * gira con una copia di pari versione ma vecchia (solo se ha voci:
+       * senza, Home Assistant la carichera' nuova quando servira'). */
       serveRiavvio:
         installata &&
         (!caricata ||
-          (this.nostra && caricata !== "?" && caricata !== versioneDi(this.destinazione))),
+          (this.nostra && caricata !== "?" && caricata !== versioneDi(this.destinazione)) ||
+          (this.nostra && voci.length > 0 && this._riavvioInSospeso())),
       voci,
       centrali,
       zone,
@@ -271,8 +352,10 @@ export class CentraleTecnoalarm {
   aggiornaSeNostra() {
     try {
       if (!this.portata || !this.installata || !this.nostra) return false;
-      if (versioneDi(this.destinazione) === versioneDi(this.sorgente)) return false;
+      if (firmaDi(this.destinazione) === firmaDi(this.sorgente)) return false;
+      const pariVersione = versioneDi(this.destinazione) === versioneDi(this.sorgente);
       this._copia();
+      if (pariVersione) writeFileSync(join(this.destinazione, DA_RIAVVIARE), "", "utf8");
       this.registro.info(
         `${this.sigla}: integrazione aggiornata alla ${versioneDi(this.sorgente)}, vale dal prossimo riavvio di Home Assistant`,
       );
@@ -291,10 +374,11 @@ export class CentraleTecnoalarm {
     if (this.installata) rmSync(this.destinazione, { recursive: true, force: true });
     mkdirSync(this.destinazione, { recursive: true });
     cpSync(this.sorgente, this.destinazione, { recursive: true, filter: daCopiare });
-    writeFileSync(join(this.destinazione, FOGLIETTO), TESTO_DEL_FOGLIETTO, "utf8");
+    writeFileSync(join(this.destinazione, FOGLIETTO), this.foglietto, "utf8");
   }
 
   async riavvia() {
+    rmSync(join(this.destinazione, DA_RIAVVIARE), { force: true });
     if (this.aggiornamenti?.riavvia) return this.aggiornamenti.riavvia();
     try {
       await this.casa.chiedi({ type: "call_service", domain: "homeassistant", service: "restart" });
@@ -372,6 +456,29 @@ export function centraleAntifurto({
     dominio: DOMINIO_ANTIFURTO,
     prefisso: PREFISSO_ANTIFURTO,
     nome: "GdAHome Antifurto",
+    sorgente,
+    ...(destinazione ? { destinazione } : {}),
+  });
+}
+
+/** L'integrazione GdANav: la stessa strada, dal Config di «Auto e viaggi»
+ * (`ponte/gdanav/*`). E' la copia della repository di GdANav allo stesso
+ * commit dell'app (`strumenti/porta-l-integrazione-gdanav.mjs`). */
+export function integrazioneGdanav({
+  casa,
+  registro = null,
+  aggiornamenti = null,
+  sorgente = process.env.PONTE_GDANAV || "/app/integrazioni/gdanav",
+  destinazione,
+} = {}) {
+  return new CentraleTecnoalarm({
+    casa,
+    registro,
+    aggiornamenti,
+    dominio: DOMINIO_GDANAV,
+    prefisso: PREFISSO_GDANAV,
+    nome: "GdANav",
+    foglietto: FOGLIETTO_DI_GDANAV,
     sorgente,
     ...(destinazione ? { destinazione } : {}),
   });

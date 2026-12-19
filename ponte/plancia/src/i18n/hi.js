@@ -9010,4 +9010,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Raspberry या दूसरा उपकरण रीस्टार्ट (बटन या स्क्रिप्ट)",
   "Restart the ${nome}?": "${nome} रीस्टार्ट करें?",
   "Restarting": "रीस्टार्ट हो रहा है",
+  "Add the GdANav integration": "GdANav इंटीग्रेशन जोड़ें",
+  "Connect another car to GdANav": "GdANav से एक और कार जोड़ें",
+  "Connect GdANav": "GdANav जोड़ें",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome, GdANav इंटीग्रेशन को Home Assistant में जोड़ेगा। इसके बाद Home Assistant को एक बार फिर से शुरू करना होगा। आगे बढ़ें?",
+  "GdANav integration": "GdANav इंटीग्रेशन",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav पहले से Home Assistant में है, HACS से या हाथ से जोड़ा गया: GdAHome उसे नहीं छूता। उसे ऐड-ऑन के साथ चलाने के लिए उसे HACS से हटाएँ, custom_components/gdanav फ़ोल्डर मिटाएँ और यहाँ लौटें।",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant फिर से शुरू हो रहा है। कुछ मिनट बाद “कार और यात्राएँ” फिर से खोलें और “GdANav जोड़ें” दबाएँ।",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "यह GdAHome ऐप वाला ही GdANav है: यह Home Assistant में कार को वैसे लाता है जैसे नेविगेटर उसे देखता है, मंज़िल, घर पहुँचना और बैटरी। यह ऐड-ऑन के अंदर चलता है और उसी के साथ अपडेट होता है।",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "GdANav इंटीग्रेशन Home Assistant में है, पर Home Assistant उसे फिर से शुरू करने के बाद ही देखता है। उसे फिर से शुरू करें, फिर यहाँ लौटें और “GdANav जोड़ें” दबाएँ।",
 });

@@ -49,10 +49,14 @@ Future<List<int>> porteLibere(int quante) async {
 /// Nel registro c'e' scritto che la porta era occupata?
 ///
 /// Node lo dice in due modi a seconda di dove casca — il codice secco e la
-/// frase — e si guardano tutti e due.
+/// frase — e si guardano tutti e due. Il ponte, dalla 1.19.72, lo dice in
+/// italiano (`laPortaNonSiApre` in `ponte/src/index.js`) e non muore: riprova
+/// sulla stessa porta ogni 30 secondi, e qui si cambia porta invece.
 bool parlaDiPortaOccupata(Iterable<String> registro) => registro.any(
   (riga) =>
-      riga.contains('EADDRINUSE') || riga.contains('address already in use'),
+      riga.contains('EADDRINUSE') ||
+      riga.contains('address already in use') ||
+      riga.contains("e' gia' occupata da un altro programma"),
 );
 
 /// Il processo e' morto perche' la porta era occupata: si riprova con un'altra.

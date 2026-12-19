@@ -8993,4 +8993,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Raspberry 또는 두 번째 기기 재시작 (버튼 또는 스크립트)",
   "Restart the ${nome}?": "${nome}을(를) 재시작할까요?",
   "Restarting": "재시작 중",
+  "Add the GdANav integration": "GdANav 통합 추가",
+  "Connect another car to GdANav": "다른 차를 GdANav에 연결",
+  "Connect GdANav": "GdANav 연결",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome이 GdANav 통합을 Home Assistant에 추가합니다. 그다음 Home Assistant를 한 번 다시 시작해야 합니다. 계속할까요?",
+  "GdANav integration": "GdANav 통합",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav가 이미 Home Assistant에 있습니다(HACS 또는 수동으로 추가). GdAHome은 이를 건드리지 않습니다. 애드온을 따르게 하려면 HACS에서 제거하고 custom_components/gdanav 폴더를 삭제한 뒤 여기로 돌아오세요.",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant가 다시 시작되는 중입니다. 몇 분 뒤 “자동차와 여행”을 다시 열고 “GdANav 연결”을 누르세요.",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "GdAHome 앱과 같은 GdANav입니다. 내비게이션이 보는 차, 목적지, 귀가, 배터리를 Home Assistant로 가져옵니다. 애드온 안에 들어 있고 애드온과 함께 업데이트됩니다.",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "GdANav 통합이 Home Assistant에 있지만 Home Assistant는 다시 시작한 뒤에야 인식합니다. 다시 시작한 다음 여기로 돌아와 “GdANav 연결”을 누르세요.",
 });

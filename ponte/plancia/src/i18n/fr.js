@@ -9106,4 +9106,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "Redémarrage Raspberry ou second appareil (bouton ou script)",
   "Restart the ${nome}?": "Redémarrer le ${nome} ?",
   "Restarting": "Redémarrage",
+  "Add the GdANav integration": "Ajouter l'intégration GdANav",
+  "Connect another car to GdANav": "Connecter une autre voiture à GdANav",
+  "Connect GdANav": "Connecter GdANav",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome va ajouter l'intégration GdANav à Home Assistant. Ensuite Home Assistant doit redémarrer une fois. Continuer ?",
+  "GdANav integration": "Intégration GdANav",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav est déjà dans Home Assistant, ajoutée depuis HACS ou à la main : GdAHome n'y touche pas. Pour qu'elle suive le module complémentaire, retire-la de HACS, supprime le dossier custom_components/gdanav et reviens ici.",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant redémarre. Dans quelques minutes, rouvre « Voiture et trajets » et appuie sur « Connecter GdANav ».",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "C'est le même GdANav que dans l'app GdAHome : il apporte dans Home Assistant la voiture telle que la voit le navigateur, la destination, l'arrivée à la maison et la batterie. Il voyage dans le module complémentaire et se met à jour avec lui.",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "L'intégration GdANav est dans Home Assistant, mais Home Assistant ne la voit qu'après un redémarrage. Redémarre-le, puis reviens ici et appuie sur « Connecter GdANav ».",
 });

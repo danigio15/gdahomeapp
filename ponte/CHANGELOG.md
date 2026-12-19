@@ -14,6 +14,17 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.21
+
+- **L'integrazione GdANav arriva con l'add-on.** Nel Config, scheda «Auto e
+  viaggi», sotto «Collega evcc», c'è «Aggiungi l'integrazione GdANav»:
+  GdAHome la mette in Home Assistant, chiede il riavvio e poi apre la
+  procedura per collegare l'auto, senza passare da HACS. È la stessa GdANav
+  dell'app GdAHome, presa dallo stesso punto: app e casa camminano insieme.
+- **Si aggiorna da sola.** A ogni nuova versione dell'add-on l'integrazione
+  messa da GdAHome viene rinfrescata; quella installata a mano o da HACS
+  non viene toccata.
+
 ## 2.0.20
 
 - **Config nell'app Android: «Salva sezione» sopra i tasti del telefono.**

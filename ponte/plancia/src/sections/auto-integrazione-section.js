@@ -9,10 +9,21 @@
  * vendorizzato, con il suo campo del nome e il suo elenco. Quindi qui non si
  * riscrive niente — si appende un invito in cima, sopra le caselle, come la
  * tendina del motore si appende sotto il nome.
+ *
+ * Sotto i tre tasti c'e' l'integrazione GdANav. «Adeguiamo l'add-on
+ * incorporando anche l'integrazione GdANav: deve camminare sempre tutto
+ * insieme.» L'add-on la porta con se' — la stessa GdANav dell'app, allo
+ * stesso commit — e qui si mette in Home Assistant con un tasto: il ponte la
+ * copia (`ponte/gdanav/installa`), Home Assistant la vede dopo un riavvio
+ * (`…/riavvia`), e la procedura guidata di GdANav passa dal foglio di sempre
+ * (`procedura-guidata-section.js`). Una GdANav messa da HACS non si tocca:
+ * lo si dice. Un ponte che queste porte non le ha — un add-on vecchio — e chi
+ * non amministra non vedono niente.
  */
 import { legaLAutoAlDispositivo } from "../core/auto-device-binding.js";
 import { legaLaWallboxAlDispositivo } from "../core/wallbox-device-binding.js";
 import { apriMenuIntegrazioni } from "./appliance-integration-section.js";
+import { apriLaProcedura } from "./procedura-guidata-section.js";
 import {
   activeVehicle,
   editingKey,
@@ -28,7 +39,9 @@ import {
 } from "../core/vehicle-model.js";
 import { etichettaDellaCasella } from "./auto-termica-section.js";
 import {
+  activeLocale,
   allStates,
+  chiediAHomeAssistant,
   clean,
   doc,
   esc,
@@ -43,6 +56,15 @@ import {
 
 const KEY = "__DASHBOARDMODERN_AUTO_INTEGRAZIONE__";
 const state = (root[KEY] ||= { installed: false });
+/* L'integrazione GdANav: quello che il ponte ha detto l'ultima volta. */
+const gdanav = (state.gdanav ||= {
+  stato: null,
+  assente: false,
+  vietato: false,
+  inVolo: false,
+  messaggio: "",
+  errore: "",
+});
 
 const TAB = "sez2";
 
@@ -300,9 +322,225 @@ export function ensureInvitoAuto() {
         "evcc è il regolatore davanti alla colonnina: da lui arrivano la modalità di ricarica, il limite di carica che si comanda, la sessione e la quota di sole. Si collega insieme alla colonnina, e nessuno dei due porta via le caselle dell'altro.",
         "evcc is the controller in front of the charger: it brings the charge mode, the charge limit you can command, the session and the solar share. Connect it alongside the charger, and neither takes the other's fields away.",
       ),
-    )}</small>`;
+    )}</small>
+    <div class="dm-gdanav-integ" data-gdanav-integ></div>`;
   riga.before(invito);
+  /* Ogni volta che la scheda si riapre si richiede al ponte: l'integrazione
+   * puo' essere arrivata, o Home Assistant ripartito, nel frattempo. */
+  void leggiGdanav();
   return true;
+}
+
+/* ── l'integrazione GdANav ───────────────────────────────────────────── */
+
+const ASPETTA = 20_000;
+
+function chiediGdanav(tipo, attesa = ASPETTA) {
+  return chiediAHomeAssistant(
+    { type: `ponte/gdanav/${tipo}`, lingua: clean(activeLocale()) || "it" },
+    attesa,
+  );
+}
+
+async function leggiGdanav() {
+  try {
+    gdanav.stato = await chiediGdanav("stato");
+    gdanav.assente = false;
+    gdanav.vietato = false;
+  } catch (errore) {
+    const codice = clean(errore?.code || errore?.message);
+    if (["unknown_command", "socket", "msgId"].includes(codice)) gdanav.assente = true;
+    else gdanav.vietato = codice === "unauthorized";
+    if (!gdanav.assente && !gdanav.vietato) gdanav.errore = clean(errore?.message);
+  }
+  disegnaGdanav();
+  return gdanav.stato;
+}
+
+function diceGdanav(messaggio, errore = "") {
+  gdanav.messaggio = clean(messaggio);
+  gdanav.errore = clean(errore);
+  disegnaGdanav();
+}
+
+const tastoGdanav = (attributo, testo) =>
+  `<button type="button" class="ed-btn-add dm-auto-integ" ${attributo}${
+    gdanav.inVolo ? " disabled" : ""
+  }>${esc(testo)}</button>`;
+
+export function gdanavMarkup() {
+  if (gdanav.assente || gdanav.vietato) return "";
+  const s = gdanav.stato;
+  if (!s?.portata) return "";
+  const voci = Array.isArray(s.voci) ? s.voci : [];
+  const righe = [`<div class="ed-sec-title">🧭 ${esc(t("Integrazione GdANav", "GdANav integration"))}</div>`];
+  if (s.installata && !s.nostra) {
+    righe.push(
+      `<small>${esc(
+        t(
+          "GdANav è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdanav e torna qui.",
+          "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.",
+        ),
+      )}</small>`,
+    );
+  } else {
+    if (voci.length)
+      righe.push(
+        `<ul class="dm-gdanav-voci">${voci
+          .map(
+            (voce) =>
+              `<li data-stato="${esc(clean(voce.stato))}"><strong>${esc(voce.titolo)}</strong><span>${esc(
+                clean(voce.stato) === "loaded" ? "✓" : clean(voce.stato),
+              )}</span></li>`,
+          )
+          .join("")}</ul>`,
+      );
+    if (s.serveRiavvio) {
+      righe.push(
+        `<div class="dm-gdanav-nota">${esc(
+          t(
+            "L'integrazione GdANav è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega GdANav».",
+            "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.",
+          ),
+        )}</div>`,
+        tastoGdanav("data-gdanav-riavvia", `🔄 ${t("Riavvia Home Assistant", "Restart Home Assistant")}`),
+      );
+    } else if (!s.installata) {
+      righe.push(
+        tastoGdanav(
+          "data-gdanav-aggiungi",
+          `🧭 ${t("Aggiungi l'integrazione GdANav", "Add the GdANav integration")}`,
+        ),
+      );
+    } else {
+      righe.push(
+        tastoGdanav(
+          "data-gdanav-collega",
+          `🧭 ${
+            voci.length
+              ? t("Collega un'altra auto a GdANav", "Connect another car to GdANav")
+              : t("Collega GdANav", "Connect GdANav")
+          }`,
+        ),
+      );
+    }
+    righe.push(
+      `<small>${esc(
+        t(
+          "È la stessa GdANav dell'app GdAHome: porta in Home Assistant l'auto vista dal navigatore, la meta, l'arrivo a casa e la batteria. Viaggia dentro l'add-on e si aggiorna con lui.",
+          "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.",
+        ),
+      )}</small>`,
+    );
+  }
+  righe.push(
+    `<output class="dm-gdanav-msg" data-errore="${gdanav.errore ? "true" : "false"}">${esc(
+      gdanav.errore || gdanav.messaggio,
+    )}</output>`,
+  );
+  return righe.join("\n");
+}
+
+function disegnaGdanav() {
+  const riquadro = doc?.querySelector?.("#ed-body [data-gdanav-integ]");
+  if (riquadro) riquadro.innerHTML = gdanavMarkup();
+}
+
+/* Una conferma con la finestra della plancia, quando c'e'. */
+function chiediConferma({ titolo, messaggio, si }, poi) {
+  if (typeof root.confermaAzione === "function") {
+    root.confermaAzione({
+      icon: "🧭",
+      title: titolo,
+      message: messaggio,
+      confirmLabel: si,
+      cancelLabel: t("Annulla", "Cancel"),
+      onConfirm: poi,
+    });
+    return;
+  }
+  if (!root.confirm || root.confirm(messaggio)) poi();
+}
+
+async function aggiungiGdanav() {
+  if (gdanav.inVolo) return;
+  gdanav.inVolo = true;
+  diceGdanav(t("Un momento…", "One moment…"));
+  try {
+    gdanav.stato = await chiediGdanav("installa");
+    diceGdanav("");
+  } catch (errore) {
+    diceGdanav("", clean(errore?.message) || t("Non ha funzionato.", "That did not work."));
+  } finally {
+    gdanav.inVolo = false;
+    disegnaGdanav();
+  }
+}
+
+async function riavviaPerGdanav() {
+  if (gdanav.inVolo) return;
+  gdanav.inVolo = true;
+  diceGdanav(
+    t(
+      "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega GdANav».",
+      "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.",
+    ),
+  );
+  /* Il filo cade perche' Home Assistant si spegne: e' la risposta. */
+  await chiediGdanav("riavvia", 8000).catch(() => null);
+  gdanav.inVolo = false;
+  disegnaGdanav();
+}
+
+function collegaGdanav() {
+  if (gdanav.inVolo) return;
+  diceGdanav("");
+  apriLaProcedura({
+    handler: "gdanav",
+    prefisso: "ponte/gdanav",
+    nome: "GdANav",
+    quandoFinisce: () => void leggiGdanav(),
+  });
+}
+
+function clicGdanav(event) {
+  if (!event.target?.closest?.("[data-gdanav-integ]")) return false;
+  if (event.target.closest("[data-gdanav-aggiungi]")) {
+    event.preventDefault();
+    chiediConferma(
+      {
+        titolo: t("Integrazione GdANav", "GdANav integration"),
+        messaggio: t(
+          "GdAHome mette l'integrazione GdANav in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+          "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?",
+        ),
+        si: t("Aggiungi", "Add"),
+      },
+      () => void aggiungiGdanav(),
+    );
+    return true;
+  }
+  if (event.target.closest("[data-gdanav-riavvia]")) {
+    event.preventDefault();
+    chiediConferma(
+      {
+        titolo: t("Riavvia Home Assistant", "Restart Home Assistant"),
+        messaggio: t(
+          "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
+          "Restart Home Assistant now? The house stops for about a minute.",
+        ),
+        si: t("Riavvia Home Assistant", "Restart Home Assistant"),
+      },
+      () => void riavviaPerGdanav(),
+    );
+    return true;
+  }
+  if (event.target.closest("[data-gdanav-collega]")) {
+    event.preventDefault();
+    collegaGdanav();
+    return true;
+  }
+  return false;
 }
 
 /* evcc si riconosce dal nome dell'integrazione: il dominio della sua
@@ -325,6 +563,7 @@ export function eUnaColonnina(integrazione) {
 
 async function onClick(event) {
   if (!doc || !attiva()) return;
+  if (clicGdanav(event)) return;
   const tasto = event.target?.closest?.("[data-wallbox-integ]");
   if (tasto) {
     event.preventDefault();
@@ -384,6 +623,17 @@ function installStyles() {
     `
       #ed-body .dm-auto-invito{display:grid;gap:6px;margin:0 0 14px}
       #ed-body .dm-auto-invito small{color:var(--secondary-text-color,#64748b);font-size:11px;line-height:1.45}
+      #ed-body .dm-gdanav-integ:empty{display:none}
+      #ed-body .dm-gdanav-integ{display:grid;gap:6px;margin-top:10px}
+      #ed-body .dm-gdanav-voci{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+      #ed-body .dm-gdanav-voci li{display:flex;justify-content:space-between;align-items:center;gap:10px;
+        padding:9px 12px;border-radius:12px;border:1px solid var(--card-border,#e2e8f0);font-size:13px}
+      #ed-body .dm-gdanav-voci li[data-stato="loaded"] span{color:#16a34a;font-weight:800}
+      #ed-body .dm-gdanav-nota{padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;
+        background:color-mix(in srgb,#f59e0b 14%,transparent)}
+      #ed-body .dm-gdanav-msg{display:block;font-size:12.5px;font-weight:700}
+      #ed-body .dm-gdanav-msg:empty{display:none}
+      #ed-body .dm-gdanav-msg[data-errore="true"]{color:#dc2626}
     `,
   );
 }

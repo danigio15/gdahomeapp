@@ -8890,4 +8890,13 @@ export default Object.freeze({
   "Restart Raspberry or second device (button or script)": "重启 Raspberry 或第二台设备（按钮或脚本）",
   "Restart the ${nome}?": "重启${nome}？",
   "Restarting": "正在重启",
+  "Add the GdANav integration": "添加 GdANav 集成",
+  "Connect another car to GdANav": "将另一辆车连接到 GdANav",
+  "Connect GdANav": "连接 GdANav",
+  "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome 将把 GdANav 集成放入 Home Assistant。之后需要重启 Home Assistant 一次。继续吗？",
+  "GdANav integration": "GdANav 集成",
+  "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.": "GdANav 已在 Home Assistant 中（通过 HACS 或手动添加）：GdAHome 不会改动它。若要让它随加载项更新，请从 HACS 移除它，删除 custom_components/gdanav 文件夹，然后回到这里。",
+  "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.": "Home Assistant 正在重启。几分钟后重新打开“汽车与行程”，然后点按“连接 GdANav”。",
+  "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.": "这就是 GdAHome 应用里的同一个 GdANav：它把导航看到的汽车、目的地、到家和电池带入 Home Assistant。它随加载项一起提供，并随之更新。",
+  "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.": "GdANav 集成已在 Home Assistant 中，但 Home Assistant 只有在重启后才能看到它。请重启，然后回到这里点按“连接 GdANav”。",
 });

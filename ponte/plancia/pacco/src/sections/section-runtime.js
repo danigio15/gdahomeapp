@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-3CFJQIAN.js";
+} from "../../chunk-COCCFMK2.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-KOQ5MO7U.js";
+} from "../../chunk-27XX5TTI.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-CJLR2ECH.js";
+} from "../../chunk-TXUMV7K2.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-2ULP6RMN.js";
+} from "../../chunk-BIDRN6U7.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,10 +815,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-TMZ2QCF2.js";
+} from "../../chunk-C5LCKV27.js";
 import {
   pivotKey
-} from "../../chunk-3P7EMIBE.js";
+} from "../../chunk-4TYYXH37.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -109582,6 +109582,14 @@ html body #editor-modal #ed-body .ed-row.dm-room-config-row .ed-row-new{
 // src/sections/auto-integrazione-section.js
 var KEY139 = "__DASHBOARDMODERN_AUTO_INTEGRAZIONE__";
 var state137 = root[KEY139] ||= { installed: false };
+var gdanav = state137.gdanav ||= {
+  stato: null,
+  assente: false,
+  vietato: false,
+  inVolo: false,
+  messaggio: "",
+  errore: ""
+};
 var TAB = "sez2";
 var attiva = () => clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab) === TAB;
 function anteprimaAuto({ device, entities }) {
@@ -109749,9 +109757,197 @@ function ensureInvitoAuto() {
       "evcc è il regolatore davanti alla colonnina: da lui arrivano la modalità di ricarica, il limite di carica che si comanda, la sessione e la quota di sole. Si collega insieme alla colonnina, e nessuno dei due porta via le caselle dell'altro.",
       "evcc is the controller in front of the charger: it brings the charge mode, the charge limit you can command, the session and the solar share. Connect it alongside the charger, and neither takes the other's fields away."
     )
-  )}</small>`;
+  )}</small>
+    <div class="dm-gdanav-integ" data-gdanav-integ></div>`;
   riga3.before(invito);
+  void leggiGdanav();
   return true;
+}
+var ASPETTA3 = 2e4;
+function chiediGdanav(tipo, attesa = ASPETTA3) {
+  return chiediAHomeAssistant(
+    { type: `ponte/gdanav/${tipo}`, lingua: clean(activeLocale()) || "it" },
+    attesa
+  );
+}
+async function leggiGdanav() {
+  try {
+    gdanav.stato = await chiediGdanav("stato");
+    gdanav.assente = false;
+    gdanav.vietato = false;
+  } catch (errore) {
+    const codice = clean(errore?.code || errore?.message);
+    if (["unknown_command", "socket", "msgId"].includes(codice)) gdanav.assente = true;
+    else gdanav.vietato = codice === "unauthorized";
+    if (!gdanav.assente && !gdanav.vietato) gdanav.errore = clean(errore?.message);
+  }
+  disegnaGdanav();
+  return gdanav.stato;
+}
+function diceGdanav(messaggio, errore = "") {
+  gdanav.messaggio = clean(messaggio);
+  gdanav.errore = clean(errore);
+  disegnaGdanav();
+}
+var tastoGdanav = (attributo3, testo3) => `<button type="button" class="ed-btn-add dm-auto-integ" ${attributo3}${gdanav.inVolo ? " disabled" : ""}>${esc(testo3)}</button>`;
+function gdanavMarkup() {
+  if (gdanav.assente || gdanav.vietato) return "";
+  const s = gdanav.stato;
+  if (!s?.portata) return "";
+  const voci3 = Array.isArray(s.voci) ? s.voci : [];
+  const righe5 = [`<div class="ed-sec-title">🧭 ${esc(t("Integrazione GdANav", "GdANav integration"))}</div>`];
+  if (s.installata && !s.nostra) {
+    righe5.push(
+      `<small>${esc(
+        t(
+          "GdANav è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdanav e torna qui.",
+          "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here."
+        )
+      )}</small>`
+    );
+  } else {
+    if (voci3.length)
+      righe5.push(
+        `<ul class="dm-gdanav-voci">${voci3.map(
+          (voce3) => `<li data-stato="${esc(clean(voce3.stato))}"><strong>${esc(voce3.titolo)}</strong><span>${esc(
+            clean(voce3.stato) === "loaded" ? "✓" : clean(voce3.stato)
+          )}</span></li>`
+        ).join("")}</ul>`
+      );
+    if (s.serveRiavvio) {
+      righe5.push(
+        `<div class="dm-gdanav-nota">${esc(
+          t(
+            "L'integrazione GdANav è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega GdANav».",
+            "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”."
+          )
+        )}</div>`,
+        tastoGdanav("data-gdanav-riavvia", `🔄 ${t("Riavvia Home Assistant", "Restart Home Assistant")}`)
+      );
+    } else if (!s.installata) {
+      righe5.push(
+        tastoGdanav(
+          "data-gdanav-aggiungi",
+          `🧭 ${t("Aggiungi l'integrazione GdANav", "Add the GdANav integration")}`
+        )
+      );
+    } else {
+      righe5.push(
+        tastoGdanav(
+          "data-gdanav-collega",
+          `🧭 ${voci3.length ? t("Collega un'altra auto a GdANav", "Connect another car to GdANav") : t("Collega GdANav", "Connect GdANav")}`
+        )
+      );
+    }
+    righe5.push(
+      `<small>${esc(
+        t(
+          "È la stessa GdANav dell'app GdAHome: porta in Home Assistant l'auto vista dal navigatore, la meta, l'arrivo a casa e la batteria. Viaggia dentro l'add-on e si aggiorna con lui.",
+          "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it."
+        )
+      )}</small>`
+    );
+  }
+  righe5.push(
+    `<output class="dm-gdanav-msg" data-errore="${gdanav.errore ? "true" : "false"}">${esc(
+      gdanav.errore || gdanav.messaggio
+    )}</output>`
+  );
+  return righe5.join("\n");
+}
+function disegnaGdanav() {
+  const riquadro2 = doc?.querySelector?.("#ed-body [data-gdanav-integ]");
+  if (riquadro2) riquadro2.innerHTML = gdanavMarkup();
+}
+function chiediConferma({ titolo: titolo3, messaggio, si }, poi) {
+  if (typeof root.confermaAzione === "function") {
+    root.confermaAzione({
+      icon: "🧭",
+      title: titolo3,
+      message: messaggio,
+      confirmLabel: si,
+      cancelLabel: t("Annulla", "Cancel"),
+      onConfirm: poi
+    });
+    return;
+  }
+  if (!root.confirm || root.confirm(messaggio)) poi();
+}
+async function aggiungiGdanav() {
+  if (gdanav.inVolo) return;
+  gdanav.inVolo = true;
+  diceGdanav(t("Un momento…", "One moment…"));
+  try {
+    gdanav.stato = await chiediGdanav("installa");
+    diceGdanav("");
+  } catch (errore) {
+    diceGdanav("", clean(errore?.message) || t("Non ha funzionato.", "That did not work."));
+  } finally {
+    gdanav.inVolo = false;
+    disegnaGdanav();
+  }
+}
+async function riavviaPerGdanav() {
+  if (gdanav.inVolo) return;
+  gdanav.inVolo = true;
+  diceGdanav(
+    t(
+      "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega GdANav».",
+      "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”."
+    )
+  );
+  await chiediGdanav("riavvia", 8e3).catch(() => null);
+  gdanav.inVolo = false;
+  disegnaGdanav();
+}
+function collegaGdanav() {
+  if (gdanav.inVolo) return;
+  diceGdanav("");
+  apriLaProcedura({
+    handler: "gdanav",
+    prefisso: "ponte/gdanav",
+    nome: "GdANav",
+    quandoFinisce: () => void leggiGdanav()
+  });
+}
+function clicGdanav(event) {
+  if (!event.target?.closest?.("[data-gdanav-integ]")) return false;
+  if (event.target.closest("[data-gdanav-aggiungi]")) {
+    event.preventDefault();
+    chiediConferma(
+      {
+        titolo: t("Integrazione GdANav", "GdANav integration"),
+        messaggio: t(
+          "GdAHome mette l'integrazione GdANav in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+          "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?"
+        ),
+        si: t("Aggiungi", "Add")
+      },
+      () => void aggiungiGdanav()
+    );
+    return true;
+  }
+  if (event.target.closest("[data-gdanav-riavvia]")) {
+    event.preventDefault();
+    chiediConferma(
+      {
+        titolo: t("Riavvia Home Assistant", "Restart Home Assistant"),
+        messaggio: t(
+          "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
+          "Restart Home Assistant now? The house stops for about a minute."
+        ),
+        si: t("Riavvia Home Assistant", "Restart Home Assistant")
+      },
+      () => void riavviaPerGdanav()
+    );
+    return true;
+  }
+  if (event.target.closest("[data-gdanav-collega]")) {
+    event.preventDefault();
+    collegaGdanav();
+    return true;
+  }
+  return false;
 }
 function eEvcc(integrazione) {
   return /evcc/i.test(`${clean(integrazione?.domain)} ${clean(integrazione?.name)}`);
@@ -109763,6 +109959,7 @@ function eUnaColonnina(integrazione) {
 }
 async function onClick37(event) {
   if (!doc || !attiva()) return;
+  if (clicGdanav(event)) return;
   const tasto6 = event.target?.closest?.("[data-wallbox-integ]");
   if (tasto6) {
     event.preventDefault();
@@ -109813,6 +110010,17 @@ function installStyles55() {
     `
       #ed-body .dm-auto-invito{display:grid;gap:6px;margin:0 0 14px}
       #ed-body .dm-auto-invito small{color:var(--secondary-text-color,#64748b);font-size:11px;line-height:1.45}
+      #ed-body .dm-gdanav-integ:empty{display:none}
+      #ed-body .dm-gdanav-integ{display:grid;gap:6px;margin-top:10px}
+      #ed-body .dm-gdanav-voci{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+      #ed-body .dm-gdanav-voci li{display:flex;justify-content:space-between;align-items:center;gap:10px;
+        padding:9px 12px;border-radius:12px;border:1px solid var(--card-border,#e2e8f0);font-size:13px}
+      #ed-body .dm-gdanav-voci li[data-stato="loaded"] span{color:#16a34a;font-weight:800}
+      #ed-body .dm-gdanav-nota{padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;
+        background:color-mix(in srgb,#f59e0b 14%,transparent)}
+      #ed-body .dm-gdanav-msg{display:block;font-size:12.5px;font-weight:700}
+      #ed-body .dm-gdanav-msg:empty{display:none}
+      #ed-body .dm-gdanav-msg[data-errore="true"]{color:#dc2626}
     `
   );
 }
@@ -117445,7 +117653,7 @@ var state152 = root[KEY154] ||= {
 var ID_DEI_DISPOSITIVI = "page-dispositivi";
 var ID_DEL_FOGLIO3 = "dv-foglio";
 var VIOLA3 = "#7c3aed";
-var ASPETTA3 = 3e4;
+var ASPETTA4 = 3e4;
 var PAGINE_DELL_APP = ["page-automazioni", ID_DEI_DISPOSITIVI, "page-aiutanti"];
 var doveEra = {};
 function diciAllApp2(quale) {
@@ -117554,8 +117762,8 @@ async function chiediTutto() {
   state152.chiedendo = true;
   try {
     const [casa3, integr] = await Promise.all([
-      chiediAHomeAssistant({ type: "ponte/dispositivi/elenco", lingua: lingua5() }, ASPETTA3),
-      chiediAHomeAssistant({ type: "ponte/integrazioni/elenco", lingua: lingua5() }, ASPETTA3)
+      chiediAHomeAssistant({ type: "ponte/dispositivi/elenco", lingua: lingua5() }, ASPETTA4),
+      chiediAHomeAssistant({ type: "ponte/integrazioni/elenco", lingua: lingua5() }, ASPETTA4)
     ]);
     Object.assign(state152, { casa: casa3, integr, premium: true, vietato: "", errore: "" });
   } catch (errore) {
@@ -117778,7 +117986,7 @@ var COLORI5 = [
   "#64748b"
 ];
 var LOGHI3 = creaLaMemoriaDeiLoghi({
-  chiedi: (dominio9) => chiediAHomeAssistant({ type: "ponte/integrazioni/logo", dominio: dominio9 }, ASPETTA3),
+  chiedi: (dominio9) => chiediAHomeAssistant({ type: "ponte/integrazioni/logo", dominio: dominio9 }, ASPETTA4),
   arrivato: () => piuTardi2(),
   riprova: (_dominio, fra) => root.setTimeout?.(() => piuTardi2(), fra + 50),
   colPonte: () => true
@@ -118249,7 +118457,7 @@ function dillo2(testo3) {
 var riavvio2 = (r) => r?.riavvio ? ` ${t("Serve riavviare Home Assistant.", "Home Assistant needs a restart.")}` : "";
 async function comando(tipo, campi, fatto) {
   try {
-    const r = await chiediAHomeAssistant({ type: tipo, ...campi }, ASPETTA3);
+    const r = await chiediAHomeAssistant({ type: tipo, ...campi }, ASPETTA4);
     dillo2(`${fatto}${riavvio2(r)}`);
     return r;
   } catch (errore) {
@@ -118299,7 +118507,7 @@ async function apriLAggiungi() {
   try {
     state152.catalogo = await chiediAHomeAssistant(
       { type: "ponte/integrazioni/catalogo", lingua: lingua5() },
-      ASPETTA3
+      ASPETTA4
     );
   } catch (errore) {
     chiudiIlFoglio2();
@@ -118837,7 +119045,7 @@ var state153 = root[KEY155] ||= {
 var ID_DEGLI_AIUTANTI = "page-aiutanti";
 var ID_DEL_FOGLIO4 = "ai-foglio";
 var VIOLA4 = "#7c3aed";
-var ASPETTA4 = 3e4;
+var ASPETTA5 = 3e4;
 var lingua6 = () => clean(activeLocale()) || "it";
 var scegli5 = (c) => t(c.it, c.en);
 var stati3 = () => {
@@ -118854,7 +119062,7 @@ async function chiedi8() {
   try {
     state153.elenco = await chiediAHomeAssistant(
       { type: "ponte/aiutanti/elenco", lingua: lingua6() },
-      ASPETTA4
+      ASPETTA5
     );
     Object.assign(state153, { premium: true, vietato: "", errore: "" });
   } catch (errore) {
@@ -119317,7 +119525,7 @@ async function salva30() {
         aiutante: m.aiutante,
         campi: fatto.campi
       } : { type: "ponte/aiutanti/crea", tipo: m.tipo, campi: fatto.campi },
-      ASPETTA4
+      ASPETTA5
     );
   } catch (errore) {
     m.inVolo = false;
@@ -119340,7 +119548,7 @@ async function elimina5() {
   try {
     await chiediAHomeAssistant(
       c ? { type: "ponte/aiutanti/elimina", voce: c.voce, conferma: true } : { type: "ponte/aiutanti/elimina", tipo: a.tipo, aiutante: a.id, conferma: true },
-      ASPETTA4
+      ASPETTA5
     );
     const nome = (c || a).nome;
     dillo3(t(`Eliminato: ${nome}`, `Deleted: ${nome}`));

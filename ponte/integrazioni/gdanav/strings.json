@@ -1,0 +1,168 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect a car to GdANav",
+        "description": "Pick your car's device in Home Assistant (for example the Leapmotor one): GdANav recognises battery, range, charging, temperatures, speed, power, odometer, energy and climate by itself (all of them with GdAAuto, by key). You can check and fix everything in the next step. If the car has no device, leave it empty and pick the entities by hand.",
+        "data": {
+          "dispositivo": "Car device"
+        }
+      },
+      "entita": {
+        "title": "The car's entities",
+        "description": "Entities recognised: {trovate}. Check, fix if needed and confirm. Only the battery is required. Then open the GdANav device: scan the QR code with the app, or press «Pair a phone» and type in the app the code shown below it.",
+        "data": {
+          "nome_auto": "Car name",
+          "entita_batteria": "Battery (%)",
+          "entita_autonomia": "Range (km)",
+          "entita_in_carica": "Charging",
+          "entita_potenza_carica": "Charging power",
+          "entita_temperatura_batteria": "Battery temperature",
+          "entita_posizione": "Car location",
+          "entita_temperatura_esterna": "Outside temperature",
+          "entita_velocita": "Speed",
+          "entita_potenza": "Battery power (in use)",
+          "entita_odometro": "Odometer",
+          "entita_energia_residua": "Remaining energy (kWh)",
+          "entita_capacita_batteria": "Battery capacity (kWh)",
+          "entita_consumo_medio": "Average consumption (kWh/100 km)",
+          "entita_potenza_clima": "Heater / climate power",
+          "entita_clima_acceso": "Climate on",
+          "entita_batteria_in_riscaldamento": "Battery heating",
+          "entita_temperatura_interna": "Interior temperature"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This car is already connected."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Commands from the app",
+        "description": "The scripts, buttons and scenes the app may run, such as preconditioning. The app can do nothing else.",
+        "data": {
+          "comandi_consentiti": "Allowed commands"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "destinazione": {
+        "name": "Destination"
+      },
+      "eta": {
+        "name": "Estimated arrival"
+      },
+      "soc_arrivo": {
+        "name": "Battery on arrival"
+      },
+      "prossima_sosta": {
+        "name": "Next stop"
+      },
+      "soc_necessario": {
+        "name": "Battery needed"
+      },
+      "auto_batteria": {
+        "name": "Car battery"
+      },
+      "auto_autonomia": {
+        "name": "Range"
+      },
+      "auto_potenza_carica": {
+        "name": "Charging power"
+      },
+      "auto_temperatura_batteria": {
+        "name": "Battery temperature"
+      },
+      "auto_temperatura_esterna": {
+        "name": "Outside temperature"
+      },
+      "auto_velocita": {
+        "name": "Speed"
+      },
+      "auto_potenza": {
+        "name": "Power in use"
+      },
+      "auto_odometro": {
+        "name": "Odometer"
+      },
+      "auto_energia_residua": {
+        "name": "Remaining energy"
+      },
+      "auto_capacita_batteria": {
+        "name": "Battery capacity"
+      },
+      "auto_consumo_medio": {
+        "name": "Average consumption"
+      },
+      "auto_potenza_clima": {
+        "name": "Climate power"
+      },
+      "auto_temperatura_interna": {
+        "name": "Interior temperature"
+      }
+    },
+    "binary_sensor": {
+      "in_viaggio": {
+        "name": "On a trip",
+        "state": {
+          "on": "On a trip",
+          "off": "Not travelling"
+        }
+      },
+      "app_collegata": {
+        "name": "App connected"
+      },
+      "auto_in_carica": {
+        "name": "Charging"
+      },
+      "auto_clima_acceso": {
+        "name": "Climate on"
+      },
+      "auto_batteria_in_riscaldamento": {
+        "name": "Battery heating"
+      }
+    },
+    "image": {
+      "abbinamento": {
+        "name": "Pairing QR code"
+      }
+    },
+    "button": {
+      "nuovo_codice": {
+        "name": "Pair a phone"
+      }
+    }
+  },
+  "services": {
+    "pianifica_viaggio": {
+      "name": "Plan trip",
+      "description": "Sends a trip to the app, which works out the route and charging stops.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "If you have more than one. Empty: all of them."
+        },
+        "destinazione": {
+          "name": "Destination",
+          "description": "Address or place name."
+        },
+        "latitudine": {
+          "name": "Latitude",
+          "description": "Optional, if you know it."
+        },
+        "longitudine": {
+          "name": "Longitude",
+          "description": "Optional, if you know it."
+        },
+        "partenza": {
+          "name": "Departure",
+          "description": "When you leave. Empty: now."
+        }
+      }
+    }
+  }
+}
