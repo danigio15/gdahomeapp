@@ -5870,14 +5870,11 @@ export default Object.freeze({
   "Empty: turns off": "Leeg: zet uit",
   "${inserite} of ${tutte} armed": "${inserite} van ${tutte} ingeschakeld",
   "Add a command": "Opdracht toevoegen",
-  "Add a partition": "Partitie toevoegen",
   "Add a reading": "Meting toevoegen",
   "Alarm · ${quante} areas": "Alarm · ${quante} gebieden",
   "Alarm partitions": "Alarmpartities",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "Knoppen naast de metingen: sloten (vergrendelen en ontgrendelen), scripts, knoppen, scènes, schakelaars, rolluiken. Een afstandsbediening (remote) gaat aan en uit; geschreven als remote.name:command stuurt ze die opdracht.",
-  "Empty: all the ones from the dashboard's Security section":
-    "Leeg: alle uit de sectie Beveiliging van het dashboard",
   "Intercom / camera": "Deurintercom / camera",
   "Leaving and who is home": "Vertrek en wie er thuis is",
   "All clear": "Alles in orde",
@@ -5885,8 +5882,6 @@ export default Object.freeze({
   "Open doors and windows": "Open deuren en ramen",
   "since ${ora}": "sinds ${ora}",
   "The entries declared in the Security section": "De toegangen opgegeven in de sectie Beveiliging",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "De hier gekozen, in deze volgorde: elk met zijn status en zijn knoppen, die zijn centrale accepteert",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "Onder het alarm, elk met zijn waarde: deuren en ramen (binary_sensor), sensoren, sloten, rolluiken. Twee of meer deuren of ramen worden één telling, «Open ramen: 2»; een tik toont ze.",
   "Water!": "Lekkage!",
@@ -9104,4 +9099,9 @@ export default Object.freeze({
   "Remove the code?": "Code verwijderen?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "De add-on wist de opgeslagen code. Zonder code start de automatische nacht pas als je een nieuwe invoert.",
   "🔒 Code removed from the add-on": "🔒 Code uit de add-on verwijderd",
+  "At least one area stays on the wall": "Minstens één zone blijft op de muur",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "De zones uit de sectie Beveiliging: de aangevinkte verschijnen op de muur, elk met zijn status en knoppen. Een nieuwe zone in Beveiliging verschijnt vanzelf.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "Geen zones in de sectie Beveiliging van het dashboard: voeg ze daar toe en ze verschijnen hier.",
+  "Not in the Security section": "Niet in de sectie Beveiliging",
+  "The wall fits {n}: the first {n} are shown.": "Op de muur passen er {n}: de eerste {n} worden getoond.",
 });

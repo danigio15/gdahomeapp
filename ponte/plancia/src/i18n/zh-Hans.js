@@ -5744,13 +5744,11 @@ export default Object.freeze({
   "Empty: turns off": "留空：关闭",
   "${inserite} of ${tutte} armed": "${inserite}/${tutte} 已布防",
   "Add a command": "添加命令",
-  "Add a partition": "添加分区",
   "Add a reading": "添加读数",
   "Alarm · ${quante} areas": "警报 · ${quante} 个区域",
   "Alarm partitions": "警报分区",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "读数旁的按钮：门锁（上锁和解锁）、脚本、按钮、场景、开关、百叶窗。遥控器（remote）可开关；写成 remote.name:command 则发送该命令。",
-  "Empty: all the ones from the dashboard's Security section": "留空：仪表板安全部分中的全部",
   "Intercom / camera": "对讲 / 摄像头",
   "Leaving and who is home": "离家与在家人员",
   "All clear": "正常",
@@ -5758,8 +5756,6 @@ export default Object.freeze({
   "Open doors and windows": "打开的门窗",
   "since ${ora}": "自 ${ora} 起",
   "The entries declared in the Security section": "安全部分中声明的出入口",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "此处所选，按此顺序：每个都带有其状态和其面板接受的按钮",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "在警报下方，各自显示其值：门窗（binary_sensor）、传感器、门锁、百叶窗。两个或以上的门窗合并为一个计数「打开的窗户: 2」；点按即可列出。",
   "Water!": "漏水！",
@@ -8933,4 +8929,9 @@ export default Object.freeze({
   "Remove the code?": "删除密码?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "加载项会删除已保存的密码。没有密码,在你输入新密码之前,自动夜间模式不会启动。",
   "🔒 Code removed from the add-on": "🔒 已从加载项中删除密码",
+  "At least one area stays on the wall": "墙上至少保留一个区域",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "安全部分的区域：勾选的会显示在墙上，每个都带有状态和按钮。在安全中新增的区域会自动出现。",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "仪表板的安全部分没有区域：在那里添加后会显示在这里。",
+  "Not in the Security section": "不在安全部分中",
+  "The wall fits {n}: the first {n} are shown.": "墙上最多显示 {n} 个：显示前 {n} 个。",
 });

@@ -5831,14 +5831,11 @@ export default Object.freeze({
   "Empty: turns off": "खाली: बंद करता है",
   "${inserite} of ${tutte} armed": "${inserite}/${tutte} सक्रिय",
   "Add a command": "एक कमांड जोड़ें",
-  "Add a partition": "एक विभाजन जोड़ें",
   "Add a reading": "एक रीडिंग जोड़ें",
   "Alarm · ${quante} areas": "अलार्म · ${quante} क्षेत्र",
   "Alarm partitions": "अलार्म के विभाजन",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "रीडिंग के पास बटन: ताले (बंद और खोलें), स्क्रिप्ट, बटन, सीन, स्विच, ब्लाइंड। रिमोट (remote) चालू और बंद होता है; remote.name:command लिखने पर वह कमांड भेजता है।",
-  "Empty: all the ones from the dashboard's Security section":
-    "खाली: डैशबोर्ड के सुरक्षा अनुभाग के सभी",
   "Intercom / camera": "इंटरकॉम / कैमरा",
   "Leaving and who is home": "निकलना और कौन घर पर है",
   "All clear": "ठीक",
@@ -5846,8 +5843,6 @@ export default Object.freeze({
   "Open doors and windows": "खुले दरवाज़े और खिड़कियाँ",
   "since ${ora}": "${ora} से",
   "The entries declared in the Security section": "सुरक्षा अनुभाग में घोषित प्रवेश",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "यहाँ चुने गए, इसी क्रम में: हर एक अपनी स्थिति और अपने बटनों के साथ, जिन्हें उसका पैनल स्वीकार करता है",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "अलार्म के नीचे, हर एक अपने मान के साथ: दरवाज़े और खिड़कियाँ (binary_sensor), सेंसर, ताले, ब्लाइंड। दो या अधिक दरवाज़े या खिड़कियाँ एक ही गिनती बन जाती हैं, «खुली खिड़कियाँ: 2»; छूने पर सूची दिखती है।",
   "Water!": "पानी!",
@@ -9053,4 +9048,9 @@ export default Object.freeze({
   "Remove the code?": "कोड हटाएँ?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "ऐड-ऑन सहेजा गया कोड मिटा देता है। इसके बिना, जब तक आप नया कोड न लिखें, स्वचालित रात शुरू नहीं होती।",
   "🔒 Code removed from the add-on": "🔒 कोड ऐड-ऑन से हटाया गया",
+  "At least one area stays on the wall": "दीवार पर कम से कम एक क्षेत्र रहता है",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "सुरक्षा अनुभाग के क्षेत्र: चिह्नित क्षेत्र दीवार पर दिखते हैं, हर एक अपनी स्थिति और बटनों के साथ। सुरक्षा में जोड़ा गया नया क्षेत्र अपने आप आ जाता है।",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "डैशबोर्ड के सुरक्षा अनुभाग में कोई क्षेत्र नहीं: उन्हें वहाँ जोड़ें, वे यहाँ दिखेंगे।",
+  "Not in the Security section": "सुरक्षा अनुभाग में नहीं है",
+  "The wall fits {n}: the first {n} are shown.": "दीवार पर {n} आते हैं: पहले {n} दिखाए जाते हैं।",
 });

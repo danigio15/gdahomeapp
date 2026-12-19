@@ -5882,14 +5882,11 @@ export default Object.freeze({
   "Empty: turns off": "Vacío: apaga",
   "${inserite} of ${tutte} armed": "${inserite} de ${tutte} armadas",
   "Add a command": "Añadir un comando",
-  "Add a partition": "Añadir una partición",
   "Add a reading": "Añadir una lectura",
   "Alarm · ${quante} areas": "Alarma · ${quante} áreas",
   "Alarm partitions": "Particiones de la alarma",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "Botones junto a las lecturas: cerraduras (cierran y abren), scripts, botones, escenas, interruptores, persianas. Un mando (remote) se enciende y se apaga; escrito remote.name:command envía ese comando.",
-  "Empty: all the ones from the dashboard's Security section":
-    "Vacío: todas las de la sección Seguridad del panel",
   "Intercom / camera": "Interfono / cámara",
   "Leaving and who is home": "Salida y quién está en casa",
   "All clear": "Todo bien",
@@ -5897,8 +5894,6 @@ export default Object.freeze({
   "Open doors and windows": "Puertas y ventanas abiertas",
   "since ${ora}": "desde las ${ora}",
   "The entries declared in the Security section": "Los accesos declarados en la sección Seguridad",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "Las elegidas aquí, en este orden: cada una con su estado y sus botones, los que acepta su central",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "Bajo la alarma, cada una con su valor: puertas y ventanas (binary_sensor), sensores, cerraduras, persianas. Dos o más puertas o ventanas se convierten en un solo recuento, «Ventanas abiertas: 2»; un toque las enumera.",
   "Water!": "¡Agua!",
@@ -9119,4 +9114,9 @@ export default Object.freeze({
   "Remove the code?": "¿Quitar el código?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "El complemento borra el código guardado. Sin él, la Noche automática no se activa hasta que escribas uno nuevo.",
   "🔒 Code removed from the add-on": "🔒 Código quitado del complemento",
+  "At least one area stays on the wall": "Al menos un área se queda en la pared",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "Las áreas de la sección Seguridad: las marcadas se ven en la pared, cada una con su estado y sus botones. Un área nueva añadida en Seguridad aparece sola.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "No hay áreas en la sección Seguridad del panel: añádelas allí y aparecerán aquí.",
+  "Not in the Security section": "No está en la sección Seguridad",
+  "The wall fits {n}: the first {n} are shown.": "En la pared caben {n}: se muestran las primeras {n}.",
 });

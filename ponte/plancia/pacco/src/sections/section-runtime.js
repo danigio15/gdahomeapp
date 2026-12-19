@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-ZA2BEU4A.js";
+} from "../../chunk-PFYONBAH.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-GHPPAL5K.js";
+} from "../../chunk-FNS2LEXE.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-4Y2AKQXX.js";
+} from "../../chunk-KDR3MIZA.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -729,7 +729,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-4YC4IFHS.js";
+} from "../../chunk-NZ4CJUDS.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -817,10 +817,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-V2ZBAJZN.js";
+} from "../../chunk-56SC3LTP.js";
 import {
   pivotKey
-} from "../../chunk-GZ6J2PJ2.js";
+} from "../../chunk-MA7XN2XO.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -100982,6 +100982,55 @@ function cambiaElenco(via, cambia3) {
   state123.bozza = muroPulito(m);
   return true;
 }
+function idsDellaSicurezza(f = state123.fonte || {}) {
+  return [...new Set((f.aree || []).map((a) => clean(a?.entita)).filter(Boolean))];
+}
+function areeSpuntate(p, sicurezza) {
+  const scelte5 = valoriDellElenco(p, "aree");
+  if (scelte5.length) return scelte5;
+  const nascoste = Array.isArray(p?.ingresso?.areeNascoste) ? p.ingresso.areeNascoste : [];
+  return sicurezza.filter((id) => !nascoste.includes(id));
+}
+function areeASpunta(p, i, f, nomi) {
+  const sicurezza = idsDellaSicurezza(f);
+  const spuntate = areeSpuntate(p, sicurezza);
+  const righe5 = [
+    ...sicurezza.map((id, k) => ({ id, nome: nomi[k] || nomeDi8(id) || id, fuori: false })),
+    ...spuntate.filter((id) => !sicurezza.includes(id)).map((id) => ({ id, nome: nomeDi8(id) || id, fuori: true }))
+  ];
+  const troppe = spuntate.length > AREE_AL_MASSIMO ? `<small class="mu-ed-spunte-avviso">${esc(
+    t(
+      "Sul muro ne entrano {n}: si vedono le prime {n}.",
+      "The wall fits {n}: the first {n} are shown."
+    ).replaceAll("{n}", String(AREE_AL_MASSIMO))
+  )}</small>` : "";
+  const markup7 = righe5.length ? `<span class="mu-ed-spunte" data-mu-ed-spunte="${i}">${righe5.map(({ id, nome, fuori }) => {
+    const si = spuntate.includes(id);
+    const ultima = si && spuntate.length === 1;
+    return `<button type="button" class="mu-ed-spunta" role="checkbox" aria-checked="${si}" data-mu-ed-spunta="${i}" data-mu-ed-entita="${esc(id)}"${ultima ? ` disabled title="${esc(t("Almeno un'area resta sul muro", "At least one area stays on the wall"))}"` : ""}><i aria-hidden="true">${si ? "✓" : ""}</i><span><b>${esc(nome)}</b><small>${esc(fuori ? t("Non è nella sezione Sicurezza", "Not in the Security section") : id)}</small></span></button>`;
+  }).join("")}${troppe}</span>` : "";
+  return { righe: righe5, markup: markup7 };
+}
+function spuntaLArea(i, id) {
+  const m = structuredClone(bozza());
+  const p = m.pagine[Number(i)];
+  if (!p?.ingresso || !id) return false;
+  const sicurezza = idsDellaSicurezza();
+  const prima = areeSpuntate(p, sicurezza);
+  const ora8 = prima.includes(id) ? prima.filter((x) => x !== id) : [...prima, id];
+  if (!ora8.length) return false;
+  const fuori = ora8.filter((x) => !sicurezza.includes(x));
+  if (fuori.length) {
+    p.ingresso.aree = [...sicurezza.filter((x) => ora8.includes(x)), ...fuori];
+    p.ingresso.areeNascoste = [];
+  } else {
+    p.ingresso.aree = [];
+    p.ingresso.areeNascoste = sicurezza.filter((x) => !ora8.includes(x));
+  }
+  p.ingresso.centrale = "";
+  state123.bozza = muroPulito(m);
+  return true;
+}
 var CHIAVI_DELL_ENERGIA = () => [
   ["casa", t("Consumo della casa", "House consumption")],
   ["solare", t("Produzione solare", "Solar production")],
@@ -101201,19 +101250,18 @@ function paginaMarkup(p, i, tutte) {
     const sue = (f.aree || []).map(
       (a, k) => clean(a.nome) || nomiQui.get(a.entita) || nomeDi8(a.entita) || `${t("Area", "Area")} ${k + 1}`
     );
-    const scelte5 = valoriDellElenco(p, "aree");
+    const spunte = areeASpunta(p, i, f, sue);
     dentro2 = `<div class="mu-ed-sotto-titolo">${esc(t("Antifurto", "Alarm"))}</div>
     ${riga2(
       t("Partizioni dell'antifurto", "Alarm partitions"),
-      scelte5.length ? t(
-        "Quelle scelte qui, in quest'ordine: ognuna col suo stato e i suoi tasti, quelli che la sua centrale accetta",
-        "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts"
-      ) : `${t("Vuoto: tutte quelle della sezione Sicurezza della plancia", "Empty: all the ones from the dashboard's Security section")}${sue.length ? ` — ${sue.join(", ")}` : ""}`,
-      elencoDiEntita2(i, "aree", scelte5, {
-        domini: "alarm_control_panel",
-        massimo: AREE_AL_MASSIMO,
-        segnaposto: t("Aggiungi una partizione", "Add a partition")
-      })
+      spunte.righe.length ? t(
+        "Le aree della sezione Sicurezza: quelle spuntate si vedono sul muro, ognuna col suo stato e i suoi tasti. Un'area nuova aggiunta in Sicurezza arriva da sola.",
+        "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself."
+      ) : t(
+        "Nessuna area nella sezione Sicurezza della plancia: aggiungile lì e compaiono qui.",
+        "No areas in the dashboard's Security section: add them there and they show up here."
+      ),
+      spunte.markup
     )}
     ${riga2(t("Avvisa se restano finestre aperte", "Warn about open windows"), t("Gli ingressi dichiarati nella sezione Sicurezza", "The entries declared in the Security section"), interruttore2(`${via}.ingresso.finestre`, ing.finestre, "finestre"))}
     ${riga2(
@@ -102142,7 +102190,7 @@ function onClick32(event) {
     return;
   }
   const el = event.target.closest(
-    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-sposta],[data-mu-ed-luce]"
+    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-sposta],[data-mu-ed-luce],[data-mu-ed-spunta]"
   );
   if (!el || body.querySelector(".mu-ed-chiuso")) return;
   event.preventDefault();
@@ -102171,6 +102219,11 @@ function onClick32(event) {
   if (d.muEdSposta) {
     const da = Number(d.muEdDa);
     cambiaElenco(`${d.muEdSposta}.0`, (voci3) => sposta(voci3, da, da + Number(d.muEdVerso)));
+    ridisegna13();
+    return;
+  }
+  if (d.muEdSpunta !== void 0) {
+    spuntaLArea(d.muEdSpunta, d.muEdEntita);
     ridisegna13();
     return;
   }
@@ -102327,6 +102380,17 @@ function stili3() {
 #ed-body .mu-ed-int.fermo{opacity:.5;cursor:default}
 #ed-body .mu-ed-int i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s ease}
 #ed-body .mu-ed-int[aria-checked="true"] i{transform:translateX(18px)}
+#ed-body .mu-ed-dx:has(> .mu-ed-spunte){flex:1 1 min(300px,100%);max-width:420px}
+#ed-body .mu-ed-spunte{display:flex;flex-direction:column;gap:6px;width:100%}
+#ed-body .mu-ed-spunta{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--divider-color,#dbe4ee);background:none;color:inherit;text-align:left;cursor:pointer}
+#ed-body .mu-ed-spunta[aria-checked="true"]{border-color:#0ea5e999;background:color-mix(in srgb,#0ea5e9 9%,transparent)}
+#ed-body .mu-ed-spunta[disabled]{cursor:default}
+#ed-body .mu-ed-spunta i{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:7px;border:2px solid var(--divider-color,#cbd5e1);font-style:normal;font-weight:900;font-size:13px;color:#fff}
+#ed-body .mu-ed-spunta[aria-checked="true"] i{border-color:#0ea5e9;background:#0ea5e9}
+#ed-body .mu-ed-spunta span{min-width:0}
+#ed-body .mu-ed-spunte-avviso{padding:6px 9px;border-radius:8px;font-size:11.5px;background:color-mix(in srgb,#f59e0b 14%,transparent)}
+#ed-body .mu-ed-spunta b{display:block;font-size:13.5px;font-weight:800}
+#ed-body .mu-ed-spunta small{display:block;font-size:11px;color:var(--text-dim,#64748b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ed-body .mu-ed-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--divider-color,#dbe4ee)}
 #ed-body .mu-ed-versi{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
 #ed-body .mu-ed-seg button{border:0;padding:8px 12px;border-radius:9px;background:none;color:var(--text-dim,#64748b);font-weight:800;font-size:12.5px;cursor:pointer}

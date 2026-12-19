@@ -5807,14 +5807,11 @@ export default Object.freeze({
   "Empty: turns off": "فارغ: يُطفئ",
   "${inserite} of ${tutte} armed": "${inserite} من ${tutte} مفعّلة",
   "Add a command": "أضف أمرًا",
-  "Add a partition": "أضف قسمًا",
   "Add a reading": "أضف قراءة",
   "Alarm · ${quante} areas": "الإنذار · ${quante} مناطق",
   "Alarm partitions": "أقسام الإنذار",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "أزرار بجانب القراءات: الأقفال (قفل وفتح)، السكربتات، الأزرار، المشاهد، المفاتيح، الستائر. جهاز التحكم (remote) يُشغَّل ويُطفأ؛ وإذا كُتب remote.name:command يرسل ذلك الأمر.",
-  "Empty: all the ones from the dashboard's Security section":
-    "فارغ: كل ما في قسم الأمان في اللوحة",
   "Intercom / camera": "الإنتركم / الكاميرا",
   "Leaving and who is home": "المغادرة ومن في المنزل",
   "All clear": "سليم",
@@ -5822,8 +5819,6 @@ export default Object.freeze({
   "Open doors and windows": "أبواب ونوافذ مفتوحة",
   "since ${ora}": "منذ ${ora}",
   "The entries declared in the Security section": "المداخل المعرّفة في قسم الأمان",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "المختارة هنا، بهذا الترتيب: لكل منها حالتها وأزرارها، التي تقبلها لوحتها",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "تحت الإنذار، لكل منها قيمتها: الأبواب والنوافذ (binary_sensor)، المستشعرات، الأقفال، الستائر. بابان أو نافذتان أو أكثر تصبح عدًّا واحدًا، «النوافذ المفتوحة: 2»؛ ولمسة تعرضها.",
   "Water!": "ماء!",
@@ -9016,4 +9011,9 @@ export default Object.freeze({
   "Remove the code?": "إزالة الرمز؟",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "تحذف الإضافة الرمز المحفوظ. بدونه لا يبدأ الليل التلقائي حتى تكتب رمزًا جديدًا.",
   "🔒 Code removed from the add-on": "🔒 أُزيل الرمز من الإضافة",
+  "At least one area stays on the wall": "تبقى منطقة واحدة على الأقل على الحائط",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "مناطق قسم الأمان: المحددة تظهر على الحائط، كل منها بحالتها وأزرارها. المنطقة الجديدة المضافة في الأمان تظهر تلقائيًا.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "لا توجد مناطق في قسم الأمان في اللوحة: أضفها هناك وستظهر هنا.",
+  "Not in the Security section": "ليست في قسم الأمان",
+  "The wall fits {n}: the first {n} are shown.": "يتسع الحائط لـ {n}: تظهر أول {n}.",
 });

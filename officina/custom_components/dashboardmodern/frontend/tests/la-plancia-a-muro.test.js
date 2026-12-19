@@ -1351,6 +1351,43 @@ test("le aree dell'ingresso: quelle scelte, o la centrale di prima, o tutte quel
     areeDellIngresso(scelte, fonte).map((a) => a.nome),
     ["Garage", "Perimetrale"],
   );
+  /* A spunte: tutte quelle della Sicurezza, nel loro ordine, tranne le tolte;
+   * una nuova aggiunta in Sicurezza arriva da sola. «Si concatenano delle
+   * cose che si ingarbuglia»: con l'elenco a parte un'area restava fuori. */
+  const spunte = paginaPulita({
+    modello: "ingresso",
+    ingresso: {
+      areeNascoste: [
+        "alarm_control_panel.interno",
+        "sensor.non_un_antifurto",
+        "alarm_control_panel.interno",
+      ],
+    },
+  });
+  assert.deepEqual(spunte.ingresso.areeNascoste, ["alarm_control_panel.interno"]);
+  assert.deepEqual(
+    areeDellIngresso(spunte, fonte).map((a) => a.nome),
+    ["Perimetrale", "Garage"],
+  );
+  const conUnaNuova = { ...fonte, centrali: [...fonte.centrali, "alarm_control_panel.cantina"] };
+  assert.deepEqual(
+    areeDellIngresso(spunte, conUnaNuova).map((a) => a.entita),
+    [
+      "alarm_control_panel.perimetrale",
+      "alarm_control_panel.garage",
+      "alarm_control_panel.cantina",
+    ],
+  );
+  /* L'elenco scelto a mano di prima vince ancora: le spunte non lo toccano. */
+  assert.deepEqual(
+    areeDellIngresso(
+      { ...scelte, ingresso: { ...scelte.ingresso, areeNascoste: ["alarm_control_panel.garage"] } },
+      fonte,
+    ).map((a) => a.nome),
+    ["Garage", "Perimetrale"],
+  );
+  /* Una pagina di prima, senza il campo, le ha tutte. */
+  assert.deepEqual(paginaPulita({ modello: "ingresso" }).ingresso.areeNascoste, []);
   /* Una pagina nuova con piu' aree non ne fissa una: le segue tutte. */
   assert.equal(ingressoProposto(fonte).centrale, "");
   assert.equal(nuovaPagina("ingresso", fonte).ingresso.centrale, "");

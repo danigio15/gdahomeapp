@@ -5826,14 +5826,11 @@ export default Object.freeze({
   "Empty: turns off": "비움: 끄기",
   "${inserite} of ${tutte} armed": "${inserite}/${tutte} 경계 중",
   "Add a command": "명령 추가",
-  "Add a partition": "구역 추가",
   "Add a reading": "측정값 추가",
   "Alarm · ${quante} areas": "경보 · ${quante}개 구역",
   "Alarm partitions": "경보 구역",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "측정값 옆의 버튼: 잠금장치(잠금 및 해제), 스크립트, 버튼, 장면, 스위치, 블라인드. 리모컨(remote)은 켜고 끄며, remote.name:command로 쓰면 그 명령을 보냅니다.",
-  "Empty: all the ones from the dashboard's Security section":
-    "비우면: 대시보드 보안 섹션의 모든 항목",
   "Intercom / camera": "인터폰 / 카메라",
   "Leaving and who is home": "외출과 집에 있는 사람",
   "All clear": "정상",
@@ -5841,8 +5838,6 @@ export default Object.freeze({
   "Open doors and windows": "열린 문과 창문",
   "since ${ora}": "${ora}부터",
   "The entries declared in the Security section": "보안 섹션에서 지정한 출입구",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "여기서 고른 것들, 이 순서대로: 각각 상태와 그 패널이 받는 버튼과 함께",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "경보 아래에 각각 값과 함께: 문과 창문(binary_sensor), 센서, 잠금장치, 블라인드. 문이나 창문이 둘 이상이면 하나의 개수 «열린 창문: 2»가 되고, 탭하면 목록이 나옵니다.",
   "Water!": "누수!",
@@ -9036,4 +9031,9 @@ export default Object.freeze({
   "Remove the code?": "코드를 삭제할까요?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "애드온이 저장된 코드를 지웁니다. 새 코드를 입력할 때까지 자동 야간 모드는 시작되지 않습니다.",
   "🔒 Code removed from the add-on": "🔒 애드온에서 코드를 삭제했습니다",
+  "At least one area stays on the wall": "벽에는 최소 한 개의 구역이 남습니다",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "보안 섹션의 구역: 체크한 구역이 벽에 상태와 버튼과 함께 표시됩니다. 보안에 새로 추가한 구역은 자동으로 나타납니다.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "대시보드 보안 섹션에 구역이 없습니다: 거기에 추가하면 여기에 나타납니다.",
+  "Not in the Security section": "보안 섹션에 없음",
+  "The wall fits {n}: the first {n} are shown.": "벽에는 {n}개까지: 처음 {n}개가 표시됩니다.",
 });

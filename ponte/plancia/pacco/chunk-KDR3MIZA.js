@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-4YC4IFHS.js";
+} from "./chunk-NZ4CJUDS.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-V2ZBAJZN.js";
+} from "./chunk-56SC3LTP.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -930,7 +930,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-RMG4TLX3.js").then(
+  indiceInArrivo = import("./source-index-KRLNHAL7.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -28719,10 +28719,14 @@ var INGRESSO_VUOTO = Object.freeze({
    * senza telecamera e senza tasti per aprire non c'e' comunque. */
   citofono: true,
   aree: [],
+  /* Le aree della sezione Sicurezza tolte dal muro con la loro spunta: tutte
+   * le altre ci sono, anche quelle aggiunte dopo in Sicurezza. */
+  areeNascoste: [],
   letture: [],
   comandi: []
 });
 var AREE_AL_MASSIMO = 6;
+var AREE_NASCOSTE_AL_MASSIMO = 24;
 var LETTURE_DELL_INGRESSO_AL_MASSIMO = 12;
 var COMANDI_DELL_INGRESSO_AL_MASSIMO = 8;
 var DOMINI_DA_LEGGERE = Object.freeze([
@@ -28784,6 +28788,9 @@ function ingressoPulito(input = {}) {
     aree: unici(
       voci(dentro2.aree).map(entita2).filter((id) => id.startsWith("alarm_control_panel."))
     ).slice(0, AREE_AL_MASSIMO),
+    areeNascoste: unici(
+      voci(dentro2.areeNascoste).map(entita2).filter((id) => id.startsWith("alarm_control_panel."))
+    ).slice(0, AREE_NASCOSTE_AL_MASSIMO),
     letture: unici(voci(dentro2.letture).map(entita2).filter(eLetturaDellIngresso)).slice(
       0,
       LETTURE_DELL_INGRESSO_AL_MASSIMO
@@ -28807,7 +28814,7 @@ function areeDellIngresso(pagina, fonte = {}, qui = {}) {
   }
   const scelte2 = elenco2(ing.aree).map(entita2).filter(Boolean);
   const vecchia = entita2(ing.centrale);
-  const ids = scelte2.length ? scelte2 : vecchia ? [vecchia] : elenco2(fonte.centrali).map(entita2).filter(Boolean);
+  const ids = scelte2.length ? scelte2 : vecchia ? [vecchia] : elenco2(fonte.centrali).map(entita2).filter((id) => id && !elenco2(ing.areeNascoste).map(entita2).includes(id));
   return unici(ids).slice(0, AREE_AL_MASSIMO).map((id) => ({ entita: id, nome: nomi2.get(id) || "" }));
 }
 var CLASSI_DELLE_APERTURE = Object.freeze({

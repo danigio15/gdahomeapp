@@ -5846,14 +5846,11 @@ export default Object.freeze({
   "Empty: turns off": "空欄：オフにする",
   "${inserite} of ${tutte} armed": "${inserite}/${tutte} 警戒中",
   "Add a command": "コマンドを追加",
-  "Add a partition": "エリアを追加",
   "Add a reading": "読み取り値を追加",
   "Alarm · ${quante} areas": "警報 · ${quante}エリア",
   "Alarm partitions": "警報のエリア",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "読み取り値の横のボタン：錠（施錠と解錠）、スクリプト、ボタン、シーン、スイッチ、ブラインド。リモコン（remote）はオン・オフし、remote.name:command と書くとそのコマンドを送ります。",
-  "Empty: all the ones from the dashboard's Security section":
-    "空欄：ダッシュボードのセキュリティセクションのすべて",
   "Intercom / camera": "インターホン / カメラ",
   "Leaving and who is home": "外出と在宅者",
   "All clear": "正常",
@@ -5861,8 +5858,6 @@ export default Object.freeze({
   "Open doors and windows": "開いているドアと窓",
   "since ${ora}": "${ora}から",
   "The entries declared in the Security section": "セキュリティセクションで指定した出入口",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "ここで選んだもの、この順番で：それぞれの状態と、そのパネルが受け付けるボタン付き",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "警報の下に、それぞれの値とともに：ドアと窓（binary_sensor）、センサー、錠、ブラインド。2つ以上のドアや窓はひとつのカウント「開いている窓: 2」になり、タップで一覧が出ます。",
   "Water!": "水漏れ!",
@@ -9067,4 +9062,9 @@ export default Object.freeze({
   "Remove the code?": "コードを削除しますか?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "アドオンは保存されたコードを消去します。新しいコードを入力するまで、自動ナイトは動きません。",
   "🔒 Code removed from the add-on": "🔒 アドオンからコードを削除しました",
+  "At least one area stays on the wall": "少なくとも1つのエリアは壁に残ります",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "セキュリティのエリア：チェックしたものが壁に表示され、それぞれ状態とボタンが付きます。セキュリティに追加した新しいエリアは自動で表示されます。",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "ダッシュボードのセキュリティにエリアがありません：そこで追加するとここに表示されます。",
+  "Not in the Security section": "セキュリティにありません",
+  "The wall fits {n}: the first {n} are shown.": "壁には{n}件まで：最初の{n}件を表示します。",
 });
