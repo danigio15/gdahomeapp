@@ -472,6 +472,9 @@ const INGRESSO_VUOTO = Object.freeze({
    * senza telecamera e senza tasti per aprire non c'e' comunque. */
   citofono: true,
   aree: [],
+  /* Le aree della sezione Sicurezza tolte dal muro con la loro spunta: tutte
+   * le altre ci sono, anche quelle aggiunte dopo in Sicurezza. */
+  areeNascoste: [],
   letture: [],
   comandi: [],
 });
@@ -482,6 +485,9 @@ const INGRESSO_VUOTO = Object.freeze({
  * che ordine; vuoto, tutte quelle della plancia di origine. Sei al massimo:
  * oltre, un pannello a muro non e' piu' un colpo d'occhio. */
 export const AREE_AL_MASSIMO = 6;
+/* Quante aree della Sicurezza si possono togliere dal muro con la spunta:
+ * piu' di quante una casa ne abbia mai. */
+const AREE_NASCOSTE_AL_MASSIMO = 24;
 
 /* «Dentro la pagina dell'antifurto ci metterei la possibilita' di riprendere
  * altri dati, tipo se ci sono finestre aperte. Magari allo stesso modo come
@@ -563,6 +569,11 @@ function ingressoPulito(input = {}) {
         .map(entita)
         .filter((id) => id.startsWith("alarm_control_panel.")),
     ).slice(0, AREE_AL_MASSIMO),
+    areeNascoste: unici(
+      voci(dentro.areeNascoste)
+        .map(entita)
+        .filter((id) => id.startsWith("alarm_control_panel.")),
+    ).slice(0, AREE_NASCOSTE_AL_MASSIMO),
     letture: unici(voci(dentro.letture).map(entita).filter(eLetturaDellIngresso)).slice(
       0,
       LETTURE_DELL_INGRESSO_AL_MASSIMO,
@@ -582,20 +593,28 @@ function ingressoPulito(input = {}) {
 /**
  * Le aree dell'antifurto dell'Ingresso, ognuna col suo nome.
  *
- * Quelle scelte nella pagina, nel loro ordine; senza scelta, la centrale
- * scritta come si faceva prima (una sola, come prima); senza nemmeno quella,
- * tutte le aree della plancia di origine. Il nome e' quello che l'area ha
- * nella sezione Sicurezza del pannello stesso (`qui`) o, se li' non ne ha,
- * in quella della plancia di origine; vuoto se non ne ha uno.
+ * Quelle scelte nella pagina, nel loro ordine (com'era prima delle spunte);
+ * senza scelta, la centrale scritta come si faceva prima (una sola, come
+ * prima); senza nemmeno quella, le aree della plancia di origine, nel loro
+ * ordine, tranne quelle tolte con la spunta (`areeNascoste`): una nuova
+ * aggiunta in Sicurezza arriva sul muro da sola. Il nome e' quello che l'area ha
+ * nella sezione Sicurezza della plancia di origine o, se li' non ne ha, in
+ * quella del pannello stesso (`qui`); vuoto se non ne ha uno.
  */
 export function areeDellIngresso(pagina, fonte = {}, qui = {}) {
   const ing = pagina?.ingresso || {};
-  /* Prima il nome che le ha dato la Sicurezza del pannello stesso: chi
-   * rinomina le aree dal Config aperto sul tablet le scrive li', non nella
-   * plancia di origine, e vuole leggerle sul muro. Poi quello della plancia
-   * di origine. */
+  /* Prima il nome della plancia di origine, poi quello della Sicurezza del
+   * pannello stesso.
+   *
+   * Prima era al contrario, e il muro restava coi nomi vecchi anche dopo
+   * averli cambiati nel Config della plancia di origine. I nomi di qui
+   * sono quelli che il tablet si tiene in memoria, e la pagina leggera del
+   * muro non li riscarica mai: restano quelli dell'ultima volta che sul
+   * tablet girava la plancia intera. Quelli della plancia di origine invece
+   * li manda il ponte, freschi, a ogni cambio di configurazione. Quelli di qui
+   * restano per le aree a cui l'origine non da' un nome. */
   const nomi = new Map();
-  for (const a of [...elenco(qui.aree), ...elenco(fonte.aree)]) {
+  for (const a of [...elenco(fonte.aree), ...elenco(qui.aree)]) {
     const id = entita(a?.entita);
     const nome = testo(a?.nome, 40);
     if (id && nome && !nomi.has(id)) nomi.set(id, nome);
@@ -606,7 +625,9 @@ export function areeDellIngresso(pagina, fonte = {}, qui = {}) {
     ? scelte
     : vecchia
       ? [vecchia]
-      : elenco(fonte.centrali).map(entita).filter(Boolean);
+      : elenco(fonte.centrali)
+          .map(entita)
+          .filter((id) => id && !elenco(ing.areeNascoste).map(entita).includes(id));
   return unici(ids)
     .slice(0, AREE_AL_MASSIMO)
     .map((id) => ({ entita: id, nome: nomi.get(id) || "" }));

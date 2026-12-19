@@ -5865,14 +5865,11 @@ export default Object.freeze({
   "Empty: turns off": "Puste: wyłącza",
   "${inserite} of ${tutte} armed": "${inserite} z ${tutte} uzbrojone",
   "Add a command": "Dodaj polecenie",
-  "Add a partition": "Dodaj strefę",
   "Add a reading": "Dodaj odczyt",
   "Alarm · ${quante} areas": "Alarm · ${quante} strefy",
   "Alarm partitions": "Strefy alarmu",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "Przyciski obok odczytów: zamki (zamykanie i otwieranie), skrypty, przyciski, sceny, przełączniki, rolety. Pilot (remote) się włącza i wyłącza; zapisany jako remote.name:command wysyła to polecenie.",
-  "Empty: all the ones from the dashboard's Security section":
-    "Puste: wszystkie z sekcji Bezpieczeństwo pulpitu",
   "Intercom / camera": "Domofon / kamera",
   "Leaving and who is home": "Wyjście i kto jest w domu",
   "All clear": "Wszystko w porządku",
@@ -5880,8 +5877,6 @@ export default Object.freeze({
   "Open doors and windows": "Otwarte drzwi i okna",
   "since ${ora}": "od ${ora}",
   "The entries declared in the Security section": "Wejścia zadeklarowane w sekcji Bezpieczeństwo",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "Wybrane tutaj, w tej kolejności: każda ze swoim stanem i przyciskami, które akceptuje jej centrala",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "Pod alarmem, każdy ze swoją wartością: drzwi i okna (binary_sensor), czujniki, zamki, rolety. Dwoje lub więcej drzwi czy okien staje się jednym licznikiem, «Otwarte okna: 2»; dotknięcie je wymienia.",
   "Water!": "Woda!",
@@ -9091,4 +9086,9 @@ export default Object.freeze({
   "Remove the code?": "Usunąć kod?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "Dodatek usuwa zapisany kod. Bez niego automatyczna noc nie ruszy, dopóki nie wpiszesz nowego.",
   "🔒 Code removed from the add-on": "🔒 Kod usunięty z dodatku",
+  "At least one area stays on the wall": "Co najmniej jedna strefa zostaje na ścianie",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "Strefy z sekcji Bezpieczeństwo: zaznaczone widać na ścianie, każdą z jej stanem i przyciskami. Nowa strefa dodana w Bezpieczeństwie pojawi się sama.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "Brak stref w sekcji Bezpieczeństwo panelu: dodaj je tam, a pojawią się tutaj.",
+  "Not in the Security section": "Nie ma jej w sekcji Bezpieczeństwo",
+  "The wall fits {n}: the first {n} are shown.": "Na ścianie mieści się {n}: widać pierwsze {n}.",
 });

@@ -28,6 +28,18 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   plancia se ne accorge e passa alla versione nuova da sola: col pannello a
   riposo, o dopo due minuti che nessuno tocca lo schermo, e mai con il Config,
   una telecamera, il citofono o un'altra finestra aperta.
+- **Pannello a muro: le aree dell'antifurto si scelgono con le spunte.** Nel
+  Config del muro, pagina Ingresso, «Partizioni dell'antifurto» non chiede più
+  di cercare le entità una per una: mostra le aree della sezione Sicurezza col
+  loro nome, tutte spuntate di serie. Togliendo una spunta l'area esce dal muro;
+  un'area nuova aggiunta in Sicurezza arriva da sola. Una scelta fatta prima
+  si vede com'era, con le aree rimaste fuori senza spunta.
+- **Pannello a muro: i nomi delle aree d'allarme seguono il Config.**
+  Rinominata un'area nella Sicurezza, sul muro restava il nome di prima: il
+  pannello preferiva la copia dei nomi che teneva in memoria, che la sua pagina
+  leggera non aggiorna mai. Adesso vince il nome della plancia da cui il muro
+  prende i dati; quello del pannello resta solo per le aree che lì non hanno un
+  nome.
 
 ## 2.0.23
 

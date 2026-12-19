@@ -5889,14 +5889,11 @@ export default Object.freeze({
   "Empty: turns off": "Leer: schaltet aus",
   "${inserite} of ${tutte} armed": "${inserite} von ${tutte} scharf",
   "Add a command": "Befehl hinzufügen",
-  "Add a partition": "Bereich hinzufügen",
   "Add a reading": "Messwert hinzufügen",
   "Alarm · ${quante} areas": "Alarmanlage · ${quante} Bereiche",
   "Alarm partitions": "Bereiche der Alarmanlage",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "Tasten neben den Messwerten: Schlösser (ab- und aufschließen), Skripte, Buttons, Szenen, Schalter, Rollläden. Eine Fernbedienung (remote) schaltet ein und aus; als remote.name:command geschrieben sendet sie diesen Befehl.",
-  "Empty: all the ones from the dashboard's Security section":
-    "Leer: alle aus dem Bereich Sicherheit des Dashboards",
   "Intercom / camera": "Gegensprechanlage / Kamera",
   "Leaving and who is home": "Gehen und wer zu Hause ist",
   "All clear": "Alles in Ordnung",
@@ -5904,8 +5901,6 @@ export default Object.freeze({
   "Open doors and windows": "Offene Türen und Fenster",
   "since ${ora}": "seit ${ora}",
   "The entries declared in the Security section": "Die im Bereich Sicherheit angegebenen Zugänge",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "Die hier gewählten, in dieser Reihenfolge: jeder mit seinem Zustand und seinen Tasten, denen, die seine Zentrale annimmt",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "Unter der Alarmanlage, jeder mit seinem Wert: Türen und Fenster (binary_sensor), Sensoren, Schlösser, Rollläden. Zwei oder mehr Türen oder Fenster werden zu einer einzigen Zählung, «Offene Fenster: 2»; ein Tippen listet sie auf.",
   "Water!": "Wasser!",
@@ -9133,4 +9128,9 @@ export default Object.freeze({
   "Remove the code?": "Code entfernen?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "Das Add-on löscht den gespeicherten Code. Ohne ihn startet die automatische Nacht erst, wenn du einen neuen eingibst.",
   "🔒 Code removed from the add-on": "🔒 Code aus dem Add-on entfernt",
+  "At least one area stays on the wall": "Mindestens ein Bereich bleibt an der Wand",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "Die Bereiche aus dem Abschnitt Sicherheit: Die angehakten erscheinen an der Wand, jeder mit seinem Zustand und seinen Tasten. Ein neuer Bereich in Sicherheit erscheint von selbst.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "Keine Bereiche im Abschnitt Sicherheit der Oberfläche: Füge sie dort hinzu, dann erscheinen sie hier.",
+  "Not in the Security section": "Nicht im Abschnitt Sicherheit",
+  "The wall fits {n}: the first {n} are shown.": "An die Wand passen {n}: Die ersten {n} werden gezeigt.",
 });

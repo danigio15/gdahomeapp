@@ -5867,14 +5867,11 @@ export default Object.freeze({
   "Empty: turns off": "Пусто: выключает",
   "${inserite} of ${tutte} armed": "${inserite} из ${tutte} под охраной",
   "Add a command": "Добавить команду",
-  "Add a partition": "Добавить раздел",
   "Add a reading": "Добавить показание",
   "Alarm · ${quante} areas": "Сигнализация · ${quante} зоны",
   "Alarm partitions": "Разделы сигнализации",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "Кнопки рядом с показаниями: замки (закрыть и открыть), скрипты, кнопки, сцены, выключатели, жалюзи. Пульт (remote) включается и выключается; записанный как remote.name:command, отправляет эту команду.",
-  "Empty: all the ones from the dashboard's Security section":
-    "Пусто: все из раздела «Безопасность» панели",
   "Intercom / camera": "Домофон / камера",
   "Leaving and who is home": "Уход и кто дома",
   "All clear": "Норма",
@@ -5882,8 +5879,6 @@ export default Object.freeze({
   "Open doors and windows": "Открытые двери и окна",
   "since ${ora}": "с ${ora}",
   "The entries declared in the Security section": "Входы, указанные в разделе «Безопасность»",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "Выбранные здесь, в этом порядке: каждый со своим состоянием и кнопками, которые принимает его панель",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "Под сигнализацией, каждое со своим значением: двери и окна (binary_sensor), датчики, замки, жалюзи. Две или больше дверей или окон превращаются в один счётчик, «Открытые окна: 2»; касание показывает их список.",
   "Water!": "Вода!",
@@ -9090,4 +9085,9 @@ export default Object.freeze({
   "Remove the code?": "Удалить код?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "Дополнение стирает сохранённый код. Без него автоматическая ночь не запустится, пока вы не введёте новый.",
   "🔒 Code removed from the add-on": "🔒 Код удалён из дополнения",
+  "At least one area stays on the wall": "Хотя бы одна зона остаётся на стене",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "Зоны из раздела «Безопасность»: отмеченные видны на стене, каждая со своим состоянием и кнопками. Новая зона, добавленная в «Безопасность», появится сама.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "В разделе «Безопасность» панели нет зон: добавьте их там, и они появятся здесь.",
+  "Not in the Security section": "Нет в разделе «Безопасность»",
+  "The wall fits {n}: the first {n} are shown.": "На стене помещается {n}: показаны первые {n}.",
 });

@@ -5904,14 +5904,11 @@ export default Object.freeze({
   "Empty: turns off": "Vide : éteint",
   "${inserite} of ${tutte} armed": "${inserite} sur ${tutte} armées",
   "Add a command": "Ajouter une commande",
-  "Add a partition": "Ajouter une partition",
   "Add a reading": "Ajouter une mesure",
   "Alarm · ${quante} areas": "Alarme · ${quante} zones",
   "Alarm partitions": "Partitions de l'alarme",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "Boutons à côté des mesures : serrures (verrouiller et déverrouiller), scripts, boutons, scènes, interrupteurs, volets. Une télécommande (remote) s'allume et s'éteint ; écrite remote.name:command, elle envoie cette commande.",
-  "Empty: all the ones from the dashboard's Security section":
-    "Vide : toutes celles de la section Sécurité du tableau de bord",
   "Intercom / camera": "Interphone / caméra",
   "Leaving and who is home": "Départ et qui est à la maison",
   "All clear": "Tout va bien",
@@ -5919,8 +5916,6 @@ export default Object.freeze({
   "Open doors and windows": "Portes et fenêtres ouvertes",
   "since ${ora}": "depuis ${ora}",
   "The entries declared in the Security section": "Les accès déclarés dans la section Sécurité",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "Celles choisies ici, dans cet ordre : chacune avec son état et ses boutons, ceux que sa centrale accepte",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "Sous l'alarme, chacune avec sa valeur : portes et fenêtres (binary_sensor), capteurs, serrures, volets. Deux portes ou fenêtres ou plus deviennent un seul compte, « Fenêtres ouvertes : 2 » ; un toucher les liste.",
   "Water!": "De l'eau !",
@@ -9149,4 +9144,9 @@ export default Object.freeze({
   "Remove the code?": "Retirer le code ?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "Le module efface le code enregistré. Sans lui, la Nuit automatique ne démarre pas tant que tu n'en saisis pas un nouveau.",
   "🔒 Code removed from the add-on": "🔒 Code retiré du module",
+  "At least one area stays on the wall": "Au moins une zone reste sur le mur",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "Les zones de la section Sécurité : celles cochées s'affichent sur le mur, chacune avec son état et ses boutons. Une nouvelle zone ajoutée dans Sécurité apparaît d'elle-même.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "Aucune zone dans la section Sécurité du tableau : ajoutez-les là-bas et elles apparaîtront ici.",
+  "Not in the Security section": "Pas dans la section Sécurité",
+  "The wall fits {n}: the first {n} are shown.": "Le mur en affiche {n} : les {n} premières sont montrées.",
 });

@@ -5845,14 +5845,11 @@ export default Object.freeze({
   "Empty: turns off": "Boş: kapatır",
   "${inserite} of ${tutte} armed": "${inserite}/${tutte} kurulu",
   "Add a command": "Komut ekle",
-  "Add a partition": "Bölüm ekle",
   "Add a reading": "Okuma ekle",
   "Alarm · ${quante} areas": "Alarm · ${quante} bölge",
   "Alarm partitions": "Alarm bölümleri",
   "Buttons next to the readings: locks (lock and unlock), scripts, buttons, scenes, switches, blinds. A remote turns on and off; written remote.name:command it sends that command.":
     "Okumaların yanındaki tuşlar: kilitler (kilitle ve aç), betikler, düğmeler, sahneler, anahtarlar, panjurlar. Bir kumanda (remote) açılır ve kapanır; remote.name:command şeklinde yazılırsa o komutu gönderir.",
-  "Empty: all the ones from the dashboard's Security section":
-    "Boş: panonun Güvenlik bölümündekilerin tümü",
   "Intercom / camera": "Diyafon / kamera",
   "Leaving and who is home": "Çıkış ve evde kim var",
   "All clear": "Normal",
@@ -5860,8 +5857,6 @@ export default Object.freeze({
   "Open doors and windows": "Açık kapı ve pencereler",
   "since ${ora}": "${ora} itibarıyla",
   "The entries declared in the Security section": "Güvenlik bölümünde tanımlanan girişler",
-  "The ones chosen here, in this order: each with its state and its buttons, the ones its panel accepts":
-    "Burada seçilenler, bu sırayla: her biri kendi durumu ve panelinin kabul ettiği tuşlarıyla",
   "Under the alarm, each with its value: doors and windows (binary_sensor), sensors, locks, blinds. Two or more doors or windows become a single count, «Open windows: 2»; a tap lists them.":
     "Alarmın altında, her biri kendi değeriyle: kapılar ve pencereler (binary_sensor), sensörler, kilitler, panjurlar. İki veya daha fazla kapı ya da pencere tek bir sayıya dönüşür, «Açık pencereler: 2»; dokunmak onları listeler.",
   "Water!": "Su!",
@@ -9070,4 +9065,9 @@ export default Object.freeze({
   "Remove the code?": "Kod kaldırılsın mı?",
   "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "Eklenti kayıtlı kodu siler. Kod olmadan, yenisini yazana kadar otomatik gece başlamaz.",
   "🔒 Code removed from the add-on": "🔒 Kod eklentiden kaldırıldı",
+  "At least one area stays on the wall": "Duvarda en az bir bölge kalır",
+  "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself.": "Güvenlik bölümündeki bölgeler: işaretli olanlar duvarda, her biri kendi durumu ve düğmeleriyle görünür. Güvenlik'e eklenen yeni bir bölge kendiliğinden gelir.",
+  "No areas in the dashboard's Security section: add them there and they show up here.": "Panonun Güvenlik bölümünde bölge yok: oraya ekleyin, burada görünürler.",
+  "Not in the Security section": "Güvenlik bölümünde değil",
+  "The wall fits {n}: the first {n} are shown.": "Duvara {n} tane sığar: ilk {n} tanesi gösterilir.",
 });

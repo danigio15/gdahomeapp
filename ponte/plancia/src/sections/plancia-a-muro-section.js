@@ -1293,15 +1293,17 @@ function areeDellaPagina(pagina) {
   return areeDellIngresso(pagina, state.fonte || {}, { aree: areeDiQui() });
 }
 
-/* Le aree della plancia di origine col nome dato qui, dove c'e'. */
+/* Le aree della plancia di origine col loro nome; quello dato qui solo dove
+ * l'origine non ne ha uno (vedi `areeDellIngresso`: i nomi di qui sono la
+ * copia che il tablet si tiene, e puo' essere vecchia). */
 function conINomiDiQui(aree) {
   const qui = new Map(areeDiQui().map((a) => [a.entita, a.nome]));
-  return aree.map((a) => (qui.get(a.entita) ? { ...a, nome: qui.get(a.entita) } : a));
+  return aree.map((a) => (!clean(a.nome) && qui.get(a.entita) ? { ...a, nome: qui.get(a.entita) } : a));
 }
 
-/* Le aree col nome che ha dato loro la Sicurezza di questo pannello: chi
- * rinomina le aree dal Config aperto sul tablet le scrive qui, e il muro
- * legge la plancia di origine. Si rilegge solo quando le caselle cambiano. */
+/* Le aree col nome che ha dato loro la Sicurezza di questo pannello, per le
+ * aree a cui la plancia di origine non ne da' uno. Si rilegge solo quando le
+ * caselle cambiano. */
 let areeQui = { chiave: "", aree: [] };
 function areeDiQui() {
   let grezze = ["", "", ""];
