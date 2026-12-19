@@ -730,7 +730,7 @@ export function laNotteMarkup(impostazioni, states = {}) {
         <small>${esc(
           centrali.length || notte.centrale
             ? t(
-                "Spenta, l'antifurto resta come lo lasci tu.",
+                "Quando è spenta, l'antifurto resta come lo lasci tu.",
                 "When off, the alarm stays as you leave it.",
               )
             : t(

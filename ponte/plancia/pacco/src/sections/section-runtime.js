@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-7OMYQ2R2.js";
+} from "../../chunk-XNN367MO.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-56LVGKKY.js";
+} from "../../chunk-2PHFKE4I.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-7CJVZCRB.js";
+} from "../../chunk-Y2MZYAIE.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-NCLSE63W.js";
+} from "../../chunk-AWURKQCY.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,10 +815,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-HOFUJ4UF.js";
+} from "../../chunk-EEMIPQBS.js";
 import {
   pivotKey
-} from "../../chunk-IH5AR3TC.js";
+} from "../../chunk-TY3FWTQ6.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -77620,7 +77620,7 @@ function laNotteMarkup(impostazioni, states = {}) {
         <b>${esc(t("Metti la Notte da sola", "Set Night mode by itself"))}</b>
         <small>${esc(
     centrali2.length || notte.centrale ? t(
-      "Spenta, l'antifurto resta come lo lasci tu.",
+      "Quando è spenta, l'antifurto resta come lo lasci tu.",
       "When off, the alarm stays as you leave it."
     ) : t(
       "Nessuna centrale sa inserire la Notte.",
