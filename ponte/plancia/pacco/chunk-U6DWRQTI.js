@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-WRXDVABU.js";
+} from "./chunk-QU4KTAIY.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-BRHFY3XJ.js";
+} from "./chunk-MGLLXOBC.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -37382,6 +37382,10 @@ var state26 = root[KEY29] ||= {
   cambioAlRiposo: "",
   finestra: null,
   uscito: false,
+  /* La pagina dell'app aperta a schermo pieno mentre il pannello si e' fatto
+   * da parte (`metteDaParteIlMuro`): "automazioni", "dispositivi",
+   * "aiutanti", o null. */
+  paginaDaFuori: null,
   trascina: null,
   /* Il dito posato su una luce dimmerabile, prima di sapere se e' un tocco
    * o un trascinamento (`muoviLaLuce`). */
@@ -41120,12 +41124,12 @@ function tornaDalConfigDaFuori() {
   diciAllApp(attiva === "config" ? "home" : attiva);
   return true;
 }
-function prendiLaManiglia(nome, nostra) {
+function prendiLaManiglia(nome, nostra, quando2 = muroInScena) {
   const descritta = Object.getOwnPropertyDescriptor(root, nome);
   if (descritta?.get?.__dmMuro) return;
   let loro = descritta?.value;
   const leggi2 = () => function() {
-    if (muroInScena()) return nostra();
+    if (quando2()) return nostra.call(this, loro, arguments);
     return typeof loro === "function" ? loro.apply(this, arguments) : void 0;
   };
   leggi2.__dmMuro = true;
@@ -41175,6 +41179,99 @@ function prendiLePorteDelConfig() {
     if (/#gdahome-config\b/.test(nata)) state26.configAllAvvio = true;
   } catch (_errore) {
   }
+}
+var PAGINE_A_SCHERMO_PIENO = Object.freeze([
+  {
+    nome: "automazioni",
+    apri: "gdahomeApriLeAutomazioni",
+    torna: "gdahomeTornaDalleAutomazioni",
+    bussaPerAprire: "apri-le-automazioni",
+    bussaPerTornare: "torna-dalle-automazioni"
+  },
+  {
+    nome: "dispositivi",
+    apri: "gdahomeApriIDispositivi",
+    torna: "gdahomeTornaDaiDispositivi",
+    bussaPerAprire: "apri-i-dispositivi",
+    bussaPerTornare: "torna-dai-dispositivi"
+  },
+  {
+    nome: "aiutanti",
+    apri: "gdahomeApriGliAiutanti",
+    torna: "gdahomeTornaDagliAiutanti",
+    bussaPerAprire: "apri-gli-aiutanti",
+    bussaPerTornare: "torna-dagli-aiutanti"
+  }
+]);
+var paginaAperta3 = (nome) => Boolean(doc?.getElementById?.(`page-${nome}`)?.classList?.contains("active"));
+function metteDaParteIlMuro(nome) {
+  if (!muroInScena() && !state26.paginaDaFuori) return false;
+  state26.paginaDaFuori = nome;
+  if (!state26.uscito) {
+    state26.uscito = true;
+    disegna2();
+  }
+  return true;
+}
+function rimetteIlMuro() {
+  if (!state26.paginaDaFuori) return false;
+  state26.paginaDaFuori = null;
+  state26.uscito = false;
+  state26.riposo = false;
+  state26.tornatoIl = Date.now();
+  tocco();
+  disegna2();
+  return true;
+}
+function rimettiSeChiusa() {
+  root.setTimeout?.(() => {
+    if (state26.paginaDaFuori && !paginaAperta3(state26.paginaDaFuori)) rimetteIlMuro();
+  }, 0);
+}
+function prendiLePagineASchermoPieno() {
+  for (const pagina of PAGINE_A_SCHERMO_PIENO) {
+    prendiLaManiglia(
+      pagina.apri,
+      function(loro, argomenti) {
+        metteDaParteIlMuro(pagina.nome);
+        const fatto2 = typeof loro === "function" ? loro.apply(this, argomenti) : void 0;
+        rimettiSeChiusa();
+        return fatto2;
+      },
+      () => muroInScena() || Boolean(state26.paginaDaFuori)
+    );
+    prendiLaManiglia(
+      pagina.torna,
+      function(loro, argomenti) {
+        const fatto2 = typeof loro === "function" ? loro.apply(this, argomenti) : void 0;
+        rimetteIlMuro();
+        return fatto2;
+      },
+      () => state26.paginaDaFuori === pagina.nome
+    );
+  }
+  root.addEventListener?.(
+    "message",
+    (evento) => {
+      const detto2 = evento?.data;
+      if (!detto2 || typeof detto2 !== "object" || evento.source !== root.parent) return;
+      const aprire = PAGINE_A_SCHERMO_PIENO.find((p) => p.bussaPerAprire === detto2.gdahome);
+      if (aprire) {
+        if (metteDaParteIlMuro(aprire.nome)) rimettiSeChiusa();
+        return;
+      }
+      const tornare = PAGINE_A_SCHERMO_PIENO.find((p) => p.bussaPerTornare === detto2.gdahome);
+      if (tornare && state26.paginaDaFuori === tornare.nome) rimettiSeChiusa();
+    },
+    true
+  );
+  doc.addEventListener(
+    "click",
+    (evento) => {
+      if (state26.paginaDaFuori && evento.target?.closest?.(".tab, .back-home-btn")) rimettiSeChiusa();
+    },
+    true
+  );
 }
 function agganciaIlConfig() {
   wrapFunction("apriConfigEntita", "__dmMuroConfig", () => {
@@ -45118,6 +45215,7 @@ function installPlanciaAMuro() {
   trattieniIlVelo();
   agganciaIlConfig();
   prendiLePorteDelConfig();
+  prendiLePagineASchermoPieno();
   const ancora = () => rileggi().catch(() => {
   });
   root.addEventListener?.("dashboardmodern:legacy-ready", agganciaIlConfig);

@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.24
+
+- **Pannello a muro: dal menu dell'app si aprono Automazioni, Dispositivi e
+  Aiutanti.** Su un tablet con la plancia a muro, toccare «Automazioni» nel
+  menu dell'app non faceva niente: la pagina si apriva sotto il pannello, dove
+  non si vede, e restava il pannello. Adesso il pannello si fa da parte finché
+  la pagina è aperta e torna appena la si lascia, con «Plancia» dal menu o con
+  «← Home» dalla pagina.
+
 ## 2.0.23
 
 - **Sicurezza: le zone escluse si vedono.** Una zona della centrale esclusa
