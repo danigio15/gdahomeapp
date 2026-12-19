@@ -5581,6 +5581,14 @@ function configAperto() {
     }
     guardaIlConfig = 0;
     doc?.documentElement?.classList?.remove(SOLO_MURO);
+    /* Chiuso perche' dal menu dell'app si e' aperta una sua pagina (le
+     * Automazioni, i Dispositivi, gli Aiutanti): il pannello resta da parte
+     * finche' la pagina e' aperta, e all'app non si dice «home» — tornerebbe
+     * alla plancia lasciando la pagina appena chiesta. */
+    if (state.paginaDaFuori) {
+      state.configDaFuori = false;
+      return;
+    }
     /* Chiuso con la sua ✕ dopo averlo aperto dal menu dell'app: l'app lo
      * deve sapere, se no il menu resta su «Configurazione». */
     if (state.configDaFuori) {

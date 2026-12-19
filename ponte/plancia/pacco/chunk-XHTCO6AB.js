@@ -52,7 +52,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-QU4KTAIY.js";
+} from "./chunk-GAILB4H6.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +92,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-MGLLXOBC.js";
+} from "./chunk-ZKMLDZKT.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -40894,6 +40894,10 @@ function configAperto() {
     }
     guardaIlConfig = 0;
     doc?.documentElement?.classList?.remove(SOLO_MURO);
+    if (state26.paginaDaFuori) {
+      state26.configDaFuori = false;
+      return;
+    }
     if (state26.configDaFuori) {
       state26.configDaFuori = false;
       diciAllApp("home");

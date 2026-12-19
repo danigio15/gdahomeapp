@@ -117,4 +117,24 @@ test.describe("la plancia a muro: le pagine dell'app a schermo pieno", () => {
     await page.evaluate(() => window.gdahomeTornaDaiDispositivi());
     await expect(muro(page)).toBeVisible();
   });
+  test("col config del muro aperto, la pagina si apre e il pannello non torna sopra", async ({
+    page,
+  }, testInfo) => {
+    await conLApp(page);
+    await apriLaCasaAMuro(page, testInfo, { muro: MURO_DI_PROVA });
+    await page.evaluate(() => window.gdahomeApriLaConfig());
+    await expect(page.locator("#editor-modal")).toBeVisible();
+    await page.evaluate(() => window.gdahomeApriLeAutomazioni());
+    await siVedeLaPagina(page, "automazioni");
+    await expect(page.locator("#editor-modal")).toHaveCount(0);
+    /* Il config si chiude da se' e lo si guarda un fotogramma alla volta:
+     * passato quel giro, il pannello resta da parte e all'app non si e' detto
+     * «home». */
+    await page.waitForTimeout(800);
+    await expect(muro(page)).toHaveCount(0);
+    await expect(page.locator("#page-automazioni")).toHaveClass(/active/);
+    expect((await detti(page)).at(-1)).toBe("automazioni");
+    await page.evaluate(() => window.gdahomeTornaDalleAutomazioni());
+    await expect(muro(page)).toBeVisible();
+  });
 });
