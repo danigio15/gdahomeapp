@@ -112,6 +112,132 @@ function arrivoPulito(valore) {
   };
 }
 
+/* ── La Notte automatica ─────────────────────────────────────────────────
+ *
+ * «La sera, se l'antifurto e' disinserito, si deve mettere la Notte da solo;
+ * se e' inserito il Totale non deve fare niente. La mattina si disinserisce.
+ * E se di notte il Totale si toglie, dopo qualche minuto deve tornare la
+ * Notte.»
+ *
+ * Un interruttore suo, spento di serie e indipendente da «Lascia fare alla
+ * casa»: una cosa e' cosa fa la casa quando l'antifurto cambia, un'altra e'
+ * la casa che cambia l'antifurto. Gli orari sono quelli della casa (il fuso
+ * di Home Assistant), la fascia sera→mattina puo' passare la mezzanotte. Il
+ * codice della centrale, se serve, non sta qui: questa casella viaggia fra i
+ * dispositivi, il codice resta nel ponte. */
+
+/** Dopo quanti minuti dal Totale tolto, di notte, torna la Notte. */
+export const MINUTI_DOPO_IL_TOTALE = Object.freeze([5, 10, 15, 20, 30, 45, 60]);
+
+export const NOTTE_AUTOMATICA_DI_SERIE = Object.freeze({
+  attiva: false,
+  centrale: "",
+  sera: "23:30",
+  mattina: "07:00",
+  minuti: 10,
+});
+
+/* AlarmControlPanelEntityFeature.ARM_NIGHT. */
+const SA_LA_NOTTE = 4;
+
+const ORA = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const CENTRALE = /^alarm_control_panel\.[a-z0-9_]+$/;
+
+/** «23:30» → 1410 minuti dalla mezzanotte; `null` se non e' un'ora. */
+export function minutiDellOra(ora) {
+  const m = ORA.exec(pulito(ora));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+function oraPulita(valore, diSerie) {
+  const detta = pulito(valore);
+  /* «7:00» e' le 07:00: quello che scrive un campo ora senza lo zero. */
+  const conZero = /^\d:\d\d$/.test(detta) ? `0${detta}` : detta;
+  return minutiDellOra(conZero) === null ? diSerie : conZero;
+}
+
+/** La Notte automatica come si puo' usare: spenta se non e' detto il contrario. */
+export function notteAutomaticaPulita(valore) {
+  const n = oggetto(valore);
+  const centrale = pulito(n.centrale).toLowerCase();
+  const minuti = Number(n.minuti);
+  return {
+    attiva: n.attiva === true,
+    centrale: CENTRALE.test(centrale) ? centrale : "",
+    sera: oraPulita(n.sera, NOTTE_AUTOMATICA_DI_SERIE.sera),
+    mattina: oraPulita(n.mattina, NOTTE_AUTOMATICA_DI_SERIE.mattina),
+    minuti: MINUTI_DOPO_IL_TOTALE.includes(minuti) ? minuti : NOTTE_AUTOMATICA_DI_SERIE.minuti,
+  };
+}
+
+/** I minuti dalla mezzanotte di un istante, con l'orologio della casa. */
+export function minutiDelGiorno(istante, fuso = "") {
+  const data = new Date(istante);
+  if (fuso) {
+    try {
+      const parti = new Intl.DateTimeFormat("en-GB", {
+        timeZone: fuso,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(data);
+      const ore = Number(parti.find((p) => p.type === "hour")?.value);
+      const minuti = Number(parti.find((p) => p.type === "minute")?.value);
+      if (Number.isFinite(ore) && Number.isFinite(minuti)) return (ore % 24) * 60 + minuti;
+    } catch {
+      /* Un fuso che questo Node non conosce: l'orologio del ponte. */
+    }
+  }
+  return data.getHours() * 60 + data.getMinutes();
+}
+
+/**
+ * Se il minuto `adesso` sta nella fascia sera→mattina. La fascia puo' passare
+ * la mezzanotte (23:30→07:00); sera uguale a mattina non e' una fascia.
+ */
+export function dentroLaFascia(adesso, sera, mattina) {
+  const s = minutiDellOra(sera);
+  const m = minutiDellOra(mattina);
+  if (s === null || m === null || s === m || !Number.isFinite(adesso)) return false;
+  return s < m ? adesso >= s && adesso < m : adesso >= s || adesso < m;
+}
+
+/* Fra due sguardi passano pochi secondi: un salto piu' lungo (il ponte fermo,
+ * l'orologio spostato) non e' un'ora «appena passata». */
+const SALTO_AL_MASSIMO = 15;
+
+/**
+ * Se l'ora `ora` e' appena passata fra il minuto `prima` (escluso) e il minuto
+ * `adesso` (incluso), anche a cavallo della mezzanotte.
+ */
+export function eAppenaPassata(prima, adesso, ora) {
+  const o = minutiDellOra(ora);
+  if (o === null || !Number.isFinite(prima) || !Number.isFinite(adesso)) return false;
+  const giro = (n) => (((n - prima) % 1440) + 1440) % 1440;
+  const passati = giro(adesso);
+  if (passati === 0 || passati > SALTO_AL_MASSIMO) return false;
+  const finoAllOra = giro(o);
+  return finoAllOra > 0 && finoAllOra <= passati;
+}
+
+/** Se la centrale sa inserire la Notte. */
+export function centraleSaLaNotte(stato) {
+  const capacita = Number(stato?.attributes?.supported_features);
+  return Number.isFinite(capacita) && (capacita & SA_LA_NOTTE) === SA_LA_NOTTE;
+}
+
+/**
+ * Se per questo servizio la centrale vuole il codice: per inserire quando lo
+ * dice (`code_arm_required`, come fa Home Assistant), per disinserire quando
+ * ha un formato di codice.
+ */
+export function laCentraleVuoleIlCodice(stato, servizio) {
+  const a = stato?.attributes || {};
+  if (!a.code_format) return false;
+  if (servizio === "alarm_disarm") return true;
+  return a.code_arm_required !== false;
+}
+
 /** Le regole come si possono usare: quello che non e' una regola sparisce. */
 export function impostazioniPulite(valore) {
   const v = oggetto(leggiJson(valore));
@@ -119,6 +245,7 @@ export function impostazioniPulite(valore) {
   for (const modo of MODI_DELLA_CASA) fuori[modo] = regolaPulita(v[modo], modo);
   fuori.tranne = elencoDiId(v.tranne, null, ECCEZIONI_AL_MASSIMO);
   fuori.arrivo = arrivoPulito(v.arrivo);
+  fuori.notteAutomatica = notteAutomaticaPulita(v.notteAutomatica);
   return fuori;
 }
 

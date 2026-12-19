@@ -487,6 +487,8 @@ const SOLO_CHI_AMMINISTRA = new Set([
   "ponte/aggiornamenti/riavvia",
   /* «Riavvia ora» nel riquadro «Se cade internet»: spegne la rete di casa. */
   "ponte/internet-caduto/riavvia",
+  /* Il codice della centrale per la Notte automatica (`i-modi-della-casa.js`). */
+  "ponte/modi-della-casa/codice",
   /* L'avviso del Marketplace: Home Assistant lo fa leggere e accettare solo
    * a chi amministra (`require_admin`), e qui vale lo stesso. */
   AVVISO_STATO,
@@ -1115,10 +1117,15 @@ export class Commissioni {
      * ha fatto qualcosa da sola all'inserimento dell'antifurto, e l'arrivo
      * col navigatore (la casa fa il rientro, se la plancia lo vuole). Le
      * regole stanno nella configurazione della plancia: da qui non si
-     * cambiano. */
-    if (tipo === "ponte/modi-della-casa/stato" || tipo === "ponte/modi-della-casa/arrivo") {
+     * cambiano. Il codice della centrale per la Notte automatica si scrive
+     * qui, solo da chi amministra (`SOLO_CHI_AMMINISTRA`), e non si rilegge. */
+    if (
+      tipo === "ponte/modi-della-casa/stato" ||
+      tipo === "ponte/modi-della-casa/arrivo" ||
+      tipo === "ponte/modi-della-casa/codice"
+    ) {
       if (!this.modiDellaCasa) return no(id, "unknown_command", `non conosco ${tipo}`);
-      return this.modiDellaCasa.rispondi(detto, { utente: chiChiede });
+      return this.modiDellaCasa.rispondi(detto, { utente: chiChiede, puoAmministrare });
     }
     /* Lo storico del clima (`storico-del-clima.js`): i giorni che il ponte ha
      * messo da parte per il report del clima, in sola lettura e solo a chi

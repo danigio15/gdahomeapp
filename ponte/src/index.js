@@ -766,6 +766,10 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     configurazione,
     tutti: () => notifiche.sentinella?.stati ?? new Map(),
     registro,
+    /* La Notte automatica: il codice della centrale in `/data`, e l'avviso
+     * ai telefoni se la Notte non si inserisce. */
+    cartella: opzioni.cartella,
+    notifiche,
   });
   commissioni.modiDellaCasa = modiDellaCasa;
   /* Lo storico del clima: ogni ora il ponte riassume i giorni chiusi che la

@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-COCCFMK2.js";
+} from "../../chunk-7OMYQ2R2.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-27XX5TTI.js";
+} from "../../chunk-56LVGKKY.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-TXUMV7K2.js";
+} from "../../chunk-7CJVZCRB.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-BIDRN6U7.js";
+} from "../../chunk-NCLSE63W.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,10 +815,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-C5LCKV27.js";
+} from "../../chunk-HOFUJ4UF.js";
 import {
   pivotKey
-} from "../../chunk-4TYYXH37.js";
+} from "../../chunk-IH5AR3TC.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -76943,12 +76943,55 @@ function arrivoPulito(valore3) {
     minuti: MINUTI_DELL_ARRIVO.includes(minuti3) ? minuti3 : MINUTI_DELL_ARRIVO_DI_SERIE
   };
 }
+var MINUTI_DOPO_IL_TOTALE = Object.freeze([5, 10, 15, 20, 30, 45, 60]);
+var NOTTE_AUTOMATICA_DI_SERIE = Object.freeze({
+  attiva: false,
+  centrale: "",
+  sera: "23:30",
+  mattina: "07:00",
+  minuti: 10
+});
+var SA_LA_NOTTE = 4;
+var ORA4 = /^([01]\d|2[0-3]):([0-5]\d)$/;
+var CENTRALE = /^alarm_control_panel\.[a-z0-9_]+$/;
+function minutiDellOra2(ora8) {
+  const m = ORA4.exec(pulito40(ora8));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+function oraPulita2(valore3, diSerie) {
+  const detta = pulito40(valore3);
+  const conZero = /^\d:\d\d$/.test(detta) ? `0${detta}` : detta;
+  return minutiDellOra2(conZero) === null ? diSerie : conZero;
+}
+function notteAutomaticaPulita(valore3) {
+  const n = oggetto3(valore3);
+  const centrale = pulito40(n.centrale).toLowerCase();
+  const minuti3 = Number(n.minuti);
+  return {
+    attiva: n.attiva === true,
+    centrale: CENTRALE.test(centrale) ? centrale : "",
+    sera: oraPulita2(n.sera, NOTTE_AUTOMATICA_DI_SERIE.sera),
+    mattina: oraPulita2(n.mattina, NOTTE_AUTOMATICA_DI_SERIE.mattina),
+    minuti: MINUTI_DOPO_IL_TOTALE.includes(minuti3) ? minuti3 : NOTTE_AUTOMATICA_DI_SERIE.minuti
+  };
+}
+function centraleSaLaNotte(stato) {
+  const capacita = Number(stato?.attributes?.supported_features);
+  return Number.isFinite(capacita) && (capacita & SA_LA_NOTTE) === SA_LA_NOTTE;
+}
+function laCentraleVuoleIlCodice(stato, servizio2) {
+  const a = stato?.attributes || {};
+  if (!a.code_format) return false;
+  if (servizio2 === "alarm_disarm") return true;
+  return a.code_arm_required !== false;
+}
 function impostazioniPulite2(valore3) {
   const v = oggetto3(leggiJson2(valore3));
   const fuori = { attivi: v.attivi === true };
   for (const modo of MODI_DELLA_CASA) fuori[modo] = regolaPulita(v[modo], modo);
   fuori.tranne = elencoDiId(v.tranne, null, ECCEZIONI_AL_MASSIMO);
   fuori.arrivo = arrivoPulito(v.arrivo);
+  fuori.notteAutomatica = notteAutomaticaPulita(v.notteAutomatica);
   return fuori;
 }
 function laRegolaFaQualcosa(regola) {
@@ -77040,6 +77083,7 @@ function chiamateDelModo(modo, impostazioni, stati4, { accendiIlClima = false } 
 var KEY82 = "__DASHBOARDMODERN_MODI_DELLA_CASA__";
 var STYLE_ID16 = "dm-modi-casa-style";
 var BLOCK_ID8 = "dm-modi-casa";
+var NOTTE_ID = "dm-notte-auto";
 var state80 = root[KEY82] ||= {
   installed: false,
   frame: 0,
@@ -77181,7 +77225,7 @@ function disegnaIModiInSicurezza(impostazioni = leImpostazioni2()) {
   return true;
 }
 async function chiediAllaCasa2(forza = false) {
-  if (state80.chiedendo || !leImpostazioni2().attivi) return;
+  if (state80.chiedendo || !leImpostazioni2().attivi && !forza) return;
   if (!paginaVisibile("page-security") && !forza) return;
   const adesso3 = Date.now();
   if (!forza && adesso3 - state80.chiestoIl < OGNI5 - 1e3) return;
@@ -77190,6 +77234,8 @@ async function chiediAllaCasa2(forza = false) {
   try {
     state80.ponte = await chiediAHomeAssistant({ type: "ponte/modi-della-casa/stato" }, 8e3);
     state80.assente = false;
+    const notte = doc?.getElementById?.(NOTTE_ID);
+    if (notte) aggiornaLaNotte(notte);
   } catch (errore) {
     const detto2 = clean(errore?.message);
     state80.assente = /non conosco|unknown/i.test(detto2);
@@ -77323,6 +77369,7 @@ function ensureSchedaDeiModi() {
   let blocco3 = doc?.getElementById?.(BLOCK_ID8);
   if (!sopra) {
     blocco3?.remove();
+    doc?.getElementById?.(NOTTE_ID)?.remove();
     return false;
   }
   if (!blocco3) {
@@ -77335,13 +77382,14 @@ function ensureSchedaDeiModi() {
     sopra.after(blocco3);
   }
   const impostazioni = leImpostazioni2();
-  const firma2 = JSON.stringify(impostazioni);
+  const firma2 = firmaDeiModi(impostazioni);
   if (blocco3.dataset.firma !== firma2) {
     blocco3.dataset.firma = firma2;
     blocco3.innerHTML = schedaDeiModiMarkup(impostazioni, allStates());
+    ensureLaNotte(blocco3);
     return true;
   }
-  return false;
+  return ensureLaNotte(blocco3);
 }
 var elencoScritto = (testo3) => clean(testo3).split(/[\s,;]+/).map((pezzo3) => pezzo3.trim()).filter(Boolean);
 function regoleDellaScheda(blocco3) {
@@ -77393,6 +77441,7 @@ function regoleDellaScheda(blocco3) {
     attivo: Boolean(blocco3.querySelector("[data-mc-arrivo]")?.checked),
     minuti: Number(blocco3.querySelector("[data-mc-arrivo-minuti]")?.value)
   };
+  grezzo2.notteAutomatica = leImpostazioni2().notteAutomatica;
   return { regole: impostazioniPulite2(grezzo2) };
 }
 function salva12(regole) {
@@ -77412,6 +77461,11 @@ function aggiornaLAdesso3(blocco3) {
   }
 }
 function onClick18(event) {
+  const notte = doc?.getElementById?.(NOTTE_ID);
+  if (notte?.contains(event.target)) {
+    onClickDellaNotte(event, notte);
+    return;
+  }
   const blocco3 = doc?.getElementById?.(BLOCK_ID8);
   if (!blocco3 || !blocco3.contains(event.target)) return;
   const cerca5 = event.target.closest("[data-mc-pick]");
@@ -77445,6 +77499,11 @@ function aggiungiDalCercatore(nascosta, blocco3) {
   dove3.value = elenco11.join(", ");
 }
 function onCambio5(event) {
+  const notte = doc?.getElementById?.(NOTTE_ID);
+  if (notte?.contains(event.target)) {
+    onCambioDellaNotte(event, notte);
+    return;
+  }
   const blocco3 = doc?.getElementById?.(BLOCK_ID8);
   if (!blocco3 || !blocco3.contains(event.target)) return;
   const nascosta = event.target.closest?.("[data-mc-cerca]");
@@ -77458,10 +77517,299 @@ function onCambio5(event) {
   if (casella7) {
     const regole = { ...leImpostazioni2(), attivi: casella7.checked };
     salva12(regole);
-    blocco3.dataset.firma = JSON.stringify(impostazioniPulite2(regole));
+    blocco3.dataset.firma = firmaDeiModi(impostazioniPulite2(regole));
     return;
   }
   aggiornaLAdesso3(blocco3);
+}
+function firmaDeiModi(impostazioni) {
+  const { notteAutomatica: _notte, ...modi } = impostazioni;
+  return JSON.stringify(modi);
+}
+function centraliConLaNotte(states = {}) {
+  return Object.entries(states || {}).filter(([id, st]) => id.startsWith("alarm_control_panel.") && centraleSaLaNotte(st)).map(([id, st]) => ({ id, nome: clean(st?.attributes?.friendly_name) || id })).sort((a, b) => a.nome.localeCompare(b.nome, locale()));
+}
+function centraleScelta(notte, centrali2) {
+  if (notte.centrale) return notte.centrale;
+  return centrali2[0]?.id || "";
+}
+function laNotteVuoleIlCodice(stato) {
+  return laCentraleVuoleIlCodice(stato, "alarm_arm_night") || laCentraleVuoleIlCodice(stato, "alarm_disarm");
+}
+function raccontoDellaNotte(notte, { codice = null } = {}) {
+  const n = notteAutomaticaPulita(notte);
+  const righe5 = [
+    t(
+      `Ogni sera alle ${n.sera}, se l'antifurto è disinserito, mette la Notte. Se c'è il Totale non lo tocca.`,
+      `Every evening at ${n.sera}, if the alarm is disarmed, it sets Night mode. If Away is on, it leaves it alone.`
+    ),
+    t(
+      `Di notte, se togli il Totale e l'antifurto resta disinserito per ${n.minuti} minuti, rimette la Notte.`,
+      `At night, if you turn Away off and the alarm stays disarmed for ${n.minuti} minutes, it sets Night mode again.`
+    ),
+    t(
+      `Alle ${n.mattina} toglie la Notte. Il Totale resta com'è.`,
+      `At ${n.mattina} it turns Night mode off. Away stays as it is.`
+    ),
+    t(
+      "Se dopo un minuto la Notte non c'è — una finestra aperta — te lo dice sul telefono.",
+      "If Night mode is not on after a minute — an open window — it tells you on your phone."
+    )
+  ];
+  if (codice === false)
+    righe5.push(
+      t(
+        "⚠️ Manca il codice della centrale: finché non lo salvi, la Notte automatica non parte.",
+        "⚠️ The panel code is missing: until you save it, Automatic Night does not start."
+      )
+    );
+  if (minutiDellOra2(n.sera) === minutiDellOra2(n.mattina))
+    righe5.push(
+      t(
+        "⚠️ La sera e la mattina sono la stessa ora: non c'è una notte da guardare.",
+        "⚠️ Evening and morning are the same time: there is no night to watch."
+      )
+    );
+  return righe5;
+}
+function codiceNelPonte(centrale) {
+  const lista7 = state80.ponte?.notteAutomatica?.conCodice;
+  if (!Array.isArray(lista7)) return null;
+  return lista7.includes(centrale);
+}
+function statoDelCodice(centrale) {
+  const salvato2 = codiceNelPonte(centrale);
+  if (salvato2 === true)
+    return t(
+      "✓ Codice salvato nell'add-on. Non si rilegge: per cambiarlo scrivine uno nuovo.",
+      "✓ Code saved in the add-on. It cannot be read back: to change it, type a new one."
+    );
+  if (salvato2 === false)
+    return t(
+      "Nessun codice salvato: senza, la Notte automatica non parte.",
+      "No code saved: without it, Automatic Night does not start."
+    );
+  return t(
+    "Il codice si salva solo nell'add-on, mai nella plancia né sui telefoni.",
+    "The code is saved only in the add-on, never in the dashboard or on phones."
+  );
+}
+function laNotteMarkup(impostazioni, states = {}) {
+  const notte = impostazioni.notteAutomatica;
+  const centrali2 = centraliConLaNotte(states);
+  const scelta0 = centraleScelta(notte, centrali2);
+  const opzioni2 = centrali2.map((c) => scelta(c.id, scelta0, c.nome));
+  if (notte.centrale && !centrali2.some((c) => c.id === notte.centrale))
+    opzioni2.unshift(
+      scelta(notte.centrale, scelta0, `${notte.centrale} — ${t("non trovata", "not found")}`)
+    );
+  const minuti3 = MINUTI_DOPO_IL_TOTALE.map(
+    (m) => scelta(m, notte.minuti, t(`${m} minuti`, `${m} minutes`))
+  ).join("");
+  const vuoleIlCodice = laNotteVuoleIlCodice(states?.[scelta0]);
+  return `<div class="ed-sec-title">🌙 ${esc(t("Notte automatica", "Automatic Night"))}</div>
+    <p class="ed-intro dm-mc-intro">${esc(
+    t(
+      "La casa mette la Notte da sola la sera e la toglie la mattina, all'ora che scegli. Se di notte togli il Totale, dopo qualche minuto rimette la Notte. Il Totale non lo tocca mai. Lo fa l'add-on, anche a pagine chiuse.",
+      "The home sets Night mode by itself in the evening and turns it off in the morning, at the time you choose. If you turn Away off at night, after a few minutes it sets Night mode again. It never touches Away. The add-on does it, even with no page open."
+    )
+  )}</p>
+    <label class="dm-mc-attivi">
+      <input type="checkbox" data-na-attiva${notte.attiva ? " checked" : ""}${centrali2.length || notte.centrale ? "" : " disabled"}>
+      <span class="dm-mc-attivi-testo">
+        <b>${esc(t("Metti la Notte da sola", "Set Night mode by itself"))}</b>
+        <small>${esc(
+    centrali2.length || notte.centrale ? t(
+      "Spenta, l'antifurto resta come lo lasci tu.",
+      "When off, the alarm stays as you leave it."
+    ) : t(
+      "Nessuna centrale sa inserire la Notte.",
+      "No alarm panel can arm Night mode."
+    )
+  )}</small>
+      </span>
+    </label>
+    <div class="dm-mc-modo dm-na-carta">
+      <div class="dm-mc-campi">
+        <label class="dm-mc-campo"><span>${esc(t("Centrale", "Alarm panel"))}</span>
+          <select class="ed-input" data-na-centrale>${opzioni2.join("")}</select></label>
+        <label class="dm-mc-campo"><span>${esc(t("La sera, alle", "In the evening, at"))}</span>
+          <input class="ed-input" type="time" data-na-sera value="${esc(notte.sera)}"></label>
+        <label class="dm-mc-campo"><span>${esc(t("La mattina, alle", "In the morning, at"))}</span>
+          <input class="ed-input" type="time" data-na-mattina value="${esc(notte.mattina)}"></label>
+        <label class="dm-mc-campo"><span>${esc(t("Totale tolto di notte: Notte dopo", "Away off at night: Night after"))}</span>
+          <select class="ed-input" data-na-minuti>${minuti3}</select></label>
+      </div>
+      <div class="dm-na-codice" data-na-codice${vuoleIlCodice ? "" : " hidden"}>
+        <label class="dm-mc-campo"><span>${esc(t("Codice della centrale", "Alarm panel code"))}</span>
+          <span class="dm-na-riga"><input class="ed-input" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" data-na-codice-campo placeholder="••••" aria-label="${esc(
+    t("Codice della centrale", "Alarm panel code")
+  )}"><button type="button" class="dm-mc-aggiungi" data-na-codice-salva>🔒 ${esc(
+    t("Salva il codice", "Save the code")
+  )}</button></span>
+          <small data-na-codice-stato>${esc(statoDelCodice(scelta0))}</small></label>
+      </div>
+      <ul class="dm-na-racconto" data-na-racconto></ul>
+    </div>
+    <output class="dm-todo-ed-error" data-na-error></output>
+    <button type="button" class="ed-save-btn" data-na-salva>💾 ${esc(t("Salva", "Save"))}</button>`;
+}
+function laNotteDellaScheda(blocco3) {
+  const sera = clean(blocco3.querySelector("[data-na-sera]")?.value);
+  const mattina = clean(blocco3.querySelector("[data-na-mattina]")?.value);
+  if (minutiDellOra2(sera) === null || minutiDellOra2(mattina) === null)
+    return {
+      errore: t("Scrivi l'ora della sera e quella della mattina.", "Enter the evening and the morning time.")
+    };
+  if (sera === mattina)
+    return {
+      errore: t(
+        "La sera e la mattina devono essere ore diverse.",
+        "Evening and morning must be different times."
+      )
+    };
+  return {
+    notte: notteAutomaticaPulita({
+      attiva: Boolean(blocco3.querySelector("[data-na-attiva]")?.checked),
+      centrale: blocco3.querySelector("[data-na-centrale]")?.value || "",
+      sera,
+      mattina,
+      minuti: Number(blocco3.querySelector("[data-na-minuti]")?.value)
+    })
+  };
+}
+function aggiornaLaNotte(blocco3) {
+  const states = allStates();
+  const centrale = blocco3.querySelector("[data-na-centrale]")?.value || "";
+  const vuole = laNotteVuoleIlCodice(states?.[centrale]);
+  const riquadro2 = blocco3.querySelector("[data-na-codice]");
+  if (riquadro2 && riquadro2.hidden === vuole) riquadro2.hidden = !vuole;
+  const stato = blocco3.querySelector("[data-na-codice-stato]");
+  const detto2 = statoDelCodice(centrale);
+  if (stato && stato.textContent !== detto2) stato.textContent = detto2;
+  const sera = clean(blocco3.querySelector("[data-na-sera]")?.value);
+  const mattina = clean(blocco3.querySelector("[data-na-mattina]")?.value);
+  const attiva2 = Boolean(blocco3.querySelector("[data-na-attiva]")?.checked);
+  const righe5 = raccontoDellaNotte(
+    {
+      attiva: attiva2,
+      sera,
+      mattina,
+      minuti: Number(blocco3.querySelector("[data-na-minuti]")?.value)
+    },
+    { codice: vuole && codiceNelPonte(centrale) === false ? false : null }
+  );
+  const testa = attiva2 ? t("Accesa, la casa fa così:", "On, the home does this:") : t("Se la accendi, la casa fa così:", "If you turn it on, the home does this:");
+  const markup7 = `<li class="dm-na-testa">${esc(testa)}</li>${righe5.map((riga3) => `<li>${esc(riga3)}</li>`).join("")}`;
+  const lista7 = blocco3.querySelector("[data-na-racconto]");
+  if (lista7 && lista7.innerHTML !== markup7) lista7.innerHTML = markup7;
+  blocco3.classList.toggle("dm-na-accesa", attiva2);
+}
+function ensureLaNotte(modi) {
+  let blocco3 = doc?.getElementById?.(NOTTE_ID);
+  if (!modi?.isConnected) {
+    blocco3?.remove();
+    return false;
+  }
+  if (!blocco3) {
+    blocco3 = doc.createElement("section");
+    blocco3.id = NOTTE_ID;
+    blocco3.className = "dm-mc-scheda dm-na";
+    blocco3.setAttribute(SENZA_TESSERA, "");
+    modi.after(blocco3);
+  } else if (blocco3.previousElementSibling !== modi) {
+    modi.after(blocco3);
+  }
+  const impostazioni = leImpostazioni2();
+  const states = allStates();
+  const firma2 = JSON.stringify([
+    impostazioni.notteAutomatica,
+    centraliConLaNotte(states).map((c) => c.id)
+  ]);
+  let rifatta = false;
+  if (blocco3.dataset.firma !== firma2) {
+    blocco3.dataset.firma = firma2;
+    blocco3.innerHTML = laNotteMarkup(impostazioni, states);
+    rifatta = true;
+  }
+  aggiornaLaNotte(blocco3);
+  if (Date.now() - state80.chiestoIl >= OGNI5) void chiediAllaCasa2(true);
+  return rifatta;
+}
+function salvaLaNotte(notte) {
+  salva12({ ...leImpostazioni2(), notteAutomatica: notte });
+}
+async function salvaIlCodice(blocco3) {
+  const campo7 = blocco3.querySelector("[data-na-codice-campo]");
+  const errore = blocco3.querySelector("[data-na-error]");
+  const centrale = blocco3.querySelector("[data-na-centrale]")?.value || "";
+  const codice = clean(campo7?.value);
+  if (!centrale) return;
+  if (!codice || /\s/.test(codice)) {
+    if (errore)
+      errore.textContent = t("Scrivi il codice, senza spazi.", "Type the code, without spaces.");
+    return;
+  }
+  try {
+    await chiediAHomeAssistant({ type: "ponte/modi-della-casa/codice", centrale, codice }, 8e3);
+    if (campo7) campo7.value = "";
+    if (errore) errore.textContent = "";
+    const lista7 = new Set(state80.ponte?.notteAutomatica?.conCodice || []);
+    lista7.add(centrale);
+    state80.ponte = {
+      ...state80.ponte || {},
+      notteAutomatica: { ...state80.ponte?.notteAutomatica || {}, conCodice: [...lista7] }
+    };
+    aggiornaLaNotte(blocco3);
+    root.edToast?.(t("🔒 Codice salvato nell'add-on", "🔒 Code saved in the add-on"));
+  } catch (e) {
+    const detto2 = clean(e?.message);
+    if (errore)
+      errore.textContent = /amministra|unauthorized/i.test(detto2) ? t(
+        "Il codice lo salva solo chi amministra la casa.",
+        "Only a home administrator can save the code."
+      ) : t(
+        "Il codice non si è salvato: l'add-on non risponde.",
+        "The code was not saved: the add-on does not answer."
+      );
+  }
+}
+function onClickDellaNotte(event, blocco3) {
+  if (event.target.closest("[data-na-codice-salva]")) {
+    event.preventDefault();
+    void salvaIlCodice(blocco3);
+    return;
+  }
+  if (!event.target.closest("[data-na-salva]")) return;
+  event.preventDefault();
+  const errore = blocco3.querySelector("[data-na-error]");
+  const { notte, errore: detto2 } = laNotteDellaScheda(blocco3);
+  if (detto2) {
+    if (errore) errore.textContent = detto2;
+    return;
+  }
+  if (errore) errore.textContent = "";
+  salvaLaNotte(notte);
+  ensureSchedaDeiModi();
+  root.edToast?.(t("💾 Notte automatica salvata", "💾 Automatic Night saved"));
+}
+function onCambioDellaNotte(event, blocco3) {
+  if (event.target.closest?.("[data-na-attiva]")) {
+    const { notte } = laNotteDellaScheda(blocco3);
+    const salvata3 = leImpostazioni2().notteAutomatica;
+    const nuova = { ...notte || salvata3, attiva: event.target.checked };
+    salvaLaNotte(nuova);
+    blocco3.dataset.firma = "";
+    ensureSchedaDeiModi();
+    return;
+  }
+  aggiornaLaNotte(blocco3);
+}
+function onScriveLaNotte(event) {
+  const blocco3 = doc?.getElementById?.(NOTTE_ID);
+  if (!blocco3?.contains(event.target)) return;
+  if (event.target.closest?.("[data-na-codice-campo]")) return;
+  aggiornaLaNotte(blocco3);
 }
 function repaint3() {
   state80.frame = 0;
@@ -77478,6 +77826,7 @@ function installModiDellaCasa() {
   installStyle(STYLE_ID16, css10());
   doc.addEventListener("click", onClick18);
   doc.addEventListener("change", onCambio5, true);
+  doc.addEventListener("input", onScriveLaNotte, true);
   tieniIlBloccoNellaScheda("dmModiDellaCasa", ensureSchedaDeiModi);
   const agganciaLaVetrina = () => wrapFunction("renderSecurity", "__dmModiDellaCasa", schedule25);
   agganciaLaVetrina();
@@ -77545,6 +77894,21 @@ function css10() {
     #ed-body .dm-mc-arrivo-si{display:flex;align-items:flex-start;gap:11px;min-width:0;cursor:pointer}
     #ed-body .dm-mc-arrivo-si input{flex:0 0 auto;width:19px;height:19px;margin-top:1px;
       accent-color:var(--primary-color,#0ea5e9)}
+
+    /* La Notte automatica: la stessa carta, un filo di notte quando e' accesa. */
+    #ed-body .dm-na-carta{transition:border-color .2s ease}
+    #ed-body .dm-na.dm-na-accesa .dm-na-carta{border-color:rgba(99,102,241,.45);
+      background:linear-gradient(180deg,rgba(99,102,241,.07),transparent 70%),var(--card-background-color,#fff)}
+    #ed-body .dm-na-codice{display:grid;gap:6px;padding-top:9px;border-top:1px dashed var(--divider-color,#dbe4ee)}
+    #ed-body .dm-na-codice[hidden]{display:none}
+    #ed-body .dm-na-riga{display:grid;grid-template-columns:minmax(0,260px) auto;
+      justify-content:start;align-items:center;gap:6px;min-width:0}
+    #ed-body .dm-na-riga input{min-width:0}
+    #ed-body .dm-na-racconto{display:grid;gap:5px;margin:0;padding:10px 12px;list-style:none;border-radius:12px;
+      background:var(--surface-2,#f8fafc);border:1px solid var(--divider-color,#dbe4ee)}
+    #ed-body .dm-na-racconto li{font-size:12.5px;font-weight:650;line-height:1.5;color:var(--primary-text-color,#0f172a)}
+    #ed-body .dm-na-racconto li.dm-na-testa{font-size:11px;font-weight:850;letter-spacing:.04em;
+      text-transform:uppercase;color:#6366f1}
   `;
 }
 
@@ -88144,7 +88508,7 @@ if (doc?.readyState === "loading") {
 
 // src/core/report-del-clima.js
 var pulito48 = (valore3) => String(valore3 ?? "").trim();
-var ORA4 = 36e5;
+var ORA5 = 36e5;
 var VISTE_DEL_REPORT = Object.freeze(["giorno", "settimana", "mese"]);
 var vistaValida = (vista2) => VISTE_DEL_REPORT.includes(vista2) ? vista2 : "mese";
 function inizioDellaVista(vista2, giorno2) {
@@ -88448,7 +88812,7 @@ function consumoNelPeriodo(u, storie, inizio, fine) {
   return {
     veri: lavora.veri,
     noti: lavora.noti,
-    kwh: energia.peso ? Math.round(energia.media * energia.peso / ORA4 / 1e3 * 100) / 100 : null
+    kwh: energia.peso ? Math.round(energia.media * energia.peso / ORA5 / 1e3 * 100) / 100 : null
   };
 }
 function stanzaNelPeriodo(impianto, u, storie, periodo) {
@@ -88534,12 +88898,12 @@ function oreScritte(ms) {
   if (!ore3) return `${resto} min`;
   return resto ? `${ore3} h ${resto} min` : `${ore3} h`;
 }
-var inOre = (ms) => Math.max(0, Number(ms) || 0) / ORA4;
+var inOre = (ms) => Math.max(0, Number(ms) || 0) / ORA5;
 
 // src/core/storico-del-clima.js
 var pulito49 = (valore3) => String(valore3 ?? "").trim();
 var MINUTO5 = 6e4;
-var ORA5 = 36e5;
+var ORA6 = 36e5;
 var GIORNI_CONSERVATI = 3 * 366;
 var GIORNI_CON_LE_ORE = 60;
 var SOGLIA_VALVOLA = 5;
@@ -88806,7 +89170,7 @@ function riassuntoDalleStatistiche({
         if (!consumo[i]) continue;
         if (comeEnergia) kwh3 += Math.max(0, consumo[i].change ?? 0) * scala;
         else if (consumo[i].mean !== null)
-          kwh3 += consumo[i].mean * scala * durataDi(i) / ORA5 / 1e3;
+          kwh3 += consumo[i].mean * scala * durataDi(i) / ORA6 / 1e3;
       }
       kwh3 = centesimi(kwh3);
     }
@@ -88846,7 +89210,7 @@ function riassuntoDalleStatistiche({
           const voce3 = per[i];
           if (!voce3 || !durataDi(i)) continue;
           if (tipo === "ore")
-            perOra[i] = Math.min(durataDi(i), Math.max(0, (voce3.change ?? 0) * ORA5));
+            perOra[i] = Math.min(durataDi(i), Math.max(0, (voce3.change ?? 0) * ORA6));
           else if (tipo === "energia") {
             const cambio = Math.max(0, voce3.change ?? 0);
             if (cambio > 0) perOra[i] = durataDi(i);
@@ -88860,7 +89224,7 @@ function riassuntoDalleStatistiche({
               SOGLIA_WATT_DEL_GENERATORE
             ) * durataDi(i);
             if (voce3.mean !== null)
-              consumo = (consumo ?? 0) + voce3.mean * scala * durataDi(i) / ORA5 / 1e3;
+              consumo = (consumo ?? 0) + voce3.mean * scala * durataDi(i) / ORA6 / 1e3;
           } else perOra[i] = quotaDellOra(voce3, Number.MIN_VALUE) * durataDi(i);
         }
         caldaie2[pulito49(g.entity) || id] = {
@@ -118867,9 +119231,9 @@ var GIORNI3 = Object.freeze([
   "saturday",
   "sunday"
 ]);
-var ORA6 = /^(\d{1,2})(?:[:.](\d{2}))?$/;
+var ORA7 = /^(\d{1,2})(?:[:.](\d{2}))?$/;
 function oraPiena(t2, fine = false) {
-  const m = ORA6.exec(pulito58(t2));
+  const m = ORA7.exec(pulito58(t2));
   if (!m) return null;
   const h = Number(m[1]);
   const mi = Number(m[2] || 0);
@@ -119979,8 +120343,8 @@ function installAutoOMoto() {
 senzaCadere(installAutoOMoto);
 
 // src/core/la-nuova-auto.js
-var ORA7 = 36e5;
-var GIORNO4 = 24 * ORA7;
+var ORA8 = 36e5;
+var GIORNO4 = 24 * ORA8;
 var numero41 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const n = Number(String(valore3).replace(",", "."));
@@ -120121,7 +120485,7 @@ function ricaricheDalleOre(ore3 = [], { soglia: soglia3 = SOGLIA_DELLA_RICARICA,
   const ricariche = [];
   let corrente = null;
   for (const ora8 of buone) {
-    if (corrente && ora8.inizio - corrente.ultima <= (buco + 1) * ORA7) {
+    if (corrente && ora8.inizio - corrente.ultima <= (buco + 1) * ORA8) {
       corrente.ore.push(ora8);
       corrente.ultima = ora8.inizio;
       continue;
@@ -120129,7 +120493,7 @@ function ricaricheDalleOre(ore3 = [], { soglia: soglia3 = SOGLIA_DELLA_RICARICA,
     corrente = { ore: [ora8], ultima: ora8.inizio };
     ricariche.push(corrente);
   }
-  return ricariche.map(({ ore: sue, ultima }) => conIConti({ inizio: sue[0].inizio, fine: ultima + ORA7 }, sue)).reverse();
+  return ricariche.map(({ ore: sue, ultima }) => conIConti({ inizio: sue[0].inizio, fine: ultima + ORA8 }, sue)).reverse();
 }
 function conIConti(base, ore3) {
   const kwh3 = somma2(ore3, "kwh") || 0;
@@ -120865,13 +121229,13 @@ function laUltima({ ricariche = [], ore: ore3 = [], conRete } = {}) {
     return `<p class="dm-na-vuoto">${esc(
       t("Nessuna ricarica negli ultimi 30 giorni.", "No charging in the last 30 days.")
     )}</p>`;
-  const ORA9 = 36e5;
+  const ORA10 = 36e5;
   const perOra = new Map(ore3.map((o) => [o.inizio, o]));
   const colonneMinime = 8;
-  const quante2 = Math.max(colonneMinime, Math.round((r.fine - r.inizio) / ORA9) + 2);
-  const prima = r.inizio - ORA9 * Math.max(1, Math.floor((quante2 - Math.round((r.fine - r.inizio) / ORA9)) / 2));
+  const quante2 = Math.max(colonneMinime, Math.round((r.fine - r.inizio) / ORA10) + 2);
+  const prima = r.inizio - ORA10 * Math.max(1, Math.floor((quante2 - Math.round((r.fine - r.inizio) / ORA10)) / 2));
   const sue = Array.from({ length: quante2 }, (_, i) => {
-    const inizio = prima + i * ORA9;
+    const inizio = prima + i * ORA10;
     return perOra.get(inizio) || { inizio, kwh: 0, sole: null };
   });
   const ora8 = (x) => new Date(x).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -134744,7 +135108,7 @@ var CASELLE_VECCHIE = Object.freeze([
 var CASELLE_DI_RETE = Object.freeze([CASELLA_DI_RETE, ...CASELLE_VECCHIE]);
 var SECONDO = 1e3;
 var MINUTO7 = 60 * SECONDO;
-var ORA8 = 60 * MINUTO7;
+var ORA9 = 60 * MINUTO7;
 var SCELTE5 = Object.freeze({
   attesa: Object.freeze([1, 2, 3, 5, 10, 15, 30]),
   spento: Object.freeze([10, 15, 30, 60, 120]),
@@ -134852,8 +135216,8 @@ var DISPOSITIVI_MAX = 12;
 var RIACCENDI_OGNI = 30 * SECONDO;
 var RIACCENDI_POI_OGNI = 5 * MINUTO7;
 var RIACCENDI_FITTO_PER = 10 * MINUTO7;
-var RIPROVA_DOPO_RESA = ORA8;
-var ESITO_VALE2 = 7 * 24 * ORA8;
+var RIPROVA_DOPO_RESA = ORA9;
+var ESITO_VALE2 = 7 * 24 * ORA9;
 var ENTITA5 = /^[a-z_]+\.[a-z0-9_]+$/;
 var DOMINI_DEI_DISPOSITIVI = Object.freeze(["switch", "button"]);
 var DOMINI_DEL_MODEM = Object.freeze(["switch"]);

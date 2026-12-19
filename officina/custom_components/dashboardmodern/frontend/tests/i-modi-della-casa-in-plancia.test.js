@@ -14,10 +14,15 @@ import { CONFIG_KEYS } from "../src/core/chiavi-di-configurazione.js";
 import { CHIAVE_MODI_DELLA_CASA, impostazioniPulite } from "../src/core/i-modi-della-casa.js";
 import {
   adessoInParole,
+  centraliConLaNotte,
   cosaFaLaRegola,
   cosaFarebbeAdesso,
   elencoDelFatto,
   lUltimaVolta,
+  laNotteDellaScheda,
+  laNotteMarkup,
+  laNotteVuoleIlCodice,
+  raccontoDellaNotte,
   regoleDellaScheda,
   riquadroDeiModi,
   schedaDeiModiMarkup,
@@ -137,4 +142,102 @@ test("l'arrivo col navigatore: sotto il rientro, spento di serie, e si salva", (
   assert.deepEqual(regoleDellaScheda(blocco).regole.arrivo, { attivo: true, minuti: 20 });
   campi["[data-mc-arrivo]"].checked = false;
   assert.deepEqual(regoleDellaScheda(blocco).regole.arrivo, { attivo: false, minuti: 20 });
+});
+
+/* La Notte automatica: la casa mette la Notte la sera e la toglie la mattina,
+ * agli orari scelti qui. Il codice va al ponte e non torna. */
+const CENTRALI = {
+  "alarm_control_panel.centrale_di_prova": {
+    state: "disarmed",
+    attributes: {
+      friendly_name: "Centrale di prova",
+      supported_features: 7,
+      code_format: "number",
+      code_arm_required: true,
+    },
+  },
+  "alarm_control_panel.senza_notte": {
+    state: "disarmed",
+    attributes: { friendly_name: "Senza notte", supported_features: 3 },
+  },
+};
+
+test("la Notte automatica: spenta di serie, solo le centrali che sanno la Notte", () => {
+  const vuota = laNotteMarkup(impostazioniPulite(null), CENTRALI);
+  assert.match(vuota, /<input type="checkbox" data-na-attiva>/);
+  assert.deepEqual(
+    centraliConLaNotte(CENTRALI).map((c) => c.id),
+    ["alarm_control_panel.centrale_di_prova"],
+  );
+  assert.match(
+    vuota,
+    /<option value="alarm_control_panel\.centrale_di_prova" selected>Centrale di prova</,
+  );
+  assert.doesNotMatch(vuota, /senza_notte/);
+  assert.match(vuota, /data-na-sera value="23:30"/);
+  assert.match(vuota, /data-na-mattina value="07:00"/);
+  assert.match(vuota, /<option value="10" selected>10 minuti<\/option>/);
+  /* La centrale vuole il codice: il campo c'e', e non porta mai un valore. */
+  assert.match(vuota, /<div class="dm-na-codice" data-na-codice>/);
+  assert.match(vuota, /type="password"[^>]*data-na-codice-campo/);
+  assert.doesNotMatch(vuota, /data-na-codice-campo[^>]*value=/);
+  const senzaCodice = laNotteMarkup(impostazioniPulite(null), {
+    "alarm_control_panel.centrale_di_prova": {
+      state: "disarmed",
+      attributes: { supported_features: 4 },
+    },
+  });
+  assert.match(senzaCodice, /data-na-codice hidden/);
+  /* Senza centrali che sappiano la Notte l'interruttore non si accende. */
+  assert.match(laNotteMarkup(impostazioniPulite(null), {}), /data-na-attiva disabled/);
+  assert.equal(laNotteVuoleIlCodice(CENTRALI["alarm_control_panel.centrale_di_prova"]), true);
+  assert.equal(laNotteVuoleIlCodice(CENTRALI["alarm_control_panel.senza_notte"]), false);
+});
+
+test("la Notte automatica racconta cosa farà, e cosa la ferma", () => {
+  const righe = raccontoDellaNotte({ sera: "23:00", mattina: "06:30", minuti: 15 });
+  assert.equal(
+    righe[0],
+    "Ogni sera alle 23:00, se l'antifurto è disinserito, mette la Notte. Se c'è il Totale non lo tocca.",
+  );
+  assert.match(righe[1], /per 15 minuti, rimette la Notte/);
+  assert.equal(righe[2], "Alle 06:30 toglie la Notte. Il Totale resta com'è.");
+  assert.equal(righe.length, 4);
+  assert.match(raccontoDellaNotte({}, { codice: false }).at(-1), /Manca il codice/);
+  assert.match(raccontoDellaNotte({ sera: "07:00", mattina: "07:00" }).at(-1), /stessa ora/);
+});
+
+test("la Notte automatica dalla scheda: orari giusti, e si tiene con i modi", () => {
+  const campi = {
+    "[data-na-attiva]": { checked: true },
+    "[data-na-centrale]": { value: "alarm_control_panel.centrale_di_prova" },
+    "[data-na-sera]": { value: "22:45" },
+    "[data-na-mattina]": { value: "06:15" },
+    "[data-na-minuti]": { value: "20" },
+  };
+  const blocco = { querySelector: (quale) => campi[quale] ?? null };
+  assert.deepEqual(laNotteDellaScheda(blocco).notte, {
+    attiva: true,
+    centrale: "alarm_control_panel.centrale_di_prova",
+    sera: "22:45",
+    mattina: "06:15",
+    minuti: 20,
+  });
+  campi["[data-na-mattina]"].value = "22:45";
+  assert.match(laNotteDellaScheda(blocco).errore, /ore diverse/);
+  campi["[data-na-sera]"].value = "";
+  assert.match(laNotteDellaScheda(blocco).errore, /ora della sera/);
+  /* Il codice non sta mai nella casella che viaggia. */
+  const regole = impostazioniPulite({
+    notteAutomatica: {
+      attiva: true,
+      centrale: "alarm_control_panel.centrale_di_prova",
+      codice: "246810",
+    },
+  });
+  assert.doesNotMatch(JSON.stringify(regole), /246810|codice/);
+  /* La sezione non scrive codici in nessuna casella del dispositivo. */
+  const sorgente = leggi("../src/sections/i-modi-della-casa-section.js");
+  assert.doesNotMatch(sorgente, /localStorage|writeJsonIfChanged\([^)]*codice/i);
+  assert.match(sorgente, /type: "ponte\/modi-della-casa\/codice"/);
 });
