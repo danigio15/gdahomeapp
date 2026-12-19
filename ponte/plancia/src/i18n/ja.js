@@ -9063,4 +9063,8 @@ export default Object.freeze({
   "If you turn it on, the home does this:": "オンにすると、家はこうします:",
   "When off, the alarm stays as you leave it.": "オフのときは、警報はそのままです。",
   "Away off at night: Night after": "夜間に外出解除:夜間モードまで",
+  "Remove the code": "コードを削除",
+  "Remove the code?": "コードを削除しますか?",
+  "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "アドオンは保存されたコードを消去します。新しいコードを入力するまで、自動ナイトは動きません。",
+  "🔒 Code removed from the add-on": "🔒 アドオンからコードを削除しました",
 });

@@ -757,7 +757,9 @@ export function laNotteMarkup(impostazioni, states = {}) {
             t("Codice della centrale", "Alarm panel code"),
           )}"><button type="button" class="dm-mc-aggiungi" data-na-codice-salva>🔒 ${esc(
             t("Salva il codice", "Save the code"),
-          )}</button></span>
+          )}</button><button type="button" class="dm-mc-aggiungi" data-na-codice-togli${
+            codiceNelPonte(scelta0) === true ? "" : " hidden"
+          }>🗑 ${esc(t("Togli il codice", "Remove the code"))}</button></span>
           <small data-na-codice-stato>${esc(statoDelCodice(scelta0))}</small></label>
       </div>
       <ul class="dm-na-racconto" data-na-racconto></ul>
@@ -803,6 +805,9 @@ function aggiornaLaNotte(blocco) {
   const stato = blocco.querySelector("[data-na-codice-stato]");
   const detto = statoDelCodice(centrale);
   if (stato && stato.textContent !== detto) stato.textContent = detto;
+  const togli = blocco.querySelector("[data-na-codice-togli]");
+  const salvato = codiceNelPonte(centrale) === true;
+  if (togli && togli.hidden === salvato) togli.hidden = !salvato;
   const sera = clean(blocco.querySelector("[data-na-sera]")?.value);
   const mattina = clean(blocco.querySelector("[data-na-mattina]")?.value);
   const attiva = Boolean(blocco.querySelector("[data-na-attiva]")?.checked);
@@ -864,6 +869,29 @@ function salvaLaNotte(notte) {
   salva({ ...leImpostazioni(), notteAutomatica: notte });
 }
 
+/* Il codice salvato si toglie: l'add-on lo cancella dal suo file. */
+function togliIlCodice(blocco) {
+  const centrale = blocco.querySelector("[data-na-centrale]")?.value || "";
+  if (!centrale) return;
+  const poi = () => void mandaIlCodice(blocco, centrale, "");
+  const messaggio = t(
+    "L'add-on cancella il codice salvato. Senza, la Notte automatica non parte finché non ne scrivi uno nuovo.",
+    "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.",
+  );
+  if (typeof root.confermaAzione === "function") {
+    root.confermaAzione({
+      icon: "🔒",
+      title: t("Togliere il codice?", "Remove the code?"),
+      message: messaggio,
+      confirmLabel: t("Togli il codice", "Remove the code"),
+      cancelLabel: t("Annulla", "Cancel"),
+      onConfirm: poi,
+    });
+    return;
+  }
+  if (!root.confirm || root.confirm(messaggio)) poi();
+}
+
 async function salvaIlCodice(blocco) {
   const campo = blocco.querySelector("[data-na-codice-campo]");
   const errore = blocco.querySelector("[data-na-error]");
@@ -875,18 +903,30 @@ async function salvaIlCodice(blocco) {
       errore.textContent = t("Scrivi il codice, senza spazi.", "Type the code, without spaces.");
     return;
   }
+  await mandaIlCodice(blocco, centrale, codice);
+}
+
+/* Al ponte: un codice lo salva, vuoto lo toglie. */
+async function mandaIlCodice(blocco, centrale, codice) {
+  const campo = blocco.querySelector("[data-na-codice-campo]");
+  const errore = blocco.querySelector("[data-na-error]");
   try {
     await chiediAHomeAssistant({ type: "ponte/modi-della-casa/codice", centrale, codice }, 8000);
     if (campo) campo.value = "";
     if (errore) errore.textContent = "";
     const lista = new Set(state.ponte?.notteAutomatica?.conCodice || []);
-    lista.add(centrale);
+    if (codice) lista.add(centrale);
+    else lista.delete(centrale);
     state.ponte = {
       ...(state.ponte || {}),
       notteAutomatica: { ...(state.ponte?.notteAutomatica || {}), conCodice: [...lista] },
     };
     aggiornaLaNotte(blocco);
-    root.edToast?.(t("🔒 Codice salvato nell'add-on", "🔒 Code saved in the add-on"));
+    root.edToast?.(
+      codice
+        ? t("🔒 Codice salvato nell'add-on", "🔒 Code saved in the add-on")
+        : t("🔒 Codice tolto dall'add-on", "🔒 Code removed from the add-on"),
+    );
   } catch (e) {
     const detto = clean(e?.message);
     if (errore)
@@ -906,6 +946,11 @@ function onClickDellaNotte(event, blocco) {
   if (event.target.closest("[data-na-codice-salva]")) {
     event.preventDefault();
     void salvaIlCodice(blocco);
+    return;
+  }
+  if (event.target.closest("[data-na-codice-togli]")) {
+    event.preventDefault();
+    togliIlCodice(blocco);
     return;
   }
   if (!event.target.closest("[data-na-salva]")) return;
@@ -1041,9 +1086,9 @@ function css() {
       background:linear-gradient(180deg,rgba(99,102,241,.07),transparent 70%),var(--card-background-color,#fff)}
     #ed-body .dm-na-codice{display:grid;gap:6px;padding-top:9px;border-top:1px dashed var(--divider-color,#dbe4ee)}
     #ed-body .dm-na-codice[hidden]{display:none}
-    #ed-body .dm-na-riga{display:grid;grid-template-columns:minmax(0,260px) auto;
-      justify-content:start;align-items:center;gap:6px;min-width:0}
-    #ed-body .dm-na-riga input{min-width:0}
+    #ed-body .dm-na-riga{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+    #ed-body .dm-na-riga input{flex:1 1 160px;max-width:260px;min-width:0}
+    #ed-body .dm-na-riga [hidden]{display:none}
     #ed-body .dm-na-racconto{display:grid;gap:5px;margin:0;padding:10px 12px;list-style:none;border-radius:12px;
       background:var(--surface-2,#f8fafc);border:1px solid var(--divider-color,#dbe4ee)}
     #ed-body .dm-na-racconto li{font-size:12.5px;font-weight:650;line-height:1.5;color:var(--primary-text-color,#0f172a)}

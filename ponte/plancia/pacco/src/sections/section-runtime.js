@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-BZI3N6DP.js";
+} from "../../chunk-Y6YHUAA4.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-RKV6HEIU.js";
+} from "../../chunk-4C56FE4F.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -568,7 +568,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-5LMACEUR.js";
+} from "../../chunk-WZUTQXZV.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -727,7 +727,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-3E23WRDW.js";
+} from "../../chunk-VAI5RNIY.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -815,10 +815,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-MDEIGHJS.js";
+} from "../../chunk-26OPO4KV.js";
 import {
   pivotKey
-} from "../../chunk-TY3FWTQ6.js";
+} from "../../chunk-GZ6J2PJ2.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -77646,7 +77646,7 @@ function laNotteMarkup(impostazioni, states = {}) {
     t("Codice della centrale", "Alarm panel code")
   )}"><button type="button" class="dm-mc-aggiungi" data-na-codice-salva>🔒 ${esc(
     t("Salva il codice", "Save the code")
-  )}</button></span>
+  )}</button><button type="button" class="dm-mc-aggiungi" data-na-codice-togli${codiceNelPonte(scelta0) === true ? "" : " hidden"}>🗑 ${esc(t("Togli il codice", "Remove the code"))}</button></span>
           <small data-na-codice-stato>${esc(statoDelCodice(scelta0))}</small></label>
       </div>
       <ul class="dm-na-racconto" data-na-racconto></ul>
@@ -77687,6 +77687,9 @@ function aggiornaLaNotte(blocco3) {
   const stato = blocco3.querySelector("[data-na-codice-stato]");
   const detto2 = statoDelCodice(centrale);
   if (stato && stato.textContent !== detto2) stato.textContent = detto2;
+  const togli7 = blocco3.querySelector("[data-na-codice-togli]");
+  const salvato2 = codiceNelPonte(centrale) === true;
+  if (togli7 && togli7.hidden === salvato2) togli7.hidden = !salvato2;
   const sera = clean(blocco3.querySelector("[data-na-sera]")?.value);
   const mattina = clean(blocco3.querySelector("[data-na-mattina]")?.value);
   const attiva2 = Boolean(blocco3.querySelector("[data-na-attiva]")?.checked);
@@ -77739,6 +77742,27 @@ function ensureLaNotte(modi) {
 function salvaLaNotte(notte) {
   salva12({ ...leImpostazioni2(), notteAutomatica: notte });
 }
+function togliIlCodice(blocco3) {
+  const centrale = blocco3.querySelector("[data-na-centrale]")?.value || "";
+  if (!centrale) return;
+  const poi = () => void mandaIlCodice(blocco3, centrale, "");
+  const messaggio = t(
+    "L'add-on cancella il codice salvato. Senza, la Notte automatica non parte finché non ne scrivi uno nuovo.",
+    "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one."
+  );
+  if (typeof root.confermaAzione === "function") {
+    root.confermaAzione({
+      icon: "🔒",
+      title: t("Togliere il codice?", "Remove the code?"),
+      message: messaggio,
+      confirmLabel: t("Togli il codice", "Remove the code"),
+      cancelLabel: t("Annulla", "Cancel"),
+      onConfirm: poi
+    });
+    return;
+  }
+  if (!root.confirm || root.confirm(messaggio)) poi();
+}
 async function salvaIlCodice(blocco3) {
   const campo7 = blocco3.querySelector("[data-na-codice-campo]");
   const errore = blocco3.querySelector("[data-na-error]");
@@ -77750,18 +77774,26 @@ async function salvaIlCodice(blocco3) {
       errore.textContent = t("Scrivi il codice, senza spazi.", "Type the code, without spaces.");
     return;
   }
+  await mandaIlCodice(blocco3, centrale, codice);
+}
+async function mandaIlCodice(blocco3, centrale, codice) {
+  const campo7 = blocco3.querySelector("[data-na-codice-campo]");
+  const errore = blocco3.querySelector("[data-na-error]");
   try {
     await chiediAHomeAssistant({ type: "ponte/modi-della-casa/codice", centrale, codice }, 8e3);
     if (campo7) campo7.value = "";
     if (errore) errore.textContent = "";
     const lista7 = new Set(state80.ponte?.notteAutomatica?.conCodice || []);
-    lista7.add(centrale);
+    if (codice) lista7.add(centrale);
+    else lista7.delete(centrale);
     state80.ponte = {
       ...state80.ponte || {},
       notteAutomatica: { ...state80.ponte?.notteAutomatica || {}, conCodice: [...lista7] }
     };
     aggiornaLaNotte(blocco3);
-    root.edToast?.(t("🔒 Codice salvato nell'add-on", "🔒 Code saved in the add-on"));
+    root.edToast?.(
+      codice ? t("🔒 Codice salvato nell'add-on", "🔒 Code saved in the add-on") : t("🔒 Codice tolto dall'add-on", "🔒 Code removed from the add-on")
+    );
   } catch (e) {
     const detto2 = clean(e?.message);
     if (errore)
@@ -77778,6 +77810,11 @@ function onClickDellaNotte(event, blocco3) {
   if (event.target.closest("[data-na-codice-salva]")) {
     event.preventDefault();
     void salvaIlCodice(blocco3);
+    return;
+  }
+  if (event.target.closest("[data-na-codice-togli]")) {
+    event.preventDefault();
+    togliIlCodice(blocco3);
     return;
   }
   if (!event.target.closest("[data-na-salva]")) return;
@@ -77901,9 +77938,9 @@ function css10() {
       background:linear-gradient(180deg,rgba(99,102,241,.07),transparent 70%),var(--card-background-color,#fff)}
     #ed-body .dm-na-codice{display:grid;gap:6px;padding-top:9px;border-top:1px dashed var(--divider-color,#dbe4ee)}
     #ed-body .dm-na-codice[hidden]{display:none}
-    #ed-body .dm-na-riga{display:grid;grid-template-columns:minmax(0,260px) auto;
-      justify-content:start;align-items:center;gap:6px;min-width:0}
-    #ed-body .dm-na-riga input{min-width:0}
+    #ed-body .dm-na-riga{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+    #ed-body .dm-na-riga input{flex:1 1 160px;max-width:260px;min-width:0}
+    #ed-body .dm-na-riga [hidden]{display:none}
     #ed-body .dm-na-racconto{display:grid;gap:5px;margin:0;padding:10px 12px;list-style:none;border-radius:12px;
       background:var(--surface-2,#f8fafc);border:1px solid var(--divider-color,#dbe4ee)}
     #ed-body .dm-na-racconto li{font-size:12.5px;font-weight:650;line-height:1.5;color:var(--primary-text-color,#0f172a)}

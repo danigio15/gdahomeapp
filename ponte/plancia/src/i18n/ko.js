@@ -9032,4 +9032,8 @@ export default Object.freeze({
   "If you turn it on, the home does this:": "켜면 집이 이렇게 합니다:",
   "When off, the alarm stays as you leave it.": "꺼져 있으면 경보는 두신 그대로입니다.",
   "Away off at night: Night after": "밤에 외출 해제 시: 야간 모드까지",
+  "Remove the code": "코드 삭제",
+  "Remove the code?": "코드를 삭제할까요?",
+  "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "애드온이 저장된 코드를 지웁니다. 새 코드를 입력할 때까지 자동 야간 모드는 시작되지 않습니다.",
+  "🔒 Code removed from the add-on": "🔒 애드온에서 코드를 삭제했습니다",
 });

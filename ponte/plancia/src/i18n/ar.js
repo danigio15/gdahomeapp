@@ -9012,4 +9012,8 @@ export default Object.freeze({
   "If you turn it on, the home does this:": "إذا شغّلته، يقوم المنزل بما يلي:",
   "When off, the alarm stays as you leave it.": "عند الإيقاف يبقى الإنذار كما تتركه.",
   "Away off at night: Night after": "إيقاف الخارج ليلًا: الليل بعد",
+  "Remove the code": "أزل الرمز",
+  "Remove the code?": "إزالة الرمز؟",
+  "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "تحذف الإضافة الرمز المحفوظ. بدونه لا يبدأ الليل التلقائي حتى تكتب رمزًا جديدًا.",
+  "🔒 Code removed from the add-on": "🔒 أُزيل الرمز من الإضافة",
 });

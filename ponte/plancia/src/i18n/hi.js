@@ -9049,4 +9049,8 @@ export default Object.freeze({
   "If you turn it on, the home does this:": "अगर आप इसे चालू करते हैं, तो घर यह करेगा:",
   "When off, the alarm stays as you leave it.": "बंद होने पर अलार्म वैसा ही रहता है जैसा आप छोड़ते हैं।",
   "Away off at night: Night after": "रात में अवे बंद: नाइट इतने बाद",
+  "Remove the code": "कोड हटाएँ",
+  "Remove the code?": "कोड हटाएँ?",
+  "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "ऐड-ऑन सहेजा गया कोड मिटा देता है। इसके बिना, जब तक आप नया कोड न लिखें, स्वचालित रात शुरू नहीं होती।",
+  "🔒 Code removed from the add-on": "🔒 कोड ऐड-ऑन से हटाया गया",
 });

@@ -128,6 +128,9 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
         self.letture_fallite_totali = 0
         self.letture_riuscite_totali = 0
         self.ultimo_errore: str | None = None
+        # L'intervallo in uso quando l'ultima lettura è andata bene: mentre un
+        # programma esce si legge ogni 3 secondi e si tollera di meno.
+        self._intervallo_buono = self._intervallo
 
     # --- Il filo ---------------------------------------------------------
 
@@ -236,6 +239,7 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
         self.letture_fallite_di_fila = 0
         self.letture_riuscite_totali += 1
         self._regola_intervallo(dati)
+        self._intervallo_buono = self.update_interval or self._intervallo
         return dati
 
     def _lettura_fallita(self, err: Exception) -> None:
@@ -247,7 +251,7 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
         """Si tengono gli ultimi stati se l'ultima lettura buona è recente."""
         if self.data is None or self.ultima_lettura_riuscita is None or not self.last_update_success:
             return False
-        soglia = self._intervallo.total_seconds() + TOLLERANZA_ERRORI
+        soglia = self._intervallo_buono.total_seconds() + TOLLERANZA_ERRORI
         return adesso - self.ultima_lettura_riuscita < soglia
 
     def _regola_intervallo(self, dati: Dati) -> None:
@@ -302,5 +306,6 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
         self.ultima_lettura_riuscita = time.monotonic()
         self.letture_fallite_di_fila = 0
         self._regola_intervallo(dati)
+        self._intervallo_buono = self.update_interval or self._intervallo
         self.async_set_updated_data(dati)
         return risultato

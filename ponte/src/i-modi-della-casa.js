@@ -410,6 +410,9 @@ export class ModiDellaCasa {
 
     if (eAppenaPassata(prima, minuto, notte.mattina)) {
       this._notte.totaleTolto = null;
+      /* La mattina la Notte si toglie apposta: il controllo di un
+       * inserimento di pochi secondi fa non deve gridare «non c'e'». */
+      this._notte.controllo = null;
       if (ora === "armed_night") return this._togliLaNotte(id, stato);
       this.registro.info(`notte automatica: mattina, ${id} e' «${ora}», non si tocca`);
       return null;
@@ -452,7 +455,12 @@ export class ModiDellaCasa {
 
   async _inserisciLaNotte(id, stato, perche) {
     const adesso = this.adesso();
-    const come = await this._chiamaLaCentrale(id, stato, "alarm_arm_night");
+    /* Se per togliere la Notte la mattina serve il codice e il codice non
+     * c'e', la Notte non si mette: resterebbe inserita tutto il giorno. */
+    const come =
+      laCentraleVuoleIlCodice(stato, "alarm_disarm") && !this._haIlCodice(id)
+        ? "senza-codice"
+        : await this._chiamaLaCentrale(id, stato, "alarm_arm_night");
     if (come === "senza-codice") {
       this._notte.ultimo = { cosa: "senza-codice", perche, centrale: id, alle: adesso };
       this.registro.attenzione(

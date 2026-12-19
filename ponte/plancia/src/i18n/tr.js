@@ -9066,4 +9066,8 @@ export default Object.freeze({
   "If you turn it on, the home does this:": "Açarsanız ev şunu yapar:",
   "When off, the alarm stays as you leave it.": "Kapalıyken alarm bıraktığınız gibi kalır.",
   "Away off at night: Night after": "Gece Dışarıda kapatılınca: Gece, şu süre sonra",
+  "Remove the code": "Kodu kaldır",
+  "Remove the code?": "Kod kaldırılsın mı?",
+  "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "Eklenti kayıtlı kodu siler. Kod olmadan, yenisini yazana kadar otomatik gece başlamaz.",
+  "🔒 Code removed from the add-on": "🔒 Kod eklentiden kaldırıldı",
 });

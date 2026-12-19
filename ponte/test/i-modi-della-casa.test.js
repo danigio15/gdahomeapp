@@ -635,6 +635,45 @@ test("la mattina: la Notte si toglie, il Totale no", async () => {
   assert.deepEqual(totale.servizi(), []);
 });
 
+test("la Notte rimessa poco prima della mattina: tolta la mattina, nessun falso avviso", async () => {
+  const { modi, metti, servizi, avvisi, alle } = notteFinta();
+  alle(6, 49);
+  metti("armed_away");
+  await modi.battito();
+  alle(6, 49, 4);
+  metti("disarmed");
+  await modi.battito();
+  alle(6, 59, 10);
+  await modi.battito();
+  assert.deepEqual(servizi(), ["alarm_control_panel.alarm_arm_night"]);
+  metti("armed_night");
+  alle(7, 0, 2);
+  await modi.battito();
+  assert.deepEqual(servizi(), [
+    "alarm_control_panel.alarm_arm_night",
+    "alarm_control_panel.alarm_disarm",
+  ]);
+  metti("disarmed");
+  alle(7, 0, 30);
+  await modi.battito();
+  assert.equal(avvisi.length, 0, "disinserita apposta, non «non si e' inserita»");
+});
+
+test("codice solo per disinserire e non salvato: la Notte non si mette", async () => {
+  const { modi, stati, servizi, avvisi, avanti } = notteFinta();
+  const centrale = stati.get(CENTRALE);
+  stati.set(CENTRALE, {
+    ...centrale,
+    attributes: { ...centrale.attributes, code_format: "number", code_arm_required: false },
+  });
+  await modi.battito();
+  avanti(12_000);
+  await modi.battito();
+  assert.deepEqual(servizi(), [], "la mattina non si potrebbe togliere");
+  assert.equal(avvisi.length, 1);
+  assert.equal(modi.stato().notteAutomatica.ultimo.cosa, "senza-codice");
+});
+
 test("spenta, o al primo sguardo dopo l'avvio, non fa niente", async () => {
   const spenta = notteFinta({ notteAutomatica: { ...NOTTE_AUTO.notteAutomatica, attiva: false } });
   await spenta.modi.battito();

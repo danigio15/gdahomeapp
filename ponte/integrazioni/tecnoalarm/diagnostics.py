@@ -16,6 +16,13 @@ from .coordinatore import TecnoalarmConfigEntry
 DA_NASCONDERE = {CONF_PASSPHRASE, CONF_CODICE, CONF_HOST}
 
 
+def _senza_indirizzo(testo: str | None, host: str | None) -> str | None:
+    """L'errore senza l'indirizzo della centrale, come nella configurazione."""
+    if not testo or not host:
+        return testo
+    return testo.replace(str(host), "**REDACTED**")
+
+
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: TecnoalarmConfigEntry) -> dict[str, Any]:
     coordinatore = entry.runtime_data
     dati = coordinatore.data
@@ -37,7 +44,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Tecnoal
             "riuscite": coordinatore.letture_riuscite_totali,
             "fallite": coordinatore.letture_fallite_totali,
             "fallite_di_fila": coordinatore.letture_fallite_di_fila,
-            "ultimo_errore": coordinatore.ultimo_errore,
+            "ultimo_errore": _senza_indirizzo(coordinatore.ultimo_errore, entry.data.get(CONF_HOST)),
         },
         "stato": None
         if dati is None

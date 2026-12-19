@@ -574,6 +574,32 @@ async def test_un_giro_perso_tiene_gli_ultimi_stati(hass: HomeAssistant, central
     assert coordinatore.update_interval == timedelta(seconds=10)
 
 
+async def test_in_uscita_si_tollera_di_meno(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    await _avvia(hass, voce)
+    coordinatore = voce.runtime_data
+    centrale.stato.programmi[0] = p.USCITA
+    await _rileggi(hass, voce)
+    assert coordinatore.update_interval == timedelta(seconds=3)
+    await centrale.ferma()
+    await _rileggi(hass, voce)
+    assert hass.states.get(CENTRALE).state != STATE_UNAVAILABLE
+    # Mentre si esce si legge ogni 3 secondi: tre secondi e venti, non dieci.
+    coordinatore.ultima_lettura_riuscita -= 24
+    await _rileggi(hass, voce)
+    assert hass.states.get(CENTRALE).state == STATE_UNAVAILABLE
+
+
+async def test_diagnostica_senza_indirizzo_negli_errori(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
+    await _avvia(hass, voce)
+    await centrale.ferma()
+    await _rileggi(hass, voce)
+    diagnostica = await async_get_config_entry_diagnostics(hass, voce)
+    errore = diagnostica["letture"]["ultimo_errore"]
+    assert errore
+    assert "127.0.0.1" not in errore
+    assert diagnostica["letture"]["fallite_di_fila"] == 1
+
+
 async def test_centrale_che_sparisce(hass: HomeAssistant, centrale: CentraleFinta, voce) -> None:
     await _avvia(hass, voce)
     await centrale.ferma()

@@ -9100,4 +9100,8 @@ export default Object.freeze({
   "If you turn it on, the home does this:": "Als je hem aanzet, doet het huis dit:",
   "When off, the alarm stays as you leave it.": "Uit blijft het alarm zoals je het laat.",
   "Away off at night: Night after": "Afwezig 's nachts uit: Nacht na",
+  "Remove the code": "Code verwijderen",
+  "Remove the code?": "Code verwijderen?",
+  "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "De add-on wist de opgeslagen code. Zonder code start de automatische nacht pas als je een nieuwe invoert.",
+  "🔒 Code removed from the add-on": "🔒 Code uit de add-on verwijderd",
 });

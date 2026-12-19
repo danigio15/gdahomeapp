@@ -172,6 +172,8 @@ test("la Notte automatica: spenta di serie, orari e minuti si scelgono e si salv
     /Codice salvato nell'add-on|Code saved in the add-on/,
     { timeout: 10_000 },
   );
+  /* Un codice salvato si può anche togliere. */
+  await expect(scheda.locator("[data-na-codice-togli]")).toBeVisible();
   /* E nessun codice nelle caselle che viaggiano. */
   expect(await page.evaluate(() => window.localStorage.getItem("cd_modi_della_casa"))).not.toMatch(
     /code|codice/i,
@@ -201,5 +203,6 @@ test("la Notte automatica senza codice salvato lo dice prima di partire", async 
   await expect(scheda.locator("[data-na-codice-stato]")).toContainText(
     /Nessun codice salvato|No code saved/,
   );
+  await expect(scheda.locator("[data-na-codice-togli]")).toBeHidden();
   await fotografa(page, scheda, testInfo, "notte-automatica-senza-codice");
 });

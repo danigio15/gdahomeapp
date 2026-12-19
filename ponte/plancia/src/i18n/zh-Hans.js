@@ -8929,4 +8929,8 @@ export default Object.freeze({
   "If you turn it on, the home does this:": "如果开启,家会这样做:",
   "When off, the alarm stays as you leave it.": "关闭时,报警器保持你离开时的状态。",
   "Away off at night: Night after": "夜里关闭离家:夜间模式于之后",
+  "Remove the code": "删除密码",
+  "Remove the code?": "删除密码?",
+  "The add-on deletes the saved code. Without it, Automatic Night does not start until you type a new one.": "加载项会删除已保存的密码。没有密码,在你输入新密码之前,自动夜间模式不会启动。",
+  "🔒 Code removed from the add-on": "🔒 已从加载项中删除密码",
 });
