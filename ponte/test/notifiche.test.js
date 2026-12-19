@@ -233,6 +233,47 @@ test("l'antifurto inserito in ogni modo, e disinserito: si dice a ogni cambio ve
   );
 });
 
+test("Tecnoalarm: inserito «Notte» si dice una volta, dalla centrale, non anche dal programma", () => {
+  /* «E' partita l'automazione ma perche' dice totale e poi notte»: la centrale
+   * va in «notte», e il suo programma, che da solo e' solo inserito, in
+   * «totale». La notifica e' una: quella della centrale. */
+  const centrale = (cosa, inseriti = []) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, {
+      friendly_name: "Centrale di prova",
+      programmi_inseriti: inseriti,
+      programmi_notte: ["notte"],
+    });
+  const programma = (cosa) =>
+    stato("alarm_control_panel.centrale_di_prova_notte", cosa, {
+      friendly_name: "Centrale di prova notte",
+      programma: 2,
+      stato_centrale: cosa === "disarmed" ? "disinserito" : "inserito",
+      comandabile: true,
+    });
+  const { sentinella, dette } = unaSentinella([centrale("disarmed"), programma("disarmed")]);
+  sentinella.cambia("alarm_control_panel.centrale_di_prova_notte", programma("armed_away"));
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("armed_night", ["notte"]));
+  sentinella.cambia("alarm_control_panel.centrale_di_prova_notte", programma("disarmed"));
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("disarmed"));
+  assert.deepEqual(
+    dette
+      .filter((e) => e.tipo === "inserimenti")
+      .map((e) => [e.parole.it.titolo, e.parole.it.testo]),
+    [
+      ["🌙 Antifurto · Inserito notte", "Centrale di prova"],
+      ["🔓 Antifurto · Disinserito", "Centrale di prova"],
+    ],
+  );
+  /* Senza la centrale (spenta in Home Assistant), il programma si dice. */
+  const sola = unaSentinella([programma("disarmed")]);
+  sola.sentinella.cambia("alarm_control_panel.centrale_di_prova_notte", programma("armed_away"));
+  assert.equal(sola.dette.filter((e) => e.tipo === "inserimenti").length, 1);
+  /* Lo scattato del programma resta: un antifurto che suona non si tace. */
+  sentinella.cambia("alarm_control_panel.centrale_di_prova_notte", programma("armed_away"));
+  sentinella.cambia("alarm_control_panel.centrale_di_prova_notte", programma("triggered"));
+  assert.equal(dette.at(-1).tipo, "antifurto");
+});
+
 test("una porta aperta di notte si dice dopo dieci minuti, una volta", () => {
   const notte = new Date(2026, 9, 14, 23, 0, 0).getTime();
   const { sentinella, dette, orologio } = unaSentinella(

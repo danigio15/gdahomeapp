@@ -1742,6 +1742,27 @@ export class Sentinella {
     });
   }
 
+  /* Un programma della centrale Tecnoalarm, che ha anche il pannello di tutta
+   * la centrale. «E' partita l'automazione ma perche' dice totale e poi
+   * notte»: inserendo «Notte» cambiano due entita', la centrale (Inserito
+   * notte) e il suo programma (che, da solo, e' inserito e basta: per Home
+   * Assistant «totale»). Due notifiche per un inserimento, e la prima
+   * sbagliata. Il programma si riconosce dai suoi attributi (`programma`,
+   * `stato_centrale`), la centrale dall'elenco dei programmi inseriti: se la
+   * centrale c'e', l'inserimento e l'ingresso li dice lei sola. Lo scattato
+   * no: un antifurto che suona si dice anche due volte, mai zero. */
+  _programmaDiUnaCentrale(id, stato) {
+    const attributi = stato?.attributes || {};
+    if (!Number.isFinite(Number(attributi.programma)) || !("stato_centrale" in attributi))
+      return false;
+    for (const [altro, voce] of this.stati) {
+      if (altro === id || dominioDi(altro) !== "alarm_control_panel") continue;
+      if (voce?.state === "unavailable" || voce?.state === "unknown") continue;
+      if (Array.isArray(voce?.attributes?.programmi_inseriti)) return true;
+    }
+    return false;
+  }
+
   /* ─── Le regole che scattano subito ────────────────────────────────── */
 
   _regoleDelMomento(id, dopo, prima, vuotaPrima) {
@@ -1778,6 +1799,7 @@ export class Sentinella {
       MODI_DELL_ANTIFURTO[era] &&
       era !== "disarmed"
     ) {
+      if (this._programmaDiUnaCentrale(id, dopo)) return;
       this._stiEntrando({ id, nome, centrale: dopo });
       return;
     }
@@ -1807,6 +1829,7 @@ export class Sentinella {
       era !== "unavailable" &&
       era !== "unknown"
     ) {
+      if (this._programmaDiUnaCentrale(id, dopo)) return;
       const chi = dopo.attributes?.changed_by
         ? String(dopo.attributes.changed_by).slice(0, 40)
         : "";

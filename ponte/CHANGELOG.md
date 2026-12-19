@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.25
+
+- **Antifurto Tecnoalarm: una notifica sola quando si inserisce.** Inserendo
+  «Notte», a mano o con la Notte automatica, arrivavano due notifiche: «Inserito
+  totale» e poi «Inserito notte». Erano due entità della stessa centrale: la
+  centrale intera, in «notte», e il programma inserito, che da solo per Home
+  Assistant è «totale». Adesso, se c'è la centrale, inserimenti, disinserimenti
+  e «Stai entrando» li dice solo lei. L'antifurto che suona si dice sempre.
+
 ## 2.0.24
 
 - **Pannello a muro: dal menu dell'app si aprono Automazioni, Dispositivi e
