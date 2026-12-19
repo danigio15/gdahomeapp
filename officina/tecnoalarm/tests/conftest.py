@@ -23,7 +23,10 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 @pytest.fixture(autouse=True)
 def senza_attesa() -> Generator[None]:
     """La mezza secondo che la centrale vera vuole prima del cifrato, qui no."""
-    with patch("custom_components.tecnoalarm.protocollo.ATTESA_CIFRATURA", 0):
+    with (
+        patch("custom_components.tecnoalarm.protocollo.ATTESA_CIFRATURA", 0),
+        patch("custom_components.tecnoalarm.coordinatore.ATTESA_NUOVO_TENTATIVO", 0),
+    ):
         yield
 
 

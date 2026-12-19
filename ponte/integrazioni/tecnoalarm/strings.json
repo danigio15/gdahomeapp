@@ -92,7 +92,7 @@
           "codice_richiesto": "When to ask for the code"
         },
         "data_description": {
-          "intervallo": "Seconds between reads. While a program is in exit time or pre-alarm the panel is read every 3 seconds.",
+          "intervallo": "Seconds between reads. While a program is in exit time or pre-alarm the panel is read every 3 seconds. Below 5 seconds, also keep the connection open.",
           "tieni_aperta": "Faster, but many panels accept a single connection: the myTecnoalarm app in local mode would be locked out.",
           "programmi_fuori": "Usually the total program.",
           "programmi_casa": "For example the perimeter one.",

@@ -8,6 +8,11 @@ ogni giro. Letture e comandi passano tutti dallo stesso lucchetto.
 I nomi (programmi, zone, telecomandi) costano una richiesta ciascuno, e una
 TP440 ha 440 zone: si leggono una volta e si tengono in memoria in
 `.storage`. Il tasto «Rileggi la centrale» li legge di nuovo.
+
+Una lettura andata male (la centrale occupata con l'app o con la tastiera,
+un pacchetto perso) si riprova subito una volta; se non va, le entità tengono
+gli ultimi stati e si riprova dopo pochi secondi. Diventano «non disponibili»
+solo quando la centrale tace da più di un intervallo e venti secondi.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, fields
 from datetime import timedelta
 import logging
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -29,14 +35,17 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from . import protocollo as p
 from .const import (
+    ATTESA_NUOVO_TENTATIVO,
     CONF_APP_ID,
     CONF_CODICE,
     CONF_INTERVALLO,
     CONF_PASSPHRASE,
     CONF_TIENI_APERTA,
     DOMAIN,
+    INTERVALLO_DOPO_ERRORE,
     INTERVALLO_IN_TRANSIZIONE,
     INTERVALLO_PREDEFINITO,
+    TOLLERANZA_ERRORI,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -112,6 +121,13 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
         self._tieni_aperta: bool = entry.options.get(CONF_TIENI_APERTA, False)
         self._lucchetto = asyncio.Lock()
         self._archivio = archivio(hass, entry.entry_id)
+        # Per la diagnostica e per la tolleranza agli errori.
+        self.ultima_lettura_riuscita: float | None = None
+        self.durata_ultima_lettura: float | None = None
+        self.letture_fallite_di_fila = 0
+        self.letture_fallite_totali = 0
+        self.letture_riuscite_totali = 0
+        self.ultimo_errore: str | None = None
 
     # --- Il filo ---------------------------------------------------------
 
@@ -127,6 +143,10 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
                 raise
             if not self._tieni_aperta:
                 await self.cliente.chiudi()
+
+    @property
+    def tieni_aperta(self) -> bool:
+        return self._tieni_aperta
 
     async def async_chiudi(self) -> None:
         async with self._lucchetto:
@@ -182,24 +202,53 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
             centrale=await centrale.stato_centrale(),
         )
 
+    async def _leggi_una_volta(self) -> Dati:
+        async with self._sessione() as centrale:
+            return await self._leggi(centrale)
+
     async def _async_update_data(self) -> Dati:
+        inizio = time.monotonic()
         try:
             try:
-                async with self._sessione() as centrale:
-                    dati = await self._leggi(centrale)
-            except p.ErroreConnessione:
+                dati = await self._leggi_una_volta()
+            except (p.ErroreConnessione, p.ErrorePassphrase) as err:
+                # Una connessione tenuta aperta può essere caduta in silenzio;
+                # una nuova può trovare la centrale ancora occupata con l'app
+                # o la tastiera (e allora non risponde nemmeno all'ora). Se ne
+                # apre un'altra, una volta, dopo un attimo.
+                _LOGGER.debug("Lettura non riuscita (%s): riprovo", err)
                 if not self._tieni_aperta:
-                    raise
-                # Una connessione tenuta aperta può essere caduta in silenzio:
-                # se ne apre una nuova, una volta.
-                async with self._sessione() as centrale:
-                    dati = await self._leggi(centrale)
+                    await asyncio.sleep(ATTESA_NUOVO_TENTATIVO)
+                dati = await self._leggi_una_volta()
         except p.ErroreCodice as err:
+            self._lettura_fallita(err)
             raise ConfigEntryAuthFailed(str(err)) from err
         except p.ErroreTecnoalarm as err:
+            self._lettura_fallita(err)
+            if self._tollera(time.monotonic()):
+                _LOGGER.debug("Centrale che non risponde (%s): tengo gli ultimi stati e riprovo fra poco", err)
+                self.update_interval = timedelta(seconds=INTERVALLO_DOPO_ERRORE)
+                return self.data
             raise UpdateFailed(str(err)) from err
+        adesso = time.monotonic()
+        self.durata_ultima_lettura = round(adesso - inizio, 3)
+        self.ultima_lettura_riuscita = adesso
+        self.letture_fallite_di_fila = 0
+        self.letture_riuscite_totali += 1
         self._regola_intervallo(dati)
         return dati
+
+    def _lettura_fallita(self, err: Exception) -> None:
+        self.letture_fallite_di_fila += 1
+        self.letture_fallite_totali += 1
+        self.ultimo_errore = str(err)
+
+    def _tollera(self, adesso: float) -> bool:
+        """Si tengono gli ultimi stati se l'ultima lettura buona è recente."""
+        if self.data is None or self.ultima_lettura_riuscita is None or not self.last_update_success:
+            return False
+        soglia = self._intervallo.total_seconds() + TOLLERANZA_ERRORI
+        return adesso - self.ultima_lettura_riuscita < soglia
 
     def _regola_intervallo(self, dati: Dati) -> None:
         """Più spesso mentre si esce o c'è un preallarme, poi di nuovo calmi."""
@@ -250,6 +299,8 @@ class CoordinatoreTecnoalarm(DataUpdateCoordinator[Dati]):
                 translation_key="centrale_irraggiungibile",
                 translation_placeholders={"errore": str(err)},
             ) from err
+        self.ultima_lettura_riuscita = time.monotonic()
+        self.letture_fallite_di_fila = 0
         self._regola_intervallo(dati)
         self.async_set_updated_data(dati)
         return risultato
