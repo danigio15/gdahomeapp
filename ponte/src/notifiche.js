@@ -429,6 +429,10 @@ export function inSilenzio(impostazioni, data) {
   return dalle < alle ? ora >= dalle && ora < alle : ora >= dalle || ora < alle;
 }
 
+/* Le categorie che le ore di silenzio non fermano: tutto quello che e'
+ * sicurezza. Le altre (casa, persone, assistente, riepilogo...) aspettano. */
+export const PASSANO_IL_SILENZIO = new Set(["urgenti", "sicurezza"]);
+
 /* Se un telefono ha scelto questa voce, com'e' scritta nella pagina
  * Notifiche dell'app: l'interruttore della voce, le persone di cui dire chi
  * arriva, quando dire un movimento, i dispositivi e la soglia su misura.
@@ -1374,14 +1378,20 @@ export class Notifiche {
     /* Un messaggio dalla Home non torna a chi l'ha scritto. */
     if (evento.tranne && evento.tranne === utente) return "l'ha scritto lui";
     /* Un viaggio pianificato l'ha messo chi lo riceve, a quell'ora: passa le
-     * ore di silenzio come le urgenti (la sveglia per partire alle sei). */
+     * ore di silenzio come le urgenti (la sveglia per partire alle sei).
+     * Anche la sicurezza passa: inserimenti, disinserimenti, aperture,
+     * movimento. Dal campo: «si è disattivato l'antifurto ma non mi è
+     * arrivata notifica» — erano le sei, dentro il silenzio di serie (23–7).
+     * Il silenzio tiene zitte solo le cose trascurabili: elettrodomestici,
+     * energia, suggerimenti, il riepilogo. */
+    const categoria = categoriaDi(evento.tipo);
     if (
       evento.urgenza !== "urgente" &&
+      !PASSANO_IL_SILENZIO.has(categoria) &&
       !evento.oltreIlSilenzio &&
       inSilenzio(imp, new Date(this.adesso()))
     )
       return "ore di silenzio";
-    const categoria = categoriaDi(evento.tipo);
     if (imp.soloFuori && (categoria === "casa" || categoria === "assistente")) {
       if (this.sentinella.aCasa(utente) === true) return "solo fuori casa, ed e' in casa";
     }

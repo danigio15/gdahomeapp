@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.27
+
+- **Notifiche: la sicurezza passa anche nelle ore di silenzio.** Il
+  disinserimento dell'antifurto alle sei di mattina non arrivava: era dentro
+  le ore di silenzio di serie (dalle 23 alle 7), che lasciavano passare solo
+  le urgenti. Adesso passano sempre inserimenti e disinserimenti, uscite,
+  aperture e movimento; il silenzio tiene zitte solo le cose trascurabili —
+  elettrodomestici, frigo, pioggia, chi arriva, i suggerimenti, il riepilogo.
+
 ## 2.0.26
 
 - **Pannello a muro: le «Altre letture» col loro nome, e le finestre contate

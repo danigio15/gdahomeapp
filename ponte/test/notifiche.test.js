@@ -701,16 +701,33 @@ test("solo i telefoni di utenti attivi, e la telecamera solo a chi la vede", asy
   }
 });
 
-test("le ore di silenzio fermano le normali e non le urgenti; la pausa ferma i doppioni", async () => {
+test("le ore di silenzio fermano le trascurabili e non la sicurezza; la pausa ferma i doppioni", async () => {
   const notte = new Date(2026, 9, 14, 23, 30).getTime();
   const banco = unBanco({ adesso: notte });
   try {
     await banco.registra(banco.a);
     assert.equal(
       await banco.notifiche.consegna(
-        antifurto({ tipo: "movimento", urgenza: "normale", chiave: "m" }),
+        antifurto({ tipo: "elettrodomestici", urgenza: "normale", chiave: "e", camera: undefined }),
       ),
       0,
+      "la lavatrice aspetta il mattino",
+    );
+    /* «Si è disattivato l'antifurto ma non mi è arrivata notifica»: erano le
+     * sei, dentro il silenzio di serie. La sicurezza passa sempre. */
+    assert.equal(
+      await banco.notifiche.consegna(
+        antifurto({ tipo: "inserimenti", urgenza: "normale", chiave: "i", camera: undefined }),
+      ),
+      1,
+      "il disinserimento passa il silenzio",
+    );
+    assert.equal(
+      await banco.notifiche.consegna(
+        antifurto({ tipo: "movimento", urgenza: "normale", chiave: "m" }),
+      ),
+      1,
+      "anche il movimento",
     );
     assert.equal(await banco.notifiche.consegna(antifurto()), 1);
     assert.equal(
