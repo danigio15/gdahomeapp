@@ -16,6 +16,7 @@ const STATI = {
   ...STATI_A_MURO,
   "binary_sensor.zona_7": { state: "on", attributes: { device_class: "door" } },
   "binary_sensor.zona_8": { state: "off", attributes: { device_class: "door" } },
+  "lock.serratura_1": { state: "locked", attributes: {} },
 };
 const LETTURE = ["binary_sensor.zona_7", "binary_sensor.zona_8"];
 
@@ -125,5 +126,18 @@ test.describe("le altre letture del muro si rinominano", () => {
       "Finestra cucina",
       "Finestra bagno",
     ]);
+  });
+
+  test("una serratura fra le letture e i comandi: il tasto porta il nome scritto", async ({
+    page,
+  }, testInfo) => {
+    await apri(page, testInfo, {
+      letture: [...LETTURE, "lock.serratura_1"],
+      comandi: ["lock.serratura_1"],
+      nomiLetture: { "lock.serratura_1": "Portoncino" },
+    });
+    const tasto = muro(page).locator('.mu-ing-comando[data-mu-voce="lock.serratura_1"]');
+    await expect(tasto).toContainText("Portoncino");
+    await expect(tasto).not.toContainText("lock.");
   });
 });

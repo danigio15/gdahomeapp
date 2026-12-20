@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-RFDBXOXX.js";
+} from "./chunk-UYUVGZBL.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-4TSXCSLH.js";
+} from "./chunk-Q2U4S6GD.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -40236,13 +40236,15 @@ var SI_PREMONO = /* @__PURE__ */ new Set(["button", "input_button", "script", "s
 function comandiDellIngressoMarkup(ing) {
   const comandi = ing?.comandi || [];
   if (!comandi.length) return "";
+  const scritte = scritteDelleLetture(ing);
+  const nome = (id) => nomeDi3(id, scritte.nomi[id]);
   return `<div class="mu-ing-comandi">${comandi.map((voce3) => {
     const { entity: id, comando } = partiDelComando(voce3);
     const s = stato3(id);
     const premuto = !comando && !SI_PREMONO.has(dominio2(id));
-    const parole2 = premuto ? parolaDellaLettura(id) : "";
+    const parole2 = premuto ? parolaDellaLettura(id, scritte.tipi) : "";
     const si = premuto && (dominio2(id) === "lock" ? letturaDaGuardare(id) : acceso(id)) ? " si" : "";
-    return `<button type="button" class="mu-ing-comando${si}" data-mu-fa="ing-comando" data-mu-voce="${esc(voce3)}"${s || comando ? "" : " disabled"}>${esc(comando ? `${nomeDi3(id)} · ${comando}` : nomeDi3(id))}${parole2 ? ` <small>${esc(parole2)}</small>` : ""}</button>`;
+    return `<button type="button" class="mu-ing-comando${si}" data-mu-fa="ing-comando" data-mu-voce="${esc(voce3)}"${s || comando ? "" : " disabled"}>${esc(comando ? `${nome(id)} · ${comando}` : nome(id))}${parole2 ? ` <small>${esc(parole2)}</small>` : ""}</button>`;
   }).join("")}</div>`;
 }
 function altroDellIngresso(ing, { conLeLetture = false } = {}) {

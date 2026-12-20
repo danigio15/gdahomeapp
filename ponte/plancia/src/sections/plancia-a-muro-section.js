@@ -4298,15 +4298,19 @@ const SI_PREMONO = new Set(["button", "input_button", "script", "scene", "automa
 function comandiDellIngressoMarkup(ing) {
   const comandi = ing?.comandi || [];
   if (!comandi.length) return "";
+  /* Una serratura scelta anche fra le letture e' solo questo tasto: porta il
+   * nome che le si e' dato la'. */
+  const scritte = scritteDelleLetture(ing);
+  const nome = (id) => nomeDi(id, scritte.nomi[id]);
   return `<div class="mu-ing-comandi">${comandi
     .map((voce) => {
       const { entity: id, comando } = partiDelComando(voce);
       const s = stato(id);
       const premuto = !comando && !SI_PREMONO.has(dominio(id));
-      const parole = premuto ? parolaDellaLettura(id) : "";
+      const parole = premuto ? parolaDellaLettura(id, scritte.tipi) : "";
       const si =
         premuto && (dominio(id) === "lock" ? letturaDaGuardare(id) : acceso(id)) ? " si" : "";
-      return `<button type="button" class="mu-ing-comando${si}" data-mu-fa="ing-comando" data-mu-voce="${esc(voce)}"${s || comando ? "" : " disabled"}>${esc(comando ? `${nomeDi(id)} · ${comando}` : nomeDi(id))}${parole ? ` <small>${esc(parole)}</small>` : ""}</button>`;
+      return `<button type="button" class="mu-ing-comando${si}" data-mu-fa="ing-comando" data-mu-voce="${esc(voce)}"${s || comando ? "" : " disabled"}>${esc(comando ? `${nome(id)} · ${comando}` : nome(id))}${parole ? ` <small>${esc(parole)}</small>` : ""}</button>`;
     })
     .join("")}</div>`;
 }
