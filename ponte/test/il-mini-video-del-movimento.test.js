@@ -22,7 +22,16 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { chiaveBuona, DOPO, Filmati, idBuono, OGNI, PRIMA, TENUTA } from "../src/i-filmati.js";
+import {
+  chiaveBuona,
+  DOPO,
+  Filmati,
+  idBuono,
+  OGNI,
+  OGNI_IN_ATTESA,
+  PRIMA,
+  TENUTA,
+} from "../src/i-filmati.js";
 import { esempioDi, Notifiche } from "../src/notifiche.js";
 import { CONTENUTO_MASSIMO } from "../src/spinta.js";
 
@@ -96,10 +105,14 @@ test("una telecamera tenuta in memoria da' il prima e il dopo", async () => {
     assert.equal(video.camera, "camera.ingresso");
     assert.equal(video.quando, quando);
     const tempi = video.fotogrammi.map((f) => f.t);
-    assert.ok(tempi[0] < -PRIMA + OGNI * 2, `il primo e' a ${tempi[0]}`);
+    assert.ok(tempi[0] < -PRIMA + OGNI_IN_ATTESA * 2, `il primo e' a ${tempi[0]}`);
     assert.ok(tempi.at(-1) > DOPO - OGNI * 2, `l'ultimo e' a ${tempi.at(-1)}`);
     assert.ok(tempi.every((t) => t >= -PRIMA && t <= DOPO));
-    assert.ok(video.fotogrammi.length >= 18, `${video.fotogrammi.length} fotogrammi`);
+    /* Il «prima» a uno al secondo (in attesa), il «dopo» a due. */
+    const prima = tempi.filter((t) => t < 0).length;
+    const dopo = tempi.filter((t) => t >= 0).length;
+    assert.ok(prima >= 4 && prima <= 6, `${prima} fotogrammi prima`);
+    assert.ok(dopo >= 9, `${dopo} fotogrammi dopo`);
     assert.match(Buffer.from(video.fotogrammi[0].jpeg, "base64").toString(), /^fotogramma /);
     /* Sul disco e' chiuso: senza la chiave della notifica non si legge,
      * nemmeno dal ponte. */
@@ -406,13 +419,17 @@ test("si tengono in memoria solo le telecamere di chi ha acceso l'opzione, e che
       filmati: { sorveglia: (volute) => sorvegliate.push([...volute].sort()), ferma() {} },
       adesso: () => 1_761_121_500_000,
     });
-    notifiche.sentinella.carica(
-      ["camera.ingresso", "camera.segreta", "camera.giardino"].map((entity_id) => ({
-        entity_id,
-        state: "idle",
-        attributes: {},
+    notifiche.sentinella.carica([
+      ...["camera.ingresso", "camera.segreta", "camera.giardino", "camera.cantina"].map(
+        (entity_id) => ({ entity_id, state: "idle", attributes: {} }),
+      ),
+      /* Un sensore di movimento vicino a ognuna, tranne la cantina. */
+      ...["ingresso", "segreta", "giardino"].map((dove) => ({
+        entity_id: `binary_sensor.${dove}_movimento`,
+        state: "off",
+        attributes: { device_class: "motion" },
       })),
-    );
+    ]);
     notifiche.archivio.dati.telefoni.tel1 = { gettone: "g1", impostazioni: {} };
     notifiche.archivio.dati.telefoni.tel2 = { gettone: "g2", impostazioni: {} };
     /* La casa vuota: e' quando il movimento si dice. */
@@ -420,7 +437,9 @@ test("si tengono in memoria solo le telecamere di chi ha acceso l'opzione, e che
     /* Spenta da tutti: nessuna. */
     await notifiche._leTelecamereDaTenere();
     assert.deepEqual(sorvegliate.at(-1), []);
-    /* Accesa sul primo telefono, senza scelte: tutte quelle che il suo utente vede. */
+    /* Accesa sul primo telefono, senza scelte: tutte quelle che il suo utente
+     * vede e che un movimento puo' mostrare. La cantina, senza un sensore
+     * vicino, un mini video non lo avrebbe mai: non si tiene. */
     await notifiche.rispondi(
       {
         id: 1,
@@ -459,7 +478,14 @@ test("il «prima» del mini video si tiene solo quando il movimento si puo' dire
       filmati: { sorveglia: (volute) => sorvegliate.push([...volute].sort()), ferma() {} },
       adesso: () => adesso,
     });
-    notifiche.sentinella.carica([{ entity_id: "camera.ingresso", state: "idle", attributes: {} }]);
+    notifiche.sentinella.carica([
+      { entity_id: "camera.ingresso", state: "idle", attributes: {} },
+      {
+        entity_id: "binary_sensor.ingresso_movimento",
+        state: "off",
+        attributes: { device_class: "motion" },
+      },
+    ]);
     notifiche.archivio.dati.telefoni.tel1 = { gettone: "g1", impostazioni: {} };
     await notifiche.rispondi(
       {

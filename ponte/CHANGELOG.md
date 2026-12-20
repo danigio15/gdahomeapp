@@ -22,6 +22,13 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   le urgenti. Adesso passano sempre inserimenti e disinserimenti, uscite,
   aperture e movimento; il silenzio tiene zitte solo le cose trascurabili —
   elettrodomestici, frigo, pioggia, chi arriva, i suggerimenti, il riepilogo.
+- **Mini PC: niente più CPU alta tutta la notte col mini video del
+  movimento.** Dalle 22 alle 6, per avere pronti i cinque secondi «prima» di
+  un movimento, l'add-on chiedeva due istantanee al secondo a ogni
+  telecamera, e la CPU saliva di sei punti fino al mattino. Adesso si tengono
+  in memoria solo le telecamere vicine a un sensore di movimento (le altre un
+  mini video non lo avrebbero mai), e in attesa basta un'istantanea al
+  secondo; il «dopo» resta a due al secondo.
 
 ## 2.0.26
 

@@ -1404,6 +1404,26 @@ export class Sentinella {
     return telecamere.length === 1 ? telecamere[0] : null;
   }
 
+  /* Le telecamere che una notifica del movimento puo' mostrare: quella
+   * vicina a ogni sensore di movimento (la stessa di `telecameraPer`, come
+   * quando il movimento si dice). Il mini video si fa solo di queste: una
+   * telecamera senza un sensore vicino non ne avra' mai uno, e tenerla in
+   * memoria tutta la notte era CPU buttata. Ricontate ogni cinque minuti. */
+  telecamereDelMovimento() {
+    const ora = this.adesso();
+    const prima = this._telecamereDelMovimento;
+    if (prima && ora - prima.il < 5 * MINUTO && ora >= prima.il) return prima.quali;
+    const quali = new Set();
+    for (const [id, stato] of this.stati) {
+      if (dominioDi(id) !== "binary_sensor" || !MOVIMENTO.has(stato?.attributes?.device_class))
+        continue;
+      const camera = this.telecameraPer(id, { soloVicina: true });
+      if (camera) quali.add(camera);
+    }
+    this._telecamereDelMovimento = { il: ora, quali };
+    return quali;
+  }
+
   /* I campanelli scelti nel Citofono della plancia (`cd_citofono`), per
    * entita': il nome, la telecamera e cosa apre. Riletti al piu' ogni mezzo
    * minuto: `cambia` arriva molte volte al secondo. */

@@ -1033,8 +1033,11 @@ export class Notifiche {
     if (!this.filmati?.sorveglia) return;
     const volute = new Set();
     if (this.premium && this._ilMovimentoSiPuoDire()) {
-      const tutte = [...(this.sentinella?.stati?.keys?.() || [])].filter((id) =>
-        id.startsWith("camera."),
+      /* Solo le telecamere vicine a un sensore di movimento: le altre un
+       * mini video non lo avranno mai (`telecamereDelMovimento`). */
+      const delMovimento = this.sentinella?.telecamereDelMovimento?.() ?? null;
+      const tutte = [...(this.sentinella?.stati?.keys?.() || [])].filter(
+        (id) => id.startsWith("camera.") && (!delMovimento || delMovimento.has(id)),
       );
       let chiCe = null;
       for (const dispositivo of this.dispositivi?.elenco?.() || []) {
@@ -1049,7 +1052,11 @@ export class Notifiche {
         const amministra = chi.amministratore === true;
         const scelte = su.quali.filter((id) => id.startsWith("camera."));
         for (const camera of scelte.length ? scelte : tutte)
-          if (this._vedeLaTelecamera(dispositivo.utente, amministra, camera)) volute.add(camera);
+          if (
+            (!delMovimento || delMovimento.has(camera)) &&
+            this._vedeLaTelecamera(dispositivo.utente, amministra, camera)
+          )
+            volute.add(camera);
       }
     }
     this.filmati.sorveglia(volute);

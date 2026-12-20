@@ -43,6 +43,13 @@ import { rimpicciolisci as rimpicciolisciDiCasa } from "./rimpicciolisci.js";
 export const PRIMA = 5000;
 export const DOPO = 5000;
 export const OGNI = 500;
+/* Mentre si aspetta un movimento, uno al secondo. «Dobbiamo capire sbalzi
+ * cpu»: dalle 22 alle 6 il ponte chiedeva due istantanee al secondo a ogni
+ * telecamera — Home Assistant ne fa una a richiesta, e una 4K va anche
+ * rimpicciolita qui — e la CPU del Mini PC saliva di sei punti tutta la
+ * notte. Il «prima» resta di cinque secondi, a un fotogramma al secondo; il
+ * «dopo», quando qualcuno registra, torna a due al secondo. */
+export const OGNI_IN_ATTESA = 1000;
 /* Quanto si tiene in memoria, finche' nessuno registra: il «prima» e un
  * margine. «Forse quando rileva più movimenti insieme non ce la fa»: il video
  * di un movimento puo' cominciare qualche secondo dopo il movimento — la foto
@@ -177,8 +184,9 @@ export class Filmati {
     return memoria;
   }
 
-  /* Il giro di una telecamera: un'istantanea ogni mezzo secondo, mai due
-   * insieme. Una telecamera lenta da' meno fotogrammi, non ne accumula. */
+  /* Il giro di una telecamera: un'istantanea al secondo in attesa, ogni
+   * mezzo secondo mentre registra, mai due insieme. Una telecamera lenta da'
+   * meno fotogrammi, non ne accumula. */
   async _giro(camera, memoria) {
     while (memoria.viva) {
       const inizio = this.adesso();
@@ -211,7 +219,8 @@ export class Filmati {
         if (this._memorie.get(camera) === memoria) this._memorie.delete(camera);
       }
       const passati = this.adesso() - inizio;
-      if (memoria.viva) await this.aspetta(Math.max(50, OGNI - passati));
+      const ogni = memoria.registrazioni ? OGNI : OGNI_IN_ATTESA;
+      if (memoria.viva) await this.aspetta(Math.max(50, ogni - passati));
     }
   }
 
