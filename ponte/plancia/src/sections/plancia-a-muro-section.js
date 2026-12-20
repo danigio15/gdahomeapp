@@ -242,7 +242,11 @@ import {
 } from "../core/comandi-accanto.js";
 import { comandoDelTelecomando, tastiDelTelecomando } from "../core/telecomando.js";
 import { piattaformeConosciute } from "./di-chi-e-unentita-section.js";
-import { bridgeRequest, currentProfile } from "./config-persistence-section.js";
+import {
+  ATTESA_DELLA_CONFIGURAZIONE,
+  bridgeRequest,
+  currentProfile,
+} from "./config-persistence-section.js";
 import { loadCameraFrame } from "./live-ui-section.js";
 import {
   campanelloSuona as squilloDelCampanello,
@@ -464,36 +468,56 @@ export async function fonteDelMuro(muro, { forza = false } = {}) {
     }
     fonte = await inCorso;
   }
-  state.fonte = fonte || fonteDiQui();
+  if (fonte) {
+    state.fonte = fonte;
+    ricorda({ fonte, fonteDi: di });
+  } else {
+    /* Senza risposta si tiene quello che si sapeva DI QUELLA plancia. Prima
+     * passava quella di qui, e col nome dell'origine: nel Config del muro,
+     * scelta la principale, si vedevano le aree della plancia stessa, e il
+     * ricordo del tablet le teneva come se fossero della principale. */
+    const saputo = ricordo();
+    state.fonte =
+      (state.fonteDi === di && state.fonte) ||
+      (saputo.fonteDi === di && saputo.fonte) ||
+      fonteDiQui();
+  }
   state.fonteDi = di;
   state.fonteLetta = Date.now();
-  ricorda({ fonte: state.fonte, fonteDi: di });
   return state.fonte;
 }
 
+/* La plancia di origine, quando e' un'altra.
+ *
+ * Prima si chiede al ponte quello che il muro mostra di lei (`MURO_FONTE`,
+ * con l'origine scelta): pochi kilobyte, gia' pronti, e senza codici. Prima
+ * si scaricava tutta la sua configurazione — su una casa vera, con le foto,
+ * alcuni megabyte — con otto secondi per arrivare: dal tablet non bastavano,
+ * e il muro restava coi dati della plancia stessa. Vale anche per un'origine
+ * riservata ad altri utenti («il 4 pollici e' collegato come rustico»): il
+ * ponte la da' a chi vede il pannello, solo quella salvata.
+ *
+ * Chi non conosce la domanda (l'integrazione di Home Assistant senza ponte)
+ * risponde di no, e si legge la configurazione, aspettandola quanto serve. */
+const ATTESA_DELLA_FONTE = 20_000;
 async function fonteDaLontano(di) {
+  try {
+    const detto = await bridgeRequest(
+      MURO_FONTE,
+      { profile: currentProfile(), origine: di },
+      { rimanda: true, attesa: ATTESA_DELLA_FONTE },
+    );
+    if (detto?.fonte && typeof detto.fonte === "object") return detto.fonte;
+  } catch (_errore) {}
   try {
     const letto = await bridgeRequest(
       "dashboardmodern/config/get",
       { profile: di },
-      { rimanda: true },
+      { rimanda: true, attesa: ATTESA_DELLA_CONFIGURAZIONE },
     );
-    return fonteDaiValori(letto?.snapshot?.values || {});
-  } catch (_errore) {
-    return fonteDalPonte();
-  }
-}
-
-/* Quando la plancia di origine e' riservata ad altri utenti («il 4 pollici
- * e' collegato come rustico»): il ponte non ne da' la configurazione a chi non
- * la vede, ma a chi vede questo pannello da' quello che il pannello mostra
- * (`MURO_FONTE`). Se non risponde nemmeno lui, si tiene quello che si sapeva. */
-async function fonteDalPonte() {
-  try {
-    const detto = await bridgeRequest(MURO_FONTE, { profile: currentProfile() }, { rimanda: true });
-    if (detto?.fonte && typeof detto.fonte === "object") return detto.fonte;
+    if (letto?.snapshot?.values) return fonteDaiValori(letto.snapshot.values);
   } catch (_errore) {}
-  return state.fonte;
+  return null;
 }
 
 const fonteEQui = (di) =>

@@ -1,4 +1,5 @@
 import {
+  ATTESA_DELLA_CONFIGURAZIONE,
   CHIAVE_FASCE,
   DEFAULT_EXPORT_RATE,
   DEFAULT_IMPORT_RATE,
@@ -52,7 +53,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-NZ4CJUDS.js";
+} from "./chunk-O2QKYUHN.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -92,7 +93,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-56SC3LTP.js";
+} from "./chunk-5NCDWQ4E.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -930,7 +931,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-KRLNHAL7.js").then(
+  indiceInArrivo = import("./source-index-HLRMHGXB.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -37688,31 +37689,38 @@ async function fonteDelMuro(muro, { forza = false } = {}) {
     }
     fonte = await inCorso;
   }
-  state27.fonte = fonte || fonteDiQui();
+  if (fonte) {
+    state27.fonte = fonte;
+    ricorda2({ fonte, fonteDi: di });
+  } else {
+    const saputo = ricordo();
+    state27.fonte = state27.fonteDi === di && state27.fonte || saputo.fonteDi === di && saputo.fonte || fonteDiQui();
+  }
   state27.fonteDi = di;
   state27.fonteLetta = Date.now();
-  ricorda2({ fonte: state27.fonte, fonteDi: di });
   return state27.fonte;
 }
+var ATTESA_DELLA_FONTE = 2e4;
 async function fonteDaLontano(di) {
+  try {
+    const detto2 = await bridgeRequest(
+      MURO_FONTE,
+      { profile: currentProfile(), origine: di },
+      { rimanda: true, attesa: ATTESA_DELLA_FONTE }
+    );
+    if (detto2?.fonte && typeof detto2.fonte === "object") return detto2.fonte;
+  } catch (_errore) {
+  }
   try {
     const letto = await bridgeRequest(
       "dashboardmodern/config/get",
       { profile: di },
-      { rimanda: true }
+      { rimanda: true, attesa: ATTESA_DELLA_CONFIGURAZIONE }
     );
-    return fonteDaiValori(letto?.snapshot?.values || {});
-  } catch (_errore) {
-    return fonteDalPonte();
-  }
-}
-async function fonteDalPonte() {
-  try {
-    const detto2 = await bridgeRequest(MURO_FONTE, { profile: currentProfile() }, { rimanda: true });
-    if (detto2?.fonte && typeof detto2.fonte === "object") return detto2.fonte;
+    if (letto?.snapshot?.values) return fonteDaiValori(letto.snapshot.values);
   } catch (_errore) {
   }
-  return state27.fonte;
+  return null;
 }
 var fonteEQui = (di) => !root.__DM_MURO_FONTE__ && (di === currentProfile() || !root.__DASHBOARDMODERN_HOSTED__);
 function fonteDiQui() {

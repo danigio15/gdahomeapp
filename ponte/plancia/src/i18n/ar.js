@@ -9016,4 +9016,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "لا توجد مناطق في قسم الأمان في اللوحة: أضفها هناك وستظهر هنا.",
   "Not in the Security section": "ليست في قسم الأمان",
   "The wall fits {n}: the first {n} are shown.": "يتسع الحائط لـ {n}: تظهر أول {n}.",
+  "Reading the areas from the source dashboard…": "أقرأ المناطق من اللوحة المصدر…",
 });

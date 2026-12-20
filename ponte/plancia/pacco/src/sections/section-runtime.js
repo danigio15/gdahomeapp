@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-PFYONBAH.js";
+} from "../../chunk-OVFGVDTL.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-FNS2LEXE.js";
+} from "../../chunk-WPDRS7HY.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-KDR3MIZA.js";
+} from "../../chunk-D65FCZ3I.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -729,7 +729,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-NZ4CJUDS.js";
+} from "../../chunk-O2QKYUHN.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -817,10 +817,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-56SC3LTP.js";
+} from "../../chunk-5NCDWQ4E.js";
 import {
   pivotKey
-} from "../../chunk-MA7XN2XO.js";
+} from "../../chunk-HU3YJ2Y4.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -100312,6 +100312,7 @@ var state123 = root[KEY125] ||= {
   premium: null,
   plance: null,
   chiedendo: false,
+  richiedi: false,
   /* Quale pagina e' aperta nel config: una alla volta, le altre stanno
    * chiuse in una riga. */
   aperta: 0,
@@ -100333,8 +100334,12 @@ var disegno2 = (chiave2, misura8, dove3) => oggettoWidget(chiave2, "", `muro-ed-
   `class="dm-oggetto" style="width:${misura8}px;height:${misura8}px"`
 );
 async function chiediAlPonte2() {
-  if (state123.chiedendo) return;
+  if (state123.chiedendo) {
+    state123.richiedi = true;
+    return;
+  }
   state123.chiedendo = true;
+  state123.richiedi = false;
   try {
     state123.premium = await premiumDellaCasa({ forza: true });
     state123.fonte = await fonteDelMuro(bozza(), { forza: true });
@@ -100346,7 +100351,10 @@ async function chiediAlPonte2() {
     }
   } finally {
     state123.chiedendo = false;
-    ridisegna13();
+    if (state123.richiedi) {
+      state123.richiedi = false;
+      chiediAlPonte2();
+    } else ridisegna13();
   }
 }
 var STILI_DEL_RIPOSO = () => [
@@ -101257,6 +101265,9 @@ function paginaMarkup(p, i, tutte) {
       spunte.righe.length ? t(
         "Le aree della sezione Sicurezza: quelle spuntate si vedono sul muro, ognuna col suo stato e i suoi tasti. Un'area nuova aggiunta in Sicurezza arriva da sola.",
         "The areas from the Security section: the ticked ones show on the wall, each with its state and buttons. A new area added in Security shows up by itself."
+      ) : state123.fonte === null ? t(
+        "Leggo le aree dalla plancia di origine…",
+        "Reading the areas from the source dashboard…"
       ) : t(
         "Nessuna area nella sezione Sicurezza della plancia: aggiungile lì e compaiono qui.",
         "No areas in the dashboard's Security section: add them there and they show up here."

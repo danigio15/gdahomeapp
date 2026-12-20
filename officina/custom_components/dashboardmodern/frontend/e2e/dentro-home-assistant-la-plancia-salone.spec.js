@@ -404,7 +404,11 @@ test("«salone» a muro, Premium, su una casa lenta: pronta, con le luci, e la l
       presa.on("framesent", (f) => {
         const tipo = /"type":"([^"]+)"/.exec(String(f.payload))?.[1] || "";
         if (!entrata && !/^(ponte|dashboardmodern|frontend)\//.test(tipo)) prima.push(tipo);
-        if (tipo === "ponte/licenza/stato" || tipo === "dashboardmodern/config/get")
+        if (
+          tipo === "ponte/licenza/stato" ||
+          tipo === "ponte/muro/fonte" ||
+          tipo === "dashboardmodern/config/get"
+        )
           domande.push(`${tipo} ${/"profile":"([^"]+)"/.exec(String(f.payload))?.[1] || ""}`);
       });
     });
@@ -434,13 +438,117 @@ test("«salone» a muro, Premium, su una casa lenta: pronta, con le luci, e la l
     expect(Date.now() - partita).toBeLessThan(15_000);
     expect(perse, "nessuna presa chiusa per un messaggio arrivato prima della casa").toEqual([]);
     expect(domande.filter((una) => una.startsWith("ponte/licenza/stato"))).toHaveLength(1);
-    expect(domande.filter((una) => una === "dashboardmodern/config/get primary")).toHaveLength(1);
+    /* L'origine si chiede al ponte, solo quello che il muro mostra: la
+     * configurazione intera della principale non si scarica. */
+    expect(domande.filter((una) => una.startsWith("ponte/muro/fonte"))).toHaveLength(1);
+    expect(domande.filter((una) => una === "dashboardmodern/config/get primary")).toHaveLength(0);
 
     await laPlancia(pagina).evaluate((id) => {
       document.querySelector(`#dm-muro .mu-carta[data-mu-entita="${id}"]`).click();
     }, FARETTI);
     await expect.poll(statoDeiFaretti, { timeout: 15_000 }).toBe("Spenta");
     expect(catena.campanella).toEqual([]);
+  } finally {
+    await contesto.close();
+    await catena.abbassa();
+  }
+});
+
+/* «Selezionando la plancia principale con tutti i dati dentro si concatena
+ * qualcosa.» Un tester prepara il muro «salone»: nel Config sceglie «Prende le
+ * cose da: principale», e le aree dell'antifurto sono quelle di «salone», non
+ * le tre della principale.
+ *
+ * Il Config leggeva la principale scaricandone tutta la configurazione: su una
+ * casa vera, con le foto, alcuni megabyte, con otto secondi per arrivare. Non
+ * arrivava, e il muro prendeva i dati della plancia stessa. Qui la catena vera
+ * con la principale che di aree ne ha tre — la prima «in pagina adesso», con
+ * l'entita' nella mappatura — e la sua configurazione che arriva dopo dodici
+ * secondi, come da un tablet. Le spunte devono essere le tre della principale. */
+const areaDiProva = (id, nome, entita) => ({
+  id,
+  nome,
+  caselle: entita ? { "dm.security_centrale_allarme": entita } : {},
+});
+const LE_TRE_AREE = {
+  cd_centrali: JSON.stringify([
+    areaDiProva("centrale", "Perimetrale", ""),
+    areaDiProva("a2", "Interno", "alarm_control_panel.interno"),
+    areaDiProva("a3", "Garage", "alarm_control_panel.garage"),
+  ]),
+  cd_entity_overrides: JSON.stringify({
+    ...JSON.parse(SCATTO_DEMO.values.cd_entity_overrides),
+    "dm.security_centrale_allarme": "alarm_control_panel.perimetrale",
+  }),
+};
+
+test("nel Config del muro si sceglie la principale: le sue aree, anche se la sua configurazione e' lenta", async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "la catena vera si prova su un browser solo");
+  test.setTimeout(180_000);
+  const catena = await alzaLaCatena({
+    licenza: "premium",
+    /* Salvato com'era: «salone» prende le cose da se stesso. */
+    muro: {
+      attiva: true,
+      fonte: "salone",
+      pagine: [{ id: "ing", modello: "ingresso", ingresso: { telecamera: "" } }],
+    },
+    valori: LE_TRE_AREE,
+  });
+  const contesto = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const domande = [];
+  await contesto.routeWebSocket(/.*/, (presa) => {
+    const ponte = presa.connectToServer();
+    const lente = new Set();
+    presa.onMessage((messaggio) => {
+      const testo = String(messaggio);
+      const tipo = /"type":"([^"]+)"/.exec(testo)?.[1] || "";
+      const profilo = /"profile":"([^"]+)"/.exec(testo)?.[1] || "";
+      if (tipo === "ponte/muro/fonte" || tipo === "dashboardmodern/config/get")
+        domande.push(`${tipo} ${profilo}`);
+      if (tipo === "dashboardmodern/config/get" && profilo === "primary")
+        lente.add(/"id":(\d+)/.exec(testo)?.[1]);
+      ponte.send(messaggio);
+    });
+    ponte.onMessage((messaggio) => {
+      const id = /"id":(\d+)/.exec(String(messaggio))?.[1];
+      if (id && lente.has(id)) setTimeout(() => presa.send(messaggio), 12_000);
+      else presa.send(messaggio);
+    });
+  });
+  try {
+    const pagina = await contesto.newPage();
+    const apri = encodeURIComponent(
+      "/local/gdahome/apri.html?addon=gdahome&profilo=salone&titolo=SALONE",
+    );
+    await pagina.goto(`${catena.indirizzo}?apri=${apri}`);
+    await expect.poll(() => Boolean(laPlancia(pagina)), { timeout: 30_000 }).toBe(true);
+    const plancia = laPlancia(pagina);
+    await expect.poll(() => plancia.locator("#dm-muro").count(), { timeout: 30_000 }).toBe(1);
+    await plancia.evaluate(() => window.apriConfigEntita());
+    await plancia.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
+    await expect(plancia.locator("#ed-body .mu-ed")).toBeVisible({ timeout: 15_000 });
+    await plancia.locator('#ed-body select[data-mu-ed-campo="fonte"]').selectOption("primary");
+    const apriLaPagina = plancia.locator('#ed-body [data-mu-ed-apri="0"]');
+    if ((await apriLaPagina.getAttribute("aria-expanded")) !== "true") await apriLaPagina.click();
+    const spunte = plancia.locator("#ed-body [data-mu-ed-spunta]");
+    await expect
+      .poll(() => spunte.evaluateAll((tutte) => tutte.map((una) => una.dataset.muEdEntita)), {
+        timeout: 8_000,
+      })
+      .toEqual([
+        "alarm_control_panel.perimetrale",
+        "alarm_control_panel.interno",
+        "alarm_control_panel.garage",
+      ]);
+    await expect(spunte.locator("b")).toHaveText(["Perimetrale", "Interno", "Garage"]);
+    /* Passati i dodici secondi, restano quelle: niente di «salone» in mezzo. */
+    await pagina.waitForTimeout(13_000);
+    await expect(spunte).toHaveCount(3);
+    expect(domande).toContain("ponte/muro/fonte salone");
+    expect(domande).not.toContain("dashboardmodern/config/get primary");
   } finally {
     await contesto.close();
     await catena.abbassa();

@@ -9133,4 +9133,5 @@ export default Object.freeze({
   "No areas in the dashboard's Security section: add them there and they show up here.": "Keine Bereiche im Abschnitt Sicherheit der Oberfläche: Füge sie dort hinzu, dann erscheinen sie hier.",
   "Not in the Security section": "Nicht im Abschnitt Sicherheit",
   "The wall fits {n}: the first {n} are shown.": "An die Wand passen {n}: Die ersten {n} werden gezeigt.",
+  "Reading the areas from the source dashboard…": "Ich lese die Bereiche aus dem Quell-Dashboard…",
 });

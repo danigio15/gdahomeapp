@@ -4239,6 +4239,7 @@ export const SOURCE_INDEX = Object.freeze({
   "Leggo la plancia di origine…": "Reading the source dashboard…",
   "Leggo la segnalazione…": "Reading the report…",
   "Leggo la storia…": "Reading the history…",
+  "Leggo le aree dalla plancia di origine…": "Reading the areas from the source dashboard…",
   "Leggo le automazioni di casa…": "Reading the home's automations…",
   "Leggo le entità del dispositivo…": "Reading the device's entities…",
   "Leggo le integrazioni di Home Assistant…": "Reading Home Assistant integrations…",
