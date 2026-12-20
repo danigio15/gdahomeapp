@@ -82,5 +82,8 @@ test("muro, vista a schede: con la finestra aperta conta quello che si e' chiest
   assert.match(card, /const s = statoDelClima\(id\);/);
   assert.match(card, /finestraPiccola\(\)/);
   const tocco = muro.slice(muro.indexOf('case "clima-acceso": {'));
-  assert.match(tocco.slice(0, 400), /const s = statoDelClima\(id\) \|\| "off";/);
+  assert.match(tocco.slice(0, 400), /if \(climaAccesoAlMuro\(id\)\)/);
+  /* E la regola, con la finestra aperta, guarda quello che si e' chiesto. */
+  const regola = muro.slice(muro.indexOf("function climaAccesoAlMuro("));
+  assert.match(regola.slice(0, 300), /const s = statoDelClima\(id\);\n  if \(finestraDi\(id\)\.aperta\)/);
 });

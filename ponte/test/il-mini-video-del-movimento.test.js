@@ -22,7 +22,19 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { chiaveBuona, DOPO, Filmati, idBuono, OGNI, PRIMA, TENUTA } from "../src/i-filmati.js";
+import {
+  ALTEZZA_DI_FRIGATE,
+  chiaveBuona,
+  DOPO,
+  eDiFrigate,
+  Filmati,
+  idBuono,
+  istantaneaDi,
+  OGNI,
+  OGNI_IN_ATTESA,
+  PRIMA,
+  TENUTA,
+} from "../src/i-filmati.js";
 import { esempioDi, Notifiche } from "../src/notifiche.js";
 import { CONTENUTO_MASSIMO } from "../src/spinta.js";
 
@@ -50,7 +62,7 @@ function unOrologio(inizio = 1_761_121_500_000) {
   };
 }
 
-function unBanco() {
+function unBanco({ statoDi } = {}) {
   const cartella = mkdtempSync(join(tmpdir(), "mini-video-"));
   const orologio = unOrologio();
   const chieste = [];
@@ -65,6 +77,7 @@ function unBanco() {
     adesso: orologio.adesso,
     aspetta: orologio.aspetta,
     acaso: () => "abcdef123456",
+    ...(statoDi ? { statoDi } : {}),
   });
   return {
     cartella,
@@ -96,10 +109,14 @@ test("una telecamera tenuta in memoria da' il prima e il dopo", async () => {
     assert.equal(video.camera, "camera.ingresso");
     assert.equal(video.quando, quando);
     const tempi = video.fotogrammi.map((f) => f.t);
-    assert.ok(tempi[0] < -PRIMA + OGNI * 2, `il primo e' a ${tempi[0]}`);
+    assert.ok(tempi[0] < -PRIMA + OGNI_IN_ATTESA * 2, `il primo e' a ${tempi[0]}`);
     assert.ok(tempi.at(-1) > DOPO - OGNI * 2, `l'ultimo e' a ${tempi.at(-1)}`);
     assert.ok(tempi.every((t) => t >= -PRIMA && t <= DOPO));
-    assert.ok(video.fotogrammi.length >= 18, `${video.fotogrammi.length} fotogrammi`);
+    /* Il «prima» a uno al secondo (in attesa), il «dopo» a due. */
+    const prima = tempi.filter((t) => t < 0).length;
+    const dopo = tempi.filter((t) => t >= 0).length;
+    assert.ok(prima >= 4 && prima <= 6, `${prima} fotogrammi prima`);
+    assert.ok(dopo >= 9, `${dopo} fotogrammi dopo`);
     assert.match(Buffer.from(video.fotogrammi[0].jpeg, "base64").toString(), /^fotogramma /);
     /* Sul disco e' chiuso: senza la chiave della notifica non si legge,
      * nemmeno dal ponte. */
@@ -406,13 +423,17 @@ test("si tengono in memoria solo le telecamere di chi ha acceso l'opzione, e che
       filmati: { sorveglia: (volute) => sorvegliate.push([...volute].sort()), ferma() {} },
       adesso: () => 1_761_121_500_000,
     });
-    notifiche.sentinella.carica(
-      ["camera.ingresso", "camera.segreta", "camera.giardino"].map((entity_id) => ({
-        entity_id,
-        state: "idle",
-        attributes: {},
+    notifiche.sentinella.carica([
+      ...["camera.ingresso", "camera.segreta", "camera.giardino", "camera.cantina"].map(
+        (entity_id) => ({ entity_id, state: "idle", attributes: {} }),
+      ),
+      /* Un sensore di movimento vicino a ognuna, tranne la cantina. */
+      ...["ingresso", "segreta", "giardino"].map((dove) => ({
+        entity_id: `binary_sensor.${dove}_movimento`,
+        state: "off",
+        attributes: { device_class: "motion" },
       })),
-    );
+    ]);
     notifiche.archivio.dati.telefoni.tel1 = { gettone: "g1", impostazioni: {} };
     notifiche.archivio.dati.telefoni.tel2 = { gettone: "g2", impostazioni: {} };
     /* La casa vuota: e' quando il movimento si dice. */
@@ -420,7 +441,9 @@ test("si tengono in memoria solo le telecamere di chi ha acceso l'opzione, e che
     /* Spenta da tutti: nessuna. */
     await notifiche._leTelecamereDaTenere();
     assert.deepEqual(sorvegliate.at(-1), []);
-    /* Accesa sul primo telefono, senza scelte: tutte quelle che il suo utente vede. */
+    /* Accesa sul primo telefono, senza scelte: tutte quelle che il suo utente
+     * vede e che un movimento puo' mostrare. La cantina, senza un sensore
+     * vicino, un mini video non lo avrebbe mai: non si tiene. */
     await notifiche.rispondi(
       {
         id: 1,
@@ -459,7 +482,14 @@ test("il «prima» del mini video si tiene solo quando il movimento si puo' dire
       filmati: { sorveglia: (volute) => sorvegliate.push([...volute].sort()), ferma() {} },
       adesso: () => adesso,
     });
-    notifiche.sentinella.carica([{ entity_id: "camera.ingresso", state: "idle", attributes: {} }]);
+    notifiche.sentinella.carica([
+      { entity_id: "camera.ingresso", state: "idle", attributes: {} },
+      {
+        entity_id: "binary_sensor.ingresso_movimento",
+        state: "off",
+        attributes: { device_class: "motion" },
+      },
+    ]);
     notifiche.archivio.dati.telefoni.tel1 = { gettone: "g1", impostazioni: {} };
     await notifiche.rispondi(
       {
@@ -561,5 +591,95 @@ test("al telefono il video vuoto arriva come «filmato-vuoto», solo a chi vede 
     assert.equal(detto.error.code, "not_found");
   } finally {
     chiusa.via();
+  }
+});
+
+/* «Dalle 22 alle 6 preciso cosa parte?»: il registro di Frigate, tutta la
+ * notte, erano le istantanee del mini video chieste senza misura, che Frigate
+ * codificava a grandezza piena. Alle telecamere di Frigate si chiede anche
+ * l'altezza (la larghezza l'integrazione la ignora); alle altre no, perche'
+ * quelle fatte con ffmpeg con larghezza e altezza insieme si schiacciano. */
+const DI_FRIGATE = {
+  state: "idle",
+  attributes: { camera_name: "ingresso", client_id: "frigate", restream_type: "rtsp" },
+};
+
+test("una telecamera di Frigate si riconosce dagli attributi che le da' l'integrazione", () => {
+  assert.equal(eDiFrigate(DI_FRIGATE), true);
+  assert.equal(eDiFrigate({ state: "idle", attributes: { camera_name: "x" } }), false);
+  assert.equal(eDiFrigate({ state: "idle", attributes: { client_id: "frigate" } }), false);
+  assert.equal(
+    eDiFrigate({ state: "idle", attributes: { camera_name: " ", client_id: "f" } }),
+    false,
+  );
+  assert.equal(eDiFrigate({ state: "idle", attributes: {} }), false);
+  assert.equal(eDiFrigate(null), false);
+  assert.equal(
+    istantaneaDi("camera.ingresso", DI_FRIGATE),
+    `camera_proxy/camera.ingresso?width=640&height=${ALTEZZA_DI_FRIGATE}`,
+  );
+  assert.equal(istantaneaDi("camera.ingresso", null), "camera_proxy/camera.ingresso?width=640");
+});
+
+test("il mini video chiede l'istantanea gia' piccola solo alle telecamere di Frigate", async () => {
+  const stati = {
+    "camera.ingresso": DI_FRIGATE,
+    "camera.giardino": { state: "idle", attributes: { friendly_name: "Giardino" } },
+  };
+  const { orologio, chieste, filmati, via } = unBanco({ statoDi: (camera) => stati[camera] });
+  try {
+    filmati.sorveglia(["camera.ingresso", "camera.giardino"]);
+    await orologio.avanza(2500);
+    const ingresso = chieste.filter((p) => p.includes("camera.ingresso"));
+    const giardino = chieste.filter((p) => p.includes("camera.giardino"));
+    assert.ok(ingresso.length >= 2 && giardino.length >= 2);
+    assert.ok(ingresso.every((p) => p === "camera_proxy/camera.ingresso?width=640&height=360"));
+    assert.ok(giardino.every((p) => p === "camera_proxy/camera.giardino?width=640"));
+  } finally {
+    via();
+  }
+});
+
+test("un errore nel leggere lo stato non ferma il mini video: si chiede come prima", async () => {
+  const { orologio, chieste, filmati, via } = unBanco({
+    statoDi: () => {
+      throw new Error("stato illeggibile");
+    },
+  });
+  try {
+    filmati.sorveglia(["camera.ingresso"]);
+    await orologio.avanza(1500);
+    assert.ok(chieste.length >= 1);
+    assert.ok(chieste.every((p) => p === "camera_proxy/camera.ingresso?width=640"));
+  } finally {
+    via();
+  }
+});
+
+test("le notifiche danno al mini video lo stato delle telecamere che vedono", async () => {
+  const cartella = mkdtempSync(join(tmpdir(), "mini-video-frigate-"));
+  const chieste = [];
+  let notifiche = null;
+  try {
+    notifiche = new Notifiche({
+      cartella,
+      casa: {
+        chiedi: async () => [],
+        ascolta: async () => () => {},
+        immagine: async (percorso) => {
+          chieste.push(percorso);
+          return Buffer.from("fotogramma");
+        },
+      },
+      registro: { info() {}, debug() {}, errore() {}, attenzione() {} },
+      adesso: () => 1_761_121_500_000,
+    });
+    notifiche.sentinella.carica([{ entity_id: "camera.ingresso", ...DI_FRIGATE }]);
+    notifiche.filmati.sorveglia(["camera.ingresso"]);
+    await new Promise((fatto) => setImmediate(fatto));
+    assert.deepEqual(chieste, ["camera_proxy/camera.ingresso?width=640&height=360"]);
+  } finally {
+    notifiche?.filmati?.ferma();
+    rmSync(cartella, { recursive: true, force: true });
   }
 });

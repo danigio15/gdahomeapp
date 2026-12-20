@@ -14,6 +14,48 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.27
+
+- **Notifiche: la sicurezza passa anche nelle ore di silenzio.** Il
+  disinserimento dell'antifurto alle sei di mattina non arrivava: era dentro
+  le ore di silenzio di serie (dalle 23 alle 7), che lasciavano passare solo
+  le urgenti. Adesso passano sempre inserimenti e disinserimenti, uscite,
+  aperture e movimento; il silenzio tiene zitte solo le cose trascurabili —
+  elettrodomestici, frigo, pioggia, chi arriva, i suggerimenti, il riepilogo.
+- **Mini PC: niente più CPU alta tutta la notte col mini video del
+  movimento.** Dalle 22 alle 6, per avere pronti i cinque secondi «prima» di
+  un movimento, l'add-on chiedeva due istantanee al secondo a ogni
+  telecamera, e la CPU saliva di sei punti fino al mattino. Adesso si tengono
+  in memoria solo le telecamere vicine a un sensore di movimento (le altre un
+  mini video non lo avrebbero mai), e in attesa basta un'istantanea al
+  secondo; il «dopo» resta a due al secondo. E alle telecamere di Frigate
+  l'istantanea si chiede già piccola: prima Frigate la codificava ogni volta
+  a grandezza piena (anche 4K), e l'add-on poi la rimpiccioliva, con la CPU
+  di Frigate e di Home Assistant alta tutta la notte.
+- **Antifurto: niente più notifiche doppie inserendo e disinserendo.** La
+  centrale Tecnoalarm inserisce i programmi uno alla volta, e fra il primo e
+  l'ultimo per qualche secondo risulta «personalizzato»: arrivavano
+  «Inserito personalizzato» e poi «Inserito notte», o «personalizzato» e poi
+  «Disinserito». Adesso quello stato di passaggio si dice solo se resta
+  (almeno 45 secondi), e uno stato uguale all'ultimo detto non si ripete.
+- **Radar meteo: le prossime tre ore, non solo quelle passate.** Il radar
+  mostra dov'è piovuto fino ad adesso, e la previsione dei suoi fotogrammi
+  non c'è più. Sotto la mappa adesso c'è «Prossime 3 ore»: una frase
+  («Pioggia moderata dalle 11:15 alle 12:45», «Niente pioggia in arrivo») e
+  dodici colonne, una per quarto d'ora, dalla previsione di Open-Meteo per
+  il punto di casa. Si aggiorna ogni quarto d'ora mentre il radar si guarda,
+  e compare solo con il servizio di mappe scelto nel Config: chi usa una
+  camera di Home Assistant come radar non manda niente fuori casa.
+- **Pannello a muro: i termosifoni spenti dal telefono risultano spenti
+  anche lì.** Il pannello guardava solo la modalità del termostato. Ma un
+  termostato senza lo spento (un Netatmo, certe valvole) l'app lo spegne in
+  antigelo, e la modalità resta «riscaldamento»; un'unità con la presa e la
+  soglia in watt la dicono i watt. Sul telefono risultava spenta, sul
+  pannello accesa. Adesso il pannello la legge allo stesso modo, e dal suo
+  tasto la spegne in antigelo e la riaccende col programma, come l'app. Lo
+  stesso nel popup «Clima rapido» del telefono: il termosifone in antigelo
+  risultava acceso, e toccarlo lo rimetteva in antigelo invece di accenderlo.
+
 ## 2.0.26
 
 - **Pannello a muro: le «Altre letture» col loro nome, e le finestre contate

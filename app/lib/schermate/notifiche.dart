@@ -950,8 +950,8 @@ class _StatoDellaPagina extends State<SchermataDelleNotifiche> {
                 icona: Icons.bedtime_rounded,
                 titolo: inLingua(it: 'Ore di silenzio', en: 'Quiet hours'),
                 sotto: inLingua(
-                  it: 'Le urgenti passano comunque',
-                  en: 'Urgent ones still get through',
+                  it: 'La sicurezza e le urgenti passano comunque',
+                  en: 'Security and urgent ones still get through',
                 ),
                 valore: imp.silenzio.acceso,
                 spento: spente,

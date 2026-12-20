@@ -97,8 +97,16 @@ test("il fotogramma arriva dal proprio Home Assistant, e un servizio solo se sce
     sorgente,
     /protezionecivile\.it|radar-api\.|tilecache\.|openstreetmap\.org|cartocdn\.com|rainviewer\.com/i,
   );
-  assert.match(sorgente, /const dichiarato = SERVIZI_RADAR\[servizio\];[\s\S]{0,400}root\.fetch\(dichiarato\.elenco/);
-  assert.equal((sorgente.match(/root\.fetch\(/g) || []).length, 1, "una richiesta sola esce di casa");
+  assert.match(
+    sorgente,
+    /const dichiarato = SERVIZI_RADAR\[servizio\];[\s\S]{0,400}root\.fetch\(dichiarato\.elenco/,
+  );
+  /* Due richieste escono di casa, e tutte e due solo per chi un servizio
+   * l'ha scelto: l'elenco dei fotogrammi del radar, e le prossime ore di
+   * Open-Meteo («deve dare info in avanti, non indietro»), che una camera di
+   * casa non accende. */
+  assert.equal((sorgente.match(/root\.fetch\(/g) || []).length, 2, "due richieste escono di casa");
+  assert.match(sorgente, /if \(scelto\.modo === "entita"\) nascondiLaPioggiaInArrivo\(nodo\);/);
   assert.match(sorgente, /la plancia non bussa a nessuno/);
   assert.match(sorgente, /data-dm-radar-prova/);
   assert.match(sorgente, /export function provaLIndirizzo/);

@@ -274,6 +274,68 @@ test("Tecnoalarm: inserito «Notte» si dice una volta, dalla centrale, non anch
   assert.equal(dette.at(-1).tipo, "antifurto");
 });
 
+test("Tecnoalarm: il «personalizzato» fra un programma e l'altro non fa una seconda notifica", () => {
+  /* «Continuano ad arrivare doppie notifiche di antifurto»: la centrale
+   * inserisce i programmi di «Notte» uno alla volta, e per un attimo ne ha
+   * inseriti solo alcuni («personalizzato»). Si dice solo dove arriva. */
+  const centrale = (cosa, inseriti = []) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, {
+      friendly_name: "Centrale di prova",
+      programmi_inseriti: inseriti,
+      programmi_notte: ["Perimetrale", "Interno"],
+    });
+  const { sentinella, dette, orologio } = unaSentinella([centrale("disarmed")]);
+  const inserimenti = () =>
+    dette.filter((e) => e.tipo === "inserimenti").map((e) => e.parole.it.titolo);
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Perimetrale"]),
+  );
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_night", ["Perimetrale", "Interno"]),
+  );
+  /* E disinserendo: un programma spento, poi l'altro. */
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Interno"]),
+  );
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("disarmed"));
+  sentinella.battito();
+  assert.deepEqual(inserimenti(), ["🌙 Antifurto · Inserito notte", "🔓 Antifurto · Disinserito"]);
+
+  /* Un attimo di personalizzato e di nuovo disinserito: niente di nuovo. */
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Garage"]),
+  );
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("disarmed"));
+  orologio.ora += 2 * MINUTO;
+  sentinella.battito();
+  assert.equal(inserimenti().length, 2);
+
+  /* Un personalizzato che resta, invece, si dice: al battito dopo 45 secondi. */
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Garage"]),
+  );
+  sentinella.battito();
+  assert.equal(inserimenti().length, 2);
+  orologio.ora += MINUTO;
+  sentinella.battito();
+  sentinella.battito();
+  assert.deepEqual(inserimenti().at(-1), "🛡️ Antifurto · Inserito personalizzato");
+  assert.equal(inserimenti().length, 3);
+});
+
+test("un antifurto qualunque in «personalizzato» si dice subito, come prima", () => {
+  const pannello = (cosa) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, { friendly_name: "Centrale di prova" });
+  const { sentinella, dette } = unaSentinella([pannello("disarmed")]);
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", pannello("armed_custom_bypass"));
+  assert.equal(dette.filter((e) => e.tipo === "inserimenti").length, 1);
+});
+
 test("una porta aperta di notte si dice dopo dieci minuti, una volta", () => {
   const notte = new Date(2026, 9, 14, 23, 0, 0).getTime();
   const { sentinella, dette, orologio } = unaSentinella(
@@ -701,16 +763,33 @@ test("solo i telefoni di utenti attivi, e la telecamera solo a chi la vede", asy
   }
 });
 
-test("le ore di silenzio fermano le normali e non le urgenti; la pausa ferma i doppioni", async () => {
+test("le ore di silenzio fermano le trascurabili e non la sicurezza; la pausa ferma i doppioni", async () => {
   const notte = new Date(2026, 9, 14, 23, 30).getTime();
   const banco = unBanco({ adesso: notte });
   try {
     await banco.registra(banco.a);
     assert.equal(
       await banco.notifiche.consegna(
-        antifurto({ tipo: "movimento", urgenza: "normale", chiave: "m" }),
+        antifurto({ tipo: "elettrodomestici", urgenza: "normale", chiave: "e", camera: undefined }),
       ),
       0,
+      "la lavatrice aspetta il mattino",
+    );
+    /* «Si è disattivato l'antifurto ma non mi è arrivata notifica»: erano le
+     * sei, dentro il silenzio di serie. La sicurezza passa sempre. */
+    assert.equal(
+      await banco.notifiche.consegna(
+        antifurto({ tipo: "inserimenti", urgenza: "normale", chiave: "i", camera: undefined }),
+      ),
+      1,
+      "il disinserimento passa il silenzio",
+    );
+    assert.equal(
+      await banco.notifiche.consegna(
+        antifurto({ tipo: "movimento", urgenza: "normale", chiave: "m" }),
+      ),
+      1,
+      "anche il movimento",
     );
     assert.equal(await banco.notifiche.consegna(antifurto()), 1);
     assert.equal(

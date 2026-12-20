@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-UYUVGZBL.js";
+} from "./chunk-KL2VP54P.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-Q2U4S6GD.js";
+} from "./chunk-CX4DTBPF.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -932,7 +932,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-XWPT4AP6.js").then(
+  indiceInArrivo = import("./source-index-LDKXT5FJ.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -11718,6 +11718,75 @@ function modelloDelFondo(config = {}) {
 function attribuzioneDelFondo(config = {}) {
   return fondoDelRadar(config).attribuzione;
 }
+var QUARTI_IN_AVANTI = 12;
+var PIOGGIA_OGNI = 15 * 60 * 1e3;
+function indirizzoPioggiaInArrivo(lat, lon) {
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return "";
+  if (Math.abs(la) > 90 || Math.abs(lo) > 180) return "";
+  const parametri = [
+    `latitude=${la.toFixed(2)}`,
+    `longitude=${lo.toFixed(2)}`,
+    "minutely_15=precipitation",
+    `forecast_minutely_15=${QUARTI_IN_AVANTI + 1}`,
+    "timeformat=unixtime",
+    "timezone=auto"
+  ];
+  return `https://api.open-meteo.com/v1/forecast?${parametri.join("&")}`;
+}
+function quartiDiPioggia(risposta, adesso = Date.now(), quanti2 = QUARTI_IN_AVANTI) {
+  const tempi = risposta?.minutely_15?.time;
+  const piogge = risposta?.minutely_15?.precipitation;
+  if (!Array.isArray(tempi) || !Array.isArray(piogge)) return [];
+  const ora2 = Number(adesso) / 1e3;
+  const fuori = [];
+  for (const [indice, grezzo] of tempi.entries()) {
+    const t2 = Number(grezzo);
+    if (!Number.isFinite(t2) || t2 + 15 * 60 <= ora2) continue;
+    const mm = Number(piogge[indice]);
+    fuori.push({ t: t2, mm: Number.isFinite(mm) && mm > 0 ? Math.round(mm * 100) / 100 : 0 });
+    if (fuori.length >= quanti2) break;
+  }
+  return fuori;
+}
+function forzaDellaPioggia(mm) {
+  const quarto = Number(mm);
+  if (!Number.isFinite(quarto) || quarto < 0.1) return "";
+  const allOra = quarto * 4;
+  if (allOra < 2.5) return "debole";
+  if (allOra < 7.5) return "moderata";
+  return "forte";
+}
+var FORZE = ["", "debole", "moderata", "forte"];
+function previsioneDellaPioggia(quarti = []) {
+  if (!Array.isArray(quarti) || !quarti.length) return null;
+  const piove = (q) => Boolean(forzaDellaPioggia(q?.mm));
+  const piuForte = (elenco8) => elenco8.reduce(
+    (meglio, q) => FORZE.indexOf(forzaDellaPioggia(q.mm)) > FORZE.indexOf(meglio) ? forzaDellaPioggia(q.mm) : meglio,
+    ""
+  );
+  if (!quarti.some(piove)) return { caso: "asciutto", forza: "", da: null, a: null };
+  if (piove(quarti[0])) {
+    const fine2 = quarti.findIndex((q) => !piove(q));
+    if (fine2 < 0) return { caso: "continua", forza: piuForte(quarti), da: quarti[0].t, a: null };
+    return {
+      caso: "smette",
+      forza: piuForte(quarti.slice(0, fine2)),
+      da: quarti[0].t,
+      a: quarti[fine2].t
+    };
+  }
+  const inizio = quarti.findIndex(piove);
+  const dopo = quarti.slice(inizio);
+  const fine = dopo.findIndex((q) => !piove(q));
+  return {
+    caso: "arriva",
+    forza: piuForte(fine < 0 ? dopo : dopo.slice(0, fine)),
+    da: quarti[inizio].t,
+    a: fine < 0 ? null : dopo[fine].t
+  };
+}
 
 // src/sections/radar-meteo-section.js
 var KEY13 = "__DASHBOARDMODERN_RADAR_METEO__";
@@ -11736,7 +11805,10 @@ var state11 = root[KEY13] ||= {
   chiedendo: {},
   /* L'animazione: il passo che gira e quale fotogramma si sta guardando. */
   passo: 0,
-  posto: 0
+  posto: 0,
+  /* La pioggia delle prossime ore: l'ultima risposta di Open-Meteo, per
+   * quale posto, e quando. */
+  prossime: null
 };
 state11.fotogrammi ||= {};
 state11.chiedendo ||= {};
@@ -12015,8 +12087,112 @@ function nuovoBlocco() {
     t("Dove non c'è colore non piove.", "No colour means no rain.")
   )}</small>
       <small class="dm-radar-firma" data-dm-radar-firma-fondo></small>
+    </div>
+    <div class="dm-radar-prossime" data-dm-radar-prossime hidden>
+      <div class="dm-radar-prossime-testa">
+        <strong>${esc(t("Prossime 3 ore", "Next 3 hours"))}</strong>
+        <span class="dm-radar-prossime-frase" data-dm-radar-frase></span>
+      </div>
+      <div class="dm-radar-barre" data-dm-radar-barre></div>
+      <small class="dm-radar-prossime-fonte">${esc(
+    t("Previsione per casa · Open-Meteo", "Forecast for home · Open-Meteo")
+  )}</small>
     </div>`;
   return nodo;
+}
+function pioggiaInArrivo(luogo) {
+  const indirizzo = luogo ? indirizzoPioggiaInArrivo(luogo.lat, luogo.lon) : "";
+  if (!indirizzo) return null;
+  const tenuta = state11.prossime;
+  const adesso = Date.now();
+  const fresca = tenuta?.indirizzo === indirizzo && adesso - tenuta.il < PIOGGIA_OGNI;
+  const riprova = tenuta?.indirizzo === indirizzo && !tenuta.dati && adesso - tenuta.il < RIPROVA_DOPO;
+  if (!fresca && !riprova && !tenuta?.inVolo) {
+    state11.prossime = { ...tenuta?.indirizzo === indirizzo ? tenuta : {}, indirizzo, il: adesso, inVolo: true };
+    void (async () => {
+      let dati = null;
+      try {
+        const risposta = await root.fetch(indirizzo, { cache: "no-store" });
+        if (risposta?.ok) dati = await risposta.json();
+      } catch (_errore) {
+        dati = null;
+      }
+      const ancora = state11.prossime?.indirizzo === indirizzo;
+      if (!ancora) return;
+      state11.prossime = {
+        indirizzo,
+        il: Date.now(),
+        inVolo: false,
+        dati: dati || state11.prossime?.dati || null
+      };
+      for (const nodo of blocchiDelRadar()) scriviLaPioggiaInArrivo(nodo, luogo);
+    })();
+  }
+  return state11.prossime?.indirizzo === indirizzo ? state11.prossime.dati : null;
+}
+function blocchiDelRadar() {
+  const nodi = [];
+  const nodo = bloccoEsistente();
+  if (nodo) nodi.push(nodo);
+  for (const posto of state11.posti) {
+    const suo = posto?.querySelector?.(`:scope > .${BLOCCO}`);
+    if (suo) nodi.push(suo);
+  }
+  return nodi;
+}
+function forzaDetta(forza) {
+  if (forza === "debole") return t("Pioggia debole", "Light rain");
+  if (forza === "moderata") return t("Pioggia moderata", "Moderate rain");
+  if (forza === "forte") return t("Pioggia forte", "Heavy rain");
+  return t("Pioggia", "Rain");
+}
+function fraseDellaPioggiaInArrivo(previsione) {
+  if (!previsione) return "";
+  const frase3 = fraseGrezza(previsione);
+  return frase3 ? frase3[0].toUpperCase() + frase3.slice(1) : "";
+}
+function fraseGrezza(previsione) {
+  const forza = forzaDetta(previsione.forza);
+  const da = oraDelFotogramma(previsione.da);
+  const a = oraDelFotogramma(previsione.a);
+  if (previsione.caso === "asciutto") return t("Niente pioggia in arrivo", "No rain coming");
+  if (previsione.caso === "continua")
+    return t(`${forza} per le prossime tre ore`, `${forza} for the next three hours`);
+  if (previsione.caso === "smette")
+    return t(`${forza} adesso, smette verso le ${a}`, `${forza} now, easing off around ${a}`);
+  return a ? t(`${forza} dalle ${da} alle ${a}`, `${forza} expected from ${da} to ${a}`) : t(`${forza} dalle ${da}`, `${forza} expected from ${da}`);
+}
+function nascondiLaPioggiaInArrivo(nodo) {
+  const striscia = nodo?.querySelector?.("[data-dm-radar-prossime]");
+  if (striscia) striscia.hidden = true;
+}
+function scriviLaPioggiaInArrivo(nodo, luogo) {
+  const striscia = nodo?.querySelector?.("[data-dm-radar-prossime]");
+  if (!striscia) return;
+  const quarti = quartiDiPioggia(pioggiaInArrivo(luogo));
+  if (!quarti.length) {
+    striscia.hidden = true;
+    return;
+  }
+  const previsione = previsioneDellaPioggia(quarti);
+  striscia.hidden = false;
+  striscia.dataset.dmCaso = previsione?.caso || "";
+  scriviTestoSeCambia(striscia.querySelector("[data-dm-radar-frase]"), fraseDellaPioggiaInArrivo(previsione));
+  const barre2 = striscia.querySelector("[data-dm-radar-barre]");
+  if (!barre2) return;
+  const firma = quarti.map((q) => `${q.t}:${q.mm}`).join(",");
+  if (barre2.dataset.dmFirma === firma) return;
+  barre2.dataset.dmFirma = firma;
+  barre2.innerHTML = quarti.map((q, indice) => {
+    const forza = forzaDellaPioggia(q.mm);
+    const alto = forza ? Math.max(14, Math.min(100, Math.round(q.mm / 2 * 100))) : 0;
+    const ora2 = indice % 4 === 0 ? oraDelFotogramma(q.t) : "";
+    const titolo = `${oraDelFotogramma(q.t)} · ${forza ? `${forzaDetta(forza)} · ${q.mm} mm` : t("asciutto", "dry")}`;
+    return `<span class="dm-radar-barra" data-dm-forza="${esc(forza || "niente")}" title="${esc(titolo)}">
+          <i style="height:${alto}%"></i>
+          <small>${esc(indice === 0 ? t("adesso", "now") : ora2)}</small>
+        </span>`;
+  }).join("");
 }
 async function daEntita(scelto, nodo) {
   const immagine = nodo.querySelector(`.${IMMAGINE}`);
@@ -12247,6 +12423,7 @@ function disegnaRadar() {
 }
 function scriviIlGuasto(avviso, guasto) {
   avviso.hidden = false;
+  nascondiLaPioggiaInArrivo(avviso);
   togliLaCornice(avviso);
   avviso.dataset.dmModo = "guasto";
   const titolo = avviso.querySelector(".dm-radar-nome");
@@ -12257,6 +12434,8 @@ function scriviIlGuasto(avviso, guasto) {
 function disegnaNelBlocco(nodo, scelto) {
   nodo.hidden = false;
   nodo.dataset.dmModo = scelto.modo;
+  if (scelto.modo === "entita") nascondiLaPioggiaInArrivo(nodo);
+  else scriviLaPioggiaInArrivo(nodo, luogoDelRadar(scelto, allStates(), casaNota()));
   const nome = nodo.querySelector(".dm-radar-nome");
   if (nome) nome.textContent = scelto.nome || t("Radar meteo", "Weather radar");
   if (scelto.modo === "windy") {
@@ -12654,7 +12833,10 @@ function fontiMarkup(fonte, proposta) {
     [
       "mappa",
       t("Servizio di mappe", "Map service"),
-      t("RainViewer, senza chiavi: basta dire dove", "RainViewer, no keys: just say where")
+      t(
+        "RainViewer e, per le prossime ore, Open-Meteo: senza chiavi, basta dire dove",
+        "RainViewer and, for the next hours, Open-Meteo: no keys, just say where"
+      )
     ],
     [
       "entita",
@@ -12859,6 +13041,29 @@ function installStyles6() {
       #weather-modal .dm-radar-scala{flex:0 0 96px;height:8px;border-radius:4px;background:linear-gradient(90deg,#a1d7ff,#3b8bff,#1d4ed8,#facc15,#f97316,#dc2626)}
       #weather-modal .dm-radar-vuoto{margin-left:auto;font-style:italic}
       #weather-modal .dm-radar-blocco[data-dm-modo="entita"] .dm-radar-legenda{display:none}
+      /* Le prossime tre ore, sotto la mappa: una frase e dodici quarti d'ora. */
+      #weather-modal .dm-radar-prossime{display:grid;gap:8px;margin-top:4px;padding:12px 14px;
+        border-radius:16px;background:var(--card-bg,#f8fafc);border:1px solid var(--card-border,#e2e8f0)}
+      #weather-modal .dm-radar-prossime[hidden]{display:none!important}
+      #weather-modal .dm-radar-prossime-testa{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+      #weather-modal .dm-radar-prossime-testa strong{font-size:12px;font-weight:900;letter-spacing:.04em;
+        text-transform:uppercase;color:var(--text-dim,#64748b)}
+      #weather-modal .dm-radar-prossime-frase{font-size:15px;font-weight:800;color:var(--text,#0f172a)}
+      #weather-modal .dm-radar-prossime[data-dm-caso="asciutto"] .dm-radar-prossime-frase{color:#15803d}
+      #weather-modal .dm-radar-barre{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;
+        align-items:end;height:64px}
+      #weather-modal .dm-radar-barra{position:relative;display:flex;flex-direction:column;justify-content:flex-end;
+        height:100%;min-width:0}
+      #weather-modal .dm-radar-barra i{display:block;width:100%;border-radius:4px 4px 2px 2px;
+        background:#3b8bff;margin-bottom:16px}
+      #weather-modal .dm-radar-barra::before{content:"";position:absolute;left:0;right:0;bottom:16px;height:3px;
+        border-radius:2px;background:var(--divider-color,#dbe4ee)}
+      #weather-modal .dm-radar-barra[data-dm-forza="debole"] i{background:#7cc0ff}
+      #weather-modal .dm-radar-barra[data-dm-forza="moderata"] i{background:#1d4ed8}
+      #weather-modal .dm-radar-barra[data-dm-forza="forte"] i{background:#f97316}
+      #weather-modal .dm-radar-barra small{position:absolute;left:0;bottom:0;font-size:10px;line-height:14px;
+        white-space:nowrap;color:var(--text-dim,#64748b)}
+      #weather-modal .dm-radar-prossime-fonte{font-size:10px;color:var(--text-dim,#64748b);text-align:right}
       /* Windy porta la sua legenda, il suo orologio e la sua mappa: le nostre
          sopra sarebbero un doppione che non corrisponde a quello che si vede.
          Il riquadro sta dentro la stessa cornice arrotondata del radar a
@@ -24957,7 +25162,7 @@ function finestraDelClima(attributi2) {
 }
 function tastoDelClimaRapido(stato4, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito13(stato4?.state).toLowerCase();
-  const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
+  const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo) && !climateIsOff(stato4);
   const finestra5 = finestraDelClima(stato4?.attributes);
   const acceso2 = finestra5.aperta && finestra5.voluto ? finestra5.voluto !== "off" : typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
   const freddo = modoDelClimaRapido(modo) === "freddo";
@@ -37812,7 +38017,7 @@ var stato3 = (id) => {
 };
 var attributi = (id) => stato3(id)?.attributes || {};
 var dominio2 = (id) => String(id || "").split(".")[0];
-var accesoVero = (id) => ["on", "open", "opening", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"].includes(
+var accesoVero = (id) => dominio2(id) === "climate" ? climaAccesoAlMuro(id) : ["on", "open", "opening", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"].includes(
   String(stato3(id)?.state)
 );
 var acceso = (id) => typeof state27.inAttesa[id]?.acceso === "boolean" ? state27.inAttesa[id].acceso : accesoVero(id);
@@ -38656,6 +38861,23 @@ function statoDelClima(id) {
   const finestra5 = finestraDi(id);
   return finestra5.aperta && finestra5.voluto ? finestra5.voluto : grezzo;
 }
+function climaAccesoAlMuro(id) {
+  const s = statoDelClima(id);
+  if (finestraDi(id).aperta) return Boolean(s && s !== "off" && s !== "unavailable");
+  const unita2 = (state27.fonte?.clima || []).find((d) => clean(d?.entity) === id);
+  if (clean(unita2?.consumo)) segna(clean(unita2.consumo));
+  const daiWatt = unita2 ? accesoPerIlConsumo(unita2, allStates() || {}) : null;
+  if (typeof daiWatt === "boolean") return daiWatt;
+  if (!s || s === "off" || s === "unavailable" || s === "unknown") return false;
+  return !climateIsOff(stato3(id));
+}
+function comeSiSpegneIlClima(id) {
+  const st = stato3(id);
+  const modi = attributi(id).hvac_modes;
+  if (!Array.isArray(modi) || !modi.length || modi.includes("off"))
+    return { service: "turn_off", data: {} };
+  return climatePowerCall(st, false);
+}
 function attributiDelClima(id) {
   const a = attributi(id);
   if (!finestraDi(id).aperta) return a;
@@ -38749,7 +38971,7 @@ function cardTermostato(c, i) {
   const a = attributi(id);
   const s = statoDelClima(id);
   const atteso = state27.inAttesa[id]?.acceso;
-  const on = typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
+  const on = typeof atteso === "boolean" ? atteso : climaAccesoAlMuro(id);
   const modo = finestraDi(id).aperta ? t("Finestra aperta", "Window open") : on ? PAROLE_DEL_CLIMA()[s] || s : t("Spento", "Off");
   const conImmagine2 = cardConImmagine(c, i, {
     nome: nomeDi3(id, c.nome),
@@ -38832,7 +39054,7 @@ function cardClima(c, i, zonaDellaLinguetta = "") {
   const faccia = facciaDelClima(id, zona);
   const s = statoDelClima(id);
   const atteso = state27.inAttesa[id]?.acceso;
-  const on = typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
+  const on = typeof atteso === "boolean" ? atteso : climaAccesoAlMuro(id);
   const azione = finestraDi(id).aperta ? t("Finestra aperta", "Window open") : a.hvac_action ? AZIONI_DEL_CLIMA()[a.hvac_action] : on ? PAROLE_DEL_CLIMA()[s] : t("Spento", "Off");
   const gradi4 = gradiVoluti(id, zona);
   const conImmagine2 = cardConImmagine(c, i, {
@@ -39457,7 +39679,11 @@ function toccaIlClimaRapido(id, modo) {
     attributi: attributi(id)
   }) : [];
   attendi(id, "acceso", !ora2);
-  for (const chiamata of toccoDelClimaRapido(id, { acceso: ora2, passi: passi2 })) {
+  const modi = attributi(id).hvac_modes;
+  const senzaSpento = ora2 && dominio2(id) === "climate" && Array.isArray(modi) && modi.length && !modi.includes("off");
+  const via = senzaSpento ? comeSiSpegneIlClima(id) : null;
+  const chiamate = via ? [{ domain: "climate", service: via.service, data: { entity_id: id, ...via.data }, ritardo: 0 }] : toccoDelClimaRapido(id, { acceso: ora2, passi: passi2 });
+  for (const chiamata of chiamate) {
     const manda = () => comanda(chiamata.domain, chiamata.service, chiamata.data);
     if (!chiamata.ritardo) manda();
     else root.setTimeout?.(manda, chiamata.ritardo);
@@ -42684,10 +42910,14 @@ function onClick7(event) {
       cambiaTemperatura(id, 1, bersaglio.dataset.muEstremo || "");
       return;
     case "clima-acceso": {
-      const s = statoDelClima(id) || "off";
       const rapido = rapidoDi(id, zonaDiQui(id));
-      if (s !== "off") alterna(id, "climate", "turn_off");
-      else if (rapido) {
+      if (climaAccesoAlMuro(id)) {
+        const via = comeSiSpegneIlClima(id);
+        alterna(id, "climate", via.service, { entity_id: id, ...via.data });
+      } else if (String(stato3(id)?.state || "off") !== "off" && climateIsOff(stato3(id))) {
+        const via = climatePowerCall(stato3(id), true);
+        alterna(id, "climate", via.service, { entity_id: id, ...via.data });
+      } else if (rapido) {
         attendi(id, "acceso", true);
         quickClimateSteps(rapido, attributi(id), { zona: zonaDiQui(id) }).forEach(
           (passo, indice) => {
