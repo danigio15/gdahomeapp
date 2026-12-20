@@ -29,6 +29,14 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   in memoria solo le telecamere vicine a un sensore di movimento (le altre un
   mini video non lo avrebbero mai), e in attesa basta un'istantanea al
   secondo; il «dopo» resta a due al secondo.
+- **Radar meteo: le prossime tre ore, non solo quelle passate.** Il radar
+  mostra dov'è piovuto fino ad adesso, e la previsione dei suoi fotogrammi
+  non c'è più. Sotto la mappa adesso c'è «Prossime 3 ore»: una frase
+  («Pioggia moderata dalle 11:15 alle 12:45», «Niente pioggia in arrivo») e
+  dodici colonne, una per quarto d'ora, dalla previsione di Open-Meteo per
+  il punto di casa. Si aggiorna ogni quarto d'ora mentre il radar si guarda,
+  e compare solo con il servizio di mappe scelto nel Config: chi usa una
+  camera di Home Assistant come radar non manda niente fuori casa.
 
 ## 2.0.26
 

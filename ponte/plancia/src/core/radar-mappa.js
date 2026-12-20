@@ -820,3 +820,113 @@ export function modelloDelFondo(config = {}) {
 export function attribuzioneDelFondo(config = {}) {
   return fondoDelRadar(config).attribuzione;
 }
+
+/* ── la pioggia delle prossime ore (Open-Meteo) ───────────────────────── */
+
+/* «Da info un'ora indietro fino ad ora, deve dare info in avanti.»
+ *
+ * Il radar misura: i suoi fotogrammi sono tutti passati, e RainViewer non
+ * pubblica piu' la sua previsione (`nowcast` arriva vuoto). In avanti la
+ * mappa non puo' andare. Quello che si puo' dire e' la pioggia prevista
+ * per casa, a quarti d'ora: Open-Meteo la da' gratis e senza chiave, dai
+ * modelli a maglia fitta (in Italia ICON-D2 e AROME). Sotto la mappa, una
+ * striscia: le prossime tre ore, e una frase.
+ *
+ * La posizione si manda arrotondata al centesimo di grado (circa un
+ * chilometro): per la pioggia basta, e casa non esce piu' precisa di cosi'. */
+export const QUARTI_IN_AVANTI = 12;
+export const PIOGGIA_OGNI = 15 * 60 * 1000;
+
+export function indirizzoPioggiaInArrivo(lat, lon) {
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return "";
+  if (Math.abs(la) > 90 || Math.abs(lo) > 180) return "";
+  const parametri = [
+    `latitude=${la.toFixed(2)}`,
+    `longitude=${lo.toFixed(2)}`,
+    "minutely_15=precipitation",
+    `forecast_minutely_15=${QUARTI_IN_AVANTI + 1}`,
+    "timeformat=unixtime",
+    "timezone=auto",
+  ];
+  return `https://api.open-meteo.com/v1/forecast?${parametri.join("&")}`;
+}
+
+/**
+ * I quarti d'ora che vengono, dalla risposta di Open-Meteo:
+ * `[{ t, mm }]`, `t` in secondi e `mm` la pioggia di quel quarto. Il quarto
+ * gia' finito resta fuori; quello in corso no, e' l'adesso. Una risposta
+ * storta da' un elenco vuoto.
+ */
+export function quartiDiPioggia(risposta, adesso = Date.now(), quanti = QUARTI_IN_AVANTI) {
+  const tempi = risposta?.minutely_15?.time;
+  const piogge = risposta?.minutely_15?.precipitation;
+  if (!Array.isArray(tempi) || !Array.isArray(piogge)) return [];
+  const ora = Number(adesso) / 1000;
+  const fuori = [];
+  for (const [indice, grezzo] of tempi.entries()) {
+    const t = Number(grezzo);
+    if (!Number.isFinite(t) || t + 15 * 60 <= ora) continue;
+    const mm = Number(piogge[indice]);
+    fuori.push({ t, mm: Number.isFinite(mm) && mm > 0 ? Math.round(mm * 100) / 100 : 0 });
+    if (fuori.length >= quanti) break;
+  }
+  return fuori;
+}
+
+/* Quanto piove, a parole: millimetri all'ora (il quarto per quattro), con
+ * le soglie di chi fa le previsioni — sotto 2,5 debole, fino a 7,5
+ * moderata, sopra forte. Sotto un decimo in un quarto d'ora non piove. */
+export function forzaDellaPioggia(mm) {
+  const quarto = Number(mm);
+  if (!Number.isFinite(quarto) || quarto < 0.1) return "";
+  const allOra = quarto * 4;
+  if (allOra < 2.5) return "debole";
+  if (allOra < 7.5) return "moderata";
+  return "forte";
+}
+
+const FORZE = ["", "debole", "moderata", "forte"];
+
+/**
+ * La frase sopra la striscia, come dati: `{ caso, forza, da, a }`, con `da`
+ * e `a` in secondi. I casi:
+ *  - `asciutto`  niente pioggia nei quarti che si vedono;
+ *  - `arriva`    non piove adesso, comincia a `da`;
+ *  - `smette`    piove adesso e smette a `a`;
+ *  - `continua`  piove adesso e per tutti i quarti che si vedono.
+ * `forza` e' la piu' forte fra i quarti di pioggia di cui si parla.
+ */
+export function previsioneDellaPioggia(quarti = []) {
+  if (!Array.isArray(quarti) || !quarti.length) return null;
+  const piove = (q) => Boolean(forzaDellaPioggia(q?.mm));
+  const piuForte = (elenco) =>
+    elenco.reduce(
+      (meglio, q) =>
+        FORZE.indexOf(forzaDellaPioggia(q.mm)) > FORZE.indexOf(meglio)
+          ? forzaDellaPioggia(q.mm)
+          : meglio,
+      "",
+    );
+  if (!quarti.some(piove)) return { caso: "asciutto", forza: "", da: null, a: null };
+  if (piove(quarti[0])) {
+    const fine = quarti.findIndex((q) => !piove(q));
+    if (fine < 0) return { caso: "continua", forza: piuForte(quarti), da: quarti[0].t, a: null };
+    return {
+      caso: "smette",
+      forza: piuForte(quarti.slice(0, fine)),
+      da: quarti[0].t,
+      a: quarti[fine].t,
+    };
+  }
+  const inizio = quarti.findIndex(piove);
+  const dopo = quarti.slice(inizio);
+  const fine = dopo.findIndex((q) => !piove(q));
+  return {
+    caso: "arriva",
+    forza: piuForte(fine < 0 ? dopo : dopo.slice(0, fine)),
+    da: quarti[inizio].t,
+    a: fine < 0 ? null : dopo[fine].t,
+  };
+}

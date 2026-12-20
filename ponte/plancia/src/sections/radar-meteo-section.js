@@ -65,6 +65,11 @@ import {
   indirizzoWindy,
   finestraDellaPioggia,
   finestraDiTessere,
+  forzaDellaPioggia,
+  indirizzoPioggiaInArrivo,
+  PIOGGIA_OGNI,
+  previsioneDellaPioggia,
+  quartiDiPioggia,
   fotogrammaRainViewer,
   fotogrammiRainViewer,
   luogoDelRadar,
@@ -110,6 +115,9 @@ const state = (root[KEY] ||= {
   /* L'animazione: il passo che gira e quale fotogramma si sta guardando. */
   passo: 0,
   posto: 0,
+  /* La pioggia delle prossime ore: l'ultima risposta di Open-Meteo, per
+   * quale posto, e quando. */
+  prossime: null,
 });
 state.fotogrammi ||= {};
 state.chiedendo ||= {};
@@ -536,8 +544,138 @@ function nuovoBlocco() {
         t("Dove non c'è colore non piove.", "No colour means no rain."),
       )}</small>
       <small class="dm-radar-firma" data-dm-radar-firma-fondo></small>
+    </div>
+    <div class="dm-radar-prossime" data-dm-radar-prossime hidden>
+      <div class="dm-radar-prossime-testa">
+        <strong>${esc(t("Prossime 3 ore", "Next 3 hours"))}</strong>
+        <span class="dm-radar-prossime-frase" data-dm-radar-frase></span>
+      </div>
+      <div class="dm-radar-barre" data-dm-radar-barre></div>
+      <small class="dm-radar-prossime-fonte">${esc(
+        t("Previsione per casa · Open-Meteo", "Forecast for home · Open-Meteo"),
+      )}</small>
     </div>`;
   return nodo;
+}
+
+/* ── la pioggia delle prossime ore ────────────────────────────────────── */
+
+/* Il radar dice dov'e' piovuto fino a adesso; questa striscia dice cosa
+ * viene. Si chiede a Open-Meteo al piu' ogni quarto d'ora, per il posto del
+ * radar arrotondato a un chilometro, e solo mentre il radar si guarda (il
+ * giro e' quello del radar: niente orologi nuovi). */
+function pioggiaInArrivo(luogo) {
+  const indirizzo = luogo ? indirizzoPioggiaInArrivo(luogo.lat, luogo.lon) : "";
+  if (!indirizzo) return null;
+  const tenuta = state.prossime;
+  const adesso = Date.now();
+  const fresca = tenuta?.indirizzo === indirizzo && adesso - tenuta.il < PIOGGIA_OGNI;
+  /* Una risposta mancata si riprova dopo un minuto, non a ogni disegno. */
+  const riprova = tenuta?.indirizzo === indirizzo && !tenuta.dati && adesso - tenuta.il < RIPROVA_DOPO;
+  if (!fresca && !riprova && !tenuta?.inVolo) {
+    state.prossime = { ...(tenuta?.indirizzo === indirizzo ? tenuta : {}), indirizzo, il: adesso, inVolo: true };
+    void (async () => {
+      let dati = null;
+      try {
+        const risposta = await root.fetch(indirizzo, { cache: "no-store" });
+        if (risposta?.ok) dati = await risposta.json();
+      } catch (_errore) {
+        dati = null;
+      }
+      const ancora = state.prossime?.indirizzo === indirizzo;
+      if (!ancora) return;
+      state.prossime = {
+        indirizzo,
+        il: Date.now(),
+        inVolo: false,
+        dati: dati || state.prossime?.dati || null,
+      };
+      for (const nodo of blocchiDelRadar()) scriviLaPioggiaInArrivo(nodo, luogo);
+    })();
+  }
+  return state.prossime?.indirizzo === indirizzo ? state.prossime.dati : null;
+}
+
+function blocchiDelRadar() {
+  const nodi = [];
+  const nodo = bloccoEsistente();
+  if (nodo) nodi.push(nodo);
+  for (const posto of state.posti) {
+    const suo = posto?.querySelector?.(`:scope > .${BLOCCO}`);
+    if (suo) nodi.push(suo);
+  }
+  return nodi;
+}
+
+/* L'intensita' come nome intero, «Pioggia moderata»: una parola sola
+ * («light») in altre lingue si tradurrebbe da sola, e male. */
+function forzaDetta(forza) {
+  if (forza === "debole") return t("Pioggia debole", "Light rain");
+  if (forza === "moderata") return t("Pioggia moderata", "Moderate rain");
+  if (forza === "forte") return t("Pioggia forte", "Heavy rain");
+  return t("Pioggia", "Rain");
+}
+
+/* La frase: «Niente pioggia in arrivo», «Pioggia debole dalle 9:15 alle
+ * 10:30», «Pioggia moderata adesso, smette verso le 10:30», «Pioggia forte
+ * per le prossime tre ore». */
+export function fraseDellaPioggiaInArrivo(previsione) {
+  if (!previsione) return "";
+  const frase = fraseGrezza(previsione);
+  return frase ? frase[0].toUpperCase() + frase.slice(1) : "";
+}
+
+function fraseGrezza(previsione) {
+  const forza = forzaDetta(previsione.forza);
+  const da = oraDelFotogramma(previsione.da);
+  const a = oraDelFotogramma(previsione.a);
+  if (previsione.caso === "asciutto") return t("Niente pioggia in arrivo", "No rain coming");
+  if (previsione.caso === "continua")
+    return t(`${forza} per le prossime tre ore`, `${forza} for the next three hours`);
+  if (previsione.caso === "smette")
+    return t(`${forza} adesso, smette verso le ${a}`, `${forza} now, easing off around ${a}`);
+  return a
+    ? t(`${forza} dalle ${da} alle ${a}`, `${forza} expected from ${da} to ${a}`)
+    : t(`${forza} dalle ${da}`, `${forza} expected from ${da}`);
+}
+
+function nascondiLaPioggiaInArrivo(nodo) {
+  const striscia = nodo?.querySelector?.("[data-dm-radar-prossime]");
+  if (striscia) striscia.hidden = true;
+}
+
+function scriviLaPioggiaInArrivo(nodo, luogo) {
+  const striscia = nodo?.querySelector?.("[data-dm-radar-prossime]");
+  if (!striscia) return;
+  const quarti = quartiDiPioggia(pioggiaInArrivo(luogo));
+  if (!quarti.length) {
+    striscia.hidden = true;
+    return;
+  }
+  const previsione = previsioneDellaPioggia(quarti);
+  striscia.hidden = false;
+  striscia.dataset.dmCaso = previsione?.caso || "";
+  scriviTestoSeCambia(striscia.querySelector("[data-dm-radar-frase]"), fraseDellaPioggiaInArrivo(previsione));
+  const barre = striscia.querySelector("[data-dm-radar-barre]");
+  if (!barre) return;
+  /* Una colonna per quarto d'ora: l'altezza dice quanto piove (fino a 2 mm
+   * in un quarto, cioe' 8 all'ora, e' gia' tutta piena), il colore e' quello
+   * della scala del radar. Sotto, l'ora a ogni ora piena da adesso. */
+  const firma = quarti.map((q) => `${q.t}:${q.mm}`).join(",");
+  if (barre.dataset.dmFirma === firma) return;
+  barre.dataset.dmFirma = firma;
+  barre.innerHTML = quarti
+    .map((q, indice) => {
+      const forza = forzaDellaPioggia(q.mm);
+      const alto = forza ? Math.max(14, Math.min(100, Math.round((q.mm / 2) * 100))) : 0;
+      const ora = indice % 4 === 0 ? oraDelFotogramma(q.t) : "";
+      const titolo = `${oraDelFotogramma(q.t)} · ${forza ? `${forzaDetta(forza)} · ${q.mm} mm` : t("asciutto", "dry")}`;
+      return `<span class="dm-radar-barra" data-dm-forza="${esc(forza || "niente")}" title="${esc(titolo)}">
+          <i style="height:${alto}%"></i>
+          <small>${esc(indice === 0 ? t("adesso", "now") : ora)}</small>
+        </span>`;
+    })
+    .join("");
 }
 
 /* ── il radar a entita' ───────────────────────────────────────────────── */
@@ -929,6 +1067,7 @@ export function disegnaRadar() {
 /* Il blocco che dice cosa correggere, al posto del radar. */
 function scriviIlGuasto(avviso, guasto) {
   avviso.hidden = false;
+  nascondiLaPioggiaInArrivo(avviso);
   togliLaCornice(avviso);
   avviso.dataset.dmModo = "guasto";
   const titolo = avviso.querySelector(".dm-radar-nome");
@@ -941,6 +1080,10 @@ function scriviIlGuasto(avviso, guasto) {
 function disegnaNelBlocco(nodo, scelto) {
   nodo.hidden = false;
   nodo.dataset.dmModo = scelto.modo;
+  /* Le prossime ore si chiedono fuori casa: solo per chi un servizio di
+   * fuori l'ha gia' scelto. Chi guarda una camera di casa non manda niente. */
+  if (scelto.modo === "entita") nascondiLaPioggiaInArrivo(nodo);
+  else scriviLaPioggiaInArrivo(nodo, luogoDelRadar(scelto, allStates(), casaNota()));
   const nome = nodo.querySelector(".dm-radar-nome");
   if (nome) nome.textContent = scelto.nome || t("Radar meteo", "Weather radar");
   if (scelto.modo === "windy") {
@@ -1531,7 +1674,10 @@ function fontiMarkup(fonte, proposta) {
     [
       "mappa",
       t("Servizio di mappe", "Map service"),
-      t("RainViewer, senza chiavi: basta dire dove", "RainViewer, no keys: just say where"),
+      t(
+        "RainViewer e, per le prossime ore, Open-Meteo: senza chiavi, basta dire dove",
+        "RainViewer and, for the next hours, Open-Meteo: no keys, just say where",
+      ),
     ],
     [
       "entita",
@@ -1787,6 +1933,29 @@ function installStyles() {
       #weather-modal .dm-radar-scala{flex:0 0 96px;height:8px;border-radius:4px;background:linear-gradient(90deg,#a1d7ff,#3b8bff,#1d4ed8,#facc15,#f97316,#dc2626)}
       #weather-modal .dm-radar-vuoto{margin-left:auto;font-style:italic}
       #weather-modal .dm-radar-blocco[data-dm-modo="entita"] .dm-radar-legenda{display:none}
+      /* Le prossime tre ore, sotto la mappa: una frase e dodici quarti d'ora. */
+      #weather-modal .dm-radar-prossime{display:grid;gap:8px;margin-top:4px;padding:12px 14px;
+        border-radius:16px;background:var(--card-bg,#f8fafc);border:1px solid var(--card-border,#e2e8f0)}
+      #weather-modal .dm-radar-prossime[hidden]{display:none!important}
+      #weather-modal .dm-radar-prossime-testa{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+      #weather-modal .dm-radar-prossime-testa strong{font-size:12px;font-weight:900;letter-spacing:.04em;
+        text-transform:uppercase;color:var(--text-dim,#64748b)}
+      #weather-modal .dm-radar-prossime-frase{font-size:15px;font-weight:800;color:var(--text,#0f172a)}
+      #weather-modal .dm-radar-prossime[data-dm-caso="asciutto"] .dm-radar-prossime-frase{color:#15803d}
+      #weather-modal .dm-radar-barre{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;
+        align-items:end;height:64px}
+      #weather-modal .dm-radar-barra{position:relative;display:flex;flex-direction:column;justify-content:flex-end;
+        height:100%;min-width:0}
+      #weather-modal .dm-radar-barra i{display:block;width:100%;border-radius:4px 4px 2px 2px;
+        background:#3b8bff;margin-bottom:16px}
+      #weather-modal .dm-radar-barra::before{content:"";position:absolute;left:0;right:0;bottom:16px;height:3px;
+        border-radius:2px;background:var(--divider-color,#dbe4ee)}
+      #weather-modal .dm-radar-barra[data-dm-forza="debole"] i{background:#7cc0ff}
+      #weather-modal .dm-radar-barra[data-dm-forza="moderata"] i{background:#1d4ed8}
+      #weather-modal .dm-radar-barra[data-dm-forza="forte"] i{background:#f97316}
+      #weather-modal .dm-radar-barra small{position:absolute;left:0;bottom:0;font-size:10px;line-height:14px;
+        white-space:nowrap;color:var(--text-dim,#64748b)}
+      #weather-modal .dm-radar-prossime-fonte{font-size:10px;color:var(--text-dim,#64748b);text-align:right}
       /* Windy porta la sua legenda, il suo orologio e la sua mappa: le nostre
          sopra sarebbero un doppione che non corrisponde a quello che si vede.
          Il riquadro sta dentro la stessa cornice arrotondata del radar a
