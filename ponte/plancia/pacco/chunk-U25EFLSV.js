@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-TFKWR3QS.js";
+} from "./chunk-KL2VP54P.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-WDRGNVPC.js";
+} from "./chunk-CX4DTBPF.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -25162,7 +25162,7 @@ function finestraDelClima(attributi2) {
 }
 function tastoDelClimaRapido(stato4, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito13(stato4?.state).toLowerCase();
-  const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
+  const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo) && !climateIsOff(stato4);
   const finestra5 = finestraDelClima(stato4?.attributes);
   const acceso2 = finestra5.aperta && finestra5.voluto ? finestra5.voluto !== "off" : typeof accesoDaiWatt === "boolean" ? accesoDaiWatt : perLEntita;
   const freddo = modoDelClimaRapido(modo) === "freddo";
@@ -38017,7 +38017,7 @@ var stato3 = (id) => {
 };
 var attributi = (id) => stato3(id)?.attributes || {};
 var dominio2 = (id) => String(id || "").split(".")[0];
-var accesoVero = (id) => ["on", "open", "opening", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"].includes(
+var accesoVero = (id) => dominio2(id) === "climate" ? climaAccesoAlMuro(id) : ["on", "open", "opening", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"].includes(
   String(stato3(id)?.state)
 );
 var acceso = (id) => typeof state27.inAttesa[id]?.acceso === "boolean" ? state27.inAttesa[id].acceso : accesoVero(id);
@@ -38861,6 +38861,23 @@ function statoDelClima(id) {
   const finestra5 = finestraDi(id);
   return finestra5.aperta && finestra5.voluto ? finestra5.voluto : grezzo;
 }
+function climaAccesoAlMuro(id) {
+  const s = statoDelClima(id);
+  if (finestraDi(id).aperta) return Boolean(s && s !== "off" && s !== "unavailable");
+  const unita2 = (state27.fonte?.clima || []).find((d) => clean(d?.entity) === id);
+  if (clean(unita2?.consumo)) segna(clean(unita2.consumo));
+  const daiWatt = unita2 ? accesoPerIlConsumo(unita2, allStates() || {}) : null;
+  if (typeof daiWatt === "boolean") return daiWatt;
+  if (!s || s === "off" || s === "unavailable" || s === "unknown") return false;
+  return !climateIsOff(stato3(id));
+}
+function comeSiSpegneIlClima(id) {
+  const st = stato3(id);
+  const modi = attributi(id).hvac_modes;
+  if (!Array.isArray(modi) || !modi.length || modi.includes("off"))
+    return { service: "turn_off", data: {} };
+  return climatePowerCall(st, false);
+}
 function attributiDelClima(id) {
   const a = attributi(id);
   if (!finestraDi(id).aperta) return a;
@@ -38954,7 +38971,7 @@ function cardTermostato(c, i) {
   const a = attributi(id);
   const s = statoDelClima(id);
   const atteso = state27.inAttesa[id]?.acceso;
-  const on = typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
+  const on = typeof atteso === "boolean" ? atteso : climaAccesoAlMuro(id);
   const modo = finestraDi(id).aperta ? t("Finestra aperta", "Window open") : on ? PAROLE_DEL_CLIMA()[s] || s : t("Spento", "Off");
   const conImmagine2 = cardConImmagine(c, i, {
     nome: nomeDi3(id, c.nome),
@@ -39037,7 +39054,7 @@ function cardClima(c, i, zonaDellaLinguetta = "") {
   const faccia = facciaDelClima(id, zona);
   const s = statoDelClima(id);
   const atteso = state27.inAttesa[id]?.acceso;
-  const on = typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
+  const on = typeof atteso === "boolean" ? atteso : climaAccesoAlMuro(id);
   const azione = finestraDi(id).aperta ? t("Finestra aperta", "Window open") : a.hvac_action ? AZIONI_DEL_CLIMA()[a.hvac_action] : on ? PAROLE_DEL_CLIMA()[s] : t("Spento", "Off");
   const gradi4 = gradiVoluti(id, zona);
   const conImmagine2 = cardConImmagine(c, i, {
@@ -39662,7 +39679,11 @@ function toccaIlClimaRapido(id, modo) {
     attributi: attributi(id)
   }) : [];
   attendi(id, "acceso", !ora2);
-  for (const chiamata of toccoDelClimaRapido(id, { acceso: ora2, passi: passi2 })) {
+  const modi = attributi(id).hvac_modes;
+  const senzaSpento = ora2 && dominio2(id) === "climate" && Array.isArray(modi) && modi.length && !modi.includes("off");
+  const via = senzaSpento ? comeSiSpegneIlClima(id) : null;
+  const chiamate = via ? [{ domain: "climate", service: via.service, data: { entity_id: id, ...via.data }, ritardo: 0 }] : toccoDelClimaRapido(id, { acceso: ora2, passi: passi2 });
+  for (const chiamata of chiamate) {
     const manda = () => comanda(chiamata.domain, chiamata.service, chiamata.data);
     if (!chiamata.ritardo) manda();
     else root.setTimeout?.(manda, chiamata.ritardo);
@@ -42889,10 +42910,14 @@ function onClick7(event) {
       cambiaTemperatura(id, 1, bersaglio.dataset.muEstremo || "");
       return;
     case "clima-acceso": {
-      const s = statoDelClima(id) || "off";
       const rapido = rapidoDi(id, zonaDiQui(id));
-      if (s !== "off") alterna(id, "climate", "turn_off");
-      else if (rapido) {
+      if (climaAccesoAlMuro(id)) {
+        const via = comeSiSpegneIlClima(id);
+        alterna(id, "climate", via.service, { entity_id: id, ...via.data });
+      } else if (String(stato3(id)?.state || "off") !== "off" && climateIsOff(stato3(id))) {
+        const via = climatePowerCall(stato3(id), true);
+        alterna(id, "climate", via.service, { entity_id: id, ...via.data });
+      } else if (rapido) {
         attendi(id, "acceso", true);
         quickClimateSteps(rapido, attributi(id), { zona: zonaDiQui(id) }).forEach(
           (passo, indice) => {

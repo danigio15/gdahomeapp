@@ -43,6 +43,15 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   il punto di casa. Si aggiorna ogni quarto d'ora mentre il radar si guarda,
   e compare solo con il servizio di mappe scelto nel Config: chi usa una
   camera di Home Assistant come radar non manda niente fuori casa.
+- **Pannello a muro: i termosifoni spenti dal telefono risultano spenti
+  anche lì.** Il pannello guardava solo la modalità del termostato. Ma un
+  termostato senza lo spento (un Netatmo, certe valvole) l'app lo spegne in
+  antigelo, e la modalità resta «riscaldamento»; un'unità con la presa e la
+  soglia in watt la dicono i watt. Sul telefono risultava spenta, sul
+  pannello accesa. Adesso il pannello la legge allo stesso modo, e dal suo
+  tasto la spegne in antigelo e la riaccende col programma, come l'app. Lo
+  stesso nel popup «Clima rapido» del telefono: il termosifone in antigelo
+  risultava acceso, e toccarlo lo rimetteva in antigelo invece di accenderlo.
 
 ## 2.0.26
 

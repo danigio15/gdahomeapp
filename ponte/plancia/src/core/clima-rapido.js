@@ -15,6 +15,7 @@
  * modulo e' puro: non tocca il documento e non chiama servizi, riceve gli
  * stati e restituisce quello che il tasto deve essere e le chiamate da fare.
  */
+import { climateIsOff } from "./climate-power.js";
 import { canonicalClimateType } from "./device-model.js";
 import { eUnUmidificatore } from "./deumidificatori.js";
 import { obiettiviDelClima, obiettiviScritti } from "./i-due-obiettivi-del-clima.js";
@@ -138,7 +139,12 @@ export function finestraDelClima(attributi) {
  */
 export function tastoDelClimaRapido(stato, { modo = "freddo", accesoDaiWatt = null } = {}) {
   const grezzo = pulito(stato?.state).toLowerCase();
-  const perLEntita = Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo);
+  /* Un termostato senza lo spento (un Netatmo, certe valvole) la plancia lo
+   * spegne in antigelo, e la sua modalita' resta «heat»: e' spento lo stesso
+   * (`climateIsOff`). Il tasto lo diceva acceso, e il tocco lo rimetteva in
+   * antigelo invece di accenderlo. */
+  const perLEntita =
+    Boolean(grezzo) && !["off", "unavailable", "unknown"].includes(grezzo) && !climateIsOff(stato);
   const finestra = finestraDelClima(stato?.attributes);
   const acceso =
     finestra.aperta && finestra.voluto

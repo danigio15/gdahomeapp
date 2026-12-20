@@ -53,6 +53,7 @@ import {
   vociTermicheVive,
 } from "../core/voci-termiche.js";
 import { accesoPerIlConsumo } from "../core/consumo-del-clima.js";
+import { climateIsOff, climatePowerCall } from "../core/climate-power.js";
 import { iconGlyphMarkup } from "./icon-engine-section.js";
 import { passoDelClima } from "../core/scala-clima.js";
 import {
@@ -611,9 +612,11 @@ const stato = (id) => {
 const attributi = (id) => stato(id)?.attributes || {};
 const dominio = (id) => String(id || "").split(".")[0];
 const accesoVero = (id) =>
-  ["on", "open", "opening", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"].includes(
-    String(stato(id)?.state),
-  );
+  dominio(id) === "climate"
+    ? climaAccesoAlMuro(id)
+    : ["on", "open", "opening", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"].includes(
+        String(stato(id)?.state),
+      );
 /* Acceso o spento come lo si vede: il tocco sul tablet cambia la card subito,
  * prima che Home Assistant risponda; la risposta vera prende il suo posto
  * appena arriva (`confermaLeAttese`). */
@@ -1852,6 +1855,37 @@ function statoDelClima(id) {
   return finestra.aperta && finestra.voluto ? finestra.voluto : grezzo;
 }
 
+/* Un'unita' del clima accesa o spenta, letta come la legge la plancia.
+ *
+ * «Ho attivato i termosifoni, poi li ho disattivati dallo smartphone, e sul
+ * pannello risultavano ancora attivi.» Il muro guardava solo la modalita':
+ * tutto quello che non era «off» era acceso. La plancia ne sa due di piu':
+ * un termostato senza lo spento (un Netatmo, certe valvole) lo si spegne in
+ * antigelo, e la sua modalita' resta «heat» (`climateIsOff`); un'unita' con
+ * la presa e la soglia la dicono i watt (#490). Il telefono la vedeva spenta,
+ * il muro accesa. Con la finestra aperta conta quello che si e' chiesto, come
+ * prima. */
+function climaAccesoAlMuro(id) {
+  const s = statoDelClima(id);
+  if (finestraDi(id).aperta) return Boolean(s && s !== "off" && s !== "unavailable");
+  const unita = (state.fonte?.clima || []).find((d) => clean(d?.entity) === id);
+  if (clean(unita?.consumo)) segna(clean(unita.consumo));
+  const daiWatt = unita ? accesoPerIlConsumo(unita, allStates() || {}) : null;
+  if (typeof daiWatt === "boolean") return daiWatt;
+  if (!s || s === "off" || s === "unavailable" || s === "unknown") return false;
+  return !climateIsOff(stato(id));
+}
+
+/* Il comando che spegne: l'antigelo per chi lo spento non ce l'ha, come fa
+ * la plancia; per tutti gli altri lo spegni di sempre. */
+function comeSiSpegneIlClima(id) {
+  const st = stato(id);
+  const modi = attributi(id).hvac_modes;
+  if (!Array.isArray(modi) || !modi.length || modi.includes("off"))
+    return { service: "turn_off", data: {} };
+  return climatePowerCall(st, false);
+}
+
 function attributiDelClima(id) {
   const a = attributi(id);
   if (!finestraDi(id).aperta) return a;
@@ -1993,8 +2027,7 @@ function cardTermostato(c, i) {
   const a = attributi(id);
   const s = statoDelClima(id);
   const atteso = state.inAttesa[id]?.acceso;
-  const on =
-    typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
+  const on = typeof atteso === "boolean" ? atteso : climaAccesoAlMuro(id);
   const modo = finestraDi(id).aperta
     ? t("Finestra aperta", "Window open")
     : on
@@ -2140,8 +2173,7 @@ function cardClima(c, i, zonaDellaLinguetta = "") {
   const faccia = facciaDelClima(id, zona);
   const s = statoDelClima(id);
   const atteso = state.inAttesa[id]?.acceso;
-  const on =
-    typeof atteso === "boolean" ? atteso : Boolean(s && s !== "off" && s !== "unavailable");
+  const on = typeof atteso === "boolean" ? atteso : climaAccesoAlMuro(id);
   const azione = finestraDi(id).aperta
     ? t("Finestra aperta", "Window open")
     : a.hvac_action
@@ -3148,7 +3180,15 @@ function toccaIlClimaRapido(id, modo) {
         })
       : [];
   attendi(id, "acceso", !ora);
-  for (const chiamata of toccoDelClimaRapido(id, { acceso: ora, passi })) {
+  /* Chi lo spento non ce l'ha si spegne in antigelo: l'«off» lo rifiuta. */
+  const modi = attributi(id).hvac_modes;
+  const senzaSpento =
+    ora && dominio(id) === "climate" && Array.isArray(modi) && modi.length && !modi.includes("off");
+  const via = senzaSpento ? comeSiSpegneIlClima(id) : null;
+  const chiamate = via
+    ? [{ domain: "climate", service: via.service, data: { entity_id: id, ...via.data }, ritardo: 0 }]
+    : toccoDelClimaRapido(id, { acceso: ora, passi });
+  for (const chiamata of chiamate) {
     const manda = () => comanda(chiamata.domain, chiamata.service, chiamata.data);
     if (!chiamata.ritardo) manda();
     else root.setTimeout?.(manda, chiamata.ritardo);
@@ -7755,10 +7795,16 @@ function onClick(event) {
     case "clima-acceso": {
       /* Con la finestra aperta conta quello che si e' chiesto: il tasto rosso
        * spegne, il grigio accende. */
-      const s = statoDelClima(id) || "off";
       const rapido = rapidoDi(id, zonaDiQui(id));
-      if (s !== "off") alterna(id, "climate", "turn_off");
-      else if (rapido) {
+      if (climaAccesoAlMuro(id)) {
+        const via = comeSiSpegneIlClima(id);
+        alterna(id, "climate", via.service, { entity_id: id, ...via.data });
+      } else if (String(stato(id)?.state || "off") !== "off" && climateIsOff(stato(id))) {
+        /* Spento in antigelo: si riaccende tornando al programma, come dal
+         * telefono (`climatePowerCall`). */
+        const via = climatePowerCall(stato(id), true);
+        alterna(id, "climate", via.service, { entity_id: id, ...via.data });
+      } else if (rapido) {
         /* I passi del comando rapido, distanziati come nella plancia: la
          * temperatura mandata a un condizionatore ancora spento cade nel
          * vuoto. */
