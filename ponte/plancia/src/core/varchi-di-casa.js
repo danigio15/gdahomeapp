@@ -359,7 +359,8 @@ export function nomiETipiDeiVarchi(config) {
   for (const riga of righeDichiarate(config, CAMPI_IN_PIU) || []) {
     if (!riga.entity) continue;
     if (clean(riga.name)) nomi[riga.entity] = clean(riga.name);
-    if (TIPI_DEL_VARCO.includes(clean(riga[CAMPO_TIPO]))) tipi[riga.entity] = clean(riga[CAMPO_TIPO]);
+    if (TIPI_DEL_VARCO.includes(clean(riga[CAMPO_TIPO])))
+      tipi[riga.entity] = clean(riga[CAMPO_TIPO]);
   }
   return { nomi, tipi };
 }

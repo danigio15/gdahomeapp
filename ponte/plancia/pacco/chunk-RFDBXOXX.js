@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-VDZYLSEJ.js";
+} from "./chunk-4TSXCSLH.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -9004,7 +9004,8 @@ function nomiETipiDeiVarchi(config) {
   for (const riga2 of righeDichiarate(config, CAMPI_IN_PIU) || []) {
     if (!riga2.entity) continue;
     if (clean12(riga2.name)) nomi[riga2.entity] = clean12(riga2.name);
-    if (TIPI_DEL_VARCO.includes(clean12(riga2[CAMPO_TIPO]))) tipi[riga2.entity] = clean12(riga2[CAMPO_TIPO]);
+    if (TIPI_DEL_VARCO.includes(clean12(riga2[CAMPO_TIPO])))
+      tipi[riga2.entity] = clean12(riga2[CAMPO_TIPO]);
   }
   return { nomi, tipi };
 }
