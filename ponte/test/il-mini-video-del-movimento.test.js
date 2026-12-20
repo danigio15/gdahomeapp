@@ -608,7 +608,10 @@ test("una telecamera di Frigate si riconosce dagli attributi che le da' l'integr
   assert.equal(eDiFrigate(DI_FRIGATE), true);
   assert.equal(eDiFrigate({ state: "idle", attributes: { camera_name: "x" } }), false);
   assert.equal(eDiFrigate({ state: "idle", attributes: { client_id: "frigate" } }), false);
-  assert.equal(eDiFrigate({ state: "idle", attributes: { camera_name: " ", client_id: "f" } }), false);
+  assert.equal(
+    eDiFrigate({ state: "idle", attributes: { camera_name: " ", client_id: "f" } }),
+    false,
+  );
   assert.equal(eDiFrigate({ state: "idle", attributes: {} }), false);
   assert.equal(eDiFrigate(null), false);
   assert.equal(

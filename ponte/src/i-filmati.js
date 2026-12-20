@@ -77,9 +77,9 @@ export function eDiFrigate(stato) {
   const attributi = stato?.attributes;
   return Boolean(
     attributi &&
-      typeof attributi.camera_name === "string" &&
-      attributi.camera_name.trim() &&
-      attributi.client_id !== undefined,
+    typeof attributi.camera_name === "string" &&
+    attributi.camera_name.trim() &&
+    attributi.client_id !== undefined,
   );
 }
 /* Il percorso dell'istantanea di una telecamera per il mini video. */
