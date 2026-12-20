@@ -9037,4 +9037,9 @@ export default Object.freeze({
   "Not in the Security section": "보안 섹션에 없음",
   "The wall fits {n}: the first {n} are shown.": "벽에는 {n}개까지: 처음 {n}개가 표시됩니다.",
   "Reading the areas from the source dashboard…": "원본 대시보드에서 구역을 읽는 중…",
+  "default": "기본값",
+  "Name on the wall": "벽 패널 이름",
+  "Door or window?": "문인가요, 창문인가요?",
+  "Door": "문",
+  "Window": "창문",
 });

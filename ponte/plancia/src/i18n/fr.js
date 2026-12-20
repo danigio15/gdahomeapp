@@ -9150,4 +9150,9 @@ export default Object.freeze({
   "Not in the Security section": "Pas dans la section Sécurité",
   "The wall fits {n}: the first {n} are shown.": "Le mur en affiche {n} : les {n} premières sont montrées.",
   "Reading the areas from the source dashboard…": "Lecture des zones depuis le tableau de bord source…",
+  "default": "par défaut",
+  "Name on the wall": "Nom sur le mur",
+  "Door or window?": "Porte ou fenêtre ?",
+  "Door": "Porte",
+  "Window": "Fenêtre",
 });

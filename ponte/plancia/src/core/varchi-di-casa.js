@@ -347,6 +347,25 @@ export function varchiDiCasa(
 }
 
 /**
+ * Il nome e il tipo che la scheda dei Varchi da' a ogni contatto, senza
+ * guardare gli stati: li legge chi mostra quei contatti altrove — le «Altre
+ * letture» del pannello a muro — perche' «Contact 4B» rinominato qui non
+ * torni «Contact 4B» la'. Solo quello che qualcuno ha scritto: un tipo dedotto
+ * dalla classe lo deduce gia' chi legge.
+ */
+export function nomiETipiDeiVarchi(config) {
+  const nomi = { ...normalizzaVarchi(config).nomi };
+  const tipi = {};
+  for (const riga of righeDichiarate(config, CAMPI_IN_PIU) || []) {
+    if (!riga.entity) continue;
+    if (clean(riga.name)) nomi[riga.entity] = clean(riga.name);
+    if (TIPI_DEL_VARCO.includes(clean(riga[CAMPO_TIPO])))
+      tipi[riga.entity] = clean(riga[CAMPO_TIPO]);
+  }
+  return { nomi, tipi };
+}
+
+/**
  * Il conto: quanti aperti, quanti chiusi, quanti non rispondono.
  *
  * Chi non risponde non conta ne' fra gli aperti ne' fra i chiusi: contarlo

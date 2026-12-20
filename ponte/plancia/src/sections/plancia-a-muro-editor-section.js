@@ -83,6 +83,7 @@ import {
   togliUnaFoto,
 } from "./le-foto-del-riposo.js";
 import { scenaDelCielo } from "../core/il-riposo-vivo.js";
+import { nomiETipiDeiVarchi } from "../core/varchi-di-casa.js";
 import { EVENTO_IMMAGINE, bloccoImmagineMarkup } from "./riquadri-con-immagine-section.js";
 import {
   allStates,
@@ -1021,7 +1022,7 @@ function valoriDellElenco(p, chiave) {
   return voci;
 }
 
-function elencoDiEntita(i, chiave, valori, { domini, massimo, segnaposto }) {
+function elencoDiEntita(i, chiave, valori, { domini, massimo, segnaposto, sotto = null }) {
   const via = `pagine.${i}.ingresso.${chiave}`;
   const campi = Math.min(valori.length + 1, massimo);
   return `<span class="mu-ed-lettori mu-ed-elenco" data-mu-ed-elenco="${esc(chiave)}">${Array.from(
@@ -1032,9 +1033,46 @@ function elencoDiEntita(i, chiave, valori, { domini, massimo, segnaposto }) {
         pieno
           ? `<span class="mu-ed-frecce"><button type="button" data-mu-ed-sposta="${esc(via)}" data-mu-ed-da="${k}" data-mu-ed-verso="-1"${k === 0 ? " disabled" : ""} aria-label="▲">▲</button><button type="button" data-mu-ed-sposta="${esc(via)}" data-mu-ed-da="${k}" data-mu-ed-verso="1"${k === valori.length - 1 ? " disabled" : ""} aria-label="▼">▼</button></span>`
           : ""
-      }</span>`;
+      }</span>${pieno && sotto ? sotto(k, clean(valori[k])) : ""}`;
     },
   ).join("")}</span>`;
+}
+
+/* Sotto ogni lettura il suo nome sul muro e, per un contatto, se e' una
+ * porta o una finestra: «le finestre, che le vede porte, non riesco a
+ * rinominarle … mi mette l'entita' e non il nome». Vuoti, quelli della scheda
+ * Varchi della plancia di origine, poi quelli di Home Assistant. */
+function nomeETipoDellaLettura(i, ing) {
+  const varchi = nomiETipiDeiVarchi(state.fonte?.varchi);
+  return (k, id) => {
+    const via = `pagine.${i}.ingresso.letture.${k}`;
+    const tipoDiSerie =
+      varchi.tipi[id] ||
+      ({ window: "finestra", door: "porta", garage_door: "porta" })[
+        clean(allStates()?.[id]?.attributes?.device_class)
+      ] ||
+      "";
+    const parola = { porta: t("Porta", "Door"), finestra: t("Finestra", "Window") };
+    /* Il segnaposto non e' mai un entity_id: il Config prende per un campo
+     * entita' ogni casella che ne mostra uno, e ci mette la lente. */
+    const diSerie = varchi.nomi[id] || nomeDi(id);
+    const segnaposto = diSerie && diSerie !== id ? diSerie : t("Nome sul muro", "Name on the wall");
+    return `<span class="mu-ed-elenco-in-piu"><input class="ed-input mu-ed-campo mu-ed-nome-lettura" type="text" data-mu-ed-campo="${esc(`${via}.nome`)}" value="${esc(ing.nomiLetture?.[id] || "")}" placeholder="${esc(segnaposto)}" aria-label="${esc(t("Nome sul muro", "Name on the wall"))}" autocomplete="off" spellcheck="false">${
+      id.startsWith("binary_sensor.")
+        ? tendina(
+            `${via}.tipo`,
+            ing.tipiLetture?.[id] || "",
+            [
+              ["porta", parola.porta],
+              ["finestra", parola.finestra],
+            ],
+            tipoDiSerie
+              ? `${parola[tipoDiSerie]} · ${t("di serie", "default")}`
+              : t("Porta o finestra?", "Door or window?"),
+          )
+        : ""
+    }</span>`;
+  };
 }
 
 /* Cambiare un elenco dell'Ingresso: si parte da quello che si vede, si
@@ -1434,6 +1472,7 @@ function paginaMarkup(p, i, tutte) {
           "binary_sensor,sensor,lock,cover,number,input_number,input_boolean,switch,input_select,select",
         massimo: LETTURE_DELL_INGRESSO_AL_MASSIMO,
         segnaposto: t("Aggiungi una lettura", "Add a reading"),
+        sotto: nomeETipoDellaLettura(i, ing),
       }),
     )}
     ${riga(
@@ -2281,6 +2320,24 @@ function metti(via, valore) {
     const i = Number(pezzi[1]);
     const p = m.pagine[i];
     if (!p) return;
+    /* Il nome e il tipo di una lettura si scrivono per entita': spostarla con
+     * ▲ ▼ se li porta dietro. */
+    if (
+      pezzi[2] === "ingresso" &&
+      pezzi[3] === "letture" &&
+      pezzi.length === 6 &&
+      ["nome", "tipo"].includes(pezzi[5])
+    ) {
+      const id = clean(p.ingresso?.letture?.[Number(pezzi[4])]);
+      if (!id) return;
+      const chiave = pezzi[5] === "nome" ? "nomiLetture" : "tipiLetture";
+      const scritte = { ...(p.ingresso[chiave] || {}) };
+      if (clean(valore)) scritte[id] = clean(valore);
+      else delete scritte[id];
+      p.ingresso[chiave] = scritte;
+      state.bozza = muroPulito(m);
+      return;
+    }
     if (pezzi[2] === "ingresso" && ELENCHI_DELL_INGRESSO.includes(pezzi[3]) && pezzi.length === 5) {
       const k = Number(pezzi[4]);
       cambiaElenco(via, (voci) => {
@@ -2949,6 +3006,8 @@ html[data-theme="dark"] #ed-body .mu-ed-sporca{color:#fde68a;background:#78350f5
 #ed-body .mu-ed-elenco-voce{display:flex;align-items:center;gap:6px;min-width:0}
 #ed-body .mu-ed-elenco-voce>.mu-ed-cerca{flex:1;min-width:0}
 #ed-body .mu-ed-elenco-voce>.mu-ed-frecce{margin-left:0}
+#ed-body .mu-ed-elenco-in-piu{display:grid;grid-template-columns:minmax(min(160px,100%),1fr) auto;gap:6px;margin:-2px 0 4px;padding-left:12px;border-left:2px solid var(--divider-color,#dbe4ee)}
+#ed-body .mu-ed-elenco-in-piu>.mu-ed-nome-lettura{min-width:0;width:100%;box-sizing:border-box}
 #ed-body .mu-ed-anteprima{margin-top:8px;width:100%;max-width:720px;overflow:hidden;border-radius:14px;border:1px solid var(--divider-color,#dbe4ee)}
 #ed-body .mu-ed-dietro{filter:blur(2px);opacity:.4;pointer-events:none;max-height:520px;overflow:hidden}
 #ed-body .mu-ed-luce{margin-top:8px;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,#f59e0b 40%,var(--divider-color,#dbe4ee));background:color-mix(in srgb,#f59e0b 5%,transparent)}

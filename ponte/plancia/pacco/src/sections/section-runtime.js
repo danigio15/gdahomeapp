@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-OVFGVDTL.js";
+} from "../../chunk-MYYGX5ON.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-WPDRS7HY.js";
+} from "../../chunk-ZT22FONC.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-D65FCZ3I.js";
+} from "../../chunk-NRWCH4TI.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -685,6 +685,7 @@ import {
   nomeDelSolare,
   nomeDellaFamigliaCon,
   nomeDellaFascia,
+  nomiETipiDeiVarchi,
   nonNegative,
   normalizzaCaldaie,
   normalizzaLeFasce,
@@ -729,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-O2QKYUHN.js";
+} from "../../chunk-UYUVGZBL.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -817,10 +818,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-5NCDWQ4E.js";
+} from "../../chunk-Q2U4S6GD.js";
 import {
   pivotKey
-} from "../../chunk-HU3YJ2Y4.js";
+} from "../../chunk-DJMEJF4D.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -100968,16 +100969,35 @@ function valoriDellElenco(p, chiave2) {
   if (chiave2 === "aree" && !voci3.length && clean(ing.centrale)) return [clean(ing.centrale)];
   return voci3;
 }
-function elencoDiEntita2(i, chiave2, valori, { domini: domini2, massimo, segnaposto }) {
+function elencoDiEntita2(i, chiave2, valori, { domini: domini2, massimo, segnaposto, sotto = null }) {
   const via = `pagine.${i}.ingresso.${chiave2}`;
   const campi = Math.min(valori.length + 1, massimo);
   return `<span class="mu-ed-lettori mu-ed-elenco" data-mu-ed-elenco="${esc(chiave2)}">${Array.from(
     { length: campi },
     (_, k) => {
       const pieno = Boolean(valori[k]);
-      return `<span class="mu-ed-elenco-voce">${cerca(`${via}.${k}`, valori[k] || "", { domini: domini2, segnaposto: pieno ? "" : segnaposto })}${pieno ? `<span class="mu-ed-frecce"><button type="button" data-mu-ed-sposta="${esc(via)}" data-mu-ed-da="${k}" data-mu-ed-verso="-1"${k === 0 ? " disabled" : ""} aria-label="▲">▲</button><button type="button" data-mu-ed-sposta="${esc(via)}" data-mu-ed-da="${k}" data-mu-ed-verso="1"${k === valori.length - 1 ? " disabled" : ""} aria-label="▼">▼</button></span>` : ""}</span>`;
+      return `<span class="mu-ed-elenco-voce">${cerca(`${via}.${k}`, valori[k] || "", { domini: domini2, segnaposto: pieno ? "" : segnaposto })}${pieno ? `<span class="mu-ed-frecce"><button type="button" data-mu-ed-sposta="${esc(via)}" data-mu-ed-da="${k}" data-mu-ed-verso="-1"${k === 0 ? " disabled" : ""} aria-label="▲">▲</button><button type="button" data-mu-ed-sposta="${esc(via)}" data-mu-ed-da="${k}" data-mu-ed-verso="1"${k === valori.length - 1 ? " disabled" : ""} aria-label="▼">▼</button></span>` : ""}</span>${pieno && sotto ? sotto(k, clean(valori[k])) : ""}`;
     }
   ).join("")}</span>`;
+}
+function nomeETipoDellaLettura(i, ing) {
+  const varchi = nomiETipiDeiVarchi(state123.fonte?.varchi);
+  return (k, id) => {
+    const via = `pagine.${i}.ingresso.letture.${k}`;
+    const tipoDiSerie = varchi.tipi[id] || { window: "finestra", door: "porta", garage_door: "porta" }[clean(allStates()?.[id]?.attributes?.device_class)] || "";
+    const parola2 = { porta: t("Porta", "Door"), finestra: t("Finestra", "Window") };
+    const diSerie = varchi.nomi[id] || nomeDi8(id);
+    const segnaposto = diSerie && diSerie !== id ? diSerie : t("Nome sul muro", "Name on the wall");
+    return `<span class="mu-ed-elenco-in-piu"><input class="ed-input mu-ed-campo mu-ed-nome-lettura" type="text" data-mu-ed-campo="${esc(`${via}.nome`)}" value="${esc(ing.nomiLetture?.[id] || "")}" placeholder="${esc(segnaposto)}" aria-label="${esc(t("Nome sul muro", "Name on the wall"))}" autocomplete="off" spellcheck="false">${id.startsWith("binary_sensor.") ? tendina3(
+      `${via}.tipo`,
+      ing.tipiLetture?.[id] || "",
+      [
+        ["porta", parola2.porta],
+        ["finestra", parola2.finestra]
+      ],
+      tipoDiSerie ? `${parola2[tipoDiSerie]} · ${t("di serie", "default")}` : t("Porta o finestra?", "Door or window?")
+    ) : ""}</span>`;
+  };
 }
 function cambiaElenco(via, cambia3) {
   const [, n, , chiave2] = via.split(".");
@@ -101284,7 +101304,8 @@ function paginaMarkup(p, i, tutte) {
       elencoDiEntita2(i, "letture", ing.letture, {
         domini: "binary_sensor,sensor,lock,cover,number,input_number,input_boolean,switch,input_select,select",
         massimo: LETTURE_DELL_INGRESSO_AL_MASSIMO,
-        segnaposto: t("Aggiungi una lettura", "Add a reading")
+        segnaposto: t("Aggiungi una lettura", "Add a reading"),
+        sotto: nomeETipoDellaLettura(i, ing)
       })
     )}
     ${riga2(
@@ -101922,6 +101943,17 @@ function metti5(via, valore3) {
     const i = Number(pezzi2[1]);
     const p = m.pagine[i];
     if (!p) return;
+    if (pezzi2[2] === "ingresso" && pezzi2[3] === "letture" && pezzi2.length === 6 && ["nome", "tipo"].includes(pezzi2[5])) {
+      const id = clean(p.ingresso?.letture?.[Number(pezzi2[4])]);
+      if (!id) return;
+      const chiave2 = pezzi2[5] === "nome" ? "nomiLetture" : "tipiLetture";
+      const scritte = { ...p.ingresso[chiave2] || {} };
+      if (clean(valore3)) scritte[id] = clean(valore3);
+      else delete scritte[id];
+      p.ingresso[chiave2] = scritte;
+      state123.bozza = muroPulito(m);
+      return;
+    }
     if (pezzi2[2] === "ingresso" && ELENCHI_DELL_INGRESSO.includes(pezzi2[3]) && pezzi2.length === 5) {
       const k = Number(pezzi2[4]);
       cambiaElenco(via, (voci3) => {
@@ -102480,6 +102512,8 @@ html[data-theme="dark"] #ed-body .mu-ed-sporca{color:#fde68a;background:#78350f5
 #ed-body .mu-ed-elenco-voce{display:flex;align-items:center;gap:6px;min-width:0}
 #ed-body .mu-ed-elenco-voce>.mu-ed-cerca{flex:1;min-width:0}
 #ed-body .mu-ed-elenco-voce>.mu-ed-frecce{margin-left:0}
+#ed-body .mu-ed-elenco-in-piu{display:grid;grid-template-columns:minmax(min(160px,100%),1fr) auto;gap:6px;margin:-2px 0 4px;padding-left:12px;border-left:2px solid var(--divider-color,#dbe4ee)}
+#ed-body .mu-ed-elenco-in-piu>.mu-ed-nome-lettura{min-width:0;width:100%;box-sizing:border-box}
 #ed-body .mu-ed-anteprima{margin-top:8px;width:100%;max-width:720px;overflow:hidden;border-radius:14px;border:1px solid var(--divider-color,#dbe4ee)}
 #ed-body .mu-ed-dietro{filter:blur(2px);opacity:.4;pointer-events:none;max-height:520px;overflow:hidden}
 #ed-body .mu-ed-luce{margin-top:8px;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,#f59e0b 40%,var(--divider-color,#dbe4ee));background:color-mix(in srgb,#f59e0b 5%,transparent)}

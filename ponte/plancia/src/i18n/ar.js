@@ -9017,4 +9017,9 @@ export default Object.freeze({
   "Not in the Security section": "ليست في قسم الأمان",
   "The wall fits {n}: the first {n} are shown.": "يتسع الحائط لـ {n}: تظهر أول {n}.",
   "Reading the areas from the source dashboard…": "أقرأ المناطق من اللوحة المصدر…",
+  "default": "افتراضي",
+  "Name on the wall": "الاسم على الجدار",
+  "Door or window?": "باب أم نافذة؟",
+  "Door": "باب",
+  "Window": "نافذة",
 });

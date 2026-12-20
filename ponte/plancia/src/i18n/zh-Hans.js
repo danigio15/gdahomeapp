@@ -8935,4 +8935,9 @@ export default Object.freeze({
   "Not in the Security section": "不在安全部分中",
   "The wall fits {n}: the first {n} are shown.": "墙上最多显示 {n} 个：显示前 {n} 个。",
   "Reading the areas from the source dashboard…": "正在从源仪表板读取区域…",
+  "default": "默认",
+  "Name on the wall": "墙面上的名称",
+  "Door or window?": "门还是窗？",
+  "Door": "门",
+  "Window": "窗",
 });

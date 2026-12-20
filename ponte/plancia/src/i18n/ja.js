@@ -9068,4 +9068,9 @@ export default Object.freeze({
   "Not in the Security section": "セキュリティにありません",
   "The wall fits {n}: the first {n} are shown.": "壁には{n}件まで：最初の{n}件を表示します。",
   "Reading the areas from the source dashboard…": "元のダッシュボードからエリアを読み込んでいます…",
+  "default": "既定",
+  "Name on the wall": "壁パネルでの名前",
+  "Door or window?": "ドアか窓か？",
+  "Door": "ドア",
+  "Window": "窓",
 });

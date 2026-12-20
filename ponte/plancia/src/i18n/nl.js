@@ -9105,4 +9105,9 @@ export default Object.freeze({
   "Not in the Security section": "Niet in de sectie Beveiliging",
   "The wall fits {n}: the first {n} are shown.": "Op de muur passen er {n}: de eerste {n} worden getoond.",
   "Reading the areas from the source dashboard…": "De gebieden uit het brondashboard worden gelezen…",
+  "default": "standaard",
+  "Name on the wall": "Naam op de wand",
+  "Door or window?": "Deur of raam?",
+  "Door": "Deur",
+  "Window": "Raam",
 });

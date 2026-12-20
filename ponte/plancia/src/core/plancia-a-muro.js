@@ -476,6 +476,11 @@ const INGRESSO_VUOTO = Object.freeze({
    * le altre ci sono, anche quelle aggiunte dopo in Sicurezza. */
   areeNascoste: [],
   letture: [],
+  /* Il nome e il tipo che chi configura da' a una lettura: «le finestre, che
+   * le vede porte, non riesco a rinominarle». Vuoti, quelli della scheda
+   * Varchi della plancia di origine, poi quelli di Home Assistant. */
+  nomiLetture: {},
+  tipiLetture: {},
   comandi: [],
 });
 
@@ -541,6 +546,29 @@ export function eComandoDellIngresso(voce) {
 const unici = (voci) => [...new Set(voci.filter(Boolean))];
 const voci = (valore) => (Array.isArray(valore) ? valore : []);
 
+/* Le letture, e per ognuna il nome e il tipo scritti nel Config del muro: si
+ * tengono solo quelli delle letture che ci sono ancora. Il tipo vale solo per
+ * un contatto (`binary_sensor`), l'unico che sia una porta o una finestra. */
+const TIPI_DELLA_LETTURA = Object.freeze(["porta", "finestra"]);
+
+function lettureScritte(dentro) {
+  const letture = unici(voci(dentro.letture).map(entita).filter(eLetturaDellIngresso)).slice(
+    0,
+    LETTURE_DELL_INGRESSO_AL_MASSIMO,
+  );
+  const mappa = (valore) =>
+    valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
+  const nomi = {};
+  const tipi = {};
+  for (const id of letture) {
+    const nome = testo(mappa(dentro.nomiLetture)[id], 40);
+    if (nome) nomi[id] = nome;
+    const tipo = testo(mappa(dentro.tipiLetture)[id], 10);
+    if (dominioDi(id) === "binary_sensor" && TIPI_DELLA_LETTURA.includes(tipo)) tipi[id] = tipo;
+  }
+  return { letture, nomiLetture: nomi, tipiLetture: tipi };
+}
+
 function ingressoPulito(input = {}) {
   const dentro = input && typeof input === "object" ? input : {};
   return {
@@ -574,10 +602,7 @@ function ingressoPulito(input = {}) {
         .map(entita)
         .filter((id) => id.startsWith("alarm_control_panel.")),
     ).slice(0, AREE_NASCOSTE_AL_MASSIMO),
-    letture: unici(voci(dentro.letture).map(entita).filter(eLetturaDellIngresso)).slice(
-      0,
-      LETTURE_DELL_INGRESSO_AL_MASSIMO,
-    ),
+    ...lettureScritte(dentro),
     comandi: unici(
       voci(dentro.comandi)
         .map((voce) => {
@@ -647,22 +672,29 @@ const CLASSI_DELLE_APERTURE = Object.freeze({
  * finestre messi insieme in un conto — quando sono almeno due — e le altre
  * una per una.
  *
+ * `tipi` e' porta o finestra per entita', come l'ha scritto chi configura.
+ *
  * `gruppo` e' `null` o `{ tipo, tutte, aperte }`: `tipo` dice come chiamarlo
  * («finestre» se sono tutte finestre, «porte» se sono tutte porte,
  * «aperture» se sono di piu' tipi), `aperte` sono quelle aperte adesso.
  */
-export function lettureDellIngresso(letture = [], stati = {}) {
+export function lettureDellIngresso(letture = [], stati = {}, tipi = {}) {
   const ids = elenco(letture).map(entita).filter(Boolean);
+  /* Porta o finestra scritto da chi configura vale piu' della classe: un
+   * modulo economico, o una centrale, dichiara `door` anche le finestre. */
+  const scritto = (id) => ({ porta: "porte", finestra: "finestre" })[tipi?.[id]] || "";
   const classe = (id) =>
     dominioDi(id) === "binary_sensor"
-      ? CLASSI_DELLE_APERTURE[String(stati?.[id]?.attributes?.device_class || "")] || ""
+      ? scritto(id) ||
+        CLASSI_DELLE_APERTURE[String(stati?.[id]?.attributes?.device_class || "")] ||
+        ""
       : "";
   const aperture = ids.filter((id) => classe(id));
   if (aperture.length < 2) return { gruppo: null, singole: ids };
-  const tipi = unici(aperture.map(classe));
+  const generi = unici(aperture.map(classe));
   return {
     gruppo: {
-      tipo: tipi.length === 1 ? tipi[0] : "aperture",
+      tipo: generi.length === 1 ? generi[0] : "aperture",
       tutte: aperture,
       aperte: aperture.filter((id) => String(stati?.[id]?.state) === "on"),
     },
