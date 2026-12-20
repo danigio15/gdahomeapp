@@ -9091,4 +9091,9 @@ export default Object.freeze({
   "Not in the Security section": "Нет в разделе «Безопасность»",
   "The wall fits {n}: the first {n} are shown.": "На стене помещается {n}: показаны первые {n}.",
   "Reading the areas from the source dashboard…": "Читаю зоны из исходной панели…",
+  "default": "по умолчанию",
+  "Name on the wall": "Название на стене",
+  "Door or window?": "Дверь или окно?",
+  "Door": "Дверь",
+  "Window": "Окно",
 });

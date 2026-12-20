@@ -14,6 +14,16 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.26
+
+- **Pannello a muro: le «Altre letture» col loro nome, e le finestre contate
+  come finestre.** Un contatto senza nome in Home Assistant compariva
+  sull'Ingresso col suo codice, `binary_sensor.…`, e non c'era modo di
+  rinominarlo. E una finestra che l'integrazione chiama «porta» finiva in
+  «Porte aperte». Adesso nel Config del muro, sotto ogni lettura, ci sono il
+  nome da mostrare e «Porta / Finestra». Lasciati vuoti, valgono il nome e il
+  tipo scritti nella scheda Varchi della plancia.
+
 ## 2.0.25
 
 - **Pannello a muro: le aree della plancia di origine anche quando è grande.**

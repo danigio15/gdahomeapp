@@ -32,6 +32,7 @@ import {
   laPotenzaInParole,
   nomeDellaFamigliaCon,
   nomeProgressivo,
+  nomiETipiDeiVarchi,
   nonNegative,
   normalizzaCaldaie,
   normalizzaLeFasce,
@@ -53,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-O2QKYUHN.js";
+} from "./chunk-RIWR5XLX.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -93,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-5NCDWQ4E.js";
+} from "./chunk-VDZYLSEJ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -931,7 +932,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-HLRMHGXB.js").then(
+  indiceInArrivo = import("./source-index-XWPT4AP6.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -28724,6 +28725,11 @@ var INGRESSO_VUOTO = Object.freeze({
    * le altre ci sono, anche quelle aggiunte dopo in Sicurezza. */
   areeNascoste: [],
   letture: [],
+  /* Il nome e il tipo che chi configura da' a una lettura: «le finestre, che
+   * le vede porte, non riesco a rinominarle». Vuoti, quelli della scheda
+   * Varchi della plancia di origine, poi quelli di Home Assistant. */
+  nomiLetture: {},
+  tipiLetture: {},
   comandi: []
 });
 var AREE_AL_MASSIMO = 6;
@@ -28763,6 +28769,23 @@ function eComandoDellIngresso(voce3) {
 }
 var unici = (voci2) => [...new Set(voci2.filter(Boolean))];
 var voci = (valore) => Array.isArray(valore) ? valore : [];
+var TIPI_DELLA_LETTURA = Object.freeze(["porta", "finestra"]);
+function lettureScritte(dentro2) {
+  const letture2 = unici(voci(dentro2.letture).map(entita2).filter(eLetturaDellIngresso)).slice(
+    0,
+    LETTURE_DELL_INGRESSO_AL_MASSIMO
+  );
+  const mappa = (valore) => valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
+  const nomi2 = {};
+  const tipi = {};
+  for (const id of letture2) {
+    const nome = testo2(mappa(dentro2.nomiLetture)[id], 40);
+    if (nome) nomi2[id] = nome;
+    const tipo = testo2(mappa(dentro2.tipiLetture)[id], 10);
+    if (dominioDi4(id) === "binary_sensor" && TIPI_DELLA_LETTURA.includes(tipo)) tipi[id] = tipo;
+  }
+  return { letture: letture2, nomiLetture: nomi2, tipiLetture: tipi };
+}
 function ingressoPulito(input = {}) {
   const dentro2 = input && typeof input === "object" ? input : {};
   return {
@@ -28792,10 +28815,7 @@ function ingressoPulito(input = {}) {
     areeNascoste: unici(
       voci(dentro2.areeNascoste).map(entita2).filter((id) => id.startsWith("alarm_control_panel."))
     ).slice(0, AREE_NASCOSTE_AL_MASSIMO),
-    letture: unici(voci(dentro2.letture).map(entita2).filter(eLetturaDellIngresso)).slice(
-      0,
-      LETTURE_DELL_INGRESSO_AL_MASSIMO
-    ),
+    ...lettureScritte(dentro2),
     comandi: unici(
       voci(dentro2.comandi).map((voce3) => {
         const { entity, comando } = partiDelComando(testo2(voce3, 160));
@@ -28824,15 +28844,16 @@ var CLASSI_DELLE_APERTURE = Object.freeze({
   garage_door: "porte",
   opening: "aperture"
 });
-function lettureDellIngresso(letture2 = [], stati = {}) {
+function lettureDellIngresso(letture2 = [], stati = {}, tipi = {}) {
   const ids = elenco2(letture2).map(entita2).filter(Boolean);
-  const classe2 = (id) => dominioDi4(id) === "binary_sensor" ? CLASSI_DELLE_APERTURE[String(stati?.[id]?.attributes?.device_class || "")] || "" : "";
+  const scritto = (id) => ({ porta: "porte", finestra: "finestre" })[tipi?.[id]] || "";
+  const classe2 = (id) => dominioDi4(id) === "binary_sensor" ? scritto(id) || CLASSI_DELLE_APERTURE[String(stati?.[id]?.attributes?.device_class || "")] || "" : "";
   const aperture = ids.filter((id) => classe2(id));
   if (aperture.length < 2) return { gruppo: null, singole: ids };
-  const tipi = unici(aperture.map(classe2));
+  const generi = unici(aperture.map(classe2));
   return {
     gruppo: {
-      tipo: tipi.length === 1 ? tipi[0] : "aperture",
+      tipo: generi.length === 1 ? generi[0] : "aperture",
       tutte: aperture,
       aperte: aperture.filter((id) => String(stati?.[id]?.state) === "on")
     },
@@ -40143,14 +40164,22 @@ var parolaDelGruppoChiuso = (tipo) => ({
   porte: t("Porte chiuse", "Doors closed")
 })[tipo] || t("Tutto chiuso", "All closed");
 var CLASSI_CHE_SI_APRONO = /* @__PURE__ */ new Set(["window", "door", "garage_door", "opening"]);
-function parolaDellaLettura(id) {
+function scritteDelleLetture(ing) {
+  const varchi = nomiETipiDeiVarchi(state27.fonte?.varchi);
+  return {
+    nomi: { ...varchi.nomi, ...ing?.nomiLetture || {} },
+    tipi: { ...varchi.tipi, ...ing?.tipiLetture || {} }
+  };
+}
+var lettureDi = (ing, scritte = scritteDelleLetture(ing)) => lettureDellIngresso(ing?.letture || [], allStates() || {}, scritte.tipi);
+function parolaDellaLettura(id, tipi = {}) {
   const s = stato3(id);
   if (!s) return t("Non trovata", "Not found");
   const v = String(s.state);
   if (dominio2(id) === "binary_sensor" && (v === "on" || v === "off")) {
     const classe2 = String(s.attributes?.device_class || "");
     const on = v === "on";
-    if (CLASSI_CHE_SI_APRONO.has(classe2)) return on ? t("Aperta", "Open") : t("Chiusa", "Closed");
+    if (CLASSI_CHE_SI_APRONO.has(classe2) || tipi[id]) return on ? t("Aperta", "Open") : t("Chiusa", "Closed");
     if (["motion", "occupancy", "presence"].includes(classe2))
       return on ? t("Movimento", "Motion") : t("Nessuno", "Clear");
     if (classe2 === "moisture") return on ? t("Acqua!", "Water!") : t("Asciutto", "Dry");
@@ -40163,18 +40192,19 @@ function parolaDellaLettura(id) {
   }
   return statoInParole(id);
 }
-function letturaDaGuardare(id) {
+function letturaDaGuardare(id, tipi = {}) {
   const s = stato3(id);
   const v = String(s?.state || "");
   if (dominio2(id) === "binary_sensor") {
     const classe2 = String(s?.attributes?.device_class || "");
-    return v === "on" && (CLASSI_CHE_SI_APRONO.has(classe2) || ["moisture", "smoke", "gas", "carbon_monoxide", "safety", "problem"].includes(classe2));
+    return v === "on" && (CLASSI_CHE_SI_APRONO.has(classe2) || Boolean(tipi[id]) || ["moisture", "smoke", "gas", "carbon_monoxide", "safety", "problem"].includes(classe2));
   }
   if (dominio2(id) === "lock") return v === "unlocked" || v === "open";
   return false;
 }
 function lettureDellIngressoMarkup(ing) {
-  const { gruppo, singole: tutte } = lettureDellIngresso(ing?.letture || [], allStates() || {});
+  const scritte = scritteDelleLetture(ing);
+  const { gruppo, singole: tutte } = lettureDi(ing, scritte);
   const comandi = new Set((ing?.comandi || []).map((v) => partiDelComando(v).entity));
   const singole = tutte.filter((id) => !comandi.has(id));
   if (!gruppo && !singole.length) return "";
@@ -40188,7 +40218,7 @@ function lettureDellIngressoMarkup(ing) {
   }
   for (const id of singole)
     pastiglie.push(
-      `<button type="button" class="mu-ing-lettura${letturaDaGuardare(id) ? " guarda" : ""}" data-mu-fa="ing-lettura" data-mu-entita="${esc(id)}">${esc(nomeDi3(id))} <b>${esc(parolaDellaLettura(id))}</b></button>`
+      `<button type="button" class="mu-ing-lettura${letturaDaGuardare(id, scritte.tipi) ? " guarda" : ""}" data-mu-fa="ing-lettura" data-mu-entita="${esc(id)}">${esc(nomeDi3(id, scritte.nomi[id]))} <b>${esc(parolaDellaLettura(id, scritte.tipi))}</b></button>`
     );
   return `<div class="mu-ing-letture">${pastiglie.join("")}</div>`;
 }
@@ -40222,20 +40252,22 @@ function altroDellIngresso(ing, { conLeLetture = false } = {}) {
 function finestraDellaLettura(f) {
   const pagina = state27.muro?.pagine?.[f.pagina ?? state27.pagina];
   const ing = pagina?.ingresso || {};
-  const { gruppo } = lettureDellIngresso(ing.letture || [], allStates() || {});
+  const scritte = scritteDelleLetture(ing);
+  const { gruppo } = lettureDi(ing, scritte);
   const ids = f.gruppo ? gruppo?.tutte || [] : [f.entita];
-  const titolo = f.gruppo ? gruppo?.aperte.length ? `${parolaDelGruppo(gruppo.tipo)}: ${gruppo.aperte.length}` : parolaDelGruppoChiuso(gruppo?.tipo) : nomeDi3(f.entita);
+  const titolo = f.gruppo ? gruppo?.aperte.length ? `${parolaDelGruppo(gruppo.tipo)}: ${gruppo.aperte.length}` : parolaDelGruppoChiuso(gruppo?.tipo) : nomeDi3(f.entita, scritte.nomi[f.entita]);
   const quando2 = (id) => {
     const cambio = Date.parse(stato3(id)?.last_changed || "");
     if (!Number.isFinite(cambio)) return "";
     const ora2 = orologio2(new Date(cambio)).ora;
     return t(`dalle ${ora2}`, `since ${ora2}`);
   };
-  const ordinate2 = [...ids].sort((a, b2) => letturaDaGuardare(b2) - letturaDaGuardare(a));
+  const guarda2 = (id) => letturaDaGuardare(id, scritte.tipi);
+  const ordinate2 = [...ids].sort((a, b2) => guarda2(b2) - guarda2(a));
   const righe = ordinate2.map((id) => {
     const tocca2 = ["lock", "cover"].includes(dominio2(id));
     const verbo = dominio2(id) === "lock" ? String(stato3(id)?.state) === "locked" ? t("Apri", "Unlock") : t("Chiudi", "Lock") : String(stato3(id)?.state) === "closed" ? t("Apri", "Open") : t("Chiudi", "Close");
-    return `<div class="mu-ing-riga${letturaDaGuardare(id) ? " guarda" : ""}" data-mu-lettura="${esc(id)}"><i></i><div class="mu-nome"><div class="mu-n">${esc(nomeDi3(id))}</div>${quando2(id) ? `<div class="mu-sotto">${esc(quando2(id))}</div>` : ""}</div><b>${esc(parolaDellaLettura(id))}</b>${tocca2 ? `<button type="button" class="mu-btn" data-mu-fa="ing-comando" data-mu-voce="${esc(id)}">${esc(verbo)}</button>` : ""}</div>`;
+    return `<div class="mu-ing-riga${guarda2(id) ? " guarda" : ""}" data-mu-lettura="${esc(id)}"><i></i><div class="mu-nome"><div class="mu-n">${esc(nomeDi3(id, scritte.nomi[id]))}</div>${quando2(id) ? `<div class="mu-sotto">${esc(quando2(id))}</div>` : ""}</div><b>${esc(parolaDellaLettura(id, scritte.tipi))}</b>${tocca2 ? `<button type="button" class="mu-btn" data-mu-fa="ing-comando" data-mu-voce="${esc(id)}">${esc(verbo)}</button>` : ""}</div>`;
   }).join("");
   return `<div class="mu-fin-clima">
       <div class="mu-riga1"><span class="mu-chip mu-acc" style="--c:52px">${disegno(f.gruppo ? "finestra" : disegnoDellEntita(f.entita), 30, "fin-lettura")}</span><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(titolo)}</div></div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
@@ -40256,7 +40288,7 @@ function tessereDellIngressoCompatto(pagina) {
   const riassunto = aree.length > 1 ? riassuntoDelleAree(aree) : null;
   const valore = riassunto ? riassunto.valore : String(s?.state || "");
   const spento = valore === "disarmed";
-  const letture2 = lettureDellIngresso(ing.letture, allStates() || {});
+  const letture2 = lettureDi(ing);
   const uscita = azioneDi(spento ? ing.esco : ing.rientro || ing.esco);
   const persone2 = personeInCasa();
   const tessere = [
@@ -40339,7 +40371,7 @@ function paginaIngresso(pagina) {
   if (state27.compatto && !soloLAntifurto(pagina)) return paginaIngressoCompatta(pagina);
   const ing = pagina.ingresso;
   const aree = areeDellaPagina(pagina);
-  const contoProprio = Boolean(lettureDellIngresso(ing.letture, allStates() || {}).gruppo);
+  const contoProprio = Boolean(lettureDi(ing).gruppo);
   const aperte = ing.finestre && !contoProprio ? finestreAperte() : [];
   const avvisoFinestre = aperte.length ? `<div class="mu-sotto mu-avviso-finestre">${disegno("finestra", 22, "fin")}${esc(t("Aperte", "Open"))}: <b>${esc(aperte.slice(0, 3).join(", "))}${aperte.length > 3 ? ` +${aperte.length - 3}` : ""}</b></div>` : "";
   if (aree.length > 1) {

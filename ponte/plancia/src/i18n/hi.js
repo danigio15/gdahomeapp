@@ -9054,4 +9054,9 @@ export default Object.freeze({
   "Not in the Security section": "सुरक्षा अनुभाग में नहीं है",
   "The wall fits {n}: the first {n} are shown.": "दीवार पर {n} आते हैं: पहले {n} दिखाए जाते हैं।",
   "Reading the areas from the source dashboard…": "स्रोत डैशबोर्ड से क्षेत्र पढ़ रहे हैं…",
+  "default": "डिफ़ॉल्ट",
+  "Name on the wall": "दीवार पर नाम",
+  "Door or window?": "दरवाज़ा या खिड़की?",
+  "Door": "दरवाज़ा",
+  "Window": "खिड़की",
 });

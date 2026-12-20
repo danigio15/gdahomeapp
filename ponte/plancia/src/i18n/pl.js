@@ -9092,4 +9092,9 @@ export default Object.freeze({
   "Not in the Security section": "Nie ma jej w sekcji Bezpieczeństwo",
   "The wall fits {n}: the first {n} are shown.": "Na ścianie mieści się {n}: widać pierwsze {n}.",
   "Reading the areas from the source dashboard…": "Odczytuję strefy z panelu źródłowego…",
+  "default": "domyślnie",
+  "Name on the wall": "Nazwa na ścianie",
+  "Door or window?": "Drzwi czy okno?",
+  "Door": "Drzwi",
+  "Window": "Okno",
 });

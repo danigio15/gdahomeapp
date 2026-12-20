@@ -87,7 +87,7 @@ import {
   eScattatoAdesso,
 } from "../core/antifurto-su-misura.js";
 import { ingressiDellaCentrale } from "../core/le-zone-della-centrale.js";
-import { varchiDiCasa } from "../core/varchi-di-casa.js";
+import { nomiETipiDeiVarchi, varchiDiCasa } from "../core/varchi-di-casa.js";
 import {
   FONDO_DELLA_CARTA,
   GRANA_DELLA_CARTA,
@@ -4196,16 +4196,29 @@ const parolaDelGruppoChiuso = (tipo) =>
 
 const CLASSI_CHE_SI_APRONO = new Set(["window", "door", "garage_door", "opening"]);
 
+/* Il nome e il tipo di ogni lettura: quelli scritti nel Config del muro, poi
+ * quelli della scheda Varchi della plancia di origine. «Le finestre, che le
+ * vede porte, non riesco a rinominarle … mi mette l'entita' e non il nome.» */
+function scritteDelleLetture(ing) {
+  const varchi = nomiETipiDeiVarchi(state.fonte?.varchi);
+  return {
+    nomi: { ...varchi.nomi, ...(ing?.nomiLetture || {}) },
+    tipi: { ...varchi.tipi, ...(ing?.tipiLetture || {}) },
+  };
+}
+const lettureDi = (ing, scritte = scritteDelleLetture(ing)) =>
+  lettureDellIngresso(ing?.letture || [], allStates() || {}, scritte.tipi);
+
 /* Il valore di una lettura in parole: una finestra e' aperta o chiusa, non
  * accesa; un movimento c'e' o no. Il resto come lo dice il tablet. */
-function parolaDellaLettura(id) {
+function parolaDellaLettura(id, tipi = {}) {
   const s = stato(id);
   if (!s) return t("Non trovata", "Not found");
   const v = String(s.state);
   if (dominio(id) === "binary_sensor" && (v === "on" || v === "off")) {
     const classe = String(s.attributes?.device_class || "");
     const on = v === "on";
-    if (CLASSI_CHE_SI_APRONO.has(classe)) return on ? t("Aperta", "Open") : t("Chiusa", "Closed");
+    if (CLASSI_CHE_SI_APRONO.has(classe) || tipi[id]) return on ? t("Aperta", "Open") : t("Chiusa", "Closed");
     if (["motion", "occupancy", "presence"].includes(classe))
       return on ? t("Movimento", "Motion") : t("Nessuno", "Clear");
     if (classe === "moisture") return on ? t("Acqua!", "Water!") : t("Asciutto", "Dry");
@@ -4221,7 +4234,7 @@ function parolaDellaLettura(id) {
 
 /* Una lettura da guardare con attenzione: una porta aperta, una serratura
  * aperta, un sensore che dice «attenzione». */
-function letturaDaGuardare(id) {
+function letturaDaGuardare(id, tipi = {}) {
   const s = stato(id);
   const v = String(s?.state || "");
   if (dominio(id) === "binary_sensor") {
@@ -4229,6 +4242,7 @@ function letturaDaGuardare(id) {
     return (
       v === "on" &&
       (CLASSI_CHE_SI_APRONO.has(classe) ||
+        Boolean(tipi[id]) ||
         ["moisture", "smoke", "gas", "carbon_monoxide", "safety", "problem"].includes(classe))
     );
   }
@@ -4238,7 +4252,8 @@ function letturaDaGuardare(id) {
 
 /* Le letture dell'ingresso: il conto delle aperture e le altre una per una. */
 function lettureDellIngressoMarkup(ing) {
-  const { gruppo, singole: tutte } = lettureDellIngresso(ing?.letture || [], allStates() || {});
+  const scritte = scritteDelleLetture(ing);
+  const { gruppo, singole: tutte } = lettureDi(ing, scritte);
   /* Una serratura scelta sia da leggere sia da toccare e' un tasto solo,
    * che dice anche com'e'. */
   const comandi = new Set((ing?.comandi || []).map((v) => partiDelComando(v).entity));
@@ -4258,7 +4273,7 @@ function lettureDellIngressoMarkup(ing) {
   }
   for (const id of singole)
     pastiglie.push(
-      `<button type="button" class="mu-ing-lettura${letturaDaGuardare(id) ? " guarda" : ""}" data-mu-fa="ing-lettura" data-mu-entita="${esc(id)}">${esc(nomeDi(id))} <b>${esc(parolaDellaLettura(id))}</b></button>`,
+      `<button type="button" class="mu-ing-lettura${letturaDaGuardare(id, scritte.tipi) ? " guarda" : ""}" data-mu-fa="ing-lettura" data-mu-entita="${esc(id)}">${esc(nomeDi(id, scritte.nomi[id]))} <b>${esc(parolaDellaLettura(id, scritte.tipi))}</b></button>`,
     );
   return `<div class="mu-ing-letture">${pastiglie.join("")}</div>`;
 }
@@ -4308,13 +4323,14 @@ function altroDellIngresso(ing, { conLeLetture = false } = {}) {
 function finestraDellaLettura(f) {
   const pagina = state.muro?.pagine?.[f.pagina ?? state.pagina];
   const ing = pagina?.ingresso || {};
-  const { gruppo } = lettureDellIngresso(ing.letture || [], allStates() || {});
+  const scritte = scritteDelleLetture(ing);
+  const { gruppo } = lettureDi(ing, scritte);
   const ids = f.gruppo ? gruppo?.tutte || [] : [f.entita];
   const titolo = f.gruppo
     ? gruppo?.aperte.length
       ? `${parolaDelGruppo(gruppo.tipo)}: ${gruppo.aperte.length}`
       : parolaDelGruppoChiuso(gruppo?.tipo)
-    : nomeDi(f.entita);
+    : nomeDi(f.entita, scritte.nomi[f.entita]);
   const quando = (id) => {
     const cambio = Date.parse(stato(id)?.last_changed || "");
     if (!Number.isFinite(cambio)) return "";
@@ -4322,7 +4338,8 @@ function finestraDellaLettura(f) {
     return t(`dalle ${ora}`, `since ${ora}`);
   };
   /* Prima quelle da guardare: in cima quello che e' rimasto aperto. */
-  const ordinate = [...ids].sort((a, b) => letturaDaGuardare(b) - letturaDaGuardare(a));
+  const guarda = (id) => letturaDaGuardare(id, scritte.tipi);
+  const ordinate = [...ids].sort((a, b) => guarda(b) - guarda(a));
   const righe = ordinate
     .map((id) => {
       const tocca = ["lock", "cover"].includes(dominio(id));
@@ -4334,7 +4351,7 @@ function finestraDellaLettura(f) {
           : String(stato(id)?.state) === "closed"
             ? t("Apri", "Open")
             : t("Chiudi", "Close");
-      return `<div class="mu-ing-riga${letturaDaGuardare(id) ? " guarda" : ""}" data-mu-lettura="${esc(id)}"><i></i><div class="mu-nome"><div class="mu-n">${esc(nomeDi(id))}</div>${quando(id) ? `<div class="mu-sotto">${esc(quando(id))}</div>` : ""}</div><b>${esc(parolaDellaLettura(id))}</b>${tocca ? `<button type="button" class="mu-btn" data-mu-fa="ing-comando" data-mu-voce="${esc(id)}">${esc(verbo)}</button>` : ""}</div>`;
+      return `<div class="mu-ing-riga${guarda(id) ? " guarda" : ""}" data-mu-lettura="${esc(id)}"><i></i><div class="mu-nome"><div class="mu-n">${esc(nomeDi(id, scritte.nomi[id]))}</div>${quando(id) ? `<div class="mu-sotto">${esc(quando(id))}</div>` : ""}</div><b>${esc(parolaDellaLettura(id, scritte.tipi))}</b>${tocca ? `<button type="button" class="mu-btn" data-mu-fa="ing-comando" data-mu-voce="${esc(id)}">${esc(verbo)}</button>` : ""}</div>`;
     })
     .join("");
   return `<div class="mu-fin-clima">
@@ -4370,7 +4387,7 @@ function tessereDellIngressoCompatto(pagina) {
   const riassunto = aree.length > 1 ? riassuntoDelleAree(aree) : null;
   const valore = riassunto ? riassunto.valore : String(s?.state || "");
   const spento = valore === "disarmed";
-  const letture = lettureDellIngresso(ing.letture, allStates() || {});
+  const letture = lettureDi(ing);
   const uscita = azioneDi(spento ? ing.esco : ing.rientro || ing.esco);
   const persone = personeInCasa();
   const tessere = [
@@ -4472,7 +4489,7 @@ function paginaIngresso(pagina) {
   const aree = areeDellaPagina(pagina);
   /* Chi ha scelto le sue porte e finestre fra le letture le vede nel loro
    * conto, sotto: l'avviso di sempre lo ripeterebbe. */
-  const contoProprio = Boolean(lettureDellIngresso(ing.letture, allStates() || {}).gruppo);
+  const contoProprio = Boolean(lettureDi(ing).gruppo);
   const aperte = ing.finestre && !contoProprio ? finestreAperte() : [];
   const avvisoFinestre = aperte.length
     ? `<div class="mu-sotto mu-avviso-finestre">${disegno("finestra", 22, "fin")}${esc(t("Aperte", "Open"))}: <b>${esc(aperte.slice(0, 3).join(", "))}${aperte.length > 3 ? ` +${aperte.length - 3}` : ""}</b></div>`

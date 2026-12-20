@@ -9071,4 +9071,9 @@ export default Object.freeze({
   "Not in the Security section": "Güvenlik bölümünde değil",
   "The wall fits {n}: the first {n} are shown.": "Duvara {n} tane sığar: ilk {n} tanesi gösterilir.",
   "Reading the areas from the source dashboard…": "Kaynak panodan alanlar okunuyor…",
+  "default": "varsayılan",
+  "Name on the wall": "Duvardaki ad",
+  "Door or window?": "Kapı mı pencere mi?",
+  "Door": "Kapı",
+  "Window": "Pencere",
 });

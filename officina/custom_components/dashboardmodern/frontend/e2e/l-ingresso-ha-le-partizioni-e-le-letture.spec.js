@@ -303,9 +303,22 @@ test.describe("l'ingresso ha le partizioni e le altre letture", () => {
     const body = page.locator("#ed-body");
     const campo = (via) => body.locator(`[data-mu-ed-campo="${via}"]`);
     const via = "pagine.0.ingresso";
-    /* La centrale di prima e' la prima partizione; sotto, il posto per un'altra. */
-    await expect(campo(`${via}.aree.0`)).toHaveValue("alarm_control_panel.interno");
-    await expect(campo(`${via}.aree.1`)).toHaveValue("");
+    /* Le partizioni sono le aree della Sicurezza a spunta (2.0.24): la
+     * centrale di prima e' l'unica spuntata. */
+    const spunta = (entita) =>
+      body.locator(`[data-mu-ed-spunta="0"][data-mu-ed-entita="${entita}"]`);
+    const spuntate = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          ["perimetrale", "interno", "garage"].map(async (nome) => [
+            nome,
+            await spunta(`alarm_control_panel.${nome}`).getAttribute("aria-checked"),
+          ]),
+        ),
+      );
+    await expect.poll(spuntate).toEqual({ perimetrale: "false", interno: "true", garage: "false" });
+    await spunta("alarm_control_panel.garage").dispatchEvent("click");
+    await expect.poll(spuntate).toEqual({ perimetrale: "false", interno: "true", garage: "true" });
     /* Le caselle entita' stanno dietro la riga «Scegli entità»: si scrive
      * come scrive la ricerca del config, il valore e poi «change». */
     const scrivi = (dove, valore) =>
@@ -313,29 +326,23 @@ test.describe("l'ingresso ha le partizioni e le altre letture", () => {
         casella.value = scritto;
         casella.dispatchEvent(new Event("change", { bubbles: true }));
       }, valore);
-    await scrivi(`${via}.aree.1`, "alarm_control_panel.garage");
-    await body
-      .locator(`[data-mu-ed-sposta="${via}.aree"][data-mu-ed-da="1"][data-mu-ed-verso="-1"]`)
-      .click();
-    await expect(campo(`${via}.aree.0`)).toHaveValue("alarm_control_panel.garage");
     await scrivi(`${via}.letture.0`, "binary_sensor.finestra_cucina");
     await scrivi(`${via}.letture.1`, "binary_sensor.finestra_bagno");
     await scrivi(`${via}.comandi.0`, "remote.cancellino:apri");
-    await body.locator("[data-dm-save-all]").click();
+    await body.locator("[data-dm-save-all]").dispatchEvent("click");
     await expect
       .poll(() =>
         page.evaluate(() => JSON.parse(localStorage.getItem("cd_muro")).pagine[0].ingresso),
       )
       .toMatchObject({
         centrale: "",
-        aree: ["alarm_control_panel.garage", "alarm_control_panel.interno"],
+        aree: [],
+        areeNascoste: ["alarm_control_panel.perimetrale"],
         letture: ["binary_sensor.finestra_cucina", "binary_sensor.finestra_bagno"],
         comandi: ["remote.cancellino:apri"],
       });
-    /* Svuotate le partizioni, la pagina torna a tutte quelle della plancia. */
-    await scrivi(`${via}.aree.1`, "");
-    await scrivi(`${via}.aree.0`, "");
-    await expect(campo(`${via}.aree.0`)).toHaveValue("");
-    await expect(body).toContainText("Perimetrale, Interno, Garage");
+    /* Spuntata anche l'ultima, il muro ha tutte le aree della plancia. */
+    await spunta("alarm_control_panel.perimetrale").dispatchEvent("click");
+    await expect.poll(spuntate).toEqual({ perimetrale: "true", interno: "true", garage: "true" });
   });
 });

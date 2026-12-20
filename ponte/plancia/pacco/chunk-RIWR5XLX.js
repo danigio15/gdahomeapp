@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-5NCDWQ4E.js";
+} from "./chunk-VDZYLSEJ.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -8998,6 +8998,16 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
   const peso = (riga2) => riga2.stato === "aperto" ? 0 : riga2.stato === "" ? 1 : 2;
   return righe.sort((a, b) => peso(a) - peso(b) || a.name.localeCompare(b.name));
 }
+function nomiETipiDeiVarchi(config) {
+  const nomi = { ...normalizzaVarchi(config).nomi };
+  const tipi = {};
+  for (const riga2 of righeDichiarate(config, CAMPI_IN_PIU) || []) {
+    if (!riga2.entity) continue;
+    if (clean12(riga2.name)) nomi[riga2.entity] = clean12(riga2.name);
+    if (TIPI_DEL_VARCO.includes(clean12(riga2[CAMPO_TIPO]))) tipi[riga2.entity] = clean12(riga2[CAMPO_TIPO]);
+  }
+  return { nomi, tipi };
+}
 function contoDeiVarchi(righe = []) {
   const tutte = Array.isArray(righe) ? righe : [];
   const aperti = tutte.filter((riga2) => riga2?.stato === "aperto");
@@ -9234,5 +9244,6 @@ export {
   varchiDaImportare,
   varchiConfigurati,
   varchiDiCasa,
+  nomiETipiDeiVarchi,
   contoDeiVarchi
 };
