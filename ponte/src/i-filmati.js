@@ -59,6 +59,34 @@ export const OGNI_IN_ATTESA = 1000;
 export const TENUTA = PRIMA + 10_000;
 /* La larghezza chiesta: abbastanza per un telefono, leggera per il filo. */
 export const LARGHEZZA = 640;
+/* L'altezza chiesta, solo alle telecamere di Frigate.
+ *
+ * «Dalle 22 alle 6 preciso cosa parte?»: il registro di Frigate, tutta la
+ * notte, era Home Assistant che chiedeva `latest.jpg` di ogni telecamera piu'
+ * volte al secondo, senza misura. L'integrazione di Frigate la larghezza la
+ * ignora e passa solo l'altezza: senza, Frigate codificava ogni istantanea a
+ * grandezza piena (4K), e qui la si rimpiccioliva di nuovo — CPU di Frigate e
+ * di Home Assistant tutta la notte. Con l'altezza Frigate la fa gia' piccola.
+ *
+ * Solo a Frigate: con larghezza e altezza insieme le telecamere fatte con
+ * ffmpeg (ONVIF, ffmpeg) diventano `-s 640x360`, schiacciate se non sono
+ * 16:9. Una telecamera di Frigate si riconosce dai suoi attributi
+ * (`camera_name` e `client_id`, `custom_components/frigate/camera.py`). */
+export const ALTEZZA_DI_FRIGATE = 360;
+export function eDiFrigate(stato) {
+  const attributi = stato?.attributes;
+  return Boolean(
+    attributi &&
+      typeof attributi.camera_name === "string" &&
+      attributi.camera_name.trim() &&
+      attributi.client_id !== undefined,
+  );
+}
+/* Il percorso dell'istantanea di una telecamera per il mini video. */
+export function istantaneaDi(camera, stato = null) {
+  const altezza = eDiFrigate(stato) ? `&height=${ALTEZZA_DI_FRIGATE}` : "";
+  return `camera_proxy/${camera}?width=${LARGHEZZA}${altezza}`;
+}
 /* Un fotogramma piu' pesante di cosi' e' una telecamera che non rimpicciolisce.
  *
  * «Sì ma con una telecamera l'altra no.» La larghezza chiesta a Home Assistant
@@ -124,8 +152,11 @@ export class Filmati {
     aspetta = dorme,
     acaso = () => randomBytes(6).toString("hex"),
     rimpicciolisci = rimpicciolisciDiCasa,
+    /* Lo stato di una telecamera, per sapere se e' di Frigate. */
+    statoDi = () => null,
   } = {}) {
     this.rimpicciolisci = rimpicciolisci;
+    this.statoDi = statoDi;
     this.dove = join(cartella, "filmati");
     this.casa = casa;
     this.registro = registro ?? { info() {}, attenzione() {}, errore() {}, debug() {} };
@@ -193,7 +224,13 @@ export class Filmati {
       try {
         const quando = this.adesso();
         memoria.conti.chieste += 1;
-        let byte = await this.casa?.immagine?.(`camera_proxy/${camera}?width=${LARGHEZZA}`);
+        let stato = null;
+        try {
+          stato = this.statoDi?.(camera) ?? null;
+        } catch (_errore) {
+          stato = null;
+        }
+        let byte = await this.casa?.immagine?.(istantaneaDi(camera, stato));
         if (byte?.length > FOTOGRAMMA_MASSIMO)
           byte = await this.rimpicciolisci?.(byte, {
             massimo: FOTOGRAMMA_MASSIMO,

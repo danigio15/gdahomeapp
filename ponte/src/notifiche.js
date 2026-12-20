@@ -618,7 +618,14 @@ export class Notifiche {
     this.rimpicciolisci = rimpicciolisci;
     this.filmati =
       filmati ??
-      new Filmati({ cartella: cartella || "/data", casa, registro, adesso, rimpicciolisci });
+      new Filmati({
+        cartella: cartella || "/data",
+        casa,
+        registro,
+        adesso,
+        rimpicciolisci,
+        statoDi: (camera) => this.sentinella?.stati?.get?.(camera) ?? null,
+      });
     this.configurazione = configurazione;
     this.licenze = licenze;
     this.dispositivi = dispositivi;

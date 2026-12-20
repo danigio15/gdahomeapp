@@ -28,7 +28,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   telecamera, e la CPU saliva di sei punti fino al mattino. Adesso si tengono
   in memoria solo le telecamere vicine a un sensore di movimento (le altre un
   mini video non lo avrebbero mai), e in attesa basta un'istantanea al
-  secondo; il «dopo» resta a due al secondo.
+  secondo; il «dopo» resta a due al secondo. E alle telecamere di Frigate
+  l'istantanea si chiede già piccola: prima Frigate la codificava ogni volta
+  a grandezza piena (anche 4K), e l'add-on poi la rimpiccioliva, con la CPU
+  di Frigate e di Home Assistant alta tutta la notte.
 - **Antifurto: niente più notifiche doppie inserendo e disinserendo.** La
   centrale Tecnoalarm inserisce i programmi uno alla volta, e fra il primo e
   l'ultimo per qualche secondo risulta «personalizzato»: arrivavano
