@@ -274,6 +274,68 @@ test("Tecnoalarm: inserito «Notte» si dice una volta, dalla centrale, non anch
   assert.equal(dette.at(-1).tipo, "antifurto");
 });
 
+test("Tecnoalarm: il «personalizzato» fra un programma e l'altro non fa una seconda notifica", () => {
+  /* «Continuano ad arrivare doppie notifiche di antifurto»: la centrale
+   * inserisce i programmi di «Notte» uno alla volta, e per un attimo ne ha
+   * inseriti solo alcuni («personalizzato»). Si dice solo dove arriva. */
+  const centrale = (cosa, inseriti = []) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, {
+      friendly_name: "Centrale di prova",
+      programmi_inseriti: inseriti,
+      programmi_notte: ["Perimetrale", "Interno"],
+    });
+  const { sentinella, dette, orologio } = unaSentinella([centrale("disarmed")]);
+  const inserimenti = () =>
+    dette.filter((e) => e.tipo === "inserimenti").map((e) => e.parole.it.titolo);
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Perimetrale"]),
+  );
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_night", ["Perimetrale", "Interno"]),
+  );
+  /* E disinserendo: un programma spento, poi l'altro. */
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Interno"]),
+  );
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("disarmed"));
+  sentinella.battito();
+  assert.deepEqual(inserimenti(), ["🌙 Antifurto · Inserito notte", "🔓 Antifurto · Disinserito"]);
+
+  /* Un attimo di personalizzato e di nuovo disinserito: niente di nuovo. */
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Garage"]),
+  );
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("disarmed"));
+  orologio.ora += 2 * MINUTO;
+  sentinella.battito();
+  assert.equal(inserimenti().length, 2);
+
+  /* Un personalizzato che resta, invece, si dice: al battito dopo 45 secondi. */
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Garage"]),
+  );
+  sentinella.battito();
+  assert.equal(inserimenti().length, 2);
+  orologio.ora += MINUTO;
+  sentinella.battito();
+  sentinella.battito();
+  assert.deepEqual(inserimenti().at(-1), "🛡️ Antifurto · Inserito personalizzato");
+  assert.equal(inserimenti().length, 3);
+});
+
+test("un antifurto qualunque in «personalizzato» si dice subito, come prima", () => {
+  const pannello = (cosa) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, { friendly_name: "Centrale di prova" });
+  const { sentinella, dette } = unaSentinella([pannello("disarmed")]);
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", pannello("armed_custom_bypass"));
+  assert.equal(dette.filter((e) => e.tipo === "inserimenti").length, 1);
+});
+
 test("una porta aperta di notte si dice dopo dieci minuti, una volta", () => {
   const notte = new Date(2026, 9, 14, 23, 0, 0).getTime();
   const { sentinella, dette, orologio } = unaSentinella(

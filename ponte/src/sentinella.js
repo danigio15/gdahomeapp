@@ -136,6 +136,10 @@ const MODI_DELL_ANTIFURTO = Object.freeze({
   disarmed: { it: "Disinserito", en: "Disarmed", emoji: "🔓" },
 });
 
+/* Quanto una centrale deve restare «personalizzato» perche' lo si dica: piu'
+ * dei pochi secondi fra un programma e l'altro. */
+export const IN_BILICO_PER = 45 * 1000;
+
 const APERTURE = new Set(["door", "garage_door", "opening"]);
 const COPERTURE_APERTE = new Set(["garage", "gate", "door"]);
 const MOVIMENTO = new Set(["motion", "occupancy", "presence"]);
@@ -766,6 +770,10 @@ export class Sentinella {
     /* Le ultime porte, finestre e movimenti accesi: «che cosa e' successo
      * prima» nella notifica dell'antifurto scattato. */
     this._recenti = [];
+    /* L'antifurto: l'ultimo stato detto di ogni centrale, e quelle ferme a
+     * meta' strada fra due modi (vedi `_inserimento`). */
+    this._inserimentoDetto = new Map();
+    this._inBilico = new Map();
     /* Com'era ogni UPS al giro prima. */
     this._ups = new Map();
     this._conSole = false;
@@ -983,6 +991,7 @@ export class Sentinella {
       this.registro?.errore?.(`il taccuino dell'energia: ${errore?.message || errore}`);
     }
     try {
+      this._inBilicoAdesso();
       this._durate();
       this._personalizzate();
       this._laPappa();
@@ -1783,6 +1792,59 @@ export class Sentinella {
     return false;
   }
 
+  /* «Continuano ad arrivare doppie notifiche di antifurto.» Una centrale
+   * Tecnoalarm inserisce e disinserisce i programmi uno alla volta: fra il
+   * primo e l'ultimo, per qualche secondo, ne ha inseriti solo alcuni, e per
+   * Home Assistant e' «personalizzato». Inserendo «Notte» arrivavano
+   * «Inserito personalizzato» e poi «Inserito notte»; disinserendo,
+   * «personalizzato» e poi «Disinserito». Il personalizzato di una centrale
+   * coi suoi modi (`programmi_inseriti`) si dice solo se resta, al battito
+   * dopo `IN_BILICO_PER`; e uno stato uguale all'ultimo detto non si ridice
+   * (disinserito, un attimo personalizzato, di nuovo disinserito: una). */
+  _inserimento(id, dopo, era) {
+    if (
+      dopo.state === "armed_custom_bypass" &&
+      Array.isArray(dopo.attributes?.programmi_inseriti)
+    ) {
+      if (!this._inserimentoDetto.has(id)) this._inserimentoDetto.set(id, era);
+      this._inBilico.set(id, this.adesso());
+      return;
+    }
+    this._inBilico.delete(id);
+    this._diciLInserimento(id, dopo, era);
+  }
+
+  _diciLInserimento(id, dopo, era) {
+    const detto = this._inserimentoDetto.has(id) ? this._inserimentoDetto.get(id) : era;
+    if (detto === dopo.state) return;
+    this._inserimentoDetto.set(id, dopo.state);
+    const chi = dopo.attributes?.changed_by ? String(dopo.attributes.changed_by).slice(0, 40) : "";
+    this._dici({
+      tipo: "inserimenti",
+      urgenza: "normale",
+      chiave: `inserimenti:${id}`,
+      pausa: 0,
+      entita: id,
+      parole: paroleDellInserimento(dopo.state, nomeDi(dopo, id), chi),
+      azioni: [tastoGuarda()],
+    });
+  }
+
+  /* A ogni battito: il personalizzato rimasto tale da abbastanza si dice. */
+  _inBilicoAdesso() {
+    const ora = this.adesso();
+    for (const [id, dal] of this._inBilico) {
+      const adesso = this.stati.get(id);
+      if (adesso?.state !== "armed_custom_bypass") {
+        this._inBilico.delete(id);
+        continue;
+      }
+      if (ora - dal < IN_BILICO_PER) continue;
+      this._inBilico.delete(id);
+      this._diciLInserimento(id, adesso, null);
+    }
+  }
+
   /* ─── Le regole che scattano subito ────────────────────────────────── */
 
   _regoleDelMomento(id, dopo, prima, vuotaPrima) {
@@ -1804,6 +1866,8 @@ export class Sentinella {
 
     /* L'antifurto scattato: la centrale vera. */
     if (dominio === "alarm_control_panel" && dopo.state === "triggered" && era !== "triggered") {
+      /* Dopo lo scattato il disinserito si dice sempre. */
+      this._inserimentoDetto.set(id, "triggered");
       this._antifurtoScattato({ id, nome, centrale: dopo });
       return;
     }
@@ -1850,18 +1914,7 @@ export class Sentinella {
       era !== "unknown"
     ) {
       if (this._programmaDiUnaCentrale(id, dopo)) return;
-      const chi = dopo.attributes?.changed_by
-        ? String(dopo.attributes.changed_by).slice(0, 40)
-        : "";
-      this._dici({
-        tipo: "inserimenti",
-        urgenza: "normale",
-        chiave: `inserimenti:${id}`,
-        pausa: 0,
-        entita: id,
-        parole: paroleDellInserimento(dopo.state, nome, chi),
-        azioni: [tastoGuarda()],
-      });
+      this._inserimento(id, dopo, era);
       return;
     }
 

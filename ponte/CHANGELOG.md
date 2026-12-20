@@ -29,6 +29,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   in memoria solo le telecamere vicine a un sensore di movimento (le altre un
   mini video non lo avrebbero mai), e in attesa basta un'istantanea al
   secondo; il «dopo» resta a due al secondo.
+- **Antifurto: niente più notifiche doppie inserendo e disinserendo.** La
+  centrale Tecnoalarm inserisce i programmi uno alla volta, e fra il primo e
+  l'ultimo per qualche secondo risulta «personalizzato»: arrivavano
+  «Inserito personalizzato» e poi «Inserito notte», o «personalizzato» e poi
+  «Disinserito». Adesso quello stato di passaggio si dice solo se resta
+  (almeno 45 secondi), e uno stato uguale all'ultimo detto non si ripete.
 - **Radar meteo: le prossime tre ore, non solo quelle passate.** Il radar
   mostra dov'è piovuto fino ad adesso, e la previsione dei suoi fotogrammi
   non c'è più. Sotto la mappa adesso c'è «Prossime 3 ore»: una frase
