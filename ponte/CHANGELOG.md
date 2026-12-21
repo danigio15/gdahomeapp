@@ -14,6 +14,22 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.29
+
+- **Telecamere: si può parlare.** Nella scheda di una telecamera c'è la
+  casella «Si può parlare (audio di ritorno)», spenta di serie. Accesa, il
+  popup della telecamera ha il tasto «Parla»: apre il microfono del telefono
+  o del computer e manda la voce alla telecamera per la stessa strada del
+  video, go2rtc diretto o il WebRTC di Home Assistant. Se la voce non può
+  partire il tasto dice perché: manca HTTPS, il microfono è negato, o la
+  telecamera non la accetta. Serve una telecamera con l'audio di ritorno e,
+  in go2rtc, una sorgente che lo porti: per una Tapo la riga `tapo://`
+  accanto a quella `ffmpeg:`.
+- **Antifurto: la notifica sola ha il nome giusto.** Con la stessa centrale
+  vista due volte la notifica arrivava già una sola, ma col nome della prima
+  delle due che cambiava, a volte quello scritto alla buona, senza
+  apostrofo. Adesso dice il nome scritto per intero.
+
 ## 2.0.28
 
 - **Antifurto: una notifica sola anche con la centrale vista due volte.**

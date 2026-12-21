@@ -1894,8 +1894,8 @@ export class Sentinella {
     if (dopo.state === "disarmed") this._programmiDetti.delete(id);
     else if (Array.isArray(inseriti)) this._programmiDetti.set(id, inseriti.slice(0, 12));
     else this._programmiDetti.delete(id);
-    const nome = nomeDi(dopo, id);
-    const gemella = nomeDaGemella(nome);
+    const gemella = nomeDaGemella(nomeDi(dopo, id));
+    const nome = this._nomeFraLeGemelle(id, dopo, gemella);
     const ora = this.adesso();
     if (gemella) {
       const ultima = this._gemelle.get(gemella);
@@ -1919,6 +1919,23 @@ export class Sentinella {
       parole: paroleDellInserimento(dopo.state, nome, chi, prima),
       azioni: [tastoGuarda()],
     });
+  }
+
+  /* Il nome da scrivere per una centrale che ha una gemella: quello scritto
+   * per intero. «È arrivata una notifica sola, ma col nome sbagliato, senza
+   * apostrofo»: parlava la prima delle due a cambiare, e a volte era quella
+   * col nome scritto alla buona («Casa dprova» invece di «Casa d'Prova»). Fra
+   * le gemelle vince il nome piu' lungo — apostrofi, spazi e accenti sono
+   * caratteri in piu' — e a parita' quello della centrale che ha cambiato. */
+  _nomeFraLeGemelle(id, dopo, gemella) {
+    let nome = nomeDi(dopo, id);
+    if (!gemella) return nome;
+    for (const [altra, st] of this.stati) {
+      if (altra === id || dominioDi(altra) !== "alarm_control_panel") continue;
+      const suo = nomeDi(st, altra);
+      if (suo.length > nome.length && nomeDaGemella(suo) === gemella) nome = suo;
+    }
+    return nome;
   }
 
   /* A ogni battito: il personalizzato rimasto tale da abbastanza si dice. */

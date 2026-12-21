@@ -424,6 +424,11 @@ test("la stessa centrale in due entita' gemelle si dice una volta sola", () => {
     ["alarm_control_panel.casa_dprova", "🔓 Antifurto · Disinserito"],
     ["alarm_control_panel.garage", "🔓 Antifurto · Disinserito"],
   ]);
+  /* Ha cambiato prima la gemella scritta alla buona, ma il nome nella
+   * notifica e' quello scritto per intero, con l'apostrofo. */
+  const corpi = dette.filter((e) => e.tipo === "inserimenti").map((e) => JSON.stringify(e.parole));
+  assert.ok(corpi[0].includes("Casa d'Prova"), corpi[0]);
+  assert.ok(!corpi[0].includes("Casa dprova"), corpi[0]);
   /* Un altro cambio, piu' tardi, si dice di nuovo una volta. */
   orologio.ora += 10 * MINUTO;
   sentinella.cambia("alarm_control_panel.centrale_di_prova", una("armed_night"));

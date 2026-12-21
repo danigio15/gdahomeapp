@@ -83,6 +83,7 @@ import { installTelecameraRtsp } from "./telecamera-rtsp-section.js";
 import { installCentraliAllarmeEditor } from "./centrali-allarme-editor-section.js";
 import { installOrologio } from "./orologio-section.js";
 import { installTelecameraVivo } from "./telecamera-vivo-section.js";
+import { installTelecameraParla } from "./telecamera-parla-section.js";
 import { installTelecameraInModifica } from "./telecamera-in-modifica-section.js";
 import { installHomeSpenta } from "./home-spenta-section.js";
 import { installClimateThermalSection } from "./climate-thermal-section.js";
@@ -997,6 +998,8 @@ export function installSectionRuntime() {
      * campo del flusso, che e' del guscio, e va installato dopo di lui. */
     senzaCadere(installTelecameraRtsp);
     senzaCadere(installTelecameraVivo);
+    /* «Si può parlare» sotto «dal vivo», e il tasto «Parla» nel popup. */
+    senzaCadere(installTelecameraParla);
     /* La matita di una telecamera dice «Salva telecamera»: dopo l'RTSP e il
      * vivo, che si mettono davanti alla stessa porta di salvataggio. */
     senzaCadere(installTelecameraInModifica);
