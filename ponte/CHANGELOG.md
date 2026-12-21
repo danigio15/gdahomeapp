@@ -40,6 +40,16 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   colori del radar. L'ora in alto lo dice: «12:30 · previsione». Si chiede
   al più ogni mezz'ora e solo mentre il radar si vede; con l'animazione
   spenta resta l'adesso, come prima.
+- **Mini PC: di notte il mini video aspetta che la casa dorma.** Di notte la
+  notifica del movimento parte solo quando sveglia la casa che dormiva:
+  niente luci e niente movimento da venti minuti. Eppure dalle 22, per avere
+  pronti i cinque secondi «prima», l'add-on chiedeva un'istantanea al
+  secondo a ogni telecamera anche con la casa sveglia, e di nuovo per venti
+  minuti ogni volta che qualcuno si alzava: lavoro per Home Assistant e per
+  Frigate per un video che non poteva partire. Adesso il «prima» comincia
+  due minuti prima che la casa conti come addormentata, e c'è già quando
+  arriva il movimento che la sveglia. Con la casa vuota, o per chi vuole il
+  movimento sempre, non cambia niente.
 
 ## 2.0.27
 

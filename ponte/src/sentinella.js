@@ -1664,6 +1664,15 @@ export class Sentinella {
     return ora - this._memoria.get("svegliaFinoA") >= CASA_CHE_DORME_DA;
   }
 
+  /* Se la casa dorme, o dormira' entro `anticipo`: per il mini video, che il
+   * suo «prima» lo deve avere gia' quando il movimento che sveglia la casa
+   * arriva. Senza un giro fatto non si sa, e il movimento di notte non si
+   * dice (`_dormivaPrima`). */
+  staPerDormire(ora = this.adesso(), anticipo = 0) {
+    if (!this._memoria.has("svegliaFinoA")) return false;
+    return ora - this._memoria.get("svegliaFinoA") >= CASA_CHE_DORME_DA - anticipo;
+  }
+
   /* «Inserisci» sotto una notifica: solo se l'antifurto adesso e' spento. Una
    * centrale vera senza codice si inserisce dal tasto; un modo su misura col
    * codice apre l'app, dove il tastierino c'e'. */
