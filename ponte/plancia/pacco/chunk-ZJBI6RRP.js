@@ -731,10 +731,41 @@ function installTelecameraCapacita() {
   return true;
 }
 
-// src/core/telecamera-webrtc.js
+// src/core/telecamera-parla.js
 var pulito2 = (valore) => String(valore ?? "").trim();
+function puoParlare(cam = {}) {
+  const scelta = cam?.parla;
+  return scelta === true || scelta === "true" || scelta === 1 || scelta === "1";
+}
+function laRispostaAscolta(sdp) {
+  const sezioni = pulito2(sdp).split(/\r?\n(?=m=)/).slice(1);
+  return sezioni.some((sezione) => {
+    const righe = sezione.split(/\r?\n/);
+    const testa = /^m=audio\s+(\d+)\s/.exec(righe[0] || "");
+    if (!testa || Number(testa[1]) === 0) return false;
+    return !righe.some((riga) => /^a=(inactive|sendonly)\s*$/.test(riga.trim()));
+  });
+}
+var PERCHE_NON_PARLA = Object.freeze({
+  SENZA_HTTPS: "senza-https",
+  SENZA_MICROFONO: "senza-microfono",
+  MICROFONO_NEGATO: "microfono-negato",
+  NON_ASCOLTA: "non-ascolta",
+  NON_SI_COLLEGA: "non-si-collega"
+});
+function percheNonParla(errore) {
+  const nome = pulito2(errore?.name);
+  const detto = pulito2(errore?.message);
+  if (Object.values(PERCHE_NON_PARLA).includes(detto)) return detto;
+  if (nome === "NotAllowedError" || nome === "SecurityError") return PERCHE_NON_PARLA.MICROFONO_NEGATO;
+  if (nome === "NotFoundError" || nome === "NotReadableError") return PERCHE_NON_PARLA.SENZA_MICROFONO;
+  return PERCHE_NON_PARLA.NON_SI_COLLEGA;
+}
+
+// src/core/telecamera-webrtc.js
+var pulito3 = (valore) => String(valore ?? "").trim();
 function tipoDiFlusso(stato = {}, capacita = null) {
-  const vecchio = pulito2(stato?.attributes?.frontend_stream_type).toLowerCase();
+  const vecchio = pulito3(stato?.attributes?.frontend_stream_type).toLowerCase();
   if (!capacita && vecchio === "webrtc") return "web_rtc";
   const tipi = tipiDiFlusso(stato || {}, capacita);
   if (tipi.has("web_rtc")) return "web_rtc";
@@ -757,13 +788,13 @@ function serverIce(risposta) {
      * nell'offerta (#164). Il lettore di Home Assistant lo apre quando c'e', e
      * un'offerta senza e' un'offerta diversa da quella che l'integrazione ha
      * provato. */
-    canaleDati: pulito2(risposta?.dataChannel ?? configurazione.dataChannel)
+    canaleDati: pulito3(risposta?.dataChannel ?? configurazione.dataChannel)
   };
 }
 function candidatoInJson(candidato) {
   if (!candidato) return null;
   const dato = typeof candidato.toJSON === "function" ? candidato.toJSON() : candidato;
-  const testo = pulito2(dato?.candidate);
+  const testo = pulito3(dato?.candidate);
   if (!testo) return null;
   return {
     candidate: testo,
@@ -824,11 +855,11 @@ function ilVideoSiEFermato(memoria, fotogrammi, adesso, { siVede = true } = {}) 
   return adesso - memoria.fermoDa >= VIDEO_FERMO_DOPO_MS;
 }
 function senzaImmagineFinoA(registro, entity, adesso = Date.now()) {
-  const fino = Number(registro?.get?.(pulito2(entity)));
+  const fino = Number(registro?.get?.(pulito3(entity)));
   return Number.isFinite(fino) && fino > adesso ? fino : 0;
 }
 function segnaSenzaImmagine(registro, entity, adesso = Date.now(), durata) {
-  const chi = pulito2(entity);
+  const chi = pulito3(entity);
   if (!registro?.set || !chi) return 0;
   const fino = adesso + (Number(durata) > 0 ? Number(durata) : PAUSA_SENZA_IMMAGINE_MS);
   registro.set(chi, fino);
@@ -836,7 +867,7 @@ function segnaSenzaImmagine(registro, entity, adesso = Date.now(), durata) {
 }
 var ATTESA_VIDEO = Object.freeze({ SVEGLIA: 25e3, LOCALE: 12e3 });
 function attesaDelVideo(stato = {}) {
-  const acceso2 = pulito2(stato?.state).toLowerCase() === "streaming";
+  const acceso2 = pulito3(stato?.state).toLowerCase() === "streaming";
   return acceso2 ? ATTESA_VIDEO.LOCALE : ATTESA_VIDEO.SVEGLIA;
 }
 
@@ -973,7 +1004,13 @@ function offertaVecchia(entity, pc, sdp) {
 ` });
   });
 }
-async function avviaWebRtcNativo(entity, video, { attesa = 15e3, conAudio = false, quandoSiPuoChiudere = null, microfono = null } = {}) {
+async function avviaWebRtcNativo(entity, video, {
+  attesa = 15e3,
+  conAudio = false,
+  quandoSiPuoChiudere = null,
+  microfono = null,
+  soloVoce = false
+} = {}) {
   if (typeof root.RTCPeerConnection !== "function") throw new Error("browser-senza-webrtc");
   presa();
   const ice = await serverIceDiCasa(entity);
@@ -1002,7 +1039,7 @@ async function avviaWebRtcNativo(entity, video, { attesa = 15e3, conAudio = fals
   const voce = microfono?.getAudioTracks?.()?.[0];
   if (voce) pc.addTransceiver(voce, { direction: "sendrecv", streams: [microfono] });
   else pc.addTransceiver("audio", { direction: "recvonly" });
-  pc.addTransceiver("video", { direction: "recvonly" });
+  if (!soloVoce) pc.addTransceiver("video", { direction: "recvonly" });
   const offerta = await pc.createOffer();
   await pc.setLocalDescription(offerta);
   if (ice.tuttiPrima) await raccoltaIceFinita(pc);
@@ -1117,7 +1154,7 @@ function laRispostaMandaVideo(sdp) {
 function portaImmagini(flusso) {
   return typeof flusso?.getVideoTracks !== "function" || flusso.getVideoTracks().length > 0;
 }
-async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiudere = null } = {}) {
+async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiudere = null, microfono = null, soloVoce = false } = {}) {
   if (typeof root.RTCPeerConnection !== "function") throw new Error("browser-senza-webrtc");
   presa();
   const pc = new root.RTCPeerConnection({ iceServers: [], bundlePolicy: "max-bundle" });
@@ -1139,8 +1176,10 @@ async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiud
       });
     }
   };
-  pc.addTransceiver("audio", { direction: "recvonly" });
-  pc.addTransceiver("video", { direction: "recvonly" });
+  const voce = microfono?.getAudioTracks?.()?.[0];
+  if (voce) pc.addTransceiver(voce, { direction: "sendrecv", streams: [microfono] });
+  else pc.addTransceiver("audio", { direction: "recvonly" });
+  if (!soloVoce) pc.addTransceiver("video", { direction: "recvonly" });
   let trattata = false;
   let senzaVideo = false;
   try {
@@ -1158,7 +1197,7 @@ async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiud
     const answer = typeof risposta?.answer === "string" ? risposta.answer : "";
     if (!answer) throw new Error("go2rtc-senza-risposta");
     if (chiusa) throw new Error("closed");
-    if (!laRispostaMandaVideo(answer)) {
+    if (!soloVoce && !laRispostaMandaVideo(answer)) {
       senzaVideo = true;
       throw new Error(GO2RTC_SENZA_VIDEO);
     }
@@ -1166,12 +1205,53 @@ async function avviaDaGo2rtc(entity, video, { conAudio = false, quandoSiPuoChiud
     trattata = true;
     await siCollega(pc, DIRETTA_SI_COLLEGA_ENTRO);
   } catch (errore) {
-    if (!chiusa) laDirettaNonVa(entity, senzaVideo ? { senzaVideo } : { rete: trattata });
+    if (!chiusa && !soloVoce)
+      laDirettaNonVa(entity, senzaVideo ? { senzaVideo } : { rete: trattata });
     chiudi();
     throw errore;
   }
-  laDirettaVa(entity);
+  if (!soloVoce) laDirettaVa(entity);
   return { pc, chiudi, idSottoscrizione: null, diretta: true };
+}
+async function apriLaVoce(entity, microfono, { quandoSiPuoChiudere = null } = {}) {
+  const id = clean(entity);
+  const ascolta = (sessione2) => {
+    if (laRispostaAscolta(sessione2?.pc?.currentRemoteDescription?.sdp)) return sessione2;
+    try {
+      sessione2?.chiudi?.();
+    } catch (_error) {
+    }
+    throw new Error(PERCHE_NON_PARLA.NON_ASCOLTA);
+  };
+  let nonAscolta = false;
+  if (vaDiretta(id)) {
+    try {
+      return ascolta(
+        await avviaDaGo2rtc(id, null, { microfono, soloVoce: true, quandoSiPuoChiudere })
+      );
+    } catch (errore) {
+      if (clean(errore?.message) === "closed") throw errore;
+      nonAscolta = clean(errore?.message) === PERCHE_NON_PARLA.NON_ASCOLTA;
+    }
+  }
+  const nativa = tipoDiFlusso(allStates()?.[id], capacitaDellaTelecamera(id)) === "web_rtc";
+  if (!nativa) throw new Error(nonAscolta ? PERCHE_NON_PARLA.NON_ASCOLTA : PERCHE_NON_PARLA.NON_SI_COLLEGA);
+  const sessione = await avviaWebRtcNativo(id, null, {
+    attesa: attesaDelFlusso(allStates()?.[id], capacitaDellaTelecamera(id)),
+    microfono,
+    soloVoce: true,
+    quandoSiPuoChiudere
+  });
+  try {
+    await siCollega(sessione.pc);
+  } catch (_errore) {
+    try {
+      sessione.chiudi?.();
+    } catch (_error) {
+    }
+    throw new Error(PERCHE_NON_PARLA.NON_SI_COLLEGA);
+  }
+  return ascolta(sessione);
 }
 async function avviaHls(entity, video) {
   const risposta = await chiediAHomeAssistant(
@@ -1851,13 +1931,13 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.28", "dashboardVersion": "2.0.28", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-21T13:40:51+00:00", "commit": "6e62fc91096e4e93d0e34d57ec259205d63db5d6", "assetHash": "cd155f16e1fa7964" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.28", "dashboardVersion": "2.0.28", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-21T15:03:26+00:00", "commit": "08c74d1dcb6c48426b303369e701a2942019dc25", "assetHash": "c8635e379900a0b6" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
 function umano(testo) {
-  const pulito7 = clean3(testo).replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
-  return pulito7 ? pulito7[0].toUpperCase() + pulito7.slice(1) : "";
+  const pulito8 = clean3(testo).replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return pulito8 ? pulito8[0].toUpperCase() + pulito8.slice(1) : "";
 }
 function nomeAccantoAlDispositivo(entity, dispositivo = {}, states = {}) {
   const voce = clean3(entity);
@@ -2592,7 +2672,7 @@ function bricioleDellaSezione(chiave2, traduci = IN_ITALIANO) {
 }
 
 // src/core/quanto-dura.js
-var pulito3 = (valore) => String(valore ?? "").trim();
+var pulito4 = (valore) => String(valore ?? "").trim();
 var ORE = Object.freeze(["h", "hr", "hrs", "ore", "hours", "hour", "ora"]);
 var MINUTI = Object.freeze(["min", "mins", "minuti", "minutes", "minute"]);
 var SECONDI = Object.freeze(["s", "sec", "secs", "secondi", "seconds", "second"]);
@@ -2600,7 +2680,7 @@ var GIORNI = Object.freeze(["d", "day", "days", "giorni", "giorno"]);
 function inMinuti(valore, unita) {
   const quanto = Number(valore);
   if (!Number.isFinite(quanto)) return null;
-  const misura = pulito3(unita).toLowerCase();
+  const misura = pulito4(unita).toLowerCase();
   if (MINUTI.includes(misura)) return quanto;
   if (SECONDI.includes(misura)) return quanto / 60;
   if (ORE.includes(misura)) return quanto * 60;
@@ -2824,7 +2904,7 @@ function lettureRiconosciute(dispositivo = {}, states = {}, candidate = null) {
 }
 
 // src/core/telecomando.js
-var pulito4 = (valore) => String(valore ?? "").trim();
+var pulito5 = (valore) => String(valore ?? "").trim();
 var TASTI_DEL_TELECOMANDO = Object.freeze([
   "su",
   "giu",
@@ -2957,10 +3037,10 @@ var TELECOMANDI = Object.freeze({
   }
 });
 var MUTI = /* @__PURE__ */ new Set(["", "unknown", "unavailable"]);
-var risponde = (stato) => Boolean(stato) && !MUTI.has(pulito4(stato.state).toLowerCase());
-var eUnTelecomando = (entity) => /^remote\.[^.\s]+$/.test(pulito4(entity));
+var risponde = (stato) => Boolean(stato) && !MUTI.has(pulito5(stato.state).toLowerCase());
+var eUnTelecomando = (entity) => /^remote\.[^.\s]+$/.test(pulito5(entity));
 function telecomandoGemello(entity, states = {}) {
-  const oggetto2 = pulito4(entity).split(".")[1] || "";
+  const oggetto2 = pulito5(entity).split(".")[1] || "";
   if (!oggetto2) return "";
   const gemello = `remote.${oggetto2}`;
   return states?.[gemello] ? gemello : "";
@@ -2968,10 +3048,10 @@ function telecomandoGemello(entity, states = {}) {
 function entitaDaRiconoscere(voci = [], states = {}) {
   const viste = /* @__PURE__ */ new Set();
   for (const voce of Array.isArray(voci) ? voci : []) {
-    const entity = pulito4(voce?.entity);
+    const entity = pulito5(voce?.entity);
     if (!entity) continue;
     viste.add(entity);
-    if (eUnTelecomando(voce?.telecomando)) viste.add(pulito4(voce.telecomando));
+    if (eUnTelecomando(voce?.telecomando)) viste.add(pulito5(voce.telecomando));
     const gemello = telecomandoGemello(entity, states);
     if (gemello) viste.add(gemello);
   }
@@ -2979,13 +3059,13 @@ function entitaDaRiconoscere(voci = [], states = {}) {
 }
 function telecomandoDelLettore(lettore = {}, states = {}, piattaforme = {}) {
   if (!lettore?.acceso) return null;
-  const entity = pulito4(lettore.entity);
+  const entity = pulito5(lettore.entity);
   if (!entity) return null;
-  const dellaTv = pulito4(piattaforme?.[entity]);
-  const scelto = eUnTelecomando(lettore.telecomando) ? pulito4(lettore.telecomando) : "";
+  const dellaTv = pulito5(piattaforme?.[entity]);
+  const scelto = eUnTelecomando(lettore.telecomando) ? pulito5(lettore.telecomando) : "";
   const remoto = scelto || telecomandoGemello(entity, states);
   if (remoto && risponde(states?.[remoto])) {
-    const suo = pulito4(piattaforme?.[remoto]);
+    const suo = pulito5(piattaforme?.[remoto]);
     const regola2 = TELECOMANDI[suo];
     if (regola2?.via === "remote" && (scelto || suo === dellaTv))
       return { via: "remote", entity: remoto, piattaforma: suo, tasti: regola2.tasti };
@@ -3001,7 +3081,7 @@ function tastiDelTelecomando(telecomando) {
 }
 function comandoDelTelecomando(telecomando, tasto) {
   const nome = telecomando?.tasti?.[tasto];
-  const entity = pulito4(telecomando?.entity);
+  const entity = pulito5(telecomando?.entity);
   if (!nome || !entity) return null;
   if (telecomando.via === "remote")
     return {
@@ -3014,15 +3094,15 @@ function comandoDelTelecomando(telecomando, tasto) {
   return null;
 }
 function esitoDelTelecomando(lettore = {}, piattaforme = {}) {
-  const dellaTv = pulito4(piattaforme?.[pulito4(lettore?.entity)]);
+  const dellaTv = pulito5(piattaforme?.[pulito5(lettore?.entity)]);
   if (TELECOMANDI[dellaTv] && TELECOMANDI[dellaTv].via !== "remote")
     return { esito: "tv", piattaforma: dellaTv };
-  const scelto = pulito4(lettore?.telecomando);
+  const scelto = pulito5(lettore?.telecomando);
   if (!scelto) return { esito: "nessuno", piattaforma: "" };
   if (!eUnTelecomando(scelto)) return { esito: "non_remote", piattaforma: "" };
   if (!Object.prototype.hasOwnProperty.call(piattaforme || {}, scelto))
     return { esito: "attesa", piattaforma: "" };
-  const suo = pulito4(piattaforme[scelto]);
+  const suo = pulito5(piattaforme[scelto]);
   if (TELECOMANDI[suo]?.via === "remote") return { esito: "pronto", piattaforma: suo };
   return { esito: "sconosciuto", piattaforma: suo };
 }
@@ -3031,7 +3111,7 @@ function telecomandiInCasa(states = {}) {
 }
 
 // src/core/media-player.js
-var pulito5 = (valore) => String(valore ?? "").trim();
+var pulito6 = (valore) => String(valore ?? "").trim();
 var CHIAVE_MEDIA = "cd_media_player";
 var SA = Object.freeze({
   PAUSA: 1,
@@ -3070,7 +3150,7 @@ var SA = Object.freeze({
 });
 var STATI_VIVI = /* @__PURE__ */ new Set(["playing", "paused", "buffering", "idle", "on", "standby"]);
 function modoDelLettore(stato) {
-  const grezzo = pulito5(stato).toLowerCase();
+  const grezzo = pulito6(stato).toLowerCase();
   if (!grezzo || grezzo === "unknown" || grezzo === "unavailable") return "";
   if (grezzo === "off") return "off";
   if (grezzo === "standby") return "standby";
@@ -3079,11 +3159,11 @@ function modoDelLettore(stato) {
 function normalizzaLettore(stored, indice = 0) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   return {
-    id: pulito5(dato.id) || `lettore-${indice + 1}`,
-    entity: pulito5(dato.entity),
-    nome: pulito5(dato.nome || dato.name),
-    icona: pulito5(dato.icona || dato.icon),
-    room_id: pulito5(dato.room_id || dato.room),
+    id: pulito6(dato.id) || `lettore-${indice + 1}`,
+    entity: pulito6(dato.entity),
+    nome: pulito6(dato.nome || dato.name),
+    icona: pulito6(dato.icona || dato.icon),
+    room_id: pulito6(dato.room_id || dato.room),
     /* Quello che l'integrazione pubblica accanto al lettore (#451).
      *
      * «Le TV dove vanno messe?» — nella scheda dei lettori, perché per Home
@@ -3097,7 +3177,7 @@ function normalizzaLettore(stored, indice = 0) {
     /* Il telecomando della TV (#132): il `remote.*` che riceve le frecce.
      * Può mancare — LG webOS le prende dal lettore, e il telecomando che porta
      * il nome della TV si trova da solo. */
-    telecomando: eUnTelecomando(dato.telecomando) ? pulito5(dato.telecomando) : ""
+    telecomando: eUnTelecomando(dato.telecomando) ? pulito6(dato.telecomando) : ""
   };
 }
 function lettoriConfigurati(stored) {
@@ -3109,24 +3189,24 @@ var numero2 = (valore) => {
   return Number.isFinite(n) ? n : null;
 };
 function istante(valore) {
-  const testo = pulito5(valore);
+  const testo = pulito6(valore);
   if (!testo) return null;
   const quando = Date.parse(testo);
   return Number.isFinite(quando) ? quando : null;
 }
 function letturaDelLettore(voce, states = {}, resolve = (valore) => valore, piattaforme = {}) {
   const risolvi = (valore) => {
-    const grezza = pulito5(valore);
+    const grezza = pulito6(valore);
     try {
-      return pulito5(resolve(grezza)) || grezza;
+      return pulito6(resolve(grezza)) || grezza;
     } catch (_error) {
       return grezza;
     }
   };
-  const entity = pulito5(voce?.entity);
+  const entity = pulito6(voce?.entity);
   const risolta = risolvi(entity);
   const stato = states?.[risolta] || states?.[entity] || null;
-  const grezzo = pulito5(stato?.state).toLowerCase();
+  const grezzo = pulito6(stato?.state).toLowerCase();
   const attributi = stato?.attributes || {};
   const muto = !stato || grezzo === "" || grezzo === "unavailable" || grezzo === "unknown";
   const bandiere = Number(attributi.supported_features) || 0;
@@ -3135,9 +3215,9 @@ function letturaDelLettore(voce, states = {}, resolve = (valore) => valore, piat
   return {
     id: voce?.id || entity,
     entity: risolta || entity,
-    nome: pulito5(voce?.nome) || pulito5(attributi.friendly_name) || entity,
-    icona: pulito5(voce?.icona),
-    room_id: pulito5(voce?.room_id),
+    nome: pulito6(voce?.nome) || pulito6(attributi.friendly_name) || entity,
+    icona: pulito6(voce?.icona),
+    room_id: pulito6(voce?.room_id),
     muto,
     stato: grezzo,
     acceso: !muto && STATI_VIVI.has(grezzo),
@@ -3145,19 +3225,19 @@ function letturaDelLettore(voce, states = {}, resolve = (valore) => valore, piat
     inPausa: grezzo === "paused",
     fermo: grezzo === "idle" || grezzo === "on" || grezzo === "standby",
     spento: grezzo === "off",
-    titolo: pulito5(attributi.media_title),
-    artista: pulito5(attributi.media_artist || attributi.media_album_artist),
-    album: pulito5(attributi.media_album_name || attributi.media_series_title),
-    applicazione: pulito5(attributi.app_name),
-    copertina: pulito5(attributi.entity_picture),
+    titolo: pulito6(attributi.media_title),
+    artista: pulito6(attributi.media_artist || attributi.media_album_artist),
+    album: pulito6(attributi.media_album_name || attributi.media_series_title),
+    applicazione: pulito6(attributi.app_name),
+    copertina: pulito6(attributi.entity_picture),
     volume: volume === null ? null : Math.min(1, Math.max(0, volume)),
     mutato: attributi.is_volume_muted === true,
-    sorgente: pulito5(attributi.source),
+    sorgente: pulito6(attributi.source),
     /* Con chi suona insieme: Home Assistant mette per primo chi guida il
      * gruppo, e lo stesso elenco sta su tutti i lettori del gruppo. Da solo,
      * l'elenco e' vuoto o ha solo lui. */
-    gruppo: (Array.isArray(attributi.group_members) ? attributi.group_members : []).map(pulito5).filter(Boolean),
-    sorgenti: (Array.isArray(attributi.source_list) ? attributi.source_list : []).map(pulito5).filter(Boolean),
+    gruppo: (Array.isArray(attributi.group_members) ? attributi.group_members : []).map(pulito6).filter(Boolean),
+    sorgenti: (Array.isArray(attributi.source_list) ? attributi.source_list : []).map(pulito6).filter(Boolean),
     durata: numero2(attributi.media_duration),
     posizione: numero2(attributi.media_position),
     posizioneAggiornata: istante(attributi.media_position_updated_at),
@@ -3225,25 +3305,25 @@ function bindLettoreToDevice({
   precedente = {}
 } = {}) {
   const elenco = (Array.isArray(entities) ? entities : []).filter(
-    (voce) => voce && !voce.disabled && pulito5(voce.entity_id).includes(".")
+    (voce) => voce && !voce.disabled && pulito6(voce.entity_id).includes(".")
   );
-  const dominio = (voce) => pulito5(voce.entity_id).split(".")[0];
+  const dominio = (voce) => pulito6(voce.entity_id).split(".")[0];
   const suo = elenco.find((voce) => dominio(voce) === "media_player");
   const comandi = elencoComandi(
-    elenco.filter((voce) => !["config", "diagnostic"].includes(pulito5(voce.category))).map((voce) => pulito5(voce.entity_id))
+    elenco.filter((voce) => !["config", "diagnostic"].includes(pulito6(voce.category))).map((voce) => pulito6(voce.entity_id))
   );
   const remoto = elenco.find((voce) => dominio(voce) === "remote");
   const nato = {
     ...normalizzaLettore(precedente, indice),
-    nome: pulito5(precedente.nome) || pulito5(device.name),
-    entity: pulito5(suo?.entity_id) || pulito5(precedente.entity),
+    nome: pulito6(precedente.nome) || pulito6(device.name),
+    entity: pulito6(suo?.entity_id) || pulito6(precedente.entity),
     comandi: comandi.length ? comandi : elencoComandi(precedente.comandi),
-    telecomando: pulito5(remoto?.entity_id) || (eUnTelecomando(precedente.telecomando) ? pulito5(precedente.telecomando) : "")
+    telecomando: pulito6(remoto?.entity_id) || (eUnTelecomando(precedente.telecomando) ? pulito6(precedente.telecomando) : "")
   };
   const letture = lettureRiconosciute(
     nato,
     states,
-    elenco.map((voce) => pulito5(voce.entity_id))
+    elenco.map((voce) => pulito6(voce.entity_id))
   );
   nato.letture = letture.length ? letture : elencoLetture(precedente.letture);
   return nato;
@@ -3258,7 +3338,7 @@ function compagniDelGruppo(lettura) {
   return gruppo.filter((id) => id !== lettura?.entity);
 }
 function servizioDelGruppo(lettura, altro) {
-  const id = pulito5(altro);
+  const id = pulito6(altro);
   if (!lettura?.entity || !id || id === lettura.entity) return null;
   if (compagniDelGruppo(lettura).includes(id))
     return { service: "unjoin", data: { entity_id: id } };
@@ -3887,34 +3967,34 @@ function signedSourceEntities(energy = {}) {
 }
 
 // src/core/prese-model.js
-var pulito6 = (valore) => String(valore ?? "").trim();
-var chiave = (valore) => pulito6(valore).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+var pulito7 = (valore) => String(valore ?? "").trim();
+var chiave = (valore) => pulito7(valore).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 var DOMINI_PRESA = Object.freeze(["switch", "input_boolean", "light", "fan"]);
 function eEntitaDiPresa(valore) {
-  const testo = pulito6(valore).toLowerCase();
+  const testo = pulito7(valore).toLowerCase();
   return DOMINI_PRESA.some((dominio) => new RegExp(`^${dominio}\\.[a-z0-9_]+$`).test(testo));
 }
 function nomeDiRipiego(entity, indice) {
-  const coda = pulito6(entity).split(".")[1];
+  const coda = pulito7(entity).split(".")[1];
   if (!coda) return `Presa ${indice + 1}`;
   return coda.replaceAll("_", " ").replace(/^\p{Ll}/u, (lettera) => lettera.toUpperCase());
 }
 function normalizzata(voce, indice) {
-  const entity = pulito6(voce?.entity || voce?.entita || voce?.entity_id);
-  const name = pulito6(voce?.name || voce?.nome) || nomeDiRipiego(entity, indice);
+  const entity = pulito7(voce?.entity || voce?.entita || voce?.entity_id);
+  const name = pulito7(voce?.name || voce?.nome) || nomeDiRipiego(entity, indice);
   const { immagine: grezza, ...resto } = voce || {};
   const immagine = immaginePulita(grezza);
   return {
     ...resto,
     ...immagine ? { immagine } : {},
-    id: pulito6(voce?.id) || `presa-${chiave(name) || indice + 1}`,
+    id: pulito7(voce?.id) || `presa-${chiave(name) || indice + 1}`,
     name,
     entity,
-    icon: pulito6(voce?.icon) || "🔌",
+    icon: pulito7(voce?.icon) || "🔌",
     /* La stanza sta sulla presa, non in una mappa a parte: e' una cosa sola da
      * leggere, e cambiare il nome della stanza non la scollega perche' dentro
      * ci va l'identificativo. */
-    room_id: pulito6(voce?.room_id || voce?.roomId || voce?.room),
+    room_id: pulito7(voce?.room_id || voce?.roomId || voce?.room),
     /* Quanto sta consumando, se la presa lo sa dire (#465).
      *
      * «Le prese che hanno anche la lettura dei consumi: e' possibile mettere
@@ -3923,7 +4003,7 @@ function normalizzata(voce, indice) {
      * distinte, non due letture della stessa: la seconda va indicata, non
      * indovinata. E' facoltativa: chi non ce l'ha non compila niente, e la
      * card resta quella di prima. */
-    power: pulito6(voce?.power || voce?.power_entity || voce?.consumo),
+    power: pulito7(voce?.power || voce?.power_entity || voce?.consumo),
     order: Number.isFinite(+voce?.order) ? +voce.order : indice
   };
 }
@@ -3940,8 +4020,8 @@ function presePerStanza(grezzo, stanze = [], senzaStanza = "") {
   const gruppi = [];
   const posto = /* @__PURE__ */ new Map();
   for (const stanza of elenco) {
-    const id = pulito6(stanza?.id);
-    const nome = pulito6(stanza?.name);
+    const id = pulito7(stanza?.id);
+    const nome = pulito7(stanza?.name);
     if (!id && !nome) continue;
     const gruppo = { room: nome || id, roomId: id, prese: [] };
     gruppi.push(gruppo);
@@ -4858,8 +4938,12 @@ export {
   direttaInArrivo,
   statoDelGo2rtcDiretto,
   installTelecameraCapacita,
+  puoParlare,
+  PERCHE_NON_PARLA,
+  percheNonParla,
   videoInPausa,
   avviaWebRtcNativo,
+  apriLaVoce,
   sorvegliaIVideo,
   provaIlVideo,
   fermaIVideo,

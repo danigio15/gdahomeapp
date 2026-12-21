@@ -1819,8 +1819,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 621 con `core/la-plancia-aggiornata.js` e
   // `sections/la-plancia-si-aggiorna-section.js`: quando l'add-on si aggiorna,
   // la plancia passa da sola alla versione nuova, a schermo libero.
+  // 623 con `core/telecamera-parla.js` e `sections/telecamera-parla-section.js`:
+  // «Si può parlare» nella scheda di una telecamera, spento di serie, e il
+  // tasto «Parla» nel popup.
   assert.ok(
-    relative.length <= 621,
+    relative.length <= 623,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

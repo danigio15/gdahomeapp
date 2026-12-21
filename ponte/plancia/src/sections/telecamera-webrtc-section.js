@@ -20,6 +20,7 @@
  * `core/telecamera-webrtc.js`; qui ci sono il socket e il DOM.
  */
 import { ATTESE, attesaDelFlusso } from "../core/strategie-telecamera.js";
+import { laRispostaAscolta, PERCHE_NON_PARLA } from "../core/telecamera-parla.js";
 import {
   attesaDelVideo,
   candidatoDaEvento,
@@ -262,7 +263,13 @@ function offertaVecchia(entity, pc, sdp) {
 export async function avviaWebRtcNativo(
   entity,
   video,
-  { attesa = 15000, conAudio = false, quandoSiPuoChiudere = null, microfono = null } = {},
+  {
+    attesa = 15000,
+    conAudio = false,
+    quandoSiPuoChiudere = null,
+    microfono = null,
+    soloVoce = false,
+  } = {},
 ) {
   if (typeof root.RTCPeerConnection !== "function") throw new Error("browser-senza-webrtc");
   presa();
@@ -310,7 +317,10 @@ export async function avviaWebRtcNativo(
   const voce = microfono?.getAudioTracks?.()?.[0];
   if (voce) pc.addTransceiver(voce, { direction: "sendrecv", streams: [microfono] });
   else pc.addTransceiver("audio", { direction: "recvonly" });
-  pc.addTransceiver("video", { direction: "recvonly" });
+  /* «Parla» del popup: la voce viaggia su una connessione sua, accanto a
+   * quella del video che si sta gia' guardando. Senza il video: la telecamera
+   * lo manderebbe due volte. */
+  if (!soloVoce) pc.addTransceiver("video", { direction: "recvonly" });
   const offerta = await pc.createOffer();
   await pc.setLocalDescription(offerta);
   if (ice.tuttiPrima) await raccoltaIceFinita(pc);
@@ -478,7 +488,7 @@ function portaImmagini(flusso) {
 export async function avviaDaGo2rtc(
   entity,
   video,
-  { conAudio = false, quandoSiPuoChiudere = null } = {},
+  { conAudio = false, quandoSiPuoChiudere = null, microfono = null, soloVoce = false } = {},
 ) {
   if (typeof root.RTCPeerConnection !== "function") throw new Error("browser-senza-webrtc");
   presa();
@@ -499,8 +509,12 @@ export async function avviaDaGo2rtc(
       faiPartireIlVideo(video, { conAudio }).catch(() => {});
     }
   };
-  pc.addTransceiver("audio", { direction: "recvonly" });
-  pc.addTransceiver("video", { direction: "recvonly" });
+  /* Con un microfono l'audio va nei due versi: go2rtc lo passa alla sorgente
+   * del flusso che sa riceverlo (per le Tapo la riga `tapo://`). */
+  const voce = microfono?.getAudioTracks?.()?.[0];
+  if (voce) pc.addTransceiver(voce, { direction: "sendrecv", streams: [microfono] });
+  else pc.addTransceiver("audio", { direction: "recvonly" });
+  if (!soloVoce) pc.addTransceiver("video", { direction: "recvonly" });
   let trattata = false;
   let senzaVideo = false;
   try {
@@ -519,8 +533,9 @@ export async function avviaDaGo2rtc(
     if (!answer) throw new Error("go2rtc-senza-risposta");
     if (chiusa) throw new Error("closed");
     /* Solo audio: non serve nemmeno collegarsi. Si lascia subito la strada a
-     * Home Assistant, e questa telecamera non si riprova dritta per un pezzo. */
-    if (!laRispostaMandaVideo(answer)) {
+     * Home Assistant, e questa telecamera non si riprova dritta per un pezzo.
+     * Per la voce il video non c'e' di proposito. */
+    if (!soloVoce && !laRispostaMandaVideo(answer)) {
       senzaVideo = true;
       throw new Error(GO2RTC_SENZA_VIDEO);
     }
@@ -528,13 +543,68 @@ export async function avviaDaGo2rtc(
     trattata = true;
     await siCollega(pc, DIRETTA_SI_COLLEGA_ENTRO);
   } catch (errore) {
-    /* Chiusa da chi guarda non è una caduta: non c'è niente da imparare. */
-    if (!chiusa) laDirettaNonVa(entity, senzaVideo ? { senzaVideo } : { rete: trattata });
+    /* Chiusa da chi guarda non è una caduta: non c'è niente da imparare. E
+     * una voce che non parte non dice niente del video: la strada del video
+     * resta com'era. */
+    if (!chiusa && !soloVoce)
+      laDirettaNonVa(entity, senzaVideo ? { senzaVideo } : { rete: trattata });
     chiudi();
     throw errore;
   }
-  laDirettaVa(entity);
+  if (!soloVoce) laDirettaVa(entity);
   return { pc, chiudi, idSottoscrizione: null, diretta: true };
+}
+
+/**
+ * La voce verso la telecamera: «Parla» del popup.
+ *
+ * Una connessione di solo audio, nei due versi, accanto a quella del video:
+ * il video che si sta guardando non si tocca, e chiudere la voce non lo
+ * ferma. Prima dritta dal go2rtc di casa, se la telecamera ce l'ha; se non
+ * si collega, dalla strada WebRTC di Home Assistant, per chi ce l'ha.
+ *
+ * Collegata non basta: go2rtc risponde anche quando la sorgente del flusso
+ * non sa ricevere la voce, e allora la manderebbe nel vuoto. Lo si legge
+ * dalla sua risposta (`laRispostaAscolta`) e si dice `non-ascolta`, che e'
+ * quasi sempre una sorgente `ffmpeg:` senza la riga che parla.
+ */
+export async function apriLaVoce(entity, microfono, { quandoSiPuoChiudere = null } = {}) {
+  const id = clean(entity);
+  const ascolta = (sessione) => {
+    if (laRispostaAscolta(sessione?.pc?.currentRemoteDescription?.sdp)) return sessione;
+    try {
+      sessione?.chiudi?.();
+    } catch (_error) {}
+    throw new Error(PERCHE_NON_PARLA.NON_ASCOLTA);
+  };
+  let nonAscolta = false;
+  if (vaDiretta(id)) {
+    try {
+      return ascolta(
+        await avviaDaGo2rtc(id, null, { microfono, soloVoce: true, quandoSiPuoChiudere }),
+      );
+    } catch (errore) {
+      if (clean(errore?.message) === "closed") throw errore;
+      nonAscolta = clean(errore?.message) === PERCHE_NON_PARLA.NON_ASCOLTA;
+    }
+  }
+  const nativa = tipoDiFlusso(allStates()?.[id], capacitaDellaTelecamera(id)) === "web_rtc";
+  if (!nativa) throw new Error(nonAscolta ? PERCHE_NON_PARLA.NON_ASCOLTA : PERCHE_NON_PARLA.NON_SI_COLLEGA);
+  const sessione = await avviaWebRtcNativo(id, null, {
+    attesa: attesaDelFlusso(allStates()?.[id], capacitaDellaTelecamera(id)),
+    microfono,
+    soloVoce: true,
+    quandoSiPuoChiudere,
+  });
+  try {
+    await siCollega(sessione.pc);
+  } catch (_errore) {
+    try {
+      sessione.chiudi?.();
+    } catch (_error) {}
+    throw new Error(PERCHE_NON_PARLA.NON_SI_COLLEGA);
+  }
+  return ascolta(sessione);
 }
 
 /* HLS: la playlist da `camera/stream`, nel video. Safari la legge da solo;
