@@ -101,11 +101,19 @@ test("il fotogramma arriva dal proprio Home Assistant, e un servizio solo se sce
     sorgente,
     /const dichiarato = SERVIZI_RADAR\[servizio\];[\s\S]{0,400}root\.fetch\(dichiarato\.elenco/,
   );
-  /* Due richieste escono di casa, e tutte e due solo per chi un servizio
+  /* Le richieste che escono di casa partono tutte solo per chi un servizio
    * l'ha scelto: l'elenco dei fotogrammi del radar, e le prossime ore di
    * Open-Meteo («deve dare info in avanti, non indietro»), che una camera di
    * casa non accende. */
-  assert.equal((sorgente.match(/root\.fetch\(/g) || []).length, 2, "due richieste escono di casa");
+  assert.equal((sorgente.match(/root\.fetch\(/g) || []).length, 3, "tre richieste escono di casa");
+  /* La terza e' la mappa in avanti («non mostra in avanti almeno 2 ore»):
+   * la griglia di Open-Meteo, chiesta solo dal radar a tessere che cammina —
+   * mai da una camera di casa, mai a radar fermo. */
+  assert.match(
+    sorgente,
+    /if \(!cammina \|\| !scelto\?\.animato \|\| menoMovimento\(\)\) \{\s*togliInAvanti\(dove\);\s*return;/,
+  );
+  assert.equal((sorgente.match(/^\s+stendiInAvanti\(scelto,/gm) || []).length, 1);
   assert.match(sorgente, /if \(scelto\.modo === "entita"\) nascondiLaPioggiaInArrivo\(nodo\);/);
   assert.match(sorgente, /la plancia non bussa a nessuno/);
   assert.match(sorgente, /data-dm-radar-prova/);

@@ -163,7 +163,7 @@ test("chi ha chiesto meno movimento vede l'adesso e basta", () => {
     sorgente.indexOf("function ferma("),
   );
   assert.match(regola, /!finestraAperta\(\) \|\| menoMovimento\(\)/);
-  assert.match(regola, /state\.posto = fila\.length - 1;/);
+  assert.match(regola, /state\.posto = indiceDellAdesso\(fila\);/);
   /* E a finestra chiusa non gira niente: `ferma` spegne tutti e due i tempi. */
   assert.match(sorgente, /function ferma\(\) \{\s*fermaLAnimazione\(\);/);
 });

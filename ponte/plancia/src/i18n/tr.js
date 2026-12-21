@@ -9085,4 +9085,5 @@ export default Object.freeze({
   "${forza} now, easing off around ${a}": "Şu an ${forza}, ${a} civarında hafifler",
   "Light rain": "Hafif yağmur",
   "Moderate rain": "Orta şiddette yağmur",
+  "forecast": "tahmin",
 });

@@ -32,6 +32,14 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   puntino si fermava troppo in basso: a 59 °C stava a un terzo della scala,
   fra i colori freddi, invece che a metà. Adesso sta dove sta l'arco del
   termometro accanto, sulla stessa scala da 20 a 100 °C.
+- **Radar: la mappa va avanti di tre ore.** Il radar si fermava all'ora
+  attuale: RainViewer la sua previsione non la pubblica più, e la mappa
+  mostrava solo l'ultima ora misurata. Adesso, dopo l'adesso, la mappa
+  continua per sei fotogrammi, uno ogni mezz'ora fino a tre ore, con la
+  pioggia prevista da Open-Meteo sulla zona che si guarda, negli stessi
+  colori del radar. L'ora in alto lo dice: «12:30 · previsione». Si chiede
+  al più ogni mezz'ora e solo mentre il radar si vede; con l'animazione
+  spenta resta l'adesso, come prima.
 
 ## 2.0.27
 
