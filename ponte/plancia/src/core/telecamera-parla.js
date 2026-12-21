@@ -53,7 +53,9 @@ export function percheNonParla(errore) {
   const nome = pulito(errore?.name);
   const detto = pulito(errore?.message);
   if (Object.values(PERCHE_NON_PARLA).includes(detto)) return detto;
-  if (nome === "NotAllowedError" || nome === "SecurityError") return PERCHE_NON_PARLA.MICROFONO_NEGATO;
-  if (nome === "NotFoundError" || nome === "NotReadableError") return PERCHE_NON_PARLA.SENZA_MICROFONO;
+  if (nome === "NotAllowedError" || nome === "SecurityError")
+    return PERCHE_NON_PARLA.MICROFONO_NEGATO;
+  if (nome === "NotFoundError" || nome === "NotReadableError")
+    return PERCHE_NON_PARLA.SENZA_MICROFONO;
   return PERCHE_NON_PARLA.NON_SI_COLLEGA;
 }

@@ -107,11 +107,19 @@ test("il popup della telecamera che parla ha il tasto, e chiuderlo lo toglie", a
   const tasto = page.locator("#details-modal #dm-cam-parla-tasto [data-dm-parla]");
   await expect(tasto).toBeVisible({ timeout: 20_000 });
   await expect(tasto).toContainText(/Parla|Talk/);
-  await fotografa(page.locator("#details-modal .modal-content, #details-modal").first(), "parla-popup", testInfo);
+  await fotografa(
+    page.locator("#details-modal .modal-content, #details-modal").first(),
+    "parla-popup",
+    testInfo,
+  );
   await tasto.click();
   const perche = page.locator("#dm-cam-parla-tasto .dm-parla-perche");
   await expect(perche).toContainText(/microfono non è permesso|microphone is not allowed/);
-  await fotografa(page.locator("#details-modal .modal-content, #details-modal").first(), "parla-negato", testInfo);
+  await fotografa(
+    page.locator("#details-modal .modal-content, #details-modal").first(),
+    "parla-negato",
+    testInfo,
+  );
   await page.evaluate(() => window.forceClose("details-modal"));
   await expect(page.locator("#dm-cam-parla-tasto")).toHaveCount(0);
 });

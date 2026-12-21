@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-OBA4EOEE.js";
+} from "./chunk-DZDNFUXH.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-ZJBI6RRP.js";
+} from "./chunk-R4J6AWP2.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,

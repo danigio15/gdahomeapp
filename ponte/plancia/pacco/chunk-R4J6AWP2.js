@@ -757,8 +757,10 @@ function percheNonParla(errore) {
   const nome = pulito2(errore?.name);
   const detto = pulito2(errore?.message);
   if (Object.values(PERCHE_NON_PARLA).includes(detto)) return detto;
-  if (nome === "NotAllowedError" || nome === "SecurityError") return PERCHE_NON_PARLA.MICROFONO_NEGATO;
-  if (nome === "NotFoundError" || nome === "NotReadableError") return PERCHE_NON_PARLA.SENZA_MICROFONO;
+  if (nome === "NotAllowedError" || nome === "SecurityError")
+    return PERCHE_NON_PARLA.MICROFONO_NEGATO;
+  if (nome === "NotFoundError" || nome === "NotReadableError")
+    return PERCHE_NON_PARLA.SENZA_MICROFONO;
   return PERCHE_NON_PARLA.NON_SI_COLLEGA;
 }
 
@@ -1931,7 +1933,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.28", "dashboardVersion": "2.0.28", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-21T15:03:26+00:00", "commit": "08c74d1dcb6c48426b303369e701a2942019dc25", "assetHash": "c8635e379900a0b6" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.28", "dashboardVersion": "2.0.28", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-21T15:05:44+00:00", "commit": "0b1b2a76c78e88477924028325aa0bb38ed17c4b", "assetHash": "ab29ee67577f161f" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
