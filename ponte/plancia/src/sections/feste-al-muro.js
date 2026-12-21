@@ -79,6 +79,10 @@ const menoMovimento = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: 
 const leggera = () => Boolean(doc?.getElementById?.("gdahome-leggera"));
 export const FOTOGRAMMI_DA_LEGGERA = 15;
 const fotogrammiDiQui = () => (leggera() ? FOTOGRAMMI_DA_LEGGERA : undefined);
+/* Le tele che si ridisegnano a ogni fotogramma, con la plancia leggera, a un
+ * pixel per punto: sul pannello a muro sono meta' dei pixel da disegnare e
+ * da comporre a ogni fotogramma, e dei fiocchi che cadono non perdono niente. */
+const pixelDelMoto = () => (leggera() ? 1 : undefined);
 
 /** Quale scena delle feste va sul riposo adesso, o `""`. */
 export function scenaDelleFeste(adesso = new Date()) {
@@ -312,7 +316,7 @@ export function animaLeFeste(nodo, { ridisegna = () => {} } = {}) {
     tela.style.height = `${h}px`;
   }
   const xf = preparaLaTela(fondo, w, h, root);
-  const xm = preparaLaTela(moto, w, h, root);
+  const xm = preparaLaTela(moto, w, h, root, pixelDelMoto());
   if (!xf || !xm) return false;
   if (scena === "vigilia") disegnaLaVigilia(xf, w, h);
   else if (scena === "conto") disegnaIlFondoDelConto(xf, w, h);
@@ -335,7 +339,7 @@ export function animaLeFeste(nodo, { ridisegna = () => {} } = {}) {
         neve.passo(dt);
         neve.disegna(xm);
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() },
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true },
     );
   } else if (scena === "conto") {
     /* Il conto non e' un'animazione: e' un orologio, e gira anche per chi ha
@@ -377,7 +381,7 @@ export function animaLeFeste(nodo, { ridisegna = () => {} } = {}) {
         fuochi.disegna(xm);
         return true;
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() },
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true },
     );
   }
   return true;
@@ -401,7 +405,7 @@ function nevicaSulRiposo(riposo, scena) {
   state.misura = misura;
   tela.style.width = `${w}px`;
   tela.style.height = `${h}px`;
-  const x = preparaLaTela(tela, w, h, root);
+  const x = preparaLaTela(tela, w, h, root, pixelDelMoto());
   if (!x) return false;
   tela.dataset.dipinta = misura;
   const neve = new NeveLeggera({ quanti: fiocchiSulRiposo(w), documento: doc });
@@ -412,7 +416,7 @@ function nevicaSulRiposo(riposo, scena) {
       neve.passo(dt);
       neve.disegna(x);
     },
-    { finestra: root, fermo, fotogrammi: fotogrammiDiQui() },
+    { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true },
   );
   return true;
 }

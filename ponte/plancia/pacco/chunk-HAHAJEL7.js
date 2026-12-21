@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-MDGEW4CL.js";
+} from "./chunk-64OKZCKE.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-XR2OJDVR.js";
+} from "./chunk-42NY6VWV.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -21238,8 +21238,8 @@ function densita(finestra5 = globalThis) {
   const d = Number(finestra5?.devicePixelRatio) || 1;
   return Math.max(1, Math.min(PIXEL_AL_MASSIMO, d));
 }
-function preparaLaTela(tela2, w, h, finestra5 = globalThis) {
-  const d = densita(finestra5);
+function preparaLaTela(tela2, w, h, finestra5 = globalThis, massima = PIXEL_AL_MASSIMO) {
+  const d = Math.min(Math.max(1, massima), densita(finestra5));
   const larga = Math.max(1, Math.round(w * d));
   const alta = Math.max(1, Math.round(h * d));
   if (tela2.width !== larga) tela2.width = larga;
@@ -21394,14 +21394,68 @@ var NeveLeggera = class {
     x.globalAlpha = 1;
   }
 };
-function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO } = {}) {
+var FOTOGRAMMI_CHE_BASTANO = 6;
+var CONTO_DEI_FOTOGRAMMI = 3e3;
+var RIPROVA_DOPO2 = 5 * 60 * 1e3;
+function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO, cede = false } = {}) {
   const documento = finestra5.document;
   let richiesta = 0;
   let attesa = 0;
   let prima = 0;
   let spento = false;
-  const intervallo = 1e3 / Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
-  const sonno = Math.max(0, intervallo - 4);
+  const chiesti = Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
+  let passo = chiesti;
+  let intervallo = 1e3 / passo;
+  let sonno = Math.max(0, intervallo - 4);
+  const orologio3 = () => Number(finestra5.performance?.now?.()) || 0;
+  let contoDa = 0;
+  let contati = 0;
+  let scarsi = 0;
+  let ripresa = 0;
+  const azzeraIlConto = () => {
+    contoDa = 0;
+    contati = 0;
+  };
+  const alPasso = (nuovo) => {
+    passo = nuovo;
+    intervallo = 1e3 / passo;
+    sonno = Math.max(0, intervallo - 4);
+    scarsi = 0;
+    azzeraIlConto();
+  };
+  const tieniIlConto = () => {
+    if (!cede) return true;
+    const ora2 = orologio3();
+    if (!contoDa) {
+      contoDa = ora2;
+      contati = 0;
+      return true;
+    }
+    contati += 1;
+    const durata3 = ora2 - contoDa;
+    if (durata3 < CONTO_DEI_FOTOGRAMMI) return true;
+    const arrivati = contati * 1e3 / durata3;
+    azzeraIlConto();
+    const pochi = arrivati < FOTOGRAMMI_CHE_BASTANO;
+    if (arrivati >= passo / 2 && !pochi) {
+      scarsi = 0;
+      return true;
+    }
+    scarsi += 1;
+    if (scarsi < 2) return true;
+    const meta = Math.floor(passo / 2);
+    if (!pochi && meta >= FOTOGRAMMI_CHE_BASTANO) {
+      alPasso(meta);
+      return true;
+    }
+    alPasso(chiesti);
+    if (typeof finestra5.setTimeout === "function")
+      ripresa = finestra5.setTimeout(() => {
+        ripresa = 0;
+        riparti2();
+      }, RIPROVA_DOPO2) || 0;
+    return false;
+  };
   const chiedi2 = () => {
     richiesta = finestra5.requestAnimationFrame?.(giro) || 0;
   };
@@ -21422,15 +21476,17 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
     const dt = prima ? adesso - prima : intervallo;
     if (dt >= intervallo - 2) {
       prima = adesso;
-      if (fotogramma2(Math.min(dt, 100) / 1e3, adesso) === false) return;
+      if (fotogramma2(Math.min(dt, Math.max(100, 2 * intervallo)) / 1e3, adesso) === false) return;
+      if (!tieniIlConto()) return;
       prossimo();
       return;
     }
     chiedi2();
   };
   const riparti2 = () => {
-    if (spento || richiesta || attesa || documento?.hidden || fermo) return;
+    if (spento || richiesta || attesa || ripresa || documento?.hidden || fermo) return;
     prima = 0;
+    azzeraIlConto();
     chiedi2();
   };
   const allaVista = () => riparti2();
@@ -21442,11 +21498,17 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
       spento = true;
       if (richiesta) finestra5.cancelAnimationFrame?.(richiesta);
       if (attesa) finestra5.clearTimeout?.(attesa);
+      if (ripresa) finestra5.clearTimeout?.(ripresa);
       richiesta = 0;
       attesa = 0;
+      ripresa = 0;
       documento?.removeEventListener?.("visibilitychange", allaVista);
     },
-    riparti: riparti2
+    riparti: riparti2,
+    /** Quanti fotogrammi al secondo chiede adesso. */
+    passo: () => passo,
+    /** Fermo perche' il pannello non ce la faceva. */
+    ceduto: () => Boolean(ripresa)
   };
 }
 var FOGLIO_W = 1280;
@@ -26715,6 +26777,7 @@ var menoMovimento3 = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: r
 var leggera = () => Boolean(doc?.getElementById?.("gdahome-leggera"));
 var FOTOGRAMMI_DA_LEGGERA = 15;
 var fotogrammiDiQui = () => leggera() ? FOTOGRAMMI_DA_LEGGERA : void 0;
+var pixelDelMoto = () => leggera() ? 1 : void 0;
 function scenaDelleFeste(adesso = /* @__PURE__ */ new Date()) {
   return momentoDelMuro(adesso) || "";
 }
@@ -26884,7 +26947,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
     tela2.style.height = `${h}px`;
   }
   const xf = preparaLaTela(fondo, w, h, root);
-  const xm = preparaLaTela(moto, w, h, root);
+  const xm = preparaLaTela(moto, w, h, root, pixelDelMoto());
   if (!xf || !xm) return false;
   if (scena === "vigilia") disegnaLaVigilia(xf, w, h);
   else if (scena === "conto") disegnaIlFondoDelConto(xf, w, h);
@@ -26907,7 +26970,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
         neve.passo(dt);
         neve.disegna(xm);
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
     );
   } else if (scena === "conto") {
     let ultimo = -1;
@@ -26946,7 +27009,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
         fuochi.disegna(xm);
         return true;
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
     );
   }
   return true;
@@ -26967,7 +27030,7 @@ function nevicaSulRiposo(riposo2, scena) {
   state22.misura = misura3;
   tela2.style.width = `${w}px`;
   tela2.style.height = `${h}px`;
-  const x = preparaLaTela(tela2, w, h, root);
+  const x = preparaLaTela(tela2, w, h, root, pixelDelMoto());
   if (!x) return false;
   tela2.dataset.dipinta = misura3;
   const neve = new NeveLeggera({ quanti: fiocchiSulRiposo(w), documento: doc });
@@ -26978,7 +27041,7 @@ function nevicaSulRiposo(riposo2, scena) {
       neve.passo(dt);
       neve.disegna(x);
     },
-    { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
+    { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
   );
   return true;
 }
@@ -27074,7 +27137,7 @@ function ricordaLElenco(elenco8) {
   } catch (_errore) {
   }
 }
-var RIPROVA_DOPO2 = 2e4;
+var RIPROVA_DOPO3 = 2e4;
 function fotoConosciute() {
   if (state23.elenco === null) {
     const ricordato = elencoRicordato();
@@ -27100,12 +27163,12 @@ function elencoDelleFoto({ forza = false } = {}) {
     }
   ).then(({ elenco: elenco8, arrivato }) => {
     state23.elenco = elenco8.filter(idBuono);
-    state23.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO2;
+    state23.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO3;
     state23.chiedendo = null;
     if (arrivato) ricordaLElenco(state23.elenco);
     if (!conosciuto || firmaDellElenco(state23.elenco) !== prima) avvisa();
     if (!arrivato) root.setTimeout?.(() => elencoDelleFoto().catch(() => {
-    }), RIPROVA_DOPO2 + 50);
+    }), RIPROVA_DOPO3 + 50);
     return state23.elenco;
   });
   return state23.chiedendo;
@@ -38269,10 +38332,20 @@ var numero18 = (valore) => {
   const n = Number(valore);
   return Number.isFinite(n) ? n : null;
 };
-var decimale2 = (valore, cifre = 1) => numero18(valore) === null ? "—" : Number(valore).toLocaleString(locale(), {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: cifre
-});
+var FORMATI_DEI_NUMERI = /* @__PURE__ */ new Map();
+var decimale2 = (valore, cifre = 1) => {
+  if (numero18(valore) === null) return "—";
+  const chiave = `${locale()}|${cifre}`;
+  let formato = FORMATI_DEI_NUMERI.get(chiave);
+  if (!formato) {
+    formato = new Intl.NumberFormat(locale(), {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: cifre
+    });
+    FORMATI_DEI_NUMERI.set(chiave, formato);
+  }
+  return formato.format(Number(valore));
+};
 var nomeDi3 = (id, scelto = "", fonte = state27.fonte) => {
   if (clean(scelto)) return clean(scelto);
   const dispositivo = [
@@ -38564,12 +38637,46 @@ var ACCENTO_DEL_MODELLO = {
 };
 var accentoDi = (pagina) => clean(pagina?.colore) || ACCENTO_DEL_MODELLO[pagina?.modello];
 var titoloDi = (pagina) => clean(pagina.titolo) || pagina.modello === "stanza" && clean(pagina.stanza) || MODELLI_SCRITTI()[pagina.modello];
+var schermoTenuto = { larga: 0, alta: 0 };
+function schermoDelMuro() {
+  if (!schermoTenuto.larga || !schermoTenuto.alta) {
+    schermoTenuto.larga = root.innerWidth || 0;
+    schermoTenuto.alta = root.innerHeight || 0;
+  }
+  return schermoTenuto;
+}
+function rimisuraLoSchermo() {
+  schermoTenuto.larga = 0;
+  schermoTenuto.alta = 0;
+}
+var FORMATI_DELL_OROLOGIO = /* @__PURE__ */ new Map();
+function formatiDellOrologio(lingua) {
+  let formati = FORMATI_DELL_OROLOGIO.get(lingua);
+  if (!formati) {
+    formati = {
+      ora: new Intl.DateTimeFormat(lingua, { hour: "2-digit", minute: "2-digit" }),
+      giorno: new Intl.DateTimeFormat(lingua, { weekday: "short", day: "numeric", month: "short" }),
+      lungo: new Intl.DateTimeFormat(lingua, { weekday: "long", day: "numeric", month: "long" })
+    };
+    FORMATI_DELL_OROLOGIO.set(lingua, formati);
+  }
+  return formati;
+}
+var ultimoOrologio = { chiave: "", valore: null };
 function orologio2(adesso = /* @__PURE__ */ new Date()) {
-  return {
-    ora: adesso.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }),
-    giorno: adesso.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").toUpperCase(),
-    lungo: adesso.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })
+  const lingua = locale();
+  const minuto = Math.floor(adesso.getTime() / 6e4);
+  const chiave = `${lingua}|${minuto}`;
+  if (ultimoOrologio.chiave === chiave) return { ...ultimoOrologio.valore };
+  const formati = formatiDellOrologio(lingua);
+  const valore = {
+    ora: formati.ora.format(adesso),
+    giorno: formati.giorno.format(adesso).replace(/\./g, "").toUpperCase(),
+    lungo: formati.lungo.format(adesso)
   };
+  ultimoOrologio.chiave = chiave;
+  ultimoOrologio.valore = valore;
+  return { ...valore };
 }
 function entitaDelMeteo2() {
   const fisso = clean(state27.muro?.meteo) || clean(state27.fonte?.meteo);
@@ -38649,7 +38756,24 @@ function paginaIntera(pagina, muro) {
   return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${conLuci ? " mu-con-luci" : ""}">${luci}${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}</div>`;
 }
 var lucine = { prima: null, sera: "", fino: 0, timer: 0 };
-var configDelleLuci = () => festePulite(state27.fonte?.feste ?? readJson(CHIAVE_FESTE, null));
+var festeTenute = { sorgente: void 0, testo: void 0, pulite: null };
+function configDelleLuci() {
+  const sorgente = state27.fonte?.feste;
+  let testo3 = null;
+  if (sorgente == null) {
+    try {
+      testo3 = root.localStorage?.getItem(CHIAVE_FESTE) ?? null;
+    } catch (_errore) {
+      testo3 = null;
+    }
+  }
+  if (festeTenute.pulite && festeTenute.sorgente === sorgente && festeTenute.testo === testo3)
+    return festeTenute.pulite;
+  festeTenute.sorgente = sorgente;
+  festeTenute.testo = testo3;
+  festeTenute.pulite = festePulite(sorgente ?? readJson(CHIAVE_FESTE, null));
+  return festeTenute.pulite;
+}
 var nelMomento = () => Date.now() < lucine.fino;
 function fasciaDellaPagina(pagina, muro) {
   if (anteprimaInCorso) return "";
@@ -39784,8 +39908,8 @@ var grigliaRapida = {
 };
 function chiaveDellaGrigliaRapida(nomi2, valvola, scelta2) {
   return [
-    root.innerWidth,
-    root.innerHeight,
+    schermoDelMuro().larga,
+    schermoDelMuro().alta,
     state27.accanto || 0,
     state27.verso || "",
     state27.compatto ? 1 : 0,
@@ -40241,8 +40365,8 @@ function larghezzaStimata(testo3, px) {
 var misuraCheCiSta = (testo3, px, largo) => Math.round(Math.min(px, px * largo / Math.max(1, larghezzaStimata(testo3, px))) * 10) / 10;
 var colonneDelleAltre = (n) => n <= 4 ? n : Math.ceil(n / 2);
 function palcoStimato(altre) {
-  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state27.accanto || 0));
-  const altezza = root.innerHeight || 800;
+  const larghezza = Math.max(320, (schermoDelMuro().larga || 1280) - (state27.accanto || 0));
+  const altezza = schermoDelMuro().alta || 800;
   const s = scala(state27.verso, larghezza, altezza, root.devicePixelRatio || 1);
   const W = larghezza / s;
   const H3 = altezza / s;
@@ -42423,8 +42547,8 @@ function eLeggero() {
   return Boolean(state27.compatto || doc?.getElementById?.("gdahome-leggera"));
 }
 function misura2(nodo, muro) {
-  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state27.accanto || 0));
-  const altezza = root.innerHeight || 800;
+  const larghezza = Math.max(320, (schermoDelMuro().larga || 1280) - (state27.accanto || 0));
+  const altezza = schermoDelMuro().alta || 800;
   const v = verso(muro, larghezza, altezza);
   const pixel = root.devicePixelRatio || 1;
   const s = scala(v, larghezza, altezza, pixel);
@@ -42452,7 +42576,9 @@ var linguette2 = {
   misura: null,
   /* Quello che l'ultima misura ha lasciato sulla testa: lo riscrive il
    * disegno (`misureNelDisegno`). */
-  messo: null
+  messo: null,
+  /* Per quale pagina e linguette lo scorrimento e' gia' stato sistemato. */
+  vistaPer: ""
 };
 var NIENTE_DA_METTERE = Object.freeze({ testa: "", fila: "", titolo: "", nome: "" });
 function misureNelDisegno(titolo = "") {
@@ -42495,6 +42621,10 @@ function larghezzaDelTesto(nodo) {
   return nodo.scrollWidth;
 }
 function tieniInVistaLaLinguetta(testa2, fila2) {
+  const quando2 = `${state27.pagina}|${state27.riposo ? 1 : 0}|${linguette2.chiave}|${linguette2.strettissima ? 1 : 0}`;
+  const fuoco = doc?.activeElement;
+  if (linguette2.vistaPer === quando2 && !(fuoco && testa2.contains?.(fuoco))) return;
+  linguette2.vistaPer = quando2;
   if (testa2.scrollLeft) testa2.scrollLeft = 0;
   if (!linguette2.strettissima) {
     if (fila2.scrollLeft) fila2.scrollLeft = 0;
@@ -42569,8 +42699,8 @@ function adattaLeLinguette(nodo) {
   const titolo = testa2.querySelector(".mu-titolo");
   const nome = titolo?.querySelector(".mu-tit");
   const chiave = [
-    root.innerWidth,
-    root.innerHeight,
+    schermoDelMuro().larga,
+    schermoDelMuro().alta,
     state27.accanto || 0,
     nodo.dataset.verso,
     doc.fonts?.status,
@@ -42716,6 +42846,7 @@ function disegna2() {
       img
     ])
   );
+  rimettiInCima(nodo);
   const cambiato = rattoppaSeCambia(nodo.firstElementChild, corpo, { tieni: siTiene });
   if (cambiato) {
     caricaLeTelecamere(nodo, vecchie);
@@ -42724,7 +42855,6 @@ function disegna2() {
       if (prima && prima !== img) img.replaceWith(prima);
     }
   }
-  rimettiInCima(nodo);
   adattaLeLinguette(nodo);
   tieniLaRigaDellaTesta(nodo);
   orologioToccabile(nodo);
@@ -42735,7 +42865,7 @@ function disegna2() {
   misuraLaGrigliaRapida(nodo);
   rimettiLaVoce(nodo);
   if (state27.riposo) {
-    const schermo = `${root.innerWidth || 0}x${root.innerHeight || 0}`;
+    const schermo = `${schermoDelMuro().larga || 0}x${schermoDelMuro().alta || 0}`;
     if (cambiato || state27.riposoMisurato !== schermo) {
       posizionaIlRiposo(nodo);
       state27.riposoMisurato = schermo;
@@ -45980,7 +46110,19 @@ function installPlanciaAMuro() {
   };
   root.addEventListener?.("dashboardmodern:state-changed", quandoCambia);
   root.addEventListener?.(EVENTO_DEL_MURO, quandoCambia);
+  for (const evento of ["resize", "orientationchange", "pageshow"])
+    root.addEventListener?.(evento, rimisuraLoSchermo);
   root.addEventListener?.("resize", () => disegna2());
+  doc.addEventListener?.(
+    "scroll",
+    (event) => {
+      const testa2 = event.target;
+      if (!testa2?.classList?.contains?.("mu-testa") || !testa2.closest?.(`#${ID}`)) return;
+      linguette2.vistaPer = "";
+      if (testa2.scrollLeft) testa2.scrollLeft = 0;
+    },
+    { capture: true, passive: true }
+  );
   doc.fonts?.addEventListener?.("loadingdone", () => {
     if (state27.muro?.attiva) disegna2();
   });
@@ -45993,6 +46135,7 @@ function installPlanciaAMuro() {
       if (state27.muro?.attiva) ancora();
     });
   doc.addEventListener?.("visibilitychange", () => {
+    if (doc.visibilityState === "visible") rimisuraLoSchermo();
     if (doc.visibilityState === "visible" && state27.muro?.attiva)
       rileggi({ forza: true }).catch(() => {
       });

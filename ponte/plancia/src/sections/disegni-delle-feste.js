@@ -49,8 +49,8 @@ export function densita(finestra = globalThis) {
  * pixel, e il contesto gia' scalato. Se la tela era gia' di quella misura
  * non si tocca la dimensione (toccarla la svuota) e si pulisce soltanto.
  */
-export function preparaLaTela(tela, w, h, finestra = globalThis) {
-  const d = densita(finestra);
+export function preparaLaTela(tela, w, h, finestra = globalThis, massima = PIXEL_AL_MASSIMO) {
+  const d = Math.min(Math.max(1, massima), densita(finestra));
   const larga = Math.max(1, Math.round(w * d));
   const alta = Math.max(1, Math.round(h * d));
   if (tela.width !== larga) tela.width = larga;
@@ -258,21 +258,92 @@ export class NeveLeggera {
  * cinquanta fotogrammi al secondo, e a ogni richiesta il browser, il suo
  * compositore e la scheda video facevano un giro a vuoto — piu' di un core
  * occupato per un pannello che dorme.
+ *
+ * Con `cede` il giro guarda quanti fotogrammi riesce davvero a disegnare.
+ * Dalla diagnosi di un NSPanel a riposo, con la neve sopra le foto: chiesti
+ * quindici al secondo, arrivati quattro e mezzo, e il compositore della
+ * pagina occupato tutto il tempo — il pannello sembrava lento anche dopo,
+ * al tocco. Se per due conti di fila arriva meno della meta' di quello che
+ * si chiede, si chiede la meta'; se ne arrivano meno di
+ * `FOTOGRAMMI_CHE_BASTANO`, l'ultimo fotogramma resta fermo e si riprova
+ * fra `RIPROVA_DOPO`. Chi ce la fa non se ne accorge: il conto e' sempre
+ * pieno e il passo non cambia.
  */
+export const FOTOGRAMMI_CHE_BASTANO = 6;
+export const CONTO_DEI_FOTOGRAMMI = 3000;
+export const RIPROVA_DOPO = 5 * 60 * 1000;
+
 export function giraIFotogrammi(
   fotogramma,
-  { finestra = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO } = {},
+  { finestra = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO, cede = false } = {},
 ) {
   const documento = finestra.document;
   let richiesta = 0;
   let attesa = 0;
   let prima = 0;
   let spento = false;
-  const intervallo = 1000 / Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
+  const chiesti = Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
+  let passo = chiesti;
+  let intervallo = 1000 / passo;
   /* Quanto si dorme prima di chiedere il fotogramma: quasi tutto
    * l'intervallo, cosi' il primo giro di schermo che arriva e' gia' quello
    * buono. Dove `setTimeout` non c'e' si chiede subito. */
-  const sonno = Math.max(0, intervallo - 4);
+  let sonno = Math.max(0, intervallo - 4);
+  const orologio = () => Number(finestra.performance?.now?.()) || 0;
+  /* Il conto dei fotogrammi arrivati: da quando, quanti, e quante volte di
+   * fila ne sono arrivati troppo pochi. */
+  let contoDa = 0;
+  let contati = 0;
+  let scarsi = 0;
+  let ripresa = 0;
+  const azzeraIlConto = () => {
+    contoDa = 0;
+    contati = 0;
+  };
+  const alPasso = (nuovo) => {
+    passo = nuovo;
+    intervallo = 1000 / passo;
+    sonno = Math.max(0, intervallo - 4);
+    scarsi = 0;
+    azzeraIlConto();
+  };
+  /* Torna `false` quando il giro si ferma per non pesare. */
+  const tieniIlConto = () => {
+    if (!cede) return true;
+    const ora = orologio();
+    if (!contoDa) {
+      contoDa = ora;
+      contati = 0;
+      return true;
+    }
+    contati += 1;
+    const durata = ora - contoDa;
+    if (durata < CONTO_DEI_FOTOGRAMMI) return true;
+    const arrivati = (contati * 1000) / durata;
+    azzeraIlConto();
+    const pochi = arrivati < FOTOGRAMMI_CHE_BASTANO;
+    if (arrivati >= passo / 2 && !pochi) {
+      scarsi = 0;
+      return true;
+    }
+    scarsi += 1;
+    if (scarsi < 2) return true;
+    const meta = Math.floor(passo / 2);
+    if (!pochi && meta >= FOTOGRAMMI_CHE_BASTANO) {
+      alPasso(meta);
+      return true;
+    }
+    /* Non ce la fa nemmeno piano: il fotogramma resta, e si riprova piu'
+     * tardi col passo di partenza. */
+    alPasso(chiesti);
+    if (typeof finestra.setTimeout === "function")
+      ripresa =
+        finestra.setTimeout(() => {
+          ripresa = 0;
+          riparti();
+        }, RIPROVA_DOPO) || 0;
+    return false;
+  };
   const chiedi = () => {
     richiesta = finestra.requestAnimationFrame?.(giro) || 0;
   };
@@ -294,7 +365,9 @@ export function giraIFotogrammi(
     const dt = prima ? adesso - prima : intervallo;
     if (dt >= intervallo - 2) {
       prima = adesso;
-      if (fotogramma(Math.min(dt, 100) / 1000, adesso) === false) return;
+      /* Piu' piano si va, piu' lungo e' il salto che si lascia fare. */
+      if (fotogramma(Math.min(dt, Math.max(100, 2 * intervallo)) / 1000, adesso) === false) return;
+      if (!tieniIlConto()) return;
       prossimo();
       return;
     }
@@ -302,8 +375,9 @@ export function giraIFotogrammi(
     chiedi();
   };
   const riparti = () => {
-    if (spento || richiesta || attesa || documento?.hidden || fermo) return;
+    if (spento || richiesta || attesa || ripresa || documento?.hidden || fermo) return;
     prima = 0;
+    azzeraIlConto();
     chiedi();
   };
   const allaVista = () => riparti();
@@ -315,11 +389,17 @@ export function giraIFotogrammi(
       spento = true;
       if (richiesta) finestra.cancelAnimationFrame?.(richiesta);
       if (attesa) finestra.clearTimeout?.(attesa);
+      if (ripresa) finestra.clearTimeout?.(ripresa);
       richiesta = 0;
       attesa = 0;
+      ripresa = 0;
       documento?.removeEventListener?.("visibilitychange", allaVista);
     },
     riparti,
+    /** Quanti fotogrammi al secondo chiede adesso. */
+    passo: () => passo,
+    /** Fermo perche' il pannello non ce la faceva. */
+    ceduto: () => Boolean(ripresa),
   };
 }
 
