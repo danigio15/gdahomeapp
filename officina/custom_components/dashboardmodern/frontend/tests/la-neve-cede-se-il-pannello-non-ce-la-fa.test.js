@@ -4,14 +4,15 @@
  * foto: chiesti quindici fotogrammi al secondo, arrivati quattro e mezzo, e
  * il compositore della pagina occupato tutto il tempo. Il giro adesso conta
  * i fotogrammi che arrivano: se sono meno della meta', chiede la meta'; se
- * non regge nemmeno il minimo, l'ultimo fotogramma resta fermo e si riprova
- * piu' tardi. Chi ce la fa non cambia passo. */
+ * non regge nemmeno il minimo, la neve cade piano e si riprova piu' tardi.
+ * Chi ce la fa non cambia passo. */
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
   CONTO_DEI_FOTOGRAMMI,
   FOTOGRAMMI_CHE_BASTANO,
+  FOTOGRAMMI_MINIMI,
   RIPROVA_DOPO,
   giraIFotogrammi,
 } from "../src/sections/disegni-delle-feste.js";
@@ -102,8 +103,10 @@ test("un pannello che ne disegna la meta' passa a meno fotogrammi e continua", (
   giro.ferma();
 });
 
-test("un pannello che non regge nemmeno il minimo tiene fermo l'ultimo fotogramma e riprova piu' tardi", () => {
-  /* Il pannello del campo: duecentoventi millisecondi a fotogramma. */
+test("un pannello che non regge nemmeno il minimo fa cadere la neve piano, e riprova piu' tardi", () => {
+  /* Il pannello del campo: duecentoventi millisecondi a fotogramma. Prima la
+   * neve restava ferma cinque minuti; dal campo: «animazione fiocchi di neve
+   * ora è ferma». Adesso va al passo minimo e continua a cadere. */
   const f = finestraFinta({ costo: 220 });
   let disegnati = 0;
   const giro = giraIFotogrammi(
@@ -115,15 +118,20 @@ test("un pannello che non regge nemmeno il minimo tiene fermo l'ultimo fotogramm
   );
   f.avanti(CONTO_DEI_FOTOGRAMMI * 6);
   assert.equal(giro.ceduto(), true);
-  assert.ok(FOTOGRAMMI_CHE_BASTANO > 4);
-  const fermo = disegnati;
-  /* Si e' fermato dopo due conti, sei secondi: fino a cinque minuti dopo
-   * non si disegna niente. */
-  f.avanti(RIPROVA_DOPO - CONTO_DEI_FOTOGRAMMI * 5);
-  assert.equal(disegnati, fermo, "fermo, nessun fotogramma");
-  f.avanti(CONTO_DEI_FOTOGRAMMI * 2);
-  assert.ok(disegnati > fermo, "riprova dopo un po'");
-  assert.equal(giro.passo(), 15, "e riprova dal passo di partenza");
+  assert.equal(giro.passo(), FOTOGRAMMI_MINIMI);
+  assert.ok(FOTOGRAMMI_CHE_BASTANO > FOTOGRAMMI_MINIMI);
+  const prima = disegnati;
+  f.avanti(10000);
+  const caduti = disegnati - prima;
+  assert.ok(caduti >= 25, `la neve cade ancora: ${caduti} in dieci secondi`);
+  assert.ok(caduti <= 32, `ma piano: ${caduti} in dieci secondi`);
+  /* Fra cinque minuti si riprova col passo di partenza. */
+  let piuSvelto = 0;
+  for (let ms = 0; ms < RIPROVA_DOPO; ms += 1000) {
+    f.avanti(1000);
+    piuSvelto = Math.max(piuSvelto, giro.passo());
+  }
+  assert.equal(piuSvelto, 15, "riprova dal passo di partenza");
   giro.ferma();
   assert.equal(f.inCoda(), 0);
 });

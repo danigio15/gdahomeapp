@@ -265,11 +265,18 @@ export class NeveLeggera {
  * pagina occupato tutto il tempo — il pannello sembrava lento anche dopo,
  * al tocco. Se per due conti di fila arriva meno della meta' di quello che
  * si chiede, si chiede la meta'; se ne arrivano meno di
- * `FOTOGRAMMI_CHE_BASTANO`, l'ultimo fotogramma resta fermo e si riprova
- * fra `RIPROVA_DOPO`. Chi ce la fa non se ne accorge: il conto e' sempre
- * pieno e il passo non cambia.
+ * `FOTOGRAMMI_CHE_BASTANO`, si va al passo minimo (`FOTOGRAMMI_MINIMI`) e
+ * fra `RIPROVA_DOPO` si riprova col passo di partenza. Chi ce la fa non se ne
+ * accorge: il conto e' sempre pieno e il passo non cambia.
+ *
+ * Prima, sotto il minimo, l'ultimo fotogramma restava fermo per cinque
+ * minuti. Dal campo: «animazione fiocchi di neve ora è ferma» — una neve
+ * ferma sembra un pannello rotto. Al passo minimo la neve cade piano ma cade,
+ * e il pannello disegna tre fotogrammi al secondo invece di quanti ne
+ * riusciva a strappare.
  */
 export const FOTOGRAMMI_CHE_BASTANO = 6;
+export const FOTOGRAMMI_MINIMI = 3;
 export const CONTO_DEI_FOTOGRAMMI = 3000;
 export const RIPROVA_DOPO = 5 * 60 * 1000;
 
@@ -333,16 +340,17 @@ export function giraIFotogrammi(
       alPasso(meta);
       return true;
     }
-    /* Non ce la fa nemmeno piano: il fotogramma resta, e si riprova piu'
-     * tardi col passo di partenza. */
-    alPasso(chiesti);
-    if (typeof finestra.setTimeout === "function")
+    /* Non ce la fa nemmeno piano: si va al passo minimo, e si riprova piu'
+     * tardi col passo di partenza. La neve non si ferma. */
+    if (passo > FOTOGRAMMI_MINIMI) alPasso(FOTOGRAMMI_MINIMI);
+    else scarsi = 0;
+    if (!ripresa && passo < chiesti && typeof finestra.setTimeout === "function")
       ripresa =
         finestra.setTimeout(() => {
           ripresa = 0;
-          riparti();
+          if (!spento) alPasso(chiesti);
         }, RIPROVA_DOPO) || 0;
-    return false;
+    return true;
   };
   const chiedi = () => {
     richiesta = finestra.requestAnimationFrame?.(giro) || 0;
@@ -375,7 +383,7 @@ export function giraIFotogrammi(
     chiedi();
   };
   const riparti = () => {
-    if (spento || richiesta || attesa || ripresa || documento?.hidden || fermo) return;
+    if (spento || richiesta || attesa || documento?.hidden || fermo) return;
     prima = 0;
     azzeraIlConto();
     chiedi();
@@ -398,7 +406,7 @@ export function giraIFotogrammi(
     riparti,
     /** Quanti fotogrammi al secondo chiede adesso. */
     passo: () => passo,
-    /** Fermo perche' il pannello non ce la faceva. */
+    /** Al passo minimo perche' il pannello non ce la faceva. */
     ceduto: () => Boolean(ripresa),
   };
 }

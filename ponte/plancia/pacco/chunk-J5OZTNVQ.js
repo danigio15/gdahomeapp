@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-OSOT4J3O.js";
+} from "./chunk-7EXFIKM7.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-XWZ7TENE.js";
+} from "./chunk-UMA22PGZ.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -21395,6 +21395,7 @@ var NeveLeggera = class {
   }
 };
 var FOTOGRAMMI_CHE_BASTANO = 6;
+var FOTOGRAMMI_MINIMI = 3;
 var CONTO_DEI_FOTOGRAMMI = 3e3;
 var RIPROVA_DOPO2 = 5 * 60 * 1e3;
 function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO, cede = false } = {}) {
@@ -21448,13 +21449,14 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
       alPasso(meta);
       return true;
     }
-    alPasso(chiesti);
-    if (typeof finestra5.setTimeout === "function")
+    if (passo > FOTOGRAMMI_MINIMI) alPasso(FOTOGRAMMI_MINIMI);
+    else scarsi = 0;
+    if (!ripresa && passo < chiesti && typeof finestra5.setTimeout === "function")
       ripresa = finestra5.setTimeout(() => {
         ripresa = 0;
-        riparti2();
+        if (!spento) alPasso(chiesti);
       }, RIPROVA_DOPO2) || 0;
-    return false;
+    return true;
   };
   const chiedi2 = () => {
     richiesta = finestra5.requestAnimationFrame?.(giro) || 0;
@@ -21484,7 +21486,7 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
     chiedi2();
   };
   const riparti2 = () => {
-    if (spento || richiesta || attesa || ripresa || documento?.hidden || fermo) return;
+    if (spento || richiesta || attesa || documento?.hidden || fermo) return;
     prima = 0;
     azzeraIlConto();
     chiedi2();
@@ -21507,7 +21509,7 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
     riparti: riparti2,
     /** Quanti fotogrammi al secondo chiede adesso. */
     passo: () => passo,
-    /** Fermo perche' il pannello non ce la faceva. */
+    /** Al passo minimo perche' il pannello non ce la faceva. */
     ceduto: () => Boolean(ripresa)
   };
 }
