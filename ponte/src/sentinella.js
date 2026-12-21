@@ -140,6 +140,30 @@ const MODI_DELL_ANTIFURTO = Object.freeze({
  * dei pochi secondi fra un programma e l'altro. */
 export const IN_BILICO_PER = 45 * 1000;
 
+/* Due centrali con lo stesso nome che cambiano nello stesso modo entro
+ * questo tempo sono la stessa centrale vista due volte. */
+export const GEMELLE_ENTRO = 2 * 60 * 1000;
+
+/* Il nome di una centrale per riconoscerne la gemella: senza maiuscole,
+ * accenti, apostrofi e spazi («Casa d'Prova» e «Casa dprova» sono lo
+ * stesso nome). */
+export function nomeDaGemella(nome) {
+  return String(nome || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/* Il modo, detto corto, per «era …» nel disinserimento. */
+const MODI_CORTI = Object.freeze({
+  armed_away: { it: "Totale", en: "Away" },
+  armed_home: { it: "Parziale (casa)", en: "Home" },
+  armed_night: { it: "Notte", en: "Night" },
+  armed_vacation: { it: "Vacanza", en: "Vacation" },
+  armed_custom_bypass: { it: "Personalizzato", en: "Custom" },
+});
+
 const APERTURE = new Set(["door", "garage_door", "opening"]);
 const COPERTURE_APERTE = new Set(["garage", "gate", "door"]);
 const MOVIMENTO = new Set(["motion", "occupancy", "presence"]);
@@ -350,18 +374,35 @@ export function perQuanto(ms, lingua = "it") {
 /** «Guarda», sotto una notifica: apre l'app. */
 export const tastoGuarda = () => ({ id: "guarda", parole: duePassi("Guarda", "View"), apre: true });
 
-/** L'antifurto inserito in un modo, o disinserito. `null` per uno stato che non si dice. */
-export function paroleDellInserimento(stato, nome, chi = "") {
+/** L'antifurto inserito in un modo, o disinserito. `null` per uno stato che non si dice.
+ *
+ * «Non mi dice quale programma è stato disinserito»: il disinserimento dice
+ * anche com'era inserito prima (`prima`: lo stato detto prima e, per una
+ * centrale che li elenca, i suoi programmi inseriti). */
+export function paroleDellInserimento(stato, nome, chi = "", prima = null) {
   const modo = MODI_DELL_ANTIFURTO[stato];
   if (!modo) return null;
+  const corto = stato === "disarmed" ? MODI_CORTI[prima?.stato] : null;
+  const programmi = (Array.isArray(prima?.programmi) ? prima.programmi : [])
+    .map((uno) => String(uno ?? "").trim())
+    .filter(Boolean)
+    .slice(0, 6)
+    .join(", ")
+    .slice(0, 120);
+  const era = (lingua) => {
+    if (!corto && !programmi) return "";
+    const parola = lingua === "en" ? "was" : "era";
+    if (!corto) return ` · ${parola} ${programmi}`;
+    return ` · ${parola} ${corto[lingua]}${programmi ? ` (${programmi})` : ""}`;
+  };
   return {
     it: {
       titolo: `${modo.emoji} Antifurto · ${modo.it}`,
-      testo: chi ? `${nome} · da ${chi}` : nome,
+      testo: `${nome}${era("it")}${chi ? ` · da ${chi}` : ""}`,
     },
     en: {
       titolo: `${modo.emoji} Alarm · ${modo.en}`,
-      testo: chi ? `${nome} · by ${chi}` : nome,
+      testo: `${nome}${era("en")}${chi ? ` · by ${chi}` : ""}`,
     },
   };
 }
@@ -774,6 +815,11 @@ export class Sentinella {
      * meta' strada fra due modi (vedi `_inserimento`). */
     this._inserimentoDetto = new Map();
     this._inBilico = new Map();
+    /* I programmi inseriti all'ultimo inserimento detto, per dire nel
+     * disinserimento che cosa si e' tolto; e l'ultimo cambio detto per ogni
+     * nome di centrale, per non dirlo due volte da due centrali gemelle. */
+    this._programmiDetti = new Map();
+    this._gemelle = new Map();
     /* Com'era ogni UPS al giro prima. */
     this._ups = new Map();
     this._conSole = false;
@@ -1814,10 +1860,36 @@ export class Sentinella {
     this._diciLInserimento(id, dopo, era);
   }
 
+  /* «Continua la doppia notifica»: due notifiche alla stessa ora, una da
+   * «Casa d'Prova» e una da «Casa dprova» — la stessa centrale in due
+   * entita' (due integrazioni, o la stessa aggiunta due volte). Un cambio
+   * gia' detto da una centrale con lo stesso nome, nello stesso stato, da
+   * meno di `GEMELLE_ENTRO`, non si ridice. Due centrali con nomi diversi
+   * (la casa e il garage) restano due notifiche. */
   _diciLInserimento(id, dopo, era) {
     const detto = this._inserimentoDetto.has(id) ? this._inserimentoDetto.get(id) : era;
     if (detto === dopo.state) return;
     this._inserimentoDetto.set(id, dopo.state);
+    const prima = { stato: detto, programmi: this._programmiDetti.get(id) || [] };
+    const inseriti = dopo.attributes?.programmi_inseriti;
+    if (dopo.state === "disarmed") this._programmiDetti.delete(id);
+    else if (Array.isArray(inseriti)) this._programmiDetti.set(id, inseriti.slice(0, 12));
+    else this._programmiDetti.delete(id);
+    const nome = nomeDi(dopo, id);
+    const gemella = nomeDaGemella(nome);
+    const ora = this.adesso();
+    if (gemella) {
+      const ultima = this._gemelle.get(gemella);
+      if (
+        ultima &&
+        ultima.id !== id &&
+        ultima.stato === dopo.state &&
+        ora - ultima.il >= 0 &&
+        ora - ultima.il < GEMELLE_ENTRO
+      )
+        return;
+      this._gemelle.set(gemella, { id, stato: dopo.state, il: ora });
+    }
     const chi = dopo.attributes?.changed_by ? String(dopo.attributes.changed_by).slice(0, 40) : "";
     this._dici({
       tipo: "inserimenti",
@@ -1825,7 +1897,7 @@ export class Sentinella {
       chiave: `inserimenti:${id}`,
       pausa: 0,
       entita: id,
-      parole: paroleDellInserimento(dopo.state, nomeDi(dopo, id), chi),
+      parole: paroleDellInserimento(dopo.state, nome, chi, prima),
       azioni: [tastoGuarda()],
     });
   }

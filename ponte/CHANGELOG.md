@@ -14,6 +14,21 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.28
+
+- **Antifurto: una notifica sola anche con la centrale vista due volte.**
+  Disinserendo arrivavano due «Disinserito» alla stessa ora, uno con il nome
+  della casa scritto in un modo e uno scritto in un altro: la stessa centrale
+  in due entità di Home Assistant (due integrazioni, o la stessa aggiunta due
+  volte). Adesso due centrali con lo stesso nome, a parte maiuscole,
+  apostrofi e spazi, che cambiano nello stesso modo entro due minuti fanno
+  una notifica sola. Due centrali con nomi diversi, come la casa e il garage,
+  restano due notifiche.
+- **Antifurto: il disinserimento dice che cosa si è tolto.** «Disinserito»
+  adesso dice anche com'era inserito prima — «era Notte», «era Totale» — e,
+  per una centrale che li elenca come la Tecnoalarm, i programmi che erano
+  inseriti.
+
 ## 2.0.27
 
 - **Notifiche: la sicurezza passa anche nelle ore di silenzio.** Il
