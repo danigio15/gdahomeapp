@@ -5674,6 +5674,7 @@ export const SOURCE_INDEX = Object.freeze({
   "Pressione pneumatici": "Tyre pressure",
   "Pressione sotto il minimo: la caldaia puo' bloccarsi.": "Pressure below minimum: the boiler may lock out.",
   "Presto": "Soon",
+  "previsione": "forecast",
   "Previsione per casa · Open-Meteo": "Forecast for home · Open-Meteo",
   "Previsioni": "Forecast",
   "Previsioni 7 giorni": "7-day forecast",

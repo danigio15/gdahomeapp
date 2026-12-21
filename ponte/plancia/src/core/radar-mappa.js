@@ -930,3 +930,209 @@ export function previsioneDellaPioggia(quarti = []) {
     a: fine < 0 ? null : dopo[fine].t,
   };
 }
+
+/* ── la mappa in avanti (Open-Meteo a griglia) ────────────────────────── */
+
+/* «Il radar continua a fermarsi all'ora attuale e non mostra in avanti
+ * almeno 2 ore.»
+ *
+ * Il radar misura, e RainViewer la sua previsione non la pubblica piu': in
+ * avanti una mappa di quadratini non c'e'. Quello che c'e' e' la previsione
+ * dei modelli a maglia fitta (in Italia ICON-2I e ICON-D2, un paio di
+ * chilometri), che Open-Meteo da' gratis e senza chiave a quarti d'ora. Se
+ * la si chiede per una griglia di punti sopra la zona che si guarda, ogni
+ * mezz'ora diventa un'immagine: la stessa scala di colori del radar, dopo
+ * l'adesso, fino a tre ore. E' una previsione, non una misura, e lo dice:
+ * l'ora del fotogramma porta scritto «previsione».
+ *
+ * La griglia sta su multipli fissi di grado, non sui pixel del riquadro: un
+ * riquadro che cambia di qualche pixel chiede gli stessi punti, e non una
+ * richiesta nuova. */
+export const PASSI_IN_AVANTI = 6;
+export const QUARTI_PER_PASSO = 2;
+export const COLONNE_IN_AVANTI = 9;
+export const MAPPA_IN_AVANTI_OGNI = 30 * 60 * 1000;
+const GRADINO_DELLA_GRIGLIA = 0.05;
+
+const giu = (valore, passo) => Math.floor(valore / passo) * passo;
+const su = (valore, passo) => Math.ceil(valore / passo) * passo;
+const tondo = (valore) => Math.round(valore * 100) / 100;
+
+/* I bordi del riquadro in gradi: il punto in alto a sinistra e quello in
+ * basso a destra, dalla stessa aritmetica che mette i quadratini. */
+function bordiDelRiquadro(lat, lon, finestra) {
+  const tessera = finestra.tessera || LATO_TESSERA;
+  const centro = tesseraDelPunto(lat, lon, finestra.zoom);
+  const origine = {
+    x: centro.x * tessera - finestra.lato / 2,
+    y: centro.y * tessera - finestra.alto / 2,
+  };
+  const nordOvest = puntoDellaTessera(origine.x / tessera, origine.y / tessera, finestra.zoom);
+  const sudEst = puntoDellaTessera(
+    (origine.x + finestra.lato) / tessera,
+    (origine.y + finestra.alto) / tessera,
+    finestra.zoom,
+  );
+  return { nordOvest, sudEst, origine, tessera };
+}
+
+/**
+ * I punti per cui chiedere la previsione, e dove cade la loro immagine nel
+ * riquadro: `{ colonne, righe, punti: [{lat, lon}], sx, sy, larga, alta }`,
+ * i punti riga per riga da nord-ovest. `null` se il posto non va.
+ */
+export function grigliaInAvanti(lat, lon, finestra, colonne = COLONNE_IN_AVANTI) {
+  const dove = latitudine(lat);
+  const quanto = longitudine(lon);
+  if (dove === null || quanto === null || !finestra?.lato || !finestra?.alto) return null;
+  const { nordOvest, sudEst, origine, tessera } = bordiDelRiquadro(dove, quanto, finestra);
+  const ovest = giu(nordOvest.lon, GRADINO_DELLA_GRIGLIA);
+  const est = su(sudEst.lon, GRADINO_DELLA_GRIGLIA);
+  const nord = su(nordOvest.lat, GRADINO_DELLA_GRIGLIA);
+  const sud = giu(sudEst.lat, GRADINO_DELLA_GRIGLIA);
+  const quante = Math.max(3, Math.round(colonne));
+  /* Le righe seguono i chilometri, non i gradi: un grado di longitudine qui
+   * e' piu' corto di uno di latitudine. */
+  const kmLarga = (est - ovest) * 111.32 * Math.cos((dove * Math.PI) / 180);
+  const kmAlta = (nord - sud) * 110.57;
+  const righe = Math.max(3, Math.min(quante, Math.round((quante - 1) * (kmAlta / kmLarga)) + 1));
+  const punti = [];
+  for (let r = 0; r < righe; r += 1) {
+    for (let c = 0; c < quante; c += 1) {
+      punti.push({
+        lat: tondo(nord - ((nord - sud) * r) / (righe - 1)),
+        lon: tondo(ovest + ((est - ovest) * c) / (quante - 1)),
+      });
+    }
+  }
+  const angolo = (la, lo) => {
+    const p = tesseraDelPunto(la, lo, finestra.zoom);
+    return { x: p.x * tessera - origine.x, y: p.y * tessera - origine.y };
+  };
+  const alto = angolo(nord, ovest);
+  const basso = angolo(sud, est);
+  return {
+    colonne: quante,
+    righe,
+    punti,
+    sx: Math.round(alto.x),
+    sy: Math.round(alto.y),
+    larga: Math.round(basso.x - alto.x),
+    alta: Math.round(basso.y - alto.y),
+  };
+}
+
+/** La domanda a Open-Meteo per tutti i punti della griglia, in una volta. */
+export function indirizzoMappaInAvanti(griglia) {
+  const punti = Array.isArray(griglia?.punti) ? griglia.punti : [];
+  if (!punti.length) return "";
+  const parametri = [
+    `latitude=${punti.map((p) => p.lat.toFixed(2)).join(",")}`,
+    `longitude=${punti.map((p) => p.lon.toFixed(2)).join(",")}`,
+    "minutely_15=precipitation",
+    `forecast_minutely_15=${PASSI_IN_AVANTI * QUARTI_PER_PASSO + 1}`,
+    "timeformat=unixtime",
+    "timezone=GMT",
+  ];
+  return `https://api.open-meteo.com/v1/forecast?${parametri.join("&")}`;
+}
+
+/**
+ * I fotogrammi in avanti dalla risposta: `[{ time, valori }]`, uno ogni
+ * mezz'ora dopo il quarto in corso, `valori` in millimetri all'ora punto per
+ * punto nell'ordine della griglia. Una risposta che non torna con la
+ * griglia da' un elenco vuoto: meglio niente che una mappa sbagliata.
+ */
+export function fotogrammiInAvanti(risposta, griglia, adesso = Date.now()) {
+  const elenco = Array.isArray(risposta) ? risposta : risposta ? [risposta] : [];
+  const quanti = griglia?.punti?.length || 0;
+  if (!quanti || elenco.length !== quanti) return [];
+  const serie = elenco.map((voce) =>
+    quartiDiPioggia(voce, adesso, PASSI_IN_AVANTI * QUARTI_PER_PASSO + 1),
+  );
+  const riferimento = serie[0];
+  const fuori = [];
+  for (let passo = 1; passo <= PASSI_IN_AVANTI; passo += 1) {
+    const quarto = riferimento[passo * QUARTI_PER_PASSO];
+    if (!quarto) break;
+    const valori = serie.map((sua) => {
+      const stesso = sua.find((q) => q.t === quarto.t);
+      return stesso ? stesso.mm * 4 : 0;
+    });
+    fuori.push({ time: quarto.t, valori });
+  }
+  return fuori;
+}
+
+/* La scala del radar, la stessa della legenda: millimetri all'ora e colore.
+ * Sotto il primo gradino non piove, e il colore sfuma nel nulla invece di
+ * finire con uno scalino. */
+const SCALA_IN_AVANTI = [
+  [0.4, [161, 215, 255]],
+  [1, [59, 139, 255]],
+  [2.5, [29, 78, 216]],
+  [5, [250, 204, 21]],
+  [10, [249, 115, 22]],
+  [25, [220, 38, 38]],
+];
+const SOGLIA_IN_AVANTI = 0.2;
+
+/** Il colore di una pioggia in mm/h: `[r, g, b, a]`, `a` da 0 a 255. */
+export function coloreDellaPioggia(mmOra) {
+  const v = Number(mmOra);
+  if (!Number.isFinite(v) || v <= SOGLIA_IN_AVANTI) return [0, 0, 0, 0];
+  const pieno = 200;
+  const [primoV, primoC] = SCALA_IN_AVANTI[0];
+  if (v < primoV) {
+    const quanto = (v - SOGLIA_IN_AVANTI) / (primoV - SOGLIA_IN_AVANTI);
+    return [...primoC, Math.round(pieno * quanto)];
+  }
+  for (let i = 1; i < SCALA_IN_AVANTI.length; i += 1) {
+    const [sopraV, sopraC] = SCALA_IN_AVANTI[i];
+    if (v < sopraV) {
+      const [sottoV, sottoC] = SCALA_IN_AVANTI[i - 1];
+      const f = (v - sottoV) / (sopraV - sottoV);
+      return [...sottoC.map((c, k) => Math.round(c + (sopraC[k] - c) * f)), pieno];
+    }
+  }
+  return [...SCALA_IN_AVANTI[SCALA_IN_AVANTI.length - 1][1], pieno];
+}
+
+/**
+ * L'immagine di un fotogramma: i valori della griglia sfumati fra un punto e
+ * l'altro (`fitta` pixel per maglia) e poi colorati — si sfuma la pioggia,
+ * non il colore, perche' fra il blu e il rosso c'e' il giallo e non il
+ * viola. `{ larga, alta, dati }`, `dati` RGBA pronti per una tela.
+ */
+export function pixelInAvanti(fotogramma, griglia, fitta = 8) {
+  const colonne = griglia?.colonne || 0;
+  const righe = griglia?.righe || 0;
+  const valori = fotogramma?.valori || [];
+  if (colonne < 2 || righe < 2 || valori.length !== colonne * righe) return null;
+  const larga = (colonne - 1) * fitta + 1;
+  const alta = (righe - 1) * fitta + 1;
+  const dati = new Uint8ClampedArray(larga * alta * 4);
+  const valore = (r, c) => Number(valori[r * colonne + c]) || 0;
+  for (let y = 0; y < alta; y += 1) {
+    const gy = y / fitta;
+    const r0 = Math.min(righe - 2, Math.floor(gy));
+    const fy = gy - r0;
+    for (let x = 0; x < larga; x += 1) {
+      const gx = x / fitta;
+      const c0 = Math.min(colonne - 2, Math.floor(gx));
+      const fx = gx - c0;
+      const v =
+        valore(r0, c0) * (1 - fx) * (1 - fy) +
+        valore(r0, c0 + 1) * fx * (1 - fy) +
+        valore(r0 + 1, c0) * (1 - fx) * fy +
+        valore(r0 + 1, c0 + 1) * fx * fy;
+      const [rr, gg, bb, aa] = coloreDellaPioggia(v);
+      const i = (y * larga + x) * 4;
+      dati[i] = rr;
+      dati[i + 1] = gg;
+      dati[i + 2] = bb;
+      dati[i + 3] = aa;
+    }
+  }
+  return { larga, alta, dati };
+}

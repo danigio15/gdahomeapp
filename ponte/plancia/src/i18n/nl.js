@@ -9119,4 +9119,5 @@ export default Object.freeze({
   "${forza} now, easing off around ${a}": "${forza} nu, neemt af rond ${a}",
   "Light rain": "Lichte regen",
   "Moderate rain": "Matige regen",
+  "forecast": "verwachting",
 });

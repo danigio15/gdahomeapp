@@ -9031,4 +9031,5 @@ export default Object.freeze({
   "${forza} now, easing off around ${a}": "${forza} الآن، يخف نحو ${a}",
   "Light rain": "مطر خفيف",
   "Moderate rain": "مطر معتدل",
+  "forecast": "توقعات",
 });

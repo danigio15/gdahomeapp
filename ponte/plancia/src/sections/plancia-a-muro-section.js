@@ -626,13 +626,21 @@ const numero = (valore) => {
   const n = Number(valore);
   return Number.isFinite(n) ? n : null;
 };
-const decimale = (valore, cifre = 1) =>
-  numero(valore) === null
-    ? "—"
-    : Number(valore).toLocaleString(locale(), {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: cifre,
-      });
+/* Come l'orologio: un formattatore per lingua e cifre, non uno a ogni numero. */
+const FORMATI_DEI_NUMERI = new Map();
+const decimale = (valore, cifre = 1) => {
+  if (numero(valore) === null) return "—";
+  const chiave = `${locale()}|${cifre}`;
+  let formato = FORMATI_DEI_NUMERI.get(chiave);
+  if (!formato) {
+    formato = new Intl.NumberFormat(locale(), {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: cifre,
+    });
+    FORMATI_DEI_NUMERI.set(chiave, formato);
+  }
+  return formato.format(Number(valore));
+};
 const nomeDi = (id, scelto = "", fonte = state.fonte) => {
   if (clean(scelto)) return clean(scelto);
   const dispositivo = [
@@ -985,15 +993,59 @@ const titoloDi = (pagina) =>
   (pagina.modello === "stanza" && clean(pagina.stanza)) ||
   MODELLI_SCRITTI()[pagina.modello];
 
+/* La misura della finestra, letta una volta e tenuta fino al prossimo
+ * `resize`. «Rallentamenti ancora» sugli NSPanel: col profilatore, due delle
+ * voci piu' grosse di ogni ridisegno erano due letture di `innerWidth`, che
+ * costringono il browser a reimpaginare subito tutto quello che e' cambiato.
+ * La finestra cambia solo col `resize` (o tornando visibile), e allora si
+ * rilegge. */
+const schermoTenuto = { larga: 0, alta: 0 };
+function schermoDelMuro() {
+  if (!schermoTenuto.larga || !schermoTenuto.alta) {
+    schermoTenuto.larga = root.innerWidth || 0;
+    schermoTenuto.alta = root.innerHeight || 0;
+  }
+  return schermoTenuto;
+}
+function rimisuraLoSchermo() {
+  schermoTenuto.larga = 0;
+  schermoTenuto.alta = 0;
+}
+
+/* «Cerchiamo di velocizzare ancora di più gli NSPanel»: col profilatore, la
+ * voce piu' grossa di ogni ridisegno del muro era l'ora in alto. Ogni
+ * `toLocaleTimeString` costruisce da capo il suo formattatore, e la testa ne
+ * chiedeva tre a ogni stato che cambia: un quarto del ridisegno. I
+ * formattatori si fanno una volta per lingua, e l'ora di adesso una volta al
+ * minuto. */
+const FORMATI_DELL_OROLOGIO = new Map();
+function formatiDellOrologio(lingua) {
+  let formati = FORMATI_DELL_OROLOGIO.get(lingua);
+  if (!formati) {
+    formati = {
+      ora: new Intl.DateTimeFormat(lingua, { hour: "2-digit", minute: "2-digit" }),
+      giorno: new Intl.DateTimeFormat(lingua, { weekday: "short", day: "numeric", month: "short" }),
+      lungo: new Intl.DateTimeFormat(lingua, { weekday: "long", day: "numeric", month: "long" }),
+    };
+    FORMATI_DELL_OROLOGIO.set(lingua, formati);
+  }
+  return formati;
+}
+const ultimoOrologio = { chiave: "", valore: null };
 function orologio(adesso = new Date()) {
-  return {
-    ora: adesso.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }),
-    giorno: adesso
-      .toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })
-      .replace(/\./g, "")
-      .toUpperCase(),
-    lungo: adesso.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }),
+  const lingua = locale();
+  const minuto = Math.floor(adesso.getTime() / 60000);
+  const chiave = `${lingua}|${minuto}`;
+  if (ultimoOrologio.chiave === chiave) return { ...ultimoOrologio.valore };
+  const formati = formatiDellOrologio(lingua);
+  const valore = {
+    ora: formati.ora.format(adesso),
+    giorno: formati.giorno.format(adesso).replace(/\./g, "").toUpperCase(),
+    lungo: formati.lungo.format(adesso),
   };
+  ultimoOrologio.chiave = chiave;
+  ultimoOrologio.valore = valore;
+  return { ...valore };
 }
 
 /* Prima quello scelto per il tablet, poi quello della config della plancia
@@ -1146,7 +1198,27 @@ function paginaIntera(pagina, muro) {
  * riposo la scena a tutto schermo; e quando le luci si accendono col tablet a
  * riposo, di sera, il momento dell'accensione. */
 const lucine = { prima: null, sera: "", fino: 0, timer: 0 };
-const configDelleLuci = () => festePulite(state.fonte?.feste ?? readJson(CHIAVE_FESTE, null));
+/* La configurazione delle luci si chiedeva tre volte a ogni ridisegno, e ogni
+ * volta voleva dire leggere la casella, decifrarla e ripulirla. Si rifa' solo
+ * se la casella (o la fonte) e' cambiata. */
+const festeTenute = { sorgente: undefined, testo: undefined, pulite: null };
+function configDelleLuci() {
+  const sorgente = state.fonte?.feste;
+  let testo = null;
+  if (sorgente == null) {
+    try {
+      testo = root.localStorage?.getItem(CHIAVE_FESTE) ?? null;
+    } catch (_errore) {
+      testo = null;
+    }
+  }
+  if (festeTenute.pulite && festeTenute.sorgente === sorgente && festeTenute.testo === testo)
+    return festeTenute.pulite;
+  festeTenute.sorgente = sorgente;
+  festeTenute.testo = testo;
+  festeTenute.pulite = festePulite(sorgente ?? readJson(CHIAVE_FESTE, null));
+  return festeTenute.pulite;
+}
 const nelMomento = () => Date.now() < lucine.fino;
 
 /* La fascia si vede solo sulla prima pagina, ma c'e' su tutte, e anche sul
@@ -2981,8 +3053,8 @@ const grigliaRapida = {
  * tornando su una gia' vista il disegno esce gia' giusto. */
 function chiaveDellaGrigliaRapida(nomi, valvola, scelta) {
   return [
-    root.innerWidth,
-    root.innerHeight,
+    schermoDelMuro().larga,
+    schermoDelMuro().alta,
     state.accanto || 0,
     state.verso || "",
     state.compatto ? 1 : 0,
@@ -3707,8 +3779,8 @@ const colonneDelleAltre = (n) => (n <= 4 ? n : Math.ceil(n / 2));
  * altre misure. Sbagliare di poco non e' un guaio — l'SVG si adatta senza
  * stirarsi — e dopo il primo disegno c'e' la misura vera. */
 function palcoStimato(altre) {
-  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state.accanto || 0));
-  const altezza = root.innerHeight || 800;
+  const larghezza = Math.max(320, (schermoDelMuro().larga || 1280) - (state.accanto || 0));
+  const altezza = schermoDelMuro().alta || 800;
   const s = scala(state.verso, larghezza, altezza, root.devicePixelRatio || 1);
   const W = larghezza / s;
   const H = altezza / s;
@@ -6801,8 +6873,8 @@ function eLeggero() {
 function misura(nodo, muro) {
   /* Con la barra di Home Assistant accanto, il pannello ha la larghezza che
    * resta, non quella dello schermo. */
-  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state.accanto || 0));
-  const altezza = root.innerHeight || 800;
+  const larghezza = Math.max(320, (schermoDelMuro().larga || 1280) - (state.accanto || 0));
+  const altezza = schermoDelMuro().alta || 800;
   const v = verso(muro, larghezza, altezza);
   const pixel = root.devicePixelRatio || 1;
   const s = scala(v, larghezza, altezza, pixel);
@@ -6855,6 +6927,8 @@ const linguette = {
   /* Quello che l'ultima misura ha lasciato sulla testa: lo riscrive il
    * disegno (`misureNelDisegno`). */
   messo: null,
+  /* Per quale pagina e linguette lo scorrimento e' gia' stato sistemato. */
+  vistaPer: "",
 };
 /* Le misure della testa dentro il disegno.
  *
@@ -6933,6 +7007,14 @@ function larghezzaDelTesto(nodo) {
  * fuoco scorrendo il primo contenitore che puo' — anche uno senza barra. Se
  * qualcosa deve scorrere sono le linguette, e quella accesa resta in vista. */
 function tieniInVistaLaLinguetta(testa, fila) {
+  /* Chiedere dove sta lo scorrimento fa impaginare la pagina: lo si chiede
+   * solo quando qualcosa puo' averlo mosso — un'altra pagina, altre
+   * linguette, o il fuoco dentro la testa (un tocco). Per una luce che cambia
+   * le linguette restano dove sono. */
+  const quando = `${state.pagina}|${state.riposo ? 1 : 0}|${linguette.chiave}|${linguette.strettissima ? 1 : 0}`;
+  const fuoco = doc?.activeElement;
+  if (linguette.vistaPer === quando && !(fuoco && testa.contains?.(fuoco))) return;
+  linguette.vistaPer = quando;
   if (testa.scrollLeft) testa.scrollLeft = 0;
   if (!linguette.strettissima) {
     if (fila.scrollLeft) fila.scrollLeft = 0;
@@ -7037,8 +7119,8 @@ function adattaLeLinguette(nodo) {
    * senza le classi che la misura stessa mette, e i nomi di tutte le pagine.
    * La pagina aperta non c'entra: le linguette sono le stesse su tutte. */
   const chiave = [
-    root.innerWidth,
-    root.innerHeight,
+    schermoDelMuro().larga,
+    schermoDelMuro().alta,
     state.accanto || 0,
     nodo.dataset.verso,
     doc.fonts?.status,
@@ -7227,6 +7309,11 @@ export function disegna() {
       img,
     ]),
   );
+  /* Prima del ridisegno, non dopo: adesso la pagina e' ancora quella gia'
+   * impaginata, e chiedere dove sta lo scorrimento non costa niente. Dopo
+   * il ridisegno la stessa domanda faceva impaginare tutto da capo, la prima
+   * di tre volte a ogni cambio di scheda. */
+  rimettiInCima(nodo);
   const cambiato = rattoppaSeCambia(nodo.firstElementChild, corpo, { tieni: siTiene });
   if (cambiato) {
     caricaLeTelecamere(nodo, vecchie);
@@ -7236,7 +7323,6 @@ export function disegna() {
       if (prima && prima !== img) img.replaceWith(prima);
     }
   }
-  rimettiInCima(nodo);
   adattaLeLinguette(nodo);
   tieniLaRigaDellaTesta(nodo);
   orologioToccabile(nodo);
@@ -7250,7 +7336,7 @@ export function disegna() {
    * dal microscopio, quasi 400 ms ogni otto secondi su un NSPanel. Si
    * rimisura solo se qualcosa e' cambiato davvero, o lo schermo. */
   if (state.riposo) {
-    const schermo = `${root.innerWidth || 0}x${root.innerHeight || 0}`;
+    const schermo = `${schermoDelMuro().larga || 0}x${schermoDelMuro().alta || 0}`;
     if (cambiato || state.riposoMisurato !== schermo) {
       posizionaIlRiposo(nodo);
       state.riposoMisurato = schermo;
@@ -10985,7 +11071,24 @@ export function installPlanciaAMuro() {
   root.addEventListener?.("dashboardmodern:state-changed", quandoCambia);
   /* Col pannello acceso, quello che mostra arriva prima qui, da solo. */
   root.addEventListener?.(EVENTO_DEL_MURO, quandoCambia);
+  /* Prima si dimentica la misura della finestra, poi si ridisegna. */
+  for (const evento of ["resize", "orientationchange", "pageshow"])
+    root.addEventListener?.(evento, rimisuraLoSchermo);
   root.addEventListener?.("resize", () => disegna());
+  /* La testa non scorre mai di lato. Il ridisegno ne guarda lo scorrimento
+   * solo quando cambia pagina (`tieniInVistaLaLinguetta`); se scorre dopo —
+   * il browser che porta in vista la linguetta toccata — la si rimette qui,
+   * al suo scorrimento, quando leggerlo non costa niente. */
+  doc.addEventListener?.(
+    "scroll",
+    (event) => {
+      const testa = event.target;
+      if (!testa?.classList?.contains?.("mu-testa") || !testa.closest?.(`#${ID}`)) return;
+      linguette.vistaPer = "";
+      if (testa.scrollLeft) testa.scrollLeft = 0;
+    },
+    { capture: true, passive: true },
+  );
   /* I caratteri arrivano dopo la pagina: il titolo misurato col carattere di
    * riserva e' piu' stretto di quello in Oswald, e la testa resterebbe con le
    * misure sbagliate fino al prossimo ridisegno — su un pannello fermo, anche
@@ -11006,6 +11109,7 @@ export function installPlanciaAMuro() {
       if (state.muro?.attiva) ancora();
     });
   doc.addEventListener?.("visibilitychange", () => {
+    if (doc.visibilityState === "visible") rimisuraLoSchermo();
     if (doc.visibilityState === "visible" && state.muro?.attiva)
       rileggi({ forza: true }).catch(() => {});
   });

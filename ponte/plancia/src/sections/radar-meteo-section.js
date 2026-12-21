@@ -66,6 +66,11 @@ import {
   finestraDellaPioggia,
   finestraDiTessere,
   forzaDellaPioggia,
+  fotogrammiInAvanti,
+  grigliaInAvanti,
+  indirizzoMappaInAvanti,
+  MAPPA_IN_AVANTI_OGNI,
+  pixelInAvanti,
   indirizzoPioggiaInArrivo,
   PIOGGIA_OGNI,
   previsioneDellaPioggia,
@@ -118,6 +123,8 @@ const state = (root[KEY] ||= {
   /* La pioggia delle prossime ore: l'ultima risposta di Open-Meteo, per
    * quale posto, e quando. */
   prossime: null,
+  /* La mappa in avanti: l'ultima risposta di Open-Meteo per la griglia. */
+  inAvanti: null,
 });
 state.fotogrammi ||= {};
 state.chiedendo ||= {};
@@ -909,6 +916,8 @@ function daTessere(scelto, nodo) {
       const strato = doc.createElement("div");
       strato.className = "dm-radar-strato";
       strato.dataset.dmFotogramma = String(indice);
+      const quando = Number(voce.fotogramma?.time);
+      if (Number.isFinite(quando) && quando > 0) strato.dataset.dmTempo = String(quando);
       if (indice === modelli.length - 1) strato.dataset.dmVisto = "si";
       const dentro = [];
       stendi(voce.modello, dentro, true);
@@ -916,6 +925,8 @@ function daTessere(scelto, nodo) {
       pezzi.push(strato);
     }
     dove.replaceChildren(...pezzi);
+    /* Gli strati in avanti se ne sono andati col resto: si rimettono qui sotto. */
+    dove.dataset.dmFirmaAvanti = "";
     /* Si riparte dall'adesso: l'ultimo e' quello che stava a schermo prima del
      * ridisegno, e ricominciare da un'ora fa sarebbe un salto all'indietro. */
     state.posto = Math.max(0, modelli.length - 1);
@@ -936,9 +947,97 @@ function daTessere(scelto, nodo) {
     if (!attesi) dove.dataset.dmFirma = "";
   }
 
+  /* Dopo l'adesso, le prossime tre ore: solo dove i fotogrammi camminano. */
+  stendiInAvanti(scelto, dove, luogo, finestraTessere, modelli.length > 1);
+
   /* La riga sotto la mappa la scrive una funzione sola, che sa dire anche
      quello che si sa a meta': qui c'e' tutto, mappa e pioggia. */
   scriviLaNota(nodo, scelto, luogo, finestraTessere, finestraPioggia);
+}
+
+/* ── la mappa in avanti ───────────────────────────────────────────────── */
+
+/* La griglia si chiede a Open-Meteo al piu' ogni mezz'ora, e solo mentre il
+ * radar si guarda: il giro e' quello del radar, niente orologi nuovi. Una
+ * risposta mancata si riprova dopo un minuto, non a ogni disegno. */
+function mappaInAvanti(indirizzo) {
+  if (!indirizzo) return null;
+  const tenuta = state.inAvanti;
+  const adesso = Date.now();
+  const stessa = tenuta?.indirizzo === indirizzo;
+  const fresca = stessa && adesso - tenuta.il < MAPPA_IN_AVANTI_OGNI;
+  const riprova = stessa && !tenuta.dati && adesso - tenuta.il < RIPROVA_DOPO;
+  if (!fresca && !riprova && !tenuta?.inVolo) {
+    state.inAvanti = { ...(stessa ? tenuta : {}), indirizzo, il: adesso, inVolo: true };
+    void (async () => {
+      let dati = null;
+      try {
+        const risposta = await root.fetch(indirizzo, { cache: "no-store" });
+        if (risposta?.ok) dati = await risposta.json();
+      } catch (_errore) {
+        dati = null;
+      }
+      if (state.inAvanti?.indirizzo !== indirizzo) return;
+      state.inAvanti = {
+        indirizzo,
+        il: Date.now(),
+        inVolo: false,
+        dati: dati || state.inAvanti?.dati || null,
+      };
+      if (dati) disegnaRadar();
+    })();
+  }
+  return state.inAvanti?.indirizzo === indirizzo ? state.inAvanti.dati : null;
+}
+
+function togliInAvanti(dove) {
+  for (const strato of dove.querySelectorAll?.('.dm-radar-strato[data-dm-previsto="si"]') || [])
+    strato.remove();
+  dove.dataset.dmFirmaAvanti = "";
+}
+
+/* Un fotogramma previsto: una tela sola, grande quanto la griglia, messa
+ * sopra la mappa dove cadono i suoi punti. */
+function stratoInAvanti(fotogramma, griglia) {
+  const pixel = pixelInAvanti(fotogramma, griglia);
+  if (!pixel) return null;
+  const tela = doc.createElement("canvas");
+  tela.width = pixel.larga;
+  tela.height = pixel.alta;
+  const pennello = tela.getContext?.("2d");
+  if (!pennello || typeof root.ImageData !== "function") return null;
+  pennello.putImageData(new root.ImageData(pixel.dati, pixel.larga, pixel.alta), 0, 0);
+  tela.className = "dm-radar-avanti";
+  tela.style.cssText = `left:${griglia.sx}px;top:${griglia.sy}px;width:${griglia.larga}px;height:${griglia.alta}px`;
+  const strato = doc.createElement("div");
+  strato.className = "dm-radar-strato";
+  strato.dataset.dmPrevisto = "si";
+  strato.dataset.dmTempo = String(fotogramma.time);
+  strato.append(tela);
+  return strato;
+}
+
+function stendiInAvanti(scelto, dove, luogo, finestra, cammina) {
+  /* Fermo (animazione spenta, o chi ha chiesto meno movimento) il radar
+   * mostra l'adesso e basta: le ore in avanti non le vedrebbe nessuno, e
+   * chiederle sarebbe traffico per niente. */
+  if (!cammina || !scelto?.animato || menoMovimento()) {
+    togliInAvanti(dove);
+    return;
+  }
+  const griglia = grigliaInAvanti(luogo.lat, luogo.lon, finestra);
+  const indirizzo = indirizzoMappaInAvanti(griglia);
+  const fotogrammi = fotogrammiInAvanti(mappaInAvanti(indirizzo), griglia);
+  const firma = `${indirizzo}|${griglia?.sx},${griglia?.sy},${griglia?.larga}x${griglia?.alta}|${fotogrammi
+    .map((f) => `${f.time}:${f.valori.join(",")}`)
+    .join(";")}`;
+  if (dove.dataset.dmFirmaAvanti === firma) return;
+  togliInAvanti(dove);
+  if (!fotogrammi.length) return;
+  const strati = fotogrammi.map((f) => stratoInAvanti(f, griglia)).filter(Boolean);
+  if (!strati.length) return;
+  dove.append(...strati);
+  dove.dataset.dmFirmaAvanti = firma;
 }
 
 /* ── il radar di Windy, in un riquadro ────────────────────────────────── */
@@ -1196,12 +1295,24 @@ function mostraIlFotogramma(nodo, posto) {
   const orologio = nodo.querySelector("[data-dm-radar-ora]");
   if (!orologio) return;
   /* L'ora la porta il fotogramma, non l'orologio di chi guarda: e' l'unica
-   * cosa che distingue «un'ora fa» da «adesso» mentre l'animazione gira. */
-  const scelto = radarScelto();
-  const elenco = modelliVivi(scelto);
-  const ora = oraDelFotogramma(elenco[quale]?.fotogramma?.time);
-  orologio.textContent = ora;
+   * cosa che distingue «un'ora fa» da «adesso» mentre l'animazione gira. E
+   * dopo l'adesso dice che e' una previsione: un radar che mostra il dopo
+   * come il gia' successo racconta una cosa che non e' successa. */
+  const strato = fila[quale];
+  const previsto = strato.dataset.dmPrevisto === "si";
+  const ora = oraDelFotogramma(strato.dataset.dmTempo);
+  const testo = !ora ? "" : previsto ? `${ora} · ${t("previsione", "forecast")}` : ora;
+  if (orologio.textContent !== testo) orologio.textContent = testo;
+  if (previsto) orologio.dataset.dmPrevisto = "si";
+  else delete orologio.dataset.dmPrevisto;
   orologio.hidden = !ora || fila.length < 2;
+}
+
+/* L'adesso: l'ultimo fotogramma misurato, prima di quelli previsti. */
+function indiceDellAdesso(fila) {
+  let ultimo = fila.length - 1;
+  while (ultimo > 0 && fila[ultimo].dataset.dmPrevisto === "si") ultimo -= 1;
+  return ultimo;
 }
 
 /* Un passo dell'animazione. Sull'ultimo — l'adesso — ci si ferma un attimo di
@@ -1229,8 +1340,11 @@ function passoDellAnimazione() {
   if (!nodo || fila.length < 2) return;
   state.posto = (state.posto + 1) % fila.length;
   for (const uno of nodi) mostraIlFotogramma(uno, state.posto);
+  /* Ci si ferma un attimo sull'adesso e sull'ultimo: il primo separa il
+   * misurato dal previsto, il secondo chiude il giro. */
   const ultimo = state.posto === fila.length - 1;
-  riarma(ultimo ? PAUSA_SULL_ULTIMO : PASSO_ANIMAZIONE);
+  const adesso = state.posto === indiceDellAdesso(fila) && !ultimo;
+  riarma(ultimo || adesso ? PAUSA_SULL_ULTIMO : PASSO_ANIMAZIONE);
 }
 
 function riarma(fra) {
@@ -1255,7 +1369,7 @@ function regolaLAnimazione() {
   if (!nodo || fila.length < 2 || !finestraAperta() || menoMovimento()) {
     fermaLAnimazione();
     if (nodo && fila.length) {
-      state.posto = fila.length - 1;
+      state.posto = indiceDellAdesso(fila);
       for (const uno of nodi.length ? nodi : [nodo]) mostraIlFotogramma(uno, state.posto);
     }
     return;
@@ -1992,6 +2106,8 @@ function installStyles() {
         position:absolute;inset:0;opacity:0;transition:opacity 160ms linear;
         pointer-events:none}
       #weather-modal .dm-radar-strato[data-dm-visto="si"]{opacity:1}
+      /* Le ore in avanti: una tela sola per fotogramma, sfumata dal browser. */
+      #weather-modal .dm-radar-avanti{position:absolute;display:block;image-rendering:auto}
       /* L'ora del fotogramma che si sta guardando: senza, «un'ora fa» e
          «adesso» si somigliano troppo per distinguerli. */
       #weather-modal .dm-radar-ora{
@@ -1999,6 +2115,7 @@ function installStyles() {
         font-size:11px;font-weight:800;letter-spacing:.02em;
         color:#f8fafc;background:rgba(15,23,42,.72);
         font-variant-numeric:tabular-nums;pointer-events:none}
+      #weather-modal .dm-radar-ora[data-dm-previsto="si"]{background:rgba(109,40,217,.85)}
       #weather-modal .dm-radar-blocco[data-dm-modo="entita"] .dm-radar-ora{display:none}
       #weather-modal .dm-radar-blocco[data-dm-radar="muto"] .dm-radar-ora{display:none}
       /* Chi ha chiesto meno movimento vede il fotogramma di adesso e basta:

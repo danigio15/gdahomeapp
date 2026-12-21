@@ -162,6 +162,10 @@ export const PERSONALIZZATE_AL_PIU = 40;
 
 /* Ogni quanto gira la sentinella lenta, e ogni quanto si chiede la previsione. */
 const BATTITO = 30 * 1000;
+/* Di notte il «prima» del mini video comincia due minuti prima che la casa
+ * conti come addormentata: quattro giri, ben piu' dei quindici secondi che
+ * tiene (`_ilMovimentoSiPuoDire`). */
+const ANTICIPO_DEL_PRIMA = 2 * 60 * 1000;
 
 /* Gli Echo: lo stesso evento non prima di due minuti, e al piu' venti cose
  * dette in un'ora (`_dilloAdAlexa`). */
@@ -1021,7 +1025,17 @@ export class Notifiche {
    * giorno e notte: «abbiamo un utilizzo mostruoso di cpu». Il giro e' ogni
    * mezzo minuto: il «prima» si riprende entro poco da quando la casa si
    * svuota o scende la notte; un movimento in quel mezzo minuto ha comunque
-   * il suo «dopo». */
+   * il suo «dopo».
+   *
+   * Di notte il movimento si dice solo quando sveglia la casa che dormiva —
+   * niente luci e niente movimento da venti minuti (`_dormivaPrima`). «Vedi
+   * se possiamo migliorare ancora cpu»: dalle 22 fino a quando la casa va a
+   * dormire, e per venti minuti dopo ogni volta che qualcuno si alza, il
+   * ponte chiedeva un'istantanea al secondo a ogni telecamera per un video
+   * che non poteva partire. Ogni istantanea passa dal Supervisor, da Home
+   * Assistant e da Frigate. Adesso si comincia `ANTICIPO_DEL_PRIMA` prima
+   * che la casa conti come addormentata: il «prima» c'e' gia' quando arriva
+   * il movimento che la sveglia. */
   _ilMovimentoSiPuoDire() {
     if (this.sentinella?.movimentoSempre) return true;
     try {
@@ -1029,7 +1043,13 @@ export class Notifiche {
     } catch (_errore) {
       return true;
     }
-    return eNotte(new Date(this.adesso()));
+    const ora = this.adesso();
+    if (!eNotte(new Date(ora))) return false;
+    try {
+      return this.sentinella?.staPerDormire?.(ora, ANTICIPO_DEL_PRIMA) !== false;
+    } catch (_errore) {
+      return true;
+    }
   }
 
   /* Le telecamere da tenere in memoria per il mini video: quelle di chi ha

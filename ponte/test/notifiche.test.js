@@ -261,7 +261,7 @@ test("Tecnoalarm: inserito «Notte» si dice una volta, dalla centrale, non anch
       .map((e) => [e.parole.it.titolo, e.parole.it.testo]),
     [
       ["🌙 Antifurto · Inserito notte", "Centrale di prova"],
-      ["🔓 Antifurto · Disinserito", "Centrale di prova"],
+      ["🔓 Antifurto · Disinserito", "Centrale di prova · era Notte (notte)"],
     ],
   );
   /* Senza la centrale (spenta in Home Assistant), il programma si dice. */
@@ -326,6 +326,114 @@ test("Tecnoalarm: il «personalizzato» fra un programma e l'altro non fa una se
   sentinella.battito();
   assert.deepEqual(inserimenti().at(-1), "🛡️ Antifurto · Inserito personalizzato");
   assert.equal(inserimenti().length, 3);
+});
+
+test("il disinserimento dice com'era inserito prima, e i programmi tolti", () => {
+  /* «Non mi dice quale programma è stato disinserito.» */
+  const centrale = (cosa, inseriti = [], altro = {}) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, {
+      friendly_name: "Centrale di prova",
+      programmi_inseriti: inseriti,
+      programmi_notte: ["Perimetrale", "Interno"],
+      ...altro,
+    });
+  const { sentinella, dette } = unaSentinella([centrale("disarmed")]);
+  const testi = () =>
+    dette
+      .filter((e) => e.tipo === "inserimenti")
+      .map((e) => [e.parole.it.testo, e.parole.en.testo]);
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Perimetrale"]),
+  );
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_night", ["Perimetrale", "Interno"]),
+  );
+  /* Disinserendo un programma alla volta: si dicono quelli dell'inserimento. */
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Interno"]),
+  );
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("disarmed", [], { changed_by: "Persona 1" }),
+  );
+  assert.deepEqual(testi(), [
+    ["Centrale di prova", "Centrale di prova"],
+    [
+      "Centrale di prova · era Notte (Perimetrale, Interno) · da Persona 1",
+      "Centrale di prova · was Night (Perimetrale, Interno) · by Persona 1",
+    ],
+  ]);
+  /* Un antifurto senza programmi dice solo il modo. */
+  const pannello = (cosa) =>
+    stato("alarm_control_panel.antifurto", cosa, { friendly_name: "Antifurto" });
+  const altro = unaSentinella([pannello("armed_away")]);
+  altro.sentinella.cambia("alarm_control_panel.antifurto", pannello("disarmed"));
+  assert.equal(
+    altro.dette.filter((e) => e.tipo === "inserimenti")[0].parole.it.testo,
+    "Antifurto · era Totale",
+  );
+});
+
+test("ripartito con l'antifurto inserito, il primo disinserimento dice lo stesso i programmi", () => {
+  const centrale = (cosa, inseriti = []) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, {
+      friendly_name: "Centrale di prova",
+      programmi_inseriti: inseriti,
+    });
+  const { sentinella, dette } = unaSentinella([
+    centrale("armed_night", ["Perimetrale", "Interno"]),
+  ]);
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Interno"]),
+  );
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("disarmed"));
+  assert.deepEqual(
+    dette.filter((e) => e.tipo === "inserimenti").map((e) => e.parole.it.testo),
+    ["Centrale di prova · era Notte (Perimetrale, Interno)"],
+  );
+});
+
+test("la stessa centrale in due entita' gemelle si dice una volta sola", () => {
+  /* «Continua la doppia notifica»: alla stessa ora «Disinserito · Casa di
+   * prova» e «Disinserito · Casa diprova» — la stessa centrale vista da due
+   * integrazioni. Una notifica; due centrali con nomi diversi restano due. */
+  const una = (cosa) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, {
+      friendly_name: "Casa d'Prova",
+      programmi_inseriti: cosa === "disarmed" ? [] : ["Perimetrale"],
+    });
+  const gemella = (cosa) =>
+    stato("alarm_control_panel.casa_dprova", cosa, { friendly_name: "Casa dprova" });
+  const garage = (cosa) => stato("alarm_control_panel.garage", cosa, { friendly_name: "Garage" });
+  const { sentinella, dette, orologio } = unaSentinella([
+    una("armed_away"),
+    gemella("armed_away"),
+    garage("armed_away"),
+  ]);
+  const dette_ = () =>
+    dette.filter((e) => e.tipo === "inserimenti").map((e) => [e.entita, e.parole.it.titolo]);
+  sentinella.cambia("alarm_control_panel.casa_dprova", gemella("disarmed"));
+  orologio.ora += 3000;
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", una("disarmed"));
+  sentinella.cambia("alarm_control_panel.garage", garage("disarmed"));
+  assert.deepEqual(dette_(), [
+    ["alarm_control_panel.casa_dprova", "🔓 Antifurto · Disinserito"],
+    ["alarm_control_panel.garage", "🔓 Antifurto · Disinserito"],
+  ]);
+  /* Un altro cambio, piu' tardi, si dice di nuovo una volta. */
+  orologio.ora += 10 * MINUTO;
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", una("armed_night"));
+  sentinella.cambia("alarm_control_panel.casa_dprova", gemella("armed_night"));
+  assert.equal(dette_().length, 3);
+  assert.equal(dette_().at(-1)[0], "alarm_control_panel.centrale_di_prova");
+  /* Un cambio diverso della gemella, invece, si dice. */
+  orologio.ora += 30 * 1000;
+  sentinella.cambia("alarm_control_panel.casa_dprova", gemella("armed_away"));
+  assert.equal(dette_().length, 4);
 });
 
 test("un antifurto qualunque in «personalizzato» si dice subito, come prima", () => {

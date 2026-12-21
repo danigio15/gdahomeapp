@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-KL2VP54P.js";
+} from "./chunk-NUSU6VLB.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-CX4DTBPF.js";
+} from "./chunk-7KWOYYU4.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -932,7 +932,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-LDKXT5FJ.js").then(
+  indiceInArrivo = import("./source-index-TWNCLKHN.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -11368,6 +11368,13 @@ function tesseraDelPunto(lat, lon, zoom) {
   const y = (1 - Math.log(Math.tan(radianti) + 1 / Math.cos(radianti)) / Math.PI) / 2 * scala2;
   return { x, y };
 }
+function puntoDellaTessera(x, y, zoom) {
+  const scala2 = 2 ** zoom;
+  const lon = x / scala2 * 360 - 180;
+  const n = Math.PI - 2 * Math.PI * y / scala2;
+  const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  return { lat, lon };
+}
 function metriPerPixel(lat, zoom) {
   return METRI_PER_PIXEL_ZERO * Math.cos(lat * Math.PI / 180) / 2 ** zoom;
 }
@@ -11787,6 +11794,156 @@ function previsioneDellaPioggia(quarti = []) {
     a: fine < 0 ? null : dopo[fine].t
   };
 }
+var PASSI_IN_AVANTI = 6;
+var QUARTI_PER_PASSO = 2;
+var COLONNE_IN_AVANTI = 9;
+var MAPPA_IN_AVANTI_OGNI = 30 * 60 * 1e3;
+var GRADINO_DELLA_GRIGLIA = 0.05;
+var giu = (valore, passo) => Math.floor(valore / passo) * passo;
+var su = (valore, passo) => Math.ceil(valore / passo) * passo;
+var tondo = (valore) => Math.round(valore * 100) / 100;
+function bordiDelRiquadro(lat, lon, finestra5) {
+  const tessera3 = finestra5.tessera || LATO_TESSERA;
+  const centro2 = tesseraDelPunto(lat, lon, finestra5.zoom);
+  const origine = {
+    x: centro2.x * tessera3 - finestra5.lato / 2,
+    y: centro2.y * tessera3 - finestra5.alto / 2
+  };
+  const nordOvest = puntoDellaTessera(origine.x / tessera3, origine.y / tessera3, finestra5.zoom);
+  const sudEst = puntoDellaTessera(
+    (origine.x + finestra5.lato) / tessera3,
+    (origine.y + finestra5.alto) / tessera3,
+    finestra5.zoom
+  );
+  return { nordOvest, sudEst, origine, tessera: tessera3 };
+}
+function grigliaInAvanti(lat, lon, finestra5, colonne = COLONNE_IN_AVANTI) {
+  const dove = latitudine(lat);
+  const quanto = longitudine(lon);
+  if (dove === null || quanto === null || !finestra5?.lato || !finestra5?.alto) return null;
+  const { nordOvest, sudEst, origine, tessera: tessera3 } = bordiDelRiquadro(dove, quanto, finestra5);
+  const ovest = giu(nordOvest.lon, GRADINO_DELLA_GRIGLIA);
+  const est = su(sudEst.lon, GRADINO_DELLA_GRIGLIA);
+  const nord = su(nordOvest.lat, GRADINO_DELLA_GRIGLIA);
+  const sud = giu(sudEst.lat, GRADINO_DELLA_GRIGLIA);
+  const quante2 = Math.max(3, Math.round(colonne));
+  const kmLarga = (est - ovest) * 111.32 * Math.cos(dove * Math.PI / 180);
+  const kmAlta = (nord - sud) * 110.57;
+  const righe = Math.max(3, Math.min(quante2, Math.round((quante2 - 1) * (kmAlta / kmLarga)) + 1));
+  const punti = [];
+  for (let r = 0; r < righe; r += 1) {
+    for (let c = 0; c < quante2; c += 1) {
+      punti.push({
+        lat: tondo(nord - (nord - sud) * r / (righe - 1)),
+        lon: tondo(ovest + (est - ovest) * c / (quante2 - 1))
+      });
+    }
+  }
+  const angolo = (la, lo) => {
+    const p = tesseraDelPunto(la, lo, finestra5.zoom);
+    return { x: p.x * tessera3 - origine.x, y: p.y * tessera3 - origine.y };
+  };
+  const alto = angolo(nord, ovest);
+  const basso = angolo(sud, est);
+  return {
+    colonne: quante2,
+    righe,
+    punti,
+    sx: Math.round(alto.x),
+    sy: Math.round(alto.y),
+    larga: Math.round(basso.x - alto.x),
+    alta: Math.round(basso.y - alto.y)
+  };
+}
+function indirizzoMappaInAvanti(griglia2) {
+  const punti = Array.isArray(griglia2?.punti) ? griglia2.punti : [];
+  if (!punti.length) return "";
+  const parametri = [
+    `latitude=${punti.map((p) => p.lat.toFixed(2)).join(",")}`,
+    `longitude=${punti.map((p) => p.lon.toFixed(2)).join(",")}`,
+    "minutely_15=precipitation",
+    `forecast_minutely_15=${PASSI_IN_AVANTI * QUARTI_PER_PASSO + 1}`,
+    "timeformat=unixtime",
+    "timezone=GMT"
+  ];
+  return `https://api.open-meteo.com/v1/forecast?${parametri.join("&")}`;
+}
+function fotogrammiInAvanti(risposta, griglia2, adesso = Date.now()) {
+  const elenco8 = Array.isArray(risposta) ? risposta : risposta ? [risposta] : [];
+  const quanti2 = griglia2?.punti?.length || 0;
+  if (!quanti2 || elenco8.length !== quanti2) return [];
+  const serie = elenco8.map(
+    (voce3) => quartiDiPioggia(voce3, adesso, PASSI_IN_AVANTI * QUARTI_PER_PASSO + 1)
+  );
+  const riferimento = serie[0];
+  const fuori = [];
+  for (let passo = 1; passo <= PASSI_IN_AVANTI; passo += 1) {
+    const quarto = riferimento[passo * QUARTI_PER_PASSO];
+    if (!quarto) break;
+    const valori = serie.map((sua) => {
+      const stesso = sua.find((q) => q.t === quarto.t);
+      return stesso ? stesso.mm * 4 : 0;
+    });
+    fuori.push({ time: quarto.t, valori });
+  }
+  return fuori;
+}
+var SCALA_IN_AVANTI = [
+  [0.4, [161, 215, 255]],
+  [1, [59, 139, 255]],
+  [2.5, [29, 78, 216]],
+  [5, [250, 204, 21]],
+  [10, [249, 115, 22]],
+  [25, [220, 38, 38]]
+];
+var SOGLIA_IN_AVANTI = 0.2;
+function coloreDellaPioggia(mmOra) {
+  const v = Number(mmOra);
+  if (!Number.isFinite(v) || v <= SOGLIA_IN_AVANTI) return [0, 0, 0, 0];
+  const pieno = 200;
+  const [primoV, primoC] = SCALA_IN_AVANTI[0];
+  if (v < primoV) {
+    const quanto = (v - SOGLIA_IN_AVANTI) / (primoV - SOGLIA_IN_AVANTI);
+    return [...primoC, Math.round(pieno * quanto)];
+  }
+  for (let i = 1; i < SCALA_IN_AVANTI.length; i += 1) {
+    const [sopraV, sopraC] = SCALA_IN_AVANTI[i];
+    if (v < sopraV) {
+      const [sottoV, sottoC] = SCALA_IN_AVANTI[i - 1];
+      const f = (v - sottoV) / (sopraV - sottoV);
+      return [...sottoC.map((c, k) => Math.round(c + (sopraC[k] - c) * f)), pieno];
+    }
+  }
+  return [...SCALA_IN_AVANTI[SCALA_IN_AVANTI.length - 1][1], pieno];
+}
+function pixelInAvanti(fotogramma2, griglia2, fitta = 8) {
+  const colonne = griglia2?.colonne || 0;
+  const righe = griglia2?.righe || 0;
+  const valori = fotogramma2?.valori || [];
+  if (colonne < 2 || righe < 2 || valori.length !== colonne * righe) return null;
+  const larga = (colonne - 1) * fitta + 1;
+  const alta = (righe - 1) * fitta + 1;
+  const dati = new Uint8ClampedArray(larga * alta * 4);
+  const valore = (r, c) => Number(valori[r * colonne + c]) || 0;
+  for (let y = 0; y < alta; y += 1) {
+    const gy = y / fitta;
+    const r0 = Math.min(righe - 2, Math.floor(gy));
+    const fy = gy - r0;
+    for (let x = 0; x < larga; x += 1) {
+      const gx = x / fitta;
+      const c0 = Math.min(colonne - 2, Math.floor(gx));
+      const fx = gx - c0;
+      const v = valore(r0, c0) * (1 - fx) * (1 - fy) + valore(r0, c0 + 1) * fx * (1 - fy) + valore(r0 + 1, c0) * (1 - fx) * fy + valore(r0 + 1, c0 + 1) * fx * fy;
+      const [rr, gg, bb, aa] = coloreDellaPioggia(v);
+      const i = (y * larga + x) * 4;
+      dati[i] = rr;
+      dati[i + 1] = gg;
+      dati[i + 2] = bb;
+      dati[i + 3] = aa;
+    }
+  }
+  return { larga, alta, dati };
+}
 
 // src/sections/radar-meteo-section.js
 var KEY13 = "__DASHBOARDMODERN_RADAR_METEO__";
@@ -11808,7 +11965,9 @@ var state11 = root[KEY13] ||= {
   posto: 0,
   /* La pioggia delle prossime ore: l'ultima risposta di Open-Meteo, per
    * quale posto, e quando. */
-  prossime: null
+  prossime: null,
+  /* La mappa in avanti: l'ultima risposta di Open-Meteo per la griglia. */
+  inAvanti: null
 };
 state11.fotogrammi ||= {};
 state11.chiedendo ||= {};
@@ -12323,6 +12482,8 @@ function daTessere(scelto, nodo) {
       const strato = doc.createElement("div");
       strato.className = "dm-radar-strato";
       strato.dataset.dmFotogramma = String(indice);
+      const quando2 = Number(voce3.fotogramma?.time);
+      if (Number.isFinite(quando2) && quando2 > 0) strato.dataset.dmTempo = String(quando2);
       if (indice === modelli.length - 1) strato.dataset.dmVisto = "si";
       const dentro2 = [];
       stendi(voce3.modello, dentro2, true);
@@ -12330,6 +12491,7 @@ function daTessere(scelto, nodo) {
       pezzi.push(strato);
     }
     dove.replaceChildren(...pezzi);
+    dove.dataset.dmFirmaAvanti = "";
     state11.posto = Math.max(0, modelli.length - 1);
     attesi = attesiPioggia;
     arrivati = 0;
@@ -12337,7 +12499,77 @@ function daTessere(scelto, nodo) {
     nodo.dataset.dmRadar = attesi ? "attesa" : "muto";
     if (!attesi) dove.dataset.dmFirma = "";
   }
+  stendiInAvanti(scelto, dove, luogo, finestraTessere, modelli.length > 1);
   scriviLaNota(nodo, scelto, luogo, finestraTessere, finestraPioggia);
+}
+function mappaInAvanti(indirizzo) {
+  if (!indirizzo) return null;
+  const tenuta = state11.inAvanti;
+  const adesso = Date.now();
+  const stessa = tenuta?.indirizzo === indirizzo;
+  const fresca = stessa && adesso - tenuta.il < MAPPA_IN_AVANTI_OGNI;
+  const riprova = stessa && !tenuta.dati && adesso - tenuta.il < RIPROVA_DOPO;
+  if (!fresca && !riprova && !tenuta?.inVolo) {
+    state11.inAvanti = { ...stessa ? tenuta : {}, indirizzo, il: adesso, inVolo: true };
+    void (async () => {
+      let dati = null;
+      try {
+        const risposta = await root.fetch(indirizzo, { cache: "no-store" });
+        if (risposta?.ok) dati = await risposta.json();
+      } catch (_errore) {
+        dati = null;
+      }
+      if (state11.inAvanti?.indirizzo !== indirizzo) return;
+      state11.inAvanti = {
+        indirizzo,
+        il: Date.now(),
+        inVolo: false,
+        dati: dati || state11.inAvanti?.dati || null
+      };
+      if (dati) disegnaRadar();
+    })();
+  }
+  return state11.inAvanti?.indirizzo === indirizzo ? state11.inAvanti.dati : null;
+}
+function togliInAvanti(dove) {
+  for (const strato of dove.querySelectorAll?.('.dm-radar-strato[data-dm-previsto="si"]') || [])
+    strato.remove();
+  dove.dataset.dmFirmaAvanti = "";
+}
+function stratoInAvanti(fotogramma2, griglia2) {
+  const pixel = pixelInAvanti(fotogramma2, griglia2);
+  if (!pixel) return null;
+  const tela2 = doc.createElement("canvas");
+  tela2.width = pixel.larga;
+  tela2.height = pixel.alta;
+  const pennello = tela2.getContext?.("2d");
+  if (!pennello || typeof root.ImageData !== "function") return null;
+  pennello.putImageData(new root.ImageData(pixel.dati, pixel.larga, pixel.alta), 0, 0);
+  tela2.className = "dm-radar-avanti";
+  tela2.style.cssText = `left:${griglia2.sx}px;top:${griglia2.sy}px;width:${griglia2.larga}px;height:${griglia2.alta}px`;
+  const strato = doc.createElement("div");
+  strato.className = "dm-radar-strato";
+  strato.dataset.dmPrevisto = "si";
+  strato.dataset.dmTempo = String(fotogramma2.time);
+  strato.append(tela2);
+  return strato;
+}
+function stendiInAvanti(scelto, dove, luogo, finestra5, cammina) {
+  if (!cammina || !scelto?.animato || menoMovimento()) {
+    togliInAvanti(dove);
+    return;
+  }
+  const griglia2 = grigliaInAvanti(luogo.lat, luogo.lon, finestra5);
+  const indirizzo = indirizzoMappaInAvanti(griglia2);
+  const fotogrammi = fotogrammiInAvanti(mappaInAvanti(indirizzo), griglia2);
+  const firma = `${indirizzo}|${griglia2?.sx},${griglia2?.sy},${griglia2?.larga}x${griglia2?.alta}|${fotogrammi.map((f) => `${f.time}:${f.valori.join(",")}`).join(";")}`;
+  if (dove.dataset.dmFirmaAvanti === firma) return;
+  togliInAvanti(dove);
+  if (!fotogrammi.length) return;
+  const strati2 = fotogrammi.map((f) => stratoInAvanti(f, griglia2)).filter(Boolean);
+  if (!strati2.length) return;
+  dove.append(...strati2);
+  dove.dataset.dmFirmaAvanti = firma;
 }
 var CORNICE = "dm-radar-windy";
 function togliLaCornice(nodo) {
@@ -12501,17 +12733,25 @@ function mostraIlFotogramma(nodo, posto) {
   const fila2 = strati(nodo);
   if (!fila2.length) return;
   const quale = (posto % fila2.length + fila2.length) % fila2.length;
-  for (const [indice, strato] of fila2.entries()) {
-    if (indice === quale) strato.dataset.dmVisto = "si";
-    else delete strato.dataset.dmVisto;
+  for (const [indice, strato2] of fila2.entries()) {
+    if (indice === quale) strato2.dataset.dmVisto = "si";
+    else delete strato2.dataset.dmVisto;
   }
   const orologio3 = nodo.querySelector("[data-dm-radar-ora]");
   if (!orologio3) return;
-  const scelto = radarScelto();
-  const elenco8 = modelliVivi(scelto);
-  const ora2 = oraDelFotogramma(elenco8[quale]?.fotogramma?.time);
-  orologio3.textContent = ora2;
+  const strato = fila2[quale];
+  const previsto = strato.dataset.dmPrevisto === "si";
+  const ora2 = oraDelFotogramma(strato.dataset.dmTempo);
+  const testo3 = !ora2 ? "" : previsto ? `${ora2} · ${t("previsione", "forecast")}` : ora2;
+  if (orologio3.textContent !== testo3) orologio3.textContent = testo3;
+  if (previsto) orologio3.dataset.dmPrevisto = "si";
+  else delete orologio3.dataset.dmPrevisto;
   orologio3.hidden = !ora2 || fila2.length < 2;
+}
+function indiceDellAdesso(fila2) {
+  let ultimo = fila2.length - 1;
+  while (ultimo > 0 && fila2[ultimo].dataset.dmPrevisto === "si") ultimo -= 1;
+  return ultimo;
 }
 function blocchiInVista() {
   const nodi = [];
@@ -12533,7 +12773,8 @@ function passoDellAnimazione() {
   state11.posto = (state11.posto + 1) % fila2.length;
   for (const uno of nodi) mostraIlFotogramma(uno, state11.posto);
   const ultimo = state11.posto === fila2.length - 1;
-  riarma(ultimo ? PAUSA_SULL_ULTIMO : PASSO_ANIMAZIONE);
+  const adesso = state11.posto === indiceDellAdesso(fila2) && !ultimo;
+  riarma(ultimo || adesso ? PAUSA_SULL_ULTIMO : PASSO_ANIMAZIONE);
 }
 function riarma(fra) {
   if (state11.passo) root.clearTimeout?.(state11.passo);
@@ -12551,7 +12792,7 @@ function regolaLAnimazione() {
   if (!nodo || fila2.length < 2 || !finestraAperta2() || menoMovimento()) {
     fermaLAnimazione();
     if (nodo && fila2.length) {
-      state11.posto = fila2.length - 1;
+      state11.posto = indiceDellAdesso(fila2);
       for (const uno of nodi.length ? nodi : [nodo]) mostraIlFotogramma(uno, state11.posto);
     }
     return;
@@ -13100,6 +13341,8 @@ function installStyles6() {
         position:absolute;inset:0;opacity:0;transition:opacity 160ms linear;
         pointer-events:none}
       #weather-modal .dm-radar-strato[data-dm-visto="si"]{opacity:1}
+      /* Le ore in avanti: una tela sola per fotogramma, sfumata dal browser. */
+      #weather-modal .dm-radar-avanti{position:absolute;display:block;image-rendering:auto}
       /* L'ora del fotogramma che si sta guardando: senza, «un'ora fa» e
          «adesso» si somigliano troppo per distinguerli. */
       #weather-modal .dm-radar-ora{
@@ -13107,6 +13350,7 @@ function installStyles6() {
         font-size:11px;font-weight:800;letter-spacing:.02em;
         color:#f8fafc;background:rgba(15,23,42,.72);
         font-variant-numeric:tabular-nums;pointer-events:none}
+      #weather-modal .dm-radar-ora[data-dm-previsto="si"]{background:rgba(109,40,217,.85)}
       #weather-modal .dm-radar-blocco[data-dm-modo="entita"] .dm-radar-ora{display:none}
       #weather-modal .dm-radar-blocco[data-dm-radar="muto"] .dm-radar-ora{display:none}
       /* Chi ha chiesto meno movimento vede il fotogramma di adesso e basta:
@@ -20603,7 +20847,7 @@ function secondiPerFoto(valore) {
 
 // src/core/scena-delle-luci.js
 var clamp = (valore, minimo, massimo) => Math.max(minimo, Math.min(massimo, valore));
-var tondo = (valore, cifre = 1) => Math.round(valore * 10 ** cifre) / 10 ** cifre;
+var tondo2 = (valore, cifre = 1) => Math.round(valore * 10 ** cifre) / 10 ** cifre;
 function faseDelCielo(altezza, mattina) {
   if (altezza >= 8) return "giorno";
   if (mattina) return altezza >= -6 ? "alba" : "notte";
@@ -20743,7 +20987,7 @@ var MISURE_DELLA_LUCE = Object.freeze({
 function mescolaTavole(a, b2, f) {
   const fuori = {};
   for (const chiave of Object.keys(a))
-    fuori[chiave] = typeof a[chiave] === "number" ? tondo(a[chiave] + (b2[chiave] - a[chiave]) * clamp(f, 0, 1), 2) : mescola(a[chiave], b2[chiave], f);
+    fuori[chiave] = typeof a[chiave] === "number" ? tondo2(a[chiave] + (b2[chiave] - a[chiave]) * clamp(f, 0, 1), 2) : mescola(a[chiave], b2[chiave], f);
   return fuori;
 }
 function coloriDellaScena(altezza = 30, mattina = true) {
@@ -20780,21 +21024,21 @@ function cieloDellaScena({ stati = {}, condizione = "", adesso = /* @__PURE__ */
   const chiaro = chiarezza(mescola(cielo.alto, cielo.medio, 0.55)) > 0.42;
   const scena = {
     fase,
-    altezza: tondo(s.altezza),
+    altezza: tondo2(s.altezza),
     mattina: s.mattina,
     cielo,
     colori,
     chiaro,
     pannelloChiaro: chiarezza(colori.pannello) > 0.5,
     /* Il sole: quanto e' alto sullo schermo, da 0 (in cima) a 1 (in fondo). */
-    sole: s.sole ? { y: tondo(s.sole.y, 2), velato: s.sole.velato } : null,
+    sole: s.sole ? { y: tondo2(s.sole.y, 2), velato: s.sole.velato } : null,
     luna: s.luna ? {
-      fase: tondo(s.luna.fase, 2),
-      illuminata: tondo(s.luna.illuminata, 2),
+      fase: tondo2(s.luna.fase, 2),
+      illuminata: tondo2(s.luna.illuminata, 2),
       crescente: s.luna.crescente,
       velata: s.luna.velata
     } : null,
-    stelle: tondo(s.stelle, 2),
+    stelle: tondo2(s.stelle, 2),
     /* Le nuvole: di giorno una in piu' anche col sereno, che un cielo
      * azzurro vuoto sembra finto; di notte solo col cielo coperto, che una
      * nuvola scura sul blu e' una macchia. */
@@ -20953,7 +21197,7 @@ function disposizioneDellaScena(cose = [], { larghezza = 1200, da = 0, a = largh
   let x = da + (spazio - tutta) / 2;
   return cose.map((cosa, i) => {
     const l = misure[i].larghezza * scala2;
-    const posto = { ...cosa, x: tondo(x + l / 2), scala: tondo(scala2, 3), larghezza: tondo(l) };
+    const posto = { ...cosa, x: tondo2(x + l / 2), scala: tondo2(scala2, 3), larghezza: tondo2(l) };
     x += l + aria * scala2;
     return posto;
   });
@@ -20994,8 +21238,8 @@ function densita(finestra5 = globalThis) {
   const d = Number(finestra5?.devicePixelRatio) || 1;
   return Math.max(1, Math.min(PIXEL_AL_MASSIMO, d));
 }
-function preparaLaTela(tela2, w, h, finestra5 = globalThis) {
-  const d = densita(finestra5);
+function preparaLaTela(tela2, w, h, finestra5 = globalThis, massima = PIXEL_AL_MASSIMO) {
+  const d = Math.min(Math.max(1, massima), densita(finestra5));
   const larga = Math.max(1, Math.round(w * d));
   const alta = Math.max(1, Math.round(h * d));
   if (tela2.width !== larga) tela2.width = larga;
@@ -21040,7 +21284,7 @@ function disegnaLaGhirlanda(x, w, { chiaro = true } = {}) {
   const passo = w < 600 ? 110 : 160;
   const quanti2 = Math.max(2, Math.round((w - 40) / passo));
   const largo = (w - 40) / quanti2;
-  const giu = w < 600 ? 18 : 26;
+  const giu2 = w < 600 ? 18 : 26;
   const punti = [];
   x.save();
   x.strokeStyle = chiaro ? "rgba(176,129,46,.85)" : "rgba(214,170,84,.7)";
@@ -21051,11 +21295,11 @@ function disegnaLaGhirlanda(x, w, { chiaro = true } = {}) {
     const x1 = x0 + largo;
     const meta = (x0 + x1) / 2;
     x.moveTo(x0, 4);
-    x.quadraticCurveTo(meta, giu + 4, x1, 4);
+    x.quadraticCurveTo(meta, giu2 + 4, x1, 4);
     for (let k = 1; k < 6; k += 1) {
       const t2 = k / 6;
       const px = (1 - t2) * (1 - t2) * x0 + 2 * (1 - t2) * t2 * meta + t2 * t2 * x1;
-      const py = (1 - t2) * (1 - t2) * 4 + 2 * (1 - t2) * t2 * (giu + 4) + t2 * t2 * 4;
+      const py = (1 - t2) * (1 - t2) * 4 + 2 * (1 - t2) * t2 * (giu2 + 4) + t2 * t2 * 4;
       punti.push([px, py]);
     }
   }
@@ -21150,14 +21394,68 @@ var NeveLeggera = class {
     x.globalAlpha = 1;
   }
 };
-function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO } = {}) {
+var FOTOGRAMMI_CHE_BASTANO = 6;
+var CONTO_DEI_FOTOGRAMMI = 3e3;
+var RIPROVA_DOPO2 = 5 * 60 * 1e3;
+function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo = false, fotogrammi = FOTOGRAMMI_AL_SECONDO, cede = false } = {}) {
   const documento = finestra5.document;
   let richiesta = 0;
   let attesa = 0;
   let prima = 0;
   let spento = false;
-  const intervallo = 1e3 / Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
-  const sonno = Math.max(0, intervallo - 4);
+  const chiesti = Math.max(1, Math.min(FOTOGRAMMI_AL_SECONDO, fotogrammi));
+  let passo = chiesti;
+  let intervallo = 1e3 / passo;
+  let sonno = Math.max(0, intervallo - 4);
+  const orologio3 = () => Number(finestra5.performance?.now?.()) || 0;
+  let contoDa = 0;
+  let contati = 0;
+  let scarsi = 0;
+  let ripresa = 0;
+  const azzeraIlConto = () => {
+    contoDa = 0;
+    contati = 0;
+  };
+  const alPasso = (nuovo) => {
+    passo = nuovo;
+    intervallo = 1e3 / passo;
+    sonno = Math.max(0, intervallo - 4);
+    scarsi = 0;
+    azzeraIlConto();
+  };
+  const tieniIlConto = () => {
+    if (!cede) return true;
+    const ora2 = orologio3();
+    if (!contoDa) {
+      contoDa = ora2;
+      contati = 0;
+      return true;
+    }
+    contati += 1;
+    const durata3 = ora2 - contoDa;
+    if (durata3 < CONTO_DEI_FOTOGRAMMI) return true;
+    const arrivati = contati * 1e3 / durata3;
+    azzeraIlConto();
+    const pochi = arrivati < FOTOGRAMMI_CHE_BASTANO;
+    if (arrivati >= passo / 2 && !pochi) {
+      scarsi = 0;
+      return true;
+    }
+    scarsi += 1;
+    if (scarsi < 2) return true;
+    const meta = Math.floor(passo / 2);
+    if (!pochi && meta >= FOTOGRAMMI_CHE_BASTANO) {
+      alPasso(meta);
+      return true;
+    }
+    alPasso(chiesti);
+    if (typeof finestra5.setTimeout === "function")
+      ripresa = finestra5.setTimeout(() => {
+        ripresa = 0;
+        riparti2();
+      }, RIPROVA_DOPO2) || 0;
+    return false;
+  };
   const chiedi2 = () => {
     richiesta = finestra5.requestAnimationFrame?.(giro) || 0;
   };
@@ -21178,15 +21476,17 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
     const dt = prima ? adesso - prima : intervallo;
     if (dt >= intervallo - 2) {
       prima = adesso;
-      if (fotogramma2(Math.min(dt, 100) / 1e3, adesso) === false) return;
+      if (fotogramma2(Math.min(dt, Math.max(100, 2 * intervallo)) / 1e3, adesso) === false) return;
+      if (!tieniIlConto()) return;
       prossimo();
       return;
     }
     chiedi2();
   };
   const riparti2 = () => {
-    if (spento || richiesta || attesa || documento?.hidden || fermo) return;
+    if (spento || richiesta || attesa || ripresa || documento?.hidden || fermo) return;
     prima = 0;
+    azzeraIlConto();
     chiedi2();
   };
   const allaVista = () => riparti2();
@@ -21198,11 +21498,17 @@ function giraIFotogrammi(fotogramma2, { finestra: finestra5 = globalThis, fermo 
       spento = true;
       if (richiesta) finestra5.cancelAnimationFrame?.(richiesta);
       if (attesa) finestra5.clearTimeout?.(attesa);
+      if (ripresa) finestra5.clearTimeout?.(ripresa);
       richiesta = 0;
       attesa = 0;
+      ripresa = 0;
       documento?.removeEventListener?.("visibilitychange", allaVista);
     },
-    riparti: riparti2
+    riparti: riparti2,
+    /** Quanti fotogrammi al secondo chiede adesso. */
+    passo: () => passo,
+    /** Fermo perche' il pannello non ce la faceva. */
+    ceduto: () => Boolean(ripresa)
   };
 }
 var FOGLIO_W = 1280;
@@ -21956,12 +22262,12 @@ function bordoDelPalco(fondo, w, onde) {
   }
   return punti;
 }
-function ondeDelPalco(bordo, giu = 8) {
+function ondeDelPalco(bordo, giu2 = 8) {
   let d = "";
   for (let k = 1; k < bordo.length; k += 1) {
     const [xa, ya] = bordo[k - 1];
     const [xb, yb] = bordo[k];
-    d += `Q${n1((xa + xb) / 2)} ${n1((ya + yb) / 2 + giu)} ${n1(xb)} ${n1(yb)}`;
+    d += `Q${n1((xa + xb) / 2)} ${n1((ya + yb) / 2 + giu2)} ${n1(xb)} ${n1(yb)}`;
   }
   return d;
 }
@@ -22294,10 +22600,10 @@ function pathDellaLuna(r, illuminata) {
 }
 function colline(W, H3, terra, seme) {
   const caso = aCaso3(seme);
-  const linea = (passoMin, passoMax, base, su) => {
+  const linea = (passoMin, passoMax, base, su2) => {
     const punti = [];
     for (let x = -60; x < W + passoMax; x += passoMin + caso() * (passoMax - passoMin))
-      punti.push([x, base - caso() * su]);
+      punti.push([x, base - caso() * su2]);
     let d = `M0 ${H3}L${n1(punti[0][0])} ${n1(punti[0][1])}`;
     for (let k = 1; k < punti.length - 1; k += 1) {
       const [x, y] = punti[k];
@@ -23518,14 +23824,14 @@ function echoPuliti(scelti, stati) {
   ].slice(0, ECHO_AL_PIU);
 }
 function chiamataPerSuonare({ echo, servizio: servizio3, cosa }, stati) {
-  const su = echoPuliti(echo, stati);
+  const su2 = echoPuliti(echo, stati);
   const frase3 = cosaPulita(cosa);
-  if (!su.length || !frase3) return null;
+  if (!su2.length || !frase3) return null;
   return {
     domain: "media_player",
     service: "play_media",
     data: {
-      entity_id: su,
+      entity_id: su2,
       media_content_id: frase3,
       media_content_type: servizioPulito(servizio3)
     }
@@ -26471,6 +26777,7 @@ var menoMovimento3 = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: r
 var leggera = () => Boolean(doc?.getElementById?.("gdahome-leggera"));
 var FOTOGRAMMI_DA_LEGGERA = 15;
 var fotogrammiDiQui = () => leggera() ? FOTOGRAMMI_DA_LEGGERA : void 0;
+var pixelDelMoto = () => leggera() ? 1 : void 0;
 function scenaDelleFeste(adesso = /* @__PURE__ */ new Date()) {
   return momentoDelMuro(adesso) || "";
 }
@@ -26640,7 +26947,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
     tela2.style.height = `${h}px`;
   }
   const xf = preparaLaTela(fondo, w, h, root);
-  const xm = preparaLaTela(moto, w, h, root);
+  const xm = preparaLaTela(moto, w, h, root, pixelDelMoto());
   if (!xf || !xm) return false;
   if (scena === "vigilia") disegnaLaVigilia(xf, w, h);
   else if (scena === "conto") disegnaIlFondoDelConto(xf, w, h);
@@ -26663,7 +26970,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
         neve.passo(dt);
         neve.disegna(xm);
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
     );
   } else if (scena === "conto") {
     let ultimo = -1;
@@ -26702,7 +27009,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
         fuochi.disegna(xm);
         return true;
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
+      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
     );
   }
   return true;
@@ -26723,7 +27030,7 @@ function nevicaSulRiposo(riposo2, scena) {
   state22.misura = misura3;
   tela2.style.width = `${w}px`;
   tela2.style.height = `${h}px`;
-  const x = preparaLaTela(tela2, w, h, root);
+  const x = preparaLaTela(tela2, w, h, root, pixelDelMoto());
   if (!x) return false;
   tela2.dataset.dipinta = misura3;
   const neve = new NeveLeggera({ quanti: fiocchiSulRiposo(w), documento: doc });
@@ -26734,7 +27041,7 @@ function nevicaSulRiposo(riposo2, scena) {
       neve.passo(dt);
       neve.disegna(x);
     },
-    { finestra: root, fermo, fotogrammi: fotogrammiDiQui() }
+    { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
   );
   return true;
 }
@@ -26744,6 +27051,13 @@ ${muro} .mu-riposo.mu-feste{display:block;background:#030816;color:#fff;overflow
   font-family:"Inter Display",Inter,sans-serif}
 ${muro} .mu-riposo.mu-feste.fioco>*{filter:brightness(.55)}
 ${muro} .mu-feste-fondo,${muro} .mu-feste-moto{position:absolute;left:0;top:0;pointer-events:none}
+/* La tela che si ridisegna a ogni fotogramma ha uno strato suo. Senza, dove
+   la tela non e' sulla scheda video (i pannelli a muro: raster su CPU) ogni
+   fiocco rifaceva dipingere anche quello che le sta sotto e sopra — la foto,
+   il velo, l'ora con la sua ombra —: un NSPanel a riposo sulle foto teneva
+   un core occupato per sei fotogrammi al secondo. Con lo strato si ridipinge
+   la tela e basta, e il resto si compone com'e'. */
+${muro} .mu-feste-moto{will-change:transform}
 ${muro} .mu-feste-oro{background:linear-gradient(180deg,#fff7d6 0%,#f5d27a 45%,#c9952e 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent}
 ${muro} .mu-feste-cap{font-family:Inter,sans-serif;font-weight:600;font-size:15px;letter-spacing:7px;text-transform:uppercase}
@@ -26830,7 +27144,7 @@ function ricordaLElenco(elenco8) {
   } catch (_errore) {
   }
 }
-var RIPROVA_DOPO2 = 2e4;
+var RIPROVA_DOPO3 = 2e4;
 function fotoConosciute() {
   if (state23.elenco === null) {
     const ricordato = elencoRicordato();
@@ -26856,12 +27170,12 @@ function elencoDelleFoto({ forza = false } = {}) {
     }
   ).then(({ elenco: elenco8, arrivato }) => {
     state23.elenco = elenco8.filter(idBuono);
-    state23.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO2;
+    state23.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO3;
     state23.chiedendo = null;
     if (arrivato) ricordaLElenco(state23.elenco);
     if (!conosciuto || firmaDellElenco(state23.elenco) !== prima) avvisa();
     if (!arrivato) root.setTimeout?.(() => elencoDelleFoto().catch(() => {
-    }), RIPROVA_DOPO2 + 50);
+    }), RIPROVA_DOPO3 + 50);
     return state23.elenco;
   });
   return state23.chiedendo;
@@ -27977,10 +28291,10 @@ function minutiDallaDurata(valore, unita2 = "") {
 function durataInParole(minuti) {
   const totale = numero10(minuti);
   if (totale === null || totale < 0) return "";
-  const tondo2 = Math.round(totale);
-  if (tondo2 < 60) return `${tondo2} min`;
-  const ore = Math.floor(tondo2 / 60);
-  const resto = tondo2 % 60;
+  const tondo3 = Math.round(totale);
+  if (tondo3 < 60) return `${tondo3} min`;
+  const ore = Math.floor(tondo3 / 60);
+  const resto = tondo3 % 60;
   return resto ? `${ore} h ${resto} min` : `${ore} h`;
 }
 function quandoFinisce(minuti, adesso = Date.now()) {
@@ -28436,20 +28750,20 @@ function tappeDelNumero(lettura, tipo = "corrente", quante2 = 5) {
 }
 function valoreDopoIlPasso(lettura, verso2 = 1, tipo = "corrente") {
   if (!lettura) return null;
-  const su = verso2 > 0 ? 1 : -1;
+  const su2 = verso2 > 0 ? 1 : -1;
   if (lettura.tendina) {
     const numeri = lettura.voci.map((o) => Number.parseFloat(o)).filter(Number.isFinite).sort((a, b2) => a - b2);
     const ora3 = Number.isFinite(lettura.valore) ? lettura.valore : null;
-    if (ora3 === null) return numeri[su > 0 ? 0 : numeri.length - 1] ?? null;
-    const dopo2 = su > 0 ? numeri.find((v) => v > ora3) : [...numeri].reverse().find((v) => v < ora3);
+    if (ora3 === null) return numeri[su2 > 0 ? 0 : numeri.length - 1] ?? null;
+    const dopo2 = su2 > 0 ? numeri.find((v) => v > ora3) : [...numeri].reverse().find((v) => v < ora3);
     return dopo2 ?? null;
   }
   const passo = tipo === "limite" ? Math.max(lettura.passo, 5) : lettura.passo;
-  const ora2 = lettura.valore ?? (su > 0 ? lettura.min - passo : lettura.max + passo);
-  const dopo = Math.min(lettura.max, Math.max(lettura.min, ora2 + su * passo));
+  const ora2 = lettura.valore ?? (su2 > 0 ? lettura.min - passo : lettura.max + passo);
+  const dopo = Math.min(lettura.max, Math.max(lettura.min, ora2 + su2 * passo));
   const giusto = lettura.min + Math.round((dopo - lettura.min) / lettura.passo) * lettura.passo;
-  const tondo2 = Math.round(giusto * 1e3) / 1e3;
-  return tondo2 === lettura.valore ? null : tondo2;
+  const tondo3 = Math.round(giusto * 1e3) / 1e3;
+  return tondo3 === lettura.valore ? null : tondo3;
 }
 function chiamataDelValore(lettura, valore) {
   if (!lettura || valore === null || valore === void 0) return null;
@@ -29765,9 +30079,9 @@ function stradaDelFlusso(posti, da, a, { raggio = 28 } = {}) {
     const [R, M, rovescia] = inMezzo(da) && !inMezzo(a) ? [B, A, true] : [A, B, false];
     const cr = centro(R);
     const cm = centro(M);
-    const giu = cm.y > cr.y;
-    const yR = giu ? R.y + R.h : R.y;
-    const yM = giu ? M.y : M.y + M.h;
+    const giu2 = cm.y > cr.y;
+    const yR = giu2 ? R.y + R.h : R.y;
+    const yM = giu2 ? M.y : M.y + M.h;
     if (inMezzo(da) === inMezzo(a) || cm.x > R.x - 1 && cm.x < R.x + R.w + 1) {
       const x = inMezzo(da) === inMezzo(a) ? cr.x : cm.x;
       punti = [
@@ -34304,8 +34618,8 @@ function cifra(valore, decimali, lingua) {
 }
 function gradi3(valore, lingua, unita2 = "°C") {
   const n = Number(valore);
-  const tondo2 = Math.abs(n - Math.round(n)) < 0.05;
-  const testo3 = cifra(n, tondo2 ? 0 : 1, lingua);
+  const tondo3 = Math.abs(n - Math.round(n)) < 0.05;
+  const testo3 = cifra(n, tondo3 ? 0 : 1, lingua);
   return unita2 === "°" ? `${testo3}°` : `${testo3} ${unita2}`;
 }
 function alPercento(valore, lingua) {
@@ -38025,10 +38339,20 @@ var numero18 = (valore) => {
   const n = Number(valore);
   return Number.isFinite(n) ? n : null;
 };
-var decimale2 = (valore, cifre = 1) => numero18(valore) === null ? "—" : Number(valore).toLocaleString(locale(), {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: cifre
-});
+var FORMATI_DEI_NUMERI = /* @__PURE__ */ new Map();
+var decimale2 = (valore, cifre = 1) => {
+  if (numero18(valore) === null) return "—";
+  const chiave = `${locale()}|${cifre}`;
+  let formato = FORMATI_DEI_NUMERI.get(chiave);
+  if (!formato) {
+    formato = new Intl.NumberFormat(locale(), {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: cifre
+    });
+    FORMATI_DEI_NUMERI.set(chiave, formato);
+  }
+  return formato.format(Number(valore));
+};
 var nomeDi3 = (id, scelto = "", fonte = state27.fonte) => {
   if (clean(scelto)) return clean(scelto);
   const dispositivo = [
@@ -38320,12 +38644,46 @@ var ACCENTO_DEL_MODELLO = {
 };
 var accentoDi = (pagina) => clean(pagina?.colore) || ACCENTO_DEL_MODELLO[pagina?.modello];
 var titoloDi = (pagina) => clean(pagina.titolo) || pagina.modello === "stanza" && clean(pagina.stanza) || MODELLI_SCRITTI()[pagina.modello];
+var schermoTenuto = { larga: 0, alta: 0 };
+function schermoDelMuro() {
+  if (!schermoTenuto.larga || !schermoTenuto.alta) {
+    schermoTenuto.larga = root.innerWidth || 0;
+    schermoTenuto.alta = root.innerHeight || 0;
+  }
+  return schermoTenuto;
+}
+function rimisuraLoSchermo() {
+  schermoTenuto.larga = 0;
+  schermoTenuto.alta = 0;
+}
+var FORMATI_DELL_OROLOGIO = /* @__PURE__ */ new Map();
+function formatiDellOrologio(lingua) {
+  let formati = FORMATI_DELL_OROLOGIO.get(lingua);
+  if (!formati) {
+    formati = {
+      ora: new Intl.DateTimeFormat(lingua, { hour: "2-digit", minute: "2-digit" }),
+      giorno: new Intl.DateTimeFormat(lingua, { weekday: "short", day: "numeric", month: "short" }),
+      lungo: new Intl.DateTimeFormat(lingua, { weekday: "long", day: "numeric", month: "long" })
+    };
+    FORMATI_DELL_OROLOGIO.set(lingua, formati);
+  }
+  return formati;
+}
+var ultimoOrologio = { chiave: "", valore: null };
 function orologio2(adesso = /* @__PURE__ */ new Date()) {
-  return {
-    ora: adesso.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }),
-    giorno: adesso.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").toUpperCase(),
-    lungo: adesso.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })
+  const lingua = locale();
+  const minuto = Math.floor(adesso.getTime() / 6e4);
+  const chiave = `${lingua}|${minuto}`;
+  if (ultimoOrologio.chiave === chiave) return { ...ultimoOrologio.valore };
+  const formati = formatiDellOrologio(lingua);
+  const valore = {
+    ora: formati.ora.format(adesso),
+    giorno: formati.giorno.format(adesso).replace(/\./g, "").toUpperCase(),
+    lungo: formati.lungo.format(adesso)
   };
+  ultimoOrologio.chiave = chiave;
+  ultimoOrologio.valore = valore;
+  return { ...valore };
 }
 function entitaDelMeteo2() {
   const fisso = clean(state27.muro?.meteo) || clean(state27.fonte?.meteo);
@@ -38405,7 +38763,24 @@ function paginaIntera(pagina, muro) {
   return `<div class="mu-pagina mu-pag-${pagina.modello}${rapido}${lato ? " mu-con-lato" : ""}${conLuci ? " mu-con-luci" : ""}">${luci}${lato ? menuLaterale(muro) : ""}${testa(pagina, muro)}${corpoDellaPagina(pagina)}</div>`;
 }
 var lucine = { prima: null, sera: "", fino: 0, timer: 0 };
-var configDelleLuci = () => festePulite(state27.fonte?.feste ?? readJson(CHIAVE_FESTE, null));
+var festeTenute = { sorgente: void 0, testo: void 0, pulite: null };
+function configDelleLuci() {
+  const sorgente = state27.fonte?.feste;
+  let testo3 = null;
+  if (sorgente == null) {
+    try {
+      testo3 = root.localStorage?.getItem(CHIAVE_FESTE) ?? null;
+    } catch (_errore) {
+      testo3 = null;
+    }
+  }
+  if (festeTenute.pulite && festeTenute.sorgente === sorgente && festeTenute.testo === testo3)
+    return festeTenute.pulite;
+  festeTenute.sorgente = sorgente;
+  festeTenute.testo = testo3;
+  festeTenute.pulite = festePulite(sorgente ?? readJson(CHIAVE_FESTE, null));
+  return festeTenute.pulite;
+}
 var nelMomento = () => Date.now() < lucine.fino;
 function fasciaDellaPagina(pagina, muro) {
   if (anteprimaInCorso) return "";
@@ -38941,10 +39316,10 @@ function righeDelTermostato(id) {
       t("Abbassa il freddo", "Lower the cooling"),
       t("Alza il freddo", "Raise the cooling")
     ]
-  ].map(([estremo, parola, acc, icona2, giu, su]) => {
+  ].map(([estremo, parola, acc, icona2, giu2, su2]) => {
     const valore = coppia ? coppia[estremo] : null;
     const fermo = (verso2) => !coppia || !coppiaSpostata(coppia, estremo, verso2, { passo, scala: scala2 }) ? " disabled" : "";
-    return `<div class="mu-est" data-mu-estremo="${estremo}" style="--est:${acc}"><span class="mu-est-n">${icona2}<span class="mu-est-p">${esc(parola)}</span></span><b class="mu-est-v">${valore === null ? "—" : `${esc(decimale2(valore))}°`}</b><button type="button" class="mu-tondo mu-est-t" data-mu-fa="meno" data-mu-estremo="${estremo}" data-mu-entita="${esc(id)}" aria-label="${esc(giu)}"${fermo(-1)}>−</button><button type="button" class="mu-tondo mu-est-t" data-mu-fa="piu" data-mu-estremo="${estremo}" data-mu-entita="${esc(id)}" aria-label="${esc(su)}"${fermo(1)}>+</button></div>`;
+    return `<div class="mu-est" data-mu-estremo="${estremo}" style="--est:${acc}"><span class="mu-est-n">${icona2}<span class="mu-est-p">${esc(parola)}</span></span><b class="mu-est-v">${valore === null ? "—" : `${esc(decimale2(valore))}°`}</b><button type="button" class="mu-tondo mu-est-t" data-mu-fa="meno" data-mu-estremo="${estremo}" data-mu-entita="${esc(id)}" aria-label="${esc(giu2)}"${fermo(-1)}>−</button><button type="button" class="mu-tondo mu-est-t" data-mu-fa="piu" data-mu-estremo="${estremo}" data-mu-entita="${esc(id)}" aria-label="${esc(su2)}"${fermo(1)}>+</button></div>`;
   }).join("");
 }
 var accensioneDiVetro = (id, on) => `<button type="button" class="dm-rq-dt dm-rq-acceso ${on ? "si" : ""}" data-mu-fa="clima-acceso" data-mu-entita="${esc(id)}" aria-pressed="${on}" aria-label="${esc(t("Acceso", "Power"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button>`;
@@ -39540,8 +39915,8 @@ var grigliaRapida = {
 };
 function chiaveDellaGrigliaRapida(nomi2, valvola, scelta2) {
   return [
-    root.innerWidth,
-    root.innerHeight,
+    schermoDelMuro().larga,
+    schermoDelMuro().alta,
     state27.accanto || 0,
     state27.verso || "",
     state27.compatto ? 1 : 0,
@@ -39997,8 +40372,8 @@ function larghezzaStimata(testo3, px) {
 var misuraCheCiSta = (testo3, px, largo) => Math.round(Math.min(px, px * largo / Math.max(1, larghezzaStimata(testo3, px))) * 10) / 10;
 var colonneDelleAltre = (n) => n <= 4 ? n : Math.ceil(n / 2);
 function palcoStimato(altre) {
-  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state27.accanto || 0));
-  const altezza = root.innerHeight || 800;
+  const larghezza = Math.max(320, (schermoDelMuro().larga || 1280) - (state27.accanto || 0));
+  const altezza = schermoDelMuro().alta || 800;
   const s = scala(state27.verso, larghezza, altezza, root.devicePixelRatio || 1);
   const W = larghezza / s;
   const H3 = altezza / s;
@@ -40077,11 +40452,11 @@ function nodoDelFlusso(n, p) {
   const f = facciaDelNodo(n);
   const { w, h } = p;
   const r = Math.round(h * 0.26);
-  const tondo2 = (x) => Math.round(x * 10) / 10;
+  const tondo3 = (x) => Math.round(x * 10) / 10;
   const attivo = n.verso && !["fermo", "ferma", "pari"].includes(n.verso);
   const icona2 = (x, y, lato) => oggettoWidget(DISEGNI_DEL_FLUSSO[n.k], "", `muro-fl-${n.k}`).replace(
     'class="dm-oggetto"',
-    `class="dm-oggetto" x="${tondo2(x)}" y="${tondo2(y)}" width="${tondo2(lato)}" height="${tondo2(lato)}"`
+    `class="dm-oggetto" x="${tondo3(x)}" y="${tondo3(y)}" width="${tondo3(lato)}" height="${tondo3(lato)}"`
   );
   const coloreStato = f.coloreStato || (attivo ? f.colore : "");
   const stile2 = `--acc:${f.colore}${coloreStato ? `;--st:${coloreStato}` : ""}`;
@@ -40093,23 +40468,23 @@ function nodoDelFlusso(n, p) {
     const x = h * 0.98;
     const largo = w - x - h * 0.14;
     const giro = 2 * Math.PI * (rc + 5);
-    const anello = f.soc !== void 0 && f.soc !== null ? `<circle class="mu-fl-soc-fondo" cx="${tondo2(cx)}" cy="${tondo2(cy)}" r="${tondo2(rc + 5)}"/><circle class="mu-fl-soc" cx="${tondo2(cx)}" cy="${tondo2(cy)}" r="${tondo2(rc + 5)}" stroke-dasharray="${tondo2(giro * f.soc / 100)} ${tondo2(giro)}" transform="rotate(-90 ${tondo2(cx)} ${tondo2(cy)})"/>` : "";
+    const anello = f.soc !== void 0 && f.soc !== null ? `<circle class="mu-fl-soc-fondo" cx="${tondo3(cx)}" cy="${tondo3(cy)}" r="${tondo3(rc + 5)}"/><circle class="mu-fl-soc" cx="${tondo3(cx)}" cy="${tondo3(cy)}" r="${tondo3(rc + 5)}" stroke-dasharray="${tondo3(giro * f.soc / 100)} ${tondo3(giro)}" transform="rotate(-90 ${tondo3(cx)} ${tondo3(cy)})"/>` : "";
     const et = Math.round(h * 0.125);
     const st = misuraCheCiSta(f.stato, Math.round(h * 0.15), largo);
-    dentro2 = `<circle class="mu-fl-chip" cx="${tondo2(cx)}" cy="${tondo2(cy)}" r="${tondo2(rc)}"/>${anello}${icona2(cx - rc * 0.62, cy - rc * 0.62, rc * 1.24)}
-      <text class="mu-fl-et" x="${tondo2(x)}" y="${tondo2(h * 0.3)}" font-size="${et}">${esc(f.nome.toLocaleUpperCase(locale()))}</text>
-      <text class="mu-fl-v" x="${tondo2(x)}" y="${tondo2(h * 0.665)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.37), largo)}">${esc(f.valore)}</text>
-      <text class="mu-fl-st" x="${tondo2(x)}" y="${tondo2(h * 0.87)}" font-size="${st}">${esc(f.stato)}</text>`;
+    dentro2 = `<circle class="mu-fl-chip" cx="${tondo3(cx)}" cy="${tondo3(cy)}" r="${tondo3(rc)}"/>${anello}${icona2(cx - rc * 0.62, cy - rc * 0.62, rc * 1.24)}
+      <text class="mu-fl-et" x="${tondo3(x)}" y="${tondo3(h * 0.3)}" font-size="${et}">${esc(f.nome.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo3(x)}" y="${tondo3(h * 0.665)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.37), largo)}">${esc(f.valore)}</text>
+      <text class="mu-fl-st" x="${tondo3(x)}" y="${tondo3(h * 0.87)}" font-size="${st}">${esc(f.stato)}</text>`;
   } else {
     const m = h * 0.15;
     const lato = h * 0.3;
     const x = m + lato + h * 0.08;
     const parola = (n.k === "batteria" ? f.corto : n.k === "rete" ? f.stato : "") || f.nome;
     dentro2 = `${icona2(m, h * 0.1, lato)}
-      <text class="mu-fl-et" x="${tondo2(x)}" y="${tondo2(h * 0.33)}" font-size="${misuraCheCiSta(parola.toLocaleUpperCase(locale()), Math.round(h * 0.15), w - x - m)}">${esc(parola.toLocaleUpperCase(locale()))}</text>
-      <text class="mu-fl-v" x="${tondo2(m)}" y="${tondo2(h * 0.84)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.44), w - 2 * m)}">${esc(f.valore)}</text>`;
+      <text class="mu-fl-et" x="${tondo3(x)}" y="${tondo3(h * 0.33)}" font-size="${misuraCheCiSta(parola.toLocaleUpperCase(locale()), Math.round(h * 0.15), w - x - m)}">${esc(parola.toLocaleUpperCase(locale()))}</text>
+      <text class="mu-fl-v" x="${tondo3(m)}" y="${tondo3(h * 0.84)}" font-size="${misuraCheCiSta(f.valore, Math.round(h * 0.44), w - 2 * m)}">${esc(f.valore)}</text>`;
   }
-  return `<g class="mu-fl-nodo${attivo ? " vivo" : ""}" data-k="${n.k}" transform="translate(${p.x} ${p.y})" style="${stile2}"><rect class="mu-fl-pill" width="${tondo2(w)}" height="${tondo2(h)}" rx="${r}"/>${dentro2}</g>`;
+  return `<g class="mu-fl-nodo${attivo ? " vivo" : ""}" data-k="${n.k}" transform="translate(${p.x} ${p.y})" style="${stile2}"><rect class="mu-fl-pill" width="${tondo3(w)}" height="${tondo3(h)}" rx="${r}"/>${dentro2}</g>`;
 }
 function stradaDelFlussoMarkup(arco, posti, raggio) {
   const s = stradaDelFlusso(posti, arco.da, arco.a, { raggio });
@@ -40719,10 +41094,10 @@ function metro(canale, posizione, testo3, { sdraiato = false } = {}) {
 function passi(canale, lettura, { sdraiato = false } = {}) {
   const nome = nomeDi3(canale.entita, canale.nome);
   const tasto = (verso2, segno3, etichetta) => `<button type="button" class="mu-passo" data-mu-fa="passo" data-mu-verso="${verso2}" data-mu-entita="${esc(canale.entita)}"${sdraiato ? ' data-mu-master="1"' : ""} aria-label="${esc(etichetta)} ${esc(nome)}"${lettura.disponibile ? "" : " disabled"}>${segno3}</button>`;
-  const su = tasto("su", "▲", t("Alza", "Volume up"));
-  const giu = tasto("giu", "▼", t("Abbassa", "Volume down"));
+  const su2 = tasto("su", "▲", t("Alza", "Volume up"));
+  const giu2 = tasto("giu", "▼", t("Abbassa", "Volume down"));
   const mezzo = lettura.misura ? metro(canale, lettura.misura.posizione, testoDellaMisura(lettura.misura), { sdraiato }) : '<span class="mu-passi-spazio"></span>';
-  return `<div class="mu-passi${sdraiato ? " sdraiato" : ""}">${sdraiato ? `${giu}${mezzo}${su}` : `${su}${mezzo}${giu}`}</div>`;
+  return `<div class="mu-passi${sdraiato ? " sdraiato" : ""}">${sdraiato ? `${giu2}${mezzo}${su2}` : `${su2}${mezzo}${giu2}`}</div>`;
 }
 function comandoDelCanale(canale, l, opzioni2 = {}) {
   if (l.tipo === "misura") return metro(canale, l.posizione, testoDelCanale(l), opzioni2);
@@ -42179,8 +42554,8 @@ function eLeggero() {
   return Boolean(state27.compatto || doc?.getElementById?.("gdahome-leggera"));
 }
 function misura2(nodo, muro) {
-  const larghezza = Math.max(320, (root.innerWidth || 1280) - (state27.accanto || 0));
-  const altezza = root.innerHeight || 800;
+  const larghezza = Math.max(320, (schermoDelMuro().larga || 1280) - (state27.accanto || 0));
+  const altezza = schermoDelMuro().alta || 800;
   const v = verso(muro, larghezza, altezza);
   const pixel = root.devicePixelRatio || 1;
   const s = scala(v, larghezza, altezza, pixel);
@@ -42208,7 +42583,9 @@ var linguette2 = {
   misura: null,
   /* Quello che l'ultima misura ha lasciato sulla testa: lo riscrive il
    * disegno (`misureNelDisegno`). */
-  messo: null
+  messo: null,
+  /* Per quale pagina e linguette lo scorrimento e' gia' stato sistemato. */
+  vistaPer: ""
 };
 var NIENTE_DA_METTERE = Object.freeze({ testa: "", fila: "", titolo: "", nome: "" });
 function misureNelDisegno(titolo = "") {
@@ -42251,6 +42628,10 @@ function larghezzaDelTesto(nodo) {
   return nodo.scrollWidth;
 }
 function tieniInVistaLaLinguetta(testa2, fila2) {
+  const quando2 = `${state27.pagina}|${state27.riposo ? 1 : 0}|${linguette2.chiave}|${linguette2.strettissima ? 1 : 0}`;
+  const fuoco = doc?.activeElement;
+  if (linguette2.vistaPer === quando2 && !(fuoco && testa2.contains?.(fuoco))) return;
+  linguette2.vistaPer = quando2;
   if (testa2.scrollLeft) testa2.scrollLeft = 0;
   if (!linguette2.strettissima) {
     if (fila2.scrollLeft) fila2.scrollLeft = 0;
@@ -42325,8 +42706,8 @@ function adattaLeLinguette(nodo) {
   const titolo = testa2.querySelector(".mu-titolo");
   const nome = titolo?.querySelector(".mu-tit");
   const chiave = [
-    root.innerWidth,
-    root.innerHeight,
+    schermoDelMuro().larga,
+    schermoDelMuro().alta,
     state27.accanto || 0,
     nodo.dataset.verso,
     doc.fonts?.status,
@@ -42472,6 +42853,7 @@ function disegna2() {
       img
     ])
   );
+  rimettiInCima(nodo);
   const cambiato = rattoppaSeCambia(nodo.firstElementChild, corpo, { tieni: siTiene });
   if (cambiato) {
     caricaLeTelecamere(nodo, vecchie);
@@ -42480,7 +42862,6 @@ function disegna2() {
       if (prima && prima !== img) img.replaceWith(prima);
     }
   }
-  rimettiInCima(nodo);
   adattaLeLinguette(nodo);
   tieniLaRigaDellaTesta(nodo);
   orologioToccabile(nodo);
@@ -42491,7 +42872,7 @@ function disegna2() {
   misuraLaGrigliaRapida(nodo);
   rimettiLaVoce(nodo);
   if (state27.riposo) {
-    const schermo = `${root.innerWidth || 0}x${root.innerHeight || 0}`;
+    const schermo = `${schermoDelMuro().larga || 0}x${schermoDelMuro().alta || 0}`;
     if (cambiato || state27.riposoMisurato !== schermo) {
       posizionaIlRiposo(nodo);
       state27.riposoMisurato = schermo;
@@ -43547,8 +43928,8 @@ function scandisciLaChiamata() {
   for (const tempo2 of nodo?.querySelectorAll?.("[data-mu-chiamata-tempo]") || [])
     tempo2.textContent = durataDellaChiamata(Date.now() - c.dal);
 }
-function cornetta(misura3 = 24, giu = false) {
-  return `<svg width="${misura3}" height="${misura3}" viewBox="0 0 24 24" aria-hidden="true"${giu ? ' style="transform:rotate(135deg)"' : ""}><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>`;
+function cornetta(misura3 = 24, giu2 = false) {
+  return `<svg width="${misura3}" height="${misura3}" viewBox="0 0 24 24" aria-hidden="true"${giu2 ? ' style="transform:rotate(135deg)"' : ""}><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>`;
 }
 function microfonoMarkup(misura3 = 24, spento = false) {
   return `<svg width="${misura3}" height="${misura3}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>${spento ? '<path d="M4 4l16 16"/>' : ""}</svg>`;
@@ -45736,7 +46117,19 @@ function installPlanciaAMuro() {
   };
   root.addEventListener?.("dashboardmodern:state-changed", quandoCambia);
   root.addEventListener?.(EVENTO_DEL_MURO, quandoCambia);
+  for (const evento of ["resize", "orientationchange", "pageshow"])
+    root.addEventListener?.(evento, rimisuraLoSchermo);
   root.addEventListener?.("resize", () => disegna2());
+  doc.addEventListener?.(
+    "scroll",
+    (event) => {
+      const testa2 = event.target;
+      if (!testa2?.classList?.contains?.("mu-testa") || !testa2.closest?.(`#${ID}`)) return;
+      linguette2.vistaPer = "";
+      if (testa2.scrollLeft) testa2.scrollLeft = 0;
+    },
+    { capture: true, passive: true }
+  );
   doc.fonts?.addEventListener?.("loadingdone", () => {
     if (state27.muro?.attiva) disegna2();
   });
@@ -45749,6 +46142,7 @@ function installPlanciaAMuro() {
       if (state27.muro?.attiva) ancora();
     });
   doc.addEventListener?.("visibilitychange", () => {
+    if (doc.visibilityState === "visible") rimisuraLoSchermo();
     if (doc.visibilityState === "visible" && state27.muro?.attiva)
       rileggi({ forza: true }).catch(() => {
       });

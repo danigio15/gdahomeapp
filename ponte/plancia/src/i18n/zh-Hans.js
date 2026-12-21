@@ -8949,4 +8949,5 @@ export default Object.freeze({
   "${forza} now, easing off around ${a}": "现在${forza}，约${a}减弱",
   "Light rain": "小雨",
   "Moderate rain": "中雨",
+  "forecast": "预报",
 });

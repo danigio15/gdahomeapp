@@ -166,13 +166,21 @@ export function levelName(level) {
  * Fraction of the temperature ring the legacy runtime drew, 0 when it has not
  * drawn one yet. The scale follows the arc instead of re-deriving the reading.
  */
+/* «Il puntino sulla barra dei colori non segue la temperatura»: a 59 °C stava
+ * a un terzo della barra. L'anello scrive `stroke-dasharray` come «tratto
+ * circonferenza» (`dash + ' ' + circ`, dashboard-runtime), non «tratto resto»:
+ * la parte disegnata e' tratto / circonferenza, e dividere per tratto +
+ * circonferenza la schiacciava (0,49 diventava 0,33). La circonferenza e'
+ * quella del cerchio (2πr); senza raggio, il secondo numero, che e' lei. */
 export function tempFraction(scope = doc) {
-  const dash = clean(
-    scope?.getElementById?.("srv-temp-circle")?.getAttribute?.("stroke-dasharray"),
-  );
+  const ring = scope?.getElementById?.("srv-temp-circle");
+  const dash = clean(ring?.getAttribute?.("stroke-dasharray"));
   const [drawn, gap] = dash.split(/[\s,]+/).map(Number);
-  if (!Number.isFinite(drawn) || !Number.isFinite(gap) || drawn + gap <= 0) return 0;
-  return Math.max(0, Math.min(1, drawn / (drawn + gap)));
+  if (!Number.isFinite(drawn) || drawn <= 0) return 0;
+  const raggio = Number(ring?.getAttribute?.("r"));
+  const giro = Number.isFinite(raggio) && raggio > 0 ? 2 * Math.PI * raggio : gap;
+  if (!Number.isFinite(giro) || giro <= 0) return 0;
+  return Math.max(0, Math.min(1, drawn / giro));
 }
 
 /**

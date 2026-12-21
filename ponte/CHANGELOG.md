@@ -14,6 +14,56 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.28
+
+- **Antifurto: una notifica sola anche con la centrale vista due volte.**
+  Disinserendo arrivavano due «Disinserito» alla stessa ora, uno con il nome
+  della casa scritto in un modo e uno scritto in un altro: la stessa centrale
+  in due entità di Home Assistant (due integrazioni, o la stessa aggiunta due
+  volte). Adesso due centrali con lo stesso nome, a parte maiuscole,
+  apostrofi e spazi, che cambiano nello stesso modo entro due minuti fanno
+  una notifica sola. Due centrali con nomi diversi, come la casa e il garage,
+  restano due notifiche.
+- **Antifurto: il disinserimento dice che cosa si è tolto.** «Disinserito»
+  adesso dice anche com'era inserito prima — «era Notte», «era Totale» — e,
+  per una centrale che li elenca come la Tecnoalarm, i programmi che erano
+  inseriti.
+- **Mini PC: il puntino sulla scala dei colori segue la temperatura.** Il
+  puntino si fermava troppo in basso: a 59 °C stava a un terzo della scala,
+  fra i colori freddi, invece che a metà. Adesso sta dove sta l'arco del
+  termometro accanto, sulla stessa scala da 20 a 100 °C.
+- **Radar: la mappa va avanti di tre ore.** Il radar si fermava all'ora
+  attuale: RainViewer la sua previsione non la pubblica più, e la mappa
+  mostrava solo l'ultima ora misurata. Adesso, dopo l'adesso, la mappa
+  continua per sei fotogrammi, uno ogni mezz'ora fino a tre ore, con la
+  pioggia prevista da Open-Meteo sulla zona che si guarda, negli stessi
+  colori del radar. L'ora in alto lo dice: «12:30 · previsione». Si chiede
+  al più ogni mezz'ora e solo mentre il radar si vede; con l'animazione
+  spenta resta l'adesso, come prima.
+- **Mini PC: di notte il mini video aspetta che la casa dorma.** Di notte la
+  notifica del movimento parte solo quando sveglia la casa che dormiva:
+  niente luci e niente movimento da venti minuti. Eppure dalle 22, per avere
+  pronti i cinque secondi «prima», l'add-on chiedeva un'istantanea al
+  secondo a ogni telecamera anche con la casa sveglia, e di nuovo per venti
+  minuti ogni volta che qualcuno si alzava: lavoro per Home Assistant e per
+  Frigate per un video che non poteva partire. Adesso il «prima» comincia
+  due minuti prima che la casa conti come addormentata, e c'è già quando
+  arriva il movimento che la sveglia. Con la casa vuota, o per chi vuole il
+  movimento sempre, non cambia niente.
+- **Pannello a muro: più svelto, anche a riposo.** Dalla diagnosi di un
+  NSPanel a riposo sulle foto: la neve delle feste chiedeva quindici
+  fotogrammi al secondo, ne arrivavano quattro e mezzo, e il pannello restava
+  occupato tutto il tempo a comporli, tanto da rispondere lento al tocco.
+  Adesso la neve ha uno strato suo, e a ogni fiocco non si ridipingono più
+  la foto e l'ora che le stanno sotto; sui pannelli con lo schermo fitto si
+  disegna con metà dei pixel; e conta i fotogrammi che arrivano davvero: se
+  sono meno della metà rallenta, e se il pannello non ne regge nemmeno sei
+  al secondo il fiocco resta fermo e si riprova dopo cinque minuti. Sui pannelli che ce la fanno cade come prima. E ogni
+  aggiornamento di Home Assistant costa al muro quasi la metà: orologio,
+  numeri e luci delle feste non si ricalcolano più a ogni ridisegno, e la
+  misura dello schermo e la posizione della scheda si leggono solo quando
+  cambiano.
+
 ## 2.0.27
 
 - **Notifiche: la sicurezza passa anche nelle ore di silenzio.** Il

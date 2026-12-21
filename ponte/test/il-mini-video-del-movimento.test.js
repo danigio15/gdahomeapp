@@ -512,10 +512,39 @@ test("il «prima» del mini video si tiene solo quando il movimento si puo' dire
     vuota = false;
     await notifiche._leTelecamereDaTenere();
     assert.deepEqual(sorvegliate.at(-1), []);
-    /* Di notte si', anche con la casa piena. */
+    /* Di notte, con la casa piena, il movimento si dice solo quando sveglia
+     * la casa che dormiva: finche' e' sveglia, niente. */
     adesso = new Date(2026, 9, 22, 23, 30).getTime();
     await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), [], "prima di un giro della sentinella non si sa");
+    notifiche.sentinella._casaDorme(adesso);
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), [], "appena sveglia");
+    /* Diciassette minuti senza luci ne' movimento: non ancora. */
+    adesso += 17 * 60 * 1000;
+    notifiche.sentinella._casaDorme(adesso);
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), []);
+    /* Diciotto: due minuti prima che la casa conti come addormentata, il
+     * «prima» comincia, e c'e' gia' quando arriva il movimento che la
+     * sveglia. */
+    adesso += 60 * 1000;
+    notifiche.sentinella._casaDorme(adesso);
+    await notifiche._leTelecamereDaTenere();
     assert.deepEqual(sorvegliate.at(-1), ["camera.ingresso"]);
+    /* Qualcuno si alza: la casa e' sveglia, e il «prima» si ferma. */
+    notifiche.sentinella.carica([
+      { entity_id: "camera.ingresso", state: "idle", attributes: {} },
+      {
+        entity_id: "binary_sensor.ingresso_movimento",
+        state: "on",
+        attributes: { device_class: "motion" },
+      },
+    ]);
+    adesso += 30 * 1000;
+    notifiche.sentinella._casaDorme(adesso);
+    await notifiche._leTelecamereDaTenere();
+    assert.deepEqual(sorvegliate.at(-1), []);
     /* Chi vuole il movimento sempre lo vuole anche di giorno. */
     adesso = new Date(2026, 9, 23, 10, 0).getTime();
     notifiche.sentinella.movimentoSempre = true;

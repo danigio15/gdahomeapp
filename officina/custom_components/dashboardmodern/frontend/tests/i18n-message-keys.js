@@ -2829,6 +2829,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "For what recharges instead of being replaced: the wall tablet, a power bank. The two entities are number.* or input_number.*, the ones the device exposes to say where it starts again and where it stops. Leave them empty and this stays a battery like the others.",
   "For whoever has two hoppers: the page shows them side by side, Pellet 1 and Pellet 2, with the same threshold as the first.",
   "Force (ignore rain)",
+  "forecast",
   "Forecast",
   "Forecast for home · Open-Meteo",
   "Forecast on its way…",
