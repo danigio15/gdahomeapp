@@ -50,6 +50,7 @@ import {
 import {
   capacitaDellaTelecamera,
   capacitaInArrivo,
+  chiediLeCapacita,
   direttaInArrivo,
   ilPopupGuardaDritta,
   laDirettaNonVa,
@@ -578,7 +579,11 @@ export async function apriLaVoce(entity, microfono, { quandoSiPuoChiudere = null
     throw new Error(PERCHE_NON_PARLA.NON_ASCOLTA);
   };
   let nonAscolta = false;
-  if (vaDiretta(id)) {
+  let diretta = false;
+  try {
+    diretta = await direttaInArrivo(id);
+  } catch (_errore) {}
+  if (diretta) {
     try {
       return ascolta(
         await avviaDaGo2rtc(id, null, { microfono, soloVoce: true, quandoSiPuoChiudere }),
@@ -588,6 +593,12 @@ export async function apriLaVoce(entity, microfono, { quandoSiPuoChiudere = null
       nonAscolta = clean(errore?.message) === PERCHE_NON_PARLA.NON_ASCOLTA;
     }
   }
+  /* Il tasto c'e' gia' prima che la domanda delle capacita' torni: chi tocca
+   * «Parla» sul popup appena aperto la aspetta (o la fa partire), come il
+   * popup stesso, invece di scegliere al buio. */
+  try {
+    await chiediLeCapacita(id, Date.now(), { forza: true });
+  } catch (_errore) {}
   const nativa = tipoDiFlusso(allStates()?.[id], capacitaDellaTelecamera(id)) === "web_rtc";
   if (!nativa) throw new Error(nonAscolta ? PERCHE_NON_PARLA.NON_ASCOLTA : PERCHE_NON_PARLA.NON_SI_COLLEGA);
   const sessione = await avviaWebRtcNativo(id, null, {

@@ -1226,7 +1226,12 @@ async function apriLaVoce(entity, microfono, { quandoSiPuoChiudere = null } = {}
     throw new Error(PERCHE_NON_PARLA.NON_ASCOLTA);
   };
   let nonAscolta = false;
-  if (vaDiretta(id)) {
+  let diretta = false;
+  try {
+    diretta = await direttaInArrivo(id);
+  } catch (_errore) {
+  }
+  if (diretta) {
     try {
       return ascolta(
         await avviaDaGo2rtc(id, null, { microfono, soloVoce: true, quandoSiPuoChiudere })
@@ -1235,6 +1240,10 @@ async function apriLaVoce(entity, microfono, { quandoSiPuoChiudere = null } = {}
       if (clean(errore?.message) === "closed") throw errore;
       nonAscolta = clean(errore?.message) === PERCHE_NON_PARLA.NON_ASCOLTA;
     }
+  }
+  try {
+    await chiediLeCapacita(id, Date.now(), { forza: true });
+  } catch (_errore) {
   }
   const nativa = tipoDiFlusso(allStates()?.[id], capacitaDellaTelecamera(id)) === "web_rtc";
   if (!nativa) throw new Error(nonAscolta ? PERCHE_NON_PARLA.NON_ASCOLTA : PERCHE_NON_PARLA.NON_SI_COLLEGA);
@@ -1933,7 +1942,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.28", "dashboardVersion": "2.0.28", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-21T15:05:44+00:00", "commit": "0b1b2a76c78e88477924028325aa0bb38ed17c4b", "assetHash": "ab29ee67577f161f" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.28", "dashboardVersion": "2.0.28", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-21T15:17:22+00:00", "commit": "95933b917d158c416d1cb7dd1f1716d2a599bb1c", "assetHash": "356165d72c9d4c48" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();

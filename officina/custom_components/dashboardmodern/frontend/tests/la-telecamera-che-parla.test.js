@@ -30,13 +30,11 @@ globalThis.document = {
   querySelector: () => null,
 };
 
-const { chiediLeDirette, scordaLeDirette, vaDiretta } = await import(
-  "../src/sections/telecamera-capacita-section.js"
-);
+const { chiediLeDirette, scordaLeDirette, vaDiretta } =
+  await import("../src/sections/telecamera-capacita-section.js");
 const { apriLaVoce } = await import("../src/sections/telecamera-webrtc-section.js");
-const { tastoMarkup, mettiIlTasto, togliIlTasto, arricchisci } = await import(
-  "../src/sections/telecamera-parla-section.js"
-);
+const { tastoMarkup, mettiIlTasto, togliIlTasto, arricchisci } =
+  await import("../src/sections/telecamera-parla-section.js");
 
 /* La risposta di go2rtc: l'audio dice se riceve la nostra voce. */
 const risposta = (audio = "sendrecv") =>
@@ -154,7 +152,13 @@ class Connessione {
 globalThis.RTCPeerConnection = Connessione;
 
 const microfonoFinto = () => {
-  const traccia = { kind: "audio", fermata: false, stop() { this.fermata = true; } };
+  const traccia = {
+    kind: "audio",
+    fermata: false,
+    stop() {
+      this.fermata = true;
+    },
+  };
   return { traccia, getAudioTracks: () => [traccia], getTracks: () => [traccia] };
 };
 
@@ -285,4 +289,20 @@ test("la casella entra nel record da salvare, e spento vuol dire spento", () => 
   } finally {
     documento = {};
   }
+});
+
+test("la scelta sopravvive al salvataggio: il modello della telecamera tiene «parla»", async () => {
+  const { normalizeDevice } = await import("../src/core/device-model.js");
+  const accesa = normalizeDevice(
+    { name: "Salotto", entity: "camera.salotto", parla: true },
+    "cameras",
+  );
+  assert.equal(accesa.parla, true);
+  const spenta = normalizeDevice(
+    { name: "Salotto", entity: "camera.salotto", parla: false },
+    "cameras",
+  );
+  assert.equal(spenta.parla, false);
+  const mai = normalizeDevice({ name: "Cortile", entity: "camera.cortile" }, "cameras");
+  assert.equal("parla" in mai, false);
 });
