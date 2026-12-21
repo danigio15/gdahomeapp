@@ -25,6 +25,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   telecamera non la accetta. Serve una telecamera con l'audio di ritorno e,
   in go2rtc, una sorgente che lo porti: per una Tapo la riga `tapo://`
   accanto a quella `ffmpeg:`.
+- **Antifurto: la notifica sola ha il nome giusto.** Con la stessa centrale
+  vista due volte la notifica arrivava già una sola, ma col nome della prima
+  delle due che cambiava, a volte quello scritto alla buona, senza
+  apostrofo. Adesso dice il nome scritto per intero.
 
 ## 2.0.28
 
