@@ -28,6 +28,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   adesso dice anche com'era inserito prima — «era Notte», «era Totale» — e,
   per una centrale che li elenca come la Tecnoalarm, i programmi che erano
   inseriti.
+- **Mini PC: il puntino sulla scala dei colori segue la temperatura.** Il
+  puntino si fermava troppo in basso: a 59 °C stava a un terzo della scala,
+  fra i colori freddi, invece che a metà. Adesso sta dove sta l'arco del
+  termometro accanto, sulla stessa scala da 20 a 100 °C.
 
 ## 2.0.27
 

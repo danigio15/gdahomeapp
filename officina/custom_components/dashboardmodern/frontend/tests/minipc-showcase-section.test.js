@@ -12,11 +12,13 @@ async function loadSection() {
   return import(`../src/sections/minipc-showcase-section.js?fix=${Date.now()}`);
 }
 
-function fakeDocument({ widths = {}, dash = "", netClasses = [] } = {}) {
+function fakeDocument({ widths = {}, dash = "", netClasses = [], r = null } = {}) {
   return {
     getElementById(id) {
       if (id === "srv-temp-circle") {
-        return { getAttribute: (name) => (name === "stroke-dasharray" ? dash : null) };
+        return {
+          getAttribute: (name) => (name === "stroke-dasharray" ? dash : name === "r" ? r : null),
+        };
       }
       if (id === "waw-net-badge") {
         return { classList: { contains: (name) => netClasses.includes(name) } };
@@ -73,8 +75,14 @@ test("a prism keeps its own colour until the legacy thresholds bite", async () =
 
 test("the thermal scale follows the arc the runtime drew, never a sensor", async () => {
   const { tempFraction } = await loadSection();
-  assert.equal(tempFraction(fakeDocument({ dash: "50 50" })), 0.5);
-  assert.equal(tempFraction(fakeDocument({ dash: "90.5 135.7" })).toFixed(3), "0.400");
+  /* The runtime writes «drawn circumference» (`dash + ' ' + circ`), r = 36:
+   * 59 °C on the 20-100 window is (59 - 20) / 80 = 0.4875 of the arc, and
+   * the pin sits there — not at 0.33, where drawn / (drawn + circ) put it. */
+  const circ = 2 * Math.PI * 36;
+  const a59 = `${(0.4875 * circ).toFixed(1)} ${circ.toFixed(1)}`;
+  assert.equal(tempFraction(fakeDocument({ dash: a59, r: "36" })).toFixed(2), "0.49");
+  assert.equal(tempFraction(fakeDocument({ dash: a59 })).toFixed(2), "0.49");
+  assert.equal(tempFraction(fakeDocument({ dash: `${circ.toFixed(1)} ${circ.toFixed(1)}` })), 1);
   assert.equal(tempFraction(fakeDocument({ dash: "0 226" })), 0);
   // Nothing drawn yet, or an unreadable value: the pin stays at the cold end.
   assert.equal(tempFraction(fakeDocument()), 0);

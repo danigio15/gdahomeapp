@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-HSAL3PYP.js";
+} from "./chunk-LN63AJQW.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -74,7 +74,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-XJZXWPKQ.js";
+} from "./chunk-3SW4RTHR.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -90,7 +90,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-DKYFTPVQ.js";
+} from "./chunk-MGC5EM3O.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -7459,12 +7459,14 @@ function levelName(level) {
   return "ok";
 }
 function tempFraction(scope = doc) {
-  const dash = clean(
-    scope?.getElementById?.("srv-temp-circle")?.getAttribute?.("stroke-dasharray")
-  );
+  const ring = scope?.getElementById?.("srv-temp-circle");
+  const dash = clean(ring?.getAttribute?.("stroke-dasharray"));
   const [drawn, gap] = dash.split(/[\s,]+/).map(Number);
-  if (!Number.isFinite(drawn) || !Number.isFinite(gap) || drawn + gap <= 0) return 0;
-  return Math.max(0, Math.min(1, drawn / (drawn + gap)));
+  if (!Number.isFinite(drawn) || drawn <= 0) return 0;
+  const raggio = Number(ring?.getAttribute?.("r"));
+  const giro2 = Number.isFinite(raggio) && raggio > 0 ? 2 * Math.PI * raggio : gap;
+  if (!Number.isFinite(giro2) || giro2 <= 0) return 0;
+  return Math.max(0, Math.min(1, drawn / giro2));
 }
 function tempLevel(text) {
   const value = clean(text);
