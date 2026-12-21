@@ -135,6 +135,18 @@ export function attesaDelRicordo(ricordo) {
  * all'HLS, non trova piu' niente da attivare. */
 const STRADE_SENZA_SCORCIATOIA = Object.freeze(new Set(["Istantanee"]));
 
+/* Quanto vale un ricordo che e' un ripiego.
+ *
+ * Dal campo: «non mi funziona piu' webrtc». Il WebRTC era caduto una volta
+ * sola — Frigate che ripartiva — e aveva vinto l'MJPEG; da li' in poi il
+ * ricordo diceva MJPEG, ogni apertura lo confermava, e il WebRTC non lo si
+ * riprovava piu' per una settimana intera. Una strada piu' povera ricordata
+ * mentre davanti ce n'e' una migliore e' un ripiego, non un'abitudine: vale
+ * mezz'ora, e chi la riprende non la rinfresca (vedi `ripiego`). Dopo, si
+ * riprova la strada migliore; se non regge ancora, la fila ritrova il ripiego
+ * e lo ricorda di nuovo per un'altra mezz'ora. */
+export const VALIDITA_DEL_RIPIEGO_MS = 30 * 60_000;
+
 /**
  * La strada da provare per prima, con la sua attesa — o `null`.
  *
@@ -142,13 +154,28 @@ const STRADE_SENZA_SCORCIATOIA = Object.freeze(new Set(["Istantanee"]));
  * quelle che ha senso provare. Una telecamera a cui hanno tolto il nome del
  * flusso go2rtc non puo' andare in WebRTC per quanto ci sia andata ieri, e
  * provarci sarebbe il tempo buttato che questo modulo esiste per togliere.
+ *
+ * Se davanti alla strada ricordata c'e' una strada migliore che oggi si
+ * proverebbe, il ricordo e' un ripiego: vale `VALIDITA_DEL_RIPIEGO_MS` e la
+ * voce lo dice con `ripiego: true`, perche' chi la usa non ne rinfreschi la
+ * data.
  */
 export function scorciatoia(ricordo, strade = [], adesso = 0) {
   if (!ricordo || ricordoScaduto(ricordo, adesso)) return null;
   if (STRADE_SENZA_SCORCIATOIA.has(ricordo.strada)) return null;
-  const voce = (Array.isArray(strade) ? strade : []).find(
+  const elenco = Array.isArray(strade) ? strade : [];
+  const posto = elenco.findIndex(
     (strada) => pulito(strada?.nome) === ricordo.strada && !pulito(strada?.salta),
   );
-  if (!voce) return null;
-  return Object.freeze({ ...voce, attesa: attesaDelRicordo(ricordo), scorciatoia: true });
+  if (posto < 0) return null;
+  const ripiego = elenco
+    .slice(0, posto)
+    .some((strada) => pulito(strada?.nome) && !pulito(strada?.salta));
+  if (ripiego && ricordoScaduto(ricordo, adesso, VALIDITA_DEL_RIPIEGO_MS)) return null;
+  return Object.freeze({
+    ...elenco[posto],
+    attesa: attesaDelRicordo(ricordo),
+    scorciatoia: true,
+    ...(ripiego ? { ripiego: true } : {}),
+  });
 }

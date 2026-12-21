@@ -24,7 +24,7 @@ import {
   stradaScelta,
   strategieDellaTelecamera,
   vaDiretta
-} from "./chunk-5XMCSOK6.js";
+} from "./chunk-XWZ7TENE.js";
 import {
   PAUSA_DENTRO_UN_CICLO_MS
 } from "./chunk-ZN3SALEE.js";
@@ -1359,14 +1359,23 @@ function attesaDelRicordo(ricordo) {
   return Math.min(ATTESA_MASSIMA_DEL_RICORDO_MS, speso + MARGINE_DEL_RICORDO_MS);
 }
 var STRADE_SENZA_SCORCIATOIA = Object.freeze(/* @__PURE__ */ new Set(["Istantanee"]));
+var VALIDITA_DEL_RIPIEGO_MS = 30 * 6e4;
 function scorciatoia(ricordo, strade = [], adesso = 0) {
   if (!ricordo || ricordoScaduto(ricordo, adesso)) return null;
   if (STRADE_SENZA_SCORCIATOIA.has(ricordo.strada)) return null;
-  const voce = (Array.isArray(strade) ? strade : []).find(
+  const elenco = Array.isArray(strade) ? strade : [];
+  const posto = elenco.findIndex(
     (strada) => pulito2(strada?.nome) === ricordo.strada && !pulito2(strada?.salta)
   );
-  if (!voce) return null;
-  return Object.freeze({ ...voce, attesa: attesaDelRicordo(ricordo), scorciatoia: true });
+  if (posto < 0) return null;
+  const ripiego = elenco.slice(0, posto).some((strada) => pulito2(strada?.nome) && !pulito2(strada?.salta));
+  if (ripiego && ricordoScaduto(ricordo, adesso, VALIDITA_DEL_RIPIEGO_MS)) return null;
+  return Object.freeze({
+    ...elenco[posto],
+    attesa: attesaDelRicordo(ricordo),
+    scorciatoia: true,
+    ...ripiego ? { ripiego: true } : {}
+  });
 }
 
 // src/sections/telecamera-subito-section.js
@@ -1563,7 +1572,12 @@ function installTelecameraSubito() {
         root.dmCamCleanup?.();
         await corsaDelGuscio(corta, cam, corpo);
         if (!ancora()) return void 0;
-        imparaLaStrada(entity, corta.nome, Date.now() - inizio);
+        imparaLaStrada(
+          entity,
+          corta.nome,
+          Date.now() - inizio,
+          corta.ripiego && ricordo ? ricordo.quando : Date.now()
+        );
         return void 0;
       } catch (errore) {
         if (!ancora()) return void 0;
