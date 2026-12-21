@@ -377,6 +377,26 @@ test("il disinserimento dice com'era inserito prima, e i programmi tolti", () =>
   );
 });
 
+test("ripartito con l'antifurto inserito, il primo disinserimento dice lo stesso i programmi", () => {
+  const centrale = (cosa, inseriti = []) =>
+    stato("alarm_control_panel.centrale_di_prova", cosa, {
+      friendly_name: "Centrale di prova",
+      programmi_inseriti: inseriti,
+    });
+  const { sentinella, dette } = unaSentinella([
+    centrale("armed_night", ["Perimetrale", "Interno"]),
+  ]);
+  sentinella.cambia(
+    "alarm_control_panel.centrale_di_prova",
+    centrale("armed_custom_bypass", ["Interno"]),
+  );
+  sentinella.cambia("alarm_control_panel.centrale_di_prova", centrale("disarmed"));
+  assert.deepEqual(
+    dette.filter((e) => e.tipo === "inserimenti").map((e) => e.parole.it.testo),
+    ["Centrale di prova · era Notte (Perimetrale, Interno)"],
+  );
+});
+
 test("la stessa centrale in due entita' gemelle si dice una volta sola", () => {
   /* «Continua la doppia notifica»: alla stessa ora «Disinserito · Casa di
    * prova» e «Disinserito · Casa diprova» — la stessa centrale vista da due

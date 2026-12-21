@@ -976,6 +976,16 @@ export class Sentinella {
       if (!uno?.entity_id) continue;
       this.stati.set(uno.entity_id, this._stato(uno));
     }
+    /* I programmi inseriti di ogni centrale, come sono adesso: un add-on
+     * ripartito con l'antifurto inserito, al primo disinserimento, dice lo
+     * stesso che cosa si e' tolto. */
+    for (const [id, stato] of this.stati) {
+      if (dominioDi(id) !== "alarm_control_panel") continue;
+      const inseriti = stato.attributes?.programmi_inseriti;
+      if (stato.state === "disarmed") this._programmiDetti.delete(id);
+      else if (MODI_DELL_ANTIFURTO[stato.state] && Array.isArray(inseriti) && inseriti.length)
+        this._programmiDetti.set(id, inseriti.slice(0, 12));
+    }
     /* Dove sta ognuno adesso: e' il punto da cui si contano arrivi e uscite. */
     this._forma = null;
     this._dove = new Map(this.lePersone().map((v) => [v.persona, v]));
