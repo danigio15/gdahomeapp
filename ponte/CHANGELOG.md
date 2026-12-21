@@ -54,10 +54,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   NSPanel a riposo sulle foto: la neve delle feste chiedeva quindici
   fotogrammi al secondo, ne arrivavano quattro e mezzo, e il pannello restava
   occupato tutto il tempo a comporli, tanto da rispondere lento al tocco.
-  Adesso la neve si disegna con metà dei pixel e conta i fotogrammi che
-  arrivano davvero: se sono meno della metà rallenta, e se il pannello non
-  ne regge nemmeno sei al secondo il fiocco resta fermo e si riprova dopo
-  cinque minuti. Sui pannelli che ce la fanno cade come prima. E ogni
+  Adesso la neve ha uno strato suo, e a ogni fiocco non si ridipingono più
+  la foto e l'ora che le stanno sotto; sui pannelli con lo schermo fitto si
+  disegna con metà dei pixel; e conta i fotogrammi che arrivano davvero: se
+  sono meno della metà rallenta, e se il pannello non ne regge nemmeno sei
+  al secondo il fiocco resta fermo e si riprova dopo cinque minuti. Sui pannelli che ce la fanno cade come prima. E ogni
   aggiornamento di Home Assistant costa al muro quasi la metà: orologio,
   numeri e luci delle feste non si ricalcolano più a ogni ridisegno, e la
   misura dello schermo e la posizione della scheda si leggono solo quando

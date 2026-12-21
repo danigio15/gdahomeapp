@@ -430,6 +430,13 @@ ${muro} .mu-riposo.mu-feste{display:block;background:#030816;color:#fff;overflow
   font-family:"Inter Display",Inter,sans-serif}
 ${muro} .mu-riposo.mu-feste.fioco>*{filter:brightness(.55)}
 ${muro} .mu-feste-fondo,${muro} .mu-feste-moto{position:absolute;left:0;top:0;pointer-events:none}
+/* La tela che si ridisegna a ogni fotogramma ha uno strato suo. Senza, dove
+   la tela non e' sulla scheda video (i pannelli a muro: raster su CPU) ogni
+   fiocco rifaceva dipingere anche quello che le sta sotto e sopra — la foto,
+   il velo, l'ora con la sua ombra —: un NSPanel a riposo sulle foto teneva
+   un core occupato per sei fotogrammi al secondo. Con lo strato si ridipinge
+   la tela e basta, e il resto si compone com'e'. */
+${muro} .mu-feste-moto{will-change:transform}
 ${muro} .mu-feste-oro{background:linear-gradient(180deg,#fff7d6 0%,#f5d27a 45%,#c9952e 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent}
 ${muro} .mu-feste-cap{font-family:Inter,sans-serif;font-weight:600;font-size:15px;letter-spacing:7px;text-transform:uppercase}
