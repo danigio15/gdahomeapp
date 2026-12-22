@@ -253,9 +253,15 @@ async function parla() {
  * li' un tasto in piu' non ha un posto pensato per lui. */
 function mettiIlTasto(cam, content) {
   if (!content || content.id !== "details-list") return false;
+  const entity = clean(cam?.entity);
+  /* Gia' al suo posto per questa telecamera: resta com'e'. Il popup puo'
+   * passare di qui due volte nella stessa apertura, e la seconda non deve
+   * chiudere la voce di chi sta gia' parlando. */
+  const gia = doc?.getElementById?.(TASTO);
+  if (gia && entity && state.entity === entity && puoParlare(cam) && gia.parentNode === content.parentNode)
+    return true;
   togliIlTasto();
   if (!puoParlare(cam)) return false;
-  const entity = clean(cam?.entity);
   if (!entity) return false;
   state.entity = entity;
   const tasto = doc.createElement("div");
@@ -266,6 +272,13 @@ function mettiIlTasto(cam, content) {
   return true;
 }
 
+/* Il tasto si mette dal piu' esterno degli involucri di `dmCamOpen`.
+ *
+ * «Ora e' collegato in WebRTC ma non vedo il Parla»: chi si avvolge dopo di
+ * noi (la scorciatoia della strada gia' nota) quando il video parte subito non
+ * chiama piu' chi sta sotto, e il tasto appeso li' sotto non compariva proprio
+ * quando il video andava bene. Percio' ci si riavvolge ogni volta che in cima
+ * non ci siamo noi, e chi installa un involucro dopo richiama questa. */
 function avvolgiIlPopup() {
   const apri = root.dmCamOpen;
   if (typeof apri === "function" && !apri.__dmParla) {
@@ -344,4 +357,4 @@ export function installTelecameraParla() {
   return true;
 }
 
-export { arricchisci, metti, mettiIlTasto, rileggi, togliIlTasto };
+export { arricchisci, avvolgiIlPopup, metti, mettiIlTasto, rileggi, togliIlTasto };
