@@ -14,6 +14,13 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.31
+
+- **Telecamere: il tasto «Parla» c'è anche col video in WebRTC.** Su una
+  telecamera con il canale di ritorno il tasto compariva solo quando il
+  video ripiegava: se partiva subito in WebRTC, per la strada già nota, il
+  tasto non veniva messo. Adesso c'è in tutti e due i casi.
+
 ## 2.0.30
 
 - **Telecamere: il WebRTC anche da fuori casa.** Da fuori casa le telecamere
