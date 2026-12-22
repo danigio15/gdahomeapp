@@ -14,6 +14,23 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.30
+
+- **Telecamere: il WebRTC anche da fuori casa.** Da fuori casa le telecamere
+  di Frigate finivano tutte in MJPEG: la trattativa riusciva e il video non
+  arrivava. La plancia diceva a go2rtc dove trovarla solo dopo la richiesta,
+  e l'integrazione di Frigate quei messaggi li scarta. Adesso gli indirizzi
+  viaggiano dentro la richiesta, e go2rtc si collega lui verso chi guarda:
+  nella maggior parte dei casi non serve più la porta 8555 aperta sul
+  router. L'attesa in più è al massimo di un secondo.
+- **Telecamere: dopo un ripiego il WebRTC si riprova.** Una telecamera
+  finita una volta in MJPEG ci restava per una settimana, perché ogni
+  apertura rinnovava il ricordo. Adesso un ripiego vale mezz'ora, poi si
+  riprova la strada migliore.
+- **Feste al muro: la neve non si ferma più.** Su un pannello lento la neve
+  si fermava per cinque minuti. Adesso cade piano, e ogni tanto riprova il
+  passo di prima.
+
 ## 2.0.29
 
 - **Telecamere: si può parlare.** Nella scheda di una telecamera c'è la
