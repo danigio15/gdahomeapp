@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-A33AKOR7.js";
+} from "../../chunk-I27WYZTS.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-KYCCSPM5.js";
+} from "../../chunk-YN235J2C.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -570,7 +570,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-3LA3SKDJ.js";
+} from "../../chunk-P67BUDES.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -730,7 +730,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-QEII5SEW.js";
+} from "../../chunk-W6A6RVGB.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -822,7 +822,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-JZRXWUPI.js";
+} from "../../chunk-TXAK42CL.js";
 import {
   pivotKey
 } from "../../chunk-PAE3NIU2.js";
@@ -83407,9 +83407,12 @@ async function parla() {
 }
 function mettiIlTasto(cam, content) {
   if (!content || content.id !== "details-list") return false;
+  const entity2 = clean(cam?.entity);
+  const gia = doc?.getElementById?.(TASTO2);
+  if (gia && entity2 && state98.entity === entity2 && puoParlare(cam) && gia.parentNode === content.parentNode)
+    return true;
   togliIlTasto();
   if (!puoParlare(cam)) return false;
-  const entity2 = clean(cam?.entity);
   if (!entity2) return false;
   state98.entity = entity2;
   const tasto6 = doc.createElement("div");
@@ -158087,6 +158090,7 @@ function installSectionRuntime() {
     senzaCadere(installWebRtcDipinge);
     senzaCadere(installTelecameraCapacita);
     senzaCadere(installTelecameraSubito);
+    senzaCadere(avvolgiIlPopup);
     senzaCadere(installAlberatura);
     senzaCadere(installRicordatiDiSalvare);
     senzaCadere(installIlDitoScorreOTocca);

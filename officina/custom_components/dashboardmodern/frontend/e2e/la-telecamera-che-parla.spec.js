@@ -32,9 +32,57 @@ const seme = (parla) => ({
   visibility: { home: true, security: true },
 });
 
-async function avvia(page, testInfo, parla) {
+/* Un ponte finto che di ogni telecamera dice «sa fare il WebRTC»: così la
+ * strada si sceglie subito, senza passare dalla fila del guscio. */
+function ponteCheSaIlWebRtc() {
+  class PonteFinto extends EventTarget {
+    static OPEN = 1;
+    readyState = 1;
+    onopen = null;
+    onmessage = null;
+    onclose = null;
+    constructor() {
+      super();
+      queueMicrotask(() => {
+        this.onopen?.({});
+        this.onmessage?.({ data: JSON.stringify({ type: "auth_ok" }) });
+      });
+    }
+    send(grezzo) {
+      const messaggio = JSON.parse(grezzo);
+      if (messaggio.type === "auth") return;
+      let risultato = null;
+      if (messaggio.type === "get_states") risultato = [];
+      else if (messaggio.type === "frontend/get_user_data") risultato = { value: null };
+      else if (messaggio.type === "camera/capabilities")
+        risultato = { frontend_stream_types: ["web_rtc"] };
+      else if (messaggio.type === "camera/webrtc/get_client_config")
+        risultato = { configuration: { iceServers: [] } };
+      else if (messaggio.type === "call_service") risultato = {};
+      queueMicrotask(() =>
+        this.onmessage?.({
+          data: JSON.stringify({
+            id: messaggio.id,
+            type: "result",
+            success: true,
+            result: risultato,
+          }),
+        }),
+      );
+    }
+    close() {
+      this.readyState = 3;
+      this.onclose?.({});
+    }
+  }
+  window.__DASHBOARDMODERN_BRIDGE_WS__ = PonteFinto;
+  window.WebSocket = PonteFinto;
+}
+
+async function avvia(page, testInfo, parla, { colPonte = false } = {}) {
   test.setTimeout(testInfo.project.name === "webkit-ipad" ? 200_000 : 150_000);
   await page.route("https://**", (r) => r.fulfill({ status: 200, body: "" }));
+  if (colPonte) await page.addInitScript(ponteCheSaIlWebRtc);
   await bootNamespacedDashboard(page, "dashboard.html", testInfo, seme(parla));
   await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
   await page.waitForFunction(() => window.__DASHBOARDMODERN_SECTION_RUNTIME__?.installed, null, {
@@ -122,6 +170,34 @@ test("il popup della telecamera che parla ha il tasto, e chiuderlo lo toglie", a
   );
   await page.evaluate(() => window.forceClose("details-modal"));
   await expect(page.locator("#dm-cam-parla-tasto")).toHaveCount(0);
+});
+
+/* «Ora è collegato in WebRTC ma non vedo il Parla.» Quando la strada si sa già
+ * (Home Assistant ha detto che la telecamera sa fare il WebRTC, o la si ricorda
+ * dalla volta prima) il popup si apre dalla scorciatoia, e la fila del guscio
+ * non viene chiamata: il tasto era appeso lì, e spariva proprio quando il video
+ * andava bene. */
+test("il tasto c'è anche quando il video parte subito dalla strada già nota", async ({
+  page,
+}, testInfo) => {
+  await avvia(page, testInfo, true, { colPonte: true });
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
+    /* La strada del WebRTC che riesce al primo colpo. */
+    window.dmCamWebRTC = async () => {
+      window.__SCORCIATOIA__ = (window.__SCORCIATOIA__ || 0) + 1;
+    };
+    window.apriCamera("cam-salotto", "Salotto");
+  });
+  await expect.poll(() => page.evaluate(() => window.__SCORCIATOIA__ || 0)).toBe(1);
+  const tasto = page.locator("#details-modal #dm-cam-parla-tasto [data-dm-parla]");
+  await expect(tasto).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#dm-cam-parla-tasto")).toHaveCount(1);
+  /* Un'altra telecamera, senza la scelta: il tasto della prima non resta. */
+  await page.evaluate(() => window.apriCamera("cam-cortile", "Cortile"));
+  await expect.poll(() => page.evaluate(() => window.__SCORCIATOIA__ || 0)).toBe(2);
+  await expect(page.locator("#dm-cam-parla-tasto")).toHaveCount(0);
+  await page.evaluate(() => window.forceClose("details-modal"));
 });
 
 test("senza «Si può parlare» il popup non ha il tasto", async ({ page }, testInfo) => {

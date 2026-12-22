@@ -83,7 +83,10 @@ import { installTelecameraRtsp } from "./telecamera-rtsp-section.js";
 import { installCentraliAllarmeEditor } from "./centrali-allarme-editor-section.js";
 import { installOrologio } from "./orologio-section.js";
 import { installTelecameraVivo } from "./telecamera-vivo-section.js";
-import { installTelecameraParla } from "./telecamera-parla-section.js";
+import {
+  avvolgiIlPopup as avvolgiIlPopupDellaVoce,
+  installTelecameraParla,
+} from "./telecamera-parla-section.js";
 import { installTelecameraInModifica } from "./telecamera-in-modifica-section.js";
 import { installHomeSpenta } from "./home-spenta-section.js";
 import { installClimateThermalSection } from "./climate-thermal-section.js";
@@ -1102,6 +1105,9 @@ export function installSectionRuntime() {
      * strade, cosi' la scorciatoia chiama quelle gia' corrette. */
     senzaCadere(installTelecameraCapacita);
     senzaCadere(installTelecameraSubito);
+    /* Il «Parla» torna in cima: la scorciatoia qui sopra, quando il video
+     * parte subito, non chiama piu' chi le sta sotto. */
+    senzaCadere(avvolgiIlPopupDellaVoce);
     /* Le linguette del Config in ordine di alberatura, con l'insegna della
      * famiglia davanti a ognuna: si installa dopo tutti gli editor che una
      * linguetta se la aggiungono, cosi' al primo giro le trova gia' tutte. */

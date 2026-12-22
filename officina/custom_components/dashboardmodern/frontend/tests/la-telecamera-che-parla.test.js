@@ -33,7 +33,7 @@ globalThis.document = {
 const { chiediLeDirette, scordaLeDirette, vaDiretta } =
   await import("../src/sections/telecamera-capacita-section.js");
 const { apriLaVoce } = await import("../src/sections/telecamera-webrtc-section.js");
-const { tastoMarkup, mettiIlTasto, togliIlTasto, arricchisci } =
+const { tastoMarkup, mettiIlTasto, togliIlTasto, arricchisci, avvolgiIlPopup } =
   await import("../src/sections/telecamera-parla-section.js");
 
 /* La risposta di go2rtc: l'audio dice se riceve la nostra voce. */
@@ -264,6 +264,97 @@ test("il tasto va solo nel popup, e solo per la telecamera che parla", () => {
     togliIlTasto();
     assert.deepEqual(tolti, ["dm-cam-parla-tasto"]);
   } finally {
+    documento = {};
+  }
+});
+
+/* Un popup finto: il corpo, il suo contenitore, e i nodi che il documento crea. */
+function popupFinto() {
+  const messi = [];
+  const tolti = [];
+  const elementi = new Map();
+  const contenitore = {};
+  const corpo = {
+    id: "details-list",
+    parentNode: contenitore,
+    after(nodo) {
+      nodo.parentNode = contenitore;
+      messi.push(nodo);
+    },
+  };
+  documento = {
+    createElement: () => ({
+      set id(valore) {
+        this._id = valore;
+        elementi.set(valore, this);
+      },
+      get id() {
+        return this._id;
+      },
+      remove() {
+        tolti.push(this._id);
+        elementi.delete(this._id);
+        this.parentNode = null;
+      },
+      innerHTML: "",
+    }),
+    getElementById: (id) => elementi.get(id) || null,
+  };
+  return { corpo, messi, tolti };
+}
+
+test("la stessa telecamera che ripassa non rifà il tasto; un'altra sì", () => {
+  const { corpo, messi, tolti } = popupFinto();
+  try {
+    const salotto = { entity: "camera.salotto", parla: true };
+    assert.equal(mettiIlTasto(salotto, corpo), true);
+    /* La seconda passata della stessa apertura (la fila del guscio dopo la
+     * scorciatoia): il tasto resta quello, e la voce di chi parla non cade. */
+    assert.equal(mettiIlTasto(salotto, corpo), true);
+    assert.equal(messi.length, 1);
+    assert.deepEqual(tolti, []);
+    /* Un'altra telecamera che parla: il tasto si rifà per lei. */
+    assert.equal(mettiIlTasto({ entity: "camera.cortile", parla: true }, corpo), true);
+    assert.equal(messi.length, 2);
+    assert.deepEqual(tolti, ["dm-cam-parla-tasto"]);
+    /* E una che non parla lo toglie. */
+    assert.equal(mettiIlTasto({ entity: "camera.in_casa" }, corpo), false);
+    assert.equal(tolti.length, 2);
+  } finally {
+    togliIlTasto();
+    documento = {};
+  }
+});
+
+test("«non vedo il Parla»: il tasto c'è anche se chi si avvolge dopo non chiama sotto", async () => {
+  const { corpo, messi } = popupFinto();
+  const prima = globalThis.dmCamOpen;
+  try {
+    let guscio = 0;
+    globalThis.dmCamOpen = () => {
+      guscio += 1;
+    };
+    avvolgiIlPopup();
+    /* La scorciatoia della strada già nota: il video parte subito, e la fila
+     * che le sta sotto non viene chiamata. */
+    const sotto = globalThis.dmCamOpen;
+    const scorciatoia = async () => undefined;
+    scorciatoia.__dmPrevious = sotto;
+    globalThis.dmCamOpen = scorciatoia;
+    const salotto = { entity: "camera.salotto", parla: true };
+    await globalThis.dmCamOpen(salotto, "Salotto", corpo);
+    assert.equal(messi.length, 0, "appeso sotto la scorciatoia, il tasto non compare");
+    /* Richiamata dopo di lei, torna in cima — e una volta sola. */
+    avvolgiIlPopup();
+    const cima = globalThis.dmCamOpen;
+    avvolgiIlPopup();
+    assert.equal(globalThis.dmCamOpen, cima);
+    await globalThis.dmCamOpen(salotto, "Salotto", corpo);
+    assert.equal(messi.length, 1);
+    assert.equal(guscio, 0);
+  } finally {
+    togliIlTasto();
+    globalThis.dmCamOpen = prima;
     documento = {};
   }
 });
