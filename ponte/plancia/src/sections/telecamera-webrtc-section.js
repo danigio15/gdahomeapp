@@ -23,6 +23,8 @@ import { ATTESE, attesaDelFlusso } from "../core/strategie-telecamera.js";
 import { laRispostaAscolta, PERCHE_NON_PARLA } from "../core/telecamera-parla.js";
 import {
   attesaDelVideo,
+  CANDIDATI_ENTRO,
+  candidatiCheBastano,
   candidatoDaEvento,
   candidatoInJson,
   fotogrammiDelVideo,
@@ -34,6 +36,7 @@ import {
   segnaSenzaImmagine,
   senzaImmagineFinoA,
   serverIce,
+  tipoDelCandidato,
   tipoDiFlusso,
   videoInPausa,
 } from "../core/telecamera-webrtc.js";
@@ -238,6 +241,44 @@ function raccoltaIceFinita(pc, attesa = 2500) {
   });
 }
 
+/* I candidati di chi guarda dentro l'offerta, per chi quelli mandati dopo non
+ * li ascolta (`CANDIDATI_ENTRO` dice perché). Finisce appena c'è quello che
+ * serve, quando la raccolta è finita, o al tetto: non cade mai. */
+export function candidatiNellOfferta(
+  pc,
+  iceServers,
+  tetto = CANDIDATI_ENTRO,
+  quandoSiPuoSmettere = null,
+) {
+  if (pc?.iceGatheringState === "complete" || typeof pc?.addEventListener !== "function")
+    return Promise.resolve();
+  return new Promise((resolve) => {
+    const tipi = new Set();
+    let timer = 0;
+    const fine = () => {
+      pc.removeEventListener?.("icecandidate", arrivato);
+      pc.removeEventListener?.("icegatheringstatechange", controlla);
+      root.clearTimeout?.(timer);
+      resolve();
+    };
+    function arrivato(evento) {
+      /* Il candidato vuoto è la raccolta che dice di aver finito. */
+      if (!evento?.candidate) return fine();
+      const tipo = tipoDelCandidato(evento.candidate);
+      if (tipo) tipi.add(tipo);
+      if (candidatiCheBastano(tipi, iceServers)) fine();
+    }
+    function controlla() {
+      if (pc.iceGatheringState === "complete") fine();
+    }
+    pc.addEventListener("icecandidate", arrivato);
+    pc.addEventListener("icegatheringstatechange", controlla);
+    timer = root.setTimeout?.(fine, tetto) || 0;
+    /* Chi chiude la connessione non aspetta il tetto per saperlo. */
+    quandoSiPuoSmettere?.(fine);
+  });
+}
+
 /* Il dialetto vecchio: una domanda, una risposta con la answer intera. */
 function offertaVecchia(entity, pc, sdp) {
   return chiediAHomeAssistant(
@@ -288,10 +329,12 @@ export async function avviaWebRtcNativo(
    *
    * Adesso chi chiama puo' tenersi il modo di chiuderlo appena c'e' qualcosa da
    * chiudere. Chiuderlo due volte non fa niente: `chiusa` lo sa gia'. */
+  let smettiDiRaccogliere = null;
   let chiudiPresto = () => {
     try {
       pc.close();
     } catch (_error) {}
+    smettiDiRaccogliere?.();
   };
   quandoSiPuoChiudere?.((...argomenti) => chiudiPresto(...argomenti));
   pc.ontrack = (evento) => {
@@ -324,8 +367,18 @@ export async function avviaWebRtcNativo(
   if (!soloVoce) pc.addTransceiver("video", { direction: "recvonly" });
   const offerta = await pc.createOffer();
   await pc.setLocalDescription(offerta);
+  /* Chi li vuole tutti li aspetta tutti. Gli altri aspettano quelli che
+   * servono per farsi trovare, e l'offerta li porta con se': c'e' chi i
+   * candidati mandati dopo non li ascolta (Frigate), e senza questi da fuori
+   * casa il video non arriva. */
   if (ice.tuttiPrima) await raccoltaIceFinita(pc);
-  const sdp = (ice.tuttiPrima && pc.localDescription?.sdp) || offerta.sdp;
+  else
+    await candidatiNellOfferta(pc, ice.iceServers, CANDIDATI_ENTRO, (fine) => {
+      smettiDiRaccogliere = fine;
+    });
+  /* Chiusa mentre si raccoglieva: non c'e' piu' niente da trattare. */
+  if (pc.signalingState === "closed") throw new Error("closed");
+  const sdp = pc.localDescription?.sdp || offerta.sdp;
 
   return new Promise((resolve, reject) => {
     let chiusa = false;

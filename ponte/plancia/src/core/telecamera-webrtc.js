@@ -87,6 +87,58 @@ export function candidatoDaEvento(evento) {
   return candidatoInJson(grezzo);
 }
 
+/* ── i candidati dentro l'offerta ─────────────────────────────────────── */
+
+/* «Non mi funziona più il WebRTC»: da fuori casa, tutte le telecamere in
+ * MJPEG. La trattativa riusciva — Home Assistant portava l'offerta al go2rtc
+ * di Frigate e riportava la risposta — e poi il video non arrivava mai.
+ *
+ * Gli indirizzi a cui farsi trovare la plancia li mandava DOPO l'offerta, uno
+ * per uno (`camera/webrtc/candidate`), che è il modo svelto. Ma non tutte le
+ * integrazioni li portano a destinazione: quella di Frigate li butta («Ignore
+ * WebRTC candidates for Frigate cameras»), perché col suo go2rtc la trattativa
+ * è una domanda e una risposta sole. Così go2rtc non sapeva dove fosse chi
+ * guarda, e l'unico verso possibile restava l'altro: chi guarda che arriva a
+ * go2rtc. In casa c'è l'indirizzo di casa; da fuori serve la porta 8555 aperta
+ * sul router, e chi non l'ha — o l'ha persa — restava senza video.
+ *
+ * Con gli indirizzi DENTRO l'offerta go2rtc sa dove bussare, e bussa lui: da
+ * dentro casa verso fuori si esce sempre. Li si aspetta poco: appena c'è
+ * quello che serve per farsi trovare da fuori (il relay di chi ha un TURN, lo
+ * srflx di chi ha solo uno STUN) l'offerta parte, e comunque entro il tetto.
+ * Quelli che arrivano dopo si mandano come prima, per chi li ascolta. */
+export const CANDIDATI_ENTRO = 1000;
+
+/** Il tipo di un candidato ICE: `host`, `srflx`, `relay`, `prflx`; `""` se non si legge. */
+export function tipoDelCandidato(candidato) {
+  const testo = typeof candidato === "string" ? candidato : candidato?.candidate;
+  const trovato = /\styp\s+([a-z]+)/i.exec(String(testo ?? ""));
+  return trovato ? trovato[1].toLowerCase() : "";
+}
+
+function hannoIlProtocollo(iceServers, protocollo) {
+  for (const voce of Array.isArray(iceServers) ? iceServers : []) {
+    const indirizzi = Array.isArray(voce?.urls) ? voce.urls : [voce?.urls];
+    if (indirizzi.some((uno) => protocollo.test(String(uno ?? "")))) return true;
+  }
+  return false;
+}
+
+/**
+ * Se i candidati raccolti finora bastano per far partire l'offerta.
+ *
+ * `tipi` sono i tipi già arrivati. Con un TURN si aspetta il relay, che passa
+ * da qualunque rete; con solo uno STUN lo srflx, l'indirizzo con cui chi
+ * guarda si vede da fuori; senza server non c'è niente da aspettare oltre il
+ * primo candidato di casa.
+ */
+export function candidatiCheBastano(tipi, iceServers) {
+  const arrivati = tipi instanceof Set ? tipi : new Set(tipi || []);
+  if (hannoIlProtocollo(iceServers, /^turns?:/i)) return arrivati.has("relay");
+  if (hannoIlProtocollo(iceServers, /^stuns?:/i)) return arrivati.has("srflx");
+  return arrivati.size > 0;
+}
+
 /* ── le pause ─────────────────────────────────────────────────────────── */
 
 /* Un video che non e' partito si riprova fra un minuto, non fra quattro
