@@ -810,6 +810,25 @@ function candidatoDaEvento(evento) {
   if (typeof grezzo === "string") return { candidate: grezzo, sdpMid: null, sdpMLineIndex: 0 };
   return candidatoInJson(grezzo);
 }
+var CANDIDATI_ENTRO = 1e3;
+function tipoDelCandidato(candidato) {
+  const testo = typeof candidato === "string" ? candidato : candidato?.candidate;
+  const trovato = /\styp\s+([a-z]+)/i.exec(String(testo ?? ""));
+  return trovato ? trovato[1].toLowerCase() : "";
+}
+function hannoIlProtocollo(iceServers, protocollo) {
+  for (const voce of Array.isArray(iceServers) ? iceServers : []) {
+    const indirizzi = Array.isArray(voce?.urls) ? voce.urls : [voce?.urls];
+    if (indirizzi.some((uno) => protocollo.test(String(uno ?? "")))) return true;
+  }
+  return false;
+}
+function candidatiCheBastano(tipi, iceServers) {
+  const arrivati = tipi instanceof Set ? tipi : new Set(tipi || []);
+  if (hannoIlProtocollo(iceServers, /^turns?:/i)) return arrivati.has("relay");
+  if (hannoIlProtocollo(iceServers, /^stuns?:/i)) return arrivati.has("srflx");
+  return arrivati.size > 0;
+}
 var PAUSA_VIDEO_MS = 6e4;
 function videoInPausa(immagine, adesso = Date.now()) {
   const fino = Number(immagine?.dataset?.dmCameraVideoPausa);
@@ -995,6 +1014,33 @@ function raccoltaIceFinita(pc, attesa = 2500) {
     root.setTimeout?.(fine, attesa);
   });
 }
+function candidatiNellOfferta(pc, iceServers, tetto = CANDIDATI_ENTRO, quandoSiPuoSmettere = null) {
+  if (pc?.iceGatheringState === "complete" || typeof pc?.addEventListener !== "function")
+    return Promise.resolve();
+  return new Promise((resolve) => {
+    const tipi = /* @__PURE__ */ new Set();
+    let timer = 0;
+    const fine = () => {
+      pc.removeEventListener?.("icecandidate", arrivato);
+      pc.removeEventListener?.("icegatheringstatechange", controlla);
+      root.clearTimeout?.(timer);
+      resolve();
+    };
+    function arrivato(evento) {
+      if (!evento?.candidate) return fine();
+      const tipo = tipoDelCandidato(evento.candidate);
+      if (tipo) tipi.add(tipo);
+      if (candidatiCheBastano(tipi, iceServers)) fine();
+    }
+    function controlla() {
+      if (pc.iceGatheringState === "complete") fine();
+    }
+    pc.addEventListener("icecandidate", arrivato);
+    pc.addEventListener("icegatheringstatechange", controlla);
+    timer = root.setTimeout?.(fine, tetto) || 0;
+    quandoSiPuoSmettere?.(fine);
+  });
+}
 function offertaVecchia(entity, pc, sdp) {
   return chiediAHomeAssistant(
     { type: "camera/web_rtc_offer", entity_id: entity, offer: sdp },
@@ -1017,11 +1063,13 @@ async function avviaWebRtcNativo(entity, video, {
   presa();
   const ice = await serverIceDiCasa(entity);
   const pc = new root.RTCPeerConnection({ iceServers: ice.iceServers, bundlePolicy: "max-bundle" });
+  let smettiDiRaccogliere = null;
   let chiudiPresto = () => {
     try {
       pc.close();
     } catch (_error) {
     }
+    smettiDiRaccogliere?.();
   };
   quandoSiPuoChiudere?.((...argomenti) => chiudiPresto(...argomenti));
   pc.ontrack = (evento) => {
@@ -1045,7 +1093,12 @@ async function avviaWebRtcNativo(entity, video, {
   const offerta = await pc.createOffer();
   await pc.setLocalDescription(offerta);
   if (ice.tuttiPrima) await raccoltaIceFinita(pc);
-  const sdp = ice.tuttiPrima && pc.localDescription?.sdp || offerta.sdp;
+  else
+    await candidatiNellOfferta(pc, ice.iceServers, CANDIDATI_ENTRO, (fine) => {
+      smettiDiRaccogliere = fine;
+    });
+  if (pc.signalingState === "closed") throw new Error("closed");
+  const sdp = pc.localDescription?.sdp || offerta.sdp;
   return new Promise((resolve, reject) => {
     let chiusa = false;
     let sessione = "";
@@ -1942,7 +1995,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.29", "dashboardVersion": "2.0.29", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-21T15:29:16+00:00", "commit": "e64664171b455e33ca743e3f484196dbd05d7184", "assetHash": "356165d72c9d4c48" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.0.30", "dashboardVersion": "2.0.30", "moduleVersion": 14, "schemaVersion": 4, "date": "2026-12-22T13:53:39+00:00", "commit": "059311d8bbc069319c7535d943030f838b7ae859", "assetHash": "530e4141716db3d4" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();

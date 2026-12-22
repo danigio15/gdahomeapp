@@ -404,7 +404,14 @@ export function installTelecameraSubito() {
         root.dmCamCleanup?.();
         await corsaDelGuscio(corta, cam, corpo);
         if (!ancora()) return undefined;
-        imparaLaStrada(entity, corta.nome, Date.now() - inizio);
+        /* Un ripiego che regge si tiene la sua data: rinfrescarla a ogni
+         * apertura voleva dire non riprovare mai piu' la strada migliore. */
+        imparaLaStrada(
+          entity,
+          corta.nome,
+          Date.now() - inizio,
+          corta.ripiego && ricordo ? ricordo.quando : Date.now(),
+        );
         return undefined;
       } catch (errore) {
         if (!ancora()) return undefined;

@@ -29,6 +29,7 @@ import {
   ricordoDellaTelecamera,
   ricordoScaduto,
   scorciatoia,
+  VALIDITA_DEL_RIPIEGO_MS,
   senzaIlRicordo,
 } from "../src/core/apertura-telecamera.js";
 import { CONFIG_KEYS } from "../src/core/chiavi-di-configurazione.js";
@@ -112,6 +113,39 @@ test("la scorciatoia salta il WebRTC che non porta da nessuna parte", () => {
   assert.equal(corta.nome, "HLS");
   assert.equal(corta.attesa, 5800);
   assert.equal(corta.scorciatoia, true);
+  /* Il WebRTC davanti si salterebbe comunque: l'HLS non e' un ripiego. */
+  assert.equal(corta.ripiego, undefined);
+  assert.ok(
+    scorciatoia(ricordoDellaTelecamera(memoria, "camera.salone", ORA), strade, ORA + 6 * GIORNO),
+  );
+});
+
+test("un ripiego ricordato non tiene lontano il WebRTC per una settimana", () => {
+  /* Dal campo: «non mi funziona piu' webrtc». Il WebRTC era caduto una volta,
+   * mentre Frigate ripartiva, e l'MJPEG ricordato restava la strada di ogni
+   * apertura. Davanti all'MJPEG c'e' un WebRTC che oggi si proverebbe: il
+   * ricordo vale mezz'ora, poi si riprova la strada migliore. */
+  const strade = [
+    { nome: "WebRTC", attesa: 10000 },
+    { nome: "HLS", salta: "senza-hls" },
+    { nome: "MJPEG", attesa: 8000 },
+  ];
+  const memoria = conIlRicordo({}, "camera.salone", "MJPEG", 1200, ORA);
+  const ricordo = ricordoDellaTelecamera(memoria, "camera.salone", ORA);
+  const subito = scorciatoia(ricordo, strade, ORA + 60_000);
+  assert.equal(subito.nome, "MJPEG");
+  assert.equal(subito.ripiego, true);
+  assert.ok(scorciatoia(ricordo, strade, ORA + VALIDITA_DEL_RIPIEGO_MS));
+  assert.equal(scorciatoia(ricordo, strade, ORA + VALIDITA_DEL_RIPIEGO_MS + 1), null);
+  /* E il WebRTC ricordato resta una settimana, come sempre. */
+  const buona = conIlRicordo({}, "camera.salone", "WebRTC", 900, ORA);
+  const diretta = scorciatoia(
+    ricordoDellaTelecamera(buona, "camera.salone", ORA),
+    strade,
+    ORA + 6 * GIORNO,
+  );
+  assert.equal(diretta.nome, "WebRTC");
+  assert.equal(diretta.ripiego, undefined);
 });
 
 test("non si prende una scorciatoia su una strada che oggi si salterebbe", () => {
