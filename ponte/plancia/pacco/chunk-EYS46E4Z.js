@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-OGD6Y6CO.js";
+} from "./chunk-QAFXVMLF.js";
 import {
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
@@ -74,7 +74,7 @@ import {
   vehicleList,
   vehiclePhoto,
   vehiclePhotos
-} from "./chunk-YR3N6LSU.js";
+} from "./chunk-MFLGK3NT.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -90,7 +90,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-MZB6DPI5.js";
+} from "./chunk-XH572NYK.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -9413,7 +9413,39 @@ function panelOnScreen(button) {
   const panel = button.closest("[data-energy-panel],details.ed-acc,.ed-form,.ed-list") || button.parentElement;
   return !panel || panel.getClientRects().length > 0;
 }
+var ENTITA_INTERA = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
+var RIGHE_DA_AGGIUNGERE = [
+  { campo: "ed-cl-ent", aggiungi: "edAddClima" },
+  { campo: "ed-tp-ent", aggiungi: "edTappAdd" },
+  { campo: "ed-irr-ent", aggiungi: "edIrrAddZone" },
+  { campo: "ed-cam-ent", aggiungi: "edAddCamera", vale: /camera\.[a-z0-9_]+/i }
+];
+function aggiungiLeRigheCompilate(body = editorBody()) {
+  const esito = { aggiunte: 0, ferme: 0 };
+  if (!body) return esito;
+  for (const riga of RIGHE_DA_AGGIUNGERE) {
+    const campo = body.querySelector(`#${riga.campo}`);
+    const valore = clean(campo?.value);
+    if (!campo || !(riga.vale || ENTITA_INTERA).test(valore)) continue;
+    const tasto = body.querySelector(`[onclick*="${riga.aggiungi}("]`);
+    if (!tasto || !panelOnScreen(tasto)) continue;
+    try {
+      tasto.click();
+    } catch (_error) {
+    }
+    const dopo = body.querySelector(`#${riga.campo}`);
+    if (dopo === campo && clean(campo.value) === valore) {
+      esito.ferme += 1;
+      try {
+        campo.dispatchEvent?.(new root.Event("input", { bubbles: true }));
+      } catch (_error) {
+      }
+    } else esito.aggiunte += 1;
+  }
+  return esito;
+}
 function pressTabSaves(body) {
+  if (aggiungiLeRigheCompilate(body).ferme) return 0;
   const buttons = sectionSaves(body).filter(panelOnScreen);
   if (!buttons.length) {
     try {
