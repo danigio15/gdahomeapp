@@ -50,6 +50,25 @@ test("un'entita' scritta e non aggiunta si aggiunge col suo tasto", () => {
   }
 });
 
+test("la telecamera si aggiunge anche da un testo incollato col nome accanto", () => {
+  /* E' quello che il suo tasto sa leggere (#356): qui non si e' piu' severi. */
+  const finta = scheda({
+    campo: "ed-cam-ent",
+    funzione: "edAddCamera",
+    valore: "Cortile camera.cortile",
+    alTocco: svuota,
+  });
+  assert.deepEqual(aggiungiLeRigheCompilate(finta), { aggiunte: 1, ferme: 0 });
+  /* Le altre righe restano strette: un testo qualunque non e' un'entita'. */
+  const clima = scheda({
+    campo: "ed-cl-ent",
+    funzione: "edAddClima",
+    valore: "Sala climate.condizionatore_di_prova",
+    alTocco: svuota,
+  });
+  assert.deepEqual(aggiungiLeRigheCompilate(clima), { aggiunte: 0, ferme: 0 });
+});
+
 test("un campo vuoto, o un'entita' a meta', non e' una riga da aggiungere", () => {
   for (const valore of ["", "   ", "climate", "climate.", "non una entita"]) {
     const finta = scheda({ campo: "ed-cl-ent", funzione: "edAddClima", valore, alTocco: svuota });
@@ -82,6 +101,20 @@ test("una riga che il suo tasto rifiuta resta ferma, e lo si sa", () => {
   assert.deepEqual(aggiungiLeRigheCompilate(finta), { aggiunte: 0, ferme: 1 });
   assert.equal(finta.tocchi(), 1);
   assert.equal(finta.casella.value, "climate.sconosciuto_di_prova");
+});
+
+test("una riga ferma lo ridice al promemoria del salvataggio", () => {
+  /* Il promemoria ascolta chi scrive nei campi: la riga rifiutata si
+   * ripresenta cosi', con un `input` che risale. */
+  const finta = scheda({
+    campo: "ed-cl-ent",
+    funzione: "edAddClima",
+    valore: "climate.sconosciuto_di_prova",
+  });
+  const eventi = [];
+  finta.casella.dispatchEvent = (evento) => eventi.push(`${evento.type}:${evento.bubbles}`);
+  aggiungiLeRigheCompilate(finta);
+  assert.deepEqual(eventi, ["input:true"]);
 });
 
 test("senza scheda non succede niente", () => {

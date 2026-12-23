@@ -240,5 +240,21 @@ test.describe("la riga compilata si salva con la sezione", () => {
     expect(await unita(page)).toHaveLength(0);
     await expect(page.locator("#ed-cl-ent")).toHaveValue("climate.sconosciuto_di_prova");
     expect(avvisi.join(" | ")).not.toMatch(/salvat/i);
+
+    /* E uscendo dalla scheda con la riga ancora li', lo si sente dire. */
+    await page.locator('#editor-modal .ed-tab[data-tab="sez7"]').evaluate((nodo) => nodo.click());
+    await expect(page.locator("#dm-ricordati-di-salvare")).toBeVisible();
+  });
+
+  test("la telecamera incollata col nome accanto resta, come col suo tasto", async ({ page }) => {
+    const telecamere = async () => (await letto(page, "cd_cameras")) || [];
+    await page.evaluate(() => {
+      document.querySelector('#editor-modal .ed-tab[data-dm-vista="telecamere"]')?.click();
+    });
+    await expect(page.locator("#ed-cam-ent")).toBeAttached();
+    await scrivi(page, "ed-cam-ent", "Cortile camera.cortile");
+    await salvaLaSezione(page);
+    await expect.poll(telecamere).toHaveLength(1);
+    expect(entitaDi((await telecamere())[0])).toBe("camera.cortile");
   });
 });

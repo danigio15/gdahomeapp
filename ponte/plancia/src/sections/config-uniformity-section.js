@@ -351,16 +351,19 @@ function panelOnScreen(button) {
  * aggiunge UNA voce fatta di un'entita'. Dove «Aggiungi» compone qualcosa di
  * piu' grande (un elettrodomestico, un avviso col suo gruppo) premerlo da qui
  * vorrebbe dire salvare a meta'. */
+/* Un'entita' intera: `dominio.oggetto`. Un campo vuoto, o lasciato a meta',
+ * non e' una riga da aggiungere. */
+const ENTITA_INTERA = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
+
+/* `vale` dice quando il campo e' compilato, ed e' la regola del tasto stesso:
+ * quello delle telecamere prende l'entita' anche da dentro un testo incollato
+ * col nome accanto (#356), quindi qui basta che ci sia. */
 const RIGHE_DA_AGGIUNGERE = [
   { campo: "ed-cl-ent", aggiungi: "edAddClima" },
   { campo: "ed-tp-ent", aggiungi: "edTappAdd" },
   { campo: "ed-irr-ent", aggiungi: "edIrrAddZone" },
-  { campo: "ed-cam-ent", aggiungi: "edAddCamera" },
+  { campo: "ed-cam-ent", aggiungi: "edAddCamera", vale: /camera\.[a-z0-9_]+/i },
 ];
-
-/* Un'entita' intera: `dominio.oggetto`. Un campo vuoto, o lasciato a meta',
- * non e' una riga da aggiungere. */
-const ENTITA_INTERA = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
 
 /**
  * Aggiunge le righe compilate e non ancora aggiunte.
@@ -376,7 +379,7 @@ export function aggiungiLeRigheCompilate(body = editorBody()) {
   for (const riga of RIGHE_DA_AGGIUNGERE) {
     const campo = body.querySelector(`#${riga.campo}`);
     const valore = clean(campo?.value);
-    if (!campo || !ENTITA_INTERA.test(valore)) continue;
+    if (!campo || !(riga.vale || ENTITA_INTERA).test(valore)) continue;
     const tasto = body.querySelector(`[onclick*="${riga.aggiungi}("]`);
     if (!tasto || !panelOnScreen(tasto)) continue;
     try {
@@ -385,15 +388,26 @@ export function aggiungiLeRigheCompilate(body = editorBody()) {
     /* Aggiunta, la scheda si ridisegna col modulo vuoto: lo stesso campo,
      * ancora li' con lo stesso valore, vuol dire che il tasto ha detto di no. */
     const dopo = body.querySelector(`#${riga.campo}`);
-    if (dopo === campo && clean(campo.value) === valore) esito.ferme += 1;
-    else esito.aggiunte += 1;
+    if (dopo === campo && clean(campo.value) === valore) {
+      esito.ferme += 1;
+      /* La riga e' ancora da salvare, e chi esce dalla scheda deve sentirselo
+       * dire: il promemoria ha gia' preso questo tocco per un salvataggio
+       * riuscito. Il campo lo ridice come lo dice chi ci scrive. */
+      try {
+        campo.dispatchEvent?.(new root.Event("input", { bubbles: true }));
+      } catch (_error) {}
+    } else esito.aggiunte += 1;
   }
   return esito;
 }
 
 function pressTabSaves(body) {
   /* Una riga che il suo tasto ha rifiutato resta sullo schermo col suo
-   * avviso: dire «sezione salvata» sopra sarebbe la bugia della segnalazione. */
+   * avviso: dire «sezione salvata» sopra sarebbe la bugia della segnalazione.
+   * Ci si ferma del tutto, senza premere i salvataggi degli altri pannelli:
+   * il loro «salvato» coprirebbe l'avviso, e parecchi ridisegnano la scheda,
+   * cioe' svuotano proprio il modulo che c'e' da correggere. Corretto quello,
+   * lo stesso tasto salva tutto. */
   if (aggiungiLeRigheCompilate(body).ferme) return 0;
   const buttons = sectionSaves(body).filter(panelOnScreen);
   if (!buttons.length) {
