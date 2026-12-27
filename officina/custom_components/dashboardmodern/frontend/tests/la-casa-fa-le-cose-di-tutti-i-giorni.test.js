@@ -584,9 +584,11 @@ test("i comandi rapidi cambiano con la casa e con l'ora", () => {
   const s = casa();
   for (const c of [...comandiRapidi(s, "it"), ...comandiRapidi(s, "en")])
     assert.ok(rispondiDaCasa(c.testo, s, {}).capita, c.testo);
-  /* Una casa vuota ha almeno il colpo d'occhio. */
+  /* Una casa vuota ha almeno il colpo d'occhio. L'ora e' quella della casa di
+   * prova: senza, contava l'orologio vero, e di sera la prova cadeva per un
+   * «Buonanotte» in piu'. */
   assert.deepEqual(
-    comandiRapidi({}, "it").map((c) => c.etichetta),
+    comandiRapidi({ adesso: ADESSO }, "it").map((c) => c.etichetta),
     ["Com'è la casa?"],
   );
 });

@@ -713,7 +713,32 @@ const ANNUNCI_SENZA_MISURA = new Set([
   "dashboardmodern:states-ready",
 ]);
 
+/* Chi se ne sta andando non si riprende la pagina (#703, la causa vera).
+ *
+ * Quando Home Assistant toglie la cornice della plancia — si e' scelta
+ * un'altra dashboard dal menu — il browser lo dice alla plancia due volte di
+ * fila: prima `pagehide`, poi `visibilitychange` con «nascosta». Al primo si
+ * toglieva dalla pagina di Home Assistant il blocco dello scorrimento; al
+ * secondo il chiosco si rideciva, trovava ancora la sua cornice e il suo
+ * telefono, e **lo rimetteva**. Un attimo dopo la plancia non c'era piu', e
+ * quel blocco non aveva piu' nessuno che lo togliesse: le altre plance di
+ * Home Assistant non scorrevano fino al ricaricamento. Su Android come su
+ * iPhone — la sequenza e' la stessa nei due motori.
+ *
+ * Provato su un Home Assistant vero con la plancia nella tessera «pagina
+ * web», come la monta l'add-on. La prova di prima chiamava la maniglia del
+ * rilascio a mano e la cornice non la toglieva mai: per questo non lo vedeva.
+ *
+ * Da `pagehide` in poi il chiosco non si riaccende. Solo `pageshow` — la
+ * pagina ripresa dalla memoria del browser — lo rimette in gioco. */
+function lasciaLaPagina() {
+  state.inUscita = true;
+  releaseOwnerDocument();
+}
+
 function syncIosKiosk(evento) {
+  if (evento?.type === "pageshow") state.inUscita = false;
+  if (state.inUscita) return false;
   /* Un evento della finestra (la rotazione, il ritorno in primo piano, la
    * misura nuova) puo' averla cambiata: si rimisura. */
   if (evento?.type && !ANNUNCI_SENZA_MISURA.has(evento.type)) dimenticaLaMisura();
@@ -842,7 +867,7 @@ if (!state.listeners) {
     vista.addEventListener?.("resize", allaNuovaMisura, { passive: true });
   /* Solo `pagehide`: scatta ovunque scattava `unload`, e `unload` i browser
    * lo vietano gia' («Permissions policy violation: unload is not allowed»). */
-  root.addEventListener?.("pagehide", releaseOwnerDocument);
+  root.addEventListener?.("pagehide", lasciaLaPagina);
   /* Ma su quei due eventi non ci si puo' appoggiare da soli.
    *
    * Home Assistant e' una pagina sola: quando si lascia la plancia per un'altra
