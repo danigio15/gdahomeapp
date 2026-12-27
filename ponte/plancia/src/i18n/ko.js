@@ -9063,4 +9063,7 @@ export default Object.freeze({
   "This device has no microphone available.": "이 기기에는 사용할 수 있는 마이크가 없습니다.",
   "Two-way audio (you can talk)": "양방향 오디오(말할 수 있음)",
   "Talk": "말하기",
+  "Entity beside (optional)": "함께 둘 엔티티(선택)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "예를 들어 이 조명을 자동으로 켜는 자동화: 카드에 표시되고, 거기서 일시 중지하거나 다시 켤 수 있습니다.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "함께 둘 엔티티가 올바르지 않습니다. 자동화, 스위치, 스크립트, 장면 또는 버튼을 선택하세요.",
 });

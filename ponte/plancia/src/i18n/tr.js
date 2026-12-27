@@ -9097,4 +9097,7 @@ export default Object.freeze({
   "This device has no microphone available.": "Bu cihazda kullanılabilir mikrofon yok.",
   "Two-way audio (you can talk)": "Çift yönlü ses (konuşabilirsin)",
   "Talk": "Konuş",
+  "Entity beside (optional)": "Yanındaki varlık (isteğe bağlı)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Örneğin bu ışığı kendiliğinden açan otomasyon: kartta görünür ve oradan duraklatır ya da yeniden etkinleştirirsiniz.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "Yanındaki varlık geçerli değil: bir otomasyon, anahtar, betik, sahne veya düğme seçin.",
 });

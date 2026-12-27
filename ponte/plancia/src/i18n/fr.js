@@ -9176,4 +9176,7 @@ export default Object.freeze({
   "This device has no microphone available.": "Cet appareil n'a pas de micro disponible.",
   "Two-way audio (you can talk)": "Audio bidirectionnel (vous pouvez parler)",
   "Talk": "Parler",
+  "Entity beside (optional)": "Entité associée (facultative)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Par exemple l'automatisation qui allume cette lumière toute seule : elle apparaît sur la carte, et de là vous la mettez en pause ou la réactivez.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "L'entité associée n'est pas valide : choisissez une automatisation, un interrupteur, un script, une scène ou un bouton.",
 });

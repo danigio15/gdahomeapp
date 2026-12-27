@@ -58,8 +58,15 @@ test("cancellare una luce la toglie da ogni mappa, e solo lei", () => {
     cd_luci_rooms: { "light.a": "room-salone", "light.b": "room-studio" },
     cd_luci_order: { Salone: ["light.a", "light.b"], Studio: ["light.b"] },
     cd_gruppi_extra: { luci: ["light.a", "light.b"], altro: ["sensor.x"] },
+    cd_luci_accanto: { "light.a": "automation.luce_a", "light.b": "automation.luce_b" },
   };
   const next = mapsWithoutLight(values, "light.a");
+  /* L'automazione accanto se ne va con la sua luce (#664), e solo la sua. */
+  assert.deepEqual(next.cd_luci_accanto, { "light.b": "automation.luce_b" });
+  assert.deepEqual(
+    mapsWithoutLight({ cd_luci: { "light.a": "A" } }, "light.a").cd_luci_accanto,
+    {},
+  );
   assert.deepEqual(next.cd_luci, { "light.b": "B" });
   assert.deepEqual(next.cd_luci_rooms, { "light.b": "room-studio" });
   assert.deepEqual(next.cd_luci_order, { Salone: ["light.b"], Studio: ["light.b"] });

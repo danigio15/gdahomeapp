@@ -6,8 +6,9 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-NT3HK5JY.js";
+} from "./chunk-HU4ZGU2C.js";
 import {
+  CHIAVE_ACCANTO,
   CHIAVE_FASCE,
   CHIAVE_VARCHI,
   DEFAULT_EXPORT_RATE,
@@ -19,10 +20,12 @@ import {
   VEHICLE_KEY_FIELD,
   VEHICLE_OVERRIDES_FIELD,
   VEHICLE_PHOTO_FIELDS,
+  accantoDi,
   applianceArtwork,
   canonicalArtworkType,
   carBrandVisual,
   coloreDelSegno,
+  comandoAccanto,
   conLeCaselleScritte,
   configuredLightGroups,
   directEmoji,
@@ -73,8 +76,9 @@ import {
   vehicleIndex,
   vehicleList,
   vehiclePhoto,
-  vehiclePhotos
-} from "./chunk-U2BLA3CV.js";
+  vehiclePhotos,
+  vistaAccanto
+} from "./chunk-Q53CCGEW.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -90,7 +94,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-NCN6XZI4.js";
+} from "./chunk-XASVLO3E.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -1131,6 +1135,21 @@ function cardConImmagineMarkup(view) {
     attributiStato: "data-dm-lucip-state"
   });
 }
+function accantoDellaLuce(id) {
+  const entity = accantoDi(id, readJson(CHIAVE_ACCANTO, {}));
+  return entity ? vistaAccanto(entity, allStates()) : null;
+}
+function statoAccanto(accanto) {
+  if (!accanto.disponibile) return t("Non disponibile", "Unavailable");
+  if (!accanto.levetta) return t("Avvia", "Run");
+  return accanto.acceso ? t("Attiva", "Active") : t("Ferma", "Paused");
+}
+function accantoMarkup(view) {
+  const accanto = accantoDellaLuce(view.id);
+  if (!accanto) return "";
+  const fermo = !accanto.disponibile || !siComanda(accanto.entity);
+  return `<div class="dm-lucip-accanto-riga"><button type="button" class="dm-lucip-accanto" data-dm-lucip-accanto="${esc(accanto.entity)}" data-genere="${accanto.levetta ? "levetta" : "tasto"}"${accanto.levetta ? ` aria-pressed="${accanto.acceso === true}"` : ""}${fermo ? " disabled" : ""}><span class="dm-lucip-accanto-nome">${esc(accanto.nome)}</span><b data-dm-lucip-accanto-stato>${esc(statoAccanto(accanto))}</b></button></div>`;
+}
 function pageCardMarkup(view) {
   if (immaginePulita(view?.immagine)) return cardConImmagineMarkup(view);
   const badge = capabilityBadge(view);
@@ -1175,6 +1194,7 @@ function pageCardMarkup(view) {
               aria-label="${t("Interruttore di", "Switch for")} ${esc(view.name)}"
             ></button>`}
     ${bloccata ? "</button>" : "</div>"}
+    ${accantoMarkup(view)}
     ${dimmer || tools ? `<div class="dm-lucip-tools">${dimmer}${tools}</div>` : ""}
   </article>`;
 }
@@ -1265,7 +1285,7 @@ function paint2() {
   if (!page.classList.contains("active")) return true;
   const groups = pageLightGroups();
   const views = groupViews(groups);
-  const signature = lightsSignature(views);
+  const signature = `${lightsSignature(views)}§${root.localStorage?.getItem(CHIAVE_ACCANTO) || ""}`;
   if (state2.signature !== signature || !wrap.querySelector("[data-dm-lucip]")) {
     state2.signature = signature;
     const scrollTop = wrap.scrollTop;
@@ -1301,6 +1321,17 @@ function syncCard2(card, view) {
   const label = card.querySelector("[data-dm-lucip-state]");
   const text = stateText2(view);
   if (label && label.textContent !== text) label.textContent = text;
+  const tasto = card.querySelector("[data-dm-lucip-accanto]");
+  const accanto = tasto ? vistaAccanto(tasto.getAttribute("data-dm-lucip-accanto"), allStates()) : null;
+  if (accanto) {
+    if (accanto.levetta) tasto.setAttribute("aria-pressed", String(accanto.acceso === true));
+    tasto.disabled = !accanto.disponibile || !siComanda(accanto.entity);
+    const scritta = tasto.querySelector("[data-dm-lucip-accanto-stato]");
+    const detto = statoAccanto(accanto);
+    if (scritta && scritta.textContent !== detto) scritta.textContent = detto;
+    const nome = tasto.querySelector(".dm-lucip-accanto-nome");
+    if (nome && nome.textContent !== accanto.nome) nome.textContent = accanto.nome;
+  }
   const range = card.querySelector("[data-dm-lucip-brightness]");
   if (range && doc.activeElement !== range) range.value = String(level);
   const readout = card.querySelector("[data-dm-lucip-level]");
@@ -1397,6 +1428,17 @@ function toggleLight2(id) {
   schedule();
   root.setTimeout?.(schedule, HOLD_MS2 + 60);
 }
+function premiAccanto(entity) {
+  const id = clean(entity);
+  const accanto = vistaAccanto(id, allStates());
+  if (!accanto?.disponibile || !siComanda(id)) return;
+  const comando = comandoAccanto(id);
+  if (!comando) return;
+  feedback2();
+  chiamaServizio(comando);
+  schedule();
+  root.setTimeout?.(schedule, HOLD_MS2 + 60);
+}
 function setRoomPower2(room, on) {
   feedback2(15);
   const group = pageLightGroups().find((item) => item.room === room);
@@ -1431,6 +1473,11 @@ function handleClick(event) {
   }
   const card = event.target?.closest?.("[data-dm-lucip]");
   if (!card) return;
+  const accanto = event.target?.closest?.("[data-dm-lucip-accanto]");
+  if (accanto) {
+    premiAccanto(accanto.getAttribute("data-dm-lucip-accanto"));
+    return;
+  }
   if (event.target?.closest?.("[data-dm-lucip-open]")) {
     openLightControl(card.dataset.dmLucip);
     return;
@@ -1561,6 +1608,20 @@ function installStyles2() {
          dito, non si illumina al passaggio, e il lucchetto lo dice. Il rifiuto
          vero sta nel motore: qui c'e' solo il modo di accorgersene prima di
          provarci. */
+      /* L'entita' accanto alla luce (#664): una pastiglia sotto il nome, larga
+         quanto il suo testo, col pallino che dice se l'automazione e' in
+         funzione. Grigia e ferma quando non risponde. */
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto-riga{position:relative;display:flex;padding:0 14px 12px;margin-top:-4px}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.34);background:rgba(148,163,184,.12);color:var(--primary-text-color,#0f172a);font:inherit;font-size:12.5px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto::before{content:"";flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:rgba(148,163,184,.9)}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto[aria-pressed="true"]{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.4)}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto[aria-pressed="true"]::before{background:#10b981}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto[data-genere="tasto"]::before{content:"▶";width:auto;height:auto;flex:none;background:none;font-size:9px;color:var(--secondary-text-color,#64748b)}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto b{flex:none;font-weight:700;color:var(--secondary-text-color,#64748b)}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto[aria-pressed="true"] b{color:color-mix(in srgb,#10b981 62%,var(--primary-text-color,#0f172a))}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto:disabled{opacity:.55;cursor:default}
+      :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-accanto:focus-visible{outline:2px solid var(--primary-color,#2563eb);outline-offset:2px}
       :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-badge[data-kind="bloccata"]{background:rgba(148,163,184,.16);color:var(--secondary-text-color,#64748b);border-color:rgba(148,163,184,.34)}
       :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-badge[data-kind="consumo"]{background:rgba(245,158,11,.16);color:#b45309;border-color:rgba(245,158,11,.34);font-variant-numeric:tabular-nums}
       :is(#page-luci,#page-stanze,#page-prese) .dm-lucip-card[data-dm-lucip-comandabile="false"] .dm-lucip-main{cursor:default}

@@ -1,10 +1,12 @@
 import {
+  comandoCheAbilita,
+  comandoDelDispositivo,
   conIlFotovoltaico,
   normalizeSection,
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-NCN6XZI4.js";
+} from "./chunk-XASVLO3E.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -390,6 +392,51 @@ function lightsSignature(views = []) {
   ).join("|");
 }
 
+// src/core/luce-accanto.js
+var clean3 = (value) => String(value ?? "").trim();
+var CHIAVE_ACCANTO = "cd_luci_accanto";
+var DOMINI_ACCANTO = Object.freeze([
+  "automation",
+  "switch",
+  "input_boolean",
+  "script",
+  "scene",
+  "button",
+  "input_button"
+]);
+var CON_LEVETTA = /* @__PURE__ */ new Set(["automation", "switch", "input_boolean"]);
+var FORMA = /^[a-z_]+\.[a-z0-9_]+$/;
+function accantoValida(entity) {
+  const id = clean3(entity);
+  return FORMA.test(id) && DOMINI_ACCANTO.includes(id.split(".")[0]);
+}
+function accantoDi(luce, mappa) {
+  const id = clean3(luce);
+  if (!id || !mappa || typeof mappa !== "object" || Array.isArray(mappa)) return "";
+  const entity = clean3(mappa[id]);
+  return entity !== id && accantoValida(entity) ? entity : "";
+}
+function vistaAccanto(entity, states = {}) {
+  const id = clean3(entity);
+  if (!accantoValida(id)) return null;
+  const stato = states?.[id];
+  const levetta = CON_LEVETTA.has(id.split(".")[0]);
+  const valore = clean3(stato?.state);
+  const disponibile = Boolean(stato) && valore !== "unavailable" && !(levetta && valore === "unknown");
+  return {
+    entity: id,
+    nome: clean3(stato?.attributes?.friendly_name) || id,
+    levetta,
+    acceso: levetta && disponibile ? valore === "on" : null,
+    disponibile
+  };
+}
+function comandoAccanto(entity) {
+  const id = clean3(entity);
+  if (!accantoValida(id)) return null;
+  return comandoCheAbilita({ entity: id }) || comandoDelDispositivo({ entity: id });
+}
+
 // src/sections/lights-alerts-section.js
 var KEY = "__DASHBOARDMODERN_LIGHTS_ALERTS_SECTION__";
 var state = root[KEY] ||= {
@@ -550,12 +597,13 @@ function replaceEntity(value, oldId, newId) {
   }
   return value === oldId ? newId : value;
 }
-function saveAllLightMaps({ oldId, entity, name, roomId, soloLettura = null }) {
+function saveAllLightMaps({ oldId, entity, name, roomId, soloLettura = null, accanto = null }) {
   const keys = [
     "cd_luci",
     "cd_luci_rooms",
     "cd_luci_order",
     "cd_luci_room_order",
+    CHIAVE_ACCANTO,
     "cd_gruppi_extra",
     "cd_gruppi_removed",
     "cd_avvisi_names_extra",
@@ -582,6 +630,12 @@ function saveAllLightMaps({ oldId, entity, name, roomId, soloLettura = null }) {
   values.cd_luci_rooms = assignments;
   if (values.cd_avvisi_names_extra && typeof values.cd_avvisi_names_extra === "object")
     values.cd_avvisi_names_extra[entity] = name;
+  if (accanto !== null) {
+    const vicine = values[CHIAVE_ACCANTO] && typeof values[CHIAVE_ACCANTO] === "object" && !Array.isArray(values[CHIAVE_ACCANTO]) ? values[CHIAVE_ACCANTO] : {};
+    if (accanto && accanto !== entity) vicine[entity] = accanto;
+    else delete vicine[entity];
+    values[CHIAVE_ACCANTO] = vicine;
+  }
   if (entity !== oldId && !siComanda(oldId)) {
     segnaSoloLettura(oldId, false);
     if (soloLettura === null) segnaSoloLettura(entity, true);
@@ -613,6 +667,7 @@ function openLightEditor(entityId) {
       <label class="ed-slot"><span class="ed-slot-lbl">${t("Entità Home Assistant", "Home Assistant entity")}</span><span class="ed-form-row"><input class="ed-input mono" name="entity" value="${esc(oldId)}" required data-domain="${LIGHT_DOMAINS.join(" ")}"><button type="button" class="dm-entity-picker" data-pick>🔍</button></span></label>
       <div class="ed-slot"><span class="dm-light-caps-lbl">${t("Cosa sa fare", "What it can do")}</span><div class="dm-light-caps"><div class="dm-light-badges" data-capabilities>${meta.badges}</div><button type="button" class="dm-light-caps-try" data-controls>${t("Prova i controlli", "Try the controls")}</button></div><small class="dm-light-caps-note">${t("Letto da Home Assistant. Una luce dietro uno switch accende e spegne soltanto; luminosità e colore compaiono nel popup solo se l'entità li dichiara.", "Read from Home Assistant. A light behind a switch only turns on and off; brightness and colour appear in the popup only when the entity declares them.")}</small></div>
       <label class="ed-slot"><span class="ed-slot-lbl">${t("Stanza", "Room")}</span><select class="ed-input" name="room">${roomOptions(assignments[oldId])}</select></label>
+      <label class="ed-slot"><span class="ed-slot-lbl">${t("Entità accanto (facoltativa)", "Entity beside (optional)")}</span><span class="ed-form-row"><input class="ed-input mono" name="accanto" value="${esc(accantoDi(oldId, readJson(CHIAVE_ACCANTO, {})))}" data-domain="${DOMINI_ACCANTO.join(" ")}" placeholder="automation.…"><button type="button" class="dm-entity-picker" data-pick-accanto>🔍</button></span><small class="dm-light-caps-note">${t("Per esempio l'automazione che accende questa luce da sola: compare sulla tessera, e da lì la fermi o la riattivi.", "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.")}</small></label>
       <label class="ed-slot dm-solo-lettura"><span class="ed-slot-lbl">${t("Si vede ma non si comanda", "Shown but not controllable")}</span><span class="ed-form-row dm-solo-lettura-riga"><input type="checkbox" name="soloLettura" ${siComanda(oldId) ? "" : "checked"}><small>${t("Per le luci che vuoi solo vedere, senza rischiare un tocco: la riga resta dov'è, il tasto smette di rispondere.", "For lights you only want to see, with no accidental taps: the row stays where it is, the button stops responding.")}</small></span></label>
       <output data-error></output>
       <footer><button type="button" class="ed-btn-add" data-cancel>${t("Annulla", "Cancel")}</button><button type="submit" class="ed-save-btn">💾 ${t("Salva modifiche", "Save changes")}</button></footer>
@@ -624,6 +679,7 @@ function openLightEditor(entityId) {
   const close = () => modal.remove();
   modal.querySelectorAll("[data-close],[data-cancel]").forEach((button) => button.addEventListener("click", close));
   modal.querySelector("[data-pick]").addEventListener("click", () => root.wzPickEntity?.(entityInput));
+  modal.querySelector("[data-pick-accanto]").addEventListener("click", () => root.wzPickEntity?.(form.elements.accanto));
   const capabilities = modal.querySelector("[data-capabilities]");
   const describe = () => {
     if (capabilities) capabilities.innerHTML = lightMeta(clean(entityInput.value)).badges;
@@ -655,12 +711,21 @@ function openLightEditor(entityId) {
       );
       return;
     }
+    const accanto = clean(form.elements.accanto?.value);
+    if (accanto && (!accantoValida(accanto) || accanto === entity)) {
+      error.textContent = t(
+        "L'entità accanto non è valida: scegli un'automazione, un interruttore, uno script, una scena o un tasto.",
+        "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button."
+      );
+      return;
+    }
     saveAllLightMaps({
       oldId,
       entity,
       name,
       roomId,
-      soloLettura: Boolean(form.elements.soloLettura?.checked)
+      soloLettura: Boolean(form.elements.soloLettura?.checked),
+      accanto
     });
     close();
     rerenderLights();
@@ -712,16 +777,19 @@ function mapsWithoutLight(values, id) {
   );
   const extras = { ...values.cd_gruppi_extra || {} };
   if (Array.isArray(extras.luci)) extras.luci = extras.luci.filter((item) => item !== entity);
+  const vicine = { ...values[CHIAVE_ACCANTO] || {} };
+  delete vicine[entity];
   return {
     cd_luci: lights,
     cd_luci_rooms: assignments,
     cd_luci_order: order,
-    cd_gruppi_extra: extras
+    cd_gruppi_extra: extras,
+    [CHIAVE_ACCANTO]: vicine
   };
 }
 function deleteLight(id) {
   const values = Object.fromEntries(
-    ["cd_luci", "cd_luci_rooms", "cd_luci_order", "cd_gruppi_extra"].map((key) => [
+    ["cd_luci", "cd_luci_rooms", "cd_luci_order", "cd_gruppi_extra", CHIAVE_ACCANTO].map((key) => [
       key,
       readJson(key, {})
     ])
@@ -1294,7 +1362,7 @@ function installaLoStileDeiRiquadri() {
 // src/core/energy-writer.js
 var queue = Promise.resolve();
 var inFlight = 0;
-var clean3 = (value) => String(value ?? "").trim();
+var clean4 = (value) => String(value ?? "").trim();
 var ENERGY_SEMANTICS_FLOOR = 3;
 var keptSemanticsVersion = (metadata) => Math.max(Number(metadata?.semantics_version) || 0, ENERGY_SEMANTICS_FLOOR);
 var withSemantics = (model) => ({
@@ -1336,7 +1404,7 @@ function scriviNellImpianto(model, plantId, muta) {
 }
 function persistEnergyFields(store, updates = [], plantId = "") {
   const changes = (Array.isArray(updates) ? updates : []).filter(
-    (entry) => Array.isArray(entry) && clean3(entry[0]) && clean3(entry[1])
+    (entry) => Array.isArray(entry) && clean4(entry[0]) && clean4(entry[1])
   );
   if (!changes.length) return Promise.resolve();
   return queueEnergyWrite(
@@ -1346,7 +1414,7 @@ function persistEnergyFields(store, updates = [], plantId = "") {
       const model = scriviNellImpianto(salvato, plantId, (bersaglio) => {
         for (const [group, key, value] of changes) {
           bersaglio[group] = { ...bersaglio[group] || {} };
-          bersaglio[group][key] = clean3(value);
+          bersaglio[group][key] = clean4(value);
         }
       });
       model.metadata = withSemantics(model);
@@ -1373,13 +1441,13 @@ function persistSignedSource(store, group, signed, plantId = "") {
       const model = scriviNellImpianto(salvato, plantId, (bersaglio) => {
         bersaglio[group] = { ...bersaglio[group] || {} };
         const entities = Object.entries(signed || {}).filter(
-          ([key, value]) => key !== "positive" && clean3(value)
+          ([key, value]) => key !== "positive" && clean4(value)
         );
-        const verso = clean3(signed?.positive);
+        const verso = clean4(signed?.positive);
         if (!entities.length && !verso) delete bersaglio[group].signed;
         else
           bersaglio[group].signed = {
-            ...Object.fromEntries(entities.map(([key, value]) => [key, clean3(value)])),
+            ...Object.fromEntries(entities.map(([key, value]) => [key, clean4(value)])),
             positive: verso
           };
       });
@@ -1390,7 +1458,7 @@ function persistSignedSource(store, group, signed, plantId = "") {
 }
 
 // src/core/chiavi-di-configurazione.js
-var CONFIG_KEYS_REVISION = 84;
+var CONFIG_KEYS_REVISION = 85;
 var CONFIG_KEYS = Object.freeze([
   "dm_dashboard_state",
   "dm_schema_version",
@@ -1739,7 +1807,10 @@ var CONFIG_KEYS = Object.freeze([
   "cd_internet_caduto",
   /* I nomi dei rivelatori: la ragione per cui stanno qui e' scritta accanto
    * alla revisione 84. */
-  "cd_nomi_rivelatori"
+  "cd_nomi_rivelatori",
+  /* L'entita' accanto a ogni luce: la ragione per cui sta qui e' scritta
+   * accanto alla revisione 85. */
+  "cd_luci_accanto"
 ]);
 
 // src/core/le-unita-della-corrente.js
@@ -1825,8 +1896,8 @@ function laMisuraDallUnita(valore, unita2, { lingua = "it-IT", decimali = 0 } = 
 }
 
 // src/core/personalization-catalog.js
-var clean4 = (value) => String(value ?? "").trim();
-var normalized = (value) => clean4(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+var clean5 = (value) => String(value ?? "").trim();
+var normalized = (value) => clean5(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 var ROOM_DEFINITIONS = [
   [
     "living",
@@ -2066,13 +2137,13 @@ var ROOM_GLYPHS = Object.freeze({
   pool: "🏊"
 });
 function directEmoji(value) {
-  const token = clean4(value);
+  const token = clean5(value);
   if (!token || token.startsWith("mdi:")) return "";
   if (/[<>&"'`]/.test(token)) return "";
   return /[^\p{L}\p{N}\s:_-]/u.test(token) && token.length <= 12 ? token : "";
 }
 function roomGlyph(value) {
-  const token = clean4(value);
+  const token = clean5(value);
   const direct = directEmoji(token);
   if (direct) return direct;
   const legacyAliases = {
@@ -2432,7 +2503,7 @@ function leapmotorVisual(size = 48) {
   return `<span class="dm-car-brand dm-leapmotor-mark" data-brand="leapmotor" data-brand-source="inline" data-dm-beta5-brand="Leapmotor" title="Leapmotor" style="width:${safeSize}px;height:${safeSize}px;color:${CAR_BRAND_COLORS.leapmotor || "currentColor"}"><span data-brand-logo="leapmotor" style="display:grid;place-items:center;width:100%;height:100%"><svg width="${safeSize}" height="${safeSize}" viewBox="0 0 48 48" aria-hidden="true" fill="currentColor"><path d="M6 16 17 10v19l6 4v9L6 32z"/><path d="M24 5l18 10v17l-14 8V28l7-4v-6l-7-4v31l-4-2z"/></svg></span></span>`;
 }
 var nomeVoce = (value) => normalized(value).replace(/^mdi:/, "").replace(/[-_]+/g, " ").trim();
-var soloSegno = (value) => clean4(value).replace(/[\uFE0E\uFE0F]/g, "");
+var soloSegno = (value) => clean5(value).replace(/[\uFE0E\uFE0F]/g, "");
 function vocePerSegno(catalogo, value, segnoDella = (item) => item.glyph) {
   const segno = soloSegno(value);
   if (!segno) return null;
@@ -2524,7 +2595,7 @@ var AZIONI_DI_SERIE = Object.freeze({
    * ripiego, cioe' il segno di «non so cos'e' questo». */
   media: "mdi:speaker"
 });
-var chiaveDellAzione = (value) => clean4(value).replace(/^builtin_/, "").toLowerCase();
+var chiaveDellAzione = (value) => clean5(value).replace(/^builtin_/, "").toLowerCase();
 var azioneDiSerie = (type) => AZIONI_DI_SERIE[chiaveDellAzione(type)] || "mdi:star";
 function actionVisual(value, size = 48) {
   const item = actionCatalogMatch(value);
@@ -2718,7 +2789,7 @@ function loadCatalogMatch(value) {
   ) || vocePerSegno(LOAD_ICON_CATALOG, value) || null;
 }
 function loadGlyph(value) {
-  const token = clean4(value);
+  const token = clean5(value);
   if (!token) return "🔌";
   const direct = directEmoji(token);
   if (direct) return direct;
@@ -4766,19 +4837,19 @@ function installConfigPersistenceSection() {
 senzaCadere(installConfigPersistenceSection);
 
 // src/core/foto-da-entita.js
-var clean5 = (value) => String(value ?? "").trim();
+var clean6 = (value) => String(value ?? "").trim();
 var DOMINI_CON_FOTO = Object.freeze(["image", "camera"]);
 function eUnaFotoDaEntita(valore) {
-  const testo = clean5(typeof valore === "string" ? valore : valore?.url || valore?.path || "");
+  const testo = clean6(typeof valore === "string" ? valore : valore?.url || valore?.path || "");
   const punto = testo.indexOf(".");
   if (punto <= 0 || testo.includes("/") || testo.includes(" ")) return false;
   return DOMINI_CON_FOTO.includes(testo.slice(0, punto).toLowerCase());
 }
 function fotoDallEntita(valore, states = {}) {
   if (!eUnaFotoDaEntita(valore)) return "";
-  const id = clean5(typeof valore === "string" ? valore : valore?.url || valore?.path || "");
+  const id = clean6(typeof valore === "string" ? valore : valore?.url || valore?.path || "");
   const stato = states?.[id];
-  const foto = clean5(stato?.attributes?.entity_picture);
+  const foto = clean6(stato?.attributes?.entity_picture);
   if (foto) return foto;
   const dominio2 = id.slice(0, id.indexOf("."));
   if (dominio2 === "camera" && stato) return `/api/camera_proxy/${id}`;
@@ -4786,7 +4857,7 @@ function fotoDallEntita(valore, states = {}) {
 }
 
 // src/core/foto-dell-auto.js
-var clean6 = (value) => String(value ?? "").trim();
+var clean7 = (value) => String(value ?? "").trim();
 var HA_ROOTS = [
   "/local/",
   "/api/",
@@ -4809,7 +4880,7 @@ function indirizzoDellaFotoDellAuto(value, base = "", stati = () => ({})) {
   if (eUnaFotoDaEntita(value))
     return fotoDallEntita(value, typeof stati === "function" ? stati() : stati);
   let raw = typeof value === "string" ? value : value?.url || value?.path || "";
-  raw = clean6(raw).replaceAll("\\", "/");
+  raw = clean7(raw).replaceAll("\\", "/");
   if (!raw) return "";
   if (raw.startsWith("disegno:")) return srcDaMostrare(immaginePulita({ src: raw }));
   if (/^(?:data:|blob:|https?:)/i.test(raw)) return raw;
@@ -4843,7 +4914,7 @@ function indirizzoDellaFotoDellAuto(value, base = "", stati = () => ({})) {
 }
 
 // src/core/stato-della-ricarica.js
-var clean7 = (value) => String(value ?? "").trim();
+var clean8 = (value) => String(value ?? "").trim();
 var GUASTO = /\b(error|errore|fault|guast|fehler|failure|failed)\b/i;
 var STACCATO = /\b(disconnect\w*|scollegat\w*|staccat\w*|unplug\w*|not[ _-]?connected|no[ _-]?vehicle|no[ _-]?car|nessun\w* (auto|veicolo))\b/i;
 var NON_IN_CARICA = /\b(not[ _-]?charging|non in carica|discharg\w*|charg\w* (complete|finished|done|stopped|paused)|complete|finished|done|stopped|paused|suspended\w*|waiting|ready|pronta|attesa|completat\w*|in pausa|programmat\w*|rigenerazion\w*)\b/i;
@@ -4853,7 +4924,7 @@ var SPENTO = /^(off|false|0|idle|none|available|free|libero|nessuno|standby|inac
 var ACCESO = /^(on|true|1|active|attiv[ao])$/i;
 var MUTO = /^(unknown|unavailable|none|)$/i;
 function codiceDellaRicarica({ stato, collegata = null, potenza = null } = {}) {
-  const grezzo = clean7(stato);
+  const grezzo = clean8(stato);
   const spazi = grezzo.replace(/_/g, " ");
   const watt = Number(potenza);
   const carica = Number.isFinite(watt) && watt > 10;
@@ -4890,7 +4961,7 @@ var CAVO_FUORI = /^(off|false|0|not_home|disconnected|unplugged|scollegato|stacc
 var CAVO_LETTERA_FUORI = /^[aA]$/;
 var CAVO_LETTERA_DENTRO = /^[bBcCdD]$/;
 function cavoDalloStato(stato) {
-  const grezzo = clean7(stato);
+  const grezzo = clean8(stato);
   if (CAVO_LETTERA_DENTRO.test(grezzo)) return true;
   if (CAVO_LETTERA_FUORI.test(grezzo)) return false;
   if (CAVO_DENTRO.test(grezzo)) return true;
@@ -4898,11 +4969,11 @@ function cavoDalloStato(stato) {
   return null;
 }
 function eUnaLettera(stato) {
-  return /^[abcdfABCDF]$/.test(clean7(stato));
+  return /^[abcdfABCDF]$/.test(clean8(stato));
 }
 
 // src/core/wallbox-device-binding.js
-var clean8 = (value) => String(value ?? "").trim();
+var clean9 = (value) => String(value ?? "").trim();
 var CASELLE_DELLA_WALLBOX = Object.freeze([
   "dm.ev_potenza_wallbox",
   "dm.ev_energia_wallbox_oggi",
@@ -4917,11 +4988,11 @@ var CASELLE_DELLA_WALLBOX = Object.freeze([
 ]);
 var DELLA_WALLBOX = new Set(CASELLE_DELLA_WALLBOX);
 function eDellaWallbox(ref) {
-  return DELLA_WALLBOX.has(clean8(ref));
+  return DELLA_WALLBOX.has(clean9(ref));
 }
 var COMANDABILE = /^(select|input_select|number|input_number)\./;
 function eTargetDiCasa(ref, valore) {
-  return clean8(ref) === "dm.ev_target_soc" && COMANDABILE.test(clean8(valore));
+  return clean9(ref) === "dm.ev_target_soc" && COMANDABILE.test(clean9(valore));
 }
 var PAROLE_DEL_CAVO = /\b(connected|connection|plugged|plug|cavo|cable|collegat\w*|vehicle status|angeschlossen|conectad\w*)\b/i;
 var CONNESSIONE_DETTA = /\b(connected|connection|plugged|collegat\w*|attaccat\w*|angeschlossen|conectad\w*)\b/i;
@@ -4946,25 +5017,25 @@ var PAROLE = Object.freeze({
   nonTarget: /\b(effective|vehicle|min(imum)?|plan\w*|phase\w*|current|corrente)\b/i
 });
 var COMANDABILI = /* @__PURE__ */ new Set(["select", "input_select", "number", "input_number"]);
-var SOLO_IMPOSTAZIONE = (voce) => clean8(voce?.category).toLowerCase() === "config";
-var dominio = (voce) => clean8(voce?.entity_id).split(".")[0];
-var parole = (voce, states) => `${clean8(voce?.entity_id)} ${clean8(voce?.name)} ${clean8(
-  states?.[clean8(voce?.entity_id)]?.attributes?.friendly_name
+var SOLO_IMPOSTAZIONE = (voce) => clean9(voce?.category).toLowerCase() === "config";
+var dominio = (voce) => clean9(voce?.entity_id).split(".")[0];
+var parole = (voce, states) => `${clean9(voce?.entity_id)} ${clean9(voce?.name)} ${clean9(
+  states?.[clean9(voce?.entity_id)]?.attributes?.friendly_name
 )}`.replace(/_/g, " ");
-var classe = (voce, states) => clean8(
-  voce?.device_class || states?.[clean8(voce?.entity_id)]?.attributes?.device_class
+var classe = (voce, states) => clean9(
+  voce?.device_class || states?.[clean9(voce?.entity_id)]?.attributes?.device_class
 ).toLowerCase();
-var unita = (voce, states) => clean8(voce?.unit || states?.[clean8(voce?.entity_id)]?.attributes?.unit_of_measurement);
+var unita = (voce, states) => clean9(voce?.unit || states?.[clean9(voce?.entity_id)]?.attributes?.unit_of_measurement);
 function legaLaWallboxAlDispositivo({ entities = [], states = {} } = {}) {
   const elenco = (Array.isArray(entities) ? entities : []).filter(
-    (voce) => voce && !voce.disabled && clean8(voce.entity_id).includes(".")
+    (voce) => voce && !voce.disabled && clean9(voce.entity_id).includes(".")
   );
-  const libere = new Set(elenco.map((voce) => clean8(voce.entity_id)));
+  const libere = new Set(elenco.map((voce) => clean9(voce.entity_id)));
   const mappa = {};
   const prendi = (ref, domanda, { ancheImpostazioni = false } = {}) => {
     if (mappa[ref]) return false;
     for (const voce of elenco) {
-      const id = clean8(voce.entity_id);
+      const id = clean9(voce.entity_id);
       if (!libere.has(id) || SOLO_IMPOSTAZIONE(voce) && !ancheImpostazioni) continue;
       if (!domanda(voce)) continue;
       mappa[ref] = id;
@@ -5003,13 +5074,13 @@ function legaLaWallboxAlDispositivo({ entities = [], states = {} } = {}) {
   );
   prendi(
     "dm.ev_cavo_collegato",
-    (voce) => parlaDelCavo(parole(voce, states)) && !dice("nonTarget")(voce) && (dominio(voce) === "binary_sensor" || eUnaLettera(states?.[clean8(voce?.entity_id)]?.state))
+    (voce) => parlaDelCavo(parole(voce, states)) && !dice("nonTarget")(voce) && (dominio(voce) === "binary_sensor" || eUnaLettera(states?.[clean9(voce?.entity_id)]?.state))
   );
   return { mappa, evcc: Boolean(mappa["dm.ev_modalita_ricarica_evcc"]) };
 }
 
 // src/core/vehicle-model.js
-var clean9 = (value) => String(value ?? "").trim();
+var clean10 = (value) => String(value ?? "").trim();
 var VEHICLE_KEY_FIELD = "uid";
 var VEHICLE_ID_PREFIX = "auto";
 var VEHICLE_SEQ_FIELD = "vehicle_seq";
@@ -5018,24 +5089,24 @@ var VEHICLE_PHOTO_FIELDS = Object.freeze({ idle: "img", plugged: "imgPlugged" })
 var VEHICLE_CAPACITY_FIELD = "kwh";
 var CASELLA_DELLA_CAPACITA = "dm.ev_capacita_batteria";
 function kilowattoraDalloStato(stato) {
-  const n = Number(clean9(stato?.state).replace(",", "."));
-  if (!clean9(stato?.state) || !Number.isFinite(n)) return null;
-  const unita2 = clean9(stato?.attributes?.unit_of_measurement).toLowerCase();
+  const n = Number(clean10(stato?.state).replace(",", "."));
+  if (!clean10(stato?.state) || !Number.isFinite(n)) return null;
+  const unita2 = clean10(stato?.attributes?.unit_of_measurement).toLowerCase();
   const kwh = unita2 === "wh" ? n / 1e3 : unita2 === "mwh" ? n * 1e3 : n;
   return kwh > 0 && kwh <= 300 ? kwh : null;
 }
 function capacitaDellaBatteria(car = {}, states = null) {
-  const letto = Number(clean9(car?.[VEHICLE_CAPACITY_FIELD]).replace(",", "."));
+  const letto = Number(clean10(car?.[VEHICLE_CAPACITY_FIELD]).replace(",", "."));
   if (Number.isFinite(letto) && letto > 0) return letto;
   if (!states || typeof states !== "object") return null;
-  const sensore = clean9((car?.ov || car?.overrides || {})[CASELLA_DELLA_CAPACITA]);
+  const sensore = clean10((car?.ov || car?.overrides || {})[CASELLA_DELLA_CAPACITA]);
   if (!sensore || sensore.startsWith("dm.")) return null;
   return kilowattoraDalloStato(states[sensore]);
 }
 var MEZZO_FIELD = "mezzo";
 var MEZZI = Object.freeze(["auto", "moto"]);
 function mezzoDelVeicolo(valore) {
-  return clean9(valore).toLowerCase() === "moto" ? "moto" : "";
+  return clean10(valore).toLowerCase() === "moto" ? "moto" : "";
 }
 var eUnaMoto = (car = {}) => mezzoDelVeicolo(car?.[MEZZO_FIELD]) === "moto";
 var MEZZO_DI_CASA_KEY = "cd_ev_mezzo";
@@ -5056,7 +5127,7 @@ var VEHICLE_FIELDS = Object.freeze([
 ]);
 var TIPI_MOTORE = Object.freeze(["elettrica", "termica", "ibrida"]);
 function tipoMotore(valore) {
-  const voce = clean9(valore).toLowerCase();
+  const voce = clean10(valore).toLowerCase();
   if (voce === "termica" || voce === "ibrida") return voce;
   return "";
 }
@@ -5097,26 +5168,26 @@ function normalizeVehicle(input = {}, index = 0) {
     ...source,
     /* Un profilo scritto prima che gli uid esistessero ne riceve uno qui, dalla
      * sua posizione — e da quel momento se lo tiene, perche' viene scritto. */
-    [VEHICLE_KEY_FIELD]: clean9(source[VEHICLE_KEY_FIELD]) || `${VEHICLE_ID_PREFIX}-${index + 1}`,
-    name: clean9(source.name),
-    brand: clean9(source.brand),
-    model: clean9(source.model),
-    icon: clean9(source.icon),
+    [VEHICLE_KEY_FIELD]: clean10(source[VEHICLE_KEY_FIELD]) || `${VEHICLE_ID_PREFIX}-${index + 1}`,
+    name: clean10(source.name),
+    brand: clean10(source.brand),
+    model: clean10(source.model),
+    icon: clean10(source.icon),
     tipo: tipoMotore(source.tipo),
     [MEZZO_FIELD]: mezzoDelVeicolo(source[MEZZO_FIELD]),
-    [VEHICLE_CAPACITY_FIELD]: clean9(source[VEHICLE_CAPACITY_FIELD]),
+    [VEHICLE_CAPACITY_FIELD]: clean10(source[VEHICLE_CAPACITY_FIELD]),
     [VEHICLE_OVERRIDES_FIELD]: Object.fromEntries(
-      Object.entries(overrides).map(([chiave, valore]) => [clean9(chiave), clean9(valore)]).filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore)
+      Object.entries(overrides).map(([chiave, valore]) => [clean10(chiave), clean10(valore)]).filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore)
     )
   };
   for (const campo of Object.values(VEHICLE_PHOTO_FIELDS)) {
     const valore = source[campo];
-    car[campo] = clean9(typeof valore === "string" ? valore : valore?.url || valore?.path || "");
+    car[campo] = clean10(typeof valore === "string" ? valore : valore?.url || valore?.path || "");
   }
   return car;
 }
 function vehicleLabel(car = {}, index = 0, fallback = "Auto") {
-  return clean9(car?.name) || `${fallback} ${index + 1}`;
+  return clean10(car?.name) || `${fallback} ${index + 1}`;
 }
 function vehicleList(stored = []) {
   const prese = /* @__PURE__ */ new Set();
@@ -5142,19 +5213,19 @@ function storedVehicles(list = [], metadata = {}) {
 function nuovoVeicolo(list = [], nome = "", metadata = {}) {
   return normalizeVehicle({
     [VEHICLE_KEY_FIELD]: nuovoVeicoloId(list, metadata),
-    name: clean9(nome)
+    name: clean10(nome)
   });
 }
 function vehicleIndex(list = [], uid = "") {
-  const cercato = clean9(uid);
+  const cercato = clean10(uid);
   if (!cercato) return -1;
-  return array(list).findIndex((car) => clean9(car?.[VEHICLE_KEY_FIELD]) === cercato);
+  return array(list).findIndex((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === cercato);
 }
 function pickVehicle(list = [], scelta = "") {
   const auto = array(list);
-  const riferimento = clean9(scelta);
+  const riferimento = clean10(scelta);
   if (!riferimento) return auto[0] || null;
-  const perUid = auto.find((car) => clean9(car?.[VEHICLE_KEY_FIELD]) === riferimento);
+  const perUid = auto.find((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === riferimento);
   if (perUid) return perUid;
   const posizione = Number.parseInt(riferimento, 10);
   if (Number.isInteger(posizione) && posizione >= 0 && posizione < auto.length)
@@ -5163,8 +5234,8 @@ function pickVehicle(list = [], scelta = "") {
 }
 function vehiclePhotos(car = {}) {
   return {
-    idle: clean9(car?.[VEHICLE_PHOTO_FIELDS.idle]),
-    plugged: clean9(car?.[VEHICLE_PHOTO_FIELDS.plugged])
+    idle: clean10(car?.[VEHICLE_PHOTO_FIELDS.idle]),
+    plugged: clean10(car?.[VEHICLE_PHOTO_FIELDS.plugged])
   };
 }
 function vehiclePhoto(car = {}, plugged = false) {
@@ -5172,10 +5243,10 @@ function vehiclePhoto(car = {}, plugged = false) {
   return plugged && foto.plugged || foto.idle || foto.plugged || "";
 }
 function updateVehicle(list = [], uid, patch = {}) {
-  const cercato = clean9(uid);
+  const cercato = clean10(uid);
   if (!cercato) return array(list);
   return array(list).map(
-    (car) => clean9(car?.[VEHICLE_KEY_FIELD]) === cercato ? (
+    (car) => clean10(car?.[VEHICLE_KEY_FIELD]) === cercato ? (
       /* L'uid non si riscrive mai da qui: e' l'intera ragione per cui esiste. */
       { ...car, ...patch, [VEHICLE_KEY_FIELD]: car[VEHICLE_KEY_FIELD] }
     ) : car
@@ -5183,14 +5254,14 @@ function updateVehicle(list = [], uid, patch = {}) {
 }
 function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = "", aperta = "", metadata = {} } = {}) {
   const auto = vehicleList(list);
-  const nome = clean9(name);
-  const chiaveAperta = clean9(aperta);
+  const nome = clean10(name);
+  const chiaveAperta = clean10(aperta);
   const caselle = Object.fromEntries(
-    Object.entries(isObject(mappa) ? mappa : {}).map(([chiave, valore]) => [clean9(chiave), clean9(valore)]).filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore)
+    Object.entries(isObject(mappa) ? mappa : {}).map(([chiave, valore]) => [clean10(chiave), clean10(valore)]).filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore)
   );
-  const bersaglio = chiaveAperta && auto.find((car) => clean9(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta) || nome && auto.find((car) => clean9(car?.name) === nome) || null;
+  const bersaglio = chiaveAperta && auto.find((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta) || nome && auto.find((car) => clean10(car?.name) === nome) || null;
   if (bersaglio) {
-    const uid = clean9(bersaglio[VEHICLE_KEY_FIELD]);
+    const uid = clean10(bersaglio[VEHICLE_KEY_FIELD]);
     const mappatura = { ...bersaglio[VEHICLE_OVERRIDES_FIELD] || {}, ...caselle };
     return {
       cars: updateVehicle(auto, uid, {
@@ -5210,11 +5281,11 @@ function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = ""
     [VEHICLE_OVERRIDES_FIELD]: caselle,
     overrides: caselle
   };
-  return { cars: [...auto, nata], uid: clean9(nata[VEHICLE_KEY_FIELD]), nuova: true };
+  return { cars: [...auto, nata], uid: clean10(nata[VEHICLE_KEY_FIELD]), nuova: true };
 }
 function conLeCaselleScritte(list = [], uid, caselle = {}, eDiCasa = () => false) {
   const auto = array(list);
-  const cercato = clean9(uid);
+  const cercato = clean10(uid);
   const posto = cercato ? vehicleIndex(auto, cercato) : -1;
   if (posto < 0) return { cars: auto, cambiato: false };
   const sue = auto[posto]?.[VEHICLE_OVERRIDES_FIELD];
@@ -5222,11 +5293,11 @@ function conLeCaselleScritte(list = [], uid, caselle = {}, eDiCasa = () => false
   const prossime = { ...mappa };
   let cambiato = false;
   for (const [chiave, valore] of Object.entries(caselle || {})) {
-    const ref = clean9(chiave);
+    const ref = clean10(chiave);
     if (!ref.startsWith("dm.ev_")) continue;
     if (eDiCasa(ref, valore)) continue;
-    const scritto2 = clean9(valore);
-    if (!scritto2 || clean9(mappa[ref]) === scritto2) continue;
+    const scritto2 = clean10(valore);
+    if (!scritto2 || clean10(mappa[ref]) === scritto2) continue;
     prossime[ref] = scritto2;
     cambiato = true;
   }
@@ -5237,7 +5308,7 @@ function conLeCaselleScritte(list = [], uid, caselle = {}, eDiCasa = () => false
   };
 }
 function normalizzaModello(value) {
-  return clean9(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9+#]+/g, " ").trim();
+  return clean10(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9+#]+/g, " ").trim();
 }
 function stessoModello(a, b) {
   const uno = normalizzaModello(a);
@@ -5255,14 +5326,14 @@ function laVetturaDelleCaselle({
   const auto = array(elenco);
   if (!auto.length) return { auto: null, motivo: "nessuna-auto" };
   if (chiave === "") return { auto: null, motivo: "auto-che-nasce" };
-  const cercata = clean9(chiave);
+  const cercata = clean10(chiave);
   if (cercata) {
-    const trovata = auto.find((car) => clean9(car?.[VEHICLE_KEY_FIELD]) === cercata) || null;
+    const trovata = auto.find((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === cercata) || null;
     if (trovata) return { auto: trovata, motivo: "" };
     return { auto: null, motivo: "chiave-sparita" };
   }
-  const nome = clean9(nomeScritto);
-  const omonima = nome ? auto.find((car) => clean9(car?.name) === nome) || null : null;
+  const nome = clean10(nomeScritto);
+  const omonima = nome ? auto.find((car) => clean10(car?.name) === nome) || null : null;
   if (nome && !omonima) return { auto: null, motivo: "nome-nuovo" };
   if (omonima) return { auto: omonima, motivo: "" };
   return inUso ? { auto: inUso, motivo: "" } : { auto: null, motivo: "nessuna-in-uso" };
@@ -5303,14 +5374,14 @@ function laMappaViva(viva = {}, ov = {}) {
   for (const [chiave, valore] of Object.entries(viva || {}))
     if (!String(chiave).startsWith("dm.ev_") || eDellaWallbox(chiave)) prossime[chiave] = valore;
   for (const [chiave, valore] of Object.entries(ov || {}))
-    if (!eDellaWallbox(chiave) || !clean9(prossime[chiave])) prossime[chiave] = valore;
+    if (!eDellaWallbox(chiave) || !clean10(prossime[chiave])) prossime[chiave] = valore;
   return prossime;
 }
 function leCaselleDaAdottare(viva = {}, ov = {}) {
   const fuori = {};
   for (const [chiave, valore] of Object.entries(viva || {})) {
     if (!String(chiave).startsWith("dm.ev_") || eDellaWallbox(chiave)) continue;
-    if (!clean9(valore) || clean9(ov?.[chiave])) continue;
+    if (!clean10(valore) || clean10(ov?.[chiave])) continue;
     fuori[chiave] = valore;
   }
   return fuori;
@@ -7902,7 +7973,7 @@ var BRICIOLE_TERMICHE = Object.freeze({
 });
 var NOME_SEZIONE = TITOLI_TERMICI.sezione;
 var BRICIOLA_SEZIONE = BRICIOLE_TERMICHE.sezione;
-var clean10 = (value) => String(value ?? "").trim();
+var clean11 = (value) => String(value ?? "").trim();
 var vero = (valore) => valore === true || valore === "true" || valore === 1 || valore === "1";
 function normalizzaScelta(stored) {
   if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
@@ -7924,7 +7995,7 @@ function impiantiScelti(stored, indizi = {}) {
 function tabAttiva(scelti, richiesta) {
   const elenco = Array.isArray(scelti) ? scelti.filter(Boolean) : [];
   if (!elenco.length) return "";
-  const voluta = clean10(richiesta);
+  const voluta = clean11(richiesta);
   return elenco.includes(voluta) ? voluta : elenco[0];
 }
 function servonoLinguette(scelti) {
@@ -8015,7 +8086,7 @@ var PAROLE_SPENTE = [
 var ACCESI = new RegExp(`^(?:${PAROLE_ACCESE.join("|")})$`, "i");
 var SPENTI = new RegExp(`^(?:${PAROLE_SPENTE.join("|")})$`, "i");
 function accesoCaldaia(state5) {
-  const valore = clean10(state5).replace(/[\s_-]+/g, " ");
+  const valore = clean11(state5).replace(/[\s_-]+/g, " ");
   if (ACCESI.test(valore)) return true;
   if (SPENTI.test(valore)) return false;
   return null;
@@ -8025,14 +8096,14 @@ var numero2 = (valore) => {
   const dato = Number(valore);
   return Number.isFinite(dato) ? dato : null;
 };
-var unitaDi = (stato) => clean10(stato?.attributes?.unit_of_measurement).toLowerCase();
+var unitaDi = (stato) => clean11(stato?.attributes?.unit_of_measurement).toLowerCase();
 var DOMINI_INTERRUTTORE = /* @__PURE__ */ new Set(["switch", "binary_sensor", "input_boolean", "light"]);
 function letturaVentilatore(entity, stato) {
-  const id = clean10(entity);
+  const id = clean11(entity);
   if (!id) return null;
   const dominio2 = id.split(".")[0];
   const unita2 = unitaDi(stato);
-  const valore = clean10(stato?.state);
+  const valore = clean11(stato?.state);
   if (dominio2 === "fan") {
     const percento = numero2(stato?.attributes?.percentage);
     return { entity: id, acceso: accesoCaldaia(valore), percento };
@@ -8054,9 +8125,9 @@ function pelletScarso(percento) {
 var USCITE_CALDAIA = Object.freeze(["radiatori", "boiler"]);
 function normalizzaCaldaia(stored) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const fuori = { name: clean10(dato.name) };
-  for (const { campo } of CASELLE_CALDAIA) fuori[campo] = clean10(dato[campo]);
-  const uscita = clean10(dato.uscita).toLowerCase();
+  const fuori = { name: clean11(dato.name) };
+  for (const { campo } of CASELLE_CALDAIA) fuori[campo] = clean11(dato[campo]);
+  const uscita = clean11(dato.uscita).toLowerCase();
   fuori.uscita = USCITE_CALDAIA.includes(uscita) ? uscita : USCITE_CALDAIA[0];
   return fuori;
 }
@@ -8064,7 +8135,7 @@ function normalizzaCaldaie(stored) {
   const righe = Array.isArray(stored) ? stored : stored && typeof stored === "object" ? [stored] : [];
   return righe.map((riga2, indice) => ({
     ...normalizzaCaldaia(riga2),
-    id: clean10(riga2?.id) || `caldaia-${indice + 1}`
+    id: clean11(riga2?.id) || `caldaia-${indice + 1}`
   })).filter((riga2) => CASELLE_CALDAIA.some(({ campo }) => riga2[campo]));
 }
 function entitaDelleCaldaie(stored) {
@@ -8083,11 +8154,11 @@ function entitaDellaCaldaia(config) {
 function letturaCaldaia(config, states = {}, resolve = (value) => value) {
   const dato = normalizzaCaldaia(config);
   const leggi = (riferimento) => {
-    const chiave = clean10(riferimento);
+    const chiave = clean11(riferimento);
     if (!chiave) return null;
     let entity = chiave;
     try {
-      entity = clean10(resolve(chiave)) || chiave;
+      entity = clean11(resolve(chiave)) || chiave;
     } catch (_error) {
       entity = chiave;
     }
@@ -8114,7 +8185,7 @@ function letturaCaldaia(config, states = {}, resolve = (value) => value) {
     valvole: [
       { entity: dato.valvola, acceso: accesoCaldaia(leggi(dato.valvola)?.state) },
       { entity: dato.valvola2, acceso: accesoCaldaia(leggi(dato.valvola2)?.state) }
-    ].filter((voce) => clean10(voce.entity)),
+    ].filter((voce) => clean11(voce.entity)),
     /* Come si chiama quello che sta facendo adesso: e' la lettura che la
      * pagina non diceva quando c'erano le sonde («non mostra lo stato
      * standby/in funzione»). In funzione se brucia o se e' accesa; a riposo se
@@ -8135,7 +8206,7 @@ function letturaCaldaia(config, states = {}, resolve = (value) => value) {
      * Serve a chi la caldaia la legge da una centralina che parla per fasi e
      * ne dice una che non conosciamo — «Stoerung», «Selbsttest»: la scena la
      * scrive invece di dire che nessuno ha mappato niente. */
-    statoTesto: clean10(statoEntita?.state),
+    statoTesto: clean11(statoEntita?.state),
     /* La caldaia a pellet (#346): il corpo, le due sonde dell'accumulo
      * sanitario, la combustione, il serbatoio e l'obiettivo della centralina.
      * Ognuna c'e' soltanto se e' mappata. */
@@ -8337,15 +8408,15 @@ var CASELLE_STUFA = Object.freeze([
 ]);
 function normalizzaStufa(stored) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const fuori = { name: clean10(dato.name) };
-  for (const { campo } of CASELLE_STUFA) fuori[campo] = clean10(dato[campo]);
+  const fuori = { name: clean11(dato.name) };
+  for (const { campo } of CASELLE_STUFA) fuori[campo] = clean11(dato[campo]);
   return fuori;
 }
 function normalizzaStufe(stored) {
   const righe = Array.isArray(stored) ? stored : stored && typeof stored === "object" ? [stored] : [];
   return righe.map((riga2, indice) => ({
     ...normalizzaStufa(riga2),
-    id: clean10(riga2?.id) || `stufa-${indice + 1}`
+    id: clean11(riga2?.id) || `stufa-${indice + 1}`
   })).filter((riga2) => CASELLE_STUFA.some(({ campo }) => riga2[campo]));
 }
 function entitaDellaStufa(config) {
@@ -8356,9 +8427,9 @@ function entitaDelleStufe(stored) {
   return normalizzaStufe(stored).flatMap((riga2) => entitaDellaStufa(riga2));
 }
 var MUTE = /* @__PURE__ */ new Set(["", "unavailable", "unknown", "none", "null"]);
-var muto = (stato) => !stato || MUTE.has(clean10(stato.state).toLowerCase());
+var muto = (stato) => !stato || MUTE.has(clean11(stato.state).toLowerCase());
 function pareggia(testo) {
-  return clean10(testo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return clean11(testo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 var FASI_STUFA = Object.freeze({
   accensione: ["Accensione", "Ignition"],
@@ -8437,11 +8508,11 @@ function faseStufa(testo) {
 var FASI_COL_FUOCO = /* @__PURE__ */ new Set(["accensione", "lavoro", "modulazione", "pulizia"]);
 function faseDalTermostato(stato) {
   if (muto(stato)) return null;
-  const azione = clean10(stato.attributes?.hvac_action).toLowerCase();
+  const azione = clean11(stato.attributes?.hvac_action).toLowerCase();
   if (azione === "heating") return "lavoro";
   if (azione === "preheating") return "accensione";
   if (azione === "idle") return "attesa";
-  if (azione === "off" || clean10(stato.state).toLowerCase() === "off") return "spenta";
+  if (azione === "off" || clean11(stato.state).toLowerCase() === "off") return "spenta";
   return null;
 }
 var DOMINI_COMANDABILI = /* @__PURE__ */ new Set(["climate", "switch", "input_boolean", "light", "fan"]);
@@ -8461,7 +8532,7 @@ function conLeScelte(livello) {
   };
 }
 function livelloDa(entity, stato) {
-  const id = clean10(entity);
+  const id = clean11(entity);
   if (!id) return null;
   const dominio2 = id.split(".")[0];
   const attributi = stato?.attributes || {};
@@ -8479,8 +8550,8 @@ function livelloDa(entity, stato) {
     return { ...numerico, livello: pallinoDelNumero(numerico, valore2) };
   }
   if (dominio2 === "select" || dominio2 === "input_select") {
-    const opzioni = (Array.isArray(attributi.options) ? attributi.options : []).map(clean10).filter(Boolean);
-    const valore2 = disponibile ? clean10(stato.state) : null;
+    const opzioni = (Array.isArray(attributi.options) ? attributi.options : []).map(clean11).filter(Boolean);
+    const valore2 = disponibile ? clean11(stato.state) : null;
     return conLeScelte({ ...base, modo: "scelta", valore: valore2, opzioni });
   }
   if (dominio2 === "fan") {
@@ -8503,25 +8574,25 @@ function livelloDa(entity, stato) {
         livello: valore2 === null ? null : Math.round(valore2 / scatto)
       };
     }
-    const preset = (Array.isArray(attributi.preset_modes) ? attributi.preset_modes : []).map(clean10).filter(Boolean);
+    const preset = (Array.isArray(attributi.preset_modes) ? attributi.preset_modes : []).map(clean11).filter(Boolean);
     if (preset.length)
       return conLeScelte({
         ...base,
         modo: "preset",
-        valore: disponibile ? clean10(attributi.preset_mode) || null : null,
+        valore: disponibile ? clean11(attributi.preset_mode) || null : null,
         opzioni: preset,
         acceso
       });
     return { ...base, modo: "interruttore", valore: null, acceso, quanti: null, livello: null };
   }
-  const valore = disponibile ? numero2(stato.state) ?? clean10(stato.state) : null;
+  const valore = disponibile ? numero2(stato.state) ?? clean11(stato.state) : null;
   return { ...base, modo: "lettura", valore, quanti: null, livello: null };
 }
 function livelloDaiModi(entity, stato) {
-  const id = clean10(entity);
+  const id = clean11(entity);
   const modi = stato?.attributes?.fan_modes;
   if (!id || !Array.isArray(modi)) return null;
-  const opzioni = modi.map(clean10).filter(Boolean);
+  const opzioni = modi.map(clean11).filter(Boolean);
   if (!opzioni.length) return null;
   const disponibile = !muto(stato);
   return conLeScelte({
@@ -8529,7 +8600,7 @@ function livelloDaiModi(entity, stato) {
     dominio: "climate",
     disponibile,
     modo: "modi",
-    valore: disponibile ? clean10(stato.attributes?.fan_mode) || null : null,
+    valore: disponibile ? clean11(stato.attributes?.fan_mode) || null : null,
     opzioni
   });
 }
@@ -8622,17 +8693,17 @@ function prossimoObiettivo(lettura, verso) {
 }
 function comandoObiettivo(lettura, verso) {
   const temperatura = prossimoObiettivo(lettura, verso);
-  if (temperatura === null || !clean10(lettura?.clima)) return null;
+  if (temperatura === null || !clean11(lettura?.clima)) return null;
   return {
     domain: "climate",
     service: "set_temperature",
-    data: { entity_id: clean10(lettura.clima), temperature: temperatura }
+    data: { entity_id: clean11(lettura.clima), temperature: temperatura }
   };
 }
 function comandoAccensione(lettura, accendi) {
-  const clima = clean10(lettura?.clima);
+  const clima = clean11(lettura?.clima);
   if (clima) {
-    const modi = (Array.isArray(lettura.modiClima) ? lettura.modiClima : []).map(clean10).filter(Boolean);
+    const modi = (Array.isArray(lettura.modiClima) ? lettura.modiClima : []).map(clean11).filter(Boolean);
     const modo = accendi ? modi.includes("heat") ? "heat" : modi.find((voce) => voce !== "off") || "heat" : "off";
     return {
       domain: "climate",
@@ -8640,7 +8711,7 @@ function comandoAccensione(lettura, accendi) {
       data: { entity_id: clima, hvac_mode: modo }
     };
   }
-  const interruttore = clean10(lettura?.interruttore);
+  const interruttore = clean11(lettura?.interruttore);
   const dominio2 = interruttore.split(".")[0];
   if (!interruttore || !DOMINI_COMANDABILI.has(dominio2)) return null;
   return {
@@ -8657,16 +8728,16 @@ var NESSUN_ALLARME = new RegExp(
   ].join("")
 );
 function allarmeDellaStufa(entity, stato) {
-  const id = clean10(entity);
+  const id = clean11(entity);
   if (!id) return null;
-  const valore = clean10(stato?.state);
+  const valore = clean11(stato?.state);
   if (DOMINI_INTERRUTTORE.has(id.split(".")[0]))
     return { entity: id, attivo: accesoCaldaia(valore) === true, testo: "" };
   if (NESSUN_ALLARME.test(pareggia(valore))) return { entity: id, attivo: false, testo: "" };
   return { entity: id, attivo: true, testo: valore };
 }
 function pelletDellaStufa(entity, stato) {
-  const id = clean10(entity);
+  const id = clean11(entity);
   if (!id) return { pellet: null, pelletChili: null, pelletScarso: null, pelletAvviso: false };
   if (DOMINI_INTERRUTTORE.has(id.split(".")[0]))
     return {
@@ -8681,11 +8752,11 @@ function pelletDellaStufa(entity, stato) {
 function letturaStufa(config, states = {}, resolve = (value) => value) {
   const dato = normalizzaStufa(config);
   const leggi = (riferimento) => {
-    const chiave = clean10(riferimento);
+    const chiave = clean11(riferimento);
     if (!chiave) return null;
     let entity = chiave;
     try {
-      entity = clean10(resolve(chiave)) || chiave;
+      entity = clean11(resolve(chiave)) || chiave;
     } catch (_error) {
       entity = chiave;
     }
@@ -8695,10 +8766,10 @@ function letturaStufa(config, states = {}, resolve = (value) => value) {
   const attributi = clima?.attributes || {};
   const climaVivo = Boolean(dato.clima) && !muto(clima);
   const statoEntita = leggi(dato.stato);
-  const statoTesto = muto(statoEntita) ? "" : clean10(statoEntita.state);
+  const statoTesto = muto(statoEntita) ? "" : clean11(statoEntita.state);
   const fase = statoTesto ? faseStufa(statoTesto) : faseDalTermostato(clima);
   const interruttore = leggi(dato.interruttore);
-  const acceso = climaVivo ? clean10(clima.state).toLowerCase() !== "off" : dato.interruttore && !muto(interruttore) ? accesoCaldaia(interruttore.state) : fase === "spenta" ? false : fase && fase !== "allarme" ? true : null;
+  const acceso = climaVivo ? clean11(clima.state).toLowerCase() !== "off" : dato.interruttore && !muto(interruttore) ? accesoCaldaia(interruttore.state) : fase === "spenta" ? false : fase && fase !== "allarme" ? true : null;
   const allarmeEntita = allarmeDellaStufa(dato.allarme, leggi(dato.allarme));
   return {
     name: dato.name,
@@ -8708,7 +8779,7 @@ function letturaStufa(config, states = {}, resolve = (value) => value) {
      * se no. Viaggia con la lettura perche' chi disegna il tasto deve sapere
      * quale chiamare. */
     comando: dato.clima || (DOMINI_COMANDABILI.has(dato.interruttore.split(".")[0]) ? dato.interruttore : ""),
-    modiClima: Array.isArray(attributi.hvac_modes) ? attributi.hvac_modes.map(clean10) : [],
+    modiClima: Array.isArray(attributi.hvac_modes) ? attributi.hvac_modes.map(clean11) : [],
     acceso,
     fase,
     statoTesto,
@@ -8829,21 +8900,21 @@ function contoDelleEsclusioni(righe = []) {
 }
 
 // src/core/varchi-in-configurazione.js
-var clean11 = (value) => String(value ?? "").trim();
+var clean12 = (value) => String(value ?? "").trim();
 var CLASSI_DEL_VARCO = Object.freeze(["door", "window", "opening", "garage_door"]);
 function eUnVarco(entity, stato) {
-  const id = clean11(entity);
+  const id = clean12(entity);
   if (!id.startsWith("binary_sensor.")) return false;
-  return CLASSI_DEL_VARCO.includes(clean11(stato?.attributes?.device_class));
+  return CLASSI_DEL_VARCO.includes(clean12(stato?.attributes?.device_class));
 }
 var MUTI2 = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 function comeStaIlVarco(entity, stato, invertiti) {
-  const grezzo = clean11(stato?.state).toLowerCase();
+  const grezzo = clean12(stato?.state).toLowerCase();
   if (MUTI2.has(grezzo)) return "";
   const acceso = grezzo === "on" || grezzo === "open" || grezzo === "true";
   const chiuso = grezzo === "off" || grezzo === "closed" || grezzo === "false";
   if (!acceso && !chiuso) return "";
-  const aperta = apertaSecondoVerso(acceso, invertiti?.has?.(clean11(entity)) === true);
+  const aperta = apertaSecondoVerso(acceso, invertiti?.has?.(clean12(entity)) === true);
   return aperta ? "aperto" : "chiuso";
 }
 function contaIVarchi(entities = [], states = {}, invertiti) {
@@ -8851,7 +8922,7 @@ function contaIVarchi(entities = [], states = {}, invertiti) {
   let chiusi = 0;
   let muti = 0;
   for (const entity of entities) {
-    const stato = states?.[clean11(entity)];
+    const stato = states?.[clean12(entity)];
     if (!eUnVarco(entity, stato)) continue;
     const come = comeStaIlVarco(entity, stato, invertiti);
     if (come === "aperto") aperti += 1;
@@ -8862,19 +8933,19 @@ function contaIVarchi(entities = [], states = {}, invertiti) {
 }
 
 // src/core/varchi-di-casa.js
-var clean12 = (valore) => String(valore ?? "").trim();
+var clean13 = (valore) => String(valore ?? "").trim();
 var CHIAVE_VARCHI = "cd_varchi";
 var CAMPO_TIPO = "tipo";
 var TIPI_DEL_VARCO = Object.freeze(["porta", "finestra"]);
 var CAMPI_IN_PIU = Object.freeze([CAMPO_ESCLUSIONE, CAMPO_TIPO]);
 function tipoDelVarco({ entity, classe: classe2, tipo } = {}, finestre = null) {
-  const scritto2 = clean12(tipo);
+  const scritto2 = clean13(tipo);
   if (TIPI_DEL_VARCO.includes(scritto2)) return scritto2;
-  if (finestre?.has?.(clean12(entity))) return "finestra";
-  return clean12(classe2) === "window" ? "finestra" : "porta";
+  if (finestre?.has?.(clean13(entity))) return "finestra";
+  return clean13(classe2) === "window" ? "finestra" : "porta";
 }
 function eUnContatto(entity) {
-  return clean12(entity).startsWith("binary_sensor.");
+  return clean13(entity).startsWith("binary_sensor.");
 }
 var DISEGNI = Object.freeze({
   door: "door",
@@ -8883,17 +8954,17 @@ var DISEGNI = Object.freeze({
   opening: "doorway"
 });
 function disegnoDelVarco(classe2) {
-  return DISEGNI[clean12(classe2)] || "door";
+  return DISEGNI[clean13(classe2)] || "door";
 }
 function normalizzaVarchi(stored) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const elenco = (valori) => (Array.isArray(valori) ? valori : []).map(clean12).filter((entity) => entity.includes(".")).filter((entity, indice, tutti) => tutti.indexOf(entity) === indice);
+  const elenco = (valori) => (Array.isArray(valori) ? valori : []).map(clean13).filter((entity) => entity.includes(".")).filter((entity, indice, tutti) => tutti.indexOf(entity) === indice);
   const nomi = {};
   for (const [entity, nome] of Object.entries(
     dato.nomi && typeof dato.nomi === "object" ? dato.nomi : {}
   )) {
-    const id = clean12(entity);
-    const scritto2 = clean12(nome);
+    const id = clean13(entity);
+    const scritto2 = clean13(nome);
     if (id.includes(".") && scritto2) nomi[id] = scritto2;
   }
   return { escluse: elenco(dato.escluse), aggiunte: elenco(dato.aggiunte), nomi };
@@ -8902,7 +8973,7 @@ function contattiDichiaratiNelleFinestre(righe) {
   const presi = [];
   for (const item of Array.isArray(righe) ? righe : [])
     for (const entity of [contactEntity(item), inferriataEntity(item)]) {
-      const id = clean12(entity);
+      const id = clean13(entity);
       if (id.includes(".")) presi.push(id);
     }
   return [...new Set(presi)];
@@ -8925,14 +8996,14 @@ function varchiDaImportare(states = {}, config, nomeDi = (entity) => entity) {
     if (!aggiunto && !eUnVarco(entity, stato)) continue;
     righe.push({
       entity,
-      name: scelte.nomi[entity] || clean12(nomeDi(entity)) || entity,
-      icon: disegnoDelVarco(clean12(stato?.attributes?.device_class) || "door")
+      name: scelte.nomi[entity] || clean13(nomeDi(entity)) || entity,
+      icon: disegnoDelVarco(clean13(stato?.attributes?.device_class) || "door")
     });
   }
   return righe.sort((a, b) => a.name.localeCompare(b.name));
 }
 function eUnVarcoDiCasa(entity, stato, config) {
-  const id = clean12(entity);
+  const id = clean13(entity);
   if (!id) return false;
   const dichiarate = righeDichiarate(config, CAMPI_IN_PIU);
   if (dichiarate) return dichiarate.some((riga2) => riga2.entity === id);
@@ -8949,7 +9020,7 @@ function varchiConfigurati(states = {}, config) {
   );
 }
 function istanteDelCambio(stato) {
-  const quando = Date.parse(clean12(stato?.last_changed) || clean12(stato?.last_updated) || "");
+  const quando = Date.parse(clean13(stato?.last_changed) || clean13(stato?.last_updated) || "");
   return Number.isFinite(quando) ? quando : null;
 }
 function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entity, finestre = null, dispositivi = null) {
@@ -8957,7 +9028,7 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
   const scelte = normalizzaVarchi(config);
   const letta = (entity, nome, icona, esclusione, tipoScritto = "") => {
     const stato = states?.[entity];
-    const classe2 = clean12(stato?.attributes?.device_class) || "door";
+    const classe2 = clean13(stato?.attributes?.device_class) || "door";
     const { interruttore, trovato } = lInterruttoreDelVarco(
       entity,
       esclusione,
@@ -8966,13 +9037,13 @@ function varchiDiCasa(states = {}, config, invertiti, nomeDi = (entity) => entit
     );
     return {
       entity,
-      name: clean12(nome) || clean12(nomeDi(entity)) || entity,
+      name: clean13(nome) || clean13(nomeDi(entity)) || entity,
       classe: classe2,
-      glifo: clean12(icona) || disegnoDelVarco(classe2),
+      glifo: clean13(icona) || disegnoDelVarco(classe2),
       /* Porta o finestra (#162), e se lo ha detto qualcuno o lo si e' dedotto:
        * la scheda mostra la differenza, la fascia sotto il meteo usa il primo. */
       tipo: tipoDelVarco({ entity, classe: classe2, tipo: tipoScritto }, finestre),
-      tipoScritto: TIPI_DEL_VARCO.includes(clean12(tipoScritto)) ? clean12(tipoScritto) : "",
+      tipoScritto: TIPI_DEL_VARCO.includes(clean13(tipoScritto)) ? clean13(tipoScritto) : "",
       stato: comeStaIlVarco(entity, stato, invertiti),
       /* Escluso dall'antifurto, o no (#136). Sono due campi e non uno perche'
        * sono due domande diverse: `esclusione` dice se questo varco si PUO'
@@ -9008,16 +9079,16 @@ function nomiETipiDeiVarchi(config) {
   const tipi = {};
   for (const riga2 of righeDichiarate(config, CAMPI_IN_PIU) || []) {
     if (!riga2.entity) continue;
-    if (clean12(riga2.name)) nomi[riga2.entity] = clean12(riga2.name);
-    if (TIPI_DEL_VARCO.includes(clean12(riga2[CAMPO_TIPO])))
-      tipi[riga2.entity] = clean12(riga2[CAMPO_TIPO]);
+    if (clean13(riga2.name)) nomi[riga2.entity] = clean13(riga2.name);
+    if (TIPI_DEL_VARCO.includes(clean13(riga2[CAMPO_TIPO])))
+      tipi[riga2.entity] = clean13(riga2[CAMPO_TIPO]);
   }
   return { nomi, tipi };
 }
 function contoDeiVarchi(righe = []) {
   const tutte = Array.isArray(righe) ? righe : [];
   const aperti = tutte.filter((riga2) => riga2?.stato === "aperto");
-  const muti = tutte.filter((riga2) => !clean12(riga2?.stato));
+  const muti = tutte.filter((riga2) => !clean13(riga2?.stato));
   const aperteDiTipo = (quale) => aperti.filter(
     (riga2) => eUnContatto(riga2.entity) && (riga2.tipo || tipoDelVarco(riga2)) === quale
   );
@@ -9028,7 +9099,7 @@ function contoDeiVarchi(righe = []) {
     chiusi: tutte.length - aperti.length - muti.length,
     muti: muti.length,
     totale: tutte.length,
-    nomi: aperti.map((riga2) => clean12(riga2.name)).filter(Boolean),
+    nomi: aperti.map((riga2) => clean13(riga2.name)).filter(Boolean),
     /* Le righe aperte, non solo quante sono (#482).
      *
      * La fascia sotto il meteo dice «3 varchi aperti» e mette i nomi nel
@@ -9074,6 +9145,10 @@ export {
   iconGlyph,
   iconGlyphMarkup,
   openIconPicker,
+  CHIAVE_ACCANTO,
+  accantoDi,
+  vistaAccanto,
+  comandoAccanto,
   configuredLightGroups,
   installLightsAlertsSection,
   immagineAccesa,

@@ -9094,4 +9094,7 @@ export default Object.freeze({
   "This device has no microphone available.": "このデバイスには使えるマイクがありません。",
   "Two-way audio (you can talk)": "双方向音声(話せます)",
   "Talk": "話す",
+  "Entity beside (optional)": "並べるエンティティ（任意）",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "たとえば、この照明を自動で点けるオートメーション。カードに表示され、そこから一時停止や再開ができます。",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "並べるエンティティが無効です。オートメーション、スイッチ、スクリプト、シーン、ボタンのいずれかを選んでください。",
 });

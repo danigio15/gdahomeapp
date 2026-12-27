@@ -9131,4 +9131,7 @@ export default Object.freeze({
   "This device has no microphone available.": "Dit apparaat heeft geen vrije microfoon.",
   "Two-way audio (you can talk)": "Tweewegaudio (je kunt praten)",
   "Talk": "Praten",
+  "Entity beside (optional)": "Entiteit ernaast (optioneel)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Bijvoorbeeld de automatisering die dit licht vanzelf aanzet: ze verschijnt op de kaart, en van daaruit pauzeer of hervat je ze.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "De entiteit ernaast is niet geldig: kies een automatisering, een schakelaar, een script, een scène of een knop.",
 });

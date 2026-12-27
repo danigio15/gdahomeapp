@@ -1822,8 +1822,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 623 con `core/telecamera-parla.js` e `sections/telecamera-parla-section.js`:
   // «Si può parlare» nella scheda di una telecamera, spento di serie, e il
   // tasto «Parla» nel popup.
+  // 624 con `core/luce-accanto.js` (#664): l'entita' accanto a una luce —
+  // l'automazione che la accende da sola — scelta nella scheda della luce e
+  // messa sulla sua tessera.
   assert.ok(
-    relative.length <= 623,
+    relative.length <= 624,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

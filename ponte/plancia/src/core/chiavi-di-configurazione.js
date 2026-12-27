@@ -399,7 +399,12 @@
  * nome che la casa ha dato a ogni zona e ingresso della centrale, scritto nel
  * Config sotto le zone. Si legge nella pagina Sicurezza di ogni dispositivo:
  * scritto dal computer, il tablet a muro deve dire lo stesso nome. */
-export const CONFIG_KEYS_REVISION = 84;
+/* La revisione 85 aggiunge l'entita' accanto a ogni luce (`cd_luci_accanto`,
+ * #664): l'automazione che accende quella luce da sola, messa sulla sua
+ * tessera per fermarla e riattivarla da li'. La si sceglie nella scheda della
+ * luce, ed e' della casa: scelta dal computer, deve comparire anche sul
+ * telefono e sul pannello a muro. */
+export const CONFIG_KEYS_REVISION = 85;
 
 // Complete shared dashboard configuration snapshot. Runtime counters/timers and
 // true per-device preferences (connection credentials, theme/navbar mode) stay
@@ -753,4 +758,7 @@ export const CONFIG_KEYS = Object.freeze([
   /* I nomi dei rivelatori: la ragione per cui stanno qui e' scritta accanto
    * alla revisione 84. */
   "cd_nomi_rivelatori",
+  /* L'entita' accanto a ogni luce: la ragione per cui sta qui e' scritta
+   * accanto alla revisione 85. */
+  "cd_luci_accanto",
 ]);
