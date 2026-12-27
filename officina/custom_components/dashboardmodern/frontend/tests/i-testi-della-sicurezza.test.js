@@ -19,6 +19,7 @@ import {
   FRASI_NEUTRE,
   QUANTI_TESTI,
   TIPI_DI_TESTO,
+  anomaliaInHome,
   ceQualcheTesto,
   didascaliaDeiTesti,
   eNeutro,
@@ -263,13 +264,42 @@ test("lo stato va nella tessera, e sotto il meteo solo se la tessera non c'e'", 
   assert.equal(didascaliaDeiTesti({ ...config, home: false }, states), "");
 });
 
+test("un'anomalia che la Home dice colora la tessera; lo stato, un «OK» e un muto no", () => {
+  const config = normalizzaTestiDellaSicurezza({
+    righe: [
+      { entity: "sensor.stato_allarme", tipo: "stato" },
+      { entity: "sensor.anomalie", etichetta: "Anomalie" },
+    ],
+  });
+  const con = (anomalie) => ({
+    "sensor.stato_allarme": stato("Inserito parziale"),
+    "sensor.anomalie": stato(anomalie),
+  });
+  assert.equal(anomaliaInHome(config, con("Batteria scarica sirena esterna")), true);
+  assert.equal(anomaliaInHome(config, con("Nessuna anomalia")), false);
+  assert.equal(anomaliaInHome(config, con("OK")), false);
+  assert.equal(anomaliaInHome(config, con("unavailable")), false);
+  assert.equal(anomaliaInHome(config, {}), false);
+  /* «Mostra in Home» spento: in Home non si dice, e allora non si colora. */
+  assert.equal(
+    anomaliaInHome({ ...config, home: false }, con("Batteria scarica sirena esterna")),
+    false,
+  );
+  /* La tessera: ambra con l'anomalia, rossa solo con l'allarme. */
+  const home = leggi("../src/sections/home-widgets-section.js");
+  assert.match(home, /accent: triggered \? "#e11d48" : anomalia \? "#f59e0b" : "#10b981",/);
+  assert.match(home, /alert: triggered \|\| anomalia,/);
+});
+
 test("la tessera Sicurezza dice i testi nella didascalia, e lo scattato li scavalca", () => {
   const home = leggi("../src/sections/home-widgets-section.js");
   assert.match(home, /caption: suona \? didascaliaDelloScattato\(scattato, states\) : testi,/);
+  /* Letti una volta sola, per la didascalia e per il colore (#665). */
   assert.match(
     home,
-    /didascaliaDeiTesti\(\s*normalizzaTestiDellaSicurezza\(readJson\(CHIAVE_TESTI_SICUREZZA/,
+    /const scritti = normalizzaTestiDellaSicurezza\(readJson\(CHIAVE_TESTI_SICUREZZA, \{\}\)\);/,
   );
+  assert.match(home, /testi = didascaliaDeiTesti\(scritti, states\);/);
 });
 
 test("la scelta viaggia con la configurazione", () => {

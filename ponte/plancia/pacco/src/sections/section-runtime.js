@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-A7KBA6BF.js";
+} from "../../chunk-WS22RP2A.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-6B2SNPHG.js";
+} from "../../chunk-J7GTX5KC.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -585,7 +585,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-KSLOPLQX.js";
+} from "../../chunk-RH5AH5IQ.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -745,7 +745,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-36NJ6IVR.js";
+} from "../../chunk-7425O3D6.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -837,7 +837,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-EQH26BZ3.js";
+} from "../../chunk-Q7FU337T.js";
 import {
   pivotKey
 } from "../../chunk-NNYRVTDL.js";
@@ -5167,6 +5167,10 @@ function didascaliaDeiTesti(config, states = {}) {
   return letturaDeiTesti(config, states).filter((lettura4) => lettura4.stato === "info" || lettura4.stato === "avviso").map(
     (lettura4) => lettura4.stato === "avviso" ? `${lettura4.etichetta}: ${lettura4.testo}` : lettura4.testo
   ).join(" · ");
+}
+function anomaliaInHome(config, states = {}) {
+  if (!config?.home) return false;
+  return letturaDeiTesti(config, states).some((lettura4) => lettura4.stato === "avviso");
 }
 function entitaDeiTesti(config) {
   return (config?.righe || []).map((riga3) => riga3.entity);
@@ -46650,18 +46654,18 @@ function securityModel(states) {
   const armed = raw.startsWith("armed") || Boolean(mioAcceso);
   const value = triggered ? t("Allarme!", "Alarm!") : armed ? t("Inserito", "Armed") : t("Disinserito", "Disarmed");
   let testi = "";
+  let anomalia = false;
   try {
-    testi = didascaliaDeiTesti(
-      normalizzaTestiDellaSicurezza(readJson(CHIAVE_TESTI_SICUREZZA, {})),
-      states
-    );
+    const scritti = normalizzaTestiDellaSicurezza(readJson(CHIAVE_TESTI_SICUREZZA, {}));
+    testi = didascaliaDeiTesti(scritti, states);
+    anomalia = anomaliaInHome(scritti, states);
   } catch (_errore) {
   }
   return {
     key: "sicurezza",
-    accent: triggered ? "#e11d48" : "#10b981",
+    accent: triggered ? "#e11d48" : anomalia ? "#f59e0b" : "#10b981",
     icon: "🛡️",
-    alert: triggered,
+    alert: triggered || anomalia,
     label: t("Sicurezza", "Security"),
     value,
     caption: suona ? didascaliaDelloScattato(scattato, states) : testi,
