@@ -4003,6 +4003,7 @@ export default Object.freeze({
   "Tree (optional)": "Drzewa (opcjonalnie)",
   Trend: "Przebieg",
   "Try asking": "Zapytaj na przykład",
+  "Quick commands": "Szybkie polecenia",
   "Try again from «Mine».": "Spróbuj ponownie z «Moje».",
   "Try the controls": "Wypróbuj sterowanie",
   "Tumble dryer": "Suszarka do prania",

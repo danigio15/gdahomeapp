@@ -4010,6 +4010,7 @@ export default Object.freeze({
   "Tree (optional)": "Bomen (optioneel)",
   Trend: "Verloop",
   "Try asking": "Vraag bijvoorbeeld",
+  "Quick commands": "Snelle opdrachten",
   "Try again from «Mine».": "Probeer het opnieuw via «Mijne».",
   "Try the controls": "Probeer de bediening",
   "Tumble dryer": "Wasdroger",

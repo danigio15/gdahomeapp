@@ -3997,6 +3997,7 @@ export default Object.freeze({
   "Tree (optional)": "樹木（任意）",
   Trend: "推移",
   "Try asking": "たとえばこう聞いてみて",
+  "Quick commands": "クイックコマンド",
   "Try again from «Mine».": "「自分の」からやり直してください。",
   "Try the controls": "操作を試す",
   "Tumble dryer": "衣類乾燥機",

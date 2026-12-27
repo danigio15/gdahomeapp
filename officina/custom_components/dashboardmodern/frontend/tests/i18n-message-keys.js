@@ -5343,6 +5343,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Quick actions: buttons that do several things at once.",
   "Quick climate button",
   "Quick command",
+  "Quick commands",
   "Quick programs",
   "Quick programs of the popup",
   "Quick wash",

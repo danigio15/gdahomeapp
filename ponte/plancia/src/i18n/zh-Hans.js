@@ -3924,6 +3924,7 @@ export default Object.freeze({
   "Tree (optional)": "树木（可选）",
   Trend: "趋势",
   "Try asking": "试着这样问",
+  "Quick commands": "快捷指令",
   "Try again from «Mine».": "从「我的」再试一次。",
   "Try the controls": "试试这些控件",
   "Tumble dryer": "干衣机",

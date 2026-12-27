@@ -4014,6 +4014,7 @@ export default Object.freeze({
   "Tree (optional)": "Árboles (opcional)",
   Trend: "Evolución",
   "Try asking": "Prueba a preguntar",
+  "Quick commands": "Comandos rápidos",
   "Try again from «Mine».": "Vuelve a intentarlo desde «Las mías».",
   "Try the controls": "Prueba los mandos",
   "Tumble dryer": "Secadora",

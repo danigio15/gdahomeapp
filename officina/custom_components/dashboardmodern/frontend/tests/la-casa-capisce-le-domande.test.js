@@ -554,6 +554,22 @@ const FRASI = [
   ["chi ha vinto la partita ieri", null],
   ["qual è la capitale della Francia", null],
   ["che ore sono", null],
+  /* I comandi di tutti i giorni, sulla casa di sempre (le frasi e i tasti
+   * stanno in `la-casa-fa-le-cose-di-tutti-i-giorni.test.js`). */
+  ["com'è la casa?", "riepilogo", "3 luci accese"],
+  ["riepilogo della casa", "riepilogo", "Antifurto disinserito."],
+  ["cosa c'è acceso?", "cosa_acceso", "Adesso è acceso: 3 luci"],
+  ["buonanotte", "routine", "Buonanotte!"],
+  ["vado a dormire", "routine", "Buonanotte!"],
+  ["sto uscendo", "routine", "Buona uscita!"],
+  ["luci al 50% in soggiorno", "luce_regola", "2 luci in Soggiorno al 50%?"],
+  ["abbassa le luci", "luce_regola", "Abbasso 3 luci di un po'?"],
+  ["alza il volume", "media", "Alzo il volume di TV Sala?"],
+  ["metti in pausa la tv", "media", "Metto in pausa TV Sala?"],
+  ["attiva la scena cena", "scena", "Non conosco nessuna scena"],
+  ["avvia lo script buonanotte", "script", "Non conosco nessuno script"],
+  ["automazioni", "automazione", "Non conosco nessuna automazione."],
+  ["avvia il robot", "robot", "Non conosco nessun robot aspirapolvere."],
 ];
 
 test(`la tabella: ${FRASI.length} frasi, capite e risposte`, () => {

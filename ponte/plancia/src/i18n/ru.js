@@ -4009,6 +4009,7 @@ export default Object.freeze({
   "Tree (optional)": "Деревья (необязательно)",
   Trend: "Динамика",
   "Try asking": "Попробуйте спросить",
+  "Quick commands": "Быстрые команды",
   "Try again from «Mine».": "Попробуй снова из «Мои».",
   "Try the controls": "Попробуйте управление",
   "Tumble dryer": "Сушильная машина",

@@ -3982,6 +3982,7 @@ export default Object.freeze({
   "Tree (optional)": "वृक्ष (वैकल्पिक)",
   Trend: "रुझान",
   "Try asking": "पूछकर देखें",
+  "Quick commands": "त्वरित आदेश",
   "Try again from «Mine».": "«मेरी» से दोबारा कोशिश करें।",
   "Try the controls": "नियंत्रण आज़माएँ",
   "Tumble dryer": "कपड़े सुखाने की मशीन",

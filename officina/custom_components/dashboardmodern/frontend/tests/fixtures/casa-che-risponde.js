@@ -332,3 +332,47 @@ export function fontiDiProva(cambia = {}) {
     ...cambia,
   };
 }
+
+/**
+ * La stessa casa, con le cose di tutti i giorni: luci che si regolano (una
+ * anche a colori), una tv che suona e una cassa in pausa, due scene, due
+ * script, due automazioni, il robot. Sta a parte perche' la tabella grande
+ * conta le cose della casa di sempre.
+ */
+export function fontiDiTuttiIGiorni(cambia = {}) {
+  const fonti = fontiDiProva(cambia);
+  const s = fonti.states;
+  const metti = (...voci) => {
+    for (const v of voci) s[v.entity_id] = v;
+  };
+  metti(
+    stato("light.soggiorno", "on", {
+      friendly_name: "Soggiorno",
+      brightness: 128,
+      supported_color_modes: ["brightness"],
+    }),
+    stato("light.lampada_divano", "on", {
+      friendly_name: "Lampada divano",
+      brightness: 255,
+      supported_color_modes: ["hs", "color_temp"],
+    }),
+    stato("light.pensile", "off", { friendly_name: "Pensile", supported_color_modes: ["onoff"] }),
+    stato("media_player.tv_sala", "playing", { friendly_name: "TV Sala", volume_level: 0.3 }),
+    stato("media_player.cassa_cucina", "paused", {
+      friendly_name: "Cassa cucina",
+      volume_level: 0.5,
+    }),
+    stato("scene.cena", "unknown", { friendly_name: "Cena" }),
+    stato("scene.film", "unknown", { friendly_name: "Serata film" }),
+    stato("script.buonanotte", "off", { friendly_name: "Buonanotte" }),
+    stato("script.luce_di_cortesia", "off", { friendly_name: "Luce di cortesia" }),
+    stato("automation.sala_al_tramonto", "on", {
+      friendly_name: "Sala al tramonto",
+      last_triggered: new Date(alle(-1, 18, 2)).toISOString(),
+    }),
+    stato("automation.cucina_con_presenza", "off", { friendly_name: "Cucina con presenza" }),
+    stato("vacuum.robot", "docked", { friendly_name: "Robot", battery_level: 100 }),
+  );
+  fonti.areaDi = { ...fonti.areaDi, "media_player.cassa_cucina": "Cucina" };
+  return fonti;
+}

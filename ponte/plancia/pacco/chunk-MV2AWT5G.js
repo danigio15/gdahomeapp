@@ -2012,6 +2012,7 @@ var SOURCE_INDEX = Object.freeze({
   "Comandi della stufa": "Stove controls",
   "Comandi di regia": "Control buttons",
   "Comandi e categorie": "Commands and categories",
+  "Comandi rapidi": "Quick commands",
   "comando": "control",
   "Comando": "Command",
   "Comando ▲": "▲ command",

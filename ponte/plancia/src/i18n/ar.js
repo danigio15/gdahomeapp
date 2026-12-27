@@ -3964,6 +3964,7 @@ export default Object.freeze({
   "Tree (optional)": "الأشجار (اختياري)",
   Trend: "المنحنى",
   "Try asking": "جرّب أن تسأل",
+  "Quick commands": "أوامر سريعة",
   "Try again from «Mine».": "أعد المحاولة من «بلاغاتي».",
   "Try the controls": "جرّب عناصر التحكم",
   "Tumble dryer": "مجفف الملابس",

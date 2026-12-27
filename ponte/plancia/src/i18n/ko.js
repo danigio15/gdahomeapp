@@ -3987,6 +3987,7 @@ export default Object.freeze({
   "Tree (optional)": "수목(선택)",
   Trend: "추이",
   "Try asking": "이렇게 물어보세요",
+  "Quick commands": "빠른 명령",
   "Try again from «Mine».": "「내 것」에서 다시 시도하세요.",
   "Try the controls": "조작해 보세요",
   "Tumble dryer": "의류 건조기",

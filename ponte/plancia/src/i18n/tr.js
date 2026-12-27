@@ -3995,6 +3995,7 @@ export default Object.freeze({
   "Tree (optional)": "Ağaç (isteğe bağlı)",
   Trend: "Seyir",
   "Try asking": "Şöyle sorabilirsin",
+  "Quick commands": "Hızlı komutlar",
   "Try again from «Mine».": "«Benimkiler»den yeniden dene.",
   "Try the controls": "Kumandaları dene",
   "Tumble dryer": "Kurutma makinesi",
