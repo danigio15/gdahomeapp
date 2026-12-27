@@ -8654,6 +8654,7 @@ export default Object.freeze({
   "This panel is in": "Dit paneel staat in",
   "Tiles of": "Tegels van",
   "Countdown right away": "Aftellen meteen",
+  "Countdown to": "Aftellen naar",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "Het aftellen naar Nieuwjaar in de kopregel vanaf 8 december, in plaats van vanaf de 26e.",
   "Only while there is an alert": "Alleen bij een waarschuwing",
   "Heating": "Verwarmen",

@@ -129,7 +129,13 @@ test("da telefono la fascia in alto non sfilaccia, e la connessione e' un puntin
   await avvia(page, testInfo);
   const fascia = await page.evaluate(() => {
     const testata = document.querySelector("header:not(.dm-page-mast)");
-    const figli = [...testata.children].filter((n) => n.getBoundingClientRect().width > 0);
+    /* Il conto alla rovescia delle feste non si conta: dal 26 al 31 dicembre
+     * sta in una riga sua in fondo alla testata, e questa prova — che gira con
+     * l'orologio vero — in quei giorni la prendeva per uno sfilacciamento. Che
+     * stia al suo posto lo guarda `il-conto-alla-rovescia-da-subito.spec.js`. */
+    const figli = [...testata.children].filter(
+      (n) => n.id !== "dm-feste-conto" && n.getBoundingClientRect().width > 0,
+    );
     /* Le righe si riconoscono da quando due figli si SOVRAPPONGONO in
      * verticale, non da quando cominciano alla stessa altezza. Il puntino
      * della connessione e' tredici pixel centrati in una riga alta trentaquattro:

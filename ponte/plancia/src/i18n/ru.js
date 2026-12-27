@@ -8640,6 +8640,7 @@ export default Object.freeze({
   "This panel is in": "Эта панель находится в",
   "Tiles of": "Плитки для",
   "Countdown right away": "Обратный отсчёт сразу",
+  "Countdown to": "Обратный отсчёт до",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "Отсчёт до Нового года в заголовке с 8 декабря, а не с 26-го.",
   "Only while there is an alert": "Только при предупреждении",
   "Heating": "Обогрев",

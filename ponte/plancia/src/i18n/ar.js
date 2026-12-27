@@ -8568,6 +8568,7 @@ export default Object.freeze({
   "This panel is in": "هذه اللوحة في",
   "Tiles of": "بلاطات",
   "Countdown right away": "العد التنازلي من الآن",
+  "Countdown to": "العدّ التنازلي إلى",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "العد التنازلي لرأس السنة في الترويسة من 8 ديسمبر بدلاً من يوم 26.",
   "Only while there is an alert": "فقط عند وجود تنبيه",
   "Heating": "تدفئة",

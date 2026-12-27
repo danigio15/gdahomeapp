@@ -444,7 +444,31 @@ function disegnaLaGhirlandaInTestata() {
  * accanto al pallino della connessione. Non entra nella fila della testata —
  * li' spingerebbe il titolo fuori dal centro — ma le si appoggia sopra, alla
  * sinistra del pallino: dove sia il pallino lo si misura, perche' la testata
- * cambia forma dal telefono al computer. */
+ * cambia forma dal telefono al computer.
+ *
+ * Sul telefono quel posto non c'e': la prima riga e' piena. La pillola stava
+ * appesa al bordo basso della testata, meta' dentro e meta' fuori, sopra il
+ * riquadro che segue. Li' il conto e' un TABELLONE: una riga sua in fondo
+ * alla testata, tutta dentro, con l'anno a sinistra e una casella per i
+ * giorni, una per le ore e una per i minuti. Le due forme stanno nello stesso
+ * elemento e il foglio ne mostra una: cosi' chi gira il telefono o allarga la
+ * finestra non aspetta il minuto dopo. */
+function caselleDelConto(conto) {
+  const una = (numero, parola) =>
+    `<span class="dm-feste-conto-c"><b>${esc(numero)}</b><i>${esc(parola)}</i></span>`;
+  const caselle = [];
+  if (conto.giorni)
+    caselle.push(
+      una(
+        String(conto.giorni),
+        conto.giorni === 1 ? t("giorno", "day") : t("giorni", "days"),
+      ),
+    );
+  caselle.push(una(due(conto.ore), conto.ore === 1 ? t("ora", "hour") : t("ore", "hours")));
+  caselle.push(una(due(conto.minuti), t("min", "min")));
+  return caselle.join("");
+}
+
 function disegnaIlConto(adesso, config) {
   const header = testata();
   let pillola = doc.getElementById(ID_CONTO);
@@ -463,15 +487,19 @@ function disegnaIlConto(adesso, config) {
   const anno = conto.anno;
   const markup = `<span class="dm-feste-conto-ic" aria-hidden="true">✨</span><span class="dm-feste-conto-al">${esc(
     t(`Al ${anno}`, `To ${anno}`),
-  )}</span><b class="dm-feste-conto-n">${esc(contoInParole(conto))}</b>`;
+  )}</span><b class="dm-feste-conto-n">${esc(contoInParole(conto))}</b><span class="dm-feste-conto-t"><span class="dm-feste-conto-chi"><small>${esc(
+    t("Manca al", "Countdown to"),
+  )}</small><b>${esc(anno)}</b></span><span class="dm-feste-conto-caselle">${caselleDelConto(
+    conto,
+  )}</span></span>`;
   if (pillola.dataset.scritto !== markup) {
     pillola.dataset.scritto = markup;
     pillola.innerHTML = markup;
   }
   const pallino = header.querySelector(":scope > .status-pill");
   const box = header.getBoundingClientRect();
-  /* Sul telefono la testata e' una riga sola e piena: la pillola scende e
-   * si appende al bordo basso della testata, al centro (lo dice il foglio). */
+  /* Sul telefono il conto e' il tabellone, in una riga sua della testata:
+   * il posto glielo da' il foglio, e le misure prese per la pillola si tolgono. */
   if ((root.innerWidth || 0) <= 700) {
     pillola.style.removeProperty("right");
     pillola.style.removeProperty("top");
@@ -742,10 +770,48 @@ function css() {
       background:linear-gradient(180deg,#fff7d6 0%,#f5d27a 45%,#c9952e 100%);
       -webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
     html[data-theme="dark"] .dm-feste-conto{box-shadow:0 0 0 1px rgba(255,214,140,.22),0 6px 18px rgba(0,0,0,.4)}
+    .dm-feste-conto-t{display:none}
+    /* Sul telefono, il tabellone: una riga sua in fondo alla testata. Il blu
+       della notte con un chiarore d'oro nell'angolo, l'anno a sinistra, e le
+       caselle tagliate a meta' come quelle di un tabellone delle partenze. */
     @media (max-width:700px){
-      .dm-feste-conto{left:50%;bottom:-15px;transform:translateX(-50%);height:30px;font-size:11.5px}
-      .dm-feste-conto-ic{width:20px;height:20px}
-      .dm-feste-conto-n{font-size:14px}}
+      .dm-feste-conto{position:relative;order:99;flex:0 0 100%;box-sizing:border-box;display:block;
+        height:auto;margin-top:2px;padding:10px 12px 9px 14px;border-radius:18px;overflow:hidden;
+        white-space:normal;
+        background:
+          radial-gradient(120% 150% at 0% 0%,rgba(255,214,140,.2) 0%,rgba(255,214,140,0) 52%),
+          radial-gradient(90% 120% at 100% 100%,rgba(140,120,255,.18) 0%,rgba(140,120,255,0) 60%),
+          linear-gradient(135deg,#0f0c29 0%,#1b1840 55%,#2a2052 100%);
+        box-shadow:inset 0 0 0 1px rgba(255,214,140,.3),inset 0 1px 0 rgba(255,255,255,.08),
+          0 8px 20px rgba(15,12,41,.28)}
+      html[data-theme="dark"] .dm-feste-conto{
+        box-shadow:inset 0 0 0 1px rgba(255,214,140,.3),inset 0 1px 0 rgba(255,255,255,.08),
+          0 8px 20px rgba(0,0,0,.35)}
+      .dm-feste-conto>.dm-feste-conto-ic,.dm-feste-conto>.dm-feste-conto-al,
+      .dm-feste-conto>.dm-feste-conto-n{display:none}
+      .dm-feste-conto-t{display:flex;align-items:center;justify-content:space-between;gap:10px}
+      .dm-feste-conto-chi{display:flex;flex-direction:column;min-width:0;line-height:1.05}
+      .dm-feste-conto-chi small{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+        color:rgba(255,236,196,.72)}
+      .dm-feste-conto-chi small::before{content:"✨";margin-right:5px;letter-spacing:0}
+      .dm-feste-conto-chi b{margin-top:3px;font-family:Oswald,Inter,sans-serif;font-weight:800;font-size:30px;
+        letter-spacing:.5px;font-variant-numeric:tabular-nums;
+        background:linear-gradient(180deg,#fff7d6 0%,#f5d27a 45%,#c9952e 100%);
+        -webkit-background-clip:text;background-clip:text;color:transparent;
+        filter:drop-shadow(0 2px 6px rgba(245,190,90,.28))}
+      .dm-feste-conto-caselle{display:flex;gap:7px;flex:0 0 auto}
+      .dm-feste-conto-c{display:flex;flex-direction:column;align-items:center;gap:4px}
+      .dm-feste-conto-c b{position:relative;display:grid;place-items:center;min-width:46px;height:42px;
+        padding:0 4px;box-sizing:border-box;border-radius:11px;
+        font-family:Oswald,Inter,sans-serif;font-weight:800;font-size:24px;line-height:1;
+        font-variant-numeric:tabular-nums;color:#f8dc93;text-shadow:0 1px 0 rgba(0,0,0,.45);
+        background:linear-gradient(180deg,#36306b 0%,#2a2558 49%,#1a1740 51%,#231f4d 100%);
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14),
+          0 3px 8px rgba(0,0,0,.35)}
+      .dm-feste-conto-c b::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;
+        background:rgba(10,8,30,.34);box-shadow:0 1px 0 rgba(255,255,255,.05)}
+      .dm-feste-conto-c i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.14em;
+        text-transform:uppercase;color:rgba(255,255,255,.62)}}
 
     /* Gli auguri: dal verde del bosco al bordeaux, l'oro nel titolo, le
        lucine sul bordo alto. */

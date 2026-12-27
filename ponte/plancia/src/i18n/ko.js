@@ -8590,6 +8590,7 @@ export default Object.freeze({
   "This panel is in": "이 패널의 위치",
   "Tiles of": "타일 대상",
   "Countdown right away": "카운트다운 바로 시작",
+  "Countdown to": "카운트다운",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "헤더의 새해 카운트다운을 26일이 아니라 12월 8일부터 표시합니다.",
   "Only while there is an alert": "경보가 있을 때만",
   "Heating": "난방",
