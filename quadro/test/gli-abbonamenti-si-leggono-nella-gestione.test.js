@@ -751,9 +751,11 @@ test("importo previsto e importo reale, stato per stato, senza inventare prezzi"
   coiSoldi();
   const html = PAGINA.gliAbbonamenti();
   assert.match(html, /<span class="lic-c-previsto futuro"><b>4,99 €\/mese<\/b>/);
+  /* La prova finisce fra cinque giorni: negli ultimi di dicembre cade
+   * nell'anno dopo, e allora la pagina scrive anche l'anno («dall'1 gen 2027»). */
   assert.match(
     soloTesto(html),
-    /previsto 4,99 €\/mese dal(?: |l')\d+ \S+ · reale — /,
+    /previsto 4,99 €\/mese dal(?: |l')\d+ \S+(?: \d{4})? · reale — /,
     "«previsto 4,99 €/mese · reale —» sulla carta",
   );
 });
