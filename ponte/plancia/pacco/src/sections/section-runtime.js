@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-BORL4KEM.js";
+} from "../../chunk-A7KBA6BF.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-JBVL333L.js";
+} from "../../chunk-6B2SNPHG.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -585,7 +585,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-Y3KH43KL.js";
+} from "../../chunk-KSLOPLQX.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -745,7 +745,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-FWDS2QAR.js";
+} from "../../chunk-36NJ6IVR.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -837,7 +837,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-QEUA7GLJ.js";
+} from "../../chunk-EQH26BZ3.js";
 import {
   pivotKey
 } from "../../chunk-NNYRVTDL.js";
@@ -118430,8 +118430,9 @@ function gruppoHtml({
 }
 var disegni3 = 0;
 var disegno4 = (chiave2) => oggettoWidget(chiave2, "", `dv-${chiave2}-${disegni3++ % 200}`);
+var eAcceso3 = (entity2) => dominio6(entity2) === "climate" ? !climateIsOff(stati2()[entity2]) : clean(stati2()[entity2]?.state) === "on";
 function interruttore5(entity2, nome) {
-  const acceso4 = clean(stati2()[entity2]?.state) === "on";
+  const acceso4 = eAcceso3(entity2);
   return `<button type="button" class="aug-int" role="switch" aria-checked="${acceso4}" data-dv-int="${esc(entity2)}" aria-label="${esc(
     t(`Accendi o spegni ${nome}`, `Turn ${nome} on or off`)
   )}"></button>`;
@@ -118856,7 +118857,8 @@ function foglioDelDispositivo(d) {
     const nome = nomeDellEntita2(e, d);
     const [ch, col] = disegnoDi2(e.id);
     const muto = SPENTI3.has(clean(stati2()[e.id]?.state)) || !stati2()[e.id];
-    const destra = !muto && COMANDABILI4.includes(dominio6(e.id)) ? interruttore5(e.id, nome) : `<span class="dv-val${muto ? " muto" : ""}">${esc(valoreDi5(e.id))}</span>`;
+    const clima = !muto && dominio6(e.id) === "climate";
+    const destra = clima ? `<span class="dv-val">${esc(valoreDi5(e.id))}</span>${interruttore5(e.id, nome)}` : !muto && COMANDABILI4.includes(dominio6(e.id)) ? interruttore5(e.id, nome) : `<span class="dv-val${muto ? " muto" : ""}">${esc(valoreDi5(e.id))}</span>`;
     return `<div class="dv-ent" style="--c:${col}"><span class="aug-orb">${disegno4(ch)}</span><span class="aug-testo"><b class="aug-nome"><span>${esc(nome)}</span></b><small class="aug-fr">${esc(e.id)}</small></span>${destra}</div>`;
   };
   const principali = d.entita.filter((e) => !e.diagnostica);
@@ -119126,11 +119128,19 @@ function onClick48(event) {
     event.stopPropagation();
     const tocco3 = event.target?.closest?.("[data-dv-int]");
     const acceso4 = tocco3?.getAttribute?.("aria-checked") === "true";
-    chiamaServizio({
-      domain: dominio6(d.dvInt),
-      service: acceso4 ? "turn_off" : "turn_on",
-      data: { entity_id: d.dvInt }
-    });
+    if (dominio6(d.dvInt) === "climate") {
+      const come = climatePowerCall(stati2()[d.dvInt], !acceso4);
+      chiamaServizio({
+        domain: "climate",
+        service: come.service,
+        data: { entity_id: d.dvInt, ...come.data }
+      });
+    } else
+      chiamaServizio({
+        domain: dominio6(d.dvInt),
+        service: acceso4 ? "turn_off" : "turn_on",
+        data: { entity_id: d.dvInt }
+      });
     tocco3?.setAttribute?.("aria-checked", String(!acceso4));
     return;
   }
