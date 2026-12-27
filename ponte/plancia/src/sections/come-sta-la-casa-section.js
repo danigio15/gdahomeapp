@@ -37,6 +37,7 @@ import {
   postaRitirata,
 } from "../core/come-sta-la-casa.js";
 import { comandoPerSpegnere, perchéNonSiInstalla } from "../core/come-si-spegne.js";
+import { avvioDiHomeAssistant } from "../core/citofono-e-posta.js";
 import { apriIlMarketplace, installaConChiGuarda } from "../core/installa-con-chi-guarda.js";
 import {
   VELO_DELLA_FASCIA,
@@ -116,7 +117,13 @@ function letturaDellaCassetta(entity, states) {
   );
   if (aperto === null) return null;
   const quando = Date.parse(stato.last_changed || stato.last_updated || "");
-  return { aperto, cambiatoIl: Number.isFinite(quando) ? quando : Date.now() };
+  return {
+    aperto,
+    cambiatoIl: Number.isFinite(quando) ? quando : Date.now(),
+    /* Quando e' ripartito Home Assistant (#705): lo chiede il passo della
+     * cassetta, e solo davanti a un cambio che potrebbe essere una rinascita. */
+    avvio: () => avvioDiHomeAssistant(states),
+  };
 }
 
 /* Le due misure scelte a mano, com'e' adesso ognuna (#461).

@@ -222,6 +222,85 @@ export function entitaDellIngresso(input = {}) {
   return [...viste];
 }
 
+/* ── il riavvio di Home Assistant (#705) ────────────────────────────────────
+ *
+ * Quando e' ripartito Home Assistant, e chi e' soltanto rinato con lui.
+ *
+ * «Con il sensore porta/finestra nella buca delle lettere, ad ogni riavvio del
+ * sistema da' posta in arrivo.»
+ *
+ * Di un'entita' Home Assistant dice `last_changed`: da quando sta cosi'. Ma
+ * quel momento non sopravvive a un riavvio — gli stati si rifanno da capo, e
+ * ognuno rinasce con l'ora della ripartenza. Un contatto chiuso da ieri, dopo
+ * il riavvio, dichiara di essere chiuso «da stanotte alle tre»: letto da solo
+ * e' identico a uno sportello aperto e richiuso alle tre, che e' proprio il
+ * segno con cui la plancia si accorge della posta arrivata mentre nessuno
+ * guardava.
+ *
+ * A distinguerli e' tutto il resto della casa. Al riavvio rinascono tutti
+ * insieme: le entita' che poi non cambiano piu' — e sono tante — restano
+ * ferme su quell'ora, e il momento piu' vecchio che si legge fra gli stati e'
+ * la ripartenza. Un contatto che dichiara un cambio proprio li', quando di lui
+ * ci si ricordava uno stato di prima, non si e' mosso: e' rinato.
+ *
+ * Sta qui perche' e' la cassetta a doverlo sapere, e lo leggono in due: questa
+ * pagina e la pastiglia della Home (`come-sta-la-casa.js`). Legge gli stati
+ * che gli passano e non tocca l'orologio.
+ */
+
+/** Per quanto dopo la ripartenza un'entita' puo' ancora star rinascendo. */
+export const FINESTRA_DEL_RIAVVIO_MS = 10 * 60_000;
+
+/* Le entita' non rinascono nello stesso millisecondo, e la ripartenza la si
+ * stima: un minuto di margine da tutte e due le parti. */
+const MARGINE_MS = 60_000;
+
+/* Con pochi stati non si giudica: il momento piu' vecchio di una manciata di
+ * entita' puo' essere benissimo il cambio di una di loro. */
+const STATI_MINIMI = 20;
+
+/**
+ * Quando e' ripartito Home Assistant, in millisecondi; `null` se non si sa.
+ *
+ * Non si prende il piu' vecchio in assoluto ma quello appena dopo: se una
+ * manciata di entita' si portasse dietro un'ora di prima — un'integrazione che
+ * la conserva — il minimo direbbe una ripartenza mai avvenuta, e due su cento
+ * non spostano niente dove le entita' ferme sulla ripartenza sono decine.
+ */
+export function avvioDiHomeAssistant(states) {
+  const momenti = [];
+  for (const stato of Object.values(states || {})) {
+    const momento = Date.parse(stato?.last_changed || "");
+    if (Number.isFinite(momento)) momenti.push(momento);
+  }
+  if (momenti.length < STATI_MINIMI) return null;
+  momenti.sort((a, b) => a - b);
+  return momenti[Math.floor(momenti.length * 0.02)];
+}
+
+/** Se quel cambio cade nella ripartenza: l'entita' e' rinata, non si e' mossa. */
+export function rinatoColRiavvio(quando, avvio, finestra = FINESTRA_DEL_RIAVVIO_MS) {
+  const momento = Number(quando);
+  const ripartenza = Number(avvio);
+  if (!Number.isFinite(momento) || !Number.isFinite(ripartenza) || ripartenza <= 0) return false;
+  return momento >= ripartenza - MARGINE_MS && momento <= ripartenza + finestra;
+}
+
+/**
+ * Se un cambio dichiarato adesso e' solo la rinascita di uno stato che ci si
+ * ricordava da prima della ripartenza.
+ *
+ * `ricordato` e' il momento che si aveva in memoria: se e' gia' di dopo la
+ * ripartenza l'entita' e' gia' stata riletta una volta, e da li' in poi ogni
+ * cambio e' un cambio vero — anche a un minuto dal riavvio.
+ */
+export function eSoloRinato(ricordato, quando, avvio) {
+  const prima = Number(ricordato);
+  const ripartenza = Number(avvio);
+  if (!Number.isFinite(prima) || prima <= 0 || !Number.isFinite(ripartenza)) return false;
+  return prima < ripartenza - MARGINE_MS && rinatoColRiavvio(quando, ripartenza);
+}
+
 const quando = (stato) => {
   const scritto = stato?.last_changed || stato?.last_updated;
   const istante = scritto ? Date.parse(scritto) : Number.NaN;
@@ -318,6 +397,18 @@ export function letturaDellaCassetta(
    * L'arrivo e' l'APERTURA, e la si vede solo mentre e' aperto. Chiuso, vale
    * quello che ci si era segnati; e se non si e' mai visto aprire non si
    * inventa niente — «non si sa» e' la verita' prima della prima apertura. */
+  /* E il cambio buono «in mancanza d'altro» non e' buono se e' il riavvio
+   * (#705): «ad ogni riavvio del sistema da' posta in arrivo». Chi non ha mai
+   * visto il rilevatore acceso leggeva il momento in cui si era spento, e dopo
+   * un riavvio quel momento e' l'ora in cui l'entita' e' rinata — piu' recente
+   * di ogni «l'ho presa», quindi posta nuova a ogni ripartenza. Un rilevatore
+   * spento che dichiara un cambio proprio nella ripartenza non racconta
+   * niente: resta «non si sa», come prima della prima consegna. */
+  const spentoDa = () => {
+    const momento = quando(posta);
+    if (momento === null) return null;
+    return rinatoColRiavvio(momento, avvioDiHomeAssistant(states)) ? null : momento;
+  };
   const arrivata = soloSportello
     ? aperta === true
       ? quando(ritiro)
@@ -326,7 +417,7 @@ export function letturaDellaCassetta(
       ? null
       : acceso(posta)
         ? quando(posta)
-        : (visto ?? quando(posta));
+        : (visto ?? spentoDa());
   /* Il ritiro puo' dirlo lo sportello o puo' dirlo una persona: e' lo stesso
    * fatto, e conta il piu' recente dei due. Chi ha tutti e due i sensori non
    * si accorge di niente — il momento dichiarato, se non c'e', non esiste.
