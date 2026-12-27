@@ -3924,6 +3924,7 @@ export default Object.freeze({
   "Tree (optional)": "树木（可选）",
   Trend: "趋势",
   "Try asking": "试着这样问",
+  "Quick commands": "快捷指令",
   "Try again from «Mine».": "从「我的」再试一次。",
   "Try the controls": "试试这些控件",
   "Tumble dryer": "干衣机",
@@ -8961,4 +8962,7 @@ export default Object.freeze({
   "This device has no microphone available.": "此设备没有可用的麦克风。",
   "Two-way audio (you can talk)": "双向音频(可以对讲)",
   "Talk": "对讲",
+  "Entity beside (optional)": "旁边的实体（可选）",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "例如自动打开这盏灯的自动化：它会显示在卡片上，你可以在那里暂停或恢复它。",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "旁边的实体无效：请选择自动化、开关、脚本、场景或按钮。",
 });

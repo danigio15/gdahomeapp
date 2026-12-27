@@ -4022,6 +4022,7 @@ export default Object.freeze({
   "Tree (optional)": "Bäume (optional)",
   Trend: "Verlauf",
   "Try asking": "Frag zum Beispiel",
+  "Quick commands": "Schnellbefehle",
   "Try again from «Mine».": "Versuch es noch einmal über «Meine».",
   "Try the controls": "Probiere die Bedienelemente",
   "Tumble dryer": "Wäschetrockner",
@@ -9160,4 +9161,7 @@ export default Object.freeze({
   "This device has no microphone available.": "Dieses Gerät hat kein freies Mikrofon.",
   "Two-way audio (you can talk)": "Gegensprechen (du kannst sprechen)",
   "Talk": "Sprechen",
+  "Entity beside (optional)": "Entität daneben (optional)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Zum Beispiel die Automation, die dieses Licht von selbst einschaltet: Sie erscheint auf der Kachel, und von dort pausierst oder reaktivierst du sie.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "Die Entität daneben ist ungültig: Wähle eine Automation, einen Schalter, ein Skript, eine Szene oder eine Taste.",
 });

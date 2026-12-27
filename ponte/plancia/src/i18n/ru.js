@@ -4009,6 +4009,7 @@ export default Object.freeze({
   "Tree (optional)": "Деревья (необязательно)",
   Trend: "Динамика",
   "Try asking": "Попробуйте спросить",
+  "Quick commands": "Быстрые команды",
   "Try again from «Mine».": "Попробуй снова из «Мои».",
   "Try the controls": "Попробуйте управление",
   "Tumble dryer": "Сушильная машина",
@@ -9117,4 +9118,7 @@ export default Object.freeze({
   "This device has no microphone available.": "На этом устройстве нет свободного микрофона.",
   "Two-way audio (you can talk)": "Двусторонний звук (можно говорить)",
   "Talk": "Говорить",
+  "Entity beside (optional)": "Сущность рядом (необязательно)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Например, автоматизация, которая сама включает этот свет: она появляется на карточке, и оттуда её можно приостановить или возобновить.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "Сущность рядом указана неверно: выберите автоматизацию, выключатель, скрипт, сцену или кнопку.",
 });

@@ -1,4 +1,5 @@
 import { LIGHT_DOMAINS, isLightEntity, lightView } from "../core/light-model.js";
+import { CHIAVE_ACCANTO, DOMINI_ACCANTO, accantoDi, accantoValida } from "../core/luce-accanto.js";
 import { roomOrderRank } from "../core/room-overview.js";
 import {
   allStates,
@@ -232,12 +233,13 @@ function replaceEntity(value, oldId, newId) {
   return value === oldId ? newId : value;
 }
 
-function saveAllLightMaps({ oldId, entity, name, roomId, soloLettura = null }) {
+function saveAllLightMaps({ oldId, entity, name, roomId, soloLettura = null, accanto = null }) {
   const keys = [
     "cd_luci",
     "cd_luci_rooms",
     "cd_luci_order",
     "cd_luci_room_order",
+    CHIAVE_ACCANTO,
     "cd_gruppi_extra",
     "cd_gruppi_removed",
     "cd_avvisi_names_extra",
@@ -265,6 +267,20 @@ function saveAllLightMaps({ oldId, entity, name, roomId, soloLettura = null }) {
   values.cd_luci_rooms = assignments;
   if (values.cd_avvisi_names_extra && typeof values.cd_avvisi_names_extra === "object")
     values.cd_avvisi_names_extra[entity] = name;
+  /* L'entita' accanto (#664) viaggia con la luce: cambiando entita' la voce
+   * l'ha gia' spostata il giro qui sopra; `null` vuol dire «non toccarla»,
+   * vuota vuol dire «toglila». */
+  if (accanto !== null) {
+    const vicine =
+      values[CHIAVE_ACCANTO] &&
+      typeof values[CHIAVE_ACCANTO] === "object" &&
+      !Array.isArray(values[CHIAVE_ACCANTO])
+        ? values[CHIAVE_ACCANTO]
+        : {};
+    if (accanto && accanto !== entity) vicine[entity] = accanto;
+    else delete vicine[entity];
+    values[CHIAVE_ACCANTO] = vicine;
+  }
 
   /* Il blocco viaggia con l'entita': cambiando entita' non lo si lascia
    * addosso a quella vecchia, che non esiste piu' nella plancia. */
@@ -301,6 +317,7 @@ export function openLightEditor(entityId) {
       <label class="ed-slot"><span class="ed-slot-lbl">${t("Entità Home Assistant", "Home Assistant entity")}</span><span class="ed-form-row"><input class="ed-input mono" name="entity" value="${esc(oldId)}" required data-domain="${LIGHT_DOMAINS.join(" ")}"><button type="button" class="dm-entity-picker" data-pick>🔍</button></span></label>
       <div class="ed-slot"><span class="dm-light-caps-lbl">${t("Cosa sa fare", "What it can do")}</span><div class="dm-light-caps"><div class="dm-light-badges" data-capabilities>${meta.badges}</div><button type="button" class="dm-light-caps-try" data-controls>${t("Prova i controlli", "Try the controls")}</button></div><small class="dm-light-caps-note">${t("Letto da Home Assistant. Una luce dietro uno switch accende e spegne soltanto; luminosità e colore compaiono nel popup solo se l'entità li dichiara.", "Read from Home Assistant. A light behind a switch only turns on and off; brightness and colour appear in the popup only when the entity declares them.")}</small></div>
       <label class="ed-slot"><span class="ed-slot-lbl">${t("Stanza", "Room")}</span><select class="ed-input" name="room">${roomOptions(assignments[oldId])}</select></label>
+      <label class="ed-slot"><span class="ed-slot-lbl">${t("Entità accanto (facoltativa)", "Entity beside (optional)")}</span><span class="ed-form-row"><input class="ed-input mono" name="accanto" value="${esc(accantoDi(oldId, readJson(CHIAVE_ACCANTO, {})))}" data-domain="${DOMINI_ACCANTO.join(" ")}" placeholder="automation.…"><button type="button" class="dm-entity-picker" data-pick-accanto>🔍</button></span><small class="dm-light-caps-note">${t("Per esempio l'automazione che accende questa luce da sola: compare sulla tessera, e da lì la fermi o la riattivi.", "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.")}</small></label>
       <label class="ed-slot dm-solo-lettura"><span class="ed-slot-lbl">${t("Si vede ma non si comanda", "Shown but not controllable")}</span><span class="ed-form-row dm-solo-lettura-riga"><input type="checkbox" name="soloLettura" ${siComanda(oldId) ? "" : "checked"}><small>${t("Per le luci che vuoi solo vedere, senza rischiare un tocco: la riga resta dov'è, il tasto smette di rispondere.", "For lights you only want to see, with no accidental taps: the row stays where it is, the button stops responding.")}</small></span></label>
       <output data-error></output>
       <footer><button type="button" class="ed-btn-add" data-cancel>${t("Annulla", "Cancel")}</button><button type="submit" class="ed-save-btn">💾 ${t("Salva modifiche", "Save changes")}</button></footer>
@@ -316,6 +333,9 @@ export function openLightEditor(entityId) {
   modal
     .querySelector("[data-pick]")
     .addEventListener("click", () => root.wzPickEntity?.(entityInput));
+  modal
+    .querySelector("[data-pick-accanto]")
+    .addEventListener("click", () => root.wzPickEntity?.(form.elements.accanto));
   /* The badges describe the entity in the field, not the one the modal opened
    * with: pointing a light at another entity changes what it can do, and the
    * controls the popup will offer change with it. */
@@ -352,12 +372,21 @@ export function openLightEditor(entityId) {
       );
       return;
     }
+    const accanto = clean(form.elements.accanto?.value);
+    if (accanto && (!accantoValida(accanto) || accanto === entity)) {
+      error.textContent = t(
+        "L'entità accanto non è valida: scegli un'automazione, un interruttore, uno script, una scena o un tasto.",
+        "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.",
+      );
+      return;
+    }
     saveAllLightMaps({
       oldId,
       entity,
       name,
       roomId,
       soloLettura: Boolean(form.elements.soloLettura?.checked),
+      accanto,
     });
     close();
     rerenderLights();
@@ -434,17 +463,22 @@ export function mapsWithoutLight(values, id) {
    * comparire fra gli avvisi come se niente fosse. */
   const extras = { ...(values.cd_gruppi_extra || {}) };
   if (Array.isArray(extras.luci)) extras.luci = extras.luci.filter((item) => item !== entity);
+  /* Con la luce se ne va la sua entita' accanto (#664): rimasta li', tornerebbe
+   * sulla tessera il giorno che si rimette la stessa luce. */
+  const vicine = { ...(values[CHIAVE_ACCANTO] || {}) };
+  delete vicine[entity];
   return {
     cd_luci: lights,
     cd_luci_rooms: assignments,
     cd_luci_order: order,
     cd_gruppi_extra: extras,
+    [CHIAVE_ACCANTO]: vicine,
   };
 }
 
 function deleteLight(id) {
   const values = Object.fromEntries(
-    ["cd_luci", "cd_luci_rooms", "cd_luci_order", "cd_gruppi_extra"].map((key) => [
+    ["cd_luci", "cd_luci_rooms", "cd_luci_order", "cd_gruppi_extra", CHIAVE_ACCANTO].map((key) => [
       key,
       readJson(key, {}),
     ]),

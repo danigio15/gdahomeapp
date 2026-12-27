@@ -14,6 +14,27 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.33
+
+- **Assistente di casa: capisce più cose.** Le luci si regolano («luce sala
+  al 30%», «più luce», «metti la lampada rossa», «luce calda»), la musica e
+  la TV pure («alza il volume», «pausa», «prossima canzone»). Si avviano
+  scene e script, si fermano e si riattivano le automazioni, si manda il
+  robot («avvia il robot», «torna alla base»). Senza il nome, l'assistente
+  mostra l'elenco da toccare.
+- **Assistente di casa: com'è la casa, in una frase.** «Com'è la casa?» e
+  «cosa è acceso?» dicono chi c'è, quanti gradi, cosa è acceso o aperto.
+  «Buonanotte» e «sto uscendo» dicono cosa resta acceso e propongono di
+  spegnerlo.
+- **Assistente di casa: più tasti, meno scrivere.** Sopra la casella c'è una
+  fila di comandi rapidi, fatta sulla casa. Sotto «Fatto» restano i tasti
+  che servono dopo: i livelli della luce, il volume, «Riaccendi», «Ferma»
+  per la tapparella. Niente parte senza il «Sì», come prima.
+- **Luci: l'entità accanto a ogni luce.** Nel Config, su una luce, si può
+  scegliere l'automazione (o l'interruttore, lo script, la scena) che la
+  comanda. Sulla tessera della luce compare una pastiglia col suo stato: un
+  tocco la ferma o la riattiva, senza cercarla altrove.
+
 ## 2.0.32
 
 - **Config · Clima: il condizionatore aggiunto resta.** Scelta l'entità e

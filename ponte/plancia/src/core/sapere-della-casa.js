@@ -41,6 +41,12 @@ export const DOMINI_COMANDABILI = Object.freeze([
   "humidifier",
 ]);
 
+/* Quelli che si fanno partire, non accendere e spegnere: una scena, uno
+ * script, un'automazione, il robot che pulisce. L'assistente li conosce per
+ * nome e li avvia (con la conferma), ma non entrano fra le cose che «spegni
+ * tutto» tocca. */
+const DOMINI_AVVIABILI = ["scene", "script", "automation", "vacuum"];
+
 const MUTI = new Set(["unavailable", "unknown"]);
 
 /* Le cose che stanno fuori: un termometro in giardino non e' la temperatura
@@ -323,6 +329,7 @@ export function sapereDellaCasa(fonti = {}) {
         daQuando: daQuando(s, adesso),
         gruppo: Array.isArray(s.attributes?.entity_id) && s.attributes.entity_id.length > 0,
         comandabile: DOMINI_COMANDABILI.includes(dominio) && comandabile(id) !== false,
+        avviabile: DOMINI_AVVIABILI.includes(dominio) && comandabile(id) !== false,
       };
     });
 

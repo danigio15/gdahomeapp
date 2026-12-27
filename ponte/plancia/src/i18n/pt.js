@@ -4012,6 +4012,7 @@ export default Object.freeze({
   "Tree (optional)": "Árvores (opcional)",
   Trend: "Evolução",
   "Try asking": "Experimenta perguntar",
+  "Quick commands": "Comandos rápidos",
   "Try again from «Mine».": "Tenta outra vez a partir de «As minhas».",
   "Try the controls": "Experimenta os comandos",
   "Tumble dryer": "Máquina de secar",
@@ -9130,4 +9131,7 @@ export default Object.freeze({
   "This device has no microphone available.": "Este dispositivo não tem um microfone disponível.",
   "Two-way audio (you can talk)": "Áudio bidirecional (podes falar)",
   "Talk": "Falar",
+  "Entity beside (optional)": "Entidade associada (opcional)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Por exemplo, a automação que acende esta luz sozinha: aparece no cartão, e a partir daí você a pausa ou reativa.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "A entidade associada não é válida: escolha uma automação, um interruptor, um script, uma cena ou um botão.",
 });

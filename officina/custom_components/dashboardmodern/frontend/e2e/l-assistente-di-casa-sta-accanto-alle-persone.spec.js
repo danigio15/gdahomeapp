@@ -427,8 +427,90 @@ test("«spegni la luce della cucina» si propone, e parte solo col «Sì»", asy
   await foglio.locator('[data-ass-tasti] .dm-ass-chip[data-tipo="fai"]').click();
   await expect(ultimaRisposta(foglio)).toHaveText("Fatto: ho spento la luce Cucina.");
   expect(await page.evaluate(() => window.__comandi)).toEqual(["light.turn_off light.cucina"]);
-  /* Il tasto non resta: un «Sì» vecchio non riparte. */
-  await expect(foglio.locator('.dm-ass-chip[data-tipo="fai"]')).toHaveCount(0);
+  /* Il «Sì» non resta: uno vecchio non riparte. Sotto «Fatto» c'è solo
+   * «Riaccendi», per chi ha spento la luce sbagliata. */
+  await expect(foglio.locator('[data-ass-tasti] .dm-ass-chip[data-tipo="fai"]')).toHaveText([
+    "Riaccendi",
+  ]);
+  await foglio.locator("[data-ass-tasti] .dm-ass-chip", { hasText: "Riaccendi" }).click();
+  await expect(ultimaRisposta(foglio)).toHaveText("Fatto: ho riacceso la luce Cucina.");
+  expect(await page.evaluate(() => window.__comandi)).toEqual([
+    "light.turn_off light.cucina",
+    "light.turn_on light.cucina",
+  ]);
+});
+
+/* I comandi di tutti i giorni, sul documento vero: la luce si regola a colpi
+ * di dito (i livelli restano sotto «Fatto», da toccare più volte), il colpo
+ * d'occhio dice com'è la casa, e la fila dei comandi rapidi sta sempre sopra
+ * la casella. Niente parte senza il «Sì». */
+test("la luce si regola a colpi di dito, e i comandi rapidi stanno sopra la casella", async ({
+  page,
+}, testInfo) => {
+  const foglio = await bootConLeStanze(page, testInfo);
+  await page.evaluate(() => {
+    const stati = eval("_RAW_STATES");
+    stati["light.sala"] = {
+      ...stati["light.sala"],
+      attributes: { friendly_name: "Sala", brightness: 255, supported_color_modes: ["brightness"] },
+    };
+    stati["scene.cena"] = {
+      entity_id: "scene.cena",
+      state: "unknown",
+      attributes: { friendly_name: "Cena" },
+      last_changed: new Date().toISOString(),
+    };
+    window.applyStates?.();
+    window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
+  });
+  /* La fila dei comandi rapidi: c'è prima ancora di chiedere. */
+  const rapidi = foglio.locator(".dm-ass-rapidi .dm-ass-chip");
+  await expect(rapidi.first()).toHaveText("Com'è la casa?");
+  await expect(foglio.locator(".dm-ass-rapidi")).toContainText("Spegni le luci");
+  await expect(foglio.locator(".dm-ass-rapidi")).toContainText("Scene");
+
+  await chiedi(foglio, "luce sala al 30%");
+  await expect(ultimaRisposta(foglio)).toHaveText("Metto la luce Sala al 30%?");
+  expect(await page.evaluate(() => window.__comandi)).toEqual([]);
+  await foglio.locator('[data-ass-tasti] .dm-ass-chip[data-tipo="fai"]').click();
+  await expect(ultimaRisposta(foglio)).toHaveText("Fatto: la luce Sala al 30%.");
+  /* Sotto «Fatto» i livelli: si toccano, e restano. */
+  const tasti = foglio.locator("[data-ass-tasti] .dm-ass-chip");
+  await expect(tasti).toHaveText(["20%", "50%", "100%", "Spegni"]);
+  await tasti.filter({ hasText: "50%" }).click();
+  await expect(ultimaRisposta(foglio)).toHaveText("Fatto: la luce Sala al 50%.");
+  await expect(tasti).toHaveText(["20%", "50%", "100%", "Spegni"]);
+  await tasti.filter({ hasText: "Spegni" }).click();
+  await expect(ultimaRisposta(foglio)).toHaveText("Fatto: ho spento la luce Sala.");
+  await expect(tasti).toHaveText(["20%", "50%", "100%", "Spegni"]);
+  expect(await page.evaluate(() => window.__comandi)).toEqual([
+    "light.turn_on light.sala",
+    "light.turn_on light.sala",
+    "light.turn_off light.sala",
+  ]);
+
+  /* Un comando rapido e' una frase: passa dalla stessa strada. */
+  await rapidi.filter({ hasText: "Com'è la casa?" }).click();
+  await expect(ultimaRisposta(foglio)).toContainText("2 luci accese (Sala e Cucina)");
+  await rapidi.filter({ hasText: "Scene" }).click();
+  await expect(ultimaRisposta(foglio)).toHaveText("Quale scena attivo?");
+  await foglio.locator("[data-ass-tasti] .dm-ass-chip", { hasText: "Cena" }).click();
+  await expect(ultimaRisposta(foglio)).toHaveText("Attivo la scena «Cena»?");
+  await foglio.locator('[data-ass-tasti] .dm-ass-chip[data-tipo="fai"]').click();
+  expect((await page.evaluate(() => window.__comandi)).at(-1)).toBe("scene.turn_on scene.cena");
+  /* Niente di tutto questo e' andato ad Assist. */
+  expect(await page.evaluate(() => window.__CHIESTO__.length)).toBe(0);
+
+  /* Sul telefono la fila scorre di lato dentro il foglio: il foglio resta
+   * nello schermo, col tasto «Manda» a portata di dito. */
+  await page.setViewportSize({ width: 390, height: 844 });
+  const riquadro = await foglio.boundingBox();
+  expect(riquadro.x).toBeGreaterThanOrEqual(0);
+  expect(riquadro.x + riquadro.width).toBeLessThanOrEqual(391);
+  const manda = await foglio.locator(".dm-ass-manda").boundingBox();
+  expect(manda.x + manda.width).toBeLessThanOrEqual(391);
+  const fila = foglio.locator(".dm-ass-rapidi");
+  expect(await fila.evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(true);
 });
 
 test("le luci si chiamano come nella plancia, non come i dispositivi", async ({

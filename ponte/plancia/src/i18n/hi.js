@@ -3982,6 +3982,7 @@ export default Object.freeze({
   "Tree (optional)": "वृक्ष (वैकल्पिक)",
   Trend: "रुझान",
   "Try asking": "पूछकर देखें",
+  "Quick commands": "त्वरित आदेश",
   "Try again from «Mine».": "«मेरी» से दोबारा कोशिश करें।",
   "Try the controls": "नियंत्रण आज़माएँ",
   "Tumble dryer": "कपड़े सुखाने की मशीन",
@@ -9080,4 +9081,7 @@ export default Object.freeze({
   "This device has no microphone available.": "इस डिवाइस में कोई खाली माइक्रोफ़ोन नहीं है।",
   "Two-way audio (you can talk)": "दो-तरफ़ा ऑडियो (आप बोल सकते हैं)",
   "Talk": "बोलें",
+  "Entity beside (optional)": "साथ की एंटिटी (वैकल्पिक)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "उदाहरण के लिए वह ऑटोमेशन जो इस लाइट को अपने आप चालू करता है: वह कार्ड पर दिखता है, और वहीं से आप उसे रोकते या फिर से चालू करते हैं।",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "साथ की एंटिटी मान्य नहीं है: कोई ऑटोमेशन, स्विच, स्क्रिप्ट, सीन या बटन चुनें।",
 });

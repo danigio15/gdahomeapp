@@ -3997,6 +3997,7 @@ export default Object.freeze({
   "Tree (optional)": "樹木（任意）",
   Trend: "推移",
   "Try asking": "たとえばこう聞いてみて",
+  "Quick commands": "クイックコマンド",
   "Try again from «Mine».": "「自分の」からやり直してください。",
   "Try the controls": "操作を試す",
   "Tumble dryer": "衣類乾燥機",
@@ -9094,4 +9095,7 @@ export default Object.freeze({
   "This device has no microphone available.": "このデバイスには使えるマイクがありません。",
   "Two-way audio (you can talk)": "双方向音声(話せます)",
   "Talk": "話す",
+  "Entity beside (optional)": "並べるエンティティ（任意）",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "たとえば、この照明を自動で点けるオートメーション。カードに表示され、そこから一時停止や再開ができます。",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "並べるエンティティが無効です。オートメーション、スイッチ、スクリプト、シーン、ボタンのいずれかを選んでください。",
 });

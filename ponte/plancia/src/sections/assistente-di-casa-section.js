@@ -59,6 +59,7 @@ import {
   rispostaDi,
 } from "../core/assist-model.js";
 import {
+  comandiRapidi,
   esempi,
   nonHoCapito,
   rispondiDaCasa,
@@ -229,7 +230,8 @@ function macchineNelTempo(macchine, adesso) {
  * Su quelle l'assistente tace — «l'antifurto è spento» detto di una centrale
  * che non risponde sarebbe un falso allarme al contrario. */
 const MUTA = /^(unavailable|unknown|)$/i;
-const risponde = (states, entity) => Boolean(states?.[entity]) && !MUTA.test(clean(states[entity].state));
+const risponde = (states, entity) =>
+  Boolean(states?.[entity]) && !MUTA.test(clean(states[entity].state));
 
 const coperture = (states, classi) =>
   Object.entries(states || {})
@@ -828,7 +830,7 @@ function rigaMarkup(s) {
 }
 
 function tastoMarkup(tasto, indice) {
-  return `<button type="button" class="dm-ass-chip" data-tipo="${esc(tasto.tipo)}"${tasto.pericolo ? ' data-pericolo="true"' : ""} data-ass-fa="chip" data-ass-chip="${indice}">${esc(tasto.etichetta)}</button>`;
+  return `<button type="button" class="dm-ass-chip" data-tipo="${esc(tasto.tipo)}"${tasto.pericolo ? ' data-pericolo="true"' : ""}${tasto.resta ? ' data-resta="true"' : ""} data-ass-fa="chip" data-ass-chip="${indice}">${esc(tasto.etichetta)}</button>`;
 }
 
 /* Le domande da provare, quando la conversazione e' ancora vuota: chi apre il
@@ -847,6 +849,30 @@ function provaMarkup() {
         `<button type="button" class="dm-ass-chip" data-tipo="chiedi" data-ass-fa="esempio" data-ass-testo-esempio="${esc(d)}">${esc(d)}</button>`,
     )
     .join("")}</div></div>`;
+}
+
+/* I comandi rapidi: una fila sempre sotto il dito, sopra la casella, scelta
+ * guardando la casa adesso (di sera «Buonanotte», con le luci accese «Spegni
+ * le luci», con la musica «Pausa»). Toccarne uno e' come scriverlo: passa
+ * dalla stessa strada, con la stessa conferma. */
+/* La fila scorre di lato e non deve allargare il foglio: nello stile e'
+ * larga zero per chi misura il contenuto, e poi prende tutta la riga. Senza,
+ * sul telefono il foglio usciva dallo schermo, col tasto «Manda» fuori. */
+function rapidiMarkup() {
+  if (state.memoria?.inAttesa?.codice) return "";
+  let comandi = [];
+  try {
+    comandi = comandiRapidi(sapereDiAdesso(), linguaDellaPlancia(), 6);
+  } catch (_errore) {
+    comandi = [];
+  }
+  if (!comandi.length) return "";
+  return `<div class="dm-ass-rapidi" role="group" aria-label="${esc(t("Comandi rapidi", "Quick commands"))}">${comandi
+    .map(
+      (c) =>
+        `<button type="button" class="dm-ass-chip" data-tipo="rapido" data-ass-fa="esempio" data-ass-testo-esempio="${esc(c.testo)}">${esc(c.etichetta)}</button>`,
+    )
+    .join("")}</div>`;
 }
 
 function chatMarkup() {
@@ -883,6 +909,7 @@ function foglioMarkup() {
         : `<p class="dm-ass-vuoto">${esc(t("In casa è tutto in ordine.", "Everything is fine at home."))}</p>`
     }
     ${chatMarkup()}
+    ${rapidiMarkup()}
     <form class="dm-ass-chiedi" data-ass-chiedi>
       ${
         state.memoria?.inAttesa?.codice
@@ -1209,7 +1236,11 @@ function toccaIlTasto(indice) {
   state.memoria = { ...state.memoria, inAttesa: null };
   if (tasto.tipo === "fai") {
     esegui(tasto.servizi);
-    aggiungi({ chi: "casa", testo: tasto.fatto || t("Fatto.", "Done."), chips: [] });
+    /* Dopo il tocco: gli stessi tasti restano (il volume, i livelli di una
+     * luce: si toccano piu' volte di fila), o arrivano quelli del dopo (la
+     * luce appena accesa si regola, quella spenta si riaccende). */
+    const dopo = tasto.resta ? ultima.chips : Array.isArray(tasto.poi) ? tasto.poi : [];
+    aggiungi({ chi: "casa", testo: tasto.fatto || t("Fatto.", "Done."), chips: dopo });
     leggi(tasto.fatto, lingua);
     raccogli();
   } else if (tasto.tipo === "annulla") {
@@ -1486,10 +1517,16 @@ function installStyles() {
       color:#6d28d9;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-align:left;line-height:1.25;max-width:100%}
     .dm-ass-chip[data-tipo="fai"]{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff;box-shadow:0 6px 14px -8px #7c3aed}
     .dm-ass-chip[data-tipo="fai"][data-pericolo="true"]{background:linear-gradient(135deg,#dc2626,#b91c1c);box-shadow:0 6px 14px -8px #dc2626}
+    .dm-ass-chip[data-tipo="fai"][data-resta="true"]{background:color-mix(in srgb,#8b5cf6 14%,var(--card-bg,#fff));border-color:color-mix(in srgb,#8b5cf6 38%,transparent);color:#6d28d9;box-shadow:none;min-width:46px;text-align:center}
+    html[data-theme="dark"] .dm-ass-chip[data-tipo="fai"][data-resta="true"]{color:#ddd6fe}
     .dm-ass-chip[data-tipo="annulla"]{color:var(--text-dim,#64748b);border-color:var(--card-border,#e2e8f0)}
     .dm-ass-chip[data-tipo="telecamera"]::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#dc2626;vertical-align:1px}
     html[data-theme="dark"] .dm-ass-chip:not([data-tipo="fai"]){color:#c4b5fd;background:transparent}
     html[data-theme="dark"] .dm-ass-chip[data-tipo="annulla"]{color:var(--text-dim,#94a3b8)}
+    .dm-ass-rapidi{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 1px 3px;width:0;min-width:100%;box-sizing:border-box;
+      -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent)}
+    .dm-ass-rapidi::-webkit-scrollbar{display:none}
+    .dm-ass-rapidi .dm-ass-chip{flex:none;white-space:nowrap;background:color-mix(in srgb,#8b5cf6 9%,var(--card-bg,#fff))}
     .dm-ass-prova{display:grid;gap:7px}
     .dm-ass-prova small{font-size:11px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--text-dim,#64748b)}
     .dm-ass-battuta[data-chi="io"]{justify-self:end;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border-bottom-right-radius:4px}

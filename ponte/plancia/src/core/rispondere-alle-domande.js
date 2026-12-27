@@ -200,13 +200,19 @@ export function condizioneDetta(condizione, lingua) {
 
 /** Un tasto che fa un'altra domanda. */
 const chiedi = (etichetta, testo) => ({ tipo: "chiedi", etichetta, testo: testo || etichetta });
-/** Un tasto che fa una cosa: e' la conferma. */
-const fai = (etichetta, servizi, fatto, pericolo = false) => ({
+/** Un tasto che fa una cosa: e' la conferma.
+ *
+ * In [piu] quello che succede dopo il tocco: `poi`, i tasti da mettere sotto
+ * «Fatto» (la luce appena accesa si regola, la musica in pausa riparte), o
+ * `resta: true`, gli stessi tasti restano li' (il volume, i livelli di una
+ * luce: si toccano piu' volte di fila). */
+const fai = (etichetta, servizi, fatto, pericolo = false, piu = {}) => ({
   tipo: "fai",
   etichetta,
   servizi,
   fatto,
   pericolo,
+  ...piu,
 });
 const annulla = (lingua) => ({ tipo: "annulla", etichetta: dire(lingua, "Annulla", "Cancel") });
 const telecamera = (etichetta, entity) => ({ tipo: "telecamera", etichetta, entity });
@@ -391,11 +397,40 @@ RISPOSTE.saluto = (c, s) => {
 RISPOSTE.aiuto = (c, s) => ({
   testo: dire(
     c.lingua,
-    "Posso dirti la temperatura in casa e fuori, il meteo, chi c'è, le luci accese, le finestre aperte, l'antifurto, l'energia, le macchine, l'auto, l'agenda e i rifiuti. E posso accendere, spegnere, aprire e chiudere — sempre chiedendoti prima conferma. Prova:",
-    "I can tell you the temperature inside and outside, the weather, who's home, which lights are on, open windows, the alarm, energy, appliances, the car, your calendar and waste collection. And I can turn things on and off, open and close — always asking you first. Try:",
+    "Posso dirti la temperatura in casa e fuori, il meteo, chi c'è, le luci accese, le finestre aperte, l'antifurto, l'energia, le macchine, l'auto, l'agenda e i rifiuti. E posso accendere, spegnere, aprire e chiudere, regolare le luci (quanto forte, il colore), il volume e la musica, attivare scene, script e automazioni, far partire il robot — sempre chiedendoti prima conferma. Prova:",
+    "I can tell you the temperature inside and outside, the weather, who's home, which lights are on, open windows, the alarm, energy, appliances, the car, your calendar and waste collection. And I can turn things on and off, open and close, dim and colour the lights, change the volume and the music, run scenes, scripts and automations, start the robot — always asking you first. Try:",
   ),
-  chips: esempi(s, c.lingua, 6).map((e) => chiedi(e)),
+  chips: [...esempi(s, c.lingua, 4).map((e) => chiedi(e)), ...comandiDaProvare(s, c.lingua)].slice(
+    0,
+    8,
+  ),
 });
+
+/* I comandi da provare, fra quelli che questa casa sa fare: una luce che si
+ * regola, una scena, la musica, il robot. */
+function comandiDaProvare(s, l) {
+  const fuori = [chiedi(dire(l, "Com'è la casa?", "How's the house?"))];
+  const regolabile = luciDellaCasa(s).find((e) => e.comandabile && e.area && siRegola(e));
+  if (regolabile)
+    fuori.push(
+      chiedi(
+        dire(l, `Luci al 50% in ${regolabile.area}`, `Lights at 50% in ${regolabile.area}`),
+        dire(
+          l,
+          `metti le luci al 50% in ${regolabile.area}`,
+          `set the lights to 50% in ${regolabile.area}`,
+        ),
+      ),
+    );
+  if (daAvviare(s, "scene").length)
+    fuori.push(chiedi(dire(l, "Attiva una scena", "Activate a scene")));
+  if (elenco(s.entita).some((e) => e.dominio === "media_player" && e.comandabile))
+    fuori.push(chiedi(dire(l, "Alza il volume", "Turn the volume up")));
+  if (daAvviare(s, "vacuum").length)
+    fuori.push(chiedi(dire(l, "Avvia il robot", "Start the robot")));
+  fuori.push(chiedi(dire(l, "Buonanotte", "Good night")));
+  return fuori;
+}
 
 RISPOSTE.conferma = (c, s, m) => {
   const attesa = m.inAttesa;
@@ -411,7 +446,14 @@ RISPOSTE.conferma = (c, s, m) => {
       codice: true,
       chips: [annulla(c.lingua)],
     };
-  return { testo: attesa.fatto, esegui: attesa.servizi, inAttesa: null };
+  /* Il «sì» scritto vale il tasto: dopo, gli stessi tasti che avrebbe
+   * lasciato lui. */
+  return {
+    testo: attesa.fatto,
+    esegui: attesa.servizi,
+    inAttesa: null,
+    chips: elenco(attesa.poi),
+  };
 };
 
 RISPOSTE.annulla = (c) => ({ testo: rispostaAllAnnullo(c.lingua), inAttesa: null });
@@ -1813,13 +1855,69 @@ RISPOSTE.comando = (c, s, m) => {
             l,
           )}${alPct}.`,
         );
+  const poi = dopoIlComando(c.azione, voci, l);
+  const conPoi = poi.length ? { poi } : {};
   return {
     testo: domanda,
     soggetto: voci.map((e) => e.entity),
-    inAttesa: { servizi: chiamata, fatto },
-    chips: [fai(dire(l, it[1], en[1]), chiamata, fatto, pericolo), annulla(l)],
+    inAttesa: { servizi: chiamata, fatto, ...conPoi },
+    chips: [fai(dire(l, it[1], en[1]), chiamata, fatto, pericolo, conPoi), annulla(l)],
   };
 };
+
+/**
+ * I tasti che restano sotto «Fatto» dopo un comando: la luce appena accesa si
+ * regola, quella spenta per sbaglio si riaccende, la tapparella che scende si
+ * ferma. Niente per i cancelli e le serrature: li' un tocco in piu' e' un
+ * rischio, non una comodita'.
+ */
+function dopoIlComando(azione, voci, l) {
+  if (!voci.length || voci.some((e) => eUnCancello(e) || e.dominio === "lock")) return [];
+  const tutti = (dominio) => voci.every((e) => e.dominio === dominio);
+  const nome =
+    voci.length === 1
+      ? nomeCompleto(voci[0], l)
+      : quante(
+          voci.length,
+          voci.map((e) => e.dominio),
+          l,
+        );
+  if (tutti("light")) {
+    if (azione === "accendi") return tastiDellaLuce(voci, l);
+    if (azione === "spegni")
+      return [
+        fai(
+          dire(l, "Riaccendi", "Turn back on"),
+          servizi(
+            voci.map((e) => ({
+              dominio: "light",
+              servizio: "turn_on",
+              dati: { entity: e.entity },
+            })),
+          ),
+          dire(l, `Fatto: ho riacceso ${nome}.`, `Done: turned ${nome} back on.`),
+          false,
+          { poi: tastiDellaLuce(voci, l) },
+        ),
+      ];
+  }
+  if (tutti("cover") && ["apri", "chiudi", "alza", "abbassa"].includes(azione))
+    return [
+      fai(
+        dire(l, "Ferma", "Stop"),
+        servizi(
+          voci.map((e) => ({
+            dominio: "cover",
+            servizio: "stop_cover",
+            dati: { entity: e.entity },
+          })),
+        ),
+        dire(l, `Fatto: ho fermato ${nome}.`, `Done: stopped ${nome}.`),
+      ),
+    ];
+  if (tutti("media_player") && azione === "accendi") return tastiDelLettore(voci, l);
+  return [];
+}
 
 RISPOSTE.serratura_comando = (c, s, m) => {
   const l = c.lingua;
@@ -2676,6 +2774,1366 @@ RISPOSTE.aggiornamenti = (c, s) => {
 /* Gli intenti che non cambiano di cosa si parla: dopo un «grazie» o una
  * conferma, «e in camera?» vale ancora per la domanda di prima. */
 const DI_PASSAGGIO = new Set(["saluto", "aiuto", "conferma", "annulla", "codice"]);
+
+/* ── i comandi di tutti i giorni ─────────────────────────────────────────── */
+
+/* Quello che una luce sa fare, da come la descrive Home Assistant. Senza la
+ * descrizione si prova: una luce che non si regola si accende e basta. */
+const modiDellaLuce = (e) => elenco(e.attributi?.supported_color_modes).map(pulito);
+const siRegola = (e) => {
+  const modi = modiDellaLuce(e);
+  return e.dominio === "light" && (!modi.length || modi.some((m) => m !== "onoff"));
+};
+const haIColori = (e) =>
+  modiDellaLuce(e).some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m));
+const haIToni = (e) => haIColori(e) || modiDellaLuce(e).includes("color_temp");
+/* Quanto e' forte adesso, da 0 a 100; `null` se e' spenta o non lo dice. */
+const fortezza = (e) => {
+  const b = numero(e.attributi?.brightness);
+  return ACCESO(e) && b !== null ? Math.max(1, Math.round((b / 255) * 100)) : null;
+};
+
+/* Quanto si alza o si abbassa una luce con «più luce» e «meno luce». */
+const PASSO_DELLA_LUCE = 20;
+
+const accendiLuci = (voci, dati) =>
+  servizi(
+    voci.map((e) => ({
+      dominio: "light",
+      servizio: "turn_on",
+      dati: { entity: e.entity, ...dati },
+    })),
+  );
+
+/* Come si dicono le luci su cui si agisce: una per nome, tante contate. */
+function luciNominate(voci, c, l) {
+  if (voci.length === 1) return nomeCompleto(voci[0], l);
+  const dove = c.stanza ? ` ${inStanza(c.stanza, l)}` : "";
+  return `${quante(voci.length, ["light"], l)}${dove}`;
+}
+
+/**
+ * I tasti sotto una luce appena accesa o regolata: tre livelli e «Spegni».
+ * Restano sotto la risposta dopo ogni tocco, cosi' la luce si aggiusta a
+ * colpi di dito senza riscrivere niente.
+ */
+function tastiDellaLuce(voci, l) {
+  const regolabili = voci.filter(siRegola);
+  const nome = voci.length === 1 ? nomeCompleto(voci[0], l) : quante(voci.length, ["light"], l);
+  const livelli = regolabili.length
+    ? [20, 50, 100].map((pct) =>
+        fai(
+          `${pct}%`,
+          accendiLuci(regolabili, { brightness_pct: pct }),
+          dire(l, `Fatto: ${nome} ${alPercento(pct, l)}.`, `Done: ${nome} at ${pct}%.`),
+          false,
+          { resta: true },
+        ),
+      )
+    : [];
+  return [
+    ...livelli,
+    fai(
+      dire(l, "Spegni", "Turn off"),
+      servizi(
+        voci.map((e) => ({ dominio: e.dominio, servizio: "turn_off", dati: { entity: e.entity } })),
+      ),
+      dire(l, `Fatto: ho spento ${nome}.`, `Done: turned off ${nome}.`),
+      false,
+      { resta: true },
+    ),
+  ];
+}
+
+RISPOSTE.luce_regola = (c, s, m) => {
+  const l = c.lingua;
+  const scelta = bersagliDel({ ...c, categoria: "luci" }, s, m, ["light"]);
+  if (scelta.quali) {
+    if (!scelta.quali.length)
+      return {
+        testo: dire(l, "Non conosco luci da regolare.", "I don't know any lights to adjust."),
+      };
+    const coda = c.colore
+      ? dire(l, c.colore.it, c.colore.en)
+      : c.tono
+        ? dire(l, c.tono.it, c.tono.en)
+        : c.percento
+          ? dire(l, alPercento(c.percento, l), `at ${c.percento}%`)
+          : "";
+    return {
+      testo: dire(l, "Quale luce?", "Which light?"),
+      chips: scelta.quali.slice(0, 6).map((e) => {
+        const etichetta = `${e.nome}${e.area && !stessaStanza(e.nome, e.area) ? ` · ${e.area}` : ""}`;
+        if (coda)
+          return chiedi(etichetta, dire(l, `metti ${e.nome} ${coda}`, `set ${e.nome} ${coda}`));
+        return chiedi(
+          etichetta,
+          c.direzione > 0
+            ? dire(l, `alza ${e.nome}`, `raise ${e.nome}`)
+            : dire(l, `abbassa ${e.nome}`, `lower ${e.nome}`),
+        );
+      }),
+    };
+  }
+  let voci = scelta.bersagli || [];
+  /* «abbassa le luci», senza dire dove: quelle accese. Regolare una luce
+   * spenta la accende, e nessuno ha chiesto di accendere tutta la casa. */
+  const tante = voci.length > 1 && !c.stanza;
+  if (tante) voci = voci.filter(ACCESO);
+  if (!voci.length)
+    return {
+      testo: tante
+        ? dire(l, "Non c'è nessuna luce accesa da regolare.", "No lights are on to adjust.")
+        : c.stanza
+          ? dire(l, `In ${c.stanza} non conosco luci.`, `I don't know any lights in ${c.stanza}.`)
+          : dire(l, "Non trovo quella luce.", "I can't find that light."),
+    };
+  const nome = luciNominate(voci, c, l);
+  const soggetto = voci.map((e) => e.entity);
+
+  /* Il colore e la luce calda o fredda. */
+  if (c.colore || c.tono) {
+    const capaci = voci.filter(c.colore ? haIColori : haIToni);
+    const detto = c.colore ? dire(l, c.colore.it, c.colore.en) : dire(l, c.tono.it, c.tono.en);
+    if (!capaci.length)
+      return {
+        testo: c.colore
+          ? dire(
+              l,
+              `${maiuscola(nome)} non cambia colore: posso solo accenderla, spegnerla o regolarla.`,
+              `${maiuscola(nome)} can't change colour: I can only turn it on, off or dim it.`,
+            )
+          : dire(
+              l,
+              `${maiuscola(nome)} ha una luce sola: non si fa più calda o più fredda.`,
+              `${maiuscola(nome)} has one white only: it can't go warmer or cooler.`,
+            ),
+        soggetto,
+        chips: tastiDellaLuce(voci, l),
+      };
+    const chiamata = accendiLuci(
+      capaci,
+      c.colore ? { rgb_color: c.colore.rgb } : { color_temp_kelvin: c.tono.kelvin },
+    );
+    const cosa = luciNominate(capaci, c, l);
+    const fatto = c.colore
+      ? dire(l, `Fatto: ${cosa} di colore ${detto}.`, `Done: ${cosa} set to ${detto}.`)
+      : dire(l, `Fatto: ${cosa} con la luce ${detto}.`, `Done: ${cosa} set to ${detto} white.`);
+    const poi = tastiDellaLuce(capaci, l);
+    return {
+      testo: c.colore
+        ? dire(l, `Metto ${cosa} di colore ${detto}?`, `Set ${cosa} to ${detto}?`)
+        : dire(l, `Metto ${cosa} con la luce ${detto}?`, `Set ${cosa} to ${detto} white?`),
+      soggetto: capaci.map((e) => e.entity),
+      inAttesa: { servizi: chiamata, fatto, poi },
+      chips: [
+        fai(dire(l, `Sì, ${detto}`, `Yes, ${detto}`), chiamata, fatto, false, { poi }),
+        annulla(l),
+      ],
+    };
+  }
+
+  /* Quanto forte. */
+  const regolabili = voci.filter(siRegola);
+  if (!regolabili.length)
+    return {
+      testo: dire(
+        l,
+        `${maiuscola(nome)} non si regola: si accende e si spegne soltanto.`,
+        `${maiuscola(nome)} can't be dimmed: it only turns on and off.`,
+      ),
+      soggetto,
+      chips: tastiDellaLuce(voci, l),
+    };
+  const cosa = luciNominate(regolabili, c, l);
+  let chiamata = null;
+  let domanda = "";
+  let fatto = "";
+  let si = "";
+  if (c.percento) {
+    const pct = c.percento;
+    chiamata = accendiLuci(regolabili, { brightness_pct: pct });
+    domanda = dire(l, `Metto ${cosa} ${alPercento(pct, l)}?`, `Set ${cosa} to ${pct}%?`);
+    fatto = dire(l, `Fatto: ${cosa} ${alPercento(pct, l)}.`, `Done: ${cosa} at ${pct}%.`);
+    si = dire(l, `Sì, ${alPercento(pct, l)}`, `Yes, ${pct}%`);
+  } else {
+    const su = c.direzione > 0;
+    const adesso = regolabili.length === 1 ? fortezza(regolabili[0]) : null;
+    if (!su && regolabili.every((e) => !ACCESO(e)))
+      return {
+        testo:
+          regolabili.length === 1
+            ? dire(l, `${maiuscola(cosa)} è già spenta.`, `${maiuscola(cosa)} is already off.`)
+            : dire(l, "Sono già spente.", "They're already off."),
+        soggetto,
+      };
+    if (adesso !== null) {
+      const meta = Math.max(5, Math.min(100, adesso + (su ? PASSO_DELLA_LUCE : -PASSO_DELLA_LUCE)));
+      if (meta === adesso)
+        return {
+          testo: su
+            ? dire(
+                l,
+                `${maiuscola(cosa)} è già al massimo.`,
+                `${maiuscola(cosa)} is already at full.`,
+              )
+            : dire(
+                l,
+                `${maiuscola(cosa)} è già al minimo.`,
+                `${maiuscola(cosa)} is already at minimum.`,
+              ),
+          soggetto,
+          chips: tastiDellaLuce(regolabili, l),
+        };
+      chiamata = accendiLuci(regolabili, { brightness_pct: meta });
+      domanda = su
+        ? dire(
+            l,
+            `Alzo ${cosa} ${alPercento(meta, l)}? Adesso è ${alPercento(adesso, l)}.`,
+            `Raise ${cosa} to ${meta}%? It's at ${adesso}% now.`,
+          )
+        : dire(
+            l,
+            `Abbasso ${cosa} ${alPercento(meta, l)}? Adesso è ${alPercento(adesso, l)}.`,
+            `Lower ${cosa} to ${meta}%? It's at ${adesso}% now.`,
+          );
+      fatto = dire(l, `Fatto: ${cosa} ${alPercento(meta, l)}.`, `Done: ${cosa} at ${meta}%.`);
+      si = dire(l, `Sì, ${alPercento(meta, l)}`, `Yes, ${meta}%`);
+    } else {
+      chiamata = accendiLuci(regolabili, {
+        brightness_step_pct: su ? PASSO_DELLA_LUCE : -PASSO_DELLA_LUCE,
+      });
+      domanda = su
+        ? dire(l, `Alzo ${cosa} di un po'?`, `Raise ${cosa} a bit?`)
+        : dire(l, `Abbasso ${cosa} di un po'?`, `Lower ${cosa} a bit?`);
+      fatto = su
+        ? dire(l, `Fatto: ho alzato ${cosa}.`, `Done: raised ${cosa}.`)
+        : dire(l, `Fatto: ho abbassato ${cosa}.`, `Done: lowered ${cosa}.`);
+      si = su ? dire(l, "Sì, alza", "Yes, raise") : dire(l, "Sì, abbassa", "Yes, lower");
+    }
+  }
+  const poi = tastiDellaLuce(regolabili, l);
+  return {
+    testo: domanda,
+    soggetto: regolabili.map((e) => e.entity),
+    inAttesa: { servizi: chiamata, fatto, poi },
+    chips: [fai(si, chiamata, fatto, false, { poi }), annulla(l)],
+  };
+};
+
+/* ── la musica e la tv ───────────────────────────────────────────────────── */
+
+const SUONA = (e) => ["playing", "paused", "buffering", "on"].includes(e.stato);
+
+/* I tasti sotto un lettore: il volume a colpi di dito, e pausa o riprendi. */
+function tastiDelLettore(voci, l) {
+  const nome = elencoNomi(
+    voci.map((e) => e.nome),
+    l,
+    2,
+  );
+  const su = (servizio) =>
+    servizi(voci.map((e) => ({ dominio: "media_player", servizio, dati: { entity: e.entity } })));
+  return [
+    fai(
+      dire(l, "Volume −", "Volume −"),
+      su("volume_down"),
+      dire(l, `Fatto: volume più basso su ${nome}.`, `Done: volume down on ${nome}.`),
+      false,
+      { resta: true },
+    ),
+    fai(
+      dire(l, "Volume +", "Volume +"),
+      su("volume_up"),
+      dire(l, `Fatto: volume più alto su ${nome}.`, `Done: volume up on ${nome}.`),
+      false,
+      { resta: true },
+    ),
+    fai(
+      dire(l, "Pausa", "Pause"),
+      su("media_pause"),
+      dire(l, `Fatto: ${nome} in pausa.`, `Done: ${nome} paused.`),
+      false,
+      { resta: true },
+    ),
+    fai(
+      dire(l, "Riprendi", "Resume"),
+      su("media_play"),
+      dire(l, `Fatto: ${nome} riparte.`, `Done: ${nome} resumed.`),
+      false,
+      { resta: true },
+    ),
+  ];
+}
+
+/* Come si riscrive la domanda con il nome del lettore, per «Quale?». */
+function domandaDelLettore(c, nome, l) {
+  switch (c.azione) {
+    case "pausa":
+      return dire(l, `metti in pausa ${nome}`, `pause ${nome}`);
+    case "riprendi":
+      return dire(l, `riprendi la musica su ${nome}`, `resume music on ${nome}`);
+    case "successiva":
+      return dire(l, `prossima canzone su ${nome}`, `next song on ${nome}`);
+    case "precedente":
+      return dire(l, `canzone precedente su ${nome}`, `previous song on ${nome}`);
+    case "muto":
+      return dire(l, `metti in muto ${nome}`, `mute ${nome}`);
+    case "smuta":
+      return dire(l, `togli il muto a ${nome}`, `unmute ${nome}`);
+    default:
+      if (c.valore !== null && c.valore !== undefined)
+        return dire(
+          l,
+          `volume di ${nome} al ${Math.round(c.valore)}`,
+          `volume of ${nome} to ${Math.round(c.valore)}`,
+        );
+      return c.direzione < 0
+        ? dire(l, `abbassa il volume di ${nome}`, `lower the volume of ${nome}`)
+        : dire(l, `alza il volume di ${nome}`, `raise the volume of ${nome}`);
+  }
+}
+
+RISPOSTE.media = (c, s, m) => {
+  const l = c.lingua;
+  const lettori = elenco(s.entita).filter(
+    (e) => e.dominio === "media_player" && e.comandabile && !e.gruppo,
+  );
+  if (!lettori.length)
+    return {
+      testo: dire(
+        l,
+        "Non conosco tv o casse da comandare.",
+        "I don't know any TV or speaker to control.",
+      ),
+    };
+  /* Su quale: quello detto, quello della stanza, quello di cui si parlava,
+   * quello che sta suonando, o l'unico che c'e'. */
+  let voci = perNome(c, lettori);
+  /* «la tv», «la cassa»: la parola dice gia' quale, se ce n'e' una sola. */
+  if (!voci.length) {
+    const tipo = /\b(tv|tele|televisore|televisione|television)\b/.test(c.testo)
+      ? /(tv|tele)/i
+      : /\b(cass[ae]|speaker|altoparlant[ei])\b/.test(c.testo)
+        ? /(cass[ae]|speaker|altoparlant)/i
+        : null;
+    const delTipo = tipo ? lettori.filter((e) => tipo.test(`${e.entity} ${e.nome}`)) : [];
+    if (delTipo.length === 1) voci = delTipo;
+  }
+  if (!voci.length && c.stanza) voci = lettori.filter((e) => stessaStanza(e.area, c.stanza));
+  if (!voci.length) {
+    const soggetto = new Set(elenco(m?.soggetto));
+    voci = lettori.filter((e) => soggetto.has(e.entity));
+  }
+  if (!voci.length) {
+    /* Chi sta suonando adesso batte chi e' solo acceso o in pausa. */
+    const suonano = lettori.filter((e) => e.stato === "playing");
+    const attivi =
+      c.azione === "riprendi"
+        ? lettori.filter((e) => e.stato === "paused")
+        : suonano.length
+          ? suonano
+          : lettori.filter(SUONA);
+    voci = attivi.length === 1 ? attivi : lettori.length === 1 ? lettori : [];
+    if (!voci.length)
+      return {
+        testo: dire(l, "Su quale?", "On which one?"),
+        chips: (attivi.length ? attivi : lettori)
+          .slice(0, 6)
+          .map((e) => chiedi(e.nome, domandaDelLettore(c, e.nome, l))),
+      };
+  }
+  const nome = elencoNomi(
+    voci.map((e) => e.nome),
+    l,
+    3,
+  );
+  const su = (servizio, dati = {}) =>
+    servizi(
+      voci.map((e) => ({ dominio: "media_player", servizio, dati: { entity: e.entity, ...dati } })),
+    );
+  let chiamata = null;
+  let domanda = "";
+  let fatto = "";
+  let si = "";
+  if (c.azione === "pausa") {
+    chiamata = su("media_pause");
+    domanda = dire(l, `Metto in pausa ${nome}?`, `Pause ${nome}?`);
+    fatto = dire(l, `Fatto: ${nome} in pausa.`, `Done: ${nome} paused.`);
+    si = dire(l, "Sì, pausa", "Yes, pause");
+  } else if (c.azione === "riprendi") {
+    chiamata = su("media_play");
+    domanda = dire(l, `Faccio ripartire ${nome}?`, `Resume ${nome}?`);
+    fatto = dire(l, `Fatto: ${nome} riparte.`, `Done: ${nome} resumed.`);
+    si = dire(l, "Sì, riprendi", "Yes, resume");
+  } else if (c.azione === "successiva" || c.azione === "precedente") {
+    const avanti = c.azione === "successiva";
+    chiamata = su(avanti ? "media_next_track" : "media_previous_track");
+    domanda = avanti
+      ? dire(l, `Passo al brano dopo su ${nome}?`, `Skip to the next track on ${nome}?`)
+      : dire(l, `Torno al brano di prima su ${nome}?`, `Go back a track on ${nome}?`);
+    fatto = avanti
+      ? dire(l, `Fatto: brano dopo su ${nome}.`, `Done: next track on ${nome}.`)
+      : dire(l, `Fatto: brano di prima su ${nome}.`, `Done: previous track on ${nome}.`);
+    si = avanti ? dire(l, "Sì, avanti", "Yes, next") : dire(l, "Sì, indietro", "Yes, back");
+  } else if (c.azione === "muto" || c.azione === "smuta") {
+    const muto = c.azione === "muto";
+    chiamata = su("volume_mute", { is_volume_muted: muto });
+    domanda = muto
+      ? dire(l, `Tolgo l'audio a ${nome}?`, `Mute ${nome}?`)
+      : dire(l, `Rimetto l'audio a ${nome}?`, `Unmute ${nome}?`);
+    fatto = muto
+      ? dire(l, `Fatto: ${nome} senza audio.`, `Done: ${nome} muted.`)
+      : dire(l, `Fatto: ${nome} con l'audio.`, `Done: ${nome} unmuted.`);
+    si = muto ? dire(l, "Sì, muto", "Yes, mute") : dire(l, "Sì, rimetti", "Yes, unmute");
+  } else {
+    const adesso = voci.length === 1 ? numero(voci[0].attributi?.volume_level) : null;
+    const detto = numero(c.valore);
+    if (detto !== null && detto >= 0 && detto <= 100) {
+      const v = Math.round(detto);
+      chiamata = su("volume_set", { volume_level: v / 100 });
+      domanda = dire(l, `Metto il volume di ${nome} a ${v}?`, `Set the volume of ${nome} to ${v}?`);
+      fatto = dire(l, `Fatto: volume di ${nome} a ${v}.`, `Done: ${nome} volume at ${v}.`);
+      si = dire(l, `Sì, a ${v}`, `Yes, ${v}`);
+    } else if (!c.direzione) {
+      /* «il volume», senza dire dove metterlo: lo si dice, e si offre. */
+      return {
+        testo:
+          adesso !== null
+            ? dire(
+                l,
+                `Il volume di ${nome} è a ${Math.round(adesso * 100)}.`,
+                `${nome} volume is at ${Math.round(adesso * 100)}.`,
+              )
+            : dire(
+                l,
+                `Di quanto cambio il volume di ${nome}?`,
+                `How should I change the volume of ${nome}?`,
+              ),
+        soggetto: voci.map((e) => e.entity),
+        chips: tastiDelLettore(voci, l),
+      };
+    } else {
+      const su1 = c.direzione > 0;
+      if (adesso !== null) {
+        const v = Math.round(Math.max(0, Math.min(1, adesso + (su1 ? 0.1 : -0.1))) * 100);
+        chiamata = su("volume_set", { volume_level: v / 100 });
+        domanda = su1
+          ? dire(
+              l,
+              `Alzo il volume di ${nome} a ${v}? Adesso è a ${Math.round(adesso * 100)}.`,
+              `Raise ${nome} volume to ${v}? It's at ${Math.round(adesso * 100)} now.`,
+            )
+          : dire(
+              l,
+              `Abbasso il volume di ${nome} a ${v}? Adesso è a ${Math.round(adesso * 100)}.`,
+              `Lower ${nome} volume to ${v}? It's at ${Math.round(adesso * 100)} now.`,
+            );
+        fatto = dire(l, `Fatto: volume di ${nome} a ${v}.`, `Done: ${nome} volume at ${v}.`);
+        si = dire(l, `Sì, a ${v}`, `Yes, ${v}`);
+      } else {
+        chiamata = su(su1 ? "volume_up" : "volume_down");
+        domanda = su1
+          ? dire(l, `Alzo il volume di ${nome}?`, `Raise the volume of ${nome}?`)
+          : dire(l, `Abbasso il volume di ${nome}?`, `Lower the volume of ${nome}?`);
+        fatto = su1
+          ? dire(l, `Fatto: volume più alto su ${nome}.`, `Done: volume up on ${nome}.`)
+          : dire(l, `Fatto: volume più basso su ${nome}.`, `Done: volume down on ${nome}.`);
+        si = su1 ? dire(l, "Sì, alza", "Yes, raise") : dire(l, "Sì, abbassa", "Yes, lower");
+      }
+    }
+  }
+  const poi = tastiDelLettore(voci, l);
+  return {
+    testo: domanda,
+    soggetto: voci.map((e) => e.entity),
+    inAttesa: { servizi: chiamata, fatto, poi },
+    chips: [fai(si, chiamata, fatto, false, { poi }), annulla(l)],
+  };
+};
+
+/* ── le scene, gli script, le automazioni ────────────────────────────────── */
+
+/* Le cose che si fanno partire, per dominio: quelle che chi abita la casa
+ * non ha messo in sola lettura. */
+const daAvviare = (s, dominio) =>
+  elenco(s.entita)
+    .filter((e) => e.dominio === dominio && e.avviabile !== false && e.stato !== "unavailable")
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+
+function sceltaDaElenco(voci, l, domanda, comeChiedere) {
+  return {
+    testo:
+      voci.length > 8
+        ? `${domanda} ${dire(l, `Ne conosco ${voci.length}: ecco le prime.`, `I know ${voci.length}: here are the first ones.`)}`
+        : domanda,
+    chips: voci.slice(0, 8).map((e) => chiedi(e.nome, comeChiedere(e))),
+  };
+}
+
+RISPOSTE.scena = (c, s) => {
+  const l = c.lingua;
+  const scene = daAvviare(s, "scene");
+  if (!scene.length)
+    return {
+      testo: dire(
+        l,
+        "Non conosco nessuna scena: si creano in Home Assistant, e poi le attivo da qui.",
+        "I don't know any scenes: create them in Home Assistant and I'll activate them from here.",
+      ),
+    };
+  const scena = c.scena && scene.find((e) => e.entity === c.scena.entity);
+  if (!scena)
+    return sceltaDaElenco(
+      scene,
+      l,
+      dire(l, "Quale scena attivo?", "Which scene should I activate?"),
+      (e) => dire(l, `attiva la scena ${e.nome}`, `activate scene ${e.nome}`),
+    );
+  const chiamata = servizi([
+    { dominio: "scene", servizio: "turn_on", dati: { entity: scena.entity } },
+  ]);
+  const fatto = dire(
+    l,
+    `Fatto: scena «${scena.nome}» attivata.`,
+    `Done: scene “${scena.nome}” activated.`,
+  );
+  return {
+    testo: dire(l, `Attivo la scena «${scena.nome}»?`, `Activate the scene “${scena.nome}”?`),
+    inAttesa: { servizi: chiamata, fatto },
+    chips: [fai(dire(l, "Sì, attiva", "Yes, activate"), chiamata, fatto), annulla(l)],
+  };
+};
+
+RISPOSTE.script = (c, s) => {
+  const l = c.lingua;
+  const script = daAvviare(s, "script");
+  if (!script.length)
+    return {
+      testo: dire(l, "Non conosco nessuno script da avviare.", "I don't know any scripts to run."),
+    };
+  const scelto = c.script && script.find((e) => e.entity === c.script.entity);
+  if (!scelto)
+    return sceltaDaElenco(
+      script,
+      l,
+      dire(l, "Quale script avvio?", "Which script should I run?"),
+      (e) => dire(l, `avvia lo script ${e.nome}`, `run script ${e.nome}`),
+    );
+  const chiamata = servizi([
+    { dominio: "script", servizio: "turn_on", dati: { entity: scelto.entity } },
+  ]);
+  const fatto = dire(l, `Fatto: ho avviato «${scelto.nome}».`, `Done: started “${scelto.nome}”.`);
+  return {
+    testo: dire(l, `Avvio lo script «${scelto.nome}»?`, `Run the script “${scelto.nome}”?`),
+    inAttesa: { servizi: chiamata, fatto },
+    chips: [fai(dire(l, "Sì, avvia", "Yes, run"), chiamata, fatto), annulla(l)],
+  };
+};
+
+/* Quando e' partita l'ultima volta: «oggi alle 18:02», «ieri alle 7:30». */
+function ultimaVolta(e, s, l) {
+  const ms = Date.parse(pulito(e.attributi?.last_triggered));
+  if (!Number.isFinite(ms)) return "";
+  return dire(
+    l,
+    ` L'ultima volta è partita ${giornoDetto(s.adesso, ms, l)} alle ${oraDi(ms)}.`,
+    ` It last ran ${giornoDetto(s.adesso, ms, l)} at ${oraDi(ms)}.`,
+  );
+}
+
+RISPOSTE.automazione = (c, s) => {
+  const l = c.lingua;
+  const tutte = daAvviare(s, "automation");
+  if (!tutte.length)
+    return { testo: dire(l, "Non conosco nessuna automazione.", "I don't know any automations.") };
+  const una = c.automazione && tutte.find((e) => e.entity === c.automazione.entity);
+  const spente = tutte.filter((e) => e.stato === "off");
+  if (!una) {
+    /* Con un verbo ma senza nome: quale? Senza verbo: come stanno. */
+    if (c.azione) {
+      const candidate =
+        c.azione === "accendi"
+          ? spente
+          : c.azione === "spegni"
+            ? tutte.filter((e) => e.stato === "on")
+            : tutte;
+      const verbo = {
+        accendi: ["attiva", "enable"],
+        spegni: ["disattiva", "disable"],
+        avvia: ["esegui", "run"],
+      }[c.azione];
+      if (!candidate.length)
+        return {
+          testo:
+            c.azione === "accendi"
+              ? dire(
+                  l,
+                  "Le automazioni sono già tutte attive.",
+                  "All automations are already enabled.",
+                )
+              : dire(
+                  l,
+                  "Le automazioni sono già tutte disattivate.",
+                  "All automations are already disabled.",
+                ),
+        };
+      return sceltaDaElenco(candidate, l, dire(l, "Quale automazione?", "Which automation?"), (e) =>
+        dire(l, `${verbo[0]} l'automazione ${e.nome}`, `${verbo[1]} automation ${e.nome}`),
+      );
+    }
+    const attive = tutte.length - spente.length;
+    return {
+      testo: spente.length
+        ? dire(
+            l,
+            `Hai ${tutte.length} automazioni: ${attive} attiv${attive === 1 ? "a" : "e"} e ${spente.length} disattivat${spente.length === 1 ? "a" : "e"} (${elencoNomi(
+              spente.map((e) => e.nome),
+              l,
+              4,
+            )}).`,
+            `You have ${tutte.length} automations: ${attive} enabled and ${spente.length} disabled (${elencoNomi(
+              spente.map((e) => e.nome),
+              l,
+              4,
+            )}).`,
+          )
+        : dire(
+            l,
+            `Hai ${tutte.length} automazioni, tutte attive.`,
+            `You have ${tutte.length} automations, all enabled.`,
+          ),
+      chips: spente
+        .slice(0, 3)
+        .map((e) =>
+          chiedi(
+            dire(l, `Attiva ${e.nome}`, `Enable ${e.nome}`),
+            dire(l, `attiva l'automazione ${e.nome}`, `enable automation ${e.nome}`),
+          ),
+        ),
+    };
+  }
+  const attiva = una.stato === "on";
+  const su = (servizio) =>
+    servizi([{ dominio: "automation", servizio, dati: { entity: una.entity } }]);
+  const spegni = () => {
+    const chiamata = su("turn_off");
+    const fatto = dire(
+      l,
+      `Fatto: «${una.nome}» è disattivata.`,
+      `Done: “${una.nome}” is disabled.`,
+    );
+    const riattiva = su("turn_on");
+    return {
+      testo: dire(
+        l,
+        `Disattivo l'automazione «${una.nome}»? Non partirà più da sola finché non la riattivi.`,
+        `Disable the automation “${una.nome}”? It won't run by itself until you enable it again.`,
+      ),
+      inAttesa: {
+        servizi: chiamata,
+        fatto,
+        poi: [
+          fai(
+            dire(l, "Riattivala", "Enable it again"),
+            riattiva,
+            dire(
+              l,
+              `Fatto: «${una.nome}» è di nuovo attiva.`,
+              `Done: “${una.nome}” is enabled again.`,
+            ),
+          ),
+        ],
+      },
+      chips: [
+        fai(dire(l, "Sì, disattiva", "Yes, disable"), chiamata, fatto, false, {
+          poi: [
+            fai(
+              dire(l, "Riattivala", "Enable it again"),
+              riattiva,
+              dire(
+                l,
+                `Fatto: «${una.nome}» è di nuovo attiva.`,
+                `Done: “${una.nome}” is enabled again.`,
+              ),
+            ),
+          ],
+        }),
+        annulla(l),
+      ],
+    };
+  };
+  if (c.azione === "spegni") {
+    if (!attiva)
+      return {
+        testo: dire(l, `«${una.nome}» è già disattivata.`, `“${una.nome}” is already disabled.`),
+      };
+    return spegni();
+  }
+  if (c.azione === "accendi") {
+    if (attiva)
+      return {
+        testo: dire(
+          l,
+          `«${una.nome}» è già attiva.${ultimaVolta(una, s, l)}`,
+          `“${una.nome}” is already enabled.${ultimaVolta(una, s, l)}`,
+        ),
+      };
+    const chiamata = su("turn_on");
+    const fatto = dire(l, `Fatto: «${una.nome}» è attiva.`, `Done: “${una.nome}” is enabled.`);
+    return {
+      testo: dire(l, `Attivo l'automazione «${una.nome}»?`, `Enable the automation “${una.nome}”?`),
+      inAttesa: { servizi: chiamata, fatto },
+      chips: [fai(dire(l, "Sì, attiva", "Yes, enable"), chiamata, fatto), annulla(l)],
+    };
+  }
+  if (c.azione === "avvia") {
+    const chiamata = su("trigger");
+    const fatto = dire(l, `Fatto: ho fatto partire «${una.nome}».`, `Done: ran “${una.nome}”.`);
+    return {
+      testo: dire(l, `Faccio partire adesso «${una.nome}»?`, `Run “${una.nome}” now?`),
+      inAttesa: { servizi: chiamata, fatto },
+      chips: [fai(dire(l, "Sì, esegui", "Yes, run"), chiamata, fatto), annulla(l)],
+    };
+  }
+  return {
+    testo: attiva
+      ? dire(
+          l,
+          `L'automazione «${una.nome}» è attiva.${ultimaVolta(una, s, l)}`,
+          `The automation “${una.nome}” is enabled.${ultimaVolta(una, s, l)}`,
+        )
+      : dire(
+          l,
+          `L'automazione «${una.nome}» è disattivata: non parte da sola.`,
+          `The automation “${una.nome}” is disabled: it won't run by itself.`,
+        ),
+    chips: [
+      attiva
+        ? chiedi(
+            dire(l, "Disattivala", "Disable it"),
+            dire(l, `disattiva l'automazione ${una.nome}`, `disable automation ${una.nome}`),
+          )
+        : chiedi(
+            dire(l, "Attivala", "Enable it"),
+            dire(l, `attiva l'automazione ${una.nome}`, `enable automation ${una.nome}`),
+          ),
+      chiedi(
+        dire(l, "Eseguila ora", "Run it now"),
+        dire(l, `esegui l'automazione ${una.nome}`, `run automation ${una.nome}`),
+      ),
+    ],
+  };
+};
+
+/* ── il robot che pulisce ────────────────────────────────────────────────── */
+
+const STATI_ROBOT = {
+  cleaning: ["sta pulendo", "is cleaning"],
+  docked: ["è alla base", "is docked"],
+  returning: ["sta tornando alla base", "is returning to the dock"],
+  paused: ["è in pausa", "is paused"],
+  idle: ["è fermo", "is idle"],
+  error: ["ha un problema", "has a problem"],
+};
+
+RISPOSTE.robot = (c, s) => {
+  const l = c.lingua;
+  const robot = daAvviare(s, "vacuum");
+  if (!robot.length)
+    return {
+      testo: dire(l, "Non conosco nessun robot aspirapolvere.", "I don't know any robot vacuum."),
+    };
+  const detti = perNome(c, robot);
+  const voci = detti.length
+    ? detti
+    : c.stanza
+      ? robot.filter((e) => stessaStanza(e.area, c.stanza))
+      : robot;
+  const uno = (voci.length ? voci : robot)[0];
+  const su = (servizio) => servizi([{ dominio: "vacuum", servizio, dati: { entity: uno.entity } }]);
+  const stato = STATI_ROBOT[uno.stato];
+  const carica = numero(uno.attributi?.battery_level);
+  const detto = `${uno.nome} ${stato ? dire(l, stato[0], stato[1]) : uno.stato}${carica !== null ? dire(l, `, batteria ${alPercento(carica, l)}`, `, battery at ${Math.round(carica)}%`) : ""}`;
+  const pulisce = uno.stato === "cleaning";
+  const tasti = [
+    pulisce
+      ? chiedi(
+          dire(l, "Ferma", "Pause"),
+          dire(l, `ferma il robot ${uno.nome}`, `pause the robot ${uno.nome}`),
+        )
+      : chiedi(
+          dire(l, "Avvia la pulizia", "Start cleaning"),
+          dire(l, `avvia il robot ${uno.nome}`, `start the robot ${uno.nome}`),
+        ),
+    ...(uno.stato === "docked"
+      ? []
+      : [
+          chiedi(
+            dire(l, "Alla base", "Back to dock"),
+            dire(l, `manda il robot ${uno.nome} alla base`, `send the robot ${uno.nome} to dock`),
+          ),
+        ]),
+  ];
+  if (!c.azione) return { testo: `${maiuscola(detto)}.`, soggetto: [uno.entity], chips: tasti };
+  if (c.azione === "avvia" && pulisce)
+    return {
+      testo: dire(l, `${uno.nome} sta già pulendo.`, `${uno.nome} is already cleaning.`),
+      chips: tasti,
+    };
+  if (c.azione === "base" && uno.stato === "docked")
+    return {
+      testo: dire(l, `${uno.nome} è già alla base.`, `${uno.nome} is already docked.`),
+      chips: tasti,
+    };
+  if (c.azione === "ferma" && !pulisce && uno.stato !== "returning")
+    return { testo: `${maiuscola(detto)}.`, chips: tasti };
+  const [servizio, domanda, fatto, si] = {
+    avvia: [
+      "start",
+      dire(l, `Faccio partire ${uno.nome}?`, `Start ${uno.nome}?`),
+      dire(l, `Fatto: ${uno.nome} comincia a pulire.`, `Done: ${uno.nome} is starting to clean.`),
+      dire(l, "Sì, avvia", "Yes, start"),
+    ],
+    ferma: [
+      "pause",
+      dire(l, `Fermo ${uno.nome}?`, `Pause ${uno.nome}?`),
+      dire(l, `Fatto: ${uno.nome} è in pausa.`, `Done: ${uno.nome} is paused.`),
+      dire(l, "Sì, ferma", "Yes, pause"),
+    ],
+    base: [
+      "return_to_base",
+      dire(l, `Mando ${uno.nome} alla base?`, `Send ${uno.nome} back to the dock?`),
+      dire(l, `Fatto: ${uno.nome} torna alla base.`, `Done: ${uno.nome} is heading to the dock.`),
+      dire(l, "Sì, alla base", "Yes, to dock"),
+    ],
+  }[c.azione];
+  const chiamata = su(servizio);
+  const poi =
+    c.azione === "avvia"
+      ? [
+          fai(
+            dire(l, "Ferma", "Pause"),
+            su("pause"),
+            dire(l, `Fatto: ${uno.nome} è in pausa.`, `Done: ${uno.nome} is paused.`),
+          ),
+          fai(
+            dire(l, "Alla base", "Back to dock"),
+            su("return_to_base"),
+            dire(
+              l,
+              `Fatto: ${uno.nome} torna alla base.`,
+              `Done: ${uno.nome} is heading to the dock.`,
+            ),
+          ),
+        ]
+      : c.azione === "ferma"
+        ? [
+            fai(
+              dire(l, "Riprendi", "Resume"),
+              su("start"),
+              dire(l, `Fatto: ${uno.nome} riprende.`, `Done: ${uno.nome} resumed.`),
+            ),
+            fai(
+              dire(l, "Alla base", "Back to dock"),
+              su("return_to_base"),
+              dire(
+                l,
+                `Fatto: ${uno.nome} torna alla base.`,
+                `Done: ${uno.nome} is heading to the dock.`,
+              ),
+            ),
+          ]
+        : [];
+  return {
+    testo: domanda,
+    soggetto: [uno.entity],
+    inAttesa: { servizi: chiamata, fatto, poi },
+    chips: [fai(si, chiamata, fatto, false, { poi }), annulla(l)],
+  };
+};
+
+/* ── il colpo d'occhio, e le frasi di quando si va a dormire o si esce ───── */
+
+const spegniTutte = (voci) =>
+  servizi(
+    voci.map((e) => ({ dominio: e.dominio, servizio: "turn_off", dati: { entity: e.entity } })),
+  );
+
+/* Quello che la casa ha da dire tutto insieme: le luci accese, le finestre e
+ * le porte aperte, le tapparelle alzate, la tv accesa, l'antifurto. Lo usano
+ * «Com'è la casa?», «Buonanotte» e «Esco». */
+function statoDellaCasa(s) {
+  const luci = luciDellaCasa(s).filter((e) => ACCESO(e));
+  const aperti = contattiDellaCasa(s).filter((e) => e.stato === "on");
+  const eFinestra = (e) => e.classe === "window" || /(finestr|window|velux|lucernar)/i.test(e.nome);
+  const tapparelle = elenco(s.entita).filter(
+    (e) =>
+      e.dominio === "cover" &&
+      !eUnCancello(e) &&
+      !e.gruppo &&
+      (["open", "opening"].includes(e.stato) || (numero(e.attributi?.current_position) ?? 0) > 0),
+  );
+  const cancelli = elenco(s.entita).filter(
+    (e) => e.dominio === "cover" && eUnCancello(e) && ["open", "opening"].includes(e.stato),
+  );
+  const media = elenco(s.entita).filter(
+    (e) =>
+      e.dominio === "media_player" && !e.gruppo && ["playing", "on", "buffering"].includes(e.stato),
+  );
+  const serrature = elenco(s.entita).filter((e) => e.dominio === "lock" && e.stato === "unlocked");
+  return {
+    luci,
+    finestre: aperti.filter(eFinestra),
+    porte: aperti.filter((e) => !eFinestra(e)),
+    tapparelle,
+    cancelli,
+    media,
+    serrature,
+  };
+}
+
+/* I tasti che sistemano quello che [statoDellaCasa] ha trovato. Le luci, la
+ * tv e le tapparelle si fanno col tocco; l'antifurto e le serrature passano
+ * dalla loro domanda, con la conferma e il codice. */
+function tastiPerSistemare(casa, s, l, { tapparelle = true, antifurto = "" } = {}) {
+  const tasti = [];
+  const luci = casa.luci.filter((e) => e.comandabile);
+  if (luci.length)
+    tasti.push(
+      fai(
+        luci.length === 1
+          ? dire(l, "Spegni la luce", "Turn off the light")
+          : dire(l, `Spegni ${luci.length} luci`, `Turn off ${luci.length} lights`),
+        spegniTutte(luci),
+        luci.length === 1
+          ? dire(l, `Fatto: ho spento ${luci[0].nome}.`, `Done: ${luci[0].nome} is off.`)
+          : dire(l, `Fatto: ho spento ${luci.length} luci.`, `Done: ${luci.length} lights off.`),
+      ),
+    );
+  const media = casa.media.filter((e) => e.comandabile);
+  if (media.length)
+    tasti.push(
+      fai(
+        dire(
+          l,
+          `Spegni ${elencoNomi(
+            media.map((e) => e.nome),
+            l,
+            2,
+          )}`,
+          `Turn off ${elencoNomi(
+            media.map((e) => e.nome),
+            l,
+            2,
+          )}`,
+        ),
+        spegniTutte(media),
+        dire(
+          l,
+          `Fatto: ho spento ${elencoNomi(
+            media.map((e) => e.nome),
+            l,
+            2,
+          )}.`,
+          `Done: turned off ${elencoNomi(
+            media.map((e) => e.nome),
+            l,
+            2,
+          )}.`,
+        ),
+      ),
+    );
+  const giu = casa.tapparelle.filter((e) => e.comandabile);
+  if (tapparelle && giu.length)
+    tasti.push(
+      fai(
+        giu.length === 1
+          ? dire(l, "Chiudi la tapparella", "Close the blind")
+          : dire(l, `Chiudi ${giu.length} tapparelle`, `Close ${giu.length} blinds`),
+        servizi(
+          giu.map((e) => ({
+            dominio: "cover",
+            servizio: "close_cover",
+            dati: { entity: e.entity },
+          })),
+        ),
+        dire(
+          l,
+          `Fatto: chiudo ${giu.length === 1 ? giu[0].nome : `${giu.length} tapparelle`}.`,
+          `Done: closing ${giu.length === 1 ? giu[0].nome : `${giu.length} blinds`}.`,
+        ),
+      ),
+    );
+  const serrature = casa.serrature.filter((e) => e.comandabile);
+  if (serrature.length)
+    tasti.push(
+      chiedi(
+        dire(l, "Chiudi a chiave", "Lock up"),
+        dire(l, `chiudi a chiave ${serrature[0].nome}`, `lock ${serrature[0].nome}`),
+      ),
+    );
+  if (antifurto && s.antifurto && s.antifurto.stato === "disarmed")
+    tasti.push(
+      antifurto === "night"
+        ? chiedi(
+            dire(l, "Antifurto notte", "Arm night"),
+            dire(l, "inserisci l'antifurto notte", "arm the alarm night"),
+          )
+        : chiedi(
+            dire(l, "Inserisci l'antifurto", "Arm the alarm"),
+            dire(l, "inserisci l'antifurto", "arm the alarm"),
+          ),
+    );
+  return tasti;
+}
+
+/* Le cose aperte e accese, in una frase per tipo. Vuoto se e' tutto a posto. */
+function coseDaDire(casa, l, { tapparelle = true } = {}) {
+  const pezzi = [];
+  const nomi = (voci, quanti = 3) =>
+    elencoNomi(
+      voci.map((e) => e.nome),
+      l,
+      quanti,
+    );
+  if (casa.luci.length)
+    pezzi.push(
+      casa.luci.length === 1
+        ? dire(l, `una luce accesa (${nomi(casa.luci)})`, `one light on (${nomi(casa.luci)})`)
+        : dire(
+            l,
+            `${casa.luci.length} luci accese (${luciDette(casa.luci, l, false)})`,
+            `${casa.luci.length} lights on (${luciDette(casa.luci, l, false)})`,
+          ),
+    );
+  if (casa.finestre.length)
+    pezzi.push(
+      casa.finestre.length === 1
+        ? dire(
+            l,
+            `una finestra aperta (${nomi(casa.finestre)})`,
+            `one window open (${nomi(casa.finestre)})`,
+          )
+        : dire(
+            l,
+            `${casa.finestre.length} finestre aperte (${nomi(casa.finestre)})`,
+            `${casa.finestre.length} windows open (${nomi(casa.finestre)})`,
+          ),
+    );
+  if (casa.porte.length)
+    pezzi.push(
+      casa.porte.length === 1
+        ? dire(l, `una porta aperta (${nomi(casa.porte)})`, `one door open (${nomi(casa.porte)})`)
+        : dire(
+            l,
+            `${casa.porte.length} porte aperte (${nomi(casa.porte)})`,
+            `${casa.porte.length} doors open (${nomi(casa.porte)})`,
+          ),
+    );
+  if (casa.cancelli.length)
+    pezzi.push(dire(l, `aperto ${nomi(casa.cancelli)}`, `${nomi(casa.cancelli)} open`));
+  if (casa.serrature.length)
+    pezzi.push(
+      dire(l, `non chiusa a chiave ${nomi(casa.serrature)}`, `${nomi(casa.serrature)} unlocked`),
+    );
+  if (tapparelle && casa.tapparelle.length)
+    pezzi.push(
+      casa.tapparelle.length === 1
+        ? dire(
+            l,
+            `una tapparella alzata (${nomi(casa.tapparelle)})`,
+            `one blind up (${nomi(casa.tapparelle)})`,
+          )
+        : dire(
+            l,
+            `${casa.tapparelle.length} tapparelle alzate`,
+            `${casa.tapparelle.length} blinds up`,
+          ),
+    );
+  if (casa.media.length)
+    pezzi.push(dire(l, `${nomi(casa.media, 2)} in funzione`, `${nomi(casa.media, 2)} on`));
+  return pezzi;
+}
+
+RISPOSTE.riepilogo = (c, s) => {
+  const l = c.lingua;
+  const u = s.unitaTemperatura || "°C";
+  const casa = statoDellaCasa(s);
+  const frasi = [];
+  /* Chi c'e'. */
+  const persone = elenco(s.persone);
+  if (persone.length) {
+    const dentro = persone.filter((p) => p.inCasa);
+    frasi.push(
+      !dentro.length
+        ? dire(l, "In casa non c'è nessuno.", "Nobody is home.")
+        : dentro.length === persone.length && persone.length > 1
+          ? dire(l, "Siete tutti in casa.", "Everyone is home.")
+          : dire(
+              l,
+              `In casa c'è ${elencoNomi(
+                dentro.map((p) => p.nome),
+                l,
+                3,
+              )}.`,
+              `${elencoNomi(
+                dentro.map((p) => p.nome),
+                l,
+                3,
+              )} ${dentro.length === 1 ? "is" : "are"} home.`,
+            ),
+    );
+  }
+  /* Che temperatura fa, dentro e fuori. */
+  const dentro = elenco(s.dentro).filter((r) => r.temperatura !== null && r.fuori !== true);
+  if (dentro.length) {
+    const media = dentro.reduce((somma, r) => somma + r.temperatura, 0) / dentro.length;
+    const fuori = numero(s.fuori?.temperatura);
+    frasi.push(
+      fuori !== null
+        ? dire(
+            l,
+            `Dentro ci sono ${gradi(media, l, u)}, fuori ${gradi(fuori, l, u)}.`,
+            `It's ${gradi(media, l, u)} inside and ${gradi(fuori, l, u)} outside.`,
+          )
+        : dire(l, `Dentro ci sono ${gradi(media, l, u)}.`, `It's ${gradi(media, l, u)} inside.`),
+    );
+  }
+  /* Quello che e' acceso o aperto. */
+  const cose = coseDaDire(casa, l, { tapparelle: false });
+  frasi.push(
+    cose.length
+      ? `${maiuscola(elencoNomi(cose, l, 6))}.`
+      : dire(l, "Luci spente, porte e finestre chiuse.", "Lights off, doors and windows closed."),
+  );
+  /* L'antifurto, e quanto consuma la casa. */
+  if (s.antifurto) {
+    const detto = STATI_ANTIFURTO[s.antifurto.stato];
+    frasi.push(
+      dire(
+        l,
+        `Antifurto ${detto ? detto[0] : s.antifurto.stato}.`,
+        `Alarm ${detto ? detto[1] : s.antifurto.stato}.`,
+      ),
+    );
+  }
+  const watt = numero(s.energia?.casa);
+  if (watt !== null)
+    frasi.push(
+      dire(l, `La casa consuma ${potenza(watt, l)}.`, `The house is using ${potenza(watt, l)}.`),
+    );
+  if (elenco(s.nonRispondono).length)
+    frasi.push(
+      dire(
+        l,
+        `${elenco(s.nonRispondono).length === 1 ? "Un dispositivo non risponde" : `${elenco(s.nonRispondono).length} dispositivi non rispondono`}.`,
+        `${elenco(s.nonRispondono).length === 1 ? "One device isn't" : `${elenco(s.nonRispondono).length} devices aren't`} responding.`,
+      ),
+    );
+  const tasti = tastiPerSistemare(casa, s, l, { tapparelle: false });
+  if (casa.finestre.length + casa.porte.length)
+    tasti.push(
+      chiedi(
+        dire(l, "Cosa è aperto?", "What's open?"),
+        dire(l, "ci sono finestre o porte aperte?", "are any windows or doors open?"),
+      ),
+    );
+  if (elenco(s.nonRispondono).length)
+    tasti.push(
+      chiedi(
+        dire(l, "Chi non risponde?", "Which devices?"),
+        dire(l, "quali dispositivi non rispondono?", "which devices are not responding?"),
+      ),
+    );
+  return {
+    testo: frasi.join(" "),
+    soggetto: casa.luci.map((e) => e.entity),
+    chips: tasti.slice(0, 5),
+  };
+};
+
+RISPOSTE.cosa_acceso = (c, s) => {
+  const l = c.lingua;
+  const qui = (e) => !c.stanza || stessaStanza(e.area, c.stanza);
+  const luci = luciDellaCasa(s).filter((e) => ACCESO(e) && qui(e));
+  const giaLuci = new Set(luci.map((e) => e.entity));
+  /* Le prese non si contano: dietro ce n'e' sempre una accesa, il frigo. */
+  const altro = elenco(s.entita).filter(
+    (e) =>
+      !e.gruppo &&
+      qui(e) &&
+      !giaLuci.has(e.entity) &&
+      ((e.dominio === "media_player" && ["playing", "on", "buffering"].includes(e.stato)) ||
+        (e.dominio === "fan" && e.stato === "on") ||
+        (e.dominio === "climate" && !["off", "unavailable", "unknown", ""].includes(e.stato))),
+  );
+  const dove = c.stanza ? ` ${inStanza(c.stanza, l)}` : "";
+  if (!luci.length && !altro.length)
+    return {
+      testo: dire(l, `Non c'è niente di acceso${dove}.`, `Nothing is on${dove}.`),
+    };
+  const pezzi = [];
+  if (luci.length)
+    pezzi.push(
+      luci.length === 1
+        ? dire(l, `una luce (${luci[0].nome})`, `one light (${luci[0].nome})`)
+        : dire(
+            l,
+            `${luci.length} luci (${luciDette(luci, l, Boolean(c.stanza))})`,
+            `${luci.length} lights (${luciDette(luci, l, Boolean(c.stanza))})`,
+          ),
+    );
+  for (const e of altro.slice(0, 5)) pezzi.push(e.nome);
+  const tasti = [];
+  const spegnibili = luci.filter((e) => e.comandabile);
+  if (spegnibili.length)
+    tasti.push(
+      fai(
+        spegnibili.length === 1
+          ? dire(l, "Spegni la luce", "Turn off the light")
+          : dire(l, `Spegni ${spegnibili.length} luci`, `Turn off ${spegnibili.length} lights`),
+        spegniTutte(spegnibili),
+        spegnibili.length === 1
+          ? dire(
+              l,
+              `Fatto: ho spento ${spegnibili[0].nome}.`,
+              `Done: ${spegnibili[0].nome} is off.`,
+            )
+          : dire(
+              l,
+              `Fatto: ho spento ${spegnibili.length} luci.`,
+              `Done: ${spegnibili.length} lights off.`,
+            ),
+      ),
+    );
+  /* Il riscaldamento si dice, ma non si spegne con un tocco dato per sbaglio. */
+  for (const e of altro.filter((x) => x.comandabile && x.dominio !== "climate").slice(0, 3))
+    tasti.push(
+      fai(
+        dire(l, `Spegni ${e.nome}`, `Turn off ${e.nome}`),
+        spegniTutte([e]),
+        dire(l, `Fatto: ho spento ${e.nome}.`, `Done: turned off ${e.nome}.`),
+      ),
+    );
+  return {
+    testo: dire(
+      l,
+      `Adesso${dove} è acceso: ${elencoNomi(pezzi, l, 6)}.`,
+      `On right now${dove}: ${elencoNomi(pezzi, l, 6)}.`,
+    ),
+    soggetto: [...luci, ...altro].map((e) => e.entity),
+    chips: tasti,
+  };
+};
+
+RISPOSTE.routine = (c, s) => {
+  const l = c.lingua;
+  const notte = c.quale === "notte";
+  const casa = statoDellaCasa(s);
+  const cose = coseDaDire(casa, l, { tapparelle: notte });
+  const saluto = notte
+    ? dire(l, "Buonanotte!", "Good night!")
+    : dire(l, "Buona uscita!", "See you later!");
+  const antifurto = s.antifurto
+    ? s.antifurto.stato === "disarmed"
+      ? dire(l, " L'antifurto è disinserito.", " The alarm is disarmed.")
+      : ""
+    : "";
+  const tasti = tastiPerSistemare(casa, s, l, {
+    tapparelle: notte,
+    antifurto: notte ? "night" : "away",
+  });
+  /* Chi ha gia' la sua scena o il suo script per questo momento lo trova qui. */
+  const nomi = notte
+    ? /(buona\s?notte|notte|dormi|night|sleep)/i
+    : /(esco|uscita|fuori casa|via di casa|away|leav)/i;
+  const pronto = [...daAvviare(s, "scene"), ...daAvviare(s, "script")].find((e) =>
+    nomi.test(e.nome),
+  );
+  if (pronto)
+    tasti.unshift(
+      chiedi(
+        dire(l, `Avvia «${pronto.nome}»`, `Run “${pronto.nome}”`),
+        pronto.dominio === "scene"
+          ? dire(l, `attiva la scena ${pronto.nome}`, `activate scene ${pronto.nome}`)
+          : dire(l, `avvia lo script ${pronto.nome}`, `run script ${pronto.nome}`),
+      ),
+    );
+  if (!cose.length)
+    return {
+      testo: `${saluto} ${dire(l, "È tutto a posto: luci spente, porte e finestre chiuse.", "All set: lights off, doors and windows closed.")}${antifurto}`,
+      chips: tasti,
+    };
+  return {
+    testo: `${saluto} ${dire(l, "Prima guarda qui:", "Before you go, have a look:")} ${elencoNomi(cose, l, 6)}.${antifurto}`,
+    soggetto: casa.luci.map((e) => e.entity),
+    chips: tasti.slice(0, 5),
+  };
+};
+
+/* ── i comandi rapidi ────────────────────────────────────────────────────── */
+
+/**
+ * I comandi da avere sotto il dito, scelti guardando la casa adesso: di sera
+ * «Buonanotte», con le luci accese «Spegni le luci», con la musica che suona
+ * «Pausa». Sono frasi: toccarne una e' come scriverla.
+ */
+export function comandiRapidi(sapere = {}, lingua = "it", quanti = 6) {
+  const l = lingua;
+  const s = sapere;
+  const fuori = [chiedi(dire(l, "Com'è la casa?", "How's the house?"))];
+  const ora = new Date(numero(s.adesso) ?? Date.now()).getHours();
+  const casa = statoDellaCasa(s);
+  if (ora >= 21 || ora < 5) fuori.push(chiedi(dire(l, "Buonanotte", "Good night")));
+  if (casa.luci.some((e) => e.comandabile))
+    fuori.push(
+      chiedi(
+        dire(l, "Spegni le luci", "Turn off the lights"),
+        dire(l, "spegni tutte le luci", "turn off all the lights"),
+      ),
+    );
+  if (casa.media.some((e) => e.comandabile && e.stato === "playing"))
+    fuori.push(
+      chiedi(dire(l, "Pausa", "Pause"), dire(l, "metti in pausa la musica", "pause the music")),
+    );
+  if (elenco(s.persone).some((p) => p.inCasa) && ora >= 6 && ora < 21)
+    fuori.push(chiedi(dire(l, "Esco", "I'm leaving")));
+  if (daAvviare(s, "scene").length)
+    fuori.push(chiedi(dire(l, "Scene", "Scenes"), dire(l, "attiva una scena", "activate a scene")));
+  if (casa.tapparelle.some((e) => e.comandabile) && (ora >= 18 || ora < 5))
+    fuori.push(
+      chiedi(
+        dire(l, "Chiudi le tapparelle", "Close the blinds"),
+        dire(l, "chiudi tutte le tapparelle", "close all the blinds"),
+      ),
+    );
+  const robot = daAvviare(s, "vacuum")[0];
+  if (robot)
+    fuori.push(
+      robot.stato === "cleaning"
+        ? chiedi(
+            dire(l, "Ferma il robot", "Pause the robot"),
+            dire(l, "ferma il robot", "pause the robot"),
+          )
+        : chiedi(
+            dire(l, "Avvia il robot", "Start the robot"),
+            dire(l, "avvia il robot", "start the robot"),
+          ),
+    );
+  if (
+    casa.luci.length === 0 &&
+    luciDellaCasa(s).some((e) => e.comandabile) &&
+    fuori.length < quanti
+  )
+    fuori.push(
+      chiedi(
+        dire(l, "Cosa è acceso?", "What's on?"),
+        dire(l, "cosa c'è acceso?", "what is turned on?"),
+      ),
+    );
+  return fuori.slice(0, quanti);
+}
 
 /**
  * La risposta della casa, se la casa sa rispondere.

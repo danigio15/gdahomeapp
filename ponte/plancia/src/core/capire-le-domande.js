@@ -324,6 +324,23 @@ const LESSICO = {
     forme: /^(serratur[ae]|chiave|lock|locks|chiavistello|blindata|catenaccio|deadbolt)$/,
     simili: ["serratura"],
   },
+  /* I comandi di tutti i giorni: le scene, gli script, le automazioni, il
+   * robot che pulisce, quanto e' forte la luce, il volume. */
+  scena: { forme: /^(scen[ae]|scenari?o?|scenari|scenes?)$/, simili: ["scenario"] },
+  script: { forme: /^(script|scripts|routine|routines|sequenz[ae])$/ },
+  automazione: {
+    forme: /^(automazion[ei]|automatism[oi]|automations?)$/,
+    simili: ["automazione", "automazioni", "automation"],
+  },
+  robot: {
+    forme: /^(robot|robottino|aspirapolvere|aspirapolveri|lavapaviment[oi]|vacuum|hoover)$/,
+    simili: ["aspirapolvere"],
+  },
+  luminosita: {
+    forme: /^(luminosita|intensita|brightness|dimmer)$/,
+    simili: ["luminosita", "intensita", "brightness"],
+  },
+  volume: { forme: /^(volume|audio|mut[oa]|mute|unmute)$/ },
   tutte: { forme: /^(tutt[eoia]|all|every|everything|ogni|qualsiasi|tutto)$/ },
   quanti: { forme: /^(quant[eoia]|how|many|much|numero|count)$/ },
   quali: { forme: /^(qual[ei]|which|what|che|cosa|cos)$/ },
@@ -345,8 +362,11 @@ const LESSICO = {
  * attaccati che l'italiano ci mette: «spegnila», «accendile», «aprimelo». */
 const VERBI = {
   accendi: /^(accend\w*|accenda|riaccend\w*)$/,
-  attiva: /^(attiv[ai]\w*|abilit\w*)$/,
-  spegni: /^(spegn\w*|speng\w*|spenga|disattiv\w*|disabilit\w*)$/,
+  attiva: /^(attiv[ai]\w*|abilit\w*|activate|enable)$/,
+  spegni: /^(spegn\w*|speng\w*|spenga|disattiv\w*|disabilit\w*|deactivate|disable)$/,
+  /* «avvia», «esegui», «lancia»: per le scene, gli script, il robot. Non e'
+   * uno dei verbi di [verboDelComando]: da solo non accende niente. */
+  avvia: /^(avvi[ao]\w*|esegu\w*|lanci[ao]\w*|start|run|launch|trigger)$/,
   inverti: /^(invert\w*|commut\w*|toggle)$/,
   apri: /^(apri|aprire|apra|aprila|aprilo|aprili|aprimi|aprimelo|aprimela|apritela|open)$/,
   chiudi: /^(chiud\w*|close|shut)$/,
@@ -402,6 +422,22 @@ const FRASI = {
     /\b(che (?:si )?(?:butta|passa|ritirano)|cosa (?:si )?(?:butta|passa|ritirano)|quando passa|porto fuori|portare fuori|metto fuori|put out|take out)\b/,
   produzione:
     /\b(quanto produce|quanto sta producendo|quanto ha prodotto|how much solar|solar production|is the sun)\b/,
+  /* «Com'è la casa?»: il colpo d'occhio su tutto. */
+  riepilogo:
+    /\b(come va (?:la |in |a )?casa|come e la casa|come sta la casa|come va tutto|tutto (?:ok|okay|bene|a posto|in ordine|tranquillo)|situazione|riepilogo|riassunto|resoconto|panoramica|stato della casa|cosa succede|che succede|how s the house|hows the house|how is the house|how are things|everything (?:ok|okay|fine|alright|good)|status report|house status|summary|overview)\b/,
+  /* «Cosa c'è acceso?»: quello che sta andando adesso. */
+  cosaAcceso:
+    /\b(cosa (?:ce |e |ho lasciato |e rimasto |resta |rimane )?(?:di )?acces[oaie]|che (?:cosa )?(?:ce |e )(?:di )?acces[oaie]|what is (?:turned |switched |left |still )?on|what s (?:turned|switched|left|still) on|what did i leave on|anything (?:left |still )?on)\b/,
+  /* Le frasi di quando si va a dormire e di quando si esce. */
+  vadoADormire:
+    /\b(buonanotte|buona notte|good night|goodnight|vado a (?:dormire|letto|nanna)|andiamo a (?:dormire|letto|nanna)|going to (?:bed|sleep)|bedtime)\b/,
+  stoUscendo:
+    /\b(esco|sto uscendo|stiamo uscendo|usciamo|vado via|andiamo via|sto andando via|i m leaving|im leaving|i am leaving|we re leaving|we are leaving|leaving home|leaving now|heading out|going out)\b/,
+  /* Piu' luce, meno luce: senza dire quanto. */
+  piuLuce:
+    /\b(piu luce|piu luminos\w*|piu fort[ei]|piu chiar[oaie]|al massimo|brighter|full brightness)\b/,
+  menoLuce:
+    /\b(meno luce|meno luminos\w*|piu bass[oaie]|piu scur[oaie]|piu soffus[oaie]|soffus[oaie]|attenua\w*|al minimo|dimmer|dim (?:the|it|them))\b/,
 };
 
 /* ── la frase, pronta da interrogare ─────────────────────────────────────── */
@@ -577,9 +613,15 @@ function nomiDellaStanza(nome) {
 export function trovaStanza(f, aree = []) {
   let migliore = "";
   let punti = 0;
+  /* I verbi non nominano una stanza: «metti», a un errore di battitura da
+   * «letto», mandava «metti in pausa la tv» in camera da letto. */
+  const senzaVerbi = {
+    ...f,
+    parole: f.parole.filter((p) => !Object.values(VERBI).some((forme) => forme.test(p))),
+  };
   for (const area of new Set(elenco(aree).map(pulito).filter(Boolean))) {
     for (const nome of nomiDellaStanza(area)) {
-      const dove = nomeNellaFrase(nome, f);
+      const dove = nomeNellaFrase(nome, senzaVerbi);
       if (!dove.tutte) continue;
       /* Il nome vero vale piu' del sinonimo, a parita' di parole. */
       const valore = dove.parole * 10 + (nome === area ? 1 : 0);
@@ -742,6 +784,9 @@ export function quandoNellaFrase(f, adesso = Date.now()) {
 /** Gli intenti che il modulo riconosce, per chi li vuole elencare. */
 export const INTENTI = Object.freeze([
   "aiuto",
+  "routine",
+  "riepilogo",
+  "cosa_acceso",
   "saluto",
   "conferma",
   "annulla",
@@ -750,6 +795,12 @@ export const INTENTI = Object.freeze([
   "antifurto_comando",
   "serratura_comando",
   "clima_imposta",
+  "robot",
+  "automazione",
+  "scena",
+  "script",
+  "media",
+  "luce_regola",
   "comando",
   "dove_e",
   "quando_uscito",
@@ -887,6 +938,171 @@ function eUnaDomandaDiStato(f) {
   );
 }
 
+/* ── i comandi di tutti i giorni ─────────────────────────────────────────── */
+
+/* I colori che si chiedono a una luce: il nome, come lo si scrive, e il
+ * colore da mandare. Il bianco non e' un colore: e' una luce naturale. */
+const COLORI = [
+  ["rosso", "red", /^(ross[oaie]|red)$/, [255, 0, 0]],
+  ["verde", "green", /^(verd[ei]|green)$/, [0, 200, 0]],
+  ["azzurro", "light blue", /^(azzurr[oaie]|celest[ei]|cyan)$/, [0, 170, 255]],
+  ["blu", "blue", /^(blu|blue)$/, [0, 60, 255]],
+  ["giallo", "yellow", /^(giall[oaie]|yellow)$/, [255, 215, 0]],
+  ["arancione", "orange", /^(arancion[ei]|arancio|orange)$/, [255, 120, 0]],
+  ["viola", "purple", /^(viola|violett[oa]|purple|violet)$/, [150, 0, 255]],
+  ["rosa", "pink", /^(rosa|pink|fucsia)$/, [255, 80, 170]],
+];
+
+/* Le luci bianche: calda, naturale, fredda — in kelvin. */
+const TONI = [
+  ["calda", "warm", /^(cald[oaie]|warm)$/, 2700],
+  ["naturale", "neutral", /^(natural[ei]|neutr[oaie]|bianc[oa]|bianch[ei]|white|neutral)$/, 4000],
+  ["fredda", "cool", /^(fredd[oaie]|cold|cool)$/, 6000],
+];
+
+/**
+ * I comandi che non sono «accendi» e «spegni»: quanto e' forte una luce e di
+ * che colore, la musica e il volume, le scene, gli script, le automazioni, il
+ * robot che pulisce. Torna l'intento con i suoi pezzi, o `null` se la frase
+ * non e' una di queste.
+ *
+ * Viene PRIMA dei comandi semplici: «alza il volume» ha il verbo delle
+ * tapparelle, «attiva la scena» quello delle luci, «abbassa la luce» non
+ * trovava niente da abbassare.
+ */
+function comandoDiTuttiIGiorni(f, base, sapere, memoria) {
+  const { verbo, categoria, numeri, stanza } = base;
+  const entita = elenco(sapere.entita);
+  const delDominio = (dominio) => entita.filter((e) => e.dominio === dominio);
+  const avvia = f.verbo("avvia");
+
+  /* Il robot che pulisce. */
+  if (f.tocca("robot")) {
+    let azione = "";
+    if (
+      /\b(torna\w*|rientr\w*|manda\w*|riporta\w*|return|send|go)\b/.test(f.testo) &&
+      /\b(base|dock|casa|home|ricaric\w*|caric\w*)\b/.test(f.testo)
+    )
+      azione = "base";
+    else if (/\b(alla base|to (?:the )?dock|to base)\b/.test(f.testo)) azione = "base";
+    else if (verbo === "ferma" || verbo === "spegni" || /\b(pausa|pause)\b/.test(f.testo))
+      azione = "ferma";
+    else if (
+      avvia ||
+      verbo === "accendi" ||
+      /\b(pulisc\w*|pulire|pulizia|aspira|aspirare|passa|passare|clean|parti|partire)\b/.test(
+        f.testo,
+      )
+    )
+      azione = "avvia";
+    return { intento: "robot", azione };
+  }
+
+  /* Le automazioni: accenderle, spegnerle, farle partire adesso, o sapere
+   * come stanno. */
+  if (f.tocca("automazione")) {
+    const azione =
+      verbo === "spegni" ? "spegni" : verbo === "accendi" ? "accendi" : avvia ? "avvia" : "";
+    return {
+      intento: "automazione",
+      azione,
+      automazione: migliorePerNome(f, delDominio("automation"), stanza),
+    };
+  }
+
+  /* Le scene e gli script, con la loro parola o solo per nome («attiva
+   * Cena», «avvia Buonanotte») quando quel nome non e' di una cosa che si
+   * accende. */
+  if (f.tocca("scena"))
+    return { intento: "scena", scena: migliorePerNome(f, delDominio("scene"), stanza) };
+  if (f.tocca("script") && !f.tocca("antifurto"))
+    return { intento: "script", script: migliorePerNome(f, delDominio("script"), stanza) };
+  /* «esegui Luce di cortesia»: con «avvia», «esegui», «lancia» il nome di uno
+   * script o di una scena vale anche se dentro ha una parola come «luce». */
+  if (avvia && !f.tocca("antifurto")) {
+    const script = migliorePerNome(f, delDominio("script"), stanza);
+    if (script) return { intento: "script", script };
+    const scena = migliorePerNome(f, delDominio("scene"), stanza);
+    if (scena) return { intento: "scena", scena };
+  }
+  if ((avvia || f.verbo("attiva")) && !categoria && !f.tocca("antifurto")) {
+    const comandabile = migliorePerNome(
+      f,
+      entita.filter((e) => e.comandabile),
+      stanza,
+    );
+    if (!comandabile) {
+      const scena = migliorePerNome(f, delDominio("scene"), stanza);
+      if (scena) return { intento: "scena", scena };
+      const script = migliorePerNome(f, delDominio("script"), stanza);
+      if (script) return { intento: "script", script };
+    }
+  }
+
+  /* La musica e la tv: pausa, riprendi, avanti, indietro, il volume. */
+  const parlaDiMedia =
+    categoria === "media" ||
+    f.tocca("volume") ||
+    /\b(canzon[ei]|brano|brani|traccia|song|track|riproduzione|playback)\b/.test(f.testo);
+  if (parlaDiMedia || (f.parole.length <= 2 && /^(pausa|pause|play)$/.test(f.parole.at(-1)))) {
+    let azione = "";
+    if (/\b(togli (?:il )?muto|unmute|riattiva (?:l )?audio)\b/.test(f.testo)) azione = "smuta";
+    else if (/\b(mut[oa]|mute|silenzia\w*|zitt[oa])\b/.test(f.testo)) azione = "muto";
+    else if (f.tocca("volume")) azione = "volume";
+    else if (/\b(pausa|pause)\b/.test(f.testo) || verbo === "ferma") azione = "pausa";
+    else if (/\b(prossim[ao]|successiv[ao]|avanti|next|skip|salta)\b/.test(f.testo))
+      azione = "successiva";
+    else if (/\b(precedente|indietro|previous)\b/.test(f.testo)) azione = "precedente";
+    else if (/\b(riprendi|riproduci|play|resume|continua|riparti)\b/.test(f.testo))
+      azione = "riprendi";
+    if (azione) {
+      const piu = verbo === "alza" || /\b(piu|su|up|louder)\b/.test(f.testo);
+      const meno = verbo === "abbassa" || /\b(meno|giu|down|quieter|softer)\b/.test(f.testo);
+      return {
+        intento: "media",
+        azione,
+        valore: azione === "volume" ? (numeri.percento ?? numeri.numero) : null,
+        direzione: azione === "volume" ? (piu ? 1 : meno ? -1 : 0) : 0,
+      };
+    }
+  }
+
+  /* Le luci da regolare: quanto forte, di che colore, piu' calda o piu'
+   * fredda. Vale per le luci dette («la luce», «le luci in sala»), per una
+   * luce chiamata per nome, e per quelle di cui si stava parlando. */
+  if (f.tocca("tapparelle") || categoria === "clima" || f.tocca("temperatura")) return null;
+  const luci = entita.filter((e) => e.dominio === "light" && !e.gruppo);
+  const nominata = categoria ? null : migliorePerNome(f, luci, stanza);
+  const diPrima =
+    !categoria && f.parole.length <= 4 && elenco(memoria?.domini).includes("light") && !verbo;
+  const diLuci = categoria === "luci" || f.tocca("luminosita") || Boolean(nominata) || diPrima;
+  if (!diLuci) return null;
+  const regola = { intento: "luce_regola", categoria: "luci", domini: ["light"], seguito: diPrima };
+  if (diPrima && !base.pronome) regola.pronome = true;
+  const colore = COLORI.find(([, , forme]) => f.parole.some((p) => forme.test(p)));
+  if (colore) return { ...regola, colore: { it: colore[0], en: colore[1], rgb: colore[3] } };
+  const tono = /\b(fa|che|quanti|quanto|how|what)\b/.test(f.testo)
+    ? null
+    : TONI.find(([, , forme]) => f.parole.some((p) => forme.test(p)));
+  if (tono && !f.tocca("meteo"))
+    return { ...regola, tono: { it: tono[0], en: tono[1], kelvin: tono[3] } };
+  /* «al massimo», «al minimo» sono un numero; «più luce», «meno luce», «alza»
+   * e «abbassa» sono un passo. */
+  const massimo = /\b(al massimo|massimo|massima|max|full)\b/.test(f.testo);
+  const minimo = /\b(al minimo|minimo|minima|min)\b/.test(f.testo);
+  const domanda = /\b(quant\w*|che|quale|come|how|what|which)\b/.test(f.testo);
+  const conVerbo = ["imposta", "alza", "abbassa"].includes(verbo) || (!verbo && !domanda);
+  if (massimo && conVerbo) return { ...regola, percento: 100 };
+  if (minimo && conVerbo) return { ...regola, percento: 10 };
+  if (numeri.percento !== null && conVerbo)
+    return { ...regola, percento: Math.max(1, Math.min(100, Math.round(numeri.percento))) };
+  if (verbo === "alza" || (f.dice("piuLuce") && verbo !== "spegni"))
+    return { ...regola, direzione: 1 };
+  if (verbo === "abbassa" || (f.dice("menoLuce") && verbo !== "spegni"))
+    return { ...regola, direzione: -1 };
+  return null;
+}
+
 /**
  * Cosa vuole sapere, o fare, chi ha scritto.
  *
@@ -953,7 +1169,28 @@ export function capisci(testo, sapere = {}, memoria = {}, opzioni = {}) {
 
   /* 2. Le parole di cortesia e la domanda «cosa sai fare». */
   if (f.dice("aiuto") || (f.tocca("aiuto") && f.parole.length <= 4)) return con("aiuto");
+  /* «Buonanotte» e «esco» non sono solo un saluto: la casa guarda cosa e'
+   * rimasto acceso o aperto e propone di sistemarlo. */
+  const daAvviare = f.verbo("avvia") || f.verbo("attiva") || f.tocca("scena") || f.tocca("script");
+  if (!verbo && !daAvviare && !persona && f.parole.length <= 6) {
+    if (f.dice("vadoADormire")) return con("routine", { quale: "notte" });
+    if (f.dice("stoUscendo") && !f.tocca("quando")) return con("routine", { quale: "esco" });
+  }
   if (f.parole.length <= 3 && f.tocca("saluto") && !verbo) return con("saluto");
+  /* Il colpo d'occhio, e quello che sta andando: solo se la frase non parla
+   * gia' di una cosa precisa («situazione antifurto» e' l'antifurto). */
+  const diUnaCosa =
+    categoria ||
+    persona ||
+    f.tocca("antifurto") ||
+    f.tocca("temperatura") ||
+    f.tocca("energia") ||
+    f.tocca("meteo") ||
+    f.tocca("finestre") ||
+    f.tocca("auto") ||
+    f.tocca("elettrodomestici");
+  if (!verbo && !diUnaCosa && f.dice("riepilogo")) return con("riepilogo");
+  if (!verbo && !categoria && !persona && f.dice("cosaAcceso")) return con("cosa_acceso");
 
   /* 3. Le telecamere: «mostrami il cancello», «fammi vedere il giardino». */
   const telecamere = elenco(sapere.telecamere);
@@ -985,6 +1222,11 @@ export function capisci(testo, sapere = {}, memoria = {}, opzioni = {}) {
     return con("serratura_comando", { azione: verbo });
   if (verbo === "apri" && f.tocca("serratura"))
     return con("serratura_comando", { azione: "sblocca" });
+
+  /* 5b. I comandi di tutti i giorni: la luce piu' forte o di un colore, la
+   * musica, le scene, gli script, le automazioni, il robot. */
+  const quotidiano = comandoDiTuttiIGiorni(f, base, sapere, memoria);
+  if (quotidiano) return con(quotidiano.intento, quotidiano);
 
   /* 6. Il clima da regolare: «alza la temperatura in camera di 1 grado»,
    * «metti 21 gradi in sala», «abbassa il riscaldamento». */

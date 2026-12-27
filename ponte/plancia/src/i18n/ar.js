@@ -3964,6 +3964,7 @@ export default Object.freeze({
   "Tree (optional)": "الأشجار (اختياري)",
   Trend: "المنحنى",
   "Try asking": "جرّب أن تسأل",
+  "Quick commands": "أوامر سريعة",
   "Try again from «Mine».": "أعد المحاولة من «بلاغاتي».",
   "Try the controls": "جرّب عناصر التحكم",
   "Tumble dryer": "مجفف الملابس",
@@ -9043,4 +9044,7 @@ export default Object.freeze({
   "This device has no microphone available.": "لا يوجد ميكروفون متاح في هذا الجهاز.",
   "Two-way audio (you can talk)": "صوت ثنائي الاتجاه (يمكنك التحدث)",
   "Talk": "تحدث",
+  "Entity beside (optional)": "الكيان المجاور (اختياري)",
+  "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "مثلًا الأتمتة التي تشغّل هذا الضوء تلقائيًا: تظهر على البطاقة، ومن هناك توقفها أو تعيد تفعيلها.",
+  "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "الكيان المجاور غير صالح: اختر أتمتة أو مفتاحًا أو سكربتًا أو مشهدًا أو زرًا.",
 });
