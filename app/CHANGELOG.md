@@ -8,6 +8,25 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.5
+
+- **GdANav: la sosta dice a quanti km è.** Nella scheda del percorso e in
+  guida la sosta per la ricarica ha i chilometri che mancano, ben visibili.
+  In Android Auto la riga del viaggio si legge: «pedaggio» al posto di un
+  «Con» rimasto a metà, e «⚡ area a 40 km» al posto del solo lampo.
+- **GdANav: «Cambia sosta».** La sosta proposta si può cambiare scegliendo
+  fra le aree di servizio lungo il percorso, dal telefono e dallo schermo
+  dell'auto.
+- **GdANav: fermandosi, il viaggio resta.** Spenta l'auto a un'area di
+  servizio, alla ripartenza il percorso e il pedaggio ci sono ancora. La
+  ricarica fatta lì si riconosce anche se non era la sosta in programma, e
+  la spesa si scrive anche dallo schermo dell'auto, per il conto del
+  viaggio.
+- **GdANav: la strada non sparisce senza rete.** In galleria o senza
+  copertura la strada in 3D finiva e restava solo la linea del percorso.
+  Adesso la mappa si scarica più avanti lungo il percorso, e dove manca
+  comunque c'è una striscia d'asfalto sotto la linea.
+
 ## 2.0.4
 
 - **GdANav: i dati dell'auto tornano ad aggiornarsi.** Dopo aver messo il
