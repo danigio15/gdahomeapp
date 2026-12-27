@@ -278,3 +278,63 @@ test("smontando la plancia il velo del chiosco se ne va con lei", async ({ page 
     "ha-header",
   );
 });
+
+/* Il blocco del cassetto di Home Assistant non e' «com'era prima» (#703).
+ *
+ * «Aprendo la dashboard GdAHome e successivamente tornando a una qualsiasi
+ * altra dashboard di Home Assistant, lo scorrimento verticale risulta
+ * completamente bloccato. Aggiornando la pagina torna a funzionare.» Da
+ * iPhone, cioe' col chiosco.
+ *
+ * Sul telefono il menu laterale di Home Assistant e' un cassetto, e mentre e'
+ * aperto Home Assistant ferma la pagina scrivendo `overflow: hidden` in linea
+ * su `<body>`; quando il cassetto ha finito di chiudersi lo toglie. Il
+ * chiosco ferma la pagina nello stesso punto e, per rimetterla com'era,
+ * si segna quello che ci ha trovato. Se si accende mentre il cassetto si sta
+ * ancora chiudendo — e' quello che succede arrivando sulla plancia dal menu,
+ * tanto piu' da quando la plancia torna in scena all'istante — ci trova il
+ * blocco del cassetto e se lo segna come se fosse lo stato della pagina. Home
+ * Assistant poi il suo lo toglie; e quando si lascia la plancia il chiosco
+ * «rimette a posto» un blocco che nessuno togliera' piu'.
+ *
+ * Qui si rifa' quella sequenza con le stesse scritture di Home Assistant. */
+test("il blocco del cassetto di Home Assistant non resta sulla pagina quando si lascia la plancia", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(testInfo.project.name === "webkit-ipad" ? 120_000 : 75_000);
+  await bootHostedPlancia(page, { search: "?kiosk=1" });
+  const html = page.frameLocator("iframe").locator("html");
+  await expect(html).toHaveAttribute("data-dm-ios-kiosk", "true");
+  await expect
+    .poll(() => page.evaluate(() => document.body.style.getPropertyValue("overflow")))
+    .toBe("hidden");
+
+  const cornice = () => document.getElementById("panel").shadowRoot.querySelector("iframe");
+  /* Si lascia la plancia, si apre il cassetto e si torna: il chiosco si
+   * riaccende mentre il blocco del cassetto e' ancora sulla pagina. */
+  await page.evaluate(`(${cornice})().contentWindow.dmReleaseOwnerDocument()`);
+  expect(await page.evaluate(() => document.body.style.getPropertyValue("overflow"))).toBe("");
+  await page.evaluate(`(() => {
+    document.body.style.overflow = "hidden";
+    const finestra = (${cornice})().contentWindow;
+    finestra.dispatchEvent(new finestra.Event("pageshow"));
+  })()`);
+  await expect
+    .poll(() => page.evaluate(() => document.body.style.getPropertyPriority("overflow")))
+    .toBe("important");
+  /* Il cassetto ha finito di chiudersi: Home Assistant toglie il suo. */
+  await page.evaluate(() => {
+    document.body.style.overflow = "";
+  });
+
+  /* E si lascia la plancia, dalla strada precisa e da quella di riserva. */
+  await page.evaluate(`(${cornice})().contentWindow.dmReleaseOwnerDocument()`);
+  const dopo = await page.evaluate(() => ({
+    corpo: document.body.style.getPropertyValue("overflow"),
+    radice: document.documentElement.style.getPropertyValue("overflow"),
+    calcolato: getComputedStyle(document.body).overflowY,
+  }));
+  expect(dopo.corpo, "sulla pagina e' rimasto il blocco del cassetto").toBe("");
+  expect(dopo.radice).toBe("");
+  expect(dopo.calcolato, "la pagina di Home Assistant non scorre piu'").not.toBe("hidden");
+});

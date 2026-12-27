@@ -179,6 +179,38 @@ test("a riposo: la tessera dice lo stato, sotto il meteo c'è solo l'anomalia ch
   await fotografa(page, "finestra", testInfo);
 });
 
+test("con un'anomalia la tessera è ambra; passata l'anomalia torna del suo colore", async ({
+  page,
+}, testInfo) => {
+  const AMBRA = /f59e0b|245, ?158, ?11/;
+  const stile = () =>
+    tessera(page).evaluate((nodo) => (nodo.getAttribute("style") || "").toLowerCase());
+  await avvia(page, testInfo);
+  await expect(tessera(page)).toContainText(/Inserito|Armed/, { timeout: 20_000 });
+  /* «Se c'è qualcosa si colora il widget» (#665): ambra, non rossa, e la
+   * tessera chiede attenzione senza dire «Allarme!». */
+  await expect(tessera(page)).toHaveAttribute("data-alert", "true");
+  await expect.poll(stile).toMatch(AMBRA);
+  await expect(tessera(page)).not.toContainText(/Allarme!|Alarm!/);
+  await fotografa(page, "anomalia", testInfo);
+  /* L'anomalia rientra: la tessera non segnala più niente. */
+  await metti(page, stati({ anomalia: "Nessuna anomalia" }));
+  await expect(tessera(page)).toHaveAttribute("data-alert", "false", { timeout: 15_000 });
+  await expect.poll(stile).not.toMatch(AMBRA);
+  /* E torna: ambra di nuovo, senza ricaricare la pagina. */
+  await metti(page, stati({ anomalia: "Batteria bassa zona 3" }));
+  await expect(tessera(page)).toHaveAttribute("data-alert", "true", { timeout: 15_000 });
+  await expect.poll(stile).toMatch(AMBRA);
+});
+
+test("«Mostra in Home» spento: la tessera non si colora per un'anomalia che la Home non dice", async ({
+  page,
+}, testInfo) => {
+  await avvia(page, testInfo, { testi: "spenti" });
+  await expect(tessera(page)).toContainText(/Inserito|Armed/, { timeout: 20_000 });
+  await expect(tessera(page)).toHaveAttribute("data-alert", "false");
+});
+
 test("scattato: la tessera della Home diventa rossa e dice «Allarme!»", async ({
   page,
 }, testInfo) => {

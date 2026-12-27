@@ -258,6 +258,20 @@ export function didascaliaDeiTesti(config, states = {}) {
     .join(" · ");
 }
 
+/**
+ * C'e' un'anomalia che la Home dice? E' quella che colora d'ambra la tessera
+ * Sicurezza: «se c'e' qualcosa si colora il widget» (#665).
+ *
+ * Vale solo quello che `didascaliaDeiTesti` mette davvero nella tessera con la
+ * sua etichetta: un'anomalia che dice qualcosa, e solo se la Home la vuole.
+ * Lo stato dell'impianto non colora niente — «Inserito parziale» non e' un
+ * guasto — e nemmeno un sensore muto o un «OK».
+ */
+export function anomaliaInHome(config, states = {}) {
+  if (!config?.home) return false;
+  return letturaDeiTesti(config, states).some((lettura) => lettura.stato === "avviso");
+}
+
 /** Le entita' che i testi leggono: servono a chi decide se un cambio lo tocca. */
 export function entitaDeiTesti(config) {
   return (config?.righe || []).map((riga) => riga.entity);

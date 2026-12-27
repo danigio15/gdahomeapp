@@ -24,6 +24,7 @@
  * visibile finche' uno non l'ha vista». Un lampo di due secondi mentre non si
  * guarda non serve a niente.
  */
+import { eSoloRinato } from "./citofono-e-posta.js";
 import { inMillimetri, stapiovendo } from "./pioggia-caduta.js";
 
 const pulito = (valore) => String(valore ?? "").trim();
@@ -822,10 +823,22 @@ export function pastiglieDellaCasa(modelli, { barra, posta, misure, mie, adesso 
  * e' aperta e richiusa mentre non guardavamo. Non serve stare a vedere — si
  * legge dopo, ed e' esattamente il caso che conta.
  *
+ * Con un'eccezione, che e' il riavvio di Home Assistant (#705): «ad ogni
+ * riavvio del sistema da' posta in arrivo». Al riavvio gli stati rinascono
+ * tutti con l'ora della ripartenza, e una cassetta chiusa da ieri dichiara un
+ * momento piu' recente senza che nessuno l'abbia toccata. Quando il momento
+ * nuovo cade nella ripartenza e quello ricordato e' di prima, non e' posta:
+ * e' la cassetta che e' rinata (`citofono-e-posta.js`). La
+ * memoria si aggiorna lo stesso, cosi' dal giro dopo si confronta con l'ora
+ * giusta.
+ *
  * `memoria` e' `{ aperto, cambiatoIl, arrivo, vista }`; `lettura` e'
- * `{ aperto, cambiatoIl }`, oppure niente quando la cassetta non e'
- * configurata o l'entita' non risponde. L'orologio non si tocca: chi chiama
- * passa i momenti gia' letti.
+ * `{ aperto, cambiatoIl, avvio }`, oppure niente quando la cassetta non e'
+ * configurata o l'entita' non risponde. `avvio` e' quando e' ripartito Home
+ * Assistant — un numero, o una funzione che lo calcola: lo si chiede solo
+ * quando serve, perche' leggerlo vuol dire scorrere tutti gli stati e questa
+ * funzione gira a ogni disegno. L'orologio non si tocca: chi chiama passa i
+ * momenti gia' letti.
  */
 export function passoDellaPosta(memoria, lettura) {
   const prima = memoria && typeof memoria === "object" ? memoria : {};
@@ -843,6 +856,12 @@ export function passoDellaPosta(memoria, lettura) {
     };
 
   const aperto = Boolean(lettura.aperto);
+  const rinata = () =>
+    eSoloRinato(
+      primaCambiatoIl,
+      quando,
+      typeof lettura.avvio === "function" ? lettura.avvio() : lettura.avvio,
+    );
   let arrivo = primaArrivo;
   if (primaAperto === null) {
     /* Il primo sguardo: di prima non si sa niente. Una cassetta aperta adesso
@@ -851,9 +870,11 @@ export function passoDellaPosta(memoria, lettura) {
      * finisca di configurare il sensore. */
     if (aperto) arrivo = quando;
   } else if (aperto && (!primaAperto || quando > primaCambiatoIl)) {
-    arrivo = quando;
+    /* Aperta prima e aperta adesso, con un momento nuovo: se e' solo rinata
+     * e' la stessa apertura di prima, gia' annunciata. */
+    if (!primaAperto || !rinata()) arrivo = quando;
   } else if (!aperto && !primaAperto && quando > primaCambiatoIl) {
-    arrivo = quando;
+    if (!rinata()) arrivo = quando;
   }
 
   const dopo = { aperto, cambiatoIl: quando, arrivo, vista };

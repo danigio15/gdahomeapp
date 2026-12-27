@@ -43,7 +43,11 @@ const STATI = {
   },
   "climate.termostato": {
     state: "heat",
-    attributes: { friendly_name: "Termostato", current_temperature: 20.8 },
+    attributes: {
+      friendly_name: "Termostato",
+      current_temperature: 20.8,
+      hvac_modes: ["off", "heat"],
+    },
   },
   "sensor.termostato_batteria": {
     state: "84",
@@ -796,6 +800,28 @@ test("Dispositivi: per stanza, il foglio con le entità comandabili, per integra
   await expect
     .poll(() => comandi(page, "ponte/integrazioni/ricarica"))
     .toEqual([expect.objectContaining({ voce: "e_hue000001" })]);
+  await page.locator("#dv-foglio").click({ position: { x: 5, y: 5 } });
+  await expect(page.locator("#dv-foglio")).toHaveCount(0);
+  /* Un clima nel foglio si comanda (#690): i gradi restano, e accanto c'e'
+   * l'interruttore. Si spegne mettendolo in «off», che e' quello che ogni
+   * termostato capisce; nell'elenco la riga continua a dire i gradi. */
+  const termostato = pagina.locator('[data-dv-disp="d2"]');
+  await expect(termostato.locator("[data-dv-int]")).toHaveCount(0);
+  await expect(termostato).toContainText("20,8°");
+  await termostato.click();
+  const clima = foglio.locator('[data-dv-int="climate.termostato"]');
+  await expect(clima).toHaveAttribute("aria-checked", "true");
+  await expect(foglio.locator(".dv-ent").first()).toContainText("20,8°");
+  await clima.click();
+  await expect
+    .poll(() => servizi(page))
+    .toContainEqual({
+      domain: "climate",
+      service: "set_hvac_mode",
+      data: { entity_id: "climate.termostato", hvac_mode: "off" },
+    });
+  await expect(clima).toHaveAttribute("aria-checked", "false");
+  await foto(page, testInfo, "dispositivi-foglio-clima");
   await page.locator("#dv-foglio").click({ position: { x: 5, y: 5 } });
   await expect(page.locator("#dv-foglio")).toHaveCount(0);
   await pagina.locator('[data-dv-per="integrazione"]').click();

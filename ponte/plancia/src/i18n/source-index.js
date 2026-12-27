@@ -4386,6 +4386,7 @@ export const SOURCE_INDEX = Object.freeze({
   "Mai: resta accesa": "Never: it stays on",
   "Mai: resta il ritiro più vicino": "Never: keep the nearest collection",
   "Manca": "Missing",
+  "Manca al": "Countdown to",
   "Manca il collegamento a Home Assistant.": "No connection to Home Assistant.",
   "Manca il sensore di umidità delle stanze: si associa nella scheda Temperature, una stanza per volta.": "The rooms' humidity sensor is missing: set it under the Temperature tab, one room at a time.",
   "Manca il titolo.": "The title is missing.",

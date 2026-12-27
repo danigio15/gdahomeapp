@@ -30,6 +30,7 @@
 import { scriviTenendoIlCampo } from "../core/scrivi-tenendo-il-campo.js";
 import { creaLaMemoriaDeiLoghi } from "../core/loghi-degli-aggiornamenti.js";
 import { oggettoWidget } from "../core/oggetti-widget.js";
+import { climateIsOff, climatePowerCall } from "../core/climate-power.js";
 import { DOVE_SI_COMPRA, scopriPremium, statoDelleAutomazioni } from "./automazioni-section.js";
 import { vestiLeCarte } from "./automazioni-casa-section.js";
 import { apriLaProcedura, proceduraAperta } from "./procedura-guidata-section.js";
@@ -351,8 +352,15 @@ function gruppoHtml({
 let disegni = 0;
 const disegno = (chiave) => oggettoWidget(chiave, "", `dv-${chiave}-${disegni++ % 200}`);
 
+/* Un clima non dice «on»: dice il modo in cui lavora, e «off» quando e'
+ * spento. Per tutti gli altri acceso e' «on». */
+const eAcceso = (entity) =>
+  dominio(entity) === "climate"
+    ? !climateIsOff(stati()[entity])
+    : clean(stati()[entity]?.state) === "on";
+
 function interruttore(entity, nome) {
-  const acceso = clean(stati()[entity]?.state) === "on";
+  const acceso = eAcceso(entity);
   return `<button type="button" class="aug-int" role="switch" aria-checked="${acceso}" data-dv-int="${esc(entity)}" aria-label="${esc(
     t(`Accendi o spegni ${nome}`, `Turn ${nome} on or off`),
   )}"></button>`;
@@ -913,8 +921,15 @@ function foglioDelDispositivo(d) {
     const nome = nomeDellEntita(e, d);
     const [ch, col] = disegnoDi(e.id);
     const muto = SPENTI.has(clean(stati()[e.id]?.state)) || !stati()[e.id];
-    const destra =
-      !muto && COMANDABILI.includes(dominio(e.id))
+    /* Un clima nel foglio si legge e si comanda: i gradi, e accanto
+     * l'interruttore. «In dispositivi viene esposta, ma non e' possibile
+     * comandarla» (#690): era una stufetta, che in Home Assistant e' un clima,
+     * e il foglio promette tutte le entita' comandabili. Nella riga
+     * dell'elenco resta il valore: li' un termostato si legge. */
+    const clima = !muto && dominio(e.id) === "climate";
+    const destra = clima
+      ? `<span class="dv-val">${esc(valoreDi(e.id))}</span>${interruttore(e.id, nome)}`
+      : !muto && COMANDABILI.includes(dominio(e.id))
         ? interruttore(e.id, nome)
         : `<span class="dv-val${muto ? " muto" : ""}">${esc(valoreDi(e.id))}</span>`;
     return `<div class="dv-ent" style="--c:${col}"><span class="aug-orb">${disegno(ch)}</span><span class="aug-testo"><b class="aug-nome"><span>${esc(nome)}</span></b><small class="aug-fr">${esc(e.id)}</small></span>${destra}</div>`;
@@ -1252,11 +1267,21 @@ function onClick(event) {
      * subito: il prossimo ridisegno lo rimette com'e' davvero. */
     const tocco = event.target?.closest?.("[data-dv-int]");
     const acceso = tocco?.getAttribute?.("aria-checked") === "true";
-    chiamaServizio({
-      domain: dominio(d.dvInt),
-      service: acceso ? "turn_off" : "turn_on",
-      data: { entity_id: d.dvInt },
-    });
+    if (dominio(d.dvInt) === "climate") {
+      /* Un clima si spegne e si riaccende col servizio che la sua
+       * integrazione capisce: lo sceglie `climatePowerCall`. */
+      const come = climatePowerCall(stati()[d.dvInt], !acceso);
+      chiamaServizio({
+        domain: "climate",
+        service: come.service,
+        data: { entity_id: d.dvInt, ...come.data },
+      });
+    } else
+      chiamaServizio({
+        domain: dominio(d.dvInt),
+        service: acceso ? "turn_off" : "turn_on",
+        data: { entity_id: d.dvInt },
+      });
     tocco?.setAttribute?.("aria-checked", String(!acceso));
     return;
   }

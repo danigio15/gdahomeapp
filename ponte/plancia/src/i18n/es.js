@@ -8669,6 +8669,7 @@ export default Object.freeze({
   "This panel is in": "Este panel está en",
   "Tiles of": "Mosaicos de",
   "Countdown right away": "Cuenta atrás desde ya",
+  "Countdown to": "Cuenta atrás para",
   "The New Year countdown in the header from 8 December, instead of from the 26th.": "La cuenta atrás de Año Nuevo en la cabecera desde el 8 de diciembre, en lugar de desde el 26.",
   "Only while there is an alert": "Solo cuando hay una alerta",
   "Heating": "Calefacción",

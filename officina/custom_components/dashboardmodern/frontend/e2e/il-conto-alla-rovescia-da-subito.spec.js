@@ -157,3 +157,58 @@ test("fuori dalle feste l'interruttore non c'e'", async ({ page }, testInfo) => 
   await expect(scheda.locator('[data-fe-interruttore="automatico"]')).toHaveCount(1);
   await expect(scheda.locator('[data-fe-interruttore="contoPresto"]')).toHaveCount(0);
 });
+
+/* Sul telefono la pillola stava appesa al bordo basso della testata, meta'
+ * dentro e meta' fuori, sopra il riquadro che segue. Li' il conto e' un
+ * tabellone: una riga sua in fondo alla testata, tutta dentro, con una
+ * casella per i giorni, una per le ore e una per i minuti. Sul computer resta
+ * la pillola accanto al pallino. */
+test("sul telefono il conto e' un tabellone dentro la testata; sul computer resta la pillola", async ({
+  page,
+}, testInfo) => {
+  await boot(page, testInfo, { tema: "dark", feste: { ...FESTE, contoPresto: true } });
+  await expect(pillola(page)).toBeVisible({ timeout: 20_000 });
+  const misure = await page.evaluate(() => {
+    const conto = document.getElementById("dm-feste-conto");
+    const testata = conto.parentElement;
+    const suo = conto.getBoundingClientRect();
+    const sua = testata.getBoundingClientRect();
+    const altri = [...testata.children].filter(
+      (nodo) =>
+        nodo !== conto &&
+        nodo.getBoundingClientRect().width > 0 &&
+        getComputedStyle(nodo).position !== "absolute",
+    );
+    const siVede = (quale) => (conto.querySelector(quale)?.getBoundingClientRect().width || 0) > 0;
+    return {
+      stretto: window.innerWidth <= 700,
+      dentro:
+        suo.top >= sua.top - 1 &&
+        suo.bottom <= sua.bottom + 1 &&
+        suo.left >= sua.left - 1 &&
+        suo.right <= sua.right + 1,
+      sottoGliAltri: altri.every((nodo) => nodo.getBoundingClientRect().bottom <= suo.top + 1),
+      tabellone: siVede(".dm-feste-conto-t"),
+      pillola: siVede(".dm-feste-conto-n"),
+      anno: conto.querySelector(".dm-feste-conto-chi b")?.textContent,
+      caselle: [...conto.querySelectorAll(".dm-feste-conto-c")].map((casella) =>
+        casella.textContent.replace(/\s+/g, " ").trim(),
+      ),
+    };
+  });
+  expect(misure.dentro).toBe(true);
+  expect(misure.anno).toBe("2027");
+  expect(misure.caselle).toHaveLength(3);
+  expect(misure.caselle[0]).toBe("23giorni");
+  expect(misure.caselle[1]).toBe("05ore");
+  expect(misure.caselle[2]).toMatch(/^1\dmin$/);
+  if (misure.stretto) {
+    expect(misure.tabellone).toBe(true);
+    expect(misure.pillola).toBe(false);
+    expect(misure.sottoGliAltri).toBe(true);
+  } else {
+    expect(misure.tabellone).toBe(false);
+    expect(misure.pillola).toBe(true);
+  }
+  await scatta(page, testInfo, "conto-tabellone");
+});

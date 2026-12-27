@@ -2064,6 +2064,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Could not build: ${perse.join(\", \")}. Check the sizes.",
   "Could not delete it.",
   "Countdown right away",
+  "Countdown to",
   "Counted",
   "Cover entity",
   "cover.shutter_x — or switch.shutter_up",

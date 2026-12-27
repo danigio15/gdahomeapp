@@ -14,6 +14,34 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.32
+
+- **Config · Clima: il condizionatore aggiunto resta.** Scelta l'entità e
+  premuto «Salva» in fondo alla pagina, la riga nuova andava persa e la
+  pagina tornava com'era. Adesso «Salva» salva anche la riga che si sta
+  scrivendo.
+- **iPhone: uscendo da GdAHome le altre plance scorrono.** Dopo aver aperto
+  GdAHome nell'app di Home Assistant, le altre plance restavano bloccate
+  finché non si chiudeva l'app. La plancia a tutto schermo lasciava sulla
+  pagina un blocco che non era suo. Adesso uscendo lo toglie.
+- **Posta: un riavvio di Home Assistant non è posta in arrivo.** A ogni
+  riavvio il sensore della cassetta rinasce, e la plancia lo leggeva come
+  una lettera appena arrivata. Adesso un sensore rinato col riavvio non
+  conta.
+- **Dispositivi: un clima si accende e si spegne dal suo foglio.** Una
+  stufetta o un termostato avevano solo il valore, senza interruttore.
+  Adesso nel foglio del dispositivo ci sono i gradi e, accanto,
+  l'interruttore.
+- **Sicurezza: con un'anomalia la tessera della Home diventa ambra.** I
+  testi della sicurezza stavano già nella tessera, ma la tessera restava
+  del suo colore, e sul telefono la tessera compatta la scritta non la
+  mostra. Adesso un'anomalia colora la tessera e la mette fra quelle che
+  chiedono attenzione. Il rosso resta dell'allarme.
+- **Feste: il conto alla rovescia sul telefono è un tabellone.** Sul
+  telefono la pillola finiva a cavallo del bordo della testata. Adesso ha
+  una riga sua, con l'anno e le caselle di giorni, ore e minuti. Sul
+  computer resta la pillola.
+
 ## 2.0.31
 
 - **Telecamere: il tasto «Parla» c'è anche col video in WebRTC.** Su una

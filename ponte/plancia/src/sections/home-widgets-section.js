@@ -43,6 +43,7 @@ import { climaInFunzione } from "../core/il-termostato.js";
 import { letturaValvola } from "../core/valvola-trv.js";
 import {
   CHIAVE_TESTI_SICUREZZA,
+  anomaliaInHome,
   didascaliaDeiTesti,
   normalizzaTestiDellaSicurezza,
 } from "../core/testi-della-sicurezza.js";
@@ -1759,17 +1760,23 @@ function securityModel(states) {
    * che scorre quando non ci sta: e' il posto. Lo scattato la scavalca, perche'
    * con l'allarme che suona la cosa da dire e' dove. */
   let testi = "";
+  /* E quando una di quelle scritte e' un'anomalia la tessera lo dice anche col
+   * colore (#665): «se c'e' qualcosa si colora il widget… vedrei la tessera
+   * sicurezza in ambra». L'ambra e' il primo gradino delle segnalazioni, il
+   * rosso resta dell'allarme che suona; e sul telefono, dove la tessera
+   * compatta la didascalia non la mostra, il colore e' il solo modo di
+   * accorgersene senza aprirla. */
+  let anomalia = false;
   try {
-    testi = didascaliaDeiTesti(
-      normalizzaTestiDellaSicurezza(readJson(CHIAVE_TESTI_SICUREZZA, {})),
-      states,
-    );
+    const scritti = normalizzaTestiDellaSicurezza(readJson(CHIAVE_TESTI_SICUREZZA, {}));
+    testi = didascaliaDeiTesti(scritti, states);
+    anomalia = anomaliaInHome(scritti, states);
   } catch (_errore) {}
   return {
     key: "sicurezza",
-    accent: triggered ? "#e11d48" : "#10b981",
+    accent: triggered ? "#e11d48" : anomalia ? "#f59e0b" : "#10b981",
     icon: "🛡️",
-    alert: triggered,
+    alert: triggered || anomalia,
     label: t("Sicurezza", "Security"),
     value,
     caption: suona ? didascaliaDelloScattato(scattato, states) : testi,
