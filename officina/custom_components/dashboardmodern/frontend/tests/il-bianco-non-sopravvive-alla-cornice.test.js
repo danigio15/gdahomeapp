@@ -26,6 +26,7 @@ import { readFileSync } from "node:fs";
 
 import {
   UNDO_ATTR,
+  bloccoDiPassaggio,
   markUndo,
   releaseMarkedElements,
   restoreDeclarations,
@@ -229,4 +230,15 @@ test("una radice che ricompare non manda in tondo", () => {
   const due = { shadowRoot: condivisa };
   assert.equal(releaseMarkedElements(radiceFinta([], [uno, due])), 1, "una volta sola");
   assert.equal(dentro.style.getPropertyValue("filter"), "");
+});
+
+/* Il blocco di qualcun altro non e' lo stato della pagina (#703). */
+test("un `overflow: hidden` trovato sulla pagina non e' un valore da rimettere", () => {
+  assert.equal(bloccoDiPassaggio("overflow", "hidden"), true);
+  assert.equal(bloccoDiPassaggio("overflow", " Hidden "), true);
+  /* Quello che una pagina puo' avere di suo si ricorda e si rimette. */
+  assert.equal(bloccoDiPassaggio("overflow", "auto"), false);
+  assert.equal(bloccoDiPassaggio("overflow", ""), false);
+  assert.equal(bloccoDiPassaggio("height", "hidden"), false);
+  assert.equal(bloccoDiPassaggio("", ""), false);
 });

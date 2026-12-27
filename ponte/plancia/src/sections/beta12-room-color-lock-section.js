@@ -1,5 +1,5 @@
 // DM-FIX-20260817A
-import { markUndo, restoreDeclarations } from "../core/kiosk-undo.js";
+import { bloccoDiPassaggio, markUndo, restoreDeclarations } from "../core/kiosk-undo.js";
 import { clean, doc, installStyle, root, t, senzaCadere } from "./shared.js";
 
 // Beta18: all room/action icons are owned by icon-engine-section. This historical
@@ -326,13 +326,17 @@ function updateKioskViewport(evento) {
  * senza chiedere niente a una finestra che potrebbe non esserci piu'. Il come
  * sta in `kiosk-undo.js`, che leggono in due — questa plancia e chi la ospita.
  */
-function ricordaEScrivi(element, dichiarazioni) {
+function ricordaEScrivi(element, dichiarazioni, { pagina = false } = {}) {
   const prima = [];
   for (const [nome, valore, priorita] of dichiarazioni) {
+    const cera = element.style.getPropertyValue(nome);
+    /* Sulla pagina di Home Assistant il blocco di qualcun altro non e' un
+     * valore da rimettere (#703): il perche' sta in `kiosk-undo.js`. */
+    const altrui = pagina && bloccoDiPassaggio(nome, cera);
     prima.push({
       nome,
-      valore: element.style.getPropertyValue(nome),
-      priorita: element.style.getPropertyPriority(nome),
+      valore: altrui ? "" : cera,
+      priorita: altrui ? "" : element.style.getPropertyPriority(nome),
     });
     element.style.setProperty(nome, valore, priorita || "");
   }
@@ -437,7 +441,7 @@ function lockOwnerDocument() {
     if (!element?.style) continue;
     state.scrollLock.push({
       element,
-      prima: ricordaEScrivi(element, [["overflow", "hidden", "important"]]),
+      prima: ricordaEScrivi(element, [["overflow", "hidden", "important"]], { pagina: true }),
     });
     element.setAttribute?.(KIOSK_ATTR, "true");
   }

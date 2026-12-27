@@ -4,7 +4,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-XH572NYK.js";
+} from "./chunk-66VHTPA2.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -6771,6 +6771,9 @@ function leggiPromemoria(element) {
   }
   return Array.isArray(voci) ? voci : [];
 }
+function bloccoDiPassaggio(nome, valore) {
+  return String(nome || "").trim() === "overflow" && String(valore || "").trim().toLowerCase() === "hidden";
+}
 function markUndo(element, prima) {
   if (!element?.setAttribute || !prima?.length) return false;
   const esistenti = leggiPromemoria(element);
@@ -7007,13 +7010,15 @@ function updateKioskViewport(evento) {
   }
   return { height, width };
 }
-function ricordaEScrivi(element, dichiarazioni) {
+function ricordaEScrivi(element, dichiarazioni, { pagina = false } = {}) {
   const prima = [];
   for (const [nome, valore, priorita] of dichiarazioni) {
+    const cera = element.style.getPropertyValue(nome);
+    const altrui = pagina && bloccoDiPassaggio(nome, cera);
     prima.push({
       nome,
-      valore: element.style.getPropertyValue(nome),
-      priorita: element.style.getPropertyPriority(nome)
+      valore: altrui ? "" : cera,
+      priorita: altrui ? "" : element.style.getPropertyPriority(nome)
     });
     element.style.setProperty(nome, valore, priorita || "");
   }
@@ -7102,7 +7107,7 @@ function lockOwnerDocument() {
     if (!element?.style) continue;
     state4.scrollLock.push({
       element,
-      prima: ricordaEScrivi(element, [["overflow", "hidden", "important"]])
+      prima: ricordaEScrivi(element, [["overflow", "hidden", "important"]], { pagina: true })
     });
     element.setAttribute?.(KIOSK_ATTR, "true");
   }

@@ -36,6 +36,33 @@ function leggiPromemoria(element) {
   return Array.isArray(voci) ? voci : [];
 }
 
+/* Un blocco dello scorrimento trovato sulla pagina non e' «com'era prima»
+ * (#703).
+ *
+ * «Tornando a una qualsiasi altra dashboard di Home Assistant, lo scorrimento
+ * verticale risulta completamente bloccato. Aggiornando la pagina torna a
+ * funzionare.» Da iPhone, dove comanda il chiosco.
+ *
+ * `overflow: hidden` scritto in linea su `<html>` o `<body>` non e' mai lo
+ * stato di una pagina: e' qualcuno che la sta tenendo ferma per un momento.
+ * Home Assistant lo fa col cassetto del menu sul telefono e con le sue
+ * finestre — lo scrive aprendo e lo toglie chiudendo, senza guardare cosa
+ * c'era. Se il chiosco arriva in quel momento e se lo segna come valore da
+ * rimettere, lasciando la plancia rimette un blocco che il suo padrone ha gia'
+ * tolto e che nessuno togliera' piu': la pagina resta ferma finche' non la si
+ * ricarica.
+ *
+ * Quindi quel valore non si ricorda: al suo posto si segna «niente», e chi
+ * l'aveva scritto lo toglie da se' quando ha finito, come ha sempre fatto. */
+export function bloccoDiPassaggio(nome, valore) {
+  return (
+    String(nome || "").trim() === "overflow" &&
+    String(valore || "")
+      .trim()
+      .toLowerCase() === "hidden"
+  );
+}
+
 /* Si accumula, e il primo valore visto vince: uno stesso elemento puo' essere
  * toccato da piu' punti — il velo, gli antenati, il blocco dello scorrimento —
  * e dal secondo in poi si rileggerebbe quello che ci abbiamo scritto noi. */
