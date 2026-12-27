@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.34
+
+- **Le altre plance di Home Assistant tornano a scorrere.** Dopo aver
+  aperto GdAHome dal telefono, le altre plance di Home Assistant restavano
+  ferme finché non si ricaricava la pagina: uscendo, GdAHome toglieva il
+  blocco dello scorrimento e un attimo dopo lo rimetteva. Succedeva su
+  iPhone e su Android, e la correzione della 2.0.32 non era bastata. Adesso
+  chi lascia GdAHome ritrova le altre plance come le aveva lasciate.
+
 ## 2.0.33
 
 - **Assistente di casa: capisce più cose.** Le luci si regolano («luce sala
