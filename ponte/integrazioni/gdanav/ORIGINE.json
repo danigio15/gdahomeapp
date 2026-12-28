@@ -2,7 +2,7 @@
   "cosa": "L'integrazione GdANav per Home Assistant, portata dall'add-on",
   "repository": "https://github.com/danigio15/gdanav",
   "percorso": "custom_components/gdanav",
-  "commit": "7b6282d13ac1ac4e9806dcc2093d188a914f5f7f",
+  "commit": "327ab2be632c8d7dcad8456b7934ca77015d763b",
   "versione": "0.4.0",
   "impronta": "34a361a312cccc06c6e317eda7c05112033a03f58130a994f0088f3372805add"
 }
