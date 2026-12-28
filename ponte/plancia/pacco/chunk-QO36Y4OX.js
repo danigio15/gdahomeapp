@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-XYXKYEC7.js";
+} from "./chunk-EQWIEJW5.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -78,7 +78,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-2NVTNRR7.js";
+} from "./chunk-2WSNDTUF.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -94,7 +94,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-GWYIT747.js";
+} from "./chunk-JWGPAUAP.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";

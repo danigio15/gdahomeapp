@@ -338,3 +338,79 @@ test("il blocco del cassetto di Home Assistant non resta sulla pagina quando si 
   expect(dopo.radice).toBe("");
   expect(dopo.calcolato, "la pagina di Home Assistant non scorre piu'").not.toBe("hidden");
 });
+
+/* Chi se ne va non si riprende la pagina (#703, la causa vera).
+ *
+ * La prova qui sopra lascia la plancia tirando la maniglia a mano, e la
+ * cornice resta dov'e'. Home Assistant invece la cornice la **toglie**: si
+ * sceglie un'altra dashboard dal menu e il pannello sparisce dal documento. A
+ * quel punto il browser avvisa la plancia due volte di fila — `pagehide`, poi
+ * `visibilitychange` con «nascosta» — e al secondo avviso il chiosco si
+ * rideciva e rimetteva sulla pagina il blocco dello scorrimento appena tolto,
+ * un attimo prima di sparire. Le altre plance restavano ferme fino al
+ * ricaricamento, su Android come su iPhone.
+ *
+ * Trovato su un Home Assistant 2026.12 vero, con la plancia nella tessera
+ * «pagina web» come la monta l'add-on. Qui si toglie la cornice davvero, e
+ * senza che nessuno dall'esterno rimetta a posto: la plancia deve farcela da
+ * sola. */
+for (const [telefono, userAgent] of [
+  ["Android", ANDROID_UA],
+  ["iPhone", IPHONE_UA],
+]) {
+  test(`tolta la cornice della plancia, la pagina di Home Assistant torna a scorrere (${telefono})`, async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(testInfo.project.name === "webkit-ipad" ? 120_000 : 75_000);
+    test.skip(
+      testInfo.project.name !== "mobile",
+      "il chiosco si accende da solo su uno schermo da telefono col dito",
+    );
+    await bootHostedPlancia(page, { userAgent });
+    const html = page.frameLocator("iframe").locator("html");
+    await expect(html).toHaveAttribute("data-dm-ios-kiosk", "true");
+    await expect
+      .poll(() => page.evaluate(() => document.body.style.getPropertyValue("overflow")))
+      .toBe("hidden");
+
+    /* Gli avvisi che la plancia riceve mentre se ne va, nell'ordine. */
+    await page.evaluate(() => {
+      const finestra = document
+        .getElementById("panel")
+        .shadowRoot.querySelector("iframe").contentWindow;
+      window.__avvisi = [];
+      finestra.addEventListener("pagehide", () => window.__avvisi.push("pagehide"));
+      finestra.document.addEventListener("visibilitychange", () =>
+        window.__avvisi.push(`visibilitychange:${finestra.document.visibilityState}`),
+      );
+    });
+
+    /* Home Assistant passa a un'altra dashboard: la cornice esce dal documento. */
+    await page.evaluate(() =>
+      document.getElementById("panel").shadowRoot.querySelector("iframe").remove(),
+    );
+
+    const dopo = await page.evaluate(() => ({
+      avvisi: window.__avvisi,
+      corpo: document.body.style.getPropertyValue("overflow"),
+      radice: document.documentElement.style.getPropertyValue("overflow"),
+      calcolato: getComputedStyle(document.documentElement).overflowY,
+      promemoria: [document.documentElement, document.body].map((nodo) =>
+        nodo.hasAttribute("data-dm-kiosk-undo"),
+      ),
+      velo: getComputedStyle(document.getElementById("panel")).position,
+    }));
+    expect(
+      dopo.avvisi,
+      "senza questi due avvisi la prova non rifa' quello che succede davvero",
+    ).toEqual(["pagehide", "visibilitychange:hidden"]);
+    expect(dopo.corpo, "sulla pagina e' rimasto il blocco dello scorrimento").toBe("");
+    expect(dopo.radice, "sulla pagina e' rimasto il blocco dello scorrimento").toBe("");
+    expect(dopo.calcolato, "la pagina di Home Assistant non scorre piu'").not.toBe("hidden");
+    expect(dopo.promemoria, "e' rimasto un promemoria che nessuno leggera' piu'").toEqual([
+      false,
+      false,
+    ]);
+    expect(dopo.velo, "il velo e' rimasto addosso al pannello").not.toBe("fixed");
+  });
+}

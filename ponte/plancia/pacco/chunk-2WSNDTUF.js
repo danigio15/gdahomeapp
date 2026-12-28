@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-GWYIT747.js";
+} from "./chunk-JWGPAUAP.js";
 import {
   righeDichiarate
 } from "./chunk-TLUEIUXH.js";
@@ -7365,7 +7365,13 @@ var ANNUNCI_SENZA_MISURA = /* @__PURE__ */ new Set([
   "dashboardmodern:runtime-ready",
   "dashboardmodern:states-ready"
 ]);
+function lasciaLaPagina() {
+  state4.inUscita = true;
+  releaseOwnerDocument();
+}
 function syncIosKiosk(evento) {
+  if (evento?.type === "pageshow") state4.inUscita = false;
+  if (state4.inUscita) return false;
   if (evento?.type && !ANNUNCI_SENZA_MISURA.has(evento.type)) dimenticaLaMisura();
   bindKioskGesture();
   if (kioskEnabled()) activateIosKiosk();
@@ -7468,7 +7474,7 @@ if (!state4.listeners) {
   };
   for (const vista of new Set([root, parentWindow()].filter(Boolean)))
     vista.addEventListener?.("resize", allaNuovaMisura, { passive: true });
-  root.addEventListener?.("pagehide", releaseOwnerDocument);
+  root.addEventListener?.("pagehide", lasciaLaPagina);
   root.dmReleaseOwnerDocument = releaseOwnerDocument;
 }
 senzaCadere(
