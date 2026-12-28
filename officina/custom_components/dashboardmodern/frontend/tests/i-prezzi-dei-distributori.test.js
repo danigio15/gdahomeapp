@@ -17,6 +17,7 @@ import {
   ilPrezzo,
   leZone,
   sceltePulite,
+  siVedonoConQuestaAuto,
   zoneScelte,
 } from "../src/core/i-distributori.js";
 import { CONFIG_KEYS } from "../src/core/chiavi-di-configurazione.js";
@@ -27,6 +28,7 @@ test("spento di serie, e le scelte storte tornano quelle di serie", () => {
     carburante: "benzina",
     km: 5,
     zone: ["zone.home"],
+    auto: [],
   });
   assert.deepEqual(
     sceltePulite({
@@ -35,16 +37,40 @@ test("spento di serie, e le scelte storte tornano quelle di serie", () => {
       km: 7,
       zone: ["zone.lavoro", "x", "zone.lavoro"],
     }),
-    { acceso: false, carburante: "benzina", km: 5, zone: ["zone.lavoro"] },
+    { acceso: false, carburante: "benzina", km: 5, zone: ["zone.lavoro"], auto: [] },
   );
   assert.deepEqual(sceltePulite({ acceso: true, carburante: "gpl", km: 20, zone: [] }), {
     acceso: true,
     carburante: "gpl",
     km: 20,
     zone: ["zone.home"],
+    auto: [],
   });
   /* E' una scelta della casa: viaggia con la configurazione. */
   assert.ok(CONFIG_KEYS.includes(CASELLA_DEI_DISTRIBUTORI));
+});
+
+test("con quali auto si vedono: tutte finche' non se ne sceglie qualcuna (#713)", () => {
+  /* «Se ho un'auto full elettrica e un'auto a Gasolio, sarebbe possibile
+   * farli comparire solo in quella a Gasolio?» */
+  const CASA = ["ev-uno", "ev-due"];
+  assert.deepEqual(sceltePulite({ auto: [" ev-due ", "ev-due", "", 7, null] }).auto, [
+    "ev-due",
+    "7",
+  ]);
+  assert.deepEqual(sceltePulite({ auto: "ev-due" }).auto, []);
+  /* Senza scelta: con tutte, com'era. */
+  assert.equal(siVedonoConQuestaAuto({}, "ev-uno", CASA), true);
+  assert.equal(siVedonoConQuestaAuto({ auto: [] }, "ev-due", CASA), true);
+  /* Solo quella a gasolio. */
+  const scelte = { auto: ["ev-due"] };
+  assert.equal(siVedonoConQuestaAuto(scelte, "ev-due", CASA), true);
+  assert.equal(siVedonoConQuestaAuto(scelte, "ev-uno", CASA), false);
+  /* L'auto scelta non c'e' piu': i prezzi non spariscono per sempre. */
+  assert.equal(siVedonoConQuestaAuto({ auto: ["venduta"] }, "ev-uno", CASA), true);
+  /* Una vettura senza chiave, o nessuna vettura in vista: si vedono. */
+  assert.equal(siVedonoConQuestaAuto(scelte, "", CASA), true);
+  assert.equal(siVedonoConQuestaAuto(scelte, undefined, CASA), true);
 });
 
 const STATI = {

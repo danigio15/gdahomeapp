@@ -9155,4 +9155,5 @@ export default Object.freeze({
   "self-service": "self-service",
   "attended": "com atendimento",
   "Downloading prices…": "A descarregar os preços…",
+  "Show with these cars": "Mostrar com estes carros",
 });

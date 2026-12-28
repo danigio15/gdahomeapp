@@ -9087,4 +9087,5 @@ export default Object.freeze({
   "self-service": "셀프",
   "attended": "직원 주유",
   "Downloading prices…": "가격을 내려받는 중…",
+  "Show with these cars": "이 차량에서 표시",
 });

@@ -4,7 +4,8 @@
  *
  * I distributori coi prezzi li trova il ponte, sugli elenchi che il Ministero
  * pubblica ogni mattina (`ponte/src/carburanti.js`). Qui stanno le scelte —
- * acceso o no, quale carburante, quanto lontano, quali zone — e la classifica:
+ * acceso o no, quale carburante, quanto lontano, quali zone, con quali auto —
+ * e la classifica:
  * dal meno caro, col prezzo che uno paga davvero alla pompa normale. La
  * pagina sta in `sections/i-distributori-section.js`.
  */
@@ -18,6 +19,8 @@ export const RAGGI_KM = Object.freeze([2, 5, 10, 20]);
 export const RAGGIO_DI_SERIE = 5;
 export const ZONA_DI_CASA = "zone.home";
 export const ZONE_AL_PIU = 6;
+/* Quante auto si possono scegliere: nessuna casa ne ha di piu'. */
+export const AUTO_AL_PIU = 12;
 
 /* Quanti se ne vedono prima di «Mostra tutti». */
 export const IN_VISTA = 5;
@@ -38,12 +41,40 @@ export function sceltePulite(grezzo) {
     if (/^zone\.[a-z0-9_]+$/.test(id) && !zone.includes(id)) zone.push(id);
     if (zone.length >= ZONE_AL_PIU) break;
   }
+  /* Con quali auto si vedono (#713): le chiavi delle vetture. Vuoto vuol dire
+   * con tutte, che e' com'era prima che si potesse scegliere. */
+  const auto = [];
+  for (const una of Array.isArray(dato.auto) ? dato.auto : []) {
+    const chiave = testo(una);
+    if (chiave && chiave.length <= 80 && !auto.includes(chiave)) auto.push(chiave);
+    if (auto.length >= AUTO_AL_PIU) break;
+  }
   return {
     acceso: dato.acceso === true,
     carburante: CARBURANTI.includes(dato.carburante) ? dato.carburante : CARBURANTI[0],
     km: RAGGI_KM.includes(km) ? km : RAGGIO_DI_SERIE,
     zone: zone.length ? zone : [ZONA_DI_CASA],
+    auto,
   };
+}
+
+/**
+ * Se con questa vettura i prezzi si vedono (#713).
+ *
+ * Dal campo: «Se ho un'auto full elettrica e un'auto a Gasolio, sarebbe
+ * possibile farli comparire solo in quella a Gasolio?»
+ *
+ * `chiave` e' la chiave della vettura in vista, `chiavi` quelle di tutte le
+ * vetture di casa. Senza una scelta si vedono con tutte. Una scelta che non
+ * indica piu' nessuna vettura — le auto scelte sono state tolte — non
+ * nasconde i prezzi per sempre: torna a valere per tutte.
+ */
+export function siVedonoConQuestaAuto(scelte, chiave, chiavi = []) {
+  const note = new Set((Array.isArray(chiavi) ? chiavi : []).map(testo).filter(Boolean));
+  const volute = sceltePulite(scelte).auto.filter((una) => note.has(una));
+  if (!volute.length) return true;
+  const questa = testo(chiave);
+  return !questa || volute.includes(questa);
 }
 
 /**

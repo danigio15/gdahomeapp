@@ -9105,4 +9105,5 @@ export default Object.freeze({
   "self-service": "सेल्फ़-सर्विस",
   "attended": "सर्विस के साथ",
   "Downloading prices…": "कीमतें डाउनलोड हो रही हैं…",
+  "Show with these cars": "इन कारों के साथ दिखाएँ",
 });

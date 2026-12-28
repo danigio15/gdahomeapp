@@ -14,6 +14,20 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.36
+
+- **Le foto caricate si vedono anche dentro Home Assistant.** Caricando una
+  foto dal computer o dal telefono — la foto dell'auto, quella col cavo
+  staccato, l'immagine di un riquadro — compariva «La foto è salvata, ma il
+  browser non riesce ad aprirla», e la foto restava vuota. Succedeva solo
+  aprendo la plancia da Home Assistant: nell'app GdAHome si vedeva. Le foto
+  già caricate tornano a vedersi da sole, senza ricaricarle.
+- **Prezzi dei distributori: si sceglie con quali auto.** Chi ha più di
+  un'auto trova nel Config, scheda Auto, «Prezzi dei distributori», la voce
+  «Mostra con queste auto»: per esempio solo con quella a gasolio e non con
+  l'elettrica. Di serie si vedono con tutte, come prima. I prezzi stanno in
+  fondo alla pagina Auto.
+
 ## 2.0.35
 
 - **Prezzi dei distributori nella pagina Auto.** I distributori vicino alle

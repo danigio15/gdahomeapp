@@ -9143,4 +9143,5 @@ export default Object.freeze({
   "self-service": "samoobsługa",
   "attended": "z obsługą",
   "Downloading prices…": "Pobieram ceny…",
+  "Show with these cars": "Pokaż przy tych autach",
 });
