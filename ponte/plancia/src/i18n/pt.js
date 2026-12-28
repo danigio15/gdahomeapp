@@ -9134,4 +9134,25 @@ export default Object.freeze({
   "Entity beside (optional)": "Entidade associada (opcional)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Por exemplo, a automação que acende esta luz sozinha: aparece no cartão, e a partir daí você a pausa ou reativa.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "A entidade associada não é válida: escolha uma automação, um interruptor, um script, uma cena ou um botão.",
+  "Petrol": "Gasolina",
+  "Diesel": "Gasóleo",
+  "LPG": "GPL",
+  "CNG": "GNC",
+  "List of": "Lista de",
+  "Prices can't be downloaded right now. Try again later.":
+    "Agora não é possível descarregar os preços. Tenta mais tarde.",
+  "on the motorway": "na autoestrada",
+  "Show fuel station prices": "Mostrar os preços dos postos",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "Na página Carro, os postos de combustível perto das tuas zonas, do mais barato ao mais caro. Só em Itália: são os preços que os operadores comunicam ao Ministério. A casa descarrega a lista de todo o país e procura por si: não diz a ninguém onde estás.",
+  "No station with this fuel nearby.": "Nenhum posto com este combustível aqui perto.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "Não sei onde fica a casa: escolhe uma zona no Config, separador Carro.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "Preços comunicados pelos operadores ao Ministério das Empresas italiano.",
+  "Fuel station prices": "Preços dos postos de combustível",
+  "How far": "Até onde",
+  "self-service": "self-service",
+  "attended": "com atendimento",
+  "Downloading prices…": "A descarregar os preços…",
 });

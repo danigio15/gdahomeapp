@@ -9047,4 +9047,25 @@ export default Object.freeze({
   "Entity beside (optional)": "الكيان المجاور (اختياري)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "مثلًا الأتمتة التي تشغّل هذا الضوء تلقائيًا: تظهر على البطاقة، ومن هناك توقفها أو تعيد تفعيلها.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "الكيان المجاور غير صالح: اختر أتمتة أو مفتاحًا أو سكربتًا أو مشهدًا أو زرًا.",
+  "Petrol": "بنزين",
+  "Diesel": "ديزل",
+  "LPG": "غاز البترول المسال",
+  "CNG": "غاز طبيعي مضغوط",
+  "List of": "قائمة يوم",
+  "Prices can't be downloaded right now. Try again later.":
+    "تعذّر تنزيل الأسعار الآن. حاول لاحقًا.",
+  "on the motorway": "على الطريق السريع",
+  "Show fuel station prices": "إظهار أسعار محطات الوقود",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "في صفحة السيارة، محطات الوقود القريبة من مناطقك من الأرخص. في إيطاليا فقط: هي الأسعار التي يبلّغها المشغّلون للوزارة. ينزّل منزلك قائمة البلد كله ويبحث فيها بنفسه: لا يخبر أحدًا بمكانك.",
+  "No station with this fuel nearby.": "لا توجد محطة قريبة بهذا الوقود.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "لا أعرف مكان المنزل: اختر منطقة في الإعدادات، تبويب السيارة.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "أسعار يبلّغها مشغّلو المحطات لوزارة الشركات الإيطالية.",
+  "Fuel station prices": "أسعار محطات الوقود",
+  "How far": "إلى أي مسافة",
+  "self-service": "خدمة ذاتية",
+  "attended": "مع خدمة",
+  "Downloading prices…": "جارٍ تنزيل الأسعار…",
 });

@@ -9101,4 +9101,25 @@ export default Object.freeze({
   "Entity beside (optional)": "Yanındaki varlık (isteğe bağlı)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Örneğin bu ışığı kendiliğinden açan otomasyon: kartta görünür ve oradan duraklatır ya da yeniden etkinleştirirsiniz.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "Yanındaki varlık geçerli değil: bir otomasyon, anahtar, betik, sahne veya düğme seçin.",
+  "Petrol": "Benzin",
+  "Diesel": "Dizel",
+  "LPG": "LPG",
+  "CNG": "CNG",
+  "List of": "Liste tarihi:",
+  "Prices can't be downloaded right now. Try again later.":
+    "Fiyatlar şu anda indirilemiyor. Daha sonra tekrar dene.",
+  "on the motorway": "otoyolda",
+  "Show fuel station prices": "Akaryakıt istasyonu fiyatlarını göster",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "Araba sayfasında, bölgelerine yakın akaryakıt istasyonları, en ucuzdan başlayarak. Yalnızca İtalya: bunlar işletmecilerin Bakanlığa bildirdiği fiyatlardır. Evin tüm ülkenin listesini indirir ve aramayı kendi yapar: nerede olduğunu kimseye söylemez.",
+  "No station with this fuel nearby.": "Yakında bu yakıtı satan istasyon yok.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "Evin nerede olduğunu bilmiyorum: Config'de Araba sekmesinden bir bölge seç.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "İşletmecilerin İtalya İşletmeler Bakanlığı'na bildirdiği fiyatlar.",
+  "Fuel station prices": "Akaryakıt istasyonu fiyatları",
+  "How far": "Ne kadar uzak",
+  "self-service": "self servis",
+  "attended": "pompacılı",
+  "Downloading prices…": "Fiyatlar indiriliyor…",
 });

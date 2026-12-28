@@ -9164,4 +9164,25 @@ export default Object.freeze({
   "Entity beside (optional)": "Entität daneben (optional)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Zum Beispiel die Automation, die dieses Licht von selbst einschaltet: Sie erscheint auf der Kachel, und von dort pausierst oder reaktivierst du sie.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "Die Entität daneben ist ungültig: Wähle eine Automation, einen Schalter, ein Skript, eine Szene oder eine Taste.",
+  "Petrol": "Benzin",
+  "Diesel": "Diesel",
+  "LPG": "Autogas",
+  "CNG": "Erdgas",
+  "List of": "Liste vom",
+  "Prices can't be downloaded right now. Try again later.":
+    "Die Preise lassen sich gerade nicht herunterladen. Versuch es später noch einmal.",
+  "on the motorway": "an der Autobahn",
+  "Show fuel station prices": "Tankstellenpreise anzeigen",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "Auf der Seite Auto die Tankstellen in der Nähe deiner Zonen, die günstigste zuerst. Nur in Italien: Es sind die Preise, die die Betreiber dem Ministerium melden. Dein Zuhause lädt die Liste für das ganze Land herunter und sucht selbst darin: Niemand erfährt, wo du bist.",
+  "No station with this fuel nearby.": "Keine Tankstelle mit diesem Kraftstoff in der Nähe.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "Ich weiß nicht, wo das Zuhause ist: Wähle eine Zone im Config, Reiter Auto.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "Preise, die die Betreiber dem italienischen Wirtschaftsministerium melden.",
+  "Fuel station prices": "Tankstellenpreise",
+  "How far": "Wie weit",
+  "self-service": "Selbstbedienung",
+  "attended": "mit Bedienung",
+  "Downloading prices…": "Preise werden heruntergeladen…",
 });

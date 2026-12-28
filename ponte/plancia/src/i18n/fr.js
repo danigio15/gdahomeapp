@@ -9180,4 +9180,25 @@ export default Object.freeze({
   "Entity beside (optional)": "Entité associée (facultative)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Par exemple l'automatisation qui allume cette lumière toute seule : elle apparaît sur la carte, et de là vous la mettez en pause ou la réactivez.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "L'entité associée n'est pas valide : choisissez une automatisation, un interrupteur, un script, une scène ou un bouton.",
+  "Petrol": "Essence",
+  "Diesel": "Gazole",
+  "LPG": "GPL",
+  "CNG": "GNV",
+  "List of": "Liste du",
+  "Prices can't be downloaded right now. Try again later.":
+    "Impossible de télécharger les prix pour l'instant. Réessaie plus tard.",
+  "on the motorway": "sur autoroute",
+  "Show fuel station prices": "Afficher les prix des stations-service",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "Sur la page Voiture, les stations-service près de tes zones, de la moins chère à la plus chère. Italie uniquement : ce sont les prix que les exploitants déclarent au Ministère. La maison télécharge la liste de tout le pays et cherche elle-même : elle ne dit à personne où tu es.",
+  "No station with this fuel nearby.": "Aucune station avec ce carburant à proximité.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "Je ne sais pas où est la maison : choisis une zone dans le Config, onglet Voiture.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "Prix déclarés par les exploitants au Ministère italien des Entreprises.",
+  "Fuel station prices": "Prix des stations-service",
+  "How far": "Jusqu'où",
+  "self-service": "libre-service",
+  "attended": "servi",
+  "Downloading prices…": "Téléchargement des prix…",
 });

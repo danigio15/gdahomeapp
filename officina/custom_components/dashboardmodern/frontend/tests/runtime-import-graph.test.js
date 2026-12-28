@@ -1825,8 +1825,11 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // 624 con `core/luce-accanto.js` (#664): l'entita' accanto a una luce —
   // l'automazione che la accende da sola — scelta nella scheda della luce e
   // messa sulla sua tessera.
+  // 626 con `core/i-distributori.js` e `sections/i-distributori-section.js`
+  // (#621): i prezzi dei distributori vicino a casa nella pagina Auto, spenti
+  // di serie.
   assert.ok(
-    relative.length <= 624,
+    relative.length <= 626,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

@@ -404,7 +404,10 @@
  * tessera per fermarla e riattivarla da li'. La si sceglie nella scheda della
  * luce, ed e' della casa: scelta dal computer, deve comparire anche sul
  * telefono e sul pannello a muro. */
-export const CONFIG_KEYS_REVISION = 85;
+/* La revisione 86 aggiunge i prezzi dei distributori (`cd_carburanti`, #621):
+ * acceso o no, il carburante, il raggio e le zone. Sono della casa: scelti
+ * dal telefono, la carta compare anche sul computer e sul pannello. */
+export const CONFIG_KEYS_REVISION = 86;
 
 // Complete shared dashboard configuration snapshot. Runtime counters/timers and
 // true per-device preferences (connection credentials, theme/navbar mode) stay
@@ -554,6 +557,10 @@ export const CONFIG_KEYS = Object.freeze([
    * fa sul telefono deve ritrovarla sul computer, o la pagina Auto racconta
    * due macchine diverse a seconda di dove la si guarda. */
   "cd_ev_motore",
+  /* I prezzi dei distributori nella pagina Auto (#621): acceso o no, quale
+   * carburante, quanto lontano, quali zone. Chi li sceglie sul telefono li
+   * ritrova sul pannello. */
+  "cd_carburanti",
   /* E la capacita' della batteria della stessa auto, per la stessa ragione: il
    * tempo di fine carica si conta da lei, e un numero scritto sul computer che
    * sul telefono non c'e' fa uscire due tempi diversi per la stessa carica. */

@@ -9150,4 +9150,25 @@ export default Object.freeze({
   "Entity beside (optional)": "Entidad asociada (opcional)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Por ejemplo, la automatización que enciende esta luz por sí sola: aparece en la tarjeta, y desde ahí la pausas o la reactivas.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "La entidad asociada no es válida: elige una automatización, un interruptor, un script, una escena o un botón.",
+  "Petrol": "Gasolina",
+  "Diesel": "Diésel",
+  "LPG": "GLP",
+  "CNG": "GNC",
+  "List of": "Lista del",
+  "Prices can't be downloaded right now. Try again later.":
+    "Ahora no se pueden descargar los precios. Inténtalo más tarde.",
+  "on the motorway": "en autopista",
+  "Show fuel station prices": "Mostrar los precios de las gasolineras",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "En la página Coche, las gasolineras cerca de tus zonas, de la más barata a la más cara. Solo en Italia: son los precios que los gestores comunican al Ministerio. La casa descarga la lista de todo el país y busca por su cuenta: no le dice a nadie dónde estás.",
+  "No station with this fuel nearby.": "No hay gasolineras con este combustible cerca.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "No sé dónde está la casa: elige una zona en el Config, pestaña Coche.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "Precios comunicados por los gestores al Ministerio de Empresas italiano.",
+  "Fuel station prices": "Precios de las gasolineras",
+  "How far": "Hasta dónde",
+  "self-service": "autoservicio",
+  "attended": "atendido",
+  "Downloading prices…": "Descargando los precios…",
 });

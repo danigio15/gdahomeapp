@@ -133,6 +133,9 @@ export const ALLOWED_MESSAGE_TYPES = Object.freeze([
   "ponte/sport/squadre",
   "ponte/sport/dettaglio",
   "ponte/sport/logo",
+  /* I prezzi dei distributori vicino a casa (#621): gli elenchi del
+   * Ministero, cercati dal ponte. Solo chi e' entrato, lo decide il ponte. */
+  "ponte/carburanti/vicino",
   /* La prova degli Echo dal Config (scheda Alexa): solo chi amministra, lo
    * decide il ponte (`commissioni.js`). */
   "ponte/alexa/prova",

@@ -8965,4 +8965,24 @@ export default Object.freeze({
   "Entity beside (optional)": "旁边的实体（可选）",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "例如自动打开这盏灯的自动化：它会显示在卡片上，你可以在那里暂停或恢复它。",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "旁边的实体无效：请选择自动化、开关、脚本、场景或按钮。",
+  "Petrol": "汽油",
+  "Diesel": "柴油",
+  "LPG": "液化石油气",
+  "CNG": "压缩天然气",
+  "List of": "列表日期",
+  "Prices can't be downloaded right now. Try again later.": "现在无法下载价格。请稍后再试。",
+  "on the motorway": "高速公路上",
+  "Show fuel station prices": "显示加油站价格",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "在汽车页面显示你的区域附近的加油站，从最便宜的开始。仅限意大利：这些是经营者向主管部门申报的价格。你的家会下载全国的列表并自行查找：不会告诉任何人你在哪里。",
+  "No station with this fuel nearby.": "附近没有供应这种燃料的加油站。",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "我不知道家在哪里：请在 Config 的汽车选项卡中选择一个区域。",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "加油站经营者向意大利企业部申报的价格。",
+  "Fuel station prices": "加油站价格",
+  "How far": "多远",
+  "self-service": "自助",
+  "attended": "人工加油",
+  "Downloading prices…": "正在下载价格…",
 });
