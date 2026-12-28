@@ -8,6 +8,23 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.6
+
+- **GdANav: i cartelli verdi delle aree di servizio.** In guida le prossime
+  due aree di servizio hanno il loro cartello, come in autostrada: i
+  servizi che ci sono (ricarica, parcheggio, carburante con GPL e metano,
+  ristorante, bar, bagni, market), il nome e quanti chilometri mancano.
+  Toccandoli si apre l'elenco di tutte quelle rimaste lungo il percorso.
+- **GdANav: le statistiche di viaggio.** Una pagina con la strada fatta e
+  quella che resta, il tempo in viaggio, la velocità media e la massima, il
+  consumo e i costi fin qui: pedaggio, energia alla partenza e ricariche,
+  una per una.
+- **GdANav: tutto questo anche in Android Auto.** Sullo schermo dell'auto i
+  cartelli stanno in basso a sinistra, sopra la scheda coi dati del
+  viaggio; toccandoli si apre l'elenco delle aree, e un tasto accanto al
+  tachimetro apre le statistiche. Le stesse due pagine si aprono anche da
+  «Percorsi».
+
 ## 2.0.5
 
 - **GdANav: la sosta dice a quanti km è.** Nella scheda del percorso e in
