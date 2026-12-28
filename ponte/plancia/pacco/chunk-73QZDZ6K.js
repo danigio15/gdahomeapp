@@ -1,6 +1,6 @@
 import {
   UNITA_DEL_MODELLO
-} from "./chunk-TSOT3ZV5.js";
+} from "./chunk-KMR2HSRK.js";
 
 // src/core/modello-3d.js
 var MODELLO_MASSIMO = 50 * 1024 * 1024;

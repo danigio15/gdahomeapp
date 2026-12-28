@@ -26,6 +26,7 @@
  */
 
 import { righeDichiarate } from "./elenco-dichiarato.js";
+import { conLaBaseDellaPlancia } from "./immagine-del-riquadro.js";
 import { CAMPI_IN_PIU } from "./l-acquario-di-casa.js";
 
 const pulito = (valore) => String(valore ?? "").trim();
@@ -975,7 +976,8 @@ export function vistaAnimale(animale = {}, states = {}, adesso = 0) {
     specie: suo.specie,
     icona: specieDiSerie(suo.specie).icona,
     disegno: specieDiSerie(suo.specie).disegno,
-    foto: suo.foto,
+    /* Caricata dal telefono, sta nel ponte: si chiede dove sta la plancia. */
+    foto: conLaBaseDellaPlancia(suo.foto),
     stanza: suo.stanza,
     dispositivi: suo.dispositivi,
     soglie,

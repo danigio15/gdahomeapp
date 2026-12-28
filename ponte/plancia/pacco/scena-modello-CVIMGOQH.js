@@ -4,11 +4,11 @@ import {
   posaDelModello,
   puntoDelFile,
   puntoNelMondo
-} from "./chunk-7EPY4E3A.js";
+} from "./chunk-73QZDZ6K.js";
 import {
   creaLeScritte,
   installaLoStile
-} from "./chunk-N7SAKJ6O.js";
+} from "./chunk-IQV5L3GL.js";
 import {
   memoriaDelDispositivo,
   nucleiDelDispositivo,
@@ -21,11 +21,11 @@ import {
   entitaCandidate,
   entitaProposta,
   statoDelDispositivo
-} from "./chunk-TSOT3ZV5.js";
+} from "./chunk-KMR2HSRK.js";
 import "./chunk-ZN3SALEE.js";
 import "./chunk-4JB7FPEY.js";
-import "./chunk-TLUEIUXH.js";
-import "./chunk-WXPJNU7Q.js";
+import "./chunk-MTAVBKSZ.js";
+import "./chunk-YQJBIIR6.js";
 
 // src/sections/casa-3d/scena-modello.js
 var LUCI_ACCESE_AL_MASSIMO = 6;

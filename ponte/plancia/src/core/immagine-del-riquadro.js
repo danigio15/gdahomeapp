@@ -114,8 +114,8 @@ export function stessaImmagine(a, b) {
  * vive sotto il percorso dell'ingresso, e l'indirizzo scritto dalla radice
  * finiva a Home Assistant, che quella foto non ce l'ha. In configurazione
  * resta scritto com'e': cambia solo dove lo si chiede. */
-function conLaBaseDellaPlancia(src) {
-  if (!src.startsWith("/dashboardmodern_static/")) return src;
+export function conLaBaseDellaPlancia(src) {
+  if (typeof src !== "string" || !src.startsWith("/dashboardmodern_static/")) return src;
   const qui = import.meta.url;
   const taglio = qui.indexOf("/dashboardmodern_static/");
   return taglio < 0 ? src : `${qui.slice(0, taglio)}${src}`;

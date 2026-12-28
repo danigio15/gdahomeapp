@@ -9135,4 +9135,25 @@ export default Object.freeze({
   "Entity beside (optional)": "Entiteit ernaast (optioneel)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Bijvoorbeeld de automatisering die dit licht vanzelf aanzet: ze verschijnt op de kaart, en van daaruit pauzeer of hervat je ze.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "De entiteit ernaast is niet geldig: kies een automatisering, een schakelaar, een script, een scène of een knop.",
+  "Petrol": "Benzine",
+  "Diesel": "Diesel",
+  "LPG": "LPG",
+  "CNG": "CNG",
+  "List of": "Lijst van",
+  "Prices can't be downloaded right now. Try again later.":
+    "De prijzen kunnen nu niet worden gedownload. Probeer het later opnieuw.",
+  "on the motorway": "langs de snelweg",
+  "Show fuel station prices": "Prijzen van tankstations tonen",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "Op de pagina Auto de tankstations bij je zones, de goedkoopste eerst. Alleen in Italië: het zijn de prijzen die de exploitanten aan het ministerie doorgeven. Je huis downloadt de lijst van het hele land en zoekt er zelf in: niemand krijgt te horen waar je bent.",
+  "No station with this fuel nearby.": "Geen tankstation met deze brandstof in de buurt.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "Ik weet niet waar thuis is: kies een zone in de Config, tabblad Auto.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "Prijzen die de exploitanten doorgeven aan het Italiaanse ministerie van Ondernemingen.",
+  "Fuel station prices": "Prijzen van tankstations",
+  "How far": "Hoe ver",
+  "self-service": "zelfbediening",
+  "attended": "met bediening",
+  "Downloading prices…": "Prijzen worden gedownload…",
 });

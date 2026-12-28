@@ -14,6 +14,22 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.35
+
+- **Prezzi dei distributori nella pagina Auto.** I distributori vicino alle
+  tue zone, dal meno caro: benzina, gasolio, GPL o metano, col prezzo self
+  o servito, la distanza e la mappa al tocco. Si accende dal Config, scheda
+  Auto, «Prezzi dei distributori»: lì si scelgono il carburante, quanto
+  lontano cercare e le zone di Home Assistant (casa, lavoro…). Solo in
+  Italia: sono i prezzi che i gestori comunicano al Ministero. La casa
+  scarica l'elenco di tutta Italia e cerca da sé: a nessuno dice dove sei.
+  Di serie è spento.
+- **La foto dell'auto caricata dal telefono si vede.** Scegliendo «Dal
+  dispositivo» la foto veniva salvata ma restava il riquadro vuoto: la
+  plancia la cercava nel posto sbagliato. Vale anche per le foto delle
+  persone e degli animali caricate allo stesso modo. Chi l'aveva già
+  caricata la rivede senza rifare niente.
+
 ## 2.0.34
 
 - **Le altre plance di Home Assistant tornano a scorrere.** Dopo aver

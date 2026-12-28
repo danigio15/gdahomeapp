@@ -9067,4 +9067,24 @@ export default Object.freeze({
   "Entity beside (optional)": "함께 둘 엔티티(선택)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "예를 들어 이 조명을 자동으로 켜는 자동화: 카드에 표시되고, 거기서 일시 중지하거나 다시 켤 수 있습니다.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "함께 둘 엔티티가 올바르지 않습니다. 자동화, 스위치, 스크립트, 장면 또는 버튼을 선택하세요.",
+  "Petrol": "휘발유",
+  "Diesel": "경유",
+  "LPG": "LPG 가스",
+  "CNG": "천연가스",
+  "List of": "목록 날짜",
+  "Prices can't be downloaded right now. Try again later.": "지금은 가격을 내려받을 수 없습니다. 나중에 다시 시도하세요.",
+  "on the motorway": "고속도로",
+  "Show fuel station prices": "주유소 가격 표시",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "자동차 페이지에서 내 구역 근처의 주유소를 가장 싼 곳부터 보여줍니다. 이탈리아만 해당: 운영자가 부처에 신고한 가격입니다. 집이 전국 목록을 내려받아 직접 찾으므로 내 위치는 누구에게도 알리지 않습니다.",
+  "No station with this fuel nearby.": "근처에 이 연료를 파는 주유소가 없습니다.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "집이 어디인지 모릅니다: Config의 자동차 탭에서 구역을 선택하세요.",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "주유소 운영자가 이탈리아 기업부에 신고한 가격입니다.",
+  "Fuel station prices": "주유소 가격",
+  "How far": "얼마나 멀리",
+  "self-service": "셀프",
+  "attended": "직원 주유",
+  "Downloading prices…": "가격을 내려받는 중…",
 });

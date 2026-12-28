@@ -6,10 +6,10 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-JWGPAUAP.js";
+} from "./chunk-VBNFR4RO.js";
 import {
   righeDichiarate
-} from "./chunk-TLUEIUXH.js";
+} from "./chunk-MTAVBKSZ.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -40,12 +40,13 @@ import {
   storedPlants,
   t,
   writeJsonIfChanged
-} from "./chunk-5S7PXJ3Q.js";
+} from "./chunk-TQI7YEY7.js";
 import {
+  conLaBaseDellaPlancia,
   disegnoDaRiquadro,
   immaginePulita,
   srcDaMostrare
-} from "./chunk-WXPJNU7Q.js";
+} from "./chunk-YQJBIIR6.js";
 
 // src/core/appliance-artwork.js
 function canonicalArtworkType(value) {
@@ -1458,7 +1459,7 @@ function persistSignedSource(store, group, signed, plantId = "") {
 }
 
 // src/core/chiavi-di-configurazione.js
-var CONFIG_KEYS_REVISION = 85;
+var CONFIG_KEYS_REVISION = 86;
 var CONFIG_KEYS = Object.freeze([
   "dm_dashboard_state",
   "dm_schema_version",
@@ -1604,6 +1605,10 @@ var CONFIG_KEYS = Object.freeze([
    * fa sul telefono deve ritrovarla sul computer, o la pagina Auto racconta
    * due macchine diverse a seconda di dove la si guarda. */
   "cd_ev_motore",
+  /* I prezzi dei distributori nella pagina Auto (#621): acceso o no, quale
+   * carburante, quanto lontano, quali zone. Chi li sceglie sul telefono li
+   * ritrova sul pannello. */
+  "cd_carburanti",
   /* E la capacita' della batteria della stessa auto, per la stessa ragione: il
    * tempo di fine carica si conta da lei, e un numero scritto sul computer che
    * sul telefono non c'e' fa uscire due tempi diversi per la stessa carica. */
@@ -4876,6 +4881,16 @@ function integrationAssetRoot(base) {
     return "";
   }
 }
+var DEL_PONTE = "/dashboardmodern_static/";
+var DEL_PONTE_STORTO = `/local${DEL_PONTE}`;
+function fotoDelPonte(value) {
+  const raw = clean7(typeof value === "string" ? value : value?.url || value?.path || "").replaceAll(
+    "\\",
+    "/"
+  );
+  if (raw.startsWith(DEL_PONTE_STORTO)) return raw.slice("/local".length);
+  return raw.startsWith(DEL_PONTE) ? raw : "";
+}
 function indirizzoDellaFotoDellAuto(value, base = "", stati = () => ({})) {
   if (eUnaFotoDaEntita(value))
     return fotoDallEntita(value, typeof stati === "function" ? stati() : stati);
@@ -4884,6 +4899,8 @@ function indirizzoDellaFotoDellAuto(value, base = "", stati = () => ({})) {
   if (!raw) return "";
   if (raw.startsWith("disegno:")) return srcDaMostrare(immaginePulita({ src: raw }));
   if (/^(?:data:|blob:|https?:)/i.test(raw)) return raw;
+  const nelPonte = fotoDelPonte(raw);
+  if (nelPonte) return conLaBaseDellaPlancia(nelPonte);
   if (/^(?:file:|[a-z]:\/)/i.test(raw)) return "";
   if (raw.startsWith("/loca/")) raw = `/local/${raw.slice(6)}`;
   else if (raw.startsWith("loca/")) raw = `/local/${raw.slice(5)}`;
@@ -9174,6 +9191,7 @@ export {
   bridgeRequest,
   ATTESA_DELLA_CONFIGURAZIONE,
   eUnaFotoDaEntita,
+  fotoDelPonte,
   indirizzoDellaFotoDellAuto,
   codiceDellaRicarica,
   laCorrenteDecide,

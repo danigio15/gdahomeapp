@@ -432,6 +432,9 @@ const DIMMI_IL_DISPOSITIVO = "ponte/zigbee/dimmi";
  * `ponte/sport/dettaglio`,
  * `ponte/sport/logo`. Solo per chi e' entrato: vedi `_loSport`. */
 const LO_SPORT = "ponte/sport/";
+/* I prezzi dei distributori vicino a casa (`carburanti.js`, #621). Solo per
+ * chi e' entrato: vedi `_iCarburanti`. */
+const I_CARBURANTI = "ponte/carburanti/vicino";
 
 /* La chat di assistenza della dashboard: quattro comandi sono di chi chiede, e
  * li fa il ponte per ogni casa. */
@@ -743,6 +746,8 @@ export class Commissioni {
     indirizzi = null,
     /* Lo sport seguito in casa (`sport.js`): calcio, Formula 1, MotoGP. */
     sport = null,
+    /* I prezzi dei distributori (`carburanti.js`): gli elenchi del Ministero. */
+    carburanti = null,
     ritorno = null,
     /* Le licenze di questa casa (`licenze.js`). Senza — un ponte sul banco, o
      * le prove di ieri — nessun limite, e `ponte/licenza/stato` dice che le
@@ -776,6 +781,7 @@ export class Commissioni {
     this.chiaveDellaGestione = String(chiaveDellaGestione || "");
     this.indirizzi = indirizzi;
     this.sport = sport;
+    this.carburanti = carburanti;
     this.utenti = utenti;
     this.configurazione = configurazione;
     /* Il catalogo delle integrazioni e le foto: le altre due cose che la
@@ -1274,6 +1280,7 @@ export class Commissioni {
     if (tipo === INDIRIZZO) return this._lIndirizzo(detto);
     if (typeof tipo === "string" && tipo.startsWith(LO_SPORT))
       return this._loSport(detto, chiChiede);
+    if (tipo === I_CARBURANTI) return this._iCarburanti(detto, chiChiede);
     if (tipo === CONFIG_REVISIONI)
       return this._revisioni(detto, soloLaPrima, chiChiede, amministra);
     if (tipo === CONFIG_GET || tipo === CONFIG_SET || tipo === CONFIG_RESTORE) {
@@ -1388,6 +1395,20 @@ export class Commissioni {
     const indirizzo = await this.indirizzi.indirizzoDi(detto?.lat, detto?.lon);
     if (!indirizzo) return no(id, "not_found", "di quel punto non si sa l'indirizzo");
     return si(id, { indirizzo });
+  }
+
+  /* I distributori vicino ai punti scelti nella plancia, coi prezzi (#621).
+   *
+   * SOLO CHI E' ENTRATO, come lo sport. I punti restano in casa: gli elenchi
+   * si scaricano interi, uguali per tutti, e si cerca qui (`carburanti.js`). */
+  async _iCarburanti(detto, chiChiede = "") {
+    const id = detto?.id ?? null;
+    if (!this.carburanti) return no(id, "unknown_command", `non conosco ${detto?.type}`);
+    if (!String(chiChiede || "").trim())
+      return no(id, "unauthorized", "i prezzi li vede chi e' entrato");
+    const trovati = await this.carburanti.vicino({ punti: detto?.punti, km: detto?.km });
+    if (!trovati) return no(id, "not_found", "i prezzi adesso non si scaricano");
+    return si(id, trovati);
   }
 
   /* Lo sport seguito in casa: risultati, squadre di un campionato, logo di

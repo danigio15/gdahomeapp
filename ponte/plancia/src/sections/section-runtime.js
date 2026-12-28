@@ -174,6 +174,7 @@ import { installDispositiviAppSection } from "./dispositivi-app-section.js";
 import { installAiutantiAppSection } from "./aiutanti-app-section.js";
 import { installEvStatoETargetSection } from "./ev-stato-e-target-section.js";
 import { installAutoTermica } from "./auto-termica-section.js";
+import { installDistributori } from "./i-distributori-section.js";
 import { installAutoOMoto } from "./auto-o-moto-section.js";
 import { installLaNuovaAuto } from "./la-nuova-auto-section.js";
 import { installLeFasceDelDispositivo } from "./le-fasce-del-dispositivo-section.js";
@@ -1261,6 +1262,7 @@ export function installSectionRuntime() {
      * sue caselle entrano nella stessa scheda, e il suo quadro prende il
      * posto di quello della ricarica quando il motore non e' elettrico. */
     senzaCadere(installAutoTermica);
+    senzaCadere(installDistributori);
     senzaCadere(installAutoOMoto);
     /* La nuova pagina Auto, accesa solo dall'interruttore di prova: dopo la
      * pagina di oggi e la carta della notte, che le presta. */

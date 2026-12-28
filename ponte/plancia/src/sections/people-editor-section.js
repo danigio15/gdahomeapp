@@ -40,6 +40,7 @@ import {
   suggestPeople,
 } from "../core/person-model.js";
 import { spostaNellElenco } from "../core/ordine-a-mano.js";
+import { conLaBaseDellaPlancia } from "../core/immagine-del-riquadro.js";
 import { CHIAVE_ACCANTO, COSE_ACCANTO } from "../core/accanto-alle-persone.js";
 import {
   CATEGORIE,
@@ -178,7 +179,9 @@ function ritratto(person) {
         ? esc(person.avatar.emoji)
         : `<b>${esc(personInitials(person.name))}</b>`
   }</span>`;
-  const photo = person.photo ? `<img src="${esc(person.photo)}" alt="">` : "";
+  const photo = person.photo
+    ? `<img src="${esc(conLaBaseDellaPlancia(person.photo))}" alt="">`
+    : "";
   return `<span class="dm-people-ed-portrait" data-person-portrait>${avatar}${photo}</span>`;
 }
 

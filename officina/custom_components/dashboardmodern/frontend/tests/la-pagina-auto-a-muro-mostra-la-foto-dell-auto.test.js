@@ -95,3 +95,31 @@ test("con la foto la pagina mostra la foto al posto del disegno", () => {
   assert.match(senza, /mu-ev-svg/);
   assert.doesNotMatch(senza, /mu-ev-foto/);
 });
+
+/* Dal campo (#711): «ho provato a inserirle nei formati indicati ma non
+ * vengono visualizzate». La foto caricata col tasto «Dal dispositivo» sta
+ * nel ponte, sotto `/dashboardmodern_static/www/…`, e l'indirizzo diventava
+ * `/local/dashboardmodern_static/www/…`: un file che Home Assistant non ha. */
+test("una foto caricata dal telefono resta dov'e', nel ponte", async () => {
+  const { fotoDelPonte } = await import("../src/core/foto-dell-auto.js");
+  const caricata = "/dashboardmodern_static/www/dashboardmodern/auto.jpg";
+  const pagina = "http://192.0.2.10:8123/api/hassio_ingress/prova/plancia/";
+
+  assert.equal(indirizzoDellaFotoDellAuto(caricata, pagina), caricata);
+  assert.equal(fotoDelPonte(caricata), caricata);
+
+  /* Chi l'ha gia' salvata storta ritrova la sua foto senza ricaricarla. */
+  const storta = `/local${caricata}`;
+  assert.equal(indirizzoDellaFotoDellAuto(storta, pagina), caricata);
+  assert.equal(fotoDelPonte(storta), caricata);
+
+  /* E una foto di Home Assistant resta una foto di Home Assistant. */
+  assert.equal(fotoDelPonte("/local/auto/prima.png"), "");
+  assert.equal(fotoDelPonte("image.auto"), "");
+  assert.equal(fotoDelPonte(""), "");
+  assert.equal(
+    indirizzoDellaFotoDellAuto("/local/auto/prima.png", pagina),
+    "/local/auto/prima.png",
+  );
+  assert.equal(indirizzoDellaFotoDellAuto("/auto/prima.png", pagina), "/local/auto/prima.png");
+});

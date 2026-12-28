@@ -300,7 +300,10 @@ test("togliere una chiave non alza la revisione", async () => {
    * scelta dal computer vale per la casa, e il ponte la legge da li'. */
   /* La 84 coi nomi dei rivelatori (`cd_nomi_rivelatori`): scritti dal
    * computer, la pagina Sicurezza del tablet dice gli stessi nomi. */
-  assert.equal(CONFIG_KEYS_REVISION, 85);
+  /* La 86 coi prezzi dei distributori (`cd_carburanti`, #621): le zone e il
+   * carburante scelti dal computer valgono anche dal telefono. */
+  assert.equal(CONFIG_KEYS_REVISION, 86);
+  assert.ok(CONFIG_KEYS.includes("cd_carburanti"));
   assert.ok(CONFIG_KEYS.includes("cd_nomi_rivelatori"));
   assert.ok(CONFIG_KEYS.includes("cd_internet_caduto"));
   assert.ok(CONFIG_KEYS.includes("cd_modi_della_casa"));

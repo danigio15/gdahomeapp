@@ -9121,4 +9121,25 @@ export default Object.freeze({
   "Entity beside (optional)": "Сущность рядом (необязательно)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "Например, автоматизация, которая сама включает этот свет: она появляется на карточке, и оттуда её можно приостановить или возобновить.",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "Сущность рядом указана неверно: выберите автоматизацию, выключатель, скрипт, сцену или кнопку.",
+  "Petrol": "Бензин",
+  "Diesel": "Дизель",
+  "LPG": "Газ (LPG)",
+  "CNG": "Метан",
+  "List of": "Список от",
+  "Prices can't be downloaded right now. Try again later.":
+    "Сейчас цены не загружаются. Попробуйте позже.",
+  "on the motorway": "на автомагистрали",
+  "Show fuel station prices": "Показывать цены на заправках",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "На странице «Авто» — заправки рядом с вашими зонами, начиная с самой дешёвой. Только в Италии: это цены, которые операторы сообщают министерству. Дом скачивает список по всей стране и ищет сам: никому не сообщается, где вы находитесь.",
+  "No station with this fuel nearby.": "Рядом нет заправок с этим топливом.",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "Не знаю, где находится дом: выберите зону в Config, вкладка «Авто».",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "Цены, которые операторы заправок сообщают Министерству предприятий Италии.",
+  "Fuel station prices": "Цены на заправках",
+  "How far": "Как далеко",
+  "self-service": "самообслуживание",
+  "attended": "с обслуживанием",
+  "Downloading prices…": "Загружаю цены…",
 });

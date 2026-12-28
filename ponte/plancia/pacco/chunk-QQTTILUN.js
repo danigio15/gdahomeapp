@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-2WSNDTUF.js";
+} from "./chunk-NWIESZLG.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-JWGPAUAP.js";
+} from "./chunk-VBNFR4RO.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -193,7 +193,7 @@ import {
   windowOpenFromState,
   wrapFunction,
   writeJsonIfChanged
-} from "./chunk-5S7PXJ3Q.js";
+} from "./chunk-TQI7YEY7.js";
 import {
   ACCENTO,
   DISEGNI_DA_RIQUADRO,
@@ -202,12 +202,13 @@ import {
   SCOCCA,
   SPENTO,
   classeDelFondo,
+  conLaBaseDellaPlancia,
   fondoMarkup,
   guscio,
   immagineMarkup,
   immaginePulita,
   riquadroConImmagineMarkup
-} from "./chunk-WXPJNU7Q.js";
+} from "./chunk-YQJBIIR6.js";
 
 // src/core/entita-configurate.js
 var ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
@@ -933,7 +934,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-CD2L7RPX.js").then(
+  indiceInArrivo = import("./source-index-Q4HUVP7C.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -10753,7 +10754,7 @@ function personViewModel(person, states = {}, nowMs = null) {
   const known = Boolean(entityState) && !["unknown", "unavailable", ""].includes(rawState.toLowerCase());
   const battery = batteryFor(person, states);
   const avatarScelto = Boolean(person.avatar?.face) || Boolean(clean3(person.avatar?.emoji));
-  const photo = person.photo || (avatarScelto ? "" : clean3(entityState?.attributes?.entity_picture));
+  const photo = conLaBaseDellaPlancia(person.photo) || (avatarScelto ? "" : clean3(entityState?.attributes?.entity_picture));
   const away = known && presence !== "home";
   const watch2 = readNumber(states?.[person.watch]?.state);
   return {

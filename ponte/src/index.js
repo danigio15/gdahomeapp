@@ -38,6 +38,7 @@ import { IL_CRUSCOTTO, LA_GESTIONE, VoceNellaBarra } from "./voci-nella-barra.js
 import { UtentiDiCasa } from "./utenti.js";
 import { Identita } from "./identita.js";
 import { creaSport } from "./sport.js";
+import { Carburanti } from "./carburanti.js";
 import { Indirizzi } from "./indirizzi.js";
 import { Licenze } from "./licenze.js";
 import { Pannelli } from "./pannelli.js";
@@ -308,6 +309,8 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     indirizzi: new Indirizzi({ versione: opzioni.versione }),
     /* Lo sport seguito in casa, chiesto alle fonti pubbliche da qui. */
     sport: creaSport({ registro }),
+    /* I prezzi dei distributori: gli elenchi del Ministero, tenuti in casa. */
+    carburanti: new Carburanti({ cartella: join(opzioni.cartella, "carburanti"), registro }),
     plancia,
     plance,
     configurazione,

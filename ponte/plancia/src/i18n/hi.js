@@ -9084,4 +9084,25 @@ export default Object.freeze({
   "Entity beside (optional)": "साथ की एंटिटी (वैकल्पिक)",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "उदाहरण के लिए वह ऑटोमेशन जो इस लाइट को अपने आप चालू करता है: वह कार्ड पर दिखता है, और वहीं से आप उसे रोकते या फिर से चालू करते हैं।",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "साथ की एंटिटी मान्य नहीं है: कोई ऑटोमेशन, स्विच, स्क्रिप्ट, सीन या बटन चुनें।",
+  "Petrol": "पेट्रोल",
+  "Diesel": "डीज़ल",
+  "LPG": "एलपीजी",
+  "CNG": "सीएनजी",
+  "List of": "सूची दिनांक",
+  "Prices can't be downloaded right now. Try again later.":
+    "कीमतें अभी डाउनलोड नहीं हो पा रही हैं। बाद में फिर कोशिश करें।",
+  "on the motorway": "मोटरवे पर",
+  "Show fuel station prices": "पेट्रोल पंपों की कीमतें दिखाएँ",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "कार पेज पर, आपके ज़ोन के पास के पेट्रोल पंप, सबसे सस्ते से शुरू। केवल इटली में: ये वे कीमतें हैं जो संचालक मंत्रालय को बताते हैं। आपका घर पूरे देश की सूची डाउनलोड करता है और खुद खोजता है: किसी को नहीं बताता कि आप कहाँ हैं।",
+  "No station with this fuel nearby.": "इस ईंधन वाला कोई पंप पास में नहीं है।",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "मुझे नहीं पता घर कहाँ है: Config के कार टैब में एक ज़ोन चुनें।",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "पंप संचालकों द्वारा इटली के उद्यम मंत्रालय को बताई गई कीमतें।",
+  "Fuel station prices": "पेट्रोल पंपों की कीमतें",
+  "How far": "कितनी दूर",
+  "self-service": "सेल्फ़-सर्विस",
+  "attended": "सर्विस के साथ",
+  "Downloading prices…": "कीमतें डाउनलोड हो रही हैं…",
 });

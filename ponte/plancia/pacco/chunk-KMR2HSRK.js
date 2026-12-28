@@ -6,7 +6,7 @@ import {
 } from "./chunk-4JB7FPEY.js";
 import {
   righeDichiarate
-} from "./chunk-TLUEIUXH.js";
+} from "./chunk-MTAVBKSZ.js";
 
 // src/core/giorni-alla-soglia.js
 var numero = (valore) => {

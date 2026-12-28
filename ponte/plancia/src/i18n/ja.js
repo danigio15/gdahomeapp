@@ -9098,4 +9098,24 @@ export default Object.freeze({
   "Entity beside (optional)": "並べるエンティティ（任意）",
   "For example the automation that turns this light on by itself: it appears on the card, and from there you pause or resume it.": "たとえば、この照明を自動で点けるオートメーション。カードに表示され、そこから一時停止や再開ができます。",
   "The entity beside is not valid: choose an automation, a switch, a script, a scene or a button.": "並べるエンティティが無効です。オートメーション、スイッチ、スクリプト、シーン、ボタンのいずれかを選んでください。",
+  "Petrol": "ガソリン",
+  "Diesel": "軽油",
+  "LPG": "LPガス",
+  "CNG": "天然ガス",
+  "List of": "リストの日付",
+  "Prices can't be downloaded right now. Try again later.": "今は価格をダウンロードできません。あとでもう一度試してください。",
+  "on the motorway": "高速道路上",
+  "Show fuel station prices": "ガソリンスタンドの価格を表示",
+  "On the Car page, the fuel stations near your zones, cheapest first. Italy only: these are the prices operators report to the Ministry. Your home downloads the list for the whole country and searches it locally: it tells nobody where you are.":
+    "車のページに、あなたのゾーンの近くのガソリンスタンドを安い順に表示します。イタリアのみ：事業者が省庁に届け出ている価格です。家が国全体のリストをダウンロードして自分で探すので、あなたの居場所は誰にも伝わりません。",
+  "No station with this fuel nearby.": "近くにこの燃料のスタンドはありません。",
+  "I don't know where home is: pick a zone in the Config, Car tab.":
+    "家の場所がわかりません：Config の車タブでゾーンを選んでください。",
+  "Prices reported by station operators to the Italian Ministry of Enterprises.":
+    "スタンドの事業者がイタリア企業省に届け出た価格です。",
+  "Fuel station prices": "ガソリンスタンドの価格",
+  "How far": "どこまで",
+  "self-service": "セルフ",
+  "attended": "フルサービス",
+  "Downloading prices…": "価格をダウンロード中…",
 });

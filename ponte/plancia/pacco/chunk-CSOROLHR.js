@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-EQWIEJW5.js";
+} from "./chunk-X6BGEKVB.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -33,6 +33,7 @@ import {
   eTargetDiCasa,
   eUnaFotoDaEntita,
   famigliaDellaScheda,
+  fotoDelPonte,
   hexToRgb,
   hsvToRgb,
   iconGlyphMarkup,
@@ -78,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-2WSNDTUF.js";
+} from "./chunk-NWIESZLG.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -94,10 +95,10 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-JWGPAUAP.js";
+} from "./chunk-VBNFR4RO.js";
 import {
   righeDichiarate
-} from "./chunk-TLUEIUXH.js";
+} from "./chunk-MTAVBKSZ.js";
 import {
   IMPIANTO_SCELTO_KEY,
   LENTE_SELECTOR,
@@ -145,7 +146,7 @@ import {
   wrapFunction,
   writeIconGlyph,
   writeJsonIfChanged
-} from "./chunk-5S7PXJ3Q.js";
+} from "./chunk-TQI7YEY7.js";
 import {
   GRUPPI_DISEGNI,
   ZOOM_MASSIMO,
@@ -160,7 +161,7 @@ import {
   riquadroConImmagineMarkup,
   srcDaMostrare,
   stileInLinea
-} from "./chunk-WXPJNU7Q.js";
+} from "./chunk-YQJBIIR6.js";
 
 // src/core/chi-ha-la-finestra.js
 var FINESTRA_LUCI = "gestione_luci";
@@ -5548,7 +5549,7 @@ function savePhotos(panelNode) {
   for (const field of panelNode.querySelectorAll("[data-ev-photo]")) {
     const kind = field.dataset.evPhoto === "plugged" ? "plugged" : "idle";
     const value = clean(field.querySelector("[data-ev-photo-input]")?.value);
-    const stored = value ? eUnaFotoDaEntita(value) || value.startsWith("disegno:") ? value : resolveVehicleAsset(value) || value : "";
+    const stored = value ? eUnaFotoDaEntita(value) || value.startsWith("disegno:") ? value : fotoDelPonte(value) || resolveVehicleAsset(value) || value : "";
     salvate[kind] = stored;
     if (scriveIlDisegno) root.localStorage?.setItem(EV_PHOTO_KEYS[kind], JSON.stringify(stored));
     delete field.dataset.evPhotoEdited;

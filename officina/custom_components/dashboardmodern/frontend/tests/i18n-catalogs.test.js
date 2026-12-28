@@ -407,6 +407,9 @@ const LOCALE_IDENTITIES = {
     "Zone",
   ]),
   de: new Set([
+    /* I prezzi dei distributori (#621): il carburante si chiama cosi' anche
+     * qui, ed e' quello che sta scritto sul cartello della pompa. */
+    "Diesel",
     /* La zona della centrale Tecnoalarm: «Zone» e' la stessa parola. */
     "Zone",
     /* La Salute: la pressione «ottimale» in tedesco si dice uguale. */
@@ -500,6 +503,9 @@ const LOCALE_IDENTITIES = {
     "Zone",
   ]),
   pt: new Set([
+    /* I prezzi dei distributori (#621): il carburante si chiama cosi' anche
+     * qui, ed e' quello che sta scritto sul cartello della pompa. */
+    "self-service",
     /* Lo sport: parole che in questa lingua si scrivono come in inglese
      * («d» per i giorni, «Pts» per i punti in classifica). */
     "Pts",
@@ -526,6 +532,11 @@ const LOCALE_IDENTITIES = {
     "Volume",
   ]),
   nl: new Set([
+    /* I prezzi dei distributori (#621): il carburante si chiama cosi' anche
+     * qui, ed e' quello che sta scritto sul cartello della pompa. */
+    "Diesel",
+    "LPG",
+    "CNG",
     /* La zona della centrale Tecnoalarm: «Zone» e' la stessa parola (e «open» il contatto aperto). */
     "Zone",
     "open",
@@ -634,6 +645,10 @@ const LOCALE_IDENTITIES = {
     "Zone",
   ]),
   pl: new Set([
+    /* I prezzi dei distributori (#621): il carburante si chiama cosi' anche
+     * qui, ed e' quello che sta scritto sul cartello della pompa. */
+    "LPG",
+    "CNG",
     /* Lo sport: parole che in questa lingua si scrivono come in inglese
      * («d» per i giorni, «Pts» per i punti in classifica). */
     "d",
@@ -657,6 +672,10 @@ const LOCALE_IDENTITIES = {
     "Start",
   ]),
   tr: new Set([
+    /* I prezzi dei distributori (#621): il carburante si chiama cosi' anche
+     * qui, ed e' quello che sta scritto sul cartello della pompa. */
+    "LPG",
+    "CNG",
     /* Lo sport: parole che in questa lingua si scrivono come in inglese
      * («d» per i giorni, «Pts» per i punti in classifica). */
     "Form",

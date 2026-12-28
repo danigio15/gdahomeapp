@@ -1,6 +1,6 @@
 import {
   immaginePulita
-} from "./chunk-WXPJNU7Q.js";
+} from "./chunk-YQJBIIR6.js";
 
 // src/core/elenco-dichiarato.js
 var pulito = (valore) => String(valore ?? "").trim();

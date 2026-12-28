@@ -12,6 +12,7 @@
  */
 
 import { normalizeAvatar3d } from "./avatar-3d.js";
+import { conLaBaseDellaPlancia } from "./immagine-del-riquadro.js";
 
 const clean = (value) => String(value ?? "").trim();
 
@@ -546,8 +547,12 @@ export function personViewModel(person, states = {}, nowMs = null) {
    * faccia continuava a vedere la fototessera del telefono, e non capiva
    * perche' l'avatar non arrivasse mai. */
   const avatarScelto = Boolean(person.avatar?.face) || Boolean(clean(person.avatar?.emoji));
+  /* Una foto caricata dal telefono sta nel ponte (#711): si chiede dove sta
+   * la plancia, come quella dei riquadri. Dentro Home Assistant, scritta
+   * dalla radice, finiva a Home Assistant, che quella foto non ce l'ha. */
   const photo =
-    person.photo || (avatarScelto ? "" : clean(entityState?.attributes?.entity_picture));
+    conLaBaseDellaPlancia(person.photo) ||
+    (avatarScelto ? "" : clean(entityState?.attributes?.entity_picture));
   const away = known && presence !== "home";
   const watch = readNumber(states?.[person.watch]?.state);
   return {
