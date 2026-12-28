@@ -120,7 +120,13 @@ async function fingiHomeAssistant(page) {
             id: messaggio.id,
             type: "result",
             success: true,
-            result: { path: `/local/dashboardmodern/${messaggio.filename}` },
+            /* Il ponte vero la foto la tiene da se', e ne da' l'indirizzo
+             * suo: `/dashboardmodern_static/www/…` (`ponte/src/foto.js`). */
+            result: {
+              path: window.__LA_FOTO_STA_NEL_PONTE__
+                ? `/dashboardmodern_static/www/dashboardmodern/${messaggio.filename}`
+                : `/local/dashboardmodern/${messaggio.filename}`,
+            },
           });
         if (messaggio.type === "media_source/resolve_media")
           return this.manda({
@@ -247,6 +253,86 @@ test.describe("foto dell'auto", () => {
         ),
       )
       .toBe("/local/auto/mia.png");
+  });
+
+  /* Dal campo (#711): «ho provato a inserirle nei formati indicati ma non
+   * vengono visualizzate».
+   *
+   * La foto presa «Dal dispositivo» il ponte la tiene nella sua cartella e ne
+   * da' l'indirizzo, `/dashboardmodern_static/www/…`. La plancia lo prendeva
+   * per un percorso di Home Assistant scritto senza `/local` e ce lo metteva
+   * davanti: salvava `/local/dashboardmodern_static/www/…`, un file che non
+   * esiste, e l'auto restava senza foto. La prova di sopra non lo vedeva
+   * perche' rispondeva con un `/local`, che il ponte non da'. */
+  test("la foto presa dal dispositivo si vede, e resta quella del ponte", async ({
+    page,
+  }, testInfo) => {
+    const chieste = [];
+    page.on("request", (richiesta) => {
+      const dove = new URL(richiesta.url()).pathname;
+      if (dove.includes("dashboardmodern_static/www/")) chieste.push(dove);
+    });
+    await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
+    /* Un PNG vero, di un punto: l'immagine deve caricarsi davvero. */
+    const unPunto = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    await page.route("**/dashboardmodern_static/www/**", (route) =>
+      new URL(route.request().url()).pathname.startsWith("/local/")
+        ? route.fulfill({ status: 404, body: "" })
+        : route.fulfill({ status: 200, contentType: "image/png", body: unPunto }),
+    );
+    await fingiArchivioImmagini(page);
+    await page.addInitScript(() => {
+      window.__LA_FOTO_STA_NEL_PONTE__ = true;
+    });
+    await fingiHomeAssistant(page);
+    await bootNamespacedDashboard(page, "dashboard.html", testInfo, seed);
+    await page.evaluate(() => {
+      window.apriConfigEntita();
+      window.editorSwitch("sez2");
+    });
+    await page.locator("#ed-body [data-ev-edit]").first().click();
+
+    const sfoglia = page.locator('[data-ev-photo="idle"] [data-ev-photo-browse]');
+    await sfoglia.scrollIntoViewIfNeeded();
+    await sfoglia.click();
+    const finestra = page.locator("#dm-media-picker-modal");
+    await expect(finestra).toBeVisible();
+    await finestra
+      .locator("[data-upload]")
+      .setInputFiles({ name: "la-mia-auto.png", mimeType: "image/png", buffer: unPunto });
+    await expect(finestra).toHaveCount(0);
+
+    const delPonte = "/dashboardmodern_static/www/dashboardmodern/la-mia-auto.png";
+    /* In configurazione va l'indirizzo del ponte, tale e quale. */
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.querySelector('[data-ev-photo="idle"] [data-ev-photo-input]')?.value || "",
+        ),
+      )
+      .toBe(delPonte);
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("cd_ev_image") || '""')))
+      .toBe(delPonte);
+    /* L'anteprima si carica, e la foto e' quella che la plancia mostra. */
+    await expect(page.locator('[data-ev-photo="idle"]:has([data-ev-photo-input])')).toHaveAttribute(
+      "data-ev-photo-state",
+      "ok",
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const foto = document.getElementById("ev-mod-car-img");
+          return foto?.getAttribute("src") ? new URL(foto.src).pathname : "";
+        }),
+      )
+      .toBe(delPonte);
+    /* E nessuno e' andato a cercarla in Home Assistant. */
+    expect(chieste.length).toBeGreaterThan(0);
+    expect(chieste.filter((dove) => dove.startsWith("/local/"))).toEqual([]);
   });
 
   /* Quando Home Assistant non risponde la finestra lo dice e si chiude senza

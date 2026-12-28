@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-QO36Y4OX.js";
+} from "../../chunk-77WZKIRN.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-EQWIEJW5.js";
+} from "../../chunk-PY4RAGGZ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -585,7 +585,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EMB74CRR.js";
+} from "../../chunk-RPOBAWXB.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -745,7 +745,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-2WSNDTUF.js";
+} from "../../chunk-RVGYQ2DM.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -837,7 +837,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-JWGPAUAP.js";
+} from "../../chunk-7DDB3DZK.js";
 import {
   pivotKey
 } from "../../chunk-MV2AWT5G.js";
@@ -847,7 +847,7 @@ import {
   controllaIlModello,
   troppoPerQuestoDispositivo,
   unitaProbabili
-} from "../../chunk-7EPY4E3A.js";
+} from "../../chunk-73QZDZ6K.js";
 import {
   ATTESA_DEL_RITORNO_MS,
   CHIAVE_NOMI_CASA3D,
@@ -947,7 +947,7 @@ import {
   statoDelDispositivo,
   statoDelRiquadro,
   usaIlModello
-} from "../../chunk-TSOT3ZV5.js";
+} from "../../chunk-KMR2HSRK.js";
 import {
   PAUSA_DENTRO_UN_CICLO_MS,
   avvioDallaStoria,
@@ -968,7 +968,7 @@ import {
   conLeRighe,
   righeDichiarate,
   senzaLaRiga
-} from "../../chunk-TLUEIUXH.js";
+} from "../../chunk-MTAVBKSZ.js";
 import {
   APPLIANCE_BINDING_FIELDS,
   APPLIANCE_CATALOG,
@@ -1133,8 +1133,10 @@ import {
   wrapFunction,
   writeIconGlyph,
   writeJsonIfChanged
-} from "../../chunk-5S7PXJ3Q.js";
-import "../../chunk-WXPJNU7Q.js";
+} from "../../chunk-TQI7YEY7.js";
+import {
+  conLaBaseDellaPlancia
+} from "../../chunk-YQJBIIR6.js";
 
 // src/core/l-indice-subito.js
 conLIndice(pivotKey);
@@ -23064,7 +23066,8 @@ function vistaAnimale(animale = {}, states = {}, adesso3 = 0) {
     specie: suo2.specie,
     icona: specieDiSerie(suo2.specie).icona,
     disegno: specieDiSerie(suo2.specie).disegno,
-    foto: suo2.foto,
+    /* Caricata dal telefono, sta nel ponte: si chiede dove sta la plancia. */
+    foto: conLaBaseDellaPlancia(suo2.foto),
     stanza: suo2.stanza,
     dispositivi: suo2.dispositivi,
     soglie,
@@ -114392,7 +114395,7 @@ function nomeDi13(person, index) {
 }
 function ritratto(person) {
   const avatar = `<span class="dm-people-ed-avatar"${person.avatar.face ? ' data-ritratto="true"' : ""} style="--dm-person-color:${esc(person.avatar.color)}">${person.avatar.face ? "" : person.avatar.emoji ? esc(person.avatar.emoji) : `<b>${esc(personInitials(person.name))}</b>`}</span>`;
-  const photo = person.photo ? `<img src="${esc(person.photo)}" alt="">` : "";
+  const photo = person.photo ? `<img src="${esc(conLaBaseDellaPlancia(person.photo))}" alt="">` : "";
   return `<span class="dm-people-ed-portrait" data-person-portrait>${avatar}${photo}</span>`;
 }
 function campoEntita(id, field, label, value, placeholder, hint) {
@@ -139553,7 +139556,7 @@ async function caricaIlMotore() {
   const [THREE, caricatori, scena2] = await Promise.all([
     import(MOTORE.tre),
     import(MOTORE.caricatori),
-    import("../../scena-modello-OFDLXT3B.js")
+    import("../../scena-modello-CVIMGOQH.js")
   ]);
   return { THREE, caricatori, scena: scena2 };
 }
@@ -139831,7 +139834,7 @@ async function correggi() {
   S.lavoro = t("Scarico il modello… 0%", "Downloading the model… 0%");
   disegna17();
   try {
-    const { scaricaIlModello } = await import("../../modello-dal-ponte-TRUZBMXB.js");
+    const { scaricaIlModello } = await import("../../modello-dal-ponte-ONWYRIUZ.js");
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
         const pct5 = Math.round(fatti / Math.max(1, tutti) * 100);
@@ -139866,7 +139869,7 @@ async function usa() {
     S.lavoro = t("Caricamento… 0%", "Uploading… 0%");
     disegna17();
     try {
-      const { caricaIlModello } = await import("../../modello-dal-ponte-TRUZBMXB.js");
+      const { caricaIlModello } = await import("../../modello-dal-ponte-ONWYRIUZ.js");
       const fatto = await caricaIlModello(S.file.byte, {
         profilo: profilo2(),
         quandoAvanza: (fatti, tutti) => {
@@ -139890,7 +139893,7 @@ async function usa() {
     modello: { ...dati, ...S.imp, triangoli: S.triangoli, attivo: true }
   });
   if (prima && prima.id !== dati.id) {
-    const { togliIlModello } = await import("../../modello-dal-ponte-TRUZBMXB.js");
+    const { togliIlModello } = await import("../../modello-dal-ponte-ONWYRIUZ.js");
     togliIlModello(prima.id, { profilo: profilo2() });
   }
   chiudi5();
@@ -139907,7 +139910,7 @@ async function togli5() {
   );
   if (ok === false) return;
   scrivi5({ ...casaSalvata(), modello: null });
-  const { togliIlModello } = await import("../../modello-dal-ponte-TRUZBMXB.js");
+  const { togliIlModello } = await import("../../modello-dal-ponte-ONWYRIUZ.js");
   togliIlModello(m.id, { profilo: profilo2() });
   chiudi5();
 }
@@ -140677,7 +140680,7 @@ async function avviaIlModello(admin) {
   try {
     const [{ THREE, caricatori, scena: scena2 }, { scaricaIlModello }] = await Promise.all([
       caricaIlMotore(),
-      import("../../modello-dal-ponte-TRUZBMXB.js")
+      import("../../modello-dal-ponte-ONWYRIUZ.js")
     ]);
     const byte = await scaricaIlModello(m, {
       quandoAvanza: (fatti, tutti) => {
@@ -140775,7 +140778,7 @@ async function avviaLaPianta(admin, come) {
   state185.caricando = true;
   state185.guasto = "";
   try {
-    const { creaPianta } = await import("../../pianta-K33CCZN7.js");
+    const { creaPianta } = await import("../../pianta-R6YDVUKD.js");
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -140823,7 +140826,7 @@ async function avviaLaScena(admin) {
   state185.caricando = true;
   state185.guasto = "";
   try {
-    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-KN47NLL4.js")]);
+    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-VRONNYRK.js")]);
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;

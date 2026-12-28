@@ -6,10 +6,10 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-JWGPAUAP.js";
+} from "./chunk-7DDB3DZK.js";
 import {
   righeDichiarate
-} from "./chunk-TLUEIUXH.js";
+} from "./chunk-MTAVBKSZ.js";
 import {
   PRIMO_IMPIANTO,
   allStates,
@@ -40,12 +40,13 @@ import {
   storedPlants,
   t,
   writeJsonIfChanged
-} from "./chunk-5S7PXJ3Q.js";
+} from "./chunk-TQI7YEY7.js";
 import {
+  conLaBaseDellaPlancia,
   disegnoDaRiquadro,
   immaginePulita,
   srcDaMostrare
-} from "./chunk-WXPJNU7Q.js";
+} from "./chunk-YQJBIIR6.js";
 
 // src/core/appliance-artwork.js
 function canonicalArtworkType(value) {
@@ -4876,6 +4877,16 @@ function integrationAssetRoot(base) {
     return "";
   }
 }
+var DEL_PONTE = "/dashboardmodern_static/";
+var DEL_PONTE_STORTO = `/local${DEL_PONTE}`;
+function fotoDelPonte(value) {
+  const raw = clean7(typeof value === "string" ? value : value?.url || value?.path || "").replaceAll(
+    "\\",
+    "/"
+  );
+  if (raw.startsWith(DEL_PONTE_STORTO)) return raw.slice("/local".length);
+  return raw.startsWith(DEL_PONTE) ? raw : "";
+}
 function indirizzoDellaFotoDellAuto(value, base = "", stati = () => ({})) {
   if (eUnaFotoDaEntita(value))
     return fotoDallEntita(value, typeof stati === "function" ? stati() : stati);
@@ -4884,6 +4895,8 @@ function indirizzoDellaFotoDellAuto(value, base = "", stati = () => ({})) {
   if (!raw) return "";
   if (raw.startsWith("disegno:")) return srcDaMostrare(immaginePulita({ src: raw }));
   if (/^(?:data:|blob:|https?:)/i.test(raw)) return raw;
+  const nelPonte = fotoDelPonte(raw);
+  if (nelPonte) return conLaBaseDellaPlancia(nelPonte);
   if (/^(?:file:|[a-z]:\/)/i.test(raw)) return "";
   if (raw.startsWith("/loca/")) raw = `/local/${raw.slice(6)}`;
   else if (raw.startsWith("loca/")) raw = `/local/${raw.slice(5)}`;
@@ -9174,6 +9187,7 @@ export {
   bridgeRequest,
   ATTESA_DELLA_CONFIGURAZIONE,
   eUnaFotoDaEntita,
+  fotoDelPonte,
   indirizzoDellaFotoDellAuto,
   codiceDellaRicarica,
   laCorrenteDecide,

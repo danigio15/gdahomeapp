@@ -1,5 +1,5 @@
 import { eUnaFotoDaEntita } from "../core/foto-da-entita.js";
-import { indirizzoDellaFotoDellAuto } from "../core/foto-dell-auto.js";
+import { fotoDelPonte, indirizzoDellaFotoDellAuto } from "../core/foto-dell-auto.js";
 import { carBrandVisual } from "../core/personalization-catalog.js";
 import { eDellaWallbox, eTargetDiCasa } from "../core/wallbox-device-binding.js";
 import {
@@ -545,10 +545,14 @@ function savePhotos(panelNode) {
      * oggi e perdere il legame con l'integrazione, che e' tutto il punto. */
     /* Lo stesso per un disegno del catalogo: si salva la sua chiave, e il
      * disegno lo fa `resolveVehicleAsset` ogni volta. */
+    /* E per una foto caricata dal telefono (#711): sta nel ponte, e in
+     * configurazione va il suo indirizzo com'e'. Quello che si mostra porta
+     * davanti la strada dell'ingresso, che fra l'app e Home Assistant non e'
+     * la stessa: salvarlo vorrebbe dire una foto che si vede in un posto solo. */
     const stored = value
       ? eUnaFotoDaEntita(value) || value.startsWith("disegno:")
         ? value
-        : resolveVehicleAsset(value) || value
+        : fotoDelPonte(value) || resolveVehicleAsset(value) || value
       : "";
     salvate[kind] = stored;
     if (scriveIlDisegno) root.localStorage?.setItem(EV_PHOTO_KEYS[kind], JSON.stringify(stored));

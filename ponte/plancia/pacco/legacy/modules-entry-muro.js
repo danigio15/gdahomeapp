@@ -4,18 +4,18 @@ import {
   TELECAMERE_DEI_MODULI,
   hydrateCanonicalRuntime,
   store
-} from "../chunk-RTG73XYO.js";
+} from "../chunk-LYD5NOVM.js";
 import {
   createRenderCoordinator
-} from "../chunk-EQWIEJW5.js";
+} from "../chunk-PY4RAGGZ.js";
 import {
   BUILD_INFO
-} from "../chunk-JWGPAUAP.js";
+} from "../chunk-7DDB3DZK.js";
 import "../chunk-ZN3SALEE.js";
 import {
   SCHEMA_VERSION
-} from "../chunk-5S7PXJ3Q.js";
-import "../chunk-WXPJNU7Q.js";
+} from "../chunk-TQI7YEY7.js";
+import "../chunk-YQJBIIR6.js";
 
 // legacy/modules-entry-muro.js
 var MODULES_VERSION = 14;

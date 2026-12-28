@@ -12,7 +12,7 @@ import {
   VETRO,
   guscio,
   immaginePulita
-} from "./chunk-WXPJNU7Q.js";
+} from "./chunk-YQJBIIR6.js";
 
 // src/core/i18n.js
 var LOCALE_REGISTRY = Object.freeze({

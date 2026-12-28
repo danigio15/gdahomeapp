@@ -2171,7 +2171,7 @@ function immaginePulita(input) {
   };
 }
 function conLaBaseDellaPlancia(src) {
-  if (!src.startsWith("/dashboardmodern_static/")) return src;
+  if (typeof src !== "string" || !src.startsWith("/dashboardmodern_static/")) return src;
   const qui = import.meta.url;
   const taglio = qui.indexOf("/dashboardmodern_static/");
   return taglio < 0 ? src : `${qui.slice(0, taglio)}${src}`;
@@ -2286,6 +2286,7 @@ export {
   ZOOM_MASSIMO,
   chiaveDelDisegno,
   immaginePulita,
+  conLaBaseDellaPlancia,
   srcDaMostrare,
   stileInLinea,
   finestraVisibile,
