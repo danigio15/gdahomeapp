@@ -14,6 +14,28 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.39
+
+- **Il pannello a muro lavora molto meno mentre riposa, e si sveglia più
+  libero.** Dalla diagnosi di un pannello a riposo sulle foto, con la neve
+  sopra: due core su quattro occupati, per un pannello che dorme — e chi lo
+  toccava trovava il processore già impegnato. Tre cose: sotto il pannello non
+  resta più la tela (vuota, ma grande quanto lo schermo) della neve della
+  plancia, che veniva ricopiata a ogni fotogramma; sui pannelli con la plancia
+  leggera la neve del riposo va a otto fotogrammi al secondo invece di
+  quindici (cade ancora, più piano di scatti); e le foto della cornice fanno
+  il viaggio dalla casa una volta sola. Al banco, col processore rallentato,
+  il lavoro della pagina a riposo scende del 42% e quello di chi compone lo
+  schermo del 45%.
+- **Le foto della cornice restano sul pannello.** In memoria ne stavano
+  quattro: con più foto, ogni cambio era un altro viaggio dalla casa (mezzo
+  megabyte, da rimettere insieme sul pannello) e in quei secondi il pannello
+  rispondeva tardi. Adesso ogni foto, letta una volta, resta sul dispositivo
+  che fa da cornice; quando la togli dalla casa sparisce anche da lì.
+- **La diagnosi del pannello misura anche il risveglio.** In «Il cambio di
+  pagina» ci sono due righe nuove, «il risveglio dal riposo»: quanto passa dal
+  tocco alla pagina a schermo, sul pannello vero.
+
 ## 2.0.38
 
 - **La foto dell'auto caricata dal blocco «Immagine» non si perde più.** Si

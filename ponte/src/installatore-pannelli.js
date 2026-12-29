@@ -1993,6 +1993,23 @@ export class Installatore {
           await dorme(1500);
         }
       }
+      /* Il risveglio dal riposo, due volte: il pannello va a riposo, dorme
+       * qualche secondo come fa di solito (la neve, le foto), e lo si tocca. */
+      for (const volta of ["prima volta", "seconda volta"]) {
+        if (Date.now() > fine - 40_000) break;
+        if (!(await valore(VAI_A_RIPOSO).catch(() => false))) {
+          righe.push("il risveglio dal riposo: questa plancia non va a riposo a comando");
+          break;
+        }
+        await dorme(6000);
+        const prima = await metriche();
+        const misura = await valore(misuraIlRisveglio(), 40_000).catch((e) => ({
+          errore: e.message,
+        }));
+        const dopo = await metriche();
+        righe.push(`il risveglio dal riposo (${volta}): ${rigaDelCambio(misura, prima, dopo)}`);
+        await dorme(1500);
+      }
       /* Che cosa costa disegnare: la pagina piu' lenta la prima volta,
        * rifatta da capo togliendo un effetto alla volta (solo per la prova:
        * la plancia ricaricata torna com'era). Si legge quale effetto si
@@ -5844,6 +5861,43 @@ export function misuraIlCambio(i) {
   mo.disconnect();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   vivo = false;
+  return { tocco: Math.round(tocco), pronta: Math.round(ultima - t0), fine: Math.round(performance.now() - t0), fotogrammi, lungo: Math.round(lungo), nodi: document.getElementsByTagName("*").length };
+})()`;
+}
+
+/* «Sono ancora lenti anche nel togliersi dallo standby.» Il cambio di pagina
+ * si misurava, il risveglio no: qui il pannello si manda a riposo (come dopo
+ * i suoi minuti di quiete) e poi lo si tocca, con la stessa misura del cambio
+ * di pagina. */
+export const VAI_A_RIPOSO = `(() => {
+  if (document.querySelector('[data-mu-fa="sveglia"]')) return true;
+  if (typeof window.dmMuro?.riposa !== "function") return false;
+  window.dmMuro.riposa();
+  return true;
+})()`;
+
+/* Eseguita dentro la pagina: il tocco sul riposo, poi si aspetta che la
+ * pagina smetta di cambiare e che escano due fotogrammi, come per il cambio
+ * di pagina. */
+export function misuraIlRisveglio() {
+  return `(async () => {
+  const riposo = document.querySelector('[data-mu-fa="sveglia"]');
+  if (!riposo) return { errore: "il pannello non e' a riposo" };
+  const t0 = performance.now();
+  let ultima = t0, fotogrammi = 0, lungo = 0, prima = t0;
+  let vivo = true;
+  const giro = (t) => { if (!vivo) return; fotogrammi++; lungo = Math.max(lungo, t - prima); prima = t; requestAnimationFrame(giro); };
+  requestAnimationFrame(giro);
+  const mo = new MutationObserver(() => { ultima = performance.now(); });
+  mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  riposo.click();
+  const tocco = performance.now() - t0;
+  await new Promise((r) => setTimeout(r, 50));
+  while (performance.now() - ultima < 400 && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 50));
+  mo.disconnect();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  vivo = false;
+  if (document.querySelector('[data-mu-fa="sveglia"]')) return { errore: "il pannello e' rimasto a riposo" };
   return { tocco: Math.round(tocco), pronta: Math.round(ultima - t0), fine: Math.round(performance.now() - t0), fotogrammi, lungo: Math.round(lungo), nodi: document.getElementsByTagName("*").length };
 })()`;
 }

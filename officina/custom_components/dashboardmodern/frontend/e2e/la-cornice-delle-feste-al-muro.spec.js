@@ -96,6 +96,76 @@ for (const p of PANNELLI)
     if (dove) await page.screenshot({ path: dove });
   });
 
+/* «Devi velocizzare il piu' possibile questi NSPanel, sono ancora lenti anche
+ * nel togliersi dallo standby.» A riposo, ogni fotogramma della neve e' un
+ * giro intero di pagina, app e schermo: con la plancia leggera sono otto al
+ * secondo e non quindici, e sotto il pannello non resta la tela della neve
+ * della plancia, che vuota e grande quanto lo schermo veniva ricopiata a
+ * ogni fotogramma. */
+const contaIDisegni = (page) =>
+  page.evaluate(() => {
+    const tela = document.querySelector('#dm-muro canvas[data-mu-feste="neve"]');
+    const x = tela.getContext("2d");
+    window.__disegni = 0;
+    const pulisci = x.clearRect.bind(x);
+    x.clearRect = (...a) => {
+      window.__disegni += 1;
+      return pulisci(...a);
+    };
+  });
+
+test("con la plancia leggera la neve del riposo chiede otto fotogrammi al secondo", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "il pannello e' uno");
+  await page.setViewportSize(PANNELLI[0].viewport);
+  await allaCornice(page, testInfo);
+  await contaIDisegni(page);
+  await page.clock.runFor(2000);
+  const disegni = await page.evaluate(() => window.__disegni);
+  expect(disegni).toBeGreaterThanOrEqual(12);
+  expect(disegni).toBeLessThanOrEqual(17);
+});
+
+test("senza la plancia leggera la neve del riposo resta a trenta fotogrammi", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "il pannello e' uno");
+  await page.setViewportSize(PANNELLI[0].viewport);
+  await allaCornice(page, testInfo, { leggera: false });
+  await contaIDisegni(page);
+  await page.clock.runFor(2000);
+  const disegni = await page.evaluate(() => window.__disegni);
+  /* Con l'orologio in mano il giro a trenta ne disegna una ventina al
+   * secondo: quello che conta e' che siano ben piu' dei sedici di sopra. */
+  expect(disegni).toBeGreaterThanOrEqual(35);
+});
+
+test("sotto il pannello a muro la tela della neve della plancia non c'e'", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "il pannello e' uno");
+  await page.setViewportSize(PANNELLI[0].viewport);
+  await allaCornice(page, testInfo);
+  /* La tela come la lascia la plancia quando la sua neve era partita prima
+   * che il pannello la coprisse: ferma, vuota, grande quanto lo schermo. */
+  await page.evaluate(() => {
+    if (document.getElementById("dm-feste-neve")) return;
+    const tela = document.createElement("canvas");
+    tela.id = "dm-feste-neve";
+    tela.width = innerWidth;
+    tela.height = innerHeight;
+    document.body.append(tela);
+  });
+  const sotto = page.locator("#dm-feste-neve");
+  await expect(sotto).toHaveCount(1);
+  expect(await sotto.evaluate((tela) => tela.getClientRects().length)).toBe(0);
+  /* E quando il pannello si sveglia resta via: lo copre ancora. */
+  await muro(page).locator(".mu-riposo").click();
+  await expect(muro(page).locator(".mu-riposo")).toHaveCount(0);
+  expect(await sotto.evaluate((tela) => tela.getClientRects().length)).toBe(0);
+});
+
 for (const p of PANNELLI)
   test(`sul pannello da ${p.nome} la foto arriva fino al bordo in alto`, async ({
     page,

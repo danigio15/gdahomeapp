@@ -12,6 +12,9 @@
  *    a ogni giro;
  *  - le foto e le miniature, lette e tenute in memoria come `blob:` per il
  *    tempo che servono (poche: il tablet ne mostra una e prepara la dopo);
+ *  - le foto intere ricordate sul dispositivo che fa da cornice (vedi «le
+ *    foto ricordate», piu' sotto): ognuna fa il viaggio dal ponte una volta
+ *    sola;
  *  - il caricamento dal config: il browser rimpicciolisce la foto (lato lungo
  *    1920, JPEG) e fa la miniatura, prima di mandarla. Una foto del telefono
  *    da quattro megabyte diventa qualche centinaio di kilobyte, e sta in un
@@ -58,6 +61,8 @@ const state = (root[KEY] ||= {
   miniature: new Map(),
   inArrivo: new Map(),
 });
+/* Il deposito delle foto ricordate: una promessa, aperta alla prima foto. */
+if (!("deposito" in state)) state.deposito = null;
 
 const firmaDellElenco = (elenco) => (elenco || []).map((f) => f.id).join(",");
 const idBuono = (f) => /^[a-z0-9]{16}$/.test(String(f?.id || ""));
@@ -121,7 +126,10 @@ export function elencoDelleFoto({ forza = false } = {}) {
   const conosciuto = state.elenco !== null;
   state.chiedendo = bridgeRequest(FOTO_ELENCO, {}, { attesa: 10_000, rimanda: true })
     .then(
-      (risposta) => ({ elenco: Array.isArray(risposta?.foto) ? risposta.foto : [], arrivato: true }),
+      (risposta) => ({
+        elenco: Array.isArray(risposta?.foto) ? risposta.foto : [],
+        arrivato: true,
+      }),
       (errore) => {
         /* Il ponte che dice «no» o «non conosco» ha risposto: e' un elenco
          * vuoto. Il filo che non risponde no. */
@@ -134,7 +142,10 @@ export function elencoDelleFoto({ forza = false } = {}) {
       /* Andata a vuoto: «vecchio» quanto basta per richiederlo fra poco. */
       state.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO;
       state.chiedendo = null;
-      if (arrivato) ricordaLElenco(state.elenco);
+      if (arrivato) {
+        ricordaLElenco(state.elenco);
+        sfoltisciLeRicordate(state.elenco);
+      }
       if (!conosciuto || firmaDellElenco(state.elenco) !== prima) avvisa();
       if (!arrivato) root.setTimeout?.(() => elencoDelleFoto().catch(() => {}), RIPROVA_DOPO + 50);
       return state.elenco;
@@ -146,12 +157,103 @@ function avvisa() {
   root.dispatchEvent?.(new CustomEvent(EVENTO_FOTO_DEL_RIPOSO));
 }
 
-/* Un indirizzo `blob:` dai byte in base64. */
-function blobDa(data, tipo) {
+/* I byte di una foto arrivata in base64. */
+function byteDa(data) {
   const binario = root.atob(String(data || ""));
   const byte = new Uint8Array(binario.length);
   for (let i = 0; i < binario.length; i += 1) byte[i] = binario.charCodeAt(i);
-  return root.URL.createObjectURL(new Blob([byte], { type: tipo || "image/jpeg" }));
+  return byte;
+}
+
+/* Un indirizzo `blob:` dai byte. */
+const indirizzoDai = (byte, tipo) =>
+  root.URL.createObjectURL(new Blob([byte], { type: tipo || "image/jpeg" }));
+
+/* ── le foto ricordate sul dispositivo ─────────────────────────────────────
+ *
+ * «Devi velocizzare il piu' possibile questi NSPanel, sono ancora lenti anche
+ * nel togliersi dallo standby.» Dalla diagnosi di un NSPanel a riposo sulla
+ * cornice: settanta kilobyte al secondo dalla casa, due risposte del ponte
+ * aspettate piu' di quattro secondi l'una, e il filo dell'app fermo fino a
+ * otto decimi di secondo. Erano le foto: in memoria ne stanno quattro, e con
+ * piu' di quattro foto ogni cambio era un altro viaggio — mezzo megabyte in
+ * base64 dal ponte all'app, dall'app alla pagina, e qui da rimettere in byte
+ * sul filo della pagina. Chi toccava il pannello in quel momento aspettava.
+ *
+ * Una foto ha un nome che non cambia mai (sedici lettere a caso, date dal
+ * ponte al caricamento): letta una volta, si tiene sul dispositivo e non si
+ * richiede piu'. Stanno solo sui dispositivi che fanno da cornice (le foto
+ * intere le chiede solo il riposo del pannello a muro), e quando una foto si
+ * toglie dalla casa, al primo elenco che arriva sparisce anche da qui.
+ *
+ * Senza deposito (un browser che non lo da', lo spazio finito) tutto va come
+ * prima: si chiede al ponte.
+ */
+const DEPOSITO = "gdahome-foto-del-riposo";
+const SCAFFALE = "foto";
+
+function ilDeposito() {
+  if (state.deposito) return state.deposito;
+  state.deposito = new Promise((fatto) => {
+    try {
+      const domanda = root.indexedDB?.open?.(DEPOSITO, 1);
+      if (!domanda) {
+        fatto(null);
+        return;
+      }
+      domanda.onupgradeneeded = () => {
+        if (!domanda.result.objectStoreNames.contains(SCAFFALE))
+          domanda.result.createObjectStore(SCAFFALE);
+      };
+      domanda.onsuccess = () => fatto(domanda.result);
+      domanda.onerror = () => fatto(null);
+      domanda.onblocked = () => fatto(null);
+    } catch (_errore) {
+      fatto(null);
+    }
+  });
+  return state.deposito;
+}
+
+/* Una domanda allo scaffale: torna il risultato, o `ripiego` se non va. */
+async function alloScaffale(modo, cosa, ripiego = null) {
+  const deposito = await ilDeposito();
+  if (!deposito) return ripiego;
+  return new Promise((fatto) => {
+    try {
+      const giro = deposito.transaction(SCAFFALE, modo);
+      const domanda = cosa(giro.objectStore(SCAFFALE));
+      giro.oncomplete = () => fatto(domanda?.result ?? ripiego);
+      giro.onerror = () => fatto(ripiego);
+      giro.onabort = () => fatto(ripiego);
+    } catch (_errore) {
+      fatto(ripiego);
+    }
+  });
+}
+
+/* La foto ricordata: `{byte, tipo}`, o niente. */
+async function fotoRicordata(id) {
+  const voce = await alloScaffale("readonly", (scaffale) => scaffale.get(id));
+  return voce?.byte?.byteLength ? voce : null;
+}
+
+const ricordaLaFoto = (id, byte, tipo) =>
+  alloScaffale("readwrite", (scaffale) => scaffale.put({ byte, tipo: tipo || "image/jpeg" }, id));
+
+/* Via dal dispositivo quelle che in casa non ci sono piu'. */
+async function sfoltisciLeRicordate(elenco) {
+  /* Senza un deposito gia' aperto non c'e' niente da sfoltire, e non lo si
+   * apre apposta: chi non fa da cornice non ne ha uno. */
+  if (!state.deposito) return;
+  const buone = new Set((elenco || []).map((f) => f.id));
+  const nomi = await alloScaffale("readonly", (scaffale) => scaffale.getAllKeys(), []);
+  const via = (nomi || []).filter((nome) => !buone.has(nome));
+  if (!via.length) return;
+  await alloScaffale("readwrite", (scaffale) => {
+    for (const nome of via) scaffale.delete(nome);
+    return null;
+  });
 }
 
 /* Una mappa che non cresce: la piu' vecchia esce, e il suo `blob:` si libera. */
@@ -182,10 +284,20 @@ export function indirizzoDellaFoto(id, { mini = false } = {}) {
   }
   const chiave = `${mini ? "m" : "f"}:${id}`;
   if (state.inArrivo.has(chiave)) return state.inArrivo.get(chiave);
-  const viaggio = bridgeRequest(FOTO_LEGGI, { foto: id, mini }, { attesa: 30_000 })
-    .then((risposta) => {
-      if (!risposta?.data) return "";
-      const url = blobDa(risposta.data, risposta.tipo);
+  /* La foto intera prima si cerca sul dispositivo: se c'e', niente viaggio. */
+  const viaggio = (mini ? Promise.resolve(null) : fotoRicordata(id).catch(() => null))
+    .then((ricordata) => {
+      if (ricordata) return ricordata;
+      return bridgeRequest(FOTO_LEGGI, { foto: id, mini }, { attesa: 30_000 }).then((risposta) => {
+        if (!risposta?.data) return null;
+        const arrivata = { byte: byteDa(risposta.data), tipo: risposta.tipo };
+        if (!mini) ricordaLaFoto(id, arrivata.byte, arrivata.tipo).catch(() => {});
+        return arrivata;
+      });
+    })
+    .then((foto) => {
+      if (!foto) return "";
+      const url = indirizzoDai(foto.byte, foto.tipo);
       ricorda(mappa, id, url, mini ? MINIATURE_IN_MEMORIA : FOTO_IN_MEMORIA);
       return url;
     })
