@@ -8,6 +8,14 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.7
+
+- **GdANav in Android Auto: il cartello delle aree a filo della scheda del
+  viaggio.** Sullo schermo dell'auto il cartello verde stava sopra la
+  scheda coi dati del viaggio, ma più stretto, spostato a destra e
+  staccato. Ora è largo come lei, dallo stesso bordo allo stesso bordo, e
+  le sta appoggiato sopra.
+
 ## 2.0.6
 
 - **GdANav: i cartelli verdi delle aree di servizio.** In guida le prossime

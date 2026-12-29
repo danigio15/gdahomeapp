@@ -1,1 +1,1 @@
-GdAHome 2.0.6: in the GdANav navigator the next service areas get their own green sign, with the services available and the km to go; tap it to see all the areas along the route. Plus trip statistics: distance done and left, time, average and top speed, consumption and costs (toll and charging). All of it on the car screen too, in Android Auto.
+GdAHome 2.0.7: in the GdANav navigator, on the car screen with Android Auto, the green service-area sign now lines up with the trip data card: as wide as the card and resting on top of it, no longer narrower and detached.
