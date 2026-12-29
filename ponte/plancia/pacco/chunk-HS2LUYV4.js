@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-WG4VZ4JL.js";
+} from "./chunk-LT3ZOIIS.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-H66QP5Z3.js";
+} from "./chunk-HMYSX7JL.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -48602,6 +48602,7 @@ export {
   tintaDellaPagina,
   registraTitoloDiPagina,
   renderPageMastheads,
+  quandoCambiaLaPaginaAperta,
   installPageMastheadSection,
   SOGLIA_POTENZA_KEY,
   SORGENTE_CASA,

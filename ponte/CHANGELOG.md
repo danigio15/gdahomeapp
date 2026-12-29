@@ -14,6 +14,23 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.38
+
+- **La foto dell'auto caricata dal blocco «Immagine» non si perde più.** Si
+  sceglieva il file e non succedeva nulla: se la scheda dell'auto si
+  ridisegnava mentre la finestra dei file era aperta, o mentre la foto
+  partiva, la foto arrivava nell'add-on ma non finiva sull'auto, senza
+  nessun messaggio. Ora arriva lo stesso. Vale per tutti i blocchi
+  «Immagine»: i riquadri dei dispositivi e delle card, non solo l'auto.
+- **La Home spenta non compare mai, nemmeno la prima volta.** Su un
+  telefono che apre la plancia per la prima volta la configurazione arriva
+  da casa dopo l'avvio, e fino a quel momento si vedeva la Home di serie:
+  chi doveva vedere solo la Sicurezza vedeva la Home. Ora la Home resta
+  coperta finché non si sa se è spenta, e se lo è si apre direttamente la
+  prima sezione. Vale anche quando alla Home si torna per un'altra strada:
+  una scorciatoia, il ritorno automatico. Chi ha la Home accesa non vede
+  differenze.
+
 ## 2.0.37
 
 - **Alexa dice l'avviso una volta, come il telefono.** Con le finestre aperte
