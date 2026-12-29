@@ -79,6 +79,23 @@ const menoMovimento = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: 
 const leggera = () => Boolean(doc?.getElementById?.("gdahome-leggera"));
 export const FOTOGRAMMI_DA_LEGGERA = 15;
 const fotogrammiDiQui = () => (leggera() ? FOTOGRAMMI_DA_LEGGERA : undefined);
+/* E la neve, con la plancia leggera, a otto.
+ *
+ * «Devi velocizzare il piu' possibile questi NSPanel, sono ancora lenti anche
+ * nel togliersi dallo standby.» Dalla diagnosi di un NSPanel a riposo sulle
+ * foto, con la neve sopra: il motore della pagina a un core intero e l'app a
+ * quasi un altro, per un pannello che dorme — e chi lo tocca per svegliarlo
+ * trova il processore gia' occupato. Lo script della neve e' un dodicesimo
+ * di quel lavoro: il resto e' il giro che ogni fotogramma fa fare alla
+ * pagina, al suo compositore, all'app e allo schermo, uguale qualunque cosa
+ * cambi. Si e' provato a spostare degli strati gia' dipinti invece di
+ * ridisegnare la tela: al banco costava di piu'. Quello che paga e' chiedere
+ * meno fotogrammi: da quindici a otto, il lavoro della pagina a riposo scende
+ * di un quarto e quello di chi compone di quasi meta'. Dei fiocchi che
+ * scendono piano, a otto fotogrammi, cadono ancora; i fuochi di Capodanno
+ * restano a quindici, che sono scintille. */
+export const FOTOGRAMMI_DELLA_NEVE_LEGGERA = 8;
+const fotogrammiDellaNeve = () => (leggera() ? FOTOGRAMMI_DELLA_NEVE_LEGGERA : undefined);
 /* Le tele che si ridisegnano a ogni fotogramma, con la plancia leggera, a un
  * pixel per punto: sul pannello a muro sono meta' dei pixel da disegnare e
  * da comporre a ogni fotogramma, e dei fiocchi che cadono non perdono niente. */
@@ -339,7 +356,7 @@ export function animaLeFeste(nodo, { ridisegna = () => {} } = {}) {
         neve.passo(dt);
         neve.disegna(xm);
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true },
+      { finestra: root, fermo, fotogrammi: fotogrammiDellaNeve(), cede: true },
     );
   } else if (scena === "conto") {
     /* Il conto non e' un'animazione: e' un orologio, e gira anche per chi ha
@@ -416,7 +433,7 @@ function nevicaSulRiposo(riposo, scena) {
       neve.passo(dt);
       neve.disegna(x);
     },
-    { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true },
+    { finestra: root, fermo, fotogrammi: fotogrammiDellaNeve(), cede: true },
   );
   return true;
 }

@@ -756,6 +756,13 @@ function css() {
     /* La neve: sopra la pagina e sotto ogni finestra che si apre, e non
        ferma mai un tocco. */
     #${ID_NEVE}{position:fixed;left:0;top:0;pointer-events:none;z-index:60}
+    /* Sotto il pannello a muro la tela della neve non e' solo ferma: non
+       c'e'. «Devi velocizzare il piu' possibile questi NSPanel»: al banco,
+       col processore rallentato, la tela vuota e grande quanto lo schermo
+       lasciata sotto il pannello veniva ricopiata a ogni fotogramma di
+       quello che le si muoveva sopra — un terzo del lavoro della pagina a
+       riposo, per una tela che nessuno vede. */
+    html.dm-muro-acceso #${ID_NEVE}{display:none}
 
     /* La pillola del conto alla rovescia: scura, l'anno smorto, i numeri
        in oro. */

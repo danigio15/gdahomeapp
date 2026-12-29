@@ -5,7 +5,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  VAI_A_RIPOSO,
   misuraIlCambio,
+  misuraIlRisveglio,
   rigaDelCambio,
   rigaDellaProva,
   riassuntoDellaTraccia,
@@ -58,6 +60,100 @@ test("la misura dentro la pagina tocca la linguetta giusta", () => {
   // A riposo (la cornice delle foto) le linguette non ci sono: prima la sveglia.
   assert.match(codice, /\[data-mu-fa="sveglia"\]/);
   assert.doesNotThrow(() => new Function(`return ${codice}`));
+});
+
+/* «Sono ancora lenti anche nel togliersi dallo standby»: il risveglio si
+ * misura come il cambio di pagina. Qui una pagina finta: il riposo che al
+ * tocco sparisce, e la pagina che arriva dopo. */
+function paginaFinta({ siSveglia = true, saRiposare = true } = {}) {
+  let adesso = 0;
+  let riposo = null;
+  const osservatori = [];
+  const nodoDelRiposo = () => ({
+    click() {
+      if (!siSveglia) return;
+      riposo = null;
+      for (const o of osservatori) o();
+    },
+  });
+  const finestra = {
+    performance: { now: () => adesso },
+    requestAnimationFrame: (fn) => setTimeout(() => fn((adesso += 16)), 0),
+    setTimeout: (fn, attesa) =>
+      setTimeout(() => {
+        adesso += attesa;
+        fn();
+      }, 0),
+    MutationObserver: class {
+      constructor(fn) {
+        this.fn = fn;
+      }
+      observe() {
+        osservatori.push(this.fn);
+      }
+      disconnect() {}
+    },
+    document: {
+      body: {},
+      querySelector: (quale) => (quale === '[data-mu-fa="sveglia"]' ? riposo : null),
+      getElementsByTagName: () => ({ length: 389 }),
+    },
+    dmMuro: saRiposare
+      ? {
+          riposa() {
+            riposo = nodoDelRiposo();
+          },
+        }
+      : {},
+  };
+  const esegui = (codice) =>
+    new Function(
+      "window",
+      "document",
+      "performance",
+      "requestAnimationFrame",
+      "setTimeout",
+      "MutationObserver",
+      `return ${codice}`,
+    )(
+      finestra,
+      finestra.document,
+      finestra.performance,
+      finestra.requestAnimationFrame,
+      finestra.setTimeout,
+      finestra.MutationObserver,
+    );
+  return { esegui, aRiposo: () => Boolean(riposo) };
+}
+
+test("il risveglio dal riposo si misura: a riposo a comando, poi il tocco", async () => {
+  const pagina = paginaFinta();
+  assert.deepEqual(await pagina.esegui(misuraIlRisveglio()), {
+    errore: "il pannello non e' a riposo",
+  });
+  assert.equal(pagina.esegui(VAI_A_RIPOSO), true);
+  assert.equal(pagina.aRiposo(), true);
+  /* Gia' a riposo: non ci si rimanda. */
+  assert.equal(pagina.esegui(VAI_A_RIPOSO), true);
+  const misura = await pagina.esegui(misuraIlRisveglio());
+  assert.equal(pagina.aRiposo(), false);
+  assert.equal(misura.errore, undefined);
+  assert.equal(misura.nodi, 389);
+  assert.ok(misura.fine >= misura.pronta, JSON.stringify(misura));
+  assert.ok(misura.fotogrammi >= 2, JSON.stringify(misura));
+  /* La riga e' quella del cambio di pagina. */
+  assert.match(rigaDelCambio(misura), /a schermo|pronta/);
+});
+
+test("il risveglio dal riposo dice quando non si puo' misurare", async () => {
+  /* Una plancia vecchia, che non va a riposo a comando. */
+  assert.equal(paginaFinta({ saRiposare: false }).esegui(VAI_A_RIPOSO), false);
+  /* Un pannello che al tocco resta a riposo. */
+  const sorda = paginaFinta({ siSveglia: false });
+  sorda.esegui(VAI_A_RIPOSO);
+  assert.deepEqual(await sorda.esegui(misuraIlRisveglio()), {
+    errore: "il pannello e' rimasto a riposo",
+  });
 });
 
 test("le prove del disegno dicono il tempo della scheda video", () => {

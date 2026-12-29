@@ -136,6 +136,35 @@ test("un pannello che non regge nemmeno il minimo fa cadere la neve piano, e rip
   assert.equal(f.inCoda(), 0);
 });
 
+test("la neve dei pannelli leggeri va a otto fotogrammi, e chi ce la fa ci resta", async () => {
+  /* «Devi velocizzare il piu' possibile questi NSPanel, sono ancora lenti
+   * anche nel togliersi dallo standby»: a riposo ogni fotogramma della neve
+   * e' un giro intero di pagina, app e schermo. Otto invece di quindici. */
+  const { FOTOGRAMMI_DA_LEGGERA, FOTOGRAMMI_DELLA_NEVE_LEGGERA } =
+    await import("../src/sections/feste-al-muro.js");
+  assert.equal(FOTOGRAMMI_DELLA_NEVE_LEGGERA, 8);
+  assert.ok(FOTOGRAMMI_DELLA_NEVE_LEGGERA < FOTOGRAMMI_DA_LEGGERA);
+  /* Sopra la soglia di chi «non ce la fa»: un pannello sano non deve
+   * scendere al passo minimo solo perche' gli si chiede poco. */
+  assert.ok(FOTOGRAMMI_DELLA_NEVE_LEGGERA > FOTOGRAMMI_CHE_BASTANO);
+  /* Il pannello del campo di oggi: a quindici ne disegnava tredici e mezzo,
+   * cioe' settantacinque millisecondi a fotogramma. */
+  const f = finestraFinta({ costo: 75 });
+  let disegnati = 0;
+  const giro = giraIFotogrammi(
+    () => {
+      disegnati += 1;
+      f.disegnato();
+    },
+    { finestra: f.finestra, fotogrammi: FOTOGRAMMI_DELLA_NEVE_LEGGERA, cede: true },
+  );
+  f.avanti(20000);
+  assert.equal(giro.passo(), FOTOGRAMMI_DELLA_NEVE_LEGGERA);
+  assert.equal(giro.ceduto(), false);
+  assert.ok(disegnati >= 130 && disegnati <= 165, `disegnati in venti secondi: ${disegnati}`);
+  giro.ferma();
+});
+
 test("senza `cede` il giro non cambia passo, come prima", () => {
   const f = finestraFinta({ costo: 220 });
   const giro = giraIFotogrammi(() => f.disegnato(), { finestra: f.finestra, fotogrammi: 15 });

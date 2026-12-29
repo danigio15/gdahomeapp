@@ -356,6 +356,57 @@ test.describe("il riposo vivo del tablet a muro", () => {
     expect(domande).toContain("ponte/riposo/foto/leggi");
   });
 
+  /* «Devi velocizzare il piu' possibile questi NSPanel, sono ancora lenti
+   * anche nel togliersi dallo standby.» In memoria stanno quattro foto: con
+   * sei, ogni cambio era un altro viaggio dal ponte (mezzo megabyte in
+   * base64, da rimettere in byte sul filo della pagina). Adesso la foto letta
+   * una volta resta sul dispositivo. */
+  test("ogni foto della cornice fa il viaggio dal ponte una volta sola", async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const adesso = new Date("2026-10-14T16:05:00");
+    await page.clock.install({ time: adesso });
+    await apriLaCasaAMuro(page, testInfo, {
+      muro: MURO({ stile: "foto", ogni: 30 }),
+      stati: conIlTempo(adesso, "partlycloudy", 17, 18),
+    });
+    await ilPonteDelleFoto(page, { quante: 6 });
+    await riposa(page);
+    const cornice = muro(page).locator(".mu-riposo.mu-cornice");
+    await expect(cornice).toBeVisible();
+    const quale = () => cornice.locator("[data-mu-foto]").last().getAttribute("data-mu-foto");
+    await expect(cornice.locator("[data-mu-foto]").last().locator("img").last()).toHaveAttribute(
+      "src",
+      /^blob:/,
+    );
+    const viste = new Set();
+    const passa = async (volte) => {
+      for (let i = 0; i < volte; i += 1) {
+        const prima = await quale();
+        viste.add(prima);
+        await page.clock.runFor(31_000);
+        await expect.poll(quale).not.toBe(prima);
+      }
+    };
+    const letture = () =>
+      page.evaluate(
+        () => window.__DOMANDE_DEL_RIPOSO__.filter((t) => t === "ponte/riposo/foto/leggi").length,
+      );
+    /* Due giri abbondanti di tutte e sei. */
+    await passa(14);
+    expect(viste.size).toBe(6);
+    expect(await letture()).toBe(6);
+    /* Il pannello si riavvia: la memoria della pagina e' vuota, il
+     * dispositivo no. Le foto passano ancora, e il ponte non si disturba. */
+    await page.evaluate(() => {
+      window.__DASHBOARDMODERN_FOTO_DEL_RIPOSO__.foto.clear();
+      window.__DOMANDE_DEL_RIPOSO__ = [];
+    });
+    await passa(7);
+    expect(await letture()).toBe(0);
+  });
+
   test("di notte resta il nero; «al minimo» resta acceso, appena visibile", async ({
     page,
   }, testInfo) => {

@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-LT3ZOIIS.js";
+} from "./chunk-RTY6EVNG.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-HMYSX7JL.js";
+} from "./chunk-JYHBDFAN.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -23876,6 +23876,13 @@ function css() {
     /* La neve: sopra la pagina e sotto ogni finestra che si apre, e non
        ferma mai un tocco. */
     #${ID_NEVE}{position:fixed;left:0;top:0;pointer-events:none;z-index:60}
+    /* Sotto il pannello a muro la tela della neve non e' solo ferma: non
+       c'e'. «Devi velocizzare il piu' possibile questi NSPanel»: al banco,
+       col processore rallentato, la tela vuota e grande quanto lo schermo
+       lasciata sotto il pannello veniva ricopiata a ogni fotogramma di
+       quello che le si muoveva sopra — un terzo del lavoro della pagina a
+       riposo, per una tela che nessuno vede. */
+    html.dm-muro-acceso #${ID_NEVE}{display:none}
 
     /* La pillola del conto alla rovescia: scura, l'anno smorto, i numeri
        in oro. */
@@ -27165,6 +27172,8 @@ var menoMovimento3 = () => Boolean(root.matchMedia?.("(prefers-reduced-motion: r
 var leggera = () => Boolean(doc?.getElementById?.("gdahome-leggera"));
 var FOTOGRAMMI_DA_LEGGERA = 15;
 var fotogrammiDiQui = () => leggera() ? FOTOGRAMMI_DA_LEGGERA : void 0;
+var FOTOGRAMMI_DELLA_NEVE_LEGGERA = 8;
+var fotogrammiDellaNeve = () => leggera() ? FOTOGRAMMI_DELLA_NEVE_LEGGERA : void 0;
 var pixelDelMoto = () => leggera() ? 1 : void 0;
 function scenaDelleFeste(adesso = /* @__PURE__ */ new Date()) {
   return momentoDelMuro(adesso) || "";
@@ -27358,7 +27367,7 @@ function animaLeFeste(nodo, { ridisegna: ridisegna2 = () => {
         neve.passo(dt);
         neve.disegna(xm);
       },
-      { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
+      { finestra: root, fermo, fotogrammi: fotogrammiDellaNeve(), cede: true }
     );
   } else if (scena === "conto") {
     let ultimo = -1;
@@ -27429,7 +27438,7 @@ function nevicaSulRiposo(riposo2, scena) {
       neve.passo(dt);
       neve.disegna(x);
     },
-    { finestra: root, fermo, fotogrammi: fotogrammiDiQui(), cede: true }
+    { finestra: root, fermo, fotogrammi: fotogrammiDellaNeve(), cede: true }
   );
   return true;
 }
@@ -27512,6 +27521,7 @@ var state23 = root[KEY25] ||= {
   miniature: /* @__PURE__ */ new Map(),
   inArrivo: /* @__PURE__ */ new Map()
 };
+if (!("deposito" in state23)) state23.deposito = null;
 var firmaDellElenco = (elenco9) => (elenco9 || []).map((f) => f.id).join(",");
 var idBuono = (f) => /^[a-z0-9]{16}$/.test(String(f?.id || ""));
 var ELENCO_RICORDATO = "dm_riposo_foto_elenco";
@@ -27551,7 +27561,10 @@ function elencoDelleFoto({ forza = false } = {}) {
   const prima = firmaDellElenco(state23.elenco);
   const conosciuto = state23.elenco !== null;
   state23.chiedendo = bridgeRequest(FOTO_ELENCO, {}, { attesa: 1e4, rimanda: true }).then(
-    (risposta) => ({ elenco: Array.isArray(risposta?.foto) ? risposta.foto : [], arrivato: true }),
+    (risposta) => ({
+      elenco: Array.isArray(risposta?.foto) ? risposta.foto : [],
+      arrivato: true
+    }),
     (errore) => {
       const risposto = Boolean(errore?.code);
       return { elenco: risposto ? [] : state23.elenco || [], arrivato: risposto };
@@ -27560,7 +27573,10 @@ function elencoDelleFoto({ forza = false } = {}) {
     state23.elenco = elenco9.filter(idBuono);
     state23.quando = arrivato ? Date.now() : Date.now() - DIECI_MINUTI + RIPROVA_DOPO3;
     state23.chiedendo = null;
-    if (arrivato) ricordaLElenco(state23.elenco);
+    if (arrivato) {
+      ricordaLElenco(state23.elenco);
+      sfoltisciLeRicordate(state23.elenco);
+    }
     if (!conosciuto || firmaDellElenco(state23.elenco) !== prima) avvisa();
     if (!arrivato) root.setTimeout?.(() => elencoDelleFoto().catch(() => {
     }), RIPROVA_DOPO3 + 50);
@@ -27571,11 +27587,67 @@ function elencoDelleFoto({ forza = false } = {}) {
 function avvisa() {
   root.dispatchEvent?.(new CustomEvent(EVENTO_FOTO_DEL_RIPOSO));
 }
-function blobDa(data, tipo) {
+function byteDa(data) {
   const binario = root.atob(String(data || ""));
   const byte = new Uint8Array(binario.length);
   for (let i = 0; i < binario.length; i += 1) byte[i] = binario.charCodeAt(i);
-  return root.URL.createObjectURL(new Blob([byte], { type: tipo || "image/jpeg" }));
+  return byte;
+}
+var indirizzoDai = (byte, tipo) => root.URL.createObjectURL(new Blob([byte], { type: tipo || "image/jpeg" }));
+var DEPOSITO = "gdahome-foto-del-riposo";
+var SCAFFALE = "foto";
+function ilDeposito() {
+  if (state23.deposito) return state23.deposito;
+  state23.deposito = new Promise((fatto2) => {
+    try {
+      const domanda = root.indexedDB?.open?.(DEPOSITO, 1);
+      if (!domanda) {
+        fatto2(null);
+        return;
+      }
+      domanda.onupgradeneeded = () => {
+        if (!domanda.result.objectStoreNames.contains(SCAFFALE))
+          domanda.result.createObjectStore(SCAFFALE);
+      };
+      domanda.onsuccess = () => fatto2(domanda.result);
+      domanda.onerror = () => fatto2(null);
+      domanda.onblocked = () => fatto2(null);
+    } catch (_errore) {
+      fatto2(null);
+    }
+  });
+  return state23.deposito;
+}
+async function alloScaffale(modo, cosa, ripiego = null) {
+  const deposito = await ilDeposito();
+  if (!deposito) return ripiego;
+  return new Promise((fatto2) => {
+    try {
+      const giro = deposito.transaction(SCAFFALE, modo);
+      const domanda = cosa(giro.objectStore(SCAFFALE));
+      giro.oncomplete = () => fatto2(domanda?.result ?? ripiego);
+      giro.onerror = () => fatto2(ripiego);
+      giro.onabort = () => fatto2(ripiego);
+    } catch (_errore) {
+      fatto2(ripiego);
+    }
+  });
+}
+async function fotoRicordata(id) {
+  const voce3 = await alloScaffale("readonly", (scaffale) => scaffale.get(id));
+  return voce3?.byte?.byteLength ? voce3 : null;
+}
+var ricordaLaFoto = (id, byte, tipo) => alloScaffale("readwrite", (scaffale) => scaffale.put({ byte, tipo: tipo || "image/jpeg" }, id));
+async function sfoltisciLeRicordate(elenco9) {
+  if (!state23.deposito) return;
+  const buone = new Set((elenco9 || []).map((f) => f.id));
+  const nomi2 = await alloScaffale("readonly", (scaffale) => scaffale.getAllKeys(), []);
+  const via = (nomi2 || []).filter((nome) => !buone.has(nome));
+  if (!via.length) return;
+  await alloScaffale("readwrite", (scaffale) => {
+    for (const nome of via) scaffale.delete(nome);
+    return null;
+  });
 }
 function ricorda(mappa, chiave, url, quante2) {
   mappa.delete(chiave);
@@ -27598,9 +27670,18 @@ function indirizzoDellaFoto(id, { mini = false } = {}) {
   }
   const chiave = `${mini ? "m" : "f"}:${id}`;
   if (state23.inArrivo.has(chiave)) return state23.inArrivo.get(chiave);
-  const viaggio = bridgeRequest(FOTO_LEGGI, { foto: id, mini }, { attesa: 3e4 }).then((risposta) => {
-    if (!risposta?.data) return "";
-    const url = blobDa(risposta.data, risposta.tipo);
+  const viaggio = (mini ? Promise.resolve(null) : fotoRicordata(id).catch(() => null)).then((ricordata) => {
+    if (ricordata) return ricordata;
+    return bridgeRequest(FOTO_LEGGI, { foto: id, mini }, { attesa: 3e4 }).then((risposta) => {
+      if (!risposta?.data) return null;
+      const arrivata = { byte: byteDa(risposta.data), tipo: risposta.tipo };
+      if (!mini) ricordaLaFoto(id, arrivata.byte, arrivata.tipo).catch(() => {
+      });
+      return arrivata;
+    });
+  }).then((foto) => {
+    if (!foto) return "";
+    const url = indirizzoDai(foto.byte, foto.tipo);
     ricorda(mappa, id, url, mini ? MINIATURE_IN_MEMORIA : FOTO_IN_MEMORIA);
     return url;
   }).catch(() => "").finally(() => state23.inArrivo.delete(chiave));
