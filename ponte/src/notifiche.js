@@ -167,9 +167,11 @@ const BATTITO = 30 * 1000;
  * tiene (`_ilMovimentoSiPuoDire`). */
 const ANTICIPO_DEL_PRIMA = 2 * 60 * 1000;
 
-/* Gli Echo: lo stesso evento non prima di due minuti, e al piu' venti cose
- * dette in un'ora (`_dilloAdAlexa`). */
+/* Gli Echo: lo stesso evento non prima di due minuti — o della pausa che
+ * l'evento si porta, se e' piu' lunga — e al piu' venti cose dette in un'ora
+ * (`_dilloAdAlexa`). */
 const UN_ORA = 60 * 60 * 1000;
+const UN_GIORNO = 24 * UN_ORA;
 const ALEXA_PAUSA = 2 * 60 * 1000;
 const ALEXA_IN_UN_ORA = 20;
 const PREVISIONE_OGNI = 15 * MINUTO;
@@ -1742,6 +1744,14 @@ export class Notifiche {
    * (`_qualcunoLaVuole`). Lo stesso evento (`chiave`) non si
    * ripete prima di due minuti, e in un'ora al piu' ALEXA_IN_UN_ORA volte:
    * un sensore che sbatte non deve far parlare la casa tutto il giorno.
+   *
+   * E non prima della pausa dell'evento, quando ne ha una piu' lunga. Dal
+   * campo (#718): «quando annuncia la pioggia Alexa la ripete ogni 10
+   * minuti». La pioggia con le finestre aperte ha due ore di pausa, ma quella
+   * pausa la contava solo il telefono (`_detto`, per dispositivo): la
+   * previsione si richiede ogni quarto d'ora, il telefono taceva e gli Echo,
+   * che guardavano solo i due minuti, la ridicevano a ogni giro. La pausa
+   * lunga comincia solo se un Echo ha parlato davvero.
    * Torna se l'ha mandato a Home Assistant. */
   async _dilloAdAlexa(evento) {
     try {
@@ -1760,8 +1770,16 @@ export class Notifiche {
       const ora = this.adesso();
       this._alexaDette = (this._alexaDette || []).filter((una) => ora - una.quando < UN_ORA);
       const chiave = String(evento.chiave ?? evento.tipo);
-      if (this._alexaDette.some((una) => una.chiave === chiave && ora - una.quando < ALEXA_PAUSA))
-        return false;
+      /* Fino a quando ogni evento tace: l'ora in cui l'ha detto piu' la sua
+       * pausa, al massimo un giorno. */
+      this._alexaZittaFino ??= new Map();
+      for (const [una, fino] of this._alexaZittaFino)
+        if (ora >= fino) this._alexaZittaFino.delete(una);
+      const pausa = Math.min(
+        UN_GIORNO,
+        Math.max(ALEXA_PAUSA, evento.tipo === "prova" ? 0 : Number(evento.pausa) || 0),
+      );
+      if (this._alexaZittaFino.has(chiave)) return false;
       if (this._alexaDette.length >= ALEXA_IN_UN_ORA) return false;
       let parole = "";
       if (evento.componi?.tipo === "ciclo") {
@@ -1779,7 +1797,16 @@ export class Notifiche {
       }
       if (!parole) return false;
       this._alexaDette.push({ chiave, quando: ora });
-      await this._fallDireAgliEcho(conf, parole);
+      this._alexaZittaFino.set(chiave, ora + pausa);
+      try {
+        await this._fallDireAgliEcho(conf, parole);
+      } catch (errore) {
+        /* Nessun Echo ha parlato: la pausa lunga non e' cominciata. Restano i
+         * due minuti di sempre, per non bussare a ogni giro a una Alexa che
+         * non risponde. */
+        this._alexaZittaFino.set(chiave, ora + ALEXA_PAUSA);
+        throw errore;
+      }
       this.registro.debug?.(`alexa: «${evento.tipo}» su ${conf.altoparlanti.length} Echo`);
       return true;
     } catch (errore) {

@@ -14,6 +14,16 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.37
+
+- **Alexa dice l'avviso una volta, come il telefono.** Con le finestre aperte
+  e la pioggia in arrivo gli Echo ripetevano «Tra 30 min piove» ogni quarto
+  d'ora, finché non smetteva: il telefono lo riceveva una volta sola ogni due
+  ore, gli Echo a ogni controllo della previsione. Ora ogni avviso rispetta
+  sugli Echo la stessa pausa che ha sul telefono: la pioggia, il frigo
+  aperto, una porta rimasta aperta, e le notifiche personalizzate col loro
+  «non ripetere».
+
 ## 2.0.36
 
 - **Le foto caricate si vedono anche dentro Home Assistant.** Caricando una
