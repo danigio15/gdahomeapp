@@ -36,6 +36,7 @@ async function guardaLoSchermo(page, detto) {
         velo: Boolean(document.getElementById("cd-boot-overlay")),
         pagina: home.classList.contains("active") && siVede(home),
         fascia: siVede(document.querySelector("body>header:not(.dm-page-mast)")),
+        voce: siVede(document.querySelector('nav.tabs .tab[data-tab="home"]')),
       });
     }, 250);
   }, detto);
@@ -48,7 +49,8 @@ const senzaVelo = (page) =>
 
 const laHomeSiEVista = (page) =>
   page.evaluate(
-    () => window.__viste.filter((una) => !una.velo && (una.pagina || una.fascia)).length,
+    () =>
+      window.__viste.filter((una) => !una.velo && (una.pagina || una.fascia || una.voce)).length,
   );
 
 const arrivaLaConfigurazione = (page, home) =>
@@ -96,6 +98,7 @@ test("telefono nuovo, Home accesa: compare appena la configurazione arriva", asy
   await arrivaLaConfigurazione(page, true);
   await expect(page.locator("#page-home")).toHaveCSS("opacity", "1");
   await expect(page.locator("body>header:not(.dm-page-mast)")).toHaveCSS("opacity", "1");
+  await expect(page.locator('nav.tabs .tab[data-tab="home"]')).toHaveCSS("opacity", "1");
   expect(await page.evaluate(() => document.querySelector(".page.active")?.id)).toBe("page-home");
   expect(await page.evaluate(() => document.getElementById("page-home").inert)).toBe(false);
 });

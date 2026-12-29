@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-C7EKRRTS.js";
+} from "../../chunk-UK525RJJ.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-LWQJH6NY.js";
+} from "../../chunk-BAPDCQ2N.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -586,7 +586,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OGOHE3UP.js";
+} from "../../chunk-HS2LUYV4.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -746,7 +746,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-B4DUUV63.js";
+} from "../../chunk-LT3ZOIIS.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -838,7 +838,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-QGRQG5IF.js";
+} from "../../chunk-HMYSX7JL.js";
 import {
   pivotKey
 } from "../../chunk-2D2N34MZ.js";
@@ -83462,6 +83462,10 @@ function installStyles38() {
       html.${CLASSE_SENZA_HOME} [data-dm-mast-back]{display:none!important}
       html.${CLASSE_HOME_COPERTA} #page-home,
       html.${CLASSE_HOME_COPERTA} body>header:not(.dm-page-mast){opacity:0!important;pointer-events:none!important}
+      /* E la sua voce nella barra: finche' non si sa, «Home» non si legge
+       * nemmeno li'. Trasparente e non spenta, perche' chi conta le voci
+       * della barra guarda \`display\`, e i conti devono restare quelli. */
+      html.${CLASSE_HOME_COPERTA} nav.tabs .tab[data-tab="home"]{opacity:0!important;pointer-events:none!important}
     `
   );
 }

@@ -212,6 +212,10 @@ function installStyles() {
       html.${CLASSE_SENZA_HOME} [data-dm-mast-back]{display:none!important}
       html.${CLASSE_HOME_COPERTA} #page-home,
       html.${CLASSE_HOME_COPERTA} body>header:not(.dm-page-mast){opacity:0!important;pointer-events:none!important}
+      /* E la sua voce nella barra: finche' non si sa, «Home» non si legge
+       * nemmeno li'. Trasparente e non spenta, perche' chi conta le voci
+       * della barra guarda \`display\`, e i conti devono restare quelli. */
+      html.${CLASSE_HOME_COPERTA} nav.tabs .tab[data-tab="home"]{opacity:0!important;pointer-events:none!important}
     `,
   );
 }
