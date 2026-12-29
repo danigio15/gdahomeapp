@@ -462,6 +462,11 @@ function installStili() {
     "dm-distributori-style",
     `
     #page-ev .dm-distributori{margin-top:14px}
+    /* Sotto la pagina Auto nuova: il suo fondo fa gia' da stacco, e la carta
+       prende la forma delle sue. */
+    #page-ev[data-dm-nuova] .dm-distributori{margin:-22px 0 40px;padding:18px 20px;border-radius:22px;
+      border-color:var(--card-border,#e2e8f0);background:var(--card-bg,#fff);
+      box-shadow:var(--shadow-sculpted,0 6px 18px rgba(15,23,42,.07))}
     #page-ev .dm-distributori-raggio{margin-left:auto;font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
     #page-ev .dm-distributori-tasti{display:flex;flex-wrap:wrap;gap:6px}
     #page-ev .dm-distributori-tasto{

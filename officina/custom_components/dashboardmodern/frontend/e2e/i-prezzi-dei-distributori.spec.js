@@ -309,4 +309,52 @@ test.describe("i prezzi dei distributori", () => {
       await page.evaluate(() => JSON.parse(localStorage.getItem("cd_carburanti") || "null").auto),
     ).toEqual([]);
   });
+
+  /* «In fondo alla pagina Auto … non vedo nulla» (#713). La pagina Auto di
+   * tutti e' la nuova, che nasconde quello che sta sotto di lei: la carta dei
+   * prezzi era li' sotto, accesa e invisibile. Le altre prove guardano la
+   * pagina classica; questa guarda quella che la gente ha davvero. */
+  test("con la pagina Auto nuova la carta si vede, sotto le linguette", async ({
+    page,
+  }, testInfo) => {
+    await boot(page, testInfo, {
+      seme: {
+        ...SEME,
+        sections: {
+          ...SEME.sections,
+          ev: [
+            { id: "ev-uno", name: "Elettrica", icon: "mdi:car-electric" },
+            { id: "ev-due", name: "Gasolio", icon: "mdi:car", tipo: "termica" },
+          ],
+        },
+      },
+    });
+    await apriIlConfigDellAuto(page);
+    await page.locator("[data-dm-distributori-acceso]").check();
+    await page.locator("#editor-modal .ed-head-close").last().click();
+    await expect(page.locator("#editor-modal")).toHaveCount(0);
+    await page.evaluate(() => localStorage.removeItem("cd_auto_nuova"));
+
+    await apriLAuto(page);
+    await expect(page.locator("#page-ev")).toHaveAttribute("data-dm-nuova", "1");
+    const nuova = page.locator("#dm-na");
+    await expect(nuova.locator(".dm-na-pannello")).toBeVisible();
+    const carta = page.locator("#dm-distributori");
+    await expect(carta).toBeVisible();
+    await expect(carta.locator(".dm-distributori-riga")).toHaveCount(2);
+    /* Sta sotto l'ultima carta della pagina nuova, staccata e larga come lei. */
+    const [sopra, sotto] = await Promise.all([
+      nuova.locator(".dm-na-pannello").boundingBox(),
+      carta.boundingBox(),
+    ]);
+    expect(sotto.y).toBeGreaterThanOrEqual(sopra.y + sopra.height + 8);
+    expect(Math.abs(sotto.width - sopra.width)).toBeLessThanOrEqual(2);
+
+    /* Cambiando auto dal garage della pagina nuova la carta resta, e ridisegnare
+     * la pagina non la porta via. */
+    await nuova.locator('[data-na-auto="1"]').click();
+    await expect(nuova.locator('[data-na-auto="1"][aria-pressed="true"]')).toBeVisible();
+    await expect(carta).toBeVisible();
+    await expect(carta.locator(".dm-distributori-riga")).toHaveCount(2);
+  });
 });

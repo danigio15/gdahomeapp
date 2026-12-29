@@ -22,11 +22,13 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   browser non riesce ad aprirla», e la foto restava vuota. Succedeva solo
   aprendo la plancia da Home Assistant: nell'app GdAHome si vedeva. Le foto
   già caricate tornano a vedersi da sole, senza ricaricarle.
+- **I prezzi dei distributori si vedono davvero.** Accesi dal Config non
+  comparivano da nessuna parte: la pagina Auto li teneva nascosti sotto di sé.
+  Ora stanno in fondo alla pagina Auto, sotto le linguette.
 - **Prezzi dei distributori: si sceglie con quali auto.** Chi ha più di
   un'auto trova nel Config, scheda Auto, «Prezzi dei distributori», la voce
   «Mostra con queste auto»: per esempio solo con quella a gasolio e non con
-  l'elettrica. Di serie si vedono con tutte, come prima. I prezzi stanno in
-  fondo alla pagina Auto.
+  l'elettrica. Di serie si vedono con tutte.
 
 ## 2.0.35
 

@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-GFJHRX43.js";
+} from "../../chunk-F5K3D6SB.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-WLG3U3DQ.js";
+} from "../../chunk-FTUMDMFU.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -585,7 +585,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-5BZ5HQHW.js";
+} from "../../chunk-IKNTIFNO.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -745,7 +745,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-Q5UB64SX.js";
+} from "../../chunk-5JLBVEPE.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -837,7 +837,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-7NOVTHT6.js";
+} from "../../chunk-L2MOPUOT.js";
 import {
   pivotKey
 } from "../../chunk-2D2N34MZ.js";
@@ -120778,6 +120778,11 @@ function installStili6() {
     "dm-distributori-style",
     `
     #page-ev .dm-distributori{margin-top:14px}
+    /* Sotto la pagina Auto nuova: il suo fondo fa gia' da stacco, e la carta
+       prende la forma delle sue. */
+    #page-ev[data-dm-nuova] .dm-distributori{margin:-22px 0 40px;padding:18px 20px;border-radius:22px;
+      border-color:var(--card-border,#e2e8f0);background:var(--card-bg,#fff);
+      box-shadow:var(--shadow-sculpted,0 6px 18px rgba(15,23,42,.07))}
     #page-ev .dm-distributori-raggio{margin-left:auto;font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
     #page-ev .dm-distributori-tasti{display:flex;flex-wrap:wrap;gap:6px}
     #page-ev .dm-distributori-tasto{
@@ -122528,7 +122533,9 @@ function tendinaBassa(info, obiettivo) {
 function stile7() {
   const P13 = "#page-ev[data-dm-nuova]";
   return `
-  ${P13} > :not(.dm-page-mast):not(#dm-na){display:none!important}
+  /* Sotto la pagina nuova si nasconde la classica, non chi sta nella pagina
+     Auto per conto suo: i prezzi dei distributori (#713) restano in fondo. */
+  ${P13} > :not(.dm-page-mast):not(#dm-na):not(#dm-distributori){display:none!important}
   ${P13} #dm-na{--na-ev:#10b981;--na-sole:#f59e0b;--na-rete:#0ea5e9;--na-notte:#8b5cf6;--na-male:#ef4444;
     display:grid;gap:18px;padding:4px 0 40px;min-width:0}
   ${P13} #dm-na *{box-sizing:border-box}
