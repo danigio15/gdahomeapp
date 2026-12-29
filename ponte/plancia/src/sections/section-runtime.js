@@ -88,7 +88,7 @@ import {
   installTelecameraParla,
 } from "./telecamera-parla-section.js";
 import { installTelecameraInModifica } from "./telecamera-in-modifica-section.js";
-import { installHomeSpenta } from "./home-spenta-section.js";
+import { applica as rivediLaHomeSpenta, installHomeSpenta } from "./home-spenta-section.js";
 import { installClimateThermalSection } from "./climate-thermal-section.js";
 import { installTermicoDelCaldo } from "./termico-del-caldo-section.js";
 import { installPopupClimaDistingue } from "./il-popup-del-clima-distingue-section.js";
@@ -104,7 +104,7 @@ import { installEditorCrudSection } from "./editor-crud-section.js";
 import { installEditorContractsSection } from "./editor-contracts-section.js";
 import { installReportEditorSection } from "./report-editor-section.js";
 import { installShutterSection } from "./shutter-section.js";
-import { installPageMastheadSection } from "./page-masthead-section.js";
+import { installPageMastheadSection, quandoCambiaLaPaginaAperta } from "./page-masthead-section.js";
 import { installAzioniRapideVassoio } from "./azioni-rapide-vassoio-section.js";
 import { installAzioniRapideGruppi } from "./azioni-rapide-gruppi-section.js";
 import { installAzioniServizioGiusto } from "./azioni-servizio-giusto-section.js";
@@ -128,7 +128,10 @@ import { installTestaFissa } from "./testa-fissa-section.js";
 import { installTornaAllaHome } from "./torna-alla-home-da-sola-section.js";
 import { installBatterie } from "./batterie-section.js";
 import { installBatterieEditor } from "./batterie-editor-section.js";
-import { installVideoSiMuove, installWebRtcDipinge } from "./telecamera-il-video-si-muove-section.js";
+import {
+  installVideoSiMuove,
+  installWebRtcDipinge,
+} from "./telecamera-il-video-si-muove-section.js";
 import { installTelecameraCapacita } from "./telecamera-capacita-section.js";
 import { installTelecameraSubito } from "./telecamera-subito-section.js";
 import { installShutterSkySection } from "./shutter-sky-section.js";
@@ -1079,6 +1082,10 @@ export function installSectionRuntime() {
     senzaCadere(installNavigationSection);
     /* La Home spenta: niente «← Home» e si parte dalla prima voce. */
     senzaCadere(installHomeSpenta);
+    /* E si riguarda a ogni pagina che si apre davvero, qualunque strada abbia
+     * preso chi l'ha aperta: una scorciatoia, il ritorno automatico alla Home,
+     * una sezione che si chiude. I tocchi sulle voci li sente gia' da se'. */
+    senzaCadere(() => quandoCambiaLaPaginaAperta(() => rivediLaHomeSpenta()));
     senzaCadere(installUnifiedEditorsSection);
     senzaCadere(installEntitySearchSection);
     senzaCadere(installEntityAutodetectSection);

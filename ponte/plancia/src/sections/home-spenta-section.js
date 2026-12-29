@@ -25,10 +25,67 @@ const KEY = "__DASHBOARDMODERN_HOME_SPENTA__";
 const state = (root[KEY] ||= { installed: false, timer: 0 });
 
 export const CLASSE_SENZA_HOME = "dm-senza-home";
+export const CLASSE_HOME_COPERTA = "dm-home-coperta";
+
+/* Passata questa, la Home si scopre anche senza sapere: una plancia che non
+ * riesce a leggere la sua configurazione deve avere una pagina lo stesso. */
+export const ATTESA_MASSIMA_DELLA_HOME = 30000;
 
 /** Se la Home è spenta, letto da `cd_sections`. */
 export function homeSpenta(sezioni = readJson("cd_sections", {})) {
   return Boolean(sezioni && typeof sezioni === "object" && sezioni.home === false);
+}
+
+/* Se la configurazione deve ancora arrivare, e arrivera'.
+ *
+ * «Se quell'utente deve vedere solo quella sezione non deve mai comparire la
+ * Home.» Su un telefono che apre la plancia per la prima volta `cd_sections`
+ * non c'e': arriva da casa, sul filo, dopo che la pagina e' in piedi. Fino a
+ * quel momento la Home era accesa — e' la pagina di serie — e chi doveva
+ * vedere solo la Sicurezza vedeva la Home, coi suoi numeri, finche' la
+ * configurazione non arrivava a spegnerla.
+ *
+ * Non e' una cosa da indovinare con un orologio: chi serve la pagina sa se
+ * questa plancia ha una configurazione, e lo scrive (`__GDAHOME_CONFIGURATA__`,
+ * in `premesse.js` e nel servitore dell'app). Se dice di si', e qui non c'e'
+ * ancora niente, la Home resta coperta finche' non si sa se e' spenta.
+ *
+ * Chi ha gia' la configurazione in tasca — ogni avvio dopo il primo — non
+ * aspetta niente: la legge subito, com'e' sempre stato. E dove nessuno dice
+ * niente (dentro Home Assistant, un ponte di ieri) non si copre niente.
+ *
+ * «In tasca» lo dice il registro dell'allineamento, non `cd_sections`: quella
+ * chiave il guscio la scrive da se' all'avvio, coi valori di serie, anche su
+ * un telefono che da casa non ha ancora ricevuto niente. Il registro invece
+ * si scrive solo quando una configurazione e' arrivata davvero. */
+export function siAspettaLaConfigurazione({
+  detto = root.__GDAHOME_CONFIGURATA__,
+  registro = readJson("dm_persistence_meta", {}),
+} = {}) {
+  if (detto !== true) return false;
+  return !(Number(registro?.synced_revision) > 0 || Number(registro?.synced_at) > 0);
+}
+
+/* La Home coperta: non si vede e non si tocca — lei e la sua fascia in cima,
+ * che sta fuori dalla pagina, figlia del corpo, e si mostra solo sulla Home
+ * (`page-masthead-section.js`). Coperta finche' non si sa se
+ * e' spenta, e per tutto il tempo in cui lo e' — anche nell'attimo fra la
+ * configurazione che arriva e la pagina che cambia. Se spenta la Home non c'e'
+ * nessun'altra pagina dove andare, si scopre: meglio lei che niente. */
+function copri() {
+  const coperta = Boolean(state.inAttesa) || (homeSpenta() && !state.soloLei);
+  doc?.documentElement?.classList?.toggle?.(CLASSE_HOME_COPERTA, coperta);
+  const pagina = doc?.getElementById?.("page-home");
+  if (pagina && "inert" in pagina) pagina.inert = coperta;
+  return coperta;
+}
+
+function finitaLAttesa() {
+  if (!state.inAttesa) return false;
+  state.inAttesa = false;
+  root.clearTimeout?.(state.scadenza);
+  state.scadenza = 0;
+  return true;
 }
 
 /* Si vede davvero: non basta che la voce non sia nascosta lei, può stare in
@@ -108,11 +165,19 @@ function lasciaLaHome(tentativi = 0) {
      * voce toccata mentre il guscio non e' ancora pronto a cambiare pagina
      * non porta da nessuna parte, e dare la cosa per fatta voleva dire
      * restare sulla Home spenta senza riprovarci. */
-    if (!paginaDaLasciare()) return true;
+    if (!paginaDaLasciare()) {
+      state.soloLei = false;
+      copri();
+      return true;
+    }
   }
   if (tentativi < 20) {
     root.clearTimeout?.(state.timer);
     state.timer = root.setTimeout?.(() => lasciaLaHome(tentativi + 1), 500);
+  } else if (!voce) {
+    /* Non c'e' nessun'altra voce: la Home spenta e' l'unica pagina che c'e'. */
+    state.soloLei = true;
+    copri();
   }
   return false;
 }
@@ -125,6 +190,8 @@ function controllaMentreSiAssesta() {
 export function applica() {
   const spenta = homeSpenta();
   doc?.documentElement?.classList?.toggle?.(CLASSE_SENZA_HOME, spenta);
+  if (!spenta) state.soloLei = false;
+  copri();
   if (spenta) lasciaLaHome();
   return spenta;
 }
@@ -143,6 +210,8 @@ function installStyles() {
     `
       html.${CLASSE_SENZA_HOME} .back-home-btn,
       html.${CLASSE_SENZA_HOME} [data-dm-mast-back]{display:none!important}
+      html.${CLASSE_HOME_COPERTA} #page-home,
+      html.${CLASSE_HOME_COPERTA} body>header:not(.dm-page-mast){opacity:0!important;pointer-events:none!important}
     `,
   );
 }
@@ -173,6 +242,11 @@ export function installHomeSpenta() {
   state.installed = true;
   installStyles();
   ascolta();
+  state.inAttesa = siAspettaLaConfigurazione();
+  if (state.inAttesa)
+    state.scadenza = root.setTimeout?.(() => {
+      if (finitaLAttesa()) applica();
+    }, ATTESA_MASSIMA_DELLA_HOME);
   applica();
   controllaMentreSiAssesta();
   /* `cd_sections` cambia dal Config (anche in un'altra scheda) e dalla
@@ -195,10 +269,15 @@ export function installHomeSpenta() {
    * sulla Home si restava. Adesso l'arrivo si ascolta di persona, e per
    * qualche secondo si ricontrolla mentre la barra si assesta. */
   root.addEventListener?.("dashboardmodern:persistence-restored", () => {
+    finitaLAttesa();
     applica();
     controllaMentreSiAssesta();
   });
-  root.addEventListener?.("dashboardmodern:persistence-hydrated", () => applica());
+  /* La lettura e' andata, cambiata o no: adesso si sa. */
+  root.addEventListener?.("dashboardmodern:persistence-hydrated", () => {
+    finitaLAttesa();
+    applica();
+  });
   root.addEventListener?.("storage", (event) => {
     if (!event?.key || /cd_sections$/.test(event.key)) applica();
   });

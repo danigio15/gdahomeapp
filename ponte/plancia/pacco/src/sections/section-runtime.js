@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-FNKJXA7T.js";
+} from "../../chunk-C7EKRRTS.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-KAXB7MP4.js";
+} from "../../chunk-LWQJH6NY.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -511,6 +511,7 @@ import {
   prezzoUnicoDiAcquisto,
   proposteDellAuto,
   qualcheSogliaScritta,
+  quandoCambiaLaPaginaAperta,
   quandoFinisce,
   quickClimateHint,
   quickClimatePresetOf,
@@ -585,7 +586,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-LAIEQNHO.js";
+} from "../../chunk-OGOHE3UP.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -745,7 +746,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-AIOTOZCI.js";
+} from "../../chunk-B4DUUV63.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -837,7 +838,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-FG7SEUUW.js";
+} from "../../chunk-QGRQG5IF.js";
 import {
   pivotKey
 } from "../../chunk-2D2N34MZ.js";
@@ -83357,8 +83358,31 @@ function installTelecameraInModifica() {
 var KEY102 = "__DASHBOARDMODERN_HOME_SPENTA__";
 var state100 = root[KEY102] ||= { installed: false, timer: 0 };
 var CLASSE_SENZA_HOME = "dm-senza-home";
+var CLASSE_HOME_COPERTA = "dm-home-coperta";
+var ATTESA_MASSIMA_DELLA_HOME = 3e4;
 function homeSpenta(sezioni3 = readJson("cd_sections", {})) {
   return Boolean(sezioni3 && typeof sezioni3 === "object" && sezioni3.home === false);
+}
+function siAspettaLaConfigurazione({
+  detto: detto2 = root.__GDAHOME_CONFIGURATA__,
+  registro: registro2 = readJson("dm_persistence_meta", {})
+} = {}) {
+  if (detto2 !== true) return false;
+  return !(Number(registro2?.synced_revision) > 0 || Number(registro2?.synced_at) > 0);
+}
+function copri() {
+  const coperta = Boolean(state100.inAttesa) || homeSpenta() && !state100.soloLei;
+  doc?.documentElement?.classList?.toggle?.(CLASSE_HOME_COPERTA, coperta);
+  const pagina3 = doc?.getElementById?.("page-home");
+  if (pagina3 && "inert" in pagina3) pagina3.inert = coperta;
+  return coperta;
+}
+function finitaLAttesa() {
+  if (!state100.inAttesa) return false;
+  state100.inAttesa = false;
+  root.clearTimeout?.(state100.scadenza);
+  state100.scadenza = 0;
+  return true;
 }
 function visibile4(voce3) {
   if (!voce3 || voce3.hidden) return false;
@@ -83401,11 +83425,18 @@ function lasciaLaHome(tentativi = 0) {
   const voce3 = primaVoceVisibile(vociDellaBarra2());
   if (voce3 && voce3.dataset.tab !== doc.querySelector(".page.active")?.id?.slice(5)) {
     voce3.click();
-    if (!paginaDaLasciare()) return true;
+    if (!paginaDaLasciare()) {
+      state100.soloLei = false;
+      copri();
+      return true;
+    }
   }
   if (tentativi < 20) {
     root.clearTimeout?.(state100.timer);
     state100.timer = root.setTimeout?.(() => lasciaLaHome(tentativi + 1), 500);
+  } else if (!voce3) {
+    state100.soloLei = true;
+    copri();
   }
   return false;
 }
@@ -83415,6 +83446,8 @@ function controllaMentreSiAssesta() {
 function applica3() {
   const spenta = homeSpenta();
   doc?.documentElement?.classList?.toggle?.(CLASSE_SENZA_HOME, spenta);
+  if (!spenta) state100.soloLei = false;
+  copri();
   if (spenta) lasciaLaHome();
   return spenta;
 }
@@ -83427,6 +83460,8 @@ function installStyles38() {
     `
       html.${CLASSE_SENZA_HOME} .back-home-btn,
       html.${CLASSE_SENZA_HOME} [data-dm-mast-back]{display:none!important}
+      html.${CLASSE_HOME_COPERTA} #page-home,
+      html.${CLASSE_HOME_COPERTA} body>header:not(.dm-page-mast){opacity:0!important;pointer-events:none!important}
     `
   );
 }
@@ -83452,6 +83487,11 @@ function installHomeSpenta() {
   state100.installed = true;
   installStyles38();
   ascolta2();
+  state100.inAttesa = siAspettaLaConfigurazione();
+  if (state100.inAttesa)
+    state100.scadenza = root.setTimeout?.(() => {
+      if (finitaLAttesa()) applica3();
+    }, ATTESA_MASSIMA_DELLA_HOME);
   applica3();
   controllaMentreSiAssesta();
   for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"]) {
@@ -83462,10 +83502,14 @@ function installHomeSpenta() {
   }
   root.addEventListener?.("dashboardmodern:sections-changed", () => applica3());
   root.addEventListener?.("dashboardmodern:persistence-restored", () => {
+    finitaLAttesa();
     applica3();
     controllaMentreSiAssesta();
   });
-  root.addEventListener?.("dashboardmodern:persistence-hydrated", () => applica3());
+  root.addEventListener?.("dashboardmodern:persistence-hydrated", () => {
+    finitaLAttesa();
+    applica3();
+  });
   root.addEventListener?.("storage", (event) => {
     if (!event?.key || /cd_sections$/.test(event.key)) applica3();
   });
@@ -158346,6 +158390,7 @@ function installSectionRuntime() {
     senzaCadere(installLaPlanciaSiAggiorna);
     senzaCadere(installNavigationSection);
     senzaCadere(installHomeSpenta);
+    senzaCadere(() => quandoCambiaLaPaginaAperta(() => applica3()));
     senzaCadere(installUnifiedEditorsSection);
     senzaCadere(installEntitySearchSection);
     senzaCadere(installEntityAutodetectSection);
