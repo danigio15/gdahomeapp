@@ -219,6 +219,37 @@ test("un evento con la sua pausa gli Echo non lo ridicono prima che sia passata"
   }
 });
 
+test("se gli Echo non parlano la pausa lunga non comincia: restano i due minuti", async () => {
+  const banco = unBanco({ alexa: accesa() });
+  const pioggia = () => ({
+    tipo: "pioggia",
+    urgenza: "normale",
+    chiave: "pioggia",
+    pausa: 2 * 60 * 60 * 1000,
+    parole: { it: { titolo: "🌧️ Tra 30 min piove", testo: "Finestre aperte: Cucina" } },
+  });
+  try {
+    const diSempre = banco.notifiche.casa.chiedi;
+    banco.notifiche.casa.chiedi = async () => {
+      throw new Error("alexa non risponde");
+    };
+    assert.equal(await banco.notifiche._dilloAdAlexa(pioggia()), false);
+    banco.notifiche.casa.chiedi = diSempre;
+    /* Subito no: a una Alexa che non risponde non si bussa a ogni giro. */
+    banco.orologio.ora += 60 * 1000;
+    assert.equal(await banco.notifiche._dilloAdAlexa(pioggia()), false);
+    /* Al giro dopo della previsione Alexa e' tornata, e la pioggia si dice. */
+    banco.orologio.ora += 14 * 60 * 1000;
+    assert.equal(await banco.notifiche._dilloAdAlexa(pioggia()), true);
+    assert.equal(banco.dette().length, 1);
+    /* E da li' conta la pausa sua. */
+    banco.orologio.ora += 15 * 60 * 1000;
+    assert.equal(await banco.notifiche._dilloAdAlexa(pioggia()), false);
+  } finally {
+    rmSync(banco.cartella, { recursive: true, force: true });
+  }
+});
+
 test("una consegna dice l'evento una volta; quella a un telefono solo no", async () => {
   const banco = unBanco({ alexa: accesa() });
   try {
