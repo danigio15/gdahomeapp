@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-ROEWHGWQ.js";
+} from "./chunk-LPHUVP4Y.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-WG4VZ4JL.js";
+} from "./chunk-CU4E7CYJ.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-H66QP5Z3.js";
+} from "./chunk-F4VORQCG.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -2587,7 +2587,14 @@ async function riduciLaFoto(file, lato = LATO_MASSIMO) {
     aperta2.chiudi();
   }
 }
+function bloccoVivo(blocco, chiave = blocco?.dataset?.dmRqi) {
+  if (blocco?.isConnected) return blocco;
+  for (const altro of doc.querySelectorAll("[data-dm-rqi]"))
+    if (altro.dataset.dmRqi === chiave) return altro;
+  return blocco;
+}
 async function caricaNelBlocco(blocco, file) {
+  const chiave = blocco.dataset.dmRqi;
   diciNelBlocco(blocco, t("Riduco e carico la foto…", "Shrinking and uploading the photo…"));
   try {
     const ridotta = await riduciLaFoto(file);
@@ -2595,16 +2602,37 @@ async function caricaNelBlocco(blocco, file) {
     const immagine = immaginePulita({ src, fuoco: [50, 50], zoom: 1 });
     if (!immagine) throw new Error(t("indirizzo non valido", "invalid address"));
     state4.misure.set(immagine.src, { larghezza: ridotta.larghezza, altezza: ridotta.altezza });
-    statoDel(blocco.dataset.dmRqi).disegni = false;
-    diciNelBlocco(blocco, "");
-    scegli(blocco, immagine);
+    statoDel(chiave).disegni = false;
+    const vivo = bloccoVivo(blocco, chiave);
+    diciNelBlocco(vivo, "");
+    scegli(vivo, immagine);
   } catch (errore) {
     diciNelBlocco(
-      blocco,
+      bloccoVivo(blocco, chiave),
       `${t("Caricamento non riuscito", "Upload failed")} (${clean(errore?.message) || "?"})`,
       "errore"
     );
   }
+}
+function fotoScelta(campo, chiave) {
+  const file = campo.files?.[0];
+  if (!file) return;
+  const blocco = bloccoVivo(campo.closest?.("[data-dm-rqi]"), chiave);
+  if (!blocco) return;
+  caricaNelBlocco(blocco, file).finally(() => {
+    try {
+      campo.value = "";
+    } catch (_errore) {
+    }
+  });
+}
+var campiArmati = /* @__PURE__ */ new WeakSet();
+function armaIlCampo(campo, chiave) {
+  if (!campo || campiArmati.has(campo)) return;
+  campiArmati.add(campo);
+  campo.addEventListener("change", () => {
+    if (!campo.isConnected) fotoScelta(campo, chiave);
+  });
 }
 function bloccoDi(evento) {
   return evento.target?.closest?.("[data-dm-rqi]") || null;
@@ -2614,6 +2642,8 @@ function onClick(evento) {
   if (!blocco) return;
   const chiave = blocco.dataset.dmRqi;
   const s = statoDel(chiave);
+  const carica = evento.target.matches?.("[data-dm-rqi-carica]") ? evento.target : evento.target.closest?.("label")?.querySelector?.("[data-dm-rqi-carica]");
+  if (carica) armaIlCampo(carica, chiave);
   const bersaglio = evento.target.closest(
     "[data-dm-rqi-disegni],[data-dm-rqi-scegli],[data-dm-rqi-forma],[data-dm-rqi-togli]"
   );
@@ -2674,9 +2704,7 @@ function onChange(evento) {
   const campo = evento.target;
   if (campo.matches?.("[data-dm-rqi-carica]")) {
     evento.stopPropagation();
-    const file = campo.files?.[0];
-    campo.value = "";
-    if (file) caricaNelBlocco(blocco, file);
+    fotoScelta(campo, blocco.dataset.dmRqi);
     return;
   }
   if (campo.matches?.("[data-dm-rqi-zoom]")) {
@@ -3173,7 +3201,8 @@ function onCambiaCard(evento) {
     const pannello = doc?.querySelector?.("[data-dm-rq-card-pannello]");
     const riga = doc?.querySelector?.(`[data-dm-rq-card="${m[0]}"] .dm-rq-pollicino`);
     const voce = vociDi(superficieConImmagine(m[1]))[Number(m[2])];
-    if (riga && voce) riga.innerHTML = pollicino({ ...voce, icon: segnoDellaVoce(m[1], voce), superficie: m[1] });
+    if (riga && voce)
+      riga.innerHTML = pollicino({ ...voce, icon: segnoDellaVoce(m[1], voce), superficie: m[1] });
     if (pannello) pannello.dataset.dmFirma = firmaDelleCard();
   });
 }

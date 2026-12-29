@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.38
+
+- **La foto dell'auto caricata dal blocco «Immagine» non si perde più.** Si
+  sceglieva il file e non succedeva nulla: se la scheda dell'auto si
+  ridisegnava mentre la finestra dei file era aperta, o mentre la foto
+  partiva, la foto arrivava nell'add-on ma non finiva sull'auto, senza
+  nessun messaggio. Ora arriva lo stesso. Vale per tutti i blocchi
+  «Immagine»: i riquadri dei dispositivi e delle card, non solo l'auto.
+
 ## 2.0.37
 
 - **Alexa dice l'avviso una volta, come il telefono.** Con le finestre aperte

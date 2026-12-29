@@ -363,7 +363,24 @@ export async function riduciLaFoto(file, lato = LATO_MASSIMO) {
   }
 }
 
+/* Il blocco che sta in pagina ADESSO, per la stessa chiave (#711).
+ *
+ * La scheda che ospita il blocco si ridisegna da sola — arriva una
+ * configurazione, la pagina torna in primo piano — e il blocco di prima resta
+ * in mano a chi l'aveva preso, staccato dalla pagina. Ridurre e caricare una
+ * foto dura qualche secondo: dire «ho scelto» a un blocco staccato e' dirlo a
+ * nessuno, perche' l'annuncio non risale fino a chi salva. La foto partiva,
+ * arrivava nel ponte e non finiva su niente: «carico la foto e non succede
+ * nulla». Prima di scriverci si ricerca, come fa gia' «Sfoglia». */
+function bloccoVivo(blocco, chiave = blocco?.dataset?.dmRqi) {
+  if (blocco?.isConnected) return blocco;
+  for (const altro of doc.querySelectorAll("[data-dm-rqi]"))
+    if (altro.dataset.dmRqi === chiave) return altro;
+  return blocco;
+}
+
 async function caricaNelBlocco(blocco, file) {
+  const chiave = blocco.dataset.dmRqi;
   diciNelBlocco(blocco, t("Riduco e carico la foto…", "Shrinking and uploading the photo…"));
   try {
     const ridotta = await riduciLaFoto(file);
@@ -371,16 +388,48 @@ async function caricaNelBlocco(blocco, file) {
     const immagine = immaginePulita({ src, fuoco: [50, 50], zoom: 1 });
     if (!immagine) throw new Error(t("indirizzo non valido", "invalid address"));
     state.misure.set(immagine.src, { larghezza: ridotta.larghezza, altezza: ridotta.altezza });
-    statoDel(blocco.dataset.dmRqi).disegni = false;
-    diciNelBlocco(blocco, "");
-    scegli(blocco, immagine);
+    statoDel(chiave).disegni = false;
+    const vivo = bloccoVivo(blocco, chiave);
+    diciNelBlocco(vivo, "");
+    scegli(vivo, immagine);
   } catch (errore) {
     diciNelBlocco(
-      blocco,
+      bloccoVivo(blocco, chiave),
       `${t("Caricamento non riuscito", "Upload failed")} (${clean(errore?.message) || "?"})`,
       "errore",
     );
   }
+}
+
+/* La foto scelta dal campo del blocco.
+ *
+ * Il campo si svuota DOPO, a foto partita: serve a poter riscegliere lo stesso
+ * file, e non c'e' ragione di svuotarlo mentre il file e' ancora in viaggio. */
+function fotoScelta(campo, chiave) {
+  const file = campo.files?.[0];
+  if (!file) return;
+  const blocco = bloccoVivo(campo.closest?.("[data-dm-rqi]"), chiave);
+  if (!blocco) return;
+  caricaNelBlocco(blocco, file).finally(() => {
+    try {
+      campo.value = "";
+    } catch (_errore) {}
+  });
+}
+
+/* Chi tocca «Carica una foto» apre la finestra dei file, e la finestra resta
+ * aperta quanto serve a trovare la foto. Se intanto la scheda si ridisegna, il
+ * campo toccato non sta piu' in pagina: la sua scelta non risale fino al
+ * documento, e l'ascolto di tutti i blocchi non la sente. Al tocco il campo si
+ * prende un ascolto suo, che vale solo in quel caso — in pagina risponde
+ * l'ascolto di sempre, e la foto non parte due volte. */
+const campiArmati = new WeakSet();
+function armaIlCampo(campo, chiave) {
+  if (!campo || campiArmati.has(campo)) return;
+  campiArmati.add(campo);
+  campo.addEventListener("change", () => {
+    if (!campo.isConnected) fotoScelta(campo, chiave);
+  });
 }
 
 /* ── i gesti del blocco ──────────────────────────────────────────────────── */
@@ -394,6 +443,10 @@ function onClick(evento) {
   if (!blocco) return;
   const chiave = blocco.dataset.dmRqi;
   const s = statoDel(chiave);
+  const carica = evento.target.matches?.("[data-dm-rqi-carica]")
+    ? evento.target
+    : evento.target.closest?.("label")?.querySelector?.("[data-dm-rqi-carica]");
+  if (carica) armaIlCampo(carica, chiave);
   const bersaglio = evento.target.closest(
     "[data-dm-rqi-disegni],[data-dm-rqi-scegli],[data-dm-rqi-forma],[data-dm-rqi-togli]",
   );
@@ -456,9 +509,7 @@ function onChange(evento) {
   const campo = evento.target;
   if (campo.matches?.("[data-dm-rqi-carica]")) {
     evento.stopPropagation();
-    const file = campo.files?.[0];
-    campo.value = "";
-    if (file) caricaNelBlocco(blocco, file);
+    fotoScelta(campo, blocco.dataset.dmRqi);
     return;
   }
   if (campo.matches?.("[data-dm-rqi-zoom]")) {
@@ -938,14 +989,13 @@ function pannelloDelleCard() {
          * si vede: la foto, il disegno scelto, il disegno del nome, niente. */
         const stanza = superficie.chiave === "stanze";
         const stato = stanza ? statoDellImmagine(voce) : immagine ? "" : "nessuna";
-        const vista = stanza
-          ? { ...voce, immagine: immagineDellaStanza(voce) || immagine }
-          : voce;
-        const detto = {
-          spenta: t("Spenta", "Off"),
-          automatico: t("Disegno automatico", "Automatic drawing"),
-          nessuna: t("Senza immagine", "No image"),
-        }[stato] || (chiaveDelDisegno(immagine) ? t("Disegno", "Drawing") : t("Foto", "Photo"));
+        const vista = stanza ? { ...voce, immagine: immagineDellaStanza(voce) || immagine } : voce;
+        const detto =
+          {
+            spenta: t("Spenta", "Off"),
+            automatico: t("Disegno automatico", "Automatic drawing"),
+            nessuna: t("Senza immagine", "No image"),
+          }[stato] || (chiaveDelDisegno(immagine) ? t("Disegno", "Drawing") : t("Foto", "Photo"));
         const interruttore = stanza
           ? `<label class="dm-rq-mostra" title="${esc(t("Immagine", "Image"))}"><input type="checkbox" role="switch" data-dm-rq-mostra="${k}" aria-label="${esc(`${t("Immagine", "Image")} · ${nome}`)}"${immagineAccesa(voce) ? " checked" : ""}></label>`
           : "";
@@ -1069,7 +1119,8 @@ function onCambiaCard(evento) {
       const pannello = doc?.querySelector?.("[data-dm-rq-card-pannello]");
       const riga = doc?.querySelector?.(`[data-dm-rq-card="${m[0]}"] .dm-rq-pollicino`);
       const voce = vociDi(superficieConImmagine(m[1]))[Number(m[2])];
-      if (riga && voce) riga.innerHTML = pollicino({ ...voce, icon: segnoDellaVoce(m[1], voce), superficie: m[1] });
+      if (riga && voce)
+        riga.innerHTML = pollicino({ ...voce, icon: segnoDellaVoce(m[1], voce), superficie: m[1] });
       if (pannello) pannello.dataset.dmFirma = firmaDelleCard();
     });
 }
