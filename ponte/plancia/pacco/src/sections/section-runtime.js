@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-7W3E5SUW.js";
+} from "../../chunk-BN6C4QJI.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-LPHUVP4Y.js";
+} from "../../chunk-LKFKHGFP.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -585,7 +585,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-F7FIPEZV.js";
+} from "../../chunk-GTJQ52JX.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -745,7 +745,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-CU4E7CYJ.js";
+} from "../../chunk-JGODAF6V.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -837,7 +837,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-F4VORQCG.js";
+} from "../../chunk-K23PLHLR.js";
 import {
   pivotKey
 } from "../../chunk-2D2N34MZ.js";
@@ -83401,7 +83401,7 @@ function lasciaLaHome(tentativi = 0) {
   const voce3 = primaVoceVisibile(vociDellaBarra2());
   if (voce3 && voce3.dataset.tab !== doc.querySelector(".page.active")?.id?.slice(5)) {
     voce3.click();
-    return true;
+    if (!paginaDaLasciare()) return true;
   }
   if (tentativi < 20) {
     root.clearTimeout?.(state100.timer);
@@ -83430,6 +83430,23 @@ function installStyles38() {
     `
   );
 }
+function agganciaIlGiro() {
+  const giro2 = root.cdApplyNavVis;
+  if (typeof giro2 !== "function" || giro2.__dmHomeSpenta) return false;
+  const avvolta = function cdApplyNavVis(...args) {
+    const esito2 = giro2.apply(this, args);
+    try {
+      applica3();
+    } catch (_errore) {
+    }
+    return esito2;
+  };
+  Object.assign(avvolta, giro2);
+  avvolta.__dmHomeSpenta = true;
+  avvolta.__dmPrevious = giro2;
+  root.cdApplyNavVis = avvolta;
+  return true;
+}
 function installHomeSpenta() {
   if (!doc || state100.installed) return false;
   state100.installed = true;
@@ -83437,31 +83454,22 @@ function installHomeSpenta() {
   ascolta2();
   applica3();
   controllaMentreSiAssesta();
-  for (const evento of [
-    "dashboardmodern:legacy-ready",
-    "dashboardmodern:runtime-ready",
-    "dashboardmodern:sections-changed"
-  ]) {
-    root.addEventListener?.(evento, () => applica3());
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"]) {
+    root.addEventListener?.(evento, () => {
+      agganciaIlGiro();
+      applica3();
+    });
   }
+  root.addEventListener?.("dashboardmodern:sections-changed", () => applica3());
+  root.addEventListener?.("dashboardmodern:persistence-restored", () => {
+    applica3();
+    controllaMentreSiAssesta();
+  });
+  root.addEventListener?.("dashboardmodern:persistence-hydrated", () => applica3());
   root.addEventListener?.("storage", (event) => {
     if (!event?.key || /cd_sections$/.test(event.key)) applica3();
   });
-  const giro2 = root.cdApplyNavVis;
-  if (typeof giro2 === "function" && !giro2.__dmHomeSpenta) {
-    const avvolta = function cdApplyNavVis(...args) {
-      const esito2 = giro2.apply(this, args);
-      try {
-        applica3();
-      } catch (_errore) {
-      }
-      return esito2;
-    };
-    Object.assign(avvolta, giro2);
-    avvolta.__dmHomeSpenta = true;
-    avvolta.__dmPrevious = giro2;
-    root.cdApplyNavVis = avvolta;
-  }
+  agganciaIlGiro();
   return true;
 }
 

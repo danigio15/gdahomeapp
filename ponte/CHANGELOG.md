@@ -22,6 +22,12 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   partiva, la foto arrivava nell'add-on ma non finiva sull'auto, senza
   nessun messaggio. Ora arriva lo stesso. Vale per tutti i blocchi
   «Immagine»: i riquadri dei dispositivi e delle card, non solo l'auto.
+- **La Home spenta non resta sullo schermo al primo collegamento.** Su un
+  telefono che apre la plancia per la prima volta la configurazione arriva
+  da casa dopo l'avvio: se arrivava tardi, la Home spenta poteva restare
+  aperta al posto della prima sezione. Ora si esce dalla Home appena la
+  configurazione arriva, e si ricontrolla finché la pagina non è cambiata
+  davvero.
 
 ## 2.0.37
 

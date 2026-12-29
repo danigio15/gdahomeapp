@@ -104,7 +104,11 @@ function lasciaLaHome(tentativi = 0) {
   const voce = primaVoceVisibile(vociDellaBarra());
   if (voce && voce.dataset.tab !== doc.querySelector(".page.active")?.id?.slice(5)) {
     voce.click();
-    return true;
+    /* Il tocco non basta: si guarda che la pagina sia cambiata davvero. Una
+     * voce toccata mentre il guscio non e' ancora pronto a cambiare pagina
+     * non porta da nessuna parte, e dare la cosa per fatta voleva dire
+     * restare sulla Home spenta senza riprovarci. */
+    if (!paginaDaLasciare()) return true;
   }
   if (tentativi < 20) {
     root.clearTimeout?.(state.timer);
@@ -143,6 +147,27 @@ function installStyles() {
   );
 }
 
+/* Il giro della barra (`cdApplyNavVis`, del guscio) porta con se' il
+ * controllo. Se quando ci si installa il guscio non l'ha ancora messa,
+ * l'aggancio non si fa: si riprova quando il guscio dice di esserci, e non si
+ * avvolge due volte. */
+function agganciaIlGiro() {
+  const giro = root.cdApplyNavVis;
+  if (typeof giro !== "function" || giro.__dmHomeSpenta) return false;
+  const avvolta = function cdApplyNavVis(...args) {
+    const esito = giro.apply(this, args);
+    try {
+      applica();
+    } catch (_errore) {}
+    return esito;
+  };
+  Object.assign(avvolta, giro);
+  avvolta.__dmHomeSpenta = true;
+  avvolta.__dmPrevious = giro;
+  root.cdApplyNavVis = avvolta;
+  return true;
+}
+
 export function installHomeSpenta() {
   if (!doc || state.installed) return false;
   state.installed = true;
@@ -153,29 +178,30 @@ export function installHomeSpenta() {
   /* `cd_sections` cambia dal Config (anche in un'altra scheda) e dalla
    * sincronizzazione: si rilegge quando la barra viene ridisegnata e quando
    * il guscio annuncia di essere pronto. */
-  for (const evento of [
-    "dashboardmodern:legacy-ready",
-    "dashboardmodern:runtime-ready",
-    "dashboardmodern:sections-changed",
-  ]) {
-    root.addEventListener?.(evento, () => applica());
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"]) {
+    root.addEventListener?.(evento, () => {
+      agganciaIlGiro();
+      applica();
+    });
   }
+  root.addEventListener?.("dashboardmodern:sections-changed", () => applica());
+  /* La configurazione arrivata da casa.
+   *
+   * «Continuo a vedere la Home se disattivata», su un telefono che si
+   * collegava per la prima volta: li' `cd_sections` non c'e' all'avvio, arriva
+   * dopo — e puo' arrivare quando i controlli dei primi secondi sono gia'
+   * passati. Fin qui a quel punto ci si arrivava solo di rimbalzo, dal giro
+   * della barra: se l'aggancio non c'era, o il primo tocco cadeva nel vuoto,
+   * sulla Home si restava. Adesso l'arrivo si ascolta di persona, e per
+   * qualche secondo si ricontrolla mentre la barra si assesta. */
+  root.addEventListener?.("dashboardmodern:persistence-restored", () => {
+    applica();
+    controllaMentreSiAssesta();
+  });
+  root.addEventListener?.("dashboardmodern:persistence-hydrated", () => applica());
   root.addEventListener?.("storage", (event) => {
     if (!event?.key || /cd_sections$/.test(event.key)) applica();
   });
-  const giro = root.cdApplyNavVis;
-  if (typeof giro === "function" && !giro.__dmHomeSpenta) {
-    const avvolta = function cdApplyNavVis(...args) {
-      const esito = giro.apply(this, args);
-      try {
-        applica();
-      } catch (_errore) {}
-      return esito;
-    };
-    Object.assign(avvolta, giro);
-    avvolta.__dmHomeSpenta = true;
-    avvolta.__dmPrevious = giro;
-    root.cdApplyNavVis = avvolta;
-  }
+  agganciaIlGiro();
   return true;
 }
