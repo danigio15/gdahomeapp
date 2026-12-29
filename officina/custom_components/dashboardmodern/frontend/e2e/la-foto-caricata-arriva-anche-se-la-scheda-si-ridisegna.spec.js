@@ -146,3 +146,21 @@ test("la scheda si ridisegna mentre la foto parte: la foto arriva lo stesso", as
   /* Il messaggio «carico…» non resta appeso al blocco nuovo. */
   await expect(page.locator("[data-ev-photos] [data-dm-rqi-stato]")).toHaveText("");
 });
+
+test("se allo stesso posto intanto c'e' un altro, la foto non finisce su di lui", async ({
+  page,
+}, testInfo) => {
+  /* Le chiavi dei dispositivi sono il posto nell'elenco: riordinato l'elenco
+   * mentre la foto parte, la stessa chiave e' di un altro. Il blocco porta il
+   * nome di chi e', e se non combacia la foto non si mette su nessuno. */
+  test.setTimeout(120_000);
+  await apriLaSchedaDellAuto(page, testInfo, { attesa: 1500 });
+  await page.locator("[data-ev-photos] [data-dm-rqi-carica]").setInputFiles(FOTO);
+  await page.waitForTimeout(400);
+  await ridisegnaLaScheda(page);
+  await page.evaluate(() => {
+    document.querySelector("[data-ev-photos] [data-dm-rqi]").dataset.dmRqiNome = "Un'altra";
+  });
+  await page.waitForTimeout(4000);
+  expect(await fotoDellAuto(page), "la foto e' finita sul blocco di un altro").toBe("");
+});

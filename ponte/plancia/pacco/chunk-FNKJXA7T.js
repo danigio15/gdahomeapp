@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-LKFKHGFP.js";
+} from "./chunk-KAXB7MP4.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-JGODAF6V.js";
+} from "./chunk-AIOTOZCI.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-K23PLHLR.js";
+} from "./chunk-FG7SEUUW.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -2589,8 +2589,10 @@ async function riduciLaFoto(file, lato = LATO_MASSIMO) {
 }
 function bloccoVivo(blocco, chiave = blocco?.dataset?.dmRqi) {
   if (blocco?.isConnected) return blocco;
+  const nome = blocco?.dataset?.dmRqiNome;
   for (const altro of doc.querySelectorAll("[data-dm-rqi]"))
-    if (altro.dataset.dmRqi === chiave) return altro;
+    if (altro.dataset.dmRqi === chiave && (nome === void 0 || altro.dataset.dmRqiNome === nome))
+      return altro;
   return blocco;
 }
 async function caricaNelBlocco(blocco, file) {

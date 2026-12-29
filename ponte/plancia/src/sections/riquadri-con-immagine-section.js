@@ -374,8 +374,15 @@ export async function riduciLaFoto(file, lato = LATO_MASSIMO) {
  * nulla». Prima di scriverci si ricerca, come fa gia' «Sfoglia». */
 function bloccoVivo(blocco, chiave = blocco?.dataset?.dmRqi) {
   if (blocco?.isConnected) return blocco;
+  /* La chiave da sola non dice di chi e' il blocco: quelle dei dispositivi
+   * sono il posto nell'elenco (`dispositivo-0`), e se intanto l'elenco e'
+   * stato riordinato o accorciato allo stesso posto c'e' un altro. Il blocco
+   * porta anche il nome di chi e': se non e' piu' quello, la foto non si
+   * mette su nessuno — meglio persa che sul dispositivo sbagliato. */
+  const nome = blocco?.dataset?.dmRqiNome;
   for (const altro of doc.querySelectorAll("[data-dm-rqi]"))
-    if (altro.dataset.dmRqi === chiave) return altro;
+    if (altro.dataset.dmRqi === chiave && (nome === undefined || altro.dataset.dmRqiNome === nome))
+      return altro;
   return blocco;
 }
 
