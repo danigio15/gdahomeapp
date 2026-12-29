@@ -187,6 +187,38 @@ test("lo stesso evento non si ripete prima di due minuti, e in un'ora al piu' ve
   }
 });
 
+/* #718: «quando annuncia la pioggia Alexa la ripete ogni 10 minuti». La
+ * pioggia con le finestre aperte ha due ore di pausa (`sentinella.js`,
+ * `_piove`), e la previsione che la fa dire si richiede ogni quarto d'ora. */
+test("un evento con la sua pausa gli Echo non lo ridicono prima che sia passata", async () => {
+  const banco = unBanco({ alexa: accesa() });
+  const DUE_ORE = 2 * 60 * 60 * 1000;
+  const pioggia = () => ({
+    tipo: "pioggia",
+    urgenza: "normale",
+    chiave: "pioggia",
+    pausa: DUE_ORE,
+    parole: { it: { titolo: "🌧️ Tra 30 min piove", testo: "Finestre aperte: Cucina" } },
+  });
+  try {
+    assert.equal(await banco.notifiche._dilloAdAlexa(pioggia()), true);
+    /* La previsione torna ogni quarto d'ora, e dice ancora pioggia. */
+    for (let giro = 0; giro < 7; giro++) {
+      banco.orologio.ora += 15 * 60 * 1000;
+      assert.equal(await banco.notifiche._dilloAdAlexa(pioggia()), false, `giro ${giro}`);
+    }
+    assert.equal(banco.dette().length, 1);
+    /* Un'altra cosa di casa, intanto, si dice. */
+    assert.equal(await banco.notifiche._dilloAdAlexa(lavatrice()), true);
+    /* Passate le due ore, se piove ancora si ridice. */
+    banco.orologio.ora += 16 * 60 * 1000;
+    assert.equal(await banco.notifiche._dilloAdAlexa(pioggia()), true);
+    assert.equal(banco.dette().length, 3);
+  } finally {
+    rmSync(banco.cartella, { recursive: true, force: true });
+  }
+});
+
 test("una consegna dice l'evento una volta; quella a un telefono solo no", async () => {
   const banco = unBanco({ alexa: accesa() });
   try {
