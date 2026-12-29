@@ -9185,4 +9185,5 @@ export default Object.freeze({
   "self-service": "Selbstbedienung",
   "attended": "mit Bedienung",
   "Downloading prices…": "Preise werden heruntergeladen…",
+  "Show with these cars": "Bei diesen Autos anzeigen",
 });

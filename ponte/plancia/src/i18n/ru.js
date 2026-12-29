@@ -9142,4 +9142,5 @@ export default Object.freeze({
   "self-service": "самообслуживание",
   "attended": "с обслуживанием",
   "Downloading prices…": "Загружаю цены…",
+  "Show with these cars": "Показывать с этими автомобилями",
 });

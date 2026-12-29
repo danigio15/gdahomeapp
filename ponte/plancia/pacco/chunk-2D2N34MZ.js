@@ -4577,6 +4577,7 @@ var SOURCE_INDEX = Object.freeze({
   "Mostra": "Show",
   "Mostra «Caldaia accesa» nella Home": "Show “Boiler on” on Home",
   "Mostra ${voce.nome}": "Show ${voce.nome}",
+  "Mostra con queste auto": "Show with these cars",
   "Mostra dispositivi ed entità che hanno consumato": "Show devices and energy sources",
   "Mostra i piani": "Show the floors",
   "Mostra i prezzi dei distributori": "Show fuel station prices",

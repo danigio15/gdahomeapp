@@ -9068,4 +9068,5 @@ export default Object.freeze({
   "self-service": "خدمة ذاتية",
   "attended": "مع خدمة",
   "Downloading prices…": "جارٍ تنزيل الأسعار…",
+  "Show with these cars": "اعرضها مع هذه السيارات",
 });

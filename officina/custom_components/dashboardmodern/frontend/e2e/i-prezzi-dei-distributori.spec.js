@@ -89,7 +89,7 @@ const RISPOSTA = {
   ],
 };
 
-async function boot(page, testInfo, { tema = "light" } = {}) {
+async function boot(page, testInfo, { tema = "light", seme = SEME } = {}) {
   test.setTimeout(100_000);
   await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
   await page.addInitScript((risposta) => {
@@ -128,7 +128,7 @@ async function boot(page, testInfo, { tema = "light" } = {}) {
     window.__DASHBOARDMODERN_BRIDGE_WS__ = PresaFinta;
     window.WebSocket = PresaFinta;
   }, RISPOSTA);
-  await bootNamespacedDashboard(page, "dashboard.html", testInfo, SEME);
+  await bootNamespacedDashboard(page, "dashboard.html", testInfo, seme);
   await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
   await expect(page.locator("#cd-boot-overlay")).toHaveCount(0, { timeout: 30_000 });
   await page.evaluate((tema) => {
@@ -186,7 +186,15 @@ test.describe("i prezzi dei distributori", () => {
     await page.locator('[data-dm-distributori-zona="zone.lavoro"]').check();
     expect(
       await page.evaluate(() => JSON.parse(localStorage.getItem("cd_carburanti") || "null")),
-    ).toEqual({ acceso: true, carburante: "benzina", km: 5, zone: ["zone.home", "zone.lavoro"] });
+    ).toEqual({
+      acceso: true,
+      carburante: "benzina",
+      km: 5,
+      zone: ["zone.home", "zone.lavoro"],
+      auto: [],
+    });
+    /* Con un'auto sola non c'e' niente da scegliere. */
+    await expect(page.locator("[data-dm-distributori-auto]")).toHaveCount(0);
     await page.locator("#editor-modal .ed-head-close").last().click();
     await expect(page.locator("#editor-modal")).toHaveCount(0);
 
@@ -237,5 +245,116 @@ test.describe("i prezzi dei distributori", () => {
       return r.left < 0 || r.right > document.documentElement.clientWidth + 1;
     });
     expect(fuori).toBe(false);
+  });
+
+  /* #713: «Se ho un'auto full elettrica e un'auto a Gasolio, sarebbe
+   * possibile farli comparire solo in quella a Gasolio?» */
+  test("con due auto si sceglie con quale si vedono", async ({ page }, testInfo) => {
+    await boot(page, testInfo, {
+      seme: {
+        ...SEME,
+        sections: {
+          ...SEME.sections,
+          ev: [
+            { id: "ev-uno", name: "Elettrica", icon: "mdi:car-electric" },
+            { id: "ev-due", name: "Gasolio", icon: "mdi:car", tipo: "termica" },
+          ],
+        },
+      },
+    });
+    await apriIlConfigDellAuto(page);
+    await page.locator("[data-dm-distributori-acceso]").check();
+    /* Di serie con tutte e due: chi non sceglie non perde niente. */
+    const auto = page.locator("#dm-distributori-config [data-dm-distributori-auto]");
+    await expect(auto).toHaveCount(2);
+    await expect(auto.nth(0)).toBeChecked();
+    await expect(auto.nth(1)).toBeChecked();
+    await expect(
+      page.locator("#dm-distributori-config .dm-distributori-zona-scelta", { hasText: "Gasolio" }),
+    ).toHaveCount(1);
+    const chiavi = await auto.evaluateAll((caselle) =>
+      caselle.map((casella) => casella.dataset.dmDistributoriAuto),
+    );
+    /* Si toglie l'elettrica: resta scritta solo quella a gasolio. */
+    await auto.nth(0).uncheck();
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("cd_carburanti") || "null").auto),
+    ).toEqual([chiavi[1]]);
+    await expect(auto.nth(0)).not.toBeChecked();
+    await expect(auto.nth(1)).toBeChecked();
+    await page.locator("#editor-modal .ed-head-close").last().click();
+    await expect(page.locator("#editor-modal")).toHaveCount(0);
+
+    /* Con l'elettrica in vista: niente carta, e al ponte non si chiede niente. */
+    await apriLAuto(page);
+    const carta = page.locator("#dm-distributori");
+    await expect(page.locator(`#page-ev [data-vehicle-key="${chiavi[0]}"]`)).toBeVisible();
+    await expect(carta).toHaveCount(0);
+    expect(await chieste(page)).toEqual([]);
+
+    /* Si passa a quella a gasolio: i prezzi arrivano. */
+    await page.locator(`#page-ev [data-vehicle-key="${chiavi[1]}"]`).click();
+    await expect(carta).toBeVisible();
+    await expect(carta.locator(".dm-distributori-riga")).toHaveCount(2);
+    expect((await chieste(page)).length).toBe(1);
+
+    /* E tornando all'elettrica se ne vanno. */
+    await page.locator(`#page-ev [data-vehicle-key="${chiavi[0]}"]`).click();
+    await expect(carta).toHaveCount(0);
+
+    /* Rispuntarle tutte e due e' come non aver scelto. */
+    await apriIlConfigDellAuto(page);
+    await auto.nth(0).check();
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("cd_carburanti") || "null").auto),
+    ).toEqual([]);
+  });
+
+  /* «In fondo alla pagina Auto … non vedo nulla» (#713). La pagina Auto di
+   * tutti e' la nuova, che nasconde quello che sta sotto di lei: la carta dei
+   * prezzi era li' sotto, accesa e invisibile. Le altre prove guardano la
+   * pagina classica; questa guarda quella che la gente ha davvero. */
+  test("con la pagina Auto nuova la carta si vede, sotto le linguette", async ({
+    page,
+  }, testInfo) => {
+    await boot(page, testInfo, {
+      seme: {
+        ...SEME,
+        sections: {
+          ...SEME.sections,
+          ev: [
+            { id: "ev-uno", name: "Elettrica", icon: "mdi:car-electric" },
+            { id: "ev-due", name: "Gasolio", icon: "mdi:car", tipo: "termica" },
+          ],
+        },
+      },
+    });
+    await apriIlConfigDellAuto(page);
+    await page.locator("[data-dm-distributori-acceso]").check();
+    await page.locator("#editor-modal .ed-head-close").last().click();
+    await expect(page.locator("#editor-modal")).toHaveCount(0);
+    await page.evaluate(() => localStorage.removeItem("cd_auto_nuova"));
+
+    await apriLAuto(page);
+    await expect(page.locator("#page-ev")).toHaveAttribute("data-dm-nuova", "1");
+    const nuova = page.locator("#dm-na");
+    await expect(nuova.locator(".dm-na-pannello")).toBeVisible();
+    const carta = page.locator("#dm-distributori");
+    await expect(carta).toBeVisible();
+    await expect(carta.locator(".dm-distributori-riga")).toHaveCount(2);
+    /* Sta sotto l'ultima carta della pagina nuova, staccata e larga come lei. */
+    const [sopra, sotto] = await Promise.all([
+      nuova.locator(".dm-na-pannello").boundingBox(),
+      carta.boundingBox(),
+    ]);
+    expect(sotto.y).toBeGreaterThanOrEqual(sopra.y + sopra.height + 8);
+    expect(Math.abs(sotto.width - sopra.width)).toBeLessThanOrEqual(2);
+
+    /* Cambiando auto dal garage della pagina nuova la carta resta, e ridisegnare
+     * la pagina non la porta via. */
+    await nuova.locator('[data-na-auto="1"]').click();
+    await expect(nuova.locator('[data-na-auto="1"][aria-pressed="true"]')).toBeVisible();
+    await expect(carta).toBeVisible();
+    await expect(carta.locator(".dm-distributori-riga")).toHaveCount(2);
   });
 });

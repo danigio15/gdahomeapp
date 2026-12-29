@@ -1625,7 +1625,9 @@ function tendinaBassa(info, obiettivo) {
 function stile() {
   const P = "#page-ev[data-dm-nuova]";
   return `
-  ${P} > :not(.dm-page-mast):not(#dm-na){display:none!important}
+  /* Sotto la pagina nuova si nasconde la classica, non chi sta nella pagina
+     Auto per conto suo: i prezzi dei distributori (#713) restano in fondo. */
+  ${P} > :not(.dm-page-mast):not(#dm-na):not(#dm-distributori){display:none!important}
   ${P} #dm-na{--na-ev:#10b981;--na-sole:#f59e0b;--na-rete:#0ea5e9;--na-notte:#8b5cf6;--na-male:#ef4444;
     display:grid;gap:18px;padding:4px 0 40px;min-width:0}
   ${P} #dm-na *{box-sizing:border-box}

@@ -9156,4 +9156,5 @@ export default Object.freeze({
   "self-service": "zelfbediening",
   "attended": "met bediening",
   "Downloading prices…": "Prijzen worden gedownload…",
+  "Show with these cars": "Bij deze auto's tonen",
 });

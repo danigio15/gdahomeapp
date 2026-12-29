@@ -9118,4 +9118,5 @@ export default Object.freeze({
   "self-service": "セルフ",
   "attended": "フルサービス",
   "Downloading prices…": "価格をダウンロード中…",
+  "Show with these cars": "これらの車で表示",
 });

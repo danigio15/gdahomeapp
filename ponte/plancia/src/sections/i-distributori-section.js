@@ -6,7 +6,9 @@
  * Due cose. Nel Config, scheda Auto, un blocco «Prezzi dei distributori»:
  * spento di serie — chi non lo accende non scarica niente —, con il
  * carburante, quanto lontano guardare e quali zone di Home Assistant (casa, e
- * chi ne ha altre: il lavoro, la casa al mare). Nella pagina Auto, in fondo,
+ * chi ne ha altre: il lavoro, la casa al mare); e, a chi ha piu' di un'auto,
+ * con quali si vedono (#713: «solo in quella a Gasolio»). Nella pagina Auto,
+ * in fondo,
  * una carta con i distributori di ogni zona dal meno caro: marca, indirizzo,
  * distanza, il prezzo al litro e se e' self. Toccandone uno si apre sulla
  * mappa.
@@ -30,9 +32,12 @@ import {
   giornoScritto,
   leZone,
   sceltePulite,
+  siVedonoConQuestaAuto,
   zoneScelte,
 } from "../core/i-distributori.js";
 import { linkDellaMappa } from "../core/auto-termica.js";
+import { VEHICLE_KEY_FIELD } from "../core/vehicle-model.js";
+import { activeVehicle, profiles } from "./ev-section.js";
 import { chiediAlPonte, ilPonteCE } from "./i-dispositivi-dal-ponte-section.js";
 import {
   allStates,
@@ -48,6 +53,7 @@ import {
   root,
   senzaCadere,
   t,
+  wrapFunction,
   writeJsonIfChanged,
 } from "./shared.js";
 
@@ -94,6 +100,26 @@ function zoneNote() {
     ...zona,
     nome: zona.nome || t("Casa", "Home"),
   }));
+}
+
+/* Le vetture di casa che hanno una chiave: `[{ chiave, nome }]`. */
+function leAuto() {
+  const auto = [];
+  for (const vettura of profiles() || []) {
+    const chiave = clean(vettura?.[VEHICLE_KEY_FIELD]);
+    if (!chiave || auto.some((una) => una.chiave === chiave)) continue;
+    auto.push({ chiave, nome: clean(vettura?.name) || t("Auto", "Car") });
+  }
+  return auto;
+}
+
+/* Se con la vettura in vista i prezzi si vedono (#713). */
+function conQuestaAuto(scelte) {
+  return siVedonoConQuestaAuto(
+    scelte,
+    activeVehicle()?.[VEHICLE_KEY_FIELD],
+    leAuto().map((una) => una.chiave),
+  );
 }
 
 /* Casa, per quando `zone.home` non e' fra gli stati: Home Assistant lo dice a
@@ -243,7 +269,7 @@ function dipingi() {
   if (!pagina) return;
   const scelte = scelteDeiDistributori();
   let carta = doc.getElementById(CARTA);
-  if (!scelte.acceso || !ilPonteCE()) {
+  if (!scelte.acceso || !ilPonteCE() || !conQuestaAuto(scelte)) {
     carta?.remove();
     state.firma = "";
     return;
@@ -276,7 +302,8 @@ export function aggiorna() {
   const pagina = paginaAuto();
   if (!pagina) return false;
   const scelte = scelteDeiDistributori();
-  if (!scelte.acceso || !ilPonteCE()) {
+  /* Con un'auto che non li vuole non si chiede niente al ponte. */
+  if (!scelte.acceso || !ilPonteCE() || !conQuestaAuto(scelte)) {
     dipingi();
     return false;
   }
@@ -322,6 +349,20 @@ function corpoDelBlocco() {
         }> <span>${esc(zona.nome)}</span></label>`,
     )
     .join("");
+  /* Con una vettura sola non c'e' niente da scegliere. */
+  const vetture = leAuto();
+  const volute = scelte.auto.filter((chiave) => vetture.some((una) => una.chiave === chiave));
+  const auto =
+    vetture.length > 1
+      ? vetture
+          .map(
+            (una) =>
+              `<label class="dm-distributori-zona-scelta"><input type="checkbox" data-dm-distributori-auto="${esc(una.chiave)}"${
+                !volute.length || volute.includes(una.chiave) ? " checked" : ""
+              }> <span>${esc(una.nome)}</span></label>`,
+          )
+          .join("")
+      : "";
   return `<div class="ed-slot-lbl">⛽ ${esc(titolo)}</div>
     <div class="dm-distributori-nota">${esc(
       t(
@@ -336,6 +377,7 @@ function corpoDelBlocco() {
       <label><span>${esc(t("Carburante", "Fuel"))}</span><select class="ed-input" data-dm-distributori-campo="carburante">${carburanti}</select></label>
       <label><span>${esc(t("Quanto lontano", "How far"))}</span><select class="ed-input" data-dm-distributori-campo="km">${raggi}</select></label>
       ${zone ? `<div class="dm-distributori-zone"><span>${esc(t("Zone", "Zones"))}</span>${zone}</div>` : ""}
+      ${auto ? `<div class="dm-distributori-zone"><span>${esc(t("Mostra con queste auto", "Show with these cars"))}</span>${auto}</div>` : ""}
     </div>`;
 }
 
@@ -351,6 +393,7 @@ export function ensureBloccoDeiDistributori() {
   const firma = JSON.stringify([
     scelteDeiDistributori(),
     zoneNote().map((zona) => [zona.id, zona.nome]),
+    leAuto(),
     lingua(),
   ]);
   if (blocco && blocco.dataset.firma === firma && blocco.parentElement === corpo) return true;
@@ -381,6 +424,16 @@ function onChange(evento) {
       .filter((casella) => casella.checked)
       .map((casella) => casella.dataset.dmDistributoriZona);
   }
+  const vetture = [...blocco.querySelectorAll("[data-dm-distributori-auto]")];
+  if (vetture.length) {
+    const spuntate = vetture.filter((casella) => casella.checked);
+    /* Tutte o nessuna e' la stessa cosa: con tutte. Nessuna spuntata sarebbe
+     * un interruttore spento scritto in un altro modo, e quello c'e' gia'. */
+    scelte.auto =
+      spuntate.length && spuntate.length < vetture.length
+        ? spuntate.map((casella) => casella.dataset.dmDistributoriAuto)
+        : [];
+  }
   scriviLeScelte(scelte);
   ensureBloccoDeiDistributori();
   aggiorna();
@@ -409,6 +462,11 @@ function installStili() {
     "dm-distributori-style",
     `
     #page-ev .dm-distributori{margin-top:14px}
+    /* Sotto la pagina Auto nuova: il suo fondo fa gia' da stacco, e la carta
+       prende la forma delle sue. */
+    #page-ev[data-dm-nuova] .dm-distributori{margin:-22px 0 40px;padding:18px 20px;border-radius:22px;
+      border-color:var(--card-border,#e2e8f0);background:var(--card-bg,#fff);
+      box-shadow:var(--shadow-sculpted,0 6px 18px rgba(15,23,42,.07))}
     #page-ev .dm-distributori-raggio{margin-left:auto;font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
     #page-ev .dm-distributori-tasti{display:flex;flex-wrap:wrap;gap:6px}
     #page-ev .dm-distributori-tasto{
@@ -454,12 +512,20 @@ export function installDistributori() {
   /* La pagina Auto che si apre: e' il momento di guardare i prezzi. E gli
    * annunci del guscio: gli stati (le zone) arrivano dopo di noi. */
   quandoSiCambiaPagina(aggiorna);
+  /* E l'auto che cambia: i prezzi possono valere per una e non per l'altra.
+   * Il cambio d'auto e' del guscio, che puo' arrivare dopo di noi: ci si
+   * aggancia adesso e, se non c'era ancora, ai suoi annunci. */
+  const alCambioDAuto = () => wrapFunction("cdEvApplyCar", "__dmDistributori", () => aggiorna());
+  alCambioDAuto();
   for (const evento of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready",
     "dashboardmodern:persistence-restored",
   ])
-    root.addEventListener?.(evento, aggiorna);
+    root.addEventListener?.(evento, () => {
+      alCambioDAuto();
+      aggiorna();
+    });
   doc.addEventListener("visibilitychange", () => {
     if (doc.visibilityState !== "hidden") aggiorna();
   });

@@ -959,6 +959,9 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
      * Assistant chiede al ponte le stesse cose che gli chiede quella dentro
      * l'app, e le fa lo stesso oggetto. */
     commissioni,
+    /* E le foto caricate dalla plancia: da dentro Home Assistant si chiedono
+     * per indirizzo, a questa porta (#711). */
+    foto,
     /* Il rapporto al quadro, e come farla smettere: la scheda «Il quadro»
      * fa leggere l'ultima spedita parola per parola, e ha li' il tasto. */
     postino,

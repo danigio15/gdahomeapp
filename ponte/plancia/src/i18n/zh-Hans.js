@@ -8985,4 +8985,5 @@ export default Object.freeze({
   "self-service": "自助",
   "attended": "人工加油",
   "Downloading prices…": "正在下载价格…",
+  "Show with these cars": "在这些车辆上显示",
 });

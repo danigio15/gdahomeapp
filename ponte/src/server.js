@@ -17,6 +17,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 
+import { BASE_DELLE_FOTO } from "./foto.js";
 import { invito } from "./invito.js";
 import { arrivaDaCasa } from "./da-casa.js";
 import { accetta, eUnaSalita, SaliteSenzaNome } from "./presa.js";
@@ -270,6 +271,59 @@ function serviLaPlancia({ plancia, richiesta, risposta, via }) {
   risposta.end(letto.corpo);
 }
 
+/* Le foto caricate dalla plancia, a chi le guarda da Home Assistant (#711).
+ *
+ * Dal campo: «Carica una foto e la scegli dal pc, ottengo sempre il
+ * messaggio: La foto è salvata, ma il browser non riesce ad aprirla […]
+ * invece se clicco su sfoglia le cartelle di HA, l'immagine viene
+ * visualizzata.»
+ *
+ * La foto caricata sta nel ponte (`foto.js`), e la plancia la chiede a
+ * `/dashboardmodern_static/www/…` sotto la strada dell'ingresso. Qui a quella
+ * strada rispondevano solo i file della plancia (`plancia.js`, `_dove`), e
+ * `www` fra quelli non c'e': un 404 per una foto che c'era. Nell'app si
+ * vedeva, perche' li' le richieste passano dal filo del telefono
+ * (`ponte/http`): il difetto era solo dentro Home Assistant, e la maschera
+ * diceva «riavvia Home Assistant» a chi non aveva niente da riavviare.
+ *
+ * Sta solo sulla porta dell'**ingress**: ci arriva chi e' entrato in Home
+ * Assistant. Sulla porta dell'app, dove si bussa senza nome, le foto di casa
+ * non si danno. */
+function serviUnaFoto({ foto, richiesta, risposta, via }) {
+  const metodo = String(richiesta.method || "").toUpperCase();
+  if (metodo !== "GET" && metodo !== "HEAD") {
+    risposta.setHeader("allow", "GET, HEAD");
+    male(risposta, 405, "una foto si legge soltanto");
+    return;
+  }
+  let percorso = "";
+  try {
+    /* Il nome arriva scritto da indirizzo: «cavo%20staccato.png». Scritto
+     * storto non e' il nome di nessuna foto. */
+    percorso = decodeURIComponent(via);
+  } catch (_errore) {
+    percorso = "";
+  }
+  /* Che il percorso resti nella cartella, che sia un'immagine e che un
+   * collegamento non porti fuori lo guarda `leggi`, come per il telefono. */
+  const letto = percorso && typeof foto?.leggi === "function" ? foto.leggi(percorso) : null;
+  if (!letto || letto.stato !== 200) {
+    male(risposta, 404, "questa foto non c'e'");
+    return;
+  }
+  risposta.writeHead(200, {
+    "content-type": letto.tipo,
+    ...PER_TUTTI,
+    ...PER_LE_IMMAGINI,
+    /* Una foto caricata non si riscrive: una seconda con lo stesso nome
+     * prende un numero (`carica`). Il browser se la puo' tenere, ma e' roba
+     * di casa: chi sta in mezzo no. */
+    "cache-control": "private, max-age=86400",
+    "content-length": letto.corpo.length,
+  });
+  risposta.end(metodo === "HEAD" ? undefined : letto.corpo);
+}
+
 export function costruisciLaPortaDellApp({
   portiere,
   registro,
@@ -468,6 +522,9 @@ export function costruisciLaConsole({
    * nella barra laterale non c'e'. */
   planceInCasa,
   configurazione,
+  /* Le foto caricate dalla plancia (`foto.js`): chi la guarda da Home
+   * Assistant le chiede qui, per indirizzo (vedi `serviUnaFoto`). */
+  foto = null,
   /* Le commissioni: i comandi che il ponte fa da se' invece di girarli a Home
    * Assistant. Servono alla plancia servita qui — l'integrazione che li faceva
    * non c'e' piu' — e sono le stesse che riceve l'app. Una lista sola, se no
@@ -634,6 +691,13 @@ export function costruisciLaConsole({
         utenti,
         configurazione,
       });
+      return;
+    }
+
+    /* Le foto caricate dalla plancia: stanno sotto la stessa strada dei suoi
+     * file, ma non sono suoi file. Prima di quelli, o sarebbero un 404. */
+    if (via.startsWith(`${BASE_DELLE_FOTO}/`)) {
+      serviUnaFoto({ foto, richiesta, risposta, via });
       return;
     }
 

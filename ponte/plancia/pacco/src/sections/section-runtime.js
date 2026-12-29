@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-CSOROLHR.js";
+} from "../../chunk-F5K3D6SB.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-X6BGEKVB.js";
+} from "../../chunk-FTUMDMFU.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -585,7 +585,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-QQTTILUN.js";
+} from "../../chunk-IKNTIFNO.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -745,7 +745,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-NWIESZLG.js";
+} from "../../chunk-5JLBVEPE.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -837,10 +837,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-VBNFR4RO.js";
+} from "../../chunk-L2MOPUOT.js";
 import {
   pivotKey
-} from "../../chunk-QQCB2OAA.js";
+} from "../../chunk-2D2N34MZ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -120339,6 +120339,7 @@ var RAGGI_KM = Object.freeze([2, 5, 10, 20]);
 var RAGGIO_DI_SERIE = 5;
 var ZONA_DI_CASA = "zone.home";
 var ZONE_AL_PIU = 6;
+var AUTO_AL_PIU = 12;
 var IN_VISTA = 5;
 var RICHIEDI_DOPO = 30 * 6e4;
 var testo3 = (valore3) => String(valore3 ?? "").trim();
@@ -120351,12 +120352,26 @@ function sceltePulite(grezzo2) {
     if (/^zone\.[a-z0-9_]+$/.test(id) && !zone.includes(id)) zone.push(id);
     if (zone.length >= ZONE_AL_PIU) break;
   }
+  const auto = [];
+  for (const una of Array.isArray(dato2.auto) ? dato2.auto : []) {
+    const chiave2 = testo3(una);
+    if (chiave2 && chiave2.length <= 80 && !auto.includes(chiave2)) auto.push(chiave2);
+    if (auto.length >= AUTO_AL_PIU) break;
+  }
   return {
     acceso: dato2.acceso === true,
     carburante: CARBURANTI.includes(dato2.carburante) ? dato2.carburante : CARBURANTI[0],
     km: RAGGI_KM.includes(km) ? km : RAGGIO_DI_SERIE,
-    zone: zone.length ? zone : [ZONA_DI_CASA]
+    zone: zone.length ? zone : [ZONA_DI_CASA],
+    auto
   };
+}
+function siVedonoConQuestaAuto(scelte5, chiave2, chiavi = []) {
+  const note = new Set((Array.isArray(chiavi) ? chiavi : []).map(testo3).filter(Boolean));
+  const volute = sceltePulite(scelte5).auto.filter((una) => note.has(una));
+  if (!volute.length) return true;
+  const questa = testo3(chiave2);
+  return !questa || volute.includes(questa);
 }
 function leZone(stati4, casa3 = null) {
   const zone = [];
@@ -120467,6 +120482,22 @@ function zoneNote() {
     ...zona,
     nome: zona.nome || t("Casa", "Home")
   }));
+}
+function leAuto2() {
+  const auto = [];
+  for (const vettura of profiles() || []) {
+    const chiave2 = clean(vettura?.[VEHICLE_KEY_FIELD]);
+    if (!chiave2 || auto.some((una) => una.chiave === chiave2)) continue;
+    auto.push({ chiave: chiave2, nome: clean(vettura?.name) || t("Auto", "Car") });
+  }
+  return auto;
+}
+function conQuestaAuto(scelte5) {
+  return siVedonoConQuestaAuto(
+    scelte5,
+    activeVehicle()?.[VEHICLE_KEY_FIELD],
+    leAuto2().map((una) => una.chiave)
+  );
 }
 function chiediLaCasa() {
   if (state155.casa || state155.casaChiesta) return;
@@ -120589,7 +120620,7 @@ function dipingi12() {
   if (!pagina3) return;
   const scelte5 = scelteDeiDistributori();
   let carta = doc.getElementById(CARTA);
-  if (!scelte5.acceso || !ilPonteCE()) {
+  if (!scelte5.acceso || !ilPonteCE() || !conQuestaAuto(scelte5)) {
     carta?.remove();
     state155.firma = "";
     return;
@@ -120619,7 +120650,7 @@ function aggiorna2() {
   const pagina3 = paginaAuto();
   if (!pagina3) return false;
   const scelte5 = scelteDeiDistributori();
-  if (!scelte5.acceso || !ilPonteCE()) {
+  if (!scelte5.acceso || !ilPonteCE() || !conQuestaAuto(scelte5)) {
     dipingi12();
     return false;
   }
@@ -120654,6 +120685,11 @@ function corpoDelBlocco() {
   const zone = zoneNote().map(
     (zona) => `<label class="dm-distributori-zona-scelta"><input type="checkbox" data-dm-distributori-zona="${esc(zona.id)}"${scelte5.zone.includes(zona.id) ? " checked" : ""}> <span>${esc(zona.nome)}</span></label>`
   ).join("");
+  const vetture2 = leAuto2();
+  const volute = scelte5.auto.filter((chiave2) => vetture2.some((una) => una.chiave === chiave2));
+  const auto = vetture2.length > 1 ? vetture2.map(
+    (una) => `<label class="dm-distributori-zona-scelta"><input type="checkbox" data-dm-distributori-auto="${esc(una.chiave)}"${!volute.length || volute.includes(una.chiave) ? " checked" : ""}> <span>${esc(una.nome)}</span></label>`
+  ).join("") : "";
   return `<div class="ed-slot-lbl">⛽ ${esc(titolo3)}</div>
     <div class="dm-distributori-nota">${esc(
     t(
@@ -120668,6 +120704,7 @@ function corpoDelBlocco() {
       <label><span>${esc(t("Carburante", "Fuel"))}</span><select class="ed-input" data-dm-distributori-campo="carburante">${carburanti}</select></label>
       <label><span>${esc(t("Quanto lontano", "How far"))}</span><select class="ed-input" data-dm-distributori-campo="km">${raggi}</select></label>
       ${zone ? `<div class="dm-distributori-zone"><span>${esc(t("Zone", "Zones"))}</span>${zone}</div>` : ""}
+      ${auto ? `<div class="dm-distributori-zone"><span>${esc(t("Mostra con queste auto", "Show with these cars"))}</span>${auto}</div>` : ""}
     </div>`;
 }
 function ensureBloccoDeiDistributori() {
@@ -120682,6 +120719,7 @@ function ensureBloccoDeiDistributori() {
   const firma2 = JSON.stringify([
     scelteDeiDistributori(),
     zoneNote().map((zona) => [zona.id, zona.nome]),
+    leAuto2(),
     lingua7()
   ]);
   if (blocco3 && blocco3.dataset.firma === firma2 && blocco3.parentElement === corpo7) return true;
@@ -120709,6 +120747,11 @@ function onChange18(evento) {
   if (caselle2.length) {
     scelte5.zone = caselle2.filter((casella7) => casella7.checked).map((casella7) => casella7.dataset.dmDistributoriZona);
   }
+  const vetture2 = [...blocco3.querySelectorAll("[data-dm-distributori-auto]")];
+  if (vetture2.length) {
+    const spuntate = vetture2.filter((casella7) => casella7.checked);
+    scelte5.auto = spuntate.length && spuntate.length < vetture2.length ? spuntate.map((casella7) => casella7.dataset.dmDistributoriAuto) : [];
+  }
   scriviLeScelte(scelte5);
   ensureBloccoDeiDistributori();
   aggiorna2();
@@ -120735,6 +120778,11 @@ function installStili6() {
     "dm-distributori-style",
     `
     #page-ev .dm-distributori{margin-top:14px}
+    /* Sotto la pagina Auto nuova: il suo fondo fa gia' da stacco, e la carta
+       prende la forma delle sue. */
+    #page-ev[data-dm-nuova] .dm-distributori{margin:-22px 0 40px;padding:18px 20px;border-radius:22px;
+      border-color:var(--card-border,#e2e8f0);background:var(--card-bg,#fff);
+      box-shadow:var(--shadow-sculpted,0 6px 18px rgba(15,23,42,.07))}
     #page-ev .dm-distributori-raggio{margin-left:auto;font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
     #page-ev .dm-distributori-tasti{display:flex;flex-wrap:wrap;gap:6px}
     #page-ev .dm-distributori-tasto{
@@ -120777,12 +120825,17 @@ function installDistributori() {
   doc.addEventListener("change", onChange18);
   doc.addEventListener("click", onClick50);
   quandoSiCambiaPagina(aggiorna2);
+  const alCambioDAuto = () => wrapFunction("cdEvApplyCar", "__dmDistributori", () => aggiorna2());
+  alCambioDAuto();
   for (const evento of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready",
     "dashboardmodern:persistence-restored"
   ])
-    root.addEventListener?.(evento, aggiorna2);
+    root.addEventListener?.(evento, () => {
+      alCambioDAuto();
+      aggiorna2();
+    });
   doc.addEventListener("visibilitychange", () => {
     if (doc.visibilityState !== "hidden") aggiorna2();
   });
@@ -122480,7 +122533,9 @@ function tendinaBassa(info, obiettivo) {
 function stile7() {
   const P13 = "#page-ev[data-dm-nuova]";
   return `
-  ${P13} > :not(.dm-page-mast):not(#dm-na){display:none!important}
+  /* Sotto la pagina nuova si nasconde la classica, non chi sta nella pagina
+     Auto per conto suo: i prezzi dei distributori (#713) restano in fondo. */
+  ${P13} > :not(.dm-page-mast):not(#dm-na):not(#dm-distributori){display:none!important}
   ${P13} #dm-na{--na-ev:#10b981;--na-sole:#f59e0b;--na-rete:#0ea5e9;--na-notte:#8b5cf6;--na-male:#ef4444;
     display:grid;gap:18px;padding:4px 0 40px;min-width:0}
   ${P13} #dm-na *{box-sizing:border-box}

@@ -9122,4 +9122,5 @@ export default Object.freeze({
   "self-service": "self servis",
   "attended": "pompacılı",
   "Downloading prices…": "Fiyatlar indiriliyor…",
+  "Show with these cars": "Bu araçlarda göster",
 });

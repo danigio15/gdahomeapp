@@ -5998,6 +5998,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Show the intercom",
   "Show them anyway",
   "Show up when needed",
+  "Show with these cars",
   "shown",
   "Shown",
   "Shown but not controllable",
