@@ -170,4 +170,41 @@ void main() {
       );
     });
   });
+
+  /* «Dice scaricato ma non ho nulla nello smartphone, e i due tasti in alto,
+   * Stampa e Scarica, non fanno nulla.» Il riquadro non sa ne' salvare un
+   * file ne' stampare: la gestione passa la ricevuta al browser del
+   * telefono, e per farla uscire dal riquadro scrive un nome davanti alla
+   * casa (`quadro/gestore/index.html`, `apriLaCartaNelBrowser`). Se questa
+   * strada cambia, quei tasti tornano a non fare niente. */
+  group('la ricevuta della gestione esce dal riquadro', () {
+    final quadro = Uri.parse('https://quadro.example/gestore/');
+    bool delQuadro(String indirizzo) {
+      final quale = Uri.tryParse(indirizzo);
+      return quale != null && eLaStessaOrigine(quale, quadro);
+    }
+
+    const carta = 'gestore/ricevuta/ric_0000000000000001.pdf?biglietto=abc';
+
+    test('col nome davanti alla casa va nel browser del telefono', () {
+      const fuori = 'https://ricevuta@quadro.example/$carta';
+      expect(
+        laStradaDelRiquadro(fuori, paginaIntera: true, siPuoAndare: delQuadro),
+        StradaDelRiquadro.fuori,
+      );
+      expect(siApreFuori(Uri.parse(fuori)), isTrue);
+      expect(eDelTelefono(Uri.parse(fuori)), isFalse);
+    });
+
+    test('scritta pulita resterebbe nel riquadro, che non la sa aprire', () {
+      expect(
+        laStradaDelRiquadro(
+          'https://quadro.example/$carta',
+          paginaIntera: true,
+          siPuoAndare: delQuadro,
+        ),
+        StradaDelRiquadro.vai,
+      );
+    });
+  });
 }

@@ -83,6 +83,9 @@
  *   PUT    /gestore/ricevuta/<ric_…>     correggila, o segnala pagata
  *   DELETE /gestore/ricevuta/<ric_…>     toglila
  *   GET    /gestore/ricevuta/<ric_…>.pdf la carta, in PDF
+ *   POST   /gestore/ricevuta/<ric_…>/permesso  un permesso a tempo per
+ *                                        aprire quel PDF in un altro browser
+ *                                        (`…pdf?biglietto=…`, senza chiave)
  *
  * ─── Tre chiavi, e ognuna apre una porta sola ────────────────────────────
  *
@@ -139,7 +142,7 @@ import { accetta, eUnaSalita } from "./presa.js";
 import { stessoSegreto } from "./segreti.js";
 import { ilTipoDi, Marchi, QUANTO_GROSSO } from "./marchi.js";
 import { SEGNO_VALIDO, Segni } from "./segni.js";
-import { Biglietti, GettoniDellEditor } from "./biglietti.js";
+import { Biglietti, GettoniDellEditor, PermessiDelleCarte } from "./biglietti.js";
 import { laFormaDel, leRigheDeiSegni } from "./forma-del-rapporto.js";
 import { Freno } from "./freno.js";
 import { leVersioniDelleApp } from "./versioni-delle-app.js";
@@ -346,6 +349,7 @@ export function costruisciIlServer({
   /* I biglietti con cui l'app apre il cruscotto in un altro browser
    * (`biglietti.js`): stanno in memoria, e si passano solo per provarli. */
   biglietti = new Biglietti(),
+  permessiDelleCarte = new PermessiDelleCarte(),
   /* La plancia da servire dentro il cruscotto, per l'editor: quella
    * dell'add-on, trovata da sola (`plancia-servita.js`). */
   plancia: planciaServita = new PlanciaServita(),
@@ -1194,6 +1198,32 @@ export function costruisciIlServer({
       return;
     }
 
+    /* La carta col suo permesso, per il browser del telefono: sta PRIMA della
+     * soglia della chiave, perche' chi bussa qui la chiave non ce l'ha — ha
+     * un permesso chiesto dalla gestione per questa ricevuta, che vale due
+     * minuti (`biglietti.js`). Si guarda solo se l'indirizzo ne porta uno: il
+     * resto passa dalla soglia come sempre. */
+    const cartaFuori = new RegExp(
+      `^/gestore/ricevuta/(${RICEVUTA_VALIDA.source.slice(1, -1)})\\.pdf$`,
+    ).exec(via);
+    const permesso = cartaFuori
+      ? new URL(richiesta.url || "/", "http://quadro").searchParams.get("biglietto")
+      : null;
+    if (cartaFuori && metodo === "GET" && permesso !== null) {
+      if (!gestoreAperto || !permessiDelleCarte.vale(permesso, cartaFuori[1])) {
+        /* Lo legge una persona, in una scheda del browser. */
+        risposta.writeHead(410, {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        });
+        risposta.end("Questo collegamento è scaduto: riapri la ricevuta dalla gestione.");
+        return;
+      }
+      rispondiLaCarta(risposta, cartaFuori[1], { inVista: true });
+      return;
+    }
+
     if (via.startsWith("/gestore/")) {
       if (!gestoreAperto || !stessoSegreto(ilSegno(richiesta), String(chiaveDelGestore))) {
         male(
@@ -1381,6 +1411,35 @@ export function costruisciIlServer({
       return;
     }
     throw errore;
+  }
+
+  /* La carta di una ricevuta, in PDF. `inVista`: al browser del telefono si
+   * dice di mostrarla, e chi la guarda la salva, la stampa o la passa a
+   * un'altra app con i tasti suoi; alla gestione arriva come un file. */
+  function rispondiLaCarta(risposta, id, { inVista = false } = {}) {
+    const una = ricevute.quella(id);
+    if (!una) {
+      male(risposta, 404, "questa ricevuta non c'e'");
+      return;
+    }
+    const vestita = ricevute.vestita(una);
+    let logo = null;
+    try {
+      logo = readFileSync(new URL("../marchio/gdahome.png", import.meta.url));
+    } catch (_nonCE) {
+      logo = null;
+    }
+    const byte = laCartaInPdf(vestita, { logo });
+    const nome = ilNomeDelFile(vestita);
+    risposta.writeHead(200, {
+      "content-type": "application/pdf",
+      "content-length": byte.length,
+      "content-disposition": `${inVista ? "inline" : "attachment"}; filename="${nome}"`,
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
+    });
+    risposta.end(byte);
   }
 
   /* Un avviso di Apple o di Google. Un avviso che non si legge, o che non e'
@@ -2350,28 +2409,22 @@ export function costruisciIlServer({
       via,
     );
     if (ilPdf && metodo === "GET") {
-      const una = ricevute.quella(ilPdf[1]);
-      if (!una) {
+      rispondiLaCarta(risposta, ilPdf[1]);
+      return;
+    }
+
+    /* Un permesso per aprire quel PDF nel browser del telefono: dentro l'app
+     * il riquadro non sa ne' salvare un file ne' stampare, e la gestione lo
+     * passa a chi lo sa fare. */
+    const ilPermesso = new RegExp(
+      `^/ricevuta/(${RICEVUTA_VALIDA.source.slice(1, -1)})/permesso$`,
+    ).exec(via);
+    if (ilPermesso && metodo === "POST") {
+      if (!ricevute.quella(ilPermesso[1])) {
         male(risposta, 404, "questa ricevuta non c'e'");
         return;
       }
-      const vestita = ricevute.vestita(una);
-      let logo = null;
-      try {
-        logo = readFileSync(new URL("../marchio/gdahome.png", import.meta.url));
-      } catch (_nonCE) {
-        logo = null;
-      }
-      const byte = laCartaInPdf(vestita, { logo });
-      const nome = ilNomeDelFile(vestita);
-      risposta.writeHead(200, {
-        "content-type": "application/pdf",
-        "content-length": byte.length,
-        "content-disposition": `attachment; filename="${nome}"`,
-        "cache-control": "no-store",
-        "x-content-type-options": "nosniff",
-      });
-      risposta.end(byte);
+      json(risposta, permessiDelleCarte.stacca(ilPermesso[1]));
       return;
     }
 

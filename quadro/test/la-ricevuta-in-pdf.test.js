@@ -31,6 +31,7 @@ import {
   quantoELargo,
 } from "../src/carta-pdf.js";
 import { DI_SERIE } from "../src/ricevute.js";
+import { PERMESSI_IN_ATTESA, PERMESSO_DURA, PermessiDelleCarte } from "../src/biglietti.js";
 
 const QUI = dirname(fileURLToPath(import.meta.url));
 const GESTIONE = readFileSync(join(QUI, "..", "gestore", "index.html"), "utf8");
@@ -372,7 +373,7 @@ test("nella carta: scaricare, condividere dove si può, e stampare", () => {
    * c'è, il tasto è spento. */
   assert.match(
     GESTIONE,
-    /if \(condividi\) condividi\.disabled = true;\s*ilFile = ilPdfDellaRicevuta\(una\);/,
+    /if \(condividi\) condividi\.disabled = true;[\s\S]{0,160}?ilFile = ilPdfDellaRicevuta\(una\);/,
   );
   assert.match(
     GESTIONE,
@@ -381,6 +382,177 @@ test("nella carta: scaricare, condividere dove si può, e stampare", () => {
   assert.match(GESTIONE, /filo\.download = file\.name;/);
   /* E dalla riga dell'elenco, senza aprire la carta. */
   assert.match(GESTIONE, /data-ricevuta-pdf="\$\{testo\(una\.id\)\}">PDF<\/button>/);
+});
+
+/* «Dice scaricato ma non ho nulla nello smartphone, e i due tasti in alto,
+ * Stampa e Scarica, non fanno nulla.» Dentro l'app la gestione sta in un
+ * riquadro che non sa né salvare un file né stampare: il PDF si passa al
+ * browser del telefono, con un permesso per quella ricevuta sola. */
+
+test("il permesso per una carta: di quella ricevuta, per due minuti, e non una volta sola", () => {
+  let ora = 1_000_000;
+  let quanti = 0;
+  const permessi = new PermessiDelleCarte({
+    adesso: () => ora,
+    nuovo: () => `permesso-${++quanti}`,
+  });
+  const { biglietto, scade } = permessi.stacca("ric_0000000000000001");
+  assert.equal(scade, ora + PERMESSO_DURA);
+  /* Il browser un PDF lo chiede anche due volte. */
+  assert.equal(permessi.vale(biglietto, "ric_0000000000000001"), true);
+  assert.equal(permessi.vale(biglietto, "ric_0000000000000001"), true);
+  /* Apre quella e basta. */
+  assert.equal(permessi.vale(biglietto, "ric_0000000000000002"), false);
+  assert.equal(permessi.vale("un-altro", "ric_0000000000000001"), false);
+  assert.equal(permessi.vale("", "ric_0000000000000001"), false);
+  assert.equal(permessi.vale(null, ""), false);
+  /* Dopo due minuti non apre più niente, e non resta in giro. */
+  ora += PERMESSO_DURA;
+  assert.equal(permessi.vale(biglietto, "ric_0000000000000001"), false);
+  assert.equal(permessi.quanti, 0);
+  /* Non crescono senza fine: oltre il tetto se ne va il più vecchio. */
+  const primo = permessi.stacca("ric_0000000000000001").biglietto;
+  for (let i = 0; i < PERMESSI_IN_ATTESA; i += 1) permessi.stacca("ric_0000000000000002");
+  assert.equal(permessi.quanti, PERMESSI_IN_ATTESA);
+  assert.equal(permessi.vale(primo, "ric_0000000000000001"), false);
+});
+
+test("col permesso il PDF si apre senza chiave: quella ricevuta, e solo quella", async () => {
+  const cartella = mkdtempSync(join(tmpdir(), "quadro-pdf-"));
+  const quadro = await alzaIlQuadro({
+    porta: 0,
+    cartella,
+    livello: "errore",
+    chiaveDelGestore: CHIAVE_DEL_GESTORE,
+  });
+  const dove = `http://127.0.0.1:${quadro.porta}`;
+  const con =
+    (chiave) =>
+    (via, metodo = "GET", corpo) =>
+      fetch(`${dove}${via}`, {
+        method: metodo,
+        headers: {
+          ...(chiave ? { authorization: `Bearer ${chiave}` } : {}),
+          "content-type": "application/json",
+        },
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      });
+  const gestore = con(CHIAVE_DEL_GESTORE);
+  const nessuno = con(null);
+  try {
+    const uno = await (
+      await gestore("/gestore/installatori", "POST", { nome: "Impianti Rossi", soglia: 0 })
+    ).json();
+    await gestore("/gestore/ricevute/emittente", "PUT", UNA.da);
+    await gestore(`/gestore/installatore/${uno.chi}/intestazione`, "PUT", UNA.a);
+    const emetti = async (del) =>
+      (
+        await (
+          await gestore(`/gestore/installatore/${uno.chi}/ricevute`, "POST", {
+            del,
+            voci: [{ cosa: "utenze", quanti: 20, prezzo: 2000 }],
+          })
+        ).json()
+      ).fatta;
+    const prima = await emetti("2026-10-03");
+    const seconda = await emetti("2026-10-04");
+
+    /* Il permesso lo stacca solo la gestione, e solo per una ricevuta che c'è. */
+    assert.equal((await nessuno(`/gestore/ricevuta/${prima.id}/permesso`, "POST")).status, 401);
+    assert.equal(
+      (await con(uno.chiave)(`/gestore/ricevuta/${prima.id}/permesso`, "POST")).status,
+      401,
+    );
+    assert.equal(
+      (await gestore("/gestore/ricevuta/ric_ffffffffffffffff/permesso", "POST")).status,
+      404,
+    );
+    const staccato = await gestore(`/gestore/ricevuta/${prima.id}/permesso`, "POST");
+    assert.equal(staccato.status, 200);
+    const { biglietto, scade } = await staccato.json();
+    assert.match(biglietto, /^[0-9a-f]{32}$/);
+    assert.ok(scade > Date.now() && scade <= Date.now() + PERMESSO_DURA);
+
+    /* Il browser del telefono, che la chiave non ce l'ha — e che il PDF lo
+     * chiede anche due volte. Glielo si mostra: lo salva e lo stampa lui. */
+    for (const _volta of [1, 2]) {
+      const risposta = await nessuno(`/gestore/ricevuta/${prima.id}.pdf?biglietto=${biglietto}`);
+      assert.equal(risposta.status, 200);
+      assert.equal(risposta.headers.get("content-type"), "application/pdf");
+      assert.equal(risposta.headers.get("cache-control"), "no-store");
+      assert.equal(risposta.headers.get("referrer-policy"), "no-referrer");
+      assert.equal(
+        risposta.headers.get("content-disposition"),
+        'inline; filename="Ricevuta n. 1 del 03-10-2026.pdf"',
+      );
+      const pdf = Buffer.from(await risposta.arrayBuffer());
+      assert.ok(pdf.toString("latin1").startsWith("%PDF-1.4\n"));
+      assert.ok(leScritte(pdf).includes("(Ragione Sociale: Impianti Rossi S.r.l.)"));
+    }
+    /* Il browser, aperto dall'app, porta con sé un nome senza parola
+     * d'ordine: non è una chiave, e non cambia niente. */
+    const colNome = await fetch(`${dove}/gestore/ricevuta/${prima.id}.pdf?biglietto=${biglietto}`, {
+      headers: { authorization: `Basic ${Buffer.from("ricevuta:").toString("base64")}` },
+    });
+    assert.equal(colNome.status, 200);
+
+    /* Un'altra ricevuta con quel permesso no; né un permesso inventato, né
+     * uno vuoto. E lo dice a parole: lo legge una persona, in una scheda. */
+    for (const via of [
+      `/gestore/ricevuta/${seconda.id}.pdf?biglietto=${biglietto}`,
+      `/gestore/ricevuta/${prima.id}.pdf?biglietto=${"0".repeat(32)}`,
+      `/gestore/ricevuta/${prima.id}.pdf?biglietto=`,
+    ]) {
+      const no = await nessuno(via);
+      assert.equal(no.status, 410, via);
+      assert.match(no.headers.get("content-type"), /^text\/plain/);
+      assert.match(await no.text(), /scaduto/);
+    }
+    /* Il permesso apre il PDF e nient'altro: il resto vuole la chiave. */
+    assert.equal((await nessuno(`/gestore/ricevute?biglietto=${biglietto}`)).status, 401);
+    assert.equal(
+      (await nessuno(`/gestore/ricevuta/${prima.id}?biglietto=${biglietto}`)).status,
+      401,
+    );
+    assert.equal(
+      (await nessuno(`/gestore/ricevuta/${prima.id}.pdf?biglietto=${biglietto}`, "DELETE")).status,
+      401,
+    );
+    /* Senza permesso nell'indirizzo, la soglia è quella di sempre. */
+    assert.equal((await nessuno(`/gestore/ricevuta/${prima.id}.pdf`)).status, 401);
+    assert.equal((await gestore(`/gestore/ricevuta/${prima.id}.pdf`)).status, 200);
+  } finally {
+    await quadro.spegni();
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+test("dentro l'app i tasti passano la ricevuta al browser del telefono", () => {
+  /* L'app si riconosce da come consegna la chiave — la scrive dentro la
+   * pagina — e, su Android, da come il riquadro si presenta. */
+  assert.match(GESTIONE, /let DENTRO_LA_APP = \/; wv\\\)\/\.test\(navigator\.userAgent \|\| ""\);/);
+  assert.match(GESTIONE, /if \(daChi === window\) DENTRO_LA_APP = true;/);
+  /* Il permesso si chiede con la chiave; nell'indirizzo va lui, non la chiave. */
+  const fuori = /async function apriLaCartaNelBrowser\(una\) \{([\s\S]*?)\n {6}\}/.exec(
+    GESTIONE,
+  )[1];
+  assert.match(fuori, /chiediPerLeRicevute\(dove \+ "\/permesso", \{ method: "POST" \}\)/);
+  assert.match(fuori, /fuori\.searchParams\.set\("biglietto", detto\.biglietto\);/);
+  assert.doesNotMatch(fuori, /chiave/);
+  /* Il nome davanti alla casa è quello che fa uscire l'indirizzo dal
+   * riquadro dell'app (`app/lib/casa/fuori.dart`, `lOrigineDi`). */
+  assert.match(fuori, /fuori\.username = "ricevuta";\s*location\.assign\(fuori\.href\);/);
+  /* I tre tasti: «Scarica il PDF» e «Stampa» nella carta, «PDF» nell'elenco. */
+  assert.match(
+    GESTIONE,
+    /if \(DENTRO_LA_APP\) await apriLaCartaNelBrowser\(una\);\s*else scaricaIlFile\(await \(ilFile \|\| ilPdfDellaRicevuta\(una\)\)\);/,
+  );
+  assert.match(GESTIONE, /await dammiIlPdf\(una, ilFile\);/);
+  assert.match(GESTIONE, /await dammiIlPdf\(una\);/);
+  assert.match(
+    GESTIONE,
+    /\[data-carta-stampa\]"\)\.onclick = \(evento\) => \{[\s\S]{0,200}?if \(DENTRO_LA_APP\) \{[\s\S]{0,160}?apriLaCartaNelBrowser\(una\)/,
+  );
 });
 
 test("nel menu c'è «Ricevute», con tutte quelle emesse", () => {

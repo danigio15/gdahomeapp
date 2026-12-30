@@ -174,9 +174,11 @@ class _StatoDelCruscotto extends State<SchermataDelCruscotto> {
     /* L'origine intera — schema, casa **e porta** — e niente credenziali
      * nell'indirizzo: la stessa casa su un'altra porta e' un altro sito, e
      * qui dentro riceverebbe la chiave (vedi [eLaStessaOrigine]). */
-    if (eLaStessaOrigine(quale, dove)) return true;
-    unawaited(_fuori(quale));
-    return false;
+    /* E qui si dice solo di no: fuori lo porta il riquadro, che a un no
+     * apre il browser del telefono (`laStradaDelRiquadro`). Aprirlo anche
+     * da qui voleva dire aprirlo due volte — due schede, e una ricevuta
+     * scaricata due volte. */
+    return eLaStessaOrigine(quale, dove);
   }
 
   /// Fuori: un collegamento che non e' del quadro va nel browser com'e';
