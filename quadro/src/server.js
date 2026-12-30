@@ -15,6 +15,7 @@
  *   GET    /attesa                       la casa resta in linea, e sente subito
  *   GET    /segno/<inst_…>/<segno>       l'icona di un aggiornamento, senza chiave
  *   GET    /marchio/<chi>                il logo di un installatore, senza chiave
+ *   GET    /marchio/gdahome.png          il logo di GdAHome, per le ricevute, senza chiave
  *   GET    /carattere/<nome>.woff2       il carattere delle pagine, senza chiave
  *
  *   GET    /console/                     la pagina dell'installatore
@@ -75,6 +76,12 @@
  *   DELETE /gestore/licenze/<lic_…>      toglila
  *   POST   /gestore/codici               codici regalo, quanti se ne vuole
  *   DELETE /gestore/codici/<GDA-…>       annulla uno non ancora usato
+ *   GET    /gestore/ricevute             le ricevute fatte agli installatori, e chi le emette
+ *   PUT    /gestore/ricevute/emittente   i dati di chi le emette, e le scritte della carta
+ *   PUT    /gestore/installatore/<id>/intestazione   a chi vanno intestate le sue
+ *   POST   /gestore/installatore/<id>/ricevute   una ricevuta nuova
+ *   PUT    /gestore/ricevuta/<ric_…>     correggila, o segnala pagata
+ *   DELETE /gestore/ricevuta/<ric_…>     toglila
  *
  * ─── Tre chiavi, e ognuna apre una porta sola ────────────────────────────
  *
@@ -137,6 +144,7 @@ import { Freno } from "./freno.js";
 import { leVersioniDelleApp } from "./versioni-delle-app.js";
 import { iTelefoniPerCasa } from "./telefoni-per-casa.js";
 import { UltimeDellApp } from "./ultime-dell-app.js";
+import { NoRicevuta, RICEVUTA_VALIDA, Ricevute } from "./ricevute.js";
 import { daChiSiConta, eDaQui } from "./indirizzo.js";
 import {
   ATTESA_DEL_NEGOZIO,
@@ -357,6 +365,9 @@ export function costruisciIlServer({
   /* L'ultima versione dell'app nei negozi, scritta dalla gestione
    * (`ultime-dell-app.js`): da li' le case sanno chi avvisare. */
   ultime = new UltimeDellApp({ cartella }),
+  /* Le ricevute fatte agli installatori (`ricevute.js`): le vede solo la
+   * gestione. */
+  ricevute = new Ricevute({ cartella }),
   negozi = new Negozi({ ambiente: {} }),
   /* Quanto si aspetta il negozio, per i rinnovi, mentre una casa aspetta i
    * suoi gettoni. */
@@ -893,6 +904,30 @@ export function costruisciIlServer({
         "content-type": "font/woff2",
         "content-length": byte.length,
         "cache-control": "public, max-age=31536000, immutable",
+        "x-content-type-options": "nosniff",
+      });
+      risposta.end(byte);
+      return;
+    }
+
+    /* Il logo di GdAHome, **senza chiave**: sta in cima alle ricevute che la
+     * gestione genera. E' lo stesso disegno che c'e' sull'icona dell'app nei
+     * negozi: non c'e' niente da nascondere, e un giorno di cache gli basta. */
+    if (via === "/marchio/gdahome.png" && metodo === "GET") {
+      let byte = null;
+      try {
+        byte = readFileSync(new URL("../marchio/gdahome.png", import.meta.url));
+      } catch (_nonCE) {
+        byte = null;
+      }
+      if (!byte) {
+        male(risposta, 404, "il logo non c'e'");
+        return;
+      }
+      risposta.writeHead(200, {
+        "content-type": "image/png",
+        "content-length": byte.length,
+        "cache-control": "public, max-age=86400",
         "x-content-type-options": "nosniff",
       });
       risposta.end(byte);
@@ -2187,6 +2222,9 @@ export function costruisciIlServer({
       /* Il suo pacchetto se ne va con lui; le licenze che ha dato restano: le
        * case dei suoi clienti non perdono il Premium perche' lui non c'e' piu'. */
       licenze.dimenticaIlPacchetto(chi);
+      /* I suoi dati per le ricevute se ne vanno; le ricevute restano: sono i
+       * conti di chi tiene il quadro, e portano gia' scritto a chi erano. */
+      ricevute.dimentica(chi);
       marchi.togli(chi, installatori.quello(chi)?.marchio || "");
       const chiuso = installatori.togli(chi);
       registro.info(
@@ -2224,6 +2262,104 @@ export function costruisciIlServer({
         );
       }
       json(risposta, { congelato: congela, ...ilQuadro() });
+      return;
+    }
+
+    /* ─── Le ricevute agli installatori ─────────────────────────────────
+     *
+     * Quello che chi tiene il quadro fa pagare a un installatore: utenze
+     * agganciate, licenze Premium assegnate, ore di sviluppo (`ricevute.js`).
+     * Stanno **solo qui**, dietro la chiave della gestione: nel cruscotto
+     * dell'installatore non c'e' una via che le legga. */
+
+    /* Un no delle ricevute detto con il suo stato; il resto e' un guasto. */
+    const conLeRicevute = async (cosa) => {
+      try {
+        await cosa();
+      } catch (errore) {
+        if (!(errore instanceof NoRicevuta)) throw errore;
+        male(risposta, errore.stato, errore.errore);
+      }
+    };
+    /* Una ricevuta ha righe e testi: quattro kilobyte non le bastano sempre. */
+    const laRicevutaDetta = async () => {
+      try {
+        return await ilCorpo(richiesta, 32 * 1024);
+      } catch (_errore) {
+        return {};
+      }
+    };
+
+    if (via === "/ricevute" && metodo === "GET") {
+      json(risposta, ricevute.quadro());
+      return;
+    }
+
+    /* I dati di chi emette: nome, residenza, codice fiscale, come si paga, e
+     * le scritte della carta. Li scrive lui, e non escono da qui. */
+    if (via === "/ricevute/emittente" && metodo === "PUT") {
+      const detto = await laRicevutaDetta();
+      await conLeRicevute(() => {
+        ricevute.mettiLEmittente(detto);
+        json(risposta, ricevute.quadro());
+      });
+      return;
+    }
+
+    /* I dati di un installatore per le sue ricevute: ragione sociale,
+     * indirizzo, codice fiscale e partita IVA. */
+    const iSuoiDati = new RegExp(
+      `^/installatore/(${CHI_VALIDO.source.slice(1, -1)})/intestazione$`,
+    ).exec(via);
+    if (iSuoiDati && metodo === "PUT") {
+      if (!installatori.quello(iSuoiDati[1])) {
+        male(risposta, 404, "questo installatore non c'e'");
+        return;
+      }
+      ricevute.mettiIlCliente(iSuoiDati[1], await ilDetto(richiesta));
+      json(risposta, ricevute.quadro());
+      return;
+    }
+
+    const leSueRicevute = new RegExp(
+      `^/installatore/(${CHI_VALIDO.source.slice(1, -1)})/ricevute$`,
+    ).exec(via);
+    if (leSueRicevute && metodo === "POST") {
+      const suo = installatori.quello(leSueRicevute[1]);
+      if (!suo) {
+        male(risposta, 404, "questo installatore non c'e'");
+        return;
+      }
+      const detto = await laRicevutaDetta();
+      await conLeRicevute(() => {
+        const fatta = ricevute.fai(suo.chi, detto, { nome: suo.nome });
+        registro.info(`una ricevuta nuova: ${fatta.id} per ${suo.chi}`);
+        json(risposta, { fatta, ...ricevute.quadro() });
+      });
+      return;
+    }
+
+    const unaRicevuta = new RegExp(`^/ricevuta/(${RICEVUTA_VALIDA.source.slice(1, -1)})$`).exec(
+      via,
+    );
+    if (unaRicevuta && (metodo === "PUT" || metodo === "PATCH")) {
+      const detto = await laRicevutaDetta();
+      await conLeRicevute(() => {
+        /* Se l'installatore c'e' ancora, la carta rifatta prende i suoi dati
+         * di oggi; se no resta intestata com'era. */
+        const suo = installatori.quello(ricevute.quella(unaRicevuta[1])?.di);
+        const cambiata = ricevute.cambia(unaRicevuta[1], detto, { nome: suo ? suo.nome : null });
+        json(risposta, { cambiata, ...ricevute.quadro() });
+      });
+      return;
+    }
+    if (unaRicevuta && metodo === "DELETE") {
+      if (!ricevute.togli(unaRicevuta[1])) {
+        male(risposta, 404, "questa ricevuta non c'e'");
+        return;
+      }
+      registro.info(`una ricevuta tolta: ${unaRicevuta[1]}`);
+      json(risposta, ricevute.quadro());
       return;
     }
 

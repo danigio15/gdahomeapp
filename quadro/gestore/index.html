@@ -6199,6 +6199,369 @@
           font-size: 0.72rem;
         }
       }
+
+      /* ── Le ricevute ────────────────────────────────────────────────────
+         Nella scheda di un installatore: l'elenco di quelle fatte, il modulo
+         per farne una, e i dati che vanno sulla carta. La scheda e' stretta
+         anche su uno schermo largo: tutto sta in colonna. */
+      .le-ricevute > li {
+        flex-wrap: wrap;
+      }
+
+      .le-ricevute .soldi {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .le-ricevute .soldi b {
+        font-size: 0.98rem;
+        font-weight: 800;
+      }
+
+      .le-ricevute .soldi small {
+        color: var(--ink-3);
+        font-size: 0.74rem;
+        font-weight: 600;
+      }
+
+      .le-ricevute .tasti {
+        flex-basis: 100%;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .le-ricevute .tasti .pastiglia {
+        margin-right: auto;
+      }
+
+      .modulo {
+        display: grid;
+        gap: 10px;
+        margin-top: 12px;
+        padding-top: 14px;
+        border-top: 1px solid var(--linea);
+        min-width: 0;
+      }
+
+      .modulo h4 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+      }
+
+      .modulo .due {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .modulo label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--ink-2);
+      }
+
+      .modulo input,
+      .modulo textarea {
+        font: inherit;
+        font-weight: 600;
+        color: var(--ink);
+        background: var(--vetro-pieno);
+        border: 1px solid var(--linea-forte);
+        border-radius: 12px;
+        padding: 9px 12px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        /* Dentro una colonna il `flex-basis` delle caselle della pagina
+           diventerebbe un'altezza: qui una casella e' alta una riga. */
+        flex: none;
+      }
+
+      .modulo textarea {
+        min-height: 5.4rem;
+        resize: vertical;
+        font-weight: 500;
+        line-height: 1.4;
+      }
+
+      .modulo input:focus,
+      .modulo textarea:focus {
+        outline: none;
+        border-color: var(--accento);
+        box-shadow: 0 0 0 3px var(--accento-soft);
+      }
+
+      .modulo label.spunta {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.88rem;
+      }
+
+      .modulo label.spunta input {
+        width: auto;
+      }
+
+      /* Una riga di quello che si fa pagare: cosa, quante, a quanto. */
+      .ricevuta-voce {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 4.8rem 6.4rem;
+        gap: 8px;
+        align-items: end;
+      }
+
+      .ricevuta-voce > b {
+        align-self: center;
+        font-size: 0.88rem;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+      }
+
+      .ricevuta-voce > b small {
+        display: block;
+        color: var(--ink-3);
+        font-size: 0.74rem;
+        font-weight: 600;
+      }
+
+      .conti {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--accento-soft);
+        font-size: 0.88rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .conti > :nth-child(even) {
+        text-align: right;
+        font-weight: 700;
+      }
+
+      .conti .netto {
+        font-weight: 800;
+      }
+
+      /* ── La carta ───────────────────────────────────────────────────────
+         La ricevuta come esce dalla stampante. Sta sopra a tutto, su un
+         foglio bianco che ha le proporzioni di un A4 e le misure in `em`:
+         sul telefono si stringe intera, e in stampa prende i punti veri. */
+      .ricevuta-sfondo {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 14px;
+        overflow: auto;
+        background: rgba(16, 24, 40, 0.6);
+      }
+
+      .ricevuta-sfondo[hidden] {
+        display: none;
+      }
+
+      .ricevuta-barra {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .ricevuta-carta {
+        flex: none;
+        width: min(100%, 794px);
+        box-sizing: border-box;
+        padding: 4.4em 5.4em;
+        background: #fff;
+        color: #1b1b1b;
+        font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
+        font-size: clamp(7.4px, calc((100vw - 28px) / 56), 14px);
+        line-height: 1.45;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      }
+
+      .ricevuta-testa {
+        display: flex;
+        align-items: center;
+        gap: 1.4em;
+        padding-bottom: 1.6em;
+        border-bottom: 0.18em solid #1f3864;
+      }
+
+      .ricevuta-testa img {
+        width: 6.2em;
+        height: 6.2em;
+        border-radius: 0.9em;
+      }
+
+      .ricevuta-testa b {
+        color: #1f3864;
+        font-size: 1.85em;
+        font-weight: 700;
+      }
+
+      .ricevuta-carta h1 {
+        margin: 1.5em 0 0;
+        color: #1f3864;
+        font-size: 1.32em;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .ricevuta-carta .ricevuta-numero {
+        margin: 0.35em 0 0;
+        text-align: center;
+      }
+
+      .ricevuta-carta h2 {
+        margin: 1.5em 0 0.55em;
+        padding-bottom: 0.25em;
+        border-bottom: 0.1em solid #1f3864;
+        color: #1f3864;
+        font-size: 1em;
+        font-weight: 700;
+      }
+
+      .ricevuta-carta p {
+        margin: 0.42em 0;
+      }
+
+      .ricevuta-carta table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .ricevuta-carta td {
+        padding: 0.5em 0.85em;
+        border: 0.07em solid #1b1b1b;
+      }
+
+      .ricevuta-carta td + td {
+        width: 31%;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ricevuta-carta tr.netto td {
+        background: #e8eef7;
+        font-weight: 700;
+      }
+
+      .ricevuta-carta ul {
+        margin: 0.3em 0;
+        padding: 0 0 0 1.6em;
+        list-style: none;
+      }
+
+      .ricevuta-carta li {
+        margin: 0.42em 0;
+      }
+
+      .ricevuta-carta li::before {
+        content: "• ";
+      }
+
+      .ricevuta-carta .ricevuta-bollo {
+        color: #6b6b6b;
+        font-size: 0.86em;
+        font-style: italic;
+      }
+
+      .ricevuta-carta .ricevuta-firma {
+        margin-top: 3em;
+      }
+
+      .ricevuta-carta .manca {
+        color: #b42318;
+        font-style: italic;
+      }
+
+      @page {
+        size: A4;
+        margin: 14mm 18mm;
+      }
+
+      @media print {
+        body.con-la-ricevuta {
+          background: #fff;
+        }
+
+        body.con-la-ricevuta > :not(.ricevuta-sfondo) {
+          display: none !important;
+        }
+
+        body.con-la-ricevuta .ricevuta-sfondo {
+          position: static;
+          display: block;
+          padding: 0;
+          overflow: visible;
+          background: none;
+        }
+
+        body.con-la-ricevuta .ricevuta-barra {
+          display: none;
+        }
+
+        /* Una ricevuta sta in **una pagina**: il corpo un po' piu' piccolo
+           che a schermo, e i titoli piu' vicini a quello che c'e' sopra. */
+        body.con-la-ricevuta .ricevuta-carta {
+          width: auto;
+          padding: 0;
+          font-size: 10pt;
+          line-height: 1.4;
+          box-shadow: none;
+        }
+
+        body.con-la-ricevuta .ricevuta-carta h2 {
+          margin-top: 1.15em;
+          break-after: avoid;
+        }
+
+        body.con-la-ricevuta .ricevuta-testa {
+          padding-bottom: 1.1em;
+        }
+
+        body.con-la-ricevuta .ricevuta-testa img {
+          width: 5.4em;
+          height: 5.4em;
+        }
+
+        body.con-la-ricevuta .ricevuta-carta h1 {
+          margin-top: 1.1em;
+        }
+
+        body.con-la-ricevuta .ricevuta-carta .ricevuta-firma {
+          margin-top: 2em;
+        }
+
+        body.con-la-ricevuta .ricevuta-carta table,
+        body.con-la-ricevuta .ricevuta-carta li {
+          break-inside: avoid;
+        }
+
+        .ricevuta-carta .manca {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -7215,6 +7578,12 @@
         } catch (male) {
           if (male instanceof ChiaveNoNo) throw male;
         }
+        /* Le ricevute: lo stesso, si tiene quello che c'era. */
+        try {
+          RICEVUTE = await chiedi("/ricevute");
+        } catch (male) {
+          if (male instanceof ChiaveNoNo) throw male;
+        }
         /* Gli abbonamenti: lo stesso, si tiene quello che c'era. */
         try {
           ABBONAMENTI = await chiedi("/abbonamenti");
@@ -7491,6 +7860,8 @@
         /* «In arrivo»: un calendario. «Come funziona»: un libro aperto. */
         calendario:
           '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4.4" width="14" height="12.6" rx="2.4" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.4h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.2" cy="11.9" r="1" fill="currentColor"/><circle cx="10" cy="11.9" r="1" fill="currentColor"/></svg>',
+        ricevuta:
+          '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 2.8h10v14.4l-2.5-1.6-2.5 1.6-2.5-1.6L5 17.2V2.8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.8 7h4.4M7.8 10.4h4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
         libro:
           '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 5.6C8.4 4.3 6 3.8 3 4v11.2c3-.2 5.4.3 7 1.6 1.6-1.3 4-1.8 7-1.6V4c-3-.2-5.4.3-7 1.6zM10 5.6v11.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
       };
@@ -8291,7 +8662,8 @@
                    </div>
                  </section>`
               : ""
-          }`;
+          }
+          ${/* già HTML */ leRicevuteRimaste()}`;
       }
 
       /* Il tondo di un installatore: il suo marchio se ne ha messo uno, se
@@ -11500,6 +11872,869 @@
           </section>`;
       }
 
+      /* ─── Le ricevute ───────────────────────────────────────────────────
+       *
+       * Quello che fai pagare a un installatore: le utenze agganciate, le
+       * licenze Premium assegnate, le ore di sviluppo. Qui si tengono, si
+       * segnano pagate, e da ognuna si **genera la carta** da stampare o da
+       * salvare in PDF.
+       *
+       * I soldi viaggiano in centesimi interi, e i conti li fa il quadro:
+       * qui si rifanno solo per far vedere il totale mentre si scrive, con
+       * lo stesso arrotondamento. I giorni sono giorni («2026-10-03»), non
+       * istanti: una ricevuta del 3 e' del 3 dovunque la si apra.
+       *
+       * Le bozze stanno fuori dalle caselle, come quelle del pacchetto: il
+       * ridisegno di ogni minuto rifa' le caselle, e una ricevuta scritta a
+       * meta' non deve sparire. */
+      let RICEVUTE = { ricevute: [], emittente: {}, clienti: {}, prossimo: "1" };
+      let RICEVUTA_BOZZA = null;
+      let INTESTAZIONE_BOZZA = null;
+      let EMITTENTE_BOZZA = null;
+
+      /* Le tre cose che si fanno pagare, e come si dicono: nel modulo, e poi
+       * una e tante dentro una frase. */
+      const LE_COSE = [
+        ["utenze", "Utenze agganciate", "utenza", "utenze"],
+        ["licenze", "Licenze Premium assegnate", "licenza Premium", "licenze Premium"],
+        ["ore", "Ore di sviluppo", "ora di sviluppo", "ore di sviluppo"],
+      ];
+
+      /* Come comincia la descrizione della prestazione: il resto lo dicono le
+       * righe. Si riscrive tutta dal modulo, ricevuta per ricevuta. */
+      const LA_PREMESSA =
+        "Sviluppo e fornitura di software per la gestione degli impianti tramite Home Assistant basato sull'applicazione GdAHome";
+
+      /* Sopra questo lordo in un anno, in centesimi, la carta di serie dice
+       * una cosa non vera: «i compensi non superano € 5.000,00». */
+      const IL_TETTO_DELL_ANNO = 500000;
+
+      /* I no del quadro, detti a chi sta scrivendo. */
+      const I_NO_DELLE_RICEVUTE = {
+        "numero-gia-usato": "Quel numero c'è già in quell'anno: cambialo",
+        "righe-mancanti": "Metti almeno una riga con una quantità",
+        "giorno-storto": "La data non va bene",
+        "quantita-storta": "Una quantità non va bene",
+        "prezzo-storto": "Un prezzo non va bene",
+        "ritenuta-storta": "La ritenuta va da 0 a 100",
+        "mancano-i-tuoi-dati": "Prima scrivi i tuoi dati: vanno sulla ricevuta",
+      };
+
+      /* «12,50» o «12.50» o «1.250,00 €» in centesimi; quello che non e' un
+       * numero e' `NaN`, e il quadro lo rifiuta. */
+      function iCentesimi(detto) {
+        let pulito = String(detto ?? "").replace(/[€\s]/g, "");
+        if (!pulito) return 0;
+        if (pulito.includes(",")) pulito = pulito.replace(/\./g, "").replace(",", ".");
+        const numero = Number(pulito);
+        return Number.isFinite(numero) ? Math.round(numero * 100) : Number.NaN;
+      }
+
+      /* Una quantita' scritta a mano: «2,5» e' due ore e mezza. */
+      const leQuante = (detto) => {
+        const numero = Number(
+          String(detto ?? "")
+            .trim()
+            .replace(",", "."),
+        );
+        return Number.isFinite(numero) ? Math.round(numero * 100) / 100 : Number.NaN;
+      };
+
+      /* I centesimi come stanno in una casella: «12,50». */
+      const inCasella = (centesimi) => (Number(centesimi) / 100).toFixed(2).replace(".", ",");
+
+      const DUE_CIFRE = new Intl.NumberFormat("it-IT", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: "always",
+      });
+
+      /* I soldi sulla pagina («400,00 €») e sulla carta («€ 400,00»). */
+      const gliEuro = (centesimi) => `${DUE_CIFRE.format((Number(centesimi) || 0) / 100)} €`;
+      const gliEuroDellaCarta = (centesimi) =>
+        `€ ${DUE_CIFRE.format((Number(centesimi) || 0) / 100)}`;
+
+      /* Una quantita' in una frase: «20», «2,5». */
+      const quanteDette = (quanti) =>
+        new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 }).format(Number(quanti) || 0);
+
+      /* Un giorno come sta sulla carta: «23/09/2026». */
+      function ilGiornoBreve(giorno) {
+        const pezzi = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(giorno ?? ""));
+        return pezzi ? `${pezzi[3]}/${pezzi[2]}/${pezzi[1]}` : "";
+      }
+
+      /* Oggi, come giorno, dove sta chi scrive. */
+      function oggiComeGiorno() {
+        const ora = new Date();
+        const due = (n) => String(n).padStart(2, "0");
+        return `${ora.getFullYear()}-${due(ora.getMonth() + 1)}-${due(ora.getDate())}`;
+      }
+
+      /* Una percentuale senza zeri in coda: «20», «22,5». */
+      const laPercentuale = (quanto) => quanteDette(quanto);
+
+      /* Le righe di una ricevuta in una riga sola: «20 utenze × 20,00 € · 4
+       * ore di sviluppo × 40,00 €». */
+      function leVociDette(ricevuta) {
+        return (ricevuta.voci || [])
+          .map((voce) => {
+            const nota = LE_COSE.find(([cosa]) => cosa === voce.cosa);
+            const cosa = nota
+              ? Number(voce.quanti) === 1
+                ? nota[2]
+                : nota[3]
+              : voce.descrizione || "altro";
+            return `${quanteDette(voce.quanti)} ${cosa} × ${gliEuro(voce.prezzo)}`;
+          })
+          .join(" · ");
+      }
+
+      /* La descrizione della prestazione, proposta dalle righe: «…, comprensivo
+       * di associazione e gestione di 20 utenze, 5 licenze Premium e 4 ore di
+       * sviluppo». Chi scrive la puo' rifare da capo. */
+      function laDescrizioneProposta(voci) {
+        const pezzi = [];
+        for (const voce of voci) {
+          const quanti = Number(voce.quanti) || 0;
+          if (voce.cosa === "altro") {
+            if (voce.descrizione) pezzi.push(voce.descrizione);
+            continue;
+          }
+          if (!quanti) continue;
+          const nota = LE_COSE.find(([cosa]) => cosa === voce.cosa);
+          if (!nota) continue;
+          const detta = `${quanteDette(quanti)} ${quanti === 1 ? nota[2] : nota[3]}`;
+          pezzi.push(voce.cosa === "utenze" ? `associazione e gestione di ${detta}` : detta);
+        }
+        if (!pezzi.length) return LA_PREMESSA;
+        const elenco =
+          pezzi.length === 1
+            ? pezzi[0]
+            : `${pezzi.slice(0, -1).join(", ")} e ${pezzi[pezzi.length - 1]}`;
+        return `${LA_PREMESSA}, comprensivo di ${elenco}`;
+      }
+
+      const leRicevuteDi = (chi) => RICEVUTE.ricevute.filter((una) => una.di === chi);
+
+      /* Quante licenze ha gia' dato dal suo pacchetto, di tutte e due le app. */
+      const leLicenzeDateDa = (uno) =>
+        LE_APP.reduce(
+          (somma, app) =>
+            somma +
+            (Array.isArray(uno?.pacchetto?.[app]) ? uno.pacchetto[app] : []).reduce(
+              (dentro, mucchio) => dentro + (Number(mucchio.usate) || 0),
+              0,
+            ),
+          0,
+        );
+
+      /* L'ultimo prezzo messo per una cosa, da qualunque ricevuta: quello che
+       * hai chiesto l'ultima volta e' quasi sempre quello che chiedi adesso. */
+      function lUltimoPrezzo(cosa) {
+        for (const una of RICEVUTE.ricevute) {
+          const voce = (una.voci || []).find((altra) => altra.cosa === cosa);
+          if (voce) return voce.prezzo;
+        }
+        return 0;
+      }
+
+      /* Una ricevuta nuova per lui, gia' scritta per meta': il numero che viene
+       * dopo, oggi, quante utenze e quante licenze ha in questo momento. */
+      function laBozzaNuova(uno) {
+        const voci = {
+          utenze: {
+            quanti: String(Number(uno.case) || 0),
+            prezzo: inCasella(lUltimoPrezzo("utenze")),
+          },
+          licenze: {
+            quanti: String(leLicenzeDateDa(uno)),
+            prezzo: inCasella(lUltimoPrezzo("licenze")),
+          },
+          ore: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("ore")) },
+          altro: { descrizione: "", quanti: "1", prezzo: inCasella(0) },
+        };
+        const bozza = {
+          di: uno.chi,
+          id: null,
+          numero: String(RICEVUTE.prossimo || "1"),
+          del: oggiComeGiorno(),
+          voci,
+          ritenuta: laPercentuale(RICEVUTE.emittente?.ritenuta ?? 20),
+          descrizione: "",
+          descrizioneSua: false,
+          nota: "",
+          pagata: false,
+        };
+        bozza.descrizione = laDescrizioneProposta(leVociDellaBozza(bozza));
+        return bozza;
+      }
+
+      /* E una gia' fatta, riaperta per correggerla. */
+      function laBozzaDa(ricevuta) {
+        const voci = {
+          utenze: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("utenze")) },
+          licenze: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("licenze")) },
+          ore: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("ore")) },
+          altro: { descrizione: "", quanti: "1", prezzo: inCasella(0) },
+        };
+        for (const voce of ricevuta.voci || []) {
+          if (!voci[voce.cosa]) continue;
+          voci[voce.cosa] = {
+            ...(voce.cosa === "altro" ? { descrizione: voce.descrizione || "" } : {}),
+            quanti: quanteDette(voce.quanti).replace(/\./g, ""),
+            prezzo: inCasella(voce.prezzo),
+          };
+        }
+        return {
+          di: ricevuta.di,
+          id: ricevuta.id,
+          numero: ricevuta.numero,
+          del: ricevuta.del,
+          voci,
+          ritenuta: laPercentuale(ricevuta.ritenuta),
+          descrizione: ricevuta.descrizione || "",
+          descrizioneSua: true,
+          nota: ricevuta.nota || "",
+          pagata: Boolean(ricevuta.pagataIl),
+          pagataIl: ricevuta.pagataIl || null,
+        };
+      }
+
+      /* Le righe della bozza come le vuole il quadro: solo quelle che dicono
+       * qualcosa. La riga libera conta se ha una descrizione **e** un prezzo. */
+      function leVociDellaBozza(bozza) {
+        const fuori = [];
+        for (const [cosa] of LE_COSE) {
+          const riga = bozza.voci[cosa];
+          const quanti = leQuante(riga.quanti);
+          if (!quanti) continue;
+          fuori.push({ cosa, descrizione: "", quanti, prezzo: iCentesimi(riga.prezzo) });
+        }
+        const altro = bozza.voci.altro;
+        const descrizione = String(altro.descrizione || "").trim();
+        if (descrizione && iCentesimi(altro.prezzo))
+          fuori.push({
+            cosa: "altro",
+            descrizione,
+            quanti: leQuante(altro.quanti) || 1,
+            prezzo: iCentesimi(altro.prezzo),
+          });
+        return fuori;
+      }
+
+      /* I conti di una bozza, come li fara' il quadro. */
+      function iContiDellaBozza(bozza) {
+        const lordo = leVociDellaBozza(bozza).reduce(
+          (somma, voce) => somma + (Math.round(voce.quanti * voce.prezzo) || 0),
+          0,
+        );
+        const ritenuta = leQuante(bozza.ritenuta) || 0;
+        const trattenuta = Math.round((lordo * ritenuta) / 100);
+        return { lordo, ritenuta, trattenuta, netto: lordo - trattenuta };
+      }
+
+      function iContiScritti(conti) {
+        return `
+          <span>Compenso lordo</span><span>${testo(gliEuro(conti.lordo))}</span>
+          ${
+            conti.ritenuta
+              ? `<span>Ritenuta d'acconto ${testo(laPercentuale(conti.ritenuta))}%</span><span>− ${testo(gliEuro(conti.trattenuta))}</span>`
+              : ""
+          }
+          <span class="netto">Netto a pagare</span><span class="netto">${testo(gliEuro(conti.netto))}</span>`;
+      }
+
+      /* Quanto hai fatturato quest'anno, a tutti: la carta di serie dichiara
+       * di stare sotto un tetto, e conviene saperlo prima di firmarla. */
+      function ilContoDellAnno(anno = oggiComeGiorno().slice(0, 4)) {
+        const sue = RICEVUTE.ricevute.filter((una) => String(una.del).startsWith(anno));
+        return {
+          anno,
+          quante: sue.length,
+          lordo: sue.reduce((somma, una) => somma + (Number(una.lordo) || 0), 0),
+        };
+      }
+
+      /* ── Il modulo di una ricevuta ── */
+      function ilModuloDellaRicevuta(bozza, uno) {
+        const laVoce = ([cosa, nome]) => `
+          <div class="ricevuta-voce">
+            <b>${testo(nome)}${
+              cosa === "utenze"
+                ? `<small>adesso ne ha ${Number(uno?.case) || 0}</small>`
+                : cosa === "licenze"
+                  ? `<small>adesso ne ha date ${Number(leLicenzeDateDa(uno))}</small>`
+                  : ""
+            }</b>
+            <label>Quante
+              <input type="text" inputmode="decimal" data-rb="voci.${testo(cosa)}.quanti" value="${testo(bozza.voci[cosa].quanti)}" autocomplete="off" />
+            </label>
+            <label>Prezzo l'una, €
+              <input type="text" inputmode="decimal" data-rb="voci.${testo(cosa)}.prezzo" value="${testo(bozza.voci[cosa].prezzo)}" autocomplete="off" />
+            </label>
+          </div>`;
+        return `
+          <div class="modulo" data-ricevuta-modulo>
+            <h4>${bozza.id ? `Correggi la ricevuta n. ${testo(bozza.numero)}` : "Nuova ricevuta"}</h4>
+            <div class="due">
+              <label>Numero
+                <input type="text" data-rb="numero" value="${testo(bozza.numero)}" maxlength="24" autocomplete="off" />
+              </label>
+              <label>Data
+                <input type="date" data-rb="del" value="${testo(bozza.del)}" />
+              </label>
+            </div>
+            ${LE_COSE.map(laVoce).join("")}
+            <div class="ricevuta-voce">
+              <label>Altro, a parole
+                <input type="text" data-rb="voci.altro.descrizione" value="${testo(bozza.voci.altro.descrizione)}" maxlength="160" placeholder="per esempio: sopralluogo" autocomplete="off" />
+              </label>
+              <label>Quante
+                <input type="text" inputmode="decimal" data-rb="voci.altro.quanti" value="${testo(bozza.voci.altro.quanti)}" autocomplete="off" />
+              </label>
+              <label>Prezzo, €
+                <input type="text" inputmode="decimal" data-rb="voci.altro.prezzo" value="${testo(bozza.voci.altro.prezzo)}" autocomplete="off" />
+              </label>
+            </div>
+            <label>Descrizione della prestazione, come va sulla carta
+              <textarea data-rb="descrizione" maxlength="800">${testo(bozza.descrizione)}</textarea>
+            </label>
+            <div class="due">
+              <label>Ritenuta d'acconto, %
+                <input type="text" inputmode="decimal" data-rb="ritenuta" value="${testo(bozza.ritenuta)}" autocomplete="off" />
+              </label>
+              <label>Nota per te
+                <input type="text" data-rb="nota" value="${testo(bozza.nota)}" maxlength="200" autocomplete="off" />
+              </label>
+            </div>
+            <div class="conti" data-conti>${/* già HTML */ iContiScritti(iContiDellaBozza(bozza))}</div>
+            <label class="spunta">
+              <input type="checkbox" data-rb="pagata"${bozza.pagata ? " checked" : ""} />
+              L'ha già pagata
+            </label>
+            <div class="azioni">
+              <button type="button" class="tasto forte" data-ricevuta-salva>${bozza.id ? "Salva e rifai la carta" : "Salva la ricevuta"}</button>
+              <button type="button" class="tasto" data-ricevuta-annulla>Annulla</button>
+            </div>
+            <span class="nota">Metti zero dove non c'è niente da far pagare. La descrizione si scrive da sola dalle righe finché non la tocchi. La nota resta a te: sulla carta non va.</span>
+          </div>`;
+      }
+
+      /* Una ricevuta nell'elenco. `sua` e' falso per quelle di un installatore
+       * che non c'e' piu': si aprono e si tolgono, non si correggono. */
+      function unaRicevutaInElenco(una, sua = true) {
+        return `
+          <li data-spiega>
+            <span class="tondino ${una.pagataIl ? "verde" : "ambra"}">${LE_ICONE["ricevuta"]}</span>
+            <span class="riga-testo">
+              <b>N. ${testo(una.numero)} del ${testo(ilGiornoBreve(una.del))}${sua ? "" : ` · ${testo(una.a?.nome || "senza nome")}`}</b>
+              <span>${testo(leVociDette(una))}${una.nota ? ` — ${testo(una.nota)}` : ""}</span>
+            </span>
+            <span class="soldi">
+              <b>${testo(gliEuro(una.netto))}</b>
+              ${una.trattenuta ? `<small>lordo ${testo(gliEuro(una.lordo))}</small>` : ""}
+            </span>
+            <span class="tasti">
+              <span class="pastiglia ${una.pagataIl ? "bene" : "attenta"}">${
+                una.pagataIl ? `pagata il ${testo(ilGiornoBreve(una.pagataIl))}` : "da incassare"
+              }</span>
+              <button type="button" class="tasto piccolo forte" data-ricevuta-apri="${testo(una.id)}">Apri e stampa</button>
+              ${
+                una.pagataIl
+                  ? `<button type="button" class="tasto piccolo" data-ricevuta-non-pagata="${testo(una.id)}">Non pagata</button>`
+                  : `<button type="button" class="tasto piccolo" data-ricevuta-pagata="${testo(una.id)}">Segna pagata</button>`
+              }
+              ${sua ? `<button type="button" class="tasto piccolo" data-ricevuta-modifica="${testo(una.id)}">Modifica</button>` : ""}
+              <button type="button" class="tasto piccolo male" data-ricevuta-elimina="${testo(una.id)}">Elimina</button>
+            </span>
+            <p class="spiega" hidden></p>
+          </li>`;
+      }
+
+      /* I dati di un committente, in una riga. */
+      function lIntestazioneDetta(dati, senza) {
+        const pezzi = [
+          dati?.nome,
+          dati?.partitaIva ? `P. IVA ${dati.partitaIva}` : "",
+          !dati?.partitaIva && dati?.codiceFiscale ? `C.F. ${dati.codiceFiscale}` : "",
+          dati?.indirizzo,
+        ].filter(Boolean);
+        return pezzi.length ? pezzi.join(" · ") : senza;
+      }
+
+      /* ── Le ricevute nella scheda di un installatore ── */
+      function leRicevuteDellInstallatore(uno) {
+        const sue = leRicevuteDi(uno.chi);
+        const daIncassare = sue
+          .filter((una) => !una.pagataIl)
+          .reduce((somma, una) => somma + una.netto, 0);
+        const anno = ilContoDellAnno();
+        const mio = RICEVUTE.emittente || {};
+        const suo = RICEVUTE.clienti?.[uno.chi] || {};
+        const bozza = RICEVUTA_BOZZA?.di === uno.chi ? RICEVUTA_BOZZA : null;
+        const intestazione = INTESTAZIONE_BOZZA?.di === uno.chi ? INTESTAZIONE_BOZZA : null;
+        const senzaIntestazione = (uno.nome || "senza nome") + " · mancano indirizzo e partita IVA";
+        const iMieiDetti = [
+          mio.nome,
+          mio.codiceFiscale ? "C.F. " + mio.codiceFiscale : "",
+          mio.residenza,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        const campo = (dove, chiave, nome, valore, altro = "") =>
+          `<label>${testo(nome)}<input type="text" data-${testo(dove)}="${testo(chiave)}" value="${testo(valore ?? "")}" autocomplete="off" ${/* già HTML */ altro}/></label>`;
+        return `
+          <div class="capitolo">
+            <h2>Ricevute</h2>
+            <span>${
+              sue.length
+                ? `${plurale(sue.length, "ricevuta", "ricevute")}${daIncassare ? ` · ${testo(gliEuro(daIncassare))} da incassare` : " · tutte pagate"}`
+                : "quello che gli fai pagare"
+            }</span>
+          </div>
+          <section class="riquadro">
+            ${
+              sue.length
+                ? `<ul class="elenco le-ricevute">${sue.map((una) => unaRicevutaInElenco(una)).join("")}</ul>`
+                : '<p class="nota">Ancora nessuna ricevuta per lui. Ne fai una con le utenze agganciate, le licenze Premium assegnate e le ore di sviluppo: il quadro fa i conti e genera la carta.</p>'
+            }
+            ${
+              /* già HTML */ bozza
+                ? ilModuloDellaRicevuta(bozza, uno)
+                : `<div class="azioni"><button type="button" class="tasto forte" data-ricevuta-nuova="${testo(uno.chi)}">Nuova ricevuta</button></div>`
+            }
+            ${
+              anno.quante
+                ? `<p class="nota" style="margin-top: 12px">Nel ${testo(anno.anno)}, a tutti gli installatori: ${plurale(anno.quante, "ricevuta", "ricevute")}, ${testo(gliEuro(anno.lordo))} lordi.${
+                    anno.lordo > IL_TETTO_DELL_ANNO
+                      ? ` <b>Sei sopra i ${testo(gliEuro(IL_TETTO_DELL_ANNO))}:</b> la carta dichiara che i compensi dell'anno non li superano. Riguarda le dichiarazioni nei tuoi dati.`
+                      : ""
+                  }</p>`
+                : ""
+            }
+          </section>
+
+          <section class="riquadro">
+            <ul class="elenco regole">
+              <li data-spiega>
+                <span class="tondino">${LE_ICONE["matita"]}</span>
+                <span class="riga-testo"><b>A chi vanno intestate</b><span>${testo(lIntestazioneDetta(suo, senzaIntestazione))}</span></span>
+                <span class="riga-fine">
+                  <button type="button" class="tasto piccolo" data-intestazione="${testo(uno.chi)}">Cambia</button>
+                </span>
+                ${
+                  intestazione
+                    ? `<div class="modulo" style="flex-basis: 100%">
+                         ${/* già HTML */ campo("ib", "nome", "Ragione sociale", intestazione.nome, 'maxlength="120"')}
+                         ${/* già HTML */ campo("ib", "indirizzo", "Indirizzo", intestazione.indirizzo, 'maxlength="200" placeholder="Via, numero – CAP Città (PR)"')}
+                         <div class="due">
+                           ${/* già HTML */ campo("ib", "codiceFiscale", "Codice fiscale", intestazione.codiceFiscale, 'maxlength="32"')}
+                           ${/* già HTML */ campo("ib", "partitaIva", "Partita IVA", intestazione.partitaIva, 'maxlength="32"')}
+                         </div>
+                         <div class="azioni">
+                           <button type="button" class="tasto forte" data-intestazione-salva="${testo(uno.chi)}">Salva</button>
+                           <button type="button" class="tasto" data-intestazione="${testo(uno.chi)}">Annulla</button>
+                         </div>
+                         <span class="nota">Vale per le ricevute che fai da adesso: quelle già fatte restano intestate com'erano.</span>
+                       </div>`
+                    : ""
+                }
+              </li>
+              <li data-spiega>
+                <span class="tondino">${LE_ICONE["chiave"]}</span>
+                <span class="riga-testo"><b>I tuoi dati sulle ricevute</b><span>${
+                  mio.nome
+                    ? testo(iMieiDetti)
+                    : "Non li hai ancora scritti: servono per fare la prima ricevuta."
+                }</span></span>
+                <span class="riga-fine">
+                  <button type="button" class="tasto piccolo" data-emittente>${mio.nome ? "Cambia" : "Scrivi"}</button>
+                </span>
+                ${
+                  EMITTENTE_BOZZA
+                    ? `<div class="modulo" style="flex-basis: 100%">
+                         ${/* già HTML */ campo("eb", "nome", "Nome e cognome", EMITTENTE_BOZZA.nome, 'maxlength="120"')}
+                         <div class="due">
+                           ${/* già HTML */ campo("eb", "natoA", "Nato a", EMITTENTE_BOZZA.natoA, 'maxlength="80"')}
+                           <label>Il<input type="date" data-eb="natoIl" value="${testo(EMITTENTE_BOZZA.natoIl || "")}" /></label>
+                         </div>
+                         ${/* già HTML */ campo("eb", "residenza", "Residente in", EMITTENTE_BOZZA.residenza, 'maxlength="200" placeholder="Via, numero – CAP Città (PR)"')}
+                         <div class="due">
+                           ${/* già HTML */ campo("eb", "codiceFiscale", "Codice fiscale", EMITTENTE_BOZZA.codiceFiscale, 'maxlength="32"')}
+                           ${/* già HTML */ campo("eb", "partitaIva", "Partita IVA, se ce l'hai", EMITTENTE_BOZZA.partitaIva, 'maxlength="32"')}
+                         </div>
+                         <label>Come ti pagano
+                           <textarea data-eb="pagamento" maxlength="400" placeholder="Bonifico bancario – IBAN: …&#10;Intestato a: …">${testo(EMITTENTE_BOZZA.pagamento || "")}</textarea>
+                         </label>
+                         <div class="due">
+                           ${/* già HTML */ campo("eb", "luogo", "Luogo, accanto alla data", EMITTENTE_BOZZA.luogo, 'maxlength="80"')}
+                           ${/* già HTML */ campo("eb", "ritenuta", "Ritenuta d'acconto di serie, %", EMITTENTE_BOZZA.ritenuta, 'inputmode="decimal"')}
+                         </div>
+                         <div class="due">
+                           ${/* già HTML */ campo("eb", "insegna", "Scritta accanto al logo", EMITTENTE_BOZZA.insegna, 'maxlength="60"')}
+                           ${/* già HTML */ campo("eb", "titolo", "Titolo della carta", EMITTENTE_BOZZA.titolo, 'maxlength="120"')}
+                         </div>
+                         <label>Dichiarazioni, una per riga
+                           <textarea data-eb="dichiarazioni" maxlength="1500" style="min-height: 11rem">${testo(EMITTENTE_BOZZA.dichiarazioni || "")}</textarea>
+                         </label>
+                         ${/* già HTML */ campo("eb", "bollo", "Riga del bollo, sopra i 77,47 €", EMITTENTE_BOZZA.bollo, 'maxlength="300"')}
+                         <div class="azioni">
+                           <button type="button" class="tasto forte" data-emittente-salva>Salva</button>
+                           <button type="button" class="tasto" data-emittente>Annulla</button>
+                         </div>
+                         <span class="nota">Sono gli stessi per tutti gli installatori, e restano nel tuo quadro: li vedi solo tu. Le ricevute già fatte tengono i dati di quando le hai fatte; per rifarne una con quelli nuovi, aprila con «Modifica» e salva.</span>
+                       </div>`
+                    : ""
+                }
+              </li>
+            </ul>
+          </section>`;
+      }
+
+      /* Le ricevute di chi non c'e' piu': un installatore eliminato porta via
+       * tutto il suo, ma queste sono conti tuoi e restano. Stanno in fondo
+       * all'elenco degli installatori, e solo se ce ne sono. */
+      function leRicevuteRimaste() {
+        const rimaste = RICEVUTE.ricevute.filter(
+          (una) => !INSTALLATORI.some((uno) => uno.chi === una.di),
+        );
+        if (!rimaste.length) return "";
+        return `
+          <section class="riquadro larga" style="margin-top: 14px">
+            <div class="capoRiquadro"><h3>Ricevute di installatori che non ci sono più</h3></div>
+            <ul class="elenco le-ricevute">${rimaste.map((una) => unaRicevutaInElenco(una, false)).join("")}</ul>
+          </section>`;
+      }
+
+      /* ── La carta ──────────────────────────────────────────────────────
+       *
+       * La ricevuta come va consegnata: prestatore, committente, descrizione,
+       * importi, dichiarazioni, pagamento. Una riga che non ha niente da dire
+       * non si scrive; quello che **manca** e serve si dice in rosso a
+       * schermo, e in stampa non esce. */
+      function laCarta(una) {
+        const mio = una.da || {};
+        const suo = una.a || {};
+        const riga = (nome, valore) => (valore ? `<p>${testo(nome)}: ${testo(valore)}</p>` : "");
+        const manca = (cosa) =>
+          `<p class="manca">Manca ${testo(cosa)}: si scrive nei tuoi dati.</p>`;
+        const iNumeriDelCommittente =
+          suo.codiceFiscale && suo.partitaIva && suo.codiceFiscale !== suo.partitaIva
+            ? riga("Codice fiscale", suo.codiceFiscale) + riga("P. IVA", suo.partitaIva)
+            : suo.partitaIva
+              ? riga("Codice fiscale e P. IVA", suo.partitaIva)
+              : riga("Codice fiscale", suo.codiceFiscale);
+        const dichiarazioni = String(mio.dichiarazioni || "")
+          .split("\n")
+          .map((una) => una.replace(/^[•\-–]\s*/, "").trim())
+          .filter(Boolean);
+        const pagamento = String(mio.pagamento || "")
+          .split("\n")
+          .filter(Boolean);
+        return `
+          <article class="ricevuta-carta" id="ricevuta-carta">
+            <div class="ricevuta-testa">
+              <img src="../marchio/gdahome.png" alt="" />
+              ${mio.insegna ? `<b>${testo(mio.insegna)}</b>` : ""}
+            </div>
+            <h1>${testo(mio.titolo || "RICEVUTA")}</h1>
+            <p class="ricevuta-numero">N. ${testo(una.numero)} del ${testo(ilGiornoBreve(una.del))}</p>
+
+            <h2>PRESTATORE</h2>
+            ${/* già HTML */ mio.nome ? riga("Nome e cognome", mio.nome) : manca("il tuo nome")}
+            ${
+              mio.natoA || mio.natoIl
+                ? `<p>Nato a ${testo(mio.natoA || "…")}${mio.natoIl ? ` il ${testo(ilGiornoBreve(mio.natoIl))}` : ""}</p>`
+                : ""
+            }
+            ${mio.residenza ? `<p>Residente in ${testo(mio.residenza)}</p>` : ""}
+            ${/* già HTML */ mio.codiceFiscale ? riga("Codice fiscale", mio.codiceFiscale) : manca("il tuo codice fiscale")}
+            ${/* già HTML */ riga("P. IVA", mio.partitaIva)}
+
+            <h2>COMMITTENTE</h2>
+            ${/* già HTML */ riga("Ragione Sociale", suo.nome)}
+            ${/* già HTML */ riga("Indirizzo", suo.indirizzo)}
+            ${/* già HTML */ iNumeriDelCommittente}
+
+            <h2>DESCRIZIONE DELLA PRESTAZIONE</h2>
+            <p>${testo(una.descrizione || "").replace(/\n/g, "<br />")}</p>
+
+            <h2>IMPORTI</h2>
+            <table>
+              <tr><td>Compenso lordo</td><td>${testo(gliEuroDellaCarta(una.lordo))}</td></tr>
+              ${
+                una.ritenuta
+                  ? `<tr><td>Ritenuta d'acconto ${testo(laPercentuale(una.ritenuta))}%</td><td>${testo(gliEuroDellaCarta(una.trattenuta))}</td></tr>`
+                  : ""
+              }
+              <tr class="netto"><td>NETTO A PAGARE</td><td>${testo(gliEuroDellaCarta(una.netto))}</td></tr>
+            </table>
+
+            ${
+              dichiarazioni.length
+                ? `<h2>DICHIARAZIONI DEL PRESTATORE</h2>
+                   <p>Il/La sottoscritto/a dichiara che:</p>
+                   <ul>${dichiarazioni.map((detta) => `<li>${testo(detta)}</li>`).join("")}</ul>`
+                : ""
+            }
+            ${una.bollo && mio.bollo ? `<p class="ricevuta-bollo">${testo(mio.bollo)}</p>` : ""}
+
+            ${
+              pagamento.length
+                ? `<h2>MODALITÀ DI PAGAMENTO</h2>${pagamento.map((detta) => `<p>${testo(detta)}</p>`).join("")}`
+                : ""
+            }
+
+            <p class="ricevuta-firma">${testo([mio.luogo, ilGiornoBreve(una.del)].filter(Boolean).join(", "))}</p>
+          </article>`;
+      }
+
+      /* La carta si apre sopra a tutto, fuori da `dove`: il ridisegno della
+       * pagina non la tocca, e in stampa resta sola sul foglio. */
+      function apriLaCarta(id) {
+        const una = RICEVUTE.ricevute.find((altra) => altra.id === id);
+        if (!una) return;
+        chiudiLaCarta();
+        const sfondo = document.createElement("div");
+        sfondo.className = "ricevuta-sfondo";
+        sfondo.id = "ricevuta-sfondo";
+        sfondo.setAttribute("role", "dialog");
+        sfondo.setAttribute("aria-modal", "true");
+        sfondo.setAttribute("aria-label", `Ricevuta n. ${una.numero}`);
+        sfondo.innerHTML = `
+          <div class="ricevuta-barra">
+            <button type="button" class="tasto forte" data-carta-stampa>Stampa o salva in PDF</button>
+            <button type="button" class="tasto" data-carta-chiudi>Chiudi</button>
+          </div>
+          ${/* già HTML */ laCarta(una)}`;
+        sfondo.querySelector("[data-carta-stampa]").onclick = () => {
+          /* Il nome del file che propone «Salva in PDF» e' il titolo della pagina. */
+          const prima = document.title;
+          document.title = `Ricevuta n. ${una.numero} del ${ilGiornoBreve(una.del).replace(/\//g, "-")}`;
+          window.addEventListener(
+            "afterprint",
+            () => {
+              document.title = prima;
+            },
+            { once: true },
+          );
+          window.print();
+        };
+        sfondo.querySelector("[data-carta-chiudi]").onclick = chiudiLaCarta;
+        sfondo.onclick = (evento) => {
+          if (evento.target === sfondo) chiudiLaCarta();
+        };
+        sfondo.onkeydown = (evento) => {
+          if (evento.key === "Escape") chiudiLaCarta();
+        };
+        document.body.append(sfondo);
+        document.body.classList.add("con-la-ricevuta");
+        sfondo.querySelector("[data-carta-stampa]").focus();
+      }
+
+      function chiudiLaCarta() {
+        document.getElementById("ricevuta-sfondo")?.remove();
+        document.body.classList.remove("con-la-ricevuta");
+      }
+
+      /* Una domanda sulle ricevute, con i no del quadro detti in italiano. */
+      async function chiediPerLeRicevute(via, opzioni) {
+        try {
+          return await chiedi(via, opzioni);
+        } catch (errore) {
+          if (errore instanceof ChiaveNoNo) throw errore;
+          throw new Error(I_NO_DELLE_RICEVUTE[errore.message] || errore.message);
+        }
+      }
+
+      async function salvaLaRicevuta(tasto) {
+        const bozza = RICEVUTA_BOZZA;
+        if (!bozza) return;
+        const voci = leVociDellaBozza(bozza);
+        if (!voci.length) {
+          avvisa(I_NO_DELLE_RICEVUTE["righe-mancanti"]);
+          return;
+        }
+        const detta = {
+          numero: bozza.numero,
+          del: bozza.del,
+          voci,
+          descrizione: bozza.descrizione,
+          ritenuta: leQuante(bozza.ritenuta),
+          nota: bozza.nota,
+          pagataIl: bozza.pagata ? bozza.pagataIl || oggiComeGiorno() : null,
+        };
+        await faiEpoi(tasto, async () => {
+          const risposta = await chiediPerLeRicevute(
+            bozza.id
+              ? `/ricevuta/${encodeURIComponent(bozza.id)}`
+              : `/installatore/${encodeURIComponent(bozza.di)}/ricevute`,
+            { method: bozza.id ? "PUT" : "POST", body: JSON.stringify(detta) },
+          );
+          RICEVUTA_BOZZA = null;
+          const fatta = risposta.fatta || risposta.cambiata;
+          avvisa(`Ricevuta n. ${fatta?.numero ?? bozza.numero} salvata`);
+        });
+      }
+
+      /* I tasti delle ricevute: quelli della scheda di un installatore, e
+       * quelli dell'elenco di chi non c'e' piu'. */
+      function agganciaLeRicevute() {
+        const ognuno = (quale, cosa) =>
+          dove.querySelectorAll(quale).forEach((tasto) => {
+            tasto.onclick = () => cosa(tasto);
+          });
+        ognuno("[data-ricevuta-nuova]", (tasto) => {
+          const uno = INSTALLATORI.find((altro) => altro.chi === tasto.dataset.ricevutaNuova);
+          if (!uno) return;
+          if (!RICEVUTE.emittente?.nome) {
+            /* Senza i tuoi dati la carta non si puo' fare: si aprono quelli. */
+            EMITTENTE_BOZZA = {
+              ...RICEVUTE.emittente,
+              ritenuta: laPercentuale(RICEVUTE.emittente?.ritenuta ?? 20),
+            };
+            avvisa(I_NO_DELLE_RICEVUTE["mancano-i-tuoi-dati"]);
+            disegna();
+            dove.querySelector('[data-eb="nome"]')?.focus();
+            return;
+          }
+          RICEVUTA_BOZZA = laBozzaNuova(uno);
+          disegna();
+          dove.querySelector("[data-ricevuta-modulo]")?.scrollIntoView({ block: "nearest" });
+        });
+        ognuno("[data-ricevuta-modifica]", (tasto) => {
+          const una = RICEVUTE.ricevute.find(
+            (altra) => altra.id === tasto.dataset.ricevutaModifica,
+          );
+          if (!una) return;
+          RICEVUTA_BOZZA = laBozzaDa(una);
+          disegna();
+          dove.querySelector("[data-ricevuta-modulo]")?.scrollIntoView({ block: "nearest" });
+        });
+        ognuno("[data-ricevuta-annulla]", () => {
+          RICEVUTA_BOZZA = null;
+          disegna();
+        });
+        ognuno("[data-ricevuta-salva]", (tasto) => salvaLaRicevuta(tasto));
+        ognuno("[data-ricevuta-apri]", (tasto) => apriLaCarta(tasto.dataset.ricevutaApri));
+        const paga = (id, pagataIl, tasto) =>
+          faiEpoi(tasto, () =>
+            chiediPerLeRicevute(`/ricevuta/${encodeURIComponent(id)}`, {
+              method: "PUT",
+              body: JSON.stringify({ pagataIl }),
+            }),
+          );
+        ognuno("[data-ricevuta-pagata]", (tasto) =>
+          paga(tasto.dataset.ricevutaPagata, oggiComeGiorno(), tasto),
+        );
+        ognuno("[data-ricevuta-non-pagata]", (tasto) =>
+          paga(tasto.dataset.ricevutaNonPagata, null, tasto),
+        );
+        ognuno("[data-ricevuta-elimina]", (tasto) => {
+          const una = RICEVUTE.ricevute.find((altra) => altra.id === tasto.dataset.ricevutaElimina);
+          inDueTempi(
+            tasto,
+            "Elimina",
+            `La ricevuta n. ${una?.numero ?? ""} sparisce dal quadro, e il suo numero resta libero. La carta che hai già consegnato non cambia.`,
+            () =>
+              faiEpoi(tasto, async () => {
+                await chiediPerLeRicevute(
+                  `/ricevuta/${encodeURIComponent(tasto.dataset.ricevutaElimina)}`,
+                  { method: "DELETE" },
+                );
+                if (RICEVUTA_BOZZA?.id === tasto.dataset.ricevutaElimina) RICEVUTA_BOZZA = null;
+              }),
+          );
+        });
+        ognuno("[data-intestazione]", (tasto) => {
+          const chi = tasto.dataset.intestazione;
+          INTESTAZIONE_BOZZA =
+            INTESTAZIONE_BOZZA?.di === chi
+              ? null
+              : { di: chi, nome: ilNomeVero(chi), ...soloIPieni(RICEVUTE.clienti?.[chi]) };
+          disegna();
+          dove.querySelector('[data-ib="nome"]')?.focus();
+        });
+        ognuno("[data-intestazione-salva]", (tasto) => {
+          const bozza = INTESTAZIONE_BOZZA;
+          if (!bozza) return;
+          faiEpoi(tasto, async () => {
+            await chiediPerLeRicevute(
+              `/installatore/${encodeURIComponent(bozza.di)}/intestazione`,
+              {
+                method: "PUT",
+                body: JSON.stringify(bozza),
+              },
+            );
+            INTESTAZIONE_BOZZA = null;
+            avvisa("Intestazione salvata");
+          });
+        });
+        ognuno("[data-emittente]", () => {
+          EMITTENTE_BOZZA = EMITTENTE_BOZZA
+            ? null
+            : {
+                ...RICEVUTE.emittente,
+                ritenuta: laPercentuale(RICEVUTE.emittente?.ritenuta ?? 20),
+              };
+          disegna();
+          dove.querySelector('[data-eb="nome"]')?.focus();
+        });
+        ognuno("[data-emittente-salva]", (tasto) => {
+          const bozza = EMITTENTE_BOZZA;
+          if (!bozza) return;
+          faiEpoi(tasto, async () => {
+            await chiediPerLeRicevute("/ricevute/emittente", {
+              method: "PUT",
+              body: JSON.stringify({ ...bozza, ritenuta: leQuante(bozza.ritenuta) }),
+            });
+            EMITTENTE_BOZZA = null;
+            avvisa("Dati salvati");
+          });
+        });
+      }
+
+      /* Il nome con cui un installatore sta nel quadro, o niente. */
+      const ilNomeVero = (chi) => INSTALLATORI.find((altro) => altro.chi === chi)?.nome || "";
+
+      /* Di un oggetto, solo le voci che dicono qualcosa: una ragione sociale
+       * vuota non deve coprire il nome dell'installatore proposto al suo posto. */
+      const soloIPieni = (dati) =>
+        Object.fromEntries(Object.entries(dati || {}).filter(([, valore]) => valore));
+
+      /* Quello che si scrive nei moduli finisce nelle bozze, casella per
+       * casella; e mentre si scrive una ricevuta i conti si rifanno sotto gli
+       * occhi, e la descrizione segue le righe finche' non la si tocca. Una
+       * volta sola, su `dove`: le caselle vanno e vengono. */
+      function ascoltaLeRicevute() {
+        const scrivi = (evento) => {
+          const chi = evento.target;
+          if (chi.dataset?.ib && INTESTAZIONE_BOZZA) INTESTAZIONE_BOZZA[chi.dataset.ib] = chi.value;
+          if (chi.dataset?.eb && EMITTENTE_BOZZA) EMITTENTE_BOZZA[chi.dataset.eb] = chi.value;
+          const campo = chi.dataset?.rb;
+          if (!campo || !RICEVUTA_BOZZA) return;
+          const bozza = RICEVUTA_BOZZA;
+          if (campo === "pagata") bozza.pagata = chi.checked;
+          else if (campo.startsWith("voci.")) {
+            const [, cosa, quale] = campo.split(".");
+            if (bozza.voci[cosa]) bozza.voci[cosa][quale] = chi.value;
+          } else bozza[campo] = chi.value;
+          if (campo === "descrizione") bozza.descrizioneSua = true;
+          const modulo = chi.closest("[data-ricevuta-modulo]");
+          if (!modulo) return;
+          if (!bozza.descrizioneSua && campo.startsWith("voci.")) {
+            bozza.descrizione = laDescrizioneProposta(leVociDellaBozza(bozza));
+            const casella = modulo.querySelector('[data-rb="descrizione"]');
+            if (casella) casella.value = bozza.descrizione;
+          }
+          const conti = modulo.querySelector("[data-conti]");
+          if (conti) conti.innerHTML = iContiScritti(iContiDellaBozza(bozza));
+        };
+        dove.addEventListener("input", scrivi);
+        dove.addEventListener("change", scrivi);
+      }
+
       /* La scheda di un installatore: le sue case, le sue regole (nome,
        * limite, licenze da regalare), l'accesso, e in fondo, a parte,
        * l'eliminazione. */
@@ -11595,6 +12830,8 @@
                 </li>
               </ul>
             </section>
+
+            ${/* già HTML */ leRicevuteDellInstallatore(uno)}
 
             <div class="capitolo">
               <h2>Accesso</h2>
@@ -12228,6 +13465,7 @@
             );
           };
         });
+        agganciaLeRicevute();
       }
 
       async function iscrivi(tasto) {
@@ -12397,6 +13635,7 @@
       };
 
       agganciaLeRighe();
+      ascoltaLeRicevute();
 
       /* Un rinfresco lento: questa pagina si guarda ogni tanto, non si fissa.
        * Con una chiave nuova a schermo non si tocca niente: sparirebbe. E
