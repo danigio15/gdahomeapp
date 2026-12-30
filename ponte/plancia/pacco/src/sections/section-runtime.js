@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-YUOL5FFY.js";
+} from "../../chunk-5V2COJLJ.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-CA3PPXIZ.js";
+} from "../../chunk-ELLJIDSE.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -586,7 +586,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-YRNKAPTT.js";
+} from "../../chunk-ZOPL42KV.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -747,7 +747,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-HA6NKEXO.js";
+} from "../../chunk-Q7BYXEOQ.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -839,10 +839,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-T6IKFR7S.js";
+} from "../../chunk-DVFLYCOY.js";
 import {
   pivotKey
-} from "../../chunk-PN4RQEUC.js";
+} from "../../chunk-U3N25K7A.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -101829,6 +101829,14 @@ function corpoMarkup9() {
       "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight"
     ),
     interruttore2("riscalda", m.riscalda, "riscalda")
+  )}
+    ${riga2(
+    t("Pagine tenute pronte", "Keep pages ready"),
+    t(
+      "Per i pannelli lenti. Ogni pagina aperta resta pronta dietro le altre: tornarci dal riposo, da un'altra scheda, o nel Clima fra caldo e freddo, non la rifà da capo. Le pagine con una telecamera si rifanno come sempre",
+      "For slow panels. Every opened page stays ready behind the others: going back to it from standby, from another tab, or in Climate between heating and cooling, does not rebuild it. Pages with a camera are rebuilt as always"
+    ),
+    interruttore2("pronte", m.pronte, "pronte")
   )}
     ${riga2(
     t("Tema", "Theme"),

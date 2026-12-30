@@ -1995,6 +1995,11 @@ export function muroPulito(input) {
      * dopo l'avvio, quando nessuno guarda. Spento di serie: si accende solo
      * se l'Analisi hardware dice che la prima apertura scende davvero. */
     riscalda: vero(dentro.riscalda, true),
+    /* «Pagine tenute pronte»: ogni pagina aperta resta nel suo strato, messa
+     * via ma gia' impaginata, e tornarci (dal riposo, da un'altra scheda, da
+     * caldo a freddo) non la rifa'. Spento di serie: cambia come il pannello
+     * tiene le pagine, e si accende un pannello alla volta. */
+    pronte: vero(dentro.pronte, false),
     riposo: {
       attivo: vero(riposo.attivo, true),
       minuti: MINUTI_DI_RIPOSO.includes(minuti) ? minuti : 2,

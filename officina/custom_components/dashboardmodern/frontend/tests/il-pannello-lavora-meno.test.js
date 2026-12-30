@@ -21,7 +21,8 @@ test("la Salute a pagina non vista si rifa' al piu' ogni dieci secondi, aperta s
 });
 
 test("il riposo del muro si rimisura solo se qualcosa e' cambiato, o lo schermo", () => {
-  assert.match(muro, /const cambiato = rattoppaSeCambia\(/);
+  /* Cambiato, o tornato in vista da messo via (le pagine tenute pronte). */
+  assert.match(muro, /const cambiato =\s+rattoppaSeCambia\([^;]*\|\| Boolean\(scelto\?\.tornato\);/);
   assert.match(muro, /if \(cambiato \|\| state\.riposoMisurato !== schermo\)/);
 });
 

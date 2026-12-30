@@ -8638,6 +8638,8 @@ export default Object.freeze({
   "Valve ${valvola.aperta}% open": "Klep ${valvola.aperta}% open",
   "Prepare the pages after an update": "Pagina's voorbereiden na een update",
   "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "Als de tablet-app wordt bijgewerkt, gooit Android de kant-en-klare tekeningen van de grafische kaart weg en wordt het eerste openen van een pagina traag (op sommige tablets tot 6 seconden). Kort na het opstarten tekent de tablet de pagina's één keer onzichtbaar",
+  "Keep pages ready": "Pagina's gereed houden",
+  "For slow panels. Every opened page stays ready behind the others: going back to it from standby, from another tab, or in Climate between heating and cooling, does not rebuild it. Pages with a camera are rebuilt as always": "Voor trage panelen. Elke geopende pagina blijft gereed achter de andere: ernaar terugkeren vanuit stand-by, vanaf een ander tabblad of, bij Klimaat, tussen verwarmen en koelen, bouwt haar niet opnieuw op. Pagina's met een camera worden zoals altijd opnieuw opgebouwd",
   "Inactive": "Inactief",
   "… and ${proposal.nelleStanze.length - 12} more.": "… en nog ${proposal.nelleStanze.length - 12}.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ${proposal.nelleStanze.length} nieuwe entiteiten in hun kamers zetten (uit de gebieden van Home Assistant)",

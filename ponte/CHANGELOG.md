@@ -14,6 +14,29 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.41
+
+- **Pannello a muro: «Pagine tenute pronte», per i pannelli lenti.** «Continua
+  a essere lento anche nel cambio scheda, e nella scheda clima tra caldo e
+  freddo», e nel togliersi dal riposo, da un pannello da quattro pollici. A
+  ogni ritorno la pagina si rifaceva da capo: i suoi pezzi, i loro stili, la
+  loro impaginazione — ed è lì che quel pannello passa il tempo, più che nel
+  disegnare. Con l'interruttore acceso ogni pagina aperta resta pronta dietro
+  le altre, già impaginata: tornarci dal riposo, da un'altra scheda, o nel
+  Clima fra caldo e freddo, la mostra e ne aggiorna solo i valori cambiati nel
+  frattempo. Al banco, con il processore rallentato sei volte, il lavoro della
+  pagina scende di quattro decimi al risveglio (da 280 a 165 ms) e sulle Luci
+  (da 250 a 155), di sei sul Clima (da 245 a 98), di tre nel Clima tornando
+  al freddo (da 141 a 98); passare al caldo era già leggero, e resta uguale.
+  Quanto valga sul pannello vero lo dice la diagnosi, rifatta dopo averlo
+  acceso. Quello che è vivo non si tiene: il riposo, le pagine con una
+  telecamera e le finestre aperte si rifanno come sempre, e niente gira dietro
+  la pagina che si guarda. La prima apertura di ogni pagina dopo un riavvio
+  non guadagna niente. **È spento di serie**, perché cambia come il pannello tiene
+  le pagine: si accende un pannello alla volta in Config → Plancia a muro →
+  «Altre impostazioni» → «Pagine tenute pronte», e le pagine restano identiche
+  a prima, pezzo per pezzo.
+
 ## 2.0.40
 
 - **Aggiungere una seconda auto da un'integrazione non riscrive più quella

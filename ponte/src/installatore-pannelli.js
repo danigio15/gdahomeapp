@@ -5761,10 +5761,12 @@ function dataPerCartella(d) {
 }
 
 /* Le linguette delle pagine del pannello a muro, una per pagina (la barra
- * in alto e il menu di lato possono averle tutte e due). */
+ * in alto e il menu di lato possono averle tutte e due). Con le «Pagine
+ * tenute pronte» ogni pagina messa via ha ancora le sue: si guardano quelle
+ * dello strato in vista (`.mu-strato` senza `.mu-via`). */
 const LE_LINGUETTE_DEL_MURO = `(() => {
   const viste = new Map();
-  for (const b of document.querySelectorAll("[data-mu-pagina]")) {
+  for (const b of (document.querySelector(".mu-strato:not(.mu-via)") || document).querySelectorAll("[data-mu-pagina]")) {
     const i = Number(b.dataset.muPagina);
     if (!Number.isFinite(i) || viste.has(i)) continue;
     viste.set(i, { i, nome: b.getAttribute("aria-label") || b.textContent.trim() || "pagina " + i, si: b.classList.contains("si") });
@@ -5839,12 +5841,13 @@ const CATEGORIE_DEL_CAMBIO = Object.freeze([
  * fotogramma piu' lungo nel frattempo. */
 export function misuraIlCambio(i) {
   return `(async () => {
-  let tasto = document.querySelector('[data-mu-pagina="${Number(i)}"]');
+  const vista = () => document.querySelector(".mu-strato:not(.mu-via)") || document;
+  let tasto = vista().querySelector('[data-mu-pagina="${Number(i)}"]');
   const riposo = tasto ? null : document.querySelector('[data-mu-fa="sveglia"]');
   if (riposo) {
     riposo.click();
     await new Promise((r) => setTimeout(r, 1500));
-    tasto = document.querySelector('[data-mu-pagina="${Number(i)}"]');
+    tasto = vista().querySelector('[data-mu-pagina="${Number(i)}"]');
   }
   if (!tasto) return { errore: "linguetta sparita" };
   const t0 = performance.now();

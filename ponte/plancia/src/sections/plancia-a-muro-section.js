@@ -1239,12 +1239,16 @@ function fasciaDellaPagina(pagina, muro) {
   const config = configDelleLuci();
   if (!luciSullaPlancia(new Date(), config)) return "";
   for (const l of config.luci) segna(l.entity);
+  const daParte = Boolean(state.riposo) || pagina !== muro.pagine[0];
+  /* Con le pagine tenute pronte la prima pagina resta intera nel suo strato,
+   * fascia compresa: le altre, e il riposo, non ne portano una copia. */
+  if (daParte && paginePronte()) return "";
   return fasciaDelleLuci({
     config,
     states: allStates() || {},
     condizione: meteo()?.condizione || "",
     compatto: state.compatto,
-    daParte: Boolean(state.riposo) || pagina !== muro.pagine[0],
+    daParte,
   });
 }
 
@@ -3664,8 +3668,7 @@ function paginaMusica(pagina) {
  * secondo, solo mentre la pagina Musica e' davanti e qualcosa suona, che
  * sposta la barra e il numero senza ridisegnare la pagina. */
 function battitoDellaMusica() {
-  const nodo = doc?.getElementById(ID);
-  const lettore = nodo?.querySelector?.("[data-mu-mp]");
+  const lettore = vistaDelMuro()?.querySelector?.("[data-mu-mp]");
   const suona = lettore && !state.riposo && lettore.querySelector("[data-mu-mp-avanza]");
   if (!suona) {
     root.clearInterval?.(state.musica);
@@ -3674,7 +3677,7 @@ function battitoDellaMusica() {
   }
   if (state.musica) return;
   state.musica = root.setInterval?.(() => {
-    const qui = doc?.getElementById(ID)?.querySelector?.("[data-mu-mp]");
+    const qui = vistaDelMuro()?.querySelector?.("[data-mu-mp]");
     if (!qui || state.riposo) {
       root.clearInterval?.(state.musica);
       state.musica = null;
@@ -3804,7 +3807,7 @@ function misuraIlFlusso(nodo) {
   if (!palco || palco.dataset.muFlPalco === palcoDelFlusso.chiave || palcoDelFlusso.timer) return;
   palcoDelFlusso.timer = root.setTimeout?.(() => {
     palcoDelFlusso.timer = 0;
-    const qui = doc?.getElementById(ID)?.querySelector?.("[data-mu-fl-palco]");
+    const qui = vistaDelMuro()?.querySelector?.("[data-mu-fl-palco]");
     if (!qui || !qui.isConnected) return;
     const w = qui.clientWidth;
     const h = qui.clientHeight;
@@ -3820,7 +3823,7 @@ function misuraIlFlusso(nodo) {
 /* La pagina non si vede (un'altra app davanti, lo schermo spento): i
  * trattini si fermano dove sono. */
 function fermaIlFlussoSeNonSiVede() {
-  const flusso = doc?.getElementById(ID)?.querySelector?.(".mu-fl");
+  const flusso = vistaDelMuro()?.querySelector?.(".mu-fl");
   if (flusso) attributoSeCambia(flusso, "data-fermo", doc.visibilityState === "hidden" ? "1" : "");
 }
 
@@ -6783,7 +6786,8 @@ function pillolaDellaLuce(muro) {
  * vale dal disegno dopo, e per quello in corso si mette a mano. */
 function mettiLaPillola(nodo) {
   const tela = nodo.firstElementChild;
-  const testa = tela?.querySelector?.(".mu-testa");
+  const vista = vistaDelMuro(nodo);
+  const testa = vista?.querySelector?.(".mu-testa");
   let sopra = 16;
   if (testa) {
     let dove = 0;
@@ -6791,7 +6795,7 @@ function mettiLaPillola(nodo) {
     sopra = Math.round(dove + testa.offsetHeight + 12);
   }
   luce.sopra = sopra;
-  const pillola = tela?.querySelector?.(".mu-luce-pillola");
+  const pillola = vista?.querySelector?.(".mu-luce-pillola");
   if (pillola && pillola.style.top !== `${sopra}px`) pillola.style.top = `${sopra}px`;
 }
 
@@ -7110,7 +7114,7 @@ function nomeCheCiSta(nome) {
 }
 
 function adattaLeLinguette(nodo) {
-  const fila = nodo.querySelector(".mu-testa .mu-pagine");
+  const fila = vistaDelMuro(nodo).querySelector(".mu-testa .mu-pagine");
   if (!fila) return;
   const testa = fila.parentElement;
   const titolo = testa.querySelector(".mu-titolo");
@@ -7297,14 +7301,18 @@ export function disegna() {
   if (state.trascina) return;
   /* La telecamera non si ricarica a ogni ridisegno: il fotogramma (o il
    * video) che c'era si rimette al suo posto, e solo una nuova si carica. */
+  const dentro = nodo.firstElementChild;
+  const scelto = paginePronte() ? scegliLoStrato(dentro, chiaveDelloStrato(pagina)) : null;
+  const vista = scelto ? scelto.vivo : nodo;
+  if (scelto) corpo = nomiDelloStrato(corpo, `-s${scelto.vivo.dataset.muStratoN}`);
   const vecchie = new Map(
-    [...nodo.querySelectorAll("img[data-mu-telecamera]")].map((img) => [
+    [...vista.querySelectorAll("img[data-mu-telecamera]")].map((img) => [
       img.dataset.muTelecamera,
       img,
     ]),
   );
   const copertine = new Map(
-    [...nodo.querySelectorAll("img[data-mu-copertina]")].map((img) => [
+    [...vista.querySelectorAll("img[data-mu-copertina]")].map((img) => [
       `${img.className}|${img.dataset.muCopertina}`,
       img,
     ]),
@@ -7313,43 +7321,46 @@ export function disegna() {
    * impaginata, e chiedere dove sta lo scorrimento non costa niente. Dopo
    * il ridisegno la stessa domanda faceva impaginare tutto da capo, la prima
    * di tre volte a ogni cambio di scheda. */
-  rimettiInCima(nodo);
-  const cambiato = rattoppaSeCambia(nodo.firstElementChild, corpo, { tieni: siTiene });
+  if (!scelto) rimettiInCima(nodo);
+  /* Uno strato tornato in vista conta come cambiato, anche se il suo disegno
+   * e' quello di prima: le misure che seguono sono di un'altra pagina. */
+  const cambiato =
+    rattoppaSeCambia(scelto ? vista : dentro, corpo, { tieni: siTiene }) || Boolean(scelto?.tornato);
   if (cambiato) {
-    caricaLeTelecamere(nodo, vecchie);
+    caricaLeTelecamere(vista, vecchie);
     /* La copertina che c'era resta la stessa immagine: niente lampo. */
-    for (const img of nodo.querySelectorAll("img[data-mu-copertina]")) {
+    for (const img of vista.querySelectorAll("img[data-mu-copertina]")) {
       const prima = copertine.get(`${img.className}|${img.dataset.muCopertina}`);
       if (prima && prima !== img) img.replaceWith(prima);
     }
   }
   adattaLeLinguette(nodo);
-  tieniLaRigaDellaTesta(nodo);
-  orologioToccabile(nodo);
+  tieniLaRigaDellaTesta(vista);
+  orologioToccabile(vista);
   mettiLaPillola(nodo);
-  mettiILoghiDelleRadio(nodo);
+  mettiILoghiDelleRadio(vista);
   battitoDellaMusica();
-  misuraIlFlusso(nodo);
-  misuraLaGrigliaRapida(nodo);
-  rimettiLaVoce(nodo);
+  misuraIlFlusso(vista);
+  misuraLaGrigliaRapida(vista);
+  rimettiLaVoce(vista);
   /* Misurare il riposo vuol dire far impaginare la pagina intera, adesso:
    * dal microscopio, quasi 400 ms ogni otto secondi su un NSPanel. Si
    * rimisura solo se qualcosa e' cambiato davvero, o lo schermo. */
   if (state.riposo) {
     const schermo = `${schermoDelMuro().larga || 0}x${schermoDelMuro().alta || 0}`;
     if (cambiato || state.riposoMisurato !== schermo) {
-      posizionaIlRiposo(nodo);
+      posizionaIlRiposo(vista);
       state.riposoMisurato = schermo;
     }
   } else state.riposoMisurato = "";
-  animaLeFeste(nodo, { ridisegna: () => disegna() });
-  animaLeLuciAlMuro(nodo, {
+  animaLeFeste(vista, { ridisegna: () => disegna() });
+  animaLeLuciAlMuro(vista, {
     feste: state.fonte?.feste ?? readJson(CHIAVE_FESTE, null),
     states: allStates() || {},
     condizione: meteo()?.condizione || "",
     momento: state.riposo && nelMomento(),
   });
-  animaIlRiposoVivo(nodo);
+  animaIlRiposoVivo(vista);
   programmaIlRiscaldo();
   /* «Tieni lo schermo acceso»: con un campanello che puo' suonare, lo schermo
    * non si spegne da solo — di notte resta al minimo. */
@@ -7424,6 +7435,143 @@ function siTiene(vecchio, nuovo) {
   );
 }
 
+/* ── le pagine tenute pronte ───────────────────────────────────────────────
+ *
+ * «Continua a essere lento anche nel cambio scheda, e nella scheda clima tra
+ * caldo e freddo», e nel togliersi dal riposo. Dall'Analisi hardware di un
+ * NSPanel: un secondo per tornare dal riposo, e sette decimi li spende la
+ * pagina a rifarsi — i pezzi nuovi, i loro stili (230 ms), l'impaginazione
+ * (140 ms) — anche se e' la stessa pagina di due minuti prima.
+ *
+ * Con «Pagine tenute pronte» (`muro.pronte`) ogni pagina aperta resta nel
+ * suo strato, uno sopra l'altro dentro la tela, e se ne vede uno solo. Gli
+ * altri sono messi via con `content-visibility: hidden`: il browser ne tiene
+ * stili e misure, non li disegna, non ne anima niente, e non costano finche'
+ * non tornano. Tornando, lo strato si rattoppa con il disegno di adesso (un
+ * numero, l'ora) e si mostra. Il Clima ha uno strato per linguetta: caldo e
+ * freddo sono due pagine gia' fatte.
+ *
+ * Quello che e' vivo non si tiene: il riposo, e una pagina con dentro una
+ * telecamera o un video, messi via si svuotano e tornando si rifanno come
+ * sempre — un flusso che gira dietro una pagina che non si vede e' proprio
+ * il lavoro che qui si vuole togliere.
+ *
+ * Messo via con una classe, non con `inert`: quell'attributo scende su ogni
+ * pezzo che ha dentro, e toglierlo faceva ricalcolare tutti gli stili — al
+ * banco piu' di prima. */
+const STRATI_AL_MASSIMO = 8;
+const strati = { nati: 0, giro: 0 };
+const VIVI_DA_NON_TENERE = "video,audio,iframe,img[data-mu-telecamera]";
+
+const paginePronte = () => state.muro?.pronte === true;
+
+/* Dove stanno i pezzi che si vedono: lo strato in vista, o tutto il pannello
+ * quando gli strati non ci sono. Chi cerca un pezzo della pagina cerca qui,
+ * se no troverebbe per primo quello di una pagina messa via. */
+function vistaDelMuro(nodo = doc?.getElementById?.(ID)) {
+  for (const strato of nodo?.firstElementChild?.children || [])
+    if (strato.dataset?.muStrato && !strato.classList.contains("mu-via")) return strato;
+  return nodo || null;
+}
+
+/* La chiave dello strato: la pagina, e per il Clima la sua linguetta. */
+function chiaveDelloStrato(pagina) {
+  if (state.riposo) return "riposo";
+  const zona = pagina?.modello === "clima" ? `:${zonaDellaPagina(pagina)}` : "";
+  return `p${state.pagina}:${clean(pagina?.id)}${zona}`;
+}
+
+/* La pagina aperta ha gia' il suo strato, col disegno dentro. */
+function stratoGiaFatto() {
+  if (!paginePronte()) return false;
+  const chiave = chiaveDelloStrato(state.muro?.pagine?.[state.pagina]);
+  for (const strato of doc?.getElementById?.(ID)?.firstElementChild?.children || [])
+    if (strato.dataset?.muStrato === chiave) return strato.childElementCount > 0;
+  return false;
+}
+
+function svuotaLoStrato(strato) {
+  strato.textContent = "";
+  delete strato.dataset.dmScritto;
+  delete strato.dataset.dmTesto;
+}
+
+function mettiViaLoStrato(strato) {
+  /* Quello che scorre torna in cima adesso, che la pagina e' ancora
+   * impaginata: al ritorno si apre dall'inizio (`rimettiInCima`). */
+  for (const scorre of strato.querySelectorAll(".mu-scorre"))
+    if (scorre.scrollTop) scorre.scrollTop = 0;
+  /* La finestra aperta, l'avviso e la pillola non si tengono: sono di quel
+   * momento. Resta la pagina, il primo pezzo. */
+  while (strato.children.length > 1) strato.lastElementChild.remove();
+  /* Chi resta, al ritorno si confronta sempre col disegno di adesso, anche se
+   * e' uguale all'ultimo scritto: nel frattempo un tocco puo' aver cambiato
+   * un pezzo a mano (la linguetta accesa subito, la card che cambia colore). */
+  if (strato.dataset.muStrato === "riposo" || strato.querySelector(VIVI_DA_NON_TENERE))
+    svuotaLoStrato(strato);
+  else strato.dataset.dmScritto = "";
+  strato.classList.add("mu-via");
+}
+
+/* Lo strato da mostrare, in vista prima di scriverci: gli altri vanno via.
+ * Tutto nello stesso giro, quindi a schermo arriva gia' col disegno nuovo. */
+function scegliLoStrato(tela, chiave) {
+  if (tela.dataset.dmScritto !== undefined) {
+    /* Veniva dal disegno di sempre, tutto nella tela. */
+    tela.textContent = "";
+    delete tela.dataset.dmScritto;
+    delete tela.dataset.dmTesto;
+  }
+  let vivo = null;
+  const altri = [];
+  for (const strato of [...tela.children]) {
+    if (!strato.dataset?.muStrato) strato.remove();
+    else if (strato.dataset.muStrato === chiave) vivo = strato;
+    else {
+      if (!strato.classList.contains("mu-via")) mettiViaLoStrato(strato);
+      altri.push(strato);
+    }
+  }
+  /* Troppi: se ne va quello che non si apre da piu' tempo. */
+  if (altri.length >= STRATI_AL_MASSIMO)
+    altri.sort((a, b) => (a.__dmUsato || 0) - (b.__dmUsato || 0))[0].remove();
+  let tornato = false;
+  if (!vivo) {
+    vivo = doc.createElement("div");
+    vivo.className = "mu-strato";
+    vivo.dataset.muStrato = chiave;
+    vivo.dataset.muStratoN = String(++strati.nati);
+    tela.appendChild(vivo);
+    tornato = true;
+  } else if (vivo.classList.contains("mu-via")) {
+    vivo.classList.remove("mu-via");
+    tornato = true;
+  }
+  vivo.__dmUsato = ++strati.giro;
+  return { vivo, tornato };
+}
+
+/* I disegni portano dei nomi (`id`) a cui si riferiscono le loro sfumature e
+ * i loro ritagli (`url(#…)`, `href="#…"`). Lo stesso nome in due strati e il
+ * browser prende il primo che trova, cioe' magari quello di una pagina messa
+ * via, col colore di prima. Ogni strato da' ai suoi nomi la sua coda. Solo ai
+ * nomi che qualcuno richiama: gli altri restano come sono. */
+const RICHIAMO_DI_UN_NOME = /url\((?:&quot;|&#39;|['"])?#([^)'"&\s]+)|href="#([^"]+)"/g;
+export function nomiDelloStrato(markup, coda) {
+  const richiamati = new Set();
+  for (const trovato of markup.matchAll(RICHIAMO_DI_UN_NOME)) richiamati.add(trovato[1] || trovato[2]);
+  if (!richiamati.size) return markup;
+  return markup
+    .replace(RICHIAMO_DI_UN_NOME, (tutto, a, b) => {
+      const nome = a || b;
+      const dove = tutto.lastIndexOf(nome);
+      return `${tutto.slice(0, dove)}${nome}${coda}${tutto.slice(dove + nome.length)}`;
+    })
+    .replace(/(\sid=")([^"]+)(")/g, (tutto, prima, nome, dopo) =>
+      richiamati.has(nome) ? `${prima}${nome}${coda}${dopo}` : tutto,
+    );
+}
+
 function caricaLeTelecamere(nodo, vecchie = new Map()) {
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]")) {
     const entity = img.dataset.muTelecamera;
@@ -7439,7 +7587,7 @@ function caricaLeTelecamere(nodo, vecchie = new Map()) {
 
 /* Il fotogramma si rinfresca da se' ogni tanto; un video vivo si muove gia'. */
 function rinfrescaLeTelecamere() {
-  const nodo = doc?.getElementById(ID);
+  const nodo = vistaDelMuro();
   if (!nodo || state.riposo) return;
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]"))
     if (!img.dataset.dmCameraStream)
@@ -7752,11 +7900,17 @@ function onClick(event) {
     if (pagina === state.pagina && !state.finestra) return;
     state.pagina = pagina;
     state.finestra = null;
+    /* Una pagina tenuta pronta si mostra adesso, tutta: accendere prima la
+     * linguetta sarebbe un fotogramma in piu' da aspettare. */
+    if (stratoGiaFatto()) {
+      disegna();
+      return;
+    }
     /* Prima la linguetta, poi la pagina. «Lentissimo nel cambiare le schede
      * in alto»: il disegno della pagina nuova si faceva dentro il tocco, e
      * fino alla fine non si vedeva niente, nemmeno la linguetta premuta. Ora
      * la linguetta si accende subito, il disegno arriva al fotogramma dopo. */
-    for (const tasto of (event.currentTarget || doc).querySelectorAll?.("[data-mu-pagina]") || []) {
+    for (const tasto of (vistaDelMuro() || doc).querySelectorAll?.("[data-mu-pagina]") || []) {
       const si = Number(tasto.dataset.muPagina) === pagina;
       classeSeCambia(tasto, "si", si);
       tasto.setAttribute?.("aria-selected", String(si));
@@ -8656,7 +8810,7 @@ function quandoCambiaLaChiamata(citofono) {
 function scandisciLaChiamata() {
   const c = citofonoDeiPannelli?.chiamata;
   if (c?.stato !== "in-linea") return;
-  const nodo = doc?.getElementById(ID);
+  const nodo = vistaDelMuro();
   for (const tempo of nodo?.querySelectorAll?.("[data-mu-chiamata-tempo]") || [])
     tempo.textContent = durataDellaChiamata(Date.now() - c.dal);
 }
@@ -8895,7 +9049,7 @@ function scandisciLoSquillo() {
     disegna();
     return;
   }
-  const nodo = doc?.getElementById(ID);
+  const nodo = vistaDelMuro();
   for (const tempo of nodo?.querySelectorAll?.("[data-mu-squillo-tempo]") || [])
     tempo.textContent = tempoDelloSquillo(fase, trascorsi);
 }
@@ -8940,8 +9094,9 @@ function smettiDiSquillare() {
  * fare — una telecamera servita da un'altra origine — resta l'indirizzo. */
 function fotografaLoSquillo(quando) {
   state.scatto = 0;
-  const img = doc?.querySelector?.(`#${ID} .mu-sq-video img[data-mu-telecamera]`);
-  const video = doc?.querySelector?.(`#${ID} .mu-sq-video video`);
+  const vista = vistaDelMuro();
+  const img = vista?.querySelector?.(".mu-sq-video img[data-mu-telecamera]");
+  const video = vista?.querySelector?.(".mu-sq-video video");
   const sorgente =
     video?.videoWidth > 0 ? video : img?.complete && img.naturalWidth > 0 ? img : null;
   if (!sorgente) return;
@@ -9345,6 +9500,8 @@ ${MURO} .mu-carta.dm-rq-fondo::before{content:none}
 ${MURO} .dm-rq-fondo .mu-et,${MURO} .dm-rq-fondo .mu-can-n,${MURO} .dm-rq-fondo .mu-can-v,${MURO} .dm-rq-fondo .mu-reg-nome{color:#fff}
 ${MURO} .dm-rq [data-mu-cursore].mu-bar::before{background:rgba(255,255,255,.28)}
 ${MURO} .mu-tela{position:relative;transform-origin:0 0}
+${MURO} .mu-strato{position:absolute;inset:0}
+${MURO} .mu-strato.mu-via{content-visibility:hidden;z-index:-1}
 ${MURO} .mu-pagina{display:grid;grid-template-rows:auto auto 1fr;gap:16px;padding:22px;height:100%}
 ${MURO} .mu-pag-scene,${MURO} .mu-pag-ingresso,${MURO} .mu-pag-personale,${MURO} .mu-pag-luci{grid-template-rows:auto 1fr}
 ${MURO} .mu-zone{display:flex;gap:8px;padding:6px;border-radius:18px;width:max-content;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}

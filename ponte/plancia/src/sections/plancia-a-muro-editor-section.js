@@ -2083,6 +2083,14 @@ function corpoMarkup() {
       interruttore("riscalda", m.riscalda, "riscalda"),
     )}
     ${riga(
+      t("Pagine tenute pronte", "Keep pages ready"),
+      t(
+        "Per i pannelli lenti. Ogni pagina aperta resta pronta dietro le altre: tornarci dal riposo, da un'altra scheda, o nel Clima fra caldo e freddo, non la rifà da capo. Le pagine con una telecamera si rifanno come sempre",
+        "For slow panels. Every opened page stays ready behind the others: going back to it from standby, from another tab, or in Climate between heating and cooling, does not rebuild it. Pages with a camera are rebuilt as always",
+      ),
+      interruttore("pronte", m.pronte, "pronte"),
+    )}
+    ${riga(
       t("Tema", "Theme"),
       t(
         "Con l'orario: chiaro di giorno, scuro la sera",

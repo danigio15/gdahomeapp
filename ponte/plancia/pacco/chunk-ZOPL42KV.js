@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-HA6NKEXO.js";
+} from "./chunk-Q7BYXEOQ.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-T6IKFR7S.js";
+} from "./chunk-DVFLYCOY.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -934,7 +934,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-HSR6CK3R.js").then(
+  indiceInArrivo = import("./source-index-ZPQZOEJB.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -12568,9 +12568,9 @@ function stendiInAvanti(scelto, dove, luogo, finestra5, cammina) {
   if (dove.dataset.dmFirmaAvanti === firma) return;
   togliInAvanti(dove);
   if (!fotogrammi.length) return;
-  const strati2 = fotogrammi.map((f) => stratoInAvanti(f, griglia2)).filter(Boolean);
-  if (!strati2.length) return;
-  dove.append(...strati2);
+  const strati3 = fotogrammi.map((f) => stratoInAvanti(f, griglia2)).filter(Boolean);
+  if (!strati3.length) return;
+  dove.append(...strati3);
   dove.dataset.dmFirmaAvanti = firma;
 }
 var CORNICE = "dm-radar-windy";
@@ -22133,13 +22133,13 @@ var NeveATreStrati = class {
     this.h = h;
     this.caso = caso;
     this.sfocato = fioccoSfocato(4.5, documento);
-    const strati2 = [
+    const strati3 = [
       [quanti2, 1.1, 0.55, 22],
       [Math.round(quanti2 * 0.45), 2.2, 0.75, 40],
       [Math.round(quanti2 * 0.12), 4.5, 0.6, 70]
     ];
     this.fiocchi = [];
-    strati2.forEach(([n, r, a, v], strato) => {
+    strati3.forEach(([n, r, a, v], strato) => {
       for (let i = 0; i < n; i += 1)
         this.fiocchi.push({
           strato,
@@ -30735,6 +30735,11 @@ function muroPulito(input) {
      * dopo l'avvio, quando nessuno guarda. Spento di serie: si accende solo
      * se l'Analisi hardware dice che la prima apertura scende davvero. */
     riscalda: vero(dentro2.riscalda, true),
+    /* «Pagine tenute pronte»: ogni pagina aperta resta nel suo strato, messa
+     * via ma gia' impaginata, e tornarci (dal riposo, da un'altra scheda, da
+     * caldo a freddo) non la rifa'. Spento di serie: cambia come il pannello
+     * tiene le pagine, e si accende un pannello alla volta. */
+    pronte: vero(dentro2.pronte, false),
     riposo: {
       attivo: vero(riposo2.attivo, true),
       minuti: MINUTI_DI_RIPOSO.includes(minuti) ? minuti : 2,
@@ -40643,12 +40648,14 @@ function fasciaDellaPagina(pagina, muro) {
   const config = configDelleLuci();
   if (!luciSullaPlancia(/* @__PURE__ */ new Date(), config)) return "";
   for (const l of config.luci) segna(l.entity);
+  const daParte = Boolean(state27.riposo) || pagina !== muro.pagine[0];
+  if (daParte && paginePronte()) return "";
   return fasciaDelleLuci({
     config,
     states: allStates() || {},
     condizione: meteo2()?.condizione || "",
     compatto: state27.compatto,
-    daParte: Boolean(state27.riposo) || pagina !== muro.pagine[0]
+    daParte
   });
 }
 function conLaFasciaDaParte(markup, muro) {
@@ -42161,8 +42168,7 @@ function paginaMusica(pagina) {
   return `<div class="mu-musica${altri ? "" : " solo"}">${lettoreGrande(grande)}${altri ? `<div class="mu-mp-elenco">${letture2.map((l) => rigaDelLettore(l, grande.entity)).join("")}</div>` : ""}</div>`;
 }
 function battitoDellaMusica() {
-  const nodo = doc?.getElementById(ID);
-  const lettore = nodo?.querySelector?.("[data-mu-mp]");
+  const lettore = vistaDelMuro()?.querySelector?.("[data-mu-mp]");
   const suona = lettore && !state27.riposo && lettore.querySelector("[data-mu-mp-avanza]");
   if (!suona) {
     root.clearInterval?.(state27.musica);
@@ -42171,7 +42177,7 @@ function battitoDellaMusica() {
   }
   if (state27.musica) return;
   state27.musica = root.setInterval?.(() => {
-    const qui = doc?.getElementById(ID)?.querySelector?.("[data-mu-mp]");
+    const qui = vistaDelMuro()?.querySelector?.("[data-mu-mp]");
     if (!qui || state27.riposo) {
       root.clearInterval?.(state27.musica);
       state27.musica = null;
@@ -42249,7 +42255,7 @@ function misuraIlFlusso(nodo) {
   if (!palco2 || palco2.dataset.muFlPalco === palcoDelFlusso.chiave || palcoDelFlusso.timer) return;
   palcoDelFlusso.timer = root.setTimeout?.(() => {
     palcoDelFlusso.timer = 0;
-    const qui = doc?.getElementById(ID)?.querySelector?.("[data-mu-fl-palco]");
+    const qui = vistaDelMuro()?.querySelector?.("[data-mu-fl-palco]");
     if (!qui || !qui.isConnected) return;
     const w = qui.clientWidth;
     const h = qui.clientHeight;
@@ -42262,7 +42268,7 @@ function misuraIlFlusso(nodo) {
   }, 30);
 }
 function fermaIlFlussoSeNonSiVede() {
-  const flusso = doc?.getElementById(ID)?.querySelector?.(".mu-fl");
+  const flusso = vistaDelMuro()?.querySelector?.(".mu-fl");
   if (flusso) attributoSeCambia(flusso, "data-fermo", doc.visibilityState === "hidden" ? "1" : "");
 }
 function facciaDelNodo(n) {
@@ -44348,7 +44354,8 @@ function pillolaDellaLuce(muro) {
 }
 function mettiLaPillola(nodo) {
   const tela2 = nodo.firstElementChild;
-  const testa2 = tela2?.querySelector?.(".mu-testa");
+  const vista = vistaDelMuro(nodo);
+  const testa2 = vista?.querySelector?.(".mu-testa");
   let sopra = 16;
   if (testa2) {
     let dove = 0;
@@ -44356,7 +44363,7 @@ function mettiLaPillola(nodo) {
     sopra = Math.round(dove + testa2.offsetHeight + 12);
   }
   luce2.sopra = sopra;
-  const pillola2 = tela2?.querySelector?.(".mu-luce-pillola");
+  const pillola2 = vista?.querySelector?.(".mu-luce-pillola");
   if (pillola2 && pillola2.style.top !== `${sopra}px`) pillola2.style.top = `${sopra}px`;
 }
 function tieniLaRigaDellaTesta(nodo) {
@@ -44556,7 +44563,7 @@ function nomeCheCiSta(nome) {
   return px;
 }
 function adattaLeLinguette(nodo) {
-  const fila2 = nodo.querySelector(".mu-testa .mu-pagine");
+  const fila2 = vistaDelMuro(nodo).querySelector(".mu-testa .mu-pagine");
   if (!fila2) return;
   const testa2 = fila2.parentElement;
   const titolo = testa2.querySelector(".mu-titolo");
@@ -44697,51 +44704,55 @@ function disegna2() {
   }
   programmaIlSetaccio();
   if (state27.trascina) return;
+  const dentro2 = nodo.firstElementChild;
+  const scelto = paginePronte() ? scegliLoStrato(dentro2, chiaveDelloStrato(pagina)) : null;
+  const vista = scelto ? scelto.vivo : nodo;
+  if (scelto) corpo = nomiDelloStrato(corpo, `-s${scelto.vivo.dataset.muStratoN}`);
   const vecchie = new Map(
-    [...nodo.querySelectorAll("img[data-mu-telecamera]")].map((img) => [
+    [...vista.querySelectorAll("img[data-mu-telecamera]")].map((img) => [
       img.dataset.muTelecamera,
       img
     ])
   );
   const copertine = new Map(
-    [...nodo.querySelectorAll("img[data-mu-copertina]")].map((img) => [
+    [...vista.querySelectorAll("img[data-mu-copertina]")].map((img) => [
       `${img.className}|${img.dataset.muCopertina}`,
       img
     ])
   );
-  rimettiInCima(nodo);
-  const cambiato = rattoppaSeCambia(nodo.firstElementChild, corpo, { tieni: siTiene });
+  if (!scelto) rimettiInCima(nodo);
+  const cambiato = rattoppaSeCambia(scelto ? vista : dentro2, corpo, { tieni: siTiene }) || Boolean(scelto?.tornato);
   if (cambiato) {
-    caricaLeTelecamere(nodo, vecchie);
-    for (const img of nodo.querySelectorAll("img[data-mu-copertina]")) {
+    caricaLeTelecamere(vista, vecchie);
+    for (const img of vista.querySelectorAll("img[data-mu-copertina]")) {
       const prima = copertine.get(`${img.className}|${img.dataset.muCopertina}`);
       if (prima && prima !== img) img.replaceWith(prima);
     }
   }
   adattaLeLinguette(nodo);
-  tieniLaRigaDellaTesta(nodo);
-  orologioToccabile(nodo);
+  tieniLaRigaDellaTesta(vista);
+  orologioToccabile(vista);
   mettiLaPillola(nodo);
-  mettiILoghiDelleRadio(nodo);
+  mettiILoghiDelleRadio(vista);
   battitoDellaMusica();
-  misuraIlFlusso(nodo);
-  misuraLaGrigliaRapida(nodo);
-  rimettiLaVoce(nodo);
+  misuraIlFlusso(vista);
+  misuraLaGrigliaRapida(vista);
+  rimettiLaVoce(vista);
   if (state27.riposo) {
     const schermo = `${schermoDelMuro().larga || 0}x${schermoDelMuro().alta || 0}`;
     if (cambiato || state27.riposoMisurato !== schermo) {
-      posizionaIlRiposo(nodo);
+      posizionaIlRiposo(vista);
       state27.riposoMisurato = schermo;
     }
   } else state27.riposoMisurato = "";
-  animaLeFeste(nodo, { ridisegna: () => disegna2() });
-  animaLeLuciAlMuro(nodo, {
+  animaLeFeste(vista, { ridisegna: () => disegna2() });
+  animaLeLuciAlMuro(vista, {
     feste: state27.fonte?.feste ?? readJson(CHIAVE_FESTE, null),
     states: allStates() || {},
     condizione: meteo2()?.condizione || "",
     momento: state27.riposo && nelMomento()
   });
-  animaIlRiposoVivo(nodo);
+  animaIlRiposoVivo(vista);
   programmaIlRiscaldo();
   diciAlloSchermo("acceso", schermoSempreAcceso(muro));
   diciAlloSchermo(
@@ -44784,6 +44795,88 @@ function siTiene(vecchio, nuovo) {
   const copertina = vecchio.dataset?.muCopertina;
   return Boolean(copertina) && copertina === nuovo.dataset?.muCopertina && vecchio.className === nuovo.className;
 }
+var STRATI_AL_MASSIMO = 8;
+var strati2 = { nati: 0, giro: 0 };
+var VIVI_DA_NON_TENERE = "video,audio,iframe,img[data-mu-telecamera]";
+var paginePronte = () => state27.muro?.pronte === true;
+function vistaDelMuro(nodo = doc?.getElementById?.(ID)) {
+  for (const strato of nodo?.firstElementChild?.children || [])
+    if (strato.dataset?.muStrato && !strato.classList.contains("mu-via")) return strato;
+  return nodo || null;
+}
+function chiaveDelloStrato(pagina) {
+  if (state27.riposo) return "riposo";
+  const zona = pagina?.modello === "clima" ? `:${zonaDellaPagina(pagina)}` : "";
+  return `p${state27.pagina}:${clean(pagina?.id)}${zona}`;
+}
+function stratoGiaFatto() {
+  if (!paginePronte()) return false;
+  const chiave = chiaveDelloStrato(state27.muro?.pagine?.[state27.pagina]);
+  for (const strato of doc?.getElementById?.(ID)?.firstElementChild?.children || [])
+    if (strato.dataset?.muStrato === chiave) return strato.childElementCount > 0;
+  return false;
+}
+function svuotaLoStrato(strato) {
+  strato.textContent = "";
+  delete strato.dataset.dmScritto;
+  delete strato.dataset.dmTesto;
+}
+function mettiViaLoStrato(strato) {
+  for (const scorre of strato.querySelectorAll(".mu-scorre"))
+    if (scorre.scrollTop) scorre.scrollTop = 0;
+  while (strato.children.length > 1) strato.lastElementChild.remove();
+  if (strato.dataset.muStrato === "riposo" || strato.querySelector(VIVI_DA_NON_TENERE))
+    svuotaLoStrato(strato);
+  else strato.dataset.dmScritto = "";
+  strato.classList.add("mu-via");
+}
+function scegliLoStrato(tela2, chiave) {
+  if (tela2.dataset.dmScritto !== void 0) {
+    tela2.textContent = "";
+    delete tela2.dataset.dmScritto;
+    delete tela2.dataset.dmTesto;
+  }
+  let vivo = null;
+  const altri = [];
+  for (const strato of [...tela2.children]) {
+    if (!strato.dataset?.muStrato) strato.remove();
+    else if (strato.dataset.muStrato === chiave) vivo = strato;
+    else {
+      if (!strato.classList.contains("mu-via")) mettiViaLoStrato(strato);
+      altri.push(strato);
+    }
+  }
+  if (altri.length >= STRATI_AL_MASSIMO)
+    altri.sort((a, b2) => (a.__dmUsato || 0) - (b2.__dmUsato || 0))[0].remove();
+  let tornato = false;
+  if (!vivo) {
+    vivo = doc.createElement("div");
+    vivo.className = "mu-strato";
+    vivo.dataset.muStrato = chiave;
+    vivo.dataset.muStratoN = String(++strati2.nati);
+    tela2.appendChild(vivo);
+    tornato = true;
+  } else if (vivo.classList.contains("mu-via")) {
+    vivo.classList.remove("mu-via");
+    tornato = true;
+  }
+  vivo.__dmUsato = ++strati2.giro;
+  return { vivo, tornato };
+}
+var RICHIAMO_DI_UN_NOME = /url\((?:&quot;|&#39;|['"])?#([^)'"&\s]+)|href="#([^"]+)"/g;
+function nomiDelloStrato(markup, coda) {
+  const richiamati = /* @__PURE__ */ new Set();
+  for (const trovato of markup.matchAll(RICHIAMO_DI_UN_NOME)) richiamati.add(trovato[1] || trovato[2]);
+  if (!richiamati.size) return markup;
+  return markup.replace(RICHIAMO_DI_UN_NOME, (tutto, a, b2) => {
+    const nome = a || b2;
+    const dove = tutto.lastIndexOf(nome);
+    return `${tutto.slice(0, dove)}${nome}${coda}${tutto.slice(dove + nome.length)}`;
+  }).replace(
+    /(\sid=")([^"]+)(")/g,
+    (tutto, prima, nome, dopo) => richiamati.has(nome) ? `${prima}${nome}${coda}${dopo}` : tutto
+  );
+}
 function caricaLeTelecamere(nodo, vecchie = /* @__PURE__ */ new Map()) {
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]")) {
     const entity = img.dataset.muTelecamera;
@@ -44798,7 +44891,7 @@ function caricaLeTelecamere(nodo, vecchie = /* @__PURE__ */ new Map()) {
   }
 }
 function rinfrescaLeTelecamere() {
-  const nodo = doc?.getElementById(ID);
+  const nodo = vistaDelMuro();
   if (!nodo || state27.riposo) return;
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]"))
     if (!img.dataset.dmCameraStream)
@@ -45041,7 +45134,11 @@ function onClick7(event) {
     if (pagina === state27.pagina && !state27.finestra) return;
     state27.pagina = pagina;
     state27.finestra = null;
-    for (const tasto of (event.currentTarget || doc).querySelectorAll?.("[data-mu-pagina]") || []) {
+    if (stratoGiaFatto()) {
+      disegna2();
+      return;
+    }
+    for (const tasto of (vistaDelMuro() || doc).querySelectorAll?.("[data-mu-pagina]") || []) {
       const si = Number(tasto.dataset.muPagina) === pagina;
       classeSeCambia(tasto, "si", si);
       tasto.setAttribute?.("aria-selected", String(si));
@@ -45780,7 +45877,7 @@ function quandoCambiaLaChiamata(citofono) {
 function scandisciLaChiamata() {
   const c = citofonoDeiPannelli?.chiamata;
   if (c?.stato !== "in-linea") return;
-  const nodo = doc?.getElementById(ID);
+  const nodo = vistaDelMuro();
   for (const tempo2 of nodo?.querySelectorAll?.("[data-mu-chiamata-tempo]") || [])
     tempo2.textContent = durataDellaChiamata(Date.now() - c.dal);
 }
@@ -45929,7 +46026,7 @@ function scandisciLoSquillo() {
     disegna2();
     return;
   }
-  const nodo = doc?.getElementById(ID);
+  const nodo = vistaDelMuro();
   for (const tempo2 of nodo?.querySelectorAll?.("[data-mu-squillo-tempo]") || [])
     tempo2.textContent = tempoDelloSquillo(fase, trascorsi);
 }
@@ -45960,8 +46057,9 @@ function smettiDiSquillare() {
 }
 function fotografaLoSquillo(quando3) {
   state27.scatto = 0;
-  const img = doc?.querySelector?.(`#${ID} .mu-sq-video img[data-mu-telecamera]`);
-  const video = doc?.querySelector?.(`#${ID} .mu-sq-video video`);
+  const vista = vistaDelMuro();
+  const img = vista?.querySelector?.(".mu-sq-video img[data-mu-telecamera]");
+  const video = vista?.querySelector?.(".mu-sq-video video");
   const sorgente = video?.videoWidth > 0 ? video : img?.complete && img.naturalWidth > 0 ? img : null;
   if (!sorgente) return;
   try {
@@ -46269,6 +46367,8 @@ ${MURO} .mu-carta.dm-rq-fondo::before{content:none}
 ${MURO} .dm-rq-fondo .mu-et,${MURO} .dm-rq-fondo .mu-can-n,${MURO} .dm-rq-fondo .mu-can-v,${MURO} .dm-rq-fondo .mu-reg-nome{color:#fff}
 ${MURO} .dm-rq [data-mu-cursore].mu-bar::before{background:rgba(255,255,255,.28)}
 ${MURO} .mu-tela{position:relative;transform-origin:0 0}
+${MURO} .mu-strato{position:absolute;inset:0}
+${MURO} .mu-strato.mu-via{content-visibility:hidden;z-index:-1}
 ${MURO} .mu-pagina{display:grid;grid-template-rows:auto auto 1fr;gap:16px;padding:22px;height:100%}
 ${MURO} .mu-pag-scene,${MURO} .mu-pag-ingresso,${MURO} .mu-pag-personale,${MURO} .mu-pag-luci{grid-template-rows:auto 1fr}
 ${MURO} .mu-zone{display:flex;gap:8px;padding:6px;border-radius:18px;width:max-content;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
