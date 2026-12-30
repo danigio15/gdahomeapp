@@ -1090,6 +1090,9 @@ class Servitore {
                 )
               : errore.spiegazione,
           dallAlto: margini.alto,
+          /* La casa che non risponde torna da sola: la pagina riprova. Un no
+           * detto dalla casa resta un no. */
+          riprova: perTe ? null : inLingua(it: 'Riprova', en: 'Try again'),
         ),
       ),
       cache: 'no-store',

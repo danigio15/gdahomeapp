@@ -8,6 +8,17 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.8
+
+- **«La casa non ha risposto» non resta più ferma.** Se la plancia non
+  arrivava in tempo — tornando sull'app dalla tasca, con la rete appena
+  ripresa — restava quella pagina, senza un tasto, e per uscirne bisognava
+  fare l'arresto forzato dell'app. Ora la pagina riprova da sola dopo pochi
+  secondi, si ricarica appena il collegamento con la casa torna, e ha il
+  suo tasto «Riprova».
+- **Correzioni.** Un collegamento che esce dall'app si apre nel browser una
+  volta sola, non due.
+
 ## 2.0.7
 
 - **GdANav in Android Auto: il cartello delle aree a filo della scheda del
