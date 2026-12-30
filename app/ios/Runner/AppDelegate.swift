@@ -87,10 +87,56 @@ import gdanav_app
          * schermo non si spegne da solo finche' il pannello lo chiede. */
         UIApplication.shared.isIdleTimerDisabled = (chiamata.arguments as? Bool) == true
         risposta(nil)
+      } else if chiamata.method == "stampaLaCarta" || chiamata.method == "salvaLaCarta" {
+        /* Una carta in PDF chiesta dalla pagina del quadro
+         * (`lib/casa/fuori.dart`, `canaleDellaCarta`): la finestra di stampa
+         * dell'iPhone, o quella che salva il file in «File» — su iPhone un
+         * file non si scarica da solo: si sceglie dove metterlo, e ci va una
+         * copia. */
+        let detto = chiamata.arguments as? [String: Any]
+        guard let percorso = detto?["percorso"] as? String,
+          FileManager.default.fileExists(atPath: percorso),
+          let davanti = AppDelegate.laSchermataDavanti()
+        else {
+          risposta(false)
+          return
+        }
+        let carta = URL(fileURLWithPath: percorso)
+        if chiamata.method == "stampaLaCarta" {
+          guard UIPrintInteractionController.canPrint(carta) else {
+            risposta(false)
+            return
+          }
+          let dati = UIPrintInfo(dictionary: nil)
+          dati.outputType = .general
+          dati.jobName = (detto?["nome"] as? String) ?? "GdAHome"
+          let stampa = UIPrintInteractionController.shared
+          stampa.printInfo = dati
+          stampa.printingItem = carta
+          stampa.present(animated: true, completionHandler: nil)
+        } else {
+          let foglio = UIDocumentPickerViewController(forExporting: [carta], asCopy: true)
+          davanti.present(foglio, animated: true, completion: nil)
+        }
+        risposta(true)
       } else {
         risposta(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  /* La schermata che l'utente ha davanti adesso: quella in cima a tutte,
+   * nella finestra in primo piano. */
+  static func laSchermataDavanti() -> UIViewController? {
+    let finestre = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .filter { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive }
+      .flatMap { $0.windows }
+    var davanti = (finestre.first { $0.isKeyWindow } ?? finestre.first)?.rootViewController
+    while let sopra = davanti?.presentedViewController {
+      davanti = sopra
+    }
+    return davanti
   }
 
   /* Le chiavi delle notifiche per l'estensione che apre le buste

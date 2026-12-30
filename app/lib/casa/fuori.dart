@@ -81,28 +81,94 @@ bool eLaStessaOrigine(Uri quale, Uri dove) {
   return una != null && una == lOrigineDi(dove);
 }
 
-/// Il canale da cui la pagina del quadro chiede all'app di aprire un suo
-/// indirizzo nel browser del telefono.
+/// Il canale da cui la pagina del quadro chiede all'app di scaricare o
+/// stampare una sua carta in PDF.
 ///
-/// «Continua a non scaricare, il PDF non va.» Una ricevuta in PDF il riquadro
-/// non la sa ne' mostrare ne' salvare: la apre il browser. Prima la pagina
-/// ci arrivava per una via traversa — un indirizzo scritto in modo che il
-/// riquadro lo rifiutasse e lo mandasse fuori — e una via traversa non si
-/// vede quando si rompe. Questo e' il modo detto: la pagina scrive qui
-/// l'indirizzo, e l'app apre il browser.
-const canaleDelFuori = 'gdahomeFuori';
+/// «Ma quale browser: se clicco scarica deve partire il download
+/// direttamente, e se clicco stampa deve aprire la funzione stampa dello
+/// smartphone.» Il riquadro un file non lo sa salvare e una finestra di
+/// stampa non ce l'ha: lo fa l'app, col telefono. La pagina scrive qui cosa
+/// vuole e dove sta il PDF, e l'app risponde con l'evento [eventoDellaCarta].
+const canaleDellaCarta = 'gdahomeCarta';
 
-/// L'indirizzo che la pagina del quadro ha chiesto di aprire fuori, o `null`
-/// se non si apre.
+/// L'evento con cui l'app dice alla pagina com'e' andata.
+const eventoDellaCarta = 'gdahome:carta';
+
+/// Quello che la pagina ha chiesto: scaricare o stampare, quale PDF, e con
+/// che nome.
+class CartaChiesta {
+  const CartaChiesta({
+    required this.stampa,
+    required this.indirizzo,
+    required this.nome,
+  });
+
+  /// `true` per la stampa, `false` per lo scaricamento.
+  final bool stampa;
+
+  /// Dove sta il PDF: un indirizzo del quadro stesso, col suo permesso.
+  final Uri indirizzo;
+
+  /// Il nome del file, gia' ripulito: finisce sempre in `.pdf`.
+  final String nome;
+}
+
+/// Legge quello che la pagina ha scritto sul canale, o `null` se non e' una
+/// richiesta a cui dare retta.
 ///
-/// Solo indirizzi **del quadro stesso**: la sua origine esatta, in `https`,
-/// senza credenziali. La pagina e' quella del quadro e di lei ci si fida, ma
-/// un canale che apre qualunque cosa gli si scriva e' un canale di troppo.
-Uri? ilFuoriChiesto(String detto, Uri quadro) {
-  final quale = Uri.tryParse(detto.trim());
-  if (quale == null || !eUnQuadroSicuro(quadro)) return null;
-  if (!eLaStessaOrigine(quale, quadro)) return null;
-  return quale;
+/// Solo PDF **del quadro stesso**: la sua origine esatta, in `https`, senza
+/// credenziali. La pagina e' quella del quadro e di lei ci si fida, ma un
+/// canale che scarica qualunque indirizzo gli si scriva e' un canale di
+/// troppo. E il nome del file lo si ripulisce qui: finisce in un percorso.
+CartaChiesta? laCartaChiesta(String detto, Uri quadro) {
+  if (!eUnQuadroSicuro(quadro)) return null;
+  Object? letto;
+  try {
+    letto = jsonDecode(detto);
+  } catch (_) {
+    return null;
+  }
+  if (letto is! Map) return null;
+  final fa = letto['fa'];
+  if (fa != 'scarica' && fa != 'stampa') return null;
+  final scritto = letto['indirizzo'];
+  if (scritto is! String) return null;
+  final quale = Uri.tryParse(scritto.trim());
+  if (quale == null || !eLaStessaOrigine(quale, quadro)) return null;
+  if (!quale.path.toLowerCase().endsWith('.pdf')) return null;
+  final nome = letto['nome'];
+  return CartaChiesta(
+    stampa: fa == 'stampa',
+    indirizzo: quale,
+    nome: ilNomeDellaCarta(nome is String ? nome : ''),
+  );
+}
+
+/// Il nome di un file che si puo' scrivere: niente barre, niente caratteri
+/// di comando, non troppo lungo, e sempre `.pdf`.
+String ilNomeDellaCarta(String nome) {
+  var pulito = nome
+      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (pulito.toLowerCase().endsWith('.pdf')) {
+    pulito = pulito.substring(0, pulito.length - 4).trim();
+  }
+  pulito = pulito.replaceAll(RegExp(r'^[.\s]+'), '').trim();
+  if (pulito.length > 80) pulito = pulito.substring(0, 80).trim();
+  return '${pulito.isEmpty ? 'documento' : pulito}.pdf';
+}
+
+/// Il JavaScript che dice alla pagina com'e' andata ([eventoDellaCarta]).
+/// [esito] e' una parola dell'app, ma passa da `jsonEncode` lo stesso: finisce
+/// dentro un programma che si esegue.
+String ilCodiceDellEsito({required bool stampa, required String esito}) {
+  final detto = jsonEncode({
+    'fa': stampa ? 'stampa' : 'scarica',
+    'esito': esito,
+  });
+  return 'window.dispatchEvent(new CustomEvent('
+      '${jsonEncode(eventoDellaCarta)},{detail:$detto}));';
 }
 
 /// Il JavaScript che consegna la chiave alla pagina del quadro, o `null` se

@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugPrint, defaultTargetPlatform;
@@ -12,14 +13,17 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart'
     show Offstage, ValueListenableBuilder, Widget;
 import 'package:file_selector/file_selector.dart' as archivio;
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../../casa/fuori.dart';
-import '../../casa/la_finestra.dart' show permessoDelMicrofono;
+import '../../casa/la_finestra.dart'
+    show canaleDellaFinestra, permessoDelMicrofono;
 import '../../casa/lo_schermo.dart';
 import '../../misure/polso.dart';
 import '../../muro/barra_d_avvio.dart';
@@ -462,16 +466,66 @@ Future<void> _fuori(String indirizzo) async {
   }
 }
 
-/// Ascolta la pagina del quadro quando chiede di aprire un suo indirizzo nel
-/// browser del telefono ([canaleDelFuori]). Va chiesto **prima** di aprire la
-/// pagina: il canale lo trova solo una pagina caricata dopo.
-Future<void> ascoltaIlFuori(
+/// Ascolta la pagina del quadro quando chiede di scaricare o stampare una
+/// sua carta ([canaleDellaCarta]). Va chiesto **prima** di aprire la pagina:
+/// il canale lo trova solo una pagina caricata dopo.
+Future<void> ascoltaLaCarta(
   WebViewController controllore,
-  void Function(String indirizzo) quando,
+  void Function(String detto) quando,
 ) => controllore.addJavaScriptChannel(
-  canaleDelFuori,
+  canaleDellaCarta,
   onMessageReceived: (messaggio) => quando(messaggio.message),
 );
+
+/// Scarica o stampa la carta chiesta, col telefono, e dice com'e' andata:
+///
+///  - `avviato`: lo scaricamento e' partito (Android: lo porta avanti il
+///    gestore dei download del telefono, che avvisa quando ha finito e mette
+///    il file in «Download»);
+///  - `aperta`: la finestra del telefono e' aperta — quella di stampa, o su
+///    iPhone quella che salva il file in «File»;
+///  - `no`: non ci si e' riusciti.
+///
+/// Non solleva mai: alla pagina si dice sempre qualcosa.
+Future<String> faiLaCarta(CartaChiesta chiesta) async {
+  try {
+    if (Platform.isAndroid && !chiesta.stampa) {
+      final partito = await canaleDellaFinestra.invokeMethod<bool>(
+        'scaricaLaCarta',
+        {'indirizzo': chiesta.indirizzo.toString(), 'nome': chiesta.nome},
+      );
+      return partito == true ? 'avviato' : 'no';
+    }
+    final risposta = await http
+        .get(chiesta.indirizzo)
+        .timeout(const Duration(seconds: 30));
+    final corpo = risposta.bodyBytes;
+    if (risposta.statusCode != 200 || !eUnPdf(corpo)) return 'no';
+    /* Una cartella sua, svuotata ogni volta: una ricevuta non resta in giro
+     * nel telefono piu' di quanto serve a stamparla. */
+    final cartella = Directory('${(await getTemporaryDirectory()).path}/carte');
+    if (cartella.existsSync()) await cartella.delete(recursive: true);
+    await cartella.create(recursive: true);
+    final file = File('${cartella.path}/${chiesta.nome}');
+    await file.writeAsBytes(corpo, flush: true);
+    final aperta = await canaleDellaFinestra.invokeMethod<bool>(
+      chiesta.stampa ? 'stampaLaCarta' : 'salvaLaCarta',
+      {'percorso': file.path, 'nome': chiesta.nome},
+    );
+    return aperta == true ? 'aperta' : 'no';
+  } catch (_) {
+    return 'no';
+  }
+}
+
+/// Se quei byte cominciano come un PDF: un no del quadro scritto in chiaro
+/// non si manda alla stampante.
+bool eUnPdf(List<int> corpo) =>
+    corpo.length > 4 &&
+    corpo[0] == 0x25 &&
+    corpo[1] == 0x50 &&
+    corpo[2] == 0x44 &&
+    corpo[3] == 0x46;
 
 Future<void> ricarica(WebViewController controllore, Uri pagina) =>
     controllore.reload();

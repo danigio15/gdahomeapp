@@ -10,8 +10,8 @@ contrario.
 
 ## 2.0.9
 
-- **Correzioni.** Un PDF chiesto da una pagina dentro l'app si apre nel
-  browser del telefono, dove si può salvare, stampare e condividere: dentro
+- **Correzioni.** Un PDF chiesto da una pagina dentro l'app si scarica
+  direttamente sul telefono, e «Stampa» apre la stampa del telefono: dentro
   l'app il tocco andava a vuoto.
 
 ## 2.0.8

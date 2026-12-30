@@ -146,11 +146,14 @@ bool _daUnNostroRiquadro(web.MessageEvent evento) {
 /// ricaricare — lo mette chi disegna la schermata — e qui non c'e' nessun
 /// «pagina finita» da ascoltare: chi la apre e' anche chi deve dire che c'e'.
 /// Nel browser non serve: la pagina del quadro sta in una cornice, e un PDF
-/// lo scarica da se' (vedi `sul_telefono.dart`).
-Future<void> ascoltaIlFuori(
+/// lo scarica e lo stampa da se' (vedi `sul_telefono.dart`).
+Future<void> ascoltaLaCarta(
   WebViewController controllore,
-  void Function(String indirizzo) quando,
+  void Function(String detto) quando,
 ) async {}
+
+/// Nel browser nessuno lo chiede: il canale non c'e'.
+Future<String> faiLaCarta(CartaChiesta chiesta) async => 'no';
 
 Future<void> ricarica(WebViewController controllore, Uri pagina) =>
     apriLaPagina(controllore, pagina);

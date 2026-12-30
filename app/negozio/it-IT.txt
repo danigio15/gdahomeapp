@@ -1,1 +1,1 @@
-GdAHome 2.0.9: correzioni. Un PDF aperto da dentro l'app ora si apre nel browser del telefono, dove si può salvare, stampare e condividere. La pagina «La casa non ha risposto» riprova da sola e ha il tasto «Riprova».
+GdAHome 2.0.9: correzioni. Un PDF chiesto da dentro l'app ora si scarica direttamente sul telefono, e «Stampa» apre la stampa del telefono. La pagina «La casa non ha risposto» riprova da sola e ha il tasto «Riprova».

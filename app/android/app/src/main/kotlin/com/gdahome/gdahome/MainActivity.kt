@@ -1,19 +1,30 @@
 package com.gdahome.gdahome
 
 import android.Manifest
+import android.app.DownloadManager
 import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.os.SystemClock
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
@@ -32,6 +43,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
 import com.gdahome.gdahome.sensori.Prossimita
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 
 /*
@@ -438,10 +452,116 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
                             )
                         }
                     }
+                    /* Una carta in PDF chiesta dalla pagina del quadro
+                     * (`lib/casa/fuori.dart`, `canaleDellaCarta`): «se clicco
+                     * scarica deve partire il download direttamente, e se
+                     * clicco stampa deve aprire la funzione stampa dello
+                     * smartphone». */
+                    "scaricaLaCarta" -> {
+                        val detto = chiamata.arguments as? Map<*, *>
+                        val indirizzo = detto?.get("indirizzo") as? String
+                        val nome = (detto?.get("nome") as? String) ?: "documento.pdf"
+                        risposta.success(indirizzo != null && scaricaLaCarta(indirizzo, nome))
+                    }
+                    "stampaLaCarta" -> {
+                        val detto = chiamata.arguments as? Map<*, *>
+                        val percorso = detto?.get("percorso") as? String
+                        val nome = (detto?.get("nome") as? String) ?: "documento.pdf"
+                        risposta.success(percorso != null && stampaLaCarta(percorso, nome))
+                    }
                     else -> risposta.notImplemented()
                 }
             }
     }
+
+    /* Lo scaricamento lo porta avanti il gestore dei download del telefono:
+     * mette il file in «Download», avvisa quando ha finito, e dall'avviso il
+     * file si apre. Da Android 10 non chiede permessi; prima, la cartella di
+     * tutti vorrebbe il permesso di scrivere, e allora il file va in quella
+     * dell'app — l'avviso lo apre lo stesso. */
+    private fun scaricaLaCarta(indirizzo: String, nome: String): Boolean =
+        try {
+            val richiesta =
+                DownloadManager.Request(Uri.parse(indirizzo))
+                    .setTitle(nome)
+                    .setMimeType("application/pdf")
+                    .setNotificationVisibility(
+                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
+                    )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                richiesta.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, nome)
+            } else {
+                richiesta.setDestinationInExternalFilesDir(
+                    this,
+                    Environment.DIRECTORY_DOWNLOADS,
+                    nome,
+                )
+            }
+            (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(richiesta)
+            true
+        } catch (errore: Exception) {
+            Log.w("GdAHome", "la carta non si e' potuta scaricare", errore)
+            false
+        }
+
+    /* La finestra di stampa del telefono, col PDF cosi' com'e': le pagine le
+     * conta la stampante, qui il file si copia e basta. */
+    private fun stampaLaCarta(percorso: String, nome: String): Boolean =
+        try {
+            val carta = File(percorso)
+            if (!carta.isFile) {
+                false
+            } else {
+                val foglio =
+                    object : PrintDocumentAdapter() {
+                        override fun onLayout(
+                            vecchi: PrintAttributes?,
+                            nuovi: PrintAttributes?,
+                            ferma: CancellationSignal?,
+                            detto: PrintDocumentAdapter.LayoutResultCallback?,
+                            altro: Bundle?,
+                        ) {
+                            if (ferma?.isCanceled == true) {
+                                detto?.onLayoutCancelled()
+                                return
+                            }
+                            detto?.onLayoutFinished(
+                                PrintDocumentInfo.Builder(nome)
+                                    .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                                    .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+                                    .build(),
+                                nuovi != vecchi,
+                            )
+                        }
+
+                        override fun onWrite(
+                            pagine: Array<out PageRange>?,
+                            dove: ParcelFileDescriptor?,
+                            ferma: CancellationSignal?,
+                            detto: PrintDocumentAdapter.WriteResultCallback?,
+                        ) {
+                            try {
+                                val uscita = dove ?: throw IllegalStateException("nessuna uscita")
+                                FileInputStream(carta).use { da ->
+                                    FileOutputStream(uscita.fileDescriptor).use { a -> da.copyTo(a) }
+                                }
+                                detto?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                            } catch (errore: Exception) {
+                                detto?.onWriteFailed(errore.message)
+                            }
+                        }
+                    }
+                (getSystemService(Context.PRINT_SERVICE) as PrintManager).print(
+                    nome.removeSuffix(".pdf"),
+                    foglio,
+                    null,
+                )
+                true
+            }
+        } catch (errore: Exception) {
+            Log.w("GdAHome", "la carta non si e' potuta stampare", errore)
+            false
+        }
 
     private var microfonoInAttesa: MethodChannel.Result? = null
     private var sbloccoInAttesa: MethodChannel.Result? = null

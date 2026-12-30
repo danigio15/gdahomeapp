@@ -6712,7 +6712,7 @@
 
     <div class="avviso" id="avviso" role="status" aria-live="polite"></div>
     <div class="fuori" id="fuori" role="status" hidden>
-      <span>Il PDF si apre nel browser del telefono.</span>
+      <span data-fuori-detto>Il PDF si apre nel browser del telefono.</span>
       <button type="button" data-fuori-copia>Non si è aperto? Copia il collegamento</button>
       <button type="button" data-fuori-chiudi>Chiudi</button>
     </div>
@@ -6872,11 +6872,11 @@
        * guasto di sistema. */
       const avviso = document.getElementById("avviso");
       let tempoDellAvviso = null;
-      function avvisa(cosa) {
+      function avvisa(cosa, quanto = 2600) {
         avviso.textContent = cosa;
         avviso.classList.add("su");
         clearTimeout(tempoDellAvviso);
-        tempoDellAvviso = setTimeout(() => avviso.classList.remove("su"), 2600);
+        tempoDellAvviso = setTimeout(() => avviso.classList.remove("su"), quanto);
       }
 
       /* ─── Quello che e' del cruscotto, parola per parola ────────────────
@@ -12969,7 +12969,7 @@
         const loChiedo = () => {
           pronto = null;
           if (condividi) condividi.disabled = true;
-          /* Dentro l'app il file non serve: lo apre il browser del telefono. */
+          /* Dentro l'app il file non serve: il PDF lo prende il telefono. */
           if (DENTRO_LA_APP) return;
           ilFile = ilPdfDellaRicevuta(una);
           ilFile.then(
@@ -13005,12 +13005,12 @@
               });
           };
         sfondo.querySelector("[data-carta-stampa]").onclick = (evento) => {
-          /* Dentro l'app la finestra di stampa non c'e': stampa il browser
-           * del telefono, dal PDF. */
+          /* Dentro l'app la finestra di stampa del riquadro non c'e': la apre
+           * il telefono, sul PDF. */
           if (DENTRO_LA_APP) {
             const tasto = evento.currentTarget;
             tasto.disabled = true;
-            apriLaCartaNelBrowser(una)
+            consegnaLaCarta(una, "stampa")
               .catch((errore) => {
                 if (errore instanceof ChiaveNoNo) chiedimiLaChiave();
                 else avvisa(errore?.message || "Il PDF non si è potuto fare: riprova");
@@ -13089,23 +13089,25 @@
        * dentro la pagina) e, su Android, da come il riquadro si presenta. */
       let DENTRO_LA_APP = /; wv\)/.test(navigator.userAgent || "");
 
-      /* La ricevuta al browser del telefono, che un PDF lo sa mostrare,
-       * salvare, stampare e passare a un'altra app. La chiave non ci va: ci va
-       * un permesso per questa ricevuta sola, che vale cinque minuti
-       * (`biglietti.js`).
+      /* La ricevuta dentro l'app: la scarica e la stampa il telefono. «Ma
+       * quale browser: se clicco scarica deve partire il download
+       * direttamente, e se clicco stampa deve aprire la funzione stampa dello
+       * smartphone.» La chiave non esce: all'app si da' un permesso per
+       * questa ricevuta sola, che vale cinque minuti (`biglietti.js`).
        *
-       * Le strade sono tre, dalla piu' sicura:
-       *
-       *  1. l'app nuova ha un canale apposta (`gdahomeFuori`): le si dice
-       *     l'indirizzo, e lei apre il browser;
-       *  2. l'app di prima non ce l'ha: l'indirizzo porta un nome davanti
-       *     alla casa (`ricevuta@…`), perche' l'app tiene nel riquadro solo
-       *     gli indirizzi del quadro scritti puliti e ogni altro lo apre nel
-       *     browser del telefono;
-       *  3. e se il browser non si apre lo stesso, il collegamento resta li'
-       *     da copiare — «Continua a non scaricare»: un tocco che va a vuoto
-       *     senza dire niente e' il difetto, qualunque sia il motivo. */
-      async function apriLaCartaNelBrowser(una) {
+       *  1. L'app ha un canale apposta (`gdahomeCarta`): le si dice cosa
+       *     fare — `scarica` o `stampa` — e dove sta il PDF. Lo scarica col
+       *     gestore dei download del telefono, o apre la finestra di stampa,
+       *     e risponde con l'evento `gdahome:carta`.
+       *  2. Un'app di prima il canale non ce l'ha: resta il browser del
+       *     telefono. L'indirizzo porta un nome davanti alla casa
+       *     (`ricevuta@…`) perche' quell'app tiene nel riquadro solo gli
+       *     indirizzi del quadro scritti puliti, e ogni altro lo apre fuori.
+       *  3. E se nemmeno quello va, il collegamento resta li' da copiare: un
+       *     tocco che va a vuoto senza dire niente e' il difetto. */
+      let LA_CARTA_CHIESTA = "";
+
+      async function consegnaLaCarta(una, fa) {
         const dove = "ricevuta/" + encodeURIComponent(una.id);
         const detto = await chiediPerLeRicevute(dove + "/permesso", { method: "POST" });
         /* Il quadro e' cambiato sotto questa pagina: prima la pagina nuova. */
@@ -13114,22 +13116,46 @@
         fuori.searchParams.set("biglietto", detto.biglietto);
         fuori.hash = "";
         const pulito = fuori.href;
-        const canale = window.gdahomeFuori;
-        if (canale && typeof canale.postMessage === "function") canale.postMessage(pulito);
-        else {
-          fuori.username = "ricevuta";
-          location.assign(fuori.href);
+        const canale = window.gdahomeCarta;
+        if (canale && typeof canale.postMessage === "function") {
+          LA_CARTA_CHIESTA = pulito;
+          canale.postMessage(JSON.stringify({ fa, indirizzo: pulito, nome: ilNomeDelPdf(una) }));
+          avvisa(fa === "stampa" ? "Preparo la stampa…" : "Scarico la ricevuta…");
+          return;
         }
+        fuori.username = "ricevuta";
+        location.assign(fuori.href);
         offriIlCollegamento(pulito);
       }
+
+      /* L'app dice com'e' andata. */
+      addEventListener("gdahome:carta", (evento) => {
+        const esito = evento?.detail?.esito;
+        if (esito === "avviato")
+          avvisa("Scaricamento avviato: lo trovi fra le notifiche e nella cartella Download", 6000);
+        else if (esito === "aperta") avviso.classList.remove("su");
+        else {
+          avvisa(
+            evento?.detail?.fa === "stampa"
+              ? "La stampa non si è aperta"
+              : "Lo scaricamento non è partito",
+            6000,
+          );
+          if (LA_CARTA_CHIESTA) offriIlCollegamento(LA_CARTA_CHIESTA, true);
+        }
+      });
 
       /* Il collegamento, da copiare e incollare nel browser. */
       const ilFuori = document.getElementById("fuori");
       let tempoDelFuori = 0;
-      function offriIlCollegamento(indirizzo) {
+      function offriIlCollegamento(indirizzo, nonAndata = false) {
         const copia = ilFuori.querySelector("[data-fuori-copia]");
-        const scritta = "Non si è aperto? Copia il collegamento";
-        copia.textContent = scritta;
+        ilFuori.querySelector("[data-fuori-detto]").textContent = nonAndata
+          ? "Puoi aprirlo dal browser del telefono."
+          : "Il PDF si apre nel browser del telefono.";
+        copia.textContent = nonAndata
+          ? "Copia il collegamento"
+          : "Non si è aperto? Copia il collegamento";
         copia.onclick = async () => {
           copia.textContent = (await copiaNegliAppunti(indirizzo))
             ? "Copiato: incollalo nel browser, vale 5 minuti"
@@ -13171,7 +13197,7 @@
 
       /* Il tasto di una ricevuta: il PDF, o la sua strada dentro l'app. */
       async function dammiIlPdf(una, ilFile = null) {
-        if (DENTRO_LA_APP) await apriLaCartaNelBrowser(una);
+        if (DENTRO_LA_APP) await consegnaLaCarta(una, "scarica");
         else scaricaIlFile(await (ilFile || ilPdfDellaRicevuta(una)));
       }
 

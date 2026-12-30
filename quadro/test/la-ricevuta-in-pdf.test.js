@@ -527,41 +527,52 @@ test("col permesso il PDF si apre senza chiave: quella ricevuta, e solo quella",
   }
 });
 
-test("dentro l'app i tasti passano la ricevuta al browser del telefono", () => {
+test("dentro l'app la ricevuta la scarica e la stampa il telefono", () => {
   /* L'app si riconosce da come consegna la chiave — la scrive dentro la
    * pagina — e, su Android, da come il riquadro si presenta. */
   assert.match(GESTIONE, /let DENTRO_LA_APP = \/; wv\\\)\/\.test\(navigator\.userAgent \|\| ""\);/);
   assert.match(GESTIONE, /if \(daChi === window\) DENTRO_LA_APP = true;/);
   /* Il permesso si chiede con la chiave; nell'indirizzo va lui, non la chiave. */
-  const fuori = /async function apriLaCartaNelBrowser\(una\) \{([\s\S]*?)\n {6}\}/.exec(
+  const consegna = /async function consegnaLaCarta\(una, fa\) \{([\s\S]*?)\n {6}\}/.exec(
     GESTIONE,
   )[1];
-  assert.match(fuori, /chiediPerLeRicevute\(dove \+ "\/permesso", \{ method: "POST" \}\)/);
-  assert.match(fuori, /fuori\.searchParams\.set\("biglietto", detto\.biglietto\);/);
-  assert.doesNotMatch(fuori, /chiave/);
-  /* L'app nuova ha un canale apposta, e le si dice l'indirizzo pulito. */
+  assert.match(consegna, /chiediPerLeRicevute\(dove \+ "\/permesso", \{ method: "POST" \}\)/);
+  assert.match(consegna, /fuori\.searchParams\.set\("biglietto", detto\.biglietto\);/);
+  assert.doesNotMatch(consegna, /chiave/);
+  /* «Ma quale browser: se clicco scarica deve partire il download
+   * direttamente, e se clicco stampa deve aprire la funzione stampa dello
+   * smartphone.» All'app si dice cosa fare, dove sta il PDF e come si chiama
+   * (`app/lib/casa/fuori.dart`, `laCartaChiesta`). */
   assert.match(
-    fuori,
-    /const canale = window\.gdahomeFuori;\s*if \(canale && typeof canale\.postMessage === "function"\) canale\.postMessage\(pulito\);/,
+    consegna,
+    /const canale = window\.gdahomeCarta;\s*if \(canale && typeof canale\.postMessage === "function"\) \{\s*LA_CARTA_CHIESTA = pulito;\s*canale\.postMessage\(JSON\.stringify\(\{ fa, indirizzo: pulito, nome: ilNomeDelPdf\(una\) \}\)\);/,
   );
-  /* Per l'app di prima, il nome davanti alla casa è quello che fa uscire
-   * l'indirizzo dal riquadro (`app/lib/casa/fuori.dart`, `lOrigineDi`). */
-  assert.match(fuori, /fuori\.username = "ricevuta";\s*location\.assign\(fuori\.href\);/);
-  /* E il collegamento resta da copiare, qualunque strada si sia presa: un
-   * tocco che va a vuoto senza dire niente è il difetto. */
-  assert.match(fuori, /offriIlCollegamento\(pulito\);\s*$/);
+  /* Un'app di prima il canale non ce l'ha: resta il browser, e il nome
+   * davanti alla casa è quello che fa uscire l'indirizzo dal riquadro
+   * (`lOrigineDi`). Col collegamento da copiare, se non si apre. */
+  assert.match(
+    consegna,
+    /fuori\.username = "ricevuta";\s*location\.assign\(fuori\.href\);\s*offriIlCollegamento\(pulito\);\s*$/,
+  );
   /* Una pagina rimasta indietro non consegna con le sue regole vecchie. */
-  assert.match(fuori, /if \(SONO_VECCHIA\) throw new Error\(/);
+  assert.match(consegna, /if \(SONO_VECCHIA\) throw new Error\(/);
+  /* L'app risponde, e la pagina lo dice: partito, aperta, o no — e a un no
+   * resta il collegamento. Un tocco che va a vuoto in silenzio è il difetto. */
+  const esito = /addEventListener\("gdahome:carta", \(evento\) => \{([\s\S]*?)\n {6}\}\);/.exec(
+    GESTIONE,
+  )[1];
+  assert.match(esito, /esito === "avviato"\)\s*avvisa\("Scaricamento avviato: /);
+  assert.match(esito, /if \(LA_CARTA_CHIESTA\) offriIlCollegamento\(LA_CARTA_CHIESTA, true\);/);
   /* I tre tasti: «Scarica il PDF» e «Stampa» nella carta, «PDF» nell'elenco. */
   assert.match(
     GESTIONE,
-    /if \(DENTRO_LA_APP\) await apriLaCartaNelBrowser\(una\);\s*else scaricaIlFile\(await \(ilFile \|\| ilPdfDellaRicevuta\(una\)\)\);/,
+    /if \(DENTRO_LA_APP\) await consegnaLaCarta\(una, "scarica"\);\s*else scaricaIlFile\(await \(ilFile \|\| ilPdfDellaRicevuta\(una\)\)\);/,
   );
   assert.match(GESTIONE, /await dammiIlPdf\(una, ilFile\);/);
   assert.match(GESTIONE, /await dammiIlPdf\(una\);/);
   assert.match(
     GESTIONE,
-    /\[data-carta-stampa\]"\)\.onclick = \(evento\) => \{[\s\S]{0,200}?if \(DENTRO_LA_APP\) \{[\s\S]{0,160}?apriLaCartaNelBrowser\(una\)/,
+    /\[data-carta-stampa\]"\)\.onclick = \(evento\) => \{[\s\S]{0,200}?if \(DENTRO_LA_APP\) \{[\s\S]{0,160}?consegnaLaCarta\(una, "stampa"\)/,
   );
 });
 

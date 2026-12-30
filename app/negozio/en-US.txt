@@ -1,1 +1,1 @@
-GdAHome 2.0.9: fixes. A PDF opened from inside the app now opens in the phone's browser, where you can save, print and share it. The “Your home did not answer” page retries by itself and has a “Try again” button.
+GdAHome 2.0.9: fixes. A PDF requested from inside the app now downloads straight to the phone, and “Print” opens the phone's print dialog. The “Your home did not answer” page retries by itself and has a “Try again” button.
