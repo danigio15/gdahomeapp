@@ -6426,6 +6426,11 @@
         overflow: auto;
         background: rgba(16, 24, 40, 0.6);
       }
+      /* Un avviso detto con la carta aperta sta sopra la carta: sotto, lo
+       * copriva il foglio e non si leggeva. */
+      body.con-la-ricevuta .avviso {
+        z-index: 210;
+      }
 
       .ricevuta-sfondo[hidden] {
         display: none;
