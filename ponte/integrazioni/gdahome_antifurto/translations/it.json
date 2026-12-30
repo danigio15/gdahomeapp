@@ -250,6 +250,22 @@
           "password": "La password di quell'account. Scrivila con cura: dopo alcuni tentativi sbagliati Ajax blocca l'account per un po'. Se l'account ha la verifica in due passaggi da qui non si entra."
         }
       },
+      "hikvision": {
+        "title": "Collega la centrale Hikvision",
+        "description": "Per le centrali Hikvision AX PRO, in rete di casa, senza cloud: Home Assistant parla con la pagina web della centrale. Non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: facci sapere come va.",
+        "data": {
+          "host": "Indirizzo della centrale",
+          "port": "Porta",
+          "utente": "Utente",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) della centrale, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "La porta della pagina web della centrale: di solito 80.",
+          "utente": "Un utente della centrale che può inserire e disinserire: un amministratore o un operatore, non l'installatore. Meglio farne uno apposta per Home Assistant.",
+          "password": "La password di quell'utente. Scrivila con cura: dopo qualche tentativo sbagliato la centrale blocca l'utente per un po'."
+        }
+      },
       "reauth_confirm": {
         "title": "La centrale non accetta più le credenziali",
         "description": "«{nome}» ha rifiutato le credenziali. Scrivile di nuovo.",
@@ -363,7 +379,8 @@
         "urmet": "Urmet (centrali 1067 con la pagina web, in rete di casa, in prova)",
         "amc": "AMC Elettronica (serie X e serie K, dal cloud di AMC: serve internet, in prova)",
         "elmo": "El.Mo. (e-Connect o IESS Metronet: dal cloud del produttore, serve internet, in prova)",
-        "ajax": "Ajax (Hub, Hub 2, Hub Plus: dal cloud Ajax, serve internet e una chiave API di Ajax, in prova)"
+        "ajax": "Ajax (Hub, Hub 2, Hub Plus: dal cloud Ajax, serve internet e una chiave API di Ajax, in prova)",
+        "hikvision": "Hikvision AX PRO (in rete di casa, in prova)"
       }
     },
     "modo": {

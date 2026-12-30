@@ -44,6 +44,18 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   tenuto da parte e dato quando il muto si toglie. Per provare a mano c'è il
   servizio `gdahome_audio.manda`, che manda un comando e riporta la risposta
   (quelli che cambiano l'indirizzo o riavviano il processore non passano).
+- **La centrale d'allarme Hikvision.** «Vuoi aggiungere centrale allarme
+  hikvision.» Fra le marche di «GdAHome Antifurto» adesso c'è anche Hikvision
+  AX PRO: in rete di casa, senza cloud, parlando con la pagina web della
+  centrale. Si scrivono indirizzo, utente e password — la password non
+  viaggia mai in chiaro — e in Home Assistant arrivano le aree, con «Fuori» e
+  «In casa», e le zone, con aperta, esclusa, allarme e manomissione. Si
+  comanda con l'utente scritto, come dall'app: serve un amministratore o un
+  operatore, non l'installatore, e conviene farne uno apposta. Una zona si
+  può escludere da qui, quindi vale anche «Inserisci escludendo le aperte».
+  **Nessuno l'ha ancora provata su una centrale vera:** è scritta su una
+  libreria pubblica e provata contro una centrale finta, chi ne ha una ci
+  dica come va.
 
 ## 2.0.42
 

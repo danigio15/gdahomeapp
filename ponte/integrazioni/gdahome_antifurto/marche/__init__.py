@@ -16,6 +16,7 @@ from .combivox import Combivox
 from .comelit import Comelit
 from .elmax import Elmax
 from .elmo import Elmo
+from .hikvision import Hikvision
 from .lince import Lince
 from .paradox import Paradox
 from .risco import Risco
@@ -40,5 +41,6 @@ MARCHE: dict[str, type[Marca]] = {
         Amc,
         Elmo,
         Ajax,
+        Hikvision,
     )
 }
