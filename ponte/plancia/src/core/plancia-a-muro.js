@@ -979,6 +979,67 @@ export const CANALE_VUOTO = Object.freeze({
   max: null,
 });
 
+/** Quanti canali ricorda un preset del mixer. */
+export const LIVELLI_AL_MASSIMO = 40;
+
+/* I livelli scritti dentro un preset del mixer: per ogni canale che si
+ * muove, dove va il cursore e com'e' il muto. Il lettore si scrive in
+ * percento, come si legge sul tablet; un numero, nella sua unita'. */
+function livelliPuliti(lista) {
+  const visti = new Set();
+  return (Array.isArray(lista) ? lista : [])
+    .map((l) => (l && typeof l === "object" ? l : {}))
+    .map((l) => {
+      const scritto = l.valore === "" || l.valore === null || l.valore === undefined;
+      const valore = scritto ? NaN : Number(l.valore);
+      const entita = entitaDi(l.entita, DOMINI_DEL_FADER);
+      return {
+        entita,
+        valore: !Number.isFinite(valore)
+          ? null
+          : dominioDi(entita) === "media_player"
+            ? tra(valore, 0, 100)
+            : valore,
+        muto:
+          l.muto === true || l.muto === "si"
+            ? true
+            : l.muto === false || l.muto === "no"
+              ? false
+              : null,
+      };
+    })
+    .filter((l) => l.entita && (l.valore !== null || l.muto !== null))
+    .filter((l) => !visti.has(l.entita) && visti.add(l.entita))
+    .slice(0, LIVELLI_AL_MASSIMO);
+}
+
+/* I preset: tasti che premono un'entita' — una scena, uno script, un tasto,
+ * o un telecomando col suo comando. Della telecamera (le posizioni) e del
+ * mixer (la sala gia' impostata: solo parlato, parlato e video, musica).
+ * «Ma i preset devi dare anche la possibilita' di configurarlo direttamente»:
+ * quello del mixer puo' anche non premere niente e avere i suoi livelli. */
+function presetPuliti(lista, { coiLivelli = false } = {}) {
+  const fuori = (Array.isArray(lista) ? lista : [])
+    .map((p) => (p && typeof p === "object" ? p : {}))
+    .map((p) => {
+      const id = entitaDi(p.entita, DOMINI_DA_PREMERE);
+      const preset = {
+        entita: id,
+        nome: testo(p.nome, 24),
+        comando: dominioDi(id) === "remote" ? parolaDelComando(p.comando) : "",
+      };
+      if (coiLivelli) preset.livelli = livelliPuliti(p.livelli);
+      return preset;
+    })
+    .filter((p) => p.entita || p.livelli?.length)
+    .slice(0, PRESET_AL_MASSIMO);
+  /* Il preset di un telecomando senza comando: il suo numero. */
+  fuori.forEach((p, k) => {
+    if (dominioDi(p.entita) === "remote" && !p.comando) p.comando = `preset_${k + 1}`;
+  });
+  return fuori;
+}
+
 function mixerPulito(input) {
   const dentro = input && typeof input === "object" ? input : {};
   /* Un gruppo resta anche vuoto: e' appena nato nel config, e i canali
@@ -995,7 +1056,7 @@ function mixerPulito(input) {
         .slice(0, CANALI_PER_GRUPPO),
     }));
   const master = canalePulito(dentro.master) || { ...CANALE_VUOTO };
-  return { gruppi, master };
+  return { gruppi, master, preset: presetPuliti(dentro.preset, { coiLivelli: true }) };
 }
 
 /** Il colore di un gruppo: quello scelto, o quello del suo posto. */
@@ -1019,22 +1080,7 @@ function telecameraPulita(input) {
   fuori.zoom = entitaDi(dentro.zoom, ["number", "input_number"]);
   tasto("zoomPiu");
   tasto("zoomMeno");
-  fuori.preset = (Array.isArray(dentro.preset) ? dentro.preset : [])
-    .map((p) => (p && typeof p === "object" ? p : {}))
-    .map((p) => {
-      const id = entitaDi(p.entita, DOMINI_DA_PREMERE);
-      return {
-        entita: id,
-        nome: testo(p.nome, 24),
-        comando: dominioDi(id) === "remote" ? parolaDelComando(p.comando) : "",
-      };
-    })
-    .filter((p) => p.entita)
-    .slice(0, PRESET_AL_MASSIMO);
-  /* Il preset di un telecomando senza comando: il suo numero. */
-  fuori.preset.forEach((p, k) => {
-    if (dominioDi(p.entita) === "remote" && !p.comando) p.comando = `preset_${k + 1}`;
-  });
+  fuori.preset = presetPuliti(dentro.preset);
   fuori.dispositivo = telecomandiDellaTelecamera(fuori) ? testo(dentro.dispositivo, 64) : "";
   /* L'immagine della telecamera: il fondo del video quando il video non c'e'
    * (la telecamera spenta, o non ancora scelta). */
@@ -1108,6 +1154,18 @@ export function posizioneDelValore(valore, min = 0, max = 1) {
   const v = Number(valore);
   if (!Number.isFinite(v) || !(Number(max) > Number(min))) return 0;
   return tra((v - min) / (max - min), 0, 1);
+}
+
+/** I led dello strumento accanto al cursore: dieci verdi, quattro gialli,
+ * due rossi, come sui banchi. */
+export const LED_DEL_LIVELLO = 16;
+
+/** Quanti led sono accesi a questa posizione (da 0 a 1): uno appena c'e'
+ * segnale, tutti in cima. */
+export function ledAccesi(posizione, quanti = LED_DEL_LIVELLO) {
+  const p = Number(posizione);
+  if (!Number.isFinite(p) || p <= 0) return 0;
+  return Math.max(1, Math.min(quanti, Math.round(p * quanti)));
 }
 
 /* La scala di un sensore: quella scritta nel config, quella che dichiara, o
@@ -1353,6 +1411,84 @@ export function servizioDellaTelecamera(telecamera, tasto, dispositivo = "") {
     comando || "",
     dispositivo || telecamera?.dispositivo || "",
   );
+}
+
+/* I canali della pagina del mixer, il volume totale per ultimo. */
+function canaliDelMixer(pagina) {
+  return [...gruppiDelMixer(pagina).flatMap((g) => g.canali), pagina?.mixer?.master].filter(
+    (c) => c?.entita,
+  );
+}
+
+/** I livelli della pagina com'e' adesso, da scrivere in un preset: per ogni
+ * canale che si muove, dove sta il cursore e — se il muto lo sa dire — com'e'. */
+export function livelliDiAdesso(pagina, stati = {}) {
+  return livelliPuliti(
+    canaliDelMixer(pagina)
+      .filter((c) => DOMINI_DEL_FADER.includes(dominioDi(c.entita)))
+      .map((c) => {
+        const l = letturaDelCanale(c, stati);
+        if (!l.disponibile) return null;
+        return {
+          entita: c.entita,
+          valore:
+            l.valore === null ? null : l.tipo === "volume" ? Math.round(l.valore * 100) : l.valore,
+          muto: l.puoMuto && l.mutoSaDire ? l.mutato : null,
+        };
+      }),
+  );
+}
+
+/** Quello che fa il tasto di un preset del mixer: preme la sua entita', se
+ * c'e', e rimette i canali come sono scritti. Un canale che in pagina non
+ * c'e' piu', o che non risponde, si salta; il muto si tocca solo se dice
+ * com'e' ed e' diverso. Mettendo in muto, prima il muto e poi il livello;
+ * togliendolo, prima il livello. */
+/* «Aggiungi anche il salvataggio dal tablet tenendo premuto»: il config del
+ * muro, col preset che ricorda la sala com'e' adesso. Il resto del preset —
+ * il nome, l'entita' che preme — resta. `null` quando non c'e' niente da
+ * scrivere: la pagina o il preset non ci sono, o nessun canale risponde. */
+export function muroColPresetSalvato(muro, idPagina, indice, stati = {}) {
+  const nuovo = muroPulito(JSON.parse(JSON.stringify(muro || {})));
+  const pagina = nuovo.pagine.find((p) => p.id === idPagina);
+  const preset = pagina?.modello === "mixer" ? pagina.mixer.preset?.[indice] : null;
+  if (!preset) return null;
+  const livelli = livelliDiAdesso(pagina, stati);
+  if (!livelli.length) return null;
+  preset.livelli = livelli;
+  return muroPulito(nuovo);
+}
+
+export function chiamateDelPreset(preset, pagina, stati = {}) {
+  const chiamate = [];
+  if (preset?.entita) chiamate.push(servizioDellaTelecamera(preset, "entita"));
+  const canali = canaliDelMixer(pagina);
+  for (const l of preset?.livelli || []) {
+    const canale = canali.find((c) => c.entita === l.entita);
+    const lettura = canale ? letturaDelCanale(canale, stati) : null;
+    if (!lettura?.disponibile) continue;
+    const d = dominioDi(l.entita);
+    const livello =
+      l.valore === null
+        ? null
+        : d === "media_player"
+          ? {
+              domain: d,
+              service: "volume_set",
+              data: { entity_id: l.entita, volume_level: tra(l.valore / 100, 0, 1) },
+            }
+          : {
+              domain: d,
+              service: "set_value",
+              data: { entity_id: l.entita, value: tra(l.valore, lettura.min, lettura.max) },
+            };
+    const muto =
+      l.muto !== null && lettura.puoMuto && lettura.mutoSaDire && lettura.mutato !== l.muto
+        ? servizioDelMuto(canale, lettura)
+        : null;
+    chiamate.push(...(l.muto ? [muto, livello] : [livello, muto]));
+  }
+  return chiamate.filter(Boolean);
 }
 
 const ACCESI_DEI_PULSANTI = new Set(["on", "playing", "open", "home", "true"]);

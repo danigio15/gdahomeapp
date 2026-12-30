@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-Q7BYXEOQ.js";
+} from "./chunk-S6A5MYVA.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-DVFLYCOY.js";
+} from "./chunk-OVYG3YMB.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -934,7 +934,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-ZPQZOEJB.js").then(
+  indiceInArrivo = import("./source-index-3Q3CDIZA.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -30031,6 +30031,36 @@ var CANALE_VUOTO = Object.freeze({
   min: null,
   max: null
 });
+var LIVELLI_AL_MASSIMO = 40;
+function livelliPuliti(lista) {
+  const visti = /* @__PURE__ */ new Set();
+  return (Array.isArray(lista) ? lista : []).map((l) => l && typeof l === "object" ? l : {}).map((l) => {
+    const scritto = l.valore === "" || l.valore === null || l.valore === void 0;
+    const valore = scritto ? NaN : Number(l.valore);
+    const entita3 = entitaDi(l.entita, DOMINI_DEL_FADER);
+    return {
+      entita: entita3,
+      valore: !Number.isFinite(valore) ? null : dominioDi5(entita3) === "media_player" ? tra2(valore, 0, 100) : valore,
+      muto: l.muto === true || l.muto === "si" ? true : l.muto === false || l.muto === "no" ? false : null
+    };
+  }).filter((l) => l.entita && (l.valore !== null || l.muto !== null)).filter((l) => !visti.has(l.entita) && visti.add(l.entita)).slice(0, LIVELLI_AL_MASSIMO);
+}
+function presetPuliti(lista, { coiLivelli = false } = {}) {
+  const fuori = (Array.isArray(lista) ? lista : []).map((p) => p && typeof p === "object" ? p : {}).map((p) => {
+    const id = entitaDi(p.entita, DOMINI_DA_PREMERE);
+    const preset2 = {
+      entita: id,
+      nome: testo2(p.nome, 24),
+      comando: dominioDi5(id) === "remote" ? parolaDelComando(p.comando) : ""
+    };
+    if (coiLivelli) preset2.livelli = livelliPuliti(p.livelli);
+    return preset2;
+  }).filter((p) => p.entita || p.livelli?.length).slice(0, PRESET_AL_MASSIMO);
+  fuori.forEach((p, k) => {
+    if (dominioDi5(p.entita) === "remote" && !p.comando) p.comando = `preset_${k + 1}`;
+  });
+  return fuori;
+}
 function mixerPulito(input) {
   const dentro2 = input && typeof input === "object" ? input : {};
   const gruppi = (Array.isArray(dentro2.gruppi) ? dentro2.gruppi : []).slice(0, GRUPPI_AL_MASSIMO).map((g) => g && typeof g === "object" ? g : {}).map((g) => ({
@@ -30039,7 +30069,7 @@ function mixerPulito(input) {
     canali: (Array.isArray(g.canali) ? g.canali : []).map(canalePulito).filter(Boolean).slice(0, CANALI_PER_GRUPPO)
   }));
   const master = canalePulito(dentro2.master) || { ...CANALE_VUOTO };
-  return { gruppi, master };
+  return { gruppi, master, preset: presetPuliti(dentro2.preset, { coiLivelli: true }) };
 }
 function coloreDelGruppo(gruppo, indice = 0) {
   return gruppo?.colore || COLORI_DEI_GRUPPI[indice % COLORI_DEI_GRUPPI.length];
@@ -30055,17 +30085,7 @@ function telecameraPulita(input) {
   fuori.zoom = entitaDi(dentro2.zoom, ["number", "input_number"]);
   tasto("zoomPiu");
   tasto("zoomMeno");
-  fuori.preset = (Array.isArray(dentro2.preset) ? dentro2.preset : []).map((p) => p && typeof p === "object" ? p : {}).map((p) => {
-    const id = entitaDi(p.entita, DOMINI_DA_PREMERE);
-    return {
-      entita: id,
-      nome: testo2(p.nome, 24),
-      comando: dominioDi5(id) === "remote" ? parolaDelComando(p.comando) : ""
-    };
-  }).filter((p) => p.entita).slice(0, PRESET_AL_MASSIMO);
-  fuori.preset.forEach((p, k) => {
-    if (dominioDi5(p.entita) === "remote" && !p.comando) p.comando = `preset_${k + 1}`;
-  });
+  fuori.preset = presetPuliti(dentro2.preset);
   fuori.dispositivo = telecomandiDellaTelecamera(fuori) ? testo2(dentro2.dispositivo, 64) : "";
   Object.assign(fuori, conImmagine(dentro2));
   return fuori;
@@ -30113,6 +30133,12 @@ function posizioneDelValore(valore, min = 0, max = 1) {
   const v = Number(valore);
   if (!Number.isFinite(v) || !(Number(max) > Number(min))) return 0;
   return tra2((v - min) / (max - min), 0, 1);
+}
+var LED_DEL_LIVELLO = 16;
+function ledAccesi(posizione, quanti2 = LED_DEL_LIVELLO) {
+  const p = Number(posizione);
+  if (!Number.isFinite(p) || p <= 0) return 0;
+  return Math.max(1, Math.min(quanti2, Math.round(p * quanti2)));
 }
 function scalaDellaMisura(canale, a, unita2, accanto = null) {
   const dichiarata = (k) => Number.isFinite(Number(a?.[k])) && a?.[k] !== "" && a?.[k] !== null ? Number(a[k]) : null;
@@ -30306,6 +30332,57 @@ function servizioDellaTelecamera(telecamera2, tasto, dispositivo = "") {
     comando || "",
     dispositivo || telecamera2?.dispositivo || ""
   );
+}
+function canaliDelMixer(pagina) {
+  return [...gruppiDelMixer(pagina).flatMap((g) => g.canali), pagina?.mixer?.master].filter(
+    (c) => c?.entita
+  );
+}
+function livelliDiAdesso(pagina, stati = {}) {
+  return livelliPuliti(
+    canaliDelMixer(pagina).filter((c) => DOMINI_DEL_FADER.includes(dominioDi5(c.entita))).map((c) => {
+      const l = letturaDelCanale(c, stati);
+      if (!l.disponibile) return null;
+      return {
+        entita: c.entita,
+        valore: l.valore === null ? null : l.tipo === "volume" ? Math.round(l.valore * 100) : l.valore,
+        muto: l.puoMuto && l.mutoSaDire ? l.mutato : null
+      };
+    })
+  );
+}
+function muroColPresetSalvato(muro, idPagina, indice, stati = {}) {
+  const nuovo = muroPulito(JSON.parse(JSON.stringify(muro || {})));
+  const pagina = nuovo.pagine.find((p) => p.id === idPagina);
+  const preset2 = pagina?.modello === "mixer" ? pagina.mixer.preset?.[indice] : null;
+  if (!preset2) return null;
+  const livelli = livelliDiAdesso(pagina, stati);
+  if (!livelli.length) return null;
+  preset2.livelli = livelli;
+  return muroPulito(nuovo);
+}
+function chiamateDelPreset(preset2, pagina, stati = {}) {
+  const chiamate = [];
+  if (preset2?.entita) chiamate.push(servizioDellaTelecamera(preset2, "entita"));
+  const canali = canaliDelMixer(pagina);
+  for (const l of preset2?.livelli || []) {
+    const canale = canali.find((c) => c.entita === l.entita);
+    const lettura = canale ? letturaDelCanale(canale, stati) : null;
+    if (!lettura?.disponibile) continue;
+    const d = dominioDi5(l.entita);
+    const livello = l.valore === null ? null : d === "media_player" ? {
+      domain: d,
+      service: "volume_set",
+      data: { entity_id: l.entita, volume_level: tra2(l.valore / 100, 0, 1) }
+    } : {
+      domain: d,
+      service: "set_value",
+      data: { entity_id: l.entita, value: tra2(l.valore, lettura.min, lettura.max) }
+    };
+    const muto2 = l.muto !== null && lettura.puoMuto && lettura.mutoSaDire && lettura.mutato !== l.muto ? servizioDelMuto(canale, lettura) : null;
+    chiamate.push(...l.muto ? [muto2, livello] : [livello, muto2]);
+  }
+  return chiamate.filter(Boolean);
 }
 var ACCESI_DEI_PULSANTI = /* @__PURE__ */ new Set(["on", "playing", "open", "home", "true"]);
 function pulsanteAcceso(pulsante, stati = {}) {
@@ -42946,7 +43023,8 @@ function testoDelCanale(lettura, posizione = lettura.posizione) {
   const cifre = lettura.passo >= 1 ? 0 : lettura.passo >= 0.1 ? 1 : 2;
   return `${decimale2(valore, cifre)}${lettura.unita ? ` ${lettura.unita}` : ""}`;
 }
-var strisciaLetta = (m) => m ? `<span class="mu-fad-letto" style="--l:${m.posizione.toFixed(4)}" title="${esc(testoDellaMisura(m))}"><i></i></span>` : "";
+var ledDellaMisura = (m) => (ledAccesi(m.posizione) / LED_DEL_LIVELLO).toFixed(4);
+var strisciaLetta = (m) => m ? `<span class="mu-fad-letto" data-mu-letto-di="${esc(m.entita)}" style="--l:${ledDellaMisura(m)}" title="${esc(testoDellaMisura(m))}"><i></i></span>` : "";
 function fader(canale, lettura, { sdraiato = false } = {}) {
   return `<div class="mu-fader${sdraiato ? " sdraiato" : ""}${lettura.muove ? "" : " fermo"}" data-mu-cursore="fader" data-mu-entita="${esc(canale.entita)}" style="--p:${lettura.posizione.toFixed(4)}" role="slider" aria-label="${esc(nomeDi3(canale.entita, canale.nome))}" aria-valuetext="${esc(testoDelCanale(lettura))}"><span class="mu-fad-traccia"><i></i></span>${strisciaLetta(lettura.misura)}<u></u></div>`;
 }
@@ -42971,7 +43049,7 @@ function tastoMuto(canale, lettura, master = false) {
   const premuto = lettura.mutoSaDire ? ` aria-pressed="${lettura.mutato}"` : "";
   return `<button type="button" class="mu-can-muto${lettura.mutato ? " si" : ""}" data-mu-fa="muto" data-mu-entita="${esc(canale.entita)}" data-mu-muto="${esc(canale.muto)}"${master ? ' data-mu-master="1"' : ""}${premuto} aria-label="${esc(t("Muto", "Mute"))} ${esc(nomeDi3(canale.entita, canale.nome))}">${glifo(lettura.mutato ? "muto" : "voce", 24)}</button>`;
 }
-var lettoSotto = (l) => l.misura && l.tipo !== "telecomando" ? `<small class="mu-can-l" data-mu-letto>${esc(testoDellaMisura(l.misura))}</small>` : "";
+var lettoSotto = (l) => l.misura && l.tipo !== "telecomando" ? `<small class="mu-can-l" data-mu-letto data-mu-letto-di="${esc(l.misura.entita)}">${esc(testoDellaMisura(l.misura))}</small>` : "";
 function canaleDelMixer(canale) {
   const l = canaleOra(canale);
   return `<div class="mu-canale${l.mutato ? " mu-muto" : ""}${l.disponibile ? "" : " mu-spento"} mu-can-${l.tipo}${classeDelFondo(canale.immagine)}" data-mu-canale="${esc(canale.entita)}">${fondoMarkup(canale.immagine)}
@@ -42979,6 +43057,9 @@ function canaleDelMixer(canale) {
     ${comandoDelCanale(canale, l)}
     <span class="mu-can-n">${esc(nomeDi3(canale.entita, canale.nome))}</span>
     ${tastoMuto(canale, l)}</div>`;
+}
+function nomeDelPreset(p, k) {
+  return p?.nome || (p?.entita ? nomeDi3(p.entita) : `Preset ${k + 1}`);
 }
 function paginaMixer(pagina) {
   const gruppi = gruppiDelMixer(pagina);
@@ -43000,7 +43081,55 @@ function paginaMixer(pagina) {
       ${comandoDelCanale(master, l, { sdraiato: true })}
       <b class="mu-can-v" data-mu-fader-testo>${esc(testoDelCanale(l))}</b></div>`;
   }
-  return `<div class="mu-mixer${banchi ? "" : " solo-totale"}">${banchi}${totale}</div>`;
+  const scelto = state27.presetDelMixer?.[pagina.id];
+  const salvato = state27.presetSalvato?.pagina === pagina.id ? state27.presetSalvato.indice : -1;
+  const tasti = (pagina.mixer?.preset || []).map(
+    (p, k) => `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}${k === salvato ? " salvato" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${k === salvato ? "✓ " : ""}${esc(nomeDelPreset(p, k))}</span></button>`
+  ).join("");
+  const preset2 = tasti ? `<div class="mu-mix-preset" role="group" aria-label="${esc(t("Preset", "Presets"))}">${tasti}</div>` : "";
+  return `<div class="mu-mixer${banchi ? "" : " solo-totale"}${preset2 ? " con-preset" : ""}">${preset2}${banchi}${totale}</div>`;
+}
+function canaliConIlLetto(pagina) {
+  const tutti = [...gruppiDelMixer(pagina).flatMap((g) => g.canali), pagina?.mixer?.master];
+  return tutti.filter((c) => c?.entita && c.letto);
+}
+var disegnoConCalma = 0;
+function aggiornaIMetri(ids) {
+  if (!ids?.length || state27.riposo || state27.finestra) return false;
+  const pagina = state27.muro?.pagine?.[state27.pagina];
+  if (pagina?.modello !== "mixer") return false;
+  const canali = canaliConIlLetto(pagina);
+  const visti = ids.filter(eInVista);
+  if (!visti.length || !visti.every((id) => canali.some((c) => c.letto === id))) return false;
+  const nodo = doc?.getElementById?.(ID);
+  const vista = vistaDelMuro(nodo);
+  if (!vista) return false;
+  const stati = allStates() || {};
+  for (const pezzo of vista.querySelectorAll("[data-mu-letto-di]")) {
+    const id = pezzo.dataset.muLettoDi;
+    if (!visti.includes(id)) continue;
+    const canale = canali.find(
+      (c) => c.letto === id && c.entita === pezzo.closest("[data-mu-canale]")?.dataset.muCanale
+    );
+    const m = canale ? letturaDelCanale(canale, stati).misura : null;
+    if (!m) continue;
+    const testo3 = testoDellaMisura(m);
+    if (pezzo.hasAttribute("data-mu-letto")) {
+      if (pezzo.textContent !== testo3) pezzo.textContent = testo3;
+      continue;
+    }
+    const led = ledDellaMisura(m);
+    if (pezzo.style.getPropertyValue("--l") !== led) pezzo.style.setProperty("--l", led);
+    if (pezzo.title !== testo3) pezzo.title = testo3;
+  }
+  for (const scritto of [nodo.firstElementChild, vista])
+    if (scritto?.dataset?.dmScritto) scritto.dataset.dmScritto = "";
+  if (!disegnoConCalma)
+    disegnoConCalma = root.setTimeout(() => {
+      disegnoConCalma = 0;
+      disegna2();
+    }, 2e3);
+  return true;
 }
 function canaleDellaPagina(id, muto2 = "", master = false) {
   const mixer = state27.muro?.pagine?.[state27.pagina]?.mixer;
@@ -43407,11 +43536,17 @@ function finestra4() {
   } else if (f.tipo === "conferma") {
     dentro2 = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:40px">${esc(f.azione)}</div><div class="mu-sotto">${esc(t("Confermi?", "Confirm?"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="azione" data-mu-azione="${esc(f.azione)}" data-mu-confermata="1">${esc(t("Sì, vai", "Yes, go"))}</button></div></div>`;
+  } else if (f.tipo === "salva-preset") {
+    const pagina = (state27.muro?.pagine || []).find((p) => p.id === f.pagina);
+    dentro2 = `<div class="mu-fin-conferma" data-mu-salva-preset><div class="mu-osw" style="font-size:40px">${esc(nomeDelPreset(pagina?.mixer?.preset?.[f.indice], f.indice))}</div><div class="mu-sotto"${f.vuoto ? ' style="color:#e11d48"' : ""}>${esc(
+      f.vuoto ? t("Nessun canale risponde: niente da salvare", "No channel is answering: nothing to save") : t("Salvo qui i livelli e i muti di adesso?", "Save the current levels and mutes here?")
+    )}</div>
+      <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="mix-salva">${esc(t("Salva", "Save"))}</button></div></div>`;
   } else if (f.tipo === "ingresso") {
     dentro2 = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:34px">${esc(t("Bentornato", "Welcome back"))}</div><div class="mu-sotto">${esc(t("L'antifurto sta contando il tempo per disinserire", "The alarm is counting down the time to disarm"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Chiudi", "Close"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="allarme" data-mu-modo="disarm" data-mu-area="${esc(f.area)}">${esc(t("Disinserisci", "Disarm"))}</button></div></div>`;
   } else if (f.tipo === "codice") {
-    const titolo = f.scopo === "uscita" || f.scopo === "menu" ? t("Codice per uscire", "Code to exit") : f.ingresso ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm") : t("Codice dell'antifurto", "Alarm code");
+    const titolo = f.scopo === "preset" ? t("Codice per salvare il preset", "Code to save the preset") : f.scopo === "uscita" || f.scopo === "menu" ? t("Codice per uscire", "Code to exit") : f.ingresso ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm") : t("Codice dell'antifurto", "Alarm code");
     dentro2 = `<div class="mu-fin-codice"><div class="mu-riga1"><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(titolo)}</div><div class="mu-puntini">${"●".repeat((f.scritto || "").length) || "&nbsp;"}</div>${f.errore ? `<div class="mu-stato" style="--acc:#e11d48">${esc(t("Codice sbagliato", "Wrong code"))}</div>` : ""}</div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
       <div class="mu-tasti">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"].map(
       (k) => `<button type="button" class="mu-tondo ${k === "✓" ? "pieno" : ""}" data-mu-fa="cifra" data-mu-cifra="${k}">${k}</button>`
@@ -43420,6 +43555,7 @@ function finestra4() {
   const accento = {
     clima: ACCENTI.clima,
     codice: "#6366f1",
+    "salva-preset": "#f59e0b",
     ingresso: "#f59e0b",
     tapparella: ACCENTI.tapparella,
     antifurto: "#10b981",
@@ -44798,6 +44934,15 @@ function siTiene(vecchio, nuovo) {
 var STRATI_AL_MASSIMO = 8;
 var strati2 = { nati: 0, giro: 0 };
 var VIVI_DA_NON_TENERE = "video,audio,iframe,img[data-mu-telecamera]";
+function restaDipinto(strato) {
+  if (!strato.childElementCount || strato.querySelector("canvas")) return false;
+  try {
+    const animazioni = strato.getAnimations?.({ subtree: true }) || [];
+    return !animazioni.some((a) => a.playState === "running");
+  } catch (_errore) {
+    return false;
+  }
+}
 var paginePronte = () => state27.muro?.pronte === true;
 function vistaDelMuro(nodo = doc?.getElementById?.(ID)) {
   for (const strato of nodo?.firstElementChild?.children || [])
@@ -44822,13 +44967,42 @@ function svuotaLoStrato(strato) {
   delete strato.dataset.dmTesto;
 }
 function mettiViaLoStrato(strato) {
+  const dipinto = restaDipinto(strato);
   for (const scorre of strato.querySelectorAll(".mu-scorre"))
     if (scorre.scrollTop) scorre.scrollTop = 0;
   while (strato.children.length > 1) strato.lastElementChild.remove();
   if (strato.dataset.muStrato === "riposo" || strato.querySelector(VIVI_DA_NON_TENERE))
     svuotaLoStrato(strato);
   else strato.dataset.dmScritto = "";
+  classeSeCambia(strato, "mu-spenta", !dipinto || !strato.childElementCount);
+  strato.setAttribute("aria-hidden", "true");
   strato.classList.add("mu-via");
+}
+function rimettiInVista(strato) {
+  strato.classList.remove("mu-via", "mu-spenta");
+  strato.removeAttribute("aria-hidden");
+  strato.__dmUsato = ++strati2.giro;
+}
+function mostraLoStratoPronto() {
+  if (!paginePronte() || state27.trascina) return false;
+  const tela2 = doc?.getElementById?.(ID)?.firstElementChild;
+  if (!tela2) return false;
+  const chiave = chiaveDelloStrato(state27.muro?.pagine?.[state27.pagina]);
+  const fatti = [...tela2.children].filter((s) => s.dataset?.muStrato);
+  const pronto = fatti.find((s) => s.dataset.muStrato === chiave);
+  if (!pronto?.childElementCount || !pronto.classList.contains("mu-via")) return false;
+  for (const altro of fatti)
+    if (altro !== pronto && !altro.classList.contains("mu-via")) mettiViaLoStrato(altro);
+  rimettiInVista(pronto);
+  pronto.__dmTornato = true;
+  const o = orologio2();
+  const scrivi2 = (dove, testo3) => {
+    const pezzo = pronto.querySelector(dove);
+    if (pezzo && pezzo.textContent !== testo3) pezzo.textContent = testo3;
+  };
+  scrivi2(".mu-ora .mu-h", o.ora);
+  scrivi2(".mu-ora .mu-d", o.giorno);
+  return true;
 }
 function scegliLoStrato(tela2, chiave) {
   if (tela2.dataset.dmScritto !== void 0) {
@@ -44856,11 +45030,11 @@ function scegliLoStrato(tela2, chiave) {
     vivo.dataset.muStratoN = String(++strati2.nati);
     tela2.appendChild(vivo);
     tornato = true;
-  } else if (vivo.classList.contains("mu-via")) {
-    vivo.classList.remove("mu-via");
+  } else if (vivo.classList.contains("mu-via") || vivo.__dmTornato) {
     tornato = true;
   }
-  vivo.__dmUsato = ++strati2.giro;
+  vivo.__dmTornato = false;
+  rimettiInVista(vivo);
   return { vivo, tornato };
 }
 var RICHIAMO_DI_UN_NOME = /url\((?:&quot;|&#39;|['"])?#([^)'"&\s]+)|href="#([^"]+)"/g;
@@ -45084,7 +45258,14 @@ function cifra2(k) {
   if (!f || f.tipo !== "codice") return;
   if (k === "⌫") f.scritto = (f.scritto || "").slice(0, -1);
   else if (k === "✓") {
-    if (f.scopo === "uscita" || f.scopo === "menu") {
+    if (f.scopo === "preset") {
+      if (pinGiusto(state27.muro, f.scritto)) {
+        apriFinestra({ tipo: "salva-preset", pagina: f.pagina, indice: f.indice });
+        return;
+      }
+      f.errore = true;
+      f.scritto = "";
+    } else if (f.scopo === "uscita" || f.scopo === "menu") {
       if (pinGiusto(state27.muro, f.scritto)) {
         state27.finestra = null;
         if (f.scopo === "menu") {
@@ -45124,7 +45305,8 @@ function onClick7(event) {
   if (linguettaClima) {
     const pagina = state27.muro?.pagine?.[state27.pagina];
     if (pagina) (state27.zone ||= {})[pagina.id] = linguettaClima.dataset.muZona;
-    disegna2();
+    if (mostraLoStratoPronto()) disegnaFraUnAttimo();
+    else disegna2();
     return;
   }
   const bersaglio = event.target?.closest?.("[data-mu-fa],[data-mu-pagina],[data-mu-card]");
@@ -45135,7 +45317,8 @@ function onClick7(event) {
     state27.pagina = pagina;
     state27.finestra = null;
     if (stratoGiaFatto()) {
-      disegna2();
+      if (mostraLoStratoPronto()) disegnaFraUnAttimo();
+      else disegna2();
       return;
     }
     for (const tasto of (vistaDelMuro() || doc).querySelectorAll?.("[data-mu-pagina]") || []) {
@@ -45173,7 +45356,8 @@ function onClick7(event) {
       return;
     case "sveglia":
       state27.riposo = false;
-      disegna2();
+      if (mostraLoStratoPronto()) disegnaFraUnAttimo();
+      else disegna2();
       return;
     case "fuori":
       if (event.target === bersaglio) chiudiFinestra();
@@ -45509,6 +45693,44 @@ function onClick7(event) {
       if (servizio3) comanda(servizio3.domain, servizio3.service, servizio3.data);
       return;
     }
+    case "mix-salva": {
+      const f = state27.finestra;
+      if (f?.tipo !== "salva-preset") return;
+      const nuovo = muroColPresetSalvato(
+        readJson(CHIAVE_MURO, null),
+        f.pagina,
+        f.indice,
+        allStates() || {}
+      );
+      if (!nuovo) {
+        f.vuoto = true;
+        disegna2();
+        return;
+      }
+      writeJsonIfChanged(CHIAVE_MURO, nuovo);
+      state27.muro = nuovo;
+      state27.finestra = null;
+      (state27.presetDelMixer ||= {})[f.pagina] = f.indice;
+      state27.presetSalvato = { pagina: f.pagina, indice: f.indice };
+      root.clearTimeout?.(state27.salvatoVia);
+      state27.salvatoVia = root.setTimeout?.(() => {
+        state27.presetSalvato = null;
+        disegna2();
+      }, 1800);
+      disegna2();
+      return;
+    }
+    case "mix-preset": {
+      const pagina = state27.muro?.pagine?.[state27.pagina];
+      const indice = Number(bersaglio.dataset.muIndice);
+      const voce3 = pagina?.mixer?.preset?.[indice];
+      if (!voce3) return;
+      for (const c of chiamateDelPreset(voce3, pagina, allStates() || {}))
+        comanda(c.domain, c.service, c.data);
+      (state27.presetDelMixer ||= {})[pagina.id] = indice;
+      disegna2();
+      return;
+    }
     case "preset": {
       const pagina = state27.muro?.pagine?.[state27.pagina];
       const voce3 = pagina?.telecamera?.preset?.[Number(bersaglio.dataset.muIndice)];
@@ -45617,6 +45839,19 @@ function onPointerDown(event) {
       state27.tenuto = true;
       apriFinestra({ tipo: "luce", entita: carta.dataset.muEntita });
     }, 600);
+  }
+  const tastoDelPreset = event.target?.closest?.('[data-mu-fa="mix-preset"]');
+  if (tastoDelPreset) {
+    const idPagina = state27.muro?.pagine?.[state27.pagina]?.id;
+    const indice = Number(tastoDelPreset.dataset.muIndice);
+    root.clearTimeout?.(state27.pressione);
+    state27.pressione = root.setTimeout?.(() => {
+      state27.pressione = null;
+      ingoiaIlRilascio();
+      apriFinestra(
+        state27.muro?.blocco?.attivo ? { tipo: "codice", scopo: "preset", pagina: idPagina, indice, scritto: "" } : { tipo: "salva-preset", pagina: idPagina, indice }
+      );
+    }, 800);
   }
   if (event.target?.closest?.("[data-mu-orologio]")) {
     root.clearTimeout?.(state27.pressione);
@@ -46367,12 +46602,16 @@ ${MURO} .mu-carta.dm-rq-fondo::before{content:none}
 ${MURO} .dm-rq-fondo .mu-et,${MURO} .dm-rq-fondo .mu-can-n,${MURO} .dm-rq-fondo .mu-can-v,${MURO} .dm-rq-fondo .mu-reg-nome{color:#fff}
 ${MURO} .dm-rq [data-mu-cursore].mu-bar::before{background:rgba(255,255,255,.28)}
 ${MURO} .mu-tela{position:relative;transform-origin:0 0}
-${MURO} .mu-strato{position:absolute;inset:0}
-${MURO} .mu-strato.mu-via{content-visibility:hidden;z-index:-1}
+${MURO} .mu-strato{position:absolute;inset:0;will-change:transform;
+  background:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--card-bg) 70%,transparent),transparent 60%),var(--bg-sculpted)}
+${MURO} .mu-strato.mu-via{z-index:-1}
+${MURO} .mu-strato.mu-spenta{content-visibility:hidden}
 ${MURO} .mu-pagina{display:grid;grid-template-rows:auto auto 1fr;gap:16px;padding:22px;height:100%}
 ${MURO} .mu-pag-scene,${MURO} .mu-pag-ingresso,${MURO} .mu-pag-personale,${MURO} .mu-pag-luci{grid-template-rows:auto 1fr}
-${MURO} .mu-zone{display:flex;gap:8px;padding:6px;border-radius:18px;width:max-content;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
-${MURO} .mu-zone button{display:flex;align-items:center;gap:10px;padding:10px 22px;border:0;border-radius:13px;background:none;color:var(--text-dim);font:800 17px Inter,system-ui,sans-serif;cursor:pointer}
+/* «I tab freddo caldo mettili al centro e un po' piu' grandi.» */
+${MURO} .mu-zone{display:flex;gap:10px;padding:6px;border-radius:20px;width:max-content;max-width:100%;justify-self:center;margin-inline:auto;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+${MURO} .mu-zone button{display:flex;align-items:center;gap:12px;padding:13px 32px;border:0;border-radius:15px;background:none;color:var(--text-dim);font:800 20px Inter,system-ui,sans-serif;cursor:pointer}
+${MURO} .mu-zone .dm-oggetto{width:26px!important;height:26px!important}
 ${MURO} .mu-zone button.si{color:var(--text);background:color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
 /* La pagina Clima con le azioni rapide: i tasti quadrati del popup Clima,
  * arrotondati, coi colori del popup quando sono accesi (l'azzurro del freddo,
@@ -47414,9 +47653,9 @@ ${MURO} .mu-avviso{display:flex;align-items:center;gap:12px;padding:12px 20px 12
 ${MURO} .mu-avviso.grave b{color:#fda4af}
 ${MURO}[data-compatto="1"] .mu-pagina{padding:10px;gap:10px;grid-template-rows:auto 1fr}
 ${MURO}[data-compatto="1"] .mu-pag-clima{grid-template-rows:auto auto 1fr}
-${MURO}[data-compatto="1"] .mu-zone{padding:3px;gap:4px;border-radius:14px}
-${MURO}[data-compatto="1"] .mu-zone button{padding:5px 12px;font-size:14px;gap:8px;border-radius:11px}
-${MURO}[data-compatto="1"] .mu-zone .dm-oggetto{width:18px!important;height:18px!important}
+${MURO}[data-compatto="1"] .mu-zone{padding:4px;gap:6px;border-radius:16px}
+${MURO}[data-compatto="1"] .mu-zone button{padding:8px 22px;font-size:17px;gap:9px;border-radius:12px}
+${MURO}[data-compatto="1"] .mu-zone .dm-oggetto{width:22px!important;height:22px!important}
 ${MURO}[data-compatto="1"] .mu-testa{padding:10px 14px;gap:10px;flex-wrap:nowrap}
 ${MURO}[data-compatto="1"] .mu-tit{font-size:26px;max-width:150px}
 ${MURO}[data-compatto="1"] .mu-tit.mu-tit-l{font-size:21px;max-width:190px}
@@ -47794,6 +48033,14 @@ ${MURO} .mu-testa-lato .mu-h{font-size:48px}
 ${MURO} .mu-pag-mixer,${MURO} .mu-pag-telecamera,${MURO} .mu-pag-comandi{grid-template-rows:auto 1fr}
 ${MURO} .mu-mixer{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:16px;min-height:0}
 ${MURO} .mu-mixer.solo-totale{grid-template-rows:auto;align-content:center}
+${MURO} .mu-mixer.con-preset{grid-template-rows:auto minmax(0,1fr) auto}
+${MURO} .mu-mixer.con-preset.solo-totale{grid-template-rows:auto auto}
+${MURO} .mu-mix-preset{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;min-width:0}
+${MURO} .mu-mix-preset-t{height:60px;display:flex;align-items:center;justify-content:center;padding:0 12px;font-weight:800;font-size:16px;min-width:0;color:var(--text-dim)}
+${MURO} .mu-mix-preset-t>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${MURO} .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
+${MURO} .mu-mix-preset-t.si{color:var(--text);box-shadow:inset 0 0 0 2px #f59e0b,0 0 18px -6px #f59e0b}
+${MURO} .mu-mix-preset-t.salvato{color:var(--text);box-shadow:inset 0 0 0 2px #22c55e,0 0 18px -6px #22c55e}
 ${MURO} .mu-mix-gruppi{display:grid;gap:16px;min-height:0}
 ${MURO} .mu-mix-gruppo{display:flex;flex-direction:column;gap:12px;padding:14px 12px 12px;min-height:0;min-width:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-mix-tit{font-size:14px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -47827,8 +48074,10 @@ ${MURO} .mu-muto .mu-can-v{color:var(--text-dim);text-decoration:line-through}
 ${MURO} .mu-spento{opacity:.5}
 ${MURO} .mu-can-v{min-height:1em}
 ${MURO} .mu-can-l{margin-top:-4px;font-size:12px;font-weight:700;color:var(--text-dim);white-space:nowrap;font-variant-numeric:tabular-nums}
-${MURO} .mu-fad-letto{position:absolute;top:24px;bottom:24px;left:calc(50% - 22px);width:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 8%,#000 18%);overflow:hidden}
-${MURO} .mu-fad-letto i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--l) * 100%);background:linear-gradient(0deg,#22c55e 0 60%,#eab308 60% 85%,#ef4444 85%);background-size:100% calc(100% / max(var(--l),.001));background-position:bottom}
+${MURO} .mu-fad-letto{position:absolute;top:24px;bottom:24px;left:max(0px,calc(50% - 46px));width:11px;border-radius:2px;overflow:hidden;background:linear-gradient(0deg,color-mix(in srgb,#22c55e 24%,#0b1220) 0 62.5%,color-mix(in srgb,#eab308 24%,#0b1220) 62.5% 87.5%,color-mix(in srgb,#ef4444 26%,#0b1220) 87.5%);-webkit-mask-image:repeating-linear-gradient(0deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%);mask-image:repeating-linear-gradient(0deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%)}
+${MURO} .mu-fad-letto i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--l) * 100%);background:linear-gradient(0deg,#22c55e 0 62.5%,#eab308 62.5% 87.5%,#ef4444 87.5%);background-size:100% calc(100% / max(var(--l),.001));background-position:bottom}
+${MURO} .mu-fader.sdraiato .mu-fad-letto{top:3px;bottom:auto;left:30px;right:30px;width:auto;height:9px;background:linear-gradient(90deg,color-mix(in srgb,#22c55e 24%,#0b1220) 0 62.5%,color-mix(in srgb,#eab308 24%,#0b1220) 62.5% 87.5%,color-mix(in srgb,#ef4444 26%,#0b1220) 87.5%);-webkit-mask-image:repeating-linear-gradient(90deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%);mask-image:repeating-linear-gradient(90deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%)}
+${MURO} .mu-fader.sdraiato .mu-fad-letto i{top:0;right:auto;height:auto;width:calc(var(--l) * 100%);background:linear-gradient(90deg,#22c55e 0 62.5%,#eab308 62.5% 87.5%,#ef4444 87.5%);background-size:calc(100% / max(var(--l),.001)) 100%;background-position:left}
 ${MURO} .mu-metro{cursor:default}
 ${MURO} .mu-metro .mu-fad-traccia{width:18px;margin-left:-9px;border-radius:5px}
 ${MURO} .mu-metro .mu-fad-traccia i{border-radius:4px;box-shadow:none;background:linear-gradient(0deg,#22c55e 0 60%,#eab308 60% 85%,#ef4444 85%);background-size:100% calc(100% / max(var(--p),.001));background-position:bottom;
@@ -47921,7 +48170,10 @@ ${MURO}[data-compatto="1"] .mu-passo{height:40px;font-size:16px;border-radius:10
 ${MURO}[data-compatto="1"] .mu-passi{min-height:60px;gap:4px}
 ${MURO}[data-compatto="1"] .mu-passi.sdraiato{height:44px}
 ${MURO}[data-compatto="1"] .mu-passi.sdraiato .mu-passo{width:44px;height:40px}
-${MURO}[data-compatto="1"] .mu-fad-letto{top:16px;bottom:16px}
+${MURO}[data-compatto="1"] .mu-fad-letto{top:16px;bottom:16px;left:max(0px,calc(50% - 35px));width:9px}
+${MURO}[data-compatto="1"] .mu-fader.sdraiato .mu-fad-letto{top:1px;bottom:auto;left:20px;right:20px;width:auto;height:7px}
+${MURO}[data-compatto="1"] .mu-mix-preset{gap:6px}
+${MURO}[data-compatto="1"] .mu-mix-preset-t{height:40px;font-size:13px;border-radius:14px;padding:0 6px}
 ${MURO}[data-compatto="1"] .mu-mix-master{padding:6px 12px;gap:10px;border-radius:18px}
 ${MURO}[data-compatto="1"] .mu-mix-master>.mu-mix-tit{max-width:110px;font-size:11px}
 ${MURO}[data-compatto="1"] .mu-mix-master>.mu-can-muto{width:44px;height:38px}
@@ -47955,9 +48207,11 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
  * fondato col fondo), le ombre lunghe e sfumate, l'ombra sotto i disegni e il
  * vetro sfocato costano tanto e su quattro pollici non si vedono. Restano i
  * colori, i bordi e la luce delle card accese. */
-#${ID}[data-leggero="1"]{background:var(--bg-sculpted)}
+#${ID}[data-leggero="1"],#${ID}[data-leggero="1"] .mu-strato{background:var(--bg-sculpted)}
 #${ID}[data-leggero="1"] .mu-carta::before{content:none}
 #${ID}[data-leggero="1"] .mu-carta{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 9%,transparent),0 1px 2px rgba(15,23,42,.1)}
+#${ID}[data-leggero="1"] .mu-mix-preset-t.si,#${ID}[data-leggero="1"] .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
+#${ID}[data-leggero="1"] .mu-mix-preset-t.salvato{box-shadow:inset 0 0 0 2px #22c55e}
 #${ID}[data-leggero="1"] .mu-accesa{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 50%,transparent),0 1px 2px rgba(15,23,42,.1)}
 #${ID}[data-leggero="1"] .mu-chip{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 8%,transparent)}
 #${ID}[data-leggero="1"] .mu-accesa .mu-chip,#${ID}[data-leggero="1"] .mu-chip.mu-acc{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent)}
@@ -48069,6 +48323,7 @@ function installPlanciaAMuro() {
     confermaLeAttese(event);
     const ids = event?.detail?.entity_ids || [];
     if (ids.length && !ids.some(eInVista)) return;
+    if (aggiornaIMetri(ids)) return;
     disegna2();
   };
   root.addEventListener?.("dashboardmodern:state-changed", quandoCambia);
@@ -49044,6 +49299,7 @@ export {
   PRESET_AL_MASSIMO,
   PULSANTI_AL_MASSIMO,
   coloreDelGruppo,
+  livelliDiAdesso,
   LETTORI_AL_MASSIMO,
   lettoriDellaPagina,
   ALTRE_MISURE_AL_MASSIMO,

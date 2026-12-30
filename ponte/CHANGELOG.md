@@ -14,6 +14,47 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.42
+
+- **Pannello a muro: con le «Pagine tenute pronte», la pagina si vede al
+  tocco.** «Passaggio freddo caldo ancora lento.» La pagina messa via restava
+  impaginata ma non dipinta, e a ogni ritorno la scheda video la ridisegnava
+  intera: sui pannelli da quattro pollici è lì che passavano da cinquanta a
+  duecentocinquanta millesimi. Ora una pagina ferma resta dipinta sotto quella
+  che si guarda, e tornarci — dal riposo, da un'altra scheda, nel Clima fra
+  caldo e freddo — la mostra dentro il tocco stesso, con l'ora giusta; i
+  valori cambiati nel frattempo arrivano un attimo dopo. Al banco, col
+  processore rallentato sei volte, fra caldo e freddo il primo fotogramma
+  passa da 55 a 25 millesimi e il ridisegno da otto riquadri a nessuno. Una
+  pagina dove qualcosa si muove, o con un grafico, messa via si spegne come
+  prima. Vale solo con l'interruttore acceso; quanto si guadagna sulla scheda
+  video del pannello vero lo dice la diagnosi.
+- **Pannello a muro: Freddo e Caldo al centro, più grandi.** «I tab freddo
+  caldo mettili al centro e un po' più grandi»: nel Clima rapido e in quello
+  coi termostati.
+- **Pannello a muro, mixer: i preset della sala.** Per le sale che hanno le
+  loro impostazioni già fatte — solo parlato, parlato e video, solo musica —
+  una riga di tasti sopra i canali, e l'ultimo premuto resta segnato. Un
+  preset può premere un'entità che c'è già in Home Assistant (una scena, uno
+  script, un tasto, un telecomando col suo comando), oppure si scrive
+  direttamente nel Config, senza scene: «Prendi i livelli di adesso» legge
+  dove sta ogni cursore della pagina e com'è ogni muto, poi si ritoccano a
+  mano, canale per canale; il tasto li rimette così. Nel Config del pannello,
+  sotto il volume totale; fino a otto. E si salva anche dal tablet: tenendo
+  il dito su un preset, il pannello chiede conferma e ci scrive i livelli e i
+  muti di adesso (il tocco resta il richiamo); se il pannello ha il blocco,
+  prima chiede il suo codice.
+- **Pannello a muro, mixer: i led del segnale.** Il «Livello letto» accanto
+  al cursore era una striscia sottile: ora è la scala di led dei banchi, dieci
+  verdi, quattro gialli e due rossi, anche sul volume totale. Segue il suo
+  sensore a ogni lettura senza ridisegnare la pagina, anche mentre si trascina
+  un cursore: va veloce quanto Home Assistant pubblica il sensore.
+- **Diagnosi dei pannelli: «a schermo» dice il vero.** Nel cambio di pagina e
+  nel risveglio il tempo «a schermo» si portava dietro i quattro decimi di
+  silenzio che la misura aspetta per essere sicura: si leggeva mezzo secondo
+  dove la pagina era arrivata in un decimo. Ora è il secondo fotogramma dopo
+  l'ultima modifica, e accanto c'è il primo fotogramma dopo il tocco.
+
 ## 2.0.41
 
 - **Pannello a muro: «Pagine tenute pronte», per i pannelli lenti.** «Continua

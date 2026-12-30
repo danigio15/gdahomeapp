@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-5V2COJLJ.js";
+} from "../../chunk-OYXVDK7Z.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-ELLJIDSE.js";
+} from "../../chunk-NNF5CNNW.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -434,6 +434,7 @@ import {
   lettureDellIngresso,
   letturePioggia,
   linguaPerIlMicrofono,
+  livelliDiAdesso,
   livelloDellaPotenza,
   loadCameraFrame,
   logoDellaRadioMarkup,
@@ -586,7 +587,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-ZOPL42KV.js";
+} from "../../chunk-4Y3AOMN5.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -747,7 +748,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-Q7BYXEOQ.js";
+} from "../../chunk-S6A5MYVA.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -839,10 +840,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-DVFLYCOY.js";
+} from "../../chunk-OVYG3YMB.js";
 import {
   pivotKey
-} from "../../chunk-U3N25K7A.js";
+} from "../../chunk-NUPAR4WJ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -101525,6 +101526,36 @@ function canaleMarkup(via, c, k, { togliVia = "" } = {}) {
       ${bloccoDellaVoce(via, c, clean(c.nome) || nomeDi8(c.entita))}` : ""}
     </div></div>`;
 }
+function livelliDelPresetMarkup(pagina3, via, livelli) {
+  const canali = [...(pagina3.mixer.gruppi || []).flatMap((g) => g.canali || []), pagina3.mixer.master];
+  const stati4 = allStates() || {};
+  return livelli.map((l, n) => {
+    const canale = canali.find((c) => c?.entita === l.entita);
+    const unita3 = l.entita.startsWith("media_player.") ? "%" : clean(stati4[l.entita]?.attributes?.unit_of_measurement);
+    const nome = `${canale?.nome || nomeDi8(l.entita)}${unita3 ? ` (${unita3})` : ""}`;
+    return `<div class="mu-ed-livello"><span class="mu-ed-livello-n">${esc(nome)}</span>${campo4(`${via}.livelli.${n}.valore`, l.valore ?? "", "—", "number")}${tendina3(
+      `${via}.livelli.${n}.muto`,
+      l.muto === true ? "si" : l.muto === false ? "no" : "",
+      [
+        ["si", t("In muto", "Muted")],
+        ["no", t("Non in muto", "Not muted")]
+      ],
+      t("Lascia com'è", "Leave as is")
+    )}${togli3(`${via}.livelli.${n}`, t("Togli il canale dal preset", "Remove the channel from the preset"))}</div>`;
+  }).join("");
+}
+function presetDelMixerMarkup(pagina3, via) {
+  const preset = pagina3.mixer.preset || [];
+  return Array.from({ length: Math.min(preset.length + 1, PRESET_AL_MASSIMO) }, (_, k) => {
+    const v = preset[k];
+    const pieno = Boolean(v);
+    const qui = `${via}.preset.${k}`;
+    const livelli = v?.livelli || [];
+    return `<div class="mu-ed-posto${pieno ? " pieno" : ""}"><div class="mu-ed-posto-testa"><span class="mu-ed-num">${k + 1}</span><b class="mu-ed-cosa">${esc(pieno ? v.nome || (v.entita ? nomeDi8(v.entita) : `Preset ${k + 1}`) : t("Nuovo preset", "New preset"))}</b>${pieno ? togli3(qui, t("Togli il preset", "Remove the preset")) : ""}</div>
+      <div class="mu-ed-posto-corpo">${pieno ? voce2(t("Nome sul tablet", "Name on the tablet"), campo4(`${qui}.nome`, v.nome || "", t("Per esempio: Preset 1", "For example: Preset 1"))) : ""}${voce2(t("Entità", "Entity"), cerca(`${qui}.entita`, v?.entita || "", { domini: DA_PREMERE_O_TELECOMANDO }), true)}${pieno && telecomando(v.entita) ? voce2(t("Comando", "Command"), campo4(`${qui}.comando`, v.comando || "", `preset_${k + 1}`)) : ""}</div>
+      <div class="mu-ed-livelli" data-mu-ed-livelli="${k}">${livelliDelPresetMarkup(pagina3, qui, livelli)}<button type="button" class="ed-btn-add mu-ed-piu" data-mu-ed-prendi-livelli="${qui}">⤓ ${esc(t("Prendi i livelli di adesso", "Take the current levels"))}</button></div></div>`;
+  }).join("");
+}
 function mixerMarkup(p, i) {
   const via = `pagine.${i}.mixer`;
   const gruppi2 = p.mixer.gruppi;
@@ -101549,7 +101580,27 @@ function mixerMarkup(p, i) {
   )}</div>${blocchi}
   ${gruppi2.length < GRUPPI_AL_MASSIMO ? `<button type="button" class="ed-btn-add mu-ed-piu" data-mu-ed-aggiungi-voce="${via}.gruppi">＋ ${esc(t("Aggiungi un gruppo", "Add a group"))}</button>` : ""}
   <div class="mu-ed-sotto-titolo">${esc(t("Volume totale", "Master volume"))}</div>
-  <div class="mu-ed-posti">${canaleMarkup(`${via}.master`, p.mixer.master, 0)}</div>`;
+  <div class="mu-ed-posti">${canaleMarkup(`${via}.master`, p.mixer.master, 0)}</div>
+  <div class="mu-ed-sotto-titolo">${esc(t("Preset", "Presets"))}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Tasti sopra i canali che richiamano la sala già impostata (solo parlato, parlato e video, solo musica): ognuno preme un'entità che c'è già in Home Assistant — una scena, uno script, un tasto, o un telecomando col suo comando.",
+      "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command."
+    )
+  )}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Oppure il preset si scrive qui, senza scene: «Prendi i livelli di adesso» legge da Home Assistant dove sta ogni cursore della pagina e com'è ogni muto; poi si ritoccano a mano. Il tasto li rimette così.",
+      "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way."
+    )
+  )}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Anche dal tablet: tenendo il dito su un preset, i livelli e i muti di adesso si salvano lì, dopo una conferma (e il codice del pannello, se il pannello è bloccato).",
+      "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked)."
+    )
+  )}</div>
+  <div class="mu-ed-posti" data-mu-ed-mix-preset>${presetDelMixerMarkup(p, via)}</div>`;
 }
 var DA_PREMERE_O_TELECOMANDO = `${DA_PREMERE},remote`;
 var campoComando = (via, valore3, ripiego = "") => `<span class="mu-ed-comando">${campo4(via, valore3, ripiego || t("Comando", "Command"))}</span>`;
@@ -102208,6 +102259,17 @@ function aggiungiVoce(via) {
   elenco10.push({ nome: "", colore: "", canali: [] });
   state124.bozza = muroPulito(m);
 }
+function prendiILivelli(via) {
+  const [, i, , , k] = via.split(".").map((pezzo3) => Number.isInteger(+pezzo3) ? +pezzo3 : pezzo3);
+  const m = structuredClone(bozza());
+  const pagina3 = m.pagine?.[i];
+  if (pagina3?.modello !== "mixer") return;
+  const livelli = livelliDiAdesso(pagina3, allStates() || {});
+  if (!livelli.length) return;
+  const elenco10 = pagina3.mixer.preset ||= [];
+  elenco10[k] = { ...elenco10[k] || { nome: `Preset ${k + 1}` }, livelli };
+  state124.bozza = muroPulito(m);
+}
 function leggiDalPercorso(via) {
   return via.split(".").reduce((dove3, pezzo3) => dove3?.[Number.isInteger(+pezzo3) ? +pezzo3 : pezzo3], bozza());
 }
@@ -102328,7 +102390,7 @@ function onClick33(event) {
     return;
   }
   const el = event.target.closest(
-    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-sposta],[data-mu-ed-luce],[data-mu-ed-spunta]"
+    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-prendi-livelli],[data-mu-ed-sposta],[data-mu-ed-luce],[data-mu-ed-spunta]"
   );
   if (!el || body.querySelector(".mu-ed-chiuso")) return;
   event.preventDefault();
@@ -102378,6 +102440,11 @@ function onClick33(event) {
   }
   if (d.muEdAggiungiVoce) {
     aggiungiVoce(d.muEdAggiungiVoce);
+    ridisegna13();
+    return;
+  }
+  if (d.muEdPrendiLivelli) {
+    prendiILivelli(d.muEdPrendiLivelli);
     ridisegna13();
     return;
   }
@@ -102575,6 +102642,10 @@ html[data-theme="dark"] #ed-body .mu-ed-prova{color:#7dd3fc}
 #ed-body .mu-ed-posto-corpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px;margin-top:8px;align-items:start}
 #ed-body .mu-ed-posto-corpo:empty{display:none}
 #ed-body .mu-ed-voce{display:grid;gap:4px;min-width:0}
+#ed-body .mu-ed-livelli{display:grid;gap:6px;margin-top:8px}
+#ed-body .mu-ed-livello{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(120px,160px) auto;gap:8px;align-items:center}
+#ed-body .mu-ed-livello-n{min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ed-body .mu-ed-livelli>.mu-ed-piu{justify-self:start}
 #ed-body .mu-ed-coppia{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;min-width:0}
 #ed-body .mu-ed-aiuto{grid-column:1/-1;display:block;margin-top:-2px;font-size:12px;line-height:1.4;color:var(--text-dim,#9ca3af)}
 #ed-body .mu-ed-voce>span{font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim,#64748b)}

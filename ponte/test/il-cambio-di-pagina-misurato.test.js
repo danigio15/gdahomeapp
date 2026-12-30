@@ -141,6 +141,11 @@ test("il risveglio dal riposo si misura: a riposo a comando, poi il tocco", asyn
   assert.equal(misura.nodi, 389);
   assert.ok(misura.fine >= misura.pronta, JSON.stringify(misura));
   assert.ok(misura.fotogrammi >= 2, JSON.stringify(misura));
+  /* «A schermo» e' il secondo fotogramma dopo l'ultima modifica, non la fine
+   * dell'attesa coi suoi 400 ms di silenzio; e si dice il primo fotogramma. */
+  assert.ok(misura.fine < 400, JSON.stringify(misura));
+  assert.ok(misura.primo > 0 && misura.primo <= misura.fine, JSON.stringify(misura));
+  assert.match(rigaDelCambio(misura), /^primo fotogramma a \d+ ms · pronta in /);
   /* La riga e' quella del cambio di pagina. */
   assert.match(rigaDelCambio(misura), /a schermo|pronta/);
 });

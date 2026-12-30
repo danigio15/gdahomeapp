@@ -47,6 +47,7 @@ import {
   SECONDI_PER_ABBASSARE,
   giornataDellaLuce,
   nomiDelleAreeDi,
+  livelliDiAdesso,
 } from "../core/plancia-a-muro.js";
 import { CHIAVI_OGGETTI, oggettoWidget } from "../core/oggetti-widget.js";
 import { eUnTermostatoACoppia } from "../core/i-due-obiettivi-del-clima.js";
@@ -1660,6 +1661,47 @@ function canaleMarkup(via, c, k, { togliVia = "" } = {}) {
     </div></div>`;
 }
 
+/* I preset del mixer: le stesse righe dei preset della telecamera, piu' i
+ * livelli scritti qui. «Ma i preset devi dare anche la possibilita' di
+ * configurarlo direttamente»: senza scena e senza script, il preset ricorda
+ * dove sta ogni cursore e com'e' ogni muto, presi dalla sala com'e' adesso
+ * e ritoccati a mano. */
+function livelliDelPresetMarkup(pagina, via, livelli) {
+  const canali = [...(pagina.mixer.gruppi || []).flatMap((g) => g.canali || []), pagina.mixer.master];
+  const stati = allStates() || {};
+  return livelli
+    .map((l, n) => {
+      const canale = canali.find((c) => c?.entita === l.entita);
+      const unita = l.entita.startsWith("media_player.")
+        ? "%"
+        : clean(stati[l.entita]?.attributes?.unit_of_measurement);
+      const nome = `${canale?.nome || nomeDi(l.entita)}${unita ? ` (${unita})` : ""}`;
+      return `<div class="mu-ed-livello"><span class="mu-ed-livello-n">${esc(nome)}</span>${campo(`${via}.livelli.${n}.valore`, l.valore ?? "", "—", "number")}${tendina(
+        `${via}.livelli.${n}.muto`,
+        l.muto === true ? "si" : l.muto === false ? "no" : "",
+        [
+          ["si", t("In muto", "Muted")],
+          ["no", t("Non in muto", "Not muted")],
+        ],
+        t("Lascia com'è", "Leave as is"),
+      )}${togli(`${via}.livelli.${n}`, t("Togli il canale dal preset", "Remove the channel from the preset"))}</div>`;
+    })
+    .join("");
+}
+
+function presetDelMixerMarkup(pagina, via) {
+  const preset = pagina.mixer.preset || [];
+  return Array.from({ length: Math.min(preset.length + 1, PRESET_AL_MASSIMO) }, (_, k) => {
+    const v = preset[k];
+    const pieno = Boolean(v);
+    const qui = `${via}.preset.${k}`;
+    const livelli = v?.livelli || [];
+    return `<div class="mu-ed-posto${pieno ? " pieno" : ""}"><div class="mu-ed-posto-testa"><span class="mu-ed-num">${k + 1}</span><b class="mu-ed-cosa">${esc(pieno ? v.nome || (v.entita ? nomeDi(v.entita) : `Preset ${k + 1}`) : t("Nuovo preset", "New preset"))}</b>${pieno ? togli(qui, t("Togli il preset", "Remove the preset")) : ""}</div>
+      <div class="mu-ed-posto-corpo">${pieno ? voce(t("Nome sul tablet", "Name on the tablet"), campo(`${qui}.nome`, v.nome || "", t("Per esempio: Preset 1", "For example: Preset 1"))) : ""}${voce(t("Entità", "Entity"), cerca(`${qui}.entita`, v?.entita || "", { domini: DA_PREMERE_O_TELECOMANDO }), true)}${pieno && telecomando(v.entita) ? voce(t("Comando", "Command"), campo(`${qui}.comando`, v.comando || "", `preset_${k + 1}`)) : ""}</div>
+      <div class="mu-ed-livelli" data-mu-ed-livelli="${k}">${livelliDelPresetMarkup(pagina, qui, livelli)}<button type="button" class="ed-btn-add mu-ed-piu" data-mu-ed-prendi-livelli="${qui}">⤓ ${esc(t("Prendi i livelli di adesso", "Take the current levels"))}</button></div></div>`;
+  }).join("");
+}
+
 function mixerMarkup(p, i) {
   const via = `pagine.${i}.mixer`;
   const gruppi = p.mixer.gruppi;
@@ -1687,7 +1729,27 @@ function mixerMarkup(p, i) {
   )}</div>${blocchi}
   ${gruppi.length < GRUPPI_AL_MASSIMO ? `<button type="button" class="ed-btn-add mu-ed-piu" data-mu-ed-aggiungi-voce="${via}.gruppi">＋ ${esc(t("Aggiungi un gruppo", "Add a group"))}</button>` : ""}
   <div class="mu-ed-sotto-titolo">${esc(t("Volume totale", "Master volume"))}</div>
-  <div class="mu-ed-posti">${canaleMarkup(`${via}.master`, p.mixer.master, 0)}</div>`;
+  <div class="mu-ed-posti">${canaleMarkup(`${via}.master`, p.mixer.master, 0)}</div>
+  <div class="mu-ed-sotto-titolo">${esc(t("Preset", "Presets"))}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Tasti sopra i canali che richiamano la sala già impostata (solo parlato, parlato e video, solo musica): ognuno preme un'entità che c'è già in Home Assistant — una scena, uno script, un tasto, o un telecomando col suo comando.",
+      "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.",
+    ),
+  )}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Oppure il preset si scrive qui, senza scene: «Prendi i livelli di adesso» legge da Home Assistant dove sta ogni cursore della pagina e com'è ogni muto; poi si ritoccano a mano. Il tasto li rimette così.",
+      "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.",
+    ),
+  )}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Anche dal tablet: tenendo il dito su un preset, i livelli e i muti di adesso si salvano lì, dopo una conferma (e il codice del pannello, se il pannello è bloccato).",
+      "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).",
+    ),
+  )}</div>
+  <div class="mu-ed-posti" data-mu-ed-mix-preset>${presetDelMixerMarkup(p, via)}</div>`;
 }
 
 /* Un tasto da premere che e' un telecomando porta accanto il comando da
@@ -2547,6 +2609,20 @@ function aggiungiVoce(via) {
   state.bozza = muroPulito(m);
 }
 
+/* «Prendi i livelli di adesso»: la sala com'e', scritta nel preset. Su una
+ * riga vuota il preset nasce qui, col suo numero per nome. */
+function prendiILivelli(via) {
+  const [, i, , , k] = via.split(".").map((pezzo) => (Number.isInteger(+pezzo) ? +pezzo : pezzo));
+  const m = structuredClone(bozza());
+  const pagina = m.pagine?.[i];
+  if (pagina?.modello !== "mixer") return;
+  const livelli = livelliDiAdesso(pagina, allStates() || {});
+  if (!livelli.length) return;
+  const elenco = (pagina.mixer.preset ||= []);
+  elenco[k] = { ...(elenco[k] || { nome: `Preset ${k + 1}` }), livelli };
+  state.bozza = muroPulito(m);
+}
+
 function leggiDalPercorso(via) {
   return via
     .split(".")
@@ -2699,7 +2775,7 @@ function onClick(event) {
     return;
   }
   const el = event.target.closest(
-    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-sposta],[data-mu-ed-luce],[data-mu-ed-spunta]",
+    "[data-mu-ed-alterna],[data-mu-ed-metti],[data-mu-ed-nuova],[data-mu-ed-togli],[data-mu-ed-pagina-su],[data-mu-ed-pagina-giu],[data-mu-ed-posto-su],[data-mu-ed-posto-giu],[data-mu-ed-salva],[data-mu-ed-pick],[data-mu-ed-svuota],[data-mu-ed-apri],[data-mu-ed-altro],[data-mu-ed-copia],[data-mu-ed-togli-voce],[data-mu-ed-aggiungi-voce],[data-mu-ed-prendi-livelli],[data-mu-ed-sposta],[data-mu-ed-luce],[data-mu-ed-spunta]",
   );
   if (!el || body.querySelector(".mu-ed-chiuso")) return;
   event.preventDefault();
@@ -2751,6 +2827,11 @@ function onClick(event) {
   }
   if (d.muEdAggiungiVoce) {
     aggiungiVoce(d.muEdAggiungiVoce);
+    ridisegna();
+    return;
+  }
+  if (d.muEdPrendiLivelli) {
+    prendiILivelli(d.muEdPrendiLivelli);
     ridisegna();
     return;
   }
@@ -2982,6 +3063,10 @@ html[data-theme="dark"] #ed-body .mu-ed-prova{color:#7dd3fc}
 #ed-body .mu-ed-posto-corpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px;margin-top:8px;align-items:start}
 #ed-body .mu-ed-posto-corpo:empty{display:none}
 #ed-body .mu-ed-voce{display:grid;gap:4px;min-width:0}
+#ed-body .mu-ed-livelli{display:grid;gap:6px;margin-top:8px}
+#ed-body .mu-ed-livello{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(120px,160px) auto;gap:8px;align-items:center}
+#ed-body .mu-ed-livello-n{min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ed-body .mu-ed-livelli>.mu-ed-piu{justify-self:start}
 #ed-body .mu-ed-coppia{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;min-width:0}
 #ed-body .mu-ed-aiuto{grid-column:1/-1;display:block;margin-top:-2px;font-size:12px;line-height:1.4;color:var(--text-dim,#9ca3af)}
 #ed-body .mu-ed-voce>span{font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim,#64748b)}
