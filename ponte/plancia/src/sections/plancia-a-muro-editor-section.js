@@ -1743,6 +1743,12 @@ function mixerMarkup(p, i) {
       "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.",
     ),
   )}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Anche dal tablet: tenendo il dito su un preset, i livelli e i muti di adesso si salvano lì, dopo una conferma (e il codice del pannello, se il pannello è bloccato).",
+      "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).",
+    ),
+  )}</div>
   <div class="mu-ed-posti" data-mu-ed-mix-preset>${presetDelMixerMarkup(p, via)}</div>`;
 }
 

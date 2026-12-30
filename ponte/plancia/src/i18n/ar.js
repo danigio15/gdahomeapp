@@ -9083,4 +9083,8 @@ export default Object.freeze({
   "Remove the channel from the preset": "إزالة القناة من الإعداد المسبق",
   "Take the current levels": "خذ المستويات الحالية",
   "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "أو اكتب الإعداد المسبق هنا، دون مشاهد: «خذ المستويات الحالية» يقرأ من Home Assistant موضع كل منزلق في الصفحة وحالة كل كتم؛ ثم عدّلها يدويًا. الزر يعيدها كما هي.",
+  "Save the current levels and mutes here?": "حفظ المستويات وحالات الكتم الحالية هنا؟",
+  "No channel is answering: nothing to save": "لا توجد قناة تستجيب: لا شيء للحفظ",
+  "Code to save the preset": "الرمز لحفظ الإعداد المسبق",
+  "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).": "من الجهاز اللوحي أيضًا: أبقِ إصبعك على إعداد مسبق فتُحفظ فيه المستويات وحالات الكتم الحالية، بعد تأكيد (ورمز اللوحة إذا كانت اللوحة مقفلة).",
 });

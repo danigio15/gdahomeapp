@@ -211,6 +211,92 @@ test.describe("il mixer ha i preset e i led", () => {
     await expect(tasto).toHaveAttribute("aria-pressed", "true");
   });
 
+  /* «Aggiungi anche il salvataggio dal tablet tenendo premuto.» */
+  const DA_SALVARE = () => {
+    const m = structuredClone(MIXER);
+    m.pagine[0].mixer.preset = [
+      { nome: "Riunione", livelli: [{ entita: "number.mic_1", valore: -12, muto: true }] },
+      { entita: "scene.solo_parlato" },
+    ];
+    return m;
+  };
+  const tieni = async (page, tasto, ms = 1100) => {
+    const box = await tasto.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+  };
+  const salvati = (page) =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("cd_muro")).pagine[0].mixer.preset);
+
+  test("il dito tenuto su un preset salva li' la sala com'e', dopo la conferma", async ({
+    page,
+  }, testInfo) => {
+    await apriLaCasaAMuro(page, testInfo, { muro: DA_SALVARE(), stati: STATI });
+    const tasti = muro(page).locator('[data-mu-fa="mix-preset"]');
+    const finestra = muro(page).locator("[data-mu-salva-preset]");
+    await tieni(page, tasti.nth(0));
+    /* Si chiede, col nome del preset; e il dito che si alza non lo richiama. */
+    await expect(finestra).toBeVisible();
+    await expect(finestra).toContainText("Riunione");
+    expect(await servizi(page)).toEqual([]);
+    /* «Annulla» non scrive niente. */
+    await finestra.locator('[data-mu-fa="chiudi"]').click();
+    await expect(finestra).toHaveCount(0);
+    expect((await salvati(page))[0].livelli).toEqual([
+      { entita: "number.mic_1", valore: -12, muto: true },
+    ]);
+    /* «Salva»: i cursori e i muti di adesso, nel config del pannello. */
+    await tieni(page, tasti.nth(0));
+    await finestra.locator('[data-mu-fa="mix-salva"]').click();
+    await expect(finestra).toHaveCount(0);
+    await expect(tasti.nth(0)).toHaveClass(/salvato/);
+    await expect(tasti.nth(0)).toHaveAttribute("aria-pressed", "true");
+    const dopo = await salvati(page);
+    expect(dopo[0].nome).toBe("Riunione");
+    expect(dopo[0].livelli.slice(0, 3)).toEqual([
+      { entita: "number.mic_1", valore: -6, muto: false },
+      { entita: "number.mic_2", valore: -12.5, muto: false },
+      { entita: "number.mic_3", valore: -20, muto: true },
+    ]);
+    /* L'altro preset non si e' mosso, e nessun comando e' partito. */
+    expect(dopo[1]).toEqual({ entita: "scene.solo_parlato", nome: "", comando: "", livelli: [] });
+    expect(await servizi(page)).toEqual([]);
+    /* Il segno verde se ne va da solo; il tocco resta il richiamo. */
+    await expect(tasti.nth(0)).not.toHaveClass(/salvato/, { timeout: 5000 });
+    await tasti.nth(1).click();
+    await expect.poll(async () => (await servizi(page)).length).toBe(1);
+    expect((await servizi(page))[0].data).toEqual({ entity_id: "scene.solo_parlato" });
+  });
+
+  test("col blocco del pannello, per salvare un preset serve il codice", async ({
+    page,
+  }, testInfo) => {
+    await apriLaCasaAMuro(page, testInfo, {
+      muro: { ...DA_SALVARE(), blocco: { attivo: true, pin: "2468" } },
+      stati: STATI,
+    });
+    const tasti = muro(page).locator('[data-mu-fa="mix-preset"]');
+    await tieni(page, tasti.nth(1));
+    const codice = muro(page).locator(".mu-fin-codice");
+    await expect(codice).toBeVisible();
+    await expect(muro(page).locator("[data-mu-salva-preset]")).toHaveCount(0);
+    for (const k of ["1", "1", "1", "1", "✓"])
+      await muro(page).locator(`[data-mu-cifra="${k}"]`).click();
+    await expect(codice).toContainText(/sbagliato/i);
+    expect((await salvati(page))[1].livelli ?? []).toEqual([]);
+    for (const k of ["2", "4", "6", "8", "✓"])
+      await muro(page).locator(`[data-mu-cifra="${k}"]`).click();
+    const finestra = muro(page).locator("[data-mu-salva-preset]");
+    await expect(finestra).toContainText("Solo parlato");
+    await finestra.locator('[data-mu-fa="mix-salva"]').click();
+    /* Il preset tiene la sua scena, e in piu' i livelli. */
+    const dopo = (await salvati(page))[1];
+    expect(dopo.entita).toBe("scene.solo_parlato");
+    expect(dopo.livelli.length).toBeGreaterThan(3);
+  });
+
   test("nel config «Prendi i livelli di adesso» scrive la sala com'e', e si ritocca a mano", async ({
     page,
   }, testInfo) => {

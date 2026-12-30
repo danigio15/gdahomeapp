@@ -9186,4 +9186,8 @@ export default Object.freeze({
   "Remove the channel from the preset": "Quitar el canal del preset",
   "Take the current levels": "Tomar los niveles de ahora",
   "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "O escribe el preset aquí, sin escenas: «Tomar los niveles de ahora» lee de Home Assistant dónde está cada fader de la página y cómo está cada silencio; luego se retocan a mano. El botón los vuelve a poner así.",
+  "Save the current levels and mutes here?": "¿Guardar aquí los niveles y silencios de ahora?",
+  "No channel is answering: nothing to save": "Ningún canal responde: nada que guardar",
+  "Code to save the preset": "Código para guardar el preset",
+  "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).": "También desde la tableta: manteniendo el dedo sobre un preset, los niveles y silencios de ahora se guardan ahí, tras una confirmación (y el código del panel, si el panel está bloqueado).",
 });

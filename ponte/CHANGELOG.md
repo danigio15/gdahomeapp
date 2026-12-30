@@ -40,7 +40,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   direttamente nel Config, senza scene: «Prendi i livelli di adesso» legge
   dove sta ogni cursore della pagina e com'è ogni muto, poi si ritoccano a
   mano, canale per canale; il tasto li rimette così. Nel Config del pannello,
-  sotto il volume totale; fino a otto.
+  sotto il volume totale; fino a otto. E si salva anche dal tablet: tenendo
+  il dito su un preset, il pannello chiede conferma e ci scrive i livelli e i
+  muti di adesso (il tocco resta il richiamo); se il pannello ha il blocco,
+  prima chiede il suo codice.
 - **Pannello a muro, mixer: i led del segnale.** Il «Livello letto» accanto
   al cursore era una striscia sottile: ora è la scala di led dei banchi, dieci
   verdi, quattro gialli e due rossi, anche sul volume totale. Segue il suo

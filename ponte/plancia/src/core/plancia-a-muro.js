@@ -1444,6 +1444,21 @@ export function livelliDiAdesso(pagina, stati = {}) {
  * c'e' piu', o che non risponde, si salta; il muto si tocca solo se dice
  * com'e' ed e' diverso. Mettendo in muto, prima il muto e poi il livello;
  * togliendolo, prima il livello. */
+/* «Aggiungi anche il salvataggio dal tablet tenendo premuto»: il config del
+ * muro, col preset che ricorda la sala com'e' adesso. Il resto del preset —
+ * il nome, l'entita' che preme — resta. `null` quando non c'e' niente da
+ * scrivere: la pagina o il preset non ci sono, o nessun canale risponde. */
+export function muroColPresetSalvato(muro, idPagina, indice, stati = {}) {
+  const nuovo = muroPulito(JSON.parse(JSON.stringify(muro || {})));
+  const pagina = nuovo.pagine.find((p) => p.id === idPagina);
+  const preset = pagina?.modello === "mixer" ? pagina.mixer.preset?.[indice] : null;
+  if (!preset) return null;
+  const livelli = livelliDiAdesso(pagina, stati);
+  if (!livelli.length) return null;
+  preset.livelli = livelli;
+  return muroPulito(nuovo);
+}
+
 export function chiamateDelPreset(preset, pagina, stati = {}) {
   const chiamate = [];
   if (preset?.entita) chiamate.push(servizioDellaTelecamera(preset, "entita"));

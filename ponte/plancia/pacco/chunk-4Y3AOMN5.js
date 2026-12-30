@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-V4XZE5LV.js";
+} from "./chunk-S6A5MYVA.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-UOE7XMKP.js";
+} from "./chunk-OVYG3YMB.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -934,7 +934,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-JFRESOEE.js").then(
+  indiceInArrivo = import("./source-index-3Q3CDIZA.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -30351,6 +30351,16 @@ function livelliDiAdesso(pagina, stati = {}) {
     })
   );
 }
+function muroColPresetSalvato(muro, idPagina, indice, stati = {}) {
+  const nuovo = muroPulito(JSON.parse(JSON.stringify(muro || {})));
+  const pagina = nuovo.pagine.find((p) => p.id === idPagina);
+  const preset2 = pagina?.modello === "mixer" ? pagina.mixer.preset?.[indice] : null;
+  if (!preset2) return null;
+  const livelli = livelliDiAdesso(pagina, stati);
+  if (!livelli.length) return null;
+  preset2.livelli = livelli;
+  return muroPulito(nuovo);
+}
 function chiamateDelPreset(preset2, pagina, stati = {}) {
   const chiamate = [];
   if (preset2?.entita) chiamate.push(servizioDellaTelecamera(preset2, "entita"));
@@ -43048,6 +43058,9 @@ function canaleDelMixer(canale) {
     <span class="mu-can-n">${esc(nomeDi3(canale.entita, canale.nome))}</span>
     ${tastoMuto(canale, l)}</div>`;
 }
+function nomeDelPreset(p, k) {
+  return p?.nome || (p?.entita ? nomeDi3(p.entita) : `Preset ${k + 1}`);
+}
 function paginaMixer(pagina) {
   const gruppi = gruppiDelMixer(pagina);
   const master = pagina.mixer?.master;
@@ -43069,8 +43082,9 @@ function paginaMixer(pagina) {
       <b class="mu-can-v" data-mu-fader-testo>${esc(testoDelCanale(l))}</b></div>`;
   }
   const scelto = state27.presetDelMixer?.[pagina.id];
+  const salvato = state27.presetSalvato?.pagina === pagina.id ? state27.presetSalvato.indice : -1;
   const tasti = (pagina.mixer?.preset || []).map(
-    (p, k) => `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${esc(p.nome || (p.entita ? nomeDi3(p.entita) : `Preset ${k + 1}`))}</span></button>`
+    (p, k) => `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}${k === salvato ? " salvato" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${k === salvato ? "✓ " : ""}${esc(nomeDelPreset(p, k))}</span></button>`
   ).join("");
   const preset2 = tasti ? `<div class="mu-mix-preset" role="group" aria-label="${esc(t("Preset", "Presets"))}">${tasti}</div>` : "";
   return `<div class="mu-mixer${banchi ? "" : " solo-totale"}${preset2 ? " con-preset" : ""}">${preset2}${banchi}${totale}</div>`;
@@ -43522,11 +43536,17 @@ function finestra4() {
   } else if (f.tipo === "conferma") {
     dentro2 = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:40px">${esc(f.azione)}</div><div class="mu-sotto">${esc(t("Confermi?", "Confirm?"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="azione" data-mu-azione="${esc(f.azione)}" data-mu-confermata="1">${esc(t("Sì, vai", "Yes, go"))}</button></div></div>`;
+  } else if (f.tipo === "salva-preset") {
+    const pagina = (state27.muro?.pagine || []).find((p) => p.id === f.pagina);
+    dentro2 = `<div class="mu-fin-conferma" data-mu-salva-preset><div class="mu-osw" style="font-size:40px">${esc(nomeDelPreset(pagina?.mixer?.preset?.[f.indice], f.indice))}</div><div class="mu-sotto"${f.vuoto ? ' style="color:#e11d48"' : ""}>${esc(
+      f.vuoto ? t("Nessun canale risponde: niente da salvare", "No channel is answering: nothing to save") : t("Salvo qui i livelli e i muti di adesso?", "Save the current levels and mutes here?")
+    )}</div>
+      <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="mix-salva">${esc(t("Salva", "Save"))}</button></div></div>`;
   } else if (f.tipo === "ingresso") {
     dentro2 = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:34px">${esc(t("Bentornato", "Welcome back"))}</div><div class="mu-sotto">${esc(t("L'antifurto sta contando il tempo per disinserire", "The alarm is counting down the time to disarm"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Chiudi", "Close"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="allarme" data-mu-modo="disarm" data-mu-area="${esc(f.area)}">${esc(t("Disinserisci", "Disarm"))}</button></div></div>`;
   } else if (f.tipo === "codice") {
-    const titolo = f.scopo === "uscita" || f.scopo === "menu" ? t("Codice per uscire", "Code to exit") : f.ingresso ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm") : t("Codice dell'antifurto", "Alarm code");
+    const titolo = f.scopo === "preset" ? t("Codice per salvare il preset", "Code to save the preset") : f.scopo === "uscita" || f.scopo === "menu" ? t("Codice per uscire", "Code to exit") : f.ingresso ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm") : t("Codice dell'antifurto", "Alarm code");
     dentro2 = `<div class="mu-fin-codice"><div class="mu-riga1"><div class="mu-nome"><div class="mu-n" style="font-size:24px">${esc(titolo)}</div><div class="mu-puntini">${"●".repeat((f.scritto || "").length) || "&nbsp;"}</div>${f.errore ? `<div class="mu-stato" style="--acc:#e11d48">${esc(t("Codice sbagliato", "Wrong code"))}</div>` : ""}</div><button type="button" class="mu-tondo" data-mu-fa="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
       <div class="mu-tasti">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"].map(
       (k) => `<button type="button" class="mu-tondo ${k === "✓" ? "pieno" : ""}" data-mu-fa="cifra" data-mu-cifra="${k}">${k}</button>`
@@ -43535,6 +43555,7 @@ function finestra4() {
   const accento = {
     clima: ACCENTI.clima,
     codice: "#6366f1",
+    "salva-preset": "#f59e0b",
     ingresso: "#f59e0b",
     tapparella: ACCENTI.tapparella,
     antifurto: "#10b981",
@@ -45237,7 +45258,14 @@ function cifra2(k) {
   if (!f || f.tipo !== "codice") return;
   if (k === "⌫") f.scritto = (f.scritto || "").slice(0, -1);
   else if (k === "✓") {
-    if (f.scopo === "uscita" || f.scopo === "menu") {
+    if (f.scopo === "preset") {
+      if (pinGiusto(state27.muro, f.scritto)) {
+        apriFinestra({ tipo: "salva-preset", pagina: f.pagina, indice: f.indice });
+        return;
+      }
+      f.errore = true;
+      f.scritto = "";
+    } else if (f.scopo === "uscita" || f.scopo === "menu") {
       if (pinGiusto(state27.muro, f.scritto)) {
         state27.finestra = null;
         if (f.scopo === "menu") {
@@ -45665,6 +45693,33 @@ function onClick7(event) {
       if (servizio3) comanda(servizio3.domain, servizio3.service, servizio3.data);
       return;
     }
+    case "mix-salva": {
+      const f = state27.finestra;
+      if (f?.tipo !== "salva-preset") return;
+      const nuovo = muroColPresetSalvato(
+        readJson(CHIAVE_MURO, null),
+        f.pagina,
+        f.indice,
+        allStates() || {}
+      );
+      if (!nuovo) {
+        f.vuoto = true;
+        disegna2();
+        return;
+      }
+      writeJsonIfChanged(CHIAVE_MURO, nuovo);
+      state27.muro = nuovo;
+      state27.finestra = null;
+      (state27.presetDelMixer ||= {})[f.pagina] = f.indice;
+      state27.presetSalvato = { pagina: f.pagina, indice: f.indice };
+      root.clearTimeout?.(state27.salvatoVia);
+      state27.salvatoVia = root.setTimeout?.(() => {
+        state27.presetSalvato = null;
+        disegna2();
+      }, 1800);
+      disegna2();
+      return;
+    }
     case "mix-preset": {
       const pagina = state27.muro?.pagine?.[state27.pagina];
       const indice = Number(bersaglio.dataset.muIndice);
@@ -45784,6 +45839,19 @@ function onPointerDown(event) {
       state27.tenuto = true;
       apriFinestra({ tipo: "luce", entita: carta.dataset.muEntita });
     }, 600);
+  }
+  const tastoDelPreset = event.target?.closest?.('[data-mu-fa="mix-preset"]');
+  if (tastoDelPreset) {
+    const idPagina = state27.muro?.pagine?.[state27.pagina]?.id;
+    const indice = Number(tastoDelPreset.dataset.muIndice);
+    root.clearTimeout?.(state27.pressione);
+    state27.pressione = root.setTimeout?.(() => {
+      state27.pressione = null;
+      ingoiaIlRilascio();
+      apriFinestra(
+        state27.muro?.blocco?.attivo ? { tipo: "codice", scopo: "preset", pagina: idPagina, indice, scritto: "" } : { tipo: "salva-preset", pagina: idPagina, indice }
+      );
+    }, 800);
   }
   if (event.target?.closest?.("[data-mu-orologio]")) {
     root.clearTimeout?.(state27.pressione);
@@ -47972,6 +48040,7 @@ ${MURO} .mu-mix-preset-t{height:60px;display:flex;align-items:center;justify-con
 ${MURO} .mu-mix-preset-t>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
 ${MURO} .mu-mix-preset-t.si{color:var(--text);box-shadow:inset 0 0 0 2px #f59e0b,0 0 18px -6px #f59e0b}
+${MURO} .mu-mix-preset-t.salvato{color:var(--text);box-shadow:inset 0 0 0 2px #22c55e,0 0 18px -6px #22c55e}
 ${MURO} .mu-mix-gruppi{display:grid;gap:16px;min-height:0}
 ${MURO} .mu-mix-gruppo{display:flex;flex-direction:column;gap:12px;padding:14px 12px 12px;min-height:0;min-width:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-mix-tit{font-size:14px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -48142,6 +48211,7 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
 #${ID}[data-leggero="1"] .mu-carta::before{content:none}
 #${ID}[data-leggero="1"] .mu-carta{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 9%,transparent),0 1px 2px rgba(15,23,42,.1)}
 #${ID}[data-leggero="1"] .mu-mix-preset-t.si,#${ID}[data-leggero="1"] .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
+#${ID}[data-leggero="1"] .mu-mix-preset-t.salvato{box-shadow:inset 0 0 0 2px #22c55e}
 #${ID}[data-leggero="1"] .mu-accesa{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 50%,transparent),0 1px 2px rgba(15,23,42,.1)}
 #${ID}[data-leggero="1"] .mu-chip{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 8%,transparent)}
 #${ID}[data-leggero="1"] .mu-accesa .mu-chip,#${ID}[data-leggero="1"] .mu-chip.mu-acc{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent)}

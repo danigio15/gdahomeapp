@@ -9000,4 +9000,8 @@ export default Object.freeze({
   "Remove the channel from the preset": "从预设中移除该通道",
   "Take the current levels": "取用当前电平",
   "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "也可以不用场景,直接在这里写预设:“取用当前电平”会从 Home Assistant 读取页面上每个推子的位置和每个静音的状态;之后可手动微调。按钮会把它们恢复成这样。",
+  "Save the current levels and mutes here?": "把当前的电平和静音保存到这里?",
+  "No channel is answering: nothing to save": "没有通道响应:没有可保存的内容",
+  "Code to save the preset": "保存预设的密码",
+  "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).": "也可以在平板上操作:长按某个预设,确认后(面板已锁定时还需面板密码),当前的电平和静音就保存到该预设。",
 });

@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-MUIPP3NW.js";
+} from "../../chunk-OYXVDK7Z.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-TBVFA7EX.js";
+} from "../../chunk-NNF5CNNW.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -587,7 +587,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-2JRVDV3G.js";
+} from "../../chunk-4Y3AOMN5.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -748,7 +748,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-V4XZE5LV.js";
+} from "../../chunk-S6A5MYVA.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -840,10 +840,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-UOE7XMKP.js";
+} from "../../chunk-OVYG3YMB.js";
 import {
   pivotKey
-} from "../../chunk-YR26ONS2.js";
+} from "../../chunk-NUPAR4WJ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -101592,6 +101592,12 @@ function mixerMarkup(p, i) {
     t(
       "Oppure il preset si scrive qui, senza scene: «Prendi i livelli di adesso» legge da Home Assistant dove sta ogni cursore della pagina e com'è ogni muto; poi si ritoccano a mano. Il tasto li rimette così.",
       "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way."
+    )
+  )}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Anche dal tablet: tenendo il dito su un preset, i livelli e i muti di adesso si salvano lì, dopo una conferma (e il codice del pannello, se il pannello è bloccato).",
+      "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked)."
     )
   )}</div>
   <div class="mu-ed-posti" data-mu-ed-mix-preset>${presetDelMixerMarkup(p, via)}</div>`;

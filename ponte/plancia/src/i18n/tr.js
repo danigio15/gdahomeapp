@@ -9137,4 +9137,8 @@ export default Object.freeze({
   "Remove the channel from the preset": "Kanalı ön ayardan çıkar",
   "Take the current levels": "Şimdiki seviyeleri al",
   "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "Ya da ön ayarı sahne kullanmadan buraya yazın: «Şimdiki seviyeleri al», sayfadaki her fader'ın nerede olduğunu ve her sessize almanın durumunu Home Assistant'tan okur; sonra elle düzeltin. Düğme onları bu hâle geri getirir.",
+  "Save the current levels and mutes here?": "Şimdiki seviyeler ve sessize almalar buraya kaydedilsin mi?",
+  "No channel is answering: nothing to save": "Hiçbir kanal yanıt vermiyor: kaydedilecek bir şey yok",
+  "Code to save the preset": "Ön ayarı kaydetme kodu",
+  "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).": "Tabletten de: parmağınızı bir ön ayarın üzerinde tutun; şimdiki seviyeler ve sessize almalar, onaydan sonra (panel kilitliyse panel koduyla) oraya kaydedilir.",
 });

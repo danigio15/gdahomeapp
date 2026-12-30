@@ -13,6 +13,8 @@ import {
   chiamateDelPreset,
   ledAccesi,
   livelliDiAdesso,
+  muroColPresetSalvato,
+  muroPulito,
   paginaPulita,
   servizioDellaTelecamera,
 } from "../src/core/plancia-a-muro.js";
@@ -193,4 +195,57 @@ test("il tasto rimette i canali come sono scritti: il muto solo se e' diverso", 
   );
   /* Un preset di sola entita' preme e basta, come prima. */
   assert.equal(chiamateDelPreset({ entita: "scene.x", livelli: [] }, pagina, STATI).length, 1);
+});
+
+/* «Aggiungi anche il salvataggio dal tablet tenendo premuto.» */
+test("dal tablet: il preset tenuto premuto ricorda la sala com'e' adesso, e il resto resta", () => {
+  const muro = muroPulito({
+    attiva: true,
+    pagine: [
+      { id: "luci", modello: "luci" },
+      {
+        ...SALA,
+        id: "audio",
+        mixer: {
+          ...SALA.mixer,
+          preset: [
+            { entita: "scene.luci_della_sala", nome: "Parlato" },
+            { nome: "Musica", livelli: [{ entita: "number.mic_1", valore: -40, muto: true }] },
+          ],
+        },
+      },
+    ],
+  });
+  const prima = JSON.stringify(muro);
+  const nuovo = muroColPresetSalvato(muro, "audio", 1, STATI);
+  /* Quello di prima non si tocca: se si annulla, non e' successo niente. */
+  assert.equal(JSON.stringify(muro), prima);
+  const [parlato, musica] = nuovo.pagine[1].mixer.preset;
+  assert.deepEqual(musica, {
+    entita: "",
+    nome: "Musica",
+    comando: "",
+    livelli: [
+      { entita: "number.mic_1", valore: -6, muto: false },
+      { entita: "number.mic_2", valore: -20, muto: true },
+      { entita: "media_player.uscita_sala", valore: 62, muto: false },
+    ],
+  });
+  assert.deepEqual(parlato, muro.pagine[1].mixer.preset[0]);
+  /* Un preset che preme una scena tiene la scena, e in piu' i livelli. */
+  const colLaScena = muroColPresetSalvato(muro, "audio", 0, STATI).pagine[1].mixer.preset[0];
+  assert.equal(colLaScena.entita, "scene.luci_della_sala");
+  assert.equal(colLaScena.livelli.length, 3);
+  /* Appena salvato, richiamarlo rimette i livelli dove sono gia', e nessun
+   * muto si tocca. */
+  assert.deepEqual(
+    chiamateDelPreset(musica, nuovo.pagine[1], STATI).map((c) => `${c.domain}.${c.service}`),
+    ["number.set_value", "number.set_value", "media_player.volume_set"],
+  );
+  /* Niente da scrivere: il preset non c'e', la pagina non e' un mixer, la
+   * sala non risponde. */
+  assert.equal(muroColPresetSalvato(muro, "audio", 5, STATI), null);
+  assert.equal(muroColPresetSalvato(muro, "luci", 0, STATI), null);
+  assert.equal(muroColPresetSalvato(muro, "audio", 1, {}), null);
+  assert.equal(muroColPresetSalvato(null, "audio", 0, STATI), null);
 });

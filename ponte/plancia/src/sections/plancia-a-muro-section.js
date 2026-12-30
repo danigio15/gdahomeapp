@@ -171,6 +171,7 @@ import {
   LED_DEL_LIVELLO,
   chiamateDelPreset,
   ledAccesi,
+  muroColPresetSalvato,
   letturaDelCanale,
   menuDiLato,
   pulsanteAcceso,
@@ -4850,6 +4851,10 @@ function canaleDelMixer(canale) {
     ${tastoMuto(canale, l)}</div>`;
 }
 
+function nomeDelPreset(p, k) {
+  return p?.nome || (p?.entita ? nomeDi(p.entita) : `Preset ${k + 1}`);
+}
+
 function paginaMixer(pagina) {
   const gruppi = gruppiDelMixer(pagina);
   const master = pagina.mixer?.master;
@@ -4880,10 +4885,12 @@ function paginaMixer(pagina) {
    * un altro ancora.» Una riga di tasti sopra i canali; l'ultimo premuto
    * resta segnato, finche' il pannello non si riaccende. */
   const scelto = state.presetDelMixer?.[pagina.id];
+  /* Appena salvato dal tablet (il dito tenuto): un segno verde, per un attimo. */
+  const salvato = state.presetSalvato?.pagina === pagina.id ? state.presetSalvato.indice : -1;
   const tasti = (pagina.mixer?.preset || [])
     .map(
       (p, k) =>
-        `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${esc(p.nome || (p.entita ? nomeDi(p.entita) : `Preset ${k + 1}`))}</span></button>`,
+        `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}${k === salvato ? " salvato" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${k === salvato ? "✓ " : ""}${esc(nomeDelPreset(p, k))}</span></button>`,
     )
     .join("");
   const preset = tasti
@@ -5486,12 +5493,24 @@ function finestra() {
   } else if (f.tipo === "conferma") {
     dentro = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:40px">${esc(f.azione)}</div><div class="mu-sotto">${esc(t("Confermi?", "Confirm?"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="azione" data-mu-azione="${esc(f.azione)}" data-mu-confermata="1">${esc(t("Sì, vai", "Yes, go"))}</button></div></div>`;
+  } else if (f.tipo === "salva-preset") {
+    /* Il dito tenuto su un preset del mixer: prima di scriverci sopra, si
+     * chiede. Il nome dice quale. */
+    const pagina = (state.muro?.pagine || []).find((p) => p.id === f.pagina);
+    dentro = `<div class="mu-fin-conferma" data-mu-salva-preset><div class="mu-osw" style="font-size:40px">${esc(nomeDelPreset(pagina?.mixer?.preset?.[f.indice], f.indice))}</div><div class="mu-sotto"${f.vuoto ? ' style="color:#e11d48"' : ""}>${esc(
+      f.vuoto
+        ? t("Nessun canale risponde: niente da salvare", "No channel is answering: nothing to save")
+        : t("Salvo qui i livelli e i muti di adesso?", "Save the current levels and mutes here?"),
+    )}</div>
+      <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Annulla", "Cancel"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="mix-salva">${esc(t("Salva", "Save"))}</button></div></div>`;
   } else if (f.tipo === "ingresso") {
     dentro = `<div class="mu-fin-conferma"><div class="mu-osw" style="font-size:34px">${esc(t("Bentornato", "Welcome back"))}</div><div class="mu-sotto">${esc(t("L'antifurto sta contando il tempo per disinserire", "The alarm is counting down the time to disarm"))}</div>
       <div class="mu-due"><button type="button" class="mu-btn" data-mu-fa="chiudi">${esc(t("Chiudi", "Close"))}</button><button type="button" class="mu-btn pieno" data-mu-fa="allarme" data-mu-modo="disarm" data-mu-area="${esc(f.area)}">${esc(t("Disinserisci", "Disarm"))}</button></div></div>`;
   } else if (f.tipo === "codice") {
     const titolo =
-      f.scopo === "uscita" || f.scopo === "menu"
+      f.scopo === "preset"
+        ? t("Codice per salvare il preset", "Code to save the preset")
+        : f.scopo === "uscita" || f.scopo === "menu"
         ? t("Codice per uscire", "Code to exit")
         : f.ingresso
           ? t("Bentornato: il codice per disinserire", "Welcome back: the code to disarm")
@@ -5508,6 +5527,7 @@ function finestra() {
     {
       clima: ACCENTI.clima,
       codice: "#6366f1",
+      "salva-preset": "#f59e0b",
       ingresso: "#f59e0b",
       tapparella: ACCENTI.tapparella,
       antifurto: "#10b981",
@@ -7983,7 +8003,15 @@ function cifra(k) {
   if (!f || f.tipo !== "codice") return;
   if (k === "⌫") f.scritto = (f.scritto || "").slice(0, -1);
   else if (k === "✓") {
-    if (f.scopo === "uscita" || f.scopo === "menu") {
+    if (f.scopo === "preset") {
+      /* Col blocco, il preset si riscrive solo col codice del pannello. */
+      if (pinGiusto(state.muro, f.scritto)) {
+        apriFinestra({ tipo: "salva-preset", pagina: f.pagina, indice: f.indice });
+        return;
+      }
+      f.errore = true;
+      f.scritto = "";
+    } else if (f.scopo === "uscita" || f.scopo === "menu") {
       if (pinGiusto(state.muro, f.scritto)) {
         state.finestra = null;
         if (f.scopo === "menu") {
@@ -8468,6 +8496,35 @@ function onClick(event) {
       if (servizio) comanda(servizio.domain, servizio.service, servizio.data);
       return;
     }
+    case "mix-salva": {
+      const f = state.finestra;
+      if (f?.tipo !== "salva-preset") return;
+      const nuovo = muroColPresetSalvato(
+        readJson(CHIAVE_MURO, null),
+        f.pagina,
+        f.indice,
+        allStates() || {},
+      );
+      if (!nuovo) {
+        f.vuoto = true;
+        disegna();
+        return;
+      }
+      /* Come il «Salva» del Config: lo stesso config, scritto nello stesso posto. */
+      writeJsonIfChanged(CHIAVE_MURO, nuovo);
+      state.muro = nuovo;
+      state.finestra = null;
+      /* La sala adesso e' proprio questo preset. */
+      (state.presetDelMixer ||= {})[f.pagina] = f.indice;
+      state.presetSalvato = { pagina: f.pagina, indice: f.indice };
+      root.clearTimeout?.(state.salvatoVia);
+      state.salvatoVia = root.setTimeout?.(() => {
+        state.presetSalvato = null;
+        disegna();
+      }, 1800);
+      disegna();
+      return;
+    }
     case "mix-preset": {
       const pagina = state.muro?.pagine?.[state.pagina];
       const indice = Number(bersaglio.dataset.muIndice);
@@ -8618,6 +8675,26 @@ function onPointerDown(event) {
       state.tenuto = true;
       apriFinestra({ tipo: "luce", entita: carta.dataset.muEntita });
     }, 600);
+  }
+  /* Il dito tenuto su un preset del mixer: salva li' la sala com'e' adesso.
+   * «Aggiungi anche il salvataggio dal tablet tenendo premuto.» Il tocco
+   * resta il richiamo; il dito che si alza dopo non lo e' (`ingoiaIlRilascio`),
+   * senno' richiamerebbe il preset vecchio proprio sopra i livelli da tenere.
+   * Prima di scrivere si chiede; col blocco del pannello, prima il codice. */
+  const tastoDelPreset = event.target?.closest?.('[data-mu-fa="mix-preset"]');
+  if (tastoDelPreset) {
+    const idPagina = state.muro?.pagine?.[state.pagina]?.id;
+    const indice = Number(tastoDelPreset.dataset.muIndice);
+    root.clearTimeout?.(state.pressione);
+    state.pressione = root.setTimeout?.(() => {
+      state.pressione = null;
+      ingoiaIlRilascio();
+      apriFinestra(
+        state.muro?.blocco?.attivo
+          ? { tipo: "codice", scopo: "preset", pagina: idPagina, indice, scritto: "" }
+          : { tipo: "salva-preset", pagina: idPagina, indice },
+      );
+    }, 800);
   }
   /* Il dito tenuto sull'orologio: l'uscita dal muro. */
   if (event.target?.closest?.("[data-mu-orologio]")) {
@@ -11093,6 +11170,7 @@ ${MURO} .mu-mix-preset-t{height:60px;display:flex;align-items:center;justify-con
 ${MURO} .mu-mix-preset-t>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
 ${MURO} .mu-mix-preset-t.si{color:var(--text);box-shadow:inset 0 0 0 2px #f59e0b,0 0 18px -6px #f59e0b}
+${MURO} .mu-mix-preset-t.salvato{color:var(--text);box-shadow:inset 0 0 0 2px #22c55e,0 0 18px -6px #22c55e}
 ${MURO} .mu-mix-gruppi{display:grid;gap:16px;min-height:0}
 ${MURO} .mu-mix-gruppo{display:flex;flex-direction:column;gap:12px;padding:14px 12px 12px;min-height:0;min-width:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-mix-tit{font-size:14px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -11263,6 +11341,7 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
 #${ID}[data-leggero="1"] .mu-carta::before{content:none}
 #${ID}[data-leggero="1"] .mu-carta{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 9%,transparent),0 1px 2px rgba(15,23,42,.1)}
 #${ID}[data-leggero="1"] .mu-mix-preset-t.si,#${ID}[data-leggero="1"] .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
+#${ID}[data-leggero="1"] .mu-mix-preset-t.salvato{box-shadow:inset 0 0 0 2px #22c55e}
 #${ID}[data-leggero="1"] .mu-accesa{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 50%,transparent),0 1px 2px rgba(15,23,42,.1)}
 #${ID}[data-leggero="1"] .mu-chip{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 8%,transparent)}
 #${ID}[data-leggero="1"] .mu-accesa .mu-chip,#${ID}[data-leggero="1"] .mu-chip.mu-acc{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent)}

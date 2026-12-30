@@ -9120,4 +9120,8 @@ export default Object.freeze({
   "Remove the channel from the preset": "प्रीसेट से चैनल हटाएँ",
   "Take the current levels": "अभी के स्तर लें",
   "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "या प्रीसेट यहीं लिखें, बिना सीन के: «अभी के स्तर लें» Home Assistant से पढ़ता है कि पेज का हर फ़ेडर कहाँ है और हर म्यूट कैसा है; फिर हाथ से सुधारें। बटन उन्हें वैसा ही वापस रख देता है।",
+  "Save the current levels and mutes here?": "अभी के स्तर और म्यूट यहाँ सहेजें?",
+  "No channel is answering: nothing to save": "कोई चैनल जवाब नहीं दे रहा: सहेजने को कुछ नहीं",
+  "Code to save the preset": "प्रीसेट सहेजने का कोड",
+  "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).": "टैबलेट से भी: किसी प्रीसेट पर उँगली दबाए रखें, तो अभी के स्तर और म्यूट वहीं सहेजे जाते हैं, पुष्टि के बाद (और पैनल लॉक हो तो पैनल का कोड)।",
 });

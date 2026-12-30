@@ -9171,4 +9171,8 @@ export default Object.freeze({
   "Remove the channel from the preset": "Kanaal uit de preset halen",
   "Take the current levels": "Huidige niveaus overnemen",
   "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "Of schrijf de preset hier, zonder scènes: ‘Huidige niveaus overnemen’ leest uit Home Assistant waar elke fader van de pagina staat en hoe elke demping staat; pas ze daarna met de hand aan. De knop zet ze zo terug.",
+  "Save the current levels and mutes here?": "Huidige niveaus en dempingen hier opslaan?",
+  "No channel is answering: nothing to save": "Geen kanaal reageert: niets om op te slaan",
+  "Code to save the preset": "Code om de preset op te slaan",
+  "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).": "Ook vanaf de tablet: houd een vinger op een preset en de huidige niveaus en dempingen worden daar opgeslagen, na een bevestiging (en de paneelcode, als het paneel vergrendeld is).",
 });

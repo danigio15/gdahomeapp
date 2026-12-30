@@ -9133,4 +9133,8 @@ export default Object.freeze({
   "Remove the channel from the preset": "プリセットからチャンネルを外す",
   "Take the current levels": "今のレベルを取り込む",
   "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "シーンを使わずに、ここでプリセットを書くこともできます。「今のレベルを取り込む」は、ページの各フェーダーの位置と各ミュートの状態を Home Assistant から読み取ります。その後、手で調整できます。ボタンを押すとその状態に戻します。",
+  "Save the current levels and mutes here?": "今のレベルとミュートをここに保存しますか?",
+  "No channel is answering: nothing to save": "応答するチャンネルがありません。保存するものがありません",
+  "Code to save the preset": "プリセットを保存するためのコード",
+  "From the tablet too: hold a finger on a preset and the current levels and mutes are saved there, after a confirmation (and the panel code, when the panel is locked).": "タブレットからも:プリセットを長押しすると、確認のあと(パネルがロックされている場合はパネルのコードも)、今のレベルとミュートがそこに保存されます。",
 });
