@@ -196,6 +196,42 @@ void main() {
       expect(eDelTelefono(Uri.parse(fuori)), isFalse);
     });
 
+    /* «Continua a non scaricare, il PDF non va.» La via traversa qui sopra
+     * non si vede quando si rompe: l'app nuova ha un canale apposta
+     * ([canaleDelFuori]), e la pagina le scrive l'indirizzo pulito. */
+    test('chiesta dal canale, si apre fuori solo se e\' del quadro', () {
+      expect(canaleDelFuori, 'gdahomeFuori');
+      expect(
+        ilFuoriChiesto('https://quadro.example/$carta', quadro),
+        Uri.parse('https://quadro.example/$carta'),
+      );
+      expect(
+        ilFuoriChiesto('  https://quadro.example/$carta\n', quadro),
+        isNotNull,
+      );
+      /* Un'altra casa, un'altra porta, in chiaro, con un nome davanti, o una
+       * cosa che non e' un indirizzo: il canale non apre niente. */
+      for (final no in [
+        'https://altrove.example/$carta',
+        'https://quadro.example:8443/$carta',
+        'http://quadro.example/$carta',
+        'https://qualcuno@quadro.example/$carta',
+        'intent://quadro.example/$carta#Intent;scheme=https;end',
+        'javascript:alert(1)',
+        '',
+      ]) {
+        expect(ilFuoriChiesto(no, quadro), isNull, reason: no);
+      }
+      /* E a un quadro in chiaro non si da' retta nemmeno per i suoi. */
+      expect(
+        ilFuoriChiesto(
+          'http://quadro.example/$carta',
+          Uri.parse('http://quadro.example/gestore/'),
+        ),
+        isNull,
+      );
+    });
+
     test('scritta pulita resterebbe nel riquadro, che non la sa aprire', () {
       expect(
         laStradaDelRiquadro(

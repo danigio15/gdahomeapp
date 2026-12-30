@@ -1,1 +1,1 @@
-GdAHome 2.0.8: la pagina «La casa non ha risposto» non resta più ferma. Se la plancia non arrivava in tempo bisognava chiudere l'app a forza: ora riprova da sola, si ricarica appena il collegamento con la casa torna, e ha il tasto «Riprova». Altre piccole correzioni.
+GdAHome 2.0.9: correzioni. Un PDF aperto da dentro l'app ora si apre nel browser del telefono, dove si può salvare, stampare e condividere. La pagina «La casa non ha risposto» riprova da sola e ha il tasto «Riprova».

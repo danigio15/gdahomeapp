@@ -163,6 +163,21 @@ class _StatoDelCruscotto extends State<SchermataDelCruscotto> {
       sfondo: Theme.of(context).colorScheme.surface,
     );
     _controllore = controllore;
+    /* La pagina che chiede il browser: una ricevuta in PDF qui dentro non si
+     * apre (vedi [canaleDelFuori]). Prima di aprire la pagina, perche' il
+     * canale lo trova solo una pagina caricata dopo. */
+    unawaited(
+      riquadro.ascoltaIlFuori(controllore, (detto) {
+        final quale = ilFuoriChiesto(detto, dove);
+        if (quale == null) return;
+        unawaited(
+          launchUrl(
+            quale,
+            mode: LaunchMode.externalApplication,
+          ).then<void>((_) {}, onError: (_) {}),
+        );
+      }),
+    );
     riquadro.apriLaPagina(controllore, dove);
   }
 

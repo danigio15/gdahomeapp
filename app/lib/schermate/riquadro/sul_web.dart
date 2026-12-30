@@ -145,6 +145,13 @@ bool _daUnNostroRiquadro(web.MessageEvent evento) {
 /// sopra il riquadro non si alza mai piu'. Il velo si mette **prima** di
 /// ricaricare — lo mette chi disegna la schermata — e qui non c'e' nessun
 /// «pagina finita» da ascoltare: chi la apre e' anche chi deve dire che c'e'.
+/// Nel browser non serve: la pagina del quadro sta in una cornice, e un PDF
+/// lo scarica da se' (vedi `sul_telefono.dart`).
+Future<void> ascoltaIlFuori(
+  WebViewController controllore,
+  void Function(String indirizzo) quando,
+) async {}
+
 Future<void> ricarica(WebViewController controllore, Uri pagina) =>
     apriLaPagina(controllore, pagina);
 

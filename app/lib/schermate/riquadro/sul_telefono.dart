@@ -462,6 +462,17 @@ Future<void> _fuori(String indirizzo) async {
   }
 }
 
+/// Ascolta la pagina del quadro quando chiede di aprire un suo indirizzo nel
+/// browser del telefono ([canaleDelFuori]). Va chiesto **prima** di aprire la
+/// pagina: il canale lo trova solo una pagina caricata dopo.
+Future<void> ascoltaIlFuori(
+  WebViewController controllore,
+  void Function(String indirizzo) quando,
+) => controllore.addJavaScriptChannel(
+  canaleDelFuori,
+  onMessageReceived: (messaggio) => quando(messaggio.message),
+);
+
 Future<void> ricarica(WebViewController controllore, Uri pagina) =>
     controllore.reload();
 

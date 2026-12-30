@@ -2334,6 +2334,61 @@
         transform: translate(-50%, 0);
       }
 
+      /* Il collegamento della ricevuta, per chi il browser non l'ha visto
+       * aprirsi: resta finche' serve, sopra la carta, e si tocca. */
+      .fuori {
+        position: fixed;
+        left: 50%;
+        bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+        transform: translateX(-50%);
+        z-index: 220;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px 12px;
+        width: max-content;
+        max-width: calc(100vw - 24px);
+        padding: 12px 14px;
+        border-radius: var(--r-piccolo);
+        background: var(--ink);
+        color: var(--ground);
+        font-weight: 700;
+        font-size: 0.86rem;
+        box-shadow: var(--ombra-alta);
+      }
+
+      .fuori[hidden] {
+        display: none;
+      }
+
+      .fuori span {
+        flex: 1 1 220px;
+        text-align: center;
+      }
+
+      .fuori button {
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: var(--r-piccolo);
+        background: var(--ground);
+        color: var(--ink);
+        font: inherit;
+      }
+
+      .fuori button[data-fuori-chiudi] {
+        background: transparent;
+        color: var(--ground);
+        text-decoration: underline;
+      }
+
+      @media print {
+        .fuori {
+          display: none;
+        }
+      }
+
       footer {
         margin: 30px 2px 0;
         color: var(--ink-3);
@@ -6656,6 +6711,11 @@
     </div>
 
     <div class="avviso" id="avviso" role="status" aria-live="polite"></div>
+    <div class="fuori" id="fuori" role="status" hidden>
+      <span>Il PDF si apre nel browser del telefono.</span>
+      <button type="button" data-fuori-copia>Non si è aperto? Copia il collegamento</button>
+      <button type="button" data-fuori-chiudi>Chiudi</button>
+    </div>
 
     <script>
       /* ───────────────────────────────────────────────────────────────────
@@ -7601,11 +7661,73 @@
             ...(opzioni.headers || {}),
           },
         });
+        guardaLImpronta(risposta);
         if (risposta.status === 401) throw new ChiaveNoNo();
         const corpo = await risposta.json().catch(() => ({}));
         if (!risposta.ok) throw new Error(corpo.errore || "non ha funzionato");
         return corpo;
       }
+
+      /* ── La pagina che si accorge di essere vecchia ──────────────────────
+       *
+       * «Continua a non scaricare.» Dentro l'app questa pagina resta aperta
+       * per giorni: il quadro si aggiorna, e in mano a chi la usa c'e' ancora
+       * la stesura di prima, col difetto di prima — finche' l'app non si
+       * chiude del tutto. Il quadro scrive su ogni risposta l'impronta della
+       * pagina che servirebbe adesso (`x-gdahome-pagina`): la prima che
+       * arriva e' la mia; quando ne arriva un'altra il quadro e' cambiato, e
+       * mi ricarico. Non mentre si scrive: una ricevuta a meta' non si butta. */
+      let LA_MIA_IMPRONTA = "";
+      let SONO_VECCHIA = false;
+      let ultimaDomanda = 0;
+
+      function guardaLImpronta(risposta) {
+        const quella = risposta?.headers?.get?.("x-gdahome-pagina") || "";
+        if (!quella) return;
+        if (!LA_MIA_IMPRONTA) LA_MIA_IMPRONTA = quella;
+        else if (quella !== LA_MIA_IMPRONTA && !SONO_VECCHIA) {
+          SONO_VECCHIA = true;
+          ricaricamiSePuoi();
+        }
+      }
+
+      function stannoScrivendo() {
+        const dove = document.activeElement;
+        return (
+          Boolean(RICEVUTA_BOZZA) ||
+          Boolean(document.querySelector("dialog[open]")) ||
+          Boolean(dove && /^(INPUT|TEXTAREA|SELECT)$/.test(dove.tagName))
+        );
+      }
+
+      let ricaricaFra = 0;
+      function ricaricamiSePuoi() {
+        if (!SONO_VECCHIA || ricaricaFra) return;
+        if (stannoScrivendo()) return;
+        avvisa("La gestione è stata aggiornata: la ricarico");
+        ricaricaFra = setTimeout(() => location.reload(), 900);
+      }
+
+      /* «Sei ancora tu?» — solo la testa della pagina, senza riscaricarla.
+       * Al ritorno sulla pagina, al primo tocco dopo un po', e ogni tanto. */
+      async function sonoAncoraIo() {
+        if (SONO_VECCHIA) return ricaricamiSePuoi();
+        if (Date.now() - ultimaDomanda < 30_000) return;
+        ultimaDomanda = Date.now();
+        try {
+          guardaLImpronta(await fetch("./", { method: "HEAD", cache: "no-store" }));
+        } catch (_niente) {
+          /* Senza rete non si sa: alla prossima. */
+        }
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") void sonoAncoraIo();
+      });
+      addEventListener("pageshow", () => void sonoAncoraIo());
+      addEventListener("pointerdown", () => void sonoAncoraIo(), { capture: true, passive: true });
+      setInterval(() => {
+        if (document.visibilityState === "visible") void sonoAncoraIo();
+      }, 300_000);
 
       function prendi(detto) {
         INSTALLATORI = detto.installatori || [];
@@ -12953,6 +13075,7 @@
         const risposta = await fetch("ricevuta/" + encodeURIComponent(una.id) + ".pdf", {
           headers: { authorization: `Bearer ${chiave}` },
         });
+        guardaLImpronta(risposta);
         if (risposta.status === 401) throw new ChiaveNoNo();
         if (!risposta.ok) throw new Error("Il PDF non si è potuto fare: riprova");
         return new File([await risposta.blob()], ilNomeDelPdf(una), { type: "application/pdf" });
@@ -12968,22 +13091,82 @@
 
       /* La ricevuta al browser del telefono, che un PDF lo sa mostrare,
        * salvare, stampare e passare a un'altra app. La chiave non ci va: ci va
-       * un permesso per questa ricevuta sola, che vale due minuti
+       * un permesso per questa ricevuta sola, che vale cinque minuti
        * (`biglietti.js`).
        *
-       * L'indirizzo porta un nome davanti alla casa (`ricevuta@…`), ed e'
-       * voluto: l'app tiene nel riquadro solo gli indirizzi del quadro
-       * scritti puliti, e ogni altro lo apre nel browser del telefono. Senza,
-       * il PDF resterebbe nel riquadro, che non lo sa aprire. */
+       * Le strade sono tre, dalla piu' sicura:
+       *
+       *  1. l'app nuova ha un canale apposta (`gdahomeFuori`): le si dice
+       *     l'indirizzo, e lei apre il browser;
+       *  2. l'app di prima non ce l'ha: l'indirizzo porta un nome davanti
+       *     alla casa (`ricevuta@…`), perche' l'app tiene nel riquadro solo
+       *     gli indirizzi del quadro scritti puliti e ogni altro lo apre nel
+       *     browser del telefono;
+       *  3. e se il browser non si apre lo stesso, il collegamento resta li'
+       *     da copiare — «Continua a non scaricare»: un tocco che va a vuoto
+       *     senza dire niente e' il difetto, qualunque sia il motivo. */
       async function apriLaCartaNelBrowser(una) {
         const dove = "ricevuta/" + encodeURIComponent(una.id);
         const detto = await chiediPerLeRicevute(dove + "/permesso", { method: "POST" });
+        /* Il quadro e' cambiato sotto questa pagina: prima la pagina nuova. */
+        if (SONO_VECCHIA) throw new Error("La gestione è stata aggiornata: riprova fra un momento");
         const fuori = new URL(dove + ".pdf", location.href);
         fuori.searchParams.set("biglietto", detto.biglietto);
         fuori.hash = "";
-        fuori.username = "ricevuta";
-        location.assign(fuori.href);
-        avvisa("La ricevuta si apre nel browser del telefono: da lì si salva e si stampa");
+        const pulito = fuori.href;
+        const canale = window.gdahomeFuori;
+        if (canale && typeof canale.postMessage === "function") canale.postMessage(pulito);
+        else {
+          fuori.username = "ricevuta";
+          location.assign(fuori.href);
+        }
+        offriIlCollegamento(pulito);
+      }
+
+      /* Il collegamento, da copiare e incollare nel browser. */
+      const ilFuori = document.getElementById("fuori");
+      let tempoDelFuori = 0;
+      function offriIlCollegamento(indirizzo) {
+        const copia = ilFuori.querySelector("[data-fuori-copia]");
+        const scritta = "Non si è aperto? Copia il collegamento";
+        copia.textContent = scritta;
+        copia.onclick = async () => {
+          copia.textContent = (await copiaNegliAppunti(indirizzo))
+            ? "Copiato: incollalo nel browser, vale 5 minuti"
+            : "Non si è potuto copiare";
+        };
+        ilFuori.querySelector("[data-fuori-chiudi]").onclick = chiudiIlCollegamento;
+        ilFuori.hidden = false;
+        clearTimeout(tempoDelFuori);
+        tempoDelFuori = setTimeout(chiudiIlCollegamento, 45_000);
+      }
+
+      function chiudiIlCollegamento() {
+        clearTimeout(tempoDelFuori);
+        ilFuori.hidden = true;
+      }
+
+      async function copiaNegliAppunti(testo) {
+        try {
+          await navigator.clipboard.writeText(testo);
+          return true;
+        } catch (_no) {
+          /* Un riquadro vecchio gli appunti moderni non li ha. */
+        }
+        const campo = document.createElement("textarea");
+        campo.value = testo;
+        campo.setAttribute("readonly", "");
+        campo.style.cssText = "position:fixed;left:0;top:0;opacity:0";
+        document.body.append(campo);
+        campo.select();
+        let fatto = false;
+        try {
+          fatto = document.execCommand("copy");
+        } catch (_no) {
+          fatto = false;
+        }
+        campo.remove();
+        return fatto;
       }
 
       /* Il tasto di una ricevuta: il PDF, o la sua strada dentro l'app. */

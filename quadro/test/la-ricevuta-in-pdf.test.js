@@ -389,7 +389,7 @@ test("nella carta: scaricare, condividere dove si può, e stampare", () => {
  * riquadro che non sa né salvare un file né stampare: il PDF si passa al
  * browser del telefono, con un permesso per quella ricevuta sola. */
 
-test("il permesso per una carta: di quella ricevuta, per due minuti, e non una volta sola", () => {
+test("il permesso per una carta: di quella ricevuta, per cinque minuti, e non una volta sola", () => {
   let ora = 1_000_000;
   let quanti = 0;
   const permessi = new PermessiDelleCarte({
@@ -406,7 +406,7 @@ test("il permesso per una carta: di quella ricevuta, per due minuti, e non una v
   assert.equal(permessi.vale("un-altro", "ric_0000000000000001"), false);
   assert.equal(permessi.vale("", "ric_0000000000000001"), false);
   assert.equal(permessi.vale(null, ""), false);
-  /* Dopo due minuti non apre più niente, e non resta in giro. */
+  /* Dopo cinque minuti non apre più niente, e non resta in giro. */
   ora += PERMESSO_DURA;
   assert.equal(permessi.vale(biglietto, "ric_0000000000000001"), false);
   assert.equal(permessi.quanti, 0);
@@ -539,9 +539,19 @@ test("dentro l'app i tasti passano la ricevuta al browser del telefono", () => {
   assert.match(fuori, /chiediPerLeRicevute\(dove \+ "\/permesso", \{ method: "POST" \}\)/);
   assert.match(fuori, /fuori\.searchParams\.set\("biglietto", detto\.biglietto\);/);
   assert.doesNotMatch(fuori, /chiave/);
-  /* Il nome davanti alla casa è quello che fa uscire l'indirizzo dal
-   * riquadro dell'app (`app/lib/casa/fuori.dart`, `lOrigineDi`). */
+  /* L'app nuova ha un canale apposta, e le si dice l'indirizzo pulito. */
+  assert.match(
+    fuori,
+    /const canale = window\.gdahomeFuori;\s*if \(canale && typeof canale\.postMessage === "function"\) canale\.postMessage\(pulito\);/,
+  );
+  /* Per l'app di prima, il nome davanti alla casa è quello che fa uscire
+   * l'indirizzo dal riquadro (`app/lib/casa/fuori.dart`, `lOrigineDi`). */
   assert.match(fuori, /fuori\.username = "ricevuta";\s*location\.assign\(fuori\.href\);/);
+  /* E il collegamento resta da copiare, qualunque strada si sia presa: un
+   * tocco che va a vuoto senza dire niente è il difetto. */
+  assert.match(fuori, /offriIlCollegamento\(pulito\);\s*$/);
+  /* Una pagina rimasta indietro non consegna con le sue regole vecchie. */
+  assert.match(fuori, /if \(SONO_VECCHIA\) throw new Error\(/);
   /* I tre tasti: «Scarica il PDF» e «Stampa» nella carta, «PDF» nell'elenco. */
   assert.match(
     GESTIONE,
@@ -580,4 +590,58 @@ test("nel menu c'è «Ricevute», con tutte quelle emesse", () => {
   /* Su un computer i riquadri larghi stanno uno sotto l'altro, non uno
    * sopra l'altro: ognuno la sua riga. */
   assert.match(GESTIONE, /#dove > \.riquadro\.larga ~ \.riquadro\.larga \{\s*grid-row: 11;\s*\}/);
+});
+
+test("la gestione dice quale pagina serve adesso, e la pagina aperta si ricarica quando cambia", async () => {
+  /* «Continua a non scaricare.» Dentro l'app la pagina resta aperta per
+   * giorni, e dopo un aggiornamento del quadro chi la usa ha ancora in mano
+   * quella di prima. */
+  const cartella = mkdtempSync(join(tmpdir(), "quadro-pagina-"));
+  const quadro = await alzaIlQuadro({
+    porta: 0,
+    cartella,
+    livello: "errore",
+    chiaveDelGestore: CHIAVE_DEL_GESTORE,
+  });
+  const dove = `http://127.0.0.1:${quadro.porta}`;
+  const chiedo = (via, chiave, method = "GET") =>
+    fetch(`${dove}${via}`, {
+      method,
+      headers: chiave ? { authorization: `Bearer ${chiave}` } : {},
+    });
+  const gestore = (via) => chiedo(via, CHIAVE_DEL_GESTORE);
+  const nessuno = (via, method) => chiedo(via, null, method);
+  try {
+    const pagina = await nessuno("/gestore/");
+    const impronta = pagina.headers.get("x-gdahome-pagina");
+    assert.match(impronta, /^[0-9a-f]{16}$/);
+    /* Solo la testa: «sei ancora tu?» senza riscaricare la pagina. */
+    const testa = await nessuno("/gestore/", "HEAD");
+    assert.equal(testa.status, 200);
+    assert.equal(testa.headers.get("x-gdahome-pagina"), impronta);
+    assert.equal(await testa.text(), "");
+    /* Ogni risposta della gestione la porta: anche un no. */
+    assert.equal((await gestore("/gestore/ricevute")).headers.get("x-gdahome-pagina"), impronta);
+    assert.equal((await nessuno("/gestore/ricevute")).headers.get("x-gdahome-pagina"), impronta);
+    /* Il cruscotto no: non è la sua pagina. */
+    assert.equal((await nessuno("/console/")).headers.get("x-gdahome-pagina"), null);
+  } finally {
+    await quadro.spegni();
+    rmSync(cartella, { recursive: true, force: true });
+  }
+  /* La pagina: la prima impronta è la sua, un'altra vuol dire ricaricarsi —
+   * ma non mentre si scrive. */
+  assert.match(GESTIONE, /if \(!LA_MIA_IMPRONTA\) LA_MIA_IMPRONTA = quella;/);
+  assert.match(
+    GESTIONE,
+    /else if \(quella !== LA_MIA_IMPRONTA && !SONO_VECCHIA\) \{\s*SONO_VECCHIA = true;\s*ricaricamiSePuoi\(\);/,
+  );
+  assert.match(
+    GESTIONE,
+    /if \(stannoScrivendo\(\)\) return;\s*avvisa\("La gestione è stata aggiornata: la ricarico"\);/,
+  );
+  assert.match(
+    GESTIONE,
+    /guardaLImpronta\(await fetch\("\.\/", \{ method: "HEAD", cache: "no-store" \}\)\);/,
+  );
 });

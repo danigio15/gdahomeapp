@@ -81,6 +81,30 @@ bool eLaStessaOrigine(Uri quale, Uri dove) {
   return una != null && una == lOrigineDi(dove);
 }
 
+/// Il canale da cui la pagina del quadro chiede all'app di aprire un suo
+/// indirizzo nel browser del telefono.
+///
+/// «Continua a non scaricare, il PDF non va.» Una ricevuta in PDF il riquadro
+/// non la sa ne' mostrare ne' salvare: la apre il browser. Prima la pagina
+/// ci arrivava per una via traversa — un indirizzo scritto in modo che il
+/// riquadro lo rifiutasse e lo mandasse fuori — e una via traversa non si
+/// vede quando si rompe. Questo e' il modo detto: la pagina scrive qui
+/// l'indirizzo, e l'app apre il browser.
+const canaleDelFuori = 'gdahomeFuori';
+
+/// L'indirizzo che la pagina del quadro ha chiesto di aprire fuori, o `null`
+/// se non si apre.
+///
+/// Solo indirizzi **del quadro stesso**: la sua origine esatta, in `https`,
+/// senza credenziali. La pagina e' quella del quadro e di lei ci si fida, ma
+/// un canale che apre qualunque cosa gli si scriva e' un canale di troppo.
+Uri? ilFuoriChiesto(String detto, Uri quadro) {
+  final quale = Uri.tryParse(detto.trim());
+  if (quale == null || !eUnQuadroSicuro(quadro)) return null;
+  if (!eLaStessaOrigine(quale, quadro)) return null;
+  return quale;
+}
+
 /// Il JavaScript che consegna la chiave alla pagina del quadro, o `null` se
 /// adesso non si consegna niente.
 ///
