@@ -2926,7 +2926,7 @@
 
       .case-sue .punto {
         grid-column: 1;
-        grid-row: 1 / 3;
+        grid-row: 1 / 4;
         width: 10px;
         height: 10px;
         border-radius: 50%;
@@ -2964,9 +2964,19 @@
         font-weight: 600;
       }
 
+      /* Quando è stata aggiunta: una riga sua, più chiara, sotto lo stato. */
+      .case-sue .quando {
+        grid-column: 2;
+        grid-row: 3;
+        min-width: 0;
+        font-size: 0.74rem;
+        color: var(--ink-3);
+        font-weight: 600;
+      }
+
       .case-sue .entita {
         grid-column: 3;
-        grid-row: 1 / 3;
+        grid-row: 1 / 4;
         text-align: right;
         line-height: 1.1;
       }
@@ -8352,6 +8362,16 @@
       /* Le case di un installatore, nella sua scheda: il nome che gli ha
        * dato, come sta, quante entita' ha, e la licenza. Si premono e si
        * apre la scheda della casa, nella sezione «Case». */
+      /* «Mi devi mettere anche quando è stata aggiunta una casa»: sotto ogni
+       * casa dell'installatore, il giorno in cui è entrata fra le sue — quello
+       * in cui è nata nel quadro, o quello in cui gli è passata da un altro.
+       * Un quadro di ieri non lo manda: allora vale il giorno in cui è nata. */
+      function aggiuntaIl(casa) {
+        const quando = Number(casa?.suaDal) || Number(casa?.da);
+        if (!Number.isFinite(quando) || quando <= 0) return "";
+        return `<span class="quando">aggiunta il ${testo(ilGiorno(quando))}</span>`;
+      }
+
       function leSueCase(uno) {
         const dette = LE_CASE_DI.get(uno.chi);
         if (!dette)
@@ -8379,6 +8399,7 @@
                 }</span>
                 <span class="entita"><b>${cE(c.entita?.totali) ? numero(c.entita.totali) : "—"}</b><span>entità</span></span>
                 <span class="come">${testo(casa.stato.parola)} · ${c.quando ? testo(daQuanto(c.quando)) : "nessun rapporto"}${licenza ? ` · ${testo(licenza.parola)}` : ""}</span>
+                ${/* già HTML */ aggiuntaIl(casa)}
               </li>`;
           })
           .join("");

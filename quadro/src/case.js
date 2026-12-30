@@ -173,7 +173,7 @@ export class CaseSeguite {
     }
     una.vistaIl = ora;
     una.carta = carta;
-    this._cambiaPadrone(una, di);
+    this._cambiaPadrone(una, di, ora);
     this._allineaLeVesti(una);
 
     /* La casa ha risposto di quel lavoro: da qui in poi lo stato lo racconta
@@ -264,9 +264,13 @@ export class CaseSeguite {
    * E se ne va il lavoro in coda: un aggiornamento chiesto dal vecchio non lo
    * si consegna a una casa che adesso e' di un altro.
    */
-  _cambiaPadrone(una, di) {
+  _cambiaPadrone(una, di, ora = this.adesso()) {
     if (di === null || di === undefined || una.di === di) return;
     una.di = di;
+    /* Da quando e' di questo installatore. `da` resta il giorno in cui
+     * l'impianto e' entrato nel quadro; questo e' il giorno in cui e' entrato
+     * fra le case **sue**, che per una casa passata di mano e' un altro. */
+    una.suaDal = ora;
     una.nome = "";
     una.lavoro = null;
     una.avvisataIl = null;
@@ -619,6 +623,9 @@ export class CaseSeguite {
       nome: una.nome || `${una.casa.slice(0, 13)}…`,
       senzaNome: !una.nome,
       da: una.da,
+      /* Quando e' stata aggiunta alle case di chi la segue adesso: il giorno
+       * in cui e' nata, o quello in cui e' passata a lui. */
+      suaDal: Number(una.suaDal) || una.da,
       vistaIl: una.vistaIl,
       giorni: this.striscia(una, ora),
       carta,
