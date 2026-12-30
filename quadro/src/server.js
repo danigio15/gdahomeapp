@@ -2284,7 +2284,9 @@ export function costruisciIlServer({
     /* Una ricevuta ha righe e testi: quattro kilobyte non le bastano sempre. */
     const laRicevutaDetta = async () => {
       try {
-        return await ilCorpo(richiesta, 32 * 1024);
+        /* Con le case che fattura, una per riga e due elenchi, una ricevuta
+         * e' piu' lunga di prima: duecento case l'uno ci stanno. */
+        return await ilCorpo(richiesta, 64 * 1024);
       } catch (_errore) {
         return {};
       }

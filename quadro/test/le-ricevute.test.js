@@ -285,6 +285,82 @@ test("i dati di chi emette restano salvati, e si cambiano quando si vuole", () =
 
 /* ─── Dalla porta ────────────────────────────────────────────────────── */
 
+/* ── «Mi devi mettere una spunta vicino alle case agganciate per indicare
+ *    quali sono state fatturate e con quale ricevuta, idem per le utenze
+ *    premium» ─────────────────────────────────────────────────────────── */
+
+const VILLA = { casa: `casa_${"1".repeat(32)}`, nome: "Villa sul colle" };
+const BOTTEGA = { casa: `casa_${"2".repeat(32)}`, nome: "Bottega" };
+const STUDIO = { casa: `casa_${"3".repeat(32)}`, nome: "Studio" };
+
+test("una ricevuta ricorda quali case fattura, e quali Premium", () => {
+  const b = banco();
+  try {
+    const una = b.ricevute.fai(CHI, {
+      voci: [
+        { cosa: "utenze", quanti: 2, prezzo: 2000 },
+        { cosa: "licenze", quanti: 1, prezzo: 2500 },
+      ],
+      /* la stessa casa detta due volte conta una */
+      case: [VILLA, BOTTEGA, VILLA],
+      premium: [VILLA],
+    });
+    assert.deepEqual(una.case, [VILLA, BOTTEGA]);
+    assert.deepEqual(una.premium, [VILLA]);
+
+    /* Segnarla pagata non le tocca; ridette, cambiano. */
+    const pagata = b.ricevute.cambia(una.id, { pagataIl: "2026-10-05" });
+    assert.deepEqual(pagata.case, [VILLA, BOTTEGA]);
+    assert.deepEqual(pagata.premium, [VILLA]);
+    const corretta = b.ricevute.cambia(una.id, { case: [STUDIO], premium: [] });
+    assert.deepEqual(corretta.case, [STUDIO]);
+    assert.deepEqual(corretta.premium, []);
+
+    /* Restano sul disco, con il nome che la casa aveva quel giorno. */
+    const riletta = new Ricevute({ cartella: b.cartella }).quella(una.id);
+    assert.deepEqual(riletta.case, [STUDIO]);
+
+    /* Una ricevuta fatta senza dirle: nessuna casa, e nessun errore. */
+    const senza = b.ricevute.fai(CHI, { voci: [VENTI_UTENZE] });
+    assert.deepEqual(senza.case, []);
+    assert.deepEqual(senza.premium, []);
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("un elenco di case scritto male si rifiuta", () => {
+  const b = banco();
+  try {
+    for (const storte of [
+      "casa_1",
+      [{ casa: "casa_1" }],
+      [{ casa: "inst_0123456789abcdef" }],
+      [null],
+      Array.from({ length: 201 }, () => VILLA),
+    ]) {
+      assert.throws(
+        () => b.ricevute.fai(CHI, { voci: [VENTI_UTENZE], case: storte }),
+        ilNo(400, "case-storte"),
+      );
+      assert.throws(
+        () => b.ricevute.fai(CHI, { voci: [VENTI_UTENZE], premium: storte }),
+        ilNo(400, "case-storte"),
+      );
+    }
+    assert.equal(b.ricevute.lista.length, 0);
+    /* Il nome e' una riga sola, e corta. */
+    const una = b.ricevute.fai(CHI, {
+      voci: [VENTI_UTENZE],
+      case: [{ casa: VILLA.casa, nome: `Villa\nsul colle ${"x".repeat(200)}` }],
+    });
+    assert.equal(una.case[0].nome.includes("\n"), false);
+    assert.ok(una.case[0].nome.length <= 80);
+  } finally {
+    b.chiudi();
+  }
+});
+
 async function acceso() {
   const cartella = mkdtempSync(join(tmpdir(), "quadro-ricevute-"));
   const quadro = await alzaIlQuadro({
@@ -470,6 +546,122 @@ function laPagina() {
   ].join("\n");
   return new Function(sorgente)();
 }
+
+/* La pagina con le case di un installatore e le ricevute gia' fatte: le
+ * funzioni delle spunte guardano l'una e le altre. */
+function laPaginaConLeCase({ ricevute = [], sue = [], licenze = {} } = {}) {
+  const pezzo = (da, a) => {
+    const inizio = GESTIONE.indexOf(da);
+    const fine = GESTIONE.indexOf(a, inizio);
+    assert.ok(inizio > 0 && fine > inizio, `nella pagina non trovo: ${da}`);
+    return GESTIONE.slice(inizio, fine);
+  };
+  const sorgente = [
+    pezzo("      const testo = (cosa) =>", "      /* Il CHANGELOG, disegnato"),
+    'const LE_APP = ["gdahome", "gdanav"];',
+    "const RICEVUTE = { ricevute, emittente: {}, clienti: {}, prossimo: '3' };",
+    "const LE_CASE_DI = new Map([[uno.chi, { case: sue }]]);",
+    "const INSTALLATORI = [uno];",
+    "const CONTI = { tutte: sue.map((casa) => ({ matricola: casa.casa, licenza: { buona: licenze[casa.casa] ? { origine: licenze[casa.casa] } : null } })) };",
+    pezzo("      const LE_COSE = [", "      /* ── Il modulo di una ricevuta ── */"),
+    "return { leCaseDaFatturare, leRicevuteCon, leFattureDellaCasa, leCaseDellaRicevuta, laBozzaNuova, laBozzaDa };",
+  ].join("\n");
+  const uno = { chi: CHI, case: sue.length, pacchetto: {} };
+  return {
+    ...new Function("ricevute", "sue", "licenze", "uno", sorgente)(ricevute, sue, licenze, uno),
+    uno,
+  };
+}
+
+const LE_SUE = [VILLA, BOTTEGA, STUDIO].map((casa) => ({ ...casa, senzaNome: false }));
+const GIA_FATTE = [
+  {
+    id: "ric_2222222222222222",
+    di: CHI,
+    numero: "2",
+    del: "2026-11-18",
+    voci: [],
+    premium: [VILLA],
+  },
+  {
+    id: "ric_1111111111111111",
+    di: CHI,
+    numero: "1",
+    del: "2026-09-23",
+    voci: [],
+    case: [VILLA, BOTTEGA],
+  },
+];
+
+test("accanto a ogni casa: fatturata, e con quale ricevuta, o da fatturare", () => {
+  const p = laPaginaConLeCase({
+    ricevute: GIA_FATTE,
+    sue: LE_SUE,
+    licenze: {
+      [VILLA.casa]: "installatore",
+      [BOTTEGA.casa]: "installatore",
+      [STUDIO.casa]: "negozio",
+    },
+  });
+  const villa = p.leFattureDellaCasa(VILLA.casa, true);
+  assert.match(villa, /pastiglia bene">✓ Utenza fatturata · n\. 1 del 23\/09\/2026</);
+  assert.match(villa, /pastiglia bene">✓ Premium fatturata · n\. 2 del 18\/11\/2026</);
+  const bottega = p.leFattureDellaCasa(BOTTEGA.casa, true);
+  assert.match(bottega, /✓ Utenza fatturata · n\. 1 del 23\/09\/2026/);
+  assert.match(bottega, /pastiglia attenta">Premium da fatturare</);
+  /* La Premium del negozio l'ha pagata chi ci abita: all'installatore non si
+   * fattura, e la pastiglia non c'e'. */
+  const studio = p.leFattureDellaCasa(STUDIO.casa, false);
+  assert.match(studio, /pastiglia attenta">Utenza da fatturare</);
+  assert.doesNotMatch(studio, /Premium/);
+  assert.deepEqual(
+    p.leCaseDaFatturare(p.uno).map((casa) => casa.premium),
+    [true, true, false],
+  );
+  /* La ricevuta che si sta correggendo non conta contro se stessa. */
+  assert.equal(p.leRicevuteCon("case", VILLA.casa).length, 1);
+  assert.equal(p.leRicevuteCon("case", VILLA.casa, "ric_1111111111111111").length, 0);
+  /* E nell'elenco delle ricevute, le case di ognuna. */
+  assert.equal(p.leCaseDellaRicevuta(GIA_FATTE[1]), "Utenze: Villa sul colle, Bottega");
+  assert.equal(p.leCaseDellaRicevuta(GIA_FATTE[0]), "Premium: Villa sul colle");
+  assert.equal(p.leCaseDellaRicevuta({ voci: [] }), "");
+});
+
+test("una ricevuta nuova parte da quello che non è ancora stato fatturato", () => {
+  const p = laPaginaConLeCase({
+    ricevute: GIA_FATTE,
+    sue: LE_SUE,
+    licenze: { [VILLA.casa]: "installatore", [BOTTEGA.casa]: "installatore" },
+  });
+  const bozza = p.laBozzaNuova(p.uno);
+  assert.deepEqual(bozza.case, [STUDIO.casa]);
+  assert.deepEqual(bozza.premium, [BOTTEGA.casa]);
+  assert.equal(bozza.voci.utenze.quanti, "1");
+  assert.equal(bozza.voci.licenze.quanti, "1");
+  /* Riaperta, una ricevuta ha le sue spunte, e i nomi di allora. */
+  const riaperta = p.laBozzaDa({ ...GIA_FATTE[1], ritenuta: 20, descrizione: "" });
+  assert.deepEqual(riaperta.case, [VILLA.casa, BOTTEGA.casa]);
+  assert.deepEqual(riaperta.premium, []);
+  assert.equal(riaperta.nomi[BOTTEGA.casa], "Bottega");
+  /* Senza l'elenco delle case valgono i conti di adesso, come prima. */
+  const alBuio = laPaginaConLeCase({ ricevute: [], sue: [] });
+  const cieca = alBuio.laBozzaNuova({ chi: "inst_fedcba9876543210", case: 7, pacchetto: {} });
+  assert.equal(cieca.voci.utenze.quanti, "7");
+  assert.deepEqual(cieca.case, []);
+});
+
+test("le spunte stanno nel modulo, contano da sole e vanno al quadro", () => {
+  assert.match(GESTIONE, /data-rq="\$\{testo\(quale\)\}" value="\$\{testo\(matricola\)\}"/);
+  assert.match(GESTIONE, /RICEVUTA_BOZZA\.voci\[cosa\]\.quanti = String\(spuntate\.length\)/);
+  assert.match(
+    GESTIONE,
+    /case: leCaseDellaBozza\(bozza, "case"\),\s*premium: leCaseDellaBozza\(bozza, "premium"\),/,
+  );
+  assert.match(
+    GESTIONE,
+    /\$\{\/\* già HTML \*\/ leFattureDellaCasa\(String\(casa\.casa\), suaPremium\)\}/,
+  );
+});
 
 test("i soldi scritti a mano diventano centesimi, e tornano come si leggono", () => {
   const p = laPagina();

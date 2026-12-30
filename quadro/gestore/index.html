@@ -6313,6 +6313,39 @@
         width: auto;
       }
 
+      /* Quali case, e quali Premium, stanno in questa ricevuta: una spunta
+         l'una, sotto la riga che le conta. */
+      .ricevuta-quali {
+        display: grid;
+        gap: 6px;
+        margin-top: -4px;
+        padding: 10px 12px;
+        border-radius: var(--r-piccolo);
+        background: var(--vetro-pieno);
+        border: 1px solid var(--vetro-bordo);
+      }
+
+      .ricevuta-quali small {
+        margin-left: 4px;
+        font-weight: 600;
+        color: var(--ink-3);
+      }
+
+      /* Accanto a ogni casa dell'installatore: fatturata, e con quale
+         ricevuta, o ancora da fatturare. */
+      .case-sue .fatture {
+        grid-column: 2 / -1;
+        grid-row: 4;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .case-sue .fatture .pastiglia {
+        font-size: 0.72rem;
+      }
+
       /* Una riga di quello che si fa pagare: cosa, quante, a quanto. */
       .ricevuta-voce {
         display: grid;
@@ -8756,6 +8789,7 @@
           .map((casa) => {
             const c = casa.carta || {};
             const licenza = CONTI?.tutte.find((una) => una.matricola === casa.casa)?.licenza;
+            const suaPremium = licenza?.buona?.origine === "installatore";
             return `
               <li
                 data-stato="${testo(casa.stato.chiave)}"
@@ -8772,6 +8806,7 @@
                 }</span>
                 <span class="entita"><b>${cE(c.entita?.totali) ? numero(c.entita.totali) : "—"}</b><span>entità</span></span>
                 <span class="come">${testo(casa.stato.parola)} · ${c.quando ? testo(daQuanto(c.quando)) : "nessun rapporto"}${licenza ? ` · ${testo(licenza.parola)}` : ""}</span>
+                ${/* già HTML */ leFattureDellaCasa(String(casa.casa), suaPremium)}
                 ${/* già HTML */ aggiuntaIl(casa)}
               </li>`;
           })
@@ -11918,6 +11953,7 @@
         "quantita-storta": "Una quantità non è un numero: correggila",
         "prezzo-storto": "Un prezzo non è un numero: correggilo",
         "ritenuta-storta": "La ritenuta va da 0 a 100",
+        "case-storte": "L'elenco delle case non va bene: ricarica la pagina",
         "mancano-i-tuoi-dati": "Prima scrivi i tuoi dati anagrafici: vanno sulla ricevuta",
       };
 
@@ -12035,6 +12071,72 @@
           0,
         );
 
+      /* ── Quali case sono gia' state fatturate ─────────────────────────────
+       *
+       * «Mi devi mettere una spunta vicino alle case agganciate per indicare
+       * quali sono state fatturate e con quale ricevuta, idem per le utenze
+       * premium.» Una ricevuta ricorda le case che fattura come utenze
+       * (`case`) e quelle di cui fattura la licenza Premium (`premium`); da
+       * li' si sa, casa per casa, se e' gia' stata fatturata e dove. */
+
+      /* Le case di un installatore come servono alle ricevute: matricola,
+       * nome, e se la Premium che ha gliel'ha data lui — quella del negozio
+       * l'ha pagata chi ci abita, e all'installatore non si fattura. */
+      function leCaseDaFatturare(uno) {
+        return (LE_CASE_DI.get(uno?.chi)?.case || []).map((casa) => {
+          const matricola = String(casa.casa);
+          const licenza = CONTI?.tutte.find((una) => una.matricola === matricola)?.licenza;
+          return {
+            casa: matricola,
+            nome: casa.senzaNome
+              ? "Casa senza nome " + matricola.slice(5, 13)
+              : String(casa.nome || ""),
+            premium: licenza?.buona?.origine === "installatore",
+          };
+        });
+      }
+
+      /* Le ricevute in cui sta una casa — come utenza (`case`) o per la sua
+       * Premium (`premium`) — dalla piu' recente. `tranne` e' quella che si
+       * sta correggendo: non conta contro se stessa. */
+      function leRicevuteCon(quale, matricola, tranne = null) {
+        return RICEVUTE.ricevute.filter(
+          (una) =>
+            una.id !== tranne && (una[quale] || []).some((dentro) => dentro.casa === matricola),
+        );
+      }
+
+      /* Una ricevuta in tre parole: «n. 3 del 30/12/2026». */
+      const laRicevutaInBreve = (una) => "n. " + una.numero + " del " + ilGiornoBreve(una.del);
+
+      /* Le due pastiglie accanto a una casa: l'utenza, e la Premium se
+       * gliel'ha data l'installatore (o se una ricevuta l'ha gia' fatturata). */
+      function leFattureDellaCasa(matricola, premium) {
+        const pezzo = (quale, nome) => {
+          const dentro = leRicevuteCon(quale, matricola);
+          return dentro.length
+            ? `<span class="pastiglia bene">✓ ${testo(nome)} fatturata · ${testo(dentro.map(laRicevutaInBreve).join(", "))}</span>`
+            : `<span class="pastiglia attenta">${testo(nome)} da fatturare</span>`;
+        };
+        const conPremium = premium || leRicevuteCon("premium", matricola).length > 0;
+        return `<span class="fatture">${/* già HTML */ pezzo("case", "Utenza")}${/* già HTML */ conPremium ? pezzo("premium", "Premium") : ""}</span>`;
+      }
+
+      /* Le case di una ricevuta, in una riga: «Utenze: Villa, Bottega ·
+       * Premium: Villa». Oltre le sei si conta. */
+      function leCaseDellaRicevuta(una) {
+        const nomi = (lista) => {
+          const tutti = lista.map((casa) => casa.nome || "casa senza nome");
+          return tutti.length > 6
+            ? tutti.slice(0, 6).join(", ") + " e altre " + (tutti.length - 6)
+            : tutti.join(", ");
+        };
+        const pezzi = [];
+        if (una.case?.length) pezzi.push("Utenze: " + nomi(una.case));
+        if (una.premium?.length) pezzi.push("Premium: " + nomi(una.premium));
+        return pezzi.join(" · ");
+      }
+
       /* L'ultimo prezzo messo per una cosa, da qualunque ricevuta: quello che
        * hai chiesto l'ultima volta e' quasi sempre quello che chiedi adesso. */
       function lUltimoPrezzo(cosa) {
@@ -12048,13 +12150,21 @@
       /* Una ricevuta nuova per lui, gia' scritta per meta': il numero che viene
        * dopo, oggi, quante utenze e quante licenze ha in questo momento. */
       function laBozzaNuova(uno) {
+        /* Di serie si fattura quello che **non** e' ancora stato fatturato:
+         * le case senza una ricevuta, e le Premium senza una ricevuta. Se
+         * l'elenco delle case non e' arrivato, valgono i conti di adesso. */
+        const sue = leCaseDaFatturare(uno);
+        const daFare = sue.filter((casa) => !leRicevuteCon("case", casa.casa).length);
+        const premiumDaFare = sue.filter(
+          (casa) => casa.premium && !leRicevuteCon("premium", casa.casa).length,
+        );
         const voci = {
           utenze: {
-            quanti: String(Number(uno.case) || 0),
+            quanti: String(sue.length ? daFare.length : Number(uno.case) || 0),
             prezzo: inCasella(lUltimoPrezzo("utenze")),
           },
           licenze: {
-            quanti: String(leLicenzeDateDa(uno)),
+            quanti: String(sue.length ? premiumDaFare.length : leLicenzeDateDa(uno)),
             prezzo: inCasella(lUltimoPrezzo("licenze")),
           },
           ore: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("ore")) },
@@ -12066,6 +12176,9 @@
           numero: String(RICEVUTE.prossimo || "1"),
           del: oggiComeGiorno(),
           voci,
+          case: daFare.map((casa) => casa.casa),
+          premium: premiumDaFare.map((casa) => casa.casa),
+          nomi: {},
           ritenuta: laPercentuale(RICEVUTE.emittente?.ritenuta ?? 20),
           descrizione: "",
           descrizioneSua: false,
@@ -12098,6 +12211,16 @@
           numero: ricevuta.numero,
           del: ricevuta.del,
           voci,
+          case: (ricevuta.case || []).map((casa) => casa.casa),
+          premium: (ricevuta.premium || []).map((casa) => casa.casa),
+          /* I nomi che le case avevano sulla ricevuta: una che non c'e' piu'
+           * fra le sue resta in elenco col nome di allora. */
+          nomi: Object.fromEntries(
+            [...(ricevuta.case || []), ...(ricevuta.premium || [])].map((casa) => [
+              casa.casa,
+              casa.nome,
+            ]),
+          ),
           ritenuta: laPercentuale(ricevuta.ritenuta),
           descrizione: ricevuta.descrizione || "",
           /* Se la descrizione e' ancora quella che si scrive da sola dalle
@@ -12191,6 +12314,26 @@
 
       /* ── Il modulo di una ricevuta ── */
       function ilModuloDellaRicevuta(bozza, uno) {
+        /* Le spunte sotto una riga: le sue case (o quelle con la Premium data
+         * da lui), piu' quelle che la ricevuta aveva e che non ci sono piu'.
+         * Una gia' fatturata altrove lo dice, e parte senza spunta. */
+        const leSpunte = (quale) => {
+          const note = new Map(
+            leCaseDaFatturare(uno)
+              .filter((casa) => quale === "case" || casa.premium)
+              .map((casa) => [casa.casa, casa.nome]),
+          );
+          for (const matricola of bozza[quale] || [])
+            if (!note.has(matricola))
+              note.set(matricola, bozza.nomi?.[matricola] || "Casa che non c'è più");
+          if (!note.size) return "";
+          return `<div class="ricevuta-quali">${[...note]
+            .map(([matricola, nomeDellaCasa]) => {
+              const gia = leRicevuteCon(quale, matricola, bozza.id)[0];
+              return `<label class="spunta"><input type="checkbox" data-rq="${testo(quale)}" value="${testo(matricola)}"${(bozza[quale] || []).includes(matricola) ? " checked" : ""} /><span>${testo(nomeDellaCasa)}${gia ? `<small>già nella ricevuta ${testo(laRicevutaInBreve(gia))}</small>` : ""}</span></label>`;
+            })
+            .join("")}</div>`;
+        };
         const laVoce = ([cosa, nome]) => `
           <div class="ricevuta-voce">
             <b>${testo(nome)}${
@@ -12206,7 +12349,8 @@
             <label>Prezzo l'una, €
               <input type="text" inputmode="decimal" data-rb="voci.${testo(cosa)}.prezzo" value="${testo(bozza.voci[cosa].prezzo)}" autocomplete="off" />
             </label>
-          </div>`;
+          </div>
+          ${/* già HTML */ cosa === "utenze" ? leSpunte("case") : cosa === "licenze" ? leSpunte("premium") : ""}`;
         return `
           <div class="modulo" data-ricevuta-modulo>
             <h4>${bozza.id ? `Correggi la ricevuta n. ${testo(bozza.numero)}` : "Nuova ricevuta"}</h4>
@@ -12250,7 +12394,7 @@
               <button type="button" class="tasto forte" data-ricevuta-salva>${bozza.id ? "Salva e rifai la carta" : "Salva la ricevuta"}</button>
               <button type="button" class="tasto" data-ricevuta-annulla>Annulla</button>
             </div>
-            <span class="nota">Metti zero dove non c'è niente da far pagare. La descrizione si scrive da sola dalle righe finché non la tocchi. La nota resta a te: sulla carta non va.</span>
+            <span class="nota">Metti zero dove non c'è niente da far pagare. Le spunte dicono quali case e quali Premium stanno in questa ricevuta: contano da sole, e poi accanto a ogni casa c'è scritto che è fatturata. La descrizione si scrive da sola dalle righe finché non la tocchi. La nota resta a te: sulla carta non va.</span>
           </div>`;
       }
 
@@ -12263,6 +12407,7 @@
             <span class="riga-testo">
               <b>N. ${testo(una.numero)} del ${testo(ilGiornoBreve(una.del))}${sua ? "" : ` · ${testo(una.a?.nome || "senza nome")}`}</b>
               <span>${testo(leVociDette(una))}${una.nota ? ` — ${testo(una.nota)}` : ""}</span>
+              ${una.case?.length || una.premium?.length ? `<span>${testo(leCaseDellaRicevuta(una))}</span>` : ""}
             </span>
             <span class="soldi">
               <b>${testo(gliEuro(una.netto))}</b>
@@ -12608,6 +12753,15 @@
         }
       }
 
+      /* Le case spuntate nella bozza, col nome che hanno adesso — o quello
+       * che avevano sulla ricevuta, per una che non c'e' piu'. */
+      function leCaseDellaBozza(bozza, quale) {
+        const nomi = { ...(bozza.nomi || {}) };
+        const uno = INSTALLATORI.find((altro) => altro.chi === bozza.di);
+        for (const casa of leCaseDaFatturare(uno)) nomi[casa.casa] = casa.nome;
+        return (bozza[quale] || []).map((casa) => ({ casa, nome: nomi[casa] || "" }));
+      }
+
       async function salvaLaRicevuta(tasto) {
         const bozza = RICEVUTA_BOZZA;
         if (!bozza) return;
@@ -12628,6 +12782,8 @@
           descrizione: bozza.descrizione,
           ritenuta: leQuante(bozza.ritenuta),
           nota: bozza.nota,
+          case: leCaseDellaBozza(bozza, "case"),
+          premium: leCaseDellaBozza(bozza, "premium"),
           pagataIl: bozza.pagata ? bozza.pagataIl || oggiComeGiorno() : null,
         };
         await faiEpoi(tasto, async () => {
@@ -12777,10 +12933,25 @@
           const chi = evento.target;
           if (chi.dataset?.ib && INTESTAZIONE_BOZZA) INTESTAZIONE_BOZZA[chi.dataset.ib] = chi.value;
           if (chi.dataset?.eb && EMITTENTE_BOZZA) EMITTENTE_BOZZA[chi.dataset.eb] = chi.value;
-          const campo = chi.dataset?.rb;
+          /* Una spunta su una casa: la riga conta le spuntate da sola. */
+          const quale = chi.dataset?.rq;
+          const modulo0 = chi.closest("[data-ricevuta-modulo]");
+          if ((quale === "case" || quale === "premium") && RICEVUTA_BOZZA && modulo0) {
+            const spuntate = [...modulo0.querySelectorAll('[data-rq="' + quale + '"]')]
+              .filter((casella) => casella.checked)
+              .map((casella) => casella.value);
+            const cosa = quale === "case" ? "utenze" : "licenze";
+            RICEVUTA_BOZZA[quale] = spuntate;
+            RICEVUTA_BOZZA.voci[cosa].quanti = String(spuntate.length);
+            const quante = modulo0.querySelector('[data-rb="voci.' + cosa + '.quanti"]');
+            if (quante) quante.value = String(spuntate.length);
+          }
+          const campo = quale ? "voci." : chi.dataset?.rb;
           if (!campo || !RICEVUTA_BOZZA) return;
           const bozza = RICEVUTA_BOZZA;
-          if (campo === "pagata") bozza.pagata = chi.checked;
+          if (quale) {
+            /* gia' fatto sopra: restano da rifare descrizione e conti */
+          } else if (campo === "pagata") bozza.pagata = chi.checked;
           else if (campo.startsWith("voci.")) {
             const [, cosa, quale] = campo.split(".");
             if (bozza.voci[cosa]) bozza.voci[cosa][quale] = chi.value;
