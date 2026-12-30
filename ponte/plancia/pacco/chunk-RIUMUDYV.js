@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-S6A5MYVA.js";
+} from "./chunk-I2UQIGWH.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-OVYG3YMB.js";
+} from "./chunk-LMC55L66.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -934,7 +934,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-3Q3CDIZA.js").then(
+  indiceInArrivo = import("./source-index-H2BC3SXN.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -30338,6 +30338,94 @@ function canaliDelMixer(pagina) {
     (c) => c?.entita
   );
 }
+var POSTI_DELLE_USCITE = /* @__PURE__ */ new Set([1, 2]);
+var POSTI_DEGLI_INGRESSI = /* @__PURE__ */ new Set([3, 4, 5]);
+function gruppiDelProcessore(entita3 = [], nomi2 = {}) {
+  const per = /* @__PURE__ */ new Map();
+  for (const e of Array.isArray(entita3) ? entita3 : []) {
+    const id = testo2(e?.entity_id, 120);
+    const chiave = testo2(e?.chiave, 120);
+    if (id && chiave) per.set(`${testo2(e?.voce, 80)}|${chiave}`, { ...e, entity_id: id, chiave });
+  }
+  const di = (e, chiave) => per.get(`${testo2(e?.voce, 80)}|${chiave}`)?.entity_id || "";
+  const ingressi = [];
+  const uscite = [];
+  const altri = [];
+  const preset2 = [];
+  for (const e of per.values()) {
+    const nome = testo2(e.nome, 40);
+    let m = /^volume_([0-9a-f]+)_([0-9a-f]+)$/.exec(e.chiave);
+    if (m) {
+      const posto = Number.parseInt(m[1], 16);
+      const canale = {
+        entita: e.entity_id,
+        nome,
+        muto: di(e, `muto_${m[1]}_${m[2]}`),
+        letto: di(e, `segnale_${m[1]}_${m[2]}`),
+        ordine: posto * 1e3 + Number.parseInt(m[2], 16)
+      };
+      (POSTI_DEGLI_INGRESSI.has(posto) ? ingressi : POSTI_DELLE_USCITE.has(posto) ? uscite : altri).push(canale);
+      continue;
+    }
+    m = /^(modulo_.+|gruppo_\d+)_livello$/.exec(e.chiave);
+    if (m) {
+      altri.push({
+        entita: e.entity_id,
+        nome,
+        muto: di(e, `${m[1]}_muto`),
+        letto: "",
+        ordine: 1e9
+      });
+      continue;
+    }
+    if (/^scena_\d+$/.test(e.chiave)) preset2.push({ entita: e.entity_id, nome });
+  }
+  const gruppi = [];
+  for (const [nome, canali] of [
+    [testo2(nomi2.ingressi, 30) || "Ingressi", ingressi],
+    [testo2(nomi2.uscite, 30) || "Uscite", uscite],
+    [testo2(nomi2.altri, 30) || "Altri", altri]
+  ]) {
+    canali.sort((a, b2) => a.ordine - b2.ordine);
+    for (let da = 0; da < canali.length; da += CANALI_PER_GRUPPO)
+      gruppi.push({
+        nome: da ? `${nome} ${da / CANALI_PER_GRUPPO + 1}` : nome,
+        canali: canali.slice(da, da + CANALI_PER_GRUPPO).map(({ ordine: _ordine, ...c }) => c)
+      });
+  }
+  return { gruppi, preset: preset2 };
+}
+function mixerColProcessore(mixer, entita3 = [], nomi2 = {}) {
+  const nuovo = {
+    ...mixer || {},
+    gruppi: [...mixer?.gruppi || []],
+    preset: [...mixer?.preset || []]
+  };
+  const gia = new Set(
+    [...nuovo.gruppi.flatMap((g) => g?.canali || []), nuovo.master].map((c) => c?.entita).filter(Boolean)
+  );
+  const { gruppi, preset: preset2 } = gruppiDelProcessore(entita3, nomi2);
+  let aggiunti = 0;
+  let fuori = 0;
+  for (const g of gruppi) {
+    const canali = g.canali.filter((c) => !gia.has(c.entita));
+    if (!canali.length) continue;
+    if (nuovo.gruppi.length >= GRUPPI_AL_MASSIMO) {
+      fuori += canali.length;
+      continue;
+    }
+    nuovo.gruppi.push({ nome: g.nome, colore: "", canali });
+    aggiunti += canali.length;
+  }
+  const premuti = new Set(nuovo.preset.map((p) => p?.entita).filter(Boolean));
+  let tasti = 0;
+  for (const p of preset2) {
+    if (premuti.has(p.entita) || nuovo.preset.length >= PRESET_AL_MASSIMO) continue;
+    nuovo.preset.push({ entita: p.entita, nome: p.nome });
+    tasti += 1;
+  }
+  return { mixer: nuovo, aggiunti, fuori, preset: tasti };
+}
 function livelliDiAdesso(pagina, stati = {}) {
   return livelliPuliti(
     canaliDelMixer(pagina).filter((c) => DOMINI_DEL_FADER.includes(dominioDi5(c.entita))).map((c) => {
@@ -49299,6 +49387,7 @@ export {
   PRESET_AL_MASSIMO,
   PULSANTI_AL_MASSIMO,
   coloreDelGruppo,
+  mixerColProcessore,
   livelliDiAdesso,
   LETTORI_AL_MASSIMO,
   lettoriDellaPagina,

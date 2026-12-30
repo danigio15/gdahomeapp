@@ -1,0 +1,18 @@
+{
+  "domain": "gdahome_audio",
+  "name": "GdAHome Audio",
+  "codeowners": [
+    "@danigio15"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/danigio15/gdahomeapp/tree/main/ponte/integrazioni/gdahome_audio",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/danigio15/gdahomeapp/issues",
+  "loggers": [
+    "custom_components.gdahome_audio"
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}

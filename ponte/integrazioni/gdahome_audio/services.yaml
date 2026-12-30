@@ -1,0 +1,12 @@
+manda:
+  fields:
+    comando:
+      required: true
+      example: 'GA "Gain 1">1'
+      selector:
+        text:
+    voce:
+      required: false
+      selector:
+        config_entry:
+          integration: gdahome_audio

@@ -111,6 +111,12 @@ jobs:
       - name: Le prove delle altre centrali
         run: python -m pytest -q -p no:logging
         working-directory: officina/antifurto
+      # «GdAHome Audio», i processori audio del mixer del pannello a muro:
+      # stesso Home Assistant di prova, e un processore finto che parla il
+      # protocollo del costruttore su una porta vera.
+      - name: Le prove dei processori audio
+        run: python -m pytest -q -p no:logging
+        working-directory: officina/audio
 
   forma:
     name: La forma del codice

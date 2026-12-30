@@ -1,0 +1,160 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect the audio processor",
+        "description": "For ControlSpace EX-440C, EX-1280C and EX-1280 processors, on your home network, without the cloud. Home Assistant talks to it on the control port (10055), like a control system: it must be enabled in the processor's design. When the design software goes on-line the connection drops for a moment and comes back by itself. Nobody has verified it on a real processor yet: tell us how it goes.",
+        "data": {
+          "host": "Processor address",
+          "port": "Port",
+          "modello": "Model",
+          "nome": "Name"
+        },
+        "data_description": {
+          "host": "The IP address (or name) of the processor, for example 192.0.2.50. Better reserve it in your router.",
+          "port": "10055, unless it was changed in the design.",
+          "modello": "It tells how many inputs and outputs there are, and where they sit.",
+          "nome": "What to call it in Home Assistant. Empty: the model name."
+        }
+      },
+      "reconfigure": {
+        "title": "The processor has a new address",
+        "description": "Type the new address of {nome}.",
+        "data": {
+          "host": "Processor address",
+          "port": "Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nobody answers at that address and port. Check the address, and that the control port is enabled in the processor's design.",
+      "non_risponde": "Something answers, but not like a ControlSpace processor: check the port (10055 by default)."
+    },
+    "abort": {
+      "already_configured": "This processor is already connected.",
+      "reconfigure_successful": "Address updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "The processor's design",
+        "description": "Inputs and outputs are already there. Here you add what cannot be read from outside the design: one item per line, with the names it has in the design software.",
+        "data": {
+          "intervallo": "Read everything again every",
+          "strumenti": "Read the meters every",
+          "moduli": "Modules with level and mute",
+          "ingressi": "Inputs, by name",
+          "selettori": "Source selectors",
+          "gruppi": "Groups",
+          "scene": "Presets (Parameter Sets)",
+          "canali": "Other channels"
+        },
+        "data_description": {
+          "intervallo": "When the processor reports changes by itself, everything is read again once a minute at most.",
+          "strumenti": "The signal of inputs and outputs, for the mixer's LEDs. 0 turns them off. A fast meter fills the history: better exclude those sensors from the recorder.",
+          "moduli": "The name of each Gain, output, AmpLink or Dante module, one per line. Example: Gain 1",
+          "ingressi": "The name of each input channel to control by name instead of by slot, one per line. Example: Input 1",
+          "selettori": "The name and, after “=”, the entries in input order. Example: Selector 1=TV, Radio, PC",
+          "gruppi": "The group number and its name. Example: 1=Stage",
+          "scene": "The Parameter Set number and the button name. Example: 1=Meeting",
+          "canali": "Dante, USB or AmpLink channels: slot and channel in hexadecimal, then the name. Example: 7,1=Wireless mic"
+        }
+      }
+    }
+  },
+  "selector": {
+    "modello": {
+      "options": {
+        "ex_440c": "EX-440C",
+        "ex_1280c": "EX-1280C",
+        "ex_1280": "EX-1280"
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "ingresso": {
+        "name": "Input {numero}"
+      },
+      "uscita": {
+        "name": "Output {numero}"
+      },
+      "gruppo": {
+        "name": "Group {numero}"
+      }
+    },
+    "switch": {
+      "ingresso_muto": {
+        "name": "Input {numero} mute"
+      },
+      "uscita_muto": {
+        "name": "Output {numero} mute"
+      },
+      "gruppo_muto": {
+        "name": "Group {numero} mute"
+      },
+      "muto": {
+        "name": "{nome} mute"
+      }
+    },
+    "sensor": {
+      "ingresso_segnale": {
+        "name": "Input {numero} signal"
+      },
+      "uscita_segnale": {
+        "name": "Output {numero} signal"
+      },
+      "segnale": {
+        "name": "{nome} signal"
+      },
+      "preset_attivo": {
+        "name": "Active preset"
+      }
+    },
+    "button": {
+      "preset": {
+        "name": "Preset {numero}"
+      }
+    }
+  },
+  "exceptions": {
+    "non_risponde": {
+      "message": "The audio processor is not answering: {errore}"
+    },
+    "rifiutato_nome_sconosciuto": {
+      "message": "The processor knows no module with that name: check how it is spelled in the design."
+    },
+    "rifiutato_indice_sbagliato": {
+      "message": "That module has no such control: it may be of another type."
+    },
+    "rifiutato_valore_fuori_scala": {
+      "message": "The processor does not accept that value: it is out of range."
+    },
+    "rifiutato_errore": {
+      "message": "The processor said no."
+    },
+    "frase_non_permessa": {
+      "message": "Only the commands that read and adjust audio can be sent from here (SA, GA, SS, GS, SG, GG, SN, GN, SV, GV, SM, GM, GL…)."
+    },
+    "quale_processore": {
+      "message": "Say which processor to send it to: there is more than one, or none is connected."
+    }
+  },
+  "services": {
+    "manda": {
+      "name": "Send a command",
+      "description": "Sends the processor a sentence of its protocol, written by hand, and returns what it answers. Only the commands that read and adjust audio.",
+      "fields": {
+        "comando": {
+          "name": "Command",
+          "description": "The sentence, without the carriage return. Example: GA \"Gain 1\">1"
+        },
+        "voce": {
+          "name": "Processor",
+          "description": "Which processor, when there is more than one."
+        }
+      }
+    }
+  }
+}

@@ -14,6 +14,37 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.43
+
+- **I processori audio ControlSpace nel mixer del pannello a muro.** «Cerca di
+  fare integrazione direttamente per questi prodotti.» L'add-on porta con sé
+  un'integrazione nuova, «GdAHome Audio», per i processori EX-440C, EX-1280C
+  ed EX-1280: parla col processore in rete di casa, sulla sua porta dei
+  comandi (10055), e mette in Home Assistant un cursore in dB, un muto e uno
+  strumento del segnale per ogni ingresso e ogni uscita, senza scrivere
+  niente. Nelle opzioni si aggiungono, per nome o per numero, i moduli del
+  progetto (guadagni, ingressi, selettori di sorgente), i gruppi, i preset e i
+  canali in più (rete audio, USB). Dove il processore lo permette avvisa da
+  solo quando qualcosa cambia; altrimenti l'integrazione rilegge ogni dieci
+  secondi. Gli strumenti si leggono una volta al secondo, e si può cambiare
+  (da cinque volte al secondo a mai): sono molte letture, conviene tenerle
+  fuori dallo storico di Home Assistant.
+- **Si aggiunge dal Config, in cima alla pagina Mixer.** «Aggiungi il
+  processore audio» la mette in Home Assistant, che la vede dopo un riavvio —
+  una volta sola: poi l'add-on la tiene al passo da sé. «Collega un
+  processore» chiede indirizzo e modello, e «Porta i canali nel mixer»
+  aggiunge in fondo ingressi e uscite, ognuno già col suo muto e i suoi led, e
+  i preset come tasti. Quello che nel mixer c'è già non si tocca. Il blocco lo
+  vede solo chi amministra la casa.
+- **Nessuno l'ha ancora provata su un processore vero.** È scritta sul
+  documento dei comandi del costruttore e provata contro un processore finto
+  fatto su quel documento: chi ne ha uno ci dica come va. Un modulo scritto
+  col nome sbagliato non ferma il resto, e si legge nella diagnostica; un
+  volume chiesto su un canale in muto — che il processore ignora — viene
+  tenuto da parte e dato quando il muto si toglie. Per provare a mano c'è il
+  servizio `gdahome_audio.manda`, che manda un comando e riporta la risposta
+  (quelli che cambiano l'indirizzo o riavviano il processore non passano).
+
 ## 2.0.42
 
 - **Pannello a muro: con le «Pagine tenute pronte», la pagina si vede al
