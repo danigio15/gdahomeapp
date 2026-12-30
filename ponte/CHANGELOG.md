@@ -14,6 +14,20 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.45
+
+- **Pannello a muro: a riposo lavora meno.** Con «Pagine tenute pronte», sotto
+  le foto del riposo restavano dipinte tutte le schede preparate, e il
+  pannello se le portava dietro a ogni fotogramma: la neve delle feste andava
+  a scatti e il processore restava occupato a metà. Adesso a riposo le schede
+  dormono anche loro; resta pronta solo quella a cui il risveglio torna, che
+  si apre svelta come prima, e le altre si ripreparano da sole qualche
+  secondo dopo, a pannello fermo.
+- **Analisi hardware dei pannelli: «Il riposo misurato».** L'analisi manda il
+  pannello a riposo e misura il lavoro com'è, poi togliendo una cosa alla
+  volta (le schede sotto, quello che si muove), e dice che cosa pesa. Alla
+  fine il pannello torna com'era.
+
 ## 2.0.44
 
 - **Correzioni.** Sul pannello a muro, nel Clima rapido, le carte del Caldo

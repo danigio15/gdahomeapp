@@ -14,6 +14,11 @@
  * sotto quella in vista (se dentro non si muove niente) e torna al tocco,
  * com'era, con l'ora giusta; il disegno di adesso arriva un attimo dopo.
  *
+ * A riposo le pagine messe via dormono anche loro: dall'Analisi di un
+ * NSPanel, sotto le foto del riposo c'erano cinque pagine dipinte, e il
+ * compositore se le portava dietro a ogni fotogramma. Resta dipinta solo
+ * quella che il risveglio rimostra; le altre si ridipingono dopo, da sole.
+ *
  * Il pannello e' quello vero: 480x480, densita' 1, a tocco. */
 import { expect, test } from "@playwright/test";
 import { SEME_A_MURO, STATI_A_MURO, apriLaCasaAMuro } from "./helpers/casa-a-muro.js";
@@ -584,4 +589,91 @@ test("spente, le pagine non si preparano", async ({ page }, testInfo) => {
   await page.clock.runFor(30_000);
   expect(await page.locator("#dm-muro .mu-strato").count()).toBe(0);
   expect(await page.locator("#dm-muro .mu-pagina").count()).toBe(1);
+});
+
+/* Chi e' dipinto e chi no, fra gli strati messi via. */
+const iDipinti = async (page) =>
+  (await gliStrati(page))
+    .filter((s) => s.via && s.pezzi)
+    .map((s) => `${s.chiave} ${s.disegno === "hidden" ? "spenta" : "dipinta"}`);
+
+test("a riposo le pagine messe via dormono, tranne quella del risveglio", async ({
+  page,
+}, testInfo) => {
+  await alPannello(page, testInfo);
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(2000);
+        return (await leChiavi(page)).length;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(5);
+  await page.clock.runFor(5000);
+  /* In piedi, sotto la pagina in vista restano dipinte: tornarci non costa. */
+  expect(await iDipinti(page)).toEqual([
+    "p1:clima:freddo dipinta",
+    "p1:clima:caldo dipinta",
+    "p2:energia dipinta",
+    "p3:porta dipinta",
+  ]);
+
+  await page.evaluate(() => window.dmMuro.riposa());
+  await expect(vista(page).locator(".mu-riposo")).toBeVisible();
+  /* Sotto il riposo resta dipinta solo la prima pagina, quella a cui il
+   * risveglio torna. */
+  expect(await iDipinti(page)).toEqual([
+    "p0:luci dipinta",
+    "p1:clima:freddo spenta",
+    "p1:clima:caldo spenta",
+    "p2:energia spenta",
+    "p3:porta spenta",
+  ]);
+  /* E a riposo non si ridipinge niente, per quanto duri. */
+  await page.clock.runFor(60_000);
+  expect((await iDipinti(page)).filter((s) => s.endsWith("dipinta"))).toEqual(["p0:luci dipinta"]);
+
+  /* Il risveglio mostra la pagina di prima, la stessa. */
+  await page.evaluate(() => {
+    document.querySelector('#dm-muro [data-mu-strato="p0:luci"] .mu-pagina').__dmSegnata = true;
+  });
+  await vista(page).locator(".mu-riposo").click();
+  await expect(vista(page).locator(".mu-tit")).toHaveText(/luci/i);
+  expect(
+    await page.evaluate(
+      () => document.querySelector("#dm-muro .mu-strato:not(.mu-via) .mu-pagina").__dmSegnata,
+    ),
+  ).toBe(true);
+  /* Una scheda toccata subito, ancora spenta, si apre lo stesso. */
+  await vaiAllaPagina(page, 1, /clima/i);
+  expect((await gliStrati(page)).find((s) => !s.via)).toMatchObject({
+    chiave: "p1:clima:freddo",
+    disegno: "visible",
+  });
+  /* Le altre tornano dipinte da sole, a pannello fermo, una alla volta. */
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(2000);
+        return iDipinti(page);
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual([
+      "p0:luci dipinta",
+      "p1:clima:caldo dipinta",
+      "p2:energia dipinta",
+      "p3:porta dipinta",
+    ]);
+  /* Nessuna si e' rifatta: gli strati sono quelli di prima, piu' il riposo
+   * messo via (vuoto). */
+  expect(await leChiavi(page)).toEqual([
+    "p0:luci via",
+    "p1:clima:freddo",
+    "p1:clima:caldo via",
+    "p2:energia via",
+    "p3:porta via",
+    "riposo via",
+  ]);
 });
