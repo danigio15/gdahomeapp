@@ -9115,4 +9115,9 @@ export default Object.freeze({
   "Downloading prices…": "कीमतें डाउनलोड हो रही हैं…",
   "Show with these cars": "इन कारों के साथ दिखाएँ",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "चैनलों के ऊपर बटन जो कमरे की तैयार सेटिंग वापस बुलाते हैं (केवल भाषण, भाषण और वीडियो, केवल संगीत): हर बटन Home Assistant में पहले से मौजूद एक एंटिटी दबाता है — एक सीन, एक स्क्रिप्ट, एक बटन, या अपने कमांड वाला रिमोट।",
+  "Muted": "म्यूट",
+  "Not muted": "म्यूट नहीं",
+  "Remove the channel from the preset": "प्रीसेट से चैनल हटाएँ",
+  "Take the current levels": "अभी के स्तर लें",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "या प्रीसेट यहीं लिखें, बिना सीन के: «अभी के स्तर लें» Home Assistant से पढ़ता है कि पेज का हर फ़ेडर कहाँ है और हर म्यूट कैसा है; फिर हाथ से सुधारें। बटन उन्हें वैसा ही वापस रख देता है।",
 });

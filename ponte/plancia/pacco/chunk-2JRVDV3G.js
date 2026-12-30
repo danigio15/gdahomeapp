@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-5MFMSNL4.js";
+} from "./chunk-V4XZE5LV.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-S4IVNW7W.js";
+} from "./chunk-UOE7XMKP.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -934,7 +934,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-7M6FHKFO.js").then(
+  indiceInArrivo = import("./source-index-JFRESOEE.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -30031,15 +30031,31 @@ var CANALE_VUOTO = Object.freeze({
   min: null,
   max: null
 });
-function presetPuliti(lista) {
+var LIVELLI_AL_MASSIMO = 40;
+function livelliPuliti(lista) {
+  const visti = /* @__PURE__ */ new Set();
+  return (Array.isArray(lista) ? lista : []).map((l) => l && typeof l === "object" ? l : {}).map((l) => {
+    const scritto = l.valore === "" || l.valore === null || l.valore === void 0;
+    const valore = scritto ? NaN : Number(l.valore);
+    const entita3 = entitaDi(l.entita, DOMINI_DEL_FADER);
+    return {
+      entita: entita3,
+      valore: !Number.isFinite(valore) ? null : dominioDi5(entita3) === "media_player" ? tra2(valore, 0, 100) : valore,
+      muto: l.muto === true || l.muto === "si" ? true : l.muto === false || l.muto === "no" ? false : null
+    };
+  }).filter((l) => l.entita && (l.valore !== null || l.muto !== null)).filter((l) => !visti.has(l.entita) && visti.add(l.entita)).slice(0, LIVELLI_AL_MASSIMO);
+}
+function presetPuliti(lista, { coiLivelli = false } = {}) {
   const fuori = (Array.isArray(lista) ? lista : []).map((p) => p && typeof p === "object" ? p : {}).map((p) => {
     const id = entitaDi(p.entita, DOMINI_DA_PREMERE);
-    return {
+    const preset2 = {
       entita: id,
       nome: testo2(p.nome, 24),
       comando: dominioDi5(id) === "remote" ? parolaDelComando(p.comando) : ""
     };
-  }).filter((p) => p.entita).slice(0, PRESET_AL_MASSIMO);
+    if (coiLivelli) preset2.livelli = livelliPuliti(p.livelli);
+    return preset2;
+  }).filter((p) => p.entita || p.livelli?.length).slice(0, PRESET_AL_MASSIMO);
   fuori.forEach((p, k) => {
     if (dominioDi5(p.entita) === "remote" && !p.comando) p.comando = `preset_${k + 1}`;
   });
@@ -30053,7 +30069,7 @@ function mixerPulito(input) {
     canali: (Array.isArray(g.canali) ? g.canali : []).map(canalePulito).filter(Boolean).slice(0, CANALI_PER_GRUPPO)
   }));
   const master = canalePulito(dentro2.master) || { ...CANALE_VUOTO };
-  return { gruppi, master, preset: presetPuliti(dentro2.preset) };
+  return { gruppi, master, preset: presetPuliti(dentro2.preset, { coiLivelli: true }) };
 }
 function coloreDelGruppo(gruppo, indice = 0) {
   return gruppo?.colore || COLORI_DEI_GRUPPI[indice % COLORI_DEI_GRUPPI.length];
@@ -30316,6 +30332,47 @@ function servizioDellaTelecamera(telecamera2, tasto, dispositivo = "") {
     comando || "",
     dispositivo || telecamera2?.dispositivo || ""
   );
+}
+function canaliDelMixer(pagina) {
+  return [...gruppiDelMixer(pagina).flatMap((g) => g.canali), pagina?.mixer?.master].filter(
+    (c) => c?.entita
+  );
+}
+function livelliDiAdesso(pagina, stati = {}) {
+  return livelliPuliti(
+    canaliDelMixer(pagina).filter((c) => DOMINI_DEL_FADER.includes(dominioDi5(c.entita))).map((c) => {
+      const l = letturaDelCanale(c, stati);
+      if (!l.disponibile) return null;
+      return {
+        entita: c.entita,
+        valore: l.valore === null ? null : l.tipo === "volume" ? Math.round(l.valore * 100) : l.valore,
+        muto: l.puoMuto && l.mutoSaDire ? l.mutato : null
+      };
+    })
+  );
+}
+function chiamateDelPreset(preset2, pagina, stati = {}) {
+  const chiamate = [];
+  if (preset2?.entita) chiamate.push(servizioDellaTelecamera(preset2, "entita"));
+  const canali = canaliDelMixer(pagina);
+  for (const l of preset2?.livelli || []) {
+    const canale = canali.find((c) => c.entita === l.entita);
+    const lettura = canale ? letturaDelCanale(canale, stati) : null;
+    if (!lettura?.disponibile) continue;
+    const d = dominioDi5(l.entita);
+    const livello = l.valore === null ? null : d === "media_player" ? {
+      domain: d,
+      service: "volume_set",
+      data: { entity_id: l.entita, volume_level: tra2(l.valore / 100, 0, 1) }
+    } : {
+      domain: d,
+      service: "set_value",
+      data: { entity_id: l.entita, value: tra2(l.valore, lettura.min, lettura.max) }
+    };
+    const muto2 = l.muto !== null && lettura.puoMuto && lettura.mutoSaDire && lettura.mutato !== l.muto ? servizioDelMuto(canale, lettura) : null;
+    chiamate.push(...l.muto ? [muto2, livello] : [livello, muto2]);
+  }
+  return chiamate.filter(Boolean);
 }
 var ACCESI_DEI_PULSANTI = /* @__PURE__ */ new Set(["on", "playing", "open", "home", "true"]);
 function pulsanteAcceso(pulsante, stati = {}) {
@@ -43013,7 +43070,7 @@ function paginaMixer(pagina) {
   }
   const scelto = state27.presetDelMixer?.[pagina.id];
   const tasti = (pagina.mixer?.preset || []).map(
-    (p, k) => `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${esc(p.nome || nomeDi3(p.entita))}</span></button>`
+    (p, k) => `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${esc(p.nome || (p.entita ? nomeDi3(p.entita) : `Preset ${k + 1}`))}</span></button>`
   ).join("");
   const preset2 = tasti ? `<div class="mu-mix-preset" role="group" aria-label="${esc(t("Preset", "Presets"))}">${tasti}</div>` : "";
   return `<div class="mu-mixer${banchi ? "" : " solo-totale"}${preset2 ? " con-preset" : ""}">${preset2}${banchi}${totale}</div>`;
@@ -45612,9 +45669,9 @@ function onClick7(event) {
       const pagina = state27.muro?.pagine?.[state27.pagina];
       const indice = Number(bersaglio.dataset.muIndice);
       const voce3 = pagina?.mixer?.preset?.[indice];
-      const servizio3 = voce3 ? servizioDellaTelecamera(voce3, "entita") : null;
-      if (!servizio3) return;
-      comanda(servizio3.domain, servizio3.service, servizio3.data);
+      if (!voce3) return;
+      for (const c of chiamateDelPreset(voce3, pagina, allStates() || {}))
+        comanda(c.domain, c.service, c.data);
       (state27.presetDelMixer ||= {})[pagina.id] = indice;
       disegna2();
       return;
@@ -49172,6 +49229,7 @@ export {
   PRESET_AL_MASSIMO,
   PULSANTI_AL_MASSIMO,
   coloreDelGruppo,
+  livelliDiAdesso,
   LETTORI_AL_MASSIMO,
   lettoriDellaPagina,
   ALTRE_MISURE_AL_MASSIMO,

@@ -9195,4 +9195,9 @@ export default Object.freeze({
   "Downloading prices…": "Preise werden heruntergeladen…",
   "Show with these cars": "Bei diesen Autos anzeigen",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Tasten über den Kanälen, die eine fertige Raumeinstellung abrufen (nur Sprache, Sprache und Video, nur Musik): Jede drückt eine Entität, die es in Home Assistant schon gibt — eine Szene, ein Skript, einen Taster oder eine Fernbedienung mit ihrem Befehl.",
+  "Muted": "Stumm",
+  "Not muted": "Nicht stumm",
+  "Remove the channel from the preset": "Kanal aus dem Preset entfernen",
+  "Take the current levels": "Aktuelle Pegel übernehmen",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "Oder das Preset hier schreiben, ohne Szenen: „Aktuelle Pegel übernehmen“ liest aus Home Assistant, wo jeder Regler der Seite steht und wie jede Stummschaltung ist; danach von Hand anpassen. Die Taste stellt sie so wieder her.",
 });

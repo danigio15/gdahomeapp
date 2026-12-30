@@ -9128,4 +9128,9 @@ export default Object.freeze({
   "Downloading prices…": "価格をダウンロード中…",
   "Show with these cars": "これらの車で表示",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "チャンネルの上に並ぶボタンで、用意済みの部屋の設定(スピーチのみ、スピーチと映像、音楽のみ)を呼び出します。各ボタンは Home Assistant に既にあるエンティティ(シーン、スクリプト、ボタン、またはコマンド付きのリモコン)を押します。",
+  "Muted": "ミュート中",
+  "Not muted": "ミュートなし",
+  "Remove the channel from the preset": "プリセットからチャンネルを外す",
+  "Take the current levels": "今のレベルを取り込む",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "シーンを使わずに、ここでプリセットを書くこともできます。「今のレベルを取り込む」は、ページの各フェーダーの位置と各ミュートの状態を Home Assistant から読み取ります。その後、手で調整できます。ボタンを押すとその状態に戻します。",
 });

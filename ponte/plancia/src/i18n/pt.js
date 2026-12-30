@@ -9165,4 +9165,9 @@ export default Object.freeze({
   "Downloading prices…": "A descarregar os preços…",
   "Show with these cars": "Mostrar com estes carros",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Botões por cima dos canais que chamam a sala já ajustada (só voz, voz e vídeo, só música): cada um carrega numa entidade que já existe no Home Assistant — uma cena, um script, um botão ou um comando com a sua instrução.",
+  "Muted": "Em silêncio",
+  "Not muted": "Sem silêncio",
+  "Remove the channel from the preset": "Tirar o canal do preset",
+  "Take the current levels": "Tomar os níveis de agora",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "Ou escreve o preset aqui, sem cenas: «Tomar os níveis de agora» lê do Home Assistant onde está cada fader da página e como está cada silêncio; depois retocam-se à mão. O botão volta a pô-los assim.",
 });

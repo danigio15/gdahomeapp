@@ -169,6 +169,7 @@ import {
   chiamateDelFermaTutto,
   gruppiDelMixer,
   LED_DEL_LIVELLO,
+  chiamateDelPreset,
   ledAccesi,
   letturaDelCanale,
   menuDiLato,
@@ -4882,7 +4883,7 @@ function paginaMixer(pagina) {
   const tasti = (pagina.mixer?.preset || [])
     .map(
       (p, k) =>
-        `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${esc(p.nome || nomeDi(p.entita))}</span></button>`,
+        `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${esc(p.nome || (p.entita ? nomeDi(p.entita) : `Preset ${k + 1}`))}</span></button>`,
     )
     .join("");
   const preset = tasti
@@ -8471,9 +8472,10 @@ function onClick(event) {
       const pagina = state.muro?.pagine?.[state.pagina];
       const indice = Number(bersaglio.dataset.muIndice);
       const voce = pagina?.mixer?.preset?.[indice];
-      const servizio = voce ? servizioDellaTelecamera(voce, "entita") : null;
-      if (!servizio) return;
-      comanda(servizio.domain, servizio.service, servizio.data);
+      if (!voce) return;
+      /* La sua entita', se c'e', e i canali rimessi come sono scritti. */
+      for (const c of chiamateDelPreset(voce, pagina, allStates() || {}))
+        comanda(c.domain, c.service, c.data);
       (state.presetDelMixer ||= {})[pagina.id] = indice;
       disegna();
       return;

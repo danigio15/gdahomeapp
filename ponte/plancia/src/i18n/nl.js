@@ -9166,4 +9166,9 @@ export default Object.freeze({
   "Downloading prices…": "Prijzen worden gedownload…",
   "Show with these cars": "Bij deze auto's tonen",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Knoppen boven de kanalen die een kant-en-klare zaalinstelling oproepen (alleen spraak, spraak en video, alleen muziek): elke knop drukt op een entiteit die al in Home Assistant bestaat — een scène, een script, een knop of een afstandsbediening met haar commando.",
+  "Muted": "Gedempt",
+  "Not muted": "Niet gedempt",
+  "Remove the channel from the preset": "Kanaal uit de preset halen",
+  "Take the current levels": "Huidige niveaus overnemen",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "Of schrijf de preset hier, zonder scènes: ‘Huidige niveaus overnemen’ leest uit Home Assistant waar elke fader van de pagina staat en hoe elke demping staat; pas ze daarna met de hand aan. De knop zet ze zo terug.",
 });

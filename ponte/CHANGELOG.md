@@ -34,10 +34,13 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   coi termostati.
 - **Pannello a muro, mixer: i preset della sala.** Per le sale che hanno le
   loro impostazioni già fatte — solo parlato, parlato e video, solo musica —
-  una riga di tasti sopra i canali: ognuno preme un'entità che c'è già in
-  Home Assistant (una scena, uno script, un tasto, un telecomando col suo
-  comando), e l'ultimo premuto resta segnato. Si scelgono nel Config del
-  pannello, sotto il volume totale; fino a otto.
+  una riga di tasti sopra i canali, e l'ultimo premuto resta segnato. Un
+  preset può premere un'entità che c'è già in Home Assistant (una scena, uno
+  script, un tasto, un telecomando col suo comando), oppure si scrive
+  direttamente nel Config, senza scene: «Prendi i livelli di adesso» legge
+  dove sta ogni cursore della pagina e com'è ogni muto, poi si ritoccano a
+  mano, canale per canale; il tasto li rimette così. Nel Config del pannello,
+  sotto il volume totale; fino a otto.
 - **Pannello a muro, mixer: i led del segnale.** Il «Livello letto» accanto
   al cursore era una striscia sottile: ora è la scala di led dei banchi, dieci
   verdi, quattro gialli e due rossi, anche sul volume totale. Segue il suo

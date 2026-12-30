@@ -8995,4 +8995,9 @@ export default Object.freeze({
   "Downloading prices…": "正在下载价格…",
   "Show with these cars": "在这些车辆上显示",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "通道上方的按钮,用来调出预设好的会场设置(仅讲话、讲话加视频、仅音乐):每个按钮按下 Home Assistant 中已有的一个实体——场景、脚本、按钮,或带命令的遥控器。",
+  "Muted": "静音",
+  "Not muted": "未静音",
+  "Remove the channel from the preset": "从预设中移除该通道",
+  "Take the current levels": "取用当前电平",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "也可以不用场景,直接在这里写预设:“取用当前电平”会从 Home Assistant 读取页面上每个推子的位置和每个静音的状态;之后可手动微调。按钮会把它们恢复成这样。",
 });

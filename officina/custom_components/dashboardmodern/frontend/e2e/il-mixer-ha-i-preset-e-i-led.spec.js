@@ -180,6 +180,71 @@ test.describe("il mixer ha i preset e i led", () => {
     expect(await accesi(page, "number.mic_1")).toBe(16);
   });
 
+  /* «Ma i preset devi dare anche la possibilita' di configurarlo
+   * direttamente»: senza scena, il preset ha i suoi livelli e i suoi muti. */
+  test("un preset scritto nel config rimette i cursori e i muti, senza scene", async ({
+    page,
+  }, testInfo) => {
+    const diretto = structuredClone(MIXER);
+    diretto.pagine[0].mixer.preset = [
+      {
+        nome: "Riunione",
+        livelli: [
+          { entita: "number.mic_1", valore: -12, muto: true },
+          { entita: "number.mic_3", valore: -30, muto: false },
+          { entita: "media_player.uscita_sala", valore: 50 },
+        ],
+      },
+    ];
+    await apriLaCasaAMuro(page, testInfo, { muro: diretto, stati: STATI });
+    const tasto = muro(page).locator('[data-mu-fa="mix-preset"]');
+    await expect(tasto).toHaveText(["Riunione"]);
+    await tasto.click();
+    await expect.poll(async () => (await servizi(page)).length).toBe(5);
+    expect((await servizi(page)).map((s) => [`${s.domain}.${s.service}`, s.data])).toEqual([
+      ["switch.turn_on", { entity_id: "switch.mic_1_muto" }],
+      ["number.set_value", { entity_id: "number.mic_1", value: -12 }],
+      ["number.set_value", { entity_id: "number.mic_3", value: -30 }],
+      ["switch.turn_off", { entity_id: "switch.mic_3_muto" }],
+      ["media_player.volume_set", { entity_id: "media_player.uscita_sala", volume_level: 0.5 }],
+    ]);
+    await expect(tasto).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("nel config «Prendi i livelli di adesso» scrive la sala com'e', e si ritocca a mano", async ({
+    page,
+  }, testInfo) => {
+    await apriLaCasaAMuro(page, testInfo, { muro: MIXER, stati: STATI });
+    await page.evaluate(() => window.apriConfigEntita());
+    await page.locator('.ed-tab[data-tab="muro"]').dispatchEvent("click");
+    const body = page.locator("#ed-body");
+    const campo = (via) => body.locator(`[data-mu-ed-campo="pagine.0.mixer.preset.${via}"]`);
+    /* Sulla riga vuota in fondo: il preset nasce coi livelli di adesso. */
+    await body
+      .locator('[data-mu-ed-prendi-livelli="pagine.0.mixer.preset.3"]')
+      .dispatchEvent("click");
+    await expect(campo("3.nome")).toHaveValue("Preset 4");
+    await expect(body.locator('[data-mu-ed-livelli="3"] .mu-ed-livello')).toHaveCount(5);
+    await expect(campo("3.livelli.0.valore")).toHaveValue("-6");
+    await expect(campo("3.livelli.2.valore")).toHaveValue("-20");
+    await expect(campo("3.livelli.2.muto")).toHaveValue("si");
+    await expect(campo("3.livelli.0.muto")).toHaveValue("no");
+    await expect(campo("3.livelli.4.valore")).toHaveValue("75");
+    /* Si ritocca a mano, e resta. */
+    await campo("3.livelli.0.valore").fill("-10");
+    await campo("3.livelli.0.valore").dispatchEvent("change");
+    await campo("3.livelli.0.muto").selectOption("");
+    await expect(campo("3.livelli.0.valore")).toHaveValue("-10");
+    await expect(campo("3.livelli.0.muto")).toHaveValue("");
+    /* Un canale tolto dal preset non si tocca piu'. */
+    await body
+      .locator('[data-mu-ed-togli-voce="pagine.0.mixer.preset.3.livelli.1"]')
+      .dispatchEvent("click");
+    await expect(body.locator('[data-mu-ed-livelli="3"] .mu-ed-livello')).toHaveCount(4);
+    /* E in fondo c'e' di nuovo una riga vuota. */
+    await expect(body.locator("[data-mu-ed-mix-preset] .mu-ed-posto")).toHaveCount(5);
+  });
+
   test("nel config i preset del mixer si scrivono come quelli della telecamera", async ({
     page,
   }, testInfo) => {

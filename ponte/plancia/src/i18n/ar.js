@@ -9078,4 +9078,9 @@ export default Object.freeze({
   "Downloading prices…": "جارٍ تنزيل الأسعار…",
   "Show with these cars": "اعرضها مع هذه السيارات",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "أزرار فوق القنوات تستدعي إعداد القاعة الجاهز (كلام فقط، كلام وفيديو، موسيقى فقط): كل زر يضغط كيانًا موجودًا في Home Assistant — مشهد، سكربت، زر، أو ريموت مع أمره.",
+  "Muted": "مكتوم",
+  "Not muted": "غير مكتوم",
+  "Remove the channel from the preset": "إزالة القناة من الإعداد المسبق",
+  "Take the current levels": "خذ المستويات الحالية",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "أو اكتب الإعداد المسبق هنا، دون مشاهد: «خذ المستويات الحالية» يقرأ من Home Assistant موضع كل منزلق في الصفحة وحالة كل كتم؛ ثم عدّلها يدويًا. الزر يعيدها كما هي.",
 });

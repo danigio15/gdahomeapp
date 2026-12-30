@@ -9132,4 +9132,9 @@ export default Object.freeze({
   "Downloading prices…": "Fiyatlar indiriliyor…",
   "Show with these cars": "Bu araçlarda göster",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Kanalların üstünde, hazır salon ayarını çağıran düğmeler (yalnızca konuşma, konuşma ve video, yalnızca müzik): her biri Home Assistant'ta zaten bulunan bir varlığa basar — bir sahne, bir betik, bir düğme ya da komutuyla bir kumanda.",
+  "Muted": "Sessizde",
+  "Not muted": "Sessizde değil",
+  "Remove the channel from the preset": "Kanalı ön ayardan çıkar",
+  "Take the current levels": "Şimdiki seviyeleri al",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "Ya da ön ayarı sahne kullanmadan buraya yazın: «Şimdiki seviyeleri al», sayfadaki her fader'ın nerede olduğunu ve her sessize almanın durumunu Home Assistant'tan okur; sonra elle düzeltin. Düğme onları bu hâle geri getirir.",
 });

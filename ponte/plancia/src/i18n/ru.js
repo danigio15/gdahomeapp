@@ -9152,4 +9152,9 @@ export default Object.freeze({
   "Downloading prices…": "Загружаю цены…",
   "Show with these cars": "Показывать с этими автомобилями",
   "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Кнопки над каналами, которые вызывают готовую настройку зала (только речь, речь и видео, только музыка): каждая нажимает сущность, которая уже есть в Home Assistant, — сцену, скрипт, кнопку или пульт с его командой.",
+  "Muted": "Без звука",
+  "Not muted": "Со звуком",
+  "Remove the channel from the preset": "Убрать канал из пресета",
+  "Take the current levels": "Взять текущие уровни",
+  "Or write the preset here, without scenes: “Take the current levels” reads from Home Assistant where each fader of the page is and how each mute is; then adjust them by hand. The button puts them back that way.": "Или запишите пресет здесь, без сцен: «Взять текущие уровни» читает из Home Assistant, где стоит каждый фейдер страницы и в каком состоянии каждое отключение звука; затем поправьте вручную. Кнопка возвращает их в это положение.",
 });
