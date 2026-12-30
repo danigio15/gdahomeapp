@@ -2053,11 +2053,21 @@ export class Installatore {
    * Al banco non si rifa' (li' un fotogramma costa mezzo millisecondo), quindi
    * si prova sul pannello: a riposo, il lavoro dei fili com'e', poi togliendo
    * una cosa alla volta con uno stile messo solo per la prova
-   * ([PROVE_DEL_RIPOSO]), e il verdetto. Il pannello torna com'era. */
+   * ([PROVE_DEL_RIPOSO]), e il verdetto. Il pannello torna com'era.
+   *
+   * Ha il suo tetto (`tetto`), piu' corto di quello che gli da' l'analisi: chi
+   * lo aspetta, scaduto il tempo, va avanti senza fermarlo, e la parte dopo
+   * ricarica la plancia. Quindi nessuna prova parte se non ha il tempo di
+   * finire, e la lettura dei fili ha un'attesa corta: su un pannello lento
+   * si misura meno, ma non si resta sul pannello mentre lavora un altro. */
   async _ilRiposoMisurato(
     indirizzo,
-    { secondi = 6, assesto = 8000, fraLeProve = 1500, traccia = 5000 } = {},
+    { secondi = 6, assesto = 8000, fraLeProve = 1500, traccia = 5000, tetto = 150_000 } = {},
   ) {
+    const fine = Date.now() + tetto;
+    /* Quanto puo' durare una prova: l'attesa, i secondi di misura, e il giro
+     * della shell sui fili (su un NSPanel, secondi anche lui). */
+    const unaProva = fraLeProve + secondi * 1000 + 20_000;
     let raccolti = [];
     let finita = null;
     const plancia = await this._apriLaPlancia(indirizzo, (m) => {
@@ -2084,11 +2094,18 @@ export class Installatore {
       const righe = [cosaCEARiposo(await valore(COSA_C_E_A_RIPOSO).catch(() => null))];
       const prove = [];
       for (const prova of PROVE_DEL_RIPOSO) {
+        if (Date.now() + unaProva > fine) {
+          righe.push("(il tempo e' finito: le altre prove non le ho fatte)");
+          break;
+        }
         await valore(stileDellaProva(prova.stile));
         await dorme(fraLeProve);
         await valore(SPIA_CHI_SI_MUOVE).catch(() => null);
         const fili = await this.adb
-          .shell(indirizzo, filiAlLavoro(this.muroPackage, secondi), { root: true, attesa: 60_000 })
+          .shell(indirizzo, filiAlLavoro(this.muroPackage, secondi), {
+            root: true,
+            attesa: secondi * 1000 + 20_000,
+          })
           .catch((e) => `? ${e.message}`);
         const mosso = await valore(CHI_SI_E_MOSSO).catch(() => null);
         const misura = { ...lavoroDeiFili(fili), fotogrammi: mosso?.fotogrammiChiesti ?? null };
@@ -2099,6 +2116,7 @@ export class Installatore {
       /* E chi lavora, a riposo com'e': i fili dicono quanto, la traccia dice
        * a fare che cosa. Dopo le prove, che non ne sentano il peso. */
       await valore(stileDellaProva("")).catch(() => null);
+      if (Date.now() + fraLeProve + traccia + 12_000 > fine) return righe.join("\n");
       await dorme(fraLeProve);
       const partita = await cdp("Tracing.start", {
         transferMode: "ReportEvents",
@@ -2111,7 +2129,7 @@ export class Installatore {
         await dorme(traccia);
         const arrivata = new Promise((ok) => {
           finita = ok;
-          setTimeout(ok, 30_000).unref?.();
+          setTimeout(ok, 10_000).unref?.();
         });
         await cdp("Tracing.end").catch(() => null);
         await arrivata;
@@ -5984,15 +6002,21 @@ export function rigaDelRiposo(nome, misura, secondi = 6) {
 
 /** Il verdetto: che cosa pesa a riposo. Una prova «pesa» se toglie al
  * compositore almeno dieci punti e un terzo del suo lavoro, e piu' di quanto
- * la misura balla da sola (la differenza fra i due «com'e'»). */
+ * la misura balla da sola (la differenza fra i due «com'e'»): servono tutti
+ * e due. */
 export function verdettoDelRiposo(prove = []) {
   const di = (chiave) => prove.find((p) => p.chiave === chiave)?.misura;
   const letto = (m) => (m && m.webview !== null && m.webview !== undefined ? m.compositore : null);
   const prima = letto(di("prima"));
   const dopo = letto(di("dopo"));
   if (prima === null && dopo === null) return "Verdetto: non misurato.";
-  const base = prima === null ? dopo : dopo === null ? prima : (prima + dopo) / 2;
-  const balla = prima === null || dopo === null ? 0 : Math.abs(prima - dopo);
+  /* Con un solo «com'e'» non si sa quanto balla la misura da sola: una
+   * differenza potrebbe essere il pannello che in quel momento faceva altro.
+   * Si dice quanto lavora, non che cosa pesa. */
+  if (prima === null || dopo === null)
+    return `Verdetto: a riposo il compositore sta al ${prima ?? dopo}% di un core, ma una delle due misure «com'e'» manca: che cosa pesa non si puo' dire. Conviene rifare l'analisi.`;
+  const base = (prima + dopo) / 2;
+  const balla = Math.abs(prima - dopo);
   if (base < 15)
     return `Verdetto: a riposo il compositore lavora poco (${Math.round(base)}% di un core): qui non c'e' da togliere.`;
   const pesa = (chiave) => {

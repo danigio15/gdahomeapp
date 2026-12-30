@@ -146,10 +146,17 @@ test("il verdetto: un compositore che a riposo lavora poco non ha niente da togl
 test("il verdetto: senza misure, o con un solo «com'e'», non inventa", () => {
   assert.equal(verdettoDelRiposo(prove(null, null, null, null)), "Verdetto: non misurato.");
   assert.equal(verdettoDelRiposo([]), "Verdetto: non misurato.");
-  assert.match(
-    verdettoDelRiposo(prove(50, 20, null, null)),
-    /le pagine tenute pronte sotto il riposo \(30 punti/,
-  );
+  /* Un solo «com'e'»: quanto balla la misura non si sa, e trenta punti in
+   * meno potrebbero essere il pannello che in quel momento faceva altro. */
+  for (const una of [prove(50, 20, null, null), prove(null, 20, 5, 50)]) {
+    const verdetto = verdettoDelRiposo(una);
+    assert.match(
+      verdetto,
+      /^Verdetto: a riposo il compositore sta al 50% di un core, ma una delle due/,
+    );
+    assert.match(verdetto, /che cosa pesa non si puo' dire/);
+    assert.doesNotMatch(verdetto, /Pesa/);
+  }
 });
 
 /* Il giro intero, con un pannello finto: la pagina risponde alle domande, i
@@ -298,4 +305,37 @@ test("un pannello che non si lascia tracciare da' lo stesso le prove e il verdet
   assert.match(righe.at(-1), /^Verdetto: /);
   assert.equal(fatto.tracce, 0);
   assert.equal(fatto.svegliato, 1);
+});
+
+test("il tempo che finisce: le prove che non ci stanno non partono, e niente traccia", async () => {
+  const { fatto, io } = pannelloFinto();
+  const righe = (
+    await Installatore.prototype._ilRiposoMisurato.call(io, "192.0.2.10", {
+      secondi: 6,
+      assesto: 0,
+      fraLeProve: 0,
+      traccia: 0,
+      tetto: 0,
+    })
+  ).split("\n");
+  assert.equal(righe[1], "(il tempo e' finito: le altre prove non le ho fatte)");
+  assert.equal(righe.at(-1), "Verdetto: non misurato.");
+  assert.equal(fatto.comandi.length, 0);
+  assert.equal(fatto.tracce, 0);
+  /* E il pannello torna com'era lo stesso. */
+  assert.equal(fatto.svegliato, 1);
+  assert.equal(fatto.chiusa, true);
+  assert.equal(JSON.parse(fatto.stili.at(-1)), "");
+});
+
+test("la lettura dei fili non aspetta piu' di una prova", async () => {
+  const { io, misura } = pannelloFinto();
+  const attese = [];
+  const vera = io.adb.shell;
+  io.adb.shell = (indirizzo, comando, opzioni) => {
+    attese.push(opzioni.attesa);
+    return vera(indirizzo, comando, opzioni);
+  };
+  await misura();
+  assert.deepEqual(attese, [26_000, 26_000, 26_000, 26_000]);
 });
