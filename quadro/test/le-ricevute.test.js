@@ -236,6 +236,44 @@ test("restano sul disco, dove le legge solo il processo, e tornano a un riavvio"
   }
 });
 
+test("i dati di chi emette restano salvati, e si cambiano quando si vuole", () => {
+  const b = banco();
+  try {
+    /* Salvati una volta: a un riavvio ci sono ancora, tutti. */
+    const riaperte = new Ricevute({ cartella: b.cartella });
+    for (const [chiave, valore] of Object.entries(IO))
+      assert.equal(riaperte.emittente[chiave], valore, chiave);
+
+    /* Si cambia una cosa sola, e il resto resta com'era. */
+    riaperte.mettiLEmittente({
+      ...riaperte.emittente,
+      residenza: "Via Nuova, 9 – 00100 Roma (RM)",
+    });
+    const dopo = new Ricevute({ cartella: b.cartella }).emittente;
+    assert.equal(dopo.residenza, "Via Nuova, 9 – 00100 Roma (RM)");
+    assert.equal(dopo.nome, IO.nome);
+    assert.equal(dopo.codiceFiscale, IO.codiceFiscale);
+    assert.equal(dopo.pagamento, IO.pagamento);
+
+    /* Nella gestione la riga per cambiarli c'è nella scheda di ogni
+     * installatore e in fondo al loro elenco: si trova senza aprirne uno. */
+    assert.match(
+      GESTIONE,
+      /function iMieiDati\(\) \{[\s\S]*?data-emittente>[\s\S]*?data-emittente-salva/,
+    );
+    assert.match(
+      GESTIONE,
+      /iMieiDatiInElenco\(\)\}\s*\$\{\/\* già HTML \*\/ leRicevuteRimaste\(\)\}/,
+    );
+    assert.match(
+      GESTIONE,
+      /function iMieiDatiInElenco\(\) \{\s*if \(foglioAperto\?\.tipo === "installatore"\) return "";/,
+    );
+  } finally {
+    b.chiudi();
+  }
+});
+
 /* ─── Dalla porta ────────────────────────────────────────────────────── */
 
 async function acceso() {

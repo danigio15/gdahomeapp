@@ -8663,6 +8663,7 @@
                  </section>`
               : ""
           }
+          ${/* già HTML */ iMieiDatiInElenco()}
           ${/* già HTML */ leRicevuteRimaste()}`;
       }
 
@@ -11917,7 +11918,7 @@
         "quantita-storta": "Una quantità non va bene",
         "prezzo-storto": "Un prezzo non va bene",
         "ritenuta-storta": "La ritenuta va da 0 a 100",
-        "mancano-i-tuoi-dati": "Prima scrivi i tuoi dati: vanno sulla ricevuta",
+        "mancano-i-tuoi-dati": "Prima scrivi i tuoi dati anagrafici: vanno sulla ricevuta",
       };
 
       /* «12,50» o «12.50» o «1.250,00 €» in centesimi; quello che non e' un
@@ -12264,17 +12265,19 @@
       }
 
       /* ── Le ricevute nella scheda di un installatore ── */
-      function leRicevuteDellInstallatore(uno) {
-        const sue = leRicevuteDi(uno.chi);
-        const daIncassare = sue
-          .filter((una) => !una.pagataIl)
-          .reduce((somma, una) => somma + una.netto, 0);
-        const anno = ilContoDellAnno();
+      /* Una casella con il suo nome sopra, per i due moduli dei dati. */
+      const ilCampo = (dove, chiave, nome, valore, altro = "") =>
+        `<label>${testo(nome)}<input type="text" data-${testo(dove)}="${testo(chiave)}" value="${testo(valore ?? "")}" autocomplete="off" ${/* già HTML */ altro}/></label>`;
+
+      /* «I miei dati anagrafici li dobbiamo salvare da qualche parte, e
+       * ovviamente con la possibilità di modificarli.» Stanno nel quadro, una
+       * volta per tutti gli installatori, e si cambiano da questa riga: nome,
+       * nascita, residenza, codice fiscale, come farsi pagare, e le scritte
+       * della carta. La riga sta in due posti — in fondo all'elenco degli
+       * installatori, e nella scheda di ognuno, sotto le sue ricevute — ma
+       * mai in tutti e due insieme: il modulo e' uno. */
+      function iMieiDati() {
         const mio = RICEVUTE.emittente || {};
-        const suo = RICEVUTE.clienti?.[uno.chi] || {};
-        const bozza = RICEVUTA_BOZZA?.di === uno.chi ? RICEVUTA_BOZZA : null;
-        const intestazione = INTESTAZIONE_BOZZA?.di === uno.chi ? INTESTAZIONE_BOZZA : null;
-        const senzaIntestazione = (uno.nome || "senza nome") + " · mancano indirizzo e partita IVA";
         const iMieiDetti = [
           mio.nome,
           mio.codiceFiscale ? "C.F. " + mio.codiceFiscale : "",
@@ -12282,8 +12285,79 @@
         ]
           .filter(Boolean)
           .join(" · ");
-        const campo = (dove, chiave, nome, valore, altro = "") =>
-          `<label>${testo(nome)}<input type="text" data-${testo(dove)}="${testo(chiave)}" value="${testo(valore ?? "")}" autocomplete="off" ${/* già HTML */ altro}/></label>`;
+        return `
+          <li data-spiega>
+            <span class="tondino">${LE_ICONE["chiave"]}</span>
+            <span class="riga-testo"><b>I tuoi dati anagrafici</b><span>${
+              mio.nome
+                ? testo(iMieiDetti)
+                : "Non li hai ancora scritti: servono per fare la prima ricevuta."
+            }</span></span>
+            <span class="riga-fine">
+              <button type="button" class="tasto piccolo" data-emittente>${mio.nome ? "Cambia" : "Scrivi"}</button>
+            </span>
+            ${
+              EMITTENTE_BOZZA
+                ? `<div class="modulo" style="flex-basis: 100%">
+                     ${/* già HTML */ ilCampo("eb", "nome", "Nome e cognome", EMITTENTE_BOZZA.nome, 'maxlength="120"')}
+                     <div class="due">
+                       ${/* già HTML */ ilCampo("eb", "natoA", "Nato a", EMITTENTE_BOZZA.natoA, 'maxlength="80"')}
+                       <label>Il<input type="date" data-eb="natoIl" value="${testo(EMITTENTE_BOZZA.natoIl || "")}" /></label>
+                     </div>
+                     ${/* già HTML */ ilCampo("eb", "residenza", "Residente in", EMITTENTE_BOZZA.residenza, 'maxlength="200" placeholder="Via, numero – CAP Città (PR)"')}
+                     <div class="due">
+                       ${/* già HTML */ ilCampo("eb", "codiceFiscale", "Codice fiscale", EMITTENTE_BOZZA.codiceFiscale, 'maxlength="32"')}
+                       ${/* già HTML */ ilCampo("eb", "partitaIva", "Partita IVA, se ce l'hai", EMITTENTE_BOZZA.partitaIva, 'maxlength="32"')}
+                     </div>
+                     <label>Come ti pagano
+                       <textarea data-eb="pagamento" maxlength="400" placeholder="Bonifico bancario – IBAN: …&#10;Intestato a: …">${testo(EMITTENTE_BOZZA.pagamento || "")}</textarea>
+                     </label>
+                     <div class="due">
+                       ${/* già HTML */ ilCampo("eb", "luogo", "Luogo, accanto alla data", EMITTENTE_BOZZA.luogo, 'maxlength="80"')}
+                       ${/* già HTML */ ilCampo("eb", "ritenuta", "Ritenuta d'acconto di serie, %", EMITTENTE_BOZZA.ritenuta, 'inputmode="decimal"')}
+                     </div>
+                     <div class="due">
+                       ${/* già HTML */ ilCampo("eb", "insegna", "Scritta accanto al logo", EMITTENTE_BOZZA.insegna, 'maxlength="60"')}
+                       ${/* già HTML */ ilCampo("eb", "titolo", "Titolo della carta", EMITTENTE_BOZZA.titolo, 'maxlength="120"')}
+                     </div>
+                     <label>Dichiarazioni, una per riga
+                       <textarea data-eb="dichiarazioni" maxlength="1500" style="min-height: 11rem">${testo(EMITTENTE_BOZZA.dichiarazioni || "")}</textarea>
+                     </label>
+                     ${/* già HTML */ ilCampo("eb", "bollo", "Riga del bollo, sopra i 77,47 €", EMITTENTE_BOZZA.bollo, 'maxlength="300"')}
+                     <div class="azioni">
+                       <button type="button" class="tasto forte" data-emittente-salva>Salva</button>
+                       <button type="button" class="tasto" data-emittente>Annulla</button>
+                     </div>
+                     <span class="nota">Vanno su ogni ricevuta, uguali per tutti gli installatori. Restano salvati nel tuo quadro, li vedi solo tu, e li cambi da qui quando vuoi. Le ricevute già fatte tengono i dati di quando le hai fatte; per rifarne una con quelli nuovi, aprila con «Modifica» e salva.</span>
+                   </div>`
+                : ""
+            }
+          </li>`;
+      }
+
+      /* Gli stessi dati, in fondo all'elenco degli installatori: si trovano
+       * senza aprire nessuno. Con la scheda di un installatore aperta stanno
+       * li' dentro. */
+      function iMieiDatiInElenco() {
+        if (foglioAperto?.tipo === "installatore") return "";
+        return `
+          <section class="riquadro larga" style="margin-top: 14px">
+            <ul class="elenco regole">
+              ${/* già HTML */ iMieiDati()}
+            </ul>
+          </section>`;
+      }
+
+      function leRicevuteDellInstallatore(uno) {
+        const sue = leRicevuteDi(uno.chi);
+        const daIncassare = sue
+          .filter((una) => !una.pagataIl)
+          .reduce((somma, una) => somma + una.netto, 0);
+        const anno = ilContoDellAnno();
+        const suo = RICEVUTE.clienti?.[uno.chi] || {};
+        const bozza = RICEVUTA_BOZZA?.di === uno.chi ? RICEVUTA_BOZZA : null;
+        const intestazione = INTESTAZIONE_BOZZA?.di === uno.chi ? INTESTAZIONE_BOZZA : null;
+        const senzaIntestazione = (uno.nome || "senza nome") + " · mancano indirizzo e partita IVA";
         return `
           <div class="capitolo">
             <h2>Ricevute</h2>
@@ -12308,7 +12382,7 @@
               anno.quante
                 ? `<p class="nota" style="margin-top: 12px">Nel ${testo(anno.anno)}, a tutti gli installatori: ${plurale(anno.quante, "ricevuta", "ricevute")}, ${testo(gliEuro(anno.lordo))} lordi.${
                     anno.lordo > IL_TETTO_DELL_ANNO
-                      ? ` <b>Sei sopra i ${testo(gliEuro(IL_TETTO_DELL_ANNO))}:</b> la carta dichiara che i compensi dell'anno non li superano. Riguarda le dichiarazioni nei tuoi dati.`
+                      ? ` <b>Sei sopra i ${testo(gliEuro(IL_TETTO_DELL_ANNO))}:</b> la carta dichiara che i compensi dell'anno non li superano. Riguarda le dichiarazioni nei tuoi dati anagrafici.`
                       : ""
                   }</p>`
                 : ""
@@ -12326,11 +12400,11 @@
                 ${
                   intestazione
                     ? `<div class="modulo" style="flex-basis: 100%">
-                         ${/* già HTML */ campo("ib", "nome", "Ragione sociale", intestazione.nome, 'maxlength="120"')}
-                         ${/* già HTML */ campo("ib", "indirizzo", "Indirizzo", intestazione.indirizzo, 'maxlength="200" placeholder="Via, numero – CAP Città (PR)"')}
+                         ${/* già HTML */ ilCampo("ib", "nome", "Ragione sociale", intestazione.nome, 'maxlength="120"')}
+                         ${/* già HTML */ ilCampo("ib", "indirizzo", "Indirizzo", intestazione.indirizzo, 'maxlength="200" placeholder="Via, numero – CAP Città (PR)"')}
                          <div class="due">
-                           ${/* già HTML */ campo("ib", "codiceFiscale", "Codice fiscale", intestazione.codiceFiscale, 'maxlength="32"')}
-                           ${/* già HTML */ campo("ib", "partitaIva", "Partita IVA", intestazione.partitaIva, 'maxlength="32"')}
+                           ${/* già HTML */ ilCampo("ib", "codiceFiscale", "Codice fiscale", intestazione.codiceFiscale, 'maxlength="32"')}
+                           ${/* già HTML */ ilCampo("ib", "partitaIva", "Partita IVA", intestazione.partitaIva, 'maxlength="32"')}
                          </div>
                          <div class="azioni">
                            <button type="button" class="tasto forte" data-intestazione-salva="${testo(uno.chi)}">Salva</button>
@@ -12341,53 +12415,7 @@
                     : ""
                 }
               </li>
-              <li data-spiega>
-                <span class="tondino">${LE_ICONE["chiave"]}</span>
-                <span class="riga-testo"><b>I tuoi dati sulle ricevute</b><span>${
-                  mio.nome
-                    ? testo(iMieiDetti)
-                    : "Non li hai ancora scritti: servono per fare la prima ricevuta."
-                }</span></span>
-                <span class="riga-fine">
-                  <button type="button" class="tasto piccolo" data-emittente>${mio.nome ? "Cambia" : "Scrivi"}</button>
-                </span>
-                ${
-                  EMITTENTE_BOZZA
-                    ? `<div class="modulo" style="flex-basis: 100%">
-                         ${/* già HTML */ campo("eb", "nome", "Nome e cognome", EMITTENTE_BOZZA.nome, 'maxlength="120"')}
-                         <div class="due">
-                           ${/* già HTML */ campo("eb", "natoA", "Nato a", EMITTENTE_BOZZA.natoA, 'maxlength="80"')}
-                           <label>Il<input type="date" data-eb="natoIl" value="${testo(EMITTENTE_BOZZA.natoIl || "")}" /></label>
-                         </div>
-                         ${/* già HTML */ campo("eb", "residenza", "Residente in", EMITTENTE_BOZZA.residenza, 'maxlength="200" placeholder="Via, numero – CAP Città (PR)"')}
-                         <div class="due">
-                           ${/* già HTML */ campo("eb", "codiceFiscale", "Codice fiscale", EMITTENTE_BOZZA.codiceFiscale, 'maxlength="32"')}
-                           ${/* già HTML */ campo("eb", "partitaIva", "Partita IVA, se ce l'hai", EMITTENTE_BOZZA.partitaIva, 'maxlength="32"')}
-                         </div>
-                         <label>Come ti pagano
-                           <textarea data-eb="pagamento" maxlength="400" placeholder="Bonifico bancario – IBAN: …&#10;Intestato a: …">${testo(EMITTENTE_BOZZA.pagamento || "")}</textarea>
-                         </label>
-                         <div class="due">
-                           ${/* già HTML */ campo("eb", "luogo", "Luogo, accanto alla data", EMITTENTE_BOZZA.luogo, 'maxlength="80"')}
-                           ${/* già HTML */ campo("eb", "ritenuta", "Ritenuta d'acconto di serie, %", EMITTENTE_BOZZA.ritenuta, 'inputmode="decimal"')}
-                         </div>
-                         <div class="due">
-                           ${/* già HTML */ campo("eb", "insegna", "Scritta accanto al logo", EMITTENTE_BOZZA.insegna, 'maxlength="60"')}
-                           ${/* già HTML */ campo("eb", "titolo", "Titolo della carta", EMITTENTE_BOZZA.titolo, 'maxlength="120"')}
-                         </div>
-                         <label>Dichiarazioni, una per riga
-                           <textarea data-eb="dichiarazioni" maxlength="1500" style="min-height: 11rem">${testo(EMITTENTE_BOZZA.dichiarazioni || "")}</textarea>
-                         </label>
-                         ${/* già HTML */ campo("eb", "bollo", "Riga del bollo, sopra i 77,47 €", EMITTENTE_BOZZA.bollo, 'maxlength="300"')}
-                         <div class="azioni">
-                           <button type="button" class="tasto forte" data-emittente-salva>Salva</button>
-                           <button type="button" class="tasto" data-emittente>Annulla</button>
-                         </div>
-                         <span class="nota">Sono gli stessi per tutti gli installatori, e restano nel tuo quadro: li vedi solo tu. Le ricevute già fatte tengono i dati di quando le hai fatte; per rifarne una con quelli nuovi, aprila con «Modifica» e salva.</span>
-                       </div>`
-                    : ""
-                }
-              </li>
+              ${/* già HTML */ iMieiDati()}
             </ul>
           </section>`;
       }
@@ -12418,7 +12446,7 @@
         const suo = una.a || {};
         const riga = (nome, valore) => (valore ? `<p>${testo(nome)}: ${testo(valore)}</p>` : "");
         const manca = (cosa) =>
-          `<p class="manca">Manca ${testo(cosa)}: si scrive nei tuoi dati.</p>`;
+          `<p class="manca">Manca ${testo(cosa)}: si scrive nei tuoi dati anagrafici.</p>`;
         const iNumeriDelCommittente =
           suo.codiceFiscale && suo.partitaIva && suo.codiceFiscale !== suo.partitaIva
             ? riga("Codice fiscale", suo.codiceFiscale) + riga("P. IVA", suo.partitaIva)
