@@ -184,7 +184,8 @@ test("il pannello mette i tasti nel contenitore e chiede la disposizione al fogl
     sezione,
     /--col:\$\{m\.colonne\};--rig:\$\{m\.righe\};--w:\$\{m\.w\}px;--h:\$\{m\.h\}px/,
   );
-  assert.match(sezione, /misuraLaGrigliaRapida\(nodo\);/);
+  /* Nella pagina che si vede: con le pagine tenute pronte e' il suo strato. */
+  assert.match(sezione, /misuraLaGrigliaRapida\(vista\);/);
   /* Icona, nome e gradi crescono con la carta. */
   assert.match(
     sezione,

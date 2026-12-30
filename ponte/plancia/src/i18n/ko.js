@@ -8574,6 +8574,8 @@ export default Object.freeze({
   "Valve ${valvola.aperta}% open": "밸브 ${valvola.aperta}% 열림",
   "Prepare the pages after an update": "업데이트 후 페이지 준비",
   "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "태블릿 앱이 업데이트되면 Android가 그래픽 카드의 준비된 그림을 버리고, 페이지를 처음 열 때 느려집니다(일부 태블릿에서는 최대 6초). 시작 직후 태블릿이 페이지를 보이지 않게 한 번 그립니다",
+  "Keep pages ready": "페이지를 준비 상태로 유지",
+  "For slow panels. Every opened page stays ready behind the others: going back to it from standby, from another tab, or in Climate between heating and cooling, does not rebuild it. Pages with a camera are rebuilt as always": "느린 패널용입니다. 열었던 페이지는 다른 페이지 뒤에 준비된 채로 남아, 대기 화면에서, 다른 탭에서, 또는 기후에서 난방과 냉방 사이를 오갈 때 다시 만들지 않습니다. 카메라가 있는 페이지는 지금처럼 다시 만듭니다",
   "Inactive": "비활성",
   "… and ${proposal.nelleStanze.length - 12} more.": "… 외 ${proposal.nelleStanze.length - 12}개.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 새 엔터티 ${proposal.nelleStanze.length}개를 해당 방에 넣기 (Home Assistant 영역 기준)",

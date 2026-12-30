@@ -8605,6 +8605,8 @@ export default Object.freeze({
   "Valve ${valvola.aperta}% open": "Vana %${valvola.aperta} açık",
   "Prepare the pages after an update": "Güncellemeden sonra sayfaları hazırla",
   "When the tablet app updates, Android throws away the graphics card's ready-made drawings and the first opening of a page becomes slow (up to 6 seconds on some tablets). Shortly after start-up the tablet draws the pages once out of sight": "Tablet uygulaması güncellendiğinde Android, ekran kartının hazır çizimlerini atar ve bir sayfanın ilk açılışı yavaşlar (bazı tabletlerde 6 saniyeye kadar). Açılıştan kısa süre sonra tablet sayfaları bir kez görünmeden çizer",
+  "Keep pages ready": "Sayfaları hazır tut",
+  "For slow panels. Every opened page stays ready behind the others: going back to it from standby, from another tab, or in Climate between heating and cooling, does not rebuild it. Pages with a camera are rebuilt as always": "Yavaş paneller için. Açılan her sayfa diğerlerinin arkasında hazır kalır: bekleme modundan, başka bir sekmeden veya İklim'de ısıtma ile soğutma arasında ona dönmek sayfayı yeniden oluşturmaz. Kamera içeren sayfalar her zamanki gibi yeniden oluşturulur",
   "Inactive": "Pasif",
   "… and ${proposal.nelleStanze.length - 12} more.": "… ve ${proposal.nelleStanze.length - 12} tane daha.",
   "🏠 Put ${proposal.nelleStanze.length} new entities in their rooms (from the Home Assistant areas)": "🏠 ${proposal.nelleStanze.length} yeni varlığı odalarına yerleştir (Home Assistant alanlarından)",
