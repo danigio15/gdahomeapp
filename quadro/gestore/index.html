@@ -8816,7 +8816,7 @@
           .map((casa) => {
             const c = casa.carta || {};
             const licenza = CONTI?.tutte.find((una) => una.matricola === casa.casa)?.licenza;
-            const suaPremium = licenza?.buona?.origine === "installatore";
+            const suaPremium = laPremiumESua(licenza, uno.chi);
             return `
               <li
                 data-stato="${testo(casa.stato.chiave)}"
@@ -12109,6 +12109,13 @@
       /* Le case di un installatore come servono alle ricevute: matricola,
        * nome, e se la Premium che ha gliel'ha data lui — quella del negozio
        * l'ha pagata chi ci abita, e all'installatore non si fattura. */
+      /* La Premium di una casa si fattura a un installatore solo se gliel'ha
+       * data **lui**. Una casa passata da un altro si porta dietro la licenza
+       * dell'altro: quella non e' di questo, e non gli si mette in conto. */
+      function laPremiumESua(licenza, chi) {
+        return licenza?.buona?.origine === "installatore" && licenza.buona.installatore === chi;
+      }
+
       function leCaseDaFatturare(uno) {
         return (LE_CASE_DI.get(uno?.chi)?.case || []).map((casa) => {
           const matricola = String(casa.casa);
@@ -12118,7 +12125,7 @@
             nome: casa.senzaNome
               ? "Casa senza nome " + matricola.slice(5, 13)
               : String(casa.nome || ""),
-            premium: licenza?.buona?.origine === "installatore",
+            premium: laPremiumESua(licenza, uno?.chi),
           };
         });
       }

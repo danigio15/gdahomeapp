@@ -218,6 +218,18 @@ test("senza ritenuta, senza bollo, senza logo: le righe non ci sono, e il file s
   assert.ok(laCartaInPdf({}).toString("latin1").startsWith("%PDF-1.4\n"));
 });
 
+test("un'insegna lunga si scrive più piccola, e resta nel foglio", () => {
+  const corta = leScritte(laCartaInPdf(UNA, { logo: LOGO }));
+  assert.match(corta, /\/F2 18\.5 Tf [\d. ]+ rg [\d. ]+ Td \(GDA Home\)/);
+  const insegna = "M".repeat(60);
+  const lunga = leScritte(laCartaInPdf({ ...UNA, da: { ...UNA.da, insegna } }, { logo: LOGO }));
+  const [, corpo, x] = new RegExp(
+    `/F2 ([\\d.]+) Tf [\\d. ]+ rg ([\\d.]+) [\\d.]+ Td \\(${insegna}\\)`,
+  ).exec(lunga);
+  assert.ok(Number(corpo) < 18.5 && Number(corpo) > 6, `il corpo è ${corpo}`);
+  assert.ok(Number(x) + quantoELargo(insegna, Number(corpo), true) <= 595.28 - 50);
+});
+
 test("una descrizione lunghissima gira pagina, e non esce dal foglio", () => {
   const pdf = laCartaInPdf({ ...UNA, descrizione: "parola ".repeat(1500) }, { logo: LOGO });
   const testo = pdf.toString("latin1");

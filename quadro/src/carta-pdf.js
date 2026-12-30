@@ -381,12 +381,18 @@ export function laCartaInPdf(una, { logo = null } = {}) {
       ].join(" "),
     );
   }
-  if (mio.insegna)
-    foglio.scrivi(mio.insegna, AI_LATI + (disegno ? LATO + 13 : 0), SOPRA + LATO / 2 + 6.5, {
-      corpo: 18.5,
+  if (mio.insegna) {
+    /* Un'insegna lunga si scrive piu' piccola, quanto basta per stare nel
+     * foglio: non esce dal margine e non va a capo sopra il filo. */
+    const daDove = AI_LATI + (disegno ? LATO + 13 : 0);
+    const posto = LARGO - AI_LATI - daDove;
+    const larga = quantoELargo(mio.insegna, 18.5, true);
+    foglio.scrivi(mio.insegna, daDove, SOPRA + LATO / 2 + 6.5, {
+      corpo: larga > posto ? Math.floor(((18.5 * posto) / larga) * 10) / 10 : 18.5,
       carattere: "grassetto",
       colore: BLU,
     });
+  }
   foglio.giu = SOPRA + (disegno || mio.insegna ? LATO + 12 : 0);
   foglio.linea(AI_LATI, LARGO - AI_LATI, foglio.giu, 1.7, BLU);
 

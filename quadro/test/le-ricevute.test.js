@@ -562,7 +562,7 @@ function laPaginaConLeCase({ ricevute = [], sue = [], licenze = {} } = {}) {
     "const RICEVUTE = { ricevute, emittente: {}, clienti: {}, prossimo: '3' };",
     "const LE_CASE_DI = new Map([[uno.chi, { case: sue }]]);",
     "const INSTALLATORI = [uno];",
-    "const CONTI = { tutte: sue.map((casa) => ({ matricola: casa.casa, licenza: { buona: licenze[casa.casa] ? { origine: licenze[casa.casa] } : null } })) };",
+    "const CONTI = { tutte: sue.map((casa) => ({ matricola: casa.casa, licenza: { buona: licenze[casa.casa] ? (typeof licenze[casa.casa] === 'string' ? { origine: licenze[casa.casa], installatore: licenze[casa.casa] === 'installatore' ? uno.chi : null } : licenze[casa.casa]) : null } })) };",
     pezzo("      const LE_COSE = [", "      /* ── Il modulo di una ricevuta ── */"),
     "return { leCaseDaFatturare, leRicevuteCon, leFattureDellaCasa, leCaseDellaRicevuta, laBozzaNuova, laBozzaDa };",
   ].join("\n");
@@ -592,6 +592,31 @@ const GIA_FATTE = [
     case: [VILLA, BOTTEGA],
   },
 ];
+
+test("la Premium data da un altro installatore non si mette in conto a questo", () => {
+  /* La villa e' passata a lui con la licenza che le aveva dato un altro. */
+  const p = laPaginaConLeCase({
+    sue: LE_SUE,
+    licenze: {
+      [VILLA.casa]: { origine: "installatore", installatore: "inst_fedcba9876543210" },
+      [BOTTEGA.casa]: "installatore",
+    },
+  });
+  const sue = p.leCaseDaFatturare(p.uno);
+  assert.deepEqual(
+    sue.map((casa) => [casa.casa, casa.premium]),
+    [
+      [VILLA.casa, false],
+      [BOTTEGA.casa, true],
+      [STUDIO.casa, false],
+    ],
+  );
+  const bozza = p.laBozzaNuova(p.uno);
+  assert.deepEqual(bozza.premium, [BOTTEGA.casa]);
+  assert.equal(bozza.voci.licenze.quanti, "1");
+  /* E nella scheda si guarda la stessa cosa. */
+  assert.match(GESTIONE, /const suaPremium = laPremiumESua\(licenza, uno\.chi\);/);
+});
 
 test("accanto a ogni casa: fatturata, e con quale ricevuta, o da fatturare", () => {
   const p = laPaginaConLeCase({
