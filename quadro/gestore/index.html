@@ -2757,6 +2757,21 @@
           grid-row: 10;
         }
 
+        /* Piu' d'uno: ognuno la sua riga, uno sotto l'altro. Tutti sulla
+           decima si disegnavano uno sopra l'altro — in «Ricevute» i dati
+           anagrafici coprivano la prima ricevuta. */
+        #dove > .riquadro.larga ~ .riquadro.larga {
+          grid-row: 11;
+        }
+
+        #dove > .riquadro.larga ~ .riquadro.larga ~ .riquadro.larga {
+          grid-row: 12;
+        }
+
+        #dove > .riquadro.larga ~ .riquadro.larga ~ .riquadro.larga ~ .riquadro.larga {
+          grid-row: 13;
+        }
+
         #dove > .scheda-vuota,
         #dove > .foglio {
           grid-column: 2;
@@ -6313,6 +6328,13 @@
         width: auto;
       }
 
+      /* I soldi nei numeroni della sezione «Ricevute»: piu' piccoli di un
+         numero secco, che «1.234,00 €» in due colonne sul telefono ci stia. */
+      .numerone .valore.soldi-grandi {
+        font-size: clamp(1.25rem, 5.2vw, 1.7rem);
+        white-space: nowrap;
+      }
+
       /* Quali case, e quali Premium, stanno in questa ricevuta: una spunta
          l'una, sotto la riga che le conta. */
       .ricevuta-quali {
@@ -6739,6 +6761,7 @@
         "abbonamenti",
         "case",
         "installatori",
+        "ricevute",
         "licenze",
         "versioni",
         "collegamenti",
@@ -8136,11 +8159,12 @@
        * prende il posto di quella lunga: sette linguette in due righe. */
       const IL_DISEGNO_DELLA_LINGUETTA = {
         case: "casa",
+        ricevute: "ricevuta",
         licenze: "regalo",
         collegamenti: "filo",
         versioni: "telefono",
       };
-      const LE_SECONDARIE = ["licenze", "versioni", "collegamenti"];
+      const LE_SECONDARIE = ["ricevute", "licenze", "versioni", "collegamenti"];
       const LA_PAROLA_CORTA = {
         abbonamenti: "Licenze",
         licenze: "Regali",
@@ -8169,6 +8193,7 @@
           ["abbonamenti", "Abbonamenti e licenze", 0],
           ["case", "Case", 0],
           ["installatori", "Installatori", 0],
+          ["ricevute", "Ricevute", 0],
           ["licenze", "Regali e codici", 0],
           ["versioni", "App sui telefoni", 0],
           ["collegamenti", "Collegamenti", 0],
@@ -8207,13 +8232,15 @@
               ? leCase()
               : schermata === "installatori"
                 ? gliInstallatori()
-                : schermata === "licenze"
-                  ? leLicenze()
-                  : schermata === "abbonamenti"
-                    ? gliAbbonamenti()
-                    : schermata === "versioni"
-                      ? leVersioniDellApp() + leCaseEITelefoni()
-                      : laPanoramica()) + ilFoglioDisegnato;
+                : schermata === "ricevute"
+                  ? leRicevuteTutte()
+                  : schermata === "licenze"
+                    ? leLicenze()
+                    : schermata === "abbonamenti"
+                      ? gliAbbonamenti()
+                      : schermata === "versioni"
+                        ? leVersioniDellApp() + leCaseEITelefoni()
+                        : laPanoramica()) + ilFoglioDisegnato;
 
         if (primaVolta) {
           apriGliArchi(dove);
@@ -12400,12 +12427,12 @@
 
       /* Una ricevuta nell'elenco. `sua` e' falso per quelle di un installatore
        * che non c'e' piu': si aprono e si tolgono, non si correggono. */
-      function unaRicevutaInElenco(una, sua = true) {
+      function unaRicevutaInElenco(una, { colNome = false, siCorregge = true } = {}) {
         return `
           <li data-spiega>
             <span class="tondino ${una.pagataIl ? "verde" : "ambra"}">${LE_ICONE["ricevuta"]}</span>
             <span class="riga-testo">
-              <b>N. ${testo(una.numero)} del ${testo(ilGiornoBreve(una.del))}${sua ? "" : ` · ${testo(una.a?.nome || "senza nome")}`}</b>
+              <b>N. ${testo(una.numero)} del ${testo(ilGiornoBreve(una.del))}${colNome ? ` · ${testo(una.a?.nome || "senza nome")}` : ""}</b>
               <span>${testo(leVociDette(una))}${una.nota ? ` — ${testo(una.nota)}` : ""}</span>
               ${una.case?.length || una.premium?.length ? `<span>${testo(leCaseDellaRicevuta(una))}</span>` : ""}
             </span>
@@ -12417,13 +12444,14 @@
               <span class="pastiglia ${una.pagataIl ? "bene" : "attenta"}">${
                 una.pagataIl ? `pagata il ${testo(ilGiornoBreve(una.pagataIl))}` : "da incassare"
               }</span>
-              <button type="button" class="tasto piccolo forte" data-ricevuta-apri="${testo(una.id)}">Apri e stampa</button>
+              <button type="button" class="tasto piccolo forte" data-ricevuta-apri="${testo(una.id)}">Apri</button>
+              <button type="button" class="tasto piccolo" data-ricevuta-pdf="${testo(una.id)}">PDF</button>
               ${
                 una.pagataIl
                   ? `<button type="button" class="tasto piccolo" data-ricevuta-non-pagata="${testo(una.id)}">Non pagata</button>`
                   : `<button type="button" class="tasto piccolo" data-ricevuta-pagata="${testo(una.id)}">Segna pagata</button>`
               }
-              ${sua ? `<button type="button" class="tasto piccolo" data-ricevuta-modifica="${testo(una.id)}">Modifica</button>` : ""}
+              ${siCorregge ? `<button type="button" class="tasto piccolo" data-ricevuta-modifica="${testo(una.id)}">Modifica</button>` : ""}
               <button type="button" class="tasto piccolo male" data-ricevuta-elimina="${testo(una.id)}">Elimina</button>
             </span>
             <p class="spiega" hidden></p>
@@ -12597,6 +12625,87 @@
           </section>`;
       }
 
+      /* ── La sezione «Ricevute» ────────────────────────────────────────────
+       *
+       * «Mi devi creare una sezione nel menu dove ci sono tutte le ricevute
+       * emesse.» Prima si trovavano solo aprendo un installatore per volta.
+       * Qui stanno tutte, dalla piu' recente, con il nome di chi le ha
+       * avute; in cima i conti dell'anno — quante, quanto incassato, quanto
+       * manca — e sotto le stesse cose che si fanno dalla scheda: aprirla,
+       * scaricarla, segnarla pagata. «Modifica» porta alla scheda
+       * dell'installatore, dove c'e' il modulo con le sue case. */
+      let FILTRO_RICEVUTE = "tutte";
+      let ANNO_RICEVUTE = "";
+
+      function leRicevuteTutte() {
+        const tutte = RICEVUTE.ricevute;
+        const anno = oggiComeGiorno().slice(0, 4);
+        const dellAnno = tutte.filter((una) => String(una.del).startsWith(anno));
+        const somma = (lista, quale) =>
+          lista.reduce((fin, una) => fin + (Number(una[quale]) || 0), 0);
+        const pagate = dellAnno.filter((una) => una.pagataIl);
+        const daIncassare = tutte.filter((una) => !una.pagataIl);
+        const lordo = somma(dellAnno, "lordo");
+        const grande = (icona, etichetta, valore, dettaglio) => `
+          <div class="numerone">
+            <span class="etichetta">${LE_ICONE[icona]}${testo(etichetta)}</span>
+            <span class="valore soldi-grandi">${testo(valore)}</span>
+            <span class="dettaglio">${testo(dettaglio)}</span>
+          </div>`;
+        const anni = [...new Set(tutte.map((una) => String(una.del).slice(0, 4)))].sort().reverse();
+        if (ANNO_RICEVUTE && !anni.includes(ANNO_RICEVUTE)) ANNO_RICEVUTE = "";
+        const diQuellAnno = ANNO_RICEVUTE
+          ? tutte.filter((una) => String(una.del).startsWith(ANNO_RICEVUTE))
+          : tutte;
+        const viste = diQuellAnno.filter((una) =>
+          FILTRO_RICEVUTE === "da-incassare"
+            ? !una.pagataIl
+            : FILTRO_RICEVUTE === "pagate"
+              ? Boolean(una.pagataIl)
+              : true,
+        );
+        const pastiglia = (quale, parola, quanti) =>
+          `<button type="button" class="chip" data-filtro-ricevute="${testo(quale)}" aria-pressed="${FILTRO_RICEVUTE === quale}">${testo(parola)} <b>${Number(quanti)}</b></button>`;
+        const lAnno = (quale, parola) =>
+          `<button type="button" class="chip" data-anno-ricevute="${testo(quale)}" aria-pressed="${ANNO_RICEVUTE === quale}">${testo(parola)}</button>`;
+        const gliAnni =
+          anni.length > 1
+            ? lAnno("", "Ogni anno") + anni.map((uno) => lAnno(uno, uno)).join("")
+            : "";
+        const cE = (una) => INSTALLATORI.some((uno) => uno.chi === una.di);
+        return `
+          <div class="capo-sezione">
+            <div>
+              <h2>Ricevute</h2>
+              <p>Tutte le ricevute che hai emesso, a chiunque, dalla più recente. Una nuova si fa dalla scheda dell'installatore, dove ci sono le sue case.</p>
+            </div>
+          </div>
+          <div class="griglia griglia-4">
+            ${/* già HTML */ grande("ricevuta", "Emesse nel " + anno, String(dellAnno.length), "lordo " + gliEuro(lordo) + (lordo > IL_TETTO_DELL_ANNO ? ": sopra i " + gliEuro(IL_TETTO_DELL_ANNO) : ""))}
+            ${/* già HTML */ grande("ok", "Incassato nel " + anno, gliEuro(somma(pagate, "netto")), plurale(pagate.length, "ricevuta pagata", "ricevute pagate"))}
+            ${/* già HTML */ grande("euro", "Da incassare", gliEuro(somma(daIncassare, "netto")), daIncassare.length ? plurale(daIncassare.length, "ricevuta", "ricevute") + ", di ogni anno" : "niente in sospeso")}
+            ${/* già HTML */ grande("libro", "Ritenute nel " + anno, gliEuro(somma(dellAnno, "trattenuta")), "le versa chi ti paga, a tuo nome")}
+          </div>
+          <section class="riquadro larga" style="margin-top: 14px">
+            ${
+              tutte.length
+                ? `<div class="filtri" style="margin-bottom: 10px">
+                     ${/* già HTML */ pastiglia("tutte", "Tutte", diQuellAnno.length)}
+                     ${/* già HTML */ pastiglia("da-incassare", "Da incassare", diQuellAnno.filter((una) => !una.pagataIl).length)}
+                     ${/* già HTML */ pastiglia("pagate", "Pagate", diQuellAnno.filter((una) => una.pagataIl).length)}
+                     ${/* già HTML */ gliAnni}
+                   </div>
+                   ${
+                     viste.length
+                       ? `<ul class="elenco le-ricevute">${viste.map((una) => unaRicevutaInElenco(una, { colNome: true, siCorregge: cE(una) })).join("")}</ul>`
+                       : '<p class="nota">Nessuna ricevuta così.</p>'
+                   }`
+                : '<p class="nota">Ancora nessuna ricevuta. La prima si fa dalla scheda di un installatore: «Installatori», tocchi il suo nome, e in fondo trovi «Nuova ricevuta».</p>'
+            }
+          </section>
+          ${/* già HTML */ iMieiDatiInElenco()}`;
+      }
+
       /* Le ricevute di chi non c'e' piu': un installatore eliminato porta via
        * tutto il suo, ma queste sono conti tuoi e restano. Stanno in fondo
        * all'elenco degli installatori, e solo se ce ne sono. */
@@ -12608,7 +12717,7 @@
         return `
           <section class="riquadro larga" style="margin-top: 14px">
             <div class="capoRiquadro"><h3>Ricevute di installatori che non ci sono più</h3></div>
-            <ul class="elenco le-ricevute">${rimaste.map((una) => unaRicevutaInElenco(una, false)).join("")}</ul>
+            <ul class="elenco le-ricevute">${rimaste.map((una) => unaRicevutaInElenco(una, { colNome: true, siCorregge: false })).join("")}</ul>
           </section>`;
       }
 
@@ -12709,10 +12818,35 @@
         sfondo.setAttribute("aria-label", `Ricevuta n. ${una.numero}`);
         sfondo.innerHTML = `
           <div class="ricevuta-barra">
-            <button type="button" class="tasto forte" data-carta-stampa>Stampa o salva in PDF</button>
+            <button type="button" class="tasto forte" data-carta-pdf>Scarica il PDF</button>
+            ${PUO_CONDIVIDERE ? '<button type="button" class="tasto" data-carta-condividi>Condividi</button>' : ""}
+            <button type="button" class="tasto" data-carta-stampa>Stampa</button>
             <button type="button" class="tasto" data-carta-chiudi>Chiudi</button>
           </div>
           ${/* già HTML */ laCarta(una)}`;
+        /* Il PDF si chiede subito, mentre la carta si apre: al tocco e' gia'
+         * pronto, e «Condividi» parte dentro il tocco, come vuole il telefono. */
+        const ilFile = ilPdfDellaRicevuta(una);
+        ilFile.catch(() => {});
+        const colFile = (tasto, cosa) => async () => {
+          tasto.disabled = true;
+          try {
+            await cosa(await ilFile);
+          } catch (errore) {
+            if (errore instanceof ChiaveNoNo) chiedimiLaChiave();
+            else if (errore?.name !== "AbortError")
+              avvisa(errore?.message || "Il PDF non si è potuto fare: riprova");
+          } finally {
+            tasto.disabled = false;
+          }
+        };
+        const scarica = sfondo.querySelector("[data-carta-pdf]");
+        scarica.onclick = colFile(scarica, (file) => scaricaIlFile(file));
+        const condividi = sfondo.querySelector("[data-carta-condividi]");
+        if (condividi)
+          condividi.onclick = colFile(condividi, (file) =>
+            navigator.share({ files: [file], title: file.name.replace(/\.pdf$/, "") }),
+          );
         sfondo.querySelector("[data-carta-stampa]").onclick = () => {
           /* Il nome del file che propone «Salva in PDF» e' il titolo della pagina. */
           const prima = document.title;
@@ -12735,7 +12869,57 @@
         };
         document.body.append(sfondo);
         document.body.classList.add("con-la-ricevuta");
-        sfondo.querySelector("[data-carta-stampa]").focus();
+        sfondo.querySelector("[data-carta-pdf]").focus();
+      }
+
+      /* ── La ricevuta in PDF ───────────────────────────────────────────────
+       *
+       * «Pulsante stampa e crea pdf non funziona su smartphone.» «Stampa»
+       * chiede al browser la sua finestra di stampa, e su un telefono non
+       * sempre c'e'. Il PDF lo fa il quadro (`ricevuta/<id>.pdf`): qui si
+       * scarica come un file qualunque, o si passa a un'altra app — la posta,
+       * i messaggi — con «Condividi», dove il telefono lo sa fare. */
+      const PUO_CONDIVIDERE = (() => {
+        try {
+          return (
+            typeof navigator.canShare === "function" &&
+            navigator.canShare({
+              files: [new File([""], "prova.pdf", { type: "application/pdf" })],
+            })
+          );
+        } catch (_no) {
+          return false;
+        }
+      })();
+
+      const ilNomeDelPdf = (una) =>
+        "Ricevuta n. " +
+        (String(una.numero).replace(/[^0-9A-Za-z_-]+/g, "-") || "0") +
+        " del " +
+        ilGiornoBreve(una.del).replace(/\//g, "-") +
+        ".pdf";
+
+      async function ilPdfDellaRicevuta(una) {
+        const risposta = await fetch("ricevuta/" + encodeURIComponent(una.id) + ".pdf", {
+          headers: { authorization: `Bearer ${chiave}` },
+        });
+        if (risposta.status === 401) throw new ChiaveNoNo();
+        if (!risposta.ok) throw new Error("Il PDF non si è potuto fare: riprova");
+        return new File([await risposta.blob()], ilNomeDelPdf(una), { type: "application/pdf" });
+      }
+
+      /* Un file che il browser salva fra gli scaricati, col suo nome. */
+      function scaricaIlFile(file) {
+        const indirizzo = URL.createObjectURL(file);
+        const filo = document.createElement("a");
+        filo.href = indirizzo;
+        filo.download = file.name;
+        filo.style.display = "none";
+        document.body.append(filo);
+        filo.click();
+        filo.remove();
+        setTimeout(() => URL.revokeObjectURL(indirizzo), 60000);
+        avvisa("PDF scaricato: " + file.name);
       }
 
       function chiudiLaCarta() {
@@ -12830,7 +13014,11 @@
           );
           if (!una) return;
           RICEVUTA_BOZZA = laBozzaDa(una);
-          disegna();
+          /* Dalla sezione «Ricevute» il modulo non c'e': sta nella scheda
+           * dell'installatore, con le sue case. Si apre quella. */
+          if (!(foglioAperto?.tipo === "installatore" && foglioAperto.chi === una.di))
+            apriLInstallatore(una.di);
+          else disegna();
           dove.querySelector("[data-ricevuta-modulo]")?.scrollIntoView({ block: "nearest" });
         });
         ognuno("[data-ricevuta-annulla]", () => {
@@ -12839,6 +13027,27 @@
         });
         ognuno("[data-ricevuta-salva]", (tasto) => salvaLaRicevuta(tasto));
         ognuno("[data-ricevuta-apri]", (tasto) => apriLaCarta(tasto.dataset.ricevutaApri));
+        ognuno("[data-ricevuta-pdf]", async (tasto) => {
+          const una = RICEVUTE.ricevute.find((altra) => altra.id === tasto.dataset.ricevutaPdf);
+          if (!una) return;
+          tasto.disabled = true;
+          try {
+            scaricaIlFile(await ilPdfDellaRicevuta(una));
+          } catch (errore) {
+            if (errore instanceof ChiaveNoNo) chiedimiLaChiave();
+            else avvisa(errore?.message || "Il PDF non si è potuto fare: riprova");
+          } finally {
+            tasto.disabled = false;
+          }
+        });
+        ognuno("[data-filtro-ricevute]", (tasto) => {
+          FILTRO_RICEVUTE = tasto.dataset.filtroRicevute;
+          disegna();
+        });
+        ognuno("[data-anno-ricevute]", (tasto) => {
+          ANNO_RICEVUTE = tasto.dataset.annoRicevute;
+          disegna();
+        });
         const paga = (id, pagataIl, tasto) =>
           faiEpoi(tasto, () =>
             chiediPerLeRicevute(`/ricevuta/${encodeURIComponent(id)}`, {
