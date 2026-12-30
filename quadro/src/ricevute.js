@@ -130,6 +130,32 @@ function leVoci(dette) {
   return fuori;
 }
 
+/** Com'e' fatta la matricola di una casa. */
+const CASA = /^casa_[0-9a-f]{32}$/;
+
+/** Quante case, al massimo, in una ricevuta. */
+export const CASE_AL_MASSIMO = 200;
+
+/* «Mi devi mettere una spunta vicino alle case agganciate per indicare quali
+ * sono state fatturate e con quale ricevuta, idem per le utenze premium.»
+ *
+ * Una ricevuta ricorda **quali** case fattura — come utenze, e come licenze
+ * Premium — oltre a quante. Di ognuna tiene la matricola e il nome che aveva
+ * quel giorno: una casa che poi cambia nome, o che se ne va, sulla ricevuta
+ * resta quella che era. Una matricola detta due volte conta una. */
+function leCase(dette) {
+  if (dette === undefined || dette === null) return [];
+  if (!Array.isArray(dette) || dette.length > CASE_AL_MASSIMO)
+    throw new NoRicevuta(400, "case-storte");
+  const fuori = new Map();
+  for (const detta of dette) {
+    const casa = String(detta?.casa ?? "");
+    if (!CASA.test(casa)) throw new NoRicevuta(400, "case-storte");
+    if (!fuori.has(casa)) fuori.set(casa, { casa, nome: unaRiga(detta?.nome, 80) });
+  }
+  return [...fuori.values()];
+}
+
 /** Quanto vale una riga, in centesimi. */
 export const lImporto = (voce) =>
   Math.round((Number(voce?.quanti) || 0) * (Number(voce?.prezzo) || 0));
@@ -295,6 +321,8 @@ export class Ricevute {
           ? gia.ritenuta
           : unaPercentuale(detto?.ritenuta, this.emittente.ritenuta),
       nota: detto?.nota === undefined && gia ? gia.nota : piuRighe(detto?.nota, 500, 6),
+      case: detto?.case === undefined && gia ? gia.case || [] : leCase(detto?.case),
+      premium: detto?.premium === undefined && gia ? gia.premium || [] : leCase(detto?.premium),
       pagataIl,
     };
   }
@@ -386,6 +414,8 @@ export class Ricevute {
       netto: lordo - trattenuta,
       bollo: lordo > SOGLIA_DEL_BOLLO,
       nota: una.nota || "",
+      case: una.case || [],
+      premium: una.premium || [],
       pagataIl: una.pagataIl,
       a: unIntestatario(una.a),
       da: unEmittente(una.da ?? this.archivio.dati.emittente),

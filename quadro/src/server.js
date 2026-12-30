@@ -82,6 +82,7 @@
  *   POST   /gestore/installatore/<id>/ricevute   una ricevuta nuova
  *   PUT    /gestore/ricevuta/<ric_…>     correggila, o segnala pagata
  *   DELETE /gestore/ricevuta/<ric_…>     toglila
+ *   GET    /gestore/ricevuta/<ric_…>.pdf la carta, in PDF
  *
  * ─── Tre chiavi, e ognuna apre una porta sola ────────────────────────────
  *
@@ -145,6 +146,7 @@ import { leVersioniDelleApp } from "./versioni-delle-app.js";
 import { iTelefoniPerCasa } from "./telefoni-per-casa.js";
 import { UltimeDellApp } from "./ultime-dell-app.js";
 import { NoRicevuta, RICEVUTA_VALIDA, Ricevute } from "./ricevute.js";
+import { ilNomeDelFile, laCartaInPdf } from "./carta-pdf.js";
 import { daChiSiConta, eDaQui } from "./indirizzo.js";
 import {
   ATTESA_DEL_NEGOZIO,
@@ -2284,7 +2286,9 @@ export function costruisciIlServer({
     /* Una ricevuta ha righe e testi: quattro kilobyte non le bastano sempre. */
     const laRicevutaDetta = async () => {
       try {
-        return await ilCorpo(richiesta, 32 * 1024);
+        /* Con le case che fattura, una per riga e due elenchi, una ricevuta
+         * e' piu' lunga di prima: duecento case l'uno ci stanno. */
+        return await ilCorpo(richiesta, 64 * 1024);
       } catch (_errore) {
         return {};
       }
@@ -2336,6 +2340,38 @@ export function costruisciIlServer({
         registro.info(`una ricevuta nuova: ${fatta.id} per ${suo.chi}`);
         json(risposta, { fatta, ...ricevute.quadro() });
       });
+      return;
+    }
+
+    /* La carta in PDF: la fa il quadro, e la gestione la scarica o la passa
+     * a un'altra app. Su un telefono la finestra di stampa del browser non
+     * c'e' sempre, e «Stampa o salva in PDF» li' non faceva niente. */
+    const ilPdf = new RegExp(`^/ricevuta/(${RICEVUTA_VALIDA.source.slice(1, -1)})\\.pdf$`).exec(
+      via,
+    );
+    if (ilPdf && metodo === "GET") {
+      const una = ricevute.quella(ilPdf[1]);
+      if (!una) {
+        male(risposta, 404, "questa ricevuta non c'e'");
+        return;
+      }
+      const vestita = ricevute.vestita(una);
+      let logo = null;
+      try {
+        logo = readFileSync(new URL("../marchio/gdahome.png", import.meta.url));
+      } catch (_nonCE) {
+        logo = null;
+      }
+      const byte = laCartaInPdf(vestita, { logo });
+      const nome = ilNomeDelFile(vestita);
+      risposta.writeHead(200, {
+        "content-type": "application/pdf",
+        "content-length": byte.length,
+        "content-disposition": `attachment; filename="${nome}"`,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      risposta.end(byte);
       return;
     }
 
