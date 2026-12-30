@@ -3433,8 +3433,14 @@ export default Object.freeze({
   "Handbrake on": "Frein à main serré",
   "History didn't answer: retrying shortly.":
     "L'historique n'a pas répondu : nouvel essai sous peu.",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "L'historique nécessite l'énergie de la wallbox : choisissez-la dans l'onglet Voiture de la configuration.",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "L'historique a besoin de l'énergie délivrée par la wallbox, en kWh (la puissance ne suffit pas). Elle se choisit dans la configuration, sous « Voiture et trajets », à la ligne « Énergie de la wallbox aujourd'hui (kWh) ».",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "Vous avez une voiture ouverte avec le crayon, et cet appareil modifierait des champs qu'elle a déjà remplis :",
+  "It is another car: add it as a new one": "C'est une autre voiture : l'ajouter comme nouvelle",
+  "It is another car: update the one that already has this name":
+    "C'est une autre voiture : mettre à jour celle qui porte déjà ce nom",
+  "It is the same car: update the open one": "C'est la même voiture : mettre à jour celle qui est ouverte",
   "Km driven": "Km parcourus",
   locked: "verrouillées",
   "Next month": "Mois suivant",

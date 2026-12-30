@@ -3390,8 +3390,14 @@ export default Object.freeze({
   "Full power, now": "पूरी शक्ति, अभी",
   "Handbrake on": "हैंडब्रेक लगा है",
   "History didn't answer: retrying shortly.": "इतिहास ने जवाब नहीं दिया: थोड़ी देर में फिर कोशिश।",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "इतिहास के लिए वॉलबॉक्स की ऊर्जा चाहिए: कॉन्फ़िग के कार टैब में चुनें।",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "इतिहास के लिए वॉलबॉक्स द्वारा दी गई ऊर्जा kWh में चाहिए (केवल पावर काफ़ी नहीं है)। इसे कॉन्फ़िग में «कार और यात्राएँ» के अंतर्गत, «आज वॉलबॉक्स की ऊर्जा (kWh)» पंक्ति में चुनें।",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "आपने पेंसिल से एक कार खोल रखी है, और यह डिवाइस उसके पहले से भरे हुए फ़ील्ड बदल देगा:",
+  "It is another car: add it as a new one": "यह दूसरी कार है: इसे नई कार के रूप में जोड़ें",
+  "It is another car: update the one that already has this name":
+    "यह दूसरी कार है: जिस कार का यही नाम है उसे अपडेट करें",
+  "It is the same car: update the open one": "यह वही कार है: खुली हुई कार को अपडेट करें",
   "Km driven": "चले गए किमी",
   locked: "लॉक",
   "Next month": "अगला महीना",

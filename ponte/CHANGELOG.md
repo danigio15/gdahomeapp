@@ -14,6 +14,32 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.40
+
+- **Aggiungere una seconda auto da un'integrazione non riscrive più quella
+  aperta.** «Mi sballa i campi già compilati dell'auto», da chi stava
+  configurando la seconda vettura. Il tasto dice «Aggiungi da
+  un'integrazione», ma con un'auto aperta con la matita il dispositivo scelto
+  si versava dentro quella, senza chiedere: batteria, autonomia e chilometri
+  della prima diventavano quelli della seconda. Ora, quando il dispositivo ha
+  un altro nome e cambierebbe caselle già compilate con entità che in Home
+  Assistant esistono ancora, l'anteprima lo dice — quale auto, quali caselle
+  — e chiede: «È un'altra auto: aggiungila come nuova» (la risposta già
+  scelta) oppure «È la stessa auto: aggiorna quella aperta». Se un'altra auto
+  porta già il nome del dispositivo, «un'altra auto» è quella: si aggiorna
+  lei e non nasce un doppione. Chi ricollega la
+  stessa auto dopo aver cambiato integrazione non si sente chiedere niente:
+  le entità di prima non ci sono più, e va come è sempre andato, foto
+  comprese.
+- **Lo storico delle ricariche dice cosa gli serve, e dove si mette.** Al
+  posto di «scegli l'energia della wallbox nella scheda Auto del config» —
+  che non diceva né quale dato né quale riga — c'è: serve l'energia erogata
+  dalla colonnina, in kWh (la potenza non basta), e si sceglie nel Config, in
+  «Auto e viaggi», alla riga «Energia wallbox oggi (kWh)».
+- **Nell'anteprima dell'auto, autonomia e chilometri hanno un nome.** Erano
+  le uniche due caselle scritte col riferimento interno (`dm.ev_autonomia`,
+  `dm.ev_odometro`).
+
 ## 2.0.39
 
 - **Il pannello a muro lavora molto meno mentre riposa, e si sveglia più

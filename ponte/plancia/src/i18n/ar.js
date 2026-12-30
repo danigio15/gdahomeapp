@@ -3375,8 +3375,14 @@ export default Object.freeze({
   "Full power, now": "قدرة كاملة، الآن",
   "Handbrake on": "فرملة اليد مشدودة",
   "History didn't answer: retrying shortly.": "لم يستجب السجل: سأعيد المحاولة قريبًا.",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "يحتاج السجل إلى طاقة شاحن الحائط: اخترها في تبويب السيارة في الإعدادات.",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "يحتاج السجل إلى الطاقة التي يسلّمها شاحن الحائط بوحدة ك.و.س (القدرة لا تكفي). تُختار من الإعدادات، في «السيارة والرحلات»، في سطر «طاقة شاحن الحائط اليوم (ك.و.س)».",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "لديك سيارة مفتوحة بالقلم، وهذا الجهاز سيغيّر حقولاً معبّأة فيها من قبل:",
+  "It is another car: add it as a new one": "إنها سيارة أخرى: أضفها كسيارة جديدة",
+  "It is another car: update the one that already has this name":
+    "إنها سيارة أخرى: حدّث السيارة التي تحمل هذا الاسم",
+  "It is the same car: update the open one": "إنها السيارة نفسها: حدّث السيارة المفتوحة",
   "Km driven": "الكيلومترات المقطوعة",
   locked: "مقفلة",
   "Next month": "الشهر التالي",

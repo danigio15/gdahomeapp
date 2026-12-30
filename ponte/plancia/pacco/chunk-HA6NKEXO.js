@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-JYHBDFAN.js";
+} from "./chunk-T6IKFR7S.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5269,14 +5269,15 @@ function updateVehicle(list = [], uid, patch = {}) {
     ) : car
   );
 }
-function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = "", aperta = "", metadata = {} } = {}) {
+function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = "", aperta = "", metadata = {}, comeNuova = false } = {}) {
   const auto = vehicleList(list);
   const nome = clean10(name);
   const chiaveAperta = clean10(aperta);
   const caselle = Object.fromEntries(
     Object.entries(isObject(mappa) ? mappa : {}).map(([chiave, valore]) => [clean10(chiave), clean10(valore)]).filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore)
   );
-  const bersaglio = chiaveAperta && auto.find((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta) || nome && auto.find((car) => clean10(car?.name) === nome) || null;
+  const perNome = nome && auto.find((car) => clean10(car?.name) === nome) || null;
+  const bersaglio = comeNuova ? perNome : chiaveAperta && auto.find((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta) || perNome;
   if (bersaglio) {
     const uid = clean10(bersaglio[VEHICLE_KEY_FIELD]);
     const mappatura = { ...bersaglio[VEHICLE_OVERRIDES_FIELD] || {}, ...caselle };
@@ -5299,6 +5300,29 @@ function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = ""
     overrides: caselle
   };
   return { cars: [...auto, nata], uid: clean10(nata[VEHICLE_KEY_FIELD]), nuova: true };
+}
+function caselleCheCambierebbero(list = [], { name = "", mappa = {}, aperta = "", vive = () => true } = {}) {
+  const niente = { auto: null, caselle: [], omonima: false };
+  const chiaveAperta = clean10(aperta);
+  if (!chiaveAperta) return niente;
+  const bersaglio = vehicleList(list).find(
+    (car) => clean10(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta
+  );
+  if (!bersaglio || clean10(bersaglio.name) === clean10(name)) return niente;
+  const sue = bersaglio[VEHICLE_OVERRIDES_FIELD] || {};
+  const caselle = Object.entries(isObject(mappa) ? mappa : {}).map(([chiave, valore]) => [clean10(chiave), clean10(valore)]).filter(([chiave, valore]) => {
+    if (!chiave.startsWith("dm.ev_") || !valore) return false;
+    const adesso = clean10(sue[chiave]);
+    return Boolean(adesso) && adesso !== valore && Boolean(vive(adesso));
+  }).map(([chiave]) => chiave);
+  if (!caselle.length) return niente;
+  return {
+    auto: { uid: chiaveAperta, name: clean10(bersaglio.name) },
+    caselle,
+    /* C'e' gia' un'altra auto con il nome del dispositivo: «un'altra auto»
+     * vuol dire quella, non una in piu'. */
+    omonima: vehicleList(list).some((car) => clean10(car?.name) === clean10(name))
+  };
 }
 function conLeCaselleScritte(list = [], uid, caselle = {}, eDiCasa = () => false) {
   const auto = array(list);
@@ -9230,6 +9254,7 @@ export {
   vehiclePhoto,
   updateVehicle,
   accogliAutoDalDispositivo,
+  caselleCheCambierebbero,
   conLeCaselleScritte,
   stessoModello,
   laVetturaDelleCaselle,

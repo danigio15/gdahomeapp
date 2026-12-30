@@ -824,8 +824,8 @@ function cartaStorico(l) {
   if (!l.lettore.entita("dm.ev_energia_wallbox_oggi"))
     corpo = `<p class="dm-na-vuoto">${esc(
       t(
-        "Per lo storico serve l'energia della wallbox: si sceglie nella scheda Auto del config.",
-        "History needs the wallbox energy: choose it in the Car tab of the config.",
+        "Per lo storico serve l'energia erogata dalla colonnina, in kWh (la potenza non basta). Si sceglie nel Config, in «Auto e viaggi», alla riga «Energia wallbox oggi (kWh)».",
+        "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.",
       ),
     )}</p>`;
   else if (s.stato === "carico" || s.stato === "vuoto")
