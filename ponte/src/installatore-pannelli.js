@@ -2047,6 +2047,93 @@ export class Installatore {
     }
   }
 
+  /* Il riposo misurato: il pannello passa a riposo la gran parte del giorno,
+   * ed e' li' che scalda. Da un NSPanel a riposo sulle foto con la neve: il
+   * compositore della pagina a meta' di un core per sei fotogrammi al secondo.
+   * Al banco non si rifa' (li' un fotogramma costa mezzo millisecondo), quindi
+   * si prova sul pannello: a riposo, il lavoro dei fili com'e', poi togliendo
+   * una cosa alla volta con uno stile messo solo per la prova
+   * ([PROVE_DEL_RIPOSO]), e il verdetto. Il pannello torna com'era. */
+  async _ilRiposoMisurato(
+    indirizzo,
+    { secondi = 6, assesto = 8000, fraLeProve = 1500, traccia = 5000 } = {},
+  ) {
+    let raccolti = [];
+    let finita = null;
+    const plancia = await this._apriLaPlancia(indirizzo, (m) => {
+      if (m.method === "Tracing.dataCollected") raccolti.push(...(m.params?.value || []));
+      else if (m.method === "Tracing.tracingComplete") finita?.();
+    });
+    if (typeof plancia === "string") return plancia;
+    const { cdp } = plancia;
+    const valore = async (expression, attesa) =>
+      (
+        await cdp(
+          "Runtime.evaluate",
+          { expression, returnByValue: true, awaitPromise: true },
+          attesa,
+        )
+      )?.result?.value;
+    let eraSveglio = false;
+    try {
+      eraSveglio = !(await valore(`!!document.querySelector('[data-mu-fa="sveglia"]')`));
+      if (!(await valore(VAI_A_RIPOSO).catch(() => false)))
+        return "questa plancia non va a riposo a comando";
+      /* Il tempo di arrivarci: la foto, la neve che prende il suo passo. */
+      await dorme(assesto);
+      const righe = [cosaCEARiposo(await valore(COSA_C_E_A_RIPOSO).catch(() => null))];
+      const prove = [];
+      for (const prova of PROVE_DEL_RIPOSO) {
+        await valore(stileDellaProva(prova.stile));
+        await dorme(fraLeProve);
+        await valore(SPIA_CHI_SI_MUOVE).catch(() => null);
+        const fili = await this.adb
+          .shell(indirizzo, filiAlLavoro(this.muroPackage, secondi), { root: true, attesa: 60_000 })
+          .catch((e) => `? ${e.message}`);
+        const mosso = await valore(CHI_SI_E_MOSSO).catch(() => null);
+        const misura = { ...lavoroDeiFili(fili), fotogrammi: mosso?.fotogrammiChiesti ?? null };
+        prove.push({ nome: prova.nome, chiave: prova.chiave, misura });
+        righe.push(rigaDelRiposo(prova.nome, misura, secondi));
+      }
+      righe.push("", verdettoDelRiposo(prove));
+      /* E chi lavora, a riposo com'e': i fili dicono quanto, la traccia dice
+       * a fare che cosa. Dopo le prove, che non ne sentano il peso. */
+      await valore(stileDellaProva("")).catch(() => null);
+      await dorme(fraLeProve);
+      const partita = await cdp("Tracing.start", {
+        transferMode: "ReportEvents",
+        traceConfig: { includedCategories: CATEGORIE_DEL_CAMBIO },
+      }).then(
+        () => true,
+        () => false,
+      );
+      if (partita) {
+        await dorme(traccia);
+        const arrivata = new Promise((ok) => {
+          finita = ok;
+          setTimeout(ok, 30_000).unref?.();
+        });
+        await cdp("Tracing.end").catch(() => null);
+        await arrivata;
+        finita = null;
+        righe.push(
+          "",
+          `-- chi lavora a riposo (traccia di ${Math.round(traccia / 1000)} secondi):`,
+          ...riassuntoDellaTraccia(raccolti, 10),
+        );
+        raccolti = [];
+      }
+      return righe.join("\n");
+    } catch (errore) {
+      return `non riuscito (${errore.message || errore})`;
+    } finally {
+      await cdp("Tracing.end").catch(() => null);
+      await valore(stileDellaProva("")).catch(() => null);
+      if (eraSveglio) await valore(SVEGLIA_IL_MURO, 10_000).catch(() => null);
+      await plancia.chiudi();
+    }
+  }
+
   /* «Disegna le pagine di nascosto dopo l'avvio» si accende solo se serve
    * davvero: qui la prova. La prima analisi l'ha detto: riavviare l'app non
    * rifa' la prima volta lenta (Clima 6,5 s appena aggiornata, 1,0 s dopo un
@@ -5111,6 +5198,9 @@ export class Installatore {
      * indietro, e su un Wi-Fi in difficolta' tiene occupato il pannello per
      * minuti. Era a meta', e dopo di lei ogni domanda «ci ha messo troppo»
      * (l'analisi del Salone): adesso non guasta piu' le altre. */
+    /* Il riposo misurato, col pannello com'era (le sue pagine gia' pronte):
+     * prima del cambio di pagina, che ricarica la plancia. */
+    await parte("Il riposo misurato", () => this._ilRiposoMisurato(indirizzo), 180_000);
     /* Il cambio di pagina misurato sul pannello vero: ricarica la plancia,
      * quindi va dopo tutto quello che guarda il pannello com'era. */
     await parte(
@@ -5807,6 +5897,119 @@ const PROVE_DEL_DISEGNO = Object.freeze([
   { nome: "senza immagini", stile: "img,video,canvas{visibility:hidden!important}" },
   { nome: "senza angoli tondi", stile: "*,*::before,*::after{border-radius:0!important}" },
 ]);
+
+/* Le prove del riposo: lo stile messo solo per i secondi della misura. La
+ * prima e l'ultima sono il riposo com'e': fra le due si vede quanto balla la
+ * misura da sola. */
+export const PROVE_DEL_RIPOSO = Object.freeze([
+  { chiave: "prima", nome: "com'e'", stile: "" },
+  {
+    chiave: "pagine",
+    nome: "con le pagine messe via tutte spente",
+    stile: "#dm-muro .mu-strato.mu-via{content-visibility:hidden!important}",
+  },
+  {
+    chiave: "tele",
+    nome: "senza quello che si muove (la neve, i disegni delle feste)",
+    stile: "#dm-muro canvas{display:none!important}",
+  },
+  { chiave: "dopo", nome: "com'e', di nuovo", stile: "" },
+]);
+
+/* Eseguita dentro la pagina: mette (o toglie, se vuoto) lo stile della prova. */
+export function stileDellaProva(stile = "") {
+  return `(() => { document.getElementById("dm-prova-del-riposo")?.remove(); const stile = ${JSON.stringify(String(stile))}; if (stile) { const s = document.createElement("style"); s.id = "dm-prova-del-riposo"; s.textContent = stile; document.head.appendChild(s); } return true; })()`;
+}
+
+/* Eseguita dentro la pagina: che cosa c'e' a schermo e sotto, a riposo. */
+export const COSA_C_E_A_RIPOSO = `(() => {
+  const messi = [...document.querySelectorAll("#dm-muro .mu-strato.mu-via")].filter((s) => s.childElementCount);
+  return {
+    riposo: !!document.querySelector('[data-mu-fa="sveglia"]'),
+    messiVia: messi.length,
+    dipinti: messi.filter((s) => getComputedStyle(s).contentVisibility !== "hidden").length,
+    tele: document.querySelectorAll("#dm-muro canvas").length,
+    nodi: document.getElementsByTagName("*").length,
+  };
+})()`;
+
+export function cosaCEARiposo(detto) {
+  if (!detto || typeof detto !== "object") return "a riposo: non ho potuto guardare la pagina";
+  if (!detto.riposo) return "il pannello non e' andato a riposo";
+  const sotto = detto.messiVia
+    ? `${detto.messiVia} pagine tenute pronte sotto, ${detto.dipinti} dipinte`
+    : "nessuna pagina tenuta pronta sotto";
+  return `a riposo: ${sotto} · ${detto.tele} tele che si disegnano · ${detto.nodi} pezzi in pagina`;
+}
+
+/** Quello che dice [filiAlLavoro], in numeri: del processo della WebView il
+ * compositore, il filo della pagina e la somma dei fili elencati; dell'app
+ * la somma. Percento di un core. */
+export function lavoroDeiFili(detto) {
+  const misura = { compositore: null, pagina: null, webview: null, app: null };
+  let dove = "";
+  for (const riga of String(detto || "").split("\n")) {
+    if (riga.startsWith("-- ")) {
+      dove = /webview/.test(riga) ? "webview" : "app";
+      misura[dove] ??= 0;
+      continue;
+    }
+    const letta = riga.match(/^(\d+)% (.*)$/);
+    if (!letta || !dove) continue;
+    const quanto = Number(letta[1]);
+    misura[dove] += quanto;
+    if (dove !== "webview") continue;
+    if (letta[2].trim() === "Compositor") misura.compositore = quanto;
+    else if (letta[2].trim() === "CrRendererMain") misura.pagina = quanto;
+  }
+  /* Il processo c'era ma quei due fili non hanno lavorato abbastanza da
+   * comparire: zero, non «non misurato». */
+  if (misura.webview !== null) {
+    misura.compositore ??= 0;
+    misura.pagina ??= 0;
+  }
+  return misura;
+}
+
+/** Una riga per una prova del riposo. */
+export function rigaDelRiposo(nome, misura, secondi = 6) {
+  if (!misura || misura.webview === null || misura.webview === undefined)
+    return `${nome}: non misurata (la WebView non si e' lasciata leggere)`;
+  const chiesti =
+    misura.fotogrammi === null || misura.fotogrammi === undefined
+      ? ""
+      : ` · ${misura.fotogrammi} fotogrammi chiesti in ${secondi} s`;
+  return `${nome}: compositore ${misura.compositore}% · filo della pagina ${misura.pagina}% · tutta la WebView ${misura.webview}% · l'app ${misura.app ?? "?"}%${chiesti}`;
+}
+
+/** Il verdetto: che cosa pesa a riposo. Una prova «pesa» se toglie al
+ * compositore almeno dieci punti e un terzo del suo lavoro, e piu' di quanto
+ * la misura balla da sola (la differenza fra i due «com'e'»). */
+export function verdettoDelRiposo(prove = []) {
+  const di = (chiave) => prove.find((p) => p.chiave === chiave)?.misura;
+  const letto = (m) => (m && m.webview !== null && m.webview !== undefined ? m.compositore : null);
+  const prima = letto(di("prima"));
+  const dopo = letto(di("dopo"));
+  if (prima === null && dopo === null) return "Verdetto: non misurato.";
+  const base = prima === null ? dopo : dopo === null ? prima : (prima + dopo) / 2;
+  const balla = prima === null || dopo === null ? 0 : Math.abs(prima - dopo);
+  if (base < 15)
+    return `Verdetto: a riposo il compositore lavora poco (${Math.round(base)}% di un core): qui non c'e' da togliere.`;
+  const pesa = (chiave) => {
+    const c = letto(di(chiave));
+    if (c === null) return null;
+    const tolto = base - c;
+    return tolto >= 10 && tolto >= base / 3 && tolto > balla ? Math.round(tolto) : 0;
+  };
+  const pagine = pesa("pagine");
+  const tele = pesa("tele");
+  const detti = [];
+  if (pagine) detti.push(`le pagine tenute pronte sotto il riposo (${pagine} punti in meno senza)`);
+  if (tele) detti.push(`quello che si muove sul riposo (${tele} punti in meno senza)`);
+  if (detti.length)
+    return `Verdetto: a riposo il compositore sta al ${Math.round(base)}% di un core. ${pagine ? "Pesano" : "Pesa"} ${detti.join(" e ")}.`;
+  return `Verdetto: a riposo il compositore sta al ${Math.round(base)}% di un core, e non scende ne' spegnendo le pagine sotto ne' togliendo quello che si muove (fra una misura e l'altra balla di ${balla} punti): il lavoro e' altrove.`;
+}
 
 /** Il tempo della scheda video a disegnare i pezzi della pagina, in ms: la
  * somma dei `RasterDecoderImpl::DoEndRasterCHROMIUM` della traccia. */

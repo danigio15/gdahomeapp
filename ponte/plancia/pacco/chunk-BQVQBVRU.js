@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-YR2Y4OQF.js";
+} from "./chunk-SB4FOBXG.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-X3YGHKE4.js";
+} from "./chunk-JU4SQ5AA.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -45040,10 +45040,12 @@ function vistaDelMuro(nodo = doc?.getElementById?.(ID)) {
     if (strato.dataset?.muStrato && !strato.classList.contains("mu-via")) return strato;
   return nodo || null;
 }
-function chiaveDelloStrato(pagina) {
-  if (state27.riposo) return "riposo";
+function chiaveDellaPagina(pagina) {
   const zona = pagina?.modello === "clima" ? `:${zonaDellaPagina(pagina)}` : "";
   return `p${state27.pagina}:${clean(pagina?.id)}${zona}`;
+}
+function chiaveDelloStrato(pagina) {
+  return state27.riposo ? "riposo" : chiaveDellaPagina(pagina);
 }
 function stratoGiaFatto() {
   if (!paginePronte()) return false;
@@ -45071,6 +45073,7 @@ function mettiViaLoStrato(strato) {
 }
 function rimettiInVista(strato) {
   strato.classList.remove("mu-via", "mu-spenta");
+  delete strato.dataset.muDorme;
   strato.removeAttribute("aria-hidden");
   strato.__dmUsato = ++strati2.giro;
 }
@@ -45113,6 +45116,7 @@ function scegliLoStrato(tela2, chiave) {
   }
   if (altri.length >= STRATI_AL_MASSIMO)
     altri.sort((a, b2) => (a.__dmUsato || 0) - (b2.__dmUsato || 0))[0].remove();
+  if (chiave === "riposo") addormentaGliStrati(altri);
   let tornato = false;
   if (!vivo) {
     vivo = doc.createElement("div");
@@ -45127,6 +45131,27 @@ function scegliLoStrato(tela2, chiave) {
   vivo.__dmTornato = false;
   rimettiInVista(vivo);
   return { vivo, tornato };
+}
+function addormentaGliStrati(altri) {
+  sistemaLUltimo();
+  const sveglia = chiaveDellaPagina(state27.muro?.pagine?.[state27.pagina]);
+  for (const strato of altri) {
+    if (strato.dataset.muStrato === sveglia || strato.classList.contains("mu-spenta")) continue;
+    if (!strato.childElementCount) continue;
+    strato.classList.add("mu-spenta");
+    strato.dataset.muDorme = "1";
+  }
+}
+var stratiCheDormono = (tela2 = doc?.getElementById?.(ID)?.firstElementChild) => [...tela2?.children || []].filter(
+  (s) => s.dataset?.muDorme && s.classList.contains("mu-via") && s.classList.contains("mu-spenta")
+);
+function ridipingiUnoStrato() {
+  if (!paginePronte() || state27.riposo) return "";
+  const [strato] = stratiCheDormono();
+  if (!strato) return "";
+  delete strato.dataset.muDorme;
+  strato.classList.remove("mu-spenta");
+  return strato.dataset.muStrato || "";
 }
 var RICHIAMO_DI_UN_NOME = /url\((?:&quot;|&#39;|['"])?#([^)'"&\s]+)|href="#([^"]+)"/g;
 function nomiDelloStrato(markup, coda) {
@@ -45239,14 +45264,15 @@ function sistemaLUltimo() {
 }
 function programmaLAnticipo(fra = ANTICIPO_DOPO) {
   if (anticipo.timer || !paginePronte() || !root.setTimeout) return;
-  if (anticipo.finito === pannelloDiAdesso() && !anticipo.ultimo) return;
+  if (anticipo.finito === pannelloDiAdesso() && !anticipo.ultimo && !stratiCheDormono().length)
+    return;
   anticipo.timer = root.setTimeout(() => {
     anticipo.timer = 0;
     const perche = nonSiPreparaPerche();
     if (perche === "spento") return;
     if (perche === "riposo") return;
     if (perche) return programmaLAnticipo(ANTICIPO_A_PANNELLO_FERMO);
-    if (preparaUnaPagina()) programmaLAnticipo(ANTICIPO_FRA_UNA_E_L_ALTRA);
+    if (ridipingiUnoStrato() || preparaUnaPagina()) programmaLAnticipo(ANTICIPO_FRA_UNA_E_L_ALTRA);
     else sistemaLUltimo();
   }, fra);
 }
@@ -45259,6 +45285,7 @@ function fermaLAnticipo() {
 }
 root.__dmMuroAnticipa = () => preparaUnaPagina({ comunque: true });
 root.__dmMuroAnticipate = () => anticipo.fatte;
+root.__dmMuroRidipingi = () => ridipingiUnoStrato();
 function caricaLeTelecamere(nodo, vecchie = /* @__PURE__ */ new Map()) {
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]")) {
     const entity = img.dataset.muTelecamera;

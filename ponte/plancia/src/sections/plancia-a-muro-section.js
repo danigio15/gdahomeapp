@@ -7596,10 +7596,12 @@ function vistaDelMuro(nodo = doc?.getElementById?.(ID)) {
 }
 
 /* La chiave dello strato: la pagina, e per il Clima la sua linguetta. */
-function chiaveDelloStrato(pagina) {
-  if (state.riposo) return "riposo";
+function chiaveDellaPagina(pagina) {
   const zona = pagina?.modello === "clima" ? `:${zonaDellaPagina(pagina)}` : "";
   return `p${state.pagina}:${clean(pagina?.id)}${zona}`;
+}
+function chiaveDelloStrato(pagina) {
+  return state.riposo ? "riposo" : chiaveDellaPagina(pagina);
 }
 
 /* La pagina aperta ha gia' il suo strato, col disegno dentro. */
@@ -7641,6 +7643,7 @@ function mettiViaLoStrato(strato) {
 
 function rimettiInVista(strato) {
   strato.classList.remove("mu-via", "mu-spenta");
+  delete strato.dataset.muDorme;
   strato.removeAttribute("aria-hidden");
   strato.__dmUsato = ++strati.giro;
 }
@@ -7693,6 +7696,7 @@ function scegliLoStrato(tela, chiave) {
   /* Troppi: se ne va quello che non si apre da piu' tempo. */
   if (altri.length >= STRATI_AL_MASSIMO)
     altri.sort((a, b) => (a.__dmUsato || 0) - (b.__dmUsato || 0))[0].remove();
+  if (chiave === "riposo") addormentaGliStrati(altri);
   let tornato = false;
   if (!vivo) {
     vivo = doc.createElement("div");
@@ -7708,6 +7712,51 @@ function scegliLoStrato(tela, chiave) {
   vivo.__dmTornato = false;
   rimettiInVista(vivo);
   return { vivo, tornato };
+}
+
+/* A riposo le pagine tenute pronte dormono anche loro.
+ *
+ * Dall'Analisi hardware di un NSPanel a riposo sulle foto, con la neve
+ * sopra: il compositore della pagina a meta' di un core per sei fotogrammi
+ * al secondo, e la neve — che ne chiede otto — scesa da sola a tre perche'
+ * non le arrivavano. Prima che gli strati messi via restassero dipinti, lo
+ * stesso pannello di fotogrammi ne faceva quindici con meta' del lavoro:
+ * cinque pagine intere dipinte sotto il riposo sono cinque pagine in piu' che
+ * il compositore si porta dietro a ogni fotogramma, per mostrarne zero.
+ *
+ * Quindi andando a riposo gli strati si spengono (`mu-spenta`, come quelli
+ * con dentro qualcosa che si muove): tutti tranne quello della pagina che il
+ * risveglio rimostra, che resta dipinto — il risveglio e' un tocco, e deve
+ * restare svelto. Gli altri si ridipingono da soli dopo il risveglio, uno
+ * alla volta e a pannello fermo (`ridipingiUnoStrato`, col passo
+ * dell'anticipo); chi tocca una scheda prima la trova spenta e la ridipinge
+ * li', come ogni strato spento. */
+function addormentaGliStrati(altri) {
+  /* Quello appena preparato si sistema adesso: se dentro qualcosa si muove
+   * ancora si spegne per conto suo, e non lo ridipinge il risveglio. */
+  sistemaLUltimo();
+  const sveglia = chiaveDellaPagina(state.muro?.pagine?.[state.pagina]);
+  for (const strato of altri) {
+    if (strato.dataset.muStrato === sveglia || strato.classList.contains("mu-spenta")) continue;
+    if (!strato.childElementCount) continue;
+    strato.classList.add("mu-spenta");
+    strato.dataset.muDorme = "1";
+  }
+}
+
+const stratiCheDormono = (tela = doc?.getElementById?.(ID)?.firstElementChild) =>
+  [...(tela?.children || [])].filter(
+    (s) => s.dataset?.muDorme && s.classList.contains("mu-via") && s.classList.contains("mu-spenta"),
+  );
+
+/** Ridipinge uno strato spento dal riposo. Torna la sua chiave, o niente. */
+function ridipingiUnoStrato() {
+  if (!paginePronte() || state.riposo) return "";
+  const [strato] = stratiCheDormono();
+  if (!strato) return "";
+  delete strato.dataset.muDorme;
+  strato.classList.remove("mu-spenta");
+  return strato.dataset.muStrato || "";
 }
 
 /* I disegni portano dei nomi (`id`) a cui si riferiscono le loro sfumature e
@@ -7878,7 +7927,8 @@ function sistemaLUltimo() {
 
 function programmaLAnticipo(fra = ANTICIPO_DOPO) {
   if (anticipo.timer || !paginePronte() || !root.setTimeout) return;
-  if (anticipo.finito === pannelloDiAdesso() && !anticipo.ultimo) return;
+  if (anticipo.finito === pannelloDiAdesso() && !anticipo.ultimo && !stratiCheDormono().length)
+    return;
   anticipo.timer = root.setTimeout(() => {
     anticipo.timer = 0;
     const perche = nonSiPreparaPerche();
@@ -7887,7 +7937,8 @@ function programmaLAnticipo(fra = ANTICIPO_DOPO) {
      * primo disegno dopo il risveglio a riprogrammare. */
     if (perche === "riposo") return;
     if (perche) return programmaLAnticipo(ANTICIPO_A_PANNELLO_FERMO);
-    if (preparaUnaPagina()) programmaLAnticipo(ANTICIPO_FRA_UNA_E_L_ALTRA);
+    /* Prima chi dorme dal riposo (ridipingerlo e' poco), poi chi manca. */
+    if (ridipingiUnoStrato() || preparaUnaPagina()) programmaLAnticipo(ANTICIPO_FRA_UNA_E_L_ALTRA);
     else sistemaLUltimo();
   }, fra);
 }
@@ -7901,6 +7952,7 @@ function fermaLAnticipo() {
 }
 root.__dmMuroAnticipa = () => preparaUnaPagina({ comunque: true });
 root.__dmMuroAnticipate = () => anticipo.fatte;
+root.__dmMuroRidipingi = () => ridipingiUnoStrato();
 
 function caricaLeTelecamere(nodo, vecchie = new Map()) {
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]")) {
