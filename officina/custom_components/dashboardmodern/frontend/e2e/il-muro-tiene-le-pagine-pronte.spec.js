@@ -10,6 +10,10 @@
  * indietro, che il dito tocca solo quella in vista, e che quello che e' vivo
  * — il riposo, una telecamera, una finestra aperta — non si tiene.
  *
+ * «Passaggio freddo caldo ancora lento»: la pagina messa via resta dipinta
+ * sotto quella in vista (se dentro non si muove niente) e torna al tocco,
+ * com'era, con l'ora giusta; il disegno di adesso arriva un attimo dopo.
+ *
  * Il pannello e' quello vero: 480x480, densita' 1, a tocco. */
 import { expect, test } from "@playwright/test";
 import { SEME_A_MURO, STATI_A_MURO, apriLaCasaAMuro } from "./helpers/casa-a-muro.js";
@@ -100,9 +104,10 @@ test("tornando su una pagina e' quella di prima, e nel frattempo non e' rimasta 
   await segna(page);
 
   await vaiAllaPagina(page, 1, /clima/i);
-  /* Una in vista, l'altra messa via: non si disegna, e resta dov'era. */
+  /* Una in vista, l'altra messa via: ferma com'e', resta dipinta sotto
+   * quella che si vede, e tornarci non ridisegna niente. */
   expect(await gliStrati(page)).toEqual([
-    { chiave: "p0:luci", via: true, pezzi: 1, disegno: "hidden" },
+    { chiave: "p0:luci", via: true, pezzi: 1, disegno: "visible" },
     { chiave: "p1:clima:freddo", via: false, pezzi: 1, disegno: "visible" },
   ]);
   /* Il dito tocca la pagina che si vede, in ogni punto. */
@@ -368,4 +373,100 @@ test("a dicembre la fascia delle luci resta nella prima pagina, e la griglia tor
       .first()
       .evaluate((griglia) => griglia.scrollTop),
   ).toBe(0);
+});
+
+test("la pagina pronta si vede al tocco, con l'ora giusta, e il resto arriva subito dopo", async ({
+  page,
+}, testInfo) => {
+  /* Senza riposo: qui passano sette minuti. */
+  await alPannello(page, testInfo, { ...MURO, riposo: { attivo: false, minuti: 2 } });
+  await vaiAllaPagina(page, 1, /clima/i);
+  await vaiAllaPagina(page, 0, /luci/i);
+  await vaiAllaPagina(page, 1, /clima/i);
+  await expect(vista(page).locator(".mu-ora .mu-h")).toHaveText("18:30");
+  /* Passano sette minuti, e una luce si accende: la pagina delle luci,
+   * messa via, non lo sa. */
+  await page.clock.fastForward("07:00");
+  await page.evaluate(() => {
+    const raw = eval("_RAW_STATES");
+    raw["light.tavolo"] = { ...raw["light.tavolo"], state: "on" };
+    window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
+  });
+  await expect(vista(page).locator(".mu-ora .mu-h")).toHaveText("18:37");
+  /* Dentro il tocco, prima di ogni altro lavoro: lo strato delle luci e'
+   * gia' quello in vista, con l'ora di adesso; la luce e' ancora com'era. */
+  const alTocco = await page.evaluate(() => {
+    document.querySelector('#dm-muro .mu-strato:not(.mu-via) [data-mu-pagina="0"]').click();
+    const vivo = document.querySelector("#dm-muro .mu-strato:not(.mu-via)");
+    return {
+      chiave: vivo.dataset.muStrato,
+      ora: vivo.querySelector(".mu-ora .mu-h").textContent,
+      accesa: vivo
+        .querySelector('.mu-card[data-mu-entita="light.tavolo"]')
+        .classList.contains("mu-luce-on"),
+      inVista: document.querySelectorAll("#dm-muro .mu-strato:not(.mu-via)").length,
+    };
+  });
+  expect(alTocco).toEqual({ chiave: "p0:luci", ora: "18:37", accesa: false, inVista: 1 });
+  /* Un attimo dopo il disegno di adesso l'ha raggiunta. */
+  await expect(vista(page).locator('.mu-card[data-mu-entita="light.tavolo"]')).toHaveClass(
+    /mu-luce-on/,
+  );
+  await expect(vista(page).locator(".mu-tit")).toHaveText(/luci/i);
+});
+
+test("la pagina messa via e' coperta da quella in vista, e non si legge", async ({
+  page,
+}, testInfo) => {
+  await alPannello(page, testInfo);
+  await vaiAllaPagina(page, 1, /clima/i);
+  const sotto = await page.evaluate(() => {
+    const via = document.querySelector('#dm-muro .mu-strato[data-mu-strato="p0:luci"]');
+    const vivo = document.querySelector("#dm-muro .mu-strato:not(.mu-via)");
+    const fondo = getComputedStyle(vivo).backgroundColor;
+    const [, , , alfa = "1"] = fondo.match(/[\d.]+/g) || [];
+    return {
+      nascosta: via.getAttribute("aria-hidden"),
+      ordine: getComputedStyle(via).zIndex,
+      vivaNascosta: vivo.getAttribute("aria-hidden"),
+      /* Il fondo di quella in vista e' pieno, e copre tutta la tela. */
+      pieno: Number(alfa) === 1,
+      copre:
+        vivo.getBoundingClientRect().width >= innerWidth &&
+        vivo.getBoundingClientRect().height >= innerHeight,
+    };
+  });
+  expect(sotto).toEqual({
+    nascosta: "true",
+    ordine: "-1",
+    vivaNascosta: null,
+    pieno: true,
+    copre: true,
+  });
+});
+
+test("una pagina dove qualcosa si muove, messa via, si spegne", async ({ page }, testInfo) => {
+  await alPannello(page, testInfo);
+  /* Un'animazione che non finisce, come i flussi dell'Energia su un tablet
+   * senza la plancia leggera. */
+  await page.evaluate(() => {
+    document
+      .querySelector("#dm-muro .mu-strato:not(.mu-via) .mu-card")
+      .animate([{ opacity: 1 }, { opacity: 0.6 }], { duration: 4000, iterations: Infinity });
+  });
+  await vaiAllaPagina(page, 1, /clima/i);
+  expect((await gliStrati(page))[0]).toEqual({
+    chiave: "p0:luci",
+    via: true,
+    pezzi: 1,
+    disegno: "hidden",
+  });
+  /* Tornando si riaccende. */
+  await vaiAllaPagina(page, 0, /luci/i);
+  expect((await gliStrati(page))[0]).toEqual({
+    chiave: "p0:luci",
+    via: false,
+    pezzi: 1,
+    disegno: "visible",
+  });
 });

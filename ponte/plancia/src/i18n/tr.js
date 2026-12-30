@@ -9131,4 +9131,5 @@ export default Object.freeze({
   "attended": "pompacılı",
   "Downloading prices…": "Fiyatlar indiriliyor…",
   "Show with these cars": "Bu araçlarda göster",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Kanalların üstünde, hazır salon ayarını çağıran düğmeler (yalnızca konuşma, konuşma ve video, yalnızca müzik): her biri Home Assistant'ta zaten bulunan bir varlığa basar — bir sahne, bir betik, bir düğme ya da komutuyla bir kumanda.",
 });

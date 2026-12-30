@@ -7174,6 +7174,7 @@ var SOURCE_INDEX = Object.freeze({
   "Tasti di": "Tiles of",
   "Tasti grandi: un'azione della plancia o un'entità qualunque (una scena, uno script, un tasto). Per ognuno il nome sul tablet, la riga sotto e il disegno.": "Big buttons: a dashboard action or any entity (a scene, a script, a button). For each one the name on the tablet, the line below and the drawing.",
   "Tasti nella Cottura": "Buttons in Cooking",
+  "Tasti sopra i canali che richiamano la sala già impostata (solo parlato, parlato e video, solo musica): ognuno preme un'entità che c'è già in Home Assistant — una scena, uno script, un tasto, o un telecomando col suo comando.": "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.",
   "tasti Zigbee, tag…": "Zigbee buttons, tags…",
   "Tastierino all'ingresso": "Keypad on entry",
   "Tasto": "Button",

@@ -5838,7 +5838,15 @@ const CATEGORIE_DEL_CAMBIO = Object.freeze([
 /* Eseguita dentro la pagina: il tocco sulla linguetta della pagina `i`, poi
  * si aspetta che la pagina smetta di cambiare (400 ms senza modifiche) e che
  * escano due fotogrammi. Torna i tempi, in millisecondi dal tocco, e il
- * fotogramma piu' lungo nel frattempo. */
+ * fotogramma piu' lungo nel frattempo.
+ *
+ * «A schermo» e' il secondo fotogramma dopo l'ultima modifica: non la fine
+ * dell'attesa, che si portava dietro i suoi 400 ms di silenzio e faceva
+ * leggere mezzo secondo dove la pagina era arrivata in un decimo. «Primo»
+ * e' il primo fotogramma dopo il tocco: quando il dito vede qualcosa. */
+const CONTO_DEI_FOTOGRAMMI = `let vivo = true, primo = 0, segnata = -1, dopo = 0, aSchermo = 0;
+  const giro = (t) => { if (!vivo) return; fotogrammi++; lungo = Math.max(lungo, t - prima); prima = t; if (!primo) primo = t - t0; if (t > ultima) { if (segnata !== ultima) { segnata = ultima; dopo = 0; } if (++dopo === 2) aSchermo = t - t0; } requestAnimationFrame(giro); };`;
+
 export function misuraIlCambio(i) {
   return `(async () => {
   const vista = () => document.querySelector(".mu-strato:not(.mu-via)") || document;
@@ -5851,9 +5859,8 @@ export function misuraIlCambio(i) {
   }
   if (!tasto) return { errore: "linguetta sparita" };
   const t0 = performance.now();
-  let ultima = t0, fotogrammi = 0, lungo = 0, prima = t0, primoFotogramma = 0;
-  let vivo = true;
-  const giro = (t) => { if (!vivo) return; fotogrammi++; lungo = Math.max(lungo, t - prima); prima = t; if (!primoFotogramma && ultima > t0) primoFotogramma = t - t0; requestAnimationFrame(giro); };
+  let ultima = t0, fotogrammi = 0, lungo = 0, prima = t0;
+  ${CONTO_DEI_FOTOGRAMMI}
   requestAnimationFrame(giro);
   const mo = new MutationObserver(() => { ultima = performance.now(); });
   mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -5864,7 +5871,7 @@ export function misuraIlCambio(i) {
   mo.disconnect();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   vivo = false;
-  return { tocco: Math.round(tocco), pronta: Math.round(ultima - t0), fine: Math.round(performance.now() - t0), fotogrammi, lungo: Math.round(lungo), nodi: document.getElementsByTagName("*").length };
+  return { tocco: Math.round(tocco), primo: Math.round(primo), pronta: Math.round(ultima - t0), fine: Math.round(segnata === ultima && dopo >= 2 ? aSchermo : performance.now() - t0), fotogrammi, lungo: Math.round(lungo), nodi: document.getElementsByTagName("*").length };
 })()`;
 }
 
@@ -5888,8 +5895,7 @@ export function misuraIlRisveglio() {
   if (!riposo) return { errore: "il pannello non e' a riposo" };
   const t0 = performance.now();
   let ultima = t0, fotogrammi = 0, lungo = 0, prima = t0;
-  let vivo = true;
-  const giro = (t) => { if (!vivo) return; fotogrammi++; lungo = Math.max(lungo, t - prima); prima = t; requestAnimationFrame(giro); };
+  ${CONTO_DEI_FOTOGRAMMI}
   requestAnimationFrame(giro);
   const mo = new MutationObserver(() => { ultima = performance.now(); });
   mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -5901,7 +5907,7 @@ export function misuraIlRisveglio() {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   vivo = false;
   if (document.querySelector('[data-mu-fa="sveglia"]')) return { errore: "il pannello e' rimasto a riposo" };
-  return { tocco: Math.round(tocco), pronta: Math.round(ultima - t0), fine: Math.round(performance.now() - t0), fotogrammi, lungo: Math.round(lungo), nodi: document.getElementsByTagName("*").length };
+  return { tocco: Math.round(tocco), primo: Math.round(primo), pronta: Math.round(ultima - t0), fine: Math.round(segnata === ultima && dopo >= 2 ? aSchermo : performance.now() - t0), fotogrammi, lungo: Math.round(lungo), nodi: document.getElementsByTagName("*").length };
 })()`;
 }
 
@@ -5969,7 +5975,9 @@ export function righeDelRiscaldamento({ solito = {}, svuotata = {}, riscaldata =
 export function rigaDelCambio(misura, prima = {}, dopo = {}) {
   if (!misura || misura.errore) return `non misurato (${misura?.errore || "?"})`;
   const d = (k) => ms((dopo[k] ?? 0) - (prima[k] ?? 0));
+  const primo = Number.isFinite(misura.primo) ? `primo fotogramma a ${misura.primo} ms · ` : "";
   return (
+    primo +
     `pronta in ${misura.pronta} ms, a schermo in ${misura.fine} ms · ` +
     `il fotogramma piu' lungo ${misura.lungo} ms · ` +
     `filo della pagina: script ${d("ScriptDuration")} ms, stili ${d("RecalcStyleDuration")} ms, ` +

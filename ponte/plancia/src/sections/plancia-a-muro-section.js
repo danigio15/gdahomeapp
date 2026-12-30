@@ -168,6 +168,8 @@ import {
   lettureDellIngresso,
   chiamateDelFermaTutto,
   gruppiDelMixer,
+  LED_DEL_LIVELLO,
+  ledAccesi,
   letturaDelCanale,
   menuDiLato,
   pulsanteAcceso,
@@ -4779,11 +4781,15 @@ function testoDelCanale(lettura, posizione = lettura.posizione) {
   return `${decimale(valore, cifre)}${lettura.unita ? ` ${lettura.unita}` : ""}`;
 }
 
-/* Il livello letto da un sensore accanto al cursore: una striscia sottile
- * che si riempie, verde, gialla in cima, rossa in fondo alla scala. */
+/* Il livello letto da un sensore accanto al cursore: la scala di led dei
+ * banchi, dieci verdi, quattro gialli e due rossi in cima. «Mi piaceva
+ * metterci il meter, per capire se quando parli va il segnale: con tutti i
+ * ledini verdi, gialli e rossi.» Si accende a led interi, e segue il sensore
+ * a ogni lettura senza ridisegnare la pagina (`aggiornaIMetri`). */
+const ledDellaMisura = (m) => (ledAccesi(m.posizione) / LED_DEL_LIVELLO).toFixed(4);
 const strisciaLetta = (m) =>
   m
-    ? `<span class="mu-fad-letto" style="--l:${m.posizione.toFixed(4)}" title="${esc(testoDellaMisura(m))}"><i></i></span>`
+    ? `<span class="mu-fad-letto" data-mu-letto-di="${esc(m.entita)}" style="--l:${ledDellaMisura(m)}" title="${esc(testoDellaMisura(m))}"><i></i></span>`
     : "";
 
 /* Il cursore: una traccia che si riempie del colore del gruppo, e la manopola
@@ -4831,7 +4837,7 @@ function tastoMuto(canale, lettura, master = false) {
 /* Sotto il numero di un canale che si muove, quello che legge il sensore. */
 const lettoSotto = (l) =>
   l.misura && l.tipo !== "telecomando"
-    ? `<small class="mu-can-l" data-mu-letto>${esc(testoDellaMisura(l.misura))}</small>`
+    ? `<small class="mu-can-l" data-mu-letto data-mu-letto-di="${esc(l.misura.entita)}">${esc(testoDellaMisura(l.misura))}</small>`
     : "";
 
 function canaleDelMixer(canale) {
@@ -4868,7 +4874,71 @@ function paginaMixer(pagina) {
       ${comandoDelCanale(master, l, { sdraiato: true })}
       <b class="mu-can-v" data-mu-fader-testo>${esc(testoDelCanale(l))}</b></div>`;
   }
-  return `<div class="mu-mixer${banchi ? "" : " solo-totale"}">${banchi}${totale}</div>`;
+  /* «Qualche tasto di alcuni preset che la sala ha preimpostati: se c'e'
+   * solo parlato e' un preset, parlato e multimediale un altro, solo musica
+   * un altro ancora.» Una riga di tasti sopra i canali; l'ultimo premuto
+   * resta segnato, finche' il pannello non si riaccende. */
+  const scelto = state.presetDelMixer?.[pagina.id];
+  const tasti = (pagina.mixer?.preset || [])
+    .map(
+      (p, k) =>
+        `<button type="button" class="mu-carta mu-mix-preset-t${k === scelto ? " si" : ""}" data-mu-fa="mix-preset" data-mu-indice="${k}" aria-pressed="${k === scelto}"><span>${esc(p.nome || nomeDi(p.entita))}</span></button>`,
+    )
+    .join("");
+  const preset = tasti
+    ? `<div class="mu-mix-preset" role="group" aria-label="${esc(t("Preset", "Presets"))}">${tasti}</div>`
+    : "";
+  return `<div class="mu-mixer${banchi ? "" : " solo-totale"}${preset ? " con-preset" : ""}">${preset}${banchi}${totale}</div>`;
+}
+
+/* I canali della pagina del mixer che hanno un sensore accanto. */
+function canaliConIlLetto(pagina) {
+  const tutti = [...gruppiDelMixer(pagina).flatMap((g) => g.canali), pagina?.mixer?.master];
+  return tutti.filter((c) => c?.entita && c.letto);
+}
+
+/* Il sensore del livello parla anche cinque volte al secondo: a ogni lettura
+ * si muovono i suoi led e il suo numero, e basta. Torna vero se il mazzetto
+ * era tutto di livelli letti: il disegno intero, per quello che la pagina
+ * mostra d'altro con gli stessi sensori, arriva con calma. */
+let disegnoConCalma = 0;
+function aggiornaIMetri(ids) {
+  if (!ids?.length || state.riposo || state.finestra) return false;
+  const pagina = state.muro?.pagine?.[state.pagina];
+  if (pagina?.modello !== "mixer") return false;
+  const canali = canaliConIlLetto(pagina);
+  const visti = ids.filter(eInVista);
+  if (!visti.length || !visti.every((id) => canali.some((c) => c.letto === id))) return false;
+  const nodo = doc?.getElementById?.(ID);
+  const vista = vistaDelMuro(nodo);
+  if (!vista) return false;
+  const stati = allStates() || {};
+  for (const pezzo of vista.querySelectorAll("[data-mu-letto-di]")) {
+    const id = pezzo.dataset.muLettoDi;
+    if (!visti.includes(id)) continue;
+    const canale = canali.find(
+      (c) => c.letto === id && c.entita === pezzo.closest("[data-mu-canale]")?.dataset.muCanale,
+    );
+    const m = canale ? letturaDelCanale(canale, stati).misura : null;
+    if (!m) continue;
+    const testo = testoDellaMisura(m);
+    if (pezzo.hasAttribute("data-mu-letto")) {
+      if (pezzo.textContent !== testo) pezzo.textContent = testo;
+      continue;
+    }
+    const led = ledDellaMisura(m);
+    if (pezzo.style.getPropertyValue("--l") !== led) pezzo.style.setProperty("--l", led);
+    if (pezzo.title !== testo) pezzo.title = testo;
+  }
+  /* Messi a mano: il prossimo disegno si confronta con quello che c'e'. */
+  for (const scritto of [nodo.firstElementChild, vista])
+    if (scritto?.dataset?.dmScritto) scritto.dataset.dmScritto = "";
+  if (!disegnoConCalma)
+    disegnoConCalma = root.setTimeout(() => {
+      disegnoConCalma = 0;
+      disegna();
+    }, 2000);
+  return true;
 }
 
 /* Il canale scritto nel config, coi suoi comandi: quello della pagina aperta
@@ -7458,10 +7528,38 @@ function siTiene(vecchio, nuovo) {
  *
  * Messo via con una classe, non con `inert`: quell'attributo scende su ogni
  * pezzo che ha dentro, e toglierlo faceva ricalcolare tutti gli stili — al
- * banco piu' di prima. */
+ * banco piu' di prima.
+ *
+ * «Passaggio freddo caldo ancora lento.» Con `content-visibility: hidden` lo
+ * strato che torna si ridipinge e si ridisegna tutto sulla scheda video, la
+ * testa compresa: dalle tracce di due NSPanel, da 50 a 260 ms a cambio, piu'
+ * di stili e misure messi insieme. Adesso uno strato fermo (niente
+ * animazioni in corso, niente tele) resta dipinto: va solo sotto quello in
+ * vista, che ha il suo fondo pieno e lo copre. Tornando non c'e' niente da
+ * ridipingere: al banco, pittura e disegno a zero. Gli strati con qualcosa
+ * che si muove restano spenti come prima (`mu-spenta`), se no girerebbero
+ * dietro.
+ *
+ * E lo strato pronto si mostra al tocco, com'era quando e' stato messo via,
+ * con l'ora rimessa a posto; il disegno di adesso lo rattoppa al fotogramma
+ * dopo (`mostraLoStratoPronto`). Il dito vede la pagina subito, i numeri
+ * cambiati nel frattempo arrivano un attimo dopo. */
 const STRATI_AL_MASSIMO = 8;
 const strati = { nati: 0, giro: 0 };
 const VIVI_DA_NON_TENERE = "video,audio,iframe,img[data-mu-telecamera]";
+
+/* Uno strato si puo' lasciare dipinto se dentro non si muove niente: una
+ * animazione che gira, o una tela su cui qualcuno disegna, dietro la pagina
+ * in vista sarebbero lavoro per niente. */
+function restaDipinto(strato) {
+  if (!strato.childElementCount || strato.querySelector("canvas")) return false;
+  try {
+    const animazioni = strato.getAnimations?.({ subtree: true }) || [];
+    return !animazioni.some((a) => a.playState === "running");
+  } catch (_errore) {
+    return false;
+  }
+}
 
 const paginePronte = () => state.muro?.pronte === true;
 
@@ -7497,6 +7595,9 @@ function svuotaLoStrato(strato) {
 }
 
 function mettiViaLoStrato(strato) {
+  /* Prima di toccarlo: adesso i suoi stili sono a posto, e chiedere delle
+   * animazioni non fa ricalcolare niente. */
+  const dipinto = restaDipinto(strato);
   /* Quello che scorre torna in cima adesso, che la pagina e' ancora
    * impaginata: al ritorno si apre dall'inizio (`rimettiInCima`). */
   for (const scorre of strato.querySelectorAll(".mu-scorre"))
@@ -7510,7 +7611,41 @@ function mettiViaLoStrato(strato) {
   if (strato.dataset.muStrato === "riposo" || strato.querySelector(VIVI_DA_NON_TENERE))
     svuotaLoStrato(strato);
   else strato.dataset.dmScritto = "";
+  classeSeCambia(strato, "mu-spenta", !dipinto || !strato.childElementCount);
+  strato.setAttribute("aria-hidden", "true");
   strato.classList.add("mu-via");
+}
+
+function rimettiInVista(strato) {
+  strato.classList.remove("mu-via", "mu-spenta");
+  strato.removeAttribute("aria-hidden");
+  strato.__dmUsato = ++strati.giro;
+}
+
+/* Lo strato della pagina aperta, gia' fatto e messo via, torna in vista
+ * com'e': niente disegno, niente rattoppo, solo due classi. Torna vero se
+ * l'ha fatto: chi chiama mette in coda il disegno di adesso. */
+function mostraLoStratoPronto() {
+  if (!paginePronte() || state.trascina) return false;
+  const tela = doc?.getElementById?.(ID)?.firstElementChild;
+  if (!tela) return false;
+  const chiave = chiaveDelloStrato(state.muro?.pagine?.[state.pagina]);
+  const fatti = [...tela.children].filter((s) => s.dataset?.muStrato);
+  const pronto = fatti.find((s) => s.dataset.muStrato === chiave);
+  if (!pronto?.childElementCount || !pronto.classList.contains("mu-via")) return false;
+  for (const altro of fatti)
+    if (altro !== pronto && !altro.classList.contains("mu-via")) mettiViaLoStrato(altro);
+  rimettiInVista(pronto);
+  pronto.__dmTornato = true;
+  /* L'ora e' la cosa che si nota di piu' se e' rimasta indietro. */
+  const o = orologio();
+  const scrivi = (dove, testo) => {
+    const pezzo = pronto.querySelector(dove);
+    if (pezzo && pezzo.textContent !== testo) pezzo.textContent = testo;
+  };
+  scrivi(".mu-ora .mu-h", o.ora);
+  scrivi(".mu-ora .mu-d", o.giorno);
+  return true;
 }
 
 /* Lo strato da mostrare, in vista prima di scriverci: gli altri vanno via.
@@ -7543,11 +7678,12 @@ function scegliLoStrato(tela, chiave) {
     vivo.dataset.muStratoN = String(++strati.nati);
     tela.appendChild(vivo);
     tornato = true;
-  } else if (vivo.classList.contains("mu-via")) {
-    vivo.classList.remove("mu-via");
+  } else if (vivo.classList.contains("mu-via") || vivo.__dmTornato) {
+    /* Tornato adesso, o un attimo fa al tocco (`mostraLoStratoPronto`). */
     tornato = true;
   }
-  vivo.__dmUsato = ++strati.giro;
+  vivo.__dmTornato = false;
+  rimettiInVista(vivo);
   return { vivo, tornato };
 }
 
@@ -7890,7 +8026,10 @@ function onClick(event) {
   if (linguettaClima) {
     const pagina = state.muro?.pagine?.[state.pagina];
     if (pagina) (state.zone ||= {})[pagina.id] = linguettaClima.dataset.muZona;
-    disegna();
+    /* La linguetta gia' aperta una volta e' uno strato pronto: si mostra
+     * adesso, il disegno lo rattoppa al fotogramma dopo. */
+    if (mostraLoStratoPronto()) disegnaFraUnAttimo();
+    else disegna();
     return;
   }
   const bersaglio = event.target?.closest?.("[data-mu-fa],[data-mu-pagina],[data-mu-card]");
@@ -7903,7 +8042,8 @@ function onClick(event) {
     /* Una pagina tenuta pronta si mostra adesso, tutta: accendere prima la
      * linguetta sarebbe un fotogramma in piu' da aspettare. */
     if (stratoGiaFatto()) {
-      disegna();
+      if (mostraLoStratoPronto()) disegnaFraUnAttimo();
+      else disegna();
       return;
     }
     /* Prima la linguetta, poi la pagina. «Lentissimo nel cambiare le schede
@@ -7957,7 +8097,9 @@ function onClick(event) {
       return;
     case "sveglia":
       state.riposo = false;
-      disegna();
+      /* La pagina di prima e' li' sotto, pronta: si vede al tocco. */
+      if (mostraLoStratoPronto()) disegnaFraUnAttimo();
+      else disegna();
       return;
     case "fuori":
       if (event.target === bersaglio) chiudiFinestra();
@@ -8323,6 +8465,17 @@ function onClick(event) {
       const pagina = state.muro?.pagine?.[state.pagina];
       const servizio = servizioDellaTelecamera(pagina?.telecamera, bersaglio.dataset.muTasto);
       if (servizio) comanda(servizio.domain, servizio.service, servizio.data);
+      return;
+    }
+    case "mix-preset": {
+      const pagina = state.muro?.pagine?.[state.pagina];
+      const indice = Number(bersaglio.dataset.muIndice);
+      const voce = pagina?.mixer?.preset?.[indice];
+      const servizio = voce ? servizioDellaTelecamera(voce, "entita") : null;
+      if (!servizio) return;
+      comanda(servizio.domain, servizio.service, servizio.data);
+      (state.presetDelMixer ||= {})[pagina.id] = indice;
+      disegna();
       return;
     }
     case "preset": {
@@ -9500,12 +9653,16 @@ ${MURO} .mu-carta.dm-rq-fondo::before{content:none}
 ${MURO} .dm-rq-fondo .mu-et,${MURO} .dm-rq-fondo .mu-can-n,${MURO} .dm-rq-fondo .mu-can-v,${MURO} .dm-rq-fondo .mu-reg-nome{color:#fff}
 ${MURO} .dm-rq [data-mu-cursore].mu-bar::before{background:rgba(255,255,255,.28)}
 ${MURO} .mu-tela{position:relative;transform-origin:0 0}
-${MURO} .mu-strato{position:absolute;inset:0}
-${MURO} .mu-strato.mu-via{content-visibility:hidden;z-index:-1}
+${MURO} .mu-strato{position:absolute;inset:0;will-change:transform;
+  background:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--card-bg) 70%,transparent),transparent 60%),var(--bg-sculpted)}
+${MURO} .mu-strato.mu-via{z-index:-1}
+${MURO} .mu-strato.mu-spenta{content-visibility:hidden}
 ${MURO} .mu-pagina{display:grid;grid-template-rows:auto auto 1fr;gap:16px;padding:22px;height:100%}
 ${MURO} .mu-pag-scene,${MURO} .mu-pag-ingresso,${MURO} .mu-pag-personale,${MURO} .mu-pag-luci{grid-template-rows:auto 1fr}
-${MURO} .mu-zone{display:flex;gap:8px;padding:6px;border-radius:18px;width:max-content;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
-${MURO} .mu-zone button{display:flex;align-items:center;gap:10px;padding:10px 22px;border:0;border-radius:13px;background:none;color:var(--text-dim);font:800 17px Inter,system-ui,sans-serif;cursor:pointer}
+/* «I tab freddo caldo mettili al centro e un po' piu' grandi.» */
+${MURO} .mu-zone{display:flex;gap:10px;padding:6px;border-radius:20px;width:max-content;max-width:100%;justify-self:center;margin-inline:auto;background:var(--dm-vetrino);border:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+${MURO} .mu-zone button{display:flex;align-items:center;gap:12px;padding:13px 32px;border:0;border-radius:15px;background:none;color:var(--text-dim);font:800 20px Inter,system-ui,sans-serif;cursor:pointer}
+${MURO} .mu-zone .dm-oggetto{width:26px!important;height:26px!important}
 ${MURO} .mu-zone button.si{color:var(--text);background:color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
 /* La pagina Clima con le azioni rapide: i tasti quadrati del popup Clima,
  * arrotondati, coi colori del popup quando sono accesi (l'azzurro del freddo,
@@ -10547,9 +10704,9 @@ ${MURO} .mu-avviso{display:flex;align-items:center;gap:12px;padding:12px 20px 12
 ${MURO} .mu-avviso.grave b{color:#fda4af}
 ${MURO}[data-compatto="1"] .mu-pagina{padding:10px;gap:10px;grid-template-rows:auto 1fr}
 ${MURO}[data-compatto="1"] .mu-pag-clima{grid-template-rows:auto auto 1fr}
-${MURO}[data-compatto="1"] .mu-zone{padding:3px;gap:4px;border-radius:14px}
-${MURO}[data-compatto="1"] .mu-zone button{padding:5px 12px;font-size:14px;gap:8px;border-radius:11px}
-${MURO}[data-compatto="1"] .mu-zone .dm-oggetto{width:18px!important;height:18px!important}
+${MURO}[data-compatto="1"] .mu-zone{padding:4px;gap:6px;border-radius:16px}
+${MURO}[data-compatto="1"] .mu-zone button{padding:8px 22px;font-size:17px;gap:9px;border-radius:12px}
+${MURO}[data-compatto="1"] .mu-zone .dm-oggetto{width:22px!important;height:22px!important}
 ${MURO}[data-compatto="1"] .mu-testa{padding:10px 14px;gap:10px;flex-wrap:nowrap}
 ${MURO}[data-compatto="1"] .mu-tit{font-size:26px;max-width:150px}
 ${MURO}[data-compatto="1"] .mu-tit.mu-tit-l{font-size:21px;max-width:190px}
@@ -10927,6 +11084,13 @@ ${MURO} .mu-testa-lato .mu-h{font-size:48px}
 ${MURO} .mu-pag-mixer,${MURO} .mu-pag-telecamera,${MURO} .mu-pag-comandi{grid-template-rows:auto 1fr}
 ${MURO} .mu-mixer{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:16px;min-height:0}
 ${MURO} .mu-mixer.solo-totale{grid-template-rows:auto;align-content:center}
+${MURO} .mu-mixer.con-preset{grid-template-rows:auto minmax(0,1fr) auto}
+${MURO} .mu-mixer.con-preset.solo-totale{grid-template-rows:auto auto}
+${MURO} .mu-mix-preset{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;min-width:0}
+${MURO} .mu-mix-preset-t{height:60px;display:flex;align-items:center;justify-content:center;padding:0 12px;font-weight:800;font-size:16px;min-width:0;color:var(--text-dim)}
+${MURO} .mu-mix-preset-t>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${MURO} .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
+${MURO} .mu-mix-preset-t.si{color:var(--text);box-shadow:inset 0 0 0 2px #f59e0b,0 0 18px -6px #f59e0b}
 ${MURO} .mu-mix-gruppi{display:grid;gap:16px;min-height:0}
 ${MURO} .mu-mix-gruppo{display:flex;flex-direction:column;gap:12px;padding:14px 12px 12px;min-height:0;min-width:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),${OMBRA_DELLA_CARTA}}
 ${MURO} .mu-mix-tit{font-size:14px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -10960,8 +11124,10 @@ ${MURO} .mu-muto .mu-can-v{color:var(--text-dim);text-decoration:line-through}
 ${MURO} .mu-spento{opacity:.5}
 ${MURO} .mu-can-v{min-height:1em}
 ${MURO} .mu-can-l{margin-top:-4px;font-size:12px;font-weight:700;color:var(--text-dim);white-space:nowrap;font-variant-numeric:tabular-nums}
-${MURO} .mu-fad-letto{position:absolute;top:24px;bottom:24px;left:calc(50% - 22px);width:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 8%,#000 18%);overflow:hidden}
-${MURO} .mu-fad-letto i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--l) * 100%);background:linear-gradient(0deg,#22c55e 0 60%,#eab308 60% 85%,#ef4444 85%);background-size:100% calc(100% / max(var(--l),.001));background-position:bottom}
+${MURO} .mu-fad-letto{position:absolute;top:24px;bottom:24px;left:max(0px,calc(50% - 46px));width:11px;border-radius:2px;overflow:hidden;background:linear-gradient(0deg,color-mix(in srgb,#22c55e 24%,#0b1220) 0 62.5%,color-mix(in srgb,#eab308 24%,#0b1220) 62.5% 87.5%,color-mix(in srgb,#ef4444 26%,#0b1220) 87.5%);-webkit-mask-image:repeating-linear-gradient(0deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%);mask-image:repeating-linear-gradient(0deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%)}
+${MURO} .mu-fad-letto i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--l) * 100%);background:linear-gradient(0deg,#22c55e 0 62.5%,#eab308 62.5% 87.5%,#ef4444 87.5%);background-size:100% calc(100% / max(var(--l),.001));background-position:bottom}
+${MURO} .mu-fader.sdraiato .mu-fad-letto{top:3px;bottom:auto;left:30px;right:30px;width:auto;height:9px;background:linear-gradient(90deg,color-mix(in srgb,#22c55e 24%,#0b1220) 0 62.5%,color-mix(in srgb,#eab308 24%,#0b1220) 62.5% 87.5%,color-mix(in srgb,#ef4444 26%,#0b1220) 87.5%);-webkit-mask-image:repeating-linear-gradient(90deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%);mask-image:repeating-linear-gradient(90deg,#000 0,#000 calc(6.25% - 2px),transparent calc(6.25% - 2px),transparent 6.25%)}
+${MURO} .mu-fader.sdraiato .mu-fad-letto i{top:0;right:auto;height:auto;width:calc(var(--l) * 100%);background:linear-gradient(90deg,#22c55e 0 62.5%,#eab308 62.5% 87.5%,#ef4444 87.5%);background-size:calc(100% / max(var(--l),.001)) 100%;background-position:left}
 ${MURO} .mu-metro{cursor:default}
 ${MURO} .mu-metro .mu-fad-traccia{width:18px;margin-left:-9px;border-radius:5px}
 ${MURO} .mu-metro .mu-fad-traccia i{border-radius:4px;box-shadow:none;background:linear-gradient(0deg,#22c55e 0 60%,#eab308 60% 85%,#ef4444 85%);background-size:100% calc(100% / max(var(--p),.001));background-position:bottom;
@@ -11054,7 +11220,10 @@ ${MURO}[data-compatto="1"] .mu-passo{height:40px;font-size:16px;border-radius:10
 ${MURO}[data-compatto="1"] .mu-passi{min-height:60px;gap:4px}
 ${MURO}[data-compatto="1"] .mu-passi.sdraiato{height:44px}
 ${MURO}[data-compatto="1"] .mu-passi.sdraiato .mu-passo{width:44px;height:40px}
-${MURO}[data-compatto="1"] .mu-fad-letto{top:16px;bottom:16px}
+${MURO}[data-compatto="1"] .mu-fad-letto{top:16px;bottom:16px;left:max(0px,calc(50% - 35px));width:9px}
+${MURO}[data-compatto="1"] .mu-fader.sdraiato .mu-fad-letto{top:1px;bottom:auto;left:20px;right:20px;width:auto;height:7px}
+${MURO}[data-compatto="1"] .mu-mix-preset{gap:6px}
+${MURO}[data-compatto="1"] .mu-mix-preset-t{height:40px;font-size:13px;border-radius:14px;padding:0 6px}
 ${MURO}[data-compatto="1"] .mu-mix-master{padding:6px 12px;gap:10px;border-radius:18px}
 ${MURO}[data-compatto="1"] .mu-mix-master>.mu-mix-tit{max-width:110px;font-size:11px}
 ${MURO}[data-compatto="1"] .mu-mix-master>.mu-can-muto{width:44px;height:38px}
@@ -11088,9 +11257,10 @@ ${MURO}[data-verso="verticale"] .mu-reg-coppie{grid-template-columns:repeat(auto
  * fondato col fondo), le ombre lunghe e sfumate, l'ombra sotto i disegni e il
  * vetro sfocato costano tanto e su quattro pollici non si vedono. Restano i
  * colori, i bordi e la luce delle card accese. */
-#${ID}[data-leggero="1"]{background:var(--bg-sculpted)}
+#${ID}[data-leggero="1"],#${ID}[data-leggero="1"] .mu-strato{background:var(--bg-sculpted)}
 #${ID}[data-leggero="1"] .mu-carta::before{content:none}
 #${ID}[data-leggero="1"] .mu-carta{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 9%,transparent),0 1px 2px rgba(15,23,42,.1)}
+#${ID}[data-leggero="1"] .mu-mix-preset-t.si,#${ID}[data-leggero="1"] .mu-mix-preset-t:active{box-shadow:inset 0 0 0 2px #f59e0b}
 #${ID}[data-leggero="1"] .mu-accesa{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 50%,transparent),0 1px 2px rgba(15,23,42,.1)}
 #${ID}[data-leggero="1"] .mu-chip{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 8%,transparent)}
 #${ID}[data-leggero="1"] .mu-accesa .mu-chip,#${ID}[data-leggero="1"] .mu-chip.mu-acc{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent)}
@@ -11223,6 +11393,7 @@ export function installPlanciaAMuro() {
      * su un tablet economico la casa che parla di continuo si sente. */
     const ids = event?.detail?.entity_ids || [];
     if (ids.length && !ids.some(eInVista)) return;
+    if (aggiornaIMetri(ids)) return;
     disegna();
   };
   root.addEventListener?.("dashboardmodern:state-changed", quandoCambia);

@@ -1660,6 +1660,16 @@ function canaleMarkup(via, c, k, { togliVia = "" } = {}) {
     </div></div>`;
 }
 
+/* I preset del mixer: le stesse righe dei preset della telecamera. */
+function presetDelMixerMarkup(via, preset) {
+  return Array.from({ length: Math.min(preset.length + 1, PRESET_AL_MASSIMO) }, (_, k) => {
+    const v = preset[k];
+    const pieno = Boolean(v?.entita);
+    return `<div class="mu-ed-posto${pieno ? " pieno" : ""}"><div class="mu-ed-posto-testa"><span class="mu-ed-num">${k + 1}</span><b class="mu-ed-cosa">${esc(pieno ? v.nome || nomeDi(v.entita) : t("Nuovo preset", "New preset"))}</b>${pieno ? togli(`${via}.preset.${k}`, t("Togli il preset", "Remove the preset")) : ""}</div>
+      <div class="mu-ed-posto-corpo">${voce(t("Entità", "Entity"), cerca(`${via}.preset.${k}.entita`, v?.entita || "", { domini: DA_PREMERE_O_TELECOMANDO }), true)}${pieno && telecomando(v.entita) ? voce(t("Comando", "Command"), campo(`${via}.preset.${k}.comando`, v.comando || "", `preset_${k + 1}`)) : ""}${pieno ? voce(t("Nome sul tablet", "Name on the tablet"), campo(`${via}.preset.${k}.nome`, v.nome || "", t("Per esempio: Preset 1", "For example: Preset 1"))) : ""}</div></div>`;
+  }).join("");
+}
+
 function mixerMarkup(p, i) {
   const via = `pagine.${i}.mixer`;
   const gruppi = p.mixer.gruppi;
@@ -1687,7 +1697,15 @@ function mixerMarkup(p, i) {
   )}</div>${blocchi}
   ${gruppi.length < GRUPPI_AL_MASSIMO ? `<button type="button" class="ed-btn-add mu-ed-piu" data-mu-ed-aggiungi-voce="${via}.gruppi">＋ ${esc(t("Aggiungi un gruppo", "Add a group"))}</button>` : ""}
   <div class="mu-ed-sotto-titolo">${esc(t("Volume totale", "Master volume"))}</div>
-  <div class="mu-ed-posti">${canaleMarkup(`${via}.master`, p.mixer.master, 0)}</div>`;
+  <div class="mu-ed-posti">${canaleMarkup(`${via}.master`, p.mixer.master, 0)}</div>
+  <div class="mu-ed-sotto-titolo">${esc(t("Preset", "Presets"))}</div>
+  <div class="mu-ed-nota">${esc(
+    t(
+      "Tasti sopra i canali che richiamano la sala già impostata (solo parlato, parlato e video, solo musica): ognuno preme un'entità che c'è già in Home Assistant — una scena, uno script, un tasto, o un telecomando col suo comando.",
+      "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.",
+    ),
+  )}</div>
+  <div class="mu-ed-posti" data-mu-ed-mix-preset>${presetDelMixerMarkup(via, p.mixer.preset || [])}</div>`;
 }
 
 /* Un tasto da premere che e' un telecomando porta accanto il comando da

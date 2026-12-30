@@ -9096,4 +9096,5 @@ export default Object.freeze({
   "attended": "직원 주유",
   "Downloading prices…": "가격을 내려받는 중…",
   "Show with these cars": "이 차량에서 표시",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "채널 위의 버튼으로 미리 맞춰 둔 공간 설정(음성만, 음성과 영상, 음악만)을 불러옵니다. 각 버튼은 Home Assistant에 이미 있는 엔티티(장면, 스크립트, 버튼 또는 명령이 있는 리모컨)를 누릅니다.",
 });

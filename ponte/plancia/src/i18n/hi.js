@@ -9114,4 +9114,5 @@ export default Object.freeze({
   "attended": "सर्विस के साथ",
   "Downloading prices…": "कीमतें डाउनलोड हो रही हैं…",
   "Show with these cars": "इन कारों के साथ दिखाएँ",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "चैनलों के ऊपर बटन जो कमरे की तैयार सेटिंग वापस बुलाते हैं (केवल भाषण, भाषण और वीडियो, केवल संगीत): हर बटन Home Assistant में पहले से मौजूद एक एंटिटी दबाता है — एक सीन, एक स्क्रिप्ट, एक बटन, या अपने कमांड वाला रिमोट।",
 });

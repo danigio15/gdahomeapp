@@ -8994,4 +8994,5 @@ export default Object.freeze({
   "attended": "人工加油",
   "Downloading prices…": "正在下载价格…",
   "Show with these cars": "在这些车辆上显示",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "通道上方的按钮,用来调出预设好的会场设置(仅讲话、讲话加视频、仅音乐):每个按钮按下 Home Assistant 中已有的一个实体——场景、脚本、按钮,或带命令的遥控器。",
 });

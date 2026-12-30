@@ -9165,4 +9165,5 @@ export default Object.freeze({
   "attended": "met bediening",
   "Downloading prices…": "Prijzen worden gedownload…",
   "Show with these cars": "Bij deze auto's tonen",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Knoppen boven de kanalen die een kant-en-klare zaalinstelling oproepen (alleen spraak, spraak en video, alleen muziek): elke knop drukt op een entiteit die al in Home Assistant bestaat — een scène, een script, een knop of een afstandsbediening met haar commando.",
 });

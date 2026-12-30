@@ -9152,4 +9152,5 @@ export default Object.freeze({
   "attended": "z obsługą",
   "Downloading prices…": "Pobieram ceny…",
   "Show with these cars": "Pokaż przy tych autach",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "Przyciski nad kanałami przywołujące gotowe ustawienie sali (tylko mowa, mowa i wideo, tylko muzyka): każdy naciska encję, która już jest w Home Assistant — scenę, skrypt, przycisk albo pilota z jego poleceniem.",
 });

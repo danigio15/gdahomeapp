@@ -9077,4 +9077,5 @@ export default Object.freeze({
   "attended": "مع خدمة",
   "Downloading prices…": "جارٍ تنزيل الأسعار…",
   "Show with these cars": "اعرضها مع هذه السيارات",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "أزرار فوق القنوات تستدعي إعداد القاعة الجاهز (كلام فقط، كلام وفيديو، موسيقى فقط): كل زر يضغط كيانًا موجودًا في Home Assistant — مشهد، سكربت، زر، أو ريموت مع أمره.",
 });

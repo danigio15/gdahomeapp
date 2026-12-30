@@ -9127,4 +9127,5 @@ export default Object.freeze({
   "attended": "フルサービス",
   "Downloading prices…": "価格をダウンロード中…",
   "Show with these cars": "これらの車で表示",
+  "Buttons above the channels that recall a ready-made room setup (speech only, speech and video, music only): each one presses an entity already in Home Assistant — a scene, a script, a button, or a remote with its command.": "チャンネルの上に並ぶボタンで、用意済みの部屋の設定(スピーチのみ、スピーチと映像、音楽のみ)を呼び出します。各ボタンは Home Assistant に既にあるエンティティ(シーン、スクリプト、ボタン、またはコマンド付きのリモコン)を押します。",
 });

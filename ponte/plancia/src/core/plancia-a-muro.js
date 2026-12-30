@@ -979,6 +979,29 @@ export const CANALE_VUOTO = Object.freeze({
   max: null,
 });
 
+/* I preset: tasti che premono un'entita' — una scena, uno script, un tasto,
+ * o un telecomando col suo comando. Della telecamera (le posizioni) e del
+ * mixer (la sala gia' impostata: solo parlato, parlato e video, musica). */
+function presetPuliti(lista) {
+  const fuori = (Array.isArray(lista) ? lista : [])
+    .map((p) => (p && typeof p === "object" ? p : {}))
+    .map((p) => {
+      const id = entitaDi(p.entita, DOMINI_DA_PREMERE);
+      return {
+        entita: id,
+        nome: testo(p.nome, 24),
+        comando: dominioDi(id) === "remote" ? parolaDelComando(p.comando) : "",
+      };
+    })
+    .filter((p) => p.entita)
+    .slice(0, PRESET_AL_MASSIMO);
+  /* Il preset di un telecomando senza comando: il suo numero. */
+  fuori.forEach((p, k) => {
+    if (dominioDi(p.entita) === "remote" && !p.comando) p.comando = `preset_${k + 1}`;
+  });
+  return fuori;
+}
+
 function mixerPulito(input) {
   const dentro = input && typeof input === "object" ? input : {};
   /* Un gruppo resta anche vuoto: e' appena nato nel config, e i canali
@@ -995,7 +1018,7 @@ function mixerPulito(input) {
         .slice(0, CANALI_PER_GRUPPO),
     }));
   const master = canalePulito(dentro.master) || { ...CANALE_VUOTO };
-  return { gruppi, master };
+  return { gruppi, master, preset: presetPuliti(dentro.preset) };
 }
 
 /** Il colore di un gruppo: quello scelto, o quello del suo posto. */
@@ -1019,22 +1042,7 @@ function telecameraPulita(input) {
   fuori.zoom = entitaDi(dentro.zoom, ["number", "input_number"]);
   tasto("zoomPiu");
   tasto("zoomMeno");
-  fuori.preset = (Array.isArray(dentro.preset) ? dentro.preset : [])
-    .map((p) => (p && typeof p === "object" ? p : {}))
-    .map((p) => {
-      const id = entitaDi(p.entita, DOMINI_DA_PREMERE);
-      return {
-        entita: id,
-        nome: testo(p.nome, 24),
-        comando: dominioDi(id) === "remote" ? parolaDelComando(p.comando) : "",
-      };
-    })
-    .filter((p) => p.entita)
-    .slice(0, PRESET_AL_MASSIMO);
-  /* Il preset di un telecomando senza comando: il suo numero. */
-  fuori.preset.forEach((p, k) => {
-    if (dominioDi(p.entita) === "remote" && !p.comando) p.comando = `preset_${k + 1}`;
-  });
+  fuori.preset = presetPuliti(dentro.preset);
   fuori.dispositivo = telecomandiDellaTelecamera(fuori) ? testo(dentro.dispositivo, 64) : "";
   /* L'immagine della telecamera: il fondo del video quando il video non c'e'
    * (la telecamera spenta, o non ancora scelta). */
@@ -1108,6 +1116,18 @@ export function posizioneDelValore(valore, min = 0, max = 1) {
   const v = Number(valore);
   if (!Number.isFinite(v) || !(Number(max) > Number(min))) return 0;
   return tra((v - min) / (max - min), 0, 1);
+}
+
+/** I led dello strumento accanto al cursore: dieci verdi, quattro gialli,
+ * due rossi, come sui banchi. */
+export const LED_DEL_LIVELLO = 16;
+
+/** Quanti led sono accesi a questa posizione (da 0 a 1): uno appena c'e'
+ * segnale, tutti in cima. */
+export function ledAccesi(posizione, quanti = LED_DEL_LIVELLO) {
+  const p = Number(posizione);
+  if (!Number.isFinite(p) || p <= 0) return 0;
+  return Math.max(1, Math.min(quanti, Math.round(p * quanti)));
 }
 
 /* La scala di un sensore: quella scritta nel config, quella che dichiara, o
