@@ -2312,7 +2312,9 @@
         left: 50%;
         bottom: calc(22px + env(safe-area-inset-bottom, 0px));
         transform: translate(-50%, 30px);
-        z-index: 60;
+        /* Sopra la carta della ricevuta: «Scaricamento avviato» si deve
+         * leggere, non intravedere sotto il velo. */
+        z-index: 230;
         padding: 11px 18px;
         border-radius: var(--r-piccolo);
         background: var(--ink);
@@ -13135,23 +13137,23 @@
           avvisa("Scaricamento avviato: lo trovi fra le notifiche e nella cartella Download", 6000);
         else if (esito === "aperta") avviso.classList.remove("su");
         else {
-          avvisa(
+          /* A un no resta il collegamento, e il perche' sta scritto li'. */
+          const detto =
             evento?.detail?.fa === "stampa"
               ? "La stampa non si è aperta"
-              : "Lo scaricamento non è partito",
-            6000,
-          );
-          if (LA_CARTA_CHIESTA) offriIlCollegamento(LA_CARTA_CHIESTA, true);
+              : "Lo scaricamento non è partito";
+          if (LA_CARTA_CHIESTA) offriIlCollegamento(LA_CARTA_CHIESTA, detto);
+          else avvisa(detto, 6000);
         }
       });
 
       /* Il collegamento, da copiare e incollare nel browser. */
       const ilFuori = document.getElementById("fuori");
       let tempoDelFuori = 0;
-      function offriIlCollegamento(indirizzo, nonAndata = false) {
+      function offriIlCollegamento(indirizzo, nonAndata = "") {
         const copia = ilFuori.querySelector("[data-fuori-copia]");
         ilFuori.querySelector("[data-fuori-detto]").textContent = nonAndata
-          ? "Puoi aprirlo dal browser del telefono."
+          ? nonAndata + ": puoi aprirlo dal browser del telefono."
           : "Il PDF si apre nel browser del telefono.";
         copia.textContent = nonAndata
           ? "Copia il collegamento"

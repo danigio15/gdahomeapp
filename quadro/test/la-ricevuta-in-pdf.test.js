@@ -562,7 +562,7 @@ test("dentro l'app la ricevuta la scarica e la stampa il telefono", () => {
     GESTIONE,
   )[1];
   assert.match(esito, /esito === "avviato"\)\s*avvisa\("Scaricamento avviato: /);
-  assert.match(esito, /if \(LA_CARTA_CHIESTA\) offriIlCollegamento\(LA_CARTA_CHIESTA, true\);/);
+  assert.match(esito, /if \(LA_CARTA_CHIESTA\) offriIlCollegamento\(LA_CARTA_CHIESTA, detto\);/);
   /* I tre tasti: «Scarica il PDF» e «Stampa» nella carta, «PDF» nell'elenco. */
   assert.match(
     GESTIONE,
