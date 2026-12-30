@@ -2673,6 +2673,7 @@ var SOURCE_INDEX = Object.freeze({
   "è un sensore di apertura": "it is an opening sensor",
   "è un sensore di finestra": "it is a window sensor",
   "è un sensore di porta": "it is a door sensor",
+  "È un'altra auto: aggiorna quella che ha già questo nome": "It is another car: update the one that already has this name",
   "È un'altra auto: aggiungila come nuova": "It is another car: add it as a new one",
   "E un'altra che non sta in questo elenco.": "And one more that does not fit this list.",
   "è una copertura": "it is a cover",

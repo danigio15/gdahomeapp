@@ -3418,6 +3418,8 @@ export default Object.freeze({
   "You have a car open with the pencil, and this device would change fields it has already filled in:":
     "Je hebt een auto geopend met het potlood, en dit apparaat zou velden wijzigen die al zijn ingevuld:",
   "It is another car: add it as a new one": "Het is een andere auto: voeg hem toe als nieuwe",
+  "It is another car: update the one that already has this name":
+    "Het is een andere auto: werk de auto bij die deze naam al heeft",
   "It is the same car: update the open one": "Het is dezelfde auto: werk de geopende bij",
   "Km driven": "Gereden km",
   locked: "vergrendeld",

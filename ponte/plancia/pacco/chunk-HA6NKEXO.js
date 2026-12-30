@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-TZMA4IVL.js";
+} from "./chunk-T6IKFR7S.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5276,7 +5276,8 @@ function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = ""
   const caselle = Object.fromEntries(
     Object.entries(isObject(mappa) ? mappa : {}).map(([chiave, valore]) => [clean10(chiave), clean10(valore)]).filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore)
   );
-  const bersaglio = comeNuova ? null : chiaveAperta && auto.find((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta) || nome && auto.find((car) => clean10(car?.name) === nome) || null;
+  const perNome = nome && auto.find((car) => clean10(car?.name) === nome) || null;
+  const bersaglio = comeNuova ? perNome : chiaveAperta && auto.find((car) => clean10(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta) || perNome;
   if (bersaglio) {
     const uid = clean10(bersaglio[VEHICLE_KEY_FIELD]);
     const mappatura = { ...bersaglio[VEHICLE_OVERRIDES_FIELD] || {}, ...caselle };
@@ -5301,7 +5302,7 @@ function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = ""
   return { cars: [...auto, nata], uid: clean10(nata[VEHICLE_KEY_FIELD]), nuova: true };
 }
 function caselleCheCambierebbero(list = [], { name = "", mappa = {}, aperta = "", vive = () => true } = {}) {
-  const niente = { auto: null, caselle: [] };
+  const niente = { auto: null, caselle: [], omonima: false };
   const chiaveAperta = clean10(aperta);
   if (!chiaveAperta) return niente;
   const bersaglio = vehicleList(list).find(
@@ -5317,7 +5318,10 @@ function caselleCheCambierebbero(list = [], { name = "", mappa = {}, aperta = ""
   if (!caselle.length) return niente;
   return {
     auto: { uid: chiaveAperta, name: clean10(bersaglio.name) },
-    caselle
+    caselle,
+    /* C'e' gia' un'altra auto con il nome del dispositivo: «un'altra auto»
+     * vuol dire quella, non una in piu'. */
+    omonima: vehicleList(list).some((car) => clean10(car?.name) === clean10(name))
   };
 }
 function conLeCaselleScritte(list = [], uid, caselle = {}, eDiCasa = () => false) {

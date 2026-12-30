@@ -3408,6 +3408,8 @@ export default Object.freeze({
   "You have a car open with the pencil, and this device would change fields it has already filled in:":
     "鉛筆アイコンで車を開いています。このデバイスを使うと、すでに入力済みの項目が変更されます:",
   "It is another car: add it as a new one": "別の車です: 新しい車として追加する",
+  "It is another car: update the one that already has this name":
+    "別の車です: すでにこの名前の車を更新する",
   "It is the same car: update the open one": "同じ車です: 開いている車を更新する",
   "Km driven": "走行距離",
   locked: "ロック中",

@@ -3347,6 +3347,8 @@ export default Object.freeze({
   "You have a car open with the pencil, and this device would change fields it has already filled in:":
     "你已用铅笔打开了一辆车，此设备会更改其中已填写的字段：",
   "It is another car: add it as a new one": "这是另一辆车：作为新车添加",
+  "It is another car: update the one that already has this name":
+    "这是另一辆车：更新已使用此名称的那辆",
   "It is the same car: update the open one": "这是同一辆车：更新已打开的那辆",
   "Km driven": "行驶公里",
   locked: "已锁",

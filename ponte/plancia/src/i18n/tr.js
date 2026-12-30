@@ -3408,6 +3408,8 @@ export default Object.freeze({
   "You have a car open with the pencil, and this device would change fields it has already filled in:":
     "Kalemle açtığınız bir araba var ve bu cihaz, o arabada zaten doldurulmuş alanları değiştirir:",
   "It is another car: add it as a new one": "Bu başka bir araba: yeni olarak ekle",
+  "It is another car: update the one that already has this name":
+    "Bu başka bir araba: bu ada zaten sahip olanı güncelle",
   "It is the same car: update the open one": "Bu aynı araba: açık olanı güncelle",
   "Km driven": "Gidilen km",
   locked: "kilitli",

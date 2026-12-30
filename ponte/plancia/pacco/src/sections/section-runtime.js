@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-AVJNHIAE.js";
+} from "../../chunk-YUOL5FFY.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-RH76NKIH.js";
+} from "../../chunk-CA3PPXIZ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -586,7 +586,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-RYJNQMAA.js";
+} from "../../chunk-YRNKAPTT.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -747,7 +747,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-UR2OFEJC.js";
+} from "../../chunk-HA6NKEXO.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -839,10 +839,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-TZMA4IVL.js";
+} from "../../chunk-T6IKFR7S.js";
 import {
   pivotKey
-} from "../../chunk-FW3F3BTM.js";
+} from "../../chunk-PN4RQEUC.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -110221,7 +110221,10 @@ function anteprimaAuto({ device, entities }) {
     dubbio.caselle.map((ref) => nomeDellaCasella(ref)).join(", ")
   )}</p>
         <label><input type="radio" name="dm-integ-dove" value="nuova" checked> ${esc(
-    t("È un'altra auto: aggiungila come nuova", "It is another car: add it as a new one")
+    dubbio.omonima ? t(
+      "È un'altra auto: aggiorna quella che ha già questo nome",
+      "It is another car: update the one that already has this name"
+    ) : t("È un'altra auto: aggiungila come nuova", "It is another car: add it as a new one")
   )}</label>
         <label><input type="radio" name="dm-integ-dove" value="aperta"> ${esc(
     t("È la stessa auto: aggiorna quella aperta", "It is the same car: update the open one")

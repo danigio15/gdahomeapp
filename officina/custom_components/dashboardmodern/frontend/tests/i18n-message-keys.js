@@ -3539,6 +3539,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "it is an awning",
   "it is an opening sensor",
   "It is another car: add it as a new one",
+  "It is another car: update the one that already has this name",
   "It is fine as it is",
   "it is night",
   "It is not answering right now.",

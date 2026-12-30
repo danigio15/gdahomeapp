@@ -3422,6 +3422,8 @@ export default Object.freeze({
   "You have a car open with the pencil, and this device would change fields it has already filled in:":
     "Tienes un coche abierto con el lápiz, y este dispositivo cambiaría campos que ya tiene rellenados:",
   "It is another car: add it as a new one": "Es otro coche: añádelo como nuevo",
+  "It is another car: update the one that already has this name":
+    "Es otro coche: actualiza el que ya tiene este nombre",
   "It is the same car: update the open one": "Es el mismo coche: actualiza el que está abierto",
   "Km driven": "Km recorridos",
   locked: "bloqueadas",

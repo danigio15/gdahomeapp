@@ -116,7 +116,12 @@ export function anteprimaAuto({ device, entities }) {
           dubbio.caselle.map((ref) => nomeDellaCasella(ref)).join(", "),
         )}</p>
         <label><input type="radio" name="dm-integ-dove" value="nuova" checked> ${esc(
-          t("È un'altra auto: aggiungila come nuova", "It is another car: add it as a new one"),
+          dubbio.omonima
+            ? t(
+                "È un'altra auto: aggiorna quella che ha già questo nome",
+                "It is another car: update the one that already has this name",
+              )
+            : t("È un'altra auto: aggiungila come nuova", "It is another car: add it as a new one"),
         )}</label>
         <label><input type="radio" name="dm-integ-dove" value="aperta"> ${esc(
           t("È la stessa auto: aggiorna quella aperta", "It is the same car: update the open one"),

@@ -25,7 +25,9 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   un altro nome e cambierebbe caselle già compilate con entità che in Home
   Assistant esistono ancora, l'anteprima lo dice — quale auto, quali caselle
   — e chiede: «È un'altra auto: aggiungila come nuova» (la risposta già
-  scelta) oppure «È la stessa auto: aggiorna quella aperta». Chi ricollega la
+  scelta) oppure «È la stessa auto: aggiorna quella aperta». Se un'altra auto
+  porta già il nome del dispositivo, «un'altra auto» è quella: si aggiorna
+  lei e non nasce un doppione. Chi ricollega la
   stessa auto dopo aver cambiato integrazione non si sente chiedere niente:
   le entità di prima non ci sono più, e va come è sempre andato, foto
   comprese.

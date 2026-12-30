@@ -279,11 +279,11 @@ const ELETTRICA = {
   },
 };
 
-async function conLElettricaAperta(page, testInfo, { viva = true } = {}) {
+async function conLElettricaAperta(page, testInfo, { viva = true, altre = [] } = {}) {
   await boot(page, testInfo);
   await page.evaluate(
-    ({ auto, viva }) => {
-      localStorage.setItem("cd_ev_cars", JSON.stringify([auto]));
+    ({ auto, viva, altre }) => {
+      localStorage.setItem("cd_ev_cars", JSON.stringify([auto, ...altre]));
       /* Le entita' dell'auto di prima ci sono ancora, o non ci sono piu'. */
       if (viva)
         for (const id of Object.values(auto.ov)) {
@@ -294,7 +294,7 @@ async function conLElettricaAperta(page, testInfo, { viva = true } = {}) {
       window.cdEvApplyCar(0);
       window.editorSwitch("sez2");
     },
-    { auto: ELETTRICA, viva },
+    { auto: ELETTRICA, viva, altre },
   );
   await page.locator("#ed-body [data-ev-edit]").first().click();
   await expect(page.locator("#ed-evcar-name")).toHaveValue("Elettrica");
@@ -360,4 +360,26 @@ test("chi ricollega un'auto le cui entità non ci sono più non si sente chieder
   expect(lista.map((auto) => auto.name)).toEqual(["Elettrica"]);
   const caselle = lista[0].ov || lista[0].overrides || {};
   expect(caselle["dm.ev_odometro"]).toBe("sensor.tucson_odometer");
+});
+
+test("se un'altra auto porta già quel nome, «un'altra auto» è quella: niente doppione", async ({
+  page,
+}, testInfo) => {
+  const menu = await conLElettricaAperta(page, testInfo, {
+    altre: [{ uid: "tucson", name: "TUCSON", img: "/local/ev/tucson.png", ov: {} }],
+  });
+  const domanda = menu.locator("[data-integ-dove]");
+  await expect(domanda.locator('input[value="nuova"]')).toBeChecked();
+  await expect(domanda).toContainText("aggiorna quella che ha già questo nome");
+  await menu.locator("[data-preview] [data-confirm]").click();
+  await expect(menu).toHaveCount(0);
+
+  const lista = await leAuto(page);
+  expect(lista.map((auto) => auto.name)).toEqual(["Elettrica", "TUCSON"]);
+  const prima = lista[0].ov || lista[0].overrides || {};
+  expect(prima["dm.ev_odometro"]).toBe("sensor.elettrica_km");
+  expect(lista[1].uid).toBe("tucson");
+  expect(lista[1].img).toBe("/local/ev/tucson.png");
+  const sue = lista[1].ov || lista[1].overrides || {};
+  expect(sue["dm.ev_odometro"]).toBe("sensor.tucson_odometer");
 });

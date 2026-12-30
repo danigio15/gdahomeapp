@@ -437,12 +437,14 @@ export function accogliAutoDalDispositivo(
       .filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore),
   );
   /* `comeNuova`: chi ha risposto «e' un'altra auto» alla domanda qui sotto
-   * (`caselleCheCambierebbero`). Allora non si versa in nessuna. */
+   * (`caselleCheCambierebbero`). Allora non si versa in quella aperta — ma
+   * un'auto che porta gia' questo nome resta la sua: senza, ne nasceva un
+   * doppione, e la foto restava sull'altra. */
+  const perNome = (nome && auto.find((car) => clean(car?.name) === nome)) || null;
   const bersaglio = comeNuova
-    ? null
+    ? perNome
     : (chiaveAperta && auto.find((car) => clean(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta)) ||
-      (nome && auto.find((car) => clean(car?.name) === nome)) ||
-      null;
+      perNome;
   if (bersaglio) {
     const uid = clean(bersaglio[VEHICLE_KEY_FIELD]);
     const mappatura = { ...(bersaglio[VEHICLE_OVERRIDES_FIELD] || {}), ...caselle };
@@ -490,7 +492,7 @@ export function caselleCheCambierebbero(
   list = [],
   { name = "", mappa = {}, aperta = "", vive = () => true } = {},
 ) {
-  const niente = { auto: null, caselle: [] };
+  const niente = { auto: null, caselle: [], omonima: false };
   const chiaveAperta = clean(aperta);
   if (!chiaveAperta) return niente;
   const bersaglio = vehicleList(list).find(
@@ -510,6 +512,9 @@ export function caselleCheCambierebbero(
   return {
     auto: { uid: chiaveAperta, name: clean(bersaglio.name) },
     caselle,
+    /* C'e' gia' un'altra auto con il nome del dispositivo: «un'altra auto»
+     * vuol dire quella, non una in piu'. */
+    omonima: vehicleList(list).some((car) => clean(car?.name) === clean(name)),
   };
 }
 

@@ -709,6 +709,30 @@ test("un dispositivo con un altro nome non si versa nell'auto aperta senza chied
   assert.equal(altra.cars[1].ov["dm.ev_batteria_auto"], "sensor.gasolio_batteria");
   assert.notEqual(altra.uid, "ev-uno");
 
+  /* Se un'altra auto porta gia' il nome del dispositivo, «un'altra auto» e'
+   * quella: si aggiorna lei, con la sua foto, e non nasce un doppione. */
+  const conLOmonima = [
+    ...elenco,
+    { [VEHICLE_KEY_FIELD]: "ev-due", name: "Gasolio", img: "/local/ev/gasolio.png", ov: {} },
+  ];
+  assert.equal(
+    caselleCheCambierebbero(conLOmonima, { name: "Gasolio", mappa, aperta: "ev-uno", vive }).omonima,
+    true,
+  );
+  assert.equal(dubbio.omonima, false);
+  const omonima = accogliAutoDalDispositivo(conLOmonima, {
+    name: "Gasolio",
+    mappa,
+    aperta: "ev-uno",
+    comeNuova: true,
+  });
+  assert.equal(omonima.nuova, false);
+  assert.equal(omonima.uid, "ev-due");
+  assert.equal(omonima.cars.length, 2);
+  assert.equal(omonima.cars[0].ov["dm.ev_batteria_auto"], "sensor.elettrica_batteria");
+  assert.equal(omonima.cars[1].ov["dm.ev_batteria_auto"], "sensor.gasolio_batteria");
+  assert.equal(omonima.cars[1].img, "/local/ev/gasolio.png");
+
   /* «E' la stessa»: si aggiorna quella aperta, come prima. */
   const stessa = accogliAutoDalDispositivo(elenco, { name: "Gasolio", mappa, aperta: "ev-uno" });
   assert.equal(stessa.nuova, false);
