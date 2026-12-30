@@ -37,7 +37,7 @@ import {
 } from "../core/clima-rapido.js";
 import {
   CARTA_ALTA,
-  CARTA_LARGA,
+  CARTA_DISTESA,
   misureDellaGrigliaRapida,
   testoDellaCartaRapida,
   altezzaPerIlTesto,
@@ -9826,7 +9826,7 @@ ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
   --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
   --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
   --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
-  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_DISTESA}),max(400px,46cqw));
   position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}

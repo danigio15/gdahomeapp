@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-I2UQIGWH.js";
+} from "./chunk-NFL7YUAK.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-LMC55L66.js";
+} from "./chunk-3MMRRKWT.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -25938,6 +25938,7 @@ function suggerimentoDelClimaRapido(modo, { perUnita = {} } = {}) {
 // src/core/il-clima-rapido-al-muro.js
 var CARTA_ALTA = 1.15;
 var CARTA_LARGA = 1.5;
+var CARTA_DISTESA = 2.4;
 var STANZE_DISPOSTE = 12;
 var intero2 = (valore, ripiego) => {
   const n = Math.floor(Number(valore));
@@ -26026,7 +26027,7 @@ function misureDellaGrigliaRapida(quante2, larga, alta, spazio = 16, scelta2 = n
   const cw = (gw - (colonne - 1) * spazio) / colonne;
   const ch = (gh - (righe - 1) * spazio) / righe;
   const alta1 = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
-  const larga1 = Math.min(cw, alta1 * CARTA_LARGA, Math.max(400, gw * 0.46));
+  const larga1 = Math.min(cw, alta1 * CARTA_DISTESA, Math.max(400, gw * 0.46));
   const h = Math.max(0, Math.floor(alta1));
   const w = Math.max(0, Math.floor(larga1));
   const piene = fissa ? fissa.piene : righe;
@@ -46784,7 +46785,7 @@ ${MURO} .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:16px;
   --cw:calc((100cqw - (var(--col) - 1) * var(--gap)) / var(--col));
   --ch:calc((100cqh - (var(--rig) - 1) * var(--gap)) / var(--rig));
   --h:min(var(--ch),calc(var(--cw) * ${CARTA_ALTA}),max(320px,52cqh));
-  --w:min(var(--cw),calc(var(--h) * ${CARTA_LARGA}),max(400px,46cqw));
+  --w:min(var(--cw),calc(var(--h) * ${CARTA_DISTESA}),max(400px,46cqw));
   position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);
   max-width:calc(var(--col) * var(--w) + (var(--col) - 1) * var(--gap) + 1px);margin:0 auto}
 ${MURO}[data-compatto="1"] .mu-cr-griglia:not(.mu-cr-tante) .mu-cr-tasti{--gap:10px}

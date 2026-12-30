@@ -14,6 +14,12 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.44
+
+- **Correzioni.** Sul pannello a muro, nel Clima rapido, le carte del Caldo
+  riempiono tutta la riga come quelle del Freddo: con sei termosifoni su due
+  righe restava una fascia vuota a destra e a sinistra.
+
 ## 2.0.43
 
 - **I processori audio ControlSpace nel mixer del pannello a muro.** «Cerca di
