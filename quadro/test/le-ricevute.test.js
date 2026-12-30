@@ -1,0 +1,649 @@
+/* «Nella gestione installatori mi fai la possibilità di gestire le ricevute
+ * che vengono emesse a loro e per cosa. Io fatturo a loro le utenze
+ * agganciate e le licenze premium assegnate più ore sviluppo.» E poi: «dammi
+ * la possibilità di generare anche le ricevute direttamente», «devi
+ * memorizzare» e «mettere anche se ho ricevuto il pagamento».
+ *
+ * Quello che si tiene qui:
+ *   · i conti — lordo, ritenuta d'acconto, netto — in centesimi, fatti una
+ *     volta sola dal quadro;
+ *   · i numeri, che ripartono da 1 ogni anno e non si ripetono;
+ *   · che una ricevuta resti com'era quando cambia chi la emette o a chi è
+ *     intestata, e che resti anche quando l'installatore viene eliminato;
+ *   · che le veda **solo la gestione**;
+ *   · e la carta: quello che esce dalla stampante, riga per riga.
+ *
+ * I nomi, gli indirizzi e i codici qui sotto sono inventati.
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { alzaIlQuadro } from "../src/index.js";
+import { DI_SERIE, NoRicevuta, Ricevute, unGiorno } from "../src/ricevute.js";
+
+const QUI = dirname(fileURLToPath(import.meta.url));
+const GESTIONE = readFileSync(join(QUI, "..", "gestore", "index.html"), "utf8");
+const CONSOLE = readFileSync(join(QUI, "..", "console", "index.html"), "utf8");
+
+const CHI = "inst_0123456789abcdef";
+const CHIAVE_DEL_GESTORE = "una-chiave-lunga-abbastanza-per-il-gestore";
+/* Mezzogiorno del 3 ottobre 2026, in Italia come altrove. */
+const PARTENZA = Date.UTC(2026, 9, 3, 10, 0, 0);
+
+const IO = {
+  nome: "Mario Bianchi",
+  natoA: "Roma",
+  natoIl: "1980-01-01",
+  residenza: "Via Esempio, 1 – 00100 Roma (RM)",
+  codiceFiscale: "BNCMRA80A01H501U",
+  luogo: "Roma",
+  pagamento: "Bonifico bancario – IBAN: IT00X0000000000000000000000\nIntestato a: Mario Bianchi",
+};
+const LUI = {
+  nome: "Impianti Rossi S.r.l.",
+  indirizzo: "Via Prova, 2 – 00100 Roma (RM)",
+  codiceFiscale: "01234567890",
+  partitaIva: "01234567890",
+};
+const VENTI_UTENZE = { cosa: "utenze", quanti: 20, prezzo: 2000 };
+
+function banco() {
+  const cartella = mkdtempSync(join(tmpdir(), "quadro-ricevute-"));
+  let ora = PARTENZA;
+  const ricevute = new Ricevute({ cartella, adesso: () => ora });
+  ricevute.mettiLEmittente(IO);
+  ricevute.mettiIlCliente(CHI, LUI);
+  return {
+    cartella,
+    ricevute,
+    vai: (a) => {
+      ora = a;
+    },
+    chiudi: () => rmSync(cartella, { recursive: true, force: true }),
+  };
+}
+
+const ilNo = (stato, errore) => (cosa) =>
+  cosa instanceof NoRicevuta && cosa.stato === stato && cosa.errore === errore;
+
+test("i conti: lordo, ritenuta d'acconto e netto, in centesimi", () => {
+  const b = banco();
+  try {
+    const una = b.ricevute.fai(CHI, { voci: [VENTI_UTENZE] }, { nome: "Impianti Rossi" });
+    assert.equal(una.lordo, 40000);
+    assert.equal(una.ritenuta, 20);
+    assert.equal(una.trattenuta, 8000);
+    assert.equal(una.netto, 32000);
+    assert.equal(una.bollo, true);
+    assert.equal(una.numero, "1");
+    assert.equal(una.del, "2026-10-03");
+    assert.equal(una.pagataIl, null);
+
+    /* Le tre cose insieme, con le ore a metà e i centesimi che non tornano
+     * tondi: si arrotonda riga per riga, e la ritenuta sul lordo. */
+    const mista = b.ricevute.fai(CHI, {
+      voci: [
+        { cosa: "utenze", quanti: 3, prezzo: 1999 },
+        { cosa: "licenze", quanti: 2, prezzo: 2550 },
+        { cosa: "ore", quanti: 2.5, prezzo: 3333 },
+        { cosa: "altro", descrizione: "Sopralluogo", quanti: 1, prezzo: 1 },
+      ],
+      ritenuta: 0,
+    });
+    assert.deepEqual(
+      mista.voci.map((voce) => voce.importo),
+      [5997, 5100, 8333, 1],
+    );
+    assert.equal(mista.lordo, 19431);
+    assert.equal(mista.trattenuta, 0);
+    assert.equal(mista.netto, 19431);
+
+    /* Sotto i 77,47 € la riga del bollo non ci va. */
+    const piccola = b.ricevute.fai(CHI, { voci: [{ cosa: "ore", quanti: 1, prezzo: 7747 }] });
+    assert.equal(piccola.bollo, false);
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("i numeri ripartono da 1 ogni anno, e nello stesso anno non si ripetono", () => {
+  const b = banco();
+  try {
+    assert.equal(b.ricevute.prossimo("2026"), "1");
+    b.ricevute.fai(CHI, { voci: [VENTI_UTENZE] });
+    const seconda = b.ricevute.fai(CHI, { voci: [VENTI_UTENZE] });
+    assert.equal(seconda.numero, "2");
+    b.ricevute.fai(CHI, { voci: [VENTI_UTENZE] });
+
+    /* Tolta quella di mezzo, la prossima è la 4: non si conta quante sono. */
+    assert.equal(b.ricevute.togli(seconda.id), true);
+    assert.equal(b.ricevute.prossimo("2026"), "4");
+
+    assert.throws(
+      () => b.ricevute.fai(CHI, { numero: "3", voci: [VENTI_UTENZE] }),
+      ilNo(409, "numero-gia-usato"),
+    );
+    /* L'anno dopo si riparte, e l'1 dell'anno prima non dà fastidio. */
+    const nuovoAnno = b.ricevute.fai(CHI, { del: "2027-01-08", voci: [VENTI_UTENZE] });
+    assert.equal(nuovoAnno.numero, "1");
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("quello che non va si rifiuta, e non lascia niente a metà", () => {
+  const b = banco();
+  try {
+    const storte = [
+      [{ voci: [] }, "righe-mancanti"],
+      [{}, "righe-mancanti"],
+      [{ voci: [{ cosa: "utenze", quanti: 0, prezzo: 2000 }] }, "righe-mancanti"],
+      [{ voci: [{ cosa: "mance", quanti: 1, prezzo: 100 }] }, "riga-sconosciuta"],
+      [{ voci: [{ cosa: "ore", quanti: -1, prezzo: 100 }] }, "quantita-storta"],
+      [{ voci: [{ cosa: "ore", quanti: 1, prezzo: 12.5 }] }, "prezzo-storto"],
+      /* Un `NaN` passato da JSON arriva `null`: non è zero, è storto. */
+      [{ voci: [{ cosa: "ore", quanti: 1, prezzo: null }] }, "prezzo-storto"],
+      [{ voci: [{ cosa: "ore", quanti: null, prezzo: 4000 }] }, "quantita-storta"],
+      [{ voci: [{ cosa: "ore", quanti: "2", prezzo: 4000 }] }, "quantita-storta"],
+      /* Zero vuol dire niente da far pagare, anche con una descrizione. */
+      [
+        { voci: [{ cosa: "altro", descrizione: "Sopralluogo", quanti: 0, prezzo: 5000 }] },
+        "righe-mancanti",
+      ],
+      [{ voci: [VENTI_UTENZE], del: "2026-02-31" }, "giorno-storto"],
+      [{ voci: [VENTI_UTENZE], ritenuta: 120 }, "ritenuta-storta"],
+      [{ voci: [VENTI_UTENZE], pagataIl: "ieri" }, "giorno-storto"],
+    ];
+    for (const [detta, perche] of storte)
+      assert.throws(() => b.ricevute.fai(CHI, detta), ilNo(400, perche), perche);
+    assert.equal(b.ricevute.lista.length, 0);
+    assert.equal(unGiorno("2026-02-28"), "2026-02-28");
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("senza i dati di chi la emette una ricevuta non si fa", () => {
+  const cartella = mkdtempSync(join(tmpdir(), "quadro-ricevute-"));
+  try {
+    const ricevute = new Ricevute({ cartella });
+    assert.throws(
+      () => ricevute.fai(CHI, { voci: [VENTI_UTENZE] }),
+      ilNo(409, "mancano-i-tuoi-dati"),
+    );
+    /* Le scritte della carta ci sono di serie, e si possono togliere. */
+    assert.equal(ricevute.emittente.titolo, DI_SERIE.titolo);
+    assert.equal(ricevute.emittente.dichiarazioni.split("\n").length, 4);
+    assert.equal(ricevute.emittente.ritenuta, 20);
+    const senza = ricevute.mettiLEmittente({ ...IO, bollo: "", ritenuta: 0 });
+    assert.equal(senza.bollo, "");
+    assert.equal(senza.ritenuta, 0);
+    assert.equal(ricevute.fai(CHI, { voci: [VENTI_UTENZE] }).trattenuta, 0);
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+test("segnarla pagata non tocca la carta; correggerla la rifà con i dati di oggi", () => {
+  const b = banco();
+  try {
+    const una = b.ricevute.fai(CHI, { voci: [VENTI_UTENZE], descrizione: "Venti utenze" });
+    assert.deepEqual(una.a, LUI);
+    assert.equal(una.da.nome, "Mario Bianchi");
+
+    /* Poi cambiano tutti e due indirizzo. */
+    b.ricevute.mettiLEmittente({ ...IO, residenza: "Via Nuova, 9 – 00100 Roma (RM)" });
+    b.ricevute.mettiIlCliente(CHI, { ...LUI, indirizzo: "Via Altra, 7 – 00100 Roma (RM)" });
+
+    const pagata = b.ricevute.cambia(una.id, { pagataIl: "2026-10-10" });
+    assert.equal(pagata.pagataIl, "2026-10-10");
+    assert.equal(pagata.descrizione, "Venti utenze");
+    assert.equal(pagata.lordo, 40000);
+    assert.equal(pagata.a.indirizzo, LUI.indirizzo);
+    assert.equal(pagata.da.residenza, IO.residenza);
+    assert.equal(b.ricevute.cambia(una.id, { pagataIl: null }).pagataIl, null);
+
+    const rifatta = b.ricevute.cambia(
+      una.id,
+      { voci: [{ cosa: "utenze", quanti: 21, prezzo: 2000 }] },
+      { nome: "Impianti Rossi" },
+    );
+    assert.equal(rifatta.lordo, 42000);
+    assert.equal(rifatta.numero, "1");
+    assert.equal(rifatta.a.indirizzo, "Via Altra, 7 – 00100 Roma (RM)");
+    assert.equal(rifatta.da.residenza, "Via Nuova, 9 – 00100 Roma (RM)");
+
+    assert.throws(
+      () => b.ricevute.cambia("ric_0000000000000000", {}),
+      ilNo(404, "questa ricevuta non c'e'"),
+    );
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("restano sul disco, dove le legge solo il processo, e tornano a un riavvio", () => {
+  const b = banco();
+  try {
+    const una = b.ricevute.fai(CHI, { voci: [VENTI_UTENZE], pagataIl: "2026-10-05" });
+    assert.equal(statSync(join(b.cartella, "ricevute.json")).mode & 0o777, 0o600);
+    const riaperte = new Ricevute({ cartella: b.cartella });
+    assert.deepEqual(riaperte.quadro().ricevute, [una]);
+    assert.equal(riaperte.cliente(CHI).nome, LUI.nome);
+
+    /* Un installatore eliminato: i suoi dati se ne vanno, le ricevute no. */
+    riaperte.dimentica(CHI);
+    assert.equal(riaperte.cliente(CHI).nome, "");
+    assert.equal(riaperte.quadro().ricevute[0].a.nome, LUI.nome);
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("i dati di chi emette restano salvati, e si cambiano quando si vuole", () => {
+  const b = banco();
+  try {
+    /* Salvati una volta: a un riavvio ci sono ancora, tutti. */
+    const riaperte = new Ricevute({ cartella: b.cartella });
+    for (const [chiave, valore] of Object.entries(IO))
+      assert.equal(riaperte.emittente[chiave], valore, chiave);
+
+    /* Si cambia una cosa sola, e il resto resta com'era. */
+    riaperte.mettiLEmittente({
+      ...riaperte.emittente,
+      residenza: "Via Nuova, 9 – 00100 Roma (RM)",
+    });
+    const dopo = new Ricevute({ cartella: b.cartella }).emittente;
+    assert.equal(dopo.residenza, "Via Nuova, 9 – 00100 Roma (RM)");
+    assert.equal(dopo.nome, IO.nome);
+    assert.equal(dopo.codiceFiscale, IO.codiceFiscale);
+    assert.equal(dopo.pagamento, IO.pagamento);
+
+    /* Nella gestione la riga per cambiarli c'è nella scheda di ogni
+     * installatore e in fondo al loro elenco: si trova senza aprirne uno. */
+    assert.match(
+      GESTIONE,
+      /function iMieiDati\(\) \{[\s\S]*?data-emittente>[\s\S]*?data-emittente-salva/,
+    );
+    assert.match(
+      GESTIONE,
+      /iMieiDatiInElenco\(\)\}\s*\$\{\/\* già HTML \*\/ leRicevuteRimaste\(\)\}/,
+    );
+    assert.match(
+      GESTIONE,
+      /function iMieiDatiInElenco\(\) \{\s*if \(foglioAperto\?\.tipo === "installatore"\) return "";/,
+    );
+  } finally {
+    b.chiudi();
+  }
+});
+
+/* ─── Dalla porta ────────────────────────────────────────────────────── */
+
+async function acceso() {
+  const cartella = mkdtempSync(join(tmpdir(), "quadro-ricevute-"));
+  const quadro = await alzaIlQuadro({
+    porta: 0,
+    cartella,
+    livello: "errore",
+    chiaveDelGestore: CHIAVE_DEL_GESTORE,
+  });
+  const dove = `http://127.0.0.1:${quadro.porta}`;
+  const con =
+    (chiave) =>
+    (via, metodo = "GET", corpo) =>
+      fetch(`${dove}${via}`, {
+        method: metodo,
+        headers: { authorization: `Bearer ${chiave}`, "content-type": "application/json" },
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      });
+  const gestore = con(CHIAVE_DEL_GESTORE);
+  const uno = await (
+    await gestore("/gestore/installatori", "POST", { nome: "Impianti Rossi", soglia: 0 })
+  ).json();
+  return {
+    dove,
+    gestore,
+    uno,
+    installatore: con(uno.chiave),
+    chiudi: async () => {
+      await quadro.spegni();
+      rmSync(cartella, { recursive: true, force: true });
+    },
+  };
+}
+
+test("dalla gestione: si scrivono i dati, si fa una ricevuta, si segna pagata, si toglie", async () => {
+  const b = await acceso();
+  try {
+    const vuoto = await (await b.gestore("/gestore/ricevute")).json();
+    assert.deepEqual(vuoto.ricevute, []);
+    assert.equal(vuoto.prossimo, "1");
+
+    /* Prima dei dati: no, e detto in un modo che la pagina sa leggere. */
+    const presto = await b.gestore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
+      voci: [VENTI_UTENZE],
+    });
+    assert.equal(presto.status, 409);
+    assert.equal((await presto.json()).errore, "mancano-i-tuoi-dati");
+
+    assert.equal((await b.gestore("/gestore/ricevute/emittente", "PUT", IO)).status, 200);
+    assert.equal(
+      (await b.gestore(`/gestore/installatore/${b.uno.chi}/intestazione`, "PUT", LUI)).status,
+      200,
+    );
+
+    const fatta = await (
+      await b.gestore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
+        del: "2026-09-23",
+        voci: [VENTI_UTENZE],
+        descrizione: "Associazione e gestione di 20 utenze",
+      })
+    ).json();
+    assert.equal(fatta.fatta.numero, "1");
+    assert.equal(fatta.fatta.netto, 32000);
+    assert.equal(fatta.fatta.a.nome, LUI.nome);
+    assert.equal(fatta.ricevute.length, 1);
+    assert.equal(fatta.prossimo, "2");
+
+    const pagata = await (
+      await b.gestore(`/gestore/ricevuta/${fatta.fatta.id}`, "PUT", { pagataIl: "2026-10-02" })
+    ).json();
+    assert.equal(pagata.cambiata.pagataIl, "2026-10-02");
+    assert.equal(pagata.cambiata.descrizione, "Associazione e gestione di 20 utenze");
+
+    const doppia = await b.gestore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
+      del: "2026-11-01",
+      numero: "1",
+      voci: [VENTI_UTENZE],
+    });
+    assert.equal(doppia.status, 409);
+
+    assert.equal((await b.gestore("/gestore/ricevuta/ric_0000000000000000", "DELETE")).status, 404);
+    const tolta = await (await b.gestore(`/gestore/ricevuta/${fatta.fatta.id}`, "DELETE")).json();
+    assert.deepEqual(tolta.ricevute, []);
+  } finally {
+    await b.chiudi();
+  }
+});
+
+test("le vede solo la gestione: l'installatore no, e chi non ha chiave nemmeno", async () => {
+  const b = await acceso();
+  try {
+    await b.gestore("/gestore/ricevute/emittente", "PUT", IO);
+    await b.gestore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
+      voci: [VENTI_UTENZE],
+    });
+
+    /* Con la sua chiave, alla porta della gestione: no. */
+    assert.equal((await b.installatore("/gestore/ricevute")).status, 401);
+    assert.equal(
+      (
+        await b.installatore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
+          voci: [VENTI_UTENZE],
+        })
+      ).status,
+      401,
+    );
+    /* E alla sua porta una via per le ricevute non c'è. */
+    assert.equal((await b.installatore("/console/ricevute")).status, 404);
+    assert.equal((await fetch(`${b.dove}/gestore/ricevute`)).status, 401);
+
+    /* Nemmeno in quello che il cruscotto gli racconta di sé e delle sue case. */
+    for (const via of ["/console/io", "/console/case", "/console/licenze"]) {
+      const detto = await (await b.installatore(via)).text();
+      assert.doesNotMatch(detto, /ricevut|Mario Bianchi|BNCMRA/i, via);
+    }
+    /* La sua pagina parla delle ricevute dei negozi, non di queste. */
+    assert.doesNotMatch(CONSOLE, /gestore\/ricevute|data-ricevuta|ricevuta-carta/);
+  } finally {
+    await b.chiudi();
+  }
+});
+
+test("eliminato l'installatore, le sue ricevute restano nei conti", async () => {
+  const b = await acceso();
+  try {
+    await b.gestore("/gestore/ricevute/emittente", "PUT", IO);
+    await b.gestore(`/gestore/installatore/${b.uno.chi}/intestazione`, "PUT", LUI);
+    const { fatta } = await (
+      await b.gestore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
+        voci: [VENTI_UTENZE],
+      })
+    ).json();
+
+    assert.equal((await b.gestore(`/gestore/installatore/${b.uno.chi}`, "DELETE")).status, 200);
+    const dopo = await (await b.gestore("/gestore/ricevute")).json();
+    assert.equal(dopo.ricevute.length, 1);
+    assert.equal(dopo.ricevute[0].a.nome, LUI.nome);
+    assert.deepEqual(dopo.clienti, {});
+
+    /* Si segna ancora pagata, e resta intestata a chi era. */
+    const pagata = await (
+      await b.gestore(`/gestore/ricevuta/${fatta.id}`, "PUT", { pagataIl: "2026-12-01" })
+    ).json();
+    assert.equal(pagata.cambiata.pagataIl, "2026-12-01");
+    assert.equal(pagata.cambiata.a.nome, LUI.nome);
+    assert.match(GESTIONE, /function leRicevuteRimaste\(\)/);
+  } finally {
+    await b.chiudi();
+  }
+});
+
+test("il logo della carta si serve senza chiave, ed è un'immagine", async () => {
+  const b = await acceso();
+  try {
+    const logo = await fetch(`${b.dove}/marchio/gdahome.png`);
+    assert.equal(logo.status, 200);
+    assert.equal(logo.headers.get("content-type"), "image/png");
+    assert.ok((await logo.arrayBuffer()).byteLength > 1000);
+  } finally {
+    await b.chiudi();
+  }
+});
+
+/* ─── La pagina ──────────────────────────────────────────────────────── */
+
+/* I pezzi della gestione che fanno i conti a parole e disegnano la carta,
+ * presi dalla pagina vera: tra due righe che ci sono una volta sola. */
+function laPagina() {
+  const pezzo = (da, a) => {
+    const inizio = GESTIONE.indexOf(da);
+    const fine = GESTIONE.indexOf(a, inizio);
+    assert.ok(inizio > 0 && fine > inizio, `nella pagina non trovo: ${da}`);
+    assert.equal(GESTIONE.indexOf(da, inizio + 1), -1, `nella pagina c'è due volte: ${da}`);
+    return GESTIONE.slice(inizio, fine);
+  };
+  const sorgente = [
+    pezzo("      const testo = (cosa) =>", "      /* Il CHANGELOG, disegnato"),
+    pezzo("      const LE_COSE = [", "      const leRicevuteDi = (chi) =>"),
+    "const RICEVUTE = { ricevute: [] };",
+    pezzo("      function lUltimoPrezzo(cosa) {", "      /* Una ricevuta nuova per lui"),
+    pezzo("      function laBozzaDa(ricevuta) {", "      /* I conti di una bozza"),
+    pezzo("      function laCarta(una) {", "      /* La carta si apre sopra a tutto"),
+    "return { iCentesimi, leQuante, inCasella, gliEuro, ilGiornoBreve, leVociDette, laDescrizioneProposta, laCarta, laBozzaDa, leVociDellaBozza, cosaNonVa, oggiComeGiorno };",
+  ].join("\n");
+  return new Function(sorgente)();
+}
+
+test("i soldi scritti a mano diventano centesimi, e tornano come si leggono", () => {
+  const p = laPagina();
+  assert.equal(p.iCentesimi("20"), 2000);
+  assert.equal(p.iCentesimi("20,5"), 2050);
+  assert.equal(p.iCentesimi("20.50"), 2050);
+  assert.equal(p.iCentesimi("1.250,00 €"), 125000);
+  assert.equal(p.iCentesimi(""), 0);
+  assert.ok(Number.isNaN(p.iCentesimi("venti")));
+  assert.equal(p.leQuante("2,5"), 2.5);
+  assert.equal(p.inCasella(2050), "20,50");
+  assert.equal(p.gliEuro(125000), "1.250,00 €");
+  assert.equal(p.ilGiornoBreve("2026-09-23"), "23/09/2026");
+});
+
+test("la descrizione si scrive dalle righe", () => {
+  const p = laPagina();
+  const premessa =
+    "Sviluppo e fornitura di software per la gestione degli impianti tramite Home Assistant basato sull'applicazione GdAHome";
+  assert.equal(
+    p.laDescrizioneProposta([{ cosa: "utenze", quanti: 20 }]),
+    `${premessa}, comprensivo di associazione e gestione di 20 utenze`,
+  );
+  assert.equal(
+    p.laDescrizioneProposta([
+      { cosa: "utenze", quanti: 1 },
+      { cosa: "licenze", quanti: 5 },
+      { cosa: "ore", quanti: 2.5 },
+      { cosa: "altro", quanti: 1, descrizione: "sopralluogo" },
+    ]),
+    `${premessa}, comprensivo di associazione e gestione di 1 utenza, 5 licenze Premium, 2,5 ore di sviluppo e sopralluogo`,
+  );
+  assert.equal(p.laDescrizioneProposta([{ cosa: "ore", quanti: 0 }]), premessa);
+  assert.equal(
+    p.leVociDette({
+      voci: [
+        { cosa: "utenze", quanti: 20, prezzo: 2000 },
+        { cosa: "ore", quanti: 1, prezzo: 4000 },
+      ],
+    }),
+    "20 utenze × 20,00 € · 1 ora di sviluppo × 40,00 €",
+  );
+});
+
+test("quello che è scritto male ferma il salvataggio, invece di sparire", () => {
+  const p = laPagina();
+  const bozza = (voci, ritenuta = "20") => ({
+    voci: {
+      utenze: { quanti: "0", prezzo: "20,00" },
+      licenze: { quanti: "0", prezzo: "25,00" },
+      ore: { quanti: "0", prezzo: "40,00" },
+      altro: { descrizione: "", quanti: "1", prezzo: "0,00" },
+      ...voci,
+    },
+    ritenuta,
+  });
+  assert.equal(p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } })), "");
+  /* Una quantità sbagliata a scrivere non è zero: prima la riga spariva. */
+  assert.equal(
+    p.cosaNonVa(
+      bozza({ utenze: { quanti: "6", prezzo: "20,00" }, ore: { quanti: "4x", prezzo: "40,00" } }),
+    ),
+    "quantita-storta",
+  );
+  /* Né un prezzo sbagliato diventa zero… */
+  assert.equal(p.cosaNonVa(bozza({ ore: { quanti: "4", prezzo: "quaranta" } })), "prezzo-storto");
+  /* …ma quello di una riga a zero non interessa a nessuno. */
+  assert.equal(p.cosaNonVa(bozza({ ore: { quanti: "0", prezzo: "boh" } })), "");
+  /* Né una ritenuta sbagliata diventa quella di serie. */
+  assert.equal(
+    p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } }, "venti")),
+    "ritenuta-storta",
+  );
+  assert.equal(
+    p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } }, "120")),
+    "ritenuta-storta",
+  );
+  assert.equal(p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } }, "0")), "");
+
+  /* La riga libera con zero nella quantità non si fa pagare: prima valeva 1. */
+  const libera = (quanti) =>
+    p.leVociDellaBozza(bozza({ altro: { descrizione: "Sopralluogo", quanti, prezzo: "50,00" } }));
+  assert.deepEqual(libera("0"), []);
+  assert.deepEqual(libera("2"), [
+    { cosa: "altro", descrizione: "Sopralluogo", quanti: 2, prezzo: 5000 },
+  ]);
+  assert.match(
+    GESTIONE,
+    /const no = cosaNonVa\(bozza\);\s*if \(no\) \{\s*avvisa\(I_NO_DELLE_RICEVUTE\[no\]\);\s*return;/,
+  );
+});
+
+test("riaperta, la descrizione scritta da sola continua a seguire le righe", () => {
+  const p = laPagina();
+  const voci = [{ cosa: "utenze", descrizione: "", quanti: 20, prezzo: 2000 }];
+  const daSola = p.laBozzaDa({
+    id: "ric_0123456789abcdef",
+    voci,
+    descrizione: p.laDescrizioneProposta(voci),
+  });
+  assert.equal(daSola.descrizioneSua, false);
+  const aMano = p.laBozzaDa({
+    id: "ric_0123456789abcdef",
+    voci,
+    descrizione: "Venti utenze, come d'accordo",
+  });
+  assert.equal(aMano.descrizioneSua, true);
+  assert.equal(daSola.voci.utenze.quanti, "20");
+  assert.equal(daSola.voci.utenze.prezzo, "20,00");
+});
+
+test("«oggi» è il giorno in Italia, come lo conta il quadro", () => {
+  const p = laPagina();
+  assert.match(p.oggiComeGiorno(), /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(
+    GESTIONE,
+    /IL_GIORNO_IN_ITALIA = new Intl\.DateTimeFormat\("en-CA", \{\s*timeZone: "Europe\/Rome"/,
+  );
+});
+
+test("la carta: prestatore, committente, importi, dichiarazioni, pagamento", () => {
+  const b = banco();
+  try {
+    const p = laPagina();
+    const una = b.ricevute.fai(CHI, {
+      del: "2026-09-23",
+      voci: [VENTI_UTENZE],
+      descrizione: "Associazione e gestione di 20 utenze <b>",
+    });
+    const carta = p.laCarta(una).replace(/\s+/g, " ");
+    for (const scritta of [
+      "RICEVUTA PER PRESTAZIONE OCCASIONALE",
+      "N. 1 del 23/09/2026",
+      "Nome e cognome: Mario Bianchi",
+      "Nato a Roma il 01/01/1980",
+      "Residente in Via Esempio, 1 – 00100 Roma (RM)",
+      "Codice fiscale: BNCMRA80A01H501U",
+      "Ragione Sociale: Impianti Rossi S.r.l.",
+      "Indirizzo: Via Prova, 2 – 00100 Roma (RM)",
+      "Codice fiscale e P. IVA: 01234567890",
+      "<td>Compenso lordo</td><td>€ 400,00</td>",
+      "<td>Ritenuta d'acconto 20%</td><td>€ 80,00</td>",
+      "<td>NETTO A PAGARE</td><td>€ 320,00</td>",
+      "Il/La sottoscritto/a dichiara che:",
+      "Imposta di bollo da € 2,00",
+      "Bonifico bancario – IBAN: IT00X0000000000000000000000",
+      "Intestato a: Mario Bianchi",
+      "Roma, 23/09/2026",
+    ])
+      assert.ok(carta.includes(scritta), `sulla carta manca: ${scritta}`);
+    assert.equal(carta.match(/<li>/g).length, 4);
+    /* Quello che si scrive nella descrizione resta testo. */
+    assert.ok(carta.includes("20 utenze &lt;b&gt;"));
+    assert.doesNotMatch(carta, /class="manca"/);
+
+    /* Senza ritenuta la riga non c'è, e sotto la soglia nemmeno il bollo. */
+    const piccola = b.ricevute.fai(CHI, {
+      voci: [{ cosa: "ore", quanti: 1, prezzo: 5000 }],
+      ritenuta: 0,
+    });
+    const senza = p.laCarta(piccola).replace(/\s+/g, " ");
+    assert.doesNotMatch(senza, /Ritenuta/);
+    assert.doesNotMatch(senza, /Imposta di bollo/);
+    assert.ok(senza.includes("<td>NETTO A PAGARE</td><td>€ 50,00</td>"));
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("in stampa sul foglio resta solo la carta", () => {
+  assert.match(GESTIONE, /@page \{\s*size: A4;/);
+  assert.match(
+    GESTIONE,
+    /@media print \{[\s\S]*body\.con-la-ricevuta > :not\(\.ricevuta-sfondo\) \{\s*display: none !important;/,
+  );
+  assert.match(GESTIONE, /body\.con-la-ricevuta \.ricevuta-barra \{\s*display: none;/);
+});
