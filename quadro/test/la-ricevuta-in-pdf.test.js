@@ -368,7 +368,16 @@ test("nella carta: scaricare, condividere dove si può, e stampare", () => {
     GESTIONE,
     /fetch\("ricevuta\/" \+ encodeURIComponent\(una\.id\) \+ "\.pdf", \{\s*headers: \{ authorization: `Bearer \$\{chiave\}` \},/,
   );
-  assert.match(GESTIONE, /navigator\.share\(\{ files: \[file\]/);
+  /* «Condividi» parte dentro il tocco, col file già arrivato: finché non
+   * c'è, il tasto è spento. */
+  assert.match(
+    GESTIONE,
+    /if \(condividi\) condividi\.disabled = true;\s*ilFile = ilPdfDellaRicevuta\(una\);/,
+  );
+  assert.match(
+    GESTIONE,
+    /condividi\.onclick = \(\) => \{\s*if \(!pronto\) return;\s*navigator\s*\.share\(\{ files: \[pronto\],/,
+  );
   assert.match(GESTIONE, /filo\.download = file\.name;/);
   /* E dalla riga dell'elenco, senza aprire la carta. */
   assert.match(GESTIONE, /data-ricevuta-pdf="\$\{testo\(una\.id\)\}">PDF<\/button>/);

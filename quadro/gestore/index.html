@@ -12832,28 +12832,49 @@
           </div>
           ${/* già HTML */ laCarta(una)}`;
         /* Il PDF si chiede subito, mentre la carta si apre: al tocco e' gia'
-         * pronto, e «Condividi» parte dentro il tocco, come vuole il telefono. */
-        const ilFile = ilPdfDellaRicevuta(una);
-        ilFile.catch(() => {});
-        const colFile = (tasto, cosa) => async () => {
-          tasto.disabled = true;
+         * pronto. «Condividi» si accende solo quando il file c'e': il telefono
+         * vuole che la condivisione parta **dentro** il tocco, e un tocco che
+         * aspetta la rete e' un tocco scaduto. */
+        const scarica = sfondo.querySelector("[data-carta-pdf]");
+        const condividi = sfondo.querySelector("[data-carta-condividi]");
+        let ilFile = null;
+        let pronto = null;
+        const loChiedo = () => {
+          pronto = null;
+          if (condividi) condividi.disabled = true;
+          ilFile = ilPdfDellaRicevuta(una);
+          ilFile.then(
+            (file) => {
+              pronto = file;
+              if (condividi) condividi.disabled = false;
+            },
+            () => {},
+          );
+        };
+        loChiedo();
+        scarica.onclick = async () => {
+          scarica.disabled = true;
           try {
-            await cosa(await ilFile);
+            scaricaIlFile(await ilFile);
           } catch (errore) {
+            /* Non e' arrivato: al prossimo tocco si richiede. */
+            loChiedo();
             if (errore instanceof ChiaveNoNo) chiedimiLaChiave();
-            else if (errore?.name !== "AbortError")
-              avvisa(errore?.message || "Il PDF non si è potuto fare: riprova");
+            else avvisa(errore?.message || "Il PDF non si è potuto fare: riprova");
           } finally {
-            tasto.disabled = false;
+            scarica.disabled = false;
           }
         };
-        const scarica = sfondo.querySelector("[data-carta-pdf]");
-        scarica.onclick = colFile(scarica, (file) => scaricaIlFile(file));
-        const condividi = sfondo.querySelector("[data-carta-condividi]");
         if (condividi)
-          condividi.onclick = colFile(condividi, (file) =>
-            navigator.share({ files: [file], title: file.name.replace(/\.pdf$/, "") }),
-          );
+          condividi.onclick = () => {
+            if (!pronto) return;
+            navigator
+              .share({ files: [pronto], title: pronto.name.replace(/\.pdf$/, "") })
+              .catch((errore) => {
+                if (errore?.name !== "AbortError")
+                  avvisa("Non si è potuto condividere: scarica il PDF");
+              });
+          };
         sfondo.querySelector("[data-carta-stampa]").onclick = () => {
           /* Il nome del file che propone «Salva in PDF» e' il titolo della pagina. */
           const prima = document.title;
