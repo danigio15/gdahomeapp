@@ -98,6 +98,11 @@ class Centro:
         )
         presi = {m.nome for m in self.moduli}
         self.selettori = tuple(s for s in elenchi.selettori(opzioni.get(CONF_SELETTORI)) if s.nome not in presi)
+        # La sigla di ogni nome negli identificativi: una per nome, mai due uguali.
+        self.sigle = {
+            **elenchi.sigle(m.nome for m in self.moduli),
+            **elenchi.sigle(s.nome for s in self.selettori),
+        }
         self.gruppi = elenchi.numerati(opzioni.get(CONF_GRUPPI), 0x40)
         self.scene = elenchi.numerati(opzioni.get(CONF_SCENE), 0xFF)
         self.intervallo = float(opzioni.get(CONF_INTERVALLO, INTERVALLO))

@@ -20,7 +20,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .centro import AudioConfigEntry, Centro, Modulo
 from .const import DOMAIN
 from .elenchi import Numerato
-from .entita import EntitaAudio, sigla
+from .entita import EntitaAudio
 from .modelli import Canale
 from .protocollo import CHIUSO, VOLUME_MASSIMO, VOLUME_MINIMO, livello_del_modulo, numero_in_chiaro
 
@@ -81,7 +81,9 @@ class VolumeDelCanale(_Cursore):
 
 class LivelloDelModulo(_Cursore):
     def __init__(self, centro: Centro, modulo: Modulo) -> None:
-        super().__init__(centro, f"modulo_{sigla(modulo.nome)}_livello", (("modulo", modulo.nome, modulo.livello),))
+        super().__init__(
+            centro, f"modulo_{centro.sigle[modulo.nome]}_livello", (("modulo", modulo.nome, modulo.livello),)
+        )
         self._modulo = modulo
         self._attr_name = modulo.nome.lstrip("#").strip() or modulo.nome
 
@@ -95,7 +97,7 @@ class LivelloDelModulo(_Cursore):
         voce = self.centro.entry.entry_id
         return {
             "entita_del_muto": registro.async_get_entity_id(
-                "switch", DOMAIN, f"{voce}_modulo_{sigla(self._modulo.nome)}_muto"
+                "switch", DOMAIN, f"{voce}_modulo_{self.centro.sigle[self._modulo.nome]}_muto"
             ),
         }
 

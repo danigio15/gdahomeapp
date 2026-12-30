@@ -466,6 +466,29 @@ async def test_un_modulo_che_il_processore_non_conosce(
     assert hass.states.get(INGRESSO).state == "0.0"
 
 
+async def test_due_nomi_che_si_somigliano_hanno_ognuno_le_sue_entita(
+    hass: HomeAssistant, finto: ProcessoreFinto, voce: MockConfigEntry
+) -> None:
+    # «Gain 1» e «#Gain 1» si riducono alla stessa sigla: senza un'impronta in
+    # più avrebbero lo stesso identificativo, e uno dei due sparirebbe.
+    finto.moduli["#Gain 1"] = {1: "-6.0", 2: "O"}
+    finto.livelli_dei_moduli.add(("#Gain 1", 1))
+    await _avvia(hass, voce, **{CONF_MODULI: "Gain 1\n#Gain 1"})
+    registro = er.async_get(hass)
+    suoi = er.async_entries_for_config_entry(registro, voce.entry_id)
+    livelli = sorted(e.unique_id for e in suoi if e.unique_id.endswith("_livello") and "_modulo_" in e.unique_id)
+    muti = sorted(e.unique_id for e in suoi if e.unique_id.endswith("_muto") and "_modulo_" in e.unique_id)
+    assert len(livelli) == len(muti) == 2
+    # Il primo tiene l'identificativo di sempre.
+    assert f"{voce.entry_id}_modulo_gain_1_livello" in livelli
+    valori = sorted(hass.states.get(e.entity_id).state for e in suoi if e.unique_id in livelli)
+    assert valori == ["-6.0", "0.0"]
+    # E ogni livello trova il muto suo, non quello dell'altro.
+    for uno in (e for e in suoi if e.unique_id in livelli):
+        muto = hass.states.get(uno.entity_id).attributes["entita_del_muto"]
+        assert registro.async_get(muto).unique_id == uno.unique_id.replace("_livello", "_muto")
+
+
 async def test_un_no_del_processore_si_dice_bene(
     hass: HomeAssistant, finto: ProcessoreFinto, voce: MockConfigEntry
 ) -> None:

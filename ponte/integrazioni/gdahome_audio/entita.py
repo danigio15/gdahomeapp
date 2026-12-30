@@ -2,19 +2,12 @@
 
 from __future__ import annotations
 
-import re
-
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .centro import Centro
 from .const import DOMAIN
 from .protocollo import Chiave
-
-
-def sigla(nome: str) -> str:
-    """Un nome di modulo, buono per stare in un identificativo."""
-    return re.sub(r"[^a-z0-9]+", "_", nome.lower()).strip("_") or "x"
 
 
 class EntitaAudio(Entity):

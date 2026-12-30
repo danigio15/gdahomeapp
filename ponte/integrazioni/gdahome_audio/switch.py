@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .centro import AudioConfigEntry, Centro, Modulo
 from .elenchi import Numerato
-from .entita import EntitaAudio, sigla
+from .entita import EntitaAudio
 from .modelli import Canale
 from .protocollo import acceso_del_modulo
 
@@ -61,7 +61,7 @@ class MutoDelCanale(_Muto):
 
 class MutoDelModulo(_Muto):
     def __init__(self, centro: Centro, modulo: Modulo) -> None:
-        super().__init__(centro, f"modulo_{sigla(modulo.nome)}_muto", (("modulo", modulo.nome, modulo.muto),))
+        super().__init__(centro, f"modulo_{centro.sigle[modulo.nome]}_muto", (("modulo", modulo.nome, modulo.muto),))
         self._modulo = modulo
         self._attr_translation_key = "muto"
         self._attr_translation_placeholders = {"nome": modulo.nome.lstrip("#").strip() or modulo.nome}

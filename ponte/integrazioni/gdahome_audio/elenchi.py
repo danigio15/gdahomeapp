@@ -12,7 +12,9 @@ si scrivono così, una riga l'uno:
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+import hashlib
 import re
 
 from .modelli import Canale
@@ -29,6 +31,31 @@ def _righe(testo: object) -> list[str]:
         if riga and riga not in viste:
             viste.append(riga)
     return viste[:AL_MASSIMO]
+
+
+def sigla(nome: str) -> str:
+    """Un nome di modulo, buono per stare in un identificativo."""
+    return re.sub(r"[^a-z0-9]+", "_", nome.lower()).strip("_") or "x"
+
+
+def sigle(nomi_dati: Iterable[str]) -> dict[str, str]:
+    """Una sigla per nome, tutte diverse.
+
+    «Gain 1» e «#Gain 1» si riducono alla stessa sigla, e due nomi scritti in
+    un altro alfabeto pure: con la stessa sigla le entità avrebbero lo stesso
+    identificativo, e Home Assistant ne terrebbe una sola. Il primo nome tiene
+    la sigla semplice; chi arriva dopo e le somiglia si porta dietro
+    un'impronta del suo nome, che resta quella anche se cambia posto.
+    """
+    date: dict[str, str] = {}
+    prese: set[str] = set()
+    for nome in nomi_dati:
+        sua = sigla(nome)
+        if sua in prese:
+            sua = f"{sua}_{hashlib.sha256(nome.encode()).hexdigest()[:6]}"
+        prese.add(sua)
+        date[nome] = sua
+    return date
 
 
 def nomi(testo: object) -> tuple[str, ...]:

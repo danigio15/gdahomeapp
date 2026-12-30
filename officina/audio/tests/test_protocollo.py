@@ -211,3 +211,14 @@ def test_gli_elenchi_scritti_a_mano() -> None:
     suoi = MODELLI["ex_440c"].canali()
     altri = elenchi.canali("7,1=Radiomicrofono\n7,c\n3,1=già suo\nboh=no\nz,1=no", suoi)
     assert [(c.posto, c.canale, c.nome) for c in altri] == [(7, 1, "Radiomicrofono"), (7, 12, "7,C")]
+
+
+def test_le_sigle_dei_nomi_non_si_ripetono() -> None:
+    date = elenchi.sigle(["Gain 1", "#Gain 1", "Gain-1", "Палко", "舞台", "Uscita"])
+    assert date["Gain 1"] == "gain_1"
+    assert date["Uscita"] == "uscita"
+    assert date["Палко"] == "x"
+    assert len(set(date.values())) == 6
+    assert all(date[nome].startswith("gain_1_") for nome in ("#Gain 1", "Gain-1"))
+    # L'impronta è del nome: cambiare posto non la cambia.
+    assert elenchi.sigle(["Gain 1", "Gain-1", "#Gain 1"])["#Gain 1"] == date["#Gain 1"]

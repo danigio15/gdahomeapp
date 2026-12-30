@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .centro import AudioConfigEntry, Centro
 from .elenchi import Selettore
-from .entita import EntitaAudio, sigla
+from .entita import EntitaAudio
 
 PARALLEL_UPDATES = 0
 
@@ -24,7 +24,7 @@ class SelettoreDiSorgente(EntitaAudio, SelectEntity):
     _attr_icon = "mdi:import"
 
     def __init__(self, centro: Centro, selettore: Selettore) -> None:
-        super().__init__(centro, f"modulo_{sigla(selettore.nome)}_sorgente", (("modulo", selettore.nome, (1,)),))
+        super().__init__(centro, f"modulo_{centro.sigle[selettore.nome]}_sorgente", (("modulo", selettore.nome, (1,)),))
         self._nome = selettore.nome
         self._attr_name = selettore.nome.lstrip("#").strip() or selettore.nome
         self._attr_options = list(selettore.voci)
