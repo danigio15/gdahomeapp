@@ -12421,7 +12421,7 @@
               <button type="button" class="tasto forte" data-ricevuta-salva>${bozza.id ? "Salva e rifai la carta" : "Salva la ricevuta"}</button>
               <button type="button" class="tasto" data-ricevuta-annulla>Annulla</button>
             </div>
-            <span class="nota">Metti zero dove non c'è niente da far pagare. Le spunte dicono quali case e quali Premium stanno in questa ricevuta: contano da sole, e poi accanto a ogni casa c'è scritto che è fatturata. La descrizione si scrive da sola dalle righe finché non la tocchi. La nota resta a te: sulla carta non va.</span>
+            <span class="nota">Metti zero dove non c'è niente da far pagare. Le spunte dicono quali case e quali Premium stanno in questa ricevuta, e poi accanto a ogni casa c'è scritto che è fatturata: la quantità le segue finché non la scrivi tu a mano. La descrizione si scrive da sola dalle righe finché non la tocchi. La nota resta a te: sulla carta non va.</span>
           </div>`;
       }
 
@@ -13150,10 +13150,18 @@
               .filter((casella) => casella.checked)
               .map((casella) => casella.value);
             const cosa = quale === "case" ? "utenze" : "licenze";
+            /* La quantita' segue le spunte **finche' andavano insieme**. Una
+             * ricevuta gia' emessa per venti utenze, riaperta per dire quali
+             * erano, resta di venti anche se le case spuntate sono cinque:
+             * la carta consegnata non cambia per una spunta. */
+            const seguiva =
+              leQuante(RICEVUTA_BOZZA.voci[cosa].quanti) === (RICEVUTA_BOZZA[quale] || []).length;
             RICEVUTA_BOZZA[quale] = spuntate;
-            RICEVUTA_BOZZA.voci[cosa].quanti = String(spuntate.length);
-            const quante = modulo0.querySelector('[data-rb="voci.' + cosa + '.quanti"]');
-            if (quante) quante.value = String(spuntate.length);
+            if (seguiva) {
+              RICEVUTA_BOZZA.voci[cosa].quanti = String(spuntate.length);
+              const quante = modulo0.querySelector('[data-rb="voci.' + cosa + '.quanti"]');
+              if (quante) quante.value = String(spuntate.length);
+            }
           }
           const campo = quale ? "voci." : chi.dataset?.rb;
           if (!campo || !RICEVUTA_BOZZA) return;

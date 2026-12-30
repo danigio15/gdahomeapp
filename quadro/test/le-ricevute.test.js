@@ -653,6 +653,12 @@ test("una ricevuta nuova parte da quello che non è ancora stato fatturato", () 
 test("le spunte stanno nel modulo, contano da sole e vanno al quadro", () => {
   assert.match(GESTIONE, /data-rq="\$\{testo\(quale\)\}" value="\$\{testo\(matricola\)\}"/);
   assert.match(GESTIONE, /RICEVUTA_BOZZA\.voci\[cosa\]\.quanti = String\(spuntate\.length\)/);
+  /* …ma solo finché quantità e spunte andavano insieme: una ricevuta già
+   * emessa per venti utenze non diventa di cinque perché si spuntano le case. */
+  assert.match(
+    GESTIONE,
+    /const seguiva =\s*leQuante\(RICEVUTA_BOZZA\.voci\[cosa\]\.quanti\) === \(RICEVUTA_BOZZA\[quale\] \|\| \[\]\)\.length;\s*RICEVUTA_BOZZA\[quale\] = spuntate;\s*if \(seguiva\) \{/,
+  );
   assert.match(
     GESTIONE,
     /case: leCaseDellaBozza\(bozza, "case"\),\s*premium: leCaseDellaBozza\(bozza, "premium"\),/,

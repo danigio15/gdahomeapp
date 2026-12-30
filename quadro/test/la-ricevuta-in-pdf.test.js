@@ -99,6 +99,8 @@ test("un testo va a capo dove finisce la riga, e una parola troppo lunga si spez
   assert.ok(lunga.length > 1);
   assert.equal(lunga.join(""), "x".repeat(200));
   for (const riga of lunga) assert.ok(quantoELargo(riga, 10) <= 100);
+  /* Una riga piu' stretta di una lettera non ferma tutto: una lettera per riga. */
+  assert.deepEqual(aCapo("abc", 1, 10), ["a", "b", "c"]);
 });
 
 test("i soldi e il nome del file", () => {

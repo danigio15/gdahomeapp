@@ -125,6 +125,9 @@ export function aCapo(testo, larga, corpo, grassetto = false) {
     for (let parola of capoverso.split(/\s+/).filter(Boolean)) {
       /* Una parola piu' lunga della riga si spezza dove serve. */
       while (quantoELargo(parola, corpo, grassetto) > larga) {
+        /* Almeno una lettera per volta: una riga stretta quanto una lettera
+         * non deve fermare tutto. */
+        if (parola.length < 2) break;
         let quante = parola.length - 1;
         while (quante > 1 && quantoELargo(parola.slice(0, quante), corpo, grassetto) > larga)
           quante -= 1;
