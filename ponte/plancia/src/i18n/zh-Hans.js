@@ -3342,8 +3342,12 @@ export default Object.freeze({
   "Full power, now": "全功率，立即",
   "Handbrake on": "手刹已拉起",
   "History didn't answer: retrying shortly.": "历史未响应：稍后重试。",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "历史需要充电桩的电量：请在配置的汽车选项卡中选择。",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "历史记录需要充电桩输出的电量（kWh），仅有功率不够。请在配置的“汽车和行程”中，于“今日充电桩电量（kWh）”一行选择。",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "你已用铅笔打开了一辆车，此设备会更改其中已填写的字段：",
+  "It is another car: add it as a new one": "这是另一辆车：作为新车添加",
+  "It is the same car: update the open one": "这是同一辆车：更新已打开的那辆",
   "Km driven": "行驶公里",
   locked: "已锁",
   "Next month": "下个月",

@@ -3403,8 +3403,12 @@ export default Object.freeze({
   "Full power, now": "Tam güç, hemen",
   "Handbrake on": "El freni çekili",
   "History didn't answer: retrying shortly.": "Geçmiş yanıt vermedi: birazdan yeniden denenecek.",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "Geçmiş için wallbox enerjisi gerekir: yapılandırmadaki Araç sekmesinden seçin.",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "Geçmiş için şarj ünitesinin verdiği enerji kWh olarak gerekir (güç yeterli değildir). Yapılandırmada, «Araba ve yolculuklar» altında, «Şarj ünitesinin bugünkü enerjisi (kWh)» satırından seçilir.",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "Kalemle açtığınız bir araba var ve bu cihaz, o arabada zaten doldurulmuş alanları değiştirir:",
+  "It is another car: add it as a new one": "Bu başka bir araba: yeni olarak ekle",
+  "It is the same car: update the open one": "Bu aynı araba: açık olanı güncelle",
   "Km driven": "Gidilen km",
   locked: "kilitli",
   "Next month": "Sonraki ay",

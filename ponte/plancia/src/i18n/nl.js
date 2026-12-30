@@ -3413,8 +3413,12 @@ export default Object.freeze({
   "Full power, now": "Vol vermogen, nu",
   "Handbrake on": "Handrem aan",
   "History didn't answer: retrying shortly.": "De geschiedenis antwoordde niet: zo meteen opnieuw.",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "Voor de geschiedenis is de energie van de wallbox nodig: kies die in het tabblad Auto van de configuratie.",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "De geschiedenis heeft de door de laadpaal geleverde energie in kWh nodig (het vermogen is niet genoeg). Kies die in de configuratie, onder ‘Auto en ritten’, op de regel ‘Energie van de laadpaal vandaag (kWh)’.",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "Je hebt een auto geopend met het potlood, en dit apparaat zou velden wijzigen die al zijn ingevuld:",
+  "It is another car: add it as a new one": "Het is een andere auto: voeg hem toe als nieuwe",
+  "It is the same car: update the open one": "Het is dezelfde auto: werk de geopende bij",
   "Km driven": "Gereden km",
   locked: "vergrendeld",
   "Next month": "Volgende maand",

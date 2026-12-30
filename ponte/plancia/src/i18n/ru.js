@@ -3412,8 +3412,12 @@ export default Object.freeze({
   "Full power, now": "Полная мощность, сразу",
   "Handbrake on": "Ручник затянут",
   "History didn't answer: retrying shortly.": "История не ответила: скоро повторю.",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "Для истории нужна энергия wallbox: выберите её на вкладке Авто в настройках.",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "Для истории нужна энергия, отданная зарядной станцией, в кВт·ч (мощности недостаточно). Выберите её в настройках, в разделе «Автомобиль и поездки», в строке «Энергия зарядной станции за сегодня (кВт·ч)».",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "У вас открыт автомобиль (карандашом), и это устройство изменило бы поля, которые в нём уже заполнены:",
+  "It is another car: add it as a new one": "Это другой автомобиль: добавить как новый",
+  "It is the same car: update the open one": "Это тот же автомобиль: обновить открытый",
   "Km driven": "Пройдено км",
   locked: "закрыты",
   "Next month": "Следующий месяц",

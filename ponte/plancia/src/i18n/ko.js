@@ -3395,8 +3395,12 @@ export default Object.freeze({
   "Full power, now": "최대 출력, 바로",
   "Handbrake on": "주차 브레이크 작동",
   "History didn't answer: retrying shortly.": "기록이 응답하지 않음: 곧 다시 시도합니다.",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "기록에는 월박스 에너지가 필요합니다: 설정의 자동차 탭에서 선택하세요.",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "기록에는 월박스가 공급한 전력량(kWh)이 필요합니다(전력만으로는 부족합니다). 설정의 «자동차 및 이동»에서 «오늘 월박스 전력량 (kWh)» 행에서 선택하세요.",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "연필로 자동차를 열어 둔 상태이며, 이 기기는 이미 채워진 항목을 변경합니다:",
+  "It is another car: add it as a new one": "다른 자동차입니다: 새 자동차로 추가",
+  "It is the same car: update the open one": "같은 자동차입니다: 열려 있는 자동차를 업데이트",
   "Km driven": "주행 km",
   locked: "잠김",
   "Next month": "다음 달",

@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-QCS3QGOH.js";
+} from "../../chunk-AVJNHIAE.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-3B7H4PLR.js";
+} from "../../chunk-RH76NKIH.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -586,7 +586,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-L64NAK4T.js";
+} from "../../chunk-RYJNQMAA.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -639,6 +639,7 @@ import {
   canonicalArtworkType,
   capacitaDellaBatteria,
   carBrandVisual,
+  caselleCheCambierebbero,
   caselleSolariDa,
   catalogLabel,
   cavoDalloStato,
@@ -746,7 +747,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-RTY6EVNG.js";
+} from "../../chunk-UR2OFEJC.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -838,10 +839,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-JYHBDFAN.js";
+} from "../../chunk-TZMA4IVL.js";
 import {
   pivotKey
-} from "../../chunk-2D2N34MZ.js";
+} from "../../chunk-FW3F3BTM.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -110198,25 +110199,56 @@ var gdanav = state138.gdanav ||= {
 };
 var TAB = "sez2";
 var attiva = () => clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab) === TAB;
+var nomeDellaCasella = (ref) => ref === "dm.ev_autonomia" ? t("Autonomia", "Range") : ref === "dm.ev_odometro" ? t("Odometro", "Odometer") : etichettaDellaCasella(ref);
 function anteprimaAuto({ device, entities }) {
-  const { mappa: mappa2, tipo } = legaLAutoAlDispositivo({ entities, states: allStates() });
+  const stati4 = allStates();
+  const { mappa: mappa2, tipo } = legaLAutoAlDispositivo({ entities, states: stati4 });
   const voci3 = Object.entries(mappa2);
+  const dubbio = caselleCheCambierebbero(profiles(), {
+    name: clean(device?.name),
+    mappa: mappa2,
+    aperta: editingKey() || "",
+    vive: (id) => Boolean(stati4?.[id])
+  });
+  const domanda2 = dubbio.caselle.length ? `<fieldset class="dm-integ-dove" data-integ-dove>
+        <legend>${esc(
+    t(
+      "Hai un'auto aperta con la matita, e questo dispositivo cambierebbe caselle che ha già compilate:",
+      "You have a car open with the pencil, and this device would change fields it has already filled in:"
+    )
+  )}</legend>
+        <p><b>${esc(dubbio.auto.name)}</b> — ${esc(
+    dubbio.caselle.map((ref) => nomeDellaCasella(ref)).join(", ")
+  )}</p>
+        <label><input type="radio" name="dm-integ-dove" value="nuova" checked> ${esc(
+    t("È un'altra auto: aggiungila come nuova", "It is another car: add it as a new one")
+  )}</label>
+        <label><input type="radio" name="dm-integ-dove" value="aperta"> ${esc(
+    t("È la stessa auto: aggiorna quella aperta", "It is the same car: update the open one")
+  )}</label>
+      </fieldset>` : "";
   const riga3 = (etichetta3, valore3) => `<div class="dm-integ-casella"><span>${esc(etichetta3)}</span><b class="mono">${esc(valore3) || "—"}</b></div>`;
   const PRIME = ["dm.ev_batteria_auto", "dm.ev_carburante", "dm.ev_autonomia", "dm.ev_odometro"];
   const inTesta = PRIME.filter((ref) => mappa2[ref]);
   const restanti = voci3.filter(([ref]) => !PRIME.includes(ref));
   return {
     etichetta: tipo === "termica" ? t("Auto a benzina", "Petrol car") : tipo === "ibrida" ? t("Auto ibrida", "Hybrid car") : t("Auto elettrica", "Electric car"),
-    corpo: `<div class="dm-integ-caselle">
-        ${inTesta.map((ref) => riga3(etichettaDellaCasella(ref), mappa2[ref])).join("")}
+    corpo: `${domanda2}<div class="dm-integ-caselle">
+        ${inTesta.map((ref) => riga3(nomeDellaCasella(ref), mappa2[ref])).join("")}
         ${riga3(
       t("Altre caselle riconosciute", "Other fields recognised"),
-      restanti.length ? `${restanti.length} — ${restanti.map(([ref]) => etichettaDellaCasella(ref)).join(", ")}` : ""
+      restanti.length ? `${restanti.length} — ${restanti.map(([ref]) => nomeDellaCasella(ref)).join(", ")}` : ""
     )}
-      </div>`
+      </div>`,
+    /* Quello che si e' risposto va con la scelta, a chi fa nascere l'auto. */
+    ...domanda2 ? {
+      scegli: (nodo4) => ({
+        comeNuova: nodo4?.querySelector?.('input[name="dm-integ-dove"]:checked')?.value !== "aperta"
+      })
+    } : {}
   };
 }
-async function creaAutoDaDispositivo({ device, entities, integration }) {
+async function creaAutoDaDispositivo({ device, entities, integration, comeNuova = false }) {
   const { mappa: mappa2, tipo } = legaLAutoAlDispositivo({ entities, states: allStates() });
   if (!Object.keys(mappa2).length) {
     root.alert?.(
@@ -110234,7 +110266,8 @@ async function creaAutoDaDispositivo({ device, entities, integration }) {
     mappa: mappa2,
     tipo,
     aperta: editingKey() || "",
-    metadata: letturaMetadata()
+    metadata: letturaMetadata(),
+    comeNuova
   });
   const salvate4 = salvaAuto(cars);
   if (!auto.length) {
@@ -110616,6 +110649,11 @@ function installStyles56() {
     `
       #ed-body .dm-auto-invito{display:grid;gap:6px;margin:0 0 14px}
       #ed-body .dm-auto-invito small{color:var(--secondary-text-color,#64748b);font-size:11px;line-height:1.45}
+      .dm-integ-dove{display:grid;gap:8px;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(245,158,11,.55);border-radius:12px;background:rgba(245,158,11,.1);font-size:13px;line-height:1.4}
+      .dm-integ-dove legend{float:left;width:100%;padding:0;font-weight:700}
+      .dm-integ-dove p{margin:0}
+      .dm-integ-dove label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+      .dm-integ-dove input{width:20px;height:20px;margin:0;flex:none}
       #ed-body .dm-gdanav-integ:empty{display:none}
       #ed-body .dm-gdanav-integ{display:grid;gap:6px;margin-top:10px}
       #ed-body .dm-gdanav-voci{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -121960,8 +121998,8 @@ function cartaStorico(l) {
   if (!l.lettore.entita("dm.ev_energia_wallbox_oggi"))
     corpo7 = `<p class="dm-na-vuoto">${esc(
       t(
-        "Per lo storico serve l'energia della wallbox: si sceglie nella scheda Auto del config.",
-        "History needs the wallbox energy: choose it in the Car tab of the config."
+        "Per lo storico serve l'energia erogata dalla colonnina, in kWh (la potenza non basta). Si sceglie nel Config, in «Auto e viaggi», alla riga «Energia wallbox oggi (kWh)».",
+        "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”."
       )
     )}</p>`;
   else if (s.stato === "carico" || s.stato === "vuoto")

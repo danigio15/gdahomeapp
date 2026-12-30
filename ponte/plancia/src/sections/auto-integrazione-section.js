@@ -35,6 +35,7 @@ import {
 import {
   VEHICLE_KEY_FIELD,
   accogliAutoDalDispositivo,
+  caselleCheCambierebbero,
   vehicleIndex,
 } from "../core/vehicle-model.js";
 import { etichettaDellaCasella } from "./auto-termica-section.js";
@@ -80,9 +81,48 @@ const attiva = () => clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab)
  * Si dice quante caselle si riempiono e quali: una vettura porta venti
  * entita', e l'elenco intero non entra in una finestra. Le prime si vedono per
  * nome — sono quelle che uno riconosce — e delle altre si dice il numero. */
+/* Due caselle la scheda le chiama da se', e qui arrivavano col riferimento
+ * nudo: «dm.ev_autonomia» non e' un nome che si riconosce. */
+const nomeDellaCasella = (ref) =>
+  ref === "dm.ev_autonomia"
+    ? t("Autonomia", "Range")
+    : ref === "dm.ev_odometro"
+      ? t("Odometro", "Odometer")
+      : etichettaDellaCasella(ref);
+
 export function anteprimaAuto({ device, entities }) {
-  const { mappa, tipo } = legaLAutoAlDispositivo({ entities, states: allStates() });
+  const stati = allStates();
+  const { mappa, tipo } = legaLAutoAlDispositivo({ entities, states: stati });
   const voci = Object.entries(mappa);
+  /* Un'altra auto, o la stessa? Si chiede solo quando il dubbio c'e' davvero
+   * (`caselleCheCambierebbero`): un'auto aperta con la matita, un dispositivo
+   * con un altro nome, e caselle gia' compilate con entita' che esistono
+   * ancora. La risposta pronta e' quella che non cancella niente. */
+  const dubbio = caselleCheCambierebbero(profiles(), {
+    name: clean(device?.name),
+    mappa,
+    aperta: editingKey() || "",
+    vive: (id) => Boolean(stati?.[id]),
+  });
+  const domanda = dubbio.caselle.length
+    ? `<fieldset class="dm-integ-dove" data-integ-dove>
+        <legend>${esc(
+          t(
+            "Hai un'auto aperta con la matita, e questo dispositivo cambierebbe caselle che ha già compilate:",
+            "You have a car open with the pencil, and this device would change fields it has already filled in:",
+          ),
+        )}</legend>
+        <p><b>${esc(dubbio.auto.name)}</b> — ${esc(
+          dubbio.caselle.map((ref) => nomeDellaCasella(ref)).join(", "),
+        )}</p>
+        <label><input type="radio" name="dm-integ-dove" value="nuova" checked> ${esc(
+          t("È un'altra auto: aggiungila come nuova", "It is another car: add it as a new one"),
+        )}</label>
+        <label><input type="radio" name="dm-integ-dove" value="aperta"> ${esc(
+          t("È la stessa auto: aggiorna quella aperta", "It is the same car: update the open one"),
+        )}</label>
+      </fieldset>`
+    : "";
   const riga = (etichetta, valore) =>
     `<div class="dm-integ-casella"><span>${esc(etichetta)}</span><b class="mono">${esc(valore) || "—"}</b></div>`;
   const PRIME = ["dm.ev_batteria_auto", "dm.ev_carburante", "dm.ev_autonomia", "dm.ev_odometro"];
@@ -95,15 +135,24 @@ export function anteprimaAuto({ device, entities }) {
         : tipo === "ibrida"
           ? t("Auto ibrida", "Hybrid car")
           : t("Auto elettrica", "Electric car"),
-    corpo: `<div class="dm-integ-caselle">
-        ${inTesta.map((ref) => riga(etichettaDellaCasella(ref), mappa[ref])).join("")}
+    corpo: `${domanda}<div class="dm-integ-caselle">
+        ${inTesta.map((ref) => riga(nomeDellaCasella(ref), mappa[ref])).join("")}
         ${riga(
           t("Altre caselle riconosciute", "Other fields recognised"),
           restanti.length
-            ? `${restanti.length} — ${restanti.map(([ref]) => etichettaDellaCasella(ref)).join(", ")}`
+            ? `${restanti.length} — ${restanti.map(([ref]) => nomeDellaCasella(ref)).join(", ")}`
             : "",
         )}
       </div>`,
+    /* Quello che si e' risposto va con la scelta, a chi fa nascere l'auto. */
+    ...(domanda
+      ? {
+          scegli: (nodo) => ({
+            comeNuova:
+              nodo?.querySelector?.('input[name="dm-integ-dove"]:checked')?.value !== "aperta",
+          }),
+        }
+      : {}),
   };
 }
 
@@ -116,7 +165,7 @@ export function anteprimaAuto({ device, entities }) {
  * dicono le entita' — un serbatoio senza batteria e' benzina — e si scrive
  * dov'e' sempre stato.
  */
-export async function creaAutoDaDispositivo({ device, entities, integration }) {
+export async function creaAutoDaDispositivo({ device, entities, integration, comeNuova = false }) {
   const { mappa, tipo } = legaLAutoAlDispositivo({ entities, states: allStates() });
   if (!Object.keys(mappa).length) {
     root.alert?.(
@@ -140,6 +189,7 @@ export async function creaAutoDaDispositivo({ device, entities, integration }) {
     tipo,
     aperta: editingKey() || "",
     metadata: letturaMetadata(),
+    comeNuova,
   });
   const salvate = salvaAuto(cars);
   /* La prima auto e' anche quella in uso.
@@ -623,6 +673,11 @@ function installStyles() {
     `
       #ed-body .dm-auto-invito{display:grid;gap:6px;margin:0 0 14px}
       #ed-body .dm-auto-invito small{color:var(--secondary-text-color,#64748b);font-size:11px;line-height:1.45}
+      .dm-integ-dove{display:grid;gap:8px;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(245,158,11,.55);border-radius:12px;background:rgba(245,158,11,.1);font-size:13px;line-height:1.4}
+      .dm-integ-dove legend{float:left;width:100%;padding:0;font-weight:700}
+      .dm-integ-dove p{margin:0}
+      .dm-integ-dove label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+      .dm-integ-dove input{width:20px;height:20px;margin:0;flex:none}
       #ed-body .dm-gdanav-integ:empty{display:none}
       #ed-body .dm-gdanav-integ{display:grid;gap:6px;margin-top:10px}
       #ed-body .dm-gdanav-voci{list-style:none;margin:0;padding:0;display:grid;gap:6px}

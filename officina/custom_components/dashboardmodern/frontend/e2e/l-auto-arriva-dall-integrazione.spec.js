@@ -266,3 +266,98 @@ test("se un'auto con quel nome c'e' gia', l'integrazione la aggiorna e la foto r
   const foto = await page.evaluate(() => JSON.parse(localStorage.getItem("cd_ev_image") || '""'));
   expect(foto).toBe("/local/ev/tucson.png");
 });
+
+/* «Ho provato a collegare l'integrazione … ma mi sballa i campi gia' compilati
+ * dell'auto» (#717), da chi stava aggiungendo la seconda vettura con la prima
+ * aperta con la matita: il dispositivo si versava dentro quella aperta. */
+const ELETTRICA = {
+  uid: "ev-uno",
+  name: "Elettrica",
+  ov: {
+    "dm.ev_odometro": "sensor.elettrica_km",
+    "dm.ev_autonomia": "sensor.elettrica_autonomia",
+  },
+};
+
+async function conLElettricaAperta(page, testInfo, { viva = true } = {}) {
+  await boot(page, testInfo);
+  await page.evaluate(
+    ({ auto, viva }) => {
+      localStorage.setItem("cd_ev_cars", JSON.stringify([auto]));
+      /* Le entita' dell'auto di prima ci sono ancora, o non ci sono piu'. */
+      if (viva)
+        for (const id of Object.values(auto.ov)) {
+          const stato = { entity_id: id, state: "42", attributes: {} };
+          _RAW_STATES[id] = structuredClone(stato);
+          STATES[id] = structuredClone(stato);
+        }
+      window.cdEvApplyCar(0);
+      window.editorSwitch("sez2");
+    },
+    { auto: ELETTRICA, viva },
+  );
+  await page.locator("#ed-body [data-ev-edit]").first().click();
+  await expect(page.locator("#ed-evcar-name")).toHaveValue("Elettrica");
+  await page.locator("#ed-body [data-auto-integ]").click();
+  const menu = page.locator("#dm-integ-menu");
+  await menu.locator('.dm-integ-item[data-domain="kia_uvo"]').click();
+  await menu.locator('.dm-integ-device[data-device-id="auto-1"]').click();
+  await expect(menu.locator("[data-preview] [data-confirm]")).toBeVisible();
+  return menu;
+}
+
+const leAuto = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("cd_ev_cars") || "[]"));
+
+test("con un'altra auto aperta si chiede, e di serie ne nasce una nuova", async ({
+  page,
+}, testInfo) => {
+  const menu = await conLElettricaAperta(page, testInfo);
+  const domanda = menu.locator("[data-integ-dove]");
+  await expect(domanda).toBeVisible();
+  /* Dice quale auto e quali caselle. */
+  await expect(domanda).toContainText("Elettrica");
+  await expect(domanda.locator('input[value="nuova"]')).toBeChecked();
+  if (process.env.DM_FOTO)
+    await menu.screenshot({
+      path: `${process.env.DM_FOTO}/717-domanda-${testInfo.project.name}.png`,
+    });
+  await menu.locator("[data-preview] [data-confirm]").click();
+  await expect(menu).toHaveCount(0);
+
+  const lista = await leAuto(page);
+  expect(lista.map((auto) => auto.name)).toEqual(["Elettrica", "TUCSON"]);
+  /* L'auto di prima e' rimasta com'era. */
+  const prima = lista[0].ov || lista[0].overrides || {};
+  expect(prima["dm.ev_odometro"]).toBe("sensor.elettrica_km");
+  expect(prima["dm.ev_autonomia"]).toBe("sensor.elettrica_autonomia");
+  const nuova = lista[1].ov || lista[1].overrides || {};
+  expect(nuova["dm.ev_odometro"]).toBe("sensor.tucson_odometer");
+});
+
+test("chi risponde «è la stessa auto» aggiorna quella aperta", async ({ page }, testInfo) => {
+  const menu = await conLElettricaAperta(page, testInfo);
+  await menu.locator('[data-integ-dove] input[value="aperta"]').check();
+  await menu.locator("[data-preview] [data-confirm]").click();
+  await expect(menu).toHaveCount(0);
+
+  const lista = await leAuto(page);
+  expect(lista.map((auto) => auto.name)).toEqual(["Elettrica"]);
+  const caselle = lista[0].ov || lista[0].overrides || {};
+  expect(caselle["dm.ev_odometro"]).toBe("sensor.tucson_odometer");
+  expect(caselle["dm.ev_autonomia"]).toBe("sensor.tucson_range");
+});
+
+test("chi ricollega un'auto le cui entità non ci sono più non si sente chiedere niente", async ({
+  page,
+}, testInfo) => {
+  const menu = await conLElettricaAperta(page, testInfo, { viva: false });
+  await expect(menu.locator("[data-integ-dove]")).toHaveCount(0);
+  await menu.locator("[data-preview] [data-confirm]").click();
+  await expect(menu).toHaveCount(0);
+
+  const lista = await leAuto(page);
+  expect(lista.map((auto) => auto.name)).toEqual(["Elettrica"]);
+  const caselle = lista[0].ov || lista[0].overrides || {};
+  expect(caselle["dm.ev_odometro"]).toBe("sensor.tucson_odometer");
+});

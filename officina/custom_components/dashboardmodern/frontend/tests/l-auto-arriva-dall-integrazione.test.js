@@ -13,7 +13,11 @@ import {
   legaLAutoAlDispositivo,
   motoreDalleCaselle,
 } from "../src/core/auto-device-binding.js";
-import { VEHICLE_KEY_FIELD, accogliAutoDalDispositivo } from "../src/core/vehicle-model.js";
+import {
+  VEHICLE_KEY_FIELD,
+  accogliAutoDalDispositivo,
+  caselleCheCambierebbero,
+} from "../src/core/vehicle-model.js";
 
 /* Un dispositivo come lo descrive Home Assistant: l'elenco delle entita' e la
  * tabella degli stati, che e' dove stanno `device_class` e unita'. */
@@ -628,4 +632,86 @@ test("la temperatura del motore e il suo pulsante non sono il motore acceso", ()
   /* E il lunotto termico non e' un finestrino aperto. */
   const lunotto = dispositivo([["switch.car_rear_window_heater", "Rear window heater"]]).mappa;
   assert.equal(lunotto["dm.ev_finestrini"], undefined);
+});
+
+test("un dispositivo con un altro nome non si versa nell'auto aperta senza chiederlo", () => {
+  /* «Mi sballa i campi gia' compilati dell'auto» (#717), configurando la
+   * seconda vettura: la prima era aperta con la matita, e il dispositivo della
+   * seconda le riscriveva batteria e chilometri. */
+  const elenco = [
+    {
+      [VEHICLE_KEY_FIELD]: "ev-uno",
+      name: "Elettrica",
+      ov: {
+        "dm.ev_batteria_auto": "sensor.elettrica_batteria",
+        "dm.ev_odometro": "sensor.elettrica_km",
+        "dm.ev_autonomia": "sensor.elettrica_autonomia_vecchia",
+      },
+    },
+  ];
+  const mappa = {
+    "dm.ev_batteria_auto": "sensor.gasolio_batteria",
+    "dm.ev_odometro": "sensor.gasolio_km",
+    "dm.ev_autonomia": "sensor.gasolio_autonomia",
+    "dm.ev_portiere": "binary_sensor.gasolio_portiere",
+  };
+  /* Le entita' di adesso che esistono ancora in Home Assistant. */
+  const vive = (id) => ["sensor.elettrica_batteria", "sensor.elettrica_km"].includes(id);
+
+  const dubbio = caselleCheCambierebbero(elenco, {
+    name: "Gasolio",
+    mappa,
+    aperta: "ev-uno",
+    vive,
+  });
+  assert.deepEqual(dubbio.auto, { uid: "ev-uno", name: "Elettrica" });
+  /* Solo le caselle compilate con entita' vive: l'autonomia puntava a
+   * un'entita' che non c'e' piu', le portiere erano vuote. */
+  assert.deepEqual(dubbio.caselle, ["dm.ev_batteria_auto", "dm.ev_odometro"]);
+
+  /* Chi ricollega la stessa auto dopo aver cambiato integrazione ha le
+   * entita' di prima sparite: nessun dubbio, va come e' sempre andato. */
+  assert.deepEqual(
+    caselleCheCambierebbero(elenco, { name: "Gasolio", mappa, aperta: "ev-uno", vive: () => false })
+      .caselle,
+    [],
+  );
+  /* Lo stesso nome e' la stessa auto. */
+  assert.deepEqual(
+    caselleCheCambierebbero(elenco, { name: "Elettrica", mappa, aperta: "ev-uno", vive }).caselle,
+    [],
+  );
+  /* Senza un'auto aperta non c'e' niente da scalzare. */
+  assert.deepEqual(caselleCheCambierebbero(elenco, { name: "Gasolio", mappa, vive }).caselle, []);
+  /* Le stesse entita' di prima non sono un cambio. */
+  assert.deepEqual(
+    caselleCheCambierebbero(elenco, {
+      name: "Gasolio",
+      mappa: { "dm.ev_batteria_auto": "sensor.elettrica_batteria" },
+      aperta: "ev-uno",
+      vive,
+    }).caselle,
+    [],
+  );
+
+  /* «E' un'altra auto»: nasce la seconda, e la prima resta com'era. */
+  const altra = accogliAutoDalDispositivo(elenco, {
+    name: "Gasolio",
+    mappa,
+    aperta: "ev-uno",
+    comeNuova: true,
+  });
+  assert.equal(altra.nuova, true);
+  assert.equal(altra.cars.length, 2);
+  assert.equal(altra.cars[0].ov["dm.ev_batteria_auto"], "sensor.elettrica_batteria");
+  assert.equal(altra.cars[0].ov["dm.ev_odometro"], "sensor.elettrica_km");
+  assert.equal(altra.cars[1].name, "Gasolio");
+  assert.equal(altra.cars[1].ov["dm.ev_batteria_auto"], "sensor.gasolio_batteria");
+  assert.notEqual(altra.uid, "ev-uno");
+
+  /* «E' la stessa»: si aggiorna quella aperta, come prima. */
+  const stessa = accogliAutoDalDispositivo(elenco, { name: "Gasolio", mappa, aperta: "ev-uno" });
+  assert.equal(stessa.nuova, false);
+  assert.equal(stessa.cars.length, 1);
+  assert.equal(stessa.cars[0].ov["dm.ev_batteria_auto"], "sensor.gasolio_batteria");
 });

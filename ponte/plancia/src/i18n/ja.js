@@ -3403,8 +3403,12 @@ export default Object.freeze({
   "Full power, now": "最大出力ですぐに",
   "Handbrake on": "パーキングブレーキ作動中",
   "History didn't answer: retrying shortly.": "履歴が応答しません：まもなく再試行します。",
-  "History needs the wallbox energy: choose it in the Car tab of the config.":
-    "履歴にはウォールボックスの電力量が必要です：設定の「車」タブで選択してください。",
+  "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.":
+    "履歴にはウォールボックスが供給した電力量（kWh）が必要です（電力だけでは足りません）。設定の「車と移動」で、「本日のウォールボックスの電力量 (kWh)」の行から選びます。",
+  "You have a car open with the pencil, and this device would change fields it has already filled in:":
+    "鉛筆アイコンで車を開いています。このデバイスを使うと、すでに入力済みの項目が変更されます:",
+  "It is another car: add it as a new one": "別の車です: 新しい車として追加する",
+  "It is the same car: update the open one": "同じ車です: 開いている車を更新する",
   "Km driven": "走行距離",
   locked: "ロック中",
   "Next month": "次の月",

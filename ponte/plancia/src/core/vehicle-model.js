@@ -426,7 +426,7 @@ export function removeVehicle(list = [], uid) {
  * Torna l'elenco da salvare, l'uid dell'auto toccata, e se e' nata adesso. */
 export function accogliAutoDalDispositivo(
   list = [],
-  { name = "", mappa = {}, tipo = "", aperta = "", metadata = {} } = {},
+  { name = "", mappa = {}, tipo = "", aperta = "", metadata = {}, comeNuova = false } = {},
 ) {
   const auto = vehicleList(list);
   const nome = clean(name);
@@ -436,10 +436,13 @@ export function accogliAutoDalDispositivo(
       .map(([chiave, valore]) => [clean(chiave), clean(valore)])
       .filter(([chiave, valore]) => chiave.startsWith("dm.ev_") && valore),
   );
-  const bersaglio =
-    (chiaveAperta && auto.find((car) => clean(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta)) ||
-    (nome && auto.find((car) => clean(car?.name) === nome)) ||
-    null;
+  /* `comeNuova`: chi ha risposto «e' un'altra auto» alla domanda qui sotto
+   * (`caselleCheCambierebbero`). Allora non si versa in nessuna. */
+  const bersaglio = comeNuova
+    ? null
+    : (chiaveAperta && auto.find((car) => clean(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta)) ||
+      (nome && auto.find((car) => clean(car?.name) === nome)) ||
+      null;
   if (bersaglio) {
     const uid = clean(bersaglio[VEHICLE_KEY_FIELD]);
     const mappatura = { ...(bersaglio[VEHICLE_OVERRIDES_FIELD] || {}), ...caselle };
@@ -462,6 +465,52 @@ export function accogliAutoDalDispositivo(
     overrides: caselle,
   };
   return { cars: [...auto, nata], uid: clean(nata[VEHICLE_KEY_FIELD]), nuova: true };
+}
+
+/* Quali caselle dell'auto aperta questo dispositivo cambierebbe, quando
+ * sembra un'ALTRA auto.
+ *
+ * «Ho provato a collegare l'integrazione … ma mi sballa i campi gia' compilati
+ * dell'auto» (#717), da chi stava configurando la seconda vettura. Il tasto
+ * dice «Aggiungi da un'integrazione», ma con un'auto aperta con la matita il
+ * dispositivo si versa li' dentro — ed e' giusto per chi ricollega la STESSA
+ * auto dopo aver cambiato integrazione, sbagliato per chi ne sta aggiungendo
+ * un'altra: la prima si ritrova la batteria e i chilometri della seconda,
+ * senza che nessuno glielo abbia chiesto.
+ *
+ * I due casi si distinguono da una cosa sola: le entita' che stanno per
+ * essere scalzate. Chi ricollega lo fa perche' quelle di prima non esistono
+ * piu'; chi aggiunge una seconda auto ha la prima viva e vegeta. Quindi il
+ * dubbio c'e' solo se il dispositivo porta un altro nome e cambierebbe almeno
+ * una casella la cui entita' di adesso esiste ancora (`vive`). Senza dubbio
+ * torna un elenco vuoto, e tutto va come e' sempre andato.
+ *
+ * Torna l'auto aperta (uid e nome) e le caselle in dubbio. */
+export function caselleCheCambierebbero(
+  list = [],
+  { name = "", mappa = {}, aperta = "", vive = () => true } = {},
+) {
+  const niente = { auto: null, caselle: [] };
+  const chiaveAperta = clean(aperta);
+  if (!chiaveAperta) return niente;
+  const bersaglio = vehicleList(list).find(
+    (car) => clean(car?.[VEHICLE_KEY_FIELD]) === chiaveAperta,
+  );
+  if (!bersaglio || clean(bersaglio.name) === clean(name)) return niente;
+  const sue = bersaglio[VEHICLE_OVERRIDES_FIELD] || {};
+  const caselle = Object.entries(isObject(mappa) ? mappa : {})
+    .map(([chiave, valore]) => [clean(chiave), clean(valore)])
+    .filter(([chiave, valore]) => {
+      if (!chiave.startsWith("dm.ev_") || !valore) return false;
+      const adesso = clean(sue[chiave]);
+      return Boolean(adesso) && adesso !== valore && Boolean(vive(adesso));
+    })
+    .map(([chiave]) => chiave);
+  if (!caselle.length) return niente;
+  return {
+    auto: { uid: chiaveAperta, name: clean(bersaglio.name) },
+    caselle,
+  };
 }
 
 /** Tutte le entita' mappate da tutte le auto: serve a sapere se uno stato ci riguarda. */
