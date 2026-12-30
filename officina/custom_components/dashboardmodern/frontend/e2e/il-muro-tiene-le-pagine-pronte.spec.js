@@ -470,3 +470,118 @@ test("una pagina dove qualcosa si muove, messa via, si spegne", async ({ page },
     disegno: "visible",
   });
 });
+
+/* «Continua a essere lento nel cambio scheda.» Tornare su una pagina era
+ * svelto; aprirla la prima volta dopo un avvio o una ricarica no, e la
+ * plancia si ricarica a ogni aggiornamento. Adesso le altre pagine si
+ * preparano da sole, a pannello fermo, una alla volta. */
+const leChiavi = async (page) =>
+  (await gliStrati(page)).map((s) => `${s.chiave}${s.via ? " via" : ""}`);
+
+test("le altre pagine si preparano da sole, e il primo tocco le trova fatte", async ({
+  page,
+}, testInfo) => {
+  await alPannello(page, testInfo);
+  expect(await leChiavi(page)).toEqual(["p0:luci"]);
+
+  /* Qualche secondo dopo l'avvio, una alla volta: il Clima con le sue due
+   * linguette, l'Energia, l'Ingresso (che su questo pannello non ha il
+   * riquadro del citofono). */
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(2000);
+        return leChiavi(page);
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual([
+      "p0:luci",
+      "p1:clima:freddo via",
+      "p1:clima:caldo via",
+      "p2:energia via",
+      "p3:porta via",
+    ]);
+  /* Finite: non se ne aggiungono altre. */
+  await page.clock.runFor(20_000);
+  expect(await leChiavi(page)).toHaveLength(5);
+  /* Messe via come le altre: sotto quella in vista, zitte per chi legge. */
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll("#dm-muro .mu-strato.mu-via")].every(
+        (s) => s.getAttribute("aria-hidden") === "true" && s.childElementCount === 1,
+      ),
+    ),
+  ).toBe(true);
+
+  /* Si segnano quelle preparate: al primo tocco devono essere loro. */
+  await page.evaluate(() => {
+    for (const s of document.querySelectorAll("#dm-muro .mu-strato.mu-via"))
+      s.querySelector(".mu-pagina").__dmPreparata = s.dataset.muStrato;
+  });
+  const preparata = () =>
+    page.evaluate(
+      () =>
+        document.querySelector("#dm-muro .mu-strato:not(.mu-via) .mu-pagina")?.__dmPreparata || "",
+    );
+  await vaiAllaPagina(page, 1, /clima/i);
+  expect(await preparata()).toBe("p1:clima:freddo");
+  await vista(page).locator('[data-mu-zona="caldo"]').click();
+  await expect(vista(page).locator('[data-mu-zona="caldo"]')).toHaveClass(/si/);
+  expect(await preparata()).toBe("p1:clima:caldo");
+  await vaiAllaPagina(page, 2, /energia/i);
+  expect(await preparata()).toBe("p2:energia");
+  await vaiAllaPagina(page, 3, /ingresso/i);
+  expect(await preparata()).toBe("p3:porta");
+  expect(await leChiavi(page)).toHaveLength(5);
+});
+
+test("una pagina con la telecamera non si prepara: nessun flusso dietro le pagine", async ({
+  page,
+}, testInfo) => {
+  /* Sul pannello grande l'Ingresso ha il riquadro del citofono. */
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await alPannello(page, testInfo);
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(2000);
+        return leChiavi(page);
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual(["p0:luci", "p1:clima:freddo via", "p1:clima:caldo via", "p2:energia via"]);
+  await page.clock.runFor(20_000);
+  expect(await leChiavi(page)).toHaveLength(4);
+  await expect(page.locator("#dm-muro img[data-mu-telecamera]")).toHaveCount(0);
+  /* E aprendola si fa come sempre, con la sua telecamera. */
+  await vaiAllaPagina(page, 3, /ingresso/i);
+  await expect(vista(page).locator("img[data-mu-telecamera]")).toHaveCount(1);
+});
+
+test("finche' qualcuno tocca il pannello non si prepara niente", async ({ page }, testInfo) => {
+  await alPannello(page, testInfo);
+  /* Un dito ogni due secondi e mezzo, per un quarto di minuto. */
+  for (let i = 0; i < 6; i++) {
+    await vista(page).locator(".mu-pagina").dispatchEvent("pointerdown", { pointerType: "touch" });
+    await page.clock.runFor(2500);
+  }
+  expect(await leChiavi(page)).toEqual(["p0:luci"]);
+  /* Il pannello resta fermo: adesso si'. */
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(2000);
+        return (await leChiavi(page)).length;
+      },
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(1);
+});
+
+test("spente, le pagine non si preparano", async ({ page }, testInfo) => {
+  await alPannello(page, testInfo, { ...MURO, pronte: false });
+  await page.clock.runFor(30_000);
+  expect(await page.locator("#dm-muro .mu-strato").count()).toBe(0);
+  expect(await page.locator("#dm-muro .mu-pagina").count()).toBe(1);
+});

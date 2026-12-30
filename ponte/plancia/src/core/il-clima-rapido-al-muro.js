@@ -36,6 +36,15 @@
 export const CARTA_ALTA = 1.15;
 export const CARTA_LARGA = 1.5;
 
+/* «Caldo: le card non si adattano a tutta grandezza come Freddo.» Con sei
+ * stanze su due righe la carta, ferma a una volta e mezza l'altezza, lasciava
+ * un vuoto a destra e a sinistra, mentre le quattro del Freddo arrivavano ai
+ * bordi. La disposizione si sceglie ancora con `CARTA_LARGA` (colonne e righe
+ * restano quelle di prima); poi, scelta la griglia, la carta si distende
+ * nella sua cella fino a `CARTA_DISTESA` volte l'altezza: riempie la riga, e
+ * oltre resta una carta e non una striscia. */
+export const CARTA_DISTESA = 2.4;
+
 /* Oltre queste stanze la griglia non si adatta piu': si mettono in fila e
  * la pagina scorre, come prima. */
 export const STANZE_DISPOSTE = 12;
@@ -86,7 +95,7 @@ const RAPPORTO_MASSIMO = 12;
  * Le misure dei tasti, in pixel, per uno spazio largo `larga` e alto `alta`:
  * le colonne e le righe di `disposizioneDelClimaRapido`, e la carta grande
  * quanto ci sta, con le stesse proporzioni massime del foglio di stile
- * (`CARTA_ALTA`, `CARTA_LARGA`).
+ * (`CARTA_ALTA`, `CARTA_DISTESA`).
  *
  * «Il Caldo non carica»: su un NSPanel (WebView 129) i tasti venivano 4x4
  * pixel, perche' quel browser i calcoli del foglio di stile, con le misure
@@ -211,7 +220,7 @@ export function misureDellaGrigliaRapida(quante, larga, alta, spazio = 16, scelt
   const cw = (gw - (colonne - 1) * spazio) / colonne;
   const ch = (gh - (righe - 1) * spazio) / righe;
   const alta1 = Math.min(ch, cw * CARTA_ALTA, Math.max(320, gh * 0.52));
-  const larga1 = Math.min(cw, alta1 * CARTA_LARGA, Math.max(400, gw * 0.46));
+  const larga1 = Math.min(cw, alta1 * CARTA_DISTESA, Math.max(400, gw * 0.46));
   const h = Math.max(0, Math.floor(alta1));
   const w = Math.max(0, Math.floor(larga1));
   /* Con la griglia scelta e piu' stanze dei posti, le righe in piu' stanno

@@ -5174,7 +5174,16 @@ export class Installatore {
 /* Lo script dei fili: per GdAHome Muro e per la WebView (il suo processo
  * «sandboxed»), quanto ha lavorato ogni filo in `secondi`, in percento di un
  * nucleo, i piu' occupati in cima. Dai tempi di /proc (utime+stime, in
- * centesimi di secondo), letti due volte. */
+ * centesimi di secondo), letti due volte.
+ *
+ * Il tempo fra le due letture e' quello vero, filo per filo (/proc/uptime,
+ * anche lui in centesimi), non `secondi`: da un NSPanel la diagnosi diceva
+ * «194% Compositor», che per un filo solo non puo' esistere. Le due passate
+ * su qualche centinaio di fili duravano anche loro dei secondi, su quel
+ * pannello piu' dell'attesa, e il lavoro di tutto quel tempo veniva diviso
+ * per otto. E le letture si fanno con `read`, che la shell ha dentro: un
+ * `sed` per filo erano centinaia di programmi da far partire, cioe' lavoro
+ * che finiva nella misura. */
 export function filiAlLavoro(pkg, secondi = 8) {
   /* La WebView: il suo processo si chiama «com.android.webview:sandboxed_process0:…»
    * (col nome del servizio dopo), e `pidof` vuole il nome esatto. Si cerca in
@@ -5188,10 +5197,12 @@ export function filiAlLavoro(pkg, secondi = 8) {
   return [
     `{`,
     `T=/data/local/tmp/gda-fili`,
-    `cpu(){ set -- $(sed 's/^.*) //' $1 2>/dev/null); echo $(( \${12:-0} + \${13:-0} )); }`,
-    `: > $T; for p in ${pid}; do for t in /proc/$p/task/*; do echo "$p/\${t##*/} $(cpu $t/stat)" >> $T; done; done`,
+    /* `c`: i centesimi di lavoro del filo; `u`: i centesimi dall'avvio. */
+    `cpu(){ c=; r=; read -r r < $1 || return 1; set -- \${r##*) }; c=$(( \${12:-0} + \${13:-0} )); }`,
+    `ora(){ u=0; read -r u r < /proc/uptime; u=\${u%.*}\${u#*.}; }`,
+    `: > $T; for p in ${pid}; do for t in /proc/$p/task/*; do cpu $t/stat && ora && echo "$p/\${t##*/} $c $u" >> $T; done; done`,
     `sleep ${secondi}`,
-    `for p in ${pid}; do echo "-- $(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null | cut -c1-60)"; for t in /proc/$p/task/*; do a=$(cpu $t/stat); b=$(grep "^$p/\${t##*/} " $T | cut -d' ' -f2); d=$(( a - \${b:-$a} )); [ $d -gt 0 ] && echo "$(( d * 100 / ${secondi * 100} ))% $(cat $t/comm 2>/dev/null)"; done | sort -rn | head -n 10; done`,
+    `for p in ${pid}; do echo "-- $(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null | cut -c1-60)"; for t in /proc/$p/task/*; do cpu $t/stat || continue; ora; n=; read -r n < $t/comm; set -- $(grep "^$p/\${t##*/} " $T); d=$(( c - \${2:-$c} )); e=$(( u - \${3:-$u} )); [ $d -gt 0 ] && [ $e -gt 0 ] && echo "$(( d * 100 / e ))% $n"; done | sort -rn | head -n 10; done`,
     `rm -f $T`,
     `} 2>/dev/null`,
   ].join("\n");

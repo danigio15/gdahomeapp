@@ -1,1 +1,1 @@
-GdAHome 2.0.7: in the GdANav navigator, on the car screen with Android Auto, the green service-area sign now lines up with the trip data card: as wide as the card and resting on top of it, no longer narrower and detached.
+GdAHome 2.0.8: the “Your home did not answer” page no longer gets stuck. If the dashboard did not arrive in time you had to force-stop the app: now it retries by itself, reloads as soon as the connection to your home is back, and has a “Try again” button. Other small fixes.

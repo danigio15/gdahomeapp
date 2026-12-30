@@ -13,6 +13,8 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 import {
+  CARTA_DISTESA,
+  CARTA_LARGA,
   DISEGNI_DELLE_STANZE,
   STANZE_DISPOSTE,
   disegnoDellaStanzaAlMuro,
@@ -234,6 +236,57 @@ test("le misure dei tasti in pixel: le stesse dappertutto, anche dove il foglio 
   }
   /* Lo spazio che non si sa: niente misure, vale il foglio di stile. */
   assert.equal(misureDellaGrigliaRapida(4, 0, 0), null);
+});
+
+test("le carte riempiono la riga: il Caldo arriva ai bordi come il Freddo", () => {
+  /* «Caldo: le card non si adattano a tutta grandezza come Freddo.» Il
+   * pannello da sette pollici: sei termosifoni su due righe lasciavano
+   * settantadue pixel vuoti per parte, e le quattro stanze del Freddo no. */
+  const vuoto = (m, larga, spazio) => larga - (m.colonne * m.w + (m.colonne - 1) * spazio);
+  for (const [larga, alta, spazio] of [
+    [991, 379, 16],
+    [777, 282, 16],
+    [1236, 505, 16],
+  ]) {
+    const caldo = misureDellaGrigliaRapida(6, larga, alta, spazio);
+    assert.deepEqual([caldo.colonne, caldo.righe], [3, 2]);
+    assert.ok(vuoto(caldo, larga, spazio) <= 6, JSON.stringify({ larga, alta, caldo }));
+    const freddo = misureDellaGrigliaRapida(4, larga, alta, spazio);
+    assert.ok(vuoto(freddo, larga, spazio) <= 6, JSON.stringify({ larga, alta, freddo }));
+  }
+  /* Quattro stanze sul pannello quadrato, due per due: anche loro. */
+  const quadrato = misureDellaGrigliaRapida(4, 457, 269, 10);
+  assert.deepEqual([quadrato.colonne, quadrato.righe], [2, 2]);
+  assert.ok(vuoto(quadrato, 457, 10) <= 6, JSON.stringify(quadrato));
+  /* La disposizione non cambia: colonne e righe si scelgono come prima, con
+   * la carta larga al piu' una volta e mezza; e' dopo che si distende. */
+  assert.equal(CARTA_LARGA, 1.5);
+  assert.ok(CARTA_DISTESA > CARTA_LARGA);
+  for (let quante = 1; quante <= 12; quante += 1) {
+    for (const [larga, alta] of [
+      [991, 379],
+      [457, 269],
+      [567, 740],
+      [1236, 505],
+    ]) {
+      const m = misureDellaGrigliaRapida(quante, larga, alta, 16);
+      assert.deepEqual(
+        { colonne: m.colonne, righe: m.righe },
+        disposizioneDelClimaRapido(quante, (larga - 4) / (alta - 4)),
+      );
+      /* E una carta resta una carta, non una striscia. */
+      assert.ok(m.w <= m.h * CARTA_DISTESA + 1, JSON.stringify({ quante, larga, alta, m }));
+    }
+  }
+  /* Una riga sola, bassissima e larghissima: li' la carta si ferma. */
+  const striscia = misureDellaGrigliaRapida(2, 1000, 120, 16);
+  assert.ok(striscia.w <= striscia.h * CARTA_DISTESA + 1);
+  assert.ok(vuoto(striscia, 1000, 16) > 100);
+  /* Il foglio di stile, che vale finche' la misura non c'e', dice lo stesso. */
+  assert.match(
+    sezione,
+    /--w:min\(var\(--cw\),calc\(var\(--h\) \* \$\{CARTA_DISTESA\}\),max\(400px,46cqw\)\);/,
+  );
 });
 
 test("il nome della stanza entra intero nella carta, e i gradi non vanno sopra l'icona", () => {

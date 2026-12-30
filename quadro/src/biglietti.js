@@ -67,6 +67,61 @@ export class Biglietti {
   }
 }
 
+/* ─── Il permesso per una carta ───────────────────────────────────────────
+ *
+ * «Dice scaricato ma non ho nulla nello smartphone, e i due tasti in alto,
+ * Stampa e Scarica, non fanno nulla.» Dentro l'app la gestione sta in un
+ * riquadro che non sa ne' salvare un file ne' stampare: quello che lo sa fare
+ * e' il browser del telefono. Ma il browser la chiave non ce l'ha, e la
+ * chiave in un indirizzo non ci va.
+ *
+ * Ci va un permesso: lo chiede la gestione, con la chiave, **per una
+ * ricevuta sola**, e apre quel PDF e nient'altro. Vale due minuti — il tempo
+ * di aprire il browser — e in quei due minuti piu' di una volta: il browser
+ * un PDF lo chiede anche due volte, una per guardarlo e una per salvarlo. */
+
+/** Quanto vale il permesso per una carta, in millisecondi. */
+export const PERMESSO_DURA = 120_000;
+
+/** Quanti permessi possono aspettare insieme: oltre, se ne va il piu' vecchio. */
+export const PERMESSI_IN_ATTESA = 20;
+
+export class PermessiDelleCarte {
+  constructor({ adesso = () => Date.now(), nuovo = () => randomBytes(16).toString("hex") } = {}) {
+    this.adesso = adesso;
+    this.nuovo = nuovo;
+    this.aperti = new Map();
+  }
+
+  /** Un permesso per la carta `quale`. */
+  stacca(quale) {
+    this._butta();
+    while (this.aperti.size >= PERMESSI_IN_ATTESA)
+      this.aperti.delete(this.aperti.keys().next().value);
+    const biglietto = this.nuovo();
+    const scade = this.adesso() + PERMESSO_DURA;
+    this.aperti.set(biglietto, { quale: String(quale ?? ""), scade });
+    return { biglietto, scade };
+  }
+
+  /** Se quel permesso apre proprio quella carta, adesso. */
+  vale(biglietto, quale) {
+    this._butta();
+    const preso = this.aperti.get(String(biglietto ?? ""));
+    return Boolean(preso) && preso.quale !== "" && preso.quale === String(quale ?? "");
+  }
+
+  /** Quanti ne aspettano, per chi prova. */
+  get quanti() {
+    return this.aperti.size;
+  }
+
+  _butta() {
+    const ora = this.adesso();
+    for (const [codice, dati] of this.aperti) if (dati.scade <= ora) this.aperti.delete(codice);
+  }
+}
+
 /* ─── Il gettone dell'editor della plancia ────────────────────────────────
  *
  * L'editor della plancia (`plancia-servita.js`) e' una pagina che il quadro

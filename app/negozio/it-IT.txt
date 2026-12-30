@@ -1,1 +1,1 @@
-GdAHome 2.0.7: nel navigatore GdANav, sullo schermo dell'auto con Android Auto, il cartello verde delle aree di servizio è ora allineato alla scheda coi dati del viaggio: largo come lei e appoggiato sopra, non più stretto e staccato.
+GdAHome 2.0.8: la pagina «La casa non ha risposto» non resta più ferma. Se la plancia non arrivava in tempo bisognava chiudere l'app a forza: ora riprova da sola, si ricarica appena il collegamento con la casa torna, e ha il tasto «Riprova». Altre piccole correzioni.

@@ -9,6 +9,17 @@
 /// `schermate/plancia_vera.dart`). Questa e' la rete sotto, e si vede in un
 /// caso solo — un'app di ieri con un add-on di oggi — che e' esattamente il
 /// caso in cui nessuno puo' fare niente per renderla piu' bella.
+///
+/// «App non si collega: per farla sbloccare devo fare arresto forzato.» Si
+/// vede anche in un altro caso: la casa non ha risposto in tempo alla domanda
+/// della plancia (il filo era appena tornato, il telefono usciva dalla tasca),
+/// e questa pagina restava li' per sempre — ferma, senza un tasto, mentre il
+/// filo dopo un attimo era di nuovo su. Con [riprova] la pagina non e' piu'
+/// un vicolo cieco: ha il suo tasto, riprova da sola (dopo tre secondi, poi
+/// sempre piu' di rado, fino a mezzo minuto), e appena l'app le dice che il
+/// filo c'e' (`gdahome:filo`, lo stesso segnale che riceve la plancia) si
+/// ricarica subito. Un no vero — «non hai plance» — resta fermo: riprovare
+/// non cambierebbe la risposta.
 library;
 
 /// Il fondo e i colori sono quelli della plancia: chi la guarda non deve
@@ -17,8 +28,14 @@ String paginaDelNo({
   required String titolo,
   required String sotto,
   double dallAlto = 0,
+  String? riprova,
 }) {
   final aria = dallAlto > 0 ? dallAlto.round() : 24;
+  final tasto = riprova == null
+      ? ''
+      : '''
+    <button type="button" id="riprova">${_alSicuro(riprova)}</button>''';
+  final daSola = riprova == null ? '' : _riprovaDaSola;
   return '''<!doctype html>
 <html lang="it">
 <head>
@@ -47,6 +64,12 @@ String paginaDelNo({
   .segno svg { width: 22px; height: 22px; stroke: #8fa3b4; fill: none; stroke-width: 1.8; }
   h1 { margin: 0 0 10px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
   p { margin: 0; color: #9fb0be; }
+  button {
+    margin-top: 22px; min-height: 48px; padding: 0 26px; border: 0;
+    border-radius: 14px; background: #2b6cb0; color: #fff;
+    font: inherit; font-weight: 600;
+  }
+  button:active { opacity: .8; }
 </style>
 </head>
 <body>
@@ -58,12 +81,51 @@ String paginaDelNo({
       </svg>
     </div>
     <h1>${_alSicuro(titolo)}</h1>
-    <p>${_alSicuro(sotto)}</p>
-  </div>
+    <p>${_alSicuro(sotto)}</p>$tasto
+  </div>$daSola
 </body>
 </html>
 ''';
 }
+
+/// Quanto aspetta la pagina prima di riprovare da sola: il primo giro, e il
+/// tetto a cui si ferma raddoppiando.
+const primaRiprova = Duration(seconds: 3);
+const riprovaAlPiu = Duration(seconds: 30);
+
+/* I giri fatti stanno nella memoria della scheda (`sessionStorage`): una
+ * ricarica riparte da una pagina nuova, e senza quel conto aspetterebbe
+ * sempre tre secondi. Quando la plancia arriva il conto resta li', ma la
+ * plancia non lo legge, e la prossima volta che serve e' vecchio di un bel
+ * po': oltre i dieci minuti si riparte da capo. */
+final _riprovaDaSola =
+    '''
+
+  <script>
+  (function () {
+    var CHIAVE = "gdahome:riprove", giri = 0, partita = false;
+    try {
+      var v = JSON.parse(sessionStorage.getItem(CHIAVE) || "null");
+      if (v && Date.now() - v.quando < 600000) giri = v.giri || 0;
+    } catch (e) {}
+    function riprova() {
+      if (partita) return;
+      partita = true;
+      try {
+        sessionStorage.setItem(CHIAVE, JSON.stringify({ giri: giri + 1, quando: Date.now() }));
+      } catch (e) {}
+      location.reload();
+    }
+    var fra = Math.min(${riprovaAlPiu.inMilliseconds}, ${primaRiprova.inMilliseconds} * Math.pow(2, Math.min(giri, 6)));
+    setTimeout(riprova, fra);
+    window.addEventListener("gdahome:filo", riprova);
+    window.addEventListener("online", riprova);
+    document.getElementById("riprova").addEventListener("click", function () {
+      giri = 0;
+      riprova();
+    });
+  })();
+  </script>''';
 
 /// Il titolo e la spiegazione arrivano da fuori — il secondo lo scrive il
 /// ponte — e in una pagina si scrivono come testo, non come pezzi di pagina.

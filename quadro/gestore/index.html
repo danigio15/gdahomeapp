@@ -6426,6 +6426,11 @@
         overflow: auto;
         background: rgba(16, 24, 40, 0.6);
       }
+      /* Un avviso detto con la carta aperta sta sopra la carta: sotto, lo
+       * copriva il foglio e non si leggeva. */
+      body.con-la-ricevuta .avviso {
+        z-index: 210;
+      }
 
       .ricevuta-sfondo[hidden] {
         display: none;
@@ -12842,6 +12847,8 @@
         const loChiedo = () => {
           pronto = null;
           if (condividi) condividi.disabled = true;
+          /* Dentro l'app il file non serve: lo apre il browser del telefono. */
+          if (DENTRO_LA_APP) return;
           ilFile = ilPdfDellaRicevuta(una);
           ilFile.then(
             (file) => {
@@ -12855,7 +12862,7 @@
         scarica.onclick = async () => {
           scarica.disabled = true;
           try {
-            scaricaIlFile(await ilFile);
+            await dammiIlPdf(una, ilFile);
           } catch (errore) {
             /* Non e' arrivato: al prossimo tocco si richiede. */
             loChiedo();
@@ -12875,7 +12882,22 @@
                   avvisa("Non si è potuto condividere: scarica il PDF");
               });
           };
-        sfondo.querySelector("[data-carta-stampa]").onclick = () => {
+        sfondo.querySelector("[data-carta-stampa]").onclick = (evento) => {
+          /* Dentro l'app la finestra di stampa non c'e': stampa il browser
+           * del telefono, dal PDF. */
+          if (DENTRO_LA_APP) {
+            const tasto = evento.currentTarget;
+            tasto.disabled = true;
+            apriLaCartaNelBrowser(una)
+              .catch((errore) => {
+                if (errore instanceof ChiaveNoNo) chiedimiLaChiave();
+                else avvisa(errore?.message || "Il PDF non si è potuto fare: riprova");
+              })
+              .finally(() => {
+                tasto.disabled = false;
+              });
+            return;
+          }
           /* Il nome del file che propone «Salva in PDF» e' il titolo della pagina. */
           const prima = document.title;
           document.title = `Ricevuta n. ${una.numero} del ${ilGiornoBreve(una.del).replace(/\//g, "-")}`;
@@ -12934,6 +12956,40 @@
         if (risposta.status === 401) throw new ChiaveNoNo();
         if (!risposta.ok) throw new Error("Il PDF non si è potuto fare: riprova");
         return new File([await risposta.blob()], ilNomeDelPdf(una), { type: "application/pdf" });
+      }
+
+      /* Dentro l'app la gestione sta in un riquadro, e il riquadro non e' un
+       * browser intero: «Dice scaricato ma non ho nulla nello smartphone, e i
+       * due tasti in alto, Stampa e Scarica, non fanno nulla.» Un file non lo
+       * salva e la finestra di stampa non ce l'ha — e non lo dice: il tocco
+       * va a vuoto. Si riconosce da come entra la chiave (l'app la scrive
+       * dentro la pagina) e, su Android, da come il riquadro si presenta. */
+      let DENTRO_LA_APP = /; wv\)/.test(navigator.userAgent || "");
+
+      /* La ricevuta al browser del telefono, che un PDF lo sa mostrare,
+       * salvare, stampare e passare a un'altra app. La chiave non ci va: ci va
+       * un permesso per questa ricevuta sola, che vale due minuti
+       * (`biglietti.js`).
+       *
+       * L'indirizzo porta un nome davanti alla casa (`ricevuta@…`), ed e'
+       * voluto: l'app tiene nel riquadro solo gli indirizzi del quadro
+       * scritti puliti, e ogni altro lo apre nel browser del telefono. Senza,
+       * il PDF resterebbe nel riquadro, che non lo sa aprire. */
+      async function apriLaCartaNelBrowser(una) {
+        const dove = "ricevuta/" + encodeURIComponent(una.id);
+        const detto = await chiediPerLeRicevute(dove + "/permesso", { method: "POST" });
+        const fuori = new URL(dove + ".pdf", location.href);
+        fuori.searchParams.set("biglietto", detto.biglietto);
+        fuori.hash = "";
+        fuori.username = "ricevuta";
+        location.assign(fuori.href);
+        avvisa("La ricevuta si apre nel browser del telefono: da lì si salva e si stampa");
+      }
+
+      /* Il tasto di una ricevuta: il PDF, o la sua strada dentro l'app. */
+      async function dammiIlPdf(una, ilFile = null) {
+        if (DENTRO_LA_APP) await apriLaCartaNelBrowser(una);
+        else scaricaIlFile(await (ilFile || ilPdfDellaRicevuta(una)));
       }
 
       /* Un file che il browser salva fra gli scaricati, col suo nome. */
@@ -13060,7 +13116,7 @@
           if (!una) return;
           tasto.disabled = true;
           try {
-            scaricaIlFile(await ilPdfDellaRicevuta(una));
+            await dammiIlPdf(una);
           } catch (errore) {
             if (errore instanceof ChiaveNoNo) chiedimiLaChiave();
             else avvisa(errore?.message || "Il PDF non si è potuto fare: riprova");
@@ -14236,6 +14292,9 @@
           return;
         const arrivata = String(detto.chiave || "").trim();
         if (!arrivata) return;
+        /* Scritta dentro la pagina stessa: e' il riquadro dell'app (vedi
+         * `DENTRO_LA_APP`). */
+        if (daChi === window) DENTRO_LA_APP = true;
         consegnata = arrivata;
         if (chiave) return;
         chiave = arrivata;
