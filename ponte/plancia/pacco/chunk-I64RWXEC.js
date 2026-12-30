@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-NFL7YUAK.js";
+} from "./chunk-YR2Y4OQF.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-3MMRRKWT.js";
+} from "./chunk-X3YGHKE4.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -44622,6 +44622,7 @@ function restituisciLoSchermo() {
 }
 function togliLaTela() {
   lasciaTuttoAlSetaccio();
+  fermaLAnticipo();
   fermaLeFeste();
   fermaIlRiposoVivo();
   smettiDiSquillare();
@@ -44979,6 +44980,7 @@ function disegna2() {
   });
   animaIlRiposoVivo(vista);
   programmaIlRiscaldo();
+  programmaLAnticipo();
   diciAlloSchermo("acceso", schermoSempreAcceso(muro));
   diciAlloSchermo(
     "spento",
@@ -45140,6 +45142,123 @@ function nomiDelloStrato(markup, coda) {
     (tutto, prima, nome, dopo) => richiamati.has(nome) ? `${prima}${nome}${coda}${dopo}` : tutto
   );
 }
+var ANTICIPO_DOPO = 6e3;
+var ANTICIPO_FRA_UNA_E_L_ALTRA = 1500;
+var ANTICIPO_A_PANNELLO_FERMO = 4e3;
+var anticipo = { timer: 0, fatte: 0, saltate: /* @__PURE__ */ new Set(), finito: null, ultimo: null };
+function conLaPagina(indice, zona, domanda) {
+  const muro = state27.muro;
+  const pagina = muro?.pagine?.[indice];
+  if (!pagina) return null;
+  const prima = { pagina: state27.pagina, finestra: state27.finestra };
+  const zone = state27.zone ||= {};
+  const zonaDiPrima = zone[pagina.id];
+  const raccoltaPrima = raccolta;
+  raccolta = null;
+  try {
+    Object.assign(state27, { pagina: indice, finestra: null });
+    if (zona) zone[pagina.id] = zona;
+    return domanda(pagina, muro);
+  } catch (_errore) {
+    return null;
+  } finally {
+    Object.assign(state27, prima);
+    if (zona) {
+      if (zonaDiPrima === void 0) delete zone[pagina.id];
+      else zone[pagina.id] = zonaDiPrima;
+    }
+    raccolta = raccoltaPrima;
+  }
+}
+function linguetteDelClima(pagina) {
+  if (pagina?.modello !== "clima") return [""];
+  if (pagina.vista === "rapido") return LINGUETTE_RAPIDE().map(([z]) => z);
+  return ["freddo", "caldo", ...ciSonoTermostati() ? ["termostato"] : []];
+}
+function daPreparare(tela2) {
+  const fatti = new Set([...tela2.children].map((s) => s.dataset?.muStrato).filter(Boolean));
+  const mancano = [];
+  const pagine = state27.muro?.pagine || [];
+  for (let i = 0; i < pagine.length; i++)
+    for (const zona of linguetteDelClima(pagine[i])) {
+      const chiave = conLaPagina(i, zona, (pagina) => chiaveDelloStrato(pagina));
+      if (!chiave || fatti.has(chiave) || anticipo.saltate.has(chiave)) continue;
+      fatti.add(chiave);
+      mancano.push({ i, zona, chiave });
+    }
+  return mancano;
+}
+var pannelloDiAdesso = () => (state27.muro?.pagine || []).map((p) => `${clean(p?.id)}:${clean(p?.modello)}:${clean(p?.vista)}`).join("|");
+function nonSiPreparaPerche() {
+  if (!paginePronte()) return "spento";
+  if (doc?.hidden) return "nascosta";
+  if (state27.riposo) return "riposo";
+  if (state27.trascina || state27.finestra) return "occupato";
+  if (riscaldo.inCorso) return "riscaldo";
+  if (Date.now() - (state27.toccatoDalDito || 0) < ANTICIPO_A_PANNELLO_FERMO) return "dito";
+  return "";
+}
+function preparaUnaPagina({ comunque = false } = {}) {
+  if (!comunque && nonSiPreparaPerche()) return "";
+  if (!paginePronte() || state27.riposo) return "";
+  const tela2 = doc?.getElementById?.(ID)?.firstElementChild;
+  if (!tela2 || ![...tela2.children].some((s) => s.dataset?.muStrato)) return "";
+  if (tela2.children.length >= STRATI_AL_MASSIMO) return "";
+  sistemaLUltimo();
+  const [una] = daPreparare(tela2);
+  if (!una) {
+    anticipo.finito = pannelloDiAdesso();
+    return "";
+  }
+  const html = conLaPagina(una.i, una.zona, (pagina, muro) => paginaIntera(pagina, muro));
+  if (!html) {
+    anticipo.saltate.add(una.chiave);
+    return "";
+  }
+  const strato = doc.createElement("div");
+  strato.className = "mu-strato mu-via";
+  strato.dataset.muStrato = una.chiave;
+  strato.dataset.muStratoN = String(++strati2.nati);
+  strato.setAttribute("aria-hidden", "true");
+  strato.innerHTML = nomiDelloStrato(html, `-s${strato.dataset.muStratoN}`);
+  if (strato.querySelector(VIVI_DA_NON_TENERE)) {
+    anticipo.saltate.add(una.chiave);
+    return preparaUnaPagina({ comunque });
+  }
+  strato.dataset.dmScritto = "";
+  tela2.appendChild(strato);
+  anticipo.ultimo = strato;
+  anticipo.fatte += 1;
+  return una.chiave;
+}
+function sistemaLUltimo() {
+  const strato = anticipo.ultimo;
+  anticipo.ultimo = null;
+  if (strato?.isConnected && strato.classList.contains("mu-via"))
+    classeSeCambia(strato, "mu-spenta", !restaDipinto(strato));
+}
+function programmaLAnticipo(fra = ANTICIPO_DOPO) {
+  if (anticipo.timer || !paginePronte() || !root.setTimeout) return;
+  if (anticipo.finito === pannelloDiAdesso() && !anticipo.ultimo) return;
+  anticipo.timer = root.setTimeout(() => {
+    anticipo.timer = 0;
+    const perche = nonSiPreparaPerche();
+    if (perche === "spento") return;
+    if (perche === "riposo") return;
+    if (perche) return programmaLAnticipo(ANTICIPO_A_PANNELLO_FERMO);
+    if (preparaUnaPagina()) programmaLAnticipo(ANTICIPO_FRA_UNA_E_L_ALTRA);
+    else sistemaLUltimo();
+  }, fra);
+}
+function fermaLAnticipo() {
+  root.clearTimeout?.(anticipo.timer);
+  anticipo.timer = 0;
+  anticipo.saltate.clear();
+  anticipo.finito = null;
+  anticipo.ultimo = null;
+}
+root.__dmMuroAnticipa = () => preparaUnaPagina({ comunque: true });
+root.__dmMuroAnticipate = () => anticipo.fatte;
 function caricaLeTelecamere(nodo, vecchie = /* @__PURE__ */ new Map()) {
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]")) {
     const entity = img.dataset.muTelecamera;

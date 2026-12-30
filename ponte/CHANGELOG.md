@@ -19,6 +19,15 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 - **Correzioni.** Sul pannello a muro, nel Clima rapido, le carte del Caldo
   riempiono tutta la riga come quelle del Freddo: con sei termosifoni su due
   righe restava una fascia vuota a destra e a sinistra.
+- **Pannello a muro: il primo tocco su una scheda è svelto come gli altri.**
+  Con «Pagine tenute pronte» il pannello non aspetta più il dito: qualche
+  secondo dopo l'avvio, a pannello fermo, prepara da solo le altre schede,
+  una alla volta, e per il Clima anche Caldo e Freddo. Prima ogni scheda,
+  la prima volta dopo un avvio o un aggiornamento, si costruiva al tocco.
+  Le schede con una telecamera non si preparano: si aprono come sempre.
+- **Analisi hardware dei pannelli.** Il lavoro «per filo» è diviso per il
+  tempo vero passato fra le due letture: su un pannello lento le percentuali
+  uscivano gonfiate.
 
 ## 2.0.43
 

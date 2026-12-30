@@ -6940,6 +6940,7 @@ function restituisciLoSchermo() {
 
 function togliLaTela() {
   lasciaTuttoAlSetaccio();
+  fermaLAnticipo();
   fermaLeFeste();
   fermaIlRiposoVivo();
   smettiDiSquillare();
@@ -7453,6 +7454,7 @@ export function disegna() {
   });
   animaIlRiposoVivo(vista);
   programmaIlRiscaldo();
+  programmaLAnticipo();
   /* «Tieni lo schermo acceso»: con un campanello che puo' suonare, lo schermo
    * non si spegne da solo — di notte resta al minimo. */
   diciAlloSchermo("acceso", schermoSempreAcceso(muro));
@@ -7728,6 +7730,177 @@ export function nomiDelloStrato(markup, coda) {
       richiamati.has(nome) ? `${prima}${nome}${coda}${dopo}` : tutto,
     );
 }
+
+/* ── le pagine pronte prima del tocco ───────────────────────────────────────
+ *
+ * «Continua a essere lento nel cambio scheda.» Dall'Analisi hardware di un
+ * NSPanel con le «Pagine tenute pronte»: tornare su una pagina gia' aperta,
+ * da uno a tre decimi; aprirla la prima volta dopo un avvio o una ricarica,
+ * da mezzo secondo a un secondo e sette — e la plancia si ricarica a ogni
+ * aggiornamento, a ogni riavvio dell'app. Il primo tocco su ogni scheda era
+ * sempre quello lento.
+ *
+ * Con le pagine tenute pronte il pannello non aspetta il dito: qualche
+ * secondo dopo l'avvio, a pannello fermo, fa lo strato delle altre pagine,
+ * una alla volta, e lo mette via come se fosse appena stata lasciata. Per il
+ * Clima anche le altre linguette (caldo, freddo). Il primo tocco trova lo
+ * strato fatto, come il secondo.
+ *
+ * Una pagina alla volta e solo a pannello fermo: farne una e' un colpo sul
+ * filo della pagina, e un dito che arriva in quel momento aspetterebbe. Se
+ * qualcuno tocca, si rimanda. Le pagine con una telecamera o un video non
+ * si preparano: messe via si svuoterebbero comunque (`VIVI_DA_NON_TENERE`).
+ * Una finestra aperta, un cursore sotto il dito, il riposo: si aspetta.
+ *
+ * `root.__dmMuroAnticipa()` ne fa una subito e dice quale; serve alle prove
+ * e all'Analisi. */
+const ANTICIPO_DOPO = 6000;
+const ANTICIPO_FRA_UNA_E_L_ALTRA = 1500;
+const ANTICIPO_A_PANNELLO_FERMO = 4000;
+const anticipo = { timer: 0, fatte: 0, saltate: new Set(), finito: null, ultimo: null };
+
+/* Con un'altra pagina aperta (e, per il Clima, un'altra linguetta) per il
+ * tempo di una domanda: poi tutto torna com'era. Niente raccolta: quello che
+ * si prepara non e' in vista. */
+function conLaPagina(indice, zona, domanda) {
+  const muro = state.muro;
+  const pagina = muro?.pagine?.[indice];
+  if (!pagina) return null;
+  const prima = { pagina: state.pagina, finestra: state.finestra };
+  const zone = (state.zone ||= {});
+  const zonaDiPrima = zone[pagina.id];
+  const raccoltaPrima = raccolta;
+  raccolta = null;
+  try {
+    Object.assign(state, { pagina: indice, finestra: null });
+    if (zona) zone[pagina.id] = zona;
+    return domanda(pagina, muro);
+  } catch (_errore) {
+    return null;
+  } finally {
+    Object.assign(state, prima);
+    if (zona) {
+      if (zonaDiPrima === undefined) delete zone[pagina.id];
+      else zone[pagina.id] = zonaDiPrima;
+    }
+    raccolta = raccoltaPrima;
+  }
+}
+
+/* Le linguette di una pagina Clima: quelle del suo disegno. */
+function linguetteDelClima(pagina) {
+  if (pagina?.modello !== "clima") return [""];
+  if (pagina.vista === "rapido") return LINGUETTE_RAPIDE().map(([z]) => z);
+  return ["freddo", "caldo", ...(ciSonoTermostati() ? ["termostato"] : [])];
+}
+
+/* Le pagine (e le linguette del Clima) che uno strato non ce l'hanno: solo
+ * le chiavi, che non costano; il disegno si fa di quella che si prepara. */
+function daPreparare(tela) {
+  const fatti = new Set([...tela.children].map((s) => s.dataset?.muStrato).filter(Boolean));
+  const mancano = [];
+  const pagine = state.muro?.pagine || [];
+  for (let i = 0; i < pagine.length; i++)
+    for (const zona of linguetteDelClima(pagine[i])) {
+      const chiave = conLaPagina(i, zona, (pagina) => chiaveDelloStrato(pagina));
+      if (!chiave || fatti.has(chiave) || anticipo.saltate.has(chiave)) continue;
+      fatti.add(chiave);
+      mancano.push({ i, zona, chiave });
+    }
+  return mancano;
+}
+
+/* Il pannello di adesso, per sapere se il conto e' ancora quello. */
+const pannelloDiAdesso = () =>
+  (state.muro?.pagine || []).map((p) => `${clean(p?.id)}:${clean(p?.modello)}:${clean(p?.vista)}`).join("|");
+
+/* Si puo' preparare adesso? Torna il perche' no, o niente. */
+function nonSiPreparaPerche() {
+  if (!paginePronte()) return "spento";
+  if (doc?.hidden) return "nascosta";
+  if (state.riposo) return "riposo";
+  if (state.trascina || state.finestra) return "occupato";
+  if (riscaldo.inCorso) return "riscaldo";
+  if (Date.now() - (state.toccatoDalDito || 0) < ANTICIPO_A_PANNELLO_FERMO) return "dito";
+  return "";
+}
+
+/** Prepara lo strato di una pagina che non ce l'ha. Torna la sua chiave, o
+ * niente se non c'era niente da fare (o non era il momento). */
+export function preparaUnaPagina({ comunque = false } = {}) {
+  if (!comunque && nonSiPreparaPerche()) return "";
+  if (!paginePronte() || state.riposo) return "";
+  const tela = doc?.getElementById?.(ID)?.firstElementChild;
+  /* Gli strati ci sono dal primo disegno: prima la tela e' quella di sempre. */
+  if (!tela || ![...tela.children].some((s) => s.dataset?.muStrato)) return "";
+  if (tela.children.length >= STRATI_AL_MASSIMO) return "";
+  sistemaLUltimo();
+  const [una] = daPreparare(tela);
+  if (!una) {
+    /* Tutte fatte, per questo pannello: non si rifa' il conto a ogni giro
+     * (il conto e' il disegno di ogni pagina). */
+    anticipo.finito = pannelloDiAdesso();
+    return "";
+  }
+  const html = conLaPagina(una.i, una.zona, (pagina, muro) => paginaIntera(pagina, muro));
+  if (!html) {
+    anticipo.saltate.add(una.chiave);
+    return "";
+  }
+  const strato = doc.createElement("div");
+  strato.className = "mu-strato mu-via";
+  strato.dataset.muStrato = una.chiave;
+  strato.dataset.muStratoN = String(++strati.nati);
+  strato.setAttribute("aria-hidden", "true");
+  strato.innerHTML = nomiDelloStrato(html, `-s${strato.dataset.muStratoN}`);
+  if (strato.querySelector(VIVI_DA_NON_TENERE)) {
+    /* Viva: non si tiene, e non ci si riprova a ogni giro. */
+    anticipo.saltate.add(una.chiave);
+    return preparaUnaPagina({ comunque });
+  }
+  /* Al ritorno si confronta col disegno di allora, pezzo per pezzo. */
+  strato.dataset.dmScritto = "";
+  tela.appendChild(strato);
+  anticipo.ultimo = strato;
+  anticipo.fatte += 1;
+  return una.chiave;
+}
+
+/* Lo strato appena preparato resta dipinto, sotto quello in vista, finche'
+ * le sue animazioni d'ingresso non sono finite; poi, se dentro qualcosa si
+ * muove ancora, si spegne come ogni strato messo via (`restaDipinto`). */
+function sistemaLUltimo() {
+  const strato = anticipo.ultimo;
+  anticipo.ultimo = null;
+  if (strato?.isConnected && strato.classList.contains("mu-via"))
+    classeSeCambia(strato, "mu-spenta", !restaDipinto(strato));
+}
+
+function programmaLAnticipo(fra = ANTICIPO_DOPO) {
+  if (anticipo.timer || !paginePronte() || !root.setTimeout) return;
+  if (anticipo.finito === pannelloDiAdesso() && !anticipo.ultimo) return;
+  anticipo.timer = root.setTimeout(() => {
+    anticipo.timer = 0;
+    const perche = nonSiPreparaPerche();
+    if (perche === "spento") return;
+    /* Non e' il momento: si riprova, senza fretta. A riposo ci pensa il
+     * primo disegno dopo il risveglio a riprogrammare. */
+    if (perche === "riposo") return;
+    if (perche) return programmaLAnticipo(ANTICIPO_A_PANNELLO_FERMO);
+    if (preparaUnaPagina()) programmaLAnticipo(ANTICIPO_FRA_UNA_E_L_ALTRA);
+    else sistemaLUltimo();
+  }, fra);
+}
+
+function fermaLAnticipo() {
+  root.clearTimeout?.(anticipo.timer);
+  anticipo.timer = 0;
+  anticipo.saltate.clear();
+  anticipo.finito = null;
+  anticipo.ultimo = null;
+}
+root.__dmMuroAnticipa = () => preparaUnaPagina({ comunque: true });
+root.__dmMuroAnticipate = () => anticipo.fatte;
 
 function caricaLeTelecamere(nodo, vecchie = new Map()) {
   for (const img of nodo.querySelectorAll("img[data-mu-telecamera]")) {
