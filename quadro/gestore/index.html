@@ -11915,8 +11915,8 @@
         "numero-gia-usato": "Quel numero c'è già in quell'anno: cambialo",
         "righe-mancanti": "Metti almeno una riga con una quantità",
         "giorno-storto": "La data non va bene",
-        "quantita-storta": "Una quantità non va bene",
-        "prezzo-storto": "Un prezzo non va bene",
+        "quantita-storta": "Una quantità non è un numero: correggila",
+        "prezzo-storto": "Un prezzo non è un numero: correggilo",
         "ritenuta-storta": "La ritenuta va da 0 a 100",
         "mancano-i-tuoi-dati": "Prima scrivi i tuoi dati anagrafici: vanno sulla ricevuta",
       };
@@ -11965,12 +11965,17 @@
         return pezzi ? `${pezzi[3]}/${pezzi[2]}/${pezzi[1]}` : "";
       }
 
-      /* Oggi, come giorno, dove sta chi scrive. */
-      function oggiComeGiorno() {
-        const ora = new Date();
-        const due = (n) => String(n).padStart(2, "0");
-        return `${ora.getFullYear()}-${due(ora.getMonth() + 1)}-${due(ora.getDate())}`;
-      }
+      /* Oggi, come giorno, **in Italia**: e' il giorno che conta il quadro
+       * quando da' il numero, e a cavallo di mezzanotte — a Capodanno piu' che
+       * mai — un telefono con un altro fuso metterebbe la data di un anno col
+       * numero dell'altro. */
+      const IL_GIORNO_IN_ITALIA = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Rome",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+      const oggiComeGiorno = () => IL_GIORNO_IN_ITALIA.format(new Date());
 
       /* Una percentuale senza zeri in coda: «20», «22,5». */
       const laPercentuale = (quanto) => quanteDette(quanto);
@@ -12095,7 +12100,11 @@
           voci,
           ritenuta: laPercentuale(ricevuta.ritenuta),
           descrizione: ricevuta.descrizione || "",
-          descrizioneSua: true,
+          /* Se la descrizione e' ancora quella che si scrive da sola dalle
+           * righe, continua a seguirle: cambiare una quantita' non deve
+           * lasciare sulla carta quella di prima. */
+          descrizioneSua:
+            (ricevuta.descrizione || "") !== laDescrizioneProposta(ricevuta.voci || []),
           nota: ricevuta.nota || "",
           pagata: Boolean(ricevuta.pagataIl),
           pagataIl: ricevuta.pagataIl || null,
@@ -12103,7 +12112,10 @@
       }
 
       /* Le righe della bozza come le vuole il quadro: solo quelle che dicono
-       * qualcosa. La riga libera conta se ha una descrizione **e** un prezzo. */
+       * qualcosa. Zero nella quantita' vuol dire «niente da far pagare», anche
+       * nella riga libera — che conta se ha una descrizione **e** un prezzo.
+       * Quello che non e' un numero qui non fa riga; a fermare il salvataggio
+       * ci pensa `cosaNonVa`. */
       function leVociDellaBozza(bozza) {
         const fuori = [];
         for (const [cosa] of LE_COSE) {
@@ -12114,14 +12126,34 @@
         }
         const altro = bozza.voci.altro;
         const descrizione = String(altro.descrizione || "").trim();
-        if (descrizione && iCentesimi(altro.prezzo))
+        const quantiAltro = leQuante(altro.quanti);
+        if (descrizione && iCentesimi(altro.prezzo) && quantiAltro)
           fuori.push({
             cosa: "altro",
             descrizione,
-            quanti: leQuante(altro.quanti) || 1,
+            quanti: quantiAltro,
             prezzo: iCentesimi(altro.prezzo),
           });
         return fuori;
+      }
+
+      /* Quello che nella bozza non e' un numero, detto col nome del no che
+       * darebbe il quadro; niente se va tutto bene. Si guarda **prima** di
+       * salvare: un `NaN` in JSON diventa `null`, e una quantita' sbagliata a
+       * scrivere non deve diventare una riga saltata, ne' una ritenuta
+       * sbagliata diventare quella di serie. */
+      function cosaNonVa(bozza) {
+        const storto = (numero) => !Number.isFinite(numero) || numero < 0;
+        for (const [cosa] of [...LE_COSE, ["altro"]]) {
+          const riga = bozza.voci[cosa];
+          const quanti = leQuante(riga.quanti);
+          if (storto(quanti)) return "quantita-storta";
+          /* Il prezzo di una riga a zero non va da nessuna parte. */
+          if (quanti && storto(iCentesimi(riga.prezzo))) return "prezzo-storto";
+        }
+        const ritenuta = leQuante(bozza.ritenuta);
+        if (storto(ritenuta) || ritenuta > 100) return "ritenuta-storta";
+        return "";
       }
 
       /* I conti di una bozza, come li fara' il quadro. */
@@ -12579,6 +12611,11 @@
       async function salvaLaRicevuta(tasto) {
         const bozza = RICEVUTA_BOZZA;
         if (!bozza) return;
+        const no = cosaNonVa(bozza);
+        if (no) {
+          avvisa(I_NO_DELLE_RICEVUTE[no]);
+          return;
+        }
         const voci = leVociDellaBozza(bozza);
         if (!voci.length) {
           avvisa(I_NO_DELLE_RICEVUTE["righe-mancanti"]);

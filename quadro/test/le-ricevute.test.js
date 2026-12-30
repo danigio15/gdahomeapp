@@ -146,6 +146,15 @@ test("quello che non va si rifiuta, e non lascia niente a metà", () => {
       [{ voci: [{ cosa: "mance", quanti: 1, prezzo: 100 }] }, "riga-sconosciuta"],
       [{ voci: [{ cosa: "ore", quanti: -1, prezzo: 100 }] }, "quantita-storta"],
       [{ voci: [{ cosa: "ore", quanti: 1, prezzo: 12.5 }] }, "prezzo-storto"],
+      /* Un `NaN` passato da JSON arriva `null`: non è zero, è storto. */
+      [{ voci: [{ cosa: "ore", quanti: 1, prezzo: null }] }, "prezzo-storto"],
+      [{ voci: [{ cosa: "ore", quanti: null, prezzo: 4000 }] }, "quantita-storta"],
+      [{ voci: [{ cosa: "ore", quanti: "2", prezzo: 4000 }] }, "quantita-storta"],
+      /* Zero vuol dire niente da far pagare, anche con una descrizione. */
+      [
+        { voci: [{ cosa: "altro", descrizione: "Sopralluogo", quanti: 0, prezzo: 5000 }] },
+        "righe-mancanti",
+      ],
       [{ voci: [VENTI_UTENZE], del: "2026-02-31" }, "giorno-storto"],
       [{ voci: [VENTI_UTENZE], ritenuta: 120 }, "ritenuta-storta"],
       [{ voci: [VENTI_UTENZE], pagataIl: "ieri" }, "giorno-storto"],
@@ -453,8 +462,11 @@ function laPagina() {
   const sorgente = [
     pezzo("      const testo = (cosa) =>", "      /* Il CHANGELOG, disegnato"),
     pezzo("      const LE_COSE = [", "      const leRicevuteDi = (chi) =>"),
+    "const RICEVUTE = { ricevute: [] };",
+    pezzo("      function lUltimoPrezzo(cosa) {", "      /* Una ricevuta nuova per lui"),
+    pezzo("      function laBozzaDa(ricevuta) {", "      /* I conti di una bozza"),
     pezzo("      function laCarta(una) {", "      /* La carta si apre sopra a tutto"),
-    "return { iCentesimi, leQuante, inCasella, gliEuro, ilGiornoBreve, leVociDette, laDescrizioneProposta, laCarta };",
+    "return { iCentesimi, leQuante, inCasella, gliEuro, ilGiornoBreve, leVociDette, laDescrizioneProposta, laCarta, laBozzaDa, leVociDellaBozza, cosaNonVa, oggiComeGiorno };",
   ].join("\n");
   return new Function(sorgente)();
 }
@@ -499,6 +511,82 @@ test("la descrizione si scrive dalle righe", () => {
       ],
     }),
     "20 utenze × 20,00 € · 1 ora di sviluppo × 40,00 €",
+  );
+});
+
+test("quello che è scritto male ferma il salvataggio, invece di sparire", () => {
+  const p = laPagina();
+  const bozza = (voci, ritenuta = "20") => ({
+    voci: {
+      utenze: { quanti: "0", prezzo: "20,00" },
+      licenze: { quanti: "0", prezzo: "25,00" },
+      ore: { quanti: "0", prezzo: "40,00" },
+      altro: { descrizione: "", quanti: "1", prezzo: "0,00" },
+      ...voci,
+    },
+    ritenuta,
+  });
+  assert.equal(p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } })), "");
+  /* Una quantità sbagliata a scrivere non è zero: prima la riga spariva. */
+  assert.equal(
+    p.cosaNonVa(
+      bozza({ utenze: { quanti: "6", prezzo: "20,00" }, ore: { quanti: "4x", prezzo: "40,00" } }),
+    ),
+    "quantita-storta",
+  );
+  /* Né un prezzo sbagliato diventa zero… */
+  assert.equal(p.cosaNonVa(bozza({ ore: { quanti: "4", prezzo: "quaranta" } })), "prezzo-storto");
+  /* …ma quello di una riga a zero non interessa a nessuno. */
+  assert.equal(p.cosaNonVa(bozza({ ore: { quanti: "0", prezzo: "boh" } })), "");
+  /* Né una ritenuta sbagliata diventa quella di serie. */
+  assert.equal(
+    p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } }, "venti")),
+    "ritenuta-storta",
+  );
+  assert.equal(
+    p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } }, "120")),
+    "ritenuta-storta",
+  );
+  assert.equal(p.cosaNonVa(bozza({ utenze: { quanti: "6", prezzo: "20,00" } }, "0")), "");
+
+  /* La riga libera con zero nella quantità non si fa pagare: prima valeva 1. */
+  const libera = (quanti) =>
+    p.leVociDellaBozza(bozza({ altro: { descrizione: "Sopralluogo", quanti, prezzo: "50,00" } }));
+  assert.deepEqual(libera("0"), []);
+  assert.deepEqual(libera("2"), [
+    { cosa: "altro", descrizione: "Sopralluogo", quanti: 2, prezzo: 5000 },
+  ]);
+  assert.match(
+    GESTIONE,
+    /const no = cosaNonVa\(bozza\);\s*if \(no\) \{\s*avvisa\(I_NO_DELLE_RICEVUTE\[no\]\);\s*return;/,
+  );
+});
+
+test("riaperta, la descrizione scritta da sola continua a seguire le righe", () => {
+  const p = laPagina();
+  const voci = [{ cosa: "utenze", descrizione: "", quanti: 20, prezzo: 2000 }];
+  const daSola = p.laBozzaDa({
+    id: "ric_0123456789abcdef",
+    voci,
+    descrizione: p.laDescrizioneProposta(voci),
+  });
+  assert.equal(daSola.descrizioneSua, false);
+  const aMano = p.laBozzaDa({
+    id: "ric_0123456789abcdef",
+    voci,
+    descrizione: "Venti utenze, come d'accordo",
+  });
+  assert.equal(aMano.descrizioneSua, true);
+  assert.equal(daSola.voci.utenze.quanti, "20");
+  assert.equal(daSola.voci.utenze.prezzo, "20,00");
+});
+
+test("«oggi» è il giorno in Italia, come lo conta il quadro", () => {
+  const p = laPagina();
+  assert.match(p.oggiComeGiorno(), /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(
+    GESTIONE,
+    /IL_GIORNO_IN_ITALIA = new Intl\.DateTimeFormat\("en-CA", \{\s*timeZone: "Europe\/Rome"/,
   );
 });
 

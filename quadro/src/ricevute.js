@@ -104,8 +104,10 @@ export function oggi(adesso = Date.now()) {
   }).format(new Date(adesso));
 }
 
-/* Le righe dette, pulite. Una riga che non vale niente e non dice niente si
- * butta; una storta e' un 400, non una riga a zero messa di nascosto. */
+/* Le righe dette, pulite. Una riga con zero nella quantita' si butta: zero
+ * vuol dire «niente da far pagare». Una storta e' un 400, non una riga a zero
+ * messa di nascosto — e storto e' anche quello che non e' un numero: `null`
+ * e' come arriva un `NaN` passato da JSON, e `Number(null)` fa zero. */
 function leVoci(dette) {
   if (!Array.isArray(dette)) throw new NoRicevuta(400, "righe-mancanti");
   if (dette.length > RIGHE_AL_MASSIMO) throw new NoRicevuta(400, "troppe-righe");
@@ -113,14 +115,15 @@ function leVoci(dette) {
   for (const detta of dette) {
     const cosa = COSE.includes(detta?.cosa) ? detta.cosa : null;
     if (!cosa) throw new NoRicevuta(400, "riga-sconosciuta");
-    const quanti = Math.round(Number(detta.quanti) * 100) / 100;
-    const prezzo = Number(detta.prezzo);
+    const quanti =
+      typeof detta.quanti === "number" ? Math.round(detta.quanti * 100) / 100 : Number.NaN;
+    const prezzo = typeof detta.prezzo === "number" ? detta.prezzo : Number.NaN;
     if (!Number.isFinite(quanti) || quanti < 0 || quanti > 99999)
       throw new NoRicevuta(400, "quantita-storta");
     if (!Number.isInteger(prezzo) || prezzo < 0 || prezzo > 99999999)
       throw new NoRicevuta(400, "prezzo-storto");
     const descrizione = unaRiga(detta.descrizione, 160);
-    if (!quanti && !descrizione) continue;
+    if (!quanti) continue;
     fuori.push({ cosa, descrizione, quanti, prezzo });
   }
   if (!fuori.length) throw new NoRicevuta(400, "righe-mancanti");
