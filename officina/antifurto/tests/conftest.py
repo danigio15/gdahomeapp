@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.gdahome_antifurto.const import CONF_CODICE, CONF_MARCA, CONF_SSL, DOMAIN
 
 from .centrale_elmax import PIN, CentraleElmaxFinta
+from .centrale_hikvision import CentraleHikvisionFinta
 
 
 @pytest.fixture(autouse=True)
@@ -30,6 +31,15 @@ def senza_attese() -> Generator[None]:
 async def elmax(socket_enabled: None) -> AsyncGenerator[CentraleElmaxFinta]:
     """Una centrale Elmax finta in ascolto su 127.0.0.1, su una porta qualsiasi."""
     finta = CentraleElmaxFinta()
+    await finta.avvia()
+    yield finta
+    await finta.ferma()
+
+
+@pytest.fixture
+async def hikvision(socket_enabled: None) -> AsyncGenerator[CentraleHikvisionFinta]:
+    """Una centrale Hikvision finta in ascolto su 127.0.0.1, su una porta qualsiasi."""
+    finta = CentraleHikvisionFinta()
     await finta.avvia()
     yield finta
     await finta.ferma()

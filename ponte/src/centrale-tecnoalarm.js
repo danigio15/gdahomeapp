@@ -62,6 +62,16 @@
  * viaggi», sulle porte `ponte/gdanav/*` (`integrazioneGdanav`). Il suo numero
  * di versione non sale a ogni commit: per sapere quando la copia in casa va
  * rifatta conta anche l'impronta scritta in `ORIGINE.json`.
+ *
+ * ── GdAHome Audio ─────────────────────────────────────────────────
+ *
+ * «Cerca di fare integrazione direttamente per questi prodotti.» La quarta
+ * e' quella dei processori audio (`ponte/integrazioni/gdahome_audio`):
+ * cursori, muti e strumenti degli ingressi e delle uscite, da usare nel mixer
+ * del pannello a muro. Arriva in casa per la stessa strada, dal Config del
+ * pannello a muro, sulle porte `ponte/audio/*` (`integrazioneAudio`). Il suo
+ * stato dice anche le entita' dei processori collegati (`entita`), cosi' il
+ * mixer si riempie con un tasto invece che un canale alla volta.
  */
 
 import {
@@ -84,9 +94,12 @@ export const DOMINIO_ANTIFURTO = "gdahome_antifurto";
 
 export const DOMINIO_GDANAV = "gdanav";
 
+export const DOMINIO_AUDIO = "gdahome_audio";
+
 const PREFISSO_TECNOALARM = "ponte/tecnoalarm";
 const PREFISSO_ANTIFURTO = "ponte/antifurto";
 const PREFISSO_GDANAV = "ponte/gdanav";
+const PREFISSO_AUDIO = "ponte/audio";
 
 const comandiDi = (prefisso) =>
   Object.freeze(
@@ -98,6 +111,7 @@ const comandiDi = (prefisso) =>
 export const COMANDI_TECNOALARM = comandiDi(PREFISSO_TECNOALARM);
 export const COMANDI_ANTIFURTO = comandiDi(PREFISSO_ANTIFURTO);
 export const COMANDI_GDANAV = comandiDi(PREFISSO_GDANAV);
+export const COMANDI_AUDIO = comandiDi(PREFISSO_AUDIO);
 
 export const FOGLIETTO = "GDAHOME.txt";
 
@@ -123,6 +137,13 @@ const FOGLIETTO_DI_GDANAV =
   "versione nuova, la ricopia qui.\n" +
   "Se vuoi toglierla, elimina prima GdANav da Impostazioni → Dispositivi e\n" +
   "servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
+
+const FOGLIETTO_DELL_AUDIO =
+  "Questa integrazione l'ha messa qui l'add-on «GdAHome», dal Config del\n" +
+  "pannello a muro («Aggiungi il processore audio»). L'add-on la tiene\n" +
+  "aggiornata: a ogni suo avvio, se ne porta una versione nuova, la ricopia qui.\n" +
+  "Se vuoi toglierla, elimina prima il processore da Impostazioni → Dispositivi\n" +
+  "e servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
 
 /* Le classi di Home Assistant che fanno di una zona un «ingresso» (un
  * contatto: porta, finestra, basculante). Tutte le altre zone della centrale
@@ -197,6 +218,7 @@ export class CentraleTecnoalarm {
     prefisso = PREFISSO_TECNOALARM,
     nome = "Tecnoalarm",
     foglietto = TESTO_DEL_FOGLIETTO,
+    conLeEntita = false,
     sorgente = process.env.PONTE_TECNOALARM || "/app/integrazioni/tecnoalarm",
     destinazione = join(
       process.env.PONTE_COMPONENTI_CASA || "/homeassistant/custom_components",
@@ -209,6 +231,9 @@ export class CentraleTecnoalarm {
     this.prefisso = prefisso;
     this.nome = nome;
     this.foglietto = foglietto;
+    /* Se lo stato dice anche tutte le entita' delle voci collegate (i
+     * processori audio: servono a riempire il mixer). */
+    this.conLeEntita = conLeEntita;
     this.comandi = comandiDi(prefisso);
     this.sigla = prefisso.split("/").pop();
     this.casa = casa;
@@ -284,11 +309,23 @@ export class CentraleTecnoalarm {
       }));
     let centrali = [];
     let zone = [];
+    let tutte = [];
     if (voci.length) {
       const sue = new Set(voci.map((v) => v.id));
       const entita = (
         (await this.casa.chiedi({ type: "config/entity_registry/list" }).catch(() => [])) || []
       ).filter((e) => e?.platform === this.dominio && sue.has(e.config_entry_id));
+      /* Ogni entita' con la sua chiave: quello che viene dopo l'id della
+       * voce nel suo identificativo (`volume_3_1`, `muto_3_1`…). */
+      if (this.conLeEntita)
+        tutte = entita
+          .filter((e) => !e.disabled_by && pulito(e.unique_id).startsWith(`${e.config_entry_id}_`))
+          .map((e) => ({
+            voce: e.config_entry_id,
+            entity_id: pulito(e.entity_id),
+            chiave: pulito(e.unique_id).slice(pulito(e.config_entry_id).length + 1),
+            nome: pulito(e.name) || pulito(e.original_name),
+          }));
       centrali = entita
         .filter((e) => pulito(e.unique_id) === `${e.config_entry_id}_centrale`)
         .map((e) => ({ voce: e.config_entry_id, entity_id: e.entity_id }));
@@ -325,6 +362,7 @@ export class CentraleTecnoalarm {
       voci,
       centrali,
       zone,
+      ...(this.conLeEntita ? { entita: tutte } : {}),
     };
   }
 
@@ -479,6 +517,29 @@ export function integrazioneGdanav({
     prefisso: PREFISSO_GDANAV,
     nome: "GdANav",
     foglietto: FOGLIETTO_DI_GDANAV,
+    sorgente,
+    ...(destinazione ? { destinazione } : {}),
+  });
+}
+
+/** I processori audio: la stessa strada, dal Config del pannello a muro
+ * (`ponte/audio/*`), per l'integrazione `gdahome_audio`. */
+export function integrazioneAudio({
+  casa,
+  registro = null,
+  aggiornamenti = null,
+  sorgente = process.env.PONTE_AUDIO || "/app/integrazioni/gdahome_audio",
+  destinazione,
+} = {}) {
+  return new CentraleTecnoalarm({
+    casa,
+    registro,
+    aggiornamenti,
+    dominio: DOMINIO_AUDIO,
+    prefisso: PREFISSO_AUDIO,
+    nome: "GdAHome Audio",
+    foglietto: FOGLIETTO_DELL_AUDIO,
+    conLeEntita: true,
     sorgente,
     ...(destinazione ? { destinazione } : {}),
   });

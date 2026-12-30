@@ -59,14 +59,17 @@ COPY app/ /app/app/
 COPY muro/ /app/muro/
 # Le integrazioni di Home Assistant che GdAHome porta con se': la centrale
 # d'allarme Tecnoalarm, in rete locale, «GdAHome Antifurto», le centrali
-# delle altre marche, e GdANav, la stessa dell'app (copiata dalla sua
-# repository allo stesso commit: `strumenti/porta-l-integrazione-gdanav.mjs`).
+# delle altre marche, GdANav, la stessa dell'app (copiata dalla sua
+# repository allo stesso commit: `strumenti/porta-l-integrazione-gdanav.mjs`),
+# e «GdAHome Audio», i processori audio per il mixer del pannello a muro.
 # Non si installano da sole: le copia il ponte in `custom_components` quando
 # qualcuno le chiede dal Config — «Aggiungi centrale» nella Sicurezza,
-# «Aggiungi l'integrazione GdANav» in Auto e viaggi (`src/centrale-tecnoalarm.js`).
+# «Aggiungi l'integrazione GdANav» in Auto e viaggi, «Aggiungi il processore
+# audio» nel mixer del pannello a muro (`src/centrale-tecnoalarm.js`).
 COPY integrazioni/tecnoalarm/ /app/integrazioni/tecnoalarm/
 COPY integrazioni/gdahome_antifurto/ /app/integrazioni/gdahome_antifurto/
 COPY integrazioni/gdanav/ /app/integrazioni/gdanav/
+COPY integrazioni/gdahome_audio/ /app/integrazioni/gdahome_audio/
 COPY run.sh /
 RUN chmod a+x /run.sh
 

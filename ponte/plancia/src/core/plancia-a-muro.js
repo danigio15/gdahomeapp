@@ -1420,6 +1420,120 @@ function canaliDelMixer(pagina) {
   );
 }
 
+/* ── i processori audio (`gdahome_audio`) ─────────────────────────────
+ *
+ * «Cerca di fare integrazione direttamente per questi prodotti.» L'integrazione
+ * dei processori audio da' un cursore, un muto e uno strumento per ogni
+ * ingresso e ogni uscita. Il ponte dice le sue entita' con una chiave
+ * (`volume_3_1`, `muto_3_1`, `segnale_3_1`: posto e canale in esadecimale;
+ * `modulo_<nome>_livello`, `gruppo_<n>_livello`, `scena_<n>`), e da li' il
+ * mixer si riempie da solo: niente tre entita' da cercare per ogni canale. */
+
+/* I posti delle uscite e degli ingressi analogici dei processori. */
+const POSTI_DELLE_USCITE = new Set([1, 2]);
+const POSTI_DEGLI_INGRESSI = new Set([3, 4, 5]);
+
+/** Le entita' di un processore, messe in gruppi pronti per il mixer: gli
+ * ingressi, le uscite, e il resto (moduli, gruppi, canali in piu'), ognuno col
+ * suo muto e il suo strumento; e i tasti dei preset. */
+export function gruppiDelProcessore(entita = [], nomi = {}) {
+  const per = new Map();
+  for (const e of Array.isArray(entita) ? entita : []) {
+    const id = testo(e?.entity_id, 120);
+    const chiave = testo(e?.chiave, 120);
+    if (id && chiave) per.set(`${testo(e?.voce, 80)}|${chiave}`, { ...e, entity_id: id, chiave });
+  }
+  const di = (e, chiave) => per.get(`${testo(e?.voce, 80)}|${chiave}`)?.entity_id || "";
+  const ingressi = [];
+  const uscite = [];
+  const altri = [];
+  const preset = [];
+  for (const e of per.values()) {
+    const nome = testo(e.nome, 40);
+    let m = /^volume_([0-9a-f]+)_([0-9a-f]+)$/.exec(e.chiave);
+    if (m) {
+      const posto = Number.parseInt(m[1], 16);
+      const canale = {
+        entita: e.entity_id,
+        nome,
+        muto: di(e, `muto_${m[1]}_${m[2]}`),
+        letto: di(e, `segnale_${m[1]}_${m[2]}`),
+        ordine: posto * 1000 + Number.parseInt(m[2], 16),
+      };
+      (POSTI_DEGLI_INGRESSI.has(posto)
+        ? ingressi
+        : POSTI_DELLE_USCITE.has(posto)
+          ? uscite
+          : altri
+      ).push(canale);
+      continue;
+    }
+    m = /^(modulo_.+|gruppo_\d+)_livello$/.exec(e.chiave);
+    if (m) {
+      altri.push({
+        entita: e.entity_id,
+        nome,
+        muto: di(e, `${m[1]}_muto`),
+        letto: "",
+        ordine: 1e9,
+      });
+      continue;
+    }
+    if (/^scena_\d+$/.test(e.chiave)) preset.push({ entita: e.entity_id, nome });
+  }
+  const gruppi = [];
+  for (const [nome, canali] of [
+    [testo(nomi.ingressi, 30) || "Ingressi", ingressi],
+    [testo(nomi.uscite, 30) || "Uscite", uscite],
+    [testo(nomi.altri, 30) || "Altri", altri],
+  ]) {
+    canali.sort((a, b) => a.ordine - b.ordine);
+    for (let da = 0; da < canali.length; da += CANALI_PER_GRUPPO)
+      gruppi.push({
+        nome: da ? `${nome} ${da / CANALI_PER_GRUPPO + 1}` : nome,
+        canali: canali.slice(da, da + CANALI_PER_GRUPPO).map(({ ordine: _ordine, ...c }) => c),
+      });
+  }
+  return { gruppi, preset };
+}
+
+/** Il mixer con dentro i canali del processore: in fondo, senza toccare
+ * quello che c'e' gia' e senza doppioni. Dice quanti ne ha aggiunti e quanti
+ * non ci stavano. */
+export function mixerColProcessore(mixer, entita = [], nomi = {}) {
+  const nuovo = {
+    ...(mixer || {}),
+    gruppi: [...(mixer?.gruppi || [])],
+    preset: [...(mixer?.preset || [])],
+  };
+  const gia = new Set(
+    [...nuovo.gruppi.flatMap((g) => g?.canali || []), nuovo.master]
+      .map((c) => c?.entita)
+      .filter(Boolean),
+  );
+  const { gruppi, preset } = gruppiDelProcessore(entita, nomi);
+  let aggiunti = 0;
+  let fuori = 0;
+  for (const g of gruppi) {
+    const canali = g.canali.filter((c) => !gia.has(c.entita));
+    if (!canali.length) continue;
+    if (nuovo.gruppi.length >= GRUPPI_AL_MASSIMO) {
+      fuori += canali.length;
+      continue;
+    }
+    nuovo.gruppi.push({ nome: g.nome, colore: "", canali });
+    aggiunti += canali.length;
+  }
+  const premuti = new Set(nuovo.preset.map((p) => p?.entita).filter(Boolean));
+  let tasti = 0;
+  for (const p of preset) {
+    if (premuti.has(p.entita) || nuovo.preset.length >= PRESET_AL_MASSIMO) continue;
+    nuovo.preset.push({ entita: p.entita, nome: p.nome });
+    tasti += 1;
+  }
+  return { mixer: nuovo, aggiunti, fuori, preset: tasti };
+}
+
 /** I livelli della pagina com'e' adesso, da scrivere in un preset: per ogni
  * canale che si muove, dove sta il cursore e — se il muto lo sa dire — com'e'. */
 export function livelliDiAdesso(pagina, stati = {}) {

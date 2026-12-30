@@ -32,6 +32,7 @@ import { PlanceInCasa } from "./plance-in-casa.js";
 import {
   CentraleTecnoalarm,
   centraleAntifurto,
+  integrazioneAudio,
   integrazioneGdanav,
 } from "./centrale-tecnoalarm.js";
 import { IL_CRUSCOTTO, LA_GESTIONE, VoceNellaBarra } from "./voci-nella-barra.js";
@@ -830,6 +831,11 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   const gdanav = integrazioneGdanav({ casa, aggiornamenti, registro });
   gdanav.aggiornaSeNostra();
   commissioni.gdanav = gdanav;
+  /* E quella dei processori audio, dal Config del pannello a muro
+   * (`ponte/audio/*`). */
+  const audio = integrazioneAudio({ casa, aggiornamenti, registro });
+  audio.aggiornaSeNostra();
+  commissioni.audio = audio;
   /* «Cosa c'e' in casa» nel config: lo sa l'assistente delle notifiche. */
   commissioni.notifiche = notifiche;
   /* Una casa di prova fatta prima di un riavvio vale ancora: al centralino

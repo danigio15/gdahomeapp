@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-OYXVDK7Z.js";
+} from "../../chunk-QEB6LUWZ.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-NNF5CNNW.js";
+} from "../../chunk-AZBWBRPJ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -447,6 +447,7 @@ import {
   mettiLaScena,
   miniaturaInMemoria,
   minutiDallaDurata,
+  mixerColProcessore,
   modoCheDisinserisce,
   modoDalServizio,
   modoDellaLuce,
@@ -587,7 +588,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-4Y3AOMN5.js";
+} from "../../chunk-RIUMUDYV.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -748,7 +749,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-S6A5MYVA.js";
+} from "../../chunk-I2UQIGWH.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -840,10 +841,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-OVYG3YMB.js";
+} from "../../chunk-LMC55L66.js";
 import {
   pivotKey
-} from "../../chunk-NUPAR4WJ.js";
+} from "../../chunk-6XM3LILC.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -101556,6 +101557,224 @@ function presetDelMixerMarkup(pagina3, via) {
       <div class="mu-ed-livelli" data-mu-ed-livelli="${k}">${livelliDelPresetMarkup(pagina3, qui, livelli)}<button type="button" class="ed-btn-add mu-ed-piu" data-mu-ed-prendi-livelli="${qui}">⤓ ${esc(t("Prendi i livelli di adesso", "Take the current levels"))}</button></div></div>`;
   }).join("");
 }
+var ASPETTA_L_AUDIO = 2e4;
+var RILEGGI_L_AUDIO_DOPO = 3e4;
+var audio = () => state124.audio ||= {
+  stato: null,
+  assente: false,
+  vietato: false,
+  inVolo: false,
+  quando: 0,
+  /* Dopo «Riavvia Home Assistant»: si aspetta che torni, e allora il
+   * blocco si rilegge da solo. */
+  aspettaIlRitorno: false,
+  messaggio: "",
+  errore: ""
+};
+var chiediAudio = (tipo, attesa = ASPETTA_L_AUDIO) => chiediAHomeAssistant({ type: `ponte/audio/${tipo}`, lingua: clean(activeLocale()) || "it" }, attesa);
+function disegnaAudio() {
+  for (const riquadro2 of doc?.querySelectorAll?.("#ed-body [data-mu-ed-audio]") || [])
+    riquadro2.innerHTML = audioMarkup(Number(riquadro2.dataset.muEdAudio), false);
+}
+async function leggiAudio() {
+  const a = audio();
+  a.quando = Date.now();
+  try {
+    a.stato = await chiediAudio("stato");
+    a.assente = false;
+    a.vietato = false;
+    if (a.aspettaIlRitorno && !a.stato?.serveRiavvio) {
+      a.aspettaIlRitorno = false;
+      a.messaggio = "";
+    }
+  } catch (errore) {
+    if (!a.aspettaIlRitorno) {
+      const codice = clean(errore?.code || errore?.message);
+      if (["unknown_command", "socket", "msgId"].includes(codice)) a.assente = true;
+      else a.vietato = codice === "unauthorized";
+      if (!a.assente && !a.vietato) a.errore = clean(errore?.message);
+    }
+  }
+  disegnaAudio();
+}
+function rileggiLAudioSeAspetta() {
+  const a = state124.audio;
+  if (!a?.aspettaIlRitorno || a.inVolo || Date.now() - a.quando < 1e4) return;
+  void leggiAudio();
+}
+function diceAudio(messaggio, errore = "") {
+  const a = audio();
+  a.messaggio = clean(messaggio);
+  a.errore = clean(errore);
+  disegnaAudio();
+}
+function audioMarkup(i, rileggi5 = true) {
+  const a = audio();
+  if (rileggi5 && !a.inVolo && Date.now() - a.quando > RILEGGI_L_AUDIO_DOPO) void leggiAudio();
+  const s = a.stato;
+  if (a.assente || a.vietato || !s?.portata) return "";
+  const tasto6 = (cosa, testo4) => `<button type="button" class="ed-btn-add mu-ed-piu" data-mu-ed-audio-fa="${cosa}" data-mu-ed-audio-pagina="${i}"${a.inVolo ? " disabled" : ""}>${esc(testo4)}</button>`;
+  const nota2 = (testo4) => `<div class="mu-ed-nota">${esc(testo4)}</div>`;
+  const cosaFa = t(
+    "Per i processori ControlSpace EX-440C, EX-1280C ed EX-1280: GdAHome porta in Home Assistant un cursore, un muto e uno strumento per ogni ingresso e ogni uscita, pronti per questo mixer, e parla col processore in rete di casa (porta dei comandi 10055). Nessuno l'ha ancora provata su un processore vero: dicci come va.",
+    "For ControlSpace EX-440C, EX-1280C and EX-1280 processors: GdAHome brings into Home Assistant a fader, a mute and a meter for each input and output, ready for this mixer, and talks to the processor on your home network (control port 10055). Nobody has verified it on a real processor yet: tell us how it goes."
+  );
+  const righe5 = [
+    `<div class="mu-ed-sotto-titolo">🎛️ ${esc(t("Processore audio", "Audio processor"))}</div>`
+  ];
+  if (!s.installata) {
+    righe5.push(nota2(cosaFa), tasto6("aggiungi", `🎛️ ${t("Aggiungi il processore audio", "Add the audio processor")}`));
+  } else if (s.serveRiavvio) {
+    righe5.push(
+      nota2(
+        t(
+          "L'integrazione dei processori audio è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega un processore».",
+          "The audio processor integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect a processor”."
+        )
+      ),
+      tasto6("riavvia", `🔄 ${t("Riavvia Home Assistant", "Restart Home Assistant")}`)
+    );
+  } else {
+    const voci3 = s.voci || [];
+    if (voci3.length)
+      righe5.push(
+        `<ul class="mu-ed-audio-voci">${voci3.map(
+          (v) => `<li data-stato="${esc(v.stato)}"><b>${esc(v.titolo)}</b><span>${esc(
+            v.stato === "loaded" ? t("collegato", "connected") : t("non risponde", "not answering")
+          )}</span></li>`
+        ).join("")}</ul>`
+      );
+    else righe5.push(nota2(cosaFa));
+    righe5.push(
+      tasto6(
+        "collega",
+        `🎛️ ${voci3.length ? t("Collega un altro processore", "Connect another processor") : t("Collega un processore", "Connect a processor")}`
+      )
+    );
+    if ((s.entita || []).length)
+      righe5.push(
+        tasto6("porta", `⤓ ${t("Porta i canali nel mixer", "Bring the channels into the mixer")}`),
+        nota2(
+          t(
+            "«Porta i canali nel mixer» aggiunge in fondo gli ingressi e le uscite del processore, ognuno col suo muto e il suo strumento, e i preset scritti nelle opzioni dell'integrazione. Quello che c'è già non si tocca; poi si ritocca e si salva.",
+            "“Bring the channels into the mixer” appends the processor's inputs and outputs, each with its mute and its meter, and the presets written in the integration's options. What is already there is left alone; then adjust and save."
+          )
+        )
+      );
+  }
+  righe5.push(
+    `<output class="mu-ed-audio-msg" data-errore="${a.errore ? "true" : "false"}">${esc(
+      a.errore || a.messaggio
+    )}</output>`
+  );
+  return righe5.join("");
+}
+function confermaPerLAudio({ titolo: titolo3, messaggio, si }, poi) {
+  if (typeof root.confermaAzione === "function") {
+    root.confermaAzione({
+      icon: "🎛️",
+      title: titolo3,
+      message: messaggio,
+      confirmLabel: si,
+      cancelLabel: t("Annulla", "Cancel"),
+      onConfirm: poi
+    });
+    return;
+  }
+  if (!root.confirm || root.confirm(messaggio)) poi();
+}
+async function aggiungiLAudio() {
+  const a = audio();
+  if (a.inVolo) return;
+  a.inVolo = true;
+  diceAudio(t("Un momento…", "One moment…"));
+  try {
+    a.stato = await chiediAudio("installa");
+    diceAudio("");
+  } catch (errore) {
+    diceAudio("", clean(errore?.message) || t("Non ha funzionato.", "That did not work."));
+  } finally {
+    a.inVolo = false;
+    disegnaAudio();
+  }
+}
+async function riavviaPerLAudio() {
+  const a = audio();
+  if (a.inVolo) return;
+  a.inVolo = true;
+  diceAudio(
+    t(
+      "Home Assistant si sta riavviando: ci mette un paio di minuti. Quando torna, qui compare «Collega un processore».",
+      "Home Assistant is restarting: it takes a couple of minutes. When it is back, “Connect a processor” appears here."
+    )
+  );
+  await chiediAudio("riavvia", 8e3).catch(() => null);
+  a.inVolo = false;
+  a.aspettaIlRitorno = true;
+  a.quando = Date.now();
+  disegnaAudio();
+}
+function portaICanali(i) {
+  const m = structuredClone(bozza());
+  const pagina3 = m.pagine?.[i];
+  if (pagina3?.modello !== "mixer") return;
+  const fatto = mixerColProcessore(pagina3.mixer, audio().stato?.entita || [], {
+    ingressi: t("Ingressi", "Inputs"),
+    uscite: t("Uscite", "Outputs"),
+    altri: t("Altri", "Others")
+  });
+  pagina3.mixer = fatto.mixer;
+  state124.bozza = muroPulito(m);
+  const a = audio();
+  a.errore = "";
+  a.messaggio = !fatto.aggiunti && !fatto.preset ? fatto.fuori ? t(
+    "Non c'è più posto: il mixer tiene al più quattro gruppi. Togline uno e riprova.",
+    "There is no room left: the mixer holds four groups at most. Remove one and try again."
+  ) : t(
+    "Non c'è niente da portare: i canali del processore sono già nel mixer.",
+    "There is nothing to bring: the processor's channels are already in the mixer."
+  ) : `${t("Canali aggiunti", "Channels added")}: ${fatto.aggiunti}${fatto.fuori ? ` · ${t("rimasti fuori", "left out")}: ${fatto.fuori}` : ""}. ${t("Controlla e salva.", "Check and save.")}`;
+}
+function clicSullAudio(cosa, i) {
+  const a = audio();
+  if (a.inVolo) return;
+  if (cosa === "aggiungi")
+    confermaPerLAudio(
+      {
+        titolo: t("Processore audio", "Audio processor"),
+        messaggio: t(
+          "GdAHome mette in Home Assistant l'integrazione dei processori audio. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+          "GdAHome will put the audio processor integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?"
+        ),
+        si: t("Aggiungi", "Add")
+      },
+      () => void aggiungiLAudio()
+    );
+  else if (cosa === "riavvia")
+    confermaPerLAudio(
+      {
+        titolo: t("Riavvia Home Assistant", "Restart Home Assistant"),
+        messaggio: t(
+          "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
+          "Restart Home Assistant now? The house stops for about a minute."
+        ),
+        si: t("Riavvia Home Assistant", "Restart Home Assistant")
+      },
+      () => void riavviaPerLAudio()
+    );
+  else if (cosa === "collega") {
+    diceAudio("");
+    apriLaProcedura({
+      handler: "gdahome_audio",
+      prefisso: "ponte/audio",
+      nome: t("Processore audio", "Audio processor"),
+      quandoFinisce: () => void leggiAudio()
+    });
+  } else if (cosa === "porta") {
+    portaICanali(i);
+    ridisegna13();
+  }
+}
 function mixerMarkup(p, i) {
   const via = `pagine.${i}.mixer`;
   const gruppi2 = p.mixer.gruppi;
@@ -101572,7 +101791,7 @@ function mixerMarkup(p, i) {
       ${riga2(t("Colore", "Colour"), "", colori(`${via}.gruppi.${gi}.colore`, g.colore))}
       <div class="mu-ed-posti">${canali}</div></div>`;
   }).join("");
-  return `<div class="mu-ed-nota">${esc(
+  return `<div class="mu-ed-audio" data-mu-ed-audio="${i}">${audioMarkup(i)}</div><div class="mu-ed-nota">${esc(
     t(
       "Ogni canale è un cursore in piedi col suo muto: il volume di un lettore, o un numero (number, input_number) come i dB di un mixer. Un sensore (sensor) diventa uno strumento che si guarda; un telecomando (remote) ha ▲ / ▼ e il muto, ognuno col suo comando (remote.send_command). Il muto è quello del lettore, un interruttore (acceso vuol dire muto), un telecomando o un tasto da premere.",
       "Each channel is an upright fader with its mute: a player's volume, or a number (number, input_number) like a mixer's dB. A sensor becomes a meter you look at; a remote gets ▲ / ▼ and mute, each with its own command (remote.send_command). Mute is the player's own, a switch (on means muted), a remote or a button to press."
@@ -102330,6 +102549,12 @@ function onClick33(event) {
     ridisegna13();
     return;
   }
+  const perLAudio = event.target.closest("[data-mu-ed-audio-fa]");
+  if (perLAudio) {
+    event.preventDefault();
+    clicSullAudio(perLAudio.dataset.muEdAudioFa, Number(perLAudio.dataset.muEdAudioPagina));
+    return;
+  }
   const autoAMano = event.target.closest("[data-mu-ed-auto-a-mano]");
   if (autoAMano) {
     event.preventDefault();
@@ -102646,6 +102871,16 @@ html[data-theme="dark"] #ed-body .mu-ed-prova{color:#7dd3fc}
 #ed-body .mu-ed-livello{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(120px,160px) auto;gap:8px;align-items:center}
 #ed-body .mu-ed-livello-n{min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ed-body .mu-ed-livelli>.mu-ed-piu{justify-self:start}
+#ed-body .mu-ed-audio{display:grid;gap:6px;margin:0 0 12px;justify-items:start}
+#ed-body .mu-ed-audio:empty{display:none}
+#ed-body .mu-ed-audio>.mu-ed-nota,#ed-body .mu-ed-audio>.mu-ed-audio-voci{justify-self:stretch;margin:0}
+#ed-body .mu-ed-audio-voci{list-style:none;padding:0;display:grid;gap:6px}
+#ed-body .mu-ed-audio-voci li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--surface-2,rgba(148,163,184,.12));font-size:13px}
+#ed-body .mu-ed-audio-voci li span{font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
+#ed-body .mu-ed-audio-voci li[data-stato="loaded"] span{color:#16a34a;font-weight:800}
+#ed-body .mu-ed-audio-msg{display:block;font-size:12.5px;font-weight:700}
+#ed-body .mu-ed-audio-msg:empty{display:none}
+#ed-body .mu-ed-audio-msg[data-errore="true"]{color:#dc2626}
 #ed-body .mu-ed-coppia{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;min-width:0}
 #ed-body .mu-ed-aiuto{grid-column:1/-1;display:block;margin-top:-2px;font-size:12px;line-height:1.4;color:var(--text-dim,#9ca3af)}
 #ed-body .mu-ed-voce>span{font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim,#64748b)}
@@ -102781,7 +103016,9 @@ function installPlanciaAMuroEditor() {
   onEditorRedraw("__dmMuroEditor", ancora3);
   for (const evento of ["dashboardmodern:state-changed", EVENTO_PREVISIONI])
     root.addEventListener?.(evento, () => {
-      if (schedaAttiva7() === MURO_EDITOR_TAB) rinfrescaLAnteprima();
+      if (schedaAttiva7() !== MURO_EDITOR_TAB) return;
+      rinfrescaLAnteprima();
+      rileggiLAudioSeAspetta();
     });
   root.addEventListener?.("resize", () => {
     if (schedaAttiva7() === MURO_EDITOR_TAB) rinfrescaLAnteprima();

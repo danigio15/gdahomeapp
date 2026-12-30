@@ -144,7 +144,12 @@ import {
 import { CHIAVE_AUTOMAZIONI } from "../plancia/src/core/automazioni.js";
 import { COMANDI_DELLE_AUTOMAZIONI } from "./automazioni.js";
 import { COMANDI_DELLE_INTEGRAZIONI } from "./integrazioni.js";
-import { COMANDI_ANTIFURTO, COMANDI_GDANAV, COMANDI_TECNOALARM } from "./centrale-tecnoalarm.js";
+import {
+  COMANDI_ANTIFURTO,
+  COMANDI_AUDIO,
+  COMANDI_GDANAV,
+  COMANDI_TECNOALARM,
+} from "./centrale-tecnoalarm.js";
 import { COMANDI_DEGLI_AIUTANTI } from "./aiutanti.js";
 
 /* Quando chi chiede non ha nessuna plancia. Non e' un guasto ed e' l'app a
@@ -1222,6 +1227,15 @@ export class Commissioni {
         return no(id, "unauthorized", "l'integrazione GdANav la aggiunge chi amministra la casa");
       if (!this.gdanav) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.gdanav.rispondi(detto);
+    }
+    /* I processori audio dal Config del pannello a muro (`ponte/audio/*`):
+     * le stesse regole — un'integrazione in piu' cambia la casa intera,
+     * quindi solo chi amministra e mai un ospite. */
+    if (COMANDI_AUDIO.includes(tipo)) {
+      if (puoAmministrare !== true || ospite)
+        return no(id, "unauthorized", "il processore audio lo aggiunge chi amministra la casa");
+      if (!this.audio) return no(id, "unknown_command", `non conosco ${tipo}`);
+      return this.audio.rispondi(detto);
     }
     if (COMANDI_DELLE_INTEGRAZIONI.includes(tipo) || COMANDI_DEGLI_AIUTANTI.includes(tipo)) {
       const chi = COMANDI_DEGLI_AIUTANTI.includes(tipo) ? this.aiutanti : this.integrazioni;

@@ -1,0 +1,160 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega il processore audio",
+        "description": "Per i processori ControlSpace EX-440C, EX-1280C ed EX-1280, in rete di casa, senza cloud. Home Assistant gli parla sulla porta dei comandi (10055), come un sistema di controllo: deve essere attiva nel progetto del processore. Quando il programma di progetto va in linea il collegamento cade per un momento e si riprende da solo. Nessuno l'ha ancora provata su un processore vero: dicci come va.",
+        "data": {
+          "host": "Indirizzo del processore",
+          "port": "Porta",
+          "modello": "Modello",
+          "nome": "Nome"
+        },
+        "data_description": {
+          "host": "L'indirizzo IP (o il nome) del processore, per esempio 192.0.2.50. Meglio riservarlo nel router.",
+          "port": "10055, se nel progetto non è stata cambiata.",
+          "modello": "Dice quanti ingressi e quante uscite ci sono, e dove stanno.",
+          "nome": "Come chiamarlo in Home Assistant. Vuoto: il nome del modello."
+        }
+      },
+      "reconfigure": {
+        "title": "Il processore ha cambiato indirizzo",
+        "description": "Scrivi il nuovo indirizzo di {nome}.",
+        "data": {
+          "host": "Indirizzo del processore",
+          "port": "Porta"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "A quell'indirizzo e a quella porta non risponde nessuno. Controlla l'indirizzo, e che nel progetto del processore la porta dei comandi sia attiva.",
+      "non_risponde": "Qualcosa risponde, ma non come un processore ControlSpace: controlla la porta (di serie 10055)."
+    },
+    "abort": {
+      "already_configured": "Questo processore è già collegato.",
+      "reconfigure_successful": "Indirizzo aggiornato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Il progetto del processore",
+        "description": "Gli ingressi e le uscite ci sono già. Qui si aggiunge quello che del progetto non si può leggere da fuori: una cosa per riga, coi nomi che ha nel programma di progetto.",
+        "data": {
+          "intervallo": "Rileggi tutto ogni",
+          "strumenti": "Leggi gli strumenti ogni",
+          "moduli": "Moduli con livello e muto",
+          "ingressi": "Ingressi, per nome",
+          "selettori": "Selettori di sorgente",
+          "gruppi": "Gruppi",
+          "scene": "Preset (Parameter Set)",
+          "canali": "Altri canali"
+        },
+        "data_description": {
+          "intervallo": "Se il processore avvisa da solo di quello che cambia, si rilegge al massimo una volta al minuto.",
+          "strumenti": "Il segnale di ingressi e uscite, per i led del mixer. 0 li spegne. Uno strumento veloce riempie lo storico: conviene escludere quei sensori dal recorder.",
+          "moduli": "Il nome di ogni modulo Gain, uscita, AmpLink o Dante, uno per riga. Esempio: Gain 1",
+          "ingressi": "Il nome di ogni canale d'ingresso da comandare per nome invece che per posto, uno per riga. Esempio: Input 1",
+          "selettori": "Il nome e, dopo «=», le voci nell'ordine degli ingressi. Esempio: Selettore 1=TV, Radio, PC",
+          "gruppi": "Il numero del gruppo e il suo nome. Esempio: 1=Palco",
+          "scene": "Il numero del Parameter Set e il nome del tasto. Esempio: 1=Riunione",
+          "canali": "Canali Dante, USB o AmpLink: posto e canale in esadecimale, poi il nome. Esempio: 7,1=Radiomicrofono"
+        }
+      }
+    }
+  },
+  "selector": {
+    "modello": {
+      "options": {
+        "ex_440c": "EX-440C",
+        "ex_1280c": "EX-1280C",
+        "ex_1280": "EX-1280"
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "ingresso": {
+        "name": "Ingresso {numero}"
+      },
+      "uscita": {
+        "name": "Uscita {numero}"
+      },
+      "gruppo": {
+        "name": "Gruppo {numero}"
+      }
+    },
+    "switch": {
+      "ingresso_muto": {
+        "name": "Ingresso {numero} muto"
+      },
+      "uscita_muto": {
+        "name": "Uscita {numero} muto"
+      },
+      "gruppo_muto": {
+        "name": "Gruppo {numero} muto"
+      },
+      "muto": {
+        "name": "{nome} muto"
+      }
+    },
+    "sensor": {
+      "ingresso_segnale": {
+        "name": "Ingresso {numero} segnale"
+      },
+      "uscita_segnale": {
+        "name": "Uscita {numero} segnale"
+      },
+      "segnale": {
+        "name": "{nome} segnale"
+      },
+      "preset_attivo": {
+        "name": "Preset attivo"
+      }
+    },
+    "button": {
+      "preset": {
+        "name": "Preset {numero}"
+      }
+    }
+  },
+  "exceptions": {
+    "non_risponde": {
+      "message": "Il processore audio non risponde: {errore}"
+    },
+    "rifiutato_nome_sconosciuto": {
+      "message": "Il processore non conosce un modulo con quel nome: controlla com'è scritto nel progetto."
+    },
+    "rifiutato_indice_sbagliato": {
+      "message": "Quel modulo non ha quel comando: forse è di un altro tipo."
+    },
+    "rifiutato_valore_fuori_scala": {
+      "message": "Il processore non accetta quel valore: è fuori scala."
+    },
+    "rifiutato_errore": {
+      "message": "Il processore ha detto di no."
+    },
+    "frase_non_permessa": {
+      "message": "Da qui si mandano solo i comandi che leggono e regolano l'audio (SA, GA, SS, GS, SG, GG, SN, GN, SV, GV, SM, GM, GL…)."
+    },
+    "quale_processore": {
+      "message": "Di' a quale processore mandarlo: ce n'è più d'uno, o nessuno è collegato."
+    }
+  },
+  "services": {
+    "manda": {
+      "name": "Manda un comando",
+      "description": "Manda al processore una frase del suo protocollo, scritta a mano, e torna quello che risponde. Solo i comandi che leggono e regolano l'audio.",
+      "fields": {
+        "comando": {
+          "name": "Comando",
+          "description": "La frase, senza ritorno a capo. Esempio: GA \"Gain 1\">1"
+        },
+        "voce": {
+          "name": "Processore",
+          "description": "Quale processore, se ce n'è più d'uno."
+        }
+      }
+    }
+  }
+}
