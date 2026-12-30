@@ -206,6 +206,9 @@ const QUANTO_SI_ASPETTA = 50 * 1000;
 
 const PAGINA = new URL("../console/index.html", import.meta.url);
 const PAGINA_DEL_GESTORE = new URL("../gestore/index.html", import.meta.url);
+/* L'intestazione con cui la gestione dice quale stesura della sua pagina
+ * servirebbe adesso (vedi `lImprontaDelGestore`). */
+const INTESTAZIONE_DELLA_PAGINA = "x-gdahome-pagina";
 
 export function json(risposta, corpo, stato = 200) {
   /* L'a capo in fondo non e' un vezzo: `/salute` si guarda **col curl da un
@@ -1193,15 +1196,21 @@ export function costruisciIlServer({
     /* La pagina si serve **senza chiave**, come quella degli installatori: la
      * chiave la chiede lei, e senza non mostra niente. Servirla dietro
      * autenticazione vorrebbe dire non avere nessun posto dove digitarla. */
-    if (via === "/gestore/" && metodo === "GET") {
-      laPagina(risposta, PAGINA_DEL_GESTORE, "gestore");
+    if (via === "/gestore/" && (metodo === "GET" || metodo === "HEAD")) {
+      /* `HEAD`: la pagina aperta chiede solo «sei ancora tu?», senza
+       * riscaricarsi (`INTESTAZIONE_DELLA_PAGINA`). */
+      laPagina(risposta, PAGINA_DEL_GESTORE, "gestore", { soloLaTesta: metodo === "HEAD" });
       return;
+    }
+    if (via.startsWith("/gestore/")) {
+      const impronta = lImprontaDelGestore();
+      if (impronta) risposta.setHeader(INTESTAZIONE_DELLA_PAGINA, impronta);
     }
 
     /* La carta col suo permesso, per il browser del telefono: sta PRIMA della
      * soglia della chiave, perche' chi bussa qui la chiave non ce l'ha — ha
-     * un permesso chiesto dalla gestione per questa ricevuta, che vale due
-     * minuti (`biglietti.js`). Si guarda solo se l'indirizzo ne porta uno: il
+     * un permesso chiesto dalla gestione per questa ricevuta, che vale
+     * cinque minuti (`biglietti.js`). Si guarda solo se l'indirizzo ne porta uno: il
      * resto passa dalla soglia come sempre. */
     const cartaFuori = new RegExp(
       `^/gestore/ricevuta/(${RICEVUTA_VALIDA.source.slice(1, -1)})\\.pdf$`,
@@ -2597,9 +2606,9 @@ export function costruisciIlServer({
     }
   }
 
-  function laPagina(risposta, quale = PAGINA, chiamata = "console") {
-    /* Lette dal disco al primo che le chiede, e poi tenute in memoria, con la
-     * loro politica gia' fatta. */
+  /* Una pagina, letta dal disco al primo che la chiede e poi tenuta in
+   * memoria, con la sua politica gia' fatta e la sua impronta. */
+  function ilFoglioDi(quale) {
     let foglio = quale === PAGINA ? pagina : paginaDelGestore;
     if (foglio === undefined) {
       let testo = null;
@@ -2621,6 +2630,9 @@ export function costruisciIlServer({
           ? null
           : {
               corpo: Buffer.from(testo, "utf8"),
+              /* Quale stesura della pagina e' questa: chi ce l'ha aperta da
+               * prima di un aggiornamento la confronta, e si ricarica. */
+              impronta: createHash("sha256").update(testo, "utf8").digest("hex").slice(0, 16),
               politica: laPolitica(testo, {
                 /* La gestione non sta dentro niente. Il cruscotto si': nella
                  * tessera di Home Assistant e nell'app, e l'indirizzo di un
@@ -2632,6 +2644,20 @@ export function costruisciIlServer({
       if (quale === PAGINA) pagina = foglio;
       else paginaDelGestore = foglio;
     }
+    return foglio;
+  }
+
+  /* «Continua a non scaricare.» La gestione aperta nell'app resta aperta per
+   * giorni: il quadro si aggiorna, e la pagina in mano a chi la usa e' ancora
+   * quella di prima, col difetto di prima. Ogni risposta della gestione porta
+   * l'impronta della pagina che il quadro servirebbe adesso: la pagina la
+   * confronta con la sua, e se e' cambiata si ricarica. */
+  function lImprontaDelGestore() {
+    return ilFoglioDi(PAGINA_DEL_GESTORE)?.impronta || "";
+  }
+
+  function laPagina(risposta, quale = PAGINA, chiamata = "console", { soloLaTesta = false } = {}) {
+    const foglio = ilFoglioDi(quale);
     if (!foglio) {
       male(risposta, 404, `la pagina della ${chiamata} non c'e'`);
       return;
@@ -2640,8 +2666,9 @@ export function costruisciIlServer({
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
       "content-security-policy": foglio.politica,
+      ...(quale === PAGINA_DEL_GESTORE ? { [INTESTAZIONE_DELLA_PAGINA]: foglio.impronta } : {}),
     });
-    risposta.end(foglio.corpo);
+    risposta.end(soloLaTesta ? undefined : foglio.corpo);
   }
 }
 

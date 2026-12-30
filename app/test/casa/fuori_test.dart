@@ -2,6 +2,8 @@
 /// chiave.
 library;
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gdahome/casa/fuori.dart';
 
@@ -175,7 +177,7 @@ void main() {
    * Stampa e Scarica, non fanno nulla.» Il riquadro non sa ne' salvare un
    * file ne' stampare: la gestione passa la ricevuta al browser del
    * telefono, e per farla uscire dal riquadro scrive un nome davanti alla
-   * casa (`quadro/gestore/index.html`, `apriLaCartaNelBrowser`). Se questa
+   * casa (`quadro/gestore/index.html`, `consegnaLaCarta`). Se questa
    * strada cambia, quei tasti tornano a non fare niente. */
   group('la ricevuta della gestione esce dal riquadro', () {
     final quadro = Uri.parse('https://quadro.example/gestore/');
@@ -195,6 +197,100 @@ void main() {
       expect(siApreFuori(Uri.parse(fuori)), isTrue);
       expect(eDelTelefono(Uri.parse(fuori)), isFalse);
     });
+
+    /* «Ma quale browser: se clicco scarica deve partire il download
+     * direttamente, e se clicco stampa deve aprire la funzione stampa dello
+     * smartphone.» L'app nuova ha un canale apposta ([canaleDellaCarta]): la
+     * pagina le scrive cosa fare e dove sta il PDF. */
+    String chiesta(Object? fa, Object? indirizzo, [Object? nome]) =>
+        jsonEncode({'fa': fa, 'indirizzo': indirizzo, 'nome': nome});
+
+    test('dal canale si scarica e si stampa solo un PDF del quadro', () {
+      expect(canaleDellaCarta, 'gdahomeCarta');
+      expect(eventoDellaCarta, 'gdahome:carta');
+      final scarica = laCartaChiesta(
+        chiesta(
+          'scarica',
+          'https://quadro.example/$carta',
+          'Ricevuta n. 1 del 23-09-2026.pdf',
+        ),
+        quadro,
+      )!;
+      expect(scarica.stampa, isFalse);
+      expect(scarica.indirizzo, Uri.parse('https://quadro.example/$carta'));
+      expect(scarica.nome, 'Ricevuta n. 1 del 23-09-2026.pdf');
+      expect(
+        laCartaChiesta(
+          chiesta('stampa', 'https://quadro.example/$carta'),
+          quadro,
+        )!.stampa,
+        isTrue,
+      );
+      /* Un'altra casa, un'altra porta, in chiaro, con un nome davanti, una
+       * cosa che non e' un PDF o non e' un indirizzo: non si fa niente. */
+      for (final no in [
+        'https://altrove.example/$carta',
+        'https://quadro.example:8443/$carta',
+        'http://quadro.example/$carta',
+        'https://qualcuno@quadro.example/$carta',
+        'https://quadro.example/gestore/installatori',
+        'intent://quadro.example/$carta#Intent;scheme=https;end',
+        'javascript:alert(1)',
+        '',
+        null,
+        7,
+      ]) {
+        expect(
+          laCartaChiesta(chiesta('scarica', no), quadro),
+          isNull,
+          reason: '$no',
+        );
+      }
+      /* Solo le due cose che l'app sa fare, e solo dette per bene. */
+      for (final no in [
+        chiesta('apri', 'https://quadro.example/$carta'),
+        chiesta(null, 'https://quadro.example/$carta'),
+        'https://quadro.example/$carta',
+        '[]',
+        '',
+      ]) {
+        expect(laCartaChiesta(no, quadro), isNull, reason: no);
+      }
+      /* E a un quadro in chiaro non si da' retta nemmeno per i suoi. */
+      expect(
+        laCartaChiesta(
+          chiesta('scarica', 'http://quadro.example/$carta'),
+          Uri.parse('http://quadro.example/gestore/'),
+        ),
+        isNull,
+      );
+    });
+
+    test('il nome del file si ripulisce: finisce in un percorso', () {
+      expect(ilNomeDellaCarta('Ricevuta n. 1.pdf'), 'Ricevuta n. 1.pdf');
+      expect(ilNomeDellaCarta('Ricevuta n. 1'), 'Ricevuta n. 1.pdf');
+      expect(ilNomeDellaCarta('../../etc/passwd'), 'etc passwd.pdf');
+      expect(ilNomeDellaCarta(r'a\b:c*d?"e<f>g|h.PDF'), 'a b c d e f g h.pdf');
+      expect(ilNomeDellaCarta('una\nriga\tsola'), 'una riga sola.pdf');
+      expect(ilNomeDellaCarta(''), 'documento.pdf');
+      expect(ilNomeDellaCarta('.pdf'), 'documento.pdf');
+      expect(ilNomeDellaCarta('x' * 200).length, 84);
+    });
+
+    test(
+      'l\'esito torna alla pagina come un evento, scritto senza sorprese',
+      () {
+        expect(
+          ilCodiceDellEsito(stampa: false, esito: 'avviato'),
+          'window.dispatchEvent(new CustomEvent("gdahome:carta",'
+          '{detail:{"fa":"scarica","esito":"avviato"}}));',
+        );
+        expect(
+          ilCodiceDellEsito(stampa: true, esito: '"});alert(1);//'),
+          contains(r'"esito":"\"});alert(1);//"'),
+        );
+      },
+    );
 
     test('scritta pulita resterebbe nel riquadro, che non la sa aprire', () {
       expect(

@@ -163,7 +163,33 @@ class _StatoDelCruscotto extends State<SchermataDelCruscotto> {
       sfondo: Theme.of(context).colorScheme.surface,
     );
     _controllore = controllore;
+    /* La pagina che chiede di scaricare o stampare una sua carta: lo fa il
+     * telefono, non il riquadro (vedi [canaleDellaCarta]). Prima di aprire
+     * la pagina, perche' il canale lo trova solo una pagina caricata dopo. */
+    unawaited(
+      riquadro.ascoltaLaCarta(controllore, (detto) {
+        final chiesta = laCartaChiesta(detto, dove);
+        if (chiesta == null) return;
+        unawaited(_faiLaCarta(controllore, chiesta));
+      }),
+    );
     riquadro.apriLaPagina(controllore, dove);
+  }
+
+  /// Scarica o stampa, e dice alla pagina com'e' andata: un tocco che va a
+  /// vuoto senza dire niente e' il difetto da cui si e' partiti.
+  Future<void> _faiLaCarta(
+    WebViewController controllore,
+    CartaChiesta chiesta,
+  ) async {
+    final esito = await riquadro.faiLaCarta(chiesta);
+    try {
+      await controllore.runJavaScript(
+        ilCodiceDellEsito(stampa: chiesta.stampa, esito: esito),
+      );
+    } catch (_) {
+      /* La pagina se n'e' andata: non c'e' piu' nessuno a cui dirlo. */
+    }
   }
 
   /// Solo il quadro. Tutto il resto esce di qui, e va nel browser.

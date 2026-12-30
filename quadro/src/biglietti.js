@@ -76,12 +76,14 @@ export class Biglietti {
  * chiave in un indirizzo non ci va.
  *
  * Ci va un permesso: lo chiede la gestione, con la chiave, **per una
- * ricevuta sola**, e apre quel PDF e nient'altro. Vale due minuti — il tempo
- * di aprire il browser — e in quei due minuti piu' di una volta: il browser
- * un PDF lo chiede anche due volte, una per guardarlo e una per salvarlo. */
+ * ricevuta sola**, e apre quel PDF e nient'altro. Vale cinque minuti — il
+ * tempo di aprire il browser, o di copiare il collegamento e incollarcelo se
+ * il browser non si e' aperto da solo — e in quei minuti piu' di una volta:
+ * il browser un PDF lo chiede anche due volte, una per guardarlo e una per
+ * salvarlo. */
 
 /** Quanto vale il permesso per una carta, in millisecondi. */
-export const PERMESSO_DURA = 120_000;
+export const PERMESSO_DURA = 300_000;
 
 /** Quanti permessi possono aspettare insieme: oltre, se ne va il piu' vecchio. */
 export const PERMESSI_IN_ATTESA = 20;

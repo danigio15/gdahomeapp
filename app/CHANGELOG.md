@@ -8,6 +8,12 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.9
+
+- **Correzioni.** Un PDF chiesto da una pagina dentro l'app si scarica
+  direttamente sul telefono, e «Stampa» apre la stampa del telefono: dentro
+  l'app il tocco andava a vuoto.
+
 ## 2.0.8
 
 - **«La casa non ha risposto» non resta più ferma.** Se la plancia non

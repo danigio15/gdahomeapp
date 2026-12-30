@@ -1,1 +1,1 @@
-GdAHome 2.0.8: the “Your home did not answer” page no longer gets stuck. If the dashboard did not arrive in time you had to force-stop the app: now it retries by itself, reloads as soon as the connection to your home is back, and has a “Try again” button. Other small fixes.
+GdAHome 2.0.9: fixes. A PDF requested from inside the app now downloads straight to the phone, and “Print” opens the phone's print dialog. The “Your home did not answer” page retries by itself and has a “Try again” button.
