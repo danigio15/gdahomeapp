@@ -6714,8 +6714,8 @@
 
     <div class="avviso" id="avviso" role="status" aria-live="polite"></div>
     <div class="fuori" id="fuori" role="status" hidden>
-      <span data-fuori-detto>Il PDF si apre nel browser del telefono.</span>
-      <button type="button" data-fuori-copia>Non si è aperto? Copia il collegamento</button>
+      <span data-fuori-detto></span>
+      <button type="button" data-fuori-copia>Copia il collegamento</button>
       <button type="button" data-fuori-chiudi>Chiudi</button>
     </div>
 
@@ -13090,6 +13090,11 @@
        * va a vuoto. Si riconosce da come entra la chiave (l'app la scrive
        * dentro la pagina) e, su Android, da come il riquadro si presenta. */
       let DENTRO_LA_APP = /; wv\)/.test(navigator.userAgent || "");
+      /* La nostra, fra le app: e' lei che la chiave la scrive nella pagina.
+       * Un riquadro che si presenta come tale ma la chiave la riceve da
+       * fuori e' di un'altra app — quella di Home Assistant, dove la
+       * gestione sta dentro la voce della barra laterale. */
+      let NELLA_NOSTRA_APP = false;
 
       /* La ricevuta dentro l'app: la scarica e la stampa il telefono. «Ma
        * quale browser: se clicco scarica deve partire il download
@@ -13101,12 +13106,20 @@
        *     fare — `scarica` o `stampa` — e dove sta il PDF. Lo scarica col
        *     gestore dei download del telefono, o apre la finestra di stampa,
        *     e risponde con l'evento `gdahome:carta`.
-       *  2. Un'app di prima il canale non ce l'ha: resta il browser del
-       *     telefono. L'indirizzo porta un nome davanti alla casa
-       *     (`ricevuta@…`) perche' quell'app tiene nel riquadro solo gli
-       *     indirizzi del quadro scritti puliti, e ogni altro lo apre fuori.
-       *  3. E se nemmeno quello va, il collegamento resta li' da copiare: un
-       *     tocco che va a vuoto senza dire niente e' il difetto. */
+       *  2. Nell'app di Home Assistant il canale non c'e', ma un gestore dei
+       *     download si': prende gli indirizzi che rispondono «allegato». La
+       *     carta gliela si chiede cosi' (`&scarica`), da un riquadro
+       *     nascosto: la pagina resta dov'e', e il file arriva fra le
+       *     notifiche e nella cartella Download. La finestra di stampa li'
+       *     non c'e' e la pagina non la puo' aprire: la carta si scarica, e
+       *     lo si dice — si stampa da li'.
+       *  3. Una nostra app di prima il canale non ce l'ha, e un gestore dei
+       *     download nemmeno: lo si dice, e si dice di aggiornarla. Prima
+       *     si mandava l'indirizzo fuori con un nome davanti alla casa
+       *     (`ricevuta@…`), ma quelle app lo tenevano nel riquadro, e un
+       *     riquadro un PDF non lo mostra: il tocco andava a vuoto.
+       *  4. In ogni caso il collegamento resta li' da copiare: un tocco che
+       *     va a vuoto senza dire niente e' il difetto. */
       let LA_CARTA_CHIESTA = "";
 
       async function consegnaLaCarta(una, fa) {
@@ -13125,9 +13138,38 @@
           avvisa(fa === "stampa" ? "Preparo la stampa…" : "Scarico la ricevuta…");
           return;
         }
-        fuori.username = "ricevuta";
-        location.assign(fuori.href);
-        offriIlCollegamento(pulito);
+        if (NELLA_NOSTRA_APP) {
+          offriIlCollegamento(
+            pulito,
+            "Per scaricare e stampare da qui serve l'app GdAHome 2.0.9 o più nuova: aggiornala.",
+            "Intanto copia il collegamento",
+          );
+          return;
+        }
+        fuori.searchParams.set("scarica", "1");
+        scaricaDalRiquadro(fuori.href);
+        offriIlCollegamento(
+          pulito,
+          fa === "stampa"
+            ? "Qui la stampa non si apre da sola: la ricevuta si scarica, aprila dalla notifica e stampala da lì."
+            : "La ricevuta si scarica: la trovi fra le notifiche e nella cartella Download.",
+          "Non è partita? Copia il collegamento",
+        );
+      }
+
+      /* Un indirizzo che risponde «allegato», chiesto da un riquadro
+       * nascosto: chi ospita la pagina lo passa al suo gestore dei download,
+       * e la pagina non si muove — nemmeno se il permesso e' scaduto. */
+      function scaricaDalRiquadro(indirizzo) {
+        document.getElementById("scarico")?.remove();
+        const riquadro = document.createElement("iframe");
+        riquadro.id = "scarico";
+        riquadro.hidden = true;
+        riquadro.title = "";
+        riquadro.setAttribute("aria-hidden", "true");
+        riquadro.src = indirizzo;
+        document.body.append(riquadro);
+        setTimeout(() => riquadro.remove(), 60_000);
       }
 
       /* L'app dice com'e' andata. */
@@ -13142,7 +13184,12 @@
             evento?.detail?.fa === "stampa"
               ? "La stampa non si è aperta"
               : "Lo scaricamento non è partito";
-          if (LA_CARTA_CHIESTA) offriIlCollegamento(LA_CARTA_CHIESTA, detto);
+          if (LA_CARTA_CHIESTA)
+            offriIlCollegamento(
+              LA_CARTA_CHIESTA,
+              detto + ": puoi aprirlo dal browser del telefono.",
+              "Copia il collegamento",
+            );
           else avvisa(detto, 6000);
         }
       });
@@ -13150,14 +13197,10 @@
       /* Il collegamento, da copiare e incollare nel browser. */
       const ilFuori = document.getElementById("fuori");
       let tempoDelFuori = 0;
-      function offriIlCollegamento(indirizzo, nonAndata = "") {
+      function offriIlCollegamento(indirizzo, detto, tasto) {
         const copia = ilFuori.querySelector("[data-fuori-copia]");
-        ilFuori.querySelector("[data-fuori-detto]").textContent = nonAndata
-          ? nonAndata + ": puoi aprirlo dal browser del telefono."
-          : "Il PDF si apre nel browser del telefono.";
-        copia.textContent = nonAndata
-          ? "Copia il collegamento"
-          : "Non si è aperto? Copia il collegamento";
+        ilFuori.querySelector("[data-fuori-detto]").textContent = detto;
+        copia.textContent = tasto;
         copia.onclick = async () => {
           copia.textContent = (await copiaNegliAppunti(indirizzo))
             ? "Copiato: incollalo nel browser, vale 5 minuti"
@@ -14505,7 +14548,7 @@
         if (!arrivata) return;
         /* Scritta dentro la pagina stessa: e' il riquadro dell'app (vedi
          * `DENTRO_LA_APP`). */
-        if (daChi === window) DENTRO_LA_APP = true;
+        if (daChi === window) DENTRO_LA_APP = NELLA_NOSTRA_APP = true;
         consegnata = arrivata;
         if (chiave) return;
         chiave = arrivata;

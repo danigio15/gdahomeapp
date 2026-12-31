@@ -489,6 +489,32 @@ test("col permesso il PDF si apre senza chiave: quella ricevuta, e solo quella",
       assert.ok(pdf.toString("latin1").startsWith("%PDF-1.4\n"));
       assert.ok(leScritte(pdf).includes("(Ragione Sociale: Impianti Rossi S.r.l.)"));
     }
+    /* Dall'app di Home Assistant la carta la prende il gestore dei download
+     * del telefono, che la chiede da capo e senza chiave: con `scarica`
+     * arriva come un allegato, col nome suo — e anche qui più di una volta. */
+    for (const coda of ["&scarica=1", "&scarica"]) {
+      const allegato = await nessuno(
+        `/gestore/ricevuta/${prima.id}.pdf?biglietto=${biglietto}${coda}`,
+      );
+      assert.equal(allegato.status, 200, coda);
+      assert.equal(allegato.headers.get("content-type"), "application/pdf");
+      assert.equal(
+        allegato.headers.get("content-disposition"),
+        'attachment; filename="Ricevuta n. 1 del 03-10-2026.pdf"',
+      );
+      assert.ok(
+        Buffer.from(await allegato.arrayBuffer())
+          .toString("latin1")
+          .startsWith("%PDF-1.4\n"),
+      );
+    }
+    /* `scarica` da solo non apre niente: ci vuole il permesso. */
+    assert.equal((await nessuno(`/gestore/ricevuta/${prima.id}.pdf?scarica=1`)).status, 401);
+    assert.equal(
+      (await nessuno(`/gestore/ricevuta/${seconda.id}.pdf?biglietto=${biglietto}&scarica=1`))
+        .status,
+      410,
+    );
     /* Il browser, aperto dall'app, porta con sé un nome senza parola
      * d'ordine: non è una chiave, e non cambia niente. */
     const colNome = await fetch(`${dove}/gestore/ricevuta/${prima.id}.pdf?biglietto=${biglietto}`, {
@@ -531,7 +557,9 @@ test("dentro l'app la ricevuta la scarica e la stampa il telefono", () => {
   /* L'app si riconosce da come consegna la chiave — la scrive dentro la
    * pagina — e, su Android, da come il riquadro si presenta. */
   assert.match(GESTIONE, /let DENTRO_LA_APP = \/; wv\\\)\/\.test\(navigator\.userAgent \|\| ""\);/);
-  assert.match(GESTIONE, /if \(daChi === window\) DENTRO_LA_APP = true;/);
+  /* …e la nostra, fra le app, è quella che la chiave la scrive lei. */
+  assert.match(GESTIONE, /let NELLA_NOSTRA_APP = false;/);
+  assert.match(GESTIONE, /if \(daChi === window\) DENTRO_LA_APP = NELLA_NOSTRA_APP = true;/);
   /* Il permesso si chiede con la chiave; nell'indirizzo va lui, non la chiave. */
   const consegna = /async function consegnaLaCarta\(una, fa\) \{([\s\S]*?)\n {6}\}/.exec(
     GESTIONE,
@@ -547,13 +575,38 @@ test("dentro l'app la ricevuta la scarica e la stampa il telefono", () => {
     consegna,
     /const canale = window\.gdahomeCarta;\s*if \(canale && typeof canale\.postMessage === "function"\) \{\s*LA_CARTA_CHIESTA = pulito;\s*canale\.postMessage\(JSON\.stringify\(\{ fa, indirizzo: pulito, nome: ilNomeDelPdf\(una\) \}\)\);/,
   );
-  /* Un'app di prima il canale non ce l'ha: resta il browser, e il nome
-   * davanti alla casa è quello che fa uscire l'indirizzo dal riquadro
-   * (`lOrigineDi`). Col collegamento da copiare, se non si apre. */
+  /* «Ma che c'entra l'app: io ora lo sto provando da Home Assistant.» Lì la
+   * gestione sta in un riquadro dentro un riquadro, nell'app di Home
+   * Assistant: il canale non c'è, un file fatto dalla pagina non lo salva
+   * nessuno e un indirizzo col nome davanti (`ricevuta@…`) in un riquadro
+   * non si apre — il tocco andava a vuoto. Quell'app però ha un gestore dei
+   * download, che prende gli indirizzi che rispondono «allegato»: la carta
+   * si chiede così, da un riquadro nascosto, e la pagina non si muove. */
+  assert.doesNotMatch(consegna, /username|location\.assign/);
   assert.match(
     consegna,
-    /fuori\.username = "ricevuta";\s*location\.assign\(fuori\.href\);\s*offriIlCollegamento\(pulito\);\s*$/,
+    /fuori\.searchParams\.set\("scarica", "1"\);\s*scaricaDalRiquadro\(fuori\.href\);\s*offriIlCollegamento\(\s*pulito,/,
   );
+  const nascosto = /function scaricaDalRiquadro\(indirizzo\) \{([\s\S]*?)\n {6}\}/.exec(
+    GESTIONE,
+  )[1];
+  assert.match(nascosto, /document\.createElement\("iframe"\)/);
+  assert.match(nascosto, /riquadro\.hidden = true;/);
+  assert.match(nascosto, /riquadro\.src = indirizzo;/);
+  /* La stampa lì non c'è, e la pagina non la può aprire: lo dice, e la carta
+   * si scarica lo stesso. */
+  assert.match(
+    consegna,
+    /fa === "stampa"\s*\? "Qui la stampa non si apre da sola: la ricevuta si scarica/,
+  );
+  /* Una nostra app di prima non ha né il canale né un gestore dei download:
+   * lo si dice, invece di mandarla a un browser che non si apre. */
+  assert.match(
+    consegna,
+    /if \(NELLA_NOSTRA_APP\) \{\s*offriIlCollegamento\(\s*pulito,\s*"Per scaricare e stampare da qui serve l'app GdAHome 2\.0\.9 o più nuova: aggiornala\.",/,
+  );
+  /* La barra non promette più un browser che non si apre. */
+  assert.doesNotMatch(GESTIONE, /Il PDF si apre nel browser del telefono/);
   /* Una pagina rimasta indietro non consegna con le sue regole vecchie. */
   assert.match(consegna, /if \(SONO_VECCHIA\) throw new Error\(/);
   /* L'app risponde, e la pagina lo dice: partito, aperta, o no — e a un no
@@ -562,7 +615,10 @@ test("dentro l'app la ricevuta la scarica e la stampa il telefono", () => {
     GESTIONE,
   )[1];
   assert.match(esito, /esito === "avviato"\)\s*avvisa\("Scaricamento avviato: /);
-  assert.match(esito, /if \(LA_CARTA_CHIESTA\) offriIlCollegamento\(LA_CARTA_CHIESTA, detto\);/);
+  assert.match(
+    esito,
+    /if \(LA_CARTA_CHIESTA\)\s*offriIlCollegamento\(\s*LA_CARTA_CHIESTA,\s*detto \+ ": puoi aprirlo dal browser del telefono\.",/,
+  );
   /* I tre tasti: «Scarica il PDF» e «Stampa» nella carta, «PDF» nell'elenco. */
   assert.match(
     GESTIONE,
