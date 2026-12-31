@@ -14,6 +14,27 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.46
+
+- **Centrali di altre marche: adesso Hikvision c'è davvero.** «Non esce
+  Hikvision.» La marca era nell'add-on dalla 2.0.43, ma in Home Assistant
+  restava la copia di prima dell'integrazione delle centrali, quella senza:
+  l'add-on la ricopia solo quando il suo numero di versione cambia, e quel
+  numero non era salito. Adesso sale, e la copia nuova arriva da sola
+  all'avvio dell'add-on. **Poi serve riavviare Home Assistant, una volta:**
+  lo dice anche la Sicurezza del Config, col tasto per farlo.
+- **Le marche col loro nome.** Nell'elenco di «Aggiungi centrale di un'altra
+  marca» le marche uscivano coi nomi interni — «elmax», «satel» — invece che
+  con quelli scritti per chi legge, che dicono anche quale modello e quale
+  scheda serve. Vale per tutti gli elenchi delle procedure guidate aperte
+  dalla plancia.
+- **Tecnoalarm e processori audio: le correzioni rimaste a metà.** Per lo
+  stesso motivo non erano arrivate nelle case due correzioni
+  dell'integrazione Tecnoalarm (una lettura persa non spegne più tutte le
+  entità, e le letture fino a ogni 2 secondi) e una dei processori audio (due
+  moduli dal nome simile hanno ognuno le sue entità). Arrivano con questo
+  aggiornamento, e valgono dal riavvio di Home Assistant.
+
 ## 2.0.45
 
 - **Pannello a muro: a riposo lavora meno.** Con «Pagine tenute pronte», sotto

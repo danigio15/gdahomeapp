@@ -120,6 +120,11 @@ function unaCasa() {
           };
         case "frontend/get_translations":
           if (c.category === "title") return { resources: { "component.group.title": "Gruppo" } };
+          /* Le scelte degli elenchi stanno in un genere a parte. */
+          if (c.category === "selector")
+            return {
+              resources: { "component.shelly.selector.modo.options.rete": "In rete di casa" },
+            };
           return {
             resources: {
               "component.shelly.config.step.user.title": "Dove si trova?",
@@ -263,6 +268,10 @@ test("aggiungere: la procedura passo per passo, con le parole tradotte", async (
   assert.equal(primo.tipo, "form");
   assert.equal(primo.parole["step.user.title"], "Dove si trova?");
   assert.equal(primo.parole["step.user.data.host"], "Indirizzo");
+  /* «Non esce Hikvision», e l'elenco delle marche usciva coi nomi interni —
+   * «elmax», «satel»: le scelte di un elenco Home Assistant le dà solo a chi
+   * le chiede a parte, e qui non si chiedevano. */
+  assert.equal(primo.parole["selector.modo.options.rete"], "In rete di casa");
   /* Una procedura che non e' passata di qui non si inoltra. */
   const altra = await i.rispondi(
     { id: 2, type: "ponte/flussi/passo", flow_id: "zzzzzzzzzzzz", dati: {} },
