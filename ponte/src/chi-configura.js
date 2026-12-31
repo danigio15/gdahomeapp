@@ -31,8 +31,11 @@
  *
  * ─── La regola ───────────────────────────────────────────────────────────
  *
- *  - Casella vuota: **come prima**. La Config si vede, e scrivere resta a chi
- *    amministra Home Assistant (`SOLO_CHI_AMMINISTRA`).
+ *  - Casella vuota: la casella non chiude fuori nessuno, e scrivere resta a
+ *    chi amministra Home Assistant (`SOLO_CHI_AMMINISTRA`). Alla pagina pero'
+ *    il ponte dice che la Config si apre solo a chi passa tutte e due le
+ *    porte (`_chiSono`, in `commissioni.js`): a chi non amministra una Config
+ *    in vista, che poi non si salva, non serve.
  *  - Casella piena: la Config e' di chi ci e' scritto. Si confronta prima
  *    l'identificativo di Home Assistant, poi il nome che Home Assistant
  *    mostra; senza badare a maiuscole e a spazi in testa e in coda, ma **per

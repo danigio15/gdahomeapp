@@ -14,6 +14,23 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.47
+
+- **La Config solo a chi amministra.** «A colpo d'occhio c'è il configura in
+  alto, presente anche su un utente non admin.» A chi in Home Assistant non
+  amministra restavano in vista la chiave inglese del Colpo d'occhio, e nella
+  plancia l'ingranaggio e la linguetta della Config: si aprivano, ma quello
+  che cambiava non gli si salvava. Adesso non li vede più, come già non vedeva
+  la voce «Configurazione» nel menu dell'app. Per chi amministra non cambia
+  niente, e la casella «Utente admin» continua a riservare la Config a chi
+  nomina.
+
+- **Colpo d'occhio su iPhone: il video a schermo intero si vede.** «Se clicco
+  a schermo intero su iPhone non si vede.» Premendo «Schermo Intero» nel
+  video di una telecamera l'immagine spariva, e nella finestra restava solo
+  il tasto: su iPhone il video a tutto schermo finiva dietro la pagina.
+  Adesso le sta davanti, con la ✕ per uscire.
+
 ## 2.0.46
 
 - **Centrali di altre marche: adesso Hikvision c'è davvero.** «Non esce

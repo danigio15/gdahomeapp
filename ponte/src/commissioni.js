@@ -294,7 +294,8 @@ const CONFIG_RESTORE = "dashboardmodern/config/restore";
  * Assistant non ha: `gdahome_config`, se a lui la Config della plancia si
  * apre. La decide il ponte, con la stessa regola con cui poi accetta o
  * rifiuta il salvataggio: due regole, una nella pagina e una qui, prima o poi
- * direbbero due cose diverse. */
+ * direbbero due cose diverse. E il salvataggio vuole due cose: che chi chiede
+ * amministri la casa, e che la casella — se e' piena — lo nomini. */
 const CHI_SONO = "auth/current_user";
 /* Le revisioni di una o piu' plance, e nient'altro.
  *
@@ -2574,7 +2575,17 @@ export class Commissioni {
       id: chi,
       name: lui?.nome ?? "",
       is_admin: puoAmministrare === true,
-      gdahome_config: ospite ? false : await this._puoConfigurare(profilo, chi, puoAmministrare),
+      /* Tutte e due le porte, come la voce «Configurazione» del menu
+       * dell'app (`ponte/plance/mia`): salvare e' di chi amministra la casa
+       * (`SOLO_CHI_AMMINISTRA`), e dentro la plancia di chi la casella nomina.
+       * Prima qui si guardava solo la casella, e vuota voleva dire «si'» per
+       * chiunque: a chi non amministra restavano in vista l'ingranaggio, la
+       * linguetta e la chiave inglese del «colpo d'occhio», su una Config
+       * che poi non gli si salvava. */
+      gdahome_config:
+        !ospite &&
+        puoAmministrare === true &&
+        (await this._puoConfigurare(profilo, chi, puoAmministrare)),
       /* Un ospite: l'app gli dice fino a quando (`ospiti.js`). */
       ...(ospite
         ? {

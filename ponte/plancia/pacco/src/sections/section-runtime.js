@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-6XRHVDMF.js";
+} from "../../chunk-KLZ3GSEO.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-J3YNJKYZ.js";
+} from "../../chunk-3HWYBW2H.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -588,7 +588,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EKSUOLCJ.js";
+} from "../../chunk-AETJT65G.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -749,7 +749,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-MMO7XWEI.js";
+} from "../../chunk-YCMPHMCO.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -841,7 +841,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-4VVVYXHG.js";
+} from "../../chunk-BNGKA2B6.js";
 import {
   pivotKey
 } from "../../chunk-6XM3LILC.js";
@@ -138017,7 +138017,9 @@ function viviDellEnergia(occhio2, states) {
   }
   if (f.soc != null) pezzi2.push(["🔋", `${numero44(f.soc)}%`]);
   if (pezzi2.length < 2) return "";
-  return `<span class="oc-riquadro-vivi">${pezzi2.map(([icona2, valore3]) => `<span><i aria-hidden="true">${icona2}</i><b>${esc(valore3)}</b></span>`).join("")}</span>`;
+  return `<span class="oc-riquadro-vivi">${pezzi2.map(
+    ([icona2, valore3]) => `<span><i aria-hidden="true">${icona2}</i><b>${esc(valore3)}</b></span>`
+  ).join("")}</span>`;
 }
 function nomeDelRiquadro(r) {
   if (r.nome) return r.nome;
@@ -138613,7 +138615,10 @@ function disegna16() {
   const pagina3 = nodo4.querySelector(".oc-pagina");
   const meteo = meteoMarkup(occhio2, states);
   pagina3.dataset.meteo = String(Boolean(meteo));
-  scriviSeCambia(pagina3, `${testataMarkup2(occhio2, admin)}${meteo}${riquadriMarkup(occhio2, states)}`);
+  scriviSeCambia(
+    pagina3,
+    `${testataMarkup2(occhio2, admin)}${meteo}${riquadriMarkup(occhio2, states)}`
+  );
   const sopra = nodo4.querySelector(".oc-sopra");
   const video = sopra.querySelector("[data-oc-video]");
   const ancoraLei = state183.finestra?.tipo === "telecamera" && state183.finestra.cam === video?.dataset.ocVideo;
@@ -138862,17 +138867,23 @@ function alClic4(evento) {
     if (r) apriFinestra({ tipo: "luce", id: r.id });
     return;
   }
-  if (cosa === "luce-livello") return regolaLaLuce(occhio2, { percento: Number(el.dataset.ocLivello) }, el);
+  if (cosa === "luce-livello")
+    return regolaLaLuce(occhio2, { percento: Number(el.dataset.ocLivello) }, el);
   if (cosa === "luce-colore") {
     const rgb = COLORI_DELLA_LUCE[Number(el.dataset.ocColore)];
     if (rgb) regolaLaLuce(occhio2, { rgb }, el);
     return;
   }
-  if (cosa === "luce-bianco") return regolaLaLuce(occhio2, { kelvin: Number(el.dataset.ocKelvin) }, el);
+  if (cosa === "luce-bianco")
+    return regolaLaLuce(occhio2, { kelvin: Number(el.dataset.ocKelvin) }, el);
   if (cosa === "luce-spegni") {
     const r = riquadroDellaFinestra(occhio2);
     const l = r ? regolazioniDellaLuce(r.entita, allStates() || {}) : null;
-    return regolaLaLuce(occhio2, l?.acceso ? { spegni: true } : { percento: l?.percento || 100 }, el);
+    return regolaLaLuce(
+      occhio2,
+      l?.acceso ? { spegni: true } : { percento: l?.percento || 100 },
+      el
+    );
   }
   if (cosa === "riquadro") {
     const r = occhio2.riquadri.find((x) => x.id === el.dataset.ocId);
@@ -138937,6 +138948,20 @@ function installaLoStile8() {
     html.dm-occhio-acceso:not(:has(#editor-modal)),html.dm-occhio-acceso:not(:has(#editor-modal)) body{overflow:hidden!important}
     html:has(#editor-modal) #${ID3}{display:none!important}
     html.dm-occhio-acceso #custom-keypad{z-index:2147483600!important}
+    /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
+     * schermo intero e' finto: il guscio stacca il riquadro del video dalla
+     * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
+     * Ma il suo piano e' sotto quello di questa pagina, che copre tutto: il
+     * video finiva dietro, e nella finestra restava solo il tasto. Qui sale
+     * sopra la pagina (e sotto il tastierino, che se serve deve vedersi). */
+    html.dm-occhio-acceso body>#video-iframe-container{z-index:2147483500!important}
+    /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
+     * schermo intero e' finto: il guscio stacca il riquadro del video dalla
+     * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
+     * Ma il suo piano e' sotto quello di questa pagina, che copre tutto: il
+     * video finiva dietro, e nella finestra restava solo il tasto. Qui sale
+     * sopra la pagina (e sotto il tastierino, che se serve deve vedersi). */
+    html.dm-occhio-acceso body>#video-iframe-container{z-index:2147483500!important}
     /* Il colpo d'occhio e' una pagina sola: non c'e' dove andare, quindi la
      * barra in basso, la sua maniglia e il tasto che galleggia non si
      * disegnano, mai. Lo schermo e' tutto suo. */

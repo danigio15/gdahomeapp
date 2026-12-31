@@ -422,7 +422,9 @@ function viviDellEnergia(occhio, states) {
   if (f.soc != null) pezzi.push(["🔋", `${numero(f.soc)}%`]);
   if (pezzi.length < 2) return "";
   return `<span class="oc-riquadro-vivi">${pezzi
-    .map(([icona, valore]) => `<span><i aria-hidden="true">${icona}</i><b>${esc(valore)}</b></span>`)
+    .map(
+      ([icona, valore]) => `<span><i aria-hidden="true">${icona}</i><b>${esc(valore)}</b></span>`,
+    )
     .join("")}</span>`;
 }
 
@@ -1254,7 +1256,10 @@ export function disegna() {
   const meteo = meteoMarkup(occhio, states);
   /* Senza meteo i riquadri prendono tutta la larghezza. */
   pagina.dataset.meteo = String(Boolean(meteo));
-  scriviSeCambia(pagina, `${testataMarkup(occhio, admin)}${meteo}${riquadriMarkup(occhio, states)}`);
+  scriviSeCambia(
+    pagina,
+    `${testataMarkup(occhio, admin)}${meteo}${riquadriMarkup(occhio, states)}`,
+  );
   /* Il video vivo non si ridisegna: la finestra della telecamera resta
    * com'e' finche' resta aperta, se no ogni stato che cambia lo riavvierebbe.
    * Una telecamera riservata che smette di potersi vedere — e' rientrato
@@ -1577,17 +1582,23 @@ function alClic(evento) {
     if (r) apriFinestra({ tipo: "luce", id: r.id });
     return;
   }
-  if (cosa === "luce-livello") return regolaLaLuce(occhio, { percento: Number(el.dataset.ocLivello) }, el);
+  if (cosa === "luce-livello")
+    return regolaLaLuce(occhio, { percento: Number(el.dataset.ocLivello) }, el);
   if (cosa === "luce-colore") {
     const rgb = COLORI_DELLA_LUCE[Number(el.dataset.ocColore)];
     if (rgb) regolaLaLuce(occhio, { rgb }, el);
     return;
   }
-  if (cosa === "luce-bianco") return regolaLaLuce(occhio, { kelvin: Number(el.dataset.ocKelvin) }, el);
+  if (cosa === "luce-bianco")
+    return regolaLaLuce(occhio, { kelvin: Number(el.dataset.ocKelvin) }, el);
   if (cosa === "luce-spegni") {
     const r = riquadroDellaFinestra(occhio);
     const l = r ? regolazioniDellaLuce(r.entita, allStates() || {}) : null;
-    return regolaLaLuce(occhio, l?.acceso ? { spegni: true } : { percento: l?.percento || 100 }, el);
+    return regolaLaLuce(
+      occhio,
+      l?.acceso ? { spegni: true } : { percento: l?.percento || 100 },
+      el,
+    );
   }
   if (cosa === "riquadro") {
     const r = occhio.riquadri.find((x) => x.id === el.dataset.ocId);
@@ -1667,6 +1678,20 @@ function installaLoStile() {
     html.dm-occhio-acceso:not(:has(#editor-modal)),html.dm-occhio-acceso:not(:has(#editor-modal)) body{overflow:hidden!important}
     html:has(#editor-modal) #${ID}{display:none!important}
     html.dm-occhio-acceso #custom-keypad{z-index:2147483600!important}
+    /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
+     * schermo intero e' finto: il guscio stacca il riquadro del video dalla
+     * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
+     * Ma il suo piano e' sotto quello di questa pagina, che copre tutto: il
+     * video finiva dietro, e nella finestra restava solo il tasto. Qui sale
+     * sopra la pagina (e sotto il tastierino, che se serve deve vedersi). */
+    html.dm-occhio-acceso body>#video-iframe-container{z-index:2147483500!important}
+    /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
+     * schermo intero e' finto: il guscio stacca il riquadro del video dalla
+     * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
+     * Ma il suo piano e' sotto quello di questa pagina, che copre tutto: il
+     * video finiva dietro, e nella finestra restava solo il tasto. Qui sale
+     * sopra la pagina (e sotto il tastierino, che se serve deve vedersi). */
+    html.dm-occhio-acceso body>#video-iframe-container{z-index:2147483500!important}
     /* Il colpo d'occhio e' una pagina sola: non c'e' dove andare, quindi la
      * barra in basso, la sua maniglia e il tasto che galleggia non si
      * disegnano, mai. Lo schermo e' tutto suo. */
