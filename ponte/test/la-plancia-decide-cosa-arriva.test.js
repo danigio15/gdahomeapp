@@ -42,11 +42,18 @@ const CENTRALE = "alarm_control_panel.casa";
 const VALORI = {
   primary: {},
   /* La Sicurezza accesa, e dentro solo le telecamere: nessuna centrale. */
-  telecamere: { cd_sections: JSON.stringify(SENZA_IL_RESTO) },
-  /* La stessa, con la centrale scelta. */
+  telecamere: {
+    cd_sections: JSON.stringify(SENZA_IL_RESTO),
+    cd_cameras: JSON.stringify([{ entity: "camera.ingresso" }]),
+  },
+  /* La stessa, con la centrale scelta e un suo rivelatore. */
   guardia: {
     cd_sections: JSON.stringify(SENZA_IL_RESTO),
-    cd_entity_overrides: JSON.stringify({ "dm.security_centrale_allarme": CENTRALE }),
+    cd_cameras: JSON.stringify([{ entity: "camera.ingresso" }]),
+    cd_entity_overrides: JSON.stringify({
+      "dm.security_centrale_allarme": CENTRALE,
+      "dm.security_rivelatore_1": "binary_sensor.sirena",
+    }),
   },
   /* Un colpo d'occhio nato dalla principale: le sezioni tutte accese, com'erano
    * la', e due riquadri soli. */
@@ -57,6 +64,7 @@ const VALORI = {
         { id: "r1", tipo: "telecamere" },
         { id: "r2", tipo: "apri", entita: "cover.cancello" },
       ],
+      telecamere: [{ entita: "camera.ingresso" }],
     }),
   },
 };
@@ -282,11 +290,16 @@ test("con la plancia delle telecamere non arrivano ne' «elettrodomestico finito
       type: "ponte/notifiche/imposta",
       impostazioni: { silenzio: { acceso: false } },
     });
+    const centrale = { entita: CENTRALE };
+    const sensore = { entita: "binary_sensor.sirena" };
     assert.equal(await banco.notifiche.consegna(evento("elettrodomestici")), 0);
     /* «Gli arrivano le notifiche di quando si attiva l'antifurto, ma lei
      * l'antifurto in quella plancia non ce l'ha.» */
-    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 0);
-    assert.equal(await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente" })), 0);
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti", centrale)), 0);
+    assert.equal(
+      await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente", ...centrale })),
+      0,
+    );
     /* Fumo, gas, acqua: di un sensore che la sua plancia non ha, no. */
     assert.equal(
       await banco.notifiche.consegna(
@@ -300,7 +313,12 @@ test("con la plancia delle telecamere non arrivano ne' «elettrodomestico finito
       await banco.notifiche.consegna(evento("movimento", { camera: "camera.ingresso" })),
       1,
     );
-    assert.equal(await banco.notifiche.consegna(evento("movimento")), 0);
+    assert.equal(await banco.notifiche.consegna(evento("movimento", sensore)), 0);
+    /* E quello di una telecamera che la sua plancia non ha, nemmeno. */
+    assert.equal(
+      await banco.notifiche.consegna(evento("movimento", { camera: "camera.cantina" })),
+      0,
+    );
 
     /* L'elenco delle voci che il telefono puo' scegliere segue la plancia. */
     const stato = await banco.chiedi({ type: "ponte/notifiche/stato" });
@@ -316,9 +334,24 @@ test("con la plancia delle telecamere non arrivano ne' «elettrodomestico finito
 
     /* La stessa plancia con la centrale: l'antifurto arriva. */
     await banco.chiedi({ type: "ponte/notifiche/imposta", plancia: "guardia" });
-    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 1);
-    assert.equal(await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente" })), 1);
-    assert.equal(await banco.notifiche.consegna(evento("movimento")), 1);
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti", centrale)), 1);
+    assert.equal(
+      await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente", ...centrale })),
+      1,
+    );
+    assert.equal(await banco.notifiche.consegna(evento("movimento", sensore)), 1);
+    /* «E' arrivata la notifica che l'antifurto non si e' attivato su un
+     * telefono dove non ha quella plancia»: un'altra centrale, che la sua
+     * plancia non nomina, non e' la sua — anche se un antifurto ce l'ha. */
+    const altra = { entita: "alarm_control_panel.rustico" };
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti", altra)), 0);
+    assert.equal(
+      await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente", ...altra })),
+      0,
+    );
+    assert.equal(await banco.notifiche.consegna(evento("uscito", altra)), 0);
+    /* E un evento che non dice di cosa parla non e' di nessuna plancia in piu'. */
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 0);
     assert.ok(
       Object.values((await banco.chiedi({ type: "ponte/notifiche/stato" })).result.categorie)
         .flat()
@@ -328,7 +361,7 @@ test("con la plancia delle telecamere non arrivano ne' «elettrodomestico finito
     /* Il colpo d'occhio con le telecamere e il cancello: niente antifurto,
      * niente elettrodomestici, il movimento delle sue telecamere si'. */
     await banco.chiedi({ type: "ponte/notifiche/imposta", plancia: "occhio" });
-    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 0);
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti", centrale)), 0);
     assert.equal(await banco.notifiche.consegna(evento("elettrodomestici")), 0);
     assert.equal(
       await banco.notifiche.consegna(evento("movimento", { camera: "camera.ingresso" })),
@@ -341,9 +374,12 @@ test("con la plancia delle telecamere non arrivano ne' «elettrodomestico finito
     assert.deepEqual(ricariche.result?.ricariche ?? [], []);
     assert.equal(ricariche.result?.auto ?? null, null);
 
-    /* Tornato sulla plancia di casa, l'elettrodomestico arriva di nuovo. */
+    /* Tornato sulla plancia di casa, tutto arriva di nuovo: li' non si
+     * guarda cosa e' nominato. */
     await banco.chiedi({ type: "ponte/notifiche/imposta", plancia: "primary" });
     assert.equal(await banco.notifiche.consegna(evento("elettrodomestici")), 1);
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti", altra)), 1);
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 1);
 
     /* Un'app di prima non dice la plancia: resta quella detta. Detta vuota
      * («non lo so ancora»): vale la prima che vede. */
