@@ -30,6 +30,8 @@ import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import com.gdahome.gdahome.antifurto.LaScorciatoiaDellAntifurto
 import com.gdahome.gdahome.auto.IlNavigatoreInAuto
+import com.gdahome.gdahome.avvio.LaRipartenza
+import com.gdahome.gdahome.avvio.LaSentinellaDellAvvio
 import com.gdahome.gdahome.orologio.IlTramiteDellOrologio
 import com.gdahome.gdahome.rete.IlCustode
 import com.gdahome.gdahome.rete.IlPannello
@@ -87,6 +89,11 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
      * `Servitore.margini`), come su Android 15.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
+        /* Per prima, la sentinella: guarda da un filo suo, e se quello che
+         * segue non torna piu' se ne accorge lei (vedi la guardia del primo
+         * disegno). Qui senza tetto di tempo, solo «il filo principale non
+         * risponde»: il tetto lo mette `onResume`, quando l'app e' davanti. */
+        if (ricominciaDaSola()) sentinella.guarda(Long.MAX_VALUE)
         /* Prima che la WebView la riscriva: com'e' la cache dei disegni. */
         LaCacheDeiDisegni.guarda(this)
         /* Prima che Flutter apra la cassaforte. */
@@ -135,28 +142,43 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
      *     motore e da quanto;
      *  2. si chiede al Dart «ci sei?» (`gdahome/avvio`): se risponde, nel
      *     registro va il suo diario dell'avvio, che dice dove si e' fermato;
-     *  3. col motore condiviso, si riparte. Se si e' in macchina e il Dart
-     *     risponde, il motore resta all'auto — il viaggio in corso e' li' —
-     *     e il telefono riparte con un motore suo. Altrimenti il motore si
-     *     toglie dalla cache e se ne accende uno nuovo, per il telefono e per
-     *     l'auto (`IlNavigatoreInAuto.motore` ricollega i canali dell'auto
-     *     al nuovo, e il suo Dart chiede da se' se si e' in macchina).
+     *  3. fuori dalla macchina, si ricomincia da capo: si chiude il processo
+     *     e si riapre l'app (`avvio/LaRipartenza`). E' quello che faceva a
+     *     mano chi segnalava — «devo forzare e riparte» — e cambiare solo il
+     *     motore, come si faceva qui, a lui non bastava;
+     *  4. in macchina il processo non si chiude, perche' dentro c'e' il
+     *     viaggio. Col motore condiviso, se il Dart risponde il motore resta
+     *     all'auto e il telefono riparte con un motore suo; altrimenti il
+     *     motore si toglie dalla cache e se ne accende uno nuovo, per il
+     *     telefono e per l'auto (`IlNavigatoreInAuto.motore` ricollega i
+     *     canali dell'auto al nuovo, e il suo Dart chiede da se' se si e' in
+     *     macchina). Lo stesso se da capo si e' appena ricominciato.
+     *
+     * Tutto questo gira sul filo principale. Se e' lui a essere fermo, lo
+     * vede [sentinella], che conta da un filo suo: e fuori dalla macchina
+     * ricomincia da capo anche lei.
+     *
+     * Quello che la guardia vede lo annota (`LaRipartenza.annota`), e la
+     * segnalazione fatta dopo lo porta con se' (riga `avvio_guardia`).
      *
      * Quello vecchio si spegne solo se il suo Dart ha risposto: spegnere un
      * motore aspetta il suo filo del Dart, e se quel filo e' fermo l'activity
      * si fermerebbe con lui. Uno che non risponde resta acceso fuori dalla
      * cache, e se ne va col processo.
      *
-     * Si rifa' una volta per apertura (l'activity riaperta dalla guardia non
-     * riprova) e al piu' [QUANTE_RIPARTENZE] volte per processo: un motore
-     * nuovo che non disegna nemmeno lui non e' un motore rimasto storto, e
-     * ripartire ancora non servirebbe. Col motore suo (la gdahome senza
-     * navigatore, il pannello a muro) si scrive nel registro e basta. */
+     * Il cambio di motore si rifa' una volta per apertura (l'activity
+     * riaperta dalla guardia non riprova) e al piu' [QUANTE_RIPARTENZE] volte
+     * di fila: un motore nuovo che non disegna nemmeno lui non e' un motore
+     * rimasto storto, e cambiarlo ancora non servirebbe. Di fila, e non «per
+     * processo» com'era: il processo vive giorni, e dopo due volte la guardia
+     * non faceva piu' niente fino all'arresto forzato. Sul pannello a muro
+     * non si ricomincia da capo (c'e' il custode): si scrive e basta. */
     private val orologio = Handler(Looper.getMainLooper())
     private var motoreSuo = false
     private var riaperta = false
     private var motoreGiaAcceso = false
-    private var disegnato = false
+    @Volatile private var disegnato = false
+    private val sentinella = LaSentinellaDellAvvio { perche -> fermoVistoDaFuori(perche) }
     private var motoreAttaccato: FlutterEngine? = null
     private var motoreDaSpegnere: FlutterEngine? = null
     private var davantiDa = 0L
@@ -167,13 +189,34 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
      * disegno e' questione di un attimo. Uno acceso adesso deve partire da
      * zero, e un telefono lento ci mette di piu'. */
     private val attesaDelPrimoDisegno: Long
-        get() = if (motoreGiaAcceso) 10_000L else 20_000L
+        get() = if (motoreGiaAcceso) 8_000L else 15_000L
+
+    private fun ricominciaDaSola(): Boolean = runCatching { resources.getBoolean(R.bool.ricomincia_da_sola) }.getOrDefault(false)
+
+    private fun nota(cosa: String) = LaRipartenza.annota(this, cosa)
+
+    /* Lo stesso intent: un link `gdahome://` che il processo fermo non ha
+     * letto lo legge quello nuovo. */
+    private fun daRiaprire(): Intent? = runCatching { Intent(intent) }.getOrNull()
+
+    /* Dal filo della sentinella, non da quello principale. */
+    private fun fermoVistoDaFuori(perche: String) {
+        if (disegnato || isFinishing || isDestroyed) return
+        if (IlNavigatoreInAuto.inMacchina) {
+            nota("$perche: in auto non si ricomincia da capo, il viaggio è in questo processo")
+            return
+        }
+        LaRipartenza.ricomincia(this, perche, daRiaprire())
+    }
 
     override fun onFlutterUiDisplayed() {
         if (!disegnato && davantiDa != 0L) {
             Log.i(TAG, "GdAHome avvio: primo fotogramma dopo ${SystemClock.elapsedRealtime() - davantiDa} ms")
         }
         disegnato = true
+        /* Ha disegnato: i cambi di motore di prima non contano piu'. */
+        ripartenze = 0
+        sentinella.basta()
         orologio.removeCallbacks(guardiaDelPrimoDisegno)
     }
 
@@ -188,12 +231,12 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         val motore = motoreAttaccato ?: return
         val condiviso = IlNavigatoreInAuto.acceso(this) && !motoreSuo
         val quale = if (condiviso) "condiviso, ${IlNavigatoreInAuto.comeEAcceso()}" else "suo"
-        Log.w(TAG, "GdAHome avvio: nessun fotogramma dopo ${attesaDelPrimoDisegno / 1000}s (motore $quale)")
+        nota("nessun fotogramma dopo ${attesaDelPrimoDisegno / 1000}s (motore $quale)")
         var risposto = false
         fun detto(cosa: String, vivo: Boolean) {
             if (risposto) return
             risposto = true
-            Log.w(TAG, "GdAHome avvio: $cosa")
+            nota(cosa)
             decidi(motore, condiviso, vivo)
         }
         val silenzio = Runnable { detto("il Dart non risponde", false) }
@@ -240,18 +283,26 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
             Log.i(TAG, "GdAHome avvio: intanto ha disegnato, non si rifà niente")
             return
         }
+        /* Fuori dalla macchina: da capo, col processo nuovo. */
+        if (!IlNavigatoreInAuto.inMacchina && ricominciaDaSola()) {
+            val come = "nessun fotogramma (motore ${if (condiviso) "condiviso" else "suo"}, il Dart risponde: $dartVivo)"
+            if (LaRipartenza.ricomincia(this, come, daRiaprire())) {
+                sentinella.basta()
+                return
+            }
+        }
         if (!condiviso || riaperta || ripartenze >= QUANTE_RIPARTENZE) {
-            Log.w(TAG, "GdAHome avvio: non si riparte (condiviso: $condiviso, riaperta: $riaperta, ripartenze: $ripartenze)")
+            nota("non si riparte (condiviso: $condiviso, riaperta: $riaperta, ripartenze: $ripartenze)")
             return
         }
         ripartenze += 1
         if (dartVivo && IlNavigatoreInAuto.inMacchina) {
-            Log.w(TAG, "GdAHome avvio: in auto il motore resta all'auto, il telefono riparte con un motore suo")
+            nota("in auto il motore resta all'auto, il telefono riparte con un motore suo")
             nonDisegna = WeakReference(motore)
             riapri(suo = true)
             return
         }
-        Log.w(TAG, "GdAHome avvio: si riparte con un motore nuovo (il vecchio si spegne: $dartVivo)")
+        nota("si riparte con un motore nuovo (il vecchio si spegne: $dartVivo)")
         IlNavigatoreInAuto.scarta(motore)
         if (dartVivo) motoreDaSpegnere = motore
         riapri(suo = false)
@@ -296,6 +347,7 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
     }
 
     override fun onDestroy() {
+        sentinella.basta()
         orologio.removeCallbacksAndMessages(null)
         super.onDestroy()
         /* Dopo `super`: il frammento ha gia' staccato il motore da questa
@@ -314,6 +366,11 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         motoreAttaccato = flutterEngine
+        /* Cos'ha visto la guardia del primo disegno: lo chiede il Dart, per
+         * la segnalazione (`lib/misure/diario_dell_avvio.dart`). */
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AVVIO).setMethodCallHandler { chiamata, risposta ->
+            if (chiamata.method == "laGuardia") risposta.success(LaRipartenza.note(this)) else risposta.notImplemented()
+        }
         /* L'orologio Wear OS. Nella versione col navigatore in auto l'ha gia'
          * collegato `IlNavigatoreInAuto`; rifarlo non fa danni. */
         IlTramiteDellOrologio.collega(flutterEngine.dartExecutor.binaryMessenger, this)
@@ -705,7 +762,15 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         sensoriInAscolto = false
         /* La guardia del primo disegno conta solo con l'activity davanti. */
         orologio.removeCallbacks(guardiaDelPrimoDisegno)
+        sentinella.basta()
         IlCustode.davanti(false)
+    }
+
+    /* Non piu' in vista: la sentinella dell'avvio non ha niente da guardare
+     * (`onPause` non arriva a un'activity nata e mai portata davanti). */
+    override fun onStop() {
+        super.onStop()
+        sentinella.basta()
     }
 
     override fun onResume() {
@@ -716,6 +781,12 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
             davantiDa = SystemClock.elapsedRealtime()
             orologio.removeCallbacks(guardiaDelPrimoDisegno)
             orologio.postDelayed(guardiaDelPrimoDisegno, attesaDelPrimoDisegno)
+            /* Con un tetto: quello della guardia, il tempo che il Dart ha
+             * per rispondere, e un margine. Se nemmeno allora si e' visto
+             * niente, la guardia non ha rimediato. */
+            if (ricominciaDaSola()) {
+                sentinella.guarda(attesaDelPrimoDisegno + ATTESA_DEL_DART + MARGINE_DELLA_SENTINELLA)
+            }
         }
     }
 
@@ -788,6 +859,7 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         planciaNativa = null
         IlCustode.scollega()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FINESTRA).setMethodCallHandler(null)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AVVIO).setMethodCallHandler(null)
         val cache = FlutterEngineCache.getInstance()
         if (cache.get(LaSaluteAdAppChiusa.MOTORE_DELL_APP) === flutterEngine) {
             cache.remove(LaSaluteAdAppChiusa.MOTORE_DELL_APP)
@@ -806,13 +878,15 @@ class MainActivity : FlutterFragmentActivity(), FlutterUiDisplayListener {
         const val AVVIO = "gdahome/avvio"
 
         /* Gli extra dell'activity riaperta dalla guardia del primo disegno. */
-        const val MOTORE_SUO = "gdahome.motore_suo"
-        const val RIAPERTA = "gdahome.riaperta_dalla_guardia"
+        const val MOTORE_SUO = LaRipartenza.MOTORE_SUO
+        const val RIAPERTA = LaRipartenza.RIAPERTA
 
         const val ATTESA_DEL_DART = 3_000L
+        const val MARGINE_DELLA_SENTINELLA = 8_000L
         const val QUANTE_RIPARTENZE = 2
 
-        /* Per processo: vedi la guardia del primo disegno. */
+        /* Di fila: torna a zero quando l'app disegna. Vedi la guardia del
+         * primo disegno. */
         var ripartenze = 0
 
         /* Vedi [evitaIlMotoreCheNonDisegna]. Debole: non tiene acceso lui

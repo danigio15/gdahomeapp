@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gdahome/casa/dispensa/dispensa.dart';
 import 'package:gdahome/casa/impostazioni.dart';
@@ -76,6 +77,55 @@ void main() {
       final scritto = await dispensa.leggi();
       expect(scritto, contains('main, senza schermo'));
       expect(scritto, contains('runApp'));
+    });
+  });
+
+  group('le note della guardia del primo disegno', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const canale = MethodChannel(canaleDellAvvio);
+    final messaggi =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    tearDown(() => messaggi.setMockMethodCallHandler(canale, null));
+
+    test('quello che ha visto arriva nel diario, una riga sola', () async {
+      final chieste = <String>[];
+      messaggi.setMockMethodCallHandler(canale, (chiamata) async {
+        chieste.add(chiamata.method);
+        return '31/12 20:14:08 nessun fotogramma dopo 6s (motore condiviso)\n'
+            '31/12 20:14:08 si ricomincia da capo: nessun fotogramma\n';
+      });
+      final diario = DiarioDellAvvio(stampa: (_) {});
+      expect(diario.guardia, isNull);
+      await diario.chiediAllaGuardia();
+      expect(chieste, ['laGuardia']);
+      expect(
+        diario.guardia,
+        '31/12 20:14:08 nessun fotogramma dopo 6s (motore condiviso) · '
+        '31/12 20:14:08 si ricomincia da capo: nessun fotogramma',
+      );
+    });
+
+    test('niente note, niente riga', () async {
+      messaggi.setMockMethodCallHandler(canale, (_) async => '');
+      final diario = DiarioDellAvvio(stampa: (_) {});
+      await diario.chiediAllaGuardia();
+      expect(diario.guardia, isNull);
+    });
+
+    test('dove nessuno risponde non è un errore', () async {
+      /* L'iPhone, il browser, un motore senza schermo: il canale non c'è. */
+      final diario = DiarioDellAvvio(stampa: (_) {});
+      await diario.chiediAllaGuardia();
+      expect(diario.guardia, isNull);
+    });
+
+    test('le note di prima restano se dopo non risponde più nessuno', () async {
+      messaggi.setMockMethodCallHandler(canale, (_) async => 'una nota');
+      final diario = DiarioDellAvvio(stampa: (_) {});
+      await diario.chiediAllaGuardia();
+      messaggi.setMockMethodCallHandler(canale, null);
+      await diario.chiediAllaGuardia();
+      expect(diario.guardia, 'una nota');
     });
   });
 

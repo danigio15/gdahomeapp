@@ -14,6 +14,34 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.48
+
+- **Le notifiche della casa intera solo a chi ha la plancia di casa.** «Anche
+  questa notifica non deve uscire a chi non ha la plancia principale: le
+  notifiche non devono portare cose a utenti che non le devono vedere.» Era
+  «La tua giornata», il riepilogo della sera, arrivata al telefono di chi ha
+  una plancia sua: bastava che in quella plancia la Home o l'energia fossero
+  accese. Ma il riepilogo racconta tutta la casa. Adesso, a chi non ha la
+  plancia principale:
+  - **non arrivano** il riepilogo della sera (e le batterie da cambiare che
+    viaggiano con lui) né i suggerimenti dell'assistente, e la pagina «La tua
+    giornata» dell'app non gli si apre;
+  - **arrivano solo se sono per lui, per nome**, le notifiche personalizzate,
+    i messaggi scritti dalla Home e quelle delle automazioni di Home
+    Assistant: «a tutti» non basta più. Di queste ultime vede in elenco solo
+    quelle che in Home Assistant vanno proprio al suo telefono — le altre non
+    le vede, non le può accendere e non le può girare ad altri telefoni — e
+    degli altri telefoni della casa non vede più nome e modello;
+  - **non può farsi una notifica personalizzata** su un'entità qualunque della
+    casa: gliela fa chi amministra, col suo nome;
+  - **il campanello** di una telecamera che non gli si mostra non suona da
+    lui.
+
+  Restano com'erano le notifiche delle sezioni che la sua plancia ha, e gli
+  allarmi — fumo, gas, allagamento, monossido — che arrivano sempre a tutti.
+  Per chi ha la plancia principale non cambia niente. Le voci che non gli
+  arrivano non compaiono più fra quelle da scegliere nell'app.
+
 ## 2.0.47
 
 - **La Config solo a chi amministra.** «A colpo d'occhio c'è il configura in

@@ -565,6 +565,25 @@ export class NotificheDiHomeAssistant {
     }
   }
 
+  /* Se un servizio notify va proprio al telefono di questo utente, per
+   * nome: «a tutti» non conta. E' quello che serve a chi non ha la plancia
+   * di casa (`sezioni-della-plancia.js`, `SOLO_PER_NOME`). */
+  _eProprioPer(servizi, utente) {
+    if (!utente) return false;
+    const persone = this._persone();
+    return servizi.some((s) => aChiVa(s, persone).utenti.includes(utente));
+  }
+
+  /* Se questo telefono riceve con la plancia di casa. Senza poterlo sapere
+   * (le prove, un ponte di prima) si': com'era. */
+  _haLaCasa(telefono, utente, amministra) {
+    try {
+      return this.notifiche.haLaPlanciaDiCasa?.(telefono, utente, amministra) !== false;
+    } catch (_errore) {
+      return true;
+    }
+  }
+
   /* Se un servizio notify va al telefono di questo utente (o a tutti). */
   _vaA(servizi, utente) {
     const persone = this._persone();
@@ -613,6 +632,11 @@ export class NotificheDiHomeAssistant {
     const servizi = una.bersagli.length ? una.bersagli : [servizio];
     /* Chi la riceve, e se passa le ore di silenzio. */
     const a = new Map();
+    /* A chi arriva per nome: l'automazione, in Home Assistant, la manda
+     * proprio al suo telefono; o un altro telefono ha scelto il suo. Chi non
+     * ha la plancia di casa la riceve solo cosi' — non perche' l'ha accesa
+     * da se', ne' perche' qualcuno ha scelto «a tutti». */
+    const perNome = new Set();
     for (const [telefono, voce] of accese) {
       const io = vivi.get(telefono);
       if (!io) continue;
@@ -627,7 +651,14 @@ export class NotificheDiHomeAssistant {
       else if (scelta.a && scelta.a !== "questo")
         destinatari = vivi.has(scelta.a) ? [scelta.a] : [];
       else destinatari = [telefono];
-      for (const chi of destinatari) a.set(chi, a.get(chi) === true || oltre);
+      for (const chi of destinatari) {
+        a.set(chi, a.get(chi) === true || oltre);
+        if (
+          (chi !== telefono && scelta.a === chi) ||
+          this._eProprioPer(servizi, vivi.get(chi)?.utente)
+        )
+          perNome.add(chi);
+      }
     }
     if (!a.size) return 0;
     const trovata = this.trovate.get(chiave);
@@ -686,6 +717,7 @@ export class NotificheDiHomeAssistant {
           },
           fonte: fonteDi(alias || chiave),
           oltreIlSilenzio,
+          ...(perNome.has(chi) ? { perNome: true } : {}),
           ...(camera ? { camera, conFoto: true, stileDellaVoce: "elaborata" } : {}),
           ...(!camera ? { stileDellaVoce: "semplice" } : {}),
           azioni,
@@ -703,8 +735,11 @@ export class NotificheDiHomeAssistant {
     return typeof tipo === "string" && tipo.startsWith("ponte/notifiche/ha/");
   }
 
-  /* Le righe dell'elenco, come le vede questo telefono. */
-  _righe(telefono, utente, amministra) {
+  /* Le righe dell'elenco, come le vede questo telefono. `laCasa`: se riceve
+   * con la plancia di casa. Chi ne ha un'altra vede solo le automazioni che
+   * in Home Assistant vanno proprio al suo telefono: le altre parlano di una
+   * casa che non gli si mostra, e gia' il nome dice troppo. */
+  _righe(telefono, utente, amministra, laCasa = true) {
     const voce = this._telefono(telefono);
     const persone = this._persone();
     const telefoni = this._telefoni();
@@ -718,6 +753,7 @@ export class NotificheDiHomeAssistant {
       ];
       const tutti = servizi.some((s) => aChiVa(s, persone).tutti);
       const utenti = new Set(servizi.flatMap((s) => aChiVa(s, persone).utenti));
+      if (!laCasa && !utenti.has(utente)) continue;
       const suoi = telefoni.filter((uno) => utenti.has(uno.utente)).map((uno) => uno.id);
       const perMe = tutti || utenti.has(utente);
       const bersaglio = perMe
@@ -789,7 +825,8 @@ export class NotificheDiHomeAssistant {
     await this._forseLeggi();
     const voce = this._telefono(telefono);
     const prima = Array.isArray(voce.viste);
-    const righe = this._righe(telefono, utente, amministra);
+    const laCasa = this._haLaCasa(telefono, utente, amministra);
+    const righe = this._righe(telefono, utente, amministra, laCasa);
     /* La prima volta tutte quelle che ci sono sono «viste»: nuove saranno
      * quelle dopo. */
     if (!prima) {
@@ -799,15 +836,19 @@ export class NotificheDiHomeAssistant {
     return {
       premium: this.premium,
       proponi: voce.proponi !== false,
-      telefoni: this._telefoni().map((uno) => ({
-        id: uno.id,
-        io: uno.id === telefono,
-        /* Di chi e': il nome che chi lo usa ha scritto nell'app («Di chi e'
-         * questo telefono?»), o niente. E il modello; senza, il nome del
-         * telefono nella casa. */
-        nome: String(uno.proprietario || "").slice(0, 30),
-        modello: String(uno.modello || uno.nome || "").slice(0, 60),
-      })),
+      /* Gli altri telefoni della casa — di chi sono, che modello — li vede
+       * chi ha la plancia di casa. Gli altri vedono il proprio. */
+      telefoni: this._telefoni()
+        .filter((uno) => laCasa || uno.id === telefono)
+        .map((uno) => ({
+          id: uno.id,
+          io: uno.id === telefono,
+          /* Di chi e': il nome che chi lo usa ha scritto nell'app («Di chi e'
+           * questo telefono?»), o niente. E il modello; senza, il nome del
+           * telefono nella casa. */
+          nome: String(uno.proprietario || "").slice(0, 30),
+          modello: String(uno.modello || uno.nome || "").slice(0, 60),
+        })),
       automazioni: righe,
     };
   }
@@ -857,7 +898,8 @@ export class NotificheDiHomeAssistant {
         return si(await this.elenco(telefono, utente, amministra));
       case "ponte/notifiche/ha/imposta": {
         await this._forseLeggi();
-        const righe = this._righe(telefono, utente, amministra);
+        const laCasa = this._haLaCasa(telefono, utente, amministra);
+        const righe = this._righe(telefono, utente, amministra, laCasa);
         const voci = detto.voci && typeof detto.voci === "object" ? detto.voci : null;
         if (!voci || Array.isArray(voci) || !Object.keys(voci).length)
           return no("invalid_format", "cosa cambiare?");
@@ -867,7 +909,11 @@ export class NotificheDiHomeAssistant {
         const prima = structuredClone(voce.automazioni);
         const nuovePrima = [...voce.nuove];
         for (const [chiave, detta] of Object.entries(voci)) {
-          const male = this._imposta(telefono, utente, chiave, detta, righe);
+          /* Mandarle ad altri telefoni e' di chi ha la plancia di casa. */
+          const male =
+            !laCasa && typeof detta?.a === "string" && detta.a !== "questo"
+              ? ["forbidden", "mandarle ad altri telefoni e' della plancia di casa"]
+              : this._imposta(telefono, utente, chiave, detta, righe);
           if (male) {
             /* Tutte o nessuna. */
             voce.automazioni = prima;

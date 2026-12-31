@@ -1,1 +1,1 @@
-GdAHome 2.0.9: correzioni. Un PDF chiesto da dentro l'app ora si scarica direttamente sul telefono, e «Stampa» apre la stampa del telefono. La pagina «La casa non ha risposto» riprova da sola e ha il tasto «Riprova».
+GdAHome 2.0.10: correzioni. Su Android, se l'app resta ferma sul logo ora si chiude e si riapre da sola, senza doverla arrestare a mano; in auto il viaggio non si interrompe. «Segnala un problema» dice cos'è successo all'avvio.

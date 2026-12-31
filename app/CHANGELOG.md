@@ -8,6 +8,19 @@ i suoi in `ponte/CHANGELOG.md`, ed è quello che Home Assistant fa vedere. Un
 rilascio dell'app non fa comparire un aggiornamento dell'add-on, e al
 contrario.
 
+## 2.0.10
+
+- **L'app ferma sul logo riparte da sola (Android).** «Resta bloccato così,
+  devo forzare e riparte.» Capitava di aprirla e restare sul marchio, senza
+  la plancia e senza un errore, finché non la si chiudeva a forza. Adesso, se
+  dopo pochi secondi non si è vista, l'app si chiude e si riapre da sé: quello
+  che si faceva a mano. Se ne accorge anche quando è tutta l'app a non
+  rispondere, e non lo fa due volte di fila in due minuti. In macchina, col
+  navigatore sullo schermo dell'auto, il viaggio non si interrompe.
+
+- **«Segnala un problema» dice cos'è successo all'avvio.** Se l'app ha dovuto
+  ricominciare, la segnalazione porta il perché: serve a trovare la causa.
+
 ## 2.0.9
 
 - **Correzioni.** Un PDF chiesto da una pagina dentro l'app si scarica

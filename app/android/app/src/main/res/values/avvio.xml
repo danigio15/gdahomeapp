@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Se l'app, quando resta sul marchio, riparte da capo da sola
+     (avvio/LaRipartenza.kt): sul telefono si'. Sul pannello a muro no, li'
+     c'e' il custode che la rimette in piedi, e le sue risorse in src/muro lo
+     rimettono a falso. -->
+<resources>
+    <bool name="ricomincia_da_sola">true</bool>
+</resources>

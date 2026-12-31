@@ -17,6 +17,13 @@
 ///    anche il diario **dell'avvio di prima** (riga `avvio_prima`): quello
 ///    che si e' fermato, che e' proprio quello che serve.
 ///
+/// E c'e' quello che ha visto la parte nativa (riga `avvio_guardia`,
+/// [DiarioDellAvvio.chiediAllaGuardia]): quando il primo fotogramma non
+/// arriva, `MainActivity` annota che cosa ha trovato e che cosa ha fatto —
+/// fino a chiudere il processo e riaprire l'app — e quelle note restano sul
+/// telefono anche dopo. Servono quando a fermarsi non e' il Dart: li' questo
+/// diario non ha niente da dire.
+///
 /// Dice anche la parte nativa (`MainActivity`) a che punto e' il Dart: se il
 /// primo fotogramma non arriva, lo chiede sul canale [canaleDellAvvio], e
 /// nel registro scrive la risposta — o che il Dart non risponde affatto.
@@ -27,6 +34,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart' show MethodChannel;
 
 import '../casa/dispensa/dispensa.dart';
 
@@ -100,6 +108,25 @@ class DiarioDellAvvio {
   /// Il diario dell'avvio di prima, se c'era: dopo un riavvio del telefono e'
   /// quello che dice dove l'app si era fermata.
   String? get precedente => _precedente;
+
+  /// Quello che ha visto la guardia del primo disegno, se ha visto qualcosa:
+  /// le sue ultime note, una per riga, ognuna con la sua ora.
+  String? get guardia => _guardia;
+  String? _guardia;
+
+  /// Chiede alla parte nativa le note della guardia. Dove non c'e' nessuno a
+  /// rispondere — l'iPhone, il browser, un motore senza schermo — resta
+  /// niente, e non e' un errore.
+  Future<void> chiediAllaGuardia({MethodChannel? canale}) async {
+    try {
+      final dette = await (canale ?? const MethodChannel(canaleDellAvvio))
+          .invokeMethod<String>('laGuardia');
+      final pulite = dette?.trim() ?? '';
+      if (pulite.isNotEmpty) _guardia = pulite.replaceAll('\n', ' · ');
+    } catch (_) {
+      /* Nessuno risponde: si va avanti senza. */
+    }
+  }
 
   /// Legge il diario di prima e da li' in poi scrive su [dispensa] questo.
   ///
