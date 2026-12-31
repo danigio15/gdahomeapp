@@ -35,11 +35,16 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   - **non può farsi una notifica personalizzata** su un'entità qualunque della
     casa: gliela fa chi amministra, col suo nome;
   - **il campanello** di una telecamera che non gli si mostra non suona da
-    lui.
+    lui;
+  - **gli allarmi di fumo, gas, allagamento e monossido** gli arrivano solo
+    da un sensore che la sua plancia ha: «anche l'allarme fumi deve sempre
+    comandare cosa quell'utente vede». Prima arrivavano a tutti, da qualunque
+    sensore della casa. Se vuoi che gli arrivi, metti quel sensore nella sua
+    plancia.
 
-  Restano com'erano le notifiche delle sezioni che la sua plancia ha, e gli
-  allarmi — fumo, gas, allagamento, monossido — che arrivano sempre a tutti.
-  Per chi ha la plancia principale non cambia niente. Le voci che non gli
+  Restano com'erano le notifiche delle sezioni che la sua plancia ha. Per chi
+  ha la plancia principale non cambia niente: gli allarmi gli arrivano sempre,
+  da tutta la casa. Le voci che non gli
   arrivano non compaiono più fra quelle da scegliere nell'app.
 
 ## 2.0.47

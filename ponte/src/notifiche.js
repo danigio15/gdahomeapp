@@ -79,6 +79,7 @@ import {
   quelloCheNonHa,
   sezioneAccesa,
   sezioniSpente,
+  nominaLEntita,
   vociPerLaPlancia,
 } from "./sezioni-della-plancia.js";
 import { PROFILO_PRINCIPALE } from "./configurazione.js";
@@ -1388,6 +1389,9 @@ export class Notifiche {
          * ruolo, come per le sezioni: un telefono riceve per quello che
          * mostra. */
         principale: profilo === PROFILO_PRINCIPALE,
+        /* Se la plancia nomina un'entita': l'allarme di un sensore arriva a
+         * chi quel sensore lo vede (`nominaLEntita`). */
+        nomina: (entita) => nominaLEntita(valori, entita),
         spente: sezioniSpente(valori),
         /* Per quello che arriva non bastano le sezioni spente: conta anche
          * se in quella plancia l'antifurto c'e' (`quelloCheNonHa`). */
@@ -1583,6 +1587,10 @@ export class Notifiche {
       const perLaPlancia = percheNoPerLaPlancia(evento, plancia.manca, dispositivo.ospite, {
         principale: plancia.principale,
         utente,
+        nominata:
+          evento.tipo === "allarmi" && !plancia.principale
+            ? plancia.nomina?.(evento.entita) === true
+            : false,
       });
       if (perLaPlancia) {
         no(dispositivo.id, perLaPlancia);

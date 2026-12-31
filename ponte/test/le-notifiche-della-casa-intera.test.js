@@ -11,8 +11,11 @@
  * sezioni da sole lasciano passare tutto. A B non arrivano: il riepilogo, i
  * suggerimenti, una personalizzata o un messaggio «per tutti», la notifica di
  * un'automazione di Home Assistant che non e' per lui, il campanello di una
- * telecamera che non gli si mostra. Gli arriva quello che e' suo per nome, e
- * gli allarmi — fumo, gas, acqua — sempre.
+ * telecamera che non gli si mostra. Gli arriva quello che e' suo per nome.
+ *
+ * «Anche l'allarme fumi eccetera deve sempre comandare cosa quell'utente
+ * vede»: fumo, gas, acqua arrivano a B solo da un sensore che la sua plancia
+ * nomina.
  */
 
 import { test } from "node:test";
@@ -27,6 +30,7 @@ import {
   DELLA_CASA_INTERA,
   SOLO_PER_NOME,
   ePerNome,
+  nominaLEntita,
   percheNoPerLaPlancia,
   vociPerLaPlancia,
 } from "../src/sezioni-della-plancia.js";
@@ -63,7 +67,7 @@ const AUTOMAZIONI = {
   },
 };
 
-function unaCasa({ chiuse = [] } = {}) {
+function unaCasa({ chiuse = [], dellaSeconda = {} } = {}) {
   const cartella = mkdtempSync(join(tmpdir(), "della-casa-intera-"));
   const orologio = { ora: mezzogiorno() };
   const dispositivi = new Dispositivi({ cartella, adesso: () => orologio.ora });
@@ -108,7 +112,7 @@ function unaCasa({ chiuse = [] } = {}) {
     licenze: { attive: true, premium: true },
     plance: { elenco: () => PLANCE },
     /* Nella plancia di B niente e' spento: le sezioni lasciano passare tutto. */
-    configurazione: { valori: () => ({}) },
+    configurazione: { valori: (profilo) => (profilo === "seconda" ? dellaSeconda : {}) },
     adesso: () => orologio.ora,
   });
   notifiche.sentinella.carica([
@@ -213,8 +217,14 @@ test("la regola, da sola: la casa intera e «per nome»", () => {
     assert.equal(percheNoPerLaPlancia({ tipo, solo: [UTENTE_B] }, niente, null, altra), "");
     assert.equal(percheNoPerLaPlancia({ tipo, perNome: true }, niente, null, altra), "");
   }
-  /* Fumo, gas, acqua: di tutti. E la prova, che la preme chi la riceve. */
-  assert.equal(percheNoPerLaPlancia({ tipo: "allarmi" }, niente, null, altra), "");
+  /* Fumo, gas, acqua: alla plancia di casa sempre; a un'altra solo se il
+   * sensore e' suo. E la prova, che la preme chi la riceve. */
+  assert.equal(percheNoPerLaPlancia({ tipo: "allarmi" }, niente), "");
+  assert.match(percheNoPerLaPlancia({ tipo: "allarmi" }, niente, null, altra), /non ha/);
+  assert.equal(
+    percheNoPerLaPlancia({ tipo: "allarmi" }, niente, null, { ...altra, nominata: true }),
+    "",
+  );
   assert.equal(percheNoPerLaPlancia({ tipo: "prova" }, niente, null, altra), "");
   assert.equal(ePerNome({ solo: [UTENTE_B] }, ""), false);
   assert.equal(ePerNome({ solo: [UTENTE_B] }, UTENTE_A), false);
@@ -245,10 +255,8 @@ test("«La tua giornata» e i suggerimenti: a chi ha la plancia di casa, e basta
     );
     await casa.notifiche.consegna(evento("suggerimenti", { importante: true }));
     assert.equal(casa.arrivate(), "A");
-    /* Quello che e' di una sezione accesa, e gli allarmi, arrivano a tutti e due. */
+    /* Quello che e' di una sezione accesa arriva a tutti e due. */
     await casa.notifiche.consegna(evento("pioggia"));
-    assert.equal(casa.arrivate(), "AB");
-    await casa.notifiche.consegna(evento("allarmi", { urgenza: "urgente" }));
     assert.equal(casa.arrivate(), "AB");
 
     /* La pagina «La tua giornata» dell'app: la stessa porta. */
@@ -403,6 +411,49 @@ test("il campanello di una telecamera che non gli si mostra non suona da lui", a
   }
 });
 
+test("il nome intero di un'entita', dovunque stia nella plancia", () => {
+  const valori = {
+    cd_sections: JSON.stringify({ meteo: false }),
+    cd_entity_overrides: JSON.stringify({ "dm.fumo_cucina": "binary_sensor.fumo_cucina" }),
+    cd_occhio: { riquadri: [{ id: "r1", tipo: "stato", entita: "binary_sensor.acqua_bagno" }] },
+  };
+  assert.equal(nominaLEntita(valori, "binary_sensor.fumo_cucina"), true);
+  assert.equal(nominaLEntita(valori, "BINARY_SENSOR.Acqua_Bagno"), true);
+  /* Un pezzo di nome non e' il nome. */
+  assert.equal(nominaLEntita(valori, "binary_sensor.fumo"), false);
+  assert.equal(nominaLEntita(valori, "sensor.fumo_cucina"), false);
+  assert.equal(nominaLEntita(valori, "binary_sensor.fumo_cucina_2"), false);
+  assert.equal(nominaLEntita(valori, "fumo_cucina"), false);
+  assert.equal(nominaLEntita(valori, ""), false);
+  assert.equal(nominaLEntita(null, "binary_sensor.fumo_cucina"), false);
+  assert.equal(nominaLEntita({}, undefined), false);
+});
+
+test("fumo, gas, acqua: a chi ha una plancia sua solo dai sensori che ha li'", async () => {
+  const casa = unaCasa({
+    dellaSeconda: {
+      cd_entity_overrides: JSON.stringify({ "dm.fumo_studio": "binary_sensor.fumo_studio" }),
+    },
+  });
+  try {
+    await casa.registra(casa.a, "primary");
+    await casa.registra(casa.b, "seconda");
+    const allarme = (entita) =>
+      casa.notifiche.consegna(evento("allarmi", { urgenza: "urgente", ...(entita && { entita }) }));
+    /* Il fumo in una stanza che la sua plancia non ha: solo alla plancia di casa. */
+    await allarme("binary_sensor.fumo_cantina");
+    assert.equal(casa.arrivate(), "A");
+    /* Quello del sensore che ha nella sua: a tutti e due. */
+    await allarme("binary_sensor.fumo_studio");
+    assert.equal(casa.arrivate(), "AB");
+    /* Un allarme che non dice da dove viene non e' di nessuna plancia sua. */
+    await allarme();
+    assert.equal(casa.arrivate(), "A");
+  } finally {
+    casa.spegni();
+  }
+});
+
 test("senza plance, o con la plancia di casa, tutto resta com'era", async () => {
   const casa = unaCasa();
   try {
@@ -410,7 +461,7 @@ test("senza plance, o con la plancia di casa, tutto resta com'era", async () => 
     PLANCE[0].utenti = [];
     await casa.registra(casa.a, "primary");
     await casa.registra(casa.b, "primary");
-    for (const tipo of ["riepilogo", "personalizzata", "messaggio"]) {
+    for (const tipo of ["riepilogo", "personalizzata", "messaggio", "allarmi"]) {
       await casa.notifiche.consegna(evento(tipo));
       assert.equal(casa.arrivate(), "AB", tipo);
     }
