@@ -318,9 +318,12 @@ void _ascoltaLaDomandaDellAvvio(DiarioDellAvvio diario) {
 void _segnaIlPrimoFotogramma(DiarioDellAvvio diario) {
   final legame = WidgetsBinding.instance;
   unawaited(
-    legame.waitUntilFirstFrameRasterized.then(
-      (_) => diario.passo('primo fotogramma a schermo'),
-    ),
+    legame.waitUntilFirstFrameRasterized.then((_) {
+      diario.passo('primo fotogramma a schermo');
+      /* Adesso un'activity c'e': le si chiede cos'ha visto la guardia del
+       * primo disegno, anche negli avvii di prima, per la segnalazione. */
+      if (_android) unawaited(diario.chiediAllaGuardia());
+    }),
   );
   legame.addObserver(_OcchioDellAvvio(diario));
 }
@@ -337,6 +340,11 @@ class _OcchioDellAvvio with WidgetsBindingObserver {
         stato == AppLifecycleState.paused ||
         stato == AppLifecycleState.detached) {
       diario.passo('app ${stato.name}');
+    }
+    /* A ogni ritorno: la guardia puo' aver visto qualcosa anche dopo il
+     * primo fotogramma di questo motore, che resta acceso per giorni. */
+    if (stato == AppLifecycleState.resumed && _android) {
+      unawaited(diario.chiediAllaGuardia());
     }
   }
 }

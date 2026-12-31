@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sul pannello a muro l'app ferma la rimette in piedi il custode
+     (rete/IlCustode.kt): niente ripartenza da capo, vedi main/res/values. -->
+<resources>
+    <bool name="ricomincia_da_sola">false</bool>
+</resources>

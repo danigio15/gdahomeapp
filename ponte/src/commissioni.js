@@ -1037,7 +1037,9 @@ export class Commissioni {
      *
      * `ponte/energia/giornata` (la pagina «La tua giornata» dell'app) passa
      * per la stessa porta: solo da un telefono abbinato **con un utente** di
-     * Home Assistant — senza, `unauthorized` — e risponde in sola lettura coi
+     * Home Assistant — senza, `unauthorized` — e che ha la plancia di casa
+     * (chi ne ha un'altra: `forbidden`, perche' la giornata racconta tutta la
+     * casa); risponde in sola lettura coi
      * numeri del taccuino dell'energia (sole, casa, rete, ora per ora, chi ha
      * consumato di piu' col nome che gli ha dato la plancia, i sette giorni
      * prima, il cielo di domani). Niente entita', niente dati di altri

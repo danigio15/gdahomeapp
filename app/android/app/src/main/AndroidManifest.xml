@@ -167,6 +167,19 @@
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
         </activity>
+        <!-- Chiude il processo dell'app e la riapre, quando l'app resta sul
+             marchio e non disegna (avvio/LaRipartenza.kt). Vive in un
+             processo suo, perche' quello dell'app puo' essere fermo; non e'
+             esportata, e riapre solo MainActivity. Lo stesso fondo della
+             schermata d'avvio, cosi' non si vede passare. -->
+        <activity
+            android:name=".avvio.LaRinascita"
+            android:exported="false"
+            android:process=":rinascita"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/LaunchTheme" />
         <!-- Da Android 14 la stessa domanda arriva dalle impostazioni dei
              permessi salute: si apre l'app, come sopra. -->
         <activity-alias

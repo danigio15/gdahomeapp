@@ -606,6 +606,9 @@ class _HomeState extends State<Home> {
        * (`misure/diario_dell_avvio.dart`). */
       'avvio': DiarioDellAvvio.io.riassunto,
       if (DiarioDellAvvio.io.precedente case final prima?) 'avvio_prima': prima,
+      /* E quello che ha visto la parte nativa, quando il primo fotogramma
+       * non arrivava: e' lei che sa se l'app e' ripartita da sola. */
+      if (DiarioDellAvvio.io.guardia case final vista?) 'avvio_guardia': vista,
     };
   }
 

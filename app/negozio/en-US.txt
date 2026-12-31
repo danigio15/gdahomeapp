@@ -1,1 +1,1 @@
-GdAHome 2.0.9: fixes. A PDF requested from inside the app now downloads straight to the phone, and “Print” opens the phone's print dialog. The “Your home did not answer” page retries by itself and has a “Try again” button.
+GdAHome 2.0.10: fixes. On Android, if the app stays stuck on the logo it now closes and reopens by itself, with no need to force-stop it; in the car the trip is not interrupted. “Report a problem” says what happened at startup.

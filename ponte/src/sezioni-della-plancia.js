@@ -37,7 +37,28 @@
  *   «scattato»; nel colpo d'occhio, se ha il riquadro dell'antifurto;
  * - nel colpo d'occhio vale solo quello che i riquadri mostrano;
  * - la plancia principale e' la casa: resta com'era, con tutte le centrali di
- *   casa anche se non ne ha scelta una (`centraliDaGuardare`). */
+ *   casa anche se non ne ha scelta una (`centraliDaGuardare`).
+ *
+ * «Anche questa notifica non deve uscire a chi non ha la plancia principale:
+ * le notifiche non devono portare cose a utenti che non le devono vedere.»
+ * Era «La tua giornata», il riepilogo della sera, arrivata a chi ha solo le
+ * telecamere. Ci sono notifiche che non parlano di una sezione ma della casa
+ * intera, e una sezione accesa non dice niente su chi le puo' leggere:
+ *
+ * - il riepilogo della sera (e le batterie da cambiare, che viaggiano con
+ *   lui) e i suggerimenti dell'assistente raccontano tutta la casa — energia,
+ *   elettrodomestici, dispositivi, persone: sono di chi ha la plancia di casa
+ *   ([DELLA_CASA_INTERA]);
+ * - le personalizzate, quelle delle automazioni di Home Assistant e i
+ *   messaggi scritti dalla Home possono dire qualunque cosa: a chi non ha la
+ *   plancia di casa arrivano solo se sono per lui, per nome ([SOLO_PER_NOME]),
+ *   e mai perche' erano «per tutti».
+ *
+ * «Anche l'allarme fumi eccetera deve sempre comandare cosa quell'utente
+ * vede.» Gli allarmi — fumo, gas, allagamento, monossido — partono da un
+ * sensore qualunque della casa, e prima passavano per tutti. Adesso a chi non
+ * ha la plancia di casa arriva solo quello di un sensore che la sua plancia
+ * nomina ([nominaLEntita]): quello che vede li', e non altro. */
 import {
   CASELLA_DELLO_SCATTATO,
   CHIAVE_ANTIFURTO_SCATTATO,
@@ -80,6 +101,45 @@ export const SEZIONI_DELL_EVENTO = Object.freeze({
   suggerimenti: ["home"],
   riepilogo: ["home", "energy"],
 });
+
+/* Quello che racconta la casa intera: solo a chi ha la plancia di casa. */
+export const DELLA_CASA_INTERA = Object.freeze(["riepilogo", "suggerimenti"]);
+
+/* Quello che puo' dire qualunque cosa: a chi non ha la plancia di casa solo
+ * se e' per lui, per nome. */
+export const SOLO_PER_NOME = Object.freeze(["personalizzata", "ha_notify", "messaggio"]);
+
+/** Se l'evento e' per questo utente per nome: lo ha scelto chi lo manda
+ * (`solo`), o lo dice chi consegna (`perNome`). «Per tutti» non e' un nome. */
+export const ePerNome = (evento, utente) =>
+  evento?.perNome === true ||
+  (Boolean(utente) && Array.isArray(evento?.solo) && evento.solo.includes(utente));
+
+/** Se la configurazione di una plancia nomina questa entita': in un
+ * riquadro, in una stanza, in una casella — dovunque. E' quello che dice se
+ * chi ha quella plancia quel sensore lo vede. Il nome intero, non un pezzo:
+ * `binary_sensor.fumo` non e' `binary_sensor.fumo_cantina`. */
+export function nominaLEntita(valori, entita) {
+  const id = String(entita || "")
+    .trim()
+    .toLowerCase();
+  if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)) return false;
+  let testo;
+  try {
+    testo = JSON.stringify(valori || {}).toLowerCase();
+  } catch (_errore) {
+    return false;
+  }
+  let da = 0;
+  for (;;) {
+    const dove = testo.indexOf(id, da);
+    if (dove < 0) return false;
+    const prima = dove > 0 ? testo[dove - 1] : "";
+    const dopo = testo[dove + id.length] || "";
+    if (!/[a-z0-9_.]/.test(prima) && !/[a-z0-9_]/.test(dopo)) return true;
+    da = dove + 1;
+  }
+}
 
 /* Quello che un invito deve permettere perche' l'evento arrivi all'ospite. */
 const PERMESSO_DELL_EVENTO = Object.freeze({
@@ -196,11 +256,29 @@ export function planciaDelTelefono(elenco, chiesta, utente, amministra, principa
 
 /**
  * Perche' un evento non arriva a chi ha queste sezioni spente e, se e' un
- * ospite, questi permessi: vuoto se arriva.
+ * ospite, questi permessi: vuoto se arriva. `principale`: se la sua e' la
+ * plancia di casa (se non si dice, si'); `utente`: chi tiene il telefono;
+ * `nominata`: se la sua plancia nomina l'entita' dell'evento.
  */
-export function percheNoPerLaPlancia(evento, spente, ospite = null) {
+export function percheNoPerLaPlancia(
+  evento,
+  spente,
+  ospite = null,
+  { principale = true, utente = "", nominata = false } = {},
+) {
   const tipo = String(evento?.tipo || "");
-  if (tipo === "allarmi" || tipo === "prova") return "";
+  if (tipo === "prova") return "";
+  if (tipo === "allarmi") {
+    /* Fumo, gas, acqua: a chi ha la plancia di casa sempre; agli altri solo
+     * quello di un sensore che la loro plancia mostra. */
+    return principale || nominata ? "" : "l'allarme e' di un sensore che la sua plancia non ha";
+  }
+  if (!principale) {
+    if (DELLA_CASA_INTERA.includes(tipo))
+      return `«${tipo}» racconta tutta la casa, e la sua non e' la plancia di casa`;
+    if (SOLO_PER_NOME.includes(tipo) && !ePerNome(evento, utente))
+      return `«${tipo}» non e' per lui per nome, e la sua non e' la plancia di casa`;
+  }
   const sezioni = SEZIONI_DELL_EVENTO[tipo];
   if (sezioni?.length && spente?.size && !sezioni.some((una) => sezioneAccesa(spente, una))) {
     if (!META_DELLA_SICUREZZA.has(sezioni[0]))
@@ -216,9 +294,13 @@ export function percheNoPerLaPlancia(evento, spente, ospite = null) {
 }
 
 /** Le voci di notifica che a questa plancia servono: quelle senza sezione, e
- * quelle con almeno una sezione accesa. */
-export function vociPerLaPlancia(voci, spente) {
+ * quelle con almeno una sezione accesa. A chi non ha la plancia di casa
+ * (`principale` falso) non si offrono quelle della casa intera, ne' quelle
+ * che gli arrivano solo per nome: non le sceglie lui. */
+export function vociPerLaPlancia(voci, spente, { principale = true } = {}) {
   return (Array.isArray(voci) ? voci : []).filter((tipo) => {
+    if (!principale && (DELLA_CASA_INTERA.includes(tipo) || SOLO_PER_NOME.includes(tipo)))
+      return false;
     const sezioni = SEZIONI_DELL_EVENTO[tipo];
     return !sezioni?.length || !spente?.size || sezioni.some((una) => sezioneAccesa(spente, una));
   });

@@ -79,6 +79,7 @@ import {
   quelloCheNonHa,
   sezioneAccesa,
   sezioniSpente,
+  nominaLEntita,
   vociPerLaPlancia,
 } from "./sezioni-della-plancia.js";
 import { PROFILO_PRINCIPALE } from "./configurazione.js";
@@ -1377,20 +1378,35 @@ export class Notifiche {
         amministra,
         PROFILO_PRINCIPALE,
       );
-      if (!profilo) return { profilo: null, spente: new Set(), manca: new Set() };
+      if (!profilo) return { profilo: null, principale: true, spente: new Set(), manca: new Set() };
       const valori = this.configurazione?.valori
         ? this.configurazione.valori(profilo)
         : this.configurazione?.leggi?.(profilo)?.snapshot?.values || {};
       return {
         profilo,
+        /* Se e' la plancia di casa: quello che racconta tutta la casa va
+         * solo a lei (`percheNoPerLaPlancia`). Conta la plancia e non il
+         * ruolo, come per le sezioni: un telefono riceve per quello che
+         * mostra. */
+        principale: profilo === PROFILO_PRINCIPALE,
+        /* Se la plancia nomina un'entita': l'allarme di un sensore arriva a
+         * chi quel sensore lo vede (`nominaLEntita`). */
+        nomina: (entita) => nominaLEntita(valori, entita),
         spente: sezioniSpente(valori),
         /* Per quello che arriva non bastano le sezioni spente: conta anche
          * se in quella plancia l'antifurto c'e' (`quelloCheNonHa`). */
         manca: quelloCheNonHa(valori, { principale: profilo === PROFILO_PRINCIPALE }),
       };
     } catch (_errore) {
-      return { profilo: null, spente: new Set(), manca: new Set() };
+      return { profilo: null, principale: true, spente: new Set(), manca: new Set() };
     }
+  }
+
+  /** Se questo telefono riceve con la plancia di casa. Chi ne ha un'altra —
+   * le telecamere e basta, un colpo d'occhio — non vede quello che racconta
+   * tutta la casa (`sezioni-della-plancia.js`). */
+  haLaPlanciaDiCasa(telefono, utente, amministra) {
+    return this._laSuaPlancia(this.archivio.dati.telefoni[telefono], utente, amministra).principale;
   }
 
   /* La plancia che l'app dice di avere aperta. Detta vuota vuol dire «non lo
@@ -1568,9 +1584,27 @@ export class Notifiche {
        * plancia di questo telefono, e all'ospite solo se l'invito lo
        * permette. */
       const plancia = this._laSuaPlancia(voce, utente, amministra);
-      const perLaPlancia = percheNoPerLaPlancia(evento, plancia.manca, dispositivo.ospite);
+      const perLaPlancia = percheNoPerLaPlancia(evento, plancia.manca, dispositivo.ospite, {
+        principale: plancia.principale,
+        utente,
+        nominata:
+          evento.tipo === "allarmi" && !plancia.principale
+            ? plancia.nomina?.(evento.entita) === true
+            : false,
+      });
       if (perLaPlancia) {
         no(dispositivo.id, perLaPlancia);
+        continue;
+      }
+      /* Il campanello con la sua telecamera: a chi non ha la plancia di casa
+       * arriva solo se quella telecamera gli si mostra, come il movimento. */
+      if (
+        evento.tipo === "campanello" &&
+        !plancia.principale &&
+        evento.camera &&
+        !this._vedeLaTelecamera(utente, amministra, evento.camera)
+      ) {
+        no(dispositivo.id, "il campanello e' di una telecamera che non gli si mostra");
         continue;
       }
       /* Il movimento porta il nome di dove e' stato visto. Da una telecamera
@@ -2539,12 +2573,11 @@ export class Notifiche {
         if (!utente) return no("unauthorized", "la giornata della casa si vede da un utente");
         if (!this.premium)
           return no("premium-richiesto", "«La tua giornata» e' di GdAHome Premium");
-        if (
-          this._laSuaPlancia(this.archivio.dati.telefoni[telefono], utente, amministra).spente.has(
-            "energy",
-          )
-        )
-          return no("forbidden", "l'energia non e' nella sua plancia");
+        const sua = this._laSuaPlancia(this.archivio.dati.telefoni[telefono], utente, amministra);
+        /* La giornata racconta tutta la casa: e' di chi ha la plancia di
+         * casa, come il riepilogo della sera che la apre. */
+        if (!sua.principale) return no("forbidden", "la giornata e' della plancia di casa");
+        if (sua.spente.has("energy")) return no("forbidden", "l'energia non e' nella sua plancia");
         return si(await this.giornataDettagliata());
       }
       switch (detto.type) {
@@ -2605,6 +2638,14 @@ export class Notifiche {
            * arriverebbe, col valore di adesso, ma solo a chi la sta scrivendo. */
           const regola = detto.regola ? personalizzataPulita(detto.regola) : null;
           if (detto.regola && !regola) return no("invalid_format", "la notifica non e' completa");
+          /* La prova di una personalizzata legge il valore di adesso di
+           * un'entita' qualunque: come farsene una, e' della plancia di casa. */
+          if (
+            regola &&
+            amministra !== true &&
+            !this.haLaPlanciaDiCasa(telefono, utente, amministra)
+          )
+            return no("forbidden", "le notifiche personalizzate sono della plancia di casa");
           /* «Prova: mandamela adesso» dal foglio di una voce: com'e' fatta
            * quella notifica, nello stile scelto, con numeri d'esempio. */
           const tipo = detto.tipo ?? detto.evento;
@@ -2654,6 +2695,11 @@ export class Notifiche {
           return si({ mandata: true });
         }
         case "ponte/notifiche/personalizzata/salva":
+          /* Una personalizzata guarda un'entita' qualunque della casa: chi
+           * non ha la plancia di casa non se ne fa una da se'. Gliela fa chi
+           * amministra, col suo nome. */
+          if (amministra !== true && !this.haLaPlanciaDiCasa(telefono, utente, amministra))
+            return no("forbidden", "le notifiche personalizzate sono della plancia di casa");
           return this._salvaUnaPersonalizzata(detto.regola, { utente, amministra, si, no });
         case "ponte/notifiche/personalizzata/togli":
           return this._togliUnaPersonalizzata(detto.regola, { utente, amministra, si, no });
@@ -2774,7 +2820,10 @@ export class Notifiche {
     const plancia = this._laSuaPlancia(voce, utente, amministra);
     const categorie = Object.fromEntries(
       Object.entries(CATEGORIE)
-        .map(([nome, voci]) => [nome, vociPerLaPlancia(voci, plancia.manca)])
+        .map(([nome, voci]) => [
+          nome,
+          vociPerLaPlancia(voci, plancia.manca, { principale: plancia.principale }),
+        ])
         .filter(([, voci]) => voci.length),
     );
     return {

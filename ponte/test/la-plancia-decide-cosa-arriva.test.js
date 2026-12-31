@@ -3,7 +3,8 @@
  *
  * Un evento arriva a un telefono solo se la sua sezione e' accesa nella
  * plancia di quel telefono: quella che l'app dice di avere aperta, se l'utente
- * la vede, o la prima che vede. Gli allarmi arrivano sempre. All'ospite solo
+ * la vede, o la prima che vede. Gli allarmi seguono la plancia anche loro
+ * (`le-notifiche-della-casa-intera.test.js`). All'ospite solo
  * quello che l'invito permette. E l'elenco delle voci che il telefono puo'
  * scegliere, le ricariche dell'auto e il menu dell'app seguono la stessa
  * plancia.
@@ -83,7 +84,7 @@ test("la plancia del telefono: quella detta se la vede, se no la prima che vede"
   );
 });
 
-test("un evento passa se almeno una sua sezione e' accesa; gli allarmi sempre", () => {
+test("un evento passa se almeno una sua sezione e' accesa; gli allarmi alla plancia di casa sempre", () => {
   const spente = new Set(["appliances", "security"]);
   assert.match(percheNoPerLaPlancia({ tipo: "elettrodomestici" }, spente), /appliances/);
   assert.match(percheNoPerLaPlancia({ tipo: "antifurto" }, spente), /security/);
@@ -286,8 +287,13 @@ test("con la plancia delle telecamere non arrivano ne' «elettrodomestico finito
      * l'antifurto in quella plancia non ce l'ha.» */
     assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 0);
     assert.equal(await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente" })), 0);
-    /* Fumo, gas, acqua: sempre. */
-    assert.equal(await banco.notifiche.consegna(evento("allarmi", { urgenza: "urgente" })), 1);
+    /* Fumo, gas, acqua: di un sensore che la sua plancia non ha, no. */
+    assert.equal(
+      await banco.notifiche.consegna(
+        evento("allarmi", { urgenza: "urgente", entita: "binary_sensor.sirena" }),
+      ),
+      0,
+    );
     /* Il movimento davanti a una telecamera si'; quello di un sensore senza
      * telecamera e' dell'antifurto. */
     assert.equal(

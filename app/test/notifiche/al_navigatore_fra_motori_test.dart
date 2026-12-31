@@ -85,7 +85,11 @@ void main() {
     () {
       const principale = 'android/app/src/main/AndroidManifest.xml';
       const navigatore = 'android/app/src/navigatore/AndroidManifest.xml';
-      expect(processi(principale), isEmpty);
+      /* L'unica cosa fuori dal processo dell'app e' chi lo fa ricominciare
+       * quando resta sul logo (`avvio/LaRinascita.kt`): deve stare fuori per
+       * forza, perche' il processo dell'app lo chiude lei. Non ha motore, ne'
+       * servizi, ne' notifiche. */
+      expect(processi(principale), {'.avvio.LaRinascita': ':rinascita'});
       expect(processi(navigatore), isEmpty);
       expect(
         File(navigatore).readAsStringSync(),
