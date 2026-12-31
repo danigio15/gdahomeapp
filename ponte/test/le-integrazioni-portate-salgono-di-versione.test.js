@@ -26,7 +26,7 @@ const DOVE = new URL("../integrazioni/", import.meta.url).pathname;
  * `version` nel suo `manifest.json`, e si riscrive qui la riga che la prova
  * suggerisce. */
 const REGISTRATE = {
-  gdahome_antifurto: ["0.3.0", "054b89a60a9de5b9"],
+  gdahome_antifurto: ["0.3.0", "88ee5711a0963da1"],
   gdahome_audio: ["0.1.1", "3d4235259dfe3029"],
   tecnoalarm: ["0.3.5", "da339681ba9214ee"],
 };

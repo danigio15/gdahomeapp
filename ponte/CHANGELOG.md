@@ -23,6 +23,15 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   numero non era salito. Adesso sale, e la copia nuova arriva da sola
   all'avvio dell'add-on. **Poi serve riavviare Home Assistant, una volta:**
   lo dice anche la Sicurezza del Config, col tasto per farlo.
+- **Hikvision: anche AX Hub e AX Hybrid PRO.** «Cerca di integrare più
+  centrali, anche di Hikvision.» La stessa voce adesso copre tutta la
+  famiglia AX che si collega in rete di casa: AX PRO, AX Hub e AX Hybrid PRO,
+  quella con le zone filate insieme a quelle senza fili (una zona filata
+  risulta aperta quando la centrale la dà scattata, e ferma l'inserimento
+  come le altre). Le versioni nuove vogliono sapere a che titolo si entra, e
+  adesso glielo si dice; e se la centrale risponde solo in HTTPS basta
+  scrivere la porta 443. Resta in prova: è provata contro una centrale
+  finta, non ancora su una vera.
 - **Le marche col loro nome.** Nell'elenco di «Aggiungi centrale di un'altra
   marca» le marche uscivano coi nomi interni — «elmax», «satel» — invece che
   con quelli scritti per chi legge, che dicono anche quale modello e quale
