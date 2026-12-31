@@ -85,7 +85,8 @@
  *   GET    /gestore/ricevuta/<ric_…>.pdf la carta, in PDF
  *   POST   /gestore/ricevuta/<ric_…>/permesso  un permesso a tempo per
  *                                        aprire quel PDF in un altro browser
- *                                        (`…pdf?biglietto=…`, senza chiave)
+ *                                        (`…pdf?biglietto=…`, senza chiave;
+ *                                        con `&scarica`, come un file)
  *
  * ─── Tre chiavi, e ognuna apre una porta sola ────────────────────────────
  *
@@ -1211,13 +1212,18 @@ export function costruisciIlServer({
      * soglia della chiave, perche' chi bussa qui la chiave non ce l'ha — ha
      * un permesso chiesto dalla gestione per questa ricevuta, che vale
      * cinque minuti (`biglietti.js`). Si guarda solo se l'indirizzo ne porta uno: il
-     * resto passa dalla soglia come sempre. */
+     * resto passa dalla soglia come sempre.
+     *
+     * Con `scarica` nell'indirizzo la carta arriva come un file da salvare:
+     * e' la strada dell'app di Home Assistant, dove la gestione sta in un
+     * riquadro dentro un riquadro. Li' un file fatto dalla pagina non lo
+     * salva nessuno; un indirizzo che risponde «allegato» lo prende il
+     * gestore dei download del telefono, col nome che gli si dice qui. */
     const cartaFuori = new RegExp(
       `^/gestore/ricevuta/(${RICEVUTA_VALIDA.source.slice(1, -1)})\\.pdf$`,
     ).exec(via);
-    const permesso = cartaFuori
-      ? new URL(richiesta.url || "/", "http://quadro").searchParams.get("biglietto")
-      : null;
+    const chiesto = cartaFuori ? new URL(richiesta.url || "/", "http://quadro").searchParams : null;
+    const permesso = chiesto ? chiesto.get("biglietto") : null;
     if (cartaFuori && metodo === "GET" && permesso !== null) {
       if (!gestoreAperto || !permessiDelleCarte.vale(permesso, cartaFuori[1])) {
         /* Lo legge una persona, in una scheda del browser. */
@@ -1229,7 +1235,7 @@ export function costruisciIlServer({
         risposta.end("Questo collegamento è scaduto: riapri la ricevuta dalla gestione.");
         return;
       }
-      rispondiLaCarta(risposta, cartaFuori[1], { inVista: true });
+      rispondiLaCarta(risposta, cartaFuori[1], { inVista: !chiesto.has("scarica") });
       return;
     }
 
