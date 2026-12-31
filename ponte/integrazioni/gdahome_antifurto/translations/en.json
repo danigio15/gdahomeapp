@@ -252,7 +252,7 @@
       },
       "hikvision": {
         "title": "Connect the Hikvision panel",
-        "description": "For Hikvision AX PRO panels, on your home network, without the cloud: Home Assistant talks to the panel's own web interface. Never open the panel's port to the internet. This brand is still being tested: tell us how it goes.",
+        "description": "For Hikvision panels of the AX family (AX PRO, AX Hub and AX Hybrid PRO, the one with wired zones), on your home network, without the cloud: Home Assistant talks to the panel's own web interface. Never open the panel's port to the internet. This brand is still being tested: tell us how it goes.",
         "data": {
           "host": "Panel address",
           "port": "Port",
@@ -261,7 +261,7 @@
         },
         "data_description": {
           "host": "The IP address (or name) of the panel, for example 192.0.2.50. Better reserve it in your router.",
-          "port": "The port of the panel's web page: usually 80.",
+          "port": "The port of the panel's web page: usually 80. If the panel only answers over HTTPS, enter 443.",
           "utente": "A user of the panel that may arm and disarm: an administrator or an operator, not the installer. Better make one just for Home Assistant.",
           "password": "That user's password. Type it carefully: after a few wrong attempts the panel locks the user for a while."
         }
@@ -380,7 +380,7 @@
         "amc": "AMC Elettronica (X and K series, through the AMC cloud: needs internet, being tested)",
         "elmo": "El.Mo. (e-Connect or IESS Metronet: through the manufacturer's cloud, needs internet, being tested)",
         "ajax": "Ajax (Hub, Hub 2, Hub Plus: through the Ajax cloud, needs internet and an API key from Ajax, being tested)",
-        "hikvision": "Hikvision AX PRO (on your home network, being tested)"
+        "hikvision": "Hikvision AX PRO, AX Hub, AX Hybrid PRO (on your home network, being tested)"
       }
     },
     "modo": {

@@ -14,6 +14,36 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.46
+
+- **Centrali di altre marche: adesso Hikvision c'è davvero.** «Non esce
+  Hikvision.» La marca era nell'add-on dalla 2.0.43, ma in Home Assistant
+  restava la copia di prima dell'integrazione delle centrali, quella senza:
+  l'add-on la ricopia solo quando il suo numero di versione cambia, e quel
+  numero non era salito. Adesso sale, e la copia nuova arriva da sola
+  all'avvio dell'add-on. **Poi serve riavviare Home Assistant, una volta:**
+  lo dice anche la Sicurezza del Config, col tasto per farlo.
+- **Hikvision: anche AX Hub e AX Hybrid PRO.** «Cerca di integrare più
+  centrali, anche di Hikvision.» La stessa voce adesso copre tutta la
+  famiglia AX che si collega in rete di casa: AX PRO, AX Hub e AX Hybrid PRO,
+  quella con le zone filate insieme a quelle senza fili (una zona filata
+  risulta aperta quando la centrale la dà scattata, e ferma l'inserimento
+  come le altre). Le versioni nuove vogliono sapere a che titolo si entra, e
+  adesso glielo si dice; e se la centrale risponde solo in HTTPS basta
+  scrivere la porta 443. Resta in prova: è provata contro una centrale
+  finta, non ancora su una vera.
+- **Le marche col loro nome.** Nell'elenco di «Aggiungi centrale di un'altra
+  marca» le marche uscivano coi nomi interni — «elmax», «satel» — invece che
+  con quelli scritti per chi legge, che dicono anche quale modello e quale
+  scheda serve. Vale per tutti gli elenchi delle procedure guidate aperte
+  dalla plancia.
+- **Tecnoalarm e processori audio: le correzioni rimaste a metà.** Per lo
+  stesso motivo non erano arrivate nelle case due correzioni
+  dell'integrazione Tecnoalarm (una lettura persa non spegne più tutte le
+  entità, e le letture fino a ogni 2 secondi) e una dei processori audio (due
+  moduli dal nome simile hanno ognuno le sue entità). Arrivano con questo
+  aggiornamento, e valgono dal riavvio di Home Assistant.
+
 ## 2.0.45
 
 - **Pannello a muro: a riposo lavora meno.** Con «Pagine tenute pronte», sotto

@@ -1,4 +1,4 @@
-"""Una centrale Hikvision AX PRO finta: l'interfaccia ISAPI, in HTTP, su 127.0.0.1.
+"""Una centrale Hikvision della famiglia AX finta: l'interfaccia ISAPI, in HTTP, su 127.0.0.1.
 
 Risponde come la centrale vera all'accesso con la sfida (`sessionLogin`), alle
 letture di aree e zone e ai comandi (il formato è quello documentato in
@@ -50,6 +50,11 @@ class CentraleHikvisionFinta:
         self.rotta = False  # risponde 500 a tutto
         self.rifiuta = ""  # il no della centrale ai comandi d'inserimento
         self.senza_biscotto = False  # ridice la sessione nel corpo, senza Set-Cookie
+        # Le versioni nuove vogliono sapere a che titolo si entra (`X-Userlevel`):
+        # senza, non fanno entrare. Qui si tiene anche il conto di chi non l'ha detto.
+        self.vuole_titolo = False
+        self.senza_titolo: list[str] = []
+        self.modello = MODELLO
         self._runner: web.AppRunner | None = None
         self.porta = 0
 
@@ -79,6 +84,24 @@ class CentraleHikvisionFinta:
             zona["magnetOpenStatus"] = aperta
         else:
             zona["status"] = "trigger" if aperta else "online"
+
+    def filata(self, nome: str) -> dict:
+        """Una zona filata, come nelle ibride: senza magnete, attaccata alla scheda."""
+        zona = {
+            "id": len(self.zone),
+            "name": nome,
+            "status": "online",
+            "zoneAttrib": "wired",
+            "accessModuleType": "localZone",
+            "tamperEvident": False,
+            "bypassed": False,
+            "armed": False,
+            "alarm": False,
+            "subSystemNo": 1,
+            "linkageSubSystem": [1],
+        }
+        self.zone.append(zona)
+        return zona
 
     def scade(self) -> None:
         """La sessione scade: alla prossima richiesta la centrale dice 401."""
@@ -143,15 +166,25 @@ class CentraleHikvisionFinta:
         """Quello che ogni via controlla prima di rispondere."""
         if self.rotta:
             return web.Response(status=500)
+        self._titolo(richiesta)
         if not self._dentro(richiesta):
             return web.Response(status=401)
         if json and richiesta.query.get("format") != "json":
             return web.Response(status=400, text="<ResponseStatus/>")
         return None
 
+    def _titolo(self, richiesta: web.Request) -> bool:
+        """Se la richiesta dice a che titolo entra (amministratore o operatore)."""
+        detto = richiesta.headers.get("X-Userlevel") == "1"
+        if not detto:
+            self.senza_titolo.append(richiesta.path)
+        return detto
+
     async def _sfida(self, richiesta: web.Request) -> web.Response:
         if self.rotta:
             return web.Response(status=500)
+        if not self._titolo(richiesta) and self.vuole_titolo:
+            return web.Response(status=401)
         if richiesta.query.get("username") != UTENTE:
             return web.Response(status=401)
         sessione, sfida = uuid.uuid4().hex, uuid.uuid4().hex
@@ -172,6 +205,8 @@ class CentraleHikvisionFinta:
     async def _login(self, richiesta: web.Request) -> web.Response:
         if self.rotta:
             return web.Response(status=500)
+        if not self._titolo(richiesta) and self.vuole_titolo:
+            return web.Response(status=401)
         corpo = ElementTree.fromstring(await richiesta.text())
         detto = {figlio.tag: figlio.text or "" for figlio in corpo}
         sfida = self.sfide.pop(detto.get("sessionID", ""), None)
@@ -214,7 +249,7 @@ class CentraleHikvisionFinta:
         return web.Response(
             content_type="application/xml",
             text=f'<DeviceInfo version="2.0" xmlns="{SPAZIO}"><deviceName>AX PRO</deviceName>'
-            f"<model>{MODELLO}</model><firmwareVersion>{VERSIONE}</firmwareVersion></DeviceInfo>",
+            f"<model>{self.modello}</model><firmwareVersion>{VERSIONE}</firmwareVersion></DeviceInfo>",
         )
 
     async def _aree(self, richiesta: web.Request) -> web.Response:

@@ -1,7 +1,16 @@
-"""Hikvision AX PRO, in rete di casa: l'interfaccia ISAPI della centrale.
+"""Hikvision della famiglia AX, in rete di casa: l'interfaccia ISAPI della centrale.
 
-La centrale risponde in HTTP sulla porta della sua pagina web. Si entra con un
-utente e la sua password, e la password non viaggia mai in chiaro:
+Le centrali che parlano così sono quelle che si configurano dalla loro pagina
+web e dall'app del costruttore: AX PRO (DS-PWA64, DS-PWA96, senza fili), AX Hub
+(DS-PWA32, la prima della famiglia) e AX Hybrid PRO (DS-PHA, con le zone
+filate insieme a quelle senza fili). Cambia il modo di chiedere l'impronta
+della password, che qui si segue com'è chiesto, e nelle ibride le zone filate
+non hanno il magnete: sono aperte quando la centrale le dà «trigger».
+
+La centrale risponde in HTTP sulla porta della sua pagina web (in HTTPS se la
+porta è la 443: il certificato è il suo, fatto in casa, e non si controlla).
+Si entra con un utente e la sua password, e la password non viaggia mai in
+chiaro:
 
  - `GET /ISAPI/Security/sessionLogin/capabilities?username=…` dà, in XML, una
    sessione (`sessionID`), una sfida (`challenge`), i sali (`salt`, `salt2`),
@@ -24,6 +33,10 @@ utente e la sua password, e la password non viaggia mai in chiaro:
 Le parole: «away» è l'inserimento totale, cioè «fuori»; «stay» è quello di chi
 resta in casa. Un terzo parziale questa centrale non ce l'ha, quindi «notte»
 qui non c'è.
+
+Ogni richiesta dice anche a che titolo si entra (`X-Userlevel: 1`, cioè
+amministratore o operatore, non installatore): le versioni nuove lo vogliono,
+le vecchie lo lasciano cadere.
 
 Si comanda con l'utente della configurazione, come fa l'app: per questo
 `VUOLE_CODICE` è False e Home Assistant non chiede un codice. Conviene un
@@ -70,7 +83,10 @@ CONF_UTENTE = "utente"
 CONF_PASSWORD = "password"
 
 PORTA = 80
+PORTA_CIFRATA = 443
 TEMPO_MASSIMO = 20
+# A che titolo si entra: 0 è l'installatore, 1 l'amministratore o l'operatore.
+TITOLO = "1"
 
 _STATO = {
     "disarm": StatoArea.DISINSERITA,
@@ -130,7 +146,9 @@ class Hikvision(Marca):
 
     def __init__(self, dati, sessione=None) -> None:
         super().__init__(dati, sessione)
-        self._base = f"http://{self.dati['host']}:{self.dati.get('port') or PORTA}"
+        porta = int(self.dati.get("port") or PORTA)
+        self._cifrata = porta == PORTA_CIFRATA
+        self._base = f"{'https' if self._cifrata else 'http'}://{self.dati['host']}:{porta}"
         self._utente = str(self.dati.get(CONF_UTENTE) or "").strip()
         self._password = str(self.dati.get(CONF_PASSWORD) or "")
         # Il biscotto lo si tiene a mano: il barattolo di aiohttp quelli di un
@@ -144,7 +162,12 @@ class Hikvision(Marca):
 
     async def _chiedi(self, metodo: str, percorso: str, *, corpo: str | None = None) -> tuple[int, str]:
         """Una richiesta. Torna (codice HTTP, testo della risposta)."""
-        testate = {"Cookie": self._biscotto} if self._biscotto else {}
+        testate = {"X-Userlevel": TITOLO}
+        if self._biscotto:
+            testate["Cookie"] = self._biscotto
+        # Il certificato della centrale è fatto in casa: in rete di casa non
+        # si controlla. `None` è «come sempre», per l'HTTP.
+        sicurezza = {"ssl": False} if self._cifrata else {}
         try:
             async with self.sessione.request(
                 metodo,
@@ -152,6 +175,7 @@ class Hikvision(Marca):
                 data=corpo,
                 headers=testate,
                 timeout=aiohttp.ClientTimeout(total=TEMPO_MASSIMO),
+                **sicurezza,
             ) as risposta:
                 if "/sessionLogin?" in percorso and risposta.status == 200:
                     # Il biscotto della sessione: nome e valore, senza il resto.

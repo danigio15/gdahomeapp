@@ -393,21 +393,31 @@ export class Integrazioni {
    * dominio; senza, la plancia usa i nomi dei campi. */
   async _parole(dominio, genere, lingua) {
     if (!DOMINIO_BUONO.test(dominio)) return {};
-    try {
-      const t = await this.casa.chiedi({
+    const chiedi = (category) =>
+      this.casa.chiedi({
         type: "frontend/get_translations",
         language: lingua,
-        category: genere === "opzioni" ? "options" : "config",
+        category,
         integration: [dominio],
       });
+    try {
+      /* Le scelte di un elenco (`selector.<chiave>.options.<voce>`) Home
+       * Assistant le tiene in un genere a parte: chieste insieme alle parole
+       * della procedura non arrivano, e l'elenco usciva coi nomi interni —
+       * «elmax», «satel» — invece che con quelli scritti per chi legge. Se
+       * quella domanda cade, le parole della procedura restano. */
+      const [t, scelte] = await Promise.all([
+        chiedi(genere === "opzioni" ? "options" : "config"),
+        chiedi("selector").catch(() => null),
+      ]);
       const radice = `component.${dominio}.${genere === "opzioni" ? "options" : "config"}.`;
       const parole = {};
       for (const [chiave, testo] of Object.entries(t?.resources || {}))
         if (chiave.startsWith(radice)) parole[chiave.slice(radice.length)] = testo;
-      /* E i selettori condivisi (le scelte di un elenco). */
       const sel = `component.${dominio}.selector.`;
-      for (const [chiave, testo] of Object.entries(t?.resources || {}))
-        if (chiave.startsWith(sel)) parole[`selector.${chiave.slice(sel.length)}`] = testo;
+      for (const risorse of [t?.resources, scelte?.resources])
+        for (const [chiave, testo] of Object.entries(risorse || {}))
+          if (chiave.startsWith(sel)) parole[`selector.${chiave.slice(sel.length)}`] = testo;
       return parole;
     } catch (_errore) {
       return {};

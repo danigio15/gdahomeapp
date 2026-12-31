@@ -252,7 +252,7 @@
       },
       "hikvision": {
         "title": "Collega la centrale Hikvision",
-        "description": "Per le centrali Hikvision AX PRO, in rete di casa, senza cloud: Home Assistant parla con la pagina web della centrale. Non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: facci sapere come va.",
+        "description": "Per le centrali Hikvision della famiglia AX (AX PRO, AX Hub e AX Hybrid PRO, quella con le zone filate), in rete di casa, senza cloud: Home Assistant parla con la pagina web della centrale. Non aprire mai la porta della centrale verso internet. Questa marca è ancora in prova: facci sapere come va.",
         "data": {
           "host": "Indirizzo della centrale",
           "port": "Porta",
@@ -261,7 +261,7 @@
         },
         "data_description": {
           "host": "L'indirizzo IP (o il nome) della centrale, per esempio 192.0.2.50. Meglio riservarlo nel router.",
-          "port": "La porta della pagina web della centrale: di solito 80.",
+          "port": "La porta della pagina web della centrale: di solito 80. Se la centrale risponde solo in HTTPS, scrivi 443.",
           "utente": "Un utente della centrale che può inserire e disinserire: un amministratore o un operatore, non l'installatore. Meglio farne uno apposta per Home Assistant.",
           "password": "La password di quell'utente. Scrivila con cura: dopo qualche tentativo sbagliato la centrale blocca l'utente per un po'."
         }
@@ -380,7 +380,7 @@
         "amc": "AMC Elettronica (serie X e serie K, dal cloud di AMC: serve internet, in prova)",
         "elmo": "El.Mo. (e-Connect o IESS Metronet: dal cloud del produttore, serve internet, in prova)",
         "ajax": "Ajax (Hub, Hub 2, Hub Plus: dal cloud Ajax, serve internet e una chiave API di Ajax, in prova)",
-        "hikvision": "Hikvision AX PRO (in rete di casa, in prova)"
+        "hikvision": "Hikvision AX PRO, AX Hub, AX Hybrid PRO (in rete di casa, in prova)"
       }
     },
     "modo": {

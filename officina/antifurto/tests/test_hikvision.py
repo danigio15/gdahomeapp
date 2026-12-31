@@ -191,6 +191,43 @@ async def test_le_credenziali_sbagliate_il_blocco_e_la_centrale_che_non_c_e(
             await Hikvision({**_dati(hikvision), "port": porta}, sessione).leggi()
 
 
+async def test_ogni_richiesta_dice_a_che_titolo_entra(hikvision: CentraleHikvisionFinta) -> None:
+    """Le versioni nuove, senza `X-Userlevel`, non fanno entrare."""
+    hikvision.vuole_titolo = True
+    async with aiohttp.ClientSession() as sessione:
+        marca = Hikvision(_dati(hikvision), sessione)
+        await marca.leggi()
+        await marca.inserisci("1", "fuori", None)
+        await marca.escludi("0", True, None)
+        await marca.chiudi()
+    assert hikvision.comandi == [("arm/1", "away"), ("bypass/0", "")]
+    assert hikvision.senza_titolo == []
+
+
+async def test_una_ibrida_con_le_zone_filate(marca: Hikvision, hikvision: CentraleHikvisionFinta) -> None:
+    """AX Hybrid PRO: le zone filate non hanno il magnete, si aprono con «trigger»."""
+    hikvision.modello = "DS-PHA64-LP"
+    filata = hikvision.filata("Contatto garage")
+    quadro = await marca.leggi()
+    assert quadro.modello == "DS-PHA64-LP"
+    zona = quadro.zone[-1]
+    assert (zona.id, zona.numero, zona.nome, zona.aperta, zona.aree) == ("4", 5, "Contatto garage", False, ("1",))
+    filata["status"] = "trigger"
+    assert [z.nome for z in (await marca.leggi()).aperte()] == ["Contatto garage"]
+    # E con quella aperta il no della centrale all'inserimento è «zone aperte».
+    hikvision.rifiuta = "armFailed"
+    with pytest.raises(ZoneAperte) as errore:
+        await marca.inserisci("1", "fuori", None)
+    assert errore.value.zone == ["4"]
+
+
+def test_sulla_porta_443_si_parla_cifrato() -> None:
+    dati = {"host": "192.0.2.50", "utente": UTENTE, "password": PASSWORD}
+    assert Hikvision({**dati, "port": 443})._base == "https://192.0.2.50:443"
+    assert Hikvision({**dati, "port": 80})._base == "http://192.0.2.50:80"
+    assert Hikvision(dati)._base == "http://192.0.2.50:80"
+
+
 async def test_una_risposta_che_non_e_la_sua(marca: Hikvision, hikvision: CentraleHikvisionFinta) -> None:
     await marca.leggi()
     hikvision.rotta = True
