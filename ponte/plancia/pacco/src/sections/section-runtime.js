@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-6XRHVDMF.js";
+} from "../../chunk-EOFM6GYE.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-J3YNJKYZ.js";
+} from "../../chunk-NDR4CZCA.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -588,7 +588,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-EKSUOLCJ.js";
+} from "../../chunk-HCGAQHYY.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -749,7 +749,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-MMO7XWEI.js";
+} from "../../chunk-VXIGPYVW.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -841,7 +841,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-4VVVYXHG.js";
+} from "../../chunk-J42RAOFU.js";
 import {
   pivotKey
 } from "../../chunk-6XM3LILC.js";
@@ -138017,7 +138017,9 @@ function viviDellEnergia(occhio2, states) {
   }
   if (f.soc != null) pezzi2.push(["🔋", `${numero44(f.soc)}%`]);
   if (pezzi2.length < 2) return "";
-  return `<span class="oc-riquadro-vivi">${pezzi2.map(([icona2, valore3]) => `<span><i aria-hidden="true">${icona2}</i><b>${esc(valore3)}</b></span>`).join("")}</span>`;
+  return `<span class="oc-riquadro-vivi">${pezzi2.map(
+    ([icona2, valore3]) => `<span><i aria-hidden="true">${icona2}</i><b>${esc(valore3)}</b></span>`
+  ).join("")}</span>`;
 }
 function nomeDelRiquadro(r) {
   if (r.nome) return r.nome;
@@ -138078,7 +138080,7 @@ function finestraMarkup(titolo3, corpo7, { larga = false, video = false } = {}) 
       <section class="oc-finestra${larga ? " oc-larga" : ""}${video ? " oc-del-video" : ""}" role="dialog" aria-modal="true">
         <div class="oc-finestra-testa">
           <h3>${titolo3}</h3>
-          <button type="button" class="oc-chiudi" data-oc="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button>
+          <button type="button" class="oc-chiudi" data-oc="chiudi"><span aria-hidden="true">✕</span>${esc(t("Chiudi", "Close"))}</button>
         </div>
         <div class="oc-finestra-corpo">${corpo7}</div>
       </section>
@@ -138613,7 +138615,10 @@ function disegna16() {
   const pagina3 = nodo4.querySelector(".oc-pagina");
   const meteo = meteoMarkup(occhio2, states);
   pagina3.dataset.meteo = String(Boolean(meteo));
-  scriviSeCambia(pagina3, `${testataMarkup2(occhio2, admin)}${meteo}${riquadriMarkup(occhio2, states)}`);
+  scriviSeCambia(
+    pagina3,
+    `${testataMarkup2(occhio2, admin)}${meteo}${riquadriMarkup(occhio2, states)}`
+  );
   const sopra = nodo4.querySelector(".oc-sopra");
   const video = sopra.querySelector("[data-oc-video]");
   const ancoraLei = state183.finestra?.tipo === "telecamera" && state183.finestra.cam === video?.dataset.ocVideo;
@@ -138862,17 +138867,23 @@ function alClic4(evento) {
     if (r) apriFinestra({ tipo: "luce", id: r.id });
     return;
   }
-  if (cosa === "luce-livello") return regolaLaLuce(occhio2, { percento: Number(el.dataset.ocLivello) }, el);
+  if (cosa === "luce-livello")
+    return regolaLaLuce(occhio2, { percento: Number(el.dataset.ocLivello) }, el);
   if (cosa === "luce-colore") {
     const rgb = COLORI_DELLA_LUCE[Number(el.dataset.ocColore)];
     if (rgb) regolaLaLuce(occhio2, { rgb }, el);
     return;
   }
-  if (cosa === "luce-bianco") return regolaLaLuce(occhio2, { kelvin: Number(el.dataset.ocKelvin) }, el);
+  if (cosa === "luce-bianco")
+    return regolaLaLuce(occhio2, { kelvin: Number(el.dataset.ocKelvin) }, el);
   if (cosa === "luce-spegni") {
     const r = riquadroDellaFinestra(occhio2);
     const l = r ? regolazioniDellaLuce(r.entita, allStates() || {}) : null;
-    return regolaLaLuce(occhio2, l?.acceso ? { spegni: true } : { percento: l?.percento || 100 }, el);
+    return regolaLaLuce(
+      occhio2,
+      l?.acceso ? { spegni: true } : { percento: l?.percento || 100 },
+      el
+    );
   }
   if (cosa === "riquadro") {
     const r = occhio2.riquadri.find((x) => x.id === el.dataset.ocId);
@@ -138937,6 +138948,20 @@ function installaLoStile8() {
     html.dm-occhio-acceso:not(:has(#editor-modal)),html.dm-occhio-acceso:not(:has(#editor-modal)) body{overflow:hidden!important}
     html:has(#editor-modal) #${ID3}{display:none!important}
     html.dm-occhio-acceso #custom-keypad{z-index:2147483600!important}
+    /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
+     * schermo intero e' finto: il guscio stacca il riquadro del video dalla
+     * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
+     * Ma il suo piano e' sotto quello di questa pagina, che copre tutto: il
+     * video finiva dietro, e nella finestra restava solo il tasto. Qui sale
+     * sopra la pagina (e sotto il tastierino, che se serve deve vedersi). */
+    html.dm-occhio-acceso body>#video-iframe-container{z-index:2147483500!important}
+    /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
+     * schermo intero e' finto: il guscio stacca il riquadro del video dalla
+     * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
+     * Ma il suo piano e' sotto quello di questa pagina, che copre tutto: il
+     * video finiva dietro, e nella finestra restava solo il tasto. Qui sale
+     * sopra la pagina (e sotto il tastierino, che se serve deve vedersi). */
+    html.dm-occhio-acceso body>#video-iframe-container{z-index:2147483500!important}
     /* Il colpo d'occhio e' una pagina sola: non c'e' dove andare, quindi la
      * barra in basso, la sua maniglia e il tasto che galleggia non si
      * disegnano, mai. Lo schermo e' tutto suo. */
@@ -139070,13 +139095,21 @@ function installaLoStile8() {
       background:var(--oc-card);box-shadow:0 30px 80px rgba(0,0,0,.4);animation:oc-sale .45s cubic-bezier(.16,1,.3,1)}
     ${P13} .oc-finestra.oc-larga{max-width:900px}
     @keyframes oc-sale{0%{transform:translateY(24px) scale(.94);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
-    ${P13} .oc-finestra-testa{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 24px;border-bottom:1px solid var(--oc-bordo)}
-    ${P13} .oc-finestra-testa h3{display:flex;align-items:center;gap:8px;margin:0;font-family:'Oswald',system-ui,sans-serif;font-size:19px;font-weight:700;
+    ${P13} .oc-finestra-testa{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 24px;border-bottom:1px solid var(--oc-bordo)}
+    ${P13} .oc-finestra-testa h3{display:flex;align-items:center;gap:8px;min-width:0;margin:0;font-family:'Oswald',system-ui,sans-serif;font-size:19px;font-weight:700;
       letter-spacing:.8px;text-transform:uppercase}
     ${P13} .oc-finestra-testa h3 svg{width:24px;height:24px}
     ${P13} .oc-chiudi,${P13} .oc-indietro{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;cursor:pointer;
       font-size:14px;font-weight:800;color:var(--oc-fioco);background:var(--oc-morbido);transition:transform .3s}
-    ${P13} .oc-chiudi:hover{transform:rotate(90deg)}
+    /* «Ingrandisci il simbolo x con scritta chiudi nei popup.» La ✕ era un
+     * tondino di 36 punti con un segno di 14, in un angolo: sul telefono si
+     * cercava e si mancava. Adesso e' un tasto alto 44, con la ✕ grande e la
+     * parola accanto. La testata stringe i suoi margini di quanto il tasto e'
+     * cresciuto, e resta alta com'era: il video sotto non perde niente. */
+    ${P13} .oc-chiudi{display:inline-flex;align-items:center;gap:8px;width:auto;height:44px;padding:0 16px 0 14px;border-radius:999px;
+      font-size:15px;font-weight:700;letter-spacing:.2px;white-space:nowrap;color:var(--oc-testo);border:1px solid var(--oc-bordo);transition:background .2s}
+    ${P13} .oc-chiudi span{font-size:20px;font-weight:800;line-height:1;transition:transform .3s}
+    ${P13} .oc-chiudi:hover span{transform:rotate(90deg)}
     ${P13} .oc-finestra-corpo{padding:16px 20px 20px;overflow-y:auto}
 
     ${P13} .oc-giorni,${P13} .oc-ore{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -139235,7 +139268,9 @@ function installaLoStile8() {
     /* Un telefono sdraiato e' basso: la testata e i margini si stringono, e
      * quello che avanza va al video. */
     @media(max-height:480px){
-      ${P13} .oc-del-video .oc-finestra-testa{padding:8px 14px}
+      ${P13} .oc-del-video .oc-finestra-testa{padding:6px 14px}
+      ${P13} .oc-del-video .oc-chiudi{height:40px;padding:0 14px 0 12px;font-size:14px}
+      ${P13} .oc-del-video .oc-chiudi span{font-size:18px}
       ${P13} .oc-del-video .oc-finestra-corpo{padding:8px 10px 10px}
       ${P13} .oc-finestra.oc-del-video{--oc-sotto:158px;max-width:min(1280px,max(240px,calc((var(--oc-alto) - var(--oc-sotto))*16/9 + 20px)))}
       ${P13} .oc-finestra.oc-del-video:has(.cam-audio-btn){--oc-sotto:196px}
@@ -139395,7 +139430,7 @@ function installaLoStile8() {
       ${P13} .oc-riquadro strong{font-size:14px;letter-spacing:1px}
       ${P13} .oc-riquadro small{font-size:9.5px;margin-top:6px;padding:3px 8px}
       ${P13} .oc-finestra{max-width:96vw;border-radius:22px}
-      ${P13} .oc-finestra-testa{padding:16px 18px}
+      ${P13} .oc-finestra-testa{padding:12px 18px}
       ${P13} .oc-finestra-testa h3{font-size:16px}
       ${P13} .oc-finestra-corpo{padding:12px 14px 16px}
       ${P13} .oc-linguette-flusso button{padding:9px 4px;font-size:11px;letter-spacing:.3px}

@@ -14,6 +14,37 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.47
+
+- **La Config solo a chi amministra.** «A colpo d'occhio c'è il configura in
+  alto, presente anche su un utente non admin.» A chi in Home Assistant non
+  amministra restavano in vista la chiave inglese del Colpo d'occhio, e nella
+  plancia l'ingranaggio e la linguetta della Config: si aprivano, ma quello
+  che cambiava non gli si salvava. Adesso non li vede più, come già non vedeva
+  la voce «Configurazione» nel menu dell'app. Per chi amministra non cambia
+  niente, e la casella «Utente admin» continua a riservare la Config a chi
+  nomina.
+
+- **Colpo d'occhio su iPhone: il video a schermo intero si vede.** «Se clicco
+  a schermo intero su iPhone non si vede.» Premendo «Schermo Intero» nel
+  video di una telecamera l'immagine spariva, e nella finestra restava solo
+  il tasto: su iPhone il video a tutto schermo finiva dietro la pagina.
+  Adesso le sta davanti, con la ✕ per uscire.
+
+- **Le notifiche seguono la plancia di chi le riceve.** «A un utente ho messo
+  solo le telecamere, ma gli arrivano le notifiche di quando si attiva
+  l'antifurto: lei l'antifurto in quella plancia non ce l'ha.» Finora bastava
+  che la sezione Sicurezza fosse accesa. Adesso inserimenti, disinserimenti,
+  allarme scattato e «stai entrando» arrivano solo a chi nella sua plancia ha
+  una centrale (o i tasti dell'antifurto su misura). Con una plancia a colpo
+  d'occhio arriva solo quello che i suoi riquadri mostrano: telecamere,
+  antifurto, energia. Il movimento arriva solo dalle telecamere che a quella
+  persona si mostrano. Fumo, gas e acqua arrivano sempre, a tutti. Per chi usa
+  la plancia principale non cambia niente.
+- **Colpo d'occhio: la ✕ dei popup è un tasto grande con scritto «Chiudi».**
+  «Ingrandisci il simbolo x con scritta chiudi nei popup.» Era un tondino in
+  un angolo, facile da mancare col dito.
+
 ## 2.0.46
 
 - **Centrali di altre marche: adesso Hikvision c'è davvero.** «Non esce

@@ -701,6 +701,64 @@ test("la telecamera dal vivo si chiude: la ✕, la freccia indietro, l'Esc", asy
   await expect(tela.locator(".oc-finestra")).toHaveCount(0, { timeout: 10_000 });
 });
 
+/* «Ingrandisci il simbolo x con scritta chiudi nei popup.» Un tasto da dito,
+ * con la parola: non un tondino in un angolo. */
+test("il tasto che chiude un popup e' grande e dice «Chiudi»", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "basta una misura");
+  await page.setViewportSize({ width: 393, height: 852 });
+  await boot(page, testInfo);
+  const tela = page.locator("#dm-occhio");
+  await tela.locator('.oc-riquadro[data-tipo="telecamere"]').click();
+  const tasto = tela.locator('.oc-finestra-testa [data-oc="chiudi"]');
+  await expect(tasto).toHaveText(/Chiudi/);
+  /* Si misura a finestra ferma: mentre sale e' rimpicciolita. */
+  await expect
+    .poll(async () => Math.round((await tasto.boundingBox()).height))
+    .toBeGreaterThanOrEqual(44);
+  expect((await tasto.boundingBox()).width).toBeGreaterThanOrEqual(90);
+  await scatta(page, testInfo, "occhio-popup-chiudi");
+  await tasto.click();
+  await expect(tela.locator(".oc-finestra")).toHaveCount(0, { timeout: 10_000 });
+});
+
+/* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo schermo
+ * intero del guscio e' finto: il riquadro del video va nel `body`, fisso. Il
+ * colpo d'occhio copre tutto con un piano piu' alto, e il video ci finiva
+ * dietro: nella finestra restava solo il tasto. */
+test("su iPhone il video a schermo intero sta davanti alla pagina, e si esce", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "basta una misura");
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      get: () =>
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+    });
+  });
+  await boot(page, testInfo);
+  const tela = page.locator("#dm-occhio");
+  await tela.locator('.oc-riquadro[data-tipo="telecamere"]').click();
+  await expect(tela.locator(".oc-cam").first()).toBeVisible({ timeout: 10_000 });
+  await tela.locator(".oc-cam").first().click();
+  await expect(tela.locator("[data-oc-video]")).toHaveCount(1, { timeout: 10_000 });
+  await tela.locator(".cam-fs-btn").click();
+  const inMezzo = () =>
+    page.evaluate(() => {
+      const riquadro = document.getElementById("video-iframe-container");
+      return {
+        nelBody: riquadro.parentNode === document.body,
+        davanti: riquadro.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)),
+        largo: Math.round(riquadro.getBoundingClientRect().width),
+      };
+    });
+  await expect.poll(inMezzo).toEqual({ nelBody: true, davanti: true, largo: 393 });
+  await scatta(page, testInfo, "occhio-video-schermo-intero-iphone");
+  /* La ✕ del video sta davanti anche lei: si esce, e il video torna a posto. */
+  await page.locator("#close-fullscreen-btn").click();
+  await expect(tela.locator("#video-iframe-container")).toBeVisible();
+});
+
 /* «Anche il popup video non si adatta perfettamente allo schermo»: sul Fold
  * aperto la finestra era larga quanto lo schermo e il video, alto nove
  * sedicesimi della larghezza, usciva dal fondo insieme al tasto «Schermo

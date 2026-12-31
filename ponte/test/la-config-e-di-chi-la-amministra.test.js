@@ -308,6 +308,38 @@ test("auth/current_user lo risponde il ponte, con l'utente vero e la sua Config"
   }
 });
 
+test("a chi non amministra la Config non si apre, nemmeno con la casella vuota", async () => {
+  /* «A colpo d'occhio c'è il configura in alto, presente anche su un utente
+   * non admin.» Con la casella vuota il ponte diceva «si'» a chiunque, e la
+   * pagina gli mostrava una porta che al salvataggio restava chiusa. */
+  const domanda = { id: 3, type: "auth/current_user" };
+  const vuota = unaCasa();
+  try {
+    const chiNonAmministra = await vuota.commissioni.rispondi(domanda, { chiChiede: REVISIONE });
+    assert.equal(chiNonAmministra.result.is_admin, false);
+    assert.equal(chiNonAmministra.result.gdahome_config, false);
+    const chiAmministra = await vuota.commissioni.rispondi(domanda, {
+      chiChiede: TITOLARE,
+      puoAmministrare: true,
+    });
+    assert.equal(chiAmministra.result.gdahome_config, true);
+    /* E il salvataggio dice lo stesso: la risposta e la porta sono una. */
+    const salvato = await vuota.commissioni.rispondi(vuota.salva(), { chiChiede: REVISIONE });
+    assert.equal(salvato.error?.code, "unauthorized");
+  } finally {
+    vuota.via();
+  }
+  /* Nominato nella casella, ma in Home Assistant non amministra: salvare non
+   * puo', e allora la porta non la vede. */
+  const nominata = unaCasa({ admin: ["Revisione"] });
+  try {
+    const lui = await nominata.commissioni.rispondi(domanda, { chiChiede: REVISIONE });
+    assert.equal(lui.result.gdahome_config, false);
+  } finally {
+    nominata.via();
+  }
+});
+
 test("dalla pagina in Home Assistant la domanda non arriva alla casa", async () => {
   const casa = unaCasa({ admin: ["Persona Titolare"] });
   try {
