@@ -18,8 +18,10 @@ import { test } from "node:test";
 import { Dispositivi } from "../src/dispositivi.js";
 import { Notifiche } from "../src/notifiche.js";
 import {
+  haLAntifurto,
   percheNoPerLaPlancia,
   planciaDelTelefono,
+  quelloCheNonHa,
   sezioniSpente,
   vociPerLaPlancia,
 } from "../src/sezioni-della-plancia.js";
@@ -31,11 +33,30 @@ const mezzogiorno = () => new Date(2026, 9, 14, 12, 0, 0).getTime();
 const PLANCE = [
   { profilo: "primary", titolo: "Casa", utenti: [UTENTE_A], solo_admin: false },
   { profilo: "telecamere", titolo: "Telecamere", utenti: [], solo_admin: false },
+  { profilo: "guardia", titolo: "Guardia", utenti: [], solo_admin: false },
+  { profilo: "occhio", titolo: "A colpo d'occhio", utenti: [], solo_admin: false },
 ];
+const SENZA_IL_RESTO = { appliances: false, ev: false, energy: false, meteo: false };
+const CENTRALE = "alarm_control_panel.casa";
 const VALORI = {
   primary: {},
-  telecamere: {
-    cd_sections: JSON.stringify({ appliances: false, ev: false, energy: false, meteo: false }),
+  /* La Sicurezza accesa, e dentro solo le telecamere: nessuna centrale. */
+  telecamere: { cd_sections: JSON.stringify(SENZA_IL_RESTO) },
+  /* La stessa, con la centrale scelta. */
+  guardia: {
+    cd_sections: JSON.stringify(SENZA_IL_RESTO),
+    cd_entity_overrides: JSON.stringify({ "dm.security_centrale_allarme": CENTRALE }),
+  },
+  /* Un colpo d'occhio nato dalla principale: le sezioni tutte accese, com'erano
+   * la', e due riquadri soli. */
+  occhio: {
+    cd_occhio: JSON.stringify({
+      attiva: true,
+      riquadri: [
+        { id: "r1", tipo: "telecamere" },
+        { id: "r2", tipo: "apri", entita: "cover.cancello" },
+      ],
+    }),
   },
 };
 
@@ -72,6 +93,112 @@ test("un evento passa se almeno una sua sezione e' accesa; gli allarmi sempre", 
   assert.equal(percheNoPerLaPlancia({ tipo: "personalizzata" }, spente), "");
   assert.equal(percheNoPerLaPlancia({ tipo: "viaggi" }, spente), "");
   assert.equal(percheNoPerLaPlancia({ tipo: "elettrodomestici" }, new Set()), "");
+});
+
+test("l'antifurto c'e' se la plancia ha una centrale, dei tasti suoi o lo «scattato»", () => {
+  assert.equal(haLAntifurto({}), false);
+  assert.equal(haLAntifurto(VALORI.telecamere), false);
+  assert.equal(haLAntifurto(VALORI.guardia), true);
+  assert.equal(
+    haLAntifurto({
+      cd_centrali: JSON.stringify([{ caselle: { "dm.security_centrale_allarme": CENTRALE } }]),
+    }),
+    true,
+  );
+  assert.equal(
+    haLAntifurto({
+      dm_dashboard_state: JSON.stringify({
+        sections: { entityOverrides: { "dm.security_centrale_allarme": CENTRALE } },
+      }),
+    }),
+    true,
+  );
+  assert.equal(
+    haLAntifurto({
+      cd_antifurto_su_misura: JSON.stringify([{ id: "m1", nome: "Notte", entita: "script.notte" }]),
+    }),
+    true,
+  );
+  assert.equal(
+    haLAntifurto({ cd_antifurto_scattato: JSON.stringify({ entita: "binary_sensor.sirena" }) }),
+    true,
+  );
+  /* Una casella che non nomina una centrale non e' una centrale. */
+  assert.equal(
+    haLAntifurto({ cd_entity_overrides: { "dm.security_centrale_allarme": "dm.unmapped" } }),
+    false,
+  );
+});
+
+test("quello che una plancia non ha: l'antifurto senza centrale, e nel colpo d'occhio i riquadri", () => {
+  /* Solo telecamere: manca l'antifurto, le telecamere no. */
+  const telecamere = quelloCheNonHa(VALORI.telecamere);
+  assert.match(percheNoPerLaPlancia({ tipo: "inserimenti" }, telecamere), /antifurto/);
+  assert.match(percheNoPerLaPlancia({ tipo: "antifurto" }, telecamere), /antifurto/);
+  assert.match(percheNoPerLaPlancia({ tipo: "ingresso" }, telecamere), /antifurto/);
+  assert.match(percheNoPerLaPlancia({ tipo: "uscito" }, telecamere), /antifurto/);
+  assert.equal(percheNoPerLaPlancia({ tipo: "movimento" }, telecamere), "");
+  assert.equal(percheNoPerLaPlancia({ tipo: "campanello" }, telecamere), "");
+  assert.equal(percheNoPerLaPlancia({ tipo: "allarmi" }, telecamere), "");
+  /* Con la centrale arriva tutto quello della Sicurezza. */
+  const guardia = quelloCheNonHa(VALORI.guardia);
+  assert.equal(percheNoPerLaPlancia({ tipo: "inserimenti" }, guardia), "");
+  assert.equal(percheNoPerLaPlancia({ tipo: "antifurto" }, guardia), "");
+  /* La plancia di casa resta com'era: senza una centrale scelta guarda tutte
+   * quelle di casa, e l'antifurto arriva. */
+  assert.equal(quelloCheNonHa({}, { principale: true }).size, 0);
+  assert.equal(
+    percheNoPerLaPlancia({ tipo: "inserimenti" }, quelloCheNonHa({}, { principale: true })),
+    "",
+  );
+  assert.match(
+    percheNoPerLaPlancia({ tipo: "inserimenti" }, quelloCheNonHa({ cd_sections: { ev: false } })),
+    /antifurto/,
+  );
+  /* Spenta la Sicurezza mancano tutte e due le meta', anche in quella di casa. */
+  const spenta = quelloCheNonHa({ cd_sections: { security: false } }, { principale: true });
+  assert.match(percheNoPerLaPlancia({ tipo: "inserimenti" }, spenta), /security/);
+  assert.match(percheNoPerLaPlancia({ tipo: "movimento" }, spenta), /security/);
+
+  /* Il colpo d'occhio: telecamere e un cancello. Le sezioni accese non contano. */
+  const occhio = quelloCheNonHa(VALORI.occhio);
+  assert.equal(percheNoPerLaPlancia({ tipo: "movimento" }, occhio), "");
+  assert.equal(percheNoPerLaPlancia({ tipo: "campanello" }, occhio), "");
+  assert.equal(percheNoPerLaPlancia({ tipo: "allarmi" }, occhio), "");
+  assert.equal(percheNoPerLaPlancia({ tipo: "personalizzata" }, occhio), "");
+  for (const tipo of [
+    "inserimenti",
+    "antifurto",
+    "aperture",
+    "elettrodomestici",
+    "blackout",
+    "pioggia",
+    "arrivi",
+    "riepilogo",
+  ])
+    assert.notEqual(percheNoPerLaPlancia({ tipo }, occhio), "", tipo);
+  /* Coi riquadri dell'antifurto e dell'energia, e il meteo in testa. */
+  const pieno = quelloCheNonHa({
+    cd_occhio: {
+      attiva: true,
+      meteo: "weather.casa",
+      riquadri: [{ id: "r1", tipo: "energia" }],
+      perStanza: { cucina: [{ id: "r2", tipo: "antifurto" }] },
+    },
+  });
+  for (const tipo of ["inserimenti", "aperture", "blackout", "pioggia", "riepilogo"])
+    assert.equal(percheNoPerLaPlancia({ tipo }, pieno), "", tipo);
+  assert.notEqual(percheNoPerLaPlancia({ tipo: "elettrodomestici" }, pieno), "");
+  /* Un colpo d'occhio spento non e' un colpo d'occhio. */
+  assert.equal(
+    percheNoPerLaPlancia(
+      { tipo: "elettrodomestici" },
+      quelloCheNonHa({ cd_occhio: { attiva: false, riquadri: [] } }),
+    ),
+    "",
+  );
+  /* E quello della casa resta la casa. */
+  assert.equal(quelloCheNonHa(VALORI.occhio, { principale: true }).size, 0);
 });
 
 test("all'ospite solo quello che l'invito permette", () => {
@@ -142,7 +269,7 @@ const evento = (tipo, extra = {}) => ({
   ...extra,
 });
 
-test("con la plancia delle telecamere «elettrodomestico finito» non arriva, l'antifurto si'", async () => {
+test("con la plancia delle telecamere non arrivano ne' «elettrodomestico finito» ne' l'antifurto", async () => {
   const banco = unBanco();
   try {
     await banco.chiedi({
@@ -155,15 +282,53 @@ test("con la plancia delle telecamere «elettrodomestico finito» non arriva, l'
       impostazioni: { silenzio: { acceso: false } },
     });
     assert.equal(await banco.notifiche.consegna(evento("elettrodomestici")), 0);
-    assert.equal(await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente" })), 1);
+    /* «Gli arrivano le notifiche di quando si attiva l'antifurto, ma lei
+     * l'antifurto in quella plancia non ce l'ha.» */
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 0);
+    assert.equal(await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente" })), 0);
+    /* Fumo, gas, acqua: sempre. */
+    assert.equal(await banco.notifiche.consegna(evento("allarmi", { urgenza: "urgente" })), 1);
+    /* Il movimento davanti a una telecamera si'; quello di un sensore senza
+     * telecamera e' dell'antifurto. */
+    assert.equal(
+      await banco.notifiche.consegna(evento("movimento", { camera: "camera.ingresso" })),
+      1,
+    );
+    assert.equal(await banco.notifiche.consegna(evento("movimento")), 0);
 
     /* L'elenco delle voci che il telefono puo' scegliere segue la plancia. */
     const stato = await banco.chiedi({ type: "ponte/notifiche/stato" });
     const voci = Object.values(stato.result.categorie).flat();
     assert.ok(!voci.includes("elettrodomestici"));
-    assert.ok(voci.includes("antifurto"));
+    assert.ok(!voci.includes("antifurto"));
+    assert.ok(!voci.includes("inserimenti"));
+    assert.ok(voci.includes("movimento"));
     assert.equal(stato.result.plancia, "telecamere");
     assert.ok(stato.result.sezioniSpente.includes("appliances"));
+    /* Le sezioni spente restano sezioni: l'app ci fa il menu. */
+    assert.ok(!stato.result.sezioniSpente.includes("antifurto"));
+
+    /* La stessa plancia con la centrale: l'antifurto arriva. */
+    await banco.chiedi({ type: "ponte/notifiche/imposta", plancia: "guardia" });
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 1);
+    assert.equal(await banco.notifiche.consegna(evento("antifurto", { urgenza: "urgente" })), 1);
+    assert.equal(await banco.notifiche.consegna(evento("movimento")), 1);
+    assert.ok(
+      Object.values((await banco.chiedi({ type: "ponte/notifiche/stato" })).result.categorie)
+        .flat()
+        .includes("inserimenti"),
+    );
+
+    /* Il colpo d'occhio con le telecamere e il cancello: niente antifurto,
+     * niente elettrodomestici, il movimento delle sue telecamere si'. */
+    await banco.chiedi({ type: "ponte/notifiche/imposta", plancia: "occhio" });
+    assert.equal(await banco.notifiche.consegna(evento("inserimenti")), 0);
+    assert.equal(await banco.notifiche.consegna(evento("elettrodomestici")), 0);
+    assert.equal(
+      await banco.notifiche.consegna(evento("movimento", { camera: "camera.ingresso" })),
+      1,
+    );
+    await banco.chiedi({ type: "ponte/notifiche/imposta", plancia: "telecamere" });
 
     /* E le ricariche dell'auto, senza la sezione Auto, non si leggono. */
     const ricariche = await banco.chiedi({ type: "ponte/auto/ricariche-di-casa" });

@@ -19,21 +19,58 @@
  *   sue sezioni e' accesa. Gli allarmi (fumo, gas, acqua) arrivano sempre: sono
  *   la sicurezza delle persone, non una sezione della plancia.
  * - e i permessi dell'invito per l'ospite: senza «antifurto» niente antifurto,
- *   senza «telecamere» niente movimento ne' campanello. */
+ *   senza «telecamere» niente movimento ne' campanello.
+ *
+ * «Le notifiche che arrivano agli altri utenti devono riguardare la plancia
+ * che hanno: a un utente ho messo solo le telecamere, ma gli arrivano le
+ * notifiche di quando si attiva l'antifurto, e lei l'antifurto in quella
+ * plancia non ce l'ha.»
+ *
+ * La sezione accesa non basta. Dentro la Sicurezza stanno due cose che non
+ * vanno sempre insieme, l'antifurto e le telecamere: una plancia fatta per
+ * guardare le telecamere ha la Sicurezza accesa e nessuna centrale, e le
+ * arrivava ogni inserimento. E una plancia a colpo d'occhio le sezioni non le
+ * ha proprio: ha i suoi riquadri, e `cd_sections` li' dentro e' quello che e'
+ * rimasto dalla plancia da cui e' partita. Quindi (`quelloCheNonHa`):
+ *
+ * - l'antifurto c'e' se la plancia ha una centrale, dei modi su misura o lo
+ *   «scattato»; nel colpo d'occhio, se ha il riquadro dell'antifurto;
+ * - nel colpo d'occhio vale solo quello che i riquadri mostrano;
+ * - la plancia principale e' la casa: resta com'era, con tutte le centrali di
+ *   casa anche se non ne ha scelta una (`centraliDaGuardare`). */
+import {
+  CASELLA_DELLO_SCATTATO,
+  CHIAVE_ANTIFURTO_SCATTATO,
+  CHIAVE_ANTIFURTO_SU_MISURA,
+  normalizzaModiSuMisura,
+  normalizzaScattato,
+} from "../plancia/src/core/antifurto-su-misura.js";
+import { CHIAVE_OCCHIO, occhioPulito } from "../plancia/src/core/colpo-d-occhio.js";
+import { centraliDaGuardare } from "../plancia/src/core/i-modi-della-casa.js";
 import { laVede } from "./plance.js";
+
+/* Le due meta' della Sicurezza. Non sono sezioni con un interruttore: sono
+ * quello che la plancia ci ha messo dentro. Spenta la Sicurezza, mancano
+ * tutte e due. */
+export const ANTIFURTO = "antifurto";
+export const TELECAMERE = "telecamere";
+const SICUREZZA = "security";
+const META_DELLA_SICUREZZA = new Set([ANTIFURTO, TELECAMERE]);
 
 /* Le sezioni della plancia (`plancia/src/core/lelenco-delle-sezioni.js`) a cui
  * appartiene ciascun evento. Un evento che qui non c'e' — una personalizzata,
  * un messaggio di Home Assistant, la prova, un viaggio di GdANav — non dipende
  * da nessuna sezione. */
 export const SEZIONI_DELL_EVENTO = Object.freeze({
-  antifurto: ["security"],
-  ingresso: ["security"],
-  inserimenti: ["security"],
-  uscito: ["security"],
-  movimento: ["security"],
-  campanello: ["security", "citofono"],
-  aperture: ["varchi", "porte", "security"],
+  antifurto: [ANTIFURTO],
+  ingresso: [ANTIFURTO],
+  inserimenti: [ANTIFURTO],
+  uscito: [ANTIFURTO],
+  /* Il movimento e' di chi guarda le telecamere o di chi ha l'antifurto; di
+   * quale telecamera, lo guarda chi consegna (`notifiche.js`). */
+  movimento: [TELECAMERE, ANTIFURTO],
+  campanello: [TELECAMERE, "citofono"],
+  aperture: ["varchi", "porte", ANTIFURTO],
   blackout: ["energy", "ups"],
   elettrodomestici: ["appliances"],
   frigo: ["appliances"],
@@ -75,8 +112,69 @@ export function sezioniSpente(valori = {}) {
   return spente;
 }
 
-/** Se una sezione e' accesa: quello che non e' scritto e' acceso. */
-export const sezioneAccesa = (spente, chiave) => !spente?.has?.(chiave);
+/** Se una sezione e' accesa: quello che non e' scritto e' acceso. L'antifurto
+ * e le telecamere stanno nella Sicurezza: spenta lei, spenti loro. */
+export const sezioneAccesa = (spente, chiave) =>
+  !spente?.has?.(chiave) && !(META_DELLA_SICUREZZA.has(chiave) && spente?.has?.(SICUREZZA));
+
+function comeLista(valore) {
+  if (Array.isArray(valore)) return valore;
+  if (typeof valore !== "string" || !valore.trim()) return [];
+  try {
+    const letta = JSON.parse(valore);
+    return Array.isArray(letta) ? letta : [];
+  } catch (_errore) {
+    return [];
+  }
+}
+
+/** Se in questa plancia l'antifurto c'e': una centrale scelta (una, o una per
+ * area), dei tasti su misura, o l'entita' che dice «scattato». */
+export function haLAntifurto(valori = {}) {
+  if (centraliDaGuardare(valori, []).length) return true;
+  if (normalizzaModiSuMisura(comeLista(valori?.[CHIAVE_ANTIFURTO_SU_MISURA])).length) return true;
+  const caselle = {
+    ...(comeOggetto(
+      comeOggetto(comeOggetto(valori?.dm_dashboard_state)?.sections)?.entityOverrides,
+    ) || {}),
+    ...(comeOggetto(valori?.cd_entity_overrides) || {}),
+  };
+  return Boolean(
+    normalizzaScattato(valori?.[CHIAVE_ANTIFURTO_SCATTATO], caselle[CASELLA_DELLO_SCATTATO]),
+  );
+}
+
+/* Quello che i riquadri di un colpo d'occhio portano con se'. Gli altri —
+ * una luce, una presa, il clima, una tapparella, una scena, un cancello da
+ * aprire — non hanno notifiche loro. */
+const DAL_RIQUADRO = Object.freeze({
+  energia: "energy",
+  telecamere: TELECAMERE,
+  antifurto: ANTIFURTO,
+});
+
+/**
+ * Quello che la plancia di chi riceve non ha: le sezioni spente, e
+ * l'antifurto e le telecamere quando non ci sono. `principale`: la plancia di
+ * casa, che resta com'era.
+ */
+export function quelloCheNonHa(valori = {}, { principale = false } = {}) {
+  const occhio =
+    principale || !valori?.[CHIAVE_OCCHIO] ? null : occhioPulito(valori[CHIAVE_OCCHIO]);
+  if (occhio?.attiva) {
+    const ha = new Set(occhio.meteo ? ["meteo"] : []);
+    for (const riquadro of [...occhio.riquadri, ...Object.values(occhio.perStanza).flat()])
+      if (DAL_RIQUADRO[riquadro.tipo]) ha.add(DAL_RIQUADRO[riquadro.tipo]);
+    const manca = new Set();
+    for (const sezioni of Object.values(SEZIONI_DELL_EVENTO))
+      for (const una of sezioni) if (!ha.has(una)) manca.add(una);
+    return manca;
+  }
+  const manca = sezioniSpente(valori);
+  if (manca.has(SICUREZZA)) for (const meta of META_DELLA_SICUREZZA) manca.add(meta);
+  else if (!principale && !haLAntifurto(valori)) manca.add(ANTIFURTO);
+  return manca;
+}
 
 /**
  * Quale plancia usa un telefono. `chiesta` e' quella che l'app ha detto di
@@ -104,8 +202,13 @@ export function percheNoPerLaPlancia(evento, spente, ospite = null) {
   const tipo = String(evento?.tipo || "");
   if (tipo === "allarmi" || tipo === "prova") return "";
   const sezioni = SEZIONI_DELL_EVENTO[tipo];
-  if (sezioni?.length && spente?.size && !sezioni.some((una) => sezioneAccesa(spente, una)))
-    return `sezione «${sezioni[0]}» spenta nella sua plancia`;
+  if (sezioni?.length && spente?.size && !sezioni.some((una) => sezioneAccesa(spente, una))) {
+    if (!META_DELLA_SICUREZZA.has(sezioni[0]))
+      return `sezione «${sezioni[0]}» spenta nella sua plancia`;
+    return spente.has(SICUREZZA)
+      ? `sezione «${SICUREZZA}» spenta nella sua plancia`
+      : `nella sua plancia «${sezioni[0]}» non c'e'`;
+  }
   const permesso = PERMESSO_DELL_EVENTO[tipo];
   if (ospite && permesso && ospite.permessi?.[permesso] !== true)
     return `l'invito non permette «${permesso}»`;

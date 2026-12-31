@@ -73,8 +73,11 @@ import { chiudiLaFoto, chiudiLaSpinta, CONTENUTO_MASSIMO, FOTO_CHIARA_MASSIMA } 
 import { rimpicciolisci as rimpicciolisciDiCasa } from "./rimpicciolisci.js";
 import { vedeQualcosa } from "./plance.js";
 import {
+  ANTIFURTO,
   percheNoPerLaPlancia,
   planciaDelTelefono,
+  quelloCheNonHa,
+  sezioneAccesa,
   sezioniSpente,
   vociPerLaPlancia,
 } from "./sezioni-della-plancia.js";
@@ -1374,13 +1377,19 @@ export class Notifiche {
         amministra,
         PROFILO_PRINCIPALE,
       );
-      if (!profilo) return { profilo: null, spente: new Set() };
+      if (!profilo) return { profilo: null, spente: new Set(), manca: new Set() };
       const valori = this.configurazione?.valori
         ? this.configurazione.valori(profilo)
         : this.configurazione?.leggi?.(profilo)?.snapshot?.values || {};
-      return { profilo, spente: sezioniSpente(valori) };
+      return {
+        profilo,
+        spente: sezioniSpente(valori),
+        /* Per quello che arriva non bastano le sezioni spente: conta anche
+         * se in quella plancia l'antifurto c'e' (`quelloCheNonHa`). */
+        manca: quelloCheNonHa(valori, { principale: profilo === PROFILO_PRINCIPALE }),
+      };
     } catch (_errore) {
-      return { profilo: null, spente: new Set() };
+      return { profilo: null, spente: new Set(), manca: new Set() };
     }
   }
 
@@ -1559,10 +1568,26 @@ export class Notifiche {
        * plancia di questo telefono, e all'ospite solo se l'invito lo
        * permette. */
       const plancia = this._laSuaPlancia(voce, utente, amministra);
-      const perLaPlancia = percheNoPerLaPlancia(evento, plancia.spente, dispositivo.ospite);
+      const perLaPlancia = percheNoPerLaPlancia(evento, plancia.manca, dispositivo.ospite);
       if (perLaPlancia) {
         no(dispositivo.id, perLaPlancia);
         continue;
+      }
+      /* Il movimento porta il nome di dove e' stato visto. Da una telecamera
+       * che a questa persona non si mostra non arriva, nemmeno senza foto; e
+       * quello di un sensore senza telecamera e' dell'antifurto. */
+      if (evento.tipo === "movimento") {
+        const perIlMovimento = evento.camera
+          ? this._vedeLaTelecamera(utente, amministra, evento.camera)
+            ? ""
+            : "il movimento e' di una telecamera che non gli si mostra"
+          : sezioneAccesa(plancia.manca, ANTIFURTO)
+            ? ""
+            : "movimento senza telecamera, e nella sua plancia l'antifurto non c'e'";
+        if (perIlMovimento) {
+          no(dispositivo.id, perIlMovimento);
+          continue;
+        }
       }
       const imp = impostazioniPulite(voce.impostazioni);
       const percheNo = this._percheNo(imp, evento, utente);
@@ -2749,7 +2774,7 @@ export class Notifiche {
     const plancia = this._laSuaPlancia(voce, utente, amministra);
     const categorie = Object.fromEntries(
       Object.entries(CATEGORIE)
-        .map(([nome, voci]) => [nome, vociPerLaPlancia(voci, plancia.spente)])
+        .map(([nome, voci]) => [nome, vociPerLaPlancia(voci, plancia.manca)])
         .filter(([, voci]) => voci.length),
     );
     return {

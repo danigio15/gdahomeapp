@@ -504,7 +504,7 @@ function finestraMarkup(titolo, corpo, { larga = false, video = false } = {}) {
       <section class="oc-finestra${larga ? " oc-larga" : ""}${video ? " oc-del-video" : ""}" role="dialog" aria-modal="true">
         <div class="oc-finestra-testa">
           <h3>${titolo}</h3>
-          <button type="button" class="oc-chiudi" data-oc="chiudi" aria-label="${esc(t("Chiudi", "Close"))}">✕</button>
+          <button type="button" class="oc-chiudi" data-oc="chiudi"><span aria-hidden="true">✕</span>${esc(t("Chiudi", "Close"))}</button>
         </div>
         <div class="oc-finestra-corpo">${corpo}</div>
       </section>
@@ -1825,13 +1825,21 @@ function installaLoStile() {
       background:var(--oc-card);box-shadow:0 30px 80px rgba(0,0,0,.4);animation:oc-sale .45s cubic-bezier(.16,1,.3,1)}
     ${P} .oc-finestra.oc-larga{max-width:900px}
     @keyframes oc-sale{0%{transform:translateY(24px) scale(.94);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
-    ${P} .oc-finestra-testa{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 24px;border-bottom:1px solid var(--oc-bordo)}
-    ${P} .oc-finestra-testa h3{display:flex;align-items:center;gap:8px;margin:0;font-family:'Oswald',system-ui,sans-serif;font-size:19px;font-weight:700;
+    ${P} .oc-finestra-testa{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 24px;border-bottom:1px solid var(--oc-bordo)}
+    ${P} .oc-finestra-testa h3{display:flex;align-items:center;gap:8px;min-width:0;margin:0;font-family:'Oswald',system-ui,sans-serif;font-size:19px;font-weight:700;
       letter-spacing:.8px;text-transform:uppercase}
     ${P} .oc-finestra-testa h3 svg{width:24px;height:24px}
     ${P} .oc-chiudi,${P} .oc-indietro{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;cursor:pointer;
       font-size:14px;font-weight:800;color:var(--oc-fioco);background:var(--oc-morbido);transition:transform .3s}
-    ${P} .oc-chiudi:hover{transform:rotate(90deg)}
+    /* «Ingrandisci il simbolo x con scritta chiudi nei popup.» La ✕ era un
+     * tondino di 36 punti con un segno di 14, in un angolo: sul telefono si
+     * cercava e si mancava. Adesso e' un tasto alto 44, con la ✕ grande e la
+     * parola accanto. La testata stringe i suoi margini di quanto il tasto e'
+     * cresciuto, e resta alta com'era: il video sotto non perde niente. */
+    ${P} .oc-chiudi{display:inline-flex;align-items:center;gap:8px;width:auto;height:44px;padding:0 16px 0 14px;border-radius:999px;
+      font-size:15px;font-weight:700;letter-spacing:.2px;white-space:nowrap;color:var(--oc-testo);border:1px solid var(--oc-bordo);transition:background .2s}
+    ${P} .oc-chiudi span{font-size:20px;font-weight:800;line-height:1;transition:transform .3s}
+    ${P} .oc-chiudi:hover span{transform:rotate(90deg)}
     ${P} .oc-finestra-corpo{padding:16px 20px 20px;overflow-y:auto}
 
     ${P} .oc-giorni,${P} .oc-ore{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -1990,7 +1998,9 @@ function installaLoStile() {
     /* Un telefono sdraiato e' basso: la testata e i margini si stringono, e
      * quello che avanza va al video. */
     @media(max-height:480px){
-      ${P} .oc-del-video .oc-finestra-testa{padding:8px 14px}
+      ${P} .oc-del-video .oc-finestra-testa{padding:6px 14px}
+      ${P} .oc-del-video .oc-chiudi{height:40px;padding:0 14px 0 12px;font-size:14px}
+      ${P} .oc-del-video .oc-chiudi span{font-size:18px}
       ${P} .oc-del-video .oc-finestra-corpo{padding:8px 10px 10px}
       ${P} .oc-finestra.oc-del-video{--oc-sotto:158px;max-width:min(1280px,max(240px,calc((var(--oc-alto) - var(--oc-sotto))*16/9 + 20px)))}
       ${P} .oc-finestra.oc-del-video:has(.cam-audio-btn){--oc-sotto:196px}
@@ -2150,7 +2160,7 @@ function installaLoStile() {
       ${P} .oc-riquadro strong{font-size:14px;letter-spacing:1px}
       ${P} .oc-riquadro small{font-size:9.5px;margin-top:6px;padding:3px 8px}
       ${P} .oc-finestra{max-width:96vw;border-radius:22px}
-      ${P} .oc-finestra-testa{padding:16px 18px}
+      ${P} .oc-finestra-testa{padding:12px 18px}
       ${P} .oc-finestra-testa h3{font-size:16px}
       ${P} .oc-finestra-corpo{padding:12px 14px 16px}
       ${P} .oc-linguette-flusso button{padding:9px 4px;font-size:11px;letter-spacing:.3px}

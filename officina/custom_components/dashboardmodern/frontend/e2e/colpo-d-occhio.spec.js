@@ -701,6 +701,26 @@ test("la telecamera dal vivo si chiude: la ✕, la freccia indietro, l'Esc", asy
   await expect(tela.locator(".oc-finestra")).toHaveCount(0, { timeout: 10_000 });
 });
 
+/* «Ingrandisci il simbolo x con scritta chiudi nei popup.» Un tasto da dito,
+ * con la parola: non un tondino in un angolo. */
+test("il tasto che chiude un popup e' grande e dice «Chiudi»", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "basta una misura");
+  await page.setViewportSize({ width: 393, height: 852 });
+  await boot(page, testInfo);
+  const tela = page.locator("#dm-occhio");
+  await tela.locator('.oc-riquadro[data-tipo="telecamere"]').click();
+  const tasto = tela.locator('.oc-finestra-testa [data-oc="chiudi"]');
+  await expect(tasto).toHaveText(/Chiudi/);
+  /* Si misura a finestra ferma: mentre sale e' rimpicciolita. */
+  await expect
+    .poll(async () => Math.round((await tasto.boundingBox()).height))
+    .toBeGreaterThanOrEqual(44);
+  expect((await tasto.boundingBox()).width).toBeGreaterThanOrEqual(90);
+  await scatta(page, testInfo, "occhio-popup-chiudi");
+  await tasto.click();
+  await expect(tela.locator(".oc-finestra")).toHaveCount(0, { timeout: 10_000 });
+});
+
 /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo schermo
  * intero del guscio e' finto: il riquadro del video va nel `body`, fisso. Il
  * colpo d'occhio copre tutto con un piano piu' alto, e il video ci finiva
