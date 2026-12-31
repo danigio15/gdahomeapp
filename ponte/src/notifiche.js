@@ -79,6 +79,7 @@ import {
   quelloCheNonHa,
   sezioneAccesa,
   sezioniSpente,
+  laPlanciaHa,
   nominaLEntita,
   vociPerLaPlancia,
 } from "./sezioni-della-plancia.js";
@@ -1392,6 +1393,10 @@ export class Notifiche {
         /* Se la plancia nomina un'entita': l'allarme di un sensore arriva a
          * chi quel sensore lo vede (`nominaLEntita`). */
         nomina: (entita) => nominaLEntita(valori, entita),
+        /* Se la plancia ha quello di cui un evento parla: la sua centrale,
+         * la sua telecamera, il suo sensore, la sua persona, il suo animale
+         * (`laPlanciaHa`). */
+        ha: (evento) => laPlanciaHa(valori, evento),
         spente: sezioniSpente(valori),
         /* Per quello che arriva non bastano le sezioni spente: conta anche
          * se in quella plancia l'antifurto c'e' (`quelloCheNonHa`). */
@@ -1587,10 +1592,7 @@ export class Notifiche {
       const perLaPlancia = percheNoPerLaPlancia(evento, plancia.manca, dispositivo.ospite, {
         principale: plancia.principale,
         utente,
-        nominata:
-          evento.tipo === "allarmi" && !plancia.principale
-            ? plancia.nomina?.(evento.entita) === true
-            : false,
+        nominata: !plancia.principale && plancia.ha?.(evento) === true,
       });
       if (perLaPlancia) {
         no(dispositivo.id, perLaPlancia);

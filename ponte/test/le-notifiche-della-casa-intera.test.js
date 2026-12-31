@@ -16,6 +16,12 @@
  * «Anche l'allarme fumi eccetera deve sempre comandare cosa quell'utente
  * vede»: fumo, gas, acqua arrivano a B solo da un sensore che la sua plancia
  * nomina.
+ *
+ * «E' arrivata la notifica che l'antifurto non si e' attivato su un telefono
+ * dove non ha quella plancia. Verifica a fondo tutte le notifiche.» La regola
+ * e' diventata una sola, per ogni tipo: a B arriva solo quello che parla di
+ * qualcosa che la sua plancia nomina. In fondo c'e' la tabella di tutti i
+ * tipi che la casa sa mandare, uno per uno.
  */
 
 import { test } from "node:test";
@@ -28,12 +34,16 @@ import { Dispositivi } from "../src/dispositivi.js";
 import { Notifiche } from "../src/notifiche.js";
 import {
   DELLA_CASA_INTERA,
+  DI_CHI_LE_RICEVE,
   SOLO_PER_NOME,
+  diCosaParla,
   ePerNome,
   nominaLEntita,
   percheNoPerLaPlancia,
+  planciaDelTelefono,
   vociPerLaPlancia,
 } from "../src/sezioni-della-plancia.js";
+import { CATEGORIE } from "../src/sentinella.js";
 
 const UTENTE_A = "a".repeat(32);
 const UTENTE_B = "b".repeat(32);
@@ -235,7 +245,7 @@ test("la regola, da sola: la casa intera e «per nome»", () => {
 });
 
 test("«La tua giornata» e i suggerimenti: a chi ha la plancia di casa, e basta", async () => {
-  const casa = unaCasa();
+  const casa = unaCasa({ dellaSeconda: { cd_meteo: JSON.stringify({ entita: "weather.casa" }) } });
   try {
     await casa.registra(casa.a, "primary");
     await casa.registra(casa.b, "seconda");
@@ -255,9 +265,12 @@ test("«La tua giornata» e i suggerimenti: a chi ha la plancia di casa, e basta
     );
     await casa.notifiche.consegna(evento("suggerimenti", { importante: true }));
     assert.equal(casa.arrivate(), "A");
-    /* Quello che e' di una sezione accesa arriva a tutti e due. */
-    await casa.notifiche.consegna(evento("pioggia"));
+    /* Quello che e' di una sezione accesa, e di una cosa che la sua plancia
+     * ha, arriva a tutti e due. */
+    await casa.notifiche.consegna(evento("pioggia", { entita: "weather.casa" }));
     assert.equal(casa.arrivate(), "AB");
+    await casa.notifiche.consegna(evento("pioggia", { entita: "binary_sensor.pioggia_orto" }));
+    assert.equal(casa.arrivate(), "A");
 
     /* La pagina «La tua giornata» dell'app: la stessa porta. */
     const pagina = await casa.chiedi(casa.b, { type: "ponte/energia/giornata" });
@@ -391,7 +404,12 @@ test("le automazioni di Home Assistant: a chi non ha la plancia di casa solo le 
 });
 
 test("il campanello di una telecamera che non gli si mostra non suona da lui", async () => {
-  const casa = unaCasa({ chiuse: ["camera.ingresso"] });
+  const casa = unaCasa({
+    chiuse: ["camera.ingresso"],
+    dellaSeconda: {
+      cd_cameras: JSON.stringify([{ entity: "camera.cortile" }, { entity: "camera.ingresso" }]),
+    },
+  });
   try {
     await casa.registra(casa.a, "primary");
     await casa.registra(casa.b, "seconda");
@@ -399,13 +417,19 @@ test("il campanello di una telecamera che non gli si mostra non suona da lui", a
       evento("campanello", { urgenza: "urgente", camera: "camera.ingresso" }),
     );
     assert.equal(casa.arrivate(), "A");
-    /* Una che gli si mostra, o un campanello senza telecamera: suona. */
+    /* Una che gli si mostra e che la sua plancia ha: suona. */
     await casa.notifiche.consegna(
       evento("campanello", { urgenza: "urgente", camera: "camera.cortile" }),
     );
     assert.equal(casa.arrivate(), "AB");
+    /* Un campanello che la sua plancia non ha — un'altra telecamera, o
+     * nessuna — suona solo nella plancia di casa. */
+    await casa.notifiche.consegna(
+      evento("campanello", { urgenza: "urgente", camera: "camera.cancello" }),
+    );
+    assert.equal(casa.arrivate(), "A");
     await casa.notifiche.consegna(evento("campanello", { urgenza: "urgente" }));
-    assert.equal(casa.arrivate(), "AB");
+    assert.equal(casa.arrivate(), "A");
   } finally {
     casa.spegni();
   }
@@ -452,6 +476,158 @@ test("fumo, gas, acqua: a chi ha una plancia sua solo dai sensori che ha li'", a
   } finally {
     casa.spegni();
   }
+});
+
+/* Tutti i tipi che la casa sa mandare, presi dall'elenco vero delle voci
+ * (`CATEGORIE`): cosi' un tipo aggiunto domani finisce qui da solo, e se
+ * nessuno ha detto come si comporta questa prova cade. */
+const TUTTI_I_TIPI = [...new Set(Object.values(CATEGORIE).flat())];
+/* Di cosa parla ognuno, in una casa di prova. */
+const PARLA_DI = {
+  antifurto: { entita: "alarm_control_panel.casa" },
+  ingresso: { entita: "alarm_control_panel.casa" },
+  inserimenti: { entita: "alarm_control_panel.casa" },
+  uscito: { entita: "alarm_control_panel.casa" },
+  allarmi: { entita: "binary_sensor.fumo_studio" },
+  campanello: { entita: "event.campanello", camera: "camera.ingresso" },
+  blackout: { entita: "sensor.gruppo" },
+  aperture: { entita: "binary_sensor.porta_studio" },
+  movimento: { entita: "binary_sensor.movimento_studio", camera: "camera.ingresso" },
+  elettrodomestici: { entita: "sensor.lavatrice" },
+  frigo: { entita: "sensor.frigo" },
+  pioggia: { entita: "weather.casa" },
+  animali: { animale: "animale-1", animaleNome: "Micio" },
+  arrivi: { entita: "person.uno", persona: "person.uno" },
+};
+/* Una plancia in piu' che nomina proprio tutto quello: la copia di casa, con
+ * la sua centrale scelta (senza, l'antifurto non ce l'ha: vedi
+ * `la-plancia-decide-cosa-arriva.test.js`). */
+const LA_COPIA = {
+  cd_entity_overrides: JSON.stringify({
+    "dm.security_centrale_allarme": "alarm_control_panel.casa",
+  }),
+  cd_animali: JSON.stringify([{ id: "animale-1", nome: "Micio" }]),
+  cd_tutto: JSON.stringify(
+    Object.values(PARLA_DI).flatMap((d) => Object.values(d).map((id) => ({ id }))),
+  ),
+};
+
+test("la tabella di tutti i tipi: a una plancia in piu' solo quello che nomina", async () => {
+  /* Ogni tipo ha una riga: della casa intera, per nome, di chi lo riceve, o
+   * «parla di qualcosa». Nessuno resta senza regola. */
+  for (const tipo of TUTTI_I_TIPI) {
+    const regole = [
+      DELLA_CASA_INTERA.includes(tipo),
+      SOLO_PER_NOME.includes(tipo),
+      DI_CHI_LE_RICEVE.includes(tipo),
+      Boolean(PARLA_DI[tipo]),
+    ].filter(Boolean).length;
+    assert.equal(regole, 1, `«${tipo}» deve avere una regola, e una sola`);
+  }
+  const vuota = unaCasa();
+  const copia = unaCasa({ dellaSeconda: LA_COPIA });
+  try {
+    for (const casa of [vuota, copia]) {
+      await casa.registra(casa.a, "primary");
+      await casa.registra(casa.b, "seconda");
+      /* Chi arriva lo si sceglie persona per persona. */
+      for (const chi of [casa.a, casa.b])
+        await casa.chiedi(chi, {
+          type: "ponte/notifiche/imposta",
+          impostazioni: { persone: ["person.uno"], eventi: { ingresso: true } },
+        });
+    }
+    for (const [tipo, cosa] of Object.entries(PARLA_DI)) {
+      const uno = () => evento(tipo, { urgenza: "urgente", ...cosa });
+      if (tipo !== "animali")
+        assert.deepEqual(diCosaParla(uno()).sort(), Object.values(cosa).sort());
+      /* Nella plancia in piu' che non lo nomina: solo alla plancia di casa. */
+      await vuota.notifiche.consegna(uno());
+      assert.equal(vuota.arrivate(), "A", `«${tipo}» non nominato`);
+      /* In quella che lo nomina: a tutti e due. */
+      await copia.notifiche.consegna(uno());
+      assert.equal(copia.arrivate(), "AB", `«${tipo}» nominato`);
+      /* E senza dire di cosa parla, nemmeno li'. */
+      await copia.notifiche.consegna(evento(tipo, { urgenza: "urgente" }));
+      assert.notEqual(copia.arrivate(), "AB", `«${tipo}» che non dice di cosa parla`);
+    }
+    /* «animale-1» c'e' in ogni plancia: un altro animale con lo stesso
+     * identificativo non e' lo stesso animale. */
+    await copia.notifiche.consegna(
+      evento("animali", { animale: "animale-1", animaleNome: "Fido" }),
+    );
+    assert.equal(copia.arrivate(), "A");
+    /* Un tipo che qui non si conosce non passa: quello che non si sa non
+     * arriva. Alla plancia di casa si'. */
+    await copia.notifiche.consegna(evento("novita_di_domani", { entita: "sensor.lavatrice" }));
+    assert.equal(copia.arrivate(), "AB");
+    await copia.notifiche.consegna(evento("novita_di_domani"));
+    assert.equal(copia.arrivate(), "A");
+    await vuota.notifiche.consegna(evento("novita_di_domani", { entita: "sensor.lavatrice" }));
+    assert.equal(vuota.arrivate(), "A");
+  } finally {
+    vuota.spegni();
+    copia.spegni();
+  }
+});
+
+test("«La Notte non si e' inserita»: solo a chi ha quella centrale nella sua plancia", async () => {
+  const casa = unaCasa({
+    /* B ha un antifurto suo, un altro: l'antifurto «ce l'ha», ma non quello. */
+    dellaSeconda: {
+      cd_entity_overrides: JSON.stringify({
+        "dm.security_centrale_allarme": "alarm_control_panel.studio",
+      }),
+    },
+  });
+  try {
+    await casa.registra(casa.a, "primary");
+    await casa.registra(casa.b, "seconda");
+    /* Com'e' mandata davvero da `i-modi-della-casa.js`. */
+    const notte = (centrale) => ({
+      tipo: "antifurto",
+      urgenza: "urgente",
+      chiave: `notte-automatica:${centrale}`,
+      entita: centrale,
+      quando: mezzogiorno(),
+      parole: {
+        it: { titolo: "La Notte non si è inserita", testo: "x" },
+        en: { titolo: "Night mode did not arm", testo: "x" },
+      },
+    });
+    await casa.notifiche.consegna(notte("alarm_control_panel.casa"));
+    assert.equal(casa.arrivate(), "A");
+    await casa.notifiche.consegna(notte("alarm_control_panel.studio"));
+    assert.equal(casa.arrivate(), "AB");
+  } finally {
+    casa.spegni();
+  }
+});
+
+test("la plancia di un telefono che non l'ha detta: quella fatta per lui", () => {
+  const C = "c".repeat(32);
+  const plance = [
+    { profilo: "primary", utenti: [] },
+    { profilo: "telecamere", utenti: [UTENTE_B] },
+    { profilo: "tutti", utenti: [] },
+  ];
+  /* B e' nominato nella plancia delle telecamere: senza che l'app dica
+   * niente, e' quella — non la prima che vede, che e' la plancia di casa. */
+  assert.equal(planciaDelTelefono(plance, "", UTENTE_B, false), "telecamere");
+  assert.equal(planciaDelTelefono(plance, undefined, UTENTE_B, false), "telecamere");
+  assert.equal(planciaDelTelefono(plance, "tolta", UTENTE_B, false), "telecamere");
+  /* Se l'app dice quale ha aperta, e la vede, vale quella. */
+  assert.equal(planciaDelTelefono(plance, "primary", UTENTE_B, false), "primary");
+  assert.equal(planciaDelTelefono(plance, "tutti", UTENTE_B, false), "tutti");
+  /* Chi non e' nominato da nessuna parte resta sulla prima che vede. */
+  assert.equal(planciaDelTelefono(plance, "", C, false), "primary");
+  /* E chi e' nominato proprio nella plancia di casa, anche. */
+  const conCasaSua = [
+    { profilo: "primary", utenti: [UTENTE_A] },
+    { profilo: "telecamere", utenti: [UTENTE_A, UTENTE_B] },
+  ];
+  assert.equal(planciaDelTelefono(conCasaSua, "", UTENTE_A, false), "primary");
+  assert.equal(planciaDelTelefono(conCasaSua, "", UTENTE_B, false), "telecamere");
 });
 
 test("senza plance, o con la plancia di casa, tutto resta com'era", async () => {

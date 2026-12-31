@@ -14,6 +14,34 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.49
+
+- **A chi non ha la plancia di casa arriva solo quello che la sua plancia
+  mostra.** «È arrivata la notifica che l'antifurto non si è attivato su un
+  telefono dove non ha quella plancia. Verifica a fondo tutte le notifiche.»
+  Era «La Notte non si è inserita». Fin qui, per mandare una notifica
+  dell'antifurto a un telefono con una plancia sua, bastava che in quella
+  plancia un antifurto ci fosse: non si guardava se era _quello_. E così per
+  il resto: bastava la sezione accesa. Ma le notifiche nascono dalla plancia
+  di casa — le sue centrali, i suoi elettrodomestici, le sue porte, le sue
+  persone — e una plancia in più con la stessa sezione accesa mostra altre
+  cose. Adesso, per chi non ha la plancia di casa, la regola è una sola e
+  vale per tutte: **una notifica arriva solo se parla di qualcosa che la sua
+  plancia ha** — quella centrale, quella telecamera, quel sensore, quella
+  persona, quell'animale. Vale per l'antifurto scattato, «stai entrando»,
+  inserito e disinserito, «sei uscito e l'antifurto è spento», la Notte
+  automatica, fumo gas e acqua, il campanello, il movimento, porte e
+  finestre, il blackout, gli elettrodomestici, il frigo, la pioggia, la
+  pappa, chi arriva e chi esce. Una notifica che non dice di cosa parla, a
+  quei telefoni non arriva. Restano com'erano la prova che si preme da sé, i
+  propri viaggi, l'avviso che c'è un'app nuova, e quello che gli è mandato
+  per nome. Chi ha la plancia di casa riceve tutto come prima.
+- **Un telefono che non ha ancora detto quale plancia usa.** Finché l'app non
+  lo diceva, la casa prendeva la prima plancia che quella persona può
+  aprire: quasi sempre quella di casa, e allora le arrivava tutto. Adesso
+  prende quella fatta per lei — la plancia che la nomina fra i suoi utenti —
+  e solo chi non è nominato da nessuna parte resta sulla prima.
+
 ## 2.0.48
 
 - **Le notifiche della casa intera solo a chi ha la plancia di casa.** «Anche

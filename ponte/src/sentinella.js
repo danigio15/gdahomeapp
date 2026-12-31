@@ -1088,6 +1088,10 @@ export class Sentinella {
         tipo: "animali",
         urgenza: "normale",
         chiave: `pappa:${animale.id}`,
+        /* Di chi e' la pappa: a chi non ha la plancia di casa arriva solo se
+         * la sua plancia ha questo animale (`sezioni-della-plancia.js`). */
+        animale: animale.id,
+        animaleNome: animale.nome,
         pausa: 30 * MINUTO,
         azioni: [
           { id: "pappa", parole: duePassi("Ha mangiato", "Fed"), pappa: animale.id },
