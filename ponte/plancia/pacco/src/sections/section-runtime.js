@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-2H6A4GKX.js";
+} from "../../chunk-E42LANO5.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-WHNGVOCN.js";
+} from "../../chunk-5E4W47HO.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-Y3NYYX4H.js";
+} from "../../chunk-I5DZ342B.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-T4UYAUVT.js";
+} from "../../chunk-DU2VAJLA.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,10 +847,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-BHI57YNB.js";
+} from "../../chunk-HYD4JNY7.js";
 import {
   pivotKey
-} from "../../chunk-W7PJMRAH.js";
+} from "../../chunk-M2XEUVVQ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -15313,6 +15313,33 @@ var CASELLE_DELL_AUTO = Object.freeze([
     it: "Consumo medio (kWh/100 km)",
     en: "Average consumption (kWh/100 km)"
   }),
+  /* La salute della batteria, ricavata dalle ricariche (GdAAuto): la capacita'
+   * stimata oggi, la salute rispetto a quando l'auto era nuova, la resistenza
+   * interna del pacco. Stanno nel loro blocco «Batteria», non fra le righe. */
+  Object.freeze({
+    ref: "dm.ev_capacita_stimata",
+    campo: "capacitaStimata",
+    tipo: "misura",
+    glifo: "🔋",
+    it: "Capacità stimata della batteria (kWh)",
+    en: "Estimated battery capacity (kWh)"
+  }),
+  Object.freeze({
+    ref: "dm.ev_salute_batteria",
+    campo: "saluteBatteria",
+    tipo: "misura",
+    glifo: "❤️",
+    it: "Salute della batteria (stima, %)",
+    en: "Battery health (estimate, %)"
+  }),
+  Object.freeze({
+    ref: "dm.ev_resistenza_batteria",
+    campo: "resistenzaBatteria",
+    tipo: "misura",
+    glifo: "🔌",
+    it: "Resistenza interna della batteria (mΩ)",
+    en: "Battery internal resistance (mΩ)"
+  }),
   Object.freeze({
     ref: "dm.ev_temperatura_batteria",
     campo: "temperaturaBatteria",
@@ -15857,6 +15884,15 @@ var TEMPERATURE_DELL_AUTO = Object.freeze([
   Object.freeze({ chi: "esterna", campo: "esterna", ref: "dm.ev_temperatura_esterna" }),
   Object.freeze({ chi: "olio", campo: "olio", ref: "dm.ev_temperatura_olio" })
 ]);
+var SALUTE_DELLA_BATTERIA = Object.freeze([
+  Object.freeze({ chi: "capacita", campo: "capacitaStimata", ref: "dm.ev_capacita_stimata" }),
+  Object.freeze({ chi: "salute", campo: "saluteBatteria", ref: "dm.ev_salute_batteria" }),
+  Object.freeze({
+    chi: "resistenza",
+    campo: "resistenzaBatteria",
+    ref: "dm.ev_resistenza_batteria"
+  })
+]);
 var valoreDi = (lettura4, campo7) => {
   const v = lettura4?.caselle?.[campo7]?.valore;
   return v === void 0 ? null : v;
@@ -15919,6 +15955,15 @@ function temperatureDellAuto(lettura4 = {}) {
   }
   return fuori;
 }
+function saluteDellaBatteria(lettura4 = {}) {
+  const fuori = [];
+  for (const voce3 of SALUTE_DELLA_BATTERIA) {
+    const valore3 = valoreDi(lettura4, voce3.campo);
+    if (valore3 === null || typeof valore3 !== "number") continue;
+    fuori.push({ chi: voce3.chi, ref: voce3.ref, valore: valore3, unita: unitaDi2(lettura4, voce3.campo) });
+  }
+  return fuori;
+}
 function inBar(valore3, unita3) {
   const nome = pulito16(unita3).toLowerCase();
   if (!nome || nome === "bar") return valore3;
@@ -15970,6 +16015,7 @@ var RIFERIMENTI_IN_BLOCCO = Object.freeze(
   /* @__PURE__ */ new Set([
     ...PARTI_DELL_ENERGIA.map((voce3) => voce3.ref),
     ...TEMPERATURE_DELL_AUTO.map((voce3) => voce3.ref),
+    ...SALUTE_DELLA_BATTERIA.map((voce3) => voce3.ref),
     "dm.ev_km_7_giorni",
     "dm.ev_energia_7_giorni",
     "dm.ev_consumo_medio",
@@ -17910,6 +17956,7 @@ function datiMarkup(lettura4, { tipo = "", aperti = false } = {}) {
   const carte = [
     cartaDellEnergia(lettura4),
     cartaDellaSettimana(lettura4),
+    cartaDellaSalute(lettura4),
     cartaDelleTemperature(lettura4),
     cartaDellUltimaRicarica(lettura4)
   ].filter(Boolean);
@@ -17979,6 +18026,26 @@ function cartaDelleTemperature(lettura4) {
   const dati = temperature.map((voce3) => dato(voce3.ref, etichettaScelta(voce3.ref, nomi[voce3.chi]), voce3.gradi, "", Number.isInteger(voce3.gradi) ? 0 : 1, "°")).join("");
   return `<section class="dm-auto-carta" data-carta="temperature">
       ${testaDellaCarta("thermometer", t("Temperature", "Temperatures"))}
+      <div class="dm-auto-dati">${dati}</div>
+    </section>`;
+}
+function cartaDellaSalute(lettura4) {
+  const salute2 = saluteDellaBatteria(lettura4);
+  if (!salute2.length) return "";
+  const nomi = {
+    capacita: t("Capacità", "Capacity"),
+    salute: t("Salute", "Health"),
+    resistenza: t("Resistenza", "Resistance")
+  };
+  const cifrePer = (chi, v) => chi === "capacita" ? cifreKwh(v) : chi === "salute" ? Number.isInteger(v) ? 0 : 1 : 0;
+  const dati = salute2.map(
+    (voce3) => dato(voce3.ref, etichettaScelta(voce3.ref, nomi[voce3.chi]), voce3.valore, voce3.unita || "", cifrePer(voce3.chi, voce3.valore))
+  ).join("");
+  const quanto = salute2.find((voce3) => voce3.chi === "salute");
+  const barra3 = quanto ? `<div class="dm-auto-salute" role="img" aria-label="${esc(`${formatNumber(quanto.valore, 0)}%`)}"><span style="flex-grow:${(Math.max(0, Math.min(100, quanto.valore)) / 100).toFixed(4)}"></span></div>` : "";
+  return `<section class="dm-auto-carta" data-carta="salute">
+      ${testaDellaCarta("batteria", t("Salute batteria", "Battery health"))}
+      ${barra3}
       <div class="dm-auto-dati">${dati}</div>
     </section>`;
 }
@@ -18374,6 +18441,13 @@ function installStyles5() {
     #page-ev [data-parte="clima"]{--parte:#0ea5e9}
     #page-ev [data-parte="altro"]{--parte:#f59e0b}
     #page-ev .dm-auto-barra>span{background:var(--parte)}
+    /* La salute della batteria: una barra sola, quanto e' piena e' quanto e'
+     * sana. Il verde e' lo stesso dell'energia; resta vuota come la traccia. */
+    #page-ev .dm-auto-salute{
+      display:flex;height:10px;border-radius:999px;overflow:hidden;margin:2px 0 2px;
+      background:var(--surface-2,#eef2f6)}
+    #page-ev .dm-auto-salute>span{min-width:6px;flex-basis:0;border-radius:999px;
+      background:linear-gradient(90deg,#16a34a,#22c55e)}
     #page-ev .dm-auto-legenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
     #page-ev .dm-auto-voce{
       display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;row-gap:2px;
@@ -108009,6 +108083,12 @@ var CHIAVI_DI_GDAAUTO = Object.freeze([
   ["autonomia", "dm.ev_autonomia"],
   ["energia_residua", "dm.ev_energia_residua"],
   ["capacita_batteria", "dm.ev_capacita_batteria"],
+  /* La salute della batteria, che GdAAuto ricava dalle ricariche: la capacita'
+   * stimata, la salute in percento e la resistenza interna del pacco. Ognuna
+   * ha la sua chiave, quindi la «capacita» nuda della card non se le prende. */
+  ["capacita_stimata", "dm.ev_capacita_stimata"],
+  ["salute_batteria", "dm.ev_salute_batteria"],
+  ["resistenza_batteria", "dm.ev_resistenza_batteria"],
   ["consumo_medio", "dm.ev_consumo_medio"],
   ["temperatura_esterna", "dm.ev_temperatura_esterna"],
   ["temperatura_batteria", "dm.ev_temperatura_batteria"],
