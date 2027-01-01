@@ -166,6 +166,33 @@ export const CASELLE_DELL_AUTO = Object.freeze([
     it: "Consumo medio (kWh/100 km)",
     en: "Average consumption (kWh/100 km)",
   }),
+  /* La salute della batteria, ricavata dalle ricariche (GdAAuto): la capacita'
+   * stimata oggi, la salute rispetto a quando l'auto era nuova, la resistenza
+   * interna del pacco. Stanno nel loro blocco «Batteria», non fra le righe. */
+  Object.freeze({
+    ref: "dm.ev_capacita_stimata",
+    campo: "capacitaStimata",
+    tipo: "misura",
+    glifo: "🔋",
+    it: "Capacità stimata della batteria (kWh)",
+    en: "Estimated battery capacity (kWh)",
+  }),
+  Object.freeze({
+    ref: "dm.ev_salute_batteria",
+    campo: "saluteBatteria",
+    tipo: "misura",
+    glifo: "❤️",
+    it: "Salute della batteria (stima, %)",
+    en: "Battery health (estimate, %)",
+  }),
+  Object.freeze({
+    ref: "dm.ev_resistenza_batteria",
+    campo: "resistenzaBatteria",
+    tipo: "misura",
+    glifo: "🔌",
+    it: "Resistenza interna della batteria (mΩ)",
+    en: "Battery internal resistance (mΩ)",
+  }),
   Object.freeze({
     ref: "dm.ev_temperatura_batteria",
     campo: "temperaturaBatteria",
@@ -867,6 +894,16 @@ export const TEMPERATURE_DELL_AUTO = Object.freeze([
   Object.freeze({ chi: "olio", campo: "olio", ref: "dm.ev_temperatura_olio" }),
 ]);
 
+/* La salute della batteria, nell'ordine in cui si legge: quanto tiene oggi,
+ * quanto e' sana rispetto a quando era nuova, quanta resistenza ha dentro.
+ * Sono i tre dati che GdAAuto ricava dalle ricariche. L'unita' la scrive il
+ * sensore, che la sa (kWh, %, mΩ). */
+export const SALUTE_DELLA_BATTERIA = Object.freeze([
+  Object.freeze({ chi: "capacita", campo: "capacitaStimata", ref: "dm.ev_capacita_stimata" }),
+  Object.freeze({ chi: "salute", campo: "saluteBatteria", ref: "dm.ev_salute_batteria" }),
+  Object.freeze({ chi: "resistenza", campo: "resistenzaBatteria", ref: "dm.ev_resistenza_batteria" }),
+]);
+
 const valoreDi = (lettura, campo) => {
   const v = lettura?.caselle?.[campo]?.valore;
   return v === undefined ? null : v;
@@ -952,6 +989,24 @@ export function temperatureDellAuto(lettura = {}) {
     const gradi = valoreDi(lettura, voce.campo);
     if (gradi === null || typeof gradi !== "number") continue;
     fuori.push({ chi: voce.chi, ref: voce.ref, gradi });
+  }
+  return fuori;
+}
+
+/**
+ * La salute della batteria mappata, con il suo posto e la sua unita':
+ * `[{ chi, ref, valore, unita }]`. L'unita' e' quella del sensore — kWh per la
+ * capacita', % per la salute, mΩ per la resistenza — perche' la sa lui. Solo i
+ * dati che ci sono: una batteria nuova o un'auto appena collegata non ha
+ * ancora abbastanza ricariche per dire la sua salute, e allora la carta non
+ * nasce.
+ */
+export function saluteDellaBatteria(lettura = {}) {
+  const fuori = [];
+  for (const voce of SALUTE_DELLA_BATTERIA) {
+    const valore = valoreDi(lettura, voce.campo);
+    if (valore === null || typeof valore !== "number") continue;
+    fuori.push({ chi: voce.chi, ref: voce.ref, valore, unita: unitaDi(lettura, voce.campo) });
   }
   return fuori;
 }
@@ -1049,6 +1104,7 @@ export const RIFERIMENTI_IN_BLOCCO = Object.freeze(
   new Set([
     ...PARTI_DELL_ENERGIA.map((voce) => voce.ref),
     ...TEMPERATURE_DELL_AUTO.map((voce) => voce.ref),
+    ...SALUTE_DELLA_BATTERIA.map((voce) => voce.ref),
     "dm.ev_km_7_giorni",
     "dm.ev_energia_7_giorni",
     "dm.ev_consumo_medio",

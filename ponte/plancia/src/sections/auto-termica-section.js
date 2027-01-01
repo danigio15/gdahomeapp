@@ -48,6 +48,7 @@ import {
   posizioneScritta,
   senzaParentesi,
   temperatureDellAuto,
+  saluteDellaBatteria,
 } from "../core/auto-termica.js";
 import { chiediAlPonte, ilPonteCE } from "./i-dispositivi-dal-ponte-section.js";
 import {
@@ -1010,6 +1011,7 @@ export function datiMarkup(lettura, { tipo = "", aperti = false } = {}) {
   const carte = [
     cartaDellEnergia(lettura),
     cartaDellaSettimana(lettura),
+    cartaDellaSalute(lettura),
     cartaDelleTemperature(lettura),
     cartaDellUltimaRicarica(lettura),
   ].filter(Boolean);
@@ -1107,6 +1109,37 @@ function cartaDelleTemperature(lettura) {
     .join("");
   return `<section class="dm-auto-carta" data-carta="temperature">
       ${testaDellaCarta("thermometer", t("Temperature", "Temperatures"))}
+      <div class="dm-auto-dati">${dati}</div>
+    </section>`;
+}
+
+/* La salute della batteria: la capacita' che tiene oggi, la salute rispetto a
+ * quando era nuova, la resistenza interna del pacco. Sono i tre numeri che
+ * GdAAuto ricava dalle ricariche; una batteria nuova o un'auto appena
+ * collegata non ne ha ancora abbastanza, e allora la carta non nasce. Sotto la
+ * testa, la salute si legge anche come barra, come l'energia di oggi. */
+function cartaDellaSalute(lettura) {
+  const salute = saluteDellaBatteria(lettura);
+  if (!salute.length) return "";
+  const nomi = {
+    capacita: t("Capacità", "Capacity"),
+    salute: t("Salute", "Health"),
+    resistenza: t("Resistenza", "Resistance"),
+  };
+  const cifrePer = (chi, v) =>
+    chi === "capacita" ? cifreKwh(v) : chi === "salute" ? (Number.isInteger(v) ? 0 : 1) : 0;
+  const dati = salute
+    .map((voce) =>
+      dato(voce.ref, etichettaScelta(voce.ref, nomi[voce.chi]), voce.valore, voce.unita || "", cifrePer(voce.chi, voce.valore)),
+    )
+    .join("");
+  const quanto = salute.find((voce) => voce.chi === "salute");
+  const barra = quanto
+    ? `<div class="dm-auto-salute" role="img" aria-label="${esc(`${formatNumber(quanto.valore, 0)}%`)}"><span style="flex-grow:${(Math.max(0, Math.min(100, quanto.valore)) / 100).toFixed(4)}"></span></div>`
+    : "";
+  return `<section class="dm-auto-carta" data-carta="salute">
+      ${testaDellaCarta("batteria", t("Salute batteria", "Battery health"))}
+      ${barra}
       <div class="dm-auto-dati">${dati}</div>
     </section>`;
 }
@@ -1625,6 +1658,13 @@ function installStyles() {
     #page-ev [data-parte="clima"]{--parte:#0ea5e9}
     #page-ev [data-parte="altro"]{--parte:#f59e0b}
     #page-ev .dm-auto-barra>span{background:var(--parte)}
+    /* La salute della batteria: una barra sola, quanto e' piena e' quanto e'
+     * sana. Il verde e' lo stesso dell'energia; resta vuota come la traccia. */
+    #page-ev .dm-auto-salute{
+      display:flex;height:10px;border-radius:999px;overflow:hidden;margin:2px 0 2px;
+      background:var(--surface-2,#eef2f6)}
+    #page-ev .dm-auto-salute>span{min-width:6px;flex-basis:0;border-radius:999px;
+      background:linear-gradient(90deg,#16a34a,#22c55e)}
     #page-ev .dm-auto-legenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
     #page-ev .dm-auto-voce{
       display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;row-gap:2px;

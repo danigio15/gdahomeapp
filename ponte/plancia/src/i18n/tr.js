@@ -11,6 +11,11 @@
  */
 
 export default Object.freeze({
+  "Battery health": "Batarya sağlığı",
+  "Battery health (estimate, %)": "Batarya sağlığı (tahmini, %)",
+  "Battery internal resistance (mΩ)": "Batarya iç direnci (mΩ)",
+  "Estimated battery capacity (kWh)": "Tahmini batarya kapasitesi (kWh)",
+  "Resistance": "Direnç",
   "${n} in one hour": "Bir saatte ${n}",
   "${prima} yesterday": "Dün ${prima}",
   "${prima} yesterday evening": "Dün akşam ${prima}",

@@ -11,6 +11,11 @@
  */
 
 export default Object.freeze({
+  "Battery health": "Batterijconditie",
+  "Battery health (estimate, %)": "Batterijconditie (schatting, %)",
+  "Battery internal resistance (mΩ)": "Interne weerstand batterij (mΩ)",
+  "Estimated battery capacity (kWh)": "Geschatte batterijcapaciteit (kWh)",
+  "Resistance": "Weerstand",
   "${n} in one hour": "${n} in één uur",
   "${prima} yesterday": "${prima} gisteren",
   "${prima} yesterday evening": "${prima} gisteravond",

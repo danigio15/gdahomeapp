@@ -42,6 +42,12 @@ export const CHIAVI_DI_GDAAUTO = Object.freeze([
   ["autonomia", "dm.ev_autonomia"],
   ["energia_residua", "dm.ev_energia_residua"],
   ["capacita_batteria", "dm.ev_capacita_batteria"],
+  /* La salute della batteria, che GdAAuto ricava dalle ricariche: la capacita'
+   * stimata, la salute in percento e la resistenza interna del pacco. Ognuna
+   * ha la sua chiave, quindi la «capacita» nuda della card non se le prende. */
+  ["capacita_stimata", "dm.ev_capacita_stimata"],
+  ["salute_batteria", "dm.ev_salute_batteria"],
+  ["resistenza_batteria", "dm.ev_resistenza_batteria"],
   ["consumo_medio", "dm.ev_consumo_medio"],
   ["temperatura_esterna", "dm.ev_temperatura_esterna"],
   ["temperatura_batteria", "dm.ev_temperatura_batteria"],
