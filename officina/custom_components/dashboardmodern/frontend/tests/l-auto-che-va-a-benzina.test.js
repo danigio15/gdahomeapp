@@ -234,7 +234,8 @@ test("la scheda dell'auto: la tendina del motore sotto il nome, salvata con il p
 
   const ev = await leggi("sections/ev-section.js");
   assert.match(ev, /select\[data-ev-tipo\]/);
-  assert.match(ev, /tipo: tipoMotore\(tendinaMotore\.value\)/);
+  /* Passa dal modello: su una moto l'«Elettrica» scelta si scrive per esteso. */
+  assert.match(ev, /tipo: motoreDaScrivere\(tendinaMotore\.value, \{/);
   assert.equal((ev.match(/\.\.\.motore,/g) || []).length, 2, "la bozza e la matita salvano tutte e due il motore");
   /* La tessera dell'auto legge il carburante quando non c'e' una batteria. */
   assert.match(ev, /overrides\["dm\.ev_carburante"\]/);
@@ -246,7 +247,7 @@ test("la tessera in Home: senza batteria il livello e' il carburante, e lo dice"
    * batteria quando il motore e' dichiarato termico, e dopo altrimenti; per
    * l'auto in uso senza profilo, solo dopo. */
   assert.equal((home.match(/misura\("dm\.ev_carburante"\)/g) || []).length, 3);
-  assert.match(home, /const aBenzina = clean\(auto\?\.tipo\) === "termica";/);
+  assert.match(home, /const aBenzina = motoreDelVeicolo\(auto\) === "termica";/);
   assert.equal((home.match(/carburante: Boolean\(serbatoio\),/g) || []).length, 2);
   assert.match(home, /lettura\.carburante \? "⛽" : "🔋"/);
 });
@@ -354,7 +355,7 @@ test("la tendina del motore scrive appena la si muove, e la casella viaggia (#32
   /* Senza vettura si scrive la casella della plancia; con la vettura aperta si
    * scrive su di lei, passando dal modello come ogni altra scrittura. */
   assert.match(sezione, /writeJsonIfChanged\(MOTORE_DI_CASA_KEY, tipo\)/);
-  assert.match(sezione, /salvaAuto\(updateVehicle\(profiles\(\), uid, \{ tipo \}\)\)/);
+  assert.match(sezione, /if \(motoreDelVeicolo\(auto\) !== tipo\)\s*salvaAuto\(\s*updateVehicle\(profiles\(\), uid, \{/);
   /* E la pagina legge la stessa risposta: vettura, poi plancia. */
   assert.match(sezione, /export function motoreInPagina/);
   assert.match(sezione, /motoreDellaVettura\(activeVehicle\(\), motoreDiCasa\(\)\)/);

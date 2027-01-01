@@ -32,7 +32,7 @@ test("una sottoscrizione WebRTC si chiude anche di la', non solo di qua", () => 
 test("una vettura dichiarata a benzina mostra il serbatoio anche se ha ancora una batteria mappata", () => {
   const home = leggi("sections/home-widgets-section.js");
   const lettura = home.slice(home.indexOf("function letturaVettura"), home.indexOf("function rigaDaEntita"));
-  assert.match(lettura, /const aBenzina = clean\(auto\?\.tipo\) === "termica";/);
+  assert.match(lettura, /const aBenzina = motoreDelVeicolo\(auto\) === "termica";/);
   assert.match(lettura, /if \(aBenzina\) \{\s*serbatoio = misura\("dm\.ev_carburante"\);\s*carica = serbatoio;/);
   /* La batteria resta il ripiego, e il serbatoio il ripiego del ripiego. */
   assert.match(lettura, /if \(!carica\) \{\s*for \(const riferimento of RIF_BATTERIA_EV\)/);

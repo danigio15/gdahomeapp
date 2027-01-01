@@ -182,4 +182,43 @@ test.describe("il motore scelto resta scelto (#326)", () => {
       page.locator('#page-ev .dm-termica-misura[data-dm-storico="dm.ev_autonomia"]'),
     ).toContainText("Quanto posso fare");
   });
+  /* «Se la moto non e' elettrica non deve prendere i dati di evcc.» Di una
+   * moto che tace la tendina dice «Termica», perche' e' quello che la pagina
+   * ne pensa; e chi la porta su «Elettrica» lo scrive per esteso, cosi' resta
+   * anche su una marca che l'elenco non conosce. */
+  test("una moto di cui nessuno ha detto il motore: la tendina dice Termica, ed Elettrica scelta resta", async ({
+    page,
+  }, testInfo) => {
+    await boot(page, testInfo);
+    await page.waitForFunction(() => Boolean(window.cdEvApplyCar?.__dmEvSection), null, {
+      timeout: 30_000,
+    });
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "cd_ev_cars",
+        JSON.stringify([{ uid: "auto-1", name: "Scooter", mezzo: "moto", ov: {} }]),
+      );
+      localStorage.setItem("cd_ev_car_active", "0");
+      window.cdEvApplyCar(0);
+    });
+    const tendina = page.locator("#ed-body select[data-ev-tipo]");
+    const scritto = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("cd_ev_cars") || "[]")[0]?.tipo);
+
+    await apriLaSchedaAuto(page);
+    await page.locator('#ed-body [data-ev-edit="0"]').click();
+    await expect(tendina).toHaveValue("termica");
+    await expect(page.locator("#page-ev")).toHaveAttribute("data-dm-motore", "termica");
+
+    await tendina.selectOption("");
+    await expect.poll(scritto).toBe("elettrica");
+    await chiudiLaConfigurazione(page);
+    await expect(page.locator("#page-ev")).not.toHaveAttribute("data-dm-motore", "termica");
+
+    await apriLaSchedaAuto(page);
+    await page.locator('#ed-body [data-ev-edit="0"]').click();
+    await expect(tendina).toHaveValue("");
+    await tendina.selectOption("termica");
+    await expect.poll(scritto).toBe("termica");
+  });
 });

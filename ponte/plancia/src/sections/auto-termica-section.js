@@ -59,8 +59,12 @@ import {
   VEHICLE_KEY_FIELD,
   CASELLA_DELLA_CAPACITA,
   capacitaDellaBatteria,
+  eUnaMoto,
   kilowattoraDalloStato,
   mezzoInUso,
+  ELETTRICA_DETTA,
+  motoreDaScrivere,
+  motoreDelVeicolo,
   motoreDellaVettura,
   siRicarica,
   tipoMotore,
@@ -394,7 +398,12 @@ function sincronizzaTendina() {
   const { chiave, auto, casa } = diChiParlaLaScheda();
   if (select.dataset.dmPer === chiave) return true;
   select.dataset.dmPer = chiave;
-  select.value = casa ? motoreDiCasa() : tipoMotore(auto?.tipo);
+  /* Di una moto che tace la tendina dice quello che la pagina ne pensa
+   * (`motoreDelVeicolo`), non «Elettrica» perche' e' la prima voce. E si
+   * ricorda se l'«Elettrica» era stata detta per esteso, per chi risalva. */
+  select.value = casa ? motoreDiCasa() : motoreDelVeicolo(auto);
+  select.dataset.dmDetto =
+    !casa && clean(auto?.tipo).toLowerCase() === ELETTRICA_DETTA ? ELETTRICA_DETTA : "";
   return true;
 }
 
@@ -416,7 +425,14 @@ export function scriviIlMotore(valore) {
   } else if (auto) {
     const uid = clean(auto[VEHICLE_KEY_FIELD]);
     if (!uid) return false;
-    if (tipoMotore(auto.tipo) !== tipo) salvaAuto(updateVehicle(profiles(), uid, { tipo }));
+    /* Su una moto «Elettrica» si scrive per esteso: il vuoto, li', vuol dire
+     * «nessuno l'ha detto», e una moto che tace e' a benzina. */
+    if (motoreDelVeicolo(auto) !== tipo)
+      salvaAuto(
+        updateVehicle(profiles(), uid, {
+          tipo: motoreDaScrivere(valore, { moto: eUnaMoto(auto), detta: true }),
+        }),
+      );
   } else {
     /* La bozza: nessuna vettura dietro, e la scelta se la prende «Salva la
      * nuova auto» leggendo la tendina, com'e' sempre stato. */
@@ -1517,6 +1533,8 @@ function onChange(event) {
   }
   const select = event.target?.closest?.("#ed-body select[data-ev-tipo]");
   if (!select) return;
+  /* L'ha scelta una persona: se e' «Elettrica», e' detta per esteso. */
+  select.dataset.dmDetto = tipoMotore(select.value) ? "" : ELETTRICA_DETTA;
   try {
     scriviIlMotore(select.value);
   } catch (error) {

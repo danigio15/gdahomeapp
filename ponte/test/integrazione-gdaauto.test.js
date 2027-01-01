@@ -230,9 +230,11 @@ test("presa in carico: se HACS la riscrive la si riprende, da sola", async () =>
     gdaauto.prendi();
     /* Niente da fare finche' e' la nostra. */
     assert.equal(await gdaauto.riprendiSeInCarico(), false);
-    /* HACS, «Aggiorna»: cartella rifatta, il foglietto non c'e' piu'. */
+    /* HACS, «Aggiorna»: cartella rifatta, il foglietto non c'e' piu'. Una
+     * piu' nuova di quella dell'add-on pero' non si riporta indietro
+     * (`le-integrazioni-seguono-l-add-on.test.js`). */
     rmSync(destinazione, { recursive: true, force: true });
-    diHacs(destinazione, "0.9.9");
+    diHacs(destinazione, "0.7.9");
     assert.equal(gdaauto.nostra, false);
     assert.equal(await gdaauto.riprendiSeInCarico(), true);
     assert.equal(gdaauto.nostra, true);

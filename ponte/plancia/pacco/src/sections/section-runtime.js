@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-RHURLXVJ.js";
+} from "../../chunk-5VDQFVJD.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-VRETKOL6.js";
+} from "../../chunk-TJSAW6MV.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-AMFTWMGB.js";
+} from "../../chunk-YYSKHYJU.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -616,6 +616,7 @@ import {
   DURA_LA_DOMANDA_DELLO_SCUDO,
   DURA_L_ANNULLA_DELLO_SCUDO,
   DURA_L_ERRORE_DELLO_SCUDO,
+  ELETTRICA_DETTA,
   ETICHETTE_TERMICHE,
   FASI_STUFA,
   GRUPPI_DEL_SOLARE,
@@ -703,6 +704,8 @@ import {
   mezzoDelVeicolo,
   mezzoInUso,
   minutiDellOra,
+  motoreDaScrivere,
+  motoreDelVeicolo,
   motoreDellaVettura,
   nomeDelSolare,
   nomeDellaFamigliaCon,
@@ -752,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-OQPFD7JB.js";
+} from "../../chunk-PTWC4CLB.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -844,7 +847,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-AJHLA42D.js";
+} from "../../chunk-FRYYFY7S.js";
 import {
   pivotKey
 } from "../../chunk-W7PJMRAH.js";
@@ -17546,7 +17549,8 @@ function sincronizzaTendina() {
   const { chiave: chiave2, auto, casa: casa3 } = diChiParlaLaScheda();
   if (select.dataset.dmPer === chiave2) return true;
   select.dataset.dmPer = chiave2;
-  select.value = casa3 ? motoreDiCasa() : tipoMotore(auto?.tipo);
+  select.value = casa3 ? motoreDiCasa() : motoreDelVeicolo(auto);
+  select.dataset.dmDetto = !casa3 && clean(auto?.tipo).toLowerCase() === ELETTRICA_DETTA ? ELETTRICA_DETTA : "";
   return true;
 }
 function scriviIlMotore(valore3) {
@@ -17557,7 +17561,12 @@ function scriviIlMotore(valore3) {
   } else if (auto) {
     const uid = clean(auto[VEHICLE_KEY_FIELD]);
     if (!uid) return false;
-    if (tipoMotore(auto.tipo) !== tipo) salvaAuto(updateVehicle(profiles(), uid, { tipo }));
+    if (motoreDelVeicolo(auto) !== tipo)
+      salvaAuto(
+        updateVehicle(profiles(), uid, {
+          tipo: motoreDaScrivere(valore3, { moto: eUnaMoto(auto), detta: true })
+        })
+      );
   } else {
     return false;
   }
@@ -18275,6 +18284,7 @@ function onChange(event) {
   }
   const select = event.target?.closest?.("#ed-body select[data-ev-tipo]");
   if (!select) return;
+  select.dataset.dmDetto = tipoMotore(select.value) ? "" : ELETTRICA_DETTA;
   try {
     scriviIlMotore(select.value);
   } catch (error) {
@@ -47501,7 +47511,7 @@ function letturaVettura(states, auto, fuori, indice, visti = /* @__PURE__ */ new
     visti.add(entity2);
     return { entity: entity2, value: numOf(states, entity2), state: clean(states?.[entity2]?.state) };
   };
-  const aBenzina = clean(auto?.tipo) === "termica";
+  const aBenzina = motoreDelVeicolo(auto) === "termica";
   let carica2 = null;
   let serbatoio = null;
   if (aBenzina) {
@@ -122430,7 +122440,17 @@ function eroe(l, indice) {
     </div>
   </section>`;
 }
+function haViaggi(l) {
+  return Boolean(
+    l.lettore.entita("dm.ev_odometro") || laSettimana(l.dati) || energiaDiOggi(l.dati) || typeof l.dati.ultimoViaggio === "number"
+  );
+}
+function linguetteDi(l) {
+  return [l.termica ? "" : "ricarica", haViaggi(l) ? "viaggi" : "", "stato"].filter(Boolean);
+}
 function linguette3(l, aperta2) {
+  const ci = linguetteDi(l);
+  if (ci.length < 2) return "";
   const gomme = comeStannoLeGomme(l.dati, l.moto ? FORCELLA_DELLE_GOMME_DI_MOTO : void 0);
   const attenzione = l.dati.attenzione || gomme.verdetto === "attento";
   const voci3 = [
@@ -122441,7 +122461,7 @@ function linguette3(l, aperta2) {
       badge: l.codice === "C" ? t("in corso", "in progress") : "",
       tono: "carica"
     },
-    { id: "viaggi", icona: "🛣️", nome: t("Viaggi", "Trips"), badge: "", tono: "" },
+    ci.includes("viaggi") ? { id: "viaggi", icona: "🛣️", nome: t("Viaggi", "Trips"), badge: "", tono: "" } : null,
     {
       id: "stato",
       icona: l.moto ? "🏍️" : "🚗",
@@ -123106,8 +123126,8 @@ function renderLaNuovaAuto() {
   const car = auto[indice] || scelta4 || {};
   const l = letturaDellAuto2(car, true);
   let aperta2 = linguettaScelta();
-  if (aperta2 === "ricarica" && l.termica) aperta2 = "viaggi";
-  if (!["ricarica", "viaggi", "stato"].includes(aperta2)) aperta2 = l.termica ? "viaggi" : "ricarica";
+  const ci = linguetteDi(l);
+  if (!ci.includes(aperta2)) aperta2 = ci[0];
   let pannello = "";
   if (aperta2 === "ricarica") {
     caricaLoStorico(l);

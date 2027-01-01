@@ -26,10 +26,14 @@ import {
   MEZZI,
   MEZZO_DI_CASA_KEY,
   MEZZO_FIELD,
+  ELETTRICA_DETTA,
   VEHICLE_FIELDS,
   eUnaMoto,
   mezzoDelVeicolo,
   mezzoInUso,
+  motoreDaScrivere,
+  motoreDelVeicolo,
+  motoreDellaVettura,
   normalizeVehicle,
   siRicarica,
   tipoMotore,
@@ -37,6 +41,7 @@ import {
   vaACarburante,
 } from "../src/core/vehicle-model.js";
 import { disegnoDelCatalogo } from "../src/core/catalogo-disegni.js";
+import { eUnaMotoElettrica } from "../src/core/moto-catalog.js";
 import { CONFIG_KEYS } from "../src/core/chiavi-di-configurazione.js";
 
 const leggi = (percorso) => readFile(new URL(`../src/${percorso}`, import.meta.url), "utf8");
@@ -59,12 +64,21 @@ test("il mezzo e il motore sono due campi, e non si toccano", () => {
   /* E' la ragione per cui la scelta esiste: una moto elettrica e una moto a
    * benzina sono tutte e due moto, e un'auto ibrida non e' meno auto. Sei
    * voci in una tendina sola sarebbero due domande travestite da una. */
-  const moto = normalizeVehicle({ name: "Zero SR/F", [MEZZO_FIELD]: "moto" });
+  const moto = normalizeVehicle({
+    name: "Zero SR/F",
+    brand: "Zero",
+    model: "SR/F",
+    [MEZZO_FIELD]: "moto",
+  });
   assert.equal(eUnaMoto(moto), true);
   assert.equal(moto.tipo, "");
   assert.equal(siRicarica(moto), true);
 
-  const motoABenzina = normalizeVehicle({ name: "Bonneville", [MEZZO_FIELD]: "moto", tipo: "termica" });
+  const motoABenzina = normalizeVehicle({
+    name: "Bonneville",
+    [MEZZO_FIELD]: "moto",
+    tipo: "termica",
+  });
   assert.equal(eUnaMoto(motoABenzina), true);
   assert.equal(motoABenzina.tipo, "termica");
   assert.equal(vaACarburante(motoABenzina), true);
@@ -200,4 +214,73 @@ test("la scelta scrive appena la si tocca, come la tendina del motore", async ()
   const ev = await leggi("sections/ev-section.js");
   assert.ok(ev.includes('doc?.querySelector?.("#ed-body [data-ev-mezzo-riga]")'));
   assert.ok(ev.includes("...mezzo,"));
+});
+
+/* «Se la moto non e' elettrica non deve prendere i dati di evcc.» Chi aggiunge
+ * lo scooter sceglie «Moto», marca e modello, e la tendina del motore non la
+ * tocca: il silenzio, che per un'auto vuol dire elettrica, per una moto vuol
+ * dire benzina — a meno che qualcosa dica il contrario. */
+test("una moto di cui nessuno ha detto il motore e' a benzina", () => {
+  const scooter = normalizeVehicle({
+    name: "Scooter",
+    brand: "Zontes",
+    model: "368G",
+    [MEZZO_FIELD]: "moto",
+  });
+  /* Nel profilo non si scrive niente: e' una lettura, non una correzione. */
+  assert.equal(scooter.tipo, "");
+  assert.equal(motoreDelVeicolo(scooter), "termica");
+  assert.equal(siRicarica(scooter), false);
+  assert.equal(vaACarburante(scooter), true);
+  assert.equal(motoreDellaVettura(scooter, ""), "termica");
+  /* Anche senza marca: una moto e basta. */
+  assert.equal(
+    motoreDelVeicolo(normalizeVehicle({ name: "Moto", [MEZZO_FIELD]: "moto" })),
+    "termica",
+  );
+  /* Un'auto che tace resta elettrica, com'e' sempre stato. */
+  const auto = normalizeVehicle({ name: "Auto di casa" });
+  assert.equal(motoreDelVeicolo(auto), "");
+  assert.equal(siRicarica(auto), true);
+});
+
+test("una moto elettrica lo dice con la marca, il modello, la batteria o i kWh", () => {
+  const moto = (altro) => normalizeVehicle({ name: "Moto", [MEZZO_FIELD]: "moto", ...altro });
+  assert.equal(motoreDelVeicolo(moto({ brand: "NIU", model: "NQi GTS" })), "");
+  assert.equal(motoreDelVeicolo(moto({ brand: "silence" })), "");
+  assert.equal(motoreDelVeicolo(moto({ brand: "Vespa", model: "Elettrica" })), "");
+  assert.equal(motoreDelVeicolo(moto({ brand: "Vespa", model: "GTS 300" })), "termica");
+  assert.equal(motoreDelVeicolo(moto({ brand: "BMW", model: "CE 04" })), "");
+  assert.equal(motoreDelVeicolo(moto({ brand: "BMW", model: "R 1300 GS" })), "termica");
+  assert.equal(
+    motoreDelVeicolo(moto({ ov: { "dm.ev_batteria_auto": "sensor.scooter_batteria_trazione" } })),
+    "",
+  );
+  assert.equal(motoreDelVeicolo(moto({ kwh: "4.2" })), "");
+  /* La 12 V di servizio non e' una batteria di trazione. */
+  assert.equal(
+    motoreDelVeicolo(moto({ ov: { "dm.ev_batteria_servizio": "sensor.scooter_batteria" } })),
+    "termica",
+  );
+  assert.equal(eUnaMotoElettrica("Zero", ""), true);
+  assert.equal(eUnaMotoElettrica("Zontes", "368G"), false);
+  assert.equal(eUnaMotoElettrica("", "Elettrica"), false);
+});
+
+test("«Elettrica» scelta dalla tendina su una moto si scrive per esteso, e resta", () => {
+  /* Il vuoto non la dice piu': chi la sceglie deve poterla tenere anche su una
+   * marca che l'elenco non conosce. */
+  assert.equal(motoreDaScrivere("", { moto: true, detta: true }), ELETTRICA_DETTA);
+  assert.equal(motoreDaScrivere("", { moto: true, detta: false }), "");
+  assert.equal(motoreDaScrivere("", { moto: false, detta: true }), "");
+  assert.equal(motoreDaScrivere("termica", { moto: true, detta: true }), "termica");
+  const elenco = [normalizeVehicle({ uid: "auto-2", name: "Scooter", [MEZZO_FIELD]: "moto" })];
+  const [detta] = updateVehicle(elenco, "auto-2", { tipo: ELETTRICA_DETTA });
+  assert.equal(detta.tipo, ELETTRICA_DETTA);
+  assert.equal(motoreDelVeicolo(detta), "");
+  assert.equal(siRicarica(detta), true);
+  /* Normalizzare due volte non la perde. */
+  assert.equal(normalizeVehicle(detta).tipo, ELETTRICA_DETTA);
+  /* Su un'auto non serve, e non si tiene: il vuoto la dice gia'. */
+  assert.equal(normalizeVehicle({ name: "Auto di casa", tipo: ELETTRICA_DETTA }).tipo, "");
 });

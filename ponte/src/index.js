@@ -31,6 +31,7 @@ import { Plance } from "./plance.js";
 import { PlanceInCasa } from "./plance-in-casa.js";
 import {
   CentraleTecnoalarm,
+  RiavvioPerLeIntegrazioni,
   centraleAntifurto,
   integrazioneAudio,
   integrazioneGdaauto,
@@ -820,27 +821,32 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
    * nell'add-on e si copia in casa solo a chi la chiede; quella gia' copiata
    * si tiene al passo con l'add-on (`centrale-tecnoalarm.js`). */
   const tecnoalarm = new CentraleTecnoalarm({ casa, aggiornamenti, registro });
-  tecnoalarm.aggiornaSeNostra();
+  if (opzioni.integrazioniDaSole) tecnoalarm.seguiLAddon();
+  else tecnoalarm.aggiornaSeNostra();
   commissioni.tecnoalarm = tecnoalarm;
   /* E le centrali delle altre marche: la seconda integrazione nostra, per la
    * stessa strada (`ponte/antifurto/*`). */
   const antifurto = centraleAntifurto({ casa, aggiornamenti, registro });
-  antifurto.aggiornaSeNostra();
+  if (opzioni.integrazioniDaSole) antifurto.seguiLAddon();
+  else antifurto.aggiornaSeNostra();
   commissioni.antifurto = antifurto;
   /* E l'integrazione GdANav, la stessa dell'app: dal Config di «Auto e
    * viaggi» (`ponte/gdanav/*`), e al passo con l'add-on una volta in casa. */
   const gdanav = integrazioneGdanav({ casa, aggiornamenti, registro });
-  gdanav.aggiornaSeNostra();
+  if (opzioni.integrazioniDaSole) gdanav.seguiLAddon();
+  else gdanav.aggiornaSeNostra();
   commissioni.gdanav = gdanav;
   /* E quella dei processori audio, dal Config del pannello a muro
    * (`ponte/audio/*`). */
   const audio = integrazioneAudio({ casa, aggiornamenti, registro });
-  audio.aggiornaSeNostra();
+  if (opzioni.integrazioniDaSole) audio.seguiLAddon();
+  else audio.aggiornaSeNostra();
   commissioni.audio = audio;
   /* E GdAAuto, l'auto letta dall'account del costruttore: dal Config di
    * «Auto e viaggi» (`ponte/gdaauto/*`). */
   const gdaauto = integrazioneGdaauto({ casa, aggiornamenti, registro });
-  gdaauto.aggiornaSeNostra();
+  if (opzioni.integrazioniDaSole) gdaauto.seguiLAddon();
+  else gdaauto.aggiornaSeNostra();
   commissioni.gdaauto = gdaauto;
   /* «Deve viaggiare nell'add-on, non aggiornamento separato.» Quelle che chi
    * amministra ha fatto prendere in carico all'add-on restano nostre anche se
@@ -851,7 +857,21 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
     for (const una of portate) void una.riprendiSeInCarico();
   };
   tieniInCarico();
-  setInterval(tieniInCarico, 60_000).unref();
+  /* «Quando si aggiorna l'add-on devono aggiornarsi anche tutte le
+   * integrazioni, automaticamente.» La copia nuova Home Assistant la carica
+   * solo ripartendo: lo si riavvia da qui, una volta, quando una di quelle in
+   * uso e' cambiata (`RiavvioPerLeIntegrazioni`). Chi non lo vuole spegne la
+   * casella «integrazioni_da_sole» della scheda dell'add-on. */
+  const riavvioPerLeIntegrazioni = new RiavvioPerLeIntegrazioni({
+    casa,
+    integrazioni: portate,
+    riavvia: () => aggiornamenti.riavvia(),
+    registro,
+  });
+  setInterval(() => {
+    tieniInCarico();
+    if (opzioni.integrazioniDaSole) void riavvioPerLeIntegrazioni.guarda();
+  }, 60_000).unref();
   /* «Cosa c'e' in casa» nel config: lo sa l'assistente delle notifiche. */
   commissioni.notifiche = notifiche;
   /* Una casa di prova fatta prima di un riavvio vale ancora: al centralino

@@ -30,6 +30,7 @@
  */
 
 import { prossimoIdentificativo, segnoPiuAlto } from "./segno-progressivo.js";
+import { eUnaMotoElettrica } from "./moto-catalog.js";
 import { eDellaWallbox } from "./wallbox-device-binding.js";
 
 const clean = (value) => String(value ?? "").trim();
@@ -215,14 +216,51 @@ export const CAPACITA_DI_CASA_KEY = "cd_ev_kwh";
  * la plancia.
  */
 export function motoreDellaVettura(car, diCasa = "") {
-  return car ? tipoMotore(car.tipo) : tipoMotore(diCasa);
+  return car ? motoreDelVeicolo(car) : tipoMotore(diCasa);
+}
+
+/* Il motore di UN veicolo, anche quando nessuno l'ha detto.
+ *
+ * «Se la moto non e' elettrica non deve prendere i dati di evcc.» Il silenzio
+ * vuol dire elettrica per un'auto, ed e' giusto: e' quello che ogni auto
+ * configurata finora e'. Per una moto no — quasi tutte vanno a benzina, e chi
+ * aggiunge lo scooter sceglie «Moto», marca e modello e non tocca la tendina
+ * del motore: si ritrovava la linguetta Ricarica, col limite di carica e le
+ * ricariche di casa di un'altra macchina.
+ *
+ * Una moto che tace e' dunque a benzina, a meno che qualcosa dica il
+ * contrario: la marca o il modello (`eUnaMotoElettrica`), una batteria di
+ * trazione fra le sue caselle, una capacita' in kWh. E chi sceglie
+ * «Elettrica» dalla tendina lo scrive per esteso — `ELETTRICA_DETTA` — perche'
+ * il vuoto, per una moto, non basta piu' a dirlo. */
+export const ELETTRICA_DETTA = "elettrica";
+
+const dettaElettrica = (car) => clean(car?.tipo).toLowerCase() === ELETTRICA_DETTA;
+
+function laMotoSiRicarica(car = {}) {
+  if (eUnaMotoElettrica(car.brand, car.model)) return true;
+  if (clean(car[VEHICLE_CAPACITY_FIELD])) return true;
+  const caselle = isObject(car[VEHICLE_OVERRIDES_FIELD]) ? car[VEHICLE_OVERRIDES_FIELD] : {};
+  return Boolean(clean(caselle["dm.ev_batteria_auto"]));
+}
+
+export function motoreDelVeicolo(car) {
+  const tipo = tipoMotore(car?.tipo);
+  if (tipo || !car || !eUnaMoto(car)) return tipo;
+  if (dettaElettrica(car)) return "";
+  return laMotoSiRicarica(car) ? "" : "termica";
+}
+
+/** Quello che si scrive nel profilo quando la tendina del motore dice `valore`. */
+export function motoreDaScrivere(valore, { moto = false, detta = false } = {}) {
+  return tipoMotore(valore) || (moto && detta ? ELETTRICA_DETTA : "");
 }
 
 /** Se questa vettura va (anche) a carburante: termica o ibrida. */
-export const vaACarburante = (car = {}) => tipoMotore(car?.tipo) !== "";
+export const vaACarburante = (car = {}) => motoreDelVeicolo(car) !== "";
 
 /** Se questa vettura ha (anche) una batteria da ricaricare: elettrica o ibrida. */
-export const siRicarica = (car = {}) => tipoMotore(car?.tipo) !== "termica";
+export const siRicarica = (car = {}) => motoreDelVeicolo(car) !== "termica";
 
 const isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
 const array = (value) => (Array.isArray(value) ? value.filter(Boolean) : []);
@@ -269,7 +307,12 @@ export function normalizeVehicle(input = {}, index = 0) {
     brand: clean(source.brand),
     model: clean(source.model),
     icon: clean(source.icon),
-    tipo: tipoMotore(source.tipo),
+    /* L'«elettrica» detta per esteso resta scritta solo su una moto: e' li'
+     * che il vuoto non la dice piu' (`motoreDelVeicolo`). */
+    tipo: motoreDaScrivere(source.tipo, {
+      moto: mezzoDelVeicolo(source[MEZZO_FIELD]) === "moto",
+      detta: dettaElettrica(source),
+    }),
     [MEZZO_FIELD]: mezzoDelVeicolo(source[MEZZO_FIELD]),
     [VEHICLE_CAPACITY_FIELD]: clean(source[VEHICLE_CAPACITY_FIELD]),
     [VEHICLE_OVERRIDES_FIELD]: Object.fromEntries(

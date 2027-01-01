@@ -109,6 +109,7 @@ import {
   VEHICLE_CAPACITY_FIELD,
   capacitaDellaBatteria,
   kilowattoraDalloStato,
+  motoreDelVeicolo,
 } from "../core/vehicle-model.js";
 import { eDellaWallbox } from "../core/wallbox-device-binding.js";
 import { casellaDellAuto } from "../core/auto-termica.js";
@@ -2991,7 +2992,7 @@ function letturaVettura(states, auto, fuori, indice, visti = new Set()) {
    * avere ancora addosso la batteria di quando era elettrica, e la tessera
    * diceva «carica» mentre la pagina diceva serbatoio. Senza tipo, la
    * batteria se c'e', e il serbatoio solo al suo posto. */
-  const aBenzina = clean(auto?.tipo) === "termica";
+  const aBenzina = motoreDelVeicolo(auto) === "termica";
   let carica = null;
   let serbatoio = null;
   if (aBenzina) {

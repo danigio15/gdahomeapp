@@ -12,6 +12,7 @@ import {
   conLeCaselleScritte,
   laVetturaDelleCaselle,
   mezzoDelVeicolo,
+  motoreDaScrivere,
   nuovoVeicolo,
   pickVehicle,
   storedVehicles,
@@ -1975,13 +1976,22 @@ function installLegacyWrappers() {
        * parla, perche' il modulo che la disegna la tiene allineata alla
        * vettura aperta. Senza tendina (modulo non caricato) non si tocca. */
       const tendinaMotore = doc?.querySelector?.("#ed-body select[data-ev-tipo]");
-      const motore = tendinaMotore ? { tipo: tipoMotore(tendinaMotore.value) } : {};
       /* E il mezzo (#75), per la stessa strada e per la stessa ragione: e'
        * l'altra cosa che si sa del VEICOLO e non delle sue entita'. Si legge
        * dal documento e non dal modulo che la disegna, cosi' questa sezione
        * non deve importare chi importa lei. */
       const sceltaMezzo = doc?.querySelector?.("#ed-body [data-ev-mezzo-riga]");
       const mezzo = sceltaMezzo ? { [MEZZO_FIELD]: mezzoDelVeicolo(sceltaMezzo.dataset.dmMezzo) } : {};
+      /* Su una moto l'«Elettrica» scelta da una persona si scrive per esteso
+       * (`motoreDelVeicolo`): quella che la tendina mostra di suo, no. */
+      const motore = tendinaMotore
+        ? {
+            tipo: motoreDaScrivere(tendinaMotore.value, {
+              moto: mezzo[MEZZO_FIELD] === "moto",
+              detta: tendinaMotore.dataset.dmDetto === "elettrica",
+            }),
+          }
+        : {};
 
       const bersaglioEsplicito = Boolean(
         bersaglio && sessioneEsplicita && uidDi(bersaglio) === uidDi(sessioneEsplicita),

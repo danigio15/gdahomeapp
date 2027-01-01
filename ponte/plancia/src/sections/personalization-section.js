@@ -6,6 +6,7 @@ import {
   VEHICLE_KEY_FIELD,
   mezzoDelVeicolo,
   stessoModello,
+  motoreDelVeicolo,
   tipoMotore,
 } from "../core/vehicle-model.js";
 import { MOTO_BRANDS, eUnModelloDellaMarca, modelliDellaMoto } from "../core/moto-catalog.js";
@@ -149,7 +150,7 @@ function gruppiPerMarca(brand) {
 function motoreDichiarato(vehicle = {}) {
   const tendina = doc?.querySelector?.("#ed-body select[data-ev-tipo]");
   if (tendina) return tipoMotore(tendina.value);
-  return tipoMotore(vehicle?.tipo);
+  return motoreDelVeicolo(vehicle);
 }
 
 /* Cambiato il motore nella scheda, i gruppi della tendina dei modelli si

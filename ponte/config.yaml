@@ -445,6 +445,16 @@ options:
     # tutto, come prima: e' la casella da togliere se un pannello sembra in
     # ritardo su qualcosa che dovrebbe vedere subito.
     stati_al_muro: true
+    # Le integrazioni che l'add-on porta lo seguono da sole (`src/centrale-tecnoalarm.js`).
+    #
+    # Acceso, a ogni aggiornamento dell'add-on le integrazioni gia' in casa
+    # (antifurto, GdANav, GdAAuto, audio) si aggiornano con lui: anche quelle
+    # messe da HACS o a mano, se l'add-on ne porta una uguale o piu' nuova. E
+    # siccome Home Assistant carica la copia nuova solo ripartendo, quando ne
+    # cambia una in uso l'add-on lo riavvia, una volta. Spento, torna com'era:
+    # le copie messe da altri non si toccano, e il riavvio lo si chiede dalla
+    # plancia.
+    integrazioni_da_sole: true
     # Il go2rtc di casa, per il video delle telecamere senza giri (`src/go2rtc.js`).
     #
     # Vuoto, le telecamere fanno la strada di sempre: il video lo chiede la
@@ -517,5 +527,7 @@ schema:
     registro: list(debug|info|attenzione|errore)
     # Facoltativa: una scheda di prima non ce l'ha, e vale accesa.
     stati_al_muro: bool?
+    # Facoltativa: una scheda di prima non ce l'ha, e vale accesa.
+    integrazioni_da_sole: bool?
     # Facoltativa, e vuota di serie: senza, niente cambia.
     go2rtc: str?

@@ -231,6 +231,23 @@ function firmaDi(cartella) {
   }
 }
 
+/* Se la versione `a` non e' piu' vecchia della `b`: numeri separati da punti,
+ * confrontati uno a uno. Serve a non mettere mai una copia piu' vecchia sopra
+ * una piu' nuova che qualcuno ha portato in casa per conto suo. */
+export function nonPiuVecchia(a, b) {
+  const numeri = (v) =>
+    pulito(v)
+      .split(/[.+-]/)
+      .map((n) => Number.parseInt(n, 10))
+      .map((n) => (Number.isFinite(n) ? n : 0));
+  const [x, y] = [numeri(a), numeri(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d > 0;
+  }
+  return true;
+}
+
 /* Le marche che l'integrazione portata sa parlare, coi nomi nella lingua di
  * chi guarda: sono le voci della scelta «marca» della sua procedura guidata
  * (`selector.marca.options` nelle sue traduzioni). La Tecnoalarm non ne ha. */
@@ -288,6 +305,9 @@ export class CentraleTecnoalarm {
     this.destinazione = destinazione;
     /* Dove si ricorda che questa integrazione l'ha presa in carico l'add-on. */
     this.ricordo = ricordo;
+    /* Se c'e' da guardare se Home Assistant va riavviato: all'avvio del ponte
+     * e dopo ogni copia. Si spegne quando la risposta e' certa. */
+    this.daGuardare = true;
     /* Le procedure guidate passano dalle stesse porte delle integrazioni, ma
      * con un suo elenco: una procedura cominciata altrove qui non si muove. */
     this.procedure = new Integrazioni({ casa, registro: this.registro });
@@ -476,6 +496,13 @@ export class CentraleTecnoalarm {
     try {
       if (!this.inCarico || !this.portata) return false;
       if (this.installata && this.nostra) return false;
+      /* Qualcuno ne ha messa una piu' nuova di quella che porta l'add-on: non
+       * la si riporta indietro. La si riprende quando l'add-on la raggiunge. */
+      if (
+        this.installata &&
+        !nonPiuVecchia(versioneDi(this.sorgente), versioneDi(this.destinazione))
+      )
+        return false;
       if (!this.installata) {
         let voci;
         try {
@@ -526,6 +553,64 @@ export class CentraleTecnoalarm {
     }
   }
 
+  /** «Quando si aggiorna l'add-on devono aggiornarsi anche tutte le
+   * integrazioni, automaticamente.» All'avvio del ponte: quella che c'e' in
+   * casa segue l'add-on, di chiunque sia. Una messa da HACS o a mano si prende
+   * in carico da sola, senza tasto — ma solo se l'add-on ne porta una uguale o
+   * piu' nuova: una piu' nuova di quella dell'add-on resta dov'e'. Una
+   * cartella che non c'e' resta che non c'e'. */
+  seguiLAddon() {
+    try {
+      if (!this.portata || !this.installata) return false;
+      if (this.nostra) return this.aggiornaSeNostra();
+      const [nostra, sua] = [versioneDi(this.sorgente), versioneDi(this.destinazione)];
+      if (!nonPiuVecchia(nostra, sua)) {
+        this.registro.info(
+          `${this.sigla}: in casa c'e' la ${sua}, piu' nuova della ${nostra} dell'add-on: resta com'e'`,
+        );
+        return false;
+      }
+      this.prendi();
+      return true;
+    } catch (errore) {
+      this.registro.attenzione(
+        `${this.sigla}: non l'ho presa in carico: ${errore?.message || errore}`,
+      );
+      return false;
+    }
+  }
+
+  /** Se Home Assistant va riavviato perche' gira con una copia che non e'
+   * piu' quella su disco: `true`, `false`, o `null` quando non si puo' dire
+   * (Home Assistant non risponde). Solo per la nostra, e solo se ha voci:
+   * senza, nessuno la usa e Home Assistant la carichera' nuova quando serve. */
+  async vuoleIlRiavvio() {
+    if (!this.installata || !this.nostra) return false;
+    let voci;
+    try {
+      voci = await this.casa.chiedi({ type: "config_entries/get" });
+    } catch (_errore) {
+      return null;
+    }
+    if (!(voci || []).some((v) => v?.domain === this.dominio)) return false;
+    const caricata = await this.versioneCaricata();
+    if (!caricata) return true;
+    if (caricata !== "?" && caricata !== versioneDi(this.destinazione)) return true;
+    return this._riavvioInSospeso();
+  }
+
+  /** Quale copia aspetta il riavvio: serve a non chiederlo due volte per la
+   * stessa. */
+  improntaDelRiavvio() {
+    let segno = 0;
+    try {
+      segno = Math.round(statSync(join(this.destinazione, DA_RIAVVIARE)).mtimeMs);
+    } catch (_errore) {
+      /* Nessun segno: basta la versione. */
+    }
+    return `${this.dominio}:${firmaDi(this.destinazione)}:${segno}`;
+  }
+
   _copia() {
     /* Prima via la vecchia: un file tolto da una versione non deve restare a
      * farsi importare da Home Assistant. */
@@ -533,6 +618,7 @@ export class CentraleTecnoalarm {
     mkdirSync(this.destinazione, { recursive: true });
     cpSync(this.sorgente, this.destinazione, { recursive: true, filter: daCopiare });
     writeFileSync(join(this.destinazione, FOGLIETTO), this.foglietto, "utf8");
+    this.daGuardare = true;
   }
 
   async riavvia() {
@@ -604,6 +690,111 @@ export class CentraleTecnoalarm {
 
 /** Le centrali delle altre marche: la stessa strada, per l'integrazione
  * `gdahome_antifurto` (`ponte/antifurto/*`). */
+/* ── Il riavvio di Home Assistant, da solo ───────────────────────────────
+ *
+ * Una copia nuova su disco non basta: Home Assistant tiene in memoria quella
+ * di prima finche' non riparte. Finora lo diceva la plancia, con un tasto; ma
+ * chi aggiorna l'add-on si aspetta di avere finito. Qui, quando una delle
+ * integrazioni portate e in uso e' cambiata, Home Assistant si riavvia da
+ * solo — una volta.
+ *
+ * Le cautele:
+ *  - solo se Home Assistant e' su e ha finito di partire (`RUNNING`): mentre
+ *    parte la copia nuova la sta gia' caricando;
+ *  - solo per le integrazioni con delle voci, cioe' che qualcuno usa;
+ *  - una volta per copia: quello per cui si e' gia' chiesto si ricorda nei
+ *    dati dell'add-on, e se dopo il riavvio la copia non e' ancora quella
+ *    (un'integrazione che non si carica) non si riprova all'infinito;
+ *  - il riavvio e' quello di Impostazioni, che prima controlla la
+ *    configurazione: se Home Assistant dice di no, resta il tasto. */
+export class RiavvioPerLeIntegrazioni {
+  constructor({
+    casa,
+    integrazioni = [],
+    riavvia,
+    registro = null,
+    ricordo = join(process.env.PONTE_RICORDI || "/data", "integrazioni-riavvio-chiesto"),
+  } = {}) {
+    this.casa = casa;
+    this.integrazioni = integrazioni;
+    this.riavvia = riavvia;
+    this.registro = registro ?? { info() {}, attenzione() {}, errore() {} };
+    this.ricordo = ricordo;
+    this.inCorso = false;
+  }
+
+  _gia() {
+    try {
+      return readFileSync(this.ricordo, "utf8").trim();
+    } catch (_errore) {
+      return "";
+    }
+  }
+
+  /** Guarda, e se serve riavvia. Dice cosa ha fatto: `niente`, `aspetta`
+   * (Home Assistant non c'e' o sta partendo), `gia-chiesto`, `riavviato`,
+   * `rifiutato`. */
+  async guarda() {
+    const sospese = this.integrazioni.filter((una) => una.daGuardare);
+    if (!sospese.length || this.inCorso) return "niente";
+    this.inCorso = true;
+    try {
+      let stato;
+      try {
+        stato = (await this.casa.chiedi({ type: "get_config" }))?.state;
+      } catch (_errore) {
+        return "aspetta";
+      }
+      if (stato !== "RUNNING") return "aspetta";
+      const vogliono = [];
+      for (const una of sospese) {
+        const risposta = await una.vuoleIlRiavvio();
+        if (risposta === null) return "aspetta";
+        if (risposta) vogliono.push(una);
+        else una.daGuardare = false;
+      }
+      if (!vogliono.length) return "niente";
+      for (const una of vogliono) una.daGuardare = false;
+      const impronta = vogliono
+        .map((una) => una.improntaDelRiavvio())
+        .sort()
+        .join(" ");
+      const nomi = vogliono.map((una) => una.nome).join(", ");
+      if (this._gia() === impronta) {
+        this.registro.attenzione(
+          `integrazioni: ${nomi} aspetta ancora il riavvio di Home Assistant, ma l'ho gia' chiesto una volta: resta il tasto nella plancia`,
+        );
+        return "gia-chiesto";
+      }
+      try {
+        mkdirSync(dirname(this.ricordo), { recursive: true });
+        writeFileSync(this.ricordo, `${impronta}\n`, "utf8");
+      } catch (errore) {
+        /* Senza poterlo ricordare non si riavvia: meglio un tasto da premere
+         * che una casa che riparte a ogni minuto. */
+        this.registro.attenzione(
+          `integrazioni: non riavvio Home Assistant da solo, non posso ricordarlo: ${errore?.message || errore}`,
+        );
+        return "rifiutato";
+      }
+      this.registro.info(
+        `integrazioni: ${nomi} aggiornata con l'add-on, riavvio Home Assistant per caricarla`,
+      );
+      try {
+        await this.riavvia();
+      } catch (errore) {
+        this.registro.attenzione(
+          `integrazioni: Home Assistant non si e' riavviato (${errore?.message || errore}): resta il tasto nella plancia`,
+        );
+        return "rifiutato";
+      }
+      return "riavviato";
+    } finally {
+      this.inCorso = false;
+    }
+  }
+}
+
 export function centraleAntifurto({
   casa,
   registro = null,

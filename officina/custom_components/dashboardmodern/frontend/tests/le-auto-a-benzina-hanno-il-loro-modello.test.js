@@ -88,7 +88,7 @@ test("un modello e' lo stesso solo per parole intere: una 5008 non e' una 500 (r
 
 test("il motore lo dice la tendina aperta, e cambiandola i gruppi si riordinano (revisione)", () => {
   const motore = sorgente.slice(sorgente.indexOf("function motoreDichiarato("));
-  assert.match(motore, /const tendina = doc\?\.querySelector\?\.\("#ed-body select\[data-ev-tipo\]"\);\s*if \(tendina\) return tipoMotore\(tendina\.value\);\s*return tipoMotore\(vehicle\?\.tipo\);/);
+  assert.match(motore, /const tendina = doc\?\.querySelector\?\.\("#ed-body select\[data-ev-tipo\]"\);\s*if \(tendina\) return tipoMotore\(tendina\.value\);\s*return motoreDelVeicolo\(vehicle\);/);
   assert.match(sorgente, /function riordinaIModelli\(\)/);
   assert.match(sorgente, /if \(event\.target\?\.matches\?\.\("select\[data-ev-tipo\]"\)\) riordinaIModelli\(\);/);
 });

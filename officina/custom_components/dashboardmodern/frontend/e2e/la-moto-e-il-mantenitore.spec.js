@@ -78,7 +78,24 @@ const GARAGE = [
   },
 ];
 
-async function avvia(page, testInfo, { presa = "on", watt = "11.6" } = {}) {
+/* Lo scooter come lo aggiunge chi non tocca la tendina del motore: «Moto»,
+ * marca, modello, la presa del mantenitore. Niente contachilometri. */
+const GARAGE_CHE_TACE = [
+  GARAGE[0],
+  {
+    uid: "auto-2",
+    name: "Scooter",
+    brand: "Zontes",
+    model: "368G",
+    mezzo: "moto",
+    ov: {
+      "dm.ev_mantenitore": "switch.presa_garage",
+      "dm.ev_mantenitore_potenza": "sensor.presa_garage_potenza",
+    },
+  },
+];
+
+async function avvia(page, testInfo, { presa = "on", watt = "11.6", garage = GARAGE } = {}) {
   test.setTimeout(120_000);
   await page.clock.setFixedTime(new Date("2026-10-20T21:40:00+02:00"));
   await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
@@ -142,7 +159,7 @@ async function avvia(page, testInfo, { presa = "on", watt = "11.6" } = {}) {
       window.cdEvApplyCar(0);
       window.dispatchEvent(new CustomEvent("dashboardmodern:states-ready", { detail: {} }));
     },
-    { mappa: DI_AUTO, garage: GARAGE },
+    { mappa: DI_AUTO, garage },
   );
   await page.locator("#setup-wizard").evaluateAll((nodi) => nodi.forEach((n) => n.remove()));
   await page.locator('.tab[data-tab="ev"]').first().click();
@@ -196,6 +213,43 @@ test("lo scooter ha la sua pagina e il mantenitore si comanda", async ({ page },
   await pagina(page).locator('[data-na-auto="0"]').click();
   await expect(oggettoInTestata(page)).toHaveAttribute("data-dm-oggetto", "ev");
   await expect(carta(page)).toHaveCount(0);
+});
+
+/* «Se la moto non e' elettrica non deve prendere i dati di evcc, e anche i
+ * viaggi, se non ci sono, non devono uscire.» Di questo scooter nessuno ha
+ * detto il motore: per un'auto il silenzio vuol dire elettrica, per una moto
+ * vuol dire benzina. Niente linguetta Ricarica, dunque — col limite di carica
+ * e le ricariche di casa di un'altra macchina — e senza contachilometri
+ * niente Viaggi: resta lo stato, e una linguetta sola non si disegna. */
+test("uno scooter di cui nessuno ha detto il motore non ha ne' Ricarica ne' Viaggi", async ({
+  page,
+}, testInfo) => {
+  await avvia(page, testInfo, { garage: GARAGE_CHE_TACE });
+  /* L'auto, elettrica, ha la sua Ricarica; senza contachilometri non ha Viaggi. */
+  await expect(pagina(page).locator('[data-na-linguetta="ricarica"]')).toBeVisible();
+  await expect(pagina(page).locator('[data-na-linguetta="viaggi"]')).toHaveCount(0);
+  await expect(pagina(page).locator("[data-na-linguetta]")).toHaveCount(2);
+
+  await pagina(page).locator('[data-na-auto="1"]').click();
+  await expect(oggettoInTestata(page)).toHaveAttribute("data-dm-oggetto", "moto");
+  await expect(pagina(page)).toContainText("Zontes 368G");
+  await expect(pagina(page).locator(".dm-na-linguette")).toHaveCount(0);
+  await expect(pagina(page).locator('[data-na-pannello="stato"]')).toBeVisible();
+  await expect(carta(page)).toContainText("Sta ricaricando la batteria");
+  await expect(pagina(page)).not.toContainText("Carica fino a");
+  await expect(pagina(page)).not.toContainText("Ricariche a casa");
+  await expect(pagina(page)).not.toContainText("serve il contachilometri");
+  if (process.env.DM_FOTO) {
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: `${process.env.DM_FOTO}/scooter-che-tace-${testInfo.project.name}.png`,
+      fullPage: false,
+    });
+  }
+
+  /* Tornati all'auto le sue linguette ci sono di nuovo. */
+  await pagina(page).locator('[data-na-auto="0"]').click();
+  await expect(pagina(page).locator("[data-na-linguetta]")).toHaveCount(2);
 });
 
 for (const [nome, presa, watt, fa, frase] of [
