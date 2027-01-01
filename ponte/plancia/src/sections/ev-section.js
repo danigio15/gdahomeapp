@@ -1086,8 +1086,18 @@ function ensureCarListDecor() {
         campo.value = "";
         // Il ＋ e' il gesto «riparto da zero»: si svuota tutto qui, in modo
         // esplicito.
-        for (const slot of contenitore.querySelectorAll('input.ed-slot-in[data-ref^="dm.ev_"]'))
+        //
+        // Tutto quello che e' del VEICOLO. La colonnina no: e' della casa, e
+        // il salvataggio rilegge ogni campo e per quelli vuoti cancella la
+        // casella. «Ho associato il secondo veicolo e mi sono scomparse le
+        // ricariche auto»: il ＋ svuotava anche «Energia wallbox oggi», e
+        // salvare la moto la toglieva alla casa.
+        const diCasa = caselleDiCasa();
+        for (const slot of contenitore.querySelectorAll('input.ed-slot-in[data-ref^="dm.ev_"]')) {
+          const ref = clean(slot.dataset.ref);
+          if (eDellaWallbox(ref) || eTargetDiCasa(ref, diCasa[ref])) continue;
           slot.value = "";
+        }
         campo.dispatchEvent(new Event("input", { bubbles: true }));
         // Anche marca e modello: la card Brand non deve mostrare la vettura
         // precedente sulla scheda di una nuova.
@@ -1864,6 +1874,9 @@ function installLegacyWrappers() {
        * una foto — quella delle due caselle piatte, che parlano dell'auto in
        * uso — e quella si butta: le foto di un'auto si scelgono dal suo
        * pannello, non si ereditano da chi era in mostra. */
+      /* Quello che la casa sapeva prima: `cdEvCaptureProfile` riscrive la
+       * mappa viva coi campi della scheda, e per quelli vuoti cancella. */
+      const diCasaPrima = caselleDiCasa();
       let mappatura = {};
       try { mappatura = root.cdEvCaptureProfile?.()?.ov || {}; } catch (_error) {}
 
@@ -1945,7 +1958,20 @@ function installLegacyWrappers() {
         };
         rimesse = salvaAuto([...elenco, nata]);
         salvata = rimesse.find((car) => uidDi(car) === nata[VEHICLE_KEY_FIELD]) || null;
+        /* Un veicolo che nasce non toglie niente alla casa: la colonnina che
+         * c'era resta, anche se la sua scheda aveva quei campi vuoti. */
+        rimettiLaColonnina(soloLaColonnina(diCasaPrima));
       }
+
+      /* E la mappa viva resta quella del veicolo IN USO.
+       *
+       * I campi della scheda erano di quello che si stava salvando, e
+       * raccoglierli li ha versati nella mappa viva: salvando un secondo
+       * veicolo la casa restava con le sue caselle (vuote, se era appena
+       * nato) finche' qualcuno non rimetteva in uso il primo. */
+      const ancoraInUso = activeVehicle(rimesse);
+      if (salvata && ancoraInUso && uidDi(ancoraInUso) !== uidDi(salvata))
+        applicaLaMappaDellAuto(ancoraInUso);
 
       // Scheda salvata: la seduta di scrittura e' chiusa.
       state.evRenameArmed = false;
