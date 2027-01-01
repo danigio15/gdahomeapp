@@ -60,10 +60,17 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   auto» apre la sua procedura nel foglio della plancia: si sceglie la marca,
   e dove il costruttore fa entrare dal suo sito il link si apre con un tasto,
   invece di stare scritto in mezzo al testo. Collegato il veicolo, «Aggiungi
-  da un'integrazione» lo riconosce e riempie le caselle da solo — e un
-  veicolo che GdAAuto dice essere una moto entra già come moto, con la sua
-  batteria a 12 V. Chi ha già GdAAuto da HACS non cambia niente: GdAHome non
-  la tocca.
+  da un'integrazione» lo riconosce e riempie le caselle da solo. Chi ha già
+  GdAAuto da HACS non cambia niente: GdAHome non la tocca.
+- **GdAAuto legge anche le moto.** «Devi sviluppare anche le integrazioni per
+  moto, tra cui Zontes.» La GdAAuto che l'add-on porta (0.8.0) ha quattro
+  marche di moto e scooter lette dal loro cloud, in sola lettura: Zontes,
+  NIU, Zero Motorcycles e Silence. Si vede solo una moto che la sua app vede
+  anche da lontano: per Zontes serve il modulo 4G, e una moto che parla con
+  l'app solo col Bluetooth non manda niente. Una moto collegata così entra in
+  GdAHome già come moto, con la sua batteria a 12 V. Le quattro marche sono
+  scritte sui protocolli delle app e non sono ancora state provate su una
+  moto vera: se la tua non entra, faccelo sapere.
 
 ## 2.0.49
 
