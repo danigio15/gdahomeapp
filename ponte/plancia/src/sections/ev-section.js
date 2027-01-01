@@ -433,6 +433,68 @@ function rimettiLaColonnina(colonnina) {
   return true;
 }
 
+/* Una casella della colonnina, scelta da fuori dal Config: dalla pagina Auto,
+ * quando manca il contatore delle ricariche e in casa ce n'e' uno solo che
+ * puo' essere lui. */
+export function mettiLaCasellaDiCasa(ref, entita) {
+  const chiave = clean(ref);
+  const valore = clean(entita);
+  if (!eDellaWallbox(chiave) || !valore) return false;
+  return rimettiLaColonnina({ [chiave]: valore });
+}
+
+/* Porta chi configura davanti a UNA casella del veicolo.
+ *
+ * «Si sceglie nel Config, in Auto e viaggi, alla riga Energia wallbox oggi»:
+ * vero, ma con due veicoli la scheda e' chiusa, la riga sta dietro la matita
+ * e in fondo a una lista lunga. Qui si apre il Config su «Auto e viaggi», si
+ * apre la scheda del veicolo in uso se serve, e la riga si porta al centro e
+ * si segna per qualche secondo. */
+export function apriLaCasellaNelConfig(ref) {
+  const chiave = clean(ref);
+  if (!chiave || !doc) return false;
+  try {
+    root.apriConfigEntita?.();
+    root.editorSwitch?.("sez2");
+  } catch (_errore) {
+    return false;
+  }
+  let giri = 0;
+  let aperta = false;
+  const cerca = () => {
+    giri += 1;
+    const campo = doc.querySelector(`#ed-body .ed-slot-in[data-ref="${chiave}"]`);
+    const riga = campo?.closest?.(".ed-slot");
+    if (riga) {
+      for (let chiuso = riga.closest("details"); chiuso; chiuso = chiuso.parentElement?.closest("details"))
+        chiuso.open = true;
+    }
+    if (riga && riga.offsetParent !== null) {
+      riga.scrollIntoView?.({ block: "center" });
+      riga.dataset.dmCercata = "true";
+      riga.style.outline = "3px solid #0ea5e9";
+      riga.style.outlineOffset = "4px";
+      riga.style.borderRadius = "12px";
+      root.setTimeout?.(() => {
+        delete riga.dataset.dmCercata;
+        riga.style.outline = "";
+        riga.style.outlineOffset = "";
+      }, 5000);
+      return;
+    }
+    if (!aperta) {
+      const matita = doc.querySelector(`#ed-body [data-ev-edit="${Math.max(0, activeIndex())}"]`);
+      if (matita) {
+        aperta = true;
+        matita.click();
+      }
+    }
+    if (giri < 40) root.setTimeout?.(cerca, 200);
+  };
+  root.setTimeout?.(cerca, 200);
+  return true;
+}
+
 /* Le caselle della colonnina, nei campi, dicono quello che sa la CASA.
  *
  * «Si collega ma faccio salva e non vedo le entita'.» Il salvataggio dell'auto

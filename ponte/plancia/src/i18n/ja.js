@@ -9184,4 +9184,11 @@ export default Object.freeze({
   "GdAHome will put the GdAAuto integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome が GdAAuto 連携を Home Assistant に追加します。その後、Home Assistant を一度再起動する必要があります。続行しますか？",
   "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect your car”.": "Home Assistant を再起動しています。数分後に「車と旅行」を開き直し、「車を接続」を押してください。",
   "The GdAAuto integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect your car”.": "GdAAuto 連携は Home Assistant にありますが、Home Assistant は再起動後にしか認識しません。再起動してからここに戻り、「車を接続」を押してください。",
+  "Use": "使う",
+  "Choose the meter": "メーターを選ぶ",
+  "{nome} is in Home Assistant, added from HACS or by hand, at version {installata}; the add-on carries {portata}. Let it travel with the add-on: it updates together with it, without HACS, and what you have already connected stays as it is.": "{nome} は HACS または手動で Home Assistant に入っていて、バージョンは {installata} です。アドオンには {portata} が入っています。アドオンと一緒に動かしましょう：HACS なしでアドオンと一緒に更新され、すでに接続したものはそのまま残ります。",
+  "Let it travel with the add-on": "アドオンと一緒に動かす",
+  "GdAHome will put the add-on's {nome} ({portata}) into Home Assistant in place of the one that is there ({installata}), and will keep it updated from now on. What you have connected stays. Then Home Assistant needs one restart. Go ahead?": "GdAHome は、いまある {nome}（{installata}）の代わりにアドオンのもの（{portata}）を Home Assistant に入れ、今後はアドオンが更新します。接続済みのものは残ります。そのあと Home Assistant を一度再起動する必要があります。進めますか？",
+  "{nome} now travels with the add-on. It stays listed in HACS: you can remove it there, or ignore its updates. If HACS overwrites or deletes it, the add-on puts it back by itself within a minute.": "{nome} はアドオンと一緒に動くようになりました。HACS の一覧には残ります：そこから削除するか、更新を無視できます。HACS が上書きや削除をしても、アドオンが 1 分以内に自動で戻します。",
+  "The new version of {nome} is in Home Assistant, but it only starts after a restart. Restart it: what you have connected stays as it is.": "{nome} の新しいバージョンは Home Assistant に入りましたが、再起動後に動き始めます。再起動してください：接続済みのものはそのまま残ります。",
 });

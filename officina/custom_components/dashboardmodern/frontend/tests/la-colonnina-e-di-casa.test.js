@@ -17,6 +17,7 @@ import test from "node:test";
 
 import {
   CASELLE_DELLA_WALLBOX,
+  contatoreProbabileDellaColonnina,
   eDellaWallbox,
   legaLaWallboxAlDispositivo,
 } from "../src/core/wallbox-device-binding.js";
@@ -159,8 +160,14 @@ test("il pulsante della colonnina sta nella scheda Auto, accanto a quello dell'a
 test("da evcc arriva il limite di carica che si comanda, non le sue copie di sola lettura", () => {
   const { mappa } = legaLaWallboxAlDispositivo({
     entities: [
-      voce("sensor.evcc_lp1_effective_limit_soc", { name: "Loadpoint 1 Effective limit SoC", unit: "%" }),
-      voce("sensor.evcc_lp1_vehicle_limit_soc", { name: "Loadpoint 1 Vehicle limit SoC", unit: "%" }),
+      voce("sensor.evcc_lp1_effective_limit_soc", {
+        name: "Loadpoint 1 Effective limit SoC",
+        unit: "%",
+      }),
+      voce("sensor.evcc_lp1_vehicle_limit_soc", {
+        name: "Loadpoint 1 Vehicle limit SoC",
+        unit: "%",
+      }),
       voce("number.evcc_lp1_min_soc", { name: "Loadpoint 1 Min SoC", unit: "%" }),
       voce("number.evcc_lp1_limit_soc", { name: "Loadpoint 1 Limit SoC", unit: "%" }),
       voce("select.evcc_lp1_mode", { name: "Loadpoint 1 Mode" }),
@@ -232,9 +239,56 @@ test("la prima auto importata è anche quella in uso", () => {
    * legge sono le mappature globali, e a travasarle è il gesto di mettere in
    * uso. Con una macchina sola quel gesto non lo faceva nessuno: la vettura
    * appena importata usciva senza un dato. */
-  const sorgente = readFileSync(
-    join(RADICE, "src/sections/auto-integrazione-section.js"),
-    "utf8",
-  );
+  const sorgente = readFileSync(join(RADICE, "src/sections/auto-integrazione-section.js"), "utf8");
   assert.match(sorgente, /if \(!auto\.length\) \{\s*try \{\s*root\.cdEvApplyCar\?\.\(0\);/);
+});
+
+/* «Continuo a non vedere i dati di ricarica.» Il contatore di oggi della
+ * colonnina, quando in casa ce n'e' uno solo che puo' essere lui. */
+const energia = (nome, altro = {}) => ({
+  state: "3.2",
+  attributes: { friendly_name: nome, unit_of_measurement: "kWh", device_class: "energy", ...altro },
+});
+
+test("il contatore di oggi della colonnina si riconosce quando e' uno solo", () => {
+  const casa = {
+    "sensor.energia_oggi_colonnina": energia("Energia oggi colonnina"),
+    "sensor.colonnina_energia_mese": energia("Colonnina energia mese"),
+    "sensor.colonnina_energia_sessione": energia("Colonnina energia sessione"),
+    "sensor.casa_energia_oggi": energia("Casa energia oggi"),
+    "sensor.colonnina_potenza": {
+      state: "7400",
+      attributes: { friendly_name: "Colonnina potenza oggi", unit_of_measurement: "W" },
+    },
+  };
+  assert.equal(contatoreProbabileDellaColonnina(casa), "sensor.energia_oggi_colonnina");
+  /* In inglese, e senza la classe ma coi kWh. */
+  assert.equal(
+    contatoreProbabileDellaColonnina({
+      "sensor.wallbox_energy_today": {
+        state: "1",
+        attributes: { friendly_name: "Wallbox energy today", unit_of_measurement: "kWh" },
+      },
+    }),
+    "sensor.wallbox_energy_today",
+  );
+});
+
+test("con due candidati, o nessuno, non si propone niente", () => {
+  assert.equal(
+    contatoreProbabileDellaColonnina({
+      "sensor.wallbox_energia_oggi": energia("Wallbox energia oggi"),
+      "sensor.colonnina_energia_giornaliera": energia("Colonnina energia giornaliera"),
+    }),
+    "",
+  );
+  assert.equal(
+    contatoreProbabileDellaColonnina({
+      "sensor.casa_energia_oggi": energia("Casa energia oggi"),
+      "switch.colonnina_oggi": { state: "on", attributes: { friendly_name: "Colonnina oggi" } },
+    }),
+    "",
+  );
+  assert.equal(contatoreProbabileDellaColonnina({}), "");
+  assert.equal(contatoreProbabileDellaColonnina(), "");
 });

@@ -9051,4 +9051,11 @@ export default Object.freeze({
   "GdAHome will put the GdAAuto integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome 将把 GdAAuto 集成放入 Home Assistant。之后需要重启 Home Assistant 一次。继续吗？",
   "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect your car”.": "Home Assistant 正在重启。几分钟后重新打开“汽车与行程”，然后点按“连接你的车”。",
   "The GdAAuto integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect your car”.": "GdAAuto 集成已在 Home Assistant 中，但 Home Assistant 只有在重启后才能看到它。请重启，然后回到这里点按“连接你的车”。",
+  "Use": "使用",
+  "Choose the meter": "选择电表",
+  "{nome} is in Home Assistant, added from HACS or by hand, at version {installata}; the add-on carries {portata}. Let it travel with the add-on: it updates together with it, without HACS, and what you have already connected stays as it is.": "{nome} 已在 Home Assistant 中，通过 HACS 或手动添加，版本为 {installata}；加载项自带的是 {portata}。让它随加载项同行：无需 HACS，随加载项一起更新，你已连接的内容保持不变。",
+  "Let it travel with the add-on": "让它随加载项同行",
+  "GdAHome will put the add-on's {nome} ({portata}) into Home Assistant in place of the one that is there ({installata}), and will keep it updated from now on. What you have connected stays. Then Home Assistant needs one restart. Go ahead?": "GdAHome 会把加载项自带的 {nome}（{portata}）放进 Home Assistant，替换现有的（{installata}），并从此由它负责更新。你已连接的内容会保留。之后需要重启一次 Home Assistant。继续吗？",
+  "{nome} now travels with the add-on. It stays listed in HACS: you can remove it there, or ignore its updates. If HACS overwrites or deletes it, the add-on puts it back by itself within a minute.": "{nome} 现在随加载项同行。它仍会留在 HACS 的列表里：你可以在那里移除它，或忽略它的更新。如果 HACS 覆盖或删除了它，加载项会在一分钟内自行恢复。",
+  "The new version of {nome} is in Home Assistant, but it only starts after a restart. Restart it: what you have connected stays as it is.": "{nome} 的新版本已在 Home Assistant 中，但要重启后才会运行。请重启：你已连接的内容保持不变。",
 });

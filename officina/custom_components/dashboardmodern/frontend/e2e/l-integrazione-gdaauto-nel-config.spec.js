@@ -55,6 +55,9 @@ async function apri(page, testInfo, partenza = {}) {
         caricata: false,
         voci: [],
         senzaPorte: false,
+        /* Un ponte di prima non sa prendere in carico quella di HACS. */
+        siPrende: true,
+        inCarico: false,
         ...partenza,
       };
       globalThis.__CASA__ = casa;
@@ -64,7 +67,8 @@ async function apri(page, testInfo, partenza = {}) {
         marche: [],
         installata: casa.installata,
         nostra: casa.installata && casa.nostra,
-        versioneInstallata: casa.installata ? "0.7.1" : "",
+        ...(casa.siPrende ? { siPrende: true, inCarico: casa.inCarico } : {}),
+        versioneInstallata: casa.installata ? (casa.nostra ? "0.7.1" : "0.6.0") : "",
         caricata: casa.caricata,
         versioneCaricata: casa.caricata ? "0.7.1" : "",
         serveRiavvio: casa.installata && casa.nostra && !casa.caricata,
@@ -78,6 +82,12 @@ async function apri(page, testInfo, partenza = {}) {
         if (tipo === "stato") return stato();
         if (tipo === "installa") {
           casa.installata = true;
+          return stato();
+        }
+        if (tipo === "prendi") {
+          casa.nostra = true;
+          casa.inCarico = true;
+          casa.caricata = false;
           return stato();
         }
         if (tipo === "riavvia") {
@@ -306,11 +316,59 @@ test("collegata: il veicolo in elenco, e il tasto per collegarne un altro", asyn
   await foto(page, testInfo, "gdaauto-6-collegata");
 });
 
-test("una GdAAuto messa da HACS non si tocca, e lo si dice", async ({ page }, testInfo) => {
-  await apri(page, testInfo, { installata: true, nostra: false, caricata: true });
+/* «Deve viaggiare nell'add-on, non aggiornamento separato.» «Devi dare la
+ * possibilita' di aggiungere l'integrazione di GdAAuto senza farlo da
+ * dispositivi.» Una GdAAuto messa da HACS: il veicolo si collega da qui, e
+ * con un tasto la prende in carico l'add-on. */
+test("una GdAAuto messa da HACS: il veicolo si collega da qui, e un tasto la fa viaggiare con l'add-on", async ({
+  page,
+}, testInfo) => {
+  await apri(page, testInfo, {
+    installata: true,
+    nostra: false,
+    caricata: true,
+    voci: [{ id: "e_gdaauto01", titolo: "Auto di casa", stato: "loaded", disattivata: false }],
+  });
   const blocco = page.locator(BLOCCO);
-  await expect(blocco).toContainText("messa da HACS o a mano", { timeout: 20_000 });
-  await expect(blocco.locator("button")).toHaveCount(0);
+  await expect(blocco).toContainText("messa da HACS o a mano, alla versione 0.6.0", {
+    timeout: 20_000,
+  });
+  await expect(blocco).toContainText("l'add-on porta la 0.7.1");
+  await expect(blocco.locator(".dm-gdanav-voci li strong")).toHaveText("Auto di casa");
+  await expect(blocco.locator("[data-gdaauto-prendi]")).toContainText(
+    "Falla viaggiare con l'add-on",
+  );
+  await foto(page, testInfo, "gdaauto-7-di-hacs");
+
+  /* Il veicolo si collega da qui anche cosi': parte la procedura di GdAAuto. */
+  await premi(blocco.locator("[data-gdaauto-collega]"));
+  await expect.poll(async () => (await comandi(page, "avvia")).length).toBe(1);
+  const foglio = page.locator("#pg-foglio");
+  await expect(foglio).toContainText("Di che marca è il tuo veicolo?");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.getElementById("pg-foglio")?.closest(".ad-velo")?.remove());
+
+  /* E il tasto: si chiede conferma, il ponte la prende, e serve il riavvio. */
+  await premi(blocco.locator("[data-gdaauto-prendi]"));
+  await conferma(page);
+  await expect.poll(async () => (await comandi(page, "prendi")).length).toBe(1);
+  await expect(blocco.locator(".dm-gdanav-nota")).toContainText(
+    "La versione nuova di GdAAuto è in Home Assistant, ma parte solo dopo un riavvio",
+  );
+  await expect(blocco.locator("[data-gdaauto-riavvia]")).toBeVisible();
+  await expect(blocco.locator("[data-portata-hacs]")).toContainText("In HACS resta in elenco");
+  await expect(blocco.locator("[data-gdaauto-prendi]")).toHaveCount(0);
+  await foto(page, testInfo, "gdaauto-8-presa-in-carico");
+});
+
+test("una GdAAuto di HACS davanti a un ponte di prima: la frase di sempre, e nessun tasto per prenderla", async ({
+  page,
+}, testInfo) => {
+  await apri(page, testInfo, { installata: true, nostra: false, caricata: true, siPrende: false });
+  const blocco = page.locator(BLOCCO);
+  await expect(blocco).toContainText("GdAHome non la tocca", { timeout: 20_000 });
+  await expect(blocco.locator("[data-gdaauto-prendi]")).toHaveCount(0);
+  await expect(blocco.locator("[data-gdaauto-collega]")).toContainText("Collega la tua auto");
 });
 
 test("un ponte vecchio, senza le porte di GdAAuto: il blocco non c'e'", async ({

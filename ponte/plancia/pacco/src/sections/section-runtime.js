@@ -30,6 +30,7 @@ import {
   applianceArtworkType,
   applianceCardModel,
   applyFinancialOverview,
+  apriLaCasellaNelConfig,
   automazionePulita,
   automazioniPulite,
   batterieDiCasa,
@@ -75,6 +76,7 @@ import {
   letturaMetadata,
   lettureDellaSezione,
   liveState,
+  mettiLaCasellaDiCasa,
   mezzoreDelleFasce,
   minutiDi,
   mostraLeCaselleDellaColonnina,
@@ -119,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-QKUCXPXQ.js";
+} from "../../chunk-RHURLXVJ.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-R4656WSB.js";
+} from "../../chunk-VRETKOL6.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -588,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-FNCKUS67.js";
+} from "../../chunk-AMFTWMGB.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -652,6 +654,7 @@ import {
   comeStaIlVarco,
   configuredLightGroups,
   contaIVarchi,
+  contatoreProbabileDellaColonnina,
   contattiDichiaratiNelleFinestre,
   contoDeiVarchi,
   contoDelleEsclusioni,
@@ -749,7 +752,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-BGSHFJNY.js";
+} from "../../chunk-OQPFD7JB.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -841,10 +844,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-4CKUG7DL.js";
+} from "../../chunk-AJHLA42D.js";
 import {
   pivotKey
-} from "../../chunk-EXCRB5GN.js";
+} from "../../chunk-W7PJMRAH.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -48139,10 +48142,10 @@ function caldaiaModel(states) {
     rows
   };
 }
-function righeDellUps(config, lettura4, conIlNome2) {
+function righeDellUps(config, lettura4, conIlNome3) {
   const dato2 = normalizzaUps(config);
   const suo2 = clean(dato2.name);
-  const nome = (testo4) => conIlNome2 && suo2 ? `${suo2} · ${testo4}` : testo4;
+  const nome = (testo4) => conIlNome3 && suo2 ? `${suo2} · ${testo4}` : testo4;
   const rows = [];
   const casella7 = clean(dato2.rete) || clean(dato2.stato);
   if (casella7)
@@ -48205,15 +48208,15 @@ function upsModel(states) {
     config: config2,
     lettura: letturaUps(config2, states, risolvi5)
   }));
-  const conIlNome2 = letti.length > 1;
-  const rows = letti.flatMap((voce3) => righeDellUps(voce3.config, voce3.lettura, conIlNome2));
+  const conIlNome3 = letti.length > 1;
+  const rows = letti.flatMap((voce3) => righeDellUps(voce3.config, voce3.lettura, conIlNome3));
   if (!rows.length) return null;
   const capofila = ilPeggiore(letti);
   const config = capofila.config;
   const lettura4 = capofila.lettura;
   const suo2 = clean(normalizzaUps(config).name);
   const aBatteria = lettura4.rete === false;
-  const diChi = (testo4) => conIlNome2 && suo2 ? `${suo2} · ${testo4}` : testo4;
+  const diChi = (testo4) => conIlNome3 && suo2 ? `${suo2} · ${testo4}` : testo4;
   const didascalia = () => {
     if (aBatteria) {
       if (lettura4.batteria != null) {
@@ -48228,7 +48231,7 @@ function upsModel(states) {
         const carico = formatNumber(lettura4.carico, 0);
         return diChi(t(`Rete presente · carico ${carico}%`, `Mains present · load ${carico}%`));
       }
-      return conIlNome2 ? t(`${letti.length} gruppi in rete`, `${letti.length} units on mains`) : t("Rete presente", "Mains present");
+      return conIlNome3 ? t(`${letti.length} gruppi in rete`, `${letti.length} units on mains`) : t("Rete presente", "Mains present");
     }
     return diChi(t("Non risponde", "Not answering"));
   };
@@ -110911,6 +110914,39 @@ var PORTATE = {
   }
 };
 var CHIAVI_PORTATE = Object.keys(PORTATE);
+var conIlNome2 = (frase3, parole4, s = {}) => frase3.replaceAll("{nome}", parole4.nome).replaceAll("{installata}", clean(s.versioneInstallata) || "?").replaceAll("{portata}", clean(s.versione) || "?");
+var diAltri = (parole4, s) => conIlNome2(
+  t(
+    "{nome} è in Home Assistant messa da HACS o a mano, alla versione {installata}; l'add-on porta la {portata}. Falla viaggiare con l'add-on: si aggiorna insieme a lui, senza HACS, e quello che hai già collegato resta com'è.",
+    "{nome} is in Home Assistant, added from HACS or by hand, at version {installata}; the add-on carries {portata}. Let it travel with the add-on: it updates together with it, without HACS, and what you have already connected stays as it is."
+  ),
+  parole4,
+  s
+);
+var nuovaDaRiavviare = (parole4, s) => conIlNome2(
+  t(
+    "La versione nuova di {nome} è in Home Assistant, ma parte solo dopo un riavvio. Riavvialo: quello che hai collegato resta com'è.",
+    "The new version of {nome} is in Home Assistant, but it only starts after a restart. Restart it: what you have connected stays as it is."
+  ),
+  parole4,
+  s
+);
+var tastoPrendi = () => t("Falla viaggiare con l'add-on", "Let it travel with the add-on");
+var confermaPrendi = (parole4, s) => conIlNome2(
+  t(
+    "GdAHome mette in Home Assistant la {nome} dell'add-on ({portata}) al posto di quella che c'è ({installata}), e da qui la aggiorna lui. Quello che hai collegato resta. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+    "GdAHome will put the add-on's {nome} ({portata}) into Home Assistant in place of the one that is there ({installata}), and will keep it updated from now on. What you have connected stays. Then Home Assistant needs one restart. Go ahead?"
+  ),
+  parole4,
+  s
+);
+var notaSuHacs = (parole4) => conIlNome2(
+  t(
+    "{nome} ora viaggia con l'add-on. In HACS resta in elenco: puoi toglierla da lì, o ignorare i suoi aggiornamenti. Se HACS la riscrive o la cancella, l'add-on la rimette da solo entro un minuto.",
+    "{nome} now travels with the add-on. It stays listed in HACS: you can remove it there, or ignore its updates. If HACS overwrites or deletes it, the add-on puts it back by itself within a minute."
+  ),
+  parole4
+);
 function chiediAllaPortata(chiave2, tipo, attesa = ASPETTA3) {
   return chiediAHomeAssistant(
     { type: `${PORTATE[chiave2].prefisso}/${tipo}`, lingua: clean(activeLocale()) || "it" },
@@ -110946,20 +110982,28 @@ function portataMarkup(chiave2) {
   if (!s?.portata) return "";
   const voci3 = Array.isArray(s.voci) ? s.voci : [];
   const righe5 = [`<div class="ed-sec-title">${parole4.icona} ${esc(parole4.titolo())}</div>`];
+  const elenco10 = () => voci3.length ? `<ul class="dm-gdanav-voci">${voci3.map(
+    (voce3) => `<li data-stato="${esc(clean(voce3.stato))}"><strong>${esc(voce3.titolo)}</strong><span>${esc(
+      clean(voce3.stato) === "loaded" ? "✓" : clean(voce3.stato)
+    )}</span></li>`
+  ).join("")}</ul>` : "";
   if (s.installata && !s.nostra) {
-    righe5.push(`<small>${esc(parole4.daHacs())}</small>`);
-  } else {
-    if (voci3.length)
+    righe5.push(`<small>${esc(s.siPrende ? diAltri(parole4, s) : parole4.daHacs())}</small>`);
+    if (voci3.length) righe5.push(elenco10());
+    if (s.siPrende) righe5.push(tastoDellaPortata(chiave2, "prendi", `📦 ${tastoPrendi()}`));
+    if (s.caricata)
       righe5.push(
-        `<ul class="dm-gdanav-voci">${voci3.map(
-          (voce3) => `<li data-stato="${esc(clean(voce3.stato))}"><strong>${esc(voce3.titolo)}</strong><span>${esc(
-            clean(voce3.stato) === "loaded" ? "✓" : clean(voce3.stato)
-          )}</span></li>`
-        ).join("")}</ul>`
+        tastoDellaPortata(chiave2, "collega", `${parole4.icona} ${parole4.collega(voci3.length > 0)}`)
       );
+  } else {
+    if (voci3.length) righe5.push(elenco10());
+    if (s.nostra && s.inCarico)
+      righe5.push(`<small data-portata-hacs>${esc(notaSuHacs(parole4))}</small>`);
     if (s.serveRiavvio) {
       righe5.push(
-        `<div class="dm-gdanav-nota">${esc(parole4.daRiavviare())}</div>`,
+        `<div class="dm-gdanav-nota">${esc(
+          voci3.length ? nuovaDaRiavviare(parole4, s) : parole4.daRiavviare()
+        )}</div>`,
         tastoDellaPortata(
           chiave2,
           "riavvia",
@@ -111019,6 +111063,25 @@ async function aggiungiLaPortata(chiave2) {
     disegnaLaPortata(chiave2);
   }
 }
+async function prendiLaPortata(chiave2) {
+  const sua = portate[chiave2];
+  if (sua.inVolo) return;
+  sua.inVolo = true;
+  diceLaPortata(chiave2, t("Un momento…", "One moment…"));
+  try {
+    sua.stato = await chiediAllaPortata(chiave2, "prendi");
+    diceLaPortata(chiave2, "");
+  } catch (errore) {
+    diceLaPortata(
+      chiave2,
+      "",
+      clean(errore?.message) || t("Non ha funzionato.", "That did not work.")
+    );
+  } finally {
+    sua.inVolo = false;
+    disegnaLaPortata(chiave2);
+  }
+}
 async function riavviaPerLaPortata(chiave2) {
   const sua = portate[chiave2];
   if (sua.inVolo) return;
@@ -111056,6 +111119,19 @@ function clicSullaPortata(event) {
           si: t("Aggiungi", "Add")
         },
         () => void aggiungiLaPortata(chiave2)
+      );
+      return true;
+    }
+    if (event.target.closest(`[data-${chiave2}-prendi]`)) {
+      event.preventDefault();
+      chiediConferma(
+        {
+          icona: "📦",
+          titolo: parole4.titolo(),
+          messaggio: confermaPrendi(parole4, portate[chiave2].stato || {}),
+          si: tastoPrendi()
+        },
+        () => void prendiLaPortata(chiave2)
       );
       return true;
     }
@@ -122578,6 +122654,18 @@ function rigaDellaRicarica(r) {
     <div class="dm-na-ricarica-costo"><b>${r.costo === null ? "—" : `${euro3(r.costo)} €`}</b>${sole === null ? "" : `<small>${sole >= 0.995 ? esc(t("tutto sole", "all solar")) : `${percento7(sole)}% ${esc(t("sole", "solar"))}`}</small>`}</div>
   </div>`;
 }
+function contatoreDaScegliere(l) {
+  const frase3 = `<p class="dm-na-vuoto">${esc(
+    t(
+      "Per lo storico serve l'energia erogata dalla colonnina, in kWh (la potenza non basta). Si sceglie nel Config, in «Auto e viaggi», alla riga «Energia wallbox oggi (kWh)».",
+      "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”."
+    )
+  )}</p>`;
+  if (root.dmPuoConfigurare?.() === false) return frase3;
+  const probabile = contatoreProbabileDellaColonnina(l.lettore.stati);
+  const nome = probabile ? clean(l.lettore.stati[probabile]?.attributes?.friendly_name) || probabile : "";
+  return `${frase3}<div class="dm-na-rimedi">${probabile ? `<button type="button" class="dm-na-rimedio" data-tono="primo" data-na-usa-contatore="${esc(probabile)}">${esc(t("Usa", "Use"))} «${esc(nome)}»</button>` : ""}<button type="button" class="dm-na-rimedio" data-na-scegli-contatore>${esc(t("Scegli il contatore", "Choose the meter"))}</button></div>`;
+}
 function cartaStorico(l) {
   const finestra3 = finestraDelloStorico(state157.vista, {
     mese: state157.mese,
@@ -122586,13 +122674,7 @@ function cartaStorico(l) {
   });
   const s = state157.storico;
   let corpo7 = "";
-  if (!l.lettore.entita("dm.ev_energia_wallbox_oggi"))
-    corpo7 = `<p class="dm-na-vuoto">${esc(
-      t(
-        "Per lo storico serve l'energia erogata dalla colonnina, in kWh (la potenza non basta). Si sceglie nel Config, in «Auto e viaggi», alla riga «Energia wallbox oggi (kWh)».",
-        "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”."
-      )
-    )}</p>`;
+  if (!l.lettore.entita("dm.ev_energia_wallbox_oggi")) corpo7 = contatoreDaScegliere(l);
   else if (s.stato === "carico" || s.stato === "vuoto")
     corpo7 = `<p class="dm-na-vuoto">${esc(t("Leggo lo storico di Home Assistant…", "Reading Home Assistant history…"))}</p>`;
   else if (s.stato === "errore")
@@ -123138,6 +123220,17 @@ function alTocco7(evento) {
     ridisegna23();
     return;
   }
+  const daUsare = bersaglio?.closest?.("[data-na-usa-contatore]");
+  if (daUsare) {
+    mettiLaCasellaDiCasa("dm.ev_energia_wallbox_oggi", daUsare.dataset.naUsaContatore);
+    state157.storico = { chiave: "", stato: "vuoto", dati: null };
+    ridisegna23();
+    return;
+  }
+  if (bersaglio?.closest?.("[data-na-scegli-contatore]")) {
+    apriLaCasellaNelConfig("dm.ev_energia_wallbox_oggi");
+    return;
+  }
   const presa = bersaglio?.closest?.("[data-na-mantenitore]");
   if (presa) {
     const entita3 = clean(presa.dataset.naMantenitore);
@@ -123515,6 +123608,12 @@ function stile7() {
     background:var(--surface-2,#f8fafc);color:#059669;font:inherit;font-size:14px;font-weight:900;cursor:pointer}
   ${P13} .dm-na-vuoto{margin:8px 0;padding:18px;border-radius:15px;text-align:center;font-size:13.5px;font-weight:700;
     color:var(--text-dim,#64748b);background:var(--surface-2,#f8fafc)}
+
+  ${P13} .dm-na-rimedi{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0 4px}
+  ${P13} .dm-na-rimedio{min-height:46px;padding:11px 18px;border-radius:14px;border:1px solid var(--card-border,#e2e8f0);
+    background:var(--surface-2,#f8fafc);color:var(--text,#0f172a);font:inherit;font-size:14px;font-weight:900;cursor:pointer;
+    max-width:100%;overflow-wrap:anywhere}
+  ${P13} .dm-na-rimedio[data-tono="primo"]{background:#0f172a;border-color:#0f172a;color:#fff}
 
   /* viaggi e stato */
   ${P13} .dm-na-parti{display:flex;height:12px;border-radius:9px;overflow:hidden;gap:2px}

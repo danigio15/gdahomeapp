@@ -105,6 +105,33 @@ const CONNESSIONE_DETTA =
 const CARICA_IN_CORSO =
   /\b(charging|in carica|ricarica in corso|l[\u00e4a]dt|cargando|en charge)\b/i;
 
+/* Il contatore «di oggi» della colonnina, quando si riconosce da solo.
+ *
+ * «Continuo a non vedere i dati di ricarica.» La casella dell'energia di oggi
+ * era andata persa, e rimetterla voleva dire trovarla in fondo alla scheda di
+ * un veicolo. Spesso pero' in casa c'e' un sensore solo che puo' essere lei:
+ * un'energia, che parla della colonnina e di oggi. Quando e' uno solo lo si
+ * propone — non lo si mette: lo sceglie chi configura, con un tocco. Con due
+ * candidati o nessuno non si propone niente. */
+const PARLA_DELLA_COLONNINA = /(wall.?box|colonnina|charger|caricatore|evse|ricarica)/i;
+const PARLA_DI_OGGI = /(oggi|today|daily|giornalier|_giorno|\bgiorno\b)/i;
+const PARLA_D_ALTRO = /(mese|month|mensil|anno|year|annual|settiman|week|session|total|lifetime)/i;
+
+export function contatoreProbabileDellaColonnina(states = {}) {
+  const trovati = [];
+  for (const [id, stato] of Object.entries(states || {})) {
+    if (!String(id).startsWith("sensor.")) continue;
+    const attributi = stato?.attributes || {};
+    const unita = clean(attributi.unit_of_measurement).toLowerCase();
+    if (clean(attributi.device_class) !== "energy" && unita !== "kwh" && unita !== "wh") continue;
+    const dice = `${id} ${clean(attributi.friendly_name)}`;
+    if (!PARLA_DELLA_COLONNINA.test(dice) || !PARLA_DI_OGGI.test(dice)) continue;
+    if (PARLA_D_ALTRO.test(dice)) continue;
+    trovati.push(id);
+  }
+  return trovati.length === 1 ? trovati[0] : "";
+}
+
 export function parlaDelCavo(nome) {
   const testo = String(nome ?? "");
   if (!PAROLE_DEL_CAVO.test(testo)) return false;

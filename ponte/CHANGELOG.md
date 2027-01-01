@@ -14,6 +14,12 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.51
+
+- **Le ricariche si rimettono dalla pagina Auto.** «Continuo a non vedere i dati di ricarica.» La casella «Energia wallbox oggi» persa aggiungendo il secondo veicolo andava rimessa a mano, ma con due veicoli la riga sta dietro la matita di un veicolo, in fondo a una lista lunga, e non si trovava. Ora sotto «Ricariche a casa», quando manca, ci sono due tasti: «Usa …» mette con un tocco il contatore, se in casa ce n'è uno solo che può essere lui (un'energia, della colonnina, di oggi); «Scegli il contatore» apre il Config davanti a quella riga, con la scheda del veicolo già aperta. Li vede solo chi può configurare.
+- **GdAAuto viaggia con l'add-on anche se l'avevi messa da HACS.** «Deve viaggiare nell'add-on, non aggiornamento separato.» Una GdAAuto di HACS restava alla sua versione — e le moto non si vedevano — finché non la aggiornavi da HACS. Nel Config, in «Auto e viaggi», c'è il tasto «Falla viaggiare con l'add-on»: mette la versione dell'add-on al posto di quella che c'è, i veicoli collegati restano, e da lì si aggiorna con l'add-on. Serve un riavvio di Home Assistant. In HACS resta in elenco: se da lì la aggiorni o la togli, l'add-on la rimette da solo entro un minuto. Vale anche per GdANav.
+- **Il veicolo si collega dal Config, sempre.** «Devi dare la possibilità di aggiungere l'integrazione di GdAAuto senza farlo da dispositivi.» Con una GdAAuto di HACS il blocco diceva soltanto «GdAHome non la tocca», e il veicolo si collegava solo da «Dispositivi e servizi». Ora «Collega la tua auto» c'è comunque, con la stessa procedura guidata: la marca, l'accesso, il veicolo.
+
 ## 2.0.50
 
 - **Il Report dell'energia nell'anno nuovo.** «Report energia non compare

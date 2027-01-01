@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-4CKUG7DL.js";
+} from "./chunk-AJHLA42D.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5025,6 +5025,23 @@ function eTargetDiCasa(ref, valore) {
 var PAROLE_DEL_CAVO = /\b(connected|connection|plugged|plug|cavo|cable|collegat\w*|vehicle status|angeschlossen|conectad\w*)\b/i;
 var CONNESSIONE_DETTA = /\b(connected|connection|plugged|collegat\w*|attaccat\w*|angeschlossen|conectad\w*)\b/i;
 var CARICA_IN_CORSO = /\b(charging|in carica|ricarica in corso|l[\u00e4a]dt|cargando|en charge)\b/i;
+var PARLA_DELLA_COLONNINA = /(wall.?box|colonnina|charger|caricatore|evse|ricarica)/i;
+var PARLA_DI_OGGI = /(oggi|today|daily|giornalier|_giorno|\bgiorno\b)/i;
+var PARLA_D_ALTRO = /(mese|month|mensil|anno|year|annual|settiman|week|session|total|lifetime)/i;
+function contatoreProbabileDellaColonnina(states = {}) {
+  const trovati = [];
+  for (const [id, stato] of Object.entries(states || {})) {
+    if (!String(id).startsWith("sensor.")) continue;
+    const attributi = stato?.attributes || {};
+    const unita2 = clean9(attributi.unit_of_measurement).toLowerCase();
+    if (clean9(attributi.device_class) !== "energy" && unita2 !== "kwh" && unita2 !== "wh") continue;
+    const dice = `${id} ${clean9(attributi.friendly_name)}`;
+    if (!PARLA_DELLA_COLONNINA.test(dice) || !PARLA_DI_OGGI.test(dice)) continue;
+    if (PARLA_D_ALTRO.test(dice)) continue;
+    trovati.push(id);
+  }
+  return trovati.length === 1 ? trovati[0] : "";
+}
 function parlaDelCavo(nome) {
   const testo = String(nome ?? "");
   if (!PAROLE_DEL_CAVO.test(testo)) return false;
@@ -9267,6 +9284,7 @@ export {
   eUnaLettera,
   eDellaWallbox,
   eTargetDiCasa,
+  contatoreProbabileDellaColonnina,
   parlaDelCavo,
   legaLaWallboxAlDispositivo,
   VEHICLE_KEY_FIELD,

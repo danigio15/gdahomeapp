@@ -159,6 +159,159 @@ test("una GdAAuto messa da HACS non si tocca", async () => {
   }
 });
 
+/* «Deve viaggiare nell'add-on, non aggiornamento separato.» */
+const VOCE = { entry_id: "e1", domain: "gdaauto", title: "Saetta", state: "loaded" };
+
+function diHacs(destinazione, versione = "0.7.1") {
+  mkdirSync(destinazione, { recursive: true });
+  writeFileSync(join(destinazione, "manifest.json"), JSON.stringify({ version: versione }));
+  writeFileSync(join(destinazione, "vecchio.py"), "# un file che la copia nuova non ha\n");
+}
+
+test("una GdAAuto di HACS si prende in carico con un tasto: diventa nostra, le voci restano, serve un riavvio", async () => {
+  const { casa, destinazione } = unaCartella();
+  const ricordo = join(casa, "dati", "in-carico");
+  try {
+    diHacs(destinazione);
+    const ha = unaCasa({ caricata: "0.7.1", voci: [VOCE] });
+    const gdaauto = integrazioneGdaauto({
+      casa: ha,
+      registro: ZITTO,
+      sorgente: SORGENTE,
+      destinazione,
+      ricordo,
+    });
+    assert.equal(gdaauto.riconosce("ponte/gdaauto/prendi"), true);
+    let r = await gdaauto.rispondi({ id: 1, type: "ponte/gdaauto/stato" });
+    assert.equal(r.result.nostra, false);
+    assert.equal(r.result.siPrende, true);
+    assert.equal(r.result.inCarico, false);
+    assert.equal(r.result.versioneInstallata, "0.7.1");
+
+    r = await gdaauto.rispondi({ id: 2, type: "ponte/gdaauto/prendi" });
+    assert.equal(r.success, true);
+    assert.equal(r.result.nostra, true);
+    assert.equal(r.result.inCarico, true);
+    assert.equal(r.result.versioneInstallata, manifest().version);
+    assert.equal(r.result.serveRiavvio, true);
+    /* Le voci non si toccano: il veicolo resta collegato. */
+    assert.deepEqual(
+      r.result.voci.map((v) => v.titolo),
+      ["Saetta"],
+    );
+    assert.equal(existsSync(join(destinazione, FOGLIETTO)), true);
+    assert.equal(existsSync(join(destinazione, "vecchio.py")), false);
+    assert.equal(existsSync(ricordo), true);
+    /* A Home Assistant non si e' chiesto di cambiare niente. */
+    assert.deepEqual(
+      ha.chieste.filter(
+        (c) =>
+          !["manifest/get", "config_entries/get", "config/entity_registry/list"].includes(c.type),
+      ),
+      [],
+    );
+  } finally {
+    rmSync(casa, { recursive: true, force: true });
+  }
+});
+
+test("presa in carico: se HACS la riscrive la si riprende, da sola", async () => {
+  const { casa, destinazione } = unaCartella();
+  const ricordo = join(casa, "dati", "in-carico");
+  try {
+    diHacs(destinazione);
+    const gdaauto = integrazioneGdaauto({
+      casa: unaCasa({ caricata: "0.7.1", voci: [VOCE] }),
+      registro: ZITTO,
+      sorgente: SORGENTE,
+      destinazione,
+      ricordo,
+    });
+    gdaauto.prendi();
+    /* Niente da fare finche' e' la nostra. */
+    assert.equal(await gdaauto.riprendiSeInCarico(), false);
+    /* HACS, «Aggiorna»: cartella rifatta, il foglietto non c'e' piu'. */
+    rmSync(destinazione, { recursive: true, force: true });
+    diHacs(destinazione, "0.9.9");
+    assert.equal(gdaauto.nostra, false);
+    assert.equal(await gdaauto.riprendiSeInCarico(), true);
+    assert.equal(gdaauto.nostra, true);
+    assert.equal(
+      JSON.parse(readFileSync(join(destinazione, "manifest.json"), "utf8")).version,
+      manifest().version,
+    );
+    assert.equal(existsSync(join(destinazione, DA_RIAVVIARE)), true);
+  } finally {
+    rmSync(casa, { recursive: true, force: true });
+  }
+});
+
+test("presa in carico e poi tolta da HACS: con le voci si rimette, senza voci si dimentica", async () => {
+  const { casa, destinazione } = unaCartella();
+  const ricordo = join(casa, "dati", "in-carico");
+  try {
+    diHacs(destinazione);
+    const ha = unaCasa({ caricata: "0.7.1", voci: [VOCE] });
+    const gdaauto = integrazioneGdaauto({
+      casa: ha,
+      registro: ZITTO,
+      sorgente: SORGENTE,
+      destinazione,
+      ricordo,
+    });
+    gdaauto.prendi();
+    rmSync(destinazione, { recursive: true, force: true });
+    assert.equal(await gdaauto.riprendiSeInCarico(), true);
+    assert.equal(gdaauto.nostra, true);
+
+    /* Chi la toglie davvero: via le voci, via la cartella. Non torna. */
+    const senza = integrazioneGdaauto({
+      casa: unaCasa({ caricata: "", voci: [] }),
+      registro: ZITTO,
+      sorgente: SORGENTE,
+      destinazione,
+      ricordo,
+    });
+    rmSync(destinazione, { recursive: true, force: true });
+    assert.equal(await senza.riprendiSeInCarico(), false);
+    assert.equal(senza.installata, false);
+    assert.equal(senza.inCarico, false);
+    /* E da li' in poi una di HACS torna a non toccarsi. */
+    diHacs(destinazione);
+    assert.equal(await senza.riprendiSeInCarico(), false);
+    assert.equal(senza.nostra, false);
+  } finally {
+    rmSync(casa, { recursive: true, force: true });
+  }
+});
+
+test("presa in carico e sparita mentre Home Assistant non risponde: non si decide niente", async () => {
+  const { casa, destinazione } = unaCartella();
+  const ricordo = join(casa, "dati", "in-carico");
+  try {
+    diHacs(destinazione);
+    const muta = {
+      async chiedi() {
+        throw new Error("il filo e' giu'");
+      },
+    };
+    const gdaauto = integrazioneGdaauto({
+      casa: muta,
+      registro: ZITTO,
+      sorgente: SORGENTE,
+      destinazione,
+      ricordo,
+    });
+    gdaauto.prendi();
+    rmSync(destinazione, { recursive: true, force: true });
+    assert.equal(await gdaauto.riprendiSeInCarico(), false);
+    assert.equal(gdaauto.installata, false);
+    assert.equal(gdaauto.inCarico, true);
+  } finally {
+    rmSync(casa, { recursive: true, force: true });
+  }
+});
+
 test("la nostra segue l'add-on: un GdAAuto nuovo si ricopia, anche a pari numero", async () => {
   const { casa, destinazione } = unaCartella();
   const altra = mkdtempSync(join(tmpdir(), "gdaauto-sorgente-"));
@@ -212,5 +365,5 @@ test("dalle commissioni: chi amministra si', un ospite no, e senza di lei non si
   r = await chiedi({ chiChiede: "u1", puoAmministrare: true, dalTelefono: false });
   assert.equal(r.success, true);
   assert.equal(r.result.portata, true);
-  assert.equal(COMANDI_GDAAUTO.length, 7);
+  assert.equal(COMANDI_GDAAUTO.length, 8);
 });

@@ -560,5 +560,5 @@ test("le altre marche dalle commissioni: chi amministra si', un ospite no, e sen
   r = await chiedi({ chiChiede: "u1", puoAmministrare: true, dalTelefono: false });
   assert.equal(r.success, true);
   assert.equal(r.result.portata, true);
-  assert.equal(COMANDI_ANTIFURTO.length, 7);
+  assert.equal(COMANDI_ANTIFURTO.length, 8);
 });
