@@ -24,7 +24,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { alzaIlQuadro } from "../src/index.js";
-import { DI_SERIE, NoRicevuta, Ricevute, unGiorno } from "../src/ricevute.js";
+import { DI_SERIE, NoRicevuta, Ricevute, oggi, unGiorno } from "../src/ricevute.js";
 
 const QUI = dirname(fileURLToPath(import.meta.url));
 const GESTIONE = readFileSync(join(QUI, "..", "gestore", "index.html"), "utf8");
@@ -396,6 +396,10 @@ async function acceso() {
 
 test("dalla gestione: si scrivono i dati, si fa una ricevuta, si segna pagata, si toglie", async () => {
   const b = await acceso();
+  /* Questo quadro va con l'orologio vero, e il numero che viene dopo si conta
+   * nell'anno in corso: le ricevute della prova sono di quest'anno, qualunque
+   * sia — scritte col 2026, al primo gennaio il «prossimo» tornava a 1. */
+  const anno = oggi().slice(0, 4);
   try {
     const vuoto = await (await b.gestore("/gestore/ricevute")).json();
     assert.deepEqual(vuoto.ricevute, []);
@@ -416,7 +420,7 @@ test("dalla gestione: si scrivono i dati, si fa una ricevuta, si segna pagata, s
 
     const fatta = await (
       await b.gestore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
-        del: "2026-09-23",
+        del: `${anno}-09-23`,
         voci: [VENTI_UTENZE],
         descrizione: "Associazione e gestione di 20 utenze",
       })
@@ -428,13 +432,13 @@ test("dalla gestione: si scrivono i dati, si fa una ricevuta, si segna pagata, s
     assert.equal(fatta.prossimo, "2");
 
     const pagata = await (
-      await b.gestore(`/gestore/ricevuta/${fatta.fatta.id}`, "PUT", { pagataIl: "2026-10-02" })
+      await b.gestore(`/gestore/ricevuta/${fatta.fatta.id}`, "PUT", { pagataIl: `${anno}-10-02` })
     ).json();
-    assert.equal(pagata.cambiata.pagataIl, "2026-10-02");
+    assert.equal(pagata.cambiata.pagataIl, `${anno}-10-02`);
     assert.equal(pagata.cambiata.descrizione, "Associazione e gestione di 20 utenze");
 
     const doppia = await b.gestore(`/gestore/installatore/${b.uno.chi}/ricevute`, "POST", {
-      del: "2026-11-01",
+      del: `${anno}-11-01`,
       numero: "1",
       voci: [VENTI_UTENZE],
     });
