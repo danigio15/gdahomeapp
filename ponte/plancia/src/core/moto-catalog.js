@@ -352,3 +352,29 @@ export function eUnModelloDellaMarca(marca, modello) {
   const cercato = piatto(modello);
   return Boolean(cercato) && modelliDellaMoto(marca).some((uno) => piatto(uno) === cercato);
 }
+
+/* Quelle che vanno a corrente.
+ *
+ * «Se la moto non e' elettrica non deve prendere i dati di evcc.» Una moto di
+ * cui nessuno ha detto il motore la pagina la trattava da elettrica, come
+ * un'auto: ma le auto in garage oggi sono quasi tutte a batteria, le moto
+ * quasi tutte a benzina. Chi ha scelto marca e modello l'ha gia' detto senza
+ * saperlo, e qui sta scritto quali vogliono dire «elettrica»: le marche che
+ * fanno solo quello, e i pochi modelli a batteria delle altre. */
+const MARCHE_ELETTRICHE = Object.freeze(["Askoll", "NIU", "Silence", "Zero"]);
+const MODELLI_ELETTRICI = Object.freeze({
+  BMW: ["CE 02", "CE 04"],
+  Piaggio: ["Piaggio 1"],
+  Vespa: ["Elettrica"],
+});
+
+/** Questa moto va a corrente? Lo dicono la marca, o la marca col modello. */
+export function eUnaMotoElettrica(marca, modello) {
+  const laMarca = piatto(marca);
+  if (!laMarca) return false;
+  if (MARCHE_ELETTRICHE.some((una) => piatto(una) === laMarca)) return true;
+  const ilModello = piatto(modello);
+  if (!ilModello) return false;
+  const voce = Object.entries(MODELLI_ELETTRICI).find(([una]) => piatto(una) === laMarca);
+  return Boolean(voce) && voce[1].some((uno) => piatto(uno) === ilModello);
+}

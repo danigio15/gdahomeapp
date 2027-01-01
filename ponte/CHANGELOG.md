@@ -14,6 +14,11 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.52
+
+- **Una moto a benzina non mostra più la ricarica.** «Se la moto non è elettrica non deve prendere i dati di evcc.» Chi aggiunge lo scooter sceglie «Moto», marca e modello, e la tendina del motore non la tocca: la pagina lo trattava da elettrico, con la linguetta Ricarica, il limite di carica e le ricariche di casa di un'altra macchina. Ora una moto di cui nessuno ha detto il motore vale come termica, a meno che la marca o il modello siano elettrici, o abbia una batteria di trazione o i kWh. Nel Config la tendina «Motore» dice quello che la pagina ne pensa, e chi sceglie «Elettrica» la ritrova.
+- **La linguetta Viaggi c'è solo se ha qualcosa da dire.** «Anche i viaggi, se non ci sono, non devono uscire.» Senza contachilometri apriva soltanto «per i km di ogni giorno serve il contachilometri»: adesso non si disegna, per le moto e per le auto. E quando di linguette ne resta una sola, la striscia non c'è.
+
 ## 2.0.51
 
 - **Le ricariche si rimettono dalla pagina Auto.** «Continuo a non vedere i dati di ricarica.» La casella «Energia wallbox oggi» persa aggiungendo il secondo veicolo andava rimessa a mano, ma con due veicoli la riga sta dietro la matita di un veicolo, in fondo a una lista lunga, e non si trovava. Ora sotto «Ricariche a casa», quando manca, ci sono due tasti: «Usa …» mette con un tocco il contatore, se in casa ce n'è uno solo che può essere lui (un'energia, della colonnina, di oggi); «Scegli il contatore» apre il Config davanti a quella riga, con la scheda del veicolo già aperta. Li vede solo chi può configurare.

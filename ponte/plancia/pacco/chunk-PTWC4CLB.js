@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-AJHLA42D.js";
+} from "./chunk-FRYYFY7S.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5124,6 +5124,341 @@ function legaLaWallboxAlDispositivo({ entities = [], states = {} } = {}) {
   return { mappa, evcc: Boolean(mappa["dm.ev_modalita_ricarica_evcc"]) };
 }
 
+// src/core/moto-catalog.js
+var pulito = (valore) => String(valore ?? "").trim();
+var piatto2 = (valore) => pulito(valore).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+var MOTO_MODELS = Object.freeze({
+  Aprilia: [
+    "RS 125",
+    "RS 457",
+    "RS 660",
+    "RSV4",
+    "Tuono 457",
+    "Tuono 660",
+    "Tuono V4",
+    "Tuareg 660",
+    "SR GT 125",
+    "SR GT 200",
+    "SX 125",
+    "RX 125"
+  ],
+  Askoll: ["eS2", "eS3", "NGS2", "NGS3"],
+  Benelli: [
+    "BN 125",
+    "Leoncino 125",
+    "Leoncino 500",
+    "Leoncino 800",
+    "TRK 502",
+    "TRK 502 X",
+    "TRK 702",
+    "TRK 702 X",
+    "752 S",
+    "Imperiale 400"
+  ],
+  Beta: ["RR 125", "RR 300", "RR 350", "RR 390", "Alp 4.0", "Alp X", "Evo 300"],
+  BMW: [
+    "G 310 R",
+    "G 310 GS",
+    "F 800 GS",
+    "F 900 GS",
+    "F 900 R",
+    "F 900 XR",
+    "R 1250 GS",
+    "R 1300 GS",
+    "R 1250 RT",
+    "R 1300 RT",
+    "R 12",
+    "R nineT",
+    "R 18",
+    "S 1000 R",
+    "S 1000 RR",
+    "S 1000 XR",
+    "K 1600 GT",
+    "C 400 X",
+    "C 400 GT",
+    "CE 02",
+    "CE 04"
+  ],
+  CFMoto: [
+    "125 NK",
+    "300 CL-X",
+    "450 NK",
+    "450 SR",
+    "450 MT",
+    "700 CL-X",
+    "700 MT",
+    "800 NK",
+    "800 MT"
+  ],
+  Ducati: [
+    "Monster",
+    "Scrambler",
+    "Hypermotard 698 Mono",
+    "Hypermotard 950",
+    "SuperSport 950",
+    "DesertX",
+    "Multistrada V2",
+    "Multistrada V4",
+    "Streetfighter V2",
+    "Streetfighter V4",
+    "Panigale V2",
+    "Panigale V4",
+    "Diavel V4",
+    "XDiavel"
+  ],
+  Fantic: ["Caballero 125", "Caballero 500", "Caballero 700", "XMF 125", "XEF 125"],
+  "Harley-Davidson": [
+    "Nightster",
+    "Sportster S",
+    "Street Bob",
+    "Low Rider S",
+    "Fat Bob",
+    "Fat Boy",
+    "Breakout",
+    "Heritage Classic",
+    "Road King",
+    "Street Glide",
+    "Road Glide",
+    "Pan America 1250"
+  ],
+  Honda: [
+    "Vision 110",
+    "SH 125i",
+    "SH 150i",
+    "SH 350i",
+    "SH Mode 125",
+    "PCX 125",
+    "Forza 125",
+    "Forza 350",
+    "Forza 750",
+    "ADV 350",
+    "X-ADV 750",
+    "Monkey 125",
+    "Super Cub C125",
+    "CB 125 R",
+    "CB 500 Hornet",
+    "CB 750 Hornet",
+    "CB 1000 Hornet",
+    "CB 650 R",
+    "CBR 500 R",
+    "CBR 650 R",
+    "CBR 1000 RR-R Fireblade",
+    "CL 500",
+    "CMX 500 Rebel",
+    "CMX 1100 Rebel",
+    "NX 500",
+    "NC 750 X",
+    "NT 1100",
+    "XL 750 Transalp",
+    "CRF 1100 L Africa Twin",
+    "GL 1800 Gold Wing"
+  ],
+  Husqvarna: [
+    "Svartpilen 125",
+    "Svartpilen 401",
+    "Svartpilen 801",
+    "Vitpilen 401",
+    "Vitpilen 801",
+    "Norden 901",
+    "701 Enduro",
+    "701 Supermoto"
+  ],
+  Kawasaki: [
+    "Z 125",
+    "Z 500",
+    "Z 650",
+    "Z 650 RS",
+    "Z 900",
+    "Z 900 RS",
+    "Z H2",
+    "Ninja 125",
+    "Ninja 500",
+    "Ninja 650",
+    "Ninja ZX-6R",
+    "Ninja ZX-10R",
+    "Ninja 1100 SX",
+    "Versys 650",
+    "Versys 1100",
+    "Vulcan S",
+    "Eliminator 500"
+  ],
+  KTM: [
+    "125 Duke",
+    "390 Duke",
+    "790 Duke",
+    "990 Duke",
+    "1390 Super Duke R",
+    "RC 125",
+    "RC 390",
+    "390 Adventure",
+    "790 Adventure",
+    "890 Adventure",
+    "1290 Super Adventure S",
+    "1390 Super Adventure S",
+    "690 SMC R",
+    "690 Enduro R"
+  ],
+  Kymco: [
+    "Agility 125",
+    "Like 125",
+    "People S 125",
+    "Downtown 350",
+    "DT X360",
+    "Xciting S 400",
+    "AK 550",
+    "CV3"
+  ],
+  Lambretta: ["V125", "V200", "G350", "X300"],
+  "Moto Guzzi": ["V7", "V85 TT", "V100 Mandello", "Stelvio"],
+  "Moto Morini": ["Seiemmezzo", "Calibro 700", "X-Cape 650", "X-Cape 1200"],
+  "MV Agusta": ["Brutale", "Dragster", "F3", "Superveloce", "Turismo Veloce", "Enduro Veloce"],
+  NIU: ["MQi GT", "NQi GTS", "RQi"],
+  Peugeot: ["Kisbee 50", "Tweet 125", "Django 125", "Pulsion 125", "XP400", "Metropolis 400"],
+  Piaggio: [
+    "Piaggio 1",
+    "Liberty 125",
+    "Medley 125",
+    "Medley 150",
+    "Beverly 300",
+    "Beverly 400",
+    "MP3 300",
+    "MP3 400",
+    "MP3 530"
+  ],
+  "QJ Motor": ["SRK 400", "SRT 550", "SRT 800"],
+  "Royal Enfield": [
+    "Hunter 350",
+    "Classic 350",
+    "Meteor 350",
+    "Himalayan 450",
+    "Guerrilla 450",
+    "Interceptor 650",
+    "Continental GT 650",
+    "Super Meteor 650",
+    "Shotgun 650",
+    "Bear 650"
+  ],
+  Silence: ["S01", "S02"],
+  Suzuki: [
+    "Address 125",
+    "Avenis 125",
+    "Burgman 400",
+    "SV 650",
+    "GSX-8S",
+    "GSX-8R",
+    "GSX-S1000",
+    "GSX-S1000GT",
+    "Hayabusa",
+    "V-Strom 650",
+    "V-Strom 800",
+    "V-Strom 1050",
+    "DR-Z4S"
+  ],
+  SYM: ["Fiddle 125", "Symphony 125", "Jet 14", "ADX 125", "HD 300", "Joymax Z+", "Maxsym TL 508"],
+  Triumph: [
+    "Speed 400",
+    "Scrambler 400 X",
+    "Trident 660",
+    "Tiger Sport 660",
+    "Daytona 660",
+    "Street Triple 765",
+    "Speed Triple 1200",
+    "Tiger 900",
+    "Tiger 1200",
+    "Bonneville T100",
+    "Bonneville T120",
+    "Speed Twin 900",
+    "Speed Twin 1200",
+    "Scrambler 900",
+    "Scrambler 1200",
+    "Rocket 3"
+  ],
+  Vespa: [
+    "Primavera 50",
+    "Primavera 125",
+    "Primavera 150",
+    "Sprint 125",
+    "Sprint 150",
+    "GTS 125",
+    "GTS 300",
+    "GTV 300",
+    "Elettrica"
+  ],
+  Voge: ["SR4 Max", "Valico 525 DSX", "Valico 900 DSX"],
+  Yamaha: [
+    "D'elight 125",
+    "RayZR",
+    "NMAX 125",
+    "NMAX 155",
+    "XMAX 125",
+    "XMAX 300",
+    "TMAX",
+    "Tricity 125",
+    "Tricity 300",
+    "MT-125",
+    "MT-03",
+    "MT-07",
+    "MT-09",
+    "MT-10",
+    "R125",
+    "R3",
+    "R7",
+    "R9",
+    "R1",
+    "XSR 125",
+    "XSR 700",
+    "XSR 900",
+    "Tracer 7",
+    "Tracer 9",
+    "Ténéré 700",
+    "Niken GT"
+  ],
+  Zero: ["S", "SR", "SR/F", "SR/S", "DSR/X", "FX", "FXE"],
+  Zontes: [
+    "125M",
+    "310M",
+    "350D",
+    "350E",
+    "350T",
+    "350X",
+    "350R",
+    "350GK",
+    "368D",
+    "368E",
+    "368G",
+    "703F",
+    "703RR"
+  ]
+});
+var MOTO_BRANDS = Object.freeze(
+  Object.keys(MOTO_MODELS).sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }))
+);
+function modelliDellaMoto(marca) {
+  const cercata = piatto2(marca);
+  if (!cercata) return [];
+  const nome = MOTO_BRANDS.find((una) => piatto2(una) === cercata);
+  return nome ? MOTO_MODELS[nome] : [];
+}
+function eUnModelloDellaMarca(marca, modello) {
+  const cercato = piatto2(modello);
+  return Boolean(cercato) && modelliDellaMoto(marca).some((uno) => piatto2(uno) === cercato);
+}
+var MARCHE_ELETTRICHE = Object.freeze(["Askoll", "NIU", "Silence", "Zero"]);
+var MODELLI_ELETTRICI = Object.freeze({
+  BMW: ["CE 02", "CE 04"],
+  Piaggio: ["Piaggio 1"],
+  Vespa: ["Elettrica"]
+});
+function eUnaMotoElettrica(marca, modello) {
+  const laMarca = piatto2(marca);
+  if (!laMarca) return false;
+  if (MARCHE_ELETTRICHE.some((una) => piatto2(una) === laMarca)) return true;
+  const ilModello = piatto2(modello);
+  if (!ilModello) return false;
+  const voce = Object.entries(MODELLI_ELETTRICI).find(([una]) => piatto2(una) === laMarca);
+  return Boolean(voce) && voce[1].some((uno) => piatto2(uno) === ilModello);
+}
+
 // src/core/vehicle-model.js
 var clean10 = (value) => String(value ?? "").trim();
 var VEHICLE_KEY_FIELD = "uid";
@@ -5179,9 +5514,26 @@ function tipoMotore(valore) {
 var MOTORE_DI_CASA_KEY = "cd_ev_motore";
 var CAPACITA_DI_CASA_KEY = "cd_ev_kwh";
 function motoreDellaVettura(car, diCasa = "") {
-  return car ? tipoMotore(car.tipo) : tipoMotore(diCasa);
+  return car ? motoreDelVeicolo(car) : tipoMotore(diCasa);
 }
-var siRicarica = (car = {}) => tipoMotore(car?.tipo) !== "termica";
+var ELETTRICA_DETTA = "elettrica";
+var dettaElettrica = (car) => clean10(car?.tipo).toLowerCase() === ELETTRICA_DETTA;
+function laMotoSiRicarica(car = {}) {
+  if (eUnaMotoElettrica(car.brand, car.model)) return true;
+  if (clean10(car[VEHICLE_CAPACITY_FIELD])) return true;
+  const caselle = isObject(car[VEHICLE_OVERRIDES_FIELD]) ? car[VEHICLE_OVERRIDES_FIELD] : {};
+  return Boolean(clean10(caselle["dm.ev_batteria_auto"]));
+}
+function motoreDelVeicolo(car) {
+  const tipo = tipoMotore(car?.tipo);
+  if (tipo || !car || !eUnaMoto(car)) return tipo;
+  if (dettaElettrica(car)) return "";
+  return laMotoSiRicarica(car) ? "" : "termica";
+}
+function motoreDaScrivere(valore, { moto = false, detta = false } = {}) {
+  return tipoMotore(valore) || (moto && detta ? ELETTRICA_DETTA : "");
+}
+var siRicarica = (car = {}) => motoreDelVeicolo(car) !== "termica";
 var isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
 var array = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
 var richiestaDelSegno = (list, metadata) => ({
@@ -5218,7 +5570,12 @@ function normalizeVehicle(input = {}, index = 0) {
     brand: clean10(source.brand),
     model: clean10(source.model),
     icon: clean10(source.icon),
-    tipo: tipoMotore(source.tipo),
+    /* L'«elettrica» detta per esteso resta scritta solo su una moto: e' li'
+     * che il vuoto non la dice piu' (`motoreDelVeicolo`). */
+    tipo: motoreDaScrivere(source.tipo, {
+      moto: mezzoDelVeicolo(source[MEZZO_FIELD]) === "moto",
+      detta: dettaElettrica(source)
+    }),
     [MEZZO_FIELD]: mezzoDelVeicolo(source[MEZZO_FIELD]),
     [VEHICLE_CAPACITY_FIELD]: clean10(source[VEHICLE_CAPACITY_FIELD]),
     [VEHICLE_OVERRIDES_FIELD]: Object.fromEntries(
@@ -5537,7 +5894,7 @@ function importRateEntity(model = {}) {
 }
 
 // src/core/fasce-della-tariffa.js
-var pulito = (valore) => String(valore ?? "").trim();
+var pulito2 = (valore) => String(valore ?? "").trim();
 var CHIAVE_FASCE = "cd_fasce_kwh";
 var QUANTE_FASCE = Object.freeze([0, 2, 3]);
 var ORARI_DI_SERIE = Object.freeze({
@@ -5545,7 +5902,7 @@ var ORARI_DI_SERIE = Object.freeze({
   3: Object.freeze(["08:00", "19:00", "23:00"])
 });
 function minutiDellOra(valore) {
-  const testo = pulito(valore);
+  const testo = pulito2(valore);
   const pezzi = /^(\d{1,2})(?::(\d{2}))?$/.exec(testo);
   if (!pezzi) return null;
   const ore = Number(pezzi[1]);
@@ -7626,7 +7983,7 @@ senzaCadere(
 senzaCadere(syncIosKiosk);
 
 // src/core/alberatura-del-config.js
-var pulito2 = (valore) => String(valore ?? "").trim();
+var pulito3 = (valore) => String(valore ?? "").trim();
 var FAMIGLIE = Object.freeze([
   /* Tutto ciò che riguarda la plancia, non la casa. */
   Object.freeze({
@@ -7872,18 +8229,18 @@ var VISTE = Object.freeze({
 });
 var PEZZI_DI_TUTTE_LE_VOCI = ".dm-alberatura-titolo,.dm-save-footer,.dm-cn-testa";
 function visteDellaScheda(id) {
-  return VISTE[pulito2(id)]?.altre || [];
+  return VISTE[pulito3(id)]?.altre || [];
 }
 function vistaDellaScheda(id, chiave) {
-  return visteDellaScheda(id).find((vista) => vista.chiave === pulito2(chiave)) || null;
+  return visteDellaScheda(id).find((vista) => vista.chiave === pulito3(chiave)) || null;
 }
 function chiaveDellaVoce(id, vista = "") {
-  const scheda = pulito2(id);
-  const chiave = pulito2(vista);
+  const scheda = pulito3(id);
+  const chiave = pulito3(vista);
   return chiave ? `${scheda}:${chiave}` : scheda;
 }
 function schedaDellaVoce(chiave) {
-  const [scheda, vista = ""] = pulito2(chiave).split(":");
+  const [scheda, vista = ""] = pulito3(chiave).split(":");
   return { scheda, vista };
 }
 function vistaDelPezzo(id, pezzo) {
@@ -7925,7 +8282,7 @@ function inOrdine(schede = []) {
   const arrivo = /* @__PURE__ */ new Map();
   const ids = [];
   for (const voce of schede) {
-    const id = pulito2(voce);
+    const id = pulito3(voce);
     if (!id || arrivo.has(id)) continue;
     arrivo.set(id, arrivo.size);
     ids.push(id);
@@ -8000,12 +8357,12 @@ function gradoNellaScala(frazione, scala, passo = 1) {
 }
 
 // src/core/piu-di-uno.js
-var pulito3 = (valore) => String(valore ?? "").trim();
+var pulito4 = (valore) => String(valore ?? "").trim();
 function caselleDi(overrides, refs) {
   const dato = overrides && typeof overrides === "object" ? overrides : {};
   const fuori = {};
   for (const ref of refs || []) {
-    const entita = pulito3(dato[ref]);
+    const entita = pulito4(dato[ref]);
     if (entita) fuori[ref] = entita;
   }
   return fuori;
@@ -8013,8 +8370,8 @@ function caselleDi(overrides, refs) {
 function normalizzaVoce(stored, indice, refs, primo, suoi = []) {
   const dato = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   const fuori = {
-    id: pulito3(dato.id) || (indice === 0 ? primo : `${primo}-${indice + 1}`),
-    nome: pulito3(dato.nome || dato.name),
+    id: pulito4(dato.id) || (indice === 0 ? primo : `${primo}-${indice + 1}`),
+    nome: pulito4(dato.nome || dato.name),
     caselle: caselleDi(dato.caselle, refs)
   };
   for (const campo of suoi || []) {
@@ -8030,7 +8387,7 @@ function elencoConCorrente(stored, overrides, scelta, refs, primo, suoi = []) {
     return [{ id: primo, nome: "", caselle: attuali, corrente: true }];
   }
   const lista = righe.map((riga2, indice) => normalizzaVoce(riga2, indice, refs, primo, suoi));
-  const quale = lista.some((riga2) => riga2.id === pulito3(scelta)) ? pulito3(scelta) : lista[0].id;
+  const quale = lista.some((riga2) => riga2.id === pulito4(scelta)) ? pulito4(scelta) : lista[0].id;
   return lista.map((riga2) => ({
     ...riga2,
     caselle: riga2.id === quale && Object.keys(attuali).length ? attuali : riga2.caselle,
@@ -8048,7 +8405,7 @@ function overridesPerScelto(overrides, scelto, refs) {
   return fuori;
 }
 function nomeProgressivo(voce, indice = 0, base = "") {
-  const suo = pulito3(voce?.nome);
+  const suo = pulito4(voce?.nome);
   if (suo) return suo;
   return indice === 0 ? base : `${base} ${indice + 1}`;
 }
@@ -8923,29 +9280,29 @@ function lettureStufe(stored, states = {}, resolve = (value) => value) {
 }
 
 // src/core/l-esclusione-del-varco.js
-var pulito4 = (valore) => String(valore ?? "").trim();
+var pulito5 = (valore) => String(valore ?? "").trim();
 var CAMPO_ESCLUSIONE = "esclusione";
 var DOMINI = Object.freeze(["switch.", "input_boolean."]);
 function puoEscludere(entity) {
-  const id = pulito4(entity);
+  const id = pulito5(entity);
   return DOMINI.some((dominio2) => id.startsWith(dominio2)) && id.split(".")[1]?.length > 0;
 }
 var PAROLE2 = Object.freeze(["bypass", "esclusione", "escludi", "escluso"]);
 var PAROLA_DEL_DISPOSITIVO = /(^|[^a-z0-9])(bypass|bypassed|exclude|excluded|esclusione|escludi|escluso|esclusa)($|[^a-z0-9])/i;
 function esclusioneDelDispositivo(entity, states = {}, dispositivi = null) {
-  const id = pulito4(entity);
-  const suo = pulito4(dispositivi?.[id]);
+  const id = pulito5(entity);
+  const suo = pulito5(dispositivi?.[id]);
   if (!id || !suo) return "";
   const trovati = Object.keys(states || {}).filter((quale) => {
     if (quale === id || !puoEscludere(quale)) return false;
-    if (pulito4(dispositivi?.[quale]) !== suo) return false;
-    const nome = pulito4(states?.[quale]?.attributes?.friendly_name);
+    if (pulito5(dispositivi?.[quale]) !== suo) return false;
+    const nome = pulito5(states?.[quale]?.attributes?.friendly_name);
     return PAROLA_DEL_DISPOSITIVO.test(quale.split(".")[1]) || PAROLA_DEL_DISPOSITIVO.test(nome);
   });
   return trovati.length === 1 ? trovati[0] : "";
 }
 function esclusioneProposta(entity, states = {}, dispositivi = null) {
-  const id = pulito4(entity);
+  const id = pulito5(entity);
   const oggetto = id.split(".")[1] || "";
   if (!oggetto) return "";
   const dalDispositivo = esclusioneDelDispositivo(id, states, dispositivi);
@@ -8960,7 +9317,7 @@ function esclusioneProposta(entity, states = {}, dispositivi = null) {
 }
 var NESSUNA_ESCLUSIONE = "-";
 function lInterruttoreDelVarco(entity, scritto2, states = {}, dispositivi = null) {
-  const mano = pulito4(scritto2);
+  const mano = pulito5(scritto2);
   if (mano === NESSUNA_ESCLUSIONE) return { interruttore: "", trovato: false };
   if (mano) return { interruttore: mano, trovato: false };
   const trovato = esclusioneProposta(entity, states, dispositivi);
@@ -8968,16 +9325,16 @@ function lInterruttoreDelVarco(entity, scritto2, states = {}, dispositivi = null
 }
 var MUTI = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 function comeStaLEsclusione(interruttore, states = {}) {
-  const id = pulito4(interruttore);
+  const id = pulito5(interruttore);
   if (!puoEscludere(id)) return "";
-  const grezzo = pulito4(states?.[id]?.state).toLowerCase();
+  const grezzo = pulito5(states?.[id]?.state).toLowerCase();
   if (MUTI.has(grezzo)) return "";
   if (grezzo === "on" || grezzo === "true") return "escluso";
   if (grezzo === "off" || grezzo === "false") return "sorvegliato";
   return "";
 }
 function ilComandoDellEsclusione(interruttore, states = {}) {
-  const id = pulito4(interruttore);
+  const id = pulito5(interruttore);
   const come = comeStaLEsclusione(id, states);
   if (!come) return null;
   return {
@@ -8990,20 +9347,20 @@ var DURA_LA_DOMANDA_DELLO_SCUDO = 4e3;
 var DURA_L_ANNULLA_DELLO_SCUDO = 5e3;
 var DURA_L_ERRORE_DELLO_SCUDO = 9e3;
 function laMossaDelloScudo(riga2, states = {}, siComanda2 = () => true) {
-  const interruttore = pulito4(riga2?.esclusione);
+  const interruttore = pulito5(riga2?.esclusione);
   const comando = ilComandoDellEsclusione(interruttore, states);
   if (!comando) return { mossa: "niente", comando: null };
-  if (!siComanda2(interruttore) || !siComanda2(pulito4(riga2?.entity)))
+  if (!siComanda2(interruttore) || !siComanda2(pulito5(riga2?.entity)))
     return { mossa: "bloccato", comando: null };
   return { mossa: comando.service === "turn_on" ? "chiedi" : "manda", comando };
 }
 function contoDelleEsclusioni(righe = []) {
   const escluse = (Array.isArray(righe) ? righe : []).filter(
-    (riga2) => pulito4(riga2?.esclusione) && riga2?.escluso === "escluso"
+    (riga2) => pulito5(riga2?.esclusione) && riga2?.escluso === "escluso"
   );
   return {
     esclusi: escluse.length,
-    nomi: escluse.map((riga2) => pulito4(riga2?.name)).filter(Boolean)
+    nomi: escluse.map((riga2) => pulito5(riga2?.name)).filter(Boolean)
   };
 }
 
@@ -9287,6 +9644,9 @@ export {
   contatoreProbabileDellaColonnina,
   parlaDelCavo,
   legaLaWallboxAlDispositivo,
+  MOTO_BRANDS,
+  modelliDellaMoto,
+  eUnModelloDellaMarca,
   VEHICLE_KEY_FIELD,
   VEHICLE_OVERRIDES_FIELD,
   VEHICLE_PHOTO_FIELDS,
@@ -9305,6 +9665,9 @@ export {
   MOTORE_DI_CASA_KEY,
   CAPACITA_DI_CASA_KEY,
   motoreDellaVettura,
+  ELETTRICA_DETTA,
+  motoreDelVeicolo,
+  motoreDaScrivere,
   siRicarica,
   vehicleLabel,
   vehicleList,

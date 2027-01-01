@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-VRETKOL6.js";
+} from "./chunk-TJSAW6MV.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -54,6 +54,7 @@ import {
   lightView,
   lightsSignature,
   mezzoDelVeicolo,
+  motoreDaScrivere,
   nomeDellaFascia,
   normalizzaLeFasce,
   nuovoVeicolo,
@@ -71,7 +72,6 @@ import {
   statoDellImmagine,
   storedVehicles,
   tintaDellaFascia,
-  tipoMotore,
   updateVehicle,
   varchiConfigurati,
   vehicleIndex,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-OQPFD7JB.js";
+} from "./chunk-PTWC4CLB.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-AJHLA42D.js";
+} from "./chunk-FRYYFY7S.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -6410,9 +6410,14 @@ function installLegacyWrappers() {
       const rinomina = sessioneEsplicita && state8.evRenameArmed && nomeScritto ? { name: nomeScritto } : {};
       const vestito = marcaViva ? { brand: marcaViva, ...modelloVivo ? { model: modelloVivo } : {} } : {};
       const tendinaMotore = doc?.querySelector?.("#ed-body select[data-ev-tipo]");
-      const motore = tendinaMotore ? { tipo: tipoMotore(tendinaMotore.value) } : {};
       const sceltaMezzo = doc?.querySelector?.("#ed-body [data-ev-mezzo-riga]");
       const mezzo = sceltaMezzo ? { [MEZZO_FIELD]: mezzoDelVeicolo(sceltaMezzo.dataset.dmMezzo) } : {};
+      const motore = tendinaMotore ? {
+        tipo: motoreDaScrivere(tendinaMotore.value, {
+          moto: mezzo[MEZZO_FIELD] === "moto",
+          detta: tendinaMotore.dataset.dmDetto === "elettrica"
+        })
+      } : {};
       const bersaglioEsplicito = Boolean(
         bersaglio && sessioneEsplicita && uidDi(bersaglio) === uidDi(sessioneEsplicita)
       );

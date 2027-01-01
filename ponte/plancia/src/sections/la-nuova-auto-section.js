@@ -633,7 +633,29 @@ function eroe(l, indice) {
   </section>`;
 }
 
+/* «Anche i viaggi, se non ci sono, non devono uscire.» Una linguetta che
+ * apre soltanto «per i km serve il contachilometri» non ha niente da dire:
+ * c'e' quando c'e' un contachilometri da cui contare i km, o almeno uno dei
+ * numeri che il veicolo da' di suo (la settimana, l'energia di oggi, l'ultimo
+ * viaggio). */
+function haViaggi(l) {
+  return Boolean(
+    l.lettore.entita("dm.ev_odometro") ||
+      laSettimana(l.dati) ||
+      energiaDiOggi(l.dati) ||
+      typeof l.dati.ultimoViaggio === "number",
+  );
+}
+
+/** Le linguette che questo veicolo ha, nell'ordine in cui si vedono. */
+function linguetteDi(l) {
+  return [l.termica ? "" : "ricarica", haViaggi(l) ? "viaggi" : "", "stato"].filter(Boolean);
+}
+
 function linguette(l, aperta) {
+  const ci = linguetteDi(l);
+  /* Una linguetta sola non e' una scelta: la pagina e' quella, senza striscia. */
+  if (ci.length < 2) return "";
   const gomme = comeStannoLeGomme(l.dati, l.moto ? FORCELLA_DELLE_GOMME_DI_MOTO : undefined);
   const attenzione = l.dati.attenzione || gomme.verdetto === "attento";
   const voci = [
@@ -646,7 +668,9 @@ function linguette(l, aperta) {
           badge: l.codice === "C" ? t("in corso", "in progress") : "",
           tono: "carica",
         },
-    { id: "viaggi", icona: "🛣️", nome: t("Viaggi", "Trips"), badge: "", tono: "" },
+    ci.includes("viaggi")
+      ? { id: "viaggi", icona: "🛣️", nome: t("Viaggi", "Trips"), badge: "", tono: "" }
+      : null,
     {
       id: "stato",
       icona: l.moto ? "🏍️" : "🚗",
@@ -1581,8 +1605,10 @@ export function renderLaNuovaAuto() {
   const car = auto[indice] || scelta || {};
   const l = letturaDellAuto(car, true);
   let aperta = linguettaScelta();
-  if (aperta === "ricarica" && l.termica) aperta = "viaggi";
-  if (!["ricarica", "viaggi", "stato"].includes(aperta)) aperta = l.termica ? "viaggi" : "ricarica";
+  /* Quella scelta l'altra volta puo' non esserci su questo veicolo: allora
+   * la prima che ha. */
+  const ci = linguetteDi(l);
+  if (!ci.includes(aperta)) aperta = ci[0];
   let pannello = "";
   if (aperta === "ricarica") {
     caricaLoStorico(l);
