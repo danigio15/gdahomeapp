@@ -81,6 +81,7 @@ const DOVE_STAVANO = Object.freeze({
   porta_app: ["avanzate", "porta_app"],
   registro: ["avanzate", "registro"],
   stati_al_muro: ["avanzate", "stati_al_muro"],
+  integrazioni_da_sole: ["avanzate", "integrazioni_da_sole"],
   go2rtc: ["avanzate", "go2rtc"],
 });
 
@@ -242,6 +243,10 @@ export function leggiLeOpzioni(cartella = process.env.PONTE_ARCHIVIO || "/data")
      * dal 12% al 2,8% del processore). Lo spegne solo chi scrive `false` nella
      * scheda; una scheda vecchia, senza la casella, lo tiene acceso. */
     statiAlMuro: scritte.stati_al_muro !== false,
+    /* Le integrazioni portate seguono l'add-on da sole (`centrale-tecnoalarm.js`):
+     * si prendono in carico e Home Assistant si riavvia quando ne cambia una in
+     * uso. Acceso di serie; lo spegne solo chi scrive `false` nella scheda. */
+    integrazioniDaSole: scritte.integrazioni_da_sole !== false,
     /* Dov'e' il go2rtc di casa (`go2rtc.js`). Vuoto vuol dire spento: le
      * telecamere fanno la strada di sempre. `PONTE_GO2RTC` e' per il banco. */
     go2rtc: String(process.env.PONTE_GO2RTC ?? scritte.go2rtc ?? "").trim(),

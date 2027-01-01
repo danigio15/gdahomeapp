@@ -199,6 +199,13 @@ configuration:
           Acceso, un pannello a muro riceve subito solo le entita' che ha a schermo,
           e le altre al piu' ogni cinque minuti: meno lavoro per un pannello lento. Acceso di
           serie. Spegnilo se un pannello sembra in ritardo su qualcosa: riceve di nuovo tutto.
+      integrazioni_da_sole:
+        name: Le integrazioni si aggiornano da sole con l'add-on
+        description: >-
+          Acceso, a ogni aggiornamento dell'add-on le integrazioni che porta e che hai
+          gia' in casa (antifurto, GdANav, GdAAuto, audio) si aggiornano con lui, anche se
+          le avevi messe da HACS, e Home Assistant si riavvia una volta per caricarle.
+          Acceso di serie. Spegnilo se il riavvio preferisci darlo tu dalla plancia.
       go2rtc:
         name: Indirizzo di go2rtc (video diretto delle telecamere)
         description: >-

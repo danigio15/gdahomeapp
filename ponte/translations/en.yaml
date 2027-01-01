@@ -162,6 +162,13 @@ configuration:
           On, a wall panel gets the entities it has on screen right away, and the
           others at most every five minutes: less work for a slow panel. On by default. Turn it
           off if a panel seems late on something: it gets everything again.
+      integrazioni_da_sole:
+        name: Integrations update on their own with the add-on
+        description: >-
+          On, at every add-on update the integrations it carries and you already
+          have (alarm panels, GdANav, GdAAuto, audio) update with it, even if you put
+          them there from HACS, and Home Assistant restarts once to load them. On by
+          default. Turn it off if you would rather restart from the dashboard yourself.
       go2rtc:
         name: go2rtc address (direct camera video)
         description: >-
