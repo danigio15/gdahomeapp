@@ -33,6 +33,7 @@ import {
   CentraleTecnoalarm,
   centraleAntifurto,
   integrazioneAudio,
+  integrazioneGdaauto,
   integrazioneGdanav,
 } from "./centrale-tecnoalarm.js";
 import { IL_CRUSCOTTO, LA_GESTIONE, VoceNellaBarra } from "./voci-nella-barra.js";
@@ -836,6 +837,11 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   const audio = integrazioneAudio({ casa, aggiornamenti, registro });
   audio.aggiornaSeNostra();
   commissioni.audio = audio;
+  /* E GdAAuto, l'auto letta dall'account del costruttore: dal Config di
+   * «Auto e viaggi» (`ponte/gdaauto/*`). */
+  const gdaauto = integrazioneGdaauto({ casa, aggiornamenti, registro });
+  gdaauto.aggiornaSeNostra();
+  commissioni.gdaauto = gdaauto;
   /* «Cosa c'e' in casa» nel config: lo sa l'assistente delle notifiche. */
   commissioni.notifiche = notifiche;
   /* Una casa di prova fatta prima di un riavvio vale ancora: al centralino

@@ -61,15 +61,19 @@ COPY muro/ /app/muro/
 # d'allarme Tecnoalarm, in rete locale, «GdAHome Antifurto», le centrali
 # delle altre marche, GdANav, la stessa dell'app (copiata dalla sua
 # repository allo stesso commit: `strumenti/porta-l-integrazione-gdanav.mjs`),
-# e «GdAHome Audio», i processori audio per il mixer del pannello a muro.
+# «GdAHome Audio», i processori audio per il mixer del pannello a muro, e
+# GdAAuto, l'auto letta dall'account del costruttore (copiata dalla sua
+# repository: `strumenti/porta-l-integrazione-gdaauto.mjs`).
 # Non si installano da sole: le copia il ponte in `custom_components` quando
 # qualcuno le chiede dal Config — «Aggiungi centrale» nella Sicurezza,
-# «Aggiungi l'integrazione GdANav» in Auto e viaggi, «Aggiungi il processore
-# audio» nel mixer del pannello a muro (`src/centrale-tecnoalarm.js`).
+# «Aggiungi l'integrazione GdANav» e «Aggiungi l'integrazione GdAAuto» in
+# Auto e viaggi, «Aggiungi il processore audio» nel mixer del pannello a muro
+# (`src/centrale-tecnoalarm.js`).
 COPY integrazioni/tecnoalarm/ /app/integrazioni/tecnoalarm/
 COPY integrazioni/gdahome_antifurto/ /app/integrazioni/gdahome_antifurto/
 COPY integrazioni/gdanav/ /app/integrazioni/gdanav/
 COPY integrazioni/gdahome_audio/ /app/integrazioni/gdahome_audio/
+COPY integrazioni/gdaauto/ /app/integrazioni/gdaauto/
 COPY run.sh /
 RUN chmod a+x /run.sh
 

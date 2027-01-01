@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-TNJVMLTZ.js";
+} from "../../chunk-CWFAG3SU.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-TILBKX4V.js";
+} from "../../chunk-PJ7HS25A.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -588,7 +588,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OCWAOJ2N.js";
+} from "../../chunk-PL47PMMD.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -749,7 +749,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-CJLNS3IK.js";
+} from "../../chunk-TXJO62FD.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -841,7 +841,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-QFFTVINP.js";
+} from "../../chunk-FUOTVYIQ.js";
 import {
   pivotKey
 } from "../../chunk-6XM3LILC.js";
@@ -29594,8 +29594,8 @@ async function leggiIlRecorder(letture, adesso3) {
           dati.consumi[l.entity] = consumiDallaRisposta(risposta, l.entity, adesso3);
       })
     );
-  const portate = letture.filter((l) => l.genere === "portata");
-  for (const l of portate)
+  const portate2 = letture.filter((l) => l.genere === "portata");
+  for (const l of portate2)
     domande.push(
       chiedi2(domandaDellAvvio(l.entity, adesso3, 24)).then((risposta) => {
         dati.portata[l.entity] = {
@@ -29605,7 +29605,7 @@ async function leggiIlRecorder(letture, adesso3) {
       })
     );
   const acque = contatori.filter((l) => l.genere === "acqua");
-  if (!portate.length && acque.length)
+  if (!portate2.length && acque.length)
     domande.push(
       chiedi2(
         domandaDelleOre(
@@ -29649,15 +29649,15 @@ async function aggiornaIDati2({ forza = false } = {}) {
   const letture = contatoriInPlancia();
   if (!letture.length || state33.inVolo) return;
   const adesso3 = Date.now();
-  const portate = firmaDellePortate(letture);
-  const cambiate = Boolean(state33.dati) && portate !== state33.scorrevano && adesso3 - state33.chiestoAlle > 6e4;
+  const portate2 = firmaDellePortate(letture);
+  const cambiate = Boolean(state33.dati) && portate2 !== state33.scorrevano && adesso3 - state33.chiestoAlle > 6e4;
   if (!forza && !cambiate) {
     if (state33.dati && adesso3 - state33.chiestoAlle < OGNI_QUANTO_MS3) return;
     if (!state33.dati && adesso3 - state33.fallitoAlle < DOPO_UN_ERRORE_MS2) return;
   }
   state33.inVolo = true;
   state33.chiestoAlle = adesso3;
-  state33.scorrevano = portate;
+  state33.scorrevano = portate2;
   let riuscita = false;
   try {
     state33.dati = await leggiIlRecorder(letture, adesso3);
@@ -38434,9 +38434,9 @@ function rigaDellaPerdita(come) {
     const testo5 = perdita.tipo === "contatore" ? t("Mai ferma in 24 ore: forse una perdita", "Never still in 24 hours: maybe a leak") : `${t("Possibile perdita: scorre da", "Possible leak: flowing for")} ${quantoTempoInParole((perdita.ore || 0) * 60)}`;
     return `<div class="dm-f-contatori-perdita" data-tono="male" data-dm-f-perdita="si"><span aria-hidden="true">🚨</span>${esc(testo5)}</div>`;
   }
-  const portate = (come.portate || []).filter((voce3) => voce3.scorre !== void 0);
-  if (!portate.length) return "";
-  const ferma = portate.find((voce3) => voce3.scorre === null || voce3.scorre === false);
+  const portate2 = (come.portate || []).filter((voce3) => voce3.scorre !== void 0);
+  if (!portate2.length) return "";
+  const ferma = portate2.find((voce3) => voce3.scorre === null || voce3.scorre === false);
   const da = ferma && Number.isFinite(ferma.lettura?.da) && !ferma.lettura?.valore ? ferma.lettura.da : null;
   const testo4 = da ? `${t("Nessuna perdita", "No leak")} · ${t("acqua ferma da", "water still for")} ${daQuanto6(da)}` : t("Nessuna perdita", "No leak");
   return `<div class="dm-f-contatori-perdita" data-tono="bene" data-dm-f-perdita="no"><span aria-hidden="true">✅</span>${esc(testo4)}</div>`;
@@ -81285,14 +81285,30 @@ function nomeLeggibile3(chiave2) {
   const t2 = pulito45(chiave2).replaceAll("_", " ");
   return t2 ? t2[0].toUpperCase() + t2.slice(1) : "";
 }
-function testoDelPasso(testo4, segnaposti = {}) {
-  let t2 = pulito45(testo4);
+var conISegnaposti = (testo4, segnaposti = {}) => pulito45(testo4).replace(
+  /\{([a-zA-Z0-9_]+)\}/g,
+  (tutto, nome) => segnaposti && segnaposti[nome] !== void 0 && segnaposti[nome] !== null ? String(segnaposti[nome]) : tutto
+);
+var UN_COLLEGAMENTO = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+var SI_APRE = /^https:\/\//i;
+var SOLO_UN_COLLEGAMENTO = /^[^\p{L}\p{N}[]*\[[^\]]+\]\(https:\/\/[^)\s]+\)[^\p{L}\p{N}]*$/iu;
+function collegamentiDelTesto(testo4, segnaposti = {}) {
+  const visti = /* @__PURE__ */ new Map();
+  for (const [, nome, indirizzo] of conISegnaposti(testo4, segnaposti).matchAll(UN_COLLEGAMENTO)) {
+    if (!SI_APRE.test(indirizzo) || visti.has(indirizzo)) continue;
+    visti.set(indirizzo, pulito45(nome.replace(/[*_`]/g, "")) || indirizzo);
+  }
+  return [...visti].map(([url, nome]) => ({ testo: nome, url }));
+}
+function testoDelPasso(testo4, segnaposti = {}, { senzaIndirizzi = false } = {}) {
+  let t2 = conISegnaposti(testo4, segnaposti);
   if (!t2) return "";
-  t2 = t2.replace(
-    /\{([a-zA-Z0-9_]+)\}/g,
-    (tutto, nome) => segnaposti && segnaposti[nome] !== void 0 && segnaposti[nome] !== null ? String(segnaposti[nome]) : tutto
-  );
-  return t2.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/__([^_]+)__/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^#+\s*/gm, "").replace(/<[^>]+>/g, "");
+  if (senzaIndirizzi)
+    t2 = t2.split("\n").filter((riga3) => !SOLO_UN_COLLEGAMENTO.test(riga3)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return t2.replace(
+    UN_COLLEGAMENTO,
+    (_tutto, nome, indirizzo) => senzaIndirizzi && SI_APRE.test(indirizzo) ? nome : `${nome} (${indirizzo})`
+  ).replace(/\*\*([^*]+)\*\*/g, "$1").replace(/__([^_]+)__/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^#+\s*/gm, "").replace(/<[^>]+>/g, "");
 }
 function scelteDi(opzioni2, parole4, chiaveTraduzione) {
   const voci3 = [];
@@ -81354,6 +81370,7 @@ function genereDelCampo(voce3) {
     if (nome === "duration") return { tipo: "durata" };
     if (nome === "constant") return { tipo: "costante", valore: cfg.value, etichetta: cfg.label };
     if (nome === "icon") return { tipo: "testo" };
+    if (nome === "file") return { tipo: "file" };
     return { tipo: "testo" };
   }
   const tipo = pulito45(voce3?.type);
@@ -81391,6 +81408,10 @@ function campiDelPasso(passo) {
       }
       const dove3 = sezione2 ? `step.${step}.sections.${sezione2}.` : `step.${step}.`;
       const g = genereDelCampo(voce3);
+      if (g.tipo === "file") {
+        if (voce3.required !== true) continue;
+        g.tipo = "testo";
+      }
       const campo7 = {
         nome,
         sezione: sezione2,
@@ -81426,8 +81447,9 @@ function paroleDelPasso2(passo, { nomeIntegrazione = "" } = {}) {
   const step = pulito45(passo?.step_id);
   const seg = passo?.segnaposti || {};
   const titolo3 = testoDelPasso(parole4[`step.${step}.title`], seg) || testoDelPasso(parole4.title, seg) || pulito45(nomeIntegrazione) || nomeLeggibile3(passo?.handler);
-  const spiegazione3 = testoDelPasso(parole4[`step.${step}.description`], seg);
-  return { titolo: titolo3, spiegazione: spiegazione3 };
+  const frase3 = parole4[`step.${step}.description`];
+  const spiegazione3 = testoDelPasso(frase3, seg, { senzaIndirizzi: true });
+  return { titolo: titolo3, spiegazione: spiegazione3, collegamenti: collegamentiDelTesto(frase3, seg) };
 }
 function vociDelMenu2(passo) {
   const parole4 = passo?.parole || {};
@@ -81742,11 +81764,15 @@ function corpoHtml() {
 }
 function htmlDelFoglio() {
   const p = state93.passo;
-  const { titolo: titolo3, spiegazione: spiegazione3 } = p ? paroleDelPasso2(p, { nomeIntegrazione: state93.nome }) : { titolo: state93.nome, spiegazione: "" };
+  const { titolo: titolo3, spiegazione: spiegazione3, collegamenti } = p ? paroleDelPasso2(p, { nomeIntegrazione: state93.nome }) : { titolo: state93.nome, spiegazione: "", collegamenti: [] };
+  const siSpiega = p?.tipo !== "abort" && p?.tipo !== "create_entry";
+  const tasti2 = siSpiega && collegamenti.length ? `<div class="pg-collegamenti">${collegamenti.map(
+    (c, i) => `<button type="button" data-pg-apri="${i}">${esc(c.testo)} <span aria-hidden="true">↗</span></button>`
+  ).join("")}</div>` : "";
   const passoN = p?.tipo === "form" && p.step_id ? `${esc(state93.nome || titolo3)}` : esc(t("Procedura guidata", "Setup"));
   return `<div class="ad-foglio pg" role="dialog" aria-modal="true" aria-label="${esc(titolo3)}" style="--c:${VIOLA}"><div class="man"></div>
 <div class="su"><span class="orb">${oggettoWidget("widget", "🧩", "pg-orb")}</span><div><h4>${esc(titolo3 || t("Procedura guidata", "Setup"))}</h4><div class="dove">${passoN}</div></div><button type="button" class="pg-x" data-pg-chiudi aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
-${spiegazione3 && p?.tipo !== "abort" && p?.tipo !== "create_entry" ? `<p class="pg-testo">${esc(spiegazione3).replaceAll("\n", "<br>")}</p>` : ""}
+${spiegazione3 && siSpiega ? `<p class="pg-testo">${esc(spiegazione3).replaceAll("\n", "<br>")}</p>` : ""}${tasti2}
 <div class="blk">${corpoHtml()}</div></div>`;
 }
 function disegna8() {
@@ -81862,7 +81888,7 @@ function onClick25(event) {
     return;
   }
   const tocco2 = event.target.closest(
-    "[data-pg-chiudi],[data-pg-invia],[data-pg-menu],[data-pg-fuori],[data-pg-continua]"
+    "[data-pg-chiudi],[data-pg-invia],[data-pg-menu],[data-pg-fuori],[data-pg-continua],[data-pg-apri]"
   );
   if (!tocco2) return;
   event.preventDefault();
@@ -81871,7 +81897,12 @@ function onClick25(event) {
   else if (d.pgInvia !== void 0) invia2();
   else if (d.pgMenu) rispondi({ next_step_id: d.pgMenu });
   else if (d.pgContinua !== void 0) rispondi({});
-  else if (d.pgFuori !== void 0) {
+  else if (d.pgApri !== void 0) {
+    const url = clean(
+      paroleDelPasso2(state93.passo, { nomeIntegrazione: state93.nome }).collegamenti[Number(d.pgApri)]?.url
+    );
+    if (/^https:\/\//i.test(url)) root.open?.(url, "_blank", "noopener");
+  } else if (d.pgFuori !== void 0) {
     const url = clean(state93.passo?.url);
     if (/^https:\/\//i.test(url)) root.open?.(url, "_blank", "noopener");
   }
@@ -81921,6 +81952,8 @@ function stili() {
 .ad-foglio.pg .pg-sez{margin:6px 4px 0;font-size:11px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:${VIOLA}}
 .ad-foglio.pg .pg-no{padding:11px 14px;border-radius:14px;background:color-mix(in srgb,#dc2626 10%,transparent);color:#b91c1c;font-size:13.5px;font-weight:800;line-height:1.45}
 html[data-theme="dark"] .ad-foglio.pg .pg-no{color:#fca5a5}
+.ad-foglio.pg .pg-collegamenti{display:grid;gap:8px;margin:10px 2px 0}
+.ad-foglio.pg .pg-collegamenti button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid ${VIOLA};background:color-mix(in srgb,${VIOLA} 8%,transparent);color:${VIOLA};font:inherit;font-size:14px;font-weight:800;cursor:pointer;text-align:center}
 .ad-foglio.pg .pg-menu{display:grid;gap:8px}
 .ad-foglio.pg .pg-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;border-radius:16px;border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff);color:var(--text,#0f172a);font:inherit;font-size:14.5px;font-weight:800;text-align:left;cursor:pointer}
 .ad-foglio.pg .pg-menu button span{flex:1}
@@ -110563,13 +110596,17 @@ html body #editor-modal #ed-body .ed-row.dm-room-config-row .ed-row-new{
 // src/sections/auto-integrazione-section.js
 var KEY140 = "__DASHBOARDMODERN_AUTO_INTEGRAZIONE__";
 var state138 = root[KEY140] ||= { installed: false };
-var gdanav = state138.gdanav ||= {
+var unaPortata = () => ({
   stato: null,
   assente: false,
   vietato: false,
   inVolo: false,
   messaggio: "",
   errore: ""
+});
+var portate = {
+  gdaauto: state138.gdaauto ||= unaPortata(),
+  gdanav: state138.gdanav ||= unaPortata()
 };
 var TAB = "sez2";
 var attiva = () => clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab) === TAB;
@@ -110774,53 +110811,116 @@ function ensureInvitoAuto() {
       "evcc is the controller in front of the charger: it brings the charge mode, the charge limit you can command, the session and the solar share. Connect it alongside the charger, and neither takes the other's fields away."
     )
   )}</small>
+    <div class="dm-gdanav-integ" data-gdaauto-integ></div>
     <div class="dm-gdanav-integ" data-gdanav-integ></div>`;
   riga3.before(invito);
-  void leggiGdanav();
+  for (const chiave2 of Object.keys(portate)) void leggiLaPortata(chiave2);
   return true;
 }
 var ASPETTA3 = 2e4;
-function chiediGdanav(tipo, attesa = ASPETTA3) {
+var PORTATE = {
+  gdaauto: {
+    prefisso: "ponte/gdaauto",
+    handler: "gdaauto",
+    nome: "GdAAuto",
+    icona: "🚗",
+    titolo: () => t("Integrazione GdAAuto", "GdAAuto integration"),
+    daHacs: () => t(
+      "GdAAuto è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdaauto e torna qui.",
+      "GdAAuto is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdaauto folder and come back here."
+    ),
+    daRiavviare: () => t(
+      "L'integrazione GdAAuto è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega la tua auto».",
+      "The GdAAuto integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect your car”."
+    ),
+    aggiungi: () => t("Aggiungi l'integrazione GdAAuto", "Add the GdAAuto integration"),
+    collega: (altre) => altre ? t("Collega un altro veicolo", "Connect another vehicle") : t("Collega la tua auto", "Connect your car"),
+    cosa: () => t(
+      "GdAAuto legge il veicolo dall'account del costruttore — batteria o serbatoio, autonomia, contachilometri, posizione, porte, e i comandi che la marca permette — e lo porta in Home Assistant sempre con gli stessi nomi. Viaggia dentro l'add-on e si aggiorna con lui. Collegato il veicolo, premi «Aggiungi da un'integrazione» qui sopra e sceglilo: le caselle si riempiono da sole.",
+      "GdAAuto reads the vehicle from the manufacturer's account — battery or tank, range, odometer, position, doors, and the commands the brand allows — and brings it into Home Assistant always under the same names. It travels inside the add-on and updates with it. Once the vehicle is connected, press “Add from an integration” above and pick it: the fields fill in by themselves."
+    ),
+    conferma: () => t(
+      "GdAHome mette l'integrazione GdAAuto in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+      "GdAHome will put the GdAAuto integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?"
+    ),
+    dopoIlRiavvio: () => t(
+      "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega la tua auto».",
+      "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect your car”."
+    ),
+    collegata: () => t(
+      "Fatto: il veicolo è in Home Assistant. Ora premi «Aggiungi da un'integrazione» qui sopra e sceglilo.",
+      "Done: the vehicle is in Home Assistant. Now press “Add from an integration” above and pick it."
+    )
+  },
+  gdanav: {
+    prefisso: "ponte/gdanav",
+    handler: "gdanav",
+    nome: "GdANav",
+    icona: "🧭",
+    titolo: () => t("Integrazione GdANav", "GdANav integration"),
+    daHacs: () => t(
+      "GdANav è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdanav e torna qui.",
+      "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here."
+    ),
+    daRiavviare: () => t(
+      "L'integrazione GdANav è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega GdANav».",
+      "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”."
+    ),
+    aggiungi: () => t("Aggiungi l'integrazione GdANav", "Add the GdANav integration"),
+    collega: (altre) => altre ? t("Collega un'altra auto a GdANav", "Connect another car to GdANav") : t("Collega GdANav", "Connect GdANav"),
+    cosa: () => t(
+      "È la stessa GdANav dell'app GdAHome: porta in Home Assistant l'auto vista dal navigatore, la meta, l'arrivo a casa e la batteria. Viaggia dentro l'add-on e si aggiorna con lui.",
+      "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it."
+    ),
+    conferma: () => t(
+      "GdAHome mette l'integrazione GdANav in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+      "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?"
+    ),
+    dopoIlRiavvio: () => t(
+      "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega GdANav».",
+      "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”."
+    ),
+    collegata: () => ""
+  }
+};
+var CHIAVI_PORTATE = Object.keys(PORTATE);
+function chiediAllaPortata(chiave2, tipo, attesa = ASPETTA3) {
   return chiediAHomeAssistant(
-    { type: `ponte/gdanav/${tipo}`, lingua: clean(activeLocale()) || "it" },
+    { type: `${PORTATE[chiave2].prefisso}/${tipo}`, lingua: clean(activeLocale()) || "it" },
     attesa
   );
 }
-async function leggiGdanav() {
+async function leggiLaPortata(chiave2) {
+  const sua = portate[chiave2];
   try {
-    gdanav.stato = await chiediGdanav("stato");
-    gdanav.assente = false;
-    gdanav.vietato = false;
+    sua.stato = await chiediAllaPortata(chiave2, "stato");
+    sua.assente = false;
+    sua.vietato = false;
   } catch (errore) {
     const codice = clean(errore?.code || errore?.message);
-    if (["unknown_command", "socket", "msgId"].includes(codice)) gdanav.assente = true;
-    else gdanav.vietato = codice === "unauthorized";
-    if (!gdanav.assente && !gdanav.vietato) gdanav.errore = clean(errore?.message);
+    if (["unknown_command", "socket", "msgId"].includes(codice)) sua.assente = true;
+    else sua.vietato = codice === "unauthorized";
+    if (!sua.assente && !sua.vietato) sua.errore = clean(errore?.message);
   }
-  disegnaGdanav();
-  return gdanav.stato;
+  disegnaLaPortata(chiave2);
+  return sua.stato;
 }
-function diceGdanav(messaggio, errore = "") {
-  gdanav.messaggio = clean(messaggio);
-  gdanav.errore = clean(errore);
-  disegnaGdanav();
+function diceLaPortata(chiave2, messaggio, errore = "") {
+  portate[chiave2].messaggio = clean(messaggio);
+  portate[chiave2].errore = clean(errore);
+  disegnaLaPortata(chiave2);
 }
-var tastoGdanav = (attributo3, testo4) => `<button type="button" class="ed-btn-add dm-auto-integ" ${attributo3}${gdanav.inVolo ? " disabled" : ""}>${esc(testo4)}</button>`;
-function gdanavMarkup() {
-  if (gdanav.assente || gdanav.vietato) return "";
-  const s = gdanav.stato;
+var tastoDellaPortata = (chiave2, cosa, testo4) => `<button type="button" class="ed-btn-add dm-auto-integ" data-${chiave2}-${cosa}${portate[chiave2].inVolo ? " disabled" : ""}>${esc(testo4)}</button>`;
+function portataMarkup(chiave2) {
+  const sua = portate[chiave2];
+  const parole4 = PORTATE[chiave2];
+  if (!sua || sua.assente || sua.vietato) return "";
+  const s = sua.stato;
   if (!s?.portata) return "";
   const voci3 = Array.isArray(s.voci) ? s.voci : [];
-  const righe5 = [`<div class="ed-sec-title">🧭 ${esc(t("Integrazione GdANav", "GdANav integration"))}</div>`];
+  const righe5 = [`<div class="ed-sec-title">${parole4.icona} ${esc(parole4.titolo())}</div>`];
   if (s.installata && !s.nostra) {
-    righe5.push(
-      `<small>${esc(
-        t(
-          "GdANav è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdanav e torna qui.",
-          "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here."
-        )
-      )}</small>`
-    );
+    righe5.push(`<small>${esc(parole4.daHacs())}</small>`);
   } else {
     if (voci3.length)
       righe5.push(
@@ -110832,53 +110932,37 @@ function gdanavMarkup() {
       );
     if (s.serveRiavvio) {
       righe5.push(
-        `<div class="dm-gdanav-nota">${esc(
-          t(
-            "L'integrazione GdANav è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega GdANav».",
-            "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”."
-          )
-        )}</div>`,
-        tastoGdanav("data-gdanav-riavvia", `🔄 ${t("Riavvia Home Assistant", "Restart Home Assistant")}`)
+        `<div class="dm-gdanav-nota">${esc(parole4.daRiavviare())}</div>`,
+        tastoDellaPortata(
+          chiave2,
+          "riavvia",
+          `🔄 ${t("Riavvia Home Assistant", "Restart Home Assistant")}`
+        )
       );
     } else if (!s.installata) {
-      righe5.push(
-        tastoGdanav(
-          "data-gdanav-aggiungi",
-          `🧭 ${t("Aggiungi l'integrazione GdANav", "Add the GdANav integration")}`
-        )
-      );
+      righe5.push(tastoDellaPortata(chiave2, "aggiungi", `${parole4.icona} ${parole4.aggiungi()}`));
     } else {
       righe5.push(
-        tastoGdanav(
-          "data-gdanav-collega",
-          `🧭 ${voci3.length ? t("Collega un'altra auto a GdANav", "Connect another car to GdANav") : t("Collega GdANav", "Connect GdANav")}`
-        )
+        tastoDellaPortata(chiave2, "collega", `${parole4.icona} ${parole4.collega(voci3.length > 0)}`)
       );
     }
-    righe5.push(
-      `<small>${esc(
-        t(
-          "È la stessa GdANav dell'app GdAHome: porta in Home Assistant l'auto vista dal navigatore, la meta, l'arrivo a casa e la batteria. Viaggia dentro l'add-on e si aggiorna con lui.",
-          "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it."
-        )
-      )}</small>`
-    );
+    righe5.push(`<small>${esc(parole4.cosa())}</small>`);
   }
   righe5.push(
-    `<output class="dm-gdanav-msg" data-errore="${gdanav.errore ? "true" : "false"}">${esc(
-      gdanav.errore || gdanav.messaggio
+    `<output class="dm-gdanav-msg" data-errore="${sua.errore ? "true" : "false"}">${esc(
+      sua.errore || sua.messaggio
     )}</output>`
   );
   return righe5.join("\n");
 }
-function disegnaGdanav() {
-  const riquadro2 = doc?.querySelector?.("#ed-body [data-gdanav-integ]");
-  if (riquadro2) riquadro2.innerHTML = gdanavMarkup();
+function disegnaLaPortata(chiave2) {
+  const riquadro2 = doc?.querySelector?.(`#ed-body [data-${chiave2}-integ]`);
+  if (riquadro2) riquadro2.innerHTML = portataMarkup(chiave2);
 }
-function chiediConferma({ titolo: titolo3, messaggio, si }, poi) {
+function chiediConferma({ icona: icona2 = "🧭", titolo: titolo3, messaggio, si }, poi) {
   if (typeof root.confermaAzione === "function") {
     root.confermaAzione({
-      icon: "🧭",
+      icon: icona2,
       title: titolo3,
       message: messaggio,
       confirmLabel: si,
@@ -110889,79 +110973,87 @@ function chiediConferma({ titolo: titolo3, messaggio, si }, poi) {
   }
   if (!root.confirm || root.confirm(messaggio)) poi();
 }
-async function aggiungiGdanav() {
-  if (gdanav.inVolo) return;
-  gdanav.inVolo = true;
-  diceGdanav(t("Un momento…", "One moment…"));
+async function aggiungiLaPortata(chiave2) {
+  const sua = portate[chiave2];
+  if (sua.inVolo) return;
+  sua.inVolo = true;
+  diceLaPortata(chiave2, t("Un momento…", "One moment…"));
   try {
-    gdanav.stato = await chiediGdanav("installa");
-    diceGdanav("");
+    sua.stato = await chiediAllaPortata(chiave2, "installa");
+    diceLaPortata(chiave2, "");
   } catch (errore) {
-    diceGdanav("", clean(errore?.message) || t("Non ha funzionato.", "That did not work."));
+    diceLaPortata(
+      chiave2,
+      "",
+      clean(errore?.message) || t("Non ha funzionato.", "That did not work.")
+    );
   } finally {
-    gdanav.inVolo = false;
-    disegnaGdanav();
+    sua.inVolo = false;
+    disegnaLaPortata(chiave2);
   }
 }
-async function riavviaPerGdanav() {
-  if (gdanav.inVolo) return;
-  gdanav.inVolo = true;
-  diceGdanav(
-    t(
-      "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega GdANav».",
-      "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”."
-    )
-  );
-  await chiediGdanav("riavvia", 8e3).catch(() => null);
-  gdanav.inVolo = false;
-  disegnaGdanav();
+async function riavviaPerLaPortata(chiave2) {
+  const sua = portate[chiave2];
+  if (sua.inVolo) return;
+  sua.inVolo = true;
+  diceLaPortata(chiave2, PORTATE[chiave2].dopoIlRiavvio());
+  await chiediAllaPortata(chiave2, "riavvia", 8e3).catch(() => null);
+  sua.inVolo = false;
+  disegnaLaPortata(chiave2);
 }
-function collegaGdanav() {
-  if (gdanav.inVolo) return;
-  diceGdanav("");
+function collegaLaPortata(chiave2) {
+  const parole4 = PORTATE[chiave2];
+  if (portate[chiave2].inVolo) return;
+  diceLaPortata(chiave2, "");
   apriLaProcedura({
-    handler: "gdanav",
-    prefisso: "ponte/gdanav",
-    nome: "GdANav",
-    quandoFinisce: () => void leggiGdanav()
+    handler: parole4.handler,
+    prefisso: parole4.prefisso,
+    nome: parole4.nome,
+    quandoFinisce: () => {
+      diceLaPortata(chiave2, parole4.collegata());
+      void leggiLaPortata(chiave2);
+    }
   });
 }
-function clicGdanav(event) {
-  if (!event.target?.closest?.("[data-gdanav-integ]")) return false;
-  if (event.target.closest("[data-gdanav-aggiungi]")) {
-    event.preventDefault();
-    chiediConferma(
-      {
-        titolo: t("Integrazione GdANav", "GdANav integration"),
-        messaggio: t(
-          "GdAHome mette l'integrazione GdANav in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
-          "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?"
-        ),
-        si: t("Aggiungi", "Add")
-      },
-      () => void aggiungiGdanav()
-    );
-    return true;
-  }
-  if (event.target.closest("[data-gdanav-riavvia]")) {
-    event.preventDefault();
-    chiediConferma(
-      {
-        titolo: t("Riavvia Home Assistant", "Restart Home Assistant"),
-        messaggio: t(
-          "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
-          "Restart Home Assistant now? The house stops for about a minute."
-        ),
-        si: t("Riavvia Home Assistant", "Restart Home Assistant")
-      },
-      () => void riavviaPerGdanav()
-    );
-    return true;
-  }
-  if (event.target.closest("[data-gdanav-collega]")) {
-    event.preventDefault();
-    collegaGdanav();
-    return true;
+function clicSullaPortata(event) {
+  for (const chiave2 of CHIAVI_PORTATE) {
+    if (!event.target?.closest?.(`[data-${chiave2}-integ]`)) continue;
+    const parole4 = PORTATE[chiave2];
+    if (event.target.closest(`[data-${chiave2}-aggiungi]`)) {
+      event.preventDefault();
+      chiediConferma(
+        {
+          icona: parole4.icona,
+          titolo: parole4.titolo(),
+          messaggio: parole4.conferma(),
+          si: t("Aggiungi", "Add")
+        },
+        () => void aggiungiLaPortata(chiave2)
+      );
+      return true;
+    }
+    if (event.target.closest(`[data-${chiave2}-riavvia]`)) {
+      event.preventDefault();
+      chiediConferma(
+        {
+          icona: "🔄",
+          titolo: t("Riavvia Home Assistant", "Restart Home Assistant"),
+          messaggio: t(
+            "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
+            "Restart Home Assistant now? The house stops for about a minute."
+          ),
+          si: t("Riavvia Home Assistant", "Restart Home Assistant")
+        },
+        () => void riavviaPerLaPortata(chiave2)
+      );
+      return true;
+    }
+    if (event.target.closest(`[data-${chiave2}-collega]`)) {
+      event.preventDefault();
+      collegaLaPortata(chiave2);
+      return true;
+    }
+    return false;
   }
   return false;
 }
@@ -110975,7 +111067,7 @@ function eUnaColonnina(integrazione) {
 }
 async function onClick38(event) {
   if (!doc || !attiva()) return;
-  if (clicGdanav(event)) return;
+  if (clicSullaPortata(event)) return;
   const tasto6 = event.target?.closest?.("[data-wallbox-integ]");
   if (tasto6) {
     event.preventDefault();

@@ -47,6 +47,16 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   Adesso l'ora e i gradi tengono sempre il posto delle cifre più larghe, il
   nome resta intero a qualunque ora, e sul pannello piccolo restano scritti
   anche i nomi di tutte le linguette.
+- **GdAAuto dentro GdAHome.** «Pensa di integrare GdAAuto direttamente in
+  GdAHome, come abbiamo fatto con l'antifurto e il resto.» In Config → Auto e
+  viaggi c'è «Aggiungi l'integrazione GdAAuto»: l'add-on la porta con sé e la
+  mette in Home Assistant con un tasto — poi un riavvio, una volta sola —
+  senza passare da HACS, e da lì in poi la tiene aggiornata. «Collega la tua
+  auto» apre la sua procedura nel foglio della plancia: si sceglie la marca,
+  e dove il costruttore fa entrare dal suo sito il link si apre con un tasto,
+  invece di stare scritto in mezzo al testo. Collegato il veicolo, «Aggiungi
+  da un'integrazione» lo riconosce e riempie le caselle da solo. Chi ha già
+  GdAAuto da HACS non cambia niente: GdAHome non la tocca.
 
 ## 2.0.49
 

@@ -1,0 +1,500 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "GdAAuto",
+        "description": "What make is your car? If GdAAuto can read it from its cloud it signs in there; otherwise it tells you which Home Assistant integration to use, and reads it from that.",
+        "data": {
+          "marchio_scelto": "Make"
+        }
+      },
+      "home_assistant": {
+        "title": "{marchio} from Home Assistant",
+        "description": "GdAAuto cannot read this make from its cloud yet. First install **{integrazione}** ([here]({link})), then pick the car's device: GdAAuto suggests the entities by itself.",
+        "data": {
+          "dispositivo": "Car device"
+        }
+      },
+      "entita": {
+        "title": "The car's entities",
+        "description": "I recognised {trovate}. Check and fix them: only the battery is required.",
+        "data": {
+          "nome": "Car name",
+          "batteria": "Battery",
+          "autonomia": "Range",
+          "odometro": "Odometer",
+          "velocita": "Speed",
+          "in_carica": "Charging",
+          "cavo": "Charger connected",
+          "potenza_ricarica": "Charging power",
+          "tempo_ricarica": "Charging time remaining",
+          "temperatura_batteria": "Battery temperature",
+          "temperatura_interna": "Interior temperature",
+          "temperatura_esterna": "Outside temperature",
+          "limite": "Charge limit",
+          "serratura": "Lock",
+          "clima": "Climate",
+          "interruttore_ricarica": "Charging switch",
+          "trova": "Find button (horn/lights)",
+          "posizione": "Location"
+        }
+      },
+      "pick_implementation": {
+        "title": "Pick the Tesla credentials"
+      },
+      "reauth_tesla": {
+        "title": "Sign in to Tesla again",
+        "description": "Tesla no longer accepts GdAAuto's access. Sign in again with the same account."
+      },
+      "stellantis": {
+        "title": "Stellantis",
+        "description": "Which app do you use for your car? Fiat, Jeep, Alfa Romeo and Lancia use another cloud: for them pick “It's already in Home Assistant”.",
+        "data": {
+          "app": "App"
+        }
+      },
+      "stellantis_paese": {
+        "title": "{marchio}",
+        "description": "The account's country: it decides which site you sign in from.",
+        "data": {
+          "paese": "Country"
+        }
+      },
+      "stellantis_codice": {
+        "title": "Sign in to your account",
+        "description": "From a **computer**:\n\n1. open the browser developer tools (F12), **Network** tab;\n2. open [this link]({link}) and sign in;\n3. at the end the browser tries to open an address starting with `mymap://`, `mymacsdk://` or similar, and fails: that is expected;\n4. copy that address from the **Network** tab (it contains `code=`) and paste it here. The code alone works too.\n\nThe code lasts a few minutes. Email and password stay in your browser: GdAAuto never sees them.",
+        "data": {
+          "codice": "Address or code"
+        }
+      },
+      "credenziali": {
+        "title": "{marchio}",
+        "description": "{nota}",
+        "data": {
+          "email": "Email",
+          "username": "Username",
+          "password": "Password",
+          "pin": "PIN",
+          "paese": "Country",
+          "regione": "Region",
+          "marchio": "Brand",
+          "client_id": "Client ID",
+          "client_secret": "Client secret",
+          "api_key": "API key",
+          "vin": "VIN",
+          "telefono": "Phone",
+          "cert_app": "App certificate (optional: downloaded automatically if left empty)",
+          "cert_app_file": "…or upload your own certificate (PEM, DER or .p12)",
+          "chiave_app": "App key (optional: downloaded automatically if left empty)",
+          "chiave_app_file": "…or upload your own key (PEM, DER or .p12)",
+          "codice": "Code"
+        }
+      },
+      "conferma_dispositivo": {
+        "title": "{marchio}",
+        "description": "Open [this link]({link}), sign in and confirm the code **{codice}**. Then come back here and press Submit."
+      },
+      "browser": {
+        "title": "Sign in to your {marchio} account",
+        "description": "{motivo}**👉 [Open this link to sign in]({link})**\n\n{nota}\n\nOpen [this link]({link}) and sign in to your {marchio} account. At the end the browser tries to open an app address and fails, or shows a blank page: that is expected. Copy that address (on a computer it is in the developer tools, F12, **Network** tab) and paste it here. The code alone works too.\n\nThe code lasts a few minutes. Email and password stay in your browser: GdAAuto never sees them.",
+        "data": {
+          "codice": "Address or code"
+        }
+      }
+    },
+    "error": {
+      "credenziali": "Credentials rejected by the cloud.",
+      "certificato": "The certificate or key is missing, cannot be read, or is rejected by the cloud.",
+      "rete": "The cloud does not respond. Try again shortly.",
+      "nessuna_auto": "The account has no cars, not even shared ones.",
+      "dispositivo": "The device no longer exists.",
+      "gia_gdaauto": "This is already a GdAAuto device: pick the one from the car's own integration.",
+      "batteria": "At least the battery is required.",
+      "codice": "The code is invalid or expired. Sign in again and paste the new one.",
+      "in_attesa": "Not confirmed yet: confirm the code on the website and try again.",
+      "codice_inviato": "A verification code was sent to you (by email or SMS): type it in the “Code” field and submit again.",
+      "codice_sbagliato": "The verification code is wrong or expired: check it, or leave the field empty to get a new one.",
+      "file": "The uploaded file is not a certificate or a key that can be opened (PEM, DER, or PKCS#12 without a password).",
+      "pin": "The PIN is not correct: check it in the app, or leave it empty and GdAAuto will read the car without commanding it."
+    },
+    "abort": {
+      "already_configured": "This car or account is already set up.",
+      "reauth_successful": "Done: signed in again.",
+      "rete": "The cloud does not respond. Try again shortly.",
+      "nessuna_auto": "The account has no cars.",
+      "account_diverso": "You signed in with a different account.",
+      "missing_credentials": "The Tesla developer app credentials are missing: add them in Settings → Devices & services → Application credentials.",
+      "missing_configuration": "The Tesla developer app credentials are missing.",
+      "authorize_url_timeout": "Tesla did not return the sign-in link in time.",
+      "no_url_available": "Home Assistant has no address Tesla can return to.",
+      "oauth_error": "Tesla returned a token that cannot be read.",
+      "oauth_timeout": "Signing in with Tesla took too long.",
+      "oauth_unauthorized": "Tesla does not authorise the access.",
+      "oauth_failed": "Signing in with Tesla failed.",
+      "user_rejected_authorize": "You declined the access on Tesla."
+    },
+    "create_entry": {
+      "default": "Done: the car is in GdAAuto."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "GdAAuto",
+        "description": "The PIN is needed for Leapmotor commands. Teslas from 2021 need signed commands: set the official tesla-http-proxy. Remote unlock stays off until you enable it here.",
+        "data": {
+          "pin": "Vehicle PIN",
+          "intervallo_minuti": "How often to read the parked car",
+          "intervallo_in_moto_secondi": "How often while driving or charging",
+          "risparmio": "Read less often when locked and unplugged",
+          "comandi_attivi": "Enabled commands",
+          "proxy": "Signed command proxy (tesla-http-proxy)",
+          "proxy_verifica": "Verify the proxy certificate"
+        }
+      }
+    }
+  },
+  "selector": {
+    "comandi_attivi": {
+      "options": {
+        "trova": "Find the car (horn and lights)",
+        "clima": "Climate",
+        "ricarica": "Start and stop charging",
+        "limite_ricarica": "Charge limit",
+        "destinazione": "Send a destination to the car's navigation",
+        "apri": "Unlock the car remotely"
+      }
+    },
+    "app_stellantis": {
+      "options": {
+        "mypeugeot": "MyPeugeot",
+        "mycitroen": "MyCitroën",
+        "myds": "MyDS",
+        "myopel": "MyOpel",
+        "myvauxhall": "MyVauxhall"
+      }
+    },
+    "marchio": {
+      "options": {
+        "abarth": "Abarth",
+        "alfa_romeo": "Alfa Romeo",
+        "alpine": "Alpine",
+        "audi": "Audi",
+        "bmw": "BMW",
+        "byd": "BYD",
+        "citroen": "Citroën",
+        "cupra": "Cupra",
+        "dacia": "Dacia",
+        "ds": "DS",
+        "fiat": "Fiat",
+        "ford": "Ford",
+        "genesis": "Genesis",
+        "honda": "Honda",
+        "hyundai": "Hyundai",
+        "jaguar": "Jaguar",
+        "jeep": "Jeep",
+        "kia": "Kia",
+        "lancia": "Lancia",
+        "land_rover": "Land Rover",
+        "leapmotor": "Leapmotor",
+        "lexus": "Lexus",
+        "lynk_co": "Lynk & Co",
+        "maserati": "Maserati",
+        "mazda": "Mazda",
+        "mercedes": "Mercedes-Benz",
+        "mg": "MG",
+        "mini": "Mini",
+        "nio": "NIO",
+        "nissan": "Nissan",
+        "opel": "Opel",
+        "peugeot": "Peugeot",
+        "polestar": "Polestar",
+        "porsche": "Porsche",
+        "renault": "Renault",
+        "rivian": "Rivian",
+        "seat": "Seat",
+        "skoda": "Škoda",
+        "smart": "smart",
+        "subaru": "Subaru",
+        "tesla": "Tesla",
+        "toyota": "Toyota",
+        "vauxhall": "Vauxhall",
+        "volkswagen": "Volkswagen",
+        "volvo": "Volvo",
+        "xpeng": "Xpeng",
+        "zeekr": "Zeekr",
+        "altro": "Another make"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "batteria": {
+        "name": "Battery"
+      },
+      "autonomia": {
+        "name": "Range"
+      },
+      "odometro": {
+        "name": "Odometer"
+      },
+      "velocita": {
+        "name": "Speed"
+      },
+      "potenza": {
+        "name": "Power"
+      },
+      "potenza_ricarica": {
+        "name": "Charging power"
+      },
+      "tempo_ricarica": {
+        "name": "Charging time remaining"
+      },
+      "energia_residua": {
+        "name": "Remaining energy"
+      },
+      "stato_ricarica": {
+        "name": "Charge state",
+        "state": {
+          "non_in_carica": "Not charging",
+          "in_carica": "Charging",
+          "completata": "Complete",
+          "errore": "Error",
+          "programmata": "Scheduled",
+          "rigenerazione": "Regenerating",
+          "in_pausa": "Paused"
+        }
+      },
+      "marcia": {
+        "name": "Gear",
+        "state": {
+          "parcheggio": "P",
+          "avanti": "D",
+          "folle": "N",
+          "retromarcia": "R"
+        }
+      },
+      "temperatura_batteria": {
+        "name": "Battery temperature"
+      },
+      "temperatura_interna": {
+        "name": "Interior temperature"
+      },
+      "temperatura_esterna": {
+        "name": "Outside temperature"
+      },
+      "pneumatici_ant_sx": {
+        "name": "Tyre front left"
+      },
+      "pneumatici_ant_dx": {
+        "name": "Tyre front right"
+      },
+      "pneumatici_post_sx": {
+        "name": "Tyre rear left"
+      },
+      "pneumatici_post_dx": {
+        "name": "Tyre rear right"
+      },
+      "ultimo_aggiornamento": {
+        "name": "Last update"
+      },
+      "autonomia_nominale": {
+        "name": "Rated range"
+      },
+      "carburante": {
+        "name": "Fuel"
+      },
+      "autonomia_carburante": {
+        "name": "Fuel range"
+      },
+      "autonomia_totale": {
+        "name": "Total range"
+      },
+      "consumo_medio": {
+        "name": "Average consumption"
+      },
+      "ricarica_inizio": {
+        "name": "Scheduled charge start"
+      },
+      "ricarica_fine": {
+        "name": "Scheduled charge end"
+      },
+      "potenza_riscaldatore": {
+        "name": "Heater power"
+      },
+      "energia_oggi_guida": {
+        "name": "Energy today for driving"
+      },
+      "energia_oggi_clima": {
+        "name": "Energy today for climate"
+      },
+      "energia_oggi_altro": {
+        "name": "Energy today for other uses"
+      },
+      "km_7_giorni": {
+        "name": "Distance last 7 days"
+      },
+      "energia_7_giorni": {
+        "name": "Energy last 7 days"
+      },
+      "ultima_ricarica_energia": {
+        "name": "Last charge energy"
+      },
+      "ultima_ricarica_tipo": {
+        "name": "Last charge type",
+        "state": {
+          "ac": "AC",
+          "dc": "DC"
+        }
+      },
+      "ultima_ricarica_inizio": {
+        "name": "Last charge start"
+      },
+      "ultima_ricarica_fine": {
+        "name": "Last charge end"
+      },
+      "capacita_batteria": {
+        "name": "Battery capacity"
+      }
+    },
+    "binary_sensor": {
+      "in_carica": {
+        "name": "Charging"
+      },
+      "cavo_collegato": {
+        "name": "Charger connected"
+      },
+      "portiere": {
+        "name": "Doors"
+      },
+      "bagagliaio": {
+        "name": "Trunk"
+      },
+      "finestrini": {
+        "name": "Windows"
+      },
+      "quadro": {
+        "name": "Ignition"
+      },
+      "clima_acceso": {
+        "name": "Climate on"
+      },
+      "sentinella": {
+        "name": "Sentry mode"
+      },
+      "serratura": {
+        "name": "Lock"
+      },
+      "in_sonno": {
+        "name": "Asleep"
+      },
+      "ricarica_rapida": {
+        "name": "Fast charging"
+      },
+      "ricarica_programmata": {
+        "name": "Scheduled charging"
+      },
+      "v2l": {
+        "name": "Power outlet (V2L)"
+      },
+      "batteria_in_riscaldamento": {
+        "name": "Battery heating"
+      },
+      "pneumatici_allarme": {
+        "name": "Tyre warning"
+      },
+      "freno_stazionamento": {
+        "name": "Parking brake"
+      },
+      "antifurto": {
+        "name": "Anti-theft"
+      },
+      "sbrinamento": {
+        "name": "Windscreen defrost"
+      }
+    },
+    "lock": {
+      "serratura": {
+        "name": "Lock"
+      }
+    },
+    "switch": {
+      "clima": {
+        "name": "Climate"
+      },
+      "comando_ricarica": {
+        "name": "Charge control"
+      }
+    },
+    "number": {
+      "limite_ricarica": {
+        "name": "Charge limit"
+      }
+    },
+    "button": {
+      "aggiorna": {
+        "name": "Refresh"
+      },
+      "trova": {
+        "name": "Find car"
+      }
+    },
+    "device_tracker": {
+      "posizione": {
+        "name": "Location"
+      }
+    }
+  },
+  "exceptions": {
+    "comando_spento": {
+      "message": "The “{comando}” command is not available for this car, or it is disabled in the GdAAuto options."
+    },
+    "pin": {
+      "message": "PIN: {errore}"
+    },
+    "nessuna_auto": {
+      "message": "No GdAAuto car found."
+    }
+  },
+  "services": {
+    "invia_destinazione": {
+      "name": "Send a destination",
+      "description": "Sends an address to the car's navigation.",
+      "fields": {
+        "dispositivo": {
+          "name": "Car",
+          "description": "Without it, to every car."
+        },
+        "nome": {
+          "name": "Name",
+          "description": "The place name."
+        },
+        "latitudine": {
+          "name": "Latitude",
+          "description": "Decimal degrees."
+        },
+        "longitudine": {
+          "name": "Longitude",
+          "description": "Decimal degrees."
+        },
+        "indirizzo": {
+          "name": "Address",
+          "description": "Optional."
+        }
+      }
+    },
+    "aggiorna": {
+      "name": "Refresh",
+      "description": "Reads the car now (at most every 30 seconds).",
+      "fields": {
+        "dispositivo": {
+          "name": "Car",
+          "description": "Without it, every car."
+        }
+      }
+    }
+  },
+  "application_credentials": {
+    "description": "The Tesla developer app credentials, from {developer}. In the app, the redirect address must be {redirect}."
+  }
+}

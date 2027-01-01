@@ -286,16 +286,28 @@ function corpoHtml() {
 
 function htmlDelFoglio() {
   const p = state.passo;
-  const { titolo, spiegazione } = p
+  const { titolo, spiegazione, collegamenti } = p
     ? paroleDelPasso(p, { nomeIntegrazione: state.nome })
-    : { titolo: state.nome, spiegazione: "" };
+    : { titolo: state.nome, spiegazione: "", collegamenti: [] };
+  const siSpiega = p?.tipo !== "abort" && p?.tipo !== "create_entry";
+  /* I collegamenti della spiegazione: il sito del costruttore dove entrare,
+   * la pagina dove confermare un codice. Un tasto per ognuno. */
+  const tasti =
+    siSpiega && collegamenti.length
+      ? `<div class="pg-collegamenti">${collegamenti
+          .map(
+            (c, i) =>
+              `<button type="button" data-pg-apri="${i}">${esc(c.testo)} <span aria-hidden="true">↗</span></button>`,
+          )
+          .join("")}</div>`
+      : "";
   const passoN =
     p?.tipo === "form" && p.step_id
       ? `${esc(state.nome || titolo)}`
       : esc(t("Procedura guidata", "Setup"));
   return `<div class="ad-foglio pg" role="dialog" aria-modal="true" aria-label="${esc(titolo)}" style="--c:${VIOLA}"><div class="man"></div>
 <div class="su"><span class="orb">${oggettoWidget("widget", "🧩", "pg-orb")}</span><div><h4>${esc(titolo || t("Procedura guidata", "Setup"))}</h4><div class="dove">${passoN}</div></div><button type="button" class="pg-x" data-pg-chiudi aria-label="${esc(t("Chiudi", "Close"))}">✕</button></div>
-${spiegazione && p?.tipo !== "abort" && p?.tipo !== "create_entry" ? `<p class="pg-testo">${esc(spiegazione).replaceAll("\n", "<br>")}</p>` : ""}
+${spiegazione && siSpiega ? `<p class="pg-testo">${esc(spiegazione).replaceAll("\n", "<br>")}</p>` : ""}${tasti}
 <div class="blk">${corpoHtml()}</div></div>`;
 }
 
@@ -442,7 +454,7 @@ function onClick(event) {
     return;
   }
   const tocco = event.target.closest(
-    "[data-pg-chiudi],[data-pg-invia],[data-pg-menu],[data-pg-fuori],[data-pg-continua]",
+    "[data-pg-chiudi],[data-pg-invia],[data-pg-menu],[data-pg-fuori],[data-pg-continua],[data-pg-apri]",
   );
   if (!tocco) return;
   event.preventDefault();
@@ -451,7 +463,13 @@ function onClick(event) {
   else if (d.pgInvia !== undefined) invia();
   else if (d.pgMenu) rispondi({ next_step_id: d.pgMenu });
   else if (d.pgContinua !== undefined) rispondi({});
-  else if (d.pgFuori !== undefined) {
+  else if (d.pgApri !== undefined) {
+    const url = clean(
+      paroleDelPasso(state.passo, { nomeIntegrazione: state.nome }).collegamenti[Number(d.pgApri)]
+        ?.url,
+    );
+    if (/^https:\/\//i.test(url)) root.open?.(url, "_blank", "noopener");
+  } else if (d.pgFuori !== undefined) {
     const url = clean(state.passo?.url);
     if (/^https:\/\//i.test(url)) root.open?.(url, "_blank", "noopener");
   }
@@ -511,6 +529,8 @@ function stili() {
 .ad-foglio.pg .pg-sez{margin:6px 4px 0;font-size:11px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:${VIOLA}}
 .ad-foglio.pg .pg-no{padding:11px 14px;border-radius:14px;background:color-mix(in srgb,#dc2626 10%,transparent);color:#b91c1c;font-size:13.5px;font-weight:800;line-height:1.45}
 html[data-theme="dark"] .ad-foglio.pg .pg-no{color:#fca5a5}
+.ad-foglio.pg .pg-collegamenti{display:grid;gap:8px;margin:10px 2px 0}
+.ad-foglio.pg .pg-collegamenti button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid ${VIOLA};background:color-mix(in srgb,${VIOLA} 8%,transparent);color:${VIOLA};font:inherit;font-size:14px;font-weight:800;cursor:pointer;text-align:center}
 .ad-foglio.pg .pg-menu{display:grid;gap:8px}
 .ad-foglio.pg .pg-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;border-radius:16px;border:1px solid var(--divider-color,#dbe4ee);background:var(--card-bg,#fff);color:var(--text,#0f172a);font:inherit;font-size:14.5px;font-weight:800;text-align:left;cursor:pointer}
 .ad-foglio.pg .pg-menu button span{flex:1}

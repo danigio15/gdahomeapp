@@ -21,6 +21,7 @@ import {
 import { dallaHomeAssistant, inHomeAssistant } from "../src/core/automazioni-ha.js";
 import {
   campiDelPasso,
+  collegamentiDelTesto,
   datiDelModulo,
   durataDaTesto,
   erroriDelPasso,
@@ -180,9 +181,12 @@ test("un modulo di una procedura: i campi, le parole, le scelte tradotte, le sez
     ],
   );
   assert.equal(campi[3].opzioni[0].etichetta, "Automatico");
+  /* Un collegamento che si apre diventa un tasto sotto la spiegazione, e nel
+   * testo resta col suo nome solo. */
   assert.deepEqual(paroleDelPasso(passo), {
     titolo: "Collega Casa",
-    spiegazione: "Vedi la guida (https://esempio.it) prima",
+    spiegazione: "Vedi la guida prima",
+    collegamenti: [{ testo: "la guida", url: "https://esempio.it" }],
   });
   const errori = erroriDelPasso(passo);
   assert.equal(errori.base, "Non riesco a collegarmi.");
@@ -270,4 +274,61 @@ test("le fasce di un programma scritte a mano", () => {
   assert.equal(fasceDaTesto("8-12, 11-13"), null, "accavallate");
   assert.deepEqual(fasceDaTesto(""), []);
   assert.equal(fasceInTesto([{ from: "08:00:00", to: "12:00:00" }]), "08:00-12:00");
+});
+
+test("i collegamenti di un passo diventano tasti, e un file facoltativo non si chiede (GdAAuto)", () => {
+  /* Il passo con cui GdAAuto fa entrare nel sito di un costruttore: lo
+   * stesso indirizzo detto due volte, lungo, in mezzo al testo. */
+  const link = "https://login.esempio.it/entra?client_id=abc&redirect_uri=app%3A%2F%2Fritorno";
+  const passo = {
+    tipo: "form",
+    step_id: "browser",
+    segnaposti: { link, marchio: "Marca", motivo: "", nota: "Serve l'account dell'app." },
+    parole: {
+      "step.browser.title": "Entra nel tuo account {marchio}",
+      "step.browser.description":
+        "{motivo}**👉 [Apri questo link per entrare]({link})**\n\n{nota}\n\nApri [questo link]({link}) ed entra. Non [questo](http://non-sicuro.esempio.it) ne' [questo](javascript:alert(1)).",
+      "step.browser.data.codice": "Il codice",
+    },
+    schema: [
+      { name: "codice", required: true, selector: { text: {} } },
+      { name: "cert_app", required: false, selector: { text: { multiline: true } } },
+      { name: "cert_app_file", required: false, selector: { file: { accept: ".pem" } } },
+    ],
+  };
+  const parole = paroleDelPasso(passo);
+  assert.equal(parole.titolo, "Entra nel tuo account Marca");
+  /* Un tasto solo per lo stesso indirizzo, col primo nome e senza Markdown;
+   * e solo `https` si apre. */
+  assert.deepEqual(parole.collegamenti, [{ testo: "Apri questo link per entrare", url: link }]);
+  assert.equal(parole.spiegazione.includes(link), false);
+  assert.match(parole.spiegazione, /Apri questo link ed entra/);
+  /* La riga che era solo il collegamento la dice il tasto: nel testo non si
+   * ripete, e non lascia un buco. */
+  assert.equal(parole.spiegazione.includes("Apri questo link per entrare"), false);
+  assert.match(parole.spiegazione, /^Serve l'account dell'app\.\n\nApri questo link ed entra/);
+  assert.match(parole.spiegazione, /questo \(http:\/\/non-sicuro\.esempio\.it\)/);
+  assert.deepEqual(collegamentiDelTesto("Niente da aprire."), []);
+  /* Il file facoltativo non c'e'; il campo dove incollare si'. */
+  assert.deepEqual(
+    campiDelPasso(passo).map((c) => [c.nome, c.tipo]),
+    [
+      ["codice", "testo"],
+      ["cert_app", "testo-lungo"],
+    ],
+  );
+  /* Un file obbligatorio resta un campo, com'era: non sparisce una domanda
+   * senza la quale il passo non si chiude. */
+  assert.deepEqual(
+    campiDelPasso({
+      ...passo,
+      schema: [{ name: "certificato", required: true, selector: { file: {} } }],
+    }).map((c) => [c.nome, c.tipo]),
+    [["certificato", "testo"]],
+  );
+  /* Chi non chiede `senzaIndirizzi` ha il testo di prima. */
+  assert.equal(
+    testoDelPasso("Vedi [qui](https://esempio.it).", {}),
+    "Vedi qui (https://esempio.it).",
+  );
 });
