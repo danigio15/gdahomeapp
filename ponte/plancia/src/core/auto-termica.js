@@ -976,6 +976,17 @@ function inBar(valore, unita) {
  * comincia una foratura lenta. */
 export const FORCELLA_DELLE_GOMME = Object.freeze({ min: 1.9, max: 3.6, scarto: 0.3 });
 
+/* La forcella di una moto. Davanti e dietro le pressioni di targa sono
+ * diverse per costruzione — l'anteriore sta spesso tre o quattro decimi sotto
+ * — quindi il confronto fra le due non dice niente: una posteriore a 2,5 non
+ * fa dell'anteriore a 2,2 una gomma che si sgonfia. Restano i due limiti, piu'
+ * larghi in basso perche' uno scooter gira anche a 1,7. */
+export const FORCELLA_DELLE_GOMME_DI_MOTO = Object.freeze({
+  min: 1.5,
+  max: 3.2,
+  scarto: Number.POSITIVE_INFINITY,
+});
+
 /**
  * Come stanno le gomme, una per una e tutte insieme.
  *

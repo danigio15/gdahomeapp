@@ -9,7 +9,7 @@ import {
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-DRFZV3JP.js";
+} from "../chunk-QKUCXPXQ.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -17,7 +17,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-AGI5RIFL.js";
+} from "../chunk-AYYKNQBS.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -29,9 +29,11 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-QMM5YIR3.js";
+} from "../chunk-R4656WSB.js";
 import {
   CAR_BRANDS,
+  MEZZO_DI_CASA_KEY,
+  MEZZO_FIELD,
   ROOM_CATALOG,
   ROOM_GLYPHS,
   VEHICLE_KEY_FIELD,
@@ -46,6 +48,7 @@ import {
   flushEnergyWrites,
   haOggettoWidget,
   lEnergiaInParole,
+  mezzoDelVeicolo,
   oggettoWidget,
   persistEnergyField,
   persistIlFotovoltaico,
@@ -55,14 +58,14 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-PUPTPRPP.js";
+} from "../chunk-BGSHFJNY.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-MPBQ3AXJ.js";
+} from "../chunk-4CKUG7DL.js";
 import "../chunk-ZN3SALEE.js";
 import "../chunk-MTAVBKSZ.js";
 import {
@@ -72,6 +75,7 @@ import {
   classeSeCambia,
   clean,
   dashboardStore,
+  disegnoDiCasa,
   doc,
   esc,
   getLocale,
@@ -613,6 +617,326 @@ function install2() {
 }
 senzaCadere(install2);
 
+// src/core/moto-catalog.js
+var pulito = (valore) => String(valore ?? "").trim();
+var piatto = (valore) => pulito(valore).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+var MOTO_MODELS = Object.freeze({
+  Aprilia: [
+    "RS 125",
+    "RS 457",
+    "RS 660",
+    "RSV4",
+    "Tuono 457",
+    "Tuono 660",
+    "Tuono V4",
+    "Tuareg 660",
+    "SR GT 125",
+    "SR GT 200",
+    "SX 125",
+    "RX 125"
+  ],
+  Askoll: ["eS2", "eS3", "NGS2", "NGS3"],
+  Benelli: [
+    "BN 125",
+    "Leoncino 125",
+    "Leoncino 500",
+    "Leoncino 800",
+    "TRK 502",
+    "TRK 502 X",
+    "TRK 702",
+    "TRK 702 X",
+    "752 S",
+    "Imperiale 400"
+  ],
+  Beta: ["RR 125", "RR 300", "RR 350", "RR 390", "Alp 4.0", "Alp X", "Evo 300"],
+  BMW: [
+    "G 310 R",
+    "G 310 GS",
+    "F 800 GS",
+    "F 900 GS",
+    "F 900 R",
+    "F 900 XR",
+    "R 1250 GS",
+    "R 1300 GS",
+    "R 1250 RT",
+    "R 1300 RT",
+    "R 12",
+    "R nineT",
+    "R 18",
+    "S 1000 R",
+    "S 1000 RR",
+    "S 1000 XR",
+    "K 1600 GT",
+    "C 400 X",
+    "C 400 GT",
+    "CE 02",
+    "CE 04"
+  ],
+  CFMoto: [
+    "125 NK",
+    "300 CL-X",
+    "450 NK",
+    "450 SR",
+    "450 MT",
+    "700 CL-X",
+    "700 MT",
+    "800 NK",
+    "800 MT"
+  ],
+  Ducati: [
+    "Monster",
+    "Scrambler",
+    "Hypermotard 698 Mono",
+    "Hypermotard 950",
+    "SuperSport 950",
+    "DesertX",
+    "Multistrada V2",
+    "Multistrada V4",
+    "Streetfighter V2",
+    "Streetfighter V4",
+    "Panigale V2",
+    "Panigale V4",
+    "Diavel V4",
+    "XDiavel"
+  ],
+  Fantic: ["Caballero 125", "Caballero 500", "Caballero 700", "XMF 125", "XEF 125"],
+  "Harley-Davidson": [
+    "Nightster",
+    "Sportster S",
+    "Street Bob",
+    "Low Rider S",
+    "Fat Bob",
+    "Fat Boy",
+    "Breakout",
+    "Heritage Classic",
+    "Road King",
+    "Street Glide",
+    "Road Glide",
+    "Pan America 1250"
+  ],
+  Honda: [
+    "Vision 110",
+    "SH 125i",
+    "SH 150i",
+    "SH 350i",
+    "SH Mode 125",
+    "PCX 125",
+    "Forza 125",
+    "Forza 350",
+    "Forza 750",
+    "ADV 350",
+    "X-ADV 750",
+    "Monkey 125",
+    "Super Cub C125",
+    "CB 125 R",
+    "CB 500 Hornet",
+    "CB 750 Hornet",
+    "CB 1000 Hornet",
+    "CB 650 R",
+    "CBR 500 R",
+    "CBR 650 R",
+    "CBR 1000 RR-R Fireblade",
+    "CL 500",
+    "CMX 500 Rebel",
+    "CMX 1100 Rebel",
+    "NX 500",
+    "NC 750 X",
+    "NT 1100",
+    "XL 750 Transalp",
+    "CRF 1100 L Africa Twin",
+    "GL 1800 Gold Wing"
+  ],
+  Husqvarna: [
+    "Svartpilen 125",
+    "Svartpilen 401",
+    "Svartpilen 801",
+    "Vitpilen 401",
+    "Vitpilen 801",
+    "Norden 901",
+    "701 Enduro",
+    "701 Supermoto"
+  ],
+  Kawasaki: [
+    "Z 125",
+    "Z 500",
+    "Z 650",
+    "Z 650 RS",
+    "Z 900",
+    "Z 900 RS",
+    "Z H2",
+    "Ninja 125",
+    "Ninja 500",
+    "Ninja 650",
+    "Ninja ZX-6R",
+    "Ninja ZX-10R",
+    "Ninja 1100 SX",
+    "Versys 650",
+    "Versys 1100",
+    "Vulcan S",
+    "Eliminator 500"
+  ],
+  KTM: [
+    "125 Duke",
+    "390 Duke",
+    "790 Duke",
+    "990 Duke",
+    "1390 Super Duke R",
+    "RC 125",
+    "RC 390",
+    "390 Adventure",
+    "790 Adventure",
+    "890 Adventure",
+    "1290 Super Adventure S",
+    "1390 Super Adventure S",
+    "690 SMC R",
+    "690 Enduro R"
+  ],
+  Kymco: [
+    "Agility 125",
+    "Like 125",
+    "People S 125",
+    "Downtown 350",
+    "DT X360",
+    "Xciting S 400",
+    "AK 550",
+    "CV3"
+  ],
+  Lambretta: ["V125", "V200", "G350", "X300"],
+  "Moto Guzzi": ["V7", "V85 TT", "V100 Mandello", "Stelvio"],
+  "Moto Morini": ["Seiemmezzo", "Calibro 700", "X-Cape 650", "X-Cape 1200"],
+  "MV Agusta": ["Brutale", "Dragster", "F3", "Superveloce", "Turismo Veloce", "Enduro Veloce"],
+  NIU: ["MQi GT", "NQi GTS", "RQi"],
+  Peugeot: ["Kisbee 50", "Tweet 125", "Django 125", "Pulsion 125", "XP400", "Metropolis 400"],
+  Piaggio: [
+    "Piaggio 1",
+    "Liberty 125",
+    "Medley 125",
+    "Medley 150",
+    "Beverly 300",
+    "Beverly 400",
+    "MP3 300",
+    "MP3 400",
+    "MP3 530"
+  ],
+  "QJ Motor": ["SRK 400", "SRT 550", "SRT 800"],
+  "Royal Enfield": [
+    "Hunter 350",
+    "Classic 350",
+    "Meteor 350",
+    "Himalayan 450",
+    "Guerrilla 450",
+    "Interceptor 650",
+    "Continental GT 650",
+    "Super Meteor 650",
+    "Shotgun 650",
+    "Bear 650"
+  ],
+  Silence: ["S01", "S02"],
+  Suzuki: [
+    "Address 125",
+    "Avenis 125",
+    "Burgman 400",
+    "SV 650",
+    "GSX-8S",
+    "GSX-8R",
+    "GSX-S1000",
+    "GSX-S1000GT",
+    "Hayabusa",
+    "V-Strom 650",
+    "V-Strom 800",
+    "V-Strom 1050",
+    "DR-Z4S"
+  ],
+  SYM: ["Fiddle 125", "Symphony 125", "Jet 14", "ADX 125", "HD 300", "Joymax Z+", "Maxsym TL 508"],
+  Triumph: [
+    "Speed 400",
+    "Scrambler 400 X",
+    "Trident 660",
+    "Tiger Sport 660",
+    "Daytona 660",
+    "Street Triple 765",
+    "Speed Triple 1200",
+    "Tiger 900",
+    "Tiger 1200",
+    "Bonneville T100",
+    "Bonneville T120",
+    "Speed Twin 900",
+    "Speed Twin 1200",
+    "Scrambler 900",
+    "Scrambler 1200",
+    "Rocket 3"
+  ],
+  Vespa: [
+    "Primavera 50",
+    "Primavera 125",
+    "Primavera 150",
+    "Sprint 125",
+    "Sprint 150",
+    "GTS 125",
+    "GTS 300",
+    "GTV 300",
+    "Elettrica"
+  ],
+  Voge: ["SR4 Max", "Valico 525 DSX", "Valico 900 DSX"],
+  Yamaha: [
+    "D'elight 125",
+    "RayZR",
+    "NMAX 125",
+    "NMAX 155",
+    "XMAX 125",
+    "XMAX 300",
+    "TMAX",
+    "Tricity 125",
+    "Tricity 300",
+    "MT-125",
+    "MT-03",
+    "MT-07",
+    "MT-09",
+    "MT-10",
+    "R125",
+    "R3",
+    "R7",
+    "R9",
+    "R1",
+    "XSR 125",
+    "XSR 700",
+    "XSR 900",
+    "Tracer 7",
+    "Tracer 9",
+    "Ténéré 700",
+    "Niken GT"
+  ],
+  Zero: ["S", "SR", "SR/F", "SR/S", "DSR/X", "FX", "FXE"],
+  Zontes: [
+    "125M",
+    "310M",
+    "350D",
+    "350E",
+    "350T",
+    "350X",
+    "350R",
+    "350GK",
+    "368D",
+    "368E",
+    "368G",
+    "703F",
+    "703RR"
+  ]
+});
+var MOTO_BRANDS = Object.freeze(
+  Object.keys(MOTO_MODELS).sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }))
+);
+function modelliDellaMoto(marca) {
+  const cercata = piatto(marca);
+  if (!cercata) return [];
+  const nome = MOTO_BRANDS.find((una) => piatto(una) === cercata);
+  return nome ? MOTO_MODELS[nome] : [];
+}
+function eUnModelloDellaMarca(marca, modello) {
+  const cercato = piatto(modello);
+  return Boolean(cercato) && modelliDellaMoto(marca).some((uno) => piatto(uno) === cercato);
+}
+
 // src/sections/personalization-section.js
 globalThis.__DM_20260815C__ = true;
 var KEY3 = "__DASHBOARDMODERN_PERSONALIZATION_SECTION__";
@@ -735,19 +1059,73 @@ function riordinaIModelli() {
   const brandSelect = panel?.querySelector?.("select[data-brand]");
   const modelSelect = panel?.querySelector?.("select[data-model]");
   if (!brandSelect || !modelSelect) return false;
-  modelSelect.innerHTML = modelOptions(brandSelect.value, clean(modelSelect.value), motoreDichiarato({}));
+  modelSelect.innerHTML = modelOptions(
+    brandSelect.value,
+    clean(modelSelect.value),
+    motoreDichiarato({}),
+    panel.dataset.dmMezzo === "moto"
+  );
   return true;
 }
 function actualVersion() {
   const info = root.DashboardModernModules?.diagnostics?.BUILD_INFO;
   return clean(info?.dashboardVersion || info?.integrationVersion || "");
 }
-function modelsForBrand(brand) {
+function modelsForBrand(brand, moto = false) {
+  if (moto) return modelliDellaMoto(brand);
   const { elettriche, termiche } = gruppiPerMarca(brand);
   return [...elettriche, ...termiche];
 }
-function modelBelongsToBrand(brand, value) {
+function chiaveDellaScheda({ current, bozza } = evVisual()) {
+  if (bozza) return "bozza";
+  if (current) return clean(current[VEHICLE_KEY_FIELD]) || "senza-uid";
+  return "casa";
+}
+function mezzoInScheda(visual = evVisual()) {
+  const riga = doc?.querySelector?.("#ed-body [data-ev-mezzo-riga]");
+  if (riga && riga.dataset.dmPer === chiaveDellaScheda(visual))
+    return mezzoDelVeicolo(riga.dataset.dmMezzo);
+  if (visual.bozza) return "";
+  if (visual.current) return mezzoDelVeicolo(visual.current[MEZZO_FIELD]);
+  return mezzoDelVeicolo(readJson(MEZZO_DI_CASA_KEY, ""));
+}
+function marchePerIlMezzo(moto) {
+  return moto ? [...MOTO_BRANDS] : CAR_BRANDS.map((item) => item.name);
+}
+function opzioniDelleMarche(moto, scelta = "") {
+  const marche = marchePerIlMezzo(moto);
+  const corrente = clean(scelta);
+  const fuoriElenco = corrente && !marche.includes(corrente) ? `<option value="${esc(corrente)}" selected>${esc(corrente)}</option>` : "";
+  return `<option value="">— ${t("Seleziona marchio", "Choose brand")} —</option>${fuoriElenco}${marche.map(
+    (nome) => `<option value="${esc(nome)}" ${nome === corrente ? "selected" : ""}>${esc(nome)}</option>`
+  ).join("")}`;
+}
+function marchioDelRiquadro(marca, moto, misura = 56) {
+  if (moto && !clean(marca)) return disegnoDiCasa("moto", { misura, ripiego: "ev" });
+  return carBrandVisual(marca, misura);
+}
+function rivestiPerIlMezzo(panel = doc?.querySelector?.("#ed-body [data-ev-appearance]")) {
+  if (!panel) return false;
+  const mezzo = mezzoInScheda();
+  if (panel.dataset.dmMezzo === (mezzo || "auto")) return false;
+  const moto = mezzo === "moto";
+  panel.dataset.dmMezzo = mezzo || "auto";
+  const brandSelect = panel.querySelector("select[data-brand]");
+  const modelSelect = panel.querySelector("select[data-model]");
+  if (!brandSelect || !modelSelect) return false;
+  const marcaPrima = clean(brandSelect.value);
+  const resta = marchePerIlMezzo(moto).includes(marcaPrima) ? marcaPrima : "";
+  brandSelect.innerHTML = opzioniDelleMarche(moto, resta);
+  brandSelect.value = resta;
+  const titolo = panel.querySelector(".ed-sec-title");
+  if (titolo)
+    titolo.textContent = moto ? `🏍️ ${t("Marchio e modello della moto", "Motorcycle brand and model")}` : `🚘 ${t("Marchio e modello del veicolo", "Vehicle brand and model")}`;
+  brandSelect.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
+}
+function modelBelongsToBrand(brand, value, moto = false) {
   if (!clean(value)) return false;
+  if (moto) return eUnModelloDellaMarca(brand, value);
   return modelsForBrand(brand).some((model) => stessoModello(value, model));
 }
 function brandForModel(value) {
@@ -767,10 +1145,15 @@ function effectiveModel(vehicle = {}) {
   const byName = brandForModel(vehicle.name);
   return byName ? clean(vehicle.name) : "";
 }
-function modelOptions(brand, selected = "", tipo = "") {
+function modelOptions(brand, selected = "", tipo = "", moto = false) {
   const current = clean(selected);
-  const { elettriche, termiche } = gruppiPerMarca(brand);
   const voce = (model) => `<option value="${esc(model)}" ${model === current ? "selected" : ""}>${esc(model)}</option>`;
+  if (moto) {
+    const modelli = modelliDellaMoto(brand);
+    const fuori = current && !modelli.includes(current) ? voce(current) : "";
+    return [`<option value="">— ${t("Seleziona modello", "Choose model")} —</option>`, fuori, ...modelli.map(voce)].join("");
+  }
+  const { elettriche, termiche } = gruppiPerMarca(brand);
   const gruppo = (etichetta, values) => values.length ? `<optgroup label="${esc(etichetta)}">${values.map(voce).join("")}</optgroup>` : "";
   const fuoriCatalogo = current && !elettriche.includes(current) && !termiche.includes(current) ? voce(current) : "";
   const aCarburante = gruppo(t("Benzina, diesel, GPL", "Petrol, diesel, LPG"), termiche);
@@ -1128,6 +1511,7 @@ function ensureEvAppearanceEditor() {
   const uidBersaglio = clean(bersaglio?.uid);
   if (existing && clean(existing.dataset.dmVehicleUid) !== uidBersaglio) existing.remove();
   else if (existing) {
+    rivestiPerIlMezzo(existing);
     const home = evAccordionBody();
     if (home) {
       if (existing.parentElement !== home) home.prepend(existing);
@@ -1153,9 +1537,11 @@ function ensureEvAppearanceEditor() {
   panel.dataset.evAppearance = "true";
   panel.dataset.dmVehicleUid = clean(current?.uid);
   if (bozza) panel.dataset.dmVehicleDraft = "true";
-  const brand = effectiveBrand(visual) || clean(visual.brand);
-  const model = effectiveModel(visual);
-  panel.innerHTML = `<div class="ed-sec-title">🚘 ${t("Marchio e modello del veicolo", "Vehicle brand and model")}</div><div class="ed-intro">${t("Il logo viene associato automaticamente al marchio. Il modello sostituisce la vecchia icona auto generica.", "The logo is automatically associated with the brand. The model replaces the old generic car icon.")}</div><div class="dm-ev-appearance-grid"><button type="button" class="dm-brand-preview dm-visual-trigger" data-brand-preview aria-label="${t("Scegli brand auto", "Choose car brand")}">${carBrandVisual(brand, 56)}<span class="dm-ev-brand-copy"><b>${esc(brand)}</b>${model ? `<small>${esc(model)}</small>` : ""}</span></button><label class="dm-ev-appearance-field"><span>${t("Marchio", "Brand")}</span><select class="ed-input" data-brand><option value="">— ${t("Seleziona marchio", "Choose brand")} —</option>${CAR_BRANDS.map((item) => `<option value="${esc(item.name)}" ${item.name === brand ? "selected" : ""}>${esc(item.name)}</option>`).join("")}</select></label><label class="dm-ev-appearance-field"><span>${t("Modello", "Model")}</span><select class="ed-input" data-model>${modelOptions(brand, model, motoreDichiarato(visual))}</select></label></div><button type="button" class="ed-save-btn" data-save>💾 ${t("Salva brand e modello", "Save brand and model")}</button>`;
+  const moto = mezzoInScheda() === "moto";
+  panel.dataset.dmMezzo = moto ? "moto" : "auto";
+  const brand = moto ? clean(visual.brand) : effectiveBrand(visual) || clean(visual.brand);
+  const model = moto ? clean(visual.model) : effectiveModel(visual);
+  panel.innerHTML = `<div class="ed-sec-title">${moto ? `🏍️ ${t("Marchio e modello della moto", "Motorcycle brand and model")}` : `🚘 ${t("Marchio e modello del veicolo", "Vehicle brand and model")}`}</div><div class="ed-intro">${t("Il logo viene associato automaticamente al marchio. Il modello sostituisce la vecchia icona auto generica.", "The logo is automatically associated with the brand. The model replaces the old generic car icon.")}</div><div class="dm-ev-appearance-grid"><button type="button" class="dm-brand-preview dm-visual-trigger" data-brand-preview aria-label="${t("Scegli brand auto", "Choose car brand")}">${marchioDelRiquadro(brand, moto, 56)}<span class="dm-ev-brand-copy"><b>${esc(brand)}</b>${model ? `<small>${esc(model)}</small>` : ""}</span></button><label class="dm-ev-appearance-field"><span>${t("Marchio", "Brand")}</span><select class="ed-input" data-brand>${opzioniDelleMarche(moto, brand)}</select></label><label class="dm-ev-appearance-field"><span>${t("Modello", "Model")}</span><select class="ed-input" data-model>${modelOptions(brand, model, motoreDichiarato(visual), moto)}</select></label></div><button type="button" class="ed-save-btn" data-save>💾 ${t("Salva brand e modello", "Save brand and model")}</button>`;
   evAccordionBody().prepend(panel);
   const brandSelect = panel.querySelector("select[data-brand]");
   const modelSelect = panel.querySelector("select[data-model]");
@@ -1163,7 +1549,7 @@ function ensureEvAppearanceEditor() {
     const selectedBrand = clean(brandSelect.value);
     const selectedModel = clean(modelSelect.value);
     const preview = panel.querySelector("[data-brand-preview]");
-    preview.innerHTML = `${carBrandVisual(selectedBrand, 56)}<span class="dm-ev-brand-copy"><b>${esc(selectedBrand)}</b>${selectedModel ? `<small>${esc(selectedModel)}</small>` : ""}</span>`;
+    preview.innerHTML = `${marchioDelRiquadro(selectedBrand, panel.dataset.dmMezzo === "moto", 56)}<span class="dm-ev-brand-copy"><b>${esc(selectedBrand)}</b>${selectedModel ? `<small>${esc(selectedModel)}</small>` : ""}</span>`;
     preview.dataset.dmBeta11EvPreview = "true";
     preview.dataset.dmBeta11Brand = selectedBrand.toLowerCase();
     preview.dataset.dmCurrentBrand = selectedBrand;
@@ -1177,16 +1563,21 @@ function ensureEvAppearanceEditor() {
   };
   brandSelect.addEventListener("change", () => {
     const previous = clean(modelSelect.value);
+    const diMoto = panel.dataset.dmMezzo === "moto";
     modelSelect.innerHTML = modelOptions(
       brandSelect.value,
-      modelBelongsToBrand(brandSelect.value, previous) ? previous : "",
-      motoreDichiarato(visual)
+      modelBelongsToBrand(brandSelect.value, previous, diMoto) ? previous : "",
+      motoreDichiarato(visual),
+      diMoto
     );
     refreshPreview();
   });
   modelSelect.addEventListener("change", refreshPreview);
   refreshPreview();
-  panel.querySelector("[data-brand-preview]").addEventListener("click", () => openVisualPicker(brandSelect, "car"));
+  panel.querySelector("[data-brand-preview]").addEventListener("click", () => {
+    if (panel.dataset.dmMezzo === "moto") brandSelect.focus();
+    else openVisualPicker(brandSelect, "car");
+  });
   panel.querySelector("[data-save]").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
@@ -1195,9 +1586,10 @@ function ensureEvAppearanceEditor() {
       const livePanel = button.closest("[data-ev-appearance]") || panel;
       const liveBrand = clean(livePanel?.querySelector("select[data-brand]")?.value);
       const liveModel = clean(livePanel?.querySelector("select[data-model]")?.value);
-      if (!liveBrand) throw new Error(t("Seleziona un brand auto.", "Choose a car brand."));
+      const diMoto = livePanel?.dataset?.dmMezzo === "moto";
+      if (!liveBrand) throw new Error(t("Seleziona un marchio.", "Choose a brand."));
       if (!liveModel) throw new Error(t("Seleziona un modello.", "Choose a model."));
-      if (!modelBelongsToBrand(liveBrand, liveModel)) throw new Error(t("Il modello selezionato non appartiene al marchio scelto.", "The selected model does not belong to the chosen brand."));
+      if (!modelBelongsToBrand(liveBrand, liveModel, diMoto)) throw new Error(t("Il modello selezionato non appartiene al marchio scelto.", "The selected model does not belong to the chosen brand."));
       await saveEvAppearance(liveBrand, liveModel);
       panel.dataset.saved = "true";
     } catch (error) {
@@ -1299,7 +1691,7 @@ function installPersonalizationSection() {
       }
     }
     if (event.target?.closest?.(
-      ".ed-tab,[data-tab],[data-dm-edit-kind],.ed-btn-add,.ed-save-btn,.ed-del,[data-ev-edit],[data-ev-add-new]"
+      ".ed-tab,[data-tab],[data-dm-edit-kind],.ed-btn-add,.ed-save-btn,.ed-del,[data-ev-edit],[data-ev-add-new],[data-ev-mezzo]"
     ))
       root.setTimeout?.(schedule, 0);
   }, true);

@@ -14,6 +14,64 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.50
+
+- **Il Report dell'energia nell'anno nuovo.** «Report energia non compare
+  2027.» La tendina dell'anno aveva gli anni scritti a mano e si fermava al
+  2026: il primo gennaio restava vuota, e il Report senza anno. Adesso gli
+  anni fino a quello in corso ci sono sempre, da soli, anche su un pannello
+  rimasto acceso a cavallo di Capodanno.
+- **Associando un secondo veicolo non spariscono più le ricariche.** «Ho
+  associato il secondo veicolo e mi sono scomparse le ricariche auto.» La
+  colonnina è della casa, non di una macchina; ma aggiungendo un veicolo
+  nuovo le sue caselle — l'energia di oggi, la potenza, il cavo — venivano
+  svuotate insieme a quelle dell'auto, e la carta delle ricariche se ne
+  andava. Adesso un veicolo nuovo parte vuoto solo nelle caselle sue, e
+  quelle della colonnina restano dove sono. **Se ti è già successo**: in
+  Config → Auto e viaggi riscegli una volta «Energia wallbox oggi (kWh)», e
+  la carta torna.
+- **Le moto, coi loro modelli.** «Nella gestione auto prevedi di gestire
+  anche le moto, con i modelli moto.» Scelto «Moto» per un veicolo, marca e
+  modello si scelgono fra quelli delle moto e degli scooter — una trentina di
+  marche — e tornando ad «Auto» una marca di sole moto se ne va col suo
+  modello. La pagina parla di una moto: il titolo, il disegno, «Stato moto»,
+  le ruote «Anteriore» e «Posteriore»; e due gomme gonfiate diverse, come
+  vuole una moto, non passano più per una gomma sgonfia.
+- **Il mantenitore di carica.** «Ho una presa smart dove ho collegato il
+  mantenitore di carica della batteria: quindi on/off e potenza.» Ogni
+  veicolo ha due caselle nuove in Config — la presa e la sua potenza — e
+  nella pagina compare la carta del mantenitore: dice cosa sta facendo dai
+  watt che passano (in carica, in mantenimento, spento, acceso ma senza
+  assorbire), mostra la batteria a 12 V se c'è, e ha il tasto che accende e
+  spegne la presa.
+- **Sul pannello a muro il nome della pagina non si taglia più.** «Non
+  entrano i nomi della sezione: esce "AU…", "CLI…".» La testa del pannello
+  prendeva le misure una volta, e se in quel momento l'ora e i gradi erano
+  fatti di cifre strette (le 11:11, 11°) lo spazio restava quello anche
+  quando le cifre si allargavano: il nome della pagina finiva coi puntini.
+  Adesso l'ora e i gradi tengono sempre il posto delle cifre più larghe, il
+  nome resta intero a qualunque ora, e sul pannello piccolo restano scritti
+  anche i nomi di tutte le linguette.
+- **GdAAuto dentro GdAHome.** «Pensa di integrare GdAAuto direttamente in
+  GdAHome, come abbiamo fatto con l'antifurto e il resto.» In Config → Auto e
+  viaggi c'è «Aggiungi l'integrazione GdAAuto»: l'add-on la porta con sé e la
+  mette in Home Assistant con un tasto — poi un riavvio, una volta sola —
+  senza passare da HACS, e da lì in poi la tiene aggiornata. «Collega la tua
+  auto» apre la sua procedura nel foglio della plancia: si sceglie la marca,
+  e dove il costruttore fa entrare dal suo sito il link si apre con un tasto,
+  invece di stare scritto in mezzo al testo. Collegato il veicolo, «Aggiungi
+  da un'integrazione» lo riconosce e riempie le caselle da solo. Chi ha già
+  GdAAuto da HACS non cambia niente: GdAHome non la tocca.
+- **GdAAuto legge anche le moto.** «Devi sviluppare anche le integrazioni per
+  moto, tra cui Zontes.» La GdAAuto che l'add-on porta (0.8.0) ha quattro
+  marche di moto e scooter lette dal loro cloud, in sola lettura: Zontes,
+  NIU, Zero Motorcycles e Silence. Si vede solo una moto che la sua app vede
+  anche da lontano: per Zontes serve il modulo 4G, e una moto che parla con
+  l'app solo col Bluetooth non manda niente. Una moto collegata così entra in
+  GdAHome già come moto, con la sua batteria a 12 V. Le quattro marche sono
+  scritte sui protocolli delle app e non sono ancora state provate su una
+  moto vera: se la tua non entra, faccelo sapere.
+
 ## 2.0.49
 
 - **A chi non ha la plancia di casa arriva solo quello che la sua plancia

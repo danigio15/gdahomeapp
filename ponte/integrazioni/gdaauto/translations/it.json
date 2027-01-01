@@ -1,0 +1,507 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "GdAAuto",
+        "description": "Di che marca è la tua auto, o la tua moto? Se GdAAuto la sa leggere dal suo cloud entra da lì; se no ti dice quale integrazione di Home Assistant usare, e la legge da quella.",
+        "data": {
+          "marchio_scelto": "Marchio"
+        }
+      },
+      "home_assistant": {
+        "title": "{marchio} da Home Assistant",
+        "description": "GdAAuto non legge ancora questa marca dal suo cloud. Installa prima **{integrazione}** ([qui]({link})), poi scegli il dispositivo dell'auto: GdAAuto propone da solo le entità.",
+        "data": {
+          "dispositivo": "Dispositivo dell'auto"
+        }
+      },
+      "entita": {
+        "title": "Le entità dell'auto",
+        "description": "Ne ho riconosciute {trovate}. Controlla e correggi: serve solo la batteria.",
+        "data": {
+          "nome": "Nome dell'auto",
+          "batteria": "Batteria",
+          "autonomia": "Autonomia",
+          "odometro": "Contachilometri",
+          "velocita": "Velocità",
+          "in_carica": "In carica",
+          "cavo": "Cavo collegato",
+          "potenza_ricarica": "Potenza di ricarica",
+          "tempo_ricarica": "Tempo alla fine della ricarica",
+          "temperatura_batteria": "Temperatura batteria",
+          "temperatura_interna": "Temperatura interna",
+          "temperatura_esterna": "Temperatura esterna",
+          "limite": "Limite di ricarica",
+          "serratura": "Serratura",
+          "clima": "Clima",
+          "interruttore_ricarica": "Interruttore della ricarica",
+          "trova": "Pulsante per trovarla (clacson/luci)",
+          "posizione": "Posizione"
+        }
+      },
+      "pick_implementation": {
+        "title": "Scegli le credenziali Tesla"
+      },
+      "reauth_tesla": {
+        "title": "Rientra in Tesla",
+        "description": "Tesla non accetta più l'accesso di GdAAuto. Rientra con lo stesso account."
+      },
+      "stellantis": {
+        "title": "Stellantis",
+        "description": "Quale app usi per la tua auto? Fiat, Jeep, Alfa Romeo e Lancia usano un altro cloud: per loro scegli «È già in Home Assistant».",
+        "data": {
+          "app": "App"
+        }
+      },
+      "stellantis_paese": {
+        "title": "{marchio}",
+        "description": "Il paese dell'account: decide da quale sito si entra.",
+        "data": {
+          "paese": "Paese"
+        }
+      },
+      "stellantis_codice": {
+        "title": "Entra nel tuo account",
+        "description": "Da un **computer**:\n\n1. apri gli strumenti per sviluppatori del browser (F12), scheda **Rete**;\n2. apri [questo link]({link}) ed entra col tuo account;\n3. alla fine il browser prova ad aprire un indirizzo che inizia con `mymap://`, `mymacsdk://` o simile, e non ci riesce: è giusto così;\n4. copia quell'indirizzo dalla scheda **Rete** (contiene `code=`) e incollalo qui. Va bene anche solo il codice.\n\nIl codice vale pochi minuti. Email e password restano nel tuo browser: GdAAuto non le vede.",
+        "data": {
+          "codice": "Indirizzo o codice"
+        }
+      },
+      "credenziali": {
+        "title": "{marchio}",
+        "description": "{nota}",
+        "data": {
+          "email": "Email",
+          "username": "Nome utente",
+          "password": "Password",
+          "pin": "PIN",
+          "paese": "Paese",
+          "regione": "Regione",
+          "marchio": "Marchio",
+          "client_id": "Client ID",
+          "client_secret": "Client secret",
+          "api_key": "Chiave API",
+          "vin": "VIN (numero di telaio)",
+          "telefono": "Telefono",
+          "cert_app": "Certificato dell'app (facoltativo: se lo lasci vuoto si scarica da solo)",
+          "cert_app_file": "…oppure carica il tuo certificato (PEM, DER o .p12)",
+          "chiave_app": "Chiave dell'app (facoltativa: se la lasci vuota si scarica da sola)",
+          "chiave_app_file": "…oppure carica la tua chiave (PEM, DER o .p12)",
+          "codice": "Codice"
+        }
+      },
+      "conferma_dispositivo": {
+        "title": "{marchio}",
+        "description": "Apri [questo link]({link}), entra col tuo account e conferma il codice **{codice}**. Poi torna qui e premi Invia."
+      },
+      "browser": {
+        "title": "Entra nel tuo account {marchio}",
+        "description": "{motivo}**👉 [Apri questo link per entrare]({link})**\n\n{nota}\n\nApri [questo link]({link}) ed entra col tuo account {marchio}. Alla fine il browser prova ad aprire un indirizzo dell'app e non ci riesce, oppure mostra una pagina vuota: è giusto così. Copia quell'indirizzo (sul computer lo trovi negli strumenti per sviluppatori, F12, scheda **Rete**) e incollalo qui. Va bene anche solo il codice.\n\nIl codice vale pochi minuti. Email e password restano nel tuo browser: GdAAuto non le vede.",
+        "data": {
+          "codice": "Indirizzo o codice"
+        }
+      }
+    },
+    "error": {
+      "credenziali": "Credenziali rifiutate dal cloud.",
+      "certificato": "Il certificato o la chiave non si aprono, mancano, o il cloud li rifiuta.",
+      "rete": "Il cloud non risponde. Riprova fra poco.",
+      "nessuna_auto": "L'account non ha auto, nemmeno condivise.",
+      "dispositivo": "Il dispositivo non esiste più.",
+      "gia_gdaauto": "Questo è già un dispositivo GdAAuto: scegli quello dell'integrazione dell'auto.",
+      "batteria": "Serve almeno la batteria.",
+      "codice": "Il codice non va, o è scaduto. Rifai il login e incolla quello nuovo.",
+      "in_attesa": "Non risulta ancora confermato: conferma il codice sul sito e riprova.",
+      "codice_inviato": "Ti abbiamo mandato un codice di verifica (per email o SMS): scrivilo nel campo «Codice» e invia di nuovo.",
+      "codice_sbagliato": "Il codice di verifica non va o è scaduto: controllalo, o lascia il campo vuoto per riceverne uno nuovo.",
+      "file": "Il file caricato non è un certificato o una chiave che si apre (PEM, DER, o PKCS#12 senza password).",
+      "pin": "Il PIN non è quello giusto: controllalo nell'app, oppure lascialo vuoto e GdAAuto leggerà l'auto senza comandarla."
+    },
+    "abort": {
+      "already_configured": "Questa auto o questo account ci sono già.",
+      "reauth_successful": "Fatto: si è rientrati.",
+      "rete": "Il cloud non risponde. Riprova fra poco.",
+      "nessuna_auto": "L'account non ha auto.",
+      "account_diverso": "Hai fatto l'accesso con un altro account.",
+      "missing_credentials": "Mancano le credenziali dell'app sviluppatore Tesla: aggiungile in Impostazioni → Dispositivi e servizi → Credenziali applicative.",
+      "missing_configuration": "Mancano le credenziali dell'app sviluppatore Tesla.",
+      "authorize_url_timeout": "Tesla non ha risposto in tempo con il link del login.",
+      "no_url_available": "Home Assistant non ha un indirizzo a cui Tesla possa tornare.",
+      "oauth_error": "Tesla ha restituito un token che non si capisce.",
+      "oauth_timeout": "Il login con Tesla è durato troppo.",
+      "oauth_unauthorized": "Tesla non autorizza l'accesso.",
+      "oauth_failed": "Il login con Tesla non è riuscito.",
+      "user_rejected_authorize": "Hai rifiutato l'accesso su Tesla."
+    },
+    "create_entry": {
+      "default": "Fatto: l'auto è in GdAAuto."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "GdAAuto",
+        "description": "Il PIN serve per i comandi alle Leapmotor. Le Tesla dal 2021 vogliono i comandi firmati: indica il proxy ufficiale tesla-http-proxy. Aprire l'auto da lontano è spento finché non lo accendi qui.",
+        "data": {
+          "pin": "PIN dell'auto",
+          "intervallo_minuti": "Ogni quanto leggere l'auto da ferma",
+          "intervallo_in_moto_secondi": "Ogni quanto leggerla in marcia o in carica",
+          "risparmio": "Leggere meno spesso quando è chiusa e senza cavo",
+          "comandi_attivi": "Comandi accesi",
+          "proxy": "Proxy dei comandi firmati (tesla-http-proxy)",
+          "proxy_verifica": "Verifica il certificato del proxy"
+        }
+      }
+    }
+  },
+  "selector": {
+    "comandi_attivi": {
+      "options": {
+        "trova": "Trova l'auto (clacson e luci)",
+        "clima": "Clima",
+        "ricarica": "Avvia e ferma la ricarica",
+        "limite_ricarica": "Limite di ricarica",
+        "destinazione": "Manda una destinazione al navigatore dell'auto",
+        "apri": "Apri l'auto da lontano"
+      }
+    },
+    "app_stellantis": {
+      "options": {
+        "mypeugeot": "MyPeugeot",
+        "mycitroen": "MyCitroën",
+        "myds": "MyDS",
+        "myopel": "MyOpel",
+        "myvauxhall": "MyVauxhall"
+      }
+    },
+    "marchio": {
+      "options": {
+        "abarth": "Abarth",
+        "alfa_romeo": "Alfa Romeo",
+        "alpine": "Alpine",
+        "audi": "Audi",
+        "bmw": "BMW",
+        "byd": "BYD",
+        "citroen": "Citroën",
+        "cupra": "Cupra",
+        "dacia": "Dacia",
+        "ds": "DS",
+        "fiat": "Fiat",
+        "ford": "Ford",
+        "genesis": "Genesis",
+        "honda": "Honda",
+        "hyundai": "Hyundai",
+        "jaguar": "Jaguar",
+        "jeep": "Jeep",
+        "kia": "Kia",
+        "lancia": "Lancia",
+        "land_rover": "Land Rover",
+        "leapmotor": "Leapmotor",
+        "lexus": "Lexus",
+        "lynk_co": "Lynk & Co",
+        "maserati": "Maserati",
+        "mazda": "Mazda",
+        "mercedes": "Mercedes-Benz",
+        "mg": "MG",
+        "mini": "Mini",
+        "nio": "NIO",
+        "nissan": "Nissan",
+        "niu": "NIU (scooter)",
+        "opel": "Opel",
+        "peugeot": "Peugeot",
+        "polestar": "Polestar",
+        "porsche": "Porsche",
+        "renault": "Renault",
+        "rivian": "Rivian",
+        "seat": "Seat",
+        "silence": "Silence (scooter)",
+        "skoda": "Škoda",
+        "smart": "smart",
+        "subaru": "Subaru",
+        "tesla": "Tesla",
+        "toyota": "Toyota",
+        "vauxhall": "Vauxhall",
+        "volkswagen": "Volkswagen",
+        "volvo": "Volvo",
+        "xpeng": "Xpeng",
+        "zeekr": "Zeekr",
+        "zero": "Zero Motorcycles (moto)",
+        "zontes": "Zontes (moto)",
+        "altro": "Un'altra marca"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "batteria": {
+        "name": "Batteria"
+      },
+      "autonomia": {
+        "name": "Autonomia"
+      },
+      "odometro": {
+        "name": "Contachilometri"
+      },
+      "velocita": {
+        "name": "Velocità"
+      },
+      "potenza": {
+        "name": "Potenza"
+      },
+      "potenza_ricarica": {
+        "name": "Potenza ricarica"
+      },
+      "tempo_ricarica": {
+        "name": "Tempo alla fine della ricarica"
+      },
+      "energia_residua": {
+        "name": "Energia residua"
+      },
+      "stato_ricarica": {
+        "name": "Stato ricarica",
+        "state": {
+          "non_in_carica": "Non in carica",
+          "in_carica": "In carica",
+          "completata": "Completata",
+          "errore": "Errore",
+          "programmata": "Programmata",
+          "rigenerazione": "Rigenerazione",
+          "in_pausa": "In pausa"
+        }
+      },
+      "marcia": {
+        "name": "Marcia",
+        "state": {
+          "parcheggio": "P",
+          "avanti": "D",
+          "folle": "N",
+          "retromarcia": "R"
+        }
+      },
+      "temperatura_batteria": {
+        "name": "Temperatura batteria"
+      },
+      "temperatura_interna": {
+        "name": "Temperatura interna"
+      },
+      "temperatura_esterna": {
+        "name": "Temperatura esterna"
+      },
+      "pneumatici_ant_sx": {
+        "name": "Pneumatico anteriore sinistro"
+      },
+      "pneumatici_ant_dx": {
+        "name": "Pneumatico anteriore destro"
+      },
+      "pneumatici_post_sx": {
+        "name": "Pneumatico posteriore sinistro"
+      },
+      "pneumatici_post_dx": {
+        "name": "Pneumatico posteriore destro"
+      },
+      "ultimo_aggiornamento": {
+        "name": "Ultimo aggiornamento"
+      },
+      "autonomia_nominale": {
+        "name": "Autonomia di omologazione"
+      },
+      "carburante": {
+        "name": "Carburante"
+      },
+      "batteria_servizio": {
+        "name": "Batteria 12 V"
+      },
+      "autonomia_carburante": {
+        "name": "Autonomia a carburante"
+      },
+      "autonomia_totale": {
+        "name": "Autonomia totale"
+      },
+      "consumo_medio": {
+        "name": "Consumo medio"
+      },
+      "ricarica_inizio": {
+        "name": "Inizio ricarica programmata"
+      },
+      "ricarica_fine": {
+        "name": "Fine ricarica programmata"
+      },
+      "potenza_riscaldatore": {
+        "name": "Potenza riscaldatore"
+      },
+      "energia_oggi_guida": {
+        "name": "Energia di oggi per la guida"
+      },
+      "energia_oggi_clima": {
+        "name": "Energia di oggi per il clima"
+      },
+      "energia_oggi_altro": {
+        "name": "Energia di oggi per il resto"
+      },
+      "km_7_giorni": {
+        "name": "Km degli ultimi 7 giorni"
+      },
+      "energia_7_giorni": {
+        "name": "Energia degli ultimi 7 giorni"
+      },
+      "ultima_ricarica_energia": {
+        "name": "Energia dell'ultima ricarica"
+      },
+      "ultima_ricarica_tipo": {
+        "name": "Tipo dell'ultima ricarica",
+        "state": {
+          "ac": "AC",
+          "dc": "DC"
+        }
+      },
+      "ultima_ricarica_inizio": {
+        "name": "Inizio dell'ultima ricarica"
+      },
+      "ultima_ricarica_fine": {
+        "name": "Fine dell'ultima ricarica"
+      },
+      "capacita_batteria": {
+        "name": "Capacità della batteria"
+      }
+    },
+    "binary_sensor": {
+      "in_carica": {
+        "name": "In carica"
+      },
+      "cavo_collegato": {
+        "name": "Cavo collegato"
+      },
+      "portiere": {
+        "name": "Portiere"
+      },
+      "bagagliaio": {
+        "name": "Bagagliaio"
+      },
+      "finestrini": {
+        "name": "Finestrini"
+      },
+      "quadro": {
+        "name": "Quadro acceso"
+      },
+      "clima_acceso": {
+        "name": "Clima acceso"
+      },
+      "sentinella": {
+        "name": "Sentinella"
+      },
+      "serratura": {
+        "name": "Serratura"
+      },
+      "in_sonno": {
+        "name": "In sonno"
+      },
+      "ricarica_rapida": {
+        "name": "Ricarica rapida"
+      },
+      "ricarica_programmata": {
+        "name": "Ricarica programmata"
+      },
+      "v2l": {
+        "name": "Corrente all'esterno (V2L)"
+      },
+      "batteria_in_riscaldamento": {
+        "name": "Batteria in riscaldamento"
+      },
+      "pneumatici_allarme": {
+        "name": "Allarme pneumatici"
+      },
+      "freno_stazionamento": {
+        "name": "Freno di stazionamento"
+      },
+      "antifurto": {
+        "name": "Antifurto"
+      },
+      "sbrinamento": {
+        "name": "Sbrinamento parabrezza"
+      }
+    },
+    "lock": {
+      "serratura": {
+        "name": "Serratura"
+      }
+    },
+    "switch": {
+      "clima": {
+        "name": "Clima"
+      },
+      "comando_ricarica": {
+        "name": "Comando ricarica"
+      }
+    },
+    "number": {
+      "limite_ricarica": {
+        "name": "Limite ricarica"
+      }
+    },
+    "button": {
+      "aggiorna": {
+        "name": "Aggiorna"
+      },
+      "trova": {
+        "name": "Trova l'auto"
+      }
+    },
+    "device_tracker": {
+      "posizione": {
+        "name": "Posizione"
+      }
+    }
+  },
+  "exceptions": {
+    "comando_spento": {
+      "message": "Il comando «{comando}» non c'è per questa auto, o è spento nelle opzioni di GdAAuto."
+    },
+    "pin": {
+      "message": "PIN: {errore}"
+    },
+    "nessuna_auto": {
+      "message": "Nessuna auto GdAAuto trovata."
+    }
+  },
+  "services": {
+    "invia_destinazione": {
+      "name": "Invia una destinazione",
+      "description": "Manda un indirizzo al navigatore dell'auto.",
+      "fields": {
+        "dispositivo": {
+          "name": "Auto",
+          "description": "Senza, a tutte le auto."
+        },
+        "nome": {
+          "name": "Nome",
+          "description": "Come si chiama il posto."
+        },
+        "latitudine": {
+          "name": "Latitudine",
+          "description": "Gradi decimali."
+        },
+        "longitudine": {
+          "name": "Longitudine",
+          "description": "Gradi decimali."
+        },
+        "indirizzo": {
+          "name": "Indirizzo",
+          "description": "Facoltativo."
+        }
+      }
+    },
+    "aggiorna": {
+      "name": "Aggiorna",
+      "description": "Rilegge l'auto adesso (al massimo ogni 30 secondi).",
+      "fields": {
+        "dispositivo": {
+          "name": "Auto",
+          "description": "Senza, tutte le auto."
+        }
+      }
+    }
+  },
+  "application_credentials": {
+    "description": "Le credenziali dell'app sviluppatore Tesla, da {developer}. Nell'app l'indirizzo di ritorno deve essere {redirect}."
+  }
+}

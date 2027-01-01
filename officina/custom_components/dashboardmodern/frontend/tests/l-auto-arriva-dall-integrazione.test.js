@@ -11,12 +11,15 @@ import test from "node:test";
 import {
   CHIAVI_DI_GDAAUTO,
   legaLAutoAlDispositivo,
+  mezzoDalleEntita,
   motoreDalleCaselle,
 } from "../src/core/auto-device-binding.js";
 import {
+  MEZZO_FIELD,
   VEHICLE_KEY_FIELD,
   accogliAutoDalDispositivo,
   caselleCheCambierebbero,
+  eUnaMoto,
 } from "../src/core/vehicle-model.js";
 
 /* Un dispositivo come lo descrive Home Assistant: l'elenco delle entita' e la
@@ -329,6 +332,7 @@ test("GdAAuto: ogni chiave del contratto va nella sua casella, in qualunque ling
     ["sensor", "carburante"],
     ["sensor", "autonomia_carburante"],
     ["sensor", "autonomia_totale"],
+    ["sensor", "batteria_servizio"],
   ]);
   const attese = {
     "dm.ev_batteria_auto": "sensor.bolide_batteria",
@@ -387,11 +391,94 @@ test("GdAAuto: ogni chiave del contratto va nella sua casella, in qualunque ling
     "dm.ev_carburante": "sensor.bolide_carburante",
     "dm.ev_autonomia_carburante": "sensor.bolide_autonomia_carburante",
     "dm.ev_autonomia_totale": "sensor.bolide_autonomia_totale",
+    "dm.ev_batteria_servizio": "sensor.bolide_batteria_servizio",
   };
   assert.deepEqual(mappa, attese);
   /* E ogni chiave del contratto ha la sua casella: nessuna resta fuori. */
   const caselle = new Set(CHIAVI_DI_GDAAUTO.map(([, ref]) => ref));
   assert.deepEqual(new Set(Object.keys(attese)), caselle);
+});
+
+/* Una moto letta da GdAAuto: serbatoio, batteria dell'avviamento e due gomme.
+ * Ogni sua entita' porta `mezzo: "moto"` fra gli attributi. */
+function motoDiGdaauto({ mezzo = "moto" } = {}) {
+  const righe = [
+    ["sensor", "carburante"],
+    ["sensor", "autonomia_carburante"],
+    ["sensor", "odometro"],
+    ["sensor", "batteria_servizio"],
+    ["sensor", "pneumatici_ant_sx"],
+    ["sensor", "pneumatici_post_sx"],
+    ["device_tracker", "posizione"],
+  ];
+  const entities = righe.map(([dominio, chiave]) => ({
+    entity_id: `${dominio}.scooter_${chiave}`,
+    name: `Xq ${chiave.length}`,
+    platform: "gdaauto",
+    translation_key: chiave,
+    disabled: false,
+  }));
+  const states = Object.fromEntries(
+    entities.map((voce) => [voce.entity_id, { state: "1", attributes: mezzo ? { mezzo } : {} }]),
+  );
+  return { entities, states };
+}
+
+test("GdAAuto: una moto lo dice da se', con la batteria a 12 V e le sue due gomme", () => {
+  const { entities, states } = motoDiGdaauto();
+  const { mappa, tipo, mezzo } = legaLAutoAlDispositivo({ entities, states });
+  assert.equal(mezzo, "moto");
+  /* Un serbatoio senza batteria di trazione: un motore a scoppio. */
+  assert.equal(tipo, "termica");
+  assert.equal(mappa["dm.ev_batteria_servizio"], "sensor.scooter_batteria_servizio");
+  assert.equal(mappa["dm.ev_carburante"], "sensor.scooter_carburante");
+  assert.equal(mappa["dm.ev_pneumatico_ant_sx"], "sensor.scooter_pneumatici_ant_sx");
+  assert.equal(mappa["dm.ev_pneumatico_post_sx"], "sensor.scooter_pneumatici_post_sx");
+  assert.equal(mappa["dm.ev_batteria_auto"], undefined);
+
+  /* Nasce gia' moto, senza che nessuno scelga «Moto» a mano. */
+  const nata = accogliAutoDalDispositivo([], { name: "Scooter", mappa, tipo, mezzo });
+  assert.equal(nata.nuova, true);
+  assert.equal(eUnaMoto(nata.cars[0]), true);
+
+  /* E versata in una vettura che c'era gia' con quel nome, la fa moto. */
+  const versata = accogliAutoDalDispositivo(
+    nata.cars.map((car) => ({ ...car, [MEZZO_FIELD]: "" })),
+    {
+      name: "Scooter",
+      mappa,
+      tipo,
+      mezzo,
+    },
+  );
+  assert.equal(versata.nuova, false);
+  assert.equal(eUnaMoto(versata.cars[0]), true);
+});
+
+test("GdAAuto: un'auto non dice niente, e chi ha scelto «Moto» a mano la tiene", () => {
+  const { entities, states } = motoDiGdaauto({ mezzo: "" });
+  const { mappa, tipo, mezzo } = legaLAutoAlDispositivo({ entities, states });
+  assert.equal(mezzo, "");
+  assert.equal(
+    eUnaMoto(accogliAutoDalDispositivo([], { name: "Auto", mappa, tipo, mezzo }).cars[0]),
+    false,
+  );
+  /* Il silenzio non cancella una scelta. */
+  const scelta = accogliAutoDalDispositivo([], {
+    name: "Scooter",
+    mappa,
+    tipo,
+    mezzo: "moto",
+  }).cars;
+  const dopo = accogliAutoDalDispositivo(scelta, { name: "Scooter", mappa, tipo, mezzo: "" });
+  assert.equal(eUnaMoto(dopo.cars[0]), true);
+  /* Solo GdAAuto lo dice: lo stesso attributo su un'altra integrazione non vale. */
+  const altrove = entities.map((voce) => ({ ...voce, platform: "altra" }));
+  const stati = Object.fromEntries(
+    altrove.map((voce) => [voce.entity_id, { state: "1", attributes: { mezzo: "moto" } }]),
+  );
+  assert.equal(mezzoDalleEntita(altrove, stati), "");
+  assert.equal(mezzoDalleEntita(null, null), "");
 });
 
 test("GdAAuto: dove due chiavi dicono la stessa casella, vince quella del contratto", () => {
@@ -457,7 +544,11 @@ test("GdAAuto: una chiave che non e' del contratto non si indovina dalle parole"
 
 test("l'autonomia di omologazione, a carburante e totale non sono l'autonomia", () => {
   const italiana = dispositivo([
-    ["sensor.zoe_autonomia_di_omologazione", "Autonomia di omologazione", { device_class: "distance", unit: "km" }],
+    [
+      "sensor.zoe_autonomia_di_omologazione",
+      "Autonomia di omologazione",
+      { device_class: "distance", unit: "km" },
+    ],
     ["sensor.zoe_autonomia_stimata", "Autonomia stimata", { device_class: "distance", unit: "km" }],
   ]).mappa;
   assert.equal(italiana["dm.ev_autonomia"], "sensor.zoe_autonomia_stimata");
@@ -470,8 +561,16 @@ test("l'autonomia di omologazione, a carburante e totale non sono l'autonomia", 
   assert.equal(inglese["dm.ev_autonomia_nominale"], "sensor.car_rated_range");
   /* L'ibrida: tre autonomie, tre caselle. */
   const ibrida = dispositivo([
-    ["sensor.phev_autonomia_a_carburante", "Autonomia a carburante", { device_class: "distance", unit: "km" }],
-    ["sensor.phev_autonomia_elettrica", "Autonomia elettrica", { device_class: "distance", unit: "km" }],
+    [
+      "sensor.phev_autonomia_a_carburante",
+      "Autonomia a carburante",
+      { device_class: "distance", unit: "km" },
+    ],
+    [
+      "sensor.phev_autonomia_elettrica",
+      "Autonomia elettrica",
+      { device_class: "distance", unit: "km" },
+    ],
     ["sensor.phev_autonomia_totale", "Autonomia totale", { device_class: "distance", unit: "km" }],
     ["sensor.phev_batteria", "Batteria", { device_class: "battery", unit: "%" }],
     ["sensor.phev_carburante", "Carburante", { unit: "%" }],
@@ -483,13 +582,21 @@ test("l'autonomia di omologazione, a carburante e totale non sono l'autonomia", 
   /* L'autonomia al limite di carica ha la sua casella da sempre. */
   const alLimite = dispositivo([
     ["sensor.ev_range", "Range", { device_class: "distance", unit: "km" }],
-    ["sensor.ev_range_at_charge_limit", "Range at charge limit", { device_class: "distance", unit: "km" }],
+    [
+      "sensor.ev_range_at_charge_limit",
+      "Range at charge limit",
+      { device_class: "distance", unit: "km" },
+    ],
   ]).mappa;
   assert.equal(alLimite["dm.ev_autonomia"], "sensor.ev_range");
   assert.equal(alLimite["dm.ev_autonomia_al_limite_di_carica"], "sensor.ev_range_at_charge_limit");
   /* Su un'auto a benzina l'autonomia a carburante e' l'autonomia e basta. */
   const benzina = dispositivo([
-    ["sensor.panda_autonomia_carburante", "Autonomia carburante", { device_class: "distance", unit: "km" }],
+    [
+      "sensor.panda_autonomia_carburante",
+      "Autonomia carburante",
+      { device_class: "distance", unit: "km" },
+    ],
     ["sensor.panda_carburante", "Carburante", { unit: "%" }],
   ]);
   assert.equal(benzina.mappa["dm.ev_autonomia"], "sensor.panda_autonomia_carburante");
@@ -528,7 +635,11 @@ test("la potenza, il tempo che manca e i pulsanti non sono lo stato della ricari
     ["button.kona_start_charging", "Start charging"],
     ["sensor.kona_charging_power", "Charging power", { device_class: "power", unit: "kW" }],
     ["sensor.kona_charging_state", "Charging state", { state: "Charging" }],
-    ["sensor.kona_charging_time_remaining", "Charging time remaining", { device_class: "duration", unit: "min" }],
+    [
+      "sensor.kona_charging_time_remaining",
+      "Charging time remaining",
+      { device_class: "duration", unit: "min" },
+    ],
   ]);
   assert.equal(mappa["dm.ev_stato_ricarica"], "sensor.kona_charging_state");
   assert.equal(mappa["dm.ev_potenza_ricarica"], "sensor.kona_charging_power");
@@ -558,7 +669,9 @@ test("l'inizio della ricarica programmata non e' lo stato della ricarica", () =>
     assert.equal(conLoStato["dm.ev_stato_ricarica"], "sensor.car_stato_ricarica", nome);
   }
   /* Anche senza classe: un orario si riconosce dalle parole. */
-  const senzaClasse = dispositivo([["sensor.car_scheduled_charging_start", "Scheduled charging start"]]).mappa;
+  const senzaClasse = dispositivo([
+    ["sensor.car_scheduled_charging_start", "Scheduled charging start"],
+  ]).mappa;
   assert.equal(senzaClasse["dm.ev_stato_ricarica"], undefined);
 });
 
@@ -575,7 +688,11 @@ test("«Consumo ultimo viaggio» non e' l'ultimo viaggio", () => {
   assert.deepEqual(inglese, {});
   /* Il carburante dell'ultimo viaggio non e' ne' l'ultimo viaggio ne' il totale. */
   const benzina = dispositivo([
-    ["sensor.x_carburante_consumato_ultimo_viaggio", "Carburante consumato ultimo viaggio", { unit: "L" }],
+    [
+      "sensor.x_carburante_consumato_ultimo_viaggio",
+      "Carburante consumato ultimo viaggio",
+      { unit: "L" },
+    ],
     ["sensor.x_carburante_totale", "Carburante totale", { unit: "L" }],
   ]).mappa;
   assert.equal(benzina["dm.ev_ultimo_viaggio"], undefined);
@@ -591,8 +708,16 @@ test("«Consumo ultimo viaggio» non e' l'ultimo viaggio", () => {
 
 test("la temperatura di una gomma non e' la sua pressione", () => {
   const { mappa } = dispositivo([
-    ["sensor.ev_tire_pressure_front_left", "Tire pressure front left", { device_class: "pressure", unit: "bar" }],
-    ["sensor.ev_tire_temperature_front_left", "Tire temperature front left", { device_class: "temperature", unit: "°C" }],
+    [
+      "sensor.ev_tire_pressure_front_left",
+      "Tire pressure front left",
+      { device_class: "pressure", unit: "bar" },
+    ],
+    [
+      "sensor.ev_tire_temperature_front_left",
+      "Tire temperature front left",
+      { device_class: "temperature", unit: "°C" },
+    ],
   ]);
   assert.equal(mappa["dm.ev_pneumatico_ant_sx"], "sensor.ev_tire_pressure_front_left");
   assert.ok(!Object.values(mappa).includes("sensor.ev_tire_temperature_front_left"));
@@ -624,8 +749,16 @@ test("la temperatura del motore e il suo pulsante non sono il motore acceso", ()
   const { mappa } = dispositivo([
     ["binary_sensor.ev_engine", "Engine"],
     ["button.ev_aa_remote_engine_start", "Remote engine start"],
-    ["sensor.ev_engine_coolant_temperature", "Engine coolant temperature", { device_class: "temperature", unit: "°C" }],
-    ["sensor.ev_engine_oil_temperature", "Engine oil temperature", { device_class: "temperature", unit: "°C" }],
+    [
+      "sensor.ev_engine_coolant_temperature",
+      "Engine coolant temperature",
+      { device_class: "temperature", unit: "°C" },
+    ],
+    [
+      "sensor.ev_engine_oil_temperature",
+      "Engine oil temperature",
+      { device_class: "temperature", unit: "°C" },
+    ],
   ]);
   assert.equal(mappa["dm.ev_motore"], "binary_sensor.ev_engine");
   assert.equal(mappa["dm.ev_temperatura_olio"], "sensor.ev_engine_oil_temperature");
@@ -716,7 +849,8 @@ test("un dispositivo con un altro nome non si versa nell'auto aperta senza chied
     { [VEHICLE_KEY_FIELD]: "ev-due", name: "Gasolio", img: "/local/ev/gasolio.png", ov: {} },
   ];
   assert.equal(
-    caselleCheCambierebbero(conLOmonima, { name: "Gasolio", mappa, aperta: "ev-uno", vive }).omonima,
+    caselleCheCambierebbero(conLOmonima, { name: "Gasolio", mappa, aperta: "ev-uno", vive })
+      .omonima,
     true,
   );
   assert.equal(dubbio.omonima, false);

@@ -10,15 +10,17 @@
  * riscrive niente — si appende un invito in cima, sopra le caselle, come la
  * tendina del motore si appende sotto il nome.
  *
- * Sotto i tre tasti c'e' l'integrazione GdANav. «Adeguiamo l'add-on
- * incorporando anche l'integrazione GdANav: deve camminare sempre tutto
- * insieme.» L'add-on la porta con se' — la stessa GdANav dell'app, allo
- * stesso commit — e qui si mette in Home Assistant con un tasto: il ponte la
- * copia (`ponte/gdanav/installa`), Home Assistant la vede dopo un riavvio
- * (`…/riavvia`), e la procedura guidata di GdANav passa dal foglio di sempre
- * (`procedura-guidata-section.js`). Una GdANav messa da HACS non si tocca:
- * lo si dice. Un ponte che queste porte non le ha — un add-on vecchio — e chi
- * non amministra non vedono niente.
+ * Sotto i tre tasti ci sono le due integrazioni che l'add-on porta con se':
+ * GdAAuto, che legge l'auto dall'account del costruttore, e GdANav.
+ * «Adeguiamo l'add-on incorporando anche l'integrazione GdANav: deve
+ * camminare sempre tutto insieme.» «Pensa di integrare GdAAuto direttamente
+ * in GdAHome, come abbiamo fatto con l'antifurto e il resto.» Ognuna si mette
+ * in Home Assistant con un tasto: il ponte la copia (`ponte/gdaauto/installa`,
+ * `ponte/gdanav/installa`), Home Assistant la vede dopo un riavvio
+ * (`…/riavvia`), e la sua procedura guidata passa dal foglio di sempre
+ * (`procedura-guidata-section.js`). Una messa da HACS non si tocca: lo si
+ * dice. Un ponte che queste porte non le ha — un add-on vecchio — e chi non
+ * amministra non vedono niente.
  */
 import { legaLAutoAlDispositivo } from "../core/auto-device-binding.js";
 import { legaLaWallboxAlDispositivo } from "../core/wallbox-device-binding.js";
@@ -57,8 +59,9 @@ import {
 
 const KEY = "__DASHBOARDMODERN_AUTO_INTEGRAZIONE__";
 const state = (root[KEY] ||= { installed: false });
-/* L'integrazione GdANav: quello che il ponte ha detto l'ultima volta. */
-const gdanav = (state.gdanav ||= {
+/* Le integrazioni che l'add-on porta — GdAAuto e GdANav: quello che il ponte
+ * ha detto di ognuna l'ultima volta. */
+const unaPortata = () => ({
   stato: null,
   assente: false,
   vietato: false,
@@ -66,6 +69,10 @@ const gdanav = (state.gdanav ||= {
   messaggio: "",
   errore: "",
 });
+const portate = {
+  gdaauto: (state.gdaauto ||= unaPortata()),
+  gdanav: (state.gdanav ||= unaPortata()),
+};
 
 const TAB = "sez2";
 
@@ -171,7 +178,7 @@ export function anteprimaAuto({ device, entities }) {
  * dov'e' sempre stato.
  */
 export async function creaAutoDaDispositivo({ device, entities, integration, comeNuova = false }) {
-  const { mappa, tipo } = legaLAutoAlDispositivo({ entities, states: allStates() });
+  const { mappa, tipo, mezzo } = legaLAutoAlDispositivo({ entities, states: allStates() });
   if (!Object.keys(mappa).length) {
     root.alert?.(
       t(
@@ -192,6 +199,7 @@ export async function creaAutoDaDispositivo({ device, entities, integration, com
     name: nome,
     mappa,
     tipo,
+    mezzo,
     aperta: editingKey() || "",
     metadata: letturaMetadata(),
     comeNuova,
@@ -378,66 +386,155 @@ export function ensureInvitoAuto() {
         "evcc is the controller in front of the charger: it brings the charge mode, the charge limit you can command, the session and the solar share. Connect it alongside the charger, and neither takes the other's fields away.",
       ),
     )}</small>
+    <div class="dm-gdanav-integ" data-gdaauto-integ></div>
     <div class="dm-gdanav-integ" data-gdanav-integ></div>`;
   riga.before(invito);
   /* Ogni volta che la scheda si riapre si richiede al ponte: l'integrazione
    * puo' essere arrivata, o Home Assistant ripartito, nel frattempo. */
-  void leggiGdanav();
+  for (const chiave of Object.keys(portate)) void leggiLaPortata(chiave);
   return true;
 }
 
-/* ── l'integrazione GdANav ───────────────────────────────────────────── */
+/* ── le integrazioni che l'add-on porta: GdAAuto e GdANav ─────────────
+ *
+ * «Pensa di integrare GdAAuto direttamente in GdAHome, come abbiamo fatto con
+ * l'antifurto e il resto.» Sono due blocchi uguali, uno sopra l'altro: quello
+ * di GdAAuto, che legge l'auto dall'account del costruttore, e quello di
+ * GdANav. Stessa strada per tutti e due — il ponte la copia (`…/installa`),
+ * Home Assistant la vede dopo un riavvio (`…/riavvia`), la procedura guidata
+ * passa dal foglio di sempre — e cambiano solo le porte e le parole. */
 
 const ASPETTA = 20_000;
 
-function chiediGdanav(tipo, attesa = ASPETTA) {
+const PORTATE = {
+  gdaauto: {
+    prefisso: "ponte/gdaauto",
+    handler: "gdaauto",
+    nome: "GdAAuto",
+    icona: "🚗",
+    titolo: () => t("Integrazione GdAAuto", "GdAAuto integration"),
+    daHacs: () =>
+      t(
+        "GdAAuto è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdaauto e torna qui.",
+        "GdAAuto is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdaauto folder and come back here.",
+      ),
+    daRiavviare: () =>
+      t(
+        "L'integrazione GdAAuto è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega la tua auto».",
+        "The GdAAuto integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect your car”.",
+      ),
+    aggiungi: () => t("Aggiungi l'integrazione GdAAuto", "Add the GdAAuto integration"),
+    collega: (altre) =>
+      altre
+        ? t("Collega un altro veicolo", "Connect another vehicle")
+        : t("Collega la tua auto", "Connect your car"),
+    cosa: () =>
+      t(
+        "GdAAuto legge il veicolo dall'account del costruttore — batteria o serbatoio, autonomia, contachilometri, posizione, porte, e i comandi che la marca permette — e lo porta in Home Assistant sempre con gli stessi nomi. Viaggia dentro l'add-on e si aggiorna con lui. Collegato il veicolo, premi «Aggiungi da un'integrazione» qui sopra e sceglilo: le caselle si riempiono da sole.",
+        "GdAAuto reads the vehicle from the manufacturer's account — battery or tank, range, odometer, position, doors, and the commands the brand allows — and brings it into Home Assistant always under the same names. It travels inside the add-on and updates with it. Once the vehicle is connected, press “Add from an integration” above and pick it: the fields fill in by themselves.",
+      ),
+    conferma: () =>
+      t(
+        "GdAHome mette l'integrazione GdAAuto in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+        "GdAHome will put the GdAAuto integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?",
+      ),
+    dopoIlRiavvio: () =>
+      t(
+        "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega la tua auto».",
+        "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect your car”.",
+      ),
+    collegata: () =>
+      t(
+        "Fatto: il veicolo è in Home Assistant. Ora premi «Aggiungi da un'integrazione» qui sopra e sceglilo.",
+        "Done: the vehicle is in Home Assistant. Now press “Add from an integration” above and pick it.",
+      ),
+  },
+  gdanav: {
+    prefisso: "ponte/gdanav",
+    handler: "gdanav",
+    nome: "GdANav",
+    icona: "🧭",
+    titolo: () => t("Integrazione GdANav", "GdANav integration"),
+    daHacs: () =>
+      t(
+        "GdANav è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdanav e torna qui.",
+        "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.",
+      ),
+    daRiavviare: () =>
+      t(
+        "L'integrazione GdANav è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega GdANav».",
+        "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.",
+      ),
+    aggiungi: () => t("Aggiungi l'integrazione GdANav", "Add the GdANav integration"),
+    collega: (altre) =>
+      altre
+        ? t("Collega un'altra auto a GdANav", "Connect another car to GdANav")
+        : t("Collega GdANav", "Connect GdANav"),
+    cosa: () =>
+      t(
+        "È la stessa GdANav dell'app GdAHome: porta in Home Assistant l'auto vista dal navigatore, la meta, l'arrivo a casa e la batteria. Viaggia dentro l'add-on e si aggiorna con lui.",
+        "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.",
+      ),
+    conferma: () =>
+      t(
+        "GdAHome mette l'integrazione GdANav in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+        "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?",
+      ),
+    dopoIlRiavvio: () =>
+      t(
+        "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega GdANav».",
+        "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.",
+      ),
+    collegata: () => "",
+  },
+};
+
+const CHIAVI_PORTATE = Object.keys(PORTATE);
+
+function chiediAllaPortata(chiave, tipo, attesa = ASPETTA) {
   return chiediAHomeAssistant(
-    { type: `ponte/gdanav/${tipo}`, lingua: clean(activeLocale()) || "it" },
+    { type: `${PORTATE[chiave].prefisso}/${tipo}`, lingua: clean(activeLocale()) || "it" },
     attesa,
   );
 }
 
-async function leggiGdanav() {
+async function leggiLaPortata(chiave) {
+  const sua = portate[chiave];
   try {
-    gdanav.stato = await chiediGdanav("stato");
-    gdanav.assente = false;
-    gdanav.vietato = false;
+    sua.stato = await chiediAllaPortata(chiave, "stato");
+    sua.assente = false;
+    sua.vietato = false;
   } catch (errore) {
     const codice = clean(errore?.code || errore?.message);
-    if (["unknown_command", "socket", "msgId"].includes(codice)) gdanav.assente = true;
-    else gdanav.vietato = codice === "unauthorized";
-    if (!gdanav.assente && !gdanav.vietato) gdanav.errore = clean(errore?.message);
+    if (["unknown_command", "socket", "msgId"].includes(codice)) sua.assente = true;
+    else sua.vietato = codice === "unauthorized";
+    if (!sua.assente && !sua.vietato) sua.errore = clean(errore?.message);
   }
-  disegnaGdanav();
-  return gdanav.stato;
+  disegnaLaPortata(chiave);
+  return sua.stato;
 }
 
-function diceGdanav(messaggio, errore = "") {
-  gdanav.messaggio = clean(messaggio);
-  gdanav.errore = clean(errore);
-  disegnaGdanav();
+function diceLaPortata(chiave, messaggio, errore = "") {
+  portate[chiave].messaggio = clean(messaggio);
+  portate[chiave].errore = clean(errore);
+  disegnaLaPortata(chiave);
 }
 
-const tastoGdanav = (attributo, testo) =>
-  `<button type="button" class="ed-btn-add dm-auto-integ" ${attributo}${
-    gdanav.inVolo ? " disabled" : ""
+const tastoDellaPortata = (chiave, cosa, testo) =>
+  `<button type="button" class="ed-btn-add dm-auto-integ" data-${chiave}-${cosa}${
+    portate[chiave].inVolo ? " disabled" : ""
   }>${esc(testo)}</button>`;
 
-export function gdanavMarkup() {
-  if (gdanav.assente || gdanav.vietato) return "";
-  const s = gdanav.stato;
+export function portataMarkup(chiave) {
+  const sua = portate[chiave];
+  const parole = PORTATE[chiave];
+  if (!sua || sua.assente || sua.vietato) return "";
+  const s = sua.stato;
   if (!s?.portata) return "";
   const voci = Array.isArray(s.voci) ? s.voci : [];
-  const righe = [`<div class="ed-sec-title">🧭 ${esc(t("Integrazione GdANav", "GdANav integration"))}</div>`];
+  const righe = [`<div class="ed-sec-title">${parole.icona} ${esc(parole.titolo())}</div>`];
   if (s.installata && !s.nostra) {
-    righe.push(
-      `<small>${esc(
-        t(
-          "GdANav è già in Home Assistant, messa da HACS o a mano: GdAHome non la tocca. Perché segua l'add-on, toglila da HACS, cancella la cartella custom_components/gdanav e torna qui.",
-          "GdANav is already in Home Assistant, added from HACS or by hand: GdAHome leaves it alone. To have it follow the add-on, remove it from HACS, delete the custom_components/gdanav folder and come back here.",
-        ),
-      )}</small>`,
-    );
+    righe.push(`<small>${esc(parole.daHacs())}</small>`);
   } else {
     if (voci.length)
       righe.push(
@@ -452,60 +549,43 @@ export function gdanavMarkup() {
       );
     if (s.serveRiavvio) {
       righe.push(
-        `<div class="dm-gdanav-nota">${esc(
-          t(
-            "L'integrazione GdANav è in Home Assistant, ma Home Assistant la vede solo dopo un riavvio. Riavvialo, poi torna qui e premi «Collega GdANav».",
-            "The GdANav integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect GdANav”.",
-          ),
-        )}</div>`,
-        tastoGdanav("data-gdanav-riavvia", `🔄 ${t("Riavvia Home Assistant", "Restart Home Assistant")}`),
+        `<div class="dm-gdanav-nota">${esc(parole.daRiavviare())}</div>`,
+        tastoDellaPortata(
+          chiave,
+          "riavvia",
+          `🔄 ${t("Riavvia Home Assistant", "Restart Home Assistant")}`,
+        ),
       );
     } else if (!s.installata) {
-      righe.push(
-        tastoGdanav(
-          "data-gdanav-aggiungi",
-          `🧭 ${t("Aggiungi l'integrazione GdANav", "Add the GdANav integration")}`,
-        ),
-      );
+      righe.push(tastoDellaPortata(chiave, "aggiungi", `${parole.icona} ${parole.aggiungi()}`));
     } else {
       righe.push(
-        tastoGdanav(
-          "data-gdanav-collega",
-          `🧭 ${
-            voci.length
-              ? t("Collega un'altra auto a GdANav", "Connect another car to GdANav")
-              : t("Collega GdANav", "Connect GdANav")
-          }`,
-        ),
+        tastoDellaPortata(chiave, "collega", `${parole.icona} ${parole.collega(voci.length > 0)}`),
       );
     }
-    righe.push(
-      `<small>${esc(
-        t(
-          "È la stessa GdANav dell'app GdAHome: porta in Home Assistant l'auto vista dal navigatore, la meta, l'arrivo a casa e la batteria. Viaggia dentro l'add-on e si aggiorna con lui.",
-          "It is the same GdANav as the GdAHome app: it brings into Home Assistant the car as the navigator sees it, the destination, the arrival home and the battery. It travels inside the add-on and updates with it.",
-        ),
-      )}</small>`,
-    );
+    righe.push(`<small>${esc(parole.cosa())}</small>`);
   }
   righe.push(
-    `<output class="dm-gdanav-msg" data-errore="${gdanav.errore ? "true" : "false"}">${esc(
-      gdanav.errore || gdanav.messaggio,
+    `<output class="dm-gdanav-msg" data-errore="${sua.errore ? "true" : "false"}">${esc(
+      sua.errore || sua.messaggio,
     )}</output>`,
   );
   return righe.join("\n");
 }
 
-function disegnaGdanav() {
-  const riquadro = doc?.querySelector?.("#ed-body [data-gdanav-integ]");
-  if (riquadro) riquadro.innerHTML = gdanavMarkup();
+export const gdanavMarkup = () => portataMarkup("gdanav");
+export const gdaautoMarkup = () => portataMarkup("gdaauto");
+
+function disegnaLaPortata(chiave) {
+  const riquadro = doc?.querySelector?.(`#ed-body [data-${chiave}-integ]`);
+  if (riquadro) riquadro.innerHTML = portataMarkup(chiave);
 }
 
 /* Una conferma con la finestra della plancia, quando c'e'. */
-function chiediConferma({ titolo, messaggio, si }, poi) {
+function chiediConferma({ icona = "🧭", titolo, messaggio, si }, poi) {
   if (typeof root.confermaAzione === "function") {
     root.confermaAzione({
-      icon: "🧭",
+      icon: icona,
       title: titolo,
       message: messaggio,
       confirmLabel: si,
@@ -517,83 +597,91 @@ function chiediConferma({ titolo, messaggio, si }, poi) {
   if (!root.confirm || root.confirm(messaggio)) poi();
 }
 
-async function aggiungiGdanav() {
-  if (gdanav.inVolo) return;
-  gdanav.inVolo = true;
-  diceGdanav(t("Un momento…", "One moment…"));
+async function aggiungiLaPortata(chiave) {
+  const sua = portate[chiave];
+  if (sua.inVolo) return;
+  sua.inVolo = true;
+  diceLaPortata(chiave, t("Un momento…", "One moment…"));
   try {
-    gdanav.stato = await chiediGdanav("installa");
-    diceGdanav("");
+    sua.stato = await chiediAllaPortata(chiave, "installa");
+    diceLaPortata(chiave, "");
   } catch (errore) {
-    diceGdanav("", clean(errore?.message) || t("Non ha funzionato.", "That did not work."));
+    diceLaPortata(
+      chiave,
+      "",
+      clean(errore?.message) || t("Non ha funzionato.", "That did not work."),
+    );
   } finally {
-    gdanav.inVolo = false;
-    disegnaGdanav();
+    sua.inVolo = false;
+    disegnaLaPortata(chiave);
   }
 }
 
-async function riavviaPerGdanav() {
-  if (gdanav.inVolo) return;
-  gdanav.inVolo = true;
-  diceGdanav(
-    t(
-      "Home Assistant si sta riavviando. Fra un paio di minuti riapri «Auto e viaggi» e premi «Collega GdANav».",
-      "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect GdANav”.",
-    ),
-  );
+async function riavviaPerLaPortata(chiave) {
+  const sua = portate[chiave];
+  if (sua.inVolo) return;
+  sua.inVolo = true;
+  diceLaPortata(chiave, PORTATE[chiave].dopoIlRiavvio());
   /* Il filo cade perche' Home Assistant si spegne: e' la risposta. */
-  await chiediGdanav("riavvia", 8000).catch(() => null);
-  gdanav.inVolo = false;
-  disegnaGdanav();
+  await chiediAllaPortata(chiave, "riavvia", 8000).catch(() => null);
+  sua.inVolo = false;
+  disegnaLaPortata(chiave);
 }
 
-function collegaGdanav() {
-  if (gdanav.inVolo) return;
-  diceGdanav("");
+function collegaLaPortata(chiave) {
+  const parole = PORTATE[chiave];
+  if (portate[chiave].inVolo) return;
+  diceLaPortata(chiave, "");
   apriLaProcedura({
-    handler: "gdanav",
-    prefisso: "ponte/gdanav",
-    nome: "GdANav",
-    quandoFinisce: () => void leggiGdanav(),
+    handler: parole.handler,
+    prefisso: parole.prefisso,
+    nome: parole.nome,
+    quandoFinisce: () => {
+      diceLaPortata(chiave, parole.collegata());
+      void leggiLaPortata(chiave);
+    },
   });
 }
 
-function clicGdanav(event) {
-  if (!event.target?.closest?.("[data-gdanav-integ]")) return false;
-  if (event.target.closest("[data-gdanav-aggiungi]")) {
-    event.preventDefault();
-    chiediConferma(
-      {
-        titolo: t("Integrazione GdANav", "GdANav integration"),
-        messaggio: t(
-          "GdAHome mette l'integrazione GdANav in Home Assistant. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
-          "GdAHome will put the GdANav integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?",
-        ),
-        si: t("Aggiungi", "Add"),
-      },
-      () => void aggiungiGdanav(),
-    );
-    return true;
-  }
-  if (event.target.closest("[data-gdanav-riavvia]")) {
-    event.preventDefault();
-    chiediConferma(
-      {
-        titolo: t("Riavvia Home Assistant", "Restart Home Assistant"),
-        messaggio: t(
-          "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
-          "Restart Home Assistant now? The house stops for about a minute.",
-        ),
-        si: t("Riavvia Home Assistant", "Restart Home Assistant"),
-      },
-      () => void riavviaPerGdanav(),
-    );
-    return true;
-  }
-  if (event.target.closest("[data-gdanav-collega]")) {
-    event.preventDefault();
-    collegaGdanav();
-    return true;
+function clicSullaPortata(event) {
+  for (const chiave of CHIAVI_PORTATE) {
+    if (!event.target?.closest?.(`[data-${chiave}-integ]`)) continue;
+    const parole = PORTATE[chiave];
+    if (event.target.closest(`[data-${chiave}-aggiungi]`)) {
+      event.preventDefault();
+      chiediConferma(
+        {
+          icona: parole.icona,
+          titolo: parole.titolo(),
+          messaggio: parole.conferma(),
+          si: t("Aggiungi", "Add"),
+        },
+        () => void aggiungiLaPortata(chiave),
+      );
+      return true;
+    }
+    if (event.target.closest(`[data-${chiave}-riavvia]`)) {
+      event.preventDefault();
+      chiediConferma(
+        {
+          icona: "🔄",
+          titolo: t("Riavvia Home Assistant", "Restart Home Assistant"),
+          messaggio: t(
+            "Riavviare Home Assistant adesso? La casa resta ferma per circa un minuto.",
+            "Restart Home Assistant now? The house stops for about a minute.",
+          ),
+          si: t("Riavvia Home Assistant", "Restart Home Assistant"),
+        },
+        () => void riavviaPerLaPortata(chiave),
+      );
+      return true;
+    }
+    if (event.target.closest(`[data-${chiave}-collega]`)) {
+      event.preventDefault();
+      collegaLaPortata(chiave);
+      return true;
+    }
+    return false;
   }
   return false;
 }
@@ -618,7 +706,7 @@ export function eUnaColonnina(integrazione) {
 
 async function onClick(event) {
   if (!doc || !attiva()) return;
-  if (clicGdanav(event)) return;
+  if (clicSullaPortata(event)) return;
   const tasto = event.target?.closest?.("[data-wallbox-integ]");
   if (tasto) {
     event.preventDefault();
@@ -627,7 +715,9 @@ async function onClick(event) {
      * cose.» Quello che si collega poi e' lo stesso giro, e i due si sommano. */
     const perEvcc = clean(tasto.dataset.wallboxInteg) === "evcc";
     apriMenuIntegrazioni({
-      titolo: perEvcc ? t("Collega evcc", "Connect evcc") : t("Collega la colonnina", "Connect the charger"),
+      titolo: perEvcc
+        ? t("Collega evcc", "Connect evcc")
+        : t("Collega la colonnina", "Connect the charger"),
       intro: perEvcc
         ? t(
             "Scegli il loadpoint di evcc: arrivano la modalità di ricarica, il limite di carica, la sessione e la quota di sole. La colonnina si collega dall'altro tasto, e le caselle si sommano.",

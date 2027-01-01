@@ -6,10 +6,38 @@ const state = (root[KEY] ||= {
   refreshQueued: false,
 });
 
+/* La tendina dell'anno nasce nella pagina con gli anni scritti a mano, e si
+ * fermava all'ultimo che qualcuno aveva scritto. Il primo gennaio la plancia
+ * le chiedeva l'anno nuovo, che fra le voci non c'era: una tendina a cui si da'
+ * un valore che non ha resta VUOTA, e il Report senza anno.
+ *
+ * Gli anni che mancano fino a quello di oggi si aggiungono qui, a ogni giro:
+ * cosi' anche un pannello rimasto acceso a cavallo di Capodanno trova l'anno
+ * nuovo fra le scelte, senza che nessuno debba piu' scriverlo nella pagina. */
+export function gliAnniFinoAOggi(year, now = new Date(), documentRef = doc) {
+  const voci = Array.from(year?.options || []);
+  const crea = documentRef?.createElement;
+  if (!voci.length || typeof crea !== "function" || typeof year.appendChild !== "function") return 0;
+  const anni = voci.map((voce) => Number(voce.value)).filter((anno) => Number.isInteger(anno));
+  if (!anni.length) return 0;
+  const oggi = now.getFullYear();
+  let aggiunti = 0;
+  for (let anno = Math.max(...anni) + 1; anno <= oggi; anno += 1) {
+    const voce = crea.call(documentRef, "option");
+    voce.value = String(anno);
+    voce.textContent = String(anno);
+    year.appendChild(voce);
+    aggiunti += 1;
+  }
+  return aggiunti;
+}
+
 export function initializeEnergyPeriodControls(now = new Date(), documentRef = doc) {
   const month = documentRef?.getElementById("ed-sel-month");
   const year = documentRef?.getElementById("ed-sel-year");
   if (!month || !year) return false;
+
+  gliAnniFinoAOggi(year, now, documentRef);
 
   // The legacy HTML starts with January selected and only changes it later in
   // renderEnergyDashboard(). The canonical runtime can schedule its first

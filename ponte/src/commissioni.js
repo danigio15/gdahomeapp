@@ -147,6 +147,7 @@ import { COMANDI_DELLE_INTEGRAZIONI } from "./integrazioni.js";
 import {
   COMANDI_ANTIFURTO,
   COMANDI_AUDIO,
+  COMANDI_GDAAUTO,
   COMANDI_GDANAV,
   COMANDI_TECNOALARM,
 } from "./centrale-tecnoalarm.js";
@@ -1230,6 +1231,16 @@ export class Commissioni {
         return no(id, "unauthorized", "l'integrazione GdANav la aggiunge chi amministra la casa");
       if (!this.gdanav) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.gdanav.rispondi(detto);
+    }
+    /* GdAAuto dal Config di «Auto e viaggi» (`ponte/gdaauto/*`): le stesse
+     * regole di GdANav — solo chi amministra, mai un ospite, anche dalla
+     * plancia dentro Home Assistant e senza Premium: l'integrazione e'
+     * gratis. */
+    if (COMANDI_GDAAUTO.includes(tipo)) {
+      if (puoAmministrare !== true || ospite)
+        return no(id, "unauthorized", "l'integrazione GdAAuto la aggiunge chi amministra la casa");
+      if (!this.gdaauto) return no(id, "unknown_command", `non conosco ${tipo}`);
+      return this.gdaauto.rispondi(detto);
     }
     /* I processori audio dal Config del pannello a muro (`ponte/audio/*`):
      * le stesse regole — un'integrazione in piu' cambia la casa intera,

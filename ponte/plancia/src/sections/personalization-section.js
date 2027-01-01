@@ -1,6 +1,14 @@
 import { ACTION_ICON_CATALOG, CAR_BRANDS, ROOM_CATALOG, actionVisual, carBrandVisual, roomVisual } from "../core/personalization-catalog.js";
-import { clean, doc, esc, installStyle, readJson, root, scriviSeCambia, t, wrapFunction, writeJsonIfChanged, senzaCadere } from "./shared.js";
-import { VEHICLE_KEY_FIELD, stessoModello, tipoMotore } from "../core/vehicle-model.js";
+import { clean, disegnoDiCasa, doc, esc, installStyle, readJson, root, scriviSeCambia, t, wrapFunction, writeJsonIfChanged, senzaCadere } from "./shared.js";
+import {
+  MEZZO_DI_CASA_KEY,
+  MEZZO_FIELD,
+  VEHICLE_KEY_FIELD,
+  mezzoDelVeicolo,
+  stessoModello,
+  tipoMotore,
+} from "../core/vehicle-model.js";
+import { MOTO_BRANDS, eUnModelloDellaMarca, modelliDellaMoto } from "../core/moto-catalog.js";
 import { bozzaAperta, editedVehicle, profiles, salvaAuto } from "./ev-section.js";
 
 globalThis.__DM_20260815C__ = true;
@@ -151,7 +159,12 @@ function riordinaIModelli() {
   const brandSelect = panel?.querySelector?.("select[data-brand]");
   const modelSelect = panel?.querySelector?.("select[data-model]");
   if (!brandSelect || !modelSelect) return false;
-  modelSelect.innerHTML = modelOptions(brandSelect.value, clean(modelSelect.value), motoreDichiarato({}));
+  modelSelect.innerHTML = modelOptions(
+    brandSelect.value,
+    clean(modelSelect.value),
+    motoreDichiarato({}),
+    panel.dataset.dmMezzo === "moto",
+  );
   return true;
 }
 
@@ -160,16 +173,100 @@ function actualVersion() {
   return clean(info?.dashboardVersion || info?.integrationVersion || "");
 }
 
-function modelsForBrand(brand) {
+function modelsForBrand(brand, moto = false) {
+  if (moto) return modelliDellaMoto(brand);
   const { elettriche, termiche } = gruppiPerMarca(brand);
   return [...elettriche, ...termiche];
+}
+
+/* ── le moto (2.0.50) ─────────────────────────────────────────────────────
+ *
+ * «Nella gestione auto prevedi di gestire anche le moto, con i modelli moto.»
+ * Il mezzo si sceglie una riga piu' su (Auto / Moto); qui le due tendine
+ * seguono quella scelta: con «Moto» le marche e i modelli sono quelli delle
+ * moto e degli scooter, e una marca d'automobili non ci resta. */
+
+/** Di chi parla la scheda, con la stessa chiave che usa la scelta del mezzo. */
+function chiaveDellaScheda({ current, bozza } = evVisual()) {
+  if (bozza) return "bozza";
+  if (current) return clean(current[VEHICLE_KEY_FIELD]) || "senza-uid";
+  return "casa";
+}
+
+/* Il mezzo del veicolo aperto. Vince la scelta viva nella scheda — anche se
+ * non e' ancora salvata — ma solo quando parla dello stesso veicolo: appena
+ * aperta un'altra vettura quella riga dice ancora di quella di prima. */
+function mezzoInScheda(visual = evVisual()) {
+  const riga = doc?.querySelector?.("#ed-body [data-ev-mezzo-riga]");
+  if (riga && riga.dataset.dmPer === chiaveDellaScheda(visual))
+    return mezzoDelVeicolo(riga.dataset.dmMezzo);
+  if (visual.bozza) return "";
+  if (visual.current) return mezzoDelVeicolo(visual.current[MEZZO_FIELD]);
+  return mezzoDelVeicolo(readJson(MEZZO_DI_CASA_KEY, ""));
+}
+
+/** Le marche della tendina, per quel mezzo. */
+function marchePerIlMezzo(moto) {
+  return moto ? [...MOTO_BRANDS] : CAR_BRANDS.map((item) => item.name);
+}
+
+function opzioniDelleMarche(moto, scelta = "") {
+  const marche = marchePerIlMezzo(moto);
+  const corrente = clean(scelta);
+  /* Una marca gia' salvata che l'elenco non conosce resta scelta. */
+  const fuoriElenco =
+    corrente && !marche.includes(corrente)
+      ? `<option value="${esc(corrente)}" selected>${esc(corrente)}</option>`
+      : "";
+  return `<option value="">— ${t("Seleziona marchio", "Choose brand")} —</option>${fuoriElenco}${marche
+    .map(
+      (nome) =>
+        `<option value="${esc(nome)}" ${nome === corrente ? "selected" : ""}>${esc(nome)}</option>`,
+    )
+    .join("")}`;
+}
+
+/** Il marchio nel riquadro: senza marca, il disegno del mezzo. */
+function marchioDelRiquadro(marca, moto, misura = 56) {
+  if (moto && !clean(marca)) return disegnoDiCasa("moto", { misura, ripiego: "ev" });
+  return carBrandVisual(marca, misura);
+}
+
+/* Il pannello si riveste quando il mezzo cambia.
+ *
+ * Passando da Auto a Moto una marca che fa solo automobili se ne va con il
+ * suo modello: lasciarla scelta vorrebbe dire salvare una moto con il nome di
+ * una berlina. Una marca che fa l'una e l'altra cosa resta, e cambia solo
+ * l'elenco dei modelli. */
+function rivestiPerIlMezzo(panel = doc?.querySelector?.("#ed-body [data-ev-appearance]")) {
+  if (!panel) return false;
+  const mezzo = mezzoInScheda();
+  if (panel.dataset.dmMezzo === (mezzo || "auto")) return false;
+  const moto = mezzo === "moto";
+  panel.dataset.dmMezzo = mezzo || "auto";
+  const brandSelect = panel.querySelector("select[data-brand]");
+  const modelSelect = panel.querySelector("select[data-model]");
+  if (!brandSelect || !modelSelect) return false;
+  const marcaPrima = clean(brandSelect.value);
+  const resta = marchePerIlMezzo(moto).includes(marcaPrima) ? marcaPrima : "";
+  brandSelect.innerHTML = opzioniDelleMarche(moto, resta);
+  brandSelect.value = resta;
+  const titolo = panel.querySelector(".ed-sec-title");
+  if (titolo)
+    titolo.textContent = moto
+      ? `🏍️ ${t("Marchio e modello della moto", "Motorcycle brand and model")}`
+      : `🚘 ${t("Marchio e modello del veicolo", "Vehicle brand and model")}`;
+  /* Il cambio marca rifa' i modelli e l'anteprima: e' la strada di sempre. */
+  brandSelect.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
 }
 
 /* L'appartenenza si decide per parole intere (revisione della 1.4.7): col
  * catalogo termico sono arrivate sigle corte — «500», «911», «208» — e il
  * confronto per sottostringa faceva di una Peugeot «5008» un'Abarth. */
-function modelBelongsToBrand(brand, value) {
+function modelBelongsToBrand(brand, value, moto = false) {
   if (!clean(value)) return false;
+  if (moto) return eUnModelloDellaMarca(brand, value);
   return modelsForBrand(brand).some((model) => stessoModello(value, model));
 }
 
@@ -193,10 +290,17 @@ function effectiveModel(vehicle = {}) {
   return byName ? clean(vehicle.name) : "";
 }
 
-function modelOptions(brand, selected = "", tipo = "") {
+function modelOptions(brand, selected = "", tipo = "", moto = false) {
   const current = clean(selected);
-  const { elettriche, termiche } = gruppiPerMarca(brand);
   const voce = (model) => `<option value="${esc(model)}" ${model === current ? "selected" : ""}>${esc(model)}</option>`;
+  if (moto) {
+    /* Una moto non ha due gruppi: l'elenco e' uno, e il modello salvato che
+     * non c'e' resta scelto come per le automobili. */
+    const modelli = modelliDellaMoto(brand);
+    const fuori = current && !modelli.includes(current) ? voce(current) : "";
+    return [`<option value="">— ${t("Seleziona modello", "Choose model")} —</option>`, fuori, ...modelli.map(voce)].join("");
+  }
+  const { elettriche, termiche } = gruppiPerMarca(brand);
   const gruppo = (etichetta, values) =>
     values.length ? `<optgroup label="${esc(etichetta)}">${values.map(voce).join("")}</optgroup>` : "";
   /* Un modello gia' salvato che il catalogo non conosce resta scelto: un
@@ -646,6 +750,7 @@ function ensureEvAppearanceEditor() {
   const uidBersaglio = clean(bersaglio?.uid);
   if (existing && clean(existing.dataset.dmVehicleUid) !== uidBersaglio) existing.remove();
   else if (existing) {
+    rivestiPerIlMezzo(existing);
     // The editor repaints #ed-body while the tab settles, so the vehicle
     // accordion can appear after the panel was built. Bring the panel home as
     // soon as its own section exists, retrying a bounded number of times rather
@@ -695,9 +800,13 @@ function ensureEvAppearanceEditor() {
    * apriva ＋ Nuova auto per una Tesla si trovava una Leapmotor B10 gia'
    * scritta, e se non la cambiava se la salvava. Vuoto vuol dire vuoto: la
    * tendina si apre sulla riga che chiede di scegliere. */
-  const brand = effectiveBrand(visual) || clean(visual.brand);
-  const model = effectiveModel(visual);
-  panel.innerHTML = `<div class="ed-sec-title">🚘 ${t("Marchio e modello del veicolo", "Vehicle brand and model")}</div><div class="ed-intro">${t("Il logo viene associato automaticamente al marchio. Il modello sostituisce la vecchia icona auto generica.", "The logo is automatically associated with the brand. The model replaces the old generic car icon.")}</div><div class="dm-ev-appearance-grid"><button type="button" class="dm-brand-preview dm-visual-trigger" data-brand-preview aria-label="${t("Scegli brand auto", "Choose car brand")}">${carBrandVisual(brand, 56)}<span class="dm-ev-brand-copy"><b>${esc(brand)}</b>${model ? `<small>${esc(model)}</small>` : ""}</span></button><label class="dm-ev-appearance-field"><span>${t("Marchio", "Brand")}</span><select class="ed-input" data-brand><option value="">— ${t("Seleziona marchio", "Choose brand")} —</option>${CAR_BRANDS.map((item) => `<option value="${esc(item.name)}" ${item.name === brand ? "selected" : ""}>${esc(item.name)}</option>`).join("")}</select></label><label class="dm-ev-appearance-field"><span>${t("Modello", "Model")}</span><select class="ed-input" data-model>${modelOptions(brand, model, motoreDichiarato(visual))}</select></label></div><button type="button" class="ed-save-btn" data-save>💾 ${t("Salva brand e modello", "Save brand and model")}</button>`;
+  /* Una moto non passa dal catalogo delle automobili: la sua marca e' quella
+   * scritta, e il modello pure. */
+  const moto = mezzoInScheda() === "moto";
+  panel.dataset.dmMezzo = moto ? "moto" : "auto";
+  const brand = moto ? clean(visual.brand) : effectiveBrand(visual) || clean(visual.brand);
+  const model = moto ? clean(visual.model) : effectiveModel(visual);
+  panel.innerHTML = `<div class="ed-sec-title">${moto ? `🏍️ ${t("Marchio e modello della moto", "Motorcycle brand and model")}` : `🚘 ${t("Marchio e modello del veicolo", "Vehicle brand and model")}`}</div><div class="ed-intro">${t("Il logo viene associato automaticamente al marchio. Il modello sostituisce la vecchia icona auto generica.", "The logo is automatically associated with the brand. The model replaces the old generic car icon.")}</div><div class="dm-ev-appearance-grid"><button type="button" class="dm-brand-preview dm-visual-trigger" data-brand-preview aria-label="${t("Scegli brand auto", "Choose car brand")}">${marchioDelRiquadro(brand, moto, 56)}<span class="dm-ev-brand-copy"><b>${esc(brand)}</b>${model ? `<small>${esc(model)}</small>` : ""}</span></button><label class="dm-ev-appearance-field"><span>${t("Marchio", "Brand")}</span><select class="ed-input" data-brand>${opzioniDelleMarche(moto, brand)}</select></label><label class="dm-ev-appearance-field"><span>${t("Modello", "Model")}</span><select class="ed-input" data-model>${modelOptions(brand, model, motoreDichiarato(visual), moto)}</select></label></div><button type="button" class="ed-save-btn" data-save>💾 ${t("Salva brand e modello", "Save brand and model")}</button>`;
   // The accordion is found by its own EV slots rather than by its wording, so a
   // renamed section still gets the panel. It exists: the guard above returned
   // early otherwise, which is what keeps this placement the only one.
@@ -731,7 +840,7 @@ function ensureEvAppearanceEditor() {
     const selectedBrand = clean(brandSelect.value);
     const selectedModel = clean(modelSelect.value);
     const preview = panel.querySelector("[data-brand-preview]");
-    preview.innerHTML = `${carBrandVisual(selectedBrand, 56)}<span class="dm-ev-brand-copy"><b>${esc(selectedBrand)}</b>${selectedModel ? `<small>${esc(selectedModel)}</small>` : ""}</span>`;
+    preview.innerHTML = `${marchioDelRiquadro(selectedBrand, panel.dataset.dmMezzo === "moto", 56)}<span class="dm-ev-brand-copy"><b>${esc(selectedBrand)}</b>${selectedModel ? `<small>${esc(selectedModel)}</small>` : ""}</span>`;
     preview.dataset.dmBeta11EvPreview = "true";
     preview.dataset.dmBeta11Brand = selectedBrand.toLowerCase();
     preview.dataset.dmCurrentBrand = selectedBrand;
@@ -745,10 +854,12 @@ function ensureEvAppearanceEditor() {
   };
   brandSelect.addEventListener("change", () => {
     const previous = clean(modelSelect.value);
+    const diMoto = panel.dataset.dmMezzo === "moto";
     modelSelect.innerHTML = modelOptions(
       brandSelect.value,
-      modelBelongsToBrand(brandSelect.value, previous) ? previous : "",
+      modelBelongsToBrand(brandSelect.value, previous, diMoto) ? previous : "",
       motoreDichiarato(visual),
+      diMoto,
     );
     refreshPreview();
   });
@@ -760,7 +871,12 @@ function ensureEvAppearanceEditor() {
    * scelta — il ＋, o il giro di compatibilita' — e il riquadro raccontava una
    * macchina e le tendine un'altra, nella stessa card. */
   refreshPreview();
-  panel.querySelector("[data-brand-preview]").addEventListener("click", () => openVisualPicker(brandSelect, "car"));
+  /* Il selettore a disegni e' quello delle automobili: per una moto si sceglie
+   * dalla tendina, che ha le marche giuste. */
+  panel.querySelector("[data-brand-preview]").addEventListener("click", () => {
+    if (panel.dataset.dmMezzo === "moto") brandSelect.focus();
+    else openVisualPicker(brandSelect, "car");
+  });
   panel.querySelector("[data-save]").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
@@ -769,9 +885,10 @@ function ensureEvAppearanceEditor() {
       const livePanel = button.closest("[data-ev-appearance]") || panel;
       const liveBrand = clean(livePanel?.querySelector("select[data-brand]")?.value);
       const liveModel = clean(livePanel?.querySelector("select[data-model]")?.value);
-      if (!liveBrand) throw new Error(t("Seleziona un brand auto.", "Choose a car brand."));
+      const diMoto = livePanel?.dataset?.dmMezzo === "moto";
+      if (!liveBrand) throw new Error(t("Seleziona un marchio.", "Choose a brand."));
       if (!liveModel) throw new Error(t("Seleziona un modello.", "Choose a model."));
-      if (!modelBelongsToBrand(liveBrand, liveModel)) throw new Error(t("Il modello selezionato non appartiene al marchio scelto.", "The selected model does not belong to the chosen brand."));
+      if (!modelBelongsToBrand(liveBrand, liveModel, diMoto)) throw new Error(t("Il modello selezionato non appartiene al marchio scelto.", "The selected model does not belong to the chosen brand."));
       await saveEvAppearance(liveBrand, liveModel);
       panel.dataset.saved = "true";
     } catch (error) {
@@ -889,7 +1006,7 @@ export function installPersonalizationSection() {
      * all'altra. */
     if (
       event.target?.closest?.(
-        ".ed-tab,[data-tab],[data-dm-edit-kind],.ed-btn-add,.ed-save-btn,.ed-del,[data-ev-edit],[data-ev-add-new]",
+        ".ed-tab,[data-tab],[data-dm-edit-kind],.ed-btn-add,.ed-save-btn,.ed-del,[data-ev-edit],[data-ev-add-new],[data-ev-mezzo]",
       )
     )
       root.setTimeout?.(schedule, 0);

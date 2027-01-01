@@ -96,6 +96,7 @@ export const CHIAVI_DI_GDAAUTO = Object.freeze([
   ["carburante", "dm.ev_carburante"],
   ["autonomia_carburante", "dm.ev_autonomia_carburante"],
   ["autonomia_totale", "dm.ev_autonomia_totale"],
+  ["batteria_servizio", "dm.ev_batteria_servizio"],
 ]);
 
 const PIATTAFORMA_GDAAUTO = "gdaauto";
@@ -104,6 +105,20 @@ const PIATTAFORMA_GDAAUTO = "gdaauto";
 export const eDiGdaauto = (voce) =>
   clean(voce?.platform).toLowerCase() === PIATTAFORMA_GDAAUTO &&
   Boolean(clean(voce?.translation_key));
+
+/* Se il dispositivo e' una moto, a dirlo e' GdAAuto: ogni entita' di una moto
+ * porta l'attributo `mezzo: "moto"` (`docs/DATI-AUTO.md`, «Le moto»). Un'auto
+ * non dice niente, e di un dispositivo di un'altra integrazione non si
+ * indovina: torna vuoto, che e' «auto», il valore di sempre. */
+export function mezzoDalleEntita(entities = [], states = {}) {
+  const elenco = Array.isArray(entities) ? entities : [];
+  const moto = elenco.some(
+    (voce) =>
+      eDiGdaauto(voce) &&
+      clean(states?.[clean(voce.entity_id)]?.attributes?.mezzo).toLowerCase() === "moto",
+  );
+  return moto ? "moto" : "";
+}
 
 /* ── i vocabolari ─────────────────────────────────────────────────────── */
 
@@ -703,7 +718,7 @@ export function legaLAutoAlDispositivo({ entities = [], states = {} } = {}) {
     delete mappa["dm.ev_autonomia_carburante"];
   }
 
-  return { mappa, tipo: motoreDalleCaselle(mappa) };
+  return { mappa, tipo: motoreDalleCaselle(mappa), mezzo: mezzoDalleEntita(elenco, states) };
 }
 
 /**

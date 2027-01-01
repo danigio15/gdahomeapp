@@ -18,7 +18,9 @@
  * chiede alle statistiche di Home Assistant (`core/la-nuova-auto.js`).
  */
 import { carBrandVisual } from "../core/personalization-catalog.js";
+import { oggettoWidget } from "../core/oggetti-widget.js";
 import {
+  FORCELLA_DELLE_GOMME_DI_MOTO,
   comeStannoLeGomme,
   cosaFaLAuto,
   energiaDiOggi,
@@ -69,16 +71,29 @@ import {
   cavoDalloStato,
   laCorrenteDecide,
 } from "../core/stato-della-ricarica.js";
-import { capacitaDellaBatteria, siRicarica, vehiclePhoto } from "../core/vehicle-model.js";
+import {
+  capacitaDellaBatteria,
+  eUnaMoto,
+  siRicarica,
+  vehiclePhoto,
+} from "../core/vehicle-model.js";
+import { cosaFaIlMantenitore, presaAccesa, wattDelMantenitore } from "../core/mantenitore.js";
 import { domandaDellAvvio, righeDellaStoria } from "../core/quando-e-partito.js";
 import { activeVehicle, activeVehiclePhoto, profiles } from "./ev-section.js";
-import { datiMarkup, laViaDellAuto, motoreInPagina } from "./auto-termica-section.js";
+import {
+  datiMarkup,
+  laViaDellAuto,
+  mezzoInPagina,
+  motoreInPagina,
+} from "./auto-termica-section.js";
 import { weeklySourcePlans } from "./energy-analysis-section.js";
 import { renderRicaricaDiNotte } from "./ricarica-di-notte-section.js";
 import {
   allStates,
+  chiamaServizio,
   chiediAHomeAssistant,
   clean,
+  disegnoDiCasa,
   doc,
   esc,
   formatNumber,
@@ -185,12 +200,116 @@ const PRIMA_CHE_C_E = (lettore, refs) => {
   return null;
 };
 
+/* ── il mantenitore di carica ─────────────────────────────────────────────
+ *
+ * «Ho una presa smart dove ho collegato il mantenitore di carica della
+ * batteria: quindi on/off e potenza.» Due caselle del veicolo — la presa e i
+ * suoi watt — e da quelle si legge cosa sta facendo. */
+function letturaDelMantenitore(l) {
+  const presa = l.entita("dm.ev_mantenitore");
+  const potenza = l.entita("dm.ev_mantenitore_potenza");
+  if (!presa && !potenza) return null;
+  const acceso = presa ? presaAccesa(l.vivo("dm.ev_mantenitore")?.state) : null;
+  const statoPotenza = l.vivo("dm.ev_mantenitore_potenza");
+  const watt = statoPotenza
+    ? wattDelMantenitore(statoPotenza.state, statoPotenza.attributes?.unit_of_measurement)
+    : null;
+  return {
+    presa,
+    potenza,
+    acceso,
+    watt,
+    /* Una presa che non risponde non e' una presa spenta. */
+    muta: Boolean(presa) && acceso === null,
+    fa: cosaFaIlMantenitore({ acceso, watt }),
+  };
+}
+
+const PAROLE_DEL_MANTENITORE = {
+  spento: () => t("Spento", "Off"),
+  carica: () => t("In carica", "Charging"),
+  mantiene: () => t("In mantenimento", "Maintaining"),
+  vuoto: () => t("Acceso, non assorbe", "On, no draw"),
+  acceso: () => t("Acceso", "On"),
+};
+
+const SPIEGA_IL_MANTENITORE = {
+  spento: () => t("La presa è spenta: la batteria non è sotto carica.", "The plug is off: the battery is not being charged."),
+  carica: () => t("Sta ricaricando la batteria.", "It is recharging the battery."),
+  mantiene: () => t("La batteria è carica e la tiene in tensione.", "The battery is full and is being kept topped up."),
+  vuoto: () =>
+    t(
+      "La presa è accesa ma non passa corrente: batteria scollegata, o mantenitore in pausa.",
+      "The plug is on but no current flows: battery disconnected, or the maintainer is paused.",
+    ),
+  acceso: () => t("La presa è accesa.", "The plug is on."),
+};
+
+/* Sotto i dieci watt il decimale conta — 1,6 non e' 2 — ma zero e' zero. */
+const cifreDeiWatt = (watt) => (watt >= 0.05 && watt < 10 ? 1 : 0);
+
+function wattScritti(watt) {
+  if (watt === null || watt === undefined) return "";
+  return `${formatNumber(watt, cifreDeiWatt(watt))} W`;
+}
+
+function cartaDelMantenitore(l) {
+  const m = l.mantenitore;
+  if (!m) return "";
+  const d = l.dati;
+  const parola = m.muta
+    ? t("Non risponde", "Not responding")
+    : PAROLE_DEL_MANTENITORE[m.fa]?.() || t("Sconosciuto", "Unknown");
+  const spiega = m.muta
+    ? t("La presa non risponde a Home Assistant.", "The plug is not responding to Home Assistant.")
+    : SPIEGA_IL_MANTENITORE[m.fa]?.() || "";
+  const batteria =
+    typeof d.batteriaServizio === "number"
+      ? d.batteriaServizioUnita === "%"
+        ? `${formatNumber(d.batteriaServizio, 0)}<small>%</small>`
+        : `${formatNumber(d.batteriaServizio, 1)}<small>${esc(d.batteriaServizioUnita || "")}</small>`
+      : "";
+  const tessere = [
+    `<div class="dm-na-tessera"><span>${esc(t("Stato", "Status"))}</span><b class="dm-na-mant-parola">${esc(parola)}</b></div>`,
+    m.potenza
+      ? `<div class="dm-na-tessera" data-dm-storico="${esc(m.potenza)}"><span>${esc(t("Potenza", "Power"))}</span><b>${
+          m.watt === null ? "—" : `${formatNumber(m.watt, cifreDeiWatt(m.watt))}<small>W</small>`
+        }</b></div>`
+      : "",
+    batteria
+      ? `<div class="dm-na-tessera" data-dm-storico="${esc(l.lettore.entita("dm.ev_batteria_servizio"))}"><span>${esc(t("Batteria 12 V", "12 V battery"))}</span><b>${batteria}</b></div>`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  const interruttore = m.presa
+    ? `<button type="button" class="dm-na-mant-tasto" role="switch" data-na-mantenitore="${esc(m.presa)}"
+        aria-checked="${m.acceso === true}" ${m.muta ? "disabled" : ""}
+        aria-label="${esc(t("Mantenitore di carica", "Battery maintainer"))}"><i></i><span>${esc(
+          m.acceso === true ? t("Acceso", "On") : t("Spento", "Off"),
+        )}</span></button>`
+    : "";
+  return `<section class="dm-na-carta dm-na-mantenitore" data-fa="${esc(m.muta ? "muto" : m.fa)}">
+    <h3 class="dm-na-titolo"><span>🔌</span>${esc(t("Mantenitore di carica", "Battery maintainer"))}</h3>
+    <div class="dm-na-mant-corpo">
+      <div class="dm-na-mant-testa"><span class="dm-na-mant-spia"><i></i></span>
+        <p>${esc(spiega)}${m.potenza && !m.muta && m.fa && m.fa !== "spento" && m.fa !== "acceso" ? `<small>${esc(t("Stima dalla potenza che passa dalla presa.", "Estimated from the power through the plug."))}</small>` : ""}</p>
+        ${interruttore}</div>
+      <div class="dm-na-totali dm-na-mant-tessere">${tessere}</div>
+    </div>
+  </section>`;
+}
+
 /** Tutto quello che la pagina dice di un'auto, letto una volta. */
 function letturaDellAuto(car, inUso) {
   const l = lettoreDi(car, inUso);
   /* Quella in uso ha il motore che dice la pagina: chi non ha profili lo
    * sceglie nella plancia. */
   const termica = inUso ? motoreInPagina() === "termica" : !siRicarica(car || {});
+  /* E che mezzo e': quella in uso lo dice come lo dice il titolo della
+   * pagina, le altre col loro profilo. */
+  const moto = inUso ? mezzoInPagina() === "moto" : eUnaMoto(car || {});
+  const mantenitore = letturaDelMantenitore(l);
   const mappa = car?.ov || {};
   const resolve = inUso ? (ref) => risolvi(ref) || ref : null;
   const dati = letturaTermica(mappa, l.stati, resolve);
@@ -239,6 +358,8 @@ function letturaDellAuto(car, inUso) {
     car,
     inUso,
     termica,
+    moto,
+    mantenitore,
     lettore: l,
     dati,
     batteria,
@@ -329,6 +450,9 @@ function logoDellAuto(car, misura) {
   const icona = clean(car?.icon) || "mdi:car-electric";
   const simbolo = (testo) =>
     `<span class="dm-na-simbolo" style="font-size:${Math.round(misura * 0.7)}px">${esc(testo)}</span>`;
+  /* Una moto senza marca e' una moto, non un'automobile. */
+  if (eUnaMoto(car) && !clean(car?.icon))
+    return disegnoDiCasa("moto", { misura, ripiego: "ev" }) || simbolo("🏍️");
   const disegno = simbolo("🚗");
   if (!/^mdi:/i.test(icona)) return simbolo(icona);
   try {
@@ -358,7 +482,8 @@ function pastiglieDellAuto(lettura) {
   const d = lettura.dati;
   const fuori = [];
   const fa = cosaFaLAuto(d);
-  if (fa === "marcia") fuori.push({ tono: "info", testo: `🚗 ${t("In marcia", "Driving")}` });
+  if (fa === "marcia")
+    fuori.push({ tono: "info", testo: `${lettura.moto ? "🏍️" : "🚗"} ${t("In marcia", "Driving")}` });
   else if (fa === "ferma") fuori.push({ tono: "", testo: `🅿️ ${t("Parcheggiata", "Parked")}` });
   if (d.portiere === "bloccate" || d.portiere === "chiuse")
     fuori.push({ tono: "ok", testo: `🔒 ${t("Chiusa", "Locked")}` });
@@ -381,6 +506,14 @@ function pastiglieDellAuto(lettura) {
       tono: "",
       testo: `📍 ${dove}`,
       link: d.posizione === "casa" ? "" : linkDellaMappa(d.coordinate),
+    });
+  }
+  const m = lettura.mantenitore;
+  if (m && !m.muta && m.fa && m.fa !== "spento") {
+    const watt = m.fa === "acceso" ? "" : wattScritti(m.watt);
+    fuori.push({
+      tono: m.fa === "vuoto" ? "" : "ok",
+      testo: `🔌 ${t("Mantenitore", "Maintainer")}: ${PAROLE_DEL_MANTENITORE[m.fa]().toLowerCase()}${watt ? ` · ${watt}` : ""}`,
     });
   }
   return fuori;
@@ -416,7 +549,8 @@ function garage(auto, inUso) {
         <span class="dm-na-minibarra">${barra}</span></span></button>`;
     })
     .join("");
-  return `<nav class="dm-na-garage" aria-label="${esc(t("Le auto di casa", "The household cars"))}">${voci}</nav>`;
+  const ancheMoto = auto.some((car) => eUnaMoto(car));
+  return `<nav class="dm-na-garage" aria-label="${esc(ancheMoto ? t("I veicoli di casa", "The household vehicles") : t("Le auto di casa", "The household cars"))}">${voci}</nav>`;
 }
 
 /* La card in alto: la foto in copertina, pulita — «non sulla foto auto» — e
@@ -477,7 +611,7 @@ function eroe(l, indice) {
   ].join("");
   return `<section class="dm-na-eroe dm-na-carta" data-stato="${esc(stato?.tono || "")}" data-tipo="${l.termica ? "termica" : "elettrica"}" data-foto="${foto ? "si" : "no"}">
     <div class="dm-na-copertina">
-      ${foto ? `<img class="dm-na-sfondo" src="${esc(foto)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="dm-na-auto" src="${esc(foto)}" alt="" loading="lazy" decoding="async">` : `<span class="dm-na-foto-vuota">${logoDellAuto(car, 120)}</span>`}
+      ${foto ? `<img class="dm-na-sfondo" src="${esc(foto)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="dm-na-auto" src="${esc(foto)}" alt="" loading="lazy" decoding="async">` : `<span class="dm-na-foto-vuota"${l.moto ? ' data-mezzo="moto"' : ""}>${l.moto ? oggettoWidget("moto", "🏍️", "na-copertina") : logoDellAuto(car, 120)}</span>`}
       <div class="dm-na-copertina-sopra">
         ${stato ? `<span class="dm-na-stato" data-tono="${esc(stato.tono)}"><i></i>${esc(stato.testo)}</span>` : "<span></span>"}
         ${quando ? `<span class="dm-na-quando">🕒 ${esc(quando)}</span>` : ""}
@@ -493,7 +627,7 @@ function eroe(l, indice) {
 }
 
 function linguette(l, aperta) {
-  const gomme = comeStannoLeGomme(l.dati);
+  const gomme = comeStannoLeGomme(l.dati, l.moto ? FORCELLA_DELLE_GOMME_DI_MOTO : undefined);
   const attenzione = l.dati.attenzione || gomme.verdetto === "attento";
   const voci = [
     l.termica
@@ -508,8 +642,8 @@ function linguette(l, aperta) {
     { id: "viaggi", icona: "🛣️", nome: t("Viaggi", "Trips"), badge: "", tono: "" },
     {
       id: "stato",
-      icona: "🚗",
-      nome: t("Stato auto", "Car status"),
+      icona: l.moto ? "🏍️" : "🚗",
+      nome: l.moto ? t("Stato moto", "Motorcycle status") : t("Stato auto", "Car status"),
       badge: attenzione ? t("attenzione", "attention") : l.dati.qualcosa ? t("ok", "ok") : "",
       tono: attenzione ? "attenzione" : "ok",
     },
@@ -965,7 +1099,7 @@ function pannelloViaggi(l) {
     const conViaggi = s.dati.giorni.filter((g) => g.km > 0.5).length;
     grafo = `<div class="dm-na-totali dm-na-totali-tre">
         <div class="dm-na-tessera"><span>${esc(t("Percorsi", "Driven"))}</span><b>${intero(totale)}<small>km</small></b></div>
-        <div class="dm-na-tessera"><span>${esc(t("Giorni in auto", "Driving days"))}</span><b>${conViaggi}</b></div>
+        <div class="dm-na-tessera"><span>${esc(l.moto ? t("Giorni in moto", "Riding days") : t("Giorni in auto", "Driving days"))}</span><b>${conViaggi}</b></div>
         <div class="dm-na-tessera"><span>${esc(t("Media al giorno", "Daily average"))}</span><b>${intero(conViaggi ? totale / conViaggi : 0)}<small>km</small></b></div>
       </div>${grafico(giorni, state.viaggi, (g) => g.km, { unita: "km" })}`;
   } else if (s.stato === "errore")
@@ -1025,6 +1159,13 @@ function pannelloViaggi(l) {
 
 /* ── Stato auto ── */
 
+/* Una moto ha due ruote: la casella «sinistra» e' la sua, e si chiama per
+ * quello che e'. */
+const NOMI_DELLE_RUOTE_DI_MOTO = {
+  antSx: () => t("Anteriore", "Front"),
+  postSx: () => t("Posteriore", "Rear"),
+};
+
 const NOMI_DELLE_RUOTE = {
   antSx: () => t("Ant. sx", "Front L"),
   antDx: () => t("Ant. dx", "Front R"),
@@ -1034,12 +1175,12 @@ const NOMI_DELLE_RUOTE = {
 
 function pannelloStato(l) {
   const d = l.dati;
-  const gomme = comeStannoLeGomme(d);
+  const gomme = comeStannoLeGomme(d, l.moto ? FORCELLA_DELLE_GOMME_DI_MOTO : undefined);
   const ruote = gomme.ruote
     .map(
       (
         r,
-      ) => `<div class="dm-na-ruota" data-tono="${esc(r.tono)}"><span>${esc(NOMI_DELLE_RUOTE[r.ruota]?.() || r.ruota)}</span>
+      ) => `<div class="dm-na-ruota" data-tono="${esc(r.tono)}"><span>${esc((l.moto && NOMI_DELLE_RUOTE_DI_MOTO[r.ruota]?.()) || NOMI_DELLE_RUOTE[r.ruota]?.() || r.ruota)}</span>
       <b>${r.bar === null ? (r.avviso ? "!" : "✓") : formatNumber(r.bar, 1)}${r.bar === null ? "" : "<small>bar</small>"}</b></div>`,
     )
     .join("");
@@ -1095,7 +1236,8 @@ function pannelloStato(l) {
     d.odometro !== null && d.odometro !== undefined
       ? [t("Contachilometri", "Odometer"), `${intero(d.odometro)} km`]
       : null,
-    typeof d.batteriaServizio === "number"
+    /* Col mantenitore la 12 V sta nella sua carta: non si dice due volte. */
+    typeof d.batteriaServizio === "number" && !l.mantenitore
       ? [
           t("Batteria 12 V", "12 V battery"),
           d.batteriaServizioUnita === "%"
@@ -1125,19 +1267,27 @@ function pannelloStato(l) {
   const accesi = extra.pillole.length
     ? `<section class="dm-na-carta dm-na-extra"><h3 class="dm-na-titolo"><span>🔔</span>${esc(t("In questo momento", "Right now"))}</h3><div class="dm-na-pills">${extra.pillole.join("")}</div></section>`
     : "";
-  const vuoto = !cartaGomme && !aperture && !temperature && !altri && !accesi && !extra.altri;
+  const mantenitore = cartaDelMantenitore(l);
+  const vuoto =
+    !mantenitore && !cartaGomme && !aperture && !temperature && !altri && !accesi && !extra.altri;
   if (vuoto)
     return `<section class="dm-na-carta"><p class="dm-na-vuoto">${esc(
-      t(
-        "Nessun dato dell'auto: le caselle si scelgono nella scheda Auto del config.",
-        "No car data: choose the fields in the Car tab of the config.",
-      ),
+      l.moto
+        ? t(
+            "Nessun dato della moto: le caselle si scelgono nella scheda Veicoli del config.",
+            "No motorcycle data: choose the fields in the Vehicles tab of the config.",
+          )
+        : t(
+            "Nessun dato dell'auto: le caselle si scelgono nella scheda Auto del config.",
+            "No car data: choose the fields in the Car tab of the config.",
+          ),
     )}</p></section>`;
   return `<div class="dm-na-griglia dm-na-griglia-stato">
+    ${mantenitore}
     ${cartaGomme}
     ${aperture ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🔐</span>${esc(t("Aperture", "Openings"))}</h3><div class="dm-na-voci">${aperture}</div></section>` : ""}
     ${temperature ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🌡️</span>${esc(t("Temperature", "Temperatures"))}</h3><div class="dm-na-totali dm-na-totali-due">${temperature}</div></section>` : ""}
-    ${altri ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🧾</span>${esc(t("L'auto", "The car"))}</h3>${altri}</section>` : ""}
+    ${altri ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🧾</span>${esc(l.moto ? t("La moto", "The motorcycle") : t("L'auto", "The car"))}</h3>${altri}</section>` : ""}
     ${accesi}
   </div>${extra.altri ? `<div class="dm-na-extra">${extra.altri}</div>` : ""}`;
 }
@@ -1524,6 +1674,20 @@ function alTocco(evento) {
   if (bersaglio?.closest?.("[data-na-tutte]")) {
     state.tutte = !state.tutte;
     ridisegna();
+    return;
+  }
+  const presa = bersaglio?.closest?.("[data-na-mantenitore]");
+  if (presa) {
+    const entita = clean(presa.dataset.naMantenitore);
+    const accendi = presa.getAttribute("aria-checked") !== "true";
+    if (!entita || presa.disabled) return;
+    /* Il tasto risponde subito; lo stato vero torna dalla presa e ridisegna. */
+    presa.setAttribute("aria-checked", String(accendi));
+    chiamaServizio({
+      domain: "homeassistant",
+      service: accendi ? "turn_on" : "turn_off",
+      data: { entity_id: entita },
+    });
     return;
   }
   const modo = bersaglio?.closest?.("[data-na-modo]");
@@ -1923,6 +2087,42 @@ function stile() {
   ${P} .dm-na-voce b{font-size:14px;font-weight:800;color:var(--text,#0f172a)}
   ${P} .dm-na-voce em{font-style:normal;font-size:13px;font-weight:900;color:#16a34a}
   ${P} .dm-na-voce[data-tono="attenzione"] em{color:var(--na-male)}
+  /* il mantenitore di carica */
+  ${P} .dm-na-mantenitore{--mant:#94a3b8;grid-column:1/-1}
+  ${P} .dm-na-mantenitore[data-fa="carica"]{--mant:#f59e0b}
+  ${P} .dm-na-mantenitore[data-fa="mantiene"]{--mant:#16a34a}
+  ${P} .dm-na-mantenitore[data-fa="acceso"]{--mant:#0ea5e9}
+  ${P} .dm-na-mantenitore[data-fa="muto"]{--mant:var(--na-male)}
+  ${P} .dm-na-mant-corpo{display:grid;gap:14px}
+  ${P} .dm-na-mant-testa{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;
+    background:color-mix(in srgb,var(--mant) 9%,var(--surface-2,#f8fafc));border:1px solid color-mix(in srgb,var(--mant) 30%,transparent)}
+  ${P} .dm-na-mant-testa p{margin:0;font-size:15px;font-weight:800;line-height:1.35;color:var(--text,#0f172a)}
+  ${P} .dm-na-mant-testa p small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--text-dim,#64748b)}
+  ${P} .dm-na-mant-spia{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--mant) 18%,transparent)}
+  ${P} .dm-na-mant-spia i{width:14px;height:14px;border-radius:50%;background:var(--mant);box-shadow:0 0 0 5px color-mix(in srgb,var(--mant) 22%,transparent)}
+  ${P} .dm-na-mantenitore[data-fa="carica"] .dm-na-mant-spia i{animation:dm-na-mant 1.6s ease-in-out infinite}
+  @keyframes dm-na-mant{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--mant) 0%,transparent)}}
+  @media (prefers-reduced-motion:reduce){${P} .dm-na-mant-spia i{animation:none!important}}
+  ${P} .dm-na-mant-tasto{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:6px 14px 6px 6px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--card-border,#e2e8f0);background:var(--card-bg,#fff);color:var(--text-dim,#64748b);font:inherit;font-size:14px;font-weight:900}
+  ${P} .dm-na-mant-tasto i{position:relative;width:52px;height:32px;border-radius:999px;background:#cbd5e1;transition:background .18s}
+  ${P} .dm-na-mant-tasto i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(15,23,42,.3);transition:transform .18s}
+  ${P} .dm-na-mant-tasto[aria-checked="true"]{color:var(--text,#0f172a);border-color:color-mix(in srgb,#16a34a 45%,transparent)}
+  ${P} .dm-na-mant-tasto[aria-checked="true"] i{background:#16a34a}
+  ${P} .dm-na-mant-tasto[aria-checked="true"] i::after{transform:translateX(20px)}
+  ${P} .dm-na-mant-tasto[disabled]{opacity:.5;cursor:not-allowed}
+  ${P} .dm-na-mant-tessere{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  ${P} .dm-na-mant-parola{font-size:17px!important;color:var(--mant)!important;filter:brightness(.82)}
+  html[data-theme="dark"] ${P} .dm-na-mant-parola,body.dark-theme ${P} .dm-na-mant-parola{filter:none}
+  html[data-theme="dark"] ${P} .dm-na-mant-tasto i,body.dark-theme ${P} .dm-na-mant-tasto i{background:#475569}
+  html[data-theme="dark"] ${P} .dm-na-mant-tasto[aria-checked="true"] i,body.dark-theme ${P} .dm-na-mant-tasto[aria-checked="true"] i{background:#22c55e}
+  ${P} .dm-na-foto-vuota[data-mezzo="moto"]{opacity:.9}
+  ${P} .dm-na-foto-vuota[data-mezzo="moto"] svg{width:min(52%,250px);height:auto;aspect-ratio:1}
+  @media (max-width:640px){
+    ${P} .dm-na-mant-testa{grid-template-columns:auto minmax(0,1fr);}
+    ${P} .dm-na-mant-tasto{grid-column:1/-1;justify-content:space-between;padding:6px 6px 6px 16px;flex-direction:row-reverse}
+  }
   ${P} .dm-na-riga{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--card-border,#e2e8f0);font-size:14px}
   ${P} .dm-na-riga:last-child{border:0}
   ${P} .dm-na-riga span{font-weight:700;color:var(--text-dim,#64748b)}

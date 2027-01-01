@@ -234,7 +234,11 @@ test("la card del marchio ha un padrone solo", async () => {
   assert.match(marca, /const brandSelect = panel\.querySelector\("select\[data-brand\]"\)/);
   assert.match(marca, /const modelSelect = panel\.querySelector\("select\[data-model\]"\)/);
   const disegno = marca.match(/const refreshPreview = \(\) => \{[\s\S]*?\n  \};/)[0];
-  assert.match(disegno, /carBrandVisual\(selectedBrand/);
+  /* Dalla 2.0.50 il riquadro sa anche le moto: lo disegna una funzione sola,
+   * che per un'automobile resta il marchio di sempre. */
+  assert.match(disegno, /marchioDelRiquadro\(selectedBrand/);
+  const riquadro = marca.match(/function marchioDelRiquadro\([\s\S]*?\n\}/)[0];
+  assert.match(riquadro, /carBrandVisual\(marca/);
 });
 
 test("il nome del marchio non finisce dentro l'icona", async () => {

@@ -24,19 +24,52 @@ export function nomeLeggibile(chiave) {
   return t ? t[0].toUpperCase() + t.slice(1) : "";
 }
 
-/* Le frasi di Home Assistant portano `{segnaposto}` e un po' di Markdown:
- * qui si riempiono i segnaposto e si toglie il Markdown, il testo resta
- * testo. */
-export function testoDelPasso(testo, segnaposti = {}) {
-  let t = pulito(testo);
-  if (!t) return "";
-  t = t.replace(/\{([a-zA-Z0-9_]+)\}/g, (tutto, nome) =>
+const conISegnaposti = (testo, segnaposti = {}) =>
+  pulito(testo).replace(/\{([a-zA-Z0-9_]+)\}/g, (tutto, nome) =>
     segnaposti && segnaposti[nome] !== undefined && segnaposti[nome] !== null
       ? String(segnaposti[nome])
       : tutto,
   );
+
+const UN_COLLEGAMENTO = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+const SI_APRE = /^https:\/\//i;
+const SOLO_UN_COLLEGAMENTO = /^[^\p{L}\p{N}[]*\[[^\]]+\]\(https:\/\/[^)\s]+\)[^\p{L}\p{N}]*$/iu;
+
+/* I collegamenti di una frase: «[questo link](https://…)». Quelli che si
+ * possono aprire — solo `https` — diventano tasti sotto la spiegazione: un
+ * indirizzo di accesso lungo tre righe, scritto in mezzo al testo, non si
+ * tocca e dall'app non si copia. Lo stesso indirizzo detto due volte e' un
+ * tasto solo, col primo nome. */
+export function collegamentiDelTesto(testo, segnaposti = {}) {
+  const visti = new Map();
+  for (const [, nome, indirizzo] of conISegnaposti(testo, segnaposti).matchAll(UN_COLLEGAMENTO)) {
+    if (!SI_APRE.test(indirizzo) || visti.has(indirizzo)) continue;
+    visti.set(indirizzo, pulito(nome.replace(/[*_`]/g, "")) || indirizzo);
+  }
+  return [...visti].map(([url, nome]) => ({ testo: nome, url }));
+}
+
+/* Le frasi di Home Assistant portano `{segnaposto}` e un po' di Markdown:
+ * qui si riempiono i segnaposto e si toglie il Markdown, il testo resta
+ * testo. Con `senzaIndirizzi` un collegamento che si apre resta col suo nome
+ * solo: l'indirizzo sta nel tasto (`collegamentiDelTesto`). */
+export function testoDelPasso(testo, segnaposti = {}, { senzaIndirizzi = false } = {}) {
+  let t = conISegnaposti(testo, segnaposti);
+  if (!t) return "";
+  /* Una riga che e' soltanto un collegamento — «**👉 [Apri questo link per
+   * entrare](…)**» — la dice gia' il suo tasto: scritta anche qui sarebbe la
+   * stessa frase due volte. */
+  if (senzaIndirizzi)
+    t = t
+      .split("\n")
+      .filter((riga) => !SOLO_UN_COLLEGAMENTO.test(riga))
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   return t
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
+    .replace(UN_COLLEGAMENTO, (_tutto, nome, indirizzo) =>
+      senzaIndirizzi && SI_APRE.test(indirizzo) ? nome : `${nome} (${indirizzo})`,
+    )
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/__([^_]+)__/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
@@ -113,6 +146,7 @@ function genereDelCampo(voce) {
     if (nome === "duration") return { tipo: "durata" };
     if (nome === "constant") return { tipo: "costante", valore: cfg.value, etichetta: cfg.label };
     if (nome === "icon") return { tipo: "testo" };
+    if (nome === "file") return { tipo: "file" };
     return { tipo: "testo" };
   }
   const tipo = pulito(voce?.type);
@@ -155,6 +189,14 @@ export function campiDelPasso(passo) {
       }
       const dove = sezione ? `step.${step}.sections.${sezione}.` : `step.${step}.`;
       const g = genereDelCampo(voce);
+      /* Un file da caricare qui non si carica: serve una strada che il
+       * foglio non ha. Quando e' facoltativo — di solito accanto c'e' il
+       * campo dove incollare lo stesso contenuto — non si mostra; quando e'
+       * obbligatorio resta un campo di testo, com'era. */
+      if (g.tipo === "file") {
+        if (voce.required !== true) continue;
+        g.tipo = "testo";
+      }
       const campo = {
         nome,
         sezione,
@@ -196,8 +238,9 @@ export function paroleDelPasso(passo, { nomeIntegrazione = "" } = {}) {
     testoDelPasso(parole.title, seg) ||
     pulito(nomeIntegrazione) ||
     nomeLeggibile(passo?.handler);
-  const spiegazione = testoDelPasso(parole[`step.${step}.description`], seg);
-  return { titolo, spiegazione };
+  const frase = parole[`step.${step}.description`];
+  const spiegazione = testoDelPasso(frase, seg, { senzaIndirizzi: true });
+  return { titolo, spiegazione, collegamenti: collegamentiDelTesto(frase, seg) };
 }
 
 /** Le voci di un menu, con le parole. */

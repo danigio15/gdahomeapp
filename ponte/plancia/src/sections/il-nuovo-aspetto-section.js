@@ -24,6 +24,7 @@
  * tema, e la cambia anche l'evento `dashboardmodern:aspetto`. Tocca solo
  * l'aspetto: nessun comando cambia. */
 import { oggettoWidget } from "../core/oggetti-widget.js";
+import { mezzoInPagina } from "./auto-termica-section.js";
 import { doc, esc, installStyle, planciaVisibile, root, t } from "./shared.js";
 
 export const CHIAVE_DELL_ASPETTO = "cd_aspetto";
@@ -535,19 +536,35 @@ function coloreDellaPaginaAttiva() {
   return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(tinta) ? tinta : COLORE_DI_CASA;
 }
 
+function eUnaMotoInPagina() {
+  try {
+    return mezzoInPagina() === "moto";
+  } catch (_errore) {
+    return false;
+  }
+}
+
 function decora() {
   if (!doc || !state.aspetto) return;
   const html = doc.documentElement;
   const tinta = coloreDellaPaginaAttiva();
   if (html.style.getPropertyValue("--dm-sez") !== tinta) html.style.setProperty("--dm-sez", tinta);
   for (const testata of doc.querySelectorAll(".dm-page-mast")) {
-    const chiave = OGGETTO_DELLA_PAGINA[testata.getAttribute("data-dm-page-mast") || ""];
-    if (!chiave || testata.querySelector(":scope > .dm-asp-ogg")) continue;
-    const posto = doc.createElement("span");
-    posto.className = "dm-asp-ogg";
-    posto.setAttribute("aria-hidden", "true");
+    const diPagina = OGGETTO_DELLA_PAGINA[testata.getAttribute("data-dm-page-mast") || ""];
+    if (!diPagina) continue;
+    /* La pagina del veicolo disegna quello che c'e': con una moto in uso il
+     * titolo dice «Moto», e accanto non ci sta un'automobilina. */
+    const chiave = diPagina === "ev" && eUnaMotoInPagina() ? "moto" : diPagina;
+    let posto = testata.querySelector(":scope > .dm-asp-ogg");
+    if (posto && (posto.dataset.dmOggetto || diPagina) === chiave) continue;
+    if (!posto) {
+      posto = doc.createElement("span");
+      posto.className = "dm-asp-ogg";
+      posto.setAttribute("aria-hidden", "true");
+      testata.appendChild(posto);
+    }
+    posto.dataset.dmOggetto = chiave;
     posto.innerHTML = oggettoWidget(chiave, "", `asp-mast-${chiave}`);
-    testata.appendChild(posto);
   }
   for (const tasto of doc.querySelectorAll(PULSANTI_CON_EMOJI)) {
     const primo = tasto.firstChild;

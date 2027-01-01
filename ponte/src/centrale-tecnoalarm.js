@@ -72,6 +72,18 @@
  * pannello a muro, sulle porte `ponte/audio/*` (`integrazioneAudio`). Il suo
  * stato dice anche le entita' dei processori collegati (`entita`), cosi' il
  * mixer si riempie con un tasto invece che un canale alla volta.
+ *
+ * ── GdAAuto ─────────────────────────────────────────────────────────
+ *
+ * «Pensa di integrare GdAAuto direttamente in GdAHome, come abbiamo fatto
+ * con l'antifurto e il resto.» La quinta e' GdAAuto
+ * (`ponte/integrazioni/gdaauto`): legge l'auto dall'account del costruttore
+ * e la fa diventare un dispositivo sempre uguale, che la plancia riconosce
+ * da sola. Come GdANav non nasce qui: e' la copia di
+ * `custom_components/gdaauto` della sua repository, al commit scritto in
+ * `ORIGINE.json` (`strumenti/porta-l-integrazione-gdaauto.mjs`). Arriva in
+ * casa per la stessa strada, dal Config di «Auto e viaggi», sulle porte
+ * `ponte/gdaauto/*` (`integrazioneGdaauto`).
  */
 
 import {
@@ -96,10 +108,13 @@ export const DOMINIO_GDANAV = "gdanav";
 
 export const DOMINIO_AUDIO = "gdahome_audio";
 
+export const DOMINIO_GDAAUTO = "gdaauto";
+
 const PREFISSO_TECNOALARM = "ponte/tecnoalarm";
 const PREFISSO_ANTIFURTO = "ponte/antifurto";
 const PREFISSO_GDANAV = "ponte/gdanav";
 const PREFISSO_AUDIO = "ponte/audio";
+const PREFISSO_GDAAUTO = "ponte/gdaauto";
 
 const comandiDi = (prefisso) =>
   Object.freeze(
@@ -112,6 +127,7 @@ export const COMANDI_TECNOALARM = comandiDi(PREFISSO_TECNOALARM);
 export const COMANDI_ANTIFURTO = comandiDi(PREFISSO_ANTIFURTO);
 export const COMANDI_GDANAV = comandiDi(PREFISSO_GDANAV);
 export const COMANDI_AUDIO = comandiDi(PREFISSO_AUDIO);
+export const COMANDI_GDAAUTO = comandiDi(PREFISSO_GDAAUTO);
 
 export const FOGLIETTO = "GDAHOME.txt";
 
@@ -144,6 +160,13 @@ const FOGLIETTO_DELL_AUDIO =
   "aggiornata: a ogni suo avvio, se ne porta una versione nuova, la ricopia qui.\n" +
   "Se vuoi toglierla, elimina prima il processore da Impostazioni → Dispositivi\n" +
   "e servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
+
+const FOGLIETTO_DI_GDAAUTO =
+  "Questa integrazione l'ha messa qui l'add-on «GdAHome», dal Config di «Auto e\n" +
+  "viaggi» («Aggiungi l'integrazione GdAAuto»). L'add-on la tiene aggiornata:\n" +
+  "a ogni suo avvio, se ne porta una versione nuova, la ricopia qui.\n" +
+  "Se vuoi toglierla, elimina prima GdAAuto da Impostazioni → Dispositivi e\n" +
+  "servizi, poi cancella questa cartella e riavvia Home Assistant.\n";
 
 /* Le classi di Home Assistant che fanno di una zona un «ingresso» (un
  * contatto: porta, finestra, basculante). Tutte le altre zone della centrale
@@ -540,6 +563,30 @@ export function integrazioneAudio({
     nome: "GdAHome Audio",
     foglietto: FOGLIETTO_DELL_AUDIO,
     conLeEntita: true,
+    sorgente,
+    ...(destinazione ? { destinazione } : {}),
+  });
+}
+
+/** GdAAuto, l'auto letta dall'account del costruttore: la stessa strada, dal
+ * Config di «Auto e viaggi» (`ponte/gdaauto/*`). E' la copia della sua
+ * repository al commit di `ORIGINE.json`
+ * (`strumenti/porta-l-integrazione-gdaauto.mjs`). */
+export function integrazioneGdaauto({
+  casa,
+  registro = null,
+  aggiornamenti = null,
+  sorgente = process.env.PONTE_GDAAUTO || "/app/integrazioni/gdaauto",
+  destinazione,
+} = {}) {
+  return new CentraleTecnoalarm({
+    casa,
+    registro,
+    aggiornamenti,
+    dominio: DOMINIO_GDAAUTO,
+    prefisso: PREFISSO_GDAAUTO,
+    nome: "GdAAuto",
+    foglietto: FOGLIETTO_DI_GDAAUTO,
     sorgente,
     ...(destinazione ? { destinazione } : {}),
   });
