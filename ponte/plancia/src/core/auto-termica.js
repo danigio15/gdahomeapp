@@ -901,7 +901,11 @@ export const TEMPERATURE_DELL_AUTO = Object.freeze([
 export const SALUTE_DELLA_BATTERIA = Object.freeze([
   Object.freeze({ chi: "capacita", campo: "capacitaStimata", ref: "dm.ev_capacita_stimata" }),
   Object.freeze({ chi: "salute", campo: "saluteBatteria", ref: "dm.ev_salute_batteria" }),
-  Object.freeze({ chi: "resistenza", campo: "resistenzaBatteria", ref: "dm.ev_resistenza_batteria" }),
+  Object.freeze({
+    chi: "resistenza",
+    campo: "resistenzaBatteria",
+    ref: "dm.ev_resistenza_batteria",
+  }),
 ]);
 
 const valoreDi = (lettura, campo) => {

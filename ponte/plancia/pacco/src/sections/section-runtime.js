@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-NKID3IQA.js";
+} from "../../chunk-E42LANO5.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-HCLAINY5.js";
+} from "../../chunk-5E4W47HO.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-XOJNQJPF.js";
+} from "../../chunk-I5DZ342B.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-TIFJG6IJ.js";
+} from "../../chunk-DU2VAJLA.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,7 +847,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-FGRM7YPE.js";
+} from "../../chunk-HYD4JNY7.js";
 import {
   pivotKey
 } from "../../chunk-M2XEUVVQ.js";
@@ -15887,7 +15887,11 @@ var TEMPERATURE_DELL_AUTO = Object.freeze([
 var SALUTE_DELLA_BATTERIA = Object.freeze([
   Object.freeze({ chi: "capacita", campo: "capacitaStimata", ref: "dm.ev_capacita_stimata" }),
   Object.freeze({ chi: "salute", campo: "saluteBatteria", ref: "dm.ev_salute_batteria" }),
-  Object.freeze({ chi: "resistenza", campo: "resistenzaBatteria", ref: "dm.ev_resistenza_batteria" })
+  Object.freeze({
+    chi: "resistenza",
+    campo: "resistenzaBatteria",
+    ref: "dm.ev_resistenza_batteria"
+  })
 ]);
 var valoreDi = (lettura4, campo7) => {
   const v = lettura4?.caselle?.[campo7]?.valore;
