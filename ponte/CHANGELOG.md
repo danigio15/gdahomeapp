@@ -14,6 +14,12 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.53
+
+- **L'auto dal portale racconta molto di più.** «Vedi se possiamo recuperare tutti i dati che vengono trasferiti dell'auto.» Chi legge l'auto dal portale dati europeo prima vedeva il minimo; ora ogni dato che il portale manda ha la sua voce, e nasce solo se l'auto lo dice: cofano, tetto apribile, luci di posizione, chilometri e giorni al tagliando e al cambio dell'olio, livello dell'olio, AdBlue, l'ultimo viaggio e il conto dall'ultimo rifornimento, le medie di lungo periodo, altitudine, direzione, umidità fuori, la batteria a 12 V. Tutto il resto che arriva si trova in una voce sola, «Altri dati», con ogni campo nei dettagli; la posizione non ci finisce mai.
+- **La salute della batteria, senza officina.** «Vedi se riusciamo a recuperare anche lo stato batteria e le prestazioni delle celle.» Le singole celle l'auto non le manda a nessuno: restano dentro la centralina. Ma da tensione, corrente e carica del pacco l'auto ora stima la capacità (quanti kWh vale il 100 %, dall'energia entrata nelle ricariche divisa per i punti guadagnati), la salute in percento rispetto al valore da nuova, e la resistenza interna del pacco, che cresce quando la batteria invecchia. Sono stime sul pacco intero, non misure cella per cella, e si affinano dopo qualche ricarica.
+- **Porte chiuse non più segnalate aperte, e la diagnostica più riservata.** Sul portale un'auto tutta chiusa risultava con portiere, bagagliaio e finestrini «aperti»: ora sono letti bene. E il file di diagnostica non contiene più l'indirizzo di rete dell'auto né i numeri della SIM.
+
 ## 2.0.52
 
 - **Una moto a benzina non mostra più la ricarica.** «Se la moto non è elettrica non deve prendere i dati di evcc.» Chi aggiunge lo scooter sceglie «Moto», marca e modello, e la tendina del motore non la tocca: la pagina lo trattava da elettrico, con la linguetta Ricarica, il limite di carica e le ricariche di casa di un'altra macchina. Ora una moto di cui nessuno ha detto il motore vale come termica, a meno che la marca o il modello siano elettrici, o abbia una batteria di trazione o i kWh. Nel Config la tendina «Motore» dice quello che la pagina ne pensa, e chi sceglie «Elettrica» la ritrova.
