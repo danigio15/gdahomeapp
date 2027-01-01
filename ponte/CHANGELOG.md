@@ -14,6 +14,10 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.54
+
+- **La salute della batteria, a colpo d'occhio nella pagina Auto.** I tre dati sulla salute del pacco — la capacità stimata in kWh, la salute in percento e la resistenza interna — prima finivano in fondo, fra gli «Altri dati». Ora hanno il loro blocco nella pagina Auto: una barra che mostra a che punto è la salute e le tre cifre accanto, una di fianco all'altra. Nasce solo quando l'auto li dà, e resta pulito quando non ci sono.
+
 ## 2.0.53
 
 - **L'auto dal portale racconta molto di più.** «Vedi se possiamo recuperare tutti i dati che vengono trasferiti dell'auto.» Chi legge l'auto dal portale dati europeo prima vedeva il minimo; ora ogni dato che il portale manda ha la sua voce, e nasce solo se l'auto lo dice: cofano, tetto apribile, luci di posizione, chilometri e giorni al tagliando e al cambio dell'olio, livello dell'olio, AdBlue, l'ultimo viaggio e il conto dall'ultimo rifornimento, le medie di lungo periodo, altitudine, direzione, umidità fuori, la batteria a 12 V. Tutto il resto che arriva si trova in una voce sola, «Altri dati», con ogni campo nei dettagli; la posizione non ci finisce mai.
