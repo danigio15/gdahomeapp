@@ -216,5 +216,5 @@ test("dalle commissioni: chi amministra si', un ospite no, e senza di lei non si
   r = await chiedi({ chiChiede: "u1", puoAmministrare: true, dalTelefono: false });
   assert.equal(r.success, true);
   assert.equal(r.result.portata, true);
-  assert.equal(COMANDI_AUDIO.length, 7);
+  assert.equal(COMANDI_AUDIO.length, 8);
 });

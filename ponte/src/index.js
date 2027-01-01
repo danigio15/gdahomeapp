@@ -842,6 +842,16 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   const gdaauto = integrazioneGdaauto({ casa, aggiornamenti, registro });
   gdaauto.aggiornaSeNostra();
   commissioni.gdaauto = gdaauto;
+  /* «Deve viaggiare nell'add-on, non aggiornamento separato.» Quelle che chi
+   * amministra ha fatto prendere in carico all'add-on restano nostre anche se
+   * HACS le riscrive o le toglie: si guarda ogni minuto, ed e' un'occhiata a
+   * un file finche' non c'e' niente da fare (`riprendiSeInCarico`). */
+  const portate = [tecnoalarm, antifurto, gdanav, audio, gdaauto];
+  const tieniInCarico = () => {
+    for (const una of portate) void una.riprendiSeInCarico();
+  };
+  tieniInCarico();
+  setInterval(tieniInCarico, 60_000).unref();
   /* «Cosa c'e' in casa» nel config: lo sa l'assistente delle notifiche. */
   commissioni.notifiche = notifiche;
   /* Una casa di prova fatta prima di un riavvio vale ancora: al centralino

@@ -491,6 +491,64 @@ const PORTATE = {
 
 const CHIAVI_PORTATE = Object.keys(PORTATE);
 
+/* ── «Deve viaggiare nell'add-on, non aggiornamento separato» ────────────
+ *
+ * Un'integrazione messa da HACS qui si diceva soltanto: «GdAHome non la
+ * tocca». Restava ferma alla versione di HACS — le moto non si vedevano — e
+ * il veicolo si poteva collegare solo da «Dispositivi e servizi». Adesso chi
+ * amministra la fa prendere in carico all'add-on con un tasto
+ * (`ponte/<sigla>/prendi`): quello che e' collegato resta, e da li' si
+ * aggiorna con l'add-on. E il veicolo si collega da qui in ogni caso.
+ *
+ * Le frasi sono le stesse per GdAAuto e GdANav: cambia il nome. */
+const conIlNome = (frase, parole, s = {}) =>
+  frase
+    .replaceAll("{nome}", parole.nome)
+    .replaceAll("{installata}", clean(s.versioneInstallata) || "?")
+    .replaceAll("{portata}", clean(s.versione) || "?");
+
+const diAltri = (parole, s) =>
+  conIlNome(
+    t(
+      "{nome} è in Home Assistant messa da HACS o a mano, alla versione {installata}; l'add-on porta la {portata}. Falla viaggiare con l'add-on: si aggiorna insieme a lui, senza HACS, e quello che hai già collegato resta com'è.",
+      "{nome} is in Home Assistant, added from HACS or by hand, at version {installata}; the add-on carries {portata}. Let it travel with the add-on: it updates together with it, without HACS, and what you have already connected stays as it is.",
+    ),
+    parole,
+    s,
+  );
+
+/* Con qualcosa gia' collegato, «poi premi Collega» sarebbe un passo in piu'
+ * che non serve: dopo il riavvio e' tutto com'era, alla versione nuova. */
+const nuovaDaRiavviare = (parole, s) =>
+  conIlNome(
+    t(
+      "La versione nuova di {nome} è in Home Assistant, ma parte solo dopo un riavvio. Riavvialo: quello che hai collegato resta com'è.",
+      "The new version of {nome} is in Home Assistant, but it only starts after a restart. Restart it: what you have connected stays as it is.",
+    ),
+    parole,
+    s,
+  );
+const tastoPrendi = () => t("Falla viaggiare con l'add-on", "Let it travel with the add-on");
+
+const confermaPrendi = (parole, s) =>
+  conIlNome(
+    t(
+      "GdAHome mette in Home Assistant la {nome} dell'add-on ({portata}) al posto di quella che c'è ({installata}), e da qui la aggiorna lui. Quello che hai collegato resta. Poi serve riavviare Home Assistant, una volta sola. Procedo?",
+      "GdAHome will put the add-on's {nome} ({portata}) into Home Assistant in place of the one that is there ({installata}), and will keep it updated from now on. What you have connected stays. Then Home Assistant needs one restart. Go ahead?",
+    ),
+    parole,
+    s,
+  );
+
+const notaSuHacs = (parole) =>
+  conIlNome(
+    t(
+      "{nome} ora viaggia con l'add-on. In HACS resta in elenco: puoi toglierla da lì, o ignorare i suoi aggiornamenti. Se HACS la riscrive o la cancella, l'add-on la rimette da solo entro un minuto.",
+      "{nome} now travels with the add-on. It stays listed in HACS: you can remove it there, or ignore its updates. If HACS overwrites or deletes it, the add-on puts it back by itself within a minute.",
+    ),
+    parole,
+  );
+
 function chiediAllaPortata(chiave, tipo, attesa = ASPETTA) {
   return chiediAHomeAssistant(
     { type: `${PORTATE[chiave].prefisso}/${tipo}`, lingua: clean(activeLocale()) || "it" },
@@ -533,23 +591,38 @@ export function portataMarkup(chiave) {
   if (!s?.portata) return "";
   const voci = Array.isArray(s.voci) ? s.voci : [];
   const righe = [`<div class="ed-sec-title">${parole.icona} ${esc(parole.titolo())}</div>`];
-  if (s.installata && !s.nostra) {
-    righe.push(`<small>${esc(parole.daHacs())}</small>`);
-  } else {
-    if (voci.length)
-      righe.push(
-        `<ul class="dm-gdanav-voci">${voci
+  const elenco = () =>
+    voci.length
+      ? `<ul class="dm-gdanav-voci">${voci
           .map(
             (voce) =>
               `<li data-stato="${esc(clean(voce.stato))}"><strong>${esc(voce.titolo)}</strong><span>${esc(
                 clean(voce.stato) === "loaded" ? "✓" : clean(voce.stato),
               )}</span></li>`,
           )
-          .join("")}</ul>`,
+          .join("")}</ul>`
+      : "";
+  if (s.installata && !s.nostra) {
+    /* Messa da HACS o a mano. Un ponte di prima non la sa prendere in
+     * carico: li' resta la frase di sempre. */
+    righe.push(`<small>${esc(s.siPrende ? diAltri(parole, s) : parole.daHacs())}</small>`);
+    if (voci.length) righe.push(elenco());
+    if (s.siPrende) righe.push(tastoDellaPortata(chiave, "prendi", `📦 ${tastoPrendi()}`));
+    /* Il veicolo si collega da qui comunque: la procedura e' di Home
+     * Assistant, e la sa fare anche la copia di HACS. */
+    if (s.caricata)
+      righe.push(
+        tastoDellaPortata(chiave, "collega", `${parole.icona} ${parole.collega(voci.length > 0)}`),
       );
+  } else {
+    if (voci.length) righe.push(elenco());
+    if (s.nostra && s.inCarico)
+      righe.push(`<small data-portata-hacs>${esc(notaSuHacs(parole))}</small>`);
     if (s.serveRiavvio) {
       righe.push(
-        `<div class="dm-gdanav-nota">${esc(parole.daRiavviare())}</div>`,
+        `<div class="dm-gdanav-nota">${esc(
+          voci.length ? nuovaDaRiavviare(parole, s) : parole.daRiavviare(),
+        )}</div>`,
         tastoDellaPortata(
           chiave,
           "riavvia",
@@ -617,6 +690,27 @@ async function aggiungiLaPortata(chiave) {
   }
 }
 
+/* «Falla viaggiare con l'add-on»: la cartella diventa la nostra. */
+async function prendiLaPortata(chiave) {
+  const sua = portate[chiave];
+  if (sua.inVolo) return;
+  sua.inVolo = true;
+  diceLaPortata(chiave, t("Un momento…", "One moment…"));
+  try {
+    sua.stato = await chiediAllaPortata(chiave, "prendi");
+    diceLaPortata(chiave, "");
+  } catch (errore) {
+    diceLaPortata(
+      chiave,
+      "",
+      clean(errore?.message) || t("Non ha funzionato.", "That did not work."),
+    );
+  } finally {
+    sua.inVolo = false;
+    disegnaLaPortata(chiave);
+  }
+}
+
 async function riavviaPerLaPortata(chiave) {
   const sua = portate[chiave];
   if (sua.inVolo) return;
@@ -657,6 +751,19 @@ function clicSullaPortata(event) {
           si: t("Aggiungi", "Add"),
         },
         () => void aggiungiLaPortata(chiave),
+      );
+      return true;
+    }
+    if (event.target.closest(`[data-${chiave}-prendi]`)) {
+      event.preventDefault();
+      chiediConferma(
+        {
+          icona: "📦",
+          titolo: parole.titolo(),
+          messaggio: confermaPrendi(parole, portate[chiave].stato || {}),
+          si: tastoPrendi(),
+        },
+        () => void prendiLaPortata(chiave),
       );
       return true;
     }

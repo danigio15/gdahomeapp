@@ -79,7 +79,14 @@ import {
 } from "../core/vehicle-model.js";
 import { cosaFaIlMantenitore, presaAccesa, wattDelMantenitore } from "../core/mantenitore.js";
 import { domandaDellAvvio, righeDellaStoria } from "../core/quando-e-partito.js";
-import { activeVehicle, activeVehiclePhoto, profiles } from "./ev-section.js";
+import { contatoreProbabileDellaColonnina } from "../core/wallbox-device-binding.js";
+import {
+  activeVehicle,
+  activeVehiclePhoto,
+  apriLaCasellaNelConfig,
+  mettiLaCasellaDiCasa,
+  profiles,
+} from "./ev-section.js";
 import {
   datiMarkup,
   laViaDellAuto,
@@ -947,6 +954,30 @@ function rigaDellaRicarica(r) {
   </div>`;
 }
 
+/* Manca il contatore delle ricariche: lo si dice, e a chi configura si da' il
+ * modo di rimetterlo da qui. «Continuo a non vedere i dati di ricarica»: la
+ * riga da riempire sta in fondo alla scheda di un veicolo, dietro la matita.
+ * Un tasto ci porta davanti; e se in casa c'e' un sensore solo che puo'
+ * essere lui, un altro lo mette con un tocco. */
+function contatoreDaScegliere(l) {
+  const frase = `<p class="dm-na-vuoto">${esc(
+      t(
+        "Per lo storico serve l'energia erogata dalla colonnina, in kWh (la potenza non basta). Si sceglie nel Config, in «Auto e viaggi», alla riga «Energia wallbox oggi (kWh)».",
+        "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.",
+      ),
+    )}</p>`;
+  if (root.dmPuoConfigurare?.() === false) return frase;
+  const probabile = contatoreProbabileDellaColonnina(l.lettore.stati);
+  const nome = probabile
+    ? clean(l.lettore.stati[probabile]?.attributes?.friendly_name) || probabile
+    : "";
+  return `${frase}<div class="dm-na-rimedi">${
+    probabile
+      ? `<button type="button" class="dm-na-rimedio" data-tono="primo" data-na-usa-contatore="${esc(probabile)}">${esc(t("Usa", "Use"))} «${esc(nome)}»</button>`
+      : ""
+  }<button type="button" class="dm-na-rimedio" data-na-scegli-contatore>${esc(t("Scegli il contatore", "Choose the meter"))}</button></div>`;
+}
+
 function cartaStorico(l) {
   const finestra = finestraDelloStorico(state.vista, {
     mese: state.mese,
@@ -955,13 +986,7 @@ function cartaStorico(l) {
   });
   const s = state.storico;
   let corpo = "";
-  if (!l.lettore.entita("dm.ev_energia_wallbox_oggi"))
-    corpo = `<p class="dm-na-vuoto">${esc(
-      t(
-        "Per lo storico serve l'energia erogata dalla colonnina, in kWh (la potenza non basta). Si sceglie nel Config, in «Auto e viaggi», alla riga «Energia wallbox oggi (kWh)».",
-        "History needs the energy delivered by the charger, in kWh (power is not enough). Choose it in the Config, under “Car and trips”, on the row “Wallbox energy today (kWh)”.",
-      ),
-    )}</p>`;
+  if (!l.lettore.entita("dm.ev_energia_wallbox_oggi")) corpo = contatoreDaScegliere(l);
   else if (s.stato === "carico" || s.stato === "vuoto")
     corpo = `<p class="dm-na-vuoto">${esc(t("Leggo lo storico di Home Assistant…", "Reading Home Assistant history…"))}</p>`;
   else if (s.stato === "errore")
@@ -1676,6 +1701,17 @@ function alTocco(evento) {
     ridisegna();
     return;
   }
+  const daUsare = bersaglio?.closest?.("[data-na-usa-contatore]");
+  if (daUsare) {
+    mettiLaCasellaDiCasa("dm.ev_energia_wallbox_oggi", daUsare.dataset.naUsaContatore);
+    state.storico = { chiave: "", stato: "vuoto", dati: null };
+    ridisegna();
+    return;
+  }
+  if (bersaglio?.closest?.("[data-na-scegli-contatore]")) {
+    apriLaCasellaNelConfig("dm.ev_energia_wallbox_oggi");
+    return;
+  }
   const presa = bersaglio?.closest?.("[data-na-mantenitore]");
   if (presa) {
     const entita = clean(presa.dataset.naMantenitore);
@@ -2063,6 +2099,12 @@ function stile() {
     background:var(--surface-2,#f8fafc);color:#059669;font:inherit;font-size:14px;font-weight:900;cursor:pointer}
   ${P} .dm-na-vuoto{margin:8px 0;padding:18px;border-radius:15px;text-align:center;font-size:13.5px;font-weight:700;
     color:var(--text-dim,#64748b);background:var(--surface-2,#f8fafc)}
+
+  ${P} .dm-na-rimedi{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0 4px}
+  ${P} .dm-na-rimedio{min-height:46px;padding:11px 18px;border-radius:14px;border:1px solid var(--card-border,#e2e8f0);
+    background:var(--surface-2,#f8fafc);color:var(--text,#0f172a);font:inherit;font-size:14px;font-weight:900;cursor:pointer;
+    max-width:100%;overflow-wrap:anywhere}
+  ${P} .dm-na-rimedio[data-tono="primo"]{background:#0f172a;border-color:#0f172a;color:#fff}
 
   /* viaggi e stato */
   ${P} .dm-na-parti{display:flex;height:12px;border-radius:9px;overflow:hidden;gap:2px}

@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-R4656WSB.js";
+} from "./chunk-VRETKOL6.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-BGSHFJNY.js";
+} from "./chunk-OQPFD7JB.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-4CKUG7DL.js";
+} from "./chunk-AJHLA42D.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5500,6 +5500,56 @@ function rimettiLaColonnina(colonnina) {
   } catch (_errore) {
     return false;
   }
+  return true;
+}
+function mettiLaCasellaDiCasa(ref, entita) {
+  const chiave = clean(ref);
+  const valore = clean(entita);
+  if (!eDellaWallbox(chiave) || !valore) return false;
+  return rimettiLaColonnina({ [chiave]: valore });
+}
+function apriLaCasellaNelConfig(ref) {
+  const chiave = clean(ref);
+  if (!chiave || !doc) return false;
+  try {
+    root.apriConfigEntita?.();
+    root.editorSwitch?.("sez2");
+  } catch (_errore) {
+    return false;
+  }
+  let giri = 0;
+  let aperta2 = false;
+  const cerca = () => {
+    giri += 1;
+    const campo = doc.querySelector(`#ed-body .ed-slot-in[data-ref="${chiave}"]`);
+    const riga = campo?.closest?.(".ed-slot");
+    if (riga) {
+      for (let chiuso = riga.closest("details"); chiuso; chiuso = chiuso.parentElement?.closest("details"))
+        chiuso.open = true;
+    }
+    if (riga && riga.offsetParent !== null) {
+      riga.scrollIntoView?.({ block: "center" });
+      riga.dataset.dmCercata = "true";
+      riga.style.outline = "3px solid #0ea5e9";
+      riga.style.outlineOffset = "4px";
+      riga.style.borderRadius = "12px";
+      root.setTimeout?.(() => {
+        delete riga.dataset.dmCercata;
+        riga.style.outline = "";
+        riga.style.outlineOffset = "";
+      }, 5e3);
+      return;
+    }
+    if (!aperta2) {
+      const matita = doc.querySelector(`#ed-body [data-ev-edit="${Math.max(0, activeIndex())}"]`);
+      if (matita) {
+        aperta2 = true;
+        matita.click();
+      }
+    }
+    if (giri < 40) root.setTimeout?.(cerca, 200);
+  };
+  root.setTimeout?.(cerca, 200);
   return true;
 }
 function mostraLeCaselleDellaColonnina(mappaCasa = caselleDiCasa(), anche = []) {
@@ -15862,6 +15912,8 @@ export {
   liveState,
   vehiclePlugged,
   activeVehiclePhoto,
+  mettiLaCasellaDiCasa,
+  apriLaCasellaNelConfig,
   mostraLeCaselleDellaColonnina,
   bozzaAperta,
   editedVehicle,

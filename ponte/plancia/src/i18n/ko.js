@@ -9153,4 +9153,11 @@ export default Object.freeze({
   "GdAHome will put the GdAAuto integration into Home Assistant. Then Home Assistant needs one restart. Go ahead?": "GdAHome이 GdAAuto 통합을 Home Assistant에 추가합니다. 그다음 Home Assistant를 한 번 다시 시작해야 합니다. 계속할까요?",
   "Home Assistant is restarting. In a couple of minutes reopen “Car and trips” and press “Connect your car”.": "Home Assistant가 다시 시작되는 중입니다. 몇 분 뒤 “자동차와 여행”을 다시 열고 “내 차 연결”을 누르세요.",
   "The GdAAuto integration is in Home Assistant, but Home Assistant only sees it after a restart. Restart it, then come back here and press “Connect your car”.": "GdAAuto 통합이 Home Assistant에 있지만 Home Assistant는 다시 시작한 뒤에야 인식합니다. 다시 시작한 다음 여기로 돌아와 “내 차 연결”을 누르세요.",
+  "Use": "사용",
+  "Choose the meter": "계량기 선택",
+  "{nome} is in Home Assistant, added from HACS or by hand, at version {installata}; the add-on carries {portata}. Let it travel with the add-on: it updates together with it, without HACS, and what you have already connected stays as it is.": "{nome}이(가) HACS 또는 수동으로 Home Assistant에 설치되어 있고 버전은 {installata}입니다. 애드온에는 {portata}이(가) 들어 있습니다. 애드온과 함께 가도록 하세요: HACS 없이 애드온과 함께 업데이트되고, 이미 연결한 것은 그대로 남습니다.",
+  "Let it travel with the add-on": "애드온과 함께 가게 하기",
+  "GdAHome will put the add-on's {nome} ({portata}) into Home Assistant in place of the one that is there ({installata}), and will keep it updated from now on. What you have connected stays. Then Home Assistant needs one restart. Go ahead?": "GdAHome이 지금 있는 {nome}({installata}) 대신 애드온의 것({portata})을 Home Assistant에 넣고, 앞으로는 애드온이 업데이트합니다. 연결한 것은 그대로 남습니다. 그다음 Home Assistant를 한 번 다시 시작해야 합니다. 진행할까요?",
+  "{nome} now travels with the add-on. It stays listed in HACS: you can remove it there, or ignore its updates. If HACS overwrites or deletes it, the add-on puts it back by itself within a minute.": "{nome}은(는) 이제 애드온과 함께 갑니다. HACS 목록에는 남아 있습니다: 거기서 제거하거나 업데이트를 무시해도 됩니다. HACS가 덮어쓰거나 지우면 애드온이 1분 안에 스스로 되돌려 놓습니다.",
+  "The new version of {nome} is in Home Assistant, but it only starts after a restart. Restart it: what you have connected stays as it is.": "{nome}의 새 버전이 Home Assistant에 들어갔지만 다시 시작한 뒤에야 동작합니다. 다시 시작하세요: 연결한 것은 그대로 남습니다.",
 });

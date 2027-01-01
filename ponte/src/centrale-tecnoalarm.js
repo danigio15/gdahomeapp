@@ -16,6 +16,9 @@
  *  - `…/installa`: la copia in `custom_components/tecnoalarm`. Home Assistant
  *    le integrazioni nuove le vede solo all'avvio, quindi la prima volta serve
  *    un riavvio — e lo si dice;
+ *  - `…/prendi`: una cartella che c'e' gia', messa da HACS o a mano, diventa
+ *    la nostra e da li' segue l'add-on (piu' sotto, «Deve viaggiare
+ *    nell'add-on»);
  *  - `…/riavvia`: il riavvio di Home Assistant, lo stesso di Impostazioni;
  *  - `…/avvia`, `…/passo`, `…/leggi`, `…/annulla`: la procedura guidata di
  *    Home Assistant (indirizzo, passphrase, codice), per QUESTA integrazione
@@ -96,7 +99,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 import { Integrazioni } from "./integrazioni.js";
 
@@ -118,7 +121,7 @@ const PREFISSO_GDAAUTO = "ponte/gdaauto";
 
 const comandiDi = (prefisso) =>
   Object.freeze(
-    ["stato", "installa", "riavvia", "avvia", "passo", "leggi", "annulla"].map(
+    ["stato", "installa", "prendi", "riavvia", "avvia", "passo", "leggi", "annulla"].map(
       (cosa) => `${prefisso}/${cosa}`,
     ),
   );
@@ -130,6 +133,24 @@ export const COMANDI_AUDIO = comandiDi(PREFISSO_AUDIO);
 export const COMANDI_GDAAUTO = comandiDi(PREFISSO_GDAAUTO);
 
 export const FOGLIETTO = "GDAHOME.txt";
+
+/* ── «Deve viaggiare nell'add-on, non aggiornamento separato» ────────────
+ *
+ * Un'integrazione messa da HACS non la si toccava, e restava ferma alla
+ * versione di HACS mentre l'add-on ne portava una piu' nuova: due posti da
+ * aggiornare, e le marche nuove non si vedevano. Ora chi amministra puo'
+ * dirlo con un tasto (`…/prendi`): la cartella diventa la nostra, col
+ * foglietto, e da li' segue l'add-on come quella messa da noi.
+ *
+ * Solo che HACS non lo sa. Se li' si preme «Aggiorna» riscrive la cartella, e
+ * se la si toglie da HACS la cancella. Per questo la scelta si ricorda FUORI
+ * dalla cartella (`RICORDO`, nei dati dell'add-on): finche' c'e', una
+ * cartella riscritta da altri si riprende, e una sparita si rimette se in
+ * Home Assistant ci sono ancora le sue voci — cioe' se qualcuno la usa. Una
+ * cartella sparita senza piu' voci e' qualcuno che l'ha tolta davvero: li' il
+ * ricordo si butta e non si rimette niente. */
+const ricordoDi = (dominio) =>
+  join(process.env.PONTE_RICORDI || "/data", `integrazione-${dominio}-in-carico`);
 
 /* Una copia nuova con lo stesso numero di versione (GdANav cambia anche
  * senza cambiare numero): Home Assistant dice la versione di prima, che e'
@@ -247,6 +268,7 @@ export class CentraleTecnoalarm {
       process.env.PONTE_COMPONENTI_CASA || "/homeassistant/custom_components",
       dominio,
     ),
+    ricordo = ricordoDi(dominio),
   } = {}) {
     /* Quale integrazione: il suo dominio in Home Assistant, il nome delle sue
      * porte e come la si chiama a chi legge. Di serie la Tecnoalarm. */
@@ -264,6 +286,8 @@ export class CentraleTecnoalarm {
     this.aggiornamenti = aggiornamenti;
     this.sorgente = sorgente;
     this.destinazione = destinazione;
+    /* Dove si ricorda che questa integrazione l'ha presa in carico l'add-on. */
+    this.ricordo = ricordo;
     /* Le procedure guidate passano dalle stesse porte delle integrazioni, ma
      * con un suo elenco: una procedura cominciata altrove qui non si muove. */
     this.procedure = new Integrazioni({ casa, registro: this.registro });
@@ -283,6 +307,11 @@ export class CentraleTecnoalarm {
 
   get nostra() {
     return existsSync(join(this.destinazione, FOGLIETTO));
+  }
+
+  /** Se chi amministra ha detto che deve viaggiare con l'add-on. */
+  get inCarico() {
+    return existsSync(this.ricordo);
   }
 
   /** Se Home Assistant l'ha caricata, e quale versione: `""` se non la conosce.
@@ -319,6 +348,7 @@ export class CentraleTecnoalarm {
   }
 
   async stato(lingua = "it") {
+    await this.riprendiSeInCarico();
     const disponibile = versioneDi(this.sorgente);
     const installata = this.installata;
     const caricata = await this.versioneCaricata();
@@ -370,6 +400,10 @@ export class CentraleTecnoalarm {
       marche: marcheDi(this.sorgente, lingua),
       installata,
       nostra: installata && this.nostra,
+      /* Questo ponte la sa prendere in carico (`…/prendi`): una plancia
+       * davanti a un ponte di prima il tasto non lo mostra. */
+      siPrende: true,
+      inCarico: this.inCarico,
       versioneInstallata: installata ? versioneDi(this.destinazione) : "",
       caricata: Boolean(caricata),
       versioneCaricata: caricata,
@@ -405,6 +439,69 @@ export class CentraleTecnoalarm {
     }
     this._copia();
     this.registro.info(`${this.sigla}: integrazione ${versioneDi(this.sorgente)} copiata in casa`);
+  }
+
+  /** «Deve viaggiare nell'add-on»: la cartella che c'e', di chiunque sia,
+   * diventa la nostra e da qui segue l'add-on. Le voci in Home Assistant non
+   * si toccano: il dominio e' lo stesso, i veicoli restano collegati. */
+  prendi() {
+    if (!this.portata) {
+      const errore = new Error(`questo add-on non porta l'integrazione ${this.nome}`);
+      errore.code = "non-portata";
+      throw errore;
+    }
+    const cera = this.installata;
+    this._copia();
+    /* C'era gia', e Home Assistant la sta usando: la copia nuova vale dal
+     * riavvio, anche a pari numero di versione. */
+    if (cera) writeFileSync(join(this.destinazione, DA_RIAVVIARE), "", "utf8");
+    try {
+      mkdirSync(dirname(this.ricordo), { recursive: true });
+      writeFileSync(this.ricordo, `${new Date().toISOString()}\n`, "utf8");
+    } catch (errore) {
+      this.registro.attenzione(
+        `${this.sigla}: presa in carico, ma non ho potuto ricordarlo: ${errore?.message || errore}`,
+      );
+    }
+    this.registro.info(
+      `${this.sigla}: integrazione presa in carico, ${versioneDi(this.sorgente)} copiata in casa`,
+    );
+  }
+
+  /** Quella presa in carico resta nostra: se qualcun altro ha riscritto la
+   * cartella (HACS, «Aggiorna») la si riprende, e se e' sparita (tolta da
+   * HACS) la si rimette — ma solo se in Home Assistant ci sono ancora le sue
+   * voci. Senza voci e' stata tolta davvero: si dimentica. */
+  async riprendiSeInCarico() {
+    try {
+      if (!this.inCarico || !this.portata) return false;
+      if (this.installata && this.nostra) return false;
+      if (!this.installata) {
+        let voci;
+        try {
+          voci = await this.casa.chiedi({ type: "config_entries/get" });
+        } catch (_errore) {
+          /* Home Assistant non risponde (si sta riavviando): si riprova dopo. */
+          return false;
+        }
+        if (!(voci || []).some((v) => v?.domain === this.dominio)) {
+          rmSync(this.ricordo, { force: true });
+          this.registro.info(
+            `${this.sigla}: tolta da casa e senza voci, non la tengo piu' in carico`,
+          );
+          return false;
+        }
+      }
+      this._copia();
+      writeFileSync(join(this.destinazione, DA_RIAVVIARE), "", "utf8");
+      this.registro.info(
+        `${this.sigla}: la cartella non era piu' la nostra, rimessa la ${versioneDi(this.sorgente)}: vale dal prossimo riavvio di Home Assistant`,
+      );
+      return true;
+    } catch (errore) {
+      this.registro.attenzione(`${this.sigla}: non l'ho ripresa: ${errore?.message || errore}`);
+      return false;
+    }
   }
 
   /** All'avvio del ponte: la nostra si tiene al passo con l'add-on. Una
@@ -461,6 +558,10 @@ export class CentraleTecnoalarm {
       if (cosa === "stato") return si(id, await this.stato(lingua));
       if (cosa === "installa") {
         this.installa();
+        return si(id, await this.stato(lingua));
+      }
+      if (cosa === "prendi") {
+        this.prendi();
         return si(id, await this.stato(lingua));
       }
       if (cosa === "riavvia") return si(id, await this.riavvia());
@@ -531,6 +632,7 @@ export function integrazioneGdanav({
   aggiornamenti = null,
   sorgente = process.env.PONTE_GDANAV || "/app/integrazioni/gdanav",
   destinazione,
+  ricordo,
 } = {}) {
   return new CentraleTecnoalarm({
     casa,
@@ -542,6 +644,7 @@ export function integrazioneGdanav({
     foglietto: FOGLIETTO_DI_GDANAV,
     sorgente,
     ...(destinazione ? { destinazione } : {}),
+    ...(ricordo ? { ricordo } : {}),
   });
 }
 
@@ -578,6 +681,7 @@ export function integrazioneGdaauto({
   aggiornamenti = null,
   sorgente = process.env.PONTE_GDAAUTO || "/app/integrazioni/gdaauto",
   destinazione,
+  ricordo,
 } = {}) {
   return new CentraleTecnoalarm({
     casa,
@@ -589,5 +693,6 @@ export function integrazioneGdaauto({
     foglietto: FOGLIETTO_DI_GDAAUTO,
     sorgente,
     ...(destinazione ? { destinazione } : {}),
+    ...(ricordo ? { ricordo } : {}),
   });
 }

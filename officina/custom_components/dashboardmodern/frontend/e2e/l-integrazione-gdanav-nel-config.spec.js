@@ -54,6 +54,7 @@ async function apri(page, testInfo, partenza = {}) {
       marche: [],
       installata: casa.installata,
       nostra: casa.installata && casa.nostra,
+      ...(casa.siPrende ? { siPrende: true, inCarico: Boolean(casa.inCarico) } : {}),
       versioneInstallata: casa.installata ? "0.4.0" : "",
       caricata: casa.caricata,
       versioneCaricata: casa.caricata ? "0.4.0" : "",
@@ -68,6 +69,12 @@ async function apri(page, testInfo, partenza = {}) {
       if (tipo === "stato") return stato();
       if (tipo === "installa") {
         casa.installata = true;
+        return stato();
+      }
+      if (tipo === "prendi") {
+        casa.nostra = true;
+        casa.inCarico = true;
+        casa.caricata = false;
         return stato();
       }
       if (tipo === "riavvia") {
@@ -233,12 +240,32 @@ test("collegata: l'auto in elenco, e il tasto per collegarne un'altra", async ({
   await foto(page, testInfo, "gdanav-4-collegata");
 });
 
-test("una GdANav messa da HACS non si tocca, e lo si dice", async ({ page }, testInfo) => {
+/* «Deve viaggiare nell'add-on, non aggiornamento separato.» Vale anche per
+ * GdANav: quella di HACS si collega da qui, e con un tasto la prende in
+ * carico l'add-on. */
+test("una GdANav messa da HACS: si collega da qui, e un tasto la fa viaggiare con l'add-on", async ({
+  page,
+}, testInfo) => {
+  await apri(page, testInfo, { installata: true, nostra: false, caricata: true, siPrende: true });
+  const blocco = page.locator(BLOCCO);
+  await expect(blocco).toContainText("messa da HACS o a mano, alla versione 0.4.0", {
+    timeout: 20_000,
+  });
+  await expect(blocco.locator("[data-gdanav-collega]")).toBeVisible();
+  await expect(blocco.locator("[data-gdanav-prendi]")).toContainText(
+    "Falla viaggiare con l'add-on",
+  );
+  await foto(page, testInfo, "gdanav-5-da-hacs");
+});
+
+test("una GdANav di HACS davanti a un ponte di prima: la frase di sempre, e nessun tasto per prenderla", async ({
+  page,
+}, testInfo) => {
   await apri(page, testInfo, { installata: true, nostra: false, caricata: true });
   const blocco = page.locator(BLOCCO);
-  await expect(blocco).toContainText("messa da HACS o a mano", { timeout: 20_000 });
-  await expect(blocco.locator("button")).toHaveCount(0);
-  await foto(page, testInfo, "gdanav-5-da-hacs");
+  await expect(blocco).toContainText("GdAHome non la tocca", { timeout: 20_000 });
+  await expect(blocco.locator("[data-gdanav-prendi]")).toHaveCount(0);
+  await expect(blocco.locator("[data-gdanav-collega]")).toBeVisible();
 });
 
 test("un ponte vecchio, senza le porte di GdANav: il blocco non c'e'", async ({
