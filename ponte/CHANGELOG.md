@@ -60,8 +60,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
   auto» apre la sua procedura nel foglio della plancia: si sceglie la marca,
   e dove il costruttore fa entrare dal suo sito il link si apre con un tasto,
   invece di stare scritto in mezzo al testo. Collegato il veicolo, «Aggiungi
-  da un'integrazione» lo riconosce e riempie le caselle da solo. Chi ha già
-  GdAAuto da HACS non cambia niente: GdAHome non la tocca.
+  da un'integrazione» lo riconosce e riempie le caselle da solo — e un
+  veicolo che GdAAuto dice essere una moto entra già come moto, con la sua
+  batteria a 12 V. Chi ha già GdAAuto da HACS non cambia niente: GdAHome non
+  la tocca.
 
 ## 2.0.49
 

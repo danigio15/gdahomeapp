@@ -178,7 +178,7 @@ export function anteprimaAuto({ device, entities }) {
  * dov'e' sempre stato.
  */
 export async function creaAutoDaDispositivo({ device, entities, integration, comeNuova = false }) {
-  const { mappa, tipo } = legaLAutoAlDispositivo({ entities, states: allStates() });
+  const { mappa, tipo, mezzo } = legaLAutoAlDispositivo({ entities, states: allStates() });
   if (!Object.keys(mappa).length) {
     root.alert?.(
       t(
@@ -199,6 +199,7 @@ export async function creaAutoDaDispositivo({ device, entities, integration, com
     name: nome,
     mappa,
     tipo,
+    mezzo,
     aperta: editingKey() || "",
     metadata: letturaMetadata(),
     comeNuova,
@@ -714,7 +715,9 @@ async function onClick(event) {
      * cose.» Quello che si collega poi e' lo stesso giro, e i due si sommano. */
     const perEvcc = clean(tasto.dataset.wallboxInteg) === "evcc";
     apriMenuIntegrazioni({
-      titolo: perEvcc ? t("Collega evcc", "Connect evcc") : t("Collega la colonnina", "Connect the charger"),
+      titolo: perEvcc
+        ? t("Collega evcc", "Connect evcc")
+        : t("Collega la colonnina", "Connect the charger"),
       intro: perEvcc
         ? t(
             "Scegli il loadpoint di evcc: arrivano la modalità di ricarica, il limite di carica, la sessione e la quota di sole. La colonnina si collega dall'altro tasto, e le caselle si sommano.",

@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-THBVGQ2F.js";
+} from "./chunk-4CKUG7DL.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5280,8 +5280,17 @@ function updateVehicle(list = [], uid, patch = {}) {
     ) : car
   );
 }
-function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = "", aperta = "", metadata = {}, comeNuova = false } = {}) {
+function accogliAutoDalDispositivo(list = [], {
+  name = "",
+  mappa = {},
+  tipo = "",
+  mezzo = "",
+  aperta = "",
+  metadata = {},
+  comeNuova = false
+} = {}) {
   const auto = vehicleList(list);
+  const eMoto = mezzoDelVeicolo(mezzo) === "moto" ? { [MEZZO_FIELD]: "moto" } : {};
   const nome = clean10(name);
   const chiaveAperta = clean10(aperta);
   const caselle = Object.fromEntries(
@@ -5298,7 +5307,8 @@ function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = ""
         overrides: mappatura,
         /* Il motore lo dice chi l'ha dichiarato; l'integrazione parla solo
          * dove nessuno ha ancora detto niente. */
-        ...tipoMotore(bersaglio.tipo) || !tipoMotore(tipo) ? {} : { tipo: tipoMotore(tipo) }
+        ...tipoMotore(bersaglio.tipo) || !tipoMotore(tipo) ? {} : { tipo: tipoMotore(tipo) },
+        ...eMoto
       }),
       uid,
       nuova: false
@@ -5307,6 +5317,7 @@ function accogliAutoDalDispositivo(list = [], { name = "", mappa = {}, tipo = ""
   const nata = {
     ...nuovoVeicolo(auto, nome, metadata),
     tipo: tipoMotore(tipo),
+    ...eMoto,
     [VEHICLE_OVERRIDES_FIELD]: caselle,
     overrides: caselle
   };

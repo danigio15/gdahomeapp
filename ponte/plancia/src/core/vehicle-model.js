@@ -426,9 +426,23 @@ export function removeVehicle(list = [], uid) {
  * Torna l'elenco da salvare, l'uid dell'auto toccata, e se e' nata adesso. */
 export function accogliAutoDalDispositivo(
   list = [],
-  { name = "", mappa = {}, tipo = "", aperta = "", metadata = {}, comeNuova = false } = {},
+  {
+    name = "",
+    mappa = {},
+    tipo = "",
+    mezzo = "",
+    aperta = "",
+    metadata = {},
+    comeNuova = false,
+  } = {},
 ) {
   const auto = vehicleList(list);
+  /* Una moto lo e' perche' lo dice l'integrazione che la legge (GdAAuto):
+   * allora lo si scrive, anche in una vettura che c'era gia' — le sue caselle
+   * stanno per diventare quelle di una moto. Quando l'integrazione tace non
+   * si tocca niente: «auto» e' anche il silenzio, e chi ha scelto «Moto» a
+   * mano la tiene. */
+  const eMoto = mezzoDelVeicolo(mezzo) === "moto" ? { [MEZZO_FIELD]: "moto" } : {};
   const nome = clean(name);
   const chiaveAperta = clean(aperta);
   const caselle = Object.fromEntries(
@@ -455,6 +469,7 @@ export function accogliAutoDalDispositivo(
         /* Il motore lo dice chi l'ha dichiarato; l'integrazione parla solo
          * dove nessuno ha ancora detto niente. */
         ...(tipoMotore(bersaglio.tipo) || !tipoMotore(tipo) ? {} : { tipo: tipoMotore(tipo) }),
+        ...eMoto,
       }),
       uid,
       nuova: false,
@@ -463,6 +478,7 @@ export function accogliAutoDalDispositivo(
   const nata = {
     ...nuovoVeicolo(auto, nome, metadata),
     tipo: tipoMotore(tipo),
+    ...eMoto,
     [VEHICLE_OVERRIDES_FIELD]: caselle,
     overrides: caselle,
   };

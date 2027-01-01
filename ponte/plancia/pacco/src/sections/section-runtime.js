@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-SS3KSJ45.js";
+} from "../../chunk-QKUCXPXQ.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-FE2A33IJ.js";
+} from "../../chunk-R4656WSB.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -588,7 +588,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-3VHKJT67.js";
+} from "../../chunk-FNCKUS67.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -749,7 +749,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-CUU6FSZQ.js";
+} from "../../chunk-BGSHFJNY.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -841,7 +841,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-THBVGQ2F.js";
+} from "../../chunk-4CKUG7DL.js";
 import {
   pivotKey
 } from "../../chunk-EXCRB5GN.js";
@@ -108049,10 +108049,18 @@ var CHIAVI_DI_GDAAUTO = Object.freeze([
   ["clima", "dm.ev_comando_clima"],
   ["carburante", "dm.ev_carburante"],
   ["autonomia_carburante", "dm.ev_autonomia_carburante"],
-  ["autonomia_totale", "dm.ev_autonomia_totale"]
+  ["autonomia_totale", "dm.ev_autonomia_totale"],
+  ["batteria_servizio", "dm.ev_batteria_servizio"]
 ]);
 var PIATTAFORMA_GDAAUTO = "gdaauto";
 var eDiGdaauto = (voce3) => clean25(voce3?.platform).toLowerCase() === PIATTAFORMA_GDAAUTO && Boolean(clean25(voce3?.translation_key));
+function mezzoDalleEntita(entities = [], states = {}) {
+  const elenco10 = Array.isArray(entities) ? entities : [];
+  const moto = elenco10.some(
+    (voce3) => eDiGdaauto(voce3) && clean25(states?.[clean25(voce3.entity_id)]?.attributes?.mezzo).toLowerCase() === "moto"
+  );
+  return moto ? "moto" : "";
+}
 var PAROLE4 = Object.freeze({
   batteria: /\b(soc|state of charge|batteria(?! di servizio| 12| ausiliari)|battery(?! voltage| 12)|hv batt|traction batt)\b/i,
   batteriaServizio: /\b(12\s?v|aux(iliary)? batt|batteria (di )?servizio|batteria ausiliaria|starter batt|bordbatterie)\b/i,
@@ -108375,7 +108383,7 @@ function legaLAutoAlDispositivo({ entities = [], states = {} } = {}) {
     mappa2["dm.ev_autonomia"] = mappa2["dm.ev_autonomia_carburante"];
     delete mappa2["dm.ev_autonomia_carburante"];
   }
-  return { mappa: mappa2, tipo: motoreDalleCaselle(mappa2) };
+  return { mappa: mappa2, tipo: motoreDalleCaselle(mappa2), mezzo: mezzoDalleEntita(elenco10, states) };
 }
 function motoreDalleCaselle(mappa2 = {}) {
   const serbatoio = Boolean(clean25(mappa2["dm.ev_carburante"]));
@@ -110681,7 +110689,7 @@ function anteprimaAuto({ device, entities }) {
   };
 }
 async function creaAutoDaDispositivo({ device, entities, integration, comeNuova = false }) {
-  const { mappa: mappa2, tipo } = legaLAutoAlDispositivo({ entities, states: allStates() });
+  const { mappa: mappa2, tipo, mezzo } = legaLAutoAlDispositivo({ entities, states: allStates() });
   if (!Object.keys(mappa2).length) {
     root.alert?.(
       t(
@@ -110697,6 +110705,7 @@ async function creaAutoDaDispositivo({ device, entities, integration, comeNuova 
     name: nome,
     mappa: mappa2,
     tipo,
+    mezzo,
     aperta: editingKey() || "",
     metadata: letturaMetadata(),
     comeNuova
