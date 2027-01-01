@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { initializeEnergyPeriodControls } from "../src/sections/energy-refresh-section.js";
+import { gliAnniFinoAOggi, initializeEnergyPeriodControls } from "../src/sections/energy-refresh-section.js";
 import {
   applianceHistorySource,
   normalizeHistoryRows,
@@ -35,6 +35,76 @@ test("an already initialized user period is never overwritten", () => {
   initializeEnergyPeriodControls(new Date(2026, 7, 8), fakeDocument);
   assert.equal(month.value, "6");
   assert.equal(year.value, "2025");
+});
+
+/* Una tendina vera quanto basta: se le si da' un valore che non e' fra le sue
+ * voci resta vuota, come fa il browser. */
+function tendinaDegliAnni(anni, scelto) {
+  const options = anni.map((anno) => ({ value: String(anno), textContent: String(anno) }));
+  let valore = String(scelto);
+  return {
+    options,
+    dataset: {},
+    appendChild(voce) {
+      options.push(voce);
+    },
+    get value() {
+      return valore;
+    },
+    set value(nuovo) {
+      valore = options.some((voce) => voce.value === String(nuovo)) ? String(nuovo) : "";
+    },
+  };
+}
+
+function paginaCon(month, year) {
+  return {
+    createElement: () => ({ value: "", textContent: "" }),
+    getElementById(id) {
+      return id === "ed-sel-month" ? month : id === "ed-sel-year" ? year : null;
+    },
+  };
+}
+
+test("il primo gennaio la tendina dell'anno ha l'anno nuovo, e lo sceglie", () => {
+  const month = { value: "1", dataset: {} };
+  const year = tendinaDegliAnni([2024, 2025, 2026], 2026);
+
+  // Senza l'anno fra le voci la tendina resterebbe vuota: e' il guasto di Capodanno.
+  year.value = "2027";
+  assert.equal(year.value, "");
+
+  assert.equal(initializeEnergyPeriodControls(new Date(2027, 0, 1, 12, 51), paginaCon(month, year)), true);
+  assert.deepEqual(
+    year.options.map((voce) => voce.value),
+    ["2024", "2025", "2026", "2027"],
+  );
+  assert.equal(year.options.at(-1).textContent, "2027");
+  assert.equal(year.value, "2027");
+  assert.equal(month.value, "1");
+});
+
+test("gli anni saltati si aggiungono tutti, e una volta sola", () => {
+  const year = tendinaDegliAnni([2024, 2025, 2026], 2026);
+  const pagina = paginaCon({ value: "1", dataset: {} }, year);
+
+  assert.equal(gliAnniFinoAOggi(year, new Date(2029, 5, 1), pagina), 3);
+  assert.equal(gliAnniFinoAOggi(year, new Date(2029, 5, 1), pagina), 0);
+  assert.deepEqual(
+    year.options.map((voce) => voce.value),
+    ["2024", "2025", "2026", "2027", "2028", "2029"],
+  );
+});
+
+test("un pannello rimasto acceso a Capodanno trova l'anno nuovo senza perdere la sua scelta", () => {
+  const month = { value: "12", dataset: { init: "1" } };
+  const year = tendinaDegliAnni([2024, 2025, 2026], 2026);
+  year.dataset.dmPeriodInit = "user";
+
+  initializeEnergyPeriodControls(new Date(2027, 0, 1), paginaCon(month, year));
+  assert.equal(year.value, "2026");
+  assert.equal(month.value, "12");
+  assert.equal(year.options.at(-1).value, "2027");
 });
 
 test("short appliance history prefers power over lifetime energy", () => {

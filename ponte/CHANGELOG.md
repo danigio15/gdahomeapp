@@ -16,6 +16,11 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.50
 
+- **Il Report dell'energia nell'anno nuovo.** «Report energia non compare
+  2027.» La tendina dell'anno aveva gli anni scritti a mano e si fermava al
+  2026: il primo gennaio restava vuota, e il Report senza anno. Adesso gli
+  anni fino a quello in corso ci sono sempre, da soli, anche su un pannello
+  rimasto acceso a cavallo di Capodanno.
 - **Associando un secondo veicolo non spariscono più le ricariche.** «Ho
   associato il secondo veicolo e mi sono scomparse le ricariche auto.» La
   colonnina è della casa, non di una macchina; ma aggiungendo un veicolo

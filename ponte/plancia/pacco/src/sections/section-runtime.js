@@ -119,7 +119,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-O3SR773G.js";
+} from "../../chunk-SS3KSJ45.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -145,7 +145,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-NH4QWEGV.js";
+} from "../../chunk-FE2A33IJ.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -588,7 +588,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-CFKCK2V6.js";
+} from "../../chunk-3VHKJT67.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -749,7 +749,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-DLCSTB35.js";
+} from "../../chunk-CUU6FSZQ.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -841,7 +841,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-QG7FF2Y6.js";
+} from "../../chunk-THBVGQ2F.js";
 import {
   pivotKey
 } from "../../chunk-EXCRB5GN.js";
@@ -2496,10 +2496,28 @@ var state3 = root[KEY4] ||= {
   installed: false,
   refreshQueued: false
 };
+function gliAnniFinoAOggi(year, now = /* @__PURE__ */ new Date(), documentRef = doc) {
+  const voci3 = Array.from(year?.options || []);
+  const crea = documentRef?.createElement;
+  if (!voci3.length || typeof crea !== "function" || typeof year.appendChild !== "function") return 0;
+  const anni = voci3.map((voce3) => Number(voce3.value)).filter((anno) => Number.isInteger(anno));
+  if (!anni.length) return 0;
+  const oggi = now.getFullYear();
+  let aggiunti = 0;
+  for (let anno = Math.max(...anni) + 1; anno <= oggi; anno += 1) {
+    const voce3 = crea.call(documentRef, "option");
+    voce3.value = String(anno);
+    voce3.textContent = String(anno);
+    year.appendChild(voce3);
+    aggiunti += 1;
+  }
+  return aggiunti;
+}
 function initializeEnergyPeriodControls(now = /* @__PURE__ */ new Date(), documentRef = doc) {
   const month = documentRef?.getElementById("ed-sel-month");
   const year = documentRef?.getElementById("ed-sel-year");
   if (!month || !year) return false;
+  gliAnniFinoAOggi(year, now, documentRef);
   if (!month.dataset.init) {
     month.value = String(now.getMonth() + 1);
     year.value = String(now.getFullYear());
