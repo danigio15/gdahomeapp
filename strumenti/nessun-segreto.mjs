@@ -206,6 +206,12 @@ export const LE_ECCEZIONI = Object.freeze([
     perche:
       "un file d'ambiente finto, in una cartella di passaggio, per provare che lo strumento del quadro (`quadro/le-licenze.mjs`) non tocca una QUADRO_LICENZE_CHIAVE storta gia' scritta: il valore e' «non-e-una-chiave», e le chiavi vere le fa lo strumento sulla macchina del quadro",
   },
+  {
+    file: "ponte/integrazioni/gdaauto/marche/silence/cliente.py",
+    segno: "chiave-google",
+    perche:
+      "non e' una chiave nostra e non spende a nostro nome: e' la chiave pubblica del progetto Firebase dell'app Silence, la stessa che sta dentro ogni copia della loro app e che serve solo a dire a Google a quale progetto appartiene l'accesso di chi entra con la sua email e la sua password. Sta nella copia di GdAAuto che l'add-on porta (non si tocca a mano: viene dalla sua repository, con l'impronta)",
+  },
 ]);
 
 const suUnaRiga = (segno, riga) => segno.come.exec(riga);
