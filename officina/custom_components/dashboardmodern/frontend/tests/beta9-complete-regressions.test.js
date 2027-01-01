@@ -109,7 +109,8 @@ test("room icons, live navbar names and brand-specific electrified models are ca
   assert.match(source, /const explicit = clean\(vehicle\.brand\)/);
   assert.match(source, /return explicit \|\| brandForModel/);
   assert.match(source, /const liveBrand = clean/);
-  assert.match(source, /modelBelongsToBrand\(liveBrand, liveModel\)/);
+  /* Dalla 2.0.50 l'appartenenza si chiede nel catalogo del mezzo: auto o moto. */
+  assert.match(source, /modelBelongsToBrand\(liveBrand, liveModel, diMoto\)/);
   assert.doesNotMatch(source, /liveBrand = brandForModel\(liveModel\)/);
   assert.doesNotMatch(source, /data-car-icon/);
 });

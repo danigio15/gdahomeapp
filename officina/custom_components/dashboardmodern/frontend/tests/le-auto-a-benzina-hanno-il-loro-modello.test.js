@@ -49,7 +49,7 @@ test("ogni marca del catalogo elettrico ha la sua riga fra le termiche, e Jeep h
 
 test("la tendina ha due gruppi, e il gruppo del motore dichiarato sta in cima", () => {
   const modale = sorgente.slice(sorgente.indexOf("function modelOptions("));
-  assert.match(modale, /function modelOptions\(brand, selected = "", tipo = ""\)/);
+  assert.match(modale, /function modelOptions\(brand, selected = "", tipo = "", moto = false\)/);
   assert.match(modale, /<optgroup label="\$\{esc\(etichetta\)\}">/);
   assert.match(modale, /t\("Benzina, diesel, GPL", "Petrol, diesel, LPG"\)/);
   assert.match(modale, /t\("Elettriche e ibride", "Electric and hybrid"\)/);
@@ -60,10 +60,10 @@ test("la tendina ha due gruppi, e il gruppo del motore dichiarato sta in cima", 
   /* Un modello salvato fuori catalogo resta scelto. */
   assert.match(modale, /const fuoriCatalogo = current && !elettriche\.includes\(current\) && !termiche\.includes\(current\)/);
   /* E la tendina si riempie col motore della vettura, al primo disegno e al cambio marca. */
-  assert.match(sorgente, /modelOptions\(brand, model, motoreDichiarato\(visual\)\)/);
-  assert.match(sorgente, /motoreDichiarato\(visual\),\s*\);\s*refreshPreview\(\);/);
+  assert.match(sorgente, /modelOptions\(brand, model, motoreDichiarato\(visual\), moto\)/);
+  assert.match(sorgente, /motoreDichiarato\(visual\),\s*diMoto,\s*\);\s*refreshPreview\(\);/);
   /* L'appartenenza guarda tutti e due i gruppi: una Renegade e' una Jeep. */
-  assert.match(sorgente, /function modelsForBrand\(brand\) \{\s*const \{ elettriche, termiche \} = gruppiPerMarca\(brand\);\s*return \[\.\.\.elettriche, \.\.\.termiche\];/);
+  assert.match(sorgente, /function modelsForBrand\(brand, moto = false\) \{\s*if \(moto\) return modelliDellaMoto\(brand\);\s*const \{ elettriche, termiche \} = gruppiPerMarca\(brand\);\s*return \[\.\.\.elettriche, \.\.\.termiche\];/);
   assert.match(sorgente, /for \(const brand of Object\.keys\(CAR_MODELS\)\) \{\s*if \(modelsForBrand\(brand\)\.some/);
   /* Il salvataggio non pretende piu' un modello elettrico o ibrido. */
   assert.equal(/elettrico o ibrido/.test(sorgente), false);

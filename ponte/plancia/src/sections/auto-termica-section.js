@@ -27,6 +27,10 @@
 import { CAPACITA_DI_SERIE } from "../core/il-tempo-della-ricarica.js";
 import { AUTO_DALL_ALTO } from "../core/auto-dallalto.js";
 import {
+  CASELLE_DEL_MANTENITORE,
+  RIFERIMENTI_DEL_MANTENITORE,
+} from "../core/mantenitore.js";
+import {
   CASELLE_DELL_AUTO,
   CASELLE_TERMICHE,
   RIFERIMENTI_DELL_AUTO,
@@ -229,6 +233,8 @@ export function etichettaDellaCasella(ref) {
     case "dm.ev_pneumatico_post_dx":
       return `${t("Pressione pneumatici", "Tyre pressure")} — ${parolaDellaRuota("postDx")}`;
     default: {
+      const delMantenitore = CASELLE_DEL_MANTENITORE.find((voce) => voce.ref === ref);
+      if (delMantenitore) return t(delMantenitore.it, delMantenitore.en);
       /* I dati dell'auto connessa portano l'etichetta con se': una tabella
        * sola per la scheda, la pagina e la finestra in Home. */
       const voce = casellaDellAuto(ref);
@@ -313,9 +319,16 @@ export function mettiLeCaselle() {
    * GdAAuto riempie da sola, e chi ha un'altra integrazione le sceglie qui a
    * mano, una per una. */
   for (const voce of CASELLE_DELL_AUTO) aggiungi(voce);
+  /* E il mantenitore di carica: la presa a cui e' attaccato e i suoi watt. */
+  for (const voce of CASELLE_DEL_MANTENITORE) aggiungi(voce);
   const refs = lexicalGlobal("CD_SLOT_REFS");
   if (refs && typeof refs.add === "function")
-    for (const ref of [...RIFERIMENTI_TERMICI, ...RIFERIMENTI_DELL_AUTO]) refs.add(ref);
+    for (const ref of [
+      ...RIFERIMENTI_TERMICI,
+      ...RIFERIMENTI_DELL_AUTO,
+      ...RIFERIMENTI_DEL_MANTENITORE,
+    ])
+      refs.add(ref);
   return aggiunte > 0;
 }
 

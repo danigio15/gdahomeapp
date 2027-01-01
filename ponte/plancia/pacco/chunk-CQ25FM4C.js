@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-MPBQ3AXJ.js";
+} from "./chunk-JM4S47QP.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -2534,11 +2534,22 @@ function roomVisual(value, size = 48) {
   const glyph = ROOM_GLYPHS[item.id] || roomGlyph(item.mdi);
   return `<span class="dm-room-art dm-room-glyph" data-visual="${item.id}" style="font-size:${safeSize}px"><span aria-hidden="true">${glyph}</span></span>`;
 }
+function contieneLaMarca(frase, marca) {
+  if (!marca) return false;
+  let da = frase.indexOf(marca);
+  while (da >= 0) {
+    const prima = da === 0 ? "" : frase[da - 1];
+    const dopo = frase[da + marca.length] || "";
+    if (!/[\p{L}\p{N}]/u.test(prima) && !/[\p{L}\p{N}]/u.test(dopo)) return true;
+    da = frase.indexOf(marca, da + 1);
+  }
+  return false;
+}
 function brandMatch(value) {
   const token = normalized(value);
   if (!token) return null;
   return CAR_BRANDS.find(
-    (item) => token === normalized(item.name) || token === item.id || token.includes(normalized(item.name))
+    (item) => token === normalized(item.name) || token === item.id || contieneLaMarca(token, normalized(item.name))
   ) || null;
 }
 var testoSicuro = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -5719,6 +5730,28 @@ var OGGETTI = Object.freeze({
     <circle cx="9.6" cy="18.9" r="1.5" fill="#0b1220" opacity=".5"/>
     <circle cx="22.4" cy="18.9" r="1.5" fill="#0b1220" opacity=".5"/>
     <path d="M6.6 14.8h18.8" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>`,
+  /* La moto (2.0.50): uno scooter di profilo, con la stessa scocca
+   * dell'automobile qui sopra. «Prevedi di gestire anche le moto»: la pagina
+   * si chiamava gia' «Moto», ma in alto a destra restava un'automobilina. Di
+   * profilo perche' una moto di fronte e' una riga: due ruote, la sella, lo
+   * scudo e il parabrezza si leggono solo di lato. */
+  moto: `<defs>
+      <linearGradient id="dmoMotoS" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#67e8f9"/><stop offset=".55" stop-color="#06b6d4"/>
+        <stop offset="1" stop-color="#0e7490"/></linearGradient>
+      <linearGradient id="dmoMotoV" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1f9ff"/><stop offset="1" stop-color="#a5c8dd"/></linearGradient></defs>
+    ${OMBRA(16, 27.2, 11.4)}
+    <path d="M23.3 11.6 24.8 22" stroke="#64748b" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="7.8" cy="22.2" r="4.5" fill="#0b1220"/><circle cx="7.8" cy="22.2" r="1.9" fill="#94a3b8"/>
+    <circle cx="24.8" cy="22.2" r="4.5" fill="#0b1220"/><circle cx="24.8" cy="22.2" r="1.9" fill="#94a3b8"/>
+    <path d="M3.2 15c0-1.2 1-2.2 2.2-2.2h7.6c.9 0 1.7.5 2 1.4l1.5 3.8h2.6l1.5-8.5c.2-1 1-1.7 2-1.7h.7c.7 0 1.2.6 1.1 1.3l-1.8 10.2c-.2 1-1 1.7-2 1.7h-7c-.4-2.2-2.3-3.8-4.6-3.8-1.4 0-2.7.6-3.5 1.6-.4.5-1.2.4-1.5-.2-.5-.9-.8-2-.8-3.6Z" fill="url(#dmoMotoS)"/>
+    <path d="M4.4 12.8c0-1 .8-1.8 1.8-1.8h6.2c1 0 1.8.8 1.8 1.8Z" fill="#0b1220" opacity=".82"/>
+    <path d="M21.5 7.9 22.7 3.7a.9.9 0 0 1 1.7 0l.6 4.2Z" fill="url(#dmoMotoV)"/>
+    <path d="M20.2 7.1h5.2" stroke="#0b1220" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="23.9" cy="10.6" r="1.1" fill="#fde68a"/>
+    <path d="M20 20.2a5.3 5.3 0 0 1 9.2-1.4" stroke="#0e7490" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M5.2 15.4h9.2" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>`,
   /* Il sole del solare termico: disco caldo e raggi corti. */
   solare: `<defs>
       <radialGradient id="dmoSole" cx=".38" cy=".34" r=".72">

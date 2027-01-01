@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-PUPTPRPP.js";
+} from "./chunk-CQ25FM4C.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-MPBQ3AXJ.js";
+} from "./chunk-JM4S47QP.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -40743,6 +40743,7 @@ var PAROLE_DEL_METEO = () => ({
   "lightning-rainy": t("temporale", "storm"),
   windy: t("vento", "windy")
 });
+var largoFermo = (testo3) => String(testo3 ?? "").replace(/\d/g, "0");
 function titoloLungo(titolo) {
   if (!state27.compatto) return "";
   const lettere = String(titolo || "").length;
@@ -40762,7 +40763,7 @@ function testa(pagina, muro) {
   const sensore = pagina.riga?.meteo !== false && muro.temperatura === "casa" ? temperaturaInCasa(muro) : { testo: "", fuori: false };
   const inCasa = sensore.testo;
   const parolaDelMeteo = m ? PAROLE_DEL_METEO()[m.condizione] || "" : "";
-  const chipDelMeteo = inCasa ? `<div class="mu-meteo mu-meteo-casa" data-mu-temperatura="casa"><div class="mu-meteo-su">${m ? disegno("meteo", 44, "testa-meteo") : disegno("temperatura", 40, "testa-temp")}<b>${esc(inCasa)}</b></div><div class="mu-et">${esc([doveDellaTemperatura(sensore.fuori), parolaDelMeteo].filter(Boolean).join(" · "))}</div></div><span class="mu-sep"></span>` : m && !suMeteo && numero19(m.temperatura) !== null ? `<div class="mu-meteo" data-mu-temperatura="meteo"><div class="mu-meteo-su">${disegno("meteo", 44, "testa-meteo")}<b>${decimale2(m.temperatura, 0)}°</b></div><div class="mu-et">${esc(parolaDelMeteo)}</div></div><span class="mu-sep"></span>` : "";
+  const chipDelMeteo = inCasa ? `<div class="mu-meteo mu-meteo-casa" data-mu-temperatura="casa"><div class="mu-meteo-su">${m ? disegno("meteo", 44, "testa-meteo") : disegno("temperatura", 40, "testa-temp")}<b data-mu-largo="${esc(largoFermo(inCasa))}">${esc(inCasa)}</b></div><div class="mu-et">${esc([doveDellaTemperatura(sensore.fuori), parolaDelMeteo].filter(Boolean).join(" · "))}</div></div><span class="mu-sep"></span>` : m && !suMeteo && numero19(m.temperatura) !== null ? `<div class="mu-meteo" data-mu-temperatura="meteo"><div class="mu-meteo-su">${disegno("meteo", 44, "testa-meteo")}<b data-mu-largo="${esc(largoFermo(`${decimale2(m.temperatura, 0)}°`))}">${decimale2(m.temperatura, 0)}°</b></div><div class="mu-et">${esc(parolaDelMeteo)}</div></div><span class="mu-sep"></span>` : "";
   const accento = accentoDi(pagina);
   const lato = menuDiLato(muro, state27.verso, state27.compatto);
   const linguette3 = !lato && muro.pagine.length > 1 ? `<div class="mu-pagine${misureNelDisegno().fila}" role="tablist">${muro.pagine.map(
@@ -40773,7 +40774,7 @@ function testa(pagina, muro) {
     ${lato ? "" : tastoDelMenu()}
     <div class="mu-titolo"${mis.titolo}><div class="mu-tit${titoloLungo(titoloDi(pagina))}"${mis.nome}>${esc(titoloDi(pagina))}</div><div class="mu-et mu-sot">${esc(sottoDellaPagina(pagina))}</div></div>
     ${rigaNellaTesta(pagina)}${linguette3}${tastoDelCitofono()}
-    <div class="mu-ora" data-mu-orologio>${chipDelMeteo}<div><div class="mu-h">${esc(o.ora)}</div><div class="mu-d">${esc(o.giorno)}</div></div></div>
+    <div class="mu-ora" data-mu-orologio>${chipDelMeteo}<div><div class="mu-h" data-mu-largo="${esc(largoFermo(o.ora))}">${esc(o.ora)}</div><div class="mu-d">${esc(o.giorno)}</div></div></div>
   </div>`;
 }
 var tastoDelMenu = () => `<button type="button" class="mu-menu" data-mu-fa="menu" aria-label="${esc(t("Apri il menu", "Open the menu"))}"><span></span><span></span><span></span></button>`;
@@ -45096,6 +45097,8 @@ function mostraLoStratoPronto() {
   };
   scrivi2(".mu-ora .mu-h", o.ora);
   scrivi2(".mu-ora .mu-d", o.giorno);
+  const ora2 = pronto.querySelector(".mu-ora .mu-h");
+  if (ora2 && ora2.dataset.muLargo !== largoFermo(o.ora)) ora2.dataset.muLargo = largoFermo(o.ora);
   return true;
 }
 function scegliLoStrato(tela2, chiave) {
@@ -46988,6 +46991,13 @@ ${MURO} .mu-pagine+.mu-ora{margin-left:24px}
 ${MURO} .mu-testa>.mu-titolo{flex:0 1000 auto;min-width:var(--mu-tit-min,0)}
 ${MURO} .mu-testa>.mu-titolo .mu-sot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${MURO} .mu-h{font-family:Oswald,Inter,sans-serif;font-weight:500;font-size:58px;line-height:.9}
+/* I numeri della testa tengono il posto delle loro cifre piu' larghe (vedi
+   largoFermo): una riga alta zero, che non si vede e non si legge, larga
+   quanto lo stesso numero scritto tutto a «0». Il resto della testa e' in
+   Inter, che le cifre larghe uguali le ha di suo. */
+${MURO} .mu-testa{font-variant-numeric:tabular-nums}
+${MURO} .mu-testa [data-mu-largo]::before{content:attr(data-mu-largo);display:block;height:0;overflow:hidden;visibility:hidden;white-space:nowrap;pointer-events:none}
+${MURO} .mu-testa .mu-meteo b[data-mu-largo]{text-align:center}
 ${MURO} .mu-d{font-size:12px;font-weight:900;letter-spacing:.11em;color:var(--text-dim);margin-top:6px}
 ${MURO} .mu-sep{width:1px;align-self:stretch;background:color-mix(in srgb,var(--text) 12%,transparent)}
 ${MURO} .mu-ora{min-width:0;flex-shrink:.2}
@@ -47914,6 +47924,12 @@ ${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo b{font-size:26px}
 ${MURO}[data-compatto="1"][data-largo="1"] .mu-meteo-su .dm-oggetto{width:30px!important;height:30px!important}
 ${MURO}[data-compatto="1"] .mu-pagine{order:0;width:auto;margin:0 0 0 auto;padding:3px;gap:3px}
 ${MURO}[data-compatto="1"] .mu-pagine button{padding:8px;flex:none}
+/* Il gradino delle linguette strette, anche sul pannello piccolo: la regola
+   qui sopra lo copriva, e sul pannello da 890 pixel si passava dai nomi di
+   tutte al nome della sola aperta per quattro pixel. Strette cosi' i nomi
+   restano scritti tutti. */
+${MURO}[data-compatto="1"] .mu-pagine.mu-fitte{gap:1px;padding:2px}
+${MURO}[data-compatto="1"] .mu-pagine.mu-fitte button{padding:8px 5px;gap:5px}
 ${MURO}[data-compatto="1"] .mu-ora{margin-left:10px}
 /* L'ora sul telefono: l'uscita dal pannello e' il dito tenuto sull'orologio,
    ma qui dell'orologio restano solo le cifre — il meteo, la data e la riga

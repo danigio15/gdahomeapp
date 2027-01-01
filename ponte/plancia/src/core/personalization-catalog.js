@@ -770,6 +770,24 @@ export function roomVisual(value, size = 48) {
   return `<span class="dm-room-art dm-room-glyph" data-visual="${item.id}" style="font-size:${safeSize}px"><span aria-hidden="true">${glyph}</span></span>`;
 }
 
+/* La marca dentro una frase, per parole intere.
+ *
+ * «BYD Atto 3» e' una BYD, e si riconosce dal pezzo. Ma il confronto era per
+ * sottostringa, e con le marche corte prendeva lucciole per lanterne: dentro
+ * «Harley-Davidson» c'e' «ds», e una moto si ritrovava addosso il marchio di
+ * un'automobile. Una marca c'e' quando c'e' la parola, non le sue lettere. */
+function contieneLaMarca(frase, marca) {
+  if (!marca) return false;
+  let da = frase.indexOf(marca);
+  while (da >= 0) {
+    const prima = da === 0 ? "" : frase[da - 1];
+    const dopo = frase[da + marca.length] || "";
+    if (!/[\p{L}\p{N}]/u.test(prima) && !/[\p{L}\p{N}]/u.test(dopo)) return true;
+    da = frase.indexOf(marca, da + 1);
+  }
+  return false;
+}
+
 export function brandMatch(value) {
   const token = normalized(value);
   if (!token) return null;
@@ -778,7 +796,7 @@ export function brandMatch(value) {
       (item) =>
         token === normalized(item.name) ||
         token === item.id ||
-        token.includes(normalized(item.name)),
+        contieneLaMarca(token, normalized(item.name)),
     ) || null
   );
 }

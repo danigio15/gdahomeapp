@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-QMM5YIR3.js";
+} from "./chunk-SM77KO3A.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-PUPTPRPP.js";
+} from "./chunk-CQ25FM4C.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-MPBQ3AXJ.js";
+} from "./chunk-JM4S47QP.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5882,8 +5882,12 @@ function ensureCarListDecor() {
         setEditingKey("");
         state8.evRenameArmed = false;
         campo.value = "";
-        for (const slot of contenitore.querySelectorAll('input.ed-slot-in[data-ref^="dm.ev_"]'))
+        const diCasa = caselleDiCasa();
+        for (const slot of contenitore.querySelectorAll('input.ed-slot-in[data-ref^="dm.ev_"]')) {
+          const ref = clean(slot.dataset.ref);
+          if (eDellaWallbox(ref) || eTargetDiCasa(ref, diCasa[ref])) continue;
           slot.value = "";
+        }
         campo.dispatchEvent(new Event("input", { bubbles: true }));
         const pannello = doc.querySelector("#ed-body [data-ev-appearance]");
         const marca = pannello?.querySelector?.("select[data-brand]");
@@ -6342,6 +6346,7 @@ function installLegacyWrappers() {
         }
         return void 0;
       }
+      const diCasaPrima = caselleDiCasa();
       let mappatura = {};
       try {
         mappatura = root.cdEvCaptureProfile?.()?.ov || {};
@@ -6392,7 +6397,11 @@ function installLegacyWrappers() {
         };
         rimesse = salvaAuto([...elenco, nata]);
         salvata = rimesse.find((car) => uidDi(car) === nata[VEHICLE_KEY_FIELD]) || null;
+        rimettiLaColonnina(soloLaColonnina(diCasaPrima));
       }
+      const ancoraInUso = activeVehicle(rimesse);
+      if (salvata && ancoraInUso && uidDi(ancoraInUso) !== uidDi(salvata))
+        applicaLaMappaDellAuto(ancoraInUso);
       state8.evRenameArmed = false;
       if (salvata) setEditingKey(uidDi(salvata));
       if (elenco.length === 0 && salvata) {
