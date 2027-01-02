@@ -627,23 +627,32 @@ const SALUTE = {
   "dm.ev_salute_batteria": ["sensor.byd_salute", "96", "%"],
   "dm.ev_resistenza_batteria": ["sensor.byd_resistenza", "41", "mΩ"],
 };
-async function conLaSalute(page, caselle) {
+/* Le due che aspettano la ricarica, come le pubblica l'integrazione. */
+const IN_MISURA = {
+  ...SALUTE,
+  "dm.ev_capacita_stimata": ["sensor.byd_capacita_stimata", "unknown", "kWh", [12, 30]],
+  "dm.ev_salute_batteria": ["sensor.byd_salute", "unknown", "%", [12, 30]],
+};
+async function conLaSalute(page, caselle, salute = SALUTE) {
   await page.evaluate(
     (voci) => {
       const auto = JSON.parse(localStorage.getItem("cd_ev_cars"));
-      for (const [ref, [id, stato, unita]] of voci) {
+      for (const [ref, [id, stato, unita, misura]] of voci) {
         auto[0].ov[ref] = id;
         eval("_RAW_STATES")[id] = {
           entity_id: id,
           state: stato,
-          attributes: { unit_of_measurement: unita },
+          attributes: {
+            unit_of_measurement: unita,
+            ...(misura && { misurati: misura[0], necessari: misura[1] }),
+          },
         };
       }
       localStorage.setItem("cd_ev_cars", JSON.stringify(auto));
       window.cdEvApplyCar(0);
       window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
     },
-    caselle.map((ref) => [ref, SALUTE[ref]]),
+    caselle.map((ref) => [ref, salute[ref]]),
   );
 }
 
@@ -661,12 +670,22 @@ test("la salute della batteria sta in Stato auto", async ({ page }, testInfo) =>
   await expect(carta).toContainText("La stima parte dopo qualche ricarica.");
   await nienteSborda(page);
   await foto(page, `salute-attesa-light-${testInfo.project.name}`);
+  /* La resistenza arriva per prima: le altre due restano li' e dicono quanto manca. */
+  await conLaSalute(page, Object.keys(SALUTE), IN_MISURA);
+  await expect(carta.locator(".dm-na-tessera")).toHaveCount(3);
+  await expect(carta).toContainText("Capacità");
+  await expect(carta).toContainText("41");
+  await expect(carta.locator(".dm-na-misura")).toHaveCount(1);
+  await expect(carta.locator(".dm-na-misura")).toContainText("12% / 30%");
+  await nienteSborda(page);
+  await foto(page, `salute-misura-light-${testInfo.project.name}`);
   /* E quando i numeri arrivano, si leggono. */
   await conLaSalute(page, Object.keys(SALUTE));
   await expect(carta).toContainText("58,4");
   await expect(carta).toContainText("96");
   await expect(carta).toContainText("41");
   await expect(carta).not.toContainText("La stima parte");
+  await expect(carta.locator(".dm-na-misura")).toHaveCount(0);
   await expect(carta.locator("[data-dm-storico]")).toHaveCount(3);
   await nienteSborda(page);
   await foto(page, `salute-piena-light-${testInfo.project.name}`);

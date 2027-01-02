@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "Akü gerilimi (V)",
+  "Capacity and health are measured while the car charges": "Kapasite ve sağlık, araç şarj olurken ölçülür",
+  "Resistance is measured as you use the car": "Direnç, aracı kullandıkça ölçülür",
   "The estimate starts after a few charges.": "Tahmin birkaç şarjdan sonra başlar.",
   "Battery health": "Batarya sağlığı",
   "Battery health (estimate, %)": "Batarya sağlığı (tahmini, %)",

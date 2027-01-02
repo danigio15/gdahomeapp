@@ -848,6 +848,11 @@ export function letturaTermica(mappa = {}, states = {}, resolve = null) {
       tipo: voce.tipo,
       glifo: voce.glifo,
     };
+    /* Chi non ha ancora il suo numero dice a che punto e' la misura. */
+    const misurati = numero(stato?.attributes?.misurati);
+    const necessari = numero(stato?.attributes?.necessari);
+    if (valore === null && misurati !== null && necessari > 0)
+      fuori.caselle[voce.campo].misura = { misurati, necessari };
     fuori[voce.campo] = valore;
   }
   /* La batteria di servizio si legge come le altre misure con un'unita':
@@ -1022,6 +1027,32 @@ export function saluteDellaBatteria(lettura = {}) {
     const valore = valoreDi(lettura, voce.campo);
     if (valore === null || typeof valore !== "number") continue;
     fuori.push({ chi: voce.chi, ref: voce.ref, valore, unita: unitaDi(lettura, voce.campo) });
+  }
+  return fuori;
+}
+
+/**
+ * Le tre misure della salute, anche quelle che mancano ancora: chi vede la
+ * resistenza sola non sa che capacita' e salute stanno arrivando. A quelle
+ * senza numero `valore` e' `null`, e `misura` dice a che punto sono — se
+ * l'integrazione lo sa. Una casella mai agganciata si mostra solo finche' non
+ * ce n'e' nessuna piena: dopo, l'auto quel dato non lo da'.
+ */
+export function misureDellaSalute(lettura = {}) {
+  if (!saluteDellaBatteria(lettura).length && !saluteStimabile(lettura)) return [];
+  const qualcuna = saluteDellaBatteria(lettura).length > 0;
+  const fuori = [];
+  for (const voce of SALUTE_DELLA_BATTERIA) {
+    const casella = lettura?.caselle?.[voce.campo];
+    if (qualcuna && !casella) continue;
+    const valore = valoreDi(lettura, voce.campo);
+    fuori.push({
+      chi: voce.chi,
+      ref: voce.ref,
+      valore: typeof valore === "number" ? valore : null,
+      unita: unitaDi(lettura, voce.campo),
+      misura: casella?.misura || null,
+    });
   }
   return fuori;
 }

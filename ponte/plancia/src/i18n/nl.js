@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "Accuspanning (V)",
+  "Capacity and health are measured while the car charges": "Capaciteit en gezondheid worden gemeten tijdens het laden",
+  "Resistance is measured as you use the car": "De weerstand wordt gemeten terwijl je de auto gebruikt",
   "The estimate starts after a few charges.": "De schatting begint na een paar laadbeurten.",
   "Battery health": "Batterijconditie",
   "Battery health (estimate, %)": "Batterijconditie (schatting, %)",

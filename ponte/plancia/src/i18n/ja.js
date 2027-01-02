@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "バッテリー電圧 (V)",
+  "Capacity and health are measured while the car charges": "容量と健全度は充電中に測定されます",
+  "Resistance is measured as you use the car": "内部抵抗は車の使用中に測定されます",
   "The estimate starts after a few charges.": "数回の充電の後に推定が始まります。",
   "Battery health": "バッテリーの健康状態",
   "Battery health (estimate, %)": "バッテリーの健康状態（推定、%）",

@@ -122,7 +122,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-4MPW34FT.js";
+} from "../../chunk-FJEMG2T4.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -148,7 +148,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-SEAFLGJP.js";
+} from "../../chunk-QJYWHROI.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -591,7 +591,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OQN43VZL.js";
+} from "../../chunk-5YDLNJMU.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -756,7 +756,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-53VCBTH3.js";
+} from "../../chunk-5ZFODJXK.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -848,10 +848,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-TJQRQ6ZF.js";
+} from "../../chunk-SKZEIEBX.js";
 import {
   pivotKey
-} from "../../chunk-CSJKDCRP.js";
+} from "../../chunk-W5QPAWMQ.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -15866,6 +15866,10 @@ function letturaTermica(mappa2 = {}, states = {}, resolve = null) {
       tipo: voce3.tipo,
       glifo: voce3.glifo
     };
+    const misurati = numero6(stato?.attributes?.misurati);
+    const necessari = numero6(stato?.attributes?.necessari);
+    if (valore3 === null && misurati !== null && necessari > 0)
+      fuori.caselle[voce3.campo].misura = { misurati, necessari };
     fuori[voce3.campo] = valore3;
   }
   const servizio2 = fuori.batteriaServizio;
@@ -15973,6 +15977,24 @@ function saluteDellaBatteria(lettura4 = {}) {
     const valore3 = valoreDi(lettura4, voce3.campo);
     if (valore3 === null || typeof valore3 !== "number") continue;
     fuori.push({ chi: voce3.chi, ref: voce3.ref, valore: valore3, unita: unitaDi2(lettura4, voce3.campo) });
+  }
+  return fuori;
+}
+function misureDellaSalute(lettura4 = {}) {
+  if (!saluteDellaBatteria(lettura4).length && !saluteStimabile(lettura4)) return [];
+  const qualcuna = saluteDellaBatteria(lettura4).length > 0;
+  const fuori = [];
+  for (const voce3 of SALUTE_DELLA_BATTERIA) {
+    const casella7 = lettura4?.caselle?.[voce3.campo];
+    if (qualcuna && !casella7) continue;
+    const valore3 = valoreDi(lettura4, voce3.campo);
+    fuori.push({
+      chi: voce3.chi,
+      ref: voce3.ref,
+      valore: typeof valore3 === "number" ? valore3 : null,
+      unita: unitaDi2(lettura4, voce3.campo),
+      misura: casella7?.misura || null
+    });
   }
   return fuori;
 }
@@ -123053,17 +123075,17 @@ var NOMI_DELLE_RUOTE = {
   postDx: () => t("Post. dx", "Rear R")
 };
 function cartaDellaSalute2(l) {
-  const salute2 = saluteDellaBatteria(l.dati);
-  if (!salute2.length && !saluteStimabile(l.dati)) return "";
+  const misure = misureDellaSalute(l.dati);
+  if (!misure.length) return "";
   const nomi = {
     capacita: t("Capacità", "Capacity"),
     salute: t("Salute", "Health"),
     resistenza: t("Resistenza", "Resistance")
   };
-  const quanto = salute2.find((voce3) => voce3.chi === "salute")?.valore;
+  const quanto = misure.find((voce3) => voce3.chi === "salute")?.valore;
   const barra3 = Number.isFinite(quanto) ? `<div class="dm-auto-salute" aria-hidden="true"><span style="flex-grow:${(Math.max(0, Math.min(100, quanto)) / 100).toFixed(4)}"></span></div>` : "";
-  const tessere2 = salute2.map(
-    ({ chi, ref, valore: valore3, unita: unita3 }) => tesseraStorica(
+  const tessere2 = misure.map(
+    ({ chi, ref, valore: valore3, unita: unita3 }) => valore3 === null ? `<div class="dm-na-tessera" data-attesa><span>${esc(nomi[chi])}</span><b>—</b></div>` : tesseraStorica(
       l,
       ref,
       nomi[chi],
@@ -123072,7 +123094,25 @@ function cartaDellaSalute2(l) {
   ).join("");
   return `<section class="dm-na-carta" data-na-carta="salute">
       <h3 class="dm-na-titolo"><span>🔋</span>${esc(t("Salute batteria", "Battery health"))}</h3>
-      ${salute2.length ? `<div class="dm-na-totali dm-na-totali-due">${tessere2}</div>${barra3}` : `<p class="dm-na-vuoto">${esc(t("La stima parte dopo qualche ricarica.", "The estimate starts after a few charges."))}</p>`}</section>`;
+      <div class="dm-na-totali dm-na-totali-salute">${tessere2}</div>${barra3}${aChePuntoELaSalute(misure)}</section>`;
+}
+function aChePuntoELaSalute(misure) {
+  const manca2 = (chi) => misure.find((voce3) => voce3.chi === chi && voce3.valore === null);
+  const carica2 = manca2("capacita") || manca2("salute");
+  const resistenza = manca2("resistenza");
+  const riga3 = (testo4, { misurati, necessari }, segno4) => misurati >= necessari ? "" : `<div class="dm-na-misura"><p><span>${esc(testo4)}</span><b>${formatNumber(misurati, 0)}${segno4} / ${formatNumber(necessari, 0)}${segno4}</b></p>
+        <i aria-hidden="true"><u style="width:${(misurati / necessari * 100).toFixed(1)}%"></u></i></div>`;
+  const righe5 = [
+    carica2?.misura ? riga3(
+      t("Capacità e salute si misurano mentre l'auto carica", "Capacity and health are measured while the car charges"),
+      carica2.misura,
+      "%"
+    ) : "",
+    resistenza?.misura ? riga3(t("La resistenza si misura usando l'auto", "Resistance is measured as you use the car"), resistenza.misura, "") : ""
+  ].join("");
+  if (righe5) return righe5;
+  if (!carica2 || carica2.misura) return "";
+  return `<p class="dm-na-vuoto">${esc(t("La stima parte dopo qualche ricarica.", "The estimate starts after a few charges."))}</p>`;
 }
 function pannelloStato(l) {
   const d = l.dati;
@@ -123777,6 +123817,13 @@ function stile7() {
   ${P13} .dm-na-totali{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 16px}
   ${P13} .dm-na-totali-tre{grid-template-columns:repeat(3,minmax(0,1fr))}
   ${P13} .dm-na-oggi-km{margin:2px 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  ${P13} .dm-na-totali.dm-na-totali-salute{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));margin:0 0 12px}
+  ${P13} .dm-na-tessera[data-attesa]>b{color:var(--text-dim,#64748b)}
+  ${P13} .dm-na-misura{margin-top:10px}
+  ${P13} .dm-na-misura>p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 6px;font-size:13px;font-weight:700;color:var(--text-dim,#64748b)}
+  ${P13} .dm-na-misura>p>b{color:var(--text,#0f172a);white-space:nowrap}
+  ${P13} .dm-na-misura>i{display:block;height:7px;border-radius:999px;background:var(--card-border,#e2e8f0);overflow:hidden}
+  ${P13} .dm-na-misura>i>u{display:block;height:100%;border-radius:999px;background:var(--accent,#10b981)}
   ${P13} .dm-na-totali-due{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
   ${P13} .dm-na-tessera{display:grid;gap:4px;padding:11px 14px;border-radius:15px;background:var(--surface-2,#f8fafc);
     border:1px solid var(--card-border,#e8edf3);min-width:0}
@@ -123962,6 +124009,10 @@ function stile7() {
     ${P13} .dm-na-modo b{font-size:13.5px}
     ${P13} .dm-na-modo small{font-size:11px}
     ${P13} .dm-na-totali-tre{grid-auto-flow:column;grid-template-columns:none}
+    ${P13} .dm-na-totali-salute{gap:8px}
+    ${P13} .dm-na-totali-salute .dm-na-tessera{padding:10px 9px}
+    ${P13} .dm-na-totali-salute .dm-na-tessera>b{font-size:20px}
+    ${P13} .dm-na-totali-salute .dm-na-tessera>b small{font-size:11px;margin-left:2px}
     ${P13} .dm-na-totali-tre .dm-na-tessera{padding:10px 11px}
     ${P13} .dm-na-totali-tre .dm-na-tessera>b{font-size:21px}
     ${P13} .dm-na-totali-tre .dm-na-tessera>b small{display:block;margin:2px 0 0;white-space:normal}

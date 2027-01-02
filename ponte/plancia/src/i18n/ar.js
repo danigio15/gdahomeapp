@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "جهد البطارية (فولت)",
+  "Capacity and health are measured while the car charges": "تُقاس السعة والحالة أثناء شحن السيارة",
+  "Resistance is measured as you use the car": "تُقاس المقاومة أثناء استخدام السيارة",
   "The estimate starts after a few charges.": "يبدأ التقدير بعد بضع عمليات شحن.",
   "Battery health": "صحة البطارية",
   "Battery health (estimate, %)": "صحة البطارية (تقدير، %)",

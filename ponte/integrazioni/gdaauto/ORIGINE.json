@@ -2,7 +2,7 @@
   "cosa": "L'integrazione GdAAuto per Home Assistant, portata dall'add-on",
   "repository": "https://github.com/danigio15/GdAAuto",
   "percorso": "custom_components/gdaauto",
-  "commit": "cad8493486dbfd03f7120031b1d113e6f1b781ab",
-  "versione": "0.10.1",
-  "impronta": "3fadfb5c2e89e0db16d913530dff05b775e237a2efff8958336887a88afd367f"
+  "commit": "3a32b3732a6332f1f8232919d1c082c9a305680c",
+  "versione": "0.10.2",
+  "impronta": "383c3c0eb37f829160389fae1e86032a9fcddc9772ac255138b64f3da32a88b2"
 }

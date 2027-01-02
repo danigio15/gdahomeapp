@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "배터리 전압 (V)",
+  "Capacity and health are measured while the car charges": "용량과 상태는 차량이 충전되는 동안 측정됩니다",
+  "Resistance is measured as you use the car": "저항은 차량을 사용하는 동안 측정됩니다",
   "The estimate starts after a few charges.": "몇 번 충전한 뒤에 추정이 시작됩니다.",
   "Battery health": "배터리 상태",
   "Battery health (estimate, %)": "배터리 상태 (추정, %)",
