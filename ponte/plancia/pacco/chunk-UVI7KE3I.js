@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-TZZZUYH6.js";
+} from "./chunk-ASP72XPQ.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-6QGKKUNB.js";
+} from "./chunk-IKYB7BJD.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-RQJNUGHW.js";
+} from "./chunk-3AFN3GAI.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5348,8 +5348,7 @@ function vehiclePlugged() {
   if (status && !HA_SILENT_STATES.test(status)) {
     if (CODICE_STACCATO.test(status)) return state8.lastPlugged = false;
     if (CODICE_ATTACCATO.test(status)) return state8.lastPlugged = true;
-    if (UNPLUGGED_STATES.test(status) || UNPLUGGED_WORDS.test(status))
-      return state8.lastPlugged = false;
+    if (UNPLUGGED_STATES.test(status) || UNPLUGGED_WORDS.test(status)) return state8.lastPlugged = false;
     if (PLUGGED_WORDS.test(status)) return state8.lastPlugged = true;
   }
   for (const reference of PLUG_REFS.slice(2)) {
@@ -5432,10 +5431,7 @@ function rimettiInUso(auto, indice) {
 function applicaLaMappaDellAuto(auto) {
   if (!auto) return false;
   try {
-    const prossime = laMappaViva(
-      readJson("cd_entity_overrides", {}) || {},
-      auto.ov || auto.overrides || {}
-    );
+    const prossime = laMappaViva(readJson("cd_entity_overrides", {}) || {}, auto.ov || auto.overrides || {});
     writeJsonIfChanged("cd_entity_overrides", prossime);
     root.cdApplyCanonicalOverrides?.(prossime);
   } catch (_error) {
@@ -5570,7 +5566,10 @@ function caricaCampiDaProfilo(auto) {
   if (!contenitore) return false;
   const mappa = auto && typeof auto === "object" && (auto.ov || auto.overrides) || {};
   const casa = caselleDiCasa();
-  scriviNeiCampi(contenitore, (ref) => eDellaWallbox(ref) ? clean(casa[ref]) : clean(mappa[ref]));
+  scriviNeiCampi(
+    contenitore,
+    (ref) => eDellaWallbox(ref) ? clean(casa[ref]) : clean(mappa[ref])
+  );
   return true;
 }
 function evEditorBody() {
@@ -5877,13 +5876,7 @@ function ensureCarListDecor() {
       const accesa = auto ? auto.enabled !== false : true;
       interruttore.dataset.on = String(accesa);
       interruttore.setAttribute("aria-pressed", String(accesa));
-      interruttore.title = accesa ? t(
-        "Attiva nella sezione EV — tocca per toglierla",
-        "Active in the EV section — tap to remove it"
-      ) : t(
-        "Non compare nella sezione EV — tocca per attivarla",
-        "Not in the EV section — tap to add it"
-      );
+      interruttore.title = accesa ? t("Attiva nella sezione EV — tocca per toglierla", "Active in the EV section — tap to remove it") : t("Non compare nella sezione EV — tocca per attivarla", "Not in the EV section — tap to add it");
       interruttore.setAttribute("aria-label", interruttore.title);
     }
     if (!riga.querySelector("[data-ev-edit]")) {
@@ -5972,9 +5965,7 @@ function ensureCarListDecor() {
   }
   segnaIlModulo(contenitore, salva);
   const intro = [...contenitore.querySelectorAll(".ed-intro")].find(
-    (nodo) => /salvale come profilo|save them as a profile|Aggiungi auto per crearne/i.test(
-      clean(nodo.textContent)
-    )
+    (nodo) => /salvale come profilo|save them as a profile|Aggiungi auto per crearne/i.test(clean(nodo.textContent))
   );
   if (intro) {
     const testo = `🚗 ${t(
@@ -6050,8 +6041,7 @@ function collectEntityIds(value, output, depth = 0) {
     value.forEach((entry) => collectEntityIds(entry, output, depth + 1));
     return;
   }
-  if (typeof value === "object")
-    Object.values(value).forEach((entry) => collectEntityIds(entry, output, depth + 1));
+  if (typeof value === "object") Object.values(value).forEach((entry) => collectEntityIds(entry, output, depth + 1));
 }
 function eventEntityIds(event) {
   const values = event?.detail?.entity_ids || [event?.detail?.entity_id];
@@ -6114,9 +6104,7 @@ function ensureCarKeys() {
   const legacy = legacyProfiles();
   if (!legacy.length) return legacy;
   const normalizzate = vehicleList(legacy);
-  const uguali = normalizzate.length === legacy.length && normalizzate.every(
-    (car, posto) => clean(legacy[posto]?.[VEHICLE_KEY_FIELD]) === car[VEHICLE_KEY_FIELD]
-  );
+  const uguali = normalizzate.length === legacy.length && normalizzate.every((car, posto) => clean(legacy[posto]?.[VEHICLE_KEY_FIELD]) === car[VEHICLE_KEY_FIELD]);
   if (uguali) return normalizzate;
   return salvaAuto(normalizzate);
 }
@@ -6187,9 +6175,7 @@ function chooseProfile(index) {
   root.queueMicrotask?.(scheduleEvSync);
 }
 function selectorStructureSignature(cars) {
-  return cars.map(
-    (car, index) => [index, uidDi(car), clean(car.name), clean(car.brand), clean(car.icon)].join("~")
-  ).join("|");
+  return cars.map((car, index) => [index, uidDi(car), clean(car.name), clean(car.brand), clean(car.icon)].join("~")).join("|");
 }
 function bindProfileNav(nav) {
   if (nav.dataset.dmEvBound === "true") return;
@@ -6202,9 +6188,7 @@ function bindProfileNav(nav) {
   });
 }
 function buildProfileButtons(nav, cars) {
-  nav.innerHTML = cars.map(
-    (car, index) => `<button type="button" class="dm-vehicle-profile-card" data-vehicle-key="${esc(uidDi(car))}"><span class="dm-vehicle-profile-icon">${vehicleProfileVisual(car)}</span><span class="dm-vehicle-profile-copy"><strong>${esc(car.name || `${t("Auto", "Vehicle")} ${index + 1}`)}</strong><small></small></span><span class="dm-vehicle-profile-check" aria-hidden="true"></span></button>`
-  ).join("");
+  nav.innerHTML = cars.map((car, index) => `<button type="button" class="dm-vehicle-profile-card" data-vehicle-key="${esc(uidDi(car))}"><span class="dm-vehicle-profile-icon">${vehicleProfileVisual(car)}</span><span class="dm-vehicle-profile-copy"><strong>${esc(car.name || `${t("Auto", "Vehicle")} ${index + 1}`)}</strong><small></small></span><span class="dm-vehicle-profile-check" aria-hidden="true"></span></button>`).join("");
   bindProfileNav(nav);
 }
 function carsShownInSection(cars = profiles()) {
@@ -6603,9 +6587,7 @@ function scheduleEvSync() {
   state8.frame = root.requestAnimationFrame?.(run) || root.setTimeout?.(run, 0) || 0;
 }
 function installStyles4() {
-  installStyle(
-    "dm-ev-photos-style",
-    `
+  installStyle("dm-ev-photos-style", `
 .dm-ev-photos .dm-ev-photo-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important;gap:12px!important}
 .dm-ev-photos .dm-ev-photo{display:grid!important;gap:6px!important;margin:0!important;padding:11px 12px!important;border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:16px!important;background:var(--card-background-color,#fff)!important}
 .dm-ev-photos .dm-ev-photo[data-ev-photo-state="ok"]{border-color:color-mix(in srgb,#16a34a 32%,var(--divider-color,#dbe4ee))!important}
@@ -6628,11 +6610,8 @@ function installStyles4() {
  * outweighs the browser's meaning of the attribute and left the old field on
  * screen under the two new ones. */
 #ed-body#ed-body .ed-slot[hidden]{display:none!important}
-  `
-  );
-  installStyle(
-    "dm-ev-section-style",
-    `
+  `);
+  installStyle("dm-ev-section-style", `
 #ed-body#ed-body[data-ev-modulo="chiuso"] .dm-ev-modulo,
 #ed-body#ed-body[data-ev-modulo="chiuso"] > .dm-save-footer{display:none!important}
 #ed-body .dm-ev-enabled{
@@ -6657,8 +6636,7 @@ function installStyles4() {
 .dm-vehicle-profile-icon{display:grid!important;place-items:start center!important;align-self:start!important;width:58px!important;height:34px!important;min-width:58px!important;overflow:hidden!important;border-radius:10px!important;background:color-mix(in srgb,var(--accent,#0ea5e9) 10%,transparent)!important}.dm-vehicle-profile-icon .dm-car-brand{display:grid!important;place-items:center!important;width:54px!important;max-width:54px!important;height:28px!important;margin:2px auto 0!important}.dm-vehicle-profile-icon .dm-car-brand img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important}.dm-vehicle-profile-icon ha-icon{margin:3px auto 0!important}.dm-vehicle-profile-copy{display:grid!important;gap:2px!important;min-width:0!important;padding-top:1px!important}.dm-vehicle-profile-copy strong,.dm-vehicle-profile-copy small{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}.dm-vehicle-profile-copy strong{max-width:210px!important;font-size:13px!important;font-weight:900!important;line-height:1.1!important}.dm-vehicle-profile-copy small{font-size:9px!important;font-weight:750!important;line-height:1.1!important;color:var(--secondary-text-color,var(--text-dim,#64748b))!important}.dm-vehicle-profile-check{display:grid!important;place-items:center!important;width:20px!important;height:20px!important;border-radius:50%!important;background:var(--accent,#0ea5e9)!important;color:#fff!important;font-size:11px!important;font-weight:900!important;opacity:0!important}.dm-vehicle-profile-card.active .dm-vehicle-profile-check{opacity:1!important}
 
 @media(max-width:620px){#ev-car-picker.dm-vehicle-profile-host{width:auto!important;max-width:calc(100% - 20px)!important;margin:8px auto!important}.dm-vehicle-profile-tabs{justify-content:flex-start!important;flex-wrap:nowrap!important;gap:7px!important;max-width:calc(100vw - 20px)!important;overflow-x:auto!important;padding:2px 2px 5px!important;scrollbar-width:none!important}.dm-vehicle-profile-tabs::-webkit-scrollbar{display:none!important}.dm-vehicle-profile-card{flex:0 0 auto!important;max-width:76vw!important;min-height:50px!important;padding:7px 8px!important;grid-template-columns:52px minmax(0,max-content) 18px!important;gap:7px!important}.dm-vehicle-profile-icon{width:52px!important;min-width:52px!important;height:32px!important}.dm-vehicle-profile-icon .dm-car-brand{width:48px!important;max-width:48px!important;height:25px!important}.dm-vehicle-profile-copy strong{max-width:44vw!important;font-size:12px!important}.dm-vehicle-profile-copy small{font-size:8.5px!important}.dm-vehicle-profile-check{width:18px!important;height:18px!important;font-size:10px!important}}
-  `
-  );
+  `);
 }
 function bindEditorEntryPoints() {
   onEditorRedraw("__dmEvSection_editorSwitch", scheduleEvSyncSettled);
@@ -6689,28 +6667,16 @@ function installEvSection() {
   if (!state8.installed) {
     state8.installed = true;
     doc.addEventListener(EVENTO_IMMAGINE, onImmagineDellAuto);
-    doc.addEventListener(
-      "click",
-      (event) => {
-        if (event.target?.closest?.(
-          '[data-tab="ev"],[data-page="ev"],.ed-tab[data-tab="sez2"],.ed-acc-head'
-        ))
-          root.setTimeout?.(scheduleEvSync, 0);
-      },
-      true
-    );
-    for (const eventName of [
-      "dashboardmodern:legacy-ready",
-      "dashboardmodern:runtime-ready",
-      "pageshow"
-    ])
-      root.addEventListener?.(eventName, () => {
-        installLegacyWrappers();
-        seedActiveProfilePhotos();
-        seedActiveProfileOverrides();
-        scheduleEvSyncSettled();
-        bindEditorEntryPoints();
-      });
+    doc.addEventListener("click", (event) => {
+      if (event.target?.closest?.('[data-tab="ev"],[data-page="ev"],.ed-tab[data-tab="sez2"],.ed-acc-head')) root.setTimeout?.(scheduleEvSync, 0);
+    }, true);
+    for (const eventName of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready", "pageshow"]) root.addEventListener?.(eventName, () => {
+      installLegacyWrappers();
+      seedActiveProfilePhotos();
+      seedActiveProfileOverrides();
+      scheduleEvSyncSettled();
+      bindEditorEntryPoints();
+    });
     root.addEventListener?.("dashboardmodern:persistence-restored", () => {
       seedActiveProfilePhotos();
       seedActiveProfileOverrides();
@@ -6721,8 +6687,7 @@ function installEvSection() {
     });
   }
 }
-if (doc?.readyState === "loading")
-  doc.addEventListener("DOMContentLoaded", installEvSection, { once: true });
+if (doc?.readyState === "loading") doc.addEventListener("DOMContentLoaded", installEvSection, { once: true });
 else senzaCadere(installEvSection);
 
 // src/sections/editor-slots-section.js
