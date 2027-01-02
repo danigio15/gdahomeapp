@@ -315,7 +315,7 @@ export class Ricevute {
       descrizione:
         detto?.descrizione === undefined && gia
           ? gia.descrizione
-          : piuRighe(detto?.descrizione, 800, 8),
+          : piuRighe(detto?.descrizione, 2000, 20),
       ritenuta:
         detto?.ritenuta === undefined && gia
           ? gia.ritenuta

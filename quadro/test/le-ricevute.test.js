@@ -748,7 +748,7 @@ test("quello che è scritto male ferma il salvataggio, invece di sparire", () =>
       utenze: { quanti: "0", prezzo: "20,00" },
       licenze: { quanti: "0", prezzo: "25,00" },
       ore: { quanti: "0", prezzo: "40,00" },
-      altro: { descrizione: "", quanti: "1", prezzo: "0,00" },
+      altro: [{ descrizione: "", quanti: "1", prezzo: "" }],
       ...voci,
     },
     ritenuta,
@@ -778,7 +778,7 @@ test("quello che è scritto male ferma il salvataggio, invece di sparire", () =>
 
   /* La riga libera con zero nella quantità non si fa pagare: prima valeva 1. */
   const libera = (quanti) =>
-    p.leVociDellaBozza(bozza({ altro: { descrizione: "Sopralluogo", quanti, prezzo: "50,00" } }));
+    p.leVociDellaBozza(bozza({ altro: [{ descrizione: "Sopralluogo", quanti, prezzo: "50,00" }] }));
   assert.deepEqual(libera("0"), []);
   assert.deepEqual(libera("2"), [
     { cosa: "altro", descrizione: "Sopralluogo", quanti: 2, prezzo: 5000 },
@@ -787,6 +787,92 @@ test("quello che è scritto male ferma il salvataggio, invece di sparire", () =>
     GESTIONE,
     /const no = cosaNonVa\(bozza\);\s*if \(no\) \{\s*avvisa\(I_NO_DELLE_RICEVUTE\[no\]\);\s*return;/,
   );
+});
+
+test("di righe a mano se ne mettono quante ne servono, e riaperta ci sono tutte", () => {
+  const p = laPagina();
+  const b = banco();
+  try {
+    const bozza = {
+      voci: {
+        utenze: { quanti: "2", prezzo: "20,00" },
+        licenze: { quanti: "0", prezzo: "0,00" },
+        ore: { quanti: "0", prezzo: "0,00" },
+        altro: [
+          { descrizione: "Sopralluogo", quanti: "1", prezzo: "50,00" },
+          { descrizione: "Sensore di apertura", quanti: "3", prezzo: "12,50" },
+          { descrizione: "", quanti: "1", prezzo: "" },
+          { descrizione: "Trasferta", quanti: "1", prezzo: "30" },
+        ],
+      },
+      ritenuta: "20",
+    };
+    assert.equal(p.cosaNonVa(bozza), "");
+    const voci = p.leVociDellaBozza(bozza);
+    assert.deepEqual(
+      voci.map((voce) => [voce.cosa, voce.descrizione, voce.quanti, voce.prezzo]),
+      [
+        ["utenze", "", 2, 2000],
+        ["altro", "Sopralluogo", 1, 5000],
+        ["altro", "Sensore di apertura", 3, 1250],
+        ["altro", "Trasferta", 1, 3000],
+      ],
+    );
+    const una = b.ricevute.fai(CHI, { voci, descrizione: p.laDescrizioneProposta(voci) });
+    assert.equal(una.lordo, 4000 + 5000 + 3750 + 3000);
+    assert.match(una.descrizione, /2 utenze, Sopralluogo, Sensore di apertura e Trasferta$/);
+    /* Prima ne restava una sola, l'ultima: correggere la ricevuta toglieva le altre. */
+    const riaperta = p.laBozzaDa(una);
+    assert.deepEqual(
+      riaperta.voci.altro.map((riga) => [riga.descrizione, riga.quanti, riga.prezzo]),
+      [
+        ["Sopralluogo", "1", "50,00"],
+        ["Sensore di apertura", "3", "12,50"],
+        ["Trasferta", "1", "30,00"],
+      ],
+    );
+    assert.equal(riaperta.descrizioneSua, false);
+    assert.deepEqual(p.leVociDellaBozza(riaperta), voci);
+  } finally {
+    b.chiudi();
+  }
+});
+
+test("una riga a mano a metà si dice, non sparisce", () => {
+  const p = laPagina();
+  const con = (...altro) => ({
+    voci: {
+      utenze: { quanti: "1", prezzo: "20,00" },
+      licenze: { quanti: "0", prezzo: "" },
+      ore: { quanti: "0", prezzo: "" },
+      altro,
+    },
+    ritenuta: "20",
+  });
+  assert.equal(
+    p.cosaNonVa(con({ descrizione: "Trasferta", quanti: "1", prezzo: "" })),
+    "riga-a-meta",
+  );
+  assert.equal(p.cosaNonVa(con({ descrizione: "", quanti: "1", prezzo: "30" })), "riga-a-meta");
+  assert.equal(p.cosaNonVa(con({ descrizione: "", quanti: "1", prezzo: "" })), "");
+  assert.equal(p.cosaNonVa(con({ descrizione: "Trasferta", quanti: "0", prezzo: "" })), "");
+});
+
+test("la descrizione di tante righe ci sta tutta", () => {
+  const b = banco();
+  try {
+    const voci = Array.from({ length: 17 }, (_, i) => ({
+      cosa: "altro",
+      descrizione: `Lavorazione numero ${i + 1}, ${"x".repeat(60)}`,
+      quanti: 1,
+      prezzo: 1000,
+    }));
+    const descrizione = laPagina().laDescrizioneProposta(voci);
+    assert.ok(descrizione.length > 800);
+    assert.equal(b.ricevute.fai(CHI, { voci, descrizione }).descrizione, descrizione);
+  } finally {
+    b.chiudi();
+  }
 });
 
 test("riaperta, la descrizione scritta da sola continua a seguire le righe", () => {
